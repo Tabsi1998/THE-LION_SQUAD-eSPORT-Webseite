@@ -21,6 +21,8 @@ NOT_THE_BRAKE = {
     "test_easter_hunt_flow.py::test_fund_einmal_nicht_zu_schnell_nur_mit_eigenem_frischem_schluessel":
         "Mindestabstand zwischen zwei Funden über gespeicherte Zeitstempel (easter_hunt.MIN_GAP_SECONDS)",
     "test_event_lead_flow.py": "Sperre über die Zeit der letzten Nachricht (event_lead.send_message), kein Zählfenster",
+    "test_event_companions_flow.py::test_a_mail_goes_only_when_the_registrant_asks":
+        "Wartezeit nach der Mail an eine Begleitperson über ihren Zeitstempel (event_companions.invite_wait), kein Zählfenster",
     "test_fetch_ocr_model_unit.py": "HTTP 429 beim Laden des Modells, ein Fehler der Gegenseite",
     "test_helper_calls_flow.py": "ein Aufruf je Veranstaltung und Tag (helper_calls.send_call, called_today)",
     "test_maintenance_write_pause_flow.py": "429 ist nur eine der erlaubten Absagen beim Anmelden, keine Erwartung",
