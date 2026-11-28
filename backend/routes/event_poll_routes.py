@@ -2,7 +2,8 @@
 
 - ``GET  /api/events/{event}/polls`` - die Abstimmungen, wie die Seite sie der Person zeigt (auch ohne Konto; die
   Event-Seite bekommt dieselbe Liste in ``polls``).
-- ``PUT  /api/events/{event}/polls/{poll}/vote`` - abstimmen oder die Stimme ändern, nur als Angemeldete.
+- ``PUT  /api/events/{event}/polls/{poll}/vote`` - abstimmen oder die Stimme ändern: als Angemeldete, oder als
+  Begleitperson (#2615) über das verknüpfte Konto bzw. den persönlichen Link (``access``).
 - ``/api/admin/events/{event}/polls`` - anlegen, ändern, beenden, löschen; die Verwaltung sieht nur Zahlen.
 - ``POST /api/admin/events/{event}/place-plan`` - auf einen anderen Ort-Plan umschalten, auf Wunsch mit Nachricht.
 
@@ -15,10 +16,10 @@ from typing import List, Optional
 from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel, Field
 
-from auth import get_current_user, get_optional_user, require_admin
+from auth import get_optional_user, require_admin
 from database import get_db
 from services import event_place_plans, event_polls
-from services.access_links import validate_access_link
+from services.access_links import is_companion_link, validate_access_link
 from services.permissions import is_confirmed_tournament_lead
 from services.slug_utils import find_by_slug_or_history
 from services.visibility import lead_can_see
@@ -38,6 +39,8 @@ class PollCreate(BaseModel):
     max_choices: int = 1
     closes_at: Optional[str] = Field(default=None, max_length=40)
     results_visibility: str = Field(default="live", max_length=20)
+    # Wer abstimmt (#2615): nur Angemeldete oder auch ihre Begleitpersonen.
+    voters: str = Field(default="registered", max_length=30)
     # Wer abstimmen darf, erfährt von der neuen Abstimmung (nicht gespeichert).
     notify: bool = False
 
@@ -48,6 +51,7 @@ class PollUpdate(BaseModel):
     max_choices: Optional[int] = None
     closes_at: Optional[str] = Field(default=None, max_length=40)
     results_visibility: Optional[str] = Field(default=None, max_length=20)
+    voters: Optional[str] = Field(default=None, max_length=30)
 
 
 class VoteIn(BaseModel):
@@ -74,30 +78,37 @@ async def _event(event_id: str) -> dict:
     return event
 
 
-async def _visible_event(event_id: str, user: dict | None, access: str | None) -> dict:
-    """Das Event, wie die Event-Seite es der Person zeigt - Entwurf und Sichtbarkeit wie dort."""
+async def _visible_event(event_id: str, user: dict | None, access: str | None) -> tuple[dict, dict | None]:
+    """Das Event, wie die Event-Seite es der Person zeigt - Entwurf und Sichtbarkeit wie dort; dazu der gültige
+    Zugangslink (ein Begleit-Link gibt das Stimmrecht der Begleitung, #2615)."""
     event = await _event(event_id)
-    has_access = bool(await validate_access_link(get_db(), access, "event", event["id"], user, "view"))
+    link = await validate_access_link(get_db(), access, "event", event["id"], user, "view")
+    has_access = bool(link)
     if event.get("status") == "draft" and not (is_confirmed_tournament_lead(user) or has_access):
         raise HTTPException(status_code=404, detail="Event nicht gefunden")
     if not has_access and not await lead_can_see(user, event.get("visibility") or "public"):
         raise HTTPException(status_code=403, detail="Event ist nicht sichtbar.")
-    return event
+    return event, link
 
 
 # ---------------------------------------------------------------- Abstimmen
 
 @router.get("/{event_id}/polls")
 async def list_polls(event_id: str, access: str | None = None, user: dict | None = Depends(get_optional_user)):
-    event = await _visible_event(event_id, user, access)
-    return {"polls": await event_polls.polls_for_event(get_db(), event, user)}
+    event, link = await _visible_event(event_id, user, access)
+    return {"polls": await event_polls.polls_for_event(get_db(), event, user, link)}
 
 
 @router.put("/{event_id}/polls/{poll_id}/vote")
-async def vote(event_id: str, poll_id: str, body: VoteIn, access: str | None = None, me: dict = Depends(get_current_user)):
-    event = await _visible_event(event_id, me, access)
+async def vote(event_id: str, poll_id: str, body: VoteIn, access: str | None = None, me: dict | None = Depends(get_optional_user)):
+    """Ohne Konto nur mit dem persönlichen Link einer Begleitung - sonst 401 wie bisher."""
+    if not me and not access:
+        raise HTTPException(status_code=401, detail="Bitte melde dich an.")
+    event, link = await _visible_event(event_id, me, access)
+    if not me and not is_companion_link(link):
+        raise HTTPException(status_code=401, detail="Bitte melde dich an.")
     try:
-        return await event_polls.cast(get_db(), event, poll_id, me, body.choices)
+        return await event_polls.cast(get_db(), event, poll_id, me, body.choices, link=link)
     except event_polls.PollError as exc:
         _raise(exc)
 
