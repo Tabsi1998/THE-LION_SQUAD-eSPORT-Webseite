@@ -113,7 +113,9 @@ export function EventPolls({ event, accessToken = "", now }) {
         <Vote className="w-5 h-5 text-event" aria-hidden="true" /> Abstimmungen
       </h2>
       <p className="mb-4 tls-type-small text-white/60 max-w-2xl">
-        Abstimmen können alle, die angemeldet sind. Deine Stimme siehst nur du – angezeigt werden nur die Zahlen.
+        {polls.some((poll) => poll.voters === "with_companions")
+          ? "Abstimmen können alle, die angemeldet sind – wo es dabeisteht, auch ihre Begleitpersonen. Deine Stimme siehst nur du – angezeigt werden nur die Zahlen."
+          : "Abstimmen können alle, die angemeldet sind. Deine Stimme siehst nur du – angezeigt werden nur die Zahlen."}
       </p>
       <ul className="space-y-4">
         {polls.map((poll) => <PollCard key={poll.id} poll={poll} eventId={event.id} accessToken={accessToken} onSaved={replace} now={now || new Date()} />)}
