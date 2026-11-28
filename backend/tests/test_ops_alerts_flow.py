@@ -179,7 +179,7 @@ async def test_retention_purges_old_mail_and_audit_rows(flow):
         {"id": "r-old", "event_id": "e-tuer", "user_id": "u1", "display_name": "Konto Alt", "internal_note": "bleibt", "created_at": (now_utc() - timedelta(days=800)).isoformat()},
     ])
     removed = await ops_alerts.purge_old_logs(flow.db)
-    assert removed == {"email_logs": 1, "audit_logs": 1, "event_messages": 1, "walk_in_names": 1, "contact_messages": 0, "push_devices": 0, "ops_errors": 0}
+    assert removed == {"email_logs": 1, "audit_logs": 1, "event_messages": 1, "walk_in_names": 1, "companion_names": 0, "contact_messages": 0, "push_devices": 0, "ops_errors": 0}
     rows = {r["id"]: r for r in await flow.db.event_registrations.find({}, {"_id": 0}).to_list(10)}
     assert {key: row["display_name"] for key, row in rows.items()} == {"w-old": "Teilnehmer", "w-new": "Gast Neu", "r-old": "Konto Alt"}
     assert rows["w-old"]["internal_note"] is None and rows["w-old"]["note"] is None
@@ -188,4 +188,4 @@ async def test_retention_purges_old_mail_and_audit_rows(flow):
     assert [r["id"] for r in await flow.db.email_logs.find({}, {"_id": 0}).to_list(10)] == ["e-new"]
     assert [r["id"] for r in await flow.db.audit_logs.find({}, {"_id": 0}).to_list(10)] == ["a-new"]
     await ops_alerts.save_alert_settings(flow.db, {"retention_days": {"email_logs": 7}})
-    assert (await ops_alerts.purge_old_logs(flow.db)) == {"email_logs": 1, "audit_logs": 0, "event_messages": 0, "walk_in_names": 0, "contact_messages": 0, "push_devices": 0, "ops_errors": 0}
+    assert (await ops_alerts.purge_old_logs(flow.db)) == {"email_logs": 1, "audit_logs": 0, "event_messages": 0, "walk_in_names": 0, "companion_names": 0, "contact_messages": 0, "push_devices": 0, "ops_errors": 0}

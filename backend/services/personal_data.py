@@ -214,10 +214,13 @@ PERSONAL: dict[str, Entry] = {
     "reference_aliases": Entry(DELETED, ("reference_aliases",),
                                "Name bei einem Veranstalter, der auf ein eigenes Vereinsprofil zeigt; mit dem selbst angelegten "
                                "Profil gelöscht, an einem Eintrag des Vereins bleibt er"),
-    "event_registrations": Entry(OVERWRITTEN, ("event_registrations",),
+    "event_registrations": Entry(OVERWRITTEN, ("event_registrations", "event_companions"),
                                  "mit Konto: Name, Adresse und Notizen beim Löschen überschrieben, die Zählung bleibt. An der Tür "
                                  "Eingetragene ohne Konto (#2127): kein Konto, also keine Auskunft und Löschung darüber - beides "
-                                 "über die Turnierleitung; nach der Frist des Adminprotokolls bleibt nur die Zählung (Job ops_retention)"),
+                                 "über die Turnierleitung; nach der Frist des Adminprotokolls bleibt nur die Zählung (Job ops_retention). "
+                                 "Begleitpersonen mit Namen (#2615) stehen in der Anmeldung: Auskunft und Löschung über die anmeldende "
+                                 "Person; eine Begleitung mit Konto bekommt ihren Eintrag in der Auskunft (event_companions) und "
+                                 "verschwindet mit ihrem Konto; ohne Konto bleibt nach derselben Frist nur die Zahl"),
     # Abstimmung im Event (#2612): die eigene Stimme (gewählte Antworten) je Abstimmung - mit dem Konto gelöscht.
     "event_poll_votes": Entry(DELETED, ("event_poll_votes",)),
     "f1_lap_times": Entry(OVERWRITTEN, ("f1_lap_times",)),
