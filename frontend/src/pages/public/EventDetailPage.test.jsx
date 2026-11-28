@@ -126,7 +126,9 @@ describe("Anmeldung bei vollem Event", () => {
     expect(screen.getByTestId("event-quote")).toBeInTheDocument();
     expect(screen.queryByTestId("event-waitlist-note")).toBeNull();
 
-    fireEvent.change(screen.getByTestId("event-register-form").querySelector('input[type="number"]'), { target: { value: "1" } });
+    // Begleitpersonen mit Namen (#2615): eine Zeile mehr ist ein Platz mehr.
+    fireEvent.click(screen.getByTestId("event-register-companions-add"));
+    fireEvent.change(screen.getByTestId("event-register-companions-name-0"), { target: { value: "Gast Anna" } });
     expect(submit).toHaveTextContent("Auf die Warteliste");
     expect(submit).not.toHaveTextContent("€");
     expect(screen.queryByTestId("event-quote")).toBeNull();

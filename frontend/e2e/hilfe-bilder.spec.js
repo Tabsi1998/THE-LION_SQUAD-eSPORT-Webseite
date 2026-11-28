@@ -405,9 +405,12 @@ async function events(page, cam, state) {
   await expect(form).toBeVisible();
   await page.waitForTimeout(500);
   await noSideScroll(page);
-  const companions = form.locator("input[type='number']");
-  await cam.clip("event-anmelden", [companions, page.getByTestId("event-register-submit")], (act) => act.type(companions, "1", { delay: 120 }),
-    { area: [form, page.getByTestId("event-register-submit")], start: companions });
+  // Begleitpersonen mit Namen (#2615): eine Zeile dazu, Name eintippen.
+  const companions = form.getByTestId("event-register-companions-add");
+  await cam.clip("event-anmelden", [companions, page.getByTestId("event-register-submit")], async (act) => {
+    await act.click(companions);
+    await act.type(form.getByTestId("event-register-companions-name-0"), "Gast Anna", { delay: 90 });
+  }, { area: [form, page.getByTestId("event-register-submit")], start: companions });
   await expect(page.getByTestId("event-quote")).toContainText("2 Personen");
 
   event = B.EVENT_FULL;

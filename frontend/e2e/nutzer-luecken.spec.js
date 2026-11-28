@@ -151,7 +151,11 @@ for (const size of SIZES) {
       await closeCookies(page);
       await expect(page.getByTestId("event-own-note")).toContainText("komme mit dem Zug");
       await page.getByTestId("event-edit-link").click();
-      await page.getByTestId("event-edit-companions").fill("2");
+      // Begleitpersonen mit Namen (#2615): je Person eine Zeile.
+      for (const [index, name] of ["Gast Anna", "Gast Ben"].entries()) {
+        await page.getByTestId("event-edit-companions-add").click();
+        await page.getByTestId(`event-edit-companions-name-${index}`).fill(name);
+      }
       await expectNoSideScroll(page);
       await page.getByTestId("event-edit-save").click();
       await expect(page.getByTestId("event-edit-form")).toHaveCount(0);

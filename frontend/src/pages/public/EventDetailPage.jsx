@@ -26,6 +26,10 @@ import { EventBanner } from "@/components/tls/EventBanner";
 import { NoticeBanner, useNotices } from "@/components/tls/tournament/NoticeBanner";
 import { PlayAlongSheet } from "@/components/tls/PlayAlongSheet";
 import { EventRegistrationEdit } from "@/components/tls/EventRegistrationEdit";
+import { EventCompanionsField } from "@/components/tls/EventCompanionsField";
+import { EventCompanionList } from "@/components/tls/EventCompanionList";
+import { EventCompanionAccess } from "@/components/tls/EventCompanionAccess";
+import { companionNamesText, companionRowsError, companionsPayload } from "@/lib/eventCompanions";
 import { useApiInvalidation } from "@/hooks/useApiInvalidation";
 import { prefersReducedMotion } from "@/hooks/useLiveChanges";
 import { useCanonicalSlugRedirect } from "@/hooks/useCanonicalSlugRedirect";
@@ -673,7 +677,9 @@ const EVENT_REGISTRATION_LABELS = {
 };
 
 function EventRegistrationPanel({ event, user, accessToken = "", onChanged, open = false, onRegistered }) {
-  const [companionCount, setCompanionCount] = useState(0);
+  // Begleitpersonen mit Namen (#2615): die Zahl ist die Zahl der Zeilen.
+  const [companions, setCompanions] = useState([]);
+  const companionCount = companions.length;
   const [note, setNote] = useState("");
   // Kosten (#318): Positionen und Summe vor dem Absenden; wählbare Positionen als Haken.
   const [selectedPositions, setSelectedPositions] = useState([]);
@@ -700,7 +706,7 @@ function EventRegistrationPanel({ event, user, accessToken = "", onChanged, open
   const formRef = useRef(null);
 
   useEffect(() => {
-    setCompanionCount(0);
+    setCompanions([]);
     setNote("");
     setSelectedPositions([]);
     setActionError("");
@@ -714,9 +720,15 @@ function EventRegistrationPanel({ event, user, accessToken = "", onChanged, open
   const register = async (ev) => {
     ev.preventDefault();
     setActionError("");
+    const problem = event.allow_companions ? companionRowsError(companions, maxCompanions) : "";
+    if (problem) {
+      setActionError(problem);
+      return;
+    }
     const attempt = await submitOnce(async () => {
       const response = await api.post(`/events/${event.id}/registrations`, {
-        companion_count: Number(companionCount || 0),
+        companion_count: companionCount,
+        ...(event.allow_companions ? { companions: companionsPayload(companions) } : {}),
         note: note.trim() || null,
         selected_positions: selectedPositions,
       }, { params: accessToken ? { access: accessToken } : undefined });
@@ -825,6 +837,8 @@ function EventRegistrationPanel({ event, user, accessToken = "", onChanged, open
           )}
           {own.status === "waitlist" && offer && <div className="mt-1 tls-type-small text-white/45">Bezahlt wird erst, wenn du nachrückst.</div>}
           {own.note && <div className="mt-2 tls-type-small text-white/65 break-words" data-testid="event-own-note"><span className="text-white/45">Dein Hinweis: </span>{own.note}</div>}
+          {/* Deine Begleitung (#2615): Namen, Stand und persönlicher Link - nur hier, nie in der öffentlichen Liste. */}
+          <EventCompanionList event={event} own={own} onChanged={onChanged} />
           {/* Selbst ändern (#2113, L-A3): Begleitpersonen und Hinweis, solange der Server es erlaubt. */}
           <EventRegistrationEdit event={event} own={own} onSaved={onChanged} />
         </div>
@@ -835,6 +849,9 @@ function EventRegistrationPanel({ event, user, accessToken = "", onChanged, open
           </button>
         )}
         </div>
+      ) : event.companion_access ? (
+        // Als Begleitung da (#2615): über den persönlichen Link oder das verknüpfte Konto - keine eigene Anmeldung.
+        <EventCompanionAccess event={event} user={user} accessToken={accessToken} onChanged={onChanged} />
       ) : !registrationOpen && !hasRegisterAccess ? (
         <div className="mt-5 border border-white/10 rounded-sm p-4 tls-type-small text-white/55">Die Anmeldung ist aktuell nicht offen.</div>
       ) : !user ? (
@@ -844,11 +861,8 @@ function EventRegistrationPanel({ event, user, accessToken = "", onChanged, open
       ) : (
         <form ref={formRef} onSubmit={register} className="mt-5 space-y-3" data-testid="event-register-form">
           {event.allow_companions && (
-            <label className="block">
-              <div className="tls-type-label text-white/50 mb-1.5">Begleitpersonen</div>
-              <input type="number" min="0" max={maxCompanions} value={companionCount} onChange={(ev) => { setCompanionCount(ev.target.value); setActionError(""); }} className="w-full bg-[#0A0A0A] border border-white/10 px-3 py-2 rounded-sm" />
-              <div className="mt-1 tls-type-small text-quiet">Maximal {maxCompanions} pro Anmeldung.</div>
-            </label>
+            <EventCompanionsField rows={companions} max={maxCompanions} testId="event-register-companions"
+              onChange={(next) => { setCompanions(next); setActionError(""); }} />
           )}
           {offer?.positions.some((position) => position.optional) && (
             <fieldset className="border border-white/10 rounded-sm p-3">
@@ -908,7 +922,11 @@ function ParticipantList({ title, rows, testId }) {
       <div className="space-y-1.5">
         {shown.map((registration) => (
           <div key={registration.id} className="flex items-center justify-between gap-3 tls-type-small border border-white/5 bg-black/15 rounded-sm px-3 py-2">
-            <span className="tls-wrap">{registration.display_name || "Teilnehmer"}</span>
+            <span className="tls-wrap min-w-0">
+              {registration.display_name || "Teilnehmer"}
+              {/* Nur in der Liste der Verwaltung (#2615): die öffentliche Liste bekommt die Namen nie vom Server. */}
+              {registration.companions?.length ? <span className="block tls-type-small text-white/45" data-testid="event-participant-companions">mit {companionNamesText(registration.companions)}</span> : null}
+            </span>
             <span className="tls-type-small text-white/45 shrink-0">{seatsLabel(registration)}</span>
           </div>
         ))}
