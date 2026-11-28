@@ -161,6 +161,23 @@ async def test_cancelling_still_checks_a_minimum_sent_along(flow):
 
 
 @pytest.mark.asyncio
+@pytest.mark.parametrize("change, detail", [
+    ({"start_date": (DEADLINE + timedelta(minutes=30)).isoformat()}, event_minimum.DEADLINE_TOO_LATE),
+    ({"has_registration": False}, "zuerst die Mindestanzahl ausschalten"),
+    ({"registration_url": "https://anmeldung.example.test"}, "zuerst die Mindestanzahl ausschalten"),
+])
+async def test_cancelling_still_checks_context_fields_sent_along(flow, change, detail):
+    """Auch ohne ``min_registrations`` im Aufruf: Sonst stünde nach dem Zurücknehmen ein Event da, das sich nicht mehr speichern lässt."""
+    lead, event = await setup(flow, min_registrations=minimum(4))
+    flow.act_as(lead)
+    response = await flow.patch(f"/api/events/{event['id']}", json={"status": "cancelled", "cancel_reason": REASON, **change})
+    assert response.status_code == 400 and detail in response.json()["detail"]
+    stored = await flow.db.events.find_one({"id": event["id"]}, {"_id": 0})
+    assert stored["status"] == "registration_open" and stored["start_date"] == event["start_date"]
+    assert stored["has_registration"] is True and not stored.get("registration_url")
+
+
+@pytest.mark.asyncio
 async def test_only_the_tournament_lead_sets_a_minimum(flow):
     _lead, event = await setup(flow)
     flow.act_as(await person(flow, "paula"))
