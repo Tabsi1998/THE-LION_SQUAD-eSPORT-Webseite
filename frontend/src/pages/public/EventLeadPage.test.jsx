@@ -347,3 +347,25 @@ test("„Person an der Tür“: der Fokus steht gleich im Namensfeld", async () 
   await user.click(await screen.findByTestId("event-lead-walkin-open"));
   expect(screen.getByTestId("event-lead-walkin-name")).toHaveFocus();
 });
+
+// Begleitpersonen mit Namen (#2615): die Zeile nennt sie für den Einlass, die Details entfernen sie einzeln - die Zahl
+// allein lässt sich dort nicht mehr ändern.
+test("Begleitpersonen mit Namen: in der Zeile genannt, einzeln entfernen statt Zahl ändern", async () => {
+  apiMock.delete.mockResolvedValue({ data: {} });
+  const named = { id: "r9", display_name: "Paula Muster", status: "registered", companion_count: 2, seat_count: 3,
+    companions: [{ id: "c1", name: "Gast Anna" }, { id: "c2", name: "Gast Ben" }] };
+  renderLead({ ...VIEW, registrations: [...ROWS, named] });
+  expect(await screen.findByTestId("event-lead-name-r9")).toHaveTextContent("+2 Begleitpersonen: Gast Anna, Gast Ben");
+  fireEvent.click(screen.getByTestId("event-lead-name-r9"));
+  const [details] = screen.getAllByTestId("event-lead-details");
+  expect(within(details).queryByTestId("event-lead-companions-plus")).toBeNull();
+  expect(within(details).getByTestId("event-lead-companion-list")).toHaveTextContent("Gast Ben");
+  confirmMock.mockResolvedValueOnce(false);
+  fireEvent.click(within(details).getByTestId("event-lead-companion-remove-c2"));
+  await waitFor(() => expect(confirmMock.mock.lastCall[0].title).toBe("Begleitung entfernen?"));
+  expect(apiMock.delete).not.toHaveBeenCalled();
+  confirmMock.mockResolvedValueOnce(true);
+  fireEvent.click(within(details).getByTestId("event-lead-companion-remove-c2"));
+  await waitFor(() => expect(apiMock.delete).toHaveBeenCalledWith("/events/e1/registrations/r9/companions/c2"));
+  await waitFor(() => expect(toast.success).toHaveBeenCalledWith("Begleitung entfernt."));
+});

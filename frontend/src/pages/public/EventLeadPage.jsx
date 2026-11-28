@@ -136,6 +136,27 @@ export default function EventLeadPage() {
     }
   };
 
+  // Begleitpersonen mit Namen (#2615): einzeln entfernen - Link und Stimme enden, der Platz wird frei.
+  const removeCompanion = async (row, companion) => {
+    if (!await confirm({
+      title: "Begleitung entfernen?",
+      description: `„${companion.name}“ wird aus der Anmeldung von ${row.display_name} entfernt. Ihr persönlicher Link gilt danach nicht mehr.`,
+      confirmLabel: "Entfernen",
+      cancelLabel: "Zurück",
+      tone: "danger",
+    })) return;
+    setBusyId(row.id);
+    try {
+      await api.delete(`/events/${event.id}/registrations/${row.id}/companions/${companion.id}`);
+      toast.success("Begleitung entfernt.");
+      await load();
+    } catch (err) {
+      toast.error(formatApiError(err.response?.data?.detail) || "Die Begleitung ließ sich nicht entfernen.");
+    } finally {
+      setBusyId("");
+    }
+  };
+
   const exportCsv = async () => {
     setExporting(true);
     try {
@@ -260,7 +281,7 @@ export default function EventLeadPage() {
                     onSelect={() => setSelectedId(selectedId === row.id ? "" : row.id)} onCheckIn={() => checkIn(row)}
                     onUndo={undoLast} onMoveUp={() => change(row, { status: "registered" })} />
                   {selectedId === row.id ? (
-                    <div className="lg:hidden mt-1"><Details row={row} event={event} busy={busyId === row.id} onChange={(payload) => change(row, payload)} onStatus={(status) => changeStatus(row, status)} onRename={(name) => renameWalkIn(row, name)} onDelete={() => deleteWalkIn(row)} /></div>
+                    <div className="lg:hidden mt-1"><Details row={row} event={event} busy={busyId === row.id} onChange={(payload) => change(row, payload)} onStatus={(status) => changeStatus(row, status)} onRename={(name) => renameWalkIn(row, name)} onDelete={() => deleteWalkIn(row)} onRemoveCompanion={(companion) => removeCompanion(row, companion)} /></div>
                   ) : null}
                 </div>
               ))}
@@ -269,7 +290,7 @@ export default function EventLeadPage() {
           </div>
           <aside className="hidden lg:block" data-testid="event-lead-aside">
             <div className="sticky top-[19rem]">
-              {selected ? <Details row={selected} event={event} busy={busyId === selected.id} onChange={(payload) => change(selected, payload)} onStatus={(status) => changeStatus(selected, status)} onRename={(name) => renameWalkIn(selected, name)} onDelete={() => deleteWalkIn(selected)} onClose={() => setSelectedId("")} /> : (
+              {selected ? <Details row={selected} event={event} busy={busyId === selected.id} onChange={(payload) => change(selected, payload)} onStatus={(status) => changeStatus(selected, status)} onRename={(name) => renameWalkIn(selected, name)} onDelete={() => deleteWalkIn(selected)} onRemoveCompanion={(companion) => removeCompanion(selected, companion)} onClose={() => setSelectedId("")} /> : (
                 <div className="rounded-sm border border-dashed border-white/10 p-6 tls-type-small text-white/45">Tippe auf einen Namen für Details: Begleitpersonen, Notiz und Status.</div>
               )}
             </div>
@@ -332,8 +353,10 @@ function WalkInEdit({ row, busy, onRename, onDelete }) {
   );
 }
 
-function Details({ row, event, busy, onChange, onStatus, onRename, onDelete, onClose }) {
-  const maxCompanions = event.allow_companions ? event.max_companions_per_registration || 0 : 0;
+function Details({ row, event, busy, onChange, onStatus, onRename, onDelete, onRemoveCompanion, onClose }) {
+  // Mit Namen (#2615) ändert die Leitung nicht die Zahl, sondern entfernt einzelne Begleitungen.
+  const named = Array.isArray(row.companions);
+  const maxCompanions = event.allow_companions && !named ? event.max_companions_per_registration || 0 : 0;
   // Notizen stehen nicht in der Liste (Codex-Prüfung #1517) - die Detailansicht holt sie je Person.
   const [notes, setNotes] = useState(null);
   // Interne Notiz (#2127, EV15): leer gespeichert löscht sie.
@@ -388,6 +411,18 @@ function Details({ row, event, busy, onChange, onStatus, onRename, onDelete, onC
             ) : null}
           </dd>
         </div>
+        {named && row.companions.length ? (
+          <ul className="space-y-1.5" data-testid="event-lead-companion-list">
+            {row.companions.map((companion) => (
+              <li key={companion.id} className="flex items-center justify-between gap-3 rounded-sm border border-white/10 px-3 py-1.5" data-testid={`event-lead-companion-${companion.id}`}>
+                <span className="min-w-0 tls-wrap text-white/85">{companion.name}</span>
+                {onRemoveCompanion ? (
+                  <button type="button" disabled={busy} onClick={() => onRemoveCompanion(companion)} className="tls-btn tls-btn--quiet shrink-0 min-h-[44px] px-3 py-2 rounded-sm tls-type-label" data-testid={`event-lead-companion-remove-${companion.id}`}>Entfernen</button>
+                ) : null}
+              </li>
+            ))}
+          </ul>
+        ) : null}
         {row.has_note && !notes ? <div className="tls-type-small text-quiet">Notiz wird geladen …</div> : null}
         {notes?.error ? <div className="tls-type-small text-warn">Notiz konnte nicht geladen werden.</div> : null}
         {notes?.note ? (
