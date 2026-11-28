@@ -7,7 +7,7 @@ from __future__ import annotations
 from pymongo.errors import DuplicateKeyError
 
 from models import new_id, now_utc
-from services import billing_orders, pricing
+from services import billing_orders, event_companions, pricing
 from services.access_links import AccessLinkUsedUp, claim_access_link_use, release_access_link_use
 from services.event_notifications import notify_registration_status
 from services.permissions import is_confirmed_tournament_lead
@@ -164,13 +164,15 @@ def seat_resource(event_id: str) -> str:
 
 
 async def register(db, event: dict, me: dict, *, companion_count: int | None = 0, note: str | None = None,
-                   selected_positions: list[str] | None = None, register_access: dict | None = None, via: str = "web") -> dict:
+                   selected_positions: list[str] | None = None, register_access: dict | None = None, via: str = "web",
+                   companions: list[dict] | None = None) -> dict:
     """Anmelden unter der Platzsperre - jeder Weg (Website, App, Discord, Zugangslink) kommt hier durch (#1037). Der
     Bescheid an die Person (#2127) geht erst danach hinaus, damit die Sperre nicht auf Mail und Push wartet."""
     try:
         async with mutation_lock(db, seat_resource(event["id"]), wait_seconds=SEAT_WAIT_SECONDS):
             doc = await _register(db, event, me, companion_count=companion_count, note=note,
-                                  selected_positions=selected_positions, register_access=register_access, via=via)
+                                  selected_positions=selected_positions, register_access=register_access, via=via,
+                                  companions=companions)
     except MutationLockBusy:
         raise SeatsBusy()
     await notify_registration_status(db, event, doc, doc.get("status"), actor_id=me["id"])
@@ -178,14 +180,26 @@ async def register(db, event: dict, me: dict, *, companion_count: int | None = 0
 
 
 async def _register(db, event: dict, me: dict, *, companion_count: int | None, note: str | None,
-                    selected_positions: list[str] | None, register_access: dict | None, via: str) -> dict:
+                    selected_positions: list[str] | None, register_access: dict | None, via: str,
+                    companions: list[dict] | None = None) -> dict:
     """Anmelden - Platz oder Warteliste, Preis eingefroren und Auftrag angelegt, Audit mit dem Weg (``via``)."""
+    # Begleitpersonen mit Namen (#2615): die Zahl ist die Länge der Liste - alles Weitere (Plätze, Preis) rechnet mit ihr.
+    named = None
+    if companions is not None:
+        try:
+            named = event_companions.normalize(companions)
+        except event_companions.CompanionError as exc:
+            raise RegistrationError(exc.status, exc.detail)
+        companion_count = len(named)
     companions = validated_companion_count(event, companion_count)
     requested_seats = 1 + companions
     existing = await existing_registration(db, event, me)
     if existing and existing.get("status") not in {"cancelled", "no_show"}:
         await repair_order(db, event, existing)
         raise RegistrationError(409, "Du bist für dieses Event bereits angemeldet")
+    # Wer schon als Begleitung mit Konto dabei ist, belegte sonst zwei Plätze und hätte zwei Stimmen.
+    if await event_companions.companion_of(db, event["id"], me["id"]):
+        raise RegistrationError(409, COMPANION_ALREADY)
 
     # Preis (#315, #318): vor der Buchung rechnen, damit eine unbekannte Position sauber scheitert.
     offer = event.get("billing") or {}
@@ -214,6 +228,8 @@ async def _register(db, event: dict, me: dict, *, companion_count: int | None, n
         "registered_via": via,
         "updated_at": now,
     }
+    if named is not None:
+        doc["companions"] = named
     # Nach Storno neu angemeldet, obwohl der Beleg schon existiert (#2184): kein neuer Preis, kein zweiter Auftrag - wie beim
     # Reaktivieren durch die Leitung bekommt die Finanzverwaltung einen Prüffall, die Anmeldung trägt wieder den Beleg.
     invoiced = None
@@ -244,7 +260,11 @@ async def _register(db, event: dict, me: dict, *, companion_count: int | None, n
         raise RegistrationError(409, exc.detail)
     try:
         if existing:
-            await db.event_registrations.update_one({"id": existing["id"]}, {"$set": doc})
+            # Die alte Liste gilt nach einem Storno nicht mehr (#2615): neue Anmeldung, neue Begleitungen, neue Links.
+            unset = {"companions": "", "companions_anonymized_at": ""} if named is None and "companions" in existing else {}
+            await db.event_registrations.update_one({"id": existing["id"]}, {"$set": doc, **({"$unset": unset} if unset else {})})
+            if event_companions.is_named(existing):
+                await event_companions.forget(db, existing["id"])
             doc = await db.event_registrations.find_one({"id": existing["id"]}, {"_id": 0})
         else:
             doc["id"] = new_id()
@@ -368,6 +388,8 @@ def can_edit(event: dict, registration: dict | None, now=None) -> bool:
     return edit_block_reason(event, registration, now) is None
 
 
+COMPANION_ALREADY = ("Du bist bei diesem Event schon als Begleitung dabei. Willst du dich selbst anmelden, bitte die Person, "
+                     "mit der du kommst, dich aus ihrer Anmeldung zu entfernen.")
 REGISTRATION_CLOSED_COMPANIONS = "Die Anmeldung ist geschlossen – mehr Begleitpersonen trägt jetzt nur die Turnierleitung ein."
 NO_SEATS_FOR_COMPANIONS = "Für so viele Begleitpersonen ist kein Platz mehr frei – trag weniger ein oder frag die Turnierleitung."
 INVOICED_COMPANIONS = ("Deine Rechnung ist schon erstellt – die Zahl der Begleitpersonen ändert jetzt nur die Turnierleitung. "
@@ -402,6 +424,23 @@ async def _update_own(db, event: dict, me: dict, changes: dict, *, via: str) -> 
         if note != (reg.get("note") or None):
             updates["note"] = note
     new_seats = seats(reg)
+    # Begleitpersonen mit Namen (#2615): die ganze Liste kommt mit, die Zahl ist ihre Länge. Ohne Liste gilt die Zahl -
+    # aber nur, solange die Anmeldung keine Namen führt (sonst wüsste niemand, wer wegfällt).
+    removed: list[str] = []
+    if changes.get("companions") is not None:
+        try:
+            named = event_companions.normalize(changes.get("companions"), event_companions.companions_of(reg))
+        except event_companions.CompanionError as exc:
+            raise RegistrationError(exc.status, exc.detail)
+        if changes.get("companion_count") is not None and int(changes["companion_count"]) != len(named):
+            raise RegistrationError(400, event_companions.COUNT_MISMATCH)
+        if named != event_companions.companions_of(reg) or not event_companions.is_named(reg):
+            updates["companions"] = named
+        removed = event_companions.removed_ids(event_companions.companions_of(reg), named)
+        changes = {**changes, "companion_count": len(named)}
+    elif changes.get("companion_count") is not None and event_companions.is_named(reg) \
+            and int(changes["companion_count"]) != len(event_companions.companions_of(reg)):
+        raise RegistrationError(409, event_companions.NAMED_ONLY)
     if "companion_count" in changes and changes.get("companion_count") is not None:
         companions = validated_companion_count(event, changes.get("companion_count"))
         if companions != int(reg.get("companion_count") or 0):
@@ -445,6 +484,8 @@ async def _update_own(db, event: dict, me: dict, changes: dict, *, via: str) -> 
     now = now_utc().isoformat()
     updates["updated_at"] = now
     await db.event_registrations.update_one({"id": reg["id"]}, {"$set": updates})
+    if removed:
+        await event_companions.forget(db, reg["id"], removed)
     if new_snapshot:
         await billing_orders.create_order(db, kind="event", source_id=event["id"], registration_id=reg["id"], user_id=me["id"],
                                           snapshot=new_snapshot, timing=pricing.order_timing(new_snapshot, offer))
@@ -454,7 +495,7 @@ async def _update_own(db, event: dict, me: dict, changes: dict, *, via: str) -> 
         "target_id": event["id"],
         "actor_id": me["id"],
         "data": {"registration_id": reg["id"], "fields": sorted(key for key in updates if key not in {"updated_at", "price_snapshot", "billing_status"}),
-                 "companion_count": updates.get("companion_count"), "via": via},
+                 "companion_count": updates.get("companion_count"), "companions_removed": len(removed), "via": via},
         "created_at": now,
     })
     return await db.event_registrations.find_one({"id": reg["id"]}, {"_id": 0})

@@ -10,6 +10,7 @@ from database import get_db
 from models import new_id, now_utc
 from services.access_links import (
     ACCESS_GRANTS,
+    COMPANION_PURPOSE,
     TARGET_TYPES,
     access_path,
     hash_access_token,
@@ -122,8 +123,9 @@ async def list_access_links(
 ):
     db = get_db()
     await _require_link_rights(me, target_type, target_id)
-    # TV-Schlüssel (#1110) wohnen unter TV & Beamer - hier stünden sie doppelt.
-    query: dict = {"grants": {"$ne": "display"}}
+    # TV-Schlüssel (#1110) wohnen unter TV & Beamer - hier stünden sie doppelt. Ebenso die Links der Begleitpersonen
+    # (#2615): sie gehören zur Anmeldung und stehen dort.
+    query: dict = {"grants": {"$ne": "display"}, "purpose": {"$ne": COMPANION_PURPOSE}}
     if target_type:
         if target_type not in TARGET_TYPES:
             raise HTTPException(status_code=400, detail="Ungültiger Zieltyp")
@@ -144,7 +146,7 @@ async def cleanup_access_links(
 ):
     db = get_db()
     await _require_link_rights(me, target_type, target_id)
-    query: dict = {"is_active": {"$ne": False}}
+    query: dict = {"is_active": {"$ne": False}, "purpose": {"$ne": COMPANION_PURPOSE}}
     if target_type:
         if target_type not in TARGET_TYPES:
             raise HTTPException(status_code=400, detail="Ungültiger Zieltyp")

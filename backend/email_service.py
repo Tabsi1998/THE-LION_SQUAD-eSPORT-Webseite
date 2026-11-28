@@ -501,6 +501,22 @@ def tpl_event_registration(display_name: str, event_name: str, headline: str, de
     return f"{headline}: {event_name}", _wrap(headline, body, "Zum Event" if url else None, url or None)
 
 
+# Begleitperson (#2615): der persönliche Link zum Event - nur, wenn die anmeldende Person die Mail ausdrücklich auslöst.
+@mail_template
+def tpl_event_companion_invite(companion_name: str, registrant_name: str, event_name: str, when: str = "", url: str = "") -> tuple[str, str]:
+    by = f"<strong>{registrant_name}</strong> hat dich" if registrant_name else "Du bist"
+    body = (
+        f"<p>Hallo {companion_name or 'du'},</p>"
+        f"<p>{by} als Begleitung für <strong>{event_name}</strong> angemeldet{(' – ' + when) if when else ''}.</p>"
+        "<p>Über deinen persönlichen Link siehst du das Event und kannst bei Abstimmungen mitmachen, wenn sie für "
+        "Begleitpersonen offen sind. Gib den Link nicht weiter: Er gilt nur für dich und endet, wenn die Anmeldung "
+        "storniert wird oder du nicht mehr als Begleitung eingetragen bist.</p>"
+        "<p>Du hast kein Konto bei uns und brauchst auch keines. Diese Mail kam, weil die anmeldende Person sie für dich "
+        "ausgelöst hat – weitere bekommst du von uns nicht.</p>"
+    )
+    return f"Du bist dabei: {event_name}", _wrap("Begleitung zum Event", body, "Zum Event" if url else None, url or None)
+
+
 # Absage (#2119): eigene Mails statt „Nachricht der Turnierleitung“ (Event, #2118) bzw. nur Glocke und Push (Turnier, #2120).
 @mail_template
 def tpl_event_cancelled(display_name: str, event_name: str, url: str = "") -> tuple[str, str]:
@@ -763,6 +779,7 @@ async def render_named(template_key: str, **kwargs) -> Optional[tuple[str, str]]
         "event_message": tpl_event_message,
         "event_registration": tpl_event_registration,
         "event_cancelled": tpl_event_cancelled,
+        "event_companion_invite": tpl_event_companion_invite,
         "tournament_cancelled": tpl_tournament_cancelled,
     }
     fn = templates.get(template_key)

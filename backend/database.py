@@ -423,6 +423,9 @@ async def init_indexes():
     await db.access_links.create_index("token_hash", unique=True)
     await db.access_links.create_index([("target_type", 1), ("target_id", 1), ("is_active", 1)])
     await db.access_links.create_index("expires_at")
+    # Begleitpersonen (#2615): die Links einer Anmeldung, und das verknüpfte Konto öffnet sein Event ohne Link.
+    await db.access_links.create_index([("purpose", 1), ("registration_id", 1)])
+    await db.access_links.create_index([("user_id", 1), ("target_type", 1), ("target_id", 1)])
     await db.refresh_tokens.create_index("id", unique=True)
     await db.refresh_tokens.create_index("jti", unique=True)
     await db.refresh_tokens.create_index("user_id")
