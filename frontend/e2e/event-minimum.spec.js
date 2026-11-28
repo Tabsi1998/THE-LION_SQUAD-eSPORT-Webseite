@@ -5,13 +5,24 @@ const { test, expect } = require("@playwright/test");
  * - Event-Seite: im Fakten-Kasten „Findet ab 8 Personen statt“ und „Noch 3 bis Fr 18. Dezember · 18:00“.
  * - Verwaltung: Einstellung und Stand (Frist vorbei, zu wenige) mit Vorschlag; „Event absagen …“ öffnet das Blatt mit dem
  *   Vorschlag als Grund und schickt Status und Grund in einem Schritt.
- * Die API ist nachgestellt, die Uhr steht fest, der Rechner tut so, als stünde er in Wien (Sprache de-AT wie bei Fabian - sonst zeigt\n * Chromium das Fristfeld amerikanisch). Namen sind erfunden.
+ * Die API ist nachgestellt, die Uhr steht fest, der Rechner tut so, als stünde er in Wien (Sprache de-AT wie bei Fabian - sonst zeigt
+ * Chromium das Fristfeld amerikanisch). Namen sind erfunden.
  * Mit SHOT_DIR legt der Lauf Bildschirmfotos dort ab (nicht im Repo).
  */
 
 const WIDTHS = [["handy", 390, 844], ["pc", 1440, 900]];
-// Das Datumsfeld (datetime-local) zeichnet Chromium in der Sprache des Browsers, nicht nach `locale` - darum auch `--lang`.
-test.use({ timezoneId: "Europe/Vienna", locale: "de-AT", launchOptions: { args: ["--lang=de-AT"] } });
+
+/** Das Datumsfeld (datetime-local) zeichnet Chromium in der Sprache des Browsers, nicht nach `locale` - darum dort `--lang`. Firefox
+ *  und WebKit (E2E_EXTRA_BROWSERS=1) kennen den Schalter nicht; sie starten ohne. */
+function germanLaunchOptions(browserName) {
+  return browserName === "chromium" ? { args: ["--lang=de-AT"] } : {};
+}
+
+test.use({
+  timezoneId: "Europe/Vienna",
+  locale: "de-AT",
+  launchOptions: [async ({ browserName }, use) => use(germanLaunchOptions(browserName)), { scope: "worker" }],
+});
 
 const json = (body, status = 200) => ({ status, contentType: "application/json", body: JSON.stringify(body) });
 const DEADLINE = "2026-12-18T17:00:00+00:00";
@@ -157,6 +168,13 @@ test.describe("Mindestanzahl bis zu einer Frist", () => {
       expect(patches[0]).toEqual({ status: "cancelled" });
     });
   }
+
+  test("Startoptionen: --lang=de-AT nur für Chromium (Firefox und WebKit bei E2E_EXTRA_BROWSERS=1 kennen es nicht)", async ({ browserName, launchOptions }) => {
+    expect(germanLaunchOptions("chromium").args).toEqual(["--lang=de-AT"]);
+    expect(germanLaunchOptions("firefox")).toEqual({});
+    expect(germanLaunchOptions("webkit")).toEqual({});
+    expect(launchOptions).toEqual(germanLaunchOptions(browserName));
+  });
 
   test("Anzeige aus: die Event-Seite zeigt keine Zeile", async ({ page }) => {
     await page.setViewportSize({ width: 390, height: 844 });
