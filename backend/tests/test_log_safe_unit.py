@@ -60,3 +60,21 @@ def test_terminal_and_tv_keys_never_reach_the_access_log():
     record = logging.LogRecord("uvicorn.access", logging.INFO, "", 0, '%s - "%s %s"', ("1.2.3.4", "GET", "/api/events/e1/tally/terminal?key=GEHEIM"), None)
     SecretPathFilter().filter(record)
     assert "GEHEIM" not in record.getMessage()
+
+def test_nginx_never_logs_a_key_parameter():
+    """Getränke-Strichliste (#2616, Nachprüfung A): auch nginx schreibt Anfragen mit ``key=`` (Terminal, TV-Links) nicht ins
+    Zugriffsprotokoll - wie ``token=`` (#1662), auch mit kodiertem Namen."""
+    import pathlib
+    import re
+
+    nginx = (pathlib.Path(__file__).resolve().parents[2] / "frontend" / "nginx.conf").read_text(encoding="utf-8")
+    line = '"~*[?&](k|%6b)(e|%65)(y|%79)=" 0;'
+    assert line in nginx
+    block = nginx.split("map $request_uri $tls_loggable_request {", 1)[1].split("}", 1)[0]
+    assert line in block, "im map, das über das Protokoll entscheidet"
+    pattern = re.compile(line.split('"')[1][2:], re.I)
+    for uri in ("/api/events/e1/tally/terminal?key=GEHEIM", "/api/events/e1/tally/terminal/marks?x=1&key=GEHEIM",
+                "/display/event/e1/strichliste?%6Bey=GEHEIM", "/api/tournaments/t1/bracket/display?table=1&KEY=GEHEIM"):
+        assert pattern.search(uri), uri
+    for uri in ("/api/events/e1/tally/terminal", "/api/settings?monkey=1", "/api/events?keys=1"):
+        assert not pattern.search(uri), uri
