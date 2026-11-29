@@ -574,8 +574,10 @@ async def test_door_guests_have_their_own_list_and_lose_their_name_after_the_ret
     added = await flow.post(f"/api/admin/events/{event['id']}/tally/guests/{key}/marks", json={"drink_id": drinks["Cola"]["id"]})
     assert added.status_code == 200 and added.json()["total_cents"] == 550
     # Nach der Frist des Adminprotokolls bleibt nur die Zählung - wie an der Anmeldung.
-    changed = await event_tally.scrub_door_names(flow.db, "2999-01-01T00:00:00+00:00", "2999-01-01T00:00:00+00:00")
-    assert changed == 3
+    from services import ops_alerts
+
+    removed = await ops_alerts.purge_old_logs(flow.db, now=datetime(2999, 1, 1, tzinfo=timezone.utc))
+    assert removed["tally_door_names"] == 3
     names = {row["guest_name"] async for row in flow.db.event_tally_marks.find({"guest_key": key}, {"_id": 0})}
     assert names == {"Teilnehmer"}
 

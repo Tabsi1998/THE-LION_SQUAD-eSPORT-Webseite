@@ -594,10 +594,14 @@ async def purge_old_logs(db, *, now: datetime | None = None) -> dict:
         {"$set": {"display_name": "Teilnehmer", "note": None, "internal_note": None, "anonymized_at": current.isoformat()}},
     )
     removed["walk_in_names"] = int(getattr(result, "modified_count", 0) or 0)
-    # Ihre Striche an der Getränke-Strichliste (#2616): derselbe Name, dieselbe Frist.
-    from services.event_tally import scrub_door_names
-
-    removed["tally_door_names"] = await scrub_door_names(db, cutoff, current.isoformat())
+    # Ihre Striche an der Getränke-Strichliste (#2616): derselbe Name, dieselbe Frist - wie event_tally.scrub_door_names,
+    # hier direkt: der Import über die Event-Dienste zöge einen Import-Kreis bis zurück hierher.
+    tally_names = 0
+    for collection in (db.event_tally_marks, db.event_tally_payments):
+        result = await collection.update_many({"guest_kind": "door", "created_at": {"$lt": cutoff}, "anonymized_at": None},
+                                              {"$set": {"guest_name": "Teilnehmer", "anonymized_at": current.isoformat()}})
+        tally_names += int(getattr(result, "modified_count", 0) or 0)
+    removed["tally_door_names"] = tally_names
     from services.contact_retention import purge_expired
 
     removed["contact_messages"] = await purge_expired(db, done_days=settings["retention_days"]["contact_done"], spam_days=settings["retention_days"]["contact_spam"], now=current)

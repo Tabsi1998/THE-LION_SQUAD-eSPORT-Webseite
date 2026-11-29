@@ -17,7 +17,7 @@ Dolibarr nicht eingerichtet oder nicht erreichbar, nimmt die Verwaltung ein Getr
 
 - ``user:<Konto>`` - Angemeldete mit Konto. Das Konto steht als ``user_id`` daneben (Rechte, Kontolöschung, Auskunft).
 - ``door:<Anmeldung>`` - an der Tür Eingetragene ohne Konto (#2127). Kein Konto, also weder Handy noch Auskunft; ihr
-  Name fällt nach der Frist des Adminprotokolls weg wie an der Anmeldung (Job ``ops_retention``).
+  Name fällt nach der Frist des Adminprotokolls weg wie an der Anmeldung (``ops_alerts.purge_old_logs``).
 - ``companion`` - Begleitpersonen (#2615) mit eigener Liste; sie zahlen selbst. Die Kacheln kommen mit #2615.
 
 Striche setzen nur Angemeldete (angemeldet oder eingecheckt) - keine Warteliste, keine Abgemeldeten, keine gelöschten
@@ -100,7 +100,6 @@ PRODUCT_WAIT_SECONDS = 15.0
 # Verglichen wird ohne Groß/klein und ohne Akzente („Getränke“, „getraenke“, „GETRANKE“).
 DRINK_CATEGORY_NAMES = ("getranke", "getraenke")
 GONE = "Gelöschter User"
-DOOR_GONE = "Teilnehmer"
 
 STATUS_LABELS = {"open": "Offen", "closed": "Abgeschlossen"}
 PAY_LABELS = {"none": "Keine Striche", "open": "Offen", "paid": "Bezahlt"}
@@ -1152,16 +1151,6 @@ async def scrub_person(db, user_id: str, now: str) -> None:
     """Kontolöschung: Striche und Zahlungsstand bleiben als Zählung für die Kasse, der Name wird überschrieben."""
     for collection in (db.event_tally_marks, db.event_tally_payments):
         await collection.update_many({"user_id": user_id}, {"$set": {"guest_name": GONE, "anonymized_at": now}})
-
-
-async def scrub_door_names(db, cutoff: str, now: str) -> int:
-    """An der Tür Eingetragene (#2127): nach der Frist des Adminprotokolls bleibt wie an der Anmeldung nur die Zählung."""
-    changed = 0
-    for collection in (db.event_tally_marks, db.event_tally_payments):
-        result = await collection.update_many({"guest_kind": GUEST_DOOR, "created_at": {"$lt": cutoff}, "anonymized_at": None},
-                                              {"$set": {"guest_name": DOOR_GONE, "anonymized_at": now}})
-        changed += int(getattr(result, "modified_count", 0) or 0)
-    return changed
 
 
 EXPORT_MARK_FIELDS = ("event_id", "guest_key", "drink_name", "price_cents", "created_at", "created_via", "revoked_at",
