@@ -10,7 +10,7 @@ Versammlungen (#327). Anders als dort zählt hier die Website selbst, weil eine 
 - ``max_choices``: 1 heißt eine Antwort, mehr heißt bis zu so viele.
 - ``results_visibility``: ``live`` (Ergebnis sofort) oder ``after_close`` (erst nach der Frist bzw. dem Beenden).
 - ``voters``: wer abstimmt - ``registered`` (nur die Angemeldeten) oder ``with_companions`` (dazu ihre Begleitpersonen
-  mit Namen, #2615).
+  mit eigenem, verknüpftem Konto, #2615). Umstellen nur, solange noch niemand abgestimmt hat.
 
 **Wer abstimmt**
 
@@ -22,8 +22,9 @@ und zählt wieder, falls die Anmeldung zurückkommt.
 **Wähler als Schlüssel**
 
 Eine Stimme gehört einem Wähler ``voter_key`` aus Art und Kennung: ``user:<id>`` für Angemeldete, ``companion:<id>`` für
-Begleitpersonen (#2615). Das Konto, das handelt, steht als ``user_id`` daneben (Rechte, Kontolöschung, Auskunft) - bei
-einer Begleitung ohne Konto bleibt es leer, sie stimmt über ihren persönlichen Link ab. Die Ansicht zeigt das Stimmrecht
+Begleitpersonen (#2615). Das Konto, das handelt, steht als ``user_id`` daneben (Rechte, Kontolöschung, Auskunft). Eine
+Begleitung stimmt nur mit eigenem, verknüpftem Konto ab (Entscheidung 29.11.2026) - über den Link allein sieht sie das
+Event, stimmt aber nicht ab. Ein Konto stimmt je Event genau einmal: als Angemeldete oder als Begleitung, nie beides. Die Ansicht zeigt das Stimmrecht
 als Liste ``rights`` wie bei den Versammlungen; eine Person hat bei einem Event höchstens eines. Eine Begleitung zählt,
 solange ihre Anmeldung zählt und sie darin steht - dieselbe Regel wie für die anmeldende Person selbst.
 
@@ -75,6 +76,7 @@ REASON_TEXTS = {
     "companions_excluded": "Bei dieser Abstimmung stimmen nur die Angemeldeten selbst ab.",
     "companion_waitlist": "Die Anmeldung, mit der du kommst, steht auf der Warteliste – abstimmen kannst du, sobald sie nachrückt.",
     "companion_inactive": "Die Anmeldung, mit der du kommst, gilt nicht mehr – abstimmen geht darum nicht.",
+    "companion_needs_account": "Zum Abstimmen melde dich an und verknüpfe deinen Link mit deinem Konto.",
 }
 
 
@@ -231,7 +233,7 @@ async def _active_user_ids(db, event_id: str) -> set[str]:
 class Voters:
     """Wer bei einem Event gerade abstimmen darf: die Konten der Angemeldeten und ihre Begleitpersonen (#2615)."""
 
-    def __init__(self, users: set[str], companions: dict[str, str | None] | None = None):
+    def __init__(self, users: set[str], companions: dict[str, str] | None = None):
         self.users = users
         self.companions = companions or {}
 
@@ -240,7 +242,12 @@ class Voters:
         zählt nur einmal - mit der eigenen Anmeldung."""
         out = {voter_key(VOTER_USER, uid) for uid in self.users}
         if (poll.get("voters") or VOTERS[0]) == VOTERS_WITH_COMPANIONS:
-            out |= {voter_key(VOTER_COMPANION, cid) for cid, uid in self.companions.items() if not uid or uid not in self.users}
+            # Nur Begleitungen mit Konto, und jedes Konto nur einmal - auch wenn es (Altbestand) in zwei Anmeldungen stünde.
+            counted = set(self.users)
+            for cid, uid in sorted(self.companions.items()):
+                if uid and uid not in counted:
+                    counted.add(uid)
+                    out.add(voter_key(VOTER_COMPANION, cid))
         return out
 
 
@@ -280,6 +287,10 @@ def right_for(poll: dict, who: dict) -> tuple[tuple[str, str] | None, str | None
         if (poll.get("voters") or VOTERS[0]) != VOTERS_WITH_COMPANIONS:
             return None, "companions_excluded"
         if companion["status"] in ELIGIBLE_STATUSES:
+            # Nur mit dem eigenen, verknüpften Konto - über den Link allein nicht (Entscheidung 29.11.2026).
+            viewer_id = (who.get("user") or {}).get("id")
+            if not companion.get("user_id") or companion["user_id"] != viewer_id:
+                return None, "companion_needs_account"
             return (VOTER_COMPANION, companion["id"]), None
         if own in ("waitlist", "cancelled", "no_show"):
             return None, own
@@ -542,7 +553,21 @@ async def update_poll(db, event: dict, poll_id: str, raw: dict, me: dict) -> dic
         updates["voters"] = _voters(raw.get("voters"))
     if updates:
         updates["updated_at"] = now.isoformat()
-        await db.event_polls.update_one({"id": poll["id"]}, {"$set": updates})
+        if "voters" in updates:
+            # Wer abstimmt, ändert sich nur ohne Stimmen (Review 6) - geprüft und geschrieben unter der Sperre der
+            # Abstimmung, damit weder eine Stimme noch das Einfrieren dazwischenrutscht.
+            try:
+                async with _lock(db, poll["id"]):
+                    if await db.event_poll_votes.count_documents({"poll_id": poll["id"]}):
+                        raise PollError(409, "Es wurde schon abgestimmt – wer abstimmt, lässt sich nicht mehr ändern.")
+                    fresh = await db.event_polls.find_one({"id": poll["id"]}, {"_id": 0}) or poll
+                    if has_ended(fresh, now_utc()):
+                        raise PollError(409, "Die Abstimmung ist beendet – wer abstimmt, bleibt.")
+                    await db.event_polls.update_one({"id": poll["id"]}, {"$set": updates})
+            except MutationLockBusy as exc:
+                raise PollError(409, "Gerade wird abgestimmt – bitte gleich noch einmal speichern.") from exc
+        else:
+            await db.event_polls.update_one({"id": poll["id"]}, {"$set": updates})
         await _audit(db, "event.poll.update", me, event, {"poll_id": poll["id"], "fields": sorted(updates)})
     poll.update(updates)
     return await admin_view(db, event, poll, now=now)
