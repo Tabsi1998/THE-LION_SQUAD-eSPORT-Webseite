@@ -7,27 +7,36 @@ Bezahlt wird vor Ort - die Verwaltung hakt je Person „bezahlt“ ab. Eine Rech
 Ohne Zeile oder mit „aus“ verhält sich das Event wie vorher - die Event-Seite bekommt kein ``tally``.
 
 **Getränke** kommen aus den Dolibarr-Produkten des Vereins - derselbe Weg wie die Leistungen der Event-Preise
-(``dolibarr_billing.service_view``). Je Getränk eine Momentaufnahme (Produkt-ID, Name, Preis beim Hinzufügen): ändert
-sich der Preis in Dolibarr, bleiben Liste und gesetzte Striche, wie sie sind, bis die Verwaltung den Preis bewusst neu
-übernimmt - auch dann behält jeder Strich den Preis, zu dem er gesetzt wurde. Ist Dolibarr nicht eingerichtet oder
-nicht erreichbar, nimmt die Verwaltung ein Getränk mit Name und Preis von Hand auf (``source = manual``, gekennzeichnet).
+(``dolibarr_billing.service_view``). Gibt es in Dolibarr eine Produkt-Kategorie „Getränke“, kommen nur deren Artikel,
+sonst alle verkäuflichen Waren (keine Leistungen wie Mitgliedsbeiträge). Je Getränk eine Momentaufnahme (Produkt-ID,
+Name, Preis beim Hinzufügen): ändert sich der Preis in Dolibarr, bleiben Liste und gesetzte Striche, wie sie sind, bis
+die Verwaltung den Preis bewusst neu übernimmt - auch dann behält jeder Strich den Preis, zu dem er gesetzt wurde. Ist
+Dolibarr nicht eingerichtet oder nicht erreichbar, nimmt die Verwaltung ein Getränk von Hand auf (``source = manual``).
 
-**Gast als Schlüssel**: Eine Liste gehört einem Gast ``guest_key`` aus Art und Kennung, heute ``user:<id>``. Das
-Konto steht als ``user_id`` daneben (Rechte, Kontolöschung, Auskunft). Begleitpersonen (#2615) bekommen die Art
-``companion`` mit eigener Liste - sie zahlen selbst; die Art ist hier schon vorgesehen, die Kacheln kommen mit #2615.
-Striche setzen nur Angemeldete (angemeldet oder eingecheckt) mit Konto - keine Warteliste, keine Abgemeldeten.
+**Gast als Schlüssel**: Eine Liste gehört einem Gast ``guest_key`` aus Art und Kennung:
+
+- ``user:<Konto>`` - Angemeldete mit Konto. Das Konto steht als ``user_id`` daneben (Rechte, Kontolöschung, Auskunft).
+- ``door:<Anmeldung>`` - an der Tür Eingetragene ohne Konto (#2127). Kein Konto, also weder Handy noch Auskunft; ihr
+  Name fällt nach der Frist des Adminprotokolls weg wie an der Anmeldung (Job ``ops_retention``).
+- ``companion`` - Begleitpersonen (#2615) mit eigener Liste; sie zahlen selbst. Die Kacheln kommen mit #2615.
+
+Striche setzen nur Angemeldete (angemeldet oder eingecheckt) - keine Warteliste, keine Abgemeldeten, keine gelöschten
+Konten. Das Terminal sieht nie ``guest_key`` und Konto-Kennungen, nur eine Kennung je Anmeldung (``r:<Anmeldung>``).
+
+**Zeitfenster**: Am Handy und am Terminal gehen Striche ab zwei Stunden vor Beginn bis zwölf Stunden nach dem Ende
+(mehrtägig: Ende des letzten Tags). Die Verwaltung korrigiert jederzeit.
 
 **Ein Strich ist eine Zeile** (``event_tally_marks``): Gleichzeitige Striche am Terminal und am Handy gehen nie
 verloren, und jeder Tipp trägt eine Kennung (``tap_id``, eindeutig je Event) - ein Doppeltipp oder eine wiederholte
 Anfrage setzt keinen zweiten Strich. Setzen, Zurücknehmen und Abschließen laufen je Event unter einer Sperre: nach dem
 Abschluss rutscht kein Strich mehr durch. Zurückgenommen wird nie gelöscht - die Zeile bekommt ``revoked_*`` (wer,
-wann, über welchen Weg). Wer: am Handy die eigenen Striche, am Terminal nur der letzte Strich des Gasts und nur, wenn
-dieses Terminal ihn gesetzt hat; die Verwaltung jeden - nach dem Abschluss nur mit Grund (Korrektur, protokolliert).
+wann, über welchen Weg). Wer zurücknimmt: am Handy nur Striche, die die Person selbst am Handy gesetzt hat; am Terminal
+nur Striche dieses Terminals und nur zwei Minuten lang; die Verwaltung jeden - nach dem Abschluss nur mit Grund.
 
 **Terminal**: ein Zugangslink (``access_links``) mit der einzigen Freigabe ``tally`` für genau ein Event - wie der
-Anzeige-Schlüssel der TV-Tafeln, gespeichert nur als Hash. Er liest Namen der Angemeldeten und Getränke und setzt
-Striche, sonst nichts: keine Summen anderer, keine Event-Seite, keine Verwaltung. Nach dem Tippen zeigt er kurz die
-Summe des Gasts, für den gerade getippt wurde.
+Anzeige-Schlüssel der TV-Tafeln, gespeichert nur als Hash. Er liest im Zeitfenster Namen der Angemeldeten und Getränke
+und setzt Striche, sonst nichts: keine Summen anderer, keine Event-Seite, keine Verwaltung. Nur direkt nach dem Setzen
+nennt er die Summe des Gasts, für den gerade getippt wurde.
 
 **Datenschutz**: Striche und Zahlungsstand gehören zur Person - Auskunft unter ``event_tally_marks`` und
 ``event_tally_payments``. Bei der Kontolöschung bleiben Beträge und Zählung für die Kasse des Vereins, der Name wird
@@ -35,10 +44,12 @@ Summe des Gasts, für den gerade getippt wurde.
 """
 from __future__ import annotations
 
+import asyncio
 import csv
 import io
 import logging
 import re
+from datetime import datetime, timedelta, timezone
 
 from pymongo.errors import DuplicateKeyError
 
@@ -51,10 +62,14 @@ logger = logging.getLogger("tls.events.tally")
 
 ELIGIBLE_STATUSES = ("registered", "checked_in")
 GUEST_USER = "user"
+# An der Tür Eingetragene ohne Konto (#2127): eigene Liste, Kennung ist die Anmeldung.
+GUEST_DOOR = "door"
 # Begleitpersonen (#2615): eigene Liste je Begleitung, sie zahlen selbst. Kacheln und Rechte kommen mit #2615.
 GUEST_COMPANION = "companion"
-GUEST_KINDS = (GUEST_USER, GUEST_COMPANION)
-GUEST_KIND_LABELS = {GUEST_USER: "Angemeldet", GUEST_COMPANION: "Begleitung"}
+GUEST_KINDS = (GUEST_USER, GUEST_DOOR, GUEST_COMPANION)
+GUEST_KIND_LABELS = {GUEST_USER: "Angemeldet", GUEST_DOOR: "An der Tür", GUEST_COMPANION: "Begleitung"}
+# Was das Terminal statt des Gast-Schlüssels sieht: die Anmeldung, nie das Konto.
+HANDLE_PREFIX = "r:"
 
 VIA_WEB, VIA_TERMINAL, VIA_ADMIN = "web", "terminal", "admin"
 VIA_LABELS = {VIA_WEB: "Handy/Website", VIA_TERMINAL: "Terminal", VIA_ADMIN: "Verwaltung"}
@@ -64,6 +79,11 @@ SOURCE_LABELS = {SOURCE_DOLIBARR: "aus Dolibarr", SOURCE_MANUAL: "eigener Eintra
 TERMINAL_GRANT = "tally"
 TERMINAL_LABEL_MAX = 60
 TERMINAL_LIMIT = 10
+# Am Terminal lässt sich ein Strich nur so lange zurücknehmen - danach Handy oder Verwaltung.
+TERMINAL_UNDO_SECONDS = 120
+# Das Zeitfenster für Handy und Terminal: ab so lange vor Beginn bis so lange nach dem Ende.
+OPEN_BEFORE = timedelta(hours=2)
+OPEN_AFTER = timedelta(hours=12)
 DRINK_LIMIT = 40
 NAME_MIN, NAME_MAX = 2, 80
 REASON_MAX = 200
@@ -74,7 +94,13 @@ MARKS_PER_GUEST = 300
 TAP_ID = re.compile(r"^[A-Za-z0-9_-]{8,64}$")
 # So lange wartet ein Strich bzw. der Abschluss auf die Sperre der Liste.
 LOCK_WAIT = 3.0
+# Dolibarr: höchstens so viele Artikel, und höchstens so lange warten, bis die Auswahl steht.
+PRODUCT_MAX = 1000
+PRODUCT_WAIT_SECONDS = 15.0
+# Verglichen wird ohne Groß/klein und ohne Akzente („Getränke“, „getraenke“, „GETRANKE“).
+DRINK_CATEGORY_NAMES = ("getranke", "getraenke")
 GONE = "Gelöschter User"
+DOOR_GONE = "Teilnehmer"
 
 STATUS_LABELS = {"open": "Offen", "closed": "Abgeschlossen"}
 PAY_LABELS = {"none": "Keine Striche", "open": "Offen", "paid": "Bezahlt"}
@@ -88,6 +114,7 @@ REASON_TEXTS = {
 CLOSED_TEXT = "Die Strichliste ist abgeschlossen – neue Striche und Zurücknehmen gehen nicht mehr."
 OFF_TEXT = "Bei diesem Event gibt es keine Strichliste."
 BUSY_TEXT = "Gerade ist viel los an der Strichliste – bitte gleich noch einmal tippen."
+NOT_HERE_TEXT = "Striche gibt es nur für Angemeldete dieses Events."
 
 
 class TallyError(Exception):
@@ -137,6 +164,19 @@ def _normalized(text) -> str:
     return normalized(text)
 
 
+def _dt(value) -> datetime | None:
+    if not value:
+        return None
+    if isinstance(value, datetime):
+        moment = value
+    else:
+        try:
+            moment = datetime.fromisoformat(str(value).replace("Z", "+00:00"))
+        except ValueError:
+            return None
+    return moment if moment.tzinfo else moment.replace(tzinfo=timezone.utc)
+
+
 def _clean_text(value, *, low: int, high: int, what: str) -> str:
     text = " ".join(str(value or "").split())
     if not low <= len(text) <= high:
@@ -154,7 +194,7 @@ def _reason(value, *, required: bool) -> str:
 def _price(value) -> int:
     from services.pricing import PricingError, cents_from_amount
 
-    if value in (None, ""):
+    if value in (None, "") or isinstance(value, bool):
         raise TallyError(400, "Bitte einen Preis angeben (0 geht auch).")
     try:
         cents = cents_from_amount(value)
@@ -203,36 +243,128 @@ def pay_state(total_cents: int, paid_cents: int) -> dict:
             "overpaid_cents": max(paid - total, 0), "pay_status": state, "pay_label": PAY_LABELS[state]}
 
 
+# ---------------------------------------------------------------- Zeitfenster
+
+def window(event: dict, now: datetime) -> tuple[str, str]:
+    """Ob Handy und Terminal gerade Striche nehmen: ``open``, ``before`` oder ``after`` - mit einem Satz dazu.
+    Ohne Termin am Event gibt es kein Fenster."""
+    from services.date_text import format_moment
+
+    start = _dt(event.get("start_date"))
+    if not start:
+        return "open", ""
+    end = _dt(event.get("end_date")) or start
+    opens, closes = start - OPEN_BEFORE, max(end, start) + OPEN_AFTER
+    if now < opens:
+        return "before", f"Die Strichliste öffnet {format_moment(opens, now=now)} – zwei Stunden vor Beginn."
+    if now >= closes:
+        return "after", ("Die Strichliste ist am Handy und am Terminal zu – zwölf Stunden nach dem Ende. "
+                         "Korrekturen macht die Verwaltung.")
+    return "open", ""
+
+
+def _require_window(event: dict) -> None:
+    state, text = window(event, now_utc())
+    if state != "open":
+        raise TallyError(409, text)
+
+
 # ---------------------------------------------------------------- Gäste
 
+GUEST_FIELDS = {"_id": 0, "id": 1, "user_id": 1, "display_name": 1, "status": 1, "walk_in": 1, "anonymized_at": 1}
+
+
+def _guest_of(registration: dict) -> dict | None:
+    """Der Gast einer Anmeldung: mit Konto ``user:``, an der Tür ohne Konto ``door:``. Gelöschte Konten nie."""
+    if not registration or registration.get("anonymized_at"):
+        return None
+    name = registration.get("display_name") or "Teilnehmer"
+    base = {"name": name, "registration_id": registration.get("id"), "handle": f"{HANDLE_PREFIX}{registration.get('id')}"}
+    # An der Tür (#2127) steht in ``user_id`` nur ein Platzhalter („walkin:…“) für den Index - kein Konto.
+    if registration.get("walk_in"):
+        return {"key": guest_key(GUEST_DOOR, registration["id"]), "kind": GUEST_DOOR, "user_id": None, **base}
+    if registration.get("user_id"):
+        return {"key": guest_key(GUEST_USER, registration["user_id"]), "kind": GUEST_USER, "user_id": registration["user_id"], **base}
+    return None
+
+
 async def _registration(db, event: dict, user_id: str) -> dict | None:
-    return await db.event_registrations.find_one({"event_id": event["id"], "user_id": user_id},
-                                                 {"_id": 0, "id": 1, "status": 1, "display_name": 1, "walk_in": 1})
+    return await db.event_registrations.find_one({"event_id": event["id"], "user_id": user_id}, GUEST_FIELDS)
+
+
+async def _registration_for_key(db, event: dict, key: str) -> dict | None:
+    kind, ref = split_key(key)
+    if kind == GUEST_USER:
+        return await _registration(db, event, ref)
+    if kind == GUEST_DOOR:
+        return await db.event_registrations.find_one({"event_id": event["id"], "id": ref, "walk_in": True}, GUEST_FIELDS)
+    return None
+
+
+async def _with_tags(db, rows: list[dict]) -> list[dict]:
+    """Gleiche Namen unterscheidbar machen (Fabian, 29.11.): Anfangsbuchstabe des Nachnamens, sonst der Benutzername,
+    an der Tür „an der Tür“ - nie eine Mail-Adresse. Bleibt es gleich, zählt eine Nummer weiter."""
+    groups: dict[str, list[dict]] = {}
+    for row in rows:
+        groups.setdefault(_normalized(row["name"]), []).append(row)
+    twins = [row for group in groups.values() if len(group) > 1 for row in group]
+    ids = sorted({row["user_id"] for row in twins if row.get("user_id")})
+    users = {}
+    if ids:
+        users = {user["id"]: user for user in await db.users.find(
+            {"id": {"$in": ids}}, {"_id": 0, "id": 1, "username": 1, "last_name": 1}).to_list(len(ids))}
+    for row in twins:
+        user = users.get(row.get("user_id") or "") or {}
+        last = str(user.get("last_name") or "").strip()
+        if row["kind"] == GUEST_DOOR:
+            row["tag"] = "an der Tür"
+        elif last:
+            row["tag"] = f"{last[0].upper()}."
+        elif user.get("username"):
+            row["tag"] = f"@{user['username']}"
+    still: dict[str, list[dict]] = {}
+    for row in twins:
+        still.setdefault(_normalized(f"{row['name']} {row.get('tag') or ''}"), []).append(row)
+    for group in still.values():
+        if len(group) > 1:
+            for number, row in enumerate(sorted(group, key=lambda item: item["key"]), 1):
+                row["tag"] = f"{row.get('tag') or ''} {number}".strip()
+    return rows
 
 
 async def guests(db, event: dict) -> list[dict]:
-    """Wer Striche bekommen kann: Angemeldete mit Konto (angemeldet oder eingecheckt), nach Namen sortiert.
+    """Wer Striche bekommen kann: Angemeldete (angemeldet oder eingecheckt), mit Konto oder an der Tür, nach Namen.
     Begleitpersonen (#2615) kommen hier als eigene Gäste dazu, sobald es sie mit Namen gibt."""
     rows = await db.event_registrations.find(
-        {"event_id": event["id"], "status": {"$in": list(ELIGIBLE_STATUSES)}, "walk_in": {"$ne": True},
-         "anonymized_at": None},
-        {"_id": 0, "id": 1, "user_id": 1, "display_name": 1, "status": 1},
+        {"event_id": event["id"], "status": {"$in": list(ELIGIBLE_STATUSES)}, "anonymized_at": None}, GUEST_FIELDS,
     ).to_list(5000)
-    out = [{"key": guest_key(GUEST_USER, row["user_id"]), "kind": GUEST_USER, "user_id": row["user_id"],
-            "name": row.get("display_name") or "Teilnehmer", "registration_id": row.get("id")}
-           for row in rows if row.get("user_id")]
-    return sorted(out, key=lambda guest: (_normalized(guest["name"]), guest["key"]))
+    out = [guest for guest in (_guest_of(row) for row in rows) if guest]
+    out = await _with_tags(db, out)
+    return sorted(out, key=lambda guest: (_normalized(guest["name"]), guest.get("tag") or "", guest["key"]))
 
 
 async def _guest(db, event: dict, key: str) -> dict:
-    """Ein Gast, der gerade Striche bekommen kann - sonst 403 (nicht dabei, Warteliste, abgemeldet)."""
-    kind, ref = split_key(key)
-    if kind != GUEST_USER:
+    """Ein Gast, der gerade Striche bekommen kann - sonst 403 (nicht dabei, Warteliste, abgemeldet, Konto gelöscht)."""
+    kind, _ref = split_key(key)
+    if kind == GUEST_COMPANION:
         raise TallyError(403, "Begleitpersonen haben noch keine eigene Strichliste.")
-    registration = await _registration(db, event, ref)
-    if not registration or registration.get("walk_in") or registration.get("status") not in ELIGIBLE_STATUSES:
-        raise TallyError(403, "Striche gibt es nur für Angemeldete dieses Events.")
-    return {"key": key, "kind": kind, "user_id": ref, "name": registration.get("display_name") or "Teilnehmer"}
+    registration = await _registration_for_key(db, event, key)
+    guest = _guest_of(registration) if registration and registration.get("status") in ELIGIBLE_STATUSES else None
+    if not guest or guest["key"] != key:
+        raise TallyError(403, NOT_HERE_TEXT)
+    return guest
+
+
+async def _guest_by_handle(db, event: dict, handle: str) -> dict:
+    """Der Gast hinter der Kennung, die das Terminal kennt (``r:<Anmeldung>``)."""
+    text = str(handle or "")
+    if not text.startswith(HANDLE_PREFIX) or not 2 < len(text) <= 140:
+        raise TallyError(400, "Unbekannter Gast.")
+    registration = await db.event_registrations.find_one({"event_id": event["id"], "id": text[len(HANDLE_PREFIX):]}, GUEST_FIELDS)
+    guest = _guest_of(registration) if registration and registration.get("status") in ELIGIBLE_STATUSES else None
+    if not guest:
+        raise TallyError(403, NOT_HERE_TEXT)
+    return guest
 
 
 async def eligibility(db, event: dict, user: dict | None) -> tuple[bool, str | None]:
@@ -240,7 +372,7 @@ async def eligibility(db, event: dict, user: dict | None) -> tuple[bool, str | N
         return False, "login"
     registration = await _registration(db, event, user["id"])
     status = (registration or {}).get("status")
-    if status in ELIGIBLE_STATUSES and not (registration or {}).get("walk_in"):
+    if status in ELIGIBLE_STATUSES and not (registration or {}).get("walk_in") and not (registration or {}).get("anonymized_at"):
         return True, None
     if status in ("waitlist", "cancelled", "no_show"):
         return False, status
@@ -294,8 +426,10 @@ async def public_view(db, event: dict, user: dict | None) -> dict | None:
         return None
     ok, reason = await eligibility(db, event, user)
     status = _status(doc)
+    state, window_text = window(event, now_utc())
+    usable = ok and status == "open" and state == "open" and event.get("status") != "cancelled"
     view = {"enabled": True, "status": status, "status_label": STATUS_LABELS[status], "drinks": _active_drinks(doc),
-            "can_mark": ok and status == "open" and event.get("status") != "cancelled",
+            "window": state, "window_text": window_text, "can_mark": usable,
             "reason": None if ok else reason, "reason_text": "" if ok else REASON_TEXTS.get(reason or "", ""), "guests": []}
     if ok:
         key = guest_key(GUEST_USER, user["id"])
@@ -305,36 +439,58 @@ async def public_view(db, event: dict, user: dict | None) -> dict | None:
         view["guests"] = [{
             "key": key, "kind": GUEST_USER, "self": True, "name": "", "count": len(marks),
             **pay_state(total, payment.get("paid_cents") or 0),
-            "marks": [_mark_view(mark, can_revoke=status == "open") for mark in reversed(marks[-50:])],
+            # Zurücknehmen am Handy nur, was die Person selbst am Handy gesetzt hat - nie Terminal oder Verwaltung.
+            "marks": [_mark_view(mark, can_revoke=usable and mark.get("created_via") == VIA_WEB) for mark in reversed(marks[-50:])],
         }]
     return view
 
 
 async def terminal_view(db, event: dict) -> dict:
-    """Für das Terminal vor Ort: Event, Stand, Getränke und Namen - keine Summen, keine Konten."""
+    """Für das Terminal vor Ort: Event, Stand, Getränke und Namen - keine Summen, keine Konten. Außerhalb des Zeitfensters
+    nur der Satz, wann es losgeht bzw. dass es vorbei ist."""
     doc = await tally_doc(db, event["id"])
     if not is_enabled(doc):
         raise TallyError(409, OFF_TEXT)
     status = _status(doc)
-    return {
-        "event": {"id": event["id"], "slug": event.get("slug"), "name": event.get("name") or ""},
-        "status": status, "status_label": STATUS_LABELS[status], "drinks": _active_drinks(doc),
-        "guests": [{"key": guest["key"], "kind": guest["kind"], "name": guest["name"]} for guest in await guests(db, event)],
-    }
+    state, text = window(event, now_utc())
+    view = {"event": {"id": event["id"], "slug": event.get("slug"), "name": event.get("name") or ""},
+            "status": status, "status_label": STATUS_LABELS[status], "window": state, "window_text": text,
+            "drinks": [], "guests": []}
+    if state == "open" and status == "open":
+        view["drinks"] = _active_drinks(doc)
+        view["guests"] = [{"key": guest["handle"], "kind": guest["kind"], "name": guest["name"], "tag": guest.get("tag") or ""}
+                          for guest in await guests(db, event)]
+    return view
 
 
-async def terminal_guest(db, event: dict, link: dict, key: str) -> dict:
-    """Ein Gast am Terminal: nur der Name und - wenn dieses Terminal ihn gesetzt hat - der letzte Strich zum Zurücknehmen."""
+def _undo_until(mark: dict) -> datetime | None:
+    created = _dt(mark.get("created_at"))
+    return created + timedelta(seconds=TERMINAL_UNDO_SECONDS) if created else None
+
+
+def _terminal_can_undo(mark: dict | None, link: dict, now: datetime) -> bool:
+    until = _undo_until(mark or {})
+    return bool(mark and not mark.get("revoked_at") and mark.get("created_via") == VIA_TERMINAL
+                and mark.get("device_id") == link["id"] and until and now < until)
+
+
+def _terminal_mark(mark: dict) -> dict:
+    return {"id": mark["id"], "drink_id": mark.get("drink_id"), "drink_name": mark.get("drink_name") or "",
+            "price_cents": int(mark.get("price_cents") or 0), "created_at": mark.get("created_at"),
+            "undo_until": (_undo_until(mark) or now_utc()).isoformat()}
+
+
+async def terminal_guest(db, event: dict, link: dict, handle: str) -> dict:
+    """Ein Gast am Terminal: nur der Name und - wenn dieses Terminal ihn vor weniger als zwei Minuten gesetzt hat - der
+    letzte Strich zum Zurücknehmen."""
     doc = await tally_doc(db, event["id"])
     if not is_enabled(doc):
         raise TallyError(409, OFF_TEXT)
-    guest = await _guest(db, event, key)
-    last = await _last_active(db, event["id"], key)
-    undo = _mark_view(last, can_revoke=True) if last and last.get("device_id") == link["id"] and not is_closed(doc) else None
-    if undo:
-        undo.pop("via", None)
-        undo.pop("via_label", None)
-    return {"key": guest["key"], "name": guest["name"], "last_mark": undo}
+    _require_window(event)
+    guest = await _guest_by_handle(db, event, handle)
+    last = await _last_active(db, event["id"], guest["key"])
+    undo = _terminal_mark(last) if _terminal_can_undo(last, link, now_utc()) and not is_closed(doc) else None
+    return {"key": guest["handle"], "name": guest["name"], "last_mark": undo}
 
 
 async def _last_active(db, event_id: str, key: str) -> dict | None:
@@ -351,10 +507,21 @@ async def _names(db, ids) -> dict[str, str]:
     return {row["id"]: (GONE if row.get("anonymized_at") else row.get("display_name") or row.get("username") or "") for row in rows}
 
 
-async def admin_view(db, event: dict) -> dict:
-    """Für die Verwaltung: Einstellung, Getränke, je Gast Summe und „bezahlt“, Gesamtsummen und die Terminals."""
+async def admin_view(db, event: dict, *, can_manage: bool = True) -> dict:
+    """Für die Verwaltung: Einstellung, Getränke, je Gast Summe und „bezahlt“, Gesamtsummen und die Terminals.
+    ``can_manage``: Turnierleitung (Getränke, Terminals, Korrekturen, Abschluss); Finanzen allein sieht und kassiert."""
+    view = await _admin_data(db, event)
+    state, window_text = window(event, now_utc())
+    view.update({"window": state, "window_text": window_text, "can_manage": can_manage,
+                 "terminals": await list_terminals(db, event) if can_manage else []})
+    return view
+
+
+async def _admin_data(db, event: dict) -> dict:
+    """Die Zahlen der Verwaltung ohne Anzeige-Texte - auch die Grundlage der CSV."""
     doc = await tally_doc(db, event["id"]) or {}
     marks = await _marks(db, event["id"])
+    revoked = _totals([mark for mark in await _marks(db, event["id"], active_only=False) if mark.get("revoked_at")])
     sums = _totals(marks)
     payments = await _payments(db, event["id"])
     registered = {guest["key"]: guest for guest in await guests(db, event)}
@@ -371,11 +538,12 @@ async def admin_view(db, event: dict) -> dict:
         rows.append({
             "key": key, "kind": kind, "kind_label": GUEST_KIND_LABELS.get(kind, ""),
             "name": (guest or {}).get("name") or names.get(key) or payment.get("guest_name") or "Teilnehmer",
-            "registered": bool(guest), "count": total.get("count", 0),
+            "tag": (guest or {}).get("tag") or "", "registered": bool(guest), "count": total.get("count", 0),
+            "revoked_count": revoked.get(key, {}).get("count", 0),
             **pay_state(total.get("total_cents", 0), payment.get("paid_cents") or 0),
             "paid_at": payment.get("paid_at"), "paid_by_name": people.get(payment.get("paid_by") or "", ""),
         })
-    rows.sort(key=lambda row: (_normalized(row["name"]), row["key"]))
+    rows.sort(key=lambda row: (_normalized(row["name"]), row["tag"], row["key"]))
     counts: dict[str, int] = {}
     for mark in marks:
         counts[mark.get("drink_id")] = counts.get(mark.get("drink_id"), 0) + 1
@@ -393,8 +561,33 @@ async def admin_view(db, event: dict) -> dict:
         "totals": {"total_cents": total_cents, "paid_cents": paid_cents, "open_cents": max(total_cents - paid_cents, 0),
                    "marks": len(marks), "guests": len([row for row in rows if row["count"]]),
                    "open_guests": len([row for row in rows if row["pay_status"] == "open"])},
-        "terminals": await list_terminals(db, event),
     }
+
+
+async def tally_overview(db) -> list[dict]:
+    """Alle Events mit eingeschalteter Strichliste - für die Kasse (Finanzen), neueste zuerst, mit Summen."""
+    docs = await db.event_tallies.find({"enabled": True}, {"_id": 0, "event_id": 1, "closed_at": 1}).to_list(500)
+    ids = [doc["event_id"] for doc in docs]
+    if not ids:
+        return []
+    events = {row["id"]: row for row in await db.events.find(
+        {"id": {"$in": ids}}, {"_id": 0, "id": 1, "name": 1, "slug": 1, "start_date": 1, "status": 1}).to_list(len(ids))}
+    marks = await db.event_tally_marks.find({"event_id": {"$in": ids}, "revoked_at": None},
+                                            {"_id": 0, "event_id": 1, "guest_key": 1, "price_cents": 1}).to_list(200000)
+    payments = await db.event_tally_payments.find({"event_id": {"$in": ids}}, {"_id": 0, "event_id": 1, "guest_key": 1, "paid_cents": 1}).to_list(50000)
+    out = []
+    for doc in docs:
+        event = events.get(doc["event_id"])
+        if not event:
+            continue
+        own = [mark for mark in marks if mark["event_id"] == event["id"]]
+        sums = _totals(own)
+        paid = {row["guest_key"]: int(row.get("paid_cents") or 0) for row in payments if row["event_id"] == event["id"]}
+        total = sum(entry["total_cents"] for entry in sums.values())
+        collected = sum(min(paid.get(key, 0), entry["total_cents"]) for key, entry in sums.items())
+        out.append({**event, "closed": bool(doc.get("closed_at")), "total_cents": total, "paid_cents": collected,
+                    "open_cents": max(total - collected, 0), "marks": len(own)})
+    return sorted(out, key=lambda row: row.get("start_date") or "", reverse=True)
 
 
 async def admin_guest_marks(db, event: dict, key: str) -> dict:
@@ -416,11 +609,11 @@ async def admin_guest_marks(db, event: dict, key: str) -> dict:
     active = [row for row in rows if not row.get("revoked_at")]
     payment = (await _payments(db, event["id"], [key])).get(key) or {}
     name = next((row.get("guest_name") for row in reversed(rows) if row.get("guest_name")), "") or payment.get("guest_name") or ""
-    kind = key.partition(":")[0]
-    if kind == GUEST_USER and not name:
-        registration = await _registration(db, event, key.partition(":")[2])
+    if not name:
+        registration = await _registration_for_key(db, event, key)
         name = (registration or {}).get("display_name") or "Teilnehmer"
     return {"key": key, "name": name, "closed": is_closed(doc), "marks": marks, "count": len(active),
+            "revoked_count": len(rows) - len(active),
             **pay_state(sum(int(row.get("price_cents") or 0) for row in active), payment.get("paid_cents") or 0)}
 
 
@@ -432,8 +625,9 @@ async def _audit(db, action: str, actor_id: str | None, event: dict, data: dict)
 
 
 async def _add_mark(db, event: dict, guest: dict, drink_id: str, *, tap_id, via: str, actor_id: str | None,
-                    device: dict | None = None, note: str = "", admin: bool = False) -> tuple[dict, bool]:
-    """Einen Strich setzen. Gibt (Strich, schon da) zurück - ``schon da``, wenn derselbe Tipp schon angekommen ist."""
+                    device: dict | None = None, reason=None, admin: bool = False) -> tuple[dict, bool]:
+    """Einen Strich setzen. Gibt (Strich, schon da) zurück - ``schon da``, wenn derselbe Tipp schon angekommen ist.
+    Ob die Verwaltung einen Grund braucht, entscheidet der Stand unter der Sperre."""
     if event.get("status") == "cancelled" and not admin:
         raise TallyError(409, "Das Event ist abgesagt – Striche gehen nicht mehr.")
     tap = _tap(tap_id)
@@ -445,6 +639,7 @@ async def _add_mark(db, event: dict, guest: dict, drink_id: str, *, tap_id, via:
             closed = is_closed(doc)
             if closed and not admin:
                 raise TallyError(409, CLOSED_TEXT)
+            note = _reason(reason, required=closed) if admin else ""
             existing = await db.event_tally_marks.find_one({"event_id": event["id"], "tap_id": tap}, {"_id": 0})
             if existing:
                 if existing.get("guest_key") != guest["key"] or existing.get("drink_id") != drink_id:
@@ -461,7 +656,7 @@ async def _add_mark(db, event: dict, guest: dict, drink_id: str, *, tap_id, via:
                 "product_id": drink.get("product_id"), "source": drink.get("source") or SOURCE_MANUAL,
                 "tap_id": tap, "created_at": now, "created_via": via, "created_by": actor_id,
                 "device_id": (device or {}).get("id"), "device_label": (device or {}).get("note") or "",
-                "note": note or "", "after_close": closed,
+                "note": note, "after_close": closed,
                 "revoked_at": None, "revoked_by": None, "revoked_via": None, "revoked_device_id": None,
                 "revoked_device_label": "", "revoke_reason": "",
             }
@@ -481,7 +676,7 @@ async def _add_mark(db, event: dict, guest: dict, drink_id: str, *, tap_id, via:
 
 
 async def _revoke(db, event: dict, mark_id: str, *, via: str, actor_id: str | None, check, device: dict | None = None,
-                  reason: str = "", admin: bool = False) -> dict:
+                  reason=None, admin: bool = False) -> dict:
     try:
         async with _lock(db, event["id"]):
             doc = await tally_doc(db, event["id"])
@@ -494,9 +689,10 @@ async def _revoke(db, event: dict, mark_id: str, *, via: str, actor_id: str | No
             closed = is_closed(doc)
             if closed and not admin:
                 raise TallyError(409, CLOSED_TEXT)
+            text = _reason(reason, required=closed) if admin else ""
             fields = {"revoked_at": now_utc().isoformat(), "revoked_by": actor_id, "revoked_via": via,
                       "revoked_device_id": (device or {}).get("id"), "revoked_device_label": (device or {}).get("note") or "",
-                      "revoke_reason": reason or ""}
+                      "revoke_reason": text}
             await db.event_tally_marks.update_one({"id": mark_id, "revoked_at": None}, {"$set": fields})
             mark.update(fields)
     except MutationLockBusy as exc:
@@ -504,82 +700,80 @@ async def _revoke(db, event: dict, mark_id: str, *, via: str, actor_id: str | No
     if admin:
         await _audit(db, "event.tally.mark_revoke", actor_id, event,
                      {"mark_id": mark_id, "guest_key": mark.get("guest_key"), "cents": mark.get("price_cents"),
-                      "after_close": closed, "reason": reason})
+                      "after_close": closed, "reason": text})
     return mark
 
 
 async def mark_self(db, event: dict, user: dict, drink_id: str, tap_id, key: str | None = None) -> dict:
-    """Am Handy: einen Strich für sich selbst setzen. Begleitpersonen (#2615) kommen mit ihrer eigenen Kennung dazu."""
+    """Am Handy: einen Strich für sich selbst setzen - im Zeitfenster des Events. Begleitpersonen (#2615) folgen."""
     own = guest_key(GUEST_USER, user["id"])
     if key not in (None, "", own):
         raise TallyError(403, "Striche setzt du hier nur für dich selbst.")
     ok, reason = await eligibility(db, event, user)
     if not ok:
         raise TallyError(403, REASON_TEXTS.get(reason or "", REASON_TEXTS["not_registered"]))
+    _require_window(event)
     guest = await _guest(db, event, own)
     mark, again = await _add_mark(db, event, guest, drink_id, tap_id=tap_id, via=VIA_WEB, actor_id=user["id"])
-    return {"mark": _mark_view(mark, can_revoke=True), "duplicate": again, "tally": await public_view(db, event, user)}
+    return {"mark": _mark_view(mark, can_revoke=mark.get("created_via") == VIA_WEB), "duplicate": again,
+            "tally": await public_view(db, event, user)}
 
 
 async def revoke_self(db, event: dict, user: dict, mark_id: str) -> dict:
-    """Am Handy: einen eigenen Strich zurücknehmen - bis die Liste abgeschlossen ist."""
+    """Am Handy: einen eigenen, am Handy gesetzten Strich zurücknehmen - im Zeitfenster, bis die Liste zu ist.
+    Striche vom Terminal und Korrekturen der Verwaltung nimmt nur die Verwaltung zurück."""
     async def check(mark):
         if mark.get("user_id") != user["id"] or mark.get("guest_kind") != GUEST_USER:
             raise TallyError(403, "Zurücknehmen kannst du nur deine eigenen Striche.")
+        if mark.get("created_via") != VIA_WEB:
+            raise TallyError(403, "Diesen Strich hast du nicht am Handy gesetzt – zurücknehmen kann ihn nur die Verwaltung.")
 
+    _require_window(event)
     await _revoke(db, event, mark_id, via=VIA_WEB, actor_id=user["id"], check=check)
     return {"ok": True, "tally": await public_view(db, event, user)}
 
 
-async def mark_terminal(db, event: dict, link: dict, key: str, drink_id: str, tap_id) -> dict:
-    """Am Terminal: Name antippen, Getränk wählen. Die Antwort nennt kurz die Summe dieses Gasts - sonst nichts."""
-    guest = await _guest(db, event, key)
+async def mark_terminal(db, event: dict, link: dict, handle: str, drink_id: str, tap_id) -> dict:
+    """Am Terminal: Name antippen, Getränk wählen. Nur diese Antwort nennt kurz die Summe dieses Gasts."""
+    _require_window(event)
+    guest = await _guest_by_handle(db, event, handle)
     mark, again = await _add_mark(db, event, guest, drink_id, tap_id=tap_id, via=VIA_TERMINAL, actor_id=None, device=link)
-    view = _mark_view(mark, can_revoke=True)
-    view.pop("via", None)
-    view.pop("via_label", None)
-    return {"mark": view, "duplicate": again, "guest": {"key": guest["key"], "name": guest["name"]},
+    return {"mark": _terminal_mark(mark), "duplicate": again, "guest": {"key": guest["handle"], "name": guest["name"]},
             "total_cents": await _guest_total(db, event["id"], guest["key"])}
 
 
 async def revoke_terminal(db, event: dict, link: dict, mark_id: str) -> dict:
-    """Am Terminal: nur den letzten Strich eines Gasts und nur, wenn dieses Terminal ihn gesetzt hat."""
+    """Am Terminal: nur Striche dieses Terminals und nur zwei Minuten nach dem Setzen. Keine Summe in der Antwort."""
     async def check(mark):
         if mark.get("device_id") != link["id"] or mark.get("created_via") != VIA_TERMINAL:
             raise TallyError(403, "Zurücknehmen geht hier nur für Striche, die an diesem Terminal gesetzt wurden.")
         if mark.get("revoked_at"):
             return
-        last = await _last_active(db, event["id"], mark["guest_key"])
-        if not last or last["id"] != mark["id"]:
-            raise TallyError(409, "Zurücknehmen geht am Terminal nur für den letzten Strich.")
+        if not _terminal_can_undo(mark, link, now_utc()):
+            raise TallyError(409, "Am Terminal geht Zurücknehmen nur gleich nach dem Tippen – jetzt am Handy oder bei der Verwaltung.")
 
-    mark = await _revoke(db, event, mark_id, via=VIA_TERMINAL, actor_id=None, check=check, device=link)
-    return {"ok": True, "guest": {"key": mark["guest_key"]}, "total_cents": await _guest_total(db, event["id"], mark["guest_key"])}
+    _require_window(event)
+    await _revoke(db, event, mark_id, via=VIA_TERMINAL, actor_id=None, check=check, device=link)
+    return {"ok": True}
 
 
 async def admin_add_mark(db, event: dict, me: dict, key: str, drink_id: str, reason: str = "", tap_id=None) -> dict:
-    """Korrektur der Verwaltung: einen Strich nachtragen - nach dem Abschluss nur mit Grund."""
-    doc = await tally_doc(db, event["id"])
-    note = _reason(reason, required=is_closed(doc))
-    kind, ref = split_key(key)
-    if kind != GUEST_USER:
+    """Korrektur der Verwaltung: einen Strich nachtragen - jederzeit, nach dem Abschluss nur mit Grund."""
+    kind, _ref = split_key(key)
+    if kind == GUEST_COMPANION:
         raise TallyError(403, "Begleitpersonen haben noch keine eigene Strichliste.")
-    registration = await _registration(db, event, ref)
-    if not registration:
-        raise TallyError(404, "Diese Person ist bei diesem Event nicht angemeldet.")
-    guest = {"key": key, "kind": kind, "user_id": ref, "name": registration.get("display_name") or "Teilnehmer"}
-    await _add_mark(db, event, guest, drink_id, tap_id=tap_id, via=VIA_ADMIN, actor_id=me["id"], note=note, admin=True)
+    guest = _guest_of(await _registration_for_key(db, event, key))
+    if not guest or guest["key"] != key:
+        raise TallyError(404, "Diese Person ist bei diesem Event nicht (mehr) angemeldet.")
+    await _add_mark(db, event, guest, drink_id, tap_id=tap_id, via=VIA_ADMIN, actor_id=me["id"], reason=reason, admin=True)
     return await admin_guest_marks(db, event, key)
 
 
 async def admin_revoke_mark(db, event: dict, me: dict, mark_id: str, reason: str = "") -> dict:
-    doc = await tally_doc(db, event["id"])
-    text = _reason(reason, required=is_closed(doc))
-
     async def check(_mark):
         return None
 
-    mark = await _revoke(db, event, mark_id, via=VIA_ADMIN, actor_id=me["id"], check=check, reason=text, admin=True)
+    mark = await _revoke(db, event, mark_id, via=VIA_ADMIN, actor_id=me["id"], check=check, reason=reason, admin=True)
     return await admin_guest_marks(db, event, mark["guest_key"])
 
 
@@ -587,8 +781,14 @@ async def admin_revoke_mark(db, event: dict, me: dict, mark_id: str, reason: str
 
 async def set_paid(db, event: dict, me: dict, key: str, *, paid: bool, amount_cents: int | None = None) -> dict:
     """„bezahlt“ abhaken: festgehalten wird der Betrag, den die Verwaltung gesehen und kassiert hat (``amount_cents``).
-    Kommt danach ein Strich dazu, ist der Gast wieder offen - mit dem Rest. Abhaken zurücknehmen setzt auf 0."""
-    split_key(key)
+    Kommt danach ein Strich dazu, ist der Gast wieder offen - mit dem Rest. Abhaken zurücknehmen setzt auf 0.
+    Nur für Gäste, die es bei diesem Event gibt (Anmeldung oder Striche)."""
+    kind, ref = split_key(key)
+    if kind == GUEST_COMPANION:
+        raise TallyError(403, "Begleitpersonen haben noch keine eigene Strichliste.")
+    registration = await _registration_for_key(db, event, key)
+    if not registration and not await db.event_tally_marks.count_documents({"event_id": event["id"], "guest_key": key}):
+        raise TallyError(404, "Diesen Gast gibt es bei diesem Event nicht.")
     total = await _guest_total(db, event["id"], key)
     now = now_utc().isoformat()
     existing = (await _payments(db, event["id"], [key])).get(key) or {}
@@ -601,14 +801,10 @@ async def set_paid(db, event: dict, me: dict, key: str, *, paid: bool, amount_ce
         fields = {"paid_cents": cents, "paid_at": now, "paid_by": me["id"]}
     else:
         fields = {"paid_cents": 0, "paid_at": None, "paid_by": None, "unpaid_at": now, "unpaid_by": me["id"]}
-    kind, ref = key.partition(":")[0], key.partition(":")[2]
-    name = ""
-    if kind == GUEST_USER:
-        registration = await _registration(db, event, ref)
-        name = (registration or {}).get("display_name") or ""
+    name = (registration or {}).get("display_name") or ""
     await db.event_tally_payments.update_one(
         {"event_id": event["id"], "guest_key": key},
-        {"$set": {**fields, "guest_kind": kind, "user_id": ref if kind == GUEST_USER else existing.get("user_id"),
+        {"$set": {**fields, "guest_kind": kind, "user_id": ref if kind == GUEST_USER else None,
                   "guest_name": name or existing.get("guest_name") or "", "updated_at": now},
          "$setOnInsert": {"id": new_id(), "created_at": now}},
         upsert=True,
@@ -640,8 +836,33 @@ async def set_enabled(db, event: dict, me: dict, enabled: bool) -> dict:
     return await admin_view(db, event)
 
 
+def _drink_category(categories: list[dict]) -> dict | None:
+    return next((row for row in categories or [] if _normalized(row.get("label")) in DRINK_CATEGORY_NAMES), None)
+
+
+async def _catalog(client) -> dict:
+    """Kategorie „Getränke“ und Waren gleichzeitig holen: gibt es die Kategorie, gelten nur deren Artikel."""
+    from services.dolibarr_client import DolibarrError
+
+    async def categories():
+        try:
+            return await client.categories("product")
+        except DolibarrError as exc:
+            if exc.kind in ("forbidden", "not_found"):
+                return []
+            raise
+
+    found, (goods, complete) = await asyncio.gather(categories(), client.products(mode=1, max_rows=PRODUCT_MAX))
+    category = _drink_category(found)
+    if category:
+        rows, complete = await client.products(category=int(category["id"]), max_rows=PRODUCT_MAX)
+        return {"rows": rows, "complete": complete, "source": "category", "category_label": str(category.get("label") or "Getränke")}
+    return {"rows": goods, "complete": complete, "source": "goods", "category_label": ""}
+
+
 async def dolibarr_products(db) -> dict:
-    """Die verkaufbaren Produkte und Leistungen aus Dolibarr - Name und Bruttopreis wie bei den Event-Preisen."""
+    """Die Getränke zur Auswahl aus Dolibarr - Name und Bruttopreis wie bei den Event-Preisen. Nur die Kategorie
+    „Getränke“, sonst alle verkäuflichen Waren; nie der ganze Katalog an Leistungen."""
     from services.dolibarr_billing import service_view
     from services.dolibarr_client import DolibarrClient, DolibarrError, load_settings
 
@@ -651,26 +872,31 @@ async def dolibarr_products(db) -> dict:
                 "reason_text": "Dolibarr ist nicht eingerichtet – Getränke gehen dann nur als eigener Eintrag mit Name und Preis.",
                 "products": []}
     try:
-        client = DolibarrClient(settings)
-        rows = await client.goods() + await client.services()
+        catalog = await asyncio.wait_for(_catalog(DolibarrClient(settings)), timeout=PRODUCT_WAIT_SECONDS)
+    except asyncio.TimeoutError:
+        return {"available": False, "reason": "timeout",
+                "reason_text": "Dolibarr antwortet gerade zu langsam. Später noch einmal laden oder das Getränk als eigenen Eintrag anlegen.",
+                "products": []}
     except DolibarrError as exc:
         return {"available": False, "reason": exc.kind,
                 "reason_text": f"Dolibarr ist gerade nicht erreichbar ({exc.text}). Getränke gehen dann nur als eigener Eintrag.",
                 "products": []}
     seen: set[int] = set()
     products = []
-    for row in rows:
+    for row in catalog["rows"]:
         view = service_view(row)
         if not view or view["id"] in seen:
             continue
         seen.add(view["id"])
         products.append({"id": view["id"], "ref": view["ref"], "label": view["label"], "amount_cents": view["amount_cents"],
-                         "tax_rate": view["tax_rate"], "kind": "service" if str(row.get("fk_product_type", 0)) == "1" else "product"})
+                         "tax_rate": view["tax_rate"], "kind": "service" if str(row.get("fk_product_type", row.get("type", 0))) == "1" else "product"})
     products.sort(key=lambda item: (_normalized(item["label"]), item["id"]))
-    return {"available": True, "products": products}
+    return {"available": True, "source": catalog["source"], "category_label": catalog["category_label"],
+            "complete": catalog["complete"], "limit": PRODUCT_MAX, "products": products}
 
 
 async def _dolibarr_product(db, product_id: int) -> dict:
+    """Ein Produkt für die Liste: eine Ware, oder ein Artikel der Kategorie „Getränke“ - nie eine beliebige Leistung."""
     from services.dolibarr_billing import service_view
     from services.dolibarr_client import DolibarrClient, DolibarrError, load_settings
 
@@ -678,7 +904,14 @@ async def _dolibarr_product(db, product_id: int) -> dict:
     if settings.get("mode") == "off":
         raise TallyError(409, "Dolibarr ist nicht eingerichtet – bitte das Getränk als eigenen Eintrag anlegen.")
     try:
-        row = await DolibarrClient(settings).product(int(product_id))
+        client = DolibarrClient(settings)
+        row = await client.product(int(product_id))
+        if str(row.get("fk_product_type", row.get("type", 0))) == "1":
+            catalog = await asyncio.wait_for(_catalog(client), timeout=PRODUCT_WAIT_SECONDS)
+            if catalog["source"] != "category" or int(product_id) not in {int(item.get("id") or 0) for item in catalog["rows"]}:
+                raise TallyError(409, "Das ist eine Leistung, kein Getränk – in Dolibarr in die Kategorie „Getränke“ legen.")
+    except asyncio.TimeoutError as exc:
+        raise TallyError(504, "Dolibarr antwortet gerade zu langsam – bitte später noch einmal.") from exc
     except DolibarrError as exc:
         if exc.kind == "not_found":
             raise TallyError(404, "Dieses Produkt gibt es in Dolibarr nicht.") from exc
@@ -817,7 +1050,7 @@ async def list_terminals(db, event: dict) -> list[dict]:
 
 async def create_terminal(db, event: dict, me: dict, label: str | None) -> dict:
     """Ein Zugang für ein Terminal (Tablet im Vereinsheim): nur diese Strichliste dieses Events. Den Link gibt es nur in
-    dieser Antwort - gespeichert wird der Hash."""
+    dieser Antwort - gespeichert wird der Hash. Anlegen geht jederzeit, Striche nur im Zeitfenster."""
     from services.access_links import hash_access_token, new_access_token
 
     if len(await list_terminals(db, event)) >= TERMINAL_LIMIT:
@@ -863,6 +1096,10 @@ def _csv_moment(value) -> str:
     return format_official_moment(value) if value else ""
 
 
+def _csv_name(row: dict) -> str:
+    return f"{row['name']} ({row['tag']})" if row.get("tag") else row["name"]
+
+
 async def export_csv(db, event: dict, me: dict, *, view: str = "people") -> str:
     """Die Strichliste als CSV: je Person Summe und Stand (``people``) oder jeder Strich mit Protokoll (``marks``).
     Keine Mail-Adresse, keine Konto-Kennung; eine Zelle wird nie zur Formel. Jeder Abruf steht im Protokoll."""
@@ -871,11 +1108,11 @@ async def export_csv(db, event: dict, me: dict, *, view: str = "people") -> str:
     buffer = io.StringIO()
     writer = csv.writer(buffer, delimiter=";", lineterminator="\r\n")
     if view == "people":
-        data = await admin_view(db, event)
+        data = await _admin_data(db, event)
         writer.writerow(CSV_PEOPLE)
         for row in data["guests"]:
             writer.writerow([safe_cell(value) for value in (
-                row["name"], row["kind_label"], "ja" if row["registered"] else "nein", row["count"], _euro(row["total_cents"]),
+                _csv_name(row), row["kind_label"], "ja" if row["registered"] else "nein", row["count"], _euro(row["total_cents"]),
                 _euro(row["paid_cents"]), _euro(row["balance_cents"]), row["pay_label"], _csv_moment(row.get("paid_at")),
                 row.get("paid_by_name") or "",
             )])
@@ -897,9 +1134,11 @@ async def export_csv(db, event: dict, me: dict, *, view: str = "people") -> str:
 # ---------------------------------------------------------------- Event löschen, Konto löschen, Auskunft
 
 async def delete_block_reason(db, event: dict) -> str | None:
-    """Mit Strichen lässt sich ein Event nicht löschen - das wäre Geld ohne Nachweis. Absagen geht."""
-    if await db.event_tally_marks.count_documents({"event_id": event["id"], "revoked_at": None}):
-        return "Die Getränke-Strichliste hat Striche – ein Event mit Strichen lässt sich nicht löschen, nur absagen."
+    """Mit Strichen - auch zurückgenommenen - oder einem abgehakten „bezahlt“ lässt sich ein Event nicht löschen: das wäre
+    Geld ohne Nachweis. Absagen geht."""
+    if await db.event_tally_marks.count_documents({"event_id": event["id"]}) or \
+            await db.event_tally_payments.count_documents({"event_id": event["id"]}):
+        return "Die Getränke-Strichliste hat Striche oder Zahlungen – so ein Event lässt sich nicht löschen, nur absagen."
     return None
 
 
@@ -913,6 +1152,16 @@ async def scrub_person(db, user_id: str, now: str) -> None:
     """Kontolöschung: Striche und Zahlungsstand bleiben als Zählung für die Kasse, der Name wird überschrieben."""
     for collection in (db.event_tally_marks, db.event_tally_payments):
         await collection.update_many({"user_id": user_id}, {"$set": {"guest_name": GONE, "anonymized_at": now}})
+
+
+async def scrub_door_names(db, cutoff: str, now: str) -> int:
+    """An der Tür Eingetragene (#2127): nach der Frist des Adminprotokolls bleibt wie an der Anmeldung nur die Zählung."""
+    changed = 0
+    for collection in (db.event_tally_marks, db.event_tally_payments):
+        result = await collection.update_many({"guest_kind": GUEST_DOOR, "created_at": {"$lt": cutoff}, "anonymized_at": None},
+                                              {"$set": {"guest_name": DOOR_GONE, "anonymized_at": now}})
+        changed += int(getattr(result, "modified_count", 0) or 0)
+    return changed
 
 
 EXPORT_MARK_FIELDS = ("event_id", "guest_key", "drink_name", "price_cents", "created_at", "created_via", "revoked_at",

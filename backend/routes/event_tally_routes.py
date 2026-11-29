@@ -3,9 +3,9 @@
 - ``GET  /api/events/{event}/tally`` - Getränke und die eigene Liste mit Summe (die Event-Seite bekommt dasselbe in ``tally``).
 - ``POST /api/events/{event}/tally/marks`` und ``.../marks/{mark}/revoke`` - am Handy: eigener Strich, eigenes Zurücknehmen.
 - ``/api/events/{event}/tally/terminal...?key=`` - das Terminal vor Ort mit seinem Zugang (nur Freigabe ``tally``):
-  Namen und Getränke lesen, Strich setzen, den eigenen letzten Strich zurücknehmen. Sonst nichts.
-- ``/api/admin/events/{event}/tally...`` - an/aus, Getränke aus Dolibarr oder von Hand, Summen, „bezahlt“, Korrekturen,
-  Abschluss, CSV, Terminals.
+  im Zeitfenster Namen und Getränke lesen, Strich setzen, eigene Striche kurz danach zurücknehmen. Sonst nichts.
+- ``/api/admin/events/{event}/tally...`` - an/aus, Getränke, Korrekturen, Abschluss, Terminals: Turnierleitung.
+  Ansehen, „bezahlt“ und CSV: Turnierleitung oder Finanzen (der Kassier). Überblick für die Kasse: ``/api/admin/tallies``.
 
 Logik in ``services/event_tally.py``.
 """
@@ -15,26 +15,34 @@ import hashlib
 import re
 
 from fastapi import APIRouter, Depends, HTTPException, Request, Response
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, StrictFloat, StrictInt, StrictStr
 
-from auth import get_current_user, get_optional_user, require_admin
+from auth import get_current_user, get_optional_user, require_admin, require_area
 from database import get_db
-from models import now_utc
 from routes.event_poll_routes import _event, _visible_event
 from services import event_tally
 from services.access_links import touch_access_link, validate_access_link
+from services.permissions import area_refusal
 from services.rate_limit import enforce_rate_limit, get_client_ip
-from services.tv_display import key_expired
 
 router = APIRouter(prefix="/api/events", tags=["events"])
 admin_router = APIRouter(prefix="/api/admin/events", tags=["events"])
+overview_router = APIRouter(prefix="/api/admin/tallies", tags=["events"])
 
 # Großzügig wie bei den TV-Tafeln: ein Terminal lädt die Namen alle 30 s nach und tippt am Abend ein paar hundert Mal.
 RATE_LIMIT = 300
 RATE_WINDOW_SECONDS = 60
 RATE_MESSAGE = "Zu viele Abrufe an diesem Terminal. Bitte warte noch {wait}."
 TERMINAL_INVALID = "Dieser Terminal-Zugang gilt nicht (mehr). In der Verwaltung beim Event unter „Getränke-Strichliste“ einen neuen anlegen."
-TERMINAL_EXPIRED = "Dieser Terminal-Zugang ist abgelaufen: er endet eine Woche nach dem Event von selbst."
+
+
+def require_cashier():
+    """Ansehen, „bezahlt“ und CSV: die Turnierleitung vor Ort oder Finanzen (der Kassier) - beide mit Zwei-Faktor."""
+    return require_area("tournaments", "finance")
+
+
+# Ein Preis ist Text („3,50“) oder eine Zahl - nie ein Wahrheitswert (true würde sonst 1 €).
+Price = StrictStr | StrictInt | StrictFloat | None
 
 
 class MarkIn(BaseModel):
@@ -45,6 +53,7 @@ class MarkIn(BaseModel):
 
 
 class TerminalMarkIn(BaseModel):
+    # Die Kennung, die das Terminal bekommen hat (``r:<Anmeldung>``) - nie ein Konto.
     guest_key: str = Field(min_length=3, max_length=140)
     drink_id: str = Field(min_length=1, max_length=64)
     tap_id: str | None = Field(default=None, max_length=64)
@@ -57,14 +66,14 @@ class EnabledIn(BaseModel):
 class DrinkIn(BaseModel):
     product_id: int | None = Field(default=None, ge=1, le=10**9)
     name: str | None = Field(default=None, max_length=200)
-    price: str | float | None = Field(default=None)
+    price: Price = Field(default=None)
 
 
 class DrinkUpdate(BaseModel):
     active: bool | None = None
     refresh: bool = False
     name: str | None = Field(default=None, max_length=200)
-    price: str | float | None = Field(default=None)
+    price: Price = Field(default=None)
 
 
 class AdminMarkIn(BaseModel):
@@ -89,6 +98,10 @@ class TerminalIn(BaseModel):
 
 def _raise(exc: event_tally.TallyError) -> None:
     raise HTTPException(status_code=exc.status, detail=exc.detail) from exc
+
+
+async def _can_manage(me: dict) -> bool:
+    return await area_refusal(me, ("tournaments",)) is None
 
 
 # ---------------------------------------------------------------- Am Handy
@@ -126,7 +139,7 @@ def _key_subject(key: str) -> str:
 
 async def _terminal(request: Request, event_id: str, key: str | None) -> tuple[dict, dict]:
     """Event und Zugang des Terminals. Unbekanntes Event, fremder, widerrufener oder falscher Zugang sehen gleich aus (403).
-    Wie bei den TV-Tafeln zählt nur der Zugang - auch für Angemeldete."""
+    Wie bei den TV-Tafeln zählt nur der Zugang - auch für Angemeldete. Wann Striche gehen, sagt das Zeitfenster."""
     await enforce_rate_limit(request, "tally_terminal_address", RATE_LIMIT, RATE_WINDOW_SECONDS, subject=get_client_ip(request),
                              message=RATE_MESSAGE)
     if key:
@@ -137,8 +150,6 @@ async def _terminal(request: Request, event_id: str, key: str | None) -> tuple[d
     link = await validate_access_link(db, key, "event", event["id"], None, event_tally.TERMINAL_GRANT) if event and key else None
     if not link:
         raise HTTPException(status_code=403, detail=TERMINAL_INVALID)
-    if key_expired(event, now_utc()):
-        raise HTTPException(status_code=403, detail=TERMINAL_EXPIRED)
     await touch_access_link(db, link)
     return event, link
 
@@ -181,9 +192,18 @@ async def terminal_revoke(event_id: str, mark_id: str, request: Request, key: st
 
 # ---------------------------------------------------------------- Verwaltung
 
+@overview_router.get("")
+async def admin_tally_overview(me: dict = Depends(require_cashier())):
+    """Die Events mit Strichliste und ihre Summen - der Einstieg für die Kasse."""
+    return {"events": await event_tally.tally_overview(get_db()), "can_manage": await _can_manage(me)}
+
+
 @admin_router.get("/{event_id}/tally")
-async def admin_tally(event_id: str, me: dict = Depends(require_admin())):
-    return await event_tally.admin_view(get_db(), await _event(event_id))
+async def admin_tally(event_id: str, me: dict = Depends(require_cashier())):
+    event = await _event(event_id)
+    view = await event_tally.admin_view(get_db(), event, can_manage=await _can_manage(me))
+    view["event"] = {"id": event["id"], "slug": event.get("slug"), "name": event.get("name") or ""}
+    return view
 
 
 @admin_router.put("/{event_id}/tally")
@@ -222,7 +242,7 @@ async def admin_remove_drink(event_id: str, drink_id: str, me: dict = Depends(re
 
 
 @admin_router.get("/{event_id}/tally/guests/{guest_key}/marks")
-async def admin_guest_marks(event_id: str, guest_key: str, me: dict = Depends(require_admin())):
+async def admin_guest_marks(event_id: str, guest_key: str, me: dict = Depends(require_cashier())):
     try:
         return await event_tally.admin_guest_marks(get_db(), await _event(event_id), guest_key)
     except event_tally.TallyError as exc:
@@ -246,7 +266,7 @@ async def admin_revoke_mark(event_id: str, mark_id: str, body: RevokeIn, me: dic
 
 
 @admin_router.put("/{event_id}/tally/guests/{guest_key}/paid")
-async def admin_set_paid(event_id: str, guest_key: str, body: PaidIn, me: dict = Depends(require_admin())):
+async def admin_set_paid(event_id: str, guest_key: str, body: PaidIn, me: dict = Depends(require_cashier())):
     try:
         return await event_tally.set_paid(get_db(), await _event(event_id), me, guest_key, paid=body.paid, amount_cents=body.amount_cents)
     except event_tally.TallyError as exc:
@@ -267,7 +287,7 @@ async def admin_reopen(event_id: str, me: dict = Depends(require_admin())):
 
 
 @admin_router.get("/{event_id}/tally/export")
-async def admin_export(event_id: str, view: str = "people", me: dict = Depends(require_admin())):
+async def admin_export(event_id: str, view: str = "people", me: dict = Depends(require_cashier())):
     event = await _event(event_id)
     try:
         text = await event_tally.export_csv(get_db(), event, me, view=view)

@@ -195,6 +195,9 @@ class FakeDolibarr:
         self.member_extrafields: set[str] = set()
         self.member_puts: list[tuple[int, dict]] = []
         self.products: dict[int, dict] = {}
+        # Produkt-Kategorien (#2616, „Getränke“) und jede Abfrage der Produktliste - für Seiten und Filter im Test.
+        self.product_categories: dict[int, set[int]] = {}
+        self.product_requests: list[dict] = []
         self.core_invoices: dict[int, dict] = {}
         # Rechnungs-PDFs (#840): wie in Dolibarr gibt es die Datei erst, wenn jemand sie erzeugt - die Oberfläche beim
         # Freigeben, die Schnittstelle nur über `PUT /documents/builddoc`. `builddoc_status` lässt das Erzeugen scheitern.
@@ -868,9 +871,14 @@ class FakeDolibarr:
     def add_category(self, label: str, *, parent: int | None = None, kind: str = "customer") -> dict:
         """Wie Dolibarrs `/categories`: Kennungen als Text, `fk_parent` 0 für Oberkategorien, Typ Kunde = 2."""
         self.next_id += 1
-        row = {"id": str(self.next_id), "label": label, "fk_parent": str(parent or 0), "type": {"customer": "2", "supplier": "1", "member": "3"}.get(kind, "2"), "description": ""}
+        row = {"id": str(self.next_id), "label": label, "fk_parent": str(parent or 0),
+               "type": {"customer": "2", "supplier": "1", "member": "3", "product": "0"}.get(kind, "2"), "description": ""}
         self.categories.append(row)
         return row
+
+    def categorize_product(self, product_id: int, *categories: int) -> None:
+        """Ein Produkt in Kategorien (Typ Produkt = 0) - z. B. „Getränke“ für die Strichliste (#2616)."""
+        self.product_categories.setdefault(int(product_id), set()).update(int(c) for c in categories)
 
     def categorize(self, thirdparty_id: int, *categories: int) -> None:
         self.thirdparty_categories.setdefault(int(thirdparty_id), set()).update(int(c) for c in categories)
@@ -909,7 +917,7 @@ class FakeDolibarr:
         if method == "PUT" and path.startswith("/documents"):
             assert request.headers.get("DOLAPIKEY") == self.write_key, "Dokumente erzeugen nur mit dem Schreib-Schlüssel"
         if path == "/categories" and method == "GET":
-            wanted = {"customer": "2", "supplier": "1", "member": "3"}.get(params.get("type", "customer"), "2")
+            wanted = {"customer": "2", "supplier": "1", "member": "3", "product": "0"}.get(params.get("type", "customer"), "2")
             rows = [c for c in self.categories if c["type"] == wanted]
             return httpx.Response(200, json=rows) if rows else httpx.Response(404, json={"error": {"code": 404, "message": "x"}})
         if path == "/thirdparties" and method == "GET" and params.get("category"):
@@ -944,10 +952,21 @@ class FakeDolibarr:
             rows = [{**r, "id": str(r["id"])} for _id, r in sorted(self.core_members.items())][page * limit:(page + 1) * limit]
             return httpx.Response(200, json=rows) if rows else httpx.Response(404, json={"error": {"code": 404, "message": "x"}})
         if path == "/products" and method == "GET":
-            # Wie Dolibarr: mode 1 sind Waren (Typ 0), mode 2 Dienstleistungen (Typ 1). Ohne mode fragt die Website nie.
-            assert params.get("mode") in ("1", "2"), "immer nur Waren oder nur Dienstleistungen"
-            wanted = "1" if params.get("mode") == "2" else "0"
-            rows = [r for r in self.products.values() if str(r.get("fk_product_type", 1)) == wanted]
+            # Wie Dolibarr: mode 1 sind Waren (Typ 0), mode 2 Dienstleistungen (Typ 1); `category` nur genau diese
+            # Kategorie. Ohne mode fragt die Website nur nach einer Kategorie. Seitenweise, 404 auf eine leere Seite.
+            assert params.get("mode") in ("1", "2") or params.get("category"), "immer Waren, Dienstleistungen oder eine Kategorie"
+            self.product_requests.append(dict(params))
+            rows = list(self.products.values())
+            if params.get("mode"):
+                wanted = "1" if params.get("mode") == "2" else "0"
+                rows = [r for r in rows if str(r.get("fk_product_type", 1)) == wanted]
+            if params.get("category"):
+                rows = [r for r in rows if int(params["category"]) in self.product_categories.get(int(r["id"]), set())]
+            if "page" in params:
+                # Seitenweise (Strichliste #2616) nach Namen wie Dolibarr; die alte Leistungsliste bleibt in Anlage-Reihenfolge.
+                rows.sort(key=lambda r: str(r.get("label") or ""))
+                page, limit = int(params.get("page", 0)), int(params.get("limit", 100))
+                rows = rows[page * limit:(page + 1) * limit]
             return httpx.Response(200, json=rows) if rows else httpx.Response(404, json={"error": {"code": 404, "message": "x"}})
         match = re.fullmatch(r"/products/(\d+)", path)
         if match and method == "GET":

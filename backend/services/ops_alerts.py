@@ -594,6 +594,10 @@ async def purge_old_logs(db, *, now: datetime | None = None) -> dict:
         {"$set": {"display_name": "Teilnehmer", "note": None, "internal_note": None, "anonymized_at": current.isoformat()}},
     )
     removed["walk_in_names"] = int(getattr(result, "modified_count", 0) or 0)
+    # Ihre Striche an der Getränke-Strichliste (#2616): derselbe Name, dieselbe Frist.
+    from services.event_tally import scrub_door_names
+
+    removed["tally_door_names"] = await scrub_door_names(db, cutoff, current.isoformat())
     from services.contact_retention import purge_expired
 
     removed["contact_messages"] = await purge_expired(db, done_days=settings["retention_days"]["contact_done"], spam_days=settings["retention_days"]["contact_spam"], now=current)

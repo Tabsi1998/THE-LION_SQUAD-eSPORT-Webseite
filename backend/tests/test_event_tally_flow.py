@@ -1,18 +1,22 @@
 """Getränke-Strichliste am Event (#2616, Stufe 1): Getränke aus Dolibarr, Striche am Handy und am Terminal vor Ort.
 
 - Je Event an/aus; ohne Strichliste bekommt die Event-Seite kein ``tally`` - alles wie vorher.
-- Getränke kommen aus den Dolibarr-Produkten (Fake, nie echt) mit Momentaufnahme von Name und Preis; ohne Dolibarr ein
-  klarer Hinweis und der gekennzeichnete eigene Eintrag.
+- Getränke kommen aus Dolibarr (Fake, nie echt): nur die Kategorie „Getränke“, sonst alle Waren - nie der Katalog an
+  Leistungen. Momentaufnahme von Name und Preis; ohne Dolibarr ein klarer Hinweis und der gekennzeichnete eigene Eintrag.
 - Ein Strich ist eine Zeile, je Tipp eine Kennung: gleichzeitige Striche gehen nie verloren, ein Doppeltipp zählt einmal.
-- Zurücknehmen: am Handy die eigenen, am Terminal nur den letzten und nur von diesem Terminal; die Verwaltung jeden -
-  nach dem Abschluss nur mit Grund. Alles mit Protokoll.
-- „bezahlt“ hält den kassierten Betrag fest; ein Strich danach macht wieder offen.
-- Der Terminal-Zugang liest Namen und Getränke und setzt Striche - sonst bekommt er 403.
+- Zurücknehmen: am Handy nur selbst am Handy gesetzte Striche, am Terminal nur eigene Striche zwei Minuten lang; die
+  Verwaltung jeden - nach dem Abschluss nur mit Grund. Alles mit Protokoll.
+- Handy und Terminal nur im Zeitfenster (zwei Stunden vor Beginn bis zwölf Stunden nach dem Ende); die Verwaltung immer.
+- „bezahlt“ hält den kassierten Betrag fest; ein Strich danach macht wieder offen. Ansehen, „bezahlt“ und CSV auch für
+  Finanzen allein.
+- Der Terminal-Zugang liest Namen (mit Kennung je Anmeldung, nie Konto) und Getränke und setzt Striche - sonst 403.
+- An der Tür Eingetragene haben eine eigene Liste; gelöschte Konten bekommen keine Striche mehr.
 - Kontolöschung und Auskunft: Striche gehören zur Person, Beträge bleiben für die Kasse.
 
 Namen sind erfunden; es wird nichts verschickt, Dolibarr ist der Fake. Die Uhr steht (jeder Aufruf eine Sekunde weiter).
 """
 import asyncio
+import contextlib
 import pathlib
 import sys
 from datetime import datetime, timedelta, timezone
@@ -29,6 +33,8 @@ from services import dolibarr_client, event_tally  # noqa: E402
 from services.secret_store import encrypt_secret  # noqa: E402
 
 START = datetime(2026, 12, 31, 20, 0, tzinfo=timezone.utc)
+# Das Event beginnt eine Stunde nach der Testuhr - Handy und Terminal sind also schon offen (zwei Stunden davor).
+BEGIN = START + timedelta(hours=1)
 
 
 class Clock:
@@ -42,9 +48,15 @@ class Clock:
         return self.moment
 
 
+@pytest.fixture
+def clock(monkeypatch):
+    instance = Clock(START)
+    monkeypatch.setattr(event_tally, "now_utc", instance)
+    return instance
+
+
 @pytest_asyncio.fixture
-async def flow(monkeypatch):
-    monkeypatch.setattr(event_tally, "now_utc", Clock(START))
+async def flow(clock):
     instance, shutdown = make_flow()
     try:
         yield instance
@@ -65,6 +77,8 @@ def fake(monkeypatch):
                              "fk_product_type": 0, "status": 0}
     instance.products[34] = {"id": 34, "ref": "PFAND", "label": "Becherpfand", "price": "1.00", "price_ttc": "1.00", "tva_tx": "0",
                              "fk_product_type": 1, "status": 1}
+    instance.products[35] = {"id": 35, "ref": "BEITRAG", "label": "Mitgliedsbeitrag", "price": "30.00", "price_ttc": "30.00", "tva_tx": "0",
+                             "fk_product_type": 1, "status": 1}
     return instance
 
 
@@ -75,18 +89,19 @@ async def connect(flow):
     }}, upsert=True)
 
 
-async def person(flow, name, *, role="player"):
+async def person(flow, name, *, role="player", **fields):
     user = await flow.add_user(role=role, name=name)
-    await flow.db.users.update_one({"id": user["id"]}, {"$set": {"email": f"{name}@lionsquad-test.at"}})
+    await flow.db.users.update_one({"id": user["id"]}, {"$set": {"email": f"{name}@lionsquad-test.at", **fields}})
+    user.update(fields)
     return user
 
 
-async def setup_event(flow, *, status="registration_open", max_participants=3):
+async def setup_event(flow, *, status="registration_open", max_participants=3, begin=BEGIN):
     """Drei Plätze: paula, max und lena sind dabei, otto steht auf der Warteliste, fremd ist nicht angemeldet."""
     leitung = await person(flow, "leitung", role="tournament_admin")
     flow.act_as(leitung)
     payload = {"name": "Silvesterparty", "status": status, "visibility": "public", "has_registration": True,
-               "max_participants": max_participants, "location": "Vereinsheim", "start_date": (START + timedelta(days=1)).isoformat()}
+               "max_participants": max_participants, "location": "Vereinsheim", "start_date": begin.isoformat()}
     response = await flow.post("/api/events", json=payload)
     assert response.status_code == 200, response.text
     event = response.json()
@@ -119,15 +134,27 @@ def key_of(user):
     return f"user:{user['id']}"
 
 
+async def handle_of(flow, event, user):
+    """Die Kennung, die das Terminal für eine Person bekommt: die Anmeldung, nie das Konto."""
+    registration = await flow.db.event_registrations.find_one({"event_id": event["id"], "user_id": user["id"]}, {"_id": 0, "id": 1})
+    return f"r:{(registration or {}).get('id', 'gibtsnicht')}"
+
+
 async def own_mark(flow, user, event, drink, tap=None):
     flow.act_as(user)
     return await flow.post(f"/api/events/{event['id']}/tally/marks", json={"drink_id": drink["id"], **({"tap_id": tap} if tap else {})})
 
 
-async def terminal_mark(flow, event, token, user, drink, tap=None):
+async def terminal_mark(flow, event, token, user, drink, tap=None, handle=None):
+    handle = handle or await handle_of(flow, event, user)
     flow.act_as(None)
     return await flow.post(f"/api/events/{event['id']}/tally/terminal/marks", params={"key": token},
-                           json={"guest_key": key_of(user), "drink_id": drink["id"], **({"tap_id": tap} if tap else {})})
+                           json={"guest_key": handle, "drink_id": drink["id"], **({"tap_id": tap} if tap else {})})
+
+
+async def terminal_revoke(flow, event, token, mark_id):
+    flow.act_as(None)
+    return await flow.post(f"/api/events/{event['id']}/tally/terminal/marks/{mark_id}/revoke", params={"key": token})
 
 
 async def admin(flow, leitung, event):
@@ -159,15 +186,15 @@ async def test_without_a_tally_the_event_page_is_unchanged(flow):
 
 
 @pytest.mark.asyncio
-async def test_drinks_come_from_dolibarr_with_a_snapshot_of_name_and_price(flow, fake):
+async def test_without_a_drinks_category_only_goods_are_offered_never_services(flow, fake):
     await connect(flow)
     leitung, event, _people = await setup_event(flow)
     flow.act_as(leitung)
     products = (await flow.get(f"/api/admin/events/{event['id']}/tally/products")).json()
-    assert products["available"] is True
+    assert products["available"] is True and products["source"] == "goods" and products["complete"] is True
     assert [(item["id"], item["label"], item["amount_cents"], item["kind"]) for item in products["products"]] == [
-        (34, "Becherpfand", 100, "service"), (31, "Bier 0,5", 350, "product"), (32, "Spritzer", 250, "product"),
-    ], "Waren und Leistungen, nur verkaufbare, nach Namen, Bruttopreis in Cent"
+        (31, "Bier 0,5", 350, "product"), (32, "Spritzer", 250, "product"),
+    ], "nur verkaufbare Waren, nach Namen, Bruttopreis in Cent - kein Mitgliedsbeitrag, kein Pfand"
     await flow.put(f"/api/admin/events/{event['id']}/tally", json={"enabled": True})
     response = await flow.post(f"/api/admin/events/{event['id']}/tally/drinks", json={"product_id": 31})
     assert response.status_code == 200, response.text
@@ -176,7 +203,40 @@ async def test_drinks_come_from_dolibarr_with_a_snapshot_of_name_and_price(flow,
     assert (await flow.post(f"/api/admin/events/{event['id']}/tally/drinks", json={"product_id": 31})).status_code == 409
     assert (await flow.post(f"/api/admin/events/{event['id']}/tally/drinks", json={"product_id": 33})).status_code == 409
     assert (await flow.post(f"/api/admin/events/{event['id']}/tally/drinks", json={"product_id": 99})).status_code == 404
+    # Eine Leistung (Mitgliedsbeitrag) kommt nie auf die Liste - auch nicht mit der Nummer von Hand.
+    refused = await flow.post(f"/api/admin/events/{event['id']}/tally/drinks", json={"product_id": 35})
+    assert refused.status_code == 409 and "Leistung" in refused.json()["detail"]
     assert await flow.db.audit_logs.count_documents({"action": "event.tally.drink_add", "target_id": event["id"]}) == 1
+
+
+@pytest.mark.asyncio
+async def test_with_a_drinks_category_only_its_articles_are_offered(flow, fake):
+    await connect(flow)
+    category = fake.add_category("Getränke", kind="product")
+    fake.categorize_product(31, int(category["id"]))
+    fake.categorize_product(34, int(category["id"]))
+    leitung, event, _people = await setup_event(flow)
+    flow.act_as(leitung)
+    products = (await flow.get(f"/api/admin/events/{event['id']}/tally/products")).json()
+    assert products["source"] == "category" and products["category_label"] == "Getränke"
+    assert [item["id"] for item in products["products"]] == [34, 31], "Becherpfand und Bier aus der Kategorie, der Spritzer nicht"
+    await flow.put(f"/api/admin/events/{event['id']}/tally", json={"enabled": True})
+    assert (await flow.post(f"/api/admin/events/{event['id']}/tally/drinks", json={"product_id": 34})).status_code == 200
+    assert (await flow.post(f"/api/admin/events/{event['id']}/tally/drinks", json={"product_id": 35})).status_code == 409
+
+
+@pytest.mark.asyncio
+async def test_many_goods_come_page_by_page(flow, fake):
+    await connect(flow)
+    for number in range(150):
+        fake.products[1000 + number] = {"id": 1000 + number, "ref": f"W{number}", "label": f"Ware {number:03d}", "price": "1",
+                                        "price_ttc": "1.00", "tva_tx": "0", "fk_product_type": 0, "status": 1}
+    leitung, event, _people = await setup_event(flow)
+    flow.act_as(leitung)
+    products = (await flow.get(f"/api/admin/events/{event['id']}/tally/products")).json()
+    assert len(products["products"]) == 152 and products["complete"] is True
+    pages = sorted(int(request["page"]) for request in fake.product_requests if request.get("mode") == "1")
+    assert pages == [0, 1], "zwei Seiten zu je 100"
 
 
 @pytest.mark.asyncio
@@ -202,6 +262,24 @@ async def test_without_dolibarr_a_clear_notice_and_a_marked_manual_drink(flow, f
                        ({"name": "glühwein", "price": "1"}, "schon")):
         response = await flow.post(f"/api/admin/events/{event['id']}/tally/drinks", json=body)
         assert response.status_code in (400, 409) and word in response.json()["detail"], (body, response.text)
+    # Ein Wahrheitswert ist kein Preis (true wäre sonst 1 €).
+    assert (await flow.post(f"/api/admin/events/{event['id']}/tally/drinks", json={"name": "Limo", "price": True})).status_code == 422
+
+
+@pytest.mark.asyncio
+async def test_a_slow_dolibarr_gets_a_clear_notice(flow, fake, monkeypatch):
+    await connect(flow)
+    leitung, event, _people = await setup_event(flow)
+    monkeypatch.setattr(event_tally, "PRODUCT_WAIT_SECONDS", 0.05)
+
+    async def slow(*_args, **_kwargs):
+        await asyncio.sleep(1)
+        return [], True
+
+    monkeypatch.setattr(dolibarr_client.DolibarrClient, "products", slow)
+    flow.act_as(leitung)
+    products = (await flow.get(f"/api/admin/events/{event['id']}/tally/products")).json()
+    assert products["available"] is False and products["reason"] == "timeout" and "zu langsam" in products["reason_text"]
 
 
 @pytest.mark.asyncio
@@ -260,6 +338,28 @@ async def test_registered_people_mark_themselves_see_their_own_sum_and_revoke_th
 
 
 @pytest.mark.asyncio
+async def test_on_the_phone_only_own_phone_marks_can_be_revoked(flow):
+    """Review #2616-1: eine Korrektur der Verwaltung und ein Strich vom Terminal bleiben - am Handy kein Zurücknehmen."""
+    leitung, event, people = await setup_event(flow)
+    drinks = await enable(flow, leitung, event)
+    term = await terminal(flow, leitung, event)
+    from_terminal = (await terminal_mark(flow, event, term["token"], people["paula"], drinks["Bier"])).json()["mark"]
+    flow.act_as(leitung)
+    added = await flow.post(f"/api/admin/events/{event['id']}/tally/guests/{key_of(people['paula'])}/marks",
+                            json={"drink_id": drinks["Cola"]["id"], "reason": "an der Bar vergessen"})
+    from_admin = added.json()["marks"][0]
+    from_phone = (await own_mark(flow, people["paula"], event, drinks["Cola"])).json()["mark"]
+    flow.act_as(people["paula"])
+    own = (await flow.get(f"/api/events/{event['id']}/tally")).json()["guests"][0]
+    revocable = {mark["id"]: mark["can_revoke"] for mark in own["marks"]}
+    assert revocable == {from_phone["id"]: True, from_admin["id"]: False, from_terminal["id"]: False}
+    for mark in (from_admin, from_terminal):
+        response = await flow.post(f"/api/events/{event['id']}/tally/marks/{mark['id']}/revoke")
+        assert response.status_code == 403 and "Verwaltung" in response.json()["detail"]
+    assert row_of(await admin(flow, leitung, event), people["paula"])["total_cents"] == 350 + 200 + 200
+
+
+@pytest.mark.asyncio
 async def test_only_registered_people_mark(flow):
     leitung, event, people = await setup_event(flow)
     drinks = await enable(flow, leitung, event)
@@ -294,9 +394,38 @@ async def test_a_double_tap_counts_once(flow):
     assert (await own_mark(flow, people["paula"], event, drinks["Bier"], tap="kurz")).status_code == 400
 
 
+@pytest.mark.asyncio
+async def test_phone_and_terminal_only_in_the_time_window_the_admin_always(flow, clock):
+    """Fabian, 29.11.: ab zwei Stunden vor Beginn bis zwölf Stunden nach dem Ende - davor und danach ein freundlicher Satz."""
+    leitung, event, people = await setup_event(flow)
+    drinks = await enable(flow, leitung, event)
+    term = await terminal(flow, leitung, event)
+    clock.moment = BEGIN - timedelta(hours=3)
+    response = await own_mark(flow, people["paula"], event, drinks["Bier"])
+    assert response.status_code == 409 and "öffnet" in response.json()["detail"]
+    flow.act_as(people["paula"])
+    tally = (await flow.get(f"/api/events/{event['id']}/tally")).json()
+    assert tally["can_mark"] is False and tally["window"] == "before" and "zwei Stunden vor Beginn" in tally["window_text"]
+    flow.act_as(None)
+    view = (await flow.get(f"/api/events/{event['id']}/tally/terminal", params={"key": term["token"]})).json()
+    assert view["window"] == "before" and view["guests"] == [] and view["drinks"] == [], "vor dem Fenster keine Namen"
+    assert (await terminal_mark(flow, event, term["token"], people["paula"], drinks["Bier"])).status_code == 409
+    # Im Fenster.
+    clock.moment = BEGIN - timedelta(minutes=110)
+    assert (await own_mark(flow, people["paula"], event, drinks["Bier"])).status_code == 200
+    # Danach (kein Ende angegeben: zwölf Stunden nach Beginn).
+    clock.moment = BEGIN + timedelta(hours=12, minutes=1)
+    assert (await terminal_mark(flow, event, term["token"], people["paula"], drinks["Bier"])).status_code == 409
+    response = await own_mark(flow, people["paula"], event, drinks["Bier"])
+    assert response.status_code == 409 and "Verwaltung" in response.json()["detail"]
+    flow.act_as(leitung)
+    added = await flow.post(f"/api/admin/events/{event['id']}/tally/guests/{key_of(people['paula'])}/marks", json={"drink_id": drinks["Cola"]["id"]})
+    assert added.status_code == 200 and added.json()["total_cents"] == 550
+
+
 # --------------------------------------------------------------------------- Terminal
 @pytest.mark.asyncio
-async def test_the_terminal_shows_names_and_drinks_marks_and_tells_the_own_sum_briefly(flow):
+async def test_the_terminal_shows_names_and_drinks_marks_and_tells_the_own_sum_briefly(flow, clock):
     leitung, event, people = await setup_event(flow)
     drinks = await enable(flow, leitung, event)
     term = await terminal(flow, leitung, event)
@@ -304,29 +433,38 @@ async def test_the_terminal_shows_names_and_drinks_marks_and_tells_the_own_sum_b
     flow.act_as(None)
     view = (await flow.get(f"/api/events/{event['id']}/tally/terminal", params={"key": term["token"]})).json()
     assert [guest["name"] for guest in view["guests"]] == ["lena", "max", "paula"], "nur Angemeldete, nach Namen, ohne Warteliste"
-    assert set(view["guests"][0]) == {"key", "kind", "name"}, "keine Summen, keine Konten"
+    assert set(view["guests"][0]) == {"key", "kind", "name", "tag"}, "keine Summen"
+    assert all(guest["key"].startswith("r:") for guest in view["guests"])
+    assert not any(people[name]["id"] in str(view) for name in people), "keine Konto-Kennung am Terminal"
     assert [drink["name"] for drink in view["drinks"]] == ["Bier", "Cola"]
+    handle = await handle_of(flow, event, people["paula"])
     response = await terminal_mark(flow, event, term["token"], people["paula"], drinks["Bier"])
-    assert response.status_code == 200 and response.json()["total_cents"] == 350 and response.json()["guest"]["name"] == "paula"
+    assert response.status_code == 200 and response.json()["total_cents"] == 350 and response.json()["guest"] == {"key": handle, "name": "paula"}
     stored = await flow.db.event_tally_marks.find_one({"id": response.json()["mark"]["id"]}, {"_id": 0})
     assert stored["created_via"] == "terminal" and stored["device_label"] == "Tablet Bar" and stored["created_by"] is None
-    # Der letzte Strich dieses Terminals lässt sich zurücknehmen - ein älterer nicht.
+    assert stored["guest_key"] == key_of(people["paula"])
+    # Zwei Minuten lang lässt sich jeder Strich dieses Terminals zurücknehmen - ohne Summe in der Antwort.
     second = await terminal_mark(flow, event, term["token"], people["paula"], drinks["Cola"])
-    guest = (await flow.get(f"/api/events/{event['id']}/tally/terminal/guests/{key_of(people['paula'])}", params={"key": term["token"]})).json()
+    guest = (await flow.get(f"/api/events/{event['id']}/tally/terminal/guests/{handle}", params={"key": term["token"]})).json()
     assert guest["last_mark"]["id"] == second.json()["mark"]["id"] and "total_cents" not in guest
-    old = await flow.post(f"/api/events/{event['id']}/tally/terminal/marks/{response.json()['mark']['id']}/revoke", params={"key": term["token"]})
-    assert old.status_code == 409
-    undo = await flow.post(f"/api/events/{event['id']}/tally/terminal/marks/{second.json()['mark']['id']}/revoke", params={"key": term["token"]})
-    assert undo.status_code == 200 and undo.json()["total_cents"] == 350
+    undo = await terminal_revoke(flow, event, term["token"], second.json()["mark"]["id"])
+    assert undo.status_code == 200 and undo.json() == {"ok": True}, "keine Summe nach dem Zurücknehmen"
     stored = await flow.db.event_tally_marks.find_one({"id": second.json()["mark"]["id"]}, {"_id": 0})
     assert stored["revoked_via"] == "terminal" and stored["revoked_device_label"] == "Tablet Bar"
+    # Nach zwei Minuten nicht mehr.
+    clock.moment += timedelta(minutes=3)
+    late = await terminal_revoke(flow, event, term["token"], response.json()["mark"]["id"])
+    assert late.status_code == 409 and "gleich nach dem Tippen" in late.json()["detail"]
+    guest = (await flow.get(f"/api/events/{event['id']}/tally/terminal/guests/{handle}", params={"key": term["token"]})).json()
+    assert guest["last_mark"] is None
     # Am Handy gesetzt: am Terminal nicht zurückzunehmen.
     web = await own_mark(flow, people["paula"], event, drinks["Bier"])
-    flow.act_as(None)
-    refused = await flow.post(f"/api/events/{event['id']}/tally/terminal/marks/{web.json()['mark']['id']}/revoke", params={"key": term["token"]})
+    refused = await terminal_revoke(flow, event, term["token"], web.json()["mark"]["id"])
     assert refused.status_code == 403
-    guest = (await flow.get(f"/api/events/{event['id']}/tally/terminal/guests/{key_of(people['paula'])}", params={"key": term["token"]})).json()
-    assert guest["last_mark"] is None
+    # Ein anderes Terminal räumt fremde Terminal-Striche nicht ab.
+    other = await terminal(flow, leitung, event, "Garage")
+    fresh = await terminal_mark(flow, event, term["token"], people["paula"], drinks["Bier"])
+    assert (await terminal_revoke(flow, event, other["token"], fresh.json()["mark"]["id"])).status_code == 403
 
 
 @pytest.mark.asyncio
@@ -334,11 +472,12 @@ async def test_simultaneous_marks_at_two_terminals_and_the_phone_all_count(flow)
     leitung, event, people = await setup_event(flow)
     drinks = await enable(flow, leitung, event)
     bar, garage = await terminal(flow, leitung, event, "Bar"), await terminal(flow, leitung, event, "Garage")
+    paula, max_ = await handle_of(flow, event, people["paula"]), await handle_of(flow, event, people["max"])
     calls = []
-    for index in range(10):
-        calls.append(terminal_mark(flow, event, bar["token"], people["paula"], drinks["Bier"]))
-        calls.append(terminal_mark(flow, event, garage["token"], people["paula"], drinks["Cola"]))
-        calls.append(terminal_mark(flow, event, garage["token"], people["max"], drinks["Bier"]))
+    for _index in range(10):
+        calls.append(terminal_mark(flow, event, bar["token"], people["paula"], drinks["Bier"], handle=paula))
+        calls.append(terminal_mark(flow, event, garage["token"], people["paula"], drinks["Cola"], handle=paula))
+        calls.append(terminal_mark(flow, event, garage["token"], people["max"], drinks["Bier"], handle=max_))
     responses = await asyncio.gather(*calls)
     assert all(response.status_code == 200 for response in responses), [response.text for response in responses if response.status_code != 200]
     view = await admin(flow, leitung, event)
@@ -369,16 +508,18 @@ async def test_the_terminal_access_opens_nothing_else(flow):
     # Keine Verwaltung, keine eigenen Striche ohne Konto.
     for method, url in (("get", f"/api/admin/events/{event['id']}/tally"), ("put", f"/api/admin/events/{event['id']}/tally"),
                         ("get", f"/api/admin/events/{event['id']}/tally/export"), ("post", f"/api/admin/events/{event['id']}/tally/close"),
-                        ("get", f"/api/admin/events/{event['id']}/tally/guests/{key_of(people['paula'])}/marks")):
+                        ("get", f"/api/admin/events/{event['id']}/tally/guests/{key_of(people['paula'])}/marks"), ("get", "/api/admin/tallies")):
         response = await getattr(flow, method)(url, params={"key": token}, **({"json": {"enabled": False}} if method == "put" else {}))
         assert response.status_code == 401, (url, response.status_code)
-    # Striche nur für Angemeldete dieses Events - nicht für die Warteliste, nicht für Fremde, nicht für unbekannte Arten.
+    # Striche nur für Angemeldete dieses Events - nicht für die Warteliste, nicht für Fremde, nie über einen Konto-Schlüssel.
     assert (await terminal_mark(flow, event, token, people["otto"], drinks["Bier"])).status_code == 403
     assert (await terminal_mark(flow, event, token, people["fremd"], drinks["Bier"])).status_code == 403
-    response = await flow.post(f"/api/events/{event['id']}/tally/terminal/marks", params={"key": token},
-                               json={"guest_key": "admin:alles", "drink_id": drinks["Bier"]["id"]})
-    assert response.status_code == 400
-    assert (await flow.get(f"/api/events/{event['id']}/tally/terminal/guests/{key_of(people['fremd'])}", params={"key": token})).status_code == 403
+    for guest in ("admin:alles", key_of(people["paula"])):
+        response = await flow.post(f"/api/events/{event['id']}/tally/terminal/marks", params={"key": token},
+                                   json={"guest_key": guest, "drink_id": drinks["Bier"]["id"]})
+        assert response.status_code == 400, guest
+    stranger = await handle_of(flow, event, people["fremd"])
+    assert (await flow.get(f"/api/events/{event['id']}/tally/terminal/guests/{stranger}", params={"key": token})).status_code == 403
     # Der Terminal-Zugang steht nicht bei den allgemeinen Speziallinks.
     flow.act_as(leitung)
     links = (await flow.get("/api/access-links", params={"target_type": "event", "target_id": event["id"]})).json()
@@ -392,7 +533,72 @@ async def test_the_terminal_access_opens_nothing_else(flow):
     assert (await terminal_mark(flow, event, token, people["paula"], drinks["Bier"])).status_code == 403
 
 
-# --------------------------------------------------------------------------- Bezahlt, Abschluss, Korrektur
+@pytest.mark.asyncio
+async def test_same_names_get_a_tag_at_the_terminal(flow):
+    """Fabian, 29.11.: zweimal „Anna“ ist am Tablet nicht zu unterscheiden - Nachname-Anfang, sonst Benutzername, nie Mail."""
+    leitung, event, _people = await setup_event(flow, max_participants=10)
+    annas = [await person(flow, "Anna", last_name="Berger"), await person(flow, "Anna")]
+    for anna in annas:
+        flow.act_as(anna)
+        assert (await flow.post(f"/api/events/{event['id']}/registrations", json={"companion_count": 0})).status_code == 200
+    await enable(flow, leitung, event)
+    term = await terminal(flow, leitung, event)
+    flow.act_as(None)
+    view = (await flow.get(f"/api/events/{event['id']}/tally/terminal", params={"key": term["token"]})).json()
+    tags = sorted(guest["tag"] for guest in view["guests"] if guest["name"] == "Anna")
+    assert tags == ["@Anna", "B."], tags
+    assert all(guest["tag"] == "" for guest in view["guests"] if guest["name"] != "Anna")
+    assert "@lionsquad-test.at" not in str(view)
+
+
+@pytest.mark.asyncio
+async def test_door_guests_have_their_own_list_and_lose_their_name_after_the_retention(flow):
+    """Fabian, 29.11.: an der Tür Eingetragene ohne Konto bekommen eine Kachel und eine eigene Liste."""
+    leitung, event, _people = await setup_event(flow, max_participants=10)
+    drinks = await enable(flow, leitung, event)
+    flow.act_as(leitung)
+    walk_in = await flow.post(f"/api/events/{event['id']}/lead/walk-in", json={"display_name": "Gast Tür", "companion_count": 0})
+    assert walk_in.status_code == 200, walk_in.text
+    term = await terminal(flow, leitung, event)
+    flow.act_as(None)
+    view = (await flow.get(f"/api/events/{event['id']}/tally/terminal", params={"key": term["token"]})).json()
+    door = next(guest for guest in view["guests"] if guest["name"] == "Gast Tür")
+    assert door["kind"] == "door" and door["key"] == f"r:{walk_in.json()['id']}"
+    response = await terminal_mark(flow, event, term["token"], None, drinks["Bier"], handle=door["key"])
+    assert response.status_code == 200 and response.json()["total_cents"] == 350
+    key = f"door:{walk_in.json()['id']}"
+    row = next(row for row in (await admin(flow, leitung, event))["guests"] if row["key"] == key)
+    assert row["kind_label"] == "An der Tür" and row["total_cents"] == 350
+    flow.act_as(leitung)
+    assert (await flow.put(f"/api/admin/events/{event['id']}/tally/guests/{key}/paid", json={"paid": True})).status_code == 200
+    added = await flow.post(f"/api/admin/events/{event['id']}/tally/guests/{key}/marks", json={"drink_id": drinks["Cola"]["id"]})
+    assert added.status_code == 200 and added.json()["total_cents"] == 550
+    # Nach der Frist des Adminprotokolls bleibt nur die Zählung - wie an der Anmeldung.
+    changed = await event_tally.scrub_door_names(flow.db, "2999-01-01T00:00:00+00:00", "2999-01-01T00:00:00+00:00")
+    assert changed == 3
+    names = {row["guest_name"] async for row in flow.db.event_tally_marks.find({"guest_key": key}, {"_id": 0})}
+    assert names == {"Teilnehmer"}
+
+
+@pytest.mark.asyncio
+async def test_deleted_accounts_get_no_more_marks(flow):
+    """Review #2616-7: die Anmeldung bleibt als „Gelöschter User“ - Striche gibt es dafür keine mehr."""
+    leitung, event, people = await setup_event(flow)
+    drinks = await enable(flow, leitung, event)
+    term = await terminal(flow, leitung, event)
+    handle = await handle_of(flow, event, people["max"])
+    flow.act_as(people["max"])
+    assert (await flow.post("/api/dsgvo/anonymize-me")).status_code == 200
+    assert (await terminal_mark(flow, event, term["token"], None, drinks["Bier"], handle=handle)).status_code == 403
+    flow.act_as(leitung)
+    response = await flow.post(f"/api/admin/events/{event['id']}/tally/guests/{key_of(people['max'])}/marks", json={"drink_id": drinks["Bier"]["id"]})
+    assert response.status_code == 404
+    flow.act_as(None)
+    view = (await flow.get(f"/api/events/{event['id']}/tally/terminal", params={"key": term["token"]})).json()
+    assert "Gelöschter User" not in [guest["name"] for guest in view["guests"]]
+
+
+# --------------------------------------------------------------------------- Bezahlt, Rechte, Abschluss, Korrektur
 @pytest.mark.asyncio
 async def test_paid_keeps_the_collected_amount_and_a_later_mark_reopens(flow):
     leitung, event, people = await setup_event(flow)
@@ -422,6 +628,50 @@ async def test_paid_keeps_the_collected_amount_and_a_later_mark_reopens(flow):
 
 
 @pytest.mark.asyncio
+async def test_paid_only_for_guests_of_this_event(flow):
+    """Review #2616-8: keine Geisterzeile „Teilnehmer, 50 € bezahlt“ für erfundene Schlüssel."""
+    leitung, event, people = await setup_event(flow)
+    await enable(flow, leitung, event)
+    flow.act_as(leitung)
+    base = f"/api/admin/events/{event['id']}/tally/guests"
+    assert (await flow.put(f"{base}/user:gibtsnicht/paid", json={"paid": True, "amount_cents": 5000})).status_code == 404
+    assert (await flow.put(f"{base}/{key_of(people['fremd'])}/paid", json={"paid": True, "amount_cents": 5000})).status_code == 404
+    assert (await flow.put(f"{base}/companion:x/paid", json={"paid": True, "amount_cents": 5000})).status_code == 403
+    assert await flow.db.event_tally_payments.count_documents({}) == 0
+
+
+@pytest.mark.asyncio
+async def test_finance_alone_sees_collects_and_exports_but_does_not_manage(flow):
+    """Review #2616-3 und Fabian, 29.11.: der Kassier (nur Finanzen) kommt hinein - Getränke und Terminals bleiben bei der
+    Turnierleitung."""
+    leitung, event, people = await setup_event(flow)
+    drinks = await enable(flow, leitung, event)
+    await own_mark(flow, people["paula"], event, drinks["Bier"])
+    kassier = await person(flow, "kassier", areas=["finance"])
+    flow.act_as(kassier)
+    overview = (await flow.get("/api/admin/tallies")).json()
+    assert [row["name"] for row in overview["events"]] == ["Silvesterparty"] and overview["events"][0]["open_cents"] == 350
+    assert overview["can_manage"] is False
+    view = (await flow.get(f"/api/admin/events/{event['id']}/tally")).json()
+    assert view["can_manage"] is False and view["terminals"] == [] and view["totals"]["total_cents"] == 350
+    paid = await flow.put(f"/api/admin/events/{event['id']}/tally/guests/{key_of(people['paula'])}/paid", json={"paid": True, "amount_cents": 350})
+    assert paid.status_code == 200
+    assert (await flow.get(f"/api/admin/events/{event['id']}/tally/export")).status_code == 200
+    assert (await flow.get(f"/api/admin/events/{event['id']}/tally/guests/{key_of(people['paula'])}/marks")).status_code == 200
+    for method, url, body in (("put", "", {"enabled": False}), ("get", "/products", None), ("post", "/drinks", {"name": "Saft", "price": "1"}),
+                              ("post", "/close", None), ("post", "/terminals", {"label": "x"}),
+                              ("post", f"/guests/{key_of(people['paula'])}/marks", {"drink_id": drinks["Bier"]["id"]})):
+        response = await getattr(flow, method)(f"/api/admin/events/{event['id']}/tally{url}", **({"json": body} if body is not None else {}))
+        assert response.status_code == 403, (url, response.status_code)
+    # Wer weder Turniere noch Finanzen hat, sieht nichts.
+    flow.act_as(people["fremd"])
+    assert (await flow.get(f"/api/admin/events/{event['id']}/tally")).status_code == 403
+    assert (await flow.get("/api/admin/tallies")).status_code == 403
+    flow.act_as(leitung)
+    assert (await flow.get("/api/admin/tallies")).json()["can_manage"] is True
+
+
+@pytest.mark.asyncio
 async def test_closing_stops_marks_and_revokes_except_admin_corrections_with_reason(flow):
     leitung, event, people = await setup_event(flow)
     drinks = await enable(flow, leitung, event)
@@ -440,16 +690,47 @@ async def test_closing_stops_marks_and_revokes_except_admin_corrections_with_rea
     base = f"/api/admin/events/{event['id']}/tally"
     assert (await flow.post(f"{base}/marks/{mark['id']}/revoke", json={})).status_code == 400
     response = await flow.post(f"{base}/marks/{mark['id']}/revoke", json={"reason": "doppelt eingetragen"})
-    assert response.status_code == 200 and response.json()["total_cents"] == 0
+    assert response.status_code == 200 and response.json()["total_cents"] == 0 and response.json()["revoked_count"] == 1
     assert response.json()["marks"][0]["revoke_reason"] == "doppelt eingetragen" and response.json()["marks"][0]["revoked_by_name"] == "leitung"
     assert (await flow.post(f"{base}/guests/{key_of(people['max'])}/marks", json={"drink_id": drinks["Cola"]["id"]})).status_code == 400
     added = await flow.post(f"{base}/guests/{key_of(people['max'])}/marks", json={"drink_id": drinks["Cola"]["id"], "reason": "an der Bar vergessen"})
     assert added.status_code == 200 and added.json()["total_cents"] == 200 and added.json()["marks"][0]["after_close"] is True
     audit = [row["action"] async for row in flow.db.audit_logs.find({"target_id": event["id"], "action": {"$regex": "^event.tally.mark"}})]
     assert audit == ["event.tally.mark_revoke", "event.tally.mark_add"]
+    assert row_of(await admin(flow, leitung, event), people["paula"])["revoked_count"] == 1
     # Versehentlich abgeschlossen: wieder öffnen.
     assert (await flow.post(f"{base}/reopen")).json()["status"] == "open"
     assert (await own_mark(flow, people["paula"], event, drinks["Bier"])).status_code == 200
+
+
+@pytest.mark.asyncio
+async def test_the_reason_is_checked_against_the_state_under_the_lock(flow, monkeypatch):
+    """Review #2616-10: schließt jemand die Liste, während die Korrektur unterwegs ist, braucht sie trotzdem einen Grund."""
+    leitung, event, people = await setup_event(flow)
+    drinks = await enable(flow, leitung, event)
+    original_doc, original_lock = event_tally.tally_doc, event_tally._lock
+    inside = {"lock": False}
+
+    @contextlib.asynccontextmanager
+    async def watched(db, event_id):
+        async with original_lock(db, event_id):
+            inside["lock"] = True
+            try:
+                yield
+            finally:
+                inside["lock"] = False
+
+    async def closing_meanwhile(db, event_id):
+        doc = await original_doc(db, event_id)
+        # Vor der Sperre sieht es offen aus, unter der Sperre ist die Liste inzwischen zu.
+        return {**doc, "closed_at": "2026-12-31T23:00:00+00:00"} if inside["lock"] and doc else doc
+
+    monkeypatch.setattr(event_tally, "_lock", watched)
+    monkeypatch.setattr(event_tally, "tally_doc", closing_meanwhile)
+    flow.act_as(leitung)
+    response = await flow.post(f"/api/admin/events/{event['id']}/tally/guests/{key_of(people['paula'])}/marks", json={"drink_id": drinks["Bier"]["id"]})
+    assert response.status_code == 400 and "Grund" in response.json()["detail"]
+    assert await flow.db.event_tally_marks.count_documents({}) == 0
 
 
 @pytest.mark.asyncio
@@ -477,7 +758,7 @@ async def test_admin_sees_marks_with_protocol_and_exports_csv_with_official_date
 
 
 @pytest.mark.asyncio
-async def test_an_event_with_marks_cannot_be_deleted(flow, monkeypatch):
+async def test_an_event_with_marks_or_payments_cannot_be_deleted(flow, monkeypatch):
     from services import event_changes
 
     leitung, event, people = await setup_event(flow)
@@ -496,12 +777,19 @@ async def test_an_event_with_marks_cannot_be_deleted(flow, monkeypatch):
     monkeypatch.setattr(event_changes, "delete_block_reason", nothing_else)
     response = await flow.delete(f"/api/events/{event['id']}")
     assert response.status_code == 409 and "Strichliste" in response.json()["detail"]
+    # Review #2616-8: auch ein zurückgenommener Strich und ein „bezahlt“ sind Nachweise.
     flow.act_as(people["paula"])
     await flow.post(f"/api/events/{event['id']}/tally/marks/{mark['id']}/revoke")
     flow.act_as(leitung)
+    still = await flow.delete(f"/api/events/{event['id']}")
+    assert still.status_code == 409
+    await flow.db.event_tally_marks.delete_many({"event_id": event["id"]})
+    await flow.db.event_tally_payments.insert_one({"event_id": event["id"], "guest_key": key_of(people["paula"]), "paid_cents": 0})
+    paid_only = await flow.delete(f"/api/events/{event['id']}")
+    assert paid_only.status_code == 409
+    await flow.db.event_tally_payments.delete_many({"event_id": event["id"]})
     deleted = await flow.delete(f"/api/events/{event['id']}")
     assert deleted.status_code == 200
-    assert await flow.db.event_tally_marks.count_documents({"event_id": event["id"]}) == 0
     assert await flow.db.event_tallies.count_documents({"event_id": event["id"]}) == 0
 
 
