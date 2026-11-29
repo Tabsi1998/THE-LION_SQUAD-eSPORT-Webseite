@@ -222,7 +222,8 @@ async def _user_data_sections(db, user_id: str) -> list[tuple[str, tuple]]:
         # Regelwerk (#1646): welcher Fassung die Person für welches Co-Team zugestimmt hat.
         ("league_rule_consents", _rows(db.league_rule_consents, me)),
         ("competition_matches", _value(matches)),
-        ("event_registrations", _rows(db.event_registrations, me)),
+        # Begleitpersonen (#2615) nur so, wie die Person sie sieht - ohne fremdes Konto und Link-Kennung.
+        ("event_registrations", _rows(db.event_registrations, me, lambda row: event_companions.export_registration(_clean(row)))),
         # Begleitperson mit Konto (#2615): bei welchem Event sie mit welchem Namen eingetragen ist.
         ("event_companions", _value(lambda: event_companions.export_for_account(db, user_id))),
         # Abstimmung im Event (#2612): die eigenen Stimmen - welche Antworten die Person gewählt hat.
