@@ -231,6 +231,15 @@ async def init_indexes():
     await db.event_poll_votes.create_index([("poll_id", 1), ("voter_key", 1)], unique=True)
     await db.event_poll_votes.create_index("user_id")
     await db.event_poll_votes.create_index("event_id")
+    # Getränke-Strichliste (#2616): eine Liste je Event; ein Strich je Zeile, je Tipp eine Kennung - ein Doppeltipp trifft
+    # dieselbe Zeile. Je Gast für Summe und „bezahlt“, je Konto für Kontolöschung und Auskunft.
+    await db.event_tallies.create_index("event_id", unique=True)
+    await db.event_tally_marks.create_index("id", unique=True)
+    await db.event_tally_marks.create_index([("event_id", 1), ("tap_id", 1)], unique=True)
+    await db.event_tally_marks.create_index([("event_id", 1), ("guest_key", 1), ("created_at", 1)])
+    await db.event_tally_marks.create_index("user_id")
+    await db.event_tally_payments.create_index([("event_id", 1), ("guest_key", 1)], unique=True)
+    await db.event_tally_payments.create_index("user_id")
     # Nachricht an alle Angemeldeten (#1372): das Protokoll je Event, neueste zuerst.
     await db.event_messages.create_index([("event_id", 1), ("created_at", -1)])
     # Hinweis der Turnierleitung (#1166): je Turnier bzw. Event die neuesten zuerst. Die Sperre gegen Doppelversand ist

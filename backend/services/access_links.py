@@ -9,7 +9,11 @@ from models import now_utc
 TARGET_TYPES = {"event", "tournament", "fastlap"}
 # „display“ (#1110): nur den Turnierbaum-TV eines Turniers ansehen - kein Turnier, keine Anmeldung, kein Ergebnis.
 # Angelegt und widerrufen wird so ein Link nur unter TV & Beamer, nie über die allgemeinen Speziallinks.
-ACCESS_GRANTS = {"view", "register", "submit", "display"}
+# „tally“ (#2616): das Terminal der Getränke-Strichliste eines Events - Namen und Getränke lesen, Striche setzen, sonst
+# nichts. Angelegt und widerrufen nur beim Event unter „Getränke-Strichliste“.
+ACCESS_GRANTS = {"view", "register", "submit", "display", "tally"}
+# Diese Zugänge wohnen bei ihrer eigenen Verwaltung und stehen nicht in der Liste der Speziallinks.
+OWN_PLACE_GRANTS = ("display", "tally")
 
 
 def new_access_token() -> str:

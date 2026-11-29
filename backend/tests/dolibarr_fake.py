@@ -944,8 +944,10 @@ class FakeDolibarr:
             rows = [{**r, "id": str(r["id"])} for _id, r in sorted(self.core_members.items())][page * limit:(page + 1) * limit]
             return httpx.Response(200, json=rows) if rows else httpx.Response(404, json={"error": {"code": 404, "message": "x"}})
         if path == "/products" and method == "GET":
-            assert params.get("mode") == "2", "nur Dienstleistungen, keine Waren"
-            rows = [r for r in self.products.values() if str(r.get("fk_product_type", 1)) == "1"]
+            # Wie Dolibarr: mode 1 sind Waren (Typ 0), mode 2 Dienstleistungen (Typ 1). Ohne mode fragt die Website nie.
+            assert params.get("mode") in ("1", "2"), "immer nur Waren oder nur Dienstleistungen"
+            wanted = "1" if params.get("mode") == "2" else "0"
+            rows = [r for r in self.products.values() if str(r.get("fk_product_type", 1)) == wanted]
             return httpx.Response(200, json=rows) if rows else httpx.Response(404, json={"error": {"code": 404, "message": "x"}})
         match = re.fullmatch(r"/products/(\d+)", path)
         if match and method == "GET":

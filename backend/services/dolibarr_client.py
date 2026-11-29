@@ -336,6 +336,16 @@ class DolibarrClient:
             raise DolibarrError("invalid_response", 200)
         return data
 
+    async def goods(self, *, limit: int = 200) -> list[dict]:
+        """Verkaufbare Waren (Produkte) - für die Getränke der Strichliste am Event (#2616)."""
+        try:
+            data = await self._get("/products", {"mode": 1, "sortfield": "t.label", "sortorder": "ASC", "limit": int(limit)})
+        except DolibarrError as exc:
+            if exc.kind == "not_found":   # leere Liste
+                return []
+            raise
+        return data if isinstance(data, list) else []
+
     async def services(self, *, limit: int = 100) -> list[dict]:
         """Verkaufbare Leistungen (Dienstleistungen) - zum Auswählen im Event, statt Nummern zu tippen."""
         try:
