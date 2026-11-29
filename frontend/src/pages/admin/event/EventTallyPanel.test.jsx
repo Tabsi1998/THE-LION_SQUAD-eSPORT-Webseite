@@ -78,6 +78,8 @@ test("Abschließen fragt nach und nennt den offenen Betrag; ein Terminal-Link st
   fireEvent.click(await screen.findByTestId("tally-admin-close"));
   await waitFor(() => expect(apiMock.post).toHaveBeenCalledWith("/admin/events/e1/tally/close"));
   expect(confirmMock.mock.calls[0][0].description).toContain("Offen sind 7,00 €");
+  // Fabian, 30.11.: der Abschluss widerruft alle Terminal-Links - das sagt die Rückfrage.
+  expect(confirmMock.mock.calls[0][0].description).toContain("Alle Terminal-Links werden dabei widerrufen");
   expect(await screen.findByTestId("tally-admin-reopen")).toBeInTheDocument();
   fireEvent.change(screen.getByTestId("tally-admin-terminal-label"), { target: { value: "Tablet Bar" } });
   fireEvent.click(screen.getByTestId("tally-admin-terminal-create"));

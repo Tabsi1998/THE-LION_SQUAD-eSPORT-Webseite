@@ -229,11 +229,11 @@ export function EventTallyPanel({ eventId, showEvent = false }) {
 
   const toggle = (value) => run(() => api.put(base, { enabled: value }), value ? "Strichliste ist an." : "Strichliste ist aus – Striche bleiben gespeichert.");
   const close = async () => {
-    const ok = await confirm({ title: "Strichliste abschließen?", description: `Danach gehen keine neuen Striche und kein Zurücknehmen mehr – am Handy und am Terminal. Korrekturen macht nur noch die Verwaltung, mit Grund. Offen sind ${euro(tally.totals.open_cents)}.`, confirmLabel: "Abschließen", cancelLabel: "Zurück" });
+    const ok = await confirm({ title: "Strichliste abschließen?", description: `Danach gehen keine neuen Striche und kein Zurücknehmen mehr – am Handy und am Terminal. Korrekturen macht nur noch die Verwaltung, mit Grund. Alle Terminal-Links werden dabei widerrufen. Offen sind ${euro(tally.totals.open_cents)}.`, confirmLabel: "Abschließen", cancelLabel: "Zurück" });
     if (ok) await run(() => api.post(`${base}/close`), "Die Strichliste ist abgeschlossen.");
   };
   const reopen = async () => {
-    const ok = await confirm({ title: "Strichliste wieder öffnen?", description: "Dann gehen am Handy und am Terminal wieder Striche. Das steht im Protokoll.", confirmLabel: "Wieder öffnen", cancelLabel: "Zurück", tone: "info" });
+    const ok = await confirm({ title: "Strichliste wieder öffnen?", description: "Dann gehen am Handy wieder Striche. Die Terminal-Links kommen nicht zurück – für ein Tablet einen neuen anlegen. Das steht im Protokoll.", confirmLabel: "Wieder öffnen", cancelLabel: "Zurück", tone: "info" });
     if (ok) await run(() => api.post(`${base}/reopen`), "Die Strichliste ist wieder offen.");
   };
   const addProduct = async () => {
@@ -398,7 +398,7 @@ export function EventTallyPanel({ eventId, showEvent = false }) {
             <h4 className="tls-type-card inline-flex items-center gap-2"><MonitorSmartphone className="w-4 h-4 text-event" aria-hidden="true" /> Terminals vor Ort</h4>
             <p className="tls-type-small text-white/60">
               Ein Link je Tablet: Er zeigt die Namen der Angemeldeten (auch wenn die Teilnehmerliste nicht öffentlich ist) und die Getränke
-              und setzt Striche – sonst nichts. Anlegen geht jederzeit; Striche nimmt er ab zwei Stunden vor Beginn bis zwölf Stunden nach dem Ende.
+              und setzt Striche – sonst nichts. Anlegen geht jederzeit; Striche nimmt er ab zwei Stunden vor Beginn bis zwölf Stunden nach dem Ende. Beim Abschließen der Liste werden alle Links widerrufen.
             </p>
             {tally.terminals.length ? (
               <ul className="divide-y divide-white/10 border border-white/10 rounded-sm">

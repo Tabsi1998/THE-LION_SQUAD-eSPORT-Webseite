@@ -60,4 +60,5 @@ test("die Verwaltung darf nur, was der Server sagt", () => {
   expect(normalizeAdminTally({}).can_manage).toBe(false);
   expect(normalizeAdminTally({ can_manage: true, window: "after", window_text: "zu" })).toMatchObject({ can_manage: true, window: "after", window_text: "zu" });
   expect(normalizeAdminTally({ window: "kaputt" }).window).toBe("open");
+  expect(normalizeAdminTally({ window: "none", window_text: "kein Beginn" }).window).toBe("none");
 });
