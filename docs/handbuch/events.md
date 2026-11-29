@@ -560,13 +560,14 @@ Liste aus, Striche und Zahlungen bleiben gespeichert.
 
 - Wer angemeldet oder eingecheckt ist, nicht die Warteliste und nicht Abgemeldete.
 - **An der Tür Eingetragene** ohne Konto haben am Terminal eine eigene Kachel und eine eigene Liste, aber nichts am Handy. Ihr Name
-  fällt nach der Frist des Adminprotokolls weg, wie an der Anmeldung.
+  fällt an Strichen und „bezahlt“ mit der Frist ihrer Anmeldung weg (ist die Anmeldung gelöscht, zählt das Event), wie an der
+  Anmeldung.
 - Gelöschte Konten bekommen keine Striche mehr.
 - Begleitpersonen bekommen eine eigene Liste und zahlen selbst. Ihre Kacheln kommen mit den Begleitpersonen mit Namen (#2615).
 
 **Wann:** Am Handy und am Terminal gehen Striche ab **zwei Stunden vor Beginn** bis **zwölf Stunden nach dem Ende**. Bei mehrtägigen
-Events zählt das Ende des letzten Tags. Davor und danach steht ein Satz, wann es losgeht bzw. dass es vorbei ist. Die Verwaltung
-korrigiert jederzeit.
+Events zählt das Ende des letzten Tags. Davor und danach steht ein Satz, wann es losgeht bzw. dass es vorbei ist. Hat das Event
+keinen Beginn, bleiben Handy und Terminal zu, bis einer eingetragen ist. Die Verwaltung korrigiert jederzeit.
 
 **Am Handy:**
 
@@ -594,14 +595,16 @@ korrigiert jederzeit.
 
 Der Link öffnet nur diese Strichliste dieses Events, und nur im Zeitfenster: die Namen und die Getränke lesen und Striche setzen. Er
 zeigt keine Summen anderer, keine Event-Seite und nichts aus der Verwaltung. **Widerrufen** sperrt ihn sofort, etwa wenn ein Tablet
-verloren geht. Terminal-Links stehen nicht bei den Speziallinks (3.10).
+verloren geht. Beim Abschließen der Liste werden alle Terminal-Links von selbst widerrufen. Terminal-Links stehen nicht bei den
+Speziallinks (3.10).
 
 **Datenschutz am Terminal:**
 
 - Das Terminal zeigt die Namen der Angemeldeten **auch dann, wenn die Teilnehmerliste nicht öffentlich ist** (Fabians Entscheidung
   vom 29.11.). Es steht vor Ort und gilt nur im Zeitfenster.
 - Statt der Konto-Kennung bekommt das Terminal je Person nur die Kennung der Anmeldung.
-- Im Zugriffsprotokoll des Servers steht der Schlüssel aus dem Link nie, nur „***“ – wie bei den TV-Links.
+- Im Zugriffsprotokoll steht der Schlüssel aus dem Link nie: der Server schreibt „***“, nginx lässt solche Anfragen ganz weg – wie
+  bei den TV-Links.
 
 **Gleichzeitig und doppelt:** Jeder Strich ist ein eigener Eintrag. Striche, die gleichzeitig an zwei Tablets und am Handy kommen,
 gehen nicht verloren. Ein Doppeltipp zählt einmal, auch wenn das Netz hakt und die Seite die Anfrage noch einmal schickt. Nach einer
@@ -621,8 +624,9 @@ Minute ohne Antwort oder zurück bei den Namen ist ein neuer Tipp ein neuer Stri
 Zurückgenommene Striche bleiben durchgestrichen stehen.
 
 **Abschließen:** **Liste abschließen** nach dem Abend. Danach gehen am Handy und am Terminal keine neuen Striche und kein Zurücknehmen
-mehr. Korrekturen macht nur noch die Verwaltung, und jede braucht einen **Grund**, der im Protokoll steht. **Wieder öffnen** geht,
-falls ihr zu früh abgeschlossen habt. Auch das steht im Protokoll.
+mehr. Korrekturen macht nur noch die Verwaltung, und jede braucht einen **Grund**, der im Protokoll steht. Beim Abschließen werden
+**alle Terminal-Links widerrufen**, jeder mit Eintrag im Protokoll. **Wieder öffnen** geht, falls ihr zu früh abgeschlossen habt.
+Auch das steht im Protokoll. Die Terminal-Links kommen dabei nicht zurück – für ein Tablet einen neuen Link anlegen.
 
 **CSV:** **CSV je Person** liefert Name, Striche, Summe, bezahlt, offen und wer wann abgehakt hat. **CSV alle Striche** liefert jeden
 Strich mit Zeitpunkt, Weg, Gerät und Rücknahme. Das Datum ist amtlich („31.12.2026 23:45“), Beträge stehen als Zahl („3,50“).
