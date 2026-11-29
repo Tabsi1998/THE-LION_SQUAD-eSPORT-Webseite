@@ -1793,7 +1793,7 @@ async def retry_mail_job(job_id: str, me: dict = Depends(require_club_admin())):
     zwei schnelle Klicks oder ein gleichzeitiger Versand keine zweite Mail auslösen."""
     db = get_db()
     res = await db.mail_jobs.update_one(
-        {"id": job_id, "status": "failed"},
+        {"id": job_id, "status": "failed", "redacted": {"$ne": True}},
         {"$set": {
             "status": "pending",
             "attempts": 0,
@@ -1803,9 +1803,13 @@ async def retry_mail_job(job_id: str, me: dict = Depends(require_club_admin())):
         }},
     )
     if res.matched_count == 0:
-        job = await db.mail_jobs.find_one({"id": job_id}, {"_id": 0, "status": 1})
+        job = await db.mail_jobs.find_one({"id": job_id}, {"_id": 0, "status": 1, "redacted": 1})
         if not job:
             raise HTTPException(404, "Diese Mail gibt es nicht mehr.")
+        if job.get("redacted"):
+            from services.mail_queue import REDACTED_RETRY
+
+            raise HTTPException(409, REDACTED_RETRY)
         raise HTTPException(409, MAIL_RETRY_REFUSALS.get(job.get("status"), "Nochmal versuchen geht nur bei fehlgeschlagenen Mails."))
     return {"ok": True}
 

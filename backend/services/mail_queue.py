@@ -621,7 +621,8 @@ async def mail_queue_stats() -> dict:
 async def retry_failed_jobs() -> int:
     db = get_db()
     res = await db.mail_jobs.update_many(
-        {"status": "failed"},
+        # Geschwärzte Einladungen (#2615) enthalten den Link nicht mehr - sie gehen nicht noch einmal hinaus.
+        {"status": "failed", "redacted": {"$ne": True}},
         {"$set": {
             "status": "pending",
             "attempts": 0,
@@ -658,8 +659,13 @@ def _log_link(job: dict) -> dict:
 REDACTED_HTML = "<p>[Inhalt nach dem Versand entfernt – er enthielt einen persönlichen Link.]</p>"
 
 
+REDACTED_RETRY = "Der Link ist aus Sicherheitsgründen entfernt – bitte neuen Link erzeugen."
+
+
 def _redacted(job: dict) -> dict:
-    return {"html": REDACTED_HTML} if (job.get("meta") or {}).get("redact_after_send") else {}
+    """Geschwärzt wird beim endgültigen Ende des Jobs (gesendet, fehlgeschlagen, übersprungen). Ein geschwärzter Job
+    geht nie noch einmal hinaus - er enthielte nur den Platzhalter (``redacted``, Nachprüfung N1)."""
+    return {"html": REDACTED_HTML, "redacted": True} if (job.get("meta") or {}).get("redact_after_send") else {}
 
 
 async def _try_send_job(job: dict) -> None:
@@ -672,6 +678,7 @@ async def _try_send_job(job: dict) -> None:
                 "status": "skipped",
                 "last_error": "Versand deaktiviert",
                 "updated_at": now_utc().isoformat(),
+                **_redacted(job),
             }},
         )
         return
