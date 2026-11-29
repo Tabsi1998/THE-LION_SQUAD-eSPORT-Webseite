@@ -245,13 +245,14 @@ def pay_state(total_cents: int, paid_cents: int) -> dict:
 # ---------------------------------------------------------------- Zeitfenster
 
 def window(event: dict, now: datetime) -> tuple[str, str]:
-    """Ob Handy und Terminal gerade Striche nehmen: ``open``, ``before`` oder ``after`` - mit einem Satz dazu.
-    Ohne Termin am Event gibt es kein Fenster."""
+    """Ob Handy und Terminal gerade Striche nehmen: ``open``, ``before``, ``after`` oder ``none`` - mit einem Satz dazu.
+    Ohne lesbaren Beginn gibt es kein offenes Fenster (Nachprüfung F): die Verwaltung trägt weiter ein."""
     from services.date_text import format_moment
 
     start = _dt(event.get("start_date"))
     if not start:
-        return "open", ""
+        return "none", ("Die Strichliste öffnet erst, wenn das Event einen Beginn hat – am Handy und am Terminal geht noch nichts. "
+                        "Die Verwaltung trägt Striche ein.")
     end = _dt(event.get("end_date")) or start
     opens, closes = start - OPEN_BEFORE, max(end, start) + OPEN_AFTER
     if now < opens:
@@ -786,8 +787,12 @@ async def set_paid(db, event: dict, me: dict, key: str, *, paid: bool, amount_ce
     if kind == GUEST_COMPANION:
         raise TallyError(403, "Begleitpersonen haben noch keine eigene Strichliste.")
     registration = await _registration_for_key(db, event, key)
-    if not registration and not await db.event_tally_marks.count_documents({"event_id": event["id"], "guest_key": key}):
-        raise TallyError(404, "Diesen Gast gibt es bei diesem Event nicht.")
+    # Schlüssel und Anmeldung müssen zusammenpassen wie in ``_guest`` (Nachprüfung B): „user:walkin:…“ ist kein Gast.
+    guest = _guest_of(registration) if registration else None
+    if not (guest and guest["key"] == key):
+        registration = None
+        if not await db.event_tally_marks.count_documents({"event_id": event["id"], "guest_key": key}):
+            raise TallyError(404, "Diesen Gast gibt es bei diesem Event nicht.")
     total = await _guest_total(db, event["id"], key)
     now = now_utc().isoformat()
     existing = (await _payments(db, event["id"], [key])).get(key) or {}
@@ -839,24 +844,53 @@ def _drink_category(categories: list[dict]) -> dict | None:
     return next((row for row in categories or [] if _normalized(row.get("label")) in DRINK_CATEGORY_NAMES), None)
 
 
-async def _catalog(client) -> dict:
-    """Kategorie „Getränke“ und Waren gleichzeitig holen: gibt es die Kategorie, gelten nur deren Artikel."""
+async def _categories(client) -> list[dict]:
+    """Die Produkt-Kategorien - scheitert die Abfrage, egal wie (Modul aus, kein Recht, gestört), gibt es keine: dann
+    gelten die Waren (Nachprüfung C)."""
     from services.dolibarr_client import DolibarrError
 
-    async def categories():
-        try:
-            return await client.categories("product")
-        except DolibarrError as exc:
-            if exc.kind in ("forbidden", "not_found"):
-                return []
-            raise
+    try:
+        return await client.categories("product")
+    except DolibarrError as exc:
+        logger.info("Strichliste: Produkt-Kategorien nicht lesbar (%s) - Auswahl aus den Waren", log_safe(exc.kind))
+        return []
 
-    found, (goods, complete) = await asyncio.gather(categories(), client.products(mode=1, max_rows=PRODUCT_MAX))
+
+async def _catalog(client) -> dict:
+    """Kategorie „Getränke“ und Waren gleichzeitig holen: gibt es die Kategorie, gelten nur deren Artikel. Bricht eine
+    Abfrage ab (Fehler, Zeitgrenze), wird die andere beendet - es läuft nichts im Hintergrund weiter."""
+    tasks = [asyncio.create_task(_categories(client)), asyncio.create_task(client.products(mode=1, max_rows=PRODUCT_MAX))]
+    try:
+        # Der erste Fehler entscheidet sofort - nicht erst, wenn die langsamere Abfrage fertig ist.
+        await asyncio.wait(tasks, return_when=asyncio.FIRST_EXCEPTION)
+        for task in tasks:
+            if task.done() and not task.cancelled() and task.exception() is not None:
+                raise task.exception()
+        found = tasks[0].result()
+        goods, complete = tasks[1].result()
+    finally:
+        for task in tasks:
+            if not task.done():
+                task.cancel()
     category = _drink_category(found)
     if category:
         rows, complete = await client.products(category=int(category["id"]), max_rows=PRODUCT_MAX)
         return {"rows": rows, "complete": complete, "source": "category", "category_label": str(category.get("label") or "Getränke")}
     return {"rows": goods, "complete": complete, "source": "goods", "category_label": ""}
+
+
+async def _checked_product(client, product_id: int) -> dict:
+    """Ein Produkt für die Liste (Nachprüfung D): gibt es die Kategorie „Getränke“, nur ein Artikel daraus; sonst nur eine
+    Ware - nie eine Leistung wie ein Mitgliedsbeitrag."""
+    row = await client.product(int(product_id))
+    category = _drink_category(await _categories(client))
+    if category:
+        rows, _complete = await client.products(category=int(category["id"]), max_rows=PRODUCT_MAX)
+        if int(product_id) not in {int(item.get("id") or 0) for item in rows}:
+            raise TallyError(400, "Dieses Produkt steht in Dolibarr nicht in der Kategorie „Getränke“.")
+    elif str(row.get("fk_product_type", row.get("type", 0))) == "1":
+        raise TallyError(400, "Das ist eine Leistung, kein Getränk – in Dolibarr eine Kategorie „Getränke“ anlegen und es dort hineinlegen.")
+    return row
 
 
 async def dolibarr_products(db) -> dict:
@@ -903,12 +937,8 @@ async def _dolibarr_product(db, product_id: int) -> dict:
     if settings.get("mode") == "off":
         raise TallyError(409, "Dolibarr ist nicht eingerichtet – bitte das Getränk als eigenen Eintrag anlegen.")
     try:
-        client = DolibarrClient(settings)
-        row = await client.product(int(product_id))
-        if str(row.get("fk_product_type", row.get("type", 0))) == "1":
-            catalog = await asyncio.wait_for(_catalog(client), timeout=PRODUCT_WAIT_SECONDS)
-            if catalog["source"] != "category" or int(product_id) not in {int(item.get("id") or 0) for item in catalog["rows"]}:
-                raise TallyError(409, "Das ist eine Leistung, kein Getränk – in Dolibarr in die Kategorie „Getränke“ legen.")
+        # Unter derselben Zeitgrenze wie die Auswahl - auch das einzelne Produkt wartet nie länger.
+        row = await asyncio.wait_for(_checked_product(DolibarrClient(settings), product_id), timeout=PRODUCT_WAIT_SECONDS)
     except asyncio.TimeoutError as exc:
         raise TallyError(504, "Dolibarr antwortet gerade zu langsam – bitte später noch einmal.") from exc
     except DolibarrError as exc:
@@ -1003,7 +1033,8 @@ async def remove_drink(db, event: dict, me: dict, drink_id: str) -> dict:
 
 
 async def close(db, event: dict, me: dict) -> dict:
-    """Abschließen: unter derselben Sperre wie die Striche - danach kommt keiner mehr durch, Zurücknehmen auch nicht."""
+    """Abschließen: unter derselben Sperre wie die Striche - danach kommt keiner mehr durch, Zurücknehmen auch nicht.
+    Alle Terminal-Links des Events werden dabei widerrufen (Fabian, 30.11.) - jeder mit Protokoll."""
     try:
         async with _lock(db, event["id"]):
             doc = await tally_doc(db, event["id"])
@@ -1011,14 +1042,27 @@ async def close(db, event: dict, me: dict) -> dict:
                 raise TallyError(409, OFF_TEXT)
             if not is_closed(doc):
                 await _store(db, event, {"closed_at": now_utc().isoformat(), "closed_by": me["id"]}, me)
-                await _audit(db, "event.tally.close", me["id"], event, {})
+                revoked = await _revoke_all_terminals(db, event, me)
+                await _audit(db, "event.tally.close", me["id"], event, {"terminals_revoked": revoked})
     except MutationLockBusy as exc:
         raise TallyError(409, "Gerade wird getippt – bitte gleich noch einmal abschließen.") from exc
     return await admin_view(db, event)
 
 
+async def _revoke_all_terminals(db, event: dict, me: dict) -> int:
+    now = now_utc().isoformat()
+    links = await list_terminals(db, event)
+    for link in links:
+        await db.access_links.update_one({"id": link["id"], "is_active": {"$ne": False}},
+                                         {"$set": {"is_active": False, "revoked_at": now, "revoked_by": me["id"], "updated_at": now,
+                                                   "revoke_reason": "tally_closed"}})
+        await _audit(db, "event.tally.terminal_revoke", me["id"], event, {"access_link_id": link["id"], "reason": "abgeschlossen"})
+    return len(links)
+
+
 async def reopen(db, event: dict, me: dict) -> dict:
-    """Versehentlich abgeschlossen: wieder öffnen, mit Protokoll."""
+    """Versehentlich abgeschlossen: wieder öffnen, mit Protokoll. Terminal-Links kommen dabei nicht zurück - bei Bedarf
+    legt die Verwaltung einen neuen an."""
     doc = await tally_doc(db, event["id"])
     if is_closed(doc):
         await _store(db, event, {"closed_at": None, "closed_by": None}, me)

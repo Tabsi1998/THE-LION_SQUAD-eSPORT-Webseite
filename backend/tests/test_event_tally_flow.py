@@ -205,7 +205,7 @@ async def test_without_a_drinks_category_only_goods_are_offered_never_services(f
     assert (await flow.post(f"/api/admin/events/{event['id']}/tally/drinks", json={"product_id": 99})).status_code == 404
     # Eine Leistung (Mitgliedsbeitrag) kommt nie auf die Liste - auch nicht mit der Nummer von Hand.
     refused = await flow.post(f"/api/admin/events/{event['id']}/tally/drinks", json={"product_id": 35})
-    assert refused.status_code == 409 and "Leistung" in refused.json()["detail"]
+    assert refused.status_code == 400 and "Leistung" in refused.json()["detail"]
     assert await flow.db.audit_logs.count_documents({"action": "event.tally.drink_add", "target_id": event["id"]}) == 1
 
 
@@ -222,7 +222,10 @@ async def test_with_a_drinks_category_only_its_articles_are_offered(flow, fake):
     assert [item["id"] for item in products["products"]] == [34, 31], "Becherpfand und Bier aus der Kategorie, der Spritzer nicht"
     await flow.put(f"/api/admin/events/{event['id']}/tally", json={"enabled": True})
     assert (await flow.post(f"/api/admin/events/{event['id']}/tally/drinks", json={"product_id": 34})).status_code == 200
-    assert (await flow.post(f"/api/admin/events/{event['id']}/tally/drinks", json={"product_id": 35})).status_code == 409
+    assert (await flow.post(f"/api/admin/events/{event['id']}/tally/drinks", json={"product_id": 35})).status_code == 400
+    # Nachprüfung D: auch eine Ware außerhalb der Kategorie nimmt die API nicht an.
+    outside = await flow.post(f"/api/admin/events/{event['id']}/tally/drinks", json={"product_id": 32})
+    assert outside.status_code == 400 and "Kategorie" in outside.json()["detail"]
 
 
 @pytest.mark.asyncio
@@ -683,7 +686,8 @@ async def test_closing_stops_marks_and_revokes_except_admin_corrections_with_rea
     closed = await flow.post(f"/api/admin/events/{event['id']}/tally/close")
     assert closed.status_code == 200 and closed.json()["status"] == "closed" and closed.json()["closed_by_name"] == "leitung"
     assert (await own_mark(flow, people["paula"], event, drinks["Bier"])).status_code == 409
-    assert (await terminal_mark(flow, event, term["token"], people["max"], drinks["Bier"])).status_code == 409
+    # Der Abschluss widerruft auch die Terminal-Links (Fabian, 30.11.).
+    assert (await terminal_mark(flow, event, term["token"], people["max"], drinks["Bier"])).status_code == 403
     flow.act_as(people["paula"])
     assert (await flow.post(f"/api/events/{event['id']}/tally/marks/{mark['id']}/revoke")).status_code == 409
     assert (await flow.get(f"/api/events/{event['id']}/tally")).json()["guests"][0]["marks"][0]["can_revoke"] is False
@@ -820,3 +824,139 @@ async def test_export_names_the_own_marks_and_erasure_keeps_amounts_without_the_
     view = await admin(flow, leitung, event)
     assert view["totals"]["total_cents"] == 550 and view["totals"]["paid_cents"] == 550, "die Kasse stimmt weiter"
     assert "paula" not in str(view["guests"])
+
+
+# --------------------------------------------------------------------------- Nachprüfung (30.11.)
+@pytest.mark.asyncio
+async def test_paid_needs_key_and_registration_to_match(flow):
+    """Nachprüfung B: „user:walkin:<Anmeldung>“ findet zwar die Tür-Anmeldung, ist aber kein Gast - 404."""
+    leitung, event, _people = await setup_event(flow, max_participants=10)
+    await enable(flow, leitung, event)
+    flow.act_as(leitung)
+    walk_in = (await flow.post(f"/api/events/{event['id']}/lead/walk-in", json={"display_name": "Gast Tür", "companion_count": 0})).json()
+    base = f"/api/admin/events/{event['id']}/tally/guests"
+    for key in (f"user:walkin:{walk_in['id']}", f"door:{walk_in['id']}x"):
+        response = await flow.put(f"{base}/{key}/paid", json={"paid": True, "amount_cents": 350})
+        assert response.status_code == 404, key
+    assert await flow.db.event_tally_payments.count_documents({}) == 0
+
+
+@pytest.mark.asyncio
+async def test_without_categories_the_goods_are_offered_and_nothing_keeps_running(flow, fake, monkeypatch):
+    """Nachprüfung C: scheitert die Kategorien-Abfrage (Modul aus, 501), gelten die Waren. Scheitert die Waren-Abfrage, wird
+    die Kategorien-Abfrage beendet."""
+    await connect(flow)
+    leitung, event, _people = await setup_event(flow)
+    original = dolibarr_client.DolibarrClient.categories
+
+    async def module_off(self, kind="customer"):
+        if kind == "product":
+            raise dolibarr_client.DolibarrError("module_off", 501)
+        return await original(self, kind)
+
+    monkeypatch.setattr(dolibarr_client.DolibarrClient, "categories", module_off)
+    flow.act_as(leitung)
+    products = (await flow.get(f"/api/admin/events/{event['id']}/tally/products")).json()
+    assert products["available"] is True and products["source"] == "goods" and [item["id"] for item in products["products"]] == [31, 32]
+
+    cancelled = {"categories": False}
+
+    async def slow_categories(self, kind="customer"):
+        try:
+            await asyncio.sleep(5)
+        except asyncio.CancelledError:
+            cancelled["categories"] = True
+            raise
+        return []
+
+    async def broken_goods(self, **_kwargs):
+        raise dolibarr_client.DolibarrError("unavailable", 503)
+
+    monkeypatch.setattr(dolibarr_client.DolibarrClient, "categories", slow_categories)
+    monkeypatch.setattr(dolibarr_client.DolibarrClient, "products", broken_goods)
+    products = (await flow.get(f"/api/admin/events/{event['id']}/tally/products")).json()
+    assert products["available"] is False and "nicht erreichbar" in products["reason_text"]
+    await asyncio.sleep(0)
+    assert cancelled["categories"] is True, "die andere Abfrage läuft nicht im Hintergrund weiter"
+
+
+@pytest.mark.asyncio
+async def test_a_single_product_waits_at_most_the_same_limit(flow, fake, monkeypatch):
+    """Nachprüfung D: auch das einzelne Produkt hängt nie länger als die Zeitgrenze der Auswahl."""
+    await connect(flow)
+    leitung, event, _people = await setup_event(flow)
+    monkeypatch.setattr(event_tally, "PRODUCT_WAIT_SECONDS", 0.05)
+
+    async def slow(self, product_id):
+        await asyncio.sleep(1)
+        return {}
+
+    monkeypatch.setattr(dolibarr_client.DolibarrClient, "product", slow)
+    flow.act_as(leitung)
+    await flow.put(f"/api/admin/events/{event['id']}/tally", json={"enabled": True})
+    response = await flow.post(f"/api/admin/events/{event['id']}/tally/drinks", json={"product_id": 31})
+    assert response.status_code == 504 and "zu langsam" in response.json()["detail"]
+
+
+@pytest.mark.asyncio
+async def test_door_names_go_with_the_retention_of_the_registration(flow):
+    """Nachprüfung E: die Frist zählt ab der Anmeldung (bzw. dem Event, wenn sie gelöscht ist) - nicht ab dem Strich."""
+    from services import ops_alerts
+
+    leitung, event, _people = await setup_event(flow, max_participants=10)
+    drinks = await enable(flow, leitung, event)
+    flow.act_as(leitung)
+    old = (await flow.post(f"/api/events/{event['id']}/lead/walk-in", json={"display_name": "Gast Alt", "companion_count": 0})).json()
+    new = (await flow.post(f"/api/events/{event['id']}/lead/walk-in", json={"display_name": "Gast Neu", "companion_count": 0})).json()
+    gone = (await flow.post(f"/api/events/{event['id']}/lead/walk-in", json={"display_name": "Gast Weg", "companion_count": 0})).json()
+    for walk_in in (old, new, gone):
+        await flow.post(f"/api/admin/events/{event['id']}/tally/guests/door:{walk_in['id']}/marks", json={"drink_id": drinks["Bier"]["id"]})
+    # Die alte Anmeldung ist alt, der Strich aber frisch; die gelöschte Anmeldung hängt an einem alten Event.
+    await flow.db.event_registrations.update_one({"id": old["id"]}, {"$set": {"created_at": "2020-01-01T00:00:00+00:00"}})
+    await flow.db.event_registrations.delete_one({"id": gone["id"]})
+    await flow.db.events.update_one({"id": event["id"]}, {"$set": {"created_at": "2020-01-01T00:00:00+00:00"}})
+    removed = await ops_alerts.purge_old_logs(flow.db, now=datetime(2026, 12, 31, tzinfo=timezone.utc))
+    names = {row["guest_key"]: row["guest_name"] async for row in flow.db.event_tally_marks.find({"guest_kind": "door"}, {"_id": 0})}
+    assert names == {f"door:{old['id']}": "Teilnehmer", f"door:{new['id']}": "Gast Neu", f"door:{gone['id']}": "Teilnehmer"}
+    assert removed["tally_door_names"] == 2
+
+
+@pytest.mark.asyncio
+async def test_an_event_without_a_readable_start_has_no_open_window(flow):
+    """Nachprüfung F: ohne lesbaren Beginn bleiben Handy und Terminal zu, mit Hinweis - die Verwaltung trägt weiter ein."""
+    leitung, event, people = await setup_event(flow)
+    drinks = await enable(flow, leitung, event)
+    term = await terminal(flow, leitung, event)
+    await flow.db.events.update_one({"id": event["id"]}, {"$set": {"start_date": "kein Datum", "end_date": None}})
+    response = await own_mark(flow, people["paula"], event, drinks["Bier"])
+    assert response.status_code == 409 and "Beginn" in response.json()["detail"]
+    flow.act_as(None)
+    view = (await flow.get(f"/api/events/{event['id']}/tally/terminal", params={"key": term["token"]})).json()
+    assert view["window"] == "none" and view["guests"] == [] and "Beginn" in view["window_text"]
+    flow.act_as(leitung)
+    added = await flow.post(f"/api/admin/events/{event['id']}/tally/guests/{key_of(people['paula'])}/marks", json={"drink_id": drinks["Bier"]["id"]})
+    assert added.status_code == 200
+
+
+@pytest.mark.asyncio
+async def test_closing_revokes_every_terminal_and_reopening_brings_none_back(flow):
+    """Fabian, 30.11.: beim Abschluss alle Terminal-Links widerrufen, mit Protokoll - beim Wieder-Öffnen kommen sie nicht zurück."""
+    leitung, event, people = await setup_event(flow)
+    drinks = await enable(flow, leitung, event)
+    bar, garage = await terminal(flow, leitung, event, "Bar"), await terminal(flow, leitung, event, "Garage")
+    flow.act_as(leitung)
+    closed = (await flow.post(f"/api/admin/events/{event['id']}/tally/close")).json()
+    assert closed["terminals"] == []
+    audit = [row async for row in flow.db.audit_logs.find({"target_id": event["id"], "action": "event.tally.terminal_revoke"}, {"_id": 0})]
+    assert sorted(row["data"]["access_link_id"] for row in audit) == sorted([bar["id"], garage["id"]])
+    assert all(row["data"]["reason"] == "abgeschlossen" for row in audit)
+    close_audit = await flow.db.audit_logs.find_one({"target_id": event["id"], "action": "event.tally.close"}, {"_id": 0})
+    assert close_audit["data"]["terminals_revoked"] == 2
+    reopened = (await flow.post(f"/api/admin/events/{event['id']}/tally/reopen")).json()
+    assert reopened["status"] == "open" and reopened["terminals"] == []
+    flow.act_as(None)
+    assert (await flow.get(f"/api/events/{event['id']}/tally/terminal", params={"key": bar["token"]})).status_code == 403
+    assert (await terminal_mark(flow, event, garage["token"], people["paula"], drinks["Bier"])).status_code == 403
+    fresh = await terminal(flow, leitung, event, "Neu")
+    assert (await terminal_mark(flow, event, fresh["token"], people["paula"], drinks["Bier"])).status_code == 200
+
