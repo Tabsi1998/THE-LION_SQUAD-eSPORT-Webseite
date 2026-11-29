@@ -3,8 +3,8 @@ const { test, expect } = require("@playwright/test");
 // Begleitpersonen mit Namen, Zugang und Stimme (#2615), bei 390 und 1440 px:
 // - Anmeldung: je Begleitperson Name (Pflicht) und E-Mail (freiwillig), Hinweis zu Daten Dritter; danach „Deine Begleitung“
 //   mit persönlichem Link.
-// - Sicht der Begleitung: über den Link das Event, „Du bist als Begleitung dabei“, abstimmen, wo es vorgesehen ist.
-// - Verwaltung: Anmeldungen & Einlass mit Namen der Begleitung, einzeln entfernen.
+// - Sicht der Begleitung: über den Link das Event, „Du bist als Begleitung dabei“; abstimmen nur mit verknüpftem Konto.
+// - Verwaltung: Anmeldungen & Einlass mit Namen der Begleitung, einzeln entfernen und an der Tür nachtragen.
 // Die API ist nachgestellt (nichts wird echt verschickt), die Uhr steht fest; Namen sind erfunden. Mit SHOT_DIR legt der Lauf
 // Bildschirmfotos dort ab (nicht im Repo).
 
@@ -119,20 +119,26 @@ for (const [label, width, height] of [["handy", 390, 844], ["pc", 1440, 900]]) {
       await shot(page.getByTestId("event-own-registration"), `deine-begleitung-${width}`);
     });
 
-    test("Sicht der Begleitung: das Event über den Link, abstimmen als Begleitung", async ({ page }) => {
+    test("Sicht der Begleitung: über den Link sehen, abstimmen nur mit verknüpftem Konto", async ({ page }) => {
       const votes = [];
+      let signedIn = false;
       await consent(page);
       await page.route("**/api/**", async (route) => {
         const request = route.request();
         const url = new URL(request.url());
-        if (url.pathname === "/api/auth/me") return route.fulfill(json({ detail: "Bitte melde dich an." }, 401));
+        if (url.pathname === "/api/auth/me") {
+          return signedIn ? route.fulfill(json({ id: "u-anna", username: "anna", display_name: "Anna", role: "player", roles: ["player"], areas: [] }))
+            : route.fulfill(json({ detail: "Bitte melde dich an." }, 401));
+        }
         if (url.pathname === "/api/auth/refresh") return route.fulfill(json({ detail: "Bitte melde dich an." }, 401));
         if (url.pathname === "/api/settings/public") return route.fulfill(json({ club_name: "THE LION SQUAD", domain: "lionsquad.at" }));
         if (url.pathname === "/api/events/silvesterparty") {
-          if (url.searchParams.get("access") !== "nur-ein-beispiel") return route.fulfill(json({ detail: "Event ist nicht sichtbar." }, 403));
+          if (!signedIn && url.searchParams.get("access") !== "nur-ein-beispiel") return route.fulfill(json({ detail: "Event ist nicht sichtbar." }, 403));
+          const linked = signedIn;
           return route.fulfill(json({ ...EVENT, own_registration: null, access_link: { id: "l1", target_type: "event", target_id: "e-silvester", grants: ["view"] },
-            companion_access: { name: "Gast Anna", registrant_name: "Testperson", status: "registered", account_linked: false, is_you: false, can_link_account: false },
-            polls: [POLL] }));
+            companion_access: { name: "Gast Anna", registrant_name: "Testperson", status: "registered", account_linked: linked, is_you: linked, can_vote: linked, can_link_account: false },
+            polls: [linked ? POLL : { ...POLL, rights: [], can_vote: false, reason: "companion_needs_account",
+              reason_text: "Zum Abstimmen melde dich an und verknüpfe deinen Link mit deinem Konto." }] }));
         }
         if (url.pathname === "/api/events/e-silvester/polls/p-feier/vote" && request.method() === "PUT") {
           votes.push({ body: request.postDataJSON(), access: url.searchParams.get("access") });
@@ -146,16 +152,26 @@ for (const [label, width, height] of [["handy", 390, 844], ["pc", 1440, 900]]) {
       const access = page.getByTestId("event-companion-access");
       await expect(access).toContainText("Du bist als Begleitung dabei");
       await expect(page.getByTestId("event-companion-name")).toContainText("Gast Anna · mit Testperson");
+      await expect(page.getByTestId("event-companion-vote-hint")).toContainText("Zum Abstimmen melde dich an und verknüpfe deinen Link mit deinem Konto.");
       await expect(page.getByTestId("event-register-form")).toHaveCount(0);
+      // Das Token verlässt die Adresszeile (Review 9).
+      await expect.poll(() => new URL(page.url()).searchParams.has("access")).toBe(false);
+      const poll = page.getByTestId("event-poll-p-feier");
+      await expect(poll.getByTestId("event-poll-p-feier-reason")).toContainText("verknüpfe deinen Link");
+      await expect(poll.getByTestId("event-poll-p-feier-submit")).toHaveCount(0);
       await noSideScroll(page);
       await shot(access, `eventseite-als-begleitung-${width}`);
+      await shot(poll, `abstimmung-nur-mit-konto-${width}`);
 
-      const poll = page.getByTestId("event-poll-p-feier");
+      // Mit verknüpftem Konto: abstimmen ohne Link.
+      signedIn = true;
+      await page.goto("/events/silvesterparty");
+      await expect(page.getByTestId("event-companion-access")).toContainText("Dein Konto ist verknüpft");
       await expect(poll.getByTestId("event-poll-p-feier-rule")).toContainText("Auch Begleitpersonen stimmen ab");
       await poll.getByTestId("ballot-option-companion:c1-o1").click();
       await poll.getByTestId("event-poll-p-feier-submit").click();
       await expect.poll(() => votes.length).toBe(1);
-      expect(votes[0]).toEqual({ body: { choices: ["o1"] }, access: "nur-ein-beispiel" });
+      expect(votes[0].body).toEqual({ choices: ["o1"] });
       await expect(poll.getByTestId("event-poll-p-feier-own")).toContainText("Deine Stimme: Garage");
       await page.mouse.move(0, 0);
       await noSideScroll(page);
@@ -164,6 +180,7 @@ for (const [label, width, height] of [["handy", 390, 844], ["pc", 1440, 900]]) {
 
     test("Verwaltung: Einlass mit Namen der Begleitung, einzeln entfernen", async ({ page }) => {
       const removed = [];
+      const added = [];
       let rows = [
         { id: "r1", display_name: "Testperson", status: "registered", companion_count: 2, seat_count: 3, email_masked: "t***@example.test",
           companions: [{ id: "c1", name: "Gast Anna" }, { id: "c2", name: "Gast Ben" }], created_at: "2026-12-01T16:00:00+00:00" },
@@ -178,6 +195,11 @@ for (const [label, width, height] of [["handy", 390, 844], ["pc", 1440, 900]]) {
         if (url.pathname === "/api/events/silvesterparty/lead") {
           return route.fulfill(json({ event: { id: "e-silvester", slug: "silvesterparty", name: "Silvesterparty 2026", start_date: EVENT.start_date, max_participants: 40,
             allow_companions: true, max_companions_per_registration: 2 }, counts: {}, registrations: rows, can_message: true, can_add_walk_in: true, message_recipients: 2, messages: [] }));
+        }
+        if (url.pathname === "/api/events/e-silvester/registrations/r2/companions" && request.method() === "POST") {
+          added.push(request.postDataJSON());
+          rows = rows.map((row) => (row.id === "r2" ? { ...row, companion_count: 1, seat_count: 2, companions: [{ id: "c9", name: request.postDataJSON().name }] } : row));
+          return route.fulfill(json({ ok: true }));
         }
         const remove = url.pathname.match(/^\/api\/events\/e-silvester\/registrations\/(r\d)\/companions\/(c\d)$/);
         if (remove && request.method() === "DELETE") {
@@ -204,6 +226,18 @@ for (const [label, width, height] of [["handy", 390, 844], ["pc", 1440, 900]]) {
       await expect.poll(() => removed.length).toBe(1);
       expect(removed[0]).toEqual(["r1", "c2"]);
       await expect(page.getByTestId("event-lead-name-r1")).toContainText("+1 Begleitperson: Gast Anna");
+
+      // An der Tür eine Person mehr (Review 11): Max bringt jemanden mit.
+      await page.getByTestId("event-lead-name-r2").click();
+      const maxDetails = page.locator("[data-testid='event-lead-details']:visible").first();
+      await maxDetails.getByTestId("event-lead-companion-add-name").fill("Gast Tür");
+      await maxDetails.getByTestId("event-lead-companion-add-save").click();
+      await expect.poll(() => added.length).toBe(1);
+      expect(added[0]).toEqual({ name: "Gast Tür" });
+      await expect(page.getByTestId("event-lead-name-r2")).toContainText("+1 Begleitperson: Gast Tür");
+      await page.mouse.move(0, 0);
+      await noSideScroll(page);
+      await shot(page.locator("main"), `verwaltung-begleitung-tuer-${width}`);
     });
   });
 }
