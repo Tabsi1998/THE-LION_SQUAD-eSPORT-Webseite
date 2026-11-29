@@ -34,12 +34,18 @@ async def _companion_link_of(db, user: dict | None, target_type: str, target_id:
     """Eine Begleitung mit verknüpftem Konto braucht den Link nicht mehr: ihr Konto öffnet dieses eine Event."""
     if target_type != "event" or not user or not user.get("id"):
         return None
-    link = await db.access_links.find_one(
+    # Alle Treffer, nicht irgendeinen (Review 2): ein toter Link aus einer früheren Anmeldung verdeckt sonst den lebenden.
+    async for link in db.access_links.find(
         {"purpose": COMPANION_PURPOSE, "user_id": user["id"], "target_type": "event", "target_id": target_id,
          "is_active": {"$ne": False}},
         {"_id": 0},
-    )
-    return link if link and await _companion_link_live(db, link) else None
+    ):
+        expires_at = parse_dt(link.get("expires_at"))
+        if expires_at and now_utc() > expires_at:
+            continue
+        if await _companion_link_live(db, link):
+            return link
+    return None
 
 
 def new_access_token() -> str:

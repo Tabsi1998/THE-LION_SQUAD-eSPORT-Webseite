@@ -525,6 +525,8 @@ async def _cancel(db, event: dict, me: dict, *, via: str) -> dict:
         {"$set": {"status": "cancelled", "updated_at": now, **({"billing_status": "cancelled"} if reg.get("price_snapshot") else {})}},
     )
     await billing_orders.cancel_orders_for(db, kind="event", registration_id=reg["id"], reason="Anmeldung storniert")
+    # Begleitpersonen (#2615): Abmelden beendet ihre Links endgültig, Konten werden gelöst.
+    await event_companions.end_registration(db, reg["id"])
     await db.audit_logs.insert_one({
         "id": new_id(),
         "action": "event.registration.cancel",

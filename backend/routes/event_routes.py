@@ -1042,6 +1042,8 @@ async def _update_event_registration(db, event: dict, registration_id: str, body
         await billing_orders.note_change_after_invoice(db, current_order, reason="Begleitpersonen geändert", new_total_cents=int(price.get("total_cents") or 0))
     if proposed_status in {"cancelled", "no_show"} and current.get("status") not in {"cancelled", "no_show"}:
         await billing_orders.cancel_orders_for(db, kind="event", registration_id=registration_id, reason="Anmeldung durch Verwaltung beendet")
+        # Begleitpersonen (#2615): wie beim Abmelden enden ihre Links endgültig.
+        await event_companions.end_registration(db, registration_id)
         if current.get("price_snapshot"):
             updates["billing_status"] = "cancelled"
     updates["updated_at"] = now_utc().isoformat()

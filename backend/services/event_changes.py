@@ -175,6 +175,10 @@ async def _cancel_registrations(db, event: dict, now: str) -> tuple[list[dict], 
         )
         orders += await _cancel_orders(db, registration["id"], "Event abgesagt")
         await event_rewards.revoke_checkin(db, event, registration)
+        # Begleitpersonen (#2615): ihre Links enden endgültig - wird die Absage zurückgenommen, gibt es neue.
+        from services.event_companions import end_registration
+
+        await end_registration(db, registration["id"])
     return registrations, orders
 
 
