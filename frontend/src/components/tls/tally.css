@@ -13,6 +13,24 @@
   transform: scale(0.97);
 }
 
+/* Kachel für Namen und Getränke: volle Schrift, ruhige Fläche - am Tablet aus einem Meter lesbar. */
+.tally-tile {
+  background-color: var(--tls-surface-1);
+  border: 1px solid rgb(255 255 255 / 0.16);
+  color: #FFFFFF;
+  transition: transform var(--tls-motion-fast) var(--tls-ease), border-color var(--tls-motion-fast) var(--tls-ease),
+    background-color var(--tls-motion-fast) var(--tls-ease);
+}
+.tally-tile:hover:not(:disabled),
+.tally-tile:active:not(:disabled) {
+  border-color: rgb(var(--tls-event-rgb) / 0.7);
+  background-color: var(--tls-surface-2);
+}
+.tally-tile:focus-visible {
+  outline: 2px solid var(--tls-event);
+  outline-offset: 2px;
+}
+
 /* Am Handy: der Knopf des eben gesetzten Strichs leuchtet einmal auf, die Summe hebt sich kurz. */
 .tally-flash {
   position: relative;
@@ -99,7 +117,8 @@
 
 @media (prefers-reduced-motion: reduce) {
   .tally-press,
-  .tally-press:active:not(:disabled) {
+  .tally-press:active:not(:disabled),
+  .tally-tile {
     transition: none;
     transform: none;
   }

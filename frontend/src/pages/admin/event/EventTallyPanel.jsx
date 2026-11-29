@@ -249,13 +249,15 @@ export function EventTallyPanel({ eventId }) {
   };
   const setPaid = async (guest, paid) => {
     setBusy(true);
+    // Der Haken steht sofort; die Zahlen kommen danach vom Server (auch, wenn es nicht geklappt hat).
+    setTally((current) => ({ ...current, guests: current.guests.map((row) => (row.key === guest.key ? { ...row, pay_status: paid ? "paid" : "open" } : row)) }));
     try {
       await api.put(`${base}/guests/${encodeURIComponent(guest.key)}/paid`, paid ? { paid: true, amount_cents: guest.total_cents } : { paid: false });
-      await load();
       toast.success(paid ? `${guest.name}: ${euro(guest.total_cents)} bezahlt.` : `${guest.name}: wieder offen.`);
     } catch (err) {
       toast.error(tallyError(err, "Das hat nicht geklappt."));
     }
+    await load();
     setBusy(false);
   };
   const createTerminal = async () => {

@@ -210,7 +210,7 @@ export default function EventTallyTerminalPage() {
             {view.drinks.map((drink) => (
               <li key={drink.id}>
                 <button type="button" onClick={() => pickDrink(drink)} disabled={busy}
-                  className="tally-press tls-btn tls-btn--quiet w-full min-h-32 rounded-sm p-5 flex flex-col items-start justify-between gap-3 text-left disabled:opacity-40"
+                  className="tally-press tally-tile w-full min-h-32 rounded-sm p-5 flex flex-col items-start justify-between gap-3 text-left disabled:opacity-40"
                   data-testid={`tally-terminal-drink-${drink.id}`}>
                   <span className="tls-type-card text-white break-words">{drink.name}</span>
                   <span className="tls-type-card tls-type-num text-white/70">{euro(drink.price_cents)}</span>
@@ -249,7 +249,7 @@ export default function EventTallyTerminalPage() {
           {shown.map((entry) => (
             <li key={entry.key}>
               <button type="button" onClick={() => pickGuest(entry)}
-                className="tally-press tls-btn tls-btn--quiet w-full min-h-24 rounded-sm px-4 py-5 tls-type-card text-white break-words text-center"
+                className="tally-press tally-tile w-full min-h-24 rounded-sm px-4 py-5 tls-type-card break-words text-center"
                 data-testid={`tally-terminal-guest-${entry.key}`}>
                 {entry.name}
               </button>

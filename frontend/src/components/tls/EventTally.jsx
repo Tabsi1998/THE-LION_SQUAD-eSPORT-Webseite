@@ -17,9 +17,9 @@ import "@/components/tls/tally.css";
 function DrinkButton({ drink, onTap, busy, flash, disabled }) {
   return (
     <button type="button" onClick={() => onTap(drink)} disabled={disabled}
-      className={`tally-press${flash ? " tally-flash" : ""} tls-btn tls-btn--quiet min-h-14 w-full rounded-sm px-4 py-3 flex items-center justify-between gap-3 text-left disabled:opacity-40`}
+      className={`tally-press${flash ? " tally-flash" : ""} tally-tile min-h-14 w-full rounded-sm px-4 py-3 flex items-center justify-between gap-3 text-left disabled:opacity-40`}
       data-testid={`event-tally-drink-${drink.id}`} aria-busy={busy || undefined}>
-      <span className="tls-type-label text-white break-words min-w-0">{drink.name}</span>
+      <span className="tls-type-card break-words min-w-0">{drink.name}</span>
       <span className="tls-type-small text-white/70 tabular-nums shrink-0">{euro(drink.price_cents)}</span>
     </button>
   );
