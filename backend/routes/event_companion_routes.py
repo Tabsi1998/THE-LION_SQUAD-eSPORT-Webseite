@@ -33,7 +33,7 @@ from models import EventCompanionIn, EventCompanionLinkCreate, EventRegistration
 from services import event_companions, event_registration
 from services.access_links import validate_access_link
 from services.mutation_lock import MutationLockBusy, mutation_lock
-from services.rate_limit import enforce_rate_limit
+from services.rate_limit import enforce_rate_limit, release_rate_limit
 from services.user_notifications import build_public_url
 
 router = APIRouter(prefix="/api/events", tags=["events"])
@@ -107,12 +107,23 @@ async def create_companion_link(event_id: str, companion_id: str, body: EventCom
     known = await event_registration.existing_registration(db, event, me)
     if not _companion(known, companion_id):
         raise HTTPException(status_code=404, detail=NOT_YOURS)
+    # Gezählt wird nur, was wirklich entsteht (Nachprüfung N4): eine Mail als Mail, ein Link ohne Mail als Link - und
+    # scheitert der Aufruf danach, gibt ``release_rate_limit`` die Zählung zurück.
     if body.send_mail:
         _check_invite(me, _companion(known, companion_id))
-        await enforce_rate_limit(request, "event-companion-invite", INVITES_PER_DAY, DAY, subject=me["id"],
-                                 message="Du hast heute schon viele Einladungen verschickt – bitte warte noch {wait}.")
-    await enforce_rate_limit(request, "event-companion-link", LINKS_PER_DAY, DAY, subject=me["id"],
-                             message="Du hast heute schon viele Links erstellt – bitte warte noch {wait}.")
+        counted = await enforce_rate_limit(request, "event-companion-invite", INVITES_PER_DAY, DAY, subject=me["id"],
+                                           message="Du hast heute schon viele Einladungen verschickt – bitte warte noch {wait}.")
+    else:
+        counted = await enforce_rate_limit(request, "event-companion-link", LINKS_PER_DAY, DAY, subject=me["id"],
+                                           message="Du hast heute schon viele Links erstellt – bitte warte noch {wait}.")
+    try:
+        return await _create_link(db, event, me, companion_id, body)
+    except Exception:
+        await release_rate_limit(counted)
+        raise
+
+
+async def _create_link(db, event: dict, me: dict, companion_id: str, body: EventCompanionLinkCreate) -> dict:
     try:
         async with _seats(db, event):
             registration = await event_registration.existing_registration(db, event, me)
