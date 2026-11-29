@@ -220,7 +220,9 @@ PERSONAL: dict[str, Entry] = {
                                  "über die Turnierleitung; nach der Frist des Adminprotokolls bleibt nur die Zählung (Job ops_retention). "
                                  "Begleitpersonen mit Namen (#2615) stehen in der Anmeldung: Auskunft und Löschung über die anmeldende "
                                  "Person; eine Begleitung mit Konto bekommt ihren Eintrag in der Auskunft (event_companions) und "
-                                 "verschwindet mit ihrem Konto; ohne Konto bleibt nach derselben Frist nur die Zahl"),
+                                 "verschwindet mit ihrem Konto; ohne Konto bleibt nach derselben Frist nur die Zahl. Die Kopien ihrer Einladungsmails "
+                                 "(mail_jobs, email_logs) gehen beim Entfernen, nach der Frist und mit dem Event mit; der Text einer "
+                                 "gesendeten Einladung wird gleich nach dem Versand geschwärzt (enthielt den Link)"),
     # Abstimmung im Event (#2612): die eigene Stimme (gewählte Antworten) je Abstimmung - mit dem Konto gelöscht.
     "event_poll_votes": Entry(DELETED, ("event_poll_votes",)),
     "f1_lap_times": Entry(OVERWRITTEN, ("f1_lap_times",)),
