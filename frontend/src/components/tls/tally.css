@@ -1,0 +1,121 @@
+/* Getränke-Strichliste (#2616): Rückmeldung nach dem Tippen am Handy (EventTally) und am Terminal (EventTallyTerminalPage).
+   Nur transform und opacity, Dauern und Kurven aus den Tokens; mit „Bewegung reduzieren“ steht alles still und die
+   Bestätigung erscheint sofort. Detail-Runde: Kachel gibt beim Drücken nach, die Karte hebt sich, der Haken zeichnet sich
+   nach, ein Ring leuchtet einmal auf, die Zeilen kommen gestaffelt. */
+
+.tally-press {
+  transition: transform var(--tls-motion-fast) var(--tls-ease), opacity var(--tls-motion-fast) var(--tls-ease);
+  -webkit-tap-highlight-color: transparent;
+  touch-action: manipulation;
+  user-select: none;
+}
+.tally-press:active:not(:disabled) {
+  transform: scale(0.97);
+}
+
+/* Am Handy: der Knopf des eben gesetzten Strichs leuchtet einmal auf, die Summe hebt sich kurz. */
+.tally-flash {
+  position: relative;
+}
+.tally-flash::after {
+  content: "";
+  position: absolute;
+  inset: -1px;
+  border-radius: inherit;
+  border: 2px solid rgb(var(--tls-ok-rgb) / 0.9);
+  opacity: 0;
+  pointer-events: none;
+  animation: tally-glow var(--tls-motion-glow) var(--tls-ease) both;
+}
+.tally-bump {
+  display: inline-block;
+  animation: tally-bump var(--tls-motion-slow) var(--tls-ease) both;
+}
+
+/* Terminal: die Bestätigung. */
+.tally-terminal {
+  --tally-confirm: 5s;
+}
+.tally-confirm {
+  animation: tally-rise var(--tls-motion-slow) var(--tls-ease) both;
+}
+.tally-check {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+.tally-check__ring {
+  position: absolute;
+  inset: 0;
+  border-radius: 9999px;
+  border: 3px solid rgb(var(--tls-ok-rgb) / 0.7);
+  opacity: 0;
+  animation: tally-ring var(--tls-motion-glow) var(--tls-ease) var(--tls-motion-fast) both;
+}
+.tally-check__path {
+  stroke-dasharray: 48;
+  stroke-dashoffset: 48;
+  animation: tally-draw var(--tls-motion-slow) var(--tls-ease) var(--tls-motion-fast) forwards;
+}
+.tally-stagger > * {
+  animation: tally-rise var(--tls-motion-mid) var(--tls-ease) both;
+}
+.tally-stagger > *:nth-child(2) { animation-delay: var(--tls-motion-fast); }
+.tally-stagger > *:nth-child(3) { animation-delay: var(--tls-motion-mid); }
+.tally-stagger > *:nth-child(4) { animation-delay: var(--tls-motion-slow); }
+
+/* Wie lange die Bestätigung noch steht - ein Balken, der abläuft. */
+.tally-countdown {
+  transform-origin: left center;
+  animation: tally-countdown var(--tally-confirm) linear both;
+}
+
+@keyframes tally-rise {
+  from { opacity: 0; transform: translateY(12px) scale(0.98); }
+  to { opacity: 1; transform: none; }
+}
+@keyframes tally-draw {
+  to { stroke-dashoffset: 0; }
+}
+@keyframes tally-ring {
+  0% { opacity: 0.6; transform: scale(0.85); }
+  100% { opacity: 0; transform: scale(1.45); }
+}
+@keyframes tally-glow {
+  0% { opacity: 0; }
+  30% { opacity: 1; }
+  100% { opacity: 0; }
+}
+@keyframes tally-bump {
+  0% { transform: scale(1); }
+  40% { transform: scale(1.08); }
+  100% { transform: scale(1); }
+}
+@keyframes tally-countdown {
+  from { transform: scaleX(1); }
+  to { transform: scaleX(0); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tally-press,
+  .tally-press:active:not(:disabled) {
+    transition: none;
+    transform: none;
+  }
+  .tally-flash::after,
+  .tally-bump,
+  .tally-confirm,
+  .tally-check__ring,
+  .tally-stagger > *,
+  .tally-countdown {
+    animation: none;
+  }
+  .tally-check__path {
+    animation: none;
+    stroke-dashoffset: 0;
+  }
+  .tally-countdown {
+    opacity: 0.4;
+  }
+}

@@ -1,0 +1,170 @@
+import { useEffect, useRef, useState } from "react";
+import { Link } from "react-router-dom";
+import { Beer, Undo2 } from "lucide-react";
+import { toast } from "sonner";
+import { api } from "@/lib/api";
+import { useConfirm } from "@/components/tls/ConfirmDialog";
+import { StatusChip } from "@/components/tls/StatusChip";
+import { formatWhen } from "@/lib/datetime";
+import { euro, listChip, newTapId, payChip, sumLine, tallyError } from "@/lib/eventTally";
+import "@/components/tls/tally.css";
+
+// Getränke-Strichliste am Event (#2616) auf der Event-Seite: die Getränke mit Preis für alle; wer angemeldet ist, setzt
+// hier seine Striche selbst, sieht seine Summe und nimmt eigene Striche zurück, bis die Liste abgeschlossen ist. Bezahlt
+// wird vor Ort - die Verwaltung hakt ab. Fremde Summen stehen nirgends. Jeder Tipp trägt eine Kennung: ein Doppeltipp
+// zählt einmal.
+
+function DrinkButton({ drink, onTap, busy, flash, disabled }) {
+  return (
+    <button type="button" onClick={() => onTap(drink)} disabled={disabled}
+      className={`tally-press${flash ? " tally-flash" : ""} tls-btn tls-btn--quiet min-h-14 w-full rounded-sm px-4 py-3 flex items-center justify-between gap-3 text-left disabled:opacity-40`}
+      data-testid={`event-tally-drink-${drink.id}`} aria-busy={busy || undefined}>
+      <span className="tls-type-label text-white break-words min-w-0">{drink.name}</span>
+      <span className="tls-type-small text-white/70 tabular-nums shrink-0">{euro(drink.price_cents)}</span>
+    </button>
+  );
+}
+
+/** Die Strichliste eines Events - nichts, wenn das Event keine hat. */
+export function EventTally({ event, accessToken = "", now }) {
+  const confirm = useConfirm();
+  const [tally, setTally] = useState(event?.tally || null);
+  const [busy, setBusy] = useState("");
+  const [flash, setFlash] = useState("");
+  const [bump, setBump] = useState(0);
+  const [message, setMessage] = useState("");
+  // Eine Kennung je Getränk, bis der Strich angekommen ist: tippt jemand noch einmal, bevor die Antwort da ist, zählt es einmal.
+  const pending = useRef({});
+  useEffect(() => { setTally(event?.tally || null); }, [event?.tally]);
+  if (!tally?.enabled) return null;
+
+  const params = accessToken ? { params: { access: accessToken } } : undefined;
+  const own = tally.guests?.[0] || null;
+  const chip = listChip(tally.status);
+
+  const tap = async (drink) => {
+    if (busy) return;
+    const tapId = pending.current[drink.id] || newTapId();
+    pending.current[drink.id] = tapId;
+    setBusy(drink.id);
+    setMessage("");
+    try {
+      const { data } = await api.post(`/events/${event.id}/tally/marks`, { drink_id: drink.id, tap_id: tapId }, params);
+      delete pending.current[drink.id];
+      if (data?.tally) setTally(data.tally);
+      setFlash(drink.id);
+      setBump((value) => value + 1);
+      window.setTimeout(() => setFlash((current) => (current === drink.id ? "" : current)), 900);
+      toast.success(`${drink.name} eingetragen.`);
+    } catch (err) {
+      // Mit Antwort des Servers ist der Tipp entschieden - der nächste ist ein neuer. Ohne Verbindung bleibt die Kennung.
+      if (err?.response) delete pending.current[drink.id];
+      setMessage(tallyError(err, "Der Strich ist nicht angekommen – bitte noch einmal tippen."));
+    } finally {
+      setBusy("");
+    }
+  };
+
+  const revoke = async (mark) => {
+    const ok = await confirm({
+      title: "Strich zurücknehmen?",
+      description: `${mark.drink_name} (${euro(mark.price_cents)}) von ${formatWhen(mark.created_at, { now: now || new Date() })} kommt von deiner Liste.`,
+      confirmLabel: "Zurücknehmen",
+      cancelLabel: "Behalten",
+      tone: "info",
+    });
+    if (!ok) return;
+    setBusy(`revoke-${mark.id}`);
+    setMessage("");
+    try {
+      const { data } = await api.post(`/events/${event.id}/tally/marks/${mark.id}/revoke`, {}, params);
+      if (data?.tally) setTally(data.tally);
+      setBump((value) => value + 1);
+      toast.success("Strich zurückgenommen.");
+    } catch (err) {
+      setMessage(tallyError(err, "Zurücknehmen hat nicht geklappt – bitte noch einmal versuchen."));
+    } finally {
+      setBusy("");
+    }
+  };
+
+  const pay = own ? payChip(own) : null;
+  return (
+    <section data-testid="event-tally" className="min-w-0">
+      <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
+        <h2 className="tls-type-section inline-flex items-center gap-2">
+          <Beer className="w-5 h-5 text-event" aria-hidden="true" /> Getränke-Strichliste
+        </h2>
+        <StatusChip kind={chip.kind} label={chip.label} testId="event-tally-status" />
+      </div>
+      <p className="mb-4 tls-type-small text-white/60 max-w-2xl">
+        Bezahlt wird vor Ort. Deine Striche und deine Summe siehst nur du – am Terminal im Vereinsheim geht es auch.
+      </p>
+
+      {own ? (
+        <div className="mb-4 border border-white/10 bg-surface-1 rounded-sm p-4 flex flex-wrap items-center justify-between gap-3" data-testid="event-tally-own">
+          <div className="min-w-0">
+            <div className="tls-type-label text-white/45">Deine Summe</div>
+            <div key={bump} className="tally-bump tls-type-title tls-type-num text-white" data-testid="event-tally-total">{euro(own.total_cents)}</div>
+            <div className="tls-type-small text-white/60" data-testid="event-tally-sumline">{sumLine(own)}</div>
+          </div>
+          <StatusChip kind={pay.kind} variant={pay.variant} label={pay.label} testId="event-tally-pay" />
+        </div>
+      ) : null}
+
+      {tally.drinks?.length ? (
+        <ul className="grid gap-2 sm:grid-cols-2" aria-label="Getränke">
+          {tally.drinks.map((drink) => (
+            <li key={drink.id} className="min-w-0">
+              {tally.can_mark ? (
+                <DrinkButton drink={drink} onTap={tap} busy={busy === drink.id} flash={flash === drink.id} disabled={Boolean(busy)} />
+              ) : (
+                <div className="min-h-14 border border-white/10 rounded-sm px-4 py-3 flex items-center justify-between gap-3" data-testid={`event-tally-drink-${drink.id}`}>
+                  <span className="tls-type-label text-white/85 break-words min-w-0">{drink.name}</span>
+                  <span className="tls-type-small text-white/60 tabular-nums shrink-0">{euro(drink.price_cents)}</span>
+                </div>
+              )}
+            </li>
+          ))}
+        </ul>
+      ) : (
+        <p className="tls-type-small text-white/60">Noch keine Getränke auf der Liste.</p>
+      )}
+      {tally.can_mark ? <p className="mt-2 tls-type-small text-quiet">Tippen setzt einen Strich für dich.</p> : null}
+
+      {!tally.can_mark && tally.reason_text ? (
+        <p className="mt-3 tls-type-small text-white/60" data-testid="event-tally-reason">
+          {tally.reason_text}
+          {tally.reason === "login" ? <> <Link to={`/login?next=${encodeURIComponent(typeof window !== "undefined" ? window.location.pathname : "/")}`} className="font-bold text-brand hover:underline underline-offset-4">Anmelden</Link></> : null}
+        </p>
+      ) : null}
+      {tally.status === "closed" ? <p className="mt-3 tls-type-small text-white/60" data-testid="event-tally-closed">Die Liste ist abgeschlossen – neue Striche und Zurücknehmen gehen nicht mehr.</p> : null}
+      {message ? <p className="mt-3 tls-type-small text-warn" role="status" data-testid="event-tally-message">{message}</p> : null}
+
+      {own?.marks?.length ? (
+        <div className="mt-5">
+          <h3 className="tls-type-label text-white/45 mb-2">Deine Striche</h3>
+          <ul className="divide-y divide-white/10 border border-white/10 rounded-sm" data-testid="event-tally-marks">
+            {own.marks.map((mark) => (
+              <li key={mark.id} className="flex items-center justify-between gap-3 px-3 py-2 min-w-0">
+                <div className="min-w-0">
+                  <div className="tls-type-small text-white/85 break-words">{mark.drink_name} · <span className="tabular-nums">{euro(mark.price_cents)}</span></div>
+                  <div className="tls-type-small text-quiet">{formatWhen(mark.created_at, { now: now || new Date() })}{mark.via_label ? ` · ${mark.via_label}` : ""}</div>
+                </div>
+                {mark.can_revoke ? (
+                  <button type="button" onClick={() => revoke(mark)} disabled={Boolean(busy)}
+                    className="tally-press tls-btn tls-btn--quiet min-h-11 inline-flex items-center gap-2 px-3 rounded-sm tls-type-label shrink-0 disabled:opacity-40"
+                    data-testid={`event-tally-revoke-${mark.id}`} aria-label={`${mark.drink_name} zurücknehmen`}>
+                    <Undo2 className="w-4 h-4" aria-hidden="true" /> <span className="hidden sm:inline">Zurücknehmen</span>
+                  </button>
+                ) : null}
+              </li>
+            ))}
+          </ul>
+        </div>
+      ) : null}
+    </section>
+  );
+}
+
+export default EventTally;

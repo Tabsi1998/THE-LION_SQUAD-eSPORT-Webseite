@@ -1,0 +1,98 @@
+// Getränke-Strichliste am Event (#2616): kleine Helfer für Event-Seite, Terminal und Verwaltung. Gerechnet wird am Server
+// (Summen, „bezahlt“, wer was darf) - hier wird nur beschriftet, gesucht und je Tipp eine Kennung gemacht.
+
+import { formatCents } from "@/lib/pricing";
+
+/** So lange steht die Bestätigung am Terminal, bevor es von selbst zu den Namen zurückgeht. */
+export const TERMINAL_CONFIRM_MS = 5000;
+/** So oft lädt das Terminal Namen und Getränke nach (neue Anmeldungen, ein Getränk mehr). */
+export const TERMINAL_REFRESH_MS = 30000;
+
+/** Eine Kennung je Tipp: ein Doppeltipp oder eine wiederholte Anfrage schickt dieselbe - der Server zählt sie einmal. */
+export function newTapId() {
+  const crypto = typeof globalThis !== "undefined" ? globalThis.crypto : undefined;
+  if (crypto?.randomUUID) return crypto.randomUUID();
+  const part = () => Math.random().toString(36).slice(2, 10);
+  return `t${Date.now().toString(36)}${part()}${part()}`.slice(0, 40);
+}
+
+/** „3,50 €“ - immer mit zwei Stellen. */
+export function euro(cents) {
+  return formatCents(Number(cents) || 0);
+}
+
+/** Schild für den Stand je Person: bezahlt (Haken, ruhig), offen (wartet), keine Striche. */
+export function payChip(guest) {
+  if (guest?.pay_status === "paid") return { kind: "joined", variant: "quiet", label: "Bezahlt" };
+  if (guest?.pay_status === "open") return { kind: "waiting", label: "Offen" };
+  return { kind: "soon", label: "Keine Striche" };
+}
+
+/** Schild für die Liste: offen oder abgeschlossen. */
+export function listChip(status) {
+  return status === "closed" ? { kind: "done", label: "Abgeschlossen" } : { kind: "free", label: "Offen" };
+}
+
+/** Ein Satz zur eigenen Summe: „2 Striche · 5,50 €“, mit Bezahltem und Rest, wenn schon abgehakt wurde. */
+export function sumLine(guest) {
+  if (!guest) return "";
+  const count = Number(guest.count) || 0;
+  const parts = [`${count} ${count === 1 ? "Strich" : "Striche"}`, euro(guest.total_cents)];
+  if (Number(guest.paid_cents) > 0) {
+    parts.push(`bezahlt ${euro(guest.paid_cents)}`);
+    if (Number(guest.balance_cents) > 0) parts.push(`offen ${euro(guest.balance_cents)}`);
+  }
+  return parts.join(" · ");
+}
+
+/** Für die Suche: klein, ohne Akzente - „Zoë“ findet man mit „zoe“. */
+export function normalizeName(text) {
+  return String(text || "").normalize("NFKD").replace(/[̀-ͯ]/g, "").toLocaleLowerCase("de").trim();
+}
+
+/** Die Namen, die zur Suche passen (jedes Wort steht im Namen). */
+export function filterGuests(guests, query) {
+  const words = normalizeName(query).split(/\s+/).filter(Boolean);
+  if (!words.length) return guests || [];
+  return (guests || []).filter((guest) => {
+    const name = normalizeName(guest.name);
+    return words.every((word) => name.includes(word));
+  });
+}
+
+/** Ab so vielen Namen bekommt das Terminal ein Suchfeld. */
+export const TERMINAL_SEARCH_FROM = 13;
+
+/** Die Fehlermeldung des Servers als Satz für die Seite (Fehler stehen in Warnfarbe, nie in Live-Rot). */
+export function tallyError(err, fallback) {
+  const detail = err?.response?.data?.detail;
+  if (typeof detail === "string" && detail.trim()) return detail;
+  if (!err?.response) return "Keine Verbindung – bitte gleich noch einmal tippen.";
+  return fallback;
+}
+
+const NO_TOTALS = { total_cents: 0, paid_cents: 0, open_cents: 0, marks: 0, guests: 0, open_guests: 0 };
+
+/** Die Antwort der Verwaltung in fester Form - fehlt etwas, ist es leer statt kaputt. */
+export function normalizeAdminTally(data) {
+  const value = data && typeof data === "object" ? data : {};
+  return {
+    enabled: value.enabled === true,
+    status: value.status === "closed" ? "closed" : "open",
+    closed_at: value.closed_at || null,
+    closed_by_name: value.closed_by_name || "",
+    drinks: Array.isArray(value.drinks) ? value.drinks : [],
+    guests: Array.isArray(value.guests) ? value.guests : [],
+    terminals: Array.isArray(value.terminals) ? value.terminals : [],
+    totals: { ...NO_TOTALS, ...(value.totals && typeof value.totals === "object" ? value.totals : {}) },
+  };
+}
+
+/** Ist ein Preis eine gültige Eingabe („3,50“, „2“, „0“)? Leer heißt: fehlt. */
+export function priceInputError(value) {
+  const text = String(value ?? "").trim();
+  if (!text) return "Bitte einen Preis angeben (0 geht auch).";
+  if (!/^\d{1,3}(?:[.,]\d{1,2})?$/.test(text)) return "Preis wie 3,50 eingeben.";
+  if (Number(text.replace(",", ".")) > 100) return "Höchstens 100 € je Getränk.";
+  return "";
+}
