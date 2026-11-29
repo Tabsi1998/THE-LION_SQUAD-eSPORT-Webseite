@@ -969,3 +969,81 @@ async def test_names_go_after_the_retention_period_once_the_event_is_over(flow):
     assert all(item["name"] == "Begleitung" for item in gone["companions"]) and gone["companion_count"] == 2
     assert kept["companions"][0]["name"] == "Gast Anna"
     assert await purge_expired(flow.db, cutoff, NOW.isoformat()) == 0
+
+
+# --------------------------------------------------------------------------- Nachprüfung N1, N4
+@pytest.mark.asyncio
+@pytest.mark.parametrize("enabled, status", [(False, "skipped")])
+async def test_n1_a_skipped_invite_is_redacted_too(flow, monkeypatch, enabled, status):
+    from services import mail_queue
+
+    _leitung, event, people = await setup(flow)
+    data = await paula_with_guests(flow, event, people["paula"])
+    token, _ = await link_for(flow, event, people["paula"], data["companions"][0]["id"], send_mail=True)
+    job = await flow.db.mail_jobs.find_one({"template_key": "event_companion_invite"}, {"_id": 0})
+
+    async def settings():
+        return {"enabled": enabled, "provider": "smtp"}
+
+    monkeypatch.setattr(mail_queue, "get_mail_settings", settings)
+    await mail_queue._try_send_job(job)
+    stored = await flow.db.mail_jobs.find_one({"id": job["id"]}, {"_id": 0})
+    assert stored["status"] == status and token not in stored["html"] and stored["redacted"] is True
+
+
+@pytest.mark.asyncio
+async def test_n1_a_redacted_invite_is_never_retried(flow, monkeypatch):
+    from services import mail_queue
+
+    _leitung, event, people = await setup(flow)
+    data = await paula_with_guests(flow, event, people["paula"])
+    await link_for(flow, event, people["paula"], data["companions"][0]["id"], send_mail=True)
+    job = await flow.db.mail_jobs.find_one({"template_key": "event_companion_invite"}, {"_id": 0})
+    await flow.db.mail_jobs.update_one({"id": job["id"]}, {"$set": {"attempts": mail_queue.MAX_ATTEMPTS - 1}})
+    job = await flow.db.mail_jobs.find_one({"id": job["id"]}, {"_id": 0})
+
+    async def settings():
+        return {"enabled": True, "provider": "smtp"}
+
+    async def broken(*_args, **_kwargs):
+        raise RuntimeError("550 user unknown")
+
+    async def notify(*_args, **_kwargs):
+        return None
+
+    from services import ops_alerts
+
+    monkeypatch.setattr(mail_queue, "get_mail_settings", settings)
+    monkeypatch.setattr(mail_queue, "_dispatch", broken)
+    monkeypatch.setattr(ops_alerts, "notify", notify)
+    await mail_queue._try_send_job(job)
+    failed = await flow.db.mail_jobs.find_one({"id": job["id"]}, {"_id": 0})
+    assert failed["status"] == "failed" and failed["redacted"] is True
+    assert await mail_queue.retry_failed_jobs() == 0
+    flow.act_as(await flow.add_user(role="club_admin", name="system"))
+    refused = await flow.post(f"/api/settings/mail-queue/{job['id']}/retry")
+    assert refused.status_code == 409 and "neuen Link erzeugen" in refused.json()["detail"]
+    assert (await flow.db.mail_jobs.find_one({"id": job["id"]}, {"_id": 0}))["status"] == "failed"
+
+
+@pytest.mark.asyncio
+async def test_n4_limits_count_only_what_is_created(flow, monkeypatch, still_rate_limit_clock):
+    from routes import event_companion_routes
+
+    monkeypatch.setattr(event_companion_routes, "LINKS_PER_DAY", 1)
+    leitung, event, people = await setup(flow)
+    data = await paula_with_guests(flow, event, people["paula"])
+    anna = data["companions"][0]
+    # Eine Mail zählt als Mail, nicht zusätzlich als Link.
+    await link_for(flow, event, people["paula"], anna["id"], send_mail=True)
+    # Gescheiterte Aufrufe zählen nicht: das Event ist kurz archiviert, der Link scheitert (409) - zweimal.
+    await flow.db.events.update_one({"id": event["id"]}, {"$set": {"status": "archived"}})
+    flow.act_as(people["paula"])
+    for _ in range(2):
+        refused = await flow.post(f"/api/events/{event['id']}/registrations/me/companions/{anna['id']}/link", json={})
+        assert refused.status_code == 409
+    await flow.db.events.update_one({"id": event["id"]}, {"$set": {"status": "registration_open"}})
+    created = await flow.post(f"/api/events/{event['id']}/registrations/me/companions/{anna['id']}/link", json={})
+    assert created.status_code == 200, created.text
+    capped = await flow.post(f"/api/events/{event['id']}/registrations/me/companions/{anna['id']}/link", json={})
+    assert capped.status_code == 429
