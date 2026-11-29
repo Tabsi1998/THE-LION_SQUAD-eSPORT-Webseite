@@ -509,9 +509,24 @@
       "sichtbar_fuer": "alle"
     },
     {
+      "id": "event-mindestanzahl",
+      "frage": "Was heißt „Findet ab 8 Anmeldungen statt“ auf der Website?",
+      "antwort": "Das Event findet nur statt, wenn bis zur Frist genug dabei sind. Auf der Event-Seite der Website steht, wie viele noch fehlen und bis wann. Sagt der Verein ab, bekommst du eine Nachricht mit dem Grund.",
+      "bereich": "events-kalender",
+      "rollen": [
+        "spieler",
+        "mitglied"
+      ],
+      "sichtbar_fuer": "alle",
+      "link": {
+        "to": "/faq/events-und-kalender#event-anmelden",
+        "label": "Zur Anleitung"
+      }
+    },
+    {
       "id": "event-strichliste",
       "frage": "Wie setze ich Striche bei der Getränke-Strichliste?",
-      "antwort": "Öffne das Event und tippe unter Getränke-Strichliste auf dein Getränk, oder tippe am Terminal im Vereinsheim auf deinen Namen. Deine Summe siehst nur du. Bezahlt wird vor Ort.",
+      "antwort": "Öffne am Abend das Event und tippe unter Getränke-Strichliste auf dein Getränk, oder tippe am Terminal im Vereinsheim auf deinen Namen. Deine Summe siehst nur du. Bezahlt wird vor Ort.",
       "bereich": "events-kalender",
       "rollen": [
         "spieler",
@@ -522,7 +537,7 @@
     {
       "id": "event-strichliste-zuruecknehmen",
       "frage": "Ich habe mich vertippt. Wie nehme ich einen Strich zurück?",
-      "antwort": "Auf der Event-Seite tippst du bei deinem Strich auf Zurücknehmen, am Terminal gleich nach dem Tippen auf Rückgängig. Das geht, bis die Liste abgeschlossen ist. Danach hilft die Verwaltung.",
+      "antwort": "Auf der Event-Seite nimmst du Striche zurück, die du selbst am Handy gesetzt hast. Am Terminal geht Rückgängig nur gleich nach dem Tippen. Alles andere korrigiert die Verwaltung.",
       "bereich": "events-kalender",
       "rollen": [
         "spieler",

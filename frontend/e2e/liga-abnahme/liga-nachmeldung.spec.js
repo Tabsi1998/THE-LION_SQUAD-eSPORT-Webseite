@@ -1,5 +1,6 @@
 const { test, expect } = require("@playwright/test");
 const g1 = require("./g1");
+const { momentWhen } = require("../datumText");
 
 const fs = require("node:fs");
 const path = require("node:path");
@@ -54,8 +55,9 @@ test.describe("Liga-Gesamtabnahme: Nachmeldung nach dem Season-Start", () => {
     const base = `/api/leagues/${world.league.slug}/${world.season.slug}`;
     const captain = await as(browser, testInfo, "captain-7", SMALL);
     await captain.page.goto(`/liga/${world.league.slug}/${world.season.slug}`);
-    const end = new Intl.DateTimeFormat("de-AT", { timeZone: "Europe/Vienna", day: "2-digit", month: "2-digit", year: "numeric" }).format(new Date(late.effective_closes_at));
-    await expect(captain.page.getByTestId("league-application-after-start")).toContainText(`Anmeldung läuft nach Season-Start weiter (bis ${end}`);
+    // In der einen Datumsform der Seite (#1307): „bis Sa 5. Dezember · 00:00“.
+    const end = momentWhen(late.effective_closes_at);
+    await expect(captain.page.getByTestId("league-application-after-start")).toContainText(`Anmeldung läuft nach Season-Start weiter (bis ${end})`);
     await noSideScroll(captain.page);
     const application = await ok(captain, "POST", `${base}/applications`, { squad_id: state.teams[7].squad_id, rule_version_id: world.rule.id, accept_rules: true, accept_privacy: true });
     await done(captain);
