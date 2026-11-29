@@ -288,6 +288,9 @@ test.describe("Adventkalender", () => {
   test("vor dem Advent ist der Kalender zu", async ({ page }, testInfo) => {
     const state = fresh({ closed: { active: false, next_start: "2026-12-01T00:00:00+01:00" } });
     await mockCalendar(page, state);
+    // Feste Uhr: Am Tag davor sagt die Seite richtig „Morgen geht das erste Türchen auf …“ - geprüft wird die Form mit
+    // mehr Abstand, egal an welchem Tag der Test läuft.
+    await page.clock.setFixedTime(new Date("2026-11-20T12:00:00+01:00"));
     await page.goto("/advent");
     await expect(page.getByTestId("advent-closed")).toBeVisible({ timeout: 20000 });
     await expect(page.getByTestId("advent-closed-text")).toContainText("Das erste Türchen geht am 1. Dezember, 6 Uhr auf.");
