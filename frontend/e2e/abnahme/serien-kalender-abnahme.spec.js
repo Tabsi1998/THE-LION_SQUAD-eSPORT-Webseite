@@ -2,6 +2,7 @@ const fs = require("node:fs");
 const path = require("node:path");
 const { test, expect } = require("@playwright/test");
 const { ENABLED, STATE_FILE, state, signIn, watch } = require("./abnahmeSession");
+const { dayWhen } = require("../datumText");
 
 // Abnahme gegen den echten Server (docs/entwicklung/abnahme-lokal.md): Kalender je Serie (#1742). Der Vorstand legt eine
 // Spur und eine Saison an (Standard Donnerstag 20:30), fügt eine Terminliste ein (Vorschau, dann übernehmen), legt einen
@@ -25,7 +26,6 @@ async function send(page, method, url, data) {
   return page.request[method](url, { data, headers: csrf ? { "X-CSRF-Token": csrf } : {} });
 }
 
-const WEEKDAYS = ["So.", "Mo.", "Di.", "Mi.", "Do.", "Fr.", "Sa."];
 const DAY = 24 * 60 * 60 * 1000;
 
 /** Ein Kalendertag in UTC gerechnet - so spielt die Zeitumstellung keine Rolle, gezählt wird in ganzen Tagen. */
@@ -36,7 +36,8 @@ function firstThursday(year, month) {
 
 const iso = (value) => new Date(value).toISOString().slice(0, 10);
 const shortDay = (value) => `${iso(value).slice(8, 10)}.${iso(value).slice(5, 7)}.`;
-const longDay = (value) => `${WEEKDAYS[new Date(value).getUTCDay()]}, ${shortDay(value)}${iso(value).slice(0, 4)}`;
+// Die eine Datumsform der Seite (#1307): „Do 18. November 2027“, das Jahr nur außerhalb des laufenden.
+const longDay = (value) => dayWhen(iso(value));
 
 /** Die Termine einer Saison, die noch ganz vor uns liegt: erster Donnerstag im November (der Wochentag der Saison). Ist
  *  der schon vorbei, die Saison ein Jahr später - sonst liefe die Spec mit dem ersten Termin ab. */

@@ -105,10 +105,12 @@ jest.mock("expo-sensors", () => ({
     addListener: jest.fn(() => ({ remove: jest.fn() })),
   },
 }));
+// Wie das echte Paket geben die Aufrufe ein Promise zurück - sonst bricht `.catch(...)` im Code (z. B. Adventkranz
+// am Kerzen-Sonntag), sobald ein Test zufällig an so einem Tag läuft.
 jest.mock("expo-haptics", () => ({
-  impactAsync: jest.fn(),
-  notificationAsync: jest.fn(),
-  selectionAsync: jest.fn(),
+  impactAsync: jest.fn(() => Promise.resolve()),
+  notificationAsync: jest.fn(() => Promise.resolve()),
+  selectionAsync: jest.fn(() => Promise.resolve()),
   ImpactFeedbackStyle: { Light: "light", Medium: "medium", Heavy: "heavy" },
   NotificationFeedbackType: { Success: "success", Warning: "warning", Error: "error" },
 }));
