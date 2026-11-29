@@ -1,12 +1,17 @@
 import { fireEvent, render, screen, within } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
+import { TEST_NOW, runAtTestClock } from "@/testClock";
 import { NotificationGroupedList } from "./NotificationGroupedList";
 
 // Glocke und Postfach aufgeräumt (#1205): Tage, Themen zum Antippen, gebündelte Ergebnisse, Symbol statt Kennwort und
 // neue Meldungen, die bei offener Liste hineingleiten.
 
+// Feste Uhr (Sa 28. November, 11:00 in Wien): Kurz vor Mitternacht fielen „vor ein paar Minuten“ und „jetzt“ sonst auf
+// zwei Tage, und „Heute“ fand die gebündelten Ergebnisse nicht.
+runAtTestClock();
+
 const HOUR = 60 * 60 * 1000;
-const at = (hours) => new Date(Date.now() - hours * HOUR).toISOString();
+const at = (hours) => new Date(Date.parse(TEST_NOW) - hours * HOUR).toISOString();
 const result = (id, hours) => ({ id, kind: "match_result", topic: "match_reminders", importance: "normal", title: "Ergebnis bestätigt",
   body: "Liga 1: A 1:0 B", meta: { tournament_id: "liga-1", tournament_title: "Liga 1" }, read: false, created_at: at(hours) });
 const rows = [
