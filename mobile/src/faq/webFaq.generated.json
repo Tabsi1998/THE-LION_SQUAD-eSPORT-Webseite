@@ -459,7 +459,7 @@
     {
       "id": "event-begleitung-link",
       "frage": "Wie kommt meine Begleitung auf die Event-Seite?",
-      "antwort": "Unter Dein Event erstellst du für sie einen persönlichen Link, kopierst ihn oder schickst ihn per Mail. Damit sieht sie nur dieses Event und stimmt mit ab, wo es vorgesehen ist. Ein Konto braucht sie nicht.",
+      "antwort": "Unter Dein Event erstellst du für sie einen persönlichen Link, kopierst ihn oder schickst ihn per Mail. Damit sieht sie nur dieses Event. Abstimmen kann sie, wenn sie den Link mit ihrem eigenen Konto verknüpft.",
       "bereich": "events-kalender",
       "rollen": [
         "spieler",
@@ -500,7 +500,7 @@
     {
       "id": "event-abstimmung",
       "frage": "Wie stimme ich bei einem Event ab?",
-      "antwort": "Öffne das Event, wähle unter Abstimmungen deine Antwort und tippe auf Abstimmen, ändern geht bis zur Frist. Abstimmen können Angemeldete und, wo es dabeisteht, ihre Begleitpersonen, nicht die Warteliste. Wie du gestimmt hast, sieht niemand.",
+      "antwort": "Öffne das Event, wähle unter Abstimmungen deine Antwort und tippe auf Abstimmen, ändern geht bis zur Frist. Abstimmen können Angemeldete und, wo es dabeisteht, Begleitpersonen mit Konto, nicht die Warteliste. Wie du gestimmt hast, sieht niemand.",
       "bereich": "events-kalender",
       "rollen": [
         "spieler",
