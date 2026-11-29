@@ -5,7 +5,7 @@ import { MemoryRouter } from "react-router-dom";
 // Zurücknehmen der eigenen Striche, Gründe für alle, die nicht dürfen. Fehler in Warnfarbe.
 
 const apiMock = { post: vi.fn() };
-const toastMock = { success: vi.fn(), error: vi.fn() };
+const toastMock = { success: vi.fn(), error: vi.fn(), info: vi.fn() };
 const confirmMock = vi.fn(() => Promise.resolve(true));
 vi.mock("@/lib/api", () => ({ api: apiMock }));
 vi.mock("sonner", () => ({ toast: toastMock }));
@@ -93,4 +93,37 @@ test("abgeschlossen: Hinweis, kein Zurücknehmen", () => {
   expect(screen.getByTestId("event-tally-status")).toHaveTextContent("Abgeschlossen");
   expect(screen.getByTestId("event-tally-closed")).toBeInTheDocument();
   expect(screen.queryByTestId("event-tally-revoke-m1")).toBeNull();
+});
+
+test("nach einer Minute ohne Antwort ist ein neuer Tipp ein neuer Strich", async () => {
+  const clock = vi.spyOn(Date, "now").mockReturnValue(1_000_000);
+  apiMock.post.mockRejectedValueOnce(new Error("offline"));
+  apiMock.post.mockResolvedValueOnce({ data: { tally: TALLY, duplicate: false } });
+  show(TALLY);
+  fireEvent.click(screen.getByTestId("event-tally-drink-d1"));
+  await screen.findByTestId("event-tally-message");
+  clock.mockReturnValue(1_000_000 + 61_000);
+  fireEvent.click(screen.getByTestId("event-tally-drink-d1"));
+  await waitFor(() => expect(apiMock.post).toHaveBeenCalledTimes(2));
+  expect(apiMock.post.mock.calls[1][1].tap_id).not.toBe(apiMock.post.mock.calls[0][1].tap_id);
+  clock.mockRestore();
+});
+
+test("war der Tipp schon angekommen, steht „war schon eingetragen“ statt „eingetragen“", async () => {
+  apiMock.post.mockResolvedValue({ data: { tally: TALLY, duplicate: true } });
+  show(TALLY);
+  fireEvent.click(screen.getByTestId("event-tally-drink-d1"));
+  await waitFor(() => expect(toastMock.info).toHaveBeenCalledWith("Bier war schon eingetragen."));
+  expect(toastMock.success).not.toHaveBeenCalled();
+});
+
+test("Striche vom Terminal und von der Verwaltung lassen sich am Handy nicht zurücknehmen", () => {
+  show({ ...TALLY, guests: [{ ...OWN, marks: [{ ...OWN.marks[0], can_revoke: false }] }] });
+  expect(screen.queryByTestId("event-tally-revoke-m1")).toBeNull();
+  expect(screen.getByTestId("event-tally-revoke-hint")).toHaveTextContent("korrigiert die Verwaltung");
+});
+
+test("außerhalb des Zeitfensters der Satz dazu", () => {
+  show({ ...TALLY, can_mark: false, window: "before", window_text: "Die Strichliste öffnet Do 31. Dezember · 17:00 – zwei Stunden vor Beginn." });
+  expect(screen.getByTestId("event-tally-window")).toHaveTextContent("öffnet");
 });

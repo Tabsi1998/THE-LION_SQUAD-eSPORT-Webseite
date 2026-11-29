@@ -16,6 +16,29 @@ export function newTapId() {
   return `t${Date.now().toString(36)}${part()}${part()}`.slice(0, 40);
 }
 
+/** So lange gilt eine Tipp-Kennung ohne Antwort weiter (Review #2616-2): ein Doppeltipp oder ein schneller zweiter
+ *  Versuch nach einem Netzfehler zählt einmal - ein Tipp eine Minute später ist ein neuer Strich. */
+export const TAP_REUSE_MS = 60000;
+
+/** Die Kennung für einen Tipp an einer Stelle (Getränk, am Terminal Gast und Getränk): dieselbe, solange der letzte
+ *  Tipp dort noch keine Antwort hat und jünger als `TAP_REUSE_MS` ist - sonst eine neue. */
+export function tapFor(store, slot, now = Date.now()) {
+  const open = store[slot];
+  if (open && now - open.at < TAP_REUSE_MS) return open.id;
+  const id = newTapId();
+  store[slot] = { id, at: now };
+  return id;
+}
+
+/** Der Tipp ist entschieden (Antwort da, zurück zu den Namen): der nächste bekommt eine neue Kennung. Ohne `slot` alle. */
+export function forgetTaps(store, slot) {
+  if (slot === undefined) {
+    Object.keys(store).forEach((key) => delete store[key]);
+  } else {
+    delete store[slot];
+  }
+}
+
 /** „3,50 €“ - immer mit zwei Stellen. */
 export function euro(cents) {
   return formatCents(Number(cents) || 0);
@@ -81,6 +104,11 @@ export function normalizeAdminTally(data) {
     status: value.status === "closed" ? "closed" : "open",
     closed_at: value.closed_at || null,
     closed_by_name: value.closed_by_name || "",
+    // Turnierleitung: Getränke, Terminals, Korrekturen. Ohne (nur Finanzen): ansehen, „bezahlt“, CSV.
+    can_manage: value.can_manage === true,
+    window: ["before", "after"].includes(value.window) ? value.window : "open",
+    window_text: value.window_text || "",
+    event: value.event && typeof value.event === "object" ? value.event : null,
     drinks: Array.isArray(value.drinks) ? value.drinks : [],
     guests: Array.isArray(value.guests) ? value.guests : [],
     terminals: Array.isArray(value.terminals) ? value.terminals : [],

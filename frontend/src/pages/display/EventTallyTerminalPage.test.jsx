@@ -70,7 +70,8 @@ test("Rückgängig nimmt den eben gesetzten Strich zurück; der letzte Strich di
   fireEvent.click(undoLast);
   await waitFor(() => expect(apiMock.post).toHaveBeenCalledWith("/events/e1/tally/terminal/marks/m9/revoke", {}, { params: { key: "geheim" } }));
   expect(await screen.findByTestId("tally-terminal-confirm-text")).toHaveTextContent("Bier zurückgenommen");
-  expect(screen.getByTestId("tally-terminal-own-total")).toHaveTextContent("0,00 €");
+  // Nach dem Zurücknehmen keine Summe - sonst ließe sich jede Summe am Terminal auslesen (Review #2616-4).
+  expect(screen.queryByTestId("tally-terminal-own-total")).toBeNull();
 });
 
 test("ohne gültigen Zugang nur der Hinweis", async () => {
@@ -96,4 +97,39 @@ test("ein Fehler beim Tippen steht in Warnfarbe", async () => {
   const message = await screen.findByTestId("tally-terminal-message");
   expect(message).toHaveTextContent("nur für Angemeldete");
   expect(message.className).toContain("text-warn");
+});
+
+test("Netzfehler, zurück zu den Namen, neuer Tipp: neue Kennung - ein echter zweiter Strich", async () => {
+  apiMock.get.mockImplementation((url) => Promise.resolve({ data: url.includes("/guests/") ? { last_mark: null } : VIEW }));
+  apiMock.post.mockRejectedValueOnce(new Error("offline"));
+  apiMock.post.mockResolvedValueOnce({ data: { mark: { id: "m2", drink_name: "Bier", price_cents: 350 }, guest: { name: "Lena" }, total_cents: 350, duplicate: false } });
+  show();
+  fireEvent.click(await screen.findByTestId("tally-terminal-guest-user:u1"));
+  fireEvent.click(await screen.findByTestId("tally-terminal-drink-d1"));
+  expect(await screen.findByTestId("tally-terminal-message")).toHaveTextContent("Keine Verbindung");
+  fireEvent.click(screen.getByTestId("tally-terminal-back"));
+  fireEvent.click(await screen.findByTestId("tally-terminal-guest-user:u1"));
+  fireEvent.click(await screen.findByTestId("tally-terminal-drink-d1"));
+  expect(await screen.findByTestId("tally-terminal-confirm-detail")).toHaveTextContent("3,50 € eingetragen");
+  expect(apiMock.post.mock.calls[1][1].tap_id).not.toBe(apiMock.post.mock.calls[0][1].tap_id);
+});
+
+test("war der Tipp schon angekommen, sagt das Terminal das - kein „eingetragen“", async () => {
+  apiMock.get.mockImplementation((url) => Promise.resolve({ data: url.includes("/guests/") ? { last_mark: null } : VIEW }));
+  apiMock.post.mockResolvedValue({ data: { mark: { id: "m1", drink_name: "Bier", price_cents: 350 }, guest: { name: "Lena" }, total_cents: 350, duplicate: true } });
+  show();
+  fireEvent.click(await screen.findByTestId("tally-terminal-guest-user:u1"));
+  fireEvent.click(await screen.findByTestId("tally-terminal-drink-d1"));
+  expect(await screen.findByTestId("tally-terminal-confirm-detail")).toHaveTextContent("War schon eingetragen");
+});
+
+test("außerhalb des Zeitfensters ein freundlicher Satz statt der Namen; gleiche Namen mit Zusatz", async () => {
+  apiMock.get.mockResolvedValue({ data: { ...VIEW, window: "before", window_text: "Die Strichliste öffnet Do 31. Dezember · 17:00 – zwei Stunden vor Beginn.", guests: [], drinks: [] } });
+  const { unmount } = show();
+  expect(await screen.findByTestId("tally-terminal-window")).toHaveTextContent("öffnet Do 31. Dezember");
+  unmount();
+  apiMock.get.mockResolvedValue({ data: { ...VIEW, guests: [{ key: "r:a", kind: "user", name: "Anna", tag: "B." }, { key: "r:b", kind: "door", name: "Anna", tag: "an der Tür" }] } });
+  show();
+  expect(await screen.findByTestId("tally-terminal-tag-r:a")).toHaveTextContent("B.");
+  expect(screen.getByTestId("tally-terminal-tag-r:b")).toHaveTextContent("an der Tür");
 });

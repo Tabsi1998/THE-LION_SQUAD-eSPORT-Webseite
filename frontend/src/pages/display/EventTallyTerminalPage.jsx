@@ -5,14 +5,15 @@ import { api } from "@/lib/api";
 import { StatusChip } from "@/components/tls/StatusChip";
 import { formatClock } from "@/lib/datetime";
 import {
-  TERMINAL_CONFIRM_MS, TERMINAL_REFRESH_MS, TERMINAL_SEARCH_FROM, euro, filterGuests, listChip, newTapId, tallyError,
+  TERMINAL_CONFIRM_MS, TERMINAL_REFRESH_MS, TERMINAL_SEARCH_FROM, euro, filterGuests, forgetTaps, listChip, tallyError, tapFor,
 } from "@/lib/eventTally";
 import "@/components/tls/tally.css";
 
 // Terminal der Getränke-Strichliste (#2616): ein Tablet im Vereinsheim, Ansicht wie TV/Kiosk. Name antippen, Getränk
-// wählen, fertig - keine PIN, kein QR. Der Zugang im Link (`key`) gilt nur für diese Strichliste dieses Events: Namen
-// und Getränke lesen, Striche setzen, den letzten Strich dieses Terminals zurücknehmen. Summen anderer stehen nie da -
-// nach dem Tippen kurz die Summe der Person, für die gerade getippt wurde.
+// wählen, fertig - keine PIN, kein QR. Der Zugang im Link (`key`) gilt nur für diese Strichliste dieses Events und nur im
+// Zeitfenster (zwei Stunden vor Beginn bis zwölf Stunden nach dem Ende): Namen und Getränke lesen, Striche setzen,
+// eigene Striche zwei Minuten lang zurücknehmen. Summen anderer stehen nie da - nur gleich nach dem Setzen kurz die
+// Summe der Person, für die getippt wurde. Die Namen tragen eine Kennung je Anmeldung, nie das Konto.
 
 function CheckMark() {
   return (
@@ -89,6 +90,8 @@ export default function EventTallyTerminalPage() {
 
   const toNames = useCallback(() => {
     window.clearTimeout(backTimer.current);
+    // Zurück bei den Namen ist jeder Tipp entschieden (Review #2616-2): der nächste bekommt eine neue Kennung.
+    forgetTaps(pending.current);
     setGuest(null);
     setLastMark(null);
     setConfirmed(null);
@@ -111,18 +114,17 @@ export default function EventTallyTerminalPage() {
   const pickDrink = async (drink) => {
     if (busy || !guest) return;
     const slot = `${guest.key}|${drink.id}`;
-    const tapId = pending.current[slot] || newTapId();
-    pending.current[slot] = tapId;
+    const tapId = tapFor(pending.current, slot);
     setBusy(true);
     setMessage("");
     try {
       const { data } = await api.post(`/events/${encodeURIComponent(id)}/tally/terminal/marks`, { guest_key: guest.key, drink_id: drink.id, tap_id: tapId }, auth);
-      delete pending.current[slot];
-      setConfirmed({ mark: data.mark, name: data.guest?.name || guest.name, total: data.total_cents, undone: false });
+      forgetTaps(pending.current, slot);
+      setConfirmed({ mark: data.mark, name: data.guest?.name || guest.name, total: data.total_cents, undone: false, duplicate: Boolean(data.duplicate) });
       window.clearTimeout(backTimer.current);
       backTimer.current = window.setTimeout(toNames, TERMINAL_CONFIRM_MS);
     } catch (err) {
-      if (err?.response) delete pending.current[slot];
+      if (err?.response) forgetTaps(pending.current, slot);
       setMessage(tallyError(err, "Der Strich ist nicht angekommen – bitte noch einmal tippen."));
       if (err?.response?.status === 409) load();
     } finally {
@@ -135,8 +137,9 @@ export default function EventTallyTerminalPage() {
     setBusy(true);
     setMessage("");
     try {
-      const { data } = await api.post(`/events/${encodeURIComponent(id)}/tally/terminal/marks/${encodeURIComponent(mark.id)}/revoke`, {}, auth);
-      setConfirmed({ mark, name: guest?.name || confirmed?.name || "", total: data.total_cents, undone: true });
+      await api.post(`/events/${encodeURIComponent(id)}/tally/terminal/marks/${encodeURIComponent(mark.id)}/revoke`, {}, auth);
+      // Nach dem Zurücknehmen keine Summe (Review #2616-4): sonst ließe sich jede Summe auslesen.
+      setConfirmed({ mark, name: guest?.name || confirmed?.name || "", total: null, undone: true });
       setLastMark(null);
       window.clearTimeout(backTimer.current);
       backTimer.current = window.setTimeout(toNames, TERMINAL_CONFIRM_MS);
@@ -171,8 +174,17 @@ export default function EventTallyTerminalPage() {
     );
   }
 
+  // Außerhalb des Zeitfensters: ein freundlicher Satz statt der Namen.
+  if (view.window && view.window !== "open") {
+    return (
+      <Screen title={view.event?.name}>
+        <p className="tls-type-card text-white/80 max-w-2xl" data-testid="tally-terminal-window">{view.window_text}</p>
+      </Screen>
+    );
+  }
+
   if (confirmed) {
-    const { mark, name, total, undone } = confirmed;
+    const { mark, name, total, undone, duplicate } = confirmed;
     return (
       <Screen title={view.event?.name} status={view.status}>
         <div className="tally-confirm mx-auto max-w-2xl flex flex-col items-center text-center gap-6 pt-6" data-testid="tally-terminal-confirm" role="status">
@@ -181,8 +193,12 @@ export default function EventTallyTerminalPage() {
             <p className="tls-type-title break-words" data-testid="tally-terminal-confirm-text">
               {undone ? `${mark.drink_name} zurückgenommen` : `${mark.drink_name} für ${name}`}
             </p>
-            <p className="tls-type-card text-white/70">{undone ? "Der Strich ist weg." : `${euro(mark.price_cents)} eingetragen`}</p>
-            <p className="tls-type-card text-white/85" data-testid="tally-terminal-own-total">Deine Summe: <span className="tls-type-num">{euro(total)}</span></p>
+            <p className="tls-type-card text-white/70" data-testid="tally-terminal-confirm-detail">
+              {undone ? "Der Strich ist weg." : duplicate ? "War schon eingetragen – kein zweiter Strich." : `${euro(mark.price_cents)} eingetragen`}
+            </p>
+            {total !== null && total !== undefined ? (
+              <p className="tls-type-card text-white/85" data-testid="tally-terminal-own-total">Deine Summe: <span className="tls-type-num">{euro(total)}</span></p>
+            ) : null}
           </div>
           <div className="w-full max-w-md h-1.5 rounded-full bg-white/10 overflow-hidden" aria-hidden="true">
             <div className="tally-countdown h-full w-full bg-ok/60" />
@@ -203,7 +219,7 @@ export default function EventTallyTerminalPage() {
 
   if (guest) {
     return (
-      <Screen title={`Für ${guest.name}`} status={view.status} onBack={toNames}>
+      <Screen title={`Für ${guest.name}${guest.tag ? ` (${guest.tag})` : ""}`} status={view.status} onBack={toNames}>
         <p className="mb-4 tls-type-card text-white/70">Was darf es sein?</p>
         {view.drinks?.length ? (
           <ul className="grid gap-4 grid-cols-2 md:grid-cols-3 xl:grid-cols-4" aria-label="Getränke">
@@ -251,7 +267,9 @@ export default function EventTallyTerminalPage() {
               <button type="button" onClick={() => pickGuest(entry)}
                 className="tally-press tally-tile w-full min-h-24 rounded-sm px-4 py-5 tls-type-card break-words text-center"
                 data-testid={`tally-terminal-guest-${entry.key}`}>
-                {entry.name}
+                <span className="block">{entry.name}</span>
+                {/* Gleiche Namen (Fabian, 29.11.): Nachname-Anfang, Benutzername oder „an der Tür“ - nie eine Mail. */}
+                {entry.tag ? <span className="block tls-type-small text-white/60" data-testid={`tally-terminal-tag-${entry.key}`}>{entry.tag}</span> : null}
               </button>
             </li>
           ))}

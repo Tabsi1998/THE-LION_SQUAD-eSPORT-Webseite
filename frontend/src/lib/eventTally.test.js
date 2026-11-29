@@ -1,4 +1,4 @@
-import { euro, filterGuests, listChip, newTapId, payChip, priceInputError, sumLine, tallyError } from "./eventTally";
+import { TAP_REUSE_MS, euro, filterGuests, forgetTaps, listChip, newTapId, normalizeAdminTally, tapFor, payChip, priceInputError, sumLine, tallyError } from "./eventTally";
 
 // Getränke-Strichliste (#2616): Beschriftung, Suche und Kennung je Tipp - gerechnet wird am Server.
 
@@ -41,4 +41,23 @@ test("Preis-Eingabe und Fehlermeldungen", () => {
   expect(tallyError({ response: { data: { detail: "Die Liste ist zu." } } }, "x")).toBe("Die Liste ist zu.");
   expect(tallyError({}, "x")).toMatch(/Verbindung/);
   expect(tallyError({ response: { status: 500, data: {} } }, "Fallback")).toBe("Fallback");
+});
+
+test("eine Tipp-Kennung gilt ohne Antwort eine Minute, danach und nach dem Vergessen gibt es eine neue", () => {
+  const store = {};
+  const first = tapFor(store, "d1", 1000);
+  expect(tapFor(store, "d1", 1000 + TAP_REUSE_MS - 1)).toBe(first);
+  const later = tapFor(store, "d1", 1000 + TAP_REUSE_MS);
+  expect(later).not.toBe(first);
+  forgetTaps(store, "d1");
+  expect(tapFor(store, "d1", 1000 + TAP_REUSE_MS)).not.toBe(later);
+  tapFor(store, "x", 0);
+  forgetTaps(store);
+  expect(store).toEqual({});
+});
+
+test("die Verwaltung darf nur, was der Server sagt", () => {
+  expect(normalizeAdminTally({}).can_manage).toBe(false);
+  expect(normalizeAdminTally({ can_manage: true, window: "after", window_text: "zu" })).toMatchObject({ can_manage: true, window: "after", window_text: "zu" });
+  expect(normalizeAdminTally({ window: "kaputt" }).window).toBe("open");
 });

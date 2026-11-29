@@ -6,7 +6,7 @@ import { api } from "@/lib/api";
 import { useConfirm } from "@/components/tls/ConfirmDialog";
 import { StatusChip } from "@/components/tls/StatusChip";
 import { formatWhen } from "@/lib/datetime";
-import { euro, listChip, newTapId, payChip, sumLine, tallyError } from "@/lib/eventTally";
+import { euro, forgetTaps, listChip, payChip, sumLine, tallyError, tapFor } from "@/lib/eventTally";
 import "@/components/tls/tally.css";
 
 // Getränke-Strichliste am Event (#2616) auf der Event-Seite: die Getränke mit Preis für alle; wer angemeldet ist, setzt
@@ -44,21 +44,26 @@ export function EventTally({ event, accessToken = "", now }) {
 
   const tap = async (drink) => {
     if (busy) return;
-    const tapId = pending.current[drink.id] || newTapId();
-    pending.current[drink.id] = tapId;
+    const tapId = tapFor(pending.current, drink.id);
     setBusy(drink.id);
     setMessage("");
     try {
       const { data } = await api.post(`/events/${event.id}/tally/marks`, { drink_id: drink.id, tap_id: tapId }, params);
-      delete pending.current[drink.id];
+      forgetTaps(pending.current, drink.id);
       if (data?.tally) setTally(data.tally);
+      if (data?.duplicate) {
+        // Der Tipp war schon angekommen (Antwort ging vorher verloren) - kein zweiter Strich.
+        toast.info(`${drink.name} war schon eingetragen.`);
+        return;
+      }
       setFlash(drink.id);
       setBump((value) => value + 1);
       window.setTimeout(() => setFlash((current) => (current === drink.id ? "" : current)), 900);
       toast.success(`${drink.name} eingetragen.`);
     } catch (err) {
-      // Mit Antwort des Servers ist der Tipp entschieden - der nächste ist ein neuer. Ohne Verbindung bleibt die Kennung.
-      if (err?.response) delete pending.current[drink.id];
+      // Mit Antwort des Servers ist der Tipp entschieden - der nächste ist ein neuer. Ohne Verbindung gilt die Kennung
+      // noch eine Minute: ein schneller zweiter Versuch zählt einmal, ein späterer Tipp ist ein neuer Strich.
+      if (err?.response) forgetTaps(pending.current, drink.id);
       setMessage(tallyError(err, "Der Strich ist nicht angekommen – bitte noch einmal tippen."));
     } finally {
       setBusy("");
@@ -139,6 +144,12 @@ export function EventTally({ event, accessToken = "", now }) {
         </p>
       ) : null}
       {tally.status === "closed" ? <p className="mt-3 tls-type-small text-white/60" data-testid="event-tally-closed">Die Liste ist abgeschlossen – neue Striche und Zurücknehmen gehen nicht mehr.</p> : null}
+      {tally.status !== "closed" && tally.window && tally.window !== "open" && tally.window_text ? (
+        <p className="mt-3 tls-type-small text-white/60" data-testid="event-tally-window">{tally.window_text}</p>
+      ) : null}
+      {own?.marks?.some((mark) => !mark.can_revoke) && tally.can_mark ? (
+        <p className="mt-3 tls-type-small text-quiet" data-testid="event-tally-revoke-hint">Striche vom Terminal und von der Verwaltung korrigiert die Verwaltung.</p>
+      ) : null}
       {message ? <p className="mt-3 tls-type-small text-warn" role="status" data-testid="event-tally-message">{message}</p> : null}
 
       {own?.marks?.length ? (
