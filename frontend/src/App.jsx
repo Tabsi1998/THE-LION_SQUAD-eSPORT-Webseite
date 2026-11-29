@@ -246,6 +246,8 @@ const BracketTVPage = lazyPage(() => import("@/pages/display/BracketTVPage"));
 const StationTVPage = lazyPage(() => import("@/pages/display/StationTVPage"));
 const EventTVPage = lazyPage(() => import("@/pages/display/EventTVPage"));
 const EventCallsTVPage = lazyPage(() => import("@/pages/display/EventCallsTVPage"));
+// Terminal der Getränke-Strichliste (#2616): Tablet vor Ort, nur mit dem Terminal-Zugang im Link.
+const EventTallyTerminalPage = lazyPage(() => import("@/pages/display/EventTallyTerminalPage"));
 // Map-Veto am TV (#1651): öffentlich wie Matchseite und Event-TV, mit Anzeige-Schlüssel auch für Staffeln „Nur Mitglieder“.
 const VetoTVPage = lazyPage(() => import("@/pages/display/VetoTVPage"));
 const AdminPrizesPage = lazyPage(() => import("@/pages/admin/AdminPrizesPage"));
@@ -544,6 +546,7 @@ function App() {
           <Route path="/display/f1/:id" element={<F1TVPage />} />
           <Route path="/display/event/:id" element={<EventTVPage />} />
           <Route path="/display/event/:id/calls" element={<EventCallsTVPage />} />
+          <Route path="/display/event/:id/strichliste" element={<EventTallyTerminalPage />} />
           <Route path="/display/veto/:matchId" element={<VetoTVPage />} />
           <Route path="/display/bracket/:id" element={<BracketTvRoute />} />
           <Route path="/display/bracket/:id/station/:stationId" element={<BracketTvRoute station />} />
