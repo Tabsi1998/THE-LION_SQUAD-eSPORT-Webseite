@@ -16,7 +16,7 @@ function sameChoices(a, b) {
   return a.length === b.length && a.every((code) => b.includes(code));
 }
 
-function PollCard({ poll, eventId, accessToken, onSaved, now }) {
+function PollCard({ poll, eventId, accessToken, onSaved, now, hasUser }) {
   const own = chosenOf(poll);
   const [chosen, setChosen] = useState(own);
   const [busy, setBusy] = useState(false);
@@ -80,7 +80,7 @@ function PollCard({ poll, eventId, accessToken, onSaved, now }) {
       {!poll.can_vote && poll.reason_text && poll.status === "open" ? (
         <p className="tls-type-small text-white/60" data-testid={`event-poll-${poll.id}-reason`}>
           {poll.reason_text}
-          {poll.reason === "login" ? <> <Link to={`/login?next=${encodeURIComponent(typeof window !== "undefined" ? window.location.pathname : "/")}`} className="font-bold text-brand hover:underline underline-offset-4">Anmelden</Link></> : null}
+          {poll.reason === "login" || (poll.reason === "companion_needs_account" && !hasUser) ? <> <Link to={`/login?next=${encodeURIComponent(typeof window !== "undefined" ? window.location.pathname : "/")}`} className="font-bold text-brand hover:underline underline-offset-4">Anmelden</Link></> : null}
         </p>
       ) : null}
 
@@ -97,7 +97,7 @@ function PollCard({ poll, eventId, accessToken, onSaved, now }) {
 }
 
 /** Die Abstimmungen eines Events - nichts, wenn es keine gibt. */
-export function EventPolls({ event, accessToken = "", now }) {
+export function EventPolls({ event, accessToken = "", now, hasUser = false }) {
   const [polls, setPolls] = useState(() => normalizeBallotList(event?.polls));
   useEffect(() => { setPolls(normalizeBallotList(event?.polls)); }, [event?.polls]);
   if (!polls.length) return null;
@@ -113,10 +113,12 @@ export function EventPolls({ event, accessToken = "", now }) {
         <Vote className="w-5 h-5 text-event" aria-hidden="true" /> Abstimmungen
       </h2>
       <p className="mb-4 tls-type-small text-white/60 max-w-2xl">
-        Abstimmen können alle, die angemeldet sind. Deine Stimme siehst nur du – angezeigt werden nur die Zahlen.
+        {polls.some((poll) => poll.voters === "with_companions")
+          ? "Abstimmen können alle, die angemeldet sind – wo es dabeisteht, auch ihre Begleitpersonen mit eigenem Konto. Deine Stimme siehst nur du – angezeigt werden nur die Zahlen."
+          : "Abstimmen können alle, die angemeldet sind. Deine Stimme siehst nur du – angezeigt werden nur die Zahlen."}
       </p>
       <ul className="space-y-4">
-        {polls.map((poll) => <PollCard key={poll.id} poll={poll} eventId={event.id} accessToken={accessToken} onSaved={replace} now={now || new Date()} />)}
+        {polls.map((poll) => <PollCard key={poll.id} poll={poll} eventId={event.id} accessToken={accessToken} onSaved={replace} now={now || new Date()} hasUser={hasUser} />)}
       </ul>
     </section>
   );

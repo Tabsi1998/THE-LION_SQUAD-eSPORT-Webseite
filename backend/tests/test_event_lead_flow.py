@@ -183,12 +183,12 @@ async def test_csv_only_needed_fields_no_formulas_with_log(flow):
     assert f'filename="anmeldungen-{event["slug"]}.csv"' in response.headers["content-disposition"]
     text = response.content.decode("utf-8-sig")
     lines = text.strip().splitlines()
-    assert lines[0] == "Name;Status;Plätze;Begleitpersonen;Angemeldet am"
+    assert lines[0] == "Name;Status;Plätze;Begleitpersonen;Begleitung (Namen);Angemeldet am"
     assert len(lines) == 4
     paula = next(line for line in lines if line.startswith("Paula"))
     assert paula.startswith("Paula Brünner;Angemeldet;2;1;")
     # Amtlich mit Jahr und Uhrzeit (#1307) - die Spalte bleibt sortierbar.
-    assert re.fullmatch(r"Paula Brünner;Angemeldet;2;1;\d{2}\.\d{2}\.\d{4} \d{2}:\d{2}", paula), paula
+    assert re.fullmatch(r"Paula Brünner;Angemeldet;2;1;;\d{2}\.\d{2}\.\d{4} \d{2}:\d{2}", paula), paula  # leere Spalte „Begleitung (Namen)“ (#2615)
     assert "'=HYPERLINK(1)" in text
     for secret in ("@lionsquad-test.at", "komme später", people["paula"]["id"]):
         assert secret not in text

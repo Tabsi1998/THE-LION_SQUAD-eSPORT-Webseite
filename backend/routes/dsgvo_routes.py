@@ -8,7 +8,7 @@ from fastapi.responses import StreamingResponse
 
 from database import get_db
 from auth import require_super, get_current_user
-from services import account_erasure, league_applications, league_schedule, match_flow
+from services import account_erasure, event_companions, league_applications, league_schedule, match_flow
 from services.competition_privacy import league_appearance_snapshot, registration_match_snapshot
 from models import now_utc, new_id
 
@@ -222,7 +222,10 @@ async def _user_data_sections(db, user_id: str) -> list[tuple[str, tuple]]:
         # Regelwerk (#1646): welcher Fassung die Person für welches Co-Team zugestimmt hat.
         ("league_rule_consents", _rows(db.league_rule_consents, me)),
         ("competition_matches", _value(matches)),
-        ("event_registrations", _rows(db.event_registrations, me)),
+        # Begleitpersonen (#2615) nur so, wie die Person sie sieht - ohne fremdes Konto und Link-Kennung.
+        ("event_registrations", _rows(db.event_registrations, me, lambda row: event_companions.export_registration(_clean(row)))),
+        # Begleitperson mit Konto (#2615): bei welchem Event sie mit welchem Namen eingetragen ist.
+        ("event_companions", _value(lambda: event_companions.export_for_account(db, user_id))),
         # Abstimmung im Event (#2612): die eigenen Stimmen - welche Antworten die Person gewählt hat.
         ("event_poll_votes", _rows(db.event_poll_votes, me)),
         ("f1_lap_times", _rows(db.f1_lap_times, me)),

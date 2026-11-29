@@ -60,7 +60,9 @@ test.describe("Warteliste am Event", () => {
 
       const submit = page.getByTestId("event-register-submit");
       await expect(submit).toContainText("Verbindlich anmelden");
-      await page.getByTestId("event-register-form").locator('input[type="number"]').fill("1");
+      // Begleitpersonen mit Namen (#2615): eine Zeile ist ein Platz mehr.
+      await page.getByTestId("event-register-companions-add").click();
+      await page.getByTestId("event-register-companions-name-0").fill("Gast Anna");
       await expect(submit).toContainText("Auf die Warteliste");
       await expect(submit).not.toContainText("€");
       await expect(page.getByTestId("event-waitlist-note")).toContainText("Nur noch 1 Platz frei");

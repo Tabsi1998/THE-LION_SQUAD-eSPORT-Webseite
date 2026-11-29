@@ -444,7 +444,7 @@
     {
       "id": "event-begleitung",
       "frage": "Kann ich jemanden zum Event mitnehmen?",
-      "antwort": "Ja, wenn das Event Begleitpersonen erlaubt. Bei der Anmeldung stellst du die Zahl ein. Jede Begleitperson belegt einen eigenen Platz.",
+      "antwort": "Ja, wenn das Event Begleitpersonen erlaubt. Bei der Anmeldung trägst du je Person den Namen ein, die E-Mail ist freiwillig. Jede Begleitperson belegt einen eigenen Platz.",
       "bereich": "events-kalender",
       "rollen": [
         "spieler",
@@ -455,6 +455,17 @@
         "to": "/faq/events-und-kalender#event-anmelden",
         "label": "Zur Anleitung"
       }
+    },
+    {
+      "id": "event-begleitung-link",
+      "frage": "Wie kommt meine Begleitung auf die Event-Seite?",
+      "antwort": "Unter Dein Event erstellst du für sie einen persönlichen Link, kopierst ihn oder schickst ihn per Mail. Damit sieht sie nur dieses Event. Abstimmen kann sie, wenn sie den Link mit ihrem eigenen Konto verknüpft.",
+      "bereich": "events-kalender",
+      "rollen": [
+        "spieler",
+        "mitglied"
+      ],
+      "sichtbar_fuer": "alle"
     },
     {
       "id": "event-warteliste",
@@ -489,7 +500,7 @@
     {
       "id": "event-abstimmung",
       "frage": "Wie stimme ich bei einem Event ab?",
-      "antwort": "Öffne das Event, wähle unter Abstimmungen deine Antwort und tippe auf Abstimmen, ändern geht bis zur Frist. Abstimmen kann, wer angemeldet ist, nicht die Warteliste. Wie du gestimmt hast, sieht niemand.",
+      "antwort": "Öffne das Event, wähle unter Abstimmungen deine Antwort und tippe auf Abstimmen, ändern geht bis zur Frist. Abstimmen können Angemeldete und, wo es dabeisteht, Begleitpersonen mit Konto, nicht die Warteliste. Wie du gestimmt hast, sieht niemand.",
       "bereich": "events-kalender",
       "rollen": [
         "spieler",

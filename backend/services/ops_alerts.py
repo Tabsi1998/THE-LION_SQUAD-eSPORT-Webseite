@@ -594,6 +594,10 @@ async def purge_old_logs(db, *, now: datetime | None = None) -> dict:
         {"$set": {"display_name": "Teilnehmer", "note": None, "internal_note": None, "anonymized_at": current.isoformat()}},
     )
     removed["walk_in_names"] = int(getattr(result, "modified_count", 0) or 0)
+    # Begleitpersonen (#2615): dieselbe Frist, gezählt ab der Anmeldung und erst nach dem Event - dann bleibt nur die Zahl.
+    from services.event_companions import purge_expired as purge_companions
+
+    removed["companion_names"] = await purge_companions(db, cutoff, current.isoformat())
     from services.contact_retention import purge_expired
 
     removed["contact_messages"] = await purge_expired(db, done_days=settings["retention_days"]["contact_done"], spam_days=settings["retention_days"]["contact_spam"], now=current)

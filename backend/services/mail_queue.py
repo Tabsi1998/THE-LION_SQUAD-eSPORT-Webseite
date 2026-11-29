@@ -621,7 +621,8 @@ async def mail_queue_stats() -> dict:
 async def retry_failed_jobs() -> int:
     db = get_db()
     res = await db.mail_jobs.update_many(
-        {"status": "failed"},
+        # Geschwärzte Einladungen (#2615) enthalten den Link nicht mehr - sie gehen nicht noch einmal hinaus.
+        {"status": "failed", "redacted": {"$ne": True}},
         {"$set": {
             "status": "pending",
             "attempts": 0,
@@ -646,8 +647,25 @@ async def cleanup_sent_jobs(days: int = QUEUE_CLEANUP_SENT_DAYS) -> int:
 def _log_link(job: dict) -> dict:
     """Zu welcher Kontaktanfrage eine Log-Zeile gehört (#2131): läuft die Anfrage ab, geht genau ihre Zeile mit - auch wenn
     eine andere denselben Betreff trägt."""
-    contact_id = (job.get("meta") or {}).get("contact_id")
-    return {"contact_id": contact_id} if contact_id else {}
+    meta = job.get("meta") or {}
+    link = {"contact_id": meta["contact_id"]} if meta.get("contact_id") else {}
+    # Einladung einer Begleitperson (#2615): geht mit der Begleitung bzw. dem Event.
+    if meta.get("companion_id"):
+        link.update({"companion_id": meta["companion_id"], "companion_event_id": meta.get("companion_event_id")})
+    return link
+
+
+# Mails mit einem Zugangs-Token (#2615): nach dem endgültigen Versand bleibt der Text nicht in der Warteschlange stehen.
+REDACTED_HTML = "<p>[Inhalt nach dem Versand entfernt – er enthielt einen persönlichen Link.]</p>"
+
+
+REDACTED_RETRY = "Der Link ist aus Sicherheitsgründen entfernt – bitte neuen Link erzeugen."
+
+
+def _redacted(job: dict) -> dict:
+    """Geschwärzt wird beim endgültigen Ende des Jobs (gesendet, fehlgeschlagen, übersprungen). Ein geschwärzter Job
+    geht nie noch einmal hinaus - er enthielte nur den Platzhalter (``redacted``, Nachprüfung N1)."""
+    return {"html": REDACTED_HTML, "redacted": True} if (job.get("meta") or {}).get("redact_after_send") else {}
 
 
 async def _try_send_job(job: dict) -> None:
@@ -660,6 +678,7 @@ async def _try_send_job(job: dict) -> None:
                 "status": "skipped",
                 "last_error": "Versand deaktiviert",
                 "updated_at": now_utc().isoformat(),
+                **_redacted(job),
             }},
         )
         return
@@ -673,6 +692,7 @@ async def _try_send_job(job: dict) -> None:
                 "message_id": msg_id,
                 "sent_at": now_utc().isoformat(),
                 "updated_at": now_utc().isoformat(),
+                **_redacted(job),
             }, "$inc": {"attempts": 1}},
         )
         # mirror to email_logs for backwards compat
@@ -700,6 +720,7 @@ async def _try_send_job(job: dict) -> None:
                     "status": "failed",
                     "last_error": str(exc)[:500],
                     "updated_at": now_utc().isoformat(),
+                    **_redacted(job),
                 }, "$inc": {"attempts": 1}},
             )
             await db.email_logs.insert_one({

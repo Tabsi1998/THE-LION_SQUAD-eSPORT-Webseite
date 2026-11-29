@@ -4,6 +4,7 @@ import { clearOfflineCard, offlineCardOwner } from "@/lib/memberCardOffline";
 import { forgetWebPush } from "@/lib/webPush";
 import { clearMomentMarks } from "@/lib/momentMarks";
 import { gemeinsamKonto } from "@/lib/gemeinsamLaden";
+import { forgetAllAccess } from "@/lib/eventAccess";
 import { createContext, useContext, useEffect, useState, useCallback } from "react";
 import { api, formatApiError } from "@/lib/api";
 import { normalizeApiPath } from "@/lib/apiInvalidation";
@@ -165,6 +166,8 @@ export function AuthProvider({ children }) {
     clearOfflineCard();
     // Saisonende-Moment (#1639): Geräte-Schlüssel und Fertig-Marken gehören der Person - weg mit dem Konto.
     clearMomentMarks();
+    // Persönliche Links von Begleitpersonen (#2615): die nächste Person im Tab sieht nicht die Sicht der Begleitung.
+    forgetAllAccess();
     // Browser-Benachrichtigungen (#1163): dieser Browser bekommt nach dem Abmelden nichts mehr - der Server löscht seine Seite mit.
     void forgetWebPush();
   };

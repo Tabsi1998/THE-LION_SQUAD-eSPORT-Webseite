@@ -65,3 +65,9 @@ test("„1 Platz frei“: nur mit Warteliste und freiem Platz, wer zuerst da war
   expect(waitlistHint(rows.slice(2), 5)).toBeNull();
   expect(waitlistHint(rows, null)).toMatchObject({ free: null, fits: true, text: "Keine Platzgrenze mehr · 2 auf der Warteliste" });
 });
+
+test("Begleitpersonen mit Namen (#2615): für den Einlass gleich, wer mitkommt", () => {
+  expect(companionsText({ companion_count: 2, companions: [{ id: "c1", name: "Gast Anna" }, { id: "c2", name: "Gast Ben" }] }))
+    .toBe("+2 Begleitpersonen: Gast Anna, Gast Ben");
+  expect(companionsText({ companion_count: 1, companions: [] })).toBe("+1 Begleitperson");
+});

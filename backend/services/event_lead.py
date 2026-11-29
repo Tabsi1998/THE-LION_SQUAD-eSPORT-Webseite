@@ -7,7 +7,8 @@ Begleitpersonen und Status. So gilt dort jede Prüfung (Plätze, Preis, Belohnun
 
 Datenschutz: eine Zeile trägt nur, was an der Tür und für die Leitung nötig ist - keine ganze Mail-Adresse (gekürzt
 wie in der Mail-Warteschlange, #1418), keine Konto-Kennung, kein Geld. Die eingeschränkte Zeile (``full=False``) ist
-für den Einlass-Helfer (#1375) gedacht: nur Name, Status, Plätze und Begleitpersonen.
+für den Einlass-Helfer (#1375) gedacht: nur Name, Status, Plätze und Begleitpersonen. Begleitpersonen mit Namen
+(#2615) stehen in beiden Zeilen nur mit Namen - ihre Mail-Adresse zeigt die Liste nie.
 
 „Nachricht an alle“: geht an die Angemeldeten (angemeldet oder eingecheckt) - je Person einmal, als Benachrichtigung
 (Postfach, Push, Discord nach Einstellung) und als Mail über die Warteschlange, wenn die Person Mails zu
@@ -28,6 +29,7 @@ from pymongo.errors import DuplicateKeyError
 
 from models import new_id, now_utc
 from services.csv_safe import safe_cell
+from services.event_companions import companions_of, is_named, names as companion_names
 from services.event_registration import SEAT_BUSY, SEAT_WAIT_SECONDS, RegistrationError, seat_resource, seats, summary, validated_companion_count
 from services.log_safe import log_safe, mask_addresses
 from services.mutation_lock import MutationLockBusy, mutation_lock
@@ -78,6 +80,9 @@ def registration_row(registration: dict, *, full: bool = True) -> dict:
         "companion_count": max(0, int(registration.get("companion_count") or 0)),
         "seat_count": seats(registration),
     }
+    if is_named(registration):
+        # Für den Einlass (#2615): wer mitkommt, nur mit Namen.
+        row["companions"] = companion_names(registration)
     if full:
         email = str(registration.get("email") or "")
         # Notizen stehen nicht in der Liste (Codex-Prüfung #1517): nur der Merker; den Text holt die Detailansicht je Person.
@@ -97,11 +102,19 @@ async def registration_detail(db, event: dict, registration_id: str) -> dict:
     registration = await db.event_registrations.find_one(
         {"id": registration_id, "event_id": event["id"]},
         {"_id": 0, "id": 1, "display_name": 1, "status": 1, "companion_count": 1, "seat_count": 1, "email": 1, "note": 1,
-         "internal_note": 1, "walk_in": 1, "created_at": 1, "updated_at": 1},
+         "internal_note": 1, "walk_in": 1, "created_at": 1, "updated_at": 1, "companions": 1},
     )
     if not registration:
         raise LeadError(404, "Anmeldung nicht gefunden")
-    return {**registration_row(registration), "note": registration.get("note"), "internal_note": registration.get("internal_note")}
+    detail = {**registration_row(registration), "note": registration.get("note"), "internal_note": registration.get("internal_note")}
+    if is_named(registration):
+        # Die Detailansicht je Person (#2615): dazu, ob die Begleitung ihr Konto verknüpft hat und einen Link hat - die
+        # Mail-Adresse nur gekürzt.
+        detail["companions"] = [{"id": item["id"], "name": item.get("name") or "Begleitung", "account_linked": bool(item.get("user_id")),
+                                 "has_link": bool(item.get("link_id")),
+                                 "email_masked": mask_addresses(item["email"]) if "@" in str(item.get("email") or "") else ""}
+                                for item in companions_of(registration)]
+    return detail
 
 
 def counts(registrations: list[dict], max_participants: int | None = None) -> dict:
@@ -134,7 +147,8 @@ async def _registrations(db, event: dict) -> list[dict]:
     return await db.event_registrations.find(
         {"event_id": event["id"]},
         {"_id": 0, "id": 1, "user_id": 1, "display_name": 1, "status": 1, "companion_count": 1, "seat_count": 1,
-         "email": 1, "note": 1, "internal_note": 1, "walk_in": 1, "created_at": 1, "updated_at": 1},
+         "email": 1, "note": 1, "internal_note": 1, "walk_in": 1, "created_at": 1, "updated_at": 1,
+         "companions.id": 1, "companions.name": 1, "companions.user_id": 1},
     ).to_list(5000)
 
 
@@ -277,7 +291,7 @@ async def delete_walk_in(db, event: dict, me: dict, registration_id: str) -> dic
     return {"ok": True}
 
 
-CSV_HEADER = ("Name", "Status", "Plätze", "Begleitpersonen", "Angemeldet am")
+CSV_HEADER = ("Name", "Status", "Plätze", "Begleitpersonen", "Begleitung (Namen)", "Angemeldet am")
 CSV_STATUS = {"registered": "Angemeldet", "checked_in": "Da", "waitlist": "Warteliste", "no_show": "Nicht erschienen", "cancelled": "Storniert"}
 VIENNA = ZoneInfo("Europe/Vienna")
 
@@ -292,7 +306,7 @@ def _vienna_text(value) -> str:
 
 async def export_csv(db, event: dict, me: dict, *, filter_key: str = "all") -> str:
     """Die Teilnehmerliste als CSV (#2127, EV16): nur Name, Status und Plätze - keine Mail-Adresse, keine Notiz, kein
-    Geld. Wie die Seite nach Namen sortiert; eine Zelle wird nie zur Formel. Jeder Abruf steht im Protokoll."""
+    Geld. Begleitpersonen mit Namen (#2615) stehen in einer eigenen Spalte, nur mit Namen. Wie die Seite nach Namen sortiert; eine Zelle wird nie zur Formel. Jeder Abruf steht im Protokoll."""
     if filter_key not in FILTER_STATUSES:
         raise LeadError(400, "Unbekannter Filter.")
     statuses = FILTER_STATUSES[filter_key]
@@ -303,7 +317,8 @@ async def export_csv(db, event: dict, me: dict, *, filter_key: str = "all") -> s
     for row in rows:
         writer.writerow([safe_cell(value) for value in (
             row.get("display_name") or "Teilnehmer", CSV_STATUS.get(row.get("status"), row.get("status")), seats(row),
-            max(0, int(row.get("companion_count") or 0)), _vienna_text(row.get("created_at")),
+            max(0, int(row.get("companion_count") or 0)), ", ".join(item["name"] for item in companion_names(row)),
+            _vienna_text(row.get("created_at")),
         )])
     await db.audit_logs.insert_one({
         "id": new_id(), "action": "event.registrations.export", "target_id": event["id"], "actor_id": me["id"],

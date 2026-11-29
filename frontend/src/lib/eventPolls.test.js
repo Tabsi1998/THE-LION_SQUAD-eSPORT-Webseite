@@ -39,3 +39,9 @@ test("Auswahl: eine Antwort ersetzt, mehrere schalten bis zur Grenze", () => {
   expect(chosenOf({ rights: [{ choices: ["b"] }] })).toEqual(["b"]);
   expect(chosenOf({ rights: [] })).toEqual([]);
 });
+
+test("Begleitpersonen (#2615): die Regel nennt sie nur, wenn sie mit abstimmen", () => {
+  expect(pollRuleText({ max_choices: 1, results_visibility: "live", voters: "with_companions" }))
+    .toBe("Eine Antwort · Ergebnis sofort sichtbar · Auch Begleitpersonen stimmen ab");
+  expect(pollRuleText({ max_choices: 1, results_visibility: "live", voters: "registered" })).toBe("Eine Antwort · Ergebnis sofort sichtbar");
+});

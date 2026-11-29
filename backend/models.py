@@ -968,11 +968,22 @@ class EventUpdate(BaseModel):
 EventRegistrationStatus =Literal["registered", "waitlist", "checked_in", "cancelled", "no_show"]
 
 
+class EventCompanionIn(BaseModel):
+    """Eine Begleitperson mit Namen (#2615): Name Pflicht, E-Mail freiwillig. ``id`` nennt eine schon eingetragene
+    Begleitung (beim Ändern) - ein Konto verknüpft nur die Begleitung selbst über ihren Link."""
+    model_config = ConfigDict(extra="forbid")
+    id: Optional[str] = Field(default=None, max_length=64)
+    name: str = Field(default="", max_length=200)
+    email: Optional[str] = Field(default=None, max_length=320)
+
+
 class EventRegistrationCreate(BaseModel):
     companion_count: int = Field(0, ge=0, le=20)
     note: Optional[str] = Field(default=None, max_length=500)
     # Gewählte optionale Kostenpositionen (#318); Pflichtpositionen zählen immer.
     selected_positions: List[str] = []
+    # Begleitpersonen mit Namen (#2615): ohne Liste bleibt es bei der Zahl; mit Liste ist die Zahl ihre Länge.
+    companions: Optional[List[EventCompanionIn]] = Field(default=None, max_length=20)
 
 
 class EventPlayAlongCreate(BaseModel):
@@ -990,6 +1001,17 @@ class EventRegistrationSelfUpdate(BaseModel):
     model_config = ConfigDict(extra="forbid")
     companion_count: Optional[int] = Field(default=None, ge=0, le=20)
     note: Optional[str] = Field(default=None, max_length=500)
+    # Begleitpersonen mit Namen (#2615): die ganze Liste - fehlt eine, ist sie entfernt.
+    companions: Optional[List[EventCompanionIn]] = Field(default=None, max_length=20)
+
+
+class EventCompanionLinkCreate(BaseModel):
+    """Den persönlichen Link einer Begleitperson erzeugen (#2615) - ein neuer ersetzt den alten. Eine Mail geht nur,
+    wenn die anmeldende Person sie hier ausdrücklich auslöst."""
+    model_config = ConfigDict(extra="forbid")
+    send_mail: bool = False
+    # Ist die Begleitung mit einem Konto verknüpft, gilt der neue Link sonst nur mit diesem Konto (Review 3).
+    unlink_account: bool = False
 
 
 class EventRegistrationUpdate(BaseModel):

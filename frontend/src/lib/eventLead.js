@@ -108,7 +108,10 @@ export function seatsText(counts) {
 export function companionsText(row) {
   const count = Number(row?.companion_count) || 0;
   if (!count) return "";
-  return count === 1 ? "+1 Begleitperson" : `+${count} Begleitpersonen`;
+  // Mit Namen (#2615): für den Einlass gleich, wer mitkommt.
+  const names = Array.isArray(row?.companions) ? row.companions.map((item) => item?.name).filter(Boolean).join(", ") : "";
+  const label = count === 1 ? "+1 Begleitperson" : `+${count} Begleitpersonen`;
+  return names ? `${label}: ${names}` : label;
 }
 
 /** Die Vorschau unter dem Text: wer es bekommt und wie. */

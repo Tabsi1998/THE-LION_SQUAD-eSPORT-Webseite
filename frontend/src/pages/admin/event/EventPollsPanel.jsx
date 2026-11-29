@@ -24,7 +24,7 @@ export function clip(text, max = LABEL_MAX) {
 
 export function emptyPollForm() {
   return { question: "", options: [{ code: "", label: "" }, { code: "", label: "" }], multiple: false, max_choices: 2, closes_at: "",
-    results_visibility: "live", notify: false };
+    results_visibility: "live", voters: "registered", notify: false };
 }
 
 /** Eine Abstimmung über die Ort-Pläne: je Plan eine Antwort, der Code ist der Schlüssel des Plans. */
@@ -36,7 +36,7 @@ export function pollFormFromPlans(plans) {
 export function pollFormFromPoll(poll) {
   return { question: poll.question || "", options: (poll.options || []).map((option) => ({ ...option })), multiple: Number(poll.max_choices) > 1,
     max_choices: Math.max(2, Number(poll.max_choices) || 2), closes_at: toDateTimeLocalInput(poll.closes_at),
-    results_visibility: poll.results_visibility || "live", notify: false };
+    results_visibility: poll.results_visibility || "live", voters: poll.voters || "registered", notify: false };
 }
 
 export function pollFormError(form) {
@@ -58,6 +58,8 @@ export function formToPoll(form, { create = false } = {}) {
     max_choices: form.multiple ? Number(form.max_choices) : 1,
     closes_at: form.closes_at || null,
     results_visibility: form.results_visibility,
+    // Wer abstimmt (#2615): nur Angemeldete oder auch ihre Begleitpersonen.
+    voters: form.voters || "registered",
   };
   normalizeDateTimeFields(payload, ["closes_at"]);
   if (create) payload.notify = Boolean(form.notify);
@@ -104,6 +106,13 @@ function PollForm({ initial, onCancel, onSubmit, busy, create, canNotify, closed
             <option value="live">Sofort (Stand läuft mit)</option>
             <option value="after_close">Erst nach der Frist bzw. dem Ende</option>
           </select>
+        </label>
+        <label className="block tls-type-small md:col-span-2"><span className={label}>Wer stimmt ab</span>
+          <select value={form.voters || "registered"} onChange={(ev) => set({ voters: ev.target.value })} disabled={closed} className={`${input} disabled:opacity-40`} data-testid="event-poll-voters">
+            <option value="registered">Nur die Angemeldeten</option>
+            <option value="with_companions">Angemeldete und ihre Begleitpersonen</option>
+          </select>
+          <span className="mt-1 block tls-type-small text-quiet" data-testid="event-poll-voters-hint">Begleitpersonen mit Namen stimmen über ihren persönlichen Link oder ihr verknüpftes Konto ab – je Person eine Stimme.</span>
         </label>
       </div>
       <div className="flex flex-wrap items-center gap-x-6 gap-y-2">
