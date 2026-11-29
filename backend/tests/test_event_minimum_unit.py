@@ -1,9 +1,9 @@
-"""Mindestanzahl (#2614): die Wörter des Servers - Datum wie auf der Website, Vorschlag für den Grund der Absage.
+"""Mindestanzahl (#2614): die Wörter des Servers - Vorschlag für den Grund der Absage und Hinweis an die Leitung.
 
-Das Datum folgt derselben Schreibweise wie die Website (docs/date-cases.json, „Fr 18. Dezember · 18:00“) - ohne „heute“ und
-„morgen“, denn ein Grund bleibt stehen und wird später gelesen.
+Das Datum kommt aus der einen Server-Hilfe (``services.date_text.format_moment``, #1307): „Fr 18. Dezember · 18:00“, ohne
+„heute“ und „morgen“, denn Grund und Hinweis bleiben stehen und werden später gelesen. Die Fälle der Hilfe selbst prüft
+``test_date_text_unit.py``.
 """
-import json
 import pathlib
 import sys
 from datetime import datetime, timezone
@@ -14,21 +14,36 @@ sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[1]))
 
 from services import event_minimum  # noqa: E402
 
-CASES = json.loads((pathlib.Path(__file__).resolve().parents[2] / "docs" / "date-cases.json").read_text(encoding="utf-8"))
-NOW = datetime.fromisoformat(CASES["now"].replace("Z", "+00:00"))
+
+@pytest.mark.asyncio
+async def test_the_lead_notice_names_the_deadline_in_the_fixed_form(monkeypatch):
+    """Auch am Tag der Frist steht der Tag da, nicht „heute“ - die Benachrichtigung wird später gelesen."""
+    from services import user_notifications
+
+    sent = []
+
+    async def capture(user_id, title, body, **kwargs):
+        sent.append(body)
+        return {"id": "n1"}
+
+    async def leads(_db):
+        return ["lead-1"]
+
+    monkeypatch.setattr(user_notifications, "create_user_notification", capture)
+    monkeypatch.setattr(event_minimum, "_lead_ids", leads)
+    state = {"count": 8, "have": 5, "deadline": "2026-12-18T17:00:00+00:00", "count_companions": True, "public": True}
+    told, complete = await event_minimum._tell_leads(None, {"id": "ev-1", "name": "Silvester"}, state,
+                                                     datetime(2026, 12, 18, 17, 5, tzinfo=timezone.utc))
+    assert (told, complete) == (1, True)
+    assert sent[0].startswith("Silvester: Bis Fr 18. Dezember · 18:00 sind 5 von mindestens 8 Personen angemeldet.")
 
 
-@pytest.mark.parametrize("case", [case for case in CASES["when"]
-                                  if case.get("time", True) and not case["expected"].startswith(("heute", "morgen"))],
-                         ids=lambda case: case["note"])
-def test_deadline_text_writes_dates_like_the_website(case):
-    now = datetime.fromisoformat(case.get("now", CASES["now"]).replace("Z", "+00:00"))
-    assert event_minimum.deadline_text(case["value"], now=now) == case["expected"]
-
-
-def test_deadline_text_never_says_today_or_tomorrow():
-    assert event_minimum.deadline_text("2026-05-20T16:00:00Z", now=NOW) == "Mi 20. Mai · 18:00"
-    assert event_minimum.deadline_text("2026-05-21T16:00:00Z", now=NOW) == "Do 21. Mai · 18:00"
+def test_proposal_never_says_today():
+    state = {"count": 8, "have": 5, "deadline": "2026-12-18T17:00:00+00:00", "count_companions": True, "public": True}
+    same_day = datetime(2026, 12, 18, 17, 30, tzinfo=timezone.utc)
+    assert "heute" not in event_minimum.proposal(state, now=same_day)
+    # Im nächsten Jahr gelesen, steht das Jahr dabei - wie überall in der festen Form.
+    assert "Fr 18. Dezember 2026 · 18:00" in event_minimum.proposal(state, now=datetime(2027, 1, 2, tzinfo=timezone.utc))
 
 
 def test_proposal_names_the_numbers_and_the_deadline():

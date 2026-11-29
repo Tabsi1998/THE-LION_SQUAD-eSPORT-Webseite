@@ -18,10 +18,10 @@ Ein Event findet nur statt, wenn bis zu einer Frist genug dabei sind - die Verwa
 from __future__ import annotations
 
 import logging
-from datetime import datetime, timedelta
-from zoneinfo import ZoneInfo
+from datetime import timedelta
 
 from models import new_id, now_utc
+from services.date_text import format_moment
 from services.log_safe import log_safe
 from services.public_phase import parse_dt
 
@@ -51,8 +51,6 @@ DEADLINE_GAP = timedelta(hours=1)
 DEADLINE_TOO_LATE = "Die Frist für die Mindestzahl muss mindestens 1 Stunde vor dem Beginn des Events liegen."
 # Vorschlag ohne Zahlen, wenn die Event-Seite den Stand nicht zeigt - der Grund steht öffentlich auf der Seite.
 PROPOSAL_HIDDEN = "Zu wenige Anmeldungen bis zur Frist."
-WEEKDAYS = ("Mo", "Di", "Mi", "Do", "Fr", "Sa", "So")
-MONTHS = ("Jänner", "Februar", "März", "April", "Mai", "Juni", "Juli", "August", "September", "Oktober", "November", "Dezember")
 MORE_THAN_SEATS = "Die Mindestzahl ({count}) ist größer als die Plätze ({seats}) – so würde sie nie erreicht."
 
 
@@ -144,29 +142,13 @@ def unit(minimum: dict, count: int) -> str:
     return "Anmeldung" if count == 1 else "Anmeldungen"
 
 
-VIENNA = ZoneInfo("Europe/Vienna")
-
-
-def deadline_text(value, now=None) -> str:
-    """„Fr 18. Dezember · 18:00“ in Wiener Zeit - dieselbe Schreibweise wie die Website (``formatWhen``, docs/date-cases.json), das Jahr
-    nur, wenn es nicht das laufende ist. Ohne „heute“ und „morgen“: Ein Grund bleibt stehen und wird später gelesen. Ohne Zone gilt
-    Wiener Uhr (wie in docs/date-cases.json)."""
-    try:
-        moment = value if isinstance(value, datetime) else datetime.fromisoformat(str(value).replace("Z", "+00:00"))
-    except ValueError:
-        return ""
-    local = (moment if moment.tzinfo else moment.replace(tzinfo=VIENNA)).astimezone(VIENNA)
-    this_year = (now or now_utc()).astimezone(VIENNA).year
-    year = f" {local.year}" if local.year != this_year else ""
-    return f"{WEEKDAYS[local.weekday()]} {local.day}. {MONTHS[local.month - 1]}{year} · {local.strftime('%H:%M')}"
-
-
 def proposal(minimum: dict, now=None) -> str:
     """Der vorgeschlagene Grund für die Absage - die Verwaltung kann ihn ändern. Zeigt die Event-Seite den Stand nicht, bleiben die Zahlen
-    draußen: Der Grund steht nach der Absage öffentlich auf der Seite."""
+    draußen: Der Grund steht nach der Absage öffentlich auf der Seite. Das Datum in der festen Form ohne „heute“/„morgen“
+    (``format_moment``, #1307): Ein Grund bleibt stehen und wird später gelesen."""
     if minimum.get("public") is False:
         return PROPOSAL_HIDDEN
-    return (f"Zu wenige Anmeldungen: Bis {deadline_text(minimum['deadline'], now)} waren {minimum['have']} von mindestens "
+    return (f"Zu wenige Anmeldungen: Bis {format_moment(minimum['deadline'], now=now or now_utc())} waren {minimum['have']} von mindestens "
             f"{minimum['count']} {unit(minimum, minimum['count'])} dabei.")
 
 
@@ -184,7 +166,7 @@ async def _tell_leads(db, event: dict, state: dict, now=None) -> tuple[int, bool
     from services import user_notifications
 
     name = event.get("name") or "Event"
-    text = (f"{name}: Bis {deadline_text(state['deadline'], now)} sind {state['have']} von mindestens {state['count']} "
+    text = (f"{name}: Bis {format_moment(state['deadline'], now=now or now_utc())} sind {state['have']} von mindestens {state['count']} "
             f"{unit(state, state['count'])} angemeldet. Das Event wird nicht von selbst abgesagt – du entscheidest. "
             "Vorschlag: absagen, mit Grund und Nachricht an alle Angemeldeten (Verwaltung → Event → Mindestanzahl).")
     told, complete = 0, True
