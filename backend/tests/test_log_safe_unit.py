@@ -35,3 +35,28 @@ def test_mask_addresses_also_masks_url_encoded_at_signs():
     for raw in ("paula%40example.test", "paula%2540example.test", "paula%252540example.test", "paula%40EXAMPLE.test"):
         out = mask_addresses(f"an {raw}")
         assert "paula" not in out and "p***@" in out, out
+
+def test_terminal_and_tv_keys_never_reach_the_access_log():
+    """Getränke-Strichliste (#2616): der Terminal-Schlüssel darf Striche setzen - im Zugriffsprotokoll nur „***“. Die
+    Anzeige-Schlüssel der TV-Tafeln gleich mit; andere Parameter und fremde Adressen bleiben stehen."""
+    from services.log_safe import SecretPathFilter, redact_secret_paths
+
+    cases = {
+        "GET /api/events/e1/tally/terminal?key=GEHEIM HTTP/1.1": "GET /api/events/e1/tally/terminal?key=*** HTTP/1.1",
+        "/api/events/e1/tally/terminal/guests/r:abc?key=GEHEIM": "/api/events/e1/tally/terminal/guests/r:abc?key=***",
+        "/api/events/e1/tally/terminal/marks/m1/revoke?key=GEHEIM": "/api/events/e1/tally/terminal/marks/m1/revoke?key=***",
+        "/display/event/e1/strichliste?key=GEHEIM&x=1": "/display/event/e1/strichliste?key=***&x=1",
+        "/api/events/e1/display?%6Bey=GEHEIM": "/api/events/e1/display?%6Bey=***",
+        "/api/tournaments/t1/bracket/display?key=GEHEIM&table=1": "/api/tournaments/t1/bracket/display?key=***&table=1",
+        "/api/tournaments/t1/live-queue?key=GEHEIM": "/api/tournaments/t1/live-queue?key=***",
+        "/api/stations?event_id=e1&key=GEHEIM": "/api/stations?event_id=e1&key=***",
+        "/api/matches/m1/veto?key=GEHEIM": "/api/matches/m1/veto?key=***",
+        "/display/bracket/t1/station/s1?key=GEHEIM": "/display/bracket/t1/station/s1?key=***",
+    }
+    for raw, expected in cases.items():
+        assert redact_secret_paths(raw) == expected, raw
+    # Nur diese Adressen: anderswo heißt ein Parameter „key“ etwas anderes.
+    assert redact_secret_paths("/api/settings?key=theme") == "/api/settings?key=theme"
+    record = logging.LogRecord("uvicorn.access", logging.INFO, "", 0, '%s - "%s %s"', ("1.2.3.4", "GET", "/api/events/e1/tally/terminal?key=GEHEIM"), None)
+    SecretPathFilter().filter(record)
+    assert "GEHEIM" not in record.getMessage()
