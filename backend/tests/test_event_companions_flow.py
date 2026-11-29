@@ -6,7 +6,11 @@
 - Zugang: ein persönlicher Link (ein Zugangslink mit Zweck ``companion``) oder das Konto, das die Begleitung selbst
   verknüpft. Nur dieses Event; er endet mit dem Abmelden der anmeldenden Person, dem Entfernen der Begleitung oder einem
   neuen Link.
-- Abstimmen: je Abstimmung einstellbar (``voters``); eine Stimme je Begleitperson, über Konto oder Link.
+- Abstimmen: je Abstimmung einstellbar (``voters``); eine Stimme je Begleitperson, nur mit eigenem, verknüpftem Konto
+  (Entscheidung 29.11.2026). Ein Konto stimmt je Event genau einmal.
+- Review-Proben P1-P10 (Spam über die Einladung, Konto in zwei Anmeldungen, übernommene Begleitung, Abmelden, Umstellen
+  nach Stimmen, Sperre beim Entfernen, Auskunft, Ablauf und Token, Mail-Reste, Begleitung an der Tür) stehen als eigene
+  Tests weiter unten.
 - Datenschutz: Namen und Mail sieht nur die Verwaltung und die anmeldende Person - nie die öffentliche Seite, nie das
   Protokoll. Löschung mit dem Event, mit dem Konto der anmeldenden Person und nach der Frist; die Auskunft nimmt sie mit.
 
@@ -391,27 +395,49 @@ async def test_a_mail_goes_only_when_the_registrant_asks(flow):
 
 
 # --------------------------------------------------------------------------- Abstimmen
+# Entscheidung 29.11.2026: Begleit-Stimmen zählen nur mit eigenem, verknüpftem Konto. Über den Link allein sieht die
+# Begleitung das Event, stimmt aber nicht ab (Review 5: keine erfundenen Namen mit Stimmen, keine zweite Stimme eines
+# Mitglieds über einen fremden Link). Ein Konto stimmt je Event genau einmal.
+
+async def claim_as(flow, event, token, name):
+    account = await person(flow, name)
+    flow.act_as(account)
+    done = await flow.post(f"/api/events/{event['id']}/companion/account", params={"access": token})
+    assert done.status_code == 200, done.text
+    return account
+
+
+async def admin_poll(flow, leitung, event, poll):
+    flow.act_as(leitung)
+    return next(item for item in (await flow.get(f"/api/admin/events/{event['id']}/polls")).json() if item["id"] == poll["id"])
+
+
 @pytest.mark.asyncio
-async def test_companions_vote_only_where_the_poll_allows_it(flow):
+async def test_companions_vote_only_with_their_own_account(flow):
     leitung, event, people = await setup(flow)
     data = await paula_with_guests(flow, event, people["paula"])
     token, _ = await link_for(flow, event, people["paula"], data["companions"][0]["id"])
     members_only = await create_poll(flow, leitung, event)
     with_guests = await create_poll(flow, leitung, event, voters="with_companions", question="Garage oder Garten?")
-    assert members_only["eligible_count"] == 1 and with_guests["eligible_count"] == 3
-    refused = await vote(flow, event, members_only, [members_only["options"][0]["code"]], token=token)
-    assert refused.status_code == 403 and "Angemeldeten selbst" in refused.json()["detail"]
+    assert members_only["eligible_count"] == 1 and with_guests["eligible_count"] == 1
     code = with_guests["options"][1]["code"]
-    accepted = await vote(flow, event, with_guests, [code], token=token)
+    # Nur mit dem Link: sehen ja, abstimmen nein - mit freundlichem Satz.
+    refused = await vote(flow, event, with_guests, [code], token=token)
+    assert refused.status_code == 403 and "verknüpfe deinen Link mit deinem Konto" in refused.json()["detail"]
+    shown = next(item for item in (await as_link(flow, event, token)).json()["polls"] if item["id"] == with_guests["id"])
+    assert shown["can_vote"] is False and shown["reason"] == "companion_needs_account"
+    anna = await claim_as(flow, event, token, "anna")
+    assert (await admin_poll(flow, leitung, event, with_guests))["eligible_count"] == 2
+    refused = await vote(flow, event, members_only, [members_only["options"][0]["code"]], user=anna)
+    assert refused.status_code == 403 and "Angemeldeten selbst" in refused.json()["detail"]
+    accepted = await vote(flow, event, with_guests, [code], user=anna)
     assert accepted.status_code == 200, accepted.text
     assert accepted.json()["rights"][0]["for"] == "companion" and accepted.json()["rights"][0]["state"] == "used"
-    changed = await vote(flow, event, with_guests, [with_guests["options"][0]["code"]], token=token)
+    changed = await vote(flow, event, with_guests, [with_guests["options"][0]["code"]], user=anna)
     assert changed.status_code == 200
     rows = await flow.db.event_poll_votes.find({"poll_id": with_guests["id"]}, {"_id": 0}).to_list(10)
-    assert len(rows) == 1 and rows[0]["voter_key"] == f"companion:{data['companions'][0]['id']}" and rows[0]["user_id"] is None
-    flow.act_as(leitung)
-    admin = (await flow.get(f"/api/admin/events/{event['id']}/polls")).json()
-    guests = next(item for item in admin if item["id"] == with_guests["id"])
+    assert len(rows) == 1 and rows[0]["voter_key"] == f"companion:{data['companions'][0]['id']}" and rows[0]["user_id"] == anna["id"]
+    guests = await admin_poll(flow, leitung, event, with_guests)
     assert guests["voters_count"] == 1 and guests["result"]["valid"] == 1
     # Ohne Link und ohne Konto: 401 wie bisher; ein fremder Link: 403.
     assert (await vote(flow, event, with_guests, [code])).status_code == 401
@@ -419,34 +445,54 @@ async def test_companions_vote_only_where_the_poll_allows_it(flow):
 
 
 @pytest.mark.asyncio
+async def test_review_p3_p4_links_alone_give_no_extra_votes(flow):
+    """P3: Paula stimmt über die Links ihrer Begleitungen nicht mit ab. P4: Ein Mitglied stimmt über einen fremden
+    Begleit-Link kein zweites Mal ab."""
+    leitung, event, people = await setup(flow)
+    data = await paula_with_guests(flow, event, people["paula"])
+    assert (await register(flow, event, people["max"])).status_code == 200
+    anna_token, _ = await link_for(flow, event, people["paula"], data["companions"][0]["id"])
+    ben_token, _ = await link_for(flow, event, people["paula"], data["companions"][1]["id"])
+    poll = await create_poll(flow, leitung, event, voters="with_companions")
+    code = poll["options"][0]["code"]
+    for token in (anna_token, ben_token):
+        assert (await vote(flow, event, poll, [code], token=token)).status_code == 403
+    assert (await vote(flow, event, poll, [code], user=people["max"])).status_code == 200
+    again = await vote(flow, event, poll, [code], user=people["max"], token=ben_token)
+    assert again.status_code == 200 and again.json()["rights"][0]["for"] == "self"
+    result = (await admin_poll(flow, leitung, event, poll))["result"]
+    assert result["valid"] == 1
+
+
+@pytest.mark.asyncio
 async def test_parallel_votes_of_one_companion_are_one_vote(flow):
     leitung, event, people = await setup(flow)
     data = await paula_with_guests(flow, event, people["paula"])
     token, _ = await link_for(flow, event, people["paula"], data["companions"][0]["id"])
+    anna = await claim_as(flow, event, token, "anna")
     poll = await create_poll(flow, leitung, event, voters="with_companions")
     codes = [option["code"] for option in poll["options"]]
-    results = await asyncio.gather(*(vote(flow, event, poll, [codes[index % 2]], token=token) for index in range(4)))
+    results = await asyncio.gather(*(vote(flow, event, poll, [codes[index % 2]], user=anna) for index in range(4)))
     assert all(response.status_code in (200, 409) for response in results)
     assert await flow.db.event_poll_votes.count_documents({"poll_id": poll["id"]}) == 1
 
 
 @pytest.mark.asyncio
-async def test_a_removed_or_cancelled_companion_stops_counting(flow):
+async def test_a_removed_companion_stops_counting(flow):
     leitung, event, people = await setup(flow)
     data = await paula_with_guests(flow, event, people["paula"])
     anna, ben = data["companions"]
-    anna_token, _ = await link_for(flow, event, people["paula"], anna["id"])
-    ben_token, _ = await link_for(flow, event, people["paula"], ben["id"])
+    anna_account = await claim_as(flow, event, (await link_for(flow, event, people["paula"], anna["id"]))[0], "anna")
+    ben_account = await claim_as(flow, event, (await link_for(flow, event, people["paula"], ben["id"]))[0], "ben")
     poll = await create_poll(flow, leitung, event, voters="with_companions")
     code = poll["options"][0]["code"]
-    assert (await vote(flow, event, poll, [code], token=anna_token)).status_code == 200
-    assert (await vote(flow, event, poll, [code], token=ben_token)).status_code == 200
+    assert (await vote(flow, event, poll, [code], user=anna_account)).status_code == 200
+    assert (await vote(flow, event, poll, [code], user=ben_account)).status_code == 200
     flow.act_as(people["paula"])
     await flow.patch(f"/api/events/{event['id']}/registrations/me", json={"companions": [{"id": anna["id"], "name": anna["name"]}]})
     assert await flow.db.event_poll_votes.count_documents({"voter_key": f"companion:{ben['id']}"}) == 0
-    assert (await vote(flow, event, poll, [code], token=ben_token)).status_code == 403
-    flow.act_as(leitung)
-    admin = next(item for item in (await flow.get(f"/api/admin/events/{event['id']}/polls")).json() if item["id"] == poll["id"])
+    assert (await vote(flow, event, poll, [code], user=ben_account)).status_code == 403
+    admin = await admin_poll(flow, leitung, event, poll)
     assert admin["voters_count"] == 1 and admin["eligible_count"] == 2
 
 
@@ -459,26 +505,55 @@ async def test_a_waitlisted_registration_gives_no_vote_to_its_companions(flow):
     token, _ = await link_for(flow, event, people["paula"], data["companions"][0]["id"])
     poll = await create_poll(flow, leitung, event, voters="with_companions")
     assert (await as_link(flow, event, token)).status_code == 200
-    refused = await vote(flow, event, poll, [poll["options"][0]["code"]], token=token)
+    anna = await claim_as(flow, event, token, "anna")
+    refused = await vote(flow, event, poll, [poll["options"][0]["code"]], user=anna)
     assert refused.status_code == 403 and "Warteliste" in refused.json()["detail"]
 
 
 @pytest.mark.asyncio
-async def test_a_linked_account_votes_without_the_link_and_only_once(flow):
+async def test_review_p9_one_account_one_vote_across_registrations(flow):
+    """P9: X verknüpft bei Paula, Paula meldet sich ab, X verknüpft bei Max. X sieht das Event ohne Link (der tote Link
+    aus Paulas Anmeldung verdeckt nichts), und wird Paula wieder aktiviert, zählt X trotzdem nur einmal."""
     leitung, event, people = await setup(flow)
-    data = await paula_with_guests(flow, event, people["paula"])
-    token, _ = await link_for(flow, event, people["paula"], data["companions"][0]["id"])
+    paula = await paula_with_guests(flow, event, people["paula"])
+    max_reg = (await register(flow, event, people["max"], [{"name": "Gast X"}])).json()
+    x = await claim_as(flow, event, (await link_for(flow, event, people["paula"], paula["companions"][0]["id"]))[0], "x")
+    flow.act_as(people["paula"])
+    cancelled = await flow.delete(f"/api/events/{event['id']}/registrations/me")
+    assert cancelled.status_code == 200
+    flow.act_as(x)
+    assert (await flow.get(f"/api/events/{event['slug']}")).status_code == 403
+    max_token, _ = await link_for(flow, event, people["max"], max_reg["companions"][0]["id"])
+    flow.act_as(x)
+    claim_as_again = await flow.post(f"/api/events/{event['id']}/companion/account", params={"access": max_token})
+    assert claim_as_again.status_code == 200, claim_as_again.text
+    flow.act_as(x)
+    assert (await flow.get(f"/api/events/{event['slug']}")).status_code == 200
+    flow.act_as(leitung)
+    back = await flow.patch(f"/api/events/{event['id']}/registrations/{paula['id']}", json={"status": "registered"})
+    assert back.status_code == 200, back.text
     poll = await create_poll(flow, leitung, event, voters="with_companions")
-    code = poll["options"][0]["code"]
-    assert (await vote(flow, event, poll, [code], token=token)).status_code == 200
-    anna = await person(flow, "anna")
-    flow.act_as(anna)
-    done = await flow.post(f"/api/events/{event['id']}/companion/account", params={"access": token})
-    assert done.status_code == 200
-    response = await vote(flow, event, poll, [poll["options"][1]["code"]], user=anna)
-    assert response.status_code == 200
-    rows = await flow.db.event_poll_votes.find({"poll_id": poll["id"]}, {"_id": 0}).to_list(10)
-    assert len(rows) == 1 and rows[0]["user_id"] == anna["id"] and rows[0]["choices"] == [poll["options"][1]["code"]]
+    assert poll["eligible_count"] == 3   # Paula, Max, X - X nur einmal
+    assert (await vote(flow, event, poll, [poll["options"][0]["code"]], user=x)).status_code == 200
+    assert (await vote(flow, event, poll, [poll["options"][1]["code"]], user=x)).status_code == 200
+    assert await flow.db.event_poll_votes.count_documents({"poll_id": poll["id"], "user_id": x["id"]}) == 1
+
+
+@pytest.mark.asyncio
+async def test_an_account_in_two_lists_counts_once(flow):
+    """Altbestand: dasselbe Konto als Begleitung in zwei laufenden Anmeldungen zählt bei der Abstimmung einmal."""
+    from services import event_polls
+
+    leitung, event, people = await setup(flow)
+    x = await person(flow, "x")
+    for name in ("paula", "max"):
+        await flow.db.event_registrations.insert_one({
+            "id": f"reg-{name}", "event_id": event["id"], "user_id": people[name]["id"], "status": "registered", "companion_count": 1,
+            "seat_count": 2, "companions": [{"id": f"c-{name}", "name": "Gast X", "user_id": x["id"], "link_id": None}],
+            "created_at": NOW.isoformat()})
+    voters = await event_polls.active_voters(flow.db, event["id"])
+    poll = {"voters": "with_companions"}
+    assert len(voters.keys(poll)) == 3
 
 
 @pytest.mark.asyncio
@@ -495,6 +570,276 @@ async def test_voters_setting_is_validated_and_frozen_after_the_end(flow):
     assert done.status_code == 200
     late = await flow.patch(f"/api/admin/events/{event['id']}/polls/{poll['id']}", json={"voters": "registered"})
     assert late.status_code == 409
+
+
+@pytest.mark.asyncio
+async def test_review_p6_voters_stays_once_someone_voted(flow):
+    leitung, event, people = await setup(flow)
+    assert (await register(flow, event, people["max"])).status_code == 200
+    poll = await create_poll(flow, leitung, event, voters="with_companions")
+    assert (await vote(flow, event, poll, [poll["options"][0]["code"]], user=people["max"])).status_code == 200
+    flow.act_as(leitung)
+    refused = await flow.patch(f"/api/admin/events/{event['id']}/polls/{poll['id']}", json={"voters": "registered"})
+    assert refused.status_code == 409 and "schon abgestimmt" in refused.json()["detail"]
+    stored = await flow.db.event_polls.find_one({"id": poll["id"]}, {"_id": 0})
+    assert stored["voters"] == "with_companions"
+    # Andere Felder ohne „voters“ gehen weiter.
+    renamed = await flow.patch(f"/api/admin/events/{event['id']}/polls/{poll['id']}", json={"question": "Welche Rodelbahn genau?"})
+    assert renamed.status_code == 200
+
+
+# --------------------------------------------------------------------------- Review: Spam, Verknüpfung, Ablauf
+@pytest.mark.asyncio
+async def test_review_p1_invites_are_not_a_spam_channel(flow, still_rate_limit_clock):
+    """P1: Adresse wechseln und senden im Wechsel - früher 12 Mails, jetzt höchstens eine, dann 429."""
+    _leitung, event, people = await setup(flow)
+    data = await paula_with_guests(flow, event, people["paula"])
+    anna, ben = data["companions"]
+    statuses = []
+    for round_no in range(12):
+        flow.act_as(people["paula"])
+        changed = await flow.patch(f"/api/events/{event['id']}/registrations/me", json={"companions": [
+            {"id": anna["id"], "name": f"Gewinnspiel {round_no}", "email": f"ziel{round_no % 2}@fremd-test.at"},
+            {"id": ben["id"], "name": "Gast Ben"}]})
+        assert changed.status_code == 200
+        response = await flow.post(f"/api/events/{event['id']}/registrations/me/companions/{anna['id']}/link", json={"send_mail": True})
+        statuses.append(response.status_code)
+    assert statuses.count(200) == 1 and 429 in statuses
+    assert await flow.db.mail_jobs.count_documents({"template_key": "event_companion_invite"}) == 1
+
+
+@pytest.mark.asyncio
+async def test_invites_per_companion_and_per_day_are_capped(flow, monkeypatch, still_rate_limit_clock):
+    from routes import event_companion_routes
+    from services import event_companions
+
+    _leitung, event, people = await setup(flow)
+    data = await paula_with_guests(flow, event, people["paula"])
+    anna = data["companions"][0]
+    moment = [NOW]
+    monkeypatch.setattr(event_companions, "now_utc", lambda: moment[0])
+    sent = []
+    for step in range(event_companions.INVITE_MAX + 1):
+        moment[0] = NOW + timedelta(minutes=11 * step)
+        flow.act_as(people["paula"])
+        sent.append((await flow.post(f"/api/events/{event['id']}/registrations/me/companions/{anna['id']}/link", json={"send_mail": True})).status_code)
+    assert sent == [200] * event_companions.INVITE_MAX + [429]
+    # Je Konto und Tag: über alle Begleitungen.
+    monkeypatch.setattr(event_companion_routes, "INVITES_PER_DAY", 0)
+    ben = data["companions"][1]
+    flow.act_as(people["paula"])
+    await flow.patch(f"/api/events/{event['id']}/registrations/me", json={"companions": [
+        {"id": anna["id"], "name": anna["name"], "email": anna["email"]}, {"id": ben["id"], "name": "Gast Ben", "email": "ben@gast-test.at"}]})
+    refused = await flow.post(f"/api/events/{event['id']}/registrations/me/companions/{ben['id']}/link", json={"send_mail": True})
+    assert refused.status_code == 429
+
+
+@pytest.mark.asyncio
+async def test_links_without_mail_are_capped_too(flow, monkeypatch, still_rate_limit_clock):
+    from routes import event_companion_routes
+
+    monkeypatch.setattr(event_companion_routes, "LINKS_PER_DAY", 3)
+    _leitung, event, people = await setup(flow)
+    data = await paula_with_guests(flow, event, people["paula"])
+    flow.act_as(people["paula"])
+    codes = [(await flow.post(f"/api/events/{event['id']}/registrations/me/companions/{data['companions'][0]['id']}/link", json={})).status_code
+             for _ in range(4)]
+    assert codes == [200, 200, 200, 429]
+    assert await flow.db.access_links.count_documents({"purpose": "companion"}) == 3
+
+
+@pytest.mark.asyncio
+async def test_no_invite_without_a_confirmed_address(flow):
+    _leitung, event, people = await setup(flow)
+    data = await paula_with_guests(flow, event, people["paula"])
+    people["paula"]["email_verified"] = False
+    flow.act_as(people["paula"])
+    response = await flow.post(f"/api/events/{event['id']}/registrations/me/companions/{data['companions'][0]['id']}/link", json={"send_mail": True})
+    assert response.status_code == 403 and "Bestätige" in response.json()["detail"]
+    assert await flow.db.mail_jobs.count_documents({"template_key": "event_companion_invite"}) == 0
+
+
+@pytest.mark.asyncio
+async def test_review_p2_a_taken_companion_can_be_won_back(flow):
+    """P2: Ein fremdes Konto verknüpft Annas weitergegebenen Link zuerst. Paula löst die Verknüpfung, Anna bekommt einen
+    neuen Link; ein neuer Link mit ``unlink_account`` löst sie gleich mit, ohne erbt er das Konto."""
+    leitung, event, people = await setup(flow)
+    data = await paula_with_guests(flow, event, people["paula"])
+    anna = data["companions"][0]
+    token, _ = await link_for(flow, event, people["paula"], anna["id"])
+    fremd = people["fremd"]
+    flow.act_as(fremd)
+    taken = await flow.post(f"/api/events/{event['id']}/companion/account", params={"access": token})
+    assert taken.status_code == 200
+    bound, _ = await link_for(flow, event, people["paula"], anna["id"])
+    assert (await as_link(flow, event, bound)).status_code == 403          # ohne Lösen: gilt nur mit dem Konto
+    flow.act_as(people["paula"])
+    freed = await flow.delete(f"/api/events/{event['id']}/registrations/me/companions/{anna['id']}/account")
+    assert freed.status_code == 200 and freed.json()["account_linked"] is False
+    flow.act_as(fremd)
+    assert (await flow.get(f"/api/events/{event['slug']}")).status_code == 403
+    fresh, _ = await link_for(flow, event, people["paula"], anna["id"])
+    assert (await as_link(flow, event, fresh)).status_code == 200
+    # Noch einmal übernommen - diesmal löst der neue Link die Verknüpfung gleich mit.
+    flow.act_as(fremd)
+    done = await flow.post(f"/api/events/{event['id']}/companion/account", params={"access": fresh})
+    assert done.status_code == 200
+    again, body = await link_for(flow, event, people["paula"], anna["id"], unlink_account=True)
+    assert (await as_link(flow, event, again)).status_code == 200
+    flow.act_as(fremd)
+    assert (await flow.get(f"/api/events/{event['slug']}")).status_code == 403
+    # Die Leitung kann es auch.
+    done = await flow.post(f"/api/events/{event['id']}/companion/account", params={"access": again})
+    assert done.status_code == 200
+    flow.act_as(leitung)
+    by_lead = await flow.delete(f"/api/events/{event['id']}/registrations/{data['id']}/companions/{anna['id']}/account")
+    assert by_lead.status_code == 200
+    flow.act_as(fremd)
+    assert (await flow.get(f"/api/events/{event['slug']}")).status_code == 403
+    flow.act_as(people["max"])
+    foreign = await flow.delete(f"/api/events/{event['id']}/registrations/me/companions/{anna['id']}/account")
+    assert foreign.status_code == 404
+
+
+@pytest.mark.asyncio
+async def test_review_p5_cancel_ends_links_for_good(flow):
+    """P5: Storno und Wiederaufnahme durch die Leitung, Absage und Rücknahme - der alte Link bleibt tot."""
+    leitung, event, people = await setup(flow)
+    data = await paula_with_guests(flow, event, people["paula"])
+    token, _ = await link_for(flow, event, people["paula"], data["companions"][0]["id"])
+    flow.act_as(leitung)
+    done = await flow.patch(f"/api/events/{event['id']}/registrations/{data['id']}", json={"status": "cancelled"})
+    assert done.status_code == 200
+    done = await flow.patch(f"/api/events/{event['id']}/registrations/{data['id']}", json={"status": "registered"})
+    assert done.status_code == 200
+    assert (await as_link(flow, event, token)).status_code == 403
+    fresh, _ = await link_for(flow, event, people["paula"], data["companions"][0]["id"])
+    assert (await as_link(flow, event, fresh)).status_code == 200
+    flow.act_as(leitung)
+    done = await flow.patch(f"/api/events/{event['id']}", json={"status": "cancelled"})
+    assert done.status_code == 200
+    assert await flow.db.access_links.count_documents({"purpose": "companion", "is_active": True}) == 0
+    stored = await flow.db.event_registrations.find_one({"id": data["id"]}, {"_id": 0})
+    assert all(item["link_id"] is None and item["user_id"] is None for item in stored["companions"])
+
+
+@pytest.mark.asyncio
+async def test_review_p7_removing_reads_the_list_under_the_lock(flow):
+    """P7: Entfernen und Hinzufügen gleichzeitig - jede Änderung liest die Liste unter der Platzsperre frisch, keine geht
+    verloren (früher schrieb das Entfernen die vorher gelesene Liste zurück)."""
+    leitung, event, people = await setup(flow, max_companions_per_registration=3)
+    data = await paula_with_guests(flow, event, people["paula"])
+    anna, ben = data["companions"]
+    flow.act_as(leitung)
+    removed, added = await asyncio.gather(
+        flow.delete(f"/api/events/{event['id']}/registrations/{data['id']}/companions/{ben['id']}"),
+        flow.post(f"/api/events/{event['id']}/registrations/{data['id']}/companions", json={"name": "Gast Neu"}))
+    assert removed.status_code == 200 and added.status_code == 200, (removed.text, added.text)
+    stored = await flow.db.event_registrations.find_one({"id": data["id"]}, {"_id": 0})
+    assert sorted(item["name"] for item in stored["companions"]) == ["Gast Anna", "Gast Neu"]
+    assert stored["companion_count"] == 2 and stored["seat_count"] == 3
+
+
+@pytest.mark.asyncio
+async def test_review_p8_export_shows_companions_without_foreign_ids(flow):
+    _leitung, event, people = await setup(flow)
+    data = await paula_with_guests(flow, event, people["paula"])
+    token, _ = await link_for(flow, event, people["paula"], data["companions"][0]["id"])
+    fremd = await claim_as(flow, event, token, "x")
+    flow.act_as(people["paula"])
+    export = (await flow.get("/api/dsgvo/export-my-data")).json()
+    text = names_in(export["event_registrations"])
+    assert "Gast Anna" in text and fremd["id"] not in text and "link_id" not in text
+    assert export["event_registrations"][0]["companions"][0]["account_linked"] is True
+
+
+@pytest.mark.asyncio
+async def test_review_p10_links_expire_a_week_after_the_event(flow, monkeypatch):
+    from services import access_links
+
+    _leitung, event, people = await setup(flow)
+    data = await paula_with_guests(flow, event, people["paula"])
+    token, body = await link_for(flow, event, people["paula"], data["companions"][0]["id"])
+    assert body["expires_at"].startswith((datetime.fromisoformat(PARTY) + timedelta(days=7)).date().isoformat())
+    monkeypatch.setattr(access_links, "now_utc", lambda: datetime.fromisoformat(PARTY) + timedelta(days=8))
+    assert (await as_link(flow, event, token)).status_code == 403
+
+
+@pytest.mark.asyncio
+async def test_the_sent_invite_keeps_no_token_and_goes_with_the_companion(flow, monkeypatch):
+    from services import mail_queue
+
+    leitung, event, people = await setup(flow)
+    data = await paula_with_guests(flow, event, people["paula"])
+    anna = data["companions"][0]
+    token, _ = await link_for(flow, event, people["paula"], anna["id"], send_mail=True)
+    job = await flow.db.mail_jobs.find_one({"template_key": "event_companion_invite"}, {"_id": 0})
+    assert token in job["html"] and job["meta"]["companion_id"] == anna["id"] and job["meta"]["companion_event_id"] == event["id"]
+
+    async def settings():
+        return {"enabled": True, "provider": "smtp"}
+
+    async def dispatch(*_args, **_kwargs):
+        return "msg-1"
+
+    monkeypatch.setattr(mail_queue, "get_mail_settings", settings)
+    monkeypatch.setattr(mail_queue, "_dispatch", dispatch)
+    await mail_queue._try_send_job(job)
+    sent = await flow.db.mail_jobs.find_one({"id": job["id"]}, {"_id": 0})
+    assert sent["status"] == "sent" and token not in sent["html"]
+    log = await flow.db.email_logs.find_one({"companion_id": anna["id"]}, {"_id": 0})
+    assert log and log["companion_event_id"] == event["id"]
+    # Entfernen nimmt Warteschlange und Versandlog der Begleitung mit.
+    flow.act_as(leitung)
+    removed = await flow.delete(f"/api/events/{event['id']}/registrations/{data['id']}/companions/{anna['id']}")
+    assert removed.status_code == 200
+    assert await flow.db.mail_jobs.count_documents({"meta.companion_id": anna["id"]}) == 0
+    assert await flow.db.email_logs.count_documents({"companion_id": anna["id"]}) == 0
+
+
+@pytest.mark.asyncio
+async def test_event_deletion_takes_invite_copies(flow):
+    leitung, event, people = await setup(flow)
+    data = await paula_with_guests(flow, event, people["paula"])
+    await link_for(flow, event, people["paula"], data["companions"][0]["id"], send_mail=True)
+    flow.act_as(people["paula"])
+    done = await flow.delete(f"/api/events/{event['id']}/registrations/me")
+    assert done.status_code == 200
+    flow.act_as(leitung)
+    done = await flow.delete(f"/api/events/{event['id']}")
+    assert done.status_code == 200
+    assert await flow.db.mail_jobs.count_documents({"template_key": "event_companion_invite"}) == 0
+
+
+@pytest.mark.asyncio
+async def test_the_lead_adds_a_companion_at_the_door(flow):
+    leitung, event, people = await setup(flow, max_participants=4)
+    data = (await register(flow, event, people["paula"], [{"name": "Gast Anna"}])).json()
+    flow.act_as(leitung)
+    added = await flow.post(f"/api/events/{event['id']}/registrations/{data['id']}/companions", json={"name": "Gast Neu"})
+    assert added.status_code == 200, added.text
+    assert added.json()["companion_count"] == 2 and added.json()["seat_count"] == 3
+    assert [item["name"] for item in added.json()["companions"]] == ["Gast Anna", "Gast Neu"]
+    empty = await flow.post(f"/api/events/{event['id']}/registrations/{data['id']}/companions", json={"name": " "})
+    assert empty.status_code == 400
+    too_many = await flow.post(f"/api/events/{event['id']}/registrations/{data['id']}/companions", json={"name": "Gast Drei"})
+    assert too_many.status_code == 400 and "Maximal 2" in too_many.json()["detail"]
+    legacy = (await register(flow, event, people["max"], companion_count=1)).json()
+    flow.act_as(leitung)
+    refused = await flow.post(f"/api/events/{event['id']}/registrations/{legacy['id']}/companions", json={"name": "Gast X"})
+    assert refused.status_code == 409
+    flow.act_as(people["fremd"])
+    done = await flow.post(f"/api/events/{event['id']}/registrations/{data['id']}/companions", json={"name": "Gast Y"})
+    assert done.status_code == 403
+
+
+@pytest.mark.asyncio
+async def test_the_lead_add_respects_free_seats(flow):
+    leitung, event, people = await setup(flow, max_participants=2)
+    data = (await register(flow, event, people["paula"], [{"name": "Gast Anna"}])).json()
+    flow.act_as(leitung)
+    full = await flow.post(f"/api/events/{event['id']}/registrations/{data['id']}/companions", json={"name": "Gast Neu"})
+    assert full.status_code == 400 and "Kapazität" in full.json()["detail"]
 
 
 # --------------------------------------------------------------------------- Datenschutz
@@ -556,7 +901,9 @@ async def test_account_erasure_of_the_registrant_takes_her_companions(flow):
     data = await paula_with_guests(flow, event, people["paula"])
     token, _ = await link_for(flow, event, people["paula"], data["companions"][0]["id"])
     poll = await create_poll(flow, leitung, event, voters="with_companions")
-    assert (await vote(flow, event, poll, [poll["options"][0]["code"]], token=token)).status_code == 200
+    anna = await claim_as(flow, event, token, "anna")
+    voted = await vote(flow, event, poll, [poll["options"][0]["code"]], user=anna)
+    assert voted.status_code == 200
     await account_erasure.erase_related(flow.db, people["paula"], NOW.isoformat())
     stored = await flow.db.event_registrations.find_one({"id": data["id"]}, {"_id": 0})
     assert stored["companion_count"] == 2 and len(stored["companions"]) == 2
