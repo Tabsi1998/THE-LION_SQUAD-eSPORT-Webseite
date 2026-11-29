@@ -242,7 +242,9 @@ Unter den Zeilen steht ein kurzer Hinweis, dass hier Daten anderer Personen weit
   Begleitung – nur so, nie von selbst. Die Mail-Vorlage heißt **Event: Link für eine Begleitperson**.
 - **Grenzen gegen Missbrauch:** Mails gehen nur, wenn die eigene E-Mail-Adresse bestätigt ist. Je Begleitung höchstens fünf Mails mit
   mindestens zehn Minuten dazwischen – auch mit einer neuen Adresse; je Konto höchstens zehn Mails und 30 Links am Tag. Nach dem Versand
-  steht der Text der Mail nicht mehr in der Warteschlange (er enthielt den Link).
+  steht der Text der Mail nicht mehr in der Warteschlange (er enthielt den Link) – auch nicht, wenn sie fehlschlug oder der Versand aus
+  war. Eine solche Mail lässt sich darum nicht „nochmal versuchen“: einfach einen neuen Link erzeugen. Gezählt wird nur, was wirklich
+  entsteht; eine Mail zählt als Mail, nicht zusätzlich als Link.
 - **Was die Begleitung sieht:** Mit dem Link öffnet sie genau dieses Event, auch wenn es sonst nur für Mitglieder oder die Community
   sichtbar ist – keine anderen Events, keine Turniere dahinter, und eine eigene Anmeldung öffnet der Link nicht. Sie liest **Du bist als
   Begleitung dabei** mit ihrem Namen und der Person, mit der sie kommt, aber nie die anderen Begleitungen. Nach dem Öffnen steht der Link
@@ -257,8 +259,8 @@ Unter den Zeilen steht ein kurzer Hinweis, dass hier Daten anderer Personen weit
 - **Wann der Zugang endet:** wenn die Begleitung entfernt wird, wenn ein neuer Link erstellt wird und spätestens eine Woche nach dem Event.
   **Endgültig** endet er, wenn die anmeldende Person sich abmeldet, die Leitung die Anmeldung storniert oder auf „Nicht erschienen“ setzt
   und wenn das Event abgesagt wird: Holt die Leitung die Anmeldung zurück oder wird die Absage zurückgenommen, braucht die Begleitung einen
-  neuen Link, und eine Verknüpfung mit einem Konto muss neu gemacht werden. Steht die Anmeldung auf der Warteliste, sieht die Begleitung
-  das Event, stimmt aber nicht ab.
+  neuen Link, und eine Verknüpfung mit einem Konto muss neu gemacht werden; auch ihre Stimmen sind dann gelöscht und kommen nicht
+  zurück. Steht die Anmeldung auf der Warteliste, sieht die Begleitung das Event, stimmt aber nicht ab.
 - **Ändern:** Unter **Anmeldung ändern** lassen sich Namen und Mail-Adressen berichtigen, Begleitpersonen dazunehmen (mit freien Plätzen)
   oder entfernen – dieselbe Frist wie beim Stornieren. Eine ältere Anmeldung ohne Namen (oder aus Discord und App) bleibt, wie sie ist;
   bekommt sie Namen, gilt ab dann die Liste. Mit Namen lässt sich nur noch die Liste ändern, nicht die Zahl allein.
@@ -516,7 +518,10 @@ stimmen mit, wenn die Abstimmung auf **Angemeldete und ihre Begleitpersonen** st
 persönlichen Link verknüpft haben. Über den Link allein sieht die Begleitung das Event und liest „Zum Abstimmen melde dich an und
 verknüpfe deinen Link mit deinem Konto.“ So gibt es keine Stimmen für erfundene Namen, und niemand stimmt über einen fremden Link ein
 zweites Mal ab. Ein Konto stimmt je Event genau einmal – als Angemeldete oder als Begleitung. Begleitungen zählen, solange die Anmeldung
-zählt, mit der sie kommen, und solange sie darin stehen. Wird eine Begleitung entfernt oder ihre Verknüpfung gelöst, ist auch ihre Stimme weg.
+zählt, mit der sie kommen, und solange sie darin stehen. Wird eine Begleitung entfernt oder ihre Verknüpfung gelöst, ist auch ihre Stimme weg. Ebenso bei **Storniert**,
+**Nicht erschienen** und der **Absage** des Events: Die Stimmen der Begleitungen dieser Anmeldung werden gelöscht und kommen auch dann
+nicht zurück, wenn die Anmeldung wieder aktiviert oder die Absage zurückgenommen wird (anders als die eigene Stimme der anmeldenden
+Person). Ein schon eingefrorenes Ergebnis einer beendeten Abstimmung ändert das nicht.
 
 **Eine Stimme je Person:** Ändern geht bis zur Frist, danach nicht mehr. Tippt jemand zweimal oder auf zwei Geräten gleichzeitig,
 bleibt es eine Stimme. Kommt eine Stimme im selben Moment wie **Jetzt beenden**, zählt sie entweder im Ergebnis, oder die Person liest
