@@ -369,3 +369,32 @@ test("Begleitpersonen mit Namen: in der Zeile genannt, einzeln entfernen statt Z
   await waitFor(() => expect(apiMock.delete).toHaveBeenCalledWith("/events/e1/registrations/r9/companions/c2"));
   await waitFor(() => expect(toast.success).toHaveBeenCalledWith("Begleitung entfernt."));
 });
+
+// An der Tür (#2615, Review 11): eine Begleitung nachtragen; ein verknüpftes Konto lösen.
+test("Begleitung an der Tür nachtragen und eine Konto-Verknüpfung lösen", async () => {
+  apiMock.post.mockResolvedValue({ data: {} });
+  apiMock.delete.mockResolvedValue({ data: {} });
+  const named = { id: "r9", display_name: "Paula Muster", status: "registered", companion_count: 1, seat_count: 2,
+    companions: [{ id: "c1", name: "Gast Anna", account_linked: true }] };
+  renderLead({ ...VIEW, registrations: [...ROWS, named] });
+  fireEvent.click(await screen.findByTestId("event-lead-name-r9"));
+  const [details] = screen.getAllByTestId("event-lead-details");
+  expect(within(details).getByTestId("event-lead-companion-c1")).toHaveTextContent("Konto verknüpft");
+  fireEvent.change(within(details).getByTestId("event-lead-companion-add-name"), { target: { value: " Gast Neu " } });
+  fireEvent.click(within(details).getByTestId("event-lead-companion-add-save"));
+  await waitFor(() => expect(apiMock.post).toHaveBeenCalledWith("/events/e1/registrations/r9/companions", { name: "Gast Neu" }));
+  await waitFor(() => expect(toast.success).toHaveBeenCalledWith("Begleitung eingetragen."));
+  confirmMock.mockResolvedValueOnce(true);
+  fireEvent.click(within(details).getByTestId("event-lead-companion-unlink-c1"));
+  await waitFor(() => expect(apiMock.delete).toHaveBeenCalledWith("/events/e1/registrations/r9/companions/c1/account"));
+});
+
+test("Höchstzahl erreicht oder Altbestand mit Zahl: kein Nachtragen", async () => {
+  const full = { id: "r8", display_name: "Max Voll", status: "registered", companion_count: 2, seat_count: 3,
+    companions: [{ id: "c1", name: "Gast A" }, { id: "c2", name: "Gast B" }] };
+  renderLead({ ...VIEW, registrations: [...ROWS, full] });
+  fireEvent.click(await screen.findByTestId("event-lead-name-r8"));
+  expect(within(screen.getAllByTestId("event-lead-details")[0]).queryByTestId("event-lead-companion-add")).toBeNull();
+  fireEvent.click(screen.getByTestId("event-lead-name-r2"));
+  expect(within(screen.getAllByTestId("event-lead-details")[0]).queryByTestId("event-lead-companion-add")).toBeNull();
+});
