@@ -30,6 +30,7 @@ import { EventCompanionsField } from "@/components/tls/EventCompanionsField";
 import { EventCompanionList } from "@/components/tls/EventCompanionList";
 import { EventCompanionAccess } from "@/components/tls/EventCompanionAccess";
 import { companionNamesText, companionRowsError, companionsPayload } from "@/lib/eventCompanions";
+import { hideAccessFromAddress, storedAccess } from "@/lib/eventAccess";
 import { useApiInvalidation } from "@/hooks/useApiInvalidation";
 import { prefersReducedMotion } from "@/hooks/useLiveChanges";
 import { useCanonicalSlugRedirect } from "@/hooks/useCanonicalSlugRedirect";
@@ -166,7 +167,8 @@ function SectionTitle({ icon: Icon, accent = "#9F7AEA", children }) {
 export default function EventDetailPage() {
   const { slug } = useParams();
   const [searchParams, setSearchParams] = useSearchParams();
-  const accessToken = searchParams.get("access") || "";
+  // Ein Begleit-Link (#2615) nimmt sein Token nach dem Laden aus der Adresse - die Seite hält es für diesen Tab.
+  const accessToken = searchParams.get("access") || storedAccess(slug);
   const { user } = useAuth();
   const [e, setE] = useState(null);
   const [error, setError] = useState(null);
@@ -193,6 +195,7 @@ export default function EventDetailPage() {
     return api.get(`/events/${slug}`, { params: accessToken ? { access: accessToken } : undefined }).then(({ data }) => {
       setE(data);
       setError(null);
+      if (data?.companion_access && accessToken) hideAccessFromAddress(slug, accessToken);
     }).catch((err) => {
       setError(err.response?.status === 403 ? "Dieses Event ist nicht öffentlich zugänglich." : "Event nicht gefunden.");
     });
@@ -441,7 +444,7 @@ function EventOverview({ e, user, over, accessToken, hasConsent, onChanged, regi
       )}
 
       {/* Abstimmungen (#2612): Angemeldete stimmen ab, alle sehen Frage, Frist und - wie eingestellt - den Stand. */}
-      {!cancelled && <EventPolls event={e} accessToken={accessToken} />}
+      {!cancelled && <EventPolls event={e} accessToken={accessToken} hasUser={Boolean(user)} />}
 
       {/* Freunde beim Event (#1188): nur mit Konto, nur bestätigte Freunde, die es erlauben. */}
       <FriendsAtEvent event={e} user={user} over={over} accessToken={accessToken} />
