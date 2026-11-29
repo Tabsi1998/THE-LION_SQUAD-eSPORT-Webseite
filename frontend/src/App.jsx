@@ -183,6 +183,8 @@ const AdminSeasonsPage = lazyPage(() => import("@/pages/admin/AdminSeasonsPage")
 const AdminOpsPage = lazyPage(() => import("@/pages/admin/AdminOpsPage"));
 const AdminDolibarrPage = lazyPage(() => import("@/pages/admin/AdminDolibarrPage"));
 const AdminFinancePage = lazyPage(() => import("@/pages/admin/AdminFinancePage"));
+// Strichlisten für die Kasse (#2616): Finanzen allein oder die Turnierleitung.
+const AdminTalliesPage = lazyPage(() => import("@/pages/admin/AdminTalliesPage"));
 const AdminShopPage = lazyPage(() => import("@/pages/admin/AdminShopPage"));
 const AdminShopDesignsPage = lazyPage(() => import("@/pages/admin/AdminShopDesignsPage"));
 const AdminShopProductsPage = lazyPage(() => import("@/pages/admin/AdminShopProductsPage"));
@@ -479,6 +481,8 @@ function App() {
           <Route path="/admin/ops" element={<ProtectedRoute requireArea="system"><AdminOpsPage /></ProtectedRoute>} />
           <Route path="/admin/dolibarr" element={<ProtectedRoute requireArea={["club", "system"]}><AdminDolibarrPage /></ProtectedRoute>} />
           <Route path="/admin/finance" element={<ProtectedRoute requireArea={["finance"]}><AdminFinancePage /></ProtectedRoute>} />
+          <Route path="/admin/strichlisten" element={<ProtectedRoute requireArea={["finance", "tournaments"]}><AdminTalliesPage /></ProtectedRoute>} />
+          <Route path="/admin/strichlisten/:id" element={<ProtectedRoute requireArea={["finance", "tournaments"]}><AdminTalliesPage /></ProtectedRoute>} />
           <Route path="/admin/shop" element={<ProtectedRoute requireArea={["finance"]}><AdminShopPage /></ProtectedRoute>} />
           <Route path="/admin/shop/designs" element={<ProtectedRoute requireArea={["finance"]}><AdminShopDesignsPage /></ProtectedRoute>} />
           <Route path="/admin/shop/products" element={<ProtectedRoute requireArea={["finance"]}><AdminShopProductsPage /></ProtectedRoute>} />

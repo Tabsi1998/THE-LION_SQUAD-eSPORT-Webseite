@@ -13,18 +13,18 @@ vi.mock("@/components/tls/ConfirmDialog", () => ({ useConfirm: () => confirmMock
 const { EventTallyPanel } = await import("./EventTallyPanel");
 
 const VIEW = {
-  enabled: true, status: "open", closed_at: null, closed_by_name: "",
+  enabled: true, status: "open", closed_at: null, closed_by_name: "", can_manage: true, window: "open", window_text: "",
   drinks: [{ id: "d1", name: "Bier 0,5", price_cents: 350, active: true, source: "dolibarr", product_id: 31, product_ref: "BIER", price_taken_at: "2026-12-30T10:00:00Z", marks: 3 },
     { id: "d2", name: "Glühwein", price_cents: 450, active: true, source: "manual", product_id: null, product_ref: "", price_taken_at: "2026-12-30T10:00:00Z", marks: 0 }],
   guests: [{ key: "user:u1", kind: "user", kind_label: "Angemeldet", name: "Paula", registered: true, count: 2, total_cents: 700, paid_cents: 0,
-    balance_cents: 700, overpaid_cents: 0, pay_status: "open", pay_label: "Offen", paid_at: null, paid_by_name: "" }],
+    balance_cents: 700, overpaid_cents: 0, pay_status: "open", pay_label: "Offen", paid_at: null, paid_by_name: "", tag: "", revoked_count: 1 }],
   totals: { total_cents: 700, paid_cents: 0, open_cents: 700, marks: 2, guests: 1, open_guests: 1 },
   terminals: [],
 };
 
 beforeEach(() => vi.clearAllMocks());
 
-function respond({ view = VIEW, products = { available: true, products: [{ id: 31, label: "Bier 0,5", amount_cents: 350, kind: "product" }, { id: 32, label: "Spritzer", amount_cents: 250, kind: "product" }] } } = {}) {
+function respond({ view = VIEW, products = { available: true, source: "goods", complete: true, limit: 1000, products: [{ id: 31, label: "Bier 0,5", amount_cents: 350, kind: "product" }, { id: 32, label: "Spritzer", amount_cents: 250, kind: "product" }] } } = {}) {
   apiMock.get.mockImplementation((url) => Promise.resolve({ data: url.endsWith("/products") ? products : view }));
 }
 
@@ -82,4 +82,34 @@ test("Abschließen fragt nach und nennt den offenen Betrag; ein Terminal-Link st
   fireEvent.change(screen.getByTestId("tally-admin-terminal-label"), { target: { value: "Tablet Bar" } });
   fireEvent.click(screen.getByTestId("tally-admin-terminal-create"));
   expect(await screen.findByTestId("tally-admin-terminal-url")).toHaveTextContent("/display/event/e1/strichliste?key=abc");
+});
+
+test("Finanzen allein: Summen, bezahlt und CSV - keine Getränke, keine Terminals, kein Abschluss, keine Korrektur", async () => {
+  respond({ view: { ...VIEW, can_manage: false, terminals: [] } });
+  apiMock.get.mockImplementation((url) => Promise.resolve({ data: url.endsWith("/marks")
+    ? { key: "user:u1", name: "Paula", marks: [{ id: "m1", drink_name: "Bier", price_cents: 350, created_at: "2026-12-31T20:00:00Z", via: "web", via_label: "Handy/Website", can_revoke: true, revoked_at: null }] }
+    : url.endsWith("/products") ? { available: true, products: [] } : { ...VIEW, can_manage: false, terminals: [] } }));
+  render(<EventTallyPanel eventId="e1" />);
+  expect(await screen.findByTestId("tally-admin-cashier")).toBeInTheDocument();
+  expect(screen.queryByTestId("tally-admin-enabled")).toBeNull();
+  expect(screen.queryByTestId("tally-admin-drinks")).toBeNull();
+  expect(screen.queryByTestId("tally-admin-terminals")).toBeNull();
+  expect(screen.queryByTestId("tally-admin-close")).toBeNull();
+  expect(apiMock.get).not.toHaveBeenCalledWith("/admin/events/e1/tally/products");
+  expect(screen.getByTestId("tally-admin-paid-user:u1")).not.toBeDisabled();
+  fireEvent.click(screen.getByTestId("tally-admin-open-user:u1"));
+  expect(await screen.findByTestId("tally-admin-marks-user:u1")).toHaveTextContent("Bier");
+  expect(screen.queryByTestId("tally-admin-revoke-m1")).toBeNull();
+  expect(screen.queryByTestId("tally-admin-add-user:u1")).toBeNull();
+});
+
+test("Zurückgenommene Striche stehen je Person; die Auswahl aus Dolibarr lässt sich durchsuchen", async () => {
+  respond();
+  render(<EventTallyPanel eventId="e1" />);
+  expect(await screen.findByTestId("tally-admin-guest-user:u1")).toHaveTextContent("1 zurückgenommen");
+  expect(screen.getByTestId("tally-admin-product-source")).toHaveTextContent("Alle verkäuflichen Waren");
+  fireEvent.change(screen.getByTestId("tally-admin-product-search"), { target: { value: "spri" } });
+  expect([...screen.getByTestId("tally-admin-product").options].map((option) => option.textContent)).toEqual(["– Produkt wählen –", "Spritzer · 2,50 €"]);
+  fireEvent.change(screen.getByTestId("tally-admin-product-search"), { target: { value: "cola" } });
+  expect(screen.getByTestId("tally-admin-product").options).toHaveLength(1);
 });

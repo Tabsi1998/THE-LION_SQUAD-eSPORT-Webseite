@@ -5,7 +5,7 @@ import { api } from "@/lib/api";
 import { useConfirm, usePrompt } from "@/components/tls/ConfirmDialog";
 import { StatusChip } from "@/components/tls/StatusChip";
 import { formatWhen } from "@/lib/datetime";
-import { euro, listChip, newTapId, normalizeAdminTally, payChip, priceInputError, tallyError } from "@/lib/eventTally";
+import { euro, filterGuests, listChip, newTapId, normalizeAdminTally, payChip, priceInputError, tallyError } from "@/lib/eventTally";
 
 // Getränke-Strichliste am Event (#2616) in der Verwaltung: an/aus, Getränke aus Dolibarr (oder gekennzeichnet von Hand),
 // Terminals, Summen je Person mit „bezahlt“, Striche einsehen und korrigieren, abschließen und CSV. Alles hier wirkt
@@ -67,7 +67,7 @@ function DrinkRow({ drink, onChange, onRemove, onRefresh, busy }) {
   );
 }
 
-function GuestMarks({ eventId, guest, drinks, closed, onChanged }) {
+function GuestMarks({ eventId, guest, drinks, closed, onChanged, canManage = true }) {
   const confirm = useConfirm();
   const prompt = usePrompt();
   const [detail, setDetail] = useState(null);
@@ -142,7 +142,7 @@ function GuestMarks({ eventId, guest, drinks, closed, onChanged }) {
                   </div>
                 ) : null}
               </div>
-              {!mark.revoked_at ? (
+              {!mark.revoked_at && canManage ? (
                 <button type="button" onClick={() => revoke(mark)} disabled={busy} className="tls-btn tls-btn--quiet min-h-11 inline-flex items-center gap-2 px-3 rounded-sm tls-type-label disabled:opacity-40" data-testid={`tally-admin-revoke-${mark.id}`}>
                   <Undo2 className="w-3.5 h-3.5" aria-hidden="true" /> Zurücknehmen
                 </button>
@@ -151,7 +151,7 @@ function GuestMarks({ eventId, guest, drinks, closed, onChanged }) {
           ))}
         </ul>
       ) : <p className="tls-type-small text-white/60">Noch keine Striche.</p>}
-      {drinks.length ? (
+      {drinks.length && canManage ? (
         <div className="flex flex-wrap items-end gap-2">
           <label className="block min-w-48"><span className={labelClass}>Strich nachtragen</span>
             <select value={drinkId} onChange={(ev) => setDrinkId(ev.target.value)} className={input} data-testid={`tally-admin-add-drink-${guest.key}`}>
@@ -167,12 +167,13 @@ function GuestMarks({ eventId, guest, drinks, closed, onChanged }) {
   );
 }
 
-export function EventTallyPanel({ eventId }) {
+export function EventTallyPanel({ eventId, showEvent = false }) {
   const confirm = useConfirm();
   const [tally, setTally] = useState(null);
   const [failed, setFailed] = useState("");
   const [products, setProducts] = useState(null);
   const [productId, setProductId] = useState("");
+  const [productQuery, setProductQuery] = useState("");
   const [manual, setManual] = useState({ name: "", price: "" });
   const [manualOpen, setManualOpen] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -192,11 +193,12 @@ export function EventTallyPanel({ eventId }) {
   }, [base]);
   useEffect(() => { load(); }, [load]);
   const enabled = Boolean(tally?.enabled);
+  const manages = Boolean(tally?.can_manage);
   useEffect(() => {
-    if (!enabled || products) return;
+    if (!enabled || !manages || products) return;
     api.get(`${base}/products`).then(({ data }) => setProducts(data))
       .catch(() => setProducts({ available: false, reason_text: "Dolibarr ist gerade nicht erreichbar – Getränke gehen dann nur als eigener Eintrag.", products: [] }));
-  }, [enabled, products, base]);
+  }, [enabled, manages, products, base]);
 
   const run = async (action, success) => {
     setBusy(true);
@@ -217,9 +219,11 @@ export function EventTallyPanel({ eventId }) {
   if (!tally) return <p className="tls-type-small text-white/60">Lade die Strichliste …</p>;
 
   const closed = tally.status === "closed";
+  const canManage = tally.can_manage;
   const chip = listChip(tally.status);
   const used = new Set(tally.drinks.map((drink) => drink.product_id).filter(Boolean));
   const offer = (products?.products || []).filter((item) => !used.has(item.id));
+  const shownOffer = filterGuests(offer.map((item) => ({ ...item, name: `${item.label} ${item.ref || ""}` })), productQuery);
   const manualProblem = manual.name.trim().length < 2 ? "Name mit mindestens 2 Zeichen." : priceInputError(manual.price);
   const showManual = manualOpen || (products && !products.available);
 
@@ -297,15 +301,20 @@ export function EventTallyPanel({ eventId }) {
 
   return (
     <div className="space-y-6" data-testid="tally-admin">
+      {showEvent && tally.event ? <h2 className="tls-type-section break-words" data-testid="tally-admin-event">{tally.event.name}</h2> : null}
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <label className="inline-flex min-h-11 items-center gap-2 tls-type-small">
-          <input type="checkbox" checked={enabled} disabled={busy} onChange={(ev) => toggle(ev.target.checked)} data-testid="tally-admin-enabled" />
-          Getränke-Strichliste bei diesem Event
-        </label>
+        {canManage ? (
+          <label className="inline-flex min-h-11 items-center gap-2 tls-type-small">
+            <input type="checkbox" checked={enabled} disabled={busy} onChange={(ev) => toggle(ev.target.checked)} data-testid="tally-admin-enabled" />
+            Getränke-Strichliste bei diesem Event
+          </label>
+        ) : (
+          <p className="tls-type-small text-white/60" data-testid="tally-admin-cashier">Kasse: Summen ansehen, „bezahlt“ abhaken, CSV. Getränke und Terminals pflegt die Turnierleitung.</p>
+        )}
         {enabled ? (
           <div className="flex flex-wrap items-center gap-2">
             <StatusChip kind={chip.kind} label={chip.label} testId="tally-admin-status" />
-            {closed ? (
+            {!canManage ? null : closed ? (
               <button type="button" onClick={reopen} disabled={busy} className="tls-btn tls-btn--quiet min-h-11 inline-flex items-center gap-2 px-3 rounded-sm tls-type-label disabled:opacity-40" data-testid="tally-admin-reopen">
                 <LockOpen className="w-3.5 h-3.5" aria-hidden="true" /> Wieder öffnen
               </button>
@@ -322,8 +331,12 @@ export function EventTallyPanel({ eventId }) {
       ) : (
         <>
           {closed ? <p className="tls-type-small text-white/60" data-testid="tally-admin-closed">Abgeschlossen {formatWhen(tally.closed_at, { relative: false })}{tally.closed_by_name ? ` von ${tally.closed_by_name}` : ""}. Korrekturen gehen nur noch mit Grund.</p> : null}
+          {!closed && tally.window !== "open" && tally.window_text ? (
+            <p className="tls-type-small text-white/60" data-testid="tally-admin-window">{tally.window_text} Du korrigierst hier jederzeit.</p>
+          ) : null}
 
           {/* Getränke */}
+          {canManage ? (
           <section className="space-y-3" data-testid="tally-admin-drinks">
             <h4 className="tls-type-card">Getränke</h4>
             {tally.drinks.length ? (
@@ -333,16 +346,26 @@ export function EventTallyPanel({ eventId }) {
             ) : <p className="tls-type-small text-white/60">Noch keine Getränke – unten aus Dolibarr wählen.</p>}
             {products === null ? <p className="tls-type-small text-white/60">Lade die Produkte aus Dolibarr …</p> : products.available ? (
               <div className="flex flex-wrap items-end gap-2">
+                {/* Ohne Kategorie „Getränke“ kommen alle Waren - mit Suche, damit die Auswahl handlich bleibt. */}
+                {products.source !== "category" ? (
+                  <label className="block min-w-48"><span className={labelClass}>Suchen</span>
+                    <input value={productQuery} onChange={(ev) => setProductQuery(ev.target.value)} className={input} placeholder="Bier" data-testid="tally-admin-product-search" />
+                  </label>
+                ) : null}
                 <label className="block grow min-w-60"><span className={labelClass}>Aus Dolibarr hinzufügen</span>
                   <select value={productId} onChange={(ev) => setProductId(ev.target.value)} className={input} data-testid="tally-admin-product">
                     <option value="">– Produkt wählen –</option>
-                    {offer.map((item) => <option key={item.id} value={item.id}>{item.label} · {euro(item.amount_cents)}{item.kind === "service" ? " (Leistung)" : ""}</option>)}
+                    {shownOffer.map((item) => <option key={item.id} value={item.id}>{item.label} · {euro(item.amount_cents)}{item.kind === "service" ? " (Leistung)" : ""}</option>)}
                   </select>
                 </label>
                 <button type="button" onClick={addProduct} disabled={busy || !productId} className="tls-btn tls-btn--primary min-h-11 inline-flex items-center gap-2 px-4 rounded-sm tls-type-label disabled:opacity-40" data-testid="tally-admin-product-add">
                   <Plus className="w-3.5 h-3.5" aria-hidden="true" /> Hinzufügen
                 </button>
-                {!offer.length ? <p className="w-full tls-type-small text-quiet">Alle verkaufbaren Produkte aus Dolibarr stehen schon auf der Liste.</p> : null}
+                <p className="w-full tls-type-small text-quiet" data-testid="tally-admin-product-source">
+                  {products.source === "category" ? `Aus der Dolibarr-Kategorie „${products.category_label}“.` : "Alle verkäuflichen Waren aus Dolibarr – mit einer Kategorie „Getränke“ in Dolibarr kommen nur deren Artikel."}
+                  {products.complete === false ? ` Es sind mehr als ${products.limit} Artikel – nicht alle stehen in der Auswahl.` : ""}
+                  {!offer.length ? " Alle stehen schon auf der Liste." : ""}
+                </p>
               </div>
             ) : (
               <p className="flex items-start gap-2 border border-warn/40 bg-warn/10 rounded-sm px-3 py-2 tls-type-small text-warn" data-testid="tally-admin-dolibarr-off">
@@ -367,11 +390,16 @@ export function EventTallyPanel({ eventId }) {
               </div>
             ) : null}
           </section>
+          ) : null}
 
           {/* Terminals */}
+          {canManage ? (
           <section className="space-y-3" data-testid="tally-admin-terminals">
             <h4 className="tls-type-card inline-flex items-center gap-2"><MonitorSmartphone className="w-4 h-4 text-event" aria-hidden="true" /> Terminals vor Ort</h4>
-            <p className="tls-type-small text-white/60">Ein Link je Tablet: Er zeigt nur die Namen der Angemeldeten und die Getränke und setzt Striche – sonst nichts. Er endet eine Woche nach dem Event.</p>
+            <p className="tls-type-small text-white/60">
+              Ein Link je Tablet: Er zeigt die Namen der Angemeldeten (auch wenn die Teilnehmerliste nicht öffentlich ist) und die Getränke
+              und setzt Striche – sonst nichts. Anlegen geht jederzeit; Striche nimmt er ab zwei Stunden vor Beginn bis zwölf Stunden nach dem Ende.
+            </p>
             {tally.terminals.length ? (
               <ul className="divide-y divide-white/10 border border-white/10 rounded-sm">
                 {tally.terminals.map((terminal) => (
@@ -406,6 +434,7 @@ export function EventTallyPanel({ eventId }) {
               </div>
             ) : null}
           </section>
+          ) : null}
 
           {/* Summen */}
           <section className="space-y-3" data-testid="tally-admin-sums">
@@ -431,31 +460,33 @@ export function EventTallyPanel({ eventId }) {
                   const expanded = open === guest.key;
                   return (
                     <li key={guest.key} data-testid={`tally-admin-guest-${guest.key}`}>
-                      <div className="flex flex-wrap items-center justify-between gap-3 px-3 py-2">
+                      {/* Zwei Spalten: Text links (bricht um), Knöpfe rechts in fester Reihenfolge - in jeder Zeile gleich ausgerichtet. */}
+                      <div className="grid gap-2 sm:grid-cols-[minmax(0,1fr)_auto] items-center px-3 py-2">
                         <div className="min-w-0">
-                          <div className="tls-type-small text-white/85 break-words">{guest.name}{guest.kind === "companion" ? " · Begleitung" : ""}{!guest.registered ? " · nicht mehr angemeldet" : ""}</div>
+                          <div className="tls-type-small text-white/85 break-words">
+                            {guest.name}{guest.tag ? ` (${guest.tag})` : ""}{guest.kind === "door" ? " · an der Tür" : ""}{guest.kind === "companion" ? " · Begleitung" : ""}{!guest.registered ? " · nicht mehr angemeldet" : ""}
+                          </div>
                           <div className="tls-type-small text-quiet">
                             {guest.count} {guest.count === 1 ? "Strich" : "Striche"} · <span className="tabular-nums">{euro(guest.total_cents)}</span>
                             {guest.paid_cents > 0 ? ` · bezahlt ${euro(guest.paid_cents)}${guest.paid_by_name ? ` (${guest.paid_by_name}, ${formatWhen(guest.paid_at)})` : ""}` : ""}
                             {guest.balance_cents > 0 && guest.paid_cents > 0 ? ` · offen ${euro(guest.balance_cents)}` : ""}
                             {guest.overpaid_cents > 0 ? ` · ${euro(guest.overpaid_cents)} zu viel` : ""}
+                            {guest.revoked_count > 0 ? ` · ${guest.revoked_count} zurückgenommen` : ""}
                           </div>
                         </div>
-                        <div className="flex flex-wrap items-center gap-2">
+                        <div className="flex items-center gap-2 sm:justify-end">
                           <StatusChip kind={pay.kind} variant={pay.variant} label={pay.label} testId={`tally-admin-pay-${guest.key}`} />
-                          {guest.total_cents > 0 || guest.paid_cents > 0 ? (
-                            <label className="inline-flex min-h-11 items-center gap-2 tls-type-small">
-                              <input type="checkbox" checked={guest.pay_status === "paid"} disabled={busy}
-                                onChange={(ev) => setPaid(guest, ev.target.checked)} data-testid={`tally-admin-paid-${guest.key}`} /> bezahlt
-                            </label>
-                          ) : null}
+                          <label className={`inline-flex min-h-11 items-center gap-2 tls-type-small${guest.total_cents > 0 || guest.paid_cents > 0 ? "" : " opacity-40"}`}>
+                            <input type="checkbox" checked={guest.pay_status === "paid"} disabled={busy || !(guest.total_cents > 0 || guest.paid_cents > 0)}
+                              onChange={(ev) => setPaid(guest, ev.target.checked)} data-testid={`tally-admin-paid-${guest.key}`} /> bezahlt
+                          </label>
                           <button type="button" onClick={() => setOpen(expanded ? "" : guest.key)} aria-expanded={expanded}
                             className="tls-btn tls-btn--quiet min-h-11 inline-flex items-center gap-1 px-3 rounded-sm tls-type-label" data-testid={`tally-admin-open-${guest.key}`}>
                             Striche {expanded ? <ChevronUp className="w-3.5 h-3.5" aria-hidden="true" /> : <ChevronDown className="w-3.5 h-3.5" aria-hidden="true" />}
                           </button>
                         </div>
                       </div>
-                      {expanded ? <GuestMarks eventId={eventId} guest={guest} drinks={tally.drinks} closed={closed} onChanged={load} /> : null}
+                      {expanded ? <GuestMarks eventId={eventId} guest={guest} drinks={tally.drinks} closed={closed} onChanged={load} canManage={canManage} /> : null}
                     </li>
                   );
                 })}
