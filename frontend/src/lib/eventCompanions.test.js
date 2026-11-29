@@ -43,7 +43,7 @@ test("Namen und Stand in Worten", () => {
   expect(companionStateText({})).toBe("Noch kein Link");
 });
 
-test("der Hinweis zu Daten Dritter ist da (Entwurf, Freigabe offen)", () => {
+test("der Hinweis zu Daten Dritter ist da (freigegeben von Fabian am 29.11.2026)", () => {
   expect(COMPANION_PRIVACY_NOTICE).toContain("Daten anderer Personen");
   expect(COMPANION_PRIVACY_NOTICE).toContain("nur die Turnierleitung");
 });

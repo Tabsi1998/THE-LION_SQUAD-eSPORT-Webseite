@@ -2,7 +2,7 @@ import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 
 // Deine Begleitung (#2615): Link erstellen, per Mail schicken nur auf Knopfdruck, neuer Link mit Rückfrage. Erfundene Daten.
 
-const apiMock = { post: vi.fn() };
+const apiMock = { post: vi.fn(), delete: vi.fn() };
 const confirmMock = vi.fn();
 vi.mock("@/lib/api", () => ({ api: apiMock, formatRequestError: (error, fallback) => error?.response?.data?.detail || fallback }));
 vi.mock("sonner", () => ({ toast: { success: vi.fn(), error: vi.fn() } }));
@@ -19,6 +19,7 @@ const OWN = { companions: [
 
 beforeEach(() => {
   apiMock.post.mockReset();
+  apiMock.delete.mockReset();
   confirmMock.mockReset();
 });
 
@@ -33,7 +34,10 @@ test("Link erstellen zeigt den Link einmal; die Mail geht nur über ihren Knopf"
   render(<EventCompanionList event={EVENT} own={OWN} onChanged={onChanged} />);
   expect(screen.getByTestId("event-companion-c1-state")).toHaveTextContent("Noch kein Link");
   expect(screen.getByTestId("event-companion-c3-state")).toHaveTextContent("Konto verknüpft");
-  expect(screen.queryByTestId("event-companion-c3-link")).toBeNull();
+  // Mit Konto bleiben die Link-Knöpfe da (Review 3) - dazu „Verknüpfung lösen“.
+  expect(screen.getByTestId("event-companion-c3-link")).toBeInTheDocument();
+  expect(screen.getByTestId("event-companion-c3-unlink")).toBeInTheDocument();
+  expect(screen.queryByTestId("event-companion-c1-unlink")).toBeNull();
   expect(screen.queryByTestId("event-companion-c2-mail")).toBeNull();
   fireEvent.click(screen.getByTestId("event-companion-c1-link"));
   await waitFor(() => expect(apiMock.post).toHaveBeenCalledWith("/events/e-1/registrations/me/companions/c1/link", { send_mail: false }));
@@ -57,4 +61,25 @@ test("ein Fehler steht an der Begleitung", async () => {
   render(<EventCompanionList event={EVENT} own={OWN} />);
   fireEvent.click(screen.getByTestId("event-companion-c1-mail"));
   expect(await screen.findByText(/gerade erst hinausgegangen/)).toBeInTheDocument();
+});
+
+test("mit Konto: neuer Link fragt nach dem Lösen und schickt unlink_account; „Verknüpfung lösen“ geht an den Server", async () => {
+  apiMock.post.mockResolvedValue({ data: { url: "/events/x?access=neu" } });
+  apiMock.delete.mockResolvedValue({ data: {} });
+  confirmMock.mockResolvedValue(true);
+  const onChanged = vi.fn();
+  render(<EventCompanionList event={EVENT} own={OWN} onChanged={onChanged} />);
+  fireEvent.click(screen.getByTestId("event-companion-c3-link"));
+  await waitFor(() => expect(apiMock.post).toHaveBeenCalledWith("/events/e-1/registrations/me/companions/c3/link", { send_mail: false, unlink_account: true }));
+  expect(confirmMock.mock.calls[0][0].title).toBe("Verknüpfung lösen?");
+  fireEvent.click(screen.getByTestId("event-companion-c3-unlink"));
+  await waitFor(() => expect(apiMock.delete).toHaveBeenCalledWith("/events/e-1/registrations/me/companions/c3/account"));
+});
+
+test("mit Konto und abgebrochen: kein neuer Link", async () => {
+  confirmMock.mockResolvedValue(false);
+  render(<EventCompanionList event={EVENT} own={OWN} />);
+  fireEvent.click(screen.getByTestId("event-companion-c3-link"));
+  await waitFor(() => expect(confirmMock).toHaveBeenCalledTimes(1));
+  expect(apiMock.post).not.toHaveBeenCalled();
 });

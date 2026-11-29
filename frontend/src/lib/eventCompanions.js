@@ -4,9 +4,9 @@
 export const COMPANION_NAME_MAX = 80;
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
-// ENTWURF – Freigabe durch Fabian nötig (Rechtstext, #2615). Der Hinweis steht unter den Feldern für Begleitpersonen,
-// solange die Verwaltung ihn nicht freigegeben oder ersetzt hat. Bestehende Rechtstexte (Datenschutzerklärung) bleiben
-// unberührt.
+// Rechtstext (#2615), freigegeben von Fabian am 29.11.2026 - im Wortlaut nur mit seiner Freigabe ändern. Er steht als
+// Hinweis unter den Feldern für Begleitpersonen (kein Pflicht-Haken). Bestehende Rechtstexte (Datenschutzerklärung)
+// bleiben unberührt.
 export const COMPANION_PRIVACY_NOTICE =
   "Du gibst hier Daten anderer Personen an uns weiter. Trag Namen und E-Mail-Adresse nur ein, wenn deine Begleitung " +
   "davon weiß und einverstanden ist. Wir nutzen die Angaben nur für dieses Event – für Einlass, Platzzahl, ihren " +

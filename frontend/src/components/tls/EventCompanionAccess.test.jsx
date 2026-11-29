@@ -25,6 +25,9 @@ test("ohne Konto: Name, mit wem, Hinweis zum Link und ein Weg zum Anmelden", () 
   expect(screen.getByTestId("event-companion-name")).toHaveTextContent("Gast Anna · mit Paula");
   expect(screen.getByText(/Gib ihn nicht weiter/)).toBeInTheDocument();
   expect(screen.getByRole("link", { name: "Anmelden" })).toBeInTheDocument();
+  // Abstimmen nur mit eigenem Konto (Entscheidung 29.11.2026) - der Weg dahin steht da, das Token nicht im Login-Link.
+  expect(screen.getByTestId("event-companion-vote-hint")).toHaveTextContent("Zum Abstimmen melde dich an und verknüpfe deinen Link mit deinem Konto.");
+  expect(screen.getByRole("link", { name: "Anmelden" }).getAttribute("href")).not.toContain("access");
   expect(screen.queryByTestId("event-companion-claim")).toBeNull();
 });
 

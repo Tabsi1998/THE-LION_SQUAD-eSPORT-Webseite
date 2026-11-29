@@ -6,7 +6,9 @@ import { api, formatRequestError } from "@/lib/api";
 
 // Die Sicht einer Begleitperson (#2615): Wer über den persönlichen Link oder das verknüpfte Konto kommt, liest hier, mit
 // wem sie dabei ist - nur den eigenen Eintrag, nie die anderen Begleitungen. Mit Konto lässt sich der Link einmal
-// verknüpfen; danach braucht es ihn nicht mehr, und abgestimmt wird über das Konto.
+// verknüpfen; danach braucht es ihn nicht mehr. Abgestimmt wird nur mit verknüpftem Konto (Entscheidung 29.11.2026).
+// Das Token steht nach dem Laden nicht mehr in der Adresse (lib/eventAccess.js) - der Weg zur Anmeldung trägt es darum
+// auch nicht mit.
 
 const STATUS_TEXT = {
   registered: "Du bist als Begleitung dabei",
@@ -19,7 +21,7 @@ export function EventCompanionAccess({ event, user, accessToken = "", onChanged 
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   if (!access) return null;
-  const loginTarget = typeof window !== "undefined" ? `/login?next=${encodeURIComponent(`${window.location.pathname}${window.location.search}`)}` : "/login";
+  const loginTarget = typeof window !== "undefined" ? `/login?next=${encodeURIComponent(window.location.pathname)}` : "/login";
 
   const claim = async () => {
     setBusy(true);
@@ -48,6 +50,9 @@ export function EventCompanionAccess({ event, user, accessToken = "", onChanged 
           ? "Dein Konto ist verknüpft. Abstimmen geht hier, solange die Abstimmung für Begleitpersonen offen ist."
           : "Dein persönlicher Link gilt nur für dich und nur für dieses Event. Gib ihn nicht weiter."}
       </p>
+      {!access.account_linked ? (
+        <p className="tls-type-small text-white/60" data-testid="event-companion-vote-hint">Zum Abstimmen melde dich an und verknüpfe deinen Link mit deinem Konto.</p>
+      ) : null}
       {access.can_link_account ? (
         <button type="button" onClick={claim} disabled={busy}
           className="tls-btn tls-btn--secondary inline-flex min-h-11 items-center gap-2 px-4 py-2 rounded-sm tls-type-label disabled:opacity-40" data-testid="event-companion-claim">
@@ -55,7 +60,7 @@ export function EventCompanionAccess({ event, user, accessToken = "", onChanged 
         </button>
       ) : !user && !access.account_linked ? (
         <p className="tls-type-small text-quiet">
-          Du hast ein Konto bei uns? <Link to={loginTarget} className="font-bold text-brand hover:underline underline-offset-4">Anmelden</Link> und den Link mit deinem Konto verknüpfen – ein Konto brauchst du aber nicht.
+          Du hast ein Konto bei uns? <Link to={loginTarget} className="font-bold text-brand hover:underline underline-offset-4">Anmelden</Link> und danach hier verknüpfen. Zum Ansehen brauchst du kein Konto.
         </p>
       ) : null}
       {error ? <p className="tls-type-small text-warn" role="status" data-testid="event-companion-error">{error}</p> : null}
