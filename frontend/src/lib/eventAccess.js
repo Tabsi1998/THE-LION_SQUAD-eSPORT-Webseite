@@ -15,6 +15,30 @@ export function storedAccess(slug) {
   }
 }
 
+/** Kein Begleit-Zugang (mehr): das gemerkte Token für dieses Event vergessen - sonst verdeckt es den Zugang über das Konto. */
+export function forgetAccess(slug) {
+  if (!slug) return;
+  try {
+    window.sessionStorage.removeItem(key(slug));
+  } catch {
+    // ohne sessionStorage gibt es nichts zu vergessen
+  }
+}
+
+/** Beim Abmelden: alle gemerkten Begleit-Links dieses Tabs - die nächste Person sieht nicht die Sicht der Begleitung. */
+export function forgetAllAccess() {
+  try {
+    const keys = [];
+    for (let index = 0; index < window.sessionStorage.length; index += 1) {
+      const name = window.sessionStorage.key(index);
+      if (name && name.startsWith("tls_event_access:")) keys.push(name);
+    }
+    keys.forEach((name) => window.sessionStorage.removeItem(name));
+  } catch {
+    // ohne sessionStorage gibt es nichts zu vergessen
+  }
+}
+
 /** Token merken und aus der Adresse nehmen. Gibt zurück, ob es aus der Adresse genommen wurde. */
 export function hideAccessFromAddress(slug, token) {
   if (!slug || !token || typeof window === "undefined") return false;

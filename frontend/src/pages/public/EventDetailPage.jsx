@@ -30,7 +30,7 @@ import { EventCompanionsField } from "@/components/tls/EventCompanionsField";
 import { EventCompanionList } from "@/components/tls/EventCompanionList";
 import { EventCompanionAccess } from "@/components/tls/EventCompanionAccess";
 import { companionNamesText, companionRowsError, companionsPayload } from "@/lib/eventCompanions";
-import { hideAccessFromAddress, storedAccess } from "@/lib/eventAccess";
+import { forgetAccess, hideAccessFromAddress, storedAccess } from "@/lib/eventAccess";
 import { useApiInvalidation } from "@/hooks/useApiInvalidation";
 import { prefersReducedMotion } from "@/hooks/useLiveChanges";
 import { useCanonicalSlugRedirect } from "@/hooks/useCanonicalSlugRedirect";
@@ -196,6 +196,7 @@ export default function EventDetailPage() {
       setE(data);
       setError(null);
       if (data?.companion_access && accessToken) hideAccessFromAddress(slug, accessToken);
+      else if (!data?.companion_access) forgetAccess(slug);
     }).catch((err) => {
       setError(err.response?.status === 403 ? "Dieses Event ist nicht öffentlich zugänglich." : "Event nicht gefunden.");
     });
