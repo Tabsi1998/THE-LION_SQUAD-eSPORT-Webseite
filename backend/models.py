@@ -991,6 +991,8 @@ class EventCompanionLinkCreate(BaseModel):
     wenn die anmeldende Person sie hier ausdrücklich auslöst."""
     model_config = ConfigDict(extra="forbid")
     send_mail: bool = False
+    # Ist die Begleitung mit einem Konto verknüpft, gilt der neue Link sonst nur mit diesem Konto (Review 3).
+    unlink_account: bool = False
 
 
 class EventRegistrationUpdate(BaseModel):

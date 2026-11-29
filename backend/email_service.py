@@ -508,11 +508,12 @@ def tpl_event_companion_invite(companion_name: str, registrant_name: str, event_
     body = (
         f"<p>Hallo {companion_name or 'du'},</p>"
         f"<p>{by} als Begleitung für <strong>{event_name}</strong> angemeldet{(' – ' + when) if when else ''}.</p>"
-        "<p>Über deinen persönlichen Link siehst du das Event und kannst bei Abstimmungen mitmachen, wenn sie für "
-        "Begleitpersonen offen sind. Gib den Link nicht weiter: Er gilt nur für dich und endet, wenn die Anmeldung "
-        "storniert wird oder du nicht mehr als Begleitung eingetragen bist.</p>"
-        "<p>Du hast kein Konto bei uns und brauchst auch keines. Diese Mail kam, weil die anmeldende Person sie für dich "
-        "ausgelöst hat – weitere bekommst du von uns nicht.</p>"
+        "<p>Über deinen persönlichen Link siehst du das Event – ein Konto brauchst du dafür nicht. Abstimmen kannst du, "
+        "wenn du dich mit einem Konto anmeldest und den Link damit verknüpfst, sofern die Abstimmung für Begleitpersonen "
+        "offen ist.</p>"
+        "<p>Gib den Link nicht weiter: Er gilt nur für dich. Er endet, wenn die Anmeldung storniert wird, du nicht mehr als "
+        "Begleitung eingetragen bist oder eine Woche nach dem Event.</p>"
+        "<p>Diese Mail kam, weil die anmeldende Person sie für dich ausgelöst hat – von selbst schreiben wir dir nicht.</p>"
     )
     return f"Du bist dabei: {event_name}", _wrap("Begleitung zum Event", body, "Zum Event" if url else None, url or None)
 

@@ -148,7 +148,7 @@ async def _registrations(db, event: dict) -> list[dict]:
         {"event_id": event["id"]},
         {"_id": 0, "id": 1, "user_id": 1, "display_name": 1, "status": 1, "companion_count": 1, "seat_count": 1,
          "email": 1, "note": 1, "internal_note": 1, "walk_in": 1, "created_at": 1, "updated_at": 1,
-         "companions.id": 1, "companions.name": 1},
+         "companions.id": 1, "companions.name": 1, "companions.user_id": 1},
     ).to_list(5000)
 
 
