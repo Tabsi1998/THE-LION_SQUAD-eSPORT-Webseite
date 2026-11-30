@@ -20,7 +20,7 @@ import { EventPolls } from "@/components/tls/EventPolls";
 import { EventTally } from "@/components/tls/EventTally";
 import { PlacePlanList, PlacePlanNotice } from "@/components/tls/EventPlacePlans";
 import { EventSites } from "@/components/tls/EventSites";
-import { EventSiteChoice } from "@/components/tls/EventSiteChoice";
+import { EventSiteChoice, skippedPayload } from "@/components/tls/EventSiteChoice";
 import { EventPartOf, EventSubEvents } from "@/components/tls/EventSubEvents";
 import { activeSites, attendingText, showsSchedule } from "@/lib/eventSites";
 import { offerFriendsHint } from "@/lib/friendsHint";
@@ -757,7 +757,7 @@ function EventRegistrationPanel({ event, user, accessToken = "", onChanged, open
         ...(event.allow_companions ? { companions: companionsPayload(companions) } : {}),
         note: note.trim() || null,
         selected_positions: selectedPositions,
-        ...(skipped.length ? { skipped_locations: skipped } : {}),
+        ...(skippedPayload(event, skipped).length ? { skipped_locations: skippedPayload(event, skipped) } : {}),
       }, { params: accessToken ? { access: accessToken } : undefined });
       // Was der Server entschieden hat (#2127, EV7) - in der Zwischenzeit kann der letzte Platz weg sein.
       toast.success(response?.data?.status === "waitlist" ? "Du stehst auf der Warteliste. Wird ein Platz frei, bekommst du Bescheid." : "Du bist angemeldet.");
