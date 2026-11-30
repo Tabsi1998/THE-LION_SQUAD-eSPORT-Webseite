@@ -12,7 +12,9 @@ from services.password_policy import NewPassword
 from services.usernames import username_problem
 # Zeichen des Zwischenformats der Regelwerk-Bausteine (#2218) fallen aus eingegebenem Text weg (Prüfung Codex zu #2271).
 from services.markdown_text import strip_protected
-from services.gaming_platforms import MAX_LENGTH as PLATFORM_MAX_LENGTH, platform_label
+from services.gaming_platforms import (
+    MAX_LENGTH as PLATFORM_MAX_LENGTH, MAX_PLATFORMS, clean_platforms, platform_label, platform_list, platform_text,
+)
 
 
 def now_utc():
@@ -1091,6 +1093,29 @@ def _tournament_platform(value):
     return label
 
 
+def _platform_entries(value):
+    """Mehrere Plattformen (Crossplay, #2679): jeder Eintrag wie ``platform``, geordnet wie die Liste, Freitext danach."""
+    if value is None:
+        return None
+    if len(value) > MAX_PLATFORMS:
+        raise ValueError(f"Höchstens {MAX_PLATFORMS} Plattformen.")
+    for entry in value:
+        _tournament_platform(entry)
+    return clean_platforms(value)
+
+
+def _sync_platform_fields(model):
+    """``platform`` (Text, für die App) folgt der Liste. Schickt ein Aufrufer nur den Text, folgt die Liste dem Text - so
+    bleibt keine alte Liste stehen, die beim Lesen vorginge. Ohne beides bleibt alles unberührt (#2679)."""
+    sent = model.model_fields_set
+    if "platforms" in sent and model.platforms is not None:
+        model.platform = platform_text(model.platforms)
+    elif "platform" in sent:
+        model.platforms = platform_list(model.platform)
+        model.platform = platform_text(model.platforms)
+    return model
+
+
 # Grenzen für Turnierzahlen (#2111, TA3): geprüft wird nur, was eine Anfrage schickt - gespeicherte Turniere laden und
 # speichern weiter, auch wenn sie aus der Zeit davor andere Werte haben.
 PARTICIPANT_LIMIT = 4096
@@ -1147,6 +1172,8 @@ class TournamentCreate(BaseModel):
     partner_ids: List[str] = []  # Partner II (#469): Partnervereine am Turnier
     # Plattform (#1282): ein Name aus der Liste oder Freitext unter „Andere“ - bekannte Schreibweisen werden zum Namen.
     platform: Optional[str] = None
+    # Mehrere Plattformen (Crossplay, #2679): Namen aus der Liste und Freitext - ``platform`` wird daraus gebildet.
+    platforms: Optional[List[str]] = None
     event_id: Optional[str] = None
     format: TournamentFormat = "single_elim"
     format_label: Optional[str] = None
@@ -1240,6 +1267,8 @@ class TournamentCreate(BaseModel):
 
     _normalize_stream_platform = field_validator("stream_platform", mode="before")(_empty_stream_platform_to_none)
     _normalize_platform = field_validator("platform", mode="before")(_tournament_platform)
+    _normalize_platforms = field_validator("platforms")(_platform_entries)
+    _sync_platforms = model_validator(mode="after")(_sync_platform_fields)
     _strip_title = field_validator("title", mode="before")(_strip_text)
     _table_tiebreakers_once = field_validator("table_tiebreakers", mode="before")(_each_once)
 
@@ -1262,6 +1291,8 @@ class TournamentUpdate(BaseModel):
     game_id: Optional[str] = None
     partner_ids: Optional[List[str]] = None
     platform: Optional[str] = None
+    # Mehrere Plattformen (Crossplay, #2679): Namen aus der Liste und Freitext - ``platform`` wird daraus gebildet.
+    platforms: Optional[List[str]] = None
     event_id: Optional[str] = None
     format: Optional[TournamentFormat] = None
     format_label: Optional[str] = None
@@ -1332,6 +1363,8 @@ class TournamentUpdate(BaseModel):
 
     _normalize_stream_platform = field_validator("stream_platform", mode="before")(_empty_stream_platform_to_none)
     _normalize_platform = field_validator("platform", mode="before")(_tournament_platform)
+    _normalize_platforms = field_validator("platforms")(_platform_entries)
+    _sync_platforms = model_validator(mode="after")(_sync_platform_fields)
     _strip_title = field_validator("title", mode="before")(_strip_text)
     _table_tiebreakers_once = field_validator("table_tiebreakers", mode="before")(_each_once)
 
@@ -1684,6 +1717,8 @@ class F1ChallengeCreate(BaseModel):
     assists_allowed: Optional[str] = None
     controller_type: Optional[str] = None
     platform: Optional[str] = None
+    # Mehrere Plattformen (Crossplay, #2679): Namen aus der Liste und Freitext - ``platform`` wird daraus gebildet.
+    platforms: Optional[List[str]] = None
     # Vor Ort (#1585): 3 Versuche je Person und Strecke als Vorgabe, einstellbar (leer bzw. unbegrenzt = keine Grenze).
     # Online-Einreichen gibt es noch nicht (#1278) - neue Challenges zeigen es nicht an.
     max_attempts: Optional[int] = Field(default=3, ge=1, le=100)
@@ -1717,6 +1752,9 @@ class F1ChallengeCreate(BaseModel):
 
     _normalize_stream_platform = field_validator("stream_platform", mode="before")(_empty_stream_platform_to_none)
     _check_points = field_validator("points_per_position")(_points_per_position)
+    _normalize_platform = field_validator("platform", mode="before")(_tournament_platform)
+    _normalize_platforms = field_validator("platforms")(_platform_entries)
+    _sync_platforms = model_validator(mode="after")(_sync_platform_fields)
 
 
 class F1ChallengeUpdate(BaseModel):
@@ -1730,6 +1768,8 @@ class F1ChallengeUpdate(BaseModel):
     assists_allowed: Optional[str] = None
     controller_type: Optional[str] = None
     platform: Optional[str] = None
+    # Mehrere Plattformen (Crossplay, #2679): Namen aus der Liste und Freitext - ``platform`` wird daraus gebildet.
+    platforms: Optional[List[str]] = None
     max_attempts: Optional[int] = Field(default=None, ge=1, le=100)
     unlimited_attempts: Optional[bool] = None
     registration_enabled: Optional[bool] = None
@@ -1760,6 +1800,9 @@ class F1ChallengeUpdate(BaseModel):
 
     _normalize_stream_platform = field_validator("stream_platform", mode="before")(_empty_stream_platform_to_none)
     _check_points = field_validator("points_per_position")(_points_per_position)
+    _normalize_platform = field_validator("platform", mode="before")(_tournament_platform)
+    _normalize_platforms = field_validator("platforms")(_platform_entries)
+    _sync_platforms = model_validator(mode="after")(_sync_platform_fields)
 
 
 class F1LapTimeCreate(BaseModel):

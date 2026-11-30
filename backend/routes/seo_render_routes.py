@@ -13,6 +13,7 @@ from fastapi.responses import HTMLResponse, JSONResponse, RedirectResponse
 
 from database import get_db
 from services import help_topics, site_texts
+from services.gaming_platforms import platform_share_text, platforms_of
 from services.league_scope import league_label
 from services.news_channels import APP_ONLY_MESSAGE, in_channel
 from services.slug_utils import find_by_slug_or_history
@@ -488,7 +489,8 @@ async def fastlap_meta(db, slug: str, base: dict, origin: str) -> dict:
         challenge.get("description") or challenge.get("rules") or challenge.get("title"),
         prefix="F1 Fast-Lap-Challenge",
         details=[
-            challenge.get("platform"),
+            # Crossplay (#2679): mehrere Plattformen als „Crossplay: PC, PS5, Xbox Series“, alte Texte zerlegt.
+            platform_share_text(platforms_of(challenge)),
             format_date_label(challenge.get("start_date")),
             track_label(challenge),
         ],
