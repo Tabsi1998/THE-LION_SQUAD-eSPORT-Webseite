@@ -79,6 +79,11 @@ const ALLOWED = [
   { file: "pages/admin/GameMatchDataFields.jsx", needle: "truncate tls-type-small text-white/70\" title={rule}", why: "Vorschau: Regeltext, ganz im title" },
   { file: "pages/admin/media/parts.jsx", needle: "truncate\">{event.mime", why: "technisch: Dateityp" },
   { file: "pages/admin/settings/DiscordGuildsPanel.jsx", needle: "hover:text-white truncate\" title={guild.invite_url}", why: "technisch: Einladungslink, ganz im title" },
+  // Stufe 1 (Teil 2): Vorschau-Texte, die auf Turnier-, Fast-Lap-, Profil- und Dashboard-Seiten bleiben.
+  { file: "pages/public/PublicProfilePage.jsx", needle: "line-clamp-2\">{tm.description}", why: "Vorschau: Beschreibung des Teams, ganz auf der Teamseite" },
+  { file: "pages/public/PublicProfilePage.jsx", needle: "truncate min-w-0\" title={stream.title", why: "Vorschau: Titel des fremden Twitch-Streams, ganz im title" },
+  { file: "pages/public/F1ListPage.jsx", needle: "line-clamp-2\">{c.description}", why: "Vorschau: Beschreibung der Fast Lap" },
+  { file: "components/tls/tournament/TournamentLiveStreams.jsx", needle: "truncate\" title={[stream.title, stream.game_name]", why: "Vorschau: Titel des fremden Twitch-Streams, ganz im title" },
 ];
 
 const CUT = /(?<![\w-])(truncate|line-clamp(?:-\d+|-none)?)(?![\w-])/;
@@ -86,14 +91,17 @@ const CUT = /(?<![\w-])(truncate|line-clamp(?:-\d+|-none)?)(?![\w-])/;
 function findings() {
   const unexplained = [];
   const used = new Map(ALLOWED.map((entry) => [entry, 0]));
-  for (const file of SCOPE) {
+  // Ausnahmen gibt es auch außerhalb des Bereichs (Teil 2, Grundlinie): dort zählen sie nur, damit keine veraltet.
+  const inScope = new Set(SCOPE);
+  const files = [...SCOPE, ...new Set(ALLOWED.map((entry) => entry.file).filter((file) => !inScope.has(file)))];
+  for (const file of files) {
     const lines = readFileSync(path.join(root, file), "utf8").split(/\r?\n/);
     lines.forEach((line, index) => {
       const match = CUT.exec(line);
       if (!match || match[1] === "line-clamp-none") return;
       const entry = ALLOWED.find((item) => item.file === file && line.includes(item.needle));
       if (entry) used.set(entry, used.get(entry) + 1);
-      else unexplained.push(`${file}:${index + 1}: ${line.trim().slice(0, 120)}`);
+      else if (inScope.has(file)) unexplained.push(`${file}:${index + 1}: ${line.trim().slice(0, 120)}`);
     });
   }
   const stale = ALLOWED.filter((entry) => used.get(entry) !== (entry.count || 1)).map((entry) => `${entry.file}: ${entry.needle} (${used.get(entry)} statt ${entry.count || 1})`);

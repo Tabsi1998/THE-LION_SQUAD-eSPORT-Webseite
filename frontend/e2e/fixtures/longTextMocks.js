@@ -59,16 +59,31 @@ const SCHEDULE = {
 
 const GAME_MK = { id: "g-mk", name: "Mario Kart 8 Deluxe", short_name: "MK8", slug: "mario-kart-8-deluxe" };
 const GAME_SSB = { id: "g-ssb", name: "Super Smash Bros. Ultimate", short_name: "SSBU", slug: "super-smash-bros-ultimate" };
+// Wie die Turnierliste das Event mitschickt (public_event): Kurzform im Titel, langer Name hier.
+const LAN_REF = { id: "e-lan", slug: "herbst-lan-2026", name: LONG.eventLong, status: "registration_open" };
 
 const T_MK = {
-  id: "t-mk", slug: "herbst-lan-mk", title: LONG.tournamentLong, status: "registration_open", event_id: "e-lan",
+  id: "t-mk", slug: "herbst-lan-mk", title: LONG.tournamentLong, status: "registration_open", event_id: "e-lan", event: LAN_REF,
   start_date: "2026-11-28T13:00:00+00:00", public_phase: phase("registration_open", "Anmeldung offen"), team_mode: "solo", game: GAME_MK, format: "single_elimination",
-  event_day: { index: 2, count: 3, label: "Sa 28.11.", date: "2026-11-28" },
+  event_day: { index: 2, count: 3, label: "Sa 28.11.", date: "2026-11-28" }, max_participants: 32, participant_count: 7, registration_enabled: true,
 };
 const T_SSB = {
-  id: "t-ssb", slug: "herbst-lan-ssb", title: LONG.tournamentLong2, status: "registration_open", event_id: "e-lan",
+  id: "t-ssb", slug: "herbst-lan-ssb", title: LONG.tournamentLong2, status: "registration_open", event_id: "e-lan", event: LAN_REF,
   start_date: "2026-11-29T09:30:00+00:00", public_phase: phase("registration_open", "Anmeldung offen"), team_mode: "duo", game: GAME_SSB, format: "double_elimination",
-  event_day: { index: 3, count: 3, label: "So 29.11.", date: "2026-11-29" },
+  event_day: { index: 3, count: 3, label: "So 29.11.", date: "2026-11-29" }, max_participants: 16, participant_count: 3, registration_enabled: true,
+};
+// Ein Titel aus einem langen Wort neben dem Teilen-Knopf (#1314, Nebenbefund aus #2679: „Crosspla / y Cup“).
+const T_CROSS = {
+  id: "t-cross", slug: "crossplay-cup", title: "Crossplay Cup", status: "registration_open", event_id: null,
+  start_date: "2026-12-12T17:00:00+00:00", public_phase: phase("registration_open", "Anmeldung offen"), team_mode: "solo",
+  game: { id: "g-rl", name: "Rocket League", short_name: "RL", slug: "rocket-league" }, format: "single_elimination",
+  platform: "PC · PlayStation 5 · Xbox Series", platforms: ["PC", "PlayStation 5", "Xbox Series"], max_participants: 32, participant_count: 12, registration_enabled: true,
+};
+// break-ui: Emoji und ein Wort, das allein breiter ist als die Zeile am Handy.
+const T_WORD = {
+  id: "t-word", slug: "landesmeisterschaft", title: "🏆 Bundesländer-Vergleichskampf Weltmeisterschaftsqualifikation 🎮", status: "scheduled", event_id: null,
+  start_date: "2026-12-19T17:00:00+00:00", public_phase: phase("announced", "Angekündigt"), team_mode: "solo",
+  game: { id: "g-tetris", name: "Tetris", short_name: "TET", slug: "tetris" }, format: "round_robin", max_participants: 8, participant_count: 0,
 };
 const T_CUP = {
   id: "t-cup", slug: "winter-cup", title: "Winter-Cup", status: "scheduled", event_id: null,
@@ -83,6 +98,36 @@ const F_LAP = {
   id: "f-gt7", slug: "fastlap-november", title: LONG.fastlapLong, status: "live", event_id: "e-lan",
   start_date: "2026-11-27T18:00:00+00:00", end_date: "2026-11-29T14:00:00+00:00", public_phase: phase("upcoming", "Startet bald"),
 };
+const TRACK_LONG = { id: "tr-nords", name: "Nürburgring Nordschleife 24h-Layout mit Grand-Prix-Strecke", country: "Deutschland" };
+const TRACK_SHORT = { id: "tr-monza", name: "Monza", country: "Italien" };
+const F_LAP_DETAIL = {
+  ...F_LAP, event: LAN_REF, tracks: [TRACK_LONG, TRACK_SHORT], track_count: 2, participant_count: 5, visibility: "public",
+  platform: "PlayStation 5", platforms: ["PlayStation 5"], vehicle: "Porsche 911 GT3 R (992) mit Rennreifen weich", weather: "Trocken",
+};
+const F_BOARD = {
+  track: TRACK_LONG, max_attempts: 5,
+  entries: [
+    { rank: 1, user_id: "u-orga", display_name: LONG.personB, time_str: "8:12.345", gap_ms: 0, attempts: 3 },
+    { rank: 2, user_id: "u-aleks", display_name: LONG.personA, time_str: "8:13.010", gap_ms: 665, attempts: 5 },
+    { rank: 3, user_id: "u-gamer", display_name: LONG.gamer, time_str: "8:15.902", gap_ms: 3557, attempts: 2 },
+    { rank: 4, user_id: "u-leo", display_name: "Leo", time_str: "8:20.100", gap_ms: 7755, attempts: 1 },
+    { rank: 5, user_id: null, display_name: "Konstantinos Papadopoulos-Steinwender", time_str: "8:31.777", gap_ms: 19432, attempts: 4, is_guest: true },
+  ],
+};
+
+const T_MK_DETAIL = {
+  ...T_MK, description: "Zwölf Stationen, Einzel-K.-o. bis ins Finale. Check-in ab 12:30 im Saal.",
+  platform: "Nintendo Switch 2", platforms: ["Nintendo Switch 2"], best_of: 1, registration_open_until: "2026-11-28T11:00:00+00:00",
+};
+const T_REGS = [
+  { id: "tr1", display_name: LONG.personA, status: "approved", user_id: "u-aleks" },
+  { id: "tr2", display_name: "Leo", status: "approved", user_id: "u-leo" },
+  { id: "tr3", display_name: LONG.personB, status: "approved", user_id: "u-orga" },
+  { id: "tr4", display_name: LONG.gamer, status: "approved", user_id: "u-gamer" },
+  { id: "tr5", display_name: "Johanna-Theresa Oberhollenzer-Pfeifhofer", status: "pending", user_id: "u-johanna" },
+  { id: "tr6", display_name: "Mira M.", status: "approved", user_id: "u-mira" },
+  { id: "tr7", display_name: "Konstantinos Papadopoulos-Steinwender", status: "waitlist", user_id: "u-konst" },
+];
 
 const REGISTRATIONS = [
   { id: "r1", display_name: LONG.personA, status: "registered", seats: 1, companion_count: 0 },
@@ -124,7 +169,7 @@ const EVENT_CANCELLED = {
   public_phase: phase("cancelled", "Abgesagt"), tournaments: [], f1_challenges: [],
 };
 const EVENTS = [EVENT_LAN, EVENT_SHORT, EVENT_GV, EVENT_CANCELLED];
-const TOURNAMENTS = [T_MK, T_SSB, T_CUP, T_ORPHAN];
+const TOURNAMENTS = [T_MK, T_SSB, T_CUP, T_ORPHAN, T_CROSS, T_WORD];
 const FASTLAPS = [F_LAP];
 
 // --- News ------------------------------------------------------------------------------------------------------------
@@ -242,6 +287,75 @@ const USERS = [
   { id: "u-johanna", username: "johanna_theresa_oberhollenzer", display_name: "Johanna-Theresa Oberhollenzer-Pfeifhofer", email: "j.oberhollenzer@example.test", role: "player", areas: [], is_banned: true, ban_reason: "Wiederholt unsportliches Verhalten" },
 ];
 
+// --- Dashboard, Profil, Über uns (Stufe 1) ---------------------------------------------------------------------------
+
+const MOBILE_DASHBOARD = {
+  me: {
+    tournaments: [
+      { ...T_MK, my_registration: { status: "approved" } },
+      { ...T_SSB, my_registration: { status: "pending" } },
+    ],
+    events: [{ ...EVENT_LAN, my_registration: { status: "registered" } }],
+    matches: [], staff_matches: [],
+    actions: [
+      { id: "tournament-checkin-t-mk", type: "tournament_checkin", label: "Turnier Check-in offen", detail: LONG.tournamentLong, target_type: "tournament", target_id: T_MK.slug, priority: 10 },
+    ],
+  },
+  season: { id: "s-2026", slug: "2026", name: "Jahreswertung 2026 der Vereinsmitglieder und Gäste", my_rank: 12, my_points: 140, participant_count: 48, leader: { display_name: LONG.personB, points: 412 } },
+  stats: {},
+};
+const ACHIEVEMENT_SUMMARY = {
+  level: { level: 7, title: "Rudelmitglied", xp: 340, next_level_xp: 500, progress: 68 }, count: 12, points: 340,
+  next_up: { name: "Turnierlöwe: zehn Turniere in einer Saison gespielt", current: 7, target: 10, group_accent: "#1FD08E" },
+  last_award: { name: "Erste Bestzeit bei der Fast Lap Challenge November", material: "gold", material_name: "Gold", material_color: "#FFD700", rank: 1 },
+};
+
+const PROFILE_A = {
+  id: "u-aleks", username: LONG.personAUser, display_name: LONG.personA, role: "player", country: "AT", is_club_member: true,
+  created_at: "2025-03-01T10:00:00+00:00", privacy_public_profile: true, twitch_handle: "aleks_wisniewska_kowalczyk",
+  stats: { tournaments_played: 14, wins: 3, podiums: 6, matches_played: 51 },
+  achievement_level: { level: 7, progress: 68, points: 340, next_level_points: 500 },
+  teams: [
+    { id: "team-1", tag: "NBW", name: "Die unaufhaltsamen Nebelwölfe aus Großweikersdorf", description: "Wir spielen jeden Donnerstag ab 19 Uhr Smash und Mario Kart, Gäste sind willkommen." },
+    { id: "team-2", tag: "LSQ", name: "Lions", description: "" },
+  ],
+  tournaments: [
+    { id: "t-mk", slug: T_MK.slug, title: LONG.tournamentLong, status: "completed", final_position: 1, game: GAME_MK, start_date: T_MK.start_date, event: LAN_REF },
+    { id: "t-ssb", slug: T_SSB.slug, title: LONG.tournamentLong2, status: "completed", final_position: 3, game: GAME_SSB, start_date: T_SSB.start_date },
+    { id: "t-cup", slug: T_CUP.slug, title: "Winter-Cup", status: "completed", final_position: 9, game: GAME_MK, start_date: T_CUP.start_date },
+  ],
+  f1_bests: [
+    { challenge: { id: F_LAP.id, slug: F_LAP.slug, title: LONG.fastlapLong }, track: { name: TRACK_LONG.name, country: TRACK_LONG.country }, time_str: "8:13.010", rank: 2 },
+  ],
+  awards: [], references: { items: [] },
+};
+const PROFILE_ACHIEVEMENTS = {
+  awards: [
+    { code: "a1", name: "Erste Bestzeit bei der Fast Lap Challenge November", level_name: "Gold", level_color: "#FFD700", points: 50, material: "gold", material_name: "Gold", group_name: "Fast Lap und Rennserien" },
+    { code: "a2", name: "Turniersieg", level_name: "Silber", level_color: "#C0C0C0", points: 25, material: "silver", material_name: "Silber", group_name: "Turniere" },
+  ],
+  pinned: [
+    { code: "a1", name: "Erste Bestzeit bei der Fast Lap Challenge November", level_name: "Gold", material: "gold", material_name: "Gold", group_name: "Fast Lap und Rennserien" },
+  ],
+};
+
+const ABOUT = {
+  texts: {
+    hero_eyebrow: "Über uns", hero_title: "Seit 2023 ein Rudel", hero_text: "Ein eSports-Verein aus Tirol.",
+    games_title: "Was wir spielen", games_text: "Von Kart bis Taktik.", offline_title: "Auch offline", offline_text: "Grillen, Wandern, LAN.",
+    cta_title: "Mach mit", cta_text: "Komm vorbei.",
+  },
+  organization: { founded_year: 2023, nonprofit: true, registered_seat: "Telfs" },
+  numbers: {}, numbers_shown: [],
+  games: [
+    { id: "g-mk", name: "Mario Kart 8 Deluxe", slug: "mario-kart-8-deluxe", tournaments: 6 },
+    { id: "g-ssb", name: "Super Smash Bros. Ultimate", slug: "super-smash-bros-ultimate", tournaments: 4 },
+    { id: "g-fc", name: "EA Sports FC 26", slug: "ea-sports-fc-26", tournaments: 2 },
+    { id: "g-tetris", name: "Tetris", slug: "tetris" },
+  ],
+  offline_events: [],
+};
+
 // --- Routen ----------------------------------------------------------------------------------------------------------
 
 const LISTISH = /notifications|games$|nav$|site-banners|sponsors|partners|streams|twitch|clips|friends\/online|messages\/conversations|achievements|stickers|banners|duty$/;
@@ -288,6 +402,25 @@ async function mockLongApi(page, { user = null, now = NOW, log = null } = {}) {
     if (path === `/api/events/${EVENT_LAN.slug}`) return route.fulfill(json(EVENT_LAN));
     if (path === `/api/news/${NEWS_DETAIL.slug}`) return route.fulfill(json(NEWS_DETAIL));
     if (/^\/api\/events\/[^/]+\/notices$/.test(path)) return route.fulfill(json([]));
+    // Stufe 1: Turnier- und Fast-Lap-Seite, Dashboard, Profil, Über uns.
+    if (path === `/api/tournaments/${T_MK.slug}`) return route.fulfill(json(T_MK_DETAIL));
+    if (path === `/api/tournaments/${T_CROSS.slug}`) return route.fulfill(json(T_CROSS));
+    if (path === `/api/tournaments/${T_WORD.slug}`) return route.fulfill(json(T_WORD));
+    if (path === `/api/tournaments/${T_MK.id}/registrations`) return route.fulfill(json(T_REGS));
+    if (/^\/api\/tournaments\/[^/]+\/(registrations|standings|notices|chat|matches|streams)$/.test(path)) return route.fulfill(json([]));
+    if (path === `/api/f1/challenges/${F_LAP.slug}`) return route.fulfill(json(F_LAP_DETAIL));
+    if (path === `/api/f1/challenges/${F_LAP.id}/leaderboard`) {
+      const track = url.searchParams.get("track_id") === TRACK_SHORT.id ? TRACK_SHORT : TRACK_LONG;
+      return route.fulfill(json({ ...F_BOARD, track }));
+    }
+    if (path === "/api/mobile/dashboard") return route.fulfill(json(MOBILE_DASHBOARD));
+    if (path === "/api/achievements/me/summary") return route.fulfill(json(ACHIEVEMENT_SUMMARY));
+    if (path === "/api/prizes/me/open-count") return route.fulfill(json({ count: 0 }));
+    if (path === `/api/users/public/${LONG.personAUser}`) return route.fulfill(json(PROFILE_A));
+    if (path === `/api/achievements/user/${PROFILE_A.id}`) return route.fulfill(json(PROFILE_ACHIEVEMENTS));
+    if (path === "/api/streams/live") return route.fulfill(json([]));
+    if (path === "/api/home/about") return route.fulfill(json(ABOUT));
+    if (path === "/api/board/statutes") return route.fulfill(json({}));
     if (log) log(path);
     return route.fulfill(json(LISTISH.test(path) ? [] : {}));
   });
@@ -342,4 +475,18 @@ const PAGES = [
   { key: "admin-users", path: "/admin/users", user: ADMIN, ready: null },
 ];
 
-module.exports = { mockLongApi, LONG, PAGES, PLAYER, ADMIN, NOW, HOME, EVENT_LAN };
+// Stufe 1 (#1314): Turnierliste, Turnier- und Fast-Lap-Seite, Über uns, Vorstand, Dashboard, Profil. `title`: der
+// Seitentitel, in dem kein Wort mitten im Wort umbrechen darf (Teilen-Knopf daneben).
+const PAGES_STAGE1 = [
+  { key: "tournaments", path: "/tournaments", user: null, ready: `tournament-card-${T_MK.slug}` },
+  { key: "tournament", path: `/tournaments/${T_MK.slug}`, user: null, ready: "tournament-title", title: "tournament-title" },
+  { key: "tournament-crossplay", path: `/tournaments/${T_CROSS.slug}`, user: null, ready: "tournament-title", title: "tournament-title" },
+  { key: "tournament-word", path: `/tournaments/${T_WORD.slug}`, user: null, ready: "tournament-title", title: "tournament-title" },
+  { key: "fastlap", path: `/fastlap/${F_LAP.slug}`, user: null, ready: "f1-board", title: "f1-challenge-title" },
+  { key: "about", path: "/about", user: null, ready: "about-board" },
+  { key: "board", path: "/board", user: null, ready: null },
+  { key: "dashboard", path: "/dashboard", user: PLAYER, ready: "dashboard-achievements-next" },
+  { key: "profile", path: `/u/${LONG.personAUser}`, user: null, ready: "profile-head-name" },
+];
+
+module.exports = { mockLongApi, LONG, PAGES, PAGES_STAGE1, PLAYER, ADMIN, NOW, HOME, EVENT_LAN };
