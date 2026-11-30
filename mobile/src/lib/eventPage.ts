@@ -1,4 +1,5 @@
 import type { ClubEvent, F1Challenge, Tournament } from "../types";
+import { minimumFact } from "./eventMinimum";
 import { eventOfferSummary } from "./eventPrice";
 import { formatTournamentDisplay, formatWhen } from "./format";
 import { viennaDay, viennaTime } from "./vienna";
@@ -39,9 +40,26 @@ export function routeUrl(query?: string | null): string {
   return clean ? `https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(clean)}` : "";
 }
 
-export type FactRow = { key: "when" | "where" | "entry" | "bring"; label: string; title: string; lines: string[]; route?: string; free?: boolean; hybrid?: boolean };
+export type FactRow = { key: "when" | "where" | "entry" | "minimum" | "bring"; label: string; title: string; lines: string[]; route?: string; free?: boolean; hybrid?: boolean };
 
 type FactsEvent = ClubEvent & { address?: string | null; postal_code?: string | null; map_query?: string | null; is_online?: boolean; is_hybrid?: boolean; bring_along?: string[] };
+
+/**
+ * Der Hinweis bei einer Absage (#2118, Grund #2614) - wie `cancelledNotice` im Web: der Grund vorne, dann der Satz zur
+ * eigenen Anmeldung. `null`, solange das Event nicht abgesagt ist.
+ */
+export function cancelledNotice(event?: Pick<ClubEvent, "status" | "cancel_reason" | "own_registration"> | null): string | null {
+  if (event?.status !== "cancelled") return null;
+  const reason = String(event.cancel_reason || "").trim();
+  const why = reason ? `Grund: ${reason} ` : "";
+  const own = event.own_registration;
+  if (own?.cancelled_with_event) {
+    return why + (own.price
+      ? "Deine Anmeldung wurde mit der Absage storniert. Ein offener Kostenbeitrag wird nicht verrechnet; wurde schon eine Rechnung gestellt, meldet sich der Verein bei dir."
+      : "Deine Anmeldung wurde mit der Absage storniert.");
+  }
+  return `${why}Dieses Event findet nicht statt.`;
+}
 
 function addressLine(event: FactsEvent): string {
   const cityLine = [event.postal_code, event.city].filter(Boolean).join(" ");
@@ -54,7 +72,7 @@ function endClock(start?: string | null, end?: string | null): string {
 }
 
 /** Was im Fakten-Kasten steht (#1346): Wann, Wo (mit Route), Eintritt (sonst „frei“), Mitbringen. */
-export function eventFacts(event: FactsEvent | null | undefined, { now = new Date() }: { now?: Date } = {}): FactRow[] {
+export function eventFacts(event: FactsEvent | null | undefined, { now = new Date(), over = false }: { now?: Date; over?: boolean } = {}): FactRow[] {
   if (!event) return [];
   const rows: FactRow[] = [];
   const schedule = event.schedule;
@@ -81,6 +99,9 @@ export function eventFacts(event: FactsEvent | null | undefined, { now = new Dat
   }
   const paid = Boolean(event.offer?.enabled);
   rows.push({ key: "entry", label: "Eintritt", title: paid ? eventOfferSummary(event.offer, 1) : "frei", free: !paid, lines: [] });
+  // Mindestanzahl bis zu einer Frist (#2614): nur, wenn eingestellt und sichtbar geschaltet.
+  const minimum = minimumFact(event, { now, over });
+  if (minimum) rows.push(minimum);
   const bring = (event.bring_along || []).filter(Boolean);
   if (bring.length) rows.push({ key: "bring", label: "Mitbringen", title: bring[0], lines: bring.slice(1) });
   return rows;

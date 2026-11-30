@@ -8,7 +8,8 @@ import { phaseTone, type PhaseTone } from "../lib/phaseTone";
 import { colors, radius, roles } from "../theme";
 import { Muted } from "./Text";
 
-type StatusTone = PhaseTone;
+// „neutral“: die Art „soon“ des Webs (#1306) - weiße Schrift, heller Rahmen, ohne Fläche; nur mit `tone` gesetzt.
+export type StatusTone = PhaseTone | "neutral";
 type PhaseLike = {
   countdown_kind?: string | null;
   label?: string | null;
@@ -21,11 +22,14 @@ export function StatusBadge({
   phase,
   status,
   style,
+  tone: toneProp,
 }: {
   label?: string | null;
   phase?: PhaseLike | string | null;
   status?: string | null;
   style?: StyleProp<ViewStyle>;
+  /** Die Tönung von Hand, wenn die Stelle die Art kennt (wie `kind` an StatusChip im Web). */
+  tone?: StatusTone;
 }) {
   const [now, setNow] = useState(() => Date.now());
   const { countdownDays } = useBranding();
@@ -54,7 +58,7 @@ export function StatusBadge({
   // Text und Tönung aus derselben Regel (#1869): steht eine Phase da, färbt nur sie - mit der Tabelle von PhaseBadge im
   // Web (lib/phaseTone). Der Rohstatus („live“) färbte sonst eine noch angekündigte Fast Lap rot.
   const state = phaseState(phase);
-  const tone = state ? phaseTone(state) : toneForStatus(phaseLabel(phase) ? text : `${text} ${status || ""}`);
+  const tone: StatusTone = toneProp || (state ? phaseTone(state) : toneForStatus(phaseLabel(phase) ? text : `${text} ${status || ""}`));
   return (
     <View style={[styles.badge, toneStyles[tone].badge, style]} accessible accessibilityLabel={text}>
       {phaseState(phase) === "live" ? <LiveDot color={toneStyles[tone].text.color} /> : null}
@@ -176,6 +180,10 @@ const toneStyles: Record<StatusTone, { badge: ViewStyle; text: { color: string }
   event: {
     badge: { backgroundColor: "rgba(159, 122, 234, 0.15)", borderColor: "rgba(159, 122, 234, 0.5)" },
     text: { color: roles.event },
+  },
+  neutral: {
+    badge: { backgroundColor: "transparent", borderColor: "rgba(255, 255, 255, 0.24)" },
+    text: { color: "rgba(255, 255, 255, 0.88)" },
   },
   gold: {
     badge: { backgroundColor: "rgba(255, 215, 0, 0.12)", borderColor: "rgba(255, 215, 0, 0.32)" },
