@@ -1,6 +1,8 @@
 import importlib.util
 import json
+import os
 import re
+import shutil
 import subprocess
 from pathlib import Path
 
@@ -376,3 +378,88 @@ def test_gate_comment_reports_not_run_when_the_result_is_missing():
     assert "**Ergebnis: nicht gelaufen**" in job
     # Nur ein Artefakt mit der Marke in der ersten Zeile wird gepostet - sonst die Meldung „nicht gelaufen“.
     assert "grep -qx \"$marker\"" in job
+
+
+# ---------------------------------------------------------------- Nachtlauf als Issue (#2668)
+
+# Nachgestelltes gh als Shell-Funktion: schreibt jeden Aufruf mit, liefert das offene Issue und den letzten Kommentar.
+FAKE_GH = r"""
+gh() {
+  printf '%s\n' "$*" >> "$GH_LOG"
+  case "$1 $2" in
+    "issue list") printf '%s' "$FAKE_OPEN" ;;
+    "api "*) printf '%s' "$FAKE_LAST" ;;
+    "issue view") printf '' ;;
+    "issue create") case "$*" in *--milestone*) [ -z "$FAKE_NO_MILESTONE" ] || return 1 ;; esac ;;
+  esac
+}
+"""
+
+
+def _bash():
+    """Bash zum Ausführen des Schritts - unter Windows Git Bash, nie die WSL-Bash aus System32."""
+    git_bash = Path(r"C:\Program Files\Git\bin\bash.exe")
+    if git_bash.is_file():
+        return str(git_bash)
+    found = shutil.which("bash")
+    return None if not found or "system32" in found.lower() else found
+
+
+def _night_script() -> str:
+    job = _job_block(CI_YML.read_text(encoding="utf-8"), "nacht-meldung")
+    lines = job.splitlines()
+    start = next(i for i, line in enumerate(lines) if line.strip() == "run: |") + 1
+    return "\n".join(line[10:] for line in lines[start:])
+
+
+def _night(tmp_path, result, open_issue="", last="", no_milestone="", ref="refs/heads/main"):
+    bash = _bash()
+    if bash is None:
+        pytest.skip("keine Bash")
+    log = tmp_path / "gh.log"
+    log.write_text("", encoding="utf-8")
+    script = tmp_path / "meldung.sh"
+    script.write_text("set -e\n" + FAKE_GH + _night_script() + "\n", encoding="utf-8", newline="\n")
+    env = {**os.environ, "GH_LOG": log.as_posix(), "FAKE_OPEN": open_issue, "FAKE_LAST": last,
+           "FAKE_NO_MILESTONE": no_milestone, "RESULT": result, "RUN_URL": "https://example.test/lauf/1",
+           "SHA": "abcdef1234567890", "REF": ref, "GH_REPO": "o/r", "MILESTONE": "Qualität: Performance, Tests und CI"}
+    subprocess.run([bash, script.as_posix()], env=env, check=True, capture_output=True)
+    return [line for line in log.read_text(encoding="utf-8").splitlines() if not line.startswith("issue list")]
+
+
+def test_night_report_job_runs_only_for_the_nightly_run_and_is_not_required():
+    text = CI_YML.read_text(encoding="utf-8")
+    job = _job_block(text, "nacht-meldung")
+    assert "needs: ci-result" in job
+    assert "if: ${{ !cancelled() && github.event_name == 'schedule' }}" in job
+    assert "issues: write" in job and "actions/checkout" not in job
+    result = _job_block(text, "ci-result")
+    assert "nacht-meldung" not in result
+    # Dasselbe Muster wie die Liga-Abnahme: Labels, offenes Issue mit genau diesem Titel suchen.
+    assert '--label testing --label bug --label "priority:P1"' in job
+    assert 'gh issue list --state open --label testing --search "in:title \\"$title\\""' in job
+
+
+def test_red_night_without_open_issue_creates_one(tmp_path):
+    calls = _night(tmp_path, "failure")
+    assert len(calls) == 1 and calls[0].startswith("issue create --title Nächtliche CI rot --label testing")
+    assert "--milestone Qualität: Performance, Tests und CI" in calls[0] and "Commit abcdef123" in calls[0]
+
+
+def test_red_night_creates_the_issue_without_milestone_when_it_is_missing(tmp_path):
+    calls = _night(tmp_path, "failure", no_milestone="1")
+    assert len(calls) == 2 and "--milestone" not in calls[1] and calls[1].startswith("issue create")
+
+
+def test_red_night_comments_on_the_open_issue_once_per_commit(tmp_path):
+    calls = _night(tmp_path, "failure", open_issue="42", last="rot (Commit 111111111)")
+    assert calls[-1].startswith("issue comment 42 --body Der nächtliche volle CI-Lauf")
+    assert not any(call.startswith("issue create") for call in calls)
+    same = _night(tmp_path, "failure", open_issue="42", last="… Commit abcdef123 …")
+    assert not any(call.startswith(("issue comment", "issue create")) for call in same)
+
+
+def test_green_night_closes_the_open_issue_and_otherwise_does_nothing(tmp_path):
+    calls = _night(tmp_path, "success", open_issue="42")
+    assert calls == ["issue comment 42 --body Wieder grün am " + calls[0].split("am ", 1)[1], "issue close 42"]
+    assert _night(tmp_path, "success") == []

@@ -925,3 +925,57 @@ jobs:
             echo "Die Frontend-Unit-Tests liefen, ihr Gesamtbericht fehlt aber ($FRONTEND_COVERAGE)."
             exit 1
           fi
+
+  # Nachtlauf als Issue (#2668), nach dem Muster der Liga-Abnahme (liga-abnahme-nacht.yml): rot legt „Nächtliche CI
+  # rot“ an oder kommentiert das offene Issue (nicht zweimal für denselben Commit), der erste grüne Nachtlauf
+  # kommentiert und schließt es. Getrennter Job ohne Checkout: nur er darf Issues schreiben, kein Code aus dem Repo
+  # läuft hier. Im Issue nur Ergebnis, Commit und Link zum Lauf. Keine Pflicht-Prüfung, CI-Ergebnis wartet nicht auf ihn.
+  nacht-meldung:
+    name: Nachtlauf als Issue
+    needs: ci-result
+    if: ${{ !cancelled() && github.event_name == 'schedule' }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      issues: write
+    steps:
+      - name: Issue anlegen, kommentieren oder schließen
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          RESULT: ${{ needs.ci-result.result }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+          SHA: ${{ github.sha }}
+          REF: ${{ github.ref }}
+          MILESTONE: "Qualität: Performance, Tests und CI"
+        run: |
+          title="Nächtliche CI rot"
+          number=$(gh issue list --state open --label testing --search "in:title \"$title\"" --json number,title \
+            --jq "map(select(.title == \"$title\")) | .[0].number // empty")
+          stamp=$(TZ=Europe/Vienna date '+%d.%m.%Y %H:%M')
+          short="${SHA:0:9}"
+          if [ "$RESULT" = "success" ]; then
+            if [ -n "$number" ] && [ "$REF" = "refs/heads/main" ]; then
+              gh issue comment "$number" --body "Wieder grün am $stamp (Commit $short): $RUN_URL"
+              gh issue close "$number"
+            fi
+            exit 0
+          fi
+          body="Der nächtliche volle CI-Lauf auf main (docs/entwicklung/github.md, „Auf main“) ist am $stamp rot (CI-Ergebnis: $RESULT, Commit $short). Welche Jobs rot sind, steht im Lauf: $RUN_URL"
+          if [ -n "$number" ]; then
+            # Derselbe Commit wie bei der letzten Meldung: kein weiterer Kommentar, der Stand ist bekannt.
+            last=$(gh api "repos/$GH_REPO/issues/$number/comments?per_page=100" --jq 'last | .body // ""' 2>/dev/null || true)
+            if [ -z "$last" ]; then
+              last=$(gh issue view "$number" --json body --jq .body 2>/dev/null || true)
+            fi
+            case "$last" in
+              *"Commit $short"*) echo "Rot mit demselben Commit $short wie zuletzt gemeldet - kein neuer Kommentar." ;;
+              *) gh issue comment "$number" --body "$body" ;;
+            esac
+          else
+            # Meilenstein nur, wenn es ihn gibt - das Issue entsteht in jedem Fall.
+            if gh issue create --title "$title" --label testing --label bug --label "priority:P1" --milestone "$MILESTONE" --body "$body"; then
+              exit 0
+            fi
+            gh issue create --title "$title" --label testing --label bug --label "priority:P1" --body "$body"
+          fi
