@@ -15,6 +15,7 @@ import pathlib
 import sys
 from datetime import timedelta
 
+import httpx
 import pytest
 import pytest_asyncio
 
@@ -330,6 +331,61 @@ async def test_refresh_reads_the_stock_again(flow, fake):
     assert view["drinks"][0]["stock"]["qty"] == 30 and view["stock"]["read_at"]
     # Gelesen wird nur über die festen Wege - Produkte, Kategorien, Dateien, Lager.
     assert all(path.startswith(("/products", "/categories", "/documents", "/warehouses")) for path, _params in fake.calls)
+
+
+async def add_spritzer(flow, leitung, event):
+    flow.act_as(leitung)
+    response = await flow.post(f"/api/admin/events/{event['id']}/tally/drinks", json={"product_id": 32})
+    assert response.status_code == 200, response.text
+    return next(drink for drink in response.json()["drinks"] if drink["product_id"] == 32)
+
+
+def stock_path_failing(fake, product_id, response):
+    """Nur der Lagerstand dieses einen Produkts scheitert (``response``: Antwort oder Ausnahme)."""
+    original = fake._stock_core
+
+    def patched(request, path, params, body):
+        if path == f"/products/{product_id}/stock":
+            if isinstance(response, Exception):
+                raise response
+            return response
+        return original(request, path, params, body)
+
+    fake._stock_core = patched
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("broken", ["deleted", "server_error"])
+async def test_one_broken_product_does_not_stop_reading_the_others(flow, fake, clock, broken):
+    """Review: ein gelöschtes Produkt (404) oder ein 5xx bei einem Getränk bricht das Lesen nicht ab - die anderen
+    Getränke bekommen ihren neuen Stand, das kaputte behält den alten."""
+    leitung, event, _people, _bier, _term = await ready(flow, fake)
+    fake.stock[(32, BAR)] = 5
+    await add_spritzer(flow, leitung, event)
+    await event_tally_stock.refresh(flow.db, event["id"])
+    if broken == "deleted":
+        del fake.products[31]
+    else:
+        stock_path_failing(fake, 31, httpx.Response(500, json={"error": {"code": 500, "message": "kaputt"}}))
+    fake.stock[(32, BAR)] = 50
+    await event_tally_stock.refresh(flow.db, event["id"])
+    doc = await flow.db.event_tallies.find_one({"event_id": event["id"]})
+    assert doc["stock_levels"][f"{BAR}:32"]["qty"] == 50, "Nachschub für das zweite Getränk gelesen"
+    assert doc["stock_levels"][f"{BAR}:31"]["qty"] == 10, "das kaputte behält seinen alten Stand"
+    assert doc.get("stock_issue") is None
+
+
+@pytest.mark.asyncio
+async def test_a_missing_right_while_reading_stops_the_whole_run(flow, fake, clock):
+    leitung, event, _people, _bier, _term = await ready(flow, fake)
+    fake.stock[(32, BAR)] = 5
+    await add_spritzer(flow, leitung, event)
+    calls = len(fake.calls)
+    fake.stock_read_right = False
+    await event_tally_stock.refresh(flow.db, event["id"])
+    doc = await flow.db.event_tallies.find_one({"event_id": event["id"]})
+    assert doc["stock_issue"] == "read_forbidden"
+    assert len([path for path, _ in fake.calls[calls:] if path.endswith("/stock")]) == 1, "nach dem 403 nicht weitergefragt"
 
 
 # --------------------------------------------------------------------------- Zeitjob

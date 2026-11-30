@@ -287,7 +287,16 @@ async def refresh(db, event_id: str, *, only_stale: bool = False) -> None:
                 continue
             # Der Zeitpunkt vor dem Lesen: was danach gebucht wird, zieht die Anzeige noch ab (lieber einmal zu wenig).
             read_at = _iso(now_utc())
-            qty = await client.product_stock(product_id, warehouse_id)
+            try:
+                qty = await client.product_stock(product_id, warehouse_id)
+            except DolibarrError as exc:
+                # Ohne Recht gilt das für alle Getränke - der ganze Lauf hört auf. Alles andere (gelöscht, 5xx, Netz) trifft
+                # nur dieses Getränk: es behält seinen alten Stand, die anderen werden weiter gelesen.
+                if exc.kind in ("forbidden", "unauthorized"):
+                    raise
+                logger.info("Strichliste %s: Lagerstand von Produkt %s nicht lesbar (%s)", log_safe(event_id),
+                            log_safe(product_id), log_safe(exc.kind))
+                continue
             sets[f"stock_levels.{key}"] = {"qty": int(round(qty)), "read_at": read_at}
 
     issue = doc.get("stock_issue")
@@ -296,8 +305,7 @@ async def refresh(db, event_id: str, *, only_stale: bool = False) -> None:
     except asyncio.TimeoutError:
         logger.info("Strichliste %s: Lagerstand nicht rechtzeitig gelesen", log_safe(event_id))
     except DolibarrError as exc:
-        if exc.kind in ("forbidden", "unauthorized"):
-            issue = "read_forbidden"
+        issue = "read_forbidden"
         logger.info("Strichliste %s: Lagerstand nicht lesbar (%s)", log_safe(event_id), log_safe(exc.kind))
     else:
         if issue == "read_forbidden":
