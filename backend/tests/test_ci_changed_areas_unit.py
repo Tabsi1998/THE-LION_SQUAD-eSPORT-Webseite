@@ -178,6 +178,30 @@ def test_doc_links_run_on_every_change_in_their_own_job():
     assert " docs," in result[result.index("needs:"):result.index("if:")]
 
 
+def test_main_runs_the_changed_areas_and_everything_at_night():
+    """Auf main laufen nach dem Merge die Bereiche wie im PR (Basis: voriger Stand von main). Nachts, von Hand und nach
+    einem Force-Push läuft alles (#2668); der Nachtlauf verdrängt keinen wartenden Merge-Lauf."""
+    text = CI_YML.read_text(encoding="utf-8")
+    trigger = text[text.index("\non:"):text.index("\npermissions:")]
+    assert 'cron: "30 1 * * *"' in trigger and "workflow_dispatch:" in trigger
+    assert "github.event_name == 'schedule' && 'nacht' || github.ref" in text
+    step = _job_block(text, "changes")
+    assert "BASE_SHA: ${{ github.event.pull_request.base.sha || github.event.before }}" in step
+    full = step[step.index("run: |"):step.index("--all")]
+    for condition in ('"$EVENT_NAME" = "schedule"', '"$EVENT_NAME" = "workflow_dispatch"', '"$FORCED" = "true"',
+                      '-z "$BASE_SHA"', '"0000000000000000000000000000000000000000"'):
+        assert condition in full
+
+
+def test_gate_keeps_the_comparison_of_main_fresh_on_every_main_run():
+    """Das Prüftor vergleicht PRs mit dem letzten Ergebnis von main. Läuft es auf main nur bei Web-Änderungen, hält der
+    Nachtlauf den Wert frisch - deshalb lädt jeder Lauf auf main ihn hoch, nicht nur ein Push."""
+    gate = _job_block(CI_YML.read_text(encoding="utf-8"), "prueftor")
+    upload = gate[gate.index("Upload the gate result of main"):]
+    assert "github.event_name != 'pull_request' && github.ref == 'refs/heads/main'" in upload
+    assert "name: prueftor-main" in upload
+
+
 def test_markdown_starts_a_test_job_only_where_code_reads_it():
     """Jede Markdown-Datei, die ein Test oder Skript liest, steht in MARKDOWN_READERS oder liegt unter mobile/."""
     for path in areas.MARKDOWN_READERS:

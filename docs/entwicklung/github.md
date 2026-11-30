@@ -7,7 +7,7 @@ müssen (#1734). Die Prüfregeln selbst stehen in [`CLAUDE.md`](../../CLAUDE.md)
 
 | Workflow | Wann | Was |
 | --- | --- | --- |
-| [CI](../../.github/workflows/ci.yml) | PR (kein Entwurf), Merge auf `main`, von Hand | Geheimnis-Scan und Doku-Links immer, sonst nur die Jobs der berührten Bereiche ([Pfade → Jobs](#welche-jobs-bei-welchen-pfaden-laufen)); „CI-Ergebnis“ ist Pflicht für `main` |
+| [CI](../../.github/workflows/ci.yml) | PR (kein Entwurf), Merge auf `main`, jede Nacht voll, von Hand voll | Geheimnis-Scan und Doku-Links immer, sonst nur die Jobs der berührten Bereiche ([Pfade → Jobs](#welche-jobs-bei-welchen-pfaden-laufen)); „CI-Ergebnis“ ist Pflicht für `main` |
 | [CodeQL](../../.github/workflows/codeql.yml) | PR, Merge mit Code, montags, von Hand | Sicherheits-Analyse für JavaScript/TypeScript und Python |
 | [PR-Titel](../../.github/workflows/pr-title.yml) | jeder PR, auch beim Umbenennen | Titel beginnt mit `feat:`, `fix:` … (siehe unten) |
 | [PR-Labels](../../.github/workflows/labeler.yml) | jeder PR | Labels nach Ordner: `backend`, `web`, `app`, `documentation`, `github_actions`, `operations`, `dependencies` ([Regeln](../../.github/labeler.yml)) |
@@ -69,6 +69,8 @@ cd frontend && node scripts/e2e-shards.mjs durations ../ci-zeiten/browser/*/e2e-
 ```
 
 Lokal ändert sich nichts: `python -m pytest -m "not live"` und `yarn test:e2e` laufen wie bisher ganz.
+Schneller geht das Backend lokal mit `-n auto` (pytest-xdist); jeder Prozess bekommt dabei einen eigenen
+Upload-Ordner unter `UPLOAD_DIR`, die Datenbank im Speicher (mongomock) hat ohnehin jeder für sich.
 
 ## Welche Jobs bei welchen Pfaden laufen
 
@@ -125,8 +127,15 @@ dort als feste Fälle.
 
 **Alte Läufe abbrechen.** Bei PRs bricht ein neuer Push den laufenden CI-Lauf desselben Zweigs ab (`concurrency`
 mit `cancel-in-progress`); auf `main` läuft jeder Lauf zu Ende, sonst zeigte das Badge „abgebrochen“.
-Schneller geht das Backend lokal mit `-n auto` (pytest-xdist); jeder Prozess bekommt dabei einen eigenen
-Upload-Ordner unter `UPLOAD_DIR`, die Datenbank im Speicher (mongomock) hat ohnehin jeder für sich.
+
+**Auf `main`.** Nach jedem Merge läuft die CI noch einmal (#1734, für das Badge in der README) – mit denselben Regeln
+wie im PR. Basis ist der vorige Stand von `main` (`github.event.before`). Alles läuft, wenn sich das nicht sicher
+sagen lässt: bei einem Force-Push, ohne Vorgänger oder wenn Git den Unterschied nicht ermitteln kann. Dazu kommt
+**jede Nacht ein voller Lauf** (01:30 UTC, also 02:30 Wien im Winter und 03:30 im Sommer) und auf Wunsch einer von
+Hand (Actions → CI → Run workflow). Der Nachtlauf fängt, was zwischen den Bereichen durchrutscht, hält die Caches
+(Yarn, pip, Browser) warm und lädt den Vergleichswert des Prüftors (`prueftor-main`) neu hoch. Er hat eine eigene
+`concurrency`-Gruppe und verdrängt keinen wartenden Merge-Lauf. Am vollen Lauf auf `main` hängt sonst nichts: Es gibt
+kein automatisches Deployment, release-please ist ein eigener Workflow, und die Coverage-Schwellen gelten je Lauf.
 
 ## Tests ohne Wackeln
 

@@ -164,8 +164,8 @@ Spamschutzes (#2067) holen die Flow-Tests über `backend/tests/spam_forms.py`.
 enthalten die verbindlichen automatischen Prüfungen. Sie laufen vor dem Push auf dem
 Entwicklungsrechner. Auf GitHub startet die CI für Pull Requests, die kein Entwurf
 sind, und nach jedem Merge noch einmal auf `main` – jeweils nur mit den Jobs, deren
-Bereich die Änderung berührt ([Regeln](scripts/ci-changed-areas.py)). Geheimnis-Scan und
-Doku-Links laufen bei jeder Änderung. CodeQL läuft bei Pull Requests und Merges, die Code berühren,
+Bereich die Änderung berührt ([Regeln](scripts/ci-changed-areas.py)); jede Nacht läuft
+sie auf `main` einmal ganz. Geheimnis-Scan und Doku-Links laufen bei jeder Änderung. CodeQL läuft bei Pull Requests und Merges, die Code berühren,
 und einmal die Woche. Das Repository ist öffentlich: in Issues, PRs und Doku stehen
 deshalb keine Daten von Mitgliedern und keine Zugänge.
 
