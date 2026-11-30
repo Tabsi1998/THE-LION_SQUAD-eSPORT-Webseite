@@ -23,6 +23,7 @@ from services.match_deadlines import (
     no_show_due_text,
     single_report,
 )
+from services import league_participants
 from services.league_scope import is_league_staffel
 from services.live_sweep import live_tournaments_with
 from services.match_timing import registration_name
@@ -184,6 +185,16 @@ async def _auto_confirm(db, tournament: dict, match_id: str, stage: dict | None,
                 lineups = {report.get("registration_id"): report["lineup"]} if report.get("lineup") else {}
                 sides = [slot["registration_id"] for slot in match.get("slots") or [] if slot.get("registration_id")]
                 missing = missing_participants(lineups, sides)
+            if games and league_participants.is_solo_staffel(tournament):
+                # Solo (#1629, P3, S8): Die Gegenseite ist eine Person - ihre Aufstellung ist sie selbst, aber nur, wenn sie spielen darf
+                # (Review MUSS 1: dieselbe Prüfung wie überall, über den Liga-Aufbau). Sonst bleibt sie in ``missing``, die Leitung hört davon.
+                from services import league_games
+
+                league = await league_games.setup(db, match, tournament, stage)
+                sides = [slot["registration_id"] for slot in match.get("slots") or [] if slot.get("registration_id")]
+                people = league.person_lineups() if league else {}
+                games, lineups, solo_missing = league_games.with_people_lineups(people, games, lineups, sides)
+                missing = missing if solo_missing is None else solo_missing
             results = report.get("results") or []
             if games and match.get("incidents"):
                 # Vorfälle (D.5, #1619): je Position genau eine geltende Austragung. Passt die Meldung nicht zur Entscheidung der
@@ -230,8 +241,11 @@ async def sweep_overdue_lineups(db, *, now: datetime) -> int:
     from services.league_permissions import staff_user_ids
     from services.user_notifications import create_user_notification
 
+    # Solo-Staffeln (#1629) nicht: Nachtragen gibt es dort nicht - fehlt eine Liste, durfte die Person nicht spielen, und die Leitung
+    # hat das schon als „Spieler nicht spielberechtigt“ gehört (``league_games._tell_lead_person_blocked``).
     tournaments = await db.tournaments.find(
-        {"league_context": {"$type": "object"}, "lineup_mode": "series", "status": {"$nin": ["archived", "cancelled"]}},
+        {"league_context": {"$type": "object"}, "lineup_mode": "series", "team_mode": {"$ne": "solo"},
+         "status": {"$nin": ["archived", "cancelled"]}},
         {"_id": 0, "id": 1, "title": 1, "slug": 1, "league_context": 1, "lineup_amend_hours": 1, "blocked_periods": 1, "matchday_blocked_weeks": 1,
          "start_date": 1, "matchday_days": 1},
     ).to_list(500)

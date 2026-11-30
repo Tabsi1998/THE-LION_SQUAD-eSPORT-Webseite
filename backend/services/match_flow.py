@@ -18,6 +18,7 @@ from dataclasses import dataclass, field
 from datetime import datetime, timedelta
 
 from models import new_id, now_utc
+from services import league_participants
 from services.match_timing import FRESH_CLOCK
 # Die Regeln ohne Datenbank stehen im Blatt-Modul (kein Import-Kreis über league_service, match_deadlines, league_rules) - hier
 # bleiben sie unter denselben Namen erreichbar.
@@ -84,6 +85,8 @@ class Sides:
     names: dict[str, str] = field(default_factory=dict)
     rows: dict[str, dict[str, dict]] = field(default_factory=dict)
     consent: dict[str, dict | None] = field(default_factory=dict)
+    # Solo-Staffel (#1629, P3, S8): Jede Seite ist eine Person - sie checkt sich selbst ein, ohne Liste.
+    solo: bool = False
 
     @property
     def by_id(self) -> dict[str, dict]:
@@ -108,6 +111,7 @@ async def sides(db, match: dict, tournament: dict) -> Sides:
         rows={reg["id"]: league_eligibility.statuses(eligibility, rosters.get(reg["id"]) or set(), reg.get("squad_id"))
               for reg in registrations},
         consent=await league_rules.sides_consent(db, tournament, registrations),
+        solo=league_participants.is_solo_staffel(tournament),
     )
 
 
@@ -184,8 +188,12 @@ def side_refusal(match: dict, tournament: dict, rules: dict, now: datetime) -> s
 
 
 def _present_list(setup: Sides, registration_id: str, rules: dict, raw) -> list[str]:
+    """Wer anwesend ist - geprüft wie die Teilnehmerliste. In der Solo-Staffel (S8) ist das ohne Angabe die Person selbst; dieselbe
+    Prüfung je Person gilt trotzdem (Sperre, Alter, Spiel-ID, Plattform)."""
     from services import league_eligibility
 
+    if setup.solo and not [item for item in raw or [] if str(item or "").strip()]:
+        raw = sorted(setup.rosters.get(registration_id) or set())
     try:
         return league_eligibility.check_participants(
             setup.rows.get(registration_id) or {}, raw, minimum=int(rules["min_present"]),
@@ -412,6 +420,22 @@ def short_roster_hint(eligible: int, minimum: int) -> str:
             "einchecken. Wer grau steht, trägt die fehlende Angabe im eigenen Profil nach, dann geht es sofort.")
 
 
+PERSON_BLOCKED = "So kannst du nicht einchecken – trag die fehlende Angabe im eigenen Profil nach, dann geht es sofort."
+
+
+def person_roster_hint(rows: dict[str, dict], people) -> str:
+    """Solo-Staffel (S8): Die Person darf gerade nicht spielen - der Satz nennt ihren eigenen Grund statt „zu wenige im Kader“."""
+    from services import league_eligibility
+
+    for user_id in sorted(people or []):
+        row = rows.get(user_id) or {}
+        if not row.get("ok", True):
+            reason = league_eligibility.self_reason(row.get("state"), row.get("reason")) or ""
+            return f"{reason} {PERSON_BLOCKED}".strip() if league_eligibility.fix_url(row.get("state")) else \
+                f"{reason} So kannst du nicht einchecken.".strip()
+    return PERSON_BLOCKED
+
+
 def own_block(setup: Sides, viewer_id: str | None) -> dict | None:
     """Der eigene Stand der Person, die die Seite ansieht (#2313): nur wenn sie in einem Kader des Spiels steht und nicht spielen darf.
     ``fix_url`` führt ins eigene Profil, wenn sie es selbst beheben kann."""
@@ -466,7 +490,8 @@ async def page_block(db, match: dict, tournament: dict | None, *, acting_reg: di
         own_rows = setup.rows.get(own_id) or {}
         eligible_count = sum(1 for user_id in setup.rosters.get(own_id) or set() if (own_rows.get(user_id) or {}).get("ok", True))
         if eligible_count < int(rules["min_present"]):
-            roster_hint = short_roster_hint(eligible_count, int(rules["min_present"]))
+            roster_hint = (person_roster_hint(own_rows, setup.rosters.get(own_id) or set()) if setup.solo
+                           else short_roster_hint(eligible_count, int(rules["min_present"])))
             hint = hint or roster_hint
     can_checkin = bool(own_id) and hint is None
     start_hint = None
@@ -527,6 +552,8 @@ async def page_block(db, match: dict, tournament: dict | None, *, acting_reg: di
         "roster": sorted((_pick(user_id, people, setup.rows.get(own_id) or {}, with_reason=True) for user_id in setup.rosters.get(own_id) or set()),
                          key=lambda row: row["name"].casefold()) if own_id else [],
         "min_present": int(rules["min_present"]),
+        # Solo-Staffel (S8): eingecheckt wird die Person selbst - die Seite zeigt keine Liste zum Ankreuzen.
+        "auto_present": setup.solo,
         "can_start": can_start,
         "start_hint": start_hint,
         "proposal": {"due_at": proposal.get("due_at"),

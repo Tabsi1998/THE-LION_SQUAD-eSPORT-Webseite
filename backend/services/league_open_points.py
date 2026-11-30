@@ -17,7 +17,7 @@ import logging
 from datetime import datetime, timedelta
 
 from models import now_utc
-from services import checkin_rules, league_eligibility, league_roster
+from services import checkin_rules, league_eligibility, league_participants, league_roster
 from services.log_safe import log_safe
 
 logger = logging.getLogger("tls.league_open_points")
@@ -117,7 +117,12 @@ async def _remind_side(db, tournament: dict, match: dict, registration: dict, ti
     # Nur Seiten, die noch dabei sind: zurückgezogen, disqualifiziert oder ausgetreten hört niemand mehr etwas.
     if registration.get("status") not in league_roster.ACTIVE_REGISTRATION_STATUSES:
         return 0
-    squad = await db.team_squads.find_one({"id": registration.get("squad_id")}, {"_id": 0}) if registration.get("squad_id") else None
+    # Solo-Liga (#1629, P3, S8): Der Kader ist die Person - sie hört ihren offenen Punkt, eine Kader-Übersicht gibt es nicht.
+    person = league_participants.is_solo_staffel(tournament) and league_roster.is_person_registration(registration)
+    if person:
+        squad = {"id": None, "member_ids": [registration["user_id"]], "name": registration.get("display_name")}
+    else:
+        squad = await db.team_squads.find_one({"id": registration.get("squad_id")}, {"_id": 0}) if registration.get("squad_id") else None
     if not squad or await _played(db, tournament["id"], registration["id"]):
         return 0
     members = [uid for uid in squad.get("member_ids") or [] if uid]
@@ -125,7 +130,7 @@ async def _remind_side(db, tournament: dict, match: dict, registration: dict, ti
     points = league_eligibility.open_points(ctx, squad, minimum=league_eligibility.ready_minimum(tournament))
     if not points["players"] and not points["shortfall"]:
         return 0
-    responsible = responsible_ids(registration, (await teams_by_id(db, [registration])).get(registration.get("team_id") or ""))
+    responsible = set() if person else responsible_ids(registration, (await teams_by_id(db, [registration])).get(registration.get("team_id") or ""))
     return await tell(db, points, title=title, name=registration.get("display_name") or squad.get("name") or "Euer Co-Team",
                       responsible=responsible, team_url=f"/matches/{match['id']}",
                       key=f"league-open-points:{registration['id']}:first-match")

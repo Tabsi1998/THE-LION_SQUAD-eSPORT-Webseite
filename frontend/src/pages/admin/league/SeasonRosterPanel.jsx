@@ -271,6 +271,54 @@ function PlayerRow({ player, open, busy, onOpen, onClose, onApprove, waiving, on
   );
 }
 
+/** Die Personen einer Solo-Season, je Staffel - in der Reihenfolge des Servers (Liga N, Staffel, Name). */
+export function soloGroups(rows = []) {
+  const groups = [];
+  for (const row of rows) {
+    const key = row.staffel_label || "Staffel";
+    let group = groups.find((item) => item.label === key);
+    if (!group) {
+      group = { label: key, people: [] };
+      groups.push(group);
+    }
+    group.people.push(...(row.players || []).map((player) => ({ ...player, registrationId: row.registration_id })));
+  }
+  return groups;
+}
+
+function SoloRoster({ data, label, lines, busy, open, setOpen, onApprove, error }) {
+  const groups = soloGroups(data.squads);
+  return (
+    <FormSection title="Spieler und Spiel-IDs" testId="season-roster"
+      hint={`Je Spieler die ${label}, die in dieser Season gilt – festgehalten beim Zuteilen. Ändert jemand sie im Profil, gilt weiter die festgehaltene, bis du die neue freigibst. In der Solo-Liga ist der Kader die Person selbst: keine Kadergrößen, kein Stichtag, keine Transfers.`}>
+      {error ? <p role="alert" className="tls-type-small text-warn">{error}</p> : null}
+      {lines.length ? (
+        <ul className="mb-4 space-y-0.5 tls-type-small text-white/60" data-testid="season-roster-rules">
+          {lines.map((line) => <li key={line} className="[overflow-wrap:anywhere]">{line}</li>)}
+        </ul>
+      ) : null}
+      <p className="mb-4 inline-flex items-center gap-2 tls-type-small text-white/70" data-testid="season-roster-counts">
+        <IdCard className="h-4 w-4 text-[#29B6E8]" aria-hidden="true" /> {countsLine(data.counts)}
+      </p>
+      {!groups.length ? <p className="tls-type-small text-white/50" data-testid="season-roster-empty">Noch kein Spieler zugeteilt.</p> : null}
+      <div className="space-y-4">
+        {groups.map((group) => (
+          <div key={group.label} className="min-w-0 rounded-sm border border-white/10 bg-[#0A0A0A]" data-testid="roster-solo-staffel">
+            <p className="border-b border-white/10 px-3 py-2 tls-type-label text-white/45 [overflow-wrap:anywhere]">{group.label}</p>
+            <ul className="divide-y divide-white/5">
+              {group.people.map((player) => (
+                <PlayerRow key={player.id} player={player} busy={busy} open={open === `${player.registrationId}:${player.id}`}
+                  onOpen={() => setOpen(`${player.registrationId}:${player.id}`)} onClose={() => setOpen("")}
+                  onApprove={(reason) => onApprove(player, reason)} waiving={false} onWaiveOpen={() => {}} onWaive={() => {}} />
+              ))}
+            </ul>
+          </div>
+        ))}
+      </div>
+    </FormSection>
+  );
+}
+
 export function SeasonRosterPanel({ seasonId }) {
   const [data, setData] = useState(null);
   const [error, setError] = useState("");
@@ -353,6 +401,12 @@ export function SeasonRosterPanel({ seasonId }) {
   // Spielberechtigung (#2204): Auch ein Spiel ohne Pflicht-ID zeigt die Spieler, wenn die Season Regeln trägt.
   const fullView = Boolean(fields.length || hasSeasonRules(data?.rules));
   const lines = rulesLines(data?.rules);
+  // Solo-Liga (#1629, P3, S8): Der Kader ist die Person selbst - je Staffel die Personen, ohne Stichtag, Transfers und „Kader bearbeiten“.
+  if (data?.kind === "solo") {
+    return (
+      <SoloRoster data={data} label={label} lines={lines} busy={busy} open={open} setOpen={setOpen} onApprove={approve} error={error} />
+    );
+  }
   return (
     <FormSection title="Kader und Spiel-IDs" testId="season-roster"
       hint={`Je Spieler die ${label}, die in dieser Season gilt – festgehalten beim Zuteilen, bei der Aufnahme ins Co-Team oder spätestens beim ersten Aufstellen. Ändert jemand sie im Profil, gilt weiter die festgehaltene, bis du die neue freigibst.`}>
