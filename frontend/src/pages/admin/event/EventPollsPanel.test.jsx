@@ -1,4 +1,4 @@
-import { emptyPollForm, formToPoll, pollFormError, pollFormFromPlans, pollFormFromPoll } from "./EventPollsPanel";
+import { emptyPollForm, formToPoll, pollFormError, pollFormFromPlans, pollFormFromPoll, reminderHint } from "./EventPollsPanel";
 
 // Abstimmung über die Ort-Pläne (#2612/#2613, Review-Befund 10): lange Plan-Namen werden zur Antwort gekürzt statt mit
 // 400 abgelehnt; die Maske prüft die Länge selbst.
@@ -24,4 +24,25 @@ test("wer abstimmt (#2615): Vorgabe nur Angemeldete, Begleitpersonen auf Wunsch 
   expect(formToPoll(form).voters).toBe("with_companions");
   expect(pollFormFromPoll({ question: "Q?", options: [], voters: "with_companions" }).voters).toBe("with_companions");
   expect(pollFormFromPoll({ question: "Q?", options: [] }).voters).toBe("registered");
+});
+
+test("Erinnerung vor der Frist (#2618): Vorgabe 1 Tag, 0 schaltet ab, geht so an den Server", () => {
+  expect(emptyPollForm().reminder_hours).toBe(24);
+  const form = { ...emptyPollForm(), question: "Garage oder Garten?", options: [{ code: "", label: "Garage" }, { code: "", label: "Garten" }] };
+  expect(formToPoll(form).reminder_hours).toBe(24);
+  expect(formToPoll({ ...form, reminder_hours: 0 }).reminder_hours).toBe(0);
+  expect(formToPoll({ ...form, reminder_hours: "6" }).reminder_hours).toBe(6);
+  expect(pollFormFromPoll({ question: "Q?", options: [], reminder_hours: 3 }).reminder_hours).toBe(3);
+  expect(pollFormFromPoll({ question: "Q?", options: [], reminder_hours: 0 }).reminder_hours).toBe(0);
+  // Ältere Abstimmungen ohne Feld: die Vorgabe.
+  expect(pollFormFromPoll({ question: "Q?", options: [] }).reminder_hours).toBe(24);
+});
+
+test("Erinnerung: der Satz darunter sagt, wem sie geht oder warum nicht", () => {
+  const now = new Date("2026-12-20T10:00:00Z");
+  expect(reminderHint({ closes_at: "" , reminder_hours: 24 }, null, now)).toBe("Nur mit Frist.");
+  expect(reminderHint({ closes_at: "2026-12-23T18:00", reminder_hours: 0 }, null, now)).toBe("Niemand wird vor der Frist erinnert.");
+  expect(reminderHint({ closes_at: "2026-12-23T18:00", reminder_hours: 24 }, null, now)).toMatch(/noch nicht abgestimmt haben – je Person einmal/);
+  expect(reminderHint({ closes_at: "2026-12-23T18:00", reminder_hours: 24 }, "2026-12-22T17:00:00Z", now))
+    .toBe("Ist am Di 22. Dezember · 18:00 hinausgegangen – je Person nur einmal.");
 });

@@ -1,12 +1,12 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useId, useState } from "react";
 import { Ban, Plus, Signpost, Trash2, Vote, X } from "lucide-react";
 import { toast } from "sonner";
 import { api, formatApiError } from "@/lib/api";
 import { useConfirm } from "@/components/tls/ConfirmDialog";
 import { StatusChip } from "@/components/tls/StatusChip";
 import { BallotResult } from "@/components/tls/ballot/BallotParts";
-import { normalizeDateTimeFields, toDateTimeLocalInput } from "@/lib/datetime";
-import { pollChip, pollDeadlineText, pollRuleText } from "@/lib/eventPolls";
+import { formatWhen, normalizeDateTimeFields, toDateTimeLocalInput } from "@/lib/datetime";
+import { REMINDER_DEFAULT_HOURS, pollChip, pollDeadlineText, pollReminderText, pollRuleText, reminderChoices, reminderLabel } from "@/lib/eventPolls";
 
 // Abstimmungen am Event (#2612) in der Verwaltung: anlegen, ändern, früher beenden, löschen. Die Verwaltung sieht nur
 // Zahlen - wer wie gestimmt hat, zeigt der Server nie. Sind die Antworten die Ort-Pläne (#2613), lässt sich das
@@ -24,7 +24,7 @@ export function clip(text, max = LABEL_MAX) {
 
 export function emptyPollForm() {
   return { question: "", options: [{ code: "", label: "" }, { code: "", label: "" }], multiple: false, max_choices: 2, closes_at: "",
-    results_visibility: "live", voters: "registered", notify: false };
+    results_visibility: "live", voters: "registered", reminder_hours: REMINDER_DEFAULT_HOURS, notify: false };
 }
 
 /** Eine Abstimmung über die Ort-Pläne: je Plan eine Antwort, der Code ist der Schlüssel des Plans. */
@@ -36,7 +36,8 @@ export function pollFormFromPlans(plans) {
 export function pollFormFromPoll(poll) {
   return { question: poll.question || "", options: (poll.options || []).map((option) => ({ ...option })), multiple: Number(poll.max_choices) > 1,
     max_choices: Math.max(2, Number(poll.max_choices) || 2), closes_at: toDateTimeLocalInput(poll.closes_at),
-    results_visibility: poll.results_visibility || "live", voters: poll.voters || "registered", notify: false };
+    results_visibility: poll.results_visibility || "live", voters: poll.voters || "registered",
+    reminder_hours: Number.isInteger(poll.reminder_hours) ? poll.reminder_hours : REMINDER_DEFAULT_HOURS, notify: false };
 }
 
 export function pollFormError(form) {
@@ -60,17 +61,28 @@ export function formToPoll(form, { create = false } = {}) {
     results_visibility: form.results_visibility,
     // Wer abstimmt (#2615): nur Angemeldete oder auch ihre Begleitpersonen.
     voters: form.voters || "registered",
+    // Erinnerung vor der Frist (#2618): Stunden vorher, 0 = keine.
+    reminder_hours: Number.isInteger(Number(form.reminder_hours)) ? Number(form.reminder_hours) : REMINDER_DEFAULT_HOURS,
   };
   normalizeDateTimeFields(payload, ["closes_at"]);
   if (create) payload.notify = Boolean(form.notify);
   return payload;
 }
 
-function PollForm({ initial, onCancel, onSubmit, busy, create, canNotify, closed = false }) {
+/** Der Satz unter der Erinnerung: wem sie wann geht - oder warum es keine gibt. */
+export function reminderHint(form, remindedAt, now = new Date()) {
+  if (remindedAt) return `Ist am ${formatWhen(remindedAt, { now })} hinausgegangen – je Person nur einmal.`;
+  if (!form?.closes_at) return "Nur mit Frist.";
+  if (!Number(form.reminder_hours)) return "Niemand wird vor der Frist erinnert.";
+  return "An alle, die abstimmen dürfen und noch nicht abgestimmt haben – je Person einmal. Ist die Abstimmung kürzer als der Vorlauf, entfällt sie.";
+}
+
+function PollForm({ initial, onCancel, onSubmit, busy, create, canNotify, closed = false, remindedAt = null }) {
   const [form, setForm] = useState(initial);
   const set = (patch) => setForm((current) => ({ ...current, ...patch }));
   const setOption = (index, label) => set({ options: form.options.map((option, i) => (i === index ? { ...option, label } : option)) });
   const error = pollFormError(form);
+  const reminderHintId = useId();
   const input = "w-full bg-surface-0 border border-white/10 focus:border-event px-3 py-2 rounded-sm tls-type-small";
   const label = "block tls-type-label text-white/45 mb-1";
   const blockEnter = (ev) => { if (ev.key === "Enter") ev.preventDefault(); };
@@ -101,18 +113,29 @@ function PollForm({ initial, onCancel, onSubmit, busy, create, canNotify, closed
           <input type="datetime-local" value={form.closes_at} onKeyDown={blockEnter} onChange={(ev) => set({ closes_at: ev.target.value })} disabled={closed} className={`${input} disabled:opacity-40`} data-testid="event-poll-closes" />
           <span className="mt-1 block tls-type-small text-quiet" data-testid="event-poll-closes-hint">{closed ? "Die Abstimmung ist beendet – eine neue Frist öffnet sie nicht wieder." : "Genau zur Frist ist die Abstimmung zu. Ohne Frist beendest du sie selbst. Verlängern geht, solange sie läuft."}</span>
         </label>
+        <div className="tls-type-small">
+          <label className="block"><span className={label}>Erinnerung vor der Frist</span>
+            <select value={String(form.reminder_hours)} onChange={(ev) => set({ reminder_hours: Number(ev.target.value) })} disabled={closed || !form.closes_at || Boolean(remindedAt)}
+              aria-describedby={reminderHintId} className={`${input} disabled:opacity-40`} data-testid="event-poll-reminder">
+              {reminderChoices(form.reminder_hours).map((hours) => (
+                <option key={hours} value={String(hours)}>{reminderLabel(hours)}{hours === REMINDER_DEFAULT_HOURS ? " (Vorgabe)" : ""}</option>
+              ))}
+            </select>
+          </label>
+          <span id={reminderHintId} className="mt-1 block tls-type-small text-quiet" data-testid="event-poll-reminder-hint">{reminderHint(form, remindedAt)}</span>
+        </div>
         <label className="block tls-type-small"><span className={label}>Ergebnis zeigen</span>
           <select value={form.results_visibility} onChange={(ev) => set({ results_visibility: ev.target.value })} disabled={closed} className={`${input} disabled:opacity-40`} data-testid="event-poll-results">
             <option value="live">Sofort (Stand läuft mit)</option>
             <option value="after_close">Erst nach der Frist bzw. dem Ende</option>
           </select>
         </label>
-        <label className="block tls-type-small md:col-span-2"><span className={label}>Wer stimmt ab</span>
+        <label className="block tls-type-small"><span className={label}>Wer stimmt ab</span>
           <select value={form.voters || "registered"} onChange={(ev) => set({ voters: ev.target.value })} disabled={closed} className={`${input} disabled:opacity-40`} data-testid="event-poll-voters">
             <option value="registered">Nur die Angemeldeten</option>
             <option value="with_companions">Angemeldete und ihre Begleitpersonen</option>
           </select>
-          <span className="mt-1 block tls-type-small text-quiet" data-testid="event-poll-voters-hint">Begleitpersonen mit Namen stimmen über ihren persönlichen Link oder ihr verknüpftes Konto ab – je Person eine Stimme.</span>
+          <span className="mt-1 block tls-type-small text-quiet" data-testid="event-poll-voters-hint">Begleitpersonen stimmen nur mit eigenem Konto ab, das sie mit ihrem persönlichen Link verknüpft haben – je Person eine Stimme.</span>
         </label>
       </div>
       <div className="flex flex-wrap items-center gap-x-6 gap-y-2">
@@ -210,7 +233,7 @@ export function EventPollsPanel({ eventId, plans = [], activePlan, onTakeOver, c
       <ul className="space-y-3">
         {(polls || []).map((poll) => {
           if (editing === poll.id) {
-            return <li key={poll.id}><PollForm initial={pollFormFromPoll(poll)} onCancel={() => setEditing(null)} onSubmit={save} busy={busy === "save"} closed={poll.status === "closed"} /></li>;
+            return <li key={poll.id}><PollForm initial={pollFormFromPoll(poll)} onCancel={() => setEditing(null)} onSubmit={save} busy={busy === "save"} closed={poll.status === "closed"} remindedAt={poll.reminded_at} /></li>;
           }
           const chip = pollChip({ ...poll, rights: [] });
           const winner = poll.result?.winner;
@@ -222,6 +245,7 @@ export function EventPollsPanel({ eventId, plans = [], activePlan, onTakeOver, c
                   <div className="tls-type-card break-words">{poll.question}</div>
                   <div className="tls-type-small text-white/60">{pollDeadlineText(poll)}</div>
                   <div className="tls-type-small text-quiet">{pollRuleText(poll)}</div>
+                  {pollReminderText(poll) ? <div className="tls-type-small text-quiet" data-testid={`event-poll-admin-${poll.id}-reminder`}>{pollReminderText(poll)}</div> : null}
                 </div>
                 <StatusChip kind={chip.kind} label={chip.label} testId={`event-poll-admin-${poll.id}-status`}
                   meta={`${poll.voters_count} von ${poll.eligible_count} abgestimmt`} metaTestId={`event-poll-admin-${poll.id}-turnout`} />

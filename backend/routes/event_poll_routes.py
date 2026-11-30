@@ -41,6 +41,8 @@ class PollCreate(BaseModel):
     results_visibility: str = Field(default="live", max_length=20)
     # Wer abstimmt (#2615): nur Angemeldete oder auch ihre Begleitpersonen.
     voters: str = Field(default="registered", max_length=30)
+    # Erinnerung vor der Frist (#2618): so viele Stunden vorher, 0 = keine.
+    reminder_hours: int = event_polls.REMINDER_DEFAULT_HOURS
     # Wer abstimmen darf, erfährt von der neuen Abstimmung (nicht gespeichert).
     notify: bool = False
 
@@ -52,6 +54,7 @@ class PollUpdate(BaseModel):
     closes_at: Optional[str] = Field(default=None, max_length=40)
     results_visibility: Optional[str] = Field(default=None, max_length=20)
     voters: Optional[str] = Field(default=None, max_length=30)
+    reminder_hours: Optional[int] = None
 
 
 class VoteIn(BaseModel):
