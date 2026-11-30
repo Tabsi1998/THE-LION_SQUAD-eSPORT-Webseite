@@ -19,11 +19,11 @@ import logging
 from database import get_db
 from models import now_utc
 from services.achievement_core import SIGNALS, VIENNA
+from services.app_sessions import APP_CLIENT, app_session_days, vienna_day  # noqa: F401 - hier weiter erreichbar
 from services.log_safe import log_safe
 
 logger = logging.getLogger("tls.achievements.triggers")
 
-APP_CLIENT = "mobile"
 APP_SIGNAL = "app_open"
 MEMBER_CARD_SIGNAL = "member_card_added"
 CALENDAR_SIGNAL = "calendar_used"
@@ -46,31 +46,6 @@ def is_app_request(request) -> bool:
     headers = getattr(request, "headers", None) or {}
     auth = str(headers.get("Authorization") or headers.get("authorization") or "")
     return request_channel(request) == "app" and auth.startswith("Bearer ")
-
-
-def vienna_day(value) -> str | None:
-    """Der Tag (Wien) eines gespeicherten Zeitpunkts - ``None`` ohne gültigen Wert."""
-    from services.date_text import as_utc
-
-    moment = as_utc(value)
-    return moment.astimezone(VIENNA).date().isoformat() if moment else None
-
-
-async def app_session_days(db, user_id: str) -> set[str]:
-    """Die Tage (Wien), an denen die App eine Sitzung begonnen, erneuert oder benutzt hat - aus den Sitzungsdaten der App.
-    Erneuerte Zugänge stehen bis zu ihrem Ablauf in ``refresh_tokens`` (je Erneuerung eine Zeile), ``auth_sessions`` kennt
-    je Gerät Beginn und letzte Aktivität."""
-    days: set[str] = set()
-    async for row in db.refresh_tokens.find({"user_id": user_id, "client": APP_CLIENT}, {"_id": 0, "created_at": 1}):
-        day = vienna_day(row.get("created_at"))
-        if day:
-            days.add(day)
-    async for row in db.auth_sessions.find({"user_id": user_id, "client": APP_CLIENT}, {"_id": 0, "created_at": 1, "last_active": 1}):
-        for field in ("created_at", "last_active"):
-            day = vienna_day(row.get(field))
-            if day:
-                days.add(day)
-    return days
 
 
 async def _queue(user_id: str, reason: str, sources: set[str]) -> None:

@@ -393,7 +393,7 @@ async def _profile_sprint(ctx):
 async def _app_days(ctx):
     """Tage mit der LionsAPP: was der Server an Anmeldung und Start der App gezählt hat (services/achievement_triggers.py)
     und - rückwirkend - die Tage, an denen die App ihre Sitzung erneuert oder benutzt hat."""
-    from services.achievement_triggers import app_session_days
+    from services.app_sessions import app_session_days
     days = set((await ctx.signals()).get("app_open", {}).get("days") or {})
     return len(days | await app_session_days(ctx.db, ctx.user_id))
 
