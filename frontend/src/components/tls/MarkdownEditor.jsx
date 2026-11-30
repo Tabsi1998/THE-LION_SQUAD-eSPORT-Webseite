@@ -41,6 +41,7 @@ import { useMediaLibrary } from "@/hooks/useMediaLibrary";
 import { useModalBehavior } from "@/hooks/useModalBehavior";
 import { MediaLibraryMore, MediaLibrarySearch } from "./MediaLibraryControls";
 import { renderMarkdownLite } from "@/lib/markdownLite";
+import { hasHeadingEmoji, stripHeadingEmoji } from "@/lib/headingEmoji";
 import { usePrompt } from "@/components/tls/ConfirmDialog";
 import { prepareImageForUpload } from "@/components/tls/ImageUpload";
 import { MentionSuggestionList, MentionTextarea, mentionTriggerAt, useMentionSearch } from "@/components/tls/MentionTextarea";
@@ -238,6 +239,9 @@ export const MarkdownEditor = forwardRef(function MarkdownEditor({
   mentionScope,
   mentionScopeId,
   previewOptions,
+  // Lesetext (#1308): Die Seite lässt ein Emoji am Anfang eines Zwischentitels weg - die Vorschau auch, und ein Hinweis
+  // sagt es der Redaktion. Texte, die anders angezeigt werden (Regelwerk vom Server), schalten das ab.
+  stripsHeadingEmoji = true,
 }, ref) {
   const [mode, setMode] = useState("visual");
   const [htmlInput, setHtmlInput] = useState("");
@@ -254,7 +258,11 @@ export const MarkdownEditor = forwardRef(function MarkdownEditor({
   const imageInputRef = useRef(null);
   const prompt = usePrompt();
   const syncingRef = useRef(false);
-  const preview = useMemo(() => renderMarkdownLite(value, previewOptions), [value, previewOptions]);
+  const preview = useMemo(
+    () => renderMarkdownLite(stripsHeadingEmoji ? stripHeadingEmoji(value) : value, previewOptions),
+    [value, previewOptions, stripsHeadingEmoji],
+  );
+  const headingEmoji = stripsHeadingEmoji && hasHeadingEmoji(value);
   const mentionSearch = useMentionSearch(mentionsEnabled ? visualMention?.query || "" : "", {
     scope: mentionScope,
     scopeId: mentionScopeId,
@@ -596,6 +604,11 @@ export const MarkdownEditor = forwardRef(function MarkdownEditor({
         </div>
       )}
 
+      {headingEmoji && (
+        <p role="status" className="border-t border-white/10 px-3 py-2 tls-type-small text-white/75" data-testid={testId ? `${testId}-heading-emoji-hint` : "markdown-editor-heading-emoji-hint"}>
+          Ein Emoji am Anfang eines Zwischentitels zeigt die Website nicht an – der Titel steht dort ohne. Emojis im Text bleiben.
+        </p>
+      )}
       {helperText && <div className="border-t border-white/10 px-3 py-2 tls-type-small text-quiet">{helperText}</div>}
 
       {mediaOpen && (
