@@ -5,6 +5,7 @@ import { presetFor } from "@/lib/tournamentGuide";
 import { AdminLayout } from "@/components/tls/AdminLayout";
 import { AdminFormPage, FormActions, FormGrid, FormSection } from "@/components/tls/AdminForm";
 import { PartnerPicker } from "@/components/tls/PartnerPicker";
+import { PlatformField } from "@/components/tls/PlatformField";
 import { EventMembershipLine } from "@/pages/admin/event/EventProgramPanel";
 import { CheckField, FieldLabel, SelectField, TextField } from "@/components/tls/FormFields";
 import { FormatHint } from "./tournament/FormatHint";
@@ -303,7 +304,8 @@ export default function AdminTournamentNewPage() {
         <FormSection title="Darstellung und Regeln" collapsible>
           <FormGrid>
             <TextField label="Adresse (URL)" value={form.slug} onChange={(v) => { setSlugTouched(true); set("slug", slugInput(v)); }} required testId="new-tr-slug" />
-            <TextField label="Plattform" value={form.platform} onChange={(v) => set("platform", v)} placeholder="z.B. Nintendo Switch" testId="new-tr-platform" />
+            {/* Plattform aus der Liste wie im Profil, Freitext nur unter „Andere“ (#1282). */}
+            <PlatformField value={form.platform} onChange={(v) => set("platform", v)} testId="new-tr-platform" />
           </FormGrid>
           <EventMembershipLine eventId={event?.id} events={event ? [event] : []} testId="new-tr-event" />
           <TextField label="Format-Anzeigename" value={form.format_label} onChange={(v) => set("format_label", v)} placeholder="z.B. Gamers Heaven F1 Heat" testId="new-tr-format-label" />

@@ -56,18 +56,8 @@ export function settingsGroupOf(tab) {
   return TABS.find((item) => item.k === tab)?.group || null;
 }
 
-export const PLATFORMS = [
-  { value: "PC", label: "PC" },
-  { value: "PS5", label: "PlayStation 5" },
-  { value: "PS4", label: "PlayStation 4" },
-  { value: "Xbox", label: "Xbox Series" },
-  { value: "Xbox_One", label: "Xbox One" },
-  { value: "Switch2", label: "Switch 2" },
-  { value: "Switch", label: "Switch" },
-  { value: "Mobile", label: "Mobile" },
-  { value: "Steam_Deck", label: "Steam Deck" },
-  { value: "VR", label: "VR" },
-];
+// Die Plattformen kommen aus der einen Liste für Profil und Turnier (#1282).
+export { PLATFORMS } from "@/lib/platforms";
 
 export const INPUT_DEVICES = [
   { value: "keyboard_mouse", label: "Tastatur + Maus" },

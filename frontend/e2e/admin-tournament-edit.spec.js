@@ -101,6 +101,21 @@ test.describe("Turnierseite: Kopf und Werkzeuge", () => {
     await expect(page.getByTestId("admin-tr-planning-check")).toBeVisible();
   });
 
+  // Plattform (#1282): ein Name aus der Liste wählt seinen Eintrag, ein unbekannter Altwert steht unter „Andere“.
+  for (const [stored, choice, other] of [["Switch 2", "Switch 2", null], ["Retro-Konsole", "__andere", "Retro-Konsole"]]) {
+    test(`Bearbeiten öffnet die Plattform „${stored}“ passend`, async ({ page }) => {
+      await page.setViewportSize({ width: 390, height: 844 });
+      await mockTournament(page, { platform: stored });
+      await page.goto("/admin/tournaments/t-1?tab=edit");
+      const select = page.getByTestId("tr-edit-platform");
+      await expect(select).toHaveValue(choice);
+      if (other) await expect(page.getByTestId("tr-edit-platform-other")).toHaveValue(other);
+      else await expect(page.getByTestId("tr-edit-platform-other")).toHaveCount(0);
+      const box = await select.boundingBox();
+      expect(box.x + box.width).toBeLessThanOrEqual(390);
+    });
+  }
+
   test("der Kopf läuft am Telefon nicht über", async ({ page }) => {
     await page.setViewportSize({ width: 390, height: 844 });
     await mockTournament(page);

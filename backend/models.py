@@ -12,6 +12,7 @@ from services.password_policy import NewPassword
 from services.usernames import username_problem
 # Zeichen des Zwischenformats der Regelwerk-Bausteine (#2218) fallen aus eingegebenem Text weg (Prüfung Codex zu #2271).
 from services.markdown_text import strip_protected
+from services.gaming_platforms import MAX_LENGTH as PLATFORM_MAX_LENGTH, platform_label
 
 
 def now_utc():
@@ -1077,6 +1078,19 @@ def _strip_text(value):
     return value.strip() if isinstance(value, str) else value
 
 
+PLATFORM_TOO_LONG = f"Die Plattform darf höchstens {PLATFORM_MAX_LENGTH} Zeichen haben."
+
+
+def _tournament_platform(value):
+    """Plattform eines Turniers (#1282): bekannte Schreibweisen werden zum Namen aus der Liste, leer wird ``None``."""
+    if value is None or not isinstance(value, str):
+        return value
+    label = platform_label(value)
+    if label and len(label) > PLATFORM_MAX_LENGTH:
+        raise ValueError(PLATFORM_TOO_LONG)
+    return label
+
+
 # Grenzen für Turnierzahlen (#2111, TA3): geprüft wird nur, was eine Anfrage schickt - gespeicherte Turniere laden und
 # speichern weiter, auch wenn sie aus der Zeit davor andere Werte haben.
 PARTICIPANT_LIMIT = 4096
@@ -1131,6 +1145,7 @@ class TournamentCreate(BaseModel):
     description: Optional[str] = None
     game_id: str
     partner_ids: List[str] = []  # Partner II (#469): Partnervereine am Turnier
+    # Plattform (#1282): ein Name aus der Liste oder Freitext unter „Andere“ - bekannte Schreibweisen werden zum Namen.
     platform: Optional[str] = None
     event_id: Optional[str] = None
     format: TournamentFormat = "single_elim"
@@ -1224,6 +1239,7 @@ class TournamentCreate(BaseModel):
     status: Optional[TournamentStatus] = None
 
     _normalize_stream_platform = field_validator("stream_platform", mode="before")(_empty_stream_platform_to_none)
+    _normalize_platform = field_validator("platform", mode="before")(_tournament_platform)
     _strip_title = field_validator("title", mode="before")(_strip_text)
     _table_tiebreakers_once = field_validator("table_tiebreakers", mode="before")(_each_once)
 
@@ -1315,6 +1331,7 @@ class TournamentUpdate(BaseModel):
     discord_skip: Optional[bool] = None
 
     _normalize_stream_platform = field_validator("stream_platform", mode="before")(_empty_stream_platform_to_none)
+    _normalize_platform = field_validator("platform", mode="before")(_tournament_platform)
     _strip_title = field_validator("title", mode="before")(_strip_text)
     _table_tiebreakers_once = field_validator("table_tiebreakers", mode="before")(_each_once)
 

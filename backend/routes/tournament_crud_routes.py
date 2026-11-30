@@ -21,6 +21,7 @@ from services.access_links import (
     validate_access_link,
 )
 from services.event_public import public_event
+from services.gaming_platforms import apply_platform
 from services.public_phase import derive_public_phase
 from services.league_scope import is_league_staffel, league_filter, league_label
 from services.tournament_rules import EVENT_MODES
@@ -148,6 +149,8 @@ def _prepare_tournament(t: dict) -> None:
     # Weiterkommen (#1590): ältere Turniere kennen nur den Schalter - gelesen wird immer der Modus.
     t[MODE_KEY] = advancement_mode_of(t, None)
     t["public_phase"] = derive_public_phase(t, "tournament")
+    # Plattform (#1282): alte Schreibweisen („Swich 2“, „Nintendo Switch“) lesen sich als Name aus der Liste.
+    apply_platform(t)
     if is_league_staffel(t):
         t["league_label"] = league_label(t)  # Kennzeichnung „Liga · Staffel A“ (docs/LIGA.md)
 
@@ -647,6 +650,7 @@ async def update_tournament(tid: str, body: TournamentUpdate, me: dict = Depends
         auto_preview = await _rebuild_preview_after_structure_change(db, t, existing, me.get("id"), preview_changed)
     t.pop("creation_key", None)
     apply_competition_version_read_defaults(t)
+    apply_platform(t)
     _expose_offer(t, await user_has_area(me, "finance"))
     if auto_preview is not None:
         t["auto_generated_bracket"] = auto_preview
