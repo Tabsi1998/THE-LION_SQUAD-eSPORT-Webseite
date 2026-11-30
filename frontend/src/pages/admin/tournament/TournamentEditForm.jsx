@@ -3,6 +3,7 @@ import { useEffect, useState } from "react";
 import { api, formatApiError, formatRequestError } from "@/lib/api";
 import { FormActions, FormColumns, FormGrid, FormSection } from "@/components/tls/AdminForm";
 import { PartnerPicker } from "@/components/tls/PartnerPicker";
+import { PlatformField } from "@/components/tls/PlatformField";
 import { AutoBannerStats } from "@/components/tls/AutoBannerStats";
 import { CheckField, TextField, SelectField as SelectInput } from "@/components/tls/FormFields";
 import { ImageUpload } from "@/components/tls/ImageUpload";
@@ -406,7 +407,8 @@ export function TournamentEditForm({ tournament, stages = [], onSaved, onRebuild
             <TextField label="Titel" value={f.title} onChange={(v)=>set("title",v)} testId="tr-edit-title"/>
             <TextField label="Adresse (URL)" value={f.slug} onChange={(v)=>set("slug", slugify(v, { typing: true }))} testId="tr-edit-slug"/>
             {show && <SelectInput label="Spiel" value={f.game_id} onChange={setGame} disabled={structureFixed} hint={fixedHint} testId="tr-edit-game" options={[["", "— auswählen —"], ...selectableGames(games, f.game_id).map((g) => [g.id, gameOptionLabel(g)])]} />}
-            <TextField label="Plattform" value={f.platform} onChange={(v)=>set("platform",v)} testId="tr-edit-platform"/>
+            {/* Plattform aus der Liste, Freitext nur unter „Andere“ (#1282) - ein Altwert kommt schon als Name aus der Liste. */}
+            <PlatformField value={f.platform} onChange={(v)=>set("platform",v)} testId="tr-edit-platform"/>
             {/* Kein Statusfeld (#2109, S2): der Status wechselt nur oben über den Ablauf - mit Spielplan, Check-in und
                 Protokoll. Das Formular schrieb ihn am Ablauf vorbei. */}
             {show && <SelectInput label="Sichtbarkeit" value={f.visibility} onChange={(v)=>set("visibility",v)} options={VISIBILITY_OPTIONS} />}
