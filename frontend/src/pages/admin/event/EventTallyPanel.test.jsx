@@ -159,7 +159,10 @@ test("Bilder der Getränke: Herkunft, Hinweis in Warnfarbe, Upload nur bei eigen
 
 test("eigener Eintrag mit Bild: erst das Getränk, dann das Bild an genau dieses Getränk (#2634)", async () => {
   respond({ products: { available: false, reason_text: "Dolibarr ist nicht eingerichtet.", products: [] } });
-  const added = { ...VIEW, drinks: [...VIEW.drinks, { id: "d9", name: "Punsch", price_cents: 350, active: true, source: "manual", marks: 0, image_url: null }] };
+  // Review K2: das neue Getränk steht nicht zwingend am Ende (etwa wenn gleichzeitig ein weiteres dazukam) - es zählt die
+  // Kennung, die der Server nennt.
+  const added = { ...VIEW, drink_id: "d9", drinks: [{ id: "d9", name: "Punsch", price_cents: 350, active: true, source: "manual", marks: 0, image_url: null },
+    ...VIEW.drinks, { id: "d10", name: "Tee", price_cents: 200, active: true, source: "manual", marks: 0, image_url: null }] };
   apiMock.post.mockResolvedValue({ data: added });
   render(<EventTallyPanel eventId="e1" />);
   fireEvent.change(await screen.findByTestId("tally-admin-manual-name"), { target: { value: "Punsch" } });

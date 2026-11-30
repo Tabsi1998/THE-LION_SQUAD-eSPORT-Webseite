@@ -290,15 +290,13 @@ export function EventTallyPanel({ eventId, showEvent = false }) {
     return api.post(`${base}/drinks/${drinkId}/image`, body, { headers: { "Content-Type": "multipart/form-data" } });
   };
   const addManual = async () => {
-    const name = manual.name.trim();
-    const created = await run(() => api.post(`${base}/drinks`, { name, price: manual.price.trim() }), "Getränk aufgenommen.");
+    const created = await run(() => api.post(`${base}/drinks`, { name: manual.name.trim(), price: manual.price.trim() }), "Getränk aufgenommen.");
     if (!created) return;
     const file = manual.file;
     setManual({ name: "", price: "", file: null });
     // Das Bild ist freiwillig: kommt es nicht durch, bleibt das Getränk - ohne Bild, mit dem Grund als Meldung.
-    // Ein neues Getränk steht am Ende der Liste.
-    const drink = file && Array.isArray(created.drinks) ? created.drinks[created.drinks.length - 1] : null;
-    if (drink) await run(() => uploadImage(drink.id, file), "Bild hochgeladen.");
+    // Der Server nennt die Kennung des neuen Getränks (Review K2) - nie nach der Position in der Liste raten.
+    if (file && created.drink_id) await run(() => uploadImage(created.drink_id, file), "Bild hochgeladen.");
   };
   const changeImage = (drink, file) => (file
     ? run(() => uploadImage(drink.id, file), "Bild hochgeladen.")
