@@ -12,6 +12,7 @@ from services.tournament_permissions import leads_tournament
 from services.visibility import user_can_see
 from services.visibility import lead_can_see
 from services import news_channels
+from services.news_categories import category_label
 from services.query_filters import safe_regex
 from services.usernames import profile_path
 
@@ -145,7 +146,8 @@ async def _search_news(db, pattern: str, user: dict | None, limit: int, channel:
             "news",
             row.get("title") or "News",
             f"/news/{row.get('slug') or row.get('id')}",
-            subtitle=row.get("category"),
+            # Deutscher Name statt Rohwert (#1237): „Ankündigung“, nicht „announcement“ - auch für die App.
+            subtitle=category_label(row.get("category")) or None,
             date=row.get("published_at") or row.get("created_at"),
             image=row.get("banner_url"),
         ))
