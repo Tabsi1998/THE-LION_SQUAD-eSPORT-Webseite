@@ -120,19 +120,16 @@ export function participantDeviation(registration, phase) {
 
 /** Nach dem Ende oder abgesagt: keine Kopfzeile, kein Häkchen. */
 const EVENT_OVER = new Set(["completed", "results_published", "archived", "cancelled"]);
-/** Einlass: Check-in offen, das Event läuft (auch zwischen zwei Tagen) oder pausiert. */
-const EVENT_ADMISSION = new Set(["check_in", "checkin_open", "live", "day_break", "paused"]);
 
 /**
- * „before“ (Anmeldung), „checkin“ (Einlass) oder „after“. Einlass ist, wenn das Event in Check-in, läuft oder pausiert -
- * oder wenn die Leitung schon jemanden eingelassen hat (die Tür geht oft vor dem Beginn auf).
+ * „before“ (Anmeldung), „checkin“ (Einlass) oder „after“. Ob Einlass ist, entscheidet der Server
+ * (`registration_summary.admission_active`): begonnen bzw. Check-in und mindestens eine Anmeldung eingelassen - vor dem
+ * Beginn nie. Ein Event ohne Einlass (online, Vereinsabend) bleibt so bei den Anmeldungen. Die App liest dasselbe Feld.
  */
-export function eventParticipantPhase(event, registrations) {
+export function eventParticipantPhase(event) {
   const state = String(event?.public_phase?.state || event?.event_phase?.state || event?.status || "");
   if (EVENT_OVER.has(state) || event?.status === "cancelled") return "after";
-  if (EVENT_ADMISSION.has(state) || EVENT_ADMISSION.has(String(event?.status || ""))) return "checkin";
-  if ((registrations || []).some((row) => row?.status === "checked_in")) return "checkin";
-  return Number(event?.registration_summary?.checked_in_count) > 0 ? "checkin" : "before";
+  return event?.registration_summary?.admission_active === true ? "checkin" : "before";
 }
 
 function given(value) {
@@ -144,7 +141,7 @@ function given(value) {
  * „11 da · 1 fehlt noch“ bzw. „alle da“. Gezählt werden Plätze; ohne Zahlen vom Server zählt die Liste selbst.
  * @returns {null | { phase, count, countWord, rest, restWord, restTone, share }}
  */
-export function eventParticipantSummary(event, registrations, phase = eventParticipantPhase(event, registrations)) {
+export function eventParticipantSummary(event, registrations, phase = eventParticipantPhase(event)) {
   if (phase === "after") return null;
   const counts = event?.registration_summary || {};
   const seated = (registrations || []).filter((row) => SEATED.has(row?.status));

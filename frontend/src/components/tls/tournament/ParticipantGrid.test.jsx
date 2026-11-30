@@ -176,17 +176,17 @@ test("Zählung und Wörter: Einzahl, Mehrzahl, voll, ohne Platzgrenze", () => {
 describe("Event-Seite", () => {
   const guest = (id, status, seats = 1, extra = {}) => ({ id, status, display_name: `Probe ${id}`, user_id: `u-${id}`, seat_count: seats, companion_count: seats - 1, ...extra });
 
-  test("Phase: Einlass bei Check-in, läuft, Tagespause, Pause - oder sobald jemand da ist; nach dem Ende und abgesagt keine", () => {
-    expect(eventParticipantPhase({ public_phase: { state: "registration_open" } }, [guest("a", "registered")])).toBe("before");
+  test("Phase: Einlass nur, wenn der Server es sagt (`admission_active`); nach dem Ende und abgesagt keine", () => {
+    expect(eventParticipantPhase({ public_phase: { state: "registration_open" } })).toBe("before");
+    // Läuft, aber niemand eingelassen (online, Vereinsabend): kein „0 da · 5 fehlen noch“.
     for (const state of ["check_in", "live", "day_break", "paused"]) {
-      expect(eventParticipantPhase({ public_phase: { state } }, [])).toBe("checkin");
+      expect(eventParticipantPhase({ public_phase: { state }, registration_summary: { admission_active: false, checked_in_count: 0 } })).toBe("before");
     }
-    expect(eventParticipantPhase({ status: "checkin_open" }, [])).toBe("checkin");
-    // Die Tür ist vor dem Beginn auf: wer schon da ist, macht den Einlass.
-    expect(eventParticipantPhase({ public_phase: { state: "registration_closed" } }, [guest("a", "checked_in")])).toBe("checkin");
-    expect(eventParticipantPhase({ public_phase: { state: "registration_closed" }, registration_summary: { checked_in_count: 1 } }, [])).toBe("checkin");
-    expect(eventParticipantPhase({ public_phase: { state: "completed" } }, [guest("a", "checked_in")])).toBe("after");
-    expect(eventParticipantPhase({ status: "cancelled", public_phase: { state: "registration_open" } }, [])).toBe("after");
+    // Die Tür vor dem Beginn: Der Server sagt nein - die Liste kippt nicht.
+    expect(eventParticipantPhase({ public_phase: { state: "registration_open" }, registration_summary: { admission_active: false, checked_in_count: 1 } })).toBe("before");
+    expect(eventParticipantPhase({ public_phase: { state: "live" }, registration_summary: { admission_active: true } })).toBe("checkin");
+    expect(eventParticipantPhase({ public_phase: { state: "completed" }, registration_summary: { admission_active: true } })).toBe("after");
+    expect(eventParticipantPhase({ status: "cancelled", public_phase: { state: "registration_open" } })).toBe("after");
   });
 
   test("Kopfzeile: Plätze statt Anmeldungen, Zahlen vom Server, Einzahl und Mehrzahl", () => {
@@ -208,17 +208,17 @@ describe("Event-Seite", () => {
   });
 
   test("Einlass: „11 da · 1 fehlt noch“ in Plätzen, „alle da“, Balken nach Anteil", () => {
-    const live = { public_phase: { state: "live" }, registration_summary: { reserved_seats: 12, checked_in_seats: 11 } };
+    const live = { public_phase: { state: "live" }, registration_summary: { admission_active: true, reserved_seats: 12, checked_in_seats: 11 } };
     const summary = eventParticipantSummary(live, [guest("a", "checked_in", 11), guest("b", "registered")]);
     expect(participantSummaryText(summary)).toBe("11 da, 1 fehlt noch");
     expect(summary.restTone).toBe("warn");
     expect(summary.share).toBe(11 / 12);
-    expect(participantSummaryText(eventParticipantSummary({ ...live, registration_summary: { reserved_seats: 12, checked_in_seats: 10 } }, []))).toBe("10 da, 2 fehlen noch");
-    const all = eventParticipantSummary({ ...live, registration_summary: { reserved_seats: 12, checked_in_seats: 12 } }, []);
+    expect(participantSummaryText(eventParticipantSummary({ ...live, registration_summary: { admission_active: true, reserved_seats: 12, checked_in_seats: 10 } }, []))).toBe("10 da, 2 fehlen noch");
+    const all = eventParticipantSummary({ ...live, registration_summary: { admission_active: true, reserved_seats: 12, checked_in_seats: 12 } }, []);
     expect(participantSummaryText(all)).toBe("12 da, alle da");
     expect(all.restTone).toBe("ok");
     // Ältere Antwort ohne Plätze am Einlass: die Liste zählt (Begleitung kommt mit der Anmeldung).
-    expect(participantSummaryText(eventParticipantSummary({ public_phase: { state: "live" }, registration_summary: { reserved_seats: 4 } }, [guest("a", "checked_in", 3), guest("b", "registered")]))).toBe("3 da, 1 fehlt noch");
+    expect(participantSummaryText(eventParticipantSummary({ public_phase: { state: "live" }, registration_summary: { admission_active: true, reserved_seats: 4 } }, [guest("a", "checked_in", 3), guest("b", "registered")]))).toBe("3 da, 1 fehlt noch");
     expect(eventParticipantDeviation(guest("b", "registered"), "checkin")).toEqual({ kind: "problem", label: "Fehlt noch" });
     expect(eventParticipantDeviation(guest("b", "registered"), "before")).toBeNull();
     expect(eventParticipantDeviation(guest("w", "waitlist"), "checkin")).toBeNull();

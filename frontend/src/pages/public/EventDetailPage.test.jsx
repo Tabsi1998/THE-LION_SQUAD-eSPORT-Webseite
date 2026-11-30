@@ -236,7 +236,7 @@ describe("Teilnehmer als Gesichter", () => {
       ...base, status: "live", has_registration: true, max_participants: 20,
       registrations: faces.map((row) => (row.id === "b" ? row : { ...row, status: "checked_in" })),
       public_phase: { state: "live", label: "Läuft" },
-      registration_summary: { reserved_seats: 5, registered_count: 3, checked_in_count: 2, checked_in_seats: 4, spots_left: 15 },
+      registration_summary: { admission_active: true, reserved_seats: 5, registered_count: 3, checked_in_count: 2, checked_in_seats: 4, spots_left: 15 },
     });
     const summary = await screen.findByTestId("event-participants-summary");
     expect(summary).toHaveAttribute("data-phase", "checkin");
@@ -246,6 +246,18 @@ describe("Teilnehmer als Gesichter", () => {
     expect(screen.queryByTestId("participant-check-b")).toBeNull();
     expect(screen.getByTestId("participant-missing-b")).toHaveTextContent("Fehlt noch");
     expect(document.querySelectorAll("[data-testid='event-participants'] .tls-status-chip")).toHaveLength(1);
+  });
+
+  test("läuft, aber ohne Einlass (Server: admission_active falsch): kein „0 da“, kein Schild", async () => {
+    renderPage({
+      ...base, status: "live", has_registration: true, max_participants: 20, registrations: faces,
+      public_phase: { state: "live", label: "Läuft" },
+      registration_summary: { admission_active: false, reserved_seats: 5, registered_count: 3, checked_in_count: 0, checked_in_seats: 0, spots_left: 15 },
+    });
+    const summary = await screen.findByTestId("event-participants-summary");
+    expect(summary).toHaveAttribute("data-phase", "before");
+    expect(summary).not.toHaveTextContent("da,");
+    expect(document.querySelectorAll("[data-testid='event-participants'] .tls-status-chip")).toHaveLength(0);
   });
 
   test("Warteliste: Raster ohne Kopfzeile und ohne Schild", async () => {

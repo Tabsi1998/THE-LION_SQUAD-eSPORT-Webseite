@@ -163,6 +163,39 @@ async def test_einlass_zaehlt_plaetze_samt_begleitung(flow):
     summary = (await page(flow, event["slug"]))["registration_summary"]
     # Drei Plätze da (mit Begleitung) plus die Tür; reserviert sind sechs - es fehlen zwei.
     assert summary["checked_in_seats"] == 4 and summary["reserved_seats"] == 6 and summary["checked_in_count"] == 2
+    assert summary["admission_active"] is True
+
+
+def test_einlass_laeuft_nur_nach_beginn_und_mit_jemandem_drinnen():
+    """Der Server entscheidet, ob Einlass ist (#2676): Check-in, läuft, Tagespause oder Pause - und mindestens eine
+    Anmeldung ist eingelassen. Vorher nie, auch nicht, wenn die Tür schon jemanden eingetragen hat."""
+    from services.event_registration import admission_open
+
+    for state in ("check_in", "live", "day_break", "paused"):
+        assert admission_open(state, 1) is True, state
+        assert admission_open(state, 0) is False, f"{state} ohne Eingelassene"
+    for state in ("registration_open", "registration_closed", "registration_pending", "announced", "completed", "cancelled", None):
+        assert admission_open(state, 3) is False, state
+
+
+@pytest.mark.asyncio
+async def test_einlass_im_zusammenhang_der_seite(flow):
+    """Online-Event, das läuft, ohne Einlass; ein Event, das läuft, mit Eingelassenen; die Tür vor dem Beginn zählt nicht."""
+    running = now_utc() - timedelta(hours=1)
+    online = await stored_event(flow, "online-ohne-einlass", status="live", start_date=running.isoformat(),
+                                end_date=(running + timedelta(hours=5)).isoformat(), event_type="online_event")
+    await registration(flow, online, await person(flow, "online"))
+    lan = await stored_event(flow, "lan-laeuft", status="registration_closed", start_date=running.isoformat(),
+                             end_date=(running + timedelta(hours=5)).isoformat())
+    await registration(flow, lan, await person(flow, "drinnen"), status="checked_in")
+    await registration(flow, lan, await person(flow, "draussen"))
+    frueh = await stored_event(flow, "tuer-vor-beginn")
+    await registration(flow, frueh, await person(flow, "frueh"))
+    await registration(flow, frueh, None, status="checked_in", walk_in=True, display_name="Tür Früh")
+    flow.act_as(None)
+    assert (await page(flow, online["slug"]))["registration_summary"]["admission_active"] is False
+    assert (await page(flow, lan["slug"]))["registration_summary"]["admission_active"] is True
+    assert (await page(flow, frueh["slug"]))["registration_summary"]["admission_active"] is False
 
 
 @pytest.mark.asyncio

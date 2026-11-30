@@ -302,8 +302,10 @@ Im Kasten **Anmeldung** den Haken **Registrierung/Anmeldung für dieses Event an
    **Profilbild** steht nur bei Personen mit öffentlichem Profil. Wer sein Profil verbirgt, gesperrt ist oder sein Konto gelöscht hat,
    steht mit den Anfangsbuchstaben da; das gilt auch in der Ansicht der Leitung. Über **Angemeldet** steht eine Zeile mit grünem Balken,
    die **Plätze** samt Begleitung zählt, also dieselbe Zahl wie **Reserviert**: vorher **12 angemeldet · 4 Plätze frei** (oder **voll**),
-   beim Einlass **11 da · 1 fehlt noch** (oder **alle da**). Als Einlass gilt, wenn das Event im Check-in ist, läuft oder pausiert, oder
-   wenn die Leitung schon jemanden eingelassen hat. Dann trägt, wer da ist, ein grünes Häkchen am Bild, und nur wer noch fehlt, ein Schild
+   beim Einlass **11 da · 1 fehlt noch** (oder **alle da**). Ob Einlass ist, entscheidet der Server: Das Event hat begonnen (läuft,
+   Tagespause, Pause) oder ist im Check-in, **und** die Leitung hat mindestens eine Anmeldung eingelassen. Vor dem Beginn nie, auch
+   wenn an der Tür schon jemand eingetragen ist; ein Event ohne Einlass (etwa online) bleibt bei den Anmeldungen. Website und App
+   lesen dasselbe Feld. Beim Einlass trägt, wer da ist, ein grünes Häkchen am Bild, und nur wer noch fehlt, ein Schild
    **Fehlt noch**. Unter dem Namen steht **+2 Begleitung**. Begleitpersonen stehen dort nie mit Namen und haben kein eigenes Bild. Deine
    eigene Kachel trägt die Ecken und **Du**. Nach zwölf Kacheln steht **+N weitere**, ein Tipp zeigt alle.
 

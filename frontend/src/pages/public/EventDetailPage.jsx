@@ -961,7 +961,7 @@ function ParticipantList({ title, rows, testId, event, user, counted = false }) 
   if (!rows.length) return null;
   const shown = all ? rows : rows.slice(0, PARTICIPANTS_SHOWN);
   const more = rows.length - shown.length;
-  const phase = eventParticipantPhase(event, rows);
+  const phase = eventParticipantPhase(event);
   return (
     <div className="mt-6 border-t border-white/10 pt-4" data-testid={testId}>
       <div className="tls-type-label text-white/45 mb-3">{title}</div>

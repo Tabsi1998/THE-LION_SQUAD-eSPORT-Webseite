@@ -58,6 +58,8 @@ function event({ rows, waitlist = [], phase = "registration_open", status = "reg
     registration_summary: {
       registered_count: rows.length, reserved_seats: reserved, companion_count: reserved - rows.length, waitlist_count: waitlist.length,
       checked_in_count: rows.filter((row) => row.status === "checked_in").length, checked_in_seats: checkedIn, spots_left: Math.max(0, max - reserved),
+      // Wie der Server (#2676): Einlass nur nach Beginn bzw. im Check-in und mit jemandem drinnen.
+      admission_active: checkedIn > 0 && ["check_in", "live", "day_break", "paused"].includes(phase),
     },
     registrations: rows, waitlist_registrations: waitlist, participant_view: "public",
     own_registration: mine ? { id: "ich", status: "registered", seat_count: 1, companion_count: 0, can_cancel: true } : null,

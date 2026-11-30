@@ -492,6 +492,7 @@ async def _decorate_event(event: dict, include_sponsors: bool = False) -> dict:
             "waitlist_count": 0,
             "checked_in_count": 0,
             "checked_in_seats": 0,
+            "admission_active": False,
             "no_show_count": 0,
             "cancelled_count": 0,
             "reserved_seats": 0,
