@@ -28,6 +28,13 @@ function respond({ view = VIEW, products = { available: true, source: "goods", c
   apiMock.get.mockImplementation((url) => Promise.resolve({ data: url.endsWith("/products") ? products : view }));
 }
 
+test("Auswahl aus allen Waren nennt den Grund aus dem Server", async () => {
+  respond({ products: { available: true, source: "goods", complete: true, limit: 1000, products: [],
+    source_note: "Dolibarr gibt die Produkt-Kategorien nicht heraus – dem Website-Benutzer in Dolibarr fehlt das Recht „Kategorien lesen“." } });
+  render(<EventTallyPanel eventId="e1" />);
+  expect(await screen.findByTestId("tally-admin-product-source")).toHaveTextContent("fehlt das Recht „Kategorien lesen“");
+});
+
 test("aus: nur der Schalter und ein Satz, was er tut", async () => {
   respond({ view: { ...VIEW, enabled: false } });
   apiMock.put.mockResolvedValue({ data: VIEW });

@@ -166,6 +166,8 @@ async def forget(db, registration_id: str, companion_ids: list[str] | None = Non
     every = set(ids) | set(companion_ids or [])
     keys = [voter_key(cid) for cid in every]
     if keys:
+        # Abstimmungen (#2627): Wer Stimmen löscht, friert vorher ein (``event_poll_freeze.freeze_ended``) - die Wege der
+        # Leitung, der anmeldenden Person, der Absage und der Kontolöschung tun das selbst.
         await db.event_poll_votes.delete_many({"voter_key": {"$in": keys}})
     if mails:
         await forget_mail_copies(db, sorted(every))

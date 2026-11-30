@@ -535,6 +535,17 @@ Website selbst – die Abstimmungen der Generalversammlung kommen weiter aus der
 - **Frist (optional):** Bis dahin wird abgestimmt; genau zur Frist ist die Abstimmung zu. Ohne Frist bleibt sie offen, bis ihr
   **Jetzt beenden** tippt. Eine Frist in der Vergangenheit nimmt das Formular nicht – auch nicht beim Ändern einer laufenden
   Abstimmung, denn dann fielen schon abgegebene Stimmen still heraus. Zum sofortigen Schließen gibt es **Jetzt beenden**.
+- **Erinnerung vor der Frist** (#2618, nur mit Frist): **1 Tag vorher** ist die Vorgabe; wählbar sind 1, 3, 6 und 12 Stunden,
+  2 Tage oder **Keine Erinnerung**. Zu dem Zeitpunkt bekommen alle, die abstimmen dürfen und noch nicht abgestimmt haben, einmal die
+  Benachrichtigung „Abstimmung endet bald“ – in der Glocke, als Push in der App, im Browser und in Discord, je nach den Einstellungen
+  der Person beim Thema **Turnier-Updates** (keine Mail). Begleitpersonen mit eigenem Konto zählen mit, wenn sie bei dieser Abstimmung
+  abstimmen; Warteliste und Abgemeldete bekommen nichts. Je Person und Abstimmung genau einmal: Auch eine verlängerte Frist
+  erinnert nicht ein zweites Mal. Klappt es bei einzelnen Personen nicht (etwa eine kurze Störung), holt die Seite nur sie in den
+  nächsten Minuten nach. In der **Ruhezeit** einer Person warten Push und Discord wie sonst bis zu ihrem Ende; endet die Ruhezeit erst
+  nach der Frist, liegt die Erinnerung nur in der Glocke – ein Push danach käme zu spät. Ist die Abstimmung kürzer als der Vorlauf
+  (etwa 6 Stunden Laufzeit bei 1 Tag vorher), entfällt die Erinnerung – die Leute haben gerade erst davon erfahren. In der Liste steht
+  „Erinnerung … an alle ohne Stimme“ bzw. danach „Erinnert am …“; ändern lässt sie sich unter **Bearbeiten**, solange sie noch nicht
+  hinausgegangen ist (danach antwortet die Seite „Die Erinnerung ist schon hinausgegangen“).
 - **Ergebnis zeigen:** **Sofort** (der Stand läuft mit) oder **Erst nach der Frist bzw. dem Ende**.
 - **Mehrere Antworten erlauben** mit **bis zu** (2 bis Zahl der Antworten); sonst gilt eine Antwort.
 - **Wer stimmt ab:** **Nur die Angemeldeten** (Vorgabe) oder **Angemeldete und ihre Begleitpersonen** – Begleitpersonen nur mit eigenem,
@@ -564,7 +575,9 @@ bleibt es eine Stimme. Kommt eine Stimme im selben Moment wie **Jetzt beenden**,
 
 **Ende und Ergebnis:** Die Abstimmung endet mit der Frist oder mit **Jetzt beenden**. Ab dann steht das Ergebnis fest: Spätere
 Abmeldungen und gelöschte Konten ändern es nicht mehr (gelöschte Konten nehmen ihre Stimme trotzdem mit – das Ergebnis enthält nur
-Zahlen). Steht das Event auf **Beendet**, **Archiviert** oder **Abgesagt**, zeigt die Seite die Abstimmung als beendet und nimmt keine
+Zahlen). Festgeschrieben wird es spätestens eine Minute nach der Frist, ohne dass jemand die Abstimmung ansehen muss (#2627). Setzt ihr
+gleich nach der Frist jemanden auf **Nicht erschienen** oder **Storniert**, entfernt eine Begleitung, meldet sich jemand ab oder sagt ihr
+das Event ab, schreibt die Seite das Ergebnis vorher fest – die Stimmen, die bis zur Frist abgegeben wurden, zählen also immer. Steht das Event auf **Beendet**, **Archiviert** oder **Abgesagt**, zeigt die Seite die Abstimmung als beendet und nimmt keine
 Stimme an; das Ergebnis bleibt so sichtbar oder verdeckt wie eingestellt und wird nicht festgeschrieben. Wird eine Absage
 zurückgenommen, läuft die Abstimmung normal weiter.
 
@@ -780,6 +793,9 @@ In der App folgt die Strichliste in einem eigenen App-Paket. Die Daten liefert d
 | „Inzwischen wurde umgeschaltet – bitte neu laden“ | Jemand anderer hat den Ort-Plan umgeschaltet, während die Maske offen war | **Neu laden**, Änderungen am Ort noch einmal eintragen |
 | Ausweichorte lassen sich nicht einzeln bis auf einen entfernen | Pläne brauchen mindestens zwei Orte | **Ausweichorte entfernen** tippen – der Plan, der gilt, bleibt als Ort |
 | Antwort lässt sich nicht entfernen | Für sie gibt es schon Stimmen | Nur die Beschriftung ändern, oder die Abstimmung löschen und neu anlegen |
+| „Gerade wird das Ergebnis einer Abstimmung festgeschrieben – bitte gleich noch einmal absagen“ | Eine abgelaufene Abstimmung wird im selben Moment eingefroren oder hängt kurz | Ein paar Sekunden warten und noch einmal absagen; gespeichert war noch nichts |
+| Keine Erinnerung vor der Frist angekommen | Keine Frist, **Keine Erinnerung** gewählt, die Abstimmung ist kürzer als der Vorlauf, die Person hat schon abgestimmt, oder sie hat Turnier-Updates abgeschaltet | Einstellung in der Liste lesen („Erinnerung …“); die Person prüft ihre Benachrichtigungen |
+| Erinnerung lässt sich nicht mehr ändern | Sie ist schon hinausgegangen („Erinnert am …“) | Gewollt: je Person und Abstimmung genau eine |
 | „Dolibarr ist nicht eingerichtet“, „nicht erreichbar“ bzw. „zu langsam“ bei den Getränken | Keine Anbindung, Dolibarr gerade weg oder überlastet | Getränk als **eigenen Eintrag** aufnehmen; später aus Dolibarr ergänzen |
 | Ein Getränk fehlt in der Auswahl aus Dolibarr | Es gibt eine Kategorie **Getränke** und es steht nicht darin, oder es ist eine Leistung | In Dolibarr in die Kategorie **Getränke** legen |
 | Neuer Preis aus Dolibarr kommt nicht an | Die Liste hält den Preis vom Hinzufügen fest | **Aus Dolibarr neu übernehmen** tippen; alte Striche behalten ihren Preis |
@@ -851,6 +867,10 @@ Nein. Du siehst deine eigene Stimme, die Verwaltung nur die Zahlen je Antwort (3
 **Kann ich das Ergebnis bis zur Frist verdecken?**
 Ja: **Ergebnis zeigen → Erst nach der Frist bzw. dem Ende**. Bis dahin sehen alle nur „Das Ergebnis erscheint nach der Frist“; die
 Verwaltung sieht die Zahlen trotzdem.
+
+**Werden die Leute erinnert, bevor eine Abstimmung endet?**
+Ja, wenn sie eine Frist hat: Vorgabe ist 1 Tag vorher, einstellbar unter **Erinnerung vor der Frist**. Es kommt genau eine
+Benachrichtigung an alle, die noch nicht abgestimmt haben (3.13).
 
 **Bekommen alle eine Nachricht, wenn wir auf Plan B wechseln?**
 Nur, wenn ihr bei der Frage **Angemeldete informieren?** auf **Informieren** tippt – dann jede Person (samt Warteliste) genau einmal je
