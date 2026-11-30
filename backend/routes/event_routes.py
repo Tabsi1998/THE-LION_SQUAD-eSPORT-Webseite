@@ -568,6 +568,8 @@ async def list_events(
         counts = await event_changes.active_registration_counts(db, [ev["id"] for ev in out])
         for ev in out:
             ev["active_registration_count"] = counts.get(ev["id"], 0)
+        # Unter-Events (#2663): die Kennung des Haupt-Events nur, wenn die Person es sehen darf.
+        await event_parent.hide_unseen_parents(db, user, out)
         if managed_page:
             return {"items": out, "total": total, "limit": safe_limit, "offset": safe_offset}
         return out
@@ -603,7 +605,11 @@ async def admin_get_event(event_id: str, me: dict = Depends(require_admin())):
                           for view in event_sites.site_views(event, polls=site_polls)]
     event["site_round"] = int(event.get("site_round") or 0)
     # Unter-Events (#2663): woran das Event hängt und was daran hängt - auch Entwürfe und Abgesagte.
-    event.update(await event_parent.admin_view(db, event))
+    event.update(await event_parent.admin_view(db, event, me))
+    if not event.get("parent_event") and event.pop("parent_event_id", None):
+        # Ein Haupt-Event, das ``me`` nicht sehen darf, bleibt auch als Kennung verborgen - die Maske sperrt dann die Wahl,
+        # statt den Bezug unbemerkt zu ersetzen.
+        event["parent_hidden"] = True
     if event.get("minimum"):
         # Mindestanzahl (#2614): der vorgeschlagene Grund für „Absagen“ - die Verwaltung kann ihn ändern.
         event["minimum"]["proposal"] = event_minimum.proposal(event["minimum"])
@@ -750,6 +756,9 @@ async def get_event(slug_or_id: str, request: Request, include_draft: bool = Fal
     parent = await event_parent.public_parent(db, event, user)
     if parent:
         event["parent_event"] = parent
+    else:
+        # Auch für die Leitung (``keep_internal``): keine Kennung eines Haupt-Events, das sie nicht sehen darf (Review #2663).
+        event.pop("parent_event_id", None)
     # Preisangabe für die Anmeldung (#318); die Konfiguration mit Dolibarr-Nummern sieht nur Finanzen.
     offer = event.pop("billing", None)
     event["offer"] = pricing.public_offer(offer)
@@ -1249,10 +1258,11 @@ def _check_minimum(merged: dict) -> None:
         raise HTTPException(status_code=exc.status, detail=exc.detail)
 
 
-async def _checked_parent(db, event_id: str | None, parent_id) -> str | None:
-    """Gehört zu Event (#2663): kein Bezug auf sich selbst, keine Kette, das Haupt-Event muss es geben - sonst 400."""
+async def _checked_parent(db, event_id: str | None, parent_id, me: dict) -> str | None:
+    """Gehört zu Event (#2663): kein Bezug auf sich selbst, keine Kette, das Haupt-Event muss es geben und ``me`` muss es
+    sehen dürfen - sonst 400."""
     try:
-        return await event_parent.validate(db, event_id, parent_id)
+        return await event_parent.validate(db, event_id, parent_id, me)
     except event_parent.ParentError as exc:
         raise HTTPException(status_code=exc.status, detail=exc.detail)
 
@@ -1269,7 +1279,7 @@ async def create_event(body: EventCreate, me: dict = Depends(require_admin())):
     db = get_db()
     doc = body.model_dump()
     _refuse_event_sponsor_choice(doc)
-    parent_id = await _checked_parent(db, None, doc.pop("parent_event_id", None))
+    parent_id = await _checked_parent(db, None, doc.pop("parent_event_id", None), me)
     if parent_id:
         doc["parent_event_id"] = parent_id
     doc["partner_ids"] = await partner_pages.clean_partner_ids(db, doc.get("partner_ids"))
@@ -1343,7 +1353,11 @@ async def update_event(event_id: str, body: EventUpdate, me: dict = Depends(requ
     _refuse_event_sponsor_choice(raw)
     updates = {k: v for k, v in raw.items() if v is not None or k in nullable_fields}
     if "parent_event_id" in updates:
-        updates["parent_event_id"] = await _checked_parent(db, event_id, updates["parent_event_id"])
+        try:
+            await event_parent.refuse_hidden_change(db, existing, updates["parent_event_id"], me)
+        except event_parent.ParentError as exc:
+            raise HTTPException(status_code=exc.status, detail=exc.detail)
+        updates["parent_event_id"] = await _checked_parent(db, event_id, updates["parent_event_id"], me)
     if "partner_ids" in updates:
         updates["partner_ids"] = await partner_pages.clean_partner_ids(db, updates["partner_ids"], keep=existing.get("partner_ids"))
     billing = await _billing_updates(raw, existing, me)
@@ -1445,6 +1459,8 @@ async def update_event(event_id: str, body: EventUpdate, me: dict = Depends(requ
             event = await db.events.find_one({"id": event_id}, {"_id": 0})
     if event:
         event["schedule"] = event_days.schedule_view(event)
+        # Unter-Events (#2663): keine Kennung eines Haupt-Events, das ``me`` nicht sehen darf - auch nicht in der Antwort.
+        await event_parent.hide_unseen_parents(db, me, [event])
         if cancellation is not None:
             event["cancellation"] = cancellation
         if change_notice is not None:

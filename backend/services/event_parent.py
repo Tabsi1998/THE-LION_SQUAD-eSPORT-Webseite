@@ -25,6 +25,7 @@ MISSING = "Das gewählte Haupt-Event gibt es nicht (mehr)."
 PARENT_IS_CHILD = "Das gewählte Event gehört selbst schon zu einem anderen – Unter-Events lassen sich nicht verschachteln."
 HAS_CHILDREN = "Zu diesem Event gehören selbst Unter-Events – es kann darum nicht an einem anderen hängen."
 ARCHIVED = "Das gewählte Haupt-Event ist archiviert – an ihm lässt sich nichts mehr anhängen."
+HIDDEN_PARENT = "Dieses Event gehört zu einem Event, das du nicht sehen darfst – den Bezug ändert, wer beide sieht."
 
 _SUB_FIELDS = ("id", "slug", "name", "visibility", "status", "start_date", "end_date", "location", "city", "is_online")
 _ADMIN_FIELDS = ("id", "slug", "name", "visibility", "status", "start_date")
@@ -41,16 +42,36 @@ def _projection(fields) -> dict:
     return {"_id": 0, **{field: 1 for field in fields}}
 
 
-async def validate(db, event_id: str | None, parent_id) -> str | None:
+class _Seer:
+    """Sieht die Person Events dieser Sichtbarkeit? Je Stufe einmal entschieden (wie ``filter_visible``) - die Bereiche
+    einer Person brauchen Datenbank-Abfragen, und zwanzig Unter-Events sollen sie nicht zwanzigmal stellen."""
+
+    def __init__(self, user: dict | None):
+        self.user = user
+        self.decided: dict[str, bool] = {}
+
+    async def sees(self, visibility: str | None) -> bool:
+        level = visibility or "public"
+        if level not in self.decided:
+            self.decided[level] = await lead_can_see(self.user, level)
+        return self.decided[level]
+
+
+async def validate(db, event_id: str | None, parent_id, user: dict | None = None) -> str | None:
     """Die Kennung des Haupt-Events, wie sie gespeichert wird - leer heißt: gehört zu keinem. ``event_id`` ist das Event,
-    das gerade gespeichert wird (beim Anlegen leer). Sonst ``ParentError`` mit dem Satz für die Verwaltung."""
+    das gerade gespeichert wird (beim Anlegen leer), ``user`` die Person, die speichert. Sonst ``ParentError`` mit dem
+    Satz für die Verwaltung.
+
+    Ein Haupt-Event, das die Person nicht sehen darf (``lead_can_see``), gilt als nicht vorhanden - mit demselben Satz und
+    vor allen anderen Prüfungen. So verrät kein Fehlertext, ob es eine Kennung gibt, ob sie archiviert ist oder selbst an
+    einem Event hängt (Review #2663)."""
     parent_id = str(parent_id or "").strip()
     if not parent_id:
         return None
     if event_id and parent_id == event_id:
         raise ParentError(SELF)
-    parent = await db.events.find_one({"id": parent_id}, {"_id": 0, "id": 1, "status": 1, FIELD: 1})
-    if not parent:
+    parent = await db.events.find_one({"id": parent_id}, {"_id": 0, "id": 1, "status": 1, "visibility": 1, FIELD: 1})
+    if not parent or not await lead_can_see(user, parent.get("visibility") or "public"):
         raise ParentError(MISSING)
     if parent.get(FIELD):
         raise ParentError(PARENT_IS_CHILD)
@@ -61,6 +82,17 @@ async def validate(db, event_id: str | None, parent_id) -> str | None:
     return parent_id
 
 
+async def refuse_hidden_change(db, existing: dict, new_parent_id: str | None, user: dict | None) -> None:
+    """Hängt das Event an einem Haupt-Event, das die Person nicht sehen darf, ändert sie den Bezug nicht - weder lösen
+    noch ersetzen. Die Maske zeigt ihr den Bezug nicht; ein Speichern soll ihn nicht unbemerkt verschwinden lassen."""
+    current = existing.get(FIELD)
+    if not current or current == (new_parent_id or None):
+        return
+    parent = await db.events.find_one({"id": current}, {"_id": 0, "visibility": 1})
+    if parent and not await lead_can_see(user, parent.get("visibility") or "public"):
+        raise ParentError(HIDDEN_PARENT, status=403)
+
+
 async def detach_children(db, parent_id: str) -> int:
     """Haupt-Event gelöscht oder archiviert: Die Unter-Events bleiben, sie verlieren nur den Bezug."""
     if not parent_id:
@@ -69,8 +101,8 @@ async def detach_children(db, parent_id: str) -> int:
     return int(result.modified_count or 0)
 
 
-def _sort_key(row: dict):
-    return (str(row.get("start_date") or "9999"), str(row.get("name") or "").lower(), row.get("id") or "")
+# In der Datenbank sortiert, bevor die Grenze greift - sonst wären es bei mehr als ``LIMIT`` irgendwelche.
+_DB_ORDER = [("start_date", 1), ("id", 1)]
 
 
 async def public_sub_events(db, parent: dict, user: dict | None, access: str | None = None) -> list[dict]:
@@ -78,17 +110,17 @@ async def public_sub_events(db, parent: dict, user: dict | None, access: str | N
     mit einem gültigen Speziallink des Unter-Events. Entwürfe und Abgesagte nie. Nur Titel, Zeit, Ort, Sichtbarkeit."""
     rows = await db.events.find(
         {FIELD: parent["id"], "status": {"$nin": list(HIDDEN_STATUSES)}}, _projection(_SUB_FIELDS),
-    ).to_list(LIMIT)
+    ).sort(_DB_ORDER).to_list(LIMIT)
+    seer = _Seer(user)
     out: list[dict] = []
     for row in rows:
         link = await validate_access_link(db, access, "event", row["id"], user, "view")
-        if not link and not await lead_can_see(user, row.get("visibility") or "public"):
+        if not link and not await seer.sees(row.get("visibility")):
             continue
         item = {field: row.get(field) for field in _SUB_FIELDS}
         if link:
             item["access_link"] = public_access_link_payload(link)
         out.append(item)
-    out.sort(key=_sort_key)
     return out
 
 
@@ -107,11 +139,31 @@ async def public_parent(db, event: dict, user: dict | None) -> dict | None:
     return {"id": parent["id"], "slug": parent.get("slug"), "name": parent.get("name")}
 
 
-async def admin_view(db, event: dict) -> dict:
-    """Für die Bearbeiten-Seite: das Haupt-Event und alle Unter-Events, auch Entwürfe und Abgesagte."""
+async def admin_view(db, event: dict, user: dict | None) -> dict:
+    """Für die Bearbeiten-Seite: das Haupt-Event und die Unter-Events, auch Entwürfe und Abgesagte - aber nur, was ``user``
+    nach ``lead_can_see`` sehen darf (Review #2663: die Turnierleitung ohne Bereich Verein sieht nichts „Nur intern“). Von
+    ausgeblendeten Unter-Events steht nur die Zahl da (``hidden_sub_events``): Die Wahl bleibt für ein Haupt-Event gesperrt,
+    ohne Name, Kennung oder Termin zu verraten."""
+    seer = _Seer(user)
     parent = None
     if event.get(FIELD):
-        parent = await db.events.find_one({"id": event[FIELD]}, _projection(_ADMIN_FIELDS))
-    children = await db.events.find({FIELD: event["id"]}, _projection(_ADMIN_FIELDS)).to_list(LIMIT)
-    children.sort(key=_sort_key)
-    return {"parent_event": parent, "sub_events": children}
+        found = await db.events.find_one({"id": event[FIELD]}, _projection(_ADMIN_FIELDS))
+        if found and await seer.sees(found.get("visibility")):
+            parent = found
+    children = await db.events.find({FIELD: event["id"]}, _projection(_ADMIN_FIELDS)).sort(_DB_ORDER).to_list(LIMIT)
+    shown = [child for child in children if await seer.sees(child.get("visibility"))]
+    return {"parent_event": parent, "sub_events": shown, "hidden_sub_events": len(children) - len(shown)}
+
+
+async def hide_unseen_parents(db, user: dict | None, rows: list[dict]) -> None:
+    """Die Verwaltungsliste trägt ``parent_event_id`` nur, wenn die Person das Haupt-Event sehen darf - sonst verriete ein
+    sichtbares Unter-Event die Kennung eines internen Haupt-Events. Eine Abfrage für die ganze Liste."""
+    ids = sorted({row.get(FIELD) for row in rows if row.get(FIELD)})
+    if not ids:
+        return
+    seer = _Seer(user)
+    seen = {parent["id"] async for parent in db.events.find({"id": {"$in": ids}}, {"_id": 0, "id": 1, "visibility": 1})
+            if await seer.sees(parent.get("visibility"))}
+    for row in rows:
+        if row.get(FIELD) and row[FIELD] not in seen:
+            row.pop(FIELD, None)

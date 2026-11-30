@@ -83,6 +83,15 @@ def assert_no_secret(text: str, where: str) -> None:
         assert word not in text, f"{where} verrät „{word}“"
 
 
+def assert_no_secret_word(text: str, word: str, where: str) -> None:
+    assert word not in text and word.lower() not in text, f"{where} verrät „{word}“"
+
+
+async def lead(flow, name: str = "leitung") -> dict:
+    """Turnierleitung: Bereich Turniere, nicht Verein - sieht Mitglieder-Events, aber nichts „Nur intern“."""
+    return await flow.add_user(role="tournament_admin", name=name)
+
+
 async def member(flow, name: str = "mitglied") -> dict:
     user = await flow.add_user(name=name)
     user["is_club_member"] = True
@@ -139,8 +148,16 @@ async def test_special_link_of_the_sub_event_opens_only_that_one(flow):
 @pytest.mark.asyncio
 async def test_tournament_lead_and_admin(flow):
     rows = await fair(flow)
-    flow.act_as(await flow.add_user(role="tournament_admin", name="leitung"))
+    flow.act_as(await lead(flow))
     assert box_names(await page(flow, rows["messe"]["slug"])) == {LAN}, "Leitung sieht Mitglieder-Events, nicht Internes"
+    # Auch die Verwaltung zeigt der Leitung (Bereich Turniere, nicht Verein) das interne Unter-Event nicht - nur, dass es
+    # eines gibt: Damit bleibt die Wahl „Gehört zu Event“ für das Haupt-Event gesperrt (Review #2663).
+    res = await flow.get(f"/api/admin/events/{rows['messe']['id']}")
+    assert res.status_code == 200, res.text
+    assert {row["name"] for row in res.json()["sub_events"]} == {LAN, DRAFT, CANCELLED}
+    assert res.json()["hidden_sub_events"] == 1
+    assert_no_secret_word(res.text, "Quibbel", "Die Verwaltungsansicht für die Leitung")
+    assert rows["intern"]["id"] not in res.text and rows["intern"]["slug"] not in res.text
 
     admin = await flow.add_staff()
     flow.act_as(admin)
@@ -149,6 +166,7 @@ async def test_tournament_lead_and_admin(flow):
     res = await flow.get(f"/api/admin/events/{rows['messe']['id']}")
     assert res.status_code == 200, res.text
     assert {row["name"] for row in res.json()["sub_events"]} == {LAN, INTERN, DRAFT, CANCELLED}
+    assert res.json()["hidden_sub_events"] == 0
     assert res.json()["parent_event"] is None
     child = (await flow.get(f"/api/admin/events/{rows['lan']['id']}")).json()
     assert child["parent_event"]["id"] == rows["messe"]["id"]
@@ -291,3 +309,84 @@ async def test_deleting_or_archiving_the_parent_keeps_the_sub_events(flow):
     archived = await save(flow, herbst["id"], status="archived")
     assert archived.status_code == 200, archived.text
     assert (await flow.db.events.find_one({"id": lan2["id"]}))["parent_event_id"] is None
+
+
+# --------------------------------------------------------------------------- Turnierleitung (Review #2663)
+@pytest.mark.asyncio
+async def test_lead_cannot_probe_or_attach_to_a_hidden_parent(flow):
+    """Die Leitung hängt ihr Event nicht an ein Haupt-Event, das sie nicht sehen darf - und erfährt über den Fehlertext
+    nicht, ob es die Kennung gibt, ob sie archiviert ist oder selbst an einem Event hängt."""
+    mine = await event(flow, "meins", "Meins")
+    hidden = await event(flow, "intern-haupt", INTERN, visibility="internal")
+    hidden_archived = await event(flow, "intern-alt", "Intern alt", visibility="internal", status="archived")
+    top = await event(flow, "intern-oben", "Intern oben", visibility="internal")
+    hidden_child = await event(flow, "intern-kind", "Intern Kind", visibility="internal", parent=top["id"])
+    flow.act_as(await lead(flow))
+
+    missing = await save(flow, mine["id"], parent_event_id="gibt-es-nicht")
+    assert missing.status_code == 400
+    for target in (hidden, hidden_archived, hidden_child):
+        res = await save(flow, mine["id"], parent_event_id=target["id"])
+        assert res.status_code == 400, res.text
+        assert res.json()["detail"] == missing.json()["detail"], f"{target['slug']}: anderer Satz als „gibt es nicht“"
+    assert not (await flow.db.events.find_one({"id": mine["id"]})).get("parent_event_id")
+    # Ein Mitglieder-Event sieht die Leitung - daran darf sie hängen.
+    visible = await event(flow, "mitglieder-haupt", "Mitglieder-Haupt", visibility="members")
+    ok = await save(flow, mine["id"], parent_event_id=visible["id"])
+    assert ok.status_code == 200, ok.text
+
+
+@pytest.mark.asyncio
+async def test_lead_never_sees_the_id_of_a_hidden_parent(flow):
+    hidden = await event(flow, "intern-haupt", INTERN, visibility="internal")
+    child = await event(flow, "offener-abend", "Offener Abend", parent=hidden["id"])
+    flow.act_as(await lead(flow))
+
+    view = await flow.get(f"/api/admin/events/{child['id']}")
+    assert view.status_code == 200, view.text
+    assert view.json()["parent_event"] is None
+    assert view.json()["parent_hidden"] is True and "parent_event_id" not in view.json()
+    assert hidden["id"] not in view.text
+    # Den verborgenen Bezug löst oder ersetzt die Leitung nicht - anderes speichert sie wie gewohnt.
+    refused = await save(flow, child["id"], parent_event_id=None)
+    assert refused.status_code == 403, refused.text
+    renamed = await save(flow, child["id"], description="Neu beschrieben")
+    assert renamed.status_code == 200, renamed.text
+    assert hidden["id"] not in renamed.text, "auch die Antwort aufs Speichern verrät die Kennung nicht"
+    assert (await flow.db.events.find_one({"id": child["id"]}))["parent_event_id"] == hidden["id"]
+    detail = await flow.get(f"/api/events/{child['slug']}")
+    assert detail.status_code == 200
+    assert "parent_event" not in detail.json() and "parent_event_id" not in detail.json()
+    assert hidden["id"] not in detail.text
+    managed = await flow.get("/api/events", params={"include_drafts": True})
+    assert managed.status_code == 200
+    assert child["id"] in managed.text and hidden["id"] not in managed.text, "die Verwaltungsliste verrät die Kennung nicht"
+
+    # Wer das Haupt-Event sehen darf, bekommt Bezug und Kennung.
+    flow.act_as(await flow.add_staff())
+    assert (await flow.get(f"/api/admin/events/{child['id']}")).json()["parent_event"]["id"] == hidden["id"]
+    managed = await flow.get("/api/events", params={"include_drafts": True})
+    row = next(item for item in managed.json() if item["id"] == child["id"])
+    assert row["parent_event_id"] == hidden["id"]
+
+
+@pytest.mark.asyncio
+async def test_box_decides_once_per_visibility_and_sorts_by_time(flow, monkeypatch):
+    from services import event_parent
+
+    messe = await event(flow, "messe", "Messe")
+    for index, start in enumerate(["2030-04-12T18:00:00+00:00", "2030-04-11T18:00:00+00:00", "2030-04-13T18:00:00+00:00"]):
+        await event(flow, f"lan-{index}", f"LAN {index}", visibility="members", parent=messe["id"], start=start)
+    await event(flow, "runde", "Runde", visibility="internal", parent=messe["id"], start="2030-04-10T18:00:00+00:00")
+    calls: list[str] = []
+    real = event_parent.lead_can_see
+
+    async def counted(user, visibility):
+        calls.append(visibility)
+        return await real(user, visibility)
+
+    monkeypatch.setattr(event_parent, "lead_can_see", counted)
+    flow.act_as(await member(flow))
+    data = await page(flow, "messe")
+    assert [row["slug"] for row in data["sub_events"]] == ["lan-1", "lan-0", "lan-2"]
+    assert sorted(calls) == ["internal", "members"], "je Sichtbarkeit einmal entscheiden, nicht je Zeile"
