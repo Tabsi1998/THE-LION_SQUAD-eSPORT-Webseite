@@ -239,3 +239,14 @@ test("Bestand (#2655): ohne Recht steht der Grund da; die Kasse sieht ihn, wähl
   expect(screen.queryByTestId("tally-admin-stock-pick")).toBeNull();
   expect(screen.queryByTestId("tally-admin-stock-resend")).toBeNull();
 });
+
+test("Bestand (#2655): fehlt ein Recht, lassen sich die vorgemerkten Buchungen trotzdem erneut senden", async () => {
+  for (const reason of ["read_forbidden", "write_forbidden"]) {
+    const view = { ...VIEW, stock: { active: false, warehouse_id: 7, warehouse_label: "Bar", reason, reason_text: "Recht fehlt.",
+      pending: 0, failed: 2, moves: [] } };
+    respond({ view });
+    const { unmount } = render(<EventTallyPanel eventId="e1" />);
+    expect(await screen.findByTestId("tally-admin-stock-resend")).toBeEnabled();
+    unmount();
+  }
+});

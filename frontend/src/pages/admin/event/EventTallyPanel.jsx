@@ -24,6 +24,8 @@ function reasonCheck(value) {
 /** Bild eines Getränks in der Verwaltung (#2634) und klein bei den Strichen (auch in der Kasse). */
 const ADMIN_DRINK_IMAGE = 44;
 const MARK_IMAGE = 28;
+// Fehlt in Dolibarr nur ein Recht, werden die Striche trotzdem vorgemerkt - „Erneut senden“ holt sie nach (#2655).
+const RIGHT_MISSING = ["read_forbidden", "write_forbidden"];
 const IMAGE_ACCEPT = "image/png,image/webp";
 // Die Vorgabe für die Bilder (Handbuch 3.14) - dieselbe in Dolibarr und beim Hochladen.
 const IMAGE_RULE = "Bild: PNG oder WebP mit durchsichtigem Hintergrund, quadratisch 512 × 512 px, höchstens 1 MB.";
@@ -204,7 +206,7 @@ function StockSection({ base, tally, busy, run }) {
               {stock.pending} {stock.pending === 1 ? "Buchung" : "Buchungen"} offen · {stock.failed} fehlgeschlagen
             </p>
             {stock.failed ? (
-              <button type="button" onClick={() => run(() => api.post(`${base}/stock/resend`), "Erneut gesendet.")} disabled={busy || (!stock.active && stock.reason !== "write_forbidden")}
+              <button type="button" onClick={() => run(() => api.post(`${base}/stock/resend`), "Erneut gesendet.")} disabled={busy || (!stock.active && !RIGHT_MISSING.includes(stock.reason))}
                 className="tls-btn tls-btn--quiet min-h-11 inline-flex items-center gap-2 px-3 rounded-sm tls-type-label disabled:opacity-40" data-testid="tally-admin-stock-resend">
                 <RotateCw className="w-3.5 h-3.5" aria-hidden="true" /> Fehlgeschlagene erneut senden
               </button>

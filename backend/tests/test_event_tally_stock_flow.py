@@ -6,7 +6,8 @@ Entscheidungen von Fabian (30.11.2026):
   ``inventorycode``), auch bei verlorener Antwort, doppeltem Joblauf oder Wiederholung.
 - Bei 0: am Terminal und am Handy gesperrt („Ausverkauft“), nur einer bekommt das letzte Stück; die Verwaltung trägt trotzdem
   nach. Terminal/Handy zeigen ab 5 „Nur noch X“, die Verwaltung genau.
-- Ohne Lager, ohne Schreibzugriff oder ohne Recht: wie bisher, ohne Bestand - mit Grund in der Verwaltung.
+- Ohne Lager oder ohne Schreibzugriff: wie bisher, ohne Bestand - mit Grund in der Verwaltung. Fehlt nur ein Recht, wird
+  trotzdem vorgemerkt (Review): ohne Anzeige und Sperre, „Erneut senden“ holt alles nach.
 
 Dolibarr ist der Fake, nie echt. Die Uhr steht (jeder Aufruf eine Sekunde weiter).
 """
@@ -292,7 +293,9 @@ async def test_without_the_right_to_read_stock_it_works_as_before_with_a_reason(
 
 
 @pytest.mark.asyncio
-async def test_without_the_right_to_book_it_works_as_before_with_a_reason(flow, fake):
+async def test_without_the_right_to_book_marks_are_still_queued_and_resend_books_all(flow, fake):
+    """Entscheidung (Review): ohne Recht werden die Striche trotzdem vorgemerkt - nur Sperre bei 0 und Bestandsanzeige
+    fallen weg. Die Buchungen scheitern sichtbar, „Erneut senden“ holt alle nach, sobald das Recht da ist."""
     leitung, event, people, bier, term = await ready(flow, fake)
     fake.stock_write_right = False
     await terminal_mark(flow, event, term["token"], people["paula"], bier)
@@ -301,14 +304,29 @@ async def test_without_the_right_to_book_it_works_as_before_with_a_reason(flow, 
     assert out["state"] == "failed"
     view = await admin(flow, leitung, event)
     assert view["stock"]["active"] is False and "Lagerbewegungen anlegen" in view["stock"]["reason_text"]
+    assert "vorgemerkt" in view["stock"]["reason_text"] and "Erneut senden" in view["stock"]["reason_text"]
     assert "sold_out" not in (await terminal_drinks(flow, event, term))[bier["id"]]
     await terminal_mark(flow, event, term["token"], people["max"], bier)
-    assert len(await moves(flow)) == 1, "ohne Recht keine neuen Buchungen - wie bisher"
-    # Recht nachgetragen: erneut senden bucht und schaltet den Bestand wieder ein.
+    assert len(await moves(flow)) == 2, "auch ohne Recht vorgemerkt"
+    await push(flow)
+    assert {row["state"] for row in await moves(flow)} == {"failed"}, "scheitert sichtbar"
+    # Recht nachgetragen: erneut senden bucht alle und schaltet den Bestand wieder ein.
     fake.stock_write_right = True
     flow.act_as(leitung)
     view = (await flow.post(f"/api/admin/events/{event['id']}/tally/stock/resend")).json()
-    assert view["stock"]["active"] is True and view["stock"]["failed"] == 0 and len(fake.stock_movements) == 1
+    assert view["stock"]["active"] is True and view["stock"]["failed"] == 0
+    assert len(fake.stock_movements) == 2 and fake.stock_of(31, BAR) == 8, "Lager stimmt mit den Strichen überein"
+
+
+@pytest.mark.asyncio
+async def test_without_the_right_to_read_marks_are_queued_without_the_sold_out_lock(flow, fake):
+    leitung, event, people, bier, term = await ready(flow, fake, qty=0)
+    await flow.db.event_tallies.update_one({"event_id": event["id"]}, {"$set": {"stock_issue": "read_forbidden"}})
+    response = await terminal_mark(flow, event, term["token"], people["paula"], bier)
+    assert response.status_code == 200, "ohne Lesen keine Sperre bei 0"
+    assert [row["state"] for row in await moves(flow)] == ["pending"], "trotzdem vorgemerkt"
+    view = await admin(flow, leitung, event)
+    assert "vorgemerkt" in view["stock"]["reason_text"]
 
 
 @pytest.mark.asyncio

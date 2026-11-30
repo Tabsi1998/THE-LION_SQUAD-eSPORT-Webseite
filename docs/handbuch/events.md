@@ -738,8 +738,10 @@ Liste aus, Striche und Zahlungen bleiben gespeichert.
 - **Die Verwaltung trägt trotzdem nach**, etwa wenn doch noch eine Kiste da war. Lehnt Dolibarr die Buchung ab, weil dort zu wenig
   im Lager ist, steht sie als **fehlgeschlagen** da: die Ware in Dolibarr einbuchen, dann **Fehlgeschlagene erneut senden**.
 - **Rechte in Dolibarr:** Der Website-Benutzer braucht im Modul **Lager** „Lager lesen“ und „Lagerbewegungen anlegen“, dazu den
-  Schreibzugriff unter Einstellungen → Dolibarr (Modus „live“). Fehlt etwas, zählt die Strichliste **wie bisher, ohne Bestand**, und
-  im Abschnitt steht in Gelb, was fehlt. Nach dem Nachtragen des Rechts **Bestand neu lesen** bzw. **Fehlgeschlagene erneut senden**.
+  Schreibzugriff unter Einstellungen → Dolibarr (Modus „live“). Ist Schreiben aus, zählt die Strichliste **wie bisher, ohne
+  Bestand**. Fehlt nur ein Recht, steht im Abschnitt in Gelb, welches; es gibt dann keine Anzeige „Nur noch X“ und keine Sperre bei
+  0, aber **jeder Strich wird weiter vorgemerkt** – seine Buchung steht als fehlgeschlagen da. Nach dem Nachtragen des Rechts
+  **Bestand neu lesen** und **Fehlgeschlagene erneut senden**: das holt alle vorgemerkten Buchungen nach.
 - Laufen zwei Events gleichzeitig mit demselben Lager, kann ein Bestand kurz zu hoch stehen, bis er neu gelesen ist. Lieber je Event
   ein eigenes Lager (z. B. „Bar“) nehmen.
 
@@ -914,7 +916,7 @@ In der App folgt die Strichliste in einem eigenen App-Paket. Die Daten liefert d
 | „Die Strichliste ist abgeschlossen“ | Die Liste ist zu | Korrektur in der Verwaltung mit Grund, oder **Wieder öffnen** |
 | „… hat Striche oder Zahlungen – so ein Event lässt sich nicht löschen“ | Striche (auch zurückgenommene) und „bezahlt“ sind Geld mit Nachweis | Event absagen bzw. **Archiviert** setzen |
 | Stempel **Ausverkauft** am Terminal, aber es ist noch etwas da | Dolibarr kennt den Nachschub noch nicht | Ware in Dolibarr ins gewählte Lager einbuchen, dann **Bestand neu lesen**; bis dahin trägt die Verwaltung nach |
-| Bestand: „fehlt das Recht „Lager lesen““ bzw. „„Lagerbewegungen anlegen““ | Dem Website-Benutzer in Dolibarr fehlt das Recht im Modul Lager | Recht ergänzen, dann **Bestand neu lesen** bzw. **Fehlgeschlagene erneut senden**; bis dahin zählt die Strichliste ohne Bestand |
+| Bestand: „fehlt das Recht „Lager lesen““ bzw. „„Lagerbewegungen anlegen““ | Dem Website-Benutzer in Dolibarr fehlt das Recht im Modul Lager | Recht ergänzen, dann **Bestand neu lesen** und **Fehlgeschlagene erneut senden** – das holt alle vorgemerkten Buchungen nach; bis dahin ohne Anzeige und ohne Sperre bei 0 |
 | Bestand: „Schreiben in Dolibarr ist aus“ | Modus nicht „live“ oder Schreibzugriff aus | Einstellungen → Dolibarr; bis dahin ohne Bestand |
 | Buchung **fehlgeschlagen**: „meist zu wenig Bestand im Lager“ | Nachgetragen, obwohl Dolibarr 0 kennt | Ware in Dolibarr einbuchen, dann **Fehlgeschlagene erneut senden** |
 | Buchungen bleiben **offen** | Dolibarr ist gerade nicht erreichbar | Nichts tun – sie werden nachgeholt; nach mehreren Fehlversuchen stehen sie als fehlgeschlagen da |

@@ -3,8 +3,9 @@
 Entscheidungen von Fabian (30.11.2026):
 
 - **Quelle ist das Lager im Dolibarr des Vereins** (die Anbindung unter Einstellungen → Dolibarr, nie ein anderes Dolibarr).
-  Die Verwaltung wählt je Event ein Lager (``GET /warehouses``). Ohne Lager, ohne Schreibzugriff oder ohne Recht arbeitet die
-  Strichliste wie bisher, ohne Bestand - mit dem Grund in der Verwaltung.
+  Die Verwaltung wählt je Event ein Lager (``GET /warehouses``). Ohne Lager oder ohne Schreibzugriff arbeitet die
+  Strichliste wie bisher, ohne Bestand - mit dem Grund in der Verwaltung. Fehlt nur ein Recht in Dolibarr, wird trotzdem
+  vorgemerkt (ohne Anzeige und ohne Sperre bei 0); „Erneut senden“ holt die Buchungen nach, sobald das Recht da ist.
 - **Jeder Strich bucht eine Lagerbewegung** (−1), Zurücknehmen bucht zurück (+1). Das ändert die Regel „die Strichliste
   liest Dolibarr nur“ - aber nur für Lagerbewegungen; Rechnung und Barverkauf bleiben bei Stufe 2 (#2633).
 - **Bei 0** ist das Getränk am Terminal und am Handy gesperrt („Ausverkauft“); die Verwaltung trägt trotzdem nach.
@@ -77,11 +78,16 @@ REASON_TEXTS = {
     "no_write": ("Schreiben in Dolibarr ist aus (Einstellungen → Dolibarr: Modus „live“ und Schreibzugriff) – die Strichliste "
                  "zählt ohne Bestand und bucht nichts im Lager."),
     "read_forbidden": ("Dolibarr gibt den Lagerstand nicht heraus – dem Website-Benutzer in Dolibarr fehlt das Recht „Lager "
-                       "lesen“ (Modul Lager). Bis dahin zählt die Strichliste ohne Bestand; danach „Bestand neu lesen“."),
+                       "lesen“ (Modul Lager). Bis dahin gibt es keine Bestandsanzeige und keine Sperre bei 0; jeder Strich "
+                       "wird aber weiter für das Lager vorgemerkt. Nach dem Ergänzen „Bestand neu lesen“ und, falls "
+                       "Buchungen fehlgeschlagen sind, „Erneut senden“."),
     "write_forbidden": ("Dolibarr nimmt keine Lagerbewegungen an – dem Website-Benutzer in Dolibarr fehlt das Recht "
-                        "„Lagerbewegungen anlegen“ (Modul Lager). Bis dahin zählt die Strichliste ohne Bestand; danach "
-                        "„Erneut senden“."),
+                        "„Lagerbewegungen anlegen“ (Modul Lager). Bis dahin gibt es keine Bestandsanzeige und keine Sperre "
+                        "bei 0; jeder Strich wird aber weiter vorgemerkt und seine Buchung scheitert sichtbar. Nach dem "
+                        "Ergänzen holt „Erneut senden“ alle nach."),
 }
+# Fehlt nur ein Recht, wird trotzdem vorgemerkt (Entscheidung Review #2655) - Sperre und Anzeige fallen weg, die Buchungen
+# scheitern sichtbar und „Erneut senden“ holt sie nach, sobald das Recht da ist.
 ISSUES = ("read_forbidden", "write_forbidden")
 
 
@@ -322,13 +328,14 @@ async def refresh(db, event_id: str, *, only_stale: bool = False) -> None:
 
 async def plan_mark(db, doc: dict, drink: dict, *, admin: bool) -> dict | None:
     """Vor dem Strich, unter der Sperre: bucht dieser Strich im Lager - und ist noch etwas da? Am Terminal und am Handy
-    wirft ein leerer Bestand ``SoldOut``; die Verwaltung darf trotzdem. ``None``: ohne Bestand wie bisher."""
+    wirft ein leerer Bestand ``SoldOut``; die Verwaltung darf trotzdem. ``None``: ohne Bestand wie bisher. Fehlt nur ein
+    Recht in Dolibarr, wird trotzdem vorgemerkt - ohne Sperre."""
     if not tracked(drink):
         return None
     current = await state(db, doc)
-    if not current["active"]:
+    if not current["active"] and current["reason"] not in ISSUES:
         return None
-    if not admin:
+    if current["active"] and not admin:
         level = (await levels(db, doc)).get(int(drink["product_id"])) or {}
         if level.get("available") is not None and level["available"] <= 0:
             raise SoldOut()
