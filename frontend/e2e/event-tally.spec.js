@@ -1,9 +1,11 @@
+const zlib = require("node:zlib");
 const { test, expect } = require("@playwright/test");
 
 // Getränke-Strichliste am Event (#2616):
 // - Handy (390 px): Getränke mit Preis, Tipp setzt einen Strich, eigene Summe, eigenen Strich zurücknehmen.
 // - Terminal am Tablet (1024 und 1280 px): Namen als Kacheln, Getränk wählen, Bestätigung mit eigener Summe, Rückgängig.
 // - Verwaltung (1440 px): Getränke aus Dolibarr, Summen je Person, „bezahlt“ abhaken, Striche einsehen.
+// - Bilder der Getränke (#2634) überall, mit Bild und ohne (Platzhalter), Hinweis in der Verwaltung.
 // Die API ist nachgestellt (nichts geht an Dolibarr, nichts wird verschickt), die Uhr steht fest; Namen sind erfunden. Mit
 // SHOT_DIR legt der Lauf Bildschirmfotos dort ab (nicht im Repo).
 
@@ -12,13 +14,78 @@ test.use({ timezoneId: "Europe/Vienna", locale: "de-AT" });
 const NOW = new Date("2026-12-31T21:30:00Z");
 const json = (body, status = 200) => ({ status, contentType: "application/json", body: JSON.stringify(body) });
 
+// Bilder der Getränke (#2634): synthetische PNGs mit durchsichtigem Grund, hier gezeichnet - eine Flasche, ein Glas, eine
+// dunkle Dose (prüft die Lesbarkeit auf dunklem Grund). Glühwein und Wasser haben kein Bild: dort steht der Platzhalter.
+const CRC_TABLE = Array.from({ length: 256 }, (_, n) => {
+  let c = n;
+  for (let k = 0; k < 8; k += 1) c = c & 1 ? 0xedb88320 ^ (c >>> 1) : c >>> 1;
+  return c >>> 0;
+});
+function crc32(buffer) {
+  let c = 0xffffffff;
+  for (const byte of buffer) c = CRC_TABLE[(c ^ byte) & 0xff] ^ (c >>> 8);
+  return (c ^ 0xffffffff) >>> 0;
+}
+function chunk(type, data) {
+  const head = Buffer.alloc(8);
+  head.writeUInt32BE(data.length, 0);
+  head.write(type, 4, "ascii");
+  const crc = Buffer.alloc(4);
+  crc.writeUInt32BE(crc32(Buffer.concat([head.subarray(4), data])), 0);
+  return Buffer.concat([head, data, crc]);
+}
+function png(size, paint) {
+  const rows = Buffer.alloc(size * (size * 4 + 1));
+  for (let y = 0; y < size; y += 1) {
+    for (let x = 0; x < size; x += 1) {
+      const [r, g, b, a] = paint(x / size, y / size) || [0, 0, 0, 0];
+      rows.set([r, g, b, a], y * (size * 4 + 1) + 1 + x * 4);
+    }
+  }
+  const header = Buffer.alloc(13);
+  header.writeUInt32BE(size, 0);
+  header.writeUInt32BE(size, 4);
+  header.set([8, 6, 0, 0, 0], 8);
+  return Buffer.concat([Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]), chunk("IHDR", header), chunk("IDAT", zlib.deflateSync(rows)), chunk("IEND", Buffer.alloc(0))]);
+}
+const PICTURES = {
+  // Bierflasche: Hals, Körper, Etikett.
+  "bier.png": png(256, (x, y) => {
+    if (Math.abs(x - 0.5) < 0.06 && y > 0.1 && y < 0.36) return [118, 74, 24, 255];
+    if (Math.abs(x - 0.5) < 0.15 && y >= 0.36 && y < 0.9) return Math.abs(y - 0.6) < 0.09 ? [236, 214, 150, 255] : [150, 92, 28, 255];
+    return null;
+  }),
+  // Spritzerglas: nach unten schmaler, hell mit Perlen.
+  "spritzer.png": png(256, (x, y) => {
+    const half = 0.1 + (0.9 - y) * 0.22;
+    if (y > 0.18 && y < 0.82 && Math.abs(x - 0.5) < half) return (x * 37 + y * 53) % 0.2 < 0.012 ? [255, 255, 255, 255] : [242, 214, 120, 215];
+    if (y >= 0.82 && y < 0.88 && Math.abs(x - 0.5) < 0.2) return [220, 220, 220, 230];
+    return null;
+  }),
+  // Dunkle Dose: fast schwarz - auf dunklem Grund nur mit Mulde und Schatten lesbar.
+  "cola.png": png(256, (x, y) => {
+    if (Math.abs(x - 0.5) < 0.2 && y > 0.14 && y < 0.86) return Math.abs(y - 0.5) < 0.06 ? [196, 30, 40, 255] : [34, 26, 26, 255];
+    return null;
+  }),
+};
 const DRINKS = [
-  { id: "d-bier", name: "Bier 0,5", price_cents: 350 },
-  { id: "d-spritzer", name: "Spritzer", price_cents: 250 },
-  { id: "d-cola", name: "Cola", price_cents: 200 },
-  { id: "d-gluehwein", name: "Glühwein", price_cents: 400 },
-  { id: "d-wasser", name: "Wasser", price_cents: 0 },
+  { id: "d-bier", name: "Bier 0,5", price_cents: 350, image_url: "/api/static/uploads/bier.png" },
+  { id: "d-spritzer", name: "Spritzer", price_cents: 250, image_url: "/api/static/uploads/spritzer.png" },
+  { id: "d-cola", name: "Cola", price_cents: 200, image_url: "/api/static/uploads/cola.png" },
+  { id: "d-gluehwein", name: "Glühwein", price_cents: 400, image_url: null },
+  { id: "d-wasser", name: "Wasser", price_cents: 0, image_url: null },
 ];
+/** Ein Bild der Website (auch eine kleinere Fassung `?w=`) - sonst `null`. */
+function drinkPicture(route, path) {
+  const name = path.startsWith("/api/static/uploads/") ? path.split("/").pop() : "";
+  return name && PICTURES[name] ? route.fulfill({ status: 200, contentType: "image/png", body: PICTURES[name] }) : null;
+}
+/** Wartet, bis die Bilder der Kacheln wirklich geladen sind - das Foto zeigt sie dann. */
+async function picturesLoaded(scope) {
+  // Bilder unterhalb des Fensters laden sonst erst beim Hinscrollen (loading="lazy") - für das Foto sofort.
+  await scope.locator(".tally-drink-img__pic").evaluateAll((items) => items.forEach((img) => { img.loading = "eager"; }));
+  await expect.poll(() => scope.locator(".tally-drink-img__pic").evaluateAll((items) => items.length > 0 && items.every((img) => img.complete && img.naturalWidth > 0))).toBe(true);
+}
 const GUESTS = ["Anna", "Ben", "Clara", "David", "Elif", "Felix", "Greta", "Hannes", "Ida", "Jonas", "Lena", "Paula"]
   .map((name, index) => ({ key: `r:reg${index + 1}`, kind: "user", name, tag: name === "Anna" ? "B." : "" }))
   .concat([{ key: "r:reg13", kind: "door", name: "Anna", tag: "an der Tür" }]);
@@ -38,7 +105,7 @@ const ADMIN = { id: "admin-1", email: "admin@example.test", display_name: "Leitu
 
 function mark(id, drink, minutes, via = "Handy/Website") {
   return { id, drink_id: drink.id, drink_name: drink.name, price_cents: drink.price_cents, created_at: new Date(NOW.getTime() - minutes * 60000).toISOString(),
-    via: via === "Terminal" ? "terminal" : "web", via_label: via, can_revoke: via !== "Terminal" };
+    via: via === "Terminal" ? "terminal" : "web", via_label: via, can_revoke: via !== "Terminal", drink_image_url: drink.image_url || null };
 }
 
 function ownTally(marks, paid = 0) {
@@ -97,11 +164,15 @@ test.describe("Handy (390 px)", () => {
       if (path === "/api/events/silvesterparty/friends") return route.fulfill(json({ sharing: true, hint: false, friends: [] }));
       if (path === "/api/settings/public") return route.fulfill(json({ club_name: "THE LION SQUAD", domain: "lionsquad.at" }));
       if (path === "/api/auth/me") return route.fulfill(json(USER));
-      return route.abort();
+      return drinkPicture(route, path) || route.abort();
     });
     await page.goto("/events/silvesterparty");
     const tally = page.getByTestId("event-tally");
     await expect(tally.getByTestId("event-tally-total")).toHaveText("5,50 €");
+    // Bilder der Getränke (#2634): mit Bild das Bild, ohne Bild das Glas-Symbol; die eigenen Striche klein mit Bild.
+    await expect(tally.getByTestId("event-tally-drink-image-d-bier")).toHaveAttribute("data-image", "bild");
+    await expect(tally.getByTestId("event-tally-drink-image-d-gluehwein")).toHaveAttribute("data-image", "platzhalter");
+    await expect(tally.getByTestId("event-tally-marks").locator("[data-image='bild']")).toHaveCount(2);
     await expect(tally.getByTestId("event-tally-sumline")).toHaveText("2 Striche · 5,50 €");
     await expect(tally.getByTestId("event-tally-pay")).toContainText("Offen");
     await expect(tally.getByTestId("event-tally-marks")).toContainText("heute 21:50 · Handy/Website");
@@ -116,6 +187,9 @@ test.describe("Handy (390 px)", () => {
     await expect(tally.getByTestId("event-tally-total")).toHaveText("8,00 €");
     await expect(tally.getByTestId("event-tally-sumline")).toHaveText("3 Striche · 8,00 €");
     await page.mouse.move(0, 0);
+    await tally.evaluate((element) => element.scrollIntoView({ block: "start" }));
+    await picturesLoaded(tally);
+    await page.waitForTimeout(500);
     await shot(tally, "handy-eigene-summe-390");
 
     await tally.getByTestId("event-tally-revoke-m3").click();
@@ -163,7 +237,7 @@ for (const [label, width, height] of [["tablet-hoch", 1024, 1366], ["tablet-quer
         }
         if (path === "/api/settings/public") return route.fulfill(json({ club_name: "THE LION SQUAD", domain: "lionsquad.at" }));
         if (path === "/api/auth/me") return route.fulfill(json({ detail: "nicht angemeldet" }, 401));
-        return route.abort();
+        return drinkPicture(route, path) || route.abort();
       });
       await page.goto("/display/event/e-silvester/strichliste?key=terminal-schluessel");
       const terminal = page.getByTestId("tally-terminal");
@@ -186,7 +260,19 @@ for (const [label, width, height] of [["tablet-hoch", 1024, 1366], ["tablet-quer
       await expect(page.getByRole("heading", { name: "Für Paula" })).toBeVisible();
       const drinkBox = await terminal.getByTestId("tally-terminal-drink-d-bier").boundingBox();
       expect(drinkBox.height).toBeGreaterThanOrEqual(120);
+      // Große Kacheln mit dem Bild des Getränks (#2634); ohne Bild das Glas-Symbol in derselben Mulde, gleich groß.
+      await expect(terminal.getByTestId("tally-terminal-drink-image-d-bier")).toHaveAttribute("data-image", "bild");
+      await expect(terminal.getByTestId("tally-terminal-drink-image-d-gluehwein")).toHaveAttribute("data-image", "platzhalter");
+      const pictureBox = await terminal.getByTestId("tally-terminal-drink-image-d-bier").boundingBox();
+      const placeholderBox = await terminal.getByTestId("tally-terminal-drink-image-d-gluehwein").boundingBox();
+      expect(Math.round(pictureBox.width)).toBe(120);
+      expect(Math.round(placeholderBox.height)).toBe(Math.round(pictureBox.height));
+      // Die Kacheln einer Reihe sind gleich hoch - mit und ohne Bild.
+      const heights = await terminal.locator("[data-testid^='tally-terminal-drink-d-']").evaluateAll((items) => items.map((item) => Math.round(item.getBoundingClientRect().height)));
+      expect(new Set(heights).size).toBe(1);
+      await picturesLoaded(terminal);
       await noSideScroll(page);
+      await page.waitForTimeout(600);
       await shot(page, `terminal-getraenk-${width}`);
 
       await terminal.getByTestId("tally-terminal-drink-d-bier").click();
@@ -194,6 +280,7 @@ for (const [label, width, height] of [["tablet-hoch", 1024, 1366], ["tablet-quer
       expect(posted[0]).toMatchObject({ guest_key: "r:reg12", drink_id: "d-bier" });
       await expect(terminal.getByTestId("tally-terminal-confirm-text")).toHaveText("Bier 0,5 für Paula");
       await expect(terminal.getByTestId("tally-terminal-own-total")).toHaveText("Deine Summe: 9,00 €");
+      await expect(terminal.getByTestId("tally-terminal-confirm-image")).toHaveAttribute("data-image", "bild");
       // Die Bestätigung ist fertig gezeichnet, bevor das Foto kommt.
       await page.waitForTimeout(900);
       await shot(page, `terminal-bestaetigung-${width}`);
@@ -232,11 +319,15 @@ test.describe("Verwaltung (1440 px)", () => {
   test("Getränke aus Dolibarr, Summen je Person, bezahlt abhaken, Striche einsehen", async ({ page }) => {
     const paid = [];
     const added = [];
+    // Bilder (#2634): Bier und Spritzer aus Dolibarr, Cola mit einem als PNG getarnten SVG (Hinweis, ohne Bild),
+    // Glühwein als eigener Eintrag ohne Bild.
+    const fromDolibarr = (file) => ({ image_source: "dolibarr", image_file: file, image_taken_at: "2026-12-30T10:00:00Z", image_issue: null, image_issue_text: "", image_note_text: "" });
     const drinks = [
-      { ...DRINKS[0], active: true, source: "dolibarr", product_id: 31, product_ref: "BIER", price_taken_at: "2026-12-30T10:00:00Z", marks: 14 },
-      { ...DRINKS[1], active: true, source: "dolibarr", product_id: 32, product_ref: "SPRITZER", price_taken_at: "2026-12-30T10:00:00Z", marks: 6 },
-      { ...DRINKS[2], active: true, source: "dolibarr", product_id: 35, product_ref: "COLA", price_taken_at: "2026-12-30T10:00:00Z", marks: 5 },
-      { ...DRINKS[3], active: true, source: "manual", product_id: null, product_ref: "", price_taken_at: "2026-12-31T15:00:00Z", marks: 3 },
+      { ...DRINKS[0], active: true, source: "dolibarr", product_id: 31, product_ref: "BIER", price_taken_at: "2026-12-30T10:00:00Z", marks: 14, ...fromDolibarr("bier.png") },
+      { ...DRINKS[1], active: true, source: "dolibarr", product_id: 32, product_ref: "SPRITZER", price_taken_at: "2026-12-30T10:00:00Z", marks: 6, ...fromDolibarr("spritzer.png") },
+      { ...DRINKS[2], image_url: null, active: true, source: "dolibarr", product_id: 35, product_ref: "COLA", price_taken_at: "2026-12-30T10:00:00Z", marks: 5,
+        image_issue: "svg", image_issue_text: "Das Bild ist ein SVG – das geht aus Sicherheitsgründen nicht. Bitte als PNG oder WebP hinterlegen. Das Getränk steht ohne Bild da." },
+      { ...DRINKS[3], active: true, source: "manual", product_id: null, product_ref: "", price_taken_at: "2026-12-31T15:00:00Z", marks: 3, image_issue: null },
     ];
     const guestRow = (name, index, count, total, paidCents = 0) => ({
       key: `user:u${index}`, kind: "user", kind_label: "Angemeldet", name, registered: true, count, total_cents: total, paid_cents: paidCents,
@@ -275,8 +366,9 @@ test.describe("Verwaltung (1440 px)", () => {
       }
       if (path === "/api/admin/events/e-silvester/tally/drinks" && request.method() === "POST") {
         added.push(request.postDataJSON());
-        drinks.push({ id: "d-sekt", name: "Sekt zum Anstoßen", price_cents: 300, active: true, source: "dolibarr", product_id: 33, product_ref: "SEKT", price_taken_at: NOW.toISOString(), marks: 0 });
-        return route.fulfill(json(view()));
+        drinks.push({ id: "d-sekt", name: "Sekt zum Anstoßen", price_cents: 300, active: true, source: "dolibarr", product_id: 33, product_ref: "SEKT", price_taken_at: NOW.toISOString(), marks: 0,
+          image_url: null, image_issue: "none", image_issue_text: "In Dolibarr hat das Produkt unter „Verknüpfte Dateien“ kein Bild – das Getränk steht ohne Bild da." });
+        return route.fulfill(json({ ...view(), image_notice: "In Dolibarr hat das Produkt unter „Verknüpfte Dateien“ kein Bild – das Getränk steht ohne Bild da." }));
       }
       const pay = path.match(/^\/api\/admin\/events\/e-silvester\/tally\/guests\/([^/]+)\/paid$/);
       if (pay) {
@@ -300,13 +392,21 @@ test.describe("Verwaltung (1440 px)", () => {
       if (path.startsWith("/api/feedback/")) return route.fulfill(json({ count: 0, items: [] }));
       if (path.startsWith("/api/access-links")) return route.fulfill(json([]));
       if (path === "/api/partners") return route.fulfill(json([]));
-      return route.abort();
+      return drinkPicture(route, path) || route.abort();
     });
     await page.goto("/admin/events/e-silvester");
     const panel = page.getByTestId("tally-admin");
     await expect(panel.getByTestId("tally-admin-enabled")).toBeChecked();
     await expect(panel.getByTestId("tally-admin-drink-d-bier")).toContainText("aus Dolibarr · BIER");
     await expect(panel.getByTestId("tally-admin-drink-d-gluehwein")).toContainText("eigener Eintrag (nicht aus Dolibarr)");
+    // Bilder (#2634): Herkunft je Getränk, der Grund in Warnfarbe, Upload nur beim eigenen Eintrag.
+    await expect(panel.getByTestId("tally-admin-drink-image-d-bier")).toHaveAttribute("data-image", "bild");
+    await expect(panel.getByTestId("tally-admin-drink-image-line-d-bier")).toContainText("Bild aus Dolibarr (bier.png)");
+    await expect(panel.getByTestId("tally-admin-drink-image-issue-d-cola")).toContainText("SVG");
+    await expect(panel.getByTestId("tally-admin-drink-image-d-cola")).toHaveAttribute("data-image", "platzhalter");
+    await expect(panel.getByTestId("tally-admin-drink-upload-d-bier")).toHaveCount(0);
+    await expect(panel.getByTestId("tally-admin-drink-upload-d-gluehwein")).toHaveCount(1);
+    await picturesLoaded(panel.getByTestId("tally-admin-drinks"));
     await expect(panel.getByTestId("tally-admin-totals")).toContainText("Gesamt 39,50 € · bezahlt 25,50 € · offen 14,00 €");
     await expect(panel.getByTestId("tally-admin-pay-user:u1")).toContainText("Bezahlt");
     await expect(panel.getByTestId("tally-admin-guest-user:u12")).toContainText("bezahlt 9,00 € (Leitung, heute 22:00) · offen 3,50 €");
@@ -324,6 +424,9 @@ test.describe("Verwaltung (1440 px)", () => {
     await expect.poll(() => added.length).toBe(1);
     expect(added[0]).toEqual({ product_id: 33 });
     await expect(panel.getByTestId("tally-admin-drink-d-sekt")).toContainText("Sekt zum Anstoßen · 3,00 €");
+    // Ohne Bild in Dolibarr: das Getränk ist da, der Grund kommt als Meldung und steht am Getränk.
+    await expect(panel.getByTestId("tally-admin-drink-image-issue-d-sekt")).toContainText("kein Bild");
+    await expect(page.getByText("In Dolibarr hat das Produkt unter „Verknüpfte Dateien“ kein Bild", { exact: false }).first()).toBeVisible();
 
     await panel.getByTestId("tally-admin-paid-user:u2").check();
     await expect.poll(() => paid.length).toBe(1);
@@ -334,6 +437,8 @@ test.describe("Verwaltung (1440 px)", () => {
     const detail = panel.getByTestId("tally-admin-marks-user:u2");
     await expect(detail).toContainText("Terminal (Tablet Bar)");
     await expect(detail).toContainText("zurückgenommen heute 21:21 · Terminal (Tablet Bar)");
+    await expect(detail.locator("[data-image='bild']")).toHaveCount(4);
+    await picturesLoaded(detail);
     await page.mouse.move(0, 0);
     await detail.evaluate((element) => element.scrollIntoView({ block: "start" }));
     await shot(detail, "verwaltung-striche-einer-person-1440");
@@ -435,7 +540,7 @@ for (const [label, width, height] of [["handy", 390, 844], ["pc", 1440, 900]]) {
         }
         if (path === "/api/settings/public") return route.fulfill(json({ club_name: "THE LION SQUAD", domain: "lionsquad.at" }));
         if (path === "/api/auth/me") return route.fulfill(json({ detail: "nicht angemeldet" }, 401));
-        return route.abort();
+        return drinkPicture(route, path) || route.abort();
       });
       await page.goto("/display/event/e-silvester/strichliste?key=terminal-schluessel");
       const terminal = page.getByTestId("tally-terminal");
