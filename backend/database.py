@@ -523,6 +523,8 @@ async def init_indexes():
     # Events
     await db.events.create_index("event_type")
     await db.events.create_index("status")
+    # Unter-Events (#2663): jede Event-Seite fragt, was an ihr hängt.
+    await db.events.create_index("parent_event_id", sparse=True)
     # Documents
     await db.documents.create_index("id", unique=True)
     # Papierkram (#615): das erste Öffnen je Person und Dokument.
