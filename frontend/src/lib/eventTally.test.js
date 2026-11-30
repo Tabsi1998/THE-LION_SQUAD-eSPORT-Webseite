@@ -1,4 +1,4 @@
-import { TAP_REUSE_MS, euro, filterGuests, forgetTaps, listChip, newTapId, normalizeAdminTally, tapFor, payChip, priceInputError, sumLine, tallyError } from "./eventTally";
+import { TAP_REUSE_MS, euro, filterGuests, forgetTaps, listChip, newTapId, normalizeAdminTally, tapFor, payChip, priceInputError, stockHint, sumLine, tallyError } from "./eventTally";
 
 // Getränke-Strichliste (#2616): Beschriftung, Suche und Kennung je Tipp - gerechnet wird am Server.
 
@@ -61,4 +61,20 @@ test("die Verwaltung darf nur, was der Server sagt", () => {
   expect(normalizeAdminTally({ can_manage: true, window: "after", window_text: "zu" })).toMatchObject({ can_manage: true, window: "after", window_text: "zu" });
   expect(normalizeAdminTally({ window: "kaputt" }).window).toBe("open");
   expect(normalizeAdminTally({ window: "none", window_text: "kein Beginn" }).window).toBe("none");
+});
+test("Bestand (#2655): „Nur noch X“ erst ab 5, „Ausverkauft“ bei 0, ohne Bestand nichts", () => {
+  expect(stockHint({ sold_out: false, stock_left: 3 })).toEqual({ soldOut: false, left: 3, label: "Nur noch 3" });
+  expect(stockHint({ sold_out: false, stock_left: 1 })).toEqual({ soldOut: false, left: 1, label: "Nur noch 1" });
+  expect(stockHint({ sold_out: true, stock_left: 0 })).toEqual({ soldOut: true, left: 0, label: "Ausverkauft" });
+  expect(stockHint({ sold_out: false, stock_left: null })).toEqual({ soldOut: false, left: null, label: "" });
+  expect(stockHint({ id: "alt" })).toEqual({ soldOut: false, left: null, label: "" });
+  expect(stockHint(null)).toEqual({ soldOut: false, left: null, label: "" });
+});
+
+test("Bestand in der Verwaltung: ohne Angabe ist er aus, nie kaputt", () => {
+  const empty = normalizeAdminTally({}).stock;
+  expect(empty).toMatchObject({ active: false, warehouse_id: null, pending: 0, failed: 0, moves: [] });
+  const stock = normalizeAdminTally({ stock: { active: true, warehouse_id: 7, warehouse_label: "Bar", pending: 2, failed: 1, moves: [{ id: "x" }] } }).stock;
+  expect(stock).toMatchObject({ active: true, warehouse_id: 7, warehouse_label: "Bar", pending: 2, failed: 1 });
+  expect(stock.moves).toHaveLength(1);
 });

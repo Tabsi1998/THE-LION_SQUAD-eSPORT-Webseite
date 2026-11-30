@@ -196,3 +196,57 @@ test("die Kasse sieht bei jedem Strich klein das Bild des Getränks (#2634)", as
   expect(pictures[0].getAttribute("data-image")).toBe("bild");
   expect(pictures[1].getAttribute("data-image")).toBe("platzhalter");
 });
+
+const STOCK_VIEW = {
+  ...VIEW,
+  drinks: [{ ...VIEW.drinks[0], stock: { qty: 12, available: 10, pending: 1, failed: 1, read_at: "2026-12-31T20:00:00Z" } }, VIEW.drinks[1]],
+  stock: { active: true, warehouse_id: 7, warehouse_label: "Bar", reason: null, reason_text: "", read_at: "2026-12-31T20:00:00Z", pending: 1, failed: 1,
+    moves: [{ id: "s1", drink_name: "Bier 0,5", direction: "out", direction_label: "Abbuchen −1", state: "failed", state_label: "fehlgeschlagen",
+      error_text: "Dolibarr lehnt die Buchung ab – meist zu wenig Bestand im Lager.", created_at: "2026-12-31T20:01:00Z", attempts: 1 }] },
+};
+
+test("Bestand (#2655): Lager wählen, Stand je Getränk genau, fehlgeschlagene Buchungen erneut senden", async () => {
+  apiMock.get.mockImplementation((url) => Promise.resolve({ data: url.endsWith("/products") ? { available: false, products: [] }
+    : url.endsWith("/warehouses") ? { available: true, warehouses: [{ id: 7, label: "Bar", place: "Vereinsheim" }, { id: 9, label: "Keller", place: "" }] } : STOCK_VIEW }));
+  apiMock.post.mockResolvedValue({ data: STOCK_VIEW });
+  apiMock.put.mockResolvedValue({ data: STOCK_VIEW });
+  render(<EventTallyPanel eventId="e1" />);
+  expect(await screen.findByTestId("tally-admin-stock-state")).toHaveTextContent("Lager „Bar“");
+  const line = screen.getByTestId("tally-admin-stock-drink-d1");
+  expect(line).toHaveTextContent("verfügbar 10");
+  expect(line).toHaveTextContent("12 in Dolibarr");
+  expect(line).toHaveTextContent("1 offen");
+  expect(line).toHaveTextContent("1 fehlgeschlagen");
+  expect(screen.queryByTestId("tally-admin-stock-drink-d2")).toBeNull();
+  expect(screen.getByTestId("tally-admin-stock-moves")).toHaveTextContent("zu wenig Bestand");
+  fireEvent.click(screen.getByTestId("tally-admin-stock-resend"));
+  await waitFor(() => expect(apiMock.post).toHaveBeenCalledWith("/admin/events/e1/tally/stock/resend"));
+  fireEvent.click(screen.getByTestId("tally-admin-stock-refresh"));
+  await waitFor(() => expect(apiMock.post).toHaveBeenCalledWith("/admin/events/e1/tally/stock/refresh"));
+  fireEvent.click(screen.getByTestId("tally-admin-stock-pick"));
+  const select = await screen.findByTestId("tally-admin-warehouse");
+  expect([...select.options].map((option) => option.textContent)).toEqual(["– ohne Bestand –", "Bar · Vereinsheim", "Keller"]);
+  fireEvent.change(select, { target: { value: "9" } });
+  await waitFor(() => expect(apiMock.put).toHaveBeenCalledWith("/admin/events/e1/tally/warehouse", { warehouse_id: 9 }));
+});
+
+test("Bestand (#2655): ohne Recht steht der Grund da; die Kasse sieht ihn, wählt aber kein Lager", async () => {
+  const view = { ...VIEW, can_manage: false, stock: { active: false, warehouse_id: 7, warehouse_label: "Bar", reason: "write_forbidden",
+    reason_text: "Dolibarr nimmt keine Lagerbewegungen an – dem Website-Benutzer in Dolibarr fehlt das Recht „Warenlager erstellen/bearbeiten“.", pending: 0, failed: 0, moves: [] } };
+  respond({ view });
+  render(<EventTallyPanel eventId="e1" />);
+  expect(await screen.findByTestId("tally-admin-stock-reason")).toHaveTextContent("Warenlager erstellen/bearbeiten");
+  expect(screen.queryByTestId("tally-admin-stock-pick")).toBeNull();
+  expect(screen.queryByTestId("tally-admin-stock-resend")).toBeNull();
+});
+
+test("Bestand (#2655): fehlt ein Recht, lassen sich die vorgemerkten Buchungen trotzdem erneut senden", async () => {
+  for (const reason of ["read_forbidden", "write_forbidden"]) {
+    const view = { ...VIEW, stock: { active: false, warehouse_id: 7, warehouse_label: "Bar", reason, reason_text: "Recht fehlt.",
+      pending: 0, failed: 2, moves: [] } };
+    respond({ view });
+    const { unmount } = render(<EventTallyPanel eventId="e1" />);
+    expect(await screen.findByTestId("tally-admin-stock-resend")).toBeEnabled();
+    unmount();
+  }
+});

@@ -42,3 +42,13 @@ test("ohne Strichliste ein Satz; je Event die Verwaltung", async () => {
   show("/admin/strichlisten/e1");
   expect(screen.getByTestId("panel")).toHaveTextContent("e1");
 });
+
+test("Lagerbuchungen (#2655): offene und fehlgeschlagene stehen in der Zeile - ohne nichts", async () => {
+  apiMock.get.mockResolvedValue({ data: { events: [
+    { id: "e1", name: "Silvesterparty", closed: false, total_cents: 700, open_cents: 700, marks: 2, stock_pending: 2, stock_failed: 1 },
+    { id: "e2", name: "Sommerfest", closed: true, total_cents: 0, open_cents: 0, marks: 0, stock_pending: 0, stock_failed: 0 },
+  ] } });
+  show("/admin/strichlisten");
+  expect(await screen.findByTestId("tallies-stock-e1")).toHaveTextContent("Lager: 2 offen · 1 fehlgeschlagen");
+  expect(screen.queryByTestId("tallies-stock-e2")).toBeNull();
+});

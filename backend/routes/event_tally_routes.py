@@ -8,6 +8,9 @@
   eines Getränks kommt aus Dolibarr (beim Hinzufügen, „neu übernehmen“) oder bei eigenen Einträgen über
   ``.../drinks/{drink}/image`` (#2634).
   Ansehen, „bezahlt“ und CSV: Turnierleitung oder Finanzen (der Kassier). Überblick für die Kasse: ``/api/admin/tallies``.
+- Bestand aus dem Dolibarr-Lager (#2655): ``.../tally/warehouses`` und ``.../tally/warehouse`` (Lager wählen,
+  Turnierleitung), ``.../tally/stock/refresh`` und ``.../tally/stock/resend`` (Bestand neu lesen, fehlgeschlagene Buchungen
+  erneut senden - auch die Kasse). Gebucht wird im Job ``event_tally_stock``, nie während eines Tipps.
 
 Logik in ``services/event_tally.py``.
 """
@@ -217,6 +220,46 @@ async def admin_set_enabled(event_id: str, body: EnabledIn, me: dict = Depends(r
 async def admin_products(event_id: str, me: dict = Depends(require_admin())):
     await _event(event_id)
     return await event_tally.dolibarr_products(get_db())
+
+
+class WarehouseIn(BaseModel):
+    # ``None`` wählt das Lager ab: die Strichliste zählt dann ohne Bestand (#2655).
+    warehouse_id: StrictInt | None = Field(default=None, ge=1, le=10**9)
+
+
+async def _with_event(view: dict, event: dict) -> dict:
+    view["event"] = {"id": event["id"], "slug": event.get("slug"), "name": event.get("name") or ""}
+    return view
+
+
+@admin_router.get("/{event_id}/tally/warehouses")
+async def admin_warehouses(event_id: str, me: dict = Depends(require_admin())):
+    """Die Lager aus dem Dolibarr des Vereins (#2655) - für die Auswahl in der Verwaltung."""
+    await _event(event_id)
+    return await event_tally.warehouses(get_db())
+
+
+@admin_router.put("/{event_id}/tally/warehouse")
+async def admin_set_warehouse(event_id: str, body: WarehouseIn, me: dict = Depends(require_admin())):
+    event = await _event(event_id)
+    try:
+        return await _with_event(await event_tally.set_warehouse(get_db(), event, me, body.warehouse_id, can_manage=await _can_manage(me)), event)
+    except event_tally.TallyError as exc:
+        _raise(exc)
+
+
+@admin_router.post("/{event_id}/tally/stock/refresh")
+async def admin_refresh_stock(event_id: str, me: dict = Depends(require_cashier())):
+    """„Bestand neu lesen“ - auch für die Kasse."""
+    event = await _event(event_id)
+    return await _with_event(await event_tally.refresh_stock(get_db(), event, can_manage=await _can_manage(me)), event)
+
+
+@admin_router.post("/{event_id}/tally/stock/resend")
+async def admin_resend_stock(event_id: str, me: dict = Depends(require_cashier())):
+    """„Erneut senden“ für fehlgeschlagene Lagerbuchungen - auch für die Kasse."""
+    event = await _event(event_id)
+    return await _with_event(await event_tally.resend_stock(get_db(), event, me, can_manage=await _can_manage(me)), event)
 
 
 @admin_router.post("/{event_id}/tally/drinks")
