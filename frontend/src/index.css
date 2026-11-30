@@ -1481,13 +1481,37 @@ textarea.input {
   resize: vertical;
 }
 
-/* Lesetext (#1302): Stufe „Text“ (17 / 16 px, Zeilenabstand 1,6). Überschriften im Text sind Abschnitt und Kartentitel -
-   Outfit, normal geschrieben (#1303); Unbounded bleibt dem Seitentitel über dem Artikel. */
+/* Lesetext wie in einem Magazin (#1302, #1308): alles, was man liest - News, Event-Texte, Profile, Rechtliches. Text in
+   der Stufe „Text“ (17 / 16 px) mit Zeilenabstand 1,65, Zeilen höchstens etwa 70 Zeichen, links bündig.
+   Lesebreite: Absätze, Listen und Zitate sind höchstens 46ch breit, nicht 70ch - „ch“ ist die Breite der Null, und die ist
+   in Outfit 0,66 em: 70ch ergäben gut 95 Zeichen je Zeile, 46ch ergeben im Mittel 64 bis 70 (gezählt in
+   e2e/lesetext.spec.js). Zwischentitel und Vorspann haben dieselbe Breite in ihrer Größe (h2 33ch, h3 und Vorspann 41ch).
+   Bilder, Tabellen und Code dürfen die ganze Spalte nehmen - am PC wischt eine breite Tabelle so nicht neben leerem Platz.
+   Zwischentitel als Abschnitt (h2) und Kartentitel (h3) in Outfit, normal geschrieben (#1303) - Unbounded bleibt dem
+   Seitentitel über dem Artikel. Listen mit kurzem cyanem Strich, Zitate mit goldenem Strich und kursiv, Links Cyan mit
+   leisem Unterstrich (WCAG 1.4.1: Links im Fließtext nicht nur an der Farbe erkennbar), ein Link allein im Absatz steht
+   als „Zur Turnierseite →“ (markdownLite: p.prose-cms-more). Ein Emoji am Anfang eines Zwischentitels fällt beim
+   Anzeigen weg (lib/headingEmoji.js). Der Editor (.tiptap-editor) und das Regelwerk (.tls-rules-doc, eigene Breite)
+   nehmen die volle Breite. Doku: docs/entwicklung/design-system.md, Abschnitt „Lesetext“. */
 .prose-cms {
-  color: rgba(255,255,255,0.78);
-  line-height: 1.6;
+  color: rgb(255 255 255 / 0.8);
+  font-family: var(--tls-font-text);
   font-size: var(--tls-type-body-size);
+  line-height: 1.65;
+  overflow-wrap: break-word;
 }
+:is(.prose-cms, .prose-cms > section) > :is(p, ul, ol, blockquote, dl) { max-width: 46ch; }
+:is(.prose-cms, .prose-cms > section) > :is(h1, h2) { max-width: 33ch; }
+:is(.prose-cms, .prose-cms > section) > :is(h3, h4, h5, h6) { max-width: 41ch; }
+:is(.prose-cms, .prose-cms > section) > p:has(> img:only-child),
+.prose-cms.tiptap-editor > *,
+.tls-rules-doc .prose-cms > * { max-width: none; }
+.prose-cms > :first-child { margin-top: 0; }
+.prose-cms > :last-child { margin-bottom: 0; }
+/* Abschnitte mit Linie oben (Rechtstexte, LegalPages.jsx): Titel ohne Abstand darüber, Luft zwischen den Abschnitten. */
+.prose-cms > * + section { margin-top: 2.5em; }
+.prose-cms > section > :first-child { margin-top: 0; }
+.prose-cms > section > :last-child { margin-bottom: 0; }
 .prose-cms :is(h1, h2) {
   font-family: var(--tls-font-text);
   font-size: var(--tls-type-section-size);
@@ -1495,18 +1519,62 @@ textarea.input {
   line-height: 1.2;
   text-transform: none;
   letter-spacing: normal;
-  margin: 1.25em 0 0.5em;
+  text-wrap: balance;
+  margin: 1.8em 0 0.55em;
   color: #fff;
 }
-.prose-cms h3 {
-  font-weight: 700;
+.prose-cms :is(h3, h4, h5, h6) {
+  font-family: var(--tls-font-text);
   font-size: var(--tls-type-card-size);
+  font-weight: 700;
   line-height: 1.3;
-  margin: 1em 0 0.4em;
+  text-transform: none;
+  letter-spacing: normal;
+  text-wrap: balance;
+  margin: 1.6em 0 0.45em;
   color: #fff;
 }
-.prose-cms p { margin-bottom: 1em; }
-.prose-cms a { color: #29B6E8; text-decoration: underline; }
+.prose-cms p { margin-bottom: 1em; text-wrap: pretty; }
+/* Vorspann: der erste Absatz (prose-cms--lead) oder der Auszug über dem Text (tls-lead) - eine Stufe größer (19 / 17 px,
+   Kartentitel ohne Fett) und heller. */
+.tls-lead,
+.prose-cms--lead > p:first-child,
+.tls-lesetext--lead > .prose-cms:first-child > p:first-child {
+  font-family: var(--tls-font-text);
+  font-size: var(--tls-type-card-size);
+  font-weight: 400;
+  line-height: 1.5;
+  color: rgb(255 255 255 / 0.9);
+  text-wrap: pretty;
+}
+.tls-lead,
+.prose-cms--lead > p:first-child,
+.tls-lesetext--lead > .prose-cms:first-child > p:first-child { max-width: 41ch; }
+.prose-cms a {
+  color: var(--tls-brand);
+  text-decoration-line: underline;
+  text-decoration-thickness: 1px;
+  text-decoration-color: rgb(var(--tls-brand-rgb) / 0.4);
+  text-underline-offset: 0.22em;
+  overflow-wrap: anywhere;
+}
+.prose-cms a:focus-visible { text-decoration-color: currentColor; }
+@media (hover: hover) {
+  .prose-cms a:hover { text-decoration-color: currentColor; }
+}
+/* Ein Link allein im Absatz: „Zur Turnierseite →“ - fett, ohne Unterstrich, der Pfeil fährt 3 px wie bei tls-card__arrow. */
+.prose-cms .prose-cms-more > a { font-weight: 700; text-decoration: none; }
+.prose-cms .prose-cms-more > a::after {
+  content: "\2192";
+  content: "\2192" / "";
+  display: inline-block;
+  margin-left: 0.35em;
+  transition: transform var(--tls-motion-mid) var(--tls-ease);
+}
+.prose-cms .prose-cms-more > a:focus-visible::after { transform: translateX(calc(3px * var(--tls-motion-on))); }
+@media (hover: hover) {
+  .prose-cms .prose-cms-more > a:hover::after { transform: translateX(calc(3px * var(--tls-motion-on))); }
+}
 .prose-cms a.mention-link,
 .prose-cms a[href^="/u/"],
 .tiptap-editor a[href^="/u/"] {
@@ -1529,20 +1597,29 @@ textarea.input {
   background: rgba(41,182,232,0.2);
   color: #fff;
 }
-.prose-cms ul { padding-left: 1.25rem; margin-bottom: 1em; list-style-type: disc; }
-.prose-cms ol { padding-left: 1.25rem; margin-bottom: 1em; list-style-type: decimal; }
-.prose-cms li { margin: 0.25rem 0; }
+/* Listen: ein kurzer cyaner Strich statt des grauen Punkts - als Zeichen der Liste (list-style-type), damit Vorlesehilfen
+   sie weiter als Liste ansagen. Nummern in Cyan mit gleich breiten Ziffern. */
+.prose-cms :is(ul, ol) { margin: 0 0 1em; padding-left: 1.5em; }
+.prose-cms ul { list-style-type: "\2013\2002"; }
+.prose-cms ol { list-style-type: decimal; }
+.prose-cms li { margin: 0.35em 0; }
+.prose-cms li::marker { color: var(--tls-brand); font-weight: 700; font-variant-numeric: tabular-nums; }
+.prose-cms li > :is(ul, ol) { margin: 0.35em 0 0; }
+.prose-cms li > p { margin-bottom: 0.35em; }
 .prose-cms strong { color: #fff; }
 .prose-cms em { color: rgba(255,255,255,0.86); }
 .prose-cms u { color: #fff; text-underline-offset: 0.18em; }
 .prose-cms del { color: rgba(255,255,255,0.55); }
+/* Zitat: goldener Strich links, kursiv in der Stufe „Text“. Jede Zeile mit „>“ ist ein eigenes blockquote
+   (markdownLite) - aufeinanderfolgende rücken zu einem Zitat zusammen. */
 .prose-cms blockquote {
-  margin: 1.25rem 0;
-  padding: 0.75rem 1rem;
-  border-left: 3px solid #29B6E8;
-  background: rgba(41,182,232,0.08);
-  color: rgba(255,255,255,0.82);
+  margin: 1.5em 0;
+  padding: 0.15em 0 0.15em 1.1em;
+  border-left: 3px solid var(--tls-honor);
+  color: rgb(255 255 255 / 0.9);
+  font-style: italic;
 }
+.prose-cms blockquote + blockquote { margin-top: -1.5em; padding-top: 0.5em; }
 .prose-cms code {
   background: rgba(255,255,255,0.08);
   border: 1px solid rgba(255,255,255,0.1);
@@ -1550,10 +1627,11 @@ textarea.input {
   padding: 0.1rem 0.3rem;
   color: #fff;
   font-size: 0.9em;
+  overflow-wrap: anywhere;
 }
 .prose-cms pre {
   overflow-x: auto;
-  margin: 1.25rem 0;
+  margin: 1.5em 0;
   padding: 1rem;
   border: 1px solid rgba(255,255,255,0.1);
   background: rgba(255,255,255,0.06);
@@ -1565,22 +1643,31 @@ textarea.input {
   border: 0;
   background: transparent;
   white-space: pre;
+  overflow-wrap: normal;
 }
 .prose-cms img {
+  display: block;
   max-width: 100%;
+  height: auto;
   border-radius: 2px;
   border: 1px solid rgba(255,255,255,0.1);
-  margin: 1rem 0;
+  margin: 1.5em 0;
+}
+/* Am Handy steht ein Bild allein im Absatz über die ganze Breite der Spalte. Ohne Gewicht (:where), damit kleine Symbole
+   mit eigener Größe (Regelwerk) bleiben, wie sie sind. */
+@media (max-width: 639px) {
+  :where(.prose-cms > p) > img:only-child { width: 100%; }
 }
 .prose-cms .prose-cms-table {
   overflow-x: auto;
-  margin: 1.25rem 0;
+  margin: 1.5em 0;
 }
 .prose-cms table {
   width: 100%;
   border-collapse: collapse;
   min-width: 28rem;
   font-size: 0.92em;
+  font-variant-numeric: tabular-nums;
 }
 .prose-cms th,
 .prose-cms td {
@@ -1594,7 +1681,7 @@ textarea.input {
   color: #fff;
   font-weight: 800;
 }
-.prose-cms hr { border-color: rgba(255,255,255,0.1); margin: 2rem 0; }
+.prose-cms hr { border-color: rgba(255,255,255,0.1); margin: 2.25em 0; }
 
 .tiptap-editor {
   min-height: 12rem;

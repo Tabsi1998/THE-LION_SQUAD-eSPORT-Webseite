@@ -69,3 +69,17 @@ test("protokoll-relative Links auf fremde Seiten werden kein Link", () => {
   expect(renderMarkdownLite("[Turniere](/tournaments)")).toContain('href="/tournaments"');
   expect(renderMarkdownLite("[Regeln](#regeln)")).toContain('href="#regeln"');
 });
+
+// Lesetext (#1308): Ein Link allein im Absatz steht als „Zur Turnierseite →“ (p.prose-cms-more) - ein Link im Satz, eine
+// Erwähnung, ein Bild und ein unsicherer Link bleiben gewöhnliche Absätze.
+test("ein Link allein im Absatz bekommt die Klasse für „… →“", () => {
+  expect(renderMarkdownLite("[Zur Turnierseite](/tournaments/herbst-cup)"))
+    .toBe('<p class="prose-cms-more"><a href="/tournaments/herbst-cup" target="_blank" rel="noopener noreferrer">Zur Turnierseite</a></p>');
+  expect(renderMarkdownLite("  [Anmelden](https://lionsquad.example/register)  ")).toContain('<p class="prose-cms-more">');
+  expect(renderMarkdownLite("Mehr auf der [Turnierseite](/tournaments/herbst-cup).")).toMatch(/^<p><a|^<p>Mehr/);
+  expect(renderMarkdownLite("Mehr auf der [Turnierseite](/tournaments/herbst-cup).")).not.toContain("prose-cms-more");
+  expect(renderMarkdownLite("[@Lena](/u/Lena)")).not.toContain("prose-cms-more");
+  expect(renderMarkdownLite("![Foto](/api/static/foto.png)")).not.toContain("prose-cms-more");
+  expect(renderMarkdownLite("[Böse](javascript:alert(1))")).not.toContain("prose-cms-more");
+  expect(renderMarkdownLite("[Eins](/a) [Zwei](/b)")).not.toContain("prose-cms-more");
+});

@@ -32,7 +32,9 @@ import { ROLE_COLORS } from "@/lib/categoryColors";
 // dem Text. Eine Überschrift, die im Text den Titel wiederholt, fällt weg.
 
 const WORDS_PER_MINUTE = 200;
-const PROSE = "prose prose-invert prose-lg xl:prose-xl max-w-none text-white/85 prose-a:text-[#29B6E8]";
+// Lesetext (#1308, index.css .prose-cms): Zeilen mit etwa 70 Zeichen, links bündig, Bilder und Tabellen über die ganze
+// Spalte; ohne Auszug ist der erste Absatz der Vorspann (tls-lesetext--lead).
+const PROSE = "tls-lesetext";
 
 // Tags weg, bis keine mehr übrig sind (#1408) - der Wert wird nur verglichen, nie angezeigt.
 function withoutTags(value) {
@@ -237,7 +239,7 @@ export default function NewsDetailPage() {
               <span className="text-quiet lg:hidden ml-auto">{formatDate(post.published_at || post.created_at)}</span>
             </div>
             <h1 className="mt-3 tls-type-title leading-[1.02] break-words">{post.title}</h1>
-            {post.excerpt && <p className="mt-4 tls-type-body text-white/70 max-w-4xl">{post.excerpt}</p>}
+            {post.excerpt && <p className="mt-4 tls-lead" data-testid="news-lead">{post.excerpt}</p>}
             {post.video_url && <VideoEmbed url={post.video_url} title={post.title} className="mt-8" />}
             {post.banner_url && !post.video_url && (
               <div className="mt-8 rounded-sm overflow-hidden border border-white/10 bg-[#0A0A0A]">
@@ -246,12 +248,12 @@ export default function NewsDetailPage() {
             )}
             {signups.length > 0 ? (
               <>
-                <RichContent text={firstParagraph} embeds={post.content_embeds || []} validProfileUsernames={mentionNames} className={`mt-8 ${PROSE}`} />
+                <RichContent text={firstParagraph} embeds={post.content_embeds || []} validProfileUsernames={mentionNames} className={`mt-8 ${PROSE}${post.excerpt ? "" : " tls-lesetext--lead"}`} />
                 <NewsSignupCards post={post} className="my-8" />
                 {restContent && <RichContent text={restContent} embeds={post.content_embeds || []} validProfileUsernames={mentionNames} className={PROSE} />}
               </>
             ) : (
-              <RichContent text={content} embeds={post.content_embeds || []} validProfileUsernames={mentionNames} className={`mt-8 ${PROSE}`} />
+              <RichContent text={content} embeds={post.content_embeds || []} validProfileUsernames={mentionNames} className={`mt-8 ${PROSE}${post.excerpt ? "" : " tls-lesetext--lead"}`} />
             )}
           </article>
 

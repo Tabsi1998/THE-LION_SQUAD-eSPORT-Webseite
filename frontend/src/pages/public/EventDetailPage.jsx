@@ -540,7 +540,7 @@ function EventOverview({ e, user, over, accessToken, hasConsent, onChanged, regi
             })}
           </ul>
         )}
-        {e.description && <div className="max-w-3xl prose-cms" data-testid="event-description" dangerouslySetInnerHTML={{ __html: renderMarkdownLite(stripHeadingEmoji(e.description)) }} />}
+        {e.description && <div className="prose-cms prose-cms--lead" data-testid="event-description" dangerouslySetInnerHTML={{ __html: renderMarkdownLite(stripHeadingEmoji(e.description)) }} />}
         {e.schedule?.multi_day && <EventDaysBlock schedule={e.schedule} />}
         {(e.locations?.length || 0) > 1 && (
           <div data-testid="event-locations">

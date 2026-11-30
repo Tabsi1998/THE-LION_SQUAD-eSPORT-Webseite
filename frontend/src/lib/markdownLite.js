@@ -132,6 +132,8 @@ function renderInlinePlain(rawText, options = {}) {
   return html;
 }
 
+const STANDALONE_LINK = /^\[[^\]\n]+\]\(([^)\s]+)\)$/;
+
 export function renderMarkdownLite(md, options = {}) {
   if (!md) return "";
 
@@ -248,7 +250,12 @@ export function renderMarkdownLite(md, options = {}) {
       continue;
     }
     close();
-    html += `<p>${renderInline(raw, options)}</p>`;
+    const inline = renderInline(raw, options);
+    // Ein Link allein im Absatz (#1308): steht im Lesetext als „Zur Turnierseite →“ (index.css, .prose-cms-more).
+    // Erwähnungen (/u/…) bleiben Erwähnungen (#1149).
+    const alone = STANDALONE_LINK.exec(raw.trim());
+    const more = alone && !/^\/u\//i.test(alone[1]) && /^<a [^>]*>[\s\S]*<\/a>$/.test(inline.trim());
+    html += more ? `<p class="prose-cms-more">${inline}</p>` : `<p>${inline}</p>`;
   }
 
   if (inCodeBlock) closeCodeBlock();
