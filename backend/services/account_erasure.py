@@ -176,7 +176,13 @@ async def _applications(db, user_id: str, now: str) -> None:
 
 
 async def _registrations(db, user_id: str, now: str) -> None:
-    """Die Anmeldung bleibt als Zählung und für den Turnierbaum - ohne die Kopien von Name, Adresse und Notizen."""
+    """Die Anmeldung bleibt als Zählung und für den Turnierbaum - ohne die Kopien von Name, Adresse und Notizen.
+    Begleitpersonen (#2615): die der Person gehen mit (Name, Mail, Link, Stimmen; die Zahl bleibt) - und war die Person
+    selbst Begleitung mit Konto, verschwindet sie aus der fremden Anmeldung (der Platz bleibt)."""
+    from services.event_companions import detach_account, erase_for_registrant
+
+    await erase_for_registrant(db, user_id, now)
+    await detach_account(db, user_id, now)
     await db.event_registrations.update_many(
         {"user_id": user_id}, {"$set": {"display_name": GONE, "email": None, "note": None, "internal_note": None, "anonymized_at": now}},
     )

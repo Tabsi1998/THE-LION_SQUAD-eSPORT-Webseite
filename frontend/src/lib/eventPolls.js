@@ -27,7 +27,9 @@ export function pollRuleText(poll) {
   const result = poll?.results_visibility === "after_close"
     ? (poll?.closes_at ? "Ergebnis nach der Frist" : "Ergebnis nach dem Ende")
     : "Ergebnis sofort sichtbar";
-  return `${choices} · ${result}`;
+  // Begleitpersonen (#2615): nur nennen, wenn sie mit abstimmen - sonst bleibt der Satz wie bisher.
+  const voters = poll?.voters === "with_companions" ? " · Auch Begleitpersonen stimmen ab" : "";
+  return `${choices} · ${result}${voters}`;
 }
 
 /** Warum das Ergebnis noch fehlt. */
@@ -45,7 +47,7 @@ export function toggleChoice(current, code, max = 1) {
   return list.length >= max ? list : [...list, code];
 }
 
-/** Die eigene Stimme (erstes Stimmrecht - heute „Deine Stimme“, mit #2615 auch Begleitpersonen). */
+/** Die eigene Stimme: das eine Stimmrecht der Person - als Angemeldete oder als Begleitperson (#2615). */
 export function chosenOf(poll) {
   const choices = poll?.rights?.[0]?.choices;
   return Array.isArray(choices) ? choices : [];

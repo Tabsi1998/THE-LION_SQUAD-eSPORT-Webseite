@@ -136,6 +136,63 @@ export default function EventLeadPage() {
     }
   };
 
+  // Begleitpersonen mit Namen (#2615): einzeln entfernen - Link und Stimme enden, der Platz wird frei.
+  const removeCompanion = async (row, companion) => {
+    if (!await confirm({
+      title: "Begleitung entfernen?",
+      description: `„${companion.name}“ wird aus der Anmeldung von ${row.display_name} entfernt. Ihr persönlicher Link gilt danach nicht mehr.`,
+      confirmLabel: "Entfernen",
+      cancelLabel: "Zurück",
+      tone: "danger",
+    })) return;
+    setBusyId(row.id);
+    try {
+      await api.delete(`/events/${event.id}/registrations/${row.id}/companions/${companion.id}`);
+      toast.success("Begleitung entfernt.");
+      await load();
+    } catch (err) {
+      toast.error(formatApiError(err.response?.data?.detail) || "Die Begleitung ließ sich nicht entfernen.");
+    } finally {
+      setBusyId("");
+    }
+  };
+
+  // An der Tür (#2615, Review 11): eine Begleitung nachtragen - Name Pflicht, Plätze und Preis wie bei der Person selbst.
+  const addCompanion = async (row, name) => {
+    setBusyId(row.id);
+    try {
+      await api.post(`/events/${event.id}/registrations/${row.id}/companions`, { name });
+      toast.success("Begleitung eingetragen.");
+      await load();
+      return true;
+    } catch (err) {
+      toast.error(formatApiError(err.response?.data?.detail) || "Die Begleitung ließ sich nicht eintragen.");
+      return false;
+    } finally {
+      setBusyId("");
+    }
+  };
+  // Verknüpfung mit einem Konto lösen (Review 3): das Konto sieht das Event danach nicht mehr.
+  const unlinkCompanion = async (row, companion) => {
+    if (!await confirm({
+      title: "Verknüpfung lösen?",
+      description: `Das Konto, das den Link von „${companion.name}“ verknüpft hat, sieht das Event danach nicht mehr. Die Begleitung braucht einen neuen Link.`,
+      confirmLabel: "Lösen",
+      cancelLabel: "Zurück",
+      tone: "danger",
+    })) return;
+    setBusyId(row.id);
+    try {
+      await api.delete(`/events/${event.id}/registrations/${row.id}/companions/${companion.id}/account`);
+      toast.success("Verknüpfung gelöst.");
+      await load();
+    } catch (err) {
+      toast.error(formatApiError(err.response?.data?.detail) || "Die Verknüpfung ließ sich nicht lösen.");
+    } finally {
+      setBusyId("");
+    }
+  };
+
   const exportCsv = async () => {
     setExporting(true);
     try {
@@ -260,7 +317,7 @@ export default function EventLeadPage() {
                     onSelect={() => setSelectedId(selectedId === row.id ? "" : row.id)} onCheckIn={() => checkIn(row)}
                     onUndo={undoLast} onMoveUp={() => change(row, { status: "registered" })} />
                   {selectedId === row.id ? (
-                    <div className="lg:hidden mt-1"><Details row={row} event={event} busy={busyId === row.id} onChange={(payload) => change(row, payload)} onStatus={(status) => changeStatus(row, status)} onRename={(name) => renameWalkIn(row, name)} onDelete={() => deleteWalkIn(row)} /></div>
+                    <div className="lg:hidden mt-1"><Details row={row} event={event} busy={busyId === row.id} onChange={(payload) => change(row, payload)} onStatus={(status) => changeStatus(row, status)} onRename={(name) => renameWalkIn(row, name)} onDelete={() => deleteWalkIn(row)} onRemoveCompanion={(companion) => removeCompanion(row, companion)} onAddCompanion={(name) => addCompanion(row, name)} onUnlinkCompanion={(companion) => unlinkCompanion(row, companion)} /></div>
                   ) : null}
                 </div>
               ))}
@@ -269,7 +326,7 @@ export default function EventLeadPage() {
           </div>
           <aside className="hidden lg:block" data-testid="event-lead-aside">
             <div className="sticky top-[19rem]">
-              {selected ? <Details row={selected} event={event} busy={busyId === selected.id} onChange={(payload) => change(selected, payload)} onStatus={(status) => changeStatus(selected, status)} onRename={(name) => renameWalkIn(selected, name)} onDelete={() => deleteWalkIn(selected)} onClose={() => setSelectedId("")} /> : (
+              {selected ? <Details row={selected} event={event} busy={busyId === selected.id} onChange={(payload) => change(selected, payload)} onStatus={(status) => changeStatus(selected, status)} onRename={(name) => renameWalkIn(selected, name)} onDelete={() => deleteWalkIn(selected)} onRemoveCompanion={(companion) => removeCompanion(selected, companion)} onAddCompanion={(name) => addCompanion(selected, name)} onUnlinkCompanion={(companion) => unlinkCompanion(selected, companion)} onClose={() => setSelectedId("")} /> : (
                 <div className="rounded-sm border border-dashed border-white/10 p-6 tls-type-small text-white/45">Tippe auf einen Namen für Details: Begleitpersonen, Notiz und Status.</div>
               )}
             </div>
@@ -332,8 +389,18 @@ function WalkInEdit({ row, busy, onRename, onDelete }) {
   );
 }
 
-function Details({ row, event, busy, onChange, onStatus, onRename, onDelete, onClose }) {
-  const maxCompanions = event.allow_companions ? event.max_companions_per_registration || 0 : 0;
+function Details({ row, event, busy, onChange, onStatus, onRename, onDelete, onRemoveCompanion, onAddCompanion, onUnlinkCompanion, onClose }) {
+  // Mit Namen (#2615) ändert die Leitung nicht die Zahl, sondern trägt einzelne Begleitungen ein oder entfernt sie.
+  const named = Array.isArray(row.companions);
+  const maxCompanions = event.allow_companions && !named ? event.max_companions_per_registration || 0 : 0;
+  const limit = event.allow_companions ? event.max_companions_per_registration || 0 : 0;
+  const canAdd = Boolean(onAddCompanion) && !row.walk_in && limit > (row.companion_count || 0) && (named || !row.companion_count);
+  const [newName, setNewName] = useState("");
+  useEffect(() => { setNewName(""); }, [row.id]);
+  const addName = async () => {
+    const name = newName.trim();
+    if (name && await onAddCompanion(name)) setNewName("");
+  };
   // Notizen stehen nicht in der Liste (Codex-Prüfung #1517) - die Detailansicht holt sie je Person.
   const [notes, setNotes] = useState(null);
   // Interne Notiz (#2127, EV15): leer gespeichert löscht sie.
@@ -388,6 +455,29 @@ function Details({ row, event, busy, onChange, onStatus, onRename, onDelete, onC
             ) : null}
           </dd>
         </div>
+        {named && row.companions.length ? (
+          <ul className="space-y-1.5" data-testid="event-lead-companion-list">
+            {row.companions.map((companion) => (
+              <li key={companion.id} className="flex items-center justify-between gap-3 rounded-sm border border-white/10 px-3 py-1.5" data-testid={`event-lead-companion-${companion.id}`}>
+                <span className="min-w-0 tls-wrap text-white/85">{companion.name}{companion.account_linked ? <span className="block tls-type-small text-white/45">Konto verknüpft</span> : null}</span>
+                {companion.account_linked && onUnlinkCompanion ? (
+                  <button type="button" disabled={busy} onClick={() => onUnlinkCompanion(companion)} className="tls-btn tls-btn--quiet shrink-0 min-h-[44px] px-3 py-2 rounded-sm tls-type-label" data-testid={`event-lead-companion-unlink-${companion.id}`}>Lösen</button>
+                ) : null}
+                {onRemoveCompanion ? (
+                  <button type="button" disabled={busy} onClick={() => onRemoveCompanion(companion)} className="tls-btn tls-btn--quiet shrink-0 min-h-[44px] px-3 py-2 rounded-sm tls-type-label" data-testid={`event-lead-companion-remove-${companion.id}`}>Entfernen</button>
+                ) : null}
+              </li>
+            ))}
+          </ul>
+        ) : null}
+        {canAdd ? (
+          <div className="flex items-center gap-2" data-testid="event-lead-companion-add">
+            <input value={newName} disabled={busy} onChange={(e) => setNewName(e.target.value)} onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); addName(); } }}
+              maxLength={80} autoComplete="off" placeholder="Name der Begleitung" aria-label="Name der Begleitung"
+              className="min-w-0 flex-1 min-h-[44px] rounded-sm border border-white/10 bg-[#0A0A0A] px-3 text-sm normal-case tracking-normal text-white" data-testid="event-lead-companion-add-name" />
+            <button type="button" disabled={busy || !newName.trim()} onClick={addName} className="tls-btn tls-btn--secondary shrink-0 min-h-[44px] px-3 py-2 rounded-sm tls-type-label" data-testid="event-lead-companion-add-save">Dazu</button>
+          </div>
+        ) : null}
         {row.has_note && !notes ? <div className="tls-type-small text-quiet">Notiz wird geladen …</div> : null}
         {notes?.error ? <div className="tls-type-small text-warn">Notiz konnte nicht geladen werden.</div> : null}
         {notes?.note ? (

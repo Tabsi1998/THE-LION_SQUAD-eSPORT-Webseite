@@ -8,7 +8,7 @@ from database import get_db
 from auth import require_admin, get_optional_user, get_current_user
 from services.visibility import user_can_see
 from services.visibility import lead_can_see
-from services.access_links import public_access_link_payload, touch_access_link, validate_access_link
+from services.access_links import is_companion_link, public_access_link_payload, touch_access_link, validate_access_link
 from services.content_embed_service import resolve_content_embeds
 from services.public_phase import derive_public_phase
 from services.competition_read import load_competition_read_model, observe_structure_read
@@ -18,7 +18,7 @@ from services import news_channels, partner_pages
 from services.notification_preferences import enqueue_newsletter_for_item
 from services.slug_utils import apply_slug_history, find_by_slug_or_history, slug_source_for_update, unique_slug
 from services import billing_orders, event_changes, event_days, event_facts, event_locations, event_minimum, event_notifications, event_play_along, event_program, event_registration, event_rewards, pricing
-from services import event_place_plans, event_polls, event_tally
+from services import event_companions, event_place_plans, event_polls, event_tally
 from services.billing_amounts import public_payment_state
 from services.event_public import public_competition, public_event
 from services.event_registration import RegistrationError
@@ -239,6 +239,10 @@ def _public_event_registration(registration: dict, is_staff: bool = False, with_
         payload["email"] = registration.get("email")
         payload["note"] = registration.get("note")
         payload["internal_note"] = registration.get("internal_note")
+        # Begleitpersonen mit Namen (#2615): nur für die Verwaltung und die eigene Anmeldung - die öffentliche Liste zeigt
+        # nie, wer mitkommt, nur die Zahl der Plätze.
+        if event_companions.is_named(registration):
+            payload["companions"] = [event_companions.staff_view(item) for item in event_companions.companions_of(registration)]
     return payload
 
 
@@ -710,7 +714,11 @@ async def get_event(slug_or_id: str, request: Request, include_draft: bool = Fal
     event["place_plan"] = event_place_plans.plan_view(event)
     event["place_plans"] = event_place_plans.plans_view(event)
     # Abstimmungen (#2612): wie die Person sie sehen darf - eigene Stimme, Ergebnis nach Einstellung, nie fremde Stimmen.
-    event["polls"] = await event_polls.polls_for_event(db, event, user)
+    event["polls"] = await event_polls.polls_for_event(db, event, user, access_link)
+    # Begleitperson (#2615): wer über den persönlichen Link oder das verknüpfte Konto kommt, liest nur den eigenen Eintrag.
+    companion = await event_companions.context(db, access_link)
+    if companion:
+        event["companion_access"] = event_companions.access_view(companion, user)
     # Getränke-Strichliste (#2616): nur, wenn das Event eine hat - Getränke für alle, die eigene Summe nur für die Person.
     tally = await event_tally.public_view(db, event, user)
     if tally:
@@ -816,12 +824,17 @@ async def register_for_event(event_id: str, body: EventRegistrationCreate,
         raise HTTPException(status_code=404, detail="Event nicht gefunden")
     view_access = await validate_access_link(db, access, "event", event["id"], me, "view")
     register_access = await validate_access_link(db, access, "event", event["id"], me, "register")
-    has_access = bool(view_access or register_access)
+    # Der Link einer Begleitperson (#2615) zeigt das Event, öffnet aber keine eigene Anmeldung.
+    has_access = bool((view_access and not is_companion_link(view_access)) or register_access)
+    companions = [item.model_dump() for item in body.companions] if body.companions is not None else None
+    if companions is not None and "companion_count" in body.model_fields_set and body.companion_count != len(companions):
+        raise HTTPException(status_code=400, detail=event_companions.COUNT_MISMATCH)
     # Die Anmeldung selbst rechnet services/event_registration.py - derselbe Weg wie der Discord-Knopf (#885).
     try:
         await event_registration.ensure_can_register(db, event, me, has_access=has_access, register_access=register_access)
         doc = await event_registration.register(db, event, me, companion_count=body.companion_count, note=body.note,
-                                                selected_positions=body.selected_positions, register_access=register_access, via="web")
+                                                selected_positions=body.selected_positions, register_access=register_access, via="web",
+                                                companions=companions)
     except RegistrationError as exc:
         raise HTTPException(status_code=exc.status, detail=exc.detail)
     # Wie die Event-Seite: eine Neuanmeldung nach Storno behält das Dokument - die Antwort zeigt nur, was die Person sehen darf.
@@ -910,6 +923,9 @@ def _own_registration_view(event: dict, own: dict) -> dict:
     Turnierleitung; dazu, ob sie noch storniert oder geändert werden kann."""
     view = _public_event_registration(own, is_staff=True)
     view.pop("internal_note", None)
+    if event_companions.is_named(own):
+        # Die anmeldende Person sieht ihre Begleitungen - ohne die Kennung eines verknüpften Kontos.
+        view["companions"] = [event_companions.owner_view(item) for item in event_companions.companions_of(own)]
     view["can_cancel"] = event_registration.can_cancel(event, own)
     view["can_edit"] = event_registration.can_edit(event, own)
     return view
@@ -947,7 +963,9 @@ async def update_event_registration(event_id: str, registration_id: str, body: E
 AUDIT_SKIPPED_FIELDS = {"updated_at", "price_snapshot", "billing_status", "invoice_id", "invoice_ref", "invoice_status", "payment_state"}
 
 
-async def _update_event_registration(db, event: dict, registration_id: str, body: EventRegistrationUpdate, me: dict) -> tuple[dict, dict]:
+async def _update_event_registration(db, event: dict, registration_id: str, body: EventRegistrationUpdate, me: dict,
+                                     companions: list[dict] | None = None) -> tuple[dict, dict]:
+    """``companions``: die neue Liste der Begleitpersonen (#2615, nur „Begleitung entfernen“) - die Zahl kommt mit."""
     current = await db.event_registrations.find_one(
         {"id": registration_id, "event_id": event["id"]},
         {"_id": 0},
@@ -956,6 +974,13 @@ async def _update_event_registration(db, event: dict, registration_id: str, body
         raise HTTPException(status_code=404, detail="Anmeldung nicht gefunden")
     nullable = {"note", "internal_note"}
     updates = {k: v for k, v in body.model_dump(exclude_unset=True).items() if v is not None or k in nullable}
+    # Mit Namen (#2615): die Zahl allein ändert die Verwaltung nicht - sonst wüsste niemand, wer wegfällt oder dazukommt.
+    if companions is not None:
+        updates["companions"] = companions
+        updates["companion_count"] = len(companions)
+    elif "companion_count" in updates and event_companions.is_named(current) \
+            and int(updates["companion_count"]) != len(event_companions.companions_of(current)):
+        raise HTTPException(status_code=409, detail=event_companions.NAMED_ONLY_LEAD)
     # Abgesagt (#2127, EV12): niemand kommt wieder hinein - sonst brächte „Da“ Punkte und XP. Frisch gelesen, unter der Sperre,
     # die auch die Absage hält.
     if updates.get("status") in REOPENING_STATUSES:
@@ -1028,6 +1053,8 @@ async def _update_event_registration(db, event: dict, registration_id: str, body
         await billing_orders.note_change_after_invoice(db, current_order, reason="Begleitpersonen geändert", new_total_cents=int(price.get("total_cents") or 0))
     if proposed_status in {"cancelled", "no_show"} and current.get("status") not in {"cancelled", "no_show"}:
         await billing_orders.cancel_orders_for(db, kind="event", registration_id=registration_id, reason="Anmeldung durch Verwaltung beendet")
+        # Begleitpersonen (#2615): wie beim Abmelden enden ihre Links endgültig.
+        await event_companions.end_registration(db, registration_id)
         if current.get("price_snapshot"):
             updates["billing_status"] = "cancelled"
     updates["updated_at"] = now_utc().isoformat()
@@ -1050,7 +1077,9 @@ async def _update_event_registration(db, event: dict, registration_id: str, body
         # Notizen nur als „geändert“: ihr Text steht an der Anmeldung, nicht noch einmal im Protokoll (#2127, EV15).
         "data": {"registration_id": registration_id,
                  # Preis (mit E-Mail und Name) und Belegfelder stehen am Auftrag, nicht im Protokoll (#2184) - wie bei ``self_update``.
-                 "updates": {k: ("geändert" if k in nullable else v) for k, v in updates.items() if k not in AUDIT_SKIPPED_FIELDS},
+                 # Begleitpersonen (#2615) nur als Zahl: Namen und Mail-Adressen stehen an der Anmeldung, nie im Protokoll.
+                 "updates": {k: ("geändert" if k in nullable else len(v) if k == "companions" else v)
+                             for k, v in updates.items() if k not in AUDIT_SKIPPED_FIELDS},
                  **({"rewards_revoked": revoked} if revoked else {})},
         "created_at": now_utc().isoformat(),
     })

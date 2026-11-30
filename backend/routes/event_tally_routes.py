@@ -108,13 +108,13 @@ async def _can_manage(me: dict) -> bool:
 
 @router.get("/{event_id}/tally")
 async def get_tally(event_id: str, access: str | None = None, user: dict | None = Depends(get_optional_user)):
-    event = await _visible_event(event_id, user, access)
+    event, _link = await _visible_event(event_id, user, access)
     return await event_tally.public_view(get_db(), event, user) or {"enabled": False}
 
 
 @router.post("/{event_id}/tally/marks")
 async def add_own_mark(event_id: str, body: MarkIn, access: str | None = None, me: dict = Depends(get_current_user)):
-    event = await _visible_event(event_id, me, access)
+    event, _link = await _visible_event(event_id, me, access)
     try:
         return await event_tally.mark_self(get_db(), event, me, body.drink_id, body.tap_id, body.guest_key)
     except event_tally.TallyError as exc:
@@ -123,7 +123,7 @@ async def add_own_mark(event_id: str, body: MarkIn, access: str | None = None, m
 
 @router.post("/{event_id}/tally/marks/{mark_id}/revoke")
 async def revoke_own_mark(event_id: str, mark_id: str, access: str | None = None, me: dict = Depends(get_current_user)):
-    event = await _visible_event(event_id, me, access)
+    event, _link = await _visible_event(event_id, me, access)
     try:
         return await event_tally.revoke_self(get_db(), event, me, mark_id)
     except event_tally.TallyError as exc:

@@ -9,7 +9,8 @@ Versammlungen (#327). Anders als dort zählt hier die Website selbst, weil eine 
   Zeitpunkt, zu dem der Server die Stimme annimmt. Ohne Frist bleibt sie offen, bis die Verwaltung sie beendet.
 - ``max_choices``: 1 heißt eine Antwort, mehr heißt bis zu so viele.
 - ``results_visibility``: ``live`` (Ergebnis sofort) oder ``after_close`` (erst nach der Frist bzw. dem Beenden).
-- ``voters``: wer abstimmt - heute nur ``registered``. Für Begleitpersonen (#2615) kommt ein zweiter Wert dazu.
+- ``voters``: wer abstimmt - ``registered`` (nur die Angemeldeten) oder ``with_companions`` (dazu ihre Begleitpersonen
+  mit eigenem, verknüpftem Konto, #2615). Umstellen nur, solange noch niemand abgestimmt hat.
 
 **Wer abstimmt**
 
@@ -20,10 +21,12 @@ und zählt wieder, falls die Anmeldung zurückkommt.
 
 **Wähler als Schlüssel**
 
-Eine Stimme gehört einem Wähler ``voter_key`` aus Art und Kennung, heute ``user:<id>``. Das Konto, das handelt, steht
-als ``user_id`` daneben (Rechte, Kontolöschung, Auskunft). Begleitpersonen (#2615) bekommen später die Art ``companion``
-mit eigener Kennung, die die anmeldende Person mit abgibt - ohne Umbau, weil die Ansicht schon eine Liste von
-Stimmrechten (``rights``) zeigt, wie bei den Versammlungen (eigenes Recht, Vollmacht).
+Eine Stimme gehört einem Wähler ``voter_key`` aus Art und Kennung: ``user:<id>`` für Angemeldete, ``companion:<id>`` für
+Begleitpersonen (#2615). Das Konto, das handelt, steht als ``user_id`` daneben (Rechte, Kontolöschung, Auskunft). Eine
+Begleitung stimmt nur mit eigenem, verknüpftem Konto ab (Entscheidung 29.11.2026) - über den Link allein sieht sie das
+Event, stimmt aber nicht ab. Ein Konto stimmt je Event genau einmal: als Angemeldete oder als Begleitung, nie beides. Die Ansicht zeigt das Stimmrecht
+als Liste ``rights`` wie bei den Versammlungen; eine Person hat bei einem Event höchstens eines. Eine Begleitung zählt,
+solange ihre Anmeldung zählt und sie darin steht - dieselbe Regel wie für die anmeldende Person selbst.
 
 **Geheim**
 
@@ -50,12 +53,14 @@ OPTION_MIN, OPTION_MAX = 2, 12
 QUESTION_MIN, QUESTION_MAX = 3, 200
 LABEL_MAX = 80
 RESULTS = ("live", "after_close")
-VOTERS = ("registered",)
+VOTERS = ("registered", "with_companions")
+VOTERS_WITH_COMPANIONS = "with_companions"
 ELIGIBLE_STATUSES = ("registered", "checked_in")
 # Ist das Event vorbei, archiviert oder abgesagt, ist jede Abstimmung daran beendet (Review #2612-12).
 FINISHED_EVENT_STATUSES = ("completed", "archived", "cancelled")
 CODE = re.compile(r"^[a-z0-9][a-z0-9-]{0,39}$")
 VOTER_USER = "user"
+VOTER_COMPANION = "companion"
 # So lange wartet eine Stimme bzw. das Beenden auf die Sperre der Abstimmung.
 POLL_LOCK_WAIT = 3.0
 
@@ -67,6 +72,11 @@ REASON_TEXTS = {
     "waitlist": "Du stehst auf der Warteliste – abstimmen kannst du, sobald du nachrückst.",
     "cancelled": "Du hast dich abgemeldet – abstimmen können nur Angemeldete.",
     "no_show": "Du bist als nicht erschienen eingetragen – abstimmen können nur Angemeldete.",
+    # Begleitpersonen (#2615)
+    "companions_excluded": "Bei dieser Abstimmung stimmen nur die Angemeldeten selbst ab.",
+    "companion_waitlist": "Die Anmeldung, mit der du kommst, steht auf der Warteliste – abstimmen kannst du, sobald sie nachrückt.",
+    "companion_inactive": "Die Anmeldung, mit der du kommst, gilt nicht mehr – abstimmen geht darum nicht.",
+    "companion_needs_account": "Zum Abstimmen melde dich an und verknüpfe deinen Link mit deinem Konto.",
 }
 
 
@@ -195,6 +205,13 @@ def _results(raw) -> str:
     return value
 
 
+def _voters(raw) -> str:
+    value = str(raw or VOTERS[0])
+    if value not in VOTERS:
+        raise PollError(400, "Wer abstimmt: nur Angemeldete (registered) oder auch Begleitpersonen (with_companions).")
+    return value
+
+
 def _closes(raw, now: datetime, *, must_be_future: bool) -> str | None:
     if raw in (None, ""):
         return None
@@ -213,30 +230,100 @@ async def _active_user_ids(db, event_id: str) -> set[str]:
         "user_id", {"event_id": event_id, "status": {"$in": list(ELIGIBLE_STATUSES)}}) if uid}
 
 
-async def eligibility(db, event: dict, user: dict | None) -> tuple[bool, str | None]:
-    """Darf die Person abstimmen? Sonst der Grund (``login``, ``not_registered``, ``waitlist``, ``cancelled``)."""
-    if not user or not user.get("id"):
-        return False, "login"
-    registration = await db.event_registrations.find_one(
-        {"event_id": event["id"], "user_id": user["id"]}, {"_id": 0, "status": 1})
-    status = (registration or {}).get("status")
-    if status in ELIGIBLE_STATUSES:
-        return True, None
-    if status in ("waitlist", "cancelled", "no_show"):
-        return False, status
-    return False, "not_registered"
+class Voters:
+    """Wer bei einem Event gerade abstimmen darf: die Konten der Angemeldeten und ihre Begleitpersonen (#2615)."""
+
+    def __init__(self, users: set[str], companions: dict[str, str] | None = None):
+        self.users = users
+        self.companions = companions or {}
+
+    def keys(self, poll: dict) -> set[str]:
+        """Die Wähler, deren Stimme bei dieser Abstimmung zählt. Eine Begleitung mit Konto, die selbst angemeldet ist,
+        zählt nur einmal - mit der eigenen Anmeldung."""
+        out = {voter_key(VOTER_USER, uid) for uid in self.users}
+        if (poll.get("voters") or VOTERS[0]) == VOTERS_WITH_COMPANIONS:
+            # Nur Begleitungen mit Konto, und jedes Konto nur einmal - auch wenn es (Altbestand) in zwei Anmeldungen stünde.
+            counted = set(self.users)
+            for cid, uid in sorted(self.companions.items()):
+                if uid and uid not in counted:
+                    counted.add(uid)
+                    out.add(voter_key(VOTER_COMPANION, cid))
+        return out
+
+
+async def active_voters(db, event_id: str) -> Voters:
+    from services.event_companions import eligible_companions
+
+    return Voters(await _active_user_ids(db, event_id), await eligible_companions(db, event_id, ELIGIBLE_STATUSES))
+
+
+async def viewer(db, event: dict, user: dict | None, link: dict | None = None) -> dict:
+    """Wer schaut: der Stand der eigenen Anmeldung und - mit Begleit-Link oder verknüpftem Konto - die Begleitung."""
+    from services.access_links import validate_access_link
+    from services.event_companions import context
+
+    own = None
+    if user and user.get("id"):
+        registration = await db.event_registrations.find_one(
+            {"event_id": event["id"], "user_id": user["id"]}, {"_id": 0, "status": 1})
+        own = (registration or {}).get("status")
+    if not link and user:
+        link = await validate_access_link(db, None, "event", event["id"], user, "view")
+    ctx = await context(db, link)
+    companion = None
+    if ctx:
+        companion = {"id": ctx["companion"]["id"], "status": ctx["registration"].get("status"),
+                     "registration_id": ctx["registration"]["id"], "user_id": ctx["companion"].get("user_id")}
+    return {"user": user if user and user.get("id") else None, "own": own, "companion": companion}
+
+
+def right_for(poll: dict, who: dict) -> tuple[tuple[str, str] | None, str | None]:
+    """Das eine Stimmrecht der Person bei dieser Abstimmung (Art, Kennung) - sonst der Grund."""
+    own = who.get("own")
+    if own in ELIGIBLE_STATUSES:
+        return (VOTER_USER, who["user"]["id"]), None
+    companion = who.get("companion")
+    if companion:
+        if (poll.get("voters") or VOTERS[0]) != VOTERS_WITH_COMPANIONS:
+            return None, "companions_excluded"
+        if companion["status"] in ELIGIBLE_STATUSES:
+            # Nur mit dem eigenen, verknüpften Konto - über den Link allein nicht (Entscheidung 29.11.2026).
+            viewer_id = (who.get("user") or {}).get("id")
+            if not companion.get("user_id") or companion["user_id"] != viewer_id:
+                return None, "companion_needs_account"
+            return (VOTER_COMPANION, companion["id"]), None
+        if own in ("waitlist", "cancelled", "no_show"):
+            return None, own
+        return None, "companion_waitlist" if companion["status"] == "waitlist" else "companion_inactive"
+    if not who.get("user"):
+        return None, "login"
+    if own in ("waitlist", "cancelled", "no_show"):
+        return None, own
+    return None, "not_registered"
+
+
+async def eligibility(db, event: dict, user: dict | None, poll: dict | None = None, link: dict | None = None) -> tuple[bool, str | None]:
+    """Darf die Person abstimmen? Sonst der Grund (``login``, ``not_registered``, ``waitlist``, ``cancelled`` …)."""
+    right, reason = right_for(poll or {}, await viewer(db, event, user, link))
+    return bool(right), reason
 
 
 def voter_key(kind: str, ref: str) -> str:
     return f"{kind}:{ref}"
 
 
-async def _counted(db, poll: dict, active: set[str], before: datetime | None = None) -> list[dict]:
-    """Die Stimmen, die zählen: die der Wähler, deren Konto gerade angemeldet ist - mit ``before`` nur die, die bis zum
-    Ende angenommen wurden (die Sperre lässt danach keine mehr zu; gleich lautende Zeitstempel zählen, die Uhr ist grob)."""
-    rows = await db.event_poll_votes.find({"poll_id": poll["id"]}, {"_id": 0, "user_id": 1, "choices": 1, "voted_at": 1,
-                                                                    "updated_at": 1}).to_list(5000)
-    rows = [row for row in rows if row.get("user_id") in active]
+def _row_key(row: dict) -> str:
+    return row.get("voter_key") or voter_key(VOTER_USER, row.get("user_id") or "")
+
+
+async def _counted(db, poll: dict, active: Voters, before: datetime | None = None) -> list[dict]:
+    """Die Stimmen, die zählen: die der Wähler, die gerade abstimmen dürfen (Angemeldete, je nach Einstellung ihre
+    Begleitpersonen) - mit ``before`` nur die, die bis zum Ende angenommen wurden (die Sperre lässt danach keine mehr zu;
+    gleich lautende Zeitstempel zählen, die Uhr ist grob)."""
+    rows = await db.event_poll_votes.find({"poll_id": poll["id"]}, {"_id": 0, "user_id": 1, "voter_key": 1, "choices": 1,
+                                                                    "voted_at": 1, "updated_at": 1}).to_list(5000)
+    keys = active.keys(poll)
+    rows = [row for row in rows if _row_key(row) in keys]
     if before is not None:
         rows = [row for row in rows if (_dt(row.get("voted_at") or row.get("updated_at")) or datetime.min.replace(tzinfo=timezone.utc)) <= before]
     return rows
@@ -269,7 +356,7 @@ async def _freeze_locked(db, event: dict, poll: dict, now: datetime) -> dict:
     fresh = await db.event_polls.find_one({"id": poll["id"]}, {"_id": 0}) or poll
     if fresh.get("final_result") or not has_ended(fresh, now):
         return fresh
-    counted = await _counted(db, fresh, await _active_user_ids(db, event["id"]), before=end_of(fresh, now))
+    counted = await _counted(db, fresh, await active_voters(db, event["id"]), before=end_of(fresh, now))
     final = {**_tally(fresh, counted), "frozen_at": now.isoformat()}
     await db.event_polls.update_one({"id": fresh["id"], "final_result": None}, {"$set": {"final_result": final}})
     return await db.event_polls.find_one({"id": fresh["id"]}, {"_id": 0}) or fresh
@@ -300,21 +387,22 @@ def _base(poll: dict, now: datetime, event: dict | None = None) -> dict:
     }
 
 
-async def poll_view(db, poll: dict, user: dict | None, *, now: datetime, eligible: tuple[bool, str | None],
-                    active: set[str], event: dict | None = None) -> dict:
+async def poll_view(db, poll: dict, user: dict | None, *, now: datetime, who: dict,
+                    active: Voters, event: dict | None = None) -> dict:
     """Eine Abstimmung, wie die Event-Seite und die App sie der Person zeigen."""
     if event is not None:
         poll = await _frozen(db, event, poll, now)
     view = _base(poll, now, event)
-    ok, reason = eligible
+    right, reason = right_for(poll, who)
+    ok = bool(right)
     rights = []
-    if ok:
-        own = await db.event_poll_votes.find_one({"poll_id": poll["id"], "voter_key": voter_key(VOTER_USER, user["id"])},
-                                                 {"_id": 0, "choices": 1})
+    if right:
+        key = voter_key(*right)
+        own = await db.event_poll_votes.find_one({"poll_id": poll["id"], "voter_key": key}, {"_id": 0, "choices": 1})
         choices = list((own or {}).get("choices") or [])
         labels = ballot_views.labels_of(view["options"])
         rights.append({
-            "right_id": voter_key(VOTER_USER, user["id"]), "for": "self", "name": "",
+            "right_id": key, "for": "self" if right[0] == VOTER_USER else "companion", "name": "",
             "state": "used" if own else "open", "choices": choices,
             "option": choices[0] if choices else "", "option_label": labels.get(choices[0], "") if choices else "",
             "can_use": view["status"] == "open",
@@ -329,13 +417,13 @@ async def poll_view(db, poll: dict, user: dict | None, *, now: datetime, eligibl
     return view
 
 
-async def admin_view(db, event: dict, poll: dict, *, now: datetime, active: set[str] | None = None) -> dict:
+async def admin_view(db, event: dict, poll: dict, *, now: datetime, active: Voters | None = None) -> dict:
     """Für die Verwaltung: immer das Ergebnis als Zahlen, dazu wie viele abstimmen dürfen und abgestimmt haben.
     ``place_plan_poll``: die Antworten sind die Ort-Pläne (#2613) - das Ergebnis lässt sich als Ort übernehmen."""
     from services.event_place_plans import stored_plans
 
     if active is None:
-        active = await _active_user_ids(db, event["id"])
+        active = await active_voters(db, event["id"])
     poll = await _frozen(db, event, poll, now)
     counted = await _counted(db, poll, active)
     view = _base(poll, now, event)
@@ -343,7 +431,7 @@ async def admin_view(db, event: dict, poll: dict, *, now: datetime, active: set[
     codes = [option["code"] for option in view["options"]]
     final = poll.get("final_result")
     view.update({"result": _result(poll, counted), "voters_count": int(final["valid"]) if final else len(counted),
-                 "eligible_count": len(active),
+                 "eligible_count": len(active.keys(poll)),
                  "place_plan_poll": bool(plan_keys and codes) and all(code in plan_keys for code in codes),
                  "created_at": poll.get("created_at"), "updated_at": poll.get("updated_at")})
     return view
@@ -353,19 +441,20 @@ async def _polls(db, event_id: str) -> list[dict]:
     return await db.event_polls.find({"event_id": event_id}, {"_id": 0}).sort([("created_at", 1)]).to_list(POLL_LIMIT * 2)
 
 
-async def polls_for_event(db, event: dict, user: dict | None) -> list[dict]:
+async def polls_for_event(db, event: dict, user: dict | None, link: dict | None = None) -> list[dict]:
+    """``link``: der gültige Zugangslink des Abrufs - ein Begleit-Link (#2615) gibt das Stimmrecht der Begleitung."""
     now = now_utc()
     polls = await _polls(db, event["id"])
     if not polls:
         return []
-    eligible = await eligibility(db, event, user)
-    active = await _active_user_ids(db, event["id"])
-    return [await poll_view(db, poll, user, now=now, eligible=eligible, active=active, event=event) for poll in polls]
+    who = await viewer(db, event, user, link)
+    active = await active_voters(db, event["id"])
+    return [await poll_view(db, poll, user, now=now, who=who, active=active, event=event) for poll in polls]
 
 
 async def admin_polls(db, event: dict) -> list[dict]:
     now = now_utc()
-    active = await _active_user_ids(db, event["id"])
+    active = await active_voters(db, event["id"])
     return [await admin_view(db, event, poll, now=now, active=active) for poll in await _polls(db, event["id"])]
 
 
@@ -407,7 +496,7 @@ async def create_poll(db, event: dict, raw: dict, me: dict, *, notify: bool = Fa
         "id": new_id(), "event_id": event["id"], "question": _question(raw.get("question")), "options": options,
         "max_choices": _max_choices(raw.get("max_choices"), options),
         "closes_at": _closes(raw.get("closes_at"), now, must_be_future=True),
-        "results_visibility": _results(raw.get("results_visibility")), "voters": VOTERS[0],
+        "results_visibility": _results(raw.get("results_visibility")), "voters": _voters(raw.get("voters")),
         "closed_at": None, "created_by": me["id"], "created_at": now.isoformat(), "updated_at": now.isoformat(),
     }
     await db.event_polls.insert_one(dict(poll))
@@ -457,9 +546,28 @@ async def update_poll(db, event: dict, poll_id: str, raw: dict, me: dict) -> dic
         updates["closes_at"] = _closes(raw.get("closes_at"), now, must_be_future=True)
     if "results_visibility" in raw:
         updates["results_visibility"] = _results(raw.get("results_visibility"))
+    if "voters" in raw and _voters(raw.get("voters")) != (poll.get("voters") or VOTERS[0]):
+        # Nach dem Ende bleibt, wer gezählt wurde - das eingefrorene Ergebnis passt sonst nicht mehr zur Einstellung.
+        if closed:
+            raise PollError(409, "Die Abstimmung ist beendet – wer abstimmt, bleibt.")
+        updates["voters"] = _voters(raw.get("voters"))
     if updates:
         updates["updated_at"] = now.isoformat()
-        await db.event_polls.update_one({"id": poll["id"]}, {"$set": updates})
+        if "voters" in updates:
+            # Wer abstimmt, ändert sich nur ohne Stimmen (Review 6) - geprüft und geschrieben unter der Sperre der
+            # Abstimmung, damit weder eine Stimme noch das Einfrieren dazwischenrutscht.
+            try:
+                async with _lock(db, poll["id"]):
+                    if await db.event_poll_votes.count_documents({"poll_id": poll["id"]}):
+                        raise PollError(409, "Es wurde schon abgestimmt – wer abstimmt, lässt sich nicht mehr ändern.")
+                    fresh = await db.event_polls.find_one({"id": poll["id"]}, {"_id": 0}) or poll
+                    if has_ended(fresh, now_utc()):
+                        raise PollError(409, "Die Abstimmung ist beendet – wer abstimmt, bleibt.")
+                    await db.event_polls.update_one({"id": poll["id"]}, {"$set": updates})
+            except MutationLockBusy as exc:
+                raise PollError(409, "Gerade wird abgestimmt – bitte gleich noch einmal speichern.") from exc
+        else:
+            await db.event_polls.update_one({"id": poll["id"]}, {"$set": updates})
         await _audit(db, "event.poll.update", me, event, {"poll_id": poll["id"], "fields": sorted(updates)})
     poll.update(updates)
     return await admin_view(db, event, poll, now=now)
@@ -510,11 +618,16 @@ def _choices(raw, poll: dict) -> list[str]:
     return [code for code in codes if code in chosen]
 
 
-async def _write_vote(db, event: dict, poll: dict, user: dict, choices: list[str], now: datetime) -> None:
-    key = voter_key(VOTER_USER, user["id"])
+async def _write_vote(db, event: dict, poll: dict, right: tuple[str, str], who: dict, choices: list[str], now: datetime) -> None:
+    kind, ref = right
+    key = voter_key(kind, ref)
     stamp = now.isoformat()
-    fields = {"choices": choices, "updated_at": stamp, "voted_at": stamp, "user_id": user["id"], "event_id": event["id"],
-              "voter_kind": VOTER_USER}
+    # Das Konto, das handelt: bei Angemeldeten das eigene, bei einer Begleitung ihr verknüpftes (sonst keines).
+    user_id = who["user"]["id"] if kind == VOTER_USER else (who.get("companion") or {}).get("user_id")
+    fields = {"choices": choices, "updated_at": stamp, "voted_at": stamp, "user_id": user_id, "event_id": event["id"],
+              "voter_kind": kind}
+    if kind == VOTER_COMPANION:
+        fields["registration_id"] = who["companion"]["registration_id"]
     where = {"poll_id": poll["id"], "voter_key": key}
     try:
         # Eine Zeile je Wähler: zwei gleichzeitige Stimmen derselben Person treffen dieselbe Zeile, die spätere gilt.
@@ -526,16 +639,18 @@ async def _write_vote(db, event: dict, poll: dict, user: dict, choices: list[str
         await db.event_poll_votes.update_one(where, {"$set": fields})
 
 
-async def cast(db, event: dict, poll_id: str, user: dict, raw_choices) -> dict:
-    """Eine Stimme abgeben oder ändern - je Wähler genau eine, bis zur Frist."""
+async def cast(db, event: dict, poll_id: str, user: dict | None, raw_choices, link: dict | None = None) -> dict:
+    """Eine Stimme abgeben oder ändern - je Wähler genau eine, bis zur Frist. ``link``: ein Begleit-Link (#2615) lässt
+    die Begleitung ohne Konto abstimmen."""
     poll = await _poll(db, event, poll_id)
     if event.get("status") == "cancelled":
         raise PollError(409, "Das Event ist abgesagt – abgestimmt wird nicht mehr.")
     if _event_over(event):
         raise PollError(409, "Das Event ist vorbei – die Abstimmung ist beendet.")
-    ok, reason = await eligibility(db, event, user)
-    if not ok:
-        raise PollError(403, REASON_TEXTS.get(reason or "", REASON_TEXTS["not_registered"]))
+    who = await viewer(db, event, user, link)
+    right, reason = right_for(poll, who)
+    if not right:
+        raise PollError(401 if reason == "login" else 403, REASON_TEXTS.get(reason or "", REASON_TEXTS["not_registered"]))
     choices = _choices(raw_choices, poll)
     try:
         # Prüfen und Schreiben unter der Sperre der Abstimmung: Beenden und Einfrieren warten, bis die Stimme steht - und
@@ -546,11 +661,16 @@ async def cast(db, event: dict, poll_id: str, user: dict, raw_choices) -> dict:
             if is_closed(poll, now, event):
                 raise PollError(409, "Die Frist ist vorbei – die Abstimmung ist zu."
                                 if poll.get("closes_at") and not poll.get("closed_at") else "Die Abstimmung ist beendet.")
-            await _write_vote(db, event, poll, user, choices, now)
+            # Das Stimmrecht unter der Sperre noch einmal: eine Begleitung, die gerade entfernt wurde, stimmt nicht mehr ab.
+            who = await viewer(db, event, user, link)
+            right, reason = right_for(poll, who)
+            if not right:
+                raise PollError(403, REASON_TEXTS.get(reason or "", REASON_TEXTS["not_registered"]))
+            await _write_vote(db, event, poll, right, who, choices, now)
     except MutationLockBusy as exc:
         raise PollError(409, "Gerade ist viel los bei dieser Abstimmung – bitte gleich noch einmal abstimmen.") from exc
-    active = await _active_user_ids(db, event["id"])
-    return await poll_view(db, poll, user, now=now, eligible=(True, None), active=active)
+    active = await active_voters(db, event["id"])
+    return await poll_view(db, poll, user, now=now, who=who, active=active)
 
 
 async def forget_event(db, event_id: str) -> None:

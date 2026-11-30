@@ -178,6 +178,10 @@ async def _cancel_registrations(db, event: dict, now: str) -> tuple[list[dict], 
         )
         orders += await _cancel_orders(db, registration["id"], "Event abgesagt")
         await event_rewards.revoke_checkin(db, event, registration)
+        # Begleitpersonen (#2615): ihre Links enden endgültig - wird die Absage zurückgenommen, gibt es neue.
+        from services.event_companions import end_registration
+
+        await end_registration(db, registration["id"])
     return registrations, orders
 
 
@@ -283,6 +287,10 @@ async def delete_event(db, event: dict, me: dict) -> dict:
         await _cancel_orders(db, registration_id, "Event gelöscht")
     await db.events.delete_one({"id": event["id"]})
     await db.event_registrations.delete_many({"event_id": event["id"]})
+    # Begleitpersonen (#2615): Namen und Mail-Adressen gehen mit den Anmeldungen, ihre persönlichen Links hier.
+    from services.event_companions import forget_event as forget_companions
+
+    await forget_companions(db, event["id"])
     unlinked = {}
     linked = (("tournaments", db.tournaments), ("fast_laps", db.f1_challenges), ("albums", db.gallery_albums))
     for name, collection in linked:

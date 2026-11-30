@@ -180,7 +180,7 @@ test("neue Abstimmung: Frage, Antworten, Frist, mehrere Antworten und Nachricht"
   fireEvent.click(within(form).getByTestId("event-poll-save"));
   await waitFor(() => expect(apiMock.post).toHaveBeenCalledWith("/admin/events/ev-1/polls", {
     question: "Garage oder Garten?", options: [{ label: "Garage" }, { label: "Garten" }, { label: "Beides" }], max_choices: 2,
-    closes_at: null, results_visibility: "after_close", notify: true,
+    closes_at: null, results_visibility: "after_close", voters: "registered", notify: true,
   }));
   expect(toast.success).toHaveBeenCalledWith("Abstimmung angelegt, 2 informiert.");
 });
