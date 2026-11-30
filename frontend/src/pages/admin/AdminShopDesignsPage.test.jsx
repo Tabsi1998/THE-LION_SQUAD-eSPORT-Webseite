@@ -544,8 +544,11 @@ test("Ersatzfarbe und Schwelle: Beispiele folgen der Schwelle, Speichern schickt
   await user.clear(ink);
   await user.type(ink, "#0A2540");
   await user.type(screen.getByTestId("shop-motif-settings-save-reason"), "Vereins-Dunkelblau");
-  await user.click(screen.getByTestId("shop-motif-settings-save-submit"));
-  await waitFor(() => expect(apiMock.put).toHaveBeenCalledWith("/admin/shop/designs/motif-settings", { light_ink: "#0a2540", threshold: 0.5, reason: "Vereins-Dunkelblau" }));
+  // Unter Last in der CI braucht das Tippen und Speichern länger als die Vorgabe von 1 s (zweimal rot gesehen).
+  const save = screen.getByTestId("shop-motif-settings-save-submit");
+  await waitFor(() => expect(save).toBeEnabled(), { timeout: 5000 });
+  await user.click(save);
+  await waitFor(() => expect(apiMock.put).toHaveBeenCalledWith("/admin/shop/designs/motif-settings", { light_ink: "#0a2540", threshold: 0.5, reason: "Vereins-Dunkelblau" }), { timeout: 5000 });
 });
 
 test("die Schwellen der Paar-Prüfung stehen in Prozent und gehen als Anteil an den Server - nur geänderte", async () => {

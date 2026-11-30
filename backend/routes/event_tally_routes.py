@@ -4,7 +4,9 @@
 - ``POST /api/events/{event}/tally/marks`` und ``.../marks/{mark}/revoke`` - am Handy: eigener Strich, eigenes Zurücknehmen.
 - ``/api/events/{event}/tally/terminal...?key=`` - das Terminal vor Ort mit seinem Zugang (nur Freigabe ``tally``):
   im Zeitfenster Namen und Getränke lesen, Strich setzen, eigene Striche kurz danach zurücknehmen. Sonst nichts.
-- ``/api/admin/events/{event}/tally...`` - an/aus, Getränke, Korrekturen, Abschluss, Terminals: Turnierleitung.
+- ``/api/admin/events/{event}/tally...`` - an/aus, Getränke, Korrekturen, Abschluss, Terminals: Turnierleitung. Das Bild
+  eines Getränks kommt aus Dolibarr (beim Hinzufügen, „neu übernehmen“) oder bei eigenen Einträgen über
+  ``.../drinks/{drink}/image`` (#2634).
   Ansehen, „bezahlt“ und CSV: Turnierleitung oder Finanzen (der Kassier). Überblick für die Kasse: ``/api/admin/tallies``.
 
 Logik in ``services/event_tally.py``.
@@ -14,7 +16,7 @@ from __future__ import annotations
 import hashlib
 import re
 
-from fastapi import APIRouter, Depends, HTTPException, Request, Response
+from fastapi import APIRouter, Depends, File, HTTPException, Request, Response, UploadFile
 from pydantic import BaseModel, Field, StrictFloat, StrictInt, StrictStr
 
 from auth import get_current_user, get_optional_user, require_admin, require_area
@@ -229,6 +231,27 @@ async def admin_add_drink(event_id: str, body: DrinkIn, me: dict = Depends(requi
 async def admin_update_drink(event_id: str, drink_id: str, body: DrinkUpdate, me: dict = Depends(require_admin())):
     try:
         return await event_tally.update_drink(get_db(), await _event(event_id), me, drink_id, body.model_dump())
+    except event_tally.TallyError as exc:
+        _raise(exc)
+
+
+@admin_router.post("/{event_id}/tally/drinks/{drink_id}/image")
+async def admin_drink_image(event_id: str, drink_id: str, request: Request, file: UploadFile = File(...), me: dict = Depends(require_admin())):
+    """Bild eines eigenen Eintrags (#2634): PNG oder WebP, höchstens 1 MB - dieselbe Prüfung wie aus Dolibarr."""
+    from services.image_upload import ADMIN_UPLOAD_RATE_LIMIT, ADMIN_UPLOAD_RATE_WINDOW_SECONDS
+
+    await enforce_rate_limit(request, "uploads:tally:admin", limit=ADMIN_UPLOAD_RATE_LIMIT,
+                             window_seconds=ADMIN_UPLOAD_RATE_WINDOW_SECONDS, subject=me["id"])
+    try:
+        return await event_tally.set_drink_image(get_db(), await _event(event_id), me, drink_id, file)
+    except event_tally.TallyError as exc:
+        _raise(exc)
+
+
+@admin_router.delete("/{event_id}/tally/drinks/{drink_id}/image")
+async def admin_remove_drink_image(event_id: str, drink_id: str, me: dict = Depends(require_admin())):
+    try:
+        return await event_tally.set_drink_image(get_db(), await _event(event_id), me, drink_id, None)
     except event_tally.TallyError as exc:
         _raise(exc)
 

@@ -627,6 +627,25 @@ Liste aus, Striche und Zahlungen bleiben gespeichert.
 - Höchstens 40 Getränke je Event, je Getränk 0 bis 100 €. Aus Dolibarr kommen höchstens 1000 Artikel. Bei mehr sagt die Auswahl,
   dass nicht alle dastehen – dann hilft die Kategorie **Getränke**.
 
+**Bilder der Getränke** (#2634):
+
+- **Vorgabe:** PNG oder WebP mit durchsichtigem Hintergrund, quadratisch 1:1, **512 × 512 px** (mindestens 256 px), Motiv mittig
+  mit etwas Rand, **höchstens 1 MB**.
+- **Aus Dolibarr:** Das Bild ist die **erste Bilddatei unter „Verknüpfte Dateien“** des Produkts in Dolibarr. Beim Hinzufügen holt
+  die Website es einmal, prüft es und legt es als eigenes Bild ab, wie den Preis. In Dolibarr ändert die Website nichts. Ein neues
+  Bild in Dolibarr kommt erst mit **Aus Dolibarr neu übernehmen** (das übernimmt Name, Preis und Bild). Ist Dolibarr dabei nur kurz
+  nicht erreichbar, bleibt das bisherige Bild. Hat das Produkt in Dolibarr kein Bild mehr, ist es auch an der Strichliste weg.
+- **Eigener Eintrag:** **Bild hochladen** am Getränk (oder **Bild wählen** schon beim Anlegen), **Bild ersetzen** und **Bild
+  entfernen**. Es gilt dieselbe Prüfung.
+- **Geprüft wird der Inhalt, nicht die Endung:** nur PNG oder WebP, kein SVG, kein JPG, kein bewegtes Bild, höchstens 1 MB, an der
+  langen Seite 256 bis 2048 px. Passt etwas nicht (oder ist Dolibarr nicht erreichbar oder zu langsam), kommt das Getränk trotzdem,
+  **ohne Bild**, und am Getränk steht in Gelb, woran es liegt. Ein Bild ohne durchsichtigen Hintergrund geht, mit einem leisen
+  Hinweis: auf dunklem Grund wirkt es wie ein Kasten.
+- **Wo es steht:** am Terminal groß in der Kachel und in der Bestätigung, am Handy bei den Getränken und klein bei den eigenen
+  Strichen, in der Verwaltung beim Getränk und klein bei jedem Strich (auch in der Kasse). Ohne Bild steht ein Glas-Symbol da.
+- **Das Bild gehört zum Getränk, nicht zum Strich.** Ein neues Bild ändert keinen Strich. Ein ersetztes Bild bleibt als unbenutzt
+  in der Medienverwaltung stehen und lässt sich dort löschen.
+
 **Wer Striche bekommt:**
 
 - Wer angemeldet oder eingecheckt ist, nicht die Warteliste und nicht Abgemeldete.
@@ -658,7 +677,7 @@ keinen Beginn, bleiben Handy und Terminal zu, bis einer eingetragen ist. Die Ver
    jederzeit. Der Link steht nur jetzt da: am Tablet öffnen und als Lesezeichen speichern. Mehrere Tablets bekommen je einen eigenen
    Link.
 2. Das Tablet zeigt große Kacheln mit den Namen der Angemeldeten (ab 13 Namen mit Suche). **Name antippen, Getränk wählen, fertig.**
-   Keine PIN, kein QR.
+   Keine PIN, kein QR. Die Getränke stehen als große Kacheln mit ihrem Bild da.
 3. Heißen zwei gleich, steht ein Zusatz unter dem Namen: der Anfangsbuchstabe des Nachnamens, sonst der Benutzername, an der Tür
    „an der Tür“. Nie eine Mail-Adresse.
 4. Danach steht kurz **Bier für Paula**, die Summe dieser Person und **Rückgängig**. Nach fünf Sekunden oder mit **Fertig** geht es
@@ -780,6 +799,12 @@ In der App folgt die Strichliste in einem eigenen App-Paket. Die Daten liefert d
 | „Dolibarr ist nicht eingerichtet“, „nicht erreichbar“ bzw. „zu langsam“ bei den Getränken | Keine Anbindung, Dolibarr gerade weg oder überlastet | Getränk als **eigenen Eintrag** aufnehmen; später aus Dolibarr ergänzen |
 | Ein Getränk fehlt in der Auswahl aus Dolibarr | Es gibt eine Kategorie **Getränke** und es steht nicht darin, oder es ist eine Leistung | In Dolibarr in die Kategorie **Getränke** legen |
 | Neuer Preis aus Dolibarr kommt nicht an | Die Liste hält den Preis vom Hinzufügen fest | **Aus Dolibarr neu übernehmen** tippen; alte Striche behalten ihren Preis |
+| Getränk ohne Bild, „kein Bild“ am Getränk | Das Produkt hat in Dolibarr unter **Verknüpfte Dateien** keine Bilddatei | In Dolibarr ein PNG oder WebP hinzufügen, dann **Aus Dolibarr neu übernehmen** |
+| „kein PNG oder WebP“, „ein SVG“ oder „keine lesbare Bilddatei“ | Die erste Bilddatei ist ein JPG, ein SVG oder etwas anderes mit falscher Endung | Als PNG oder WebP mit durchsichtigem Hintergrund exportieren und an die erste Stelle legen, dann neu übernehmen |
+| „größer als 1 MB“, „zu klein“ bzw. „größer als 2048 px“ | Das Bild passt nicht zur Vorgabe | Auf 512 × 512 px bringen (höchstens 1 MB), dann neu übernehmen bzw. neu hochladen |
+| „Dolibarr war beim Laden des Bilds nicht erreichbar“ bzw. „zu lange gebraucht“ | Dolibarr gerade gestört oder langsam | Später **Aus Dolibarr neu übernehmen**; ein bisheriges Bild bleibt solange |
+| „darf die Dateien der Produkte nicht lesen“ | Dem Website-Benutzer in Dolibarr fehlt das Recht **Produkte lesen** | Recht in Dolibarr ergänzen |
+| Neues Bild in Dolibarr kommt nicht an | Das Bild ist eine Momentaufnahme wie der Preis | **Aus Dolibarr neu übernehmen** tippen |
 | Getränk lässt sich nicht entfernen | Es hat schon Striche | Haken **aktiv** weg, dann ist es aus der Auswahl |
 | Name fehlt am Terminal | Die Person steht auf der Warteliste, ist abgemeldet oder ihr Konto ist gelöscht | Nachrücken lassen; an der Tür Eingetragene stehen mit „an der Tür“ da |
 | „Dieser Terminal-Zugang gilt nicht (mehr)“ | Link widerrufen oder falsch kopiert | Neuen Terminal-Link anlegen und am Tablet öffnen |
