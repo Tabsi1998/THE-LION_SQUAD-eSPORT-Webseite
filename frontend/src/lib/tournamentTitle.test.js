@@ -76,6 +76,15 @@ test("titleParts: zeigt die Stelle das Spiel nicht, bleibt es im Namen", () => {
   expect(titleParts(t)).toEqual({ kicker: "", name: "Vereinsabend-Turnier · 2 gegen 2" });
 });
 
+// Review K1: Besteht der Titel nur aus Event (und Tag), ist das Event der Name - oben steht es nicht noch einmal.
+test("titleParts: Titel nur aus Event und Tag - das Event steht nicht doppelt", () => {
+  const event = { name: "Herbst-LAN 2026 im Kulturhaus" };
+  expect(titleParts({ title: "Herbst-LAN 2026 | Samstag", event })).toEqual({ kicker: "Samstag", name: "Herbst-LAN 2026" });
+  expect(titleParts({ title: "Herbst-LAN 2026", event: { name: "Herbst-LAN 2026" } })).toEqual({ kicker: "", name: "Herbst-LAN 2026" });
+  expect(titleParts({ title: "Herbst-LAN • Tetris | Sa", event: "Herbst-LAN", game: { name: "Tetris" } }))
+    .toEqual({ kicker: "Herbst-LAN · Sa", name: "Tetris" });
+});
+
 test("titleParts: ohne Event und Tag kein Kopf, der Titel bleibt ganz", () => {
   expect(titleParts({ title: "Crossplay Cup", game: { name: "Rocket League" } })).toEqual({ kicker: "", name: "Crossplay Cup" });
   expect(titleParts("Smash Cup | Sa")).toEqual({ kicker: "Sa", name: "Smash Cup" });
