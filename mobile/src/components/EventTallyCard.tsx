@@ -5,7 +5,7 @@ import Animated, { Easing, useAnimatedStyle, useSharedValue, withSequence, withT
 import { api } from "../lib/api";
 import { idSegment } from "../lib/apiIds";
 import {
-  answered, euro, forgetTaps, listChip, needsAdminHint, normalizeTally, payChip, sumLine, tallyError, tapFor, windowNotice,
+  answered, euro, forgetTaps, listChip, needsAdminHint, normalizeTally, payChip, stockHint, sumLine, tallyError, tapFor, windowNotice,
   type EventTally, type TallyDrink, type TallyMark, type TapStore,
 } from "../lib/eventTally";
 import { formatWhen } from "../lib/format";
@@ -23,6 +23,8 @@ import { Body, Heading, Muted } from "./Text";
 // Jeder Tipp trägt eine Kennung (`tap_id`): ein Doppeltipp oder ein schneller zweiter Versuch zählt einmal. Außerhalb des
 // Zeitfensters (zwei Stunden vor Beginn bis zwölf nach dem Ende) steht der Satz des Servers statt der Knöpfe.
 // Getränkebilder (#2634): Bild, wenn der Server eins nennt, sonst ein Glas.
+// Bestand (#2655): ab 5 Stück „Nur noch X“, bei 0 der schräge Stempel „Ausverkauft“ über dem Preis - die Kachel nimmt dann
+// keinen Tipp. Wird ein Getränk zwischen Laden und Tippen leer, antwortet der Server mit 409, und die Karte lädt neu.
 // Bewegung (Detail-Runde): die Kacheln steigen gestaffelt auf und geben beim Drücken nach; ein angekommener Strich lässt
 // seine Kachel einmal aufleuchten, die Summe hebt sich kurz an und leuchtet grün, der neue Strich oben in der Liste
 // leuchtet mit - dazu ein leichter Stoß (Schalter „Vibration“). „Bewegung reduzieren“: alles steht sofort, nur die Zahl ändert sich.
@@ -251,14 +253,35 @@ function DrinkImage({ uri, size }: { uri: string | null; size: number }) {
 function DrinkTile({ drink, canMark, busy, disabled, flash, onTap }: {
   drink: TallyDrink; canMark: boolean; busy: boolean; disabled: boolean; flash?: number; onTap: () => void;
 }) {
+  // Bestand (#2655): ab 5 „Nur noch X“, bei 0 der Stempel - dann nimmt die Kachel keinen Tipp.
+  const stock = stockHint(drink);
   const body = (
     <>
       <Glow trigger={flash} tone="brand" peak={0.22} radius={radius.lg} />
-      <DrinkImage uri={drink.image_url} size={40} />
-      <Body style={[styles.drinkName, !canMark && styles.drinkNameQuiet]} numberOfLines={2}>{drink.name}</Body>
-      <Muted style={styles.price}>{euro(drink.price_cents)}</Muted>
+      <View style={[styles.tileContent, stock.soldOut && styles.soldOutContent]}>
+        <DrinkImage uri={drink.image_url} size={40} />
+        <View style={styles.flex}>
+          <Body style={[styles.drinkName, !canMark && styles.drinkNameQuiet]} numberOfLines={2}>{drink.name}</Body>
+          {!stock.soldOut && stock.left !== null ? <Muted style={styles.left} testID={`event-tally-drink-left-${drink.id}`}>{stock.label}</Muted> : null}
+        </View>
+        <Muted style={styles.price}>{euro(drink.price_cents)}</Muted>
+      </View>
+      {stock.soldOut ? <SoldOutStamp testID={`event-tally-drink-stamp-${drink.id}`} /> : null}
     </>
   );
+  if (stock.soldOut) {
+    return (
+      <View
+        style={[styles.tile, !canMark && styles.tileStill]}
+        accessible
+        accessibilityLabel={`${drink.name}, ausverkauft`}
+        accessibilityState={{ disabled: true }}
+        testID={`event-tally-drink-${drink.id}`}
+      >
+        {body}
+      </View>
+    );
+  }
   if (!canMark) {
     return <View style={[styles.tile, styles.tileStill]} testID={`event-tally-drink-${drink.id}`}>{body}</View>;
   }
@@ -277,6 +300,41 @@ function DrinkTile({ drink, canMark, busy, disabled, flash, onTap }: {
     </Press>
   );
 }
+
+/**
+ * Der schräge Stempel „Ausverkauft“ (#2655, wie SoldOutStamp im Web): liegt rechts über dem Preis, damit der Name lesbar
+ * bleibt. Setzt einmal auf - 240 ms, von 1,32 über 0,96 auf 1, dabei blendet er ein; nur Transform und Deckkraft auf dem
+ * UI-Thread. „Bewegung reduzieren“: er steht einfach da. Was er sagt, steht im Namen der Kachel - er selbst ist Bild.
+ */
+function SoldOutStamp({ testID }: { testID: string }) {
+  const reduce = useReduceMotion();
+  const [still] = useState(reduce);
+  const scale = useSharedValue(still ? 1 : STAMP_FROM);
+  const shown = useSharedValue(still ? 1 : 0);
+  useEffect(() => {
+    if (still) return;
+    // 65 % der Zeit bis knapp unter die Endgröße (wie die Keyframes im Web), der Rest setzt sich.
+    scale.set(withSequence(
+      withTiming(STAMP_UNDER, { duration: Math.round(motion.mid * 0.65), easing: EASE_OUT }),
+      withTiming(1, { duration: motion.mid - Math.round(motion.mid * 0.65), easing: EASE_OUT }),
+    ));
+    shown.set(withTiming(1, { duration: Math.round(motion.mid * 0.65), easing: EASE_OUT }));
+    // Nur beim Erscheinen.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+  const animated = useAnimatedStyle(() => ({ opacity: shown.get(), transform: [{ rotate: STAMP_TURN }, { scale: scale.get() }] }));
+  return (
+    <View pointerEvents="none" style={styles.stampLayer} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
+      <Animated.View style={[styles.stamp, animated]} testID={testID}>
+        <Body style={styles.stampText}>AUSVERKAUFT</Body>
+      </Animated.View>
+    </View>
+  );
+}
+
+const STAMP_TURN = "-12deg";
+const STAMP_FROM = 1.32;
+const STAMP_UNDER = 0.96;
 
 function MarkRow({ mark, first, now, glow, busy, disabled, onRevoke }: {
   mark: TallyMark; first: boolean; now?: Date; glow?: number; busy: boolean; disabled: boolean; onRevoke: () => void;
@@ -323,6 +381,13 @@ const styles = StyleSheet.create({
   drinkItem: { width: "100%" },
   tile: { alignItems: "center", backgroundColor: "rgba(255,255,255,0.04)", borderColor: "rgba(255,255,255,0.14)", borderRadius: radius.lg, borderWidth: 1, flexDirection: "row", gap: 10, minHeight: 60, paddingHorizontal: 10, paddingVertical: 8 },
   tileStill: { backgroundColor: "transparent", borderColor: colors.border },
+  tileContent: { alignItems: "center", flex: 1, flexDirection: "row", gap: 10, minWidth: 0 },
+  // Ausverkauft (#2655): alles außer dem Stempel tritt zurück, wie im Web (0,42).
+  soldOutContent: { opacity: 0.42 },
+  left: { color: roles.warn, fontVariant: ["tabular-nums"], fontWeight: "700" },
+  stampLayer: { alignItems: "flex-end", bottom: 0, justifyContent: "center", left: 0, paddingRight: 10, position: "absolute", right: 0, top: 0 },
+  stamp: { backgroundColor: "rgba(8,10,14,0.72)", borderColor: roles.warn, borderRadius: 6, borderWidth: 2, paddingHorizontal: 9, paddingVertical: 4 },
+  stampText: { color: roles.warn, fontSize: 12, fontWeight: "800", letterSpacing: 1.4, lineHeight: 14 },
   dim: { opacity: 0.45 },
   glass: { alignItems: "center", backgroundColor: "rgba(255,255,255,0.05)", borderRadius: radius.lg, justifyContent: "center" },
   image: { backgroundColor: "rgba(255,255,255,0.05)", borderRadius: radius.lg },
