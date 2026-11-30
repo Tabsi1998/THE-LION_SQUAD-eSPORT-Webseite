@@ -364,3 +364,14 @@ test("geteilter Platz 1 in einer beendeten Staffel: kein Gold, kein Meister", as
   expect(within(staffel).queryByTestId("league-champion-A")).toBeNull();
   expect(staffel.querySelector("[data-champion]")).toBeNull();
 });
+
+// Lesetext (#1308): Die Regeln der Saison sind Lesetext - ein Emoji am Anfang eines Zwischentitels fällt weg.
+test("Saison-Regeln: Zwischentitel ohne Emoji am Anfang, Emojis im Text bleiben", async () => {
+  apiMock.get.mockImplementation((url) => (url === "/leagues/probe-liga/season-1"
+    ? Promise.resolve({ data: { ...SEASON_VIEW, season: { ...SEASON_VIEW.season, rules_text: "## 🎮 Fairplay\nKein Cheaten 🚫" } } })
+    : Promise.resolve({ data: STAFFEL("A") })));
+  renderPage();
+  const rules = await screen.findByTestId("league-rules");
+  expect(rules.querySelector("h2")).toHaveTextContent(/^Fairplay$/);
+  expect(rules).toHaveTextContent("Kein Cheaten 🚫");
+});

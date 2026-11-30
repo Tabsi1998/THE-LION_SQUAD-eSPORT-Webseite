@@ -146,6 +146,8 @@ function htmlToMarkdownLite(html) {
 }
 
 function markdownToEditorHtml(value) {
+  // Bewusst ohne stripHeadingEmoji (#1308): Hier bearbeitet man den Inhalt selbst - was im Editor fehlt, wäre beim
+  // Speichern weg. Nur Vorschau und Seite lassen das Emoji am Anfang eines Zwischentitels weg.
   const html = renderMarkdownLite(value);
   return html || "<p></p>";
 }
