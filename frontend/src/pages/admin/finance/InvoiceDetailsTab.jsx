@@ -82,7 +82,7 @@ export function InvoiceDetailsTab({ onSaved }) {
         busy={busy}
         optionsUrl="/admin/finance/invoice-options"
         saveLabel="Rechnungsangaben speichern"
-        onSave={(payload) => save(payload, "Rechnungsangaben gespeichert.")}
+        onSave={(payload, message) => save(payload, message || "Rechnungsangaben gespeichert.")}
       />
     </div>
   );

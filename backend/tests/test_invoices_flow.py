@@ -108,7 +108,7 @@ async def test_only_own_invoices_across_all_pages(flow, fake, monkeypatch):
     fremd = await flow.add_user(role="player", name="fremd")
     flow.act_as(fremd)
     empty = (await flow.get("/api/account/invoices")).json()
-    assert empty == {"connected": False, "available": True, "invoices": [], "summary": {"count": 0, "open_count": 0, "open_total": 0, "overdue_count": 0}, "currency": "EUR", "member": False, "sources": {}}
+    assert empty == {"connected": False, "available": True, "invoices": [], "summary": {"count": 0, "open_count": 0, "open_total": 0, "overdue_count": 0}, "currency": "EUR", "member": False, "sources": {}, "payment_qr": False}
     _ = paula
 
 
