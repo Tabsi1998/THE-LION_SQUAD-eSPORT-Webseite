@@ -33,9 +33,13 @@ async def flow():
         await shutdown()
 
 
-async def search(flow, query, user=None, limit=5):
+# Die Website schickt ihren Kanal mit (lib/api.js); die App schickt nichts.
+WEB = {"X-LSW-Channel": "web"}
+
+
+async def search(flow, query, user=None, limit=5, headers=WEB, **params):
     flow.act_as(user)
-    response = await flow.get("/api/search", params={"q": query, "limit": limit})
+    response = await flow.get("/api/search", params={"q": query, "limit": limit, **params}, headers=headers)
     assert response.status_code == 200, response.text
     return response.json()["items"]
 
@@ -127,3 +131,86 @@ async def test_news_hits_show_the_german_category(flow):
     items = await search(flow, "Probebeitrag", limit=12)
     subtitles = {row["url"]: row["subtitle"] for row in items if row["kind"] == "news"}
     assert subtitles == {"/news/ansage": "Ankündigung", "/news/rueckblick": "Rückblick", "/news/spieleabend": "Gaming night"}
+
+
+# ---------------------------------------------------------------- Korrekturrunde (Review #1237)
+
+@pytest.mark.asyncio
+async def test_pages_only_for_the_website_unless_the_app_asks(flow):
+    """Die App kann Website-Adressen wie /contact noch nicht öffnen: Seiten bekommt sie erst mit ``pages=1``."""
+    person = await member(flow)
+    app = await search(flow, "Statuten", person, headers={})
+    assert not [row for row in app if row["kind"] == "page"]
+    assert [row["url"] for row in app if row["kind"] == "faq"] == ["/faq#frage-vereinsdokumente"], "Antworten bleiben"
+    web = await search(flow, "Statuten", person)
+    assert web[0]["kind"] == "page"
+    asked = await search(flow, "Statuten", person, headers={}, pages=1)
+    assert [row["url"] for row in asked if row["kind"] == "page"][:2] == ["/board", "/mein-bereich/verein/dokumente"]
+
+
+@pytest.mark.asyncio
+async def test_pages_and_answers_survive_many_other_hits(flow):
+    """Über 25 andere Treffer: die Kürzung gilt je Gruppe - Seiten und die geschützte Antwort bleiben."""
+    for i in range(6):
+        await flow.db.tournaments.insert_one({"id": f"t-{i}", "slug": f"statuten-cup-{i}", "title": f"Statuten Cup {i}",
+                                              "status": "registration_open", "is_public": True, "visibility": "public"})
+        await flow.db.events.insert_one({"id": f"e-{i}", "slug": f"statuten-abend-{i}", "name": f"Statuten Abend {i}",
+                                         "status": "published", "visibility": "public"})
+        await flow.db.news_posts.insert_one({
+            "id": f"n-{i}", "slug": f"statuten-{i}", "title": f"Statuten Teil {i}", "content": "Text", "category": "club",
+            "visibility": "public", "published": True, "published_at": (now_utc() - timedelta(days=1)).isoformat(),
+        })
+        await flow.db.teams.insert_one({"id": f"tm-{i}", "name": f"Statuten Squad {i}", "tag": f"ST{i}", "member_ids": []})
+        await flow.db.users.insert_one({"id": f"u-st-{i}", "username": f"statuten{i}", "display_name": f"Statuten Fan {i}",
+                                        "privacy_public_profile": True, "is_active": True})
+    person = await member(flow)
+    items = await search(flow, "Statuten", person)
+    kinds = [row["kind"] for row in items]
+    assert len([kind for kind in kinds if kind not in ("page", "faq")]) == 25
+    assert kinds[:2] == ["page", "page"]
+    assert "/faq#frage-vereinsdokumente" in [row["url"] for row in items]
+
+
+@pytest.mark.asyncio
+async def test_helper_without_membership_finds_the_helper_answers(flow):
+    helper = await flow.add_user(role="player", name="Helferin ohne Verein")
+    await flow.db.tournament_staff_assignments.insert_one({
+        "id": "sa-1", "tournament_id": "t-x", "user_id": helper["id"], "role": "referee", "scope": "tournament", "is_active": True,
+    })
+    found = [row["url"] for row in await search(flow, "Einsätze", helper) if row["kind"] == "faq"]
+    assert "/faq#frage-mein-dienst" in found
+    # Mitglieder-Antworten und -Seiten bleiben zu.
+    statutes = await search(flow, "Statuten", helper)
+    assert not [row for row in statutes if row["kind"] == "faq"]
+    assert "/mein-bereich/verein/dokumente" not in [row["url"] for row in statutes]
+
+
+@pytest.mark.asyncio
+async def test_lead_without_the_admin_area_sees_lead_answers_but_not_the_admin_ones(flow):
+    helper = await flow.add_user(role="player", name="Schiedsrichter")
+    await flow.db.tournament_staff_assignments.insert_one({
+        "id": "sa-2", "tournament_id": "t-x", "user_id": helper["id"], "role": "referee", "scope": "tournament", "is_active": True,
+    })
+    cockpit = [row["url"] for row in await search(flow, "Cockpit", helper) if row["kind"] == "faq"]
+    assert cockpit == ["/faq#frage-leitung-cockpit"], "Stufe turnierleitung"
+    closing = [row["url"] for row in await search(flow, "Abschluss nachholen", helper) if row["kind"] == "faq"]
+    assert closing == [], "Stufe turnierleitung_verwaltung nur mit dem Bereich"
+    lead = await flow.add_user(role="tournament_admin", name="Turnierleitung Verwaltung")
+    closing = [row["url"] for row in await search(flow, "Abschluss nachholen", lead) if row["kind"] == "faq"]
+    assert closing == ["/faq#frage-leitung-abschluss"]
+
+
+@pytest.mark.asyncio
+async def test_club_admin_sees_member_pages_like_member_content(flow):
+    """Die Verwaltung (Bereich Verein, mit Zwei-Faktor) sieht Mitglieder-Inhalte - also auch die Seiten dafür."""
+    admin = await flow.add_user(role="club_admin", name="Vorstand Verwaltung")
+    urls = [row["url"] for row in await search(flow, "Statuten", admin)]
+    assert "/mein-bereich/verein/dokumente" in urls and "/faq#frage-vereinsdokumente" in urls
+
+
+@pytest.mark.asyncio
+async def test_membership_page_for_every_account(flow):
+    player = await flow.add_user(role="player", name="Ohne Verein")
+    urls = [row["url"] for row in await search(flow, "Mitgliedschaft", player, limit=12)]
+    assert "/mein-bereich/mitgliedschaft" in urls
+    assert "/mein-bereich/mitgliedschaft" not in [row["url"] for row in await search(flow, "Mitgliedschaft", limit=12)]
