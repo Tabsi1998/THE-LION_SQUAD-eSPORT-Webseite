@@ -68,23 +68,37 @@ _TOKEN_PATHS = re.compile(r"(?:/api/settings/newsletter/unsubscribe|/newsletter/
                           r"/api/settings/notification-digest/instant|/sammel-mail/einzeln)/?\?([^#\s]+)")
 
 
-def _redact_token_query(match: re.Match) -> str:
+# Adressen mit dem Schlüssel als Parameter ``key``: das Terminal der Getränke-Strichliste (#2616, darf Striche setzen) und
+# die TV-Tafeln mit Anzeige-Schlüssel (#1110, #1822) - API und Seiten unter ``/display/``. Ein Pfadabschnitt höchstens
+# 256 Zeichen, die Abfrage wie oben ohne Rückverfolgung.
+_SEG = r"[^/?#\s]{1,256}"
+_KEY_PATHS = re.compile(
+    rf"(?:/api/events/{_SEG}/(?:tally/terminal(?:/{_SEG}){{0,3}}|display)|/api/tournaments/{_SEG}/(?:bracket/display|live-queue)"
+    rf"|/api/stations|/api/matches/{_SEG}/veto|/display(?:/{_SEG}){{1,5}})/?\?([^#\s]+)")
+
+
+def _redact_query(match: re.Match, secret: str) -> str:
     from urllib.parse import unquote
 
     parts = []
     for part in match.group(1).split("&"):
         name, sep, _value = part.partition("=")
-        parts.append(f"{name}=***" if sep and unquote(name).lower() == "token" else part)
+        parts.append(f"{name}=***" if sep and unquote(name).lower() == secret else part)
     head = match.group(0)[: match.start(1) - match.start(0)]
     return head + "&".join(parts)
 
 
+def _redact_token_query(match: re.Match) -> str:
+    return _redact_query(match, "token")
+
+
 def redact_secret_paths(value: Any) -> str:
     """``value`` als Text, jeder geheime Pfadteil durch „***“ ersetzt: ``/api/calendar/personal/abc.ics`` →
-    ``/api/calendar/personal/***``."""
+    ``/api/calendar/personal/***``, ``/api/events/e1/tally/terminal?key=abc`` → ``…?key=***``."""
     text = "" if value is None else str(value)
     for pattern in _SECRET_PATHS:
         text = pattern.sub(lambda match: f"{match.group(1)}***", text)
+    text = _KEY_PATHS.sub(lambda match: _redact_query(match, "key"), text)
     return _TOKEN_PATHS.sub(_redact_token_query, text)
 
 

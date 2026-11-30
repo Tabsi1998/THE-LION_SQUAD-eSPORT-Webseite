@@ -1,0 +1,456 @@
+const { test, expect } = require("@playwright/test");
+
+// Getränke-Strichliste am Event (#2616):
+// - Handy (390 px): Getränke mit Preis, Tipp setzt einen Strich, eigene Summe, eigenen Strich zurücknehmen.
+// - Terminal am Tablet (1024 und 1280 px): Namen als Kacheln, Getränk wählen, Bestätigung mit eigener Summe, Rückgängig.
+// - Verwaltung (1440 px): Getränke aus Dolibarr, Summen je Person, „bezahlt“ abhaken, Striche einsehen.
+// Die API ist nachgestellt (nichts geht an Dolibarr, nichts wird verschickt), die Uhr steht fest; Namen sind erfunden. Mit
+// SHOT_DIR legt der Lauf Bildschirmfotos dort ab (nicht im Repo).
+
+test.use({ timezoneId: "Europe/Vienna", locale: "de-AT" });
+
+const NOW = new Date("2026-12-31T21:30:00Z");
+const json = (body, status = 200) => ({ status, contentType: "application/json", body: JSON.stringify(body) });
+
+const DRINKS = [
+  { id: "d-bier", name: "Bier 0,5", price_cents: 350 },
+  { id: "d-spritzer", name: "Spritzer", price_cents: 250 },
+  { id: "d-cola", name: "Cola", price_cents: 200 },
+  { id: "d-gluehwein", name: "Glühwein", price_cents: 400 },
+  { id: "d-wasser", name: "Wasser", price_cents: 0 },
+];
+const GUESTS = ["Anna", "Ben", "Clara", "David", "Elif", "Felix", "Greta", "Hannes", "Ida", "Jonas", "Lena", "Paula"]
+  .map((name, index) => ({ key: `r:reg${index + 1}`, kind: "user", name, tag: name === "Anna" ? "B." : "" }))
+  .concat([{ key: "r:reg13", kind: "door", name: "Anna", tag: "an der Tür" }]);
+const EVENT = {
+  id: "e-silvester", slug: "silvesterparty", name: "Silvesterparty 2026", status: "registration_open", visibility: "public", event_type: "general",
+  start_date: "2026-12-31T16:00:00+00:00", end_date: "2027-01-01T01:00:00+00:00", show_map: false,
+  location: "Vereinsheim", address: "Vereinsweg 1", postal_code: "6410", city: "Telfs", country: "Österreich",
+  locations: [{ key: "ort-1", name: "Vereinsheim", address_line: "Vereinsweg 1, 6410 Telfs, Österreich", map_query: "Vereinsweg 1, 6410 Telfs, Österreich" }],
+  has_registration: true, max_participants: 30, public_phase: { state: "live", label: "Läuft" },
+  registration_summary: { registered_count: 12, waitlist_count: 0, reserved_seats: 12, companion_count: 0, spots_left: 18 },
+  registrations: [], sponsors: [], albums: [], news: [], f1_challenges: [], partners: [], tournaments: [], polls: [],
+};
+const OWN = { id: "r1", status: "checked_in", seat_count: 1, companion_count: 0, can_cancel: false };
+const USER = { id: "u12", username: "paula", display_name: "Paula", role: "player", roles: ["player"], areas: [] };
+const ADMIN = { id: "admin-1", email: "admin@example.test", display_name: "Leitung", username: "leitung", role: "tournament_admin",
+  is_tournament_staff: true, mfa_enabled: true, auth_mfa_verified: true };
+
+function mark(id, drink, minutes, via = "Handy/Website") {
+  return { id, drink_id: drink.id, drink_name: drink.name, price_cents: drink.price_cents, created_at: new Date(NOW.getTime() - minutes * 60000).toISOString(),
+    via: via === "Terminal" ? "terminal" : "web", via_label: via, can_revoke: via !== "Terminal" };
+}
+
+function ownTally(marks, paid = 0) {
+  const total = marks.reduce((sum, row) => sum + row.price_cents, 0);
+  return {
+    enabled: true, status: "open", status_label: "Offen", drinks: DRINKS, can_mark: true, reason: null, reason_text: "",
+    guests: [{ key: "user:u12", kind: "user", self: true, name: "", count: marks.length, total_cents: total, paid_cents: paid,
+      balance_cents: Math.max(total - paid, 0), overpaid_cents: 0, pay_status: total ? (paid >= total ? "paid" : "open") : "none",
+      pay_label: total ? (paid >= total ? "Bezahlt" : "Offen") : "Keine Striche", marks: [...marks].reverse() }],
+  };
+}
+
+async function consent(page) {
+  await page.clock.setFixedTime(NOW);
+  await page.addInitScript(() => {
+    window.localStorage.setItem("tls_cookie_consent_v1", JSON.stringify({ essential: true, external_media: false, analytics: false, meta: false, tiktok: false,
+      saved_at: Date.now(), expires_at: Date.now() + 30 * 24 * 60 * 60 * 1000 }));
+  });
+}
+
+async function noSideScroll(page) {
+  const overflow = await page.evaluate(() => Math.max(document.documentElement.scrollWidth, document.body.scrollWidth) - document.documentElement.clientWidth);
+  expect(overflow).toBeLessThanOrEqual(2);
+}
+
+async function shot(target, name) {
+  const dir = process.env.SHOT_DIR;
+  if (dir) await target.screenshot({ path: `${dir}/${name}.png` });
+}
+
+test.describe("Handy (390 px)", () => {
+  test.beforeEach(async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+  });
+
+  test("Getränk antippen setzt einen Strich, die eigene Summe steigt, eigener Strich lässt sich zurücknehmen", async ({ page }) => {
+    const marks = [mark("m1", DRINKS[0], 95, "Terminal"), mark("m2", DRINKS[2], 40)];
+    const posted = [];
+    await consent(page);
+    await page.route("**/api/**", async (route) => {
+      const request = route.request();
+      const path = new URL(request.url()).pathname;
+      if (path === "/api/events/silvesterparty") return route.fulfill(json({ ...EVENT, own_registration: OWN, tally: ownTally(marks) }));
+      if (path === "/api/events/e-silvester/tally/marks" && request.method() === "POST") {
+        const body = request.postDataJSON();
+        posted.push(body);
+        const drink = DRINKS.find((row) => row.id === body.drink_id);
+        marks.push(mark(`m${marks.length + 1}`, drink, 0));
+        return route.fulfill(json({ mark: marks.at(-1), duplicate: false, tally: ownTally(marks) }));
+      }
+      const revoke = path.match(/^\/api\/events\/e-silvester\/tally\/marks\/([^/]+)\/revoke$/);
+      if (revoke) {
+        marks.splice(marks.findIndex((row) => row.id === revoke[1]), 1);
+        return route.fulfill(json({ ok: true, tally: ownTally(marks) }));
+      }
+      if (path === "/api/events/silvesterparty/friends") return route.fulfill(json({ sharing: true, hint: false, friends: [] }));
+      if (path === "/api/settings/public") return route.fulfill(json({ club_name: "THE LION SQUAD", domain: "lionsquad.at" }));
+      if (path === "/api/auth/me") return route.fulfill(json(USER));
+      return route.abort();
+    });
+    await page.goto("/events/silvesterparty");
+    const tally = page.getByTestId("event-tally");
+    await expect(tally.getByTestId("event-tally-total")).toHaveText("5,50 €");
+    await expect(tally.getByTestId("event-tally-sumline")).toHaveText("2 Striche · 5,50 €");
+    await expect(tally.getByTestId("event-tally-pay")).toContainText("Offen");
+    await expect(tally.getByTestId("event-tally-marks")).toContainText("heute 21:50 · Handy/Website");
+    await expect(tally.getByTestId("event-tally-marks")).toContainText("heute 20:55 · Terminal");
+    await tally.scrollIntoViewIfNeeded();
+    await noSideScroll(page);
+
+    await tally.getByTestId("event-tally-drink-d-spritzer").click();
+    await expect.poll(() => posted.length).toBe(1);
+    expect(posted[0].drink_id).toBe("d-spritzer");
+    expect(posted[0].tap_id).toMatch(/^[A-Za-z0-9_-]{8,64}$/);
+    await expect(tally.getByTestId("event-tally-total")).toHaveText("8,00 €");
+    await expect(tally.getByTestId("event-tally-sumline")).toHaveText("3 Striche · 8,00 €");
+    await page.mouse.move(0, 0);
+    await shot(tally, "handy-eigene-summe-390");
+
+    await tally.getByTestId("event-tally-revoke-m3").click();
+    const dialog = page.getByRole("dialog");
+    await expect(dialog).toContainText("Strich zurücknehmen?");
+    await expect(dialog).toContainText("Spritzer (2,50 €)");
+    await dialog.getByTestId("confirm-dialog-confirm").click();
+    await expect(tally.getByTestId("event-tally-total")).toHaveText("5,50 €");
+    await noSideScroll(page);
+  });
+});
+
+for (const [label, width, height] of [["tablet-hoch", 1024, 1366], ["tablet-quer", 1280, 800]]) {
+  test.describe(`Terminal ${label} (${width} px)`, () => {
+    test.beforeEach(async ({ page, isMobile }) => {
+      test.skip(Boolean(isMobile), "das Terminal ist ein Tablet - das Handy-Projekt prüft nur die Handy-Breite");
+      await page.setViewportSize({ width, height });
+    });
+
+    test("Name antippen, Getränk wählen, Bestätigung mit eigener Summe, Rückgängig", async ({ page }) => {
+      const posted = [];
+      const revoked = [];
+      await consent(page);
+      await page.route("**/api/**", async (route) => {
+        const request = route.request();
+        const url = new URL(request.url());
+        const path = url.pathname;
+        if (url.searchParams.get("key") !== "terminal-schluessel" && path.includes("/tally/terminal")) return route.fulfill(json({ detail: "Dieser Terminal-Zugang gilt nicht (mehr)." }, 403));
+        if (path === "/api/events/e-silvester/tally/terminal") {
+          return route.fulfill(json({ event: { id: "e-silvester", slug: "silvesterparty", name: "Silvesterparty 2026" }, status: "open", status_label: "Offen", drinks: DRINKS, guests: GUESTS }));
+        }
+        if (path.startsWith("/api/events/e-silvester/tally/terminal/guests/")) {
+          return route.fulfill(json({ key: "r:reg12", name: "Paula", last_mark: null }));
+        }
+        if (path === "/api/events/e-silvester/tally/terminal/marks" && request.method() === "POST") {
+          const body = request.postDataJSON();
+          posted.push(body);
+          const drink = DRINKS.find((row) => row.id === body.drink_id);
+          return route.fulfill(json({ mark: { id: "m-neu", drink_id: drink.id, drink_name: drink.name, price_cents: drink.price_cents, created_at: NOW.toISOString(), can_revoke: true },
+            duplicate: false, guest: { key: body.guest_key, name: "Paula" }, total_cents: 900 }));
+        }
+        if (path === "/api/events/e-silvester/tally/terminal/marks/m-neu/revoke") {
+          revoked.push(path);
+          return route.fulfill(json({ ok: true }));
+        }
+        if (path === "/api/settings/public") return route.fulfill(json({ club_name: "THE LION SQUAD", domain: "lionsquad.at" }));
+        if (path === "/api/auth/me") return route.fulfill(json({ detail: "nicht angemeldet" }, 401));
+        return route.abort();
+      });
+      await page.goto("/display/event/e-silvester/strichliste?key=terminal-schluessel");
+      const terminal = page.getByTestId("tally-terminal");
+      await expect(terminal.getByTestId("tally-terminal-guest-r:reg12")).toHaveText("Paula");
+      // Zweimal „Anna“: der Zusatz unterscheidet die Kacheln.
+      await expect(terminal.getByTestId("tally-terminal-tag-r:reg1")).toHaveText("B.");
+      await expect(terminal.getByTestId("tally-terminal-tag-r:reg13")).toHaveText("an der Tür");
+      // Bei den Namen stehen keine Beträge - keine Summen anderer.
+      await expect(terminal).not.toContainText("€");
+      expect(await terminal.locator("[data-testid^='tally-terminal-guest-']").count()).toBe(13);
+      // Große Ziele am Tablet: jede Kachel mindestens 88 px hoch.
+      const box = await terminal.getByTestId("tally-terminal-guest-r:reg1").boundingBox();
+      expect(box.height).toBeGreaterThanOrEqual(88);
+      await noSideScroll(page);
+      // Der Seitenwechsel blendet ein - das Foto zeigt den fertigen Stand.
+      await page.waitForTimeout(900);
+      await shot(page, `terminal-kacheln-${width}`);
+
+      await terminal.getByTestId("tally-terminal-guest-r:reg12").click();
+      await expect(page.getByRole("heading", { name: "Für Paula" })).toBeVisible();
+      const drinkBox = await terminal.getByTestId("tally-terminal-drink-d-bier").boundingBox();
+      expect(drinkBox.height).toBeGreaterThanOrEqual(120);
+      await noSideScroll(page);
+      await shot(page, `terminal-getraenk-${width}`);
+
+      await terminal.getByTestId("tally-terminal-drink-d-bier").click();
+      await expect.poll(() => posted.length).toBe(1);
+      expect(posted[0]).toMatchObject({ guest_key: "r:reg12", drink_id: "d-bier" });
+      await expect(terminal.getByTestId("tally-terminal-confirm-text")).toHaveText("Bier 0,5 für Paula");
+      await expect(terminal.getByTestId("tally-terminal-own-total")).toHaveText("Deine Summe: 9,00 €");
+      // Die Bestätigung ist fertig gezeichnet, bevor das Foto kommt.
+      await page.waitForTimeout(900);
+      await shot(page, `terminal-bestaetigung-${width}`);
+
+      await terminal.getByTestId("tally-terminal-undo").click();
+      await expect.poll(() => revoked.length).toBe(1);
+      await expect(terminal.getByTestId("tally-terminal-confirm-text")).toHaveText("Bier 0,5 zurückgenommen");
+      // Nach dem Zurücknehmen keine Summe - sonst ließe sich jede Summe am Terminal auslesen.
+      await expect(terminal.getByTestId("tally-terminal-own-total")).toHaveCount(0);
+      await terminal.getByTestId("tally-terminal-done").click();
+      await expect(terminal.getByTestId("tally-terminal-guest-r:reg1")).toBeVisible();
+    });
+
+    test("ohne gültigen Zugang nur der Hinweis", async ({ page }) => {
+      await consent(page);
+      await page.route("**/api/**", (route) => {
+        const path = new URL(route.request().url()).pathname;
+        if (path.includes("/tally/terminal")) return route.fulfill(json({ detail: "Dieser Terminal-Zugang gilt nicht (mehr)." }, 403));
+        if (path === "/api/auth/me") return route.fulfill(json({ detail: "nicht angemeldet" }, 401));
+        if (path === "/api/settings/public") return route.fulfill(json({ club_name: "THE LION SQUAD" }));
+        return route.abort();
+      });
+      await page.goto("/display/event/e-silvester/strichliste?key=falsch");
+      await expect(page.getByTestId("tally-terminal-refused")).toContainText("gilt nicht");
+      await expect(page.locator("[data-testid^='tally-terminal-guest-']")).toHaveCount(0);
+    });
+  });
+}
+
+test.describe("Verwaltung (1440 px)", () => {
+  test.beforeEach(async ({ page, isMobile }) => {
+    test.skip(Boolean(isMobile), "die Verwaltung prüft der PC");
+    await page.setViewportSize({ width: 1440, height: 1000 });
+  });
+
+  test("Getränke aus Dolibarr, Summen je Person, bezahlt abhaken, Striche einsehen", async ({ page }) => {
+    const paid = [];
+    const added = [];
+    const drinks = [
+      { ...DRINKS[0], active: true, source: "dolibarr", product_id: 31, product_ref: "BIER", price_taken_at: "2026-12-30T10:00:00Z", marks: 14 },
+      { ...DRINKS[1], active: true, source: "dolibarr", product_id: 32, product_ref: "SPRITZER", price_taken_at: "2026-12-30T10:00:00Z", marks: 6 },
+      { ...DRINKS[2], active: true, source: "dolibarr", product_id: 35, product_ref: "COLA", price_taken_at: "2026-12-30T10:00:00Z", marks: 5 },
+      { ...DRINKS[3], active: true, source: "manual", product_id: null, product_ref: "", price_taken_at: "2026-12-31T15:00:00Z", marks: 3 },
+    ];
+    const guestRow = (name, index, count, total, paidCents = 0) => ({
+      key: `user:u${index}`, kind: "user", kind_label: "Angemeldet", name, registered: true, count, total_cents: total, paid_cents: paidCents,
+      balance_cents: Math.max(total - paidCents, 0), overpaid_cents: 0, pay_status: total ? (paidCents >= total ? "paid" : "open") : "none",
+      pay_label: total ? (paidCents >= total ? "Bezahlt" : "Offen") : "Keine Striche", paid_at: paidCents ? "2026-12-31T21:00:00Z" : null, paid_by_name: paidCents ? "Leitung" : "",
+      tag: "", revoked_count: name === "Ben" ? 1 : 0,
+    });
+    const manage = true;
+    let guests = [guestRow("Anna", 1, 5, 1650, 1650), guestRow("Ben", 2, 3, 1050), guestRow("Clara", 3, 0, 0), guestRow("Paula", 12, 4, 1250, 900)];
+    const view = () => {
+      const total = guests.reduce((sum, row) => sum + row.total_cents, 0);
+      const paidTotal = guests.reduce((sum, row) => sum + Math.min(row.paid_cents, row.total_cents), 0);
+      return { enabled: true, status: "open", status_label: "Offen", closed_at: null, closed_by_name: "", can_manage: manage, window: "open", window_text: "",
+        event: { id: "e-silvester", slug: "silvesterparty", name: "Silvesterparty 2026" }, drinks, guests,
+        totals: { total_cents: total, paid_cents: paidTotal, open_cents: total - paidTotal, marks: 12, guests: 3, open_guests: guests.filter((row) => row.pay_status === "open").length },
+        terminals: [{ id: "t1", label: "Tablet Bar", created_at: "2026-12-31T15:00:00Z", last_used_at: "2026-12-31T21:20:00Z" }] };
+    };
+    await consent(page);
+    await page.route("**/api/**", async (route) => {
+      const request = route.request();
+      const path = new URL(request.url()).pathname;
+      if (path === "/api/auth/me") return route.fulfill(json(ADMIN));
+      if (path === "/api/settings/public") return route.fulfill(json({ club_name: "THE LION SQUAD", domain: "lionsquad.at" }));
+      if (path === "/api/events/meta") return route.fulfill(json({ types: [{ k: "general", l: "Allgemein" }], statuses: [{ k: "registration_open", l: "Anmeldung offen" }],
+        visibilities: [{ k: "public", l: "Öffentlich", short: "Alle" }] }));
+      if (path === "/api/admin/events/e-silvester") return route.fulfill(json({ ...EVENT, active_registration_count: 12, place_plans: [], place_plan: null, place_plan_history: [] }));
+      if (path === "/api/admin/events/e-silvester/polls") return route.fulfill(json([]));
+      if (path === "/api/admin/events/e-silvester/tally" && request.method() === "GET") return route.fulfill(json(view()));
+      if (path === "/api/admin/events/e-silvester/tally/products") {
+        return route.fulfill(json({ available: true, source: "goods", complete: true, limit: 1000, products: [
+          // Wie der Server: nach Namen sortiert.
+          { id: 34, ref: "PFAND", label: "Becherpfand", amount_cents: 100, tax_rate: 0, kind: "service" },
+          { id: 31, ref: "BIER", label: "Bier 0,5", amount_cents: 350, tax_rate: 0, kind: "product" },
+          { id: 33, ref: "SEKT", label: "Sekt zum Anstoßen", amount_cents: 300, tax_rate: 0, kind: "product" },
+        ] }));
+      }
+      if (path === "/api/admin/events/e-silvester/tally/drinks" && request.method() === "POST") {
+        added.push(request.postDataJSON());
+        drinks.push({ id: "d-sekt", name: "Sekt zum Anstoßen", price_cents: 300, active: true, source: "dolibarr", product_id: 33, product_ref: "SEKT", price_taken_at: NOW.toISOString(), marks: 0 });
+        return route.fulfill(json(view()));
+      }
+      const pay = path.match(/^\/api\/admin\/events\/e-silvester\/tally\/guests\/([^/]+)\/paid$/);
+      if (pay) {
+        const key = decodeURIComponent(pay[1]);
+        const body = request.postDataJSON();
+        paid.push({ key, ...body });
+        guests = guests.map((row) => (row.key === key ? guestRow(row.name, Number(key.slice(6)), row.count, row.total_cents, body.paid ? body.amount_cents : 0) : row));
+        return route.fulfill(json({}));
+      }
+      const marksOf = path.match(/^\/api\/admin\/events\/e-silvester\/tally\/guests\/([^/]+)\/marks$/);
+      if (marksOf) {
+        return route.fulfill(json({ key: "user:u2", name: "Ben", closed: false, count: 3, total_cents: 1050, paid_cents: 0, balance_cents: 1050, pay_status: "open", marks: [
+          { ...mark("b3", DRINKS[0], 10, "Terminal"), device_label: "Tablet Bar", created_by_name: "", note: "", revoked_at: null },
+          { ...mark("b2", DRINKS[0], 50), device_label: "", created_by_name: "Ben", note: "", revoked_at: null },
+          { ...mark("b1", DRINKS[1], 70, "Terminal"), device_label: "Tablet Bar", created_by_name: "", note: "", can_revoke: false,
+            revoked_at: new Date(NOW.getTime() - 69 * 60000).toISOString(), revoked_via_label: "Terminal", revoked_device_label: "Tablet Bar", revoked_by_name: "", revoke_reason: "" },
+          { ...mark("b0", DRINKS[0], 90, "Terminal"), device_label: "Tablet Bar", created_by_name: "", note: "", revoked_at: null },
+        ] }));
+      }
+      if (path === "/api/events/e-silvester/program") return route.fulfill(json({ event: { id: "e-silvester" }, tournaments: [], fastlaps: [], candidates: { tournaments: [], fastlaps: [] }, defaults: {}, sponsors: { items: [], own_choice: false } }));
+      if (path.startsWith("/api/feedback/")) return route.fulfill(json({ count: 0, items: [] }));
+      if (path.startsWith("/api/access-links")) return route.fulfill(json([]));
+      if (path === "/api/partners") return route.fulfill(json([]));
+      return route.abort();
+    });
+    await page.goto("/admin/events/e-silvester");
+    const panel = page.getByTestId("tally-admin");
+    await expect(panel.getByTestId("tally-admin-enabled")).toBeChecked();
+    await expect(panel.getByTestId("tally-admin-drink-d-bier")).toContainText("aus Dolibarr · BIER");
+    await expect(panel.getByTestId("tally-admin-drink-d-gluehwein")).toContainText("eigener Eintrag (nicht aus Dolibarr)");
+    await expect(panel.getByTestId("tally-admin-totals")).toContainText("Gesamt 39,50 € · bezahlt 25,50 € · offen 14,00 €");
+    await expect(panel.getByTestId("tally-admin-pay-user:u1")).toContainText("Bezahlt");
+    await expect(panel.getByTestId("tally-admin-guest-user:u12")).toContainText("bezahlt 9,00 € (Leitung, heute 22:00) · offen 3,50 €");
+    const select = panel.getByTestId("tally-admin-product");
+    await expect(select.locator("option")).toHaveText(["– Produkt wählen –", "Becherpfand · 1,00 € (Leistung)", "Sekt zum Anstoßen · 3,00 €"]);
+    await noSideScroll(page);
+    // Je Abschnitt ein Foto, oben im Fenster - die Leiste „Speichern“ unten verdeckt dann nichts.
+    for (const [id, name] of [["tally-admin-drinks", "verwaltung-getraenke-1440"], ["tally-admin-sums", "verwaltung-summen-1440"]]) {
+      await panel.getByTestId(id).evaluate((element) => element.scrollIntoView({ block: "start" }));
+      await shot(panel.getByTestId(id), name);
+    }
+
+    await select.selectOption("33");
+    await panel.getByTestId("tally-admin-product-add").click();
+    await expect.poll(() => added.length).toBe(1);
+    expect(added[0]).toEqual({ product_id: 33 });
+    await expect(panel.getByTestId("tally-admin-drink-d-sekt")).toContainText("Sekt zum Anstoßen · 3,00 €");
+
+    await panel.getByTestId("tally-admin-paid-user:u2").check();
+    await expect.poll(() => paid.length).toBe(1);
+    expect(paid[0]).toEqual({ key: "user:u2", paid: true, amount_cents: 1050 });
+    await expect(panel.getByTestId("tally-admin-pay-user:u2")).toContainText("Bezahlt");
+
+    await panel.getByTestId("tally-admin-open-user:u2").click();
+    const detail = panel.getByTestId("tally-admin-marks-user:u2");
+    await expect(detail).toContainText("Terminal (Tablet Bar)");
+    await expect(detail).toContainText("zurückgenommen heute 21:21 · Terminal (Tablet Bar)");
+    await page.mouse.move(0, 0);
+    await detail.evaluate((element) => element.scrollIntoView({ block: "start" }));
+    await shot(detail, "verwaltung-striche-einer-person-1440");
+  });
+});
+
+test.describe("Kasse mit Finanzen allein (1440 px)", () => {
+  test.beforeEach(async ({ page, isMobile }) => {
+    test.skip(Boolean(isMobile), "die Kasse prüft der PC");
+    await page.setViewportSize({ width: 1440, height: 1000 });
+  });
+
+  test("Strichlisten unter Finanzen: Übersicht, Summen, bezahlt abhaken - ohne Getränke und Terminals", async ({ page }) => {
+    const paid = [];
+    const KASSIER = { id: "kassier-1", email: "kassier@example.test", display_name: "Kassier", username: "kassier", role: "player", areas: ["finance"],
+      mfa_enabled: true, auth_mfa_verified: true };
+    const row = (key, name, count, total, paidCents = 0) => ({ key, kind: key.startsWith("door") ? "door" : "user", kind_label: key.startsWith("door") ? "An der Tür" : "Angemeldet",
+      name, tag: "", registered: true, count, revoked_count: 0, total_cents: total, paid_cents: paidCents, balance_cents: Math.max(total - paidCents, 0), overpaid_cents: 0,
+      pay_status: paidCents >= total ? "paid" : "open", pay_label: paidCents >= total ? "Bezahlt" : "Offen", paid_at: paidCents ? "2026-12-31T21:00:00Z" : null, paid_by_name: paidCents ? "Kassier" : "" });
+    const collected = () => guests.reduce((sum, item) => sum + Math.min(item.paid_cents, item.total_cents), 0);
+    let guests = [row("user:u1", "Anna", 5, 1650), row("door:w1", "Tom", 2, 700), row("user:u12", "Paula", 4, 1250, 1250)];
+    const view = () => ({ enabled: true, status: "open", status_label: "Offen", closed_at: null, closed_by_name: "", can_manage: false, window: "open", window_text: "",
+      event: { id: "e-silvester", slug: "silvesterparty", name: "Silvesterparty 2026" }, drinks: [], terminals: [], guests,
+      totals: { total_cents: 3600, paid_cents: collected(), open_cents: 3600 - collected(), marks: 11, guests: 3,
+        open_guests: guests.filter((item) => item.pay_status === "open").length } });
+    await consent(page);
+    await page.route("**/api/**", async (route) => {
+      const request = route.request();
+      const path = new URL(request.url()).pathname;
+      if (path === "/api/auth/me") return route.fulfill(json(KASSIER));
+      if (path === "/api/settings/public") return route.fulfill(json({ club_name: "THE LION SQUAD", domain: "lionsquad.at" }));
+      if (path === "/api/admin/tallies") {
+        return route.fulfill(json({ can_manage: false, events: [{ id: "e-silvester", name: "Silvesterparty 2026", slug: "silvesterparty", start_date: "2026-12-31T16:00:00+00:00",
+          closed: false, total_cents: 3600, paid_cents: 1250, open_cents: 2350, marks: 11 }] }));
+      }
+      if (path === "/api/admin/events/e-silvester/tally") return route.fulfill(json(view()));
+      const pay = path.match(/^\/api\/admin\/events\/e-silvester\/tally\/guests\/([^/]+)\/paid$/);
+      if (pay) {
+        const key = decodeURIComponent(pay[1]);
+        const body = request.postDataJSON();
+        paid.push({ key, ...body });
+        guests = guests.map((item) => (item.key === key ? row(item.key, item.name, item.count, item.total_cents, body.paid ? body.amount_cents : 0) : item));
+        return route.fulfill(json({}));
+      }
+      if (path.startsWith("/api/admin/")) return route.fulfill(json({}));
+      return route.abort();
+    });
+    await page.goto("/admin/strichlisten");
+    const list = page.getByTestId("tallies-list");
+    await expect(list.getByTestId("tallies-row-e-silvester")).toContainText("offen 23,50 €");
+    await noSideScroll(page);
+    await shot(page.getByTestId("admin-tallies"), "kasse-uebersicht-1440");
+    await list.getByTestId("tallies-row-e-silvester").click();
+    const panel = page.getByTestId("tally-admin");
+    await expect(panel.getByTestId("tally-admin-event")).toHaveText("Silvesterparty 2026");
+    await expect(panel.getByTestId("tally-admin-cashier")).toBeVisible();
+    await expect(panel.getByTestId("tally-admin-drinks")).toHaveCount(0);
+    await expect(panel.getByTestId("tally-admin-terminals")).toHaveCount(0);
+    await expect(panel.getByTestId("tally-admin-guest-door:w1")).toContainText("an der Tür");
+    await panel.getByTestId("tally-admin-paid-door:w1").check();
+    await expect.poll(() => paid.length).toBe(1);
+    expect(paid[0]).toEqual({ key: "door:w1", paid: true, amount_cents: 700 });
+    // Die Knöpfe stehen in jeder Zeile gleich weit rechts - auch bei langem Text (Bild vom 29.11.).
+    const lefts = await Promise.all(["user:u1", "door:w1", "user:u12"].map((key) => panel.getByTestId(`tally-admin-open-${key}`).boundingBox().then((box) => Math.round(box.x))));
+    expect(new Set(lefts).size).toBe(1);
+    await page.mouse.move(0, 0);
+    await shot(panel, "kasse-event-1440");
+  });
+});
+
+for (const [label, width, height] of [["handy", 390, 844], ["pc", 1440, 900]]) {
+  test.describe(`Terminal mit Begleit-Kachel (${width} px)`, () => {
+    test.beforeEach(async ({ page, isMobile }) => {
+      test.skip(Boolean(isMobile) && width > 768, "das Handy-Projekt prüft die Handy-Breite");
+      await page.setViewportSize({ width, height });
+    });
+
+    test(`${label}: Begleitung mit „Begleitung von …“, Strich unter ihrer Kennung`, async ({ page }) => {
+      const posted = [];
+      const guests = [
+        { key: "r:reg1", kind: "user", name: "Paula", tag: "" },
+        { key: "c:comp1", kind: "companion", name: "Gast Anna", tag: "Begleitung von Paula" },
+        { key: "r:reg2", kind: "user", name: "Ben", tag: "" },
+        { key: "c:comp2", kind: "companion", name: "Gast Moritz", tag: "Begleitung von Ben" },
+      ];
+      await consent(page);
+      await page.route("**/api/**", async (route) => {
+        const request = route.request();
+        const path = new URL(request.url()).pathname;
+        if (path === "/api/events/e-silvester/tally/terminal") {
+          return route.fulfill(json({ event: { id: "e-silvester", slug: "silvesterparty", name: "Silvesterparty 2026" }, status: "open", status_label: "Offen",
+            window: "open", window_text: "", drinks: DRINKS, guests }));
+        }
+        if (path.startsWith("/api/events/e-silvester/tally/terminal/guests/")) return route.fulfill(json({ key: "c:comp1", name: "Gast Anna", last_mark: null }));
+        if (path === "/api/events/e-silvester/tally/terminal/marks" && request.method() === "POST") {
+          posted.push(request.postDataJSON());
+          return route.fulfill(json({ mark: { id: "m-1", drink_id: "d-spritzer", drink_name: "Spritzer", price_cents: 250, created_at: NOW.toISOString() },
+            duplicate: false, guest: { key: "c:comp1", name: "Gast Anna" }, total_cents: 250 }));
+        }
+        if (path === "/api/settings/public") return route.fulfill(json({ club_name: "THE LION SQUAD", domain: "lionsquad.at" }));
+        if (path === "/api/auth/me") return route.fulfill(json({ detail: "nicht angemeldet" }, 401));
+        return route.abort();
+      });
+      await page.goto("/display/event/e-silvester/strichliste?key=terminal-schluessel");
+      const terminal = page.getByTestId("tally-terminal");
+      const anna = terminal.getByTestId("tally-terminal-guest-c:comp1");
+      await expect(anna).toContainText("Gast Anna");
+      await expect(terminal.getByTestId("tally-terminal-tag-c:comp1")).toHaveText("Begleitung von Paula");
+      await expect(terminal).not.toContainText("@");
+      await noSideScroll(page);
+      await page.waitForTimeout(900);
+      await shot(page, `terminal-begleitung-${width}`);
+      await anna.click();
+      await terminal.getByTestId("tally-terminal-drink-d-spritzer").click();
+      await expect.poll(() => posted.length).toBe(1);
+      expect(posted[0]).toMatchObject({ guest_key: "c:comp1", drink_id: "d-spritzer" });
+      await expect(terminal.getByTestId("tally-terminal-confirm-text")).toHaveText("Spritzer für Gast Anna");
+    });
+  });
+}

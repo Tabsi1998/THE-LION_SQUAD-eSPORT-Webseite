@@ -535,6 +535,28 @@
       }
     },
     {
+      "id": "event-strichliste",
+      "frage": "Wie setze ich Striche bei der Getränke-Strichliste?",
+      "antwort": "Öffne am Abend das Event und tippe unter Getränke-Strichliste auf dein Getränk, oder tippe am Terminal im Vereinsheim auf deinen Namen. Deine Summe siehst nur du. Bezahlt wird vor Ort.",
+      "bereich": "events-kalender",
+      "rollen": [
+        "spieler",
+        "mitglied"
+      ],
+      "sichtbar_fuer": "alle"
+    },
+    {
+      "id": "event-strichliste-zuruecknehmen",
+      "frage": "Ich habe mich vertippt. Wie nehme ich einen Strich zurück?",
+      "antwort": "Auf der Event-Seite nimmst du Striche zurück, die du selbst am Handy gesetzt hast. Am Terminal geht Rückgängig nur gleich nach dem Tippen. Alles andere korrigiert die Verwaltung.",
+      "bereich": "events-kalender",
+      "rollen": [
+        "spieler",
+        "mitglied"
+      ],
+      "sichtbar_fuer": "alle"
+    },
+    {
       "id": "wann-bin-ich-dran",
       "frage": "Woher weiß ich vor Ort, wann ich dran bin?",
       "antwort": "Dein Stand auf der Turnierseite zeigt dein nächstes Spiel mit Station und Zeit. Bist du dran, kommt eine Benachrichtigung.",

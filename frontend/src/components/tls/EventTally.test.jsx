@@ -1,0 +1,129 @@
+import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { MemoryRouter } from "react-router-dom";
+
+// Getränke-Strichliste auf der Event-Seite (#2616): Getränke für alle, Striche und Summe nur für die Person selbst,
+// Zurücknehmen der eigenen Striche, Gründe für alle, die nicht dürfen. Fehler in Warnfarbe.
+
+const apiMock = { post: vi.fn() };
+const toastMock = { success: vi.fn(), error: vi.fn(), info: vi.fn() };
+const confirmMock = vi.fn(() => Promise.resolve(true));
+vi.mock("@/lib/api", () => ({ api: apiMock }));
+vi.mock("sonner", () => ({ toast: toastMock }));
+vi.mock("@/components/tls/ConfirmDialog", () => ({ useConfirm: () => confirmMock }));
+
+const { EventTally } = await import("./EventTally");
+
+const NOW = new Date("2026-12-31T21:00:00Z");
+const DRINKS = [{ id: "d1", name: "Bier", price_cents: 350 }, { id: "d2", name: "Cola", price_cents: 200 }];
+const OWN = { key: "user:u1", self: true, count: 1, total_cents: 350, paid_cents: 0, balance_cents: 350, pay_status: "open",
+  marks: [{ id: "m1", drink_name: "Bier", price_cents: 350, created_at: "2026-12-31T20:30:00Z", via_label: "Terminal", can_revoke: true }] };
+const TALLY = { enabled: true, status: "open", drinks: DRINKS, can_mark: true, reason: null, reason_text: "", guests: [OWN] };
+
+beforeEach(() => vi.clearAllMocks());
+
+function show(tally) {
+  return render(<MemoryRouter><EventTally event={{ id: "e1", tally }} now={NOW} /></MemoryRouter>);
+}
+
+test("ohne Strichliste bleibt die Seite still", () => {
+  show(undefined);
+  expect(screen.queryByTestId("event-tally")).toBeNull();
+  show({ enabled: false });
+  expect(screen.queryByTestId("event-tally")).toBeNull();
+});
+
+test("eigene Summe, Getränke mit Preis, eigene Striche mit Zeit und Weg", () => {
+  show(TALLY);
+  expect(screen.getByTestId("event-tally-total")).toHaveTextContent("3,50 €");
+  expect(screen.getByTestId("event-tally-sumline")).toHaveTextContent("1 Strich · 3,50 €");
+  expect(screen.getByTestId("event-tally-pay")).toHaveTextContent("Offen");
+  expect(screen.getByTestId("event-tally-drink-d1")).toHaveTextContent("Bier3,50 €");
+  expect(screen.getByTestId("event-tally-marks")).toHaveTextContent("Bier · 3,50 €");
+  expect(screen.getByTestId("event-tally-marks")).toHaveTextContent("heute 21:30 · Terminal");
+});
+
+test("Tippen setzt einen Strich mit Kennung - ein zweiter Tipp während der Anfrage zählt nicht", async () => {
+  let resolve;
+  apiMock.post.mockReturnValue(new Promise((done) => { resolve = done; }));
+  show(TALLY);
+  fireEvent.click(screen.getByTestId("event-tally-drink-d2"));
+  fireEvent.click(screen.getByTestId("event-tally-drink-d2"));
+  expect(apiMock.post).toHaveBeenCalledTimes(1);
+  const [url, body] = apiMock.post.mock.calls[0];
+  expect(url).toBe("/events/e1/tally/marks");
+  expect(body.drink_id).toBe("d2");
+  expect(body.tap_id).toMatch(/^[A-Za-z0-9_-]{8,64}$/);
+  resolve({ data: { tally: { ...TALLY, guests: [{ ...OWN, count: 2, total_cents: 550 }] } } });
+  await waitFor(() => expect(screen.getByTestId("event-tally-total")).toHaveTextContent("5,50 €"));
+  expect(toastMock.success).toHaveBeenCalledWith("Cola eingetragen.");
+});
+
+test("ohne Verbindung bleibt die Kennung - der nächste Tipp ist derselbe", async () => {
+  apiMock.post.mockRejectedValueOnce(new Error("offline"));
+  show(TALLY);
+  fireEvent.click(screen.getByTestId("event-tally-drink-d1"));
+  const message = await screen.findByTestId("event-tally-message");
+  expect(message).toHaveTextContent("Keine Verbindung");
+  expect(message.className).toContain("text-warn");
+  expect(message.className).not.toContain("text-live");
+  apiMock.post.mockResolvedValueOnce({ data: { tally: TALLY } });
+  fireEvent.click(screen.getByTestId("event-tally-drink-d1"));
+  await waitFor(() => expect(apiMock.post).toHaveBeenCalledTimes(2));
+  expect(apiMock.post.mock.calls[1][1].tap_id).toBe(apiMock.post.mock.calls[0][1].tap_id);
+});
+
+test("eigenen Strich zurücknehmen", async () => {
+  apiMock.post.mockResolvedValue({ data: { tally: { ...TALLY, guests: [{ ...OWN, count: 0, total_cents: 0, marks: [] }] } } });
+  show(TALLY);
+  fireEvent.click(screen.getByTestId("event-tally-revoke-m1"));
+  await waitFor(() => expect(apiMock.post).toHaveBeenCalledWith("/events/e1/tally/marks/m1/revoke", {}, undefined));
+  expect(confirmMock).toHaveBeenCalled();
+  await waitFor(() => expect(screen.getByTestId("event-tally-total")).toHaveTextContent("0,00 €"));
+});
+
+test("wer nicht darf, sieht Getränke und den Grund - keine Knöpfe, keine Summe", () => {
+  show({ ...TALLY, can_mark: false, reason: "waitlist", reason_text: "Du stehst auf der Warteliste.", guests: [] });
+  expect(screen.getByTestId("event-tally-reason")).toHaveTextContent("Warteliste");
+  expect(screen.queryByTestId("event-tally-own")).toBeNull();
+  expect(screen.getByTestId("event-tally-drink-d1").tagName).not.toBe("BUTTON");
+});
+
+test("abgeschlossen: Hinweis, kein Zurücknehmen", () => {
+  show({ ...TALLY, status: "closed", can_mark: false, guests: [{ ...OWN, marks: [{ ...OWN.marks[0], can_revoke: false }] }] });
+  expect(screen.getByTestId("event-tally-status")).toHaveTextContent("Abgeschlossen");
+  expect(screen.getByTestId("event-tally-closed")).toBeInTheDocument();
+  expect(screen.queryByTestId("event-tally-revoke-m1")).toBeNull();
+});
+
+test("nach einer Minute ohne Antwort ist ein neuer Tipp ein neuer Strich", async () => {
+  const clock = vi.spyOn(Date, "now").mockReturnValue(1_000_000);
+  apiMock.post.mockRejectedValueOnce(new Error("offline"));
+  apiMock.post.mockResolvedValueOnce({ data: { tally: TALLY, duplicate: false } });
+  show(TALLY);
+  fireEvent.click(screen.getByTestId("event-tally-drink-d1"));
+  await screen.findByTestId("event-tally-message");
+  clock.mockReturnValue(1_000_000 + 61_000);
+  fireEvent.click(screen.getByTestId("event-tally-drink-d1"));
+  await waitFor(() => expect(apiMock.post).toHaveBeenCalledTimes(2));
+  expect(apiMock.post.mock.calls[1][1].tap_id).not.toBe(apiMock.post.mock.calls[0][1].tap_id);
+  clock.mockRestore();
+});
+
+test("war der Tipp schon angekommen, steht „war schon eingetragen“ statt „eingetragen“", async () => {
+  apiMock.post.mockResolvedValue({ data: { tally: TALLY, duplicate: true } });
+  show(TALLY);
+  fireEvent.click(screen.getByTestId("event-tally-drink-d1"));
+  await waitFor(() => expect(toastMock.info).toHaveBeenCalledWith("Bier war schon eingetragen."));
+  expect(toastMock.success).not.toHaveBeenCalled();
+});
+
+test("Striche vom Terminal und von der Verwaltung lassen sich am Handy nicht zurücknehmen", () => {
+  show({ ...TALLY, guests: [{ ...OWN, marks: [{ ...OWN.marks[0], can_revoke: false }] }] });
+  expect(screen.queryByTestId("event-tally-revoke-m1")).toBeNull();
+  expect(screen.getByTestId("event-tally-revoke-hint")).toHaveTextContent("korrigiert die Verwaltung");
+});
+
+test("außerhalb des Zeitfensters der Satz dazu", () => {
+  show({ ...TALLY, can_mark: false, window: "before", window_text: "Die Strichliste öffnet Do 31. Dezember · 17:00 – zwei Stunden vor Beginn." });
+  expect(screen.getByTestId("event-tally-window")).toHaveTextContent("öffnet");
+});

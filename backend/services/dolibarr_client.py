@@ -336,6 +336,25 @@ class DolibarrClient:
             raise DolibarrError("invalid_response", 200)
         return data
 
+    async def products(self, *, mode: int | None = None, category: int | None = None, max_rows: int = 1000) -> tuple[list[dict], bool]:
+        """Produkte seitenweise, nach Namen - Waren (``mode`` 1), Leistungen (2) oder alle einer Kategorie (``category``).
+        Für die Getränke der Strichliste (#2616). Gibt (Zeilen, vollständig) zurück: höchstens ``max_rows``, dann ist die
+        Liste abgeschnitten. Dolibarr antwortet 404 auf eine leere Seite."""
+        params: dict = {"sortfield": "t.label", "sortorder": "ASC", "limit": PAGE_LIMIT}
+        if mode is not None:
+            params["mode"] = int(mode)
+        if category is not None:
+            params["category"] = int(category)
+        rows: list[dict] = []
+        for page in range(max(1, -(-int(max_rows) // PAGE_LIMIT))):
+            chunk = await self._rows("/products", {**params, "page": page})
+            if chunk is None:
+                raise DolibarrError("forbidden", 403)
+            rows.extend(chunk)
+            if len(chunk) < PAGE_LIMIT:
+                return rows, True
+        return rows[:max_rows], False
+
     async def services(self, *, limit: int = 100) -> list[dict]:
         """Verkaufbare Leistungen (Dienstleistungen) - zum Auswählen im Event, statt Nummern zu tippen."""
         try:
