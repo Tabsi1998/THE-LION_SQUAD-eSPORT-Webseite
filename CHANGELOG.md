@@ -1,5 +1,30 @@
 # Changelog
 
+## 1.104.0 (30.11.2026)
+
+### Neu
+
+* **events:** Erinnerung vor Fristende einer Abstimmung, je Abstimmung einstellbar (#2618)
+* **web:** Chat am Handy als Vollbild – ohne Kopfleiste, Fußzeile und untere Leiste, Eingabe direkt über der Tastatur (#1243)
+* **web:** Melden und Blockieren im Chat über das Menü mit drei Punkten, Chat-Kopf mit Profilbild (#1243)
+
+### Fehlerbehebungen
+
+* **admin:** Zeigt die Getränke-Auswahl alle Waren, nennt die Verwaltung den Grund (keine Kategorie oder fehlendes Recht) (#2616)
+* **events:** Absage antwortet mit 409, solange eine abgelaufene Abstimmung gesperrt ist – keine Stimme geht verloren (#2627)
+* **events:** Abstimmung auch beim Lösen der Verknüpfung und bei der Kontolöschung einfrieren (#2627)
+* **events:** Abstimmung vor Statuswechsel, Absage und Entfernen einer Begleitung einfrieren (#2627)
+* **events:** Erinnerung genau einmal auch bei parallelen Läufen, Fehlschläge werden nachgeholt (#2618)
+* **events:** Erinnerung lässt sich nach dem Versand nicht mehr ändern; leerer Wert ändert nichts (#2618)
+* **events:** Hinweis „Wer stimmt ab“ nennt nur das verknüpfte Konto
+* **events:** Ruhezeit bis nach der Frist – Erinnerung nur in der Glocke, kein verspäteter Push (#2618)
+* **events:** Strichliste findet die Dolibarr-Kategorie „Getränke“ auch in HTML-Schreibweise und als Unterkategorie (#2616)
+* **web:** Sticker-Suche am Handy mit 16 px Schrift – kein Hineinzoomen unter iOS (#1243)
+
+### Dokumentation
+
+* **events:** Handbuch und Hilfe zur Erinnerung vor Fristende (#2618)
+
 ## 1.103.0 (30.11.2026)
 
 ### Neu
