@@ -4,7 +4,8 @@
   ``/auth/me`` fragt (beim Start und beim Zurückkehren in den Vordergrund). Bei ``/auth/me`` zählt nur eine Anfrage, die
   über eine Sitzung der App angemeldet ist (``is_app_session``) - Kopfzeilen allein reichen nicht. Rückwirkend zählen die
   Tage, an denen die App ihre Sitzung erneuert hat (``refresh_tokens`` und ``auth_sessions`` mit ``client: mobile``) - beim
-  ersten App-Tag werden sie in das Signal übernommen, damit sie nach dem Ablauf der Sitzungsdaten nicht verloren gehen.
+  ersten App-Tag werden sie in das Signal übernommen (Tage und Zahl stimmig), damit sie nach dem Ablauf der Sitzungsdaten
+  nicht verloren gehen.
 - **Mitgliedskarte** (``member_card_added``): die eigene, gültige Karte abgerufen - in der App („Verein → Karte“) oder auf
   der Website („Meine Mitgliedschaft“). Einmal reicht.
 - **Kalender im Griff** (``calendar_used``): ein Kalender hat den persönlichen Abo-Link zum ersten Mal abgerufen.
@@ -73,6 +74,20 @@ async def _queue(user_id: str, reason: str, sources: set[str]) -> None:
     await request_evaluation([user_id], reason, sources=sources)
 
 
+async def _take_over_history(db, user_id: str) -> None:
+    """Die App-Tage aus den Sitzungen in das Signal übernehmen: fehlende Tage kommen mit 1 dazu, gezählte bleiben, und die
+    Zahl (``count``) ist danach die Summe der Tage - so stimmen Tage und Zahl auch in der Datenauskunft überein."""
+    history = await app_session_days(db, user_id)
+    doc = await db[SIGNALS].find_one({"user_id": user_id, "name": APP_SIGNAL}, {"_id": 0, "days": 1}) or {}
+    days = dict(doc.get("days") or {})
+    missing = sorted(day for day in history if day not in days)
+    if not missing:
+        return
+    days.update({day: 1 for day in missing})
+    await db[SIGNALS].update_one({"user_id": user_id, "name": APP_SIGNAL},
+                                 {"$set": {"days": days, "count": sum(int(value or 0) for value in days.values())}})
+
+
 async def note_app_day(user_id: str | None) -> bool:
     """Heute die App genutzt: den Tag zählen, die bisherigen App-Tage aus den Sitzungen übernehmen und auswerten lassen.
     Liefert True, wenn der Tag neu gezählt wurde."""
@@ -89,10 +104,7 @@ async def note_app_day(user_id: str | None) -> bool:
 
         db = get_db()
         result = await counters.record_signal(user_id, APP_SIGNAL, 1, trusted=True)
-        history = await app_session_days(db, user_id)
-        if history:
-            # $max: ein schon gezählter Tag bleibt, wie er ist - nichts zählt doppelt.
-            await db[SIGNALS].update_one({"user_id": user_id, "name": APP_SIGNAL}, {"$max": {f"days.{day}": 1 for day in sorted(history)}})
+        await _take_over_history(db, user_id)
         if result.get("accepted"):
             await _queue(user_id, "app_open", {"signal"})
         return bool(result.get("accepted"))

@@ -115,6 +115,7 @@ async def test_auth_me_aus_der_app_zaehlt_den_tag_und_uebernimmt_die_alten_tage(
     assert (await flow.get("/api/auth/me", headers={"Authorization": f"Bearer {app}"})).status_code == 200
     doc = await flow.db[counters.SIGNALS].find_one({"user_id": me["id"], "name": "app_open"}, {"_id": 0})
     assert set(doc["days"]) == {"2026-08-01", "2026-08-02", today()}, "heute plus die Tage aus den Sitzungen"
+    assert doc["count"] == 3, "Zahl und Tage stimmen überein (Datenauskunft)"
     queued = await flow.db.achievement_eval_queue.find_one({"user_id": me["id"]}, {"_id": 0})
     assert queued and "signal" in queued["sources"]
     # Gelöschte Sitzungsdaten nehmen die übernommenen Tage nicht mehr mit.
@@ -124,7 +125,7 @@ async def test_auth_me_aus_der_app_zaehlt_den_tag_und_uebernimmt_die_alten_tage(
     triggers.reset_memo()
     assert (await flow.get("/api/auth/me", headers={"Authorization": f"Bearer {app}"})).status_code == 200
     doc = await flow.db[counters.SIGNALS].find_one({"user_id": me["id"], "name": "app_open"}, {"_id": 0})
-    assert len(doc["days"]) == 3
+    assert len(doc["days"]) == 3 and doc["count"] == 3
 
 
 @pytest.mark.asyncio
