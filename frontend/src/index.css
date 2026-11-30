@@ -1576,6 +1576,11 @@ textarea.input {
   margin-left: 0.35em;
   transition: transform var(--tls-motion-mid) var(--tls-ease);
 }
+/* Auf eine fremde Seite (http/https): „↗“ statt „→“ - auch der wird nicht vorgelesen. */
+.prose-cms .prose-cms-more > a:is([href^="http:"], [href^="https:"])::after {
+  content: "\2197";
+  content: "\2197" / "";
+}
 .prose-cms .prose-cms-more > a:focus-visible::after { transform: translateX(calc(3px * var(--tls-motion-on))); }
 @media (hover: hover) {
   .prose-cms .prose-cms-more > a:hover::after { transform: translateX(calc(3px * var(--tls-motion-on))); }
