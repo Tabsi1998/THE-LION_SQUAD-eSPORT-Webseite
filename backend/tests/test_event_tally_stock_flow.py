@@ -403,6 +403,94 @@ async def test_open_moves_of_another_dolibarr_installation_are_never_sent(flow, 
     assert out["state"] == "failed" and not fake.stock_movements
 
 
+# --------------------------------------------------------------------------- Abgleich Strich ↔ Buchung
+@pytest.mark.asyncio
+async def test_a_mark_whose_move_was_lost_is_queued_by_the_job(flow, fake, clock):
+    """Review: Strich und Buchung werden nicht gemeinsam geschrieben. Stirbt der Prozess dazwischen, holt der Job die
+    Abbuchung nach - der Strich trägt dafür seinen Plan (Lager, Produkt, Installation)."""
+    _leitung, event, people, bier, term = await ready(flow, fake)
+    mark_id = (await terminal_mark(flow, event, term["token"], people["paula"], bier)).json()["mark"]["id"]
+    await flow.db.event_tally_stock_moves.delete_many({"mark_id": mark_id})   # „abgestürzt“ vor queue_mark
+    result = await event_tally.stock_job(flow.db)
+    assert result["reconciled"] == {"queued": 0, "revoked": 0}, "ganz frische Striche lässt der Abgleich in Ruhe"
+    clock.moment += timedelta(minutes=2)
+    result = await event_tally.stock_job(flow.db)
+    assert result["reconciled"]["queued"] == 1
+    assert booked(fake) == [("-1", f"LSW-STRICH-{mark_id}")] and fake.stock_of(31, BAR) == 9
+    # Noch ein Lauf: nichts doppelt.
+    clock.moment += timedelta(minutes=2)
+    result = await event_tally.stock_job(flow.db)
+    assert result["reconciled"] == {"queued": 0, "revoked": 0} and len(fake.stock_movements) == 1
+
+
+@pytest.mark.asyncio
+async def test_a_revoke_whose_counter_move_was_lost_is_queued_by_the_job(flow, fake, clock, monkeypatch):
+    _leitung, event, people, bier, term = await ready(flow, fake)
+    mark_id = (await terminal_mark(flow, event, term["token"], people["paula"], bier)).json()["mark"]["id"]
+    await push(flow)
+    assert fake.stock_of(31, BAR) == 9
+
+    async def crashed(*_args, **_kwargs):
+        return None   # „abgestürzt“ nach dem Zurücknehmen, vor queue_revoke
+
+    with monkeypatch.context() as patch:
+        patch.setattr(event_tally_stock, "queue_revoke", crashed)
+        assert (await terminal_revoke(flow, event, term["token"], mark_id)).status_code == 200
+    clock.moment += timedelta(minutes=2)
+    result = await event_tally.stock_job(flow.db)
+    assert result["reconciled"]["revoked"] == 1
+    await push(flow)
+    assert booked(fake) == [("-1", f"LSW-STRICH-{mark_id}"), ("1", f"LSW-STRICH-{mark_id}-ZURUECK")]
+    assert fake.stock_of(31, BAR) == 10
+    for _ in range(2):
+        clock.moment += timedelta(minutes=2)
+        result = await event_tally.stock_job(flow.db)
+        assert result["reconciled"] == {"queued": 0, "revoked": 0}
+    assert len(fake.stock_movements) == 2
+
+
+@pytest.mark.asyncio
+async def test_the_reconciliation_leaves_finished_and_old_marks_alone(flow, fake, clock):
+    """Idempotent und begrenzt: vollständig vorgemerkte Striche (auch fehlgeschlagene Rücknahmen) bleiben, wie sie sind;
+    Striche älter als das Zeitfenster werden gar nicht durchsucht."""
+    leitung, event, people, bier, term = await ready(flow, fake, qty=0)
+    flow.act_as(leitung)
+    response = await flow.post(f"/api/admin/events/{event['id']}/tally/guests/user:{people['lena']['id']}/marks", json={"drink_id": bier["id"]})
+    assert response.status_code == 200, response.text
+    await push(flow)
+    [out] = await moves(flow)
+    assert out["state"] == "failed", "zu wenig Bestand in Dolibarr"
+    # Zurücknehmen (vollständig vorgemerkt): danach darf der Abgleich nichts mehr ändern - kein ewiges Zurücksetzen.
+    response = await flow.post(f"/api/admin/events/{event['id']}/tally/marks/{out['mark_id']}/revoke", json={"reason": "Irrtum"})
+    assert response.status_code == 200, response.text
+    before = {row["id"]: (row["state"], row["attempts"], row["mark_revoked"]) for row in await moves(flow)}
+    clock.moment += timedelta(minutes=2)
+    for _ in range(2):
+        assert (await event_tally_stock.reconcile(flow.db)) == {"queued": 0, "revoked": 0}
+    after = {row["id"]: (row["state"], row["attempts"], row["mark_revoked"]) for row in await moves(flow)}
+    assert after == before, "nichts angefasst"
+    # Ein Strich ohne Buchung, aber älter als das Zeitfenster: wird nicht mehr durchsucht.
+    response = await flow.post(f"/api/admin/events/{event['id']}/tally/guests/user:{people['max']['id']}/marks", json={"drink_id": bier["id"]})
+    assert response.status_code == 200, response.text
+    mark_id = (await flow.db.event_tally_marks.find_one({"guest_key": f"user:{people['max']['id']}"}))["id"]
+    await flow.db.event_tally_stock_moves.delete_many({"mark_id": mark_id})
+    clock.moment += event_tally_stock.RECONCILE_WINDOW + timedelta(minutes=1)
+    assert (await event_tally_stock.reconcile(flow.db)) == {"queued": 0, "revoked": 0}
+    assert not await moves(flow, mark_id=mark_id)
+
+
+@pytest.mark.asyncio
+async def test_queueing_twice_keeps_one_move(flow, fake, clock):
+    """Kommt der Abgleich dem Strich zuvor (langsamer Prozess), scheitert das spätere Vormerken nicht."""
+    _leitung, event, people, bier, term = await ready(flow, fake)
+    # Der eindeutige Index aus database.init_indexes (mongomock legt ihn sonst nicht an; gegen MongoDB gibt es ihn schon).
+    await flow.db.event_tally_stock_moves.create_index([("mark_id", 1), ("direction", 1)], unique=True)
+    await terminal_mark(flow, event, term["token"], people["paula"], bier)
+    [mark] = await flow.db.event_tally_marks.find({"event_id": event["id"]}, {"_id": 0}).to_list(5)
+    await event_tally_stock.queue_mark(flow.db, event, mark, mark["stock_plan"])
+    assert len(await moves(flow)) == 1
+
+
 @pytest.mark.asyncio
 async def test_revoking_a_mark_that_was_never_booked_books_nothing(flow, fake):
     _leitung, event, people, bier, term = await ready(flow, fake)

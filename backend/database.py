@@ -247,6 +247,11 @@ async def init_indexes():
     await db.event_tally_stock_moves.create_index([("state", 1), ("created_at", 1)])
     await db.event_tally_stock_moves.create_index([("warehouse_id", 1), ("product_id", 1), ("state", 1)])
     await db.event_tally_stock_moves.create_index([("event_id", 1), ("state", 1), ("created_at", -1)])
+    # Abgleich Strich ↔ Buchung: nur Striche mit Lager-Plan, im Zeitfenster nach Zeit des Strichs bzw. der Rücknahme.
+    await db.event_tally_marks.create_index("created_at", partialFilterExpression={"stock_plan": {"$exists": True}},
+                                            name="created_at_stock_plan")
+    await db.event_tally_marks.create_index("revoked_at", partialFilterExpression={"stock_plan": {"$exists": True}},
+                                            name="revoked_at_stock_plan")
     # Nachricht an alle Angemeldeten (#1372): das Protokoll je Event, neueste zuerst.
     await db.event_messages.create_index([("event_id", 1), ("created_at", -1)])
     # Hinweis der Turnierleitung (#1166): je Turnier bzw. Event die neuesten zuerst. Die Sperre gegen Doppelversand ist

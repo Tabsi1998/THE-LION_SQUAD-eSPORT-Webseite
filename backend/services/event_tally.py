@@ -756,6 +756,10 @@ async def _add_mark(db, event: dict, guest: dict, drink_id: str, *, tap_id, via:
                 "revoked_at": None, "revoked_by": None, "revoked_via": None, "revoked_device_id": None,
                 "revoked_device_label": "", "revoke_reason": "",
             }
+            if stock_plan:
+                # Bestand (#2655): der Plan steht im selben Schreibvorgang wie der Strich - stirbt der Prozess vor dem
+                # Vormerken, holt der Abgleich im Job die Buchung damit nach (``event_tally_stock.reconcile``).
+                mark["stock_plan"] = stock_plan
             try:
                 await db.event_tally_marks.insert_one(dict(mark))
             except DuplicateKeyError:

@@ -724,7 +724,8 @@ Liste aus, Striche und Zahlungen bleiben gespeichert.
 - **Das Terminal wartet nie auf Dolibarr.** Der Strich zählt sofort. Gebucht wird gleich danach im Hintergrund, alle paar
   Sekunden. Jede Bewegung trägt die Kennung des Strichs (in Dolibarr als Code `LSW-STRICH-…`, die Rückbuchung mit `-ZURUECK`, Text
   „Strichliste: <Event>“, nie ein Name). So wird **jeder Strich genau einmal** gebucht, auch wenn das Netz hakt: Vor einem zweiten
-  Versuch sieht die Website in Dolibarr nach, ob die Bewegung schon da ist.
+  Versuch sieht die Website in Dolibarr nach, ob die Bewegung schon da ist. Stürzt der Server genau zwischen Strich und Vormerken
+  ab, holt der Hintergrund-Job die Buchung (oder die Rückbuchung) nach einer Minute von selbst nach.
 - **Dolibarr nicht erreichbar:** Die Striche zählen weiter, die Buchungen warten und werden von selbst nachgeholt. Klappt es nach
   mehreren Versuchen nicht, steht die Buchung als **fehlgeschlagen** da.
 - **Zurücknehmen:** War der Strich noch nicht gebucht, fallen beide weg – in Dolibarr passiert nichts. War er gebucht, kommt die
