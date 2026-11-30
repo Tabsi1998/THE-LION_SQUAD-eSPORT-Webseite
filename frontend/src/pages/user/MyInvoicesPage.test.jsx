@@ -121,6 +121,71 @@ test("aus „Deine Rechnung ist da“ (#841): der genannte Beleg öffnet sich gl
   expect(screen.getByTestId("where").textContent).toBe("");
 });
 
+// Zahlungs-QR-Code (#1244): Überweisungsangaben je offener Rechnung - Kopieren und QR für die Banking-App.
+const TRANSFER = { name: "THE LION SQUAD Test", iban: "AT611904300234573201", bic: "TESTAT21XXX", amount: 60, currency: "EUR", reference: "FA-31" };
+const WITH_QR = { ...DATA, payment_qr: true, invoices: DATA.invoices.map((row) => (row.key === "d-31" ? { ...row, transfer: TRANSFER } : row)) };
+
+test("eingeschaltet: offene Rechnung mit Angaben zum Kopieren und QR-Code samt Alternativtext; „Bezahlen“ bleibt", async () => {
+  apiMock.get.mockResolvedValue({ data: WITH_QR });
+  renderPage();
+  const box = await screen.findByTestId("invoice-transfer-d-31");
+  expect(box).toHaveTextContent("THE LION SQUAD Test");
+  expect(box).toHaveTextContent("AT61 1904 3002 3457 3201");
+  expect(box).toHaveTextContent("TESTAT21XXX");
+  expect(box).toHaveTextContent("60,00 €");
+  expect(box).toHaveTextContent("FA-31");
+  const qr = screen.getByRole("img", { name: /Zahlungs-QR-Code/ });
+  expect(qr).toHaveAccessibleName(expect.stringContaining("IBAN: AT61 1904 3002 3457 3201"));
+  expect(qr).toHaveAccessibleName(expect.stringContaining("Zahlungsreferenz: FA-31"));
+  expect(qr.querySelector("svg")).not.toBeNull();
+  expect(screen.getByTestId("invoice-pay-d-31")).toBeInTheDocument();
+  expect(screen.queryByTestId("invoice-transfer-d-30")).toBeNull();
+});
+
+test("ausgeschaltet oder ohne lesbares Konto: nur „Bezahlen“, kein QR-Code, nichts zum Kopieren", async () => {
+  apiMock.get.mockResolvedValue({ data: { ...DATA, payment_qr: false } });
+  renderPage();
+  expect(await screen.findByTestId("invoice-pay-d-31")).toBeInTheDocument();
+  expect(screen.queryByTestId("invoice-transfer-d-31")).toBeNull();
+  expect(screen.queryByRole("img", { name: /Zahlungs-QR-Code/ })).toBeNull();
+});
+
+test("„Kopieren“ legt den Wert ohne Leerzeichen ab und meldet es – sichtbar und für Screenreader", async () => {
+  const user = userEvent.setup();
+  const writeText = vi.spyOn(navigator.clipboard, "writeText");
+  apiMock.get.mockResolvedValue({ data: WITH_QR });
+  renderPage();
+  const button = await screen.findByRole("button", { name: "IBAN kopieren" });
+  await user.click(button);
+  expect(writeText).toHaveBeenCalledWith("AT611904300234573201");
+  expect(button).toHaveTextContent("Kopiert");
+  expect(screen.getByTestId("invoice-copy-status-d-31")).toHaveTextContent("IBAN kopiert");
+  await user.click(screen.getByRole("button", { name: "Betrag kopieren" }));
+  expect(writeText).toHaveBeenLastCalledWith("60,00");
+});
+
+test("geht Kopieren nicht, sagt die Seite es", async () => {
+  const user = userEvent.setup();
+  vi.spyOn(navigator.clipboard, "writeText").mockRejectedValue(new Error("nein"));
+  apiMock.get.mockResolvedValue({ data: WITH_QR });
+  renderPage();
+  await user.click(await screen.findByRole("button", { name: "Zahlungsreferenz kopieren" }));
+  await waitFor(() => expect(toastMock.error).toHaveBeenCalledWith("Kopieren hat nicht geklappt – bitte den Wert markieren und kopieren."));
+});
+
+test("am Handy ist der QR-Code aufklappbar (zum Scannen mit einem zweiten Gerät)", async () => {
+  const user = userEvent.setup();
+  apiMock.get.mockResolvedValue({ data: WITH_QR });
+  renderPage();
+  const toggle = await screen.findByTestId("invoice-qr-toggle-d-31");
+  expect(toggle).toHaveAttribute("aria-expanded", "false");
+  const panel = document.getElementById(toggle.getAttribute("aria-controls"));
+  expect(panel.className).toMatch(/(^|\s)hidden(\s|$)/);
+  await user.click(toggle);
+  expect(toggle).toHaveAttribute("aria-expanded", "true");
+  expect(panel.className).not.toMatch(/(^|\s)hidden(\s|$)/);
+});
+
 test("ein unbekannter Beleg im Link öffnet nichts – die Liste steht wie immer da", async () => {
   render(<MemoryRouter initialEntries={["/account/invoices?invoice=d-999"]}><MyInvoicesPage /></MemoryRouter>);
   expect(await screen.findByTestId("invoice-d-31")).toBeInTheDocument();

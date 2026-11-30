@@ -460,6 +460,13 @@ class DolibarrClient:
     async def bank_accounts(self) -> list[dict] | None:
         return await self._rows("/bankaccounts", {"sortfield": "t.rowid", "sortorder": "ASC", "limit": 100})
 
+    async def bank_account(self, account_id: int) -> dict:
+        """Ein Bankkonto mit Kontoinhaber, IBAN und BIC (#1244) - nur lesen, Recht „Bankkonten einsehen“."""
+        data = await self._get(f"/bankaccounts/{int(account_id)}")
+        if not isinstance(data, dict) or "id" not in data:
+            raise DolibarrError("invalid_response", 200)
+        return data
+
     async def validate_invoice(self, invoice_id: int) -> dict:
         data = await self._send("POST", f"/invoices/{int(invoice_id)}/validate", {"idwarehouse": 0, "notrigger": 0})
         return data if isinstance(data, dict) else {}

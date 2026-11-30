@@ -32,6 +32,7 @@ from urllib.parse import urlsplit
 
 from database import get_db
 from models import now_utc
+from services import payment_qr
 from services.dolibarr_billing import booking_facts, pdf_done, pdf_lang, source_label
 from services.dolibarr_client import DolibarrClient, DolibarrError, PAGE_LIMIT, load_settings, write_capable
 from services.dolibarr_identity import binding_for
@@ -88,6 +89,8 @@ def view_invoice(raw: dict, settings: dict) -> dict:
         "status_label": STATUS_LABELS.get(status, status),
         "overdue": bool(raw.get("overdue")),
         "is_fee": bool(raw.get("fee")),
+        # Währung des Belegs (#1244): den Zahlungs-QR-Code gibt es nur für Euro.
+        "currency": str(raw.get("currency") or "EUR").upper()[:3],
         # Der Link selbst bleibt am Server; die Oberfläche fragt ihn im Moment des Klicks ab.
         "can_pay": payable,
     }
@@ -134,6 +137,7 @@ def view_core_invoice(raw: dict, settings: dict, today: str | None = None) -> di
         "total": float(total) if total not in (None, "") else None,
         "remaining": float(remaining) if remaining not in (None, "") else (0.0 if paid else None),
         "status": status, "overdue": status == "overdue", "payment_url": "", "fee": False,
+        "currency": raw.get("multicurrency_code") or "EUR",
     }
     return view_invoice(row, settings)
 
@@ -240,7 +244,8 @@ async def list_invoices(user: dict, db=None) -> dict:
     """Alle eigenen Belege, neueste zuerst: die des Mitglieds über das Vereinsmodul, dazu die
     Einzelbelege eigener Vorgänge (#320). Ohne Zuordnung und ohne Vorgang: `connected: False`."""
     db = db if db is not None else get_db()
-    empty = {"connected": False, "available": True, "invoices": [], "summary": summarize([]), "currency": "EUR", "member": False, "sources": {}}
+    empty = {"connected": False, "available": True, "invoices": [], "summary": summarize([]), "currency": "EUR", "member": False, "sources": {},
+             "payment_qr": False}
     try:
         settings, member_id, who = await _access(db, user)
     except InvoiceAccessError:
@@ -275,6 +280,8 @@ async def list_invoices(user: dict, db=None) -> dict:
             "connected": True, "available": False, "reason": exc.kind, "reason_text": exc.text,
             "as_of": cached.get("as_of"), "invoices": invoices, "summary": summarize(invoices), "currency": "EUR",
             "member": member_id is not None or who is not None, "sources": _sources(invoices),
+            # Überweisungsangaben (#1244) nur gegen einen frischen Stand - wie „Bezahlen“.
+            "payment_qr": False,
         }
     invoices = _sorted(_with_context(invoices, context))
     now = now_utc()
@@ -283,8 +290,14 @@ async def list_invoices(user: dict, db=None) -> dict:
         {"$set": {"user_id": user["id"], "as_of": now.isoformat(), "invoices": invoices, "expires_at": now + timedelta(days=CACHE_DAYS)}},
         upsert=True,
     )
+    # Zahlungs-QR-Code (#1244): Überweisungsangaben je offenem Beleg - erst nach dem Zwischenspeichern dazu, damit keine
+    # Bankdaten in der Datenbank landen. Ohne lesbares Konto bleibt es bei „Bezahlen“; die Liste steht trotzdem.
+    account = await payment_qr.club_account(settings, client)
+    if account["ok"]:
+        invoices = payment_qr.with_transfers(invoices, account)
     return {"connected": True, "available": True, "as_of": now.isoformat(), "invoices": invoices,
-            "summary": summarize(invoices), "currency": "EUR", "member": member_id is not None or who is not None, "sources": _sources(invoices)}
+            "summary": summarize(invoices), "currency": "EUR", "member": member_id is not None or who is not None, "sources": _sources(invoices),
+            "payment_qr": bool(account["ok"])}
 
 
 async def invoice_pdf(user: dict, key: str, db=None) -> dict:
