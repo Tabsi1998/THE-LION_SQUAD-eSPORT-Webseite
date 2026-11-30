@@ -39,6 +39,7 @@ jobs:
     outputs:
       backend: ${{ steps.areas.outputs.backend }}
       frontend: ${{ steps.areas.outputs.frontend }}
+      frontend_unit: ${{ steps.areas.outputs.frontend_unit }}
       mobile: ${{ steps.areas.outputs.mobile }}
       container: ${{ steps.areas.outputs.container }}
       prueftor: ${{ steps.areas.outputs.prueftor }}
@@ -369,7 +370,8 @@ jobs:
     # (#2054); jeder schreibt einen Blob-Bericht samt Coverage, "Frontend-Coverage" legt sie zum Gesamtbericht zusammen.
     name: Frontend-Unit-Tests (${{ matrix.shard }}/2)
     needs: changes
-    if: needs.changes.outputs.frontend == 'true'
+    # Auch für Dateien aus App und Backend, die Vitest-Tests lesen (Bereich frontend_unit, #2668).
+    if: needs.changes.outputs.frontend == 'true' || needs.changes.outputs.frontend_unit == 'true'
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     strategy:

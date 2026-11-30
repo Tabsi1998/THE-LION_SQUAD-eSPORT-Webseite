@@ -20,7 +20,9 @@ import sys
 
 # ``prueftor`` (#2556): nur der Job „Prüftor“. Jede Frontend-Änderung startet ihn ohnehin über ``frontend``; der eigene
 # Bereich gilt für Dateien, die nur das Tor liest.
-AREAS = ("backend", "frontend", "mobile", "container", "prueftor")
+# ``frontend_unit`` (#2668): nur „Frontend-Unit-Tests“ und „Frontend-Coverage“, für Dateien anderer Bereiche, die
+# Vitest-Tests lesen (WEB_UNIT_READS) - ohne Browser-Tests, Bau und Tor.
+AREAS = ("backend", "frontend", "frontend_unit", "mobile", "container", "prueftor")
 
 BADGE_ART = "frontend/src/components/achievements/motifs/"
 BADGE_ART_FILES = {"frontend/src/components/achievements/badgeArt.jsx", "frontend/src/components/achievements/materials.js"}
@@ -39,6 +41,35 @@ MARKDOWN_READERS = {
     "frontend/PERFORMANCE_BUDGETS.md": {"prueftor"},
     "docs/BETRIEB.md": {"backend"},
 }
+
+# Querverweise (#2668): Tests eines Bereichs lesen Dateien eines anderen, damit beide Seiten gleich bleiben. Ändert
+# sich so eine Datei, läuft auch der lesende Bereich. Ein Wächter (test_ci_changed_areas_unit.py) sucht die Pfade in
+# den Tests und meldet neue, die hier fehlen.
+# Backend-Tests (pytest) lesen aus dem Web und der App:
+BACKEND_READS_PREFIXES = (
+    "frontend/public/assets/flags/",  # test_flag_files_unit.py, test_round_countries_unit.py
+    "frontend/public/assets/brand/",  # pdf_service.py und brand_favicon.py laden das Logo daraus
+    "frontend/public/.well-known/",  # test_passkeys_mobile_unit.py
+)
+BACKEND_READS = {
+    "frontend/src/App.jsx", "frontend/src/lib/meinBereich.js", "frontend/src/pages/public/ContactPage.jsx",  # Seiten
+    "frontend/src/components/tls/AchievementIcon.jsx", "frontend/src/lib/tournamentLabels.js",
+    "frontend/src/index.css", "frontend/playwright.config.js",
+    "frontend/Dockerfile", "frontend/.dockerignore", "frontend/csp-connect-origins.sh",  # test_csp_connect_origins
+    "mobile/src/notifications/channels.ts",  # test_push_channels_unit.py
+}
+# Vitest-Tests des Webs lesen aus App und Backend:
+WEB_UNIT_READS = {
+    "mobile/src/theme.ts", "mobile/src/components/ImagePickField.tsx", "mobile/src/components/LionArt.tsx",
+    "backend/models.py", "backend/services/round_labels.py", "backend/services/levels.py",
+    "backend/services/public_phase.py",
+}
+# Jest-Tests und Abgleich-Skripte der App lesen aus dem Web (dazu Abzeichen-Kunst, Fälle und FAQ unten):
+APP_READS = {
+    "frontend/src/lib/motion.js", "frontend/src/lib/eventCompanions.js", "frontend/src/lib/meinBereich.js",
+    "frontend/src/styles/system.css",
+}
+APP_READS_PREFIXES = ("frontend/e2e/fixtures/",)  # Turnierbäume (ffaGenerated.json, bracketLines.json …)
 
 # Dateien, die keinen Job brauchen. Der Geheimnis-Scan läuft trotzdem.
 NO_JOB = {".gitignore", "LICENSE", ".editorconfig"}
@@ -70,14 +101,26 @@ def areas_for(path: str) -> set[str]:
     # Material, prüft der App-Job, ob die erzeugten Daten der App noch passen.
     if path.startswith(BADGE_ART) or path in BADGE_ART_FILES:
         hits.add("mobile")
-    # Gemeinsame Testfälle von Website und App (*.cases.json in frontend/src/lib, etwa #1132, #1140): beide Jobs lesen
-    # sie, eine Änderung prüft deshalb auch die App.
-    if path.startswith(SHARED_CASES) and path.endswith(".cases.json"):
+    # Gemeinsame Daten und Testfälle in frontend/src/lib (*.cases.json, bracketSections.json, countries.json,
+    # staffRoleRights.json …, etwa #1132, #1140): Web, App und Server lesen sie, eine Änderung prüft alle drei.
+    # *.cases.json an anderer Stelle (seasons/stillness.cases.json) liest die App.
+    if path.startswith(SHARED_CASES) and path.endswith(".json"):
+        hits |= {"backend", "mobile"}
+    if path.startswith("frontend/src/") and path.endswith(".cases.json"):
+        hits.add("mobile")
+    # Querverweise (#2668), siehe oben.
+    if path in BACKEND_READS or path.startswith(BACKEND_READS_PREFIXES) or path.startswith(BADGE_ART) \
+            or path == "frontend/src/components/achievements/badgeArt.jsx":
+        hits.add("backend")
+    if path in WEB_UNIT_READS:
+        hits.add("frontend_unit")
+    if path in APP_READS or path.startswith(APP_READS_PREFIXES):
         hits.add("mobile")
     # Die App bündelt die öffentliche FAQ als Kopie und übernimmt die Sichtbarkeitsregeln aus index.js (#2449):
     # ändert sich das im Web, prüft der App-Job den Abgleich. Danach im Ordner mobile: node scripts/sync-faq.js
+    # Der Server liest dieselben Dateien (test_faq_visibility_flow.py, test_help_topics.py).
     if path.startswith(WEB_FAQ) and (path.endswith(".json") or path == WEB_FAQ + "index.js"):
-        hits.add("mobile")
+        hits |= {"backend", "mobile"}
     if (path.startswith(("backend/", "frontend/")) or compose or env_example
             or name.startswith("Dockerfile") or name == ".dockerignore"
             or path in {"scripts/staging-preflight.py", "scripts/check-web-update.py"}):

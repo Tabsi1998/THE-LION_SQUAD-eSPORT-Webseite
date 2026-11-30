@@ -1,4 +1,5 @@
 import importlib.util
+import re
 from pathlib import Path
 
 import pytest
@@ -20,19 +21,47 @@ ALL = set(areas.AREAS)
         ("frontend/src/pages/HomePage.jsx", {"frontend", "container"}),
         # test_security_hardening_unit.py liest die nginx-Konfiguration.
         ("frontend/nginx.conf", {"backend", "frontend", "container"}),
-        ("frontend/Dockerfile", {"frontend", "container"}),
+        # test_csp_connect_origins_unit.py prüft, dass das Image das CSP-Skript mitnimmt.
+        ("frontend/Dockerfile", {"backend", "frontend", "container"}),
         ("mobile/app/index.tsx", {"mobile"}),
-        # Aus der Web-Abzeichenkunst erzeugt die App ihre Motive - der App-Job prüft den Abgleich.
-        ("frontend/src/components/achievements/motifs/play.jsx", {"frontend", "mobile", "container"}),
+        # Aus der Web-Abzeichenkunst erzeugt die App ihre Motive - der App-Job prüft den Abgleich. Motive und
+        # badgeArt.jsx liest auch test_badge_art_keys.py.
+        ("frontend/src/components/achievements/motifs/play.jsx", {"backend", "frontend", "mobile", "container"}),
+        ("frontend/src/components/achievements/badgeArt.jsx", {"backend", "frontend", "mobile", "container"}),
         ("frontend/src/components/achievements/materials.js", {"frontend", "mobile", "container"}),
         ("frontend/src/components/achievements/Badge.jsx", {"frontend", "container"}),
-        # Gemeinsame Testfälle von Website und App (#1132, #1140) prüft auch der App-Job.
-        ("frontend/src/lib/matchReport.cases.json", {"frontend", "mobile", "container"}),
+        # Gemeinsame Daten und Testfälle von Website, App und Server (#1132, #1140, #2668) prüfen alle drei.
+        ("frontend/src/lib/matchReport.cases.json", {"backend", "frontend", "mobile", "container"}),
+        ("frontend/src/lib/countries.json", {"backend", "frontend", "mobile", "container"}),
+        ("frontend/src/seasons/stillness.cases.json", {"frontend", "mobile", "container"}),
         ("frontend/src/lib/matchReport.js", {"frontend", "container"}),
+        # Querverweise (#2668): Backend-Tests lesen Seiten, Stile und Bilder des Webs und die Kanäle der App ...
+        ("frontend/src/App.jsx", {"backend", "frontend", "container"}),
+        ("frontend/src/pages/public/ContactPage.jsx", {"backend", "frontend", "container"}),
+        ("frontend/src/lib/meinBereich.js", {"backend", "frontend", "mobile", "container"}),
+        ("frontend/src/index.css", {"backend", "frontend", "container"}),
+        ("frontend/csp-connect-origins.sh", {"backend", "frontend", "container"}),
+        ("frontend/public/assets/flags/at.svg", {"backend", "frontend", "container"}),
+        ("frontend/public/assets/brand/logo.png", {"backend", "frontend", "container"}),
+        ("mobile/src/notifications/channels.ts", {"backend", "mobile"}),
+        # ... Vitest-Tests lesen Farben und Bilder der App und Namen des Servers - dafür nur die Unit-Tests ...
+        ("mobile/src/theme.ts", {"frontend_unit", "mobile"}),
+        ("mobile/src/components/LionArt.tsx", {"frontend_unit", "mobile"}),
+        ("backend/models.py", {"backend", "frontend_unit", "container"}),
+        ("backend/services/round_labels.py", {"backend", "frontend_unit", "container"}),
+        # ... und Jest-Tests der App lesen Bewegung, Stile und Turnierbäume des Webs.
+        ("frontend/src/lib/motion.js", {"frontend", "mobile", "container"}),
+        ("frontend/src/styles/system.css", {"frontend", "mobile", "container"}),
+        ("frontend/e2e/fixtures/ffaGenerated.json", {"frontend", "mobile", "container"}),
+        # Reine App- und Backend-Änderungen ohne Querverweis bleiben in ihrem Bereich (Ziel von #2668).
+        ("mobile/src/screens/main/HomeScreen.tsx", {"mobile"}),
+        ("mobile/src/faq/webFaq.generated.json", {"mobile"}),
+        ("backend/services/league_table.py", {"backend", "container"}),
         # Die App bündelt die öffentliche FAQ samt Regeln (#2449) - der App-Job prüft den Abgleich.
-        ("frontend/src/hilfe/fragen.json", {"frontend", "mobile", "container"}),
-        ("frontend/src/hilfe/themen/turniere.json", {"frontend", "mobile", "container"}),
-        ("frontend/src/hilfe/index.js", {"frontend", "mobile", "container"}),
+        # Der Server liest dieselben Fragen und Themen (test_faq_visibility_flow.py, test_help_topics.py, #2668).
+        ("frontend/src/hilfe/fragen.json", {"backend", "frontend", "mobile", "container"}),
+        ("frontend/src/hilfe/themen/turniere.json", {"backend", "frontend", "mobile", "container"}),
+        ("frontend/src/hilfe/index.js", {"backend", "frontend", "mobile", "container"}),
         ("frontend/src/hilfe/FaqClip.jsx", {"frontend", "container"}),
         ("scripts/check-secrets.py", {"backend"}),
         # Beide Skripte ruft der Frontend-Job auf.
@@ -154,6 +183,67 @@ def test_markdown_starts_a_test_job_only_where_code_reads_it():
     for path in areas.MARKDOWN_READERS:
         assert (REPO / path).is_file(), path
     assert areas.areas_for("docs/LIGA.md") == set()
+
+
+# ---------------------------------------------------------------- Querverweise zwischen den Bereichen (#2668)
+
+# Relative Pfade in JS/TS-Tests: Vitest liest von frontend/ aus ("../mobile/src/theme.ts"), Jest vom Testordner aus
+# ("../../../frontend/src/lib/motion.js"). Ab dem Bereichsnamen ist der Pfad in beiden Fällen der Pfad im Repo.
+JS_CROSS_PATH = re.compile(r"(?:\.\./)+((?:frontend|mobile|backend|docs)/[\w./-]+)")
+# In Python-Tests: REPO / "frontend/src/lib/countries.json" oder parents[2] / "frontend" / "src" / "lib" / "x.json".
+PY_CROSS_PATH = re.compile(r'/\s*"(frontend|mobile|docs)((?:/[^"{}\n]+)?)"((?:\s*/\s*"[^"{}\n]+")*)')
+
+
+def _readers():
+    """(lesender Bereich, Testdatei) für alle Tests und Abgleich-Skripte, die Dateien anderer Bereiche lesen können."""
+    for path in sorted((REPO / "frontend" / "src").rglob("*.test.*")):
+        yield "frontend_unit", path
+    for path in sorted((REPO / "mobile" / "src").rglob("*.test.*")):
+        yield "mobile", path
+    for path in sorted((REPO / "mobile" / "scripts").glob("*.*js")):
+        yield "mobile", path
+    for path in sorted((REPO / "backend" / "tests").rglob("*.py")):
+        yield "backend", path
+
+
+OWN_FOLDER = {"backend": "backend/", "frontend_unit": "frontend/", "mobile": "mobile/"}
+
+
+def _cross_reads():
+    found = set()
+    for area, source in _readers():
+        text = source.read_text(encoding="utf-8")
+        if area == "backend":
+            targets = ["/".join([m.group(1) + m.group(2), *re.findall(r'"([^"]+)"', m.group(3))])
+                       for m in PY_CROSS_PATH.finditer(text)]
+        else:
+            targets = JS_CROSS_PATH.findall(text)
+        for target in targets:
+            # Nur echte Dateien: Ordner (rglob, Abgleich-Skripte) und zusammengesetzte Namen stehen oben als Fälle.
+            if (REPO / target).is_file() and not target.startswith(OWN_FOLDER[area]):
+                found.add((area, target, source.relative_to(REPO).as_posix()))
+    return sorted(found)
+
+
+def test_the_cross_read_scan_finds_the_known_references():
+    """Der Wächter unten sieht die Querverweise, die es heute gibt - sonst prüfte er nichts."""
+    reads = {(area, target) for area, target, _ in _cross_reads()}
+    assert ("frontend_unit", "mobile/src/theme.ts") in reads
+    assert ("frontend_unit", "backend/services/round_labels.py") in reads
+    assert ("mobile", "frontend/src/lib/motion.js") in reads
+    assert ("mobile", "frontend/e2e/fixtures/ffaGenerated.json") in reads
+    assert ("backend", "frontend/src/lib/raceWeekendLeagues.json") in reads
+    assert ("backend", "mobile/src/notifications/channels.ts") in reads
+    assert ("backend", "frontend/nginx.conf") in reads
+
+
+def test_every_file_a_test_reads_from_another_area_starts_that_test():
+    """Liest ein Test eine Datei eines anderen Bereichs, muss eine Änderung an ihr auch den Job des Tests starten -
+    sonst bleibt ein Bruch bis zum nächsten PR im anderen Bereich unbemerkt. Fehlt einer: BACKEND_READS,
+    WEB_UNIT_READS oder APP_READS in scripts/ci-changed-areas.py ergänzen."""
+    missing = [f"{target} (gelesen von {source}) startet {area} nicht"
+               for area, target, source in _cross_reads() if area not in areas.areas_for(target)]
+    assert missing == []
 
 
 def test_frontend_files_still_start_the_gate_through_the_frontend_area():
