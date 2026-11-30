@@ -88,7 +88,7 @@ def test_transfer_only_for_open_euro_claims():
 
 def test_account_view_from_dolibarr_fields():
     view = payment_qr.account_view({"id": 1, "label": "Giro", "owner_name": "  Verein\nTest ", "iban": "at61 1904 3002 3457 3201", "bic": "TESTAT21", "currency_code": "EUR", "clos": "0"})
-    assert view == {"ok": True, "name": "Verein Test", "iban": IBAN, "bic": "TESTAT21", "label": "Giro"}
+    assert view == {"ok": True, "id": 1, "name": "Verein Test", "iban": IBAN, "bic": "TESTAT21", "label": "Giro"}
     assert payment_qr.account_view({"id": 1, "proprio": "Alt", "iban_prefix": IBAN})["name"] == "Alt", "ältere Dolibarr-Felder"
     assert payment_qr.account_view({"id": 1, "owner_name": "x" * 90, "iban": IBAN})["name"] == "x" * 70, "Empfänger höchstens 70 Zeichen"
     assert payment_qr.account_view({"id": 1, "owner_name": "V", "iban": IBAN, "clos": "1"})["reason"] == "closed"
@@ -264,3 +264,105 @@ async def test_admin_check_reads_fresh_and_refreshes_the_short_cache(flow, fake)
     assert (await flow.get("/api/admin/finance/invoice-options")).json()["payment_qr"]["reason"] == "forbidden", "die Verwaltung liest frisch"
     flow.act_as(paula)
     assert "transfer" not in (await flow.get("/api/account/invoices")).json()["invoices"][0], "und der kurze Zwischenstand gleich mit"
+
+
+# ---------------------------------------------------------------- Korrekturrunde (Review)
+
+def test_transfer_only_when_the_invoice_names_the_chosen_account():
+    row = {"key": "d-7", "ref": "FA2609-0007", "type": "standard", "status": "open", "remaining": 12.5, "currency": "EUR"}
+    account = {**ACCOUNT, "id": 1}
+    assert payment_qr.transfer_for(row, account, invoice_account=2) is None, "anderes Konto am Beleg: kein QR, der dem PDF widerspricht"
+    assert payment_qr.transfer_for(row, account, invoice_account=1)["iban"] == IBAN
+    assert payment_qr.transfer_for(row, account, invoice_account=None)["iban"] == IBAN, "ohne Konto am Beleg gilt das gewählte"
+
+
+def test_amount_rounds_half_up_like_the_invoice():
+    row = {"key": "d-7", "ref": "FA-7", "type": "standard", "status": "open", "remaining": 2.675, "currency": "EUR"}
+    assert payment_qr.transfer_for(row, ACCOUNT)["amount"] == 2.68, "kaufmännisch gerundet, nicht binär (round(2.675, 2) == 2.67)"
+    assert payment_qr.transfer_for({**row, "remaining": 0.005}, ACCOUNT)["amount"] == 0.01
+
+
+async def own_core_invoice(flow, fake, invoice_id, **fields):
+    max_ = await flow.add_user(role="player", name=f"max{invoice_id}")
+    soc = fake.add_thirdparty(f"Max {invoice_id}", f"max{invoice_id}@lionsquad-test.at")
+    row = core_invoice(fake, invoice_id, soc["id"], ref=f"FA2611-{invoice_id:04d}", **{k: v for k, v in fields.items() if k in ("total", "remaining")})
+    row.update({k: v for k, v in fields.items() if k not in ("total", "remaining")})
+    await flow.db.billing_orders.insert_one(order(f"o{invoice_id}", max_["id"], invoice_id, registration_id=f"r{invoice_id}"))
+    flow.act_as(max_)
+    return (await flow.get("/api/account/invoices")).json()["invoices"][0]
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("fk_account, expected", [(2, False), ("2", False), (1, True), ("1", True), (None, True), ("", True), (0, True)])
+async def test_core_invoice_with_its_own_account(flow, fake, fk_account, expected):
+    await with_account(flow)
+    row = await own_core_invoice(flow, fake, 701, total=40.0, fk_account=fk_account)
+    assert ("transfer" in row) is expected
+    assert "bank_account_id" not in row and "fk_account" not in row, "die Kontonummer des Belegs bleibt am Server"
+
+
+@pytest.mark.asyncio
+async def test_core_invoice_partly_paid_transfers_the_rest(flow, fake):
+    await with_account(flow)
+    row = await own_core_invoice(flow, fake, 702, total=40.0, remaining=15.0)
+    assert row["total"] == 40.0 and row["transfer"]["amount"] == 15.0
+
+
+@pytest.mark.asyncio
+async def test_unauthorized_account_read_counts_as_missing_right_and_is_cached(flow, fake):
+    await with_account(flow)
+    fake.bank_unauthorized = True
+    await linked_person(flow, fake, "paula", 12)
+    fake.add_invoice(12, invoice(42, status="open", total=60))
+    data = (await flow.get("/api/account/invoices")).json()
+    assert data["available"] is True and data["payment_qr"] is False
+    await flow.get("/api/account/invoices")
+    assert sum(1 for path, _ in fake.calls if path == "/bankaccounts/1") == 1, "zwischengespeichert wie „kein Recht“"
+    flow.act_as(await treasurer(flow))
+    state = (await flow.get("/api/admin/finance/invoice-options")).json()["payment_qr"]
+    assert state["reason"] == "forbidden" and "Bankkonten einsehen" in state["reason_text"]
+
+
+@pytest.mark.asyncio
+async def test_account_read_does_not_retry_and_a_failure_is_cached_briefly(flow, fake, monkeypatch):
+    await with_account(flow)
+    await linked_person(flow, fake, "paula", 12)
+    fake.add_invoice(12, invoice(42, status="open", total=60))
+    fake.fail_with, fake.fail_paths = 503, {"/bankaccounts/1"}
+    first = (await flow.get("/api/account/invoices")).json()
+    assert first["available"] is True and first["payment_qr"] is False, "die Liste steht trotzdem"
+    assert sum(1 for path, _ in fake.calls if path == "/bankaccounts/1") == 1, "keine Wiederholung"
+    await flow.get("/api/account/invoices")
+    assert sum(1 for path, _ in fake.calls if path == "/bankaccounts/1") == 1, "Fehler kurz zwischengespeichert"
+    now = payment_qr.time.monotonic()
+    monkeypatch.setattr(payment_qr.time, "monotonic", lambda: now + payment_qr.FAILURE_CACHE_SECONDS + 1)
+    fake.fail_with = None
+    assert (await flow.get("/api/account/invoices")).json()["payment_qr"] is True, "danach wird neu gefragt"
+
+
+@pytest.mark.asyncio
+async def test_account_read_uses_a_short_timeout_without_retries(monkeypatch):
+    seen = {}
+
+    async def fake_request(self, method, path, **kwargs):
+        seen.update(path=path, **kwargs)
+        return {"id": 1}
+
+    monkeypatch.setattr(dolibarr_client.DolibarrClient, "_request", fake_request)
+    client = dolibarr_client.DolibarrClient.__new__(dolibarr_client.DolibarrClient)
+    await client.bank_account(1)
+    assert seen["path"] == "/bankaccounts/1" and seen["retries"] == 0 and seen["timeout"] <= 5
+
+
+@pytest.mark.asyncio
+async def test_new_account_applies_at_once(flow, fake):
+    await with_account(flow)
+    fake.bank_accounts.append({"id": 2, "ref": "SPAR", "label": "Sparkonto", "owner_name": "THE LION SQUAD Test", "iban": "DE89370400440532013000",
+                               "bic": "", "currency_code": "EUR", "clos": "0"})
+    paula = await linked_person(flow, fake, "paula", 12)
+    fake.add_invoice(12, invoice(42, status="open", total=60))
+    assert (await flow.get("/api/account/invoices")).json()["invoices"][0]["transfer"]["iban"] == IBAN
+    flow.act_as(await treasurer(flow))
+    assert (await flow.put("/api/admin/finance/invoice-details", json={"invoice_bank_account_id": 2})).status_code == 200
+    flow.act_as(paula)
+    assert (await flow.get("/api/account/invoices")).json()["invoices"][0]["transfer"]["iban"] == "DE89370400440532013000", "nicht erst nach zehn Minuten"

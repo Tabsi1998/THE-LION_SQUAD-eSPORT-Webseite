@@ -10,19 +10,25 @@ EPC-QR-Code („GiroCode“) baut der Browser daraus; die App zeigt dieselben An
 - Geht etwas nicht (Einstellung aus, kein Konto gewählt, kein Leserecht, IBAN fehlt oder ist falsch …), gibt es keinen
   Code, nur „Online bezahlen“ - und die Verwaltung liest bei den Rechnungskonditionen den Grund.
 - Nur Euro, nur ein offener Betrag zwischen 0,01 und 999.999.999,99 (die Grenzen des EPC-Formats).
+- Nennt ein Beleg ein anderes Konto als das gewählte (Kern-API ``fk_account``), gibt es keinen Code - nie ein anderes
+  Konto als auf dem PDF. Der Abruf des Kontos wartet höchstens fünf Sekunden ohne Wiederholung; ein Ausfall wird eine
+  Minute gemerkt.
 """
 from __future__ import annotations
 
 import re
 import time
+from decimal import ROUND_HALF_UP, Decimal, InvalidOperation
 
 from services.dolibarr_client import DolibarrClient, DolibarrError
 
 CACHE_SECONDS = 600
+FAILURE_CACHE_SECONDS = 60   # Dolibarr gestört: eine Minute nicht erneut fragen, die Rechnungsliste wartet sonst jedes Mal
 MAX_NAME = 70
 MAX_REFERENCE = 140
-MIN_AMOUNT = 0.01
-MAX_AMOUNT = 999_999_999.99
+MIN_AMOUNT = Decimal("0.01")
+MAX_AMOUNT = Decimal("999999999.99")
+CENT = Decimal("0.01")
 PAYABLE_STATUSES = ("open", "overdue")
 BIC_PATTERN = re.compile(r"[A-Z]{6}[A-Z0-9]{2}([A-Z0-9]{3})?")
 
@@ -96,7 +102,7 @@ def account_view(raw: dict) -> dict:
     name = _one_line(raw.get("owner_name") or raw.get("proprio"))[:MAX_NAME].strip()
     if not name:
         return {"ok": False, "reason": "no_owner"}
-    return {"ok": True, "name": name, "iban": iban, "bic": clean_bic(raw.get("bic")), "label": _one_line(raw.get("label") or raw.get("ref"))}
+    return {"ok": True, "id": _account_id(raw.get("id")), "name": name, "iban": iban, "bic": clean_bic(raw.get("bic")), "label": _one_line(raw.get("label") or raw.get("ref"))}
 
 
 async def club_account(settings: dict, client: DolibarrClient | None = None, *, fresh: bool = False) -> dict:
@@ -119,37 +125,57 @@ async def club_account(settings: dict, client: DolibarrClient | None = None, *, 
         client = client or DolibarrClient(settings)
         raw = await client.bank_account(account_id)
     except DolibarrError as exc:
-        if exc.kind not in ("forbidden", "not_found"):
-            # Ausfall: kein Code, kein Zwischenstand - beim nächsten Laden wird neu gefragt.
-            return {"ok": False, "reason": "unavailable", "reason_text": f"Dolibarr: {exc.text}"}
-        view = {"ok": False, "reason": exc.kind}
+        if exc.kind in ("forbidden", "unauthorized", "not_found"):
+            # 401 wie 403 (wie `_rows` im Client): dem Website-Benutzer fehlt das Recht auf die Konten.
+            view = {"ok": False, "reason": "not_found" if exc.kind == "not_found" else "forbidden"}
+        else:
+            # Ausfall: kein Code, kurz gemerkt - die Liste wartet nicht bei jedem Laden erneut auf Dolibarr.
+            view = {"ok": False, "reason": "unavailable", "reason_text": f"Dolibarr: {exc.text}"}
+            _cache[key] = (time.monotonic() + FAILURE_CACHE_SECONDS, view)
+            return view
     else:
         view = account_view(raw)
     _cache[key] = (time.monotonic() + CACHE_SECONDS, view)
     return view
 
 
-def transfer_for(row: dict, account: dict) -> dict | None:
-    """Die Überweisungsangaben eines Belegs: nur offen, keine Gutschrift, Euro, Betrag im EPC-Rahmen, mit Nummer."""
+def _account_id(value) -> int | None:
+    try:
+        number = int(value or 0)
+    except (TypeError, ValueError):
+        return None
+    return number if number > 0 else None
+
+
+def transfer_for(row: dict, account: dict, invoice_account=None) -> dict | None:
+    """Die Überweisungsangaben eines Belegs: nur offen, keine Gutschrift, Euro, Betrag im EPC-Rahmen, mit Nummer.
+
+    ``invoice_account`` ist das Konto, das am Beleg steht (Kern-API: ``fk_account``). Nennt der Beleg ein anderes Konto als
+    das gewählte - ein früheres oder ein in Dolibarr händisch angelegter Beleg -, gibt es keine Angaben: Der Code soll nie
+    ein anderes Konto zeigen als das PDF. Ohne Konto am Beleg (auch beim Vereinsmodul, das keins nennt) gilt das gewählte."""
     if row.get("status") not in PAYABLE_STATUSES or row.get("type") == "credit_note":
         return None
     if str(row.get("currency") or "EUR").upper() != "EUR":
         return None
+    named = _account_id(invoice_account)
+    if named and named != account.get("id"):
+        return None
     try:
-        amount = round(float(row.get("remaining")), 2)
-    except (TypeError, ValueError):
+        # Kaufmännisch auf den Cent wie auf der Rechnung - round() rundet 2.675 binär auf 2.67.
+        amount = Decimal(str(row.get("remaining"))).quantize(CENT, rounding=ROUND_HALF_UP)
+    except (InvalidOperation, ValueError):
         return None
     reference = _one_line(row.get("ref"))[:MAX_REFERENCE]
-    if not MIN_AMOUNT <= amount <= MAX_AMOUNT or not reference:
+    if not amount.is_finite() or not MIN_AMOUNT <= amount <= MAX_AMOUNT or not reference:
         return None
-    return {"name": account["name"], "iban": account["iban"], "bic": account["bic"], "amount": amount, "currency": "EUR", "reference": reference}
+    return {"name": account["name"], "iban": account["iban"], "bic": account["bic"], "amount": float(amount), "currency": "EUR", "reference": reference}
 
 
-def with_transfers(rows: list[dict], account: dict) -> list[dict]:
-    """Neue Zeilen mit ``transfer`` - die gespeicherten bleiben ohne Bankdaten."""
+def with_transfers(rows: list[dict], account: dict, invoice_accounts: dict | None = None) -> list[dict]:
+    """Neue Zeilen mit ``transfer`` - die gespeicherten bleiben ohne Bankdaten. ``invoice_accounts``: Konto je Beleg-Schlüssel."""
     out = []
     for row in rows:
-        transfer = transfer_for(row, account)
+        transfer = transfer_for(row, account, (invoice_accounts or {}).get(row.get("key")))
         out.append({**row, "transfer": transfer} if transfer else row)
     return out
 

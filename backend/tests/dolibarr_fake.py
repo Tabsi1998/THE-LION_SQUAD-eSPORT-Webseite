@@ -215,6 +215,7 @@ class FakeDolibarr:
         self.bank_accounts: list[dict] = [{"id": 1, "ref": "GIRO", "label": "Girokonto", "bank": "Raiffeisen", "owner_name": "THE LION SQUAD Test",
                                            "iban": "AT61 1904 3002 3457 3201", "bic": "TESTAT21XXX", "currency_code": "EUR", "clos": "0"}]
         self.bank_readable = True
+        self.bank_unauthorized = False
         # Vereinsdaten und Vorstand (#326) - Testwerte, keine echten Personen.
         self.organization = {
             "name": "Testverein Löwen", "register": {"kind": "ZVR", "number": "123456789"},
@@ -1020,7 +1021,9 @@ class FakeDolibarr:
             return httpx.Response(200, json=self.payment_types)
         match = re.fullmatch(r"/bankaccounts/(\d+)", path)
         if match and method == "GET":
-            # Ein Konto (#1244) - dasselbe Recht wie die Liste („Bankkonten einsehen“).
+            # Ein Konto (#1244) - dasselbe Recht wie die Liste („Bankkonten einsehen“). Manche Installationen antworten 401.
+            if self.bank_unauthorized:
+                return httpx.Response(401, json={"error": {"code": 401, "message": "Unauthorized"}})
             if not self.bank_readable:
                 return httpx.Response(403, json={"error": {"code": 403, "message": "Insufficient rights"}})
             row = next((acc for acc in self.bank_accounts if int(acc["id"]) == int(match.group(1))), None)

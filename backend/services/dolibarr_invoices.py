@@ -257,6 +257,8 @@ async def list_invoices(user: dict, db=None) -> dict:
     try:
         invoices = [view_invoice(row, settings) for row in (await _fetch_all(client, member_id, who) if (member_id is not None or who) else [])]
         seen = {parse_invoice_key(row["key"]) for row in invoices}
+        # Das Konto am Beleg (#1244): nur die Kern-API nennt es (`fk_account`); das Vereinsmodul liefert keins je Beleg.
+        invoice_accounts: dict[str, object] = {}
         for invoice_id in context:
             if invoice_id in seen:
                 continue
@@ -269,6 +271,7 @@ async def list_invoices(user: dict, db=None) -> dict:
             row = view_core_invoice(core, settings)
             if row:
                 invoices.append(row)
+                invoice_accounts[row["key"]] = core.get("fk_account")
     except DolibarrError as exc:
         cached = await db.dolibarr_invoice_cache.find_one({"user_id": user["id"]}, {"_id": 0}) or {}
         invoices = cached.get("invoices") or []
@@ -294,7 +297,7 @@ async def list_invoices(user: dict, db=None) -> dict:
     # Bankdaten in der Datenbank landen. Ohne lesbares Konto bleibt es bei „Bezahlen“; die Liste steht trotzdem.
     account = await payment_qr.club_account(settings, client)
     if account["ok"]:
-        invoices = payment_qr.with_transfers(invoices, account)
+        invoices = payment_qr.with_transfers(invoices, account, invoice_accounts)
     return {"connected": True, "available": True, "as_of": now.isoformat(), "invoices": invoices,
             "summary": summarize(invoices), "currency": "EUR", "member": member_id is not None or who is not None, "sources": _sources(invoices),
             "payment_qr": bool(account["ok"])}
