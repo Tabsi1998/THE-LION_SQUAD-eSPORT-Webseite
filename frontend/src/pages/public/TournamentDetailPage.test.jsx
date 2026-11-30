@@ -350,6 +350,11 @@ test("angemeldet im Check-in: Check-in ist die Hauptaktion, „Dein Stand“ zei
   expect(screen.getByTestId("tournament-participant-r2")).not.toHaveClass("tls-you");
   expect(screen.getByTestId("tournament-participant-r3")).not.toHaveClass("tls-you");
   expect(screen.queryByTestId("tournament-participant-me-r2")).toBeNull();
+  // Gesichter (#1330): Kopfzeile zählt Eingecheckte und Fehlende, eingecheckt heißt Häkchen statt Schild.
+  expect(screen.getByTestId("tournament-participants-summary")).toHaveTextContent("1 eingecheckt, 1 fehlt noch");
+  expect(screen.getByTestId("participant-check-r3")).toBeInTheDocument();
+  expect(screen.queryByTestId("status-checked_in")).toBeNull();
+  expect(screen.getByTestId("participant-missing-r1")).toHaveTextContent("Fehlt noch");
   expect(screen.getByTestId("tournament-format-tile")).toHaveAttribute("title", expect.stringContaining("Team"));
 });
 

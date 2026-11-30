@@ -28,15 +28,15 @@ function sourceFiles(dir) {
 }
 
 // Einsatzorte für „du“ - Rangliste (Turnier, Liga, Fast Lap, Jahreswertung), Turnierbaum und Spielplan,
-// Teilnehmerliste, Kalender, Karten in Listen und die Gesichter der Team-Seite.
+// Teilnehmerliste (seit #1330 das Raster ParticipantGrid), Kalender, Karten in Listen und die Gesichter der Team-Seite.
 const PLACES = [
   "components/tls/bracket/BracketCards.jsx",
+  "components/tls/tournament/ParticipantGrid.jsx",
   "components/tls/tournament/StandingsTable.jsx",
   "pages/public/CalendarPage.jsx",
   "pages/public/EventDetailPage.jsx",
   "pages/public/F1DetailPage.jsx",
   "pages/public/SeasonPage.jsx",
-  "pages/public/TournamentDetailPage.jsx",
   "pages/public/TournamentSchedulePage.jsx",
   "pages/public/team/TeamHeader.jsx",
 ];

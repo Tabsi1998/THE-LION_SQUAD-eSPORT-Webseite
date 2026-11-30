@@ -220,13 +220,14 @@ test.describe("Schrift-Treppe", () => {
     });
   }
 
-  // Teilnehmerliste eines Turniers bei 320 px: Das Schild „Bestätigt“ ist ein Zustands-Schild (12,5 px, normal
+  // Teilnehmerliste eines Turniers bei 320 px: Das Schild „Warteliste“ ist ein Zustands-Schild (12,5 px, normal
   // geschrieben, #1306). Kein Name wird
   // abgeschnitten und keiner endet mit „…“ (#1314): Namen wie „NeonFalke“ stehen in einer Zeile, längere brechen
   // zwischen Wörtern um („🦁“ / „Löwenherz“) - nie mitten in einem Wort, das allein in die Spalte passt.
   const TOURNAMENT = { id: "t-cup", slug: "herbst-cup", title: "Herbst-Cup 2026", status: "registration_open", start_date: "2026-12-05T13:00:00+00:00", max_participants: 16, participant_count: 8, public_phase: { state: "registration_open", label: "Anmeldung offen" } };
   const PLAYERS = ["NeonFalke", "Der unglaublich schnelle Kartfahrer", "LuckyLion", "🦁 Löwenherz", "DriftDaniel", "BoostBernd", "TurboTom", "SchnellSchnecke"];
-  const REGISTRATIONS = PLAYERS.map((name, index) => ({ id: `r${index + 1}`, display_name: name, status: "approved", seed: index + 1 }));
+  // Gesichter (#1330): Bestätigte tragen vor dem Check-in kein Schild mehr - die Warteliste schon.
+  const REGISTRATIONS = PLAYERS.map((name, index) => ({ id: `r${index + 1}`, display_name: name, status: index === 0 ? "waitlist" : "approved", seed: index + 1 }));
 
   test("Teilnehmerliste bei 320 px: Zustands-Schilder ab 12 px, kein Name abgeschnitten", async ({ page }) => {
     await page.setViewportSize({ width: 320, height: 740 });
@@ -237,7 +238,7 @@ test.describe("Schrift-Treppe", () => {
     await page.goto(`/tournaments/${TOURNAMENT.slug}`);
     const first = page.getByTestId("tournament-participant-r1");
     await expect(first).toBeVisible();
-    const badge = first.getByTestId("status-approved");
+    const badge = first.getByTestId("status-waitlist");
     expect(await badge.evaluate((node) => getComputedStyle(node).fontSize)).toBe("12.5px");
     expect(await badge.evaluate((node) => getComputedStyle(node).textTransform)).toBe("none");
     await page.evaluate(() => document.fonts.ready);
@@ -270,12 +271,17 @@ test.describe("Schrift-Treppe", () => {
       expect(facts.broken, `„${player}“ mitten im Wort gebrochen`).toEqual([]);
       if (["NeonFalke", "LuckyLion", "TurboTom"].includes(player)) expect(facts.lines, `„${player}“ in einer Zeile`).toBe(1);
     }
-    // Die Namen stehen bündig hinter dem Setzplatz - auch wenn ein langer Name umbricht.
-    const lefts = await page.evaluate((names) => names.map((name) => {
-      const node = [...document.querySelectorAll("[data-testid^='tournament-participant-r'] span")].find((span) => span.textContent === name);
-      return Math.round(node.getBoundingClientRect().left);
-    }), PLAYERS);
-    expect(Math.max(...lefts) - Math.min(...lefts), `linke Kanten der Namen: ${lefts.join(", ")}`).toBeLessThanOrEqual(1);
+    // Raster (#1330): Name und Schild bleiben in ihrer Kachel, die Kacheln im Bild - auch wenn ein langer Name umbricht.
+    const outside = await page.evaluate(() => [...document.querySelectorAll("[data-testid^='tournament-participant-r']")].flatMap((card) => {
+      const box = card.getBoundingClientRect();
+      const parts = [card.querySelector(".tls-participant__name"), card.querySelector(".tls-status-chip")].filter(Boolean);
+      const off = parts.filter((part) => {
+        const own = part.getBoundingClientRect();
+        return own.left < box.left - 0.5 || own.right > box.right + 0.5;
+      }).map((part) => `${card.dataset.testid}: ${part.textContent}`);
+      return box.left < 0 || box.right > window.innerWidth ? [...off, `${card.dataset.testid} aus dem Bild`] : off;
+    }));
+    expect(outside).toEqual([]);
     if (process.env.SHOT_DIR) await page.getByTestId("tournament-participants").screenshot({ path: `${process.env.SHOT_DIR}/teilnehmer-320.png` });
   });
 
