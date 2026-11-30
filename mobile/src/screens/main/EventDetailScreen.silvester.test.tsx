@@ -280,3 +280,12 @@ test("ohne Strichliste (älterer Server, ausgeschaltet): keine Karte", async () 
   await open({});
   expect(screen.queryByTestId("event-tally")).toBeNull();
 });
+
+test("abgesagtes Event: keine Strichliste, auch wenn der Server sie mitschickt (wie im Web)", async () => {
+  await open({
+    status: "cancelled",
+    tally: { enabled: true, status: "open", window: "open", can_mark: false, drinks: [{ id: "d1", name: "Glühwein", price_cents: 300 }], guests: [] },
+  });
+  expect(screen.getByTestId("event-cancelled")).toBeTruthy();
+  expect(screen.queryByTestId("event-tally")).toBeNull();
+});
