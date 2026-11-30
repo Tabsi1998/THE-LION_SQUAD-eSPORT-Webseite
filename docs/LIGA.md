@@ -477,7 +477,7 @@ gemeinsam, damit das Heimrecht fair bleibt.
 | Abzeichen, Momente, Rückblick, „spielte in“ im Profil | #1630, #1638 ff. (Daten liegen ab Stufe 1 in `games[].lineups`) |
 | Versioniertes Regelwerk | #1646 (Stufe 1: `rules_text`) |
 | Gastteams anderer Vereine | #1665: Konten ohne Mitgliedschaft melden sich seit B.4 an (`entry_policy`); Kennzeichen und Plakette seit B.4 „Gastteams“. Eigene Einladung nur bei Bedarf |
-| Solo-Ligen (`participant_kind="solo"`) | #1629: Grundlage (anlegen, Staffel mit Personen, Zuteilen) seit P1, Anmeldung als Spieler seit P2, siehe 12 „S.1“ und „S.2“; Spielbetrieb und Saisonende folgen |
+| Solo-Ligen (`participant_kind="solo"`) | #1629: Grundlage (anlegen, Staffel mit Personen, Zuteilen) seit P1, Anmeldung als Spieler seit P2, Kader und Berechtigung je Person samt Vorgaben für 1 gegen 1 seit P3, siehe 12 „S.1“ bis „S.3“; Freischalten des Spielbetriebs und Saisonende folgen |
 | Discord-Meldungen der Liga (Spieltag, Saisonende) | #1642 (F.7) |
 | Map-Pool je Liga N, Statistik je Map/Spieler | später |
 
@@ -618,7 +618,7 @@ F.2). Die wichtigsten Hürden:
 
 - das Spiel hängt an der Liga statt an der Season (Titelwechsel nur mit neuer Liga);
 - `participant_kind` nur `"team"`, Anmeldung und Kader setzen ein Co-Team voraus (seit #1629 P1: `solo` anlegen und Personen zuteilen,
-  der Rest folgt - Abschnitt „S.1 Solo-Liga“);
+  P2 Anmeldung als Spieler, P3 Kader und Berechtigung je Person; der Rest folgt - Abschnitte „S.1“ bis „S.3 Solo-Liga“);
 - kein Übergang von der Tabelle in eine K.-o.-Phase, Relegation ohne Wirkung;
 - Map-Pflicht und kein Remis je Partie (EA FC).
 
@@ -5497,7 +5497,7 @@ je Liga N, auch nach der ersten Staffel.
 | `leagues` | `participant_kind: "team" \| "solo"` | beim Anlegen gewählt, Vorgabe `team`. `solo` nur mit einem Spiel, das Einzelspieler erlaubt (`games.supports_solo`, ohne Feld ja), sonst 422 mit Satz. Jeder andere Wert beim Ändern: 409 „Die Teilnehmerart steht ab dem Anlegen fest …“. Ein Spielwechsel einer Solo-Liga prüft das neue Spiel genauso |
 | `games` | `supports_solo` | Schalter „Einzelspieler erlaubt“ auf der Spielseite (Reiter Allgemein, Nr. 296), Vorgabe an, ein Altspiel ohne Feld gilt als erlaubt. Ausschalten, solange eine Solo-Liga - auch archiviert - das Spiel spielt: 409 „Spiel hat Solo-Ligen: …“ (`game_routes.update_game`). Ausschalten und Solo-Liga anlegen laufen unter derselben Sperre (`mutation_lock.game_solo_resource`) - nie beides zugleich |
 | Prüfung vor der Veröffentlichung | Warnung `solo_operations_follow` | „Solo-Liga: Spielbetrieb folgt – Spiele lassen sich noch nicht austragen. …“ ganz oben, gelb hervorgehoben (Nr. 297). Hält das Veröffentlichen nicht auf; fällt mit P3 weg |
-| neue Season einer Solo-Liga | `team_size 1`, `min_squad_size 1`, `max_squad_size 1`, `lineup_min_players 1` | Vorgaben (S11), was die Leitung mitschickt, gilt. Check-in `min_present` folgt daraus (1). Teamgröße und Mindestkader sind in Season und Liga N fest 1 (422 mit Satz) |
+| neue Season einer Solo-Liga | `team_size 1`, `min_squad_size 1`, `max_squad_size 1`, `lineup_min_players 1`; seit P3 dazu `one_team_per_season false`, `new_player_wait_days 0`, `transfer_windows []` | Vorgaben (S11), was die Leitung mitschickt, gilt. Check-in `min_present` folgt daraus (1). Teamgröße, Mindestkader und (seit P3) die Mindestzahl der Liste sind in Season und Liga N fest 1 (422 mit Satz). Die Regeln für Co-Teams übergeht die Prüfung je Person ohnehin (S.3) |
 | Season einer Solo-Liga | `application_opens_at` / `…_closes_at` | seit P2 wie bei Team-Ligen (Selbstanmeldung als Spieler, S.2); in P1 gab es sie noch nicht |
 | Staffel | `team_mode: "solo"` | aus der Liga beim Anlegen, nie geändert (`STAFFEL_LOCKED_FIELDS` „Teilnahme“) |
 | Anmeldung einer Person | `user_id`, `team_id: null`, `registration_type: "solo"`, `registered_via: "league_assign"`, `source: "staff_add"`, `status: "approved"`, `identity_key "<tid>:user:<id>"` | wie jede Einzel-Anmeldung; keine Zustimmung durch das Zuteilen (wie beim Co-Team) |
@@ -5533,8 +5533,9 @@ je Liga N, auch nach der ersten Staffel.
 
 **Verwaltung:** Liga anlegen mit „Teilnehmer“ neben dem Spiel (nur bei Spielen mit Einzelspielern), danach nur lesend. Übersicht,
 Season-Kopf und Staffel zeigen die Art. Spielbetrieb: Teamgröße fest 1. Anmeldung und Kader: nur Mindestalter und „Jede Spiel-ID nur
-einmal“. Liga N ohne eigene Teamgröße und Mindestkader. Staffel-Seite: „Spieler“ statt „Co-Teams“, **Spieler zuteilen** mit Suche.
-Die volle Umstellung der Begriffe je Teilnehmerart (S12) kommt mit P3.
+einmal“, seit P3 darunter **Spieler und Spiel-IDs** (S.3). Liga N ohne eigene Teamgröße und Mindestkader. Staffel-Seite: „Spieler“ statt
+„Co-Teams“, **Spieler zuteilen** mit Suche. Die volle Umstellung der Begriffe je Teilnehmerart (S12) folgt; P3 hat die Sätze an den
+Stellen umgestellt, die es anfasst.
 
 **Gegenprobe:** Ohne `participant_kind` ist jede Liga eine Team-Liga; Vorgaben, Staffel, Zuteilen, Antworten und Anfragen der
 Verwaltung sind dort unverändert (`test_league_solo_kind_flow.py`, `test_league_solo_staffel_flow.py` mit Team- und Solo-Liga
@@ -5627,6 +5628,65 @@ Anmeldung in der Staffel bleibt wie jede Einzel-Anmeldung als Zählung. **Auskun
 
 **Nicht in P2:** Los auf mehrere Staffeln (gesperrt, S.1), Spielbetrieb (P3), Folge-Season, Startrechte, Auf- und Abstieg (P4), App
 (A9). Team-Ligen bleiben unverändert (Gegenprobe `test_a_team_league_applies_as_before_next_to_a_solo_league`).
+
+### S.3 Solo-Liga – Kader und Berechtigung je Person, Vorgaben für 1 gegen 1 (#1629, Paket P3: S8, S11)
+
+In einer Solo-Staffel ist **der Kader die Person selbst**. Dieselbe Prüfung (`league_eligibility`, B.3) gilt für Anmeldung, Aufstellung
+und Check-in - nur ohne Co-Team. Der Schalter ist `league_participants.is_solo_staffel` (Staffel) bzw. `participant_kind` der Liga
+(Season); er steht am Kader-Kontext (`RosterContext.solo`, `EligibilityContext.solo`). Ohne Solo-Staffel ändert sich nichts.
+
+| Regel | Solo-Staffel | Team-Staffel |
+| --- | --- | --- |
+| Mindest-/Höchstkader, „Ein Team je Season“ (`one_team_per_season`), Wartezeit (`new_player_wait_days`), Stichtag (`roster_deadline`, `late_squad_ids`), Transfers | gelten nicht - auch wenn die Season sie trägt (ältere Solo-Seasons, Einträge aus einem Co-Team). `rules_view(…, solo=True)` meldet sie leer bzw. aus, `lineup_mode: "auto"`, dazu `participant_kind: "solo"` | wie bisher |
+| Spiel-ID (Format, einmal je Season), Plattform, Mindestalter, Kontosperre, Sperren der Liga-Leitung (`competition_sanctions`) | gelten je Person (`status(ctx, user_id)`, ohne Co-Team) | wie bisher |
+| Zulassung (`entry_policy`) | bei der Anmeldung (S.2) | wie bisher |
+| Stichtag setzen (`PUT …/roster-settings`) | 409 „In einer Solo-Liga gibt es keinen Stichtag für neue Spieler …“; leeren geht | wie bisher |
+| Check-in `min_present` | immer 1 (`checkin_rules.rules_of`, auch bei einem gespeicherten anderen Wert); `PUT …/checkin-rules` mit einem anderen Wert: 422 `CHECKIN_SIZE_SOLO`; `GET …/checkin-rules` meldet `participant_kind: "solo"` | wie bisher, ohne das Feld |
+| Mindestzahl der Liste (`lineup_min_players`) | immer 1 (`league_games.setup`), an der Season ein anderer Wert: 422 `LIST_SIZE_SOLO` | wie bisher |
+| Spielbereit (`ready_minimum`) | 1; `open_points` ohne `shortfall` („Nur 0 von 1 …“ gibt es nicht) | wie bisher |
+
+**Aufstellung und Check-in ohne Schritt:** Ohne Angabe ist die Liste einer Seite die Person selbst (`league_games._person_or`,
+`match_flow._present_list`) - geprüft wird sie wie jede Aufstellung; eine andere Person: 422 „… nur, wer im Kader steht“. Eingetragen
+wird nur, wer spielen darf (`LeagueSetup.person_lineups`: spielberechtigt nach `id_status` und das Konto besteht noch):
+
+| Weg | Person darf spielen | Person darf nicht spielen (Alter, Spiel-ID, Plattform, Sperre, gelöschtes Konto) |
+| --- | --- | --- |
+| Meldung im Web (je Map und mit Teilnehmerliste), Check-in | eingetragen | 422 mit ihrem Grund („… kann nicht eingetragen werden – …“) |
+| Bestätigung aus der App (ohne Maps) | eingetragen (`with_people_lineups` in `_confirm_agreed_result`) | 422 mit ihrem Grund, das Ergebnis gilt nicht (Review, MUSS 1) |
+| 48-h-Automatik (`match_deadline_sweep._auto_confirm`, über `league_games.setup`) | eingetragen | Das Ergebnis gilt, die Seite bleibt ohne Liste in `lineups_missing`; Protokoll `match.lineup.person_blocked` und Nachricht „Spieler nicht spielberechtigt“ an die Leitung („Ergebnisse“, „Spiele betreuen“) - keine Bitte zum Nachtragen |
+| Eintragen der Leitung (`admin_games`, `admin_series`) | eingetragen | wie in Team-Ligen: Das Ergebnis geht, die Seite steht ohne Liste in `missing` (Review, SOLLTE 2) |
+
+Nachtragen gibt es in der Solo-Liga nicht: keine Aufgabe „Aufstellung nachtragen“ auf der Startseite (`own_match_tasks`), keine Erinnerung
+„Liste fehlt“, keine Frist danach (`sweep_overdue_lineups` übergeht Solo-Staffeln: kein `lineup_overdue_at`, keine Nachricht „Teilnehmerliste
+fehlt nach der Frist“), keine Leitstand-Aufgabe „Liste eintragen“ (`league_desk._lineups`) und kein `league.lineup_overdue`. Das Protokoll
+`match.lineup.person_blocked` steht je Spiel und Seite einmal, wie die Nachricht. Die Matchseite meldet `league.auto_lineup` und `checkin.auto_present` (`true` nur in der Solo-Staffel); das Web zeigt dann
+keine Liste zum Ankreuzen und kein „Aufstellung nachtragen“. Darf die Person gerade nicht spielen, nennt der Check-in ihren eigenen Grund
+(`person_roster_hint`) statt „Nur 0 von 1 Spieler …“.
+
+**Regelwerkstext:** `eligibility_data(…, solo=True)` (aus `build_eligibility` und den Variablen) trägt `participant_kind: "solo"`;
+`render_eligibility` nennt dann statt Co-Team je Season, Wartezeit, Stichtag und Transfers die Zeile „Kader: Jede Person spielt für sich
+…“. Für Solo-Seasons gilt die Fassung danach als geändert (neue Fassung nötig); Team-Seasons: Daten und Text wie vorher (Test).
+
+**Kaderübersicht** (`GET /api/admin/leagues/seasons/{id}/roster`): in einer Solo-Season `kind: "solo"`, je Person eine Zeile in derselben
+Form wie beim Co-Team (`squad_id: null`, `member_count 1`, `min_squad_size 1`, `short: false`, kein Hauptteam), `season.roster_deadline`
+`null`. Gezählt werden nur Einzel-Anmeldungen in Solo-Staffeln (`_season_registrations`, Merker `person`); eine Einzel-Anmeldung aus dem
+Altbestand in einer Team-Staffel nicht. Die Leitung gibt eine neue ID mit Grund frei wie beim Co-Team (`…/roster/{user}/approve`).
+Die Verwaltung zeigt **Spieler und Spiel-IDs** je Staffel, ohne Stichtag, Transfers und „Kader bearbeiten“.
+
+**Eigener Stand:** `GET /api/me/league-eligibility` nennt auch die Seasons, in denen die Person selbst in einer laufenden Solo-Staffel
+steht (`open_seasons_of_person`, `squad_id`/`squad_name` `null`); `GET /api/me/league-ids` ebenso (`season_member_ids` zählt die
+Personen). Die Erinnerung vor dem ersten Spiel (`league_open_points`) geht an die Person, ohne Kader-Übersicht.
+
+**Vorgaben aus der Teamgröße (S11)** - für **alle** Ligen, `league_service.default_list_minimum`: Eine neue Season ohne
+`lineup_min_players` bekommt `min(3, team_size)` (vorher fest 3), der Mindestkader mit Teilnehmerliste ebenso als Untergrenze
+(`max(min(3, team_size), lineup_min_players)`). Bei 4 gegen 4 (Vorgabe) und größer bleibt es bei 3 wie vorher; bei 2 gegen 2 zwei, bei
+1 gegen 1 einer. Der Check-in folgt wie bisher der Liste (`defaults_for_season`). Ebenso die Staffel einer älteren Season mit
+Teilnehmerliste, aber ohne `lineup_min_players` (`staffel_fields`). Gespeicherte Seasons ändern sich nicht. `games.default_team_size`
+belegt die Teamgröße nicht vor (Nr. 295: Team-Ligen bleiben wie heute).
+
+**Nicht in P3:** Freischalten des Spielbetriebs (Spielplan fest, Status `live`, Check-in an der Anmeldung bleiben gesperrt, S.1), Los auf
+mehrere Staffeln, Nachmeldung, Folge-Season (P4), Begriffe je Teilnehmerart in voller Breite (S12), App (A9). Tests:
+`test_league_solo_roster_flow.py` (je Regel, mit Gegenprobe der Team-Liga), `test_league_solo_rules_unit.py`.
 
 ## 13. Feature-Matrix (Stand G.3, 15.11.2026)
 

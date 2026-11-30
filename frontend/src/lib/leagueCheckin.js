@@ -40,6 +40,9 @@ export function stateText(block) {
     case "waiting":
       return `Der Check-in öffnet ${shortWhen(block.window?.opens_at)} (${rules.opens_minutes_before} Minuten vor dem Termin) und schließt ${closes}.`;
     case "open":
+      // Solo-Liga (#1629, P3): Die Person checkt sich selbst ein - nichts anzuhaken.
+      if (own?.checked_in && block.auto_present) return `Du bist eingecheckt – jetzt fehlt noch ${other?.name || "die Gegenseite"}.`;
+      if (own && block.auto_present) return `Tipp auf „Einchecken“, sobald du da bist – bis ${closes}.`;
       if (own?.checked_in) return `Ihr seid eingecheckt – jetzt fehlt noch ${other?.name || "die Gegenseite"}. Bis ${closes} könnt ihr Anwesende ergänzen.`;
       if (own) return `Hakt an, wer da ist (mindestens ${rules.min_present}), und tippt auf „Einchecken“ – bis ${closes}.`;
       return `Beide Seiten checken bis ${closes} ein.`;
@@ -102,14 +105,17 @@ export function sideStatusText(side) {
 }
 
 /** Die Regeln der Season als kurze Sätze. */
-export function rulesSentences(rules) {
+export function rulesSentences(rules, { solo = false } = {}) {
   if (!rules) return [];
   return [
     `Der Check-in öffnet ${rules.opens_minutes_before} Minuten vor dem Termin und schließt ${rules.closes_minutes_after} Minuten danach.`,
-    `Mindestens ${rules.min_present} Spieler aus dem Kader müssen da und spielberechtigt sein – ergänzen geht bis zum Schluss.`,
+    // Solo-Liga (#1629, P3): Jede Seite ist eine Person - sie checkt selbst ein und muss spielberechtigt sein.
+    solo ? "Jede Person checkt sich selbst ein und muss spielberechtigt sein."
+      : `Mindestens ${rules.min_present} Spieler aus dem Kader müssen da und spielberechtigt sein – ergänzen geht bis zum Schluss.`,
     "Sobald beide Seiten eingecheckt sind, kann Map 1 beginnen – auch vor dem Termin. Verspätung zählt nur beim Check-in.",
     "Fehlt eine Seite nach dem Fenster, entscheidet die Liga-Leitung. Gewertet wird nie automatisch.",
-    "Hat ein Team einer neuen Regelversion nicht zugestimmt, geht für dieses Team kein Check-in und kein Start.",
+    solo ? "Hat jemand einer neuen Regelversion nicht zugestimmt, geht für diese Person kein Check-in und kein Start."
+      : "Hat ein Team einer neuen Regelversion nicht zugestimmt, geht für dieses Team kein Check-in und kein Start.",
   ];
 }
 

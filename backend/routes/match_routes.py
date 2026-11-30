@@ -1924,6 +1924,11 @@ async def _confirm_agreed_result(db, stored: dict, league, agreed: list[dict], *
     final_lineups = None
     if league and league.is_series and final_games is not None:
         final_lineups, missing = league_games.consensus_lineups(reports, league.reg_ids)
+    if league and league.solo and final_games is not None:
+        # Solo (#1629, P3, S8): Fehlt einer Seite die Aufstellung (Bestätigung aus der App), ist es die Person selbst - nur, wenn sie
+        # spielen darf (``person_lineups``); sonst bleibt die Seite in ``missing`` und die Leitung hört davon (``tell_missing_lineups``).
+        final_games, final_lineups, missing = league_games.with_people_lineups(league.person_lineups(), final_games, final_lineups,
+                                                                               league.reg_ids)
     if league and final_games is not None and stored.get("incidents"):
         # Vorfälle (D.5): je Position genau eine geltende Austragung - wiederholt, zugesprochen oder nicht gezählt.
         final_games, agreed = await league_incidents.finalize(db, stored, final_games, agreed)

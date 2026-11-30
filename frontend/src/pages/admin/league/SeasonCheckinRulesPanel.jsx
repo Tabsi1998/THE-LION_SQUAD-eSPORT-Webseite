@@ -6,6 +6,7 @@ import { toast } from "sonner";
 import { FormGrid, FormSection } from "@/components/tls/AdminForm";
 import { TextField } from "@/components/tls/FormFields";
 import { api, formatApiError } from "@/lib/api";
+import { SOLO_CHECKIN_ONE } from "@/lib/leagueParticipants";
 
 const NUMBERS = ["opens_minutes_before", "closes_minutes_after", "min_present", "remind_minutes_before_close", "open_points_remind_hours"];
 
@@ -39,11 +40,12 @@ export function SeasonCheckinRulesPanel({ seasonId }) {
     return error ? <p className="tls-type-small text-warn" role="alert" data-testid="checkin-rules-error">{error}</p> : null;
   }
   const set = (key, value) => setForm((current) => ({ ...current, [key]: value }));
+  const solo = state?.participant_kind === "solo";
   const save = async () => {
     setSaving(true);
     setError("");
     try {
-      const { data } = await api.put(`/admin/leagues/seasons/${seasonId}/checkin-rules`, checkinRulesPayload(form));
+      const { data } = await api.put(`/admin/leagues/seasons/${seasonId}/checkin-rules`, checkinRulesPayload(solo ? { ...form, min_present: 1 } : form));
       setState(data);
       setForm({ ...data.checkin_rules });
       toast.success(data.staffeln_updated ? `Check-in gespeichert – gilt jetzt in ${data.staffeln_updated} Staffel${data.staffeln_updated === 1 ? "" : "n"}.` : "Check-in gespeichert.");
@@ -67,8 +69,9 @@ export function SeasonCheckinRulesPanel({ seasonId }) {
           onChange={(value) => set("opens_minutes_before", value)} hint="Nr. 19: Vorgabe 15" testId="checkin-rules-opens" />
         <TextField label="Schließt (Minuten nach dem Termin)" type="number" min={0} max={240} value={form.closes_minutes_after}
           onChange={(value) => set("closes_minutes_after", value)} hint="danach entscheidet die Leitung" testId="checkin-rules-closes" />
-        <TextField label="Mindestens Anwesende je Seite" type="number" min={1} max={50} value={form.min_present}
-          onChange={(value) => set("min_present", value)} hint="Nr. 46: nur Kader, nur spielberechtigt; Vorgabe aus Teilnehmerliste oder Teamgröße − 1" testId="checkin-rules-min" />
+        {/* Solo-Liga (#1629, P3): Die Person checkt selbst ein - das Feld bleibt sichtbar, damit klar ist, was gilt. */}
+        <TextField label="Mindestens Anwesende je Seite" type="number" min={1} max={50} value={solo ? 1 : form.min_present} disabled={solo}
+          onChange={(value) => set("min_present", value)} hint={solo ? SOLO_CHECKIN_ONE : "Nr. 46: nur Kader, nur spielberechtigt; Vorgabe aus Teilnehmerliste oder Teamgröße − 1"} testId="checkin-rules-min" />
         <TextField label="Erinnerung vor Schluss (Minuten)" type="number" min={0} max={60} value={form.remind_minutes_before_close}
           onChange={(value) => set("remind_minutes_before_close", value)} hint="0 = keine zweite Erinnerung" testId="checkin-rules-remind" />
         {/* #2313: Fehlende Angaben halten die Anmeldung nicht auf - vor dem ersten Spiel erinnert die Seite Spieler und Captain. */}
