@@ -65,6 +65,20 @@ test("sucht nach Name, zeigt Gründe und Hinweise, teilt die gewählte Person zu
   expect(screen.queryByTestId("person-assign-dialog")).not.toBeInTheDocument();
 });
 
+test("Liga-Regeln (#2539): braucht die Person einen Grund, steht der Satz da und „Zuteilen“ geht erst mit Grund", async () => {
+  const rule = "Neue Spieler starten in der untersten Liga (Liga 2). Eine Staffel einer höheren Liga geht nur mit Grund (mindestens 5 Zeichen).";
+  apiMock.get.mockResolvedValue({ data: { ...PEOPLE, people: [{ ...PEOPLE.people[1], reason_needed: rule }] } });
+  apiMock.post.mockResolvedValue({ data: { registration: { id: "r1" } } });
+  render(<PersonAssignDialog tournament={TOURNAMENT} onAssigned={vi.fn()} />);
+  await openAndSearch();
+  expect(screen.getByTestId("person-assign-rule-u2")).toHaveTextContent(rule);
+  fireEvent.click(screen.getByTestId("person-assign-person-u2"));
+  expect(screen.getByTestId("person-assign-confirm")).toBeDisabled();
+  fireEvent.change(screen.getByTestId("person-assign-deviation"), { target: { value: "Sieger der Vorrunde" } });
+  fireEvent.click(screen.getByTestId("person-assign-confirm"));
+  await waitFor(() => expect(apiMock.post).toHaveBeenCalledWith("/tournaments/duell-a/squad-registrations", { user_id: "u2", deviation_reason: "Sieger der Vorrunde" }));
+});
+
 test("ein Fehler des Servers steht im Dialog, die Suche läuft neu", async () => {
   apiMock.post.mockRejectedValue({ response: { data: { detail: "Die Staffel ist voll (8 von 8 Plätzen)." } } });
   render(<PersonAssignDialog tournament={TOURNAMENT} />);

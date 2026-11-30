@@ -1485,9 +1485,16 @@ async def list_squad_candidates(tid: str, q: str | None = None, me: dict = Depen
         raise HTTPException(status_code=404, detail="Turnier nicht gefunden")
     if league_participants.is_solo_staffel(tournament):
         try:
-            return await squad_registration.person_candidates(db, tournament, q, me)
+            out = await squad_registration.person_candidates(db, tournament, q, me)
         except squad_registration.SquadAssignError as refusal:
             raise HTTPException(status_code=refusal.status_code, detail=refusal.detail)
+        # Dieselben Liga-Regeln für Personen (#2539, Nr. 226 sinngemäß): neue Spieler zuerst in die unterste Liga N.
+        people = out.get("people") or []
+        rules = await league_applications.admin_way_rules(db, tournament, [], user_ids=[row["id"] for row in people if row.get("id")])
+        for row in people:
+            if row.get("id") in rules:
+                row["reason_needed"] = rules[row["id"]]
+        return out
     if not squad_registration.is_league_tournament(tournament):
         raise HTTPException(status_code=400, detail="Co-Teams teilt die Turnierleitung nur Team-Turnieren im Format Liga zu.")
     out = await squad_registration.candidates(db, tournament)
@@ -1558,7 +1565,7 @@ async def assign_squad(tid: str, body: SquadAssignBody, me: dict = Depends(requi
     if problem:
         raise HTTPException(status_code=400, detail=problem)
     if league_participants.is_solo_staffel(tournament):
-        return await _assign_person(db, tournament, body.user_id, me, body.conflict_reason)
+        return await _assign_person(db, tournament, body.user_id, me, body.conflict_reason, deviation_reason=body.deviation_reason)
     # Staffeln derselben Season teilen dasselbe Co-Team nie gleichzeitig zu: Sperre je Season (die Turnier-Sperre
     # hält nur diese Staffel), dazu der eindeutige Index auf ``league_squad_key``.
     season_resource = squad_registration.season_lock_resource(tournament)
@@ -1593,7 +1600,8 @@ async def assign_squad(tid: str, body: SquadAssignBody, me: dict = Depends(requi
     return {"registration": reg, "auto_bracket_update": auto_bracket_update, "ids_missing": sorted(missing)}
 
 
-async def _assign_person(db, tournament: dict, user_id: str, me: dict, conflict_reason: str | None = None) -> dict:
+async def _assign_person(db, tournament: dict, user_id: str, me: dict, conflict_reason: str | None = None, *,
+                         deviation_reason: str | None = None) -> dict:
     """Eine Person in die Solo-Staffel (#1629, P1): dieselbe Season-Sperre, dieselben Folgen wie beim Co-Team - Vorschau neu mischen,
     Nachricht an die Person, Spiel-ID für die Season festhalten. Anträge gibt es für Personen noch nicht (P2). Sich selbst teilt die
     Leitung nicht zu - wie bei der eigenen Anmeldung (#2245) nur der Superadmin als Notausnahme mit Grund."""
@@ -1611,14 +1619,21 @@ async def _assign_person(db, tournament: dict, user_id: str, me: dict, conflict_
             # Sonderweg (#1629, P2, wie #2205): Liegt ein offener Antrag der Person vor, gilt er damit als angenommen - über die eigene
             # Anmeldung entscheidet eine andere Person (#2245). Unter der Season-Sperre, wie beim Co-Team.
             linked = await league_applications.admin_assignment_conflict(db, tournament, None, me, conflict_reason, user_id=user_id)
+            # Dieselben Liga-Regeln wie beim Co-Team (#2539, Nr. 226 sinngemäß): neue Spieler über der untersten Liga N nur mit Grund.
+            try:
+                deviation = await league_applications.admin_way_deviation(db, tournament, None, deviation_reason, user_id=user_id)
+            except LeagueProblem as problem:
+                raise HTTPException(status_code=problem.status, detail=problem.message) from None
             reg = await _insert_person_registration(db, tournament, user_id, me)
             await league_applications.link_admin_assignment(db, tournament, reg, me, linked or override)
+            await league_applications.set_admin_way_deviation(db, reg, deviation)
     except MutationLockBusy:
         raise HTTPException(status_code=409, detail=TOURNAMENT_BUSY_DETAIL)
     reg.pop("_id", None)
     reg.pop("identity_key", None)
     await _audit_tournament_action(db, "league.player.assign", me.get("id"), tid, {
         "registration_id": reg["id"], "user_id": reg["user_id"], "display_name": reg.get("display_name"),
+        **({"deviation_reason": deviation} if deviation else {}),
     })
     if override:
         await record_override(db, me, action="league.player.assign", target_id=tid, reason=override, registration_id=reg["id"],

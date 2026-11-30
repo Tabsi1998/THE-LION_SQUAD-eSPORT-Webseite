@@ -1228,31 +1228,43 @@ async def _season_of_staffel(db, tournament: dict) -> dict | None:
     return await db.league_seasons.find_one({"id": season_id}, {"_id": 0}) if season_id else None
 
 
-async def admin_way_deviation(db, tournament: dict, squad_id: str | None, reason: str | None) -> str | None:
+def _admin_way_stub(user_id: str | None) -> dict:
+    """Ein Teilnehmer ohne offenen Antrag gilt als neu - in der Solo-Liga (#1629) als Person, damit der Satz vom Spieler spricht."""
+    return {"user_id": user_id, "squad_id": None} if user_id else {}
+
+
+async def admin_way_deviation(db, tournament: dict, squad_id: str | None, reason: str | None, *, user_id: str | None = None) -> str | None:
     """Sonderweg (#2539, Nr. 226): Das Zuteilen der Staffel-Seite prüft dieselben Liga-Regeln wie Eingang und Los - ein übernommenes
-    Co-Team in eine andere Liga N, ein neues (mit offenem Antrag oder ganz ohne) über der untersten Liga N nur mit Grund. 422 mit dem
-    Satz, sonst der Grund (oder ``None``). Aufrufer halten die Season-Sperre."""
+    Co-Team in eine andere Liga N, ein neues (mit offenem Antrag oder ganz ohne) über der untersten Liga N nur mit Grund. In einer
+    Solo-Staffel gilt dasselbe für die Person (``user_id``, „Spieler zuteilen“). 422 mit dem Satz, sonst der Grund (oder ``None``).
+    Aufrufer halten die Season-Sperre."""
     season = await _season_of_staffel(db, tournament)
-    if not season or not squad_id:
+    entry = squad_id or league_participants.person_entry(user_id)
+    if not season or not entry:
         return None
-    application = await _open_for_admin_way(db, tournament, squad_id) or {}
+    application = await _open_for_admin_way(db, tournament, entry) or _admin_way_stub(None if squad_id else user_id)
     return await division_deviation(db, season, application, tournament, reason)
 
 
-async def admin_way_rules(db, tournament: dict, squad_ids: list[str]) -> dict[str, str]:
-    """Für den Dialog „Co-Team zuteilen“ (#2539): je Co-Team der Satz, wenn es in diese Staffel nur mit Grund darf - die anderen fehlen."""
+async def admin_way_rules(db, tournament: dict, squad_ids: list[str], *, user_ids: list[str] | None = None) -> dict[str, str]:
+    """Für die Dialoge „Co-Team zuteilen“ bzw. „Spieler zuteilen“ (#2539): je Co-Team (oder Person, ``user_ids``) der Satz, wenn es in
+    diese Staffel nur mit Grund darf - die anderen fehlen. Schlüssel ist die Kennung des Co-Teams bzw. der Person."""
     season = await _season_of_staffel(db, tournament)
-    if not season or not squad_ids:
+    keys = {key: key for key in squad_ids or []}
+    keys.update({key: league_participants.person_entry(key) for key in user_ids or []})
+    if not season or not keys:
         return {}
     season_id = season["id"]
-    rows = await db.league_applications.find({"active_key": {"$in": [f"{season_id}:{key}" for key in squad_ids]}}, {"_id": 0}).to_list(len(squad_ids) + 10)
-    open_ones = {row.get("squad_id"): row for row in rows if not row.get("assignment")}
+    rows = await db.league_applications.find({"active_key": {"$in": [f"{season_id}:{entry}" for entry in keys.values()]}},
+                                             {"_id": 0}).to_list(len(keys) + 10)
+    open_ones = {row["active_key"].split(":", 1)[1]: row for row in rows if row.get("active_key") and not row.get("assignment")}
     divisions = await _active_divisions(db, season_id)
     out = {}
-    for squad_id in squad_ids:
-        sentence = await division_rule(db, season, open_ones.get(squad_id) or {}, tournament, divisions=divisions)
+    for key, entry in keys.items():
+        application = open_ones.get(entry) or _admin_way_stub(key if entry != key else None)
+        sentence = await division_rule(db, season, application, tournament, divisions=divisions)
         if sentence:
-            out[squad_id] = sentence
+            out[key] = sentence
     return out
 
 

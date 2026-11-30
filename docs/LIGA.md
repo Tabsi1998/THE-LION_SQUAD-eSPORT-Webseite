@@ -1267,8 +1267,9 @@ und - wenn die Season `new_squads_lowest_division` setzt - ein neues Co-Team (mi
 aktiven Liga N nur mit `deviation_reason` (mindestens fünf Zeichen), sonst 422 mit demselben Satz wie im Eingang. Geprüft unter der
 Season-Sperre vor dem Schreiben. Der Grund steht im Protokoll `league.squad.assign` und - nimmt der Sonderweg einen Antrag an - an
 dessen Zuteilung (`assignment.deviation_reason`). `GET /api/tournaments/{id}/squad-candidates` sagt je Co-Team vorab
-`reason_needed` (der Satz), der Dialog fragt dann den Grund ab. Ohne die Einstellung (ältere Seasons) bleibt alles wie vorher. Die
-Solo-Staffel („Spieler zuteilen“) ist davon nicht berührt.
+`reason_needed` (der Satz), der Dialog fragt dann den Grund ab. Ohne die Einstellung (ältere Seasons) bleibt alles wie vorher. In
+der Solo-Staffel gilt dasselbe für „Spieler zuteilen“ (`user_id`, Schlüssel `user:<id>`): neue Spieler über der untersten Liga N
+nur mit Grund („Neue Spieler starten in der untersten Liga …“), Protokoll `league.player.assign`, `reason_needed` je Person.
 Weil das Zuteilen hier über den Antrag entscheidet, gilt die Befangenheit (siehe unten): Die befangene Person bekommt 403, bevor eine Anmeldung entsteht. `POST /api/tournaments/{tid}/squad-registrations` nimmt dafür `conflict_reason` an; der Dialog „Co-Team zuteilen“ fragt nicht danach, die Absage verweist den Superadmin in den Eingang. Ohne offenen Antrag bleibt das Zuteilen ohne Befangenheit.
 
 **Sperren:** Einreichen, Rückzug und Entscheidungen halten `league_season_resource`. Beim Zuteilen zuerst die Turnier-Sperre, dann diese. Besetzt: 409. Der Status wechselt nur mit Bedingung auf den alten Stand.

@@ -10,6 +10,8 @@ import { useModalBehavior } from "@/hooks/useModalBehavior";
 // wer nicht geht, steht mit dem Grund da und ist nicht wählbar. Alter, Plattform und Spiel-ID sind nur Hinweise.
 
 const MIN_QUERY = 2;
+// Mindestlänge des Grunds wie im Eingang (``REASON_MIN`` im Server).
+const DEVIATION_MIN = 5;
 const SEARCH_DELAY_MS = 250;
 
 function seatsText(data) {
@@ -44,6 +46,7 @@ export function PersonAssignDialog({ tournament, onAssigned, triggerClassName = 
   const [loading, setLoading] = useState(false);
   const [loadError, setLoadError] = useState("");
   const [personId, setPersonId] = useState("");
+  const [deviation, setDeviation] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
 
@@ -81,6 +84,7 @@ export function PersonAssignDialog({ tournament, onAssigned, triggerClassName = 
     setQuery("");
     setData(null);
     setPersonId("");
+    setDeviation("");
     setError("");
     setLoadError("");
     setOpen(true);
@@ -88,13 +92,17 @@ export function PersonAssignDialog({ tournament, onAssigned, triggerClassName = 
 
   const people = needle.length >= MIN_QUERY ? data?.people || [] : [];
   const person = people.find((row) => row.id === personId) || null;
+  // Liga-Regeln (#2539, wie beim Co-Team): Darf die Person nur mit Grund in diese Staffel, sagt der Server den Satz vorab.
+  const reasonText = deviation.trim().replace(/\s+/g, " ");
+  const reasonMissing = Boolean(person?.reason_needed) && reasonText.length < DEVIATION_MIN;
 
   const submit = async () => {
-    if (!person) return;
+    if (!person || reasonMissing) return;
     setBusy(true);
     setError("");
     try {
-      const { data: done } = await api.post(`/tournaments/${tournament.id}/squad-registrations`, { user_id: person.id });
+      const payload = { user_id: person.id, ...(person.reason_needed ? { deviation_reason: reasonText } : {}) };
+      const { data: done } = await api.post(`/tournaments/${tournament.id}/squad-registrations`, payload);
       toast.success(`${person.display_name} ist in der Staffel.`);
       if ((done?.ids_missing || []).length) {
         toast.warning(`${data?.id_label || "Spiel-ID"} fehlt bei ${person.display_name} – die Person hat einen Hinweis bekommen.`, { duration: 9000 });
@@ -149,7 +157,7 @@ export function PersonAssignDialog({ tournament, onAssigned, triggerClassName = 
                     const blocked = row.problems.length > 0;
                     return (
                       <label key={row.id} className={`flex min-w-0 items-start gap-3 rounded-sm border bg-[#0A0A0A] p-3 ${blocked ? "border-white/5 text-quiet" : "cursor-pointer border-white/10 hover:border-white/25"}`}>
-                        <input type="radio" name="person-assign" value={row.id} disabled={blocked} checked={personId === row.id} onChange={() => { setPersonId(row.id); setError(""); }}
+                        <input type="radio" name="person-assign" value={row.id} disabled={blocked} checked={personId === row.id} onChange={() => { setPersonId(row.id); setDeviation(""); setError(""); }}
                           className="mt-1 accent-[#29B6E8]" data-testid={`person-assign-person-${row.id}`} />
                         <span className="min-w-0 flex-1">
                           {/* Gesperrt: ruhig in der Farbe für Nebensachen, ohne zusätzliche Deckkraft - der Grund darunter bleibt gut lesbar. */}
@@ -162,11 +170,25 @@ export function PersonAssignDialog({ tournament, onAssigned, triggerClassName = 
                               {row.notes.map((text) => <span key={text} className="block break-words [overflow-wrap:anywhere]">{text}</span>)}
                             </span>
                           ) : null}
+                          {!blocked && row.reason_needed ? (
+                            <span className="mt-1 block tls-type-small text-white/60 break-words [overflow-wrap:anywhere]" id={`person-assign-rule-${row.id}`}
+                              data-testid={`person-assign-rule-${row.id}`}>{row.reason_needed}</span>
+                          ) : null}
                         </span>
                       </label>
                     );
                   })}
                 </fieldset>
+              ) : null}
+              {person?.reason_needed ? (
+                <label className="mt-3 block min-w-0">
+                  <span className="mb-1 block tls-type-small font-bold text-white/70">Grund für diese Liga</span>
+                  <textarea value={deviation} onChange={(event) => setDeviation(event.target.value)} rows={2} maxLength={500}
+                    placeholder="z. B. Sieger der Vorrunde, Absprache mit dem Spieler" data-testid="person-assign-deviation"
+                    aria-describedby={`person-assign-rule-${person.id}`}
+                    className="w-full rounded-sm border border-white/10 bg-[#0A0A0A] px-3 py-2 text-base text-white placeholder:text-white/50 focus:border-[#29B6E8]/60 focus:outline-none md:text-sm" />
+                  <span className="mt-1 block tls-type-small text-white/50">Mindestens {DEVIATION_MIN} Zeichen. Der Grund steht an der Zuteilung und im Protokoll.</span>
+                </label>
               ) : null}
               {error ? <p role="alert" data-testid="person-assign-error" className="mt-3 tls-type-small text-warn break-words">{error}</p> : null}
             </div>
@@ -175,7 +197,7 @@ export function PersonAssignDialog({ tournament, onAssigned, triggerClassName = 
               <button type="button" onClick={() => setOpen(false)} disabled={busy} className="tls-btn tls-btn--quiet min-h-[44px] rounded-sm px-4 py-2 tls-type-label">
                 Abbrechen
               </button>
-              <button type="button" onClick={submit} disabled={busy || !person} data-testid="person-assign-confirm" className="tls-btn tls-btn--primary min-h-[44px] rounded-sm px-4 py-2 tls-type-label disabled:opacity-50">
+              <button type="button" onClick={submit} disabled={busy || !person || reasonMissing} data-testid="person-assign-confirm" className="tls-btn tls-btn--primary min-h-[44px] rounded-sm px-4 py-2 tls-type-label disabled:opacity-50">
                 {busy ? "Teile zu …" : "Zuteilen"}
               </button>
             </div>

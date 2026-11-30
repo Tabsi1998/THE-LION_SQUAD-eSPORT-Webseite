@@ -190,3 +190,44 @@ async def test_with_one_league_nothing_changes(flow):
     application = await submitted(flow, w, w["teams"][0])
     ok(await decide(flow, w, application, "accept", tournament_id=w["tid"]))
     assert (await stored(flow, application))["assignment"]["tournament_id"] == w["tid"]
+
+
+# ---------------------------------------------------------------- Sonderweg „Spieler zuteilen“ der Solo-Liga (#2539, Nr. 226 sinngemäß)
+
+async def two_solo_leagues(flow) -> dict:
+    from league_solo_world import solo_application_world
+
+    w = await solo_application_world(flow, players=2)
+    flow.act_as(w["lead"])
+    w["low"] = ok(await flow.post(f"{ADMIN_LEAGUES}/seasons/{w['season']['id']}/divisions", json={}))
+    w["low_tid"] = ok(await flow.post(f"{ADMIN_LEAGUES}/divisions/{w['low']['id']}/staffeln", json={}))["tournament_id"]
+    return w
+
+
+async def assign_player(flow, w: dict, player: dict, tid: str, **body):
+    flow.act_as(w["lead"])
+    return await flow.post(f"/api/tournaments/{tid}/squad-registrations", json={"user_id": player["id"], **body})
+
+
+@pytest.mark.asyncio
+async def test_the_solo_admin_way_into_a_higher_league_needs_a_reason(flow):
+    w = await two_solo_leagues(flow)
+    player = w["players"][0]
+    bare = await assign_player(flow, w, player, w["tid"])
+    assert bare.status_code == 422 and "Neue Spieler starten in der untersten Liga (Liga 2)" in bare.json()["detail"], bare.text
+    assert await flow.db.tournament_registrations.count_documents({"tournament_id": w["tid"]}) == 0
+    ok(await assign_player(flow, w, player, w["tid"], deviation_reason=REASON))
+    log = await flow.db.audit_logs.find_one({"action": "league.player.assign"}, {"_id": 0})
+    assert log["data"]["deviation_reason"] == REASON
+    # Gegenprobe: in die unterste Liga ohne Grund.
+    ok(await assign_player(flow, w, w["players"][1], w["low_tid"]))
+
+
+@pytest.mark.asyncio
+async def test_the_solo_assign_dialog_says_beforehand_which_staffel_needs_a_reason(flow):
+    w = await two_solo_leagues(flow)
+    flow.act_as(w["lead"])
+    high = ok(await flow.get(f"/api/tournaments/{w['tid']}/squad-candidates", params={"q": "Duellant"}))
+    low = ok(await flow.get(f"/api/tournaments/{w['low_tid']}/squad-candidates", params={"q": "Duellant"}))
+    assert high["people"] and all("untersten Liga (Liga 2)" in (row.get("reason_needed") or "") for row in high["people"])
+    assert low["people"] and not any(row.get("reason_needed") for row in low["people"])

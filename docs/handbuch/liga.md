@@ -763,7 +763,9 @@ Check-in und bei der Aufstellung:
 **Spieler zuteilen:**
 
 1. Season-Seite, Reiter **Ligen und Staffeln** → bei der Staffel **Staffel öffnen** → Reiter **Teilnehmer**.
-2. **Spieler zuteilen** → Namen oder Benutzernamen eintippen (ab zwei Zeichen) → die Person wählen → **Zuteilen**.
+2. **Spieler zuteilen** → Namen oder Benutzernamen eintippen (ab zwei Zeichen) → die Person wählen → **Zuteilen**. Neue Spieler
+   gehören in die unterste Liga (wenn die Season das so einstellt). Für eine höhere Liga fragt der Dialog den **Grund für diese
+   Liga** ab (mindestens fünf Zeichen), wie beim Co-Team (2.5).
 3. Wer nicht passt, steht grau mit dem Grund da: schon in dieser Staffel, schon in einer anderen Staffel der Season, eine laufende
    Sperre der Liga-Leitung oder die Staffel ist voll. Gesperrte und deaktivierte Konten erscheinen in der Suche gar nicht. Fehlendes
    Geburtsdatum, andere Plattform oder fehlende Spiel-ID stehen nur als Hinweis da. Hat die Person einen offenen Antrag, gilt er mit dem
