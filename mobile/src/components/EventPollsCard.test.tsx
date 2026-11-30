@@ -1,13 +1,15 @@
 import React from "react";
-import { fireEvent, render, screen, waitFor } from "@testing-library/react-native";
+import { StyleSheet } from "react-native";
+import { fireEvent, render, screen, waitFor, within } from "@testing-library/react-native";
 import { EventPollsCard } from "./EventPollsCard";
 
 // Abstimmungen am Event (#2612) in der App: wer abstimmen darf, sagt der Server (`can_vote`); die App stimmt über
 // dieselbe Route ab wie das Web und zeigt das Ergebnis nur, wenn der Server es mitschickt.
 
 const mockPut = jest.fn();
+const mockGet = jest.fn();
 jest.mock("../lib/api", () => ({
-  api: { put: (...args: unknown[]) => mockPut(...args) },
+  api: { put: (...args: unknown[]) => mockPut(...args), get: (...args: unknown[]) => mockGet(...args) },
   errorMessage: (error: unknown, fallback: string) => (error instanceof Error ? error.message : fallback),
 }));
 jest.mock("@expo/vector-icons", () => ({ Ionicons: () => null }));
@@ -145,4 +147,47 @@ test("Abstimmung über Pläne: normale Antworten, normales Abstimmen", async () 
   await fireEvent.press(screen.getByTestId("event-poll-p9-option-plan-b"));
   await fireEvent.press(screen.getByTestId("event-poll-p9-submit"));
   await waitFor(() => expect(mockPut).toHaveBeenCalledWith("/events/e1/polls/p9/vote", { choices: ["plan-b"] }));
+});
+
+// Das Schild wie im Web (StatusChip): offen ruhig weiß, abgestimmt Cyan, beendet grau.
+test("Schild: offen weiß, abgestimmt Cyan, beendet grau", async () => {
+  const voted = { ...OPEN, id: "p2", rights: [{ ...OPEN.rights[0], state: "used", choices: ["salami"] }] };
+  const closed = { ...OPEN, id: "p3", status: "closed", can_vote: false };
+  await render(<EventPollsCard eventId="e1" polls={[OPEN, voted, closed]} signedIn onSignIn={jest.fn()} />);
+  const colorOf = (id: string) => StyleSheet.flatten(within(screen.getByTestId(`event-poll-${id}-status`)).getByTestId("status-badge-text").props.style).color;
+  expect(colorOf("p1")).toBe("rgba(255, 255, 255, 0.88)");
+  expect(colorOf("p2")).toBe("#29B6E8");
+  expect(colorOf("p3")).toBe("#A1A1AA");
+});
+
+// 409 (Frist vorbei, Event abgesagt): einmal den Stand des Servers holen - die Antwortknöpfe verschwinden.
+test("409 beim Abstimmen: der Satz bleibt, die Abstimmung lädt einmal neu und ist zu", async () => {
+  mockPut.mockRejectedValue(Object.assign(new Error("Die Abstimmung ist beendet."), { response: { status: 409 } }));
+  mockGet.mockResolvedValue({ data: { polls: [{ ...OPEN, status: "closed", can_vote: false }] } });
+  await render(<EventPollsCard eventId="e1" polls={[OPEN]} signedIn onSignIn={jest.fn()} />);
+  await fireEvent.press(screen.getByTestId("event-poll-p1-option-funghi"));
+  await fireEvent.press(screen.getByTestId("event-poll-p1-submit"));
+  await waitFor(() => expect(mockGet).toHaveBeenCalledWith("/events/e1/polls"));
+  await waitFor(() => expect(screen.queryByTestId("event-poll-p1-submit")).toBeNull());
+  expect(mockGet).toHaveBeenCalledTimes(1);
+  expect(screen.getByTestId("event-poll-p1-status")).toHaveTextContent("BEENDET");
+});
+
+test("ein anderer Fehler lädt nicht neu", async () => {
+  mockPut.mockRejectedValue(Object.assign(new Error("Netz weg"), { response: { status: 500 } }));
+  await render(<EventPollsCard eventId="e1" polls={[OPEN]} signedIn onSignIn={jest.fn()} />);
+  await fireEvent.press(screen.getByTestId("event-poll-p1-option-funghi"));
+  await fireEvent.press(screen.getByTestId("event-poll-p1-submit"));
+  await waitFor(() => expect(screen.getByTestId("event-poll-p1-message")).toHaveTextContent("Netz weg"));
+  expect(mockGet).not.toHaveBeenCalled();
+});
+
+test("mit Zugang aus dem Link: Abstimmen und Neuladen tragen ihn", async () => {
+  mockPut.mockRejectedValue(Object.assign(new Error("Zu."), { response: { status: 409 } }));
+  mockGet.mockResolvedValue({ data: { polls: [] } });
+  await render(<EventPollsCard eventId="e1" polls={[OPEN]} signedIn onSignIn={jest.fn()} access="Zugang_Test-123" />);
+  await fireEvent.press(screen.getByTestId("event-poll-p1-option-salami"));
+  await fireEvent.press(screen.getByTestId("event-poll-p1-submit"));
+  await waitFor(() => expect(mockPut).toHaveBeenCalledWith("/events/e1/polls/p1/vote", { choices: ["salami"] }, { params: { access: "Zugang_Test-123" } }));
+  await waitFor(() => expect(mockGet).toHaveBeenCalledWith("/events/e1/polls", { params: { access: "Zugang_Test-123" } }));
 });

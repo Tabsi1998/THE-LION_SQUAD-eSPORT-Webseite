@@ -28,16 +28,32 @@ type Props = {
   polls: unknown;
   signedIn: boolean;
   onSignIn: () => void;
+  /** Zugang aus einem persönlichen Link (#2615) - wie im Web beim Abstimmen mitgeschickt. */
+  access?: string;
 };
 
+// Die Art des Schilds wie im Web (StatusChip): offen („soon“) ruhig weiß, abgestimmt („joined“) Cyan, beendet („done“) grau.
+const POLL_CHIP_TONES = { soon: "neutral", joined: "cyan", done: "default" } as const;
+
 /** Die Abstimmungen eines Events - nichts, wenn es keine gibt. */
-export function EventPollsCard({ eventId, polls: raw, signedIn, onSignIn }: Props) {
+export function EventPollsCard({ eventId, polls: raw, signedIn, onSignIn, access = "" }: Props) {
   const [polls, setPolls] = useState<EventPoll[]>(() => normalizePollList(raw));
   useEffect(() => { setPolls(normalizePollList(raw)); }, [raw]);
   if (!polls.length) return null;
   const replace = (fresh: unknown) => {
     const next = normalizePoll(fresh);
     if (next) setPolls((current) => current.map((poll) => (poll.id === next.id ? next : poll)));
+  };
+  // Ist die Abstimmung inzwischen zu (409: Frist vorbei, Event abgesagt), einmal den Stand des Servers holen - dann
+  // verschwinden die Antwortknöpfe, und das Ergebnis steht da, wie es eingestellt ist.
+  const refresh = async () => {
+    try {
+      const path = `/events/${idSegment(eventId)}/polls`;
+      const { data } = access ? await api.get<{ polls?: unknown }>(path, { params: { access } }) : await api.get<{ polls?: unknown }>(path);
+      setPolls(normalizePollList(data?.polls));
+    } catch {
+      // Bleibt der alte Stand, steht wenigstens der Satz des Servers da.
+    }
   };
   const now = new Date();
   return (
@@ -49,15 +65,16 @@ export function EventPollsCard({ eventId, polls: raw, signedIn, onSignIn }: Prop
       <Muted>{pollsIntro(polls)}</Muted>
       <StaggerIn style={styles.list}>
         {polls.map((poll) => (
-          <PollItem key={poll.id} poll={poll} eventId={eventId} now={now} signedIn={signedIn} onSignIn={onSignIn} onSaved={replace} />
+          <PollItem key={poll.id} poll={poll} eventId={eventId} now={now} signedIn={signedIn} onSignIn={onSignIn} onSaved={replace} onClosed={refresh} access={access} />
         ))}
       </StaggerIn>
     </Card>
   );
 }
 
-function PollItem({ poll, eventId, now, signedIn, onSignIn, onSaved }: {
+function PollItem({ poll, eventId, now, signedIn, onSignIn, onSaved, onClosed, access }: {
   poll: EventPoll; eventId: string; now: Date; signedIn: boolean; onSignIn: () => void; onSaved: (fresh: unknown) => void;
+  onClosed: () => Promise<void>; access: string;
 }) {
   const own = chosenOf(poll);
   const [chosen, setChosen] = useState<string[]>(own);
@@ -79,12 +96,14 @@ function PollItem({ poll, eventId, now, signedIn, onSignIn, onSaved }: {
     setBusy(true);
     setMessage(null);
     try {
-      const { data } = await api.put(`/events/${idSegment(eventId)}/polls/${idSegment(poll.id)}/vote`, { choices: chosen });
+      const path = `/events/${idSegment(eventId)}/polls/${idSegment(poll.id)}/vote`;
+      const { data } = access ? await api.put(path, { choices: chosen }, { params: { access } }) : await api.put(path, { choices: chosen });
       onSaved(data);
       setMessage({ ok: true, text: voted ? "Deine Stimme ist geändert." : "Danke – deine Stimme ist angekommen." });
       setSavedAt(Date.now());
     } catch (err) {
       setMessage({ ok: false, text: errorMessage(err, "Die Stimme ist nicht angekommen – bitte noch einmal versuchen.") });
+      if ((err as { response?: { status?: number } } | null)?.response?.status === 409) await onClosed();
     } finally {
       setBusy(false);
     }
@@ -99,7 +118,7 @@ function PollItem({ poll, eventId, now, signedIn, onSignIn, onSaved }: {
           <Muted style={styles.quiet} testID={`event-poll-${poll.id}-rule`}>{pollRuleText(poll)}</Muted>
         </View>
         <View testID={`event-poll-${poll.id}-status`}>
-          <StatusBadge label={chip.label} />
+          <StatusBadge label={chip.label} tone={POLL_CHIP_TONES[chip.kind]} />
         </View>
       </View>
 
