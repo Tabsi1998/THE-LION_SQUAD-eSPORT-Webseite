@@ -133,7 +133,7 @@ function PollForm({ initial, onCancel, onSubmit, busy, create, canNotify, closed
             <option value="registered">Nur die Angemeldeten</option>
             <option value="with_companions">Angemeldete und ihre Begleitpersonen</option>
           </select>
-          <span className="mt-1 block tls-type-small text-quiet" data-testid="event-poll-voters-hint">Begleitpersonen mit Namen stimmen über ihren persönlichen Link oder ihr verknüpftes Konto ab – je Person eine Stimme.</span>
+          <span className="mt-1 block tls-type-small text-quiet" data-testid="event-poll-voters-hint">Begleitpersonen stimmen nur mit eigenem Konto ab, das sie mit ihrem persönlichen Link verknüpft haben – je Person eine Stimme.</span>
         </label>
       </div>
       <div className="flex flex-wrap items-center gap-x-6 gap-y-2">
