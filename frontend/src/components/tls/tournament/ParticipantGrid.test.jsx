@@ -233,6 +233,17 @@ describe("Event-Seite", () => {
     expect(eventParticipantDeviation(guest("w", "waitlist"), "checkin")).toBeNull();
   });
 
+  test("Aufdecken nach Kennung: Live-Nachladen schiebt keine andere Kachel in die Bewegung", () => {
+    const rows = [guest("a", "registered"), guest("b", "registered")];
+    const { rerender } = render(<ParticipantGrid scope="event" registrations={rows} user={null} phase="before" summary={null} revealIds={["b"]} />);
+    expect(screen.getByTestId("event-participant-b")).toHaveClass("tls-participant--revealed");
+    expect(screen.getByTestId("event-participant-b").style.getPropertyValue("--tls-reveal-step")).toBe("0");
+    expect(screen.getByTestId("event-participant-a")).not.toHaveClass("tls-participant--revealed");
+    // Eine neue Anmeldung vorne und hinten: nur „b“ bleibt die aufgedeckte Kachel - nichts wird neu bewegt.
+    rerender(<ParticipantGrid scope="event" registrations={[guest("x", "registered"), ...rows, guest("y", "registered")]} user={null} phase="before" summary={null} revealIds={["b"]} />);
+    expect([...document.querySelectorAll(".tls-participant--revealed")].map((card) => card.dataset.testid)).toEqual(["event-participant-b"]);
+  });
+
   test("Raster mit scope „event“: Bild an der Zeile, Zusatzzeile, Häkchen, Kennungen mit Vorsilbe", () => {
     const rows = [
       guest("a", "checked_in", 3, { avatar_url: "/uploads/probe-a.webp" }),

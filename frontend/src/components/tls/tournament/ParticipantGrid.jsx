@@ -19,7 +19,7 @@ import {
 // reduzieren“: alles steht sofort.
 // Dasselbe Raster auf der Event-Seite (#2676, `scope="event"`): Phase, Kopfzeile und Schild kommen von dort
 // (lib/participantGrid.js → eventParticipant…), unter dem Namen steht „+2 Begleitung“ (`metaOf`). Kacheln, die „+N weitere“
-// aufdeckt (`revealFrom`), heben sich gestaffelt ins Bild.
+// aufdeckt (`revealIds`, nach Kennung), heben sich gestaffelt ins Bild; die erste bekommt den Fokus (`focusId`).
 
 const FRESH_MS = 1200;
 // Gestaffelt aufdecken: höchstens so viele Stufen, damit auch 200 Kacheln nach einem Augenblick stehen.
@@ -152,14 +152,24 @@ function Face({ registration, name, team }) {
  * @param summary        die Kopfzeile (null: keine) - ohne Angabe aus dem Turnier
  * @param deviationOf    (Anmeldung, Phase) → Schild oder null - ohne Angabe die Regel der Turniere
  * @param metaOf         Anmeldung → Zusatzzeilen unter dem Namen `[{ text, testId }]` (Event: „+2 Begleitung“)
- * @param revealFrom     ab dieser Kachel frisch aufgedeckt („+N weitere“) - sie heben sich gestaffelt ins Bild
+ * @param revealIds      Kennungen, die „+N weitere“ gerade aufgedeckt hat, in ihrer Reihenfolge - sie heben sich gestaffelt
+ *                       ins Bild. Nach Kennung, nicht nach Stelle: Live-Nachladen schiebt so keine andere Kachel in die Bewegung.
+ * @param focusId        diese Kachel bekommt einmal den Fokus (die erste neu sichtbare nach „+N weitere“)
  * @param fallbackName   Name, wenn keiner da ist
  */
 export function ParticipantGrid({
   registrations, tournament, user, finalRank = new Map(), scope = "tournament", phase: phaseProp, summary: summaryProp,
-  deviationOf = participantDeviation, metaOf, revealFrom = null, fallbackName = "—",
+  deviationOf = participantDeviation, metaOf, revealIds = null, focusId = null, fallbackName = "—",
 }) {
   const phase = phaseProp || participantPhase(tournament);
+  const revealStep = new Map((revealIds || []).map((id, order) => [id, Math.min(order, REVEAL_STEPS)]));
+  const listRef = useRef(null);
+  // Der Knopf „+N weitere“ verschwindet: Der Fokus geht an die erste neu sichtbare Kachel statt an den Anfang der Seite.
+  useEffect(() => {
+    if (!focusId || !listRef.current) return;
+    const card = [...listRef.current.children].find((node) => node.dataset.participantId === focusId);
+    card?.focus?.({ preventScroll: true });
+  }, [focusId]);
   const team = (tournament?.team_mode || "solo") !== "solo";
   const fresh = useFreshCheckIns(registrations);
   // Nur Eigene sehen (Liste nicht öffentlich): dann zählt die Zeile nicht alle - keine Kopfzeile.
@@ -171,8 +181,8 @@ export function ParticipantGrid({
   return (
     <div data-testid={`${scope}-participants-grid`}>
       {summary ? <ParticipantSummary summary={summary} scope={scope} /> : null}
-      <ul className="grid grid-cols-2 gap-2 sm:grid-cols-3 xl:grid-cols-4 2xl:grid-cols-5" data-testid={`${scope}-participants-list`}>
-        {registrations.map((registration, index) => {
+      <ul ref={listRef} className="grid grid-cols-2 gap-2 sm:grid-cols-3 xl:grid-cols-4 2xl:grid-cols-5" data-testid={`${scope}-participants-list`}>
+        {registrations.map((registration) => {
           const name = displayName(registration, fallbackName);
           const mine = !!user && (registration.user_id === user.id || registration.is_mine);
           const deviation = deviationOf(registration, phase);
@@ -181,13 +191,15 @@ export function ParticipantGrid({
           const corner = ranked
             ? { text: finalRank.has(registration.id) ? `${finalRank.get(registration.id)}.` : "–", title: "Endplatz", testId: `tournament-participant-rank-${registration.id}` }
             : registration.seed ? { text: `#${registration.seed}`, title: "Setzplatz", testId: `participant-seed-${registration.id}` } : null;
-          const revealed = revealFrom != null && index >= revealFrom;
+          const revealed = revealStep.has(registration.id);
           const meta = metaOf ? metaOf(registration).filter((line) => line?.text) : [];
           return (
             <li
               key={registration.id}
               className={`tls-participant${mine ? " tls-you" : ""}${revealed ? " tls-participant--revealed" : ""}`}
-              style={revealed ? { "--tls-reveal-step": Math.min(index - revealFrom, REVEAL_STEPS) } : undefined}
+              style={revealed ? { "--tls-reveal-step": revealStep.get(registration.id) } : undefined}
+              tabIndex={registration.id === focusId ? -1 : undefined}
+              data-participant-id={registration.id}
               data-status={registration.status}
               data-testid={`${scope}-participant-${registration.id}`}
             >

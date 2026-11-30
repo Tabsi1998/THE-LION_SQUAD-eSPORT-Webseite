@@ -206,6 +206,8 @@ test.describe("Teilnehmer als Gesichter am Event", () => {
       expect(steps).toHaveLength(188);
       expect(Math.max(...steps)).toBe(8);
       expect(await list.locator("> li").nth(11).evaluate((card) => card.classList.contains("tls-participant--revealed"))).toBe(false);
+      // Der Knopf ist weg: Der Fokus steht auf der ersten neu sichtbaren Kachel.
+      await expect.poll(() => page.evaluate(() => document.activeElement?.dataset?.participantId)).toBe("m13");
       await expect.poll(() => list.locator("> li").last().evaluate((card) => getComputedStyle(card).opacity)).toBe("1");
       const facts = await layout(page);
       expect(facts.columns).toBe(COLUMNS[width]);

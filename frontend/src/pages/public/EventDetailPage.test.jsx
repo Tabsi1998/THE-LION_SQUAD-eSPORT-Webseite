@@ -200,6 +200,9 @@ test("Teilnehmerliste: Warteliste getrennt, keine Stornierten, „+N weitere“ 
   expect(screen.getByTestId("event-participant-p12")).toHaveClass("tls-participant--revealed");
   expect(screen.getByTestId("event-participant-p13").style.getPropertyValue("--tls-reveal-step")).toBe("1");
   expect(screen.getByTestId("event-participant-p11")).not.toHaveClass("tls-participant--revealed");
+  // Der Knopf ist weg - der Fokus springt auf die erste neu sichtbare Kachel, nicht an den Anfang der Seite.
+  await waitFor(() => expect(document.activeElement).toBe(screen.getByTestId("event-participant-p12")));
+  expect(screen.getByTestId("event-participant-p12")).toHaveAttribute("tabindex", "-1");
 });
 
 // Teilnehmer als Gesichter (#2676): Raster mit Bild und Name, Kopfzeile mit Plätzen samt Begleitung, „Du“ an der eigenen

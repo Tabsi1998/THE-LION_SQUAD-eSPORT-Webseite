@@ -937,6 +937,8 @@ function EventRegistrationPanel({ event, user, accessToken = "", onChanged, open
 
 // Die Liste der Anmeldungen (#2127, EV10): nach 12 Namen „+N weitere“ - ein Tipp zeigt alle.
 const PARTICIPANTS_SHOWN = 12;
+// So lange tragen die aufgedeckten Kacheln die Bewegung: acht Stufen à 35 ms plus 240 ms und reichlich Luft.
+const REVEAL_SETTLE_MS = 1500;
 
 /** Unter dem Namen: „+2 Begleitung“, die Namen der Begleitung nur in der Liste der Verwaltung (#2615). */
 function participantMeta(registration) {
@@ -951,6 +953,15 @@ function participantMeta(registration) {
 // Einlass das Häkchen, ein Schild nur für „Fehlt noch“. Die Kopfzeile zählt Plätze samt Begleitung.
 function ParticipantList({ title, rows, testId, event, user, counted = false }) {
   const [all, setAll] = useState(false);
+  // „+N weitere“: welche Kacheln gerade aufgedeckt wurden (nach Kennung) und welche den Fokus bekommt. Nach der Bewegung ist
+  // wieder Ruhe - spätere Live-Stände bewegen nichts erneut.
+  const [revealed, setRevealed] = useState(null);
+  const [focusId, setFocusId] = useState(null);
+  useEffect(() => {
+    if (!revealed) return undefined;
+    const timer = window.setTimeout(() => setRevealed(null), REVEAL_SETTLE_MS);
+    return () => window.clearTimeout(timer);
+  }, [revealed]);
   const phase = eventParticipantPhase(event);
   // Die Kopfzeile (nur „Angemeldet“) ist die eine Stelle für Anmeldungen, Plätze und Warteliste - auch ohne Kacheln.
   const summary = counted ? eventParticipantSummary(event, rows, phase) : null;
@@ -969,11 +980,18 @@ function ParticipantList({ title, rows, testId, event, user, counted = false }) 
         summary={null}
         deviationOf={counted ? eventParticipantDeviation : () => null}
         metaOf={participantMeta}
-        revealFrom={all ? PARTICIPANTS_SHOWN : null}
+        revealIds={revealed}
+        focusId={focusId}
         fallbackName="Teilnehmer"
       /> : null}
       {more > 0 && (
-        <button type="button" onClick={() => setAll(true)} className="tls-btn tls-btn--quiet mt-2 min-h-11 px-3 py-2 rounded-sm tls-type-small font-bold" data-testid={`${testId}-more`}>+{more} weitere</button>
+        <button type="button" onClick={() => {
+          const hidden = rows.slice(PARTICIPANTS_SHOWN).map((row) => row.id);
+          setRevealed(hidden);
+          setFocusId(hidden[0] || null);
+          setAll(true);
+        }}
+          className="tls-btn tls-btn--quiet mt-2 min-h-11 px-3 py-2 rounded-sm tls-type-small font-bold" data-testid={`${testId}-more`}>+{more} weitere</button>
       )}
     </div>
   );

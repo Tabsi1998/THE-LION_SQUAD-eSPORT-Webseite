@@ -152,7 +152,8 @@ Ein Baustein für jeden Zustand: `components/tls/StatusChip.jsx`. `StatusBadge` 
   8 Plätze belegt · 22 frei“, beim Einlass „6 von 8 Personen da · 2 fehlen noch“; Einlass sagt der Server mit
   `admission_active`). Umgebrochen wird nur zwischen den Teilen. Unter dem Namen steht „+2 Begleitung“, und ein Schild
   trägt nur „Fehlt noch“. Die Warteliste steht als eigenes Raster ohne Kopfzeile und ohne Schild. Kacheln hinter
-  „+N weitere“ heben sich gestaffelt ins Bild (höchstens acht Stufen, bei „Bewegung reduzieren“ sofort).
+  „+N weitere“ heben sich gestaffelt ins Bild (höchstens acht Stufen, bei „Bewegung reduzieren“ sofort) - gemerkt nach
+  Kennung, damit Live-Nachladen nichts erneut bewegt; die erste neu sichtbare Kachel bekommt den Fokus.
 - **Andere Modi** (TV-Station „Aufgerufen“, Tage eines Events) nehmen eine Art direkt: `<StatusChip kind="soon"
   label="Aufgerufen" />`.
 - **Crossplay** (#2679): Turnier und Fast Lap mit mehr als einer Plattform tragen `<StatusChip status="crossplay" />`
