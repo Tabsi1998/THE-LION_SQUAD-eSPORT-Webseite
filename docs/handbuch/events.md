@@ -173,32 +173,54 @@ Auch ein einzelner Standort mit Plänen geht.
 - **Je Plan:** **Ort oder Treffpunkt (Name)**, **Adresse**, **PLZ**, **Stadt**, **Land**, **Hinweis** – Name oder Adresse muss sein.
   Die Zeit kommt vom Standort; unter **Eigene Uhrzeit** bekommt ein Plan eigene Zeiten (Start, Ende, Einlass), etwa weil die Bahn weiter
   weg ist. Der Standort selbst braucht mit Plänen nur einen **Namen** („Rodeln“) und seine Zeiten.
+- **Eigener Beginn je Standort:** Hat ein Event mehrere Standorte und einer davon Pläne, braucht jeder Standort mindestens einen eigenen
+  **Start** – sonst kann die Zeit des Events nicht nachrücken. Die Maske sagt es beim Speichern („Party: Bei mehreren Standorten mit
+  Plänen braucht jeder Standort einen eigenen Beginn“), auch bei älteren Events, sobald ihr sie öffnet.
 - **Was gilt:** der festgelegte Plan, sonst der erste offene – auf der Seite dann mit „noch offen“. Ohne Eingriff der Leitung entscheidet
-  die Abstimmung über die Pläne (3.13): Endet sie mit einem klaren Sieger, ist er festgelegt („abgestimmt“). Bei Gleichstand oder ohne
-  Stimmen bleibt der Standort offen, bis ihr festlegt.
+  die Abstimmung über die Pläne (3.13): Endet sie mit einem klaren Sieger, ist er festgelegt („abgestimmt“). Ändert das Zeit oder Ort des
+  Events (etwa Plan C mit eigener Uhrzeit), bekommen die, die zu diesem Standort kommen, automatisch eine Nachricht, etwa „Abgestimmt:
+  Rodeln findet als Plan C statt – Rodelbahn Kühtai, ab Do 31. Dezember · 15:00.“ Bleiben Zeit und Ort gleich, reicht das Ergebnis bei
+  der Abstimmung. Bei Gleichstand oder ohne Stimmen bleibt der Standort offen, bis ihr festlegt.
 - **Leitung geht vor** – die Knöpfe wirken sofort (nur bei gespeicherten Standorten und ohne ungespeicherte Änderungen, sonst steht
   „Erst speichern, dann absagen oder festlegen“):
-  - **Absagen** (beim Plan, mit **Grund**): Der Plan ist durchgestrichen und nicht mehr wählbar. Wer für ihn gestimmt hat, bekommt
-    eine Nachricht „Bitte neu abstimmen“ und stimmt neu ab; gewertet wird nur unter den übrigen Plänen. **Absage zurücknehmen** macht
-    ihn wieder möglich (die gelöschten Stimmen kommen nicht zurück).
-  - **Festlegen** (beim Plan): überstimmt die Abstimmung und beendet sie. Das Ergebnis bleibt sichtbar.
-  - **Standort absagen** (mit **Grund**): Der Standort fällt weg. **Findet doch statt** nimmt das zurück.
-  - Sind **alle Pläne** eines Standorts abgesagt, fällt er ebenfalls weg. Der letzte Standort lässt sich nicht absagen – dann bitte das
-    ganze Event absagen.
+  - **Absagen** (beim Plan, mit **Grund**): Der Plan ist durchgestrichen und nicht mehr wählbar. Wer ihn gewählt hat, bekommt eine
+    Nachricht „Bitte neu abstimmen“; bei mehreren Antworten fällt nur dieser Plan aus der Stimme, der Rest bleibt. Gewertet wird nur
+    unter den übrigen Plänen. War es der Plan, den die Abstimmung entschieden hatte, gilt der nächstbeste offene nach ihrem Ergebnis
+    (mit Nachricht); gibt es keinen klaren, ist der Standort offen und die Vorschau sagt „bitte Plan festlegen“. Eine Nachricht geht nur
+    an die, die zu diesem Standort kommen. **Absage zurücknehmen** macht den Plan wieder möglich (die gelöschten Stimmen kommen nicht
+    zurück).
+  - **Festlegen** (beim Plan): überstimmt die Abstimmung und beendet sie. Das Ergebnis bleibt sichtbar. Auf den schon festgelegten Plan
+    geht es nicht noch einmal; eine neue Abstimmung über einen festgelegten Standort auch nicht.
+  - **Standort absagen** (mit **Grund**): Der Standort fällt weg. **Findet doch statt** nimmt das zurück – hatte die Abstimmung einen
+    Sieger, gilt er wieder; sonst sagt die Vorschau „Die Abstimmung ist beendet – bitte danach einen Plan festlegen“.
+  - Sind **alle Pläne** eines Standorts abgesagt, fällt er ebenfalls weg; **Absage zurücknehmen** bei einem Plan holt ihn dann zurück
+    (einen Standort, den ihr selbst abgesagt habt, nur **Findet doch statt**). Der letzte Standort lässt sich nicht absagen – dann bitte
+    das ganze Event absagen.
+- **Wer nur zu einem Teil kommt:** Fällt ein Standort weg, zu dem jemand als einzigem kommen wollte („komme nur zur Party“), bleibt
+  seine Auswahl, wie sie ist. Die Vorschau zählt diese Personen („2 Personen kommen nur zu diesem Standort“), und ihre Nachricht hat einen
+  eigenen Satz: „Der Teil, zu dem du kommen wolltest, fällt aus. Kommst du trotzdem zu …? Sonst melde dich bitte auf der Event-Seite ab.“
+- **Mindestanzahl (3.5):** Rückt der Beginn so weit vor, dass die Frist der Mindestanzahl nicht mehr mindestens eine Stunde davor liegt,
+  zeigt die Vorschau es und der Knopf bleibt gesperrt – erst die Frist früher setzen.
+- **Die Maske bei nachgerückter Zeit:** Unter **Zeiten und Plätze** steht dann „Die Zeit ergibt sich gerade aus den Standorten (Rodeln
+  abgesagt) … Geplant war …“, und die Felder heißen **Geplanter Start** usw. Was ihr dort ändert, ist die geplante Zeit – sie gilt
+  wieder, wenn alle Standorte stattfinden.
 - **Die Zeit rückt nach:** Fällt ein Standort weg oder hat der geltende Plan eigene Zeiten, leiten sich Beginn (frühester Standort),
   Ende (spätester) und Einlass (des ersten Standorts) aus den übrigen Standorten ab – überall gleich: Event-Seite, Countdown,
   Fakten-Kasten, Liste, Kalender, ICS-Datei und Abo, Erinnerungen, TV, Mails, Discord und App. Der erste Standort, der stattfindet,
-  steht mit seinem Plan in Listen und Kalender. Kommt alles zurück, gilt wieder die geplante Zeit. Das funktioniert nur mit Zeiten je
-  Standort; mehrtägige Events (3.2) behalten die Zeit ihrer Tage.
+  steht mit seinem Plan in Listen und Kalender. Kommt alles zurück, gilt wieder die geplante Zeit. Auch ein neuer Einlass zählt als
+  Zeitänderung. **Mehrtägige Events (3.2) bleiben, wie sie sind:** Ihre Zeit kommt weiter aus den Tagen, ein abgesagter Standort ändert
+  sie nicht – nur ein Tag, der an einem abgesagten Standort liegt, verschwindet aus Kalender und ICS.
 - **Nachricht mit Vorschau:** Jeder Knopf öffnet ein Blatt: erst der Grund, dann was sich ändert („Neuer Beginn: …“) und der
   vorgeschlagene Text, etwa „Rodeln fällt aus: zu wenig Schnee. Wir starten am Do 31. Dez · 19:00 – Silvesterparty, Dorfstraße 1“. Ihr
   passt ihn an. Fällt ein Standort weg oder ändert sich die Zeit, bekommen die Angemeldeten (samt Warteliste) **immer** diese Nachricht;
-  sonst fragt das Blatt **Angemeldete informieren**. Beim Festlegen erfahren es nur die, die zu diesem Standort kommen. Bei Entwurf,
-  Archiviert und Abgesagt geht keine Nachricht hinaus.
+  sonst fragt das Blatt **Angemeldete informieren**. Bei den Plänen eines Standorts (absagen, festlegen) erfahren es nur die, die zu
+  diesem Standort kommen. Mit **Grund ändern** geht es nach der Vorschau zurück zum Grund. Bei Entwurf, Archiviert und Abgesagt geht keine
+  Nachricht hinaus.
 - **Teilnehmer je Standort:** Beim Standort steht, wie viele Personen kommen (samt Begleitung, Warteliste extra).
 - **Gleichzeitig:** Sagt ihr einen Plan ab, während jemand dafür stimmt, gilt eines von beiden zuerst: Die Stimme fällt mit Nachricht
-  weg, oder die Person liest „Dieser Plan ist abgesagt“. Ändern zwei aus der Leitung gleichzeitig etwas, bekommt der zweite „Inzwischen hat
-  jemand an den Standorten etwas geändert – bitte neu laden“. Wer mit einer alten Maske speichert, überschreibt Absagen nicht.
+  weg, oder die Person liest „Dieser Plan ist abgesagt“. Ändern zwei aus der Leitung gleichzeitig etwas an verschiedenen Standorten,
+  gehen beide durch, jede mit eigener Nachricht. Hat sich seit eurer Vorschau etwas geändert, kommt „Inzwischen hat jemand an den
+  Standorten etwas geändert – bitte neu laden“. Wer mit einer alten Maske speichert, überschreibt Absagen nicht.
 - Über die Pläne läuft eine Abstimmung: Dann lässt sich ein Plan darin nicht entfernen – absagen statt entfernen.
 - Protokoll: `event.site` (Aktion, Standort, Plan, Grund, wie viele informiert, wie viele Stimmen weggefallen).
 

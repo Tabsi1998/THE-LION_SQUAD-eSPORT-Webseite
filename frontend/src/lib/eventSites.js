@@ -101,6 +101,23 @@ export function attendingText(sites, skipped) {
   return names.length ? `Nur zu: ${names.join(", ")}` : "";
 }
 
+/**
+ * Für die Event-Maske (Review #2636): Ist die Zeit gerade aus den Standorten abgeleitet, sagt dieser Satz warum und was
+ * geplant war. Leer, wenn die geplante Zeit gilt.
+ */
+export function derivedTimesNote(event) {
+  const planned = event?.planned_times;
+  if (!planned || typeof planned !== "object") return "";
+  const sites = event.sites || [];
+  const dropped = sites.filter((site) => site.cancelled).map((site) => `${siteLabel(site)} abgesagt`);
+  const timed = sites.filter((site) => !site.cancelled && site.has_plans && (site.plans || []).some((plan) => plan.current && plan.own_time))
+    .map((site) => `${siteLabel(site)} mit eigener Zeit des Plans`);
+  const why = [...dropped, ...timed].join(", ");
+  const now = event.start_date ? formatWhen(event.start_date, { relative: false }) : "offen";
+  const before = planned.start_date ? formatWhen(planned.start_date, { relative: false }) : "keine Zeit";
+  return `Die Zeit ergibt sich gerade aus den Standorten${why ? ` (${why})` : ""}: Beginn ${now}. Geplant war ${before} – diese Zeit steht unten und gilt wieder, wenn alle Standorte stattfinden.`;
+}
+
 export const SITE_ACTIONS = {
   cancel_plan: { title: "Plan absagen", confirm: "Plan absagen", needsReason: true, tone: "danger" },
   reopen_plan: { title: "Absage zurücknehmen", confirm: "Wieder möglich machen", needsReason: false, tone: "info" },

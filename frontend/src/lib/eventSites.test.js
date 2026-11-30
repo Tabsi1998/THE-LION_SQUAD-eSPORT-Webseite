@@ -1,4 +1,19 @@
-import { activeSites, attendanceText, attendingText, changeSummary, formToSitePlans, showsSchedule, sitePlansError, sitePlansToForm, siteStateText } from "./eventSites";
+import { activeSites, attendanceText, attendingText, changeSummary, derivedTimesNote, formToSitePlans, showsSchedule, sitePlansError, sitePlansToForm, siteStateText } from "./eventSites";
+import { locationsFormError } from "@/components/tls/EventLocationsSection";
+
+test("Maske bei abgeleiteter Zeit: warum, und was geplant war (Review #2636)", () => {
+  expect(derivedTimesNote({ start_date: "2030-12-31T18:00:00Z" })).toBe("");
+  const text = derivedTimesNote({ start_date: "2030-12-31T18:00:00Z", planned_times: { start_date: "2030-12-31T13:00:00Z" },
+    sites: [{ key: "rodeln", label: "Rodeln", cancelled: true }, { key: "party", label: "Party", cancelled: false }] });
+  expect(text).toMatch(/^Die Zeit ergibt sich gerade aus den Standorten \(Rodeln abgesagt\): Beginn .*19:00\. Geplant war .*14:00/);
+});
+
+test("mehrere Standorte mit Plänen: jeder braucht einen eigenen Beginn (Review #2636)", () => {
+  const plans = [{ name: "A" }, { name: "B" }];
+  expect(locationsFormError([{ name: "Rodeln", start_date: "2030-12-31T14:00", plans, max_participants: "" },
+    { name: "Party", start_date: "", plans: [], max_participants: "" }])).toMatch(/^Party: Bei mehreren Standorten mit Plänen braucht jeder Standort einen eigenen Beginn/);
+  expect(locationsFormError([{ name: "Rodeln", start_date: "", plans, max_participants: "" }])).toBe("");
+});
 
 // Standorte mit Plänen (#2636): Prüfen, Umwandeln und die Sätze für Seite und Verwaltung.
 

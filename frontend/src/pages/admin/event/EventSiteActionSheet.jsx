@@ -52,6 +52,10 @@ export function EventSiteActionSheet({ eventId, action, site, plan = null, onClo
       await loadPreview(reason.trim());
       return;
     }
+    if (preview.minimum_problem) {
+      setProblem(preview.minimum_problem);
+      return;
+    }
     const sending = preview.must_notify || notify;
     if (sending && !message.trim()) {
       setProblem("Der Text an die Angemeldeten ist leer.");
@@ -76,16 +80,32 @@ export function EventSiteActionSheet({ eventId, action, site, plan = null, onClo
     <AdminSheet title={`${meta.title}: ${what}`} eyebrow="Standorte" accent={meta.tone === "danger" ? "var(--tls-warn)" : "var(--tls-cyan)"}
       onClose={onClose} onSubmit={submit} saving={saving} savingLabel={preview ? "Wird ausgeführt …" : "Lade Vorschau …"}
       submitLabel={preview ? (preview.must_notify || notify ? `${meta.confirm} und informieren` : meta.confirm) : "Weiter: Nachricht ansehen"}
-      submitTestId="event-site-action-confirm" testId="event-site-action-sheet" noValidate>
+      submitTestId="event-site-action-confirm" testId="event-site-action-sheet" noValidate submitDisabled={Boolean(preview?.minimum_problem)}>
       {meta.needsReason ? (
-        <TextAreaField label="Grund" required rows={2} value={reason} disabled={Boolean(preview)}
-          onChange={(value) => { setReason(value.slice(0, REASON_MAX)); setProblem(""); }}
-          placeholder={action === "cancel_plan" ? "z. B. zu wenig Schnee, Lift außer Betrieb" : "z. B. Sturmwarnung"}
-          hint="Steht auf der Event-Seite beim Standort und in der Nachricht." testId="event-site-action-reason" />
+        <>
+          <TextAreaField label="Grund" required rows={2} value={reason} disabled={Boolean(preview)}
+            onChange={(value) => { setReason(value.slice(0, REASON_MAX)); setProblem(""); }}
+            placeholder={action === "cancel_plan" ? "z. B. zu wenig Schnee, Lift außer Betrieb" : "z. B. Sturmwarnung"}
+            hint="Steht auf der Event-Seite beim Standort und in der Nachricht." testId="event-site-action-reason" />
+          {/* Den Grund nach der Vorschau noch ändern (Review #2636): zurück zum Bearbeiten, die Vorschau kommt neu. */}
+          {preview ? (
+            <button type="button" onClick={() => { setPreview(null); setMessage(""); setProblem(""); }}
+              className="tls-btn tls-btn--quiet inline-flex min-h-11 items-center px-3 py-2 rounded-sm tls-type-label" data-testid="event-site-action-edit-reason">
+              Grund ändern
+            </button>
+          ) : null}
+        </>
       ) : null}
       {preview ? (
         <div className="space-y-3" data-testid="event-site-action-preview">
           {changeSummary(preview) ? <p className="tls-type-body text-white/85 break-words" data-testid="event-site-action-changes">{changeSummary(preview)}</p> : null}
+          {preview.only_here ? (
+            <p className="tls-type-small text-warn break-words" data-testid="event-site-action-only-here">
+              {preview.only_here === 1 ? "1 Person kommt" : `${preview.only_here} Personen kommen`} nur zu diesem Standort. Sie bekommen dazu den Satz „Der Teil, zu dem du kommen wolltest, fällt aus. Kommst du trotzdem …? Sonst melde dich bitte ab.“ – ihre Auswahl bleibt, wie sie ist.
+            </p>
+          ) : null}
+          {preview.hint ? <p className="tls-type-small text-warn break-words" data-testid="event-site-action-hint">{preview.hint}</p> : null}
+          {preview.minimum_problem ? <p className="tls-type-small text-live break-words" role="alert" data-testid="event-site-action-minimum">{preview.minimum_problem}</p> : null}
           {preview.can_notify ? (
             preview.must_notify ? (
               <p className="tls-type-small text-white/70" data-testid="event-site-action-must">

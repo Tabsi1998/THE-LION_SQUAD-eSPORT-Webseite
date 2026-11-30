@@ -95,6 +95,28 @@ test("ungespeicherte Pläne: erst speichern, dann umschalten; ein neuer aktiver 
   expect(patch.notify_registrants).toBe(true);
 });
 
+// Review #2636 (P2): Ist die Zeit aus den Standorten abgeleitet, zeigt die Maske die geplante Zeit mit Hinweis - Speichern
+// ändert sie, statt still zu verpuffen.
+test("abgeleitete Zeit: Hinweis, geplante Zeit in den Feldern, Speichern schickt die neue geplante", async () => {
+  current = { ...EVENT, place_plans: [], place_plan: null, active_place_plan: null,
+    start_date: "2026-12-31T18:00:00Z", planned_times: { start_date: "2026-12-31T13:00:00Z", end_date: "2027-01-01T01:00:00Z", door_time: null },
+    sites: [{ key: "rodeln", label: "Rodeln", cancelled: true, has_plans: true, plans: [] }, { key: "party", label: "Party", cancelled: false, has_plans: false, plans: [] }] };
+  apiMock.get.mockImplementation(async (url) => {
+    if (url === "/admin/events/ev-1") return { data: current };
+    return { data: [] };
+  });
+  apiMock.patch.mockResolvedValue({ data: current });
+  renderAt();
+  expect(await screen.findByTestId("event-times-derived")).toHaveTextContent("Rodeln abgesagt");
+  const start = screen.getByTestId("event-start");
+  expect(start).toHaveValue("2026-12-31T14:00");
+  expect(screen.getByText("Geplanter Start (gilt wieder, wenn alle Standorte stattfinden)")).toBeInTheDocument();
+  fireEvent.change(start, { target: { value: "2026-12-31T13:00" } });
+  fireEvent.submit(screen.getByTestId("event-form"));
+  await waitFor(() => expect(apiMock.patch).toHaveBeenCalledTimes(1));
+  expect(new Date(apiMock.patch.mock.calls[0][1].start_date).toISOString()).toBe("2026-12-31T12:00:00.000Z");
+});
+
 // Seit #2636 hängen Pläne an einem Standort: Ein neuer Ausweichort macht aus dem Ort den Standort 1 mit Plan A und B.
 test("ein Ausweichort beginnt mit dem eingetragenen Ort als Plan A – am Standort", async () => {
   current = { ...EVENT, place_plans: [], place_plan: null, active_place_plan: null };

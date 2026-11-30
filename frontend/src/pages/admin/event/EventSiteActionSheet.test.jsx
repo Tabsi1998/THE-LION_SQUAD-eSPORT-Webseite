@@ -52,6 +52,34 @@ test("Festlegen ohne neue Zeit: die Nachricht ist eine Frage", async () => {
   expect(screen.getByTestId("event-site-action-message")).toHaveValue("Rodeln: Plan C (Kühtai) gilt.");
 });
 
+test("Vorschau: nur zu diesem Standort, Hinweis, Mindestanzahl sperrt, Grund danach änderbar (Review #2636)", async () => {
+  apiMock.post.mockResolvedValue({ data: { ...PREVIEW, only_here: 2, hint: "Danach ist bei „Rodeln“ noch kein Plan festgelegt.",
+    minimum_problem: "Die Frist der Mindestanzahl läge dann nicht mindestens eine Stunde vor dem neuen Beginn." } });
+  render(<EventSiteActionSheet eventId="ev-1" action="cancel_site" site={SITE} onClose={() => {}} onDone={() => {}} />);
+  fireEvent.change(screen.getByTestId("event-site-action-reason"), { target: { value: "Sturm" } });
+  fireEvent.click(screen.getByTestId("event-site-action-confirm"));
+  expect(await screen.findByTestId("event-site-action-only-here")).toHaveTextContent("2 Personen kommen nur zu diesem Standort");
+  expect(screen.getByTestId("event-site-action-hint")).toHaveTextContent("noch kein Plan festgelegt");
+  expect(screen.getByTestId("event-site-action-minimum")).toHaveTextContent("Frist der Mindestanzahl");
+  expect(screen.getByTestId("event-site-action-confirm")).toBeDisabled();
+  fireEvent.click(screen.getByTestId("event-site-action-edit-reason"));
+  expect(screen.getByTestId("event-site-action-reason")).toBeEnabled();
+  expect(screen.queryByTestId("event-site-action-preview")).toBeNull();
+});
+
+test("Fix oder Pläne: Pfeiltasten wechseln wie in einer Radiogruppe", () => {
+  render(<Harness onAction={vi.fn()} />);
+  const plans = screen.getByTestId("event-location-0-with-plans");
+  expect(plans).toHaveAttribute("aria-checked", "true");
+  expect(plans).toHaveAttribute("tabindex", "0");
+  expect(screen.getByTestId("event-location-0-fixed")).toHaveAttribute("tabindex", "-1");
+  fireEvent.keyDown(plans, { key: "ArrowLeft" });
+  expect(screen.getByTestId("event-location-0-fixed")).toHaveAttribute("aria-checked", "true");
+  expect(document.activeElement).toBe(screen.getByTestId("event-location-0-fixed"));
+  fireEvent.keyDown(screen.getByTestId("event-location-0-fixed"), { key: "ArrowRight" });
+  expect(screen.getByTestId("event-location-0-with-plans")).toHaveAttribute("aria-checked", "true");
+});
+
 function Harness({ onAction, blocked = "" }) {
   const [value, setValue] = useState([{ key: "rodeln", name: "Rodeln", address: "", postal_code: "", city: "", country: "", start_date: "", end_date: "", door_time: "", max_participants: "", note: "",
     plans: [{ key: "plan-a", name: "Hochegg", address: "", postal_code: "", city: "Telfs", country: "", note: "", start_date: "", end_date: "", door_time: "" },

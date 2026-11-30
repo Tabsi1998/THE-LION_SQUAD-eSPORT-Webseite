@@ -45,8 +45,11 @@ export function formToLocations(form) {
 }
 
 export function locationsFormError(form) {
+  // Bei mehreren Standorten mit Plänen braucht jeder einen eigenen Beginn (#2636) - sonst kann die Zeit nicht nachrücken.
+  const needsStart = (form || []).length > 1 && (form || []).some((place) => (place.plans || []).length);
   for (const [index, place] of (form || []).entries()) {
     const label = place.name?.trim() || `Standort ${index + 1}`;
+    if (needsStart && !place.start_date) return `${label}: Bei mehreren Standorten mit Plänen braucht jeder Standort einen eigenen Beginn – sonst kann die Zeit des Events nicht nachrücken.`;
     if (!(place.plans || []).length && !place.name?.trim() && !place.address?.trim() && !place.city?.trim()) return `Standort ${index + 1}: Name oder Adresse fehlt.`;
     if (place.max_participants !== "" && !/^\d+$/.test(String(place.max_participants))) return `Standort ${index + 1}: Plätze als Zahl.`;
     const plans = sitePlansError(place.plans, label);
@@ -140,10 +143,18 @@ export function EventLocationsSection({ value, onChange, sites = [], onAction = 
                 {/* Fix oder mit Plänen (#2636): ein Umschalter statt zweier Haken. */}
                 <div className="md:col-span-6 tls-type-small">
                   <div className={fieldLabel}>Ort</div>
-                  <div role="radiogroup" aria-label={`${label}: fix oder mit Plänen`} className="inline-flex border border-white/10 rounded-sm overflow-hidden">
-                    <button type="button" role="radio" aria-checked={!withPlans} onClick={() => setPlace(index, { plans: [] })}
+                  {/* Radiogruppe wie üblich (Review #2636): Tab führt zur gewählten Option, Pfeiltasten wechseln. */}
+                  <div role="radiogroup" aria-label={`${label}: fix oder mit Plänen`} className="inline-flex border border-white/10 rounded-sm overflow-hidden"
+                    onKeyDown={(ev) => {
+                      if (!["ArrowLeft", "ArrowRight", "ArrowUp", "ArrowDown"].includes(ev.key)) return;
+                      ev.preventDefault();
+                      const toPlans = !withPlans;
+                      setPlace(index, { plans: toPlans ? [planFromLocation(place), emptySitePlan()] : [] });
+                      ev.currentTarget.querySelector(`[data-testid="event-location-${index}-${toPlans ? "with-plans" : "fixed"}"]`)?.focus();
+                    }}>
+                    <button type="button" role="radio" aria-checked={!withPlans} tabIndex={withPlans ? -1 : 0} onClick={() => setPlace(index, { plans: [] })}
                       className={`min-h-11 px-3 py-2 tls-type-label ${!withPlans ? "bg-event/20 text-white" : "text-white/60"}`} data-testid={`event-location-${index}-fixed`}>Fix</button>
-                    <button type="button" role="radio" aria-checked={withPlans} onClick={() => !withPlans && setPlace(index, { plans: [planFromLocation(place), emptySitePlan()] })}
+                    <button type="button" role="radio" aria-checked={withPlans} tabIndex={withPlans ? 0 : -1} onClick={() => !withPlans && setPlace(index, { plans: [planFromLocation(place), emptySitePlan()] })}
                       className={`min-h-11 px-3 py-2 tls-type-label inline-flex items-center gap-1.5 ${withPlans ? "bg-event/20 text-white" : "text-white/60"}`} data-testid={`event-location-${index}-with-plans`}>
                       <Signpost className="w-3.5 h-3.5" aria-hidden="true" /> Pläne A, B, C
                     </button>

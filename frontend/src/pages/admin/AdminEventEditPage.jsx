@@ -15,7 +15,7 @@ import { MarkdownEditor } from "@/components/tls/MarkdownEditor";
 import { AccessLinksPanel } from "@/components/tls/AccessLinksPanel";
 import { EventBillingSection } from "@/components/tls/EventBillingSection";
 import { EventLocationsSection, emptyLocation, formToLocations, locationsFormError, locationsToForm, planFromLocation } from "@/components/tls/EventLocationsSection";
-import { emptySitePlan } from "@/lib/eventSites";
+import { derivedTimesNote, emptySitePlan } from "@/lib/eventSites";
 import { EventSiteActionSheet } from "@/pages/admin/event/EventSiteActionSheet";
 import { EventDaysSection, daysFormError, daysToForm, formToDays } from "@/components/tls/EventDaysSection";
 import { EventBannerFields, EventFactsSection, bringToText, formToHighlights, highlightsToForm, textToBring } from "@/components/tls/EventFactsSection";
@@ -147,6 +147,7 @@ function EventForm({ event, meta, partners = [], onDone, onReload = () => {} }) 
   // Blatt für Absagen und Festlegen.
   const sites = event?.sites || [];
   const [siteAction, setSiteAction] = useState(null);
+  const timesNote = isNew ? "" : derivedTimesNote(event);
   // Plan A/B/C beim Ort (#2613): Pläne gehen mit dem Speichern, umgeschaltet wird sofort per Knopf. Mit Plänen sind die
   // Ortsfelder ausgeblendet - der Server schreibt den aktiven Plan hinein. Standorte und Pläne schließen sich aus.
   const [plansForm, setPlansForm] = useState(() => plansToForm(event?.place_plans));
@@ -184,9 +185,10 @@ function EventForm({ event, meta, partners = [], onDone, onReload = () => {} }) 
     visibility: source.visibility || "public",
     discord_skip: source.discord_skip ?? false,
     share_preview: source.share_preview ?? false,
-    start_date: toDateTimeLocalInput(source.start_date),
-    end_date: toDateTimeLocalInput(source.end_date),
-    door_time: toDateTimeLocalInput(source.door_time),
+    // Ist die Zeit aus den Standorten abgeleitet (#2636), zeigt die Maske die geplante - sie gilt wieder, wenn alle stattfinden.
+    start_date: toDateTimeLocalInput((source.planned_times || source).start_date),
+    end_date: toDateTimeLocalInput((source.planned_times || source).end_date),
+    door_time: toDateTimeLocalInput((source.planned_times || source).door_time),
     registration_opens_at: toDateTimeLocalInput(source.registration_opens_at),
     registration_closes_at: toDateTimeLocalInput(source.registration_closes_at),
     has_registration: source.has_registration ?? false,
@@ -451,10 +453,12 @@ function EventForm({ event, meta, partners = [], onDone, onReload = () => {} }) 
             <SelectField label="Austragung" value={eventMode} onChange={setEventMode} options={EVENT_MODE_OPTIONS} testId="event-mode" />
             {!usesDays && (
               <>
-                <TextField label="Start" type="datetime-local" value={form.start_date} onChange={(v) => set("start_date", v)} testId="event-start" />
-                <TextField label="Ende" type="datetime-local" value={form.end_date} onChange={(v) => set("end_date", v)} testId="event-end" />
+                {/* Abgeleitete Zeit (#2636): die Felder sind die geplante Zeit - Speichern ändert sie, nicht die, die gerade gilt. */}
+                {timesNote ? <p className="tls-type-small text-warn break-words" role="note" data-testid="event-times-derived">{timesNote}</p> : null}
+                <TextField label={timesNote ? "Geplanter Start (gilt wieder, wenn alle Standorte stattfinden)" : "Start"} type="datetime-local" value={form.start_date} onChange={(v) => set("start_date", v)} testId="event-start" />
+                <TextField label={timesNote ? "Geplantes Ende" : "Ende"} type="datetime-local" value={form.end_date} onChange={(v) => set("end_date", v)} testId="event-end" />
                 {/* Online gibt es keinen Einlass (#2111, W3). */}
-                {eventMode !== "online" && <TextField label="Einlass / Türöffnung" type="datetime-local" value={form.door_time} onChange={(v) => set("door_time", v)} testId="event-door-time" />}
+                {eventMode !== "online" && <TextField label={timesNote ? "Geplanter Einlass" : "Einlass / Türöffnung"} type="datetime-local" value={form.door_time} onChange={(v) => set("door_time", v)} testId="event-door-time" />}
               </>
             )}
             <EventDaysSection value={daysForm} onChange={changeDays} locations={locationsForm} startDate={form.start_date} endDate={form.end_date} accent={ACCENT} />

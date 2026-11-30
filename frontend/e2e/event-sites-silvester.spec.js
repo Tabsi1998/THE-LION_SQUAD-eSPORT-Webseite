@@ -161,6 +161,8 @@ for (const [label, width, height] of [["handy", 390, 844], ["pc", 1440, 900]]) {
       const adminEvent = () => {
         const source = state === "before" ? prepared : AFTER;
         return { ...source, active_registration_count: 12, site_round: state === "before" ? 3 : 4, locations: source.locations.map(raw),
+          // Nachher ist die Zeit abgeleitet (Review #2636): die Maske zeigt die geplante mit Hinweis.
+          ...(state === "after" ? { planned_times: { start_date: BEFORE.start_date, end_date: BEFORE.end_date, door_time: BEFORE.door_time } } : {}),
           sites: source.locations.map((item) => ({ ...item, attendance: item.key === "rodeln" ? { registrations: 9, people: 10, waitlist: 0 } : { registrations: 12, people: 14, waitlist: 0 } })) };
       };
       await page.route("**/api/**", async (route) => {
@@ -177,6 +179,7 @@ for (const [label, width, height] of [["handy", 390, 844], ["pc", 1440, 900]]) {
           actions.push(body);
           if (body.dry_run) {
             return route.fulfill(json({ preview: true, must_notify: true, can_notify: true, recipients: 12, voters: 0, dropped: true, reopened: false, site: "Rodeln", round: 3,
+              only_here: 2, hint: "", minimum_problem: "",
               message: "Rodeln fällt aus: zu wenig Schnee. Wir starten am Do 31. Dezember · 19:00 – Silvesterparty, Dorfstraße 1, 6410 Telfs, Österreich.",
               changes: { time_changed: true, place_changed: true, start_before: BEFORE.start_date, start_after: AFTER.start_date, where_after: "Silvesterparty, Dorfstraße 1, 6410 Telfs, Österreich" } }));
           }
@@ -206,6 +209,7 @@ for (const [label, width, height] of [["handy", 390, 844], ["pc", 1440, 900]]) {
       await sheet.getByTestId("event-site-action-confirm").click();
       await expect(sheet.getByTestId("event-site-action-changes")).toContainText("Rodeln fällt weg.");
       await expect(sheet.getByTestId("event-site-action-must")).toContainText("die 12 Angemeldeten");
+      await expect(sheet.getByTestId("event-site-action-only-here")).toContainText("2 Personen kommen nur zu diesem Standort");
       const message = sheet.getByTestId("event-site-action-message");
       await expect(message).toHaveValue(/Rodeln fällt aus: zu wenig Schnee\./);
       await message.fill("Rodeln fällt aus, wir starten um 19 Uhr im Vereinsheim.");
@@ -218,6 +222,34 @@ for (const [label, width, height] of [["handy", 390, 844], ["pc", 1440, 900]]) {
         message: "Rodeln fällt aus, wir starten um 19 Uhr im Vereinsheim.", notify: true, expected_round: 3 });
       await expect(page.getByTestId("event-location-0-cancelled")).toContainText("Fällt aus");
       await expect(page.getByTestId("event-location-0-reopen")).toBeVisible();
+      // Die Maske nach dem Nachrücken: Hinweis, und die Felder sind die geplante Zeit.
+      const note = page.getByTestId("event-times-derived");
+      await expect(note).toContainText("Rodeln abgesagt");
+      await expect(page.getByTestId("event-start")).toHaveValue("2026-12-31T14:00");
+      await page.mouse.move(0, 0);
+      await noSideScroll(page);
+      await shot(note.locator(".."), `maske-abgeleitete-zeit-${width}`);
+    });
+
+    test("Event-Seite: die Abstimmung hat Plan C entschieden – eigene Uhrzeit, Zeit rückt nach", async ({ page }) => {
+      const decided = {
+        ...BEFORE, start_date: "2026-12-31T14:00:00+00:00", location: "Rodelbahn Kühtai",
+        locations: [{ ...RODELN, decided: true, chosen_by: "poll", current_plan: "plan-c", place_name: "Rodelbahn Kühtai", address_line: "6183 Kühtai, Österreich",
+          start_date: "2026-12-31T14:00:00+00:00", end_date: "2026-12-31T17:00:00+00:00",
+          plans: PLANS.map((item) => ({ ...item, current: item.key === "plan-c", chosen: item.key === "plan-c" })) }, PARTY],
+        polls: [{ ...SITE_POLL, status: "closed", can_vote: false, rights: [{ ...OWN_RIGHT, state: "used", choices: ["plan-c"] }],
+          result: { ...SITE_POLL.result, winner: "plan-c", winner_label: "Plan C: Rodelbahn Kühtai",
+            counts: [{ code: "plan-a", label: "Plan A: Rodelbahn Hochegg", count: 1 }, { code: "plan-b", label: "Plan B: Rodelbahn Gaisalm", count: 1 },
+              { code: "plan-c", label: "Plan C: Rodelbahn Kühtai", count: 3 }] } }],
+      };
+      await mockPublic(page, { ...decided, own_registration: { id: "r1", status: "registered", seat_count: 1, companion_count: 0, skipped_locations: [], can_cancel: true } });
+      await page.goto("/events/silvester");
+      const rodeln = page.getByTestId("event-site-rodeln");
+      await expect(rodeln.getByTestId("event-site-rodeln-state")).toContainText("Plan C gilt (abgestimmt)");
+      await expect(rodeln.getByTestId("event-site-rodeln-time")).toContainText("15:00 – 18:00");
+      await expect(page.getByTestId("event-facts-when")).toContainText("15:00");
+      await noSideScroll(page);
+      await shot(rodeln, `abstimmung-entschieden-${width}`);
     });
   });
 }
