@@ -292,6 +292,9 @@ async def list_groups_for_user(user_id: str | None, viewer: dict | None) -> list
     # Je Gruppe (Review N5): Turnierleitung und Gastgeber die Turnierleitung, Schiedsrichter auch die Liga-Leitung.
     scopes = await achievement_reach.staff_scopes(db, subject)
     now = now_utc()
+    # Stufen-Gruppen (App-Nutzer, Überall dabei): der Fortschritt in Tagen bzw. Servern statt der Stufen-Nummer.
+    from services import achievement_stages
+    enabled_servers = await achievement_stages.servers_enabled(db) if any(t.get("condition_key") == achievement_stages.SERVER_STAGE_KEY for t in tiers) else 0
 
     out = []
     for g in groups:
@@ -325,6 +328,9 @@ async def list_groups_for_user(user_id: str | None, viewer: dict | None) -> list
             ck = t.get("condition_key")
             target = t.get("progress_target") or 0
             cur = progress.get(ck, 0) if ck else 0
+            staged = achievement_stages.tier_progress(t, progress, enabled_servers=enabled_servers)
+            if staged:
+                cur, target = staged
             earned_doc = awarded_codes.get(t["code"])
             tier_payload = {
                 **t,
