@@ -9,8 +9,13 @@ Woher eine Meldung kommt:
 
 - **Direktnachricht** (Website und App): ``message_id`` zeigt auf ``direct_messages``.
 - **Team- und Turnier-Chat** (App): die App schickt keine ``message_id``, sondern hängt die Nachricht an den Text an
-  (``mobile/src/lib/moderation.ts``, ``reportPayload``): „Gemeldete Nachricht (<Kennung>): „…““. Hier wird die Kennung
-  herausgelesen, die Nachricht in den Chats gesucht und der Anhang aus dem Text genommen - die Kennung sieht niemand.
+  (``mobile/src/lib/moderation.ts``, ``reportPayload``): „Gemeldete Nachricht (<Kennung>): „…““. Die Kennung ist eine
+  Behauptung der meldenden Person. Beim Anlegen (``verified_group_message``) gilt sie nur, wenn es die Nachricht gibt,
+  die gemeldete Person sie geschrieben hat und die meldende Person den Chat lesen darf (dieselbe Prüfung wie die Route
+  des Chats, ``chat_attachments.can_read_chat``) - erst dann stehen ``message_id`` und ``message_kind`` an der Meldung.
+  Altmeldungen mit nur dem Text werden beim Abruf des Zusammenhangs genauso geprüft; die Liste schaut bei ihnen gar
+  nicht in die Chats. Was nicht passt, zeigt weder Ort noch Zusammenhang - der Wortlaut steht dann nur als Zitat aus
+  der Meldung da („laut Meldung“), nie als Zeile der gemeldeten Person. Der Anhang samt Kennung verschwindet aus dem Text.
 - **Profil**: ohne Nachricht.
 
 Gelöschte oder anonymisierte Konten heißen „Gelöschtes Konto“, gelöschte Nachrichten „Nachricht gelöscht“.
@@ -20,6 +25,7 @@ from __future__ import annotations
 import re
 
 from services.chat_attachments import chat_message_preview
+from services.private_fields import private_projection
 
 GONE_ACCOUNT = "Gelöschtes Konto"
 CONTEXT_LINES = 2
@@ -88,18 +94,43 @@ async def find_group_message(db, message_id: str | None) -> tuple[str | None, di
     return None, None
 
 
+async def verified_group_message(db, message_id: str | None, *, target_id: str | None, reporter: dict | None, kind: str | None = None,
+                                 check_reader: bool = True) -> tuple[str | None, dict | None]:
+    """Die gemeldete Nachricht aus Team-, Turnier- oder Match-Chat - nur, wenn sie von der gemeldeten Person ist und (mit
+    ``check_reader``) die meldende Person diesen Chat lesen darf. Sonst ``(None, None)``."""
+    from services.chat_attachments import can_read_chat
+
+    if kind in GROUP_COLLECTIONS:
+        found = await db[GROUP_COLLECTIONS[kind]].find_one({"id": message_id}, {"_id": 0}) if message_id else None
+    else:
+        kind, found = await find_group_message(db, message_id)
+    if not found or not target_id or _author_id(found) != target_id:
+        return None, None
+    if check_reader and not await can_read_chat(db, kind, found, reporter):
+        return None, None
+    return kind, found
+
+
 async def reported_message(db, report: dict) -> tuple[str, dict | None, str | None]:
-    """Art des Orts, die gemeldete Nachricht (falls noch da) und - aus dem Text der App - ihr zitierter Wortlaut."""
-    if report.get("message_id"):
+    """Art des Orts, die gemeldete Nachricht (falls noch da und geprüft) und - aus dem Text der App - ihr Wortlaut."""
+    _details, parsed_id, quoted = split_details(report.get("details"))
+    stored_kind = report.get("message_kind")
+    if report.get("message_id") and stored_kind in (None, "direct"):
+        # Direktnachricht: das Gespräch der beiden hat der Server beim Anlegen geprüft.
         found = await db.direct_messages.find_one({"id": report["message_id"]}, {"_id": 0})
         return "direct", found, None
-    _details, group_id, quoted = split_details(report.get("details"))
-    if group_id:
-        kind, found = await find_group_message(db, group_id)
-        # Nicht mehr zu finden: der Ort bleibt ein Chat, der Wortlaut aus der Meldung steht trotzdem da.
-        return kind or "chat", found, quoted
+    target_id = report.get("target_user_id")
+    if report.get("message_id") and stored_kind in GROUP_COLLECTIONS:
+        # Beim Anlegen geprüft (auch, dass die meldende Person den Chat lesen durfte). Ein späterer Austritt aus dem Team
+        # nimmt der Moderation den Zusammenhang nicht - geprüft wird hier nur noch der Verfasser.
+        _kind, found = await verified_group_message(db, report["message_id"], target_id=target_id, reporter=None, kind=stored_kind, check_reader=False)
+        return stored_kind, found, None if found else quoted
+    if parsed_id:
+        # Altmeldung mit nur dem Text: alles prüfen, wie beim Anlegen.
+        reporter = await db.users.find_one({"id": report["reporter_id"]}, private_projection()) if report.get("reporter_id") else None
+        kind, found = await verified_group_message(db, parsed_id, target_id=target_id, reporter=reporter)
+        return (kind if found else "chat"), found, None if found else quoted
     return "profile", None, None
-
 
 async def place_name(db, kind: str, message: dict | None) -> str | None:
     """Teamname, Turniername oder „Lions Rocket gegen Die Flipper“ - nie eine Kennung."""
@@ -194,46 +225,80 @@ async def history_view(db, user_id: str | None, report_id: str) -> dict | None:
     }
 
 
+async def _chat_names(db, messages: list[tuple[str, dict]]) -> dict[tuple[str, str], str | None]:
+    """Teamnamen und Turniernamen für die Liste - gebündelt, je Art ihr eigenes Feld; beim Match-Chat das Turnier (das
+    Spiel „A gegen B“ steht erst im Zusammenhang, ``place_name``)."""
+    team_ids = sorted({m["team_id"] for kind, m in messages if kind == "team" and m.get("team_id")})
+    tournament_ids = sorted({m["tournament_id"] for kind, m in messages if kind in ("tournament", "match") and m.get("tournament_id")})
+    names: dict[tuple[str, str], str | None] = {}
+    if team_ids:
+        for row in await db.teams.find({"id": {"$in": team_ids}}, {"_id": 0, "id": 1, "name": 1}).to_list(len(team_ids)):
+            names[("team_id", row["id"])] = row.get("name") or None
+        missing = [team_id for team_id in team_ids if ("team_id", team_id) not in names]
+        if missing:
+            for row in await db.dissolved_teams.find({"id": {"$in": missing}}, {"_id": 0, "id": 1, "name": 1}).to_list(len(missing)):
+                names[("team_id", row["id"])] = row.get("name") or None
+    if tournament_ids:
+        for row in await db.tournaments.find({"id": {"$in": tournament_ids}}, {"_id": 0, "id": 1, "title": 1, "name": 1}).to_list(len(tournament_ids)):
+            names[("tournament_id", row["id"])] = row.get("title") or row.get("name") or None
+    return names
+
+
+# Welches Feld der Nachricht den Namen in der Liste trägt - je Art (Review #1403: nie über die Arten hinweg).
+LIST_NAME_FIELD = {"team": "team_id", "tournament": "tournament_id", "match": "tournament_id"}
+
+
 async def with_names(db, reports: list[dict]) -> list[dict]:
     """Für die Liste: Namen statt Kennungen (#2122), Ort, die gemeldete Nachricht und ob die Person nur der Superadmin
-    verwarnt (#1350). Der Text der Meldung steht ohne den Anhang der App da."""
+    verwarnt (#1350). Der Text der Meldung steht ohne den Anhang der App da; Kennungen der Nachrichten gehen nicht hinaus."""
     from services.permissions import ban_protected_ids
 
     user_ids = {report.get(key) for report in reports for key in ("target_user_id", "reporter_id")} - {None}
     found = await db.users.find({"id": {"$in": sorted(user_ids)}}, USER_FIELDS_WITH_ROLE).to_list(len(user_ids) or 1)
     protected = await ban_protected_ids([user for user in found if not is_gone(user)], db)
     users = {user["id"]: user for user in found}
-    direct_ids = sorted({report["message_id"] for report in reports if report.get("message_id")})
+    direct_ids = sorted({report["message_id"] for report in reports if report.get("message_id") and report.get("message_kind") in (None, "direct")})
     direct = {row["id"]: row for row in await db.direct_messages.find({"id": {"$in": direct_ids}}, {"_id": 0}).to_list(len(direct_ids) or 1)}
-    parsed = {report["id"]: split_details(report.get("details")) for report in reports}
-    group_ids = sorted({group_id for _details, group_id, _quoted in parsed.values() if group_id})
-    groups: dict[str, tuple[str, dict]] = {}
+    # Nur beim Anlegen geprüfte Chat-Nachrichten (``message_kind``); Altmeldungen prüft erst der Zusammenhang.
+    groups: dict[str, dict[str, dict]] = {}
     for kind, collection in GROUP_COLLECTIONS.items():
-        for row in await db[collection].find({"id": {"$in": group_ids}}, {"_id": 0}).to_list(len(group_ids) or 1):
-            groups[row["id"]] = (kind, row)
-    names: dict[tuple, str | None] = {}
+        ids = sorted({report["message_id"] for report in reports if report.get("message_id") and report.get("message_kind") == kind})
+        if ids:
+            groups[kind] = {row["id"]: row for row in await db[collection].find({"id": {"$in": ids}}, {"_id": 0}).to_list(len(ids))}
+    resolved: dict[str, tuple[str, dict | None, str | None]] = {}
     for report in reports:
-        details, group_id, quoted = parsed[report["id"]]
+        details, parsed_id, quoted = split_details(report.get("details"))
         report["details"] = details
-        if report.get("message_id"):
+        stored_kind = report.get("message_kind")
+        if report.get("message_id") and stored_kind in (None, "direct"):
             kind, message = "direct", direct.get(report["message_id"])
-        elif group_id:
-            kind, message = groups.get(group_id, ("chat", None))
+        elif report.get("message_id") and stored_kind in GROUP_COLLECTIONS:
+            kind, message = stored_kind, groups.get(stored_kind, {}).get(report["message_id"])
+            if message and _author_id(message) != report.get("target_user_id"):
+                message = None
+        elif parsed_id:
+            kind, message = "chat", None
         else:
             kind, message = "profile", None
+        resolved[report["id"]] = (kind, message, quoted)
+    names = await _chat_names(db, [(kind, message) for kind, message, _quoted in resolved.values() if message and kind in GROUP_COLLECTIONS])
+    for report in reports:
+        kind, message, quoted = resolved[report["id"]]
         if message:
             text, deleted = message_text(message)
         else:
-            text, deleted = quoted, kind != "profile" and not quoted
-        chat_key = (kind, message.get("team_id") or message.get("tournament_id") or message.get("match_id")) if message and kind != "direct" else None
-        if chat_key and chat_key not in names:
-            names[chat_key] = await place_name(db, kind, message)
-        report["place"] = place_view(kind, names.get(chat_key) if chat_key else None)
+            # Eine geprüfte Nachricht, die es nicht mehr gibt, ist gelöscht; ein ungeprüfter Wortlaut bleibt ein Zitat.
+            text, deleted = None, kind not in ("profile", "chat") and not quoted
+        field = LIST_NAME_FIELD.get(kind)
+        report["place"] = place_view(kind, names.get((field, message.get(field))) if message and field else None)
         report["message_excerpt"] = text
         report["message_deleted"] = deleted
+        report["quoted_text"] = None if message else quoted
         report["target_user"] = person_view(users.get(report.get("target_user_id")))
         report["reporter"] = person_view(users.get(report.get("reporter_id")))
         report["target_protected"] = report.get("target_user_id") in protected
+        report.pop("message_id", None)
+        report.pop("message_kind", None)
     return reports
 
 
@@ -248,16 +313,14 @@ async def build(db, report: dict) -> dict:
     lines = [line_view(row, users, target_id) for row in before]
     if message:
         lines.append(line_view(message, users, target_id, reported=True))
-    elif kind != "profile":
-        # Die Nachricht ist nicht mehr da: der Wortlaut aus der Meldung, sonst „gelöscht“.
-        target = users.get(target_id)
-        lines.append({"author": person_view(target)["name"], "author_deleted": is_gone(target), "is_target": True,
-                      "text": quoted, "deleted": not quoted, "created_at": None, "reported": True})
     lines.extend(line_view(row, users, target_id) for row in after)
     target = users.get(target_id)
     return {
         "report_id": report["id"],
         "place": place_view(kind, await place_name(db, kind, message)),
         "lines": lines,
+        # Ohne geprüfte Nachricht: der Wortlaut aus der Meldung - nur als Zitat, nie als Zeile der gemeldeten Person.
+        "quoted_text": None if message else quoted,
+        "message_missing": kind not in ("profile", "chat") and not message,
         "history": await history_view(db, None if is_gone(target) else target_id, report["id"]),
     }

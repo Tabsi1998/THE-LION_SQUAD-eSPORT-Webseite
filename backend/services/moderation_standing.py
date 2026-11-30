@@ -167,19 +167,24 @@ async def add_strike(db, user_id: str, *, source: str, kind: str | None = None, 
     return {"strike": strike, "sanction": sanction}
 
 
-async def chat_block_for_strike(db, user_id: str, *, moderator_id: str, reason: str | None, chat_hours: int) -> dict | None:
+async def chat_block_for_strike(db, user_id: str, *, moderator_id: str, reason: str | None,
+                                chat_hours: int) -> tuple[dict | None, dict | None]:
     """Nach einem Treffer aus einer Meldung (#1403): eine Verwarnung mit genau ``chat_hours`` Stunden Chat-Sperre - statt
-    der Stufe. Eine laufende Sperre bis zur Entscheidung bleibt (nichts Neues), und verlangt die Stufe jetzt eine solche
-    Sperre, gilt die Stufe: die Moderation schwächt nie ab, was die Stufen vorsehen."""
+    der Stufe. Gibt ``(neue Maßnahme, bleibende Maßnahme)`` zurück. Nie wird abgeschwächt: Eine laufende Sperre bis zur
+    Entscheidung bleibt, ebenso eine Chat-Sperre, die später endet als die neue (Review #1403); verlangt die Stufe jetzt
+    die Sperre bis zur Entscheidung, gilt die Stufe."""
     current = await active_sanction(db, user_id)
     if current and current.get("action") == "suspension":
-        return None
+        return None, current
     settings = await load_settings(db)
     level = level_for(len(await active_strikes(db, user_id, settings)), settings)
     if level and level["action"] == "suspension":
-        return await apply_levels(db, user_id, actor_id=moderator_id)
+        return await apply_levels(db, user_id, actor_id=moderator_id), None
+    running_until = _parse((current or {}).get("chat_blocked_until"))
+    if running_until and running_until >= now_utc() + timedelta(hours=chat_hours):
+        return None, current
     text = (reason or "").strip() or "Berechtigte Meldung"
-    return await set_sanction(db, user_id, "warning", moderator_id=moderator_id, reason=text, chat_hours=chat_hours)
+    return await set_sanction(db, user_id, "warning", moderator_id=moderator_id, reason=text, chat_hours=chat_hours), None
 
 
 async def revoke_strike(db, strike_id: str, *, moderator_id: str, note: str | None = None) -> dict:

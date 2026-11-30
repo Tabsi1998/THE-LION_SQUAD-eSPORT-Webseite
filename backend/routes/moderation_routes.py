@@ -33,8 +33,9 @@ class UserReportCreate(BaseModel):
 class UserReportPatch(BaseModel):
     status: ReportStatus
     resolution_note: str | None = Field(default=None, max_length=2000)
-    # „Chat-Sperre“ an der Meldung (#1403): berechtigt und die Person darf so viele Stunden nicht schreiben.
-    chat_hours: int | None = Field(default=None, ge=1, le=720)
+    # „Chat-Sperre“ an der Meldung (#1403): berechtigt und die Person darf so lange nicht schreiben - genau die Dauern
+    # der Knöpfe (CHAT_DURATIONS in pages/admin/moderation/ReportsTab.jsx): 1, 3, 7 oder 30 Tage.
+    chat_hours: Literal[24, 72, 168, 720] | None = None
 
 
 @router.get("/blocks")
@@ -99,10 +100,19 @@ async def report_user(body: UserReportCreate, request: Request, me: dict = Depen
         ],
     }, {"_id": 1}):
         raise HTTPException(400, "Die gemeldete Nachricht gehört nicht zu diesem Gespräch.")
+    message_id, message_kind = body.message_id, ("direct" if body.message_id else None)
+    if not body.message_id:
+        # Team- und Turnier-Chat der App (#1403): die Kennung steht im Text. Sie gilt nur, wenn die Nachricht von der
+        # gemeldeten Person ist und die meldende Person den Chat lesen darf - sonst bleibt die Meldung ohne Ort und
+        # Zusammenhang. Die Meldung selbst geht trotzdem durch; die Moderation sieht den Wortlaut als Zitat.
+        _details, group_id, _quoted = report_context.split_details(body.details)
+        kind, found = await report_context.verified_group_message(db, group_id, target_id=body.target_user_id, reporter=me)
+        if found:
+            message_id, message_kind = group_id, kind
     now = now_utc().isoformat()
     doc = {
         "id": new_id(), "reporter_id": me["id"], "target_user_id": body.target_user_id,
-        "category": body.category, "details": body.details.strip(), "message_id": body.message_id,
+        "category": body.category, "details": body.details.strip(), "message_id": message_id, "message_kind": message_kind,
         "status": "open", "created_at": now, "updated_at": now,
     }
     await db.user_reports.insert_one(doc)
@@ -353,10 +363,14 @@ async def review_report(report_id: str, body: UserReportPatch, me: dict = Depend
         result["strike"] = outcome["strike"]["id"]
         result["sanction"] = outcome["sanction"]
         if body.chat_hours:
-            # Chat-Sperre (#1403): statt der Stufe eine Verwarnung mit genau dieser Dauer - außer eine Sperre bis zur
-            # Entscheidung läuft schon oder die Stufe verlangt sie; die bleibt die stärkere Maßnahme.
-            result["sanction"] = await moderation_standing.chat_block_for_strike(db, report["target_user_id"], moderator_id=me["id"], reason=reason, chat_hours=body.chat_hours)
-            result["chat_hours"] = body.chat_hours if (result["sanction"] or {}).get("action") == "warning" else None
+            # Chat-Sperre (#1403): statt der Stufe eine Verwarnung mit genau dieser Dauer - außer eine stärkere Maßnahme läuft
+            # schon (Sperre bis zur Entscheidung, längere Chat-Sperre) oder die Stufe verlangt die Sperre; die bleibt.
+            sanction, kept = await moderation_standing.chat_block_for_strike(db, report["target_user_id"], moderator_id=me["id"], reason=reason, chat_hours=body.chat_hours)
+            result["sanction"] = sanction
+            result["chat_hours"] = body.chat_hours if (sanction or {}).get("action") == "warning" else None
+            if kept:
+                result["kept"] = {"action": kept.get("action"), "label": moderation_standing.ACTION_LABELS.get(kept.get("action"), ""),
+                                  "chat_blocked_until": kept.get("chat_blocked_until")}
         await _audit(me["id"], "moderation.report_justified", report["target_user_id"], {"report_id": report_id, "note": note or None, "chat_hours": body.chat_hours})
     elif body.status != previous:
         await _audit(me["id"], "moderation.report_status", report.get("target_user_id"), {"report_id": report_id, "from": previous, "to": body.status, "note": note or None})

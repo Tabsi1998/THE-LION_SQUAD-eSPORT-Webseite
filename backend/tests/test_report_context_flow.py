@@ -139,6 +139,9 @@ async def test_a_report_from_the_app_team_chat_shows_place_and_message_without_t
     await flow.db.team_chat_messages.insert_one({"id": "tc-anderes", "team_id": "team-anders", "user_id": paula["id"], "message": "woanders", "created_at": moment(3)})
     # So schickt die App eine Meldung aus dem Team-Chat (mobile/src/lib/moderation.ts, reportPayload).
     created = await report(flow, otto, paula, mod, details="Werbung im Chat\n\nGemeldete Nachricht (tc-3): „Zeile 3“")
+    # Geprüft beim Anlegen: die Nachricht gibt es, sie ist von Paula, Otto ist im Team - erst dann gespeichert.
+    stored = await flow.db.user_reports.find_one({"id": created["id"]})
+    assert stored["message_id"] == "tc-3" and stored["message_kind"] == "team"
 
     row = (await flow.get("/api/moderation/reports")).json()[0]
 
@@ -152,20 +155,25 @@ async def test_a_report_from_the_app_team_chat_shows_place_and_message_without_t
 
 
 @pytest.mark.asyncio
-async def test_a_vanished_chat_message_keeps_its_quoted_text_and_a_profile_report_has_no_lines(flow):
+async def test_an_invented_identifier_shows_the_quote_only_as_quote_and_a_profile_report_has_no_lines(flow):
     mod, paula, otto = await person(flow, "mod", role="moderator"), await person(flow, "paula"), await person(flow, "otto")
-    gone = await report(flow, otto, paula, mod, details="Spam\n\nGemeldete Nachricht (weg-1): „Kauft hier!“")
+    gone = await report(flow, otto, paula, mod, details="Spam\n\nGemeldete Nachricht (erfunden-1): „Ich hasse alle X“")
     profile = await report(flow, otto, paula, mod, details="Das Profilbild ist anstößig.")
 
     rows = {row["id"]: row for row in (await flow.get("/api/moderation/reports")).json()}
 
-    assert rows[gone["id"]]["place"]["label"] == "Chat" and rows[gone["id"]]["message_excerpt"] == "Kauft hier!"
+    # Nichts gespeichert: keine Kennung, kein Ort. Der Wortlaut steht nur als Zitat aus der Meldung da.
+    stored = await flow.db.user_reports.find_one({"id": gone["id"]})
+    assert stored.get("message_id") is None and stored.get("message_kind") is None
     assert rows[gone["id"]]["details"] == "Spam"
+    assert rows[gone["id"]]["message_excerpt"] is None and rows[gone["id"]]["quoted_text"] == "Ich hasse alle X"
+    assert rows[gone["id"]]["place"] == {"kind": "chat", "label": "Chat", "name": None}
     assert rows[profile["id"]]["place"] == {"kind": "profile", "label": "Profil", "name": None}
     assert rows[profile["id"]]["message_excerpt"] is None and rows[profile["id"]]["message_deleted"] is False
     assert (await flow.get(f"/api/moderation/reports/{profile['id']}/context")).json()["lines"] == []
-    lines = (await flow.get(f"/api/moderation/reports/{gone['id']}/context")).json()["lines"]
-    assert lines == [{**lines[0], "text": "Kauft hier!", "reported": True, "author": "Paula"}]
+    context = (await flow.get(f"/api/moderation/reports/{gone['id']}/context")).json()
+    # Nie als Zeile der gemeldeten Person.
+    assert context["lines"] == [] and context["quoted_text"] == "Ich hasse alle X"
 
 
 @pytest.mark.asyncio
@@ -190,15 +198,15 @@ async def test_chat_block_at_the_report_counts_the_strike_and_blocks_for_exactly
     url = f"/api/moderation/reports/{created['id']}"
 
     # Ohne Grund nicht, und nur zusammen mit „berechtigt“.
-    assert (await flow.patch(url, json={"status": "justified", "chat_hours": 48})).status_code == 422
-    assert (await flow.patch(url, json={"status": "dismissed", "resolution_note": "Nichts", "chat_hours": 48})).status_code == 422
+    assert (await flow.patch(url, json={"status": "justified", "chat_hours": 72})).status_code == 422
+    assert (await flow.patch(url, json={"status": "dismissed", "resolution_note": "Nichts", "chat_hours": 72})).status_code == 422
     assert await flow.db.moderation_strikes.count_documents({}) == 0
 
-    response = await flow.patch(url, json={"status": "justified", "resolution_note": "Beleidigung belegt", "chat_hours": 48})
+    response = await flow.patch(url, json={"status": "justified", "resolution_note": "Beleidigung belegt", "chat_hours": 72})
 
     assert response.status_code == 200, response.text
     body = response.json()
-    assert body["chat_hours"] == 48 and body["sanction"]["action"] == "warning"
+    assert body["chat_hours"] == 72 and body["sanction"]["action"] == "warning"
     sanctions = await flow.db.moderation_sanctions.find({"user_id": paula["id"]}, {"_id": 0}).to_list(10)
     # Genau eine Maßnahme und eine Nachricht - nicht erst der Hinweis der Stufe und dann die Sperre.
     assert len(sanctions) == 1 and sanctions[0]["reason"] == "Beleidigung belegt" and sanctions[0]["automatic"] is False
@@ -208,7 +216,7 @@ async def test_chat_block_at_the_report_counts_the_strike_and_blocks_for_exactly
     blocked = await flow.post(f"/api/messages/direct/{otto['id']}", json={"message": "hallo"})
     assert blocked.status_code == 403
     logged = await flow.db.audit_logs.find_one({"action": "moderation.report_justified"}, {"_id": 0})
-    assert logged["data"]["chat_hours"] == 48
+    assert logged["data"]["chat_hours"] == 72
 
     # Schon berechtigt: eine zweite Sperre gibt es hier nicht.
     flow.act_as(mod)
@@ -242,3 +250,145 @@ async def test_a_moderator_cannot_block_an_admin_account_from_the_report(flow):
     assert row["target_protected"] is True
     assert response.status_code == 403
     assert await flow.db.moderation_sanctions.count_documents({}) == 0
+
+
+# ---------------------------------------------------------------- Review #1403: der Weg der App wird geprüft
+
+async def team_chat(flow, team_id, name, members, messages):
+    await flow.db.teams.insert_one({"id": team_id, "name": name, "member_ids": [m["id"] for m in members]})
+    await flow.db.team_chat_messages.insert_many([
+        {"id": f"{team_id}-{n}", "team_id": team_id, "user_id": author["id"], "message": text, "created_at": moment(n)}
+        for n, (author, text) in enumerate(messages, start=1)
+    ])
+
+
+@pytest.mark.asyncio
+async def test_a_message_from_a_chat_the_reporter_is_not_in_gives_neither_place_nor_context(flow):
+    mod, paula, otto, dritte = (await person(flow, "mod", role="moderator"), await person(flow, "paula"),
+                                await person(flow, "otto"), await person(flow, "dritte"))
+    # Otto ist nicht im Team, kennt aber (etwa als früheres Mitglied) eine Kennung und eine Nachricht von Paula.
+    await team_chat(flow, "geheim", "Geheimteam", [paula, dritte], [(dritte, "Privat 1"), (dritte, "Privat 2"), (paula, "Privat 3"), (dritte, "Privat 4")])
+    created = await report(flow, otto, paula, mod, details="Beleidigt mich\n\nGemeldete Nachricht (geheim-3): „Privat 3“")
+
+    stored = await flow.db.user_reports.find_one({"id": created["id"]})
+    row = (await flow.get("/api/moderation/reports")).json()[0]
+    context = (await flow.get(f"/api/moderation/reports/{created['id']}/context")).json()
+
+    assert stored.get("message_id") is None and stored.get("message_kind") is None
+    assert row["place"] == {"kind": "chat", "label": "Chat", "name": None} and row["message_excerpt"] is None
+    assert context["lines"] == [] and "Privat" not in str(context).replace("Privat 3", "")
+
+
+@pytest.mark.asyncio
+async def test_a_message_written_by_someone_else_is_never_shown_as_the_targets(flow):
+    mod, paula, otto, dritte = (await person(flow, "mod", role="moderator"), await person(flow, "paula"),
+                                await person(flow, "otto"), await person(flow, "dritte"))
+    await team_chat(flow, "rakete", "Lions Rocket", [paula, otto, dritte], [(dritte, "Das war Dritte"), (paula, "Das war Paula")])
+    created = await report(flow, otto, paula, mod, details="Beleidigung\n\nGemeldete Nachricht (rakete-1): „Das war Dritte“")
+
+    stored = await flow.db.user_reports.find_one({"id": created["id"]})
+    context = (await flow.get(f"/api/moderation/reports/{created['id']}/context")).json()
+
+    assert stored.get("message_id") is None
+    assert context["lines"] == [] and context["quoted_text"] == "Das war Dritte"
+
+
+@pytest.mark.asyncio
+async def test_old_reports_with_only_the_text_are_checked_when_read(flow):
+    mod, paula, otto, dritte = (await person(flow, "mod", role="moderator"), await person(flow, "paula"),
+                                await person(flow, "otto"), await person(flow, "dritte"))
+    await team_chat(flow, "geheim", "Geheimteam", [paula, dritte], [(dritte, "Privat 1"), (paula, "Privat 2"), (dritte, "Privat 3")])
+    await team_chat(flow, "offen", "Lions Rocket", [paula, otto], [(otto, "Hallo"), (paula, "Du Noob"), (otto, "Hey!")])
+    # So liegen Meldungen von vor der Prüfung in der Datenbank: nur der Text mit der Kennung.
+    await flow.db.user_reports.insert_many([
+        {"id": "alt-fremd", "reporter_id": otto["id"], "target_user_id": paula["id"], "category": "spam", "status": "open",
+         "details": "x\n\nGemeldete Nachricht (geheim-2): „Privat 2“", "created_at": moment(40)},
+        {"id": "alt-gut", "reporter_id": otto["id"], "target_user_id": paula["id"], "category": "spam", "status": "open",
+         "details": "x\n\nGemeldete Nachricht (offen-2): „Du Noob“", "created_at": moment(41)},
+    ])
+    flow.act_as(mod)
+
+    rows = {row["id"]: row for row in (await flow.get("/api/moderation/reports")).json()}
+    foreign = (await flow.get("/api/moderation/reports/alt-fremd/context")).json()
+    good = (await flow.get("/api/moderation/reports/alt-gut/context")).json()
+
+    assert foreign["lines"] == [] and foreign["place"]["name"] is None
+    assert rows["alt-fremd"]["message_excerpt"] is None and rows["alt-fremd"]["place"]["name"] is None
+    assert [line["text"] for line in good["lines"]] == ["Hallo", "Du Noob", "Hey!"] and good["place"]["name"] == "Lions Rocket"
+
+
+@pytest.mark.asyncio
+async def test_tournament_chat_reports_need_a_registration_like_reading_the_chat(flow):
+    mod, paula, otto, gast = (await person(flow, "mod", role="moderator"), await person(flow, "paula"),
+                              await person(flow, "otto"), await person(flow, "gast"))
+    await flow.db.tournaments.insert_one({"id": "cup", "title": "Winter-Cup", "show_chat": True})
+    await flow.db.tournament_registrations.insert_many([
+        {"id": f"reg-{u['username']}", "tournament_id": "cup", "user_id": u["id"], "status": "approved"} for u in (paula, otto)
+    ])
+    await flow.db.tournament_chat_messages.insert_one({"id": "tm-1", "tournament_id": "cup", "user_id": paula["id"], "message": "Ihr seid schlecht", "created_at": moment(1)})
+
+    member = await report(flow, otto, paula, mod, details="Spott\n\nGemeldete Nachricht (tm-1): „Ihr seid schlecht“")
+    outsider = await report(flow, gast, paula, mod, details="Spott\n\nGemeldete Nachricht (tm-1): „Ihr seid schlecht“")
+
+    rows = {row["id"]: row for row in (await flow.get("/api/moderation/reports")).json()}
+    assert rows[member["id"]]["place"] == {"kind": "tournament", "label": "Turnier-Chat", "name": "Winter-Cup"}
+    assert (await flow.db.user_reports.find_one({"id": outsider["id"]})).get("message_kind") is None
+    assert (await flow.get(f"/api/moderation/reports/{outsider['id']}/context")).json()["lines"] == []
+
+
+@pytest.mark.asyncio
+async def test_two_match_chats_of_one_tournament_keep_their_own_place(flow, monkeypatch):
+    from services import report_context
+
+    async def match_name(db, kind, message):
+        return f"Spiel {message.get('match_id')}" if kind == "match" else None
+
+    monkeypatch.setattr(report_context, "place_name", match_name)
+    mod, paula = await person(flow, "mod", role="moderator"), await person(flow, "paula")
+    await flow.db.tournaments.insert_one({"id": "cup", "title": "Winter-Cup"})
+    await flow.db.match_chat_messages.insert_many([
+        {"id": "mc-a", "match_id": "match-A", "tournament_id": "cup", "user_id": paula["id"], "message": "a", "created_at": moment(1)},
+        {"id": "mc-b", "match_id": "match-B", "tournament_id": "cup", "user_id": paula["id"], "message": "b", "created_at": moment(2)},
+    ])
+    # Beim Anlegen geprüft und gespeichert (Kennung und Art).
+    await flow.db.user_reports.insert_many([
+        {"id": f"r-{x}", "reporter_id": "otto", "target_user_id": paula["id"], "category": "spam", "status": "open", "details": "x",
+         "message_id": f"mc-{x}", "message_kind": "match", "created_at": moment(10)} for x in ("a", "b")
+    ])
+    flow.act_as(mod)
+
+    rows = {row["id"]: row for row in (await flow.get("/api/moderation/reports")).json()}
+    contexts = {x: (await flow.get(f"/api/moderation/reports/r-{x}/context")).json() for x in ("a", "b")}
+
+    # In der Liste das Turnier (für alle Meldungen gebündelt geladen), im Zusammenhang das eigene Spiel.
+    assert rows["r-a"]["place"] == rows["r-b"]["place"] == {"kind": "match", "label": "Match-Chat", "name": "Winter-Cup"}
+    assert contexts["a"]["place"]["name"] == "Spiel match-A" and contexts["b"]["place"]["name"] == "Spiel match-B"
+
+
+@pytest.mark.asyncio
+async def test_a_shorter_chat_block_never_replaces_a_longer_one(flow):
+    mod, paula, otto = await person(flow, "mod", role="moderator"), await person(flow, "paula"), await person(flow, "otto")
+    flow.act_as(mod)
+    longer = await flow.post(f"/api/moderation/people/{paula['id']}/sanctions", json={"action": "warning", "reason": "30 Tage", "chat_hours": 720})
+    assert longer.status_code == 200, longer.text
+    created = await report(flow, otto, paula, mod)
+
+    response = await flow.patch(f"/api/moderation/reports/{created['id']}", json={"status": "justified", "resolution_note": "kurz", "chat_hours": 24})
+
+    assert response.status_code == 200, response.text
+    body = response.json()
+    assert body["chat_hours"] is None and body["kept"]["chat_blocked_until"] == longer.json()["chat_blocked_until"]
+    active = await flow.db.moderation_sanctions.find({"user_id": paula["id"], "status": "active"}, {"_id": 0}).to_list(5)
+    assert [row["id"] for row in active] == [longer.json()["id"]]
+    assert await flow.db.moderation_strikes.count_documents({"report_id": created["id"]}) == 1
+
+
+@pytest.mark.asyncio
+async def test_chat_block_takes_only_the_offered_durations(flow):
+    mod, paula, otto = await person(flow, "mod", role="moderator"), await person(flow, "paula"), await person(flow, "otto")
+    created = await report(flow, otto, paula, mod)
+
+    odd = await flow.patch(f"/api/moderation/reports/{created['id']}", json={"status": "justified", "resolution_note": "x", "chat_hours": 5})
+
+    assert odd.status_code == 422
+    assert await flow.db.moderation_strikes.count_documents({}) == 0

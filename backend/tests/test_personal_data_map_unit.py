@@ -62,6 +62,7 @@ DYNAMIC = {
     "services/report_context.py:find_group_message:db[collection]": CHATS,
     "services/report_context.py:surrounding:db[collection]": CHATS,
     "services/report_context.py:with_names:db[collection]": CHATS,
+    "services/report_context.py:verified_group_message:db[GROUP_COLLECTIONS[kind]]": CHATS,
     "services/image_migrate.py:migrate_all:db[coll_name]": MEDIA,
     "services/match_planning.py:ensure_station_slot_available:db[other_collection]": MATCHES,
     "services/media_audit.py:_infer_scope_from_references:db[coll_name]": MEDIA,
