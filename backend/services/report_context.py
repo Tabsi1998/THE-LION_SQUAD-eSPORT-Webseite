@@ -32,6 +32,8 @@ PLACE_LABELS = {"direct": "Direktnachricht", "team": "Team-Chat", "tournament": 
 _QUOTED = re.compile(r"\s*Gemeldete Nachricht \(([^()\s]+)\): „(.*)“\s*$", re.S)
 _BARE = re.compile(r"\s*Gemeldete Nachricht: (\S+)\s*$")
 USER_FIELDS = {"_id": 0, "id": 1, "username": 1, "display_name": 1, "anonymized_at": 1, "is_deleted": 1}
+# Dazu Rolle und Bereiche - nur, um zu wissen, ob die Person nur der Superadmin verwarnt (#1350); beides geht nicht hinaus.
+USER_FIELDS_WITH_ROLE = {"_id": 0, "id": 1, "username": 1, "display_name": 1, "anonymized_at": 1, "is_deleted": 1, "role": 1, "areas": 1}
 
 
 def split_details(details: str | None) -> tuple[str, str | None, str | None]:
@@ -198,7 +200,7 @@ async def with_names(db, reports: list[dict]) -> list[dict]:
     from services.permissions import ban_protected_ids
 
     user_ids = {report.get(key) for report in reports for key in ("target_user_id", "reporter_id")} - {None}
-    found = await db.users.find({"id": {"$in": sorted(user_ids)}}, {**USER_FIELDS, "role": 1, "areas": 1}).to_list(len(user_ids) or 1)
+    found = await db.users.find({"id": {"$in": sorted(user_ids)}}, USER_FIELDS_WITH_ROLE).to_list(len(user_ids) or 1)
     protected = await ban_protected_ids([user for user in found if not is_gone(user)], db)
     users = {user["id"]: user for user in found}
     direct_ids = sorted({report["message_id"] for report in reports if report.get("message_id")})
