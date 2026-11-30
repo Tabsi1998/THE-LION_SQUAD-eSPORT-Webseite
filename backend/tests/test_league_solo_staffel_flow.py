@@ -1,6 +1,6 @@
 """Solo-Staffel, Paket P1 (#1629, S6; docs/LIGA.md „Solo-Liga“): Staffel mit Personen, die Leitung teilt eine Person zu - und daneben
-eine Team-Liga, die Co-Teams zuteilt wie vorher (Gegenprobe). Wege, die es für Spieler erst später gibt (Spielbetrieb P3,
-Folge-Season P4), sind mit klarem Satz gesperrt. Nur erfundene Namen.
+eine Team-Liga, die Co-Teams zuteilt wie vorher (Gegenprobe). Wege, die es für Spieler erst später gibt (Spielbetrieb), sind mit
+klarem Satz gesperrt; die Folge-Season gibt es seit P4 (test_league_solo_successor_flow.py). Nur erfundene Namen.
 """
 import pathlib
 import sys
@@ -215,17 +215,21 @@ async def test_a_solo_staffel_does_not_start_before_the_match_flow_exists(flow):
 
 
 @pytest.mark.asyncio
-async def test_a_solo_season_has_no_successor_yet(flow):
+async def test_a_solo_season_gets_its_successor_like_a_team_season_once_it_is_closed(flow):
+    # Seit P4 (S9) gibt es die Folge-Season auch für Spieler - gesperrt ist sie nur, solange die Season nicht abgeschlossen ist.
+    from services import league_successor
+
     world = await solo_world(flow)
+    await assign_person(flow, world["tournament"], await flow.add_user(name="Duellant Eins"))
 
     preview = await flow.get(f"{ADMIN}/seasons/{world['season']['id']}/successor")
     created = await flow.post(f"{ADMIN}/seasons/{world['season']['id']}/successor",
                               json={"confirm": True, "start_date": "2027-03-01T00:00:00"})
 
     assert preview.status_code == 200, preview.text
-    assert preview.json()["problems"][0] == league_participants.SUCCESSOR_FOLLOWS
+    assert preview.json()["problems"] == [league_successor.NO_STAFFELN]
     assert preview.json()["can_create"] is False
-    assert created.status_code == 409 and created.json()["detail"] == league_participants.SUCCESSOR_FOLLOWS
+    assert created.status_code == 409 and created.json()["detail"] == league_successor.NO_STAFFELN
 
 
 # ---------------------------------------------------------------- Gegenprobe: Team-Liga unverändert

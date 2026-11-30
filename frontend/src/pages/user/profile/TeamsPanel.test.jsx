@@ -137,3 +137,28 @@ test("„Niemand“ nimmt eine Rolle weg", async () => {
   await waitFor(() => expect(apiMock.patch).toHaveBeenCalled());
   expect(apiMock.patch.mock.calls[0][1].vice_captain_id).toBeNull();
 });
+
+
+// ---------------------------------------------------------------- Solo-Liga (#1629, P4, S9): „Als Spieler“
+
+test("Solo-Liga: Block „Als Spieler“ mit Herkunft, Startrecht und Abmelden - auch ohne Team", async () => {
+  const solo = { id: "a1", status: "accepted", kind: "solo", squad_id: null, season_id: "s2", title: "Duell-Liga Season 2", url: null, can_withdraw: true,
+    carry_over: { from_season_name: "Season 1", from_label: "Liga 2", movement: "up", division_label: "Liga 1", withdraw_until: null,
+      start_right: { state: "offered", accept_until: "2026-12-10T22:59:00+00:00", can_accept: true, can_decline: false } } };
+  apiMock.get.mockImplementation((url) => {
+    if (url === "/me/league-applications") return Promise.resolve({ data: { items: [solo], start_rights: [] } });
+    return Promise.resolve({ data: [] });
+  });
+  render(<MemoryRouter><TeamsPanel /></MemoryRouter>);
+  const block = await screen.findByTestId("profile-solo-leagues");
+  expect(block).toHaveTextContent("Als Spieler");
+  expect(block).toHaveTextContent("Übernommen aus Season 1: Liga 1 (Aufstieg aus Liga 2).");
+  expect(within(block).getByRole("button", { name: "Startrecht annehmen" })).toBeInTheDocument();
+  expect(within(block).getByRole("button", { name: "Abmelden" })).toBeInTheDocument();
+  expect(screen.getByText("Noch kein Team")).toBeInTheDocument();
+});
+
+test("Gegenprobe: ohne Anträge als Spieler kein Block „Als Spieler“", async () => {
+  await renderPanel();
+  expect(screen.queryByTestId("profile-solo-leagues")).toBeNull();
+});

@@ -29,6 +29,27 @@ SOLO_SEASON_DEFAULTS: dict = {
     "transfer_windows": [],
 }
 
+# Begriffe je Teilnehmerart (S12, #1629 P4) - dieselben Wörter wie ``frontend/src/lib/leagueParticipants.js`` (``leagueTerms``).
+# ``entry``: wer sich anmeldet und in der Staffel steht; ``side``: wer öffentlich gegeneinander spielt. Captain, Vertreter und Kader gibt es
+# nur bei Co-Teams (in der Solo-Liga ``None``: die Stelle fällt weg). Ganze Sätze mit „ihr“ bzw. „du“ stehen bei ihren Abläufen.
+TERMS: dict = {
+    TEAM: {"entry_one": "Co-Team", "entry_many": "Co-Teams", "side_one": "Team", "side_many": "Teams", "captain": "Captain",
+           "leads": "Captain und Vertreter", "roster": "Kader"},
+    SOLO: {"entry_one": "Spieler", "entry_many": "Spieler", "side_one": "Spieler", "side_many": "Spieler", "captain": None, "leads": None,
+           "roster": None},
+}
+
+
+def terms(source) -> dict:
+    """Das Begriffsprofil zu einer Art (``"solo"``), einer Liga (``participant_kind``) oder einer Staffel (``team_mode`` mit Liga-Rahmen).
+    Ohne Angabe: Team - wie vor #1629."""
+    if source in KINDS:
+        return TERMS[source]
+    if isinstance(source, dict) and isinstance(source.get("league_context"), dict):
+        return TERMS[SOLO if is_solo_staffel(source) else TEAM]
+    return TERMS[kind_of(source if isinstance(source, dict) else None)]
+
+
 KIND_LOCKED = ("Die Teilnehmerart steht ab dem Anlegen fest – für Spieler statt Co-Teams (oder umgekehrt) bitte eine neue Liga "
                "anlegen.")
 TEAM_SIZE_SOLO = "In einer Solo-Liga spielt jede Person für sich – die Teamgröße ist dort immer 1."
@@ -45,8 +66,7 @@ DRAW_FOLLOWS = ("Das Auslosen auf mehrere Staffeln folgt für Solo-Ligen in eine
                 "Eingang einer Staffel zu.")
 OPERATIONS_FOLLOW = ("Der Spielbetrieb einer Solo-Liga (Check-in, Veto, Ergebnis melden) folgt in einem späteren Ausbau – die Staffel "
                      "bleibt bis dahin im Entwurf.")
-SUCCESSOR_FOLLOWS = ("Die Folge-Season mit Auf- und Abstieg und Startrechten folgt für Solo-Ligen in einem späteren Ausbau – bis dahin "
-                     "eine neue Season anlegen und die Spieler zuteilen.")
+# Folge-Season, Auf- und Abstieg und Startrechte gibt es seit P4 (S9) auch für Spieler: ``entry_of`` und ``entry_query`` unten.
 # Prüfung vor der Veröffentlichung (Nr. 297): Veröffentlichen bleibt erlaubt, „Was fehlt noch?“ warnt aber, bis P3 steht.
 READINESS_FOLLOWS = ("Solo-Liga: Spielbetrieb folgt – Spiele lassen sich noch nicht austragen. Veröffentlichen geht, die Staffeln "
                      "starten aber erst, wenn Check-in, Veto und Melden für Spieler fertig sind.")
@@ -136,3 +156,32 @@ def person_entry(user_id: str | None) -> str | None:
     """Die Kennung einer Person als Teilnehmer der Season - neben der Co-Team-Kennung im selben Season-Schlüssel
     (``<season>:user:<id>``, wie in Gesamtwertung und Moment)."""
     return f"user:{user_id}" if user_id else None
+
+
+# ---------------------------------------------------------------- Teilnehmer über Seasons hinweg (#1629, P4, S9)
+#
+# Die Folge-Season (F.2) und die Startrechte (F.2a) führen jeden Teilnehmer unter **einem** Schlüssel: bei Co-Teams die Co-Team-Kennung
+# (wie seit F.2 - dieselben Werte, dieselben Merker an der Season), bei Spielern ``user:<id>``. So bleibt für Team-Ligen alles gleich.
+PERSON_PREFIX = "user:"
+
+
+def entry_of(row: dict | None) -> str | None:
+    """Der Schlüssel eines Antrags bzw. einer Anmeldung: das Co-Team, sonst die Person (``user:<id>``)."""
+    return application_entry(row)
+
+
+def entry_user(entry: str | None) -> str | None:
+    """Die Person hinter einem Schlüssel ``user:<id>`` - bei einem Co-Team ``None``."""
+    return entry[len(PERSON_PREFIX):] if isinstance(entry, str) and entry.startswith(PERSON_PREFIX) else None
+
+
+def entry_query(entry: str) -> dict:
+    """Die Abfrage auf ``league_applications`` für einen Schlüssel: das Co-Team bzw. der Antrag der Person ohne Co-Team."""
+    user_id = entry_user(entry)
+    return {"user_id": user_id, "squad_id": None} if user_id else {"squad_id": entry}
+
+
+def entry_fields(entry: str) -> dict:
+    """Die Kennungen eines Schlüssels für Antworten und Protokoll: ``squad_id`` bzw. ``user_id``."""
+    user_id = entry_user(entry)
+    return {"squad_id": None, "user_id": user_id} if user_id else {"squad_id": entry}

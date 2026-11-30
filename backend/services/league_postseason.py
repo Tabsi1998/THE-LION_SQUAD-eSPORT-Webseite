@@ -758,12 +758,15 @@ def _registration(tournament: dict, source: dict, seed: int, origin: dict, actor
     tid = tournament["id"]
     name = source.get("display_name") or source.get("team_name") or "Team"
     who = f"squad:{source['squad_id']}" if source.get("squad_id") else f"reg:{source['id']}"
+    # Eine Person der Solo-Liga (#1629, P4, S9): die Einzel-Anmeldung mit ihr - so kennt die Relegation sie als Person (``user:<id>``).
+    person = source.get("user_id") if source.get("registration_type") == "solo" and not source.get("squad_id") else None
     return {
-        "id": new_id(), "tournament_id": tid, "user_id": None, "team_id": source.get("team_id"), "squad_id": source.get("squad_id"),
+        "id": new_id(), "tournament_id": tid, "user_id": person, "team_id": source.get("team_id"), "squad_id": source.get("squad_id"),
         "squad_name": source.get("squad_name"), "status": "approved", "display_name": name, "ingame_name": source.get("ingame_name") or name,
         "player_ids": {}, "accepted_rules": bool(source.get("accepted_rules")), "accepted_privacy": bool(source.get("accepted_privacy")),
-        "seed": seed, "registration_type": "team", "registered_via": VIA, "registered_by": actor.get("id"), "source": "staff_add",
-        "is_guest": False, "identity_key": f"{tid}:team:{source.get('team_id')}:{who}",
+        "seed": seed, "registration_type": "solo" if person else "team", "registered_via": VIA, "registered_by": actor.get("id"),
+        "source": "staff_add", "is_guest": False,
+        "identity_key": f"{tid}:user:{person}" if person else f"{tid}:team:{source.get('team_id')}:{who}",
         "postseason": origin, "created_by": actor.get("id"), "created_at": now, "updated_at": now,
     }
 

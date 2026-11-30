@@ -12,6 +12,7 @@ import { SUCCESSOR_OPTIONS } from "@/lib/leagueStartRights";
 import { api, formatApiError } from "@/lib/api";
 import { fromViennaInput } from "@/lib/vienna";
 import { movementText, rulesLine, teamFrom } from "@/lib/leagueSuccessor";
+import { countOf, leagueTerms } from "@/lib/leagueParticipants";
 
 const MOVE_ICON = { up: ArrowUp, down: ArrowDown, stay: Minus };
 const MOVE_CLASS = { up: "text-ok", down: "text-warn", stay: "text-white/45" };
@@ -19,11 +20,13 @@ const MOVE_CLASS = { up: "text-ok", down: "text-warn", stay: "text-white/45" };
 function TeamRow({ team }) {
   const Icon = MOVE_ICON[team.movement] || Minus;
   return (
-    <li className="flex min-w-0 items-start gap-2 py-1.5 tls-type-small" data-testid={`successor-team-${team.squad_id}`}>
+    <li className="flex min-w-0 items-start gap-2 py-1.5 tls-type-small" data-testid={`successor-team-${team.squad_id || team.entry}`}>
       <Icon className={`mt-0.5 h-4 w-4 shrink-0 ${MOVE_CLASS[team.movement] || ""}`} aria-hidden="true" />
       <span className="min-w-0 flex-1">
         <span className="block font-semibold text-white [overflow-wrap:anywhere]">{team.display_name}</span>
         <span className="block tls-type-small text-white/55">{movementText(team)} · {teamFrom(team)}</span>
+        {/* Solo-Liga (#1629, P4): ein gesperrtes Konto wird übernommen, handelt aber nicht - die Leitung sieht es vorab. */}
+        {team.blocked ? <span className="block tls-type-small font-semibold text-warn" data-testid={`successor-blocked-${team.entry}`}>Konto gesperrt – kann nicht zusagen oder abmelden</span> : null}
       </span>
     </li>
   );
@@ -41,7 +44,9 @@ function SeatLine({ capacity, level }) {
   );
 }
 
-export function SeasonSuccessorSheet({ season, onClose, onCreated }) {
+// Solo-Liga (#1629, P4, S9): dieselbe Vorschau mit Spielern statt Teams - die Wörter aus dem Begriffsprofil (S12).
+export function SeasonSuccessorSheet({ season, onClose, onCreated, solo = false }) {
+  const { side } = leagueTerms(solo ? "solo" : "team");
   const [data, setData] = useState(null);
   const [error, setError] = useState("");
   const [startDay, setStartDay] = useState("");
@@ -72,7 +77,7 @@ export function SeasonSuccessorSheet({ season, onClose, onCreated }) {
       const { data: answer } = await api.post(`/admin/leagues/seasons/${season.id}/successor`, {
         start_date: fromViennaInput(`${startDay}T00:00`), confirm: true, ...(name.trim() ? { name: name.trim() } : {}), ...rightsPayload(),
       });
-      toast.success(answer.replay ? `${answer.season.name} gibt es schon.` : `${answer.season.name} angelegt – ${answer.carried} Teams übernommen.`);
+      toast.success(answer.replay ? `${answer.season.name} gibt es schon.` : `${answer.season.name} angelegt – ${countOf(answer.carried, side)} übernommen.`);
       onCreated(answer.season);
     } catch (failure) {
       toast.error(formatApiError(failure.response?.data?.detail));
@@ -115,7 +120,7 @@ export function SeasonSuccessorSheet({ season, onClose, onCreated }) {
           {data.can_create ? (
             <FormGrid>
               <TextField label="Beginn der ersten Spielwoche" type="date" required value={startDay} onChange={setStartDay}
-                hint="Ab 00:00 Uhr Wiener Zeit. Bis dahin können sich die Teams abmelden." testId="successor-start" />
+                hint={`Ab 00:00 Uhr Wiener Zeit. Bis dahin können sich die ${side.many} abmelden.`} testId="successor-start" />
               <TextField label="Name" maxLength={80} value={name} onChange={setName} placeholder={`leer: ${data.suggested.name}`} testId="successor-name" />
             </FormGrid>
           ) : null}
@@ -133,11 +138,11 @@ export function SeasonSuccessorSheet({ season, onClose, onCreated }) {
           </section>
 
           <section aria-labelledby="successor-teams" className="space-y-3">
-            <h3 id="successor-teams" className="tls-type-small font-bold text-white/50">Teams in der neuen Season ({data.carried})</h3>
+            <h3 id="successor-teams" className="tls-type-small font-bold text-white/50">{side.many} in der neuen Season ({data.carried})</h3>
             <p className="tls-type-small text-white/55" data-testid="successor-teams-note">
               Auf- und Abstieg ergeben sich aus dem Endstand. {rights?.accept
-                ? `Die Teams bekommen ein Startrecht und sagen innerhalb von ${rights.accept_days} Tagen zu – ohne Zusage verfällt es, und der Platz wird frei.`
-                : "Die Teams sind automatisch dabei und bekommen eine Nachricht; wer nicht will, meldet sich bis zum Start ab."}
+                ? `Die ${side.many} bekommen ein Startrecht und sagen innerhalb von ${rights.accept_days} Tagen zu – ohne Zusage verfällt es, und der Platz wird frei.`
+                : `Die ${side.many} sind automatisch dabei und bekommen eine Nachricht; wer nicht will, meldet sich bis zum Start ab.`}
             </p>
             {rights && data.can_create ? (
               <div className="space-y-3 rounded-sm border border-white/10 bg-[#0A0A0A] p-3" data-testid="successor-rights">
@@ -167,8 +172,8 @@ export function SeasonSuccessorSheet({ season, onClose, onCreated }) {
                   <p className="tls-type-small text-white/50">{division.zones_label}</p>
                   <SeatLine capacity={division.capacity} level={division.level} />
                   {division.teams.length ? (
-                    <ul className="mt-2 divide-y divide-white/5">{division.teams.map((team) => <TeamRow key={team.squad_id} team={team} />)}</ul>
-                  ) : <p className="mt-2 tls-type-small text-white/50">Noch kein Team.</p>}
+                    <ul className="mt-2 divide-y divide-white/5">{division.teams.map((team) => <TeamRow key={team.squad_id || team.entry} team={team} />)}</ul>
+                  ) : <p className="mt-2 tls-type-small text-white/50">Noch kein {side.one}.</p>}
                 </div>
               ))}
             </div>

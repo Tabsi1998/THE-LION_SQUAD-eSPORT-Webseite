@@ -128,3 +128,21 @@ def test_the_rules_of_a_solo_season_show_no_squad_rules():
     assert "participant_kind" not in team, "Gegenprobe: Team-Antwort wie vorher"
     assert team["one_team_per_season"] is True and team["new_player_wait_days"] == 7 and team["transfer_open"] is True
     assert team["max_squad_size"] == 1 and team["lineup_mode"] == "series"
+
+
+# ---------------------------------------------------------------- S12: Regelwerk-Baustein Check-in je Teilnehmerart (#1629, P4)
+
+@pytest.mark.asyncio
+async def test_the_checkin_block_speaks_of_players_only_in_a_solo_league():
+    from services import league_rule_blocks as blocks
+
+    season = {"checkin_rules": {"opens_minutes_before": 30, "closes_minutes_after": 15, "min_present": 3}}
+    solo = await blocks._checkin(None, SOLO, season)
+    team = await blocks._checkin(None, {"participant_kind": "team"}, season)
+
+    solo_text = blocks._checkin_text(solo["data"])
+    team_text = blocks._checkin_text(team["data"])
+    assert "Sobald beide Spieler eingecheckt sind" in solo_text and "Fehlt ein Spieler" in solo_text and "je Team" not in solo_text
+    # Gegenprobe: Team-Ligen behalten Daten und Text wie vorher - keine Fassung wird dadurch veraltet.
+    assert "participant_kind" not in team["data"] and "participant_kind" not in team["source"]
+    assert "Spielern je Team" in team_text and "Sobald beide Teams eingecheckt sind" in team_text

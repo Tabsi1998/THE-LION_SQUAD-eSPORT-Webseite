@@ -78,3 +78,20 @@ test("kennt der Server keine Startrechte, steht nichts davon im Blatt", async ()
   await waitFor(() => expect(apiMock.post).toHaveBeenCalled());
   expect(apiMock.post.mock.calls[0][1]).not.toHaveProperty("start_rights");
 });
+
+
+// ---------------------------------------------------------------- Solo-Liga (#1629, P4, S9/S12)
+
+test("Solo-Liga: die Vorschau nennt Spieler statt Teams", async () => {
+  apiMock.get.mockResolvedValue({ data: { ...PREVIEW, start_rights: { settings: null, defaults: DEFAULTS },
+    divisions: [{ ...PREVIEW.divisions[0], teams: [{ squad_id: null, entry: "user:u1", user_id: "u1", display_name: "Duellant Eins", movement: "up",
+      from_label: "Liga 2", from_staffel: "A", rank: 1, blocked: true }] }] } });
+  render(<MemoryRouter><SeasonSuccessorSheet season={{ id: "s1", name: "Season 1" }} solo onClose={() => {}} onCreated={() => {}} /></MemoryRouter>);
+  expect(await screen.findByTestId("successor-team-user:u1")).toHaveTextContent("Duellant Eins");
+  expect(screen.getByText("Spieler in der neuen Season (1)")).toBeInTheDocument();
+  expect(screen.getByTestId("successor-blocked-user:u1")).toHaveTextContent("Konto gesperrt");
+  expect(screen.getByTestId("successor-teams-note")).toHaveTextContent("Die Spieler sind automatisch dabei");
+  fireEvent.change(screen.getByTestId("successor-start"), { target: { value: "2027-01-05" } });
+  fireEvent.click(screen.getByTestId("successor-create"));
+  await waitFor(() => expect(toastMock.success).toHaveBeenCalledWith("Season 2 angelegt – 1 Spieler übernommen."));
+});
