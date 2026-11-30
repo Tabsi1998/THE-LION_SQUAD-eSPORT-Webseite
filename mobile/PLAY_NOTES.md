@@ -12,6 +12,18 @@ Regeln:
 - Höchstens 500 Zeichen inklusive Zeilenumbrüchen (Grenze von Google Play).
 - Kurz und für Mitglieder verständlich: was sie in der App merken, keine Issue-Nummern, keine Technik.
 
+## 1.7.16
+
+Neu in 1.7.16:
+• Events: Abstimmungen, Begleitpersonen mit Namen, Pläne je Standort
+• Getränke-Strichliste mit „Nur noch X“ und „Ausverkauft“
+• Rechnungen mit Zahlungsangaben zum Kopieren und QR-Code
+• Liga: Startrecht, Anmeldung mit Co-Team, Spieltag mit Maps und Protest
+• Saisonende-Moment und Sieger-Moment für die Besten
+• Mein Bereich mit acht Gruppen und Suche
+• Suche findet auch Seiten und Antworten
+• Schalter für die Vibration
+
 ## 1.7.15
 
 Neu in 1.7.15:

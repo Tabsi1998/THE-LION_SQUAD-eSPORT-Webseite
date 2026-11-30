@@ -1,5 +1,22 @@
 # Changelog
 
+## 1.7.16 - 2026-11-30
+
+- Mobile: Events: Abstimmungen am Event – abstimmen, Stimme ändern, Ergebnis nach Einstellung; nach Fristende verschwinden die Antwortknöpfe. (#2612)
+- Mobile: Events: Mindestanzahl bis zur Frist im Fakten-Kasten; abgesagtes Event mit Grund oben, ohne Anmeldung und Abstimmungen. (#2614)
+- Mobile: Events: Begleitpersonen mit Namen, persönlicher Link für die Begleitung (kopieren, teilen, per Mail), „Anmeldung ändern“ bis zur Frist. (#2615)
+- Mobile: Events: Ablauf mit Plänen je Standort, Abstimmung beim Standort und „Wo bist du dabei?“ bei Anmeldung und „Anmeldung ändern“. (#2636)
+- Mobile: Events: Getränke-Strichliste auf der Event-Seite – Striche setzen, Summe mit offen/bezahlt, eigene zurücknehmen, Getränkebilder. (#2616, #2634)
+- Mobile: Events: Strichliste zeigt „Nur noch X“ und einen Stempel „Ausverkauft“. (#2655)
+- Mobile: Erinnerung an Event-Abstimmungen heißt „Abstimmung“ und öffnet die Event-Seite. (#2618)
+- Mobile: Offene Rechnungen: Empfänger, IBAN, BIC, Betrag und Verwendungszweck zum Kopieren, QR-Code für die Banking-App auf einem zweiten Gerät. (#1244)
+- Mobile: Lesetext wie im Web: Zwischentitel ohne Emoji, Listen mit Strich, Zitate mit Goldstrich, nummerierte Listen zählen fortlaufend. (#1308)
+- Mobile: Suche findet Seiten und Antworten mit eigenen Überschriften. (#1237)
+- Mobile: Schalter „Vibration“ unter Einstellungen › Darstellung – gilt für jede Vibration der App. (#1168)
+- Mobile: Turnier-Tabelle mit Pfeilen – geänderte Zeilen leuchten, verschobene gleiten an ihren Platz. (#1179)
+- Mobile: Sieger-Moment: Platz 1 bis 3 bekommt nach dem Turnier seine Karte in Gold, Silber oder Bronze. (#1180)
+- Mobile: Enthält alles aus 1.7.15 (nicht einzeln veröffentlicht): Saisonende-Moment, Startrechte, Liga-Anmeldung mit Co-Team, Liga-Spieltag, Mein Bereich mit Suche. (#2584, #1627, #2542, #2173, #2059)
+
 ## 1.7.15 - 2026-11-27
 
 - Mobile: Saisonende-Moment für Aufstieg, Abstieg und Meister – einmal je Person, der Meister mit seinen Belohnungen als zweite Karte; Hinweis „Saisonende“ an Profil und Team mit „Moment ansehen“, die Nachricht zum Saisonende öffnet ihn. (#2584)

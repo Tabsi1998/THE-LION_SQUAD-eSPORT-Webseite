@@ -1,21 +1,21 @@
 {
-  "version": "1.7.15",
-  "build": 109,
-  "date": "2026-11-27",
+  "version": "1.7.16",
+  "build": 110,
+  "date": "2026-11-30",
   "items": [
-    "Saisonende-Moment für Aufstieg, Abstieg und Meister – einmal je Person, der Meister mit seinen Belohnungen als zweite Karte; Hinweis „Saisonende“ an Profil und Team mit „Moment ansehen“, die Nachricht zum Saisonende öffnet ihn.",
-    "Startrechte am Team mit dem wirklichen Stand (Zusage offen, Frist ruht, Leitung entscheidet, Zugesagt, Verfallen, Nachgerückt) und den Knöpfen „Startrecht annehmen“ und „Nachrücken ablehnen“.",
-    "Mit Co-Team zur Liga anmelden in vier Schritten wie im Web; ein aufgelöstes Team lässt sich innerhalb der Frist wiederherstellen.",
-    "Liga-Spieltag in der App: Ergebnis mit Maps melden und bestätigen, Vorfälle klären, Beanstandung und Protest führen, Strafen im Profil mit Einspruch.",
-    "Events: Warteliste schon vor dem Absenden, abgesagte Events bleiben bis zum Termin unter „Kommend“, Einchecken mit Rückgängig.",
-    "„Mein Bereich“ statt „Profil“: acht Gruppen wie im Web, Einstellungen flach mit Suche, Sammel-Mail sofort, täglich oder wöchentlich.",
-    "Discord, Twitch und Steam lassen sich wieder verknüpfen.",
-    "Ecken-Rahmen „Du“ bzw. „Dein Team“ in Tabellen, Turnierbaum, Spielplan, Leaderboards und Kalender.",
-    "Etikett „Vereinsintern“ an Referenzen, Trophäen, Teilnahmen und Liga-Seasons; Schalter „Vereinsinterne Erfolge zeigen“ unter Mein Bereich › Datenschutz.",
-    "Die Glocke nennt „Onyx erreicht“ als Krone.",
-    "Am Turniertag bleibt die Saison-Deko ruhig; Saison-Grüße warten, bis die Deko wieder zu sehen ist.",
-    "Begriffe wie im Web: Captain in der Liga, sonst Teamleitung; Formatnamen und Benachrichtigungsarten.",
-    "FAQ-Texte aus der Website nachgezogen (Saisonende, Mein Bereich, Benachrichtigungen, Profil).",
-    "Expo 57.0.34 und aktuelle Paketstände, befristete Audit-Ausnahme für picomatch."
+    "Events: Abstimmungen am Event – abstimmen, Stimme ändern, Ergebnis nach Einstellung; nach Fristende verschwinden die Antwortknöpfe.",
+    "Events: Mindestanzahl bis zur Frist im Fakten-Kasten; abgesagtes Event mit Grund oben, ohne Anmeldung und Abstimmungen.",
+    "Events: Begleitpersonen mit Namen, persönlicher Link für die Begleitung (kopieren, teilen, per Mail), „Anmeldung ändern“ bis zur Frist.",
+    "Events: Ablauf mit Plänen je Standort, Abstimmung beim Standort und „Wo bist du dabei?“ bei Anmeldung und „Anmeldung ändern“.",
+    "Events: Getränke-Strichliste auf der Event-Seite – Striche setzen, Summe mit offen/bezahlt, eigene zurücknehmen, Getränkebilder.",
+    "Events: Strichliste zeigt „Nur noch X“ und einen Stempel „Ausverkauft“.",
+    "Erinnerung an Event-Abstimmungen heißt „Abstimmung“ und öffnet die Event-Seite.",
+    "Offene Rechnungen: Empfänger, IBAN, BIC, Betrag und Verwendungszweck zum Kopieren, QR-Code für die Banking-App auf einem zweiten Gerät.",
+    "Lesetext wie im Web: Zwischentitel ohne Emoji, Listen mit Strich, Zitate mit Goldstrich, nummerierte Listen zählen fortlaufend.",
+    "Suche findet Seiten und Antworten mit eigenen Überschriften.",
+    "Schalter „Vibration“ unter Einstellungen › Darstellung – gilt für jede Vibration der App.",
+    "Turnier-Tabelle mit Pfeilen – geänderte Zeilen leuchten, verschobene gleiten an ihren Platz.",
+    "Sieger-Moment: Platz 1 bis 3 bekommt nach dem Turnier seine Karte in Gold, Silber oder Bronze.",
+    "Enthält alles aus 1.7.15 (nicht einzeln veröffentlicht): Saisonende-Moment, Startrechte, Liga-Anmeldung mit Co-Team, Liga-Spieltag, Mein Bereich mit Suche."
   ]
 }
