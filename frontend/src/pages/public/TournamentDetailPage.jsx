@@ -422,11 +422,15 @@ function TournamentDetailView() {
               </Link>
             ))}
           </div>
-          {/* Zweiteiliger Titel (#1314, #1329): Event und Tag klein darüber, das Spiel steht schon oben in der Zeile. */}
-          {heading.kicker ? <div className="mb-1.5 tls-type-label text-white/60 tls-wrap" data-testid="tournament-title-kicker">{heading.kicker}</div> : null}
           <div className="flex items-start justify-between gap-3">
-            {/* Umbruch nur an Wortgrenzen, ein langer Name eine Stufe kleiner - nie „Crosspla / y Cup“ (#1314). */}
-            <h1 data-testid="tournament-title" className={`tls-type-title leading-tight ${pageTitleClass(heading.name)}`}>{heading.name}</h1>
+            {/* Zweiteiliger Titel (#1314, #1329): Event und Tag klein im h1 über dem Namen - die Überschrift ist so
+                vollständig (Review S5); das Spiel steht schon oben in der Zeile. Umbruch nur an Wortgrenzen, ein langer
+                Name eine Stufe kleiner - nie „Crosspla / y Cup“. */}
+            <h1 data-testid="tournament-title" className={`tls-type-title leading-tight ${pageTitleClass(heading.name)}`}>
+              {heading.kicker ? <span className="block mb-1.5 tls-type-label text-white/60" data-testid="tournament-title-kicker">{heading.kicker}</span> : null}
+              {heading.kicker ? " " : null}
+              {heading.name}
+            </h1>
             {/* Teilen (#1154): oben rechts neben dem Titel, am Handy nur das Symbol. */}
             <ShareButton kind="tournament" id={t.slug || t.id} title={t.title} start={t.start_date} end={t.end_date} compact className="shrink-0 mt-1" />
           </div>

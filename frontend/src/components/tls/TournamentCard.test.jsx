@@ -97,7 +97,8 @@ test("zusammengesetzter Titel: Event und Tag oben, das gezeigte Spiel fällt weg
   });
   expect(screen.getByTestId("tournament-card-kicker")).toHaveTextContent("Herbst-LAN 2026 · Samstag");
   const title = screen.getByTestId("tournament-card-title");
-  expect(title).toHaveTextContent(/Kleines Turnier$/);
+  // Mit Leerzeichen zwischen den Teilen - nicht „SamstagKleines Turnier“ (Review S5).
+  expect(title.textContent.replace(/\s+/g, " ")).toBe("Herbst-LAN 2026 · Samstag Kleines Turnier");
   expect(title).not.toHaveTextContent("Mario Kart 8 Deluxe");
   expect(title.outerHTML).not.toMatch(/line-clamp|truncate/);
 });

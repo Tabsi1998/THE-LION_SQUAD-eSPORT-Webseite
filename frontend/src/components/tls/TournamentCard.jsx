@@ -104,6 +104,8 @@ export function TournamentCard({ tournament, index = 0 }) {
             steht schon als Kürzel darüber und fällt im Titel weg; ohne Kürzel bleibt es im Namen. */}
         <h3 className="tls-card__title text-white" data-testid="tournament-card-title">
           {heading.kicker ? <span className="block mb-1 tls-type-label text-white/60 tls-wrap" data-testid="tournament-card-kicker">{heading.kicker}</span> : null}
+          {/* Leerzeichen zwischen den Teilen: vorgelesen „… Samstag Kleines Turnier“ statt „SamstagKleines“. */}
+          {heading.kicker ? " " : null}
           <span className="block tls-type-card tls-wrap tls-wrap--title">{heading.name}</span>
         </h3>
         <div className="mt-3 flex flex-wrap items-center gap-3 tls-type-small text-white/60">
