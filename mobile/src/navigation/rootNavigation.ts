@@ -197,6 +197,12 @@ export function targetFromNotification(item: UserNotification): AppTarget | null
   return targetFromUrl(item.url);
 }
 
+/** Ein Zugangs-Schlüssel aus einem Link (`?access=`): nur Zeichen, die ein Schlüssel haben kann - sonst keiner. */
+export function accessParam(value?: string | null): string {
+  const text = String(value || "").trim();
+  return /^[A-Za-z0-9_.~-]{8,256}$/.test(text) ? text : "";
+}
+
 /** Welche Adresse der Website welchen Screen öffnet - alte Adressen aus Mails, Benachrichtigungen und Links eingeschlossen. */
 export function targetFromUrl(url?: string | null): AppTarget | null {
   const parsed = parsePath(url);
@@ -213,7 +219,12 @@ export function targetFromUrl(url?: string | null): AppTarget | null {
     return detail("TournamentLead", { id: second, ...(query.get("spiel") ? { spiel: query.get("spiel") } : {}), ...(query.get("fall") ? { fall: query.get("fall") } : {}) });
   }
   if (first === "tournaments" && second) return detail(third === "chat" ? "TournamentChat" : "TournamentDetail", { id: second });
-  if (first === "events" && second) return detail("EventDetail", { id: second });
+  // Persönlicher Link einer Begleitung (#2615): /events/<slug>?access=… - der Zugang geht nur als Parameter des Screens
+  // mit (im Speicher, nie abgelegt), damit Event, Abstimmung und „Mit meinem Konto verknüpfen“ ihn mitschicken.
+  if (first === "events" && second) {
+    const access = accessParam(query.get("access"));
+    return detail("EventDetail", access ? { id: second, access } : { id: second });
+  }
   if ((first === "fastlap" || first === "fastlaps") && second) return detail("FastLapDetail", { id: second });
   if (first === "f1" && second === "challenges" && third) return detail("FastLapDetail", { id: third });
   if (first === "f1" && second) return detail("FastLapDetail", { id: second });

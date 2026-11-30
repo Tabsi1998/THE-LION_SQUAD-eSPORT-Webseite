@@ -52,7 +52,8 @@ export type TabRootParamList = {
 export type DetailParamList = {
   TournamentDetail: { id: string };
   // returnTournament (#1184): vom Turnier mit Event-Pflicht (#875) gekommen - nach der Anmeldung geht es dorthin zurück.
-  EventDetail: { id: string; returnTournament?: string };
+  // `access`: der Zugang aus einem persönlichen Link (#2615) - nur im Speicher, nie abgelegt.
+  EventDetail: { id: string; returnTournament?: string; access?: string };
   FastLapDetail: { id: string };
   MatchDetail: { id: string };
   // Turnierleitung am Handy (#1156): offene Spiele eines Turniers; `spiel` öffnet gleich das Ergebnis-Fenster.
