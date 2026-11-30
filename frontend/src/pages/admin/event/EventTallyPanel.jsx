@@ -464,7 +464,7 @@ export function EventTallyPanel({ eventId, showEvent = false }) {
                       <div className="grid gap-2 sm:grid-cols-[minmax(0,1fr)_auto] items-center px-3 py-2">
                         <div className="min-w-0">
                           <div className="tls-type-small text-white/85 break-words">
-                            {guest.name}{guest.tag ? ` (${guest.tag})` : ""}{guest.kind === "door" ? " · an der Tür" : ""}{guest.kind === "companion" ? " · Begleitung" : ""}{!guest.registered ? " · nicht mehr angemeldet" : ""}
+                            {guest.name}{guest.tag ? ` (${guest.tag})` : ""}{guest.kind === "door" ? " · an der Tür" : ""}{guest.kind === "companion" && !guest.tag ? " · Begleitung" : ""}{!guest.registered ? " · nicht mehr angemeldet" : ""}
                           </div>
                           <div className="tls-type-small text-quiet">
                             {guest.count} {guest.count === 1 ? "Strich" : "Striche"} · <span className="tabular-nums">{euro(guest.total_cents)}</span>

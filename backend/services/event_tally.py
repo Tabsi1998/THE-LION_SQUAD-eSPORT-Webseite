@@ -18,7 +18,8 @@ Dolibarr nicht eingerichtet oder nicht erreichbar, nimmt die Verwaltung ein Getr
 - ``user:<Konto>`` - Angemeldete mit Konto. Das Konto steht als ``user_id`` daneben (Rechte, Kontolöschung, Auskunft).
 - ``door:<Anmeldung>`` - an der Tür Eingetragene ohne Konto (#2127). Kein Konto, also weder Handy noch Auskunft; ihr
   Name fällt nach der Frist des Adminprotokolls weg wie an der Anmeldung (``ops_alerts.purge_old_logs``).
-- ``companion`` - Begleitpersonen (#2615) mit eigener Liste; sie zahlen selbst. Die Kacheln kommen mit #2615.
+- ``companion:<Begleitung>`` - Begleitpersonen (#2615) mit eigener Kachel („Begleitung von …“) und Liste; sie zahlen
+  selbst. Nur der Name geht ans Terminal, nie Mail-Adresse, Link oder Konto der Begleitung.
 
 Striche setzen nur Angemeldete (angemeldet oder eingecheckt) - keine Warteliste, keine Abgemeldeten, keine gelöschten
 Konten. Das Terminal sieht nie ``guest_key`` und Konto-Kennungen, nur eine Kennung je Anmeldung (``r:<Anmeldung>``).
@@ -271,7 +272,10 @@ def _require_window(event: dict) -> None:
 
 # ---------------------------------------------------------------- Gäste
 
-GUEST_FIELDS = {"_id": 0, "id": 1, "user_id": 1, "display_name": 1, "status": 1, "walk_in": 1, "anonymized_at": 1}
+GUEST_FIELDS = {"_id": 0, "id": 1, "user_id": 1, "display_name": 1, "status": 1, "walk_in": 1, "anonymized_at": 1,
+                "companions": 1, "companions_anonymized_at": 1}
+# Was das Terminal für eine Begleitung kennt: ihre Kennung in der Anmeldung (``c:<Begleitung>``), nie das Konto.
+COMPANION_HANDLE_PREFIX = "c:"
 
 
 def _guest_of(registration: dict) -> dict | None:
@@ -288,6 +292,33 @@ def _guest_of(registration: dict) -> dict | None:
     return None
 
 
+def _companion_guest(registration: dict | None, companion_id: str) -> dict | None:
+    """Eine Begleitung (#2615) als eigener Gast: nur, solange sie in einer nicht gelöschten Anmeldung mit Namen steht.
+    Herausgenommen (abgesagt), mit der Anmeldung abgemeldet oder geschwärzt (Kontolöschung, Frist) gibt es sie nicht.
+    Nur der Name geht weiter - Mail-Adresse, Link und Konto der Begleitung bleiben in der Anmeldung."""
+    from services.event_companions import ANONYMOUS_NAME, companions_of
+
+    if not registration or registration.get("anonymized_at") or registration.get("companions_anonymized_at"):
+        return None
+    item = next((entry for entry in companions_of(registration) if entry.get("id") == companion_id), None)
+    name = " ".join(str((item or {}).get("name") or "").split())
+    if not item or not name or name == ANONYMOUS_NAME:
+        return None
+    owner = registration.get("display_name") or "Teilnehmer"
+    return {"key": guest_key(GUEST_COMPANION, companion_id), "kind": GUEST_COMPANION, "user_id": item.get("user_id") or None,
+            "name": name, "registration_id": registration.get("id"), "handle": f"{COMPANION_HANDLE_PREFIX}{companion_id}",
+            "tag": f"Begleitung von {owner}"}
+
+
+def _guest_for_key(registration: dict | None, key: str) -> dict | None:
+    """Der Gast zu einem Schlüssel - nur, wenn Schlüssel und Anmeldung zusammenpassen (sonst ``None``)."""
+    kind, ref = split_key(key)
+    if kind == GUEST_COMPANION:
+        return _companion_guest(registration, ref)
+    guest = _guest_of(registration) if registration else None
+    return guest if guest and guest["key"] == key else None
+
+
 async def _registration(db, event: dict, user_id: str) -> dict | None:
     return await db.event_registrations.find_one({"event_id": event["id"], "user_id": user_id}, GUEST_FIELDS)
 
@@ -298,6 +329,8 @@ async def _registration_for_key(db, event: dict, key: str) -> dict | None:
         return await _registration(db, event, ref)
     if kind == GUEST_DOOR:
         return await db.event_registrations.find_one({"event_id": event["id"], "id": ref, "walk_in": True}, GUEST_FIELDS)
+    if kind == GUEST_COMPANION:
+        return await db.event_registrations.find_one({"event_id": event["id"], "companions.id": ref}, GUEST_FIELDS)
     return None
 
 
@@ -308,12 +341,14 @@ async def _with_tags(db, rows: list[dict]) -> list[dict]:
     for row in rows:
         groups.setdefault(_normalized(row["name"]), []).append(row)
     twins = [row for group in groups.values() if len(group) > 1 for row in group]
-    ids = sorted({row["user_id"] for row in twins if row.get("user_id")})
+    ids = sorted({row["user_id"] for row in twins if row.get("user_id") and row["kind"] != GUEST_COMPANION})
     users = {}
     if ids:
         users = {user["id"]: user for user in await db.users.find(
             {"id": {"$in": ids}}, {"_id": 0, "id": 1, "username": 1, "last_name": 1}).to_list(len(ids))}
     for row in twins:
+        if row["kind"] == GUEST_COMPANION:
+            continue
         user = users.get(row.get("user_id") or "") or {}
         last = str(user.get("last_name") or "").strip()
         if row["kind"] == GUEST_DOOR:
@@ -333,35 +368,40 @@ async def _with_tags(db, rows: list[dict]) -> list[dict]:
 
 
 async def guests(db, event: dict) -> list[dict]:
-    """Wer Striche bekommen kann: Angemeldete (angemeldet oder eingecheckt), mit Konto oder an der Tür, nach Namen.
-    Begleitpersonen (#2615) kommen hier als eigene Gäste dazu, sobald es sie mit Namen gibt."""
+    """Wer Striche bekommen kann: Angemeldete (angemeldet oder eingecheckt), mit Konto oder an der Tür, und ihre
+    Begleitpersonen mit Namen (#2615) - jede mit eigener Kachel und Liste, sie zahlen selbst. Nach Namen."""
+    from services.event_companions import companions_of
+
     rows = await db.event_registrations.find(
         {"event_id": event["id"], "status": {"$in": list(ELIGIBLE_STATUSES)}, "anonymized_at": None}, GUEST_FIELDS,
     ).to_list(5000)
     out = [guest for guest in (_guest_of(row) for row in rows) if guest]
+    out += [guest for row in rows for guest in (_companion_guest(row, item["id"]) for item in companions_of(row)) if guest]
     out = await _with_tags(db, out)
     return sorted(out, key=lambda guest: (_normalized(guest["name"]), guest.get("tag") or "", guest["key"]))
 
 
 async def _guest(db, event: dict, key: str) -> dict:
     """Ein Gast, der gerade Striche bekommen kann - sonst 403 (nicht dabei, Warteliste, abgemeldet, Konto gelöscht)."""
-    kind, _ref = split_key(key)
-    if kind == GUEST_COMPANION:
-        raise TallyError(403, "Begleitpersonen haben noch keine eigene Strichliste.")
     registration = await _registration_for_key(db, event, key)
-    guest = _guest_of(registration) if registration and registration.get("status") in ELIGIBLE_STATUSES else None
-    if not guest or guest["key"] != key:
+    guest = _guest_for_key(registration, key) if registration and registration.get("status") in ELIGIBLE_STATUSES else None
+    if not guest:
         raise TallyError(403, NOT_HERE_TEXT)
     return guest
 
 
 async def _guest_by_handle(db, event: dict, handle: str) -> dict:
-    """Der Gast hinter der Kennung, die das Terminal kennt (``r:<Anmeldung>``)."""
+    """Der Gast hinter der Kennung, die das Terminal kennt: ``r:<Anmeldung>`` oder ``c:<Begleitung>``."""
     text = str(handle or "")
-    if not text.startswith(HANDLE_PREFIX) or not 2 < len(text) <= 140:
+    if not 2 < len(text) <= 140 or not text.startswith((HANDLE_PREFIX, COMPANION_HANDLE_PREFIX)):
         raise TallyError(400, "Unbekannter Gast.")
-    registration = await db.event_registrations.find_one({"event_id": event["id"], "id": text[len(HANDLE_PREFIX):]}, GUEST_FIELDS)
-    guest = _guest_of(registration) if registration and registration.get("status") in ELIGIBLE_STATUSES else None
+    if text.startswith(COMPANION_HANDLE_PREFIX):
+        companion_id = text[len(COMPANION_HANDLE_PREFIX):]
+        registration = await db.event_registrations.find_one({"event_id": event["id"], "companions.id": companion_id}, GUEST_FIELDS)
+        guest = _companion_guest(registration, companion_id) if registration and registration.get("status") in ELIGIBLE_STATUSES else None
+    else:
+        registration = await db.event_registrations.find_one({"event_id": event["id"], "id": text[len(HANDLE_PREFIX):]}, GUEST_FIELDS)
+        guest = _guest_of(registration) if registration and registration.get("status") in ELIGIBLE_STATUSES else None
     if not guest:
         raise TallyError(403, NOT_HERE_TEXT)
     return guest
@@ -610,8 +650,8 @@ async def admin_guest_marks(db, event: dict, key: str) -> dict:
     payment = (await _payments(db, event["id"], [key])).get(key) or {}
     name = next((row.get("guest_name") for row in reversed(rows) if row.get("guest_name")), "") or payment.get("guest_name") or ""
     if not name:
-        registration = await _registration_for_key(db, event, key)
-        name = (registration or {}).get("display_name") or "Teilnehmer"
+        guest = _guest_for_key(await _registration_for_key(db, event, key), key)
+        name = (guest or {}).get("name") or "Teilnehmer"
     return {"key": key, "name": name, "closed": is_closed(doc), "marks": marks, "count": len(active),
             "revoked_count": len(rows) - len(active),
             **pay_state(sum(int(row.get("price_cents") or 0) for row in active), payment.get("paid_cents") or 0)}
@@ -651,7 +691,7 @@ async def _add_mark(db, event: dict, guest: dict, drink_id: str, *, tap_id, via:
             now = now_utc().isoformat()
             mark = {
                 "id": new_id(), "event_id": event["id"], "guest_key": guest["key"], "guest_kind": guest["kind"],
-                "user_id": guest.get("user_id"), "guest_name": guest.get("name") or "",
+                "user_id": guest.get("user_id"), "guest_name": guest.get("name") or "", "registration_id": guest.get("registration_id"),
                 "drink_id": drink["id"], "drink_name": drink.get("name") or "", "price_cents": int(drink.get("price_cents") or 0),
                 "product_id": drink.get("product_id"), "source": drink.get("source") or SOURCE_MANUAL,
                 "tap_id": tap, "created_at": now, "created_via": via, "created_by": actor_id,
@@ -759,11 +799,8 @@ async def revoke_terminal(db, event: dict, link: dict, mark_id: str) -> dict:
 
 async def admin_add_mark(db, event: dict, me: dict, key: str, drink_id: str, reason: str = "", tap_id=None) -> dict:
     """Korrektur der Verwaltung: einen Strich nachtragen - jederzeit, nach dem Abschluss nur mit Grund."""
-    kind, _ref = split_key(key)
-    if kind == GUEST_COMPANION:
-        raise TallyError(403, "Begleitpersonen haben noch keine eigene Strichliste.")
-    guest = _guest_of(await _registration_for_key(db, event, key))
-    if not guest or guest["key"] != key:
+    guest = _guest_for_key(await _registration_for_key(db, event, key), key)
+    if not guest:
         raise TallyError(404, "Diese Person ist bei diesem Event nicht (mehr) angemeldet.")
     await _add_mark(db, event, guest, drink_id, tap_id=tap_id, via=VIA_ADMIN, actor_id=me["id"], reason=reason, admin=True)
     return await admin_guest_marks(db, event, key)
@@ -784,15 +821,11 @@ async def set_paid(db, event: dict, me: dict, key: str, *, paid: bool, amount_ce
     Kommt danach ein Strich dazu, ist der Gast wieder offen - mit dem Rest. Abhaken zurücknehmen setzt auf 0.
     Nur für Gäste, die es bei diesem Event gibt (Anmeldung oder Striche)."""
     kind, ref = split_key(key)
-    if kind == GUEST_COMPANION:
-        raise TallyError(403, "Begleitpersonen haben noch keine eigene Strichliste.")
-    registration = await _registration_for_key(db, event, key)
-    # Schlüssel und Anmeldung müssen zusammenpassen wie in ``_guest`` (Nachprüfung B): „user:walkin:…“ ist kein Gast.
-    guest = _guest_of(registration) if registration else None
-    if not (guest and guest["key"] == key):
-        registration = None
-        if not await db.event_tally_marks.count_documents({"event_id": event["id"], "guest_key": key}):
-            raise TallyError(404, "Diesen Gast gibt es bei diesem Event nicht.")
+    # Schlüssel und Anmeldung müssen zusammenpassen wie in ``_guest`` (Nachprüfung B): „user:walkin:…“ ist kein Gast, eine
+    # Begleitung einer fremden Anmeldung auch nicht.
+    guest = _guest_for_key(await _registration_for_key(db, event, key), key)
+    if not guest and not await db.event_tally_marks.count_documents({"event_id": event["id"], "guest_key": key}):
+        raise TallyError(404, "Diesen Gast gibt es bei diesem Event nicht.")
     total = await _guest_total(db, event["id"], key)
     now = now_utc().isoformat()
     existing = (await _payments(db, event["id"], [key])).get(key) or {}
@@ -805,10 +838,12 @@ async def set_paid(db, event: dict, me: dict, key: str, *, paid: bool, amount_ce
         fields = {"paid_cents": cents, "paid_at": now, "paid_by": me["id"]}
     else:
         fields = {"paid_cents": 0, "paid_at": None, "paid_by": None, "unpaid_at": now, "unpaid_by": me["id"]}
-    name = (registration or {}).get("display_name") or ""
+    name = (guest or {}).get("name") or ""
+    user_id = ref if kind == GUEST_USER else (guest or {}).get("user_id") if kind == GUEST_COMPANION else None
     await db.event_tally_payments.update_one(
         {"event_id": event["id"], "guest_key": key},
-        {"$set": {**fields, "guest_kind": kind, "user_id": ref if kind == GUEST_USER else None,
+        {"$set": {**fields, "guest_kind": kind, "user_id": user_id or existing.get("user_id"),
+                  "registration_id": (guest or {}).get("registration_id") or existing.get("registration_id"),
                   "guest_name": name or existing.get("guest_name") or "", "updated_at": now},
          "$setOnInsert": {"id": new_id(), "created_at": now}},
         upsert=True,
@@ -1195,6 +1230,22 @@ async def scrub_person(db, user_id: str, now: str) -> None:
     """Kontolöschung: Striche und Zahlungsstand bleiben als Zählung für die Kasse, der Name wird überschrieben."""
     for collection in (db.event_tally_marks, db.event_tally_payments):
         await collection.update_many({"user_id": user_id}, {"$set": {"guest_name": GONE, "anonymized_at": now}})
+    await scrub_companions_of(db, [row["id"] async for row in db.event_registrations.find({"user_id": user_id}, {"_id": 0, "id": 1})], now)
+
+
+async def scrub_companions_of(db, registration_ids: list[str], now: str) -> int:
+    """Begleitungen dieser Anmeldungen ohne Namen an Strichen und „bezahlt“ - wie in der Anmeldung (#2615)."""
+    from services.event_companions import ANONYMOUS_NAME
+
+    if not registration_ids:
+        return 0
+    changed = 0
+    for collection in (db.event_tally_marks, db.event_tally_payments):
+        result = await collection.update_many(
+            {"guest_kind": GUEST_COMPANION, "registration_id": {"$in": list(registration_ids)}, "anonymized_at": None},
+            {"$set": {"guest_name": ANONYMOUS_NAME, "anonymized_at": now}})
+        changed += int(getattr(result, "modified_count", 0) or 0)
+    return changed
 
 
 EXPORT_MARK_FIELDS = ("event_id", "guest_key", "drink_name", "price_cents", "created_at", "created_via", "revoked_at",

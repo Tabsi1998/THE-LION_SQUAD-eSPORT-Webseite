@@ -133,3 +133,16 @@ test("außerhalb des Zeitfensters ein freundlicher Satz statt der Namen; gleiche
   expect(await screen.findByTestId("tally-terminal-tag-r:a")).toHaveTextContent("B.");
   expect(screen.getByTestId("tally-terminal-tag-r:b")).toHaveTextContent("an der Tür");
 });
+
+test("eine Begleitung hat ihre eigene Kachel mit „Begleitung von …“ und bekommt den Strich unter ihrer Kennung", async () => {
+  const guests = [...VIEW.guests, { key: "c:c1", kind: "companion", name: "Gast Anna", tag: "Begleitung von Paula" }];
+  apiMock.get.mockImplementation((url) => Promise.resolve({ data: url.includes("/guests/") ? { key: "c:c1", name: "Gast Anna", last_mark: null } : { ...VIEW, guests } }));
+  apiMock.post.mockResolvedValue({ data: { mark: { id: "m1", drink_name: "Cola", price_cents: 200 }, guest: { key: "c:c1", name: "Gast Anna" }, total_cents: 200 } });
+  show();
+  expect(await screen.findByTestId("tally-terminal-tag-c:c1")).toHaveTextContent("Begleitung von Paula");
+  fireEvent.click(screen.getByTestId("tally-terminal-guest-c:c1"));
+  fireEvent.click(await screen.findByTestId("tally-terminal-drink-d2"));
+  expect(await screen.findByTestId("tally-terminal-confirm-text")).toHaveTextContent("Cola für Gast Anna");
+  expect(apiMock.post.mock.calls[0][1]).toMatchObject({ guest_key: "c:c1", drink_id: "d2" });
+});
+

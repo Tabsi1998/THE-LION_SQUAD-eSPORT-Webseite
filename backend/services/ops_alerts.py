@@ -568,6 +568,28 @@ def schedule_spike_alert(db, group: dict, count: int, window_minutes: int) -> No
 
 # ---------------------------------------------------------------- Aufbewahrung
 
+async def _purge_tally_companion_names(db, now: str) -> int:
+    """Getränke-Strichliste (#2616): sind die Begleitungen einer Anmeldung geschwärzt (Frist oder Kontolöschung, #2615),
+    verlieren ihre Striche und „bezahlt“ den Namen ebenso. Direkt hier - wie oben ohne Import-Kreis."""
+    open_ids = set()
+    for collection in (db.event_tally_marks, db.event_tally_payments):
+        async for row in collection.find({"guest_kind": "companion", "anonymized_at": None}, {"_id": 0, "registration_id": 1}):
+            if row.get("registration_id"):
+                open_ids.add(row["registration_id"])
+    if not open_ids:
+        return 0
+    done = [row["id"] async for row in db.event_registrations.find(
+        {"id": {"$in": sorted(open_ids)}, "companions_anonymized_at": {"$ne": None}}, {"_id": 0, "id": 1})]
+    if not done:
+        return 0
+    changed = 0
+    for collection in (db.event_tally_marks, db.event_tally_payments):
+        result = await collection.update_many({"guest_kind": "companion", "registration_id": {"$in": done}, "anonymized_at": None},
+                                              {"$set": {"guest_name": "Begleitung", "anonymized_at": now}})
+        changed += int(getattr(result, "modified_count", 0) or 0)
+    return changed
+
+
 async def _purge_tally_door_names(db, cutoff: str, now: str) -> int:
     """Getränke-Strichliste (#2616): die Namen an der Tür Eingetragener an Strichen und „bezahlt“ fallen mit der Frist ihrer
     Anmeldung weg (deren ``created_at``), nicht nach dem Datum des einzelnen Strichs. Ist die Anmeldung schon gelöscht, zählt
@@ -635,6 +657,8 @@ async def purge_old_logs(db, *, now: datetime | None = None) -> dict:
     from services.event_companions import purge_expired as purge_companions
 
     removed["companion_names"] = await purge_companions(db, cutoff, current.isoformat())
+    # Ihre Striche an der Getränke-Strichliste (#2616): geschwärzt wie in der Anmeldung - nach deren Schwärzung.
+    removed["tally_companion_names"] = await _purge_tally_companion_names(db, current.isoformat())
     from services.contact_retention import purge_expired
 
     removed["contact_messages"] = await purge_expired(db, done_days=settings["retention_days"]["contact_done"], spam_days=settings["retention_days"]["contact_spam"], now=current)

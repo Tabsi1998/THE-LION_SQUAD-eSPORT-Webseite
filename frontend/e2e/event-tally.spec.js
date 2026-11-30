@@ -403,3 +403,54 @@ test.describe("Kasse mit Finanzen allein (1440 px)", () => {
     await shot(panel, "kasse-event-1440");
   });
 });
+
+for (const [label, width, height] of [["handy", 390, 844], ["pc", 1440, 900]]) {
+  test.describe(`Terminal mit Begleit-Kachel (${width} px)`, () => {
+    test.beforeEach(async ({ page, isMobile }) => {
+      test.skip(Boolean(isMobile) && width > 768, "das Handy-Projekt prüft die Handy-Breite");
+      await page.setViewportSize({ width, height });
+    });
+
+    test(`${label}: Begleitung mit „Begleitung von …“, Strich unter ihrer Kennung`, async ({ page }) => {
+      const posted = [];
+      const guests = [
+        { key: "r:reg1", kind: "user", name: "Paula", tag: "" },
+        { key: "c:comp1", kind: "companion", name: "Gast Anna", tag: "Begleitung von Paula" },
+        { key: "r:reg2", kind: "user", name: "Ben", tag: "" },
+        { key: "c:comp2", kind: "companion", name: "Gast Moritz", tag: "Begleitung von Ben" },
+      ];
+      await consent(page);
+      await page.route("**/api/**", async (route) => {
+        const request = route.request();
+        const path = new URL(request.url()).pathname;
+        if (path === "/api/events/e-silvester/tally/terminal") {
+          return route.fulfill(json({ event: { id: "e-silvester", slug: "silvesterparty", name: "Silvesterparty 2026" }, status: "open", status_label: "Offen",
+            window: "open", window_text: "", drinks: DRINKS, guests }));
+        }
+        if (path.startsWith("/api/events/e-silvester/tally/terminal/guests/")) return route.fulfill(json({ key: "c:comp1", name: "Gast Anna", last_mark: null }));
+        if (path === "/api/events/e-silvester/tally/terminal/marks" && request.method() === "POST") {
+          posted.push(request.postDataJSON());
+          return route.fulfill(json({ mark: { id: "m-1", drink_id: "d-spritzer", drink_name: "Spritzer", price_cents: 250, created_at: NOW.toISOString() },
+            duplicate: false, guest: { key: "c:comp1", name: "Gast Anna" }, total_cents: 250 }));
+        }
+        if (path === "/api/settings/public") return route.fulfill(json({ club_name: "THE LION SQUAD", domain: "lionsquad.at" }));
+        if (path === "/api/auth/me") return route.fulfill(json({ detail: "nicht angemeldet" }, 401));
+        return route.abort();
+      });
+      await page.goto("/display/event/e-silvester/strichliste?key=terminal-schluessel");
+      const terminal = page.getByTestId("tally-terminal");
+      const anna = terminal.getByTestId("tally-terminal-guest-c:comp1");
+      await expect(anna).toContainText("Gast Anna");
+      await expect(terminal.getByTestId("tally-terminal-tag-c:comp1")).toHaveText("Begleitung von Paula");
+      await expect(terminal).not.toContainText("@");
+      await noSideScroll(page);
+      await page.waitForTimeout(900);
+      await shot(page, `terminal-begleitung-${width}`);
+      await anna.click();
+      await terminal.getByTestId("tally-terminal-drink-d-spritzer").click();
+      await expect.poll(() => posted.length).toBe(1);
+      expect(posted[0]).toMatchObject({ guest_key: "c:comp1", drink_id: "d-spritzer" });
+      await expect(terminal.getByTestId("tally-terminal-confirm-text")).toHaveText("Spritzer für Gast Anna");
+    });
+  });
+}

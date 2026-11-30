@@ -621,7 +621,10 @@ Liste aus, Striche und Zahlungen bleiben gespeichert.
   fällt an Strichen und „bezahlt“ mit der Frist ihrer Anmeldung weg (ist die Anmeldung gelöscht, zählt das Event), wie an der
   Anmeldung.
 - Gelöschte Konten bekommen keine Striche mehr.
-- Begleitpersonen bekommen eine eigene Liste und zahlen selbst. Ihre Kacheln kommen mit den Begleitpersonen mit Namen (#2615).
+- **Begleitpersonen mit Namen** (#2615) haben am Terminal eine eigene Kachel mit „Begleitung von …“ und eine eigene Liste; sie
+  zahlen selbst, die Verwaltung hakt sie einzeln ab. Am Terminal steht nur ihr Name, nie Mail-Adresse oder Link. Wer aus der
+  Anmeldung genommen oder mit ihr abgemeldet wird, verliert die Kachel; seine Striche bleiben in der Kasse. Werden die
+  Begleitungen geschwärzt (Frist oder Kontolöschung der anmeldenden Person), verlieren auch ihre Striche den Namen.
 
 **Wann:** Am Handy und am Terminal gehen Striche ab **zwei Stunden vor Beginn** bis **zwölf Stunden nach dem Ende**. Bei mehrtägigen
 Events zählt das Ende des letzten Tags. Davor und danach steht ein Satz, wann es losgeht bzw. dass es vorbei ist. Hat das Event
@@ -840,6 +843,5 @@ eine spätere Rechnung kann daran anknüpfen.
 Ja: **Admin → Finanzen → Strichlisten** zeigt alle Events mit Strichliste; dort hakt er **bezahlt** ab und lädt die CSV.
 
 **Was ist noch nicht da?**
-Freunde auf Turnier- und Fast-Lap-Seiten (#1500) sind noch in Arbeit. Begleitpersonen stimmen bei Abstimmungen noch nicht mit und haben
-noch keine eigene Strichliste (#2615). Die App zeigt Abstimmungen, Ort-Pläne und die Strichliste noch nicht eigens an (sie liest Ort und
+Freunde auf Turnier- und Fast-Lap-Seiten (#1500) sind noch in Arbeit. Die App zeigt Abstimmungen, Ort-Pläne und die Strichliste noch nicht eigens an (sie liest Ort und
 Termin wie bisher). Offene Summen als Rechnung bzw. Barverkauf in Dolibarr kommen in Stufe 2 der Strichliste (#2616).

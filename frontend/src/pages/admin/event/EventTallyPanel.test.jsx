@@ -115,3 +115,13 @@ test("Zurückgenommene Striche stehen je Person; die Auswahl aus Dolibarr lässt
   fireEvent.change(screen.getByTestId("tally-admin-product-search"), { target: { value: "cola" } });
   expect(screen.getByTestId("tally-admin-product").options).toHaveLength(1);
 });
+
+test("Begleitpersonen stehen mit „Begleitung von …“ in der Kasse - ohne doppelten Hinweis", async () => {
+  respond({ view: { ...VIEW, guests: [...VIEW.guests, { ...VIEW.guests[0], key: "companion:c1", kind: "companion", kind_label: "Begleitung",
+    name: "Gast Anna", tag: "Begleitung von Paula", revoked_count: 0 }] } });
+  render(<EventTallyPanel eventId="e1" />);
+  const row = await screen.findByTestId("tally-admin-guest-companion:c1");
+  expect(row).toHaveTextContent("Gast Anna (Begleitung von Paula)");
+  expect(row).not.toHaveTextContent("· Begleitung");
+});
+
