@@ -156,7 +156,8 @@ async def _features(db, settings: dict) -> list[dict]:
                  "Aus: die Statuten stehen nur im Mitgliederbereich.",
          "switch": {"on": branding.get("statutes_public") is not False}, "where": features_tab, "where_label": "Dolibarr → Funktionen"},
         {"key": "sponsors", "label": "Sponsoren und Partner aus Dolibarr", "enabled": bool(source.get("from_dolibarr")), "state": "an" if source.get("from_dolibarr") else "aus",
-         "hint": "Geschäftspartner in den Kategorien Sponsor und Partner; Unterkategorie = Stufe, Zusatzfelder = Laufzeit. Ehemalige rutschen von selbst nach unten.",
+         "hint": "Geschäftspartner in den Kategorien Sponsor und Partner; Unterkategorie = Stufe bzw. Art, Laufzeit aus den Zusatzfeldern "
+                 "laufzeit_von und laufzeit_bis (Typ Datum; ältere Codes sponsor_start/sponsor_end gelten weiter). Ehemalige rutschen von selbst nach unten.",
          "switch": {"on": bool(source.get("from_dolibarr"))}, "where": features_tab, "where_label": "Dolibarr → Funktionen"},
         {"key": "applications", "label": "Beitrittsanträge nach Dolibarr", "enabled": live and bool(settings.get("applications_enabled")),
          "state": "an" if live and settings.get("applications_enabled") else ("Haken gesetzt, wirkt erst im Modus Live" if settings.get("applications_enabled") else "aus"),
