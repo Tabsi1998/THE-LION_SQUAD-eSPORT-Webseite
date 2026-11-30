@@ -5657,7 +5657,9 @@ wird nur, wer spielen darf (`LeagueSetup.person_lineups`: spielberechtigt nach `
 | Eintragen der Leitung (`admin_games`, `admin_series`) | eingetragen | wie in Team-Ligen: Das Ergebnis geht, die Seite steht ohne Liste in `missing` (Review, SOLLTE 2) |
 
 Nachtragen gibt es in der Solo-Liga nicht: keine Aufgabe „Aufstellung nachtragen“ auf der Startseite (`own_match_tasks`), keine Erinnerung
-„Liste fehlt“. Die Matchseite meldet `league.auto_lineup` und `checkin.auto_present` (`true` nur in der Solo-Staffel); das Web zeigt dann
+„Liste fehlt“, keine Frist danach (`sweep_overdue_lineups` übergeht Solo-Staffeln: kein `lineup_overdue_at`, keine Nachricht „Teilnehmerliste
+fehlt nach der Frist“), keine Leitstand-Aufgabe „Liste eintragen“ (`league_desk._lineups`) und kein `league.lineup_overdue`. Das Protokoll
+`match.lineup.person_blocked` steht je Spiel und Seite einmal, wie die Nachricht. Die Matchseite meldet `league.auto_lineup` und `checkin.auto_present` (`true` nur in der Solo-Staffel); das Web zeigt dann
 keine Liste zum Ankreuzen und kein „Aufstellung nachtragen“. Darf die Person gerade nicht spielen, nennt der Check-in ihren eigenen Grund
 (`person_roster_hint`) statt „Nur 0 von 1 Spieler …“.
 

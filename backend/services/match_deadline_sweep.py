@@ -241,8 +241,11 @@ async def sweep_overdue_lineups(db, *, now: datetime) -> int:
     from services.league_permissions import staff_user_ids
     from services.user_notifications import create_user_notification
 
+    # Solo-Staffeln (#1629) nicht: Nachtragen gibt es dort nicht - fehlt eine Liste, durfte die Person nicht spielen, und die Leitung
+    # hat das schon als „Spieler nicht spielberechtigt“ gehört (``league_games._tell_lead_person_blocked``).
     tournaments = await db.tournaments.find(
-        {"league_context": {"$type": "object"}, "lineup_mode": "series", "status": {"$nin": ["archived", "cancelled"]}},
+        {"league_context": {"$type": "object"}, "lineup_mode": "series", "team_mode": {"$ne": "solo"},
+         "status": {"$nin": ["archived", "cancelled"]}},
         {"_id": 0, "id": 1, "title": 1, "slug": 1, "league_context": 1, "lineup_amend_hours": 1, "blocked_periods": 1, "matchday_blocked_weeks": 1,
          "start_date": 1, "matchday_days": 1},
     ).to_list(500)

@@ -722,11 +722,17 @@ async def _tell_lead_person_blocked(db, match: dict, tournament: dict, registrat
     body = (f"{tournament.get('title') or 'Liga'} · {label}: {names} {verb} beim Ergebnis nicht spielberechtigt und "
             f"{'steht' if len(registrations) == 1 else 'stehen'} ohne Einsatz da. Das Ergebnis gilt – bitte prüfen und bei Bedarf "
             "korrigieren oder kampflos werten.")
-    await db.audit_logs.insert_one({
-        "id": new_id(), "action": "match.lineup.person_blocked", "target_id": match.get("tournament_id"), "actor_id": None,
-        "data": {"match_id": match.get("id"), "registration_ids": sorted(reg["id"] for reg in registrations if reg.get("id"))},
-        "created_at": now_utc().isoformat(),
-    })
+    # Einmal je Spiel und Seite - wie die Nachricht (``dedupe_key``): ein zweiter Lauf protokolliert nicht noch einmal.
+    blocked = sorted(reg["id"] for reg in registrations if reg.get("id"))
+    logged = {reg_id for row in await db.audit_logs.find(
+        {"action": "match.lineup.person_blocked", "data.match_id": match.get("id")}, {"_id": 0, "data": 1}).to_list(50)
+        for reg_id in (row.get("data") or {}).get("registration_ids") or []}
+    fresh = [reg_id for reg_id in blocked if reg_id not in logged]
+    if fresh:
+        await db.audit_logs.insert_one({
+            "id": new_id(), "action": "match.lineup.person_blocked", "target_id": match.get("tournament_id"), "actor_id": None,
+            "data": {"match_id": match.get("id"), "registration_ids": fresh}, "created_at": now_utc().isoformat(),
+        })
     league_id = (tournament.get("league_context") or {}).get("league_id")
     for user_id in sorted(await staff_user_ids(db, league_id, ("results", "matches"))):
         await create_user_notification(
@@ -1219,7 +1225,8 @@ async def page_block(db, setup: LeagueSetup, *, side_id: str | None, can_act: bo
         "auto_lineup": setup.solo,
         "participants": {reg_id: named(lineup) for reg_id, lineup in (match.get("lineups") or {}).items()} if sees_lineups else {},
         "own_lineup": named((match.get("lineups") or {}).get(side_id) or (own_report or {}).get("lineup")) if side_id else [],
-        "lineup_overdue": bool(match.get("lineup_overdue_at")) and sees_lineups,
+        # Solo (#1629): Nachtragen gibt es nicht - eine überfällige Liste meldet die Seite dort nie (auch nicht aus älteren Ständen).
+        "lineup_overdue": bool(match.get("lineup_overdue_at")) and sees_lineups and not setup.solo,
         "best_of": setup.best_of,
         "needed": setup.needed,
         "team_size": setup.team_size,

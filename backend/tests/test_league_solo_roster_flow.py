@@ -253,6 +253,29 @@ async def test_the_automation_lists_only_people_who_may_play_and_tells_the_lead(
     assert await flow.db.notifications.count_documents({"meta.reason": "lineup_missing"}) == 0, "niemand soll nachtragen, was es nicht gibt"
     audit = await flow.db.audit_logs.find_one({"action": "match.lineup.person_blocked"}, {"_id": 0})
     assert audit and audit["data"]["registration_ids"] == [world["reg_b"]["id"]]
+    # Ein zweiter Lauf meldet und protokolliert nicht noch einmal (Nachprüfung, Kleinigkeit 2).
+    from services import league_games
+
+    await league_games.tell_missing_lineups(flow.db, done, [world["reg_b"]["id"]])
+    assert await flow.db.notifications.count_documents({"meta.reason": "solo_person_blocked"}) == 1
+    assert await flow.db.audit_logs.count_documents({"action": "match.lineup.person_blocked"}) == 1
+
+    # Nach der Frist (Nachprüfung, SOLLTE 1): keine Sackgasse - kein „überfällig“, keine Team-Nachricht, keine Leitstand-Aufgabe.
+    # Die Gegenprobe für Team-Staffeln steht in test_league_participants_flow (Nachricht) und test_league_desk_flow (Aufgabe).
+    assert await match_deadline_sweep.sweep_overdue_lineups(flow.db, now=now_utc() + timedelta(days=30)) == 0
+    after = await flow.reload(world["match"])
+    assert not after.get("lineup_overdue_at")
+    assert await flow.db.notifications.count_documents({"meta.reason": "lineup_overdue"}) == 0
+    flow.act_as(lead)
+    board = await flow.get(f"/api/admin/leagues/seasons/{world['season']['id']}/desk")
+    assert board.status_code == 200, board.text
+    assert not next((row["items"] for row in board.json()["groups"] if row["key"] == "lineups"), [])
+    # Auch ein älterer Stand mit Merker zeigt in der Solo-Staffel weder Aufgabe noch „überfällig“.
+    await flow.db.matches_v2.update_one({"id": world["match"]["id"]}, {"$set": {"lineup_overdue_at": now_utc().isoformat()}})
+    board = await flow.get(f"/api/admin/leagues/seasons/{world['season']['id']}/desk")
+    assert not next((row["items"] for row in board.json()["groups"] if row["key"] == "lineups"), [])
+    flow.act_as(world["users"]["Duellant A"])
+    assert (await flow.get(f"/api/matches/{world['match']['id']}/page")).json()["league"]["lineup_overdue"] is False
 
 
 @pytest.mark.asyncio
