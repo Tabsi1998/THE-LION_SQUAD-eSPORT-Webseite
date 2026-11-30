@@ -1,5 +1,16 @@
 # Changelog
 
+## [1.108.1](https://github.com/Tabsi1998/THE-LION_SQUAD-eSPORT-Webseite/compare/v1.108.0...v1.108.1) (2026-11-30)
+
+
+### Fehlerbehebungen
+
+* **finanzen:** „Gutschrift-Entwurf trotz Rückkehr“ schließt sich, wenn der Entwurf in Dolibarr gelöscht ist ([#2250](https://github.com/Tabsi1998/THE-LION_SQUAD-eSPORT-Webseite/issues/2250)) ([89feee0](https://github.com/Tabsi1998/THE-LION_SQUAD-eSPORT-Webseite/commit/89feee076ced5cebe223b4d8d40d3b2a4066f090))
+* **finanzen:** Gutschrift nach der Rückkehr öffnet den Fall wieder und nennt den Betrag, erledigt kommt er nicht zurück ([#2250](https://github.com/Tabsi1998/THE-LION_SQUAD-eSPORT-Webseite/issues/2250)) ([89feee0](https://github.com/Tabsi1998/THE-LION_SQUAD-eSPORT-Webseite/commit/89feee076ced5cebe223b4d8d40d3b2a4066f090))
+* **finanzen:** Nicht lesbare Gutschriften werden ein Lesefehler statt „keine Gutschrift“ oder „Beleg verschwunden“ ([#2250](https://github.com/Tabsi1998/THE-LION_SQUAD-eSPORT-Webseite/issues/2250)) ([89feee0](https://github.com/Tabsi1998/THE-LION_SQUAD-eSPORT-Webseite/commit/89feee076ced5cebe223b4d8d40d3b2a4066f090))
+* **finanzen:** Storno-, Zahlungs- und Rückkehr-Fall schließen sich selbst, sobald Dolibarr den Beleg unverändert zeigt ([#2250](https://github.com/Tabsi1998/THE-LION_SQUAD-eSPORT-Webseite/issues/2250)) ([89feee0](https://github.com/Tabsi1998/THE-LION_SQUAD-eSPORT-Webseite/commit/89feee076ced5cebe223b4d8d40d3b2a4066f090))
+* **finanzen:** Wieder angemeldet nach Storno mit Rechnung: eigener Prüffall „Wieder angemeldet, Beleg gilt weiter“ mit klarer Anweisung für Dolibarr ([#2250](https://github.com/Tabsi1998/THE-LION_SQUAD-eSPORT-Webseite/issues/2250)) ([89feee0](https://github.com/Tabsi1998/THE-LION_SQUAD-eSPORT-Webseite/commit/89feee076ced5cebe223b4d8d40d3b2a4066f090))
+
 ## 1.108.0 (30.11.2026)
 
 ### Neu
