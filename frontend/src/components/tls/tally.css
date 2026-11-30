@@ -31,6 +31,41 @@
   outline-offset: 2px;
 }
 
+/* Bild eines Getränks (#2634): eine leicht hellere Mulde, damit transparente PNGs (auch dunkle Flaschen) auf dunklem Grund
+   lesbar sind; das Bild füllt sie ganz, ohne beschnitten zu werden, mit weichem Schatten. Ohne Bild ein ruhiges Glas-Symbol.
+   Detail-Runde: das Bild blendet beim ersten Zeigen weich ein und hebt sich beim Drücken der Kachel ein wenig an. */
+.tally-drink-img {
+  position: relative;
+  flex-shrink: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  background: radial-gradient(circle at 50% 42%, rgb(255 255 255 / 0.13), rgb(255 255 255 / 0.03) 68%);
+  border: 1px solid rgb(255 255 255 / 0.08);
+}
+.tally-drink-img__pic {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  padding: 7%;
+  filter: drop-shadow(0 2px 5px rgb(0 0 0 / 0.5));
+  animation: tally-fade var(--tls-motion-mid) var(--tls-ease) both;
+  transition: transform var(--tls-motion-fast) var(--tls-ease);
+  -webkit-user-drag: none;
+}
+.tally-drink-img__placeholder {
+  color: rgb(255 255 255 / 0.38);
+}
+.tally-tile:active:not(:disabled) .tally-drink-img__pic {
+  transform: translateY(-2px) scale(1.04);
+}
+@media (hover: hover) {
+  .tally-tile:hover:not(:disabled) .tally-drink-img__pic {
+    transform: translateY(-2px) scale(1.04);
+  }
+}
+
 /* Am Handy: der Knopf des eben gesetzten Strichs leuchtet einmal auf, die Summe hebt sich kurz. */
 .tally-flash {
   position: relative;
@@ -114,6 +149,10 @@
   from { transform: scaleX(1); }
   to { transform: scaleX(0); }
 }
+@keyframes tally-fade {
+  from { opacity: 0; transform: scale(0.96); }
+  to { opacity: 1; transform: none; }
+}
 
 @media (prefers-reduced-motion: reduce) {
   .tally-press,
@@ -127,8 +166,15 @@
   .tally-confirm,
   .tally-check__ring,
   .tally-stagger > *,
-  .tally-countdown {
+  .tally-countdown,
+  .tally-drink-img__pic {
     animation: none;
+  }
+  .tally-drink-img__pic,
+  .tally-tile:active:not(:disabled) .tally-drink-img__pic,
+  .tally-tile:hover:not(:disabled) .tally-drink-img__pic {
+    transition: none;
+    transform: none;
   }
   .tally-check__path {
     animation: none;
