@@ -1,10 +1,10 @@
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
 
 // Getränke-Strichliste auf der Event-Seite (#2616): Getränke für alle, Striche und Summe nur für die Person selbst,
 // Zurücknehmen der eigenen Striche, Gründe für alle, die nicht dürfen. Fehler in Warnfarbe.
 
-const apiMock = { post: vi.fn() };
+const apiMock = { get: vi.fn(), post: vi.fn() };
 const toastMock = { success: vi.fn(), error: vi.fn(), info: vi.fn() };
 const confirmMock = vi.fn(() => Promise.resolve(true));
 vi.mock("@/lib/api", () => ({ api: apiMock, resolveMediaUrl: (url) => url || "" }));
@@ -149,4 +149,33 @@ test("Bestand (#2655): ausverkauft mit Stempel und nicht tippbar, ab 5 „Nur no
   expect(apiMock.post).not.toHaveBeenCalled();
   expect(screen.getByTestId("event-tally-drink-left-d2")).toHaveTextContent("Nur noch 4");
   expect(screen.getByTestId("event-tally-drink-d2")).not.toBeDisabled();
+});
+
+test("Bestand (#2655): die Event-Seite lädt im Takt nach, solange sie sichtbar und die Liste offen ist", async () => {
+  vi.useFakeTimers({ toFake: ["setInterval", "clearInterval", "Date"] });
+  let visibility = "visible";
+  vi.spyOn(document, "visibilityState", "get").mockImplementation(() => visibility);
+  try {
+    apiMock.get.mockResolvedValue({ data: { ...TALLY, drinks: [{ ...DRINKS[0], sold_out: true, stock_left: 0 }, DRINKS[1]] } });
+    const { unmount } = show(TALLY);
+    expect(screen.getByTestId("event-tally-drink-d1")).toBeEnabled();
+    await act(async () => { vi.advanceTimersByTime(30000); });
+    expect(apiMock.get).toHaveBeenCalledWith("/events/e1/tally", undefined);
+    await waitFor(() => expect(screen.getByTestId("event-tally-drink-d1")).toBeDisabled());
+    expect(screen.getByTestId("event-tally-drink-stamp-d1")).toBeInTheDocument();
+    visibility = "hidden";
+    await act(async () => { document.dispatchEvent(new Event("visibilitychange")); vi.advanceTimersByTime(120000); });
+    expect(apiMock.get).toHaveBeenCalledTimes(1);
+    unmount();
+    // Abgeschlossen oder vorbei: kein Nachladen mehr.
+    visibility = "visible";
+    apiMock.get.mockClear();
+    show({ ...TALLY, status: "closed", can_mark: false });
+    show({ ...TALLY, window: "after", can_mark: false });
+    await act(async () => { vi.advanceTimersByTime(120000); });
+    expect(apiMock.get).not.toHaveBeenCalled();
+  } finally {
+    vi.useRealTimers();
+    vi.restoreAllMocks();
+  }
 });

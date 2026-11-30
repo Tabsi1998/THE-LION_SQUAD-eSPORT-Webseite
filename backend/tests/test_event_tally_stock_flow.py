@@ -805,6 +805,151 @@ async def test_the_job_books_and_reads_old_stock_again(flow, fake, clock):
     assert view["drinks"][0]["stock"]["qty"] == 39 and view["drinks"][0]["stock"]["available"] == 39
 
 
+@pytest.mark.asyncio
+async def test_the_job_reads_from_24_hours_before_the_start_but_not_after_the_end(flow, fake, clock):
+    """Nachtrag (Fabian, 30.11.): der Bestand stimmt schon beim Aufbau und Befüllen vor Ort - der Job liest ab 24 h vor
+    Beginn nach, solange die Strichliste offen ist, danach nicht mehr."""
+    _leitung, event, _people, _bier, _term = await ready(flow, fake)
+
+    async def starts_in(hours):
+        begin = clock.moment + timedelta(hours=hours)
+        await flow.db.events.update_one({"id": event["id"]}, {"$set": {"start_date": begin.isoformat(), "end_date": None}})
+        clock.moment += timedelta(minutes=2)
+        return await event_tally.stock_job(flow.db)
+
+    fake.stock[(31, BAR)] = 30
+    assert (await starts_in(20))["read"] == 1, "20 h vor Beginn liest der Job schon"
+    assert (await flow.db.event_tallies.find_one({"event_id": event["id"]}))["stock_levels"][f"{BAR}:31"]["qty"] == 30
+    assert (await starts_in(30))["read"] == 0, "30 h vor Beginn noch nicht"
+    assert (await starts_in(-13))["read"] == 0, "zwölf Stunden nach dem Ende ist die Strichliste zu - kein Nachlesen mehr"
+    assert (await starts_in(-1))["read"] == 1, "während des Events weiter"
+
+
+# --------------------------------------------------------------------------- beim Öffnen frisch (Nachtrag 30.11.)
+def stock_reads(fake):
+    return len([path for path, _params in fake.calls if path.endswith("/stock")])
+
+
+def count_stock_reads(monkeypatch, *, pause=0.0, qty=None):
+    """Zählt das Lesen des Lagerstands; ``pause``: so langsam antwortet Dolibarr (der Fake liefert dann ``qty``)."""
+    from services import dolibarr_client
+
+    original = dolibarr_client.DolibarrClient.product_stock
+    seen = []
+
+    async def product_stock(self, product_id, warehouse_id):
+        seen.append(product_id)
+        if pause:
+            await asyncio.sleep(pause)
+        if qty is not None:
+            return qty
+        return await original(self, product_id, warehouse_id)
+
+    monkeypatch.setattr(dolibarr_client.DolibarrClient, "product_stock", product_stock)
+    return seen
+
+
+async def reads_done():
+    """Wartet, bis die Lesevorgänge fertig sind, die eine Ansicht nicht abgewartet hat."""
+    await asyncio.gather(*list(getattr(event_tally_stock, "_reading", ())))
+
+
+async def drink_stock(flow, leitung, event):
+    return (await admin(flow, leitung, event))["drinks"][0]["stock"]
+
+
+@pytest.mark.asyncio
+async def test_opening_a_view_reads_the_stock_again_after_a_minute_but_not_before(flow, fake, clock):
+    leitung, event, people, bier, term = await ready(flow, fake)
+    fake.stock[(31, BAR)] = 30
+    clock.moment += timedelta(seconds=20)
+    calls = stock_reads(fake)
+    assert (await drink_stock(flow, leitung, event))["qty"] == 10, "jünger als eine Minute: kein neues Lesen"
+    await terminal_drinks(flow, event, term)
+    flow.act_as(people["paula"])
+    assert (await flow.get(f"/api/events/{event['id']}/tally")).status_code == 200
+    assert stock_reads(fake) == calls
+    # Verwaltung (und Kasse - dieselbe Ansicht)
+    clock.moment += timedelta(seconds=61)
+    stock = await drink_stock(flow, leitung, event)
+    assert stock["qty"] == 30 and stock_reads(fake) == calls + 1
+    read_at = (await admin(flow, leitung, event))["stock"]["read_at"]
+    assert read_at and read_at > (clock.moment - timedelta(minutes=1)).isoformat()
+    # Terminal
+    fake.stock[(31, BAR)] = 3
+    clock.moment += timedelta(seconds=61)
+    assert (await terminal_drinks(flow, event, term))[bier["id"]]["stock_left"] == 3
+    # Handy und Event-Seite (die App liest dieselbe)
+    fake.stock[(31, BAR)] = 0
+    clock.moment += timedelta(seconds=61)
+    flow.act_as(people["paula"])
+    view = (await flow.get(f"/api/events/{event['id']}/tally")).json()
+    assert next(row for row in view["drinks"] if row["id"] == bier["id"])["sold_out"] is True
+    fake.stock[(31, BAR)] = 4
+    clock.moment += timedelta(seconds=61)
+    page = (await flow.get(f"/api/events/{event['id']}")).json()
+    assert next(row for row in page["tally"]["drinks"] if row["id"] == bier["id"])["stock_left"] == 4
+
+
+@pytest.mark.asyncio
+async def test_two_views_opened_at_once_read_the_stock_only_once(flow, fake, clock, monkeypatch):
+    from flow_harness import InterleavedReads
+    from routes import event_tally_routes
+
+    _leitung, event, _people, _bier, term = await ready(flow, fake)
+    clock.moment += timedelta(minutes=2)
+    seen = count_stock_reads(monkeypatch, pause=0.05)
+    # Beide Aufrufe kommen gleichzeitig an der Marke an - wie zwei Worker auf echtem MongoDB.
+    gate = InterleavedReads(flow.db, "event_tallies", before=("update_one",))
+    monkeypatch.setattr(event_tally_routes, "get_db", lambda: gate)
+    flow.act_as(None)
+    url = f"/api/events/{event['id']}/tally/terminal"
+    first, second = await asyncio.gather(flow.get(url, params={"key": term["token"]}), flow.get(url, params={"key": term["token"]}))
+    assert first.status_code == 200 and second.status_code == 200
+    await reads_done()
+    assert seen == [31], "nur einer liest"
+
+
+@pytest.mark.asyncio
+async def test_a_slow_dolibarr_does_not_hold_up_the_view(flow, fake, clock, monkeypatch):
+    import time
+
+    leitung, event, _people, _bier, _term = await ready(flow, fake)
+    clock.moment += timedelta(minutes=2)
+    monkeypatch.setattr(event_tally_stock, "OPEN_WAIT_SECONDS", 0.2, raising=False)
+    seen = count_stock_reads(monkeypatch, pause=1.0, qty=30)
+    started = time.monotonic()
+    stock = await drink_stock(flow, leitung, event)
+    assert time.monotonic() - started < 0.9, "die Antwort wartet höchstens die Grenze"
+    assert stock["qty"] == 10, "bis dahin der alte Stand"
+    await reads_done()
+    assert seen == [31]
+    assert (await drink_stock(flow, leitung, event))["qty"] == 30, "das Lesen lief im Hintergrund zu Ende"
+    assert seen == [31], "danach frisch - kein zweites Lesen"
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("trouble", ["down", "no_right"])
+async def test_without_dolibarr_opening_keeps_the_old_stock_with_its_hint(flow, fake, clock, trouble):
+    leitung, event, _people, _bier, _term = await ready(flow, fake)
+    fake.stock[(31, BAR)] = 30
+    if trouble == "down":
+        stock_path_failing(fake, 31, httpx.ConnectTimeout("weg"))
+    else:
+        fake.stock_read_right = False
+    clock.moment += timedelta(minutes=2)
+    view = await admin(flow, leitung, event)
+    assert view["drinks"][0]["stock"]["qty"] == 10, "der alte Stand bleibt"
+    if trouble == "down":
+        assert view["stock"]["active"] is True and view["stock"]["reason"] is None
+    else:
+        assert view["stock"]["reason"] == "read_forbidden" and "einsehen" in view["stock"]["reason_text"]
+    # Gleich danach fragt keiner nach (die Marke gilt noch) - erst nach ihrer Frist wieder.
+    calls = len(fake.calls)
+    await admin(flow, leitung, event)
+    assert len(fake.calls) == calls
+
+
 def test_the_job_runs_on_one_replica_only():
     text = (pathlib.Path(__file__).resolve().parents[1] / "services" / "scheduler.py").read_text(encoding="utf-8")
     assert '_single_replica("event_tally_stock"' in text and "event_tally import stock_job" in text

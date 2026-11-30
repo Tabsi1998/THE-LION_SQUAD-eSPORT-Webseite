@@ -842,7 +842,8 @@ async def _safe_league_season_shortfall():
 
 async def _safe_event_tally_stock():
     """Bestand der Getränke-Strichliste (#2655): vorgemerkte Lagerbewegungen nach Dolibarr bringen - je Strich genau einmal
-    (Übernahme mit Frist, vor erneutem Senden nachsehen) - und den Lagerstand offener Listen nachlesen."""
+    (Übernahme mit Frist, vor erneutem Senden nachsehen) - und den Lagerstand offener Listen nachlesen, sobald er älter als
+    eine Minute ist: ab 24 h vor Beginn bis zum Ende des Zeitfensters."""
     try:
         from database import get_db
         from services.event_tally import stock_job

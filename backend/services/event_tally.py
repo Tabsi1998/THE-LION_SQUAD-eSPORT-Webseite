@@ -94,6 +94,8 @@ TERMINAL_UNDO_SECONDS = 120
 # Das Zeitfenster für Handy und Terminal: ab so lange vor Beginn bis so lange nach dem Ende.
 OPEN_BEFORE = timedelta(hours=2)
 OPEN_AFTER = timedelta(hours=12)
+# Den Bestand aus dem Dolibarr-Lager liest der Job schon so lange vor Beginn nach (#2655) - Aufbau und Befüllung vor Ort.
+STOCK_READ_BEFORE = timedelta(hours=24)
 DRINK_LIMIT = 40
 NAME_MIN, NAME_MAX = 2, 80
 REASON_MAX = 200
@@ -293,9 +295,20 @@ def window(event: dict, now: datetime) -> tuple[str, str]:
     return "open", ""
 
 
+def stock_window(event: dict, now: datetime) -> bool:
+    """Ob der Job den Bestand gerade nachliest: ab ``STOCK_READ_BEFORE`` vor Beginn (Aufbau und Befüllung vor Ort sehen ihn
+    schon aktuell), solange die Strichliste am Handy und am Terminal offen ist - danach nicht mehr. Ohne Beginn nie."""
+    start = _dt(event.get("start_date"))
+    if not start:
+        return False
+    end = _dt(event.get("end_date")) or start
+    return start - STOCK_READ_BEFORE <= now < max(end, start) + OPEN_AFTER
+
+
 async def stock_job(db) -> dict:
-    """Zeitjob ``event_tally_stock`` (#2655): Lagerbuchungen schicken, den Bestand von Listen im Zeitfenster nachlesen."""
-    return await event_tally_stock.job(db, is_open=lambda event, now: window(event, now)[0] == "open")
+    """Zeitjob ``event_tally_stock`` (#2655): Lagerbuchungen schicken, den Bestand ab 24 h vor Beginn bis zum Ende des
+    Zeitfensters nachlesen."""
+    return await event_tally_stock.job(db, is_open=stock_window)
 
 
 def _require_window(event: dict) -> None:
@@ -502,6 +515,9 @@ async def public_view(db, event: dict, user: dict | None) -> dict | None:
     ok, reason = await eligibility(db, event, user)
     status = _status(doc)
     state, window_text = window(event, now_utc())
+    if status == "open" and state != "after":
+        # Bestand (#2655): beim Öffnen (Event-Seite, Handy, App) frisch, wenn älter als eine Minute - nach dem Ende nicht mehr.
+        doc = await event_tally_stock.fresh_on_open(db, doc)
     usable = ok and status == "open" and state == "open" and event.get("status") != "cancelled"
     view = {"enabled": True, "status": status, "status_label": STATUS_LABELS[status], "drinks": _active_drinks(doc, await _public_levels(db, doc)),
             "window": state, "window_text": window_text, "can_mark": usable,
@@ -533,6 +549,8 @@ async def terminal_view(db, event: dict) -> dict:
             "status": status, "status_label": STATUS_LABELS[status], "window": state, "window_text": text,
             "drinks": [], "guests": []}
     if state == "open" and status == "open":
+        # Bestand (#2655): beim Öffnen und bei jedem Nachladen frisch, wenn älter als eine Minute.
+        doc = await event_tally_stock.fresh_on_open(db, doc)
         view["drinks"] = _active_drinks(doc, await _public_levels(db, doc))
         view["guests"] = [{"key": guest["handle"], "kind": guest["kind"], "name": guest["name"], "tag": guest.get("tag") or ""}
                           for guest in await guests(db, event)]
@@ -585,7 +603,9 @@ async def _names(db, ids) -> dict[str, str]:
 
 async def admin_view(db, event: dict, *, can_manage: bool = True) -> dict:
     """Für die Verwaltung: Einstellung, Getränke, je Gast Summe und „bezahlt“, Gesamtsummen und die Terminals.
-    ``can_manage``: Turnierleitung (Getränke, Terminals, Korrekturen, Abschluss); Finanzen allein sieht und kassiert."""
+    ``can_manage``: Turnierleitung (Getränke, Terminals, Korrekturen, Abschluss); Finanzen allein sieht und kassiert.
+    Ein Bestand älter als eine Minute wird beim Öffnen frisch gelesen (#2655) - kurz abgewartet, sonst der alte Stand."""
+    await event_tally_stock.fresh_on_open(db, await tally_doc(db, event["id"]))
     view = await _admin_data(db, event)
     state, window_text = window(event, now_utc())
     view.update({"window": state, "window_text": window_text, "can_manage": can_manage,

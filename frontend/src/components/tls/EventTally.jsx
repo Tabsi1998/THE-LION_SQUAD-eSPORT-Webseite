@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import { Beer, Undo2 } from "lucide-react";
 import { toast } from "sonner";
@@ -7,8 +7,9 @@ import { useConfirm } from "@/components/tls/ConfirmDialog";
 import { DrinkImage } from "@/components/tls/DrinkImage";
 import { StatusChip } from "@/components/tls/StatusChip";
 import { formatWhen } from "@/lib/datetime";
-import { euro, forgetTaps, listChip, payChip, stockHint, sumLine, tallyError, tapFor } from "@/lib/eventTally";
+import { TALLY_REFRESH_MS, euro, forgetTaps, listChip, payChip, stockHint, sumLine, tallyError, tapFor } from "@/lib/eventTally";
 import { SoldOutStamp, StockLeft } from "@/components/tls/TallyStock";
+import { useVisibleRefresh } from "@/hooks/useVisibleRefresh";
 import "@/components/tls/tally.css";
 
 // Getränke-Strichliste am Event (#2616) auf der Event-Seite: die Getränke mit Preis für alle; wer angemeldet ist, setzt
@@ -50,27 +51,34 @@ export function EventTally({ event, accessToken = "", now }) {
   const [message, setMessage] = useState("");
   // Eine Kennung je Getränk, bis der Strich angekommen ist: tippt jemand noch einmal, bevor die Antwort da ist, zählt es einmal.
   const pending = useRef({});
+  // Zählt eigene Striche und Rücknahmen: ein Nachladen, das vorher losgeschickt wurde, überschreibt sie nicht.
+  const changes = useRef(0);
   useEffect(() => { setTally(event?.tally || null); }, [event?.tally]);
+  const eventId = event?.id;
+
+  const reload = useCallback(async () => {
+    const at = changes.current;
+    try {
+      const { data } = await api.get(`/events/${eventId}/tally`, accessToken ? { params: { access: accessToken } } : undefined);
+      if (data?.enabled && changes.current === at) setTally(data);
+    } catch {
+      // Bleibt, wie es ist - die Meldung steht schon da.
+    }
+  }, [eventId, accessToken]);
+  // Bestand (#2655) und eigene Striche bleiben aktuell, solange die Seite sichtbar ist - bis die Liste zu ist.
+  useVisibleRefresh(reload, TALLY_REFRESH_MS, { enabled: Boolean(tally?.enabled) && tally.status !== "closed" && tally.window !== "after" });
   if (!tally?.enabled) return null;
 
   const params = accessToken ? { params: { access: accessToken } } : undefined;
   const own = tally.guests?.[0] || null;
   const chip = listChip(tally.status);
 
-  const reload = async () => {
-    try {
-      const { data } = await api.get(`/events/${event.id}/tally`, params);
-      if (data?.enabled) setTally(data);
-    } catch {
-      // Bleibt, wie es ist - die Meldung steht schon da.
-    }
-  };
-
   const tap = async (drink) => {
     if (busy || stockHint(drink).soldOut) return;
     const tapId = tapFor(pending.current, drink.id);
     setBusy(drink.id);
     setMessage("");
+    changes.current += 1;
     try {
       const { data } = await api.post(`/events/${event.id}/tally/marks`, { drink_id: drink.id, tap_id: tapId }, params);
       forgetTaps(pending.current, drink.id);
@@ -107,6 +115,7 @@ export function EventTally({ event, accessToken = "", now }) {
     if (!ok) return;
     setBusy(`revoke-${mark.id}`);
     setMessage("");
+    changes.current += 1;
     try {
       const { data } = await api.post(`/events/${event.id}/tally/marks/${mark.id}/revoke`, {}, params);
       if (data?.tally) setTally(data.tally);
