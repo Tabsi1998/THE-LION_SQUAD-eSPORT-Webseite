@@ -3708,20 +3708,23 @@ html[data-season-still-cards] .tls-card[data-season-perch="card"]:focus-visible 
   }
 }
 
-/* Chat am Handy als Vollbild (#1243): Unter 768 px liegt die offene Unterhaltung fest über der ganzen Fläche. Höhe und
-   Lage kommen aus dem sichtbaren Ausschnitt (useChatFullscreen schreibt --tls-chat-vh/--tls-chat-top); ohne Skript
+/* Chat am Handy als Vollbild (#1243): Unter 768 px liegt die offene Unterhaltung fest über der ganzen Fläche. Größe und
+   Lage kommen aus dem sichtbaren Ausschnitt (useChatFullscreen schreibt --tls-chat-vh/-vw/-top/-left); ohne Skript
    gilt 100dvh - nie 100vh, das wäre mit sichtbarer Adressleiste zu hoch und schöbe die Eingabe darunter. Kopfleiste,
-   Banner, Fußzeile und untere Leiste (data-chat-chrome) fallen weg, die Seite dahinter scrollt nicht mit. Sichere
-   Ränder (Notch, Home-Balken) als Innenabstand. Beim Öffnen gleitet die Unterhaltung ein Stück von rechts herein
-   wie in der App; mit „Bewegung reduzieren“ steht sie sofort da (--tls-motion-on/-mid aus den Bewegungs-Regeln). */
+   Banner, Fußzeile und untere Leiste (data-chat-chrome) fallen weg, die Seite dahinter scrollt nicht mit.
+   Sichere Ränder: env(safe-area-inset-*) wirkt erst mit `viewport-fit=cover` im Viewport-Tag, das die Website heute
+   bewusst nicht setzt (es beträfe alle Seiten) - die Werte sind dann 0 und der Browser hält Notch und Home-Balken selbst
+   frei. Die Abstände stehen trotzdem schon da, damit es mit `cover` sofort passt; bei offener Tastatur (data-keyboard)
+   fällt der untere weg, sonst bliebe zwischen Eingabe und Tastatur eine Lücke. Beim Öffnen gleitet die Unterhaltung
+   ein Stück von rechts herein wie in der App; mit „Bewegung reduzieren“ steht sie sofort da (--tls-motion-on/-mid). */
 @media (max-width: 767.98px) {
   html[data-chat-fullscreen], html[data-chat-fullscreen] body { overflow: hidden; overscroll-behavior: none; }
   html[data-chat-fullscreen] [data-chat-chrome] { display: none !important; }
   .tls-chat-shell {
     position: fixed;
-    left: 0;
-    right: 0;
+    left: var(--tls-chat-left, 0px);
     top: var(--tls-chat-top, 0px);
+    width: var(--tls-chat-vw, 100%);
     height: var(--tls-chat-vh, 100dvh);
     z-index: 60;
     padding-top: env(safe-area-inset-top, 0px);
@@ -3730,6 +3733,7 @@ html[data-season-still-cards] .tls-card[data-season-perch="card"]:focus-visible 
     animation: tls-chat-push var(--tls-motion-mid) var(--tls-ease) backwards;
   }
   .tls-chat-shell .tls-chat-composer { padding-bottom: calc(0.5rem + env(safe-area-inset-bottom, 0px)); }
+  .tls-chat-shell[data-keyboard] .tls-chat-composer { padding-bottom: 0.5rem; }
 }
 @keyframes tls-chat-push {
   from { opacity: 0; transform: translateX(calc(16px * var(--tls-motion-on))); }

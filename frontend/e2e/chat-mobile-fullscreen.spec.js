@@ -38,28 +38,32 @@ async function mockServer(page) {
     body: JSON.stringify({ items: [{ key: "direct:user-2", kind: "direct", target_id: bob.id, title: bob.display_name, subtitle: "Nachricht", last_message: { text: "Nachricht 30", created_at: messages[29].created_at }, unread_count: 0, updated_at: messages[29].created_at }], unread_total: 0 }),
   }));
   await page.route("**/api/chats/**", (route) => route.fulfill({ contentType: "application/json", body: JSON.stringify({ ok: true, unread_total: 0 }) }));
+  await page.route("**/api/stickers", (route) => route.fulfill({ contentType: "application/json", body: JSON.stringify({ packs: [{ id: "p-1", name: "Löwen", stickers: [{ id: "s-1", name: "Pokal", keywords: ["pokal"], url: "/sticker.png" }] }] }) }));
   await page.route("**/api/messages/direct/user-2**", (route) => route.fulfill({
     contentType: "application/json",
     body: JSON.stringify({ user: bob, can_send: true, message_hint: "", blocked_by_me: false, messages, has_more: false, page_size: 50 }),
   }));
 }
 
-// Nachgestellter sichtbarer Ausschnitt: window.__keyboard(px) „öffnet“ eine Tastatur dieser Höhe, (0) schließt sie.
+// Nachgestellter sichtbarer Ausschnitt: window.__keyboard(px, top) „öffnet“ eine Tastatur dieser Höhe, (0) schließt sie;
+// top ist die Verschiebung des Ausschnitts nach unten, wie iOS sie beim Fokus meldet (offsetTop).
 async function fakeVisualViewport(page) {
   await page.addInitScript(() => {
     const fake = new window.EventTarget();
     let keyboard = 0;
+    let shift = 0;
     Object.defineProperties(fake, {
       height: { get: () => window.innerHeight - keyboard },
       width: { get: () => window.innerWidth },
-      offsetTop: { get: () => 0 },
+      offsetTop: { get: () => shift },
       offsetLeft: { get: () => 0 },
       pageTop: { get: () => window.scrollY },
       scale: { get: () => 1 },
     });
     Object.defineProperty(window, "visualViewport", { configurable: true, get: () => fake });
-    window.__keyboard = (px) => {
+    window.__keyboard = (px, top = 0) => {
       keyboard = px;
+      shift = top;
       fake.dispatchEvent(new Event("resize"));
     };
   });
@@ -111,6 +115,14 @@ for (const size of [{ width: 390, height: 844 }, { width: 375, height: 667 }]) {
       // 16 px im Eingabefeld: kleiner zoomt iOS beim Antippen in die Seite.
       const fontSize = await page.getByTestId("direct-chat-input").evaluate((el) => Number.parseFloat(getComputedStyle(el).fontSize));
       expect(fontSize).toBeGreaterThanOrEqual(16);
+      // Auch die Sticker-Suche: kein Eingabefeld im Vollbild-Chat unter 16 px.
+      await page.getByTestId("direct-chat-stickers").click();
+      await expect(page.getByTestId("chat-sticker-search")).toBeVisible();
+      const small = await page.getByTestId("conversation-pane").evaluate((pane) => [...pane.querySelectorAll("input:not([type=file]), textarea, select")]
+        .filter((el) => el.offsetParent !== null && Number.parseFloat(getComputedStyle(el).fontSize) < 16)
+        .map((el) => el.getAttribute("data-testid") || el.outerHTML.slice(0, 60)));
+      expect(small).toEqual([]);
+      await page.getByTestId("direct-chat-stickers").click();
 
       // Die Seite dahinter scrollt nicht - weder mit dem Rad über dem Kopf noch beim Wischen.
       await page.mouse.move(size.width / 2, 30);
@@ -161,6 +173,56 @@ for (const size of [{ width: 390, height: 844 }, { width: 375, height: 667 }]) {
       const composer = await page.getByTestId("direct-chat-composer").boundingBox();
       expect(composer.y + composer.height).toBeLessThanOrEqual(size.height - KEYBOARD + 0.5);
       await expect(page.getByTestId("conversation-header")).toBeInViewport();
+    });
+
+    test("iOS verschiebt den Ausschnitt beim Fokus (offsetTop > 0): die Unterhaltung rückt mit, das Eingabefeld sitzt auf der Tastatur", async ({ page }) => {
+      await fakeVisualViewport(page);
+      await openConversation(page);
+      const input = page.getByTestId("direct-chat-input");
+      await input.focus();
+      const shift = 120;
+      await page.evaluate(([px, top]) => window.__keyboard(px, top), [KEYBOARD, shift]);
+
+      const visible = size.height - KEYBOARD;
+      const pane = page.getByTestId("conversation-pane");
+      await expect.poll(async () => Math.round((await pane.boundingBox()).y)).toBe(shift);
+      expect(Math.round((await pane.boundingBox()).height)).toBe(visible);
+      // Der Kopf steht oben im sichtbaren Ausschnitt, das Eingabefeld direkt über der Tastatur - ohne Lücke.
+      expect(Math.round((await page.getByTestId("conversation-header").boundingBox()).y)).toBe(shift);
+      const composer = await page.getByTestId("direct-chat-composer").boundingBox();
+      expect(composer.y + composer.height).toBeLessThanOrEqual(shift + visible + 0.5);
+      expect(composer.y + composer.height).toBeGreaterThan(shift + visible - 4);
+      await expect(pane).toHaveAttribute("data-keyboard", "1");
+
+      await page.evaluate(() => window.__keyboard(0, 0));
+      await expect.poll(async () => Math.round((await pane.boundingBox()).y)).toBe(0);
+      await expect(pane).not.toHaveAttribute("data-keyboard", /.*/);
+    });
+
+    test("Wechsel auf eine andere Seite aus der offenen Unterhaltung: Kopf, Leiste und Scrollen sind wieder da", async ({ page }) => {
+      await fakeVisualViewport(page);
+      await mockServer(page);
+      await page.goto("/messages");
+      await acceptCookies(page);
+      await page.getByTestId("conversation-item-user-2").click();
+      await expect(page.getByTestId("conversation-message-m-30")).toBeVisible();
+      await expect(page.locator("html")).toHaveAttribute("data-chat-fullscreen", "1");
+      await expect(page.getByTestId("bottom-nav")).toBeHidden();
+
+      // Wie ein Link aus einer Benachrichtigung: die App wechselt die Seite, ohne neu zu laden.
+      await page.evaluate(() => {
+        window.history.pushState({}, "", "/community");
+        window.dispatchEvent(new window.PopStateEvent("popstate"));
+      });
+      await expect(page).toHaveURL(/\/community$/);
+      await expect(page.locator("html")).not.toHaveAttribute("data-chat-fullscreen", /.*/);
+      await expect(page.getByTestId("site-header")).toBeVisible();
+      await expect(page.getByTestId("bottom-nav")).toBeVisible();
+      expect(await page.evaluate(() => getComputedStyle(document.documentElement).overflowY)).not.toBe("hidden");
+      await expect.poll(() => page.evaluate(() => document.documentElement.scrollHeight > window.innerHeight)).toBe(true);
+      await page.mouse.move(size.width / 2, size.height / 2);
+      await page.mouse.wheel(0, 600);
+      await expect.poll(() => page.evaluate(() => window.scrollY)).toBeGreaterThan(0);
     });
 
     test("Melden und Blockieren stehen im Menü mit den drei Punkten; Zurück bringt Liste und Leiste wieder", async ({ page }) => {
