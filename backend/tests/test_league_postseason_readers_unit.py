@@ -47,7 +47,8 @@ READERS = {
     "services/league_schedule.py": (2, ALL, "Termine: jede Staffel"),
     # Season absagen (#2607): Absagen prüft und sagt jede Staffel ab, die Warnung „zu wenige“ zählt nur reguläre.
     "services/league_season_cancel.py": (1, MIXED, "Absagen: jede Staffel; Warnung nur reguläre Staffeln"),
-    "services/league_service.py": (12, MIXED, "Verwaltung; die Ligaseite trennt Staffeln und ``postseason``; ob die Season läuft (Nr. 254), sagen nur reguläre Staffeln"),
+    # #2539: ``next_letters`` liest die vergebenen Buchstaben jeder Art - die Codes von Playoffs und Relegation sind keine Buchstaben A-Z.
+    "services/league_service.py": (13, MIXED, "Verwaltung; die Ligaseite trennt Staffeln und ``postseason``; ob die Season läuft (Nr. 254), sagen nur reguläre Staffeln"),
     # Startrechte (#1627, F.2a): Seit wann der Endstand des Vorgängers nicht mehr steht - auch eine wieder geöffnete Playoff- oder
     # Relegations-Staffel hält die Fristen an.
     "services/league_start_rights.py": (2, ALL, "Pausenbeginn: jüngstes Wiederöffnen einer offenen Staffel, jede Art"),

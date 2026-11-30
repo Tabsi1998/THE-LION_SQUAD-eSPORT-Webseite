@@ -257,6 +257,17 @@ export function SeasonDivisionsTab({ data, form, set, canSeason, formProps, staf
                 {division.staffeln_locked_reason ? `Gesperrt: ${division.staffeln_locked_reason}` : STAFFELN_LOCKED}
               </p>
             ) : null}
+            {/* Wer auf eine Staffel wartet (#2539): angenommen, noch ohne Zuteilung - zuteilen im Eingang oder per Los. */}
+            {division.waiting?.length ? (
+              <div className="mt-2 tls-type-small text-white/70" data-testid={`division-waiting-${division.level}`}>
+                <p className="font-semibold text-white">
+                  {division.waiting.length === 1 ? `1 ${solo ? "Spieler wartet" : "Co-Team wartet"}` : `${division.waiting.length} ${solo ? "Spieler warten" : "Co-Teams warten"}`} auf eine Staffel
+                </p>
+                <p className="[overflow-wrap:anywhere]">
+                  {division.waiting.map((row) => `${row.display_name || "Team"}${row.carry_over ? " (übernommen)" : ""}`).join(" · ")}
+                </p>
+              </div>
+            ) : null}
             {division.staffeln.length ? (
               <ul className="mt-3 divide-y divide-white/5 rounded-sm border border-white/10 bg-[#0A0A0A]">
                 {division.staffeln.map((staffel) => (

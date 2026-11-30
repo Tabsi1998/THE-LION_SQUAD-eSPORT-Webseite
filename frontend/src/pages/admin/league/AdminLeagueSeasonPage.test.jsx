@@ -902,6 +902,28 @@ test("Übernahme neu berechnen: Vorschau mit Änderungen und Liste zum Prüfen, 
   await waitFor(() => expect(apiMock.post).toHaveBeenCalledWith("/admin/leagues/seasons/s1/successor/recompute", { confirm: true, stamp: "fassung-2" }));
 });
 
+test("Übernahme neu berechnen zeigt die Platzprüfung wie das Anlegen (#2539)", async () => {
+  body = { ...BODY, season: { ...SEASON, predecessor_id: "s0" } };
+  const hint = "Liga 1: 5 Co-Teams, höchstens 4 je Staffel: 2 Staffeln mit 3 und 2 Teams. Bisher gab es 1 Staffel – es fehlt 1.";
+  extra = { "/admin/leagues/seasons/s1/successor/recompute": { ...RECOMPUTE, capacity_hints: [hint] } };
+  renderPage();
+  fireEvent.click(await screen.findByTestId("season-recompute"));
+  const sheet = await screen.findByTestId("recompute-sheet");
+  const box = await within(sheet).findByTestId("recompute-capacity");
+  expect(box).toHaveTextContent("Platzprüfung");
+  expect(box).toHaveTextContent(hint);
+});
+
+test("Übernahme neu berechnen ohne Platzproblem: kein Kasten", async () => {
+  body = { ...BODY, season: { ...SEASON, predecessor_id: "s0" } };
+  extra = { "/admin/leagues/seasons/s1/successor/recompute": { ...RECOMPUTE, capacity_hints: [] } };
+  renderPage();
+  fireEvent.click(await screen.findByTestId("season-recompute"));
+  const sheet = await screen.findByTestId("recompute-sheet");
+  await within(sheet).findByTestId("recompute-change-q1");
+  expect(within(sheet).queryByTestId("recompute-capacity")).toBeNull();
+});
+
 test("Übernahme neu berechnen: ohne Vorgänger kein Knopf; nach dem Start nur der Grund", async () => {
   const view = renderPage();
   await screen.findByTestId("season-successor");
@@ -953,6 +975,23 @@ test("mit „beste Zweite“ sagt der Hinweis den Grund des Servers (#2567)", as
   expect(await screen.findByTestId("staffel-add-1")).toBeDisabled();
   expect(screen.getByTestId("staffeln-locked-1")).toHaveTextContent(`Gesperrt: ${reason}`);
   expect(screen.getByTestId("staffeln-locked-1")).not.toHaveTextContent("Playoffs");
+});
+
+test("Ligen und Staffeln zeigt je Liga die Co-Teams, die auf eine Staffel warten (#2539)", async () => {
+  body = { ...BODY, divisions: [{ ...BODY.divisions[0], waiting: [
+    { application_id: "a1", display_name: "Falken · Eins", carry_over: false }, { application_id: "a2", display_name: "Raben · Eins", carry_over: true }] }] };
+  renderPage("#ligen");
+  const box = await screen.findByTestId("division-waiting-1");
+  expect(box).toHaveTextContent("2 Co-Teams warten auf eine Staffel");
+  expect(box).toHaveTextContent("Falken · Eins");
+  expect(box).toHaveTextContent("Raben · Eins (übernommen)");
+});
+
+test("ohne wartende Co-Teams steht dort nichts", async () => {
+  body = { ...BODY, divisions: [{ ...BODY.divisions[0], waiting: [] }] };
+  renderPage("#ligen");
+  await screen.findByTestId("staffel-add-1");
+  expect(screen.queryByTestId("division-waiting-1")).toBeNull();
 });
 
 test("ohne das Kennzeichen des Servers bleibt „Staffel anlegen“ bedienbar, ohne Hinweis", async () => {

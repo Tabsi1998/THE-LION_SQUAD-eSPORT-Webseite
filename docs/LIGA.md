@@ -1260,6 +1260,15 @@ Erinnerungen aus B.3; vor dem ersten Spiel zählt dort die Mindestzahl der Staff
 Beim Zuteilen aus einem Antrag schreibt `build_registration` `accepted_rules` und `accepted_privacy` auf `true`, `registered_via: "league_application"`, `source: "league_application"`, `application_id`. Das Zuteilen ohne Antrag schreibt weiter `false`.
 
 **Sonderweg:** Teilt die Leitung ein Co-Team mit offenem Antrag direkt zu, gilt der Antrag als angenommen und zeigt die Zuteilung (Protokoll `league.application.accept` mit `via: "squad_assign"`). Nimmt sie die Zuteilung zurück, bleibt der Antrag angenommen, ohne Zuteilung, und belegt einen Platz, bis sie neu zuteilt oder ablehnt.
+
+**Liga-Regeln im Sonderweg** (#2539, Nr. 226): „Co-Team zuteilen“ (`POST /api/tournaments/{id}/squad-registrations`) prüft dieselben
+Regeln wie Eingang und Los (`league_applications.division_rule`): ein übernommenes Co-Team (F.2) in eine Staffel einer anderen Liga N
+und - wenn die Season `new_squads_lowest_division` setzt - ein neues Co-Team (mit offenem Antrag oder ganz ohne) über der untersten
+aktiven Liga N nur mit `deviation_reason` (mindestens fünf Zeichen), sonst 422 mit demselben Satz wie im Eingang. Geprüft unter der
+Season-Sperre vor dem Schreiben. Der Grund steht im Protokoll `league.squad.assign` und - nimmt der Sonderweg einen Antrag an - an
+dessen Zuteilung (`assignment.deviation_reason`). `GET /api/tournaments/{id}/squad-candidates` sagt je Co-Team vorab
+`reason_needed` (der Satz), der Dialog fragt dann den Grund ab. Ohne die Einstellung (ältere Seasons) bleibt alles wie vorher. Die
+Solo-Staffel („Spieler zuteilen“) ist davon nicht berührt.
 Weil das Zuteilen hier über den Antrag entscheidet, gilt die Befangenheit (siehe unten): Die befangene Person bekommt 403, bevor eine Anmeldung entsteht. `POST /api/tournaments/{tid}/squad-registrations` nimmt dafür `conflict_reason` an; der Dialog „Co-Team zuteilen“ fragt nicht danach, die Absage verweist den Superadmin in den Eingang. Ohne offenen Antrag bleibt das Zuteilen ohne Befangenheit.
 
 **Sperren:** Einreichen, Rückzug und Entscheidungen halten `league_season_resource`. Beim Zuteilen zuerst die Turnier-Sperre, dann diese. Besetzt: 409. Der Status wechselt nur mit Bedingung auf den alten Stand.
@@ -1421,7 +1430,21 @@ bleibt dort; das Los füllt darum herum auf. Ein neues Co-Team in einer höheren
 das Kleinere aus „Teams je Staffel höchstens“ der Liga N und dem, was die aktiven Wochen hergeben (`league_rounds.max_teams_for`).
 Aus allen Co-Teams der Liga N (wartend und schon zugeteilt) ergeben sich `needed` Staffeln und ihre Größen `sizes` (Unterschied
 höchstens 1). `fits: false` mit dem Satz „… Es gibt 1 Staffel – es fehlt 1.“, wenn die vorhandenen nicht reichen - auch bei nur einer
-Staffel. Angelegt werden Staffeln weiter von Hand (Reiter „Ligen und Staffeln“).
+Staffel.
+
+**Vorgeschlagene Staffeln anlegen** (#2539, Nr. 226): Fehlen laut Vorschlag Staffeln (`needed > have`, mindestens zwei Co-Teams),
+zeigt der Abschnitt „Staffeln auslosen“ den Knopf „Vorgeschlagene Staffeln anlegen“ - nur mit der Zuständigkeit `season`, wie
+„Staffel anlegen“. `GET /api/admin/leagues/divisions/{id}/staffeln/suggested` ist die Vorschau (`missing`, die Buchstaben `letters`,
+`teams`, `have`, `needed`, `sizes`, `text`; `league_draw.staffel_gap`, liest nur). `POST` derselben Adresse mit
+`{missing, confirm: true}` legt unter der Season-Sperre genau so viele Staffeln an, wie die Vorschau zeigte - ohne `confirm` 422,
+fehlt nichts oder hat sich die Zahl seitdem geändert 409 (`league_draw.gap_problem`). Jede Staffel entsteht wie mit „Staffel
+anlegen“ (Vorgaben von Season und Liga N, Sperren aus #2404/#2567, Protokoll `league.staffel.create`), dazu ein Eintrag
+`league.staffel.create_suggested` mit Zahl und Buchstaben. Antwort `{created: [{tournament_id, staffel, …}]}`. Die Platzprüfung von
+„Übernahme neu berechnen“ verweist darauf.
+
+**Wer wartet** (#2539): `GET …/seasons/{id}` trägt je Liga N `waiting` - angenommene Anträge ohne Zuteilung, eingeordnet wie beim
+Los (`target_division_id`), mit `application_id`, `display_name`, `carry_over`. Der Reiter „Ligen und Staffeln“ zeigt sie unter der
+Liga N.
 
 **Entwurf** (`league_divisions.draw`, optional): `{id, policy, seed, number, status: "draft"|"applied", input_hash, siblings_allowed,
 entries: [{application_id, squad_id, team_id, display_name}], staffeln: [{id, staffel, title, capacity, seats, team_ids,
@@ -4166,13 +4189,15 @@ Leitung (B.4). Antworten an das Team tragen `carry_over` mit `withdraw_until`; `
 Anträge auch für eine noch nicht sichtbare Season (dann `url: null`). Der Eingang zeigt die Herkunft und bietet beim Zuteilen
 zuerst die Staffeln der neuen Liga N an. **Zuteilen** (`…/assign`) in eine Staffel einer anderen Liga N antwortet 422 mit Klartext,
 außer mit `deviation_reason` (mindestens fünf Zeichen; steht als `assignment.deviation_reason` und im Protokoll). Für neue Co-Teams
-gilt dasselbe gegen die unterste Liga N, wenn die Season es so einstellt (`new_squads_lowest_division`, B.4). Hat die neue Liga N
+gilt dasselbe gegen die unterste Liga N, wenn die Season es so einstellt (`new_squads_lowest_division`, B.4). Seit #2539 prüft der
+Sonderweg „Co-Team zuteilen“ der Staffel-Seite dasselbe (B.4 „Liga-Regeln im Sonderweg“). Hat die neue Liga N
 mehrere Staffeln, verteilt das Los (B.4 „Los auf mehrere Staffeln“).
 
 **Übernahme neu berechnen** (Entscheidung Nr. 162; `GET`/`POST /api/admin/leagues/seasons/{neue Season}/successor/recompute`,
 Zuständigkeit `manage`): Wurde der Endstand des Vorgängers nach dem Anlegen wieder geöffnet, korrigiert und neu abgeschlossen, rechnet
 die Leitung die Übernahme neu - nur solange die neue Season nicht begonnen hat (Entwurf oder vor `start_date`, sonst 409) und der
-Vorgänger wieder abgeschlossen ist.
+Vorgänger wieder abgeschlossen ist. Die Vorschau (`GET`) trägt seit #2539 dieselbe Platzprüfung wie das Anlegen (`capacity_hints`,
+`league_successor.capacity_hints`, nach dem korrigierten Endstand) - ein Hinweis, keine Sperre; das Blatt zeigt sie über den Änderungen.
 
 | Fall | Wirkung |
 | --- | --- |

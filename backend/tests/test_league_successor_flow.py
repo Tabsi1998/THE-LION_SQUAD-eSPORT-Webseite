@@ -509,6 +509,21 @@ async def test_preview_checks_the_seats_of_every_division(flow):
 
 
 @pytest.mark.asyncio
+async def test_recompute_shows_the_seat_check_too(flow):
+    """#2539: „Übernahme neu berechnen“ zeigt dieselbe Platzprüfung wie das Anlegen der neuen Season - ein Hinweis, keine Sperre."""
+    world = await build(flow, levels=2, extra={2: [4]})
+    await close_all(flow, world)
+    flow.act_as(world["lead"])
+    ok(await flow.patch(f"{ADMIN}/seasons/{world['season']['id']}", json={"max_staffel_size": 4}))
+    preview = ok(await flow.get(f"{ADMIN}/seasons/{world['season']['id']}/successor"))
+    season = await new_season(flow, world)
+    flow.act_as(world["lead"])
+    view = ok(await flow.get(f"{ADMIN}/seasons/{season['id']}/successor/recompute"))
+    assert view["capacity_hints"] == preview["capacity_hints"] and len(view["capacity_hints"]) == 1
+    assert view["capacity_hints"][0].startswith("Liga 1: 5 Co-Teams")
+
+
+@pytest.mark.asyncio
 async def test_preview_without_overfill_has_no_seat_hint(flow):
     world = await build(flow, levels=2)
     await close_all(flow, world)
@@ -708,6 +723,30 @@ async def test_carried_team_goes_into_its_own_division_other_only_with_reason(fl
     assert done["status"] == "accepted"
     stored = await flow.db.league_applications.find_one({"id": climber["id"]}, {"_id": 0})
     assert stored["assignment"]["deviation_reason"] == "Liga 1 ist voll, Absprache mit dem Team"
+
+
+@pytest.mark.asyncio
+async def test_the_admin_way_takes_a_carried_team_into_another_league_only_with_reason(flow):
+    """#2539 (Nr. 226): Der Sonderweg „Co-Team zuteilen“ der Staffel-Seite prüft dasselbe wie der Eingang - ein übernommenes Co-Team in
+    eine Staffel einer anderen Liga N nur mit Grund; er steht an der Zuteilung und im Protokoll."""
+    world = await build(flow, levels=2, teams=2)
+    await close_all(flow, world)
+    season = await new_season(flow, world)
+    climber = (await carried(flow, season["id"]))[squad_of(world, 2, 0)]  # Aufsteiger: Liga 1
+    squad = await flow.db.team_squads.find_one({"id": climber["squad_id"]}, {"_id": 0})
+    flow.act_as(world["lead"])
+    division_2 = await flow.db.league_divisions.find_one({"season_id": season["id"], "level": 2}, {"_id": 0})
+    other = ok(await flow.post(f"{ADMIN}/divisions/{division_2['id']}/staffeln", json={}))["tournament_id"]
+    url = f"/api/tournaments/{other}/squad-registrations"
+    body = {"team_id": squad["team_id"], "squad_id": squad["id"]}
+    refused = await flow.post(url, json=body)
+    assert refused.status_code == 422 and "Liga 1" in refused.json()["detail"], refused.text
+    assert await flow.db.tournament_registrations.count_documents({"tournament_id": other}) == 0
+    ok(await flow.post(url, json={**body, "deviation_reason": "Liga 1 ist voll, Absprache mit dem Team"}))
+    stored = await flow.db.league_applications.find_one({"id": climber["id"]}, {"_id": 0})
+    assert stored["assignment"]["deviation_reason"] == "Liga 1 ist voll, Absprache mit dem Team"
+    log = await flow.db.audit_logs.find_one({"action": "league.squad.assign", "target_id": other}, {"_id": 0})
+    assert log["data"]["deviation_reason"] == "Liga 1 ist voll, Absprache mit dem Team"
 
 
 @pytest.mark.asyncio

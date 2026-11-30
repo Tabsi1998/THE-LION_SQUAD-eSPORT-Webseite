@@ -524,6 +524,10 @@ entschiedene Staffel heißt „Staffel entschieden“, die Folie mit den Zahlen 
 4. Bei jedem Co-Team steht je Spieler die **Spiel-ID** (Haken) bzw. **keine ID** (gelb), darunter „Ohne gültige
    Activision-ID: …“ mit den Namen. Zuteilen geht trotzdem; diese Spieler können erst aufgestellt werden, wenn die ID
    im Profil steht. Sie und die Verantwortlichen des Co-Teams bekommen eine Nachricht.
+5. **Liga-Regeln:** Hier gelten dieselben Regeln wie im Eingang (2.5a). Ein Co-Team aus der Vorgänger-Season gehört in seine neue
+   Liga, ein neues Co-Team in die unterste Liga (wenn die Season das so einstellt). Soll es in eine andere Liga, steht der Satz beim
+   Co-Team, etwa „Neue Co-Teams starten in der untersten Liga (Liga 2) …“. Wählst du es, fragt der Dialog den **Grund für diese
+   Liga** ab (mindestens fünf Zeichen). **Zuteilen** geht erst damit. Der Grund steht im Protokoll und beim Antrag des Teams.
 
 Beim Zuteilen wird die ID jedes Spielers für die Season **festgehalten** (3.7). Die Captains und Vertreter bekommen
 eine Benachrichtigung. **Entfernen** in der Teilnehmerliste geht nur bis zum
@@ -613,7 +617,11 @@ Abschnitt erscheint, sobald eine Liga mehrere Staffeln und wartende Co-Teams hat
 
 **1. Platzprüfung lesen.** Je Liga steht, wie viele Co-Teams auf eine Staffel warten und ob sie hineinpassen, etwa „9 Co-Teams,
 höchstens 8 je Staffel: 2 Staffeln mit 5 und 4 Teams. Es gibt 1 Staffel – es fehlt 1.“ Gerechnet wird mit „Teams je Staffel
-höchstens“ und den aktiven Wochen der Season. Fehlt eine Staffel: im Reiter **Ligen und Staffeln** anlegen (2.3).
+höchstens“ und den aktiven Wochen der Season. Fehlt eine Staffel, steht darunter **Vorgeschlagene Staffeln anlegen** (Recht
+„Season bearbeiten“). Das Blatt nennt zuerst, welche Staffeln neu dazukommen, etwa „Neu: Staffel B“. Erst **1 Staffel anlegen**
+legt sie an, mit den Vorgaben der Season und der Liga wie **Staffel anlegen** (2.3). Das Anlegen steht im Protokoll. Hat sich
+seitdem etwas geändert, legt der Knopf nichts an und sagt es; dann das Blatt neu öffnen. Wer auf eine Staffel wartet, steht auch
+im Reiter **Ligen und Staffeln** unter der Liga.
 
 **2. Auslosen.** Der Knopf **Auslosen** öffnet die Vorschau. Noch ist nichts zugeteilt, und kein Team bekommt eine Nachricht.
 
@@ -2173,6 +2181,8 @@ Hat eine Liga mehrere Staffeln, verteilst du ihre Teams mit dem Los (2.5b).
 Die Vorschau zeigt, welche Teams eine neue Liga bekommen, dazukommen oder zurückgenommen werden. Teams ohne Staffel folgen dem
 korrigierten Endstand; schon zugeteilte oder abgemeldete bleiben und stehen unter **Bitte von Hand prüfen**. Gelöscht wird nichts,
 Captains mit neuer Liga bekommen eine Nachricht. Ein zweiter Lauf ändert nichts mehr.
+Kommt eine Liga nach dem korrigierten Endstand nicht mit ihren Staffeln aus, steht oben dieselbe **Platzprüfung** wie beim
+Anlegen. Fehlende Staffeln legst du danach unter **Staffeln auslosen** per Knopf an (2.5b).
 Der Vorgänger bleibt unverändert: Endstand, Spiele und Regeln der alten Season ändert nichts davon.
 
 <img src="../assets/liga/f2-zonen-tabelle-390.png" alt="Staffel-Tabelle am Handy: Platz 1 mit grünem Strich, der Letzte mit orangem Strich, darunter die Legende Aufstieg und Abstieg" width="300">

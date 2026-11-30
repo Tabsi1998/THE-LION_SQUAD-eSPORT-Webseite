@@ -63,6 +63,37 @@ test("die Platzprüfung warnt, wenn die Teams nicht in die Staffeln passen - auc
   expect(screen.getByTestId("draw-problem-1")).toHaveTextContent("nur eine Staffel");
 });
 
+const SHORT = { teams: 9, have: 1, needed: 2, sizes: [5, 4], fits: false, text: "9 Co-Teams, höchstens 8 je Staffel: 2 Staffeln mit 5 und 4 Teams. Es gibt 1 Staffel – es fehlt 1." };
+const SHORT_DIVISION = { ...DIVISION, staffeln: DIVISION.staffeln.slice(0, 1), can_draw: false, problem: "Liga 1 hat nur eine Staffel.", suggestion: SHORT };
+
+test("fehlende Staffeln per Knopf (#2539): Vorschau mit Rückfrage, dann anlegen mit der Zahl aus der Vorschau", async () => {
+  apiMock.get.mockImplementation((url) => Promise.resolve({ data: url.endsWith("/staffeln/suggested")
+    ? { division_id: "d1", label: "Liga 1", teams: 9, have: 1, needed: 2, missing: 1, letters: ["B"], sizes: [5, 4], text: SHORT.text }
+    : body(SHORT_DIVISION) }));
+  apiMock.post.mockResolvedValue({ data: { created: [{ tournament_id: "t9", staffel: "B" }] } });
+  render(<SeasonDrawPanel seasonId="s1" canSeason />);
+  fireEvent.click(await screen.findByTestId("draw-create-staffeln-1"));
+  const sheet = await screen.findByTestId("staffeln-suggested-sheet");
+  expect(await within(sheet).findByTestId("staffeln-suggested-letters")).toHaveTextContent("Staffel B");
+  expect(apiMock.get).toHaveBeenCalledWith("/admin/leagues/divisions/d1/staffeln/suggested");
+  expect(apiMock.post).not.toHaveBeenCalled();
+  fireEvent.click(within(sheet).getByTestId("staffeln-suggested-create"));
+  await waitFor(() => expect(apiMock.post).toHaveBeenCalledWith("/admin/leagues/divisions/d1/staffeln/suggested", { missing: 1, confirm: true }));
+  await waitFor(() => expect(toastMock.success).toHaveBeenCalledWith("Staffel B angelegt."));
+});
+
+test("ohne die Zuständigkeit Season gibt es den Knopf nicht - und auch nicht, wenn nichts fehlt", async () => {
+  apiMock.get.mockResolvedValue({ data: body(SHORT_DIVISION) });
+  const { unmount } = render(<SeasonDrawPanel seasonId="s1" />);
+  await screen.findByTestId("draw-seats-1");
+  expect(screen.queryByTestId("draw-create-staffeln-1")).toBeNull();
+  unmount();
+  apiMock.get.mockResolvedValue({ data: body(DIVISION) });
+  render(<SeasonDrawPanel seasonId="s1" canSeason />);
+  await screen.findByTestId("draw-seats-1");
+  expect(screen.queryByTestId("draw-create-staffeln-1")).toBeNull();
+});
+
 test("Auslosen öffnet die Vorschau: Seed, Verteilung, wer schon steht - und Übernehmen schickt den Fingerabdruck", async () => {
   apiMock.get.mockResolvedValueOnce({ data: body(DIVISION) }).mockResolvedValue({ data: body({ ...DIVISION, draw: DRAW }) });
   apiMock.post.mockImplementation((url) => Promise.resolve({ data: url.endsWith("/apply")

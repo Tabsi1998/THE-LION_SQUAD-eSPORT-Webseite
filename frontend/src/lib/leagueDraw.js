@@ -42,6 +42,15 @@ export function divisionNeedsDraw(division) {
   return Boolean(division.suggestion?.teams) && division.suggestion?.fits === false;
 }
 
+/** Wie viele Staffeln laut Vorschlag fehlen (#2539) - 0, wenn es passt oder für eine Staffel zu wenige Teams da sind. Die genaue Zahl
+ * und die Buchstaben sagt der Server in der Vorschau. */
+export function missingStaffeln(division) {
+  const suggestion = division?.suggestion;
+  if (!suggestion || suggestion.fits !== false || (suggestion.teams || 0) < 2) return 0;
+  const have = suggestion.have ?? (division.staffeln?.length || 0);
+  return Math.max((suggestion.needed || 0) - have, 0);
+}
+
 export function drawVisible(data) {
   return Boolean(data?.divisions?.some(divisionNeedsDraw));
 }

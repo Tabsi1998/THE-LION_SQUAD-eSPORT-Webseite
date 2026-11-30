@@ -943,17 +943,6 @@ async def accept(db, league: dict, season: dict, application_id: str, tournament
     return {**done, "ids_missing": ids_missing}
 
 
-def carry_deviation(application: dict, tournament: dict, reason: str | None) -> str | None:
-    """Ein übernommener Antrag (F.2) gehört in eine Staffel seiner neuen Liga N. Eine andere nur mit Grund (wird zurückgegeben, steht im Verlauf)."""
-    carry = application.get("carry_over") or {}
-    if not carry.get("division_id") or (tournament.get("league_context") or {}).get("division_id") == carry["division_id"]:
-        return None
-    text = " ".join(str(reason or "").split())
-    if len(text) < REASON_MIN:
-        raise LeagueProblem(CARRY_OTHER_DIVISION.format(label=carry.get("division_label") or "ihrer Liga"), 422)
-    return text[:500]
-
-
 def target_division_id(application: dict, divisions: list[dict]) -> str | None:
     """Die Liga N, in die ein angenommenes Co-Team gehört (#1623): bei Übernommenen (F.2) die neue Liga N, sonst die unterste aktive.
     ``divisions``: die aktiven Liga N der Season, nach Stufe aufsteigend."""
@@ -968,20 +957,32 @@ async def _active_divisions(db, season_id: str) -> list[dict]:
                                           {"_id": 0, "id": 1, "level": 1, "nickname": 1}).sort("level", 1).to_list(50)
 
 
+async def division_rule(db, season: dict, application: dict, tournament: dict, *, divisions: list[dict] | None = None) -> str | None:
+    """Braucht diese Staffel einen Grund? Der Satz, warum - ``None``, wenn sie ohne geht. Übernommene (F.2) gehören in ihre neue Liga N;
+    neue Co-Teams in die unterste aktive Liga N, wenn die Season das so einstellt (``new_squads_lowest_division``, #1623). Ohne die
+    Einstellung gilt für neue Co-Teams nichts. ``application``: ``{}`` für ein Co-Team ohne Antrag (Sonderweg, #2539) - es ist neu."""
+    target = (tournament.get("league_context") or {}).get("division_id")
+    carry = application.get("carry_over") or {}
+    if carry.get("division_id"):
+        return None if target == carry["division_id"] else CARRY_OTHER_DIVISION.format(label=carry.get("division_label") or "ihrer Liga")
+    if not season.get(NEW_LOWEST):
+        return None
+    divisions = await _active_divisions(db, season["id"]) if divisions is None else divisions
+    if not divisions or target == divisions[-1]["id"]:
+        return None
+    sentence = NEW_OTHER_DIVISION_PERSON if league_participants.is_person_application(application) else NEW_OTHER_DIVISION
+    return sentence.format(label=league_service.division_label(divisions[-1]))
+
+
 async def division_deviation(db, season: dict, application: dict, tournament: dict, reason: str | None) -> str | None:
-    """Darf dieses Co-Team in diese Staffel? Übernommene (F.2) in ihre neue Liga N; neue Co-Teams in die unterste aktive Liga N, wenn die
-    Season das so einstellt (``new_squads_lowest_division``, #1623). Eine andere Liga N nur mit Grund - er wird zurückgegeben und steht an
-    der Zuteilung und im Protokoll. Ohne die Einstellung gilt für neue Co-Teams nichts."""
-    carried = carry_deviation(application, tournament, reason)
-    if carried or (application.get("carry_over") or {}).get("division_id") or not season.get(NEW_LOWEST):
-        return carried
-    divisions = await _active_divisions(db, season["id"])
-    if not divisions or (tournament.get("league_context") or {}).get("division_id") == divisions[-1]["id"]:
+    """Darf dieses Co-Team in diese Staffel (``division_rule``)? Eine andere Liga N nur mit Grund - er wird zurückgegeben und steht an
+    der Zuteilung und im Protokoll; ohne Grund 422 mit dem Satz."""
+    sentence = await division_rule(db, season, application, tournament)
+    if not sentence:
         return None
     text = " ".join(str(reason or "").split())
     if len(text) < REASON_MIN:
-        sentence = NEW_OTHER_DIVISION_PERSON if league_participants.is_person_application(application) else NEW_OTHER_DIVISION
-        raise LeagueProblem(sentence.format(label=league_service.division_label(divisions[-1])), 422)
+        raise LeagueProblem(sentence, 422)
     return text[:500]
 
 
@@ -1220,6 +1221,45 @@ async def admin_assignment_conflict(db, tournament: dict, squad_id: str | None, 
     if not application:
         return None
     return await require_no_side_conflict(db, actor, side_of(application), conflict_reason=conflict_reason, **_admin_way_details(application))
+
+
+async def _season_of_staffel(db, tournament: dict) -> dict | None:
+    season_id = (tournament.get("league_context") or {}).get("season_id")
+    return await db.league_seasons.find_one({"id": season_id}, {"_id": 0}) if season_id else None
+
+
+async def admin_way_deviation(db, tournament: dict, squad_id: str | None, reason: str | None) -> str | None:
+    """Sonderweg (#2539, Nr. 226): Das Zuteilen der Staffel-Seite prüft dieselben Liga-Regeln wie Eingang und Los - ein übernommenes
+    Co-Team in eine andere Liga N, ein neues (mit offenem Antrag oder ganz ohne) über der untersten Liga N nur mit Grund. 422 mit dem
+    Satz, sonst der Grund (oder ``None``). Aufrufer halten die Season-Sperre."""
+    season = await _season_of_staffel(db, tournament)
+    if not season or not squad_id:
+        return None
+    application = await _open_for_admin_way(db, tournament, squad_id) or {}
+    return await division_deviation(db, season, application, tournament, reason)
+
+
+async def admin_way_rules(db, tournament: dict, squad_ids: list[str]) -> dict[str, str]:
+    """Für den Dialog „Co-Team zuteilen“ (#2539): je Co-Team der Satz, wenn es in diese Staffel nur mit Grund darf - die anderen fehlen."""
+    season = await _season_of_staffel(db, tournament)
+    if not season or not squad_ids:
+        return {}
+    season_id = season["id"]
+    rows = await db.league_applications.find({"active_key": {"$in": [f"{season_id}:{key}" for key in squad_ids]}}, {"_id": 0}).to_list(len(squad_ids) + 10)
+    open_ones = {row.get("squad_id"): row for row in rows if not row.get("assignment")}
+    divisions = await _active_divisions(db, season_id)
+    out = {}
+    for squad_id in squad_ids:
+        sentence = await division_rule(db, season, open_ones.get(squad_id) or {}, tournament, divisions=divisions)
+        if sentence:
+            out[squad_id] = sentence
+    return out
+
+
+async def set_admin_way_deviation(db, registration: dict, deviation: str | None) -> None:
+    """Der Grund steht an der Zuteilung des Antrags, den der Sonderweg angenommen hat (wie im Eingang) - ohne Antrag nur im Protokoll."""
+    if deviation:
+        await db.league_applications.update_one({"assignment.registration_id": registration["id"]}, {"$set": {"assignment.deviation_reason": deviation}})
 
 
 async def link_admin_assignment(db, tournament: dict, registration: dict, actor: dict, override: str | None = None) -> None:

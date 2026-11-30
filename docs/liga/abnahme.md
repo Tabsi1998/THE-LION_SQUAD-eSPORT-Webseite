@@ -18,6 +18,7 @@ Fehleingaben, gleichzeitige Aktionen, Sperren, Rechte und historische Daten.
 | Grenzfälle | [`liga-grenzfaelle.spec.js`](../../frontend/e2e/liga-abnahme/liga-grenzfaelle.spec.js) | Szenario 16, Rechte, Gleichzeitigkeit, Fehleingaben, Fristen-Job, Abbrüche, Sperren, Altdaten |
 | Saisonende (#1632) | [`liga-saisonende.spec.js`](../../frontend/e2e/liga-abnahme/liga-saisonende.spec.js) | Playoffs und Relegation (#2404), Saisonende-Moment (#1639), Startrechte der Folge-Season (#1627) |
 | Betrieb (#1632) | [`liga-betrieb.spec.js`](../../frontend/e2e/liga-abnahme/liga-betrieb.spec.js) | Vorfälle (D.5), Leitstand mit Protokoll und Rundnachricht (E.4), Erinnerungen (E.5) |
+| Los (#2539) | [`liga-los.spec.js`](../../frontend/e2e/liga-abnahme/liga-los.spec.js) | Los auf mehrere Staffeln mit Platzprüfung und „Vorgeschlagene Staffeln anlegen“; eigene Liga mit Index 8 bis 13 |
 | Gastteam (#1665) | [`liga-gastteam.spec.js`](../../frontend/e2e/liga-abnahme/liga-gastteam.spec.js) | Schule ohne Freigabe angeben, als Konto ohne Mitgliedschaft anmelden (Platzhalter beim Datenschutz), Kennzeichen der Liga-Leitung, „Gast“ bzw. „Gast · Schule“ öffentlich, am TV nur „Gast“, Spiel melden, keine Verwaltung; eigene Liga mit Index 14 (Gast) und 15, danach Kennzeichen und Angabe wieder weg |
 | Backup-Probelauf (#1632) | [`scripts/liga_backup_probe.sh`](../../scripts/liga_backup_probe.sh), [`scripts/liga_backup_probe.py`](../../scripts/liga_backup_probe.py) | eigener Docker-Stand, Liga-Daten über die Seeds, Backup mit Schreibpause, frischer Stand, Restore, Vergleich (BACKUP_RESTORE.md, „Probelauf“) |
 | Hilfen | [`g1.js`](../../frontend/e2e/liga-abnahme/g1.js) | Anmelden (Sitzungen aus `e2e/abnahme/abnahmeSession.js`), API-Aufrufe mit CSRF, Liga anlegen, Serien und Veto |
@@ -139,6 +140,12 @@ Nachrücken nach Regel).
 | B1 | Vorfälle im Spiel (D.5) | Spiel 12 gegen 13: Check-in, Veto; Vorfall Map 1 „fortsetzen“ (Zustimmung), Vorfall Map 3 „Rehost“ (Ablehnung); Entscheid der Leitung, dann melden beide 3:1 | Map 3 „in Klärung“; der Leitstand zeigt den Fall unter „Vorfälle“ mit Weg zur Matchseite; Grund zu kurz 422; Entscheid `no_action` mit „Serie feststellen“, danach ist der Fall nicht mehr offen; das Ergebnis gilt, die Tabelle zählt es einmal; Matchseite (390 px) fehlerfrei |
 | B2 | Leitstand, Protokoll, Rundnachricht (E.4) | Protokoll lesen; Vorschau an Captains und an Spieler der Staffel; Betreff/Text zu kurz; senden, dieselbe Kennung noch einmal | Protokoll ohne Gründe oder Texte; acht Empfänger (Captain und Vertreter je Team), Spieler mehr; 422; Stand `sent`, der zweite Aufruf `replay`; Captain und Vertreter je genau eine Nachricht, ein Spieler ohne Rolle keine; Reiter Leitstand (1440 px) fehlerfrei |
 | B3 | Erinnerungen (E.5) | Vorgaben lesen und speichern; Spiel 14 gegen 15 in gut 24 Stunden; Fristen-Job „in einer Stunde“, noch einmal, dann neuer Termin | „Liga-Spiel in 24 Stunden“ an beide Captains genau einmal, mit `unique_dedupe` und ohne Discord (`no_discord`); ein zweiter Lauf schickt nichts; ein neuer Termin ist ein neuer Anlass (genau eine weitere) |
+
+**Los** (`liga-los.spec.js`, #2539): eine Liga N mit Staffel A, höchstens vier Co-Teams je Staffel, Start in sieben Tagen.
+
+| Nr. | Szenario | Schritte | Erwartet |
+|---|---|---|---|
+| L1 | Los auf mehrere Staffeln | Sechs Captains (Index 8 bis 13) melden an, die Leitung nimmt ohne Staffel an; „Vorgeschlagene Staffeln anlegen“ mit veralteter Zahl, dann im Browser (1440 px) mit Rückfrage; „Auslosen“, „Co-Teams zuteilen“ | Platzprüfung „es fehlt 1“ (`fits: false`), der Reiter „Ligen und Staffeln“ zeigt sechs Wartende; veraltete Zahl 409; die Vorschau nennt „Staffel B“, danach passt es. Die Vorschau des Loses hat einen Seed, 3 und 3, noch niemand zugeteilt; nach dem Zuteilen je Staffel drei, niemand wartet mehr; Reiter „Ligen und Staffeln“ am Handy (390 px) ohne seitliches Scrollen |
 
 Abgedeckt sind damit die Punkte aus `docs/liga/abschlussbericht.md`, Abschnitt 6, die vorher „getestet, aber nicht in G.1“ waren:
 Vorfälle, Leitstand und Rundnachricht, Erinnerungen - und Playoffs, Relegation, Startrechte und der Saisonende-Moment.

@@ -131,6 +131,11 @@ def capacity(season: dict, division: dict, teams: int, staffeln_before: int) -> 
             "sizes": found["sizes"], "fits": found["fits"], "text": found["text"]}
 
 
+def capacity_hints(divisions: list[dict]) -> list[str]:
+    """Die Platzprüfung als Sätze: je Liga N, die mit ihrer bisherigen Staffelzahl nicht auskommt, einer (Vorschau und Neuberechnung)."""
+    return [f"{row['label']}: {row['capacity']['text']}" for row in divisions if not row["capacity"]["fits"]]
+
+
 async def plan(db, season: dict) -> dict:
     """Die Vorschau: ob es geht (``problems``), die aktiven Liga N mit ihren Teams nach Auf- und Abstieg (``divisions``) und wer
     herausfällt (``dropped``). Liest nur."""
@@ -321,7 +326,7 @@ async def preview(db, season: dict) -> dict:
         "rules": await _rules_source(db, league, season),
         "divisions": found["divisions"],
         # Platzprüfung (#1627): je Liga N, die mit ihrer bisherigen Staffelzahl nicht auskommt, ein Satz - Hinweis statt stiller Überfüllung.
-        "capacity_hints": [f"{row['label']}: {row['capacity']['text']}" for row in found["divisions"] if not row["capacity"]["fits"]],
+        "capacity_hints": capacity_hints(found["divisions"]),
         "dropped": found["dropped"],
         "carried": found["carried"],
         # Startrechte (#1627, F.2a): die Einstellung dieser Season als Vorgabe für die neue - ``settings: null`` heißt wie bisher.
@@ -712,7 +717,7 @@ async def _recompute_plan(db, season: dict) -> dict:
         changes.append({"kind": "added", "squad_id": squad_id, "display_name": team["display_name"], "to_label": label,
                         "team": team, "carry_over": _carry_of(predecessor, team, own, label)})
     return {"predecessor": predecessor, "problems": problems, "stamp": checked["stamp"], "changes": changes, "manual": manual,
-            "unchanged": unchanged}
+            "unchanged": unchanged, "capacity_hints": capacity_hints(checked["divisions"])}
 
 
 def _public_change(change: dict) -> dict:
@@ -723,7 +728,9 @@ async def recompute_view(db, season: dict) -> dict:
     found = await _recompute_plan(db, season)
     return {"can_run": not found["problems"], "problems": found["problems"], "stamp": found["stamp"],
             "predecessor": {"id": found["predecessor"]["id"], "name": found["predecessor"].get("name")},
-            "changes": [_public_change(row) for row in found["changes"]], "manual": found["manual"], "unchanged": found["unchanged"]}
+            "changes": [_public_change(row) for row in found["changes"]], "manual": found["manual"], "unchanged": found["unchanged"],
+            # Dieselbe Platzprüfung wie beim Anlegen (#2539): nach dem korrigierten Endstand - ein Hinweis, keine Sperre.
+            "capacity_hints": found["capacity_hints"]}
 
 
 async def recompute(db, season: dict, body: dict, actor: dict) -> dict:
