@@ -540,9 +540,12 @@ Website selbst – die Abstimmungen der Generalversammlung kommen weiter aus der
   Benachrichtigung „Abstimmung endet bald“ – in der Glocke, als Push in der App, im Browser und in Discord, je nach den Einstellungen
   der Person beim Thema **Turnier-Updates** (keine Mail). Begleitpersonen mit eigenem Konto zählen mit, wenn sie bei dieser Abstimmung
   abstimmen; Warteliste und Abgemeldete bekommen nichts. Je Person und Abstimmung genau einmal: Auch eine verlängerte Frist
-  erinnert nicht ein zweites Mal. Ist die Abstimmung kürzer als der Vorlauf (etwa 6 Stunden Laufzeit bei 1 Tag vorher), entfällt
-  die Erinnerung – die Leute haben gerade erst davon erfahren. In der Liste steht „Erinnerung … an alle ohne Stimme“ bzw. danach
-  „Erinnert am …“; ändern lässt sie sich unter **Bearbeiten**, solange sie noch nicht hinausgegangen ist.
+  erinnert nicht ein zweites Mal. Klappt es bei einzelnen Personen nicht (etwa eine kurze Störung), holt die Seite nur sie in den
+  nächsten Minuten nach. In der **Ruhezeit** einer Person warten Push und Discord wie sonst bis zu ihrem Ende; endet die Ruhezeit erst
+  nach der Frist, liegt die Erinnerung nur in der Glocke – ein Push danach käme zu spät. Ist die Abstimmung kürzer als der Vorlauf
+  (etwa 6 Stunden Laufzeit bei 1 Tag vorher), entfällt die Erinnerung – die Leute haben gerade erst davon erfahren. In der Liste steht
+  „Erinnerung … an alle ohne Stimme“ bzw. danach „Erinnert am …“; ändern lässt sie sich unter **Bearbeiten**, solange sie noch nicht
+  hinausgegangen ist (danach antwortet die Seite „Die Erinnerung ist schon hinausgegangen“).
 - **Ergebnis zeigen:** **Sofort** (der Stand läuft mit) oder **Erst nach der Frist bzw. dem Ende**.
 - **Mehrere Antworten erlauben** mit **bis zu** (2 bis Zahl der Antworten); sonst gilt eine Antwort.
 - **Wer stimmt ab:** **Nur die Angemeldeten** (Vorgabe) oder **Angemeldete und ihre Begleitpersonen** – Begleitpersonen nur mit eigenem,

@@ -301,6 +301,139 @@ def test_the_kind_has_a_topic_importance_and_channel():
     assert PUSH_CHANNELS[KIND] == "lion_tournaments"
 
 
+# --------------------------------------------------------------------------- Review-Runde
+@pytest.mark.asyncio
+async def test_parallel_runs_send_one_reminder_per_person(flow, clock):
+    """``unique_dedupe``: Laufen zwei Jobs zugleich, hält der Teilindex je Person und Schlüssel die zweite Zeile auf."""
+    import asyncio
+
+    await flow.db.notifications.create_index([("user_id", 1), ("unique_dedupe_key", 1)], unique=True, sparse=True)
+    leitung, event, people = await setup_event(flow)
+    closes = clock.now + timedelta(days=3)
+    poll = await create_poll(flow, leitung, event, closes_at=closes.isoformat(), voters="with_companions")
+    clock.now = closes - timedelta(hours=2)
+    await asyncio.gather(sweep(flow), sweep(flow))
+    notes = await reminded(flow)
+    assert set(notes) == {people["paula"]["id"], people["max"]["id"], people["anna"]["id"]}
+    assert all(len(rows) == 1 for rows in notes.values())
+    key = f"event-poll-reminder:{poll['id']}:{people['max']['id']}"
+    assert notes[people["max"]["id"]][0]["unique_dedupe_key"] == key
+
+
+@pytest.mark.asyncio
+async def test_a_failed_person_is_caught_up_on_the_next_run(flow, clock, monkeypatch):
+    """Schlägt das Anlegen bei einer Person fehl, bleibt ``reminded_at`` leer - der nächste Lauf holt nur sie nach."""
+    from services import user_notifications
+
+    leitung, event, people = await setup_event(flow)
+    closes = clock.now + timedelta(days=3)
+    poll = await create_poll(flow, leitung, event, closes_at=closes.isoformat())
+    original = user_notifications.create_user_notification
+    broken = {people["max"]["id"]}
+
+    async def flaky(user_id, *args, **kwargs):
+        if user_id in broken:
+            raise RuntimeError("Datenbank kurz weg")
+        return await original(user_id, *args, **kwargs)
+
+    monkeypatch.setattr(user_notifications, "create_user_notification", flaky)
+    clock.now = closes - timedelta(hours=2)
+    first = await sweep(flow)
+    assert first["notified"] == 1
+    assert (await flow.db.event_polls.find_one({"id": poll["id"]})).get("reminded_at") is None
+    broken.clear()
+    clock.now = closes - timedelta(hours=1, minutes=55)
+    second = await sweep(flow)
+    assert second["notified"] == 1
+    notes = await reminded(flow)
+    assert set(notes) == {people["paula"]["id"], people["max"]["id"]} and all(len(rows) == 1 for rows in notes.values())
+    assert (await flow.db.event_polls.find_one({"id": poll["id"]}))["reminded_at"]
+    assert (await sweep(flow))["notified"] == 0
+
+
+@pytest.mark.asyncio
+async def test_after_sending_the_reminder_cannot_be_changed(flow, clock):
+    leitung, event, _people = await setup_event(flow)
+    closes = clock.now + timedelta(days=3)
+    poll = await create_poll(flow, leitung, event, closes_at=closes.isoformat(), reminder_hours=6)
+    clock.now = closes - timedelta(hours=5)
+    assert (await sweep(flow))["notified"] == 2
+    url = f"/api/admin/events/{event['id']}/polls/{poll['id']}"
+    flow.act_as(leitung)
+    changed = await flow.patch(url, json={"reminder_hours": 12})
+    assert changed.status_code == 409, changed.text
+    assert "hinausgegangen" in changed.json()["detail"]
+    # Dieselbe Zahl (die Maske schickt sie beim Umbenennen mit) geht.
+    renamed = await flow.patch(url, json={"question": "Welche Rodelbahn am 31.?", "reminder_hours": 6})
+    assert renamed.status_code == 200, renamed.text
+    assert (await flow.db.event_polls.find_one({"id": poll["id"]}))["reminder_hours"] == 6
+
+
+@pytest.mark.asyncio
+async def test_null_on_update_changes_nothing(flow, clock):
+    leitung, event, _people = await setup_event(flow)
+    poll = await create_poll(flow, leitung, event, closes_at=(clock.now + timedelta(days=3)).isoformat(), reminder_hours=6)
+    flow.act_as(leitung)
+    changed = await flow.patch(f"/api/admin/events/{event['id']}/polls/{poll['id']}", json={"reminder_hours": None})
+    assert changed.status_code == 200, changed.text
+    assert changed.json()["reminder_hours"] == 6
+    assert (await flow.db.event_polls.find_one({"id": poll["id"]}))["reminder_hours"] == 6
+
+
+@pytest.mark.asyncio
+async def test_a_draft_event_sends_no_reminder(flow, clock):
+    leitung, event, _people = await setup_event(flow)
+    closes = clock.now + timedelta(days=3)
+    poll = await create_poll(flow, leitung, event, closes_at=closes.isoformat())
+    await flow.db.events.update_one({"id": event["id"]}, {"$set": {"status": "draft"}})
+    clock.now = closes - timedelta(hours=1)
+    assert (await sweep(flow))["notified"] == 0
+    assert await reminded(flow) == {}
+    assert (await flow.db.event_polls.find_one({"id": poll["id"]})).get("reminded_at") is None
+
+
+@pytest.mark.asyncio
+async def test_all_channels_off_means_nothing_and_no_retry(flow, clock):
+    """Hat jemand alle Wege abgeschaltet, entsteht keine Zeile - das ist kein Fehler, die Abstimmung gilt als erinnert."""
+    leitung, event, people = await setup_event(flow)
+    off = {key: False for key in ("in_app", "push", "browser", "discord", "email")}
+    await flow.db.users.update_one({"id": people["max"]["id"]}, {"$set": {"notification_preferences": off}})
+    closes = clock.now + timedelta(days=3)
+    poll = await create_poll(flow, leitung, event, closes_at=closes.isoformat())
+    clock.now = closes - timedelta(hours=1)
+    assert (await sweep(flow))["notified"] == 1
+    assert set(await reminded(flow)) == {people["paula"]["id"]}
+    assert (await flow.db.event_polls.find_one({"id": poll["id"]}))["reminded_at"]
+
+
+@pytest.mark.asyncio
+async def test_quiet_hours_past_the_deadline_keep_only_the_bell(flow, clock, monkeypatch):
+    """Endet die Ruhezeit erst nach der Frist, wäre der Push danach überholt: Die Erinnerung liegt nur in der Glocke. Endet
+    sie vorher, wird wie sonst zurückgehalten."""
+    from services import quiet_hours
+
+    leitung, event, people = await setup_event(flow)
+    closes = clock.now + timedelta(days=3)
+    late = await create_poll(flow, leitung, event, closes_at=closes.isoformat(), question="Spät?")
+    early = await create_poll(flow, leitung, event, closes_at=(closes + timedelta(hours=12)).isoformat(), reminder_hours=13,
+                              question="Früh genug?")
+    quiet_end = (closes + timedelta(hours=1)).isoformat()
+
+    async def holding(db, user, kind, meta, now=None):
+        return quiet_end
+
+    monkeypatch.setattr(quiet_hours, "hold_until", holding)
+    clock.now = closes - timedelta(hours=1)
+    assert (await sweep(flow))["notified"] == 4
+    rows = await flow.db.notifications.find({"kind": KIND}, {"_id": 0}).to_list(20)
+    by_poll = {}
+    for row in rows:
+        by_poll.setdefault(row["meta"]["poll_id"], []).append(row)
+    assert all(row.get("in_app_visible") and not row.get("quiet_hold_until") and not row.get("quiet_held_channels")
+               for row in by_poll[late["id"]])
+    assert all(row.get("quiet_hold_until") == quiet_end for row in by_poll[early["id"]])
+
+
 def test_the_job_is_planned():
     text = (pathlib.Path(__file__).resolve().parents[1] / "services" / "scheduler.py").read_text(encoding="utf-8")
     assert '_single_replica("event_poll_reminders"' in text and "reminder_sweep" in text
