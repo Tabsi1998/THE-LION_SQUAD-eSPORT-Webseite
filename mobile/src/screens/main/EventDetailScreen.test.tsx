@@ -114,7 +114,7 @@ test("Kosten vor dem Absenden: Zusatz per Haken, Summe live, ohne Kostenhaken ke
   await fireEvent.press(screen.getByTestId("event-accept-costs"));
   expect(screen.getByText("Verbindlich anmelden · 35,00 €")).toBeTruthy();
   await fireEvent.press(screen.getByTestId("event-register-submit"));
-  await waitFor(() => expect(mockPost).toHaveBeenCalledWith("/events/e1/registrations", { companion_count: 0, note: null, selected_positions: ["shirt"] }));
+  await waitFor(() => expect(mockPost).toHaveBeenCalledWith("/events/e1/registrations", { companion_count: 0, companions: [], note: null, selected_positions: ["shirt"] }));
   await waitFor(() => expect(mockOfferCalendar).toHaveBeenCalledTimes(1));
 });
 

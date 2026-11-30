@@ -32,7 +32,13 @@ import { companionChangeHint, eventBasisLabel, eventOfferSummary, formatCents, o
 import { eventDayItems, scheduleLine } from "../../lib/eventDays";
 import { eventIsOver } from "../../lib/afterEnd";
 import { formatDateTime, formatEventType, formatStatus, placeParts } from "../../lib/format";
-import { HIGHLIGHT_ICONS, eventFacts, stripHeadingEmoji, visibilityChip, whatsOnRows } from "../../lib/eventPage";
+import { HIGHLIGHT_ICONS, cancelledNotice, eventFacts, stripHeadingEmoji, visibilityChip, whatsOnRows } from "../../lib/eventPage";
+import { EventPollsCard } from "../../components/EventPollsCard";
+import { EventCompanionsField } from "../../components/EventCompanionsField";
+import { EventCompanionList } from "../../components/EventCompanionList";
+import { EventCompanionAccess } from "../../components/EventCompanionAccess";
+import { EventRegistrationEdit } from "../../components/EventRegistrationEdit";
+import { companionNamesText, companionRowsError, companionsPayload, type CompanionRow } from "../../lib/eventCompanions";
 import { WEB_BASE_URL } from "../../lib/siteUrls";
 import { internalLabel } from "../../lib/memberArea";
 import { getRegistrationState } from "../../lib/registration";
@@ -40,7 +46,7 @@ import { offersPlayAlong } from "../../lib/playAlong";
 import { isGuestUser } from "../../live";
 import { openSignIn } from "../../navigation/rootNavigation";
 import type { TournamentStackParamList } from "../../navigation/types";
-import { colors, kindColors, radius } from "../../theme";
+import { colors, kindColors, radius, roles } from "../../theme";
 import type { ClubEvent, EventRegistration, F1Challenge, NewsPost, Tournament } from "../../types";
 import { useShareHeader } from "../../components/HeaderActions";
 import { sharePage } from "../../lib/share";
@@ -92,7 +98,9 @@ export function EventDetailScreen({ navigation, route }: Props) {
   const [refreshing, setRefreshing] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
-  const [companionCount, setCompanionCount] = useState("0");
+  // Begleitpersonen mit Namen (#2615): die Zahl ist die Zahl der Zeilen.
+  const [companions, setCompanions] = useState<CompanionRow[]>([]);
+  const [formError, setFormError] = useState("");
   const [note, setNote] = useState("");
   // Kosten (#396): wählbare Positionen und der Kostenhaken - wie beim Startgeld am Turnier.
   const [selectedPositions, setSelectedPositions] = useState<string[]>([]);
@@ -134,7 +142,8 @@ export function EventDetailScreen({ navigation, route }: Props) {
   }, [load]);
 
   useEffect(() => {
-    setCompanionCount("0");
+    setCompanions([]);
+    setFormError("");
     setNote("");
     setSelectedPositions([]);
     setAcceptCosts(false);
@@ -148,8 +157,10 @@ export function EventDetailScreen({ navigation, route }: Props) {
   const hasRegistration = Boolean(event?.has_registration || event?.registration_url);
   const registration = useMemo(() => getRegistrationState(event, "Anmeldung"), [event]);
   const registered = event?.own_registration && !["cancelled", "no_show"].includes(String(event.own_registration.status || ""));
+  // Abgesagt (#2118, Grund #2614): oben und deutlich - statt Anmeldung, „Du bist dabei“ und Abstimmungen.
+  const cancelled = cancelledNotice(event);
   const maxCompanions = event?.allow_companions ? Number(event.max_companions_per_registration || 0) : 0;
-  const companionNumber = clampNumber(companionCount, 0, maxCompanions);
+  const companionNumber = Math.min(companions.length, maxCompanions);
   const offer = event?.offer?.enabled ? event.offer : null;
   const seats = 1 + companionNumber;
   const total = offer ? quoteTotal(offer, seats, selectedPositions) : 0;
@@ -162,7 +173,7 @@ export function EventDetailScreen({ navigation, route }: Props) {
   // Rückblick (#1187): nach dem letzten Event-Tag (nicht bei Absage) statt Anmeldung und „Was läuft“.
   const recap = over && event?.status !== "cancelled";
   const rows = useMemo(() => whatsOnRows(event), [event]);
-  const facts = useMemo(() => eventFacts(event), [event]);
+  const facts = useMemo(() => eventFacts(event, { over }), [event, over]);
   const banner = event?.banner || (event?.banner_url ? { url: event.banner_url, kind: "photo" as const } : null);
   // „Anmelden“ im Fakten-Kasten springt zu „Dein Event“.
   const scrollRef = useRef<ScrollView>(null);
@@ -201,10 +212,20 @@ export function EventDetailScreen({ navigation, route }: Props) {
 
   const register = useCallback(async () => {
     if (!event || busy) return;
-    setBusy(true);
     setError("");
+    // Begleitpersonen mit Namen (#2615): Name Pflicht, Mail freiwillig - geprüft wie im Web, der Server prüft noch einmal.
+    // Der Satz steht direkt über dem Knopf - dort, wo man gerade ist.
+    const problem = event.allow_companions ? companionRowsError(companions, maxCompanions) : "";
+    setFormError(problem);
+    if (problem) return;
+    setBusy(true);
     try {
-      const response = await api.post<{ status?: string }>(`/events/${event.id}/registrations`, { companion_count: companionNumber, note: note.trim() || null, selected_positions: selectedPositions });
+      const response = await api.post<{ status?: string }>(`/events/${event.id}/registrations`, {
+        companion_count: companionNumber,
+        ...(event.allow_companions ? { companions: companionsPayload(companions) } : {}),
+        note: note.trim() || null,
+        selected_positions: selectedPositions,
+      });
       // Was der Server entschieden hat (EV7) - in der Zwischenzeit kann der letzte Platz weg sein.
       setMessage(registeredText(response?.data?.status));
       await load();
@@ -226,7 +247,7 @@ export function EventDetailScreen({ navigation, route }: Props) {
     } finally {
       setBusy(false);
     }
-  }, [busy, companionNumber, event, finishPlayAlong, guest, load, note, selectedPositions, user]);
+  }, [busy, companionNumber, companions, event, finishPlayAlong, guest, load, maxCompanions, note, selectedPositions, user]);
 
   // Einchecken (#397): dieselbe Route wie die Verwaltung im Web; ob der Knopf da ist, sagt der Server.
   const checkIn = useCallback(async (entry: EventRegistration) => {
@@ -373,6 +394,16 @@ export function EventDetailScreen({ navigation, route }: Props) {
         {error ? <Muted style={styles.error}>{error}</Muted> : null}
         {message ? <Muted style={styles.success} accessibilityLiveRegion="polite" testID="event-register-message">{message}</Muted> : null}
 
+        {cancelled ? (
+          <View style={styles.cancelled} accessibilityRole="alert" testID="event-cancelled">
+            <View style={styles.cancelledHead}>
+              <Ionicons name="close-circle-outline" size={16} color={roles.quiet} />
+              <Muted style={styles.cancelledLabel}>Event abgesagt</Muted>
+            </View>
+            <Body style={styles.cancelledText}>{cancelled}</Body>
+          </View>
+        ) : null}
+
         {/* Fakten-Kasten (#1346): Wann, Wo, Eintritt, Mitbringen - direkt unter dem Titel, wie im Web; darunter „Anmelden“
             bzw. der eigene Stand und „In den Kalender“ (nach dem Ende kein Kalender-Knopf mehr, #1221). */}
         <Card style={styles.card} testID="event-facts">
@@ -391,9 +422,9 @@ export function EventDetailScreen({ navigation, route }: Props) {
               </View>
             </View>
           ))}
-          {registered && !(recap && event.own_registration?.status === "waitlist") ? (
+          {cancelled ? null : registered && !(recap && event.own_registration?.status === "waitlist") ? (
             <Muted style={styles.success} testID="event-facts-own">{event.own_registration?.status === "waitlist" ? "Warteliste" : recap ? "Du warst dabei" : "Du bist dabei"}</Muted>
-          ) : event.has_registration && !event.registration_url && registration.canRegister && !over ? (
+          ) : event.has_registration && !event.registration_url && registration.canRegister && !over && !event.companion_access ? (
             <Button label={guest ? "Anmelden oder registrieren" : "Anmelden"} onPress={() => (guest ? openSignIn() : scrollRef.current?.scrollTo({ y: Math.max(0, yoursY - 12), animated: true }))} testID="event-facts-register" />
           ) : null}
         {/* Nach dem Ende (#1221) kein Kalender-Knopf mehr. */}
@@ -420,7 +451,7 @@ export function EventDetailScreen({ navigation, route }: Props) {
 
         {/* 1. Dein Event: der eigene Stand - oder die Anmeldung, solange sie offen ist. */}
         <View onLayout={(layout) => setYoursY(layout.nativeEvent.layout.y)} testID="event-yours">
-        {hasRegistration && !recap ? (
+        {hasRegistration && !recap && !cancelled ? (
           <Card style={styles.card}>
             <Heading>{event.registration_url ? "Registrierung" : "Anmeldung"}</Heading>
             <Muted>
@@ -462,17 +493,26 @@ export function EventDetailScreen({ navigation, route }: Props) {
                   <View style={styles.feeBox} testID="event-own-price">
                     <Body>{ownEventPriceLine(event.own_registration.price)}</Body>
                     {event.own_registration.status === "waitlist" ? <Muted>Bezahlt wird erst, wenn du nachrückst.</Muted> : null}
-                    {event.allow_companions && companionChangeHint(event.own_registration.price) ? <Muted>{companionChangeHint(event.own_registration.price)}</Muted> : null}
+                    {/* Mit „Anmeldung ändern“ (#2113) braucht es den Umweg über Abmelden nicht mehr. */}
+                    {event.allow_companions && !event.own_registration.can_edit && companionChangeHint(event.own_registration.price) ? <Muted>{companionChangeHint(event.own_registration.price)}</Muted> : null}
                   </View>
                 ) : event.own_registration?.status === "waitlist" && offer ? (
                   <Muted>Bezahlt wird erst, wenn du nachrückst – dann gilt der Preis von diesem Tag.</Muted>
                 ) : null}
+                {event.own_registration?.note ? <Muted testID="event-own-note">Dein Hinweis: {event.own_registration.note}</Muted> : null}
+                {/* Deine Begleitung (#2615): Namen, Stand und persönlicher Link - nur hier, nie in der öffentlichen Liste. */}
+                {event.own_registration ? <EventCompanionList eventId={event.id} own={event.own_registration} onChanged={load} /> : null}
+                {/* Selbst ändern (#2113): Begleitpersonen und Hinweis, solange der Server es erlaubt. */}
+                {event.own_registration ? <EventRegistrationEdit event={event} own={event.own_registration} onSaved={load} /> : null}
                 {/* Abmelden nur, solange der Server es erlaubt (#1223) - bis zum Beginn, nicht nach dem Check-in. Ein älterer
                     Server ohne das Feld verhält sich wie bisher. */}
                 {event.own_registration?.can_cancel !== false ? (
                   <Button label={busy ? "Wird abgemeldet ..." : "Vom Event abmelden"} variant="secondary" onPress={unregister} disabled={busy} testID="event-unregister" />
                 ) : null}
               </>
+            ) : event.companion_access ? (
+              // Als Begleitung da (#2615): über das verknüpfte Konto - keine eigene Anmeldung.
+              <EventCompanionAccess access={event.companion_access} />
             ) : guest ? (
               // Gast zuerst (#918): der Weg zum Konto gleich hier - nach der Anmeldung geht es zurück zu diesem Event.
               <>
@@ -482,15 +522,8 @@ export function EventDetailScreen({ navigation, route }: Props) {
             ) : registration.canRegister && event.has_registration ? (
               <>
                 {event.allow_companions ? (
-                  <>
-                    <FormInput
-                      label="Begleitpersonen"
-                      value={companionCount}
-                      keyboardType="number-pad"
-                      onChangeText={(value) => setCompanionCount(String(clampNumber(value, 0, maxCompanions)))}
-                    />
-                    <Muted>Maximal {maxCompanions} Begleitperson(en) pro Anmeldung.</Muted>
-                  </>
+                  <EventCompanionsField rows={companions} max={maxCompanions} disabled={busy} testID="event-register-companions"
+                    onChange={(next) => { setCompanions(next); setFormError(""); }} />
                 ) : null}
                 {offer?.positions.some((position) => position.optional) ? (
                   <View style={styles.optionGroup}>
@@ -546,6 +579,7 @@ export function EventDetailScreen({ navigation, route }: Props) {
                     </Pressable>
                   </View>
                 ) : null}
+                {formError ? <Muted style={styles.warn} accessibilityLiveRegion="polite" testID="event-register-error">{formError}</Muted> : null}
                 <Button
                   label={busy ? "Wird angemeldet ..." : waitlisted ? "Auf die Warteliste" : offer && total > 0 ? `Verbindlich anmelden · ${formatCents(total, currency)}` : "Zum Event anmelden"}
                   onPress={register}
@@ -601,6 +635,8 @@ export function EventDetailScreen({ navigation, route }: Props) {
                       {entry.companion_count ? ` · ${entry.companion_count} Begleitp.` : ""}
                       {entry.email ? ` · ${entry.email}` : ""}
                     </Muted>
+                    {/* Nur in der Liste der Verwaltung (#2615): die öffentliche Liste bekommt die Namen nie vom Server. */}
+                    {entry.companions?.length ? <Muted testID={`event-participant-${entry.id}-companions`}>mit {companionNamesText(entry.companions)}</Muted> : null}
                     {entry.note ? <Muted>Hinweis: {entry.note}</Muted> : null}
                     {/* Interne Notiz (EV15): die Verwaltung schreibt sie hier - leer gespeichert löscht sie. Nur, wenn der Server sie mitschickt
                         (Schlüssel da, auch leer): Der Vereinsverwaltung ohne Turnierleitung nimmt er sie weg - dann gibt es kein Feld, sonst
@@ -650,6 +686,9 @@ export function EventDetailScreen({ navigation, route }: Props) {
         ) : null}
 
         </View>
+
+        {/* Abstimmungen (#2612): wer darf, stimmt ab; alle sehen Frage, Frist und - wie eingestellt - den Stand. */}
+        {!cancelled ? <EventPollsCard eventId={event.id} polls={event.polls} signedIn={Boolean(user) && !guest} onSignIn={() => openSignIn()} /> : null}
 
         {/* Freunde beim Event (#1188): nur mit Konto, nur bestätigte Freunde, die es erlauben. */}
         <FriendsAtEventCard
@@ -836,6 +875,8 @@ const EVENT_VIOLET = "#9F7AEA";
 
 const FACT_ICONS: Record<string, React.ComponentProps<typeof Ionicons>["name"]> = {
   when: "calendar-outline", where: "location-outline", entry: "ticket-outline", bring: "bag-handle-outline",
+  // „Mindestzahl“ (#2614): findet ab X statt.
+  minimum: "people-outline",
 };
 
 // Highlights (#1346): dieselbe feste Liste wie im Web, je ein Symbol.
@@ -851,12 +892,6 @@ function Pill({ label, tone = "cyan" }: { label: string; tone?: "cyan" | "gold" 
       <Muted style={[styles.pillText, tone === "gold" && styles.pillGoldText]}>{label}</Muted>
     </View>
   );
-}
-
-function clampNumber(value: string, min: number, max: number) {
-  const parsed = Number.parseInt(value || "0", 10);
-  if (Number.isNaN(parsed)) return min;
-  return Math.min(max, Math.max(min, parsed));
 }
 
 /** Karte im System öffnen - mit der Adresse, nicht mit dem Namen des Orts (#204). */
@@ -1059,6 +1094,35 @@ const styles = StyleSheet.create({
   error: {
     color: colors.live,
     marginHorizontal: 18,
+  },
+  warn: {
+    color: roles.warn,
+    fontWeight: "800",
+  },
+  cancelled: {
+    backgroundColor: "rgba(142,142,153,0.1)",
+    borderColor: "rgba(142,142,153,0.35)",
+    borderRadius: radius.lg,
+    borderWidth: 1,
+    gap: 4,
+    marginHorizontal: 18,
+    paddingHorizontal: 14,
+    paddingVertical: 12,
+  },
+  cancelledHead: {
+    alignItems: "center",
+    flexDirection: "row",
+    gap: 8,
+  },
+  cancelledLabel: {
+    color: roles.quiet,
+    fontSize: 11,
+    fontWeight: "900",
+    letterSpacing: 1,
+    textTransform: "uppercase",
+  },
+  cancelledText: {
+    color: "rgba(255,255,255,0.8)",
   },
   pressed: {
     opacity: 0.72,
