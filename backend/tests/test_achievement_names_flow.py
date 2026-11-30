@@ -69,6 +69,21 @@ def test_jeder_name_wie_eine_person_hat_eine_weibliche_form_oder_steht_bewusst_o
     assert catalog.TIER_BY_CODE["neg_late_checkin"]["name_f"] == "Spätzünderin"
 
 
+@pytest.mark.asyncio
+async def test_seed_setzt_und_entfernt_die_weibliche_form_wie_im_katalog(flow):
+    db = flow.db
+    assert (await db.achievement_groups.find_one({"code": "snow_king"}))["name_f"] == "Schneekönigin"
+    assert (await db.achievements.find_one({"code": "snow_king_1"}))["name_f"] == "Schneekönigin I"
+    # Eine Form, die der Katalog nicht (mehr) kennt, und eine fehlende - der nächste Start bringt beides in Ordnung.
+    await db.achievement_groups.update_one({"code": "win_streak"}, {"$set": {"name_f": "Alte Form"}})
+    await db.achievements.update_one({"code": "win_streak_1"}, {"$set": {"name_f": "Alte Form I"}})
+    await db.achievements.update_one({"code": "snow_king_1"}, {"$unset": {"name_f": ""}})
+    await badges.seed_badges()
+    assert "name_f" not in await db.achievement_groups.find_one({"code": "win_streak"}, {"_id": 0})
+    assert "name_f" not in await db.achievements.find_one({"code": "win_streak_1"}, {"_id": 0})
+    assert (await db.achievements.find_one({"code": "snow_king_1"}))["name_f"] == "Schneekönigin I"
+
+
 def test_pruefung_verlangt_vollstaendige_und_echte_weibliche_formen():
     group = {"code": "g", "name": "Sammler", "name_f": "Sammlerin", "category": "profile", "public": True, "description": "x", "how_to": "x", "art": "a"}
     good = {"code": "g_1", "group_code": "g", "name": "Sammler I", "name_f": "Sammlerin I", "description": "x", "how_to": "x", "points": 5, "manual_only": True}

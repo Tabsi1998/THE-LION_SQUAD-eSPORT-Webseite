@@ -43,6 +43,16 @@ logger = logging.getLogger("tls.achievements")
 
 
 # ---------------- Seed / Migration ----------------
+# Felder, die der Code-Katalog nur manchmal trägt: steht eines nicht (mehr) im Katalog, nimmt der Seed es auch aus der
+# Datenbank - sonst bliebe etwa eine gestrichene weibliche Form („name_f“) für immer stehen.
+SEED_OPTIONAL_FIELDS = ("name_f",)
+
+
+def _seed_unset(doc: dict) -> dict:
+    gone = {field: "" for field in SEED_OPTIONAL_FIELDS if field not in doc}
+    return {"$unset": gone} if gone else {}
+
+
 async def seed_badges():
     """Seed groups + tiers; one-time wipe of legacy `badges` / `user_badges`."""
     db = get_db()
@@ -73,7 +83,8 @@ async def seed_badges():
         await db.achievement_groups.update_one(
             {"code": g["code"]},
             {"$set": {**g, "id": g["code"]},
-             "$setOnInsert": {"created_at": now_utc().isoformat(), "is_admin_created": False}},
+             "$setOnInsert": {"created_at": now_utc().isoformat(), "is_admin_created": False},
+             **_seed_unset(g)},
             upsert=True,
         )
         seeded_groups.append({"code": g["code"], **flags})
@@ -84,7 +95,8 @@ async def seed_badges():
         await db.achievements.update_one(
             {"code": t["code"]},
             {"$set": {**t, "id": t["code"]},
-             "$setOnInsert": {"created_at": now_utc().isoformat()}},
+             "$setOnInsert": {"created_at": now_utc().isoformat()},
+             **_seed_unset(t)},
             upsert=True,
         )
         seeded_tiers.append({"code": t["code"], **flags})
