@@ -5697,12 +5697,16 @@ für Personen (Nr. 285: „Startrechte, Moment, Profil wie Co-Teams“).
 
 | Wo | Solo-Liga | Team-Liga |
 | --- | --- | --- |
-| `league_successor.plan` | je Einzel-Anmeldung der Staffel (`user_id`, ohne Co-Team) ein Eintrag mit `entry: "user:<id>"`, `user_id`, `squad_id: null`; ein gelöschtes Konto steht unter `dropped` mit „Das Konto gibt es nicht mehr“ (samt `target_level`, der Platz bleibt wie beim gelöschten Co-Team) | unverändert, dazu `entry` = Co-Team |
+| `league_successor.plan` | je Einzel-Anmeldung der Staffel (`user_id`, ohne Co-Team) ein Eintrag mit `entry: "user:<id>"`, `user_id`, `squad_id: null`. Ein gelöschtes Konto - die Kontolöschung anonymisiert (`anonymized_at`), oder das Konto fehlt - steht unter `dropped` mit „Das Konto gibt es nicht mehr“, Name „Gelöschter User“, ohne `entry` und `user_id` (samt `target_level`: der Platz bleibt wie beim gelöschten Co-Team, geführt über `reg:<anmeldung>`). Ein gesperrtes oder deaktiviertes Konto wird übernommen und trägt `blocked: true` | unverändert, dazu `entry` = Co-Team |
+| Kontolöschung mit übernommenem Antrag | `account_erasure` meldet einen offenen übernommenen Antrag ab (`start_right.status: "declined"`), dann `league_start_rights.after_erasure`: Der Platz wird frei wie beim Abmelden, nach der Regel der Season rückt jemand nach. Gefunden wird der Platz über `carry_over.registration_id` (nur bei Personen, `league_successor.placed_key`) - die Kennung der Person ist dann schon weg. „Übernahme neu berechnen“ legt ein gelöschtes Konto nie neu an | – |
+| Befangenheit (`league_permissions.side_of`) | der Antrag einer Person ist die Person selbst (`user_id`), auch ein übernommener ohne `applied_by`: Wer in der Leitung selbst übernommen ist, sagt nicht für sich zu, lässt sich nicht nachrücken, teilt sich nicht zu und lehnt sich nicht ab (403; Superadmin nur mit Grund); `own_team` in Startrechten und Leitstand | wie bisher (`applied_by`, Hauptteam, Co-Team) |
+| gesperrte Person | handelt nicht (`may_act_for` wie `may_apply`): Zusagen, Ablehnen, Abmelden 403 | wie bisher |
 | übernommener Antrag (`_carry_teams`, „Übernahme neu berechnen“ `added`/`reactivated`) | `user_id`, `team_id`/`squad_id`/`team_name`/`squad_name` `null`, `active_key "<season>:user:<id>"` - derselbe Antrag einer Person wie in S.2 | unverändert |
 | Nachrichten (`_tell_captains`, `league_start_rights._tell`, `announce`) | an die Person selbst, solange ihr Konto aktiv ist (`league_applications.carried_audience`), per Du („Neue Season: du bist dabei“, „dein Startrecht“, „Du steigst auf …“, „Du rückst nach“); Weg „unter Teams bei „Als Spieler““ | an Captain und Vertreter, Texte wie bisher |
 | Zusagen, Nachrücken ablehnen, Abmelden (`/api/me/league-applications/{id}/…`) | nur die Person (`league_applications.may_act_for`), sonst 403 „Zusagen und ablehnen darf nur der Spieler selbst.“ bzw. „Zurückziehen darf nur die Person …“ | Captain und Vertreter wie bisher |
 | `GET /api/me/league-applications` | `items[]` dazu die eigenen Anträge als Spieler (`kind: "solo"`, `squad_id: null`), `start_rights[]` dazu die eigenen Einzel-Anmeldungen (`kind: "solo"`) | unverändert |
-| Merker an der Season (`start_right_notices`) | Schlüssel `user:<id>` | Co-Team wie bisher |
+| Merker an der Season (`start_right_notices`) | Schlüssel `user:<id>`, ohne Namen (der gehört zum Konto) | Co-Team mit Namen wie bisher |
+| eigener Ausblick (`outlook`) | nur Liga-Anmeldungen der Person (`league_squad_key`), jüngste zuerst | jüngste zuerst |
 | `PUT …/start-rights` | erlaubt (vorher 409) | unverändert |
 | Relegation (F.6) | `outcome` je Person `user:<id>`; die Anmeldung in der Relegations- bzw. Playoff-Staffel trägt `user_id`, `registration_type: "solo"`, `identity_key "<tid>:user:<id>"` | unverändert |
 | Protokoll | `league.start_right.*` dazu `user_id` | unverändert |
@@ -5717,10 +5721,10 @@ flach `player_ids` (`league_final._people`), `league_history.for_player` findet 
 Co-Team; `league_current.for_player` kennt Einzel-Anmeldungen seit P1. Test: `test_the_profile_shows_the_solo_season_of_the_person`.
 
 **Begriffe je Teilnehmerart (S12).** Eine Quelle je Seite: im Web `leagueTerms(quelle)` (`lib/leagueParticipants.js`, Art aus
-`participant_kind` der Liga, `team_mode` der Staffel oder `kind` einer Antwort), im Server `league_participants.terms(...)`/`count_of`.
+`participant_kind` der Liga, `team_mode` der Staffel oder `kind` einer Antwort), im Server `league_participants.terms(...)`.
 Profil: `entry` (Co-Team/Spieler), `side` (Team/Spieler) je mit Ein- und Mehrzahl, Artikel und Fürwort, `captain`, `leads`, `roster`
-(in der Solo-Liga `null` - die Stelle fällt weg). Ganze Sätze mit „ihr“/„du“ stehen bei ihrem Ablauf (`leagueStartRights` `YOU`,
-`league_successor._person_text`). Umgestellt mit P4: Ligaseite (Unterseite „Spieler“, Zähler, Platzhalter, Einteilung, Terminregeln,
+(in der Solo-Liga `null` - die Stelle fällt weg), dazu Wem-Fall, Heimseite und die Ansprache `you` („ihr“ bzw. „du“) fürs Web; die
+Server-Sätze per Du stehen bei ihrem Ablauf (`league_successor._person_text`, `league_start_rights`). Umgestellt mit P4: Ligaseite (Unterseite „Spieler“, Zähler, Platzhalter, Einteilung, Terminregeln,
 Regelwerk-Hinweis), Folge-Season und Startrechte (Verwaltung und eigene Sicht), Eingang, Liga N (Zonen, Staffelgröße, Belegung), Staffel-
 Seite, Leitstand („Startrechte ansehen“), Platzprüfung (`league_staffel_plan.suggest(kind=…)`), Regelwerk-Baustein Check-in (nur für
 Solo-Seasons mit `participant_kind` in den Daten - Team-Seasons: Daten und Text wie vorher). Noch fest: siehe

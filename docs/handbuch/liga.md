@@ -769,7 +769,12 @@ Zeichen) über den Weg für Notausnahmen; er steht im Protokoll.
 nur mit Personen statt Co-Teams:
 
 - Die Vorschau zeigt je Liga N die **Spieler** nach Auf- und Abstieg aus dem Endstand (Zonen, Relegation, beste Nächstplatzierte).
-  Wer sein Konto gelöscht hat, steht unter **Nicht dabei** mit „Das Konto gibt es nicht mehr“.
+  Wer sein Konto gelöscht hat, steht unter **Nicht dabei** als „Gelöschter User“ mit „Das Konto gibt es nicht mehr“. Ein
+  gesperrtes Konto wird übernommen, ist aber markiert – zusagen oder abmelden kann es so nicht; lehne es bei Bedarf im Eingang ab.
+- Löscht eine Person ihr Konto, solange ihr Startrecht offen ist, gilt das als Absage: Ihr Platz wird frei, und nach der Regel der
+  Season rückt jemand nach. „Übernahme neu berechnen“ holt ein gelöschtes Konto nie zurück.
+- Bist du selbst übernommen und zugleich in der Leitung, entscheidet über deinen Platz eine andere Person: Zusage eintragen,
+  Nachrücken lassen, Zuteilen und Ablehnen gehen für dich nicht (Superadmin nur als Notausnahme mit Grund).
 - Jede Person bekommt einen übernommenen Antrag in ihrer neuen Liga N und eine Nachricht per Du („Neue Season: du bist dabei“ bzw.
   „dein Startrecht“). **Abmelden** und **Startrecht annehmen** darf nur sie selbst: unter **Teams** im Block **Als Spieler** (auch ohne
   Team und solange die neue Season „Aus“ ist) oder auf der Ligaseite.
