@@ -84,6 +84,8 @@ from routes.f1_routes import router as f1_router
 from routes.event_program_routes import router as event_program_router
 # Abstimmungen am Event (#2612) und Ort-Pläne A/B/C (#2613).
 from routes.event_poll_routes import admin_router as event_poll_admin_router, router as event_poll_router
+# Getränke-Strichliste am Event (#2616).
+from routes.event_tally_routes import admin_router as event_tally_admin_router, overview_router as event_tally_overview_router, router as event_tally_router
 # Begleitpersonen mit Namen, Link und Stimme (#2615).
 from routes.event_companion_routes import router as event_companion_router
 from routes.station_routes import router as station_router
@@ -489,6 +491,9 @@ app.include_router(tournament_router)
 app.include_router(event_program_router)
 app.include_router(event_poll_router)
 app.include_router(event_poll_admin_router)
+app.include_router(event_tally_router)
+app.include_router(event_tally_admin_router)
+app.include_router(event_tally_overview_router)
 app.include_router(event_companion_router)
 app.include_router(match_router)
 app.include_router(f1_router)

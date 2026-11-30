@@ -40,6 +40,7 @@ Mal senden nur Redaktion und System.
 | **Mehrere Standorte** | Treffpunkt, Halle, Lokal – je mit Adresse, Zeiten und Karte | Formular, Kasten „Ort und Veranstalter“ |
 | **Plan A, B, C** | Ausweichorte vorab hinterlegen, mit einem Klick umschalten, auf Wunsch mit Nachricht | Formular, Kasten „Ort und Veranstalter“ |
 | **Abstimmungen** | Angemeldete stimmen ab, etwa Rodelbahn A/B/C oder Garage/Garten; Frist und Ergebnis einstellbar | Formular, Abschnitt „Abstimmungen“ |
+| **Getränke-Strichliste** | Getränke aus Dolibarr, Striche am Handy oder am Terminal, Summen und „bezahlt“ vor Ort | Formular, Abschnitt „Getränke-Strichliste“ |
 | **Event als Klammer** | Turniere und Fast Laps gehören zum Event und stehen in seiner Karte | Formular, Kasten „Programm und eSports-Inhalte“ |
 | **Anmeldung** | Plätze, Begleitpersonen, Warteliste, Frist, optional Kosten | Formular, Kasten „Anmeldung“ |
 | **Begleitpersonen mit Namen** | Wer mitkommt, steht mit Namen in der Anmeldung; persönlicher Link zum Event, Stimme bei Abstimmungen | Event-Seite, Kasten „Dein Event“ (3.5) |
@@ -582,6 +583,123 @@ Frist wieder – dann lassen sich nur noch Frage und Beschriftungen berichtigen.
 sie nicht abstimmen können (nicht angemeldet, Warteliste, abgemeldet). Das Ergebnis steht als Balken da – oder der Satz, wann es kommt.
 In der App folgt der Abschnitt; die Daten liefert die Event-Seite schon mit (`polls`).
 
+### 3.14 Getränke-Strichliste
+
+Am Event gibt es eine Getränkeliste mit Preisen (#2616). Jede Person setzt ihre Striche selbst, am Handy auf der Event-Seite oder am
+Terminal im Vereinsheim, und sieht ihre eigene Summe. Bezahlt wird vor Ort, ihr hakt in der Verwaltung **bezahlt** ab. Online
+bezahlen gibt es nicht. Eine Rechnung in Dolibarr kommt erst in einer zweiten Stufe.
+
+**Einschalten:** Event bearbeiten → Abschnitt **Getränke-Strichliste** → Haken **Getränke-Strichliste bei diesem Event**. Was hier
+passiert, wirkt sofort, nicht erst mit **Speichern** des Formulars. Ohne Haken bleibt das Event, wie es ist. Ausschalten blendet die
+Liste aus, Striche und Zahlungen bleiben gespeichert.
+
+**Wer was darf:**
+
+- **Turnierleitung:** alles – einschalten, Getränke, Terminals, Korrekturen, abschließen.
+- **Finanzen (Kassier):** unter **Admin → Finanzen → Strichlisten** (`/admin/strichlisten`) alle Events mit Strichliste und ihre
+  Summen; je Event ansehen, **bezahlt** abhaken und CSV. Getränke, Terminals und Korrekturen bleiben bei der Turnierleitung.
+
+**Getränke:**
+
+- **Aus Dolibarr hinzufügen:** Gibt es in Dolibarr eine Produkt-Kategorie **Getränke**, zeigt die Auswahl nur deren Artikel. Sonst
+  zeigt sie alle verkäuflichen Waren, mit Suche. Leistungen wie Mitgliedsbeiträge stehen nie in der Auswahl.
+- **Name und Preis werden beim Hinzufügen festgehalten**, mit Bruttopreis wie bei den Kosten (3.6). Ändert sich der Preis später in
+  Dolibarr, bleibt die Liste, wie sie ist, bis ihr **Aus Dolibarr neu übernehmen** tippt.
+- **Jeder Strich behält seinen Preis.** Ein neuer Preis gilt erst ab dem nächsten Strich.
+- **Eigener Eintrag (ohne Dolibarr):** Ist Dolibarr nicht eingerichtet, gerade nicht erreichbar oder zu langsam, steht oben ein
+  Hinweis, und ihr nehmt das Getränk mit Name und Preis von Hand auf. Es ist als **eigener Eintrag** gekennzeichnet, weil für eine
+  spätere Rechnung in Dolibarr das Produkt fehlt. Name und Preis lassen sich bei eigenen Einträgen mit **Ändern** anpassen.
+- **aktiv:** Ein inaktives Getränk verschwindet aus der Auswahl am Handy und am Terminal, seine Striche bleiben. Entfernen geht nur,
+  solange es keine Striche hat.
+- Höchstens 40 Getränke je Event, je Getränk 0 bis 100 €. Aus Dolibarr kommen höchstens 1000 Artikel. Bei mehr sagt die Auswahl,
+  dass nicht alle dastehen – dann hilft die Kategorie **Getränke**.
+
+**Wer Striche bekommt:**
+
+- Wer angemeldet oder eingecheckt ist, nicht die Warteliste und nicht Abgemeldete.
+- **An der Tür Eingetragene** ohne Konto haben am Terminal eine eigene Kachel und eine eigene Liste, aber nichts am Handy. Ihr Name
+  fällt an Strichen und „bezahlt“ mit der Frist ihrer Anmeldung weg (ist die Anmeldung gelöscht, zählt das Event), wie an der
+  Anmeldung.
+- Gelöschte Konten bekommen keine Striche mehr.
+- **Begleitpersonen mit Namen** (#2615) haben am Terminal eine eigene Kachel mit „Begleitung von …“ und eine eigene Liste; sie
+  zahlen selbst, die Verwaltung hakt sie einzeln ab. Am Terminal steht nur ihr Name, nie Mail-Adresse oder Link. Wer aus der
+  Anmeldung genommen oder mit ihr abgemeldet wird, verliert die Kachel; seine Striche bleiben in der Kasse. Werden die
+  Begleitungen geschwärzt (Frist oder Kontolöschung der anmeldenden Person), verlieren auch ihre Striche den Namen.
+
+**Wann:** Am Handy und am Terminal gehen Striche ab **zwei Stunden vor Beginn** bis **zwölf Stunden nach dem Ende**. Bei mehrtägigen
+Events zählt das Ende des letzten Tags. Davor und danach steht ein Satz, wann es losgeht bzw. dass es vorbei ist. Hat das Event
+keinen Beginn, bleiben Handy und Terminal zu, bis einer eingetragen ist. Die Verwaltung korrigiert jederzeit.
+
+**Am Handy:**
+
+- Auf der Event-Seite steht nach den Abstimmungen der Abschnitt **Getränke-Strichliste**. Ein Tipp auf ein Getränk setzt einen Strich
+  für dich.
+- Darüber steht **Deine Summe** mit **Offen** oder **Bezahlt**, darunter **Deine Striche** mit Uhrzeit und Weg (Handy oder Terminal).
+- **Zurücknehmen** geht nur für Striche, die du selbst am Handy gesetzt hast, bis die Liste abgeschlossen ist. Striche vom Terminal
+  und Korrekturen der Verwaltung korrigiert die Verwaltung.
+- Andere sehen deine Summe nie.
+
+**Am Terminal (Tablet im Vereinsheim):**
+
+1. Unter **Terminals vor Ort** einen Namen eintragen (z. B. „Tablet Bar“) und **Terminal-Link anlegen** tippen. Anlegen geht
+   jederzeit. Der Link steht nur jetzt da: am Tablet öffnen und als Lesezeichen speichern. Mehrere Tablets bekommen je einen eigenen
+   Link.
+2. Das Tablet zeigt große Kacheln mit den Namen der Angemeldeten (ab 13 Namen mit Suche). **Name antippen, Getränk wählen, fertig.**
+   Keine PIN, kein QR.
+3. Heißen zwei gleich, steht ein Zusatz unter dem Namen: der Anfangsbuchstabe des Nachnamens, sonst der Benutzername, an der Tür
+   „an der Tür“. Nie eine Mail-Adresse.
+4. Danach steht kurz **Bier für Paula**, die Summe dieser Person und **Rückgängig**. Nach fünf Sekunden oder mit **Fertig** geht es
+   zurück zu den Namen. Kam der Tipp schon an (Netz hakte), steht **War schon eingetragen**: es gibt keinen zweiten Strich.
+5. **Zurücknehmen am Terminal** geht nur in den ersten zwei Minuten und nur für Striche dieses Tablets: in der Bestätigung oder beim
+   Namen unter **Letzten Strich zurücknehmen**. Danach am Handy oder in der Verwaltung. Nach dem Zurücknehmen zeigt das Terminal keine
+   Summe.
+
+Der Link öffnet nur diese Strichliste dieses Events, und nur im Zeitfenster: die Namen und die Getränke lesen und Striche setzen. Er
+zeigt keine Summen anderer, keine Event-Seite und nichts aus der Verwaltung. **Widerrufen** sperrt ihn sofort, etwa wenn ein Tablet
+verloren geht. Beim Abschließen der Liste werden alle Terminal-Links von selbst widerrufen. Terminal-Links stehen nicht bei den
+Speziallinks (3.10).
+
+**Datenschutz am Terminal:**
+
+- Das Terminal zeigt die Namen der Angemeldeten **auch dann, wenn die Teilnehmerliste nicht öffentlich ist** (Fabians Entscheidung
+  vom 29.11.). Es steht vor Ort und gilt nur im Zeitfenster.
+- Statt der Konto-Kennung bekommt das Terminal je Person nur die Kennung der Anmeldung.
+- Im Zugriffsprotokoll steht der Schlüssel aus dem Link nie: der Server schreibt „***“, nginx lässt solche Anfragen ganz weg – wie
+  bei den TV-Links.
+
+**Gleichzeitig und doppelt:** Jeder Strich ist ein eigener Eintrag. Striche, die gleichzeitig an zwei Tablets und am Handy kommen,
+gehen nicht verloren. Ein Doppeltipp zählt einmal, auch wenn das Netz hakt und die Seite die Anfrage noch einmal schickt. Nach einer
+Minute ohne Antwort oder zurück bei den Namen ist ein neuer Tipp ein neuer Strich.
+
+**Summen je Person:** Oben stehen Gesamt, bezahlt und offen, darunter je Person die Striche, die Summe und **Offen**, **Bezahlt** oder
+**Keine Striche**.
+
+- **bezahlt** abhaken hält den Betrag fest, den ihr gerade seht, mit wer und wann. Das geht nur für Personen dieses Events.
+- Kommt danach noch ein Strich dazu, steht die Person wieder auf **Offen**, mit dem Rest.
+- Haken weg setzt sie zurück auf offen.
+- Wer abgesagt hat, aber Striche hat, steht weiter in der Liste (**nicht mehr angemeldet**).
+- Zurückgenommene Striche stehen je Person als Zahl daneben (**2 zurückgenommen**).
+
+**Striche einsehen und korrigieren:** **Striche** bei einer Person klappt alle ihre Striche auf: Getränk, Preis, wann, über welchen Weg
+(Handy, Terminal mit Name, Verwaltung) und wer zurückgenommen hat. **Zurücknehmen** und **Nachtragen** gehen für jeden Strich.
+Zurückgenommene Striche bleiben durchgestrichen stehen.
+
+**Abschließen:** **Liste abschließen** nach dem Abend. Danach gehen am Handy und am Terminal keine neuen Striche und kein Zurücknehmen
+mehr. Korrekturen macht nur noch die Verwaltung, und jede braucht einen **Grund**, der im Protokoll steht. Beim Abschließen werden
+**alle Terminal-Links widerrufen**, jeder mit Eintrag im Protokoll. **Wieder öffnen** geht, falls ihr zu früh abgeschlossen habt.
+Auch das steht im Protokoll. Die Terminal-Links kommen dabei nicht zurück – für ein Tablet einen neuen Link anlegen.
+
+**CSV:** **CSV je Person** liefert Name, Striche, Summe, bezahlt, offen und wer wann abgehakt hat. **CSV alle Striche** liefert jeden
+Strich mit Zeitpunkt, Weg, Gerät und Rücknahme. Das Datum ist amtlich („31.12.2026 23:45“), Beträge stehen als Zahl („3,50“).
+Mail-Adressen stehen nicht drin. Jeder Abruf steht im Protokoll.
+
+**Datenschutz:** Striche und Zahlungsstand gehören zur Person. Die Auskunft (Datenexport im Profil) nennt die eigenen Striche und den
+Stand **bezahlt**. Beim Löschen des Kontos bleiben Beträge und Zählung für die Kasse des Vereins, der Name wird überschrieben, wie bei
+den Anmeldungen. Aufbewahrt wird wie die Anmeldungen, mit dem Event. Die Belegfrist folgt mit der Rechnung in Stufe 2. Ein Event mit
+Strichen (auch zurückgenommenen) oder einem **bezahlt** lässt sich nicht löschen, nur absagen.
+
+In der App folgt die Strichliste in einem eigenen App-Paket. Die Daten liefert die Event-Seite schon mit (`tally`).
+
 ---
 
 ## 4. Wenn etwas nicht klappt
@@ -643,6 +761,18 @@ In der App folgt der Abschnitt; die Daten liefert die Event-Seite schon mit (`po
 | „Inzwischen wurde umgeschaltet – bitte neu laden“ | Jemand anderer hat den Ort-Plan umgeschaltet, während die Maske offen war | **Neu laden**, Änderungen am Ort noch einmal eintragen |
 | Ausweichorte lassen sich nicht einzeln bis auf einen entfernen | Pläne brauchen mindestens zwei Orte | **Ausweichorte entfernen** tippen – der Plan, der gilt, bleibt als Ort |
 | Antwort lässt sich nicht entfernen | Für sie gibt es schon Stimmen | Nur die Beschriftung ändern, oder die Abstimmung löschen und neu anlegen |
+| „Dolibarr ist nicht eingerichtet“, „nicht erreichbar“ bzw. „zu langsam“ bei den Getränken | Keine Anbindung, Dolibarr gerade weg oder überlastet | Getränk als **eigenen Eintrag** aufnehmen; später aus Dolibarr ergänzen |
+| Ein Getränk fehlt in der Auswahl aus Dolibarr | Es gibt eine Kategorie **Getränke** und es steht nicht darin, oder es ist eine Leistung | In Dolibarr in die Kategorie **Getränke** legen |
+| Neuer Preis aus Dolibarr kommt nicht an | Die Liste hält den Preis vom Hinzufügen fest | **Aus Dolibarr neu übernehmen** tippen; alte Striche behalten ihren Preis |
+| Getränk lässt sich nicht entfernen | Es hat schon Striche | Haken **aktiv** weg, dann ist es aus der Auswahl |
+| Name fehlt am Terminal | Die Person steht auf der Warteliste, ist abgemeldet oder ihr Konto ist gelöscht | Nachrücken lassen; an der Tür Eingetragene stehen mit „an der Tür“ da |
+| „Dieser Terminal-Zugang gilt nicht (mehr)“ | Link widerrufen oder falsch kopiert | Neuen Terminal-Link anlegen und am Tablet öffnen |
+| „Die Strichliste öffnet …“ bzw. „… ist am Handy und am Terminal zu“ | Außerhalb des Zeitfensters (zwei Stunden vor Beginn bis zwölf Stunden nach dem Ende) | Gewollt; Korrekturen in der Verwaltung gehen immer |
+| Am Handy fehlt **Zurücknehmen** bei einem Strich | Der Strich kam vom Terminal oder von der Verwaltung | Gewollt; die Verwaltung korrigiert unter **Striche** |
+| Kassier sieht die Strichliste nicht in der Event-Maske | Die Event-Maske braucht den Bereich Turniere | **Admin → Finanzen → Strichlisten** öffnen |
+| „Am Terminal geht Zurücknehmen nur gleich nach dem Tippen“ | Mehr als zwei Minuten her, oder der Strich kam von einem anderen Tablet | Am Handy (eigene Handy-Striche) oder in der Verwaltung unter **Striche** zurücknehmen |
+| „Die Strichliste ist abgeschlossen“ | Die Liste ist zu | Korrektur in der Verwaltung mit Grund, oder **Wieder öffnen** |
+| „… hat Striche oder Zahlungen – so ein Event lässt sich nicht löschen“ | Striche (auch zurückgenommene) und „bezahlt“ sind Geld mit Nachweis | Event absagen bzw. **Archiviert** setzen |
 
 ---
 
@@ -701,6 +831,17 @@ Verwaltung sieht die Zahlen trotzdem.
 Nur, wenn ihr bei der Frage **Angemeldete informieren?** auf **Informieren** tippt – dann jede Person (samt Warteliste) genau einmal je
 Umschaltung (3.3).
 
+**Sieht jemand meine Getränke-Summe?**
+Nein. Deine Summe siehst du auf der Event-Seite, am Terminal steht sie nur kurz nach dem Setzen eines Strichs. Die Verwaltung sieht alle Summen,
+weil sie kassiert (3.14).
+
+**Brauchen wir für die Strichliste Dolibarr?**
+Nein. Ohne Dolibarr nehmt ihr Getränke als eigenen Eintrag mit Name und Preis auf. Mit Dolibarr kommen Name und Preis von dort, und
+eine spätere Rechnung kann daran anknüpfen.
+
+**Kann der Kassier ohne Turnier-Rechte kassieren?**
+Ja: **Admin → Finanzen → Strichlisten** zeigt alle Events mit Strichliste; dort hakt er **bezahlt** ab und lädt die CSV.
+
 **Was ist noch nicht da?**
-Freunde auf Turnier- und Fast-Lap-Seiten (#1500) sind noch in Arbeit. Begleitpersonen stimmen bei Abstimmungen noch nicht mit (#2615),
-und die App zeigt Abstimmungen und Ort-Pläne noch nicht eigens an (sie liest Ort und Termin wie bisher).
+Freunde auf Turnier- und Fast-Lap-Seiten (#1500) sind noch in Arbeit. Die App zeigt Abstimmungen, Ort-Pläne und die Strichliste noch nicht eigens an (sie liest Ort und
+Termin wie bisher). Offene Summen als Rechnung bzw. Barverkauf in Dolibarr kommen in Stufe 2 der Strichliste (#2616).

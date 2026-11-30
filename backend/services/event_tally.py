@@ -1,0 +1,1264 @@
+"""Getränke-Strichliste am Event (#2616, Stufe 1): Getränke mit Preisen, Striche am Handy oder am Terminal vor Ort.
+
+Bezahlt wird vor Ort - die Verwaltung hakt je Person „bezahlt“ ab. Eine Rechnung in Dolibarr kommt erst in Stufe 2
+(nach Silvester); die Daten sind dafür schon so geformt: Summe je Gast, Stand offen/bezahlt, wer abgehakt hat.
+
+**Je Event einstellbar** (``event_tallies``, eine Zeile je Event): Strichliste an/aus, die Getränke, abgeschlossen.
+Ohne Zeile oder mit „aus“ verhält sich das Event wie vorher - die Event-Seite bekommt kein ``tally``.
+
+**Getränke** kommen aus den Dolibarr-Produkten des Vereins - derselbe Weg wie die Leistungen der Event-Preise
+(``dolibarr_billing.service_view``). Gibt es in Dolibarr eine Produkt-Kategorie „Getränke“, kommen nur deren Artikel,
+sonst alle verkäuflichen Waren (keine Leistungen wie Mitgliedsbeiträge). Je Getränk eine Momentaufnahme (Produkt-ID,
+Name, Preis beim Hinzufügen): ändert sich der Preis in Dolibarr, bleiben Liste und gesetzte Striche, wie sie sind, bis
+die Verwaltung den Preis bewusst neu übernimmt - auch dann behält jeder Strich den Preis, zu dem er gesetzt wurde. Ist
+Dolibarr nicht eingerichtet oder nicht erreichbar, nimmt die Verwaltung ein Getränk von Hand auf (``source = manual``).
+
+**Gast als Schlüssel**: Eine Liste gehört einem Gast ``guest_key`` aus Art und Kennung:
+
+- ``user:<Konto>`` - Angemeldete mit Konto. Das Konto steht als ``user_id`` daneben (Rechte, Kontolöschung, Auskunft).
+- ``door:<Anmeldung>`` - an der Tür Eingetragene ohne Konto (#2127). Kein Konto, also weder Handy noch Auskunft; ihr
+  Name fällt nach der Frist des Adminprotokolls weg wie an der Anmeldung (``ops_alerts.purge_old_logs``).
+- ``companion:<Begleitung>`` - Begleitpersonen (#2615) mit eigener Kachel („Begleitung von …“) und Liste; sie zahlen
+  selbst. Nur der Name geht ans Terminal, nie Mail-Adresse, Link oder Konto der Begleitung.
+
+Striche setzen nur Angemeldete (angemeldet oder eingecheckt) - keine Warteliste, keine Abgemeldeten, keine gelöschten
+Konten. Das Terminal sieht nie ``guest_key`` und Konto-Kennungen, nur eine Kennung je Anmeldung (``r:<Anmeldung>``).
+
+**Zeitfenster**: Am Handy und am Terminal gehen Striche ab zwei Stunden vor Beginn bis zwölf Stunden nach dem Ende
+(mehrtägig: Ende des letzten Tags). Die Verwaltung korrigiert jederzeit.
+
+**Ein Strich ist eine Zeile** (``event_tally_marks``): Gleichzeitige Striche am Terminal und am Handy gehen nie
+verloren, und jeder Tipp trägt eine Kennung (``tap_id``, eindeutig je Event) - ein Doppeltipp oder eine wiederholte
+Anfrage setzt keinen zweiten Strich. Setzen, Zurücknehmen und Abschließen laufen je Event unter einer Sperre: nach dem
+Abschluss rutscht kein Strich mehr durch. Zurückgenommen wird nie gelöscht - die Zeile bekommt ``revoked_*`` (wer,
+wann, über welchen Weg). Wer zurücknimmt: am Handy nur Striche, die die Person selbst am Handy gesetzt hat; am Terminal
+nur Striche dieses Terminals und nur zwei Minuten lang; die Verwaltung jeden - nach dem Abschluss nur mit Grund.
+
+**Terminal**: ein Zugangslink (``access_links``) mit der einzigen Freigabe ``tally`` für genau ein Event - wie der
+Anzeige-Schlüssel der TV-Tafeln, gespeichert nur als Hash. Er liest im Zeitfenster Namen der Angemeldeten und Getränke
+und setzt Striche, sonst nichts: keine Summen anderer, keine Event-Seite, keine Verwaltung. Nur direkt nach dem Setzen
+nennt er die Summe des Gasts, für den gerade getippt wurde.
+
+**Datenschutz**: Striche und Zahlungsstand gehören zur Person - Auskunft unter ``event_tally_marks`` und
+``event_tally_payments``. Bei der Kontolöschung bleiben Beträge und Zählung für die Kasse des Vereins, der Name wird
+überschrieben - wie bei den Anmeldungen. Aufbewahrt wird wie die Anmeldungen: mit dem Event.
+"""
+from __future__ import annotations
+
+import asyncio
+import csv
+import io
+import logging
+import re
+from datetime import datetime, timedelta, timezone
+
+from pymongo.errors import DuplicateKeyError
+
+from models import new_id, now_utc
+from services.csv_safe import safe_cell
+from services.log_safe import log_safe
+from services.mutation_lock import MutationLockBusy, mutation_lock
+
+logger = logging.getLogger("tls.events.tally")
+
+ELIGIBLE_STATUSES = ("registered", "checked_in")
+GUEST_USER = "user"
+# An der Tür Eingetragene ohne Konto (#2127): eigene Liste, Kennung ist die Anmeldung.
+GUEST_DOOR = "door"
+# Begleitpersonen (#2615): eigene Liste je Begleitung, sie zahlen selbst. Kacheln und Rechte kommen mit #2615.
+GUEST_COMPANION = "companion"
+GUEST_KINDS = (GUEST_USER, GUEST_DOOR, GUEST_COMPANION)
+GUEST_KIND_LABELS = {GUEST_USER: "Angemeldet", GUEST_DOOR: "An der Tür", GUEST_COMPANION: "Begleitung"}
+# Was das Terminal statt des Gast-Schlüssels sieht: die Anmeldung, nie das Konto.
+HANDLE_PREFIX = "r:"
+
+VIA_WEB, VIA_TERMINAL, VIA_ADMIN = "web", "terminal", "admin"
+VIA_LABELS = {VIA_WEB: "Handy/Website", VIA_TERMINAL: "Terminal", VIA_ADMIN: "Verwaltung"}
+SOURCE_DOLIBARR, SOURCE_MANUAL = "dolibarr", "manual"
+SOURCE_LABELS = {SOURCE_DOLIBARR: "aus Dolibarr", SOURCE_MANUAL: "eigener Eintrag"}
+
+TERMINAL_GRANT = "tally"
+TERMINAL_LABEL_MAX = 60
+TERMINAL_LIMIT = 10
+# Am Terminal lässt sich ein Strich nur so lange zurücknehmen - danach Handy oder Verwaltung.
+TERMINAL_UNDO_SECONDS = 120
+# Das Zeitfenster für Handy und Terminal: ab so lange vor Beginn bis so lange nach dem Ende.
+OPEN_BEFORE = timedelta(hours=2)
+OPEN_AFTER = timedelta(hours=12)
+DRINK_LIMIT = 40
+NAME_MIN, NAME_MAX = 2, 80
+REASON_MAX = 200
+# Ein Getränk über 100 € ist ein Tippfehler; 0 € geht (Wasser, Freigetränk).
+PRICE_MAX_CENTS = 100_00
+# Mehr Striche je Gast und Event sind kein Abend mehr, sondern ein Fehler oder Unfug am Terminal.
+MARKS_PER_GUEST = 300
+TAP_ID = re.compile(r"^[A-Za-z0-9_-]{8,64}$")
+# So lange wartet ein Strich bzw. der Abschluss auf die Sperre der Liste.
+LOCK_WAIT = 3.0
+# Dolibarr: höchstens so viele Artikel, und höchstens so lange warten, bis die Auswahl steht.
+PRODUCT_MAX = 1000
+PRODUCT_WAIT_SECONDS = 15.0
+# Verglichen wird ohne Groß/klein und ohne Akzente („Getränke“, „getraenke“, „GETRANKE“).
+DRINK_CATEGORY_NAMES = ("getranke", "getraenke")
+GONE = "Gelöschter User"
+
+STATUS_LABELS = {"open": "Offen", "closed": "Abgeschlossen"}
+PAY_LABELS = {"none": "Keine Striche", "open": "Offen", "paid": "Bezahlt"}
+REASON_TEXTS = {
+    "login": "Striche setzen können nur Angemeldete – melde dich zuerst an.",
+    "not_registered": "Striche setzen können nur Angemeldete dieses Events.",
+    "waitlist": "Du stehst auf der Warteliste – Striche setzen kannst du, sobald du nachrückst.",
+    "cancelled": "Du hast dich abgemeldet – Striche setzen können nur Angemeldete.",
+    "no_show": "Du bist als nicht erschienen eingetragen – Striche setzen können nur Angemeldete.",
+}
+CLOSED_TEXT = "Die Strichliste ist abgeschlossen – neue Striche und Zurücknehmen gehen nicht mehr."
+OFF_TEXT = "Bei diesem Event gibt es keine Strichliste."
+BUSY_TEXT = "Gerade ist viel los an der Strichliste – bitte gleich noch einmal tippen."
+NOT_HERE_TEXT = "Striche gibt es nur für Angemeldete dieses Events."
+
+
+class TallyError(Exception):
+    def __init__(self, status: int, detail: str):
+        super().__init__(detail)
+        self.status = status
+        self.detail = detail
+
+
+# ---------------------------------------------------------------- Grundlagen
+
+def guest_key(kind: str, ref: str) -> str:
+    return f"{kind}:{ref}"
+
+
+def split_key(key: str) -> tuple[str, str]:
+    kind, _, ref = str(key or "").partition(":")
+    if kind not in GUEST_KINDS or not ref or len(ref) > 120:
+        raise TallyError(400, "Unbekannter Gast.")
+    return kind, ref
+
+
+def _lock(db, event_id: str):
+    """Setzen, Zurücknehmen und Abschließen je Event nacheinander - nach dem Abschluss rutscht kein Strich durch."""
+    return mutation_lock(db, f"event_tally:{event_id}", wait_seconds=LOCK_WAIT)
+
+
+async def tally_doc(db, event_id: str) -> dict | None:
+    return await db.event_tallies.find_one({"event_id": event_id}, {"_id": 0})
+
+
+def is_enabled(doc: dict | None) -> bool:
+    return bool((doc or {}).get("enabled"))
+
+
+def is_closed(doc: dict | None) -> bool:
+    return bool((doc or {}).get("closed_at"))
+
+
+def _status(doc: dict | None) -> str:
+    return "closed" if is_closed(doc) else "open"
+
+
+def _normalized(text) -> str:
+    from services.event_lead import normalized
+
+    return normalized(text)
+
+
+def _dt(value) -> datetime | None:
+    if not value:
+        return None
+    if isinstance(value, datetime):
+        moment = value
+    else:
+        try:
+            moment = datetime.fromisoformat(str(value).replace("Z", "+00:00"))
+        except ValueError:
+            return None
+    return moment if moment.tzinfo else moment.replace(tzinfo=timezone.utc)
+
+
+def _clean_text(value, *, low: int, high: int, what: str) -> str:
+    text = " ".join(str(value or "").split())
+    if not low <= len(text) <= high:
+        raise TallyError(400, f"{what}: {low} bis {high} Zeichen.")
+    return text
+
+
+def _reason(value, *, required: bool) -> str:
+    text = " ".join(str(value or "").split())[:REASON_MAX]
+    if required and len(text) < 3:
+        raise TallyError(400, "Die Liste ist abgeschlossen – eine Korrektur braucht einen Grund (mindestens 3 Zeichen).")
+    return text
+
+
+def _price(value) -> int:
+    from services.pricing import PricingError, cents_from_amount
+
+    if value in (None, "") or isinstance(value, bool):
+        raise TallyError(400, "Bitte einen Preis angeben (0 geht auch).")
+    try:
+        cents = cents_from_amount(value)
+    except PricingError as exc:
+        raise TallyError(400, f"Preis: {exc}") from exc
+    if cents > PRICE_MAX_CENTS:
+        raise TallyError(400, "Preis: höchstens 100 € je Getränk.")
+    return cents
+
+
+def _tap(value) -> str:
+    """Die Kennung eines Tipps: von der Seite mitgegeben (ein Doppeltipp sendet dieselbe), sonst neu."""
+    if value in (None, ""):
+        return new_id()
+    text = str(value)
+    if not TAP_ID.match(text):
+        raise TallyError(400, "Ungültige Kennung des Tipps.")
+    return text
+
+
+def _drink_public(drink: dict) -> dict:
+    return {"id": drink["id"], "name": drink.get("name") or "", "price_cents": int(drink.get("price_cents") or 0)}
+
+
+def _active_drinks(doc: dict | None) -> list[dict]:
+    return [_drink_public(drink) for drink in (doc or {}).get("drinks") or [] if drink.get("active", True)]
+
+
+def _drink(doc: dict, drink_id: str, *, allow_inactive: bool = False) -> dict:
+    drink = next((row for row in doc.get("drinks") or [] if row.get("id") == drink_id), None)
+    if not drink or (not allow_inactive and not drink.get("active", True)):
+        raise TallyError(409, "Dieses Getränk steht nicht (mehr) auf der Liste – bitte neu laden.")
+    return drink
+
+
+def pay_state(total_cents: int, paid_cents: int) -> dict:
+    """Stand je Gast: „bezahlt“, sobald das Abgehakte die Summe deckt; ein Strich danach macht ihn wieder offen."""
+    total, paid = int(total_cents or 0), int(paid_cents or 0)
+    if total <= 0 and paid <= 0:
+        state = "none"
+    elif paid >= total:
+        state = "paid"
+    else:
+        state = "open"
+    return {"total_cents": total, "paid_cents": paid, "balance_cents": max(total - paid, 0),
+            "overpaid_cents": max(paid - total, 0), "pay_status": state, "pay_label": PAY_LABELS[state]}
+
+
+# ---------------------------------------------------------------- Zeitfenster
+
+def window(event: dict, now: datetime) -> tuple[str, str]:
+    """Ob Handy und Terminal gerade Striche nehmen: ``open``, ``before``, ``after`` oder ``none`` - mit einem Satz dazu.
+    Ohne lesbaren Beginn gibt es kein offenes Fenster (Nachprüfung F): die Verwaltung trägt weiter ein."""
+    from services.date_text import format_moment
+
+    start = _dt(event.get("start_date"))
+    if not start:
+        return "none", ("Die Strichliste öffnet erst, wenn das Event einen Beginn hat – am Handy und am Terminal geht noch nichts. "
+                        "Die Verwaltung trägt Striche ein.")
+    end = _dt(event.get("end_date")) or start
+    opens, closes = start - OPEN_BEFORE, max(end, start) + OPEN_AFTER
+    if now < opens:
+        return "before", f"Die Strichliste öffnet {format_moment(opens, now=now)} – zwei Stunden vor Beginn."
+    if now >= closes:
+        return "after", ("Die Strichliste ist am Handy und am Terminal zu – zwölf Stunden nach dem Ende. "
+                         "Korrekturen macht die Verwaltung.")
+    return "open", ""
+
+
+def _require_window(event: dict) -> None:
+    state, text = window(event, now_utc())
+    if state != "open":
+        raise TallyError(409, text)
+
+
+# ---------------------------------------------------------------- Gäste
+
+GUEST_FIELDS = {"_id": 0, "id": 1, "user_id": 1, "display_name": 1, "status": 1, "walk_in": 1, "anonymized_at": 1,
+                "companions": 1, "companions_anonymized_at": 1}
+# Was das Terminal für eine Begleitung kennt: ihre Kennung in der Anmeldung (``c:<Begleitung>``), nie das Konto.
+COMPANION_HANDLE_PREFIX = "c:"
+
+
+def _guest_of(registration: dict) -> dict | None:
+    """Der Gast einer Anmeldung: mit Konto ``user:``, an der Tür ohne Konto ``door:``. Gelöschte Konten nie."""
+    if not registration or registration.get("anonymized_at"):
+        return None
+    name = registration.get("display_name") or "Teilnehmer"
+    base = {"name": name, "registration_id": registration.get("id"), "handle": f"{HANDLE_PREFIX}{registration.get('id')}"}
+    # An der Tür (#2127) steht in ``user_id`` nur ein Platzhalter („walkin:…“) für den Index - kein Konto.
+    if registration.get("walk_in"):
+        return {"key": guest_key(GUEST_DOOR, registration["id"]), "kind": GUEST_DOOR, "user_id": None, **base}
+    if registration.get("user_id"):
+        return {"key": guest_key(GUEST_USER, registration["user_id"]), "kind": GUEST_USER, "user_id": registration["user_id"], **base}
+    return None
+
+
+def _companion_guest(registration: dict | None, companion_id: str) -> dict | None:
+    """Eine Begleitung (#2615) als eigener Gast: nur, solange sie in einer nicht gelöschten Anmeldung mit Namen steht.
+    Herausgenommen (abgesagt), mit der Anmeldung abgemeldet oder geschwärzt (Kontolöschung, Frist) gibt es sie nicht.
+    Nur der Name geht weiter - Mail-Adresse, Link und Konto der Begleitung bleiben in der Anmeldung."""
+    from services.event_companions import ANONYMOUS_NAME, companions_of
+
+    if not registration or registration.get("anonymized_at") or registration.get("companions_anonymized_at"):
+        return None
+    item = next((entry for entry in companions_of(registration) if entry.get("id") == companion_id), None)
+    name = " ".join(str((item or {}).get("name") or "").split())
+    if not item or not name or name == ANONYMOUS_NAME:
+        return None
+    owner = registration.get("display_name") or "Teilnehmer"
+    return {"key": guest_key(GUEST_COMPANION, companion_id), "kind": GUEST_COMPANION, "user_id": item.get("user_id") or None,
+            "name": name, "registration_id": registration.get("id"), "handle": f"{COMPANION_HANDLE_PREFIX}{companion_id}",
+            "tag": f"Begleitung von {owner}"}
+
+
+def _guest_for_key(registration: dict | None, key: str) -> dict | None:
+    """Der Gast zu einem Schlüssel - nur, wenn Schlüssel und Anmeldung zusammenpassen (sonst ``None``)."""
+    kind, ref = split_key(key)
+    if kind == GUEST_COMPANION:
+        return _companion_guest(registration, ref)
+    guest = _guest_of(registration) if registration else None
+    return guest if guest and guest["key"] == key else None
+
+
+async def _registration(db, event: dict, user_id: str) -> dict | None:
+    return await db.event_registrations.find_one({"event_id": event["id"], "user_id": user_id}, GUEST_FIELDS)
+
+
+async def _registration_for_key(db, event: dict, key: str) -> dict | None:
+    kind, ref = split_key(key)
+    if kind == GUEST_USER:
+        return await _registration(db, event, ref)
+    if kind == GUEST_DOOR:
+        return await db.event_registrations.find_one({"event_id": event["id"], "id": ref, "walk_in": True}, GUEST_FIELDS)
+    if kind == GUEST_COMPANION:
+        return await db.event_registrations.find_one({"event_id": event["id"], "companions.id": ref}, GUEST_FIELDS)
+    return None
+
+
+async def _with_tags(db, rows: list[dict]) -> list[dict]:
+    """Gleiche Namen unterscheidbar machen (Fabian, 29.11.): Anfangsbuchstabe des Nachnamens, sonst der Benutzername,
+    an der Tür „an der Tür“ - nie eine Mail-Adresse. Bleibt es gleich, zählt eine Nummer weiter."""
+    groups: dict[str, list[dict]] = {}
+    for row in rows:
+        groups.setdefault(_normalized(row["name"]), []).append(row)
+    twins = [row for group in groups.values() if len(group) > 1 for row in group]
+    ids = sorted({row["user_id"] for row in twins if row.get("user_id") and row["kind"] != GUEST_COMPANION})
+    users = {}
+    if ids:
+        users = {user["id"]: user for user in await db.users.find(
+            {"id": {"$in": ids}}, {"_id": 0, "id": 1, "username": 1, "last_name": 1}).to_list(len(ids))}
+    for row in twins:
+        if row["kind"] == GUEST_COMPANION:
+            continue
+        user = users.get(row.get("user_id") or "") or {}
+        last = str(user.get("last_name") or "").strip()
+        if row["kind"] == GUEST_DOOR:
+            row["tag"] = "an der Tür"
+        elif last:
+            row["tag"] = f"{last[0].upper()}."
+        elif user.get("username"):
+            row["tag"] = f"@{user['username']}"
+    still: dict[str, list[dict]] = {}
+    for row in twins:
+        still.setdefault(_normalized(f"{row['name']} {row.get('tag') or ''}"), []).append(row)
+    for group in still.values():
+        if len(group) > 1:
+            for number, row in enumerate(sorted(group, key=lambda item: item["key"]), 1):
+                row["tag"] = f"{row.get('tag') or ''} {number}".strip()
+    return rows
+
+
+async def guests(db, event: dict) -> list[dict]:
+    """Wer Striche bekommen kann: Angemeldete (angemeldet oder eingecheckt), mit Konto oder an der Tür, und ihre
+    Begleitpersonen mit Namen (#2615) - jede mit eigener Kachel und Liste, sie zahlen selbst. Nach Namen."""
+    from services.event_companions import companions_of
+
+    rows = await db.event_registrations.find(
+        {"event_id": event["id"], "status": {"$in": list(ELIGIBLE_STATUSES)}, "anonymized_at": None}, GUEST_FIELDS,
+    ).to_list(5000)
+    out = [guest for guest in (_guest_of(row) for row in rows) if guest]
+    out += [guest for row in rows for guest in (_companion_guest(row, item["id"]) for item in companions_of(row)) if guest]
+    out = await _with_tags(db, out)
+    return sorted(out, key=lambda guest: (_normalized(guest["name"]), guest.get("tag") or "", guest["key"]))
+
+
+async def _guest(db, event: dict, key: str) -> dict:
+    """Ein Gast, der gerade Striche bekommen kann - sonst 403 (nicht dabei, Warteliste, abgemeldet, Konto gelöscht)."""
+    registration = await _registration_for_key(db, event, key)
+    guest = _guest_for_key(registration, key) if registration and registration.get("status") in ELIGIBLE_STATUSES else None
+    if not guest:
+        raise TallyError(403, NOT_HERE_TEXT)
+    return guest
+
+
+async def _guest_by_handle(db, event: dict, handle: str) -> dict:
+    """Der Gast hinter der Kennung, die das Terminal kennt: ``r:<Anmeldung>`` oder ``c:<Begleitung>``."""
+    text = str(handle or "")
+    if not 2 < len(text) <= 140 or not text.startswith((HANDLE_PREFIX, COMPANION_HANDLE_PREFIX)):
+        raise TallyError(400, "Unbekannter Gast.")
+    if text.startswith(COMPANION_HANDLE_PREFIX):
+        companion_id = text[len(COMPANION_HANDLE_PREFIX):]
+        registration = await db.event_registrations.find_one({"event_id": event["id"], "companions.id": companion_id}, GUEST_FIELDS)
+        guest = _companion_guest(registration, companion_id) if registration and registration.get("status") in ELIGIBLE_STATUSES else None
+    else:
+        registration = await db.event_registrations.find_one({"event_id": event["id"], "id": text[len(HANDLE_PREFIX):]}, GUEST_FIELDS)
+        guest = _guest_of(registration) if registration and registration.get("status") in ELIGIBLE_STATUSES else None
+    if not guest:
+        raise TallyError(403, NOT_HERE_TEXT)
+    return guest
+
+
+async def eligibility(db, event: dict, user: dict | None) -> tuple[bool, str | None]:
+    if not user or not user.get("id"):
+        return False, "login"
+    registration = await _registration(db, event, user["id"])
+    status = (registration or {}).get("status")
+    if status in ELIGIBLE_STATUSES and not (registration or {}).get("walk_in") and not (registration or {}).get("anonymized_at"):
+        return True, None
+    if status in ("waitlist", "cancelled", "no_show"):
+        return False, status
+    return False, "not_registered"
+
+
+# ---------------------------------------------------------------- Summen
+
+async def _marks(db, event_id: str, *, keys: list[str] | None = None, active_only: bool = True) -> list[dict]:
+    query: dict = {"event_id": event_id}
+    if keys is not None:
+        query["guest_key"] = {"$in": keys}
+    if active_only:
+        query["revoked_at"] = None
+    return await db.event_tally_marks.find(query, {"_id": 0}).sort([("created_at", 1)]).to_list(50000)
+
+
+def _totals(marks: list[dict]) -> dict[str, dict]:
+    sums: dict[str, dict] = {}
+    for mark in marks:
+        entry = sums.setdefault(mark["guest_key"], {"total_cents": 0, "count": 0})
+        entry["total_cents"] += int(mark.get("price_cents") or 0)
+        entry["count"] += 1
+    return sums
+
+
+async def _payments(db, event_id: str, keys: list[str] | None = None) -> dict[str, dict]:
+    query: dict = {"event_id": event_id}
+    if keys is not None:
+        query["guest_key"] = {"$in": keys}
+    return {row["guest_key"]: row async for row in db.event_tally_payments.find(query, {"_id": 0})}
+
+
+async def _guest_total(db, event_id: str, key: str) -> int:
+    return _totals(await _marks(db, event_id, keys=[key])).get(key, {}).get("total_cents", 0)
+
+
+# ---------------------------------------------------------------- Ansichten
+
+def _mark_view(mark: dict, *, can_revoke: bool = False) -> dict:
+    return {"id": mark["id"], "drink_id": mark.get("drink_id"), "drink_name": mark.get("drink_name") or "",
+            "price_cents": int(mark.get("price_cents") or 0), "created_at": mark.get("created_at"),
+            "via": mark.get("created_via"), "via_label": VIA_LABELS.get(mark.get("created_via"), ""), "can_revoke": can_revoke}
+
+
+async def public_view(db, event: dict, user: dict | None) -> dict | None:
+    """Die Strichliste auf der Event-Seite: Getränke für alle, die eigene Liste mit Summe nur für die Person selbst.
+    ``None``, wenn das Event keine Strichliste hat - dann sieht die Seite aus wie vorher."""
+    doc = await tally_doc(db, event["id"])
+    if not is_enabled(doc):
+        return None
+    ok, reason = await eligibility(db, event, user)
+    status = _status(doc)
+    state, window_text = window(event, now_utc())
+    usable = ok and status == "open" and state == "open" and event.get("status") != "cancelled"
+    view = {"enabled": True, "status": status, "status_label": STATUS_LABELS[status], "drinks": _active_drinks(doc),
+            "window": state, "window_text": window_text, "can_mark": usable,
+            "reason": None if ok else reason, "reason_text": "" if ok else REASON_TEXTS.get(reason or "", ""), "guests": []}
+    if ok:
+        key = guest_key(GUEST_USER, user["id"])
+        marks = await _marks(db, event["id"], keys=[key])
+        payment = (await _payments(db, event["id"], [key])).get(key) or {}
+        total = sum(int(mark.get("price_cents") or 0) for mark in marks)
+        view["guests"] = [{
+            "key": key, "kind": GUEST_USER, "self": True, "name": "", "count": len(marks),
+            **pay_state(total, payment.get("paid_cents") or 0),
+            # Zurücknehmen am Handy nur, was die Person selbst am Handy gesetzt hat - nie Terminal oder Verwaltung.
+            "marks": [_mark_view(mark, can_revoke=usable and mark.get("created_via") == VIA_WEB) for mark in reversed(marks[-50:])],
+        }]
+    return view
+
+
+async def terminal_view(db, event: dict) -> dict:
+    """Für das Terminal vor Ort: Event, Stand, Getränke und Namen - keine Summen, keine Konten. Außerhalb des Zeitfensters
+    nur der Satz, wann es losgeht bzw. dass es vorbei ist."""
+    doc = await tally_doc(db, event["id"])
+    if not is_enabled(doc):
+        raise TallyError(409, OFF_TEXT)
+    status = _status(doc)
+    state, text = window(event, now_utc())
+    view = {"event": {"id": event["id"], "slug": event.get("slug"), "name": event.get("name") or ""},
+            "status": status, "status_label": STATUS_LABELS[status], "window": state, "window_text": text,
+            "drinks": [], "guests": []}
+    if state == "open" and status == "open":
+        view["drinks"] = _active_drinks(doc)
+        view["guests"] = [{"key": guest["handle"], "kind": guest["kind"], "name": guest["name"], "tag": guest.get("tag") or ""}
+                          for guest in await guests(db, event)]
+    return view
+
+
+def _undo_until(mark: dict) -> datetime | None:
+    created = _dt(mark.get("created_at"))
+    return created + timedelta(seconds=TERMINAL_UNDO_SECONDS) if created else None
+
+
+def _terminal_can_undo(mark: dict | None, link: dict, now: datetime) -> bool:
+    until = _undo_until(mark or {})
+    return bool(mark and not mark.get("revoked_at") and mark.get("created_via") == VIA_TERMINAL
+                and mark.get("device_id") == link["id"] and until and now < until)
+
+
+def _terminal_mark(mark: dict) -> dict:
+    return {"id": mark["id"], "drink_id": mark.get("drink_id"), "drink_name": mark.get("drink_name") or "",
+            "price_cents": int(mark.get("price_cents") or 0), "created_at": mark.get("created_at"),
+            "undo_until": (_undo_until(mark) or now_utc()).isoformat()}
+
+
+async def terminal_guest(db, event: dict, link: dict, handle: str) -> dict:
+    """Ein Gast am Terminal: nur der Name und - wenn dieses Terminal ihn vor weniger als zwei Minuten gesetzt hat - der
+    letzte Strich zum Zurücknehmen."""
+    doc = await tally_doc(db, event["id"])
+    if not is_enabled(doc):
+        raise TallyError(409, OFF_TEXT)
+    _require_window(event)
+    guest = await _guest_by_handle(db, event, handle)
+    last = await _last_active(db, event["id"], guest["key"])
+    undo = _terminal_mark(last) if _terminal_can_undo(last, link, now_utc()) and not is_closed(doc) else None
+    return {"key": guest["handle"], "name": guest["name"], "last_mark": undo}
+
+
+async def _last_active(db, event_id: str, key: str) -> dict | None:
+    rows = await db.event_tally_marks.find({"event_id": event_id, "guest_key": key, "revoked_at": None},
+                                           {"_id": 0}).sort([("created_at", -1)]).to_list(1)
+    return rows[0] if rows else None
+
+
+async def _names(db, ids) -> dict[str, str]:
+    wanted = sorted({value for value in ids if value})
+    if not wanted:
+        return {}
+    rows = await db.users.find({"id": {"$in": wanted}}, {"_id": 0, "id": 1, "display_name": 1, "username": 1, "anonymized_at": 1}).to_list(len(wanted))
+    return {row["id"]: (GONE if row.get("anonymized_at") else row.get("display_name") or row.get("username") or "") for row in rows}
+
+
+async def admin_view(db, event: dict, *, can_manage: bool = True) -> dict:
+    """Für die Verwaltung: Einstellung, Getränke, je Gast Summe und „bezahlt“, Gesamtsummen und die Terminals.
+    ``can_manage``: Turnierleitung (Getränke, Terminals, Korrekturen, Abschluss); Finanzen allein sieht und kassiert."""
+    view = await _admin_data(db, event)
+    state, window_text = window(event, now_utc())
+    view.update({"window": state, "window_text": window_text, "can_manage": can_manage,
+                 "terminals": await list_terminals(db, event) if can_manage else []})
+    return view
+
+
+async def _admin_data(db, event: dict) -> dict:
+    """Die Zahlen der Verwaltung ohne Anzeige-Texte - auch die Grundlage der CSV."""
+    doc = await tally_doc(db, event["id"]) or {}
+    marks = await _marks(db, event["id"])
+    revoked = _totals([mark for mark in await _marks(db, event["id"], active_only=False) if mark.get("revoked_at")])
+    sums = _totals(marks)
+    payments = await _payments(db, event["id"])
+    registered = {guest["key"]: guest for guest in await guests(db, event)}
+    # Auch wer inzwischen abgesagt hat, aber Striche hat, steht da - der Name aus dem letzten Strich.
+    names = {mark["guest_key"]: mark.get("guest_name") or "" for mark in marks}
+    keys = set(registered) | set(sums) | {key for key, row in payments.items() if row.get("paid_cents")}
+    people = await _names(db, [row.get("paid_by") for row in payments.values()] + [doc.get("closed_by")])
+    rows = []
+    for key in keys:
+        guest = registered.get(key)
+        payment = payments.get(key) or {}
+        total = sums.get(key, {})
+        kind = key.partition(":")[0]
+        rows.append({
+            "key": key, "kind": kind, "kind_label": GUEST_KIND_LABELS.get(kind, ""),
+            "name": (guest or {}).get("name") or names.get(key) or payment.get("guest_name") or "Teilnehmer",
+            "tag": (guest or {}).get("tag") or "", "registered": bool(guest), "count": total.get("count", 0),
+            "revoked_count": revoked.get(key, {}).get("count", 0),
+            **pay_state(total.get("total_cents", 0), payment.get("paid_cents") or 0),
+            "paid_at": payment.get("paid_at"), "paid_by_name": people.get(payment.get("paid_by") or "", ""),
+        })
+    rows.sort(key=lambda row: (_normalized(row["name"]), row["tag"], row["key"]))
+    counts: dict[str, int] = {}
+    for mark in marks:
+        counts[mark.get("drink_id")] = counts.get(mark.get("drink_id"), 0) + 1
+    drinks = [{**_drink_public(drink), "active": drink.get("active", True), "source": drink.get("source") or SOURCE_MANUAL,
+               "source_label": SOURCE_LABELS.get(drink.get("source") or SOURCE_MANUAL, ""), "product_id": drink.get("product_id"),
+               "product_ref": drink.get("product_ref") or "", "price_taken_at": drink.get("price_taken_at"),
+               "marks": counts.get(drink["id"], 0)} for drink in doc.get("drinks") or []]
+    total_cents = sum(row["total_cents"] for row in rows)
+    paid_cents = sum(min(row["paid_cents"], row["total_cents"]) for row in rows)
+    status = _status(doc)
+    return {
+        "enabled": is_enabled(doc), "status": status, "status_label": STATUS_LABELS[status],
+        "closed_at": doc.get("closed_at"), "closed_by_name": people.get(doc.get("closed_by") or "", ""),
+        "drinks": drinks, "guests": rows,
+        "totals": {"total_cents": total_cents, "paid_cents": paid_cents, "open_cents": max(total_cents - paid_cents, 0),
+                   "marks": len(marks), "guests": len([row for row in rows if row["count"]]),
+                   "open_guests": len([row for row in rows if row["pay_status"] == "open"])},
+    }
+
+
+async def tally_overview(db) -> list[dict]:
+    """Alle Events mit eingeschalteter Strichliste - für die Kasse (Finanzen), neueste zuerst, mit Summen."""
+    docs = await db.event_tallies.find({"enabled": True}, {"_id": 0, "event_id": 1, "closed_at": 1}).to_list(500)
+    ids = [doc["event_id"] for doc in docs]
+    if not ids:
+        return []
+    events = {row["id"]: row for row in await db.events.find(
+        {"id": {"$in": ids}}, {"_id": 0, "id": 1, "name": 1, "slug": 1, "start_date": 1, "status": 1}).to_list(len(ids))}
+    marks = await db.event_tally_marks.find({"event_id": {"$in": ids}, "revoked_at": None},
+                                            {"_id": 0, "event_id": 1, "guest_key": 1, "price_cents": 1}).to_list(200000)
+    payments = await db.event_tally_payments.find({"event_id": {"$in": ids}}, {"_id": 0, "event_id": 1, "guest_key": 1, "paid_cents": 1}).to_list(50000)
+    out = []
+    for doc in docs:
+        event = events.get(doc["event_id"])
+        if not event:
+            continue
+        own = [mark for mark in marks if mark["event_id"] == event["id"]]
+        sums = _totals(own)
+        paid = {row["guest_key"]: int(row.get("paid_cents") or 0) for row in payments if row["event_id"] == event["id"]}
+        total = sum(entry["total_cents"] for entry in sums.values())
+        collected = sum(min(paid.get(key, 0), entry["total_cents"]) for key, entry in sums.items())
+        out.append({**event, "closed": bool(doc.get("closed_at")), "total_cents": total, "paid_cents": collected,
+                    "open_cents": max(total - collected, 0), "marks": len(own)})
+    return sorted(out, key=lambda row: row.get("start_date") or "", reverse=True)
+
+
+async def admin_guest_marks(db, event: dict, key: str) -> dict:
+    """Alle Striche eines Gasts mit Protokoll: wer wann über welchen Weg gesetzt und zurückgenommen hat."""
+    split_key(key)
+    rows = await _marks(db, event["id"], keys=[key], active_only=False)
+    people = await _names(db, [row.get("created_by") for row in rows] + [row.get("revoked_by") for row in rows])
+    doc = await tally_doc(db, event["id"])
+    marks = []
+    for row in reversed(rows):
+        marks.append({
+            **_mark_view(row, can_revoke=not row.get("revoked_at")),
+            "created_by_name": people.get(row.get("created_by") or "", ""), "device_label": row.get("device_label") or "",
+            "note": row.get("note") or "", "after_close": bool(row.get("after_close")),
+            "revoked_at": row.get("revoked_at"), "revoked_via_label": VIA_LABELS.get(row.get("revoked_via"), ""),
+            "revoked_by_name": people.get(row.get("revoked_by") or "", ""), "revoked_device_label": row.get("revoked_device_label") or "",
+            "revoke_reason": row.get("revoke_reason") or "",
+        })
+    active = [row for row in rows if not row.get("revoked_at")]
+    payment = (await _payments(db, event["id"], [key])).get(key) or {}
+    name = next((row.get("guest_name") for row in reversed(rows) if row.get("guest_name")), "") or payment.get("guest_name") or ""
+    if not name:
+        guest = _guest_for_key(await _registration_for_key(db, event, key), key)
+        name = (guest or {}).get("name") or "Teilnehmer"
+    return {"key": key, "name": name, "closed": is_closed(doc), "marks": marks, "count": len(active),
+            "revoked_count": len(rows) - len(active),
+            **pay_state(sum(int(row.get("price_cents") or 0) for row in active), payment.get("paid_cents") or 0)}
+
+
+# ---------------------------------------------------------------- Striche
+
+async def _audit(db, action: str, actor_id: str | None, event: dict, data: dict) -> None:
+    await db.audit_logs.insert_one({"id": new_id(), "action": action, "actor_id": actor_id, "target_id": event["id"],
+                                    "data": data, "created_at": now_utc().isoformat()})
+
+
+async def _add_mark(db, event: dict, guest: dict, drink_id: str, *, tap_id, via: str, actor_id: str | None,
+                    device: dict | None = None, reason=None, admin: bool = False) -> tuple[dict, bool]:
+    """Einen Strich setzen. Gibt (Strich, schon da) zurück - ``schon da``, wenn derselbe Tipp schon angekommen ist.
+    Ob die Verwaltung einen Grund braucht, entscheidet der Stand unter der Sperre."""
+    if event.get("status") == "cancelled" and not admin:
+        raise TallyError(409, "Das Event ist abgesagt – Striche gehen nicht mehr.")
+    tap = _tap(tap_id)
+    try:
+        async with _lock(db, event["id"]):
+            doc = await tally_doc(db, event["id"])
+            if not is_enabled(doc):
+                raise TallyError(409, OFF_TEXT)
+            closed = is_closed(doc)
+            if closed and not admin:
+                raise TallyError(409, CLOSED_TEXT)
+            note = _reason(reason, required=closed) if admin else ""
+            existing = await db.event_tally_marks.find_one({"event_id": event["id"], "tap_id": tap}, {"_id": 0})
+            if existing:
+                if existing.get("guest_key") != guest["key"] or existing.get("drink_id") != drink_id:
+                    raise TallyError(409, "Dieser Tipp ist schon für etwas anderes angekommen – bitte neu laden.")
+                return existing, True
+            drink = _drink(doc, drink_id, allow_inactive=admin)
+            if await db.event_tally_marks.count_documents({"event_id": event["id"], "guest_key": guest["key"], "revoked_at": None}) >= MARKS_PER_GUEST:
+                raise TallyError(409, f"Mehr als {MARKS_PER_GUEST} Striche je Person gehen nicht – bitte bei der Verwaltung melden.")
+            now = now_utc().isoformat()
+            mark = {
+                "id": new_id(), "event_id": event["id"], "guest_key": guest["key"], "guest_kind": guest["kind"],
+                "user_id": guest.get("user_id"), "guest_name": guest.get("name") or "", "registration_id": guest.get("registration_id"),
+                "drink_id": drink["id"], "drink_name": drink.get("name") or "", "price_cents": int(drink.get("price_cents") or 0),
+                "product_id": drink.get("product_id"), "source": drink.get("source") or SOURCE_MANUAL,
+                "tap_id": tap, "created_at": now, "created_via": via, "created_by": actor_id,
+                "device_id": (device or {}).get("id"), "device_label": (device or {}).get("note") or "",
+                "note": note, "after_close": closed,
+                "revoked_at": None, "revoked_by": None, "revoked_via": None, "revoked_device_id": None,
+                "revoked_device_label": "", "revoke_reason": "",
+            }
+            try:
+                await db.event_tally_marks.insert_one(dict(mark))
+            except DuplicateKeyError:
+                # Derselbe Tipp kam zweimal gleichzeitig an (zwei Prozesse) - der erste zählt.
+                logger.info("Event %s: Tipp doppelt angekommen", log_safe(event["id"]))
+                return (await db.event_tally_marks.find_one({"event_id": event["id"], "tap_id": tap}, {"_id": 0})) or mark, True
+    except MutationLockBusy as exc:
+        raise TallyError(409, BUSY_TEXT) from exc
+    if admin:
+        await _audit(db, "event.tally.mark_add", actor_id, event,
+                     {"mark_id": mark["id"], "guest_key": guest["key"], "drink": mark["drink_name"], "cents": mark["price_cents"],
+                      "after_close": closed, "reason": note})
+    return mark, False
+
+
+async def _revoke(db, event: dict, mark_id: str, *, via: str, actor_id: str | None, check, device: dict | None = None,
+                  reason=None, admin: bool = False) -> dict:
+    try:
+        async with _lock(db, event["id"]):
+            doc = await tally_doc(db, event["id"])
+            mark = await db.event_tally_marks.find_one({"id": mark_id, "event_id": event["id"]}, {"_id": 0})
+            if not mark:
+                raise TallyError(404, "Diesen Strich gibt es nicht.")
+            await check(mark)
+            if mark.get("revoked_at"):
+                return mark
+            closed = is_closed(doc)
+            if closed and not admin:
+                raise TallyError(409, CLOSED_TEXT)
+            text = _reason(reason, required=closed) if admin else ""
+            fields = {"revoked_at": now_utc().isoformat(), "revoked_by": actor_id, "revoked_via": via,
+                      "revoked_device_id": (device or {}).get("id"), "revoked_device_label": (device or {}).get("note") or "",
+                      "revoke_reason": text}
+            await db.event_tally_marks.update_one({"id": mark_id, "revoked_at": None}, {"$set": fields})
+            mark.update(fields)
+    except MutationLockBusy as exc:
+        raise TallyError(409, BUSY_TEXT) from exc
+    if admin:
+        await _audit(db, "event.tally.mark_revoke", actor_id, event,
+                     {"mark_id": mark_id, "guest_key": mark.get("guest_key"), "cents": mark.get("price_cents"),
+                      "after_close": closed, "reason": text})
+    return mark
+
+
+async def mark_self(db, event: dict, user: dict, drink_id: str, tap_id, key: str | None = None) -> dict:
+    """Am Handy: einen Strich für sich selbst setzen - im Zeitfenster des Events. Begleitpersonen (#2615) folgen."""
+    own = guest_key(GUEST_USER, user["id"])
+    if key not in (None, "", own):
+        raise TallyError(403, "Striche setzt du hier nur für dich selbst.")
+    ok, reason = await eligibility(db, event, user)
+    if not ok:
+        raise TallyError(403, REASON_TEXTS.get(reason or "", REASON_TEXTS["not_registered"]))
+    _require_window(event)
+    guest = await _guest(db, event, own)
+    mark, again = await _add_mark(db, event, guest, drink_id, tap_id=tap_id, via=VIA_WEB, actor_id=user["id"])
+    return {"mark": _mark_view(mark, can_revoke=mark.get("created_via") == VIA_WEB), "duplicate": again,
+            "tally": await public_view(db, event, user)}
+
+
+async def revoke_self(db, event: dict, user: dict, mark_id: str) -> dict:
+    """Am Handy: einen eigenen, am Handy gesetzten Strich zurücknehmen - im Zeitfenster, bis die Liste zu ist.
+    Striche vom Terminal und Korrekturen der Verwaltung nimmt nur die Verwaltung zurück."""
+    async def check(mark):
+        if mark.get("user_id") != user["id"] or mark.get("guest_kind") != GUEST_USER:
+            raise TallyError(403, "Zurücknehmen kannst du nur deine eigenen Striche.")
+        if mark.get("created_via") != VIA_WEB:
+            raise TallyError(403, "Diesen Strich hast du nicht am Handy gesetzt – zurücknehmen kann ihn nur die Verwaltung.")
+
+    _require_window(event)
+    await _revoke(db, event, mark_id, via=VIA_WEB, actor_id=user["id"], check=check)
+    return {"ok": True, "tally": await public_view(db, event, user)}
+
+
+async def mark_terminal(db, event: dict, link: dict, handle: str, drink_id: str, tap_id) -> dict:
+    """Am Terminal: Name antippen, Getränk wählen. Nur diese Antwort nennt kurz die Summe dieses Gasts."""
+    _require_window(event)
+    guest = await _guest_by_handle(db, event, handle)
+    mark, again = await _add_mark(db, event, guest, drink_id, tap_id=tap_id, via=VIA_TERMINAL, actor_id=None, device=link)
+    return {"mark": _terminal_mark(mark), "duplicate": again, "guest": {"key": guest["handle"], "name": guest["name"]},
+            "total_cents": await _guest_total(db, event["id"], guest["key"])}
+
+
+async def revoke_terminal(db, event: dict, link: dict, mark_id: str) -> dict:
+    """Am Terminal: nur Striche dieses Terminals und nur zwei Minuten nach dem Setzen. Keine Summe in der Antwort."""
+    async def check(mark):
+        if mark.get("device_id") != link["id"] or mark.get("created_via") != VIA_TERMINAL:
+            raise TallyError(403, "Zurücknehmen geht hier nur für Striche, die an diesem Terminal gesetzt wurden.")
+        if mark.get("revoked_at"):
+            return
+        if not _terminal_can_undo(mark, link, now_utc()):
+            raise TallyError(409, "Am Terminal geht Zurücknehmen nur gleich nach dem Tippen – jetzt am Handy oder bei der Verwaltung.")
+
+    _require_window(event)
+    await _revoke(db, event, mark_id, via=VIA_TERMINAL, actor_id=None, check=check, device=link)
+    return {"ok": True}
+
+
+async def admin_add_mark(db, event: dict, me: dict, key: str, drink_id: str, reason: str = "", tap_id=None) -> dict:
+    """Korrektur der Verwaltung: einen Strich nachtragen - jederzeit, nach dem Abschluss nur mit Grund."""
+    guest = _guest_for_key(await _registration_for_key(db, event, key), key)
+    if not guest:
+        raise TallyError(404, "Diese Person ist bei diesem Event nicht (mehr) angemeldet.")
+    await _add_mark(db, event, guest, drink_id, tap_id=tap_id, via=VIA_ADMIN, actor_id=me["id"], reason=reason, admin=True)
+    return await admin_guest_marks(db, event, key)
+
+
+async def admin_revoke_mark(db, event: dict, me: dict, mark_id: str, reason: str = "") -> dict:
+    async def check(_mark):
+        return None
+
+    mark = await _revoke(db, event, mark_id, via=VIA_ADMIN, actor_id=me["id"], check=check, reason=reason, admin=True)
+    return await admin_guest_marks(db, event, mark["guest_key"])
+
+
+# ---------------------------------------------------------------- Bezahlt
+
+async def set_paid(db, event: dict, me: dict, key: str, *, paid: bool, amount_cents: int | None = None) -> dict:
+    """„bezahlt“ abhaken: festgehalten wird der Betrag, den die Verwaltung gesehen und kassiert hat (``amount_cents``).
+    Kommt danach ein Strich dazu, ist der Gast wieder offen - mit dem Rest. Abhaken zurücknehmen setzt auf 0.
+    Nur für Gäste, die es bei diesem Event gibt (Anmeldung oder Striche)."""
+    kind, ref = split_key(key)
+    # Schlüssel und Anmeldung müssen zusammenpassen wie in ``_guest`` (Nachprüfung B): „user:walkin:…“ ist kein Gast, eine
+    # Begleitung einer fremden Anmeldung auch nicht.
+    guest = _guest_for_key(await _registration_for_key(db, event, key), key)
+    if not guest and not await db.event_tally_marks.count_documents({"event_id": event["id"], "guest_key": key}):
+        raise TallyError(404, "Diesen Gast gibt es bei diesem Event nicht.")
+    total = await _guest_total(db, event["id"], key)
+    now = now_utc().isoformat()
+    existing = (await _payments(db, event["id"], [key])).get(key) or {}
+    if paid:
+        cents = total if amount_cents is None else int(amount_cents)
+        if cents <= 0:
+            raise TallyError(400, "Ohne Striche gibt es nichts zu bezahlen.")
+        if cents > PRICE_MAX_CENTS * MARKS_PER_GUEST:
+            raise TallyError(400, "Der Betrag ist unrealistisch hoch.")
+        fields = {"paid_cents": cents, "paid_at": now, "paid_by": me["id"]}
+    else:
+        fields = {"paid_cents": 0, "paid_at": None, "paid_by": None, "unpaid_at": now, "unpaid_by": me["id"]}
+    name = (guest or {}).get("name") or ""
+    user_id = ref if kind == GUEST_USER else (guest or {}).get("user_id") if kind == GUEST_COMPANION else None
+    await db.event_tally_payments.update_one(
+        {"event_id": event["id"], "guest_key": key},
+        {"$set": {**fields, "guest_kind": kind, "user_id": user_id or existing.get("user_id"),
+                  "registration_id": (guest or {}).get("registration_id") or existing.get("registration_id"),
+                  "guest_name": name or existing.get("guest_name") or "", "updated_at": now},
+         "$setOnInsert": {"id": new_id(), "created_at": now}},
+        upsert=True,
+    )
+    await _audit(db, "event.tally.paid" if paid else "event.tally.unpaid", me["id"], event,
+                 {"guest_key": key, "cents": fields["paid_cents"], "total_cents": total})
+    return await admin_guest_marks(db, event, key)
+
+
+# ---------------------------------------------------------------- Verwaltung
+
+async def _store(db, event: dict, updates: dict, me: dict) -> dict:
+    now = now_utc().isoformat()
+    await db.event_tallies.update_one(
+        {"event_id": event["id"]},
+        {"$set": {**updates, "updated_at": now, "updated_by": me["id"]},
+         "$setOnInsert": {"id": new_id(), "event_id": event["id"], "created_at": now}},
+        upsert=True,
+    )
+    return await tally_doc(db, event["id"]) or {}
+
+
+async def set_enabled(db, event: dict, me: dict, enabled: bool) -> dict:
+    """An/aus je Event. Aus heißt: die Seite zeigt nichts mehr, Striche und Zahlungen bleiben gespeichert."""
+    doc = await tally_doc(db, event["id"]) or {}
+    if is_enabled(doc) != bool(enabled):
+        doc = await _store(db, event, {"enabled": bool(enabled), "drinks": doc.get("drinks") or []}, me)
+        await _audit(db, "event.tally.enable" if enabled else "event.tally.disable", me["id"], event, {})
+    return await admin_view(db, event)
+
+
+def _drink_category(categories: list[dict]) -> dict | None:
+    return next((row for row in categories or [] if _normalized(row.get("label")) in DRINK_CATEGORY_NAMES), None)
+
+
+async def _categories(client) -> list[dict]:
+    """Die Produkt-Kategorien - scheitert die Abfrage, egal wie (Modul aus, kein Recht, gestört), gibt es keine: dann
+    gelten die Waren (Nachprüfung C)."""
+    from services.dolibarr_client import DolibarrError
+
+    try:
+        return await client.categories("product")
+    except DolibarrError as exc:
+        logger.info("Strichliste: Produkt-Kategorien nicht lesbar (%s) - Auswahl aus den Waren", log_safe(exc.kind))
+        return []
+
+
+async def _catalog(client) -> dict:
+    """Kategorie „Getränke“ und Waren gleichzeitig holen: gibt es die Kategorie, gelten nur deren Artikel. Bricht eine
+    Abfrage ab (Fehler, Zeitgrenze), wird die andere beendet - es läuft nichts im Hintergrund weiter."""
+    tasks = [asyncio.create_task(_categories(client)), asyncio.create_task(client.products(mode=1, max_rows=PRODUCT_MAX))]
+    try:
+        # Der erste Fehler entscheidet sofort - nicht erst, wenn die langsamere Abfrage fertig ist.
+        await asyncio.wait(tasks, return_when=asyncio.FIRST_EXCEPTION)
+        for task in tasks:
+            if task.done() and not task.cancelled() and task.exception() is not None:
+                raise task.exception()
+        found = tasks[0].result()
+        goods, complete = tasks[1].result()
+    finally:
+        for task in tasks:
+            if not task.done():
+                task.cancel()
+    category = _drink_category(found)
+    if category:
+        rows, complete = await client.products(category=int(category["id"]), max_rows=PRODUCT_MAX)
+        return {"rows": rows, "complete": complete, "source": "category", "category_label": str(category.get("label") or "Getränke")}
+    return {"rows": goods, "complete": complete, "source": "goods", "category_label": ""}
+
+
+async def _checked_product(client, product_id: int) -> dict:
+    """Ein Produkt für die Liste (Nachprüfung D): gibt es die Kategorie „Getränke“, nur ein Artikel daraus; sonst nur eine
+    Ware - nie eine Leistung wie ein Mitgliedsbeitrag."""
+    row = await client.product(int(product_id))
+    category = _drink_category(await _categories(client))
+    if category:
+        rows, _complete = await client.products(category=int(category["id"]), max_rows=PRODUCT_MAX)
+        if int(product_id) not in {int(item.get("id") or 0) for item in rows}:
+            raise TallyError(400, "Dieses Produkt steht in Dolibarr nicht in der Kategorie „Getränke“.")
+    elif str(row.get("fk_product_type", row.get("type", 0))) == "1":
+        raise TallyError(400, "Das ist eine Leistung, kein Getränk – in Dolibarr eine Kategorie „Getränke“ anlegen und es dort hineinlegen.")
+    return row
+
+
+async def dolibarr_products(db) -> dict:
+    """Die Getränke zur Auswahl aus Dolibarr - Name und Bruttopreis wie bei den Event-Preisen. Nur die Kategorie
+    „Getränke“, sonst alle verkäuflichen Waren; nie der ganze Katalog an Leistungen."""
+    from services.dolibarr_billing import service_view
+    from services.dolibarr_client import DolibarrClient, DolibarrError, load_settings
+
+    settings = await load_settings(db)
+    if settings.get("mode") == "off":
+        return {"available": False, "reason": "not_connected",
+                "reason_text": "Dolibarr ist nicht eingerichtet – Getränke gehen dann nur als eigener Eintrag mit Name und Preis.",
+                "products": []}
+    try:
+        catalog = await asyncio.wait_for(_catalog(DolibarrClient(settings)), timeout=PRODUCT_WAIT_SECONDS)
+    except asyncio.TimeoutError:
+        return {"available": False, "reason": "timeout",
+                "reason_text": "Dolibarr antwortet gerade zu langsam. Später noch einmal laden oder das Getränk als eigenen Eintrag anlegen.",
+                "products": []}
+    except DolibarrError as exc:
+        return {"available": False, "reason": exc.kind,
+                "reason_text": f"Dolibarr ist gerade nicht erreichbar ({exc.text}). Getränke gehen dann nur als eigener Eintrag.",
+                "products": []}
+    seen: set[int] = set()
+    products = []
+    for row in catalog["rows"]:
+        view = service_view(row)
+        if not view or view["id"] in seen:
+            continue
+        seen.add(view["id"])
+        products.append({"id": view["id"], "ref": view["ref"], "label": view["label"], "amount_cents": view["amount_cents"],
+                         "tax_rate": view["tax_rate"], "kind": "service" if str(row.get("fk_product_type", row.get("type", 0))) == "1" else "product"})
+    products.sort(key=lambda item: (_normalized(item["label"]), item["id"]))
+    return {"available": True, "source": catalog["source"], "category_label": catalog["category_label"],
+            "complete": catalog["complete"], "limit": PRODUCT_MAX, "products": products}
+
+
+async def _dolibarr_product(db, product_id: int) -> dict:
+    """Ein Produkt für die Liste: eine Ware, oder ein Artikel der Kategorie „Getränke“ - nie eine beliebige Leistung."""
+    from services.dolibarr_billing import service_view
+    from services.dolibarr_client import DolibarrClient, DolibarrError, load_settings
+
+    settings = await load_settings(db)
+    if settings.get("mode") == "off":
+        raise TallyError(409, "Dolibarr ist nicht eingerichtet – bitte das Getränk als eigenen Eintrag anlegen.")
+    try:
+        # Unter derselben Zeitgrenze wie die Auswahl - auch das einzelne Produkt wartet nie länger.
+        row = await asyncio.wait_for(_checked_product(DolibarrClient(settings), product_id), timeout=PRODUCT_WAIT_SECONDS)
+    except asyncio.TimeoutError as exc:
+        raise TallyError(504, "Dolibarr antwortet gerade zu langsam – bitte später noch einmal.") from exc
+    except DolibarrError as exc:
+        if exc.kind == "not_found":
+            raise TallyError(404, "Dieses Produkt gibt es in Dolibarr nicht.") from exc
+        raise TallyError(502, f"Dolibarr ist gerade nicht erreichbar ({exc.text}).") from exc
+    view = service_view(row)
+    if not view:
+        raise TallyError(409, "Dieses Produkt ist in Dolibarr nicht verkaufbar.")
+    if view["amount_cents"] > PRICE_MAX_CENTS:
+        raise TallyError(400, "Preis: höchstens 100 € je Getränk.")
+    return view
+
+
+async def add_drink(db, event: dict, me: dict, raw: dict) -> dict:
+    """Ein Getränk aufnehmen: aus Dolibarr (``product_id``) mit Momentaufnahme von Name und Preis, sonst von Hand."""
+    doc = await tally_doc(db, event["id"]) or {}
+    drinks = list(doc.get("drinks") or [])
+    if len(drinks) >= DRINK_LIMIT:
+        raise TallyError(409, f"Höchstens {DRINK_LIMIT} Getränke je Event.")
+    now = now_utc().isoformat()
+    if raw.get("product_id") not in (None, ""):
+        try:
+            product_id = int(raw["product_id"])
+        except (TypeError, ValueError) as exc:
+            raise TallyError(400, "Ungültige Produktnummer.") from exc
+        if any(drink.get("product_id") == product_id for drink in drinks):
+            raise TallyError(409, "Dieses Produkt steht schon auf der Liste.")
+        view = await _dolibarr_product(db, product_id)
+        drink = {"name": view["label"][:NAME_MAX], "price_cents": view["amount_cents"], "source": SOURCE_DOLIBARR,
+                 "product_id": view["id"], "product_ref": view["ref"], "tax_rate": view["tax_rate"]}
+    else:
+        drink = {"name": _clean_text(raw.get("name"), low=NAME_MIN, high=NAME_MAX, what="Name"), "price_cents": _price(raw.get("price")),
+                 "source": SOURCE_MANUAL, "product_id": None, "product_ref": "", "tax_rate": None}
+    if any(_normalized(row.get("name")) == _normalized(drink["name"]) for row in drinks):
+        raise TallyError(409, f"„{drink['name']}“ steht schon auf der Liste.")
+    drink.update({"id": new_id(), "active": True, "added_at": now, "added_by": me["id"], "price_taken_at": now})
+    drinks.append(drink)
+    await _store(db, event, {"drinks": drinks, "enabled": is_enabled(doc)}, me)
+    await _audit(db, "event.tally.drink_add", me["id"], event,
+                 {"drink_id": drink["id"], "name": drink["name"], "cents": drink["price_cents"], "source": drink["source"]})
+    return await admin_view(db, event)
+
+
+async def update_drink(db, event: dict, me: dict, drink_id: str, raw: dict) -> dict:
+    """Aktiv/inaktiv, den Preis bewusst aus Dolibarr neu übernehmen (``refresh``) oder - bei eigenen Einträgen - Name
+    und Preis ändern. Gesetzte Striche behalten immer ihren Preis."""
+    doc = await tally_doc(db, event["id"]) or {}
+    drinks = [dict(row) for row in doc.get("drinks") or []]
+    drink = next((row for row in drinks if row.get("id") == drink_id), None)
+    if not drink:
+        raise TallyError(404, "Dieses Getränk gibt es auf der Liste nicht.")
+    before = {"name": drink.get("name"), "cents": drink.get("price_cents"), "active": drink.get("active", True)}
+    now = now_utc().isoformat()
+    if "active" in raw and raw["active"] is not None:
+        drink["active"] = bool(raw["active"])
+    if raw.get("refresh"):
+        if drink.get("source") != SOURCE_DOLIBARR or not drink.get("product_id"):
+            raise TallyError(409, "Nur Getränke aus Dolibarr lassen sich aus Dolibarr neu übernehmen.")
+        view = await _dolibarr_product(db, drink["product_id"])
+        drink.update({"name": view["label"][:NAME_MAX], "price_cents": view["amount_cents"], "product_ref": view["ref"],
+                      "tax_rate": view["tax_rate"], "price_taken_at": now})
+    if drink.get("source") == SOURCE_MANUAL:
+        if raw.get("name") is not None:
+            drink["name"] = _clean_text(raw.get("name"), low=NAME_MIN, high=NAME_MAX, what="Name")
+        if raw.get("price") is not None:
+            drink["price_cents"] = _price(raw.get("price"))
+            drink["price_taken_at"] = now
+    elif raw.get("name") is not None or raw.get("price") is not None:
+        raise TallyError(409, "Name und Preis kommen bei diesem Getränk aus Dolibarr – „Aus Dolibarr neu übernehmen“ nutzen.")
+    if any(row["id"] != drink["id"] and _normalized(row.get("name")) == _normalized(drink["name"]) for row in drinks):
+        raise TallyError(409, f"„{drink['name']}“ steht schon auf der Liste.")
+    drinks = [drink if row["id"] == drink["id"] else row for row in drinks]
+    await _store(db, event, {"drinks": drinks, "enabled": is_enabled(doc)}, me)
+    after = {"name": drink.get("name"), "cents": drink.get("price_cents"), "active": drink.get("active", True)}
+    if after != before:
+        await _audit(db, "event.tally.drink_update", me["id"], event, {"drink_id": drink_id, "before": before, "after": after})
+    return await admin_view(db, event)
+
+
+async def remove_drink(db, event: dict, me: dict, drink_id: str) -> dict:
+    doc = await tally_doc(db, event["id"]) or {}
+    drinks = list(doc.get("drinks") or [])
+    drink = next((row for row in drinks if row.get("id") == drink_id), None)
+    if not drink:
+        raise TallyError(404, "Dieses Getränk gibt es auf der Liste nicht.")
+    if await db.event_tally_marks.count_documents({"event_id": event["id"], "drink_id": drink_id}):
+        raise TallyError(409, "Für dieses Getränk gibt es schon Striche – es lässt sich nur noch deaktivieren.")
+    await _store(db, event, {"drinks": [row for row in drinks if row.get("id") != drink_id], "enabled": is_enabled(doc)}, me)
+    await _audit(db, "event.tally.drink_remove", me["id"], event, {"drink_id": drink_id, "name": drink.get("name")})
+    return await admin_view(db, event)
+
+
+async def close(db, event: dict, me: dict) -> dict:
+    """Abschließen: unter derselben Sperre wie die Striche - danach kommt keiner mehr durch, Zurücknehmen auch nicht.
+    Alle Terminal-Links des Events werden dabei widerrufen (Fabian, 30.11.) - jeder mit Protokoll."""
+    try:
+        async with _lock(db, event["id"]):
+            doc = await tally_doc(db, event["id"])
+            if not is_enabled(doc):
+                raise TallyError(409, OFF_TEXT)
+            if not is_closed(doc):
+                await _store(db, event, {"closed_at": now_utc().isoformat(), "closed_by": me["id"]}, me)
+                revoked = await _revoke_all_terminals(db, event, me)
+                await _audit(db, "event.tally.close", me["id"], event, {"terminals_revoked": revoked})
+    except MutationLockBusy as exc:
+        raise TallyError(409, "Gerade wird getippt – bitte gleich noch einmal abschließen.") from exc
+    return await admin_view(db, event)
+
+
+async def _revoke_all_terminals(db, event: dict, me: dict) -> int:
+    now = now_utc().isoformat()
+    links = await list_terminals(db, event)
+    for link in links:
+        await db.access_links.update_one({"id": link["id"], "is_active": {"$ne": False}},
+                                         {"$set": {"is_active": False, "revoked_at": now, "revoked_by": me["id"], "updated_at": now,
+                                                   "revoke_reason": "tally_closed"}})
+        await _audit(db, "event.tally.terminal_revoke", me["id"], event, {"access_link_id": link["id"], "reason": "abgeschlossen"})
+    return len(links)
+
+
+async def reopen(db, event: dict, me: dict) -> dict:
+    """Versehentlich abgeschlossen: wieder öffnen, mit Protokoll. Terminal-Links kommen dabei nicht zurück - bei Bedarf
+    legt die Verwaltung einen neuen an."""
+    doc = await tally_doc(db, event["id"])
+    if is_closed(doc):
+        await _store(db, event, {"closed_at": None, "closed_by": None}, me)
+        await _audit(db, "event.tally.reopen", me["id"], event, {})
+    return await admin_view(db, event)
+
+
+# ---------------------------------------------------------------- Terminals
+
+def terminal_path(event_id: str, token: str) -> str:
+    from urllib.parse import urlencode
+
+    return f"/display/event/{event_id}/strichliste?{urlencode({'key': token})}"
+
+
+def _terminal_view(link: dict) -> dict:
+    return {"id": link["id"], "label": link.get("note") or "Terminal", "created_at": link.get("created_at"),
+            "last_used_at": link.get("last_used_at")}
+
+
+async def list_terminals(db, event: dict) -> list[dict]:
+    rows = await db.access_links.find(
+        {"target_type": "event", "target_id": event["id"], "grants": TERMINAL_GRANT, "is_active": {"$ne": False}},
+        {"_id": 0, "token_hash": 0},
+    ).sort([("created_at", 1)]).to_list(TERMINAL_LIMIT * 2)
+    return [_terminal_view(row) for row in rows]
+
+
+async def create_terminal(db, event: dict, me: dict, label: str | None) -> dict:
+    """Ein Zugang für ein Terminal (Tablet im Vereinsheim): nur diese Strichliste dieses Events. Den Link gibt es nur in
+    dieser Antwort - gespeichert wird der Hash. Anlegen geht jederzeit, Striche nur im Zeitfenster."""
+    from services.access_links import hash_access_token, new_access_token
+
+    if len(await list_terminals(db, event)) >= TERMINAL_LIMIT:
+        raise TallyError(409, f"Höchstens {TERMINAL_LIMIT} Terminals je Event – ein altes zuerst widerrufen.")
+    name = " ".join(str(label or "").split())[:TERMINAL_LABEL_MAX] or "Terminal"
+    token = new_access_token()
+    now = now_utc().isoformat()
+    doc = {"id": new_id(), "target_type": "event", "target_id": event["id"], "grants": [TERMINAL_GRANT],
+           "token_hash": hash_access_token(token), "expires_at": None, "max_uses": None, "use_count": 0, "user_id": None,
+           "email": None, "note": name, "is_active": True, "created_by": me["id"], "created_at": now, "updated_at": now}
+    await db.access_links.insert_one(dict(doc))
+    await _audit(db, "event.tally.terminal_create", me["id"], event, {"access_link_id": doc["id"], "label": name})
+    return {**_terminal_view(doc), "token": token, "path": terminal_path(event["id"], token)}
+
+
+async def revoke_terminal_link(db, event: dict, me: dict, link_id: str) -> dict:
+    existing = await db.access_links.find_one({"id": link_id, "target_id": event["id"], "grants": TERMINAL_GRANT}, {"_id": 0, "id": 1})
+    if not existing:
+        raise TallyError(404, "Dieses Terminal gibt es nicht.")
+    now = now_utc().isoformat()
+    await db.access_links.update_one({"id": link_id}, {"$set": {"is_active": False, "revoked_at": now, "revoked_by": me["id"], "updated_at": now}})
+    await _audit(db, "event.tally.terminal_revoke", me["id"], event, {"access_link_id": link_id})
+    return {"ok": True, "terminals": await list_terminals(db, event)}
+
+
+# ---------------------------------------------------------------- Ausfuhr
+
+CSV_PEOPLE = ("Name", "Art", "Angemeldet", "Striche", "Summe €", "Bezahlt €", "Offen €", "Stand", "Abgehakt am", "Abgehakt von")
+CSV_MARKS = ("Name", "Getränk", "Preis €", "Gesetzt am", "Weg", "Gerät", "Zurückgenommen am", "Grund")
+
+
+def _euro(cents) -> str:
+    """Für die Tabellenkalkulation: „3,50“ ohne Zeichen - rechnet als Zahl."""
+    value = int(cents or 0)
+    euros, rest = divmod(abs(value), 100)
+    return f"{'-' if value < 0 else ''}{euros},{rest:02d}"
+
+
+def _csv_moment(value) -> str:
+    """Amtlich „31.12.2026 23:45“ in Wiener Zeit (#1307) - sortierbar, mit Jahr."""
+    from services.date_text import format_official_moment
+
+    return format_official_moment(value) if value else ""
+
+
+def _csv_name(row: dict) -> str:
+    return f"{row['name']} ({row['tag']})" if row.get("tag") else row["name"]
+
+
+async def export_csv(db, event: dict, me: dict, *, view: str = "people") -> str:
+    """Die Strichliste als CSV: je Person Summe und Stand (``people``) oder jeder Strich mit Protokoll (``marks``).
+    Keine Mail-Adresse, keine Konto-Kennung; eine Zelle wird nie zur Formel. Jeder Abruf steht im Protokoll."""
+    if view not in ("people", "marks"):
+        raise TallyError(400, "Unbekannte Ansicht.")
+    buffer = io.StringIO()
+    writer = csv.writer(buffer, delimiter=";", lineterminator="\r\n")
+    if view == "people":
+        data = await _admin_data(db, event)
+        writer.writerow(CSV_PEOPLE)
+        for row in data["guests"]:
+            writer.writerow([safe_cell(value) for value in (
+                _csv_name(row), row["kind_label"], "ja" if row["registered"] else "nein", row["count"], _euro(row["total_cents"]),
+                _euro(row["paid_cents"]), _euro(row["balance_cents"]), row["pay_label"], _csv_moment(row.get("paid_at")),
+                row.get("paid_by_name") or "",
+            )])
+        count = len(data["guests"])
+    else:
+        rows = await _marks(db, event["id"], active_only=False)
+        writer.writerow(CSV_MARKS)
+        for row in rows:
+            writer.writerow([safe_cell(value) for value in (
+                row.get("guest_name") or "Teilnehmer", row.get("drink_name") or "", _euro(row.get("price_cents")),
+                _csv_moment(row.get("created_at")), VIA_LABELS.get(row.get("created_via"), ""), row.get("device_label") or "",
+                _csv_moment(row.get("revoked_at")), row.get("revoke_reason") or row.get("note") or "",
+            )])
+        count = len(rows)
+    await _audit(db, "event.tally.export", me["id"], event, {"view": view, "count": count})
+    return buffer.getvalue()
+
+
+# ---------------------------------------------------------------- Event löschen, Konto löschen, Auskunft
+
+async def delete_block_reason(db, event: dict) -> str | None:
+    """Mit Strichen - auch zurückgenommenen - oder einem abgehakten „bezahlt“ lässt sich ein Event nicht löschen: das wäre
+    Geld ohne Nachweis. Absagen geht."""
+    if await db.event_tally_marks.count_documents({"event_id": event["id"]}) or \
+            await db.event_tally_payments.count_documents({"event_id": event["id"]}):
+        return "Die Getränke-Strichliste hat Striche oder Zahlungen – so ein Event lässt sich nicht löschen, nur absagen."
+    return None
+
+
+async def forget_event(db, event_id: str) -> None:
+    await db.event_tally_marks.delete_many({"event_id": event_id})
+    await db.event_tally_payments.delete_many({"event_id": event_id})
+    await db.event_tallies.delete_many({"event_id": event_id})
+
+
+async def scrub_person(db, user_id: str, now: str) -> None:
+    """Kontolöschung: Striche und Zahlungsstand bleiben als Zählung für die Kasse, der Name wird überschrieben."""
+    for collection in (db.event_tally_marks, db.event_tally_payments):
+        await collection.update_many({"user_id": user_id}, {"$set": {"guest_name": GONE, "anonymized_at": now}})
+    await scrub_companions_of(db, [row["id"] async for row in db.event_registrations.find({"user_id": user_id}, {"_id": 0, "id": 1})], now)
+
+
+async def scrub_companions_of(db, registration_ids: list[str], now: str) -> int:
+    """Begleitungen dieser Anmeldungen ohne Namen an Strichen und „bezahlt“ - wie in der Anmeldung (#2615)."""
+    from services.event_companions import ANONYMOUS_NAME
+
+    if not registration_ids:
+        return 0
+    changed = 0
+    for collection in (db.event_tally_marks, db.event_tally_payments):
+        result = await collection.update_many(
+            {"guest_kind": GUEST_COMPANION, "registration_id": {"$in": list(registration_ids)}, "anonymized_at": None},
+            {"$set": {"guest_name": ANONYMOUS_NAME, "anonymized_at": now}})
+        changed += int(getattr(result, "modified_count", 0) or 0)
+    return changed
+
+
+EXPORT_MARK_FIELDS = ("event_id", "guest_key", "drink_name", "price_cents", "created_at", "created_via", "revoked_at",
+                      "revoked_via", "revoke_reason", "note")
+
+
+def export_mark(row: dict) -> dict:
+    """Auskunft: der eigene Strich - ohne Kennungen anderer (Verwaltung, Terminal)."""
+    return {key: row.get(key) for key in EXPORT_MARK_FIELDS}
+
+
+EXPORT_PAYMENT_FIELDS = ("event_id", "guest_key", "paid_cents", "paid_at", "updated_at")
+
+
+def export_payment(row: dict) -> dict:
+    return {key: row.get(key) for key in EXPORT_PAYMENT_FIELDS}
