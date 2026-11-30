@@ -15,8 +15,8 @@ import { PersonPicker } from "@/components/tls/PersonPicker";
 import { formatWhen } from "@/lib/datetime";
 import { asInstant } from "@/lib/vienna";
 import { ShortCaps } from "@/components/tls/ShortCaps";
+import { slugFrom, toForm, toPayload } from "./seasonForm";
 
-const DEFAULT_POINTS = "25,18,15,12,10,8,6,4,2,1";
 // „Abgeschlossen“ setzt nur der Knopf „Abschließen“ mit Vorschau und Rückfrage (#2123, ER8).
 const STATUS_OPTIONS = ["draft", "active", "archived"];
 
@@ -65,76 +65,6 @@ const WEIGHT_HELP = [
   ["Fun", "x0.75"],
   ["Event", "x0.50"],
 ];
-
-const emptyForm = {
-  name: "",
-  slug: "",
-  kind: "season",
-  status: "draft",
-  description: "",
-  banner_url: "",
-  start_date: "",
-  end_date: "",
-  tournament_ids: [],
-  f1_challenge_ids: [],
-  drop_worst: 0,
-  points_per_position: DEFAULT_POINTS,
-};
-
-function slugFrom(txt) {
-  return (txt || "")
-    .normalize("NFD")
-    .replace(/[\u0300-\u036f]/g, "")
-    .replace(/\u00df/g, "ss")
-    .toLowerCase()
-    .replace(/[^a-z0-9]+/g, "-")
-    .replace(/^-|-$/g, "")
-    .slice(0, 80);
-}
-
-function dateValue(v) {
-  return v ? String(v).slice(0, 10) : "";
-}
-
-function pointsToString(points) {
-  return Array.isArray(points) && points.length ? points.join(",") : DEFAULT_POINTS;
-}
-
-function parsePointsString(value) {
-  const parsed = String(value || "")
-    .split(",")
-    .map((x) => parseInt(x.trim(), 10))
-    .filter((x) => x > 0);
-  return parsed.length ? parsed : DEFAULT_POINTS.split(",").map(Number);
-}
-
-function toForm(season = {}) {
-  return {
-    ...emptyForm,
-    ...season,
-    description: season.description || "",
-    banner_url: season.banner_url || "",
-    start_date: dateValue(season.start_date),
-    end_date: dateValue(season.end_date),
-    tournament_ids: season.tournament_ids || [],
-    f1_challenge_ids: season.f1_challenge_ids || [],
-    points_per_position: pointsToString(season.points_per_position),
-  };
-}
-
-function toPayload(form) {
-  const payload = {
-    ...form,
-    slug: slugFrom(form.slug || form.name),
-    description: form.description || null,
-    banner_url: form.banner_url || null,
-    start_date: form.start_date ? `${form.start_date}T00:00:00` : null,
-    end_date: form.end_date ? `${form.end_date}T23:59:59` : null,
-    points_per_position: parsePointsString(form.points_per_position),
-    drop_worst: parseInt(form.drop_worst, 10) || 0,
-  };
-  return payload;
-}
 
 function labelStatus(status) {
   return STATUS_LABELS[status] || status || "Unbekannt";
