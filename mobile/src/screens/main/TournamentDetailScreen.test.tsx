@@ -1,5 +1,5 @@
 import React from "react";
-import { fireEvent, render, screen, waitFor } from "@testing-library/react-native";
+import { act, fireEvent, render, screen, waitFor } from "@testing-library/react-native";
 import { TournamentDetailScreen } from "./TournamentDetailScreen";
 import { expectLateAnswerDiscarded } from "./lateAnswer.testkit";
 
@@ -423,5 +423,62 @@ describe("Liga-Staffel im Entwurf (Folge #2453)", () => {
     await waitFor(() => expect(screen.getByText("LAN-Cup")).toBeTruthy());
     expect(badge()).toHaveTextContent("VOR DEM START");
     expect(screen.queryByText(/ENTWURF/)).toBeNull();
+  });
+});
+
+// ---------------------------------------------------------------- Sieger-Moment (#1180)
+
+describe("Sieger-Moment", () => {
+  // eslint-disable-next-line @typescript-eslint/no-require-imports
+  const { ceremonyQueue } = require("../../achievements/ceremony/queue");
+  // eslint-disable-next-line @typescript-eslint/no-require-imports
+  const placement = require("../../lib/placementMoment");
+  const DONE = { ...TOURNAMENT, event_gate: null, status: "results_published", my_registration: { id: "r2", status: "checked_in" } };
+  const STANDINGS = [
+    { registration_id: "r1", display_name: "Neonfalke", rank: 1 },
+    { registration_id: "r2", display_name: "Paula", rank: 2 },
+  ];
+  function finished(tournament: Record<string, unknown>) {
+    mockGet.mockImplementation((path: string) => {
+      if (path === "/tournaments/cup" || path === "/tournaments/cup-fertig") return Promise.resolve({ data: tournament });
+      if (path.endsWith("/bracket")) return Promise.resolve({ data: {} });
+      if (path.endsWith("/standings")) return Promise.resolve({ data: STANDINGS });
+      return Promise.resolve({ data: [] });
+    });
+  }
+  let enqueue: jest.SpyInstance;
+  beforeEach(async () => {
+    placement.resetPlacementSession();
+    await jest.requireMock("expo-secure-store").deleteItemAsync(placement.placementSeenKey({ key: "t1:r2" }));
+    enqueue = jest.spyOn(ceremonyQueue, "enqueue").mockImplementation(() => null);
+  });
+  afterEach(() => enqueue.mockRestore());
+
+  test("Platz 2 nach „Ergebnisse veröffentlicht“: einmal in die Warteschlange, und im Gerät gemerkt", async () => {
+    finished(DONE);
+    await render(<TournamentDetailScreen navigation={navigation} route={route} />);
+    await waitFor(() => expect(enqueue).toHaveBeenCalledTimes(1));
+    expect(enqueue.mock.calls[0][0]).toMatchObject({ id: "placement-t1:r2", placement: { rank: 2, metal: "silver", name: "Paula" } });
+    // Beim nächsten Öffnen (auch nach einem Neustart) gilt er als gezeigt.
+    placement.resetPlacementSession();
+    expect(await placement.placementShown(enqueue.mock.calls[0][0].placement)).toBe(true);
+  });
+
+  test("schon gezeigt: kein zweites Mal", async () => {
+    await jest.requireMock("expo-secure-store").setItemAsync(placement.placementSeenKey({ key: "t1:r2" }), "1");
+    finished(DONE);
+    await render(<TournamentDetailScreen navigation={navigation} route={{ key: "t3", name: "TournamentDetail", params: { id: "cup-fertig" } } as never} />);
+    await waitFor(() => expect(mockGet).toHaveBeenCalledWith("/tournaments/cup-fertig/standings"));
+    await act(async () => { await new Promise((resolve) => setTimeout(resolve, 20)); });
+    expect(enqueue).not.toHaveBeenCalled();
+  });
+
+  test("nur „Beendet“ (noch nicht veröffentlicht) oder als Gast: kein Moment", async () => {
+    finished({ ...DONE, status: "completed" });
+    // Eigene Kennung: die Seite merkt sich den Stand je Turnier - ein frisches Turnier lädt frisch.
+    await render(<TournamentDetailScreen navigation={navigation} route={{ key: "t2", name: "TournamentDetail", params: { id: "cup-fertig" } } as never} />);
+    await waitFor(() => expect(mockGet).toHaveBeenCalledWith("/tournaments/cup-fertig/standings"));
+    await act(async () => { await new Promise((resolve) => setTimeout(resolve, 20)); });
+    expect(enqueue).not.toHaveBeenCalled();
   });
 });
