@@ -20,6 +20,7 @@ from datetime import datetime, timedelta, timezone
 from models import new_id, now_utc
 from services.log_safe import log_safe
 from services.ops_upload_routes import DEFAULT_UPLOAD_ROUTES, clean_upload_routes
+from services.date_text import as_utc
 
 logger = logging.getLogger(__name__)
 
@@ -426,15 +427,9 @@ async def send_test_alert(db) -> dict:
 # ---------------------------------------------------------------- Bestehende Anlässe (#265)
 
 def _vienna_time(value) -> str:
-    try:
-        moment = datetime.fromisoformat(str(value).replace("Z", "+00:00"))
-    except ValueError:
-        return str(value or "")
-    if moment.tzinfo is None:
-        moment = moment.replace(tzinfo=timezone.utc)
     from services.date_text import format_moment
-
-    return format_moment(moment)
+    moment = as_utc(value)
+    return format_moment(moment) if moment else str(value or "")
 
 
 def check_red_message(check: dict, run: dict, *, still_red_since: str | None = None) -> dict:

@@ -10,6 +10,7 @@ from database import get_db
 from services.private_fields import private_projection
 from services import achievement_reach
 from services.achievement_participation import load_participation
+from services.date_text import as_utc
 
 
 # ---------- Profile-Completeness (Phase C) ----------
@@ -234,13 +235,8 @@ def vienna_day(value):
     """Der Wiener Kalendertag eines Zeitstempels - None, wenn er nicht lesbar ist."""
     from services.achievement_core import VIENNA
 
-    try:
-        moment = datetime.fromisoformat(str(value or "").replace("Z", "+00:00"))
-    except ValueError:
-        return None
-    if moment.tzinfo is None:
-        moment = moment.replace(tzinfo=timezone.utc)
-    return moment.astimezone(VIENNA).date()
+    moment = as_utc(value)
+    return moment.astimezone(VIENNA).date() if moment else None
 
 
 async def chat_days(db, kind: str, user_id: str):

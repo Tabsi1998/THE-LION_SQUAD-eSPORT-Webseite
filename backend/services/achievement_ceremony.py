@@ -23,6 +23,7 @@ from bson import ObjectId
 
 from models import now_utc
 from services import xp
+from services.date_text import as_utc
 
 MAX_CODES = 200
 MAX_UNSEEN = 100
@@ -32,16 +33,7 @@ MAX_TEXT = 120
 
 def parse_time(value) -> datetime | None:
     """Ein Zeitpunkt aus der Datenbank oder vom Gerät - ISO-Text (auch mit ``Z``) oder datetime, immer in UTC."""
-    if isinstance(value, datetime):
-        stamp = value
-    elif isinstance(value, str) and value.strip():
-        try:
-            stamp = datetime.fromisoformat(value.strip().replace("Z", "+00:00"))
-        except ValueError:
-            return None
-    else:
-        return None
-    return stamp if stamp.tzinfo else stamp.replace(tzinfo=timezone.utc)
+    return as_utc(value)
 
 
 def level_state(value) -> dict | None:

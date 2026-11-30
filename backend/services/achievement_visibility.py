@@ -16,12 +16,13 @@ die Zahl („0 von 13 gefunden“).
 from __future__ import annotations
 
 import logging
-from datetime import datetime, timedelta, timezone
+from datetime import datetime, timedelta
 from zoneinfo import ZoneInfo
 
 from achievement_catalog import CATEGORIES, MATERIALS, category_v2
 from models import now_utc
 from services import achievement_reach as reach
+from services.date_text import as_utc
 
 logger = logging.getLogger("tls.achievements.visibility")
 VIENNA = ZoneInfo("Europe/Vienna")
@@ -55,15 +56,8 @@ _rarity_cache_admin: dict = {"at": None, "data": None}
 # ------------------------------------------------------------------ Grundlagen
 
 def _parse_when(value) -> datetime | None:
-    if isinstance(value, datetime):
-        return value if value.tzinfo else value.replace(tzinfo=timezone.utc)
-    if not value:
-        return None
-    try:
-        parsed = datetime.fromisoformat(str(value).replace("Z", "+00:00"))
-    except ValueError:
-        return None
-    return parsed if parsed.tzinfo else parsed.replace(tzinfo=timezone.utc)
+    """Ein gespeicherter Zeitpunkt in UTC - ohne Zone gilt die Wiener Uhr (#1568, ``date_text.as_utc``)."""
+    return as_utc(value)
 
 
 def _user_projection() -> dict:

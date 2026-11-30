@@ -17,6 +17,7 @@ from functools import lru_cache
 from zoneinfo import ZoneInfo
 
 from PIL import Image, ImageDraw, ImageFilter, ImageFont
+from services.date_text import as_utc
 
 WIDE = (1200, 630)
 STORY = (1080, 1920)
@@ -242,7 +243,10 @@ def star(cx: float, cy: float, outer: float, inner: float, points: int = 5) -> l
 def date_label(value, *, vienna: bool = False) -> str:
     """„Sa 17. Oktober“ (#1307) - mit ``vienna`` der Tag in Wien (Turniere am späten Abend bleiben am richtigen Tag)."""
     from services.date_text import format_moment
-
+    if vienna:
+        # Der Wiener Tag - ohne Zone gilt die Wiener Uhr (#1568).
+        moment = as_utc(value)
+        return format_moment(moment.astimezone(VIENNA).date()) if moment else ""
     try:
         when = value if isinstance(value, datetime) else datetime.fromisoformat(str(value).replace("Z", "+00:00"))
     except (TypeError, ValueError):

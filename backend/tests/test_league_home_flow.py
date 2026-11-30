@@ -95,9 +95,10 @@ async def test_the_switch_takes_a_season_off_the_home_page(flow):
 
 @pytest.mark.asyncio
 async def test_a_season_with_broken_data_never_breaks_the_home_page(flow):
-    """Altdaten oder Handänderung: ein Anmeldefenster ohne Zeitzone - die Season fehlt, die Startseite bleibt stehen (Prüfung #2324)."""
+    """Altdaten oder Handänderung: ein unlesbares Anmeldefenster - die Season fehlt, die Startseite bleibt stehen (Prüfung #2324).
+    Ein Fenster ohne Zeitzone ist seit #1568 kein Fehler mehr: Es gilt die Wiener Uhr (``date_text.as_utc``)."""
     w = await application_world(flow, teams=0)
-    await flow.db.league_seasons.update_one({"id": w["season"]["id"]}, {"$set": {"application_opens_at": "2026-11-01T00:00:00"}})
+    await flow.db.league_seasons.update_one({"id": w["season"]["id"]}, {"$set": {"application_opens_at": "kein Datum"}})
 
     flow.act_as(None)
     answer = await flow.get("/api/home/state")

@@ -33,6 +33,7 @@ from services.match_audience import responsible_ids, teams_by_id
 from services.mutation_lock import MutationLockBusy, league_season_resource, mutation_lock, tournament_write_resource
 from services.permissions import is_superadmin
 from services.visibility import user_can_see
+from services.date_text import as_utc
 
 logger = logging.getLogger("tls.league_applications")
 
@@ -152,7 +153,12 @@ PERSON_FIELDS = {"_id": 0, "id": 1, "username": 1, "display_name": 1, "role": 1,
 # ---------------------------------------------------------------- Fenster und Plätze
 
 def _moment(value) -> datetime | None:
-    return datetime.fromisoformat(value) if value else None
+    """Ein gespeicherter Zeitpunkt in UTC - ohne Zone gilt die Wiener Uhr (#1568, ``date_text.as_utc``). Unlesbares bleibt
+    ein Fehler wie bisher: Eine kaputte Season fällt dann aus der Startseite, statt still ohne Fenster zu gelten (#2324)."""
+    moment = as_utc(value)
+    if value and moment is None:
+        raise ValueError(f"Kein Zeitpunkt: {value!r}")
+    return moment
 
 
 def self_seat(assignment: dict | None) -> bool:

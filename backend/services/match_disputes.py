@@ -10,10 +10,11 @@ Website und App rechnen nicht selbst: sie zeigen ``can_dispute`` und ``dispute_u
 """
 from __future__ import annotations
 
-from datetime import datetime, timedelta, timezone
+from datetime import datetime, timedelta
 
 from models import now_utc
 from services.match_deadlines import matchday_end
+from services.date_text import as_utc
 
 DISPUTE_WINDOW_MINUTES = 30
 DECIDED_STATUSES = {"completed", "forfeit"}
@@ -56,13 +57,8 @@ def open_dispute(match: dict) -> dict | None:
 
 
 def _parse(value) -> datetime | None:
-    if not value:
-        return None
-    try:
-        parsed = value if isinstance(value, datetime) else datetime.fromisoformat(str(value).replace("Z", "+00:00"))
-    except ValueError:
-        return None
-    return parsed if parsed.tzinfo else parsed.replace(tzinfo=timezone.utc)
+    """Ein gespeicherter Zeitpunkt in UTC - ohne Zone gilt die Wiener Uhr (#1568, ``date_text.as_utc``)."""
+    return as_utc(value)
 
 
 def decided_at(match: dict) -> datetime | None:

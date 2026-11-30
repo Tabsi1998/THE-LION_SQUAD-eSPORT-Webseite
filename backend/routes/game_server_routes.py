@@ -16,6 +16,7 @@ from models import new_id, now_utc
 from runtime_config import resolve_app_environment
 from services.slug_utils import apply_slug_history, slug_source_for_update, slugify, unique_slug
 from services.secret_store import decrypt_secret, encrypt_secret
+from services.date_text import as_utc
 
 
 ServerVisibility = Literal["public", "community", "members", "internal"]
@@ -112,13 +113,8 @@ def _maintenance_active(server: dict) -> bool:
     until = server.get("maintenance_until")
     if not until:
         return True
-    try:
-        dt = datetime.fromisoformat(str(until).replace("Z", "+00:00"))
-        if dt.tzinfo is None:
-            dt = dt.replace(tzinfo=timezone.utc)
-        return dt > datetime.now(timezone.utc)
-    except ValueError:
-        return True
+    dt = as_utc(until)  # ohne Zone die Wiener Uhr (#1568)
+    return True if dt is None else dt > datetime.now(timezone.utc)
 
 
 class ServerModResource(BaseModel):

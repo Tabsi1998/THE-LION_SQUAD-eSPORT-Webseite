@@ -8,7 +8,8 @@ Altbestand („Problem melden“) und lassen sich nicht als Bezug ansprechen, z�
 from __future__ import annotations
 
 from dataclasses import dataclass
-from datetime import datetime, timedelta, timezone
+from datetime import datetime, timedelta
+from services.date_text import as_utc
 
 KINDS = ("report", "incident", "protest", "statement", "moss")
 # Altbestand: „Problem melden“ hängte sein Foto mit ``dispute`` an - es zählt wie ein Nachweis zum Protest.
@@ -37,13 +38,8 @@ MISSING = Ref(found=False)
 
 
 def parse(value) -> datetime | None:
-    if not value:
-        return None
-    try:
-        parsed = value if isinstance(value, datetime) else datetime.fromisoformat(str(value).replace("Z", "+00:00"))
-    except ValueError:
-        return None
-    return parsed if parsed.tzinfo else parsed.replace(tzinfo=timezone.utc)
+    """Ein gespeicherter Zeitpunkt in UTC - ohne Zone gilt die Wiener Uhr (#1568, ``date_text.as_utc``)."""
+    return as_utc(value)
 
 
 def kind_of(doc: dict) -> str | None:

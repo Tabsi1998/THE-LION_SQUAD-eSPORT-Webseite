@@ -13,6 +13,7 @@ from services import game_maps, game_modes, league_late, league_participants, le
 from services.league_scope import ONLY_LEAGUE
 from services.log_safe import log_safe
 from services.permissions import is_superadmin
+from services.date_text import as_utc
 
 OVERRIDE_MIN = 5
 OVERRIDE_MAX = 500
@@ -29,13 +30,8 @@ def _item(code: str, text: str) -> dict:
 
 
 def _moment(value) -> datetime | None:
-    if not value:
-        return None
-    try:
-        moment = datetime.fromisoformat(str(value).replace("Z", "+00:00"))
-    except ValueError:
-        return None
-    return moment if moment.tzinfo else moment.replace(tzinfo=timezone.utc)
+    """Ein gespeicherter Zeitpunkt in UTC - ohne Zone gilt die Wiener Uhr (#1568, ``date_text.as_utc``)."""
+    return as_utc(value)
 
 
 def publishing(before: str | None, after: str | None) -> bool:

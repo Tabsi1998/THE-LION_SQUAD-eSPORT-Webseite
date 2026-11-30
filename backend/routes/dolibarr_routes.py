@@ -15,7 +15,6 @@ import re
 
 import hmac
 import secrets
-from datetime import datetime, timezone
 
 from fastapi import APIRouter, Depends, HTTPException, Request
 from pydantic import BaseModel, Field
@@ -37,6 +36,7 @@ from services.membership_service import VALID_TYPES
 from services.permissions import user_has_area
 from services.rate_limit import enforce_rate_limit
 from services.secret_store import decrypt_secret, encrypt_secret, secret_is_configured
+from services.date_text import as_utc
 
 admin_router = APIRouter(prefix="/api/admin/dolibarr", tags=["dolibarr-admin"])
 public_router = APIRouter(prefix="/api/integrations/dolibarr", tags=["dolibarr"])
@@ -58,13 +58,9 @@ def _vienna_moment(value) -> str:
     """Gespeichert wird UTC; die Stand-Zeile liest ein Mensch in Tirol (#2131)."""
     if not value:
         return ""
-    try:
-        moment = datetime.fromisoformat(str(value).replace("Z", "+00:00"))
-    except ValueError:
-        return str(value)
     from services.date_text import format_moment
-
-    return format_moment(moment if moment.tzinfo else moment.replace(tzinfo=timezone.utc))
+    moment = as_utc(value)
+    return format_moment(moment) if moment else str(value)
 
 
 # ---------------------------------------------------------------- Stand (Vereinsverwaltung und System)

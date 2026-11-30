@@ -1,5 +1,5 @@
 import re
-from datetime import date, datetime, timedelta, timezone
+from datetime import date, datetime, timedelta
 from zoneinfo import ZoneInfo
 
 from database import get_db
@@ -8,6 +8,7 @@ from services.notification_preferences import NEWSLETTER_SKIP_REASONS, enqueue_n
 from services.news_channels import notification_meta
 from services.user_notifications import create_user_notification
 from services.visibility import user_can_see
+from services.date_text import as_utc
 
 STAFF_ROLES = {"tournament_admin", "club_admin", "superadmin"}
 MENTION_RE = re.compile(r"@([A-Za-z0-9_.-]{2,32})")
@@ -95,18 +96,8 @@ def pin_active(post: dict | None, now: datetime | None = None) -> bool:
 
 
 def parse_dt(value):
-    if not value:
-        return None
-    if isinstance(value, datetime):
-        dt = value
-    else:
-        try:
-            dt = datetime.fromisoformat(str(value).replace("Z", "+00:00"))
-        except ValueError:
-            return None
-    if dt.tzinfo is None:
-        dt = dt.replace(tzinfo=timezone.utc)
-    return dt.astimezone(timezone.utc)
+    """Ein gespeicherter Zeitpunkt in UTC - ohne Zone gilt die Wiener Uhr (#1568, ``date_text.as_utc``)."""
+    return as_utc(value)
 
 
 def published_now(post: dict) -> bool:

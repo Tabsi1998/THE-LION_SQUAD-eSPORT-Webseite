@@ -1247,13 +1247,8 @@ def is_published_now(item: dict) -> bool:
     value = item.get("published_at")
     if not value:
         return True
-    try:
-        dt = datetime.fromisoformat(str(value).replace("Z", "+00:00"))
-    except ValueError:
-        return True
-    if dt.tzinfo is None:
-        dt = dt.replace(tzinfo=timezone.utc)
-    return dt.astimezone(timezone.utc) <= datetime.now(timezone.utc)
+    dt = parse_dt(value)
+    return True if dt is None else dt <= datetime.now(timezone.utc)
 
 
 def website_json_ld(origin: str, name: str, description: str, image: str, logo: str | None = None, branding: dict | None = None) -> dict:

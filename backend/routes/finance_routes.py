@@ -11,7 +11,6 @@ from __future__ import annotations
 import csv
 import io
 import re
-from datetime import datetime, timezone
 
 from fastapi import APIRouter, Depends, HTTPException, Query, Response
 from pydantic import BaseModel, Field
@@ -24,6 +23,7 @@ from services.csv_safe import safe_cell
 from services.dolibarr_policy import CLUB_TZ
 from services.dolibarr_billing import MAX_EXTRA_TEXT, assign_thirdparty, booking_facts, build_missing_pdfs, invoice_text_preview, missing_pdf_query, service_view, sync_one, terms_complete
 from services.dolibarr_client import DolibarrClient, DolibarrError, clean_base_url, load_settings, write_capable
+from services.date_text import as_utc
 
 router = APIRouter(prefix="/api/admin/finance", tags=["finance"])
 
@@ -94,11 +94,8 @@ def _vienna_moment(value) -> str:
     """Ein gespeicherter Zeitpunkt, wie ihn der Kassier liest: Wiener Uhr, ohne Zonenangabe."""
     if not value:
         return ""
-    try:
-        moment = datetime.fromisoformat(str(value).replace("Z", "+00:00"))
-    except ValueError:
-        return str(value)
-    return (moment if moment.tzinfo else moment.replace(tzinfo=timezone.utc)).astimezone(CLUB_TZ).strftime("%d.%m.%Y %H:%M")
+    moment = as_utc(value)
+    return moment.astimezone(CLUB_TZ).strftime("%d.%m.%Y %H:%M") if moment else str(value)
 
 
 EXPORT_DAY = r"^\d{4}-\d{2}-\d{2}$"

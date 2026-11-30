@@ -534,10 +534,8 @@ async def _apply_late_checkin_hooks(db, tid: str, user_id: str) -> None:
             now = now_utc()
             cutoff = t.get("check_in_until") or t.get("start_date")
             if cutoff:
-                cutoff_dt = datetime.fromisoformat(cutoff.replace("Z", "+00:00"))
-                if cutoff_dt.tzinfo is None:
-                    cutoff_dt = cutoff_dt.replace(tzinfo=timezone.utc)
-                if now > cutoff_dt:
+                cutoff_dt = _parse_dt(cutoff)
+                if cutoff_dt and now > cutoff_dt:
                     from badges import trigger_negative_incident
                     await trigger_negative_incident(user_id, "afk",
                         {"tournament_id": tid, "reason": "late_checkin",

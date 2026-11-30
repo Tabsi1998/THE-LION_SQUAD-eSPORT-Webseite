@@ -172,14 +172,11 @@ def club_day(moment: datetime | None = None) -> str:
 def _when(value) -> str:
     if not value:
         return "Termin offen"
-    try:
-        moment = datetime.fromisoformat(str(value).replace("Z", "+00:00"))
-    except ValueError:
-        return str(value)
     from services.date_text import format_moment
 
-    # Ohne Zone ist es die Wiener Uhr, wie eingetragen - so stand es schon vor #1307 da.
-    return format_moment(moment if moment.tzinfo else moment.replace(tzinfo=CLUB_TZ))
+    # Ohne Zone ist es die Wiener Uhr, wie eingetragen - die eine Regel aus date_text.as_utc (#1568).
+    moment = as_utc(value)
+    return format_moment(moment) if moment else str(value)
 
 
 def next_event_text(events: list[dict], base_url: str = "") -> str:

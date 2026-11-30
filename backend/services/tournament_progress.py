@@ -18,11 +18,12 @@ Ereignis höchstens einmal (``meta.dedupe_key``):
 from __future__ import annotations
 
 import logging
-from datetime import datetime, timedelta
+from datetime import timedelta
 from zoneinfo import ZoneInfo
 
 from models import now_utc
 from services.log_safe import log_safe
+from services.date_text import as_utc
 
 logger = logging.getLogger("tls.tournament_progress")
 
@@ -138,11 +139,9 @@ def message(tournament_title: str, match: dict, outcome: str, rank: int, size: i
 def _clock(value: str | None) -> str | None:
     if not value:
         return None
-    try:
-        moment = datetime.fromisoformat(str(value).replace("Z", "+00:00"))
-    except ValueError:
-        return None
-    return moment.astimezone(VIENNA).strftime("%H:%M")
+    # Ohne Zone die Wiener Uhr (#1568) - nicht die Uhr des Servers.
+    moment = as_utc(value)
+    return moment.astimezone(VIENNA).strftime("%H:%M") if moment else None
 
 
 def pause_message(tournament_title: str, until: str | None) -> tuple[str, str]:

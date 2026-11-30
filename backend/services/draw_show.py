@@ -16,7 +16,7 @@ from __future__ import annotations
 
 import copy
 import logging
-from datetime import datetime, timedelta, timezone
+from datetime import datetime, timedelta
 
 from models import now_utc
 from services.advancement_draw import draw_group_of, group_sources, group_targets, match_mode, show_minutes_of
@@ -24,6 +24,7 @@ from services.match_v2_results import DECIDED_OR_VOID, MatchV2ResultError, _pot_
     build_show_draw_application
 from services.mutation_lock import MutationLockBusy, mutation_lock, tournament_write_resource
 from services.live_sweep import live_tournaments_with
+from services.date_text import as_utc
 
 logger = logging.getLogger("tls.draw_show")
 
@@ -33,11 +34,8 @@ REMINDER_KIND = "match_attention"
 
 
 def _parse(value) -> datetime | None:
-    try:
-        parsed = datetime.fromisoformat(str(value).replace("Z", "+00:00")) if value else None
-    except ValueError:
-        return None
-    return parsed.replace(tzinfo=timezone.utc) if parsed and parsed.tzinfo is None else parsed
+    """Ein gespeicherter Zeitpunkt in UTC - ohne Zone gilt die Wiener Uhr (#1568, ``date_text.as_utc``)."""
+    return as_utc(value)
 
 
 # ---------------------------------------------------------------------------------------------- Lesen

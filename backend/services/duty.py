@@ -18,6 +18,7 @@ from services.daily_center import club_day_window
 from services.league_scope import NOT_LEAGUE, is_league_staffel
 from services.staffel_guard import tournament_admin_path
 from services.permissions import can_use_area, is_confirmed_tournament_lead, needs_mfa
+from services.date_text import as_utc
 
 # Vorbei: dort gibt es für Helfer nichts mehr zu tun.
 FINISHED_STATUSES = ("completed", "results_published", "archived", "cancelled")
@@ -36,14 +37,8 @@ def _iso(value) -> str | None:
 
 
 def _parse(value) -> datetime | None:
-    text = _iso(value)
-    if not text:
-        return None
-    try:
-        parsed = datetime.fromisoformat(text.replace("Z", "+00:00"))
-    except ValueError:
-        return None
-    return parsed if parsed.tzinfo else parsed.replace(tzinfo=timezone.utc)
+    """Ein gespeicherter Zeitpunkt in UTC - ohne Zone gilt die Wiener Uhr (#1568, ``date_text.as_utc``)."""
+    return as_utc(value)
 
 
 def _is_today(item: dict, window: tuple[datetime, datetime]) -> bool:

@@ -12,8 +12,9 @@ Anmeldung gespeichert ist bzw. was die Mitgliedschaft mit Datum belegt:
 """
 from __future__ import annotations
 
-from datetime import date, datetime, timezone
+from datetime import date
 from zoneinfo import ZoneInfo
+from services.date_text import as_utc
 
 VIENNA = ZoneInfo("Europe/Vienna")
 
@@ -21,12 +22,8 @@ VIENNA = ZoneInfo("Europe/Vienna")
 def _vienna_day(value) -> date | None:
     if not value:
         return None
-    try:
-        parsed = value if isinstance(value, datetime) else datetime.fromisoformat(str(value).replace("Z", "+00:00"))
-    except ValueError:
-        return None
-    parsed = parsed if parsed.tzinfo else parsed.replace(tzinfo=timezone.utc)
-    return parsed.astimezone(VIENNA).date()
+    parsed = as_utc(value)
+    return parsed.astimezone(VIENNA).date() if parsed else None
 
 
 def tournament_day(tournament: dict | None) -> date | None:

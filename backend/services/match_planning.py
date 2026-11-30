@@ -1,9 +1,10 @@
 """Shared match planning guards."""
-from datetime import datetime, timedelta, timezone
+from datetime import datetime, timedelta
 
 from fastapi import HTTPException
 
 from services.match_duration import effective_match_duration, load_duration_game
+from services.date_text import as_utc
 
 
 ACTIVE_PLANNING_STATUSES = {"preview", "pending", "ready", "scheduled", "in_progress", "waiting_result"}
@@ -38,15 +39,8 @@ def ensure_plan_keeps_result_state(match: dict, updates: dict) -> None:
 
 
 def _parse_dt(value) -> datetime | None:
-    if not value:
-        return None
-    if isinstance(value, datetime):
-        return value if value.tzinfo else value.replace(tzinfo=timezone.utc)
-    try:
-        parsed = datetime.fromisoformat(str(value).replace("Z", "+00:00"))
-        return parsed if parsed.tzinfo else parsed.replace(tzinfo=timezone.utc)
-    except Exception:
-        return None
+    """Ein gespeicherter Zeitpunkt in UTC - ohne Zone gilt die Wiener Uhr (#1568, ``date_text.as_utc``)."""
+    return as_utc(value)
 
 
 def _duration_minutes(match: dict, updates: dict | None = None, *, tournament: dict | None = None,

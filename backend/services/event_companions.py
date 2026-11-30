@@ -39,10 +39,11 @@ from __future__ import annotations
 
 import logging
 import re
-from datetime import datetime, timedelta, timezone
+from datetime import timedelta, timezone
 
 from models import new_id, now_utc
 from services.access_links import COMPANION_PURPOSE, access_path, hash_access_token, new_access_token
+from services.date_text import as_utc
 
 logger = logging.getLogger("tls.events.companions")
 
@@ -297,12 +298,9 @@ def invite_used_up(companion: dict) -> bool:
 def invite_wait(companion: dict) -> bool:
     """Ging die Mail an diese Begleitung gerade erst hinaus? Dann wartet eine weitere ein paar Minuten."""
     invited = companion.get("invited_at")
-    try:
-        invited_at = datetime.fromisoformat(str(invited)) if invited else None
-    except ValueError:
+    invited_at = as_utc(invited)
+    if invited and not invited_at:
         return False
-    if invited_at and invited_at.tzinfo is None:
-        invited_at = invited_at.replace(tzinfo=timezone.utc)
     return bool(invited_at and now_utc() - invited_at < INVITE_COOLDOWN)
 
 

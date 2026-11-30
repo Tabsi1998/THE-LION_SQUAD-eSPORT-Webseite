@@ -5,7 +5,6 @@ from xml.sax.saxutils import escape
 from fastapi import APIRouter, Depends, HTTPException, Response
 from pydantic import BaseModel
 from typing import Optional
-from datetime import datetime, timezone
 
 from database import get_db
 from auth import password_fields, require_super, require_any_admin
@@ -16,6 +15,7 @@ from services.password_policy import NewPassword
 from services.public_site_settings import build_public_legal_settings
 from services.secret_store import encrypt_secret
 from services.svg_logo import raster_url
+from services.date_text import as_utc
 
 router = APIRouter(prefix="/api/setup", tags=["setup"])
 HEX_COLOR_RE = re.compile(r"^#[0-9a-fA-F]{6}$")
@@ -291,18 +291,8 @@ STATIC_SITEMAP_PATHS = [
 
 
 def _parse_sitemap_dt(value):
-    if not value:
-        return None
-    if isinstance(value, datetime):
-        dt = value
-    else:
-        try:
-            dt = datetime.fromisoformat(str(value).replace("Z", "+00:00"))
-        except ValueError:
-            return None
-    if dt.tzinfo is None:
-        dt = dt.replace(tzinfo=timezone.utc)
-    return dt.astimezone(timezone.utc)
+    """Ein gespeicherter Zeitpunkt in UTC - ohne Zone gilt die Wiener Uhr (#1568, ``date_text.as_utc``)."""
+    return as_utc(value)
 
 
 def _format_sitemap_lastmod(value):

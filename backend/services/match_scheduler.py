@@ -43,6 +43,7 @@ from services.match_planning import restore_change, station_open_for_matches, un
 from services.match_timing import pause_seconds
 from services.matchday_schedule import plays_in_matchdays, schedule_writes
 from services.tournament_rules import match_policy
+from services.date_text import as_utc
 
 logger = logging.getLogger("tls.scheduler")
 
@@ -65,14 +66,8 @@ def _aware(value: datetime) -> datetime:
 
 
 def _parse(value) -> datetime | None:
-    if value is None or value == "":
-        return None
-    if isinstance(value, datetime):
-        return _aware(value)
-    try:
-        return _aware(datetime.fromisoformat(str(value).replace("Z", "+00:00")))
-    except ValueError:
-        return None
+    """Ein gespeicherter Zeitpunkt in UTC - ohne Zone gilt die Wiener Uhr (#1568, ``date_text.as_utc``)."""
+    return as_utc(value)
 
 
 def break_minutes(tournament: dict | None) -> int:

@@ -2,6 +2,7 @@
 import pathlib
 import sys
 from datetime import datetime, timezone
+from zoneinfo import ZoneInfo
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[1]))
 
@@ -211,6 +212,7 @@ def test_teilnahme_braucht_ein_echtes_spiel_einen_gueltigen_status_und_ein_turni
 
 def test_zeit_lesen():
     assert parse_time("2026-09-01T18:00:00Z") == datetime(2026, 9, 1, 18, 0, tzinfo=timezone.utc)
-    assert parse_time("2026-09-01T18:00:00") == datetime(2026, 9, 1, 18, 0, tzinfo=timezone.utc)
+    # Text ohne Zone ist die Wiener Uhr (#1568) - berechnet, nicht eingetragen.
+    assert parse_time("2026-09-01T18:00:00") == datetime(2026, 9, 1, 18, 0, tzinfo=ZoneInfo("Europe/Vienna")).astimezone(timezone.utc)
     assert parse_time(datetime(2026, 9, 1, 18, 0)) == datetime(2026, 9, 1, 18, 0, tzinfo=timezone.utc)
     assert parse_time(None) is None and parse_time("kaputt") is None

@@ -7,35 +7,19 @@ from __future__ import annotations
 
 from datetime import date, datetime, time, timedelta, timezone
 from zoneinfo import ZoneInfo
+from services.date_text import as_utc
 
 VIENNA = ZoneInfo("Europe/Vienna")
 
 
 def aware(value) -> datetime | None:
     """Ein Zeitpunkt als UTC. Ohne Zeitzone ist er Wiener Wanduhrzeit - so gibt die Verwaltung den Beginn ein."""
-    if value in (None, ""):
-        return None
-    if isinstance(value, datetime):
-        moment = value
-    else:
-        try:
-            moment = datetime.fromisoformat(str(value).replace("Z", "+00:00"))
-        except ValueError:
-            return None
-    if moment.tzinfo is None:
-        moment = moment.replace(tzinfo=VIENNA)
-    return moment.astimezone(timezone.utc)
+    return as_utc(value)
 
 
 def _utc(value) -> datetime | None:
-    """Ein gespeicherter Zeitstempel - ohne Zeitzone UTC (so schreibt der Server)."""
-    if not value:
-        return None
-    try:
-        moment = value if isinstance(value, datetime) else datetime.fromisoformat(str(value).replace("Z", "+00:00"))
-    except ValueError:
-        return None
-    return moment if moment.tzinfo else moment.replace(tzinfo=timezone.utc)
+    """Ein gespeicherter Zeitstempel in UTC - ohne Zone gilt die Wiener Uhr wie überall (#1568, ``date_text.as_utc``)."""
+    return as_utc(value)
 
 
 # ---------------------------------------------------------------- Einmal gestartet bleibt gestartet (#2404, Nr. 253)

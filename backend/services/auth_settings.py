@@ -8,6 +8,7 @@ from __future__ import annotations
 from datetime import datetime, timedelta, timezone
 
 from database import get_db
+from services.date_text import as_utc
 
 AUTH_SETTINGS_DEFAULTS = {
     "password_login_enabled": True,
@@ -43,16 +44,8 @@ def clamp_limit(key: str, value: object) -> int:
 
 
 def parse_window_time(value: object) -> datetime | None:
-    text = str(value or "").strip()
-    if not text:
-        return None
-    try:
-        parsed = datetime.fromisoformat(text.replace("Z", "+00:00"))
-    except ValueError:
-        return None
-    if parsed.tzinfo is None:
-        parsed = parsed.replace(tzinfo=timezone.utc)
-    return parsed.astimezone(timezone.utc)
+    """Ein gespeicherter Zeitpunkt in UTC - ohne Zone gilt die Wiener Uhr (#1568, ``date_text.as_utc``)."""
+    return as_utc(value)
 
 
 def validate_limit_updates(raw: dict) -> tuple[dict, str | None]:

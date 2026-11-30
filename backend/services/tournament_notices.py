@@ -31,6 +31,7 @@ from pymongo.errors import DuplicateKeyError
 
 from models import now_utc
 from services.log_safe import log_safe
+from services.date_text import as_utc
 
 logger = logging.getLogger("tls.tournament_notices")
 
@@ -135,10 +136,8 @@ def text_digest(text: str, target: str, minutes: int = DURATION_DEFAULT, show_on
 
 
 def _parse(value) -> datetime | None:
-    try:
-        return datetime.fromisoformat(str(value).replace("Z", "+00:00")) if value else None
-    except ValueError:
-        return None
+    """Ein gespeicherter Zeitpunkt in UTC - ohne Zone gilt die Wiener Uhr (#1568, ``date_text.as_utc``)."""
+    return as_utc(value)
 
 
 def is_active(doc: dict, now: datetime | None = None) -> bool:

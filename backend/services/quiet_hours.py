@@ -41,6 +41,7 @@ from models import new_id, now_utc
 from services import quiet_hours_rules as rules
 from services.log_safe import log_safe
 from services.quiet_hours_rules import ACTIVE_TOURNAMENT_STATUSES, EXEMPT_KINDS, crosses_midnight
+from services.date_text import as_utc
 
 logger = logging.getLogger("tls.quiet_hours")
 
@@ -71,13 +72,9 @@ def _timely_now(meta: dict, until: datetime | None, now: datetime | None = None)
     if not until or not meta.get("starts_at"):
         return False
     from datetime import timedelta
-    from zoneinfo import ZoneInfo
-    try:
-        starts = datetime.fromisoformat(str(meta["starts_at"]).replace("Z", "+00:00"))
-    except ValueError:
+    starts = as_utc(meta["starts_at"])  # ohne Zone die Wiener Uhr (#1568)
+    if starts is None:
         return False
-    if starts.tzinfo is None:
-        starts = starts.replace(tzinfo=ZoneInfo("Europe/Vienna"))
     now = now or now_utc()
     return now <= starts < until + timedelta(hours=TIMELY_GRACE_HOURS)
 

@@ -9,7 +9,8 @@ schließt die Anmeldung trotzdem (Vorgabe 14, fehlt das Feld, gilt sie auch). Di
 """
 from __future__ import annotations
 
-from datetime import datetime, timedelta, timezone
+from datetime import datetime, timedelta
+from services.date_text import as_utc
 
 # Spiele einer Nachmeldung (#2422): gemeinsam für Nachmeldung (league_late_entry) und Strafen (league_sanctions), ohne Import-Kreis.
 GENERATION_MODE = "late_entry"
@@ -25,16 +26,8 @@ REASON_MAX = 500
 
 
 def aware(value) -> datetime | None:
-    if not value:
-        return None
-    if isinstance(value, datetime):
-        moment = value
-    else:
-        try:
-            moment = datetime.fromisoformat(str(value).replace("Z", "+00:00"))
-        except ValueError:
-            return None
-    return moment if moment.tzinfo else moment.replace(tzinfo=timezone.utc)
+    """Ein gespeicherter Zeitpunkt in UTC - ohne Zone gilt die Wiener Uhr (#1568, ``date_text.as_utc``)."""
+    return as_utc(value)
 
 
 def registration_name(registration: dict | None) -> str:

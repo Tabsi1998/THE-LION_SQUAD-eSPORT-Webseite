@@ -16,13 +16,14 @@ alle Mitglieder (Ergebnis, Erinnerung, Aufruf an der Station). Die Regel steht a
 """
 from __future__ import annotations
 
-from datetime import datetime, timedelta, timezone
+from datetime import datetime, timedelta
 from zoneinfo import ZoneInfo
 
 from fastapi import HTTPException
 
 from models import now_utc
 from services.match_audience import playing_user_ids
+from services.date_text import as_utc
 
 VIENNA = ZoneInfo("Europe/Vienna")
 NUDGE_MINUTES = 10
@@ -31,13 +32,8 @@ CLOSED_REGISTRATIONS = {"rejected", "no_show", "withdrawn", "disqualified"}
 
 
 def _parse(value) -> datetime | None:
-    if not value:
-        return None
-    try:
-        parsed = value if isinstance(value, datetime) else datetime.fromisoformat(str(value).replace("Z", "+00:00"))
-    except ValueError:
-        return None
-    return parsed if parsed.tzinfo else parsed.replace(tzinfo=timezone.utc)
+    """Ein gespeicherter Zeitpunkt in UTC - ohne Zone gilt die Wiener Uhr (#1568, ``date_text.as_utc``)."""
+    return as_utc(value)
 
 
 def is_team_tournament(tournament: dict | None) -> bool:

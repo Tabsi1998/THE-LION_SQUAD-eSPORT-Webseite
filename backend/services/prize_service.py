@@ -5,7 +5,7 @@ Status flow: pending  → ready → picked_up
                               → expired (after deadline reached)
 """
 import logging
-from datetime import datetime, timedelta, timezone
+from datetime import datetime, timedelta
 from typing import Optional
 
 from pymongo.errors import DuplicateKeyError
@@ -14,6 +14,7 @@ from database import get_db
 from models import REGISTRATION_LIMIT, new_id, now_utc
 from services.competition_read import load_competition_read_model, observe_structure_read
 from services.competition_standings import placements_for_structure
+from services.date_text import as_utc
 
 logger = logging.getLogger("tls.prizes")
 
@@ -388,8 +389,8 @@ def _deadline_text(value) -> str:
     try:
         from services.date_text import format_moment
 
-        moment = datetime.fromisoformat(value)
-        return format_moment(moment if moment.tzinfo else moment.replace(tzinfo=timezone.utc), time=False)
+        moment = as_utc(value)
+        return format_moment(moment, time=False) if moment else ""
     except (TypeError, ValueError):
         return ""  # keine oder unlesbare Abholfrist: dann nennt die Meldung keine
 

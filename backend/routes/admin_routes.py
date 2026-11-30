@@ -25,6 +25,7 @@ from services import github_releases
 from services.form_flags import form_flag
 from services.log_safe import mask_addresses, mask_addresses_deep
 from services.app_releases import delete_release, list_releases, public_release, set_updater_settings, store_release, update_release, updater_settings, upload_token_matches, upload_token_problem, upload_token_status
+from services.date_text import as_utc
 
 router = APIRouter(prefix="/api/admin", tags=["admin"])
 logger = logging.getLogger("tls.admin")
@@ -513,15 +514,11 @@ def _discord_log_line(row: dict, names: dict[str, str]) -> str:
 
 def _vienna_short(value) -> str:
     """„27.10. 07:39“ in Wiener Zeit - für Texte, die auch in der CSV stehen."""
-    from datetime import datetime, timezone
     from zoneinfo import ZoneInfo
 
-    try:
-        moment = value if isinstance(value, datetime) else datetime.fromisoformat(str(value).replace("Z", "+00:00"))
-    except ValueError:
+    moment = as_utc(value)
+    if moment is None:
         return str(value or "")
-    if moment.tzinfo is None:
-        moment = moment.replace(tzinfo=timezone.utc)
     return moment.astimezone(ZoneInfo("Europe/Vienna")).strftime("%d.%m. %H:%M")
 
 

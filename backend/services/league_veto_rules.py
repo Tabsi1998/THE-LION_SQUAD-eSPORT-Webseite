@@ -16,9 +16,9 @@ Spielwoche an der Season (``normalize_presets``, ``week_problems``, ``rotate``).
 from __future__ import annotations
 
 import secrets
-from datetime import datetime, timezone
 
 from services.league_scope import is_league_staffel
+from services.date_text import as_utc
 
 BAN, PICK, DECIDER, PRESET = "ban", "pick", "decider", "preset"
 KINDS = (BAN, PICK, DECIDER, PRESET)
@@ -515,15 +515,8 @@ def propose(*, order: list | None, pool: dict | None, best_of: int) -> list[dict
 def _iso(value) -> str | None:
     if value in (None, ""):
         return None
-    if isinstance(value, datetime):
-        parsed = value
-    else:
-        try:
-            parsed = datetime.fromisoformat(str(value).replace("Z", "+00:00"))
-        except ValueError:
-            return None
-    parsed = parsed if parsed.tzinfo else parsed.replace(tzinfo=timezone.utc)
-    return parsed.astimezone(timezone.utc).isoformat()
+    parsed = as_utc(value)
+    return parsed.isoformat() if parsed else None
 
 
 def veto_of(match: dict | None) -> dict | None:

@@ -11,10 +11,10 @@ läuft nicht über ``update_tournament`` - es bleibt davon unberührt.
 """
 from __future__ import annotations
 
-from datetime import datetime, timezone
 
 from services import league_late, league_participants
 from services.league_scope import is_league_staffel
+from services.date_text import as_utc
 
 FROM_SEASON = "Kommt aus der Season – dort ändern und übertragen."
 NOT_IN_LEAGUE = "Gibt es in einer Liga-Staffel nicht."
@@ -122,14 +122,8 @@ PRE_START_STATUSES = frozenset({"draft", "scheduled", "registration_open", "regi
 def _instant(value):
     if value in (None, ""):
         return None
-    if isinstance(value, datetime):
-        moment = value
-    else:
-        try:
-            moment = datetime.fromisoformat(str(value).replace("Z", "+00:00"))
-        except ValueError:
-            return str(value)
-    return moment if moment.tzinfo else moment.replace(tzinfo=timezone.utc)
+    # Ohne Zone die Wiener Uhr (#1568); Unlesbares bleibt als Text stehen.
+    return as_utc(value) or str(value)
 
 
 def same_value(key: str, new, old) -> bool:
