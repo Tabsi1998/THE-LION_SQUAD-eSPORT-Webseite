@@ -236,7 +236,8 @@ async def test_server_refuses_self_missing_chain_and_archived(flow):
     res = await save(flow, lan["id"], parent_event_id="gibt-es-nicht")
     assert res.status_code == 400 and "gibt es nicht" in res.json()["detail"]
 
-    assert (await save(flow, lan["id"], parent_event_id=messe["id"])).status_code == 200
+    linked = await save(flow, lan["id"], parent_event_id=messe["id"])
+    assert linked.status_code == 200, linked.text
     # Keine Kette: An ein Unter-Event hängt nichts an …
     res = await save(flow, other["id"], parent_event_id=lan["id"])
     assert res.status_code == 400 and "verschachteln" in res.json()["detail"]
@@ -249,7 +250,8 @@ async def test_server_refuses_self_missing_chain_and_archived(flow):
     assert res.status_code == 400 and "archiviert" in res.json()["detail"]
 
     # null löst den Bezug.
-    assert (await save(flow, lan["id"], parent_event_id=None)).status_code == 200
+    cleared = await save(flow, lan["id"], parent_event_id=None)
+    assert cleared.status_code == 200, cleared.text
     assert (await flow.db.events.find_one({"id": lan["id"]}))["parent_event_id"] is None
     stored = await flow.db.events.find_one({"id": other["id"]})
     assert not stored.get("parent_event_id"), "abgelehnt heißt: nichts gespeichert"
@@ -286,5 +288,6 @@ async def test_deleting_or_archiving_the_parent_keeps_the_sub_events(flow):
 
     herbst = await event(flow, "herbstmesse", "Herbstmesse")
     lan2 = await event(flow, "lan2", "LAN 2", visibility="members", parent=herbst["id"])
-    assert (await save(flow, herbst["id"], status="archived")).status_code == 200
+    archived = await save(flow, herbst["id"], status="archived")
+    assert archived.status_code == 200, archived.text
     assert (await flow.db.events.find_one({"id": lan2["id"]}))["parent_event_id"] is None
