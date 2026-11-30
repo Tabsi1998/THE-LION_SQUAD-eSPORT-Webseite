@@ -290,9 +290,9 @@ export default function F1DetailPage() {
                       <tr key={key} data-flip-key={key} data-testid={`f1-row-${e.rank}`} data-mine={own ? "true" : undefined} className={`tls-lap-row ${e.rank <= 3 ? `tls-lap-row--p${e.rank} bg-[#29B6E8]/5` : ""} ${record ? "tls-lap-row--record" : fresh ? "tls-lap-row--fresh" : ""}${own ? " tls-you tls-you--inset" : ""}`}>
                         <td className={`px-4 py-3 tls-type-num ${e.rank === 1 ? "text-honor" : e.rank === 2 ? "text-white/80" : e.rank === 3 ? "text-[#CD7F32]" : "text-[#29B6E8]"}`}><span data-rank-digit className="inline-block">{e.rank}</span></td>
                         <td className="px-3 sm:px-4 py-3">
-                          {/* Lange Namen (break-ui, #1314): die Zelle bleibt schmal und der Name bricht um, statt die Zeit
-                              aus dem Bild zu schieben oder mit „…“ zu enden. */}
-                          <span className="flex items-center gap-2 min-w-0 max-w-[9.5rem] sm:max-w-[18rem]">
+                          {/* Lange Namen (break-ui, #1314): der Name nimmt die ganze Spalte und bricht an Wortgrenzen um;
+                              „Du“ und „Gast“ rutschen bei wenig Platz unter den Namen - nie mitten im Wort, nie „…“. */}
+                          <span className="flex flex-wrap items-center gap-x-2 gap-y-1 min-w-0">
                             <span className="tls-wrap tls-wrap--name">{e.display_name}</span>
                             {own && <span className="tls-you-tag" data-testid={`f1-you-${e.rank}`}>Du</span>}
                             {e.is_guest && <span className="shrink-0 tls-type-label text-quiet border border-white/20 rounded-sm px-1" title="Gast ohne Konto - nicht in Jahreswertung, Erfolgen und Gewinnen">Gast</span>}
