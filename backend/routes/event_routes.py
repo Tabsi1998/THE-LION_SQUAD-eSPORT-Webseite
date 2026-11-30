@@ -1377,10 +1377,14 @@ async def update_event(event_id: str, body: EventUpdate, me: dict = Depends(requ
         where.update({"place_plan_round": existing.get("place_plan_round"), "active_place_plan": existing.get("active_place_plan")})
     # Standorte mit Plänen (#2636): Wer die Standortliste schreibt, schreibt den Zustand mit, den er gelesen hat. Hat
     # inzwischen jemand abgesagt oder festgelegt (``site_round``), gewinnt das - sonst stünde der alte Zustand wieder da.
-    writes_sites = "locations" in updates or "planned_times" in updates
+    # Auch die Ortsfelder und Zeiten, die aus den Standorten folgen, gelten nur mit dem gelesenen Stand (Review #2636). Die Runde
+    # zählt nur weiter, wenn sich an Standorten, Zeit oder Ort wirklich etwas ändert - nicht bei jedem Speichern der Maske.
+    writes_sites = "locations" in updates or "planned_times" in updates or event_sites.uses_sites({**existing, **updates})
     if writes_sites:
         where["site_round"] = existing.get("site_round")
-    change = {"$set": updates, **({"$inc": {"site_round": 1}} if writes_sites else {})}
+    site_fields = ("locations", "planned_times", *event_sites.WATCHED)
+    sites_changed = writes_sites and any(field in updates and updates[field] != existing.get(field) for field in site_fields)
+    change = {"$set": updates, **({"$inc": {"site_round": 1}} if sites_changed else {})}
     if (await db.events.update_one(where, change)).matched_count == 0 and (writes_plans or writes_sites):
         if writes_sites and not writes_plans:
             raise HTTPException(409, "Inzwischen wurde an den Standorten etwas abgesagt oder festgelegt – bitte neu laden. "

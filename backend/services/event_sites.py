@@ -37,7 +37,7 @@ from copy import deepcopy
 from datetime import datetime
 
 from models import now_utc
-from services.date_text import as_vienna
+from services.date_text import as_vienna, format_moment
 from services.event_days import is_multi_day
 from services.event_locations import ADDRESS_FIELDS, address_line, event_locations, map_query
 
@@ -51,8 +51,11 @@ KEY = re.compile(r"^[a-z0-9][a-z0-9-]{0,39}$")
 ACTIVE, CANCELLED = "active", "cancelled"
 OPEN = "open"
 BY_LEAD, BY_POLL = "lead", "poll"
+# Wer einen Standort abgesagt hat: die Leitung selbst oder der Wegfall aller Pläne (nur dann holt „Absage zurücknehmen“ beim
+# Plan ihn zurück).
+BY_PLANS = "plans"
 # Den Zustand setzt nie die Maske - nur Absagen, Festlegen und die Abstimmung. Beim Speichern bleibt er aus der Datenbank.
-SITE_STATE = ("status", "cancel_reason", "cancelled_at", "chosen_plan", "chosen_by", "chosen_at")
+SITE_STATE = ("status", "cancel_reason", "cancelled_at", "cancelled_by", "chosen_plan", "chosen_by", "chosen_at")
 PLAN_STATE = ("status", "cancel_reason", "cancelled_at")
 
 
@@ -271,6 +274,13 @@ def merge_on_save(places: list[dict], raw_places, existing: dict | None) -> list
                 merged.pop(field, None)
         # Ein Standort mit Plänen braucht keinen eigenen Ort - die Pläne sind es. Ohne Namen heißt er „Standort 1“.
         out.append(merged)
+    # Ohne eigene Zeit hätte ein Standort beim Nachrücken die geplante Zeit des Events (P6, Review #2636): Bei mehreren
+    # Standorten mit Plänen braucht darum jeder Standort einen eigenen Beginn.
+    if len(out) > 1 and any(plans_of(place) for place in out):
+        missing = [site_label(place, index) for index, place in enumerate(out) if not place.get("start_date")]
+        if missing:
+            raise SiteError(400, f"{missing[0]}: Bei mehreren Standorten mit Plänen braucht jeder Standort einen eigenen Beginn – "
+                                 "sonst kann die Zeit des Events nicht nachrücken.")
     return out
 
 
@@ -338,7 +348,10 @@ def with_new_base(existing: dict, merged: dict, raw: dict) -> dict:
     base = existing.get("planned_times")
     if not isinstance(base, dict):
         return merged
-    changed = {field for field in TIME_FIELDS if field in raw and _moment(merged.get(field)) != _moment(existing.get(field))}
+    # Die Maske zeigt die geplante Zeit (P2, Review #2636) - ältere Wege schicken die abgeleitete zurück. Beides heißt
+    # „unverändert“; alles andere ist die neue geplante Zeit.
+    changed = {field for field in TIME_FIELDS if field in raw
+               and _moment(merged.get(field)) not in (_moment(existing.get(field)), _moment(base.get(field)))}
     if not changed:
         return merged
     fresh = dict(base)
@@ -356,10 +369,23 @@ def _plan_index(place: dict, plan_key: str) -> int:
     return keys.index(plan_key)
 
 
+def next_best(place: dict, final: dict | None) -> str | None:
+    """Der beste offene Plan nach dem eingefrorenen Ergebnis - „gewertet wird nur unter offenen Plänen“. Nur mit klarer
+    Mehrheit (mindestens eine Stimme, kein Gleichstand), sonst ``None``: dann ist der Standort offen."""
+    counts = (final or {}).get("counts") or {}
+    rows = [(int(counts.get(plan["key"]) or 0), plan["key"]) for plan in open_plans(place)]
+    best = max((count for count, _key in rows), default=0)
+    leaders = [key for count, key in rows if count == best]
+    return leaders[0] if best > 0 and len(leaders) == 1 else None
+
+
 def apply_action(event: dict, action: str, location_key: str, plan_key: str | None = None, reason: str | None = None,
-                 now: str | None = None) -> tuple[list[dict], dict]:
+                 now: str | None = None, poll: dict | None = None) -> tuple[list[dict], dict]:
     """Eine Absage oder Festlegung auf die Standortliste anwenden - gibt die neue Liste und was passiert ist zurück
-    (``dropped``: der Standort entfällt dadurch, ``reopened``: er findet wieder statt). Prüft die Regeln, schreibt nichts."""
+    (``dropped``: der Standort entfällt dadurch, ``reopened``: er findet wieder statt). Prüft die Regeln, schreibt nichts.
+
+    ``poll``: die Abstimmung über die Pläne des Standorts. Ist sie eingefroren, gilt ihr Ergebnis weiter - fällt der
+    gewählte Plan weg, der nächstbeste offene; findet der Standort wieder statt, ihr Sieger (``decided_by_poll``)."""
     now = now or now_utc().isoformat()
     places = deepcopy(stored_places(event))
     place = next((item for item in places if item.get("key") == location_key), None)
@@ -368,7 +394,9 @@ def apply_action(event: dict, action: str, location_key: str, plan_key: str | No
     label = site_label(place)
     reason = _text(reason, REASON_MAX) or None
     others_active = [item for item in places if item is not place and is_active(item)]
-    info = {"site": label, "dropped": False, "reopened": False, "plan_label": None, "plan_name": None}
+    info = {"site": label, "dropped": False, "reopened": False, "plan_label": None, "plan_name": None,
+            "decided_by_poll": None, "undecided": False}
+    final = (poll or {}).get("final_result")
     if action in ("cancel_plan", "reopen_plan", "choose_plan"):
         if not plans_of(place):
             raise SiteError(409, f"„{label}“ ist ein fixer Standort ohne Pläne.")
@@ -385,22 +413,34 @@ def apply_action(event: dict, action: str, location_key: str, plan_key: str | No
         if len(open_plans(place)) == 1 and not others_active:
             raise SiteError(409, "Das ist der letzte Plan des letzten Standorts – dann bitte das ganze Event absagen.")
         plan.update(status=CANCELLED, cancel_reason=reason, cancelled_at=now)
+        was_poll_choice = place.get("chosen_plan") == plan["key"] and place.get("chosen_by") == BY_POLL
         if place.get("chosen_plan") == plan["key"]:
             for field in ("chosen_plan", "chosen_by", "chosen_at"):
                 place.pop(field, None)
+            info["undecided"] = True
         if not open_plans(place):
-            place.update(status=CANCELLED, cancel_reason=f"Alle Pläne abgesagt: {reason}", cancelled_at=now)
+            place.update(status=CANCELLED, cancel_reason=f"Alle Pläne abgesagt: {reason}", cancelled_at=now, cancelled_by=BY_PLANS)
             info["dropped"] = True
+            info["undecided"] = False
+        elif was_poll_choice and final:
+            # Der abgestimmte Plan fällt weg: Es gilt der nächstbeste offene nach dem Ergebnis (Review #2636).
+            fallback = next_best(place, final)
+            if fallback:
+                place.update(chosen_plan=fallback, chosen_by=BY_POLL, chosen_at=now)
+                info["decided_by_poll"] = fallback
+                info["undecided"] = False
     elif action == "reopen_plan":
         if plan_open(plan):
             raise SiteError(409, f"{plan_label(index)} ist nicht abgesagt.")
         plan.update(status=OPEN, cancel_reason=None, cancelled_at=None)
-        if not is_active(place) and str(place.get("cancel_reason") or "").startswith("Alle Pläne abgesagt"):
-            place.update(status=ACTIVE, cancel_reason=None, cancelled_at=None)
+        if not is_active(place) and place.get("cancelled_by") == BY_PLANS:
+            place.update(status=ACTIVE, cancel_reason=None, cancelled_at=None, cancelled_by=None)
             info["reopened"] = True
     elif action == "choose_plan":
         if not plan_open(plan):
             raise SiteError(409, f"{plan_label(index)} ist abgesagt – zuerst die Absage zurücknehmen.")
+        if place.get("chosen_plan") == plan["key"]:
+            raise SiteError(409, f"{plan_label(index)} ist schon festgelegt.")
         place.update(chosen_plan=plan["key"], chosen_by=BY_LEAD, chosen_at=now)
     elif action == "cancel_site":
         if not is_active(place):
@@ -409,17 +449,27 @@ def apply_action(event: dict, action: str, location_key: str, plan_key: str | No
             raise SiteError(400, "Bitte einen Grund angeben – er steht in der Nachricht und auf der Event-Seite.")
         if not others_active:
             raise SiteError(409, "Das ist der letzte Standort – dann bitte das ganze Event absagen.")
-        place.update(status=CANCELLED, cancel_reason=reason, cancelled_at=now)
+        place.update(status=CANCELLED, cancel_reason=reason, cancelled_at=now, cancelled_by=BY_LEAD)
         info["dropped"] = True
     elif action == "reopen_site":
         if is_active(place):
             raise SiteError(409, f"„{label}“ findet schon statt.")
         if plans_of(place) and not open_plans(place):
             raise SiteError(409, f"Bei „{label}“ sind alle Pläne abgesagt – zuerst einen Plan wieder möglich machen.")
-        place.update(status=ACTIVE, cancel_reason=None, cancelled_at=None)
+        place.update(status=ACTIVE, cancel_reason=None, cancelled_at=None, cancelled_by=None)
         info["reopened"] = True
     else:
         raise SiteError(400, "Unbekannte Aktion.")
+    if info["reopened"] and plans_of(place) and not place.get("chosen_plan"):
+        # Findet der Standort wieder statt (P3, Review #2636): Die Abstimmung ist beim Wegfall beendet worden - ihr Sieger gilt,
+        # wenn er offen ist. Sonst bleibt der Standort offen, und die Leitung legt fest.
+        winner = (final or {}).get("winner") if (final or {}).get("outcome") == "winner" else None
+        plan = next((item for item in open_plans(place) if item["key"] == winner), None) if winner else None
+        if plan:
+            place.update(chosen_plan=plan["key"], chosen_by=BY_POLL, chosen_at=now)
+            info["decided_by_poll"] = plan["key"]
+        elif final:
+            info["undecided"] = True
     return places, info
 
 
@@ -437,22 +487,59 @@ def poll_decision(event: dict, location_key: str, winner: str, now: str | None =
     return places
 
 
-async def write_places(db, event: dict, places: list[dict], *, extra: dict | None = None) -> dict | None:
+async def write_places(db, event: dict, places: list[dict], *, extra: dict | None = None, push: dict | None = None) -> dict | None:
     """Die neue Standortliste samt allem, was daraus folgt, bedingt schreiben: nur, wenn seit dem Lesen niemand den
-    Zustand geändert hat (``site_round``). Gibt das Event danach zurück - ``None``, wenn jemand schneller war."""
+    Zustand geändert hat (``site_round``). Gibt das Event so zurück, wie dieser Schritt es geschrieben hat (Runde =
+    gelesene + 1) - nicht neu gelesen, sonst stünde dort schon ein späterer Schritt. ``None``, wenn jemand schneller war.
+    ``push``: Einträge, die an Listen des Events angehängt werden (die Nachricht nach einer Abstimmung)."""
     merged = {**event, "locations": places}
     updates = {"locations": places, **derived_updates(merged), "updated_at": now_utc().isoformat(), **(extra or {})}
-    result = await db.events.update_one({"id": event["id"], "site_round": event.get("site_round")},
-                                        {"$set": updates, "$inc": {"site_round": 1}})
+    change = {"$set": updates, "$inc": {"site_round": 1}}
+    if push:
+        change["$push"] = push
+    result = await db.events.update_one({"id": event["id"], "site_round": event.get("site_round")}, change)
     if result.modified_count != 1:
         return None
-    return await db.events.find_one({"id": event["id"]}, {"_id": 0})
+    return {**event, **updates, "site_round": int(event.get("site_round") or 0) + 1}
+
+
+# Zeit und Ort des Events - ändert sich daran etwas, erfahren es die Angemeldeten.
+WATCHED = ("start_date", "end_date", "door_time", "location", *ADDRESS_FIELDS)
+
+
+def time_or_place_changed(before: dict, after: dict) -> bool:
+    for field in WATCHED:
+        if field in TIME_FIELDS:
+            if _moment(before.get(field)) != _moment(after.get(field)):
+                return True
+        elif str(before.get(field) or "") != str(after.get(field) or ""):
+            return True
+    return False
+
+
+def decision_message(event: dict, location_key: str, plan_key: str) -> str:
+    """Der Text nach einer entschiedenen Abstimmung: „Abgestimmt: Rodeln findet als Plan C statt – Rodelbahn Kühtai,
+    Kühtai, ab Do 31. Dezember · 15:00.“"""
+    place = find_place(event, location_key) or {}
+    plans = plans_of(place)
+    index = next((i for i, plan in enumerate(plans) if plan["key"] == plan_key), 0)
+    plan = plans[index] if plans else {}
+    where = ", ".join(part for part in (plan.get("name"), address_line(plan)) if part)
+    when = format_moment(site_times(place, planned_times(event))["start_date"])
+    text = f"Abgestimmt: {site_label(place)} findet als {plan_label(index)} statt"
+    text += f" – {where}" if where else ""
+    text += f", ab {when}." if when else "."
+    if plan.get("note"):
+        text += f" Hinweis: {plan['note']}"
+    return text
 
 
 async def decide_from_poll(db, event_id: str, poll: dict) -> bool:
     """Nach dem Einfrieren einer Abstimmung über die Pläne eines Standorts (#2636): Ohne Eingriff der Leitung entscheidet
-    sie - der Sieger wird festgelegt (``chosen_by: poll``), Ort und Zeit rücken nach. Ohne Nachricht: Das Ergebnis steht
-    bei der Abstimmung. Gleichstand oder keine Stimmen: offen, die Leitung legt fest."""
+    sie - der Sieger wird festgelegt (``chosen_by: poll``), Ort und Zeit rücken nach. Ändert das Zeit oder Ort des Events,
+    bekommen die Teilnehmer des Standorts eine Nachricht mit Standardtext (Review #2636): Sie steht mit der Entscheidung
+    in ``site_notices`` und geht über ``event_site_actions.deliver_notices`` hinaus (dieses Modul verschickt nichts).
+    Gleichstand oder keine Stimmen: offen, die Leitung legt fest."""
     final = poll.get("final_result") or {}
     key = poll.get("location_key")
     if not key or final.get("outcome") != "winner" or not final.get("winner"):
@@ -462,7 +549,14 @@ async def decide_from_poll(db, event_id: str, poll: dict) -> bool:
         places = poll_decision(event or {}, key, final["winner"])
         if not event or places is None:
             return False
-        if await write_places(db, event, places):
+        after = {**event, "locations": places, **derived_updates({**event, "locations": places})}
+        push = None
+        if time_or_place_changed(event, after) and event.get("status") not in ("draft", "archived", "cancelled", "completed"):
+            push = {"site_notices": {"round": int(event.get("site_round") or 0) + 1, "location_key": key,
+                                     "title": f"{site_label(find_place(after, key) or {})}: abgestimmt",
+                                     "message": decision_message(after, key, final["winner"]),
+                                     "starts_at": after.get("start_date"), "created_at": now_utc().isoformat()}}
+        if await write_places(db, event, places, push=push):
             return True
     return False
 

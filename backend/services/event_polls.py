@@ -293,11 +293,31 @@ def _result(poll: dict, counted: list[dict] | None = None) -> dict:
     abgesagter Plan (#2636) steht nicht mehr darin."""
     options = ballot_views.options_view(open_options(poll))
     tallied = poll.get("final_result") or _tally(poll, counted or [])
-    return ballot_views.result_view(
+    view = ballot_views.result_view(
         counts=tallied.get("counts") or {}, options=options, outcome=tallied.get("outcome") or "none",
         outcome_label=OUTCOME_LABELS.get(tallied.get("outcome") or "none", ""), valid=tallied.get("valid"),
         winner=tallied.get("winner") or "",
     )
+    # Der Name einer Antwort kommt immer aus allen Antworten - auch ein später abgesagter Sieger heißt nie nur „plan-b“.
+    view["winner_label"] = all_labels(poll).get(view["winner"], view["winner_label"]) if view["winner"] else view["winner_label"]
+    return view
+
+
+def all_labels(poll: dict) -> dict[str, str]:
+    return ballot_views.labels_of(ballot_views.options_view(poll.get("options")))
+
+
+async def _deliver_site_notices(db, event_id: str, poll: dict) -> None:
+    """Hat das Einfrieren einer Abstimmung über die Pläne eines Standorts Zeit oder Ort geändert (#2636), geht die
+    Nachricht gleich hinaus - sonst spätestens mit dem Zeitjob."""
+    if not poll.get("location_key"):
+        return
+    from services.event_site_actions import deliver_notices
+
+    try:
+        await deliver_notices(db, event_id)
+    except Exception:
+        logger.warning("Event %s: Nachricht nach der Abstimmung nicht verschickt", log_safe(event_id), exc_info=True)
 
 
 async def _frozen(db, event: dict, poll: dict, now: datetime) -> dict:
@@ -306,10 +326,12 @@ async def _frozen(db, event: dict, poll: dict, now: datetime) -> dict:
         return poll
     try:
         async with _lock(db, poll["id"]):
-            return await _freeze_locked(db, event, poll, now)
+            frozen = await _freeze_locked(db, event, poll, now)
     except MutationLockBusy:
         # Gerade stimmt jemand ab oder beendet - dieses Lesen zeigt den Stand, das nächste das eingefrorene Ergebnis.
         return poll
+    await _deliver_site_notices(db, event["id"], frozen)
+    return frozen
 
 
 def _cancelled_options(poll: dict, event: dict | None) -> list[dict]:
@@ -349,7 +371,7 @@ async def poll_view(db, poll: dict, user: dict | None, *, now: datetime, who: di
         key = voter_key(*right)
         own = await db.event_poll_votes.find_one({"poll_id": poll["id"], "voter_key": key}, {"_id": 0, "choices": 1})
         choices = list((own or {}).get("choices") or [])
-        labels = ballot_views.labels_of(view["options"])
+        labels = all_labels(poll)
         rights.append({
             "right_id": key, "for": "self" if right[0] == VOTER_USER else "companion", "name": "",
             "state": "used" if own else "open", "choices": choices,
@@ -527,6 +549,9 @@ def _site_options(event: dict, location_key: str, options: list[dict], previous:
         raise PollError(400, "Diesen Standort mit Plänen gibt es bei diesem Event nicht – bitte die Seite neu laden.")
     if not event_sites.is_active(place):
         raise PollError(409, f"„{event_sites.site_label(place)}“ ist abgesagt – darüber wird nicht abgestimmt.")
+    if previous is None and place.get("chosen_plan"):
+        raise PollError(409, f"Bei „{event_sites.site_label(place)}“ ist schon ein Plan festgelegt – eine Abstimmung entscheidet "
+                             "nichts mehr. Zum Abstimmen zuerst eine Absage oder Festlegung zurücknehmen.")
     plans = {plan["key"]: plan for plan in event_sites.plans_of(place)}
     locked = {option.get("code") for option in previous or [] if option.get("cancelled")}
     out = []
@@ -729,6 +754,7 @@ async def close_poll(db, event: dict, poll_id: str, me: dict) -> dict:
             poll = await _freeze_locked(db, event, fresh, now)
     except MutationLockBusy as exc:
         raise PollError(409, "Gerade wird abgestimmt – bitte gleich noch einmal beenden.") from exc
+    await _deliver_site_notices(db, event["id"], poll)
     return await admin_view(db, event, poll, now=now)
 
 
