@@ -361,13 +361,16 @@ async def test_lead_never_sees_the_id_of_a_hidden_parent(flow):
     managed = await flow.get("/api/events", params={"include_drafts": True})
     assert managed.status_code == 200
     assert child["id"] in managed.text and hidden["id"] not in managed.text, "die Verwaltungsliste verrät die Kennung nicht"
+    # Statt der Kennung sagt die Zeile, dass es einen Bezug gibt - sonst böte die Wahl das Unter-Event als Haupt-Event an.
+    row = next(item for item in managed.json() if item["id"] == child["id"])
+    assert row["parent_hidden"] is True and "parent_event_id" not in row
 
     # Wer das Haupt-Event sehen darf, bekommt Bezug und Kennung.
     flow.act_as(await flow.add_staff())
     assert (await flow.get(f"/api/admin/events/{child['id']}")).json()["parent_event"]["id"] == hidden["id"]
     managed = await flow.get("/api/events", params={"include_drafts": True})
     row = next(item for item in managed.json() if item["id"] == child["id"])
-    assert row["parent_event_id"] == hidden["id"]
+    assert row["parent_event_id"] == hidden["id"] and "parent_hidden" not in row
 
 
 @pytest.mark.asyncio

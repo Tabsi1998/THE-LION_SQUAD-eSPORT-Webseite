@@ -36,6 +36,10 @@ describe("eventParent", () => {
     expect(parentOptions(events, { currentId: "self" }).map((item) => item.id)).toEqual(["messe"]);
     expect(parentOptions(events, { currentId: "self", selected: "alt" }).map((item) => item.id)).toEqual(["messe", "alt"]);
     expect(parentOptions(null)).toEqual([]);
+    // Hängt ein Event an einem Haupt-Event, das die Person nicht sehen darf, kommt statt der Kennung `parent_hidden` - es ist
+    // trotzdem ein Unter-Event und darum kein Haupt-Event (sonst „verschachteln“, 400).
+    expect(parentOptions([...events, { id: "verborgen", name: "Hängt woanders", parent_hidden: true }], { currentId: "self" })
+      .map((item) => item.id)).toEqual(["messe"]);
   });
 
   it("sucht nach Name und Slug, das gewählte steht oben", () => {

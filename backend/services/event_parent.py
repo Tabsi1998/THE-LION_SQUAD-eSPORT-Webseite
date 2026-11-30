@@ -167,3 +167,5 @@ async def hide_unseen_parents(db, user: dict | None, rows: list[dict]) -> None:
     for row in rows:
         if row.get(FIELD) and row[FIELD] not in seen:
             row.pop(FIELD, None)
+            # Dass es einen Bezug gibt, bleibt sichtbar: Die Wahl bietet ein Unter-Event so nicht als Haupt-Event an.
+            row["parent_hidden"] = True

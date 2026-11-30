@@ -37,7 +37,7 @@ export function subEventPath(item, accessToken = "") {
  */
 export function parentOptions(events, { currentId = "", selected = "" } = {}) {
   return (Array.isArray(events) ? events : []).filter((item) => item?.id && (item.id === selected || (
-    item.id !== currentId && !item.parent_event_id && item.status !== "archived"
+    item.id !== currentId && !item.parent_event_id && !item.parent_hidden && item.status !== "archived"
   )));
 }
 
