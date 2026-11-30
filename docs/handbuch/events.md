@@ -920,6 +920,7 @@ In der App folgt die Strichliste in einem eigenen App-Paket. Die Daten liefert d
 | Bestand: „fehlt das Recht „Warenlager und Lagerbestände einsehen““ bzw. „„Warenlager erstellen/bearbeiten““ | Dem Website-Benutzer in Dolibarr fehlt das Recht im Modul Lager | Recht ergänzen, dann **Bestand neu lesen** und **Fehlgeschlagene erneut senden** – das holt alle vorgemerkten Buchungen nach; bis dahin ohne Anzeige und ohne Sperre bei 0 |
 | Bestand: „Schreiben in Dolibarr ist aus“ | Modus nicht „live“ oder Schreibzugriff aus | Einstellungen → Dolibarr; bis dahin ohne Bestand |
 | Buchung **fehlgeschlagen**: „meist zu wenig Bestand im Lager“ | Nachgetragen, obwohl Dolibarr 0 kennt | Ware in Dolibarr einbuchen, dann **Fehlgeschlagene erneut senden** |
+| Buchung **fehlgeschlagen**: „chargen- bzw. seriennummernpflichtig“ | Das Produkt verlangt in Dolibarr eine Charge, die Strichliste kennt keine | In Dolibarr beim Produkt die Chargen-/Seriennummernpflicht abschalten, dann **Fehlgeschlagene erneut senden** |
 | Buchung **fehlgeschlagen**: „Nachsehen in Dolibarr brachte keine eindeutige Antwort“ | Nach einer verlorenen Antwort ließ sich nicht sicher klären, ob die Bewegung schon gebucht ist – lieber gar nicht als doppelt | In Dolibarr unter Lagerbewegungen nach dem genannten Code sehen; Adresse und Proxy der Anbindung prüfen, dann **Fehlgeschlagene erneut senden** |
 | Buchungen bleiben **offen** | Dolibarr ist gerade nicht erreichbar | Nichts tun – sie werden nachgeholt; nach mehreren Fehlversuchen stehen sie als fehlgeschlagen da |
 

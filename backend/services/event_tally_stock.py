@@ -36,6 +36,7 @@ from __future__ import annotations
 
 import asyncio
 import logging
+import re
 from datetime import timedelta
 
 from pymongo import ReturnDocument
@@ -71,6 +72,8 @@ STATE_LABELS = {PENDING: "wartet", SENDING: "wird gebucht", DONE: "gebucht", FAI
 DIRECTION_LABELS = {OUT: "Abbuchen −1", BACK: "Zurückbuchen +1"}
 # Diese Antworten sind endgültig - nochmal senden ändert nichts, bis jemand in Dolibarr etwas ändert.
 DEFINITE_KINDS = {"bad_request", "unauthorized", "forbidden", "not_found", "conflict", "module_off"}
+# Dolibarrs Fehler für chargen-/seriennummernpflichtige Produkte - als Schlüssel oder übersetzt (en/de/fr).
+LOT_REQUIRED = re.compile(r"requiringbatch|lot/serial|lot/série|chargen|seriennummer")
 
 REASON_TEXTS = {
     "no_warehouse": "Kein Lager gewählt – die Strichliste zählt ohne Bestand.",
@@ -409,6 +412,15 @@ def _failure_text(exc, step: str, code: str = "") -> tuple[bool, str]:
         # Unklar, ob die Bewegung schon da ist (404 ohne Fehlertext, Zeilen ohne Code, keine Liste): nie noch einmal buchen.
         return True, (f"Nachsehen in Dolibarr brachte keine eindeutige Antwort – damit nichts doppelt gebucht wird, wurde nicht "
                       f"noch einmal gesendet. Bitte in Dolibarr unter Lagerbewegungen nach dem Code {code} sehen.")
+    if step == "check" and exc.status == 503 and "stock movement list" in message:
+        # „Error when retrieve stock movement list“: Dolibarr hat beim Auflisten selbst einen Fehler - kein Bestandsproblem.
+        return False, ("Dolibarr konnte die Lagerbewegungen zum Nachsehen nicht auflisten (Fehler in Dolibarr) – damit "
+                       "nichts doppelt gebucht wird, wird erst gesendet, wenn das Nachsehen klappt; es wird wiederholt.")
+    if exc.status == 503 and "stock movement" in message and LOT_REQUIRED.search(message):
+        # ErrorTryToMakeMoveOnProductRequiringBatchData (übersetzt oder als Schlüssel): die Strichliste kennt keine Charge.
+        return True, ("Dolibarr lehnt die Buchung ab – das Getränk ist in Dolibarr chargen- bzw. seriennummernpflichtig, und "
+                      "die Strichliste kennt keine Charge. In Dolibarr beim Produkt die Chargen-/Seriennummernpflicht "
+                      "abschalten, dann „Erneut senden“.")
     if exc.status == 503 and "stock movement" in message:
         return True, ("Dolibarr lehnt die Buchung ab – meist zu wenig Bestand im Lager. Ware in Dolibarr einbuchen, dann "
                       "„Erneut senden“.")

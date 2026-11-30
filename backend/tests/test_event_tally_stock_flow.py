@@ -203,6 +203,49 @@ async def test_an_unclear_lookup_never_books_a_second_time(flow, fake, clock, va
 
 
 @pytest.mark.asyncio
+@pytest.mark.parametrize("message", [
+    "Error when create stock movement : Fehler, Sie versuchen eine Lagerbewegung ohne Chargen-/Seriennummer für Produkt 'BIER' vorzunehmen",
+    "Error when create stock movement : Error, trying to make a stock movement without lot/serial information, on product 'BIER'",
+    "Error when create stock movement : ErrorTryToMakeMoveOnProductRequiringBatchData",
+])
+async def test_a_product_requiring_a_lot_gets_its_own_text(flow, fake, clock, message):
+    _leitung, event, people, bier, term = await ready(flow, fake)
+    await terminal_mark(flow, event, term["token"], people["paula"], bier)
+    original = fake._stock_core
+
+    def lot_required(request, path, params, body):
+        if path == "/stockmovements" and request.method == "POST":
+            return httpx.Response(503, json={"error": {"code": 503, "message": message}})
+        return original(request, path, params, body)
+
+    fake._stock_core = lot_required
+    await push(flow)
+    [out] = await moves(flow)
+    assert out["state"] == "failed" and "Charge" in out["error_text"] and "zu wenig Bestand" not in out["error_text"]
+
+
+@pytest.mark.asyncio
+async def test_a_failing_movement_list_while_checking_gets_its_own_text(flow, fake, clock):
+    _leitung, event, people, bier, term = await ready(flow, fake)
+    await terminal_mark(flow, event, term["token"], people["paula"], bier)
+    fake.lose_stock_responses = 1
+    await push(flow)
+    original = fake._stock_core
+
+    def list_broken(request, path, params, body):
+        if path == "/stockmovements" and request.method == "GET":
+            return httpx.Response(503, json={"error": {"code": 503, "message": "Error when retrieve stock movement list : Unknown column"}})
+        return original(request, path, params, body)
+
+    fake._stock_core = list_broken
+    clock.moment += timedelta(minutes=15)
+    await push(flow)
+    [out] = await moves(flow)
+    assert out["state"] == "pending" and "auflisten" in out["error_text"] and "zu wenig Bestand" not in out["error_text"]
+    assert len(fake.stock_movements) == 1, "bis das Nachsehen klappt, wird nicht gesendet"
+
+
+@pytest.mark.asyncio
 async def test_an_empty_lookup_from_dolibarr_still_means_not_booked(flow, fake, clock):
     """Dolibarr (ab 20) antwortet auf eine leere Liste mit ``[]``, ältere mit 404 und Fehlertext - beides heißt: nicht da."""
     _leitung, event, people, bier, term = await ready(flow, fake)
