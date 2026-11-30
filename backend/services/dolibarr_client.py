@@ -33,6 +33,7 @@ SETTINGS_ID = "dolibarr"
 MODES = ("off", "preview", "live")
 ENVIRONMENTS = ("test", "production")
 TIMEOUT_SECONDS = 10.0
+ACCOUNT_TIMEOUT_SECONDS = 5.0   # Bankkonto für den Zahlungs-QR-Code (#1244)
 RETRY_PAUSES = (0.5, 1.5)
 RETRY_STATUS = {502, 503, 504}
 PAGE_LIMIT = 100
@@ -227,14 +228,14 @@ class DolibarrClient:
         return await self._request(method, path, payload=payload, key=self._write_key, retries=0)
 
     async def _request(self, method: str, path: str, *, params: dict | None = None, payload: dict | None = None,
-                       key: str | None = None, retries: int | None = None):
+                       key: str | None = None, retries: int | None = None, timeout: float | None = None):
         url = f"{self.base_url}/api/index.php{path}"
         headers = {"DOLAPIKEY": key or self._key, "Accept": "application/json"}
         attempts = (len(RETRY_PAUSES) if retries is None else retries) + 1
         last_kind, last_status = "unavailable", None
         for attempt in range(attempts):
             try:
-                async with httpx.AsyncClient(timeout=TIMEOUT_SECONDS, follow_redirects=False, transport=_transport) as cli:
+                async with httpx.AsyncClient(timeout=timeout or TIMEOUT_SECONDS, follow_redirects=False, transport=_transport) as cli:
                     response = await cli.request(method, url, params=params, json=payload, headers=headers)
             except httpx.HTTPError as exc:
                 last_kind, last_status = network_error_kind(exc), None
@@ -459,6 +460,14 @@ class DolibarrClient:
 
     async def bank_accounts(self) -> list[dict] | None:
         return await self._rows("/bankaccounts", {"sortfield": "t.rowid", "sortorder": "ASC", "limit": 100})
+
+    async def bank_account(self, account_id: int) -> dict:
+        """Ein Bankkonto mit Kontoinhaber, IBAN und BIC (#1244) - nur lesen, Recht „Bankkonten einsehen“. Ohne
+        Wiederholung und mit kurzer Wartezeit: Es hängt an der Rechnungsliste, die soll eine gestörte Antwort nicht aufhalten."""
+        data = await self._request("GET", f"/bankaccounts/{int(account_id)}", retries=0, timeout=ACCOUNT_TIMEOUT_SECONDS)
+        if not isinstance(data, dict) or "id" not in data:
+            raise DolibarrError("invalid_response", 200)
+        return data
 
     async def validate_invoice(self, invoice_id: int) -> dict:
         data = await self._send("POST", f"/invoices/{int(invoice_id)}/validate", {"idwarehouse": 0, "notrigger": 0})

@@ -8,7 +8,8 @@ import { useOptionalAuth } from "@/context/AuthContext";
 import { DocumentViewer } from "@/components/tls/DocumentViewer";
 import { SkeletonTable } from "@/components/tls/Skeleton";
 import { useApiInvalidation } from "@/hooks/useApiInvalidation";
-import { amountLine, dueLine, filterInvoices, invoiceLine, outageText, sourceFilters, sourceLine, splitInvoices, STATE_FILTERS, STATUS_TONES, summaryText } from "@/lib/invoices";
+import { TransferLines, TransferQr } from "@/components/tls/InvoiceTransfer";
+import { amountLine, dueLine, filterInvoices, invoiceLine, isOpenInvoice, outageText, sourceFilters, sourceLine, splitInvoices, STATE_FILTERS, STATUS_TONES, summaryText } from "@/lib/invoices";
 
 // Meine Rechnungen (#296, #320): eigene Belege aus Dolibarr – offen oben, Archiv darunter, PDF im
 // gemeinsamen Betrachter (#325), bezahlen über Dolibarrs Zahlungsseite; der Server prüft im Moment
@@ -16,7 +17,8 @@ import { amountLine, dueLine, filterInvoices, invoiceLine, outageText, sourceFil
 // trägt seinen Vorgang, Filter nach Quelle und Stand gibt es ab zwei Quellen. Rechnungen gehören zum
 // Konto, nicht zum Vereinsbereich (Entscheidung des Betreibers vom 23.09.): dieselbe Tafel steht im
 // Profil-Reiter „Rechnungen“ und auf /account/invoices. „Deine Rechnung ist da“ (#841) verlinkt mit
-// `?invoice=d-…`: der Beleg öffnet sich gleich im Betrachter, einmal - beim Schließen verschwindet der Zusatz.
+// `?invoice=d-…`: der Beleg öffnet sich gleich im Betrachter, einmal - beim Schließen verschwindet der Zusatz. Offene Rechnungen
+// tragen seit #1244 die Angaben für eine Überweisung (Kopieren) und einen Zahlungs-QR-Code für die Banking-App.
 
 // Der Weg zum Kassier (#2131): Kontaktformular mit Thema und Betreff vorbelegt.
 const INVOICE_QUESTION = `/contact?topic=invoice&subject=${encodeURIComponent("Frage zu meiner Rechnung")}`;
@@ -104,13 +106,13 @@ export function InvoicesPanel() {
           {groups.open.length > 0 && (
             <div className="mt-8">
               <h2 className="tls-type-section mb-3">Offen</h2>
-              <div className="space-y-3">{groups.open.map((row) => <InvoiceRow key={row.key} row={row} currency={currency} onView={setViewing} onPay={pay} />)}</div>
+              <div className="space-y-3">{groups.open.map((row) => <InvoiceRow key={row.key} row={row} currency={currency} onView={setViewing} onPay={pay} qr={data.payment_qr === true} />)}</div>
             </div>
           )}
           {groups.archive.length > 0 && (
             <div className="mt-8">
               <h2 className="tls-type-section mb-3">Archiv</h2>
-              <div className="space-y-3">{groups.archive.map((row) => <InvoiceRow key={row.key} row={row} currency={currency} onView={setViewing} onPay={pay} />)}</div>
+              <div className="space-y-3">{groups.archive.map((row) => <InvoiceRow key={row.key} row={row} currency={currency} onView={setViewing} onPay={pay} qr={data.payment_qr === true} />)}</div>
             </div>
           )}
           <p className="mt-8 tls-type-small text-quiet" data-testid="invoices-help">
@@ -132,10 +134,33 @@ export function InvoicesPanel() {
   );
 }
 
-function InvoiceRow({ row, currency, onView, onPay }) {
+function InvoiceRow({ row, currency, onView, onPay, qr }) {
+  // Zahlungs-QR-Code (#1244): nur mit Einstellung und lesbarem Vereinskonto nennt der Server `transfer` - sonst nur „Bezahlen“.
+  const transfer = qr && isOpenInvoice(row) ? row.transfer : null;
+  if (!transfer) return <InvoiceCard row={row} currency={currency} onView={onView} onPay={onPay} />;
+  return (
+    <div className="border border-white/10 rounded-sm bg-[#121212] p-4 flex flex-col sm:flex-row gap-4 sm:gap-6" data-testid={`invoice-${row.key}`}>
+      <div className="flex-1 min-w-0">
+        <InvoiceSummary row={row} currency={currency} onView={onView} onPay={onPay} />
+        <TransferLines invoiceKey={row.key} transfer={transfer} />
+      </div>
+      <TransferQr invoiceKey={row.key} transfer={transfer} />
+    </div>
+  );
+}
+
+function InvoiceCard({ row, currency, onView, onPay }) {
+  return (
+    <div className="border border-white/10 rounded-sm bg-[#121212] p-4" data-testid={`invoice-${row.key}`}>
+      <InvoiceSummary row={row} currency={currency} onView={onView} onPay={onPay} />
+    </div>
+  );
+}
+
+function InvoiceSummary({ row, currency, onView, onPay }) {
   const tone = TONE_CLASSES[STATUS_TONES[row.status] || "muted"];
   return (
-    <div className="border border-white/10 rounded-sm bg-[#121212] p-4 flex flex-col sm:flex-row sm:items-center gap-3" data-testid={`invoice-${row.key}`}>
+    <div className="flex flex-col sm:flex-row sm:items-center gap-3">
       <div className="w-11 h-11 shrink-0 rounded-sm border border-white/10 flex items-center justify-center"><FileText className="w-5 h-5 text-white/60" /></div>
       <div className="flex-1 min-w-0">
         <div className="flex items-center gap-2 flex-wrap">
