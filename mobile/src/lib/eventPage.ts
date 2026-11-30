@@ -175,9 +175,5 @@ export function whatsOnRows(event: EventWithItems | null | undefined): WhatsOnRo
   return rows.sort((a, b) => String(a.start || "9999").localeCompare(String(b.start || "9999")) || a.title.localeCompare(b.title));
 }
 
-// Emoji am Anfang eines Zwischentitels: „## 🚀 Noch mehr Highlights“ → „## Noch mehr Highlights“ (wie im Web).
-const HEADING_EMOJI = /^(#{1,6}\s+)(?:\p{Extended_Pictographic}|\p{Emoji_Modifier}|\u200d|\ufe0f|\u20e3|\p{Regional_Indicator}|[ \t])+/gmu;
-
-export function stripHeadingEmoji(markdown?: string | null): string {
-  return String(markdown || "").replace(HEADING_EMOJI, (_match, hashes: string) => hashes);
-}
+// Emoji am Anfang eines Zwischentitels (#1346): steht seit #1308 zentral in lib/headingEmoji.ts - wie im Web.
+export { stripHeadingEmoji } from "./headingEmoji";

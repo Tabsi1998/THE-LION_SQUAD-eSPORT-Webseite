@@ -49,3 +49,49 @@ test("protokoll-relativer Fremdhost: kein Screen der App, sondern ein Link nach 
   expect(mockOpenLink).toHaveBeenNthCalledWith(1, "https://evil.example/news/external-article");
   expect(mockOpenLink).toHaveBeenNthCalledWith(2, "https://news/external-article");
 });
+
+// Lesetext (#1308) wie im Web: Zwischentitel ohne Emoji, Listen mit Strich, Zitate mit Goldstrich, Lesebreite, „… →“.
+test("Zwischentitel ohne führendes Emoji - im Chat (compact) bleibt der Text, wie er ist", async () => {
+  const view = await render(<RichText text={"## 🚀 Noch mehr Highlights\n\nText 🎮 bleibt"} />);
+  expect(screen.getByText("Noch mehr Highlights")).toBeTruthy();
+  expect(screen.getByText("Text 🎮 bleibt")).toBeTruthy();
+  await view.unmount();
+  await render(<RichText compact text={"## 🚀 Hallo"} />);
+  expect(screen.getByText("🚀 Hallo")).toBeTruthy();
+});
+
+test("Listen mit kurzem Strich, Nummern bleiben stehen; aufeinanderfolgende Zitat-Zeilen werden ein Zitat", async () => {
+  await render(<RichText text={"- erster Punkt\n- zweiter Punkt\n\n1. Anmelden\n2. Spielen\n\n> Erste Zeile\n> zweite Zeile\n\n> Neues Zitat"} />);
+  expect(screen.getAllByTestId("rich-list-dash")).toHaveLength(2);
+  expect(screen.getAllByTestId("rich-list-number")).toHaveLength(2);
+  expect(screen.getByText("2.", { includeHiddenElements: true })).toBeTruthy();
+  const quotes = screen.getAllByTestId("rich-quote");
+  expect(quotes).toHaveLength(2);
+  expect(quotes[0]).toHaveTextContent("Erste Zeilezweite Zeile");
+  expect(quotes[1]).toHaveTextContent("Neues Zitat");
+});
+
+test("Lesebreite: Textblöcke höchstens READ_WIDTH breit, im Chat nicht", async () => {
+  const { READ_WIDTH } = jest.requireActual("./RichText");
+  const view = await render(<RichText text={"## Zum Lesen"} />);
+  expect(screen.getByText("Zum Lesen")).toHaveStyle({ maxWidth: READ_WIDTH });
+  await view.unmount();
+  await render(<RichText compact text={"## Im Chat"} />);
+  expect(screen.getByText("Im Chat")).not.toHaveStyle({ maxWidth: READ_WIDTH });
+});
+
+test("ein Link allein im Absatz: „… →“, fremde Seite „↗“ - Pfeil wird nicht vorgelesen; Erwähnung und Link im Satz bleiben", async () => {
+  const onOpenContent = jest.fn();
+  await render(<RichText onOpenContent={onOpenContent} text={"[Zur Turnierseite](/tournaments/herbst-cup)\n\n[Zum Anbieter](https://example.org/info)\n\n[@paula](/u/paula)\n\nSiehe [hier](https://example.org) im Satz."} />);
+  const links = screen.getAllByTestId("rich-more-link");
+  expect(links).toHaveLength(2);
+  expect(screen.getAllByTestId("rich-more-arrow", { includeHiddenElements: true }).map((node) => node.props.children)).toEqual(["→", "↗"]);
+  expect(links[0].props.accessibilityLabel).toBe("Zur Turnierseite");
+  expect(screen.getAllByTestId("rich-more-arrow", { includeHiddenElements: true })[0].props.importantForAccessibility).toBe("no");
+  await fireEvent.press(links[0]);
+  expect(onOpenContent).toHaveBeenCalledWith({ type: "tournament", id: "herbst-cup" });
+  await fireEvent.press(links[1]);
+  expect(mockOpenLink).toHaveBeenCalledWith("https://example.org/info");
+  expect(screen.getByText("@paula")).toBeTruthy();
+  expect(screen.getByText("hier")).toBeTruthy();
+});
