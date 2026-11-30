@@ -1,0 +1,182 @@
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { LazyImg } from "@/components/tls/LazyImg";
+import { StatusChip } from "@/components/tls/StatusChip";
+import { Glow } from "@/components/tls/motion";
+import { resolveMediaUrl } from "@/lib/api";
+import { motionAllowed } from "@/lib/motion";
+import { initials } from "@/lib/slotSource";
+import { youLabel } from "@/lib/youLabel";
+import {
+  participantDeviation, participantPhase, participantSummary, participantSummaryText, showsCheckMark,
+} from "@/lib/participantGrid";
+
+// Teilnehmer als Gesichter (#1330): statt dreizehn gleicher Schilder „Eingecheckt“ oben die Zeile „12 eingecheckt ·
+// 1 fehlt noch“ mit grünem Balken, darunter ein Raster mit Bild und Name. Eingecheckt trägt nur ein kleines grünes
+// Häkchen am Bild; ein Schild (StatusChip) bekommt nur, wer abweicht. Deine Kachel trägt die Ecken-Klammern (#1316).
+// Team-Turniere zeigen Teams: Logo oder Platzhalter, Name, Kürzel und „4 Spieler“.
+// Bewegung: Der Balken wächst beim ersten Sichtbarwerden auf seinen Stand und gleitet bei Änderungen nach; wer gerade
+// eincheckt (Live-Nachladen), dessen Häkchen setzt sich, zeichnet sich nach und leuchtet einmal grün. „Bewegung
+// reduzieren“: alles steht sofort.
+
+const FRESH_MS = 1200;
+
+function displayName(registration) {
+  return registration.display_name || registration.ingame_name || registration.user?.display_name || "—";
+}
+
+/** Wer seit dem letzten Stand frisch eingecheckt ist - nie beim ersten Laden. Gilt kurz, dann ist wieder Ruhe. */
+function useFreshCheckIns(registrations) {
+  const previous = useRef(null);
+  const [fresh, setFresh] = useState(() => new Set());
+  // Vor dem Zeichnen: So steht das Häkchen nie erst still da und springt dann in die Bewegung.
+  useLayoutEffect(() => {
+    const now = new Map(registrations.map((row) => [row.id, row.status]));
+    const before = previous.current;
+    previous.current = now;
+    if (!before || !motionAllowed()) return;
+    const arrived = registrations.filter((row) => row.status === "checked_in" && before.has(row.id) && before.get(row.id) !== "checked_in").map((row) => row.id);
+    if (arrived.length) setFresh((current) => new Set([...current, ...arrived]));
+  }, [registrations]);
+  useEffect(() => {
+    if (!fresh.size) return undefined;
+    const timer = window.setTimeout(() => setFresh(new Set()), FRESH_MS);
+    return () => window.clearTimeout(timer);
+  }, [fresh]);
+  return fresh;
+}
+
+/** Wächst einmal auf seinen Stand, sobald er zu sehen ist; ohne Beobachter oder mit „Bewegung reduzieren“ sofort. */
+function useGrownOnSight() {
+  const ref = useRef(null);
+  const [grown, setGrown] = useState(() => !motionAllowed() || typeof IntersectionObserver === "undefined");
+  useEffect(() => {
+    if (grown || !ref.current) return undefined;
+    const observer = new IntersectionObserver((entries) => {
+      if (entries.some((entry) => entry.isIntersecting)) {
+        setGrown(true);
+        observer.disconnect();
+      }
+    }, { threshold: 0.4 });
+    observer.observe(ref.current);
+    return () => observer.disconnect();
+  }, [grown]);
+  return [ref, grown];
+}
+
+function SummaryLine({ summary }) {
+  const [barRef, grown] = useGrownOnSight();
+  const restClass = summary.restTone === "warn" ? "text-warn" : summary.restTone === "ok" ? "text-ok" : "text-white/55";
+  return (
+    <div className="mb-4" data-testid="tournament-participants-summary" data-phase={summary.phase}>
+      <p className="tls-type-small text-white/70">
+        <span className="sr-only">{participantSummaryText(summary)}</span>
+        <span aria-hidden="true">
+          <span className="tls-type-num font-bold text-white" data-testid="tournament-participants-count">{summary.count}</span> {summary.countWord}
+          {summary.restWord ? (
+            <>
+              <span className="text-white/35"> · </span>
+              <span className={restClass} data-testid="tournament-participants-rest">
+                {summary.rest != null ? <span className="tls-type-num font-bold">{summary.rest}</span> : null}
+                {summary.rest != null ? " " : ""}{summary.restWord}
+              </span>
+            </>
+          ) : null}
+        </span>
+      </p>
+      {summary.share != null ? (
+        <div ref={barRef} className="mt-2 h-1.5 overflow-hidden rounded-full bg-white/10" aria-hidden="true">
+          <div className="tls-participants-bar h-full w-full origin-left rounded-full bg-ok" data-testid="tournament-participants-bar" style={{ transform: `scaleX(${grown ? summary.share : 0})` }} />
+        </div>
+      ) : null}
+    </div>
+  );
+}
+
+function CheckBadge({ fresh, testId }) {
+  return (
+    <Glow as="span" active={fresh} tone="ok" style={{ "--tls-glow-radius": "9999px" }} className={`tls-participant__check${fresh ? " tls-participant__check--fresh" : ""}`} data-testid={testId}>
+      <svg viewBox="0 0 24 24" fill="none" aria-hidden="true" focusable="false">
+        <path d="M5 12.5l4.5 4.5L19 7.5" pathLength="1" stroke="currentColor" strokeWidth="3.5" strokeLinecap="round" strokeLinejoin="round" className={fresh ? "tls-lead-check-draw" : undefined} />
+      </svg>
+      <span className="sr-only">, eingecheckt</span>
+    </Glow>
+  );
+}
+
+function Face({ registration, name, team }) {
+  const src = resolveMediaUrl((team ? registration.team?.logo_url : null) || registration.user?.avatar_url || "");
+  return (
+    <span className={`tls-participant__face${team ? " tls-participant__face--team" : ""}`} aria-hidden="true">
+      {src
+        ? <LazyImg src={src} alt="" sizes="56px" widths={[96, 192]} width={56} height={56} className="h-full w-full object-cover" />
+        : <span>{initials(name) || "?"}</span>}
+    </span>
+  );
+}
+
+/**
+ * @param registrations  Anmeldungen in der Reihenfolge der Seite (Endplatz, Status, Setzplatz)
+ * @param tournament     das Turnier (Status, Plätze, Modus)
+ * @param user           angemeldetes Konto - die eigene Kachel trägt die Ecken-Klammern
+ * @param finalRank      Map Anmeldung → Endplatz (nur nach dem Ende); sonst steht der Setzplatz in der Ecke
+ */
+export function ParticipantGrid({ registrations, tournament, user, finalRank = new Map() }) {
+  const phase = participantPhase(tournament);
+  const team = (tournament?.team_mode || "solo") !== "solo";
+  const fresh = useFreshCheckIns(registrations);
+  // Nur Eigene sehen (Liste nicht öffentlich): dann zählt die Zeile nicht alle - keine Kopfzeile.
+  const summary = tournament?.show_participants === false && !tournament?.can_check_in ? null : participantSummary(registrations, tournament);
+  const ranked = finalRank.size > 0;
+
+  return (
+    <div data-testid="tournament-participants-grid">
+      {summary ? <SummaryLine summary={summary} /> : null}
+      <ul className="grid grid-cols-2 gap-2 sm:grid-cols-3 xl:grid-cols-4 2xl:grid-cols-5" data-testid="tournament-participants-list">
+        {registrations.map((registration) => {
+          const name = displayName(registration);
+          const mine = !!user && (registration.user_id === user.id || registration.is_mine);
+          const deviation = participantDeviation(registration, phase);
+          const checked = showsCheckMark(registration, phase);
+          const isTeamEntry = team || !!registration.team;
+          const corner = ranked
+            ? { text: finalRank.has(registration.id) ? `${finalRank.get(registration.id)}.` : "–", title: "Endplatz", testId: `tournament-participant-rank-${registration.id}` }
+            : registration.seed ? { text: `#${registration.seed}`, title: "Setzplatz", testId: `participant-seed-${registration.id}` } : null;
+          return (
+            <li
+              key={registration.id}
+              className={`tls-participant${mine ? " tls-you" : ""}`}
+              data-status={registration.status}
+              data-testid={`tournament-participant-${registration.id}`}
+            >
+              {corner ? <span className={`tls-participant__corner tls-type-num ${ranked ? "text-white/80" : "text-white/45"}`} title={corner.title} data-testid={corner.testId}>{corner.text}</span> : null}
+              <span className="tls-participant__avatar">
+                <Face registration={registration} name={name} team={isTeamEntry} />
+                {checked ? <CheckBadge key={fresh.has(registration.id) ? "fresh" : "still"} fresh={fresh.has(registration.id)} testId={`participant-check-${registration.id}`} /> : null}
+              </span>
+              <span className="tls-participant__name tls-wrap tls-wrap--name">{name}</span>
+              {registration.team ? (
+                <span className="tls-participant__meta tls-type-small tls-wrap">
+                  [{registration.team.tag || registration.team.name}]{Number(registration.team.member_count) > 0 ? ` · ${registration.team.member_count} Spieler` : ""}
+                </span>
+              ) : null}
+              {/* Ecken-Klammern (#1316): deine Kachel mit Winkeln, Fläche und „Du“ - Cyan heißt „du“, Gold bleibt der Ehre. */}
+              {mine ? <span className="tls-you-tag mt-1.5" data-testid={`tournament-participant-me-${registration.id}`}>{youLabel(registration)}</span> : null}
+              {deviation ? (
+                <StatusChip
+                  status={deviation.status}
+                  kind={deviation.kind}
+                  label={deviation.label}
+                  own={mine}
+                  className="tls-participant__chip"
+                  testId={deviation.status ? `status-${deviation.status}` : `participant-missing-${registration.id}`}
+                />
+              ) : null}
+            </li>
+          );
+        })}
+      </ul>
+    </div>
+  );
+}
+
+export default ParticipantGrid;
