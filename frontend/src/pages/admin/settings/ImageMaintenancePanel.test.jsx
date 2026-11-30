@@ -45,7 +45,7 @@ test("die Aktionen rufen die richtigen Wege auf, ein Fehler sagt es", async () =
   fireEvent.click(screen.getByTestId("image-normalize-btn"));
   await waitFor(() => expect(toastMock.success).toHaveBeenCalledWith("4 Bild-Adressen repariert."));
   fireEvent.click(screen.getByTestId("image-clear-missing-btn"));
-  await waitFor(() => expect(toastMock.success).toHaveBeenCalledWith("3 kaputte Bild-Verknüpfung(en) geleert."));
+  await waitFor(() => expect(toastMock.success).toHaveBeenCalledWith("3 kaputte Bild-Verknüpfungen geleert."));
   fireEvent.click(screen.getByTestId("image-migrate-btn"));
   await waitFor(() => expect(toastMock.success).toHaveBeenCalledWith("3 Bilder lokal gespeichert."));
 

@@ -1,7 +1,7 @@
 """Auto-Checks für den Betrieb (#265).
 
 Alle fünf Minuten prüft der Scheduler, was im Betrieb still kaputtgehen
-kann: Datenbank-Latenz, freier Speicher, Upload-Volume, Mail-Queue,
+kann: Datenbank-Latenz, freier Speicher, Upload-Volume, Mail-Warteschlange,
 Änderungsstrom, fehlende Bildvarianten, offene Fehlergruppen, Scheduler,
 eindeutige Indizes (#1043) und die Nacharbeit gescheiterter Dateilöschungen (#1046).
 Jede Prüfung ergibt eine Ampel (ok, warn, crit) mit einem Wert und einem
@@ -255,7 +255,7 @@ async def check_uploads() -> dict:
 
 
 async def check_mail_queue() -> dict:
-    label = "Mail-Queue"
+    label = "Mail-Warteschlange"
     try:
         from services.mail_queue import mail_queue_stats
 
@@ -596,7 +596,7 @@ def default_checks(db) -> list[tuple[str, str, Callable[[], Awaitable[dict]]]]:
         ("database", "Datenbank", lambda: check_database(db)),
         ("disk", "Freier Speicher", check_disk),
         ("uploads", "Upload-Volume", check_uploads),
-        ("mail_queue", "Mail-Queue", check_mail_queue),
+        ("mail_queue", "Mail-Warteschlange", check_mail_queue),
         ("change_stream", "Änderungsstrom", check_change_stream),
         ("image_variants", "Bildvarianten", check_image_variants),
         ("error_groups", "Fehlergruppen", lambda: check_error_groups(db)),

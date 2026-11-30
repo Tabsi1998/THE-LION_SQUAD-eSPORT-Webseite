@@ -370,7 +370,7 @@ async def _send_reply(doc: dict, reply: dict) -> None:
 
 @contact_router.post("/{cid}/reply")
 async def reply_to_contact_message(cid: str, body: ContactReply, me: dict = Depends(require_area("club"))):
-    """Antwort aus der Website (#2131): geht über die Mail-Queue an die Adresse der Anfrage, der Wortlaut steht im Verlauf,
+    """Antwort aus der Website (#2131): geht über die Mail-Warteschlange an die Adresse der Anfrage, der Wortlaut steht im Verlauf,
     der Status ist danach „beantwortet“. Nie an Spam: dort ist die Adresse nicht geprüft, erst „Kein Spam“ ordnet ein."""
     db = get_db()
     text = _plain_text(body.text)

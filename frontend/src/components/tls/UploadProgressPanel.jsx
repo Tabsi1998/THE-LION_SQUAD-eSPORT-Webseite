@@ -1,4 +1,5 @@
 import { AlertTriangle, CheckCircle2, Clock, UploadCloud } from "lucide-react";
+import { countWord } from "@/lib/adminWords";
 
 function fmtBytes(value) {
   const n = Number(value || 0);
@@ -72,7 +73,7 @@ export function UploadProgressPanel({ progress, className = "" }) {
         <div className="mt-3 flex flex-wrap items-center gap-3 tls-type-label text-white/45">
           {progress.status === "uploading" && <span className="inline-flex items-center gap-1"><Clock className="h-3 w-3" /> Datei {Math.min((progress.currentIndex || 0) + 1, progress.total || 1)} von {progress.total || 1}</span>}
           {progress.failed > 0 && <span className="text-warn">{progress.failed} fehlgeschlagen</span>}
-          {progress.originals > 0 && <span>{progress.originals} Originaldatei(en)</span>}
+          {progress.originals > 0 && <span>{countWord(progress.originals, "Originaldatei", "Originaldateien")}</span>}
         </div>
       )}
     </div>

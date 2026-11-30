@@ -31,6 +31,6 @@ test("Messwerte und Bewertungen sind lesbar", () => {
 test("der letzte Lauf wird zu einer Zeile", () => {
   expect(describeRun(null)).toBe("Noch kein Lauf.");
   expect(describeRun({ status: "ok", checks: [] })).toMatch(/^Alle Prüfungen grün/);
-  expect(describeRun({ status: "crit", checks: [{ label: "Mail-Queue", status: "crit" }, { label: "Datenbank", status: "ok" }, { label: "Speicher", status: "warn" }] }))
-    .toMatch(/^Mail-Queue: rot · Speicher: gelb/);
+  expect(describeRun({ status: "crit", checks: [{ label: "Mail-Warteschlange", status: "crit" }, { label: "Datenbank", status: "ok" }, { label: "Speicher", status: "warn" }] }))
+    .toMatch(/^Mail-Warteschlange: rot · Speicher: gelb/);
 });

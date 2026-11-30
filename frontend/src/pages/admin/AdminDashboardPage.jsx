@@ -72,7 +72,7 @@ export default function AdminDashboardPage() {
     { label: "Mail / SMTP", ok: sys?.smtp?.ok, detail: sys?.smtp?.ok ? (sys?.smtp?.provider || "aktiv") : "nicht konfiguriert", icon: Mail, to: "/admin/settings/smtp" },
     { label: "Discord", ok: sys?.discord?.ok, detail: sys?.discord?.ok ? "aktiv" : "aus", icon: MessageSquare, to: "/admin/integrations/discord" },
     { label: "Scheduler", ok: sys?.scheduler?.running, detail: sys?.scheduler?.running ? countWord((sys?.scheduler?.jobs || []).length, "Job", "Jobs") : "gestoppt", icon: Activity, to: "/admin/settings/status" },
-    { label: "Mail-Queue", ok: queueFailed ? false : queuePending ? null : true, detail: `${queuePending} offen · ${queueFailed} Fehler`, icon: Server, to: "/admin/settings/mail-queue" },
+    { label: "Mail-Warteschlange", ok: queueFailed ? false : queuePending ? null : true, detail: `${queuePending} offen · ${queueFailed} Fehler`, icon: Server, to: "/admin/settings/mail-queue" },
     { label: "Push-Tokens", ok: Number(data?.mobile_push?.active_tokens || 0) > 0 ? true : null, detail: `${data?.mobile_push?.active_tokens ?? 0} aktiv`, icon: BellRing, to: "/admin/mobile-push" },
   ].filter((chip) => may(chip.to));
 
@@ -277,13 +277,13 @@ export default function AdminDashboardPage() {
     },
     {
       label: "Systemstatus",
-      detail: "Mail-Queue, Uploads, Scheduler und Integrationen",
+      detail: "Mail-Warteschlange, Uploads, Scheduler und Integrationen",
       to: "/admin/settings/status",
       icon: Activity,
       tone: "#29B6E8",
     },
     {
-      label: "Mail-Queue",
+      label: "Mail-Warteschlange",
       detail: "Fehler, Newsletter und Versandjobs prüfen",
       to: "/admin/settings/mail-queue",
       icon: Mail,

@@ -1,4 +1,4 @@
-// Einstellungen (#223): Abschnitt „Mail-Queue“ – nur Darstellung; Daten und Handler bleiben in AdminSettingsPage.
+// Einstellungen (#223): Abschnitt „Mail-Warteschlange“ – nur Darstellung; Daten und Handler bleiben in AdminSettingsPage.
 // #1361: je Zeile nur die Aktion, die zum Stand passt (Fehlgeschlagen → „Nochmal versuchen“, sonst nichts; „Löschen“
 // unter „Mehr“). Stand, Vorlage und Fehler stehen auf Deutsch. Ab 1024 px eine Tabelle, darunter Karten.
 // #1418: Empfänger stehen gekürzt da („p***@gmail.com“, so schickt es der Server); „Adresse zeigen“ holt die ganze Adresse

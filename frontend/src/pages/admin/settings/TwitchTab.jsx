@@ -1,4 +1,5 @@
 import { Eye, Radio, RefreshCw } from "lucide-react";
+import { countWord } from "@/lib/adminWords";
 import { BrandField, SystemCard } from "./fields";
 import { formatWhen } from "@/lib/datetime";
 
@@ -83,7 +84,7 @@ export function TwitchTab({ brand, setBrandField, status, saving, refreshing, on
           <SystemCard title="Twitch API" ok={api.ok} detail={api.detail} problem={api.problem} testId="twitch-card-api" />
           <SystemCard title="Letzte Abfrage" ok={poll.ok} detail={poll.detail} problem={poll.problem} testId="twitch-card-poll" />
           <SystemCard title="Kanäle" ok={(status?.channels_visible || 0) > 0} detail={`${status?.checked_users || 0} Accounts mit Twitch-Feld, ${status?.channels_visible || 0} davon kämen auf die Startseite`} testId="twitch-card-channels" />
-          <SystemCard title="Live" ok={(status?.live_count || 0) > 0} detail={`${status?.live_count || 0} Stream(s) aktuell live`} />
+          <SystemCard title="Live" ok={(status?.live_count || 0) > 0} detail={`${countWord(status?.live_count, "Stream", "Streams")} aktuell live`} />
           <SystemCard title="Clips" ok={Boolean(status?.clips?.enabled) && !status?.clips?.error} detail={status?.clips?.error || (status?.clips?.enabled ? `${status?.clips?.count || 0} Clips abgelegt${status?.clips?.fetched_at ? `, zuletzt ${formatWhen(status.clips.fetched_at)}` : ""}` : "aus – Schalter oben")} problem={status?.clips?.error ? "error" : undefined} testId="twitch-card-clips" />
         </div>
       </div>

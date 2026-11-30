@@ -125,3 +125,23 @@ test("Suche nach Adresse: schickt den Begriff, „Suche leeren“ setzt zurück,
   await user.click(screen.getByTestId("queue-search-clear"));
   expect(searchQueue).toHaveBeenLastCalledWith("");
 });
+
+// Systemstatus (#1377): die Karte der Warteschlange nennt Wörter statt „pending · failed · sent“; Upload-Pfade „beschreibbar“ statt „OK/NO“.
+vi.mock("../ImageMaintenancePanel", () => ({ ImageMaintenancePanel: () => null }));
+const { SystemSection } = await import("./SystemSection");
+const { queueSummary } = await import("../shared");
+
+test("Warteschlange in einer Zeile: Zahlen mit Wörtern, fehlende Werte als 0, ohne Daten ein Strich", () => {
+  expect(queueSummary({ pending: 2, failed: 1, sent: 40 })).toBe("2 wartend · 1 fehlgeschlagen · 40 gesendet");
+  expect(queueSummary({})).toBe("0 wartend · 0 fehlgeschlagen · 0 gesendet");
+  expect(queueSummary(null)).toBe("–");
+});
+
+test("Systemstatus zeigt die Warteschlange und die Upload-Pfade ohne Rohwerte", () => {
+  render(<SystemSection load={() => {}} systemStatus={{ mail_queue: { pending: 3, failed: 0, sent: 12 }, uploads: { ok: true, checks: [{ label: "Bilder", ok: true, path: "/data/uploads" }, { label: "Videos", ok: false, path: "/data/videos" }] } }} />);
+  const text = document.body.textContent;
+  expect(text).toContain("Mail-Warteschlange");
+  expect(text).toContain("3 wartend · 0 fehlgeschlagen · 12 gesendet");
+  expect(text).toContain("Bilder: beschreibbar · Videos: nicht beschreibbar");
+  for (const raw of ["pending", "failed", "sent ", "Mail-Queue", ": OK", ": NO"]) expect(text).not.toContain(raw);
+});

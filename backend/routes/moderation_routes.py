@@ -10,8 +10,7 @@ from auth import get_current_user, require_area
 from database import get_db
 from models import new_id, now_utc
 from services.rate_limit import enforce_rate_limit
-from services import media_scan, moderation_standing, word_filter
-from services.chat_attachments import chat_message_preview
+from services import media_scan, moderation_standing, report_context, word_filter
 
 router = APIRouter(prefix="/api/moderation", tags=["moderation"])
 
@@ -21,7 +20,7 @@ ReportStatus = Literal["open", "reviewing", "resolved", "dismissed", "justified"
 # Hier braucht es einen Grund (#2122): Ein Treffer hat Folgen für die Person, eine verworfene Meldung für die meldende.
 REASON_REQUIRED = {"justified", "dismissed"}
 REASON_MISSING = "Bitte einen Grund angeben – er steht bei der Meldung und im Protokoll."
-MESSAGE_EXCERPT_MAX = 300
+CHAT_BLOCK_NEEDS_STRIKE = "Eine Chat-Sperre gibt es nur, wenn die Meldung jetzt als berechtigt zählt – eine weitere setzt du unter „Personen“."
 
 
 class UserReportCreate(BaseModel):
@@ -34,6 +33,9 @@ class UserReportCreate(BaseModel):
 class UserReportPatch(BaseModel):
     status: ReportStatus
     resolution_note: str | None = Field(default=None, max_length=2000)
+    # „Chat-Sperre“ an der Meldung (#1403): berechtigt und die Person darf so lange nicht schreiben - genau die Dauern
+    # der Knöpfe (CHAT_DURATIONS in pages/admin/moderation/ReportsTab.jsx): 1, 3, 7 oder 30 Tage.
+    chat_hours: Literal[24, 72, 168, 720] | None = None
 
 
 @router.get("/blocks")
@@ -98,10 +100,19 @@ async def report_user(body: UserReportCreate, request: Request, me: dict = Depen
         ],
     }, {"_id": 1}):
         raise HTTPException(400, "Die gemeldete Nachricht gehört nicht zu diesem Gespräch.")
+    message_id, message_kind = body.message_id, ("direct" if body.message_id else None)
+    if not body.message_id:
+        # Team- und Turnier-Chat der App (#1403): die Kennung steht im Text. Sie gilt nur, wenn die Nachricht von der
+        # gemeldeten Person ist und die meldende Person den Chat lesen darf - sonst bleibt die Meldung ohne Ort und
+        # Zusammenhang. Die Meldung selbst geht trotzdem durch; die Moderation sieht den Wortlaut als Zitat.
+        _details, group_id, _quoted = report_context.split_details(body.details)
+        kind, found = await report_context.verified_group_message(db, group_id, target_id=body.target_user_id, reporter=me)
+        if found:
+            message_id, message_kind = group_id, kind
     now = now_utc().isoformat()
     doc = {
         "id": new_id(), "reporter_id": me["id"], "target_user_id": body.target_user_id,
-        "category": body.category, "details": body.details.strip(), "message_id": body.message_id,
+        "category": body.category, "details": body.details.strip(), "message_id": message_id, "message_kind": message_kind,
         "status": "open", "created_at": now, "updated_at": now,
     }
     await db.user_reports.insert_one(doc)
@@ -293,28 +304,24 @@ async def _after_message_decision(db, item: dict, decision: str, moderator: dict
 
 @router.get("/reports")
 async def list_reports(status: ReportStatus | None = None, me: dict = Depends(require_area("moderation"))):
+    """Namen, Ort und die gemeldete Nachricht (#2122, #1403) - keine Kennung, kein Rohwert zum Anzeigen."""
     db = get_db()
     query = {"status": status} if status else {}
     reports = await db.user_reports.find(query, {"_id": 0}).sort("created_at", -1).to_list(500)
-    return await _with_names(db, reports)
+    return await report_context.with_names(db, reports)
 
 
-async def _with_names(db, reports: list[dict]) -> list[dict]:
-    """Namen statt Kennungen (#2122): wen es betrifft, wer gemeldet hat und was in der gemeldeten Nachricht stand."""
-    user_ids = {report.get(key) for report in reports for key in ("target_user_id", "reporter_id")} - {None}
-    users = {user["id"]: user for user in await db.users.find(
-        {"id": {"$in": sorted(user_ids)}}, {"_id": 0, "id": 1, "username": 1, "display_name": 1},
-    ).to_list(len(user_ids) or 1)}
-    message_ids = sorted({report["message_id"] for report in reports if report.get("message_id")})
-    messages = {message["id"]: message for message in await db.direct_messages.find(
-        {"id": {"$in": message_ids}}, {"_id": 0, "id": 1, "message": 1, "attachments": 1, "sticker": 1},
-    ).to_list(len(message_ids) or 1)}
-    for report in reports:
-        report["target_user"] = users.get(report.get("target_user_id"))
-        report["reporter"] = users.get(report.get("reporter_id"))
-        message = messages.get(report.get("message_id"))
-        report["message_excerpt"] = chat_message_preview(message, MESSAGE_EXCERPT_MAX) if message else None
-    return reports
+@router.get("/reports/{report_id}/context")
+async def report_context_view(report_id: str, me: dict = Depends(require_area("moderation"))):
+    """Der Zusammenhang einer Meldung (#1403): zwei Nachrichten davor und danach aus demselben Chat und die bisherige
+    Geschichte der Person. Nur die Moderation; jeder Abruf steht im Protokoll."""
+    db = get_db()
+    report = await db.user_reports.find_one({"id": report_id}, {"_id": 0})
+    if not report:
+        raise HTTPException(404, "Meldung nicht gefunden")
+    context = await report_context.build(db, report)
+    await _audit(me["id"], "moderation.report_context_viewed", report.get("target_user_id"), {"report_id": report_id})
+    return context
 
 
 @router.patch("/reports/{report_id}")
@@ -327,6 +334,8 @@ async def review_report(report_id: str, body: UserReportPatch, me: dict = Depend
     note = (body.resolution_note or "").strip()
     becomes_strike = body.status == "justified" and previous != "justified"
     takes_strike_back = previous == "justified" and body.status != "justified"
+    if body.chat_hours and not becomes_strike:
+        raise HTTPException(422, CHAT_BLOCK_NEEDS_STRIKE)
     if (becomes_strike or takes_strike_back) and report.get("target_user_id"):
         # „Berechtigt“ zählt als Strike - gegen Admin-Konten entscheidet das der Superadmin (#1350), auch das Zurücknehmen.
         try:
@@ -346,13 +355,23 @@ async def review_report(report_id: str, body: UserReportPatch, me: dict = Depend
     result: dict = {"ok": True}
     # „berechtigt“ zählt genau einmal als Treffer (#416) - und stößt die Stufe an.
     if becomes_strike:
+        reason = note or report.get("resolution_note")
         outcome = await moderation_standing.add_strike(
             db, report["target_user_id"], source="report", kind=report.get("category"), ref_id=report.get("message_id"),
-            report_id=report_id, moderator_id=me["id"], note=note or report.get("resolution_note"),
+            report_id=report_id, moderator_id=me["id"], note=reason, apply=not body.chat_hours,
         )
         result["strike"] = outcome["strike"]["id"]
         result["sanction"] = outcome["sanction"]
-        await _audit(me["id"], "moderation.report_justified", report["target_user_id"], {"report_id": report_id, "note": note or None})
+        if body.chat_hours:
+            # Chat-Sperre (#1403): statt der Stufe eine Verwarnung mit genau dieser Dauer - außer eine stärkere Maßnahme läuft
+            # schon (Sperre bis zur Entscheidung, längere Chat-Sperre) oder die Stufe verlangt die Sperre; die bleibt.
+            sanction, kept = await moderation_standing.chat_block_for_strike(db, report["target_user_id"], moderator_id=me["id"], reason=reason, chat_hours=body.chat_hours)
+            result["sanction"] = sanction
+            result["chat_hours"] = body.chat_hours if (sanction or {}).get("action") == "warning" else None
+            if kept:
+                result["kept"] = {"action": kept.get("action"), "label": moderation_standing.ACTION_LABELS.get(kept.get("action"), ""),
+                                  "chat_blocked_until": kept.get("chat_blocked_until")}
+        await _audit(me["id"], "moderation.report_justified", report["target_user_id"], {"report_id": report_id, "note": note or None, "chat_hours": body.chat_hours})
     elif body.status != previous:
         await _audit(me["id"], "moderation.report_status", report.get("target_user_id"), {"report_id": report_id, "from": previous, "to": body.status, "note": note or None})
     # Zurückgestellt (#2122): Der Treffer aus dieser Meldung zählt nicht mehr. Eine schon laufende Maßnahme hebt ein Mensch

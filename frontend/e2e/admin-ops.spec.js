@@ -18,7 +18,7 @@ const CHECKS = {
     checks: [
       { key: "database", label: "Datenbank", status: "ok", value: "12 ms", detail: "Antwortzeit auf ping" },
       { key: "disk", label: "Freier Speicher", status: "warn", value: "9.8 GB frei (12 %)", detail: "" },
-      { key: "mail_queue", label: "Mail-Queue", status: "crit", value: "0 wartend, 0 fehlgeschlagen", detail: "0 fällig, 2 hängen im Versand" },
+      { key: "mail_queue", label: "Mail-Warteschlange", status: "crit", value: "0 wartend, 0 fehlgeschlagen", detail: "0 fällig, 2 hängen im Versand" },
     ],
   },
   history: [{ day: "2026-09-16", runs: 3, warn: 1, crit: 1 }],
@@ -72,7 +72,7 @@ test("Betrieb hat die Reiter Vitals und Checks mit Ampel und Jetzt prüfen", asy
 
   await page.getByRole("button", { name: "Checks" }).click();
   await expect(page.getByTestId("ops-check-mail_queue")).toContainText("2 hängen im Versand");
-  await expect(page.getByTestId("ops-checks-summary")).toContainText("Mail-Queue: rot");
+  await expect(page.getByTestId("ops-checks-summary")).toContainText("Mail-Warteschlange: rot");
   await page.getByTestId("ops-checks-run").click();
   await expect(page.getByTestId("ops-checks-summary")).toContainText(/Alle Prüfungen grün/);
 
@@ -109,7 +109,7 @@ function opsWorld() {
     { id: "c1", ack_id: "c1", source: "client", source_label: "App-Logs", href: "/admin/ops?tab=app", severity: "error", status: "open", time: at,
       title: "TypeError: Cannot read properties of undefined (reading 'participants') im Turnierbaum", subtitle: "bracket · android", detail: "" },
   ].map((row) => ({ ...row, open: true, ackable: true, acknowledged_at: "", acknowledged_by: "", resolved_at: "", resolved_label: "" }));
-  const labels = { server: "Serverfehler", checks: "Auto-Checks", alerts: "Alarme", client: "App-Logs", email: "E-Mail-Versand", mail_queue: "Mail-Queue",
+  const labels = { server: "Serverfehler", checks: "Auto-Checks", alerts: "Alarme", client: "App-Logs", email: "E-Mail-Versand", mail_queue: "Mail-Warteschlange",
     audit: "Adminaktionen", uploads: "Uploads", sync: "Dolibarr-Abgleich", bot: "Discord-Bot" };
   const world = { rows, calls: [] };
   world.payload = (state) => {

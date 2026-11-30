@@ -1,6 +1,7 @@
 // Bild-Wartung (#2130): wirkt auf alle Sammlungen und braucht den Bereich System - deshalb hier und nicht mehr auf der
 // Sponsorenseite, wo die Redaktion nur eine 403 bekam.
 import { useState } from "react";
+import { countWord } from "@/lib/adminWords";
 import { api, formatApiError } from "@/lib/api";
 import { useConfirm } from "@/components/tls/ConfirmDialog";
 import { toast } from "sonner";
@@ -45,7 +46,7 @@ export function ImageMaintenancePanel() {
     await run("clear", async () => {
       const { data } = await api.post("/uploads/clear-missing-image-refs");
       setAudit(data);
-      toast.success(`${data.summary?.cleared_missing || 0} kaputte Bild-Verknüpfung(en) geleert.`);
+      toast.success(`${countWord(data.summary?.cleared_missing, "kaputte Bild-Verknüpfung", "kaputte Bild-Verknüpfungen")} geleert.`);
     }, "Leeren fehlgeschlagen.");
   };
 
