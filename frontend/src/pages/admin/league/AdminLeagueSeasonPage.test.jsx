@@ -979,12 +979,15 @@ test("Solo-Liga: Kopf nennt die Art, Teamgröße fest auf 1, Selbstanmeldung als
   expect(screen.queryByTestId("season-form-min-squad")).toBeNull();
   expect(screen.queryByTestId("season-form-one-team")).toBeNull();
   expect(screen.getByTestId("season-form-min-age")).toBeInTheDocument();
-  expect(screen.getAllByRole("button").map((row) => row.textContent)).not.toContain("Startrechte");
-  expect(screen.getByTestId("season-solo-entry-follows")).toHaveTextContent("Startrechte, Auslosen auf mehrere Staffeln und Nachmeldungen folgen");
+  // Startrechte je Person gibt es seit P4 (S9) - Los und Nachmeldungen folgen weiter.
+  expect(screen.getAllByRole("button").map((row) => row.textContent)).toContain("Startrechte");
+  expect(screen.getByTestId("season-solo-entry-follows")).toHaveTextContent("Auslosen auf mehrere Staffeln und Nachmeldungen folgen");
+  expect(screen.getByTestId("season-solo-entry-follows")).not.toHaveTextContent("Startrechte");
   expect(screen.getByTestId("season-solo-entry-follows")).not.toHaveTextContent("Kaderübersicht");
-  // Der Eingang gilt auch für Spieler; Startrechte und Los rechnen mit Co-Teams und werden gar nicht erst abgefragt. Die Kaderübersicht
-  // je Person gibt es seit P3 (S8).
+  // Der Eingang gilt auch für Spieler; das Los rechnet mit Co-Teams und wird gar nicht erst abgefragt. Die Kaderübersicht
+  // je Person gibt es seit P3 (S8), die Startrechte seit P4 (S9).
   await waitFor(() => expect(apiMock.get).toHaveBeenCalledWith("/admin/leagues/seasons/s1/applications"));
+  await waitFor(() => expect(apiMock.get).toHaveBeenCalledWith("/admin/leagues/seasons/s1/start-rights"));
   expect(apiMock.get).not.toHaveBeenCalledWith("/admin/leagues/seasons/s1/draws");
   await waitFor(() => expect(apiMock.get).toHaveBeenCalledWith("/admin/leagues/seasons/s1/roster"));
   expect(screen.getByRole("button", { name: "Spieler und Spiel-IDs" })).toBeInTheDocument();
@@ -1005,12 +1008,12 @@ test("Solo-Liga: Liga N ohne eigene Teamgröße und Mindestkader, Staffel anlege
   expect(within(sheet).getByText("Spieler je Staffel höchstens")).toBeInTheDocument();
 });
 
-test("Solo-Liga: „Neue Season aus …“ ist gesperrt und sagt, dass es folgt", async () => {
+test("Solo-Liga: „Neue Season aus …“ geht seit P4 (S9) wie bei Co-Teams", async () => {
   body = SOLO_BODY;
   renderPage();
   const button = await screen.findByTestId("season-successor");
-  expect(button).toBeDisabled();
-  expect(screen.getByTestId("season-successor-follows")).toHaveTextContent("Die Folge-Season mit Auf- und Abstieg und Startrechten folgt für Solo-Ligen");
+  expect(button).toBeEnabled();
+  expect(screen.queryByTestId("season-successor-follows")).toBeNull();
 });
 
 test("Gegenprobe Team-Liga: Kopf nennt Co-Teams, Teamgröße bleibt änderbar, Eingang wie bisher", async () => {
