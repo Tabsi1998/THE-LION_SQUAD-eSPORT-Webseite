@@ -282,9 +282,9 @@ def parse_founded(value) -> date | None:
 
 
 def _parse_until(value) -> datetime | None:
-    if not value:
-        return None
-    return as_utc(value)  # ohne Zone die Wiener Uhr (#1568)
+    """Ein Zeitpunkt in Wiener Zeit - ohne Zone die Wiener Uhr (#1568). Die Saison-Vorschau rechnet und zeigt in Wien."""
+    moment = as_utc(value) if value else None
+    return moment.astimezone(VIENNA) if moment else None
 
 
 def to_vienna(now: datetime | None) -> datetime:

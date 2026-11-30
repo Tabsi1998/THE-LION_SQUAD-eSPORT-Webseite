@@ -106,3 +106,13 @@ def test_texte_nennen_die_wiener_uhr_nicht_die_des_servers(raw, wall):
         assert _clock(value) == "18:00"
         assert vienna_time(value) == "18:00 Uhr"
         assert _local(value).endswith("18:00 Uhr")
+
+@pytest.mark.parametrize("raw,wall", SEASONS)
+def test_saison_vorschau_bleibt_in_wiener_zeit(raw, wall):
+    """Die Saison-Vorschau zeigt den Zeitpunkt in Wien („…T12:00:00+01:00“), nicht in UTC (Nachprüfung #1568)."""
+    from services.seasons import _parse_until
+
+    moment = _parse_until(raw)
+    assert moment == vienna_utc(wall)
+    assert moment.utcoffset() == wall.replace(tzinfo=VIENNA).utcoffset()
+    assert moment.isoformat() == wall.replace(tzinfo=VIENNA).isoformat()
