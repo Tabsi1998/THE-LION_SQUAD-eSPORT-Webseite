@@ -11,6 +11,7 @@ from services.permissions import can_use_area, is_confirmed_admin_role
 from services.visibility import user_can_see, filter_visible
 from services.content_embed_service import resolve_content_embeds
 from services.news_cards import attach_result_winners, event_signups, tournament_signups
+from services.news_categories import NEWS_CATEGORIES, category_label
 from services.sponsor_utils import dedupe_public_sponsors, drop_legacy_logo_fields, public_sponsor_view
 from services import partner_pages, sponsor_images
 from services.notification_preferences import NEWSLETTER_SKIP_REASONS, enqueue_newsletter_for_item
@@ -906,20 +907,7 @@ async def restore_news(nid: str, me: dict = Depends(require_area("content"))):
     return await db.news_posts.find_one({"id": nid}, {"_id": 0})
 
 
-NEWS_CATEGORIES = [
-    {"k": "club", "l": "Verein"},
-    {"k": "tournaments", "l": "Turniere"},
-    {"k": "events", "l": "Events"},
-    {"k": "community", "l": "Community"},
-    {"k": "sponsors", "l": "Sponsoren"},
-    {"k": "members", "l": "Mitglieder"},
-    {"k": "teams", "l": "Teams"},
-    {"k": "announcement", "l": "Ankündigung"},
-    {"k": "recap", "l": "Rückblick"},
-    {"k": "maintenance", "l": "Wartung"},
-]
-# Ältere Beiträge tragen auch Kategorien außerhalb der Auswahl - dieselben Begriffe wie lib/newsCategories.js.
-EXTRA_CATEGORY_LABELS = {"video": "Video"}
+# Kategorien und ihre deutschen Namen stehen in services/news_categories.py - dieselben nutzt die Suche (#1237).
 
 
 async def _categories_in_use(user: dict | None, channel: str = "web") -> list[dict]:
@@ -937,7 +925,7 @@ async def _categories_in_use(user: dict | None, channel: str = "web") -> list[di
             counts[key] = counts.get(key, 0) + 1
     known = [{**row, "count": counts.pop(row["k"])} for row in NEWS_CATEGORIES if counts.get(row["k"])]
     extra = [
-        {"k": key, "l": EXTRA_CATEGORY_LABELS.get(key) or key.replace("_", " ").capitalize(), "count": count}
+        {"k": key, "l": category_label(key), "count": count}
         for key, count in sorted(counts.items())
     ]
     return known + extra

@@ -81,9 +81,10 @@ test.describe("Tastatur und Dialoge (#937)", () => {
       await page.keyboard.press("Enter");
       const dialog = page.getByRole("dialog", { name: "Website durchsuchen" });
       await expect(dialog).toBeVisible();
-      await expect(page.getByRole("textbox", { name: "Suchbegriff" })).toBeFocused();
+      await expect(page.getByRole("combobox", { name: "Suchbegriff" })).toBeFocused();
       await page.keyboard.type("lions");
-      await expect(page.getByText("Lions Rocket")).toBeVisible();
+      // Das Treffer-Wort steht fett in einem eigenen Element (#1237) - gesucht wird der ganze Treffer.
+      await expect(page.getByRole("option", { name: /Lions Rocket/ })).toBeVisible();
       await expectTabStaysIn(page, dialog);
       expect(await seriousViolations(page, "[role='dialog']"), `axe bei ${width} px`).toEqual([]);
       await page.keyboard.press("Escape");
