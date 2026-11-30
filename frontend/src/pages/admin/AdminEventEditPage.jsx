@@ -35,6 +35,7 @@ import { affectedRegistrations, eventStatusOptions, outsideText, savedEventMessa
 import { formToMinimum, minimumFormError, minimumToForm } from "@/lib/eventMinimum";
 import { EventCancelSheet } from "@/pages/admin/event/EventCancelSheet";
 import { EventMinimumSection } from "@/pages/admin/event/EventMinimumSection";
+import { EventParentSection } from "@/pages/admin/event/EventParentSection";
 import { toast } from "sonner";
 
 import { ROLE_COLORS } from "@/lib/categoryColors";
@@ -223,6 +224,8 @@ function EventForm({ event, meta, partners = [], onDone, onReload = () => {} }) 
     stream_platform: source.stream_platform || "",
     stream_url: source.stream_url || "",
     status: source.status || "draft",
+    // Gehört zu Event (#2663): leer = eigenständig; leer geht als null mit und löst den Bezug.
+    parent_event_id: source.parent_event_id || "",
   });
   const [form, setForm] = useState(() => formFromEvent(event, isNew));
   // Mindestanzahl nur mit Anmeldung hier (#2614): Ist der Abschnitt ausgeblendet (Anmeldung aus, externer Link), gilt sie als aus und geht
@@ -496,6 +499,13 @@ function EventForm({ event, meta, partners = [], onDone, onReload = () => {} }) 
         </FieldLabel>
         <EventBannerFields url={form.banner_url} style={form.banner_style} focusX={form.banner_focus_x} focusY={form.banner_focus_y}
           onChange={(patch) => setForm((current) => ({ ...current, ...patch }))} />
+      </FormSection>
+
+      <FormSection title="Gehört zu Event" accent={ACCENT} testId="event-section-parent"
+        hint="Zum Beispiel die vereinsinterne LAN nach der öffentlichen Messe: Das Unter-Event bleibt ein eigenes Event mit eigener Sichtbarkeit und Anmeldung. Auf der Seite des Haupt-Events steht es unter „Dazu gehört“ – nur für alle, die es sehen dürfen. Wer kein Mitglied ist, bekommt einen Speziallink des Unter-Events.">
+        <EventParentSection value={form.parent_event_id} onChange={(v) => set("parent_event_id", v)} currentId={event?.id || ""}
+          savedParent={event?.parent_event || null} subEvents={event?.sub_events || []}
+          hiddenSubEvents={event?.hidden_sub_events || 0} parentHidden={Boolean(event?.parent_hidden)} />
       </FormSection>
 
       <FormSection title="Fakten-Kasten und Highlights" accent={ACCENT} hint="Steht oben auf der Event-Seite: Wann, Wo und Eintritt kommen aus den Feldern hier; „Mitbringen“ und die Highlights pflegst du hier.">

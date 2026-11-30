@@ -501,3 +501,28 @@ test("Ecken-Klammern (#1316): deine Karte unter „Was läuft“ trägt Ecken un
   expect(again.querySelector("[data-testid='event-row-you']")).toHaveTextContent(/^Du$/);
   expect(document.querySelectorAll("[data-testid='event-row-you']")).toHaveLength(1);
 });
+
+// Unter-Events (#2663): Der Kasten „Dazu gehört“ steht nach dem Ablauf, nur mit dem, was der Server schickt; am Unter-Event
+// führt „Teil von …“ zurück. Ohne beides sieht die Seite aus wie vorher.
+test("Haupt-Event mit Unter-Event: Kasten „Dazu gehört“, ohne Unter-Events kein Kasten", async () => {
+  const sub = { id: "e2", slug: "aussteller-lan", name: "Aussteller-LAN", visibility: "members", start_date: "2026-11-01T17:00:00+00:00", location: "Hallenkeller" };
+  const first = renderPage({ ...base, sub_events: [sub] });
+  const box = await screen.findByTestId("event-sub-events");
+  expect(box).toHaveTextContent("Dazu gehört");
+  expect(box).toHaveTextContent("Aussteller-LAN");
+  expect(box).toHaveTextContent("Nur Vereinsmitglieder");
+  expect(screen.queryByTestId("event-part-of")).toBeNull();
+  first.unmount();
+
+  renderPage(base);
+  expect(await screen.findByRole("heading", { level: 1 })).toHaveTextContent("Vereinsausflug");
+  expect(screen.queryByTestId("event-sub-events")).toBeNull();
+  expect(screen.queryByTestId("event-part-of")).toBeNull();
+});
+
+test("Unter-Event: Rückverweis „Teil von“ auf das Haupt-Event", async () => {
+  renderPage({ ...base, parent_event: { id: "e0", slug: "fruehjahrsmesse", name: "Tiroler Frühjahrsmesse" } });
+  const back = await screen.findByTestId("event-part-of");
+  expect(back).toHaveTextContent("Teil von Tiroler Frühjahrsmesse");
+  expect(screen.getByTestId("event-part-of-link")).toHaveAttribute("href", "/events/fruehjahrsmesse");
+});

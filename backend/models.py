@@ -918,6 +918,8 @@ class EventCreate(BaseModel):
     banner_focus_y: Optional[int] = Field(default=None, ge=0, le=100)
     # Mindestanzahl bis zu einer Frist (#2614); leer = findet in jedem Fall statt (wie bisher).
     min_registrations: Optional[EventMinimum] = None
+    # Gehört zu Event (#2663): die Kennung des Haupt-Events, etwa die interne LAN nach der Messe; leer = eigenständig.
+    parent_event_id: Optional[str] = Field(default=None, max_length=64)
 
 
 class EventUpdate(BaseModel):
@@ -981,6 +983,8 @@ class EventUpdate(BaseModel):
     # Grund der Absage (#2614): nur zusammen mit dem Status „Abgesagt“; steht in der Nachricht an alle und auf der Event-Seite.
     # Pflicht, wenn das Event eine Mindestzahl hat.
     cancel_reason: Optional[str] = Field(default=None, max_length=500)
+    # Gehört zu Event (#2663): null löst den Bezug - das Event steht wieder für sich.
+    parent_event_id: Optional[str] = Field(default=None, max_length=64)
 
 
 EventRegistrationStatus =Literal["registered", "waitlist", "checked_in", "cancelled", "no_show"]
