@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
-import { ArrowLeft, Gamepad2, MessageSquare, Search, Send, Trophy, User, Users } from "lucide-react";
+import { Gamepad2, MessageSquare, Search, Send, Trophy, User, Users } from "lucide-react";
 import { toast } from "sonner";
 import { api, formatRequestError } from "@/lib/api";
 import { useAuth } from "@/context/AuthContext";
@@ -13,13 +13,15 @@ import { badgeText, chatHref, chatPreview, chatTime, markChatRead } from "@/lib/
 import { ChatAttachButton, ChatAttachmentDrafts, useChatAttachmentDrafts } from "@/components/tls/ChatAttachments";
 import { ChatStickerButton, ChatStickerPicker } from "@/components/tls/ChatStickers";
 import { ConversationView } from "./messages/ConversationView";
+import { ConversationHeader } from "./messages/ConversationHeader";
 import { mergeMessages } from "./messages/messageGroups";
 import { ShortCaps } from "@/components/tls/ShortCaps";
 
 // Chats (#1148, vorher „Nachrichten“, #254): links alle Unterhaltungen - Direktnachrichten, Team-, Turnier- und
 // Match-Chats - das Neueste oben, mit der Zahl der Ungelesenen; rechts die Direktnachricht in fester Höhe mit eigener
 // Scrollleiste. Gruppen-Chats öffnen ihre Seite (Team, Turnier, Match), dort steht der Chat. Am Handy zuerst die Liste,
-// dann die Unterhaltung mit Zurück. Die Unterhaltung lädt die neuesten 50 und beim Hochscrollen die älteren.
+// dann die Unterhaltung mit Zurück. Melden und Blockieren stehen im Menü des Kopfs (#1243, ConversationMenu), auch am PC.
+// Die Unterhaltung lädt die neuesten 50 und beim Hochscrollen die älteren.
 //
 // Gesprächswechsel (#1047): Entwurf und Anhänge gehören zu genau einem Gespräch und gehen beim Wechsel weg -
 // ebenso beim Kontowechsel. Jede Antwort vom Server zählt nur, wenn ihr Gespräch noch offen ist.
@@ -347,22 +349,16 @@ export default function MessagesPage() {
           <section className={`${showList ? "hidden md:flex" : "flex"} flex-col min-h-0 h-[calc(100dvh-7rem)] md:h-auto border border-white/10 bg-[#121212] rounded-sm overflow-hidden`} data-testid="conversation-pane">
             {userId && active ? (
               <>
-                <div className="px-3 md:px-4 py-3 border-b border-white/10 flex items-center justify-between gap-3">
-                  <div className="flex items-center gap-2 min-w-0">
-                    <button type="button" onClick={() => navigate("/messages")} data-testid="conversation-back" aria-label="Zurück zur Liste" className="md:hidden p-1.5 -ml-1 text-white/70 hover:text-white">
-                      <ArrowLeft className="w-5 h-5" />
-                    </button>
-                    <div className="min-w-0">
-                      <div className="font-black truncate" data-testid="conversation-name">{activeName}</div>
-                      {active.username ? <div className="tls-type-small text-white/45">@{active.username}</div> : null}
-                    </div>
-                  </div>
-                  <div className="flex flex-wrap items-center justify-end gap-2">
-                    {!canSend && hint ? <div className="tls-type-small text-quiet max-w-xs text-right">{hint}</div> : null}
-                    <button type="button" onClick={report} className="px-2 py-1 border border-warn/35 text-warn tls-type-label">Melden</button>
-                    <button type="button" onClick={toggleBlock} className="px-2 py-1 border border-warn/35 text-warn tls-type-label">{blockedByMe ? "Freigeben" : "Blockieren"}</button>
-                  </div>
-                </div>
+                <ConversationHeader
+                  user={active}
+                  name={activeName}
+                  canSend={canSend}
+                  hint={hint}
+                  blockedByMe={blockedByMe}
+                  onBack={() => navigate("/messages")}
+                  onReport={report}
+                  onToggleBlock={toggleBlock}
+                />
                 <ConversationView
                   me={user}
                   messages={messages}

@@ -380,3 +380,109 @@ test("Namenssuche: eine verspätete Antwort für den alten Begriff ändert die T
   await act(async () => late.resolve({ data: [{ id: "u-luna", username: "lunabyte", display_name: "LunaByte", can_message: true }] }));
   expect(screen.queryByTestId("messages-candidate-u-luna")).not.toBeInTheDocument();
 });
+
+// Kopf der Unterhaltung (#1243): Melden und Blockieren stehen im Menü hinter den drei Punkten - mit denselben Rückfragen
+// und Aufrufen wie vorher die beiden Knöpfe.
+describe("Menü im Kopf der Unterhaltung", () => {
+  function stubPeer({ blocked = false } = {}) {
+    apiMock.get.mockImplementation(async (url) => {
+      if (url === "/chats") return { data: CHATS };
+      if (String(url).startsWith("/messages/direct/u-schatten")) {
+        return { data: { user: PEERS["u-schatten"], can_send: !blocked, message_hint: blocked ? "Du hast diesen Benutzer blockiert." : "", blocked_by_me: blocked, messages: [message("m-1", "u-schatten", "gg! Revanche?")], has_more: false } };
+      }
+      return { data: [] };
+    });
+  }
+
+  test("Melden und Blockieren stehen nicht mehr als Knöpfe im Kopf, sondern im Menü", async () => {
+    stubPeer();
+    const user = userEvent.setup();
+    renderAt("/messages/u-schatten");
+    await heading("Schattenwolf");
+    const header = screen.getByTestId("conversation-header");
+    expect(within(header).queryByRole("button", { name: "Melden" })).not.toBeInTheDocument();
+    expect(within(header).queryByRole("button", { name: "Blockieren" })).not.toBeInTheDocument();
+
+    const trigger = within(header).getByRole("button", { name: "Melden oder blockieren" });
+    expect(trigger).toHaveAttribute("aria-haspopup", "menu");
+    expect(trigger).toHaveAttribute("aria-expanded", "false");
+    await user.click(trigger);
+    const menu = await screen.findByRole("menu");
+    expect(trigger).toHaveAttribute("aria-expanded", "true");
+    expect(within(menu).getAllByRole("menuitem").map((item) => item.textContent.trim())).toEqual(["Benutzer melden", "Blockieren"]);
+  });
+
+  test("„Benutzer melden“ fragt nach dem Grund und meldet mit der letzten fremden Nachricht", async () => {
+    stubPeer();
+    const user = userEvent.setup();
+    renderAt("/messages/u-schatten");
+    await heading("Schattenwolf");
+    await user.click(screen.getByTestId("conversation-menu"));
+    await user.click(await screen.findByRole("menuitem", { name: "Benutzer melden" }));
+    await waitFor(() => expect(screen.queryByRole("menu")).not.toBeInTheDocument());
+    const dialog = await screen.findByRole("dialog");
+    await user.type(within(dialog).getByRole("textbox"), "Beleidigt im Chat");
+    await user.click(within(dialog).getByRole("button", { name: "Meldung senden" }));
+    await waitFor(() => expect(apiMock.post).toHaveBeenCalledWith("/moderation/reports", { target_user_id: "u-schatten", category: "other", details: "Beleidigt im Chat", message_id: "m-1" }));
+    expect(toastMock.success).toHaveBeenCalledWith("Meldung wurde an die Moderation gesendet.");
+  });
+
+  test("„Blockieren“ fragt nach und blockiert erst nach der Bestätigung", async () => {
+    stubPeer();
+    const user = userEvent.setup();
+    renderAt("/messages/u-schatten");
+    await heading("Schattenwolf");
+    await user.click(screen.getByTestId("conversation-menu"));
+    await user.click(await screen.findByRole("menuitem", { name: "Blockieren" }));
+    const dialog = await screen.findByRole("dialog");
+    expect(within(dialog).getByText("Benutzer blockieren?")).toBeInTheDocument();
+    expect(apiMock.post).not.toHaveBeenCalledWith("/moderation/blocks/u-schatten");
+    await user.click(within(dialog).getByRole("button", { name: "Blockieren" }));
+    await waitFor(() => expect(apiMock.post).toHaveBeenCalledWith("/moderation/blocks/u-schatten"));
+    expect(toastMock.success).toHaveBeenCalledWith("Benutzer blockiert.");
+  });
+
+  test("blockiert: das Menü bietet „Blockierung aufheben“ und hebt ohne Rückfrage auf", async () => {
+    stubPeer({ blocked: true });
+    apiMock.delete.mockReset();
+    apiMock.delete.mockResolvedValue({ data: { ok: true } });
+    const user = userEvent.setup();
+    renderAt("/messages/u-schatten");
+    await heading("Schattenwolf");
+    await user.click(screen.getByTestId("conversation-menu"));
+    await user.click(await screen.findByRole("menuitem", { name: "Blockierung aufheben" }));
+    await waitFor(() => expect(apiMock.delete).toHaveBeenCalledWith("/moderation/blocks/u-schatten"));
+    expect(toastMock.success).toHaveBeenCalledWith("Blockierung aufgehoben.");
+  });
+
+  test("Tastatur: Pfeile wandern durch die Einträge, Esc schließt und gibt den Fokus an den Knopf zurück", async () => {
+    stubPeer();
+    const user = userEvent.setup();
+    renderAt("/messages/u-schatten");
+    await heading("Schattenwolf");
+    const trigger = screen.getByTestId("conversation-menu");
+    trigger.focus();
+    await user.keyboard("{ArrowDown}");
+    const report = await screen.findByRole("menuitem", { name: "Benutzer melden" });
+    await waitFor(() => expect(report).toHaveFocus());
+    await user.keyboard("{ArrowDown}");
+    expect(screen.getByRole("menuitem", { name: "Blockieren" })).toHaveFocus();
+    await user.keyboard("{ArrowDown}");
+    expect(report).toHaveFocus();
+    await user.keyboard("{Escape}");
+    await waitFor(() => expect(screen.queryByRole("menu")).not.toBeInTheDocument());
+    expect(trigger).toHaveFocus();
+    expect(apiMock.post).not.toHaveBeenCalledWith("/moderation/blocks/u-schatten");
+  });
+
+  test("ein Tipp neben das Menü schließt es", async () => {
+    stubPeer();
+    const user = userEvent.setup();
+    renderAt("/messages/u-schatten");
+    await heading("Schattenwolf");
+    await user.click(screen.getByTestId("conversation-menu"));
+    await screen.findByRole("menu");
+    await user.click(screen.getByTestId("conversation-name"));
+    await waitFor(() => expect(screen.queryByRole("menu")).not.toBeInTheDocument());
+  });
+});

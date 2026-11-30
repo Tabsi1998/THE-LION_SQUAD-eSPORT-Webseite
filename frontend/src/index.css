@@ -3707,3 +3707,7 @@ html[data-season-still-cards] .tls-card[data-season-perch="card"]:focus-visible 
     box-shadow: var(--tls-you-fill), 0 22px 44px -26px rgba(var(--tls-card-accent), 0.65);
   }
 }
+
+/* Knöpfe im Kopf einer Unterhaltung (#1243): kein grauer Tipp-Schein, kein Doppeltipp-Zoom, Rückmeldung schon beim Drücken. */
+.tls-chat-menu-trigger, .tls-chat-press, .tls-chat-menu-item { touch-action: manipulation; -webkit-tap-highlight-color: transparent; -webkit-user-select: none; user-select: none; }
+.tls-chat-menu-trigger:active, .tls-chat-press:active { transform: scale(calc(1 - 0.06 * var(--tls-motion-on))); }
