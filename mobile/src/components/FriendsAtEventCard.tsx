@@ -20,6 +20,8 @@ type Props = {
   signedIn: boolean;
   over?: boolean;
   onOpenProfile?: (username: string) => void;
+  /** Zugang aus einem persönlichen Link (#2615) - wie im Web mitgeschickt. */
+  access?: string;
 };
 
 const SHOWN = 8;
@@ -53,7 +55,7 @@ function FriendRow({ friend, scope, onOpenProfile }: { friend: EventFriend; scop
   return <View style={styles.row} testID={`event-friend-${friend.id}`}>{content}</View>;
 }
 
-export function FriendsAtEventCard({ eventKey, path, scope = "event", signedIn, over = false, onOpenProfile }: Props) {
+export function FriendsAtEventCard({ eventKey, path, scope = "event", signedIn, over = false, onOpenProfile, access = "" }: Props) {
   const [data, setData] = useState<EventFriendsData | null>(null);
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState("");
@@ -63,11 +65,11 @@ export function FriendsAtEventCard({ eventKey, path, scope = "event", signedIn, 
     let alive = true;
     setData(null);
     if (!signedIn || !url) return undefined;
-    api.get<EventFriendsData>(url)
+    (access ? api.get<EventFriendsData>(url, { params: { access } }) : api.get<EventFriendsData>(url))
       .then(({ data: body }) => { if (alive) setData(body && Array.isArray(body.friends) ? body : null); })
       .catch(() => { if (alive) setData(null); });
     return () => { alive = false; };
-  }, [url, signedIn]);
+  }, [url, signedIn, access]);
 
   if (!signedIn || !data || (!data.friends.length && !data.hint && !message)) return null;
 

@@ -360,3 +360,12 @@ test("gemeinsame Herkunfts-Matrix (#998): Adressen und Benachrichtigungen öffne
   // Ein Pfad ohne führenden Schrägstrich bleibt wie bisher ein Pfad der eigenen Website.
   expect(targetFromUrl("news/saisonstart")).toEqual(detail("NewsDetail", { id: "saisonstart" }));
 });
+
+// Persönlicher Link einer Begleitung (#2615): /events/<slug>?access=… öffnet das Event in der App, der Zugang geht als
+// Parameter mit. Ein kaputter Schlüssel (fremde Zeichen, zu kurz) fällt weg, das Event öffnet sich trotzdem.
+test("Begleit-Link: ?access= kommt am Event an, ein kaputter Schlüssel nicht", () => {
+  expect(targetFromUrl("https://lionsquad.at/events/silvester-test?access=AbC_123-xyz.9")).toEqual(detail("EventDetail", { id: "silvester-test", access: "AbC_123-xyz.9" }));
+  expect(targetFromUrl("/events/silvester-test?access=kurz")).toEqual(detail("EventDetail", { id: "silvester-test" }));
+  expect(targetFromUrl("/events/silvester-test?access=%3Cscript%3Ealert(1)%3C%2Fscript%3E")).toEqual(detail("EventDetail", { id: "silvester-test" }));
+  expect(targetFromUrl("/events/silvester-test")).toEqual(detail("EventDetail", { id: "silvester-test" }));
+});

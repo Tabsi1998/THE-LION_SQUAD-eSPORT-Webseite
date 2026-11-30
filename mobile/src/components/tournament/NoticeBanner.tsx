@@ -21,19 +21,20 @@ const LEAVE_MS = 180;
 const ease = Easing.bezier(motion.ease[0], motion.ease[1], motion.ease[2], motion.ease[3]);
 
 /** Lädt die stehenden Hinweise (`path`: `/tournaments/<id>/notices` bzw. `/events/<slug>/notices`) und lädt nach, sobald
- * sich Turnier oder Event ändern. Ohne Pfad lädt er nichts; ein Fehler lässt die Seite ohne Banner. */
-export function useNotices(path: string | null, { enabled = true }: { enabled?: boolean } = {}): NoticeItem[] {
+ * sich Turnier oder Event ändern. Ohne Pfad lädt er nichts; ein Fehler lässt die Seite ohne Banner. `access`: der Zugang
+ * aus einem persönlichen Link (#2615) - als Parameter, nie in der Adresse selbst. */
+export function useNotices(path: string | null, { enabled = true, access = "" }: { enabled?: boolean; access?: string } = {}): NoticeItem[] {
   const [items, setItems] = useState<NoticeItem[]>([]);
   const load = useCallback(async () => {
     if (!path) return;
     try {
-      const { data } = await api.get<{ items?: NoticeItem[] }>(path);
+      const { data } = access ? await api.get<{ items?: NoticeItem[] }>(path, { params: { access } }) : await api.get<{ items?: NoticeItem[] }>(path);
       setItems(Array.isArray(data?.items) ? data.items : []);
     } catch {
       // Ein fehlendes Banner hält die Seite nicht auf.
       setItems([]);
     }
-  }, [path]);
+  }, [path, access]);
   useEffect(() => { void load(); }, [load]);
   useLiveRefresh(load, ["tournaments", "events"], { enabled: Boolean(path) && enabled, fallbackMs: 30000 });
   return items;
