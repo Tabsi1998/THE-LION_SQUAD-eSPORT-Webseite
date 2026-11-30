@@ -343,15 +343,13 @@ def derived_updates(event: dict) -> dict:
 
 
 def with_new_base(existing: dict, merged: dict, raw: dict) -> dict:
-    """Ändert die Maske Beginn, Ende oder Einlass, während die Zeit abgeleitet ist, ist das die neue geplante Zeit.
-    Schickt sie die abgeleitete Zeit unverändert zurück (sie zeigt sie ja an), bleibt die geplante."""
+    """Ändert die Maske Beginn, Ende oder Einlass, während die Zeit abgeleitet ist, ist das die neue geplante Zeit."""
     base = existing.get("planned_times")
     if not isinstance(base, dict):
         return merged
-    # Die Maske zeigt die geplante Zeit (P2, Review #2636) - ältere Wege schicken die abgeleitete zurück. Beides heißt
-    # „unverändert“; alles andere ist die neue geplante Zeit.
-    changed = {field for field in TIME_FIELDS if field in raw
-               and _moment(merged.get(field)) not in (_moment(existing.get(field)), _moment(base.get(field)))}
+    # Die Maske zeigt die geplante Zeit (P2, Review #2636): Verglichen wird nur mit ihr. Wer bewusst die Zeit als geplante
+    # setzt, die gerade abgeleitet gilt, bekommt sie als geplante.
+    changed = {field for field in TIME_FIELDS if field in raw and _moment(merged.get(field)) != _moment(base.get(field))}
     if not changed:
         return merged
     fresh = dict(base)
@@ -552,7 +550,8 @@ async def decide_from_poll(db, event_id: str, poll: dict) -> bool:
         after = {**event, "locations": places, **derived_updates({**event, "locations": places})}
         push = None
         if time_or_place_changed(event, after) and event.get("status") not in ("draft", "archived", "cancelled", "completed"):
-            push = {"site_notices": {"round": int(event.get("site_round") or 0) + 1, "location_key": key,
+            push = {"site_notices": {"round": int(event.get("site_round") or 0) + 1, "location_key": key, "plan_key": final["winner"],
+                                     "sending_at": None,
                                      "title": f"{site_label(find_place(after, key) or {})}: abgestimmt",
                                      "message": decision_message(after, key, final["winner"]),
                                      "starts_at": after.get("start_date"), "created_at": now_utc().isoformat()}}

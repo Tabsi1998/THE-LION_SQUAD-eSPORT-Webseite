@@ -117,9 +117,12 @@ async def test_p2_the_form_changes_the_planned_time_while_the_time_is_derived(fl
     flow.act_as(leitung)
     assert (await flow.patch(f"/api/events/{event['id']}", json={"name": "Silvester 2"})).status_code == 200
     assert (await stored(flow, event))["site_round"] == round_before
-    # Die abgeleitete Zeit zurückgeschickt: nichts ändert sich.
-    assert (await flow.patch(f"/api/events/{event['id']}", json={"start_date": doc["start_date"]})).status_code == 200
+    # Die geplante Zeit zurückgeschickt (so zeigt die Maske sie): nichts ändert sich.
+    assert (await flow.patch(f"/api/events/{event['id']}", json={"start_date": base.at(14)})).status_code == 200
     assert same((await stored(flow, event))["planned_times"]["start_date"], base.at(14))
+    # Bewusst 19:00 als geplanter Beginn - auch wenn gerade abgeleitet 19:00 gilt (Nachprüfung P10).
+    assert (await flow.patch(f"/api/events/{event['id']}", json={"start_date": doc["start_date"]})).status_code == 200
+    assert same((await stored(flow, event))["planned_times"]["start_date"], base.at(19))
     # Eine neue geplante Zeit: gilt wieder, wenn alle Standorte stattfinden.
     assert (await flow.patch(f"/api/events/{event['id']}", json={"start_date": base.at(13)})).status_code == 200
     doc = await stored(flow, event)
@@ -326,3 +329,69 @@ async def test_closing_twice_sends_the_poll_notice_once(flow):
     # Lesen nach dem Ende (Seite, Verwaltung) schickt auch nichts doppelt.
     await flow.get(f"/api/admin/events/{event['id']}/polls")
     assert len(await notes_with(flow, "Abgestimmt")) == 2
+
+
+# --------------------------------------------------------------------------- Nachprüfung: Zustellung
+NOTICE = {"round": 5, "location_key": "rodeln", "plan_key": "plan-c", "title": "Rodeln: abgestimmt",
+          "message": "Abgestimmt: Rodeln findet als Plan C statt.", "starts_at": None, "sending_at": None}
+
+
+async def with_notice(flow, event, *, chosen="plan-c", **overrides):
+    doc = await stored(flow, event)
+    places = doc["locations"]
+    places[0].update(chosen_plan=chosen, chosen_by="poll")
+    await flow.db.events.update_one({"id": event["id"]}, {"$set": {"locations": places, "site_notices": [{**NOTICE, **overrides}]}})
+
+
+@pytest.mark.asyncio
+async def test_a_claimed_notice_is_sent_by_one_run_only(flow):
+    """Zwei Zustellungen „gleichzeitig“: Die erste hält die Frist (``sending_at``), die zweite geht leer aus. Erst nach Ablauf
+    der Frist darf ein anderer Lauf - und auch dann geht je Person genau eine Nachricht hinaus."""
+    from models import now_utc
+    from services import event_site_actions
+
+    leitung, event, people = await setup_silvester(flow)
+    await with_notice(flow, event, sending_at=now_utc().isoformat())
+    assert await event_site_actions.deliver_notices(flow.db, event["id"]) == 0
+    assert len(await notes_with(flow, "Abgestimmt")) == 0 and (await stored(flow, event))["site_notices"]
+    # Der erste Lauf hing: nach der Frist übernimmt der nächste.
+    stale = (now_utc() - timedelta(seconds=event_site_actions.NOTICE_LEASE_SECONDS + 5)).isoformat()
+    await flow.db.events.update_one({"id": event["id"]}, {"$set": {"site_notices.0.sending_at": stale}})
+    assert await event_site_actions.deliver_notices(flow.db, event["id"]) == 2
+    await with_notice(flow, event)   # dieselbe Runde noch einmal (Wiederholung nach Absturz)
+    await event_site_actions.deliver_notices(flow.db, event["id"])
+    notes = await notes_with(flow, "Abgestimmt")
+    assert sorted(note["user_id"] for note in notes) == sorted([people["paula"]["id"], people["max"]["id"]])
+    assert all(note["meta"].get("unique_dedupe") is True for note in notes)
+
+
+@pytest.mark.asyncio
+async def test_an_outdated_notice_is_dropped(flow):
+    from services import event_site_actions
+
+    leitung, event, _people = await setup_silvester(flow)
+    # Inzwischen gilt ein anderer Plan: die Nachricht über Plan C wäre falsch.
+    await with_notice(flow, event, chosen="plan-a")
+    assert await event_site_actions.deliver_notices(flow.db, event["id"]) == 0
+    assert not (await stored(flow, event)).get("site_notices") and len(await notes_with(flow, "Abgestimmt")) == 0
+
+
+@pytest.mark.asyncio
+async def test_cancelling_the_winner_of_an_unfrozen_poll_sends_no_outdated_vote_message(flow):
+    """Frist vorbei, noch nicht eingefroren - die Leitung sagt genau den Sieger ab: Das Einfrieren legt „Abgestimmt: Plan C“
+    ab, der Schritt sagt C danach ab. Die Nachricht über C geht nicht hinaus, nur die der Leitung."""
+    from models import now_utc
+
+    leitung, event, people = await setup_silvester(flow)
+    poll = await site_poll(flow, leitung, event)
+    assert (await vote(flow, people["paula"], event, poll, "plan-c")).status_code == 200
+    # Die Stimme kam vor der Frist, die Frist ist seit fünf Minuten vorbei.
+    await flow.db.event_poll_votes.update_many({"poll_id": poll["id"]}, {"$set": {"voted_at": (now_utc() - timedelta(minutes=10)).isoformat()}})
+    await flow.db.event_polls.update_one({"id": poll["id"]}, {"$set": {"closes_at": (now_utc() - timedelta(minutes=5)).isoformat()}})
+    done = await act(flow, leitung, event, action="cancel_plan", location_key="rodeln", plan_key="plan-c", reason="Lift zu", notify=True)
+    assert done.status_code == 200, done.text
+    assert (await flow.db.event_polls.find_one({"id": poll["id"]}, {"_id": 0}))["final_result"]["winner"] == "plan-c"
+    doc = await stored(flow, event)
+    assert not doc.get("site_notices") and doc["locations"][0].get("chosen_plan") != "plan-c"
+    assert len(await notes_with(flow, "Abgestimmt")) == 0
+    assert len(await notes_with(flow, "Plan C .*fällt aus")) == 2

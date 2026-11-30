@@ -305,6 +305,9 @@ async def run(db, event: dict, body: dict, me: dict) -> dict:
             break
     if after is None:
         raise event_sites.SiteError(409, STALE)
+    # Was eine Abstimmung zu diesem Standort noch an Nachricht hinterlassen hat, ist mit diesem Schritt überholt - die Leitung
+    # informiert selbst (Review #2636).
+    await db.events.update_one({"id": event["id"]}, {"$pull": {"site_notices": {"location_key": location_key}}})
     changes = _changes(before, after)
     only_site = location_key if action in PLAN_ACTIONS and not info["dropped"] and not info["reopened"] else None
     recipients = 0 if quiet else await _recipient_count(db, after, only_site)
@@ -346,19 +349,49 @@ async def run(db, event: dict, body: dict, me: dict) -> dict:
 
 # ---------------------------------------------------------------- Nachricht nach einer Abstimmung
 
+NOTICE_LEASE_SECONDS = 300
+
+
+def _notice_still_true(event: dict, item: dict) -> bool:
+    """Gilt die Nachricht noch? Der Standort findet statt und der abgestimmte Plan ist noch der festgelegte - sonst hat die
+    Leitung inzwischen etwas geändert (und selbst informiert), und die Nachricht wäre veraltet."""
+    place = event_sites.find_place(event, item.get("location_key") or "")
+    if not place or not event_sites.is_active(place):
+        return False
+    return not item.get("plan_key") or place.get("chosen_plan") == item.get("plan_key")
+
+
+async def _claim(db, event_id: str, round_no, now) -> dict | None:
+    """Die Nachricht atomar für diesen Lauf beanspruchen (``sending_at`` als Frist): Nur wer sie bekommt, schickt sie -
+    gleichzeitige Läufe (Beenden, Lesen, Zeitjob) gehen leer aus. Bleibt ein Lauf hängen, darf nach der Frist ein anderer."""
+    from datetime import timedelta
+
+    cutoff = (now - timedelta(seconds=NOTICE_LEASE_SECONDS)).isoformat()
+    return await db.events.find_one_and_update(
+        {"id": event_id, "site_notices": {"$elemMatch": {"round": round_no,
+                                                         "$or": [{"sending_at": None}, {"sending_at": {"$lt": cutoff}}]}}},
+        {"$set": {"site_notices.$.sending_at": now.isoformat()}},
+        projection={"_id": 0},
+    )
+
+
 async def deliver_notices(db, event_id: str) -> int:
     """Die Nachrichten, die eine entschiedene Abstimmung hinterlassen hat (``site_notices``), an die Teilnehmer des
-    Standorts schicken - je Person genau einmal (Schlüssel ``event-site:{id}:{runde}``), danach aus der Liste nehmen."""
+    Standorts schicken - je Person genau einmal (Schlüssel ``event-site:{id}:{runde}``, eindeutig), danach aus der Liste
+    nehmen. Vorher beansprucht (nur ein Lauf sendet) und geprüft, ob sie noch gilt; eine veraltete fällt weg."""
     from services.event_changes import inform_registrants
 
     event = await db.events.find_one({"id": event_id}, {"_id": 0}) or {}
     sent = 0
     for item in list(event.get("site_notices") or []):
-        if event.get("status") not in QUIET_STATUSES:
+        claimed = await _claim(db, event_id, item.get("round"), now_utc())
+        if not claimed:
+            continue
+        if claimed.get("status") not in QUIET_STATUSES and _notice_still_true(claimed, item):
             result = await inform_registrants(
-                db, event, title=item.get("title") or "Abgestimmt", message=item.get("message") or "",
-                dedupe=f"event-site:{event_id}:{item.get('round')}", starts_at=item.get("starts_at") or event.get("start_date"),
-                urgent=True, location_key=item.get("location_key"),
+                db, claimed, title=item.get("title") or "Abgestimmt", message=item.get("message") or "",
+                dedupe=f"event-site:{event_id}:{item.get('round')}", starts_at=item.get("starts_at") or claimed.get("start_date"),
+                urgent=True, location_key=item.get("location_key"), unique=True,
             )
             sent += int(result.get("notified") or 0)
         await db.events.update_one({"id": event_id}, {"$pull": {"site_notices": {"round": item.get("round")}}})
