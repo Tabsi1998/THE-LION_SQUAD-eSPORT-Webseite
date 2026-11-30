@@ -58,6 +58,35 @@ test("Live-Nachladen: nur die geänderte Zeile leuchtet - ein neuer Stand ohne �
   expect(screen.queryByTestId("standings-changed-a")).toBeNull();
 });
 
+test("Nachladen ohne Änderung innerhalb der sechs Sekunden: die Markierung geht trotzdem pünktlich weg", async () => {
+  mockReduce = true;
+  const style = () => StyleSheet.flatten(screen.getByTestId("standings-row-all-1").props.style).backgroundColor;
+  const { rerender } = await render(<StandingsTables tables={standingsTables(ROWS, "round_robin", null)} empty="leer" />);
+  await rerender(<StandingsTables tables={standingsTables(NEXT, "round_robin", null)} empty="leer" />);
+  expect(style()).toBe("rgba(41,182,232,0.18)");
+  await act(async () => { jest.advanceTimersByTime(3000); });
+  // Live-Nachladen nach 3 s, derselbe Stand in neuen Objekten.
+  await rerender(<StandingsTables tables={standingsTables(NEXT.map((row) => ({ ...row })), "round_robin", null)} empty="leer" />);
+  expect(style()).toBe("rgba(41,182,232,0.18)");
+  await act(async () => { jest.advanceTimersByTime(3000); });
+  expect(style()).not.toBe("rgba(41,182,232,0.18)");
+});
+
+test("aushängen räumt den Timer weg", async () => {
+  const set = jest.spyOn(global, "setTimeout");
+  const clear = jest.spyOn(global, "clearTimeout");
+  const { rerender, unmount } = await render(<StandingsTables tables={standingsTables(ROWS, "round_robin", null)} empty="leer" />);
+  await rerender(<StandingsTables tables={standingsTables(NEXT, "round_robin", null)} empty="leer" />);
+  const index = set.mock.calls.findIndex((call) => call[1] === 6000);
+  expect(index).toBeGreaterThanOrEqual(0);
+  const id = set.mock.results[index].value;
+  expect(clear).not.toHaveBeenCalledWith(id);
+  await unmount();
+  expect(clear).toHaveBeenCalledWith(id);
+  set.mockRestore();
+  clear.mockRestore();
+});
+
 test("Bewegung reduzieren: kein Aufleuchten, die geänderte Zeile ist ruhig markiert", async () => {
   mockReduce = true;
   const { rerender } = await render(<StandingsTables tables={standingsTables(ROWS, "round_robin", null)} empty="leer" />);

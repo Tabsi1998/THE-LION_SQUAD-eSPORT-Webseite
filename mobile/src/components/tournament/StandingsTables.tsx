@@ -32,16 +32,25 @@ const COLUMN_HINTS: Record<string, string> = { Sp: "Spiele", S: "Siege", U: "Une
 function useTableChanges(tables: StandingsTable[]) {
   const previous = useRef<StandingsTable[] | null>(null);
   const [state, setState] = useState<{ changed: Set<string>; shifts: Map<string, number>; stamp: number }>(() => ({ changed: new Set(), shifts: new Map(), stamp: 0 }));
+  // Der Timer gehört zur letzten echten Änderung (wie useChangedKeys im Web): ein Nachladen ohne Änderung lässt ihn laufen,
+  // erst die nächste Änderung oder das Aushängen löscht ihn - sonst bliebe die Markierung stehen (Review #1179).
+  const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
   useEffect(() => {
     const before = previous.current;
     previous.current = tables;
-    if (!before || before === tables) return undefined;
+    if (!before || before === tables) return;
     const next = tableChanges(before, tables);
-    if (!next.changed.size && !next.shifts.size) return undefined;
+    if (!next.changed.size && !next.shifts.size) return;
     setState({ ...next, stamp: Date.now() });
-    const timer = setTimeout(() => setState((current) => ({ ...current, changed: new Set() })), CHANGED_HOLD_MS);
-    return () => clearTimeout(timer);
+    if (timer.current) clearTimeout(timer.current);
+    timer.current = setTimeout(() => {
+      timer.current = null;
+      setState((current) => ({ ...current, changed: new Set() }));
+    }, CHANGED_HOLD_MS);
   }, [tables]);
+  useEffect(() => () => {
+    if (timer.current) clearTimeout(timer.current);
+  }, []);
   return state;
 }
 
