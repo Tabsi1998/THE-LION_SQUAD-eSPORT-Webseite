@@ -69,6 +69,8 @@ def test_zeitumstellung_wie_im_web():
     # 25.10.2026 02:30 gibt es zweimal - gemeint ist die erste (noch MESZ).
     assert as_utc("2026-10-25T02:30:00") == datetime(2026, 10, 25, 2, 30, tzinfo=VIENNA, fold=0).astimezone(timezone.utc)
     assert as_utc("2026-10-25T02:30:00").astimezone(VIENNA).utcoffset() == timedelta(hours=2)
+    # Derselbe Zeitpunkt wie asInstant und fromViennaInput im Web (zonelessValues.test.js).
+    assert as_utc("2026-10-25T02:30") == datetime(2026, 10, 25, 0, 30, tzinfo=timezone.utc)
 
 
 @pytest.mark.parametrize("value", [None, "", "kein Datum", "2026-02-30T18:00:00", 42])
