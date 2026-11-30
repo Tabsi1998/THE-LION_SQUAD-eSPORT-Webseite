@@ -26,6 +26,15 @@ test("mehrere Wörter, jedes Vorkommen; ohne Treffer ein Stück", () => {
   expect(hervorheben(null, "x")).toEqual([{ text: "", treffer: false }]);
 });
 
+test("nur Wortanfänge (Seiten, Antworten): mitten im Wort bleibt es normal", () => {
+  const nurAnfang = { wortanfang: true };
+  expect(hervorheben("Mitgliedsbeitrag und Beitrag", "beitrag", nurAnfang).filter((t) => t.treffer).map((t) => t.text)).toEqual(["Beitrag"]);
+  expect(hervorheben("Vorstand & Statuten", "tuten", nurAnfang).every((t) => !t.treffer)).toBe(true);
+  expect(hervorheben("Über uns", "ueber", nurAnfang).filter((t) => t.treffer).map((t) => t.text)).toEqual(["Über"]);
+  // Ohne die Wahl (Treffer des Servers, Suche mitten im Wort) wie bisher.
+  expect(fett("Mitgliedsbeitrag", "beitrag")).toEqual(["beitrag"]);
+});
+
 test("falten kennt zu jeder Stelle das Original", () => {
   const { gefaltet, stellen } = falten("Ärger", "aus");
   expect(gefaltet).toBe("aerger");

@@ -40,8 +40,10 @@ export function suchWoerter(anfrage) {
 /**
  * Text in Stücke zerlegt: `{ text, treffer }`. Fett wird jede Stelle, an der ein Suchwort steht (in einer der beiden
  * Schreibweisen). Ohne Treffer ein einziges Stück.
+ * `wortanfang`: nur dort, wo ein Wort beginnt - für Seiten und Antworten, die der Server bzw. die Website nach
+ * Wortanfängen findet. Treffer des Servers (Suche auch mitten im Wort) lassen es weg.
  */
-export function hervorheben(text, anfrage) {
+export function hervorheben(text, anfrage, { wortanfang = false } = {}) {
   const suche = suchWoerter(anfrage);
   const original = String(text ?? "").normalize("NFC");
   if (!original || !SCHREIBWEISEN.some((art) => suche[art].length)) return [{ text: original, treffer: false }];
@@ -52,7 +54,8 @@ export function hervorheben(text, anfrage) {
       let von = gefaltet.indexOf(wort);
       while (von !== -1) {
         const bis = von + wort.length - 1;
-        for (let i = stellen[von]; i <= stellen[bis]; i += 1) fett[i] = true;
+        const amAnfang = von === 0 || !/[a-z0-9]/.test(gefaltet[von - 1]);
+        if (!wortanfang || amAnfang) for (let i = stellen[von]; i <= stellen[bis]; i += 1) fett[i] = true;
         von = gefaltet.indexOf(wort, von + 1);
       }
     }

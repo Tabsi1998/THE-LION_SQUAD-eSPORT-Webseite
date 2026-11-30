@@ -235,6 +235,9 @@ test("Kürzel-Regeln: keine Wiederholung, nicht mit Alt, nicht wenn schon verarb
   expect(opensSearch({ key: "k", ctrlKey: true, altKey: true })).toBe(false);
   expect(opensSearch({ key: "k", ctrlKey: true, repeat: true })).toBe(false);
   expect(opensSearch({ key: "k", ctrlKey: true, defaultPrevented: true })).toBe(false);
+  // Strg+Umschalt+K gehört dem Browser (Firefox: Konsole) - nicht abfangen.
+  expect(opensSearch({ key: "K", ctrlKey: true, shiftKey: true })).toBe(false);
+  expect(opensSearch({ key: "K", metaKey: true, shiftKey: true })).toBe(false);
 });
 
 test("ein anderes offenes Fenster bleibt vorne: Strg+K öffnet die Suche dann nicht", async () => {
@@ -257,6 +260,20 @@ test("Gruppe „Seiten“ zuerst, „Antworten“ zuletzt, Treffer-Wörter fett"
   const page = await findOption("Vorstand & Statuten");
   expect(Array.from(page.querySelectorAll("mark")).map((mark) => mark.textContent)).toEqual(["Statuten", "Statuten"]);
   expect(page).toHaveAttribute("aria-selected", "true");
+});
+
+test("Seiten und Antworten: fett nur am Wortanfang; Server-Treffer auch mitten im Wort", async () => {
+  apiMock.get.mockResolvedValue({ data: { items: [
+    { kind: "page", title: "Mitglied werden", url: "/membership/join", subtitle: "Mitgliedsbeitrag und Beitrag" },
+    { kind: "news", title: "Neuer Mitgliedsbeitrag", url: "/news/beitrag" },
+  ] } });
+  renderPage();
+  fireEvent.click(screen.getByTestId("global-search-open"));
+  fireEvent.change(screen.getByTestId("global-search-input"), { target: { value: "beitrag" } });
+  const page = await findOption("Mitglied werden");
+  expect(Array.from(page.querySelectorAll("mark")).map((mark) => mark.textContent)).toEqual(["Beitrag"]);
+  const news = await findOption("Neuer Mitgliedsbeitrag");
+  expect(Array.from(news.querySelectorAll("mark")).map((mark) => mark.textContent)).toEqual(["beitrag"]);
 });
 
 test("Pfeiltasten wählen, Enter öffnet den gewählten Treffer und merkt sich die Suche", async () => {

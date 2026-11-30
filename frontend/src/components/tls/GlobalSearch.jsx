@@ -47,11 +47,14 @@ export function isTyping(target) {
   return Boolean(target.isContentEditable || target.closest("input, textarea, select, [contenteditable=''], [contenteditable='true']"));
 }
 
-/** Tastenkürzel, die die Suche öffnen (#1237): Strg+K bzw. Cmd+K, und `/` ohne Zusatztaste. Ohne Wiederholung beim Halten. */
+/**
+ * Tastenkürzel, die die Suche öffnen (#1237): Strg+K bzw. Cmd+K, und `/` ohne Strg/Cmd (Umschalt erlaubt - auf deutschen
+ * Tastaturen ist / Umschalt+7). Strg+Umschalt+K gehört dem Browser (Firefox: Konsole). Ohne Wiederholung beim Halten.
+ */
 export function opensSearch(event) {
   if (event.defaultPrevented || event.isComposing || event.repeat || event.altKey) return false;
   if (event.key === "/" && !event.ctrlKey && !event.metaKey) return true;
-  return Boolean(event.ctrlKey || event.metaKey) && String(event.key).toLowerCase() === "k";
+  return Boolean(event.ctrlKey || event.metaKey) && !event.shiftKey && String(event.key).toLowerCase() === "k";
 }
 
 function isMac() {
@@ -346,8 +349,8 @@ export function GlobalSearch() {
 }
 
 /** Text mit fett gesetzten Treffer-Wörtern (#1237). */
-function Highlighted({ text, query, hitClassName }) {
-  return hervorheben(text, query).map((part, i) => (part.treffer
+function Highlighted({ text, query, hitClassName, wordStart = false }) {
+  return hervorheben(text, query, { wortanfang: wordStart }).map((part, i) => (part.treffer
     ? <mark key={i} className={`bg-transparent font-bold ${hitClassName}`} data-testid="global-search-hit">{part.text}</mark>
     : <span key={i}>{part.text}</span>));
 }
@@ -357,6 +360,8 @@ function SearchResult({ id, item, query, selected, onHover, onClose }) {
   const Icon = meta.icon || Search;
   const date = formatDate(item.date);
   const line = [item.subtitle, date].filter(Boolean).join(" · ");
+  // Seiten und Antworten findet die Suche nach Wortanfängen - fett also auch nur dort (Review #1237).
+  const wordStart = item.kind === "page" || item.kind === "faq";
   return (
     <Link
       id={id}
@@ -375,12 +380,12 @@ function SearchResult({ id, item, query, selected, onHover, onClose }) {
         )}
       </div>
       <div className="min-w-0 flex-1">
-        <div className="tls-wrap tls-type-body leading-snug text-white/85"><Highlighted text={item.title} query={query} hitClassName="text-white" /></div>
+        <div className="tls-wrap tls-type-body leading-snug text-white/85"><Highlighted text={item.title} query={query} hitClassName="text-white" wordStart={wordStart} /></div>
         {line && item.kind === "faq" ? (
           // Antworten sind ganze Sätze: zwei Zeilen als Vorschau, die ganze Antwort steht in der FAQ.
-          <div className="mt-0.5 tls-type-small text-white/45 line-clamp-2"><Highlighted text={line} query={query} hitClassName="text-white/75" /></div>
+          <div className="mt-0.5 tls-type-small text-white/45 line-clamp-2"><Highlighted text={line} query={query} hitClassName="text-white/75" wordStart={wordStart} /></div>
         ) : line ? (
-          <div className="tls-wrap mt-0.5 tls-type-small text-white/45"><Highlighted text={line} query={query} hitClassName="text-white/75" /></div>
+          <div className="tls-wrap mt-0.5 tls-type-small text-white/45"><Highlighted text={line} query={query} hitClassName="text-white/75" wordStart={wordStart} /></div>
         ) : null}
       </div>
       <span className="hidden tls-type-label text-[#29B6E8] sm:inline">{meta.label}</span>
