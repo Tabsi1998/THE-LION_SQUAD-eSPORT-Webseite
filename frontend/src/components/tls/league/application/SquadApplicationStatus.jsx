@@ -9,18 +9,20 @@ import { teamStateLabel } from "@/lib/leagueApplications";
 import { carryLine } from "@/lib/leagueSuccessor";
 import { outlookLine, teamBadge, teamBadgeTone } from "@/lib/leagueStartRights";
 import { ApplicationStateBadge } from "./LeagueApplicationPanel";
+import { SOLO, TEAM, leagueTerms } from "@/lib/leagueParticipants";
 import { StartRightBlock } from "./StartRightBlock";
 
 // ``outlook`` (#1627, F.2a): vor der Folge-Season die Prognose aus der laufenden Tabelle bzw. das bestätigte Startrecht aus dem
 // Endstand - je Season ein Satz, ohne Knopf. Mit der Folge-Season steht das Startrecht am Antrag (``carry_over.start_right``).
-export function SquadApplicationStatus({ items = [], outlook = [], onChanged }) {
+// `solo` (#1629, P4, S9): die eigenen Anträge als Spieler - dieselbe Liste, die Sätze per Du.
+export function SquadApplicationStatus({ items = [], outlook = [], onChanged, solo = false }) {
   const confirm = useConfirm();
   const [busy, setBusy] = useState("");
   if (!items.length && !outlook.length) return null;
   const withdraw = async (row) => {
     const sure = await confirm({
       title: "Von der Season abmelden?",
-      description: `Ihr spielt dann nicht in ${row.title}. Der Platz geht an die Warteliste oder neue Anmeldungen. Zurück geht es nur über eine neue Anmeldung.`,
+      description: `${leagueTerms(solo ? SOLO : TEAM).you.play} dann nicht in ${row.title}. Der Platz geht an die Warteliste oder neue Anmeldungen. Zurück geht es nur über eine neue Anmeldung.`,
       confirmLabel: "Abmelden", tone: "danger",
     });
     if (!sure) return;
@@ -37,7 +39,7 @@ export function SquadApplicationStatus({ items = [], outlook = [], onChanged }) 
   return (
     <ul className="mt-3 space-y-2 border-t border-white/10 pt-3" aria-label="Liga-Anmeldungen">
       {outlook.map((row) => (
-        <li key={`${row.squad_id}-${row.season_id}`} data-testid={`squad-start-right-outlook-${row.squad_id}-${row.season_id}`} data-state={row.state}>
+        <li key={`${row.squad_id || "solo"}-${row.season_id}`} data-testid={`squad-start-right-outlook-${row.squad_id || "solo"}-${row.season_id}`} data-state={row.state}>
           <div className="flex flex-wrap items-center gap-2">
             {row.url ? <Link to={row.url} className="min-w-0 tls-type-small font-semibold text-[#29B6E8] hover:underline [overflow-wrap:anywhere]">{row.title}</Link>
               : <span className="min-w-0 tls-type-small font-semibold text-white [overflow-wrap:anywhere]">{row.title}</span>}
@@ -54,7 +56,7 @@ export function SquadApplicationStatus({ items = [], outlook = [], onChanged }) 
             <ApplicationStateBadge state={row.status} label={teamBadge(row) || teamStateLabel(row.status, row)} tone={teamBadgeTone(row)} />
           </div>
           {row.carry_over ? <p className="mt-0.5 tls-type-small text-white/75 [overflow-wrap:anywhere]" data-testid={`squad-application-carry-${row.id}`}>{carryLine(row.carry_over)}</p> : null}
-          <StartRightBlock applicationId={row.id} carry={row.carry_over} onChanged={onChanged} testPrefix="squad-start-right" />
+          <StartRightBlock applicationId={row.id} carry={row.carry_over} onChanged={onChanged} testPrefix="squad-start-right" solo={solo} />
           {row.staffel ? <p className="mt-0.5 tls-type-small text-white/65">{row.staffel_left ? `Nicht mehr in ${row.staffel}.` : `Spielt in ${row.staffel}.`}</p> : null}
           {row.decision_reason ? <p className="mt-0.5 tls-type-small text-white/65 [overflow-wrap:anywhere]">Grund: {row.decision_reason}</p> : null}
           {row.carry_over && row.can_withdraw ? (

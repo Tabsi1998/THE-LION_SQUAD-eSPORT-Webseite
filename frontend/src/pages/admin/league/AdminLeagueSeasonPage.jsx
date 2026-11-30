@@ -49,7 +49,7 @@ import { SeasonTableLinks } from "./SeasonTablePanel";
 import { SeasonPointsFields, SeasonTableRules } from "./SeasonTableRules";
 import { SeasonTabForm } from "./SeasonTabForm";
 import { toast } from "sonner";
-import { SOLO_SUCCESSOR_FOLLOWS, isSoloLeague, participantLabel } from "@/lib/leagueParticipants";
+import { isSoloLeague, participantLabel } from "@/lib/leagueParticipants";
 
 const SAVE_LABELS = {
   ueberblick: "Überblick speichern", spielbetrieb: "Spielbetrieb speichern", termine: "Termine speichern", anmeldung: "Anmeldung und Kader speichern",
@@ -444,11 +444,10 @@ export default function AdminLeagueSeasonPage() {
                     <RefreshCw className="w-3.5 h-3.5" aria-hidden="true" /> Übernahme neu berechnen
                   </button>
                 ) : null}
-                {/* Solo-Liga (#1629): Folge-Season und Startrechte je Person folgen (P4) - der Knopf steht da, gesperrt mit Satz darunter.
+                {/* Solo-Liga (#1629, P4, S9): Folge-Season und Startrechte je Person wie bei Co-Teams.
                     Abgesagt (#2607): Aus einer abgesagten Season gibt es keine neue - der Hinweis oben zeigt den Weg über den Vorgänger. */}
                 {cancelled ? null : (
-                  <button type="button" onClick={() => setSuccessorOpen(true)} data-testid="season-successor" disabled={solo}
-                    aria-describedby={solo ? "season-successor-follows" : undefined}
+                  <button type="button" onClick={() => setSuccessorOpen(true)} data-testid="season-successor"
                     className="tls-btn tls-btn--secondary px-3 py-1.5 rounded-sm tls-type-label inline-flex items-center gap-1.5 disabled:opacity-50">
                     <CopyPlus className="w-3.5 h-3.5" aria-hidden="true" /> Neue Season aus {season.name}
                   </button>
@@ -481,9 +480,6 @@ export default function AdminLeagueSeasonPage() {
                 )}
               </p>
             </SeasonCancelledNotice>
-          ) : null}
-          {solo && can("manage") && !cancelled ? (
-            <p id="season-successor-follows" className="-mt-2 mb-5 tls-type-small text-white/70" data-testid="season-successor-follows">{SOLO_SUCCESSOR_FOLLOWS}</p>
           ) : null}
 
           {pendingSync > 0 ? (
@@ -526,7 +522,7 @@ export default function AdminLeagueSeasonPage() {
             <SeasonCancelSheet season={season} onClose={() => setCancelOpen(false)} onDone={() => { setCancelOpen(false); reload(); }} />
           ) : null}
           {successorOpen ? (
-            <SeasonSuccessorSheet season={season} onClose={() => setSuccessorOpen(false)}
+            <SeasonSuccessorSheet season={season} solo={solo} onClose={() => setSuccessorOpen(false)}
               onCreated={(created) => { setSuccessorOpen(false); navigate(`/admin/leagues/seasons/${created.id}`); }} />
           ) : null}
           {deleting ? (

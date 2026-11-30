@@ -34,6 +34,9 @@ import { eventIsOver } from "../../lib/afterEnd";
 import { formatDateTime, formatEventType, formatStatus, placeParts } from "../../lib/format";
 import { HIGHLIGHT_ICONS, cancelledNotice, eventFacts, stripHeadingEmoji, visibilityChip, whatsOnRows } from "../../lib/eventPage";
 import { EventPollsCard } from "../../components/EventPollsCard";
+import { EventSitesCard } from "../../components/EventSitesCard";
+import { EventSiteChoice } from "../../components/EventSiteChoice";
+import { activeSites, attendingText, showsSchedule, skippedPayload } from "../../lib/eventSites";
 import { EventTallyCard } from "../../components/EventTallyCard";
 import { EventCompanionsField } from "../../components/EventCompanionsField";
 import { EventCompanionList } from "../../components/EventCompanionList";
@@ -118,6 +121,8 @@ export function EventDetailScreen({ navigation, route }: Props) {
   const [companions, setCompanions] = useState<CompanionRow[]>([]);
   const [formError, setFormError] = useState("");
   const [note, setNote] = useState("");
+  // „Komme nur zu …“ (#2636): die abgewählten Standorte - leer heißt überall dabei.
+  const [skipped, setSkipped] = useState<string[]>([]);
   // Kosten (#396): wählbare Positionen und der Kostenhaken - wie beim Startgeld am Turnier.
   const [selectedPositions, setSelectedPositions] = useState<string[]>([]);
   const [acceptCosts, setAcceptCosts] = useState(false);
@@ -161,6 +166,7 @@ export function EventDetailScreen({ navigation, route }: Props) {
     setCompanions([]);
     setFormError("");
     setNote("");
+    setSkipped([]);
     setSelectedPositions([]);
     setAcceptCosts(false);
     setShowParticipants(false);
@@ -190,6 +196,9 @@ export function EventDetailScreen({ navigation, route }: Props) {
   const recap = over && event?.status !== "cancelled";
   const rows = useMemo(() => whatsOnRows(event), [event]);
   const facts = useMemo(() => eventFacts(event, { over }), [event, over]);
+  // Standorte mit Plänen oder einer Absage (#2636): oben der Ablauf, unten die Karten nur der Standorte, die stattfinden.
+  const schedule = showsSchedule(event?.locations);
+  const places = activeSites(event?.locations);
   const banner = event?.banner || (event?.banner_url ? { url: event.banner_url, kind: "photo" as const } : null);
   // „Anmelden“ im Fakten-Kasten springt zu „Dein Event“.
   const scrollRef = useRef<ScrollView>(null);
@@ -236,11 +245,14 @@ export function EventDetailScreen({ navigation, route }: Props) {
     if (problem) return;
     setBusy(true);
     try {
+      // „Komme nur zu …“ (#2636): nur Standorte, die gerade stattfinden - wurde seit dem Abwählen einer abgesagt, fällt er raus.
+      const skippedNow = skippedPayload(event.locations, skipped);
       const body = {
         companion_count: companionNumber,
         ...(event.allow_companions ? { companions: companionsPayload(companions) } : {}),
         note: note.trim() || null,
         selected_positions: selectedPositions,
+        ...(skippedNow.length ? { skipped_locations: skippedNow } : {}),
       };
       // Wie im Web geht ein Zugang aus dem Link mit (ein Anmelde-Link öffnet so die Anmeldung, #2615).
       const path = `/events/${event.id}/registrations`;
@@ -266,7 +278,7 @@ export function EventDetailScreen({ navigation, route }: Props) {
     } finally {
       setBusy(false);
     }
-  }, [access, busy, companionNumber, companions, event, finishPlayAlong, guest, load, maxCompanions, note, selectedPositions, user]);
+  }, [access, busy, companionNumber, companions, event, finishPlayAlong, guest, load, maxCompanions, note, selectedPositions, skipped, user]);
 
   // Einchecken (#397): dieselbe Route wie die Verwaltung im Web; ob der Knopf da ist, sagt der Server.
   const checkIn = useCallback(async (entry: EventRegistration) => {
@@ -509,6 +521,9 @@ export function EventDetailScreen({ navigation, route }: Props) {
                   {event.own_registration?.seat_count ? ` · ${placesLabel(event.own_registration.seat_count)}` : ""}
                   {event.own_registration?.companion_count ? `, davon ${companionsLabel(event.own_registration.companion_count)}` : ""}
                 </Muted>
+                {attendingText(event.locations, event.own_registration?.skipped_locations) ? (
+                  <Muted testID="event-own-sites">{attendingText(event.locations, event.own_registration?.skipped_locations)}</Muted>
+                ) : null}
                 {event.own_registration?.price ? (
                   <View style={styles.feeBox} testID="event-own-price">
                     <Body>{ownEventPriceLine(event.own_registration.price)}</Body>
@@ -544,6 +559,7 @@ export function EventDetailScreen({ navigation, route }: Props) {
               </>
             ) : registration.canRegister && event.has_registration ? (
               <>
+                <EventSiteChoice sites={event.locations} skipped={skipped} disabled={busy} testID="event-register-sites" onChange={(next) => { setSkipped(next); setFormError(""); }} />
                 {event.allow_companions ? (
                   <EventCompanionsField rows={companions} max={maxCompanions} disabled={busy} testID="event-register-companions"
                     onChange={(next) => { setCompanions(next); setFormError(""); }} />
@@ -710,8 +726,18 @@ export function EventDetailScreen({ navigation, route }: Props) {
 
         </View>
 
-        {/* Abstimmungen (#2612): wer darf, stimmt ab; alle sehen Frage, Frist und - wie eingestellt - den Stand. */}
-        {!cancelled ? <EventPollsCard eventId={event.id} polls={event.polls} signedIn={Boolean(user) && !guest} onSignIn={() => openSignIn()} access={access} /> : null}
+        {/* Ablauf (#2636): Standorte mit Zeit, Ort und Plan - abgesagte durchgestrichen mit Grund, die Abstimmung beim Standort. */}
+        {!cancelled && schedule ? (
+          <EventSitesCard eventId={event.id} sites={event.locations} polls={event.polls} skipped={registered ? event.own_registration?.skipped_locations : null}
+            signedIn={Boolean(user) && !guest} onSignIn={() => openSignIn()} access={access} />
+        ) : null}
+
+        {/* Abstimmungen (#2612): wer darf, stimmt ab; alle sehen Frage, Frist und - wie eingestellt - den Stand. Die über die
+            Pläne eines Standorts stehen beim Standort im Ablauf (#2636). */}
+        {!cancelled ? (
+          <EventPollsCard eventId={event.id} polls={event.polls} signedIn={Boolean(user) && !guest} onSignIn={() => openSignIn()} access={access}
+            exclude={schedule ? (poll) => Boolean(poll.location_key) : undefined} />
+        ) : null}
 
         {/* Getränke-Strichliste (#2616): Getränke für alle; Angemeldete setzen ihre Striche selbst und sehen ihre Summe.
             Abgesagt: keine Karte, wie im Web (EventDetailPage). */}
@@ -843,10 +869,11 @@ export function EventDetailScreen({ navigation, route }: Props) {
           </Card>
         ) : null}
 
-        {(event.locations?.length || 0) > 1 ? (
+        {/* Abgesagte Standorte (#2636) stehen nur im Ablauf - hier die, die stattfinden. */}
+        {places.length > 1 ? (
           <Card style={styles.card} testID="event-locations" perch="event-locations">
             <Heading>Standorte</Heading>
-            {event.locations!.map((place, index) => (
+            {places.map((place, index) => (
               <Pressable key={place.key || index} onPress={() => openMap(place.map_query)} disabled={!place.map_query} accessibilityRole="button" style={styles.place}>
                 <Muted style={styles.placeIndex}>Standort {index + 1}</Muted>
                 {place.name ? <Body style={styles.placeName}>{place.name}</Body> : null}

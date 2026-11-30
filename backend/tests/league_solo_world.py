@@ -146,3 +146,77 @@ async def solo_match_world(flow, *, season: dict | None = None, with_ids: bool =
             await flow.db.users.update_one({"id": user["id"]}, {"$set": duel_ids(f"Duell{key}#{1000000 + len(regs)}")})
     match = await duel(flow, tournament, regs["reg_a"], regs["reg_b"])
     return {"league": league, "season": row, "division": division, "tournament": tournament, "users": users, **regs, "match": match}
+
+
+# ---------------------------------------------------------------- Folge-Season für Spieler (#1629, P4, S9)
+
+async def solo_closed_world(flow, *, levels: int = 2, players: int = 3, start_rights: dict | None = None, team_league: bool = False) -> dict:
+    """Eine abgeschlossene Solo-Season: ``levels`` Liga N mit je einer Staffel aus ``players`` Personen, der Endstand direkt
+    geschrieben (der Spielbetrieb einer Solo-Staffel ist noch gesperrt) - Platz nach Namen, Zonen wie beim Abschluss (je Liga N ein
+    Auf- und ein Absteiger, oben kein Aufstieg, unten kein Abstieg). ``start_rights``: die Einstellung der Season (F.2a).
+    ``team_league``: dieselbe Welt als Team-Liga mit Co-Teams (Gegenprobe)."""
+    from flow_harness import new_id
+    from league_start_world import ADMIN as LEAGUES, GAME, ok, season_body
+    from models import now_utc
+    from services import league_zones
+
+    lead = await flow.add_staff()
+    flow.act_as(lead)
+    game = ok(await flow.post("/api/games", json=GAME))
+    body = {"name": "Duell Aufstieg", "game_id": game["id"], **({} if team_league else {"participant_kind": "solo"})}
+    league = ok(await flow.post(LEAGUES, json=body))
+    sizes = {} if team_league else SOLO_SIZES
+    season = ok(await flow.post(f"{LEAGUES}/{league['id']}/seasons", json=season_body(**sizes)))
+    if start_rights is not None:
+        ok(await flow.put(f"{LEAGUES}/seasons/{season['id']}/start-rights", json=start_rights))
+    world = {"lead": lead, "game": game, "league": league, "season": season, "divisions": [], "tids": [], "people": {}, "regs": {},
+             "squads": {}}
+    divisions = [ok(await flow.post(f"{LEAGUES}/seasons/{season['id']}/divisions", json={})) for _ in range(levels)]
+    levels_list = [row["level"] for row in divisions]
+    closed_at = now_utc().isoformat()
+    for division in divisions:
+        staffel = ok(await flow.post(f"{LEAGUES}/divisions/{division['id']}/staffeln", json={}))
+        tid = staffel["tournament_id"]
+        regs, people = [], []
+        for index in range(players):
+            person = await flow.add_user(name=f"L{division['level']}P{index}")
+            people.append(person)
+            reg = {"id": new_id(), "tournament_id": tid, "status": "approved", "display_name": person["username"],
+                   "created_at": closed_at}
+            if team_league:
+                team = {"id": new_id(), "name": f"Team {person['username']}", "leader_id": person["id"], "member_ids": [person["id"]],
+                        "co_leader_ids": []}
+                await flow.db.teams.insert_one(dict(team))
+                squad = {"id": new_id(), "team_id": team["id"], "name": "A", "captain_id": person["id"], "member_ids": [person["id"]],
+                         "status": "active"}
+                await flow.db.team_squads.insert_one(dict(squad))
+                world["squads"][person["id"]] = squad["id"]
+                reg.update({"user_id": None, "team_id": team["id"], "squad_id": squad["id"], "registration_type": "team",
+                            "identity_key": f"{tid}:team:{team['id']}", "league_squad_key": f"{season['id']}:{squad['id']}"})
+            else:
+                reg.update({"user_id": person["id"], "team_id": None, "squad_id": None, "registration_type": "solo",
+                            "identity_key": f"{tid}:user:{person['id']}", "league_squad_key": f"{season['id']}:user:{person['id']}"})
+            await flow.db.tournament_registrations.insert_one(dict(reg))
+            regs.append(reg)
+        rows = [{"registration_id": reg["id"], "display_name": reg["display_name"], "rank": index + 1, "played": players - 1,
+                 "points": 3 * (players - 1 - index), "score_diff": players - 1 - 2 * index, "team_id": reg.get("team_id")}
+                for index, reg in enumerate(regs)]
+        zones = league_zones.effective(division, levels_list)
+        found = league_zones.assign(rows, zones)
+        for row in rows:
+            row["zone"] = found.get(row["registration_id"])
+        final_id = new_id()
+        sides = {reg["id"]: {"team_id": reg.get("team_id"), "squad_id": reg.get("squad_id"),
+                             "player_ids": [person["id"]]} for reg, person in zip(regs, people)}
+        await flow.db.league_final_tables.insert_one({
+            "id": final_id, "tournament_id": tid, "season_id": season["id"], "division_id": division["id"], "league_id": league["id"],
+            "staffel": "A", "active": True, "kind": None, "version": 1, "rows": rows, "zones": zones, "participants": players,
+            "sides": sides, "team_ids": sorted({reg["team_id"] for reg in regs if reg.get("team_id")}),
+            "player_ids": sorted(person["id"] for person in people), "closed_at": closed_at,
+            "title": {"league": league["name"], "season": season.get("name"), "division": f"Liga {division['level']}"}})
+        await flow.db.tournaments.update_one({"id": tid}, {"$set": {"status": "completed", "final_table": {"id": final_id, "version": 1}}})
+        world["divisions"].append(division)
+        world["tids"].append(tid)
+        world["people"][division["level"]] = people
+        world["regs"][division["level"]] = regs
+    return world

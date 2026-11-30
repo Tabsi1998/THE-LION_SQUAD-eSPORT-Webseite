@@ -53,10 +53,19 @@ export function emptyText(list: InvoiceList | null | undefined): string {
   return "Sobald der Verein dir eine Rechnung stellt – für ein Event, ein Turnier oder den Mitgliedsbeitrag –, erscheint sie hier.";
 }
 
-/** Wie bezahlt wird: online über die Website (Mitglieder), sonst per Überweisung laut Rechnung. */
-export function payHint(rows: Invoice[]): string {
+/**
+ * Die Zahlungsangaben einer Rechnung (#1244) - wie im Web nur bei einer offenen Rechnung und nur, wenn der Server den
+ * Zahlungs-QR-Code eingeschaltet meldet (`payment_qr`). Sonst `null`: dann bleibt die Rechnung, wie sie war.
+ */
+export function transferOf(invoice: Invoice, paymentQr: boolean): Invoice["transfer"] | null {
+  return paymentQr && isOpen(invoice) && invoice.transfer ? invoice.transfer : null;
+}
+
+/** Wie bezahlt wird: online über die Website (Mitglieder), sonst per Überweisung - mit den Angaben hier oder laut Rechnung. */
+export function payHint(rows: Invoice[], { transfer = false }: { transfer?: boolean } = {}): string {
   const open = rows.filter(isOpen);
   if (!open.length) return "";
   if (open.some((row) => row.can_pay)) return "Bezahlen geht auf der Website unter „Meine Rechnungen“ – dort führt der Link direkt zum Zahlungsanbieter.";
+  if (open.some((row) => transferOf(row, transfer))) return "Bezahlt wird per Überweisung – die Angaben stehen bei der Rechnung zum Kopieren.";
   return "Bezahlt wird per Überweisung – Bankverbindung und Verwendungszweck stehen auf der Rechnung.";
 }

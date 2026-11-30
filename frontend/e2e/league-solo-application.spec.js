@@ -222,7 +222,7 @@ for (const [width, height] of WIDTHS) {
       await expect(page.getByTestId("application-open-points-a1")).toContainText("der Spieler nicht einchecken");
       await expect(page.getByTestId("application-own-team-a3")).toHaveText("Über deine eigene Anmeldung entscheidet eine andere Person.");
       await expect(page.getByTestId("season-form-sibling-squads")).toHaveCount(0);
-      await expect(page.getByTestId("season-solo-entry-follows")).toContainText("Startrechte, Auslosen auf mehrere Staffeln");
+      await expect(page.getByTestId("season-solo-entry-follows")).toContainText("Auslosen auf mehrere Staffeln und Nachmeldungen folgen");
       await noSideScroll(page);
       await page.getByTestId("season-applications").screenshot({ path: shotPath(testInfo, `solo-eingang-${width}.png`) });
       await page.getByTestId("application-staffel-a1").selectOption("t1");

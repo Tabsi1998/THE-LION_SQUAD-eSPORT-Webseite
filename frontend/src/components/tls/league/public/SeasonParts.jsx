@@ -13,6 +13,7 @@ import { DivisionPostseason } from "@/components/tls/league/public/SeasonPostsea
 import { blockedLines, seasonPeriod, weekSpan } from "@/lib/leaguePage";
 import { platformLines } from "@/lib/leaguePlatform";
 import { formatFacts, mapOrder, nextSteps, playModes, pointsLines, scheduleLines, weeksText } from "@/lib/leagueSeasonPage";
+import { TEAM, leagueTerms } from "@/lib/leagueParticipants";
 import { publicGroups } from "@/lib/loadoutBans";
 import { formatWhen } from "@/lib/datetime";
 import { dayNoon } from "@/lib/vienna";
@@ -115,8 +116,8 @@ export function SeasonHeadFacts({ season }) {
 }
 
 /** Ablauf: Termine in Klartext (Regelwerk § 7) und Punkte und Gleichstand (E.1). */
-export function SeasonFlow({ season }) {
-  const lines = scheduleLines(season);
+export function SeasonFlow({ season, terms = leagueTerms(TEAM) }) {
+  const lines = scheduleLines(season, terms);
   const points = pointsLines(season);
   return (
     <section className="tls-season-section" aria-labelledby="season-flow-title" data-testid="season-flow">
@@ -181,7 +182,7 @@ export function SeasonBans({ list, rulesUrl }) {
 }
 
 /** Regelwerk (#1646) mit Version, Stand und PDF; offene Zustimmung des eigenen Co-Teams sagt es. */
-export function SeasonRulesCard({ rules }) {
+export function SeasonRulesCard({ rules, terms = leagueTerms(TEAM) }) {
   return (
     <section className="tls-league-rules tls-season-rulescard" data-testid="league-rules-link">
       <div className="min-w-0">
@@ -189,7 +190,7 @@ export function SeasonRulesCard({ rules }) {
           <ScrollText className="h-5 w-5 tls-league-accent" aria-hidden="true" /> Regelwerk
         </Link>
         <p className="mt-1 tls-type-small text-white/70" data-testid="league-rules-version">{rules.label} · gültig ab {formatWhen(dayNoon(rules.valid_from), { time: false })}</p>
-        {rules.consent_open ? <p className="mt-1 tls-type-body font-semibold text-warn" data-testid="league-rules-consent">Dein Co-Team hat noch nicht zugestimmt. Ohne Zustimmung geht vor dem Spiel kein Check-in.</p> : null}
+        {rules.consent_open ? <p className="mt-1 tls-type-body font-semibold text-warn" data-testid="league-rules-consent">{terms.you.consentMissing} Ohne Zustimmung geht vor dem Spiel kein Check-in.</p> : null}
       </div>
       <div className="flex flex-wrap gap-2">
         <Link to={rules.url} className="tls-btn tls-btn--secondary inline-flex min-h-[44px] items-center gap-2 rounded-sm px-3 py-2 tls-type-label">
@@ -205,13 +206,13 @@ export function SeasonRulesCard({ rules }) {
 }
 
 /** Vor der Einteilung (#2268): was als Nächstes passiert statt einer leeren Zeile. */
-export function SeasonPlaceholder({ season, application }) {
-  const steps = nextSteps(season, application);
+export function SeasonPlaceholder({ season, application, terms = leagueTerms(TEAM) }) {
+  const steps = nextSteps(season, application, terms);
   return (
     <section className="tls-season-placeholder" aria-labelledby="season-placeholder-title" data-testid="league-no-divisions">
       <h2 id="season-placeholder-title" className="tls-type-section">Die Ligen werden eingeteilt</h2>
       <p className="mt-2 max-w-2xl tls-type-body text-white/70">
-        Sobald die Liga-Leitung die Teams eingeteilt hat, stehen hier die Tabellen jeder Liga und Staffel – mit dem aktuellen Spieltag.
+        Sobald die Liga-Leitung die {terms.side.many} eingeteilt hat, stehen hier die Tabellen jeder Liga und Staffel – mit dem aktuellen Spieltag.
       </p>
       <StaggerIn as="ol" className="tls-apply-steps mt-6" aria-label="So geht es weiter">
         {steps.map((step, index) => (

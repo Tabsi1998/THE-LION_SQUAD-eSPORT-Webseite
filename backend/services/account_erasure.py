@@ -613,9 +613,14 @@ async def erase_related(db, user: dict, now: str, erased_at: str | None = None) 
     directory_images = await _directory(db, user_id, now)
     await _applications(db, user_id, now)
     # Selbstanmeldung (#2205): Der Antrag gehört dem Co-Team, die Person fällt heraus.
-    from services.league_applications import scrub_person
+    from services import league_start_rights
+    from services.league_applications import erased_carried, scrub_person
 
+    # Solo-Liga (#1629, P4): Ein offenes Startrecht der Person gilt mit dem Löschen als abgesagt - ihr Platz wird frei, nach der Regel der
+    # Season rückt jemand nach (wie beim Abmelden).
+    freed = await erased_carried(db, user_id)
     await scrub_person(db, user_id)
+    await league_start_rights.after_erasure(db, freed)
     # Liga-Termine (#2194): Anträge und Termin-Historie bleiben am Spiel, die Kennung der Person fällt heraus.
     from services import league_schedule
 

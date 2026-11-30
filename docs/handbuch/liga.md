@@ -765,15 +765,36 @@ Check-in und bei der Aufstellung:
 mit „Dich selbst teilt nur der Superadmin mit Grund zu“. Nur der **Superadmin** darf als Notausnahme mit einem Grund (mindestens fünf
 Zeichen) über den Weg für Notausnahmen; er steht im Protokoll.
 
+**Neue Season und Startrechte für Spieler** (seit P4): **Neue Season aus …** geht wie in einer Team-Liga ([3.11](#311-neue-season-aus-der-vorgänger-season)),
+nur mit Personen statt Co-Teams:
+
+- Die Vorschau zeigt je Liga N die **Spieler** nach Auf- und Abstieg aus dem Endstand (Zonen, Relegation, beste Nächstplatzierte).
+  Wer sein Konto gelöscht hat, steht unter **Nicht dabei** als „Gelöschter User“ mit „Das Konto gibt es nicht mehr“. Ein
+  gesperrtes Konto wird übernommen, ist aber markiert – zusagen oder abmelden kann es so nicht; lehne es bei Bedarf im Eingang ab.
+- Löscht eine Person ihr Konto, solange ihr Startrecht offen ist, gilt das als Absage: Ihr Platz wird frei, und nach der Regel der
+  Season rückt jemand nach. „Übernahme neu berechnen“ holt ein gelöschtes Konto nie zurück.
+- Bist du selbst übernommen und zugleich in der Leitung, entscheidet über deinen Platz eine andere Person: Zusage eintragen,
+  Nachrücken lassen, Zuteilen und Ablehnen gehen für dich nicht (Superadmin nur als Notausnahme mit Grund).
+- Jede Person bekommt einen übernommenen Antrag in ihrer neuen Liga N und eine Nachricht per Du („Neue Season: du bist dabei“ bzw.
+  „dein Startrecht“). **Abmelden** und **Startrecht annehmen** darf nur sie selbst: unter **Teams** im Block **Als Spieler** (auch ohne
+  Team und solange die neue Season „Aus“ ist) oder auf der Ligaseite.
+- **Startrechte** stehen im Reiter **Anmeldung und Kader** wie bei Co-Teams: Einstellung, Übersicht, **Zusage eintragen**, Nachrücken
+  nach der Regel bzw. **Nachrücken lassen** – mit Spielern statt Teams. „Übernahme neu berechnen“ und die Nachricht „Aufstieg
+  bestätigt“ gehen ebenso an die Person.
+- Im Profil steht die Season danach in der Season-Historie der Person, mit Platz, Zone und Meister.
+
+**Wörter je Teilnehmerart:** Ligaseite, Unterseite **Spieler** (statt **Teams**), Vorschau der neuen Season, Startrechte, Eingang,
+Liga N, Staffel-Seite, Leitstand und der Regelwerk-Baustein **Check-in** sprechen in der Solo-Liga von **Spielern**; Captain, Vertreter
+und Kader kommen dort nicht vor. Team-Ligen bleiben, wie sie sind.
+
 **Was noch folgt** (die Seite sagt es an der Stelle):
 
-- **Staffeln auslosen**, **Startrechte** und **Nachmeldungen** rechnen mit Co-Teams: In der Solo-Liga teilst du die Spieler im Eingang
-  einer Staffel zu, ein Satz unter dem Eingang sagt es.
+- **Staffeln auslosen** und **Nachmeldungen** rechnen mit Co-Teams: In der Solo-Liga teilst du die Spieler im Eingang einer Staffel
+  zu, ein Satz unter dem Eingang sagt es.
 - **Spielbetrieb** (Check-in, Veto, Ergebnis melden): **Liga starten** ist bis dahin gesperrt, die Staffel bleibt vor dem Start. Einen
   festen Spielplan und den Check-in gibt es bis dahin auf keinem Weg; die Vorschau des Spielplans schon. Die Regeln je Person für
-  Check-in und Aufstellung (oben) stehen schon und greifen, sobald der Spielbetrieb freigeschaltet ist.
-- **Neue Season aus der Vorgänger-Season** mit Auf- und Abstieg und Startrechten: Der Knopf ist gesperrt, bis dahin legst du die nächste
-  Season neu an.
+  Check-in und Aufstellung (oben) stehen schon und greifen, sobald der Spielbetrieb freigeschaltet ist. Ohne Spielbetrieb lässt sich
+  eine Solo-Staffel auch nicht abschließen – die Folge-Season steht damit bereit, greift aber erst mit dem ersten Endstand.
 
 ### 2.6 Spielplan und Start
 

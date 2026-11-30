@@ -10,7 +10,8 @@ import { SkeletonDetailHeader } from "@/components/tls/Skeleton";
 import { LeagueEmblem, LeagueHead } from "@/components/tls/league/public/LeagueLook";
 import { useDocumentTitle } from "@/hooks/useDocumentTitle";
 import { accentStyle } from "@/lib/leagueLook";
-import { SEASON_SECTIONS, sectionPath } from "@/lib/leagueSeasonPage";
+import { SEASON_SECTIONS, sectionLabel, sectionPath } from "@/lib/leagueSeasonPage";
+import { leagueTerms } from "@/lib/leagueParticipants";
 import "./league.css";
 import "./season.css";
 import { ShortCaps } from "@/components/tls/ShortCaps";
@@ -42,7 +43,7 @@ export function useLeagueSeason(leagueSlug, seasonSlug) {
  * Übersicht); `hasOverall`: „Gesamtwertung“ nur, wenn die Season zu einem Zeitraum gehört (F.5). Am Handy wischbar; der aktive Punkt
  * zeichnet seine Linie nach.
  */
-export function SeasonNav({ leagueSlug, seasonSlug, hasRules = true, hasOverall = false, className = "" }) {
+export function SeasonNav({ leagueSlug, seasonSlug, hasRules = true, hasOverall = false, className = "", terms = null }) {
   const sections = SEASON_SECTIONS.filter((row) => (row.key !== "regeln" || hasRules) && (row.key !== "gesamtwertung" || hasOverall));
   // Steht rechts noch etwas über (Handy), blendet der Rand aus - der Hinweis, dass man wischen kann (#2268). Am Ende verschwindet er.
   const list = useRef(null);
@@ -66,7 +67,7 @@ export function SeasonNav({ leagueSlug, seasonSlug, hasRules = true, hasOverall 
           <li key={row.key || "start"}>
             <NavLink end to={sectionPath(leagueSlug, seasonSlug, row.key)} className="tls-season-nav__link"
               data-testid={`season-nav-${row.key || "start"}`}>
-              {row.label}
+              {sectionLabel(row, terms)}
             </NavLink>
           </li>
         ))}
@@ -100,12 +101,15 @@ export function SeasonShell({ section = "", head, children }) {
   const league = data?.league;
   const season = data?.season;
   const current = SEASON_SECTIONS.find((row) => row.key === section) || SEASON_SECTIONS[0];
+  // Begriffe je Teilnehmerart (S12, #1629 P4): in der Solo-Liga heißt „Teams“ „Spieler“.
+  const terms = leagueTerms(league);
+  const currentLabel = sectionLabel(current, terms);
   const name = league && season ? `${league.name} ${season.name}` : "Liga";
-  const title = section ? `${current.label} · ${name}` : name;
+  const title = section ? `${currentLabel} · ${name}` : name;
   const description = {
     "": `${name}: was gespielt wird, Map-Pool, Ablauf, Tabellen und der aktuelle Spieltag.`,
     spieltage: `${name}: Spielplan Woche für Woche mit Ergebnissen, Maps und Modi.`,
-    teams: `${name}: alle Teams der Season nach Liga und Staffel.`,
+    teams: `${name}: alle ${terms.side.many} der Season nach Liga und Staffel.`,
     gesamtwertung: `${name}: Gesamtwertung über mehrere Seasons mit Co-Teams und Spielern je Liga.`,
   }[section] || name;
   useDocumentTitle(title, description, {
@@ -145,13 +149,13 @@ export function SeasonShell({ section = "", head, children }) {
     );
   }
   const crumbs = [{ label: "Start", to: "/" }, { label: "Liga", to: "/liga" },
-    ...(section ? [{ label: name, to: sectionPath(league.slug, season.slug) }, { label: current.label }] : [{ label: name }])];
+    ...(section ? [{ label: name, to: sectionPath(league.slug, season.slug) }, { label: currentLabel }] : [{ label: name }])];
   return (
     <PublicLayout>
       <div className="tls-league-look tls-season max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-10 md:py-12" style={accentStyle(data.look?.accent_color)}>
         <Breadcrumbs items={crumbs} className="mb-3" />
         {section ? (
-          <CompactHead look={data.look} league={league} season={season} title={current.label} />
+          <CompactHead look={data.look} league={league} season={season} title={currentLabel} />
         ) : (
           <LeagueHead look={data.look} eyebrow={league.game?.name} title={<>{league.name} <span className="text-white/55">{season.name}</span></>}>
             {head ? head(data) : null}
@@ -159,7 +163,7 @@ export function SeasonShell({ section = "", head, children }) {
         )}
         {/* Abgesagt (#2607): auf jeder Unterseite Schild, Datum und Grund - die Season bleibt sichtbar. */}
         <SeasonCancelledNotice season={season} className="mt-6" />
-        <SeasonNav leagueSlug={league.slug} seasonSlug={season.slug} hasRules={Boolean(data.rules)} hasOverall={Boolean(data.overall)} className="mt-8" />
+        <SeasonNav leagueSlug={league.slug} seasonSlug={season.slug} hasRules={Boolean(data.rules)} hasOverall={Boolean(data.overall)} className="mt-8" terms={terms} />
         {children(data)}
       </div>
     </PublicLayout>
