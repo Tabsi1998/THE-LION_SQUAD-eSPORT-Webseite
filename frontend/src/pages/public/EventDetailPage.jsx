@@ -45,9 +45,9 @@ import { renderMarkdownLite } from "@/lib/markdownLite";
 import { seoTextPreview } from "@/lib/textPreview";
 import { formatClock, formatWhen } from "@/lib/datetime";
 import { eventIsOver, photosComingWindow } from "@/lib/afterEnd";
-import { companionsLine, countText, ownSeatsSentence, participantLists, waitlistNotice } from "@/lib/eventSeats";
+import { companionsLine, ownSeatsSentence, participantLists, waitlistNotice } from "@/lib/eventSeats";
 import { eventParticipantDeviation, eventParticipantPhase, eventParticipantSummary } from "@/lib/participantGrid";
-import { ParticipantGrid } from "@/components/tls/tournament/ParticipantGrid";
+import { ParticipantGrid, ParticipantSummary } from "@/components/tls/tournament/ParticipantGrid";
 import { cancelledNotice, eventFacts, eventTabs, stripHeadingEmoji, visibilityChip, whatsOnRows } from "@/lib/eventPage";
 import { RETURN_PARAM, offersPlayAlong, returnTournamentPath } from "@/lib/playAlong";
 import { useConfirm } from "@/components/tls/ConfirmDialog";
@@ -718,7 +718,6 @@ function EventRegistrationPanel({ event, user, accessToken = "", onChanged, open
   const { submitting: saving, submitOnce } = useSubmissionGuard();
   const confirm = useConfirm();
   const [actionError, setActionError] = useState("");
-  const summary = event.registration_summary || {};
   const own = event.own_registration;
   const activeOwn = own && !["cancelled", "no_show"].includes(own.status);
   const phaseState = event.public_phase?.state || event.event_phase?.state || event.status;
@@ -809,17 +808,7 @@ function EventRegistrationPanel({ event, user, accessToken = "", onChanged, open
       <div className="tls-type-label text-[#9F7AEA]">{activeOwn ? "Dein Event" : "Anmeldung"}</div>
       <h2 className="mt-2 tls-type-section">{activeOwn ? "Du bist angemeldet" : event.registration_url ? "Registrierung möglich" : "Event-Anmeldung"}</h2>
       {showSteps ? <StepBar steps={steps} current={step} className="mt-3" testId="event-register-steps" /> : null}
-      {/* Externer Anmeldelink (#2127, EV11): die Zahlen stehen woanders - hier wären sie immer null. */}
-      {!event.registration_url && (
-        <div className="mt-4 grid grid-cols-3 gap-2" data-testid="event-registration-stats">
-          <MiniStat label="Reserviert" value={`${summary.reserved_seats || 0}${event.max_participants ? `/${event.max_participants}` : ""}`} />
-          <MiniStat label="Anmeldungen" value={summary.registered_count || 0} />
-          <MiniStat label="Begleitp." value={summary.companion_count || 0} />
-        </div>
-      )}
-      {!!summary.waitlist_count && (
-        <div className="mt-2 tls-type-small text-quiet">{countText(summary.waitlist_count, "Anmeldung", "Anmeldungen")} auf der Warteliste.</div>
-      )}
+      {/* Anmeldungen, Plätze und Warteliste stehen an einer Stelle (#2676): in der Kopfzeile über „Angemeldet“ unten. */}
       {offer && (
         <div className="mt-4 border border-brand/30 bg-brand/5 rounded-sm p-3 tls-type-small" data-testid="event-offer">
           <div className="tls-type-label text-brand">Kosten</div>
@@ -831,11 +820,12 @@ function EventRegistrationPanel({ event, user, accessToken = "", onChanged, open
           </ul>
         </div>
       )}
-      <div className="mt-4 space-y-1 tls-type-small text-white/65">
-        {event.registration_opens_at && <div>Öffnet: <When value={event.registration_opens_at} /></div>}
-        {event.registration_closes_at && <div>Schließt: <When value={event.registration_closes_at} /></div>}
-        {!event.registration_url && summary.spots_left != null && <div>Freie Plätze: {summary.spots_left}</div>}
-      </div>
+      {event.registration_opens_at || event.registration_closes_at ? (
+        <div className="mt-4 space-y-1 tls-type-small text-white/65">
+          {event.registration_opens_at && <div>Öffnet: <When value={event.registration_opens_at} /></div>}
+          {event.registration_closes_at && <div>Schließt: <When value={event.registration_closes_at} /></div>}
+        </div>
+      ) : null}
       {event.registration_url ? (
         <a href={event.registration_url} target="_blank" rel="noreferrer" className="tls-btn tls-btn--primary mt-5 inline-flex items-center gap-2 px-4 py-2 tls-type-label rounded-sm">
           Anmelden <ExternalLink className="w-3.5 h-3.5" />
@@ -935,8 +925,11 @@ function EventRegistrationPanel({ event, user, accessToken = "", onChanged, open
           Anmeldungen &amp; Einlass
         </Link>
       )}
-      {/* Gesichter wie bei Turnieren (#2676): Kopfzeile mit Balken nur über den Angemeldeten, die Warteliste ohne. */}
-      <ParticipantList title="Angemeldet" rows={participants.active} testId="event-participants" event={event} user={user} counted />
+      {/* Gesichter wie bei Turnieren (#2676): Kopfzeile mit Balken nur über den Angemeldeten, die Warteliste ohne. Die Kopfzeile
+          ist die eine Stelle für die Zahlen - sie steht auch ohne öffentliche Liste; beim externen Anmeldelink gibt es keine. */}
+      {!event.registration_url ? (
+        <ParticipantList title="Angemeldet" rows={participants.active} testId="event-participants" event={event} user={user} counted />
+      ) : null}
       <ParticipantList title="Warteliste" rows={participants.waitlist} testId="event-waitlist" event={event} user={user} />
     </div>
   );
@@ -958,36 +951,30 @@ function participantMeta(registration) {
 // Einlass das Häkchen, ein Schild nur für „Fehlt noch“. Die Kopfzeile zählt Plätze samt Begleitung.
 function ParticipantList({ title, rows, testId, event, user, counted = false }) {
   const [all, setAll] = useState(false);
-  if (!rows.length) return null;
+  const phase = eventParticipantPhase(event);
+  // Die Kopfzeile (nur „Angemeldet“) ist die eine Stelle für Anmeldungen, Plätze und Warteliste - auch ohne Kacheln.
+  const summary = counted ? eventParticipantSummary(event, rows, phase) : null;
+  if (!rows.length && !summary) return null;
   const shown = all ? rows : rows.slice(0, PARTICIPANTS_SHOWN);
   const more = rows.length - shown.length;
-  const phase = eventParticipantPhase(event);
   return (
     <div className="mt-6 border-t border-white/10 pt-4" data-testid={testId}>
       <div className="tls-type-label text-white/45 mb-3">{title}</div>
-      <ParticipantGrid
+      {summary ? <ParticipantSummary summary={summary} scope="event" className={rows.length ? "mb-4" : ""} /> : null}
+      {rows.length ? <ParticipantGrid
         scope={counted ? "event" : "event-waitlist"}
         registrations={shown}
         user={user}
         phase={phase}
-        summary={counted ? eventParticipantSummary(event, rows, phase) : null}
+        summary={null}
         deviationOf={counted ? eventParticipantDeviation : () => null}
         metaOf={participantMeta}
         revealFrom={all ? PARTICIPANTS_SHOWN : null}
         fallbackName="Teilnehmer"
-      />
+      /> : null}
       {more > 0 && (
         <button type="button" onClick={() => setAll(true)} className="tls-btn tls-btn--quiet mt-2 min-h-11 px-3 py-2 rounded-sm tls-type-small font-bold" data-testid={`${testId}-more`}>+{more} weitere</button>
       )}
-    </div>
-  );
-}
-
-function MiniStat({ label, value }) {
-  return (
-    <div className="border border-white/10 bg-[#0A0A0A] rounded-sm p-3">
-      <div className="tls-type-label text-quiet hyphens-auto [overflow-wrap:anywhere]">{label}</div>
-      <div className="mt-1 tls-type-card tls-type-num">{value}</div>
     </div>
   );
 }

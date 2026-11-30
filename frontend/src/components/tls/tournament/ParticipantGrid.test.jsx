@@ -189,36 +189,45 @@ describe("Event-Seite", () => {
     expect(eventParticipantPhase({ status: "cancelled", public_phase: { state: "registration_open" } })).toBe("after");
   });
 
-  test("Kopfzeile: Plätze statt Anmeldungen, Zahlen vom Server, Einzahl und Mehrzahl", () => {
+  test("Kopfzeile: Anmeldungen, belegte und freie Plätze - eindeutig getrennt, Zahlen vom Server, Einzahl und Mehrzahl", () => {
     const rows = [guest("a", "registered", 3), guest("b", "registered")];
     const open = { public_phase: { state: "registration_open" }, max_participants: 10 };
-    // Ohne Zahlen vom Server zählt die Liste: 3 + 1 Plätze.
-    expect(participantSummaryText(eventParticipantSummary(open, rows))).toBe("4 angemeldet, 6 Plätze frei");
-    // Mit Zahlen vom Server (die Tür zählt dort mit): „Reserviert“ und „Freie Plätze“ passen zur Kopfzeile.
-    const served = { ...open, registration_summary: { reserved_seats: 9, spots_left: 1 } };
+    // Ohne Zahlen vom Server zählt die Liste: zwei Anmeldungen, 3 + 1 Plätze.
+    expect(participantSummaryText(eventParticipantSummary(open, rows))).toBe("2 Anmeldungen, 4 Plätze belegt, 6 frei");
+    // Mit Zahlen vom Server (die Tür zählt dort mit) - die eine Stelle für diese Zahlen auf der Seite.
+    const served = { ...open, registration_summary: { registered_count: 7, reserved_seats: 9, spots_left: 1 } };
     const one = eventParticipantSummary(served, rows);
-    expect(participantSummaryText(one)).toBe("9 angemeldet, 1 Platz frei");
+    expect(participantSummaryText(one)).toBe("7 Anmeldungen, 9 Plätze belegt, 1 frei");
     expect(one.share).toBe(0.9);
-    expect(participantSummaryText(eventParticipantSummary({ ...open, registration_summary: { reserved_seats: 10, spots_left: 0 } }, rows))).toBe("10 angemeldet, voll");
-    const unlimited = eventParticipantSummary({ public_phase: { state: "registration_open" }, registration_summary: { reserved_seats: 4, spots_left: null } }, rows);
-    expect(participantSummaryText(unlimited)).toBe("4 angemeldet");
+    expect(participantSummaryText(eventParticipantSummary({ ...open, registration_summary: { registered_count: 8, reserved_seats: 10, spots_left: 0 } }, rows))).toBe("8 Anmeldungen, 10 Plätze belegt, voll");
+    expect(participantSummaryText(eventParticipantSummary({ ...open, registration_summary: { registered_count: 1, reserved_seats: 1, spots_left: 9 } }, rows))).toBe("1 Anmeldung, 1 Platz belegt, 9 frei");
+    const unlimited = eventParticipantSummary({ public_phase: { state: "registration_open" }, registration_summary: { registered_count: 2, reserved_seats: 4, spots_left: null } }, rows);
+    expect(participantSummaryText(unlimited)).toBe("2 Anmeldungen, 4 Plätze belegt");
     expect(unlimited.share).toBeNull();
-    expect(eventParticipantSummary(open, [])).toBeNull();
+    // Die Warteliste gehört dazu - an derselben Stelle.
+    expect(participantSummaryText(eventParticipantSummary({ ...open, registration_summary: { registered_count: 8, reserved_seats: 10, spots_left: 0, waitlist_count: 2 } }, rows)))
+      .toBe("8 Anmeldungen, 10 Plätze belegt, voll, 2 auf der Warteliste");
+    // Noch niemand: die freien Plätze stehen trotzdem da.
+    const empty = eventParticipantSummary(open, []);
+    expect(participantSummaryText(empty)).toBe("Noch keine Anmeldung, 10 Plätze frei");
+    expect(empty.share).toBe(0);
+    expect(participantSummaryText(eventParticipantSummary({ public_phase: { state: "registration_open" } }, []))).toBe("Noch keine Anmeldung");
     expect(eventParticipantSummary({ public_phase: { state: "completed" } }, rows)).toBeNull();
   });
 
-  test("Einlass: „11 da · 1 fehlt noch“ in Plätzen, „alle da“, Balken nach Anteil", () => {
+  test("Einlass: „11 von 12 Personen da · 1 fehlt noch“ samt Begleitung, „alle da“, Balken nach Anteil", () => {
     const live = { public_phase: { state: "live" }, registration_summary: { admission_active: true, reserved_seats: 12, checked_in_seats: 11 } };
     const summary = eventParticipantSummary(live, [guest("a", "checked_in", 11), guest("b", "registered")]);
-    expect(participantSummaryText(summary)).toBe("11 da, 1 fehlt noch");
-    expect(summary.restTone).toBe("warn");
+    expect(participantSummaryText(summary)).toBe("11 von 12 Personen da, 1 fehlt noch");
+    expect(summary.parts.find((part) => part.key === "missing").tone).toBe("warn");
     expect(summary.share).toBe(11 / 12);
-    expect(participantSummaryText(eventParticipantSummary({ ...live, registration_summary: { admission_active: true, reserved_seats: 12, checked_in_seats: 10 } }, []))).toBe("10 da, 2 fehlen noch");
+    expect(participantSummaryText(eventParticipantSummary({ ...live, registration_summary: { admission_active: true, reserved_seats: 12, checked_in_seats: 10 } }, []))).toBe("10 von 12 Personen da, 2 fehlen noch");
     const all = eventParticipantSummary({ ...live, registration_summary: { admission_active: true, reserved_seats: 12, checked_in_seats: 12 } }, []);
-    expect(participantSummaryText(all)).toBe("12 da, alle da");
-    expect(all.restTone).toBe("ok");
+    expect(participantSummaryText(all)).toBe("12 Personen da, alle da");
+    expect(all.parts.find((part) => part.key === "all").tone).toBe("ok");
+    expect(participantSummaryText(eventParticipantSummary({ ...live, registration_summary: { admission_active: true, reserved_seats: 1, checked_in_seats: 1 } }, []))).toBe("1 Person da, alle da");
     // Ältere Antwort ohne Plätze am Einlass: die Liste zählt (Begleitung kommt mit der Anmeldung).
-    expect(participantSummaryText(eventParticipantSummary({ public_phase: { state: "live" }, registration_summary: { admission_active: true, reserved_seats: 4 } }, [guest("a", "checked_in", 3), guest("b", "registered")]))).toBe("3 da, 1 fehlt noch");
+    expect(participantSummaryText(eventParticipantSummary({ public_phase: { state: "live" }, registration_summary: { admission_active: true, reserved_seats: 4 } }, [guest("a", "checked_in", 3), guest("b", "registered")]))).toBe("3 von 4 Personen da, 1 fehlt noch");
     expect(eventParticipantDeviation(guest("b", "registered"), "checkin")).toEqual({ kind: "problem", label: "Fehlt noch" });
     expect(eventParticipantDeviation(guest("b", "registered"), "before")).toBeNull();
     expect(eventParticipantDeviation(guest("w", "waitlist"), "checkin")).toBeNull();

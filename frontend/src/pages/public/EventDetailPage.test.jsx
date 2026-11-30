@@ -169,6 +169,7 @@ test("externer Anmeldelink: keine Zahlen, kein Link zur Leitungsseite", async ()
   expect(panel).toHaveTextContent("Registrierung möglich");
   expect(screen.queryByTestId("event-registration-stats")).toBeNull();
   expect(panel).not.toHaveTextContent("Freie Plätze");
+  expect(screen.queryByTestId("event-participants-summary")).toBeNull();
   expect(screen.queryByTestId("event-lead-link")).toBeNull();
 });
 
@@ -219,7 +220,7 @@ describe("Teilnehmer als Gesichter", () => {
     });
     const summary = await screen.findByTestId("event-participants-summary");
     expect(summary).toHaveAttribute("data-phase", "before");
-    expect(summary).toHaveTextContent("5 angemeldet, 15 Plätze frei");
+    expect(summary).toHaveTextContent("3 Anmeldungen, 5 Plätze belegt, 15 frei");
     expect(screen.getByTestId("event-participants-bar").style.transform).toBe("scaleX(0.25)");
     expect(screen.getByTestId("event-participant-a").querySelector(".tls-participant__face img")).not.toBeNull();
     expect(screen.getByTestId("event-participant-b").querySelector(".tls-participant__face")).toHaveTextContent("PB");
@@ -240,8 +241,8 @@ describe("Teilnehmer als Gesichter", () => {
     });
     const summary = await screen.findByTestId("event-participants-summary");
     expect(summary).toHaveAttribute("data-phase", "checkin");
-    expect(summary).toHaveTextContent("4 da, 1 fehlt noch");
-    expect(screen.getByTestId("event-participants-rest")).toHaveClass("text-warn");
+    expect(summary).toHaveTextContent("4 von 5 Personen da, 1 fehlt noch");
+    expect(screen.getByTestId("event-count-missing")).toHaveClass("text-warn");
     expect(screen.getByTestId("participant-check-a")).toBeInTheDocument();
     expect(screen.queryByTestId("participant-check-b")).toBeNull();
     expect(screen.getByTestId("participant-missing-b")).toHaveTextContent("Fehlt noch");
@@ -256,8 +257,29 @@ describe("Teilnehmer als Gesichter", () => {
     });
     const summary = await screen.findByTestId("event-participants-summary");
     expect(summary).toHaveAttribute("data-phase", "before");
-    expect(summary).not.toHaveTextContent("da,");
+    expect(summary).toHaveTextContent("3 Anmeldungen, 5 Plätze belegt, 15 frei");
     expect(document.querySelectorAll("[data-testid='event-participants'] .tls-status-chip")).toHaveLength(0);
+  });
+
+  // Jede Zahl nur an einer Stelle: Anmeldungen, belegte und freie Plätze und die Warteliste stehen nur noch in der Kopfzeile -
+  // keine Kacheln „Reserviert/Anmeldungen/Begleitp.“, kein „Freie Plätze: …“. Ohne öffentliche Liste bleibt die Kopfzeile.
+  test("Zahlen nur in der Kopfzeile - auch ohne öffentliche Liste", async () => {
+    renderPage({
+      ...base, has_registration: true, max_participants: 30, registrations: [], participant_view: "none",
+      public_phase: { state: "registration_open", label: "Anmeldung offen" },
+      registration_summary: { registered_count: 6, reserved_seats: 8, companion_count: 2, spots_left: 22, waitlist_count: 1 },
+    });
+    const panel = await screen.findByTestId("event-yours");
+    expect(screen.getByTestId("event-participants-summary")).toHaveTextContent("6 Anmeldungen, 8 Plätze belegt, 22 frei, 1 auf der Warteliste");
+    expect(screen.queryByTestId("event-registration-stats")).toBeNull();
+    expect(panel).not.toHaveTextContent("Freie Plätze");
+    expect(panel).not.toHaveTextContent("Reserviert");
+    // Sichtbar genau einmal (der Satz für Vorleseprogramme steht zusätzlich unsichtbar daneben).
+    const visible = panel.cloneNode(true);
+    visible.querySelectorAll(".sr-only").forEach((node) => node.remove());
+    expect(visible.textContent.match(/Plätze belegt/g)).toHaveLength(1);
+    expect(visible.textContent.match(/Warteliste/g)).toHaveLength(1);
+    expect(screen.queryByTestId("event-participants-list")).toBeNull();
   });
 
   test("Warteliste: Raster ohne Kopfzeile und ohne Schild", async () => {
@@ -270,7 +292,7 @@ describe("Teilnehmer als Gesichter", () => {
     expect(waitlist).toHaveTextContent("Probe Wartend");
     expect(waitlist.querySelector("[data-testid='event-participants-summary']")).toBeNull();
     expect(waitlist.querySelector(".tls-status-chip")).toBeNull();
-    expect(screen.getByTestId("event-participants-rest")).toHaveTextContent("voll");
+    expect(screen.getByTestId("event-count-free")).toHaveTextContent("voll");
   });
 });
 

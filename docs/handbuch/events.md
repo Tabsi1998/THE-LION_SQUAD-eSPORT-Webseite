@@ -300,9 +300,12 @@ Im Kasten **Anmeldung** den Haken **Registrierung/Anmeldung für dieses Event an
 6. **Wer als angemeldet steht:** Bei **Teilnehmer öffentlich anzeigen** nennt die Event-Seite unter **Angemeldet** nur, wer einen Platz hat; die
    **Warteliste** steht getrennt darunter. Beide sind ein Raster mit Bild und Name wie die Teilnehmer eines Turniers (#2676). Das
    **Profilbild** steht nur bei Personen mit öffentlichem Profil. Wer sein Profil verbirgt, gesperrt ist oder sein Konto gelöscht hat,
-   steht mit den Anfangsbuchstaben da; das gilt auch in der Ansicht der Leitung. Über **Angemeldet** steht eine Zeile mit grünem Balken,
-   die **Plätze** samt Begleitung zählt, also dieselbe Zahl wie **Reserviert**: vorher **12 angemeldet · 4 Plätze frei** (oder **voll**),
-   beim Einlass **11 da · 1 fehlt noch** (oder **alle da**). Ob Einlass ist, entscheidet der Server: Das Event hat begonnen (läuft,
+   steht mit den Anfangsbuchstaben da; das gilt auch in der Ansicht der Leitung. Über **Angemeldet** steht eine Zeile mit grünem Balken.
+   Sie ist die **einzige Stelle** für diese Zahlen im Kasten **Dein Event** und steht auch, wenn die Liste nicht öffentlich ist. Sie
+   trennt Anmeldungen (Personen, die sich angemeldet haben) und Plätze (samt Begleitung): vorher **6 Anmeldungen · 8 Plätze belegt ·
+   22 frei** (oder **voll**; noch niemand: **Noch keine Anmeldung · 30 Plätze frei**), dazu **1 auf der Warteliste**. Die Karte in der
+   Event-Liste sagt dasselbe kurz: **8/30 Plätze belegt** bzw. ohne Grenze **6 Anmeldungen**. Beim Einlass zählt die Zeile Personen
+   samt Begleitung: **6 von 8 Personen da · 2 fehlen noch** (oder **8 Personen da · alle da**). Ob Einlass ist, entscheidet der Server: Das Event hat begonnen (läuft,
    Tagespause, Pause) oder ist im Check-in, **und** die Leitung hat mindestens eine Anmeldung eingelassen. Vor dem Beginn nie, auch
    wenn an der Tür schon jemand eingetragen ist; ein Event ohne Einlass (etwa online) bleibt bei den Anmeldungen. Website und App
    lesen dasselbe Feld. Beim Einlass trägt, wer da ist, ein grünes Häkchen am Bild, und nur wer noch fehlt, ein Schild

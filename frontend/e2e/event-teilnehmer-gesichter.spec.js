@@ -1,7 +1,8 @@
 const { test, expect } = require("@playwright/test");
 
 // Teilnehmer als Gesichter auf der Event-Seite (#2676): dasselbe Raster wie bei Turnieren (#1330) - Kopfzeile mit Balken
-// („5 angemeldet · 25 Plätze frei“, beim Einlass „4 da · 1 fehlt noch“), Bild und Name, „+2 Begleitung“ unter dem Namen.
+// als einzige Stelle für die Zahlen („6 Anmeldungen · 8 Plätze belegt · 22 frei“, beim Einlass „6 von 8 Personen da ·
+// 2 fehlen noch“), Bild und Name, „+2 Begleitung“ unter dem Namen.
 // Bei 390 und 1440 px: keine Seite breiter als das Fenster, kein Name und keine Zeile aus ihrer Kachel, nie „…“, Spalten
 // 2 bzw. 4. Dazu der schlimmste Fall (lange Namen, ein Wort ohne Leerzeichen, gelöschtes Konto, ohne Bild, viele
 // Begleitungen), 0 und 200 Teilnehmer. Server nachgestellt, nur erfundene Namen, Bilder sind erzeugte Farbflächen. Mit
@@ -69,9 +70,15 @@ function event({ rows, waitlist = [], phase = "registration_open", status = "reg
 
 const EINLASS_ROWS = NORMAL.map((row) => (["c", "f"].includes(row.id) ? row : { ...row, status: "checked_in" }));
 const STATES = {
-  vor: { event: event({ rows: NORMAL, mine: true, waitlist: [person("w", "Ella Wartend", { status: "waitlist", avatar_url: face(12) })] }), rest: "22 Plätze frei", user: USER },
-  einlass: { event: event({ rows: EINLASS_ROWS, phase: "live", status: "live", checkedIn: seatsOf(EINLASS_ROWS.filter((row) => row.status === "checked_in")) }), rest: "2 fehlen noch" },
-  schlimm: { event: event({ rows: WORST, max: 60 }), rest: "18 Plätze frei" },
+  vor: {
+    event: event({ rows: NORMAL, mine: true, waitlist: [person("w", "Ella Wartend", { status: "waitlist", avatar_url: face(12) })] }),
+    summary: "6 Anmeldungen · 8 Plätze belegt · 22 frei · 1 auf der Warteliste", user: USER,
+  },
+  einlass: {
+    event: event({ rows: EINLASS_ROWS, phase: "live", status: "live", checkedIn: seatsOf(EINLASS_ROWS.filter((row) => row.status === "checked_in")) }),
+    summary: "6 von 8 Personen da · 2 fehlen noch",
+  },
+  schlimm: { event: event({ rows: WORST, max: 60 }), summary: "9 Anmeldungen · 42 Plätze belegt · 18 frei" },
 };
 
 /** Eine Farbfläche statt eines Fotos - kein echtes Bild. */
@@ -138,7 +145,10 @@ test.describe("Teilnehmer als Gesichter am Event", () => {
         await page.goto("/events/gesichter-lan");
         const section = page.getByTestId("event-participants");
         await section.scrollIntoViewIfNeeded();
-        await expect(page.getByTestId("event-participants-rest")).toHaveText(state.rest);
+        // Die eine Stelle für die Zahlen (#2676): keine Kacheln „Reserviert/Anmeldungen/Begleitp.“, kein „Freie Plätze“.
+        await expect(page.getByTestId("event-participants-summary").locator("p > span[aria-hidden='true']")).toHaveText(state.summary);
+        await expect(page.getByTestId("event-registration-stats")).toHaveCount(0);
+        await expect(page.getByTestId("event-yours")).not.toContainText("Freie Plätze");
         await expect.poll(() => page.getByTestId("event-participants-bar").evaluate((bar) => bar.getBoundingClientRect().width)).toBeGreaterThan(0);
         await expect(page.locator("[data-testid='event-participants-list'] .tls-participant__face img").first()).toBeVisible();
         const facts = await layout(page);
@@ -147,7 +157,7 @@ test.describe("Teilnehmer als Gesichter am Event", () => {
         expect(facts.squashed).toBe(0);
         expect(facts.overflow).toBeLessThanOrEqual(1);
         if (name === "einlass") {
-          await expect(page.getByTestId("event-participants-count")).toHaveText("6");
+          await expect(page.getByTestId("event-count-missing")).toHaveText("2 fehlen noch");
           await expect(page.locator("[data-testid='event-participants'] .tls-participant__check")).toHaveCount(4);
           await expect(page.getByTestId("participant-missing-c")).toHaveText("Fehlt noch");
         }
@@ -170,13 +180,13 @@ test.describe("Teilnehmer als Gesichter am Event", () => {
     }
   }
 
-  test("0 Teilnehmer: keine Liste, keine Kopfzeile", async ({ page }) => {
+  test("0 Teilnehmer: keine Kacheln, die Kopfzeile nennt die freien Plätze", async ({ page }) => {
     await page.setViewportSize({ width: 390, height: 1600 });
     await mock(page, { event: event({ rows: [] }) });
     await page.goto("/events/gesichter-lan");
-    await expect(page.getByTestId("event-registration-stats")).toBeVisible();
-    await expect(page.getByTestId("event-participants")).toHaveCount(0);
-    await expect(page.getByTestId("event-participants-summary")).toHaveCount(0);
+    await expect(page.getByTestId("event-participants-summary").locator("p > span[aria-hidden='true']")).toHaveText("Noch keine Anmeldung · 30 Plätze frei");
+    await expect(page.getByTestId("event-participants-list")).toHaveCount(0);
+    await expect(page.getByTestId("event-registration-stats")).toHaveCount(0);
   });
 
   for (const width of [390, 1440]) {
@@ -186,8 +196,8 @@ test.describe("Teilnehmer als Gesichter am Event", () => {
       await page.goto("/events/gesichter-lan");
       const list = page.getByTestId("event-participants-list");
       await list.scrollIntoViewIfNeeded();
-      await expect(page.getByTestId("event-participants-count")).toHaveText("200");
-      await expect(page.getByTestId("event-participants-rest")).toHaveText("50 Plätze frei");
+      await expect(page.getByTestId("event-count-seats")).toHaveText("200 Plätze belegt");
+      await expect(page.getByTestId("event-count-free")).toHaveText("50 frei");
       await expect(list.locator("> li")).toHaveCount(12);
       await page.getByTestId("event-participants-more").click();
       await expect(list.locator("> li")).toHaveCount(200);

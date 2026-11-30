@@ -68,24 +68,45 @@ function useGrownOnSight() {
   return [ref, grown];
 }
 
-function SummaryLine({ summary, scope }) {
+const TONE_CLASS = { warn: "text-warn", ok: "text-ok", quiet: "text-white/55", strong: "" };
+
+/** Die Teile der Kopfzeile (Event-Seite, #2676): „6 Anmeldungen · 8 Plätze belegt · 22 frei“ - je Teil die Zahl fett. */
+function SummaryParts({ parts, scope }) {
+  // Umgebrochen wird nur zwischen den Teilen - nie „1 auf der / Warteliste“.
+  return parts.map((part, index) => (
+    <span key={part.key}>
+      {index ? <span className="text-white/35"> · </span> : null}
+      <span className={`whitespace-nowrap ${TONE_CLASS[part.tone] || ""}`} data-testid={`${scope}-count-${part.key}`}>
+        {part.value != null ? <span className={`tls-type-num font-bold${part.tone === "strong" ? " text-white" : ""}`}>{part.value}</span> : null}
+        {part.value != null && part.word ? " " : ""}{part.word}
+      </span>
+    </span>
+  ));
+}
+
+/** Die Kopfzeile mit Balken - im Raster oder für sich (Event-Seite: auch ohne öffentliche Liste, #2676). */
+export function ParticipantSummary({ summary, scope = "tournament", className = "mb-4" }) {
   const [barRef, grown] = useGrownOnSight();
   const restClass = summary.restTone === "warn" ? "text-warn" : summary.restTone === "ok" ? "text-ok" : "text-white/55";
   return (
-    <div className="mb-4" data-testid={`${scope}-participants-summary`} data-phase={summary.phase}>
+    <div className={className} data-testid={`${scope}-participants-summary`} data-phase={summary.phase}>
       <p className="tls-type-small text-white/70">
         <span className="sr-only">{participantSummaryText(summary)}</span>
         <span aria-hidden="true">
-          <span className="tls-type-num font-bold text-white" data-testid={`${scope}-participants-count`}>{summary.count}</span> {summary.countWord}
-          {summary.restWord ? (
+          {Array.isArray(summary.parts) ? <SummaryParts parts={summary.parts} scope={scope} /> : (
             <>
-              <span className="text-white/35"> · </span>
-              <span className={restClass} data-testid={`${scope}-participants-rest`}>
-                {summary.rest != null ? <span className="tls-type-num font-bold">{summary.rest}</span> : null}
-                {summary.rest != null ? " " : ""}{summary.restWord}
-              </span>
+              <span className="tls-type-num font-bold text-white" data-testid={`${scope}-participants-count`}>{summary.count}</span> {summary.countWord}
+              {summary.restWord ? (
+                <>
+                  <span className="text-white/35"> · </span>
+                  <span className={restClass} data-testid={`${scope}-participants-rest`}>
+                    {summary.rest != null ? <span className="tls-type-num font-bold">{summary.rest}</span> : null}
+                    {summary.rest != null ? " " : ""}{summary.restWord}
+                  </span>
+                </>
+              ) : null}
             </>
-          ) : null}
+          )}
         </span>
       </p>
       {summary.share != null ? (
@@ -148,7 +169,7 @@ export function ParticipantGrid({
 
   return (
     <div data-testid={`${scope}-participants-grid`}>
-      {summary ? <SummaryLine summary={summary} scope={scope} /> : null}
+      {summary ? <ParticipantSummary summary={summary} scope={scope} /> : null}
       <ul className="grid grid-cols-2 gap-2 sm:grid-cols-3 xl:grid-cols-4 2xl:grid-cols-5" data-testid={`${scope}-participants-list`}>
         {registrations.map((registration, index) => {
           const name = displayName(registration, fallbackName);

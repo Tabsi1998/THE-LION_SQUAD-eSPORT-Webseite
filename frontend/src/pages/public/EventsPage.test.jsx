@@ -145,3 +145,22 @@ test("„Nur meine“: nur, wofür man selbst oder das Team dabei ist - mit dem 
   expect(screen.getByTestId("event-child-mine-t-rocket-team")).toHaveTextContent("mit Lions Rocket");
   expect(screen.queryByTestId("event-child-fastlap-f-lan")).toBeNull();
 });
+
+// Dieselben Wörter wie die Event-Seite (#2676): Plätze samt Begleitung „belegt“, ohne Grenze die Zahl der Anmeldungen.
+test("Karte: „8/30 Plätze belegt“ bzw. „1 Anmeldung“ - wie die Kopfzeile der Event-Seite", async () => {
+  apiMock.get.mockImplementation(async (url) => {
+    if (url === "/events/meta") return { data: { types: [], statuses: [] } };
+    if (url.startsWith("/events")) {
+      return { data: [
+        { ...EVENTS[0], max_participants: 30, has_registration: true, registration_summary: { reserved_seats: 8, registered_count: 6 } },
+        { ...EVENTS[1], has_registration: true, registration_summary: { reserved_seats: 2, registered_count: 1 } },
+      ] };
+    }
+    if (url.startsWith("/tournaments")) return { data: TOURNAMENTS };
+    if (url.startsWith("/f1/challenges")) return { data: FASTLAPS };
+    throw new Error(`unerwartet: ${url}`);
+  });
+  await renderPage();
+  expect(screen.getByTestId("event-card-seats-e-lan")).toHaveTextContent("8/30 Plätze belegt");
+  expect(screen.getByTestId("event-card-seats-e-fest")).toHaveTextContent(/^1 Anmeldung$/);
+});
