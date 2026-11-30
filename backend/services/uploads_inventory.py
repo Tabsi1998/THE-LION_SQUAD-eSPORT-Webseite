@@ -49,6 +49,7 @@ ORIGIN_LABELS = {
     "chat_attachments": "Chat-Anhänge", "match_proof_photos": "Fotos vom Ergebnis", "app_releases": "App-Versionen", "references": "Referenzen", "media_uploads": "Medienverwaltung",
     "reference_round_originals": "Original-Bilder der Serien",
     "achievements": "Auszeichnungen", "awards": "Auszeichnungen", "stickers": "Sticker",
+    "event_tallies": "Getränke-Strichliste",
 }
 
 

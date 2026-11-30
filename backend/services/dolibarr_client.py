@@ -60,6 +60,8 @@ ERROR_TEXTS = {
     "redirect": "Dolibarr leitet um – die Adresse genau so eintragen, wie sie im Browser nach dem Laden steht (https, mit Unterordner)",
     "api_missing": "Unter dieser Adresse gibt es keine Dolibarr-API: In Dolibarr das Modul „API REST“ aktivieren; liegt Dolibarr in einem Unterordner, gehört er in die Adresse",
     "vereine_missing": "Dolibarr antwortet, aber das Modul „Vereine“ bietet hier keine Schnittstelle an – Modul aktivieren und aktualisieren",
+    # Eine Datei über der Grenze des Aufrufers (#2634, Bilder der Getränke) - abgebrochen, bevor sie ganz gelesen ist.
+    "too_large": "Die Datei aus Dolibarr ist größer als erlaubt",
 }
 NO_RETRY_KINDS = {"dns", "tls", "refused", "redirect"}
 STATUS_KINDS = {400: "bad_request", 401: "unauthorized", 403: "forbidden", 404: "not_found", 409: "conflict", 501: "module_off"}
@@ -187,6 +189,34 @@ def capabilities_for(status: dict | None) -> dict:
     return dict(CAPABILITIES_V1)
 
 
+async def _read_limited(cli: httpx.AsyncClient, request: httpx.Request, max_bytes: int) -> httpx.Response:
+    """Die Antwort lesen, aber nie mehr als ``max_bytes`` (#2634): eine angekündigte Länge darüber bricht vor dem ersten
+    Byte ab, sonst zählt jedes gelesene Stück mit. Gepackte Antworten nimmt dieser Weg nicht an - ausgepackt wären sie
+    beliebig groß."""
+    response = await cli.send(request, stream=True)
+    try:
+        encoding = str(response.headers.get("Content-Encoding") or "identity").strip().lower()
+        if encoding != "identity":
+            raise DolibarrError("invalid_response", response.status_code)
+        declared = str(response.headers.get("Content-Length") or "").strip()
+        if declared.isdigit() and int(declared) > max_bytes:
+            raise DolibarrError("too_large", response.status_code)
+        body = bytearray()
+        if response.is_stream_consumed:
+            # Schon im Speicher (ein Transport ohne Netz, etwa im Test) - die Grenze gilt trotzdem.
+            body.extend(response.content)
+        else:
+            async for chunk in response.aiter_raw():
+                body.extend(chunk)
+                if len(body) > max_bytes:
+                    break
+        if len(body) > max_bytes:
+            raise DolibarrError("too_large", response.status_code)
+    finally:
+        await response.aclose()
+    return httpx.Response(response.status_code, headers=response.headers, content=bytes(body), request=request)
+
+
 def _as_id(data) -> int:
     """Dolibarr antwortet auf POST mit der neuen Kennung - als Zahl, manchmal als Text."""
     try:
@@ -227,7 +257,10 @@ class DolibarrClient:
         return await self._request(method, path, payload=payload, key=self._write_key, retries=0)
 
     async def _request(self, method: str, path: str, *, params: dict | None = None, payload: dict | None = None,
-                       key: str | None = None, retries: int | None = None):
+                       key: str | None = None, retries: int | None = None, max_bytes: int | None = None):
+        """``max_bytes``: höchstens so viele Bytes der Antwort lesen (#2634) - für Dateien von einem fremden Server. Darüber
+        bricht der Abruf ab (``too_large``), bevor die Antwort ganz im Speicher ist; ohne Kompression, damit gelesen wird,
+        was ankommt."""
         url = f"{self.base_url}/api/index.php{path}"
         headers = {"DOLAPIKEY": key or self._key, "Accept": "application/json"}
         attempts = (len(RETRY_PAUSES) if retries is None else retries) + 1
@@ -235,7 +268,11 @@ class DolibarrClient:
         for attempt in range(attempts):
             try:
                 async with httpx.AsyncClient(timeout=TIMEOUT_SECONDS, follow_redirects=False, transport=_transport) as cli:
-                    response = await cli.request(method, url, params=params, json=payload, headers=headers)
+                    if max_bytes is None:
+                        response = await cli.request(method, url, params=params, json=payload, headers=headers)
+                    else:
+                        response = await _read_limited(cli, cli.build_request(method, url, params=params, json=payload,
+                                                                              headers={**headers, "Accept-Encoding": "identity"}), max_bytes)
             except httpx.HTTPError as exc:
                 last_kind, last_status = network_error_kind(exc), None
                 logger.warning("[dolibarr] %s nicht erreichbar: %s (%s)", path, type(exc).__name__, last_kind)
@@ -333,6 +370,29 @@ class DolibarrClient:
     async def product(self, product_id: int) -> dict:
         data = await self._get(f"/products/{int(product_id)}")
         if not isinstance(data, dict) or "id" not in data:
+            raise DolibarrError("invalid_response", 200)
+        return data
+
+    async def product_documents(self, product_id: int) -> list[dict]:
+        """Die „Verknüpften Dateien“ eines Produkts (#2634): ``GET /documents?modulepart=product&id=…``, nach Namen. Dolibarr
+        antwortet 404, wenn es keine gibt - dann eine leere Liste. Nur lesen."""
+        try:
+            data = await self._get("/documents", {"modulepart": "product", "id": int(product_id), "sortfield": "name", "sortorder": "asc"})
+        except DolibarrError as exc:
+            if exc.kind == "not_found":
+                return []
+            raise
+        return [row for row in data if isinstance(row, dict)] if isinstance(data, list) else []
+
+    async def product_document(self, original_file: str, *, max_bytes: int) -> dict:
+        """Eine Datei eines Produkts (#2634): ``GET /documents/download?modulepart=product&original_file=<Ordner>/<Datei>``,
+        base64 wie bei den Belegen. Höchstens ``max_bytes`` werden gelesen. Nur Zeichen eines Datei- und Ordnernamens."""
+        parts = str(original_file or "").split("/")
+        if len(parts) != 2 or not all(re.fullmatch(r"[^\\/\x00-\x1f]{1,200}", part) and part not in (".", "..") for part in parts):
+            raise DolibarrError("bad_request", 400)
+        data = await self._request("GET", "/documents/download", params={"modulepart": "product", "original_file": "/".join(parts)},
+                                   max_bytes=max_bytes)
+        if not isinstance(data, dict) or "content" not in data:
             raise DolibarrError("invalid_response", 200)
         return data
 

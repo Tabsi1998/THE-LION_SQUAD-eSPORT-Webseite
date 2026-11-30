@@ -12,6 +12,9 @@ sonst alle verkäuflichen Waren (keine Leistungen wie Mitgliedsbeiträge). Je Ge
 Name, Preis beim Hinzufügen): ändert sich der Preis in Dolibarr, bleiben Liste und gesetzte Striche, wie sie sind, bis
 die Verwaltung den Preis bewusst neu übernimmt - auch dann behält jeder Strich den Preis, zu dem er gesetzt wurde. Ist
 Dolibarr nicht eingerichtet oder nicht erreichbar, nimmt die Verwaltung ein Getränk von Hand auf (``source = manual``).
+Das **Bild** eines Getränks (#2634) ist eine Momentaufnahme wie der Preis: die erste Bilddatei des Produkts, geprüft und als
+eigenes Bild der Website abgelegt (``services.event_tally_images``); eigene Einträge bekommen ihr Bild per Upload. Ein
+Strich trägt kein Bild - es gehört zum Getränk.
 
 **Gast als Schlüssel**: Eine Liste gehört einem Gast ``guest_key`` aus Art und Kennung:
 
@@ -216,7 +219,19 @@ def _tap(value) -> str:
 
 
 def _drink_public(drink: dict) -> dict:
-    return {"id": drink["id"], "name": drink.get("name") or "", "price_cents": int(drink.get("price_cents") or 0)}
+    """Ein Getränk für Handy und Terminal: Name, Preis und - wenn es eins hat - die Adresse seines Bilds auf der Website
+    (#2634), nie etwas aus Dolibarr."""
+    from services.event_tally_images import public_url
+
+    return {"id": drink["id"], "name": drink.get("name") or "", "price_cents": int(drink.get("price_cents") or 0),
+            "image_url": public_url(drink)}
+
+
+def _drink_images(doc: dict | None) -> dict[str, str | None]:
+    """Das Bild je Getränk (auch inaktive) - für die Striche: das Bild gehört zum Getränk, nicht zum Strich (#2634)."""
+    from services.event_tally_images import public_url
+
+    return {drink["id"]: public_url(drink) for drink in (doc or {}).get("drinks") or [] if drink.get("id")}
 
 
 def _active_drinks(doc: dict | None) -> list[dict]:
@@ -452,10 +467,11 @@ async def _guest_total(db, event_id: str, key: str) -> int:
 
 # ---------------------------------------------------------------- Ansichten
 
-def _mark_view(mark: dict, *, can_revoke: bool = False) -> dict:
+def _mark_view(mark: dict, *, can_revoke: bool = False, images: dict | None = None) -> dict:
     return {"id": mark["id"], "drink_id": mark.get("drink_id"), "drink_name": mark.get("drink_name") or "",
             "price_cents": int(mark.get("price_cents") or 0), "created_at": mark.get("created_at"),
-            "via": mark.get("created_via"), "via_label": VIA_LABELS.get(mark.get("created_via"), ""), "can_revoke": can_revoke}
+            "via": mark.get("created_via"), "via_label": VIA_LABELS.get(mark.get("created_via"), ""), "can_revoke": can_revoke,
+            "drink_image_url": (images or {}).get(mark.get("drink_id"))}
 
 
 async def public_view(db, event: dict, user: dict | None) -> dict | None:
@@ -476,11 +492,12 @@ async def public_view(db, event: dict, user: dict | None) -> dict | None:
         marks = await _marks(db, event["id"], keys=[key])
         payment = (await _payments(db, event["id"], [key])).get(key) or {}
         total = sum(int(mark.get("price_cents") or 0) for mark in marks)
+        images = _drink_images(doc)
         view["guests"] = [{
             "key": key, "kind": GUEST_USER, "self": True, "name": "", "count": len(marks),
             **pay_state(total, payment.get("paid_cents") or 0),
             # Zurücknehmen am Handy nur, was die Person selbst am Handy gesetzt hat - nie Terminal oder Verwaltung.
-            "marks": [_mark_view(mark, can_revoke=usable and mark.get("created_via") == VIA_WEB) for mark in reversed(marks[-50:])],
+            "marks": [_mark_view(mark, can_revoke=usable and mark.get("created_via") == VIA_WEB, images=images) for mark in reversed(marks[-50:])],
         }]
     return view
 
@@ -587,10 +604,12 @@ async def _admin_data(db, event: dict) -> dict:
     counts: dict[str, int] = {}
     for mark in marks:
         counts[mark.get("drink_id")] = counts.get(mark.get("drink_id"), 0) + 1
+    from services.event_tally_images import admin_fields
+
     drinks = [{**_drink_public(drink), "active": drink.get("active", True), "source": drink.get("source") or SOURCE_MANUAL,
                "source_label": SOURCE_LABELS.get(drink.get("source") or SOURCE_MANUAL, ""), "product_id": drink.get("product_id"),
                "product_ref": drink.get("product_ref") or "", "price_taken_at": drink.get("price_taken_at"),
-               "marks": counts.get(drink["id"], 0)} for drink in doc.get("drinks") or []]
+               "marks": counts.get(drink["id"], 0), **admin_fields(drink)} for drink in doc.get("drinks") or []]
     total_cents = sum(row["total_cents"] for row in rows)
     paid_cents = sum(min(row["paid_cents"], row["total_cents"]) for row in rows)
     status = _status(doc)
@@ -636,10 +655,11 @@ async def admin_guest_marks(db, event: dict, key: str) -> dict:
     rows = await _marks(db, event["id"], keys=[key], active_only=False)
     people = await _names(db, [row.get("created_by") for row in rows] + [row.get("revoked_by") for row in rows])
     doc = await tally_doc(db, event["id"])
+    images = _drink_images(doc)
     marks = []
     for row in reversed(rows):
         marks.append({
-            **_mark_view(row, can_revoke=not row.get("revoked_at")),
+            **_mark_view(row, can_revoke=not row.get("revoked_at"), images=images),
             "created_by_name": people.get(row.get("created_by") or "", ""), "device_label": row.get("device_label") or "",
             "note": row.get("note") or "", "after_close": bool(row.get("after_close")),
             "revoked_at": row.get("revoked_at"), "revoked_via_label": VIA_LABELS.get(row.get("revoked_via"), ""),
@@ -994,7 +1014,10 @@ async def add_drink(db, event: dict, me: dict, raw: dict) -> dict:
     drinks = list(doc.get("drinks") or [])
     if len(drinks) >= DRINK_LIMIT:
         raise TallyError(409, f"Höchstens {DRINK_LIMIT} Getränke je Event.")
+    from services import event_tally_images
+
     now = now_utc().isoformat()
+    notice = ""
     if raw.get("product_id") not in (None, ""):
         try:
             product_id = int(raw["product_id"])
@@ -1005,17 +1028,25 @@ async def add_drink(db, event: dict, me: dict, raw: dict) -> dict:
         view = await _dolibarr_product(db, product_id)
         drink = {"name": view["label"][:NAME_MAX], "price_cents": view["amount_cents"], "source": SOURCE_DOLIBARR,
                  "product_id": view["id"], "product_ref": view["ref"], "tax_rate": view["tax_rate"]}
+        if any(_normalized(row.get("name")) == _normalized(drink["name"]) for row in drinks):
+            raise TallyError(409, f"„{drink['name']}“ steht schon auf der Liste.")
+        # Das Bild als Momentaufnahme wie der Preis (#2634) - scheitert es, kommt das Getränk ohne Bild, mit Hinweis.
+        image = await event_tally_images.from_dolibarr(db, view, me)
+        drink.update(image["fields"])
+        notice = image["notice"]
     else:
         drink = {"name": _clean_text(raw.get("name"), low=NAME_MIN, high=NAME_MAX, what="Name"), "price_cents": _price(raw.get("price")),
-                 "source": SOURCE_MANUAL, "product_id": None, "product_ref": "", "tax_rate": None}
+                 "source": SOURCE_MANUAL, "product_id": None, "product_ref": "", "tax_rate": None,
+                 **event_tally_images.empty_fields(), "image_issue": None}
     if any(_normalized(row.get("name")) == _normalized(drink["name"]) for row in drinks):
         raise TallyError(409, f"„{drink['name']}“ steht schon auf der Liste.")
     drink.update({"id": new_id(), "active": True, "added_at": now, "added_by": me["id"], "price_taken_at": now})
     drinks.append(drink)
     await _store(db, event, {"drinks": drinks, "enabled": is_enabled(doc)}, me)
     await _audit(db, "event.tally.drink_add", me["id"], event,
-                 {"drink_id": drink["id"], "name": drink["name"], "cents": drink["price_cents"], "source": drink["source"]})
-    return await admin_view(db, event)
+                 {"drink_id": drink["id"], "name": drink["name"], "cents": drink["price_cents"], "source": drink["source"],
+                  "image_url": drink.get("image_url"), "image_issue": drink.get("image_issue")})
+    return {**await admin_view(db, event), "image_notice": notice}
 
 
 async def update_drink(db, event: dict, me: dict, drink_id: str, raw: dict) -> dict:
@@ -1026,16 +1057,23 @@ async def update_drink(db, event: dict, me: dict, drink_id: str, raw: dict) -> d
     drink = next((row for row in drinks if row.get("id") == drink_id), None)
     if not drink:
         raise TallyError(404, "Dieses Getränk gibt es auf der Liste nicht.")
-    before = {"name": drink.get("name"), "cents": drink.get("price_cents"), "active": drink.get("active", True)}
+    before = {"name": drink.get("name"), "cents": drink.get("price_cents"), "active": drink.get("active", True), "image_url": drink.get("image_url")}
     now = now_utc().isoformat()
+    notice = ""
     if "active" in raw and raw["active"] is not None:
         drink["active"] = bool(raw["active"])
     if raw.get("refresh"):
+        from services import event_tally_images
+
         if drink.get("source") != SOURCE_DOLIBARR or not drink.get("product_id"):
             raise TallyError(409, "Nur Getränke aus Dolibarr lassen sich aus Dolibarr neu übernehmen.")
         view = await _dolibarr_product(db, drink["product_id"])
         drink.update({"name": view["label"][:NAME_MAX], "price_cents": view["amount_cents"], "product_ref": view["ref"],
                       "tax_rate": view["tax_rate"], "price_taken_at": now})
+        # Neu übernehmen ersetzt auch das Bild (#2634); ist Dolibarr nur kurz weg, bleibt das bisherige.
+        image = await event_tally_images.from_dolibarr(db, view, me, current=drink)
+        drink.update(image["fields"])
+        notice = image["notice"]
     if drink.get("source") == SOURCE_MANUAL:
         if raw.get("name") is not None:
             drink["name"] = _clean_text(raw.get("name"), low=NAME_MIN, high=NAME_MAX, what="Name")
@@ -1048,9 +1086,38 @@ async def update_drink(db, event: dict, me: dict, drink_id: str, raw: dict) -> d
         raise TallyError(409, f"„{drink['name']}“ steht schon auf der Liste.")
     drinks = [drink if row["id"] == drink["id"] else row for row in drinks]
     await _store(db, event, {"drinks": drinks, "enabled": is_enabled(doc)}, me)
-    after = {"name": drink.get("name"), "cents": drink.get("price_cents"), "active": drink.get("active", True)}
+    after = {"name": drink.get("name"), "cents": drink.get("price_cents"), "active": drink.get("active", True), "image_url": drink.get("image_url")}
     if after != before:
         await _audit(db, "event.tally.drink_update", me["id"], event, {"drink_id": drink_id, "before": before, "after": after})
+    return {**await admin_view(db, event), "image_notice": notice}
+
+
+async def set_drink_image(db, event: dict, me: dict, drink_id: str, file) -> dict:
+    """Bild eines eigenen Eintrags hochladen (#2634) - dieselbe Prüfung wie aus Dolibarr. Ein Getränk aus Dolibarr bekommt
+    sein Bild aus Dolibarr („Aus Dolibarr neu übernehmen“). ``file=None`` entfernt das Bild."""
+    from services import event_tally_images
+
+    doc = await tally_doc(db, event["id"]) or {}
+    drinks = [dict(row) for row in doc.get("drinks") or []]
+    drink = next((row for row in drinks if row.get("id") == drink_id), None)
+    if not drink:
+        raise TallyError(404, "Dieses Getränk gibt es auf der Liste nicht.")
+    if drink.get("source") == SOURCE_DOLIBARR:
+        raise TallyError(409, "Das Bild dieses Getränks kommt aus Dolibarr – dort unter „Verknüpfte Dateien“ hinterlegen und "
+                              "„Aus Dolibarr neu übernehmen“ tippen.")
+    before = drink.get("image_url")
+    if file is None:
+        drink.update({**event_tally_images.empty_fields(), "image_issue": None})
+    else:
+        try:
+            drink.update(await event_tally_images.from_upload(db, file, me))
+        except event_tally_images.ImageRefused as exc:
+            raise TallyError(413 if exc.code == "too_large" else 400, event_tally_images.issue_text(exc.code)) from exc
+    drinks = [drink if row["id"] == drink["id"] else row for row in drinks]
+    await _store(db, event, {"drinks": drinks, "enabled": is_enabled(doc)}, me)
+    if drink.get("image_url") != before:
+        await _audit(db, "event.tally.drink_update", me["id"], event,
+                     {"drink_id": drink_id, "before": {"image_url": before}, "after": {"image_url": drink.get("image_url")}})
     return await admin_view(db, event)
 
 
