@@ -9,11 +9,12 @@ Endstand steht - gerechnet aus dem K.-o.-Baum des Turnierkerns, ohne ihn zu änd
 - **Relegation** (``relegation_rows``): je Paarung zwei Zeilen mit Ergebnis, ohne Platz, dazu ``outcome`` je Co-Team - der Sieger aus
   der unteren Liga N ``up``, der Verlierer aus der oberen ``down``, alle anderen ``stay`` (Nr. 213).
 
-Blatt-Modul: nur ``league_scope`` und die Datenbank.
+Blatt-Modul: nur ``league_scope``, ``league_participants`` (Schlüssel einer Person) und die Datenbank.
 """
 from __future__ import annotations
 
 from models import REGISTRATION_LIMIT
+from services.league_participants import person_entry
 from services.league_scope import PLAYOFF, RELEGATION, staffel_kind
 
 DECIDED = frozenset({"completed", "forfeit"})
@@ -136,7 +137,8 @@ def relegation_rows(matches: list[dict], registrations: list[dict]) -> tuple[lis
         for registration in sides:
             side = (registration.get("postseason") or {}).get("side")
             moved = (UP if side == "lower" else DOWN) if lower_won else STAY
-            outcome[registration.get("squad_id") or registration["id"]] = moved
+            # Je Co-Team - in der Solo-Liga je Person (``user:<id>``, #1629 P4, S9), wie die Folge-Season sie führt.
+            outcome[registration.get("squad_id") or person_entry(registration.get("user_id")) or registration["id"]] = moved
             score = next((row.get("score") for row in (match or {}).get("results") or [] if row.get("registration_id") == registration["id"]), None)
             rows.append({"registration_id": registration["id"], "team_id": registration.get("team_id"), "squad_id": registration.get("squad_id"),
                          "display_name": registration.get("display_name") or "Team", "rank": 0, "pair": pair, "side": side,

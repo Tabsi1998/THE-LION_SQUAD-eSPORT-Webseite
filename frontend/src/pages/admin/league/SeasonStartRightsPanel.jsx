@@ -14,6 +14,7 @@ import { api, formatApiError } from "@/lib/api";
 import { StatusChip } from "@/components/tls/StatusChip";
 import { MODE_OPTIONS, SUCCESSOR_OPTIONS, countsLine, openRightsQuestion, placeLine, settingsForm, settingsPayload, untilText, whyText } from "@/lib/leagueStartRights";
 import { MOVEMENT_TEXT, teamFrom } from "@/lib/leagueSuccessor";
+import { leagueTerms, upperFirst } from "@/lib/leagueParticipants";
 
 const BUTTON = "inline-flex min-h-[44px] items-center rounded-sm px-3 py-2 tls-type-label disabled:opacity-50";
 const REASON_MIN = 5;
@@ -25,8 +26,9 @@ function StateBadge({ state }) {
   return <StatusChip status={`start_right_${state}`} className="shrink-0" />;
 }
 
-/** Zusage für das Team eintragen: mit Grund - über das eigene Team entscheidet eine andere Person. */
-function AcceptSheet({ seasonId, row, superadmin, onClose, onDone }) {
+/** Zusage für das Team eintragen: mit Grund - über das eigene Team entscheidet eine andere Person. `terms`: Begriffe der Liga (S12). */
+function AcceptSheet({ seasonId, row, superadmin, onClose, onDone, terms }) {
+  const who = upperFirst(terms.side.the);
   const [reason, setReason] = useState("");
   const [conflictReason, setConflictReason] = useState("");
   const [saving, setSaving] = useState(false);
@@ -39,7 +41,7 @@ function AcceptSheet({ seasonId, row, superadmin, onClose, onDone }) {
     try {
       await api.post(`/admin/leagues/seasons/${seasonId}/start-rights/${row.application_id}/accept`,
         { reason: reason.trim(), ...overridePayload(needsReason, conflictReason) });
-      toast.success("Zusage eingetragen. Das Team bekommt eine Nachricht.");
+      toast.success(`Zusage eingetragen. ${who} bekommt eine Nachricht.`);
       onDone();
     } catch (failure) {
       toast.error(formatApiError(failure.response?.data?.detail));
@@ -52,7 +54,7 @@ function AcceptSheet({ seasonId, row, superadmin, onClose, onDone }) {
       submitDisabled={blockedOwn || reason.trim().length < REASON_MIN || overrideMissing(needsReason, conflictReason)}>
       <div className="space-y-4 tls-type-small">
         <p className="text-white/75">
-          Das Team hat dir zugesagt, aber nicht selbst auf „Startrecht annehmen“ gedrückt? Dann trägst du die Zusage hier ein.
+          {who} hat dir zugesagt, aber nicht selbst auf „Startrecht annehmen“ gedrückt? Dann trägst du die Zusage hier ein.
           Sie ist keine Zuteilung und keine Zustimmung zum Regelwerk.
         </p>
         <TextAreaField label="Grund" required rows={2} value={reason} onChange={setReason} testId="start-right-accept-reason"
@@ -65,7 +67,7 @@ function AcceptSheet({ seasonId, row, superadmin, onClose, onDone }) {
 }
 
 /** Nachrücken auslösen: einer der vorgeschlagenen Kandidaten, mit Grund. Bei Gleichstand wählt die Leitung - ein Los gibt es nicht. */
-function FillSheet({ seasonId, place, superadmin, onClose, onDone }) {
+function FillSheet({ seasonId, place, superadmin, onClose, onDone, terms }) {
   const [candidateId, setCandidateId] = useState(place.pick || "");
   const [reason, setReason] = useState("");
   const [conflictReason, setConflictReason] = useState("");
@@ -109,7 +111,7 @@ function FillSheet({ seasonId, place, superadmin, onClose, onDone }) {
         <TextAreaField label="Grund" required rows={2} value={reason} onChange={setReason} testId="start-right-fill-reason"
           hint="Mindestens fünf Zeichen. Steht im Verlauf und im Protokoll." />
         <p className="tls-type-small text-white/55">
-          Das Team kann den Platz ablehnen oder die Frist verstreichen lassen – dann bleibt es in seiner Liga, und der Platz ist wieder frei.
+          {upperFirst(terms.side.the)} kann den Platz ablehnen oder die Frist verstreichen lassen – dann bleibt {terms.side.it} in seiner Liga, und der Platz ist wieder frei.
         </p>
         {blockedOwn ? <OwnTeamNote testId="start-right-fill-own-team" /> : null}
         {needsReason ? <ConflictReasonField value={conflictReason} onChange={setConflictReason} testId="start-right-fill-conflict-reason" /> : null}
@@ -152,7 +154,9 @@ function RightRow({ row, canAct, onAccept }) {
   );
 }
 
-export function SeasonStartRightsPanel({ seasonId, canSeason = false, canApplications = false, version }) {
+// Solo-Liga (#1629, P4, S9): dieselben Startrechte je Person - die Wörter aus dem Begriffsprofil (S12).
+export function SeasonStartRightsPanel({ seasonId, canSeason = false, canApplications = false, version, solo = false }) {
+  const terms = leagueTerms(solo ? "solo" : "team");
   const [data, setData] = useState(null);
   const [form, setForm] = useState(null);
   const [saving, setSaving] = useState(false);
@@ -215,7 +219,7 @@ export function SeasonStartRightsPanel({ seasonId, canSeason = false, canApplica
   return (
     <div id="startrechte" className="scroll-mt-24">
       <FormSection title="Startrechte" testId="season-start-rights"
-        hint="Wie Co-Teams aus der Vorgänger-Season ihren Platz in dieser Season bekommen: automatisch oder mit Zusage innerhalb einer Frist – und wer nachrückt, wenn ein Platz frei wird. Ein Startrecht ist keine Zuteilung, keine Zustimmung zum Regelwerk und keine Pflicht mitzuspielen.">
+        hint={`Wie ${terms.entry.many} aus der Vorgänger-Season ihren Platz in dieser Season bekommen: automatisch oder mit Zusage innerhalb einer Frist – und wer nachrückt, wenn ein Platz frei wird. Ein Startrecht ist keine Zuteilung, keine Zustimmung zum Regelwerk und keine Pflicht mitzuspielen.`}>
         {!canSeason ? (
           <p className="rounded-sm border border-white/15 bg-white/[0.03] px-3 py-2 tls-type-body text-white/75" data-testid="start-rights-readonly">
             Nur lesen: Die Einstellung ändert, wer für diese Liga „Season konfigurieren“ hat.
@@ -224,13 +228,13 @@ export function SeasonStartRightsPanel({ seasonId, canSeason = false, canApplica
         <CheckField label="Startrechte führen" checked={form.active} onChange={(value) => set("active", value)} disabled={!canSeason}
           testId="start-rights-active" className="min-h-[44px]"
           hint={form.active ? "An: Es gelten die Werte unten. Die neue Season aus dieser übernimmt sie als Vorgabe."
-            : "Aus: Co-Teams aus der Vorgänger-Season sind automatisch dabei, wer nicht will, meldet sich ab. Nachrücken entscheidet die Leitung im Eingang."} />
+            : `Aus: ${terms.entry.many} aus der Vorgänger-Season sind automatisch dabei, wer nicht will, meldet sich ab. Nachrücken entscheidet die Leitung im Eingang.`} />
         {form.active ? (
           <>
             <FormGrid cols={2}>
-              <SelectField label="So bekommen die Teams ihren Platz" value={form.mode} onChange={(value) => set("mode", value)} options={MODE_OPTIONS}
+              <SelectField label={`So bekommen die ${terms.side.many} ihren Platz`} value={form.mode} onChange={(value) => set("mode", value)} options={MODE_OPTIONS}
                 disabled={!canSeason} testId="start-rights-mode"
-                hint="Mit Zusage: Das Team sagt innerhalb der Frist zu, sonst verfällt das Startrecht. Automatisch dabei: Wer nicht will, meldet sich ab." />
+                hint={`Mit Zusage: ${upperFirst(terms.side.the)} sagt innerhalb der Frist zu, sonst verfällt das Startrecht. Automatisch dabei: Wer nicht will, meldet sich ab.`} />
               <TextField label="Frist für die Zusage (Tage)" type="number" min={1} max={60} value={form.accept_days ?? ""} onChange={(value) => set("accept_days", value)}
                 disabled={!canSeason || !accept} testId="start-rights-days"
                 hint={`Vorgabe ${data.defaults.accept_days}. Zählt ab der Vergabe, für Nachrücker ab dem Nachrücken – und endet spätestens mit dem Start der Season.`} />
@@ -247,7 +251,7 @@ export function SeasonStartRightsPanel({ seasonId, canSeason = false, canApplica
             </FormGrid>
             <CheckField label="Nachricht „Aufstieg bestätigt“ bzw. „Abstieg bestätigt“" checked={form.announce} onChange={(value) => set("announce", value)}
               disabled={!canSeason} testId="start-rights-announce" className="min-h-[44px]"
-              hint="Einmal an Captain und Vertreter, sobald der Endstand dieser Season samt Playoffs und Relegation feststeht. Nie aus einer laufenden Tabelle." />
+              hint={`Einmal an ${terms.leads || "die Person selbst"}, sobald der Endstand dieser Season samt Playoffs und Relegation feststeht. Nie aus einer laufenden Tabelle.`} />
           </>
         ) : null}
         {error ? <p className="tls-type-small text-warn" role="alert" data-testid="start-rights-error">{error}</p> : null}
@@ -316,8 +320,8 @@ export function SeasonStartRightsPanel({ seasonId, canSeason = false, canApplica
           </div>
         ) : null}
       </FormSection>
-      {accepting ? <AcceptSheet seasonId={seasonId} row={accepting} superadmin={Boolean(data.superadmin)} onClose={() => setAccepting(null)} onDone={done} /> : null}
-      {filling ? <FillSheet seasonId={seasonId} place={filling} superadmin={Boolean(data.superadmin)} onClose={() => setFilling(null)} onDone={done} /> : null}
+      {accepting ? <AcceptSheet seasonId={seasonId} row={accepting} terms={terms} superadmin={Boolean(data.superadmin)} onClose={() => setAccepting(null)} onDone={done} /> : null}
+      {filling ? <FillSheet seasonId={seasonId} place={filling} terms={terms} superadmin={Boolean(data.superadmin)} onClose={() => setFilling(null)} onDone={done} /> : null}
     </div>
   );
 }

@@ -246,6 +246,17 @@ export function TeamsPanel() {
         </div>
       )}
 
+      {/* Solo-Ligen (#1629, P4, S9): die eigenen Anmeldungen und Startrechte als Spieler - ohne Co-Team, darum über der Teamliste. Auch
+          wer kein Team hat, sagt hier zu oder meldet sich ab (die neue Season ist oft noch nicht veröffentlicht). */}
+      {applications.some((row) => !row.squad_id) || startRights.some((row) => !row.squad_id) ? (
+        <div className="border border-white/10 bg-[#121212] rounded-sm p-5" data-testid="profile-solo-leagues">
+          <div className="tls-type-label text-[#29B6E8]">Als Spieler</div>
+          <p className="mt-1 tls-type-small text-white/55">Solo-Ligen: Hier spielst du für dich selbst – ohne Team und Co-Team.</p>
+          <SquadApplicationStatus solo items={applications.filter((row) => !row.squad_id)}
+            outlook={startRights.filter((row) => !row.squad_id)} onChanged={loadApplications} />
+        </div>
+      ) : null}
+
       {dissolved.length > 0 && (
         <div className="border border-white/10 bg-[#121212] rounded-sm p-5" data-testid="dissolved-teams">
           <div className="tls-type-label text-white/55">Aufgelöste Teams</div>

@@ -18,7 +18,9 @@ import { fixedRegistrationIds, normalizeSearch } from "@/pages/admin/tournament/
 import { SquadKaderSheet } from "../SquadKaderSheet";
 import { ACTIVE_STAFFEL_REGISTRATION, kaderLine, registrationLateText } from "./staffelPage";
 
-const nameOf = (registration) => registration.display_name || registration.squad_name || registration.user?.display_name || registration.ingame_name || "Co-Team";
+// Ohne Namen das Wort der Staffel (S12, #1629 P4): „Spieler“ in der Solo-Liga, sonst „Co-Team“.
+const nameOf = (registration) => registration.display_name || registration.squad_name || registration.user?.display_name || registration.ingame_name
+  || (registration.registration_type === "solo" ? "Spieler" : "Co-Team");
 const SMALL_BUTTON = "inline-flex min-h-[44px] items-center justify-center gap-1.5 rounded-sm px-3 tls-type-label";
 
 /** Kader-Hinweis aus der Kaderübersicht der Season („6 im Kader · alle IDs gültig“) - nur, wenn sie geladen ist („Kader prüfen“). */

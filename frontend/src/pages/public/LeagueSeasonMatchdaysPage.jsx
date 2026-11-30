@@ -7,6 +7,7 @@ import { SeasonShell } from "@/components/tls/league/public/SeasonShell";
 import { SeasonPlaceholder } from "@/components/tls/league/public/SeasonParts";
 import { StaffelPlan } from "@/components/tls/league/public/StaffelPanel";
 import { mapOrder, staffelList } from "@/lib/leagueSeasonPage";
+import { leagueTerms } from "@/lib/leagueParticipants";
 
 function Matchdays({ data }) {
   const [params, setParams] = useSearchParams();
@@ -16,7 +17,7 @@ function Matchdays({ data }) {
   const wanted = params.get("staffel");
   const current = list.find((row) => row.key === wanted || row.tournament_id === wanted) || list[0];
   const week = Number(params.get("woche")) || null;
-  if (!current) return <SeasonPlaceholder season={season} application={data.application} />;
+  if (!current) return <SeasonPlaceholder season={season} application={data.application} terms={leagueTerms(league)} />;
   const choose = (key) => setParams({ staffel: key }, { replace: true });
   const onWeek = (number) => setParams({ staffel: current.key, woche: String(number) }, { replace: true });
   return (

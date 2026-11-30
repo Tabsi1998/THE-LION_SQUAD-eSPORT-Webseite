@@ -33,7 +33,7 @@ import { StaffelScheduleTab } from "./staffel/StaffelScheduleTab";
 import { StaffelSettingsTab } from "./staffel/StaffelSettingsTab";
 import { StaffelStand } from "./staffel/StaffelStand";
 import { hasCapability, sanctionsByRegistration } from "./staffel/staffelPage";
-import { entrantWords, isSoloStaffel } from "@/lib/leagueParticipants";
+import { entrantWords, isSoloStaffel, leagueTerms } from "@/lib/leagueParticipants";
 
 const TABS = STAFFEL_TABS.filter((tab) => STAFFEL_TABS_READY.has(tab.key));
 // Playoffs und Relegation (#2404, F.6): ein K.-o.-Baum statt einer Tabelle - der Reiter heißt dort „Baum“.
@@ -214,7 +214,8 @@ function StaffelPage({ tournamentId }) {
   const loadNotice = error ? (
     <div role="alert" className="mb-5 flex flex-col gap-3 rounded-sm border border-warn/40 bg-warn/10 p-4 sm:flex-row sm:items-center sm:justify-between" data-testid="staffel-load-error">
       <p className="min-w-0 tls-type-small text-white/85 [overflow-wrap:anywhere]">
-        {lists ? "Neu laden hat nicht geklappt – was hier steht, kann veraltet sein." : "Co-Teams und Spiele ließen sich nicht laden – darum stehen hier noch keine Teams und Zahlen."}
+        {lists ? "Neu laden hat nicht geklappt – was hier steht, kann veraltet sein."
+          : `${leagueTerms(t).entry.many} und Spiele ließen sich nicht laden – darum stehen hier noch keine ${leagueTerms(t).side.many} und Zahlen.`}
         <span className="block text-white/60">{error}</span>
       </p>
       <button type="button" onClick={loadSafely} data-testid="staffel-retry"

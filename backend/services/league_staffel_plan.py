@@ -64,10 +64,14 @@ def _staffeln(count: int) -> str:
 
 
 def suggest(teams: int, *, max_size: int | None, active_weeks: int | None, legs: int | None, have: int = 0,
-            have_word: str = "Es gibt") -> dict:
+            have_word: str = "Es gibt", kind: str = "team") -> dict:
     """Wie viele Staffeln ``teams`` Co-Teams brauchen und wie groß sie werden. ``have``: Staffeln, die es schon gibt - dann sagt
     ``fits``, ob sie reichen, und ``sizes`` verteilt auf alle vorhandenen. ``have_word``: wie der Satz die vorhandenen Staffeln
-    nennt („Es gibt“, in der Vorschau der Folge-Season „Bisher gab es“)."""
+    nennt („Es gibt“, in der Vorschau der Folge-Season „Bisher gab es“). ``kind``: die Teilnehmerart für die Wörter (S12) - in der
+    Solo-Liga „Spieler“."""
+    from services.league_participants import terms
+
+    words = terms(kind)
     teams, have = max(int(teams or 0), 0), max(int(have or 0), 0)
     by_setting = max(int(max_size or 0), 0)
     by_weeks = max_teams_for(int(active_weeks or 0), int(legs or 1))
@@ -85,8 +89,8 @@ def suggest(teams: int, *, max_size: int | None, active_weeks: int | None, legs:
     limit = f"höchstens {cap} je Staffel" + (f" (mehr lassen {int(active_weeks or 0)} aktive Wochen nicht zu)" if out["cap_by"] == "weeks" else "")
     out.update({"needed": needed, "sizes": sizes})
     if teams < MIN_TEAMS:
-        return {**out, "fits": False, "text": f"Nur 1 Co-Team – für eine Staffel braucht es mindestens {MIN_TEAMS}."}
-    text = f"{teams} Co-Teams, {limit}: {_staffeln(count)} mit {_words(sizes)} Teams."
+        return {**out, "fits": False, "text": f"Nur 1 {words['entry_one']} – für eine Staffel braucht es mindestens {MIN_TEAMS}."}
+    text = f"{teams} {words['entry_many']}, {limit}: {_staffeln(count)} mit {_words(sizes)} {words['side_many']}."
     if have and have < needed:
         missing = needed - have
         return {**out, "fits": False,

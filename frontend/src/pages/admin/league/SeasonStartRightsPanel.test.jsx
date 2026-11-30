@@ -199,3 +199,29 @@ test("ohne „Season konfigurieren“ ist die Einstellung nur zu lesen, ohne „
   expect(screen.queryByTestId("start-right-accept-a1")).toBeNull();
   expect(screen.queryByTestId("start-right-fill-a3")).toBeNull();
 });
+
+
+// ---------------------------------------------------------------- Solo-Liga (#1629, P4, S9/S12)
+
+test("Solo-Liga: Startrechte sprechen von Spielern, Zusage eintragen und Nachrücken auch", async () => {
+  show(ON, { solo: true });
+  const section = await screen.findByTestId("season-start-rights");
+  expect(section).toHaveTextContent("Wie Spieler aus der Vorgänger-Season ihren Platz");
+  expect(section).not.toHaveTextContent("Co-Team");
+  expect(screen.getByText("So bekommen die Spieler ihren Platz")).toBeInTheDocument();
+  expect(section).toHaveTextContent("Einmal an die Person selbst");
+  fireEvent.click(screen.getByTestId("start-right-accept-a1"));
+  expect(await screen.findByTestId("start-right-accept-sheet")).toHaveTextContent("Der Spieler hat dir zugesagt");
+  apiMock.post.mockResolvedValue({ data: {} });
+  fireEvent.change(screen.getByTestId("start-right-accept-reason"), { target: { value: "Zusage per Nachricht" } });
+  fireEvent.click(screen.getByTestId("start-right-accept-confirm"));
+  await waitFor(() => expect(toastMock.success).toHaveBeenCalledWith("Zusage eingetragen. Der Spieler bekommt eine Nachricht."));
+});
+
+test("Gegenprobe Team-Liga: dieselben Sätze wie bisher", async () => {
+  show(ON);
+  const section = await screen.findByTestId("season-start-rights");
+  expect(section).toHaveTextContent("Wie Co-Teams aus der Vorgänger-Season ihren Platz");
+  expect(screen.getByText("So bekommen die Teams ihren Platz")).toBeInTheDocument();
+  expect(section).toHaveTextContent("Einmal an Captain und Vertreter");
+});

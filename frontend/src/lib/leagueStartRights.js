@@ -3,6 +3,7 @@
 // Nachrückerregel rechnet der Server - hier steht nur, wie sie heißen.
 import { formatWhen } from "@/lib/datetime";
 import { MOVEMENT_TEXT } from "@/lib/leagueSuccessor";
+import { SOLO, TEAM, leagueTerms } from "@/lib/leagueParticipants";
 
 
 // Getrennte Zustände: Prognose, bestätigt, Zusage, Teilnahme. „Zugesagt“ ist nicht „Spielt mit“ - das ist erst die Zuteilung.
@@ -17,6 +18,8 @@ const COUNT_ORDER = [["offered", "Zusage offen"], ["accepted", "zugesagt"], ["co
   ["declined", "abgemeldet"], ["expired", "verfallen"], ["rejected", "abgelehnt"], ["waitlist", "auf der Warteliste"], ["revoked", "zurückgenommen"]];
 const WHY_TEXT = { declined: "abgemeldet", expired: "Frist verfallen", rejected: "von der Leitung abgelehnt" };
 const GROUP_TEXT = { non_promoted: "der beste Nicht-Aufsteiger", relegated: "der beste Absteiger bleibt" };
+// Ansprache je Teilnehmerart (S12, #1629 P4): aus dem Begriffsprofil - das Co-Team als „ihr“, die Person der Solo-Liga als „du“.
+const youOf = (solo) => leagueTerms(solo ? SOLO : TEAM).you;
 
 // Kurz gehalten: Die Auswahl muss am Handy (390 px) ganz lesbar sein - die Erklärung steht im Hinweis darunter.
 export const MODE_OPTIONS = [["accept", "Mit Zusage innerhalb der Frist"], ["auto", "Automatisch dabei"]];
@@ -36,39 +39,48 @@ export function countsLine(counts) {
   return COUNT_ORDER.filter(([key]) => counts?.[key]).map(([key, word]) => `${counts[key]} ${word}`).join(" · ");
 }
 
-/** Der Satz für das eigene Co-Team unter dem Antrag. Leer ohne Startrecht (Season ohne die Einstellung) und sobald es zugeteilt ist. */
-export function rightLine(carry) {
+/** Der Satz für das eigene Co-Team unter dem Antrag. Leer ohne Startrecht (Season ohne die Einstellung) und sobald es zugeteilt ist.
+ * `solo`: an die Person der Solo-Liga (S9), per Du. */
+export function rightLine(carry, { solo = false } = {}) {
+  const you = youOf(solo);
   const right = carry?.start_right;
   if (!right) return "";
   const label = carry.division_label;
   const back = right.fills?.from_label;
   if (right.state === "offered") {
     // Startdatum erreicht und Frist vorbei: Es verfällt nicht mehr von selbst - die Leitung entscheidet.
-    if (right.waits_for_lead) return `Die Frist für die Zusage zu ${label} ist vorbei. Jetzt entscheidet die Liga-Leitung – meldet euch dort.`;
+    if (right.waits_for_lead) return `Die Frist für die Zusage zu ${label} ist vorbei. Jetzt entscheidet die Liga-Leitung – ${you.contact}.`;
     // Pause: Der Endstand der Vorgänger-Season wird geprüft, die Frist steht still und ist danach um diese Zeit länger.
-    if (right.paused && right.fills) return `Nachgerückt: In ${label} ist ein Platz frei geworden. Die Frist ruht, solange der Endstand der Vorgänger-Season geprüft wird. Zusagen oder ablehnen geht trotzdem – ohne Antwort bleibt ihr in ${back}.`;
+    if (right.paused && right.fills) return `Nachgerückt: In ${label} ist ein Platz frei geworden. Die Frist ruht, solange der Endstand der Vorgänger-Season geprüft wird. Zusagen oder ablehnen geht trotzdem – ohne Antwort ${you.stay} in ${back}.`;
     if (right.paused) return `Startrecht für ${label}: Die Frist ruht, solange der Endstand der Vorgänger-Season geprüft wird – danach läuft sie um diese Zeit länger. Zusagen geht trotzdem.`;
     // Die eigene Zusage ist noch offen (Entscheidung 26.11.): Ihre Frist ruht, solange das Angebot offen ist. Ablehnen gilt als
     // Zusage für die eigene Liga; wer schweigt, hat dort die restliche Frist, mindestens `rest_days`.
     if (right.fills?.own_open) {
       const days = Number(right.fills.rest_days) || 0;
       const rest = days ? `, mindestens ${days} ${days === 1 ? "Tag" : "Tage"}` : "";
-      return `Nachgerückt: In ${label} ist ein Platz frei geworden. Bitte bis ${untilText(right.accept_until)} zusagen oder ablehnen. Eure Frist für ${back} ruht so lange. Ablehnen gilt als Zusage für ${back}. Ohne Antwort bleibt ihr in ${back} und habt dort noch die restliche Frist${rest}.`;
+      return `Nachgerückt: In ${label} ist ein Platz frei geworden. Bitte bis ${untilText(right.accept_until)} zusagen oder ablehnen. ${you.own} Frist für ${back} ruht so lange. Ablehnen gilt als Zusage für ${back}. Ohne Antwort ${you.stay} in ${back} und ${you.have} dort noch die restliche Frist${rest}.`;
     }
-    if (right.fills) return `Nachgerückt: In ${label} ist ein Platz frei geworden. Bitte bis ${untilText(right.accept_until)} zusagen oder ablehnen – ohne Antwort bleibt ihr in ${back}.`;
+    if (right.fills) return `Nachgerückt: In ${label} ist ein Platz frei geworden. Bitte bis ${untilText(right.accept_until)} zusagen oder ablehnen – ohne Antwort ${you.stay} in ${back}.`;
     return `Startrecht für ${label}: bitte bis ${untilText(right.accept_until)} zusagen. Ohne Zusage verfällt es.`;
   }
-  if (right.state === "confirmed" && right.fills) return `Nachgerückt in ${label}. Wer lieber in ${back} bleibt, lehnt bis zum Start ab.`;
+  if (right.state === "confirmed" && right.fills) return `Nachgerückt in ${label}. ${you.rather(back)}`;
   if (right.state === "accepted") return `Zugesagt für ${label}. Die Staffel teilt die Liga-Leitung noch zu.`;
   if (right.state === "expired") return "Das Startrecht ist verfallen: Die Frist für die Zusage ist vorbei.";
   return "";
 }
 
 /** Die Rückfrage vor „Nachrücken ablehnen“: Mit offener eigener Zusage gilt das Ablehnen zugleich als Zusage für die eigene Liga. */
-export function declineText(carry) {
-  const back = carry?.start_right?.fills?.from_label || "eurer Liga";
-  const own = carry?.start_right?.fills?.own_open ? ` – das gilt zugleich als eure Zusage für ${back}` : "";
-  return `Ihr bleibt in ${back}${own}. Der Platz in ${carry?.division_label} geht an das nächste Team, zurück geht das nicht.`;
+export function declineText(carry, { solo = false } = {}) {
+  const you = youOf(solo);
+  const back = carry?.start_right?.fills?.from_label || you.yours;
+  const own = carry?.start_right?.fills?.own_open ? ` – das gilt zugleich als ${you.ownLower} Zusage für ${back}` : "";
+  return `${you.stayUpper} in ${back}${own}. Der Platz in ${carry?.division_label} geht an ${you.next}, zurück geht das nicht.`;
+}
+
+/** Nach „Nachrücken ablehnen“: wo man bleibt - mit offener eigener Zusage zugleich die Zusage dort. */
+export function declinedToast(right, { solo = false } = {}) {
+  const you = youOf(solo);
+  return `Abgelehnt. ${you.stayUpper} in ${right?.fills?.from_label || you.yours}${right?.fills?.own_open ? ` – das gilt als ${you.ownLower} Zusage dort` : ""}.`;
 }
 
 /** Das Abzeichen am Antrag des eigenen Teams - leer heißt: wie bisher (`teamStateLabel`). */

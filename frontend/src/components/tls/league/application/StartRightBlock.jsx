@@ -5,21 +5,22 @@ import { useState } from "react";
 import { toast } from "sonner";
 import { api, formatApiError } from "@/lib/api";
 import { useConfirm } from "@/components/tls/ConfirmDialog";
-import { declineText, rightLine } from "@/lib/leagueStartRights";
+import { declineText, declinedToast, rightLine } from "@/lib/leagueStartRights";
 
 const BUTTON = "inline-flex min-h-[44px] items-center rounded-sm px-3 py-2 tls-type-label disabled:opacity-50";
 
-export function StartRightBlock({ applicationId, carry, onChanged, testPrefix = "start-right" }) {
+// `solo` (#1629, P4, S9): das Startrecht einer Person der Solo-Liga - dieselben Knöpfe, die Sätze per Du.
+export function StartRightBlock({ applicationId, carry, onChanged, testPrefix = "start-right", solo = false }) {
   const confirm = useConfirm();
   const [busy, setBusy] = useState(false);
   const right = carry?.start_right;
   if (!right) return null;
-  const line = rightLine(carry);
+  const line = rightLine(carry, { solo });
   const send = async (action) => {
     if (action === "decline") {
       const sure = await confirm({
         title: "Nachrücken ablehnen?",
-        description: declineText(carry),
+        description: declineText(carry, { solo }),
         confirmLabel: "Ablehnen", tone: "danger",
       });
       if (!sure) return;
@@ -28,7 +29,7 @@ export function StartRightBlock({ applicationId, carry, onChanged, testPrefix = 
     try {
       await api.post(`/me/league-applications/${applicationId}/start-right`, { action });
       toast.success(action === "accept" ? `Zugesagt für ${carry.division_label}. Die Staffel teilt die Liga-Leitung noch zu.`
-        : `Abgelehnt. Ihr bleibt in ${right.fills?.from_label || "eurer Liga"}${right.fills?.own_open ? " – das gilt als eure Zusage dort" : ""}.`);
+        : declinedToast(right, { solo }));
       onChanged?.();
     } catch (failure) {
       toast.error(formatApiError(failure.response?.data?.detail));
