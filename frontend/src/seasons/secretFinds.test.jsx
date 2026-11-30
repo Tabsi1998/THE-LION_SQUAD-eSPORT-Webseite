@@ -59,6 +59,10 @@ test("Bereiche: Startseite nur genau, sonst samt Unterseiten - Fremdes zählt ni
   expect(explorerArea("/newsletter")).toBeNull();
   expect(explorerArea("/seasons/2026")).toBe("/seasons");
   expect(explorerArea("/admin")).toBeNull();
+  // Die Liga steht im Menü unter eSports - sie gehört dazu, samt Seasons und Spieltagen.
+  expect(explorerArea("/liga")).toBe("/liga");
+  expect(explorerArea("/liga/rudel-liga/season-1")).toBe("/liga");
+  expect(explorerArea("/ligaxyz")).toBeNull();
 });
 
 test("SecretFinds merkt sich besuchte Bereiche beim Seitenwechsel", async () => {

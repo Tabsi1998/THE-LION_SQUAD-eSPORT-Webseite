@@ -26,10 +26,13 @@ export function konamiStep(position, key) {
   return 0;
 }
 
-/** Die öffentlichen Bereiche der Website für „Entdecker“ - die Einträge der Hauptnavigation (MainNav), ohne Chats. */
+/**
+ * Die öffentlichen Bereiche der Website für „Entdecker“ - die Einträge der Hauptnavigation (MainNav), ohne Chats. Die Liga
+ * zählt mit: Die Seite /liga gibt es immer, auch wenn das Menü sie ohne sichtbare Season ausblendet.
+ */
 export const EXPLORER_AREAS = [
   "/", "/news", "/events", "/calendar", "/about", "/board", "/partners", "/sponsors", "/members", "/membership/join",
-  "/galerie", "/references", "/esports", "/tournaments", "/fastlap", "/community", "/servers", "/players", "/teams",
+  "/galerie", "/references", "/esports", "/tournaments", "/liga", "/fastlap", "/community", "/servers", "/players", "/teams",
   "/seasons", "/achievements", "/contact", "/faq",
 ];
 export const EXPLORER_KEY = "tls-explorer-areas";
