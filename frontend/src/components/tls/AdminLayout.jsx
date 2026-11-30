@@ -131,7 +131,7 @@ export const ADMIN_GROUPS = [
     items: [
       { to: "/admin/settings/newsletter", label: "Newsletter", icon: Mail, areas: ["system"] },
       { to: "/admin/settings/sammel-mail", label: "Sammel-Mail", icon: Mail, areas: ["system"] },
-      { to: "/admin/settings/mail-queue", label: "Mail-Queue", icon: Inbox, areas: ["system"] },
+      { to: "/admin/settings/mail-queue", label: "Mail-Warteschlange", icon: Inbox, areas: ["system"] },
       { to: "/admin/email-templates", label: "E-Mail-Vorlagen", icon: FileText, areas: ["system"] },
     ],
   },

@@ -109,7 +109,7 @@ function opsWorld() {
     { id: "c1", ack_id: "c1", source: "client", source_label: "App-Logs", href: "/admin/ops?tab=app", severity: "error", status: "open", time: at,
       title: "TypeError: Cannot read properties of undefined (reading 'participants') im Turnierbaum", subtitle: "bracket · android", detail: "" },
   ].map((row) => ({ ...row, open: true, ackable: true, acknowledged_at: "", acknowledged_by: "", resolved_at: "", resolved_label: "" }));
-  const labels = { server: "Serverfehler", checks: "Auto-Checks", alerts: "Alarme", client: "App-Logs", email: "E-Mail-Versand", mail_queue: "Mail-Queue",
+  const labels = { server: "Serverfehler", checks: "Auto-Checks", alerts: "Alarme", client: "App-Logs", email: "E-Mail-Versand", mail_queue: "Mail-Warteschlange",
     audit: "Adminaktionen", uploads: "Uploads", sync: "Dolibarr-Abgleich", bot: "Discord-Bot" };
   const world = { rows, calls: [] };
   world.payload = (state) => {

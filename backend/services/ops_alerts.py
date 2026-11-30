@@ -36,7 +36,7 @@ LOG_LIMIT = 200
 # Ereignisarten mit Vorgabe: Discord an, E-Mail aus. `email_allowed` False, wo eine Mail-Meldung sich
 # selbst nicht zustellen könnte (Mailversand kaputt).
 ALERT_KINDS = {
-    "check_red": {"label": "Auto-Check rot", "hint": "Eine der Prüfungen (Datenbank, Speicher, Mail-Queue, Twitch, Dolibarr, Fehlergruppen) wechselt auf rot; bleibt sie rot, erinnert sie nach der eingestellten Frist."},
+    "check_red": {"label": "Auto-Check rot", "hint": "Eine der Prüfungen (Datenbank, Speicher, Mail-Warteschlange, Twitch, Dolibarr, Fehlergruppen) wechselt auf rot; bleibt sie rot, erinnert sie nach der eingestellten Frist."},
     "error_group": {"label": "Serverfehler (5xx)", "hint": "Eine neue Gruppe unbehandelter Serverfehler oder Antworten mit Status 5xx."},
     "mail_failed": {"label": "Mail nicht zustellbar", "hint": "Eine Mail ist nach allen Versuchen endgültig fehlgeschlagen.", "email_allowed": False},
     "job_failed": {"label": "Hintergrundjob abgebrochen", "hint": "Ein Job des Schedulers (Abgleich, Erinnerungen, Versand …) ist mit einem Fehler abgebrochen."},

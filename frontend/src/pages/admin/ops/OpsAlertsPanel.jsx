@@ -107,7 +107,7 @@ export function OpsAlertsPanel() {
           <div>
             <div className="tls-type-label inline-flex items-center gap-2"><BellRing className="w-4 h-4 text-brand" /> Wer erfährt was</div>
             <p className="tls-type-small text-white/50 mt-1 max-w-2xl">
-              Discord geht über den Bot in den Betriebskanal (Verbindungen → Discord, ein privater Kanal nur für den Vorstand; Bot aus = kein Alarm). E-Mail geht über die Mail-Queue an die Empfänger unten.
+              Discord geht über den Bot in den Betriebskanal (Verbindungen → Discord, ein privater Kanal nur für den Vorstand; Bot aus = kein Alarm). E-Mail geht über die Mail-Warteschlange an die Empfänger unten.
               Je Schlüssel (eine Prüfung, eine Fehlergruppe, ein Job) meldet die Website höchstens einmal je Sperrfrist.
             </p>
           </div>

@@ -643,7 +643,7 @@ async def _log_sources(db, safe_limit: int, *, since_iso: str = "", open_only: b
         status = row.get("status") or ""
         severity = "success" if status == "sent" else "error" if status == "failed" else "warn" if status == "skipped" else "info"
         queue_items.append(_with_state(
-            _log_item("mail_queue", "Mail-Queue", HREFS["mail_queue"], row, severity=severity, status=status,
+            _log_item("mail_queue", "Mail-Warteschlange", HREFS["mail_queue"], row, severity=severity, status=status,
                       title=row.get("template_key") or row.get("subject") or "Mail-Job",
                       subtitle=" · ".join(filter(None, [row.get("to"), f"{row.get('attempts', 0)} Versuch(e)"])),
                       detail=row.get("last_error") or row.get("next_attempt_at") or row.get("message_id") or "", time_keys=("updated_at", "created_at")),
@@ -736,7 +736,7 @@ async def _log_sources(db, safe_limit: int, *, since_iso: str = "", open_only: b
         _source_summary("alerts", "Alarme", HREFS["alerts"], total=await db.ops_alert_log.count_documents({}), problem_count=await ops_acks.open_count(db, "alerts"), items=alert_items, tone="warn"),
         _source_summary("client", "App-Logs", HREFS["client"], total=await db.mobile_client_logs.count_documents({}), problem_count=await ops_acks.open_count(db, "client"), items=client_items, tone="danger"),
         _source_summary("email", "E-Mail-Versand", HREFS["email"], total=await db.email_logs.count_documents({}), problem_count=await ops_acks.open_count(db, "email"), items=email_items, tone="warn"),
-        _source_summary("mail_queue", "Mail-Queue", HREFS["mail_queue"], total=await db.mail_jobs.count_documents({}), problem_count=await ops_acks.open_count(db, "mail_queue"), items=queue_items, tone="warn"),
+        _source_summary("mail_queue", "Mail-Warteschlange", HREFS["mail_queue"], total=await db.mail_jobs.count_documents({}), problem_count=await ops_acks.open_count(db, "mail_queue"), items=queue_items, tone="warn"),
         _source_summary("audit", "Adminaktionen", HREFS["audit"], total=await db.audit_logs.count_documents({}), problem_count=0, items=audit_items, tone="info"),
         _source_summary("uploads", "Uploads", HREFS["uploads"], total=await db.upload_events.count_documents({}), problem_count=await ops_acks.open_count(db, "uploads"), items=upload_items, tone="warn"),
         _source_summary("sync", "Dolibarr-Abgleich", HREFS["sync"], total=len(sync_items), problem_count=await ops_acks.open_count(db, "sync"), items=sync_items, tone="danger"),

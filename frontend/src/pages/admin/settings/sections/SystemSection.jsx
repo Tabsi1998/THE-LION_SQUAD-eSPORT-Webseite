@@ -3,21 +3,22 @@ import { SystemCard } from "../fields";
 import { ImageMaintenancePanel } from "../ImageMaintenancePanel";
 import { RefreshCw } from "lucide-react";
 import { formatWhen } from "@/lib/datetime";
+import { queueSummary } from "../shared";
 
 export function SystemSection({ systemStatus, load }) {
   return (
     <div className="space-y-4">
       <div className="flex flex-wrap gap-2 items-center">
         <button onClick={load} data-testid="system-refresh" className="px-4 py-2 bg-[#29B6E8] text-black font-bold uppercase tracking-wider rounded-sm inline-flex items-center gap-2"><RefreshCw className="w-3.5 h-3.5" /> Aktualisieren</button>
-        <span className="tls-type-small text-white/50">Live-Status für Versand, Uploads, Scheduler und Queue.</span>
+        <span className="tls-type-small text-white/50">Live-Status für Versand, Uploads, Scheduler und Mail-Warteschlange.</span>
       </div>
       <div className="grid md:grid-cols-2 xl:grid-cols-3 gap-4">
         <SystemCard title="Datenbank" ok={systemStatus?.database?.ok} detail={systemStatus?.database?.error || "MongoDB Ping"} />
         <SystemCard title="SMTP / Mail" ok={systemStatus?.smtp?.ok} detail={`${systemStatus?.smtp?.provider || "-"} ${systemStatus?.smtp?.host || ""}`} problem={systemStatus?.smtp?.latest_problem?.error} />
         <SystemCard title="Discord" ok={systemStatus?.discord?.ok} detail={systemStatus?.discord?.configured ? (systemStatus?.discord?.bot_enabled ? "Bot sendet in gewählte Kanäle" : "Kanäle gewählt, Bot aus") : "Kein Kanal gewählt"} problem={systemStatus?.discord?.latest?.error} />
-        <SystemCard title="Uploads" ok={systemStatus?.uploads?.ok} detail={(systemStatus?.uploads?.checks || []).map((c) => `${c.label}: ${c.ok ? "OK" : "NO"}`).join(" · ")} />
+        <SystemCard title="Uploads" ok={systemStatus?.uploads?.ok} detail={(systemStatus?.uploads?.checks || []).map((c) => `${c.label}: ${c.ok ? "beschreibbar" : "nicht beschreibbar"}`).join(" · ")} />
         <SystemCard title="Scheduler" ok={systemStatus?.scheduler?.running} detail={(systemStatus?.scheduler?.jobs || []).map((j) => `${j.id}: ${j.next_run_time ? formatWhen(j.next_run_time) : "-"}`).join(" · ")} />
-        <SystemCard title="Mail-Queue" ok={(systemStatus?.mail_queue?.failed || 0) === 0} detail={systemStatus?.mail_queue ? `pending ${systemStatus.mail_queue.pending || 0} · failed ${systemStatus.mail_queue.failed || 0} · sent ${systemStatus.mail_queue.sent || 0}` : "-"} />
+        <SystemCard title="Mail-Warteschlange" ok={(systemStatus?.mail_queue?.failed || 0) === 0} detail={queueSummary(systemStatus?.mail_queue)} />
       </div>
       {systemStatus?.uploads?.checks?.length > 0 && (
         <div className="border border-white/10 bg-[#121212] rounded-sm p-5">
