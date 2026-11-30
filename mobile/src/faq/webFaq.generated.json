@@ -557,6 +557,17 @@
       "sichtbar_fuer": "alle"
     },
     {
+      "id": "event-strichliste-bild",
+      "frage": "Warum steht bei einem Getränk ein Glas statt eines Bilds?",
+      "antwort": "Für dieses Getränk hat der Verein noch kein Bild hinterlegt. Name und Preis stimmen trotzdem, und dein Strich zählt wie bei jedem anderen Getränk.",
+      "bereich": "events-kalender",
+      "rollen": [
+        "spieler",
+        "mitglied"
+      ],
+      "sichtbar_fuer": "alle"
+    },
+    {
       "id": "wann-bin-ich-dran",
       "frage": "Woher weiß ich vor Ort, wann ich dran bin?",
       "antwort": "Dein Stand auf der Turnierseite zeigt dein nächstes Spiel mit Station und Zeit. Bist du dran, kommt eine Benachrichtigung.",
