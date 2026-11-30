@@ -1,5 +1,20 @@
 # Changelog
 
+## [1.108.0](https://github.com/Tabsi1998/THE-LION_SQUAD-eSPORT-Webseite/compare/v1.107.0...v1.108.0) (2026-11-30)
+
+
+### Neu
+
+* **events:** Ein Event kann zu einem anderen gehören – Feld „Gehört zu Event“ in der Verwaltung, mit Suche ([#2663](https://github.com/Tabsi1998/THE-LION_SQUAD-eSPORT-Webseite/issues/2663)) ([f7b4ac4](https://github.com/Tabsi1998/THE-LION_SQUAD-eSPORT-Webseite/commit/f7b4ac4f79b216a91fd79a930272069da893f6f4))
+* **events:** Haupt-Event zeigt in der Verwaltung seine Unter-Events, verborgene nur als Zahl ([#2663](https://github.com/Tabsi1998/THE-LION_SQUAD-eSPORT-Webseite/issues/2663)) ([f7b4ac4](https://github.com/Tabsi1998/THE-LION_SQUAD-eSPORT-Webseite/commit/f7b4ac4f79b216a91fd79a930272069da893f6f4))
+* **events:** Kasten „Dazu gehört“ auf der Event-Seite – nur für alle, die das Unter-Event sehen dürfen ([#2663](https://github.com/Tabsi1998/THE-LION_SQUAD-eSPORT-Webseite/issues/2663)) ([f7b4ac4](https://github.com/Tabsi1998/THE-LION_SQUAD-eSPORT-Webseite/commit/f7b4ac4f79b216a91fd79a930272069da893f6f4))
+* **events:** Rückverweis „Teil von …“ auf der Seite des Unter-Events ([#2663](https://github.com/Tabsi1998/THE-LION_SQUAD-eSPORT-Webseite/issues/2663)) ([f7b4ac4](https://github.com/Tabsi1998/THE-LION_SQUAD-eSPORT-Webseite/commit/f7b4ac4f79b216a91fd79a930272069da893f6f4))
+
+
+### Dokumentation
+
+* **events:** Handbuch „Vereinsinternes Event an ein öffentliches hängen“ und Admin-FAQ ([#2663](https://github.com/Tabsi1998/THE-LION_SQUAD-eSPORT-Webseite/issues/2663)) ([f7b4ac4](https://github.com/Tabsi1998/THE-LION_SQUAD-eSPORT-Webseite/commit/f7b4ac4f79b216a91fd79a930272069da893f6f4))
+
 ## 1.107.0 (30.11.2026)
 
 ### Neu
