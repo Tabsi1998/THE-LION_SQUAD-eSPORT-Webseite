@@ -275,7 +275,7 @@ export function AlbumPhotos({ album, onBack }) {
         toast.error(`${item.filename || "Medium"}: ${formatRequestError(err, "Medium konnte nicht hinzugefügt werden.")}`);
       }
     }
-    toast.success(`${ok} Medium/Medien hinzugefügt${fail ? `, ${fail} fehlgeschlagen` : ""}.`);
+    toast.success(`${countWord(ok, "Medium", "Medien")} hinzugefügt${fail ? `, ${fail} fehlgeschlagen` : ""}.`);
     setMediaOpen(false);
     setSelectedMedia([]);
     load();

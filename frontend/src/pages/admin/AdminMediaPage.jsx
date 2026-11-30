@@ -188,7 +188,7 @@ export default function AdminMediaPage() {
       setSelected(null);
       const { data } = await api.delete(`/admin/media/${encodeURIComponent(it.filename)}${force ? "?force=true" : ""}`);
       const cleared = data?.cleared_references ? `, ${countWord(data.cleared_references, "Verknüpfung", "Verknüpfungen")} bereinigt` : "";
-      const inText = data?.text_references ? `, ${data.text_references} Verweis(e) in Texten bitte von Hand anpassen` : "";
+      const inText = data?.text_references ? `, ${countWord(data.text_references, "Verweis", "Verweise")} in Texten bitte von Hand anpassen` : "";
       const later = data?.file_pending ? " (die Datei selbst wird beim nächsten Aufräumen entfernt)" : "";
       toast.success(`Datei gelöscht${later}${cleared}${inText}`);
     };

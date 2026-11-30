@@ -216,7 +216,7 @@ function ScanRow({ row, note, onNote, onDecide, busy }) {
       </div>
       <div className="min-w-0 space-y-2">
         <div className="flex flex-wrap items-center gap-x-3 gap-y-1 tls-type-small">
-          <span className={`font-bold uppercase tracking-wider ${STATE_TONE[row.state] || "text-white/60"}`} data-testid={`image-scan-state-${row.id}`}>{STATE_LABEL[row.state] || row.state}</span>
+          <span className={`font-bold uppercase tracking-wider ${STATE_TONE[row.state] || "text-white/60"}`} data-testid={`image-scan-state-${row.id}`}>{STATE_LABEL[row.state] || "Unbekannt"}</span>
           <span className="text-white/70">{row.kind_label}{row.context_label ? ` · ${row.context_label}` : ""}</span>
           <span className="text-white/50">von <span className="text-white/80">{owner}</span>{row.owner?.username ? ` (@${row.owner.username})` : ""}</span>
           <span className="text-white/40">{formatMoment(row.created_at)}</span>
