@@ -6,7 +6,7 @@ import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 const apiMock = { get: vi.fn(), post: vi.fn(), put: vi.fn(), patch: vi.fn(), delete: vi.fn() };
 const toastMock = { success: vi.fn(), error: vi.fn() };
 const confirmMock = vi.fn(() => Promise.resolve(true));
-vi.mock("@/lib/api", () => ({ api: apiMock }));
+vi.mock("@/lib/api", () => ({ api: apiMock, resolveMediaUrl: (url) => url || "" }));
 vi.mock("sonner", () => ({ toast: toastMock }));
 vi.mock("@/components/tls/ConfirmDialog", () => ({ useConfirm: () => confirmMock, usePrompt: () => vi.fn(() => Promise.resolve("Grund")) }));
 
@@ -126,3 +126,63 @@ test("Begleitpersonen stehen mit „Begleitung von …“ in der Kasse - ohne do
   expect(row).not.toHaveTextContent("· Begleitung");
 });
 
+test("Bilder der Getränke: Herkunft, Hinweis in Warnfarbe, Upload nur bei eigenen Einträgen (#2634)", async () => {
+  toastMock.warning = vi.fn();
+  const drinks = [
+    { ...VIEW.drinks[0], image_url: "/api/static/uploads/bier.png", image_source: "dolibarr", image_file: "bier.png", image_taken_at: "2026-12-30T10:00:00Z", image_issue: null, image_issue_text: "", image_note_text: "" },
+    { ...VIEW.drinks[1], image_url: null, image_issue: null, image_issue_text: "" },
+    { id: "d3", name: "Spritzer", price_cents: 250, active: true, source: "dolibarr", product_id: 32, product_ref: "SPRITZER", marks: 0, image_url: null,
+      image_issue: "svg", image_issue_text: "Das Bild ist ein SVG – das geht aus Sicherheitsgründen nicht. Bitte als PNG oder WebP hinterlegen. Das Getränk steht ohne Bild da." },
+  ];
+  const view = { ...VIEW, drinks };
+  respond({ view });
+  apiMock.post.mockResolvedValue({ data: { ...view, image_notice: "Das Bild ist größer als 1 MB – bitte verkleinern, 512 × 512 px reichen. Das Getränk steht ohne Bild da." } });
+  apiMock.delete.mockResolvedValue({ data: view });
+  render(<EventTallyPanel eventId="e1" />);
+  expect(await screen.findByTestId("tally-admin-drink-image-d1")).toHaveAttribute("data-image", "bild");
+  expect(screen.getByTestId("tally-admin-drink-image-line-d1")).toHaveTextContent("Bild aus Dolibarr (bier.png)");
+  expect(screen.getByTestId("tally-admin-drink-image-d2")).toHaveAttribute("data-image", "platzhalter");
+  expect(screen.getByTestId("tally-admin-drink-image-line-d2")).toHaveTextContent("ohne Bild – optional hochladen");
+  const issue = screen.getByTestId("tally-admin-drink-image-issue-d3");
+  expect(issue).toHaveTextContent("SVG");
+  expect(issue.className).toContain("text-warn");
+  // Hochladen gibt es nur beim eigenen Eintrag - Dolibarr-Getränke bekommen ihr Bild aus Dolibarr.
+  expect(screen.queryByTestId("tally-admin-drink-upload-d1")).toBeNull();
+  const file = new File([new Uint8Array([137, 80, 78, 71])], "gluehwein.png", { type: "image/png" });
+  fireEvent.change(screen.getByTestId("tally-admin-drink-upload-d2"), { target: { files: [file] } });
+  await waitFor(() => expect(apiMock.post).toHaveBeenCalledWith("/admin/events/e1/tally/drinks/d2/image", expect.any(FormData), { headers: { "Content-Type": "multipart/form-data" } }));
+  expect(apiMock.post.mock.calls[0][1].get("file")).toBe(file);
+  await waitFor(() => expect(toastMock.warning).toHaveBeenCalledWith(expect.stringContaining("1 MB")));
+  // Aus Dolibarr hinzufügen: das Bild kommt mit, die Vorgabe steht dabei.
+  expect(await screen.findByTestId("tally-admin-product-source")).toHaveTextContent("512 × 512 px");
+});
+
+test("eigener Eintrag mit Bild: erst das Getränk, dann das Bild an genau dieses Getränk (#2634)", async () => {
+  respond({ products: { available: false, reason_text: "Dolibarr ist nicht eingerichtet.", products: [] } });
+  const added = { ...VIEW, drinks: [...VIEW.drinks, { id: "d9", name: "Punsch", price_cents: 350, active: true, source: "manual", marks: 0, image_url: null }] };
+  apiMock.post.mockResolvedValue({ data: added });
+  render(<EventTallyPanel eventId="e1" />);
+  fireEvent.change(await screen.findByTestId("tally-admin-manual-name"), { target: { value: "Punsch" } });
+  fireEvent.change(screen.getByTestId("tally-admin-manual-price"), { target: { value: "3,5" } });
+  const file = new File([new Uint8Array([82, 73, 70, 70])], "punsch.webp", { type: "image/webp" });
+  fireEvent.change(screen.getByTestId("tally-admin-manual-image"), { target: { files: [file] } });
+  expect(screen.getByTestId("tally-admin-manual-image-name")).toHaveTextContent("punsch.webp");
+  fireEvent.click(screen.getByTestId("tally-admin-manual-add"));
+  await waitFor(() => expect(apiMock.post).toHaveBeenCalledWith("/admin/events/e1/tally/drinks/d9/image", expect.any(FormData), expect.anything()));
+  expect(apiMock.post.mock.calls[0]).toEqual(["/admin/events/e1/tally/drinks", { name: "Punsch", price: "3,5" }]);
+  expect(screen.getByTestId("tally-admin-manual-image-name")).toHaveTextContent("ohne Bild");
+});
+
+test("die Kasse sieht bei jedem Strich klein das Bild des Getränks (#2634)", async () => {
+  apiMock.get.mockImplementation((url) => Promise.resolve({ data: url.endsWith("/marks")
+    ? { key: "user:u1", name: "Paula", marks: [{ id: "m1", drink_id: "d1", drink_name: "Bier", drink_image_url: "/api/static/uploads/bier.png", price_cents: 350, created_at: "2026-12-31T20:00:00Z", via: "web", via_label: "Handy/Website", revoked_at: null },
+      { id: "m2", drink_id: "d2", drink_name: "Glühwein", drink_image_url: null, price_cents: 450, created_at: "2026-12-31T20:05:00Z", via: "web", via_label: "Handy/Website", revoked_at: null }] }
+    : { ...VIEW, can_manage: false } }));
+  render(<EventTallyPanel eventId="e1" />);
+  fireEvent.click(await screen.findByTestId("tally-admin-open-user:u1"));
+  const marks = await screen.findByTestId("tally-admin-marks-user:u1");
+  const pictures = marks.querySelectorAll(".tally-drink-img");
+  expect(pictures).toHaveLength(2);
+  expect(pictures[0].getAttribute("data-image")).toBe("bild");
+  expect(pictures[1].getAttribute("data-image")).toBe("platzhalter");
+});

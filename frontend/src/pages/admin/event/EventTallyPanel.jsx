@@ -1,8 +1,9 @@
 import { useCallback, useEffect, useState } from "react";
-import { ChevronDown, ChevronUp, Copy, Download, Lock, LockOpen, MonitorSmartphone, Plus, RefreshCw, Trash2, TriangleAlert, Undo2 } from "lucide-react";
+import { ChevronDown, ChevronUp, Copy, Download, ImageOff, ImageUp, Lock, LockOpen, MonitorSmartphone, Plus, RefreshCw, Trash2, TriangleAlert, Undo2 } from "lucide-react";
 import { toast } from "sonner";
 import { api } from "@/lib/api";
 import { useConfirm, usePrompt } from "@/components/tls/ConfirmDialog";
+import { DrinkImage } from "@/components/tls/DrinkImage";
 import { StatusChip } from "@/components/tls/StatusChip";
 import { formatWhen } from "@/lib/datetime";
 import { euro, filterGuests, listChip, newTapId, normalizeAdminTally, payChip, priceInputError, tallyError } from "@/lib/eventTally";
@@ -10,6 +11,8 @@ import { euro, filterGuests, listChip, newTapId, normalizeAdminTally, payChip, p
 // Getränke-Strichliste am Event (#2616) in der Verwaltung: an/aus, Getränke aus Dolibarr (oder gekennzeichnet von Hand),
 // Terminals, Summen je Person mit „bezahlt“, Striche einsehen und korrigieren, abschließen und CSV. Alles hier wirkt
 // sofort - nicht erst mit „Speichern“ der Maske. Bezahlt wird vor Ort; eine Rechnung in Dolibarr kommt in Stufe 2.
+// Bilder der Getränke (#2634): aus Dolibarr beim Hinzufügen bzw. „neu übernehmen“, bei eigenen Einträgen per Upload; ein
+// Problem mit dem Bild steht als Hinweis am Getränk - das Getränk kommt trotzdem.
 
 const input = "w-full bg-surface-0 border border-white/10 focus:border-event px-3 py-2 rounded-sm tls-type-small min-h-11";
 const labelClass = "block tls-type-label text-white/45 mb-1";
@@ -18,20 +21,38 @@ function reasonCheck(value) {
   return String(value || "").trim().length >= 3 ? "" : "Bitte einen Grund mit mindestens 3 Zeichen.";
 }
 
-function DrinkRow({ drink, onChange, onRemove, onRefresh, busy }) {
+/** Bild eines Getränks in der Verwaltung (#2634) und klein bei den Strichen (auch in der Kasse). */
+const ADMIN_DRINK_IMAGE = 44;
+const MARK_IMAGE = 28;
+const IMAGE_ACCEPT = "image/png,image/webp";
+// Die Vorgabe für die Bilder (Handbuch 3.14) - dieselbe in Dolibarr und beim Hochladen.
+const IMAGE_RULE = "Bild: PNG oder WebP mit durchsichtigem Hintergrund, quadratisch 512 × 512 px, höchstens 1 MB.";
+
+function imageLine(drink) {
+  if (!drink.image_url) return drink.source === "dolibarr" ? "ohne Bild" : "ohne Bild – optional hochladen";
+  const from = drink.image_source === "upload" ? "Bild hochgeladen" : `Bild aus Dolibarr${drink.image_file ? ` (${drink.image_file})` : ""}`;
+  return drink.image_taken_at ? `${from} am ${formatWhen(drink.image_taken_at, { relative: false })}` : from;
+}
+
+function DrinkRow({ drink, onChange, onRemove, onRefresh, onImage, busy }) {
   const [editing, setEditing] = useState(false);
   const [name, setName] = useState(drink.name);
   const [price, setPrice] = useState(euro(drink.price_cents).replace(" €", ""));
   const priceProblem = editing ? priceInputError(price) : "";
+  const manual = drink.source !== "dolibarr";
   return (
     <li className="border border-white/10 rounded-sm p-3 space-y-2" data-testid={`tally-admin-drink-${drink.id}`}>
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <div className="min-w-0">
-          <div className={`tls-type-card break-words ${drink.active ? "" : "text-white/45 line-through"}`}>{drink.name} · <span className="tls-type-num">{euro(drink.price_cents)}</span></div>
-          <div className="tls-type-small text-quiet">
-            {drink.source === "dolibarr" ? `aus Dolibarr${drink.product_ref ? ` · ${drink.product_ref}` : ""}` : "eigener Eintrag (nicht aus Dolibarr)"}
-            {drink.price_taken_at ? ` · Preis vom ${formatWhen(drink.price_taken_at, { relative: false })}` : ""}
-            {` · ${drink.marks} ${drink.marks === 1 ? "Strich" : "Striche"}`}
+        <div className="min-w-0 flex items-center gap-3">
+          <DrinkImage src={drink.image_url} size={ADMIN_DRINK_IMAGE} testId={`tally-admin-drink-image-${drink.id}`} className={drink.active ? "" : "opacity-50"} />
+          <div className="min-w-0">
+            <div className={`tls-type-card break-words ${drink.active ? "" : "text-white/45 line-through"}`}>{drink.name} · <span className="tls-type-num">{euro(drink.price_cents)}</span></div>
+            <div className="tls-type-small text-quiet">
+              {drink.source === "dolibarr" ? `aus Dolibarr${drink.product_ref ? ` · ${drink.product_ref}` : ""}` : "eigener Eintrag (nicht aus Dolibarr)"}
+              {drink.price_taken_at ? ` · Preis vom ${formatWhen(drink.price_taken_at, { relative: false })}` : ""}
+              {` · ${drink.marks} ${drink.marks === 1 ? "Strich" : "Striche"}`}
+            </div>
+            <div className="tls-type-small text-quiet break-words" data-testid={`tally-admin-drink-image-line-${drink.id}`}>{imageLine(drink)}</div>
           </div>
         </div>
         <div className="flex flex-wrap items-center gap-2">
@@ -45,6 +66,19 @@ function DrinkRow({ drink, onChange, onRemove, onRefresh, busy }) {
           ) : (
             <button type="button" onClick={() => setEditing((value) => !value)} disabled={busy} className="tls-btn tls-btn--quiet min-h-11 px-3 rounded-sm tls-type-label disabled:opacity-40">Ändern</button>
           )}
+          {manual ? (
+            <label className={`tls-btn tls-btn--quiet min-h-11 inline-flex items-center gap-2 px-3 rounded-sm tls-type-label cursor-pointer${busy ? " opacity-40 pointer-events-none" : ""}`}>
+              <ImageUp className="w-3.5 h-3.5" aria-hidden="true" /> {drink.image_url ? "Bild ersetzen" : "Bild hochladen"}
+              <input type="file" accept={IMAGE_ACCEPT} className="sr-only" disabled={busy} data-testid={`tally-admin-drink-upload-${drink.id}`}
+                onChange={(ev) => { const file = ev.target.files?.[0]; ev.target.value = ""; if (file) onImage(drink, file); }} />
+            </label>
+          ) : null}
+          {manual && drink.image_url ? (
+            <button type="button" onClick={() => onImage(drink, null)} disabled={busy} className="tls-btn tls-btn--quiet min-h-11 min-w-11 inline-flex items-center justify-center rounded-sm disabled:opacity-40"
+              aria-label={`Bild von ${drink.name} entfernen`} data-testid={`tally-admin-drink-image-remove-${drink.id}`}>
+              <ImageOff className="w-3.5 h-3.5" aria-hidden="true" />
+            </button>
+          ) : null}
           {drink.marks === 0 ? (
             <button type="button" onClick={() => onRemove(drink)} disabled={busy} className="tls-btn tls-btn--quiet min-h-11 min-w-11 inline-flex items-center justify-center rounded-sm disabled:opacity-40" aria-label={`${drink.name} entfernen`}>
               <Trash2 className="w-3.5 h-3.5" aria-hidden="true" />
@@ -52,6 +86,12 @@ function DrinkRow({ drink, onChange, onRemove, onRefresh, busy }) {
           ) : null}
         </div>
       </div>
+      {drink.image_issue_text ? (
+        <p className="flex items-start gap-2 tls-type-small text-warn" data-testid={`tally-admin-drink-image-issue-${drink.id}`}>
+          <TriangleAlert className="w-4 h-4 shrink-0 mt-0.5" aria-hidden="true" /> {drink.image_issue_text}
+        </p>
+      ) : null}
+      {drink.image_note_text ? <p className="tls-type-small text-quiet" data-testid={`tally-admin-drink-image-note-${drink.id}`}>{drink.image_note_text}</p> : null}
       {editing ? (
         <div className="grid gap-2 md:grid-cols-[1fr_10rem_auto] items-end">
           <label className="block"><span className={labelClass}>Name</span><input value={name} onChange={(ev) => setName(ev.target.value)} maxLength={80} className={input} /></label>
@@ -128,6 +168,8 @@ function GuestMarks({ eventId, guest, drinks, closed, onChanged, canManage = tru
         <ul className="divide-y divide-white/10 border border-white/10 rounded-sm">
           {detail.marks.map((mark) => (
             <li key={mark.id} className="flex flex-wrap items-center justify-between gap-2 px-3 py-2">
+              <div className="min-w-0 flex items-start gap-3">
+              <DrinkImage src={mark.drink_image_url} size={MARK_IMAGE} className={mark.revoked_at ? "opacity-40" : ""} />
               <div className="min-w-0">
                 <div className={`tls-type-small break-words ${mark.revoked_at ? "text-white/45 line-through" : "text-white/85"}`}>
                   {mark.drink_name} · <span className="tabular-nums">{euro(mark.price_cents)}</span>
@@ -141,6 +183,7 @@ function GuestMarks({ eventId, guest, drinks, closed, onChanged, canManage = tru
                     zurückgenommen {formatWhen(mark.revoked_at)} · {mark.revoked_via_label}{mark.revoked_device_label ? ` (${mark.revoked_device_label})` : ""}{mark.revoked_by_name ? ` · ${mark.revoked_by_name}` : ""}{mark.revoke_reason ? ` · Grund: ${mark.revoke_reason}` : ""}
                   </div>
                 ) : null}
+              </div>
               </div>
               {!mark.revoked_at && canManage ? (
                 <button type="button" onClick={() => revoke(mark)} disabled={busy} className="tls-btn tls-btn--quiet min-h-11 inline-flex items-center gap-2 px-3 rounded-sm tls-type-label disabled:opacity-40" data-testid={`tally-admin-revoke-${mark.id}`}>
@@ -174,7 +217,7 @@ export function EventTallyPanel({ eventId, showEvent = false }) {
   const [products, setProducts] = useState(null);
   const [productId, setProductId] = useState("");
   const [productQuery, setProductQuery] = useState("");
-  const [manual, setManual] = useState({ name: "", price: "" });
+  const [manual, setManual] = useState({ name: "", price: "", file: null });
   const [manualOpen, setManualOpen] = useState(false);
   const [busy, setBusy] = useState(false);
   const [open, setOpen] = useState("");
@@ -206,7 +249,9 @@ export function EventTallyPanel({ eventId, showEvent = false }) {
       const { data } = await action();
       if (data && "drinks" in data) setTally(normalizeAdminTally(data));
       if (success) toast.success(success);
-      return true;
+      // Das Getränk ist da, nur das Bild nicht (#2634): der Grund steht als Hinweis da und bleibt am Getränk stehen.
+      if (data?.image_notice) toast.warning(data.image_notice);
+      return data || true;
     } catch (err) {
       toast.error(tallyError(err, "Das hat nicht geklappt."));
       return false;
@@ -239,12 +284,28 @@ export function EventTallyPanel({ eventId, showEvent = false }) {
   const addProduct = async () => {
     if (await run(() => api.post(`${base}/drinks`, { product_id: Number(productId) }), "Getränk aus Dolibarr aufgenommen.")) setProductId("");
   };
-  const addManual = async () => {
-    if (await run(() => api.post(`${base}/drinks`, { name: manual.name.trim(), price: manual.price.trim() }), "Getränk aufgenommen.")) setManual({ name: "", price: "" });
+  const uploadImage = (drinkId, file) => {
+    const body = new FormData();
+    body.append("file", file);
+    return api.post(`${base}/drinks/${drinkId}/image`, body, { headers: { "Content-Type": "multipart/form-data" } });
   };
+  const addManual = async () => {
+    const name = manual.name.trim();
+    const created = await run(() => api.post(`${base}/drinks`, { name, price: manual.price.trim() }), "Getränk aufgenommen.");
+    if (!created) return;
+    const file = manual.file;
+    setManual({ name: "", price: "", file: null });
+    // Das Bild ist freiwillig: kommt es nicht durch, bleibt das Getränk - ohne Bild, mit dem Grund als Meldung.
+    // Ein neues Getränk steht am Ende der Liste.
+    const drink = file && Array.isArray(created.drinks) ? created.drinks[created.drinks.length - 1] : null;
+    if (drink) await run(() => uploadImage(drink.id, file), "Bild hochgeladen.");
+  };
+  const changeImage = (drink, file) => (file
+    ? run(() => uploadImage(drink.id, file), "Bild hochgeladen.")
+    : run(() => api.delete(`${base}/drinks/${drink.id}/image`), "Bild entfernt."));
   const changeDrink = (drink, patch) => run(() => api.patch(`${base}/drinks/${drink.id}`, patch));
   const refreshDrink = async (drink) => {
-    const ok = await confirm({ title: "Preis aus Dolibarr übernehmen?", description: `Name und Preis von „${drink.name}“ kommen neu aus Dolibarr. Gesetzte Striche behalten ihren Preis.`, confirmLabel: "Übernehmen", cancelLabel: "Zurück", tone: "info" });
+    const ok = await confirm({ title: "Aus Dolibarr neu übernehmen?", description: `Name, Preis und Bild von „${drink.name}“ kommen neu aus Dolibarr. Gesetzte Striche behalten ihren Preis.`, confirmLabel: "Übernehmen", cancelLabel: "Zurück", tone: "info" });
     if (ok) await run(() => api.patch(`${base}/drinks/${drink.id}`, { refresh: true }), "Aus Dolibarr übernommen.");
   };
   const removeDrink = async (drink) => {
@@ -341,7 +402,7 @@ export function EventTallyPanel({ eventId, showEvent = false }) {
             <h4 className="tls-type-card">Getränke</h4>
             {tally.drinks.length ? (
               <ul className="space-y-2">
-                {tally.drinks.map((drink) => <DrinkRow key={`${drink.id}-${drink.price_cents}-${drink.name}`} drink={drink} busy={busy} onChange={changeDrink} onRefresh={refreshDrink} onRemove={removeDrink} />)}
+                {tally.drinks.map((drink) => <DrinkRow key={`${drink.id}-${drink.price_cents}-${drink.name}`} drink={drink} busy={busy} onChange={changeDrink} onRefresh={refreshDrink} onRemove={removeDrink} onImage={changeImage} />)}
               </ul>
             ) : <p className="tls-type-small text-white/60">Noch keine Getränke – unten aus Dolibarr wählen.</p>}
             {products === null ? <p className="tls-type-small text-white/60">Lade die Produkte aus Dolibarr …</p> : products.available ? (
@@ -365,6 +426,7 @@ export function EventTallyPanel({ eventId, showEvent = false }) {
                   {products.source === "category" ? `Aus der Dolibarr-Kategorie „${products.category_label}“.` : "Alle verkäuflichen Waren aus Dolibarr – mit einer Kategorie „Getränke“ in Dolibarr kommen nur deren Artikel."}
                   {products.complete === false ? ` Es sind mehr als ${products.limit} Artikel – nicht alle stehen in der Auswahl.` : ""}
                   {!offer.length ? " Alle stehen schon auf der Liste." : ""}
+                  {` Das erste Bild unter „Verknüpfte Dateien“ des Produkts kommt mit. ${IMAGE_RULE}`}
                 </p>
               </div>
             ) : (
@@ -386,7 +448,17 @@ export function EventTallyPanel({ eventId, showEvent = false }) {
                 <button type="button" onClick={addManual} disabled={busy || Boolean(manualProblem)} className="tls-btn tls-btn--quiet min-h-11 inline-flex items-center gap-2 px-4 rounded-sm tls-type-label disabled:opacity-40" data-testid="tally-admin-manual-add">
                   <Plus className="w-3.5 h-3.5" aria-hidden="true" /> Hinzufügen
                 </button>
-                <p className="md:col-span-3 tls-type-small text-quiet">Gekennzeichnet als „eigener Eintrag“ – für eine spätere Rechnung in Dolibarr fehlt dann das Produkt.</p>
+                <label className="md:col-span-3 flex flex-wrap items-center gap-3">
+                  <span className="tls-btn tls-btn--quiet min-h-11 inline-flex items-center gap-2 px-3 rounded-sm tls-type-label cursor-pointer">
+                    <ImageUp className="w-3.5 h-3.5" aria-hidden="true" /> {manual.file ? "Anderes Bild" : "Bild wählen (freiwillig)"}
+                  </span>
+                  <input type="file" accept={IMAGE_ACCEPT} className="sr-only" data-testid="tally-admin-manual-image"
+                    onChange={(ev) => { const file = ev.target.files?.[0] || null; ev.target.value = ""; setManual((value) => ({ ...value, file })); }} />
+                  <span className="tls-type-small text-quiet break-all" data-testid="tally-admin-manual-image-name">{manual.file ? manual.file.name : "ohne Bild"}</span>
+                </label>
+                <p className="md:col-span-3 tls-type-small text-quiet">
+                  Gekennzeichnet als „eigener Eintrag“ – für eine spätere Rechnung in Dolibarr fehlt dann das Produkt. {IMAGE_RULE}
+                </p>
               </div>
             ) : null}
           </section>
