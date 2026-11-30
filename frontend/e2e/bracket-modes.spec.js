@@ -98,7 +98,8 @@ test.describe("Show-Auslosung in der Turnierleitung", () => {
     await expect(page.getByTestId("lead-draw-pot-WB:2").locator("li")).toHaveCount(4);
     await shot(page, "leitung-auslosung-bereit-390");
     await page.getByTestId("lead-draw-now-WB:2").click();
-    expect(posts[0]).toEqual({ path: "/api/tournaments/smash-cup/stages/s1/draw", body: { group: "WB:2" } });
+    // Der Abruf kommt nach dem Klick erst an - unter Last nicht sofort, also nachfragen statt einmal nachsehen (#2390).
+    await expect.poll(() => posts[0]).toEqual({ path: "/api/tournaments/smash-cup/stages/s1/draw", body: { group: "WB:2" } });
     // Gelost: die Karte verschwindet mit dem Neuladen von selbst.
     await expect(page.getByTestId("lead-draw-WB:2")).toHaveCount(0);
     const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
