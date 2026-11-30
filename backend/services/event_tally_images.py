@@ -4,7 +4,7 @@
 Datei über ``GET /documents/download``). In Dolibarr wird nie geschrieben.
 
 **Momentaufnahme wie beim Preis:** Beim Hinzufügen und bei „Aus Dolibarr neu übernehmen“ holt der Server das Bild, prüft
-es und legt es als eigenes Bild der Website ab - derselbe Weg wie jeder Bild-Upload (``image_upload.store_public_image``:
+es und legt es als eigenes Bild der Website ab - derselbe Weg wie jeder Bild-Upload (``image_store.store_public_image``:
 neu kodiert, mit den üblichen Fassungen, in der Medienverwaltung, mit Bildprüfung). Am Getränk steht nur die Adresse der
 Website. Terminal und Event-Seite fragen Dolibarr nie; ein Bild aus Dolibarr geht nie ungeprüft weiter.
 
@@ -157,7 +157,7 @@ def empty_fields() -> dict:
 
 
 async def _store(db, checked: dict, owner: dict, name: str, source: str) -> dict:
-    from services.image_upload import store_public_image
+    from services.image_store import store_public_image
 
     stored = await store_public_image(db, checked, owner=owner, media_scope=MEDIA_SCOPE, filename_hint=name or "getraenk",
                                       directory=PUBLIC_UPLOAD_DIR)

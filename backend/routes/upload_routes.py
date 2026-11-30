@@ -46,10 +46,9 @@ from services.image_upload import (  # noqa: F401 - umgezogen (#1420), hier weit
     _encode_image_bytes,
     _detect_video_upload,
     SVG_REFUSED_MESSAGE,
-    enqueue_upload_scan,
     looks_like_svg,
-    store_public_image,
 )
+from services.image_store import enqueue_upload_scan, store_public_image
 from services import svg_logo
 from services.image_variants import schedule_variants
 from services.permissions import (

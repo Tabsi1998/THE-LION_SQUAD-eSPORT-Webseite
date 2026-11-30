@@ -23,7 +23,7 @@ sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
 from test_event_tally_flow import START, Clock, connect, fake, own_mark, person, setup_event, terminal, terminal_mark  # noqa: E402,F401
 from dolibarr_fake import BASE_URL  # noqa: E402
 from flow_harness import make_flow  # noqa: E402
-from services import event_tally, event_tally_images, image_upload, image_variants, media_audit  # noqa: E402
+from services import event_tally, event_tally_images, image_store, image_variants, media_audit  # noqa: E402
 
 
 def picture(color=(220, 160, 40, 255), size=(512, 512), fmt="PNG") -> bytes:
@@ -49,7 +49,7 @@ def public(tmp_path, monkeypatch):
     folder = tmp_path / "public"
     monkeypatch.setattr(event_tally_images, "PUBLIC_UPLOAD_DIR", folder)
     # Fassungen gleich hier bauen statt im Hintergrund - der Test sieht sie dann sicher.
-    monkeypatch.setattr(image_upload, "schedule_variants", image_variants.build_all_variants)
+    monkeypatch.setattr(image_store, "schedule_variants", image_variants.build_all_variants)
     return folder
 
 
