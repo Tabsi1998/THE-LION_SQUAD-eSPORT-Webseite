@@ -64,17 +64,25 @@ BACKEND_READS = {
     "frontend/src/index.css", "frontend/playwright.config.js",
     "frontend/Dockerfile", "frontend/.dockerignore", "frontend/csp-connect-origins.sh",  # test_csp_connect_origins
     "mobile/src/notifications/channels.ts",  # test_push_channels_unit.py
+    ".env.example",  # test_runtime_security_unit.py: jede Web-Push-Einstellung erreicht das Backend
 }
 # Vitest-Tests des Webs lesen aus App und Backend:
 WEB_UNIT_READS = {
     "mobile/src/theme.ts", "mobile/src/components/ImagePickField.tsx", "mobile/src/components/LionArt.tsx",
+    "mobile/src/lib/teamColors.ts",
     "backend/models.py", "backend/services/round_labels.py", "backend/services/levels.py",
-    "backend/services/public_phase.py",
+    "backend/services/public_phase.py", "backend/services/team_colors.py",
+    # permissions.parity.test.js: Bereiche, Rollen und die Schutz-Abfragen der Shop-Routen wie im Server.
+    "backend/auth.py", "backend/services/permissions.py", "backend/services/league_permissions.py",
+    "backend/routes/shop_admin_routes.py", "backend/routes/shop_design_routes.py",
+    "backend/routes/shop_product_routes.py", "backend/routes/shop_test_draft_routes.py",
 }
-# Jest-Tests und Abgleich-Skripte der App lesen aus dem Web (dazu Abzeichen-Kunst, Fälle und FAQ unten):
+# Jest-Tests und Abgleich-Skripte der App lesen aus Web und Backend (dazu Abzeichen-Kunst, Fälle und FAQ unten):
 APP_READS = {
     "frontend/src/lib/motion.js", "frontend/src/lib/eventCompanions.js", "frontend/src/lib/meinBereich.js",
     "frontend/src/styles/system.css",
+    "backend/services/levels.py",  # loewenRang.test.ts
+    "backend/services/push_notifications.py",  # notifications/channels.test.ts
 }
 APP_READS_PREFIXES = ("frontend/e2e/fixtures/",)  # Turnierbäume (ffaGenerated.json, bracketLines.json …)
 

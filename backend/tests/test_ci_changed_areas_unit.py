@@ -53,6 +53,20 @@ ALL = set(areas.AREAS)
         ("mobile/src/components/LionArt.tsx", {"frontend_unit", "mobile"}),
         ("backend/models.py", {"backend", "frontend_unit", "container"}),
         ("backend/services/round_labels.py", {"backend", "frontend_unit", "container"}),
+        # permissions.parity.test.js setzt die Namen der Shop-Routen zusammen - der Wächter sieht sie nicht.
+        ("backend/routes/shop_admin_routes.py", {"backend", "frontend_unit", "container"}),
+        ("backend/routes/shop_design_routes.py", {"backend", "frontend_unit", "container"}),
+        ("backend/routes/shop_product_routes.py", {"backend", "frontend_unit", "container"}),
+        ("backend/routes/shop_test_draft_routes.py", {"backend", "frontend_unit", "container"}),
+        ("backend/services/permissions.py", {"backend", "frontend_unit", "container"}),
+        ("mobile/src/lib/teamColors.ts", {"frontend_unit", "mobile"}),
+        # Jest liest Stufen und Push-Kanäle des Servers; levels.py liest auch Vitest.
+        ("backend/services/levels.py", {"backend", "frontend_unit", "mobile", "container"}),
+        ("backend/services/push_notifications.py", {"backend", "mobile", "container"}),
+        # test_runtime_security_unit.py liest die Web-Push-Einstellungen aus .env.example.
+        (".env.example", {"backend", "frontend", "container"}),
+        # Keine Regel kennt die Abnahme-Vorlage: alles.
+        (".env.abnahme.example", ALL),
         # ... und Jest-Tests der App lesen Bewegung, Stile und Turnierbäume des Webs.
         ("frontend/src/lib/motion.js", {"frontend", "mobile", "container"}),
         ("frontend/src/styles/system.css", {"frontend", "mobile", "container"}),
@@ -306,8 +320,13 @@ def test_markdown_starts_a_test_job_only_where_code_reads_it():
 # Relative Pfade in JS/TS-Tests: Vitest liest von frontend/ aus ("../mobile/src/theme.ts"), Jest vom Testordner aus
 # ("../../../frontend/src/lib/motion.js"). Ab dem Bereichsnamen ist der Pfad in beiden Fällen der Pfad im Repo.
 JS_CROSS_PATH = re.compile(r"(?:\.\./)+((?:frontend|mobile|backend|docs)/[\w./-]+)")
+# Pfade ab dem Repo-Stamm als ganzes Literal: path.join(repo, "backend/services/permissions.py").
+JS_REPO_PATH = re.compile(r"""["'`]((?:frontend|mobile|backend|docs)/[\w./-]+)["'`]""")
 # In Python-Tests: REPO / "frontend/src/lib/countries.json" oder parents[2] / "frontend" / "src" / "lib" / "x.json".
 PY_CROSS_PATH = re.compile(r'/\s*"(frontend|mobile|docs)((?:/[^"{}\n]+)?)"((?:\s*/\s*"[^"{}\n]+")*)')
+# Dateien im Repo-Stamm ab einem Namen für den Stamm: root / ".env.example", REPO / "docker-compose.yml".
+PY_ROOT_PATH = re.compile(r'(?:\b(?:REPO|ROOT|REPO_ROOT|root|repo)\b|parents\[2\]\)?|BACKEND\.parent)'
+                          r'\s*/\s*"([^"{}\n]+)"((?:\s*/\s*"[^"{}\n]+")*)')
 
 
 def _readers():
@@ -328,12 +347,17 @@ OWN_FOLDER = {"backend": "backend/", "frontend_unit": "frontend/", "mobile": "mo
 def _cross_reads():
     found = set()
     for area, source in _readers():
-        text = source.read_text(encoding="utf-8")
+        # Ohne Kommentarzeilen: Dort steht oft nur, wo das Gegenstück liegt („derselbe Fingerabdruck in …“).
+        comment = "#" if area == "backend" else ("//", "*", "/*")
+        text = "\n".join(line for line in source.read_text(encoding="utf-8").splitlines()
+                         if not line.lstrip().startswith(comment))
         if area == "backend":
             targets = ["/".join([m.group(1) + m.group(2), *re.findall(r'"([^"]+)"', m.group(3))])
                        for m in PY_CROSS_PATH.finditer(text)]
+            targets += ["/".join([m.group(1), *re.findall(r'"([^"]+)"', m.group(2))])
+                        for m in PY_ROOT_PATH.finditer(text)]
         else:
-            targets = JS_CROSS_PATH.findall(text)
+            targets = JS_CROSS_PATH.findall(text) + JS_REPO_PATH.findall(text)
         for target in targets:
             # Nur echte Dateien: Ordner (rglob, Abgleich-Skripte) und zusammengesetzte Namen stehen oben als Fälle.
             if (REPO / target).is_file() and not target.startswith(OWN_FOLDER[area]):
@@ -351,6 +375,12 @@ def test_the_cross_read_scan_finds_the_known_references():
     assert ("backend", "frontend/src/lib/raceWeekendLeagues.json") in reads
     assert ("backend", "mobile/src/notifications/channels.ts") in reads
     assert ("backend", "frontend/nginx.conf") in reads
+    # Ganze Pfade ab dem Repo-Stamm (path.join(repo, "backend/…")) und Dateien im Stamm (root / ".env.example").
+    assert ("frontend_unit", "backend/services/permissions.py") in reads
+    assert ("mobile", "backend/services/push_notifications.py") in reads
+    assert ("backend", ".env.example") in reads
+    # Kommentare zählen nicht: flakes.test.js nennt das Gegenstück der App nur.
+    assert ("frontend_unit", "mobile/src/seasons/snow/flakes.test.ts") not in reads
 
 
 def test_every_file_a_test_reads_from_another_area_starts_that_test():

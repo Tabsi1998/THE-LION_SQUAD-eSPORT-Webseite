@@ -109,10 +109,13 @@ Pflicht-Prüfung ganz, und der PR hinge.
 | `frontend/e2e/fixtures/**`, `frontend/src/**/*.cases.json`, `lib/motion.js`, `lib/meinBereich.js`, `styles/system.css` | dazu `mobile` |
 | `frontend/nginx.conf`, `App.jsx`, `index.css`, `Dockerfile`, Flaggen und Logo in `public/` (und weitere, die Backend-Tests lesen) | dazu `backend` |
 | `mobile/**` | `mobile` |
-| `mobile/src/theme.ts`, `ImagePickField.tsx`, `LionArt.tsx` | dazu `frontend_unit` |
+| `mobile/src/theme.ts`, `ImagePickField.tsx`, `LionArt.tsx`, `lib/teamColors.ts` | dazu `frontend_unit` |
 | `mobile/src/notifications/channels.ts` | dazu `backend` |
+| `backend/auth.py`, `services/permissions.py`, `league_permissions.py`, `team_colors.py`, die Shop-Routen | dazu `frontend_unit` (Vitest gleicht Rechte und Farben ab) |
+| `backend/services/levels.py`, `push_notifications.py` | dazu `mobile` (Jest gleicht Stufen und Kanäle ab) |
 | `scripts/**` | `backend` (dazu je nach Skript `frontend`, `mobile`, `container`) |
-| `docker-compose*.yml`, `.env*.example` | `frontend`, `container` (`docker-compose.yml` auch `backend`) |
+| `docker-compose*.yml`, `.env.example`, `.env.staging.example` | `frontend`, `container` (`docker-compose.yml` und `.env.example` auch `backend`) |
+| `.env.abnahme.example` | alle (keine Regel) |
 | `.gitignore`, `LICENSE`, `.editorconfig` | keine |
 
 So startet ein reiner App-PR nur „Mobile App“, ein reiner Doku-PR nur die drei Jobs, die immer laufen, und ein
@@ -122,8 +125,9 @@ der App-Job – bei jeder Änderung an der Kopie und an `frontend/src/hilfe/`.
 
 **Querverweise.** Liest ein Test eine Datei eines anderen Bereichs (Backend-Tests die FAQ, Vitest-Tests das Theme
 der App, Jest-Tests die Turnierbäume des Webs), startet eine Änderung an dieser Datei auch den lesenden Job. Der
-Wächter in [`test_ci_changed_areas_unit.py`](../../backend/tests/test_ci_changed_areas_unit.py) sucht die relativen
-Pfade in den Tests aller drei Bereiche und wird rot, wenn ein neuer Querverweis in
+Wächter in [`test_ci_changed_areas_unit.py`](../../backend/tests/test_ci_changed_areas_unit.py) sucht die Pfade in
+den Tests aller drei Bereiche (relativ, ab dem Repo-Stamm wie `path.join(repo, "backend/…")` und Dateien im Stamm
+wie `.env.example`; Kommentarzeilen nicht) und wird rot, wenn ein neuer Querverweis in
 `scripts/ci-changed-areas.py` fehlt. Pfade, die ein Test aus Variablen zusammensetzt, findet er nicht – die stehen
 dort als feste Fälle.
 
