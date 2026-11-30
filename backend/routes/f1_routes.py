@@ -15,6 +15,7 @@ from services.visibility import user_can_see
 from services.visibility import hide_unseen_event_links, lead_can_see
 from services.access_links import public_access_link_payload, touch_access_link, validate_access_link
 from services.public_phase import derive_public_phase
+from services.gaming_platforms import apply_platform
 from services.slug_utils import apply_slug_history, find_by_slug_or_history, slug_source_for_update, unique_slug
 from services.log_safe import log_safe
 from services.mutation_lock import MutationLockBusy, mutation_lock
@@ -235,6 +236,8 @@ def _compact_challenge(challenge: dict) -> dict:
         "end_date": challenge.get("end_date"),
         "event_id": challenge.get("event_id"),
         "platform": challenge.get("platform"),
+        # Crossplay (#2679): die Plattformen als Liste - die Liste zeigt sie kurz und das Schild „Crossplay“.
+        "platforms": challenge.get("platforms") or [],
         "registration_enabled": challenge.get("registration_enabled"),
         "online_registration_enabled": challenge.get("online_registration_enabled"),
         "registration_open_from": challenge.get("registration_open_from"),
@@ -512,6 +515,7 @@ async def _get_visible_challenge_record(slug_or_id: str, user: dict | None = Non
     if not (_is_staff(user) or is_assigned or has_access) and not await user_can_see(user, c.get("visibility") or "public"):
         raise HTTPException(status_code=403, detail="Challenge ist nicht sichtbar")
     c["public_phase"] = derive_public_phase(c, "f1")
+    apply_platform(c)  # Crossplay (#2679): alte Texte („PC / PS5 / Xbox“) als Liste, ohne Migration
     if access_link:
         await touch_access_link(db, access_link, user)
         c["access_link"] = public_access_link_payload(access_link)
@@ -575,7 +579,7 @@ async def list_challenges(
         projection = {
             "_id": 0, "id": 1, "title": 1, "slug": 1, "description": 1,
             "banner_url": 1, "status": 1, "visibility": 1, "start_date": 1, "end_date": 1, "event_id": 1,
-            "platform": 1, "registration_enabled": 1, "online_registration_enabled": 1,
+            "platform": 1, "platforms": 1, "registration_enabled": 1, "online_registration_enabled": 1,
             "registration_open_from": 1, "registration_open_until": 1,
             "is_championship": 1, "block_club_member_results": 1,
             "allow_club_reference_times": 1, "show_club_reference_times": 1,
@@ -588,6 +592,7 @@ async def list_challenges(
             continue
         await _annotate_reference_policy(c, include_counts=True)
         c["public_phase"] = derive_public_phase(c, "f1")
+        apply_platform(c)  # Crossplay (#2679): alte Texte („PC / PS5 / Xbox“) als Liste, ohne Migration
         c["track_count"] = await db.f1_tracks.count_documents({"challenge_id": c["id"]})
         c["participant_count"] = await _participant_count(db, c["id"])
         visible.append(c)
@@ -754,6 +759,7 @@ async def create_challenge_doc(body: F1ChallengeCreate, me: dict) -> dict:
     doc["created_by"] = me["id"]
     await db.f1_challenges.insert_one(doc)
     doc.pop("_id", None)
+    apply_platform(doc)
     return doc
 
 
@@ -837,6 +843,7 @@ async def _update_challenge_locked(cid: str, body: F1ChallengeUpdate, me: dict):
         moved_back = getattr(back_result, "modified_count", 0) or 0
     c = await db.f1_challenges.find_one({"id": cid}, {"_id": 0})
     await _annotate_reference_policy(c, include_counts=True)
+    apply_platform(c)
     if existing.get("status") in LOCKED_STATUSES and c.get("status") not in LOCKED_STATUSES:
         # Die Veröffentlichung zurücknehmen öffnet die Zeiten wieder - das steht im Protokoll (#1584).
         await db.audit_logs.insert_one({"id": new_id(), "action": "fastlap.challenge.unpublish", "actor_id": me.get("id"), "target_id": cid,

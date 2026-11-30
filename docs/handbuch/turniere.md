@@ -110,11 +110,19 @@ Turniere. **Ohne 2FA** erscheint stattdessen der Hinweis **2FA einrichten**, sie
 
    <img src="../assets/turniere/planung-pruefen-bearbeiten-handy.png" alt="Turnier bearbeiten am Handy: Check-in endet liegt vor Check-in öffnet, darunter der gelbe Kasten Planung prüfen" width="300">
 6. Weiter unten, aufklappbar: **Darstellung und Regeln** (**Adresse (URL)** – sie folgt dem Titel, bis du sie selbst
-   änderst –, Plattform, Beschreibung, Banner, **Regeln**, Partner), **Spieloptionen** (Best of, **Setzliste**,
+   änderst –, **Plattform**: Knöpfe aus der Liste wie im Profil – PC, PlayStation 5, Xbox Series, Switch 2 … –, mehrere
+   möglich (Crossplay), dazu **Andere …** mit eigenem Text, Beschreibung, Banner, **Regeln**, Partner), **Spieloptionen** (Best of, **Setzliste**,
    Weiterkommen bzw. Spieltage auslosen, Spiel um Platz 3), **Preise**, **Streaming und externe Links** (Plattform,
    **Kanal oder Adresse**, Haken **Stream auf der Turnierseite zeigen**). Das Formular zeigt nur, was zu Format und
    Austragung passt (3.2). Schreibt die **Regeln** hinein, bevor die Anmeldung aufgeht – was ihr festlegt (Frist bis zum
-   Forfeit, Streitfall-Ablauf, Beweise), steht dann für alle fest.
+   Forfeit, Streitfall-Ablauf, Beweise), steht dann für alle fest. Ältere Turniere mit getippter Plattform zeigen bekannte
+   Schreibweisen schon als Namen aus der Liste („Swich 2“ und „Nintendo Switch 2“ als „Switch 2“); was nicht in der
+   Liste steht, öffnet das Formular unter **Andere …** mit dem alten Text. Ein alter Text mit mehreren Plattformen
+   („PC / PS5 / Xbox“) öffnet sich mit den passenden Knöpfen gedrückt.
+
+   **Crossplay (seit #2679):** Wählt ihr mehr als eine Plattform, zeigen Turnierseite und Turnierliste sie kurz – „PC ·
+   PS5 · Xbox Series“ – und daneben das graue Schild **Crossplay**. Unter den Knöpfen steht schon beim Ausfüllen, was die
+   Seite zeigen wird. Die App zeigt vorerst den Text „PC · PlayStation 5 · Xbox Series“ ohne Schild.
 7. **Turnier erstellen**. Du landest im Turnier.
 
 **Turnier für ein Event (seit #1371):** Ein Turnier gehört zu einem Event, wenn du es **im Event** anlegst oder dort

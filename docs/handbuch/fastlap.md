@@ -59,7 +59,10 @@ Challenge macht, darf dort **Zeiten eintragen und ändern**, aber keine Challeng
    der Adresse (`/fastlap/…`). Titel und Slug genügen zum Anlegen.
 3. Im Kasten **Strecke und Regeln** tragt ihr ein, was die Fahrer wissen müssen: **Fahrzeug**, **Wetter**,
    **Fahrhilfen**, **Controller-Typ**, **Plattform**. Wer alle gleich fahren lässt, bekommt vergleichbare Zeiten. Was
-   ausgefüllt ist, steht öffentlich im Kasten **Bedingungen**.
+   ausgefüllt ist, steht öffentlich im Kasten **Bedingungen**. Die **Plattform** wählt ihr wie beim Turnier über
+   Knöpfe aus der Liste, mehrere möglich (#2679), sonst **Andere …** mit eigenem Text. Mehr als eine Plattform steht kurz
+   da („PC · PS5 · Xbox Series“) mit dem Schild **Crossplay** – im Kasten **Bedingungen**, in der Fast-Lap-Liste und beim
+   Teilen („Crossplay: PC, PS5, Xbox Series“).
 4. Soll es **mehrere Strecken** mit Punkten geben, setzt den Haken **Meisterschaft**. Darunter erscheint **Punkte je
    Platz** (Vorgabe 25, 18, 15, 12, 10, 8, 6, 4, 2, 1; Platz 1 zuerst, durch Komma getrennt). Beides geht auch später noch im
    Formular der Challenge. Im Kasten **Stream** wählt ihr Plattform und Kanal oder Adresse; mit dem Haken erscheint der

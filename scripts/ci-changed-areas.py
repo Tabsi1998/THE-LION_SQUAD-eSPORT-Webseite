@@ -61,6 +61,7 @@ BACKEND_READS_PREFIXES = (
 BACKEND_READS = {
     "frontend/src/App.jsx", "frontend/src/lib/meinBereich.js", "frontend/src/pages/public/ContactPage.jsx",  # Seiten
     "frontend/src/components/tls/AchievementIcon.jsx", "frontend/src/lib/tournamentLabels.js",
+    "frontend/src/lib/platforms.js",  # test_gaming_platforms_unit.py: dieselbe Plattform-Liste wie am Server (#1282)
     "frontend/src/index.css", "frontend/playwright.config.js",
     "frontend/Dockerfile", "frontend/.dockerignore", "frontend/csp-connect-origins.sh",  # test_csp_connect_origins
     "mobile/src/notifications/channels.ts",  # test_push_channels_unit.py

@@ -118,6 +118,41 @@ test("Texte und Bilder halten den Einstieg nicht auf", async ({ page }) => {
   await expect(page.getByTestId("new-tr-slug")).toBeVisible();
 });
 
+test("Plattformen als Chips aus der Liste, mehrere für Crossplay, Freitext nur unter „Andere“ (#1282, #2679)", async ({ page }) => {
+  await openForm(page);
+  let sent = null;
+  await page.route("**/api/tournaments", async (route) => {
+    if (route.request().method() !== "POST") return route.fallback();
+    sent = route.request().postDataJSON();
+    await route.fulfill({ contentType: "application/json", body: JSON.stringify({ id: "t-neu", auto_generated_bracket: null }) });
+  });
+  await page.route("**/api/tournaments/t-neu**", (route) => route.fulfill({ status: 404, contentType: "application/json", body: "{}" }));
+
+  await page.getByText(/darstellung und regeln/i).click();
+  const group = page.getByRole("group", { name: "Plattform", exact: true });
+  const chips = await group.getByRole("button").allTextContents();
+  expect(chips.map((text) => text.trim())).toEqual(["PC", "PlayStation 5", "PlayStation 4", "Xbox Series", "Xbox One", "Switch 2", "Switch", "Mobile", "Steam Deck", "VR", "Andere …"]);
+  await expect(page.getByTestId("new-tr-platform-other")).toHaveCount(0);
+  await expect(page.getByTestId("new-tr-platform-crossplay")).toHaveCount(0);
+
+  // Per Tastatur: Chip fokussieren und mit der Leertaste schalten.
+  await page.getByTestId("new-tr-platform-Xbox").focus();
+  await page.keyboard.press("Space");
+  await expect(page.getByTestId("new-tr-platform-Xbox")).toHaveAttribute("aria-pressed", "true");
+  await page.getByTestId("new-tr-platform-PC").click();
+  await expect(page.getByTestId("new-tr-platform-summary")).toContainText("PC · Xbox Series");
+  await expect(page.getByTestId("new-tr-platform-crossplay")).toHaveText("Crossplay");
+  await page.getByTestId("new-tr-platform-andere").click();
+  const other = page.getByTestId("new-tr-platform-other");
+  await expect(other).toHaveValue("");
+  await other.fill("Arcade-Automat");
+
+  await page.getByTestId("new-tr-title").fill("Kart Cup Test");
+  await page.getByTestId("new-tr-game").selectOption("game-1");
+  await page.getByTestId("new-tr-submit").click();
+  await expect.poll(() => sent?.platforms).toEqual(["PC", "Xbox Series", "Arcade-Automat"]);
+});
+
 test("am PC stehen die Zeiten rechts neben dem Turnier, die Speichern-Leiste bleibt ohne Scrollen sichtbar", async ({ page, isMobile }) => {
   // Formular-Rahmen (#434): ab 1280 px zwei Spalten, die Leiste klebt unten.
   test.skip(isMobile, "nur am PC");
@@ -141,4 +176,22 @@ test("das Formular bleibt am Telefon ohne Querlauf bedienbar", async ({ page }) 
     return Math.max(root.scrollWidth, document.body.scrollWidth) - root.clientWidth;
   });
   expect(overflow).toBeLessThanOrEqual(2);
+
+  // Plattformen mit „Andere“ (#1282, #2679): Chips brechen um, jeder Chip ist mindestens 44 px hoch, nichts ragt hinaus.
+  await page.getByText(/darstellung und regeln/i).click();
+  for (const value of ["PC", "PS5", "Xbox"]) await page.getByTestId(`new-tr-platform-${value}`).click();
+  await page.getByTestId("new-tr-platform-andere").click();
+  for (const testId of ["new-tr-platform-field", "new-tr-platform-other", "new-tr-platform-summary", "new-tr-platform-andere", "new-tr-platform-Steam_Deck"]) {
+    const box = await page.getByTestId(testId).boundingBox();
+    expect(box.x).toBeGreaterThanOrEqual(0);
+    expect(box.x + box.width).toBeLessThanOrEqual(390);
+  }
+  for (const chip of await page.getByRole("group", { name: "Plattform", exact: true }).getByRole("button").all()) {
+    expect((await chip.boundingBox()).height).toBeGreaterThanOrEqual(44);
+  }
+  const overflowWithOther = await page.evaluate(() => {
+    const root = document.documentElement;
+    return Math.max(root.scrollWidth, document.body.scrollWidth) - root.clientWidth;
+  });
+  expect(overflowWithOther).toBeLessThanOrEqual(2);
 });

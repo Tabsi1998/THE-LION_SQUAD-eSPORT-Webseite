@@ -1,5 +1,20 @@
 # Changelog
 
+## 1.109.0 (30.11.2026)
+
+### Neu
+
+* **turniere:** Alte Plattform-Schreibweisen wie „Swich 2“ oder „Nintendo Switch“ erscheinen überall als Name aus der Liste (#1282)
+* **turniere:** Kopfzeile über den Teilnehmern „12 eingecheckt · 1 fehlt noch“ bzw. „13 angemeldet · 3 Plätze frei“ mit grünem Balken (#1330)
+* **turniere:** Plattform beim Anlegen und Bearbeiten aus einer Liste wählen, eigener Text nur unter „Andere“ (#1282)
+* **turniere:** Team-Turniere zeigen im Teilnehmer-Raster Logo, Kürzel und Spielerzahl (#1330)
+* **turniere:** Teilnehmerliste als Raster mit Bild und Name – Häkchen statt „Eingecheckt“, Schild nur bei Abweichung (#1330)
+
+### Dokumentation
+
+* **design-system:** Teilnehmerliste zeigt nur Abweichungen als Schild (#1330)
+* **handbuch:** Plattform-Auswahl beim Turnier beschrieben (#1282)
+
 ## 1.108.1 (30.11.2026)
 
 ### Fehlerbehebungen

@@ -78,8 +78,8 @@ const QUEUE = {
   ],
 };
 
-// Öffentliche Turnierseite: Kopf „Check-in offen“ mit Countdown daneben, Teilnehmerliste mit fremden Anmeldungen in
-// ruhigem Grau (Fabian Nr. 303) und der Warteliste.
+// Öffentliche Turnierseite: Kopf „Check-in offen“ mit Countdown daneben, Teilnehmer als Gesichter (#1330) - ein
+// Häkchen für eingecheckt, Schilder nur für „Fehlt noch“ und die Warteliste.
 const DETAIL = {
   id: "t-detail", slug: "probe-turnier", title: "Probe-Turnier", status: "check_in", start_date: at(4 * HOUR), max_participants: 16,
   participant_count: 3, registration_enabled: true, format: "single_elimination", game: { display_name: "Mario Kart World" },
@@ -219,18 +219,21 @@ for (const [width, height] of WIDTHS) {
       await shot(page, "stationen", width, page.locator("main"));
     });
 
-    test("Turnierseite: Kopf mit Countdown daneben, fremde Anmeldungen ruhig grau", async ({ page }) => {
+    test("Turnierseite: Kopf mit Countdown daneben, in der Liste nur Abweichungen als Schild", async ({ page }) => {
       await mock(page);
       await page.goto("/tournaments/probe-turnier");
       const head = page.getByTestId("phase-chip").first();
       await expect(head).toHaveText("Check-in offen");
       await expect(page.getByTestId("phase-meta").first()).toContainText("Check-in endet");
       await page.getByTestId("tournament-participants").scrollIntoViewIfNeeded();
-      const approved = page.getByTestId("status-approved");
-      await expect(approved).toHaveText("Bestätigt");
-      await expect(approved).toHaveAttribute("data-variant", "quiet");
-      await expect(page.getByTestId("status-checked_in")).toHaveAttribute("data-variant", "quiet");
-      await check(page, width, ["checkin", "joined", "waiting"]);
+      // Gesichter (#1330): eingecheckt ist ein Häkchen am Bild, kein Schild; wer fehlt, trägt „Fehlt noch“ (orange).
+      await expect(page.getByTestId("participant-check-r1")).toBeVisible();
+      await expect(page.getByTestId("status-checked_in")).toHaveCount(0);
+      const missing = page.getByTestId("participant-missing-r2");
+      await expect(missing).toHaveText("Fehlt noch");
+      await expect(missing).toHaveAttribute("data-kind", "problem");
+      await expect(page.getByTestId("status-waitlist")).toHaveText("Warteliste");
+      await check(page, width, ["checkin", "problem", "waiting"]);
       await shot(page, "turnierseite", width, page.locator("main"));
     });
   });

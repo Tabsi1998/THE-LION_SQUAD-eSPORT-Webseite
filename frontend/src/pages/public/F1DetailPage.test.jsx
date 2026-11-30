@@ -69,6 +69,18 @@ test("Bedingungen: nur, was ausgefüllt ist; ohne Angaben kein Kasten (#2130)", 
   expect(screen.queryByTestId("f1-condition-controller_type")).toBeNull();
 });
 
+test("Crossplay (#2679): mehrere Plattformen kurz, dazu das Schild; eine Plattform ohne Schild", async () => {
+  mockApi(challengeWith({ platforms: ["PC", "PlayStation 5", "Xbox Series"], platform: "PC · PlayStation 5 · Xbox Series" }));
+  const { unmount } = renderPage();
+  expect(await screen.findByTestId("f1-platform-text")).toHaveTextContent("PC · PS5 · Xbox Series");
+  expect(screen.getByTestId("f1-platform-crossplay")).toHaveTextContent("Crossplay");
+  unmount();
+  mockApi(challengeWith({ platforms: ["PlayStation 5"], platform: "PlayStation 5" }));
+  renderPage();
+  expect(await screen.findByTestId("f1-platform-text")).toHaveTextContent("PlayStation 5");
+  expect(screen.queryByTestId("f1-platform-crossplay")).toBeNull();
+});
+
 test("Online-Einreichung: kein Versprechen ohne Formular, auch bei alten Daten; ohne Bedingungen kein Kasten (#2130)", async () => {
   mockApi(challengeWith({ status: "live", online_registration_enabled: true, registration_enabled: true, registration_open_from: "2026-01-01T10:00:00Z" }));
   renderPage();

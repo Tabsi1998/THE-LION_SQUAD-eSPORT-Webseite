@@ -38,6 +38,24 @@ test("beendet ohne Format und ohne Spiel-Kürzel: kein Strich-Kästchen, kein lo
   expect(screen.queryByText("Turnierdetails")).toBeNull();
 });
 
+// Crossplay (#2679): mehrere Plattformen kurz in einer Zeile, dazu das ruhige Schild - bei einer Plattform keins.
+test("mehrere Plattformen: „PC · PS5 · Xbox Series“ und das Schild „Crossplay“", () => {
+  const platforms = ["PC", "PlayStation 5", "Xbox Series"];
+  expect(gameLine({ game: { short_name: "RL" }, platforms, platform: "PC · PlayStation 5 · Xbox Series" })).toEqual(["RL", "PC · PS5 · Xbox Series"]);
+  card({ ...BASE, game: { short_name: "RL" }, platforms, platform: "PC · PlayStation 5 · Xbox Series" });
+  expect(screen.getByTestId("tournament-card-platform")).toHaveTextContent("PC · PS5 · Xbox Series");
+  const chip = screen.getByTestId("tournament-card-crossplay");
+  expect(chip).toHaveTextContent("Crossplay");
+  expect(chip).toHaveAttribute("data-kind", "joined");
+  expect(chip).toHaveAttribute("data-variant", "quiet");
+});
+
+test("eine Plattform: voller Name, kein Schild", () => {
+  card({ ...BASE, platforms: ["PlayStation 5"], platform: "PlayStation 5" });
+  expect(screen.getByTestId("tournament-card-platform")).toHaveTextContent("PlayStation 5");
+  expect(screen.queryByTestId("tournament-card-crossplay")).toBeNull();
+});
+
 // Die Zeile zur Anmeldung (#1306): ruhiger Text, nur was das Schild nicht schon sagt.
 test("registrationLine: Frist als Satz, nichts doppelt zum Schild", () => {
   expect(registrationLine({ state: "open", label: "Anmeldung offen" }, "registration")).toBeNull();

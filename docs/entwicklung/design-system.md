@@ -141,8 +141,16 @@ Ein Baustein für jeden Zustand: `components/tls/StatusChip.jsx`. `StatusBadge` 
   `phaseDayInfo(phase)` gibt „Tag 2/3“ auch Stellen ohne Countdown (Kalender).
 - **Keine zweite Zustandszeile:** Was das Schild sagt, steht nicht noch einmal darunter. Die Turnierkarte zeigt zur
   Anmeldung nur ruhigen Text mit Zusatz (Frist, „öffnet am …“), siehe `registrationLine` in TournamentCard.jsx.
+- **Teilnehmerliste der Turnierseite** (#1330, `tournament/ParticipantGrid.jsx`): Der Normalfall trägt kein Schild –
+  im Check-in ein kleines grünes Häkchen am Bild, davor und nach dem Start nichts. Ein Schild bekommt nur, wer abweicht:
+  „Fehlt noch“ (`problem`, nur im Check-in), Ausstehend, Warteliste, Abgelehnt, Nicht erschienen. Die Zählung steht als
+  Kopfzeile mit grünem Balken darüber („12 eingecheckt · 1 fehlt noch“, vorher „13 angemeldet · 3 Plätze frei“,
+  `lib/participantGrid.js`).
 - **Andere Modi** (TV-Station „Aufgerufen“, Tage eines Events) nehmen eine Art direkt: `<StatusChip kind="soon"
   label="Aufgerufen" />`.
+- **Crossplay** (#2679): Turnier und Fast Lap mit mehr als einer Plattform tragen `<StatusChip status="crossplay" />`
+  (`CrossplayChip` in `components/tls/Crossplay.jsx`) – eine Eigenschaft, kein Ablauf: ruhiges Grau mit Haken wie eine
+  fremde Anmeldung, nie Cyan. Die Plattformen stehen kurz daneben („PC · PS5 · Xbox Series“, `platformLine`).
 - **TV:** `TvPill kind=…` bzw. `TvStatusPill status=…` (components/tv/TvParts.jsx) – dieselben Arten in Beamer-Größe
   (`tv.css`, `.tv-pill--status`), mit Kontrast-Modus.
 
