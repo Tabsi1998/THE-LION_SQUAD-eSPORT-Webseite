@@ -186,13 +186,13 @@
   {
     "id": "event-standort-plaene",
     "frage": "Was heißt „Plan A · noch offen“ oder „fällt aus“ im Ablauf eines Events?",
-    "antwort": "Hat ein Event mehrere Standorte, zeigt die Event-Seite den Ablauf. Ein Standort mit Plänen A, B, C ist noch offen, bis abgestimmt oder festgelegt ist. Ein abgesagter Plan oder Standort steht durchgestrichen mit Grund da. Fällt ein Standort weg, rückt die Zeit des Events nach und du bekommst eine Nachricht mit der neuen Uhrzeit. Hast du für einen abgesagten Plan gestimmt, stimmst du einfach neu ab.",
+    "antwort": "Ein Standort mit Plänen A, B, C ist offen, bis abgestimmt oder festgelegt ist. Abgesagtes steht durchgestrichen mit Grund da, und für einen abgesagten Plan stimmst du neu ab. Fällt ein Standort weg, rückt die Zeit nach und du bekommst eine Nachricht.",
     "bereich": "events-kalender", "rollen": ["spieler", "mitglied"], "sichtbar_fuer": "alle"
   },
   {
     "id": "event-nur-teilweise",
     "frage": "Kann ich mich nur für einen Teil eines Events anmelden?",
-    "antwort": "Ja, wenn das Event mehrere Standorte hat, etwa Rodeln und Party: Bei der Anmeldung auf der Website nimmst du unter „Wo bist du dabei?“ den Haken beim Standort weg, zu dem du nicht kommst. Deine Begleitung zählt mit dir. Über die Pläne eines Standorts stimmt nur ab, wer dort dabei ist. Ändern geht unter Anmeldung ändern bis zum Beginn.",
+    "antwort": "Ja, bei mehreren Standorten: Nimm bei der Anmeldung unter „Wo bist du dabei?“ den Haken beim Standort weg. Deine Begleitung zählt mit dir, abstimmen kannst du nur dort, wo du dabei bist. Ändern geht unter Anmeldung ändern bis zum Beginn.",
     "bereich": "events-kalender", "rollen": ["spieler", "mitglied"], "sichtbar_fuer": "alle"
   },
   {
