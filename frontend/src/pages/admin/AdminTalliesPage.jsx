@@ -35,6 +35,12 @@ function Overview() {
                 <span className="block tls-type-small text-quiet">
                   {formatWhen(row.start_date, { fallback: "ohne Termin" })} · {row.marks} {row.marks === 1 ? "Strich" : "Striche"}
                 </span>
+                {/* Lagerbuchungen (#2655): nur, wenn etwas offen oder fehlgeschlagen ist - Fehlgeschlagenes in Warnfarbe. */}
+                {row.stock_pending > 0 || row.stock_failed > 0 ? (
+                  <span className={`block tls-type-small ${row.stock_failed > 0 ? "text-warn" : "text-quiet"}`} data-testid={`tallies-stock-${row.id}`}>
+                    Lager: {row.stock_pending || 0} offen · {row.stock_failed || 0} fehlgeschlagen
+                  </span>
+                ) : null}
               </span>
               <span className="flex flex-wrap items-center gap-3 sm:justify-end tls-type-small text-white/85">
                 <span>Gesamt <span className="tls-type-num">{euro(row.total_cents)}</span></span>

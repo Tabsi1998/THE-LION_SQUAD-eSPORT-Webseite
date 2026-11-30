@@ -270,6 +270,8 @@ CLUB_CONTENT = frozenset({
     "event_polls",
     # Getränke-Strichliste (#2616): an/aus, Getränke mit Preis, abgeschlossen - die Striche stehen bei den Daten zur Person.
     "event_tallies",
+    # Bestand der Strichliste (#2655): je Lagerbuchung Strich-Kennung, Getränk, Produkt, Lager, Stand - kein Name, kein Konto.
+    "event_tally_stock_moves",
     # Externe Serien (#1741): Spur, Serie, Termine, Ergebnisblätter samt Revisionen (nur die Kennung, wer geändert hat)
     # und Stände. Teilnehmer und Aliase stehen bei den Daten zur Person.
     "reference_lineages", "reference_round_result_revisions", "reference_round_results", "reference_rounds",

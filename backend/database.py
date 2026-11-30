@@ -240,6 +240,19 @@ async def init_indexes():
     await db.event_tally_marks.create_index("user_id")
     await db.event_tally_payments.create_index([("event_id", 1), ("guest_key", 1)], unique=True)
     await db.event_tally_payments.create_index("user_id")
+    # Bestand aus dem Dolibarr-Lager (#2655): die Ausgangs-Warteschlange - je Strich höchstens eine Abbuchung und eine
+    # Rückbuchung; der Job sucht nach Zustand und Zeit, die Anzeige je Lager und Produkt, die Verwaltung je Event.
+    await db.event_tally_stock_moves.create_index("id", unique=True)
+    await db.event_tally_stock_moves.create_index([("mark_id", 1), ("direction", 1)], unique=True)
+    await db.event_tally_stock_moves.create_index([("state", 1), ("created_at", 1)])
+    await db.event_tally_stock_moves.create_index([("warehouse_id", 1), ("product_id", 1), ("state", 1)])
+    await db.event_tally_stock_moves.create_index([("event_id", 1), ("state", 1), ("created_at", -1)])
+    # Abgleich Strich ↔ Buchung: nur Striche, deren Abbuchung bzw. Rücknahme noch nicht vorgemerkt ist (Vermerk am Strich) -
+    # der Index bleibt klein, egal wie viele erledigte Striche im Zeitfenster liegen.
+    await db.event_tally_marks.create_index("created_at", partialFilterExpression={"stock_out_open": True},
+                                            name="created_at_stock_out_open")
+    await db.event_tally_marks.create_index("revoked_at", partialFilterExpression={"stock_back_open": True},
+                                            name="revoked_at_stock_back_open")
     # Nachricht an alle Angemeldeten (#1372): das Protokoll je Event, neueste zuerst.
     await db.event_messages.create_index([("event_id", 1), ("created_at", -1)])
     # Hinweis der Turnierleitung (#1166): je Turnier bzw. Event die neuesten zuerst. Die Sperre gegen Doppelversand ist

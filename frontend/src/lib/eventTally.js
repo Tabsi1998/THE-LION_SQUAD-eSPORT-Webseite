@@ -94,6 +94,17 @@ export function tallyError(err, fallback) {
   return fallback;
 }
 
+/** Bestand eines Getränks für Terminal und Handy (#2655): der Server schickt `sold_out` und - erst ab 5 Stück - `stock_left`.
+ *  Ohne Bestand (kein Lager, alte Antwort) fehlen beide: dann gibt es weder Hinweis noch Stempel. */
+export function stockHint(drink) {
+  if (drink?.sold_out === true) return { soldOut: true, left: 0, label: "Ausverkauft" };
+  const left = Number.isInteger(drink?.stock_left) && drink.stock_left > 0 ? drink.stock_left : null;
+  return { soldOut: false, left, label: left === null ? "" : `Nur noch ${left}` };
+}
+
+const NO_STOCK = { active: false, warehouse_id: null, warehouse_label: "", reason: "no_warehouse", reason_text: "", read_at: null,
+  pending: 0, failed: 0, low_stock: 5, moves: [] };
+
 const NO_TOTALS = { total_cents: 0, paid_cents: 0, open_cents: 0, marks: 0, guests: 0, open_guests: 0 };
 
 /** Die Antwort der Verwaltung in fester Form - fehlt etwas, ist es leer statt kaputt. */
@@ -113,6 +124,11 @@ export function normalizeAdminTally(data) {
     guests: Array.isArray(value.guests) ? value.guests : [],
     terminals: Array.isArray(value.terminals) ? value.terminals : [],
     totals: { ...NO_TOTALS, ...(value.totals && typeof value.totals === "object" ? value.totals : {}) },
+    // Bestand aus dem Dolibarr-Lager (#2655): Lager, ob mit Bestand gezählt wird (sonst warum), offene Buchungen.
+    stock: (() => {
+      const stock = value.stock && typeof value.stock === "object" ? value.stock : {};
+      return { ...NO_STOCK, ...stock, active: stock.active === true, moves: Array.isArray(stock.moves) ? stock.moves : [] };
+    })(),
   };
 }
 

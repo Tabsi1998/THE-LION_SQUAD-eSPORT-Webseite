@@ -115,11 +115,14 @@ def network_error_kind(exc: BaseException) -> str:
 
 
 class DolibarrError(Exception):
-    def __init__(self, kind: str, status: int | None = None, detail: dict | None = None):
+    def __init__(self, kind: str, status: int | None = None, detail: dict | None = None, *, server_detail: dict | None = None):
         self.kind = kind if kind in ERROR_TEXTS else "invalid_response"
         self.status = status
         # Was das Modul zum Fehler sagt (`error.message`, bei 400 auch `error.field`) - für Sätze mit Feldname.
         self.detail = detail if isinstance(detail, dict) else None
+        # Was Dolibarr bei einer 5xx-Antwort selbst dazu sagt (#2655: 503 „Error when create stock movement“). Eigenes Feld,
+        # damit sich ``detail`` für alle anderen (Rechnungen, Gutschriften) nicht ändert - nur für den Aufrufer, nie ins Log.
+        self.server_detail = server_detail if isinstance(server_detail, dict) else None
         super().__init__(self.text)
 
     @property
@@ -277,7 +280,7 @@ class DolibarrClient:
         url = f"{self.base_url}/api/index.php{path}"
         headers = {"DOLAPIKEY": key or self._key, "Accept": "application/json"}
         attempts = (len(RETRY_PAUSES) if retries is None else retries) + 1
-        last_kind, last_status = "unavailable", None
+        last_kind, last_status, last_detail = "unavailable", None, None
         for attempt in range(attempts):
             try:
                 async with httpx.AsyncClient(timeout=timeout or TIMEOUT_SECONDS, follow_redirects=False, transport=_transport) as cli:
@@ -303,11 +306,13 @@ class DolibarrClient:
                     raise DolibarrError("redirect", response.status_code)
                 logger.warning("[dolibarr] %s antwortet mit %s", path, response.status_code)
                 last_kind, last_status = "unavailable", response.status_code
+                # Was Dolibarr selbst dazu sagt (#2655: 503 „Error when create stock movement“) - nur für den Aufrufer, nie ins Log.
+                last_detail = _error_detail(response)
                 if response.status_code not in RETRY_STATUS:
                     break
             if attempt < attempts - 1:
                 await asyncio.sleep(RETRY_PAUSES[min(attempt, len(RETRY_PAUSES) - 1)])
-        raise DolibarrError(last_kind, last_status)
+        raise DolibarrError(last_kind, last_status, server_detail=last_detail if last_status else None)
 
     # ------------------------------------------------ Kern-API: Geschäftspartner, Rechnungen (#316, #317)
     # Dolibarrs eigene REST-API (Module „Drittparteien“, „Rechnungen“, „Mitglieder“, „Produkte“).
@@ -544,6 +549,73 @@ class DolibarrClient:
     async def validate_invoice(self, invoice_id: int) -> dict:
         data = await self._send("POST", f"/invoices/{int(invoice_id)}/validate", {"idwarehouse": 0, "notrigger": 0})
         return data if isinstance(data, dict) else {}
+
+    # ------------------------------------------------ Lager (#2655): Bestand der Getränke-Strichliste
+    # Lesen braucht „Warenlager und Lagerbestände einsehen“ (dazu „Produkte/Leistungen einsehen“), Buchen über die
+    # Schnittstelle „Warenlager erstellen/bearbeiten“ (``POST /stockmovements`` prüft ``stock->creer``, nicht das Recht für
+    # Lagerbewegungen). Geschrieben wird nur eine Lagerbewegung je Strich bzw. Rücknahme - mit dem Schreib-Schlüssel, ohne
+    # Wiederholung; wer erneut sendet, sieht vorher über den Code nach.
+
+    async def warehouses(self) -> list[dict]:
+        """Alle Lager, nach Namen. Ohne Recht 403 (``forbidden``), Dolibarr antwortet 404 auf eine leere Liste."""
+        rows = await self._rows("/warehouses", {"sortfield": "t.ref", "sortorder": "ASC", "limit": 100})
+        if rows is None:
+            raise DolibarrError("forbidden", 403)
+        return rows
+
+    async def product_stock(self, product_id: int, warehouse_id: int) -> float:
+        """Der Lagerstand eines Produkts in einem Lager (``real``). Dolibarr löscht die Lagerzeile, sobald der Stand 0 ist
+        (``MouvementStock::_create``); dann antworten Versionen bis 19 mit 404 „No stock found“, ab 20 mit
+        ``{"stock_warehouses": []}`` - beides ist 0. Ein 404 ohne Fehlertext von Dolibarr (Proxy, falsche Adresse) ist
+        **kein** Bestand 0, sondern bleibt ``not_found``; ebenso ein unbekanntes Produkt („Product not found“)."""
+        try:
+            data = await self._get(f"/products/{int(product_id)}/stock", {"selected_warehouse_id": int(warehouse_id)})
+        except DolibarrError as exc:
+            message = str((exc.detail or {}).get("message") or "").lower()
+            if exc.kind == "not_found" and exc.detail is not None and "product" not in message:
+                return 0.0
+            raise
+        rows = data.get("stock_warehouses") if isinstance(data, dict) else None
+        if rows == []:
+            # PHP schreibt ein leeres Feld als Liste: keine Lagerzeile in diesem Lager.
+            return 0.0
+        if not isinstance(rows, dict):
+            raise DolibarrError("invalid_response", 200)
+        row = rows.get(str(int(warehouse_id)))
+        if not isinstance(row, dict):
+            return 0.0
+        try:
+            return float(row.get("real") or 0)
+        except (TypeError, ValueError) as exc:
+            raise DolibarrError("invalid_response", 200) from exc
+
+    async def stock_movements_by_code(self, code: str) -> list[dict]:
+        """Gibt es die Lagerbewegung mit diesem Code schon? Der Schutz vor Doppelbuchungen nach einer verlorenen Antwort.
+
+        „Nicht da“ heißt nur: eine leere Liste (Dolibarr ab 20) oder 404 **mit** Dolibarr-Fehlertext (bis 19, „No stock
+        movement found“) - wie ``_draft_is_gone`` bei den Rechnungen. Alles Unklare (404 ohne Fehlertext, keine Liste, Zeilen
+        ohne oder mit fremdem Code - der Filter wurde dann nicht angewandt) ist ``invalid_response``/``not_found``: der
+        Aufrufer bucht dann nie ein zweites Mal."""
+        clean = re.sub(r"[^A-Za-z0-9_-]", "", str(code or ""))
+        if not clean:
+            raise DolibarrError("invalid_response")
+        try:
+            data = await self._get("/stockmovements", {"sqlfilters": f"(t.inventorycode:=:'{clean}')", "limit": 5})
+        except DolibarrError as exc:
+            if exc.kind == "not_found" and exc.detail is not None:
+                return []
+            raise
+        if not isinstance(data, list):
+            raise DolibarrError("invalid_response", 200)
+        if any(not isinstance(row, dict) or str(row.get("inventorycode") or "").casefold() != clean.casefold() for row in data):
+            raise DolibarrError("invalid_response", 200)
+        return data
+
+    async def create_stock_movement(self, *, product_id: int, warehouse_id: int, qty: int, code: str, label: str) -> int:
+        """Eine Lagerbewegung buchen: ``qty`` −1 nimmt ab, +1 legt zurück. Der Code macht sie wiederfindbar."""
+        payload = {"product_id": int(product_id), "warehouse_id": int(warehouse_id), "qty": int(qty),
+                   "movementcode": re.sub(r"[^A-Za-z0-9_-]", "", str(code or ""))[:120], "movementlabel": str(label or "")[:120]}
+        return _as_id(await self._send("POST", "/stockmovements", payload))
 
     # ------------------------------------------------ feste Lesewege
     async def status(self) -> dict:

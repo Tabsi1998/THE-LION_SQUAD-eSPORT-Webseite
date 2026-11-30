@@ -5,6 +5,7 @@ Kassier. Ein Entwurfs-Beleg bekommt keine Gutschrift (löschen statt gutschreibe
 import pathlib
 import sys
 
+import httpx
 import pytest
 import pytest_asyncio
 
@@ -175,3 +176,26 @@ async def test_failure_is_named_in_the_case_and_retried_at_most_three_times(flow
     assert order["credit_note_attempts"] == 3 and "credit_note_due_at" not in order and "credit_note_id" not in order
     [case] = await billing_cases.cases_for_order(flow.db, order["id"])
     assert case["detail"]["credit_note"].startswith("Gutschrift-Entwurf nicht angelegt:") and case["detail"]["credit_note"].endswith("bitte von Hand in Dolibarr anlegen.")
+
+
+@pytest.mark.asyncio
+async def test_a_server_error_text_from_dolibarr_stays_out_of_the_case(flow, fake, monkeypatch):
+    """#2655 (Review): Der Text einer 5xx-Antwort von Dolibarr kommt nie in den Prüffall - wie vor dem Lager-Umbau steht dort
+    der feste Satz zur Fehlerart."""
+    await connect(flow, **CONFIRMED)
+    kassier = await person(flow, "kassier", role="club_admin")
+    event, paula, booked, order = await invoiced_booking(flow, fake, kassier)
+    await switch(flow, kassier, True)
+    await cancel(flow, paula, event)
+    handle = fake.transport()
+
+    def refusing(request):
+        if request.method == "POST" and request.url.path.endswith("/invoices"):
+            return httpx.Response(500, json={"error": {"code": 500, "message": "Error when create invoice: SQL llx_facture geheim"}})
+        return handle.handle_request(request)
+
+    monkeypatch.setattr(dolibarr_client, "_transport", httpx.MockTransport(refusing))
+    await billing_orders.sync_due()
+    [case] = await billing_cases.cases_for_order(flow.db, order["id"])
+    text = case["detail"]["credit_note"]
+    assert "geheim" not in text and text == f"Gutschrift-Entwurf nicht angelegt: {dolibarr_client.ERROR_TEXTS['unavailable']}"

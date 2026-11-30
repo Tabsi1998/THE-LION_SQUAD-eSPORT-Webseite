@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from "react";
-import { ChevronDown, ChevronUp, Copy, Download, ImageOff, ImageUp, Lock, LockOpen, MonitorSmartphone, Plus, RefreshCw, Trash2, TriangleAlert, Undo2 } from "lucide-react";
+import { Boxes, ChevronDown, ChevronUp, Copy, Download, ImageOff, ImageUp, Lock, LockOpen, MonitorSmartphone, Plus, RefreshCw, RotateCw, Trash2, TriangleAlert, Undo2 } from "lucide-react";
 import { toast } from "sonner";
 import { api } from "@/lib/api";
 import { useConfirm, usePrompt } from "@/components/tls/ConfirmDialog";
@@ -24,6 +24,8 @@ function reasonCheck(value) {
 /** Bild eines Getränks in der Verwaltung (#2634) und klein bei den Strichen (auch in der Kasse). */
 const ADMIN_DRINK_IMAGE = 44;
 const MARK_IMAGE = 28;
+// Fehlt in Dolibarr nur ein Recht, werden die Striche trotzdem vorgemerkt - „Erneut senden“ holt sie nach (#2655).
+const RIGHT_MISSING = ["read_forbidden", "write_forbidden"];
 const IMAGE_ACCEPT = "image/png,image/webp";
 // Die Vorgabe für die Bilder (Handbuch 3.14) - dieselbe in Dolibarr und beim Hochladen.
 const IMAGE_RULE = "Bild: PNG oder WebP mit durchsichtigem Hintergrund, quadratisch 512 × 512 px, höchstens 1 MB.";
@@ -104,6 +106,126 @@ function DrinkRow({ drink, onChange, onRemove, onRefresh, onImage, busy }) {
         </div>
       ) : null}
     </li>
+  );
+}
+
+/** Eine Zeile Bestand je Getränk (#2655) - genau, wie die Verwaltung ihn braucht. */
+function stockLine(stock) {
+  const parts = [stock.available === null || stock.available === undefined ? "noch nicht gelesen" : `verfügbar ${String(stock.available).replace("-", "−")}`];
+  if (stock.qty !== null && stock.qty !== undefined) parts.push(`${stock.qty} in Dolibarr`);
+  if (stock.pending) parts.push(`${stock.pending} offen`);
+  if (stock.failed) parts.push(`${stock.failed} fehlgeschlagen`);
+  return parts.join(" · ");
+}
+
+/** Bestand aus dem Dolibarr-Lager (#2655): Lager wählen (Turnierleitung), Stand je Getränk, offene und fehlgeschlagene
+ *  Buchungen mit „Erneut senden“ (auch die Kasse). Ohne Lager oder Recht der Grund - die Strichliste zählt dann wie bisher. */
+function StockSection({ base, tally, busy, run }) {
+  const { stock } = tally;
+  const canManage = tally.can_manage;
+  const [picker, setPicker] = useState(null);
+  const tracked = tally.drinks.filter((drink) => drink.stock);
+  const openPicker = async () => {
+    setPicker({ loading: true, warehouses: [] });
+    try {
+      const { data } = await api.get(`${base}/warehouses`);
+      setPicker({ loading: false, available: data?.available === true, reason_text: data?.reason_text || "", warehouses: Array.isArray(data?.warehouses) ? data.warehouses : [] });
+    } catch (err) {
+      setPicker({ loading: false, available: false, reason_text: tallyError(err, "Die Lager aus Dolibarr ließen sich nicht lesen."), warehouses: [] });
+    }
+  };
+  const choose = async (value) => {
+    const warehouseId = value ? Number(value) : null;
+    const done = await run(() => api.put(`${base}/warehouse`, { warehouse_id: warehouseId }), warehouseId ? "Lager gewählt – der Bestand ist gelesen." : "Ohne Bestand – die Strichliste zählt wie bisher.");
+    if (done) setPicker(null);
+  };
+  return (
+    <section className="space-y-3" data-testid="tally-admin-stock">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <h4 className="tls-type-card inline-flex items-center gap-2"><Boxes className="w-4 h-4 text-event" aria-hidden="true" /> Bestand aus dem Dolibarr-Lager</h4>
+        <div className="flex flex-wrap gap-2">
+          {stock.warehouse_id ? (
+            <button type="button" onClick={() => run(() => api.post(`${base}/stock/refresh`), "Bestand neu gelesen.")} disabled={busy}
+              className="tls-btn tls-btn--quiet min-h-11 inline-flex items-center gap-2 px-3 rounded-sm tls-type-label disabled:opacity-40" data-testid="tally-admin-stock-refresh">
+              <RefreshCw className="w-3.5 h-3.5" aria-hidden="true" /> Bestand neu lesen
+            </button>
+          ) : null}
+          {canManage ? (
+            <button type="button" onClick={openPicker} disabled={busy}
+              className="tls-btn tls-btn--quiet min-h-11 px-3 rounded-sm tls-type-label disabled:opacity-40" data-testid="tally-admin-stock-pick">
+              {stock.warehouse_id ? "Lager ändern" : "Lager wählen"}
+            </button>
+          ) : null}
+        </div>
+      </div>
+      {stock.active ? (
+        <p className="tls-type-small text-white/85" data-testid="tally-admin-stock-state">
+          Lager „{stock.warehouse_label}“ · jeder Strich bucht −1, Zurücknehmen +1{stock.read_at ? ` · gelesen ${formatWhen(stock.read_at)}` : ""}.
+          {" "}Terminal und Handy zeigen ab {stock.low_stock} Stück „Nur noch X“, bei 0 „Ausverkauft“ – du trägst trotzdem nach.
+        </p>
+      ) : stock.reason === "no_warehouse" ? (
+        <p className="tls-type-small text-white/60" data-testid="tally-admin-stock-reason">
+          {stock.reason_text || "Kein Lager gewählt – die Strichliste zählt ohne Bestand."} Mit Lager bucht jeder Strich eine Lagerbewegung in Dolibarr.
+        </p>
+      ) : (
+        <p className="flex items-start gap-2 border border-warn/40 bg-warn/10 rounded-sm px-3 py-2 tls-type-small text-warn" data-testid="tally-admin-stock-reason">
+          <TriangleAlert className="w-4 h-4 shrink-0 mt-0.5" aria-hidden="true" />
+          <span>{stock.warehouse_label ? `Lager „${stock.warehouse_label}“: ` : ""}{stock.reason_text}</span>
+        </p>
+      )}
+      {picker ? (
+        <div className="border border-white/10 rounded-sm p-3 space-y-2" data-testid="tally-admin-stock-picker">
+          {picker.loading ? <p className="tls-type-small text-white/60">Lade die Lager aus Dolibarr …</p> : picker.available ? (
+            <label className="block max-w-md"><span className={labelClass}>Lager in Dolibarr</span>
+              <select value={stock.warehouse_id || ""} onChange={(ev) => choose(ev.target.value)} disabled={busy} className={input} data-testid="tally-admin-warehouse">
+                <option value="">– ohne Bestand –</option>
+                {picker.warehouses.map((row) => <option key={row.id} value={row.id}>{row.label}{row.place ? ` · ${row.place}` : ""}</option>)}
+              </select>
+            </label>
+          ) : <p className="tls-type-small text-warn" data-testid="tally-admin-warehouse-off">{picker.reason_text}</p>}
+          <p className="tls-type-small text-quiet">Der Website-Benutzer in Dolibarr braucht im Modul Lager „Warenlager und Lagerbestände einsehen“ und „Warenlager erstellen/bearbeiten“. Bestand haben nur Getränke aus Dolibarr – eigene Einträge zählen ohne.</p>
+        </div>
+      ) : null}
+      {tracked.length ? (
+        <ul className="divide-y divide-white/10 border border-white/10 rounded-sm">
+          {tracked.map((drink) => (
+            <li key={drink.id} className="flex flex-wrap items-center justify-between gap-2 px-3 py-2" data-testid={`tally-admin-stock-drink-${drink.id}`}>
+              <span className="min-w-0 flex items-center gap-3">
+                <DrinkImage src={drink.image_url} size={MARK_IMAGE} />
+                <span className="tls-type-small text-white/85 break-words">{drink.name}</span>
+              </span>
+              <span className={`tls-type-small tabular-nums ${drink.stock.available !== null && drink.stock.available <= 0 ? "text-warn" : "text-white/70"}`}>{stockLine(drink.stock)}</span>
+            </li>
+          ))}
+        </ul>
+      ) : null}
+      {stock.pending || stock.failed ? (
+        <div className="space-y-2">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <p className="tls-type-small text-white/85" data-testid="tally-admin-stock-counts">
+              {stock.pending} {stock.pending === 1 ? "Buchung" : "Buchungen"} offen · {stock.failed} fehlgeschlagen
+            </p>
+            {stock.failed ? (
+              <button type="button" onClick={() => run(() => api.post(`${base}/stock/resend`), "Erneut gesendet.")} disabled={busy || (!stock.active && !RIGHT_MISSING.includes(stock.reason))}
+                className="tls-btn tls-btn--quiet min-h-11 inline-flex items-center gap-2 px-3 rounded-sm tls-type-label disabled:opacity-40" data-testid="tally-admin-stock-resend">
+                <RotateCw className="w-3.5 h-3.5" aria-hidden="true" /> Fehlgeschlagene erneut senden
+              </button>
+            ) : null}
+          </div>
+          <ul className="divide-y divide-white/10 border border-white/10 rounded-sm" data-testid="tally-admin-stock-moves">
+            {stock.moves.map((move) => (
+              <li key={move.id} className="px-3 py-2">
+                <div className="tls-type-small text-white/85 break-words">
+                  {move.drink_name} · {move.direction_label} · <span className={move.state === "failed" ? "text-warn" : "text-white/70"}>{move.state_label}</span>
+                  {" · "}{formatWhen(move.created_at)}
+                </div>
+                {move.error_text ? <div className="tls-type-small text-quiet break-words">{move.error_text}</div> : null}
+              </li>
+            ))}
+          </ul>
+        </div>
+      ) : null}
+    </section>
   );
 }
 
@@ -462,6 +584,9 @@ export function EventTallyPanel({ eventId, showEvent = false }) {
             ) : null}
           </section>
           ) : null}
+
+          {/* Bestand aus dem Dolibarr-Lager (#2655) - Verwaltung und Kasse. */}
+          <StockSection base={base} tally={tally} busy={busy} run={run} />
 
           {/* Terminals */}
           {canManage ? (

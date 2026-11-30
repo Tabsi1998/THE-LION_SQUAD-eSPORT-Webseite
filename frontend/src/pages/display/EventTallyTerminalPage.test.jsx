@@ -166,3 +166,28 @@ test("Getränke als große Kacheln mit ihrem Bild der Website; ohne Bild das Gla
   fireEvent.click(screen.getByTestId("tally-terminal-drink-d1"));
   expect(await screen.findByTestId("tally-terminal-confirm-image")).toBeInTheDocument();
 });
+
+test("Bestand (#2655): ab 5 „Nur noch X“, bei 0 der Stempel „Ausverkauft“ und die Kachel ist nicht tippbar; ohne Bestand nichts davon", async () => {
+  const drinks = [
+    { id: "d1", name: "Bier", price_cents: 350, sold_out: false, stock_left: 3 },
+    { id: "d2", name: "Cola", price_cents: 200, sold_out: true, stock_left: 0 },
+    { id: "d3", name: "Spritzer", price_cents: 250, sold_out: false, stock_left: null },
+    { id: "d4", name: "Wasser", price_cents: 0 },
+  ];
+  apiMock.get.mockImplementation((url) => Promise.resolve({ data: url.includes("/guests/") ? { last_mark: null } : { ...VIEW, drinks } }));
+  show();
+  fireEvent.click(await screen.findByTestId("tally-terminal-guest-user:u1"));
+  expect(await screen.findByTestId("tally-terminal-drink-left-d1")).toHaveTextContent("Nur noch 3");
+  const stamp = screen.getByTestId("tally-terminal-drink-stamp-d2");
+  expect(stamp).toHaveTextContent("Ausverkauft");
+  const soldOut = screen.getByTestId("tally-terminal-drink-d2");
+  expect(soldOut).toBeDisabled();
+  expect(soldOut).toHaveAttribute("data-sold-out", "true");
+  expect(soldOut).toHaveAccessibleName(/Cola.*ausverkauft/i);
+  fireEvent.click(soldOut);
+  expect(apiMock.post).not.toHaveBeenCalled();
+  expect(screen.queryByTestId("tally-terminal-drink-left-d3")).toBeNull();
+  expect(screen.queryByTestId("tally-terminal-drink-left-d4")).toBeNull();
+  expect(screen.queryByTestId("tally-terminal-drink-stamp-d4")).toBeNull();
+  expect(screen.getByTestId("tally-terminal-drink-d4")).not.toBeDisabled();
+});

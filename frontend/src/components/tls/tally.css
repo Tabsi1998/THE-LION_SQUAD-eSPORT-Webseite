@@ -68,6 +68,78 @@
   }
 }
 
+/* Bestand (#2655): „Nur noch X“ ruhig in Warnfarbe; bei 0 ein schräger Stempel quer über der Kachel. Die Kachel bleibt
+   lesbar, aber gedämpft und grau - sie nimmt keinen Tipp. Detail-Runde: der Stempel fällt einmal kurz auf (etwas zu groß,
+   leicht unter die Endgröße, dann ruhig) und hinterlässt einen Tintenring, der verblasst. Nur beim Erscheinen, nur
+   transform und opacity; mit „Bewegung reduzieren“ steht er einfach da. */
+.tally-left {
+  display: inline-block;
+  color: var(--tls-warn);
+  font-variant-numeric: tabular-nums;
+}
+.tally-tile--sold-out {
+  cursor: not-allowed;
+}
+.tally-tile--sold-out:disabled {
+  opacity: 1;
+}
+.tally-tile--sold-out > :not(.tally-stamp) {
+  opacity: 0.42;
+}
+.tally-tile--sold-out .tally-drink-img__pic {
+  filter: grayscale(1) drop-shadow(0 2px 5px rgb(0 0 0 / 0.5));
+}
+.tally-stamp {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  pointer-events: none;
+}
+.tally-stamp__label {
+  position: relative;
+  display: inline-block;
+  padding: 0.3em 0.75em 0.25em;
+  border: 3px solid rgb(var(--tls-warn-rgb) / 0.92);
+  border-radius: 6px;
+  /* Ein dunkler, halb durchsichtiger Grund - der Stempel ist auf jedem Bild lesbar. */
+  background: rgb(8 10 14 / 0.72);
+  box-shadow: inset 0 0 0 2px rgb(var(--tls-warn-rgb) / 0.28), 0 6px 18px rgb(0 0 0 / 0.45);
+  color: var(--tls-warn);
+  font-weight: 800;
+  letter-spacing: 0.12em;
+  line-height: 1;
+  text-transform: uppercase;
+  white-space: nowrap;
+  --tally-stamp-turn: -12deg;
+  transform: rotate(var(--tally-stamp-turn));
+  animation: tally-stamp var(--tls-motion-mid) var(--tls-ease) both;
+}
+.tally-stamp--lg .tally-stamp__label {
+  font-size: clamp(1.05rem, 2.2vw, 1.45rem);
+}
+/* Am Handy ist die Kachel eine Zeile: der Stempel liegt über dem Preis, der Name bleibt lesbar. */
+.tally-stamp--sm {
+  justify-content: flex-end;
+  padding-right: 0.75rem;
+}
+.tally-stamp--sm .tally-stamp__label {
+  font-size: 0.78rem;
+  border-width: 2px;
+  --tally-stamp-turn: -8deg;
+}
+/* Der Tintenring beim Aufsetzen: einmal kurz, dann weg. */
+.tally-stamp__label::after {
+  content: "";
+  position: absolute;
+  inset: -4px;
+  border-radius: 8px;
+  border: 2px solid rgb(var(--tls-warn-rgb) / 0.55);
+  opacity: 0;
+  animation: tally-stamp-ink var(--tls-motion-slow) var(--tls-ease) var(--tls-motion-mid) both;
+}
+
 /* Am Handy: der Knopf des eben gesetzten Strichs leuchtet einmal auf, die Summe hebt sich kurz. */
 .tally-flash {
   position: relative;
@@ -151,6 +223,15 @@
   from { transform: scaleX(1); }
   to { transform: scaleX(0); }
 }
+@keyframes tally-stamp {
+  0% { opacity: 0; transform: rotate(var(--tally-stamp-turn)) scale(1.32); }
+  65% { opacity: 1; transform: rotate(var(--tally-stamp-turn)) scale(0.96); }
+  100% { opacity: 1; transform: rotate(var(--tally-stamp-turn)) scale(1); }
+}
+@keyframes tally-stamp-ink {
+  0% { opacity: 0.8; transform: scale(1); }
+  100% { opacity: 0; transform: scale(1.12); }
+}
 @keyframes tally-fade {
   from { opacity: 0; transform: scale(0.96); }
   to { opacity: 1; transform: none; }
@@ -169,7 +250,9 @@
   .tally-check__ring,
   .tally-stagger > *,
   .tally-countdown,
-  .tally-drink-img__pic {
+  .tally-drink-img__pic,
+  .tally-stamp__label,
+  .tally-stamp__label::after {
     animation: none;
   }
   .tally-drink-img__pic,

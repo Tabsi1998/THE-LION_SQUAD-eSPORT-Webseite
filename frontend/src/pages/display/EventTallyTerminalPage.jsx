@@ -6,8 +6,9 @@ import { DrinkImage } from "@/components/tls/DrinkImage";
 import { StatusChip } from "@/components/tls/StatusChip";
 import { formatClock } from "@/lib/datetime";
 import {
-  TERMINAL_CONFIRM_MS, TERMINAL_REFRESH_MS, TERMINAL_SEARCH_FROM, euro, filterGuests, forgetTaps, listChip, tallyError, tapFor,
+  TERMINAL_CONFIRM_MS, TERMINAL_REFRESH_MS, TERMINAL_SEARCH_FROM, euro, filterGuests, forgetTaps, listChip, stockHint, tallyError, tapFor,
 } from "@/lib/eventTally";
+import { SoldOutStamp, StockLeft } from "@/components/tls/TallyStock";
 import "@/components/tls/tally.css";
 
 // Terminal der Getränke-Strichliste (#2616): ein Tablet im Vereinsheim, Ansicht wie TV/Kiosk. Name antippen, Getränk
@@ -16,6 +17,8 @@ import "@/components/tls/tally.css";
 // eigene Striche zwei Minuten lang zurücknehmen. Summen anderer stehen nie da - nur gleich nach dem Setzen kurz die
 // Summe der Person, für die getippt wurde. Die Namen tragen eine Kennung je Anmeldung, nie das Konto.
 // Getränke zeigen ihr Bild (#2634) als große Kachel - das Bild liegt auf der Website, nie in Dolibarr.
+// Mit Bestand aus dem Dolibarr-Lager (#2655): ab 5 Stück „Nur noch X“, bei 0 ein schräger Stempel „Ausverkauft“ quer über
+// der Kachel, die dann nicht tippbar ist. Lädt das Terminal nach einem abgelehnten Tipp neu, steht der Stempel sofort da.
 
 /** So groß steht das Bild eines Getränks in der Kachel (Pixel) - am Tablet aus einem Meter gut zu erkennen. */
 const TERMINAL_DRINK_IMAGE = 120;
@@ -119,7 +122,7 @@ export default function EventTallyTerminalPage() {
   };
 
   const pickDrink = async (drink) => {
-    if (busy || !guest) return;
+    if (busy || !guest || stockHint(drink).soldOut) return;
     const slot = `${guest.key}|${drink.id}`;
     const tapId = tapFor(pending.current, slot);
     setBusy(true);
@@ -231,20 +234,27 @@ export default function EventTallyTerminalPage() {
         <p className="mb-4 tls-type-card text-white/70">Was darf es sein?</p>
         {view.drinks?.length ? (
           <ul className="grid gap-4 grid-cols-2 md:grid-cols-3 xl:grid-cols-4" aria-label="Getränke">
-            {view.drinks.map((drink) => (
-              <li key={drink.id}>
-                {/* Große Kachel mit dem Bild des Getränks (#2634) - ohne Bild das Glas-Symbol in derselben Mulde. */}
-                <button type="button" onClick={() => pickDrink(drink)} disabled={busy}
-                  className="tally-press tally-tile w-full h-full min-h-32 rounded-sm p-4 flex flex-col items-center justify-between gap-3 text-center disabled:opacity-40"
-                  data-testid={`tally-terminal-drink-${drink.id}`}>
-                  <DrinkImage src={drink.image_url} size={TERMINAL_DRINK_IMAGE} priority testId={`tally-terminal-drink-image-${drink.id}`} />
-                  <span className="flex flex-col items-center gap-1 min-w-0 w-full">
-                    <span className="tls-type-card text-white break-words">{drink.name}</span>
-                    <span className="tls-type-card tls-type-num text-white/70">{euro(drink.price_cents)}</span>
-                  </span>
-                </button>
-              </li>
-            ))}
+            {view.drinks.map((drink) => {
+              // Bestand (#2655): ab 5 „Nur noch X“, bei 0 der Stempel - dann ist die Kachel nicht tippbar.
+              const stock = stockHint(drink);
+              return (
+                <li key={drink.id}>
+                  {/* Große Kachel mit dem Bild des Getränks (#2634) - ohne Bild das Glas-Symbol in derselben Mulde. */}
+                  <button type="button" onClick={() => pickDrink(drink)} disabled={busy || stock.soldOut}
+                    className={`tally-press tally-tile relative overflow-hidden w-full h-full min-h-32 rounded-sm p-4 flex flex-col items-center justify-between gap-3 text-center${stock.soldOut ? " tally-tile--sold-out" : " disabled:opacity-40"}`}
+                    aria-label={stock.soldOut ? `${drink.name}, ${euro(drink.price_cents)} – ausverkauft` : undefined}
+                    data-sold-out={stock.soldOut ? "true" : undefined} data-testid={`tally-terminal-drink-${drink.id}`}>
+                    <DrinkImage src={drink.image_url} size={TERMINAL_DRINK_IMAGE} priority testId={`tally-terminal-drink-image-${drink.id}`} />
+                    <span className="flex flex-col items-center gap-1 min-w-0 w-full">
+                      <span className="tls-type-card text-white break-words">{drink.name}</span>
+                      <span className="tls-type-card tls-type-num text-white/70">{euro(drink.price_cents)}</span>
+                      <StockLeft hint={stock} className="tls-type-label" testId={`tally-terminal-drink-left-${drink.id}`} />
+                    </span>
+                    {stock.soldOut ? <SoldOutStamp size="lg" testId={`tally-terminal-drink-stamp-${drink.id}`} /> : null}
+                  </button>
+                </li>
+              );
+            })}
           </ul>
         ) : <p className="tls-type-card text-white/60">Noch keine Getränke auf der Liste.</p>}
         {lastMark ? (
