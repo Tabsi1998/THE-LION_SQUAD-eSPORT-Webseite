@@ -12,7 +12,7 @@ from dataclasses import dataclass, field
 from datetime import datetime
 from typing import Callable
 
-from services import league_late, league_rule_facts as facts, map_pools
+from services import league_late, league_participants, league_rule_facts as facts, map_pools
 from services.league_presets import PRESETS
 from services.markdown_text import plain as plain_text, text_cell
 from services.matchday_schedule import LOCAL_TZ
@@ -55,7 +55,8 @@ async def context(db, league: dict, season: dict | None) -> Context:
         ctx.format = facts.format_data(season, ctx.divisions)
         ctx.table = facts.table_data(season, ctx.divisions)
         ctx.schedule = facts.schedule_data(season)
-        ctx.eligibility = facts.eligibility_data(season, ctx.id_fields, platform=await facts.platform_data(db, season))
+        ctx.eligibility = facts.eligibility_data(season, ctx.id_fields, platform=await facts.platform_data(db, season),
+                                                 solo=league_participants.is_solo(league))
         ctx.veto = facts.veto_data(season, game, ctx.divisions)
     return ctx
 

@@ -24,7 +24,7 @@ from routes.match_routes import (
     _find_match_any,
     _serialized_match_write,
 )
-from services import league_procedures, match_flow
+from services import league_participants, league_procedures, league_roster, match_flow
 from services.league_permissions import ANY, require_league, require_no_conflict
 from services.tournament_permissions import has_match_result_permission
 
@@ -89,8 +89,10 @@ async def get_checkin_rules(season_id: str, _me: dict = Depends(require_any_capa
     db = get_db()
     season = await _season(db, season_id)
     rules = _stored_rules(season)
+    # Solo-Liga (#1629, P3): die Verwaltung sperrt „mindestens anwesend“ auf 1 - Team-Seasons antworten wie bisher.
+    solo = {"participant_kind": league_participants.SOLO} if await league_roster.season_is_solo(db, season) else {}
     return {"checkin_rules": rules, "active": rules is not None, "defaults": match_flow.defaults_for_season(season),
-            "staffeln": await db.tournaments.count_documents({"league_context.season_id": season_id})}
+            "staffeln": await db.tournaments.count_documents({"league_context.season_id": season_id}), **solo}
 
 
 @admin_router.put("/seasons/{season_id}/checkin-rules")
@@ -101,6 +103,9 @@ async def put_checkin_rules(season_id: str, body: CheckinRulesBody, me: dict = D
         rules = match_flow.normalize({**match_flow.defaults_for_season(season), **body.model_dump(exclude_none=True)})
     except match_flow.FlowProblem as problem:
         _raise(problem)
+    if rules["min_present"] != 1 and await league_roster.season_is_solo(db, season):
+        # Solo-Liga (#1629, P3, S8): Die Person checkt selbst ein - eine andere Mindestzahl gibt es dort nicht.
+        raise HTTPException(status_code=422, detail=league_participants.CHECKIN_SIZE_SOLO)
     before = season.get("checkin_rules")
     now = now_utc().isoformat()
     if before != rules:

@@ -139,9 +139,11 @@ function OwnCheckin({ block, matchId, busy, run, onChanged, onAskLead }) {
   if (!own || !["waiting", "open", "closed", "no_time"].includes(block.state)) return null;
   const toggle = (id) => setSelected((current) => (current.includes(id) ? current.filter((item) => item !== id) : [...current, id]));
   const minimum = Number(block.min_present || 1);
-  const enough = selected.length >= minimum;
+  // Solo-Liga (#1629, P3): Die Person checkt sich selbst ein - keine Liste, der Server trägt sie ein und prüft sie wie jeden Spieler.
+  const solo = Boolean(block.auto_present);
+  const enough = solo || selected.length >= minimum;
   const submit = () => run(async () => {
-    const { data } = await api.post(`/matches/${matchId}/checkin`, { present: selected });
+    const { data } = await api.post(`/matches/${matchId}/checkin`, { present: solo ? [] : selected });
     toast.success(data?.ready ? "Eingecheckt – beide Seiten sind da, ihr könnt starten." : own.checked_in ? "Anwesende aktualisiert." : "Eingecheckt – jetzt fehlt noch die Gegenseite.");
     await onChanged();
   }, "Einchecken hat nicht geklappt.");
@@ -161,12 +163,14 @@ function OwnCheckin({ block, matchId, busy, run, onChanged, onAskLead }) {
   ) : null;
   return (
     <div className="mt-5 rounded-sm border border-[#29B6E8]/30 bg-[#0A0A0A] p-4" data-testid="checkin-own">
-      <h3 className="tls-type-label text-[#29B6E8]">{own.checked_in ? "Eure Anwesenden" : "Wer ist da?"}</h3>
-      <p className="mt-1 tls-type-small text-white/60">Nur Spieler aus eurem Kader, nur wer spielen darf – wer nicht wählbar ist, steht grau mit Grund da.</p>
+      <h3 className="tls-type-label text-[#29B6E8]">{solo ? (own.checked_in ? "Du bist eingecheckt" : "Bist du da?") : own.checked_in ? "Eure Anwesenden" : "Wer ist da?"}</h3>
+      <p className="mt-1 tls-type-small text-white/60" data-testid={solo ? "checkin-solo-note" : undefined}>
+        {solo ? "Du spielst für dich selbst – ein Tipp reicht, eine Liste gibt es hier nicht." : "Nur Spieler aus eurem Kader, nur wer spielen darf – wer nicht wählbar ist, steht grau mit Grund da."}
+      </p>
       {hintBox}
       {rosterHint ? <p className="mt-3 rounded-sm border border-warn/40 bg-warn/10 px-3 py-2 tls-type-body text-white/80" data-testid="checkin-roster-hint">{rosterHint}</p> : null}
-      <RosterPicker roster={block.roster || []} selected={selected} onToggle={toggle} testId="checkin-roster" minimum={minimum} />
-      {block.can_checkin ? (
+      {solo ? null : <RosterPicker roster={block.roster || []} selected={selected} onToggle={toggle} testId="checkin-roster" minimum={minimum} />}
+      {block.can_checkin && !(solo && own.checked_in) ? (
         <button type="button" disabled={busy || !enough} onClick={submit} data-testid="checkin-submit"
           className="tls-btn tls-btn--primary mt-3 inline-flex min-h-11 items-center gap-2 rounded-sm px-4 py-2 tls-type-label disabled:opacity-50">
           <ClipboardCheck className="h-4 w-4" aria-hidden="true" /> {own.checked_in ? "Anwesende aktualisieren" : "Einchecken"}
@@ -229,17 +233,19 @@ function LeadEntry({ block, matchId, busy, run, onChanged }) {
   const roster = block.lead.rosters?.[sideId] || [];
   const side = (block.sides || []).find((row) => row.registration_id === sideId);
   const minimum = Number(block.min_present || 1);
+  // Solo-Liga (#1629, P3): Die Seite ist eine Person - die Leitung trägt sie ein, ohne anzuhaken.
+  const solo = Boolean(block.auto_present);
   const needsConflictReason = Boolean(block.lead.conflict?.override);
   const toggle = (id) => setSelected((current) => (current.includes(id) ? current.filter((item) => item !== id) : [...current, id]));
   const submit = async (event) => {
     event.preventDefault();
-    if (selected.length < minimum) return setProblem(`Bitte mindestens ${minimum} Anwesende anhaken.`);
+    if (!solo && selected.length < minimum) return setProblem(`Bitte mindestens ${minimum} Anwesende anhaken.`);
     if (reason.trim().length < REASON_MIN) return setProblem("Bitte einen Grund angeben (mindestens fünf Zeichen).");
     if (needsConflictReason && conflictReason.trim().length < REASON_MIN) return setProblem("Als Notausnahme braucht es einen Grund (mindestens fünf Zeichen).");
     setProblem("");
     return run(async () => {
       await api.post(`/matches/${matchId}/checkin`, {
-        present: selected, registration_id: sideId, reason: reason.trim(), ...(needsConflictReason ? { conflict_reason: conflictReason.trim() } : {}),
+        present: solo ? [] : selected, registration_id: sideId, reason: reason.trim(), ...(needsConflictReason ? { conflict_reason: conflictReason.trim() } : {}),
       });
       toast.success(`${side?.name || "Seite"} eingetragen.`);
       setReason("");
@@ -259,7 +265,7 @@ function LeadEntry({ block, matchId, busy, run, onChanged }) {
           </button>
         ))}
       </div>
-      <RosterPicker roster={roster} selected={selected} onToggle={toggle} testId="checkin-lead-roster" minimum={minimum} />
+      {solo ? null : <RosterPicker roster={roster} selected={selected} onToggle={toggle} testId="checkin-lead-roster" minimum={minimum} />}
       <div className="mt-3 grid gap-3 md:grid-cols-[minmax(0,1fr)_auto] md:items-end">
         <label className="block tls-type-small text-white/60">
           Grund (Pflicht)
@@ -339,7 +345,7 @@ export function CheckinPanel({ block, matchId, busy, run, onChanged, onAskLead, 
       <details className="mt-4 tls-type-small text-white/60" data-testid="checkin-rules">
         <summary className="cursor-pointer tls-hit text-white/70">So läuft der Check-in in dieser Season</summary>
         <ul className="mt-2 list-disc space-y-1 pl-5">
-          {rulesSentences(block.rules).map((sentence) => <li key={sentence}>{sentence}</li>)}
+          {rulesSentences(block.rules, { solo: Boolean(block.auto_present) }).map((sentence) => <li key={sentence}>{sentence}</li>)}
         </ul>
       </details>
     </section>

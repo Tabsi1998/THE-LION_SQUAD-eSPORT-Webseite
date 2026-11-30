@@ -307,7 +307,12 @@ async def own_match_tasks(db, user: dict, registrations: list[dict]) -> list[dic
     tournaments = {row["id"]: row for row in await db.tournaments.find(
         {"id": {"$in": tournament_ids}}, {"_id": 0}).to_list(len(tournament_ids) + 5)} if tournament_ids else {}
     now = datetime.now(timezone.utc)
+    from services.league_participants import is_solo_staffel
+
     for match in missing:
+        if is_solo_staffel(tournaments.get(match.get("tournament_id"))):
+            # Solo (#1629): Nachtragen gibt es dort nicht - fehlt eine Liste, durfte die Person nicht spielen; das klärt die Leitung.
+            continue
         deadline = amend_deadline_for(tournaments.get(match.get("tournament_id")), match)
         if deadline and deadline >= now:
             tasks.append(("lineup", match, deadline.isoformat()))

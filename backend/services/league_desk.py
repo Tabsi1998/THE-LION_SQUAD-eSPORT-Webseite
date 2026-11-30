@@ -92,7 +92,7 @@ def _item(kind: str, ref: str, *, title: str, text: str, url: str, action: str, 
 
 async def _staffeln(db, season_id: str) -> dict[str, dict]:
     rows = await db.tournaments.find({"league_context.season_id": season_id},
-                                     {"_id": 0, "id": 1, "title": 1, "slug": 1, "status": 1, "league_context": 1}).to_list(500)
+                                     {"_id": 0, "id": 1, "title": 1, "slug": 1, "status": 1, "league_context": 1, "team_mode": 1}).to_list(500)
     return {row["id"]: row for row in rows}
 
 
@@ -149,7 +149,9 @@ async def _overdue(db, me, season, staffeln) -> list[dict]:
 
 async def _lineups(db, me, season, staffeln) -> list[dict]:
     """Nr. 47: Die Frist zum Nachtragen ist um (``lineup_overdue_at``) und eine Seite fehlt noch - der Fall liegt bei der Leitung."""
-    ids = sorted(tid for tid, row in staffeln.items() if row.get("status") not in ("archived", "cancelled"))
+    # Solo-Staffeln (#1629) nicht: Dort gibt es nichts nachzutragen - die Leitung hat „Spieler nicht spielberechtigt“ schon gehört.
+    ids = sorted(tid for tid, row in staffeln.items()
+                 if row.get("status") not in ("archived", "cancelled") and not league_participants.is_solo_staffel(row))
     if not ids:
         return []
     matches = await db.matches_v2.find(

@@ -174,6 +174,43 @@ for (const [width, height] of [[390, 844], [1440, 900]]) {
     await shot(page, `season-ligen-solo-${width}`);
   });
 
+  test(`Solo-Season (${width} px): Spieler und Spiel-IDs je Staffel, ohne Stichtag, Transfers und Kader bearbeiten (P3)`, async ({ page }) => {
+    await page.setViewportSize({ width, height });
+    await mockServer(page);
+    const person = (id, name, extra = {}) => ({ id, name, state: "locked", ok: true, text: `${name.split(" ")[0]}#1000001`, profile_text: null,
+      changed: false, approvals: [], eligibility: { id, name, state: "locked", ok: true, reason: null, until: null, age: "met" }, ...extra });
+    const row = (registration, staffel, player) => ({ registration_id: registration, tournament_id: "t1", staffel_label: staffel, display_name: player.name,
+      players: [player], squad_id: null, member_count: 1, min_squad_size: 1, short: false, team_members: [], member_ids: [player.id] });
+    await page.route("**/api/admin/leagues/seasons/s1/roster", (route) => route.fulfill({ contentType: "application/json", body: JSON.stringify({
+      kind: "solo", season: { id: "s1", name: "Season 1", status: "draft", roster_deadline: null }, game: { name: "Probe Duell" },
+      fields: [{ key: "activision_id", label: "Activision-ID" }], counts: { missing: 1, late: 0, banned: 0, changed: 0, short: 0, waiting: 0, age: 1 },
+      rules: { participant_kind: "solo", min_squad_size: null, max_squad_size: null, one_team_per_season: false, new_player_wait_days: 0, min_age: 18,
+        roster_deadline: null, unique_game_ids: true, lineup_mode: "auto", lineup_min_players: 1, transfer_windows: [], transfer_open: false, platform: null },
+      squads: [
+        row("p1", "Liga 1 · Staffel A", person("u1", "Duellant Eins")),
+        row("p2", "Liga 1 · Staffel A", person("u2", "Duellantin Zwei mit einem recht langen Anzeigenamen", {
+          state: "missing", ok: false, text: null, reason: "Activision-ID fehlt im Profil.",
+          eligibility: { id: "u2", name: "Duellantin Zwei", state: "age_missing", ok: false, reason: "Geburtsdatum fehlt. Die Person trägt es im eigenen Profil ein.", until: null, age: "missing" } })),
+      ],
+    }) }));
+    await page.goto("/admin/leagues/seasons/s1");
+    await page.getByTestId("season-tab-anmeldung").click();
+    const roster = page.getByTestId("season-roster");
+    await expect(roster).toContainText("Spieler und Spiel-IDs");
+    await expect(roster.getByTestId("roster-solo-staffel")).toHaveCount(1);
+    await expect(roster.getByTestId("roster-player-u2")).toContainText("Activision-ID fehlt im Profil.");
+    await expect(roster.getByTestId("roster-eligibility-u2")).toContainText("Geburtsdatum fehlt");
+    await expect(roster.getByTestId("season-roster-rules")).toContainText("Mindestalter: 18 Jahre");
+    await expect(roster.getByTestId("season-roster-rules")).not.toContainText("Kader:");
+    await expect(page.getByTestId("season-roster-deadline")).toHaveCount(0);
+    await expect(page.getByTestId("season-transfers")).toHaveCount(0);
+    await expect(page.getByTestId("roster-edit-p1")).toHaveCount(0);
+    await expect(page.getByTestId("season-solo-entry-follows")).not.toContainText("Kaderübersicht");
+    await roster.scrollIntoViewIfNeeded();
+    await noSideScroll(page);
+    await shot(page, `season-spieler-ids-solo-${width}`);
+  });
+
   test(`Solo-Staffel (${width} px): Spieler zuteilen, „Liga starten“ gesperrt`, async ({ page }) => {
     await page.setViewportSize({ width, height });
     const calls = await mockServer(page);
