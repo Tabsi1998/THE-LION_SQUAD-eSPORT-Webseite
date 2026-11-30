@@ -5,7 +5,7 @@ import { MemoryRouter, Route, Routes } from "react-router-dom";
 // „Rückgängig“, dann von selbst zurück zu den Namen. Ohne gültigen Zugang nur der Hinweis.
 
 const apiMock = { get: vi.fn(), post: vi.fn() };
-vi.mock("@/lib/api", () => ({ api: apiMock }));
+vi.mock("@/lib/api", () => ({ api: apiMock, resolveMediaUrl: (url) => url || "" }));
 
 const { default: EventTallyTerminalPage } = await import("./EventTallyTerminalPage");
 
@@ -146,3 +146,23 @@ test("eine Begleitung hat ihre eigene Kachel mit „Begleitung von …“ und be
   expect(apiMock.post.mock.calls[0][1]).toMatchObject({ guest_key: "c:c1", drink_id: "d2" });
 });
 
+test("Getränke als große Kacheln mit ihrem Bild der Website; ohne Bild das Glas-Symbol, nie eine leere Fläche (#2634)", async () => {
+  const drinks = [{ id: "d1", name: "Bier", price_cents: 350, image_url: "/api/static/uploads/bier.png" }, { id: "d2", name: "Cola", price_cents: 200, image_url: null }];
+  apiMock.get.mockImplementation((url) => Promise.resolve({ data: url.includes("/guests/") ? { last_mark: null } : { ...VIEW, drinks } }));
+  apiMock.post.mockResolvedValue({ data: { mark: { id: "m1", drink_id: "d1", drink_name: "Bier", price_cents: 350 }, guest: { name: "Lena" }, total_cents: 350 } });
+  show();
+  fireEvent.click(await screen.findByTestId("tally-terminal-guest-user:u1"));
+  const withImage = await screen.findByTestId("tally-terminal-drink-image-d1");
+  expect(withImage).toHaveAttribute("data-image", "bild");
+  const img = withImage.querySelector("img");
+  expect(img.getAttribute("src")).toContain("/api/static/uploads/bier.png");
+  expect(img.getAttribute("srcset")).toContain("bier.png?w=160");
+  expect(img.getAttribute("alt")).toBe("");
+  expect(screen.getByTestId("tally-terminal-drink-image-d2")).toHaveAttribute("data-image", "platzhalter");
+  expect(screen.getByTestId("tally-terminal-drink-image-d2").querySelector("svg")).not.toBeNull();
+  // Lädt ein Bild nicht, steht der Platzhalter da.
+  fireEvent.error(img);
+  expect(screen.getByTestId("tally-terminal-drink-image-d1")).toHaveAttribute("data-image", "platzhalter");
+  fireEvent.click(screen.getByTestId("tally-terminal-drink-d1"));
+  expect(await screen.findByTestId("tally-terminal-confirm-image")).toBeInTheDocument();
+});

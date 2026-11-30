@@ -104,6 +104,8 @@ USAGE_TARGETS: list[tuple[str, list[str]]] = [
     # Bilder aus der Mitgliederverwaltung je Hintergrund (``services.sponsor_images``).
     *((collection, [f"dolibarr_images.{kind}.{variant}.url" for kind in ("logo", "banner") for variant in ("dark", "light")])
       for collection in ("sponsors", "partners")),
+    # Bilder der Getränke an der Strichliste (#2634, ``services.event_tally_images``): aus Dolibarr übernommen oder hochgeladen.
+    ("event_tallies", ["drinks.image_url"]),
 ]
 
 USAGE_TEXT_TARGETS: list[tuple[str, list[str]]] = [
@@ -125,6 +127,7 @@ COLLECTION_LABELS = {
     "leagues": "Liga", "league_seasons": "Liga-Season", "league_divisions": "Liga N", "league_rules": "Regelwerk",
     "direct_messages": "Direktnachricht", "team_chat_messages": "Team-Chat", "tournament_chat_messages": "Turnier-Chat",
     "match_chat_messages": "Match-Chat",
+    "event_tallies": "Getränke-Strichliste",
 }
 FIELD_LABELS = {
     "logo_url": "Logo", "logo_light_url": "Logo hell", "logo_dark_url": "Logo dunkel",
@@ -147,6 +150,7 @@ FIELD_LABELS = {
     "data.categories.sections.entries.attachments.groups.entries.image_url": "Bild eines erlaubten Aufsatzes",
     "data.categories.sections.entries.attachments.groups.icon_url": "Symbol eines Slots",
     "frozen_images": "Bild in einem Baustein",
+    "drinks.image_url": "Bild eines Getränks",
     **{f"dolibarr_images.{kind}.{variant}.url":
        f"{kind.capitalize()} aus der Mitgliederverwaltung ({'dunkler' if variant == 'dark' else 'heller'} Hintergrund)"
        for kind in ("logo", "banner") for variant in ("dark", "light")},

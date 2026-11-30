@@ -198,6 +198,15 @@ class FakeDolibarr:
         # Produkt-Kategorien (#2616, „Getränke“) und jede Abfrage der Produktliste - für Seiten und Filter im Test.
         self.product_categories: dict[int, set[int]] = {}
         self.product_requests: list[dict] = []
+        # „Verknüpfte Dateien“ je Produkt (#2634, Bilder der Getränke): {Produkt: [(Dateiname, Bytes)]} in Anlage-Reihenfolge,
+        # dazu eine Größe, die die Dateiliste angibt (zum Prüfen, ob die Website ihr nicht blind glaubt), und jede Anfrage.
+        self.product_files: dict[int, list[tuple[str, bytes]]] = {}
+        self.product_file_sizes: dict[tuple[int, str], int] = {}
+        self.document_requests: list[dict] = []
+        # Für Angriffe aus Dateiliste und Download (Review #2634): Felder je Zeile überschreiben (etwa ``level1name``) und den
+        # base64-Text einer Datei ersetzen (zu lang, ungültig).
+        self.product_listing_patch: dict[tuple[int, str], dict] = {}
+        self.product_download_content: dict[tuple[int, str], str] = {}
         self.core_invoices: dict[int, dict] = {}
         # Rechnungs-PDFs (#840): wie in Dolibarr gibt es die Datei erst, wenn jemand sie erzeugt - die Oberfläche beim
         # Freigeben, die Schnittstelle nur über `PUT /documents/builddoc`. `builddoc_status` lässt das Erzeugen scheitern.
@@ -886,6 +895,46 @@ class FakeDolibarr:
     def categorize(self, thirdparty_id: int, *categories: int) -> None:
         self.thirdparty_categories.setdefault(int(thirdparty_id), set()).update(int(c) for c in categories)
 
+    def set_product_files(self, product_id: int, *files: tuple[str, bytes]) -> None:
+        """Die „Verknüpften Dateien“ eines Produkts (#2634) - ohne Dateien antwortet die Liste wie Dolibarr mit 404."""
+        self.product_files[int(product_id)] = list(files)
+
+    def _product_dir(self, product_id: int) -> str:
+        """Wie Dolibarr (``get_exdir`` für Produkte): der Ordner heißt wie die bereinigte Referenz."""
+        return re.sub(r"[^A-Za-z0-9._-]", "_", str((self.products.get(product_id) or {}).get("ref") or product_id))
+
+    def _product_documents(self, params: dict) -> httpx.Response:
+        """`GET /documents?modulepart=product&id=…` wie Dolibarr: die Dateien im Ordner des Produkts (ohne Unterordner wie
+        ``thumbs``), mit Ordnername, Größe und Server-Pfad - 404 bei keinem Produkt oder keiner Datei."""
+        product_id = int(params.get("id") or 0)
+        self.document_requests.append({"kind": "list", **params})
+        if product_id not in self.products:
+            return httpx.Response(404, json={"error": {"code": 404, "message": "Product not found"}})
+        folder = self._product_dir(product_id)
+        rows = [{"name": name, "path": f"/var/lib/dolibarr/documents/produit/{folder}", "level1name": folder, "relativename": name,
+                 "fullname": f"/var/lib/dolibarr/documents/produit/{folder}/{name}", "date": 1764000000,
+                 "size": self.product_file_sizes.get((product_id, name), len(content)), "type": "file",
+                 **self.product_listing_patch.get((product_id, name), {})}
+                for name, content in self.product_files.get(product_id, [])]
+        if params.get("sortfield") == "name":
+            rows.sort(key=lambda row: row["name"], reverse=str(params.get("sortorder") or "").lower() == "desc")
+        if not rows:
+            return httpx.Response(404, json={"error": {"code": 404, "message": "Search for modulepart product does not return any document."}})
+        return httpx.Response(200, json=rows)
+
+    def _product_download(self, params: dict) -> httpx.Response:
+        """`GET /documents/download?modulepart=product&original_file=<Ordner>/<Datei>`: base64 wie Dolibarr - nur lesen."""
+        self.document_requests.append({"kind": "download", **params})
+        original = str(params.get("original_file") or "")
+        for product_id, files in self.product_files.items():
+            folder = self._product_dir(product_id)
+            for name, content in files:
+                if original == f"{folder}/{name}":
+                    text = self.product_download_content.get((product_id, name), base64.b64encode(content).decode("ascii"))
+                    return httpx.Response(200, json={"filename": name, "content-type": "image/png", "filesize": len(content),
+                                                     "content": text, "encoding": "base64"})
+        return httpx.Response(404, json={"error": {"code": 404, "message": "File not found"}})
+
     def add_core_member(self, member_id: int, fk_soc: int | None = None, *, statut: str = "1", options: dict | None = None) -> dict:
         """Ein Mitglied in Dolibarrs Mitgliedermodul. ``options``: ergänzende Attribute ohne „options_“ (#2034)."""
         row = {"id": member_id, "fk_soc": fk_soc, "statut": statut,
@@ -1048,7 +1097,11 @@ class FakeDolibarr:
             # Wie Dolibarr: `GET /documents` ist die Dateiliste eines Objekts - ohne id oder ref 400 (#840).
             if not params.get("id") and not params.get("ref"):
                 return httpx.Response(400, json={"error": {"code": 400, "message": "bad value for parameter id or ref"}})
+            if params.get("modulepart") == "product":
+                return self._product_documents(params)
             return httpx.Response(404, json={"error": {"code": 404, "message": "Search Documents: No document found"}})
+        if path == "/documents/download" and method == "GET" and params.get("modulepart") == "product":
+            return self._product_download(params)
         if path == "/documents/download" and method == "GET":
             # Dokument-API des Kerns (#320): das PDF eines Belegs unter <ref>/<ref>.pdf - nur, wenn es erzeugt wurde.
             assert params.get("modulepart") in ("facture", "invoice"), "nur Rechnungsdokumente"
