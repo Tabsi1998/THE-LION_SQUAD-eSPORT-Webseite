@@ -1,5 +1,22 @@
 # Changelog
 
+## [1.109.0](https://github.com/Tabsi1998/THE-LION_SQUAD-eSPORT-Webseite/compare/v1.108.1...v1.109.0) (2026-11-30)
+
+
+### Neu
+
+* **turniere:** Alte Plattform-Schreibweisen wie „Swich 2“ oder „Nintendo Switch“ erscheinen überall als Name aus der Liste ([#1282](https://github.com/Tabsi1998/THE-LION_SQUAD-eSPORT-Webseite/issues/1282)) ([f1a44d5](https://github.com/Tabsi1998/THE-LION_SQUAD-eSPORT-Webseite/commit/f1a44d5050ef8d344929956c4133a969cd28f2f8))
+* **turniere:** Kopfzeile über den Teilnehmern „12 eingecheckt · 1 fehlt noch“ bzw. „13 angemeldet · 3 Plätze frei“ mit grünem Balken ([#1330](https://github.com/Tabsi1998/THE-LION_SQUAD-eSPORT-Webseite/issues/1330)) ([62aaac5](https://github.com/Tabsi1998/THE-LION_SQUAD-eSPORT-Webseite/commit/62aaac59ea878d8a3564d6437d7b32704eaf4dfb))
+* **turniere:** Plattform beim Anlegen und Bearbeiten aus einer Liste wählen, eigener Text nur unter „Andere“ ([#1282](https://github.com/Tabsi1998/THE-LION_SQUAD-eSPORT-Webseite/issues/1282)) ([f1a44d5](https://github.com/Tabsi1998/THE-LION_SQUAD-eSPORT-Webseite/commit/f1a44d5050ef8d344929956c4133a969cd28f2f8))
+* **turniere:** Team-Turniere zeigen im Teilnehmer-Raster Logo, Kürzel und Spielerzahl ([#1330](https://github.com/Tabsi1998/THE-LION_SQUAD-eSPORT-Webseite/issues/1330)) ([62aaac5](https://github.com/Tabsi1998/THE-LION_SQUAD-eSPORT-Webseite/commit/62aaac59ea878d8a3564d6437d7b32704eaf4dfb))
+* **turniere:** Teilnehmerliste als Raster mit Bild und Name – Häkchen statt „Eingecheckt“, Schild nur bei Abweichung ([#1330](https://github.com/Tabsi1998/THE-LION_SQUAD-eSPORT-Webseite/issues/1330)) ([62aaac5](https://github.com/Tabsi1998/THE-LION_SQUAD-eSPORT-Webseite/commit/62aaac59ea878d8a3564d6437d7b32704eaf4dfb))
+
+
+### Dokumentation
+
+* **design-system:** Teilnehmerliste zeigt nur Abweichungen als Schild ([#1330](https://github.com/Tabsi1998/THE-LION_SQUAD-eSPORT-Webseite/issues/1330)) ([62aaac5](https://github.com/Tabsi1998/THE-LION_SQUAD-eSPORT-Webseite/commit/62aaac59ea878d8a3564d6437d7b32704eaf4dfb))
+* **handbuch:** Plattform-Auswahl beim Turnier beschrieben ([#1282](https://github.com/Tabsi1998/THE-LION_SQUAD-eSPORT-Webseite/issues/1282)) ([f1a44d5](https://github.com/Tabsi1998/THE-LION_SQUAD-eSPORT-Webseite/commit/f1a44d5050ef8d344929956c4133a969cd28f2f8))
+
 ## 1.108.1 (30.11.2026)
 
 ### Fehlerbehebungen
