@@ -1488,10 +1488,10 @@ def start_scheduler() -> AsyncIOScheduler:
     # Mindestanzahl bei Events (#2614): nach der Frist einmal je Event und Frist an die Turnierleitung - alle 15 Minuten.
     sched.add_job(_single_replica("event_minimum_shortfall", _safe_event_minimum_shortfall, lease_seconds=300.0), IntervalTrigger(minutes=15),
                   id="event_minimum_shortfall", max_instances=1, coalesce=True)
-    # Abstimmungen am Event (#2627): abgelaufene einfrieren - jede Minute, nie doppelt.
     # Strichliste mit Bestand (#2655): Lagerbewegungen zeitnah buchen; die Zeilen selbst haben zusätzlich eine eigene Frist.
     sched.add_job(_single_replica("event_tally_stock", _safe_event_tally_stock, lease_seconds=120.0), IntervalTrigger(seconds=10),
                   id="event_tally_stock", max_instances=1, coalesce=True)
+    # Abstimmungen am Event (#2627): abgelaufene einfrieren - jede Minute, nie doppelt.
     sched.add_job(_single_replica("event_poll_freeze", _safe_event_poll_freeze, lease_seconds=120.0), IntervalTrigger(seconds=60),
                   id="event_poll_freeze", max_instances=1, coalesce=True)
     # Erinnerung vor Fristende (#2618): alle 5 Minuten wie match_reminders, je Person und Abstimmung einmal.

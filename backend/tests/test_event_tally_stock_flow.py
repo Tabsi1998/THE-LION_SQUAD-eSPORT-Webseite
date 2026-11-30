@@ -717,3 +717,8 @@ async def test_the_job_books_and_reads_old_stock_again(flow, fake, clock):
 def test_the_job_runs_on_one_replica_only():
     text = (pathlib.Path(__file__).resolve().parents[1] / "services" / "scheduler.py").read_text(encoding="utf-8")
     assert '_single_replica("event_tally_stock"' in text and "event_tally import stock_job" in text
+    # Jeder Kommentar steht über seinem eigenen Job (Review: der zu den Abstimmungen war über den Lager-Job gerutscht).
+    lines = text.splitlines()
+    stock = next(index for index, line in enumerate(lines) if '_single_replica("event_tally_stock"' in line)
+    poll = next(index for index, line in enumerate(lines) if '_single_replica("event_poll_freeze"' in line)
+    assert "#2655" in lines[stock - 1] and "#2627" in lines[poll - 1]
