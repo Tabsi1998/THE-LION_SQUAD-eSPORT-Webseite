@@ -235,6 +235,10 @@ def _public_event_registration(registration: dict, is_staff: bool = False, with_
     }
     if avatars is not None:
         payload["avatar_url"] = avatars.get(registration.get("user_id") or "")
+    if registration.get("anonymized_at") and not registration.get("walk_in"):
+        # Gelöschtes Konto (#2676): Web und App zeigen ein neutrales Symbol statt der Anfangsbuchstaben. Der Name sagt es ohnehin
+        # („Gelöschter User“); an der Tür Eingetragene, deren Name nach der Frist geschwärzt ist, sind kein gelöschtes Konto.
+        payload["deleted"] = True
     if registration.get("cancelled_with_event"):
         # Mit dem Event abgesagt (#2118): die Seite sagt „abgesagt“ statt „Du bist dabei“.
         payload["cancelled_with_event"] = True

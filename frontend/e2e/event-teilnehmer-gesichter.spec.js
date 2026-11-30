@@ -36,7 +36,7 @@ const WORST = [
   person("w2", "Donaudampfschifffahrtskapitänin", { seat_count: 2, companion_count: 1 }),
   person("w3", "Jo"),
   person("w4", "🦁 Löwenherz", { avatar_url: face(9) }),
-  person("w5", "Gelöschter User"),
+  person("w5", "Gelöschter User", { deleted: true }),
   person("w6", "Ŝtefanija Ołowiańska-Žukauskaitė", { avatar_url: face(11), seat_count: 4, companion_count: 3 }),
   person("w7", "", { display_name: null }),
   person("w8", "x"),
@@ -172,7 +172,9 @@ test.describe("Teilnehmer als Gesichter am Event", () => {
           await expect(page.getByTestId("event-participant-plus-w1")).toHaveText("+9 Begleitung");
           await expect(page.getByTestId("event-participant-plus-w9")).toHaveText("+20 Begleitung");
           await expect(page.getByTestId("event-participant-w7")).toContainText("Teilnehmer");
-          await expect(page.getByTestId("event-participant-w5").locator(".tls-participant__face")).toHaveText("GU");
+          // Gelöschtes Konto: ein neutrales Symbol statt „GU“.
+          await expect(page.getByTestId("participant-deleted-w5")).toBeVisible();
+          await expect(page.getByTestId("event-participant-w5").locator(".tls-participant__face")).not.toContainText("GU");
         }
         // Der ganze Kasten „Dein Event“: Zahlen darüber und Liste zusammen.
         if (process.env.SHOT_DIR) await page.getByTestId("event-yours").screenshot({ path: `${process.env.SHOT_DIR}/event-${name}-${width}.png`, style: SHOT_STYLE });

@@ -301,7 +301,8 @@ Im Kasten **Anmeldung** den Haken **Registrierung/Anmeldung für dieses Event an
    **Warteliste** steht getrennt darunter. Beide sind ein Raster mit Bild und Name wie die Teilnehmer eines Turniers (#2676). Das
    **Profilbild** folgt derselben Regel wie überall auf der Website (Turnier-Teilnehmer, Turnierbaum, Spielseite): Das eigene Bild
    siehst du immer, die Bilder anderer nur bei öffentlichem Profil. Wer sein Profil verbirgt oder gesperrt ist, steht mit den
-   Anfangsbuchstaben da; das gilt auch in der Ansicht der Leitung. Über **Angemeldet** steht eine Zeile mit grünem Balken.
+   Anfangsbuchstaben da; das gilt auch in der Ansicht der Leitung. Ein gelöschtes Konto steht als **Gelöschter User** mit einem
+   neutralen Personen-Symbol da, auch in der Teilnehmerliste eines Turniers. Über **Angemeldet** steht eine Zeile mit grünem Balken.
    Sie ist die **einzige Stelle** für diese Zahlen im Kasten **Dein Event** und steht auch, wenn die Liste nicht öffentlich ist. Sie
    trennt Anmeldungen (Personen, die sich angemeldet haben) und Plätze (samt Begleitung): vorher **6 Anmeldungen · 8 Plätze belegt ·
    22 frei** (oder **voll**; noch niemand: **Noch keine Anmeldung · 30 Plätze frei**), dazu **1 auf der Warteliste**. Die Karte in der

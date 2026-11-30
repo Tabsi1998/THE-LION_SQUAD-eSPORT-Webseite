@@ -122,6 +122,15 @@ test("Team-Turnier: Teams mit Logo oder Platzhalter, Kürzel und Spielerzahl", (
   expect(screen.getByTestId("tournament-participants-rest")).toHaveTextContent("1 fehlt noch");
 });
 
+test("gelöschtes Konto: ein neutrales Symbol statt der Anfangsbuchstaben „GU“ - Name bleibt, Bild nie", () => {
+  render(<ParticipantGrid registrations={[player("x", "approved", { display_name: "Gelöschter User", deleted: true, user: { avatar_url: "/uploads/alt.webp" } })]} tournament={BEFORE} user={null} />);
+  const face = screen.getByTestId("tournament-participant-x").querySelector(".tls-participant__face");
+  expect(face).not.toHaveTextContent("GU");
+  expect(face.querySelector("img")).toBeNull();
+  expect(face.querySelector("[data-testid='participant-deleted-x']")).not.toBeNull();
+  expect(screen.getByTestId("tournament-participant-x")).toHaveTextContent("Gelöschter User");
+});
+
 test("ohne Bild steht der Platzhalter mit Initialen wie beim Podest", () => {
   render(<ParticipantGrid registrations={[player("x", "approved", { display_name: "Neon Probe" })]} tournament={BEFORE} user={null} />);
   expect(screen.getByTestId("tournament-participant-x").querySelector(".tls-participant__face")).toHaveTextContent("NP");

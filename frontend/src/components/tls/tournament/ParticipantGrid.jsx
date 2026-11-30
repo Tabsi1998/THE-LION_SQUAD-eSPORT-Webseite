@@ -1,4 +1,5 @@
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { User } from "lucide-react";
 import { LazyImg } from "@/components/tls/LazyImg";
 import { StatusChip } from "@/components/tls/StatusChip";
 import { Glow } from "@/components/tls/motion";
@@ -130,6 +131,14 @@ function CheckBadge({ fresh, testId }) {
 }
 
 function Face({ registration, name, team }) {
+  // Gelöschtes Konto (#2676, Kennzeichen vom Server): ein neutrales Symbol statt „GU“ aus „Gelöschter User“ - nie ein Bild.
+  if (registration.deleted && !team) {
+    return (
+      <span className="tls-participant__face" aria-hidden="true">
+        <User className="tls-participant__gone" strokeWidth={1.75} data-testid={`participant-deleted-${registration.id}`} />
+      </span>
+    );
+  }
   // Das Bild steht am Konto (`user.avatar_url`: Leitung, eigene Zeile) oder an der Zeile (Events, fremde Turnier-Anmeldungen) -
   // beides nach derselben Regel: das eigene immer, sonst nur bei sichtbarem Profil (#2676).
   const src = resolveMediaUrl((team ? registration.team?.logo_url : null) || registration.user?.avatar_url || registration.avatar_url || "");

@@ -22,7 +22,7 @@ from services.access_links import hash_access_token, new_access_token  # noqa: E
 
 # Was eine öffentliche Zeile tragen darf - alles andere (E-Mail, Notiz, Preis, Namen der Begleitung …) ist zu viel.
 PUBLIC_KEYS = {"id", "user_id", "display_name", "status", "companion_count", "seat_count", "created_at", "updated_at", "avatar_url",
-               "cancelled_with_event"}
+               "cancelled_with_event", "deleted"}
 
 
 @pytest_asyncio.fixture
@@ -214,12 +214,24 @@ async def test_geloeschtes_konto_steht_ohne_bild_und_ohne_namen(flow):
     # Nur die Anmeldung anonymisiert, das Konto steht (noch) mit Bild da: trotzdem kein Bild an der Zeile.
     await flow.db.event_registrations.update_one({"user_id": halb["id"]}, {"$set": {"anonymized_at": now, "display_name": "Gelöschter User"}})
 
-    flow.act_as(None)
-    res = await flow.get(f"/api/events/{event['slug']}")
-    rows = by_user(res.json()["registrations"])
-    assert rows[weg["id"]]["avatar_url"] is None and rows[weg["id"]]["display_name"] == "Gelöschter User"
-    assert rows[halb["id"]]["avatar_url"] is None
-    assert face("weg") not in res.text and face("halb") not in res.text
+    bleibt = await person(flow, "bleibt")
+    await registration(flow, event, bleibt)
+    # An der Tür Eingetragene, deren Name nach der Frist geschwärzt ist, sind kein gelöschtes Konto.
+    await registration(flow, event, None, status="checked_in", walk_in=True, display_name="Teilnehmer", anonymized_at=now)
+
+    for viewer in (None, await flow.add_user(role="tournament_admin", name="leitung")):
+        flow.act_as(viewer)
+        res = await flow.get(f"/api/events/{event['slug']}")
+        rows = by_user(res.json()["registrations"])
+        assert rows[weg["id"]]["avatar_url"] is None and rows[weg["id"]]["display_name"] == "Gelöschter User"
+        assert rows[halb["id"]]["avatar_url"] is None
+        assert face("weg") not in res.text and face("halb") not in res.text
+        # Gelöscht (#2676): ein Kennzeichen statt der Anfangsbuchstaben „GU“ - Web und App zeigen ein neutrales Symbol.
+        assert rows[weg["id"]]["deleted"] is True and rows[halb["id"]]["deleted"] is True
+        assert "deleted" not in rows[bleibt["id"]]
+        for row in rows.values():
+            if row["display_name"] == "Teilnehmer":
+                assert "deleted" not in row, "die Tür ist kein gelöschtes Konto"
 
 
 @pytest.mark.asyncio

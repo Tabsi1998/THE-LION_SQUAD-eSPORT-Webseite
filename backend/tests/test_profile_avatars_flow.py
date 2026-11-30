@@ -128,6 +128,38 @@ async def test_turnier_team_zeigt_kein_bild_der_anmeldenden_person(flow):
         assert res.status_code == 200 and face("offen") not in res.text, f"{path}: das Team zeigt sein Logo, nicht die Person"
 
 
+@pytest.mark.asyncio
+async def test_turnier_geloeschtes_konto_traegt_ein_kennzeichen(flow):
+    """Gelöscht (#2676): Einzelanmeldungen eines gelöschten Kontos tragen `deleted` - das Raster zeigt ein neutrales Symbol
+    statt „GU“. Ein Team bleibt ein Team, auch wenn die Person gelöscht ist, die es angemeldet hat."""
+    from services.account_erasure import _registrations, anonymized_account_update
+
+    people = await cast(flow)
+    weg = await person(flow, "weg")
+    solo = await flow.create_tournament(max_participants=8)
+    await flow.register(solo, weg)
+    await flow.register(solo, people["offen"])
+    team_cup = await flow.create_tournament(team_mode="team", team_size=2, max_participants=4)
+    team = {"id": new_id(), "name": "Probe Rest", "tag": "PRT", "member_ids": [weg["id"]], "leader_id": weg["id"]}
+    await flow.db.teams.insert_one(dict(team))
+    await flow.db.tournament_registrations.insert_one({"id": new_id(), "tournament_id": team_cup["id"], "user_id": weg["id"], "team_id": team["id"],
+                                                       "registration_type": "team", "display_name": team["name"], "status": "approved"})
+    now = now_utc().isoformat()
+    await flow.db.users.update_one({"id": weg["id"]}, anonymized_account_update(now))
+    await _registrations(flow.db, weg["id"], now)
+
+    for viewer in (None, await flow.add_user(role="tournament_admin", name="leitung")):
+        flow.act_as(viewer)
+        for path in ("registrations", "bracket"):
+            res = await flow.get(f"/api/tournaments/{solo['id']}/{path}")
+            rows = res.json() if path == "registrations" else res.json()["registrations"]
+            gone = next(row for row in rows if row.get("display_name") == "Gelöschter User")
+            assert gone["deleted"] is True, path
+            assert not next(row for row in rows if row.get("display_name") == "offen").get("deleted"), path
+            team_rows = (await flow.get(f"/api/tournaments/{team_cup['id']}/registrations")).json()
+            assert [row.get("deleted") for row in team_rows] == [None], "das Team bleibt ein Team"
+
+
 async def match_with(flow, people) -> tuple[dict, str]:
     tournament = await flow.create_tournament(status="live")
     reg_zu = await flow.register(tournament, people["zu"])
