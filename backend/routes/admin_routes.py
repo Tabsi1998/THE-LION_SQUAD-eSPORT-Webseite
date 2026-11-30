@@ -577,7 +577,7 @@ async def _rows(db, source: str, query: dict, sort, limit: int, open_only: bool,
 
 async def _log_sources(db, safe_limit: int, *, since_iso: str = "", open_only: bool = False) -> list[dict]:
     """Alle Ereignisquellen als eine Liste je Quelle (#517 Teil 2): Uploads, App-Logs, Adminaktionen,
-    E-Mail-Versand, Mail-Queue, Serverfehler, Auto-Checks, Alarme, Dolibarr-Abgleich, Discord-Bot.
+    E-Mail-Versand, Mail-Warteschlange, Serverfehler, Auto-Checks, Alarme, Dolibarr-Abgleich, Discord-Bot.
     Ohne Namen, Adressen oder Tokens - so, wie die Quellen es selbst schon halten.
 
     Jeder Eintrag trägt seinen Stand (#2447, ``_with_state``); ``problem_count`` je Quelle zählt nur Offenes

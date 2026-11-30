@@ -1,7 +1,7 @@
 """Auto-Checks für den Betrieb (#265).
 
 Alle fünf Minuten prüft der Scheduler, was im Betrieb still kaputtgehen
-kann: Datenbank-Latenz, freier Speicher, Upload-Volume, Mail-Queue,
+kann: Datenbank-Latenz, freier Speicher, Upload-Volume, Mail-Warteschlange,
 Änderungsstrom, fehlende Bildvarianten, offene Fehlergruppen, Scheduler,
 eindeutige Indizes (#1043) und die Nacharbeit gescheiterter Dateilöschungen (#1046).
 Jede Prüfung ergibt eine Ampel (ok, warn, crit) mit einem Wert und einem
