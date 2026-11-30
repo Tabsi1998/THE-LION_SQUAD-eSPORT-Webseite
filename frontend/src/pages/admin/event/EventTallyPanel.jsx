@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { Boxes, ChevronDown, ChevronUp, Copy, Download, ImageOff, ImageUp, Lock, LockOpen, MonitorSmartphone, Plus, RefreshCw, RotateCw, Trash2, TriangleAlert, Undo2 } from "lucide-react";
 import { toast } from "sonner";
 import { api } from "@/lib/api";
@@ -6,7 +6,8 @@ import { useConfirm, usePrompt } from "@/components/tls/ConfirmDialog";
 import { DrinkImage } from "@/components/tls/DrinkImage";
 import { StatusChip } from "@/components/tls/StatusChip";
 import { formatWhen } from "@/lib/datetime";
-import { euro, filterGuests, listChip, newTapId, normalizeAdminTally, payChip, priceInputError, readAgo, tallyError } from "@/lib/eventTally";
+import { TALLY_REFRESH_MS, euro, filterGuests, listChip, newTapId, normalizeAdminTally, payChip, priceInputError, readAgo, tallyError } from "@/lib/eventTally";
+import { useVisibleRefresh } from "@/hooks/useVisibleRefresh";
 
 // Getränke-Strichliste am Event (#2616) in der Verwaltung: an/aus, Getränke aus Dolibarr (oder gekennzeichnet von Hand),
 // Terminals, Summen je Person mit „bezahlt“, Striche einsehen und korrigieren, abschließen und CSV. Alles hier wirkt
@@ -346,10 +347,14 @@ export function EventTallyPanel({ eventId, showEvent = false }) {
   const [terminalLabel, setTerminalLabel] = useState("");
   const [newTerminal, setNewTerminal] = useState(null);
   const base = `/admin/events/${eventId}/tally`;
+  // Zählt eigene Änderungen: kommt ein Nachladen an, das vor einer Änderung losgeschickt wurde, gilt die Änderung.
+  const changes = useRef(0);
 
   const load = useCallback(async () => {
+    const at = changes.current;
     try {
       const { data } = await api.get(base);
+      if (changes.current !== at) return;
       setTally(normalizeAdminTally(data));
       setFailed("");
     } catch (err) {
@@ -359,6 +364,8 @@ export function EventTallyPanel({ eventId, showEvent = false }) {
   useEffect(() => { load(); }, [load]);
   const enabled = Boolean(tally?.enabled);
   const manages = Boolean(tally?.can_manage);
+  // Bestand und Summen bleiben aktuell, solange die Seite offen und sichtbar ist (#2655) - auch in der Kasse.
+  useVisibleRefresh(load, TALLY_REFRESH_MS, { enabled: Boolean(tally) && !busy });
   useEffect(() => {
     if (!enabled || !manages || products) return;
     api.get(`${base}/products`).then(({ data }) => setProducts(data))
@@ -367,6 +374,7 @@ export function EventTallyPanel({ eventId, showEvent = false }) {
 
   const run = async (action, success) => {
     setBusy(true);
+    changes.current += 1;
     try {
       const { data } = await action();
       if (data && "drinks" in data) setTally(normalizeAdminTally(data));

@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
 
 // Getränke-Strichliste in der Verwaltung (#2616): an/aus, Getränke aus Dolibarr oder gekennzeichnet von Hand, Summen mit
 // „bezahlt“ (mit dem gesehenen Betrag), Abschluss, Terminal-Link nur einmal sichtbar.
@@ -248,5 +248,37 @@ test("Bestand (#2655): fehlt ein Recht, lassen sich die vorgemerkten Buchungen t
     const { unmount } = render(<EventTallyPanel eventId="e1" />);
     expect(await screen.findByTestId("tally-admin-stock-resend")).toBeEnabled();
     unmount();
+  }
+});
+
+test("Bestand (#2655): die Seite lädt im Takt nach, solange sie sichtbar ist, und sagt, wie frisch der Stand ist", async () => {
+  vi.useFakeTimers({ now: new Date("2026-12-31T20:00:30Z"), toFake: ["setInterval", "clearInterval", "Date"] });
+  let visibility = "visible";
+  vi.spyOn(document, "visibilityState", "get").mockImplementation(() => visibility);
+  try {
+    const later = { ...STOCK_VIEW, drinks: [{ ...STOCK_VIEW.drinks[0], stock: { ...STOCK_VIEW.drinks[0].stock, available: 9 } }, VIEW.drinks[1]],
+      stock: { ...STOCK_VIEW.stock, read_at: "2026-12-31T20:00:55Z" } };
+    let view = { ...STOCK_VIEW, stock: { ...STOCK_VIEW.stock, read_at: "2026-12-31T20:00:10Z" } };
+    apiMock.get.mockImplementation((url) => Promise.resolve({ data: url.endsWith("/products") ? { available: false, products: [] } : view }));
+    const loads = () => apiMock.get.mock.calls.filter(([url]) => url === "/admin/events/e1/tally").length;
+    render(<EventTallyPanel eventId="e1" />);
+    expect(await screen.findByTestId("tally-admin-stock-read", {}, { timeout: 3000 })).toHaveTextContent("gelesen vor 20 s");
+    expect(loads()).toBe(1);
+    view = later;
+    await act(async () => { vi.advanceTimersByTime(30000); });
+    await waitFor(() => expect(screen.getByTestId("tally-admin-stock-drink-d1")).toHaveTextContent("verfügbar 9"), { timeout: 3000 });
+    expect(screen.getByTestId("tally-admin-stock-read")).toHaveTextContent("gelesen vor 5 s");
+    expect(loads()).toBe(2);
+    // Versteckter Tab: kein Nachladen.
+    visibility = "hidden";
+    await act(async () => { document.dispatchEvent(new Event("visibilitychange")); vi.advanceTimersByTime(120000); });
+    expect(loads()).toBe(2);
+    // Wieder sichtbar: sofort der aktuelle Stand.
+    visibility = "visible";
+    await act(async () => { document.dispatchEvent(new Event("visibilitychange")); });
+    expect(loads()).toBe(3);
+  } finally {
+    vi.useRealTimers();
+    vi.restoreAllMocks();
   }
 });

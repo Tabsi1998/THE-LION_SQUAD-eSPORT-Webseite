@@ -9,6 +9,7 @@ import {
   TERMINAL_CONFIRM_MS, TERMINAL_REFRESH_MS, TERMINAL_SEARCH_FROM, euro, filterGuests, forgetTaps, listChip, stockHint, tallyError, tapFor,
 } from "@/lib/eventTally";
 import { SoldOutStamp, StockLeft } from "@/components/tls/TallyStock";
+import { useVisibleRefresh } from "@/hooks/useVisibleRefresh";
 import "@/components/tls/tally.css";
 
 // Terminal der Getränke-Strichliste (#2616): ein Tablet im Vereinsheim, Ansicht wie TV/Kiosk. Name antippen, Getränk
@@ -91,11 +92,9 @@ export default function EventTallyTerminalPage() {
     }
   }, [id, key]);
 
-  useEffect(() => {
-    load();
-    const timer = window.setInterval(load, TERMINAL_REFRESH_MS);
-    return () => window.clearInterval(timer);
-  }, [load]);
+  useEffect(() => { load(); }, [load]);
+  // Namen, Getränke und Bestand (#2655) im Takt - nur, solange das Terminal sichtbar ist.
+  useVisibleRefresh(load, TERMINAL_REFRESH_MS);
   useEffect(() => () => window.clearTimeout(backTimer.current), []);
 
   const toNames = useCallback(() => {

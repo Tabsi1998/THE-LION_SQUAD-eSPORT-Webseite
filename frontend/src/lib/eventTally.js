@@ -6,8 +6,10 @@ import { formatCents } from "@/lib/pricing";
 
 /** So lange steht die Bestätigung am Terminal, bevor es von selbst zu den Namen zurückgeht. */
 export const TERMINAL_CONFIRM_MS = 5000;
-/** So oft lädt das Terminal Namen und Getränke nach (neue Anmeldungen, ein Getränk mehr). */
-export const TERMINAL_REFRESH_MS = 30000;
+/** So oft laden Verwaltung, Kasse, Terminal und Handy nach, solange die Seite sichtbar ist - neue Anmeldungen, ein Getränk
+ *  mehr, der Bestand aus Dolibarr (#2655; älter als eine Minute liest ihn der Server dabei frisch). */
+export const TALLY_REFRESH_MS = 30000;
+export const TERMINAL_REFRESH_MS = TALLY_REFRESH_MS;
 
 /** Wann der Bestand zuletzt aus Dolibarr gelesen wurde (#2655): „gerade eben“, „vor 20 s“, heute die Uhrzeit („15:13“),
  *  sonst Tag und Uhrzeit. */
