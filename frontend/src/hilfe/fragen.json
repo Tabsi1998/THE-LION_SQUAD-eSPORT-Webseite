@@ -204,6 +204,12 @@
     "bereich": "events-kalender", "rollen": ["spieler", "mitglied"], "sichtbar_fuer": "alle"
   },
   {
+    "id": "event-strichliste-ausverkauft",
+    "frage": "Warum steht bei einem Getränk „Ausverkauft“?",
+    "antwort": "Die Strichliste zählt den Bestand im Lager des Vereins mit. Sind nur noch wenige da, steht „Nur noch 3“. Bei 0 liegt der Stempel „Ausverkauft“ auf dem Getränk, und du kannst es nicht mehr tippen. Ist doch noch etwas da, sag es der Verwaltung – sie trägt den Strich für dich nach.",
+    "bereich": "events-kalender", "rollen": ["spieler", "mitglied"], "sichtbar_fuer": "alle"
+  },
+  {
     "id": "event-strichliste-zuruecknehmen",
     "frage": "Ich habe mich vertippt. Wie nehme ich einen Strich zurück?",
     "antwort": "Auf der Event-Seite nimmst du Striche zurück, die du selbst am Handy gesetzt hast. Am Terminal geht Rückgängig nur gleich nach dem Tippen. Alles andere korrigiert die Verwaltung.",

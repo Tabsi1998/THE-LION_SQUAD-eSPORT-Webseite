@@ -646,6 +646,34 @@ Liste aus, Striche und Zahlungen bleiben gespeichert.
 - **Das Bild gehört zum Getränk, nicht zum Strich.** Ein neues Bild ändert keinen Strich. Ein ersetztes Bild bleibt als unbenutzt
   in der Medienverwaltung stehen und lässt sich dort löschen.
 
+**Bestand aus dem Dolibarr-Lager** (#2655, Fabians Entscheidung vom 30.11.):
+
+- **Lager wählen:** Abschnitt **Bestand aus dem Dolibarr-Lager** → **Lager wählen**. Die Auswahl zeigt die offenen Lager aus dem
+  Dolibarr des Vereins (die Anbindung unter Einstellungen → Dolibarr). **– ohne Bestand –** schaltet den Bestand wieder ab.
+- **Was dann passiert:** Jeder Strich bucht in Dolibarr eine Lagerbewegung **−1**, Zurücknehmen bucht **+1** zurück. Das betrifft
+  nur Getränke aus Dolibarr; eigene Einträge zählen ohne Bestand. Rechnung und Barverkauf in Dolibarr kommen weiter erst in Stufe 2.
+- **Das Terminal wartet nie auf Dolibarr.** Der Strich zählt sofort. Gebucht wird gleich danach im Hintergrund, alle paar
+  Sekunden. Jede Bewegung trägt die Kennung des Strichs (in Dolibarr als Code `LSW-STRICH-…`, die Rückbuchung mit `-ZURUECK`, Text
+  „Strichliste: <Event>“, nie ein Name). So wird **jeder Strich genau einmal** gebucht, auch wenn das Netz hakt: Vor einem zweiten
+  Versuch sieht die Website in Dolibarr nach, ob die Bewegung schon da ist.
+- **Dolibarr nicht erreichbar:** Die Striche zählen weiter, die Buchungen warten und werden von selbst nachgeholt. Klappt es nach
+  mehreren Versuchen nicht, steht die Buchung als **fehlgeschlagen** da.
+- **Zurücknehmen:** War der Strich noch nicht gebucht, fallen beide weg – in Dolibarr passiert nichts. War er gebucht, kommt die
+  Rückbuchung +1.
+- **Anzeige:** Die Verwaltung (und die Kasse) sieht je Getränk den Stand genau: **verfügbar** (Dolibarr minus noch nicht gebuchte
+  Striche), **in Dolibarr**, **offen**, **fehlgeschlagen**. Der Stand wird kurz zwischengespeichert und etwa jede Minute neu gelesen;
+  **Bestand neu lesen** holt ihn sofort, etwa nachdem in Dolibarr eine Kiste eingebucht wurde.
+- **Am Terminal und am Handy** steht ab **5 Stück** „Nur noch X“. Bei **0** liegt ein schräger Stempel **Ausverkauft** quer über der
+  Kachel, und sie nimmt keinen Tipp. Tippen zwei gleichzeitig auf das letzte Stück, bekommt es nur einer; der andere sieht
+  „… ist ausverkauft“.
+- **Die Verwaltung trägt trotzdem nach**, etwa wenn doch noch eine Kiste da war. Lehnt Dolibarr die Buchung ab, weil dort zu wenig
+  im Lager ist, steht sie als **fehlgeschlagen** da: die Ware in Dolibarr einbuchen, dann **Fehlgeschlagene erneut senden**.
+- **Rechte in Dolibarr:** Der Website-Benutzer braucht im Modul **Lager** „Lager lesen“ und „Lagerbewegungen anlegen“, dazu den
+  Schreibzugriff unter Einstellungen → Dolibarr (Modus „live“). Fehlt etwas, zählt die Strichliste **wie bisher, ohne Bestand**, und
+  im Abschnitt steht in Gelb, was fehlt. Nach dem Nachtragen des Rechts **Bestand neu lesen** bzw. **Fehlgeschlagene erneut senden**.
+- Laufen zwei Events gleichzeitig mit demselben Lager, kann ein Bestand kurz zu hoch stehen, bis er neu gelesen ist. Lieber je Event
+  ein eigenes Lager (z. B. „Bar“) nehmen.
+
 **Wer Striche bekommt:**
 
 - Wer angemeldet oder eingecheckt ist, nicht die Warteliste und nicht Abgemeldete.
@@ -730,7 +758,9 @@ Stand **bezahlt**. Beim Löschen des Kontos bleiben Beträge und Zählung für d
 den Anmeldungen. Aufbewahrt wird wie die Anmeldungen, mit dem Event. Die Belegfrist folgt mit der Rechnung in Stufe 2. Ein Event mit
 Strichen (auch zurückgenommenen) oder einem **bezahlt** lässt sich nicht löschen, nur absagen.
 
-In der App folgt die Strichliste in einem eigenen App-Paket. Die Daten liefert die Event-Seite schon mit (`tally`).
+In der App folgt die Strichliste in einem eigenen App-Paket. Die Daten liefert die Event-Seite schon mit (`tally`). Den Bestand
+(„Nur noch X“, Stempel „Ausverkauft“) zeigt die App noch nicht; einen Tipp auf ein leeres Getränk lehnt der Server dort mit
+„… ist ausverkauft“ ab.
 
 ---
 
@@ -814,6 +844,11 @@ In der App folgt die Strichliste in einem eigenen App-Paket. Die Daten liefert d
 | „Am Terminal geht Zurücknehmen nur gleich nach dem Tippen“ | Mehr als zwei Minuten her, oder der Strich kam von einem anderen Tablet | Am Handy (eigene Handy-Striche) oder in der Verwaltung unter **Striche** zurücknehmen |
 | „Die Strichliste ist abgeschlossen“ | Die Liste ist zu | Korrektur in der Verwaltung mit Grund, oder **Wieder öffnen** |
 | „… hat Striche oder Zahlungen – so ein Event lässt sich nicht löschen“ | Striche (auch zurückgenommene) und „bezahlt“ sind Geld mit Nachweis | Event absagen bzw. **Archiviert** setzen |
+| Stempel **Ausverkauft** am Terminal, aber es ist noch etwas da | Dolibarr kennt den Nachschub noch nicht | Ware in Dolibarr ins gewählte Lager einbuchen, dann **Bestand neu lesen**; bis dahin trägt die Verwaltung nach |
+| Bestand: „fehlt das Recht „Lager lesen““ bzw. „„Lagerbewegungen anlegen““ | Dem Website-Benutzer in Dolibarr fehlt das Recht im Modul Lager | Recht ergänzen, dann **Bestand neu lesen** bzw. **Fehlgeschlagene erneut senden**; bis dahin zählt die Strichliste ohne Bestand |
+| Bestand: „Schreiben in Dolibarr ist aus“ | Modus nicht „live“ oder Schreibzugriff aus | Einstellungen → Dolibarr; bis dahin ohne Bestand |
+| Buchung **fehlgeschlagen**: „meist zu wenig Bestand im Lager“ | Nachgetragen, obwohl Dolibarr 0 kennt | Ware in Dolibarr einbuchen, dann **Fehlgeschlagene erneut senden** |
+| Buchungen bleiben **offen** | Dolibarr ist gerade nicht erreichbar | Nichts tun – sie werden nachgeholt; nach mehreren Fehlversuchen stehen sie als fehlgeschlagen da |
 
 ---
 
@@ -884,8 +919,14 @@ weil sie kassiert (3.14).
 Nein. Ohne Dolibarr nehmt ihr Getränke als eigenen Eintrag mit Name und Preis auf. Mit Dolibarr kommen Name und Preis von dort, und
 eine spätere Rechnung kann daran anknüpfen.
 
+**Zählt die Strichliste den Bestand mit?**
+Ja, wenn ihr im Abschnitt **Bestand aus dem Dolibarr-Lager** ein Lager wählt: Dann bucht jeder Strich −1 im Lager, Zurücknehmen +1,
+und bei 0 steht am Terminal und am Handy **Ausverkauft**. Ohne Lager zählt sie wie bisher ohne Bestand (3.14).
+
 **Kann der Kassier ohne Turnier-Rechte kassieren?**
-Ja: **Admin → Finanzen → Strichlisten** zeigt alle Events mit Strichliste; dort hakt er **bezahlt** ab und lädt die CSV.
+Ja: **Admin → Finanzen → Strichlisten** zeigt alle Events mit Strichliste; dort hakt er **bezahlt** ab und lädt die CSV. Er sieht
+auch den Bestand und offene oder fehlgeschlagene Lagerbuchungen, liest den Bestand neu und sendet Fehlgeschlagenes erneut; das Lager
+wählt die Turnierleitung.
 
 **Was ist noch nicht da?**
 Freunde auf Turnier- und Fast-Lap-Seiten (#1500) sind noch in Arbeit. Die App zeigt Abstimmungen, Ort-Pläne und die Strichliste noch nicht eigens an (sie liest Ort und
