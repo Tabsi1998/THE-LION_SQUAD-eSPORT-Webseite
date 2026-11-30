@@ -149,6 +149,28 @@ Montags gibt es auf Wunsch den **Wochenrückblick** per Mail. Jeder Erfolg läss
 - **Team:** „Teamauftritt“ braucht Logo, Banner und Teambeschreibung und zählt für Teamleitung und Co-Leitung – ausgewertet gleich
   nach dem Speichern. „Kapitän“ zählt die Tage seit der Übernahme der Leitung (bei älteren Teams ohne diese Angabe ab der Gründung).
 - **Gruselnacht:** Der Kürbis zählt nur am **31.10. ab 18 Uhr** (Wiener Zeit) – das prüft der Server.
+- **App-Nutzer:** Jeder Tag, an dem jemand angemeldet die **LionsAPP** öffnet, zählt einmal – das erkennt der Server an der
+  Anmeldung der App, am Erneuern ihrer Sitzung und am Start. **Rückwirkend** zählen die Tage, an denen die App schon vorher
+  ihre Sitzung erneuert hat (die App-Sitzungen der letzten Wochen). Stufe I ab einem Tag, II ab **30 Tagen**, III dazu mit
+  **Push** in der App (ein abgemeldetes Gerät zählt nicht). Der Fortschritt zeigt die Tage („12/30“); bei Stufe III kommt der
+  letzte Schritt erst mit eingeschaltetem Push.
+- **Mitgliedskarte:** zählt, sobald ein Mitglied seine gültige Karte öffnet – in der App unter **Verein → Karte** oder auf der
+  Website unter **Meine Mitgliedschaft**. Einmal reicht. **Rückwirkend** zählt ein Kartenscan beim Einlass einer
+  Generalversammlung. Eine Wallet-Anbindung gibt es nicht.
+- **Kalender im Griff:** zählt, sobald ein Kalender den **persönlichen Abo-Link** („Mein Kalender“) zum ersten Mal abruft –
+  rückwirkend auch ein Link, der schon abgerufen wurde. Der allgemeine Vereinskalender ohne Anmeldung zählt nicht.
+- **Geheime Funde auf der Website** (Tastenfolge, 404-Seite, Logo, alle Bereiche der Hauptnavigation) meldet der Browser wie
+  die Saison-Fundstücke: ohne Anmeldung kommt der Fund nach dem Login nach (höchstens eine Woche zurück).
+- Ein automatischer Wächter prüft bei jeder Änderung, dass jeder Erfolg einen Zähler hat und jedes Signal einen Sender in
+  Website, App oder Server – ein Erfolg, den niemand schaffen kann, fällt so vor dem Ausrollen auf.
+
+**Erfolgsnamen nach der Person.** Viele Erfolge haben eine weibliche Form („Schneekönig“ / „Schneekönigin“, „Sammler“ /
+„Sammlerin“). Welche gilt, stellt jede Person unter **Mein Bereich → Profil → Grunddaten**, Feld **Erfolgsnamen**, ein:
+**Automatisch** (Vorgabe – nach dem Geschlecht im Profil, ohne Angabe die heutige Form), **Männliche Form** oder
+**Weibliche Form**. Ihre Form gilt überall, wo ihre Erfolge stehen: Profil, öffentliches Profil, Spielerliste, Laufband,
+Erfolg der Woche, Teilen-Seite, Zeremonie, Benachrichtigung und Discord. Der allgemeine Katalog ohne Person zeigt die
+heutige Form. Andere sehen nur den Namen, nie die Einstellung. Der **Erfolg der Woche** behält die Form, mit der er am Montag
+berechnet wurde.
 
 **Kategorien abschließen und die Meta-Erfolge.** Eine Regel für alles, was andere Erfolge zählt:
 
@@ -223,10 +245,13 @@ erreichbar**). Er zählt nirgends mehr mit – nicht in „x von y“, Seltenhei
 Hundert Prozent – und wird nicht mehr automatisch vergeben. **Von Hand vergeben geht weiter.** In der Liste steht an der
 Gruppe bzw. Stufe **nicht mehr erreichbar**. Ein Neustart überschreibt eure Einstellung nicht.
 
-Ab Werk nicht mehr erreichbar: **Gründungsmitglied**, **LAN-Gründer**, **Beta-Tester** und **Grand-Prix-Fahrer** (das
-Format gibt es nicht mehr). **Pionier** ist erreichbar bis zur Registrierung des hundertsten Kontos.
+Ab Werk nicht mehr erreichbar: **Gründungsmitglied**, **LAN-Gründer**, **Beta-Tester**, **Grand-Prix-Fahrer** (das
+Format gibt es nicht mehr) und **Rundgang** (einen Rundgang gibt es weder auf der Website noch in der App). **Pionier** ist
+erreichbar bis zur Registrierung des hundertsten Kontos.
 
 **Katalog prüfen** läuft dieselben Regeln wie der automatische Test und listet **Fehler** und **Hinweise** mit Sprung zur Gruppe.
+Dazu gehört die weibliche Form eines Namens: Hat eine Gruppe eine, braucht jede ihrer Stufen eine, und sie darf nie leer oder
+gleich dem Namen sein. Die weiblichen Formen stehen im Code-Katalog; im Admin lassen sie sich nicht bearbeiten.
 **Export** speichert den Katalog als Datei; **Katalog einspielen** (nur Vorstand und Systemverwaltung) prüft eine solche Datei erst, schreibt
 bei Fehlern **nichts** und löscht nie etwas.
 
@@ -520,7 +545,8 @@ Sammler, Hundert Prozent, nicht mehr Erreichbares) macht das von selbst, solange
 | Saison-Erfolge fehlen nach dem Abschluss | Die Saison war nicht „Abgeschlossen“, oder die Erfolge sind schon vergeben | Reiter **Saison** → **Abschluss vergeben** (holt Fehlendes nach) |
 | Jahresrückblick: „Der Start liegt zwischen Oktober und Dezember …“ | Datum außerhalb des erlaubten Zeitraums | Start in Okt–Dez, Ende in Jän–Mär, als Tag.Monat |
 | Jemand sieht keinen Jahresrückblick | Die Person war im Jahr nicht aktiv, oder der Zeitraum läuft nicht | Zeitraum prüfen; **Vorschau** zeigt den eigenen |
-| Das Abzeichen zeigt nur ein Fragezeichen | Die Gruppe ist **versteckt** oder Fun-Erfolg | Gewollt bis zur Freischaltung |
+| Die Erfolge-Seite zeigt bei „Geheim“ nur eine Karte mit Fragezeichen | Geheime Gruppen erscheinen erst nach dem Fund; die Karte zählt „x von y gefunden“ | Gewollt. Ein gefundener Geheimer zeigt sein Motiv in Violett; das Fragezeichen dreht sich nur bei der Enthüllung weg |
+| App-Nutzer, Mitgliedskarte oder Kalender im Griff stehen auf 0 | Bis Website 1.110 zählte das nur ein Signal, das niemand schickte | Jetzt zählt der Server selbst, auch rückwirkend; die Person öffnet einmal App, Karte bzw. lässt den Kalender abrufen, oder Übersicht → **Alle jetzt auswerten** |
 | Level springt nach einer Korrektur | XP-Korrektur oder Prestige-Reset | Protokoll unter **Vergeben** ansehen |
 | Jemand hat neue Erfolge, aber keine Meldung bekommen | Der stille Modus der **Neuberechnung** ist an (3.10) | Gewollt; die Sammel-Nachricht kommt mit **Neuberechnung abschließen** |
 | Keine Tafel **Neuberechnung** in der Übersicht | Nur der Superadmin sieht sie | Superadmin fragen |
