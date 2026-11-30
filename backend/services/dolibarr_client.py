@@ -115,11 +115,14 @@ def network_error_kind(exc: BaseException) -> str:
 
 
 class DolibarrError(Exception):
-    def __init__(self, kind: str, status: int | None = None, detail: dict | None = None):
+    def __init__(self, kind: str, status: int | None = None, detail: dict | None = None, *, server_detail: dict | None = None):
         self.kind = kind if kind in ERROR_TEXTS else "invalid_response"
         self.status = status
         # Was das Modul zum Fehler sagt (`error.message`, bei 400 auch `error.field`) - für Sätze mit Feldname.
         self.detail = detail if isinstance(detail, dict) else None
+        # Was Dolibarr bei einer 5xx-Antwort selbst dazu sagt (#2655: 503 „Error when create stock movement“). Eigenes Feld,
+        # damit sich ``detail`` für alle anderen (Rechnungen, Gutschriften) nicht ändert - nur für den Aufrufer, nie ins Log.
+        self.server_detail = server_detail if isinstance(server_detail, dict) else None
         super().__init__(self.text)
 
     @property
@@ -309,7 +312,7 @@ class DolibarrClient:
                     break
             if attempt < attempts - 1:
                 await asyncio.sleep(RETRY_PAUSES[min(attempt, len(RETRY_PAUSES) - 1)])
-        raise DolibarrError(last_kind, last_status, last_detail if last_status else None)
+        raise DolibarrError(last_kind, last_status, server_detail=last_detail if last_status else None)
 
     # ------------------------------------------------ Kern-API: Geschäftspartner, Rechnungen (#316, #317)
     # Dolibarrs eigene REST-API (Module „Drittparteien“, „Rechnungen“, „Mitglieder“, „Produkte“).

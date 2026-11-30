@@ -147,6 +147,19 @@ async def test_network_errors_do_not_leak_details(monkeypatch):
 
 
 @pytest.mark.asyncio
+async def test_a_5xx_text_from_dolibarr_is_kept_apart_from_detail(monkeypatch):
+    """#2655 (Review): Was Dolibarr bei 5xx sagt, steht nur in ``server_detail`` - ``detail`` bleibt wie vorher leer, damit
+    Rechnungen und Gutschriften ihren Text nicht ändern."""
+    body = {"error": {"code": 503, "message": "Error when create stock movement : ErrorStockIsNotEnough"}}
+    monkeypatch.setattr(dolibarr_client, "_transport", httpx.MockTransport(lambda request: httpx.Response(503, json=body)))
+    monkeypatch.setattr(dolibarr_client, "RETRY_PAUSES", (0, 0))
+    with pytest.raises(DolibarrError) as caught:
+        await client().status()
+    assert caught.value.kind == "unavailable" and caught.value.status == 503
+    assert caught.value.detail is None and caught.value.server_detail == body["error"]
+
+
+@pytest.mark.asyncio
 async def test_redirects_are_not_followed(monkeypatch):
     seen = []
 

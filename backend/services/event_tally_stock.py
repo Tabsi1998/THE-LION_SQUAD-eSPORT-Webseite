@@ -383,7 +383,7 @@ async def _set_issue(db, event_id: str, issue: str | None, *, only_if: str | Non
 
 def _failure_text(exc, step: str) -> tuple[bool, str]:
     """(endgültig?, Satz für die Verwaltung) - nie der Antworttext von Dolibarr."""
-    message = str((exc.detail or {}).get("message") or "").lower()
+    message = str((exc.server_detail or {}).get("message") or "").lower()
     if exc.kind in ("forbidden", "unauthorized"):
         if step == "check":
             return True, "Nachsehen in Dolibarr ging nicht – dem Website-Benutzer fehlt das Recht „Lager lesen“."
