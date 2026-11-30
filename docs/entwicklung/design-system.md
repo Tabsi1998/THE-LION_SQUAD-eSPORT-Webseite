@@ -127,8 +127,8 @@ Ein Baustein für jeden Zustand: `components/tls/StatusChip.jsx`. `StatusBadge` 
   (LeagueApplicationPanel), Stationen der Hallen-Tafel `STATION_STATES` (lib/tvStationGrid.js).
 - **Liga-Verwaltung** (#2610): Startrechte (`start_right_…`), Spiel-ID im Kader (`id_…`), Plätze über Staffeln hinweg
   (`zone_…`), Vorfälle und der Stand einer Map (`incident_…`, `map_…`), geltende Fassung und Entscheid (`version_…`,
-  `decision_void`), Abschluss und Playoffs (`close_…`, `postseason_…`) und Strafen (`sanction_…`, auch unter „Meine
-  Strafen“) stehen mit Vorsilbe in der Zuordnung – dieselben Rohwerte heißen dort anderes. Verwaltungszeilen sind nie „du“:
+  `decision_void`), Abschluss und Playoffs (`close_…`, `postseason_…`), Strafen (`sanction_…`, auch unter „Meine
+  Strafen“) und Verfahren im Reiter „Proteste“ (`procedure_…`) stehen mit Vorsilbe in der Zuordnung – dieselben Rohwerte heißen dort anderes. Verwaltungszeilen sind nie „du“:
   `joined` dort immer ruhig. Was offen oder strittig ist, ist `problem` (orange); eine geltende Strafe auch, nicht rot.
   Wo die Stelle ein eigenes Wort hat („2 offen“), kommt es als `label`. Das leise Atmen genau eines Schilds „In Klärung“
   (#2023) bleibt als Klasse `tls-incident-pulse` am Schild; der Haken einer Einigung setzt sich über `iconClassName`.

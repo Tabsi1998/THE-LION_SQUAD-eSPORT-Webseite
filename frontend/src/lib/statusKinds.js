@@ -93,7 +93,8 @@ export const STATUS_STATES = {
   id_locked: ["joined", "Festgehalten", "quiet"],
   id_pending: ["waiting", "Im Profil"],
   id_missing: ["problem", "Fehlt"],
-  id_late: ["waiting", "Wartet auf Freigabe"],
+  // Eine neue ID nach dem Stichtag ist eine offene Aufgabe der Leitung: orange (Review #2610).
+  id_late: ["problem", "Wartet auf Freigabe"],
   id_format: ["problem", "Format passt nicht"],
   id_taken: ["problem", "ID schon vergeben"],
   id_banned: ["problem", "Gesperrt"],
@@ -131,6 +132,10 @@ export const STATUS_STATES = {
   sanction_active: ["problem", "Gilt"],
   sanction_served: ["done", "Abgelaufen"],
   sanction_revoked: ["cancelled", "Widerrufen"],
+  // Verfahren (E.2) im Eingang des Reiters „Proteste“: ein offenes Verfahren wartet auf die Leitung - orange, nicht rot
+  procedure_open: ["problem", "Offen"],
+  procedure_withdrawn: ["cancelled", "Zurückgezogen"],
+  procedure_decided: ["done", "Entschieden"],
 };
 
 /** Die eigene Anmeldung („Dein Stand“, Dashboard): dieselben Arten, Wörter in der Du-Form. */

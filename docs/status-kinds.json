@@ -75,7 +75,7 @@
     "id_locked": ["joined", "Festgehalten", "quiet"],
     "id_pending": ["waiting", "Im Profil"],
     "id_missing": ["problem", "Fehlt"],
-    "id_late": ["waiting", "Wartet auf Freigabe"],
+    "id_late": ["problem", "Wartet auf Freigabe"],
     "id_format": ["problem", "Format passt nicht"],
     "id_taken": ["problem", "ID schon vergeben"],
     "id_banned": ["problem", "Gesperrt"],
@@ -107,7 +107,10 @@
     "sanction_provisional": ["waiting", "Vorläufig"],
     "sanction_active": ["problem", "Gilt"],
     "sanction_served": ["done", "Abgelaufen"],
-    "sanction_revoked": ["cancelled", "Widerrufen"]
+    "sanction_revoked": ["cancelled", "Widerrufen"],
+    "procedure_open": ["problem", "Offen"],
+    "procedure_withdrawn": ["cancelled", "Zurückgezogen"],
+    "procedure_decided": ["done", "Entschieden"]
   },
   "still": ["active"],
   "ownBadge": { "waitlist": "waiting", "waitlisted": "waiting", "pending": "waiting", "requested": "waiting", "driven": "done", "done": "done", "_sonst": "joined" },

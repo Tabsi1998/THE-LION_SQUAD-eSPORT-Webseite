@@ -41,9 +41,10 @@ export function MapStateNotes({ league }) {
   const pulsing = league?.incident_info ? null : notes.find((note) => note.kind === "clarification")?.position;
   return (
     <ul className="mt-4 flex flex-wrap gap-2" data-testid="map-state-notes" aria-label="Stand der Maps">
-      {/* Zustands-Schilder (#2610): in Klärung orange, „zählt nicht“ ruhig - der Satz mit der Map ist das Wort des Schilds. */}
+      {/* Zustands-Schilder (#2610): in Klärung orange, „zählt nicht“ ruhig - der Satz mit der Map ist das Wort des Schilds. Jedes
+          Schild ist ein echter Listeneintrag („inline-flex“, nicht „contents“ - sonst verlieren manche Vorleseprogramme die Liste). */}
       {notes.map((note) => (
-        <li key={`${note.kind}-${note.position}`} className="contents">
+        <li key={`${note.kind}-${note.position}`} className="inline-flex min-w-0 max-w-full" data-testid={`map-state-item-${note.position}`}>
           <StatusChip status={`map_${note.kind}`} label={note.text} testId={`map-state-${note.position}`} meta={note.meta || null}
             className={note.kind === "clarification" && note.position === pulsing ? "tls-incident-pulse" : ""} />
         </li>

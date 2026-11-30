@@ -196,7 +196,7 @@ const LEAGUE_ADMIN_STATES = {
   start_right_expired: ["cancelled", "Verfallen"], start_right_revoked: ["cancelled", "Zurückgenommen"],
   start_right_rejected: ["cancelled", "Abgelehnt"], start_right_waitlist: ["waiting", "Warteliste"],
   id_locked: ["joined", "Festgehalten", "quiet"], id_pending: ["waiting", "Im Profil"], id_missing: ["problem", "Fehlt"],
-  id_late: ["waiting", "Wartet auf Freigabe"], id_format: ["problem", "Format passt nicht"], id_taken: ["problem", "ID schon vergeben"],
+  id_late: ["problem", "Wartet auf Freigabe"], id_format: ["problem", "Format passt nicht"], id_taken: ["problem", "ID schon vergeben"],
   id_banned: ["problem", "Gesperrt"], id_sanctioned: ["problem", "Spielsperre"], id_free: ["joined", "Keine Pflicht-ID", "quiet"],
   zone_up: ["done", "Steigt auf"], zone_down: ["done", "Steigt ab"], zone_tie: ["problem", "Gleichstand"], zone_stays: ["done", "Bleibt"],
   incident_proposed: ["waiting", "Wartet auf Antwort"], incident_agreed: ["joined", "Einig", "quiet"], incident_in_review: ["problem", "In Klärung"],
@@ -208,6 +208,7 @@ const LEAGUE_ADMIN_STATES = {
   postseason_closed: ["done", "Abgeschlossen"], postseason_none: ["done", "Keine Playoffs"],
   sanction_provisional: ["waiting", "Vorläufig"], sanction_active: ["problem", "Gilt"], sanction_served: ["done", "Abgelaufen"],
   sanction_revoked: ["cancelled", "Widerrufen"],
+  procedure_open: ["problem", "Offen"], procedure_withdrawn: ["cancelled", "Zurückgezogen"], procedure_decided: ["done", "Entschieden"],
 };
 
 test("Liga-Verwaltung (#2610): jeder Zustand der eigenen Etiketten hat Art und Wort - nie rot, nie Cyan", () => {
