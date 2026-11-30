@@ -91,9 +91,45 @@ test("Unter-Event nur über den Speziallink sichtbar: der Zugang geht mit", asyn
   expect(mockPush).toHaveBeenCalledWith("EventDetail", { id: "private-lan", access: "tok-123" });
 });
 
-test("ältere Server-Antwort ohne die Felder: kein Kasten", async () => {
+test("ältere Server-Antwort ohne die Felder: kein Kasten, kein „Teil von“", async () => {
   answer({});
   await render(<EventDetailScreen navigation={navigation} route={routeWith("gaming-messe")} />);
   await waitFor(() => expect(screen.getByTestId("event-facts")).toBeTruthy());
   expect(screen.queryByTestId("event-sub-events")).toBeNull();
+  expect(screen.queryByTestId("event-part-of")).toBeNull();
+});
+
+const PARENT = { id: "e1", slug: "gaming-messe", name: "Gaming-Messe" };
+
+test("am Unter-Event: „Teil von …“ unter dem Titel, ein Link mit Satz - Tippen öffnet das Haupt-Event", async () => {
+  answer({ ...LAN, has_registration: false, parent_event: PARENT });
+  await render(<EventDetailScreen navigation={navigation} route={routeWith("private-lan")} />);
+  await waitFor(() => expect(screen.getByTestId("event-part-of")).toBeTruthy());
+  const link = screen.getByTestId("event-part-of");
+  expect(link).toHaveProp("accessibilityRole", "link");
+  expect(link).toHaveProp("accessibilityLabel", "Teil von Gaming-Messe");
+  expect(screen.getByTestId("event-part-of-link")).toHaveTextContent("Gaming-Messe");
+  await fireEvent.press(link);
+  expect(mockPush).toHaveBeenCalledWith("EventDetail", { id: "gaming-messe" });
+});
+
+test("kam man gerade vom Haupt-Event: „Teil von“ geht zurück statt es ein zweites Mal zu öffnen", async () => {
+  const goBack = jest.fn();
+  const stacked = {
+    navigate: mockNavigate, push: mockPush, goBack, setOptions: jest.fn(), getParent: () => ({ navigate: jest.fn() }),
+    getState: () => ({ index: 1, routes: [{ key: "a", name: "EventDetail", params: { id: "gaming-messe" } }, { key: "b", name: "EventDetail", params: { id: "private-lan" } }] }),
+  } as never;
+  answer({ ...LAN, has_registration: false, parent_event: PARENT });
+  await render(<EventDetailScreen navigation={stacked} route={routeWith("private-lan")} />);
+  await waitFor(() => expect(screen.getByTestId("event-part-of")).toBeTruthy());
+  await fireEvent.press(screen.getByTestId("event-part-of"));
+  expect(goBack).toHaveBeenCalledTimes(1);
+  expect(mockPush).not.toHaveBeenCalled();
+});
+
+test("Haupt-Event nicht sichtbar: kein Rückverweis", async () => {
+  answer({ ...LAN, has_registration: false, parent_event: null });
+  await render(<EventDetailScreen navigation={navigation} route={routeWith("private-lan")} />);
+  await waitFor(() => expect(screen.getByTestId("event-facts")).toBeTruthy());
+  expect(screen.queryByTestId("event-part-of")).toBeNull();
 });

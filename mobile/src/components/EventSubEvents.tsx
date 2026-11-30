@@ -2,7 +2,7 @@ import { Ionicons } from "@expo/vector-icons";
 import React from "react";
 import { StyleSheet, View } from "react-native";
 import { formatWhen } from "../lib/format";
-import { subEventLabel, subEventPlace, subEventRows, subEventSpoken, type SubEvent } from "../lib/eventParent";
+import { parentParams, subEventLabel, subEventPlace, subEventRows, subEventSpoken, type ParentEvent, type SubEvent } from "../lib/eventParent";
 import { colors, kindColors, radius, roles } from "../theme";
 import { Card } from "./Card";
 import { Press, StaggerIn } from "./motion";
@@ -13,8 +13,10 @@ import { Body, Heading, Muted } from "./Text";
 // Zeit, Ort und ein Wort zur Sichtbarkeit in Gold (Verein, theme.roles.honor); die ganze Zeile öffnet das Unter-Event.
 // Bewegung: die Zeilen steigen beim ersten Zeichnen leise gestaffelt auf (StaggerIn - Reanimated, nur Verschieben und
 // Deckkraft), beim Antippen geben sie leicht nach (Press). „Bewegung reduzieren“: alles steht sofort und bleibt still.
+// Am Unter-Event steht unter dem Titel „Teil von …“ (`parent_event`) mit dem Sprung zum Haupt-Event.
 
 const EVENT_VIOLET = kindColors.event;
+const PART_OF_SLOP = { top: 12, bottom: 12, left: 4, right: 4 };
 
 type Props = {
   items: unknown;
@@ -83,7 +85,35 @@ function SubEventRow({ item, now, onOpen }: { item: SubEvent; now: Date; onOpen:
   );
 }
 
+/**
+ * Der Rückverweis am Unter-Event: „Teil von …“ unter dem Titel - nur, wenn der Server das Haupt-Event dieser Person zeigt.
+ * Die ganze Zeile springt zum Haupt-Event; die Tippfläche reicht über `hitSlop` auf 44 Punkte, ohne den Kopf aufzublähen.
+ */
+export function EventPartOf({ parent, onOpen }: { parent?: ParentEvent | null; onOpen: (target: { id: string }) => void }) {
+  const target = parentParams(parent);
+  if (!target || !parent?.name) return null;
+  return (
+    <Press
+      onPress={() => onOpen(target)}
+      accessibilityRole="link"
+      accessibilityLabel={`Teil von ${parent.name}`}
+      accessibilityHint="Öffnet das Haupt-Event"
+      hitSlop={PART_OF_SLOP}
+      style={styles.partOf}
+      testID="event-part-of"
+    >
+      <Ionicons name="return-up-back-outline" size={16} color={EVENT_VIOLET} />
+      <Muted style={styles.partOfText}>
+        Teil von <Muted style={styles.partOfLink} testID="event-part-of-link">{parent.name}</Muted>
+      </Muted>
+    </Press>
+  );
+}
+
 const styles = StyleSheet.create({
+  partOf: { alignItems: "center", alignSelf: "flex-start", flexDirection: "row", gap: 6, maxWidth: "100%" },
+  partOfText: { flexShrink: 1 },
+  partOfLink: { color: colors.cyan, fontWeight: "800" },
   card: { gap: 12, marginHorizontal: 18 },
   titleRow: { alignItems: "center", flexDirection: "row", gap: 8 },
   list: { gap: 8 },
