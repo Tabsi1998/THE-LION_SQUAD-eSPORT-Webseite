@@ -317,8 +317,9 @@ const styles = StyleSheet.create({
   own: { alignItems: "center", backgroundColor: surfaces.s2, borderColor: colors.border, borderRadius: radius.lg, borderWidth: 1, flexDirection: "row", gap: 12, padding: 14 },
   totalBox: { alignSelf: "flex-start" },
   total: { color: colors.white, fontSize: 26, fontVariant: ["tabular-nums"], fontWeight: "900" },
-  drinks: { flexDirection: "row", flexWrap: "wrap", gap: 8 },
-  drinkItem: { flexBasis: "47%", flexGrow: 1, minWidth: 140 },
+  // Am Handy eine Spalte wie im Web: lange Namen („Mineralwasser“) bleiben ganz, die Kachel bleibt groß genug zum Tippen.
+  drinks: { gap: 8 },
+  drinkItem: { width: "100%" },
   tile: { alignItems: "center", backgroundColor: "rgba(255,255,255,0.04)", borderColor: "rgba(255,255,255,0.14)", borderRadius: radius.lg, borderWidth: 1, flexDirection: "row", gap: 10, minHeight: 60, paddingHorizontal: 10, paddingVertical: 8 },
   tileStill: { backgroundColor: "transparent", borderColor: colors.border },
   dim: { opacity: 0.45 },
