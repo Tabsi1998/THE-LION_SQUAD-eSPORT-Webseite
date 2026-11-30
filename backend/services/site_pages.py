@@ -46,7 +46,7 @@ PAGES: tuple[dict, ...] = (
     _page("rechnungen", "Rechnungen & Unterlagen", "/mein-bereich/rechnungen", "Rechnungen ansehen und bezahlen",
           "rechnung rechnungen bezahlen zahlung zahlen beleg quittung unterlagen", "angemeldet"),
     _page("mitgliedschaft", "Meine Mitgliedschaft", "/mein-bereich/mitgliedschaft", "Mitgliedsbeitrag, Mitgliedskarte, Austritt",
-          "mitgliedschaft mitgliedsbeitrag beitrag mitgliedskarte mitgliedsnummer karte austritt", "mitglied"),
+          "mitgliedschaft mitgliedsbeitrag beitrag mitgliedskarte mitgliedsnummer karte austritt", "angemeldet"),
     _page("vereinsdokumente", "Vereinsdokumente", "/mein-bereich/verein/dokumente", "Statuten, Protokolle und Formulare",
           "statuten protokolle protokoll formulare dokumente leitlinien", "mitglied"),
     _page("versammlungen", "Versammlungen", "/mein-bereich/verein/versammlungen", "Einladungen und Abstimmungen",
