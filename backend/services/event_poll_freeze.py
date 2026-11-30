@@ -1,0 +1,207 @@
+"""Zählen und Einfrieren der Abstimmungen am Event (#2612, #2627) - der Kern, auf den auch Anmeldung, Absage und
+Begleitpersonen zugreifen.
+
+Eigenes Modul, damit die unteren Module (``event_registration``, ``event_changes``, Kontolöschung) vor einer Änderung an
+Anmeldungen einfrieren können, ohne ``event_polls`` zu importieren - das zeigt selbst auf sie (Nachricht „Neue
+Abstimmung“, Ort-Pläne) und schlösse sonst einen Import-Kreis (Wächter ``test_import_cycles_unit``). Hier steht nur, was
+das Zählen braucht: wer abstimmt (``Voters``), welche Stimmen zählen, die Sperre je Abstimmung und das Einfrieren.
+``event_polls`` reicht alles weiter.
+
+**Einfrieren (#2627)**
+
+Das Ergebnis einer beendeten Abstimmung steht in ``final_result`` - nur Zahlen, genau einmal geschrieben (bedingt auf
+``final_result: None``, unter der Sperre der Abstimmung). Eingefroren wird
+
+- beim Beenden (``close_poll``) und beim ersten Lesen nach dem Ende (``event_polls._frozen``),
+- vor jeder Änderung, die ändert, wessen Stimme zählt (``freeze_ended``): neuer Status einer Anmeldung, Abmelden,
+  Neuanmelden nach Storno, Begleitpersonen entfernen oder lösen, Absage des Events, Kontolöschung,
+- und vom Zeitjob ``event_poll_freeze`` kurz nach der Frist (``freeze_sweep``).
+"""
+from __future__ import annotations
+
+import logging
+from datetime import datetime, timedelta, timezone
+
+from models import now_utc
+from services import ballot_views
+from services.log_safe import log_safe
+from services.mutation_lock import MutationLockBusy, mutation_lock
+
+logger = logging.getLogger("tls.events.polls")
+
+POLL_LIMIT = 10
+VOTERS = ("registered", "with_companions")
+VOTERS_WITH_COMPANIONS = "with_companions"
+ELIGIBLE_STATUSES = ("registered", "checked_in")
+VOTER_USER = "user"
+VOTER_COMPANION = "companion"
+# So lange wartet eine Stimme bzw. das Beenden auf die Sperre der Abstimmung.
+POLL_LOCK_WAIT = 3.0
+
+
+# ---------------------------------------------------------------- Zeit
+
+def _dt(value) -> datetime | None:
+    if not value:
+        return None
+    if isinstance(value, datetime):
+        moment = value
+    else:
+        try:
+            moment = datetime.fromisoformat(str(value).replace("Z", "+00:00"))
+        except ValueError:
+            return None
+    return moment if moment.tzinfo else moment.replace(tzinfo=timezone.utc)
+
+
+def has_ended(poll: dict, now: datetime) -> bool:
+    """Das eigene Ende der Abstimmung: „Jetzt beenden“ oder die Frist (genau zur Frist ist sie schon zu). Nur dann wird
+    das Ergebnis eingefroren - der Status des Events allein nie (Nachprüfung N2: eine Absage lässt sich zurücknehmen)."""
+    if poll.get("closed_at") or poll.get("final_result"):
+        return True
+    closes = _dt(poll.get("closes_at"))
+    return bool(closes and now >= closes)
+
+
+def end_of(poll: dict, now: datetime) -> datetime:
+    """Wann die Abstimmung zu war: beendet, Frist - der frühere Zeitpunkt."""
+    ends = [moment for moment in (_dt(poll.get("closed_at")), _dt(poll.get("closes_at"))) if moment]
+    return min(ends) if ends else now
+
+
+# ---------------------------------------------------------------- Wer abstimmt
+
+def voter_key(kind: str, ref: str) -> str:
+    return f"{kind}:{ref}"
+
+
+def _row_key(row: dict) -> str:
+    return row.get("voter_key") or voter_key(VOTER_USER, row.get("user_id") or "")
+
+
+async def _active_user_ids(db, event_id: str) -> set[str]:
+    return {uid for uid in await db.event_registrations.distinct(
+        "user_id", {"event_id": event_id, "status": {"$in": list(ELIGIBLE_STATUSES)}}) if uid}
+
+
+class Voters:
+    """Wer bei einem Event gerade abstimmen darf: die Konten der Angemeldeten und ihre Begleitpersonen (#2615)."""
+
+    def __init__(self, users: set[str], companions: dict[str, str] | None = None):
+        self.users = users
+        self.companions = companions or {}
+
+    def keys(self, poll: dict) -> set[str]:
+        """Die Wähler, deren Stimme bei dieser Abstimmung zählt. Eine Begleitung mit Konto, die selbst angemeldet ist,
+        zählt nur einmal - mit der eigenen Anmeldung."""
+        out = {voter_key(VOTER_USER, uid) for uid in self.users}
+        if (poll.get("voters") or VOTERS[0]) == VOTERS_WITH_COMPANIONS:
+            # Nur Begleitungen mit Konto, und jedes Konto nur einmal - auch wenn es (Altbestand) in zwei Anmeldungen stünde.
+            counted = set(self.users)
+            for cid, uid in sorted(self.companions.items()):
+                if uid and uid not in counted:
+                    counted.add(uid)
+                    out.add(voter_key(VOTER_COMPANION, cid))
+        return out
+
+
+async def active_voters(db, event_id: str) -> Voters:
+    from services.event_companions import eligible_companions
+
+    return Voters(await _active_user_ids(db, event_id), await eligible_companions(db, event_id, ELIGIBLE_STATUSES))
+
+
+# ---------------------------------------------------------------- Zählen
+
+async def _counted(db, poll: dict, active: Voters, before: datetime | None = None) -> list[dict]:
+    """Die Stimmen, die zählen: die der Wähler, die gerade abstimmen dürfen (Angemeldete, je nach Einstellung ihre
+    Begleitpersonen) - mit ``before`` nur die, die bis zum Ende angenommen wurden (die Sperre lässt danach keine mehr zu;
+    gleich lautende Zeitstempel zählen, die Uhr ist grob)."""
+    rows = await db.event_poll_votes.find({"poll_id": poll["id"]}, {"_id": 0, "user_id": 1, "voter_key": 1, "choices": 1,
+                                                                    "voted_at": 1, "updated_at": 1}).to_list(5000)
+    keys = active.keys(poll)
+    rows = [row for row in rows if _row_key(row) in keys]
+    if before is not None:
+        rows = [row for row in rows if (_dt(row.get("voted_at") or row.get("updated_at")) or datetime.min.replace(tzinfo=timezone.utc)) <= before]
+    return rows
+
+
+def _tally(poll: dict, counted: list[dict]) -> dict:
+    return ballot_views.tally([row.get("choices") or [] for row in counted], ballot_views.options_view(poll.get("options")))
+
+
+# ---------------------------------------------------------------- Einfrieren
+
+def _lock(db, poll_id: str):
+    """Abstimmen und Beenden laufen je Abstimmung nacheinander: Eine Stimme rutscht nie nach dem Ende durch, und das
+    eingefrorene Ergebnis enthält jede Stimme, die vorher angenommen wurde (Review #2612-11)."""
+    return mutation_lock(db, f"event_poll:{poll_id}", wait_seconds=POLL_LOCK_WAIT)
+
+
+async def _freeze_locked(db, event: dict, poll: dict, now: datetime) -> dict:
+    """Das Ergebnis festschreiben (nur einmal, nur Zahlen): die Stimmen der Angemeldeten, die vor dem Ende ankamen.
+    Spätere Abmeldungen und Kontolöschungen ändern es danach nicht mehr. Der Aufrufer hält die Sperre."""
+    fresh = await db.event_polls.find_one({"id": poll["id"]}, {"_id": 0}) or poll
+    if fresh.get("final_result") or not has_ended(fresh, now):
+        return fresh
+    counted = await _counted(db, fresh, await active_voters(db, event["id"]), before=end_of(fresh, now))
+    final = {**_tally(fresh, counted), "frozen_at": now.isoformat()}
+    await db.event_polls.update_one({"id": fresh["id"], "final_result": None}, {"$set": {"final_result": final}})
+    return await db.event_polls.find_one({"id": fresh["id"]}, {"_id": 0}) or fresh
+
+
+async def freeze_ended(db, event_id: str, *, strict: bool = True) -> int:
+    """Vor einer Änderung an Anmeldungen oder Begleitpersonen (#2627): die abgelaufenen, noch nicht eingefrorenen
+    Abstimmungen des Events jetzt einfrieren - mit dem Stand vor der Änderung. Sonst fielen beim ersten Lesen nach der
+    Frist die Stimmen heraus, deren Anmeldung inzwischen nicht mehr zählt (nicht erschienen, Storno, Absage) oder deren
+    Begleitung entfernt wurde. Je Abstimmung unter ihrer Sperre; doppelt aufgerufen friert es genau einmal ein.
+
+    ``strict``: Ist eine Sperre zu lange belegt, geht ``MutationLockBusy`` an den Aufrufer (die Wege unter der Platzsperre
+    antworten dann „bitte gleich noch einmal“). Ohne ``strict`` geht es weiter - Absage und Kontolöschung halten nicht an
+    einer Abstimmung, der Zeitjob friert kurz danach ein. Gibt zurück, wie viele jetzt eingefroren wurden."""
+    now = now_utc()
+    rows = await db.event_polls.find({"event_id": event_id, "final_result": None}, {"_id": 0}).to_list(POLL_LIMIT * 2)
+    frozen = 0
+    for poll in rows:
+        if not has_ended(poll, now):
+            continue
+        try:
+            async with _lock(db, poll["id"]):
+                fresh = await db.event_polls.find_one({"id": poll["id"]}, {"_id": 0}) or poll
+                if fresh.get("final_result"):
+                    continue
+                after = await _freeze_locked(db, {"id": event_id}, fresh, now)
+        except MutationLockBusy:
+            if strict:
+                raise
+            logger.warning("Event %s: Abstimmung %s gerade gesperrt, der Zeitjob friert sie ein", log_safe(event_id),
+                           log_safe(poll["id"]))
+            continue
+        frozen += 1 if after.get("final_result") else 0
+    return frozen
+
+
+async def freeze_for_account(db, user_id: str) -> None:
+    """Vor der Kontolöschung: Die eigenen Stimmen und die der eigenen Begleitungen gehen - abgelaufene Abstimmungen der
+    Events, an denen das Konto hängt, frieren vorher ein. Ohne ``strict``: Die Löschung hält nicht an einer Abstimmung."""
+    events = set(await db.event_poll_votes.distinct("event_id", {"user_id": user_id}))
+    events |= set(await db.event_registrations.distinct(
+        "event_id", {"$or": [{"user_id": user_id}, {"companions.user_id": user_id}]}))
+    for event_id in sorted(event for event in events if event):
+        await freeze_ended(db, event_id, strict=False)
+
+
+async def freeze_sweep(db) -> dict:
+    """Zeitjob ``event_poll_freeze`` (#2627): abgelaufene Abstimmungen kurz nach der Frist einfrieren, ohne auf das erste
+    Lesen zu warten. Die Frist steht in UTC als ISO-Text; gesucht wird mit einer Minute Spielraum, entschieden mit
+    ``has_ended``."""
+    now = now_utc()
+    cutoff = (now + timedelta(minutes=1)).isoformat()
+    rows = await db.event_polls.find(
+        {"final_result": None, "$or": [{"closed_at": {"$ne": None}}, {"closes_at": {"$lte": cutoff}}]},
+        {"_id": 0, "id": 1, "event_id": 1, "closes_at": 1, "closed_at": 1},
+    ).to_list(1000)
+    frozen = 0
+    for event_id in sorted({row["event_id"] for row in rows if row.get("event_id") and has_ended(row, now)}):
+        frozen += await freeze_ended(db, event_id, strict=False)
+    return {"frozen": frozen}

@@ -35,10 +35,10 @@ class Clock:
 
 @pytest_asyncio.fixture
 async def clock(monkeypatch):
-    from services import access_links, event_companions, event_polls, event_registration
+    from services import access_links, event_companions, event_poll_freeze, event_polls, event_registration
 
     value = Clock()
-    for module in (access_links, event_companions, event_polls, event_registration):
+    for module in (access_links, event_companions, event_poll_freeze, event_polls, event_registration):
         monkeypatch.setattr(module, "now_utc", value)
     return value
 
@@ -194,6 +194,33 @@ async def test_removing_her_own_companion_after_the_deadline_keeps_the_vote(flow
     flow.act_as(people["paula"])
     edited = await flow.patch(f"/api/events/{event['id']}/registrations/me", json={"companions": []})
     assert edited.status_code == 200, edited.text
+    final = await final_after_read(flow, leitung, event, poll)
+    assert final["valid"] == 3 and final["counts"][code] == 3
+
+
+@pytest.mark.asyncio
+async def test_unlinking_the_companion_account_after_the_deadline_keeps_her_vote(flow, clock):
+    """Die Leitung löst Annas Verknüpfung mit dem Konto: ihre Stimme als Begleitung geht, das Ergebnis behält sie."""
+    leitung, event, people, registrations, anna_id = await setup_event(flow)
+    poll, code, closes = await poll_with_votes(flow, clock, leitung, event, people)
+    clock.now = closes + timedelta(minutes=5)
+    flow.act_as(leitung)
+    unlinked = await flow.delete(f"/api/events/{event['id']}/registrations/{registrations['paula']['id']}/companions/{anna_id}/account")
+    assert unlinked.status_code == 200, unlinked.text
+    final = await final_after_read(flow, leitung, event, poll)
+    assert final["valid"] == 3 and final["counts"][code] == 3
+
+
+@pytest.mark.asyncio
+async def test_account_erasure_after_the_deadline_keeps_the_votes(flow, clock):
+    """Kontolöschung von paula: ihre Stimme und die ihrer Begleitung gehen - das Ergebnis der abgelaufenen Abstimmung nicht."""
+    from services import account_erasure
+
+    leitung, event, people, _registrations, _anna = await setup_event(flow)
+    poll, code, closes = await poll_with_votes(flow, clock, leitung, event, people)
+    clock.now = closes + timedelta(minutes=5)
+    await account_erasure.erase_related(flow.db, people["paula"], clock.now.isoformat())
+    assert await flow.db.event_poll_votes.count_documents({"poll_id": poll["id"]}) == 1
     final = await final_after_read(flow, leitung, event, poll)
     assert final["valid"] == 3 and final["counts"][code] == 3
 

@@ -603,6 +603,11 @@ async def erase_related(db, user: dict, now: str, erased_at: str | None = None) 
     from services import jersey_numbers
 
     await jersey_numbers.release_for_erasure(db, user_id)
+    # Abstimmungen am Event (#2627): Die Stimmen der Person und ihrer Begleitungen gehen gleich - abgelaufene Abstimmungen
+    # frieren vorher mit ihnen ein (laufende zählen danach ohne sie).
+    from services.event_poll_freeze import freeze_for_account
+
+    await freeze_for_account(db, user_id)
     for name in PURGED:
         purged += (await getattr(db, name).delete_many({"user_id": user_id})).deleted_count
     directory_images = await _directory(db, user_id, now)

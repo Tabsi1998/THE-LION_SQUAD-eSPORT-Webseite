@@ -195,7 +195,7 @@ async def cancel_event(db, event: dict, me: dict) -> dict:
     now = now_utc().isoformat()
     # Abstimmungen (#2627): Abgelaufene frieren ein, bevor die Anmeldungen storniert werden - sonst zählte keine Stimme mehr.
     # Eine gerade belegte Abstimmung hält die Absage nicht auf; die friert der Zeitjob kurz danach ein.
-    from services.event_polls import freeze_ended
+    from services.event_poll_freeze import freeze_ended
 
     await freeze_ended(db, event["id"], strict=False)
     # Unter der Platzsperre (#2127): Ein Check-in im selben Moment prüft die Absage darunter noch einmal. Der Status steht

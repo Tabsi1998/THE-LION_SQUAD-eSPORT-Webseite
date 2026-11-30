@@ -256,7 +256,7 @@ async def _register(db, event: dict, me: dict, *, companion_count: int | None, n
     if existing:
         # Abstimmungen (#2627): Kommt eine stornierte Anmeldung zurück, zählte ihre alte Stimme wieder - eine abgelaufene
         # Abstimmung friert vorher mit dem bisherigen Stand ein.
-        from services.event_polls import freeze_ended
+        from services.event_poll_freeze import freeze_ended
 
         await freeze_ended(db, event["id"])
     # Zugangslink mit Limit (#1036): die Nutzung atomar belegen, bevor die Anmeldung geschrieben wird.
@@ -489,7 +489,7 @@ async def _update_own(db, event: dict, me: dict, changes: dict, *, via: str) -> 
         await billing_orders.cancel_orders_for(db, kind="event", registration_id=reg["id"], reason="Begleitpersonen geändert")
     if removed:
         # Abstimmungen (#2627): Die entfernten Begleitungen zählen danach nicht mehr - eine abgelaufene friert vorher ein.
-        from services.event_polls import freeze_ended
+        from services.event_poll_freeze import freeze_ended
 
         await freeze_ended(db, event["id"])
     now = now_utc().isoformat()
@@ -531,7 +531,7 @@ async def _cancel(db, event: dict, me: dict, *, via: str) -> dict:
     if blocked:
         raise RegistrationError(409, blocked)
     # Abstimmungen (#2627): eine abgelaufene friert vorher ein - mit der Stimme der Person und ihrer Begleitungen.
-    from services.event_polls import freeze_ended
+    from services.event_poll_freeze import freeze_ended
 
     await freeze_ended(db, event["id"])
     now = now_utc().isoformat()
