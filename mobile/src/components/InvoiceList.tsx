@@ -5,7 +5,9 @@ import { formatDate } from "../lib/format";
 import { sourceLine } from "../lib/invoices";
 import { formatMoney } from "../lib/memberArea";
 import type { Invoice } from "../lib/memberDocuments";
+import type { InvoiceTransfer as InvoiceTransferData } from "../lib/epcQr";
 import { colors, radius } from "../theme";
+import { TransferLines, TransferQr } from "./InvoiceTransfer";
 import { Body, Muted } from "./Text";
 
 /**
@@ -17,35 +19,50 @@ export function InvoiceList({
   currency,
   busyKey,
   onOpen,
+  transferFor,
 }: {
   invoices: Invoice[];
   currency?: string;
   busyKey: string | null;
   onOpen: (invoice: Invoice) => void;
+  /** Zahlungsangaben (#1244): bei einer offenen Rechnung die Überweisung zum Kopieren - nur in „Meine Rechnungen“. */
+  transferFor?: (invoice: Invoice) => InvoiceTransferData | null | undefined;
 }) {
   return (
     <>
-      {invoices.map((invoice) => (
-        <Pressable
-          key={invoice.key}
-          onPress={() => onOpen(invoice)}
-          disabled={busyKey === invoice.key}
-          accessibilityRole="button"
-          accessibilityLabel={`${invoice.type_label} ${invoice.ref} öffnen`}
-          testID={`invoice-${invoice.key}`}
-          style={({ pressed }) => [styles.invoice, pressed && styles.pressed]}
-        >
-          <Ionicons name={busyKey === invoice.key ? "hourglass-outline" : "document-text-outline"} color={colors.gold} size={20} />
-          <View style={styles.text}>
-            <Body style={styles.title}>{invoice.type_label} {invoice.ref}</Body>
-            <Muted>{[sourceLine(invoice), invoice.date ? formatDate(invoice.date) : ""].filter(Boolean).join(" · ")}</Muted>
+      {invoices.map((invoice) => {
+        const transfer = transferFor?.(invoice) || null;
+        const row = (
+          <Pressable
+            key={invoice.key}
+            onPress={() => onOpen(invoice)}
+            disabled={busyKey === invoice.key}
+            accessibilityRole="button"
+            accessibilityLabel={`${invoice.type_label} ${invoice.ref} öffnen`}
+            testID={`invoice-${invoice.key}`}
+            style={({ pressed }) => [transfer ? styles.invoiceInner : styles.invoice, pressed && styles.pressed]}
+          >
+            <Ionicons name={busyKey === invoice.key ? "hourglass-outline" : "document-text-outline"} color={colors.gold} size={20} />
+            <View style={styles.text}>
+              <Body style={styles.title}>{invoice.type_label} {invoice.ref}</Body>
+              <Muted>{[sourceLine(invoice), invoice.date ? formatDate(invoice.date) : ""].filter(Boolean).join(" · ")}</Muted>
+            </View>
+            <View style={styles.right}>
+              <Body style={styles.amount}>{formatMoney(invoice.total, currency)}</Body>
+              <InvoiceBadge invoice={invoice} />
+            </View>
+          </Pressable>
+        );
+        if (!transfer) return row;
+        // Mit Zahlungsangaben: Rechnung oben (Tippen öffnet das PDF), darunter Kopieren und der Code für ein zweites Gerät.
+        return (
+          <View key={invoice.key} style={[styles.invoice, styles.withTransfer]} testID={`invoice-card-${invoice.key}`}>
+            {row}
+            <TransferLines invoiceKey={invoice.key} transfer={transfer} />
+            <TransferQr invoiceKey={invoice.key} transfer={transfer} />
           </View>
-          <View style={styles.right}>
-            <Body style={styles.amount}>{formatMoney(invoice.total, currency)}</Body>
-            <InvoiceBadge invoice={invoice} />
-          </View>
-        </Pressable>
-      ))}
+        );
+      })}
     </>
   );
 }
@@ -69,6 +86,16 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     gap: 12,
     padding: 12,
+  },
+  withTransfer: {
+    alignItems: "stretch",
+    flexDirection: "column",
+    gap: 10,
+  },
+  invoiceInner: {
+    alignItems: "center",
+    flexDirection: "row",
+    gap: 12,
   },
   text: {
     flex: 1,

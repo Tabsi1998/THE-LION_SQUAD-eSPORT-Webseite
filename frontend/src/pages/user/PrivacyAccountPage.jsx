@@ -85,12 +85,13 @@ export function KontoLoeschen() {
     try {
       await api.post("/dsgvo/anonymize-me");
       toast.success("Dein Konto ist gelöscht.");
-      // Erst zur Startseite, dann abmelden (#2059): ohne Konto leitet die geschützte Seite sonst sofort zur Anmeldung
-      // weiter, bevor der Weg zur Startseite ankommt. `replace`: Zurück führt nicht auf die Seite des gelöschten Kontos.
+      // Zur Startseite, dann abmelden (#2059). `replace`: Zurück führt nicht auf die Seite des gelöschten Kontos. Der Weg
+      // ist ein Übergang und kann nach dem leeren Konto ankommen: `to: "/"` lässt die geschützte Seite dann ebenfalls zur
+      // Startseite statt zur Anmeldung leiten (ProtectedRoute, #2390).
       nav("/", { replace: true });
       // Der Server hat alle Sitzungen schon beendet: das Gerät wird auch bei Netzfehler geleert, und „Dein Konto ist
       // gelöscht.“ bleibt die einzige Meldung (AuthContext).
-      await logout({ afterDelete: true });
+      await logout({ afterDelete: true, to: "/" });
       return;
     } catch (err) {
       toast.error(formatRequestError(err, "Das Konto konnte nicht gelöscht werden."));

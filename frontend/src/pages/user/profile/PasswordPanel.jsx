@@ -40,7 +40,8 @@ export function PasswordPanel({ googleOnly = false }) {
       toast.success("Passwort geändert. Alle Geräte wurden abgemeldet, bitte melde dich neu an.");
       if (typeof auth?.logout === "function") {
         try {
-          await auth.logout();
+          // `to`: Die offene Seite leitet nach dem Abmelden zur Anmeldung - nicht vorher zur Startseite (#2390).
+          await auth.logout({ to: "/login" });
         } catch {
           // Die Sitzung ist serverseitig ohnehin beendet.
         }

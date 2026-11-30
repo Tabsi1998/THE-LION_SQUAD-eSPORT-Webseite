@@ -11,36 +11,22 @@ function snow(overrides = {}) {
 
 const NOW = "2026-12-07T18:00:00+01:00";
 
-// Bildbudget (Entscheidung des Betreibers vom 07.10.2026): Am PC gilt fest „im Schnitt unter 25 ms je Bild“. Auf
-// GitHub schwankt das Tempo der geteilten Rechner von Lauf zu Lauf - dort zählt nur das Verhältnis zur selben Seite ohne
-// Saison, im selben Lauf auf demselben Rechner vorher gemessen: Mit Schnee darf ein Bild im Schnitt höchstens doppelt so
-// lange dauern. (Gemessen am 07.10.2026: 16,7 → 26,2 ms und, bei ausgelastetem Rechner, 26,8 → 38,8 ms - beide Male
-// etwa das 1,5-Fache; die feste 34-ms-Grenze für „langsame Bilder“ kippte dort mit dem Rechner und zählt nur am PC.)
-const ON_GITHUB = process.env.GITHUB_ACTIONS === "true";
-const LIMIT_MS = 25;
-const RATIO_LIMIT = 2;
-const SLOW_MS = 34;
-const MAX_SLOW = 6;
+// Bildbudget (#2390): gemessen wird, was der Name verspricht - die Zeichenzeit des Loops je Bild (Fläche leeren und alle
+// Ebenen zeichnen; `onFrameTime` in seasons/sky.js, eingeschaltet über `window.__tlsSkyFrameTimes`). Bis zum 30.11.2026
+// zählte hier der Abstand zwischen zwei Bildern gegen die Seite ohne Saison („höchstens das Doppelte“). Der hängt an der
+// Bildwiederholung (16,7 ms) und am Rest des Rechners: In 79 CI-Läufen lag die Seite ohne Saison immer bei 16,7 ms,
+// mit Schnee bei 17 bis 35 ms - die Grenze fiel genau auf eine Bildwiederholung und war ein Münzwurf.
+const DRAW_LIMIT_MS = 3;
+const WARMUP_FRAMES = 30;
+const DRAW_FRAMES = 120;
 
-function frameGaps(page) {
-  return page.evaluate(() => new Promise((resolve) => {
-    const deltas = [];
-    let last = performance.now();
-    const step = (now) => {
-      deltas.push(now - last);
-      last = now;
-      if (deltas.length < 120) requestAnimationFrame(step);
-      else resolve(deltas.slice(10));
-    };
-    requestAnimationFrame(step);
-  }));
-}
-
-function summary(frames) {
+function drawStats(times) {
+  const sorted = [...times].sort((a, b) => a - b);
   return {
-    average: frames.reduce((sum, value) => sum + value, 0) / frames.length,
-    slow: frames.filter((value) => value > SLOW_MS).length,
-    frames,
+    average: times.reduce((sum, value) => sum + value, 0) / times.length,
+    p95: sorted[Math.ceil(sorted.length * 0.95) - 1],
+    max: sorted[sorted.length - 1],
+    frames: times.length,
   };
 }
 
@@ -80,36 +66,28 @@ test.describe("Schnee: Bildbudget und Lebenszyklus", () => {
   test("240 Flocken auf dem PC: Zeichenzeit unter 3 ms je Bild, Hauben auf Karten, nachts Blauschein", async ({ page, isMobile }, testInfo) => {
     test.skip(Boolean(isMobile), "PC-Messung");
     await page.setViewportSize({ width: 1440, height: 900 });
-    let base = null;
-    if (ON_GITHUB) {
-      // Vergleich: dieselbe Seite ohne Saison, gleich lang eingeschwungen.
-      await mockSeason(page, { now: NOW, enabled: true, preview: false, weather: null, seasons: [] });
-      await page.goto("/");
-      await page.waitForLoadState("networkidle");
-      await page.waitForTimeout(2500);
-      base = summary(await frameGaps(page));
-    }
+    // Mess-Haken einschalten (SeasonStage): jede Zeichenzeit landet in dieser Liste.
+    await page.addInitScript(() => { window.__tlsSkyFrameTimes = []; });
     await mockSeason(page, activePayload({ season: snow({ data: { night: true, snowcap_stage: 3 } }), now: NOW }));
     await page.goto("/");
     await page.waitForLoadState("networkidle");
     await expect.poll(() => page.evaluate(() => document.querySelectorAll("[data-testid='season-sky']").length), { timeout: 15000 }).toBe(1);
-    await page.waitForTimeout(2500);
-    expect(await page.evaluate(() => document.querySelectorAll("[data-testid='snow-tint']").length)).toBe(1);
-    expect(await page.evaluate(() => document.querySelectorAll("[data-testid='snow-cap']").length)).toBeGreaterThan(0);
-    // Bildabstände über requestAnimationFrame, mit Schnee.
-    const flakes = summary(await frameGaps(page));
-    await testInfo.attach("schnee-bildzeiten.json", { body: JSON.stringify({ base, snow: flakes }), contentType: "application/json" });
-    const line = base
-      ? `Schnee ${flakes.average.toFixed(1)} ms (${flakes.slow} langsam), ohne Saison ${base.average.toFixed(1)} ms (${base.slow} langsam)`
-      : `Schnee ${flakes.average.toFixed(1)} ms (${flakes.slow} langsam)`;
+    await expect(page.locator("[data-testid='snow-tint']")).toHaveCount(1);
+    await expect.poll(() => page.evaluate(() => document.querySelectorAll("[data-testid='snow-cap']").length)).toBeGreaterThan(0);
+    // Eingeschwungen statt nach Uhr: die ersten Bilder (Aufbau, Schrift, Hauben) zählen nicht, danach 120 Bilder.
+    const frameCount = () => page.evaluate(() => window.__tlsSkyFrameTimes.length);
+    await expect.poll(frameCount, { timeout: 20000 }).toBeGreaterThanOrEqual(WARMUP_FRAMES);
+    const from = await frameCount();
+    await expect.poll(frameCount, { timeout: 30000 }).toBeGreaterThanOrEqual(from + DRAW_FRAMES);
+    const times = await page.evaluate(({ start, count }) => window.__tlsSkyFrameTimes.slice(start, start + count), { start: from, count: DRAW_FRAMES });
+    const draw = drawStats(times);
+    await testInfo.attach("schnee-zeichenzeiten.json", { body: JSON.stringify({ ...draw, times }), contentType: "application/json" });
+    const line = `Zeichenzeit Schnee im Schnitt ${draw.average.toFixed(2)} ms, 95 % unter ${draw.p95.toFixed(2)} ms, höchstens ${draw.max.toFixed(2)} ms (${draw.frames} Bilder)`;
     console.log(`Bildbudget: ${line}`);
-    if (base) {
-      const ratio = flakes.average / base.average;
-      expect(ratio, `Schnee braucht das ${ratio.toFixed(2)}-Fache je Bild (${line})`).toBeLessThan(RATIO_LIMIT);
-    } else {
-      expect(flakes.average, `mittlerer Bildabstand ${flakes.average.toFixed(1)} ms`).toBeLessThan(LIMIT_MS);
-      expect(flakes.slow, `Bilder über ${SLOW_MS} ms: ${flakes.slow} von ${flakes.frames.length}`).toBeLessThanOrEqual(MAX_SLOW);
-    }
+    // Die Grenze gilt für den Schnitt. Einzelne Bilder (95 %, Spitze) stehen in der Zeile und im Anhang: Unterbricht der
+    // Rechner den Browser mitten im Zeichnen, zählt das mit, ohne dass der Schnee mehr kostet - lokal mit acht Workern
+    // lagen 95 % schon bei 2,7 ms, die Spitzen bei 12 ms, der Schnitt blieb bei 1,2 bis 1,3 ms.
+    expect(draw.average, line).toBeLessThan(DRAW_LIMIT_MS);
     await testInfo.attach("schnee-start.png", { body: await page.screenshot({ fullPage: false }), contentType: "image/png" });
   });
 

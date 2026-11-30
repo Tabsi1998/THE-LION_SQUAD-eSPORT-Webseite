@@ -74,6 +74,8 @@ export type EventRegistration = {
   // Begleitpersonen mit Namen (#2615): nur an der eigenen Anmeldung und in der Sicht der Verwaltung - ohne Liste ist es
   // eine ältere Anmeldung, die nur die Zahl kennt.
   companions?: EventCompanion[];
+  // „Komme nur zu …“ (#2636): die abgewählten Standorte - leer heißt überall dabei.
+  skipped_locations?: string[];
 };
 
 /** Eine Begleitperson (#2615), wie die anmeldende Person (und die Verwaltung) sie sieht. */
@@ -394,6 +396,36 @@ export type EventLocation = {
   door_time?: string | null;
   max_participants?: number | null;
   note?: string | null;
+  // Pläne A/B/C je Standort (#2636, services/event_sites.site_views): Zustand und Plan, der gerade gilt - fertig vom Server.
+  label?: string | null;
+  place_name?: string | null;
+  own_time?: boolean;
+  cancelled?: boolean;
+  cancel_reason?: string | null;
+  has_plans?: boolean;
+  plans?: EventSitePlan[];
+  current_plan?: string | null;
+  decided?: boolean;
+  chosen_by?: string | null;
+  poll_id?: string | null;
+};
+
+export type EventSitePlan = {
+  key: string;
+  label: string;
+  letter?: string;
+  name?: string | null;
+  address_line?: string | null;
+  map_query?: string | null;
+  note?: string | null;
+  start_date?: string | null;
+  end_date?: string | null;
+  door_time?: string | null;
+  own_time?: boolean;
+  cancelled?: boolean;
+  cancel_reason?: string | null;
+  current?: boolean;
+  chosen?: boolean;
 };
 
 export type NewsPost = {

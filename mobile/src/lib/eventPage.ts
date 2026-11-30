@@ -83,18 +83,29 @@ export function eventFacts(event: FactsEvent | null | undefined, { now = new Dat
     const end = endClock(start, event.end_date);
     rows.push({ key: "when", label: "Wann", title: `${formatWhen(start, { now })}${end ? ` – ${end}` : ""}`, lines: [] });
   }
-  const places = event.locations || [];
+  // Abgesagte Standorte (#2636) zählen nicht mit - sie stehen durchgestrichen im Ablauf.
+  const places = (event.locations || []).filter((place) => !place?.cancelled);
   if (places.length > 1) {
-    rows.push({ key: "where", label: "Wo", title: `${places.length} Standorte`, lines: places.map((place) => place.name || place.address_line || "").filter(Boolean) });
+    rows.push({ key: "where", label: "Wo", title: `${places.length} Standorte`, lines: places.map((place) => {
+      const name = place.name || place.address_line || "";
+      // Mit Plänen (#2636): der Ort, der gerade gilt, steht dahinter.
+      return place.has_plans && place.place_name && place.place_name !== place.name ? `${name}: ${place.place_name}` : name;
+    }).filter(Boolean) });
   } else if (event.is_online && !event.is_hybrid) {
     rows.push({ key: "where", label: "Wo", title: "Online", lines: [] });
   } else {
     const place = places[0];
-    const name = place?.name || event.location || event.city || "";
+    // Ein Standort mit Plänen (#2636): sein geltender Plan ist der Ort.
+    const name = (place?.has_plans ? place.place_name : place?.name) || event.location || event.city || "";
     const address = place?.address_line || addressLine(event);
     const query = place?.map_query || event.map_query || address || name;
     if (name || address) {
-      rows.push({ key: "where", label: "Wo", title: name || address, lines: name && address && address !== name ? [address] : [], route: routeUrl(query), hybrid: Boolean(event.is_hybrid) });
+      const lines = name && address && address !== name ? [address] : [];
+      if (place?.has_plans) {
+        const current = (place.plans || []).find((item) => item.key === place.current_plan);
+        if (current) lines.push(`${current.label} ${place.decided ? "gilt" : "– noch offen"}${current.note ? ` · ${current.note}` : ""}`);
+      }
+      rows.push({ key: "where", label: "Wo", title: name || address, lines, route: routeUrl(query), hybrid: Boolean(event.is_hybrid) });
     }
   }
   const paid = Boolean(event.offer?.enabled);
@@ -164,9 +175,5 @@ export function whatsOnRows(event: EventWithItems | null | undefined): WhatsOnRo
   return rows.sort((a, b) => String(a.start || "9999").localeCompare(String(b.start || "9999")) || a.title.localeCompare(b.title));
 }
 
-// Emoji am Anfang eines Zwischentitels: „## 🚀 Noch mehr Highlights“ → „## Noch mehr Highlights“ (wie im Web).
-const HEADING_EMOJI = /^(#{1,6}\s+)(?:\p{Extended_Pictographic}|\p{Emoji_Modifier}|\u200d|\ufe0f|\u20e3|\p{Regional_Indicator}|[ \t])+/gmu;
-
-export function stripHeadingEmoji(markdown?: string | null): string {
-  return String(markdown || "").replace(HEADING_EMOJI, (_match, hashes: string) => hashes);
-}
+// Emoji am Anfang eines Zwischentitels (#1346): steht seit #1308 zentral in lib/headingEmoji.ts - wie im Web.
+export { stripHeadingEmoji } from "./headingEmoji";

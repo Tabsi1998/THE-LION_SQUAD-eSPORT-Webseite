@@ -114,8 +114,9 @@ test("nach dem Löschen: erst die Startseite, dann abmelden - mit Bestätigung",
   fireEvent.click(screen.getByTestId("dsgvo-anonymize-btn"));
   expect(await screen.findByTestId("startseite")).toBeInTheDocument();
   expect(logoutMock).toHaveBeenCalledTimes(1);
-  // Abmelden nach dem Löschen: das Gerät wird auch bei Netzfehler geleert, ohne zweite Meldung.
-  expect(logoutMock).toHaveBeenCalledWith({ afterDelete: true });
+  // Abmelden nach dem Löschen: das Gerät wird auch bei Netzfehler geleert, ohne zweite Meldung - und die offene
+  // geschützte Seite leitet zur Startseite, nicht zur Anmeldung (#2390).
+  expect(logoutMock).toHaveBeenCalledWith({ afterDelete: true, to: "/" });
   expect(pfadBeimAbmelden).toBe("/");
   expect(toastMock.success).toHaveBeenCalledWith("Dein Konto ist gelöscht.");
   window.history.replaceState({}, "", "/");

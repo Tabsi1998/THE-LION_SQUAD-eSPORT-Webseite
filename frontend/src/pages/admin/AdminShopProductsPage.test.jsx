@@ -1137,7 +1137,10 @@ test("Produktsuche: über den Namen oder einen Dashboard-Link - „Übernehmen�
   await user.click(screen.getByTestId("shop-search-pick-71"));
   expect(screen.getByTestId("shop-printful-number")).toHaveValue("71");
   const link = "https://www.printful.com/dashboard/custom/mens/shirts/unisex-classic-tee-gildan-5000?technique=DTFILM";
-  await user.type(screen.getByTestId("shop-search-link"), link);
+  // Einfügen wie am Bildschirm („Link … einfügen“): Den Link Zeichen für Zeichen zu tippen brauchte unter Last mehr
+  // als die 5 s, die ein Test hat (#2390).
+  await user.click(screen.getByTestId("shop-search-link"));
+  await user.paste(link);
   await user.click(screen.getByTestId("shop-search-link-submit"));
   expect(apiMock.get).toHaveBeenLastCalledWith("/admin/shop/printful-catalog", { params: { link } });
 });

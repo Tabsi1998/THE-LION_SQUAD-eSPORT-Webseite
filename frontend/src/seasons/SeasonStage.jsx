@@ -115,7 +115,10 @@ function SkyCanvas({ layers }) {
     if (!canvasRef.current || typeof canvasRef.current.getContext !== "function") return undefined;
     const ctx = canvasRef.current.getContext("2d");
     if (!ctx) return undefined;
-    loopRef.current = createSkyLoop(canvasRef.current);
+    // Mess-Haken nur für Browser-Tests (#2390): Legt ein Test vorher `window.__tlsSkyFrameTimes = []` an, kommt die
+    // Zeichenzeit jedes Bilds (ms) dort hinein. Sonst wird nichts gemessen.
+    const frameTimes = Array.isArray(window.__tlsSkyFrameTimes) ? window.__tlsSkyFrameTimes : null;
+    loopRef.current = createSkyLoop(canvasRef.current, frameTimes ? { onFrameTime: (ms) => frameTimes.push(ms) } : undefined);
     return () => {
       loopRef.current?.destroy();
       loopRef.current = null;
