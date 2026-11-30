@@ -13,7 +13,7 @@
 //                                                          aus den Dauer-Dateien der CI-Teile zusammenzählen
 //
 // Die Dauern stehen in e2e/shard-durations.json (Sekunden je Gruppe). Fehlt eine Gruppe (neue Datei), wird sie
-// nach der Zahl ihrer Tests geschätzt; aktualisieren siehe docs/entwicklung/tests.md.
+// nach der Zahl ihrer Tests geschätzt; aktualisieren siehe docs/entwicklung/github.md („Dauern auffrischen“).
 import { execFileSync } from "node:child_process";
 import fs from "node:fs";
 import path from "node:path";

@@ -7,7 +7,7 @@ müssen (#1734). Die Prüfregeln selbst stehen in [`CLAUDE.md`](../../CLAUDE.md)
 
 | Workflow | Wann | Was |
 | --- | --- | --- |
-| [CI](../../.github/workflows/ci.yml) | PR (kein Entwurf), Merge auf `main`, von Hand | Geheimnis-Scan, dann nur die Jobs der berührten Bereiche; „CI-Ergebnis“ ist Pflicht für `main` |
+| [CI](../../.github/workflows/ci.yml) | PR (kein Entwurf), Merge auf `main`, von Hand | Geheimnis-Scan und Doku-Links immer, sonst nur die Jobs der berührten Bereiche ([Pfade → Jobs](#welche-jobs-bei-welchen-pfaden-laufen)); „CI-Ergebnis“ ist Pflicht für `main` |
 | [CodeQL](../../.github/workflows/codeql.yml) | PR, Merge mit Code, montags, von Hand | Sicherheits-Analyse für JavaScript/TypeScript und Python |
 | [PR-Titel](../../.github/workflows/pr-title.yml) | jeder PR, auch beim Umbenennen | Titel beginnt mit `feat:`, `fix:` … (siehe unten) |
 | [PR-Labels](../../.github/workflows/labeler.yml) | jeder PR | Labels nach Ordner: `backend`, `web`, `app`, `documentation`, `github_actions`, `operations`, `dependencies` ([Regeln](../../.github/labeler.yml)) |
@@ -24,7 +24,8 @@ müssen (#1734). Die Prüfregeln selbst stehen in [`CLAUDE.md`](../../CLAUDE.md)
 Von Hand starten: Reiter **Actions** → Workflow links wählen → **Run workflow**.
 
 Das Repository ist öffentlich, Actions-Minuten auf den Standard-Runnern kosten deshalb nichts. Die CI läuft
-trotzdem nur für die Bereiche, die eine Änderung berührt – das spart Wartezeit, nicht Geld.
+trotzdem nur für die Bereiche, die eine Änderung berührt – das spart Wartezeit, nicht Geld: GitHub lässt etwa
+20 Jobs gleichzeitig laufen, ein voller Lauf hat 26.
 
 Alle Workflows laufen fest auf `ubuntu-24.04`, nicht auf `ubuntu-latest` (#1739): GitHub stellt `ubuntu-latest`
 am 19.10.2026 auf Ubuntu 26 um. Der Umstieg kommt bewusst in einem eigenen PR, wenn Browser-Installation,
@@ -37,7 +38,8 @@ Teilen auf mehreren Rechnern gleichzeitig – mit denselben Tests und denselben 
 
 | Job | Was |
 | --- | --- |
-| Backend-Prüfungen | Kompilieren, Doku-Links, Shell-Skripte, flake8, pip-audit |
+| Doku-Links | Linkziele aller Markdown-Dateien und die Größe von `CLAUDE.md` (`scripts/check-doc-links.py`), bei jeder Änderung |
+| Backend-Prüfungen | Kompilieren, Shell-Skripte, flake8, pip-audit |
 | Backend-Tests (1/4 … 4/4) | je ein Viertel der Testdateien, darin vier Prozesse (`pytest-xdist`, `--numprocesses=auto`) |
 | Backend-Coverage | prüft, dass jede Testdatei in genau einem Teil lief, legt die Coverage aller Teile zusammen und verlangt wie bisher **35 % über das ganze Backend** |
 | Backend-Abläufe auf MongoDB (1/2, 2/2) | je die Hälfte der Liga-, Squad-, Match- und Map-Abläufe auf echtem MongoDB, ein eigener Job prüft danach, dass jede Datei in genau einem Teil lief; jeder Prozess mit eigener Datenbank ([Abnahme lokal](abnahme-lokal.md#7-backend-abläufe-auf-echtem-mongodb), #2200) |
@@ -67,6 +69,62 @@ cd frontend && node scripts/e2e-shards.mjs durations ../ci-zeiten/browser/*/e2e-
 ```
 
 Lokal ändert sich nichts: `python -m pytest -m "not live"` und `yarn test:e2e` laufen wie bisher ganz.
+
+## Welche Jobs bei welchen Pfaden laufen
+
+Der erste Job „Bereiche und Geheimnis-Scan“ ordnet die geänderten Dateien eines PRs (Vergleich mit dem Stand, von dem
+der Zweig abging) mit [`scripts/ci-changed-areas.py`](../../scripts/ci-changed-areas.py) Bereichen zu. Jeder Job prüft
+seinen Bereich mit `if:` auf Job-Ebene (#2668). Ein übersprungener Job zählt in „CI-Ergebnis“ als grün; der Name der
+Pflicht-Prüfung ändert sich nie. Filter mit `paths:` auf Workflow-Ebene gibt es bewusst nicht: Dann fehlte die
+Pflicht-Prüfung ganz, und der PR hinge.
+
+| Bereich | Jobs |
+| --- | --- |
+| immer | Bereiche und Geheimnis-Scan, Doku-Links, CI-Ergebnis |
+| `backend` | Backend-Prüfungen, Backend-Tests (1/4 … 4/4), Backend-Coverage, Backend-Abläufe auf MongoDB (1/2, 2/2, Teile vollständig) |
+| `frontend` | Frontend, Frontend-Unit-Tests (1/2, 2/2), Frontend-Coverage, Browser-Tests (1/6 … 6/6), Prüftor, Prüftor-Kommentar |
+| `frontend_unit` | nur Frontend-Unit-Tests und Frontend-Coverage |
+| `mobile` | Mobile App |
+| `container` | Production container smoke |
+| `prueftor` | nur Prüftor und Prüftor-Kommentar |
+
+| Geänderter Pfad | Bereiche |
+| --- | --- |
+| `.github/**` (alle Workflows), `scripts/ci-changed-areas.py` | alle |
+| Pfad, den keine Regel kennt (z. B. `docs/*.json`, `.release-please-manifest.json`) | alle – im Zweifel läuft ein Job |
+| `*.md` | keine (nur Doku-Links) |
+| `docs/BETRIEB.md` | `backend` (ein Test liest den Text) |
+| `mobile/*.md` (Changelog, Release-Anleitung, Play-Hinweis) | `mobile` |
+| `frontend/PERFORMANCE_BUDGETS.md` | `prueftor` |
+| `backend/**` | `backend`, `container` |
+| `backend/models.py`, `backend/services/round_labels.py`, `levels.py`, `public_phase.py` | dazu `frontend_unit` (Vitest liest sie) |
+| `frontend/**` | `frontend`, `container` |
+| `frontend/src/lib/*.json` (Fälle, Länder, Rechte …) | dazu `backend`, `mobile` |
+| `frontend/src/hilfe/*.json`, `frontend/src/hilfe/index.js` | dazu `backend`, `mobile` |
+| Abzeichen-Kunst (`frontend/src/components/achievements/motifs/`, `badgeArt.jsx`) | dazu `backend`, `mobile` |
+| `frontend/e2e/fixtures/**`, `frontend/src/**/*.cases.json`, `lib/motion.js`, `lib/meinBereich.js`, `styles/system.css` | dazu `mobile` |
+| `frontend/nginx.conf`, `App.jsx`, `index.css`, `Dockerfile`, Flaggen und Logo in `public/` (und weitere, die Backend-Tests lesen) | dazu `backend` |
+| `mobile/**` | `mobile` |
+| `mobile/src/theme.ts`, `ImagePickField.tsx`, `LionArt.tsx` | dazu `frontend_unit` |
+| `mobile/src/notifications/channels.ts` | dazu `backend` |
+| `scripts/**` | `backend` (dazu je nach Skript `frontend`, `mobile`, `container`) |
+| `docker-compose*.yml`, `.env*.example` | `frontend`, `container` (`docker-compose.yml` auch `backend`) |
+| `.gitignore`, `LICENSE`, `.editorconfig` | keine |
+
+So startet ein reiner App-PR nur „Mobile App“, ein reiner Doku-PR nur die drei Jobs, die immer laufen, und ein
+Backend-PR keine Browser-Tests: Die laufen gegen eine nachgestellte API (`page.route`), ein Backend-Stand ändert
+ihr Ergebnis nicht. `mobile/src/faq/webFaq.generated.json` ist eine Kopie der Web-FAQ; ob sie zum Web passt, prüft
+der App-Job – bei jeder Änderung an der Kopie und an `frontend/src/hilfe/`.
+
+**Querverweise.** Liest ein Test eine Datei eines anderen Bereichs (Backend-Tests die FAQ, Vitest-Tests das Theme
+der App, Jest-Tests die Turnierbäume des Webs), startet eine Änderung an dieser Datei auch den lesenden Job. Der
+Wächter in [`test_ci_changed_areas_unit.py`](../../backend/tests/test_ci_changed_areas_unit.py) sucht die relativen
+Pfade in den Tests aller drei Bereiche und wird rot, wenn ein neuer Querverweis in
+`scripts/ci-changed-areas.py` fehlt. Pfade, die ein Test aus Variablen zusammensetzt, findet er nicht – die stehen
+dort als feste Fälle.
+
+**Alte Läufe abbrechen.** Bei PRs bricht ein neuer Push den laufenden CI-Lauf desselben Zweigs ab (`concurrency`
+mit `cancel-in-progress`); auf `main` läuft jeder Lauf zu Ende, sonst zeigte das Badge „abgebrochen“.
 Schneller geht das Backend lokal mit `-n auto` (pytest-xdist); jeder Prozess bekommt dabei einen eigenen
 Upload-Ordner unter `UPLOAD_DIR`, die Datenbank im Speicher (mongomock) hat ohnehin jeder für sich.
 
