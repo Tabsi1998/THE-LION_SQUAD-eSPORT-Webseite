@@ -1,7 +1,7 @@
 """Prüffälle der Abrechnung (#321, #322): was Website und Dolibarr nicht von selbst auflösen dürfen.
 
 Ein Prüffall entsteht, wenn Buchung und Beleg auseinanderlaufen: die Anmeldung wird storniert,
-obwohl der Beleg schon existiert; Begleitpersonen ändern sich nach dem Beleg; jemand zahlt mehr als
+obwohl der Beleg schon existiert, oder kommt danach zurück (#2250); Begleitpersonen ändern sich nach dem Beleg; jemand zahlt mehr als
 den Betrag oder zahlt auf eine stornierte Buchung; der Beleg in Dolibarr weicht vom Auftrag ab oder
 ist verschwunden. Die Website ändert dann nichts still - weder in Dolibarr noch am eingefrorenen
 Preis. Sie hält den Fall fest, sagt der Finanzverwaltung, was zu tun ist, und liest weiter nach.
@@ -15,6 +15,10 @@ from __future__ import annotations
 
 from models import new_id, now_utc
 
+# Zurück nach Storno, obwohl der Beleg existiert (#2250): „Wieder angemeldet, Beleg gilt weiter“. Der Abgleich erledigt ihn, sobald
+# Dolibarr den Beleg unverändert zeigt, und öffnet ihn wieder, wenn danach gutgeschrieben wird (``dolibarr_billing._review_rebooked``).
+REBOOKED_CASE = "rebooked_after_invoice"
+
 KINDS = {
     "cancelled_after_invoice": {
         "label": "Storniert, Beleg existiert",
@@ -23,6 +27,10 @@ KINDS = {
     "changed_after_invoice": {
         "label": "Buchung nach dem Beleg geändert",
         "todo": "Der Beleg passt nicht mehr zur Buchung. In Dolibarr korrigieren (Gutschrift und neuer Beleg oder Nachberechnung); der eingefrorene Preis auf der Website bleibt, bis das erledigt ist.",
+    },
+    "rebooked_after_invoice": {
+        "label": "Wieder angemeldet, Beleg gilt weiter",
+        "todo": "Die Buchung war storniert, jetzt ist die Person wieder dabei – mit der bestehenden Rechnung. In Dolibarr nichts gutschreiben und nichts erstatten; einen Gutschrift-Entwurf zur Abmeldung löschen, nicht freigeben. Nennt der Fall einen anderen aktuellen Preis, entscheidet ihr: Beleg stehen lassen oder in Dolibarr korrigieren, dann mit Grund erledigen. Gilt der Beleg in Dolibarr unverändert weiter, schließt sich der Fall von selbst, ebenso „Storniert, Beleg existiert“. Wurde nach der Rückkehr gutgeschrieben, öffnet er sich wieder: neu abrechnen oder mit Grund erledigen.",
     },
     "credit_after_return": {
         "label": "Gutschrift-Entwurf trotz Rückkehr",
@@ -97,12 +105,13 @@ async def auto_resolve(db, order_id: str, kind: str, note: str, *, detail: dict 
     return count
 
 
-async def settled_paid_cents(db, order_id: str, kind: str = "paid_after_cancel") -> int:
-    """Bis zu welchem gezahlten Betrag ein Fall dieser Art schon erledigt ist (#2664) - von Hand oder vom Abgleich. Der Fall trägt
-    das Geld, das er zuletzt gesehen hat (``detail.paid_cents``); für dasselbe Geld öffnet der Abgleich keinen neuen, erst für weiteres."""
+async def settled_paid_cents(db, order_id: str, kind: str = "paid_after_cancel", field: str = "paid_cents") -> int:
+    """Bis zu welchem Betrag ein Fall dieser Art schon erledigt ist (#2664) - von Hand oder vom Abgleich. Der Fall trägt das Geld,
+    das er zuletzt gesehen hat (``detail.paid_cents``, beim Fall „Wieder angemeldet“ die Gutschriften ``detail.credited_cents``,
+    #2250); für denselben Betrag öffnet der Abgleich keinen neuen, erst für weiteren."""
     settled = 0
-    async for case in db.billing_cases.find({"order_id": order_id, "kind": kind, "status": "resolved"}, {"_id": 0, "detail.paid_cents": 1}):
-        settled = max(settled, int((case.get("detail") or {}).get("paid_cents") or 0))
+    async for case in db.billing_cases.find({"order_id": order_id, "kind": kind, "status": "resolved"}, {"_id": 0, f"detail.{field}": 1}):
+        settled = max(settled, int((case.get("detail") or {}).get(field) or 0))
     return settled
 
 

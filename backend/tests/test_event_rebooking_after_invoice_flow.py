@@ -22,6 +22,8 @@ from test_billing_dolibarr_flow import TERMS, book, connect, order_of, paid_even
 
 SELF_REASON = "Nach Storno selbst neu angemeldet"
 LEAD_REASON = "Anmeldung wieder aktiviert"
+# Der Prüffall der Rückkehr (#2250): „Wieder angemeldet, Beleg gilt weiter“.
+REBOOKED = billing_orders.REBOOKED_CASE
 
 
 @pytest_asyncio.fixture
@@ -96,7 +98,7 @@ async def assert_review(flow, booked, order, *, reason, new_cents, billing_statu
     assert [row["id"] for row in orders] == [order["id"]], "kein zweiter Auftrag"
     stored = orders[0]
     assert stored["status"] == "invoiced" and stored["booking_change"] == reason
-    changed = (await open_cases(flow, stored)).get("changed_after_invoice")
+    changed = (await open_cases(flow, stored)).get(REBOOKED)
     assert changed, "Finanzen bekommt einen Prüffall"
     assert changed["detail"]["reason"] == reason
     assert changed["detail"]["invoiced_cents"] == 4000 and changed["detail"]["new_total_cents"] == new_cents
@@ -137,13 +139,13 @@ async def test_selbst_storniert_und_neu_angemeldet_mit_beleg_ergibt_einen_prueff
 
     flow.act_as(kassier)
     overview = (await flow.get("/api/admin/finance/overview")).json()
-    listed = [case for case in overview["cases"] if case["kind"] == "changed_after_invoice"]
+    listed = [case for case in overview["cases"] if case["kind"] == REBOOKED]
     assert len(listed) == 1 and listed[0]["detail"]["reason"] == SELF_REASON
 
     # Der nächste Abgleich ändert daran nichts: kein zweiter Beleg, der Prüffall bleibt offen.
     await billing_orders.sync_due()
     assert await flow.db.billing_orders.count_documents({"registration_id": booked["id"]}) == 1
-    assert "changed_after_invoice" in await open_cases(flow, order)
+    assert REBOOKED in await open_cases(flow, order)
 
 
 @pytest.mark.asyncio
@@ -202,7 +204,7 @@ async def test_entwurf_nach_der_neuanmeldung_geloescht_der_prueffall_bleibt(flow
     fake.remove(order["invoice_id"])
     await billing_orders.sync_due()
     cases = await open_cases(flow, order)
-    assert "changed_after_invoice" in cases and "cancelled_after_invoice" not in cases
+    assert REBOOKED in cases and "cancelled_after_invoice" not in cases
     # Die Buchung ist wieder da: Der Auftrag wartet auf die Entscheidung der Finanzverwaltung, statt mit dem Storno zu enden.
     stored = await order_of(flow, booked)
     assert stored["status"] == "held" and stored["removed_invoices"]
@@ -245,8 +247,12 @@ async def test_zurueck_nach_storno_gilt_am_auftrag_wieder_als_gebucht(flow, fake
     counts = await billing_orders.sync_due()
     assert counts["credit_drafts"] == 0, "keine Gutschrift für eine Buchung, die wieder gilt"
     cases = await open_cases(flow, order)
-    assert "paid_after_cancel" not in cases and "changed_after_invoice" in cases
-    assert "cancelled_after_invoice" in cases, "den Storno-Fall erledigt die Finanzverwaltung mit Grund"
+    assert "paid_after_cancel" not in cases
+    if by_lead:
+        # Derselbe Preis, der Beleg gilt in Dolibarr unverändert (#2250): Beide Fälle erledigen sich von selbst.
+        assert REBOOKED not in cases and "cancelled_after_invoice" not in cases
+    else:
+        assert REBOOKED in cases and "cancelled_after_invoice" in cases, "anderer Preis: die Finanzverwaltung entscheidet"
     summary = await billing_orders.source_summary(flow.db, "event", event["id"])
     assert summary["booked_cents"] == 4000 and summary["paid_cents"] == 4000
 
@@ -580,8 +586,8 @@ async def test_zweiter_zyklus_rueckkehr_trifft_den_neuen_auftrag(flow, fake):
     assert await flow.db.billing_orders.count_documents({"registration_id": booked["id"]}) == 2
     stored = await stored_order(flow, new)
     assert "booking_state" not in stored and stored["booking_change"] == SELF_REASON
-    assert "changed_after_invoice" in await open_kinds(flow, new)
-    assert "changed_after_invoice" not in await open_kinds(flow, old)
+    assert REBOOKED in await open_kinds(flow, new)
+    assert REBOOKED not in await open_kinds(flow, old)
     assert not (await stored_order(flow, old)).get("booking_changed_at")
 
 
@@ -596,7 +602,7 @@ async def test_warteliste_und_zurueck_mit_gueltigem_neuen_beleg_ist_keine_reakti
     for status in ("waitlist", "registered"):
         response = await flow.patch(url, json={"status": status})
         assert response.status_code == 200, response.text
-    assert await open_kinds(flow, new) == set() and "changed_after_invoice" not in await open_kinds(flow, old)
+    assert await open_kinds(flow, new) == set() and REBOOKED not in await open_kinds(flow, old)
     assert await flow.db.billing_orders.count_documents({"registration_id": booked["id"]}) == 2
     assert (await registration(flow, booked))["price_snapshot"]["hash"] == before["price_snapshot"]["hash"]
 
@@ -638,7 +644,7 @@ async def test_abgleich_mit_altem_stand_meldet_keine_zahlung_auf_stornierte_buch
     fake.pay(order["invoice_id"])
     await sync_with(flow, stale)
     cases = await open_cases(flow, order)
-    assert "paid_after_cancel" not in cases and "changed_after_invoice" in cases
+    assert "paid_after_cancel" not in cases and REBOOKED in cases
 
 
 @pytest.mark.asyncio
@@ -728,7 +734,7 @@ async def test_voll_gutgeschriebener_oder_aufgegebener_beleg_zaehlt_nicht_mehr(f
     new_cents = 4000 if by_lead else 2000
     assert [(row["status"], row.get("booking_state")) for row in orders] == [("invoiced", "cancelled"), ("pending", None)]
     assert orders[1]["total_cents"] == new_cents
-    assert "changed_after_invoice" not in await open_cases(flow, orders[0])
+    assert REBOOKED not in await open_cases(flow, orders[0])
     reg = await registration(flow, booked)
     assert reg["billing_status"] == "pending" and reg["price_snapshot"]["hash"] == orders[1]["snapshot"]["hash"]
     assert not reg.get("invoice_ref") and not reg.get("invoice_id"), "der alte Beleg steht nicht mehr an der Anmeldung"
@@ -815,7 +821,7 @@ async def test_abgleich_zwischen_auswahl_und_rueckbuchung_ergibt_neuen_auftrag(f
     fresh = [row for row in orders if row["id"] != order["id"]]
     new_cents = 4000 if by_lead else 2000
     assert [(row["status"], row["total_cents"]) for row in fresh] == [("pending", new_cents)], "neuer Auftrag zum aktuellen Preis"
-    assert "changed_after_invoice" not in await open_cases(flow, order), "kein Prüffall zu einem Beleg, der nicht mehr gilt"
+    assert REBOOKED not in await open_cases(flow, order), "kein Prüffall zu einem Beleg, der nicht mehr gilt"
     reg = await registration(flow, booked)
     assert reg["status"] == "registered" and reg["billing_status"] == "pending" and reg["price_snapshot"]["hash"] == fresh[0]["snapshot"]["hash"]
     assert not reg.get("invoice_ref") and not reg.get("invoice_id")
@@ -854,7 +860,7 @@ async def test_storno_und_gleichzeitige_neuanmeldung_laufen_nacheinander(flow, f
     stored = await order_of(flow, booked)
     assert "booking_state" not in stored, "die Person ist dabei - der Auftrag gilt als gebucht"
     assert [entry["state"] for entry in stored["booking_events"]] == ["cancelled", "restored"]
-    assert "changed_after_invoice" in await open_cases(flow, order)
+    assert REBOOKED in await open_cases(flow, order)
 
 
 @pytest.mark.asyncio

@@ -16,7 +16,7 @@ sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
 
 from dolibarr_fake import FakeDolibarr  # noqa: E402
 from flow_harness import make_flow  # noqa: E402
-from services import billing_orders, discord_registration, dolibarr_client  # noqa: E402
+from services import billing_cases, billing_orders, discord_registration, dolibarr_client  # noqa: E402
 from services.event_notifications import KEPT_INVOICE  # noqa: E402
 from services.registration_notifications import registration_message  # noqa: E402
 from test_billing_dolibarr_flow import TERMS, connect  # noqa: E402
@@ -26,6 +26,8 @@ from test_tournament_fees_flow import FEE, person, register, tournament  # noqa:
 SELF_REASON = "Nach Storno selbst neu angemeldet"
 LEAD_REASON = "Anmeldung wieder aktiviert"
 MOVED_UP_REASON = "Nach Storno von der Warteliste nachgerückt"
+# Der Prüffall der Rückkehr (#2250): „Wieder angemeldet, Beleg gilt weiter“.
+REBOOKED = "rebooked_after_invoice"
 # Das Startgeld steigt nach dem Beleg: Der Prüffall nennt alt (10 €) und neu (15 €), der Beleg wird nie still ersetzt.
 DEARER = {"enabled": True, "positions": [{"key": "startgeld", "label": "Startgeld", "amount": "15", "basis": "per_person"}]}
 DISCORD_ID = "300000000000002368"
@@ -129,7 +131,7 @@ async def assert_review(flow, booked, order, *, reason, new_cents, billing_statu
     assert [row["id"] for row in orders] == [order["id"]], "kein zweiter Auftrag"
     current = orders[0]
     assert current["status"] == "invoiced" and current["booking_change"] == reason and "booking_state" not in current
-    changed = (await open_cases(flow, current)).get("changed_after_invoice")
+    changed = (await open_cases(flow, current)).get(REBOOKED)
     assert changed, "Finanzen bekommt einen Prüffall"
     assert changed["detail"]["reason"] == reason
     assert changed["detail"]["invoiced_cents"] == 1000 and changed["detail"]["new_total_cents"] == new_cents
@@ -175,7 +177,7 @@ async def test_selbst_abgemeldet_und_neu_angemeldet_mit_beleg_ergibt_einen_pruef
     # Der nächste Abgleich ändert daran nichts: kein zweiter Beleg, der Prüffall bleibt offen.
     await billing_orders.sync_due()
     assert len(await orders_of(flow, paula)) == 1
-    assert "changed_after_invoice" in await open_cases(flow, order)
+    assert REBOOKED in await open_cases(flow, order)
 
 
 @pytest.mark.asyncio
@@ -216,7 +218,8 @@ async def test_zurueck_nach_storno_gilt_am_auftrag_wieder_als_gebucht(flow, fake
     counts = await billing_orders.sync_due()
     assert counts["credit_drafts"] == 0, "keine Gutschrift für eine Buchung, die wieder gilt"
     cases = await open_cases(flow, order)
-    assert "paid_after_cancel" not in cases and "changed_after_invoice" in cases
+    # Der Beleg gilt in Dolibarr unverändert, der Preis ist derselbe (#2250): Beide Fälle erledigen sich von selbst.
+    assert "paid_after_cancel" not in cases and REBOOKED not in cases and "cancelled_after_invoice" not in cases
     summary = await billing_orders.source_summary(flow.db, "tournament", cup["id"])
     assert summary["booked_cents"] == 1000 and summary["paid_cents"] == 1000
 
@@ -228,7 +231,7 @@ async def test_leitung_bestaetigt_wieder_ohne_storno_kein_prueffall(flow, fake):
     await set_status(flow, kassier, cup, booked, "pending")
     back = await set_status(flow, kassier, cup, booked, "approved")
     assert "invoice_kept" not in back
-    assert "changed_after_invoice" not in await open_cases(flow, order)
+    assert REBOOKED not in await open_cases(flow, order)
     assert len(await orders_of(flow, paula)) == 1
     assert KEPT_INVOICE not in (await last_note(flow, paula))["body"]
 
@@ -412,7 +415,7 @@ async def test_voll_gutgeschriebener_oder_aufgegebener_beleg_zaehlt_nicht_mehr(f
     orders = await orders_of(flow, paula)
     assert [(row["status"], row.get("booking_state"), row["total_cents"]) for row in orders] == [("invoiced", "cancelled", 1000), ("pending", None, 1500)]
     assert orders[1]["registration_id"] == back["id"]
-    assert "changed_after_invoice" not in await open_cases(flow, orders[0])
+    assert REBOOKED not in await open_cases(flow, orders[0])
     reg = await flow.db.tournament_registrations.find_one({"id": back["id"]}, {"_id": 0})
     assert reg["billing_status"] == "pending" and reg["price_snapshot"]["hash"] == orders[1]["snapshot"]["hash"]
     assert not reg.get("invoice_ref") and not reg.get("invoice_id"), "der alte Beleg steht nicht mehr an der Anmeldung"
@@ -468,7 +471,7 @@ async def test_abgleich_zwischen_auswahl_und_rueckbuchung_ergibt_neuen_auftrag(f
     assert back["id"] == booked["id"] and "invoice_kept" not in back
     orders = await flow.db.billing_orders.find({"registration_id": booked["id"]}, {"_id": 0}).sort("created_at", 1).to_list(5)
     assert [(row["status"], row["total_cents"]) for row in orders] == [("invoiced", 1000), ("pending", 1000)]
-    assert "changed_after_invoice" not in await open_cases(flow, order), "kein Prüffall zu einem Beleg, der nicht mehr gilt"
+    assert REBOOKED not in await open_cases(flow, order), "kein Prüffall zu einem Beleg, der nicht mehr gilt"
     reg = await flow.db.tournament_registrations.find_one({"id": booked["id"]}, {"_id": 0})
     assert reg["billing_status"] == "pending" and reg["price_snapshot"]["hash"] == orders[1]["snapshot"]["hash"]
     assert not reg.get("invoice_ref") and not reg.get("invoice_id")
@@ -497,8 +500,8 @@ async def test_zweiter_zyklus_rueckkehr_trifft_den_neuen_auftrag(flow, fake, by_
     assert back["id"] == second["id"] and back.get("invoice_kept") is True
     orders = await orders_of(flow, paula)
     assert [row["id"] for row in orders] == [order["id"], newer["id"]], "kein dritter Auftrag"
-    assert orders[0]["booking_state"] == "cancelled" and "changed_after_invoice" not in await open_cases(flow, orders[0])
-    assert "booking_state" not in orders[1] and "changed_after_invoice" in await open_cases(flow, orders[1])
+    assert orders[0]["booking_state"] == "cancelled" and REBOOKED not in await open_cases(flow, orders[0])
+    assert "booking_state" not in orders[1] and REBOOKED in await open_cases(flow, orders[1])
     reg = await flow.db.tournament_registrations.find_one({"id": back["id"]}, {"_id": 0})
     assert reg["price_snapshot"]["hash"] == orders[1]["snapshot"]["hash"] and reg["invoice_ref"] == orders[1]["invoice_ref"]
 
@@ -566,14 +569,14 @@ async def test_team_leitung_co_leitung_leitung_bucht_auf_den_eigenen_beleg_zurue
     assert back.get("invoice_kept") is True
     assert [row["id"] for row in await orders_of(flow, leader)] == [order_l["id"]], "kein weiterer Auftrag für die Teamleitung"
     mine = await stored(flow, order_l)
-    assert "booking_state" not in mine and "changed_after_invoice" in await open_cases(flow, mine)
+    assert "booking_state" not in mine and REBOOKED in await open_cases(flow, mine)
     reg = await flow.db.tournament_registrations.find_one({"id": booked["id"]}, {"_id": 0})
     assert reg["price_snapshot"]["hash"] == mine["snapshot"]["hash"] and reg["invoice_ref"] == mine["invoice_ref"]
     assert reg["price_snapshot"]["recipient"]["user_id"] == leader["id"]
 
     theirs = await stored(flow, order_c)
     assert theirs["booking_state"] == "cancelled" and theirs.get("credit_note_due_at")
-    assert "changed_after_invoice" not in await open_cases(flow, theirs)
+    assert REBOOKED not in await open_cases(flow, theirs)
     assert (await billing_orders.sync_due())["credit_drafts"] == 1
     assert (await stored(flow, order_c)).get("credit_note_id") and not (await stored(flow, order_l)).get("credit_note_id")
     reg = await flow.db.tournament_registrations.find_one({"id": booked["id"]}, {"_id": 0})
@@ -603,7 +606,7 @@ async def test_team_nach_weggenommener_ablehnung_bucht_nur_dieselbe_zahlende_per
     [own] = await orders_of(flow, co_leader)
     assert own["status"] == "pending" and own["registration_id"] == booked["id"] and own["total_cents"] == 5000
     old = await stored(flow, order)
-    assert old["booking_state"] == "cancelled" and "changed_after_invoice" not in await open_cases(flow, old)
+    assert old["booking_state"] == "cancelled" and REBOOKED not in await open_cases(flow, old)
     reg = await flow.db.tournament_registrations.find_one({"id": booked["id"]}, {"_id": 0})
     assert reg["billing_status"] == "pending" and reg["price_snapshot"]["hash"] == own["snapshot"]["hash"]
     assert not reg.get("invoice_ref") and not reg.get("invoice_id"), "kein fremder Beleg an der Anmeldung"
@@ -637,11 +640,161 @@ async def test_team_anderes_mitglied_meldet_neu_an_eigener_auftrag(flow, fake):
     old = await stored(flow, order)
     assert old["booking_state"] == "cancelled"
     cases = await open_cases(flow, old)
-    assert "cancelled_after_invoice" in cases and "changed_after_invoice" not in cases
+    assert "cancelled_after_invoice" in cases and REBOOKED not in cases
 
     # Solo statt Team ist ebenfalls eine andere Anmeldung - die Teamleitung allein bekäme hier keinen Rückweg auf den Teambeleg.
     from services import tournament_fees
     assert await tournament_fees.returning_registration_id(flow.db, cup, payer_id=leader["id"], team_id=None) is None
+
+
+# ---------------------------------------------------------------- Prüffall der Rückkehr (#2250)
+
+async def reopened_after_rejection(flow, fake, how="validated"):
+    """Der Weg aus dem Issue (#2250): Die Turnierleitung lehnt die Team-Anmeldung mit Beleg ab, die Teamleitung nimmt die Ablehnung
+    weg und meldet neu an (``REOPEN_CLEARS`` nimmt Preis und Beleg von der Anmeldung), die Leitung bestätigt wieder."""
+    kassier, cup, leader, co_leader, booked, order = await team_invoiced(flow, fake)
+    if how == "paid":
+        fake.pay(order["invoice_id"])
+        await billing_orders.sync_due()
+    await set_status(flow, kassier, cup, booked, "rejected")
+    await unregister(flow, cup, leader, booked)
+    again = (await register(flow, leader, cup["id"], team_id="team-1", accept_costs=True)).json()
+    assert again["id"] == booked["id"] and again["status"] == "pending" and "price_snapshot" not in again
+    back = await set_status(flow, kassier, cup, again, "approved")
+    assert back.get("invoice_kept") is True
+    return kassier, cup, leader, booked, await stored(flow, order)
+
+
+async def all_cases(flow, order):
+    return [(case["kind"], case["status"]) for case in await billing_cases.cases_for_order(flow.db, order["id"])]
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("how", ["validated", "paid"])
+async def test_wieder_eroeffnete_anmeldung_mit_beleg_bekommt_den_prueffall_der_rueckkehr(flow, fake, how):
+    """Wieder eröffnet, die Rechnung gibt es schon: Finanzen bekommt den Prüffall „Wieder angemeldet, Beleg gilt weiter“ mit dem,
+    was in Dolibarr zu tun ist - nicht „Buchung nach dem Beleg geändert“, dessen Text eine Korrektur verlangt, obwohl der Beleg passt."""
+    kassier, cup, leader, booked, order = await reopened_after_rejection(flow, fake, how)
+    cases = await open_cases(flow, order)
+    assert REBOOKED in cases and "changed_after_invoice" not in cases, sorted(cases)
+    case = cases[REBOOKED]
+    assert case["label"] == "Wieder angemeldet, Beleg gilt weiter"
+    assert "nichts gutschreiben" in case["todo"] and "löschen, nicht freigeben" in case["todo"]
+    assert case["detail"]["reason"] == SELF_REASON and case["detail"]["invoice_ref"] == order["invoice_ref"]
+    assert case["detail"]["invoiced_cents"] == case["detail"]["new_total_cents"] == 5000 and case["detail"]["credited_cents"] == 0
+    assert "cancelled_after_invoice" in cases, "bis Dolibarr bestätigt, steht der Storno-Fall noch da"
+
+    flow.act_as(kassier)
+    listed = [row for row in (await flow.get("/api/admin/finance/overview")).json()["cases"] if row["kind"] == REBOOKED]
+    assert len(listed) == 1 and listed[0]["todo"] == case["todo"]
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("how", ["validated", "paid"])
+async def test_beleg_gilt_in_dolibarr_weiter_der_abgleich_erledigt_beide_faelle(flow, fake, how):
+    """Der Abgleich liest den Beleg unverändert (keine Gutschrift, kein Entwurf dazu, Betrag stimmt): Der Fall der Rückkehr und der
+    Storno-Fall erledigen sich von selbst. In Dolibarr schreibt die Website dabei nichts."""
+    kassier, cup, leader, booked, order = await reopened_after_rejection(flow, fake, how)
+    before = {key: dict(row) for key, row in fake.core_invoices.items()}
+    await billing_orders.sync_due()
+    cases = {case["kind"]: case for case in await billing_cases.cases_for_order(flow.db, order["id"])}
+    assert cases[REBOOKED]["status"] == "resolved" and cases[REBOOKED]["auto"] is True
+    assert "gilt in Dolibarr unverändert weiter" in cases[REBOOKED]["resolution"]
+    assert cases["cancelled_after_invoice"]["status"] == "resolved" and "wieder angemeldet" in cases["cancelled_after_invoice"]["resolution"]
+    assert {key: dict(row) for key, row in fake.core_invoices.items()} == before, "kein Beleg und keine Gutschrift in Dolibarr angelegt oder geändert"
+
+    # Der nächste Abgleich öffnet nichts neu - der Beleg ist derselbe.
+    await billing_orders.sync_due(full=True)
+    assert await open_cases(flow, order) == {}
+
+
+@pytest.mark.asyncio
+async def test_gutschrift_nach_der_rueckkehr_oeffnet_den_fall_wieder_erledigt_bleibt_er_zu(flow, fake):
+    """Nach der Rückkehr legt jemand in Dolibarr trotzdem eine Gutschrift an (etwa nach dem alten Storno-Fall): Buchung und Beleg
+    laufen auseinander, der Fall öffnet sich wieder und nennt den Betrag. Von Hand erledigt, kommt er beim nächsten Abgleich nicht
+    wieder (#2664) - erst eine weitere Gutschrift öffnet einen neuen."""
+    kassier, cup, leader, booked, order = await reopened_after_rejection(flow, fake)
+    await billing_orders.sync_due()
+    assert await open_cases(flow, order) == {}
+
+    fake.credit(order["invoice_id"], 20)
+    await billing_orders.sync_due()
+    case = (await open_cases(flow, order)).get(REBOOKED)
+    assert case and case["detail"]["credited_cents"] == 2000 and "20,00" in case["detail"]["reason"]
+
+    flow.act_as(kassier)
+    done = await flow.post(f"/api/admin/finance/cases/{case['id']}/resolve", json={"reason": "Teilgutschrift so vereinbart"})
+    assert done.status_code == 200, done.text
+    await billing_orders.sync_due(full=True)
+    assert REBOOKED not in await open_cases(flow, order), "erledigt ist erledigt"
+
+    fake.credit(order["invoice_id"], 10)
+    await billing_orders.sync_due(full=True)
+    again = (await open_cases(flow, order)).get(REBOOKED)
+    assert again and again["id"] != case["id"] and again["detail"]["credited_cents"] == 3000
+
+
+@pytest.mark.asyncio
+async def test_anderer_preis_bleibt_offen_bis_die_finanzverwaltung_entscheidet(flow, fake):
+    """Das Startgeld ist seit dem Beleg gestiegen: Ob nachberechnet wird, entscheidet die Finanzverwaltung - der Abgleich erledigt
+    den Fall nicht, auch wenn der Beleg unverändert gilt."""
+    kassier, cup, paula, booked, order = await booked_with_invoice(flow, fake)
+    await unregister(flow, cup, paula, booked)
+    await raise_fee(flow, kassier, cup)
+    await come_back(flow, cup, kassier, paula, booked, by_lead=False)
+    await billing_orders.sync_due(full=True)
+    case = (await open_cases(flow, order)).get(REBOOKED)
+    assert case and case["detail"]["invoiced_cents"] == 1000 and case["detail"]["new_total_cents"] == 1500
+
+
+@pytest.mark.asyncio
+async def test_geloeschter_gutschrift_entwurf_erledigt_den_fall_trotz_rueckkehr(flow, fake):
+    """Der Gutschrift-Entwurf der Website lag schon in Dolibarr, die Person kam zurück: Löscht die Finanzverwaltung den Entwurf, erledigt
+    der Abgleich „Gutschrift-Entwurf trotz Rückkehr“ und danach den Fall der Rückkehr von selbst. Solange der Entwurf da ist, nicht."""
+    kassier, cup, paula, booked, order = await booked_with_invoice(flow, fake, credit_draft=True)
+    await unregister(flow, cup, paula, booked)
+    assert (await billing_orders.sync_due())["credit_drafts"] == 1
+    await come_back(flow, cup, kassier, paula, booked, by_lead=False)
+    await billing_orders.sync_due(full=True)
+    cases = await open_cases(flow, order)
+    assert "credit_after_return" in cases and REBOOKED in cases, "der Entwurf liegt noch da"
+
+    fake.remove((await stored(flow, order))["credit_note_id"])
+    await billing_orders.sync_due(full=True)
+    assert await open_cases(flow, order) == {}
+    resolved = {case["kind"]: case for case in await billing_cases.cases_for_order(flow.db, order["id"])}
+    assert "gelöscht" in resolved["credit_after_return"]["resolution"] and resolved["credit_after_return"]["auto"] is True
+
+
+@pytest.mark.asyncio
+async def test_erneuter_storno_erledigt_den_fall_der_rueckkehr(flow, fake):
+    """Wieder dabei, dann wieder abgemeldet: „Wieder angemeldet“ stimmt nicht mehr - es gilt wieder „Storniert, Beleg existiert“."""
+    kassier, cup, paula, booked, order = await booked_with_invoice(flow, fake)
+    await unregister(flow, cup, paula, booked)
+    await raise_fee(flow, kassier, cup)
+    back = await come_back(flow, cup, kassier, paula, booked, by_lead=False)
+    assert REBOOKED in await open_cases(flow, order)
+    await unregister(flow, cup, paula, back)
+    cases = await open_cases(flow, order)
+    assert REBOOKED not in cases and "cancelled_after_invoice" in cases
+
+
+@pytest.mark.asyncio
+async def test_ohne_beleg_kein_fall_der_rueckkehr(flow, fake):
+    """Gegenprobe: Ohne Beleg (Auftrag noch nicht in Dolibarr) gibt es nichts zu prüfen - wie bisher."""
+    await connect(flow, **TERMS)
+    kassier = await person(flow, "kassier", role="club_admin")
+    cup = await tournament(flow, kassier, team_mode="team", team_size=5, billing=FEE)
+    leader = await person(flow, "captain")
+    await flow.db.teams.insert_one({"id": "team-1", "name": "Lions", "tag": "TLS", "leader_id": leader["id"], "member_ids": [leader["id"]]})
+    booked = (await register(flow, leader, cup["id"], team_id="team-1", accept_costs=True)).json()
+    await set_status(flow, kassier, cup, booked, "rejected")
+    await unregister(flow, cup, leader, booked)
+    again = (await register(flow, leader, cup["id"], team_id="team-1", accept_costs=True)).json()
+    back = await set_status(flow, kassier, cup, again, "approved")
+    assert "invoice_kept" not in back
+    assert await flow.db.billing_cases.count_documents({}) == 0
+    assert sorted(row["status"] for row in await orders_of(flow, leader)) == ["cancelled", "pending"]
 
 
 # ---------------------------------------------------------------- Discord
@@ -657,7 +810,7 @@ async def test_discord_nennt_nach_der_rueckbuchung_keinen_betrag(flow, fake):
     assert "angemeldet" in text and "Startgeld:" not in text and "10,00" not in text
     assert KEPT_INVOICE in text, "kein Betrag, aber der Hinweis auf die bestehende Rechnung"
     assert [row["id"] for row in await orders_of(flow, paula)] == [order["id"]]
-    assert "changed_after_invoice" in await open_cases(flow, order)
+    assert REBOOKED in await open_cases(flow, order)
 
 
 # ---------------------------------------------------------------- Texte
