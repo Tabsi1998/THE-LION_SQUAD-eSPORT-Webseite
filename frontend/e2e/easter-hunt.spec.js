@@ -211,7 +211,10 @@ test.describe("Ostereiersuche", () => {
     await page.goto("/news");
     await expect(page.getByTestId("easter-hunt-widget-count")).toHaveText("10/12", { timeout: 20000 });
     // Auch im vollen Kopf (angemeldet) bleibt das Löwenei im Widget zu sehen.
-    expect((await page.getByTestId("easter-hunt-widget").locator("svg").boundingBox()).width, "Ei im Widget sichtbar").toBeGreaterThanOrEqual(14);
+    // Unter Last in der CI ist das Ei kurz noch nicht gezeichnet (boundingBox null) - darauf warten statt sofort messen.
+    const widgetEgg = page.getByTestId("easter-hunt-widget").locator("svg");
+    await expect(widgetEgg, "Ei im Widget sichtbar").toBeVisible();
+    await expect.poll(async () => (await widgetEgg.boundingBox())?.width ?? 0, { message: "Ei im Widget sichtbar" }).toBeGreaterThanOrEqual(14);
     await expect(page.getByTestId("easter-egg-1")).toBeAttached();
     await expect(page.getByTestId("easter-egg-2")).toHaveCount(0);
     await page.waitForTimeout(2600);

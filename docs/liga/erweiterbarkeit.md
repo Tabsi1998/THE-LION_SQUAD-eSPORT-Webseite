@@ -115,10 +115,10 @@ Der Turnierkern kann Solo (`team_mode="solo"`). `match_audience.roster_ids` kenn
 | S5 | `backend/models.py:2720`, `backend/services/league_service.py:601` | *fest*: `participant_kind: Literal["team"]` | S | `Literal["team", "solo"]`. Beim Anlegen gegen `games.supports_solo` / `supports_teams` prüfen (`backend/models.py:679-680`) |
 | S6 | `backend/services/league_service.py:1138`, `:1147`; `backend/services/squad_registration.py:250`, `:444` | *fest*: Eine Staffel ist immer `team_mode="team"`, eine Anmeldung immer `registration_type="team"` | M | `team_mode` aus `participant_kind` der Liga. Solo-Anmeldung mit `user_id`, `identity_key "<tid>:user:<id>"` |
 | S7 | `backend/models.py:2897`; `backend/services/league_applications.py:7`, `:212`, `:236` | *fest*: Die Selbstanmeldung braucht `squad_id`. `active_key` ist `<season>:<squad>`. | L | Antrag mit `user_id` statt `squad_id`, `active_key` `<season>:user:<id>`. Kapitän ist die Person selbst |
-| S8 | `backend/services/league_roster.py` (97 Stellen mit `squad`), `backend/services/league_eligibility.py` (73) | *teilweise*: Kader, Stichtag, Transferfenster, Mindestkader und Mehrfachzuordnung rechnen je Co-Team | M–L | Für Solo: Kader = die Person. Kaderregeln abschalten (`min_squad_size = 1`, keine Transfers), Spiel-ID und Mindestalter bleiben |
+| S8 | `backend/services/league_roster.py` (97 Stellen mit `squad`), `backend/services/league_eligibility.py` (73) | *gebaut* (#1629 P3, [LIGA.md](../LIGA.md) 12 „S.3“): Kader = die Person (`RosterContext.solo`). Stichtag, Wartezeit, „ein Team je Season“, Kadergrößen und Transfers gelten in der Solo-Staffel nicht; Spiel-ID, Plattform, Mindestalter und Sperren je Person bei Anmeldung, Aufstellung und Check-in. Aufstellung und Check-in ohne Schritt, Kaderübersicht je Person | – | Erledigt |
 | S9 | `backend/services/league_successor.py:153-154` (F.2) | *fest*: Die Folge-Season lässt Anmeldungen **ohne Co-Team** fallen („Ohne Co-Team - kein Startplatz“) | M | Übernahme je Person, sobald S7 steht |
 | S10 | `backend/services/league_final.py:380-382`, F.2 `sides`/`team_ids`/`player_ids` | *teilweise*: Der Endstand kennt schon `player_ids`. Die Season-Historie im Profil geht damit auch für Solo. | S | Prüfen, wenn S6 steht |
-| S11 | `backend/services/league_service.py:99`, `:300`; `:87` (`lineup_min_players: 3`) | *Vorgabe*: Neue Seasons setzen Mindestkader 3 und mindestens 3 Anwesende beim Check-in (`backend/services/checkin_rules.py:23-26`). Für 1v1 falsch. | S | Aus `team_size` bzw. `games.default_team_size` vorbelegen |
+| S11 | `backend/services/league_service.py` (`new_season_settings`, `default_list_minimum`) | *gebaut* (#1629 P1/P3): Solo-Seasons starten mit 1 gegen 1, Liste und Check-in fest 1. Für alle Ligen: Mindestzahl der Liste und Mindestkader nie über der Teamgröße (`min(3, team_size)`), bei 4 gegen 4 wie vorher 3. `games.default_team_size` belegt die Teamgröße nicht vor (Nr. 295) | – | Erledigt |
 | S12 | Texte: „Co-Team“ an 231 Stellen in 50 Web-Dateien, 56 Dateien in `backend/services` und `backend/routes` | *fest*: Begriffe „Co-Team“, „Captain“, „Team“ | M | Begriffe aus einem Profil je Teilnehmerart (Muster `backend/services/series_kinds.py`, `vocab`), nicht Text für Text |
 
 **Annahme „nur Co-Team“:** Ein Hauptteam ohne Co-Team kommt nicht in eine Liga. Das gilt für Zuteilen, Antrag und
@@ -246,8 +246,8 @@ Hürden:
 
 1. **S5 + S6 Teilnehmerart an Liga und Staffel** (M).
 2. **S7 Antrag ohne Co-Team** (L).
-3. **S8 Kader und Berechtigung je Person** (M–L).
-4. **S11 Vorgaben für 1v1** (S) und **S12 Begriffe** (M).
+3. **S8 Kader und Berechtigung je Person** (M–L) - gebaut mit #1629 P3 ([LIGA.md](../LIGA.md) 12 „S.3“).
+4. **S11 Vorgaben für 1v1** (S) - gebaut mit #1629 P1/P3 - und **S12 Begriffe** (M).
 5. **S9 Folge-Season für Solo** (M).
 6. **App:** A4, A9 in G.2.
 

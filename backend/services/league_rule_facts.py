@@ -11,7 +11,7 @@ from __future__ import annotations
 from datetime import date
 
 from models import normalize_rule, rule_time_limit_seconds
-from services import game_maps, game_modes, league_platform, league_veto_rules, map_pools, mode_icons
+from services import game_maps, game_modes, league_participants, league_platform, league_veto_rules, map_pools, mode_icons
 from services.league_schedule import DEFAULTS as SCHEDULE_DEFAULTS, ScheduleProblem, home_rule_name, normalize as normalize_schedule
 from services.markdown_text import text_cell
 from services.scoring_rules import division_rules, normalize_rules
@@ -519,11 +519,17 @@ LATE_WORDS = ("Wer nach dem Start einer laufenden Staffel zugeteilt wird, spielt
               "für vergangene Wochen")
 
 
-def eligibility_data(season: dict, id_fields: list[str], platform: dict | None = None) -> dict:
+SOLO_SQUAD_WORDS = "Jede Person spielt für sich – Kaderregeln und Transfers gibt es in dieser Liga nicht."
+
+
+def eligibility_data(season: dict, id_fields: list[str], platform: dict | None = None, *, solo: bool = False) -> dict:
+    """``solo`` (#1629, P3): In der Solo-Liga ist der Kader die Person - ein Co-Team je Season, Wartezeit, Stichtag und Transfers gibt
+    es nicht; die Daten tragen dann ``participant_kind: "solo"``. Team-Seasons: genau die Daten von vorher (keine neue Fassung nötig)."""
     from services.league_eligibility import rules_view
 
-    rules = rules_view(season)
+    rules = rules_view(season, solo=solo)
     return {
+        **({"participant_kind": "solo"} if solo else {}),
         "min_age": rules.get("min_age") or 0,
         "one_team_per_season": bool(rules.get("one_team_per_season")),
         "new_player_wait_days": rules.get("new_player_wait_days") or 0,
@@ -567,6 +573,10 @@ def render_eligibility(data: dict, variant: str = MARKDOWN) -> str:
         lines.append(f"- Plattform: {_cell(platform.get('platforms') or league_platform.EVERY_PLATFORM)}{field}{_platform_extras(platform)}.")
         for row in platform.get("divisions") or []:
             lines.append(f"- Abweichend in {_cell(row.get('label'))}: {_cell(row.get('platforms') or league_platform.EVERY_PLATFORM)}{_platform_extras(row)}.")
+    if data.get("participant_kind") == "solo":
+        # Solo-Liga (#1629, P3): Der Kader ist die Person - keine Zeilen zu Co-Team je Season, Wartezeit, Stichtag und Transfers.
+        lines.append(f"- Kader: {SOLO_SQUAD_WORDS}")
+        return "\n".join(lines)
     if data.get("one_team_per_season"):
         lines.append("- Ein Co-Team je Season: Eine Person steht in dieser Season nur in einem Co-Team; ein Wechsel geht nur als Transfer.")
     if data.get("new_player_wait_days"):
@@ -586,7 +596,8 @@ def render_eligibility(data: dict, variant: str = MARKDOWN) -> str:
 
 
 async def build_eligibility(db, league: dict, season: dict) -> dict:
-    data = eligibility_data(season, await id_field_labels(db, league), platform=await platform_data(db, season))
+    data = eligibility_data(season, await id_field_labels(db, league), platform=await platform_data(db, season),
+                            solo=league_participants.is_solo(league))
     return {"source": {key: data.get(key) for key in ("min_age", "new_player_wait_days", "roster_deadline", "entry_policy", "auto_accept", "id_fields", "platform",
                                                       "late_days")},
             "data": data}

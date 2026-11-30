@@ -6,6 +6,7 @@ import { REPORT_STATE_TEXT } from "@/lib/matchReport";
 import { blockedPlayers } from "@/lib/leagueIds";
 import { plannedRoleLabel } from "@/lib/leagueVeto";
 import {
+  autoLineup,
   changeGame,
   confirmPayload,
   followLineups,
@@ -47,6 +48,15 @@ export function ParticipantsPicker({ roster = [], value = [], league, onChange, 
         Kreuze alle an, die mindestens eine Map gespielt haben. Mindestens {league?.lineup_min_players || 1}, bei Wechseln auch mehr. Wer fehlt, zählt nicht als Einsatz.
       </p>
     </div>
+  );
+}
+
+/** Solo-Liga (#1629, P3): keine Aufstellung - jede Seite ist eine Person, der Server trägt sie ein. */
+function SoloLineupNote() {
+  return (
+    <p className="tls-type-small text-white/55" data-testid="league-solo-lineup">
+      Aufgestellt bist du selbst – das trägt die Seite automatisch ein.
+    </p>
   );
 }
 
@@ -244,7 +254,7 @@ export function GameEditor({ game, league, onChange, index, staff = false, games
         </button>
       )}
       <MapWinner game={game} league={league} staff={staff} onPick={(winner) => set({ winner })} />
-      {isSeries(league) ? null : staff ? (
+      {isSeries(league) || autoLineup(league) ? null : staff ? (
         // Turnierleitung (#1650): Aufstellungen beider Seiten, je Seite freiwillig.
         league.sides.map((side) => (
           <LineupPicker key={side.registration_id} roster={league.rosters?.[side.registration_id] || []}
@@ -308,7 +318,7 @@ function ConfirmWithLineup({ league, state, busy, readOnly, onReport, onWrongRes
         <p className="tls-type-small opacity-80" data-testid="match-report-lead-confirms">Bestätigen können Captain und Vertreter.</p>
       ) : (
         <>
-          {series ? <ParticipantsPicker roster={league.roster} value={list} league={league} onChange={setList} testId="league-confirm-participants" label="Wer hat bei euch gespielt?" /> : proposal.map((game) => (
+          {autoLineup(league) ? <SoloLineupNote /> : series ? <ParticipantsPicker roster={league.roster} value={list} league={league} onChange={setList} testId="league-confirm-participants" label="Wer hat bei euch gespielt?" /> : proposal.map((game) => (
             <LineupPicker key={game.position} roster={league.roster} value={lineups[game.position] || []} size={league.team_size}
               label={`Deine Aufstellung Map ${game.position}`} testId={`league-confirm-lineup-${game.position}`}
               onChange={(lineup) => setLineups((current) => followLineups(current, game.position, lineup))} />
@@ -387,7 +397,8 @@ export function LeagueReportForm({ league, state = null, busy = false, readOnly 
           ) : (
             games.map((game, index) => <GameEditor key={game.position} index={index} game={game} games={games} league={league} onChange={(next) => change(game.position, next)} />)
           )}
-          {series && league.pool ? <ParticipantsPicker roster={league.roster} value={list} league={league} onChange={setList} /> : null}
+          {league.pool && autoLineup(league) ? <SoloLineupNote /> : null}
+          {series && league.pool && !autoLineup(league) ? <ParticipantsPicker roster={league.roster} value={list} league={league} onChange={setList} /> : null}
           <input value={note} onChange={(event) => setNote(event.target.value)} maxLength={1000} className="input" placeholder="Notiz für die Turnierleitung (freiwillig)" data-testid="match-report-note" />
           <p className={`rounded-sm border px-3 py-2 tls-type-small font-bold ${sentence && !problem ? "border-[#29B6E8]/35 bg-[#29B6E8]/10 text-[#BFE9F8]" : "border-white/10 bg-white/5 text-white/45"}`} data-testid="match-report-sentence" aria-live="polite">
             {problem || sentence}
@@ -395,7 +406,7 @@ export function LeagueReportForm({ league, state = null, busy = false, readOnly 
           {error && <p className="tls-type-small text-warn" role="alert" data-testid="match-report-error">{error}</p>}
           <div className="flex flex-wrap items-center gap-3">
             <button disabled={busy} className="tls-btn tls-btn--primary min-h-[44px] px-4 py-2 rounded-sm tls-type-label disabled:opacity-50" data-testid="match-report-submit">Ergebnis melden</button>
-            <p className="tls-type-small text-white/50">{series ? "Die Gegenseite bestätigt und trägt ein, wer bei ihr gespielt hat." : "Die Gegenseite bestätigt und stellt dabei ihre Aufstellung auf."} Ohne Antwort gilt dein Ergebnis nach 48 Stunden.</p>
+            <p className="tls-type-small text-white/50">{autoLineup(league) ? "Die Gegenseite bestätigt mit einem Tipp." : series ? "Die Gegenseite bestätigt und trägt ein, wer bei ihr gespielt hat." : "Die Gegenseite bestätigt und stellt dabei ihre Aufstellung auf."} Ohne Antwort gilt dein Ergebnis nach 48 Stunden.</p>
           </div>
         </form>
       )}

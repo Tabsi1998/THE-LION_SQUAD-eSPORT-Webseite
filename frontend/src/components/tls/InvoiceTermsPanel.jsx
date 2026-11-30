@@ -5,7 +5,8 @@ import { api } from "@/lib/api";
 // Website. Die Listen kommen aus Dolibarr; darf der Website-Benutzer eine nicht lesen, wird die
 // Nummer getippt (sie steht in Dolibarr in der Adresszeile des Eintrags, „id=…“). Ohne alle drei
 // bleibt jeder Beleg Entwurf - auch wenn „gleich freigeben“ an ist. Dazu die Sprache der Rechnungs-PDFs (#840): ohne
-// Angabe nähme Dolibarr die Vorgabe des Website-Benutzers, bei „automatisch“ käme ein englisches PDF heraus.
+// Angabe nähme Dolibarr die Vorgabe des Website-Benutzers, bei „automatisch“ käme ein englisches PDF heraus. Gleich unter dem
+// Bankkonto der Schalter „Zahlungs-QR-Code bei Rechnungen“ (#1244) mit dem Stand: erscheint er, und wenn nicht, warum.
 
 const DEFAULT_LANG = "de_AT";
 const FALLBACK_LANGS = [{ code: DEFAULT_LANG, label: "Deutsch (Österreich)" }];
@@ -30,10 +31,17 @@ export function InvoiceTermsPanel({ terms, connected, busy, onSave, optionsUrl =
     setDraft(valuesOf({ payment_term_id: termId, payment_mode_id: modeId, bank_account_id: accountId }));
   }, [termId, modeId, accountId]);
   useEffect(() => { setLang(savedLang); }, [savedLang]);
+  // Zahlungs-QR-Code (#1244): Vorgabe an. Ob er erscheint, hängt am gespeicherten Konto - nach dem Umschalten oder einem
+  // neuen Konto liest die Seite den Stand neu.
+  const qrOn = terms?.payment_qr !== false;
   useEffect(() => {
     if (!connected) { setOptions(null); return; }
-    api.get(optionsUrl).then(({ data }) => setOptions(data)).catch(() => setOptions({ available: false, terms: null, modes: null, accounts: null, suggested: {} }));
-  }, [connected, optionsUrl]);
+    api.get(optionsUrl).then(({ data }) => setOptions(data)).catch(() => setOptions({
+      available: false, terms: null, modes: null, accounts: null, suggested: {},
+      // Ohne Antwort kein ewiges „Prüfe das Konto …“ - der Stand sagt, dass er fehlt.
+      payment_qr: { enabled: qrOn, ready: false, reason: "unavailable", reason_text: "Der Stand ließ sich gerade nicht laden – Seite später neu laden.", account: null },
+    }));
+  }, [connected, optionsUrl, qrOn, accountId]);
 
   const termsDirty = FIELDS.some((field) => String(draft[field.key] || "") !== String(terms?.[field.key] || ""));
   const dirty = termsDirty || lang !== savedLang;
@@ -84,6 +92,7 @@ export function InvoiceTermsPanel({ terms, connected, busy, onSave, optionsUrl =
           );
         })}
       </div>
+      <PaymentQrSetting on={qrOn} state={connected ? options?.payment_qr : null} connected={connected} loading={listsLoading} busy={busy} onSave={onSave} />
       <label className="block tls-type-small max-w-xs">
         <div className="uppercase tracking-widest text-white/45 font-bold mb-1">Sprache der Rechnungs-PDFs</div>
         <select value={lang} onChange={(ev) => setLang(ev.target.value)} className="w-full bg-[#0A0A0A] border border-white/10 px-3 py-2 rounded-sm text-sm" data-testid="invoice-terms-pdf-lang">
@@ -100,6 +109,41 @@ export function InvoiceTermsPanel({ terms, connected, busy, onSave, optionsUrl =
         )}
         {termsDirty && !complete && <span className="tls-type-small text-warn self-center">Erst mit allen drei Angaben werden Belege automatisch freigegeben.</span>}
       </div>
+    </div>
+  );
+}
+
+// „Zahlungs-QR-Code bei Rechnungen“ (#1244): beim Bankkonto, aus dem der Code entsteht. Gespeichert wird sofort; darunter
+// steht, ob der Code gerade erscheint - mit Kontoinhaber, gekürzter IBAN und BIC - oder warum nicht.
+function PaymentQrSetting({ on, state, connected, loading, busy, onSave }) {
+  const toggle = (event) => {
+    const next = event.target.checked;
+    onSave({ invoice_payment_qr: next }, next
+      ? "Zahlungs-QR-Code eingeschaltet."
+      : "Zahlungs-QR-Code ausgeschaltet – offene Rechnungen zeigen nur „Bezahlen“.");
+  };
+  let tone = "text-white/45";
+  let text = "";
+  if (!connected) text = "Erscheint erst mit angebundenem Dolibarr – Kontoinhaber, IBAN und BIC kommen aus dem gewählten Konto.";
+  else if (loading || !state) text = "Prüfe das Konto in Dolibarr …";
+  else if (state.ready) {
+    tone = "text-ok";
+    text = `Erscheint bei offenen Rechnungen: ${[state.account?.name, state.account?.iban, state.account?.bic].filter(Boolean).join(" · ")}`;
+  } else if (state.reason === "off") text = state.reason_text;
+  else {
+    tone = "text-warn";
+    text = `Erscheint gerade nicht – nur „Bezahlen“: ${state.reason_text}`;
+  }
+  return (
+    <div className="border-t border-white/10 pt-3 space-y-1.5" data-testid="invoice-terms-payment-qr">
+      <label className="flex items-start gap-2 tls-type-small">
+        <input type="checkbox" className="mt-0.5" checked={on} disabled={!!busy} onChange={toggle} data-testid="invoice-terms-payment-qr-toggle" />
+        <span>
+          Zahlungs-QR-Code bei Rechnungen
+          <span className="block text-white/45">Offene Rechnungen zeigen neben „Bezahlen“ die Bankdaten des Kontos oben zum Kopieren und einen QR-Code für „Zahlen mit Code“ in der Banking-App – mit Betrag und Rechnungsnummer.</span>
+        </span>
+      </label>
+      <div className={`tls-type-small pl-6 ${tone}`} role="status" data-testid="invoice-terms-payment-qr-state">{text}</div>
     </div>
   );
 }
