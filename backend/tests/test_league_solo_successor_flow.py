@@ -101,17 +101,59 @@ async def test_creating_the_successor_writes_one_application_per_person_and_tell
     assert "Co-Team" not in told[0]["body"] and "Ihr seid" not in told[0]["body"]
 
 
+async def erase(flow, user_id: str) -> None:
+    """Die echte Kontolöschung (DSGVO-Route): Das Konto wird anonymisiert, nicht entfernt."""
+    from routes.dsgvo_routes import _anonymize_user_data
+
+    await _anonymize_user_data(flow.db, user_id, user_id, "user.self_anonymize")
+
+
 @pytest.mark.asyncio
 async def test_a_deleted_account_falls_out_with_a_reason(flow):
     world = await solo_closed_world(flow)
     gone = person(world, 2, 1)
-    await flow.db.users.delete_one({"id": gone["id"]})
+    await erase(flow, gone["id"])
+
+    flow.act_as(world["lead"])
+    preview = ok(await flow.get(f"{ADMIN}/seasons/{world['season']['id']}/successor"))
+    season = await new_season(flow, world)
+
+    # Ohne Namen: Das Konto ist gelöscht, die Vorschau nennt es nicht mehr.
+    assert [(row["display_name"], row["reason"]) for row in preview["dropped"]] == [("Gelöschter User", "Das Konto gibt es nicht mehr")]
+    assert "user_id" not in preview["dropped"][0] or preview["dropped"][0]["user_id"] is None
+    assert gone["id"] not in {team["user_id"] for row in preview["divisions"] for team in row["teams"]}
+    assert gone["id"] not in await carried(flow, season["id"])
+
+
+@pytest.mark.asyncio
+async def test_a_removed_account_record_falls_out_too(flow):
+    world = await solo_closed_world(flow)
+    await flow.db.users.delete_one({"id": person(world, 2, 1)["id"]})
 
     flow.act_as(world["lead"])
     preview = ok(await flow.get(f"{ADMIN}/seasons/{world['season']['id']}/successor"))
 
-    assert [(row["display_name"], row["reason"]) for row in preview["dropped"]] == [("L2P1", "Das Konto gibt es nicht mehr")]
-    assert gone["id"] not in {team["user_id"] for row in preview["divisions"] for team in row["teams"]}
+    assert [row["reason"] for row in preview["dropped"]] == ["Das Konto gibt es nicht mehr"]
+
+
+@pytest.mark.asyncio
+async def test_erasing_with_an_open_start_right_frees_the_place_and_recompute_never_brings_the_account_back(flow):
+    world = await solo_closed_world(flow, start_rights={**ACCEPT, "successor": "next"})
+    season = await new_season(flow, world)
+    rows = await carried(flow, season["id"])
+    climber, follower = person(world, 2, 0), person(world, 2, 1)
+
+    await erase(flow, climber["id"])
+
+    # Der Platz in Liga 1 ist frei geworden: Der beste Nicht-Aufsteiger rückt nach der Regel nach.
+    moved = await flow.db.league_applications.find_one({"id": rows[follower["id"]]["id"]}, {"_id": 0})
+    assert moved["carry_over"]["division_level"] == 1 and moved["carry_over"]["fills"]["for_application_id"] == rows[climber["id"]]["id"]
+    erased = await flow.db.league_applications.find_one({"id": rows[climber["id"]]["id"]}, {"_id": 0})
+    assert erased["status"] == "withdrawn" and erased["user_id"] is None and erased["carry_over"]["start_right"]["status"] == "declined"
+    flow.act_as(world["lead"])
+    view = ok(await flow.get(f"{ADMIN}/seasons/{season['id']}/successor/recompute"))
+    assert [change["kind"] for change in view["changes"]] == []
+    assert await flow.db.league_applications.count_documents({"season_id": season["id"], "user_id": climber["id"]}) == 0
 
 
 # ---------------------------------------------------------------- Abmelden und Startrechte durch die Person
@@ -188,6 +230,72 @@ async def test_a_freed_place_goes_to_the_next_player_by_the_rule(flow):
     assert moved["carry_over"]["division_level"] == 1 and moved["carry_over"]["fills"]["for_name"] == "L2P0"
     told = await notes(flow, "league_start_right_fill", follower["id"])
     assert len(told) == 1 and "Du rückst nach" in told[0]["body"] and "Co-Team" not in told[0]["body"]
+
+
+async def as_lead(flow, user: dict, role: str) -> dict:
+    """Die Person ist zugleich in der Leitung: ``superadmin`` bzw. Liga-Leitung mit allen Zuständigkeiten dieser Liga."""
+    await flow.db.users.update_one({"id": user["id"]}, {"$set": {"role": role}})
+    return await flow.db.users.find_one({"id": user["id"]}, {"_id": 0})
+
+
+@pytest.mark.asyncio
+async def test_nobody_in_the_lead_accepts_or_moves_up_for_herself_like_with_teams(flow):
+    from flow_harness import STAFF_ROLE
+
+    world = await solo_closed_world(flow, start_rights={**ACCEPT, "successor": "lead"})
+    season = await new_season(flow, world)
+    rows = await carried(flow, season["id"])
+    climber, second = person(world, 2, 0), person(world, 2, 1)
+    flow.act_as(climber)
+    ok(await flow.post(f"/api/me/league-applications/{rows[climber['id']]['id']}/withdraw", json={}))
+    flow.act_as(await as_lead(flow, second, STAFF_ROLE))
+    base = f"{ADMIN}/seasons/{season['id']}/start-rights"
+
+    overview = ok(await flow.get(base))
+    own_accept = await flow.post(f"{base}/{rows[second['id']]['id']}/accept", json={"reason": "Hat mir zugesagt"})
+    own_fill = await flow.post(f"{base}/{rows[climber['id']]['id']}/fill", json={"candidate_id": rows[second["id"]]["id"], "reason": "Ich rücke nach"})
+
+    assert next(row for row in overview["rows"] if row["application_id"] == rows[second["id"]]["id"])["own_team"] is True
+    own_reject = await flow.post(f"/api/admin/leagues/seasons/{season['id']}/applications/{rows[second['id']]['id']}/reject",
+                                 json={"reason": "Lehne mich selbst ab"})
+    assert own_accept.status_code == 403 and own_fill.status_code == 403 and own_reject.status_code == 403
+    assert "Notausnahme" in own_fill.json()["detail"]
+    # Der Superadmin als Notausnahme mit Grund - wie bei Teams.
+    done = await flow.post(f"{base}/{rows[climber['id']]['id']}/fill", json={"candidate_id": rows[second["id"]]["id"], "reason": "Ich rücke nach",
+                                                                          "conflict_reason": "Sonst niemand erreichbar"})
+    assert done.status_code == 200, done.text
+
+
+@pytest.mark.asyncio
+async def test_a_banned_person_cannot_act_and_the_preview_marks_her(flow):
+    world = await solo_closed_world(flow, start_rights=ACCEPT)
+    climber = person(world, 2, 0)
+    await flow.db.users.update_one({"id": climber["id"]}, {"$set": {"is_banned": True}})
+    flow.act_as(world["lead"])
+    preview = ok(await flow.get(f"{ADMIN}/seasons/{world['season']['id']}/successor"))
+    season = await new_season(flow, world)
+    rows = await carried(flow, season["id"])
+
+    flow.act_as(climber)
+    refused = await flow.post(f"/api/me/league-applications/{rows[climber['id']]['id']}/start-right", json={"action": "accept"})
+
+    marked = {team["user_id"]: team.get("blocked") for row in preview["divisions"] for team in row["teams"]}
+    assert marked[climber["id"]] is True and marked[person(world, 2, 1)["id"]] is None
+    assert refused.status_code == 403
+
+
+@pytest.mark.asyncio
+async def test_the_season_keeps_no_name_of_a_person_in_its_notices(flow):
+    from services import league_start_rights
+
+    world = await solo_closed_world(flow, start_rights=ACCEPT)
+    await league_start_rights.after_final_change(flow.db, world["season"]["id"])
+    climber = person(world, 2, 0)
+
+    stored = (await flow.db.league_seasons.find_one({"id": world["season"]["id"]}, {"_id": 0}))["start_right_notices"]
+
+    entry = stored[f"user:{climber['id']}"]
+    assert entry["fact"] == "up:1" and entry.get("name") is None
 
 
 @pytest.mark.asyncio

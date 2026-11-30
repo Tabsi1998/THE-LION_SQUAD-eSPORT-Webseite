@@ -1360,7 +1360,11 @@ async def may_act_for(db, user: dict, application: dict) -> bool:
     """Darf ``user`` für den Antrag handeln (zusagen, ablehnen, abmelden)? Captain und Vertreter des Co-Teams (``may_apply``) - in der
     Solo-Liga (S9) nur die Person selbst."""
     if league_participants.is_person_application(application):
-        return bool(application.get("user_id")) and application.get("user_id") == user.get("id")
+        # Wie ``may_apply`` beim Co-Team: ein gesperrtes oder deaktiviertes Konto handelt nicht (S1).
+        if not application.get("user_id") or application.get("user_id") != user.get("id"):
+            return False
+        person = await _load_person(db, application["user_id"])
+        return bool(person) and not person.get("is_banned") and person.get("is_active") is not False
     _team, squad = await _load_side(db, application["squad_id"])
     return bool(squad) and await may_apply(db, user, squad)
 
@@ -1764,6 +1768,14 @@ async def scrub_person(db, user_id: str) -> int:
     return done
 
 
+async def erased_carried(db, user_id: str) -> list[dict]:
+    """Vor dem Löschen eines Kontos (#1629, P4): die übernommenen Anträge der Person, die das Löschen abmeldet (offen, ohne Zuteilung) -
+    ``account_erasure`` gibt danach ihre Plätze frei (``league_start_rights.after_erasure``)."""
+    return await db.league_applications.find(
+        {"user_id": user_id, "squad_id": None, "carry_over": {"$exists": True}, "status": {"$in": list(OPEN_STATUSES)},
+         "assignment": {"$exists": False}}, {"_id": 0, "id": 1, "season_id": 1}).to_list(100)
+
+
 async def _withdraw_erased_person(db, user_id: str) -> None:
     """Die eigenen Anträge einer gelöschten Person (#1629, P2): ohne Kennung und Namen; offene ohne Zuteilung gelten als zurückgezogen.
     Ein zugeteilter Antrag bleibt angenommen, sein ``active_key`` wird ``<season>:user:erased:<antrag>`` - eindeutig, ohne Kennung."""
@@ -1771,7 +1783,8 @@ async def _withdraw_erased_person(db, user_id: str) -> None:
     async for row in db.league_applications.find({"user_id": user_id, "squad_id": None}, {"_id": 0}):
         update: dict = {"$set": {"user_id": None, "display_name": GONE_PERSON, "updated_at": now}}
         if row.get("status") in OPEN_STATUSES and not row.get("assignment"):
-            update["$set"].update(status=WITHDRAWN, withdrawn_at=now)
+            # Ein offenes Startrecht (#1629, P4) gilt dabei als abgesagt - den Platz gibt ``league_start_rights.after_erasure`` frei.
+            update["$set"].update(status=WITHDRAWN, withdrawn_at=now, **league_start_right_rules.decline_fields(row, now))
             update["$unset"] = {"active_key": ""}
             update["$push"] = {"history": {"status": WITHDRAWN, "by": None, "at": now, "reason": ERASED_REASON}}
         elif row.get("active_key"):

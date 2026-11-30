@@ -25,7 +25,7 @@ from services.log_safe import log_safe
 
 logger = logging.getLogger("tls.league_start_rights")
 
-__all__ = ["StartRightProblem", "accept", "accept_for", "after_final_change", "announce", "decline", "defaults", "fill", "fill_places",
+__all__ = ["StartRightProblem", "accept", "accept_for", "after_erasure", "after_final_change", "announce", "decline", "defaults", "fill", "fill_places",
            "outlook", "overview", "released", "row_of", "save_settings", "sweep"]
 
 
@@ -285,14 +285,18 @@ def _still_exists(application: dict, ctx: dict) -> bool:
     Antrag steht in der Liga des Platzes, auf den er nachgerückt war - frei wird dann jener Platz, nicht ein zweiter. Es zählt die
     Platzierung im Endstand (``placed``), nicht ob es das Co-Team noch gibt: Löscht ein Abgemeldeter sein Co-Team, bleibt der Platz."""
     level = (application.get("carry_over") or {}).get("division_level")
-    return isinstance(level, int) and ctx["placed"].get(league_participants.entry_of(application)) == level
+    from services.league_successor import placed_key
+
+    return isinstance(level, int) and ctx["placed"].get(placed_key(application)) == level
 
 
 def _corrected_away(application: dict, ctx: dict) -> bool:
     """Gibt es den Platz nicht, **weil der Endstand korrigiert wurde**? Nur dann, wenn der Endstand das Co-Team jetzt in einer
     anderen Liga N sieht als der Antrag - und der Antrag seine Liga aus dem Endstand hat, nicht vom Nachrücken (``fills``)."""
     carry = application.get("carry_over") or {}
-    return (league_participants.entry_of(application) in ctx["placed"] and not _still_exists(application, ctx)
+    from services.league_successor import placed_key
+
+    return (placed_key(application) in ctx["placed"] and not _still_exists(application, ctx)
             and not isinstance(carry.get("fills"), dict))
 
 
@@ -446,6 +450,23 @@ async def released(db, season: dict, application: dict) -> dict | None:
                                                 {"$unset": {"carry_over.filled_by": ""}})
         fresh = await db.league_applications.find_one({"id": fills.get("for_application_id"), "season_id": season["id"]}, {"_id": 0})
     return await _fill_by_rule(db, season, fresh)
+
+
+async def after_erasure(db, applications: list[dict]) -> int:
+    """Eine Person mit offenem Startrecht löscht ihr Konto (Solo-Liga, #1629 P4): Ihr übernommener Antrag ist dann abgemeldet
+    (``league_applications._withdraw_erased_person``) - der Platz wird frei wie beim Abmelden, und nach der Regel der Season rückt
+    jemand nach. ``applications``: ``{id, season_id}`` der Anträge, die das Löschen eben abgemeldet hat. ``account_erasure`` ruft das
+    nach dem Löschen auf (kein Import von ``league_applications`` hierher). Ein Fehler hält das Löschen nie auf."""
+    moved = 0
+    for row in applications:
+        try:
+            async with _Lock(db, row["season_id"]):
+                season = await _season_of(db, row["season_id"])
+                fresh = await db.league_applications.find_one({"id": row["id"]}, {"_id": 0})
+                moved += 1 if fresh and await released(db, season, fresh) else 0
+        except Exception:  # noqa: BLE001 - der Platz steht dann frei unter den Startrechten, die Leitung sieht ihn
+            logger.warning("[liga] Nachrücken nach einer Kontolöschung nicht ausgeführt: %s", log_safe(row.get("id")), exc_info=True)
+    return moved
 
 
 async def _restore(db, season: dict, application: dict, why: str, actor_id: str | None) -> dict | None:
@@ -842,7 +863,9 @@ async def announce(db, season_id: str | None) -> dict:
             continue
         if not last and not fact.startswith(("up:", "down:")):
             continue  # wer bleibt, bekommt keine Nachricht
-        entry = {"fact": fact, "seq": int((last or {}).get("seq") or 0) + 1, "at": now, "name": team.get("display_name"),
+        # Den Namen einer Person (Solo-Liga, S9) hält die Season nicht fest - er gehört zum Konto, nicht zur Season (Kontolöschung).
+        entry = {"fact": fact, "seq": int((last or {}).get("seq") or 0) + 1, "at": now,
+                 **({} if league_participants.entry_user(squad_id) else {"name": team.get("display_name")}),
                  **({"corrected": True} if last else {})}
         # Den Stand gewinnt, wer ihn zuerst einträgt - zwei gleichzeitige Läufe melden nicht doppelt.
         claimed = await db.league_seasons.update_one({"id": season_id, f"{NOTICES}.{squad_id}.fact": {"$ne": fact}},
@@ -1038,11 +1061,12 @@ async def outlook(db, user: dict) -> list[dict]:
     squads, _teams = await _own_squads(db, user)
     squad_ids = sorted(row["id"] for row in squads)
     # Solo-Liga (#1629, P4, S9): dazu die eigenen Einzel-Anmeldungen - der Schlüssel ist dann die Person (``user:<id>``).
+    # Nur Liga-Anmeldungen (``league_squad_key``) und die jüngsten zuerst - eine Kürzung trifft so nie die laufende Season.
     ways = [{"squad_id": {"$in": squad_ids}}] if squad_ids else []
-    ways.append({"user_id": user["id"], "registration_type": "solo", "squad_id": None})
+    ways.append({"user_id": user["id"], "registration_type": "solo", "squad_id": None, "league_squad_key": {"$exists": True}})
     registrations = await db.tournament_registrations.find(
         {"$or": ways, "status": {"$in": ["approved", "checked_in"]}},
-        {"_id": 0, "id": 1, "tournament_id": 1, "squad_id": 1, "user_id": 1, "registration_type": 1}).to_list(500)
+        {"_id": 0, "id": 1, "tournament_id": 1, "squad_id": 1, "user_id": 1, "registration_type": 1}).sort("created_at", -1).to_list(500)
     for row in registrations:
         row["entry"] = row.get("squad_id") or league_participants.person_entry(row.get("user_id"))
     if not registrations:

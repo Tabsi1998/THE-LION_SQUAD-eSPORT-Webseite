@@ -50,13 +50,6 @@ def terms(source) -> dict:
     return TERMS[kind_of(source if isinstance(source, dict) else None)]
 
 
-def count_of(count: int, source, *, side: bool = False) -> str:
-    """„1 Co-Team“, „3 Co-Teams“, „3 Spieler“ - mit ``side`` „Team“/„Teams“."""
-    words = terms(source)
-    one, many = (words["side_one"], words["side_many"]) if side else (words["entry_one"], words["entry_many"])
-    return f"{count} {one if count == 1 else many}"
-
-
 KIND_LOCKED = ("Die Teilnehmerart steht ab dem Anlegen fest – für Spieler statt Co-Teams (oder umgekehrt) bitte eine neue Liga "
                "anlegen.")
 TEAM_SIZE_SOLO = "In einer Solo-Liga spielt jede Person für sich – die Teamgröße ist dort immer 1."

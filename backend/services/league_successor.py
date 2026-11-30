@@ -65,6 +65,7 @@ COPIED_GROUPS = (
 REASONS = {"withdrawn": "Ausgetreten", "disqualified": "Disqualifiziert", "dissolved": "Aufgelöst"}
 # Solo-Liga (#1629, P4, S9): Das Konto der Person gibt es nicht mehr - wie „Das Co-Team gibt es nicht mehr“.
 PERSON_GONE = "Das Konto gibt es nicht mehr"
+GONE_NAME = "Gelöschter User"
 MOVEMENT_TEXT = {"up": "Aufstieg", "down": "Abstieg", "stay": "bleibt"}
 
 NOT_CLOSED = "Die Season ist noch nicht abgeschlossen. Erst alle Staffeln im Reiter „Abschluss“ abschließen."
@@ -217,10 +218,11 @@ async def plan(db, season: dict) -> dict:
             {"id": {"$in": sorted({row.get("squad_id") for row in registrations.values() if row.get("squad_id")})}}, {"_id": 0}).to_list(500)}
         team_ids = sorted({row.get("team_id") for row in squads.values() if row.get("team_id")})
         teams = {row["id"]: row for row in await db.teams.find({"id": {"$in": team_ids}}, {"_id": 0, "id": 1, "name": 1}).to_list(500)}
-        # Solo-Liga (S9): die Konten der Personen - ein gelöschtes Konto hat keinen Startplatz mehr (wie ein gelöschtes Co-Team).
+        # Solo-Liga (S9): die Konten der Personen - ein gelöschtes Konto hat keinen Startplatz mehr (wie ein gelöschtes Co-Team). Die
+        # Kontolöschung anonymisiert nur (``anonymized_at``, ``account_erasure``): Solche Konten zählen wie fehlende.
         person_ids = sorted({row.get("user_id") for row in registrations.values() if solo and row.get("user_id") and not row.get("squad_id")})
-        people = {row["id"]: row for row in await db.users.find({"id": {"$in": person_ids}}, {"_id": 0, "id": 1, "display_name": 1,
-                                                                                            "username": 1}).to_list(500)} if person_ids else {}
+        people = {row["id"]: row for row in await db.users.find({"id": {"$in": person_ids}}, {
+            "_id": 0, "id": 1, "display_name": 1, "username": 1, "is_active": 1, "is_banned": 1, "anonymized_at": 1}).to_list(500)} if person_ids else {}
         for row in league_zones.ordered(final.get("rows") or []):
             registration = registrations.get(row.get("registration_id")) or {}
             zone = zones.get(row.get("registration_id"))
@@ -249,15 +251,18 @@ async def plan(db, season: dict) -> dict:
             elif solo and not registration.get("squad_id"):
                 # Eine Person (S9): Sie spielt weiter, solange es ihr Konto gibt - der Platz im Endstand bleibt wie beim Co-Team.
                 account = people.get(person_id or "")
-                if not account:
-                    dropped.append({**entry, "reason": PERSON_GONE, **moving})
+                if not account or account.get("anonymized_at"):
+                    # Ohne Kennung und Namen: Der Platz im Endstand bleibt über die Anmeldung (``reg:<id>``, ``placed_levels``).
+                    dropped.append({**entry, "entry": None, "user_id": None, "display_name": GONE_NAME, "reason": PERSON_GONE, **moving})
                 elif key in seen:
                     continue
                 else:
                     seen.add(key)
                     carried.append({**entry, "squad_id": None, "team_id": None, "team_name": None, "squad_name": None,
                                     "display_name": row.get("display_name") or registration.get("display_name") or account.get("display_name")
-                                    or account.get("username") or "Spieler", **moving})
+                                    or account.get("username") or "Spieler", **moving,
+                                    # Gesperrt oder deaktiviert (S1): übernommen wie ein Co-Team, aber gekennzeichnet - handeln kann sie so nicht.
+                                    **({"blocked": True} if account.get("is_banned") or account.get("is_active") is False else {})})
             elif not registration.get("squad_id"):
                 dropped.append({**entry, "reason": "Ohne Co-Team - kein Startplatz für die neue Season"})
             elif not squad or squad.get("status") == "archived" or squad.get("team_id") not in teams:
@@ -298,7 +303,22 @@ def placed_levels(checked: dict) -> dict[str, int]:
     der Solo-Liga die Person (``user:<id>``, S9)."""
     out = {row["entry"]: row["target_level"] for row in checked["dropped"] if row.get("entry") and isinstance(row.get("target_level"), int)}
     out.update({team["entry"]: team["target_level"] for division in checked["divisions"] for team in division["teams"]})
+    # Dazu je Anmeldung des Endstands (``reg:<id>``): Nach einer Kontolöschung trägt der Antrag keine Kennung der Person mehr - sein Platz
+    # hängt dann an ``carry_over.registration_id`` (``placed_key``).
+    rows = [*checked["dropped"], *(team for division in checked["divisions"] for team in division["teams"])]
+    out.update({f"reg:{row['registration_id']}": row["target_level"] for row in rows
+                if row.get("registration_id") and isinstance(row.get("target_level"), int)})
     return out
+
+
+def placed_key(application: dict | None) -> str | None:
+    """Unter welchem Schlüssel ``placed_levels`` einen übernommenen Antrag führt: das Co-Team bzw. die Person - nach einer Kontolöschung
+    (ohne ``user_id``) die Anmeldung im Endstand, aus der er übernommen wurde (``carry_over.registration_id``, nur bei Personen)."""
+    key = league_participants.entry_of(application)
+    if key:
+        return key
+    registration_id = ((application or {}).get("carry_over") or {}).get("registration_id")
+    return f"reg:{registration_id}" if registration_id else None
 
 
 # ---------------------------------------------------------------- Vorschau
@@ -521,7 +541,7 @@ async def _carry_teams(db, league: dict, season: dict, doc: dict, actor: dict, c
                      "from_label": team["from_label"], "from_staffel": team.get("from_staffel"), "rank": team.get("rank"),
                      "zone": team.get("zone"), "movement": team["movement"], "division_id": target.get("id"),
                      "division_level": division["level"], "division_label": division["label"],
-                     **({"via": team["via"]} if team.get("via") else {}),
+                     **({"via": team["via"]} if team.get("via") else {}), **_registration_of(team),
                      # Startrecht mit Zusage (#1627, F.2a): nur, wenn die neue Season es so einstellt - sonst wie bisher automatisch dabei.
                      **({"start_right": league_start_right_rules.offer()} if league_start_right_rules.needs_accept(doc) else {})}
             row = {
@@ -668,7 +688,14 @@ def _carry_of(season: dict, team: dict, division: dict | None, label: str) -> di
     return {"from_season_id": season["id"], "from_season_name": season.get("name"), "from_level": team["from_level"],
             "from_label": team["from_label"], "from_staffel": team.get("from_staffel"), "rank": team.get("rank"),
             "zone": team.get("zone"), "movement": team["movement"], "division_id": (division or {}).get("id"),
-            "division_level": team["target_level"], "division_label": label, **({"via": team["via"]} if team.get("via") else {})}
+            "division_level": team["target_level"], "division_label": label, **({"via": team["via"]} if team.get("via") else {}),
+            **_registration_of(team)}
+
+
+def _registration_of(team: dict) -> dict:
+    """Bei einer Person (S9) die Anmeldung im Endstand, aus der sie übernommen wurde - der Platz bleibt so auch nach einer Kontolöschung
+    auffindbar (``placed_key``). Co-Teams brauchen das nicht: Ihr Schlüssel bleibt."""
+    return {"registration_id": team["registration_id"]} if league_participants.entry_user(team.get("entry")) and team.get("registration_id") else {}
 
 
 async def _recompute_plan(db, season: dict) -> dict:
@@ -725,7 +752,7 @@ async def _recompute_plan(db, season: dict) -> dict:
         # zu viel auf.
         back = (carry.get("fills") or {}).get("back") if isinstance(carry.get("fills"), dict) else None
         if free and new and back and new["division_level"] == back.get("division_level"):
-            if placed.get(league_participants.entry_of(by_id.get(carry["fills"].get("for_application_id")))) == carry.get("division_level"):
+            if placed.get(placed_key(by_id.get(carry["fills"].get("for_application_id")))) == carry.get("division_level"):
                 unchanged += 1
                 continue
             # Rückfall wie bei jedem Nachrücker (Nr. 260, Nr. 265): frühere Zusage bzw. Restfrist statt einer neuen vollen Frist.
@@ -750,7 +777,7 @@ async def _recompute_plan(db, season: dict) -> dict:
             elif not wanted or new["division_level"] != carry.get("division_level"):
                 why = "zugeteilt" if row.get("assignment") else {"withdrawn": "abgemeldet"}.get(row["status"], "nicht mehr angenommen")
                 fills = carry.get("fills") if isinstance(carry.get("fills"), dict) else None
-                if row.get("assignment") and fills and placed.get(league_participants.entry_of(by_id.get(fills.get("for_application_id")))) != carry.get("division_level"):
+                if row.get("assignment") and fills and placed.get(placed_key(by_id.get(fills.get("for_application_id")))) != carry.get("division_level"):
                     # Zugeteilter Nachrücker (#1627, F.2a), dessen Platz nach dem korrigierten Endstand entfallen ist: Die Leitung
                     # liest, warum er hier steht - er spielt in einer Liga N, für die es seinen Platz nicht mehr gibt.
                     why = "zugeteilt, der Nachrückplatz ist entfallen"
