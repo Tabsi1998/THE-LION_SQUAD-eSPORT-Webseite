@@ -91,6 +91,14 @@ export function EventLocationsSection({ value, onChange, sites = [], onAction = 
     [next[planIndex], next[target]] = [next[target], next[planIndex]];
     setPlace(index, { plans: next });
   };
+  // Pfeiltasten in der Radiogruppe „Fix / Pläne“: wechseln und den Fokus mitnehmen.
+  const switchByArrow = (ev, index, place, withPlans) => {
+    if (!["ArrowLeft", "ArrowRight", "ArrowUp", "ArrowDown"].includes(ev.key)) return;
+    ev.preventDefault();
+    const toPlans = !withPlans;
+    setPlace(index, { plans: toPlans ? [planFromLocation(place), emptySitePlan()] : [] });
+    ev.currentTarget.parentElement?.querySelector(`[data-testid="event-location-${index}-${toPlans ? "with-plans" : "fixed"}"]`)?.focus();
+  };
   const error = locationsFormError(places);
   const input = "w-full bg-[#0A0A0A] border border-white/10 px-3 py-2 rounded-sm tls-type-small";
   const fieldLabel = "uppercase tracking-widest text-white/45 font-bold mb-1";
@@ -144,17 +152,12 @@ export function EventLocationsSection({ value, onChange, sites = [], onAction = 
                 <div className="md:col-span-6 tls-type-small">
                   <div className={fieldLabel}>Ort</div>
                   {/* Radiogruppe wie üblich (Review #2636): Tab führt zur gewählten Option, Pfeiltasten wechseln. */}
-                  <div role="radiogroup" aria-label={`${label}: fix oder mit Plänen`} className="inline-flex border border-white/10 rounded-sm overflow-hidden"
-                    onKeyDown={(ev) => {
-                      if (!["ArrowLeft", "ArrowRight", "ArrowUp", "ArrowDown"].includes(ev.key)) return;
-                      ev.preventDefault();
-                      const toPlans = !withPlans;
-                      setPlace(index, { plans: toPlans ? [planFromLocation(place), emptySitePlan()] : [] });
-                      ev.currentTarget.querySelector(`[data-testid="event-location-${index}-${toPlans ? "with-plans" : "fixed"}"]`)?.focus();
-                    }}>
+                  <div role="radiogroup" aria-label={`${label}: fix oder mit Plänen`} className="inline-flex border border-white/10 rounded-sm overflow-hidden">
                     <button type="button" role="radio" aria-checked={!withPlans} tabIndex={withPlans ? -1 : 0} onClick={() => setPlace(index, { plans: [] })}
+                      onKeyDown={(ev) => switchByArrow(ev, index, place, withPlans)}
                       className={`min-h-11 px-3 py-2 tls-type-label ${!withPlans ? "bg-event/20 text-white" : "text-white/60"}`} data-testid={`event-location-${index}-fixed`}>Fix</button>
                     <button type="button" role="radio" aria-checked={withPlans} tabIndex={withPlans ? 0 : -1} onClick={() => !withPlans && setPlace(index, { plans: [planFromLocation(place), emptySitePlan()] })}
+                      onKeyDown={(ev) => switchByArrow(ev, index, place, withPlans)}
                       className={`min-h-11 px-3 py-2 tls-type-label inline-flex items-center gap-1.5 ${withPlans ? "bg-event/20 text-white" : "text-white/60"}`} data-testid={`event-location-${index}-with-plans`}>
                       <Signpost className="w-3.5 h-3.5" aria-hidden="true" /> Pläne A, B, C
                     </button>

@@ -10,7 +10,6 @@
 
 Namen, Orte und Zeiten sind erfunden; es wird nichts echt verschickt.
 """
-import asyncio
 import logging
 import pathlib
 import sys
