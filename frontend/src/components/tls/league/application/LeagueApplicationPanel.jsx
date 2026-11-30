@@ -75,19 +75,26 @@ function OwnSquadRow({ row, onWithdraw, onChanged }) {
   );
 }
 
-/** Solo-Liga (#1629, P2): die eigene Anmeldung als Spieler - dieselben Zustände wie beim Co-Team, per Du. */
-function OwnPlayerRow({ row, onWithdraw }) {
+/** Solo-Liga (#1629, P2): die eigene Anmeldung als Spieler - dieselben Zustände wie beim Co-Team, per Du. Seit P4 (S9) auch aus der
+ * Vorgänger-Season übernommen, mit Startrecht und „Abmelden“. */
+function OwnPlayerRow({ row, onWithdraw, onChanged }) {
   const application = row.application;
+  const carry = application?.carry_over || null;
   return (
     <li className="flex flex-wrap items-start justify-between gap-x-4 gap-y-2 py-3" data-testid="league-application-player">
       <div className="min-w-0 flex-1 basis-64">
         <div className="flex flex-wrap items-center gap-2">
           <span className="min-w-0 font-semibold text-white [overflow-wrap:anywhere]">{row.display_name}</span>
-          <ApplicationStateBadge state={row.state} label={teamStateLabel(row.state, application)} testId="league-application-player-state" />
+          <ApplicationStateBadge state={row.state} label={teamBadge(application) || teamStateLabel(row.state, application)} tone={teamBadgeTone(application)}
+            testId="league-application-player-state" />
         </div>
         {["submitted", "in_review"].includes(row.state) ? <p className="mt-1 tls-type-small text-white/75">Die Liga-Leitung prüft deine Anmeldung und meldet sich.</p> : null}
+        {carry ? <p className="mt-1 tls-type-small text-white/85" data-testid="league-application-player-carry">{carryLine(carry)}</p> : null}
         {application?.staffel ? <p className="mt-1 tls-type-small text-white/75">{application.staffel_left ? `Nicht mehr in ${application.staffel}: Austritt oder Disqualifikation.` : `Du spielst in ${application.staffel}.`}</p> : null}
-        {row.state === "accepted" && !application?.staffel ? <p className="mt-1 tls-type-small text-white/75">Dein Startplatz steht. Liga und Staffel teilt die Liga-Leitung noch zu.</p> : null}
+        {carry?.start_right ? <StartRightBlock applicationId={application.id} carry={carry} onChanged={onChanged} testPrefix="league-start-right" solo /> : null}
+        {row.state === "accepted" && !application?.staffel && !rightLine(carry, { solo: true }) ? (
+          <p className="mt-1 tls-type-small text-white/75">{carry ? "Du bist automatisch dabei. Die Staffel teilt die Liga-Leitung noch zu." : "Dein Startplatz steht. Liga und Staffel teilt die Liga-Leitung noch zu."}</p>
+        ) : null}
         {row.state === "waitlist" ? <p className="mt-1 tls-type-body text-white/75">Wird ein Platz frei, entscheidet die Liga-Leitung. Es rückt niemand von selbst nach.</p> : null}
         {application?.decision_reason ? <p className="mt-1 tls-type-small text-white/75 [overflow-wrap:anywhere]">Grund: {application.decision_reason}</p> : null}
         {application && row.warnings?.length ? (
@@ -100,7 +107,7 @@ function OwnPlayerRow({ row, onWithdraw }) {
       </div>
       {application?.can_withdraw ? (
         <button type="button" onClick={() => onWithdraw(row)} data-testid="league-application-player-withdraw"
-          className="tls-btn tls-btn--quiet inline-flex min-h-[44px] items-center rounded-sm px-3 py-2 tls-type-label">Zurückziehen</button>
+          className="tls-btn tls-btn--quiet inline-flex min-h-[44px] items-center rounded-sm px-3 py-2 tls-type-label">{carry ? "Abmelden" : "Zurückziehen"}</button>
       ) : null}
     </li>
   );
@@ -130,7 +137,10 @@ export function LeagueApplicationPanel({ leagueSlug, seasonSlug, block }) {
     // Eine automatische Zuteilung zieht das Team selbst zurück, solange der Spielplan nicht steht (#2348) - dann fällt auch der Platz in der Staffel weg.
     const staffel = row.application?.staffel ? ` und spielt nicht mehr in ${row.application.staffel}` : "";
     const carried = Boolean(row.application?.carry_over);
-    const sure = await confirm(solo
+    const sure = await confirm(solo && carried
+      // Solo-Liga (#1629, P4, S9): aus der Vorgänger-Season übernommen - abmelden statt zurückziehen.
+      ? { title: "Von der Season abmelden?", description: `Du spielst dann nicht in dieser Season${row.application?.staffel ? ` und nicht mehr in ${row.application.staffel}` : ""}. Der Platz geht an die Warteliste oder neue Anmeldungen.`, confirmLabel: "Abmelden", tone: "danger" }
+      : solo
       // Solo-Liga (#1629, P2): Die Person zieht ihre eigene Anmeldung zurück.
       ? { title: "Anmeldung zurückziehen?", description: `Du bist dann nicht mehr angemeldet${row.application?.staffel ? ` und spielst nicht mehr in ${row.application.staffel}` : ""}. Solange das Fenster offen ist, kannst du neu einreichen.`, confirmLabel: "Zurückziehen" }
       : carried
@@ -199,7 +209,7 @@ export function LeagueApplicationPanel({ leagueSlug, seasonSlug, block }) {
       ) : null}
       {player && player.application ? (
         <ul className="mt-3 border-t border-white/10" aria-label="Deine Anmeldung" data-testid="league-application-own-player">
-          <OwnPlayerRow row={player} onWithdraw={withdraw} />
+          <OwnPlayerRow row={player} onWithdraw={withdraw} onChanged={load} />
         </ul>
       ) : null}
       {/* Solo-Liga: ``hint`` ist der Satz für ältere App-Fassungen, die Website zeigt ihn nicht. */}
