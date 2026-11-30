@@ -18,11 +18,35 @@ test("Seitentitel: immer Umbruch an Wortgrenzen, ab 30 Zeichen eine Stufe kleine
   expect(pageTitleClass("")).toBe("tls-wrap tls-wrap--title");
 });
 
-test("die Bausteine im CSS: keine Silbentrennung im Titel, gleich lange Zeilen, die kleinere Stufe wie beim Namen", () => {
-  const css = readFileSync(path.join(process.cwd(), "src/index.css"), "utf8").replace(/\r\n/g, "\n");
-  const rule = css.split("\n").find((line) => line.startsWith(".tls-wrap--title {")) || "";
+const readCss = () => readFileSync(path.join(process.cwd(), "src/index.css"), "utf8").replace(/\r\n/g, "\n");
+
+test("die Bausteine im CSS: keine Silbentrennung im Titel, gleich lange Zeilen", () => {
+  const rule = readCss().split("\n").find((line) => line.startsWith(".tls-wrap--title {")) || "";
   expect(rule).toContain("hyphens: manual");
   expect(rule).toContain("text-wrap: balance");
   expect(rule).not.toMatch(/ellipsis|line-clamp/);
-  expect(css).toContain(".tls-type-title.tls-head-name--long,\n.tls-type-title.tls-title--long {");
+});
+
+// Review K3 (Fabians Entscheidung): ein langer Seitentitel ist auf jeder Breite genau eine Stufe kleiner als der normale
+// Seitentitel dieser Breite (0,82 wie der lange Name am Handy, 6,4 statt 7,8 vw) - am PC also nicht 30 px, sondern 36.
+const px = (rem, vw, width) => rem * 16 + (vw * width) / 100;
+const clampPx = (min, value, max) => Math.min(Math.max(min, value), max);
+
+test("tls-title--long: auf jeder Breite 0,82 des normalen Seitentitels, nie unter 22 px", () => {
+  const css = readCss();
+  expect(css).toContain(".tls-type-title.tls-title--long { font-size: clamp(1.5375rem, 1.271rem + 1.0933vw, 2.255rem); }");
+  expect(css).toContain("@media (max-width: 639px) {\n  .tls-type-title.tls-title--long { font-size: clamp(1.375rem, 6.4vw, 1.271rem + 1.0933vw); }\n}");
+  // Der lange Name im Profilkopf bleibt, wie er ist (#1218).
+  expect(css).toContain("\n.tls-type-title.tls-head-name--long {\n  font-size: clamp(1.375rem, 6.4vw, 1.875rem);");
+  for (const width of [640, 768, 1024, 1440, 1920]) {
+    const normal = clampPx(30, px(1.55, 1.3333, width), 44);
+    const long = clampPx(24.6, px(1.271, 1.0933, width), 36.08);
+    expect(long / normal, `${width} px`).toBeCloseTo(0.82, 2);
+  }
+  for (const width of [360, 390, 600]) {
+    const normal = clampPx(24, (7.8 * width) / 100, clampPx(30, px(1.55, 1.3333, width), 44));
+    const long = clampPx(22, (6.4 * width) / 100, px(1.271, 1.0933, width));
+    expect(long / normal, `${width} px`).toBeGreaterThan(0.78);
+    expect(long / normal, `${width} px`).toBeLessThan(0.86);
+  }
 });

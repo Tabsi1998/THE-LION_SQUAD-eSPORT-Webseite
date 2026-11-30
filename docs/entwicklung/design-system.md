@@ -215,6 +215,7 @@ Beschreibungen, fremde Stream-Titel) und technischen Werten (Hash, Token, Pfad, 
   Mitten im Wort bricht nur ein Wort, das allein breiter ist als seine Zeile.
 - **Eine Stufe kleiner:** `isLongTitle` (Karten, ab 70 Zeichen) und `pageTitleClass` (Seitentitel neben dem
   Teilen-Knopf, ab 30 Zeichen `tls-title--long`) in `lib/longTitle.js`; Namen im Kopf `headNameClass` (`lib/headName.js`).
+  `tls-title--long` ist auf jeder Breite 0,82 des normalen Seitentitels (PC 36 statt 44 px, Handy 23 statt 28 px).
 - **Zusammengesetzte Turniertitel:** `splitTournamentTitle` bzw. `titleParts` (`lib/tournamentTitle.js`) – Event und Tag
   klein als Etikett über dem Namen, das Spiel fällt weg, wo es schon steht. Turnierkarte und Turnierkopf nutzen sie.
 - **Teilen neben dem Titel:** `ShareButton compact` – am Handy nur das Symbol (44 px, Wort im `aria-label`), damit der

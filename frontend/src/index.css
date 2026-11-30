@@ -111,11 +111,17 @@ img, video, canvas, svg {
     font-size: clamp(1.5rem, 7.8vw, var(--tls-type-title-size));
   }
 }
-/* Ein sehr langer Name im Profilkopf (#1218) oder ein langer Seitentitel (Turnier, Fast Lap, #1314) kommt eine Stufe
-   kleiner - auf allen Breiten höchstens die 30 px, die der Seitentitel am Handy hat (kein Wert außerhalb der Treppe). */
-.tls-type-title.tls-head-name--long,
-.tls-type-title.tls-title--long {
+/* Ein sehr langer Name im Profilkopf (#1218) kommt eine Stufe kleiner - auf allen Breiten höchstens die 30 px, die der
+   Seitentitel am Handy hat (kein Wert außerhalb der Treppe). */
+.tls-type-title.tls-head-name--long {
   font-size: clamp(1.375rem, 6.4vw, 1.875rem);
+}
+/* Ein langer Seitentitel (Turnier, Fast Lap, #1314) ist auf jeder Breite eine Stufe kleiner als der normale Seitentitel
+   dieser Breite: 0,82 davon wie beim langen Namen am Handy (6,4 statt 7,8 vw) - am PC 36 statt 44 px, bei 768 px 29 statt
+   35 px, am Handy 23 statt 28 px, nie unter 22 px. Die Werte sind die des Seitentitels (system.css) mal 0,82. */
+.tls-type-title.tls-title--long { font-size: clamp(1.5375rem, 1.271rem + 1.0933vw, 2.255rem); }
+@media (max-width: 639px) {
+  .tls-type-title.tls-title--long { font-size: clamp(1.375rem, 6.4vw, 1.271rem + 1.0933vw); }
 }
 /* Namen im Kopf (Spieler- und Vereinsprofil, Dashboard): ein langer Name kommt eine Schriftstufe kleiner
    (tls-head-name--long) und steht dann ganz da - nie mit „…“ (#1314). Umbruch an Leerzeichen und am eigenen Bindestrich;
