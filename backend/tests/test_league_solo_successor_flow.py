@@ -335,7 +335,8 @@ async def test_recompute_moves_a_person_after_a_corrected_final(flow):
     after = await carried(flow, season["id"])
     assert after[climber["id"]]["carry_over"]["division_level"] == 2 and after[second["id"]]["carry_over"]["division_level"] == 1
     told = await notes(flow, "league_successor", second["id"])
-    assert [row["title"] for row in told] == ["Neue Season: du bist dabei", "Neue Season: neue Liga"]
+    # Ohne Sortierung liefert echtes MongoDB die beiden Nachrichten in beliebiger Reihenfolge (mongomock in Einfüge-Reihenfolge).
+    assert sorted(row["title"] for row in told) == ["Neue Season: du bist dabei", "Neue Season: neue Liga"]
 
 
 # ---------------------------------------------------------------- Season-Historie im Profil (S10)
