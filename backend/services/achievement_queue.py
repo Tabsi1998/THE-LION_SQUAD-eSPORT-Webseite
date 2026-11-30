@@ -153,10 +153,14 @@ async def note_awards(user_ids: list[str], tier: dict, group: dict) -> None:
     if group.get("is_negative") or not user_ids:
         return
     stamp = now_utc().isoformat()
-    await get_db().achievement_outbox.insert_many([{
-        "id": new_id(), "user_id": user_id, "tier_code": tier.get("code"), "tier_name": tier.get("name"),
+    db = get_db()
+    # Postfach, Push und Discord-Gratulation nennen den Erfolg in der Form der Person („Schneekönigin“).
+    from services import achievement_names as names
+    forms = await names.forms_for(db, user_ids)
+    await db.achievement_outbox.insert_many([{
+        "id": new_id(), "user_id": user_id, "tier_code": tier.get("code"), "tier_name": names.name_for(tier, forms.get(user_id, names.DEFAULT)),
         "tier_description": tier.get("description") or "", "points": int(tier.get("points") or 0),
-        "level": int(tier.get("level") or 1), "material": tier.get("material"), "group_name": group.get("name"),
+        "level": int(tier.get("level") or 1), "material": tier.get("material"), "group_name": names.name_for(group, forms.get(user_id, names.DEFAULT)),
         # Für das Abzeichen im Postfach (#622): Motiv und Symbol der Stufe.
         "art": tier.get("art"), "icon": tier.get("icon") or group.get("icon"), "rank": int(tier.get("rank") or 0),
         "group_public": bool(group.get("public", True)), "created_at": stamp,

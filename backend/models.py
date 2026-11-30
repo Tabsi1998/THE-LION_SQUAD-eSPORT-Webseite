@@ -162,6 +162,9 @@ class UserUpdate(BaseModel):
     ceremony_sound: Optional[bool] = None
     ceremony_volume: Optional[int] = Field(default=None, ge=0, le=100)
     ceremony_mode: Optional[Literal["full", "subtle"]] = None
+    # Erfolgsnamen („Schneekönig“/„Schneekönigin“, services/achievement_names.py): automatisch nach dem Geschlecht im Profil,
+    # sonst männliche oder weibliche Form. Privat - nach außen geht nur der aufgelöste Name.
+    achievement_name_form: Optional[Literal["auto", "male", "female"]] = None
     # Socials (legacy fields for compatibility)
     discord_name: Optional[str] = None
     discord_id: Optional[str] = None

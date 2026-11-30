@@ -19,6 +19,8 @@ export function profileToForm(user) {
     bio: user.bio || "",
     birth_date: dateInputValue(user.birth_date),
     gender: user.gender || "",
+    // Erfolgsnamen: ohne eigene Wahl automatisch (nach dem Geschlecht).
+    achievement_name_form: ["male", "female"].includes(user.achievement_name_form) ? user.achievement_name_form : "auto",
     country: user.country || "",
     city: user.city || "",
     avatar_url: user.avatar_url || "",

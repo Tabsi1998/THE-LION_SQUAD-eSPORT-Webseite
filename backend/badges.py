@@ -295,6 +295,9 @@ async def list_groups_for_user(user_id: str | None, viewer: dict | None) -> list
     # Stufen-Gruppen (App-Nutzer, Überall dabei): der Fortschritt in Tagen bzw. Servern statt der Stufen-Nummer.
     from services import achievement_stages
     enabled_servers = await achievement_stages.servers_enabled(db) if any(t.get("condition_key") == achievement_stages.SERVER_STAGE_KEY for t in tiers) else 0
+    # Namen in der Form der Person, um deren Erfolge es geht („Schneekönigin“) - ohne Person der heutige Name.
+    from services import achievement_names
+    form = await achievement_names.form_for(db, user_id)
 
     out = []
     for g in groups:
@@ -333,7 +336,7 @@ async def list_groups_for_user(user_id: str | None, viewer: dict | None) -> list
                 cur, target = staged
             earned_doc = awarded_codes.get(t["code"])
             tier_payload = {
-                **t,
+                **achievement_names.personal(t, form),
                 **material_fields(t, g),
                 "earned": bool(earned_doc),
                 "earned_at": earned_doc["earned_at"] if earned_doc else None,
@@ -366,7 +369,7 @@ async def list_groups_for_user(user_id: str | None, viewer: dict | None) -> list
         earned_levels = [t["level"] for t in out_tiers if t["earned"]]
         earned_ranks = [int(t.get("rank") or 0) for t in out_tiers if t["earned"]]
         out.append({
-            **g,
+            **achievement_names.personal(g, form),
             "hidden": is_hidden,
             "retired": group_retired,
             "description": _safe_negative_group_description() if is_negative else g.get("description"),
@@ -383,6 +386,9 @@ async def list_user_awards(user_id: str, viewer: dict | None) -> list[dict]:
     """Profile/public award list. Earned negative/fun awards are visible, but secret."""
     db = get_db()
     awards = await db.user_achievements.find({"user_id": user_id}, {"_id": 0}).sort("earned_at", -1).to_list(500)
+    # Namen in der Form der Person, der die Vergaben gehören („Schneekönigin“).
+    from services import achievement_names
+    form = await achievement_names.form_for(db, user_id)
     out = []
     for a in awards:
         t = await db.achievements.find_one({"code": a["tier_code"]}, {"_id": 0})
@@ -393,12 +399,12 @@ async def list_user_awards(user_id: str, viewer: dict | None) -> list[dict]:
             continue
         is_negative = bool(g.get("is_negative"))
         out.append({
-            **t,
+            **achievement_names.personal(t, form),
             "award_id": a.get("id"),
             "description": _safe_negative_description() if is_negative else t.get("description"),
             "condition_key": None if is_negative else t.get("condition_key"),
             "progress_target": None if is_negative else t.get("progress_target"),
-            "group_name": g["name"],
+            "group_name": achievement_names.name_for(g, form),
             "group_category": g["category"],
             "group_icon": g["icon"],
             "group_accent": g["accent_color"],

@@ -591,9 +591,11 @@ async def list_public_users(
             ua_sorted = sorted(ua, key=lambda a: (a.get("level", 0), tiers.get(a["tier_code"], {}).get("points", 0)), reverse=True)
             t = tiers.get(ua_sorted[0]["tier_code"])
             if t:
+                from services.achievement_names import form_of, name_for
                 top = {
                     "code": t["code"],
-                    "name": t["name"],
+                    # Der Name in der Form der Person („Schneekönigin“) - ihre Einstellung steht nicht in der Liste.
+                    "name": name_for(t, form_of(u)),
                     "level": t["level"],
                     "level_name": _level_name(t["level"], group_map.get(t.get("group_code"))),
                     "level_color": _color_for_level(t["level"]),
@@ -737,6 +739,9 @@ async def get_public_profile(username: str, view_as: str | None = None, viewer: 
         .sort("earned_at", -1).to_list(500)
     tier_map = {t["code"]: t async for t in db.achievements.find({}, {"_id": 0})}
     group_map = {g["code"]: g async for g in db.achievement_groups.find({}, {"_id": 0})}
+    # Erfolgsnamen in der Form der Person („Schneekönigin“) - die Einstellung selbst steht nicht in der Antwort.
+    from services import achievement_names
+    name_form = achievement_names.form_of(u)
     badges = []
     for a in ua:
         t = tier_map.get(a["tier_code"])
@@ -745,14 +750,14 @@ async def get_public_profile(username: str, view_as: str | None = None, viewer: 
             continue
         is_negative = bool(g and g.get("is_negative"))
         badges.append({
-            **t,
+            **achievement_names.personal(t, name_form),
             "description": "Geheimes Fun-/Negative-Achievement freigeschaltet." if is_negative else t.get("description"),
             "condition_key": None if is_negative else t.get("condition_key"),
             "progress_target": None if is_negative else t.get("progress_target"),
             "is_negative": is_negative,
             "secret": is_negative,
             "earned_at": a["earned_at"],
-            "group_name": g["name"] if g else None,
+            "group_name": achievement_names.name_for(g, name_form) if g else None,
             "group_category": g.get("category") if g else None,
             "group_accent": g.get("accent_color") if g else None,
         })

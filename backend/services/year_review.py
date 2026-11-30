@@ -219,6 +219,9 @@ async def _achievements(db, user_id: str, year: int) -> dict:
     from achievement_catalog import MATERIALS
     tiers = {t["code"]: t for t in await db.achievements.find({"code": {"$in": codes}}, {"_id": 0}).to_list(len(codes))}
     groups = {g["code"]: g for g in await db.achievement_groups.find({"code": {"$in": sorted({t.get("group_code") for t in tiers.values()})}}, {"_id": 0}).to_list(500)}
+    # Die Namen in der Form der Person („Schneekönigin“).
+    from services import achievement_names
+    form = await achievement_names.form_for(db, user_id)
     rows = []
     for code in codes:
         tier = tiers.get(code)
@@ -226,7 +229,7 @@ async def _achievements(db, user_id: str, year: int) -> dict:
         if not tier or group.get("is_negative"):
             continue
         material = tier.get("material") or "bronze"
-        rows.append({"name": tier.get("name") or group.get("name") or "Erfolg", "points": int(tier.get("points") or 0), "rank": int(tier.get("rank") or 0),
+        rows.append({"name": achievement_names.name_for(tier, form) or achievement_names.name_for(group, form) or "Erfolg", "points": int(tier.get("points") or 0), "rank": int(tier.get("rank") or 0),
                      "material_name": tier.get("material_name") or MATERIALS.get(material, {}).get("name"),
                      "material_color": tier.get("material_color") or MATERIALS.get(material, {}).get("color", GOLD)})
     rows.sort(key=lambda row: (-row["rank"], -row["points"], row["name"]))

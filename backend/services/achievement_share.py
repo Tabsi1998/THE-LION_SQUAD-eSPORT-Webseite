@@ -12,6 +12,7 @@ import logging
 from PIL import Image, ImageDraw, ImageFilter
 
 from achievement_catalog import MATERIALS, category_v2
+from services import achievement_names as names
 from services import share_image
 from services.achievement_visibility import _group_is_member_only, achievements_public, rarity
 
@@ -42,15 +43,18 @@ async def share_payload(db, award_id: str) -> dict | None:
     tier = await db.achievements.find_one({"code": award.get("tier_code")}, {"_id": 0})
     group = await db.achievement_groups.find_one({"code": tier.get("group_code")}, {"_id": 0}) if tier else None
     user = await db.users.find_one({"id": award.get("user_id")}, {"_id": 0, "id": 1, "username": 1, "display_name": 1, "avatar_url": 1,
-                                                                   "privacy_public_profile": 1, "privacy_achievements_public": 1, "is_active": 1, "is_banned": 1})
+                                                                   "privacy_public_profile": 1, "privacy_achievements_public": 1, "is_active": 1, "is_banned": 1,
+                                                                   "gender": 1, "achievement_name_form": 1})
     if not tier or not shareable(group, user):
         return None
     branding = await db.settings.find_one({"id": "branding"}, {"_id": 0, "club_name": 1}) or {}
     rare = (await rarity(db))["tiers"].get(tier["code"], {"holders": 0, "percent": 0.0})
     material = tier.get("material") or "bronze"
+    # Der Name in der Form der Person, der die Vergabe gehört („Schneekönigin“) - die Einstellung selbst bleibt privat.
+    form = names.form_of(user)
     return {
-        "award_id": award_id, "tier_code": tier["code"], "name": tier.get("name"), "description": tier.get("description"),
-        "group_code": group["code"], "group_name": group.get("name"), "category": category_v2(group.get("category")),
+        "award_id": award_id, "tier_code": tier["code"], "name": names.name_for(tier, form), "description": tier.get("description"),
+        "group_code": group["code"], "group_name": names.name_for(group, form), "category": category_v2(group.get("category")),
         "hidden": bool(group.get("hidden")), "icon": tier.get("icon") or group.get("icon"), "art": tier.get("art"),
         "material": material, "material_name": tier.get("material_name") or MATERIALS.get(material, {}).get("name"),
         "material_color": tier.get("material_color") or MATERIALS.get(material, {}).get("color", "#FFD700"),

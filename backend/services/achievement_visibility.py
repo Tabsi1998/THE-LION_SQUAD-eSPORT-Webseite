@@ -21,6 +21,7 @@ from zoneinfo import ZoneInfo
 
 from achievement_catalog import CATEGORIES, MATERIALS, category_v2
 from models import now_utc
+from services import achievement_names as names
 from services import achievement_reach as reach
 from services.date_text import as_utc
 
@@ -61,8 +62,10 @@ def _parse_when(value) -> datetime | None:
 
 
 def _user_projection() -> dict:
+    # Geschlecht und Namensform nur für den Erfolgsnamen der Person (services/achievement_names.py) - nach außen geht
+    # davon nichts, ``_public_user`` nimmt nur Name und Bild.
     return {"_id": 0, "id": 1, "username": 1, "display_name": 1, "avatar_url": 1, "privacy_public_profile": 1,
-            "privacy_achievements_public": 1}
+            "privacy_achievements_public": 1, "gender": 1, "achievement_name_form": 1}
 
 
 def listed_accounts_query(user_ids) -> dict:
@@ -433,9 +436,10 @@ async def _pick_week_award(db, start: datetime, end: datetime) -> dict | None:
         user = await db.users.find_one(ranked_users_query([award["user_id"]]), _user_projection())
         if not user or not achievements_public(user):
             continue
+        form = names.form_of(user)
         return {
-            "award_id": award.get("id"), "tier_code": tier["code"], "name": tier.get("name"), "description": tier.get("description"),
-            "group_code": group["code"], "group_name": group.get("name"), "category": category_v2(group.get("category")),
+            "award_id": award.get("id"), "tier_code": tier["code"], "name": names.name_for(tier, form), "description": tier.get("description"),
+            "group_code": group["code"], "group_name": names.name_for(group, form), "category": category_v2(group.get("category")),
             "icon": tier.get("icon") or group.get("icon"), "art": tier.get("art"), "rank": int(tier.get("rank") or 0), "material": tier.get("material"),
             "material_name": tier.get("material_name"), "material_color": tier.get("material_color"),
             "level": tier.get("level"), "points": int(tier.get("points") or 0), "earned_at": award.get("earned_at"),
@@ -476,9 +480,10 @@ async def recent_unlocks(db, limit: int = 20) -> list[dict]:
         user = users[award["user_id"]]
         if not user or not achievements_public(user):
             continue
+        form = names.form_of(user)
         out.append({
-            "award_id": award.get("id"), "tier_code": tier["code"], "name": tier.get("name"), "group_code": group["code"],
-            "group_name": group.get("name"), "category": category_v2(group.get("category")), "icon": tier.get("icon") or group.get("icon"),
+            "award_id": award.get("id"), "tier_code": tier["code"], "name": names.name_for(tier, form), "group_code": group["code"],
+            "group_name": names.name_for(group, form), "category": category_v2(group.get("category")), "icon": tier.get("icon") or group.get("icon"),
             "art": tier.get("art"), "rank": int(tier.get("rank") or 0), "material": tier.get("material"), "material_name": tier.get("material_name"),
             "material_color": tier.get("material_color"), "level": tier.get("level"), "points": int(tier.get("points") or 0),
             "earned_at": award.get("earned_at"), "user": _public_user(user),
