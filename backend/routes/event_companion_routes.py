@@ -32,6 +32,7 @@ from database import get_db
 from models import EventCompanionIn, EventCompanionLinkCreate, EventRegistrationUpdate
 from services import event_companions, event_registration
 from services.access_links import validate_access_link
+from services.event_poll_freeze import freeze_ended
 from services.mutation_lock import MutationLockBusy, mutation_lock
 from services.rate_limit import enforce_rate_limit, release_rate_limit
 from services.user_notifications import build_public_url
@@ -132,6 +133,9 @@ async def _create_link(db, event: dict, me: dict, companion_id: str, body: Event
                 raise HTTPException(status_code=404, detail=NOT_YOURS)
             if body.send_mail:
                 _check_invite(me, companion)
+            if body.unlink_account and companion.get("user_id"):
+                # Abstimmungen (#2627): Mit der Verknüpfung geht die Stimme der Begleitung - eine abgelaufene friert vorher ein.
+                await freeze_ended(db, event["id"])
             token, link = await event_companions.issue_link(db, event, registration, companion_id, me, unlink_account=body.unlink_account)
             path = event_companions.link_path(event, token)
             absolute_url = await build_public_url(path)
@@ -154,6 +158,8 @@ async def _unlink(event: dict, registration_query: dict, companion_id: str, me: 
             registration = await db.event_registrations.find_one(registration_query, {"_id": 0})
             if not _companion(registration, companion_id):
                 raise HTTPException(status_code=404, detail="Diese Begleitperson gibt es in der Anmeldung nicht.")
+            # Abstimmungen (#2627): Mit der Verknüpfung geht die Stimme der Begleitung - eine abgelaufene friert vorher ein.
+            await freeze_ended(db, event["id"])
             companion = await event_companions.unlink(db, event, registration, companion_id, me)
     except MutationLockBusy:
         raise HTTPException(status_code=409, detail=event_registration.SEAT_BUSY)

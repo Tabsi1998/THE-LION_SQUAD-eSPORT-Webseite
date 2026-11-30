@@ -1,4 +1,4 @@
-import { chosenOf, pollChip, pollDeadlineText, pollHiddenText, pollRuleText, toggleChoice } from "./eventPolls";
+import { chosenOf, pollChip, pollDeadlineText, pollHiddenText, pollReminderText, pollRuleText, reminderChoices, reminderLabel, toggleChoice } from "./eventPolls";
 
 // Abstimmung im Event (#2612): Wörter und Regeln der Karte auf der Event-Seite - Frist in Wiener Zeit, Schild je Stand.
 
@@ -44,4 +44,25 @@ test("Begleitpersonen (#2615): die Regel nennt sie nur, wenn sie mit abstimmen",
   expect(pollRuleText({ max_choices: 1, results_visibility: "live", voters: "with_companions" }))
     .toBe("Eine Antwort · Ergebnis sofort sichtbar · Auch Begleitpersonen stimmen ab");
   expect(pollRuleText({ max_choices: 1, results_visibility: "live", voters: "registered" })).toBe("Eine Antwort · Ergebnis sofort sichtbar");
+});
+
+test("Erinnerung (#2618): Vorlauf in Worten und die Auswahl der Maske", () => {
+  expect(reminderLabel(0)).toBe("Keine Erinnerung");
+  expect(reminderLabel(1)).toBe("1 Stunde vorher");
+  expect(reminderLabel(6)).toBe("6 Stunden vorher");
+  expect(reminderLabel(24)).toBe("1 Tag vorher");
+  expect(reminderLabel(48)).toBe("2 Tage vorher");
+  expect(reminderChoices(24)).toEqual([0, 1, 3, 6, 12, 24, 48]);
+  // Eine gespeicherte andere Zahl (etwa über die Schnittstelle) bleibt wählbar.
+  expect(reminderChoices(72)).toEqual([0, 1, 3, 6, 12, 24, 48, 72]);
+});
+
+test("Erinnerung in der Verwaltung: wann, schon hinaus, abgeschaltet oder entfällt", () => {
+  const base = { ...OPEN, reminder_hours: 24, reminder_at: "2026-12-22T17:00:00+00:00", reminded_at: null };
+  expect(pollReminderText(base, NOW)).toBe("Erinnerung Di 22. Dezember · 18:00 an alle ohne Stimme");
+  expect(pollReminderText({ ...base, reminded_at: "2026-12-22T17:02:00Z" }, NOW)).toBe("Erinnert am Di 22. Dezember · 18:02");
+  expect(pollReminderText({ ...base, reminder_hours: 0, reminder_at: null }, NOW)).toBe("Keine Erinnerung vor der Frist");
+  expect(pollReminderText({ ...base, reminder_at: null }, NOW)).toBe("Keine Erinnerung – die Abstimmung ist kürzer als der Vorlauf");
+  expect(pollReminderText({ ...base, closes_at: null, reminder_at: null }, NOW)).toBe("");
+  expect(pollReminderText({ ...base, status: "closed" }, NOW)).toBe("");
 });
