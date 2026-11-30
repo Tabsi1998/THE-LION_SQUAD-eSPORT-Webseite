@@ -7,7 +7,7 @@ import { HEAT_MODES, HEAT_MODE_KEY, initialState, inputKind, resultSentence, res
 import { BestOfInput, OrderInput, PointsInput, ScoreInput, WinnerInput } from "@/components/tls/results/ResultInputs";
 import { GameEditor, ParticipantsPicker } from "@/components/tls/league/LeagueReportForm";
 import { sidesInSlotOrder } from "@/components/tls/league/leagueGames";
-import { changeStaffGame, isSeries, rememberGames, seriesSentence, settleStaffGames, staffListsStart, staffPayload, staffProblem, staffStart } from "@/components/tls/league/leagueGames";
+import { autoLineup, changeStaffGame, isSeries, rememberGames, seriesSentence, settleStaffGames, staffListsStart, staffPayload, staffProblem, staffStart } from "@/components/tls/league/leagueGames";
 
 // Das eine Ergebnis-Fenster (#1156, #1370): Turnierleitung am Handy, Matchplan, Stationen und Matchseite öffnen es -
 // dieselben Felder, dieselben Wörter („Nicht erschienen“, „Aufgegeben“), derselbe Satz vor dem Speichern und danach
@@ -213,7 +213,8 @@ export function ResultWindow({ entry, league = null, onClose, onSaved, testId = 
             <GameEditor key={game.position} staff index={index} game={game} games={mapGames} league={league}
               onChange={(next) => changeMap(game.position, next)} />
           ))}
-          {withMaps && isSeries(league) ? league.sides.map((side) => (
+          {/* Solo-Liga (#1629, P3): Die Listen sind die Personen selbst - der Server trägt sie ein. */}
+          {withMaps && isSeries(league) && !autoLineup(league) ? league.sides.map((side) => (
             <ParticipantsPicker key={side.registration_id} roster={league.rosters?.[side.registration_id] || []} value={mapLists[side.registration_id] || []} league={league}
               onChange={(list) => setMapLists((current) => ({ ...current, [side.registration_id]: list }))}
               label={`Wer hat gespielt? ${side.name}`} testId={`league-staff-participants-${side.registration_id}`} />

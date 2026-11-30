@@ -4,7 +4,7 @@ import { LazyImg } from "@/components/tls/LazyImg";
 import { ModeIcon } from "@/components/tls/ModeIcon";
 import { formatWhen } from "@/lib/datetime";
 import { LineupPicker, ParticipantsPicker } from "./LeagueReportForm";
-import { followLineups, gamesProblem, isSeries, lineupAmendClosed, participantsProblem, personIds } from "./leagueGames";
+import { autoLineup, followLineups, gamesProblem, isSeries, lineupAmendClosed, participantsProblem, personIds } from "./leagueGames";
 import { notPlayedText } from "./leagueResultRules";
 
 // Die gespielten Maps eines Liga-Spiels (docs/LIGA.md, #1650): je Map Bild, Name, Modus, Sieger, Punkte und die
@@ -191,6 +191,8 @@ export function LineupAmendClosed({ league, onAskStaff = null }) {
 
 /** Aufstellung oder Teilnehmerliste nachtragen - je nach Season. */
 export function LineupAmendForm(props) {
+  // Solo-Liga (#1629, P3): Aufgestellt ist die Person selbst - es gibt nichts nachzutragen.
+  if (autoLineup(props.league)) return null;
   return isSeries(props.league) ? <ParticipantsAmendForm {...props} /> : <MapLineupAmendForm {...props} />;
 }
 
@@ -268,6 +270,7 @@ function sideLineups(games, side) {
 
 /** Die Leitung trägt nach - je nach Season. */
 export function StaffLineupAmend(props) {
+  if (autoLineup(props.league)) return null;
   return isSeries(props.league) ? <StaffParticipantsAmend {...props} /> : <MapStaffLineupAmend {...props} />;
 }
 

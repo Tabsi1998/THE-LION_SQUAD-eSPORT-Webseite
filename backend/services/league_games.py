@@ -25,7 +25,7 @@ import math
 from dataclasses import dataclass, field
 from typing import Any
 
-from services import league_eligibility, league_result_rules, league_roster, map_pools
+from services import league_eligibility, league_participants, league_result_rules, league_roster, map_pools
 from services.match_audience import registrations_for_match, responsible_user_ids, roster_ids, teams_by_id, users_for
 from services.matchday_schedule import matchday_number_of
 
@@ -90,6 +90,12 @@ class LeagueSetup:
     proof_ids: set[str] = field(default_factory=set)
     # Der Regelstand, mit dem geprüft wird: der der Staffel - beim Bestätigen der der Erstmeldung (``use_snapshot``).
     result_rules: dict = field(default_factory=dict)
+    # Solo-Staffel (#1629, P3, S8): Jede Seite ist eine Person - aufgestellt wird sie automatisch, ohne Aufstellungsschritt.
+    solo: bool = False
+
+    def person_lineups(self) -> dict[str, list[str]]:
+        """Solo: je Seite die Person selbst (ihr Kader). Sonst leer - Team-Staffeln stellen selbst auf."""
+        return {reg_id: sorted(self.rosters.get(reg_id) or set()) for reg_id in self.reg_ids if self.rosters.get(reg_id)} if self.solo else {}
 
     def rule_snapshot(self) -> dict:
         """Was eine Meldung als ihren Regelstand festhält."""
@@ -180,10 +186,12 @@ async def setup(db, match: dict, tournament: dict | None = None, stage: dict | N
         },
         roster=eligibility.roster if eligibility else None,
         lineup_mode=lineup_mode_of(tournament),
-        min_players=_positive_int(tournament.get("lineup_min_players"), 1),
+        # Solo (S8/S11): auf der Liste steht die Person selbst - immer genau eine, egal was an der Staffel steht.
+        min_players=league_participants.solo_minimum(tournament, _positive_int(tournament.get("lineup_min_players"), 1)),
         scores_required=league_result_rules.scores_required(tournament),
         proof_ids=await league_result_rules.attached_proofs(db, match.get("id")),
         result_rules=league_result_rules.snapshot(tournament)["result_rules"],
+        solo=league_participants.is_solo_staffel(tournament),
     )
 
 
@@ -254,8 +262,16 @@ def _score(value, label: str) -> int | float:
     return int(number) if number == int(number) else number
 
 
+def _person_or(setup: LeagueSetup, registration_id: str, raw) -> list:
+    """Solo (S8): ohne Angabe steht die Person selbst da - geprüft wird sie trotzdem wie jede Aufstellung."""
+    if setup.solo and not [item for item in raw or [] if str(item or "").strip()]:
+        return sorted(setup.rosters.get(registration_id) or set())
+    return raw
+
+
 def _lineup(setup: LeagueSetup, registration_id: str, raw, label: str, position: int | None = None) -> list[str]:
     side = setup.names.get(registration_id, "Team")
+    raw = _person_or(setup, registration_id, raw)
     ids = [str(item).strip() for item in raw or [] if str(item or "").strip()]
     if len(set(ids)) != len(ids):
         raise LeagueGamesError(f"{label}: jede Person steht nur einmal in der Aufstellung von {side}.")
@@ -291,6 +307,7 @@ def _listed_before(setup: LeagueSetup, registration_id: str) -> set[str]:
 
 def _participants(setup: LeagueSetup, registration_id: str, raw) -> list[str]:
     """Die Teilnehmerliste einer Seite prüfen - dieselbe Prüfung, die der Check-in nutzt (D.2)."""
+    raw = _person_or(setup, registration_id, raw)
     try:
         return league_eligibility.check_participants(
             setup.id_status.get(registration_id) or {}, raw, minimum=setup.min_players,
@@ -413,7 +430,10 @@ def normalize_games(
         lineups_raw = item.get("lineups") or {}
         if not isinstance(lineups_raw, dict) or any(key not in allowed_lineups for key in lineups_raw):
             raise LeagueGamesError(f"{label}: eine Aufstellung gibt nur die eigene Seite an.")
-        lineups = {key: _lineup(setup, key, value, label, position) for key, value in lineups_raw.items() if value}
+        if setup.solo:
+            # Solo (S8): Jede Seite, die hier aufstellen darf, stellt automatisch die Person auf.
+            lineups_raw = {**{key: [] for key in sorted(allowed_lineups)}, **lineups_raw}
+        lineups = {key: _lineup(setup, key, value, label, position) for key, value in lineups_raw.items() if value or setup.solo}
         for reg_id in required_lineups:
             if reg_id not in lineups:
                 raise LeagueGamesError(f"{label}: bitte die eigene Aufstellung angeben ({setup.team_size} Spieler).")
@@ -800,6 +820,28 @@ def missing_participants(lineups: dict | None, registration_ids: list[str]) -> l
     return [reg_id for reg_id in registration_ids if not (lineups or {}).get(reg_id)]
 
 
+def with_people_lineups(people: dict[str, list[str]], games: list[dict] | None, lineups: dict | None,
+                        registration_ids: list[str]) -> tuple[list[dict] | None, dict | None, list[str] | None]:
+    """Solo (#1629, P3, S8): Fehlt einer Seite die Aufstellung (Bestätigung aus der App, 48-h-Automatik), ist es die Person selbst -
+    je Map bzw. auf der Teilnehmerliste (``lineups`` nicht ``None``). ``people``: je Seite die Person (``person_lineups``); leer heißt
+    Team-Staffel, dann bleibt alles, wie es kam (``None`` als fehlende Seiten: der Aufrufer rechnet selbst)."""
+    if not people:
+        return games, lineups, None
+    if lineups is not None:
+        filled = {**people, **lineups}
+        return games, filled, missing_participants(filled, registration_ids)
+    filled_games = [{**game, "lineups": {**people, **(game.get("lineups") or {})}} for game in games] if games is not None else None
+    return filled_games, lineups, missing_lineups(filled_games or [], registration_ids) if filled_games is not None else None
+
+
+async def people_of_match(db, match: dict, tournament: dict | None) -> dict[str, list[str]]:
+    """Die Person je Seite eines Spiels einer Solo-Staffel (ohne vollen Aufbau, für die 48-h-Automatik) - sonst leer."""
+    if not league_participants.is_solo_staffel(tournament):
+        return {}
+    return {reg["id"]: [reg["user_id"]] for reg in await registrations_for_match(db, match)
+            if reg.get("id") and not reg.get("squad_id") and reg.get("user_id")}
+
+
 def admin_games(setup: LeagueSetup, raw_games: list[dict], results: list[dict], *,
                 skip_rules: bool = False) -> tuple[list[dict], list[str]]:
     """Maps der Turnierleitung (Eintragen oder Korrektur): Aufstellungen beider Seiten, je Seite freiwillig."""
@@ -817,7 +859,9 @@ def admin_series(setup: LeagueSetup, raw_games: list[dict], raw_lineups: dict | 
         raise LeagueGamesError("Eine Teilnehmerliste gehört zu einer der beiden Seiten des Spiels.")
     games = normalize_games(setup, [{**game, "lineups": {}} for game in raw_games], staff=True, skip_rules=skip_rules)
     check_results(setup, games, results)
-    lineups = {key: _participants(setup, key, value) for key, value in (raw_lineups or {}).items() if value}
+    # Solo (S8): Die Listen beider Seiten sind die Personen selbst - die Leitung muss sie nicht eintragen.
+    raw_lineups = {**{key: [] for key in setup.reg_ids}, **(raw_lineups or {})} if setup.solo else raw_lineups
+    lineups = {key: _participants(setup, key, value) for key, value in (raw_lineups or {}).items() if value or setup.solo}
     check_both_sides(setup, with_series(None, lineups), sides)
     return games, lineups, missing_participants(lineups, setup.reg_ids)
 
@@ -1125,6 +1169,8 @@ async def page_block(db, setup: LeagueSetup, *, side_id: str | None, can_act: bo
     return {
         "lineup_mode": setup.lineup_mode,
         "lineup_min_players": setup.min_players if setup.is_series else None,
+        # Solo (S8): aufgestellt wird automatisch die Person - das Formular zeigt keine Aufstellung zum Ankreuzen.
+        "auto_lineup": setup.solo,
         "participants": {reg_id: named(lineup) for reg_id, lineup in (match.get("lineups") or {}).items()} if sees_lineups else {},
         "own_lineup": named((match.get("lineups") or {}).get(side_id) or (own_report or {}).get("lineup")) if side_id else [],
         "lineup_overdue": bool(match.get("lineup_overdue_at")) and sees_lineups,

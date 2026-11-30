@@ -184,6 +184,13 @@ async def _auto_confirm(db, tournament: dict, match_id: str, stage: dict | None,
                 lineups = {report.get("registration_id"): report["lineup"]} if report.get("lineup") else {}
                 sides = [slot["registration_id"] for slot in match.get("slots") or [] if slot.get("registration_id")]
                 missing = missing_participants(lineups, sides)
+            if games:
+                # Solo (#1629, P3, S8): Die Gegenseite ist eine Person - ihre Aufstellung ist sie selbst, es fehlt nichts.
+                from services.league_games import people_of_match, with_people_lineups
+
+                sides = [slot["registration_id"] for slot in match.get("slots") or [] if slot.get("registration_id")]
+                games, lineups, solo_missing = with_people_lineups(await people_of_match(db, match, tournament), games, lineups, sides)
+                missing = missing if solo_missing is None else solo_missing
             results = report.get("results") or []
             if games and match.get("incidents"):
                 # Vorfälle (D.5, #1619): je Position genau eine geltende Austragung. Passt die Meldung nicht zur Entscheidung der
