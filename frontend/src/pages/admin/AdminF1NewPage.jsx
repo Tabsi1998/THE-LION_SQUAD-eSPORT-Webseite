@@ -4,6 +4,8 @@ import { api, formatRequestError } from "@/lib/api";
 import { AdminLayout } from "@/components/tls/AdminLayout";
 import { AdminFormPage, FormActions, FormGrid, FormSection } from "@/components/tls/AdminForm";
 import { CheckField, FieldLabel, INPUT_CLASS, SelectField, TextField } from "@/components/tls/FormFields";
+import { PlatformField } from "@/components/tls/PlatformField";
+import { cleanPlatforms } from "@/lib/platforms";
 import { ImageUpload } from "@/components/tls/ImageUpload";
 import { MarkdownEditor } from "@/components/tls/MarkdownEditor";
 import { normalizeDateTimeFields, toDateTimeLocalInput } from "@/lib/datetime";
@@ -48,7 +50,7 @@ export default function AdminF1NewPage() {
     title: "", slug: "", description: "",
     visibility: "public",
     vehicle: "", weather: "", assists_allowed: "",
-    controller_type: "", platform: "", banner_url: "",
+    controller_type: "", platforms: [], banner_url: "",
     // Vor Ort (#1585): 3 Versuche je Person und Strecke als Vorgabe; leer = unbegrenzt.
     attempts: "3",
     registration_enabled: false, registration_open_from: "", registration_open_until: "",
@@ -93,6 +95,7 @@ export default function AdminF1NewPage() {
       if (form.is_championship && points.error) { toast.error(points.error); setSaving(false); return; }
       const { attempts: _attemptsText, points_text: _pointsText, stream_address: _streamAddress, stream_embed: _streamEmbed, ...fields } = form;
       const payload = { ...fields, ...attempts, ...(form.is_championship ? points : {}), ...streamPayload(form) };
+      payload.platforms = cleanPlatforms(payload.platforms);  // den Text `platform` bildet der Server (#2679)
       if (payload.block_club_member_results) payload.allow_club_reference_times = true;
       payload.season_weight = Number(payload.season_weight || 0);
       normalizeDateTimeFields(payload, ["registration_open_from", "registration_open_until", "start_date", "end_date"]);
@@ -186,7 +189,8 @@ export default function AdminF1NewPage() {
             <TextField label="Wetter" value={form.weather} onChange={(v) => set("weather", v)} testId="f1-new-weather" />
             <TextField label="Fahrhilfen" value={form.assists_allowed} onChange={(v) => set("assists_allowed", v)} testId="f1-new-assists" />
             <TextField label="Controller-Typ" value={form.controller_type} onChange={(v) => set("controller_type", v)} testId="f1-new-controller" />
-            <TextField label="Plattform" value={form.platform} onChange={(v) => set("platform", v)} testId="f1-new-platform" />
+            {/* Plattformen wie beim Turnier (#2679): Chips aus der Liste, mehrere = Crossplay, Freitext unter „Andere“. */}
+            <PlatformField value={form.platforms} onChange={(v) => set("platforms", v)} testId="f1-new-platform" className="col-span-full" />
           </FormGrid>
           <FastLapChampionshipFields form={form} set={set} prefix="f1-new" />
           <TextField label="Versuche je Person und Strecke" hint="Leer = unbegrenzt. Ungültige Runden zählen mit." type="number" value={form.attempts} onChange={(v) => set("attempts", v)} testId="f1-new-attempts" className="md:max-w-xs" />

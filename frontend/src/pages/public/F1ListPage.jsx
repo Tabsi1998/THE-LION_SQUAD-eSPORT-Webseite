@@ -9,7 +9,9 @@ import { LazyImg } from "@/components/tls/LazyImg";
 import { useApiInvalidation } from "@/hooks/useApiInvalidation";
 import { useDocumentTitle } from "@/hooks/useDocumentTitle";
 import { PhaseBadge } from "@/components/tls/PhaseBadge";
-import { Flag, Users, Clock, ChevronRight } from "lucide-react";
+import { Flag, Users, Clock, ChevronRight, Gamepad2 } from "lucide-react";
+import { CrossplayChip } from "@/components/tls/Crossplay";
+import { platformLine, platformsOf } from "@/lib/platforms";
 import { formatDate } from "@/lib/datetime";
 import { sortByNearestDate } from "@/lib/contentSort";
 
@@ -85,6 +87,8 @@ function FastLapCard({ challenge: c }) {
         <div className="flex-1 min-w-0">
           <div className="flex flex-wrap items-center gap-2 mb-2">
             <PhaseBadge phase={c.public_phase} status={c.status} />
+            {/* Crossplay (#2679): mehr als eine Plattform - ruhiges Schild neben den anderen. */}
+            <CrossplayChip platforms={platformsOf(c)} testId={`f1-card-crossplay-${c.slug || c.id}`} />
             {c.is_championship && <span className="tls-type-label text-honor border border-honor/40 px-2 py-[3px] rounded-sm">Meisterschaft</span>}
             {c.block_club_member_results && <span className="tls-type-label text-honor border border-honor/40 bg-honor/10 px-2 py-[3px] rounded-sm">Externe Wertung</span>}
             {c.allow_club_reference_times !== false && c.show_club_reference_times !== false && (c.club_reference_count || 0) > 0 && (
@@ -99,7 +103,11 @@ function FastLapCard({ challenge: c }) {
             {(c.club_reference_count || 0) > 0 && c.allow_club_reference_times !== false && c.show_club_reference_times !== false && (
               <span className="inline-flex items-center gap-1.5"><Flag className="w-3.5 h-3.5 text-honor" /> {c.club_reference_count} Referenzen</span>
             )}
-            {c.platform && <span className="inline-flex items-center gap-1.5"><Clock className="w-3.5 h-3.5 text-[#29B6E8]" /> {c.platform}</span>}
+            {platformsOf(c).length > 0 && (
+              <span className="inline-flex min-w-0 items-center gap-1.5 break-words" data-testid={`f1-card-platform-${c.slug || c.id}`}>
+                <Gamepad2 className="w-3.5 h-3.5 shrink-0 text-[#29B6E8]" /> {platformLine(platformsOf(c))}
+              </span>
+            )}
             {c.start_date && <span className="inline-flex items-center gap-1.5"><Clock className="w-3.5 h-3.5 text-[#29B6E8]" /> Start {formatDate(c.start_date)}</span>}
           </div>
         </div>
