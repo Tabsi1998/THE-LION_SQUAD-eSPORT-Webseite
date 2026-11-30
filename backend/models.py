@@ -3075,6 +3075,12 @@ class LeagueStaffelCreate(BaseModel):
     staffel: Optional[str] = Field(default=None, pattern=r"^[A-Za-z]$")
 
 
+class LeagueSuggestedStaffeln(BaseModel):
+    """Vorgeschlagene Staffeln anlegen (#2539): ``missing`` aus der Vorschau - hat sich der Vorschlag seitdem geändert, entsteht nichts."""
+    missing: int = Field(ge=0, le=26)
+    confirm: bool = False
+
+
 class LeagueStaffUpdate(BaseModel):
     """Zuständigkeiten einer Person in einer Liga (#2203). Geprüft wird in der Route: mindestens eine, nur bekannte."""
     model_config = ConfigDict(extra="forbid")

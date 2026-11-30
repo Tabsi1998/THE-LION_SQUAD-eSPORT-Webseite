@@ -44,6 +44,17 @@ describe("Reiter Proteste", () => {
     expect(screen.queryByTestId("season-procedure-open-p2")).toBeNull();
   });
 
+  it("der Stand eines Verfahrens ist ein Zustands-Schild - offen orange, Unbekanntes nie als Rohwert (Review #2610)", async () => {
+    api.get.mockImplementation((url) => Promise.resolve({ data: url.endsWith("/procedures")
+      ? { items: [ITEMS[0], { ...ITEMS[1], id: "p3", conflict: false, state: "something_new" }], open: 1 } : VIEW }));
+    renderTab();
+    const open = await screen.findByTestId("season-procedure-state-p1");
+    expect(open).toHaveAttribute("data-kind", "problem");
+    expect(open).toHaveTextContent("Offen");
+    expect(screen.getByTestId("season-procedure-state-p3")).toHaveTextContent("Unbekannt");
+    expect(screen.getByTestId("season-procedure-p3")).not.toHaveTextContent("something_new");
+  });
+
   it("lädt den Eingang nur für die Zuständigkeit „Proteste“", async () => {
     renderTab({ canDisputes: false });
     expect(await screen.findByTestId("season-protest-settings")).toBeInTheDocument();

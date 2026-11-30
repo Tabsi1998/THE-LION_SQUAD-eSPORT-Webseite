@@ -52,6 +52,9 @@ test("zeigt laufende Strafen mit Stand und Frist, widerrufene erst unter „Alle
   expect(screen.getByTestId("sanction-period-s1")).toHaveTextContent("2 Liga-Spiele, noch 2");
   expect(screen.getByTestId("sanction-deadline-s1")).toHaveTextContent("Einspruch möglich");
   expect(screen.getByTestId("sanction-status-s4")).toHaveTextContent("Vorläufig");
+  // Zustands-Schilder (#2610): Eine geltende Strafe ist orange, nicht rot - rot ist nur „Läuft“.
+  expect(screen.getByTestId("sanction-status-s1")).toHaveAttribute("data-kind", "problem");
+  expect(screen.getByTestId("sanction-status-s4")).toHaveAttribute("data-kind", "waiting");
   expect(screen.queryByTestId("sanction-s5")).not.toBeInTheDocument();
   fireEvent.click(screen.getByTestId("sanction-filter-all"));
   expect(screen.getByTestId("sanction-s5")).toHaveTextContent("Widerrufen");

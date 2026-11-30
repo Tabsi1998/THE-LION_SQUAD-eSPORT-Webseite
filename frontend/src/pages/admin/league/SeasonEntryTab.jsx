@@ -4,6 +4,7 @@
 // Staffeln auslosen (#1623, #auslosung): gleich unter dem Eingang - Los auf mehrere Staffeln einer Liga N und die Platzprüfung.
 // Nachmeldungen (#2422, #nachmeldungen): unter dem Eingang - Spiele für Teams, die nach dem Start in eine Staffel kamen.
 // Startrechte (#1627, F.2a, #startrechte): zwischen Eingang und Los - wer aus der Vorgänger-Season zugesagt hat, kommt ins Los.
+import { useEffect, useRef, useState } from "react";
 import { FormSection } from "@/components/tls/AdminForm";
 import { TextField } from "@/components/tls/FormFields";
 import { SeasonApplicationSection } from "./SeasonApplicationSection";
@@ -25,6 +26,30 @@ const JUMPS = [["selbstanmeldung", "Selbstanmeldung"], ["spielberechtigung", "Ka
 // mit Co-Teams und folgen; der Reiter sagt das in einem Satz unter dem Eingang.
 const SOLO_JUMPS = new Set(["selbstanmeldung", "spielberechtigung", "plattform", "anmeldungen", "startrechte", "kader"]);
 
+/** Welche der Sprungziele im Reiter stehen und etwas zeigen - neu gelesen, sobald sich darin etwas ändert (Abschnitte laden nach). */
+function usePresentTargets(keys) {
+  const ref = useRef(null);
+  const [found, setFound] = useState("");
+  const wanted = keys.join(" ");
+  useEffect(() => {
+    const node = ref.current;
+    if (!node) return undefined;
+    const read = () => {
+      const here = wanted.split(" ").filter((key) => {
+        const target = node.querySelector(`#${key}`);
+        return Boolean(target && target.textContent.trim());
+      }).join(" ");
+      setFound((current) => (current === here ? current : here));
+    };
+    read();
+    if (typeof MutationObserver === "undefined") return undefined;
+    const observer = new MutationObserver(read);
+    observer.observe(node, { childList: true, subtree: true, characterData: true });
+    return () => observer.disconnect();
+  }, [wanted]);
+  return { ref, keys: new Set(found ? found.split(" ") : []) };
+}
+
 export function SeasonEntryTab({ seasonId, season, form, set, canSeason, canApplications, canRoster, formProps, onJump, applicationsWaiting = 0,
   lateRegistration = null, onReload = null, solo = false }) {
   const hasWindow = Boolean(form.application_opens || form.application_closes);
@@ -35,13 +60,16 @@ export function SeasonEntryTab({ seasonId, season, form, set, canSeason, canAppl
       hint={hasWindow ? "Mit Anmeldefenster gilt „Anmeldung bis“ – das Feld kann leer bleiben." : "Steht auf der Ligaseite, solange es keine Selbstanmeldung gibt."}
       testId="season-form-deadline" className="max-w-xs" />
   ) : null;
+  // Leere Ziele blendet die Leiste aus (#2539): Abschnitte wie Los oder Nachmeldungen zeigen sich nur mit Inhalt - ein Sprung ins Leere
+  // führte nirgends hin. Was es gibt, liest die Leiste aus dem Reiter selbst, auch wenn ein Abschnitt später nachlädt.
+  const present = usePresentTargets(JUMPS.map(([key]) => key));
   const jumps = JUMPS.filter(([key]) => (solo && !SOLO_JUMPS.has(key) ? false
     : key === "anmeldungen" || key === "auslosung" || key === "nachmeldungen" ? canApplications
-      : key === "kader" ? canRoster : key === "startrechte" ? canSeason || canApplications : canSeason));
+      : key === "kader" ? canRoster : key === "startrechte" ? canSeason || canApplications : canSeason)).filter(([key]) => present.keys.has(key));
   // Los und Nachmeldungen rechnen mit Co-Teams - in der Solo-Liga folgen sie. Startrechte gibt es für beide Arten (S9).
   const teamPanels = !solo;
   return (
-    <div className="space-y-6">
+    <div className="space-y-6" ref={present.ref}>
       {jumps.length > 1 ? (
         <nav aria-label="Abschnitte" className="flex flex-wrap gap-x-4 gap-y-1 tls-type-small" data-testid="season-entry-jumps">
           {jumps.map(([key, label]) => (
@@ -62,7 +90,7 @@ export function SeasonEntryTab({ seasonId, season, form, set, canSeason, canAppl
       {solo && (canApplications || canRoster) ? (
         <p className="tls-type-small text-white/60" data-testid="season-solo-entry-follows">{SOLO_TEAM_PANELS_FOLLOW}</p>
       ) : null}
-      {teamPanels && canApplications ? <SeasonDrawPanel seasonId={seasonId} version={season.updated_at} /> : null}
+      {teamPanels && canApplications ? <SeasonDrawPanel seasonId={seasonId} version={season.updated_at} canSeason={canSeason} onStaffelnCreated={onReload} /> : null}
       {teamPanels && canApplications ? <SeasonLateEntriesPanel seasonId={seasonId} version={season.updated_at} /> : null}
       {canRoster ? <div id="kader" className="scroll-mt-24"><SeasonRosterPanel seasonId={seasonId} /></div> : null}
       {!canSeason && !canApplications && !canRoster ? (

@@ -9,6 +9,7 @@ import { toast } from "sonner";
 import { AdminSheet } from "@/components/tls/AdminSheet";
 import { FormSection } from "@/components/tls/AdminForm";
 import { TextAreaField } from "@/components/tls/FormFields";
+import { StatusChip } from "@/components/tls/StatusChip";
 import { ConflictReasonField, OwnTeamNote, overrideMissing, overridePayload } from "@/components/tls/league/ConflictOverride";
 import { StandingsTable, ZoneLegend, standingKey } from "@/components/tls/tournament/StandingsTable";
 import { useApiInvalidation } from "@/hooks/useApiInvalidation";
@@ -24,11 +25,6 @@ import { OrderSheet } from "./SeasonTablePanel";
 import "./seasonClose.css";
 
 const BUTTON = "tls-btn inline-flex min-h-11 items-center gap-1.5 rounded-sm px-4 py-2 tls-type-label disabled:opacity-50";
-const CHIP = {
-  closed: "border-[#29B6E8]/50 text-[#29B6E8]",
-  ready: "border-ok/50 text-ok",
-  blocked: "border-warn/50 text-warn",
-};
 
 function errorOf(failure, fallback) {
   return formatApiError(failure.response?.data?.detail) || fallback;
@@ -301,7 +297,8 @@ function StaffelCard({ row, data, canResults, onSheet }) {
     <section className="rounded-sm border border-white/10 bg-[#0A0A0A] p-3 sm:p-4" aria-label={label} data-testid={`close-staffel-${row.tournament_id}`}>
       <div className="flex flex-wrap items-center justify-between gap-2">
         <h3 className="tls-type-card text-white">{label}</h3>
-        <span className={`rounded-sm border px-2 py-1 tls-type-label ${CHIP[state.key]}`} data-testid={`close-state-${row.tournament_id}`}>{state.label}</span>
+        {/* Zustands-Schild (#2610): abgeschlossen ruhig, bereit „bald“, Offenes orange - das Wort („2 offen“) aus lib/leagueFinal.js. */}
+        <StatusChip status={`close_${state.key}`} label={state.label} testId={`close-state-${row.tournament_id}`} />
       </div>
 
       {row.closed ? (
@@ -366,9 +363,8 @@ function StaffelCard({ row, data, canResults, onSheet }) {
           <ul className="space-y-1.5" data-testid={`close-history-${row.tournament_id}`}>
             {row.history.map((entry) => (
               <li key={entry.id} className="flex flex-wrap items-center gap-x-3 gap-y-1 tls-type-small text-white/70">
-                <span className={`rounded-sm border px-1.5 py-0.5 tls-type-label ${entry.active ? "border-[#29B6E8]/50 text-[#29B6E8]" : "border-white/15 text-white/50"}`}>
-                  {entry.active ? "Gilt" : "Ersetzt"}
-                </span>
+                {/* Zustands-Schild (#2610): die geltende Fassung ruhig mit Haken - Cyan heißt „du“. */}
+                <StatusChip status={entry.active ? "version_active" : "version_replaced"} />
                 <span className="text-white">{historyLine(entry)}</span>
                 {entry.champion ? <span>Meister: {entry.champion}</span> : null}
                 {entry.reopened_at ? <span className="min-w-0 break-words">wieder geöffnet von {entry.reopened_by_name}: „{entry.reopen_reason}“</span> : null}

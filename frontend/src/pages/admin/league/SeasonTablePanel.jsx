@@ -6,6 +6,7 @@ import { api, formatApiError } from "@/lib/api";
 import { AdminSheet } from "@/components/tls/AdminSheet";
 import { FormSection } from "@/components/tls/AdminForm";
 import { SelectField, TextAreaField } from "@/components/tls/FormFields";
+import { StatusChip } from "@/components/tls/StatusChip";
 import { useApiInvalidation } from "@/hooks/useApiInvalidation";
 import { StandingsTable, ZoneLegend } from "@/components/tls/tournament/StandingsTable";
 import { methodOptions } from "@/lib/leagueFinal";
@@ -193,9 +194,8 @@ function StaffelTies({ tournamentId, label, data, canDecide, onSaved }) {
         <ul className="space-y-1.5" aria-label="Entscheide der Leitung">
           {decisions.map((decision) => (
             <li key={decision.id} className="flex flex-wrap items-center gap-x-3 gap-y-1 tls-type-small text-white/70" data-testid={`season-decision-${decision.id}`}>
-              <span className={`rounded-sm border px-1.5 py-0.5 tls-type-label ${decision.applies ? "border-[#29B6E8]/50 text-[#29B6E8]" : "border-white/15 text-white/60"}`}>
-                {decision.applies ? "Gilt" : "Gilt nicht mehr"}
-              </span>
+              {/* Zustands-Schild (#2610): geltender Entscheid ruhig mit Haken - Cyan heißt „du“. */}
+              <StatusChip status={decision.applies ? "version_active" : "decision_void"} />
               <span className="text-white [overflow-wrap:anywhere]">{decision.names.join(" vor ")}</span>
               <span className="min-w-0 break-words">„{decision.reason}“ · {when(decision.decided_at)}</span>
               {change && blocked(decision) ? <span className="ml-auto"><OwnTeamNote testId={`season-decision-own-${decision.id}`} /></span> : null}

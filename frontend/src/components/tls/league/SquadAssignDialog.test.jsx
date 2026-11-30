@@ -113,6 +113,27 @@ test("Plattform je Season (#2270): wer nicht spielen darf, steht als Hinweis da 
   expect(screen.queryByTestId("squad-assign-notes-s-c")).toBeNull();
 });
 
+test("Liga-Regeln (#2539): braucht das Co-Team einen Grund, steht der Satz da und „Zuteilen“ geht erst mit Grund", async () => {
+  const rule = "Neue Co-Teams starten in der untersten Liga (Liga 2). Eine Staffel einer höheren Liga geht nur mit Grund (mindestens 5 Zeichen).";
+  apiMock.get.mockResolvedValue({ data: { ...CANDIDATES, teams: [{ ...CANDIDATES.teams[0], squads: [{ ...CANDIDATES.teams[0].squads[0], reason_needed: rule }] }] } });
+  apiMock.post.mockResolvedValue({ data: { registration: { id: "r1" } } });
+  render(<SquadAssignDialog tournament={TOURNAMENT} onAssigned={vi.fn()} />);
+  fireEvent.click(screen.getByTestId("squad-assign-open"));
+  await waitFor(() => expect(screen.getByTestId("squad-assign-team-t-loewen")).toBeInTheDocument());
+  fireEvent.click(screen.getByTestId("squad-assign-team-t-loewen"));
+  expect(screen.getByTestId("squad-assign-rule-s-a")).toHaveTextContent(rule);
+  expect(screen.queryByTestId("squad-assign-deviation")).toBeNull();
+  fireEvent.click(screen.getByTestId("squad-assign-squad-s-a"));
+  const field = screen.getByTestId("squad-assign-deviation");
+  expect(screen.getByTestId("squad-assign-confirm")).toBeDisabled();
+  fireEvent.change(field, { target: { value: "ja" } });
+  expect(screen.getByTestId("squad-assign-confirm")).toBeDisabled();
+  fireEvent.change(field, { target: { value: "Meister der Vorjahres-Serie" } });
+  fireEvent.click(screen.getByTestId("squad-assign-confirm"));
+  await waitFor(() => expect(apiMock.post).toHaveBeenCalledWith("/tournaments/liga-a/squad-registrations",
+    { team_id: "t-loewen", squad_id: "s-a", deviation_reason: "Meister der Vorjahres-Serie" }));
+});
+
 test("ein Fehler des Servers steht verständlich im Dialog, der bleibt offen", async () => {
   apiMock.post.mockRejectedValue({ response: { status: 409, data: { detail: "Die Staffel ist voll (8 von 8 Plätzen)." } } });
   render(<SquadAssignDialog tournament={TOURNAMENT} onAssigned={vi.fn()} />);

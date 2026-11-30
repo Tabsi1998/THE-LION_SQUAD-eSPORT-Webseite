@@ -508,6 +508,24 @@ export const SETUP_GUIDES = {
     ],
     notes: [],
   },
+  // Kein Dienst, sondern ein Ablauf der Liga (#2539) - darum nicht in SETUP_GUIDE_ORDER, nur an der Frage „liga_los“ der FAQ.
+  liga_los: {
+    key: "liga_los",
+    title: "Liga: Co-Teams auf mehrere Staffeln auslosen",
+    where: { to: "/admin/leagues", label: "eSports → Liga → Season → Anmeldung und Kader" },
+    summary: "Hat eine Liga mehrere Staffeln, verteilt das Los die angenommenen Co-Teams: gleich große Staffeln, Co-Teams eines Hauptteams getrennt. Ohne Los teilst du wie bisher im Eingang zu.",
+    steps: [
+      { text: "Season öffnen → Reiter „Anmeldung und Kader“ → „Staffeln auslosen“. Je Liga steht, wer auf eine Staffel wartet, und die Platzprüfung: Passen die Teams in die Staffeln, die es gibt?" },
+      { text: "Fehlt eine Staffel, „Vorgeschlagene Staffeln anlegen“ klicken: Die Vorschau nennt die neuen Buchstaben, nach der Rückfrage entstehen sie mit den Vorgaben der Season (Zuständigkeit „Season“). Das Anlegen steht im Protokoll." },
+      { text: "„Auslosen“ klicken: Es entsteht eine Vorschau mit Seed – neu laden würfelt nicht neu. Noch ist niemand zugeteilt." },
+      { text: "Passt etwas nicht, zwei Co-Teams über den Pfeil tauschen oder „Neu auslosen“ – beides nur mit Grund, er steht im Protokoll." },
+      { text: "„Co-Teams zuteilen“ schreibt die Staffeln fest und benachrichtigt die Teams. Hat sich seit dem Los etwas geändert, erst neu auslosen." },
+    ],
+    notes: [
+      "Neue Co-Teams lost das Los in der untersten Liga, übernommene aus der Vorgänger-Season in ihrer Liga. Wer in eine andere Liga soll, teilst du vorher von Hand zu – mit Grund.",
+      "Wer zu einem Team im Los gehört, lost, tauscht und teilt nicht selbst zu – das macht eine andere Person.",
+    ],
+  },
 };
 
 export const SETUP_GUIDE_ORDER = ["discord_app", "discord_bot", "discord_channels", "twitch", "google_login", "steam", "battlenet", "x", "youtube", "tiktok", "riot", "xbox", "epic", "resend", "smtp", "analytics", "search_console", "play_store", "dolibarr"];

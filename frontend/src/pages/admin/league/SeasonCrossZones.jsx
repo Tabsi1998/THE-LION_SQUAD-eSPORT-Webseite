@@ -7,12 +7,12 @@ import { CircleAlert } from "lucide-react";
 import { toast } from "sonner";
 import { AdminSheet } from "@/components/tls/AdminSheet";
 import { SelectField, TextAreaField } from "@/components/tls/FormFields";
+import { StatusChip } from "@/components/tls/StatusChip";
 import { ConflictReasonField, OwnTeamNote, overrideMissing, overridePayload } from "@/components/tls/league/ConflictOverride";
 import { api, formatApiError } from "@/lib/api";
 import { candidateLine, candidateState, crossDecisionLine, crossStatus, decisionReady, sideTitle, tieLine } from "@/lib/leagueCrossZones";
 
 const BUTTON = "tls-btn inline-flex min-h-11 items-center gap-1.5 rounded-sm px-4 py-2 tls-type-label disabled:opacity-50";
-const STATE_CLASS = { chosen: "border-ok/50 text-ok", tied: "border-warn/50 text-warn", passed: "border-white/15 text-white/60" };
 
 function DecisionSheet({ entry, side, methods, superadmin, onClose, onDone }) {
   const [picked, setPicked] = useState([]);
@@ -111,7 +111,8 @@ function Side({ entry, side, canResults, superadmin, onSheet }) {
                   <span className="block font-semibold text-white [overflow-wrap:anywhere]">{candidate.display_name}</span>
                   <span className="block tls-type-small tabular-nums text-white/60">{candidateLine(candidate)}</span>
                 </span>
-                {state ? <span className={`shrink-0 rounded-sm border px-2 py-1 tls-type-label ${STATE_CLASS[state.key]}`}>{state.label}</span> : null}
+                {/* Zustands-Schild (#2610): entschieden ruhig, ein Gleichstand orange - Wort und Art aus lib/statusKinds.js. */}
+                {state ? <StatusChip status={state.status} className="shrink-0" testId={`cross-candidate-state-${candidate.registration_id}`} /> : null}
               </li>
             );
           })}

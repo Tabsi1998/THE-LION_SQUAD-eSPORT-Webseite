@@ -245,7 +245,7 @@ export function SeasonDivisionsTab({ data, form, set, canSeason, formProps, staf
                     aria-label={`${division.label} löschen`} data-testid={`division-delete-${division.level}`}>
                     <Trash2 className="w-4 h-4" aria-hidden="true" />
                   </button>
-                  {/* Mit Playoffs oder Relegation stehen die Staffeln ab dem ersten Abschluss fest (#2404) - der Server sagt es je Liga. */}
+                  {/* Mit Playoffs, Relegation (#2404) oder „beste Zweite“ (#2567) stehen die Staffeln ab dem ersten Abschluss fest - der Server sagt es je Liga. */}
                   <button type="button" onClick={() => onCreateStaffel(division)} data-testid={`staffel-add-${division.level}`}
                     disabled={Boolean(division.staffeln_locked)} aria-describedby={division.staffeln_locked ? `staffeln-locked-${division.level}` : undefined}
                     className="tls-btn tls-btn--primary px-3 py-1.5 rounded-sm tls-type-label inline-flex items-center gap-1.5 disabled:opacity-40 disabled:cursor-not-allowed">
@@ -255,7 +255,27 @@ export function SeasonDivisionsTab({ data, form, set, canSeason, formProps, staf
               ) : null}
             </div>
             {canSeason && division.staffeln_locked ? (
-              <p className="mt-2 tls-type-small text-white/60" id={`staffeln-locked-${division.level}`} data-testid={`staffeln-locked-${division.level}`}>{STAFFELN_LOCKED}</p>
+              <p className="mt-2 tls-type-small text-white/60" id={`staffeln-locked-${division.level}`} data-testid={`staffeln-locked-${division.level}`}>
+                {/* Der Grund kommt vom Server (#2567: auch „beste Zweite“) - ohne ihn der Text für Playoffs und Relegation. */}
+                {division.staffeln_locked_reason ? `Gesperrt: ${division.staffeln_locked_reason}` : STAFFELN_LOCKED}
+              </p>
+            ) : null}
+            {/* Wer auf eine Staffel wartet (#2539): angenommen, noch ohne Zuteilung - zuteilen im Eingang oder per Los. */}
+            {division.waiting?.length ? (
+              <div className="mt-2 tls-type-small text-white/70" data-testid={`division-waiting-${division.level}`}>
+                <p className="font-semibold text-white">
+                  {division.waiting.length === 1 ? `1 ${solo ? "Spieler wartet" : "Co-Team wartet"}` : `${division.waiting.length} ${solo ? "Spieler warten" : "Co-Teams warten"}`} auf eine Staffel
+                </p>
+                <p className="[overflow-wrap:anywhere]">
+                  {division.waiting.map((row) => `${row.display_name || "Team"}${row.carry_over ? " (übernommen)" : ""}`).join(" · ")}
+                </p>
+              </div>
+            ) : null}
+            {/* Wie im Los: Wer das Startrecht noch nicht angenommen hat, wartet nicht auf eine Staffel - getrennt genannt. */}
+            {division.waiting_start_right?.length ? (
+              <p className="mt-1 tls-type-small text-white/60 [overflow-wrap:anywhere]" data-testid={`division-open-rights-${division.level}`}>
+                Zusage offen: {division.waiting_start_right.map((row) => row.display_name || "Team").join(" · ")}
+              </p>
             ) : null}
             {division.staffeln.length ? (
               <ul className="mt-3 divide-y divide-white/5 rounded-sm border border-white/10 bg-[#0A0A0A]">

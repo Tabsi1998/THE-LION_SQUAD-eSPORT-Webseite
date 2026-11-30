@@ -37,8 +37,9 @@ export function StatusKindIcon({ kind, testId, className = "tls-status-chip__ico
  * @param {"sm"|"lg"} [size]
  * @param {boolean} [onMedia] auf einem Bild: mit dunkler Unterlage
  * @param {import("react").ReactNode} [meta] kleiner Text daneben (Countdown, Tag) - am Handy darunter
+ * @param {string} [iconClassName] zusätzliche Klasse am Symbol (z. B. der Haken, der sich bei einer Einigung setzt, #2610)
  */
-export function StatusChip({ status, kind: kindProp, variant: variantProp, label, own = false, pulse, size = "sm", onMedia = false, meta = null, className = "", testId, dotTestId, metaTestId, dataTone }) {
+export function StatusChip({ status, kind: kindProp, variant: variantProp, label, own = false, pulse, size = "sm", onMedia = false, meta = null, className = "", testId, dotTestId, metaTestId, dataTone, iconClassName = "" }) {
   const resolved = statusKind(status, { own });
   const kind = kindProp && STATUS_KINDS[kindProp] ? kindProp : resolved.kind;
   // Ruhige Spielart (Fabian Nr. 303): aus der Tabelle, solange die Stelle keine andere Art setzt - oder von Hand.
@@ -54,7 +55,7 @@ export function StatusChip({ status, kind: kindProp, variant: variantProp, label
       data-tone={dataTone}
       data-testid={testId}
     >
-      <StatusKindIcon kind={kind} testId={dotTestId} still={!pulsing} />
+      <StatusKindIcon kind={kind} testId={dotTestId} still={!pulsing} className={iconClassName ? `tls-status-chip__icon ${iconClassName}` : undefined} />
       <span className="tls-status-chip__word">{word}</span>
     </span>
   );

@@ -162,7 +162,7 @@ export function SeasonSuccessorSheet({ season, onClose, onCreated, solo = false 
             {data.capacity_hints?.length ? (
               <div className="space-y-1 rounded-sm border border-warn/40 p-3 tls-type-small" role="status" data-testid="successor-capacity">
                 <p className="flex gap-2 font-semibold text-warn"><CircleAlert className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" /> <span>Platzprüfung: Nicht jede Liga kommt mit ihren bisherigen Staffeln aus.</span></p>
-                <p className="tls-type-small text-white/70">Anlegen geht trotzdem. Lege in der neuen Season die fehlenden Staffeln an oder erhöhe die Staffelgröße, bevor du zuteilst oder auslost.</p>
+                <p className="tls-type-small text-white/70">Anlegen geht trotzdem. Lege in der neuen Season die fehlenden Staffeln an – unter „Staffeln auslosen“ per Knopf „Vorgeschlagene Staffeln anlegen“ – oder erhöhe die Staffelgröße, bevor du zuteilst oder auslost.</p>
               </div>
             ) : null}
             <div className="grid gap-3 md:grid-cols-2">

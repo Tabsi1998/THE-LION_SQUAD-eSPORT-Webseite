@@ -83,6 +83,16 @@ export function SeasonRecomputeSheet({ season, onClose, onDone }) {
               {data.problems.map((text) => <li key={text} className="flex gap-2"><CircleAlert className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" /> <span>{text}</span></li>)}
             </ul>
           ) : null}
+          {/* Platzprüfung wie beim Anlegen (#2539): Kommt eine Liga nach dem korrigierten Endstand nicht mit ihren Staffeln aus? */}
+          {data.capacity_hints?.length ? (
+            <div className="space-y-1 rounded-sm border border-warn/40 p-3" role="status" data-testid="recompute-capacity">
+              <p className="flex gap-2 font-semibold text-warn"><CircleAlert className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" /> <span>Platzprüfung: Nicht jede Liga kommt mit ihren bisherigen Staffeln aus.</span></p>
+              <ul className="space-y-0.5 text-white/75">
+                {data.capacity_hints.map((text) => <li key={text} className="[overflow-wrap:anywhere]">{text}</li>)}
+              </ul>
+              <p className="text-white/60">Ein Hinweis, keine Sperre. Fehlende Staffeln legst du im Reiter „Anmeldung und Kader“ unter „Staffeln auslosen“ per Knopf an – oder du erhöhst die Staffelgröße.</p>
+            </div>
+          ) : null}
           {data.can_run && !data.changes.length ? <p className="text-ok" data-testid="recompute-nothing">Alles passt zum Endstand – nichts zu ändern.</p> : null}
           {data.changes.length ? (
             <section aria-labelledby="recompute-changes" className="space-y-2">

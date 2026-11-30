@@ -30,6 +30,7 @@ from models import (
     LeagueSeasonUpdate,
     LeagueStaffUpdate,
     LeagueStaffelCreate,
+    LeagueSuggestedStaffeln,
     LeagueUpdate,
     new_id,
     now_utc,
@@ -152,14 +153,31 @@ async def admin_season(season_id: str, me: dict = Depends(require_league(ANY, vi
     locked = await leagues.cross_zones_locked(db, [row["id"] for row in divisions])
     from services import league_postseason
 
+    # Wer auf eine Staffel wartet (#2539): angenommen, ohne Zuteilung - je Liga N wie beim Los (neue in der untersten, Übernommene in ihrer).
+    # Wie das Los (``league_draw._state``): Ein offenes Startrecht wartet nicht, es steht getrennt unter ``waiting_start_right``.
+    from services import league_start_right_rules
+
+    active = [row for row in divisions if row.get("status") == "active"]
+    waiting: dict[str, list[dict]] = {}
+    open_rights: dict[str, list[dict]] = {}
+    for row in await db.league_applications.find({"season_id": season_id, "status": league_applications.ACCEPTED, "assignment": {"$exists": False}},
+                                                 {"_id": 0}).sort("created_at", 1).to_list(500):
+        target = league_applications.target_division_id(row, active)
+        if not target:
+            continue
+        item = {"application_id": row["id"], "display_name": row.get("display_name"), "carry_over": bool(row.get("carry_over"))}
+        (open_rights if league_start_right_rules.assign_problem(row, season) else waiting).setdefault(target, []).append(item)
     for division in divisions:
         settings = leagues.effective_settings(season, division)
         zones = league_zones.effective(division, levels)
+        # Mit Playoffs, Relegation (#2404) oder Plätzen über Staffeln hinweg (#2567) stehen die Staffeln ab dem ersten Abschluss fest -
+        # nur dann stehen die Felder da, mit dem Grund als Hinweis neben dem ausgegrauten Knopf.
+        lock_reason = await league_postseason.staffeln_lock_reason(db, season, division) if locked else None
         rows.append({
             "zones_cross_locked": division["id"] in locked,
-            # Mit Playoffs oder Relegation stehen die Staffeln ab dem ersten Abschluss fest (#2404) - nur dann steht das Feld da.
-            **({"staffeln_locked": True} if locked and await league_postseason.staffeln_locked(db, season, division) else {}),
-            **division, "label": leagues.division_label(division),
+            **({"staffeln_locked": True, "staffeln_locked_reason": lock_reason} if lock_reason else {}),
+            **division, "label": leagues.division_label(division), "waiting": waiting.get(division["id"], []),
+            "waiting_start_right": open_rights.get(division["id"], []),
             # Auf- und Abstieg (F.2, #1627): eingestellt (``zones``) und was gilt (oberste ohne Aufstieg, unterste ohne Abstieg).
             "zones": league_zones.settings_of(division), "zones_effective": zones, "zones_label": league_zones.summary(zones),
             "settings": {key: settings[key] for key in leagues.OVERRIDE_FIELDS},
@@ -838,31 +856,94 @@ async def admin_delete_staffel(tournament_id: str, body: LeagueDelete, me: dict 
 async def admin_create_staffel(division_id: str, body: LeagueStaffelCreate, me: dict = Depends(require_league("season", via="division_id"))):
     """Staffel anlegen: ein Liga-Turnier (Entwurf) mit allen Vorgaben - danach Co-Teams in der Turnierverwaltung
     zuteilen."""
-    from routes.tournament_common import _create_initial_stage_bracket_preview
-
     db = get_db()
     division = await _call(leagues.get_division(db, division_id))
-    # Ab dem ersten Abschluss stehen die regulären Staffeln einer Liga N mit Playoffs oder Relegation fest (#2404, wie Nr. 228/231):
-    # Wie viele Teams in die Playoffs kommen und ob die Relegation aufgeht, rechnet mit den Staffeln, die es beim Abschluss gab.
-    from services import league_postseason
-
-    from services.mutation_lock import MutationLockBusy, league_season_resource, mutation_lock
+    from services.mutation_lock import league_season_resource
 
     # Unter der Season-Sperre (Nr. 232): Ein gleichzeitiger Abschluss sieht die neue Staffel - oder sie wird hier schon abgelehnt.
     try:
         async with mutation_lock(db, league_season_resource(division["season_id"])):
-            if await league_postseason.staffeln_locked(db, await _call(leagues.get_season(db, division["season_id"])), division):
-                raise HTTPException(status_code=422, detail=league_postseason.STAFFELN_LOCKED)
-            doc = await _call(leagues.create_staffel(db, division, body.staffel, me))
+            doc = await _create_regular_staffel(db, division, body.staffel, me)
     except MutationLockBusy:
         raise HTTPException(status_code=409, detail=leagues.SEASON_BUSY) from None
     reset_scope_cache()
+    return await _after_staffel_created(db, doc, me)
+
+
+async def _create_regular_staffel(db, division: dict, letter: str | None, me: dict) -> dict:
+    """Eine reguläre Staffel anlegen - Aufrufer halten die Season-Sperre. Ab dem ersten Abschluss stehen die regulären Staffeln einer
+    Liga N mit Playoffs oder Relegation fest (#2404, wie Nr. 228/231): Wie viele Teams in die Playoffs kommen und ob die Relegation
+    aufgeht, rechnet mit den Staffeln, die es beim Abschluss gab. Ebenso mit Plätzen über Staffeln hinweg (#2567): Eine weitere Staffel
+    brächte weitere Kandidaten für „die beste Zweite“."""
+    from services import league_postseason
+
+    reason = await league_postseason.staffeln_lock_reason(db, await _call(leagues.get_season(db, division["season_id"])), division)
+    if reason:
+        raise HTTPException(status_code=422, detail=reason)
+    return await _call(leagues.create_staffel(db, division, letter, me))
+
+
+async def _after_staffel_created(db, doc: dict, me: dict) -> dict:
+    from routes.tournament_common import _create_initial_stage_bracket_preview
+
     await _create_initial_stage_bracket_preview(db, doc, me.get("id"))
     await _audit(db, "league.staffel.create", me, doc["id"],
-                 {"season_id": doc["league_context"]["season_id"], "division_id": division_id,
+                 {"season_id": doc["league_context"]["season_id"], "division_id": doc["league_context"]["division_id"],
                   "staffel": doc["league_context"]["staffel"]})
     return {"tournament_id": doc["id"], "slug": doc["slug"], "title": doc["title"],
             "staffel": doc["league_context"]["staffel"], "status": doc["status"]}
+
+
+async def _staffel_gap(db, division: dict) -> dict:
+    from services import league_draw
+
+    return await _call(league_draw.staffel_gap(db, await _call(leagues.get_season(db, division["season_id"])), division["id"]))
+
+
+@admin_router.get("/divisions/{division_id}/staffeln/suggested")
+async def admin_suggested_staffeln(division_id: str, me: dict = Depends(require_league("season", via="division_id"))):
+    """Vorschau „Vorgeschlagene Staffeln anlegen“ (#2539, Nr. 226): wie viele Staffeln laut Vorschlag der Staffelzahl fehlen und
+    welche Buchstaben sie bekämen. Liest nur."""
+    db = get_db()
+    return await _staffel_gap(db, await _call(leagues.get_division(db, division_id)))
+
+
+@admin_router.post("/divisions/{division_id}/staffeln/suggested")
+async def admin_create_suggested_staffeln(division_id: str, body: LeagueSuggestedStaffeln,
+                                          me: dict = Depends(require_league("season", via="division_id"))):
+    """Vorgeschlagene Staffeln anlegen (#2539, Nr. 226): nach der Rückfrage (``confirm``) genau so viele, wie die Vorschau zeigte
+    (``missing``) - mit den Vorgaben der Season, je Staffel wie „Staffel anlegen“ und dazu ein Eintrag im Protokoll."""
+    from services import league_draw
+    from services.mutation_lock import league_season_resource
+
+    db = get_db()
+    division = await _call(leagues.get_division(db, division_id))
+    created, failure = [], None
+    try:
+        async with mutation_lock(db, league_season_resource(division["season_id"])):
+            gap = await _staffel_gap(db, division)
+            problem = league_draw.gap_problem(gap, body.model_dump())
+            if problem:
+                raise _refuse(problem)
+            for letter in gap["letters"]:
+                try:
+                    created.append(await _create_regular_staffel(db, division, letter, me))
+                except HTTPException as refused:
+                    # Was schon angelegt ist, bleibt und steht im Protokoll; die Antwort sagt, woran es hing.
+                    failure = refused
+                    break
+    except MutationLockBusy:
+        raise HTTPException(status_code=409, detail=leagues.SEASON_BUSY) from None
+    if created:
+        reset_scope_cache()
+    answers = [await _after_staffel_created(db, doc, me) for doc in created]
+    if answers:
+        await _audit(db, "league.staffel.create_suggested", me, division_id, {
+            "season_id": division["season_id"], "division_id": division_id, "count": len(answers),
+            "letters": [row["staffel"] for row in answers], "teams": gap["teams"], "needed": gap["needed"]})
+    if failure:
+        raise failure
+    return {"created": answers}
 
 
 # ---------------------------------------------------------------- Öffentlich

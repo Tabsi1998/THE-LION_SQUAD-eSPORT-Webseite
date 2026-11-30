@@ -18,10 +18,8 @@ import {
 } from "@/lib/leagueSanctions";
 import { formatWhen } from "@/lib/datetime";
 import { ROLE_COLORS } from "@/lib/categoryColors";
+import { StatusChip } from "@/components/tls/StatusChip";
 
-const CHIP = {
-  warn: "border-warn/50 text-warn", live: "border-warn bg-warn/15 text-warn", calm: "border-white/15 text-white/60",
-};
 const TONE = { none: "text-white/55", calm: "text-white/70", soon: "text-warn", over: "text-white/45" };
 const BUTTON = "tls-btn inline-flex min-h-11 items-center gap-1.5 rounded-sm px-3 py-2 tls-type-label disabled:opacity-50";
 const OWN_MATCH = "Du bist an diesem Spiel selbst beteiligt. Das entscheidet eine zweite berechtigte Person.";
@@ -273,7 +271,8 @@ function SanctionCard({ item, superadmin, seasonId, onChanged }) {
             {item.other_season ? <span className="text-white/50"> · aus einer anderen Season dieser Liga</span> : null}
           </div>
         </div>
-        <span className={`shrink-0 rounded-full border px-2.5 py-1 tls-type-label ${CHIP[status.tone]}`} data-testid={`sanction-status-${item.id}`}>{status.label}</span>
+        {/* Zustands-Schild (#2610): eine geltende Strafe orange - rot ist nur „Läuft“. */}
+        <StatusChip status={`sanction_${item.status in SANCTION_STATUS ? item.status : "active"}`} label={status.label} className="shrink-0" testId={`sanction-status-${item.id}`} />
       </div>
       <dl className="mt-3 grid gap-x-6 gap-y-1 tls-type-small sm:grid-cols-[auto_1fr]">
         <dt className="text-white/50">Regelverstoß</dt><dd className="min-w-0 break-words text-white/90">{item.rule_ref}</dd>

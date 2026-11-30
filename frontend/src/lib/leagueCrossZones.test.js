@@ -17,12 +17,13 @@ describe("Plätze über Staffeln hinweg (#1627)", () => {
   });
 
   test("das Etikett sagt, ob jemand auf- bzw. absteigt oder im Gleichstand steht", () => {
-    expect(candidateState({ kind: "promote_best" }, { chosen: true })).toEqual({ key: "chosen", label: "steigt auf" });
-    expect(candidateState({ kind: "relegate_worst" }, { chosen: true })).toEqual({ key: "chosen", label: "steigt ab" });
-    expect(candidateState({ kind: "promote_best" }, { chosen: false, tied: true })).toEqual({ key: "tied", label: "Gleichstand" });
+    // Der Zustand fürs Schild (#2610): Art und Wort aus lib/statusKinds.js.
+    expect(candidateState({ kind: "promote_best" }, { chosen: true })).toEqual({ key: "chosen", status: "zone_up" });
+    expect(candidateState({ kind: "relegate_worst" }, { chosen: true })).toEqual({ key: "chosen", status: "zone_down" });
+    expect(candidateState({ kind: "promote_best" }, { chosen: false, tied: true })).toEqual({ key: "tied", status: "zone_tie" });
     expect(candidateState({ kind: "promote_best" }, { chosen: false, tied: false })).toBeNull();
     // Nach dem Entscheid: Wer im Gleichstand stand und nicht gewählt wurde, bleibt.
-    expect(candidateState({ kind: "promote_best" }, { chosen: false, tied: false, passed: true })).toEqual({ key: "passed", label: "bleibt" });
+    expect(candidateState({ kind: "promote_best" }, { chosen: false, tied: false, passed: true })).toEqual({ key: "passed", status: "zone_stays" });
   });
 
   test("die Felder im Liga-Blatt stehen nur dort, wo sie gelten", () => {
