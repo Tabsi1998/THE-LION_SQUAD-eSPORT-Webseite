@@ -18,7 +18,7 @@ from pydantic import BaseModel, Field
 
 from auth import get_optional_user, require_admin
 from database import get_db
-from services import event_place_plans, event_polls
+from services import event_place_plans, event_polls, event_site_actions, event_sites
 from services.access_links import is_companion_link, validate_access_link
 from services.permissions import is_confirmed_tournament_lead
 from services.slug_utils import find_by_slug_or_history
@@ -45,6 +45,8 @@ class PollCreate(BaseModel):
     reminder_hours: int = event_polls.REMINDER_DEFAULT_HOURS
     # Wer abstimmen darf, erfährt von der neuen Abstimmung (nicht gespeichert).
     notify: bool = False
+    # Über die Pläne eines Standorts (#2636): Antworten sind seine Pläne, abstimmen darf, wer dort dabei ist.
+    location_key: Optional[str] = Field(default=None, max_length=40)
 
 
 class PollUpdate(BaseModel):
@@ -55,6 +57,21 @@ class PollUpdate(BaseModel):
     results_visibility: Optional[str] = Field(default=None, max_length=20)
     voters: Optional[str] = Field(default=None, max_length=30)
     reminder_hours: Optional[int] = None
+
+
+class SiteActionIn(BaseModel):
+    """Absagen und Festlegen an einem Standort (#2636) - ``dry_run`` liefert nur die Vorschau samt vorgeschlagenem Text."""
+    action: str = Field(max_length=20)
+    location_key: str = Field(max_length=40)
+    plan_key: Optional[str] = Field(default=None, max_length=40)
+    reason: Optional[str] = Field(default=None, max_length=event_sites.REASON_MAX)
+    # Der Text an die Angemeldeten - leer heißt: der vorgeschlagene.
+    message: Optional[str] = Field(default=None, max_length=event_sites.MESSAGE_MAX)
+    # „Angemeldete informieren?“ - bei Wegfall eines Standorts oder neuer Zeit gilt immer „ja“.
+    notify: bool = False
+    dry_run: bool = False
+    # Der Stand, den die Vorschau zeigte: hat sich seither etwas geändert, gibt es 409.
+    expected_round: Optional[int] = Field(default=None, ge=0)
 
 
 class VoteIn(BaseModel):
@@ -166,3 +183,23 @@ async def admin_switch_place_plan(event_id: str, body: PlaceSwitchIn, me: dict =
                                               expected=body.expected)
     except event_place_plans.PlanError as exc:
         _raise(exc)
+
+
+# ---------------------------------------------------------------- Standorte mit Plänen (#2636)
+
+@admin_router.post("/{event_id}/sites/action")
+async def admin_site_action(event_id: str, body: SiteActionIn, me: dict = Depends(require_admin())):
+    """Plan absagen, Absage zurücknehmen, Plan festlegen, Standort absagen, Standort findet doch statt - mit Vorschau
+    (``dry_run``) und Nachricht. Antwort: der neue Ablauf (``sites``) und wer informiert wurde."""
+    db = get_db()
+    try:
+        result = await event_site_actions.run(db, await _event(event_id), body.model_dump(), me)
+    except event_sites.SiteError as exc:
+        _raise(exc)
+    if result.get("preview"):
+        return result
+    event = result.pop("event")
+    result["sites"] = event_sites.site_views(event)
+    result["site_round"] = int(event.get("site_round") or 0)
+    result["start_date"], result["end_date"], result["door_time"] = event.get("start_date"), event.get("end_date"), event.get("door_time")
+    return result

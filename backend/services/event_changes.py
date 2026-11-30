@@ -100,7 +100,7 @@ def change_starts_at(before: dict, after: dict, now) -> str | None:
 
 async def _inform(db, event: dict, users: list[dict], *, title: str, message: str, dedupe: str,
                   template: str = MESSAGE_TEMPLATE, starts_at: str | None = None, urgent: bool = True,
-                  extra: dict | None = None) -> dict:
+                  extra: dict | None = None, unique: bool = False) -> dict:
     """Benachrichtigung und Mail über die vorhandenen Wege; ein Fehler bei einer Person hält die anderen nicht auf.
     Die Absage hat ihre eigene Mail ``event_cancelled`` (#2119), die Terminänderung bleibt bei ``event_message``. Ohne ``urgent``
     (neue Abstimmung, #2612) ist es eine normale Info: Ruhezeit und Sammel-Mail gelten."""
@@ -117,7 +117,9 @@ async def _inform(db, event: dict, users: list[dict], *, title: str, message: st
                 user["id"], f"{name}: {title}", message, path, kind=MESSAGE_KIND,
                 # Absage und neuer Termin sind zeitkritisch (Fabian 26.11., A/E): nie gesammelt; der Push wartet in der Ruhezeit,
                 # außer das Event beginnt bis 2 Stunden nach dem Ende der Ruhezeit (services/quiet_hours.py).
+                # ``unique`` (#2636): der Teilindex ``user_unique_dedupe`` hält auch gleichzeitige Läufe bei einer Nachricht.
                 meta={"category": MESSAGE_CATEGORY, "event_id": event["id"], "dedupe_key": f"{dedupe}:{user['id']}",
+                      **({"unique_dedupe": True} if unique else {}),
                       **({"timely": True, "starts_at": starts_at or event.get("start_date"), "importance": "important"}
                          if urgent else {"importance": "normal"})},
             )
@@ -142,15 +144,18 @@ async def _inform(db, event: dict, users: list[dict], *, title: str, message: st
 
 async def inform_registrants(db, event: dict, *, title: str, message: str, dedupe: str,
                              statuses: tuple[str, ...] = AFFECTED_STATUSES, starts_at: str | None = None,
-                             urgent: bool = True) -> dict:
+                             urgent: bool = True, location_key: str | None = None, unique: bool = False) -> dict:
     """Eine Nachricht zum Event an alle mit einer Anmeldung in ``statuses`` - je Person genau eine je ``dedupe``.
     Für neue Abstimmungen (#2612, nur wer abstimmen darf) und den Wechsel auf einen anderen Ort-Plan (#2613, samt
-    Warteliste wie beim Verschieben). Dieselben Wege wie beim Verschieben: Postfach, Push, Mail „Nachricht zum Event“."""
-    registrations = await db.event_registrations.find(
-        {"event_id": event["id"], "status": {"$in": list(statuses)}}, {"_id": 0, "user_id": 1},
-    ).to_list(5000)
+    Warteliste wie beim Verschieben). Dieselben Wege wie beim Verschieben: Postfach, Push, Mail „Nachricht zum Event“.
+    ``location_key`` (#2636): nur, wer zu diesem Standort kommt (nicht abgewählt hat)."""
+    query = {"event_id": event["id"], "status": {"$in": list(statuses)}}
+    if location_key:
+        query["skipped_locations"] = {"$ne": location_key}
+    registrations = await db.event_registrations.find(query, {"_id": 0, "user_id": 1}).to_list(5000)
     users = await _recipients(db, [registration.get("user_id") for registration in registrations])
-    sent = await _inform(db, event, users, title=title, message=message, dedupe=dedupe, starts_at=starts_at, urgent=urgent)
+    sent = await _inform(db, event, users, title=title, message=message, dedupe=dedupe, starts_at=starts_at, urgent=urgent,
+                         unique=unique)
     return {"recipients": len(users), "notified": sent["notified"], "mails": sent["mails"]}
 
 
