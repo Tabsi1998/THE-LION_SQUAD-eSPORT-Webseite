@@ -1,5 +1,37 @@
 # Changelog
 
+## 1.106.0 (30.11.2026)
+
+### Neu
+
+* **events:** Anmeldung „komme nur zu …“ und Teilnehmerzahl je Standort (#2636)
+* **events:** Entscheidet die Abstimmung einen Plan mit neuer Zeit oder neuem Ort, erfahren es die Teilnehmer des Standorts – genau einmal (#2636)
+* **events:** Event-Seite zeigt Standorte als Ablauf, Abgesagtes durchgestrichen mit Grund (#2636)
+* **events:** Event-Zeit rückt nach, wenn ein Standort wegfällt – überall gleich (#2636)
+* **events:** Getränke der Strichliste übernehmen ihr Bild aus Dolibarr – geprüft und als eigenes Bild der Website (#2634)
+* **events:** Handy zeigt Getränke und eigene Striche mit Bild (#2634)
+* **events:** Leitung sagt Pläne oder Standorte ab und legt Pläne fest – mit Nachrichtenvorschau (#2636)
+* **events:** Maske zeigt bei nachgerückter Zeit die geplante Zeit mit Hinweis (#2636)
+* **events:** Pläne A/B/C je Standort mit eigener Uhrzeit, Abstimmung je Standort (#2636)
+* **events:** Terminal zeigt die Getränke als große Kacheln mit Bild (#2634)
+* **events:** Verwaltung und Kasse zeigen die Getränkebilder mit Hinweisen; eigene Einträge bekommen ein Bild per Upload (#2634)
+* **web:** „Über uns“ mit Vorspann und Lesebreite (#1308)
+* **web:** Datenschutz, Impressum und Nutzungsbedingungen im selben Lesetext wie die News (#1308)
+* **web:** Lesetext wie in einem Magazin – Lesebreite, Vorspann, Listen mit Strich, Zitate mit Goldstrich, Links „… →“ (#1308)
+* **web:** Link allein im Absatz auf eine fremde Seite mit „↗“ statt „→“ (#1308)
+* **web:** Zwischentitel ohne Emoji am Anfang in allen Lesetexten, Hinweis im Editor (#1308)
+
+### Fehlerbehebungen
+
+* **dolibarr:** gepackte Fehlerantwort bleibt ihr Fehler (#2634)
+* **events:** Getränke gleichzeitig ändern verliert nichts mehr – Liste bleibt an/aus, kein verwaistes Bild (#2634)
+* **web:** Bilder im Lesetext – im Satz in der Zeile, kleine Symbole in Originalgröße (#1308)
+
+### Dokumentation
+
+* **events:** Handbuch und Hilfe zu den Bildern der Getränke mit Bild-Vorgabe (#2634)
+* **events:** Handbuch und Hilfe zu Plänen je Standort, Abstimmungen in der App (#2636)
+
 ## 1.105.0 (30.11.2026)
 
 ### Neu
