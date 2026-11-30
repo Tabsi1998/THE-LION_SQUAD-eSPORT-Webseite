@@ -39,9 +39,11 @@ def today() -> str:
 async def app_refreshes(db, user_id: str, days: int, *, start: datetime | None = None, client: str = "mobile") -> None:
     """So viele Tage, an denen die App ihre Sitzung erneuert hat - je Tag eine Zeile, wie ``_store_session`` sie schreibt."""
     first = start or datetime(2026, 8, 1, 10, 0, tzinfo=timezone.utc)
+    # Ablauf in der Zukunft: Auf echtem MongoDB löscht der TTL-Index (``expires_at``) sonst die Zeilen mitten im Test.
+    expires = now_utc() + timedelta(days=90)
     await db.refresh_tokens.insert_many([
         {"id": f"rt-{user_id}-{client}-{index}", "jti": f"jti-{user_id}-{client}-{index}", "user_id": user_id, "client": client,
-         "created_at": first + timedelta(days=index), "expires_at": first + timedelta(days=index + 90), "revoked": True}
+         "created_at": first + timedelta(days=index), "expires_at": expires, "revoked": True}
         for index in range(days)
     ])
 
