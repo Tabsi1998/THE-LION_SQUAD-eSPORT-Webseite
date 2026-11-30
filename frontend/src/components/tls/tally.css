@@ -41,8 +41,8 @@
   align-items: center;
   justify-content: center;
   overflow: hidden;
-  background: radial-gradient(circle at 50% 42%, rgb(255 255 255 / 0.13), rgb(255 255 255 / 0.03) 68%);
-  border: 1px solid rgb(255 255 255 / 0.08);
+  /* Ohne eigenen Rahmen: in der Kachel wäre es sonst ein Kasten im Kasten - die Mulde trägt nur über das Licht. */
+  background: radial-gradient(circle at 50% 42%, rgb(255 255 255 / 0.14), rgb(255 255 255 / 0.04) 62%, rgb(255 255 255 / 0.02));
 }
 .tally-drink-img__pic {
   width: 100%;
