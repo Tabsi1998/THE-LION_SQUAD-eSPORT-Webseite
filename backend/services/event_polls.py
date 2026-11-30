@@ -42,13 +42,15 @@ from datetime import datetime, timedelta, timezone
 from pymongo.errors import DuplicateKeyError
 
 from models import new_id, now_utc
-from services import ballot_views
+from services import ballot_views, event_sites
+from services.event_sites import skipped_of
 from services.log_safe import log_safe
 from services.mutation_lock import MutationLockBusy
 # Zählen und Einfrieren stehen in event_poll_freeze (#2627) - hier weitergereicht, damit alle Aufrufer bleiben, wie sie sind.
 from services.event_poll_freeze import (  # noqa: F401
     ELIGIBLE_STATUSES, POLL_LOCK_WAIT, VOTER_COMPANION, VOTER_USER, VOTERS, VOTERS_WITH_COMPANIONS, Voters, _counted, _dt,
-    _freeze_locked, _lock, _row_key, _tally, active_voters, end_of, freeze_ended, freeze_sweep, has_ended, voter_key,
+    _freeze_locked, _lock, _row_key, _tally, active_voters, end_of, freeze_ended, freeze_sweep, has_ended, open_options,
+    voter_key,
 )
 
 logger = logging.getLogger("tls.events.polls")
@@ -80,7 +82,10 @@ REASON_TEXTS = {
     "companion_waitlist": "Die Anmeldung, mit der du kommst, steht auf der Warteliste – abstimmen kannst du, sobald sie nachrückt.",
     "companion_inactive": "Die Anmeldung, mit der du kommst, gilt nicht mehr – abstimmen geht darum nicht.",
     "companion_needs_account": "Zum Abstimmen melde dich an und verknüpfe deinen Link mit deinem Konto.",
+    # Standorte (#2636): über die Pläne eines Standorts stimmt nur ab, wer dort dabei ist.
+    "location_skipped": "Zu diesem Standort kommst du laut deiner Anmeldung nicht – über seine Pläne stimmen nur die ab, die dort dabei sind.",
 }
+PLAN_CANCELLED = "Dieser Plan ist abgesagt – bitte wähle einen anderen."
 
 
 class PollError(Exception):
@@ -229,29 +234,38 @@ async def viewer(db, event: dict, user: dict | None, link: dict | None = None) -
     from services.event_companions import context
 
     own = None
+    own_skipped: set[str] = set()
     if user and user.get("id"):
         registration = await db.event_registrations.find_one(
-            {"event_id": event["id"], "user_id": user["id"]}, {"_id": 0, "status": 1})
+            {"event_id": event["id"], "user_id": user["id"]}, {"_id": 0, "status": 1, "skipped_locations": 1})
         own = (registration or {}).get("status")
+        own_skipped = skipped_of(registration)
     if not link and user:
         link = await validate_access_link(db, None, "event", event["id"], user, "view")
     ctx = await context(db, link)
     companion = None
     if ctx:
+        # Eine Begleitung folgt der Standort-Auswahl ihrer Anmeldung (#2636).
         companion = {"id": ctx["companion"]["id"], "status": ctx["registration"].get("status"),
-                     "registration_id": ctx["registration"]["id"], "user_id": ctx["companion"].get("user_id")}
-    return {"user": user if user and user.get("id") else None, "own": own, "companion": companion}
+                     "registration_id": ctx["registration"]["id"], "user_id": ctx["companion"].get("user_id"),
+                     "skipped": skipped_of(ctx["registration"])}
+    return {"user": user if user and user.get("id") else None, "own": own, "companion": companion, "own_skipped": own_skipped}
 
 
 def right_for(poll: dict, who: dict) -> tuple[tuple[str, str] | None, str | None]:
     """Das eine Stimmrecht der Person bei dieser Abstimmung (Art, Kennung) - sonst der Grund."""
     own = who.get("own")
+    place = poll.get("location_key")
     if own in ELIGIBLE_STATUSES:
+        if place and place in (who.get("own_skipped") or set()):
+            return None, "location_skipped"
         return (VOTER_USER, who["user"]["id"]), None
     companion = who.get("companion")
     if companion:
         if (poll.get("voters") or VOTERS[0]) != VOTERS_WITH_COMPANIONS:
             return None, "companions_excluded"
+        if companion["status"] in ELIGIBLE_STATUSES and place and place in (companion.get("skipped") or set()):
+            return None, "location_skipped"
         if companion["status"] in ELIGIBLE_STATUSES:
             # Nur mit dem eigenen, verknüpften Konto - über den Link allein nicht (Entscheidung 29.11.2026).
             viewer_id = (who.get("user") or {}).get("id")
@@ -275,8 +289,9 @@ async def eligibility(db, event: dict, user: dict | None, poll: dict | None = No
 
 
 def _result(poll: dict, counted: list[dict] | None = None) -> dict:
-    """Das Ergebnis - nach dem Ende das eingefrorene (``final_result``), sonst der Stand der gezählten Stimmen."""
-    options = ballot_views.options_view(poll.get("options"))
+    """Das Ergebnis - nach dem Ende das eingefrorene (``final_result``), sonst der Stand der gezählten Stimmen. Ein
+    abgesagter Plan (#2636) steht nicht mehr darin."""
+    options = ballot_views.options_view(open_options(poll))
     tallied = poll.get("final_result") or _tally(poll, counted or [])
     return ballot_views.result_view(
         counts=tallied.get("counts") or {}, options=options, outcome=tallied.get("outcome") or "none",
@@ -297,13 +312,24 @@ async def _frozen(db, event: dict, poll: dict, now: datetime) -> dict:
         return poll
 
 
+def _cancelled_options(poll: dict, event: dict | None) -> list[dict]:
+    """Die Antworten abgesagter Pläne (#2636) mit Grund - die Seite zeigt sie durchgestrichen, wählbar sind sie nicht."""
+    place = event_sites.find_place(event or {}, poll.get("location_key") or "") if poll.get("location_key") else None
+    reasons = {plan["key"]: plan.get("cancel_reason") or "" for plan in event_sites.plans_of(place or {})}
+    return [{"code": str(option.get("code") or ""), "label": str(option.get("label") or ""),
+             "reason": reasons.get(option.get("code"), "")}
+            for option in poll.get("options") or [] if isinstance(option, dict) and option.get("cancelled")]
+
+
 def _base(poll: dict, now: datetime, event: dict | None = None) -> dict:
-    options = ballot_views.options_view(poll.get("options"))
+    options = ballot_views.options_view(open_options(poll))
     status = "closed" if is_closed(poll, now, event) else "open"
-    max_choices = int(poll.get("max_choices") or 1)
+    max_choices = min(int(poll.get("max_choices") or 1), max(len(options), 1))
     return {
         "id": poll["id"], "event_id": poll.get("event_id"), "question": poll.get("question") or "",
         "options": options, "max_choices": max_choices, "multiple": max_choices > 1,
+        # Abstimmung über die Pläne eines Standorts (#2636): an ihn gebunden; abgesagte Pläne stehen gesondert.
+        "location_key": poll.get("location_key"), "cancelled_options": _cancelled_options(poll, event),
         "closes_at": poll.get("closes_at"), "closed_at": poll.get("closed_at"),
         "results_visibility": poll.get("results_visibility") or "live", "voters": poll.get("voters") or "registered",
         "status": status, "status_label": STATUS_LABELS[status],
@@ -362,7 +388,10 @@ async def admin_view(db, event: dict, poll: dict, *, now: datetime, active: Vote
                  # Erinnerung vor der Frist (#2618) - nur für die Verwaltung.
                  "reminder_hours": reminder_hours(poll), "reminder_at": remind.isoformat() if remind else None,
                  "reminded_at": poll.get("reminded_at"),
-                 "place_plan_poll": bool(plan_keys and codes) and all(code in plan_keys for code in codes),
+                 "place_plan_poll": bool(plan_keys and codes) and all(code in plan_keys for code in codes)
+                 and not poll.get("location_key"),
+                 # Über die Pläne eines Standorts (#2636): das Ergebnis entscheidet ihn, wenn die Leitung nichts festlegt.
+                 "site_poll": bool(poll.get("location_key")),
                  "created_at": poll.get("created_at"), "updated_at": poll.get("updated_at")})
     return view
 
@@ -414,7 +443,7 @@ async def _notice(db, event: dict, poll: dict) -> dict | None:
         message += f" Abstimmen bis {vienna(poll['closes_at'])}."
     # Eine normale Info (Review #2612-12): nicht zeitkritisch wie eine Absage - Ruhezeit und Sammel-Mail gelten.
     return await inform_registrants(db, event, title="Neue Abstimmung", message=message, dedupe=f"event-poll:{poll['id']}",
-                                    statuses=ELIGIBLE_STATUSES, urgent=False)
+                                    statuses=ELIGIBLE_STATUSES, urgent=False, location_key=poll.get("location_key"))
 
 
 # Eine Erinnerung geht nicht an Events in diesen Ständen (wie „Neue Abstimmung“, dazu vorbei).
@@ -490,11 +519,37 @@ async def reminder_sweep(db) -> dict:
     return {"polls": polls, "notified": notified}
 
 
+def _site_options(event: dict, location_key: str, options: list[dict], previous: list[dict] | None = None) -> list[dict]:
+    """Abstimmung über die Pläne eines Standorts (#2636): jede Antwort ist ein Plan dieses Standorts (Code = Schlüssel).
+    Abgesagte Pläne kommen nicht neu dazu; eine schon gesperrte Antwort bleibt gesperrt."""
+    place = event_sites.find_place(event, location_key)
+    if not place or not event_sites.plans_of(place):
+        raise PollError(400, "Diesen Standort mit Plänen gibt es bei diesem Event nicht – bitte die Seite neu laden.")
+    if not event_sites.is_active(place):
+        raise PollError(409, f"„{event_sites.site_label(place)}“ ist abgesagt – darüber wird nicht abgestimmt.")
+    plans = {plan["key"]: plan for plan in event_sites.plans_of(place)}
+    locked = {option.get("code") for option in previous or [] if option.get("cancelled")}
+    out = []
+    for option in options:
+        plan = plans.get(option["code"])
+        if not plan:
+            raise PollError(400, f"„{option['label']}“ ist kein Plan von „{event_sites.site_label(place)}“.")
+        if not event_sites.plan_open(plan) and option["code"] not in locked:
+            raise PollError(409, f"„{option['label']}“ ist abgesagt – nur offene Pläne stehen zur Wahl.")
+        out.append({**option, **({"cancelled": True} if not event_sites.plan_open(plan) else {})})
+    return out
+
+
 async def create_poll(db, event: dict, raw: dict, me: dict, *, notify: bool = False) -> dict:
     now = now_utc()
     if await db.event_polls.count_documents({"event_id": event["id"]}) >= POLL_LIMIT:
         raise PollError(409, f"Höchstens {POLL_LIMIT} Abstimmungen je Event.")
     options = _options(raw.get("options"))
+    location_key = str(raw.get("location_key") or "").strip() or None
+    if location_key:
+        options = _site_options(event, location_key, options)
+        if await db.event_polls.find_one({"event_id": event["id"], "location_key": location_key}, {"_id": 0, "id": 1}):
+            raise PollError(409, "Über die Pläne dieses Standorts gibt es schon eine Abstimmung.")
     poll = {
         "id": new_id(), "event_id": event["id"], "question": _question(raw.get("question")), "options": options,
         "max_choices": _max_choices(raw.get("max_choices"), options),
@@ -502,6 +557,7 @@ async def create_poll(db, event: dict, raw: dict, me: dict, *, notify: bool = Fa
         "results_visibility": _results(raw.get("results_visibility")), "voters": _voters(raw.get("voters")),
         "reminder_hours": _reminder_hours(raw.get("reminder_hours")), "reminded_at": None,
         "closed_at": None, "created_by": me["id"], "created_at": now.isoformat(), "updated_at": now.isoformat(),
+        **({"location_key": location_key} if location_key else {}),
     }
     await db.event_polls.insert_one(dict(poll))
     await _audit(db, "event.poll.create", me, event,
@@ -527,6 +583,8 @@ async def update_poll(db, event: dict, poll_id: str, raw: dict, me: dict) -> dic
         most = max(most, len(row.get("choices") or []))
     if "options" in raw:
         options = _options(raw.get("options"), existing=poll.get("options"))
+        if poll.get("location_key"):
+            options = _site_options(event, poll["location_key"], options, previous=poll.get("options"))
         kept = {option["code"] for option in options}
         gone = [option["label"] for option in poll.get("options") or [] if option["code"] in voted and option["code"] not in kept]
         if gone:
@@ -612,12 +670,15 @@ async def delete_poll(db, event: dict, poll_id: str, me: dict) -> dict:
 # ---------------------------------------------------------------- Abstimmen
 
 def _choices(raw, poll: dict) -> list[str]:
-    codes = [option["code"] for option in ballot_views.options_view(poll.get("options"))]
+    codes = [option["code"] for option in ballot_views.options_view(open_options(poll))]
     chosen = [str(code) for code in raw] if isinstance(raw, list) else []
     if not chosen:
         raise PollError(400, "Bitte eine Antwort wählen.")
     if len(set(chosen)) != len(chosen):
         raise PollError(400, "Jede Antwort zählt nur einmal.")
+    # Ein abgesagter Plan (#2636) ist keine Antwort mehr - mit eigenem Satz, damit die Person weiß, warum.
+    if any(option.get("code") in chosen and option.get("cancelled") for option in poll.get("options") or [] if isinstance(option, dict)):
+        raise PollError(409, PLAN_CANCELLED)
     unknown = [code for code in chosen if code not in codes]
     if unknown:
         raise PollError(400, "Diese Antwort gibt es bei dieser Abstimmung nicht.")
@@ -676,11 +737,13 @@ async def cast(db, event: dict, poll_id: str, user: dict | None, raw_choices, li
             right, reason = right_for(poll, who)
             if not right:
                 raise PollError(403, REASON_TEXTS.get(reason or "", REASON_TEXTS["not_registered"]))
+            # Die Antworten unter der Sperre noch einmal (#2636): ein Plan, der gerade abgesagt wurde, zählt nicht mehr.
+            choices = _choices(raw_choices, poll)
             await _write_vote(db, event, poll, right, who, choices, now)
     except MutationLockBusy as exc:
         raise PollError(409, "Gerade ist viel los bei dieser Abstimmung – bitte gleich noch einmal abstimmen.") from exc
     active = await active_voters(db, event["id"])
-    return await poll_view(db, poll, user, now=now, who=who, active=active)
+    return await poll_view(db, poll, user, now=now, who=who, active=active, event=event)
 
 
 async def forget_event(db, event_id: str) -> None:

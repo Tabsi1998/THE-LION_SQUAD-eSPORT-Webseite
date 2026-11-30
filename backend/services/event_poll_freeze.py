@@ -85,11 +85,14 @@ async def _active_user_ids(db, event_id: str) -> set[str]:
 
 
 class Voters:
-    """Wer bei einem Event gerade abstimmen darf: die Konten der Angemeldeten und ihre Begleitpersonen (#2615)."""
+    """Wer bei einem Event gerade abstimmen darf: die Konten der Angemeldeten und ihre Begleitpersonen (#2615).
+    ``skipped`` (#2636): je Wähler die Standorte, die seine Anmeldung abgewählt hat - über die Pläne eines Standorts
+    stimmt nur ab, wer dort dabei ist; eine Begleitung folgt der Auswahl ihrer Anmeldung."""
 
-    def __init__(self, users: set[str], companions: dict[str, str] | None = None):
+    def __init__(self, users: set[str], companions: dict[str, str] | None = None, skipped: dict[str, set[str]] | None = None):
         self.users = users
         self.companions = companions or {}
+        self.skipped = skipped or {}
 
     def keys(self, poll: dict) -> set[str]:
         """Die Wähler, deren Stimme bei dieser Abstimmung zählt. Eine Begleitung mit Konto, die selbst angemeldet ist,
@@ -102,13 +105,32 @@ class Voters:
                 if uid and uid not in counted:
                     counted.add(uid)
                     out.add(voter_key(VOTER_COMPANION, cid))
+        place = poll.get("location_key")
+        if place:
+            out = {key for key in out if place not in self.skipped.get(key, ())}
         return out
+
+
+async def _skipped(db, event_id: str) -> dict[str, set[str]]:
+    """Wer welche Standorte abgewählt hat (#2636) - als Wähler-Schlüssel, Begleitungen mit der Auswahl ihrer Anmeldung."""
+    out: dict[str, set[str]] = {}
+    async for row in db.event_registrations.find(
+            {"event_id": event_id, "status": {"$in": list(ELIGIBLE_STATUSES)}, "skipped_locations.0": {"$exists": True}},
+            {"_id": 0, "user_id": 1, "skipped_locations": 1, "companions": 1}):
+        skipped = {str(key) for key in row.get("skipped_locations") or [] if key}
+        if row.get("user_id"):
+            out[voter_key(VOTER_USER, row["user_id"])] = skipped
+        for item in row.get("companions") or []:
+            if isinstance(item, dict) and item.get("id"):
+                out[voter_key(VOTER_COMPANION, item["id"])] = skipped
+    return out
 
 
 async def active_voters(db, event_id: str) -> Voters:
     from services.event_companions import eligible_companions
 
-    return Voters(await _active_user_ids(db, event_id), await eligible_companions(db, event_id, ELIGIBLE_STATUSES))
+    return Voters(await _active_user_ids(db, event_id), await eligible_companions(db, event_id, ELIGIBLE_STATUSES),
+                  await _skipped(db, event_id))
 
 
 # ---------------------------------------------------------------- Zählen
@@ -126,8 +148,14 @@ async def _counted(db, poll: dict, active: Voters, before: datetime | None = Non
     return rows
 
 
+def open_options(poll: dict) -> list[dict]:
+    """Die Antworten, die zur Wahl stehen - ohne die eines abgesagten Plans (#2636)."""
+    return [option for option in poll.get("options") or [] if isinstance(option, dict) and not option.get("cancelled")]
+
+
 def _tally(poll: dict, counted: list[dict]) -> dict:
-    return ballot_views.tally([row.get("choices") or [] for row in counted], ballot_views.options_view(poll.get("options")))
+    # Gewertet wird nur unter den Antworten, die zur Wahl stehen (#2636): ein abgesagter Plan gewinnt nie.
+    return ballot_views.tally([row.get("choices") or [] for row in counted], ballot_views.options_view(open_options(poll)))
 
 
 # ---------------------------------------------------------------- Einfrieren
@@ -146,8 +174,23 @@ async def _freeze_locked(db, event: dict, poll: dict, now: datetime) -> dict:
         return fresh
     counted = await _counted(db, fresh, await active_voters(db, event["id"]), before=end_of(fresh, now))
     final = {**_tally(fresh, counted), "frozen_at": now.isoformat()}
-    await db.event_polls.update_one({"id": fresh["id"], "final_result": None}, {"$set": {"final_result": final}})
-    return await db.event_polls.find_one({"id": fresh["id"]}, {"_id": 0}) or fresh
+    written = await db.event_polls.update_one({"id": fresh["id"], "final_result": None}, {"$set": {"final_result": final}})
+    after = await db.event_polls.find_one({"id": fresh["id"]}, {"_id": 0}) or fresh
+    if written.modified_count and after.get("location_key"):
+        await _decide_site(db, event["id"], after)
+    return after
+
+
+async def _decide_site(db, event_id: str, poll: dict) -> None:
+    """Abstimmung über die Pläne eines Standorts (#2636): ohne Eingriff der Leitung entscheidet sie. Ein Fehler hier hält
+    das Einfrieren nicht auf - die Leitung kann den Plan dann selbst festlegen."""
+    from services.event_sites import decide_from_poll
+
+    try:
+        await decide_from_poll(db, event_id, poll)
+    except Exception:
+        logger.warning("Event %s: Ergebnis der Abstimmung %s nicht als Plan übernommen", log_safe(event_id),
+                       log_safe(poll.get("id")), exc_info=True)
 
 
 # Was ``freeze_ended`` tut, wenn die Sperre einer Abstimmung belegt ist (#2627, Review):

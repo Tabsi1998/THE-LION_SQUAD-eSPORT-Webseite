@@ -18,7 +18,7 @@ from services import news_channels, partner_pages
 from services.notification_preferences import enqueue_newsletter_for_item
 from services.slug_utils import apply_slug_history, find_by_slug_or_history, slug_source_for_update, unique_slug
 from services import billing_orders, event_changes, event_days, event_facts, event_locations, event_minimum, event_notifications, event_play_along, event_program, event_registration, event_rewards, pricing
-from services import event_companions, event_place_plans, event_polls, event_tally
+from services import event_companions, event_place_plans, event_polls, event_sites, event_tally
 from services.billing_amounts import public_payment_state
 from services.event_public import public_competition, public_event
 from services.event_registration import RegistrationError
@@ -245,6 +245,9 @@ def _public_event_registration(registration: dict, is_staff: bool = False, with_
         # nie, wer mitkommt, nur die Zahl der Plätze.
         if event_companions.is_named(registration):
             payload["companions"] = [event_companions.staff_view(item) for item in event_companions.companions_of(registration)]
+        # „Komme nur zu …“ (#2636): die Leitung sieht, wer welchen Standort abgewählt hat.
+        if registration.get("skipped_locations"):
+            payload["skipped_locations"] = list(registration["skipped_locations"])
     return payload
 
 
@@ -590,6 +593,15 @@ async def admin_get_event(event_id: str, me: dict = Depends(require_admin())):
     event["place_plan"] = event_place_plans.plan_view(event)
     event["place_plans"] = event_place_plans.plans_view(event)
     event["place_plan_history"] = await event_place_plans.history(db, event["id"])
+    # Standorte mit Plänen (#2636): der Ablauf, wie die Seite ihn zeigt, dazu je Standort die Zahl der Teilnehmer.
+    if event_sites.stored_places(event):
+        site_polls = {row["location_key"]: row["id"] async for row in
+                      db.event_polls.find({"event_id": event["id"], "location_key": {"$ne": None}}, {"_id": 0, "id": 1, "location_key": 1})
+                      if row.get("location_key")}
+        counts = await event_sites.attendance(db, event)
+        event["sites"] = [{**view, "attendance": counts.get(view["key"]) or {"registrations": 0, "people": 0, "waitlist": 0}}
+                          for view in event_sites.site_views(event, polls=site_polls)]
+    event["site_round"] = int(event.get("site_round") or 0)
     if event.get("minimum"):
         # Mindestanzahl (#2614): der vorgeschlagene Grund für „Absagen“ - die Verwaltung kann ihn ändern.
         event["minimum"]["proposal"] = event_minimum.proposal(event["minimum"])
@@ -710,13 +722,16 @@ async def get_event(slug_or_id: str, request: Request, include_draft: bool = Fal
             await db.events.update_one({"id": event["id"]}, {"$set": {"banner_kind": kind}})
     event["banner"] = event_facts.banner_view(event)
     # Standorte (#203): immer als Liste, auch für Events, die nur die alten Felder haben.
-    event["locations"] = [event_locations.with_map(place) for place in event_locations.event_locations(event)]
-    event["map_query"] = event_locations.map_query(event_locations.primary_from_event(event) or (event["locations"][0] if event["locations"] else None))
     # Plan A/B/C (#2613): der aktive Plan mit „Plan B aktiv“ und alle Pläne; der Ort selbst steht schon in den Ortsfeldern.
     event["place_plan"] = event_place_plans.plan_view(event)
     event["place_plans"] = event_place_plans.plans_view(event)
     # Abstimmungen (#2612): wie die Person sie sehen darf - eigene Stimme, Ergebnis nach Einstellung, nie fremde Stimmen.
     event["polls"] = await event_polls.polls_for_event(db, event, user, access_link)
+    # Standorte (#203) als Ablauf (#2636): mit Zustand, Plänen, der Zeit, die gerade gilt, und der Abstimmung je Standort.
+    # Jedes bisherige Feld bleibt - auch für die Event-Seite ohne Standortliste und für ältere App-Versionen.
+    site_polls = {poll["location_key"]: poll["id"] for poll in event["polls"] if poll.get("location_key")}
+    event["locations"] = event_sites.site_views(event, polls=site_polls)
+    event["map_query"] = event_locations.map_query(event_locations.primary_from_event(event) or (event["locations"][0] if event["locations"] else None))
     # Begleitperson (#2615): wer über den persönlichen Link oder das verknüpfte Konto kommt, liest nur den eigenen Eintrag.
     companion = await event_companions.context(db, access_link)
     if companion:
@@ -836,7 +851,7 @@ async def register_for_event(event_id: str, body: EventRegistrationCreate,
         await event_registration.ensure_can_register(db, event, me, has_access=has_access, register_access=register_access)
         doc = await event_registration.register(db, event, me, companion_count=body.companion_count, note=body.note,
                                                 selected_positions=body.selected_positions, register_access=register_access, via="web",
-                                                companions=companions)
+                                                companions=companions, skipped_locations=body.skipped_locations)
     except RegistrationError as exc:
         raise HTTPException(status_code=exc.status, detail=exc.detail)
     # Wie die Event-Seite: eine Neuanmeldung nach Storno behält das Dokument - die Antwort zeigt nur, was die Person sehen darf.
@@ -930,6 +945,8 @@ def _own_registration_view(event: dict, own: dict) -> dict:
         view["companions"] = [event_companions.owner_view(item) for item in event_companions.companions_of(own)]
     view["can_cancel"] = event_registration.can_cancel(event, own)
     view["can_edit"] = event_registration.can_edit(event, own)
+    # „Komme nur zu …“ (#2636): die abgewählten Standorte - leer heißt überall dabei.
+    view["skipped_locations"] = sorted(event_sites.skipped_of(own))
     return view
 
 
@@ -1094,17 +1111,48 @@ async def _update_event_registration(db, event: dict, registration_id: str, body
     return current, updated
 
 
-def _apply_locations(target: dict, raw: dict) -> None:
-    """Standorte (#203): prüfen, ordnen, den ersten in die bisherigen Felder spiegeln."""
+def _apply_locations(target: dict, raw: dict, existing: dict | None = None) -> None:
+    """Standorte (#203): prüfen, ordnen, den ersten in die bisherigen Felder spiegeln. Pläne A/B/C je Standort (#2636):
+    prüfen und den Zustand (abgesagt, festgelegt) aus der Datenbank behalten - die Maske setzt ihn nie."""
     if "locations" not in raw:
         target.pop("locations", None)
         return
     try:
         places = event_locations.normalize_locations(raw.get("locations") or [])
+        places = event_sites.merge_on_save(places, raw.get("locations") or [], existing)
     except ValueError as exc:
         raise HTTPException(status_code=400, detail=str(exc))
+    except event_sites.SiteError as exc:
+        raise HTTPException(status_code=exc.status, detail=exc.detail)
     target["locations"] = places
     event_locations.mirror_primary(places, target)
+
+
+def _apply_site_times(target: dict, raw: dict, existing: dict | None) -> None:
+    """Standorte mit Plänen (#2636): Ort und - wenn ein Standort entfällt oder ein Plan eigene Zeiten hat - die Zeit des
+    Events aus den Standorten ableiten (``event_sites.derived_updates``, die eine Stelle dafür)."""
+    merged = {**(existing or {}), **target}
+    if existing:
+        merged = event_sites.with_new_base(existing, merged, raw)
+        if merged.get("planned_times") != existing.get("planned_times"):
+            target["planned_times"] = merged["planned_times"]
+    if event_sites.uses_sites(merged) or isinstance(merged.get("planned_times"), dict):
+        target.update(event_sites.derived_updates(merged))
+
+
+async def _refuse_removing_voted_plans(db, existing: dict, target: dict) -> None:
+    """Über die Pläne eines Standorts läuft eine Abstimmung (#2636): Solche Pläne werden abgesagt, nicht entfernt -
+    sonst zeigte eine Stimme ins Leere."""
+    if "locations" not in target:
+        return
+    gone = event_sites.removed_plan_keys(existing, target["locations"])
+    if not gone:
+        return
+    async for poll in db.event_polls.find({"event_id": existing["id"], "location_key": {"$in": list(gone)}}, {"_id": 0}):
+        codes = {option.get("code") for option in poll.get("options") or []}
+        if "*" in gone[poll["location_key"]] or codes & gone[poll["location_key"]]:
+            raise HTTPException(409, "Über diese Pläne läuft eine Abstimmung – bitte den Plan absagen statt entfernen "
+                                     "(oder zuerst die Abstimmung löschen).")
 
 
 def _apply_place_plans(target: dict, raw: dict, existing: dict | None) -> bool:
@@ -1206,7 +1254,7 @@ async def create_event(body: EventCreate, me: dict = Depends(require_admin())):
     doc["partner_ids"] = await partner_pages.clean_partner_ids(db, doc.get("partner_ids"))
     billing = await _billing_updates(body.model_dump(exclude_unset=True), None, me)
     doc["billing"] = billing if billing is not None else pricing.normalize_offer(None)
-    _apply_locations(doc, body.model_dump(exclude_unset=True))
+    _apply_locations(doc, body.model_dump(exclude_unset=True), None)
     _apply_place_plans(doc, body.model_dump(exclude_unset=True), None)
     _apply_days(doc, body.model_dump(exclude_unset=True))
     doc["bring_along"], doc["highlights"] = [], []
@@ -1219,6 +1267,7 @@ async def create_event(body: EventCreate, me: dict = Depends(require_admin())):
     for k in ("start_date", "end_date", "door_time", "registration_opens_at", "registration_closes_at"):
         if doc.get(k) and hasattr(doc[k], "isoformat"):
             doc[k] = doc[k].isoformat()
+    _apply_site_times(doc, body.model_dump(exclude_unset=True), None)
     minimum = event_minimum.normalize(doc.pop("min_registrations", None))
     if minimum:
         doc["min_registrations"] = minimum
@@ -1277,7 +1326,8 @@ async def update_event(event_id: str, body: EventUpdate, me: dict = Depends(requ
         updates["billing"] = billing
     else:
         updates.pop("billing", None)
-    _apply_locations(updates, raw)
+    _apply_locations(updates, raw, existing)
+    await _refuse_removing_voted_plans(db, existing, updates)
     writes_plans = _apply_place_plans(updates, raw, existing)
     _apply_days(updates, raw, existing)
     await _apply_facts(updates, raw, existing)
@@ -1288,6 +1338,7 @@ async def update_event(event_id: str, body: EventUpdate, me: dict = Depends(requ
     for k in ("start_date", "end_date", "door_time", "registration_opens_at", "registration_closes_at"):
         if updates.get(k) and hasattr(updates[k], "isoformat"):
             updates[k] = updates[k].isoformat()
+    _apply_site_times(updates, raw, existing)
     updates["updated_at"] = now_utc().isoformat()
     # Absagen (#2118): der Wechsel auf „abgesagt“ ist ein eigener, bedingter Schritt - von zwei gleichzeitigen Absagen
     # löst nur eine die Folgen aus. Nur sie zählt den Absage-Durchgang (``cancel_round``) weiter - daraus entsteht der
@@ -1324,7 +1375,16 @@ async def update_event(event_id: str, body: EventUpdate, me: dict = Depends(requ
     where = {"id": event_id}
     if writes_plans:
         where.update({"place_plan_round": existing.get("place_plan_round"), "active_place_plan": existing.get("active_place_plan")})
-    if (await db.events.update_one(where, {"$set": updates})).matched_count == 0 and writes_plans:
+    # Standorte mit Plänen (#2636): Wer die Standortliste schreibt, schreibt den Zustand mit, den er gelesen hat. Hat
+    # inzwischen jemand abgesagt oder festgelegt (``site_round``), gewinnt das - sonst stünde der alte Zustand wieder da.
+    writes_sites = "locations" in updates or "planned_times" in updates
+    if writes_sites:
+        where["site_round"] = existing.get("site_round")
+    change = {"$set": updates, **({"$inc": {"site_round": 1}} if writes_sites else {})}
+    if (await db.events.update_one(where, change)).matched_count == 0 and (writes_plans or writes_sites):
+        if writes_sites and not writes_plans:
+            raise HTTPException(409, "Inzwischen wurde an den Standorten etwas abgesagt oder festgelegt – bitte neu laden. "
+                                     "Deine Änderungen sind nicht gespeichert.")
         raise HTTPException(409, "Inzwischen wurde umgeschaltet – bitte neu laden. Deine Änderungen am Ort sind nicht gespeichert.")
     newly_cancelled = cancelling and (await db.events.update_one(
         {"id": event_id, "status": {"$ne": "cancelled"}},

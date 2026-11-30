@@ -17,6 +17,8 @@ INTERNAL_EVENT_FIELDS = frozenset({
     "slug_history", "cancel_round",
     # Plan A/B/C (#2613): der Zähler der Umschaltungen dient nur dem Server (Nachricht je Umschaltung, Gleichzeitigkeit).
     "place_plan_round", "place_plan_used_keys",
+    # Standorte mit Plänen (#2636): Zähler der Zustandsänderungen und die geplante Zeit, solange abgeleitet ist.
+    "site_round", "planned_times",
     # Mindestanzahl (#2614): wann die Turnierleitung den Hinweis „zu wenige“ bekam.
     "min_registrations_notice",
 })
