@@ -4,10 +4,12 @@ import { api, errorMessage } from "../lib/api";
 import { idSegment } from "../lib/apiIds";
 import { companionRows, companionRowsError, companionsChanged, companionsPayload, type CompanionPayload, type CompanionRow } from "../lib/eventCompanions";
 import { formatCents, quoteTotal } from "../lib/eventPrice";
+import { skippedChanged } from "../lib/eventSites";
 import type { ClubEvent, EventRegistration } from "../types";
 import { colors, radius, roles } from "../theme";
 import { Button } from "./Button";
 import { EventCompanionsField } from "./EventCompanionsField";
+import { EventSiteChoice } from "./EventSiteChoice";
 import { FadeIn } from "./FadeIn";
 import { FormInput } from "./FormInput";
 import { Body, Muted } from "./Text";
@@ -20,16 +22,18 @@ import { Body, Muted } from "./Text";
 /** So lange steht „Anmeldung geändert.“ da. */
 export const SAVED_MS = 5000;
 
-type Changes = { note?: string; companion_count?: number; companions?: CompanionPayload[] };
+type Changes = { note?: string; companion_count?: number; companions?: CompanionPayload[]; skipped_locations?: string[] };
 
 export function EventRegistrationEdit({ event, own, onSaved }: {
-  event: Pick<ClubEvent, "id" | "allow_companions" | "max_companions_per_registration" | "offer">;
+  event: Pick<ClubEvent, "id" | "allow_companions" | "max_companions_per_registration" | "offer" | "locations">;
   own: EventRegistration;
   onSaved?: () => Promise<unknown> | void;
 }) {
   const [open, setOpen] = useState(false);
   const [rows, setRows] = useState<CompanionRow[]>(() => companionRows(own));
   const [note, setNote] = useState(own?.note || "");
+  // „Komme nur zu …“ (#2636): die abgewählten Standorte.
+  const [skipped, setSkipped] = useState<string[]>(() => own?.skipped_locations || []);
   const [error, setError] = useState("");
   const [saved, setSaved] = useState("");
   const [busy, setBusy] = useState(false);
@@ -54,6 +58,7 @@ export function EventRegistrationEdit({ event, own, onSaved }: {
   const start = () => {
     setRows(companionRows(own));
     setNote(own.note || "");
+    setSkipped(own.skipped_locations || []);
     setError("");
     setSaved("");
     setOpen(true);
@@ -64,6 +69,7 @@ export function EventRegistrationEdit({ event, own, onSaved }: {
     setError("");
     const changes: Changes = {};
     if ((note.trim() || null) !== (own.note || null)) changes.note = note.trim();
+    if (skippedChanged(skipped, own.skipped_locations)) changes.skipped_locations = skipped;
     const legacyCount = !Array.isArray(own.companions) && rows.every((row) => !String(row.name || "").trim());
     if (maxCompanions && touched && legacyCount) {
       // Ältere Anmeldung ohne Namen: nur die Zahl, wie bisher.
@@ -107,6 +113,7 @@ export function EventRegistrationEdit({ event, own, onSaved }: {
     <FadeIn>
       <View style={styles.form} testID="event-edit-form">
         <Muted style={styles.label}>Anmeldung ändern</Muted>
+        <EventSiteChoice sites={event.locations} skipped={skipped} disabled={busy} testID="event-edit-sites" onChange={(next) => { setSkipped(next); setError(""); }} />
         {maxCompanions > 0 ? (
           <EventCompanionsField rows={rows} max={maxCompanions} disabled={busy} testID="event-edit-companions" onChange={(next) => { setRows(next); setError(""); }} />
         ) : null}

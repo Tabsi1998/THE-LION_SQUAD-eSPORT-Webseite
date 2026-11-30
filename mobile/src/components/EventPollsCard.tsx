@@ -5,7 +5,7 @@ import Animated, { Easing, useAnimatedStyle, useSharedValue, withDelay, withTimi
 import { api, errorMessage } from "../lib/api";
 import { idSegment } from "../lib/apiIds";
 import {
-  chosenOf, normalizePoll, normalizePollList, pollChip, pollDeadlineText, pollHiddenText, pollNeedsSignIn, pollRuleText, pollsIntro,
+  cancelledOptionText, chosenOf, normalizePoll, normalizePollList, pollChip, pollDeadlineText, pollHiddenText, pollNeedsSignIn, pollRuleText, pollsIntro,
   sameChoices, sharePercent, toggleChoice, type EventPoll, type PollResult,
 } from "../lib/eventPolls";
 import { colors, micro, motion, radius, roles } from "../theme";
@@ -35,17 +35,19 @@ type Props = {
 // Die Art des Schilds wie im Web (StatusChip): offen („soon“) ruhig weiß, abgestimmt („joined“) Cyan, beendet („done“) grau.
 const POLL_CHIP_TONES = { soon: "neutral", joined: "cyan", done: "default" } as const;
 
-/** Die Abstimmungen eines Events - nichts, wenn es keine gibt. */
-export function EventPollsCard({ eventId, polls: raw, signedIn, onSignIn, access = "" }: Props) {
+/**
+ * Der Stand der Abstimmungen eines Events: aus der Event-Antwort, nach einer Stimme ersetzt, nach einem 409 neu geholt.
+ * Auch der Ablauf mit den Standorten (#2636, EventSitesCard) nimmt ihn - dort stehen die Abstimmungen über die Pläne.
+ */
+export function useEventPolls(raw: unknown, eventId: string, access = "") {
   const [polls, setPolls] = useState<EventPoll[]>(() => normalizePollList(raw));
   useEffect(() => { setPolls(normalizePollList(raw)); }, [raw]);
-  if (!polls.length) return null;
   const replace = (fresh: unknown) => {
     const next = normalizePoll(fresh);
     if (next) setPolls((current) => current.map((poll) => (poll.id === next.id ? next : poll)));
   };
-  // Ist die Abstimmung inzwischen zu (409: Frist vorbei, Event abgesagt), einmal den Stand des Servers holen - dann
-  // verschwinden die Antwortknöpfe, und das Ergebnis steht da, wie es eingestellt ist.
+  // Ist die Abstimmung inzwischen zu (409: Frist vorbei, Event abgesagt, Plan abgesagt), einmal den Stand des Servers
+  // holen - dann verschwinden die Antwortknöpfe, und das Ergebnis steht da, wie es eingestellt ist.
   const refresh = async () => {
     try {
       const path = `/events/${idSegment(eventId)}/polls`;
@@ -55,6 +57,14 @@ export function EventPollsCard({ eventId, polls: raw, signedIn, onSignIn, access
       // Bleibt der alte Stand, steht wenigstens der Satz des Servers da.
     }
   };
+  return { polls, replace, refresh };
+}
+
+/** Die Abstimmungen eines Events - nichts, wenn es keine gibt. `exclude` nimmt die heraus, die beim Standort stehen (#2636). */
+export function EventPollsCard({ eventId, polls: raw, signedIn, onSignIn, access = "", exclude }: Props & { exclude?: (poll: EventPoll) => boolean }) {
+  const { polls: all, replace, refresh } = useEventPolls(raw, eventId, access);
+  const polls = exclude ? all.filter((poll) => !exclude(poll)) : all;
+  if (!polls.length) return null;
   const now = new Date();
   return (
     <Card style={styles.card} testID="event-polls">
@@ -72,9 +82,10 @@ export function EventPollsCard({ eventId, polls: raw, signedIn, onSignIn, access
   );
 }
 
-function PollItem({ poll, eventId, now, signedIn, onSignIn, onSaved, onClosed, access }: {
+/** Eine Abstimmung - `compact` beim Standort im Ablauf (#2636): ohne eigenen Kasten, mit Strich darüber. */
+export function PollItem({ poll, eventId, now, signedIn, onSignIn, onSaved, onClosed, access, compact = false }: {
   poll: EventPoll; eventId: string; now: Date; signedIn: boolean; onSignIn: () => void; onSaved: (fresh: unknown) => void;
-  onClosed: () => Promise<void>; access: string;
+  onClosed: () => Promise<void>; access: string; compact?: boolean;
 }) {
   const own = chosenOf(poll);
   const [chosen, setChosen] = useState<string[]>(own);
@@ -110,7 +121,7 @@ function PollItem({ poll, eventId, now, signedIn, onSignIn, onSaved, onClosed, a
   };
 
   return (
-    <View style={styles.poll} testID={`event-poll-${poll.id}`}>
+    <View style={compact ? styles.pollCompact : styles.poll} testID={`event-poll-${poll.id}`}>
       <View style={styles.pollHead}>
         <View style={styles.flex}>
           <Body style={styles.question}>{poll.question}</Body>
@@ -181,6 +192,17 @@ function PollItem({ poll, eventId, now, signedIn, onSignIn, onSaved, onClosed, a
         </View>
       ) : null}
 
+      {/* Abgesagte Pläne (#2636): durchgestrichen mit Grund - wählbar sind sie nicht mehr. */}
+      {poll.cancelled_options?.length ? (
+        <View style={styles.cancelledList} testID={`event-poll-${poll.id}-cancelled`}>
+          {poll.cancelled_options.map((option) => (
+            <Muted key={option.code} accessibilityLabel={`${option.label}${cancelledOptionText(option)}`}>
+              <Muted style={styles.struck}>{option.label}</Muted>{cancelledOptionText(option)}
+            </Muted>
+          ))}
+        </View>
+      ) : null}
+
       {message ? (
         <Muted style={message.ok ? styles.ok : styles.warn} accessibilityLiveRegion="polite" testID={`event-poll-${poll.id}-message`}>{message.text}</Muted>
       ) : null}
@@ -247,6 +269,9 @@ const styles = StyleSheet.create({
   titleRow: { alignItems: "center", flexDirection: "row", gap: 8 },
   list: { gap: 12 },
   poll: { backgroundColor: "rgba(255,255,255,0.03)", borderColor: colors.border, borderRadius: radius.lg, borderWidth: 1, gap: 12, padding: 14 },
+  pollCompact: { borderTopColor: colors.border, borderTopWidth: 1, gap: 12, paddingTop: 12 },
+  cancelledList: { gap: 4 },
+  struck: { textDecorationLine: "line-through" },
   pollHead: { alignItems: "flex-start", flexDirection: "row", gap: 10 },
   flex: { flex: 1, gap: 2, minWidth: 0 },
   question: { fontSize: 16, fontWeight: "900" },
