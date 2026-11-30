@@ -109,7 +109,8 @@ test("Zurückgenommene Striche stehen je Person; die Auswahl aus Dolibarr lässt
   respond();
   render(<EventTallyPanel eventId="e1" />);
   expect(await screen.findByTestId("tally-admin-guest-user:u1")).toHaveTextContent("1 zurückgenommen");
-  expect(screen.getByTestId("tally-admin-product-source")).toHaveTextContent("Alle verkäuflichen Waren");
+  // Die Produkte kommen in einem zweiten Abruf nach der Strichliste - darauf warten, nicht sofort abfragen.
+  expect(await screen.findByTestId("tally-admin-product-source")).toHaveTextContent("Alle verkäuflichen Waren");
   fireEvent.change(screen.getByTestId("tally-admin-product-search"), { target: { value: "spri" } });
   expect([...screen.getByTestId("tally-admin-product").options].map((option) => option.textContent)).toEqual(["– Produkt wählen –", "Spritzer · 2,50 €"]);
   fireEvent.change(screen.getByTestId("tally-admin-product-search"), { target: { value: "cola" } });
