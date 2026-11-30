@@ -52,6 +52,20 @@ untere Leiste). Der Test dafür steht in `frontend/e2e/mein-bereich.spec.js`.
 
 Die Zahl steht zusätzlich an der Gruppe in der Seitenleiste („1 offen“). Ist nichts offen, steht „Alles erledigt“.
 
+### Rechnungen: bezahlen oder überweisen
+
+Offene Rechnungen stehen oben, darunter das Archiv. **Ansehen** öffnet das PDF, **Bezahlen** die Zahlungsseite des
+Vereins. Seit #1244 trägt jede offene Rechnung auch die Angaben für eine Überweisung:
+
+- **Kopieren** je Zeile: Empfänger, IBAN, BIC, Betrag und Zahlungsreferenz (die Rechnungsnummer). Kopiert wird ohne
+  Leerzeichen; der Knopf zeigt kurz „Kopiert“.
+- **Zahlungs-QR-Code:** in der Banking-App „Zahlen mit Code“ wählen und scannen – Empfänger, IBAN, Betrag und Referenz
+  sind ausgefüllt. Am Handy klappt der Code mit **QR-Code für ein zweites Gerät** auf (zum Scannen mit einem anderen
+  Gerät); am Tablet und PC steht er neben der Rechnung.
+
+Fehlt beides, hat der Verein den Code ausgeschaltet oder das Vereinskonto ist gerade nicht lesbar – dann gilt
+„Bezahlen“ oder die Bankverbindung auf dem PDF. Einstellung und Gründe: [Abrechnung](../ABRECHNUNG.md#zahlungs-qr-code-bei-rechnungen-1244).
+
 ### Begriffe
 
 - **Konto löschen** heißt überall so (vorher „Konto anonymisieren“). Was passiert, steht auf der Karte: persönliche
@@ -96,6 +110,7 @@ alten Adressen weiter. Umgestellt wird zusammen mit der App (Mein Bereich in der
 | „Verein“ fehlt in der Seitenleiste | Das Konto ist kein Vereinsmitglied (oder noch nicht zugeordnet). | Unter Mitgliedschaft steht der Weg zum Antrag; die Zuordnung macht der Vorstand. |
 | Ein alter Link landet in der Übersicht | Die Adresse ist unbekannt (Tippfehler). | Gruppe in der Seitenleiste wählen; fehlt eine Weiterleitung, im Issue melden. |
 | „Zu tun“ zeigt nichts, obwohl eine Rechnung offen ist | Die Mitgliederverwaltung antwortet gerade nicht. | Rechnungen & Unterlagen zeigt den letzten Stand mit Hinweis; später neu laden. |
+| Bei einer offenen Rechnung fehlen QR-Code und „Kopieren“ | Der Verein hat den Zahlungs-QR-Code aus, das Konto ist nicht lesbar oder die Mitgliederverwaltung antwortet gerade nicht. | „Bezahlen“ oder die Bankverbindung auf dem PDF nutzen; der Kassier sieht den Grund unter Finanzübersicht → Rechnungsangaben. |
 
 ## Häufige Fragen
 

@@ -127,6 +127,40 @@ der Leitung eingetragen), entsteht dabei keine Rechnung.
 enthält, setzt ihr im Abschnitt „Startgeld“ den Haken „Im Eventbeitrag enthalten“ – dann zeigt
 das Turnier kein Startgeld und es entsteht keine zweite Rechnung.
 
+## Zahlungs-QR-Code bei Rechnungen (#1244)
+
+**Offene Rechnungen lassen sich per Banking-App überweisen.** In Mein Bereich → Rechnungen & Unterlagen zeigt jede
+eigene, offene Rechnung neben „Bezahlen“ die Angaben für eine Überweisung – Empfänger, IBAN, BIC, offener Betrag,
+Rechnungsnummer als Zahlungsreferenz –, je Zeile mit **Kopieren**, und einen **Zahlungs-QR-Code** nach dem
+europäischen Standard (EPC-QR, „GiroCode“). Den lesen die österreichischen Banking-Apps unter „Zahlen mit Code“; alles
+ist dann ausgefüllt. Am Handy stehen zuerst die Kopier-Zeilen (am selben Gerät lässt sich der Code nicht scannen), der
+Code klappt zum Scannen mit einem zweiten Gerät auf; ab Tablet steht er neben der Rechnung.
+
+- **Einstellung:** Admin → Finanzübersicht → Rechnungsangaben → „Zahlungs-QR-Code bei Rechnungen“, gleich unter dem
+  Bankkonto. Vorgabe **an**; der Schalter speichert sofort. Darunter steht, ob der Code gerade erscheint – mit
+  Kontoinhaber, gekürzter IBAN und BIC – oder warum nicht.
+- **Woher die Angaben kommen:** Kontoinhaber, IBAN und BIC liest die Website aus dem gewählten Bankkonto in Dolibarr
+  (nur lesen, nie schreiben; Recht „Bankkonten einsehen“ im Modul Banken/Kassen). Offener Betrag und Rechnungsnummer
+  kommen vom Beleg. Den Code baut der Browser; die Website speichert die Bankdaten nicht – sie liegen höchstens zehn
+  Minuten im Speicher des Servers und stehen in keinem Log.
+- **Wann es keinen Code gibt** (nur „Bezahlen“): Schalter aus, kein Bankkonto gewählt, Recht „Bankkonten einsehen“
+  fehlt, beim Konto fehlt IBAN oder Kontoinhaber, die IBAN ist falsch, das Konto ist geschlossen oder führt nicht Euro,
+  Dolibarr antwortet nicht. Dazu nur für offene Belege in Euro mit einem Rest ab 0,01 € – nie für Gutschriften oder
+  bezahlte Belege.
+- **Was im Code steht:** Version 002, Zeichensatz UTF-8, SEPA-Überweisung (SCT), BIC, Empfänger (höchstens 70 Zeichen),
+  IBAN, Betrag (`EUR36.00`) und die Rechnungsnummer als Verwendungszweck. Der Kassier erkennt die Zahlung in Dolibarr
+  so an der Nummer.
+- **Für die App:** Die Antwort von `GET /api/account/invoices` trägt je offenem Beleg `transfer` (`name`, `iban`, `bic`,
+  `amount`, `currency`, `reference`) und oben `payment_qr` (an/aus). Die LionsAPP zeigt die Kopier-Zeilen in einem
+  späteren Paket aus derselben Antwort.
+
+| Stand bei „Zahlungs-QR-Code“ | Was tun |
+| --- | --- |
+| „Kein Bankkonto gewählt“ | Oben unter **Bankkonto** das Vereinskonto wählen und speichern. |
+| „Recht „Bankkonten einsehen“ fehlt“ | Dolibarr → Benutzer & Gruppen → Website-Benutzer → Rechte → Banken/Kassen → „Bankkonten einsehen“ anhaken, Seite neu laden. |
+| „keine IBAN“ / „Kontoinhaber fehlt“ / „IBAN falsch“ | In Dolibarr unter Bank/Kasse → Konto → Ändern eintragen bzw. korrigieren, Seite neu laden. |
+| „Konto geschlossen“ / „nicht Euro“ | Oben ein offenes Euro-Konto wählen. |
+
 ## Das PDF zum Beleg (#840)
 
 **Jeder freigegebene Beleg hat sofort sein PDF.** Dolibarrs Oberfläche erzeugt das PDF beim
