@@ -284,7 +284,8 @@ function MarkRow({ mark, first, now, glow, busy, disabled, onRevoke }: {
   const when = formatWhen(mark.created_at, { now: now || new Date() });
   return (
     <View style={[styles.mark, !first && styles.markBorder]} testID={`event-tally-mark-${mark.id}`}>
-      <Glow trigger={glow} tone="ok" peak={0.16} radius={0} />
+      {/* Die neue Zeile kommt mit dem Strich erst ins Bild - `active`, damit sie schon beim ersten Zeichnen aufleuchtet. */}
+      <Glow trigger={glow} active={glow !== undefined} tone="ok" peak={0.16} radius={0} testID={glow !== undefined ? `event-tally-mark-glow-${mark.id}` : undefined} />
       <DrinkImage uri={mark.drink_image_url} size={28} />
       <View style={styles.flex}>
         <Body style={styles.markText}>{mark.drink_name} · {euro(mark.price_cents)}</Body>

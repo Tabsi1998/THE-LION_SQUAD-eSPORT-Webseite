@@ -71,6 +71,8 @@ test("Getränk tippen: Strich mit Kennung, neue Summe, Bestätigung und ein leic
   expect(screen.getByTestId("event-tally-sumline")).toHaveTextContent("1 Strich · 2,50 €");
   expect(screen.getByTestId("event-tally-pay")).toHaveTextContent(/^offen$/i);
   expect(screen.getByTestId("event-tally-mark-m9")).toBeTruthy();
+  // Die neue Zeile leuchtet auf (Glow mit `active`), die anderen nicht.
+  expect(screen.getByTestId("event-tally-mark-glow-m9")).toBeTruthy();
   expect(Haptics.impactAsync).toHaveBeenCalledTimes(1);
 });
 
