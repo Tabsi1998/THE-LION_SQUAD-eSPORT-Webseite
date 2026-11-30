@@ -1,5 +1,33 @@
 # Changelog
 
+## [1.104.0](https://github.com/Tabsi1998/THE-LION_SQUAD-eSPORT-Webseite/compare/v1.103.0...v1.104.0) (2026-11-30)
+
+
+### Neu
+
+* **events:** Erinnerung vor Fristende einer Abstimmung, je Abstimmung einstellbar ([#2618](https://github.com/Tabsi1998/THE-LION_SQUAD-eSPORT-Webseite/issues/2618)) ([47820a1](https://github.com/Tabsi1998/THE-LION_SQUAD-eSPORT-Webseite/commit/47820a1f20f43bcf7237130f32a4d6d4c031ff3e))
+* **web:** Chat am Handy als Vollbild – ohne Kopfleiste, Fußzeile und untere Leiste, Eingabe direkt über der Tastatur ([#1243](https://github.com/Tabsi1998/THE-LION_SQUAD-eSPORT-Webseite/issues/1243)) ([4cd8b09](https://github.com/Tabsi1998/THE-LION_SQUAD-eSPORT-Webseite/commit/4cd8b093ed71ab3c7e6f588870b8560024edb63f))
+* **web:** Melden und Blockieren im Chat über das Menü mit drei Punkten, Chat-Kopf mit Profilbild ([#1243](https://github.com/Tabsi1998/THE-LION_SQUAD-eSPORT-Webseite/issues/1243)) ([4cd8b09](https://github.com/Tabsi1998/THE-LION_SQUAD-eSPORT-Webseite/commit/4cd8b093ed71ab3c7e6f588870b8560024edb63f))
+
+
+### Fehlerbehebungen
+
+* **admin:** Zeigt die Getränke-Auswahl alle Waren, nennt die Verwaltung den Grund (keine Kategorie oder fehlendes Recht) ([#2616](https://github.com/Tabsi1998/THE-LION_SQUAD-eSPORT-Webseite/issues/2616)) ([a464f9c](https://github.com/Tabsi1998/THE-LION_SQUAD-eSPORT-Webseite/commit/a464f9c937d1b573b361f74ec6850f4e202e79e2))
+* **events:** Absage antwortet mit 409, solange eine abgelaufene Abstimmung gesperrt ist – keine Stimme geht verloren ([#2627](https://github.com/Tabsi1998/THE-LION_SQUAD-eSPORT-Webseite/issues/2627)) ([47820a1](https://github.com/Tabsi1998/THE-LION_SQUAD-eSPORT-Webseite/commit/47820a1f20f43bcf7237130f32a4d6d4c031ff3e))
+* **events:** Abstimmung auch beim Lösen der Verknüpfung und bei der Kontolöschung einfrieren ([#2627](https://github.com/Tabsi1998/THE-LION_SQUAD-eSPORT-Webseite/issues/2627)) ([47820a1](https://github.com/Tabsi1998/THE-LION_SQUAD-eSPORT-Webseite/commit/47820a1f20f43bcf7237130f32a4d6d4c031ff3e))
+* **events:** Abstimmung vor Statuswechsel, Absage und Entfernen einer Begleitung einfrieren ([#2627](https://github.com/Tabsi1998/THE-LION_SQUAD-eSPORT-Webseite/issues/2627)) ([47820a1](https://github.com/Tabsi1998/THE-LION_SQUAD-eSPORT-Webseite/commit/47820a1f20f43bcf7237130f32a4d6d4c031ff3e))
+* **events:** Erinnerung genau einmal auch bei parallelen Läufen, Fehlschläge werden nachgeholt ([#2618](https://github.com/Tabsi1998/THE-LION_SQUAD-eSPORT-Webseite/issues/2618)) ([47820a1](https://github.com/Tabsi1998/THE-LION_SQUAD-eSPORT-Webseite/commit/47820a1f20f43bcf7237130f32a4d6d4c031ff3e))
+* **events:** Erinnerung lässt sich nach dem Versand nicht mehr ändern; leerer Wert ändert nichts ([#2618](https://github.com/Tabsi1998/THE-LION_SQUAD-eSPORT-Webseite/issues/2618)) ([47820a1](https://github.com/Tabsi1998/THE-LION_SQUAD-eSPORT-Webseite/commit/47820a1f20f43bcf7237130f32a4d6d4c031ff3e))
+* **events:** Hinweis „Wer stimmt ab“ nennt nur das verknüpfte Konto ([47820a1](https://github.com/Tabsi1998/THE-LION_SQUAD-eSPORT-Webseite/commit/47820a1f20f43bcf7237130f32a4d6d4c031ff3e))
+* **events:** Ruhezeit bis nach der Frist – Erinnerung nur in der Glocke, kein verspäteter Push ([#2618](https://github.com/Tabsi1998/THE-LION_SQUAD-eSPORT-Webseite/issues/2618)) ([47820a1](https://github.com/Tabsi1998/THE-LION_SQUAD-eSPORT-Webseite/commit/47820a1f20f43bcf7237130f32a4d6d4c031ff3e))
+* **events:** Strichliste findet die Dolibarr-Kategorie „Getränke“ auch in HTML-Schreibweise und als Unterkategorie ([#2616](https://github.com/Tabsi1998/THE-LION_SQUAD-eSPORT-Webseite/issues/2616)) ([a464f9c](https://github.com/Tabsi1998/THE-LION_SQUAD-eSPORT-Webseite/commit/a464f9c937d1b573b361f74ec6850f4e202e79e2))
+* **web:** Sticker-Suche am Handy mit 16 px Schrift – kein Hineinzoomen unter iOS ([#1243](https://github.com/Tabsi1998/THE-LION_SQUAD-eSPORT-Webseite/issues/1243)) ([4cd8b09](https://github.com/Tabsi1998/THE-LION_SQUAD-eSPORT-Webseite/commit/4cd8b093ed71ab3c7e6f588870b8560024edb63f))
+
+
+### Dokumentation
+
+* **events:** Handbuch und Hilfe zur Erinnerung vor Fristende ([#2618](https://github.com/Tabsi1998/THE-LION_SQUAD-eSPORT-Webseite/issues/2618)) ([47820a1](https://github.com/Tabsi1998/THE-LION_SQUAD-eSPORT-Webseite/commit/47820a1f20f43bcf7237130f32a4d6d4c031ff3e))
+
 ## 1.103.0 (30.11.2026)
 
 ### Neu
