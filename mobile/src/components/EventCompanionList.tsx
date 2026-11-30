@@ -1,10 +1,11 @@
 import { Ionicons } from "@expo/vector-icons";
 import * as Clipboard from "expo-clipboard";
 import React, { useState } from "react";
-import { Alert, Share, StyleSheet, View } from "react-native";
+import { Alert, Platform, Share, StyleSheet, View } from "react-native";
 import { api, errorMessage } from "../lib/api";
 import { idSegment } from "../lib/apiIds";
 import { companionStateText } from "../lib/eventCompanions";
+import { WEB_BASE_URL } from "../lib/siteUrls";
 import type { EventCompanion, EventRegistration } from "../types";
 import { colors, radius, roles } from "../theme";
 import { Button } from "./Button";
@@ -15,6 +16,15 @@ import { Body, Muted } from "./Text";
 // Stand (Link, Mail, Konto) und der persönliche Link. Der Link steht nur einmal da - der Server speichert nur seinen
 // Prüfwert; ein neuer ersetzt den alten. Eine Mail an die Begleitung geht nur über „Per Mail schicken“, nie von selbst.
 // Hat ein Konto den Link verknüpft, lässt sich das lösen. In der App kommt zum Kopieren das Teilen des Handys dazu.
+
+/** Der Link zum Weitergeben - immer ganz: schickt der Server nur den Pfad, kommt die Adresse der Website davor. */
+export function absoluteLink(data?: { absolute_url?: string | null; url?: string | null } | null): string {
+  const full = String(data?.absolute_url || "").trim();
+  if (full) return full;
+  const path = String(data?.url || "").trim();
+  if (!path) return "";
+  return /^https?:\/\//i.test(path) ? path : `${WEB_BASE_URL}${path.startsWith("/") ? "" : "/"}${path}`;
+}
 
 type Confirm = { title: string; description: string; confirmLabel: string; danger?: boolean };
 
@@ -57,7 +67,7 @@ function CompanionRow({ eventId, companion, onChanged }: { eventId: string; comp
     setBusy(true);
     try {
       const { data } = await api.post<{ absolute_url?: string; url?: string }>(`${base()}/link`, { send_mail: sendMail, ...(unlinkAccount ? { unlink_account: true } : {}) });
-      setLink(data?.absolute_url || data?.url || "");
+      setLink(absoluteLink(data));
       setNotice(sendMail ? `Der Link ist per Mail an ${companion.name} unterwegs.` : "Der Link ist bereit – kopiere ihn und gib ihn weiter.");
       await onChanged?.();
     } catch (err) {
@@ -101,7 +111,8 @@ function CompanionRow({ eventId, companion, onChanged }: { eventId: string; comp
 
   const share = async () => {
     try {
-      await Share.share({ message: link, url: link });
+      // iOS hängt `url` selbst an - mit `message` stünde der Link doppelt da; Android kennt nur `message`.
+      await Share.share(Platform.OS === "ios" ? { url: link } : { message: link });
     } catch {
       // Abbrechen ist kein Fehler.
     }

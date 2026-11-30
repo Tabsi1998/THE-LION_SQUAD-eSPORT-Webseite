@@ -42,6 +42,7 @@ export function EventCompanionsField({ rows, onChange, max = 0, disabled = false
                 testID={`${testID}-remove-${index}`}
               />
             </View>
+            {/* Der Name ist Pflicht (wie `aria-required` im Web): der Bildschirmleser sagt es mit. */}
             <FormInput
               label="Name"
               value={row.name}
@@ -51,7 +52,8 @@ export function EventCompanionsField({ rows, onChange, max = 0, disabled = false
               autoComplete="off"
               autoCapitalize="words"
               autoCorrect={false}
-              accessibilityLabel={`Begleitperson ${index + 1}: Name`}
+              accessibilityLabel={`Begleitperson ${index + 1}: Name, Pflichtfeld`}
+              accessibilityHint="Bitte den Namen der Begleitperson eintragen."
               testID={`${testID}-name-${index}`}
             />
             <FormInput

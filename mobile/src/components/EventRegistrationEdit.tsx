@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import { StyleSheet, View } from "react-native";
 import { api, errorMessage } from "../lib/api";
 import { idSegment } from "../lib/apiIds";
@@ -17,6 +17,9 @@ import { Body, Muted } from "./Text";
 // nach dem Check-in), und prüft Plätze und Rechnung selbst. Eine Anmeldung aus der Zeit davor (nur eine Zahl) bekommt so
 // viele leere Zeilen - erst mit Namen wird daraus eine Liste.
 
+/** So lange steht „Anmeldung geändert.“ da. */
+export const SAVED_MS = 5000;
+
 type Changes = { note?: string; companion_count?: number; companions?: CompanionPayload[] };
 
 export function EventRegistrationEdit({ event, own, onSaved }: {
@@ -30,6 +33,12 @@ export function EventRegistrationEdit({ event, own, onSaved }: {
   const [error, setError] = useState("");
   const [saved, setSaved] = useState("");
   const [busy, setBusy] = useState(false);
+  // „Anmeldung geändert.“ steht nur kurz da - und verschwindet sofort, sobald man wieder ändert.
+  useEffect(() => {
+    if (!saved) return undefined;
+    const timer = setTimeout(() => setSaved(""), SAVED_MS);
+    return () => clearTimeout(timer);
+  }, [saved]);
   const maxCompanions = event.allow_companions ? Number(event.max_companions_per_registration || 0) : 0;
   const touched = companionsChanged(rows, own);
   // Neue Summe vor dem Speichern: nur, wenn es schon einen Preis gibt - ohne ihn rechnet die Turnierleitung.
