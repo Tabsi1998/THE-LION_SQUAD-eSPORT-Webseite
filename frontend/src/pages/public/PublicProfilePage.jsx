@@ -333,6 +333,10 @@ function AsOthersSwitch({ on, onChange }) {
 }
 
 /** Reiter aus der Adresse - auch die alten Namen von /profile (#1149, #1150). */
+// Raster mit zwei Spalten (#1314, Review K7): bei ungerader Kachelzahl nimmt die letzte die ganze Zeile. Ab der Breite
+// mit mehr Spalten setzt die Stelle `…:[&>*:last-child:nth-child(odd)]:col-span-1` zurück.
+const LAST_ODD_WIDE = "[&>*:last-child:nth-child(odd)]:col-span-2";
+
 const TAB_ALIASES = { achievements: "badges", erfolge: "badges", badges: "badges", awards: "awards", trophaeen: "awards", trophies: "awards", honours: "honours", references: "references", teams: "teams", overview: "overview" };
 
 export default function PublicProfilePage() {
@@ -701,8 +705,9 @@ export default function PublicProfilePage() {
           {headerStats.length > 0 ? (
             // Kennzahlen im Kopf (#1969): die Kacheln steigen gestaffelt auf, die Zahlen zählen hoch.
             // Unter 420 px zwei Spalten (#1314): „Turniere“ braucht neben dem Symbol 70 px - in einem Drittel bleiben bei
-            // 390 px genau 70, bei 420 px 80. So reißt das Wort auch mit breiterer Ersatzschrift nicht.
-            <StaggerIn className="mt-6 pb-6 grid grid-cols-2 min-[420px]:grid-cols-3 sm:grid-cols-4 lg:grid-cols-7 gap-2 sm:gap-3" data-testid="profile-stats">
+            // 390 px genau 70, bei 420 px 80. So reißt das Wort auch mit breiterer Ersatzschrift nicht. Bei ungerader Zahl
+            // nimmt die letzte Kachel in zwei Spalten die ganze Zeile - keine halbe Kachel allein.
+            <StaggerIn className={`mt-6 pb-6 grid grid-cols-2 min-[420px]:grid-cols-3 sm:grid-cols-4 lg:grid-cols-7 gap-2 sm:gap-3 ${LAST_ODD_WIDE} min-[420px]:[&>*:last-child:nth-child(odd)]:col-span-1`} data-testid="profile-stats">
               {headerStats.map((stat) => <QuickStat key={stat.key} icon={stat.icon} label={stat.label} value={stat.value} color={stat.color} glory={stat.glory} testId={`profile-stat-${stat.key}`} />)}
             </StaggerIn>
           ) : <div className="pb-6" />}
@@ -913,8 +918,8 @@ export default function PublicProfilePage() {
         {activeTab === "references" && !isPrivate && (
           <div className="space-y-8">
             {/* Fünf Spalten erst ab 1024 px (#1314): bei 768 px blieben „Referenzen“ 90 von 91 px, bei 640 px 65 - das Wort
-                riss. Dazwischen drei Spalten. */}
-            <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-2 sm:gap-3" data-testid="profile-reference-stats">
+                riss. Dazwischen drei Spalten; am Handy zwei, die letzte Kachel bei ungerader Zahl über die ganze Zeile. */}
+            <div className={`grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-2 sm:gap-3 ${LAST_ODD_WIDE} sm:[&>*:last-child:nth-child(odd)]:col-span-1`} data-testid="profile-reference-stats">
               {[
                 { key: "total", icon: Trophy, label: "Referenzen", value: referenceCount, color: "#29B6E8" },
                 { key: "wins", icon: Crown, label: "Siege", value: referenceStats.wins || 0, color: ROLE_COLORS.honor, glory: true },

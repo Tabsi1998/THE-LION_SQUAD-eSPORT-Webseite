@@ -501,8 +501,9 @@ const PAGES_STAGE1 = [
   { key: "dashboard", path: "/dashboard", user: PLAYER, ready: "dashboard-achievements-next" },
   // 380 px: drei Kennzahlen nebeneinander ließen „Turniere“ reißen (420 px: ab hier drei Spalten); 640/700 px: fünf
   // Kennzahlen „Referenzen“.
-  { key: "profile", path: `/u/${LONG.personAUser}`, user: null, ready: "profile-head-name", extraWidths: [[380, 800], [420, 860]] },
-  { key: "profile-references", path: `/u/${LONG.personAUser}?tab=references`, user: null, ready: "profile-reference-stats", extraWidths: [[380, 800], [640, 900], [700, 900]] },
+  // `grids`: Raster, in denen bei zwei Spalten keine halbe Kachel allein stehen darf (drei bzw. fünf Kennzahlen).
+  { key: "profile", path: `/u/${LONG.personAUser}`, user: null, ready: "profile-head-name", extraWidths: [[380, 800], [420, 860]], grids: ["profile-stats"] },
+  { key: "profile-references", path: `/u/${LONG.personAUser}?tab=references`, user: null, ready: "profile-reference-stats", extraWidths: [[380, 800], [640, 900], [700, 900]], grids: ["profile-stats", "profile-reference-stats"] },
 ];
 
 const LEADERBOARD_PATH = `/api/f1/challenges/${F_LAP.id}/leaderboard`;

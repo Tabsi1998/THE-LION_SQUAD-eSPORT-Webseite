@@ -101,6 +101,21 @@ function brokenTexts(root) {
   return [...found];
 }
 
+/** Raster mit zwei Spalten und ungerader Kachelzahl, deren letzte Kachel allein eine halbe Zeile füllt (Review K7). */
+function loneTiles(testIds) {
+  const found = [];
+  for (const testId of testIds) {
+    const grid = document.querySelector(`[data-testid="${testId}"]`);
+    if (!grid) continue;
+    const columns = window.getComputedStyle(grid).gridTemplateColumns.split(" ").filter(Boolean).length;
+    const tiles = [...grid.children].filter((tile) => tile.getClientRects().length);
+    if (columns !== 2 || tiles.length % 2 === 0) continue;
+    const last = tiles[tiles.length - 1].getBoundingClientRect().width;
+    if (last < grid.getBoundingClientRect().width - 1) found.push(`${testId}: letzte von ${tiles.length} Kacheln halb breit`);
+  }
+  return found;
+}
+
 async function open(page, item) {
   await page.unrouteAll({ behavior: "ignoreErrors" });
   await mockLongApi(page, { user: item.user });
@@ -145,6 +160,7 @@ test.describe("Nichts Wichtiges mit „…“", () => {
         expect.soft(await page.evaluate(cutTexts), `${item.path} bei ${width} px`).toEqual([]);
         expect.soft(await page.evaluate(brokenTexts), `${item.path} bei ${width} px: kein Wort mitten im Wort umbrochen`).toEqual([]);
         if (item.title) expect.soft(await page.evaluate(brokenWords, item.title), `${item.path} bei ${width} px: Titel nur an Wortgrenzen`).toEqual([]);
+        if (item.grids) expect.soft(await page.evaluate(loneTiles, item.grids), `${item.path} bei ${width} px: keine halbe Kachel allein`).toEqual([]);
         const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
         expect.soft(overflow, `${item.path} bei ${width} px: kein Querlauf`).toBeLessThanOrEqual(1);
       }
