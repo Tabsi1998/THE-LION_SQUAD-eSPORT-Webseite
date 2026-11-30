@@ -15,6 +15,10 @@ ergänzt zuerst an alten Pokalen, wer im Finale stand (``backfill_finalists``), 
 Modus und schickt je Person EINE Sammel-Nachricht (Postfach, Push, kein Discord). Beide laufen in Stapeln unter einer
 Sperre; der Abschluss merkt sich seinen Stand, lässt sich nach einem Abbruch fortsetzen und schickt beim zweiten Lauf
 nichts doppelt (``dedupe_key``).
+
+Nachträge nach einer späteren Reparatur von Zählern (``begin_backfill``, gestartet mit ``scripts/achievements_recount.py
+--nachtrag``) laufen über denselben Weg mit eigener Kennung - die Sammel-Nachricht ist dann nur die Glocke („Du hast X
+Erfolge nachträglich bekommen“).
 """
 from __future__ import annotations
 
@@ -168,6 +172,43 @@ async def begin(db=None, *, marker: str = MARKER) -> str:
     )
     queued = await queue_everyone(db, "recount_start")
     return f"silent mode on, {queued} accounts queued"
+
+
+async def begin_backfill(db=None, *, marker: str) -> str:
+    """Eine weitere stille Neuberechnung für Nachträge nach einer Reparatur von Zählern (Mitgliedskarte, App-Nutzer,
+    Kalender im Griff …): Was dadurch rückwirkend zusteht, kommt still - ohne Einzel-Meldung, Laufband, Discord und Erfolg
+    der Woche - und am Ende mit EINER Glocke je Person (``kind`` „backfill“: nur Postfach, kein Push). Neue Vergaben nach
+    dem stillen Durchlauf melden sich wie immer.
+
+    - Läuft die Neuberechnung noch (etwa #2340), nimmt sie die Nachträge mit: alle Marken verfallen (``recheck``), einmal
+      je ``marker``.
+    - Sonst beginnt eine neue mit ``marker``; der Stand der vorigen wandert nach ``history``. Steht ``marker`` schon, bleibt
+      alles, wie es ist. Abgeschlossen wird von Hand wie bei #2340 (Admin → Erfolge → Übersicht oder ``--abschliessen``).
+
+    Gestartet wird von Hand (``scripts/achievements_recount.py --nachtrag``) - gleich nach dem Ausrollen, bevor der
+    15-Minuten-Lauf die Nachträge einzeln meldet."""
+    db = db if db is not None else get_db()
+    if not await db.users.find_one({}, {"_id": 1}):
+        return "no accounts - nothing to recount"
+    doc = await db.settings.find_one({"id": SETTING_ID}, {"_id": 0})
+    if doc and str(doc.get("marker")) == marker:
+        return "already present"
+    if doc and doc.get("active"):
+        if marker in (doc.get("rechecked_for") or []):
+            return f"already rechecked for {marker}"
+        result = await recheck(db)
+        await db.settings.update_one({"id": SETTING_ID}, {"$addToSet": {"rechecked_for": marker}})
+        return result
+    change: dict = {
+        "$set": {"id": SETTING_ID, "active": True, "marker": marker, "generation": 1, "kind": "backfill",
+                 "started_at": now_utc().isoformat()},
+    }
+    if doc:
+        change["$unset"] = {"finish": "", "ended_at": "", "rechecked_for": ""}
+        change["$push"] = {"history": {key: doc.get(key) for key in ("marker", "kind", "started_at", "ended_at", "finish") if key in doc}}
+    await db.settings.update_one({"id": SETTING_ID}, change, upsert=True)
+    queued = await queue_everyone(db, "recount_backfill")
+    return f"silent backfill on, {queued} accounts queued"
 
 
 async def queue_everyone(db, reason: str) -> int:
@@ -422,7 +463,7 @@ async def finish(db=None, *, actor: dict | None = None, claimed: bool = False, b
         if run.get("phase") in (None, "evaluate"):
             run = await _evaluate_all(db, run, actor=actor, batch=batch, progress=progress)
         if run.get("phase") == "notify":
-            run = await _notify_all(db, run, marker=marker, batch=batch, progress=progress)
+            run = await _notify_all(db, run, marker=marker, batch=batch, progress=progress, kind=str(doc.get("kind") or "recount"))
     except Exception:  # noqa: BLE001 - der Stand bleibt, der nächste Lauf macht dort weiter
         logger.exception("[achievements] Abschluss der Neuberechnung abgebrochen - er lässt sich fortsetzen")
         return {"status": "failed"}
@@ -524,16 +565,23 @@ async def _evaluate_all(db, run: dict, *, actor, batch: int, progress) -> dict:
     return {**run, "phase": "notify", "cursor": None, "evaluated": evaluated, "awarded": awarded, "errors": errors}
 
 
-def notification_text(count: int) -> tuple[str, str]:
-    """Titel und Text der Sammel-Nachricht."""
+def notification_text(count: int, kind: str = "recount") -> tuple[str, str]:
+    """Titel und Text der Sammel-Nachricht - bei Nachträgen (``begin_backfill``) „nachträglich bekommen“."""
+    if kind == "backfill":
+        if count == 1:
+            return "Erfolg nachgetragen", "Du hast einen Erfolg nachträglich bekommen."
+        return "Erfolge nachgetragen", f"Du hast {count} Erfolge nachträglich bekommen."
     if count == 1:
         return "Erfolge neu berechnet", "Wir haben die Erfolge neu berechnet – du hast einen neuen."
     return "Erfolge neu berechnet", f"Wir haben die Erfolge neu berechnet – du hast {count} neue."
 
 
-async def _notify_all(db, run: dict, *, marker: str, batch: int, progress) -> dict:
-    """Schritt 2: je Person mit still vergebenen Stufen EINE Nachricht - Postfach und Push, kein Discord."""
+async def _notify_all(db, run: dict, *, marker: str, batch: int, progress, kind: str = "recount") -> dict:
+    """Schritt 2: je Person mit still vergebenen Stufen EINE Nachricht - Postfach und Push, kein Discord. Bei Nachträgen
+    (``kind`` „backfill“) nur die Glocke: kein Push, keine Browser-Meldung."""
     from services.user_notifications import create_user_notification
+
+    quiet = {"no_push": True, "no_browser": True} if kind == "backfill" else {}
 
     negative = {g["code"] async for g in db.achievement_groups.find({"is_negative": True}, {"_id": 0, "code": 1})}
     notified = int(run.get("notified") or 0)
@@ -546,10 +594,10 @@ async def _notify_all(db, run: dict, *, marker: str, batch: int, progress) -> di
             count = counts.get(user_id, 0)
             if not count:
                 continue
-            title, body = notification_text(count)
+            title, body = notification_text(count, kind)
             created = await create_user_notification(
                 user_id, title, body, url=NOTIFY_URL, kind=NOTIFY_KIND,
-                meta={"category": "achievements", "count": count, "dedupe_key": f"{NOTIFY_KIND}:{marker}", "no_discord": True},
+                meta={"category": "achievements", "count": count, "dedupe_key": f"{NOTIFY_KIND}:{marker}", "no_discord": True, **quiet},
             )
             notified += 1 if created else 0
         await _extend(db, SETTING_ID, "finish.lease_until", {"finish.cursor": ids[-1], "finish.notified": notified})
