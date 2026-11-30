@@ -47,6 +47,7 @@ from __future__ import annotations
 
 import asyncio
 import csv
+import html
 import io
 import logging
 import re
@@ -875,20 +876,46 @@ async def set_enabled(db, event: dict, me: dict, enabled: bool) -> dict:
     return await admin_view(db, event)
 
 
+def _category_name(label) -> str:
+    """Der Name einer Dolibarr-Kategorie für den Vergleich: Dolibarr liefert Namen oft als HTML („Getr&auml;nke“) -
+    erst entschlüsseln, dann klein und ohne Akzente."""
+    return _normalized(html.unescape(html.unescape(str(label or ""))))
+
+
 def _drink_category(categories: list[dict]) -> dict | None:
-    return next((row for row in categories or [] if _normalized(row.get("label")) in DRINK_CATEGORY_NAMES), None)
+    """Die Kategorie „Getränke“ - auf jeder Ebene (auch als Unterkategorie, etwa unter „Verkaufsstelle“)."""
+    return next((row for row in categories or [] if _category_name(row.get("label")) in DRINK_CATEGORY_NAMES), None)
+
+
+class _Categories(list):
+    """Die Produkt-Kategorien als Liste - mit ``unreadable``, wenn Dolibarr sie nicht herausgegeben hat."""
+
+    unreadable = ""
 
 
 async def _categories(client) -> list[dict]:
     """Die Produkt-Kategorien - scheitert die Abfrage, egal wie (Modul aus, kein Recht, gestört), gibt es keine: dann
-    gelten die Waren (Nachprüfung C)."""
+    gelten die Waren (Nachprüfung C). Warum, steht in ``unreadable`` (für den Hinweis in der Verwaltung)."""
     from services.dolibarr_client import DolibarrError
 
     try:
-        return await client.categories("product")
+        return _Categories(await client.categories("product"))
     except DolibarrError as exc:
         logger.info("Strichliste: Produkt-Kategorien nicht lesbar (%s) - Auswahl aus den Waren", log_safe(exc.kind))
-        return []
+        found = _Categories()
+        found.unreadable = str(exc.kind or "error")
+        return found
+
+
+def _goods_note(found: list[dict]) -> str:
+    """Warum die Auswahl alle Waren zeigt statt der Kategorie „Getränke“ - damit die Verwaltung es beheben kann."""
+    unreadable = getattr(found, "unreadable", "")
+    if unreadable in ("forbidden", "unauthorized"):
+        return ("Dolibarr gibt die Produkt-Kategorien nicht heraus – dem Website-Benutzer in Dolibarr fehlt das Recht "
+                "„Kategorien lesen“.")
+    if unreadable:
+        return "Die Produkt-Kategorien aus Dolibarr ließen sich gerade nicht lesen."
+    return f"In Dolibarr gibt es keine Produkt-Kategorie „Getränke“ ({len(found)} Produkt-Kategorien gelesen)."
 
 
 async def _catalog(client) -> dict:
@@ -910,8 +937,9 @@ async def _catalog(client) -> dict:
     category = _drink_category(found)
     if category:
         rows, complete = await client.products(category=int(category["id"]), max_rows=PRODUCT_MAX)
-        return {"rows": rows, "complete": complete, "source": "category", "category_label": str(category.get("label") or "Getränke")}
-    return {"rows": goods, "complete": complete, "source": "goods", "category_label": ""}
+        label = html.unescape(html.unescape(str(category.get("label") or ""))).strip() or "Getränke"
+        return {"rows": rows, "complete": complete, "source": "category", "category_label": label, "source_note": ""}
+    return {"rows": goods, "complete": complete, "source": "goods", "category_label": "", "source_note": _goods_note(found)}
 
 
 async def _checked_product(client, product_id: int) -> dict:
@@ -960,7 +988,7 @@ async def dolibarr_products(db) -> dict:
                          "tax_rate": view["tax_rate"], "kind": "service" if str(row.get("fk_product_type", row.get("type", 0))) == "1" else "product"})
     products.sort(key=lambda item: (_normalized(item["label"]), item["id"]))
     return {"available": True, "source": catalog["source"], "category_label": catalog["category_label"],
-            "complete": catalog["complete"], "limit": PRODUCT_MAX, "products": products}
+            "source_note": catalog["source_note"], "complete": catalog["complete"], "limit": PRODUCT_MAX, "products": products}
 
 
 async def _dolibarr_product(db, product_id: int) -> dict:

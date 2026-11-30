@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
-import { ArrowLeft, Gamepad2, MessageSquare, Search, Send, Trophy, User, Users } from "lucide-react";
+import { Gamepad2, MessageSquare, Search, Send, Trophy, User, Users } from "lucide-react";
 import { toast } from "sonner";
 import { api, formatRequestError } from "@/lib/api";
 import { useAuth } from "@/context/AuthContext";
@@ -13,13 +13,17 @@ import { badgeText, chatHref, chatPreview, chatTime, markChatRead } from "@/lib/
 import { ChatAttachButton, ChatAttachmentDrafts, useChatAttachmentDrafts } from "@/components/tls/ChatAttachments";
 import { ChatStickerButton, ChatStickerPicker } from "@/components/tls/ChatStickers";
 import { ConversationView } from "./messages/ConversationView";
+import { ConversationHeader } from "./messages/ConversationHeader";
+import { useChatFullscreen } from "./messages/useChatFullscreen";
 import { mergeMessages } from "./messages/messageGroups";
 import { ShortCaps } from "@/components/tls/ShortCaps";
 
 // Chats (#1148, vorher „Nachrichten“, #254): links alle Unterhaltungen - Direktnachrichten, Team-, Turnier- und
 // Match-Chats - das Neueste oben, mit der Zahl der Ungelesenen; rechts die Direktnachricht in fester Höhe mit eigener
 // Scrollleiste. Gruppen-Chats öffnen ihre Seite (Team, Turnier, Match), dort steht der Chat. Am Handy zuerst die Liste,
-// dann die Unterhaltung mit Zurück. Die Unterhaltung lädt die neuesten 50 und beim Hochscrollen die älteren.
+// dann die Unterhaltung mit Zurück - als Vollbild ohne Kopfleiste, Fußzeile und untere Leiste, das Eingabefeld über der
+// Tastatur (#1243, useChatFullscreen). Melden und Blockieren stehen im Menü des Kopfs (ConversationMenu), auch am PC.
+// Die Unterhaltung lädt die neuesten 50 und beim Hochscrollen die älteren.
 //
 // Gesprächswechsel (#1047): Entwurf und Anhänge gehören zu genau einem Gespräch und gehen beim Wechsel weg -
 // ebenso beim Kontowechsel. Jede Antwort vom Server zählt nur, wenn ihr Gespräch noch offen ist.
@@ -261,6 +265,8 @@ export default function MessagesPage() {
 
   const showList = !userId;
   const activeName = active?.display_name || active?.username || "";
+  const shellRef = useRef(null);
+  const fullscreen = useChatFullscreen(Boolean(userId), shellRef);
 
   return (
     <PublicLayout>
@@ -344,25 +350,27 @@ export default function MessagesPage() {
             </div>
           </aside>
 
-          <section className={`${showList ? "hidden md:flex" : "flex"} flex-col min-h-0 h-[calc(100dvh-7rem)] md:h-auto border border-white/10 bg-[#121212] rounded-sm overflow-hidden`} data-testid="conversation-pane">
+          {/* Am Handy (unter 768 px) ist die offene Unterhaltung ein Vollbild (tls-chat-shell, index.css): fest über der
+              ganzen Fläche, so hoch wie der sichtbare Ausschnitt - mit offener Tastatur entsprechend niedriger. */}
+          <section
+            ref={shellRef}
+            className={`${showList ? "hidden md:flex" : "flex tls-chat-shell"} flex-col min-h-0 md:h-auto border max-md:border-0 md:border-white/10 bg-[#121212] md:rounded-sm overflow-hidden`}
+            data-testid="conversation-pane"
+            data-fullscreen={fullscreen ? "1" : undefined}
+            aria-label={userId && activeName ? `Unterhaltung mit ${activeName}` : undefined}
+          >
             {userId && active ? (
               <>
-                <div className="px-3 md:px-4 py-3 border-b border-white/10 flex items-center justify-between gap-3">
-                  <div className="flex items-center gap-2 min-w-0">
-                    <button type="button" onClick={() => navigate("/messages")} data-testid="conversation-back" aria-label="Zurück zur Liste" className="md:hidden p-1.5 -ml-1 text-white/70 hover:text-white">
-                      <ArrowLeft className="w-5 h-5" />
-                    </button>
-                    <div className="min-w-0">
-                      <div className="font-black truncate" data-testid="conversation-name">{activeName}</div>
-                      {active.username ? <div className="tls-type-small text-white/45">@{active.username}</div> : null}
-                    </div>
-                  </div>
-                  <div className="flex flex-wrap items-center justify-end gap-2">
-                    {!canSend && hint ? <div className="tls-type-small text-quiet max-w-xs text-right">{hint}</div> : null}
-                    <button type="button" onClick={report} className="px-2 py-1 border border-warn/35 text-warn tls-type-label">Melden</button>
-                    <button type="button" onClick={toggleBlock} className="px-2 py-1 border border-warn/35 text-warn tls-type-label">{blockedByMe ? "Freigeben" : "Blockieren"}</button>
-                  </div>
-                </div>
+                <ConversationHeader
+                  user={active}
+                  name={activeName}
+                  canSend={canSend}
+                  hint={hint}
+                  blockedByMe={blockedByMe}
+                  onBack={() => navigate("/messages")}
+                  onReport={report}
+                  onToggleBlock={toggleBlock}
+                />
                 <ConversationView
                   me={user}
                   messages={messages}
@@ -374,7 +382,7 @@ export default function MessagesPage() {
                 />
                 <ChatAttachmentDrafts drafts={dmAttachments.drafts} onRemove={dmAttachments.remove} />
                 <ChatStickerPicker open={stickersOpen && canSend} onClose={() => setStickersOpen(false)} onPick={sendSticker} disabled={sending} />
-                <div className="border-t border-white/10 p-2 md:p-3 flex gap-2" onPaste={dmAttachments.onPaste}>
+                <div className="tls-chat-composer border-t border-white/10 p-2 md:p-3 flex gap-2" onPaste={dmAttachments.onPaste} data-testid="direct-chat-composer">
                   <ChatAttachButton onFiles={dmAttachments.addFiles} disabled={!canSend || sending} testId="direct-chat-attach" />
                   <ChatStickerButton open={stickersOpen && canSend} onToggle={() => setStickersOpen((value) => !value)} disabled={!canSend || sending} testId="direct-chat-stickers" />
                   <input
@@ -390,10 +398,13 @@ export default function MessagesPage() {
                     maxLength={1500}
                     placeholder={canSend ? "Nachricht schreiben …" : "Direktnachrichten nicht erlaubt"}
                     aria-label="Nachricht"
+                    enterKeyHint="send"
+                    autoComplete="off"
                     data-testid="direct-chat-input"
-                    className="flex-1 min-w-0 bg-[#0A0A0A] border border-white/10 px-3 py-2 rounded-sm text-sm disabled:opacity-50"
+                    // Am Handy 16 px: kleiner zoomt iOS beim Antippen in die Seite und nicht wieder heraus (#1243).
+                    className="flex-1 min-w-0 bg-[#0A0A0A] border border-white/10 px-3 py-2 rounded-sm text-base md:text-sm disabled:opacity-50"
                   />
-                  <button type="button" disabled={!canSend || sending || !dmAttachments.canSend(text)} onClick={send} data-testid="direct-chat-send" className="tls-btn tls-btn--primary inline-flex items-center gap-2 px-4 py-2 rounded-sm tls-type-label disabled:opacity-45">
+                  <button type="button" disabled={!canSend || sending || !dmAttachments.canSend(text)} onClick={send} aria-label="Senden" data-testid="direct-chat-send" className="tls-btn tls-btn--primary inline-flex items-center gap-2 px-4 py-2 rounded-sm tls-type-label disabled:opacity-45">
                     <Send className="w-3.5 h-3.5" /> <span className="hidden sm:inline">Senden</span>
                   </button>
                 </div>
