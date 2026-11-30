@@ -350,6 +350,8 @@ export type ClubEvent = {
   cancel_reason?: string | null;
   // Abstimmungen (#2612): so, wie die Person sie sehen darf - geprüft in lib/eventPolls.
   polls?: unknown;
+  // Getränke-Strichliste (#2616): nur bei eingeschalteter Liste - geprüft in lib/eventTally.
+  tally?: unknown;
   // Als Begleitung da (#2615): über das verknüpfte Konto.
   companion_access?: EventCompanionAccess | null;
 };

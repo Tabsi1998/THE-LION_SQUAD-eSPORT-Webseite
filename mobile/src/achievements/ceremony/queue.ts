@@ -1,3 +1,4 @@
+import type { Placement } from "../../lib/placementMoment";
 import { type CeremonyContext, type CeremonyPackage, type CeremonyTier, type LevelUp, planCeremony } from "./select";
 
 // Erfolge II (E13, #623): die Zeremonie-Warteschlange der App - wie im Web (queue.js). Nie zwei Fenster
@@ -17,8 +18,15 @@ export type QueueEntry = {
   onDone?: ((entry: QueueEntry) => void) | null;
   check?: CeremonyCheck | null;
   checked?: boolean;
+  /** Sieger-Moment (#1180): ein Turnier-Platz - eigenes Paket, gezeigt von components/PlacementMoment. */
+  placement?: Placement | null;
 };
-type EnqueueInput = CeremonyPackage & { onDone?: ((entry: QueueEntry) => void) | null; check?: CeremonyCheck | null };
+type EnqueueInput = CeremonyPackage & { onDone?: ((entry: QueueEntry) => void) | null; check?: CeremonyCheck | null; placement?: Placement | null };
+
+/** Hat das Paket etwas zu zeigen? Ein Turnier-Platz immer, sonst entscheidet die Planung der Erfolgs-Zeremonie. */
+export function showable(entry: QueueEntry | null | undefined): boolean {
+  return Boolean(entry && (entry.placement || planCeremony(entry)));
+}
 
 // Zwei Pakete werden eins: beide Aufräum-Schritte laufen (z. B. „gesehen“ für beide, #2450) - keiner geht verloren.
 function chain(first?: ((entry: QueueEntry) => void) | null, second?: ((entry: QueueEntry) => void) | null) {
@@ -60,7 +68,7 @@ export function createCeremonyQueue({ now = () => Date.now(), bundleMs = BUNDLE_
     }
     while (state.pending.length) {
       const next = state.pending.shift() as QueueEntry;
-      if (planCeremony(next)) {
+      if (showable(next)) {
         state.current = next;
         break;
       }
@@ -72,15 +80,29 @@ export function createCeremonyQueue({ now = () => Date.now(), bundleMs = BUNDLE_
     return state.current;
   }
 
+  // Sieger-Moment (#1180, wie im Web): ein Turnier-Platz ist ein eigenes Paket - nie mit Erfolgen verschmolzen, und er
+  // steht vor Erfolgen, die noch warten (der Platz zuerst, dann der dabei freigeschaltete Erfolg). Ein laufender bleibt.
+  function enqueuePlacement(pkg: EnqueueInput & { placement: Placement }): QueueEntry {
+    const entry: QueueEntry = { id: pkg.id || `placement-${pkg.placement.key}`, tiers: [], context: {}, levelUp: null, placement: pkg.placement, onDone: pkg.onDone || null };
+    const firstOther = state.pending.findIndex((item) => !item.placement);
+    if (firstOther < 0) state.pending.push(entry);
+    else state.pending.splice(firstOther, 0, entry);
+    if (!state.current) advance();
+    else emit();
+    return entry;
+  }
+
   function enqueue(pkg?: EnqueueInput | null): QueueEntry | null {
+    if (pkg?.placement) return enqueuePlacement(pkg as EnqueueInput & { placement: Placement });
     if (!pkg || (!(pkg.tiers || []).length && !pkg.levelUp)) return null;
     const stamp = now();
     const last = state.pending[state.pending.length - 1];
     let entry: QueueEntry;
-    if (last && stamp - state.lastEnqueueAt <= bundleMs) {
+    if (last && !last.placement && stamp - state.lastEnqueueAt <= bundleMs) {
       entry = mergeInto(last, pkg);
-    } else if (!last && state.current && pkg.levelUp && !(pkg.tiers || []).length) {
-      // Ein Level-up während einer laufenden Zeremonie wird Teil davon (am Ende gezeigt).
+    } else if (!last && state.current && !state.current.placement && pkg.levelUp && !(pkg.tiers || []).length) {
+      // Ein Level-up während einer laufenden Zeremonie wird Teil davon (am Ende gezeigt). Der Sieger-Moment zeigt kein
+      // Level - dort käme es nie auf die Bühne; es wartet als eigenes Paket.
       state.current = { ...state.current, levelUp: pkg.levelUp, onDone: chain(state.current.onDone, pkg.onDone) };
       state.lastEnqueueAt = stamp;
       emit();

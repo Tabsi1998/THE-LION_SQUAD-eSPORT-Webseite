@@ -1,4 +1,5 @@
 import * as Haptics from "expo-haptics";
+import { vibrateImpact } from "../../lib/vibration";
 import React, { useRef, useState } from "react";
 import { Animated, Easing, Pressable, StyleSheet, View } from "react-native";
 import Svg, { Circle, ClipPath, Defs, G, LinearGradient, Path, Polyline, Stop, Text as SvgText } from "react-native-svg";
@@ -87,7 +88,7 @@ export function BirthdayHatWidget({ season }: { season: ActiveSeason; screen: st
     const now = Date.now();
     if (now - last.current < HAT_COOLDOWN_MS) return;
     last.current = now;
-    void Promise.resolve(Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light)).catch(() => {});
+    vibrateImpact(Haptics.ImpactFeedbackStyle.Light);
     wiggle.setValue(0);
     Animated.timing(wiggle, { toValue: 1, duration: WIGGLE_MS, easing: Easing.out(Easing.quad), useNativeDriver: true }).start();
     const node = ref.current;

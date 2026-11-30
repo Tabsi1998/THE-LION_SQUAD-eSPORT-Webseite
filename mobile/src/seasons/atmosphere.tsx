@@ -1,4 +1,5 @@
 import * as Haptics from "expo-haptics";
+import { vibrateImpact } from "../lib/vibration";
 import React, { useEffect, useRef, useState } from "react";
 import { Animated, Easing, Pressable, StyleSheet, View } from "react-native";
 import Svg, { Circle, Defs, Ellipse, G, Path, RadialGradient, Stop } from "react-native-svg";
@@ -179,7 +180,7 @@ export function CatOnEdge({ size = 56, bottom, width, moving, testID = "hallowee
     const now = Date.now();
     if (!moving || walking || now - lastWalk.current < CAT_COOLDOWN_MS) return;
     lastWalk.current = now;
-    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(() => {});
+    vibrateImpact(Haptics.ImpactFeedbackStyle.Light);
     // Die Katze anstupsen zählt für die Saison-Fundstücke (#678) - der Server deckelt je Tag.
     void recordSignal(CAT_SIGNAL, { onceIf: false });
     // Sie miaut, bevor sie losläuft (Web #768) - nur mit eingeschalteten Tönen.

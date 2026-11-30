@@ -51,3 +51,67 @@ describe("createCeremonyQueue", () => {
     expect(queue.getPendingCount()).toBe(0);
   });
 });
+
+// Sieger-Moment (#1180): ein Turnier-Platz ist ein eigenes Paket - vor wartenden Erfolgen, nie gebündelt, ohne angehängtes Level.
+describe("Turnier-Platz in der Warteschlange", () => {
+  const place = (key: string, rank: 1 | 2 | 3 = 1) => ({
+    key, rank, metal: "gold" as const, title: "Champion", label: `Platz ${rank}`, registrationId: key, name: key, team: false,
+    tournamentId: "t", tournamentTitle: "Cup", tournamentSlug: "cup",
+  });
+
+  it("wird vor einen wartenden Erfolg einsortiert, ein laufender bleibt", () => {
+    let t = 1000;
+    const queue = createCeremonyQueue({ now: () => t });
+    queue.enqueue({ id: "running", tiers: [tier("a")] });
+    t += BUNDLE_WINDOW_MS + 1;
+    queue.enqueue({ id: "waiting", tiers: [tier("b")] });
+    const entry = queue.enqueue({ placement: place("t:r1") });
+    expect(entry!.id).toBe("placement-t:r1");
+    expect(queue.getCurrent()!.id).toBe("running");
+    expect(queue.advance()!.id).toBe("placement-t:r1");
+    expect(queue.advance()!.id).toBe("waiting");
+    expect(queue.advance()).toBeNull();
+  });
+
+  it("zwei Plätze bleiben in ihrer Reihenfolge - beide vor dem wartenden Erfolg", () => {
+    let t = 1000;
+    const queue = createCeremonyQueue({ now: () => t });
+    queue.enqueue({ id: "running", tiers: [tier("a")] });
+    t += BUNDLE_WINDOW_MS + 1;
+    queue.enqueue({ id: "waiting", tiers: [tier("b")] });
+    queue.enqueue({ placement: place("t:first") });
+    queue.enqueue({ placement: place("u:second", 2) });
+    expect(queue.getPendingCount()).toBe(3);
+    expect(queue.advance()!.placement!.key).toBe("t:first");
+    expect(queue.advance()!.placement!.key).toBe("u:second");
+    expect(queue.advance()!.id).toBe("waiting");
+  });
+
+  it("wird nie mit einem Erfolg gebündelt - auch nicht kurz hintereinander", () => {
+    const t = 1000;
+    const queue = createCeremonyQueue({ now: () => t });
+    queue.enqueue({ id: "running", tiers: [tier("a")] });
+    queue.enqueue({ placement: place("t:r1") });
+    // Gleiche Zeit: im Bündel-Fenster - trotzdem ein eigenes Paket.
+    queue.enqueue({ id: "after", tiers: [tier("c")] });
+    expect(queue.getPendingCount()).toBe(2);
+    const shown = queue.advance()!;
+    expect(shown.placement!.key).toBe("t:r1");
+    expect(shown.tiers).toEqual([]);
+    expect(queue.advance()!.tiers.map((x) => x.code)).toEqual(["c"]);
+  });
+
+  it("ein Level-up während eines laufenden Platzes wird ein eigenes Paket", () => {
+    let t = 1000;
+    const queue = createCeremonyQueue({ now: () => t });
+    queue.enqueue({ placement: place("t:r1") });
+    t += BUNDLE_WINDOW_MS + 1;
+    queue.enqueue({ id: "level", tiers: [], levelUp: { level: 7, previous: 6 } });
+    expect(queue.getCurrent()!.placement!.key).toBe("t:r1");
+    expect(queue.getCurrent()!.levelUp).toBeNull();
+    expect(queue.getPendingCount()).toBe(1);
+    const next = queue.advance()!;
+    expect(next.id).toBe("level");
+    expect(next.levelUp).toEqual({ level: 7, previous: 6 });
+  });
+});

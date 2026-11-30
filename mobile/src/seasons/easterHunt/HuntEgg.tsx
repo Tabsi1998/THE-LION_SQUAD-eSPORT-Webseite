@@ -1,5 +1,6 @@
 import { useNavigation, type NavigationProp } from "@react-navigation/native";
 import * as Haptics from "expo-haptics";
+import { vibrateNotify } from "../../lib/vibration";
 import React, { useEffect, useRef, useState } from "react";
 import { Alert, Animated, Easing, Pressable, StyleSheet } from "react-native";
 import { useAuth } from "../../auth/AuthContext";
@@ -130,7 +131,7 @@ export function HuntEggView({ spot, clip = false, tumble }: { spot: EggSpot; cli
     finding += 1;
     try {
       const result = await findWithRetry(egg.egg_no, egg.token);
-      void Promise.resolve(Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success)).catch(() => {});
+      vibrateNotify(Haptics.NotificationFeedbackType.Success);
       emitHuntProgress({ found: result.found, total: result.total, completed_at: result.completed_at, rank: result.rank, active: true });
       const done = () => removeHuntEgg(egg.egg_no);
       if (reducedMotion) done();

@@ -23,6 +23,7 @@ import { bugReportUrl } from "../../lib/contactLinks";
 import { isGuestUser } from "../../live";
 import { useAppLock } from "../../lock/AppLockProvider";
 import { DecoSetting } from "../../seasons/DecoSetting";
+import { VibrationSetting } from "../../components/VibrationSetting";
 import { colors } from "../../theme";
 import { useOptionalAppUpdate } from "../../update/AppUpdateProvider";
 import { quietHoursForm, readNotificationServer, type DigestRhythm, type NotificationServerInfo, type Prefs, type QuietHours } from "../../lib/notificationLevels";
@@ -82,6 +83,8 @@ function AppearanceGroup() {
   return (
     <Group id="darstellung" title="Darstellung" testID="settings-group-appearance">
       <DecoSetting title={null} />
+      {/* Vibration bei wichtigen Momenten (#1168): je Gerät, neben den Tönen der Deko. */}
+      <VibrationSetting />
     </Group>
   );
 }

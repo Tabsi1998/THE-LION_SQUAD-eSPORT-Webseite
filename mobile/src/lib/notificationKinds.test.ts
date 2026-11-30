@@ -70,3 +70,10 @@ test("Team, Rechte, Mitgliedschaft und Event-Anmeldung haben eigene Wörter (#21
 test("news_app heißt „News“", () => {
   expect(notificationKindLabel("news_app")).toBe("News");
 });
+
+// Erinnerung vor Fristende (#2618): „Abstimmung“ wie ballot_open - nicht „Event“ (Anfang) oder „Turnier“ (Thema).
+test("event_poll_reminder heißt „Abstimmung“ (#2618)", () => {
+  expect(notificationKindLabel("event_poll_reminder")).toBe("Abstimmung");
+  expect(notificationKindLabel("event_poll_reminder", { category: "tournament_updates" })).toBe("Abstimmung");
+  expect(notificationKindLabel("EVENT_POLL_REMINDER")).toBe("Abstimmung");
+});
