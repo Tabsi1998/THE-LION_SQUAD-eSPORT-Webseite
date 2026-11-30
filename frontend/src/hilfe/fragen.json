@@ -275,7 +275,7 @@
   {
     "id": "suche",
     "frage": "Wie finde ich schnell, was ich suche?",
-    "antwort": "Tippe oben auf die Lupe und gib ein Wort ein. Die Suche findet Turniere, Events, News, Spieler und Teams. Auf der Website findet sie auch Seiten wie Kontakt, Statuten oder Rechnungen und Antworten aus der FAQ. Am PC öffnet dort Strg+K oder / die Suche.",
+    "antwort": "Tippe oben auf die Lupe und gib ein Wort ein. Die Suche findet Turniere, Events, News, Spieler und Teams, auf der Website auch Seiten und FAQ-Antworten. Am PC öffnet dort Strg+K oder / die Suche.",
     "bereich": "konto-profil", "rollen": ["spieler", "captain", "mitglied"], "sichtbar_fuer": "alle"
   }
 ]
