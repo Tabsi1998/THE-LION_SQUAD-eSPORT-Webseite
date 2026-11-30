@@ -912,7 +912,9 @@ export default function PublicProfilePage() {
         {/* Referenzen: die Turnier- und Fast-Lap-Historie mit Filter; Teilnahmen und Bestzeiten darunter. */}
         {activeTab === "references" && !isPrivate && (
           <div className="space-y-8">
-            <div className="grid grid-cols-2 sm:grid-cols-5 gap-2 sm:gap-3" data-testid="profile-reference-stats">
+            {/* Fünf Spalten erst ab 1024 px (#1314): bei 768 px blieben „Referenzen“ 90 von 91 px, bei 640 px 65 - das Wort
+                riss. Dazwischen drei Spalten. */}
+            <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-2 sm:gap-3" data-testid="profile-reference-stats">
               {[
                 { key: "total", icon: Trophy, label: "Referenzen", value: referenceCount, color: "#29B6E8" },
                 { key: "wins", icon: Crown, label: "Siege", value: referenceStats.wins || 0, color: ROLE_COLORS.honor, glory: true },
