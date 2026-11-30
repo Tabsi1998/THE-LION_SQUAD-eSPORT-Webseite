@@ -123,8 +123,11 @@ PROFILE = [
        "key-round", "passkey", "passkey_registered", [1], "Passkey eingerichtet.", sort_order=812, materials=["silver"]),
     _c("email_verified", "Verifiziert", "profile", "Bestätige deine E-Mail-Adresse.", "Den Link aus der Bestätigungsmail öffnen.",
        "mail-check", "verified", "email_verified", [1], "E-Mail bestätigt.", sort_order=813, materials=["wood"]),
+    # Einen Rundgang gibt es weder auf der Website noch in der App - niemand konnte ihn schaffen, und er hielt „Profil &
+    # Konto“ für Kategorie-Meister und Hundert Prozent für alle offen. Nicht mehr erreichbar, bis es einen Rundgang gibt.
     _c("tutorial", "Rundgang", "profile", "Mach den Rundgang durch die Plattform.", "Beim ersten Besuch den Rundgang zu Ende gehen.",
-       "compass", "compass", "onboarding_completed", [1], "Rundgang beendet.", sort_order=814, materials=["wood"]),
+       "compass", "compass", "onboarding_completed", [1], "Rundgang beendet.", sort_order=814, materials=["wood"],
+       retired="Einen Rundgang durch die Plattform gibt es derzeit nicht."),
     _c("privacy_aware", "Datenbewusst", "profile", "Kümmere dich um deine Privatsphäre.", "Unter Einstellungen → Privatsphäre selbst etwas einstellen oder deinen Datenexport holen - die Voreinstellung bei der Registrierung zählt nicht.",
        "lock", "privacy", "privacy_reviewed", [1], "Privatsphäre geprüft.", sort_order=815, materials=["iron"]),
     _c("notifications", "Auf dem Laufenden", "profile", "Stell deine Benachrichtigungen ein.", "Konto → Benachrichtigungen speichern.",
