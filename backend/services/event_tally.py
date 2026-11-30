@@ -760,6 +760,7 @@ async def _add_mark(db, event: dict, guest: dict, drink_id: str, *, tap_id, via:
                 # Bestand (#2655): der Plan steht im selben Schreibvorgang wie der Strich - stirbt der Prozess vor dem
                 # Vormerken, holt der Abgleich im Job die Buchung damit nach (``event_tally_stock.reconcile``).
                 mark["stock_plan"] = stock_plan
+                mark[event_tally_stock.OUT_OPEN] = True   # löscht queue_mark; bleibt er stehen, merkt der Abgleich vor
             try:
                 await db.event_tally_marks.insert_one(dict(mark))
             except DuplicateKeyError:
@@ -796,6 +797,9 @@ async def _revoke(db, event: dict, mark_id: str, *, via: str, actor_id: str | No
             fields = {"revoked_at": now_utc().isoformat(), "revoked_by": actor_id, "revoked_via": via,
                       "revoked_device_id": (device or {}).get("id"), "revoked_device_label": (device or {}).get("note") or "",
                       "revoke_reason": text}
+            if mark.get("stock_plan"):
+                # Bestand (#2655): im selben Schreibvorgang wie die Rücknahme - löscht queue_revoke, sonst der Abgleich.
+                fields[event_tally_stock.BACK_OPEN] = True
             changed = await db.event_tally_marks.update_one({"id": mark_id, "revoked_at": None}, {"$set": fields})
             mark.update(fields)
             if changed.modified_count:

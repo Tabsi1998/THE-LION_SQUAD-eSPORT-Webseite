@@ -247,11 +247,12 @@ async def init_indexes():
     await db.event_tally_stock_moves.create_index([("state", 1), ("created_at", 1)])
     await db.event_tally_stock_moves.create_index([("warehouse_id", 1), ("product_id", 1), ("state", 1)])
     await db.event_tally_stock_moves.create_index([("event_id", 1), ("state", 1), ("created_at", -1)])
-    # Abgleich Strich ↔ Buchung: nur Striche mit Lager-Plan, im Zeitfenster nach Zeit des Strichs bzw. der Rücknahme.
-    await db.event_tally_marks.create_index("created_at", partialFilterExpression={"stock_plan": {"$exists": True}},
-                                            name="created_at_stock_plan")
-    await db.event_tally_marks.create_index("revoked_at", partialFilterExpression={"stock_plan": {"$exists": True}},
-                                            name="revoked_at_stock_plan")
+    # Abgleich Strich ↔ Buchung: nur Striche, deren Abbuchung bzw. Rücknahme noch nicht vorgemerkt ist (Vermerk am Strich) -
+    # der Index bleibt klein, egal wie viele erledigte Striche im Zeitfenster liegen.
+    await db.event_tally_marks.create_index("created_at", partialFilterExpression={"stock_out_open": True},
+                                            name="created_at_stock_out_open")
+    await db.event_tally_marks.create_index("revoked_at", partialFilterExpression={"stock_back_open": True},
+                                            name="revoked_at_stock_back_open")
     # Nachricht an alle Angemeldeten (#1372): das Protokoll je Event, neueste zuerst.
     await db.event_messages.create_index([("event_id", 1), ("created_at", -1)])
     # Hinweis der Turnierleitung (#1166): je Turnier bzw. Event die neuesten zuerst. Die Sperre gegen Doppelversand ist

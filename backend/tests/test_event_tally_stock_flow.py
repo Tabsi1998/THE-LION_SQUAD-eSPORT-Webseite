@@ -404,13 +404,34 @@ async def test_open_moves_of_another_dolibarr_installation_are_never_sent(flow, 
 
 
 # --------------------------------------------------------------------------- Abgleich Strich ↔ Buchung
+async def crash_before_queue(flow, mark_id):
+    """So sieht es aus, wenn der Prozess zwischen Strich und ``queue_mark`` stirbt: der Strich ist gespeichert (mit Plan
+    und offenem Vermerk), seine Abbuchung fehlt."""
+    await flow.db.event_tally_stock_moves.delete_many({"mark_id": mark_id})
+    await flow.db.event_tally_marks.update_one({"id": mark_id}, {"$set": {"stock_out_open": True}})
+
+
+@pytest.fixture
+def motor_to_list(monkeypatch):
+    """``to_list(n)`` wie Motor: höchstens ``n`` Zeilen (mongomock_motor gibt sonst alle zurück)."""
+    import mongomock_motor
+
+    original = mongomock_motor.AsyncCursor.to_list
+
+    async def to_list(self, length=None, *args, **kwargs):
+        rows = await original(self)
+        return rows if length is None else rows[:length]
+
+    monkeypatch.setattr(mongomock_motor.AsyncCursor, "to_list", to_list)
+
+
 @pytest.mark.asyncio
 async def test_a_mark_whose_move_was_lost_is_queued_by_the_job(flow, fake, clock):
     """Review: Strich und Buchung werden nicht gemeinsam geschrieben. Stirbt der Prozess dazwischen, holt der Job die
     Abbuchung nach - der Strich trägt dafür seinen Plan (Lager, Produkt, Installation)."""
     _leitung, event, people, bier, term = await ready(flow, fake)
     mark_id = (await terminal_mark(flow, event, term["token"], people["paula"], bier)).json()["mark"]["id"]
-    await flow.db.event_tally_stock_moves.delete_many({"mark_id": mark_id})   # „abgestürzt“ vor queue_mark
+    await crash_before_queue(flow, mark_id)
     result = await event_tally.stock_job(flow.db)
     assert result["reconciled"] == {"queued": 0, "revoked": 0}, "ganz frische Striche lässt der Abgleich in Ruhe"
     clock.moment += timedelta(minutes=2)
@@ -473,10 +494,80 @@ async def test_the_reconciliation_leaves_finished_and_old_marks_alone(flow, fake
     response = await flow.post(f"/api/admin/events/{event['id']}/tally/guests/user:{people['max']['id']}/marks", json={"drink_id": bier["id"]})
     assert response.status_code == 200, response.text
     mark_id = (await flow.db.event_tally_marks.find_one({"guest_key": f"user:{people['max']['id']}"}))["id"]
-    await flow.db.event_tally_stock_moves.delete_many({"mark_id": mark_id})
+    await crash_before_queue(flow, mark_id)
     clock.moment += event_tally_stock.RECONCILE_WINDOW + timedelta(minutes=1)
     assert (await event_tally_stock.reconcile(flow.db)) == {"queued": 0, "revoked": 0}
     assert not await moves(flow, mark_id=mark_id)
+
+
+@pytest.mark.asyncio
+async def test_the_reconciliation_finds_a_newer_lost_move_behind_many_finished_marks(flow, fake, clock, monkeypatch, motor_to_list):
+    """Nachprüfung (M1): mehr Striche im Fenster als ``RECONCILE_BATCH`` - ein neuerer Strich ohne Abbuchung wird trotzdem
+    gleich gefunden. Der Abgleich liest nur Striche, deren Buchung noch nicht vorgemerkt ist, nicht die ältesten erledigten."""
+    _leitung, event, people, bier, term = await ready(flow, fake, qty=50)
+    monkeypatch.setattr(event_tally_stock, "RECONCILE_BATCH", 3)
+    ids = [(await terminal_mark(flow, event, term["token"], people[who], bier)).json()["mark"]["id"]
+           for who in ("paula", "max", "lena", "paula")]
+    await push(flow)
+    await crash_before_queue(flow, ids[-1])
+    clock.moment += timedelta(minutes=2)
+    assert (await event_tally_stock.reconcile(flow.db))["queued"] == 1
+    assert len(await moves(flow, mark_id=ids[-1])) == 1
+
+
+@pytest.mark.asyncio
+async def test_a_revoke_while_the_reconciliation_runs_queues_no_extra_moves(flow, fake, clock, monkeypatch):
+    """Nachprüfung (N1): wird der Strich zwischen dem Lesen und dem Vormerken des Abgleichs zurückgenommen, merkt der
+    Abgleich nichts vor - keine −1 und +1 für nichts."""
+    leitung, event, people, bier, term = await ready(flow, fake)
+    mark_id = (await terminal_mark(flow, event, term["token"], people["paula"], bier)).json()["mark"]["id"]
+    await crash_before_queue(flow, mark_id)
+    clock.moment += timedelta(minutes=2)
+    original = event_tally_stock._open_marks
+
+    async def revoke_after_reading(*args, **kwargs):
+        rows = await original(*args, **kwargs)
+        if rows and not await flow.db.event_tally_marks.find_one({"id": mark_id, "revoked_at": {"$ne": None}}):
+            flow.act_as(leitung)
+            response = await flow.post(f"/api/admin/events/{event['id']}/tally/marks/{mark_id}/revoke", json={"reason": "Irrtum"})
+            assert response.status_code == 200, response.text
+        return rows
+
+    monkeypatch.setattr(event_tally_stock, "_open_marks", revoke_after_reading)
+    for _ in range(3):
+        await event_tally.stock_job(flow.db)
+        clock.moment += timedelta(minutes=2)
+    assert not fake.stock_movements and fake.stock_of(31, BAR) == 10
+    assert all(row["state"] == "cancelled" for row in await moves(flow))
+    mark = await flow.db.event_tally_marks.find_one({"id": mark_id})
+    assert "stock_out_open" not in mark and "stock_back_open" not in mark, "nichts bleibt offen liegen"
+
+
+@pytest.mark.asyncio
+async def test_a_revoke_inside_the_reconciliation_still_nets_to_zero(flow, fake, clock, monkeypatch):
+    """Nachprüfung (Probe p1): kommt die Rücknahme erst während des Vormerkens, gleicht der nächste Lauf aus - netto 0."""
+    leitung, event, people, bier, term = await ready(flow, fake)
+    await flow.db.event_tally_stock_moves.create_index([("mark_id", 1), ("direction", 1)], unique=True)
+    mark_id = (await terminal_mark(flow, event, term["token"], people["paula"], bier)).json()["mark"]["id"]
+    await crash_before_queue(flow, mark_id)
+    clock.moment += timedelta(minutes=2)
+    original = event_tally_stock.queue_mark
+
+    async def racing(db, ev, mark, plan):
+        flow.act_as(leitung)
+        response = await flow.post(f"/api/admin/events/{event['id']}/tally/marks/{mark['id']}/revoke", json={"reason": "Irrtum"})
+        assert response.status_code == 200, response.text
+        await original(db, ev, mark, plan)
+
+    with monkeypatch.context() as patch:
+        patch.setattr(event_tally_stock, "queue_mark", racing)
+        await event_tally.stock_job(flow.db)
+    for _ in range(3):
+        clock.moment += timedelta(minutes=2)
+        await event_tally.stock_job(flow.db)
+    assert fake.stock_of(31, BAR) == 10, "zurückgenommener Strich hinterlässt netto nichts"
+    mark = await flow.db.event_tally_marks.find_one({"id": mark_id})
+    assert "stock_out_open" not in mark and "stock_back_open" not in mark
 
 
 @pytest.mark.asyncio

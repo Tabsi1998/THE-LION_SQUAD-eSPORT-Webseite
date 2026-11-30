@@ -63,6 +63,8 @@ BATCH = 200
 RECONCILE_WINDOW = timedelta(hours=24)
 RECONCILE_GRACE = timedelta(seconds=60)
 RECONCILE_BATCH = 1000
+# Vermerke am Strich (im selben Schreibvorgang wie Strich bzw. Rücknahme): Abbuchung bzw. Rücknahme noch nicht vorgemerkt.
+OUT_OPEN, BACK_OPEN = "stock_out_open", "stock_back_open"
 # „Erneut senden“ wartet höchstens so lange auf Dolibarr; was dann noch offen ist, holt der Job nach.
 RESEND_WAIT_SECONDS = 20.0
 CODE_PREFIX = "LSW-STRICH-"
@@ -377,81 +379,99 @@ def _move(event: dict, mark: dict, plan: dict, direction: str, now: str) -> dict
 
 
 async def queue_mark(db, event: dict, mark: dict, plan: dict) -> None:
-    """Die Abbuchung (−1) eines eben gesetzten Strichs vormerken - der Job bucht sie."""
+    """Die Abbuchung (−1) eines eben gesetzten Strichs vormerken - der Job bucht sie. Danach ist der Vermerk
+    ``stock_out_open`` am Strich weg: der Abgleich muss ihn nicht mehr ansehen."""
     try:
         await db.event_tally_stock_moves.insert_one(_move(event, mark, plan, OUT, mark.get("created_at") or _iso(now_utc())))
     except DuplicateKeyError:
         # Der Abgleich war schneller (langsamer Prozess) - je Strich gibt es höchstens eine Abbuchung.
         logger.info("Strichliste %s: Abbuchung schon vorgemerkt", log_safe(event["id"]))
+    await db.event_tally_marks.update_one({"id": mark["id"]}, {"$unset": {OUT_OPEN: ""}})
 
 
-async def queue_revoke(db, event: dict, mark: dict) -> None:
+async def queue_revoke(db, event: dict, mark: dict) -> bool:
     """Ein Strich wurde zurückgenommen: war er noch nicht dran, fällt seine Abbuchung weg (nichts zu buchen). Sonst kommt die
-    Gegenbewegung (+1) dazu - der Job bucht sie erst, wenn die Abbuchung sicher gebucht ist."""
+    Gegenbewegung (+1) dazu - der Job bucht sie erst, wenn die Abbuchung sicher gebucht ist. Danach ist der Vermerk
+    ``stock_back_open`` weg - außer die Abbuchung fehlt noch, ist aber vermerkt (``stock_out_open``, ein Abgleich merkt sie
+    vielleicht gerade vor): dann sieht der nächste Abgleich wieder nach. Gibt zurück, ob es eine Abbuchung gab."""
+    handled = await _queue_revoke(db, event, mark)
+    if handled or not mark.get(OUT_OPEN):
+        await db.event_tally_marks.update_one({"id": mark["id"], BACK_OPEN: {"$exists": True}}, {"$unset": {BACK_OPEN: ""}})
+    return handled
+
+
+async def _queue_revoke(db, event: dict, mark: dict) -> bool:
     moves = db.event_tally_stock_moves
     out = await moves.find_one({"mark_id": mark["id"], "direction": OUT}, {"_id": 0})
-    if not out or out.get("state") == CANCELLED:
-        return
+    if not out:
+        return False
+    if out.get("state") == CANCELLED:
+        return True
     now = _iso(now_utc())
     result = await moves.update_one({"id": out["id"], "state": PENDING, "attempts": 0},
                                     {"$set": {"state": CANCELLED, "mark_revoked": True, "updated_at": now,
                                               "error_text": "Zurückgenommen, bevor gebucht wurde – nichts zu buchen."}})
     if result.modified_count:
-        return
+        return True
     # Schon versucht (oder fehlgeschlagen): erst nachsehen, ob gebucht wurde - nie mehr neu abbuchen.
     await moves.update_one({"id": out["id"], "state": FAILED}, {"$set": {"state": PENDING, "next_try_at": None, "round_tries": 0}})
     await moves.update_one({"id": out["id"]}, {"$set": {"mark_revoked": True, "updated_at": now}})
     if await moves.find_one({"mark_id": mark["id"], "direction": BACK}, {"_id": 0, "id": 1}):
-        return
+        return True
     try:
         await moves.insert_one(_move(event, mark, {"product_id": out["product_id"], "warehouse_id": out["warehouse_id"],
                                                    "instance": out.get("instance")}, BACK, now))
     except DuplicateKeyError:
         # Je Strich gibt es höchstens eine Rückbuchung (eindeutiger Index) - die erste zählt.
         logger.info("Strichliste %s: Rückbuchung schon vorgemerkt", log_safe(event["id"]))
+    return True
+
+
+async def _open_marks(db, flag: str, moment: str, since: str, until: str) -> list[dict]:
+    """Striche mit offenem Vermerk ``flag`` im Zeitfenster, älteste zuerst - über den Teilindex nur die mit offener Arbeit."""
+    return await db.event_tally_marks.find({flag: True, moment: {"$gte": since, "$lte": until}}, {"_id": 0, "id": 1, "event_id": 1}) \
+        .sort([(moment, 1)]).to_list(RECONCILE_BATCH)
 
 
 async def reconcile(db) -> dict:
     """Strich und Buchung abgleichen (Review #2655): beide werden nicht in einem Schreibvorgang geschrieben. Stirbt der
     Prozess dazwischen, holt der Job nach - mit dem Plan, den der Strich selbst trägt (``stock_plan``):
 
-    - ein Strich mit Plan ohne Abbuchung bekommt sie (``queue_mark``);
-    - ein zurückgenommener Strich, dessen Abbuchung offen ist und dessen Rücknahme nie ganz vorgemerkt wurde, bekommt
+    - ein Strich, dessen Abbuchung nie vorgemerkt wurde (Vermerk ``stock_out_open``), bekommt sie (``queue_mark``) - außer
+      er ist inzwischen zurückgenommen: dann entfällt sie ganz (frisch gelesen, keine −1 und +1 für nichts);
+    - ein zurückgenommener Strich, dessen Rücknahme nie ganz vorgemerkt wurde (``stock_back_open``), bekommt
       ``queue_revoke``.
 
-    Idempotent: was vollständig vorgemerkt ist, bleibt unberührt. Durchsucht werden nur Striche aus ``RECONCILE_WINDOW`` und
-    erst nach ``RECONCILE_GRACE`` (ein Tipp, der gerade vormerkt, ist kein Absturz)."""
+    Beide Vermerke schreibt die Strichliste im selben Schreibvorgang wie den Strich bzw. die Rücknahme; das Vormerken löscht
+    sie. Gelesen werden also nur Striche mit offener Arbeit (Teilindex), nie die erledigten - auch bei großen Events findet
+    der Abgleich einen neuen Fall sofort. Idempotent; nur Striche aus ``RECONCILE_WINDOW`` und erst nach
+    ``RECONCILE_GRACE`` (ein Tipp, der gerade vormerkt, ist kein Absturz)."""
     now = now_utc()
     since, until = _iso(now - RECONCILE_WINDOW), _iso(now - RECONCILE_GRACE)
     counts = {"queued": 0, "revoked": 0}
-    fields = {"_id": 0, "id": 1, "event_id": 1, "drink_name": 1, "created_at": 1, "stock_plan": 1}
-    fresh = await db.event_tally_marks.find({"stock_plan": {"$exists": True}, "revoked_at": None,
-                                             "created_at": {"$gte": since, "$lte": until}}, fields).to_list(RECONCILE_BATCH)
-    revoked = await db.event_tally_marks.find({"stock_plan": {"$exists": True},
-                                               "revoked_at": {"$gte": since, "$lte": until}}, fields).to_list(RECONCILE_BATCH)
+    fresh = await _open_marks(db, OUT_OPEN, "created_at", since, until)
+    revoked = await _open_marks(db, BACK_OPEN, "revoked_at", since, until)
     if not fresh and not revoked:
         return counts
-    ids = [mark["id"] for mark in fresh + revoked]
-    rows = await db.event_tally_stock_moves.find({"mark_id": {"$in": ids}},
-                                                 {"_id": 0, "mark_id": 1, "direction": 1, "state": 1, "mark_revoked": 1}) \
-        .to_list(2 * len(ids))
-    known = {(row["mark_id"], row["direction"]): row for row in rows}
     event_ids = sorted({mark["event_id"] for mark in fresh + revoked})
     events = {event["id"]: event for event in await db.events.find({"id": {"$in": event_ids}}, {"_id": 0, "id": 1, "name": 1})
               .to_list(len(event_ids))}
-    for mark in fresh:
-        if (mark["id"], OUT) in known:
+    for row in fresh:
+        mark = await db.event_tally_marks.find_one({"id": row["id"]}, {"_id": 0})
+        if not mark or not mark.get(OUT_OPEN):
+            continue   # inzwischen vorgemerkt
+        if mark.get("revoked_at") or await db.event_tally_stock_moves.find_one({"mark_id": mark["id"], "direction": OUT}, {"_id": 1}):
+            # Zurückgenommen, bevor die Abbuchung vorgemerkt war: nichts zu buchen. Oder schon da (Absturz nach dem Vormerken).
+            await db.event_tally_marks.update_one({"id": mark["id"]}, {"$unset": {OUT_OPEN: ""}})
             continue
         await queue_mark(db, events.get(mark["event_id"]) or {"id": mark["event_id"]}, mark, mark["stock_plan"])
         counts["queued"] += 1
-    for mark in revoked:
-        out = known.get((mark["id"], OUT))
-        if not out or out.get("state") == CANCELLED:
-            continue   # nie vorgemerkt oder schon entfallen: nichts zurückzubuchen
-        if out.get("mark_revoked") and (mark["id"], BACK) in known:
-            continue   # Rücknahme vollständig vorgemerkt
-        await queue_revoke(db, events.get(mark["event_id"]) or {"id": mark["event_id"]}, mark)
-        counts["revoked"] += 1
+    for row in revoked:
+        mark = await db.event_tally_marks.find_one({"id": row["id"]}, {"_id": 0})
+        if not mark or not mark.get(BACK_OPEN):
+            continue
+        if await queue_revoke(db, events.get(mark["event_id"]) or {"id": mark["event_id"]}, mark):
+            counts["revoked"] += 1
     if counts["queued"] or counts["revoked"]:
         logger.info("Strichliste: Abgleich hat %s Abbuchungen und %s Rücknahmen nachgeholt", counts["queued"], counts["revoked"])
     return counts
