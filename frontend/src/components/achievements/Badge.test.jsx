@@ -43,7 +43,7 @@ describe("Badge", () => {
     expect(rankNotches(0, "legendary")).toBe(0);
   });
 
-  it("Legendär trägt den Löwenkopf im Rand und Flammen, Geheim das Fragezeichen", () => {
+  it("Legendär trägt den Löwenkopf im Rand und Flammen, Geheim den Schleier", () => {
     const { rerender } = render(<Badge material="legendary" art="honor-lion" animate testId="b" />);
     let svg = screen.getByTestId("b");
     expect(svg.querySelector("[data-lion-crest]")).not.toBeNull();
@@ -51,16 +51,19 @@ describe("Badge", () => {
     expect(svg.classList.contains("tls-badge--animate")).toBe(true);
     rerender(<Badge material="hidden" art="secret" animate testId="b" />);
     svg = screen.getByTestId("b");
-    expect(svg.querySelector(".tls-badge__question")).toHaveTextContent("?");
     expect(svg.querySelector("[data-texture='veil']")).not.toBeNull();
   });
 
-  it("ein gefundener Geheimer steht in Listen mit seinem Motiv da, ohne Fragezeichen", () => {
-    render(<Badge material="hidden" art="snow-king" testId="b" />);
-    const svg = screen.getByTestId("b");
-    expect(svg.querySelector(".tls-badge__question")).toBeNull();
+  it("ein gefundener Geheimer trägt nie ein Fragezeichen - in Listen nicht und bewegt (Erfolg der Woche) auch nicht", () => {
+    const { rerender } = render(<Badge material="hidden" art="snow-king" testId="b" />);
+    let svg = screen.getByTestId("b");
+    expect(svg.querySelector("text")).toBeNull();
     expect(svg.querySelector("[data-motif='snow-king']")).not.toBeNull();
     expect(svg).toHaveAttribute("data-material", "hidden");
+    rerender(<Badge material="hidden" art="snow-king" animate testId="b" />);
+    svg = screen.getByTestId("b");
+    expect(svg.querySelector("text")).toBeNull();
+    expect(svg.textContent).not.toContain("?");
   });
 
   it("fällt bei unbekanntem Motiv auf das Lucide-Symbol zurück, kennt aber Verwandte", () => {

@@ -6,7 +6,7 @@ import "./badge.css";
 
 // Erfolge II (E8, #618): das Abzeichen. Ein rundes Emblem in einem der neun Materialien, das Motiv der
 // Gruppe als Relief in der Fläche, der Rand mit Rang-Kerben (1–7), Legendär mit Löwenkopf im Rand,
-// Geheim mit Fragezeichen, das sich wegdreht. Nicht erreichte Stufen: Silhouette mit Fortschrittsring.
+// Geheim violett mit Schleier (das Fragezeichen nur in der Zeremonie). Nicht erreichte Stufen: Silhouette mit Fortschrittsring.
 // Alles SVG und CSS, kein WebGL; Bewegung nur bei „animate“ und nie bei reduzierter Bewegung.
 
 const SIZES = { xs: 24, sm: 32, md: 40, lg: 56, xl: 96, hero: 160 };
@@ -229,11 +229,8 @@ export function Badge({
           <path d="M79 72 c-2 -6 1 -9 3 -12 c0 4 3 5 3 9 c2 -3 1 -6 1 -8 c4 4 4 10 -1 13 c-3 2 -5 1 -6 -2z" />
         </g>
       )}
-      {/* Geheim: das Fragezeichen dreht sich bei der Enthüllung weg (animate). In Listen steht der gefundene Erfolg ohne
-          „?“ da - sonst sah er aus, als wäre er noch verborgen. */}
-      {!locked && animate && look.motion === "turn" && (
-        <text className="tls-badge__question" x="72" y="30" fontSize="14" fontWeight="700" fill={look.light} textAnchor="middle">?</text>
-      )}
+      {/* Geheim: ein gefundener Erfolg trägt nie ein Fragezeichen - weder in Listen noch im Erfolg der Woche, sonst sah er
+          aus, als wäre er noch verborgen. Das „?“ dreht sich nur einmal in der Zeremonie weg (ceremony/motions.jsx, Smoke). */}
 
       {/* Rang-Kerben und Wappen */}
       <Notches count={notches} color={locked ? "rgba(255,255,255,0.22)" : look.ink} />

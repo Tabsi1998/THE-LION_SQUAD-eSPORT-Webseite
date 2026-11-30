@@ -58,3 +58,26 @@ test("Legendär nur mit dem Material Legendär - Geheim und alte Stufen ohne Mat
   expect(isLegendaryTier({ material: "diamond", level: 4 })).toBe(false);
   expect(isLegendaryTier(null)).toBe(false);
 });
+
+describe("reduzierte Bewegung", () => {
+  const original = window.matchMedia;
+  afterEach(() => { window.matchMedia = original; });
+
+  function prefer(reduce) {
+    window.matchMedia = (query) => ({ matches: reduce && String(query).includes("reduce"), media: query, addEventListener() {}, removeEventListener() {}, addListener() {}, removeListener() {} });
+  }
+
+  test("die ?-Karte und hohe Ränge pulsieren nicht, wenn jemand reduzierte Bewegung eingestellt hat", () => {
+    prefer(true);
+    const diamond = { ...EHRENLOEWE, code: "diamant", tiers: [{ ...EHRENLOEWE.tiers[0], code: "diamant_7", material: "diamond", level: 4, rank: 7 }] };
+    render(<MemoryRouter><AchievementGroupsView groups={[diamond]} hidden={{ total: 14, earned: 0 }} /></MemoryRouter>);
+    expect(screen.getByTestId("achievement-hidden-summary")).toHaveAttribute("data-pulse", "off");
+    expect(screen.getByTestId("achievement-group-diamant")).toHaveAttribute("data-pulse", "off");
+  });
+
+  test("ohne Einstellung pulsiert die ?-Karte wie bisher", () => {
+    prefer(false);
+    render(<MemoryRouter><AchievementGroupsView groups={[]} hidden={{ total: 14, earned: 0 }} /></MemoryRouter>);
+    expect(screen.getByTestId("achievement-hidden-summary")).toHaveAttribute("data-pulse", "on");
+  });
+});
