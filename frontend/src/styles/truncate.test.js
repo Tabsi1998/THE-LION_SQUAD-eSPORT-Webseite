@@ -117,6 +117,70 @@ test("jede Ausnahme hat einen Grund", () => {
   for (const entry of ALLOWED) expect(entry.why.length, entry.needle).toBeGreaterThan(8);
 });
 
+// Teil 2 (Stufe 1 von #1314): alle übrigen Dateien nach dem Ratschen-Prinzip (wie styles/colors.test.js). Gezählt wird
+// je Datei jede Kürzung - `truncate`/`line-clamp-N` in JS/JSX, `text-overflow: ellipsis` und `-webkit-line-clamp: N` in
+// CSS -, ohne die erlaubten Vorschau-Texte aus ALLOWED. Die Zahl je Datei steht in styles/truncate.baseline.json: mehr
+// ist eine neue Kürzung (rot), weniger heißt, die Grundlinie mitzusenken. Neue Dateien stehen nie darin. Wer an einer
+// Stelle wirklich nur Vorschau-Text kürzt, trägt sie mit Grund in ALLOWED ein statt die Zahl zu erhöhen.
+
+const BASELINE = JSON.parse(readFileSync(path.join(root, "styles/truncate.baseline.json"), "utf8"));
+const CUT_ALL = /(?<![\w-])(?:truncate|line-clamp-\d+)(?![\w-])/g;
+const CSS_CUT = /text-overflow\s*:\s*ellipsis|-webkit-line-clamp\s*:\s*\d/g;
+
+function allSources(dir, out = []) {
+  for (const entry of readdirSync(dir, { withFileTypes: true })) {
+    const full = path.join(dir, entry.name);
+    if (entry.isDirectory()) allSources(full, out);
+    else if (/\.(jsx?|css)$/.test(entry.name) && !/\.(test|spec)\./.test(entry.name)) out.push(full);
+  }
+  return out;
+}
+
+/** Kürzungen in einem Text: JS/JSX zählt Klassen, CSS zählt Regeln; erlaubte Zeilen (ALLOWED) zählen nicht. */
+export function countCuts(text, { css = false, allowed = [] } = {}) {
+  return text.split(/\r?\n/).reduce((sum, line) => {
+    if (allowed.some((needle) => line.includes(needle))) return sum;
+    return sum + (line.match(css ? CSS_CUT : CUT_ALL) || []).length;
+  }, 0);
+}
+
+/** Kürzungen je Datei außerhalb des Bereichs von Teil 1 (Pfad relativ zu src/), nur Dateien mit mindestens einer. */
+export function countOutside() {
+  const inScope = new Set(SCOPE);
+  const result = {};
+  for (const file of allSources(root)) {
+    const name = rel(file);
+    if (inScope.has(name)) continue;
+    const allowed = ALLOWED.filter((entry) => entry.file === name).map((entry) => entry.needle);
+    const count = countCuts(readFileSync(file, "utf8"), { css: name.endsWith(".css"), allowed });
+    if (count) result[name] = count;
+  }
+  return result;
+}
+
+test("Gegenprobe: Klassen und CSS-Regeln zählen, line-clamp-none und ähnliche Namen nicht", () => {
+  expect(countCuts('<h3 className="truncate">{t}</h3>\n<p className="line-clamp-2">{x}</p>')).toBe(2);
+  expect(countCuts('className="line-clamp-none tls-truncate-x truncated"')).toBe(0);
+  expect(countCuts(".a { text-overflow: ellipsis; }\n.b { -webkit-line-clamp: 2; line-clamp: 2; }", { css: true })).toBe(2);
+  expect(countCuts('<p className="truncate">{x}</p>', { allowed: ['truncate">{x}'] })).toBe(0);
+});
+
+test("außerhalb von Teil 1: keine neue Kürzung - je Datei höchstens so viele wie in der Grundlinie", () => {
+  const problems = Object.entries(countOutside())
+    .filter(([file, count]) => count > (BASELINE.dateien[file] || 0))
+    .map(([file, count]) => `${file}: ${count} Kürzungen (Grundlinie ${BASELINE.dateien[file] || 0}) - umbrechen statt „…“ (tls-wrap)`);
+  expect(problems).toEqual([]);
+}, 30_000);
+
+test("die Grundlinie ist knapp: wer Kürzungen entfernt, senkt die Zahl mit", () => {
+  const found = countOutside();
+  const stale = Object.entries(BASELINE.dateien)
+    .filter(([file, count]) => (found[file] || 0) !== count)
+    .map(([file, count]) => `${file}: Grundlinie ${count}, gefunden ${found[file] || 0}`);
+  expect(stale).toEqual([]);
+  for (const file of Object.keys(BASELINE.dateien)) expect(SCOPE.includes(file), `${file} gehört zu Teil 1`).toBe(false);
+}, 30_000);
+
 test("der Baustein bricht an Wortgrenzen um, trennt deutsch und schneidet nichts ab", () => {
   const css = readFileSync(path.join(root, "index.css"), "utf8");
   const rule = css.split("\n").find((line) => line.startsWith(".tls-wrap {")) || "";
