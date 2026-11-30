@@ -120,7 +120,7 @@ export function PublicLayout({ children }) {
       {/* Kopfleiste (#1072): beim Scrollen flacher - Fläche und Zeile rücken zusammen, der Kopf behält im Seitenfluss
           seine Höhe (index.css, .tls-header). Mit offenem Handy-Menü bleibt sie in voller Höhe. Die Unschärfe liegt
           auf der Fläche und nicht mehr am Kopf selbst: so öffnet die Suche ihr Fenster über die ganze Seite. */}
-      <header className="tls-header sticky top-0 z-50" data-compact={headerCompact && !mobileOpen ? "1" : "0"} data-testid="site-header">
+      <header className="tls-header sticky top-0 z-50" data-compact={headerCompact && !mobileOpen ? "1" : "0"} data-testid="site-header" data-chat-chrome="">
         <div className="relative">
         <div aria-hidden="true" className="tls-header__bg absolute inset-0 backdrop-blur-xl bg-[#0A0A0A]/80 border-b border-white/10" data-testid="site-header-bg" />
         <div className="tls-header__row relative max-w-7xl mx-auto px-4 sm:px-6 lg:px-5 min-[1440px]:px-8 h-16 md:h-20 flex items-center justify-between gap-4 lg:gap-3 min-[1440px]:gap-4" data-testid="site-header-row">
@@ -256,21 +256,27 @@ export function PublicLayout({ children }) {
         {/* Laden im Vereinsstil (#1324): die dünne Linie unter dem Kopf, solange eine Seite lädt. */}
         <RouteProgress />
       </header>
-      {/* Ohne Netz (#1152): „Offline · Stand 14:05“ - der Inhalt darunter bleibt stehen. */}
-      <OfflineBar />
-      <SiteBannerSlot banners={siteBanners} pathname={location.pathname} slot="below_nav" />
-      {/* Einladung zum Verein (#507): nur für angemeldete Konten, die noch nicht Mitglied sind. */}
-      {user && !isClubMember ? <InvitationBanner pathname={location.pathname} /> : null}
+      {/* Chat am Handy als Vollbild (#1243): alles mit data-chat-chrome - Kopf, Leisten über und unter dem Inhalt, Fußzeile -
+          fällt weg, solange eine Unterhaltung offen ist (index.css, html[data-chat-fullscreen]). `contents`: ohne eigene Box. */}
+      <div className="contents" data-chat-chrome="">
+        {/* Ohne Netz (#1152): „Offline · Stand 14:05“ - der Inhalt darunter bleibt stehen. */}
+        <OfflineBar />
+        <SiteBannerSlot banners={siteBanners} pathname={location.pathname} slot="below_nav" />
+        {/* Einladung zum Verein (#507): nur für angemeldete Konten, die noch nicht Mitglied sind. */}
+        {user && !isClubMember ? <InvitationBanner pathname={location.pathname} /> : null}
+      </div>
       {/* Seitenwechsel (#1073): der neue Inhalt blendet ein (index.css, .tls-route); der erste Aufbau bleibt ohne. */}
       <main id="main-content" tabIndex={-1} data-route-fade={routeFade || undefined} className="tls-route flex-1 min-w-0 max-w-full overflow-x-clip">{children}</main>
       <CrownCelebration />
       <LevelUpCelebration />
-      <SiteBannerSlot banners={siteBanners} pathname={location.pathname} slot="above_footer" />
-      <SiteBannerSlot banners={siteBanners} pathname={location.pathname} slot="bottom_fixed" />
+      <div className="contents" data-chat-chrome="">
+        <SiteBannerSlot banners={siteBanners} pathname={location.pathname} slot="above_footer" />
+        <SiteBannerSlot banners={siteBanners} pathname={location.pathname} slot="bottom_fixed" />
+      </div>
       {/* Footer (#403, #431): Mitmach-Streifen mit Discord-Knopf und Play-Badge über den Sponsoren,
           Sponsoren-Streifen, drei Spalten mit den Hauptbereichen, Kontakt aus den Vereinsdaten,
           Bottom-Bar ohne Versionsnummer (die steht im Admin unter System). */}
-      <footer className="relative border-t border-white/10 bg-[#0A0A0A] mt-24 min-w-0 max-w-full overflow-x-clip pb-16 lg:pb-0">
+      <footer className="relative border-t border-white/10 bg-[#0A0A0A] mt-24 min-w-0 max-w-full overflow-x-clip pb-16 lg:pb-0" data-chat-chrome="">
         <SeasonFooterSlot />
         <div className="border-b border-white/5 bg-[#0D0D0E]" data-testid="footer-cta">
           {/* Satz und Knöpfe (#1219): bis 1023 px untereinander - oben der Satz in voller Breite, darunter die Knöpfe,
@@ -396,6 +402,7 @@ export function PublicLayout({ children }) {
           aria-label="Nach oben"
           title="Nach oben"
           data-testid="scroll-top-btn"
+          data-chat-chrome=""
         >
           <ArrowUp className="h-5 w-5" />
         </button>
