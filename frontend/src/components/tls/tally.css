@@ -112,7 +112,8 @@
   line-height: 1;
   text-transform: uppercase;
   white-space: nowrap;
-  transform: rotate(-12deg);
+  --tally-stamp-turn: -12deg;
+  transform: rotate(var(--tally-stamp-turn));
   animation: tally-stamp var(--tls-motion-mid) var(--tls-ease) both;
 }
 .tally-stamp--lg .tally-stamp__label {
@@ -126,8 +127,7 @@
 .tally-stamp--sm .tally-stamp__label {
   font-size: 0.78rem;
   border-width: 2px;
-  transform: rotate(-8deg);
-  animation-name: tally-stamp-sm;
+  --tally-stamp-turn: -8deg;
 }
 /* Der Tintenring beim Aufsetzen: einmal kurz, dann weg. */
 .tally-stamp__label::after {
@@ -224,14 +224,9 @@
   to { transform: scaleX(0); }
 }
 @keyframes tally-stamp {
-  0% { opacity: 0; transform: rotate(-12deg) scale(1.32); }
-  65% { opacity: 1; transform: rotate(-12deg) scale(0.96); }
-  100% { opacity: 1; transform: rotate(-12deg) scale(1); }
-}
-@keyframes tally-stamp-sm {
-  0% { opacity: 0; transform: rotate(-8deg) scale(1.32); }
-  65% { opacity: 1; transform: rotate(-8deg) scale(0.96); }
-  100% { opacity: 1; transform: rotate(-8deg) scale(1); }
+  0% { opacity: 0; transform: rotate(var(--tally-stamp-turn)) scale(1.32); }
+  65% { opacity: 1; transform: rotate(var(--tally-stamp-turn)) scale(0.96); }
+  100% { opacity: 1; transform: rotate(var(--tally-stamp-turn)) scale(1); }
 }
 @keyframes tally-stamp-ink {
   0% { opacity: 0.8; transform: scale(1); }
