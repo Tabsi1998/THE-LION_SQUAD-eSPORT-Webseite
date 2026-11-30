@@ -70,6 +70,23 @@ test("Discord-Server zum Spiel (#626): Kachel mit Status; ohne Server keine Kach
   expect(screen.queryByTestId("game-discord-tile")).toBeNull();
 });
 
+// Zweiteiliger Titel (#1314, Review S5): Event und Tag gehören zur Überschrift - sie stehen klein im h1, damit die
+// Überschrift (und was Vorlesehilfen als Titel ansagen) vollständig ist.
+test("Turnierkopf: Event und Tag stehen im h1 über dem Namen, das Spiel fällt weg", async () => {
+  mockApi({
+    ...base, title: "Herbst-LAN 2026 • Rocket League • Kleines Turnier | Samstag",
+    event: { id: "e1", slug: "herbst-lan", name: "Herbst-LAN 2026 im Kulturhaus" },
+  });
+  renderPage();
+  const title = await screen.findByTestId("tournament-title");
+  expect(title.tagName).toBe("H1");
+  const kicker = within(title).getByTestId("tournament-title-kicker");
+  expect(kicker).toHaveTextContent("Herbst-LAN 2026 · Samstag");
+  expect(kicker).toHaveClass("block", "tls-type-label");
+  expect(title).toHaveTextContent(/^Herbst-LAN 2026 · Samstag Kleines Turnier$/);
+  expect(title).not.toHaveTextContent("Rocket League");
+});
+
 // Abgelehnt (#2113, L-C3): Hinweis und „Anmeldung entfernen“ - danach ist der Weg zur neuen Anmeldung frei.
 test("abgelehnte Anmeldung: entfernen führt zurück zu „Jetzt anmelden“", async () => {
   let rows = [{ id: "r1", tournament_id: "t1", user_id: "u1", status: "rejected" }];

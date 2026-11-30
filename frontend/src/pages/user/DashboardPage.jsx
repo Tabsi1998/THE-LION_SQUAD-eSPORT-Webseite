@@ -22,6 +22,7 @@ import { BEREICH, gruppenFuer } from "@/lib/meinBereich";
 import { isAnyAdmin } from "@/lib/permissions";
 import { BereichListe } from "./meinBereich/BereichNav";
 import { When } from "@/components/tls/When";
+import { headNameClass } from "@/lib/headName";
 
 // Das Dashboard ist die persönliche Startseite, wie die App-Startseite seit
 // #237 (#256): Kopf, offene Aktionen, nächste Termine, Jahreswertung,
@@ -183,8 +184,8 @@ export default function DashboardPage() {
           <DashboardAvatar user={user} isClubMember={isClubMember} />
           {/* Mit großer Schrift rutscht der Name unter das Bild, statt zu einem Strich zusammengedrückt zu werden (#1155). */}
           <div className="min-w-0 flex-1 basis-40">
-            {/* Der Name bricht um (#1155, wie im Profilkopf): höchstens zwei Zeilen statt „…“ bei großer Schrift. */}
-            <h1 className="tls-head-name tls-type-title">{user?.display_name || user?.username}</h1>
+            {/* Der Name bricht um (#1155, wie im Profilkopf): lang eine Stufe kleiner, nie „…“ (#1314). */}
+            <h1 className={`tls-type-title ${headNameClass(user?.display_name || user?.username)}`} data-testid="dashboard-name">{user?.display_name || user?.username}</h1>
             <div className="mt-1.5 flex flex-wrap items-center gap-2">
               {isClubMember ? <Pill tone="gold" testId="dashboard-pill-member"><Crown className="w-3 h-3" /> Vereinsmitglied</Pill> : <Pill tone="grey" testId="dashboard-pill-community">Community</Pill>}
               {isModerator ? <Pill tone="cyan" testId="dashboard-pill-staff"><Shield className="w-3 h-3" /> Staff</Pill> : null}

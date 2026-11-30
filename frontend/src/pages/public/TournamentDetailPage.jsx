@@ -64,6 +64,8 @@ import { sortParticipants } from "@/lib/participantGrid";
 import { When } from "@/components/tls/When";
 import { CrossplayChip, PlatformNames } from "@/components/tls/Crossplay";
 import { platformsOf } from "@/lib/platforms";
+import { titleParts } from "@/lib/tournamentTitle";
+import { pageTitleClass } from "@/lib/longTitle";
 
 // Eigener Stand je Turnier und Konto (#1047): ein Wechsel des Turniers oder ein echter Kontowechsel baut die Seite
 // neu auf - Chat-Entwurf und Anhänge gehen weg, späte Antworten laufen ins Leere. Das erste Laden der Anmeldung
@@ -391,6 +393,7 @@ function TournamentDetailView() {
   // Ein Endplatz erst nach dem Ende (#2121) - solange es läuft, ist ein Zwischenstand kein Endplatz.
   const finalRank = new Map(finished ? standings.filter((row) => row && !Array.isArray(row.standings) && row.registration_id && Number(row.rank) > 0).map((row) => [row.registration_id, Number(row.rank)]) : []);
   const sortedRegs = sortParticipants(regs, finalRank);
+  const heading = titleParts(t, { gameShown: Boolean(t.game) });
   const calendarItem = {
     id: t.id, slug: t.slug, kind: "tournament", title: t.title, start: t.start_date, end: t.end_date,
     location: t.location || null, detail: [t.game ? gameLabel(t.game) : null, formatTournamentDisplay(t)].filter(Boolean).join(" · "),
@@ -420,25 +423,32 @@ function TournamentDetailView() {
             ))}
           </div>
           <div className="flex items-start justify-between gap-3">
-            <h1 data-testid="tournament-title" className="tls-type-title leading-tight min-w-0 break-words">{t.title}</h1>
-            {/* Teilen (#1154): oben rechts neben dem Titel. */}
-            <ShareButton kind="tournament" id={t.slug || t.id} title={t.title} start={t.start_date} end={t.end_date} className="shrink-0 mt-1" />
+            {/* Zweiteiliger Titel (#1314, #1329): Event und Tag klein im h1 über dem Namen - die Überschrift ist so
+                vollständig (Review S5); das Spiel steht schon oben in der Zeile. Umbruch nur an Wortgrenzen, ein langer
+                Name eine Stufe kleiner - nie „Crosspla / y Cup“. */}
+            <h1 data-testid="tournament-title" className={`tls-type-title leading-tight ${pageTitleClass(heading.name)}`}>
+              {heading.kicker ? <span className="block mb-1.5 tls-type-label text-white/60" data-testid="tournament-title-kicker">{heading.kicker}</span> : null}
+              {heading.kicker ? " " : null}
+              {heading.name}
+            </h1>
+            {/* Teilen (#1154): oben rechts neben dem Titel, am Handy nur das Symbol. */}
+            <ShareButton kind="tournament" id={t.slug || t.id} title={t.title} start={t.start_date} end={t.end_date} compact className="shrink-0 mt-1" />
           </div>
           {t.description && <div className="mt-4 prose-cms" dangerouslySetInnerHTML={{ __html: renderMarkdownLite(stripHeadingEmoji(t.description)) }} />}
 
           <div className="mt-8 grid grid-cols-2 md:grid-cols-4 gap-3 max-w-3xl">
             {/* Datum ganz (#1220): „Sa 23. Mai · 21:00“, ohne Abschneiden. */}
-            <InfoTile icon={Calendar} label="Start" value={<When value={t.start_date} fallback="—" />} wrap testId="tournament-start-tile" />
+            <InfoTile icon={Calendar} label="Start" value={<When value={t.start_date} fallback="—" />} testId="tournament-start-tile" />
             <InfoTile icon={Users} label={isTeamTournament ? "Teams" : "Teilnehmer"} value={`${t.participant_count}/${t.max_participants}`} />
             {/* Plattformen (#2679): mehrere kurz („PC · PS5 · Xbox Series“), darunter das Schild „Crossplay“. */}
-            <InfoTile icon={Gamepad2} label="Plattform" wrap testId="tournament-platform-tile" value={(
+            <InfoTile icon={Gamepad2} label="Plattform" testId="tournament-platform-tile" value={(
               <>
                 {platformsOf(t).length ? <PlatformNames platforms={platformsOf(t)} className="block" /> : "—"}
                 <CrossplayChip platforms={platformsOf(t)} className="mt-1.5" testId="tournament-crossplay" />
               </>
             )} />
             {/* Format ganz (#401): kein Abschneiden, dazu der Tooltip mit Modus und Best-of */}
-            <InfoTile icon={Trophy} label="Format" value={formatTournamentDisplay(t)} wrap title={[formatTournamentDisplay(t), formatTeamMode(t.team_mode), t.best_of > 1 ? `Best of ${t.best_of}` : null].filter(Boolean).join(" · ")} testId="tournament-format-tile" />
+            <InfoTile icon={Trophy} label="Format" value={formatTournamentDisplay(t)} title={[formatTournamentDisplay(t), formatTeamMode(t.team_mode), t.best_of > 1 ? `Best of ${t.best_of}` : null].filter(Boolean).join(" · ")} testId="tournament-format-tile" />
           </div>
 
           <div className={`mt-5 border rounded-sm px-4 py-3 tls-type-small max-w-3xl ${
@@ -723,11 +733,12 @@ function TournamentChat({ tournament, user }) {
   );
 }
 
-function InfoTile({ icon: Icon, label, value, wrap = false, title = "", testId = "" }) {
+// Jede Kachel bricht um, keine endet mit „…“ (#1220, #1314) - Datum, Plätze, Plattform und Format stehen ganz da.
+function InfoTile({ icon: Icon, label, value, title = "", testId = "" }) {
   return (
-    <div className="border border-white/10 rounded-sm bg-[#121212]/80 px-4 py-3" title={title || undefined} data-testid={testId || undefined}>
+    <div className="border border-white/10 rounded-sm bg-[#121212]/80 px-4 py-3 min-w-0" title={title || undefined} data-testid={testId || undefined}>
       <div className="flex items-center gap-2 tls-type-label text-white/50"><Icon className="w-3.5 h-3.5" /> {label}</div>
-      <div className={`mt-1 tls-type-card tls-type-num ${wrap ? "break-words leading-tight" : "truncate"}`}>{value}</div>
+      <div className="mt-1 tls-type-card tls-type-num tls-wrap leading-tight">{value}</div>
     </div>
   );
 }

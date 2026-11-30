@@ -1,13 +1,21 @@
+const fs = require("node:fs");
+const path = require("node:path");
 const { test, expect } = require("@playwright/test");
-const { mockLongApi, PAGES } = require("./fixtures/longTextMocks");
+const { mockLongApi, PAGES, PAGES_STAGE1, F_BOARD, F_BOARD_BEST, LEADERBOARD_PATH } = require("./fixtures/longTextMocks");
 
 // Nichts Wichtiges mit „…“ (#1314, Teil 1): Auf Start, News, Events, Kalender, Verein, Galerie, Hilfe, Glocke, Kopf,
 // Suche und Verwaltung steht bei 320, 390 und 1440 px kein Titel, Name, Datum, Ort, Zustand oder keine Rolle mit „…“ -
 // mit langen, aber echten Werten (e2e/fixtures/longTextMocks.js). Gekürzt werden dürfen nur Vorschau-Texte (Absätze und
 // Vorschau-Zeilen), die Balken im Monatsraster und der eigene Name im Kopf (beide ganz im title). Dazu: kein seitliches
 // Scrollen. Die API ist nachgestellt, es geht nie ins Netz.
+// Stufe 1: Turnierliste, Turnier- und Fast-Lap-Seite, Über uns, Vorstand, Dashboard und Profil bei 360, 390, 768 und
+// 1440 px (einzelne Seiten dazu bei kritischen Breiten). Kein Wort reißt mitten im Wort - in keinem sichtbaren Text der
+// Seite, auch nicht im Seitentitel neben dem Teilen-Knopf („Crosspla / y Cup“) und im Band „Neue Bestzeit!“. Mit
+// NO_ELLIPSIS_SHOTS=<Ordner> legt Stufe 1 Bildschirmfotos ab.
 
 const WIDTHS = [[320, 700], [390, 844], [1440, 900]];
+const WIDTHS_STAGE1 = [[360, 760], [390, 844], [768, 1024], [1440, 900]];
+const SHOTS = process.env.NO_ELLIPSIS_SHOTS || "";
 
 /** Sichtbare Elemente, deren Text abgeschnitten ist (text-overflow: ellipsis oder line-clamp), ohne die erlaubten. */
 function cutTexts() {
@@ -29,14 +37,121 @@ function cutTexts() {
   return found;
 }
 
+/**
+ * Wörter im Element, die über zwei Zeilen laufen - nur solche, die allein in die Zeile der Seite passen würden (Breite
+ * der Zeile um den Titel, samt Platz des Teilen-Knopfs). Nach einem Bindestrich („24h-“ / „Layout“) darf es umbrechen.
+ */
+function brokenWords(testId) {
+  const el = document.querySelector(`[data-testid="${testId}"]`);
+  if (!el) return [`${testId} fehlt`];
+  const width = (el.parentElement || el).getBoundingClientRect().width;
+  const broken = [];
+  const walker = document.createTreeWalker(el, window.NodeFilter.SHOW_TEXT);
+  for (let node = walker.nextNode(); node; node = walker.nextNode()) {
+    for (const match of node.textContent.matchAll(/[^\s-]+-?/g)) {
+      const range = document.createRange();
+      range.setStart(node, match.index);
+      range.setEnd(node, match.index + match[0].length);
+      const rects = [...range.getClientRects()].filter((rect) => rect.width > 0);
+      const lines = new Set(rects.map((rect) => Math.round(rect.top)));
+      const total = rects.reduce((sum, rect) => sum + rect.width, 0);
+      if (lines.size > 1 && total <= width) broken.push(match[0]);
+    }
+  }
+  return broken;
+}
+
+/**
+ * Wörter in allen sichtbaren Texten der Seite (oder unter `root`), die mitten im Wort über zwei Zeilen laufen, obwohl
+ * sie allein in die Zeile der Seite (Breite minus 2 × 16 px Rand) passen würden - etwa ein Name in einer zu schmalen
+ * Spalte („Papadopoulo/s-“) oder „TURNIER/E“ in einer zu schmalen Kachel. Erlaubt: Umbruch nach Bindestrich, Strich
+ * oder Schrägstrich und die deutsche Silbentrennung mit Trennstrich (`hyphens: auto` ab zehn Buchstaben, `tls-wrap`).
+ * Spielernamen mit Unterstrich („xX_Nebelwolf_Xx.Rudel“) sind kein Wort aus dem Wörterbuch und dürfen überall
+ * umbrechen (Regel `.tls-wrap` in index.css). Unsichtbare und nur für Vorlesehilfen gedachte Texte (1 px) zählen nicht.
+ */
+function brokenTexts(root) {
+  const scope = root ? document.querySelector(root) : document.body;
+  if (!scope) return [`${root} fehlt`];
+  const limit = document.documentElement.clientWidth - 32;
+  const found = new Set();
+  const walker = document.createTreeWalker(scope, window.NodeFilter.SHOW_TEXT);
+  for (let node = walker.nextNode(); node; node = walker.nextNode()) {
+    const parent = node.parentElement;
+    if (!parent || !node.textContent.trim() || parent.closest("script, style, noscript, template")) continue;
+    if (parent.getBoundingClientRect().width < 2) continue;
+    const style = window.getComputedStyle(parent);
+    if (style.visibility === "hidden") continue;
+    const hyphenates = (style.hyphens || style.webkitHyphens) === "auto";
+    for (const match of node.textContent.matchAll(/[^\s\-/–—]+[-/–—]?/g)) {
+      const range = document.createRange();
+      range.setStart(node, match.index);
+      range.setEnd(node, match.index + match[0].length);
+      const rects = [...range.getClientRects()].filter((rect) => rect.width > 0.5);
+      if (rects.length < 2) continue;
+      const tops = [];
+      for (const rect of rects) if (!tops.some((top) => Math.abs(top - rect.top) < 3)) tops.push(rect.top);
+      if (tops.length < 2) continue;
+      const total = rects.reduce((sum, rect) => sum + rect.width, 0);
+      if (total > limit) continue;
+      if (hyphenates && match[0].replace(/[-/–—]$/, "").length >= 10) continue;
+      if (match[0].includes("_")) continue;
+      found.add(`${parent.closest("[data-testid]")?.getAttribute("data-testid") || parent.tagName}: ${match[0]}`);
+    }
+  }
+  return [...found];
+}
+
+/** Wörter mit eigenem Bindestrich, die im Element über zwei Zeilen laufen („Herbst- / LAN 2026“, Review K2). */
+function splitPhrases([testId, phrases]) {
+  const el = document.querySelector(`[data-testid="${testId}"]`);
+  if (!el) return [`${testId} fehlt`];
+  const split = [];
+  const walker = document.createTreeWalker(el, window.NodeFilter.SHOW_TEXT);
+  for (let node = walker.nextNode(); node; node = walker.nextNode()) {
+    for (const phrase of phrases) {
+      const at = node.textContent.indexOf(phrase);
+      if (at < 0) continue;
+      const range = document.createRange();
+      range.setStart(node, at);
+      range.setEnd(node, at + phrase.length);
+      const tops = [];
+      for (const rect of range.getClientRects()) if (rect.width > 0.5 && !tops.some((top) => Math.abs(top - rect.top) < 3)) tops.push(rect.top);
+      if (tops.length > 1) split.push(phrase);
+    }
+  }
+  return split;
+}
+
+/** Raster mit zwei Spalten und ungerader Kachelzahl, deren letzte Kachel allein eine halbe Zeile füllt (Review K7). */
+function loneTiles(testIds) {
+  const found = [];
+  for (const testId of testIds) {
+    const grid = document.querySelector(`[data-testid="${testId}"]`);
+    if (!grid) continue;
+    const columns = window.getComputedStyle(grid).gridTemplateColumns.split(" ").filter(Boolean).length;
+    const tiles = [...grid.children].filter((tile) => tile.getClientRects().length);
+    if (columns !== 2 || tiles.length % 2 === 0) continue;
+    const last = tiles[tiles.length - 1].getBoundingClientRect().width;
+    if (last < grid.getBoundingClientRect().width - 1) found.push(`${testId}: letzte von ${tiles.length} Kacheln halb breit`);
+  }
+  return found;
+}
+
 async function open(page, item) {
   await page.unrouteAll({ behavior: "ignoreErrors" });
   await mockLongApi(page, { user: item.user });
   await page.goto(item.path);
-  if (item.ready) await expect(page.getByTestId(item.ready).first()).toBeVisible({ timeout: 15_000 });
-  else await expect(page.locator("h1").first()).toBeVisible({ timeout: 15_000 });
+  // 30 s: beim ersten Aufruf übersetzt der Entwicklungsserver die Seite erst (kalter Start mit zwei Workern).
+  if (item.ready) await expect(page.getByTestId(item.ready).first()).toBeVisible({ timeout: 30_000 });
+  else await expect(page.locator("h1").first()).toBeVisible({ timeout: 30_000 });
   if (item.prepare) await item.prepare(page);
   await page.evaluate(() => document.fonts?.ready);
+}
+
+async function shot(page, name) {
+  if (!SHOTS) return;
+  fs.mkdirSync(SHOTS, { recursive: true });
+  await page.screenshot({ path: path.join(SHOTS, `${name}.png`), fullPage: true });
 }
 
 test.describe("Nichts Wichtiges mit „…“", () => {
@@ -55,4 +170,47 @@ test.describe("Nichts Wichtiges mit „…“", () => {
       }
     });
   }
+
+  for (const item of PAGES_STAGE1) {
+    test(`Stufe 1 – ${item.key}: nichts abgeschnitten, kein Wort zerrissen, kein seitliches Scrollen`, async ({ page }) => {
+      test.setTimeout(120_000);
+      for (const [width, height] of [...WIDTHS_STAGE1, ...(item.extraWidths || [])]) {
+        await page.setViewportSize({ width, height });
+        await open(page, item);
+        await shot(page, `${item.key}-${width}`);
+        // Weich: jede Breite meldet ihre Funde, auch wenn eine schmalere schon etwas gefunden hat.
+        expect.soft(await page.evaluate(cutTexts), `${item.path} bei ${width} px`).toEqual([]);
+        expect.soft(await page.evaluate(brokenTexts), `${item.path} bei ${width} px: kein Wort mitten im Wort umbrochen`).toEqual([]);
+        if (item.title) expect.soft(await page.evaluate(brokenWords, item.title), `${item.path} bei ${width} px: Titel nur an Wortgrenzen`).toEqual([]);
+        if (item.grids) expect.soft(await page.evaluate(loneTiles, item.grids), `${item.path} bei ${width} px: keine halbe Kachel allein`).toEqual([]);
+        if (item.together) expect.soft(await page.evaluate(splitPhrases, [item.title, item.together]), `${item.path} bei ${width} px: nicht am eigenen Bindestrich getrennt`).toEqual([]);
+        const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
+        expect.soft(overflow, `${item.path} bei ${width} px: kein Querlauf`).toBeLessThanOrEqual(1);
+      }
+    });
+  }
+
+  // Das Band „Neue Bestzeit!“ (#1585) erscheint nur, wenn beim Nachladen eine neue Bestzeit kommt: Der Gast mit dem
+  // längsten Namen fährt vor. Sein Name reißt am Handy nicht mitten im Wort, das Band bleibt niedrig.
+  test("Stufe 1 – Fast Lap: Band „Neue Bestzeit!“ mit langem Namen", async ({ page }) => {
+    test.setTimeout(120_000);
+    const fastlap = PAGES_STAGE1.find((item) => item.key === "fastlap");
+    for (const [width, height] of [[360, 760], [390, 844], [768, 1024]]) {
+      await page.setViewportSize({ width, height });
+      await open(page, fastlap);
+      let best = false;
+      await page.route((url) => url.pathname === LEADERBOARD_PATH, (route) => route.fulfill({
+        status: 200, contentType: "application/json", body: JSON.stringify(best ? F_BOARD_BEST : F_BOARD),
+      }));
+      best = true;
+      // Ohne Änderungsstrom lädt die Bestenliste alle zehn Sekunden nach.
+      const band = page.getByTestId("f1-best-flash");
+      await expect(band).toBeVisible({ timeout: 25_000 });
+      expect.soft(await page.evaluate(brokenTexts, '[data-testid="f1-best-flash"]'), `Band bei ${width} px`).toEqual([]);
+      const bandHeight = await band.evaluate((node) => node.getBoundingClientRect().height);
+      // Höchstens drei Zeilen (Kopf mit Zeit, Name in zwei Zeilen) - vorher waren es bei 360 px sechs (164 px).
+      expect.soft(bandHeight, `Band bei ${width} px: höchstens drei Zeilen hoch`).toBeLessThanOrEqual(100);
+      await shot(page, `fastlap-band-${width}`);
+    }
+  });
 });
