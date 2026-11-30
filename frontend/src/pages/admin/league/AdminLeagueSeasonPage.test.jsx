@@ -946,6 +946,15 @@ test("mit Playoffs oder Relegation stehen die Staffeln ab dem ersten Abschluss f
   expect(apiMock.post).not.toHaveBeenCalledWith("/admin/leagues/divisions/d1/staffeln", {});
 });
 
+test("mit „beste Zweite“ sagt der Hinweis den Grund des Servers (#2567)", async () => {
+  const reason = "In dieser Liga ist schon eine Staffel abgeschlossen. Die Plätze über Staffeln hinweg („die beste Zweite“) rechnen mit den Staffeln vom Abschluss.";
+  body = { ...BODY, divisions: [{ ...BODY.divisions[0], staffeln_locked: true, staffeln_locked_reason: reason }] };
+  renderPage("#ligen");
+  expect(await screen.findByTestId("staffel-add-1")).toBeDisabled();
+  expect(screen.getByTestId("staffeln-locked-1")).toHaveTextContent(`Gesperrt: ${reason}`);
+  expect(screen.getByTestId("staffeln-locked-1")).not.toHaveTextContent("Playoffs");
+});
+
 test("ohne das Kennzeichen des Servers bleibt „Staffel anlegen“ bedienbar, ohne Hinweis", async () => {
   renderPage("#ligen");
   expect(await screen.findByTestId("staffel-add-1")).toBeEnabled();

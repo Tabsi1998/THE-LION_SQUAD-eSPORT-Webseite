@@ -155,10 +155,12 @@ async def admin_season(season_id: str, me: dict = Depends(require_league(ANY, vi
     for division in divisions:
         settings = leagues.effective_settings(season, division)
         zones = league_zones.effective(division, levels)
+        # Mit Playoffs, Relegation (#2404) oder Plätzen über Staffeln hinweg (#2567) stehen die Staffeln ab dem ersten Abschluss fest -
+        # nur dann stehen die Felder da, mit dem Grund als Hinweis neben dem ausgegrauten Knopf.
+        lock_reason = await league_postseason.staffeln_lock_reason(db, season, division) if locked else None
         rows.append({
             "zones_cross_locked": division["id"] in locked,
-            # Mit Playoffs oder Relegation stehen die Staffeln ab dem ersten Abschluss fest (#2404) - nur dann steht das Feld da.
-            **({"staffeln_locked": True} if locked and await league_postseason.staffeln_locked(db, season, division) else {}),
+            **({"staffeln_locked": True, "staffeln_locked_reason": lock_reason} if lock_reason else {}),
             **division, "label": leagues.division_label(division),
             # Auf- und Abstieg (F.2, #1627): eingestellt (``zones``) und was gilt (oberste ohne Aufstieg, unterste ohne Abstieg).
             "zones": league_zones.settings_of(division), "zones_effective": zones, "zones_label": league_zones.summary(zones),
@@ -843,7 +845,8 @@ async def admin_create_staffel(division_id: str, body: LeagueStaffelCreate, me: 
     db = get_db()
     division = await _call(leagues.get_division(db, division_id))
     # Ab dem ersten Abschluss stehen die regulären Staffeln einer Liga N mit Playoffs oder Relegation fest (#2404, wie Nr. 228/231):
-    # Wie viele Teams in die Playoffs kommen und ob die Relegation aufgeht, rechnet mit den Staffeln, die es beim Abschluss gab.
+    # Wie viele Teams in die Playoffs kommen und ob die Relegation aufgeht, rechnet mit den Staffeln, die es beim Abschluss gab. Ebenso
+    # mit Plätzen über Staffeln hinweg (#2567): Eine weitere Staffel brächte weitere Kandidaten für „die beste Zweite“.
     from services import league_postseason
 
     from services.mutation_lock import MutationLockBusy, league_season_resource, mutation_lock
@@ -851,8 +854,9 @@ async def admin_create_staffel(division_id: str, body: LeagueStaffelCreate, me: 
     # Unter der Season-Sperre (Nr. 232): Ein gleichzeitiger Abschluss sieht die neue Staffel - oder sie wird hier schon abgelehnt.
     try:
         async with mutation_lock(db, league_season_resource(division["season_id"])):
-            if await league_postseason.staffeln_locked(db, await _call(leagues.get_season(db, division["season_id"])), division):
-                raise HTTPException(status_code=422, detail=league_postseason.STAFFELN_LOCKED)
+            reason = await league_postseason.staffeln_lock_reason(db, await _call(leagues.get_season(db, division["season_id"])), division)
+            if reason:
+                raise HTTPException(status_code=422, detail=reason)
             doc = await _call(leagues.create_staffel(db, division, body.staffel, me))
     except MutationLockBusy:
         raise HTTPException(status_code=409, detail=leagues.SEASON_BUSY) from None

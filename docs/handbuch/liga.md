@@ -425,6 +425,8 @@ der Ligaseite weiter, bis die erste Fassung veröffentlicht ist. Gelöscht wird 
    **Gesperrt ab dem ersten Abschluss:** Sobald eine Staffel der Liga abgeschlossen ist, sind beide Felder ausgegraut, mit dem
    Hinweis „Gesperrt: In dieser Liga ist schon eine Staffel abgeschlossen.“ Ändern geht erst, wenn **alle abgeschlossenen
    Staffeln dieser Liga** im Reiter **Abschluss** wieder geöffnet sind. So ändert eine spätere Einstellung nie eine abgeschlossene Season.
+   Aus demselben Grund lässt sich in so einer Liga dann auch **keine weitere Staffel** anlegen – eine neue Staffel brächte neue
+   Kandidaten für „die beste Zweite“. Der Knopf **Staffel anlegen** ist ausgegraut, darunter steht der Grund.
    **Ligen stehen ab dem ersten Abschluss fest:** Sobald in der Season irgendeine Staffel abgeschlossen ist, lässt sich keine Liga
    mehr anlegen, archivieren oder löschen – der Knopf **Liga N anlegen**, der Papierkorb und das Feld **Stand** sind ausgegraut,
    darüber steht der Hinweis. Auf- und Abstieg rechnen mit den Ligen, die es beim Abschluss gab (welche die oberste und die unterste
@@ -2473,7 +2475,7 @@ die Wertung unter **Gesamtwertung** (mit PDF), Profil und Teamseite den Platz.
 | --- | --- | --- |
 | „Mit bis zu 9 Teams (nur Hinrunde) braucht die Staffel 9 Spielwochen, die Season hat aber nur 8 aktive Wochen …“ | Die Staffel ist zu groß für die Spielwochen | **Teams je Staffel höchstens** senken und eine zweite Staffel anlegen – oder mehr Wochen |
 | „Staffel A gibt es in dieser Liga schon.“ | Buchstabe vergeben | **Staffel anlegen** nimmt von selbst den nächsten freien |
-| „In dieser Liga ist schon eine Staffel abgeschlossen. Eine weitere Staffel anlegen geht dann nicht mehr …“ | Die Liga spielt Playoffs oder Relegation – beides rechnet mit den Staffeln, die es beim Abschluss gab | Erst alle abgeschlossenen Staffeln dieser Liga im Reiter **Abschluss** wieder öffnen (3.10) |
+| „In dieser Liga ist schon eine Staffel abgeschlossen. Eine weitere Staffel anlegen geht dann nicht mehr …“ | Die Liga spielt Playoffs oder Relegation oder vergibt Plätze über Staffeln hinweg („die beste Zweite“) – das rechnet mit den Staffeln, die es beim Abschluss gab | Erst alle abgeschlossenen Staffeln dieser Liga im Reiter **Abschluss** wieder öffnen (3.10) |
 | „… hat 3 Spieler im Kader – die Liga verlangt mindestens 4.“ | Kader zu klein | Teamleitung ergänzt den Kader im Profil |
 | „… hat schon ein Co-Team in dieser Staffel – zwei Co-Teams desselben Teams spielen nie in derselben Staffel.“ | Gewollt | Zweites Co-Team in eine andere Staffel |
 | „… spielt in dieser Season schon in einer anderen Staffel.“ | Ein Co-Team spielt je Season nur eine Staffel | Andere Staffel wählen oder dort entfernen |

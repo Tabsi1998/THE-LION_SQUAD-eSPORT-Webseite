@@ -242,7 +242,7 @@ export function SeasonDivisionsTab({ data, form, set, canSeason, formProps, staf
                     aria-label={`${division.label} löschen`} data-testid={`division-delete-${division.level}`}>
                     <Trash2 className="w-4 h-4" aria-hidden="true" />
                   </button>
-                  {/* Mit Playoffs oder Relegation stehen die Staffeln ab dem ersten Abschluss fest (#2404) - der Server sagt es je Liga. */}
+                  {/* Mit Playoffs, Relegation (#2404) oder „beste Zweite“ (#2567) stehen die Staffeln ab dem ersten Abschluss fest - der Server sagt es je Liga. */}
                   <button type="button" onClick={() => onCreateStaffel(division)} data-testid={`staffel-add-${division.level}`}
                     disabled={Boolean(division.staffeln_locked)} aria-describedby={division.staffeln_locked ? `staffeln-locked-${division.level}` : undefined}
                     className="tls-btn tls-btn--primary px-3 py-1.5 rounded-sm tls-type-label inline-flex items-center gap-1.5 disabled:opacity-40 disabled:cursor-not-allowed">
@@ -252,7 +252,10 @@ export function SeasonDivisionsTab({ data, form, set, canSeason, formProps, staf
               ) : null}
             </div>
             {canSeason && division.staffeln_locked ? (
-              <p className="mt-2 tls-type-small text-white/60" id={`staffeln-locked-${division.level}`} data-testid={`staffeln-locked-${division.level}`}>{STAFFELN_LOCKED}</p>
+              <p className="mt-2 tls-type-small text-white/60" id={`staffeln-locked-${division.level}`} data-testid={`staffeln-locked-${division.level}`}>
+                {/* Der Grund kommt vom Server (#2567: auch „beste Zweite“) - ohne ihn der Text für Playoffs und Relegation. */}
+                {division.staffeln_locked_reason ? `Gesperrt: ${division.staffeln_locked_reason}` : STAFFELN_LOCKED}
+              </p>
             ) : null}
             {division.staffeln.length ? (
               <ul className="mt-3 divide-y divide-white/5 rounded-sm border border-white/10 bg-[#0A0A0A]">

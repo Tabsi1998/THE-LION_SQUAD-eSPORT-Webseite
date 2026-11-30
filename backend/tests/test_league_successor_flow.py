@@ -1015,6 +1015,45 @@ async def test_the_rule_is_locked_from_the_first_close_until_everything_is_reope
 
 
 @pytest.mark.asyncio
+@pytest.mark.parametrize("zones", [BEST, {"promote": 1, "relegate": 1, "relegate_worst": 1}], ids=["promote_best", "relegate_worst"])
+async def test_no_further_staffel_once_a_staffel_of_a_division_with_cross_places_is_closed(flow, zones):
+    """#2567 (wie Nr. 228/231): Mit Plätzen über Staffeln hinweg („die beste Zweite“) verändert eine weitere Staffel, wer in Frage kommt.
+    Ab dem ersten Abschluss in dieser Liga N geht „Staffel anlegen“ darum nicht mehr - erst nach dem Wiederöffnen."""
+    world = await build(flow, levels=3, zones=zones, extra={2: [3]})
+    division = world["divisions"][1]["id"]
+    _top, first, _second, _bottom = world["tids"]
+    flow.act_as(world["lead"])
+    page = ok(await flow.get(f"{ADMIN}/seasons/{world['season']['id']}"))
+    assert "staffeln_locked" not in page["divisions"][1]
+    ok(await close(flow, world, first))
+    flow.act_as(world["lead"])
+    refused = await flow.post(f"{ADMIN}/divisions/{division}/staffeln", json={})
+    assert refused.status_code == 422 and "über Staffeln hinweg" in refused.json()["detail"], refused.text
+    assert await flow.db.tournaments.count_documents({"league_context.division_id": division}) == 2
+    page = ok(await flow.get(f"{ADMIN}/seasons/{world['season']['id']}"))
+    assert page["divisions"][1]["staffeln_locked"] is True and "über Staffeln hinweg" in page["divisions"][1]["staffeln_locked_reason"]
+    # Gegenprobe: Die anderen Liga N haben die Regel nicht - dort bleibt alles wie bisher.
+    assert "staffeln_locked" not in page["divisions"][0] and "staffeln_locked" not in page["divisions"][2]
+    ok(await flow.post(f"{ADMIN}/divisions/{world['divisions'][0]['id']}/staffeln", json={}))
+    other = await flow.add_staff(name="Zweite Leitung")
+    flow.act_as(other)
+    ok(await flow.post(f"{STAFFELN}/{first}/reopen", json={"reason": "Ergebnis wird korrigiert"}))
+    flow.act_as(world["lead"])
+    ok(await flow.post(f"{ADMIN}/divisions/{division}/staffeln", json={}))
+
+
+@pytest.mark.asyncio
+async def test_a_division_without_cross_places_still_takes_a_staffel_after_a_close(flow):
+    # Gegenprobe zu #2567: Ohne „beste Zweite“ (und ohne Playoffs/Relegation) bleibt „Staffel anlegen“ wie bisher offen.
+    world = await build(flow, levels=2, extra={2: [3]})
+    ok(await close(flow, world, world["tids"][1]))
+    flow.act_as(world["lead"])
+    ok(await flow.post(f"{ADMIN}/divisions/{world['divisions'][1]['id']}/staffeln", json={}))
+    page = ok(await flow.get(f"{ADMIN}/seasons/{world['season']['id']}"))
+    assert "staffeln_locked" not in page["divisions"][1]
+
+
+@pytest.mark.asyncio
 async def test_taking_a_decision_back_follows_the_same_rules_as_making_it(flow):
     """Zurücknehmen entscheidet wie das Entscheiden: nie über das eigene Team (auch mit „Ergebnisse korrigieren“), der Superadmin nur
     als Notausnahme mit Grund."""

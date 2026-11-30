@@ -4094,6 +4094,14 @@ Liga N (#1627, siehe „Zielregel je Zone über Staffeln hinweg“ unten). Die o
     Staffeln der Liga N wieder geöffnet sind (wie Nr. 159). Geprüft wird unter der Season-Sperre (Nr. 232). Die Zonen je Staffel bleiben änderbar wie bisher. `GET …/seasons/{id}` meldet je Liga N `zones_cross_locked`, das
     Liga-Blatt zeigt die Felder dann ausgegraut mit Hinweis - und überhaupt nur, wo sie gelten (mehrere Staffeln; `promote_best`
     nicht in der obersten, `relegate_worst` nicht in der untersten Liga N).
+  - **Staffeln stehen ab dem ersten Abschluss fest (#2567, wie Nr. 228/231; Liga-Entscheidung Nr. 313):** Eine weitere Staffel
+    brächte weitere Kandidaten für die Plätze über Staffeln hinweg. Gilt in einer Liga N `promote_best` oder `relegate_worst` (wie
+    `league_zones.effective` es sagt: nicht oben in der obersten, nicht unten in der untersten), antwortet
+    `POST …/divisions/{id}/staffeln` ab dem ersten Abschluss einer ihrer Staffeln 422 mit Klartext
+    (`league_postseason.CROSS_STAFFELN_LOCKED`), geprüft unter der Season-Sperre (Nr. 232). `GET …/seasons/{id}` meldet je Liga N
+    `staffeln_locked: true` mit dem Grund in `staffeln_locked_reason`; das Web graut „Staffel anlegen“ aus und zeigt den Grund. Erst
+    nach dem Wiederöffnen aller abgeschlossenen Staffeln der Liga N geht es wieder. Ohne die Einstellung bleibt alles wie vorher
+    (`league_postseason.staffeln_lock_reason`, dieselbe Stelle wie die Sperre für Playoffs und Relegation aus #2404).
   - **Liga N stehen ab dem ersten Abschluss fest (Nr. 231):** Welche Liga N die oberste und die unterste ist und wohin ein Team
     geht, hängt an den aktiven Liga N der Season. Sobald in der Season eine Staffel abgeschlossen ist (`league_service.divisions_locked`),
     antworten `POST …/seasons/{id}/divisions`, `PATCH …/divisions/{id}` mit einem anderen `status` und `DELETE …/divisions/{id}` mit
@@ -4950,7 +4958,7 @@ Obere spielt gegen den schlechtesten Unteren, der zweitbeste Obere gegen den zwe
 
 | Route | Recht | Inhalt |
 | --- | --- | --- |
-| `GET /api/admin/leagues/seasons/{id}` (vorhanden) | jede Zuständigkeit | je Liga N neu `staffeln_locked: true`, sobald dort keine weitere reguläre Staffel mehr angelegt werden kann (Zeile Nr. 231) - das Feld fehlt sonst. Das Web graut „Staffel anlegen“ dann aus, mit Hinweis |
+| `GET /api/admin/leagues/seasons/{id}` (vorhanden) | jede Zuständigkeit | je Liga N neu `staffeln_locked: true`, sobald dort keine weitere reguläre Staffel mehr angelegt werden kann (Zeile Nr. 231) - das Feld fehlt sonst. Dazu `staffeln_locked_reason` mit dem Klartext (seit #2567 auch für Plätze über Staffeln hinweg). Das Web graut „Staffel anlegen“ dann aus, mit dem Grund als Hinweis |
 | `GET /api/admin/leagues/seasons/{id}/postseason` | jede Zuständigkeit | je Liga N wirksame Einstellungen, Voraussetzungen („alle regulären Staffeln abgeschlossen“), Setzliste mit Grund, Paarungen der ersten Runde, Relegationspaarungen mit dem Datum der Relegation (Nr. 222, 246), Playoff-Wochen, Warnungen schon vor dem Anlegen (`veto_notes`: Veto-Vorlage passt nicht zum Best of, `fits_problem`), `too_few_hint`, `stamp`, vorhandene Staffeln; an der Antwort `started` (Nr. 249) |
 | `POST …/postseason/playoffs` bzw. `…/postseason/relegation` mit `{division_id, stamp, confirm}` | `season`, nicht befangen | legt die Staffel an. Veralteter `stamp` → 409; ohne `confirm` 422; zweiter Aufruf antwortet mit der vorhandenen Staffel (einmalig je Liga N durch den eindeutigen Index `league_staffel`) |
 | `POST …/postseason/{tid}/reseed` mit `{stamp, confirm, reason}` | `season`, nicht befangen | Setzliste neu aus dem geltenden Endstand - nach einer Korrektur oder wenn ein Team ausgeschieden ist (Nachrücken, Nr. 217). Nur solange kein Playoff-Spiel gespielt ist (kampflos nach einem Austritt zählt nicht), sonst 409. Die Reihenfolge der Staffeln bleibt, solange dieselben Staffelsieger gleich stehen; sonst wird mit Grund neu gelost (Nr. 225) |
