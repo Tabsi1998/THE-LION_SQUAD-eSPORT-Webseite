@@ -38,11 +38,10 @@ export function EventParentSection({ value = NONE, onChange, currentId = "", sav
   return (
     <div className="space-y-3" data-testid="event-parent">
       <p className="tls-type-small text-white/65 break-words" data-testid="event-parent-current">
-        {chosen ? <>Gehört zu <strong className="text-white">{chosen.name}</strong>. Auf dessen Seite steht es unter „Dazu gehört“ – nur für alle, die es sehen dürfen.</>
-          : "Gehört zu keinem Event."}
+        {chosen ? <>Gehört zu <strong className="text-white">{chosen.name}</strong>.</> : "Gehört zu keinem Event."}
       </p>
       <div className="border border-white/10 rounded-sm bg-[#0A0A0A] p-2 space-y-2">
-        {options.length > 5 && (
+        {options.length > 3 && (
           <div className="relative">
             <Search className="absolute left-2.5 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-white/35" aria-hidden="true" />
             <input value={query} onChange={(ev) => setQuery(ev.target.value)} placeholder="Event suchen" aria-label="Haupt-Event suchen" data-testid="event-parent-search"
