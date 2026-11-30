@@ -36,7 +36,11 @@ export function InvoiceTermsPanel({ terms, connected, busy, onSave, optionsUrl =
   const qrOn = terms?.payment_qr !== false;
   useEffect(() => {
     if (!connected) { setOptions(null); return; }
-    api.get(optionsUrl).then(({ data }) => setOptions(data)).catch(() => setOptions({ available: false, terms: null, modes: null, accounts: null, suggested: {} }));
+    api.get(optionsUrl).then(({ data }) => setOptions(data)).catch(() => setOptions({
+      available: false, terms: null, modes: null, accounts: null, suggested: {},
+      // Ohne Antwort kein ewiges „Prüfe das Konto …“ - der Stand sagt, dass er fehlt.
+      payment_qr: { enabled: qrOn, ready: false, reason: "unavailable", reason_text: "Der Stand ließ sich gerade nicht laden – Seite später neu laden.", account: null },
+    }));
   }, [connected, optionsUrl, qrOn, accountId]);
 
   const termsDirty = FIELDS.some((field) => String(draft[field.key] || "") !== String(terms?.[field.key] || ""));

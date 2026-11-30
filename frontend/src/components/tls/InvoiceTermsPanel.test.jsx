@@ -43,6 +43,13 @@ test("Zahlungs-QR-Code: ohne Kontorecht steht der Grund da", async () => {
   await waitFor(() => expect(screen.getByTestId("invoice-terms-payment-qr-state")).toHaveTextContent("Erscheint gerade nicht – nur „Bezahlen“: Dem Website-Benutzer fehlt in Dolibarr das Recht „Bankkonten einsehen“."));
 });
 
+test("Zahlungs-QR-Code: scheitert das Laden, steht ein Grund da statt „Prüfe das Konto …“", async () => {
+  apiMock.get.mockRejectedValue(new Error("weg"));
+  render(<InvoiceTermsPanel terms={TERMS} connected busy="" onSave={() => {}} />);
+  await waitFor(() => expect(screen.getByTestId("invoice-terms-payment-qr-state")).toHaveTextContent("Der Stand ließ sich gerade nicht laden"));
+  expect(screen.getByTestId("invoice-terms-payment-qr-state")).not.toHaveTextContent("Prüfe das Konto");
+});
+
 test("Zahlungs-QR-Code: ausschalten speichert sofort, danach wird der Stand neu gelesen", async () => {
   const user = userEvent.setup();
   const onSave = vi.fn();
