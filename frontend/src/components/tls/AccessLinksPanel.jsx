@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from "react";
+import { countWord } from "@/lib/adminWords";
 import { api, formatRequestError } from "@/lib/api";
 import { Copy, Link2, Plus, RefreshCw, Trash2 } from "lucide-react";
 import { toast } from "sonner";
@@ -130,7 +131,7 @@ export function AccessLinksPanel({ targetType, targetId, allowRegister = false, 
       const { data } = await api.post("/access-links/cleanup", null, {
         params: { target_type: targetType, target_id: targetId },
       });
-      toast.success(data.deactivated ? `${data.deactivated} Speziallink(s) deaktiviert.` : "Keine alten Speziallinks gefunden.");
+      toast.success(data.deactivated ? `${countWord(data.deactivated, "Speziallink", "Speziallinks")} deaktiviert.` : "Keine alten Speziallinks gefunden.");
       await load();
     } catch (err) {
       toast.error(formatRequestError(err, "Speziallinks konnten nicht aufgeräumt werden."));

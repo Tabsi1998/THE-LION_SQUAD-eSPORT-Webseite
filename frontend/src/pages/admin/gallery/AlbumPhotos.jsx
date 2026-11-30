@@ -1,5 +1,6 @@
 // Galerie (#223): die Bilder und Videos eines Albums – Abschnitte, Reihenfolge, Auswahl aus den Medien, Video-Link.
 import { useCallback, useEffect, useId, useState } from "react";
+import { countWord } from "@/lib/adminWords";
 import { api, formatApiError, formatRequestError, formatUploadError, resolveMediaUrl, uploadApi } from "@/lib/api";
 import { AdminLayout } from "@/components/tls/AdminLayout";
 import { AdminSheet } from "@/components/tls/AdminSheet";
@@ -158,7 +159,7 @@ export function AlbumPhotos({ album, onBack }) {
     }
     setUploading(false);
     uploadProgress.finish();
-    toast.success(`${Math.max(0, ok - originals)} Medium/Medien hinzugefügt${originals ? `, ${originals} Originaldatei(en) nur gespeichert` : ""}${fail ? `, ${fail} fehlgeschlagen` : ""}.`);
+    toast.success(`${countWord(Math.max(0, ok - originals), "Medium", "Medien")} hinzugefügt${originals ? `, ${countWord(originals, "Originaldatei", "Originaldateien")} nur gespeichert` : ""}${fail ? `, ${fail} fehlgeschlagen` : ""}.`);
     load();
   };
   const remove = async (id) => {

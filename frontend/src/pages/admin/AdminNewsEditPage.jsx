@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { countWord } from "@/lib/adminWords";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import { api, formatRequestError } from "@/lib/api";
 import { toastLoadFailed } from "@/lib/loadProblem";
@@ -310,7 +311,7 @@ function NewsForm({ post, meta, onDone, onReload }) {
     { label: "Bild", done: Boolean(form.banner_url), description: form.banner_url ? "Bild für Liste und Teilen vorhanden." : "Ein eigenes Bild statt des Standardbilds wählen." },
     { label: "Text", done: Boolean(form.content.trim()), description: form.content.trim() ? "Beitragstext vorhanden." : "Der Text fehlt noch." },
     { label: "Sichtbarkeit", done: Boolean(form.visibility && willPublish), description: seoIsIndexable ? "Öffentlich – Suchmaschinen dürfen ihn finden." : appOnly ? "Nur in der App – Suchmaschinen finden ihn nicht." : "Entwurf oder nicht öffentlich – Suchmaschinen finden ihn nicht." },
-    { label: "Verknüpfungen", done: linkedContentCount > 0 || hasEmbedToken, tone: linkedContentCount > 0 || hasEmbedToken ? undefined : "note", description: linkedContentCount > 0 || hasEmbedToken ? `${linkedContentCount || 1} Verknüpfung(en) erkannt.` : "Optional: Turnier, Event, Fast Lap oder Personen verknüpfen." },
+    { label: "Verknüpfungen", done: linkedContentCount > 0 || hasEmbedToken, tone: linkedContentCount > 0 || hasEmbedToken ? undefined : "note", description: linkedContentCount > 0 || hasEmbedToken ? `${countWord(linkedContentCount || 1, "Verknüpfung", "Verknüpfungen")} erkannt.` : "Optional: Turnier, Event, Fast Lap oder Personen verknüpfen." },
     { label: "Google und Teilen", done: Boolean(form.slug && form.excerpt && form.banner_url), description: "Titel, Kurzbeschreibung und Bild prüfen – so erscheint der Beitrag bei Google und beim Teilen." },
     { label: "Newsletter/Discord", done: newsletterDone, tone: newsletterDone ? undefined : "note", description: newsletterDone ? "Newsletter wurde bereits versendet." : "Steht im Kasten „Verteilen“ – mit Empfängerzahl und „Jetzt senden“." },
   ];
