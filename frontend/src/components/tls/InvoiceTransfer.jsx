@@ -53,13 +53,10 @@ export function TransferLines({ invoiceKey, transfer }) {
                 onClick={() => copy(line)}
                 aria-label={`${line.label} kopieren`}
                 data-testid={`invoice-copy-${invoiceKey}-${line.key}`}
-                className={`shrink-0 inline-flex items-center justify-center gap-1.5 min-w-[6.5rem] min-h-11 sm:min-h-9 px-2.5 border rounded-sm tls-type-label select-none touch-manipulation transition-[transform,color,border-color] duration-150 ease-out active:scale-[0.97] ${done ? "border-ok/50 text-ok" : "border-white/15 text-white/70 [@media(hover:hover)_and_(pointer:fine)]:hover:text-white [@media(hover:hover)_and_(pointer:fine)]:hover:border-white/30"}`}
+                className="tls-btn tls-btn--quiet shrink-0 inline-flex items-center justify-center gap-1.5 min-w-[6.5rem] min-h-11 sm:min-h-9 px-2.5 rounded-sm tls-type-label select-none touch-manipulation"
               >
-                <span className="relative w-3.5 h-3.5" aria-hidden="true">
-                  <Copy className={`absolute inset-0 w-3.5 h-3.5 transition-[opacity,transform] duration-150 ease-out ${done ? "opacity-0 scale-75" : "opacity-100 scale-100"}`} />
-                  <Check className={`absolute inset-0 w-3.5 h-3.5 transition-[opacity,transform] duration-150 ease-out ${done ? "opacity-100 scale-100" : "opacity-0 scale-75"}`} />
-                </span>
-                {done ? "Kopiert" : "Kopieren"}
+                {done ? <Check className="w-3.5 h-3.5 text-ok tls-copy-check" aria-hidden="true" /> : <Copy className="w-3.5 h-3.5" aria-hidden="true" />}
+                <span className={done ? "text-ok" : ""}>{done ? "Kopiert" : "Kopieren"}</span>
               </button>
             </li>
           );
@@ -86,12 +83,12 @@ export function TransferQr({ invoiceKey, transfer }) {
         aria-expanded={open}
         aria-controls={panelId}
         data-testid={`invoice-qr-toggle-${invoiceKey}`}
-        className="sm:hidden w-full inline-flex items-center justify-between gap-2 min-h-11 px-3 border border-white/15 rounded-sm tls-type-label text-white/75 select-none touch-manipulation transition-transform duration-150 ease-out active:scale-[0.98]"
+        className="tls-btn tls-btn--quiet sm:hidden w-full inline-flex items-center justify-between gap-2 min-h-11 px-3 rounded-sm tls-type-label select-none touch-manipulation"
       >
         <span className="inline-flex items-center gap-2"><QrCode className="w-4 h-4" aria-hidden="true" /> QR-Code für ein zweites Gerät</span>
-        <ChevronDown className={`w-4 h-4 transition-transform duration-200 ease-out ${open ? "rotate-180" : ""}`} aria-hidden="true" />
+        <ChevronDown className={`w-4 h-4 transition-transform duration-mid ease-tls ${open ? "rotate-180" : ""}`} aria-hidden="true" />
       </button>
-      <div id={panelId} className={`${open ? "block motion-safe:animate-in motion-safe:fade-in-0 motion-safe:slide-in-from-top-1 motion-safe:duration-200" : "hidden"} sm:block mt-3 sm:mt-0`} data-testid={`invoice-qr-${invoiceKey}`}>
+      <div id={panelId} className={`${open ? "block tls-reveal" : "hidden"} sm:block mt-3 sm:mt-0`} data-testid={`invoice-qr-${invoiceKey}`}>
         <figure className="flex flex-col items-center gap-2">
           <div role="img" aria-label={label} className="bg-white p-2 rounded-sm shadow-[0_0_0_1px_rgba(255,255,255,0.08)]">
             <QRCodeSVG value={payload} size={152} level="M" marginSize={1} bgColor="#FFFFFF" fgColor="#000000" aria-hidden="true" focusable="false" />
