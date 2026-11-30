@@ -1028,6 +1028,9 @@ test("Solo-Liga: Kopf nennt die Art, Teamgröße fest auf 1, Selbstanmeldung als
   expect(screen.getByText("Solo-Liga: Jede Person spielt für sich – immer 1 gegen 1.")).toBeInTheDocument();
   first.unmount();
 
+  // Die Startrechte-Einstellung, wie der Server sie liefert (ohne Inhalt blendet die Sprungleiste das Ziel aus, #2539).
+  extra = { "/admin/leagues/seasons/s1/start-rights": { active: false, settings: null, predecessor: null, paused: false, started: false, superadmin: false,
+    defaults: { mode: "accept", accept_days: 14, successor: "next", remind_hours: 48, announce: true }, counts: {}, rows: [], open_places: [] } };
   renderPage("#anmeldung");
   // Seit P2 (#1629): Fenster, Plätze und Eingang wie bei Co-Teams - die Sätze sprechen von Spielern, Geschwister-Co-Teams gibt es nicht.
   expect(await screen.findByTestId("season-form-application-opens")).toBeInTheDocument();
@@ -1038,7 +1041,8 @@ test("Solo-Liga: Kopf nennt die Art, Teamgröße fest auf 1, Selbstanmeldung als
   expect(screen.queryByTestId("season-form-one-team")).toBeNull();
   expect(screen.getByTestId("season-form-min-age")).toBeInTheDocument();
   // Startrechte je Person gibt es seit P4 (S9) - Los und Nachmeldungen folgen weiter.
-  expect(screen.getAllByRole("button").map((row) => row.textContent)).toContain("Startrechte");
+  // Die Sprungleiste nennt nur Ziele mit Inhalt (#2539) - sie erscheint, sobald der Abschnitt geladen ist.
+  await waitFor(() => expect(screen.getAllByRole("button").map((row) => row.textContent)).toContain("Startrechte"));
   expect(screen.getByTestId("season-solo-entry-follows")).toHaveTextContent("Auslosen auf mehrere Staffeln und Nachmeldungen folgen");
   expect(screen.getByTestId("season-solo-entry-follows")).not.toHaveTextContent("Startrechte");
   expect(screen.getByTestId("season-solo-entry-follows")).not.toHaveTextContent("Kaderübersicht");
