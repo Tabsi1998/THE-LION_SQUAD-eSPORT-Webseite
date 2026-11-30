@@ -19,6 +19,7 @@ import { PartnerTicker } from "@/components/tls/PartnerTicker";
 import { GlobalSearch } from "@/components/tls/GlobalSearch";
 import { openCookieSettings } from "@/components/tls/CookieConsent";
 import { SeasonFooterSlot, SeasonMenuSlot, SeasonWidgetSlot } from "@/seasons/SeasonSlots";
+import { countLogoClick } from "@/seasons/secretFinds";
 import { DiscordLiveLine, useDiscordNow } from "@/components/tls/DiscordNow";
 import { GuestDecoSwitch } from "@/seasons/DecoSwitch";
 import { WhatsNewLink } from "@/components/tls/WhatsNewLink";
@@ -129,8 +130,8 @@ export function PublicLayout({ children }) {
               (MainNav). Der Logo-Rahmen schrumpft nie; darunter und ab 1440 px bleibt alles wie bisher. Alles hängt an EINER Grenze:
               ab `lg` kompakt, ab `min-[1440px]` zurück - so ist bei Zoom/hoher DPI nie beides aus. */}
           <div className="flex items-center min-w-0 lg:shrink-0 min-[1440px]:shrink" data-testid="site-header-brand">
-            <span className="inline-flex lg:hidden min-[1440px]:inline-flex" data-header-logo="wordmark"><span className="tls-header__logo"><Logo size="lg" /></span></span>
-            <span className="hidden lg:inline-flex min-[1440px]:hidden" data-header-logo="mascot"><span className="tls-header__logo"><Logo variant="mascot" size="lg" /></span></span>
+            <span className="inline-flex lg:hidden min-[1440px]:inline-flex" data-header-logo="wordmark"><span className="tls-header__logo"><Logo size="lg" onClick={countLogoClick} /></span></span>
+            <span className="hidden lg:inline-flex min-[1440px]:hidden" data-header-logo="mascot"><span className="tls-header__logo"><Logo variant="mascot" size="lg" onClick={countLogoClick} /></span></span>
             <SeasonWidgetSlot />
           </div>
           <MainNav isClubMember={isClubMember} signedIn={Boolean(user)} badges={{ community: unreadChats }} />

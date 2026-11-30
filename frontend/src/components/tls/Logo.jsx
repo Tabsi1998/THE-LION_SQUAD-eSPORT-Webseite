@@ -73,7 +73,8 @@ export function useBrandingAssets() {
   return branding || {};
 }
 
-export function Logo({ variant = "wordmark", size = "md", asLink = true, className = "" }) {
+// `onClick` am Link (Kopfzeile): der Löwenbändiger zählt die Klicks aufs Logo (seasons/secretFinds.js).
+export function Logo({ variant = "wordmark", size = "md", asLink = true, className = "", onClick }) {
   const branding = useBrandingAssets();
   const sizes = {
     sm: "h-8",
@@ -98,7 +99,7 @@ export function Logo({ variant = "wordmark", size = "md", asLink = true, classNa
     />
   );
   if (!asLink) return img;
-  return <Link to="/" className="inline-flex items-center" data-testid="tls-logo-link">{img}</Link>;
+  return <Link to="/" className="inline-flex items-center" data-testid="tls-logo-link" onClick={onClick}>{img}</Link>;
 }
 
 export function MascotBadge({ className = "", sizes = "160px" }) {

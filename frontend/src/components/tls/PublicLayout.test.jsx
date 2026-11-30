@@ -12,7 +12,11 @@ vi.mock("@/seasons/SeasonContext", () => ({ useSeason: () => seasonState }));
 vi.mock("@/lib/api", () => ({ api: { get: vi.fn(async () => ({ data: {} })) }, resolveMediaUrl: (value) => value || "" }));
 vi.mock("@/hooks/useApiInvalidation", () => ({ useApiInvalidation: () => {} }));
 vi.mock("@/hooks/useChats", () => ({ useUnreadChats: () => 0 }));
-vi.mock("@/components/tls/Logo", () => ({ Logo: ({ variant = "wordmark" }) => <img data-testid="tls-logo" data-variant={variant} alt="The Lion Squad eSports" /> }));
+vi.mock("@/components/tls/Logo", () => ({
+  Logo: ({ variant = "wordmark", onClick }) => <a href="/" onClick={(event) => { event.preventDefault(); onClick?.(event); }}><img data-testid="tls-logo" data-variant={variant} alt="The Lion Squad eSports" /></a>,
+}));
+const countLogoClick = vi.fn();
+vi.mock("@/seasons/secretFinds", () => ({ countLogoClick: (...args) => countLogoClick(...args) }));
 vi.mock("@/components/tls/MainNav", () => ({ MainNav: () => <nav data-testid="main-nav" />, MobileNav: () => <div data-testid="mobile-nav" /> }));
 vi.mock("@/seasons/SeasonSlots", () => ({ SeasonFooterSlot: () => null, SeasonMenuSlot: () => null, SeasonWidgetSlot: () => null }));
 vi.mock("@/components/tls/DiscordNow", () => ({ DiscordLiveLine: () => null, useDiscordNow: () => null }));
@@ -57,6 +61,16 @@ test("Logo: Schriftzug bis 1023 und ab 1440 px, dazwischen der Löwenkopf - der 
   expect(mascot.className).toMatch(/(^|\s)lg:inline-flex(\s|$)/);
   expect(mascot.className).toMatch(/(^|\s)min-\[1440px\]:hidden(\s|$)/);
   expect(screen.getByTestId("site-header-brand").className).toMatch(/(^|\s)lg:shrink-0(\s|$)/);
+});
+
+// Löwenbändiger (geheimer Erfolg, #615): jeder Klick aufs Logo oben links zählt - beide Fassungen.
+test("Klicks aufs Logo in der Kopfzeile zählen für den Löwenbändiger", () => {
+  countLogoClick.mockClear();
+  renderLayout();
+  const logos = within(screen.getByTestId("site-header-row")).getAllByTestId("tls-logo");
+  fireEvent.click(logos[0]);
+  fireEvent.click(logos[1]);
+  expect(countLogoClick).toHaveBeenCalledTimes(2);
 });
 
 test("Gast: Login als Personen-Symbol mit Namen, der Knopf kurz „Beitreten“ - beide einzeilig", () => {
