@@ -25,6 +25,7 @@ const LONG = {
   albumLong: "Herbst-LAN 2026 – Siegerehrung, Turnierfinale und die schönsten Momente vom Samstagabend",
   referenceLong: "Österreichische eSports-Staatsmeisterschaft 2026 • Rocket League 3v3 • Landesqualifikation West",
   winner: "Bartholomäus Fitzgerald-Hinterberger",
+  guest: "Konstantinos Papadopoulos-Steinwender",
   notifLong: "Dein Team „Die unaufhaltsamen Nebelwölfe aus Großweikersdorf“ wurde für das Turnier Herbst-LAN 2026 • Mario Kart 8 Deluxe • Kleines Turnier | Samstag bestätigt",
   notifLong2: "Erinnerung: Check-in für Herbst-LAN 2026 • Super Smash Bros. Ultimate • Doppel-K.-o. für Einsteiger | Sonntag öffnet in 30 Minuten",
   search: "herbst",
@@ -104,14 +105,25 @@ const F_LAP_DETAIL = {
   ...F_LAP, event: LAN_REF, tracks: [TRACK_LONG, TRACK_SHORT], track_count: 2, participant_count: 5, visibility: "public",
   platform: "PlayStation 5", platforms: ["PlayStation 5"], vehicle: "Porsche 911 GT3 R (992) mit Rennreifen weich", weather: "Trocken",
 };
+const lap = (rank, participant, display_name, time_str, time_ms, attempts, extra = {}) => ({
+  rank, participant_id: participant, user_id: extra.is_guest ? null : participant, display_name, time_str, time_ms, attempts, ...extra,
+});
 const F_BOARD = {
   track: TRACK_LONG, max_attempts: 5,
   entries: [
-    { rank: 1, user_id: "u-orga", display_name: LONG.personB, time_str: "8:12.345", gap_ms: 0, attempts: 3 },
-    { rank: 2, user_id: "u-aleks", display_name: LONG.personA, time_str: "8:13.010", gap_ms: 665, attempts: 5 },
-    { rank: 3, user_id: "u-gamer", display_name: LONG.gamer, time_str: "8:15.902", gap_ms: 3557, attempts: 2 },
-    { rank: 4, user_id: "u-leo", display_name: "Leo", time_str: "8:20.100", gap_ms: 7755, attempts: 1 },
-    { rank: 5, user_id: null, display_name: "Konstantinos Papadopoulos-Steinwender", time_str: "8:31.777", gap_ms: 19432, attempts: 4, is_guest: true },
+    lap(1, "u-orga", LONG.personB, "8:12.345", 492345, 3, { gap_ms: 0 }),
+    lap(2, "u-aleks", LONG.personA, "8:13.010", 493010, 5, { gap_ms: 665 }),
+    lap(3, "u-gamer", LONG.gamer, "8:15.902", 495902, 2, { gap_ms: 3557 }),
+    lap(4, "u-leo", "Leo", "8:20.100", 500100, 1, { gap_ms: 7755 }),
+    lap(5, "p-konst", LONG.guest, "8:31.777", 511777, 4, { gap_ms: 19432, is_guest: true }),
+  ],
+};
+// Der Gast fährt Bestzeit: oben erscheint das Band „Neue Bestzeit!“ mit dem längsten Namen.
+const F_BOARD_BEST = {
+  ...F_BOARD,
+  entries: [
+    lap(1, "p-konst", LONG.guest, "8:11.900", 491900, 5, { gap_ms: 0, is_guest: true }),
+    ...F_BOARD.entries.slice(0, 4).map((entry) => ({ ...entry, rank: entry.rank + 1, gap_ms: entry.time_ms - 491900 })),
   ],
 };
 
@@ -327,7 +339,8 @@ const PROFILE_A = {
   f1_bests: [
     { challenge: { id: F_LAP.id, slug: F_LAP.slug, title: LONG.fastlapLong }, track: { name: TRACK_LONG.name, country: TRACK_LONG.country }, time_str: "8:13.010", rank: 2 },
   ],
-  awards: [], references: { items: [] },
+  // Fünf Kennzahlen im Reiter „Referenzen“: am Handy zwei Spalten mit einer übrigen Kachel, am Tablet „Referenzen“.
+  awards: [], references: { items: [], stats: { total: 3, tournaments: 2, fastlaps: 1, wins: 1, podiums: 2 } },
 };
 const PROFILE_ACHIEVEMENTS = {
   awards: [
@@ -486,7 +499,11 @@ const PAGES_STAGE1 = [
   { key: "about", path: "/about", user: null, ready: "about-board" },
   { key: "board", path: "/board", user: null, ready: null },
   { key: "dashboard", path: "/dashboard", user: PLAYER, ready: "dashboard-achievements-next" },
-  { key: "profile", path: `/u/${LONG.personAUser}`, user: null, ready: "profile-head-name" },
+  // 380 px: drei Kennzahlen nebeneinander ließen „Turniere“ reißen; 640/700 px: fünf Kennzahlen „Referenzen“.
+  { key: "profile", path: `/u/${LONG.personAUser}`, user: null, ready: "profile-head-name", extraWidths: [[380, 800]] },
+  { key: "profile-references", path: `/u/${LONG.personAUser}?tab=references`, user: null, ready: "profile-reference-stats", extraWidths: [[380, 800], [640, 900], [700, 900]] },
 ];
 
-module.exports = { mockLongApi, LONG, PAGES, PAGES_STAGE1, PLAYER, ADMIN, NOW, HOME, EVENT_LAN };
+const LEADERBOARD_PATH = `/api/f1/challenges/${F_LAP.id}/leaderboard`;
+
+module.exports = { mockLongApi, LONG, PAGES, PAGES_STAGE1, PLAYER, ADMIN, NOW, HOME, EVENT_LAN, F_BOARD, F_BOARD_BEST, LEADERBOARD_PATH };
