@@ -77,6 +77,7 @@ DYNAMIC = {
     "services/unique_duplicates.py:apply:getattr(db, collection)": "database.AUDIT_UNIQUE_INDEXES (Altdubletten, #1043)",
     "services/uploads_inventory.py:collect_references:db[collection]": MEDIA,
     "services/word_filter.py:review:db[collection]": CHATS,
+    "services/zeitwerte_zaehlen.py:count:db[collection]": "zeitwerte_zaehlen.TIME_FIELDS (liest nur, #1568)",
 }
 
 
