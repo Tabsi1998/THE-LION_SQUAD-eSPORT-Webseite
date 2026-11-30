@@ -1500,7 +1500,12 @@ textarea.input {
   line-height: 1.65;
   overflow-wrap: break-word;
 }
-:is(.prose-cms, .prose-cms > section) > :is(p, ul, ol, blockquote, dl) { max-width: 46ch; }
+:is(.prose-cms, .prose-cms > section) > :is(p, ul, ol, blockquote) { max-width: 46ch; }
+:is(.prose-cms, .prose-cms > section) > :is(h1, h2) { max-width: 33ch; }
+:is(.prose-cms, .prose-cms > section) > :is(h3, h4, h5, h6) { max-width: 41ch; }
+/* Begriff/Wert-Zeilen (Impressum, Datenschutz): zwei Spalten nebeneinander - mit 46ch bliebe für Adresse und Mail kaum
+   Platz. Die Werte sind kurz, die Zeile darf breiter sein. */
+:is(.prose-cms, .prose-cms > section) > dl { max-width: 64ch; }
 :is(.prose-cms, .prose-cms > section) > :is(h1, h2) { max-width: 33ch; }
 :is(.prose-cms, .prose-cms > section) > :is(h3, h4, h5, h6) { max-width: 41ch; }
 :is(.prose-cms, .prose-cms > section) > p:has(> img:only-child),
