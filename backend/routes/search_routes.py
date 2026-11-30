@@ -11,7 +11,7 @@ from services.league_scope import is_league_staffel, league_label
 from services.tournament_permissions import leads_tournament
 from services.visibility import user_can_see
 from services.visibility import lead_can_see
-from services import news_channels
+from services import faq_protected, news_channels, site_pages
 from services.news_categories import category_label
 from services.query_filters import safe_regex
 from services.usernames import profile_path
@@ -216,6 +216,20 @@ async def _search_league_rules(db, pattern: str, user: dict | None, limit: int) 
             for row in await search_results(db, pattern, user, limit)]
 
 
+def _search_pages(needle: str, access: dict, limit: int) -> list[dict]:
+    """Seiten (#1237): feste Liste in services/site_pages.py, nur was die Person öffnen darf."""
+    return [_result("page", page["title"], page["url"], subtitle=page["subtitle"])
+            for page in site_pages.search_pages(needle, access, limit)]
+
+
+def _search_answers(needle: str, access: dict, limit: int) -> list[dict]:
+    """Geschützte FAQ-Antworten (#1237) mit denselben Rechten wie ``GET /api/faq``. Die öffentlichen Antworten sucht die
+    Website selbst in ihrer fragen.json - Gäste bekommen hier nie etwas."""
+    questions = faq_protected.visible_questions(access)
+    return [_result("faq", row["frage"], f"/faq#frage-{row['id']}", subtitle=row["antwort"], id=row["id"])
+            for row in site_pages.search_answers(needle, questions, min(limit, 3))]
+
+
 @router.get("")
 async def global_search(
     request: Request,
@@ -228,13 +242,18 @@ async def global_search(
         return {"q": needle, "items": []}
     db = get_db()
     pattern = safe_regex(needle)
+    # Wer was sieht, wie in der FAQ (#2448): Gäste ohne Rechte, sonst einmal je Anfrage am Server geprüft.
+    access = await faq_protected.viewer_access(user)
     groups = [
+        # Seiten-Treffer stehen zuerst (#1237).
+        _search_pages(needle, access, limit),
         await _search_tournaments(db, pattern, user, limit),
         await _search_events(db, pattern, user, limit),
         await _search_news(db, pattern, user, limit, news_channels.request_channel(request)),
         await _search_players(db, pattern, limit),
         await _search_teams(db, pattern, limit),
         await _search_league_rules(db, pattern, user, limit),
+        _search_answers(needle, access, limit),
     ]
     items = [item for group in groups for item in group]
     return {"q": needle, "items": items[: limit * 5]}
