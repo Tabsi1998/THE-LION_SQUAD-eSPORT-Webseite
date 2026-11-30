@@ -302,5 +302,11 @@
     "antwort": "In Mein Bereich unter Benachrichtigungen. Wie das geht, steht in der Anleitung zu Konto und Profil.",
     "bereich": "datenschutz", "rollen": ["spieler", "captain", "mitglied"], "sichtbar_fuer": "alle",
     "link": { "to": "/faq/konto-und-profil#stufe", "label": "Zur Anleitung" }
+  },
+  {
+    "id": "suche",
+    "frage": "Wie finde ich schnell, was ich suche?",
+    "antwort": "Tippe oben auf die Lupe und gib ein Wort ein. Die Suche findet Turniere, Events, News, Spieler und Teams, auf der Website auch Seiten und FAQ-Antworten. Am PC öffnet dort Strg+K oder / die Suche.",
+    "bereich": "konto-profil", "rollen": ["spieler", "captain", "mitglied"], "sichtbar_fuer": "alle"
   }
 ]

@@ -9,9 +9,10 @@ from models import now_utc
 from services.public_phase import derive_public_phase
 from services.league_scope import is_league_staffel, league_label
 from services.tournament_permissions import leads_tournament
-from services.visibility import user_can_see
+from services.visibility import sees_member_content, user_can_see
 from services.visibility import lead_can_see
-from services import news_channels
+from services import faq_protected, news_channels, site_pages
+from services.news_categories import category_label
 from services.query_filters import safe_regex
 from services.usernames import profile_path
 
@@ -145,7 +146,8 @@ async def _search_news(db, pattern: str, user: dict | None, limit: int, channel:
             "news",
             row.get("title") or "News",
             f"/news/{row.get('slug') or row.get('id')}",
-            subtitle=row.get("category"),
+            # Deutscher Name statt Rohwert (#1237): „Ankündigung“, nicht „announcement“ - auch für die App.
+            subtitle=category_label(row.get("category")) or None,
             date=row.get("published_at") or row.get("created_at"),
             image=row.get("banner_url"),
         ))
@@ -214,11 +216,43 @@ async def _search_league_rules(db, pattern: str, user: dict | None, limit: int) 
             for row in await search_results(db, pattern, user, limit)]
 
 
+def _search_pages(needle: str, access: dict, limit: int) -> list[dict]:
+    """Seiten (#1237): feste Liste in services/site_pages.py, nur was die Person öffnen darf."""
+    return [_result("page", page["title"], page["url"], subtitle=page["subtitle"])
+            for page in site_pages.search_pages(needle, access, limit)]
+
+
+MAX_PAGES = 5
+MAX_ANSWERS = 3
+# Stufen, für die viewer_access weitere Abfragen braucht (Helfer-Einsätze, Liga-Leitung, Bereich Turnierleitung).
+_STAFF_LEVELS = {"helfer", "turnierleitung", "turnierleitung_verwaltung"}
+
+
+def _search_answers(needle: str, access: dict, limit: int) -> list[dict]:
+    """Geschützte FAQ-Antworten (#1237) mit denselben Rechten wie ``GET /api/faq``. Die öffentlichen Antworten sucht die
+    Website selbst in ihrer fragen.json - Gäste bekommen hier nie etwas."""
+    questions = faq_protected.visible_questions(access)
+    return [_result("faq", row["frage"], f"/faq#frage-{row['id']}", subtitle=row["antwort"], id=row["id"])
+            for row in site_pages.search_answers(needle, questions, limit)]
+
+
+async def _viewer_access(user: dict | None, needle: str) -> dict:
+    """Rechte wie in der FAQ (#2448). Helfer- und Leitungs-Stufen kosten weitere Abfragen - die laufen nur, wenn eine
+    geschützte Frage dieser Stufen zur Suche passt; sonst reichen Anmeldung und Mitgliedschaft."""
+    if not user:
+        return dict(faq_protected.NO_ACCESS)
+    candidates = site_pages.search_answers(needle, list(faq_protected.PROTECTED_QUESTIONS), len(faq_protected.PROTECTED_QUESTIONS))
+    if any(row["sichtbar_fuer"] in _STAFF_LEVELS for row in candidates):
+        return await faq_protected.viewer_access(user)
+    return {**faq_protected.NO_ACCESS, "angemeldet": True, "mitglied": await sees_member_content(user)}
+
+
 @router.get("")
 async def global_search(
     request: Request,
     q: str = Query(default="", min_length=0, max_length=80),
     limit: int = Query(default=6, ge=1, le=12),
+    pages: bool = Query(default=False),
     user: dict | None = Depends(get_optional_user),
 ):
     needle = (q or "").strip()
@@ -226,13 +260,19 @@ async def global_search(
         return {"q": needle, "items": []}
     db = get_db()
     pattern = safe_regex(needle)
+    channel = news_channels.request_channel(request)
+    access = await _viewer_access(user, needle)
+    # Seiten (#1237) führen auf Adressen der Website. Die App bekommt sie erst, wenn sie danach fragt (``pages=1``) -
+    # ältere App-Versionen könnten /contact oder /membership/join nicht öffnen. Antworten (/faq#frage-…) kann sie.
+    page_hits = _search_pages(needle, access, min(limit, MAX_PAGES)) if channel == "web" or pages else []
     groups = [
         await _search_tournaments(db, pattern, user, limit),
         await _search_events(db, pattern, user, limit),
-        await _search_news(db, pattern, user, limit, news_channels.request_channel(request)),
+        await _search_news(db, pattern, user, limit, channel),
         await _search_players(db, pattern, limit),
         await _search_teams(db, pattern, limit),
         await _search_league_rules(db, pattern, user, limit),
     ]
-    items = [item for group in groups for item in group]
-    return {"q": needle, "items": items[: limit * 5]}
+    others = [item for group in groups for item in group]
+    # Gekürzt wird je Gruppe: viele Turniere oder News drängen Seiten und Antworten nicht hinaus. Seiten stehen zuerst.
+    return {"q": needle, "items": page_hits + others[: limit * 5] + _search_answers(needle, access, MAX_ANSWERS)}

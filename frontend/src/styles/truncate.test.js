@@ -54,6 +54,7 @@ const ALLOWED = [
   { file: "pages/public/CalendarPage.jsx", needle: "block h-5 min-w-0 truncate", why: "Balken im Monatsraster: ganz im title und aria-label, darunter in der Liste ohne Kürzung" },
   { file: "pages/public/GalleryPage.jsx", needle: "line-clamp-2\">{a.description}", why: "Vorschau: Beschreibung des Albums" },
   { file: "pages/public/FaqPage.jsx", needle: "line-clamp-2\">{treffer.text}", why: "Vorschau: Antworttext im Suchtreffer" },
+  { file: "components/tls/GlobalSearch.jsx", needle: "line-clamp-2\"><Highlighted text={line}", why: "Vorschau: Antworttext im Suchtreffer, ganz in der FAQ" },
   { file: "components/tls/NewsLead.jsx", needle: "line-clamp-3\">{news.excerpt}", why: "Vorschau: Anriss der News" },
   { file: "components/tls/NewsTextCard.jsx", needle: "line-clamp-4 ${SENTENCE_SIZE", why: "Vorschau: Satz aus der News auf der Bild-Fläche" },
   { file: "components/tls/NotificationRow.jsx", needle: "truncate\" data-testid={`${testIdPrefix}-preview-", why: "Vorschau: Text der Benachrichtigung" },
