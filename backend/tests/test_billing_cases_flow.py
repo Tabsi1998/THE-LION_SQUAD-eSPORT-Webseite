@@ -232,6 +232,118 @@ async def test_overpayment_late_payment_mismatch_and_a_vanished_invoice_are_case
     assert any(item["kind"] == "error" and "Nicht gefunden" in item["text"] for item in detail["timeline"])
 
 
+async def cancelled_then_paid(flow, fake, kassier, name="max"):
+    """Eine Buchung über 20 € mit freigegebenem Beleg, unbezahlt storniert - danach kommt das Geld doch (#2664)."""
+    event, who, booked, order = await invoiced_booking(flow, fake, kassier, companions=0, name=name)
+    flow.act_as(who)
+    deleted = await flow.client.delete(f"/api/events/{event['id']}/registrations/me")
+    assert deleted.status_code == 200
+    assert (await order_of(flow, booked))["paid_cents_at_cancel"] == 0
+    fake.pay(order["invoice_id"])
+    await billing_orders.sync_due()
+    return event, who, booked, await order_of(flow, booked)
+
+
+async def paid_after_cancel_cases(flow, order) -> list[dict]:
+    return [case for case in await billing_cases.cases_for_order(flow.db, order["id"]) if case["kind"] == "paid_after_cancel"]
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("settle", ["convert_credit", "refund_credit"])
+async def test_payment_after_cancel_closes_itself_once_a_credit_note_is_paid_in_dolibarr(flow, fake, settle):
+    """#2664: Gutschrift in ein Guthaben umgewandelt oder erstattet (Status bezahlt) - der Fall schließt sich von selbst. Ein Entwurf
+    oder eine nur freigegebene Gutschrift reicht nicht. Danach kommt er nicht wieder; erst weiteres Geld öffnet einen neuen."""
+    await connect(flow, **CONFIRMED)
+    kassier = await person(flow, "kassier", role="club_admin")
+    event, max_, booked, order = await cancelled_then_paid(flow, fake, kassier)
+    posts_before = len(fake.posts)
+    [case] = await paid_after_cancel_cases(flow, order)
+    assert case["status"] == "open" and case["detail"]["paid_cents"] == 2000
+    assert "in ein Guthaben umwandeln" in case["todo"] and "schließt sich dann von selbst" in case["todo"]
+
+    # Ein Gutschrift-Entwurf und eine freigegebene, noch offene Gutschrift: Das Geld ist weder zurück noch Guthaben.
+    fake.credit(order["invoice_id"], 20, validated=False)
+    await billing_orders.reconcile_due()
+    assert [c["status"] for c in await paid_after_cancel_cases(flow, order)] == ["open"]
+    note = fake.credit(order["invoice_id"], 20)
+    await billing_orders.reconcile_due()
+    assert [c["status"] for c in await paid_after_cancel_cases(flow, order)] == ["open"], "freigegeben heißt noch nicht ausgeglichen"
+    cases = {c["kind"]: c for c in await billing_cases.cases_for_order(flow.db, order["id"])}
+    assert cases["cancelled_after_invoice"]["status"] == "resolved", "der Storno selbst ist mit der Gutschrift erledigt (wie bisher)"
+
+    getattr(fake, settle)(note["id"])
+    await billing_orders.reconcile_due()
+    [case] = await paid_after_cancel_cases(flow, order)
+    assert case["status"] == "resolved" and case["auto"] is True and case["resolution"] == f"In Dolibarr ausgeglichen (Gutschrift {note['ref']})."
+
+    # Der tägliche Abgleich liest den Beleg wieder: kein neuer Fall für dasselbe Geld.
+    for _ in range(2):
+        await billing_orders.reconcile_due()
+    assert [c["status"] for c in await paid_after_cancel_cases(flow, order)] == ["resolved"]
+
+    # Weiteres Geld nach dem Ausgleich: ein neuer Fall über den ganzen Betrag - die Gutschrift deckt ihn nicht mehr.
+    fake.pay(order["invoice_id"], 5)
+    await billing_orders.reconcile_due()
+    cases = await paid_after_cancel_cases(flow, order)
+    assert sorted(c["status"] for c in cases) == ["open", "resolved"]
+    assert next(c for c in cases if c["status"] == "open")["detail"]["paid_cents"] == 2500
+    assert len(fake.posts) == posts_before, "die Website schreibt nichts nach Dolibarr"
+
+
+@pytest.mark.asyncio
+async def test_payment_after_cancel_resolved_by_hand_does_not_come_back(flow, fake):
+    """#2664: Von Hand erledigt (etwa außerhalb von Dolibarr erstattet) - der Abgleich öffnet für dasselbe Geld keinen neuen Fall."""
+    await connect(flow, **CONFIRMED)
+    kassier = await person(flow, "kassier", role="club_admin")
+    event, max_, booked, order = await cancelled_then_paid(flow, fake, kassier)
+    [case] = await paid_after_cancel_cases(flow, order)
+    flow.act_as(kassier)
+    done = await flow.post(f"/api/admin/finance/cases/{case['id']}/resolve", json={"reason": "20 € am 24.09. bar zurückgegeben"})
+    assert done.status_code == 200 and done.json()["case"]["status"] == "resolved"
+
+    for _ in range(2):
+        await billing_orders.reconcile_due()
+    assert [c["status"] for c in await paid_after_cancel_cases(flow, order)] == ["resolved"], "dasselbe Geld öffnet keinen neuen Fall"
+
+    fake.pay(order["invoice_id"], 5)
+    await billing_orders.reconcile_due()
+    await billing_orders.reconcile_due()
+    cases = await paid_after_cancel_cases(flow, order)
+    assert sorted(c["status"] for c in cases) == ["open", "resolved"], "weiteres Geld: genau ein neuer Fall"
+    assert next(c for c in cases if c["status"] == "open")["detail"]["paid_cents"] == 2500
+
+
+@pytest.mark.asyncio
+async def test_another_invoice_paid_with_the_credit_shows_as_paid(flow, fake):
+    """#2664: Das Guthaben aus der Gutschrift bezahlt eine andere Rechnung. Zieht Dolibarr es im Rest ab, heißt sie „bezahlt“; bleibt
+    der Rest stehen und wird der Beleg „Bezahlt (mit Abzug)“ geschlossen, heißt sie „bezahlt mit Abzug“ - für die Person schlicht bezahlt."""
+    await connect(flow, **CONFIRMED)
+    kassier = await person(flow, "kassier", role="club_admin")
+    notes = []
+    for name in ("max", "tom"):
+        cancelled = (await cancelled_then_paid(flow, fake, kassier, name=name))[3]
+        notes.append(fake.convert_credit(fake.credit(cancelled["invoice_id"], 20)["id"]))
+    first, second = notes
+    event_p, paula, booked_p, order_p = await invoiced_booking(flow, fake, kassier, companions=0, name="paula")
+    event_l, lena, booked_l, order_l = await invoiced_booking(flow, fake, kassier, companions=0, name="lena")
+
+    fake.use_credit(order_p["invoice_id"], first["id"])
+    fake.use_credit(order_l["invoice_id"], second["id"], counted=False)
+    fake.close_reduced(order_l["invoice_id"], code="discount_vat", note="Guthaben aus Gutschrift")
+    await billing_orders.reconcile_due()
+
+    order_p, order_l = await order_of(flow, booked_p), await order_of(flow, booked_l)
+    assert order_p["payment_state"] == "paid" and order_p["remaining_cents"] == 0 and order_p["paid"] is True
+    assert order_l["payment_state"] == "paid_reduced" and order_l["remaining_cents"] == 2000
+    flow.act_as(kassier)
+    labels = {row["id"]: row["payment_label"] for row in (await flow.get("/api/admin/finance/overview")).json()["invoiced"]}
+    assert labels[order_p["id"]] == "bezahlt" and labels[order_l["id"]] == "bezahlt mit Abzug"
+    for who, ev in ((paula, event_p), (lena, event_l)):
+        flow.act_as(who)
+        own = (await flow.get(f"/api/events/{ev['slug']}")).json()["own_registration"]
+        assert own["price"]["payment_state"] == "paid"
+
+
 @pytest.mark.asyncio
 async def test_overdue_shows_up_and_the_daily_reconcile_rereads_settled_invoices(flow, fake):
     await connect(flow, **CONFIRMED)

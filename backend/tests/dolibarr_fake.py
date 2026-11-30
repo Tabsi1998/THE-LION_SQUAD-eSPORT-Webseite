@@ -1171,6 +1171,35 @@ class FakeDolibarr:
                 original.update(statut=2, paye=1)
         return row
 
+    def convert_credit(self, note_id: int) -> dict:
+        """Die Gutschrift in ein Guthaben umwandeln (#2664): Dolibarr legt einen Rabatt für den Geschäftspartner an und setzt die
+        Gutschrift auf bezahlt (Status 2). Das Guthaben lässt sich dann auf eine andere Rechnung anwenden (``use_credit``)."""
+        note = self.core_invoices[note_id]
+        assert int(note.get("type") or 0) == 2 and int(note.get("statut") or 0) == 1, "nur eine freigegebene Gutschrift wird zum Guthaben"
+        note.update(statut=2, paye=1)
+        return note
+
+    def refund_credit(self, note_id: int, on: str = "2026-09-25") -> dict:
+        """Die Gutschrift erstatten (#2664): eine Zahlung über den Betrag an die Person, die Gutschrift ist danach bezahlt (Status 2)."""
+        note = self.core_invoices[note_id]
+        assert int(note.get("type") or 0) == 2 and int(note.get("statut") or 0) == 1, "nur eine freigegebene Gutschrift wird erstattet"
+        note.setdefault("payments", []).append({"amount": f"{note['total_ttc']:.2f}", "date": on, "type": "VIR", "ref": f"PAY-{note_id}", "num": ""})
+        note.update(statut=2, paye=1)
+        return note
+
+    def use_credit(self, invoice_id: int, note_id: int, *, counted: bool = True) -> None:
+        """Ein Guthaben aus einer Gutschrift auf eine andere Rechnung anwenden (#2664). Dolibarr zieht es im Rest (``remaintopay``) ab;
+        deckt es den Rest, gilt die Rechnung als bezahlt. ``counted=False``: ein Guthaben, das Dolibarr nicht im Rest abzieht - der
+        Rest bleibt stehen, die Finanzverwaltung schließt den Beleg dann „Bezahlt (mit Abzug)“ (``close_reduced``)."""
+        note, row = self.core_invoices[note_id], self.core_invoices[invoice_id]
+        assert int(note.get("statut") or 0) == 2, "erst umwandeln, dann anwenden"
+        if not counted:
+            return
+        row["credited"] = float(row.get("credited") or 0) + abs(float(note["total_ttc"]))
+        row["remaintopay"] = round(float(row["total_ttc"]) - sum(float(p["amount"]) for p in row.get("payments") or []) - row["credited"], 2)
+        if row["remaintopay"] <= 0:
+            row.update(statut=2, paye=1)
+
     def close_reduced(self, invoice_id: int, *, code: str | None = "other", note: str | None = "Nachlass laut Vorstand") -> None:
         """„Bezahlt (mit Abzug)“ in Dolibarr (#2226): der Beleg gilt als bezahlt, `remaintopay` bleibt aber stehen - Dolibarr
         rechnet ihn als Summe minus Zahlungen und Gutschriften. Ohne ``code`` fehlen Grund und Anmerkung in der Antwort."""

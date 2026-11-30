@@ -270,7 +270,7 @@ Dolibarr noch am eingefrorenen Preis. Sie legt einen Prüffall an und sagt, was 
 | Buchung nach dem Beleg geändert | Begleitpersonen ändern sich nach der Rechnung; eine stornierte Anmeldung kommt zurück („Anmeldung wieder aktiviert“ durch die Leitung, „Nach Storno selbst neu angemeldet“, beim Turnier auch „Nach Storno von der Warteliste nachgerückt“, #2368) | in Dolibarr korrigieren (Gutschrift + neuer Beleg oder Nachberechnung) oder den Beleg stehen lassen; der Fall nennt alt und neu. Ein zweiter Auftrag entsteht nicht; der Fall „Storniert, Beleg existiert“ dazu bleibt offen – gilt der Beleg weiter, mit Grund erledigen („wieder angemeldet“). Ist der Beleg schon voll gutgeschrieben oder aufgegeben, gilt er nicht mehr: kein Prüffall, die Rückkehr bekommt einen neuen Auftrag zum aktuellen Preis |
 | Gutschrift-Entwurf trotz Rückkehr | die Person meldet sich wieder an, während oder nachdem die Website den vorgemerkten Gutschrift-Entwurf angelegt hat | der Beleg gilt weiter: den Gutschrift-Entwurf in Dolibarr löschen, dann Fall mit Grund erledigen. Ein offener Fall „Storniert, Beleg existiert“ zum selben Auftrag erledigt sich dabei von selbst |
 | Überzahlung | mehr bezahlt als verlangt | Differenz erstatten oder als Spende vereinbaren |
-| Zahlung auf stornierte Buchung | Geld kommt für eine abgesagte Anmeldung | nicht reaktivieren – erstatten oder klären |
+| Zahlung auf stornierte Buchung | Geld kommt für eine abgesagte Anmeldung | nicht reaktivieren – in Dolibarr erstatten oder eine Gutschrift mit Bezug anlegen und in ein Guthaben umwandeln; der Fall schließt sich dann von selbst (#2664). Sonst mit Grund erledigen |
 | Betrag weicht ab | der Beleg in Dolibarr lautet auf einen anderen Betrag als der eingefrorene Preis | Beleg prüfen; wenn richtig, Fall mit Grund erledigen |
 | Empfänger weicht ab | der Beleg hängt an einem anderen Geschäftspartner | Zuordnung prüfen |
 | Beleg nicht mehr in Dolibarr | Dolibarr kennt die Nummer eines freigegebenen Belegs nicht mehr | nachsehen; die Website legt keinen zweiten an |
@@ -278,7 +278,11 @@ Dolibarr noch am eingefrorenen Preis. Sie legt einen Prüffall an und sagt, was 
 Ein Fall wird **mit Grund** erledigt („Gutschrift GA2026-0003 angelegt, 20 € am 24.09.
 überwiesen“). Sieht der Abgleich, dass Dolibarr den Fall aufgelöst hat (Gutschrift über den
 ganzen Betrag, Beleg aufgegeben, Betrag stimmt wieder), erledigt er ihn selbst und schreibt das
-dazu. Offene Prüffälle stehen als Aufgabe auf der Admin-Startseite (nur für Finanzen). Der Umschalter
+dazu. **Zahlung auf stornierte Buchung (#2664)** schließt sich, sobald Gutschriften zum Beleg im Status **bezahlt** – in ein
+Guthaben umgewandelt oder erstattet – das Geld nach dem Storno decken („In Dolibarr ausgeglichen (Gutschrift …)“). Ein Entwurf
+oder eine nur freigegebene Gutschrift reicht nicht. Ein erledigter Fall (von selbst oder von Hand) kommt beim nächsten Abgleich
+nicht wieder; erst weiteres Geld öffnet einen neuen. Die Rechnung, die mit dem Guthaben bezahlt wird, steht als „bezahlt“ da,
+oder als „bezahlt mit Abzug“, wenn Dolibarr einen Rest stehen lässt und ihr sie so schließt. Offene Prüffälle stehen als Aufgabe auf der Admin-Startseite (nur für Finanzen). Der Umschalter
 **Offen/Erledigt** in Finanzen zeigt die erledigten als Nachweis: wer, wann, mit welchem Grund. Zähler und
 Liste folgen derselben Auswahl (Art, Veranstaltung, Person).
 

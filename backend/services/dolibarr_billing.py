@@ -634,7 +634,15 @@ async def _review_cases(db, order: dict, state: dict, payments: list[dict] | Non
     booking = await db.billing_orders.find_one({"id": order["id"]}, {"_id": 0, "booking_state": 1, "paid_cents_at_cancel": 1}) or {}
     if booking.get("booking_state") == "cancelled":
         paid_now = paid_cents({**order, **{k: v for k, v in state.items() if k != "remote_socid"}}, payments)
-        if paid_now > int(booking.get("paid_cents_at_cancel") or 0):
+        at_cancel = int(booking.get("paid_cents_at_cancel") or 0)
+        # Ausgeglichen (#2664): Gutschriften im Status bezahlt - in ein Guthaben umgewandelt oder erstattet - decken das Geld nach dem Storno.
+        # Ein Entwurf oder eine nur freigegebene Gutschrift gleicht nichts aus.
+        settled_notes = [note for note in state.get("credit_notes") or [] if note["status"] == "paid"]
+        if paid_now > at_cancel and settled_notes and sum(note["total_cents"] for note in settled_notes) >= paid_now - at_cancel:
+            refs = ", ".join(note["ref"] for note in settled_notes if note["ref"]) or "ohne Nummer"
+            await billing_cases.auto_resolve(db, order["id"], "paid_after_cancel", f"In Dolibarr ausgeglichen (Gutschrift {refs}).", detail={"paid_cents": paid_now})
+        # Erledigt ist erledigt (#2664): Für Geld, das ein erledigter Fall schon kannte, kommt kein neuer - erst für weiteres.
+        elif paid_now > max(at_cancel, await billing_cases.settled_paid_cents(db, order["id"])):
             opened += 1
             await billing_cases.open_case(db, order, "paid_after_cancel", {"paid_cents": paid_now, "invoice_ref": state["invoice_ref"]})
         # Dolibarr hat den Storno aufgelöst: Gutschrift über den ganzen Betrag oder Beleg aufgegeben.
