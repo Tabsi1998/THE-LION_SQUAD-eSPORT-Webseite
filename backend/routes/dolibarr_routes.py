@@ -30,7 +30,7 @@ from services.dolibarr_client import (
 )
 from services.dolibarr_links import OPEN_STATUSES, LinkConflict, close_link, link_for_user, note_candidate, verify_link
 from services.dolibarr_policy import DERIVABLE_AREAS, areas_from_functions, clean_policy_map, policy_active
-from services import dolibarr_identity, dolibarr_participations, vereine_webhooks
+from services import dolibarr_identity, dolibarr_participations, payment_qr, vereine_webhooks
 from services.dolibarr_sync import DEFAULT_FIELD_MAP, FIELD_MAP_COLUMNS, STATE_ID, apply_summary, migration_preview, queue_member, run_sync, sync_state
 from services.log_safe import log_safe
 from services.membership_service import VALID_TYPES
@@ -266,6 +266,8 @@ def invoice_terms_view(settings: dict) -> dict:
         "payment_mode_id": settings.get("invoice_payment_mode_id") or None,
         "bank_account_id": settings.get("invoice_bank_account_id") or None,
         "complete": terms_complete(settings),
+        # Zahlungs-QR-Code bei Rechnungen (#1244): an (Vorgabe) oder aus - steht beim Bankkonto, aus dem er entsteht.
+        "payment_qr": payment_qr.enabled(settings),
         # Sprache der Rechnungs-PDFs (#840) - ohne Angabe käme bei „automatisch“ in Dolibarr ein englisches PDF.
         "pdf_lang": pdf_lang(settings),
         "pdf_langs": [{"code": code, "label": label} for code, label in PDF_LANGS.items()],
@@ -286,7 +288,7 @@ def invoice_details_view(settings: dict) -> dict:
 
 
 # Die Felder, die der Kassier selbst pflegt (#1358) - alle anderen Dolibarr-Einstellungen bleiben beim System.
-INVOICE_DETAIL_FIELDS = (*TERM_FIELDS, "invoice_pdf_lang", "tax_confirmed", "invoice_auto_validate")
+INVOICE_DETAIL_FIELDS = (*TERM_FIELDS, "invoice_payment_qr", "invoice_pdf_lang", "tax_confirmed", "invoice_auto_validate")
 
 
 def apply_invoice_updates(data: dict, current: dict, me: dict, updates: dict) -> None:
@@ -296,6 +298,10 @@ def apply_invoice_updates(data: dict, current: dict, me: dict, updates: dict) ->
     for key in TERM_FIELDS:
         if key in data:
             updates[key] = int(data[key]) if data[key] else None
+    if "invoice_payment_qr" in data and data["invoice_payment_qr"] is not None:
+        updates["invoice_payment_qr"] = bool(data["invoice_payment_qr"])
+    if "invoice_payment_qr" in updates or "invoice_bank_account_id" in updates:
+        payment_qr.forget()   # Schalter oder Konto neu: sofort wirksam, nicht erst nach dem kurzen Zwischenstand
     if "invoice_pdf_lang" in data:
         value = DEFAULT_PDF_LANG if data["invoice_pdf_lang"] is None else data["invoice_pdf_lang"]
         if value not in PDF_LANGS:
@@ -435,6 +441,8 @@ class DolibarrSettingsUpdate(BaseModel):
     invoice_payment_term_id: int | None = Field(None, ge=0, le=999999)
     invoice_payment_mode_id: int | None = Field(None, ge=0, le=999999)
     invoice_bank_account_id: int | None = Field(None, ge=0, le=999999)
+    # Zahlungs-QR-Code bei Rechnungen (#1244): Vorgabe an.
+    invoice_payment_qr: bool | None = None
     # Sprache der Rechnungs-PDFs (#840): ein Code aus PDF_LANGS, "" = wie in Dolibarr eingestellt.
     invoice_pdf_lang: str | None = Field(None, max_length=10)
     instance: str | None = Field(None, max_length=60)
@@ -710,12 +718,14 @@ async def invoice_options_view(db) -> dict:
     Rechnungsangaben der Finanzübersicht (#1358)."""
     settings = await load_settings(db)
     if settings.get("mode") == "off":
-        return {"available": False, "reason": "not_connected", "terms": None, "modes": None, "accounts": None, "suggested": {}}
+        return {"available": False, "reason": "not_connected", "terms": None, "modes": None, "accounts": None, "suggested": {},
+                "payment_qr": await payment_qr.admin_status(settings)}
     try:
         client = DolibarrClient(settings)
     except DolibarrError as exc:
         # Ohne Adresse oder Schlüssel gibt es keine Listen - die Seite lässt dann die Nummer eintippen.
-        return {"available": False, "reason": exc.kind, "reason_text": exc.text, "terms": None, "modes": None, "accounts": None, "suggested": {}}
+        return {"available": False, "reason": exc.kind, "reason_text": exc.text, "terms": None, "modes": None, "accounts": None, "suggested": {},
+                "payment_qr": {"enabled": payment_qr.enabled(settings), "ready": False, "reason": "unavailable", "reason_text": f"Dolibarr: {exc.text}", "account": None}}
 
     async def view(rows: list[dict] | None, label_keys: tuple[str, ...], german: dict[str, str] | None = None) -> list[dict] | None:
         if rows is None:
@@ -740,7 +750,8 @@ async def invoice_options_view(db) -> dict:
         modes = await view(await client.payment_types(), ("label", "libelle"), PAYMENT_MODE_LABELS)
         accounts = await view(await client.bank_accounts(), ("label", "ref", "bank"))
     except DolibarrError as exc:
-        return {"available": False, "reason": exc.kind, "reason_text": exc.text, "terms": None, "modes": None, "accounts": None, "suggested": {}}
+        return {"available": False, "reason": exc.kind, "reason_text": exc.text, "terms": None, "modes": None, "accounts": None, "suggested": {},
+                "payment_qr": await payment_qr.admin_status(settings, client)}
     suggested = {
         "payment_term_id": next((row["id"] for row in terms or [] if row["code"] == DEFAULT_TERM_CODE), None),
         "payment_mode_id": next((row["id"] for row in modes or [] if row["code"] == DEFAULT_MODE_CODE), None),
@@ -750,6 +761,8 @@ async def invoice_options_view(db) -> dict:
         "available": True, "terms": terms, "modes": modes, "accounts": accounts, "suggested": suggested,
         # Warum die Kontenliste fehlt - damit die Seite sagen kann, welches Recht fehlt.
         "accounts_reason": None if accounts is not None else "forbidden",
+        # Zahlungs-QR-Code (#1244): erscheint er bei offenen Rechnungen - und wenn nicht, warum. Frisch gelesen, IBAN gekürzt.
+        "payment_qr": await payment_qr.admin_status(settings, client),
     }
 
 
