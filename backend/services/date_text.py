@@ -16,6 +16,8 @@ Dieselbe Regel wie die Website (``frontend/src/lib/datetime.js``) und die App, g
 Gerechnet wird in Wiener Zeit. Werte kommen, wie sie kommen: ein ``datetime`` mit Zone so, wie er ist, ohne Zone als
 UTC (so liefert die Datenbank); ein Text mit Zone so, wie er dasteht, ohne Zone als Wiener Uhr (so trägt der Verein
 ein, wie auf der Website); ein reiner Tag (``date`` oder „2026-05-23“) bleibt dieser Tag und hat keine Uhrzeit.
+Wer mit einem gespeicherten Wert rechnet (vergleicht, sortiert, Kalender, Erinnerung), liest ihn über ``as_utc`` - nach
+derselben Regel (#1568), damit Altwerte ohne Zone überall dieselbe Wiener Uhrzeit meinen.
 Andere Datumsformen schreibt der Server nicht selbst - das prüft ``tests/test_date_text_inventory_unit.py``.
 """
 from __future__ import annotations
@@ -29,7 +31,6 @@ WEEKDAYS = ("Mo", "Di", "Mi", "Do", "Fr", "Sa", "So")
 MONTHS = ("Jänner", "Februar", "März", "April", "Mai", "Juni", "Juli", "August", "September", "Oktober", "November",
           "Dezember")
 _PURE_DAY = re.compile(r"^\d{4}-\d{2}-\d{2}$")
-_WALL_CLOCK = re.compile(r"^\d{4}-\d{2}-\d{2}[T ]\d{2}:\d{2}(?::\d{2}(?:\.\d+)?)?$")
 
 
 def now_utc() -> datetime:
@@ -47,31 +48,49 @@ def is_pure_day(value) -> bool:
     return isinstance(value, str) and bool(_PURE_DAY.match(value.strip()))
 
 
-def as_vienna(value) -> datetime | None:
-    """Ein Wert als Zeitpunkt in Wiener Zeit - ``None`` ohne gültigen Wert."""
+def as_utc(value) -> datetime | None:
+    """Ein gespeicherter Wert als Zeitpunkt in UTC - zum Rechnen: Vergleiche mit „jetzt“, Sortierung, Kalender-Abo,
+    Erinnerungen, Zeitfenster (#1568). Dieselbe Regel wie ``as_vienna`` und ``asInstant`` im Web: ein ``datetime`` ohne
+    Zone ist UTC (so liefert die Datenbank), ein Text ohne Zone die Wiener Uhr (so trägt der Verein ein - auch Altwerte
+    aus der Zeit, bevor die Schreibwege die Zone mitgaben), ein reiner Tag („2026-05-23“) Mitternacht UTC wie im Web -
+    in Wien derselbe Tag. ``None`` ohne gültigen Wert.
+
+    Zeitumstellung wie ``fromViennaInput`` im Web: eine Uhrzeit, die es nicht gibt (29.03. 02:30), rückt um die fehlende
+    Stunde vor (03:30); eine doppelte (25.10. 02:30) meint die erste."""
     if value is None or value == "":
         return None
     if isinstance(value, datetime):
-        moment = value if value.tzinfo else value.replace(tzinfo=timezone.utc)
-        return moment.astimezone(VIENNA)
+        return (value if value.tzinfo else value.replace(tzinfo=timezone.utc)).astimezone(timezone.utc)
     if isinstance(value, date):
-        return datetime(value.year, value.month, value.day, 12, tzinfo=VIENNA)
-    if not isinstance(value, str):
-        return None
-    text = value.strip()
+        return datetime(value.year, value.month, value.day, tzinfo=timezone.utc)
+    text = str(value).strip()
     try:
-        if _PURE_DAY.match(text):
-            day = date.fromisoformat(text)
-            return datetime(day.year, day.month, day.day, 12, tzinfo=VIENNA)
-        if _WALL_CLOCK.match(text):
-            # Über UTC und zurück: eine Uhrzeit, die es nicht gibt (29.03. 02:30), rückt um die fehlende Stunde vor
-            # (03:30); eine doppelte (25.10. 02:30) meint die erste - wie fromViennaInput im Web.
-            wall = datetime.fromisoformat(text.replace(" ", "T")).replace(tzinfo=VIENNA)
-            return wall.astimezone(timezone.utc).astimezone(VIENNA)
         parsed = datetime.fromisoformat(text.replace("Z", "+00:00"))
     except ValueError:
         return None
-    return (parsed if parsed.tzinfo else parsed.replace(tzinfo=timezone.utc)).astimezone(VIENNA)
+    if parsed.tzinfo:
+        return parsed.astimezone(timezone.utc)
+    if _PURE_DAY.match(text):
+        return parsed.replace(tzinfo=timezone.utc)
+    return parsed.replace(tzinfo=VIENNA, fold=0).astimezone(timezone.utc)
+
+
+def as_vienna(value) -> datetime | None:
+    """Ein Wert als Zeitpunkt in Wiener Zeit - ``None`` ohne gültigen Wert. Ein reiner Tag steht auf seinem Mittag."""
+    if value is None or value == "":
+        return None
+    if isinstance(value, date) and not isinstance(value, datetime):
+        return datetime(value.year, value.month, value.day, 12, tzinfo=VIENNA)
+    if isinstance(value, str) and _PURE_DAY.match(value.strip()):
+        try:
+            day = date.fromisoformat(value.strip())
+        except ValueError:
+            return None
+        return datetime(day.year, day.month, day.day, 12, tzinfo=VIENNA)
+    if not isinstance(value, (str, datetime)):
+        return None
+    moment = as_utc(value)
+    return moment.astimezone(VIENNA) if moment else None
 
 
 def vienna_day(value) -> date | None:
