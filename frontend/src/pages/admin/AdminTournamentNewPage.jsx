@@ -6,6 +6,7 @@ import { AdminLayout } from "@/components/tls/AdminLayout";
 import { AdminFormPage, FormActions, FormGrid, FormSection } from "@/components/tls/AdminForm";
 import { PartnerPicker } from "@/components/tls/PartnerPicker";
 import { PlatformField } from "@/components/tls/PlatformField";
+import { cleanPlatforms } from "@/lib/platforms";
 import { EventMembershipLine } from "@/pages/admin/event/EventProgramPanel";
 import { CheckField, FieldLabel, SelectField, TextField } from "@/components/tls/FormFields";
 import { FormatHint } from "./tournament/FormatHint";
@@ -68,7 +69,7 @@ export default function AdminTournamentNewPage() {
   const [event, setEvent] = useState(null);
   const [form, setForm] = useState(() => ({
     title: "", slug: "", description: "", game_id: "", partner_ids: [],
-    platform: "", format: "single_elim", format_label: "",
+    platforms: [], format: "single_elim", format_label: "",
     team_mode: "solo", team_size: 1,
     max_participants: 16, min_participants: 2,
     registration_enabled: true, is_invite_only: false, block_club_member_registration: false, requires_event_registration: false, discord_registration: true,
@@ -150,6 +151,7 @@ export default function AdminTournamentNewPage() {
     try {
       const payload = { ...form };
       payload.slug = autoSlug(payload.slug) || autoSlug(payload.title);
+    payload.platforms = cleanPlatforms(payload.platforms);  // den Text `platform` bildet der Server (#2679)
       Object.assign(payload, streamPayload(payload));
       delete payload.stream_address;
       delete payload.stream_embed;
@@ -304,8 +306,8 @@ export default function AdminTournamentNewPage() {
         <FormSection title="Darstellung und Regeln" collapsible>
           <FormGrid>
             <TextField label="Adresse (URL)" value={form.slug} onChange={(v) => { setSlugTouched(true); set("slug", slugInput(v)); }} required testId="new-tr-slug" />
-            {/* Plattform aus der Liste wie im Profil, Freitext nur unter „Andere“ (#1282). */}
-            <PlatformField value={form.platform} onChange={(v) => set("platform", v)} testId="new-tr-platform" />
+            {/* Plattformen als Chips aus der Liste wie im Profil, mehrere = Crossplay (#2679), Freitext nur unter „Andere“ (#1282). */}
+            <PlatformField value={form.platforms} onChange={(v) => set("platforms", v)} testId="new-tr-platform" className="col-span-full" />
           </FormGrid>
           <EventMembershipLine eventId={event?.id} events={event ? [event] : []} testId="new-tr-event" />
           <TextField label="Format-Anzeigename" value={form.format_label} onChange={(v) => set("format_label", v)} placeholder="z.B. Gamers Heaven F1 Heat" testId="new-tr-format-label" />

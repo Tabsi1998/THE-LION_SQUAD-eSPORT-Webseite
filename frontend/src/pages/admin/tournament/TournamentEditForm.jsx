@@ -4,6 +4,7 @@ import { api, formatApiError, formatRequestError } from "@/lib/api";
 import { FormActions, FormColumns, FormGrid, FormSection } from "@/components/tls/AdminForm";
 import { PartnerPicker } from "@/components/tls/PartnerPicker";
 import { PlatformField } from "@/components/tls/PlatformField";
+import { cleanPlatforms, platformsOf } from "@/lib/platforms";
 import { AutoBannerStats } from "@/components/tls/AutoBannerStats";
 import { CheckField, TextField, SelectField as SelectInput } from "@/components/tls/FormFields";
 import { ImageUpload } from "@/components/tls/ImageUpload";
@@ -62,7 +63,7 @@ export function TournamentEditForm({ tournament, stages = [], onSaved, onRebuild
     description: source.description || "",
     game_id: source.game_id || "",
     partner_ids: source.partner_ids || [],
-    platform: source.platform || "",
+    platforms: platformsOf(source),
     event_id: source.event_id || "",
     format: source.format || "single_elim",
     format_label: source.format_label || "",
@@ -130,7 +131,7 @@ export function TournamentEditForm({ tournament, stages = [], onSaved, onRebuild
     description: tournament.description || "",
     game_id: tournament.game_id || "",
     partner_ids: tournament.partner_ids || [],
-    platform: tournament.platform || "",
+    platforms: platformsOf(tournament),
     event_id: tournament.event_id || "",
     format: tournament.format || "single_elim",
     format_label: tournament.format_label || "",
@@ -252,6 +253,9 @@ export function TournamentEditForm({ tournament, stages = [], onSaved, onRebuild
   const normalizeTournamentPayload = (source) => {
     const payload = { ...source };
     payload.slug = slugify(payload.slug);
+    // Gespeichert wird die Liste (#2679), den Text `platform` bildet der Server daraus.
+    payload.platforms = cleanPlatforms(payload.platforms);
+    delete payload.platform;
     if (!payload.event_id) {
       payload.event_id = null;
       payload.requires_event_registration = false;
@@ -407,8 +411,9 @@ export function TournamentEditForm({ tournament, stages = [], onSaved, onRebuild
             <TextField label="Titel" value={f.title} onChange={(v)=>set("title",v)} testId="tr-edit-title"/>
             <TextField label="Adresse (URL)" value={f.slug} onChange={(v)=>set("slug", slugify(v, { typing: true }))} testId="tr-edit-slug"/>
             {show && <SelectInput label="Spiel" value={f.game_id} onChange={setGame} disabled={structureFixed} hint={fixedHint} testId="tr-edit-game" options={[["", "— auswählen —"], ...selectableGames(games, f.game_id).map((g) => [g.id, gameOptionLabel(g)])]} />}
-            {/* Plattform aus der Liste, Freitext nur unter „Andere“ (#1282) - ein Altwert kommt schon als Name aus der Liste. */}
-            <PlatformField value={f.platform} onChange={(v)=>set("platform",v)} testId="tr-edit-platform"/>
+            {/* Plattformen als Chips aus der Liste, mehrere = Crossplay (#2679), Freitext nur unter „Andere“ (#1282) - alte
+                Texte („PC / PS5 / Xbox“) kommen vom Server schon als Liste. */}
+            <PlatformField value={f.platforms} onChange={(v)=>set("platforms",v)} testId="tr-edit-platform" className="col-span-full"/>
             {/* Kein Statusfeld (#2109, S2): der Status wechselt nur oben über den Ablauf - mit Spielplan, Check-in und
                 Protokoll. Das Formular schrieb ihn am Ablauf vorbei. */}
             {show && <SelectInput label="Sichtbarkeit" value={f.visibility} onChange={(v)=>set("visibility",v)} options={VISIBILITY_OPTIONS} />}
