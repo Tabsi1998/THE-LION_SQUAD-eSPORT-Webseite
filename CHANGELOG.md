@@ -1,5 +1,50 @@
 # Changelog
 
+## 1.107.0 (30.11.2026)
+
+### Neu
+
+* **admin:** Liga-Verwaltung zeigt Zustands-Schilder für Startrechte, Spiel-IDs, Plätze über Staffeln, Vorfälle, Abschluss, Playoffs, Gesamtwertung, Entscheide und Proteste (#2610)
+* **events:** „Ausverkauft“-Stempel und „Nur noch X“ am Terminal und am Handy (#2655)
+* **events:** Bestand, Lager-Auswahl und Lagerbuchungen mit „Erneut senden“ in Verwaltung und Kasse (#2655)
+* **events:** Getränke-Strichliste bucht jeden Strich im Dolibarr-Lager, Rücknahme bucht zurück (#2655)
+* **liga:** „Co-Team zuteilen“ fragt den Grund ab, wenn ein Co-Team in eine andere Liga soll (#2539)
+* **liga:** „Ligen und Staffeln“ zeigt, wer auf eine Staffel wartet, offene Zusagen getrennt (#2539)
+* **liga:** „Spieler zuteilen“ fragt den Grund ab, wenn ein neuer Spieler in eine höhere Liga soll (#2539)
+* **liga:** „Übernahme neu berechnen“ zeigt die Platzprüfung (#2539)
+* **liga:** „Vorgeschlagene Staffeln anlegen“ legt fehlende Staffeln nach Rückfrage an, in gesperrten Ligen ausgegraut (#2539)
+* **liga:** Begriffe je Teilnehmerart aus einem Profil – Solo-Ligen sprechen von Spielern (#1629)
+* **liga:** Die Sprungleiste in „Anmeldung und Kader“ zeigt nur Abschnitte mit Inhalt (#2539)
+* **liga:** Folge-Season und Startrechte für Spieler in Solo-Ligen (#1629)
+* **liga:** In Ligen mit „beste Zweite“ lässt sich nach dem ersten Abschluss keine weitere Staffel anlegen, der Grund steht unter dem Knopf (#2567)
+* **liga:** Spieler sagen ihr Startrecht unter Teams und auf der Ligaseite zu (#1629)
+* **liga:** Strafen zeigen ein Zustands-Schild, eine geltende Strafe ist orange statt rot – auch unter „Meine Strafen“ (#2610)
+* **liga:** Verwaltung legt die Folge-Season auch für Solo-Ligen an (#1629)
+
+### Fehlerbehebungen
+
+* **events:** Der Hintergrund-Job holt nach einem Absturz fehlende Lagerbuchungen und Rückbuchungen nach (#2655)
+* **events:** Ein gelöschtes oder fehlerhaftes Getränk hält das Lesen des Bestands der anderen nicht mehr auf (#2655)
+* **events:** Fehlt in Dolibarr ein Lager-Recht, werden Striche trotzdem vorgemerkt – „Erneut senden“ holt alle Buchungen nach (#2655)
+* **events:** Lagerbuchungen pausieren, solange Dolibarr nicht erreichbar ist (#2655)
+* **events:** Offene Lagerbuchungen gehen nie an eine andere Dolibarr-Installation (#2655)
+* **events:** Unklare Antworten von Dolibarr führen nie zu einer doppelten Lagerbuchung und nie zu „Ausverkauft“ (#2655)
+* **finanzen:** „Zahlung auf stornierte Buchung“ schließt sich selbst, wenn die Gutschrift in Dolibarr erstattet oder in ein Guthaben umgewandelt ist (#2664)
+* **finanzen:** Erledigte „Zahlung auf stornierte Buchung“ kommt beim nächsten Abgleich nicht wieder, erst weiteres Geld öffnet einen neuen Fall (#2664)
+* **finanzen:** Prüffall „Zahlung auf stornierte Buchung“ nennt den Weg über Dolibarr (#2664)
+* **liga:** Befangenheit gilt auch für übernommene Spieler-Anträge (#1629)
+* **liga:** Gelöschte und gesperrte Konten in der Solo-Folge-Season, Platz rückt nach (#1629)
+* **web:** Anmeldung speichert nach der Absage eines Standorts wieder, alte Standort-Abwahl fällt weg (#2636)
+* **web:** Nach „Konto löschen“ und beim Abmelden auf geschützten Seiten geht es auf die Startseite statt zur Anmeldung (#2390)
+
+### Dokumentation
+
+* Abschnitt „Tests ohne Wackeln“ in der GitHub-Doku (#2390)
+* **admin:** FAQ und Anleitung zum Los auf mehrere Staffeln (#2539)
+* **events:** Handbuch und Hilfe zum Bestand der Strichliste (#2655)
+* **handbuch:** App zeigt ab 1.7.16 Ablauf, Pläne je Standort und Strichliste (#2636)
+* **liga:** Solo-Liga P4 – Folge-Season, Historie und Begriffe (#1629)
+
 ## 1.106.0 (30.11.2026)
 
 ### Neu
