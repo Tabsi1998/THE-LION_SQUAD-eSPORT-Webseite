@@ -136,6 +136,12 @@ export const STATUS_STATES = {
   procedure_open: ["problem", "Offen"],
   procedure_withdrawn: ["cancelled", "Zurückgezogen"],
   procedure_decided: ["done", "Entschieden"],
+  // Meldungen der Community in der Moderation (#1403): eine offene Meldung braucht eine Entscheidung - orange, nicht rot
+  report_open: ["problem", "Offen"],
+  report_reviewing: ["waiting", "In Prüfung"],
+  report_justified: ["done", "Berechtigt"],
+  report_resolved: ["done", "Erledigt"],
+  report_dismissed: ["cancelled", "Verworfen"],
 };
 
 /** Die eigene Anmeldung („Dein Stand“, Dashboard): dieselben Arten, Wörter in der Du-Form. */

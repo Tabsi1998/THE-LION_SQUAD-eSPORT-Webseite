@@ -33,12 +33,29 @@ const DETAIL = {
 };
 const LEVELS = { levels: [{ strikes: 1, action: "notice", chat_hours: 0 }, { strikes: 2, action: "warning", chat_hours: 24 }, { strikes: 3, action: "suspension", chat_hours: 0 }], strike_ttl_months: 12 };
 
-const REPORT = { id: "r1", category: "harassment", status: "open", details: "Beleidigt mich im Chat.", target_user_id: "u-rohe-kennung", target_user: { id: "u-rohe-kennung", display_name: "Paula" }, reporter_id: "u-otto", reporter: { username: "otto" }, message_id: "m-rohe-kennung", message_excerpt: "Du Noob!", created_at: "2026-09-23T10:00:00Z" };
+const REPORT = { id: "r1", category: "harassment", status: "open", details: "Beleidigt mich im Chat.", target_user_id: "u-rohe-kennung",
+  target_user: { id: "u-rohe-kennung", name: "Paula", display_name: "Paula", username: "paula", deleted: false }, reporter_id: "u-otto",
+  reporter: { id: "u-otto", name: "Otto", username: "otto", deleted: false }, message_id: null, message_excerpt: "Du Noob!", message_deleted: false,
+  place: { kind: "team", label: "Team-Chat", name: "Lions Rocket" }, target_protected: false, created_at: "2026-09-23T10:00:00Z" };
+const CONTEXT = {
+  report_id: "r1", place: REPORT.place,
+  lines: [
+    { author: "Gelöschtes Konto", author_deleted: true, is_target: false, text: null, deleted: true, created_at: "2026-09-23T09:56:00Z", reported: false },
+    { author: "Paula", author_deleted: false, is_target: true, text: "Wer spielt mit?", deleted: false, created_at: "2026-09-23T09:57:00Z", reported: false },
+    { author: "Paula", author_deleted: false, is_target: true, text: "Du Noob!", deleted: false, created_at: "2026-09-23T09:58:00Z", reported: true },
+    { author: "Otto", author_deleted: false, is_target: false, text: "Lass das.", deleted: false, created_at: "2026-09-23T09:59:00Z", reported: false },
+    { author: "Paula", author_deleted: false, is_target: true, text: "Selber.", deleted: false, created_at: "2026-09-23T10:00:00Z", reported: false },
+  ],
+  history: { active_strike_count: 1, strike_ttl_months: 12, active: null, sanction_count: 1, report_count: 1,
+    sanctions: [{ id: "s9", label: "Hinweis", status: "expired", automatic: true, reason: "1. Treffer", created_at: "2026-08-01T10:00:00Z" }],
+    reports: [{ id: "r0", category: "spam", status: "justified", created_at: "2026-07-31T10:00:00Z" }] },
+};
 
-function mockApi({ filter = FILTER_OFF, items = ITEMS, people = PEOPLE, detail = DETAIL, reports = [] } = {}) {
+function mockApi({ filter = FILTER_OFF, items = ITEMS, people = PEOPLE, detail = DETAIL, reports = [], context = CONTEXT } = {}) {
   apiMock.get.mockImplementation(async (url) => {
     if (url.startsWith("/moderation/word-filter")) return { data: filter };
     if (url.startsWith("/moderation/items")) return { data: items };
+    if (url.endsWith("/context")) return { data: context };
     if (url.startsWith("/moderation/reports")) return { data: reports };
     if (url === "/moderation/people") return { data: people };
     if (url.startsWith("/moderation/people/")) return { data: detail };
@@ -48,7 +65,7 @@ function mockApi({ filter = FILTER_OFF, items = ITEMS, people = PEOPLE, detail =
 }
 
 beforeEach(() => {
-  apiMock.post.mockReset(); apiMock.patch.mockReset(); apiMock.put.mockReset();
+  apiMock.get.mockClear(); apiMock.post.mockReset(); apiMock.patch.mockReset(); apiMock.put.mockReset();
   toastMock.success.mockReset();
   authState.isSuperAdmin = false;
 });
@@ -93,30 +110,62 @@ test("Funde: zurückgehaltene Nachricht freigeben, markierten Fund als gesehen a
 test("Meldungen bleiben der erste Reiter", async () => {
   mockApi();
   render(<MemoryRouter><AdminModerationPage /></MemoryRouter>);
-  expect(await screen.findByText("Keine Meldungen in diesem Status.")).toBeInTheDocument();
+  expect(await screen.findByText("Keine Meldungen in diesem Stand.")).toBeInTheDocument();
   expect(apiMock.get).toHaveBeenCalledWith("/moderation/reports?status=open");
 });
 
-// Meldungen (#2122): Knöpfe mit Grund statt einer Auswahl, die sofort speichert.
-test("Meldung: nennt Namen und Kategorie statt Rohwerten", async () => {
+// Meldungen mit Zusammenhang (#1403, vorher #2122): Namen und Ort statt Kennungen, die gemeldete Nachricht mit zwei Zeilen
+// davor und danach, die Geschichte der Person - und drei Knöpfe mit Rückfrage statt einer Auswahl, die sofort speichert.
+const openReport = async (id = "r1") => {
+  fireEvent.click(await screen.findByTestId(`report-${id}`));
+  return screen.findByTestId(`report-detail-${id}`);
+};
+
+test("Meldung in der Liste: Namen, Ort, Grund und Stand als Wort - kein Rohwert, kein Zusammenhang ungefragt", async () => {
   mockApi({ reports: [REPORT] });
   render(<MemoryRouter><AdminModerationPage /></MemoryRouter>);
-  const card = await screen.findByTestId("report-r1");
-  expect(card).toHaveTextContent("Belästigung · Offen");
-  expect(card).toHaveTextContent("Gegen Paula");
-  expect(card).toHaveTextContent("Gemeldet von otto");
+  const row = await screen.findByTestId("report-r1");
+  expect(row).toHaveTextContent("Belästigung");
+  expect(screen.getByTestId("report-status-r1")).toHaveTextContent("Offen");
+  expect(row).toHaveTextContent("Gegen Paula");
+  expect(row).toHaveTextContent("Team-Chat · Lions Rocket");
   expect(screen.getByTestId("report-message-r1")).toHaveTextContent("Du Noob!");
-  expect(card.textContent).not.toContain("harassment");
-  expect(card.textContent).not.toContain("rohe-kennung");
+  for (const raw of ["harassment", "rohe-kennung", "open", "team"]) expect(row.textContent).not.toContain(raw);
   expect(screen.queryByRole("combobox")).toBeNull();
   expect(screen.queryByText("Community Safety")).toBeNull();
+  // Die Nachrichten rundherum holt erst das Öffnen - der Server schreibt jeden Abruf ins Protokoll.
+  expect(apiMock.get).not.toHaveBeenCalledWith("/moderation/reports/r1/context");
 });
 
-test("Berechtigt speichert nichts ohne Grund und nennt vorher die Folgen", async () => {
+test("Geöffnet: wer, wo, die Nachricht mit zwei Zeilen davor und danach und die Geschichte der Person", async () => {
   mockApi({ reports: [REPORT] });
-  apiMock.patch.mockResolvedValue({ data: { ok: true, strike: "k1", sanction: { label: "Verwarnung mit Chat-Sperre" } } });
   render(<MemoryRouter><AdminModerationPage /></MemoryRouter>);
-  fireEvent.click(await screen.findByTestId("report-step-justified-r1"));
+  const detail = await openReport();
+  expect(apiMock.get).toHaveBeenCalledWith("/moderation/reports/r1/context");
+  expect(screen.getByTestId("report-target-r1")).toHaveTextContent("Paula");
+  expect(screen.getByTestId("report-reporter-r1")).toHaveTextContent("Otto");
+  expect(screen.getByTestId("report-place-r1")).toHaveTextContent("Team-Chat · Lions Rocket");
+  expect(screen.getByTestId("report-details-r1")).toHaveTextContent("Beleidigt mich im Chat.");
+  await screen.findByTestId("report-line-r1-4");
+  const lines = [0, 1, 2, 3, 4].map((index) => screen.getByTestId(`report-line-r1-${index}`));
+  expect(lines.map((line) => line.dataset.reported === "true")).toEqual([false, false, true, false, false]);
+  expect(lines[2]).toHaveTextContent("Gemeldet");
+  expect(lines[2]).toHaveTextContent("Du Noob!");
+  expect(lines[0]).toHaveTextContent("Gelöschtes Konto");
+  expect(lines[0]).toHaveTextContent("Nachricht gelöscht");
+  expect(screen.getByTestId("report-history-r1")).toHaveTextContent("1 Treffer in den letzten 12 Monaten · 1 Maßnahme · 1 frühere Meldung");
+  expect(screen.getByTestId("report-history-r1")).toHaveTextContent("Meldung: Spam · Berechtigt");
+  for (const raw of ["harassment", "rohe-kennung", "justified", "notice", "u-otto"]) expect(detail.textContent).not.toContain(raw);
+});
+
+test("Drei Knöpfe: Verwarnen speichert nichts ohne Grund und nennt vorher die Folgen", async () => {
+  mockApi({ reports: [REPORT] });
+  apiMock.patch.mockResolvedValue({ data: { ok: true, strike: "k1", sanction: { label: "Hinweis" } } });
+  render(<MemoryRouter><AdminModerationPage /></MemoryRouter>);
+  await openReport();
+  for (const key of ["dismiss", "warn", "chat", "review"]) expect(screen.getByTestId(`report-step-${key}-r1`)).toBeInTheDocument();
+  expect(screen.getByTestId("report-step-warn-r1")).toHaveTextContent("Verwarnen");
+  fireEvent.click(screen.getByTestId("report-step-warn-r1"));
   expect(apiMock.patch).not.toHaveBeenCalled();
   expect(screen.getByTestId("report-decision-r1")).toHaveTextContent("Zählt als Treffer gegen Paula");
   expect(screen.getByTestId("report-save-r1")).toBeDisabled();
@@ -124,16 +173,33 @@ test("Berechtigt speichert nichts ohne Grund und nennt vorher die Folgen", async
   fireEvent.change(screen.getByTestId("report-reason-r1"), { target: { value: " Beleidigung bestätigt " } });
   fireEvent.click(screen.getByTestId("report-save-r1"));
   await waitFor(() => expect(apiMock.patch).toHaveBeenCalledWith("/moderation/reports/r1", { status: "justified", resolution_note: "Beleidigung bestätigt" }));
-  await waitFor(() => expect(toastMock.success).toHaveBeenCalledWith("Als Treffer gezählt: Verwarnung mit Chat-Sperre."));
+  await waitFor(() => expect(toastMock.success).toHaveBeenCalledWith("Als Treffer gezählt: Hinweis."));
+});
+
+test("Chat-Sperre: Dauer wählen, die Rückfrage nennt sie, gespeichert wird berechtigt mit Stunden", async () => {
+  mockApi({ reports: [REPORT] });
+  apiMock.patch.mockResolvedValue({ data: { ok: true, strike: "k1", sanction: { action: "warning" }, chat_hours: 72 } });
+  render(<MemoryRouter><AdminModerationPage /></MemoryRouter>);
+  await openReport();
+  fireEvent.click(screen.getByTestId("report-step-chat-r1"));
+  fireEvent.click(screen.getByTestId("report-hours-72-r1"));
+  expect(screen.getByTestId("report-hint-r1")).toHaveTextContent("Paula kann 3 Tage lang in keinem Chat schreiben");
+  expect(screen.getByTestId("report-save-r1")).toHaveTextContent("Chat sperren");
+  fireEvent.change(screen.getByTestId("report-reason-r1"), { target: { value: "Beleidigung im Team-Chat" } });
+  fireEvent.click(screen.getByTestId("report-save-r1"));
+  await waitFor(() => expect(apiMock.patch).toHaveBeenCalledWith("/moderation/reports/r1", { status: "justified", resolution_note: "Beleidigung im Team-Chat", chat_hours: 72 }));
+  await waitFor(() => expect(toastMock.success).toHaveBeenCalledWith("Chat gesperrt für 3 Tage."));
 });
 
 test("Zurückstellen braucht einen Grund, sagt was mit dem Treffer passiert und erinnert an die laufende Maßnahme", async () => {
   mockApi({ reports: [{ ...REPORT, status: "justified", resolution_note: "Damals bestätigt" }] });
   apiMock.patch.mockResolvedValue({ data: { ok: true, strikes_revoked: 1, sanction_active: true } });
   render(<MemoryRouter><AdminModerationPage /></MemoryRouter>);
-  expect(await screen.findByTestId("report-note-r1")).toHaveTextContent("Damals bestätigt");
-  fireEvent.click(screen.getByTestId("report-step-reviewing-r1"));
-  expect(screen.getByTestId("report-step-reviewing-r1")).toHaveTextContent("Zurückstellen");
+  await openReport();
+  expect(screen.getByTestId("report-note-r1")).toHaveTextContent("Damals bestätigt");
+  expect(screen.queryByTestId("report-step-warn-r1")).toBeNull();
+  fireEvent.click(screen.getByTestId("report-step-reopen-r1"));
+  expect(screen.getByTestId("report-step-reopen-r1")).toHaveTextContent("Zurückstellen");
   expect(screen.getByTestId("report-decision-r1")).toHaveTextContent("Treffer aus dieser Meldung wird zurückgenommen");
   expect(screen.getByTestId("report-save-r1")).toBeDisabled();
   fireEvent.change(screen.getByTestId("report-reason-r1"), { target: { value: "War ein Missverständnis" } });
@@ -145,18 +211,58 @@ test("Zurückstellen braucht einen Grund, sagt was mit dem Treffer passiert und 
 test("ein Stand, den es nicht mehr gibt, gilt als offen - die Knöpfe sind da", async () => {
   mockApi({ reports: [{ ...REPORT, status: "new" }] });
   render(<MemoryRouter><AdminModerationPage /></MemoryRouter>);
-  expect(await screen.findByTestId("report-r1")).toHaveTextContent("Belästigung · Offen");
-  expect(screen.getByTestId("report-step-justified-r1")).toBeInTheDocument();
-  expect(screen.getByTestId("report-step-reviewing-r1")).toHaveTextContent("In Prüfung nehmen");
+  expect(await screen.findByTestId("report-status-r1")).toHaveTextContent("Offen");
+  await openReport();
+  expect(screen.getByTestId("report-step-warn-r1")).toBeInTheDocument();
+  expect(screen.getByTestId("report-step-review-r1")).toHaveTextContent("In Prüfung nehmen");
 });
 
-test("Abbrechen schließt die Entscheidung, ohne etwas zu speichern", async () => {
+test("Abbrechen schließt die Rückfrage, ohne etwas zu speichern", async () => {
   mockApi({ reports: [REPORT] });
   render(<MemoryRouter><AdminModerationPage /></MemoryRouter>);
-  fireEvent.click(await screen.findByTestId("report-step-dismissed-r1"));
+  await openReport();
+  fireEvent.click(screen.getByTestId("report-step-dismiss-r1"));
   fireEvent.click(screen.getByTestId("report-cancel-r1"));
   expect(screen.queryByTestId("report-decision-r1")).toBeNull();
   expect(apiMock.patch).not.toHaveBeenCalled();
+});
+
+test("Konto mit Adminbereich: die Moderation kann nur verwerfen, der Superadmin alles", async () => {
+  mockApi({ reports: [{ ...REPORT, target_protected: true }] });
+  const { unmount } = render(<MemoryRouter><AdminModerationPage /></MemoryRouter>);
+  await openReport();
+  expect(screen.getByTestId("report-locked-r1")).toHaveTextContent("nur der Superadmin");
+  expect(screen.queryByTestId("report-step-warn-r1")).toBeNull();
+  expect(screen.queryByTestId("report-step-chat-r1")).toBeNull();
+  expect(screen.getByTestId("report-step-dismiss-r1")).toBeInTheDocument();
+  unmount();
+
+  authState.isSuperAdmin = true;
+  render(<MemoryRouter><AdminModerationPage /></MemoryRouter>);
+  await openReport();
+  expect(screen.getByTestId("report-step-chat-r1")).toBeInTheDocument();
+});
+
+test("Gelöschtes Konto: kein Name, kein Weg zur Akte, nur Verwerfen", async () => {
+  mockApi({ reports: [{ ...REPORT, target_user: { id: null, name: "Gelöschtes Konto", deleted: true } }], context: { ...CONTEXT, history: null } });
+  render(<MemoryRouter><AdminModerationPage /></MemoryRouter>);
+  expect(await screen.findByTestId("report-r1")).toHaveTextContent("Gegen Gelöschtes Konto");
+  await openReport();
+  expect(screen.getByTestId("report-target-r1").tagName).toBe("SPAN");
+  expect(screen.queryByTestId("report-open-person-r1")).toBeNull();
+  expect(screen.queryByTestId("report-step-warn-r1")).toBeNull();
+  expect(screen.getByTestId("report-step-dismiss-r1")).toBeInTheDocument();
+});
+
+test("Der Name führt zur Akte unter „Personen“", async () => {
+  mockApi({ reports: [REPORT] });
+  render(<MemoryRouter><AdminModerationPage /></MemoryRouter>);
+  await openReport();
+  expect(screen.getByTestId("report-target-r1")).toHaveAttribute("href", "/admin/moderation?tab=people&person=u-rohe-kennung");
+  fireEvent.click(screen.getByTestId("report-target-r1"));
+  expect(await screen.findByTestId("people-detail")).toBeInTheDocument();
+  expect(apiMock.get).toHaveBeenCalledWith("/moderation/people/u-rohe-kennung");
+  expect(screen.getByTestId("moderation-tab-people")).toHaveAttribute("aria-selected", "true");
 });
 
 // Verwarnungen mit Stufen (#416): Personen mit Historie, Stufe von Hand, Einspruch entscheiden; Stufen einstellbar.
