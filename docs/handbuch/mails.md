@@ -101,6 +101,7 @@ Alle anderen sind **Themen**, die jede Person selbst an- und abschalten kann (3.
 | **News & Events** | Neue News, Events, Ankündigungen – nur mit Newsletter-Zustimmung, Standard aus |
 | **Vereinsintern** | Interne Events und News, die nur Mitglieder sehen (Mitglieder-Fotoalben melden hier) |
 | **Helferdienste** | Nur für Mitglieder: Aufrufe für offene Schichten, Erinnerung am Vortag – keine Mail |
+| **Dienstplan** | Für alle Eingeteilten (#2635): der veröffentlichte Dienstplan und je „Änderungen veröffentlichen“ genau die eigenen Änderungen – Mails „Dienstplan: veröffentlicht“ und „Dienstplan: geändert“, nie mit Telefonnummer ([Dienstplan](dienstplan.md)) |
 
 Nachrichtentexte anderer Personen stehen nie in Mails oder Discord-Nachrichten, nur „Du hast eine Nachricht“ mit Link.
 
@@ -202,9 +203,11 @@ Die Seite hat vier Reiter (#1662): **Themen** (Stufe und Themen), **E-Mail** (Sa
 
 - **Stufe** (#1204): oben drei Karten zum Antippen.
   - **Alles:** jedes Thema per Push.
-  - **Wichtiges:** Spiele & Aufrufe, Turnier-Updates, Rechnungen, Mitgliedschaft, Nachrichten & Erwähnungen und
-    Helferdienste per Push, der Rest nur in der App.
-  - **Wenig:** nur Spiele & Aufrufe und Rechnungen per Push, der Rest nur in der App.
+  - **Wichtiges:** Spiele & Aufrufe, Turnier-Updates, Rechnungen, Mitgliedschaft, Nachrichten & Erwähnungen,
+    Helferdienste und Dienstplan per Push, der Rest nur in der App.
+  - **Wenig:** nur Spiele & Aufrufe, Rechnungen und Dienstplan per Push, der Rest nur in der App.
+  - Der **Dienstplan** (#2635) kommt in jeder Stufe per Push – wer eingeteilt ist, muss Änderungen sofort erfahren, und
+    Konten von vorher bleiben so in ihrer Stufe.
   - Eine Stufe stellt alle Themen auf einmal. Stellt jemand ein Thema selbst um, steht dort **Eigene Auswahl**.
   - Neue Konten starten mit **Alles** – nur **News & Events** liegt ohne Newsletter-Haken bei der Registrierung still in der
     Glocke („Nur App“); diese Konten zeigen deshalb „Eigene Auswahl“. Wer von der Verwaltung eingeladen wird, hat keinen

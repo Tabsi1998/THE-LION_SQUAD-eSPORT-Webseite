@@ -187,6 +187,20 @@ Mails zu „Turnier-Updates“ zulässt – als Mail über die Warteschlange; h�
 `event_messages` und Audit `event.message.send`. Ein Einlass-Helfer mit eingeschränkter Sicht (nur Suchen und
 Einchecken) folgt mit #1375. Code: `services/event_lead.py`.
 
+## Dienstplan für Helfer (#2635)
+
+| Wer | Darf |
+| --- | --- |
+| Turnierleitung (`tournaments`) oder Vereinsverwaltung (`club`), je mit Zwei-Faktor | Überblick `GET /api/admin/duty-rosters`, Plan am Event `/api/admin/events/{id}/duty…`: Bereiche, Vorgaben, Dienst- und Pausenblöcke, „Geprüft“, Veröffentlichen; Personensuche mit dem Zweck `duty_roster` (alle Konten) |
+| Eingeteilte eines veröffentlichten Plans (jedes Konto, auch ohne Bereich) | `GET /api/events/{id}/dienst`: eigene Blöcke und der ganze veröffentlichte Plan mit Namen; Telefon der Ansprechperson nur im eigenen Bereich. Merker `has_duty_roster` öffnet „Mein Dienst“ (`/admin/dienst`, Abschnitt „Dienstpläne“) |
+| Alle anderen (auch Leitung ohne Einteilung, Gäste) | `…/dienst` antwortet 404, als gäbe es keinen Plan; die Verwaltung 403 bzw. 401 |
+
+Der Dienst-Weg prüft selbst – auch bei vereinsinternen Events und Unter-Events, ohne die Event-Seite freizugeben. Jede Änderung
+nennt den gelesenen Stand (`version`, sonst 409) und läuft unter der Sperre des Events; gesperrt ist nur die Überschneidung bei einer
+Person, alles andere sind Hinweise. Audit `duty.area.*`, `duty.shift.*`, `duty.rules.update`, `duty.publish`, `duty.schedule_checked`
+nur mit Kennungen. Ansprechpersonen bekommen erst in Stufe 4 ein Recht („geleistet“ für ihren Bereich). Code:
+`services/duty_roster.py`, `services/duty_checks.py`, `services/duty_time.py`; Handbuch: [Dienstplan](handbuch/dienstplan.md).
+
 ## Fotos vom Event (#1185, #1186)
 
 **Einsenden** dürfen Mitglieder (wer Mitglieder-Inhalte sieht, siehe unten) – nur ins Album eines Events, vom ersten
