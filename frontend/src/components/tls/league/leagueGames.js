@@ -13,8 +13,15 @@ export function isSeries(league) {
 
 /** Was an der Teilnehmerliste fehlt - der Satz für die Seite, sonst `null`. Nach oben offen. */
 export function participantsProblem(ids, league) {
+  // Solo-Liga (#1629, P3): Auf der Liste steht automatisch die Person - der Server trägt sie ein und prüft sie.
+  if (autoLineup(league)) return null;
   const minimum = league?.lineup_min_players || 1;
   return (ids || []).length < minimum ? `Bitte mindestens ${minimum} Personen ankreuzen, die gespielt haben.` : null;
+}
+
+/** Solo-Liga (#1629, P3): Jede Seite ist eine Person - aufgestellt wird sie automatisch, das Formular zeigt keine Aufstellung. */
+export function autoLineup(league) {
+  return Boolean(league?.auto_lineup);
 }
 
 /** Die Kennungen einer Liste aus Personen - für den Startstand eines Formulars. */
@@ -242,7 +249,7 @@ export function gamesProblem(games, league, { withLineup = true, needMaps = true
       const ruleProblem = skipRules ? null : mapRuleProblem(game, league);
       if (ruleProblem) return ruleProblem;
     }
-    if (withLineup && (game.lineup || []).length !== league.team_size) {
+    if (withLineup && !autoLineup(league) && (game.lineup || []).length !== league.team_size) {
       return `${label}: bitte genau ${league.team_size} Spieler aufstellen.`;
     }
   }

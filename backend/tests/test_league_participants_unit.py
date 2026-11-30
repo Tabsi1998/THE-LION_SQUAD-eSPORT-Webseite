@@ -32,7 +32,8 @@ def test_solo_needs_a_game_with_single_players_team_leagues_never_ask():
 
 def test_solo_season_defaults_and_their_limits():
     assert lp.season_defaults({}) == {}
-    assert lp.season_defaults(SOLO) == {"team_size": 1, "min_squad_size": 1, "max_squad_size": 1, "lineup_min_players": 1}
+    assert lp.season_defaults(SOLO) == {"team_size": 1, "min_squad_size": 1, "max_squad_size": 1, "lineup_min_players": 1,
+                                        "one_team_per_season": False, "new_player_wait_days": 0, "transfer_windows": []}
     assert lp.season_problem(SOLO, {"team_size": 1, "min_squad_size": 1, "max_staffel_size": 12, "min_age": 16}) is None
     assert lp.season_problem(SOLO, {"team_size": 2}) == lp.TEAM_SIZE_SOLO
     assert lp.season_problem(SOLO, {"team_size": 1, "min_squad_size": 3}) == lp.SQUAD_SIZE_SOLO

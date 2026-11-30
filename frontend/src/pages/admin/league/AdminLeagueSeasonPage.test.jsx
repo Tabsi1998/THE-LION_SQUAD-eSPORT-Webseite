@@ -980,10 +980,14 @@ test("Solo-Liga: Kopf nennt die Art, Teamgröße fest auf 1, Selbstanmeldung als
   expect(screen.queryByTestId("season-form-one-team")).toBeNull();
   expect(screen.getByTestId("season-form-min-age")).toBeInTheDocument();
   expect(screen.getAllByRole("button").map((row) => row.textContent)).not.toContain("Startrechte");
-  expect(screen.getByTestId("season-solo-entry-follows")).toHaveTextContent("Startrechte, Auslosen auf mehrere Staffeln, Nachmeldungen und die Kaderübersicht folgen");
-  // Der Eingang gilt auch für Spieler; Startrechte, Los und Kaderübersicht rechnen mit Co-Teams und werden gar nicht erst abgefragt.
+  expect(screen.getByTestId("season-solo-entry-follows")).toHaveTextContent("Startrechte, Auslosen auf mehrere Staffeln und Nachmeldungen folgen");
+  expect(screen.getByTestId("season-solo-entry-follows")).not.toHaveTextContent("Kaderübersicht");
+  // Der Eingang gilt auch für Spieler; Startrechte und Los rechnen mit Co-Teams und werden gar nicht erst abgefragt. Die Kaderübersicht
+  // je Person gibt es seit P3 (S8).
   await waitFor(() => expect(apiMock.get).toHaveBeenCalledWith("/admin/leagues/seasons/s1/applications"));
   expect(apiMock.get).not.toHaveBeenCalledWith("/admin/leagues/seasons/s1/draws");
+  await waitFor(() => expect(apiMock.get).toHaveBeenCalledWith("/admin/leagues/seasons/s1/roster"));
+  expect(screen.getByRole("button", { name: "Spieler und Spiel-IDs" })).toBeInTheDocument();
 });
 
 test("Solo-Liga: Liga N ohne eigene Teamgröße und Mindestkader, Staffel anlegen spricht von Spielern", async () => {
