@@ -88,10 +88,25 @@ export function EventDetailScreen({ navigation, route }: Props) {
   const { user } = useAuth();
   // Laden je Kennung (#1000): ein anderes Event zeigt nie das vorige, verspätete Antworten werden verworfen, und ein
   // gescheitertes Nachladen lässt den letzten Stand gekennzeichnet stehen.
-  const fetchEvent = useCallback(async (id: string) => (await api.get<EventDetail>(`/events/${idSegment(id)}`)).data || null, []);
+  // Zugang aus dem persönlichen Link einer Begleitung (#2615, `?access=` im App-Link): nur als Parameter des Screens im
+  // Speicher - nie abgelegt, nie geloggt. Wie im Web geht er bei jedem Abruf der Event-Seite mit, der ihn kennt.
+  const access = route.params.access || "";
+  const fetchEvent = useCallback(async (id: string) => {
+    const path = `/events/${idSegment(id)}`;
+    return (await (access ? api.get<EventDetail>(path, { params: { access } }) : api.get<EventDetail>(path))).data || null;
+  }, [access]);
   const { data: event, loading, error: loadError, problem, stale, reload: load } = useKeyedLoad(route.params.id, fetchEvent);
+  // Nach dem Anmelden (oder mit einem neuen Link) neu laden: dieselbe Seite, jetzt mit Konto - etwa für „Mit meinem Konto
+  // verknüpfen“. Beim ersten Zeichnen lädt useKeyedLoad schon selbst.
+  const reloadKey = `${user?.id || ""}|${access}`;
+  const firstKey = useRef(reloadKey);
+  useEffect(() => {
+    if (firstKey.current === reloadKey) return;
+    firstKey.current = reloadKey;
+    void load();
+  }, [load, reloadKey]);
   // Hinweis der Turnierleitung (#1166, #2393): die an das ganze Event und die seiner Turniere - oben auf der Seite.
-  const notices = useNotices(route.params.id ? `/events/${idSegment(route.params.id)}/notices` : null);
+  const notices = useNotices(route.params.id ? `/events/${idSegment(route.params.id)}/notices` : null, { access });
   // Teilen oben rechts (#1154): die Adresse der Website - in der App öffnet sie diesen Screen, sonst die Website.
   const share = useMemo(() => (event ? () => { void sharePage({ kind: "event", id: String(event.slug || event.id), title: event.title || event.name || "Event", start: (event.start_date || event.date) as string, end: event.end_date }); } : null), [event]);
   useShareHeader(navigation, share);
@@ -220,12 +235,15 @@ export function EventDetailScreen({ navigation, route }: Props) {
     if (problem) return;
     setBusy(true);
     try {
-      const response = await api.post<{ status?: string }>(`/events/${event.id}/registrations`, {
+      const body = {
         companion_count: companionNumber,
         ...(event.allow_companions ? { companions: companionsPayload(companions) } : {}),
         note: note.trim() || null,
         selected_positions: selectedPositions,
-      });
+      };
+      // Wie im Web geht ein Zugang aus dem Link mit (ein Anmelde-Link öffnet so die Anmeldung, #2615).
+      const path = `/events/${event.id}/registrations`;
+      const response = access ? await api.post<{ status?: string }>(path, body, { params: { access } }) : await api.post<{ status?: string }>(path, body);
       // Was der Server entschieden hat (EV7) - in der Zwischenzeit kann der letzte Platz weg sein.
       setMessage(registeredText(response?.data?.status));
       await load();
@@ -247,7 +265,7 @@ export function EventDetailScreen({ navigation, route }: Props) {
     } finally {
       setBusy(false);
     }
-  }, [busy, companionNumber, companions, event, finishPlayAlong, guest, load, maxCompanions, note, selectedPositions, user]);
+  }, [access, busy, companionNumber, companions, event, finishPlayAlong, guest, load, maxCompanions, note, selectedPositions, user]);
 
   // Einchecken (#397): dieselbe Route wie die Verwaltung im Web; ob der Knopf da ist, sagt der Server.
   const checkIn = useCallback(async (entry: EventRegistration) => {
@@ -442,6 +460,7 @@ export function EventDetailScreen({ navigation, route }: Props) {
         {recap ? (
           <EventRecapCard
             eventKey={String(event.slug || event.id)}
+            access={access}
             onOpen={(kind, key) => {
               if (kind === "news") navigation.navigate("NewsDetail", { id: key });
               else navigation.navigate(kind === "fastlap" ? "FastLapDetail" : "TournamentDetail", { id: key });
@@ -493,8 +512,10 @@ export function EventDetailScreen({ navigation, route }: Props) {
                   <View style={styles.feeBox} testID="event-own-price">
                     <Body>{ownEventPriceLine(event.own_registration.price)}</Body>
                     {event.own_registration.status === "waitlist" ? <Muted>Bezahlt wird erst, wenn du nachrückst.</Muted> : null}
-                    {/* Mit „Anmeldung ändern“ (#2113) braucht es den Umweg über Abmelden nicht mehr. */}
-                    {event.allow_companions && !event.own_registration.can_edit && companionChangeHint(event.own_registration.price) ? <Muted>{companionChangeHint(event.own_registration.price)}</Muted> : null}
+                    {/* Mit „Anmeldung ändern“ (#2113) braucht es den Umweg über Abmelden nicht mehr - außer der Beleg besteht
+                        schon: dann ändert die Zahl nur die Verwaltung (der Server lehnt sonst mit 409 ab). */}
+                    {event.allow_companions && (!event.own_registration.can_edit || ["invoiced", "paid"].includes(String(event.own_registration.price.billing_status || "")))
+                      && companionChangeHint(event.own_registration.price) ? <Muted testID="event-companion-change-hint">{companionChangeHint(event.own_registration.price)}</Muted> : null}
                   </View>
                 ) : event.own_registration?.status === "waitlist" && offer ? (
                   <Muted>Bezahlt wird erst, wenn du nachrückst – dann gilt der Preis von diesem Tag.</Muted>
@@ -511,8 +532,9 @@ export function EventDetailScreen({ navigation, route }: Props) {
                 ) : null}
               </>
             ) : event.companion_access ? (
-              // Als Begleitung da (#2615): über das verknüpfte Konto - keine eigene Anmeldung.
-              <EventCompanionAccess access={event.companion_access} />
+              // Als Begleitung da (#2615): über den persönlichen Link oder das verknüpfte Konto - keine eigene Anmeldung.
+              <EventCompanionAccess access={event.companion_access} eventId={event.id} accessToken={access} signedIn={Boolean(user) && !guest}
+                onSignIn={() => openSignIn()} onChanged={load} />
             ) : guest ? (
               // Gast zuerst (#918): der Weg zum Konto gleich hier - nach der Anmeldung geht es zurück zu diesem Event.
               <>
@@ -688,11 +710,12 @@ export function EventDetailScreen({ navigation, route }: Props) {
         </View>
 
         {/* Abstimmungen (#2612): wer darf, stimmt ab; alle sehen Frage, Frist und - wie eingestellt - den Stand. */}
-        {!cancelled ? <EventPollsCard eventId={event.id} polls={event.polls} signedIn={Boolean(user) && !guest} onSignIn={() => openSignIn()} /> : null}
+        {!cancelled ? <EventPollsCard eventId={event.id} polls={event.polls} signedIn={Boolean(user) && !guest} onSignIn={() => openSignIn()} access={access} /> : null}
 
         {/* Freunde beim Event (#1188): nur mit Konto, nur bestätigte Freunde, die es erlauben. */}
         <FriendsAtEventCard
           eventKey={String(event.slug || event.id)}
+          access={access}
           signedIn={Boolean(user) && !guest}
           over={over}
           onOpenProfile={(username) => navigation.navigate("PublicProfile", { username })}

@@ -1,17 +1,48 @@
 import { Ionicons } from "@expo/vector-icons";
-import React from "react";
+import React, { useState } from "react";
 import { StyleSheet, View } from "react-native";
+import { api, errorMessage } from "../lib/api";
+import { idSegment } from "../lib/apiIds";
 import { COMPANION_STATUS_TEXT } from "../lib/eventCompanions";
 import type { EventCompanionAccess as Access } from "../types";
-import { colors, radius } from "../theme";
+import { colors, radius, roles } from "../theme";
+import { Button } from "./Button";
 import { Body, Muted } from "./Text";
 
-// Die Sicht einer Begleitperson (#2615) in der App - wie im Web (components/tls/EventCompanionAccess.jsx): Wer mit dem
-// verknüpften Konto kommt, liest hier, mit wem sie dabei ist - nur den eigenen Eintrag, nie die anderen Begleitungen.
-// Den persönlichen Link selbst öffnet die Website (dort wird er auch verknüpft); die App kennt die Begleitung über das Konto.
+// Die Sicht einer Begleitperson (#2615) in der App - wie im Web (components/tls/EventCompanionAccess.jsx): Wer über den
+// persönlichen Link (Android öffnet /events/<slug>?access=… in der App) oder das verknüpfte Konto kommt, liest hier, mit
+// wem sie dabei ist - nur den eigenen Eintrag, nie die anderen Begleitungen. Mit Konto lässt sich der Link einmal
+// verknüpfen (POST /events/{id}/companion/account?access=…); danach braucht es ihn nicht mehr. Abgestimmt wird nur mit
+// verknüpftem Konto. Der Zugang lebt nur als Parameter des Screens im Speicher.
 
-export function EventCompanionAccess({ access }: { access?: Access | null }) {
+export function EventCompanionAccess({ access, eventId, accessToken = "", signedIn, onSignIn, onChanged }: {
+  access?: Access | null;
+  eventId: string;
+  accessToken?: string;
+  signedIn: boolean;
+  onSignIn: () => void;
+  onChanged?: () => Promise<unknown> | void;
+}) {
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
+  const [done, setDone] = useState("");
   if (!access) return null;
+
+  const claim = async () => {
+    if (busy) return;
+    setBusy(true);
+    setError("");
+    try {
+      await api.post(`/events/${idSegment(eventId)}/companion/account`, null, accessToken ? { params: { access: accessToken } } : undefined);
+      setDone("Dein Konto ist verknüpft – das Event findest du ab jetzt auch ohne Link.");
+      await onChanged?.();
+    } catch (err) {
+      setError(errorMessage(err, "Das Konto konnte nicht verknüpft werden."));
+    } finally {
+      setBusy(false);
+    }
+  };
+
   return (
     <View style={styles.box} testID="event-companion-access">
       <View style={styles.head} testID="event-companion-status">
@@ -29,6 +60,17 @@ export function EventCompanionAccess({ access }: { access?: Access | null }) {
       {!access.account_linked ? (
         <Muted testID="event-companion-vote-hint">Zum Abstimmen melde dich an und verknüpfe deinen Link mit deinem Konto.</Muted>
       ) : null}
+      {done ? <Muted style={styles.ok} accessibilityLiveRegion="polite" testID="event-companion-claimed">{done}</Muted> : null}
+      {access.can_link_account && accessToken ? (
+        <Button variant="secondary" icon="person-add-outline" arrow={false} label="Mit meinem Konto verknüpfen" onPress={() => { void claim(); }} busy={busy}
+          style={styles.start} testID="event-companion-claim" />
+      ) : !signedIn && !access.account_linked ? (
+        <View style={styles.login} testID="event-companion-login">
+          <Muted>Du hast ein Konto bei uns? Anmelden und danach hier verknüpfen. Zum Ansehen brauchst du kein Konto.</Muted>
+          <Button compact variant="secondary" arrow={false} label="Anmelden" onPress={onSignIn} style={styles.start} testID="event-companion-sign-in" />
+        </View>
+      ) : null}
+      {error ? <Muted style={styles.warn} accessibilityLiveRegion="polite" testID="event-companion-error">{error}</Muted> : null}
     </View>
   );
 }
@@ -38,4 +80,8 @@ const styles = StyleSheet.create({
   head: { alignItems: "center", flexDirection: "row", gap: 6 },
   status: { color: colors.success, fontSize: 12, fontWeight: "900", letterSpacing: 0.6, textTransform: "uppercase" },
   strong: { fontWeight: "900" },
+  start: { alignSelf: "flex-start" },
+  login: { gap: 8 },
+  ok: { color: colors.success, fontWeight: "800" },
+  warn: { color: roles.warn, fontWeight: "800" },
 });
