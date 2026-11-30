@@ -499,8 +499,9 @@ const PAGES_STAGE1 = [
   { key: "about", path: "/about", user: null, ready: "about-board" },
   { key: "board", path: "/board", user: null, ready: null },
   { key: "dashboard", path: "/dashboard", user: PLAYER, ready: "dashboard-achievements-next" },
-  // 380 px: drei Kennzahlen nebeneinander ließen „Turniere“ reißen; 640/700 px: fünf Kennzahlen „Referenzen“.
-  { key: "profile", path: `/u/${LONG.personAUser}`, user: null, ready: "profile-head-name", extraWidths: [[380, 800]] },
+  // 380 px: drei Kennzahlen nebeneinander ließen „Turniere“ reißen (420 px: ab hier drei Spalten); 640/700 px: fünf
+  // Kennzahlen „Referenzen“.
+  { key: "profile", path: `/u/${LONG.personAUser}`, user: null, ready: "profile-head-name", extraWidths: [[380, 800], [420, 860]] },
   { key: "profile-references", path: `/u/${LONG.personAUser}?tab=references`, user: null, ready: "profile-reference-stats", extraWidths: [[380, 800], [640, 900], [700, 900]] },
 ];
 

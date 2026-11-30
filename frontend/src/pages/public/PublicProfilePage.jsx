@@ -700,8 +700,9 @@ export default function PublicProfilePage() {
 
           {headerStats.length > 0 ? (
             // Kennzahlen im Kopf (#1969): die Kacheln steigen gestaffelt auf, die Zahlen zählen hoch.
-            // Unter 380 px zwei Spalten: „Turniere“ passt dort neben dem Symbol nicht in ein Drittel (#1314, kein „…“).
-            <StaggerIn className="mt-6 pb-6 grid grid-cols-2 min-[380px]:grid-cols-3 sm:grid-cols-4 lg:grid-cols-7 gap-2 sm:gap-3" data-testid="profile-stats">
+            // Unter 420 px zwei Spalten (#1314): „Turniere“ braucht neben dem Symbol 70 px - in einem Drittel bleiben bei
+            // 390 px genau 70, bei 420 px 80. So reißt das Wort auch mit breiterer Ersatzschrift nicht.
+            <StaggerIn className="mt-6 pb-6 grid grid-cols-2 min-[420px]:grid-cols-3 sm:grid-cols-4 lg:grid-cols-7 gap-2 sm:gap-3" data-testid="profile-stats">
               {headerStats.map((stat) => <QuickStat key={stat.key} icon={stat.icon} label={stat.label} value={stat.value} color={stat.color} glory={stat.glory} testId={`profile-stat-${stat.key}`} />)}
             </StaggerIn>
           ) : <div className="pb-6" />}
