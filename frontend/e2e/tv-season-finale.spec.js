@@ -155,10 +155,15 @@ for (const size of [{ width: 1920, height: 1080 }, { width: 2560, height: 1440 }
       await expect(page.getByTestId("tv-header")).not.toContainText("TABELLE");
       await expect(page.getByTestId("tv-status")).toContainText("Saisonfinale aktuell");
       await expect(page.getByTestId("bracket-tv")).toHaveAttribute("data-slide", "finale");
-      // Gestaffelt: gut eine halbe Sekunde nach dem Schritt ist die erste Zeile unterwegs, die letzte noch nicht da.
-      await page.waitForTimeout(550);
-      const early = await page.evaluate(() => ["b1", "b4"].map((id) => Number(getComputedStyle(document.querySelector(`[data-testid='tv-finale-row-${id}']`)).opacity)));
-      expect(early[0]).toBeGreaterThan(early[1]);
+      // Gestaffelt: die erste Zeile fährt ein, die letzte setzt später ein. Geprüft an der Animation selbst statt an
+      // einer Momentaufnahme nach 550 ms - unter Last waren da schon beide Zeilen ganz da (#2390).
+      const glide = await page.evaluate(() => ["b1", "b4"].map((id) => {
+        const style = getComputedStyle(document.querySelector(`[data-testid='tv-finale-row-${id}']`));
+        return { name: style.animationName, delay: Number.parseFloat(style.animationDelay) };
+      }));
+      expect(glide[0].name).toBe("tv-finale-glide");
+      expect(glide[1].name).toBe("tv-finale-glide");
+      expect(glide[0].delay).toBeLessThan(glide[1].delay);
       await page.waitForTimeout(2600);
       for (const id of ["b1", "b2", "b3", "b4"]) await expect(page.getByTestId(`tv-finale-row-${id}`)).toHaveCSS("opacity", "1");
       await expect(page.getByTestId("tv-finale-target-b1")).toHaveText(/Liga 1$/);

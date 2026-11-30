@@ -70,6 +70,47 @@ Lokal ändert sich nichts: `python -m pytest -m "not live"` und `yarn test:e2e` 
 Schneller geht das Backend lokal mit `-n auto` (pytest-xdist); jeder Prozess bekommt dabei einen eigenen
 Upload-Ordner unter `UPLOAD_DIR`, die Datenbank im Speicher (mongomock) hat ohnehin jeder für sich.
 
+## Tests ohne Wackeln
+
+Ein Test, der nur unter Last rot wird, kostet einen ganzen CI-Lauf (#2390). Die CI-Rechner sind kleiner und voller
+als ein PC: Was lokal in 50 ms erscheint, kommt dort manchmal erst nach einer Sekunde. Deshalb gilt: **auf einen
+Zustand warten, nie auf eine Zeit oder einen Augenblick.** Globale Zeitgrenzen hochsetzen, mehr Wiederholungen
+oder überspringen sind keine Lösung.
+
+Vitest (Testing Library):
+
+- Was erst nach einem Abruf oder im nächsten Durchgang erscheint, mit `findBy…` oder `waitFor` holen, nicht mit
+  `getBy…`. Das gilt auch für den zweiten Abruf nach einem Klick.
+- Viel `user.type` ist langsam: Lange Texte (Links, Absätze) mit `user.click(feld)` und `user.paste(text)` einfügen.
+  Sonst reißt die Grenze von 5 s je Test oder die 1 s von `waitFor`. Wo das Tippen selbst geprüft wird, der einen
+  Prüfung eine eigene Zeitgrenze geben (`waitFor(…, { timeout: 5000 })`, Test mit `}, 15_000)`), nie global.
+- Uhrzeit und Datum nur mit fester Uhr (`runAtTestClock`/`TEST_NOW` aus `@/testClock`, `vi.setSystemTime`), und
+  Uhrzeiten aus festen ISO-Zeiten mit Zone: Die CI läuft in UTC, der PC in Wien (siehe [Zeitreise](zeitreise.md)).
+
+Playwright:
+
+- Web-First-Prüfungen (`await expect(locator).toBeVisible()`, `toHaveText`, `toHaveCSS`) warten von selbst. Werte
+  aus `evaluate`, `boundingBox()` oder `getAttribute` warten nicht: erst auf den Zustand warten, dann messen,
+  oder gleich `await expect.poll(() => …)`.
+- Was die nachgestellte API mitschreibt (`calls`, `posts`, `state.patches`), kommt nach dem Klick erst an:
+  `await expect.poll(() => calls.length).toBe(1)` statt `expect(calls).toHaveLength(1)`.
+- `waitForTimeout` nur, um zu zeigen, dass etwas **nicht** passiert. Für Bewegungen nicht zu einem Zeitpunkt
+  messen, sondern die Animation selbst prüfen: `getComputedStyle(el).animationDelay` für eine Staffelung,
+  `getAnimations()` mit `effect.getComputedTiming()` für „Bewegung reduzieren“. Vor dem Messen von Größen auf
+  `document.fonts.ready` und auf das Ende der Animationen warten (`settled(page)` in `station-lead.spec.js`).
+- Datum und Uhrzeit mit `page.clock` festlegen, nie vom echten Kalender abhängig (Advent, Ostern, Silvester).
+
+So findet man Wackler, bevor die CI es tut:
+
+```powershell
+cd frontend
+$env:TZ = "UTC"; npx vitest run --maxWorkers=12        # zwei davon gleichzeitig erzeugen Last
+npx playwright test e2e/<datei>.spec.js --repeat-each=10 --workers=8
+```
+
+Welche Tests in der CI zuletzt rot oder „flaky“ waren, steht im Protokoll der Browser-Teile ganz unten
+(„N flaky“ mit Liste) und bei Vitest in den `FAIL`-Zeilen.
+
 ## PR-Titel und Commits
 
 Gemergt wird mit „Squash and merge“: Der PR-Titel wird zur Commit-Nachricht auf `main`, und daraus schreibt
