@@ -28,6 +28,7 @@ from services.permissions import areas_for, can_use_area, needs_mfa, user_has_ar
 from services.permissions import is_confirmed_tournament_lead
 from models import (REGISTRATION_LIMIT, GROUP_LIMIT, EventCreate, EventUpdate, EventPlayAlongCreate, EventRegistrationCreate, EventRegistrationSelfUpdate,
                     EventRegistrationUpdate, now_utc, new_id)
+from services.date_text import as_utc
 
 router = APIRouter(prefix="/api/events", tags=["events"])
 admin_router = APIRouter(prefix="/api/admin/events", tags=["events"])
@@ -75,15 +76,8 @@ async def _filter_related(items: list[dict], user: dict | None, kind: str, acces
 
 
 def _parse_dt(value):
-    if not value:
-        return None
-    if isinstance(value, datetime):
-        return value.replace(tzinfo=timezone.utc) if value.tzinfo is None else value
-    try:
-        parsed = datetime.fromisoformat(str(value).replace("Z", "+00:00"))
-        return parsed.replace(tzinfo=timezone.utc) if parsed.tzinfo is None else parsed
-    except ValueError:
-        return None
+    """Ein gespeicherter Zeitpunkt in UTC - ohne Zone gilt die Wiener Uhr (#1568, ``date_text.as_utc``)."""
+    return as_utc(value)
 
 
 def _normalize_sponsor_tier(tier: str | None) -> str:

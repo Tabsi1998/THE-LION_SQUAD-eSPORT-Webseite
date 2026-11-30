@@ -16,13 +16,14 @@ from __future__ import annotations
 
 import re
 from collections import defaultdict
-from datetime import datetime, timezone
+from datetime import datetime
 from zoneinfo import ZoneInfo
 
 from PIL import ImageDraw
 
 from models import now_utc
 from services import share_image
+from services.date_text import as_utc
 
 VIENNA = ZoneInfo("Europe/Vienna")
 SETTINGS_ID = "year_review"
@@ -99,13 +100,8 @@ def window_info(settings: dict, now: datetime | None = None) -> dict:
 
 
 def _parse(value) -> datetime | None:
-    if not value:
-        return None
-    try:
-        parsed = value if isinstance(value, datetime) else datetime.fromisoformat(str(value).replace("Z", "+00:00"))
-    except ValueError:
-        return None
-    return parsed if parsed.tzinfo else parsed.replace(tzinfo=timezone.utc)
+    """Ein gespeicherter Zeitpunkt in UTC - ohne Zone gilt die Wiener Uhr (#1568, ``date_text.as_utc``)."""
+    return as_utc(value)
 
 
 def year_of(value) -> int | None:

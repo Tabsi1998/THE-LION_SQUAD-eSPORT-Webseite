@@ -27,6 +27,7 @@ from services.event_public import public_competition, public_event
 from services.league_home import home_seasons
 from services.league_scope import NOT_LEAGUE
 from services.public_phase import derive_public_phase
+from services.date_text import as_utc
 
 router = APIRouter(prefix="/api/home", tags=["home"])
 
@@ -46,18 +47,8 @@ def _today_window():
 
 
 def _parse_dt(value):
-    if not value:
-        return None
-    if isinstance(value, datetime):
-        dt = value
-    else:
-        try:
-            dt = datetime.fromisoformat(str(value).replace("Z", "+00:00"))
-        except ValueError:
-            return None
-    if dt.tzinfo is None:
-        dt = dt.replace(tzinfo=timezone.utc)
-    return dt.astimezone(timezone.utc)
+    """Ein gespeicherter Zeitpunkt in UTC - ohne Zone gilt die Wiener Uhr (#1568, ``date_text.as_utc``)."""
+    return as_utc(value)
 
 
 def _normalize_status(row: dict, kind: str | None = None) -> dict:

@@ -31,7 +31,7 @@ import logging
 import pathlib
 import shutil
 import uuid
-from datetime import date, datetime, timedelta, timezone
+from datetime import date, datetime, timedelta
 from zoneinfo import ZoneInfo
 
 from fastapi import HTTPException, UploadFile
@@ -40,6 +40,7 @@ from database import ensure_event_photo_indexes
 from models import new_id, now_utc
 from services.private_fields import private_projection
 from storage import GALLERY_SUBMISSION_DIR, PUBLIC_UPLOAD_DIR, ensure_directory
+from services.date_text import as_utc
 
 logger = logging.getLogger("tls.event_photos")
 
@@ -70,13 +71,8 @@ DECIDE_AREAS = ("content", "club")
 
 
 def _parse(value) -> datetime | None:
-    if not value:
-        return None
-    try:
-        parsed = value if isinstance(value, datetime) else datetime.fromisoformat(str(value).replace("Z", "+00:00"))
-    except ValueError:
-        return None
-    return parsed if parsed.tzinfo else parsed.replace(tzinfo=timezone.utc)
+    """Ein gespeicherter Zeitpunkt in UTC - ohne Zone gilt die Wiener Uhr (#1568, ``date_text.as_utc``)."""
+    return as_utc(value)
 
 
 def _vienna_day(value) -> date | None:

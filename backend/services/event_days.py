@@ -17,6 +17,7 @@ import re
 from datetime import date as date_cls
 from datetime import datetime, timedelta, timezone
 from zoneinfo import ZoneInfo
+from services.date_text import as_utc
 
 VIENNA = ZoneInfo("Europe/Vienna")
 MIN_DAYS = 2
@@ -28,16 +29,8 @@ _DATE = re.compile(r"^\d{4}-\d{2}-\d{2}$")
 
 
 def _dt(value) -> datetime | None:
-    if not value:
-        return None
-    if isinstance(value, datetime):
-        parsed = value
-    else:
-        try:
-            parsed = datetime.fromisoformat(str(value).replace("Z", "+00:00"))
-        except ValueError:
-            return None
-    return (parsed if parsed.tzinfo else parsed.replace(tzinfo=timezone.utc)).astimezone(timezone.utc)
+    """Ein gespeicherter Zeitpunkt in UTC - ohne Zone gilt die Wiener Uhr (#1568, ``date_text.as_utc``)."""
+    return as_utc(value)
 
 
 def _clock(value, what: str, label: str) -> tuple[int, int]:

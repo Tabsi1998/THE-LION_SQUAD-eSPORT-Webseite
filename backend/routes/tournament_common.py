@@ -32,6 +32,7 @@ from services.league_scope import is_league_staffel
 from services.tournament_guard import match_can_be_rebuilt
 from models import now_utc, new_id
 from services.competition_usage import record_write
+from services.date_text import as_utc
 
 
 # Turnierleitung über alle Turniere; Moderatoren und andere Helfer nur über ihren Einsatz im Turnier.
@@ -159,15 +160,8 @@ def _apply_match_plan(matches: list[dict], plan: dict[tuple, dict], key_fn) -> l
 
 
 def _parse_plan_dt(value) -> datetime | None:
-    if not value:
-        return None
-    if isinstance(value, datetime):
-        return value if value.tzinfo else value.replace(tzinfo=timezone.utc)
-    try:
-        parsed = datetime.fromisoformat(str(value).replace("Z", "+00:00"))
-        return parsed if parsed.tzinfo else parsed.replace(tzinfo=timezone.utc)
-    except Exception:
-        return None
+    """Ein gespeicherter Zeitpunkt in UTC - ohne Zone gilt die Wiener Uhr (#1568, ``date_text.as_utc``)."""
+    return as_utc(value)
 
 
 def _plan_duration(match: dict, tournament: dict | None = None, stage: dict | None = None, game: dict | None = None) -> int:

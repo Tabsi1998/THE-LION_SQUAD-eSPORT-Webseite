@@ -1,10 +1,11 @@
 """Special access links for invite-only or restricted content."""
 import hashlib
 import secrets
-from datetime import datetime, timezone
+from datetime import datetime
 from urllib.parse import urlencode
 
 from models import now_utc
+from services.date_text import as_utc
 
 TARGET_TYPES = {"event", "tournament", "fastlap"}
 # „display“ (#1110): nur den Turnierbaum-TV eines Turniers ansehen - kein Turnier, keine Anmeldung, kein Ergebnis.
@@ -61,15 +62,8 @@ def hash_access_token(token: str) -> str:
 
 
 def parse_dt(value) -> datetime | None:
-    if not value:
-        return None
-    if isinstance(value, datetime):
-        return value if value.tzinfo else value.replace(tzinfo=timezone.utc)
-    try:
-        parsed = datetime.fromisoformat(str(value).replace("Z", "+00:00"))
-        return parsed if parsed.tzinfo else parsed.replace(tzinfo=timezone.utc)
-    except ValueError:
-        return None
+    """Ein gespeicherter Zeitpunkt in UTC - ohne Zone gilt die Wiener Uhr (#1568, ``date_text.as_utc``)."""
+    return as_utc(value)
 
 
 def public_access_link_payload(link: dict | None) -> dict | None:

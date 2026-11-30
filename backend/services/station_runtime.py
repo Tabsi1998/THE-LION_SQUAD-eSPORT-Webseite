@@ -2,7 +2,6 @@
 from __future__ import annotations
 
 import logging
-from datetime import datetime, timezone
 from typing import Any
 
 from models import now_utc
@@ -25,17 +24,11 @@ def station_label(station: dict) -> str:
 
 
 def format_de_datetime(value: Any) -> str:
-    if not value:
-        return "jetzt"
-    try:
-        dt = value if isinstance(value, datetime) else datetime.fromisoformat(str(value).replace("Z", "+00:00"))
-        if dt.tzinfo is None:
-            dt = dt.replace(tzinfo=timezone.utc)
-        from services.date_text import format_moment
+    # Ohne Zone gilt die Wiener Uhr (#1568, date_text.as_utc).
+    from services.date_text import as_utc, format_moment
 
-        return format_moment(dt)
-    except Exception:
-        return "jetzt"
+    dt = as_utc(value)
+    return format_moment(dt) if dt else "jetzt"
 
 
 async def registration_label(db, registration_id: str | None) -> str:

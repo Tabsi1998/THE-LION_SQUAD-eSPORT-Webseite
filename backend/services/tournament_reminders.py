@@ -19,6 +19,7 @@ from services.match_audience import responsible_user_ids, users_for
 from services.notification_preferences import _site_base_url, send_user_template
 from services.tournament_rules import self_checkin_allowed
 from services.user_notifications import create_user_notification
+from services.date_text import as_utc
 
 logger = logging.getLogger("tls.tournament_reminders")
 
@@ -42,15 +43,8 @@ ON_SITE_MAIL = {"checkin_closes_soon": "checkin_closes_soon_on_site"}
 
 
 def _parse_dt(value: Any) -> datetime | None:
-    if not value:
-        return None
-    if isinstance(value, datetime):
-        return value.replace(tzinfo=timezone.utc) if value.tzinfo is None else value
-    try:
-        parsed = datetime.fromisoformat(str(value).replace("Z", "+00:00"))
-        return parsed.replace(tzinfo=timezone.utc) if parsed.tzinfo is None else parsed
-    except ValueError:
-        return None
+    """Ein gespeicherter Zeitpunkt in UTC - ohne Zone gilt die Wiener Uhr (#1568, ``date_text.as_utc``)."""
+    return as_utc(value)
 
 
 def _format_de_time(value: Any) -> str:

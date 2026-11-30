@@ -70,6 +70,7 @@ from routes.tournament_common import (
     registration_wait_seconds,
 )
 from routes.tournament_router import router
+from services.date_text import as_utc
 
 
 REGISTRATION_CHECKIN_STATUSES = {"approved", "checked_in", "no_show"}
@@ -211,15 +212,8 @@ async def _move_up_from_waitlist(db, tid: str, actor_id: str | None, *, exclude_
 
 
 def _parse_dt(value):
-    if not value:
-        return None
-    if isinstance(value, datetime):
-        return value
-    try:
-        dt = datetime.fromisoformat(str(value).replace("Z", "+00:00"))
-        return dt.replace(tzinfo=timezone.utc) if dt.tzinfo is None else dt
-    except ValueError:
-        return None
+    """Ein gespeicherter Zeitpunkt in UTC - ohne Zone gilt die Wiener Uhr (#1568, ``date_text.as_utc``)."""
+    return as_utc(value)
 
 
 def _check_in_over(tournament: dict) -> bool:

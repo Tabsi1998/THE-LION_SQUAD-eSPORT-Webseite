@@ -13,6 +13,7 @@ from services import event_days
 from services.competition_read import count_matches_by_tournament
 from services.dolibarr_policy import CLUB_TZ
 from services.league_scope import league_tournament_ids
+from services.date_text import as_utc
 
 SOON_HOURS = 24
 SPONSOR_WARNING_DAYS = 30
@@ -27,13 +28,8 @@ def club_day_window(now: datetime | None = None) -> tuple[datetime, datetime]:
 
 
 def _parse(value) -> datetime | None:
-    if not value:
-        return None
-    try:
-        parsed = datetime.fromisoformat(str(value).replace("Z", "+00:00"))
-    except ValueError:
-        return None
-    return parsed if parsed.tzinfo else parsed.replace(tzinfo=timezone.utc)
+    """Ein gespeicherter Zeitpunkt in UTC - ohne Zone gilt die Wiener Uhr (#1568, ``date_text.as_utc``)."""
+    return as_utc(value)
 
 
 async def _split_by_league(db, query: dict) -> tuple[int, dict]:

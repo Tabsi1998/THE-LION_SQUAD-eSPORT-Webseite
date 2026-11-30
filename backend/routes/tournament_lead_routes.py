@@ -9,7 +9,7 @@ ihn - die gewählte Seite verliert dieses eine Spiel kampflos, über den Forfeit
 Lauf mit mehr als zwei Spielern (#1823) wird nur die gewählte Person markiert; der Lauf bleibt offen
 (``services.match_forfeit``) und der Vorschlag gilt weiter für alle, die noch nicht markiert sind - je Person.
 """
-from datetime import datetime, timedelta, timezone
+from datetime import datetime, timedelta
 from typing import Literal
 from zoneinfo import ZoneInfo
 
@@ -43,6 +43,7 @@ from services.tournament_permissions import (
     has_tournament_staff_permission,
 )
 from services.visibility import hide_unseen_event_links
+from services.date_text import as_utc
 
 
 @router.get("/{tid}/lead")
@@ -121,11 +122,8 @@ class NoShowDecision(BaseModel):
 
 
 def _parse(value) -> datetime | None:
-    try:
-        parsed = datetime.fromisoformat(str(value).replace("Z", "+00:00")) if value else None
-    except ValueError:
-        return None
-    return parsed.replace(tzinfo=timezone.utc) if parsed and parsed.tzinfo is None else parsed
+    """Ein gespeicherter Zeitpunkt in UTC - ohne Zone gilt die Wiener Uhr (#1568, ``date_text.as_utc``)."""
+    return as_utc(value)
 
 
 async def _audit(db, action: str, match: dict, actor_id: str, data: dict) -> None:

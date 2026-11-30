@@ -21,6 +21,7 @@ from services.round_labels import round_label, rounds_by_section, stage_kind
 from services.team_colors import effective_color
 from services.visibility import user_can_see
 from services.league_scope import context_label, is_league_staffel, league_label
+from services.date_text import as_utc
 
 INVITE_PARAM = "einladung"
 ACTIVE_REGISTRATION_STATUSES = ("pending", "approved", "checked_in", "waitlist")
@@ -38,13 +39,8 @@ TOURNAMENT_FIELDS = {"_id": 0, "id": 1, "slug": 1, "title": 1, "start_date": 1, 
 
 
 def _parse_dt(value) -> datetime | None:
-    if not value:
-        return None
-    try:
-        parsed = value if isinstance(value, datetime) else datetime.fromisoformat(str(value).replace("Z", "+00:00"))
-    except ValueError:
-        return None
-    return parsed if parsed.tzinfo else parsed.replace(tzinfo=timezone.utc)
+    """Ein gespeicherter Zeitpunkt in UTC - ohne Zone gilt die Wiener Uhr (#1568, ``date_text.as_utc``)."""
+    return as_utc(value)
 
 
 def _iso(value) -> str | None:

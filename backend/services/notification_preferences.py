@@ -6,7 +6,6 @@ are controlled per user so normal profile settings decide what gets queued.
 from __future__ import annotations
 
 from typing import Any
-from datetime import datetime, timezone
 
 
 OPTIONAL_EMAIL_PREFERENCES = {
@@ -626,17 +625,11 @@ def _event_when(item: dict) -> str:
 
 
 def _format_de_datetime(value: Any) -> str:
-    if not value:
-        return ""
-    try:
-        dt = value if isinstance(value, datetime) else datetime.fromisoformat(str(value).replace("Z", "+00:00"))
-        if dt.tzinfo is None:
-            dt = dt.replace(tzinfo=timezone.utc)
-        from services.date_text import format_moment
+    # Ohne Zone gilt die Wiener Uhr (#1568, date_text.as_utc).
+    from services.date_text import as_utc, format_moment
 
-        return format_moment(dt)
-    except Exception:
-        return ""
+    dt = as_utc(value)
+    return format_moment(dt) if dt else ""
 
 
 async def newsletter_mail_values(kind: str, item: dict) -> tuple[str, dict]:

@@ -1,5 +1,4 @@
 """Public global search for quick navigation."""
-from datetime import datetime, timezone
 from fastapi import APIRouter, Depends, Query, Request
 
 from auth import get_optional_user
@@ -15,6 +14,7 @@ from services import faq_protected, news_channels, site_pages
 from services.news_categories import category_label
 from services.query_filters import safe_regex
 from services.usernames import profile_path
+from services.date_text import as_utc
 
 router = APIRouter(prefix="/api/search", tags=["search"])
 # Entwürfe und nicht öffentliche Turniere findet nur, wer sie auch verwaltet - mit bestätigter Zwei-Faktor-Anmeldung
@@ -22,15 +22,8 @@ router = APIRouter(prefix="/api/search", tags=["search"])
 
 
 def _parse_dt(value):
-    if not value:
-        return None
-    if isinstance(value, datetime):
-        return value.replace(tzinfo=timezone.utc) if value.tzinfo is None else value
-    try:
-        parsed = datetime.fromisoformat(str(value).replace("Z", "+00:00"))
-        return parsed.replace(tzinfo=timezone.utc) if parsed.tzinfo is None else parsed
-    except ValueError:
-        return None
+    """Ein gespeicherter Zeitpunkt in UTC - ohne Zone gilt die Wiener Uhr (#1568, ``date_text.as_utc``)."""
+    return as_utc(value)
 
 
 def _published_now(post: dict) -> bool:

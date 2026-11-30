@@ -27,6 +27,7 @@ from services.competition_standings import games_won_text, place_paths, standing
 from services.event_roster import registration_players
 from services.fastlap_standings import championship_totals, effective_ms, official_query
 from services.visibility import lead_can_see, user_can_see
+from services.date_text import as_utc
 
 VIENNA = ZoneInfo("Europe/Vienna")
 
@@ -43,16 +44,8 @@ PODIUM_SIZE = 3
 # ---------------------------------------------------------------- Wann es einen Rückblick gibt
 
 def _instant(value) -> datetime | None:
-    if not value:
-        return None
-    if isinstance(value, datetime):
-        parsed = value
-    else:
-        try:
-            parsed = datetime.fromisoformat(str(value).replace("Z", "+00:00"))
-        except ValueError:
-            return None
-    return parsed.replace(tzinfo=timezone.utc) if parsed.tzinfo is None else parsed
+    """Ein gespeicherter Zeitpunkt in UTC - ohne Zone gilt die Wiener Uhr (#1568, ``date_text.as_utc``)."""
+    return as_utc(value)
 
 
 def vienna_day(value) -> date | None:

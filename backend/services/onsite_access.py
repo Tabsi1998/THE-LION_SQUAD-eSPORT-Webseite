@@ -20,10 +20,11 @@ import base64
 import hashlib
 import hmac
 import secrets
-from datetime import datetime, timedelta, timezone
+from datetime import datetime, timedelta
 
 from models import now_utc
 from services.tournament_rules import tournament_event_mode
+from services.date_text import as_utc
 
 PASS_COOKIE = "tls_onsite"
 PASS_PATH = "/api"
@@ -56,15 +57,8 @@ def hash_token(token: str) -> str:
 
 
 def _parse_dt(value) -> datetime | None:
-    if not value:
-        return None
-    if isinstance(value, datetime):
-        return value if value.tzinfo else value.replace(tzinfo=timezone.utc)
-    try:
-        parsed = datetime.fromisoformat(str(value).replace("Z", "+00:00"))
-    except ValueError:
-        return None
-    return parsed if parsed.tzinfo else parsed.replace(tzinfo=timezone.utc)
+    """Ein gespeicherter Zeitpunkt in UTC - ohne Zone gilt die Wiener Uhr (#1568, ``date_text.as_utc``)."""
+    return as_utc(value)
 
 
 # ------------------------------------------------------------------ Einstellung und Zeitfenster
