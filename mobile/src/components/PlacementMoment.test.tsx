@@ -11,7 +11,11 @@ import { PlacementMoment } from "./PlacementMoment";
 // wie ein Turniersieg, 2 und 3 einmal leise - mit Schalter „Vibration“ aus gar nicht. Läuft über die Zeremonie-Warteschlange.
 
 const mockOpenDetail = jest.fn();
-jest.mock("../navigation/rootNavigation", () => ({ openDetail: (...args: unknown[]) => mockOpenDetail(...args) }));
+const mockOpenRouteId = jest.fn((_screen: string, _ids: unknown[]): string | null => null);
+jest.mock("../navigation/rootNavigation", () => ({
+  openDetail: (...args: unknown[]) => mockOpenDetail(...args),
+  openRouteId: (screen: string, ids: unknown[]) => mockOpenRouteId(screen, ids),
+}));
 const mockShare = jest.fn(async () => true);
 jest.mock("../lib/share", () => ({ sharePage: (...args: unknown[]) => mockShare(...(args as [])) }));
 jest.mock("@expo/vector-icons", () => ({ Ionicons: () => null }));
@@ -74,6 +78,14 @@ test("Teilen, Turnierbaum und Schließen", async () => {
   expect(mockOpenDetail).toHaveBeenCalledWith("TournamentDetail", expect.objectContaining({ id: "fc-cup", tab: "bracket" }));
   await fireEvent.press(screen.getByTestId("placement-moment-close"));
   expect(onClose).toHaveBeenCalledTimes(2);
+});
+
+test("Turnierbaum: ist die Seite schon mit der UUID offen, geht es dorthin zurück statt eine zweite aufzulegen", async () => {
+  mockOpenRouteId.mockReturnValueOnce("t-1");
+  await render(<PlacementMoment placement={placementFor(T, ROWS, ["r1"])!} onClose={jest.fn()} />);
+  await fireEvent.press(screen.getByTestId("placement-moment-bracket"));
+  expect(mockOpenRouteId).toHaveBeenCalledWith("TournamentDetail", ["t-1", "fc-cup"]);
+  expect(mockOpenDetail).toHaveBeenCalledWith("TournamentDetail", expect.objectContaining({ id: "t-1", tab: "bracket" }));
 });
 
 test("über die Warteschlange: CeremonyHost zeigt den Platz, danach den wartenden Erfolg", async () => {

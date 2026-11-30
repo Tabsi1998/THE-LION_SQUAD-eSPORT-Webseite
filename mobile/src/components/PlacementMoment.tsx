@@ -8,7 +8,7 @@ import type { Metal, Placement } from "../lib/placementMoment";
 import { sharePage } from "../lib/share";
 import { playMoment } from "../lib/tournamentHaptics";
 import { vibrateNotify } from "../lib/vibration";
-import { openDetail } from "../navigation/rootNavigation";
+import { openDetail, openRouteId } from "../navigation/rootNavigation";
 import { useSeasonOverlay } from "../seasons/anchors";
 import { colors, motion, radius, roles } from "../theme";
 import { Button } from "./Button";
@@ -95,7 +95,9 @@ export function PlacementMoment({ placement, onClose, reduced = false }: { place
   };
   const toBracket = () => {
     onClose();
-    openDetail("TournamentDetail", { id: placement.tournamentSlug || placement.tournamentId, tab: "bracket", tabAt: Date.now() });
+    // Ist die Turnierseite schon offen (mit UUID statt Slug geöffnet), dorthin zurück - keine zweite Seite darüber.
+    const id = openRouteId("TournamentDetail", [placement.tournamentId, placement.tournamentSlug]) || placement.tournamentSlug || placement.tournamentId;
+    openDetail("TournamentDetail", { id, tab: "bracket", tabAt: Date.now() });
   };
 
   return (

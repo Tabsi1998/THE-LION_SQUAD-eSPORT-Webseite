@@ -98,6 +98,25 @@ export function currentTab(): MainTabName {
   return name && name in ROOT_OF_TAB ? name : "HomeTab";
 }
 
+/**
+ * Die Kennung, unter der eine Detailseite im Stapel des aktuellen Tabs schon offen ist - eine Seite lässt sich mit Slug
+ * oder UUID öffnen, und `getId` unterscheidet beide (#1180, Sieger-Moment). Mit dieser Kennung geht `openDetail` zurück zur
+ * offenen Seite, statt eine zweite aufzulegen. `null`, wenn keine offen ist (oder die Navigation noch nicht steht).
+ */
+export function openRouteId(screen: DetailScreenName, ids: Array<string | null | undefined>): string | null {
+  const wanted = new Set(ids.filter((id): id is string => Boolean(id)));
+  const root = rootStateOf();
+  const main = root?.routes?.find((route) => route.name === "Main");
+  const tabs = main?.state as NavigationState | PartialState<NavigationState> | undefined;
+  const tab = tabs?.routes?.[typeof tabs?.index === "number" ? tabs.index : 0];
+  const routes = ((tab?.state as NavigationState | PartialState<NavigationState> | undefined)?.routes || []) as Array<{ name?: string; params?: unknown }>;
+  for (let index = routes.length - 1; index >= 0; index -= 1) {
+    const id = (routes[index].params as { id?: unknown } | undefined)?.id;
+    if (routes[index].name === screen && typeof id === "string" && wanted.has(id)) return id;
+  }
+  return null;
+}
+
 /** Zur Übersicht eines Tabs - Home, Events, Community, Verein oder Profil. Liegt etwas darüber, geht es darunter zurück. */
 export function openTab(screen: TabRootName, params?: Record<string, unknown>) {
   if (!navigationRef.isReady()) return false;

@@ -1,4 +1,4 @@
-import { currentTab, navigateToNotification, navigateToUrl, openSignIn, openTab, signInOpen, targetFromNotification, targetFromUrl } from "./rootNavigation";
+import { currentTab, navigateToNotification, navigateToUrl, openRouteId, openSignIn, openTab, signInOpen, targetFromNotification, targetFromUrl } from "./rootNavigation";
 import { ARTICLE, FOREIGN_ARTICLE_LINKS, OWN_ARTICLE_LINKS } from "../lib/linkOrigins.fixture";
 
 // Wohin Adressen und Benachrichtigungen führen (#1143, #1144): Detail-Screens legen sich über den Tab, in dem man gerade
@@ -370,4 +370,21 @@ test("Begleit-Link: ?access= kommt am Event an, ein kaputter Schlüssel nicht", 
   expect(targetFromUrl("/events/silvester-test?access=kurz")).toEqual(detail("EventDetail", { id: "silvester-test" }));
   expect(targetFromUrl("/events/silvester-test?access=%3Cscript%3Ealert(1)%3C%2Fscript%3E")).toEqual(detail("EventDetail", { id: "silvester-test" }));
   expect(targetFromUrl("/events/silvester-test")).toEqual(detail("EventDetail", { id: "silvester-test" }));
+});
+// Sieger-Moment (#1180): „Turnierbaum“ findet die schon offene Turnierseite - mit Slug oder UUID geöffnet.
+test("openRouteId: die Kennung der offenen Seite im aktuellen Tab - sonst null", () => {
+  expect(openRouteId("TournamentDetail", ["t-1", "cup"])).toBeNull();
+  mockRef.ready = true;
+  const tabs = ["HomeTab", "EventsTab", "CommunityTab", "VereinTab", "ProfileTab"];
+  const stack = (routes: unknown[]) => ({ index: 0, routes: [{ name: "Main", state: { index: 1, routes: tabs.map((name) => (name === "EventsTab" ? { name, state: { index: routes.length - 1, routes } } : { name })) } }] });
+  mockRef.root = stack([{ name: "TournamentList" }, { name: "TournamentDetail", params: { id: "t-1" } }, { name: "MatchDetail", params: { id: "m-1" } }]);
+  expect(openRouteId("TournamentDetail", ["t-1", "cup"])).toBe("t-1");
+  mockRef.root = stack([{ name: "TournamentList" }, { name: "TournamentDetail", params: { id: "cup" } }]);
+  expect(openRouteId("TournamentDetail", ["t-1", "cup"])).toBe("cup");
+  // Ein anderes Turnier oder eine andere Art Seite zählt nicht.
+  mockRef.root = stack([{ name: "TournamentDetail", params: { id: "anderes" } }, { name: "EventDetail", params: { id: "t-1" } }]);
+  expect(openRouteId("TournamentDetail", ["t-1", "cup"])).toBeNull();
+  // Ohne Stapel im Tab (nur die Übersicht).
+  mockRef.root = onTab("HomeTab");
+  expect(openRouteId("TournamentDetail", ["t-1", null, undefined])).toBeNull();
 });
