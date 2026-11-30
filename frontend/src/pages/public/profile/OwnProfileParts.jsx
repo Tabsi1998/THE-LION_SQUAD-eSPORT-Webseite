@@ -39,7 +39,7 @@ function Row({ to, icon: Icon, title, detail, tone = "gold", testId }) {
       <span className={`inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-sm ${tone === "danger" ? "bg-live/10 text-live" : "bg-brand/10 text-brand"}`}><Icon className="w-4 h-4" /></span>
       <span className="min-w-0 flex-1">
         <span className="block font-bold tls-type-small">{title}</span>
-        <span className="block tls-type-small text-white/55 truncate">{detail}</span>
+        <span className="block tls-type-small text-white/55 tls-wrap">{detail}</span>
       </span>
       <ChevronRight className="w-4 h-4 text-white/35 shrink-0" />
     </Link>
