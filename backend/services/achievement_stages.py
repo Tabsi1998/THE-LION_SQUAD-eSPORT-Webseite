@@ -16,6 +16,8 @@ APP_STAGE_KEY = "app_user_stage"
 SERVER_STAGE_KEY = "discord_servers_stage"
 STAGE_KEYS = frozenset({APP_STAGE_KEY, SERVER_STAGE_KEY})
 APP_DAYS_FOR_STAGE = {1: 1, 2: 30, 3: 30}
+# App-Nutzer III mit allen Tagen, aber ohne Push: Ein weiterer Tag hilft nicht - statt „29/30, Noch 1“ steht das da.
+PUSH_HINT = "Push einschalten"
 
 
 async def servers_enabled(db) -> int:
@@ -37,4 +39,12 @@ def tier_progress(tier: dict, values: dict, *, enabled_servers: int = 0) -> tupl
         from services.achievement_counters import servers_for_stage
         need = servers_for_stage(stage, enabled_servers)
         return min(int(values.get("discord_guilds_joined") or 0), need), need
+    return None
+
+
+def tier_hint(tier: dict, values: dict) -> str | None:
+    """Was statt „aktuell/Ziel“ und „Noch n“ dasteht, wenn Zählen allein nicht mehr hilft - sonst ``None``."""
+    if tier.get("condition_key") == APP_STAGE_KEY and int(tier.get("progress_target") or 0) == 3:
+        if int(values.get("app_days") or 0) >= APP_DAYS_FOR_STAGE[3] and not int(values.get("push_enabled") or 0):
+            return PUSH_HINT
     return None

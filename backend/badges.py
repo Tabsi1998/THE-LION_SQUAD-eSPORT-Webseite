@@ -351,6 +351,8 @@ async def list_groups_for_user(user_id: str | None, viewer: dict | None) -> list
             if staged:
                 cur, target = staged
             earned_doc = awarded_codes.get(t["code"])
+            # „Push einschalten“ statt „29/30, Noch 1“ (App-Nutzer III) - nur für die Person selbst, solange die Stufe offen ist.
+            hint = achievement_stages.tier_hint(t, progress) if staged and not earned_doc and not foreign else None
             tier_payload = {
                 **achievement_names.personal(t, form),
                 **material_fields(t, g),
@@ -370,6 +372,7 @@ async def list_groups_for_user(user_id: str | None, viewer: dict | None) -> list
                 # Nicht mehr erreichbar (#2339): zählt nirgends mit - die Seite zeigt es an der erhaltenen Stufe.
                 "retired": achievement_reach.tier_retired(t, g, now),
                 "retired_reason": achievement_reach.retired_reason(t, g) if achievement_reach.tier_retired(t, g, now) else None,
+                **({"hint": hint} if hint else {}),
             }
             if is_negative:
                 tier_payload.update({

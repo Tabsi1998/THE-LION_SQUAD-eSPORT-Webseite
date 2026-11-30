@@ -372,6 +372,8 @@ def next_up(groups: list[dict], limit: int = 3) -> list[dict]:
                 "current": current, "target": target, "missing": max(target - current, 0),
                 "how_to": tier.get("how_to") or tier.get("description") or "",
                 "member_only": bool(tier.get("member_only")), "link": CATEGORY_LINKS.get(cat, "/achievements"),
+                # Wenn Zählen allein nicht mehr hilft (App-Nutzer III ohne Push): der Hinweis statt „Noch n“.
+                **({"hint": tier["hint"]} if tier.get("hint") else {}),
             })
             break
     candidates.sort(key=lambda c: (-c["percent"], c["missing"], -c["points"], c["name"] or ""))

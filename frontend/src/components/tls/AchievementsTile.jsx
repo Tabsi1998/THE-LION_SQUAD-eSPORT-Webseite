@@ -71,7 +71,7 @@ export function AchievementsTile({ className = "" }) {
               <Target className="w-3.5 h-3.5 shrink-0" style={{ color: next.group_accent || ROLE_COLORS.ok }} />
               <span className="text-white/45 tls-type-label shrink-0">Als Nächstes</span>
               <span className="order-last basis-full min-w-0 tls-wrap font-semibold" data-testid="dashboard-achievements-next-name">{next.name}</span>
-              <span className="ml-auto tls-type-small text-white/50 tabular-nums shrink-0">{next.current}/{next.target}</span>
+              <span className="ml-auto tls-type-small text-white/50 tabular-nums shrink-0" data-testid="dashboard-achievements-next-progress">{next.hint || `${next.current}/${next.target}`}</span>
             </div>
           ) : null}
           {last ? (

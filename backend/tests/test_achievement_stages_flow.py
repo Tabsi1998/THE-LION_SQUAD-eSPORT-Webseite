@@ -60,6 +60,45 @@ async def test_app_nutzer_drei_braucht_push_fuer_den_letzten_schritt(flow):
     assert (await progress_of(flow, "app_user"))["app_user_3"] == (30, 30)
 
 
+def tier_of(data: dict, code: str) -> dict:
+    return next(t for g in data["groups"] for t in g["tiers"] if t["code"] == code)
+
+
+@pytest.mark.asyncio
+async def test_als_naechstes_sagt_push_einschalten_statt_noch_eins(flow):
+    """Mit 30 Tagen, aber ohne Push hilft kein weiterer Tag - „Als Nächstes“ sagt, was fehlt, statt „29/30, Noch 1“."""
+    me = await flow.add_user(name="Fastfertig")
+    flow.act_as(me)
+    await app_days(flow.db, me["id"], 12)
+    data = (await flow.get("/api/achievements/me")).json()
+    assert "hint" not in tier_of(data, "app_user_3"), "mit fehlenden Tagen zählt weiter der Tag"
+    await app_days_more(flow.db, me["id"], 12, 31)
+    for code in ("app_user_1", "app_user_2"):
+        assert await badges.award_achievement(me["id"], code)
+    await flow.db.user_achievement_stats.delete_many({})
+    data = (await flow.get("/api/achievements/me")).json()
+    assert tier_of(data, "app_user_3")["hint"] == stages.PUSH_HINT == "Push einschalten"
+    upcoming = next(item for item in data["next_up"] if item["code"] == "app_user_3")
+    assert upcoming["hint"] == "Push einschalten" and (upcoming["current"], upcoming["target"]) == (29, 30)
+    assert all("hint" not in item or item["code"] == "app_user_3" for item in data["next_up"])
+
+
+async def app_days_more(db, user_id: str, start_index: int, end_index: int) -> None:
+    start = datetime(2026, 8, 1, 10, 0, tzinfo=timezone.utc)
+    await db.refresh_tokens.insert_many([
+        {"id": f"rt-{index}", "jti": f"jti-{index}", "user_id": user_id, "client": "mobile", "created_at": start + timedelta(days=index)}
+        for index in range(start_index, end_index)
+    ])
+
+
+def test_der_hinweis_nur_bei_app_nutzer_drei_ohne_push():
+    third = {"condition_key": stages.APP_STAGE_KEY, "progress_target": 3}
+    assert stages.tier_hint(third, {"app_days": 30, "push_enabled": 0}) == "Push einschalten"
+    assert stages.tier_hint(third, {"app_days": 29, "push_enabled": 0}) is None
+    assert stages.tier_hint(third, {"app_days": 30, "push_enabled": 1}) is None
+    assert stages.tier_hint({"condition_key": stages.APP_STAGE_KEY, "progress_target": 2}, {"app_days": 30}) is None
+
+
 @pytest.mark.asyncio
 async def test_ueberall_dabei_zeigt_server_statt_stufennummer(flow):
     me = await flow.add_user(name="Discordlerin")
