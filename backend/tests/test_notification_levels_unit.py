@@ -43,10 +43,20 @@ def test_the_levels_are_as_in_the_issue():
     assert set(level_modes("all").values()) == {"push"}
     important = {topic for topic, mode in level_modes("important").items() if mode == "push"}
     assert important == {"match_reminders", "tournament_updates", "billing_updates", "membership_updates",
-                         "community_messages", "helper_shifts"}
+                         "community_messages", "helper_shifts", "duty_roster"}
     few = {topic for topic, mode in level_modes("few").items() if mode == "push"}
-    assert few == {"match_reminders", "billing_updates"}
+    # Der Dienstplan (#2635) in jeder Stufe per Push - bestehende Konten ohne eigenen Schalter bleiben so in ihrer Stufe.
+    assert few == {"match_reminders", "billing_updates", "duty_roster"}
     assert level_modes("few")["achievements"] == "app" and level_modes("important")["news_events"] == "app"
+
+
+def test_the_new_duty_topic_keeps_existing_accounts_in_their_level():
+    """Dienstplan (#2635): Konten von vorher haben keinen Schalter dafür - sie bleiben genau in ihrer Stufe, nicht „Eigene Auswahl“."""
+    for level in ("all", "important", "few"):
+        before = {key: value for key, value in level_preferences(level).items() if not key.endswith(":duty_roster")}
+        assert notification_level(_user(before)) == level
+        assert push_allowed(_user(before), "duty_roster") is True
+    assert NOTIFICATION_KIND_CATEGORY["duty_roster"] == "duty_roster" and "duty_roster" in LEVEL_TOPICS
 
 
 def test_a_level_reaches_push_browser_and_the_bell():
