@@ -198,14 +198,23 @@ async def _accept(db, application_id: str, actor_id: str | None, via: str, *, re
     return {**fresh, "replay": False}
 
 
+def _conflict_texts(application: dict) -> dict:
+    """Befangenheit in Worten der Teilnehmerart (Nachprüfung P4): bei einer Person „deine eigene Anmeldung“ statt „dein Team“."""
+    if not _person(application):
+        return {}
+    from services.league_applications import PERSON_CONFLICT_DETAIL
+
+    return {"detail": PERSON_CONFLICT_DETAIL}
+
+
 async def _own(db, application_id: str, user: dict) -> dict:
     """Der Antrag, wenn die Person für das Co-Team handeln darf (Captain oder Vertreter, wie Anmelden und Abmelden) - in der Solo-Liga
     (S9) nur die Person selbst."""
-    from services.league_applications import may_act_for
+    from services.league_applications import may_act_for, person_refusal
 
     application = await _application(db, application_id)
     if not await may_act_for(db, user, application):
-        raise StartRightProblem(NOT_THE_PERSON if _person(application) else NOT_RESPONSIBLE, 403)
+        raise StartRightProblem(person_refusal(user, application, NOT_THE_PERSON) if _person(application) else NOT_RESPONSIBLE, 403)
     return application
 
 
@@ -224,10 +233,11 @@ async def accept_for(db, season: dict, application_id: str, actor: dict, reason:
     if len(reason) < REASON_MIN:
         raise StartRightProblem(REASON_SHORT)
     application = await _application(db, application_id, season["id"])
-    await require_no_side_conflict(db, actor, side_of(application), conflict_reason=conflict_reason)
+    await require_no_side_conflict(db, actor, side_of(application), conflict_reason=conflict_reason, **_conflict_texts(application))
     async with _Lock(db, season["id"]):
-        override = await require_no_side_conflict(db, actor, side_of(await _application(db, application_id, season["id"])),
-                                                  conflict_reason=conflict_reason)
+        fresh_application = await _application(db, application_id, season["id"])
+        override = await require_no_side_conflict(db, actor, side_of(fresh_application), conflict_reason=conflict_reason,
+                                                  **_conflict_texts(fresh_application))
         done = await _accept(db, application_id, actor.get("id"), "lead", reason=reason)
     if not done.get("replay"):
         if override:
@@ -542,7 +552,7 @@ async def fill(db, season: dict, application_id: str, candidate_id: str | None, 
         raise StartRightProblem(REASON_SHORT)
     await _application(db, application_id, season["id"])
     candidate = await _application(db, str(candidate_id or ""), season["id"])
-    await require_no_side_conflict(db, actor, side_of(candidate), conflict_reason=conflict_reason)
+    await require_no_side_conflict(db, actor, side_of(candidate), conflict_reason=conflict_reason, **_conflict_texts(candidate))
     async with _Lock(db, season["id"]):
         fresh = await _season_of(db, season["id"])
         freed = await _application(db, application_id, season["id"])
@@ -561,7 +571,8 @@ async def fill(db, season: dict, application_id: str, candidate_id: str | None, 
         found = await _suggest(db, fresh, freed, ctx)
         if candidate["id"] not in found["candidates"]:
             raise StartRightProblem(NOT_A_CANDIDATE)
-        override = await require_no_side_conflict(db, actor, side_of(found["rows"][candidate["id"]]), conflict_reason=conflict_reason)
+        override = await require_no_side_conflict(db, actor, side_of(found["rows"][candidate["id"]]), conflict_reason=conflict_reason,
+                                                  **_conflict_texts(found["rows"][candidate["id"]]))
         moved = await _fill(db, fresh, freed, found["rows"][candidate["id"]], group=found["group"], actor_id=actor.get("id"), reason=reason)
         if moved is None:
             raise StartRightProblem(PLACE_TAKEN, 409)

@@ -710,7 +710,8 @@ async def withdraw_own(db, application_id: str, user: dict, *, refresh_previews=
         raise LeagueProblem(GONE, 404)
     # Solo-Liga (#1629, P4, S9): Abmelden darf nur die Person selbst.
     if not await may_act_for(db, user, application):
-        raise LeagueProblem(NOT_THE_PERSON if league_participants.is_person_application(application) else NOT_RESPONSIBLE, 403)
+        raise LeagueProblem(person_refusal(user, application, NOT_THE_PERSON)
+                            if league_participants.is_person_application(application) else NOT_RESPONSIBLE, 403)
     season = await league_service.get_season(db, application["season_id"])
     league = await league_service.get_league(db, season["league_id"])
     return await withdraw(db, league, season, application_id, user, refresh_previews=refresh_previews, on_released=on_released)
@@ -1354,6 +1355,15 @@ async def carried_audience(db, application: dict) -> set[str]:
     squad = await db.team_squads.find_one({"id": application.get("squad_id")}, {"_id": 0}) or {
         "id": application.get("squad_id"), "team_id": application.get("team_id")}
     return await _responsible(db, squad)
+
+
+ACCOUNT_BLOCKED = "Dein Konto ist gerade gesperrt – solange kannst du hier nichts zusagen, ablehnen oder abmelden."
+
+
+def person_refusal(user: dict, application: dict, not_the_person: str) -> str:
+    """Warum eine Person in der Solo-Liga nicht handeln darf: Ist es ihr eigener Antrag, liegt es an der Sperre ihres Kontos -
+    sonst ist es nicht ihr Antrag (Nachprüfung P4)."""
+    return ACCOUNT_BLOCKED if application.get("user_id") and application.get("user_id") == user.get("id") else not_the_person
 
 
 async def may_act_for(db, user: dict, application: dict) -> bool:
