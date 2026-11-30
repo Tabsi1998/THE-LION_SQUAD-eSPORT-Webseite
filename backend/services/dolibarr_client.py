@@ -564,16 +564,21 @@ class DolibarrClient:
         return rows
 
     async def product_stock(self, product_id: int, warehouse_id: int) -> float:
-        """Der Lagerstand eines Produkts in einem Lager (``real``). Kein Bestand in diesem Lager heißt in Dolibarr 404
-        („No stock found“) - das ist 0; ein unbekanntes Produkt bleibt ``not_found``."""
+        """Der Lagerstand eines Produkts in einem Lager (``real``). Dolibarr löscht die Lagerzeile, sobald der Stand 0 ist
+        (``MouvementStock::_create``); dann antworten Versionen bis 19 mit 404 „No stock found“, ab 20 mit
+        ``{"stock_warehouses": []}`` - beides ist 0. Ein 404 ohne Fehlertext von Dolibarr (Proxy, falsche Adresse) ist
+        **kein** Bestand 0, sondern bleibt ``not_found``; ebenso ein unbekanntes Produkt („Product not found“)."""
         try:
             data = await self._get(f"/products/{int(product_id)}/stock", {"selected_warehouse_id": int(warehouse_id)})
         except DolibarrError as exc:
             message = str((exc.detail or {}).get("message") or "").lower()
-            if exc.kind == "not_found" and "product" not in message:
+            if exc.kind == "not_found" and exc.detail is not None and "product" not in message:
                 return 0.0
             raise
         rows = data.get("stock_warehouses") if isinstance(data, dict) else None
+        if rows == []:
+            # PHP schreibt ein leeres Feld als Liste: keine Lagerzeile in diesem Lager.
+            return 0.0
         if not isinstance(rows, dict):
             raise DolibarrError("invalid_response", 200)
         row = rows.get(str(int(warehouse_id)))
@@ -585,17 +590,26 @@ class DolibarrClient:
             raise DolibarrError("invalid_response", 200) from exc
 
     async def stock_movements_by_code(self, code: str) -> list[dict]:
-        """Gibt es die Lagerbewegung mit diesem Code schon? Der Schutz vor Doppelbuchungen nach einer verlorenen Antwort."""
+        """Gibt es die Lagerbewegung mit diesem Code schon? Der Schutz vor Doppelbuchungen nach einer verlorenen Antwort.
+
+        „Nicht da“ heißt nur: eine leere Liste (Dolibarr ab 20) oder 404 **mit** Dolibarr-Fehlertext (bis 19, „No stock
+        movement found“) - wie ``_draft_is_gone`` bei den Rechnungen. Alles Unklare (404 ohne Fehlertext, keine Liste, Zeilen
+        ohne oder mit fremdem Code - der Filter wurde dann nicht angewandt) ist ``invalid_response``/``not_found``: der
+        Aufrufer bucht dann nie ein zweites Mal."""
         clean = re.sub(r"[^A-Za-z0-9_-]", "", str(code or ""))
         if not clean:
-            return []
+            raise DolibarrError("invalid_response")
         try:
             data = await self._get("/stockmovements", {"sqlfilters": f"(t.inventorycode:=:'{clean}')", "limit": 5})
         except DolibarrError as exc:
-            if exc.kind == "not_found":
+            if exc.kind == "not_found" and exc.detail is not None:
                 return []
             raise
-        return [row for row in data if isinstance(row, dict) and row.get("inventorycode") == clean] if isinstance(data, list) else []
+        if not isinstance(data, list):
+            raise DolibarrError("invalid_response", 200)
+        if any(not isinstance(row, dict) or str(row.get("inventorycode") or "").casefold() != clean.casefold() for row in data):
+            raise DolibarrError("invalid_response", 200)
+        return data
 
     async def create_stock_movement(self, *, product_id: int, warehouse_id: int, qty: int, code: str, label: str) -> int:
         """Eine Lagerbewegung buchen: ``qty`` −1 nimmt ab, +1 legt zurück. Der Code macht sie wiederfindbar."""

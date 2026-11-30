@@ -163,6 +163,92 @@ async def test_a_lost_answer_is_checked_and_not_booked_twice(flow, fake, clock):
     assert out["state"] == "done" and booked(fake) == [("-1", f"LSW-STRICH-{mark_id}")], "nachgesehen statt neu gebucht"
 
 
+def lookup_answer(fake, variant):
+    """Das Nachsehen (``GET /stockmovements``) antwortet unklar - die Bewegung ist in Dolibarr aber da."""
+    original = fake._stock_core
+
+    def patched(request, path, params, body):
+        response = original(request, path, params, body)
+        if not (path == "/stockmovements" and request.method == "GET"):
+            return response
+        if variant == "proxy_404":
+            return httpx.Response(404, text="<html>Not Found</html>")
+        rows = response.json() if response.status_code == 200 else []
+        if variant == "no_inventorycode":
+            return httpx.Response(200, json=[{key: value for key, value in row.items() if key != "inventorycode"} for row in rows])
+        if variant == "other_code":
+            # Der Filter wurde nicht angewandt: Dolibarr liefert irgendwelche Bewegungen.
+            return httpx.Response(200, json=[{"id": "1", "inventorycode": "INV-ANDERS"}])
+        return httpx.Response(200, json={"rows": rows})   # not_a_list
+
+    fake._stock_core = patched
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("variant", ["no_inventorycode", "proxy_404", "other_code", "not_a_list"])
+async def test_an_unclear_lookup_never_books_a_second_time(flow, fake, clock, variant):
+    """Review: Ein 404 ohne Dolibarr-Fehlertext (Proxy), Zeilen ohne bzw. mit fremdem Code oder eine Antwort ohne Liste heißen
+    nicht „nicht gebucht“ - die Buchung bleibt stehen und ist sichtbar fehlgeschlagen, nie doppelt."""
+    _leitung, event, people, bier, term = await ready(flow, fake)
+    mark_id = (await terminal_mark(flow, event, term["token"], people["paula"], bier)).json()["mark"]["id"]
+    fake.lose_stock_responses = 1
+    await push(flow)
+    lookup_answer(fake, variant)
+    for _ in range(event_tally_stock.AUTO_TRIES + 1):
+        clock.moment += timedelta(minutes=15)
+        await push(flow)
+    assert booked(fake) == [("-1", f"LSW-STRICH-{mark_id}")], "nie ein zweites Mal gebucht"
+    [out] = await moves(flow)
+    assert out["state"] == "failed" and "doppelt" in out["error_text"] and f"LSW-STRICH-{mark_id}" in out["error_text"]
+
+
+@pytest.mark.asyncio
+async def test_an_empty_lookup_from_dolibarr_still_means_not_booked(flow, fake, clock):
+    """Dolibarr (ab 20) antwortet auf eine leere Liste mit ``[]``, ältere mit 404 und Fehlertext - beides heißt: nicht da."""
+    _leitung, event, people, bier, term = await ready(flow, fake)
+    await terminal_mark(flow, event, term["token"], people["paula"], bier)
+    fake.unreachable = True
+    await push(flow)
+    fake.unreachable = False
+    original = fake._stock_core
+
+    def empty_list(request, path, params, body):
+        response = original(request, path, params, body)
+        if path == "/stockmovements" and request.method == "GET" and response.status_code == 404:
+            return httpx.Response(200, json=[])
+        return response
+
+    fake._stock_core = empty_list
+    clock.moment += timedelta(minutes=15)
+    await push(flow)
+    assert len(fake.stock_movements) == 1 and (await moves(flow))[0]["state"] == "done"
+
+
+@pytest.mark.asyncio
+async def test_a_proxy_404_is_never_read_as_sold_out(flow, fake, clock):
+    """Review: Ein 404 ohne Dolibarr-Fehlertext (Proxy, falsche Adresse) ist kein Bestand 0 - der alte Stand bleibt."""
+    leitung, event, _people, bier, term = await ready(flow, fake)
+    stock_path_failing(fake, 31, httpx.Response(404, text="<html>Not Found</html>"))
+    await event_tally_stock.refresh(flow.db, event["id"])
+    drink = (await terminal_drinks(flow, event, term))[bier["id"]]
+    assert drink.get("sold_out") is False
+    assert (await admin(flow, leitung, event))["drinks"][0]["stock"]["qty"] == 10
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("answer", ["no_stock_404", "empty_list"])
+async def test_no_stock_row_in_dolibarr_reads_as_zero(flow, fake, clock, answer):
+    """Dolibarr löscht die Lagerzeile, sobald der Stand 0 ist: ältere Versionen antworten dann 404 „No stock found“, ab 20
+    ``{"stock_warehouses": []}``. Beides ist 0 - ausverkauft."""
+    leitung, event, _people, bier, term = await ready(flow, fake)
+    if answer == "no_stock_404":
+        del fake.stock[(31, BAR)]
+    else:
+        stock_path_failing(fake, 31, httpx.Response(200, json={"stock_warehouses": []}))
+    await event_tally_stock.refresh(flow.db, event["id"])
+    assert (await terminal_drinks(flow, event, term))[bier["id"]]["sold_out"] is True
+
+
 @pytest.mark.asyncio
 async def test_a_crashed_run_is_taken_over_after_the_lease(flow, fake, clock):
     _leitung, event, people, bier, term = await ready(flow, fake)

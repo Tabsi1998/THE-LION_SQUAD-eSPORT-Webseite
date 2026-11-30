@@ -397,7 +397,7 @@ async def _set_issue(db, event_id: str, issue: str | None, *, only_if: str | Non
     await db.event_tallies.update_one(query, {"$set": {"stock_issue": issue}})
 
 
-def _failure_text(exc, step: str) -> tuple[bool, str]:
+def _failure_text(exc, step: str, code: str = "") -> tuple[bool, str]:
     """(endgültig?, Satz für die Verwaltung) - nie der Antworttext von Dolibarr."""
     message = str((exc.server_detail or {}).get("message") or "").lower()
     if exc.kind in ("forbidden", "unauthorized"):
@@ -405,6 +405,10 @@ def _failure_text(exc, step: str) -> tuple[bool, str]:
             return True, "Nachsehen in Dolibarr ging nicht – dem Website-Benutzer fehlt das Recht „Warenlager und Lagerbestände einsehen“."
         return True, ("Dolibarr nimmt die Lagerbewegung nicht an – dem Website-Benutzer fehlt das Recht „Warenlager "
                       "erstellen/bearbeiten“ (Modul Lager).")
+    if step == "check" and (exc.kind in DEFINITE_KINDS or exc.kind == "invalid_response"):
+        # Unklar, ob die Bewegung schon da ist (404 ohne Fehlertext, Zeilen ohne Code, keine Liste): nie noch einmal buchen.
+        return True, (f"Nachsehen in Dolibarr brachte keine eindeutige Antwort – damit nichts doppelt gebucht wird, wurde nicht "
+                      f"noch einmal gesendet. Bitte in Dolibarr unter Lagerbewegungen nach dem Code {code} sehen.")
     if exc.status == 503 and "stock movement" in message:
         return True, ("Dolibarr lehnt die Buchung ab – meist zu wenig Bestand im Lager. Ware in Dolibarr einbuchen, dann "
                       "„Erneut senden“.")
@@ -452,7 +456,7 @@ async def _process(db, client, move: dict) -> str:
                                                      qty=move["qty"], code=move["code"], label=move.get("label") or "")
         return await done(created)
     except DolibarrError as exc:
-        definite, text = _failure_text(exc, step)
+        definite, text = _failure_text(exc, step, move["code"])
         if exc.kind in ("forbidden", "unauthorized"):
             await _set_issue(db, move["event_id"], "read_forbidden" if step == "check" else "write_forbidden")
         tries = int(move.get("round_tries") or 0)
