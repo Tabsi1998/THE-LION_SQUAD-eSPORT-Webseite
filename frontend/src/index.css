@@ -3025,8 +3025,9 @@ html[data-season-still-cards] .tls-card[data-season-perch="card"]:focus-visible 
 @keyframes tls-chip-in {
   from { opacity: 0; transform: translateY(calc(4px * var(--tls-motion-on))); }
 }
+/* Band „Neue Bestzeit!“: am Handy rutscht der Name in eine eigene Zeile (#1314), daher umbrechend. */
 .tls-best-flash {
-  display: flex; align-items: baseline; gap: 0.75rem; min-width: 0; padding: 0.6rem 1rem;
+  display: flex; flex-wrap: wrap; align-items: baseline; gap: 0.15rem 0.75rem; min-width: 0; padding: 0.6rem 1rem;
   border-bottom: 1px solid rgb(var(--tls-honor-rgb) / 0.25);
   background: linear-gradient(90deg, rgb(var(--tls-honor-rgb) / 0.12), rgb(var(--tls-honor-rgb) / 0.02));
   position: relative; overflow: hidden;

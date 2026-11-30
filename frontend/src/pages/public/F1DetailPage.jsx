@@ -258,7 +258,9 @@ export default function F1DetailPage() {
                 {marks.best && (
                   <div key={marks.bestKey} className="tls-best-flash" role="status" data-testid="f1-best-flash">
                     <span className="tls-best-flash__kicker">Neue Bestzeit!</span>
-                    <span className="min-w-0 tls-wrap tls-wrap--name font-bold">{marks.best.entry.display_name}</span>
+                    {/* Am Handy steht der Name in einer eigenen Zeile unter „Neue Bestzeit!“ und der Zeit (#1314) -
+                        sonst bliebe ihm ein Streifen von 84 px und er risse über fünf Zeilen. */}
+                    <span className="order-last basis-full sm:order-none sm:basis-auto min-w-0 tls-wrap tls-wrap--name font-bold" data-testid="f1-best-flash-name">{marks.best.entry.display_name}</span>
                     <span className="tls-type-num text-honor">{showLapTime(marks.best.entry.time_str)}</span>
                     {marks.best.gapMs !== null && <span className="tls-type-num text-white/70">{deltaText(marks.best.gapMs)}</span>}
                   </div>

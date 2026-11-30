@@ -169,7 +169,8 @@ test.describe("Nichts Wichtiges mit „…“", () => {
       await expect(band).toBeVisible({ timeout: 25_000 });
       expect.soft(await page.evaluate(brokenTexts, '[data-testid="f1-best-flash"]'), `Band bei ${width} px`).toEqual([]);
       const bandHeight = await band.evaluate((node) => node.getBoundingClientRect().height);
-      expect.soft(bandHeight, `Band bei ${width} px: höchstens drei Zeilen hoch`).toBeLessThanOrEqual(80);
+      // Höchstens drei Zeilen (Kopf mit Zeit, Name in zwei Zeilen) - vorher waren es bei 360 px sechs (164 px).
+      expect.soft(bandHeight, `Band bei ${width} px: höchstens drei Zeilen hoch`).toBeLessThanOrEqual(100);
       await shot(page, `fastlap-band-${width}`);
     }
   });
