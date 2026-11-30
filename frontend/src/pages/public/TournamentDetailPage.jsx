@@ -60,6 +60,7 @@ import { TournamentMapPools } from "@/components/tls/maps/TournamentMapPools";
 import { markPlacementShown, placementFor, placementShown } from "@/lib/placementMoment";
 import { ceremonyQueue } from "@/components/achievements/ceremony/queue";
 import { ParticipantGrid } from "@/components/tls/tournament/ParticipantGrid";
+import { sortParticipants } from "@/lib/participantGrid";
 import { When } from "@/components/tls/When";
 
 // Eigener Stand je Turnier und Konto (#1047): ein Wechsel des Turniers oder ein echter Kontowechsel baut die Seite
@@ -383,12 +384,11 @@ function TournamentDetailView() {
     primaryKey = "closed";
     primaryAction = <button type="button" disabled data-testid="tournament-closed-btn" className={`${primaryClass} border border-white/10 text-white/35 cursor-not-allowed`}>{registration.label}</button>;
   }
-  const STATUS_ORDER = { checked_in: 0, approved: 1, pending: 2, waitlist: 3, rejected: 4, no_show: 5 };
-  // Nach dem Ende stehen die Teilnehmer nach ihrem Endplatz (geteilte Plätze gleich), sonst nach Status und Setzplatz -
-  // nie nach der Reihenfolge der Anmeldung, die man mit dem Podest verwechseln könnte (Abnahme #1593).
+  // Nach dem Ende stehen die Teilnehmer nach ihrem Endplatz (geteilte Plätze gleich, Abnahme #1593), sonst nach Setzplatz
+  // bzw. Anmeldung (#1330) - der Zustand verschiebt niemanden, nur Warteliste, Abgelehnte und Abgemeldete stehen am Ende.
   // Ein Endplatz erst nach dem Ende (#2121) - solange es läuft, ist ein Zwischenstand kein Endplatz.
   const finalRank = new Map(finished ? standings.filter((row) => row && !Array.isArray(row.standings) && row.registration_id && Number(row.rank) > 0).map((row) => [row.registration_id, Number(row.rank)]) : []);
-  const sortedRegs = [...regs].sort((a, b) => ((finalRank.get(a.id) ?? 9999) - (finalRank.get(b.id) ?? 9999)) || ((STATUS_ORDER[a.status] ?? 9) - (STATUS_ORDER[b.status] ?? 9)) || ((a.seed ?? 999) - (b.seed ?? 999)));
+  const sortedRegs = sortParticipants(regs, finalRank);
   const calendarItem = {
     id: t.id, slug: t.slug, kind: "tournament", title: t.title, start: t.start_date, end: t.end_date,
     location: t.location || null, detail: [t.game ? gameLabel(t.game) : null, formatTournamentDisplay(t)].filter(Boolean).join(" · "),

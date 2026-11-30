@@ -1,6 +1,27 @@
 import { act, render, screen, within } from "@testing-library/react";
 import { ParticipantGrid } from "@/components/tls/tournament/ParticipantGrid";
-import { participantDeviation, participantPhase, participantSummary, participantSummaryText } from "@/lib/participantGrid";
+import { participantDeviation, participantPhase, participantSummary, participantSummaryText, sortParticipants } from "@/lib/participantGrid";
+
+test("Reihenfolge: Setzplatz bzw. Anmeldung - „Fehlt noch“ bleibt an seinem Platz, nur Warteliste, Abgelehnte und Abgemeldete am Ende", () => {
+  const rows = [
+    player("w", "waitlist", { created_at: "2026-11-01T10:00:00Z" }),
+    player("p5", "approved", { seed: 5 }),
+    player("p12", "checked_in", { seed: 12 }),
+    player("x", "rejected"),
+    player("p1", "checked_in", { seed: 1 }),
+    player("c", "cancelled"),
+    player("late", "pending", { created_at: "2026-11-03T10:00:00Z" }),
+    player("early", "checked_in", { created_at: "2026-11-02T10:00:00Z" }),
+  ];
+  expect(sortParticipants(rows).map((row) => row.id)).toEqual(["p1", "p5", "p12", "early", "late", "w", "x", "c"]);
+  // Im Raster: #5 mit „Fehlt noch“ steht zwischen #1 und #12, nicht nach den Eingecheckten.
+  render(<ParticipantGrid registrations={sortParticipants(rows)} tournament={CHECK_IN} user={null} />);
+  const order = [...screen.getByTestId("tournament-participants-list").children].map((card) => card.dataset.testid.replace("tournament-participant-", ""));
+  expect(order.slice(0, 3)).toEqual(["p1", "p5", "p12"]);
+  expect(screen.getByTestId("participant-missing-p5")).toHaveTextContent("Fehlt noch");
+  // Nach dem Ende zählt der Endplatz zuerst; ohne Endplatz geht es nach Setzplatz weiter.
+  expect(sortParticipants(rows, new Map([["p12", 1], ["early", 2]])).slice(0, 4).map((row) => row.id)).toEqual(["p12", "early", "p1", "p5"]);
+});
 
 // Teilnehmer als Gesichter (#1330): Kopfzeile zählt richtig, eingecheckt heißt Häkchen statt Schild, nur Abweichungen
 // tragen ein Schild, deine Kachel trägt die Ecken-Klammern, Teams zeigen Logo oder Platzhalter und „N Spieler“.

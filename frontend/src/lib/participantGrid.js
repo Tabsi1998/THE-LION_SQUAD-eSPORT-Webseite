@@ -9,6 +9,36 @@ const AWAITING = new Set(["approved", "registered"]);
 const AFTER_START = new Set(["live", "paused", "completed", "results_published", "archived", "cancelled"]);
 const IN_CHECK_IN = new Set(["check_in", "checkin_open"]);
 
+/** Wer nicht (mehr) mitspielt, steht am Ende - in dieser Reihenfolge, wie bisher: Warteliste, Abgelehnt, Abgemeldet,
+ *  Nicht erschienen, Disqualifiziert. */
+const TAIL_ORDER = { waitlist: 0, waitlisted: 0, rejected: 1, declined: 1, cancelled: 2, withdrawn: 2, no_show: 3, disqualified: 4 };
+
+function registeredAt(row) {
+  const ms = Date.parse(row?.created_at || "");
+  return Number.isFinite(ms) ? ms : Infinity;
+}
+
+/**
+ * Reihenfolge der Kacheln (#1330): nach dem Ende der Endplatz (Abnahme #1593), sonst nach Setzplatz, ohne Setzplatz
+ * nach Anmeldung - der Zustand verschiebt niemanden, „Fehlt noch“ fällt als Schild auf. Nur Warteliste, Abgelehnte,
+ * Abgemeldete (und wer nicht erschienen oder disqualifiziert ist) stehen am Ende.
+ * @param {Map<string, number>} [finalRank] Anmeldung → Endplatz, nur nach dem Ende
+ */
+export function sortParticipants(registrations, finalRank = new Map()) {
+  return (registrations || [])
+    .map((row, index) => ({ row, index }))
+    .sort((a, b) => {
+      const rank = (finalRank.get(a.row.id) ?? Infinity) - (finalRank.get(b.row.id) ?? Infinity);
+      if (rank) return rank;
+      const tail = (TAIL_ORDER[a.row.status] ?? -1) - (TAIL_ORDER[b.row.status] ?? -1);
+      if (tail) return tail;
+      const seed = (Number(a.row.seed) || Infinity) - (Number(b.row.seed) || Infinity);
+      if (seed) return seed;
+      return (registeredAt(a.row) - registeredAt(b.row)) || a.index - b.index;
+    })
+    .map(({ row }) => row);
+}
+
 /** „before“ (Anmeldung), „checkin“ oder „after“ (läuft oder vorbei). */
 export function participantPhase(tournament) {
   const status = String(tournament?.status || "");
