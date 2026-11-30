@@ -5646,12 +5646,24 @@ und Check-in - nur ohne Co-Team. Der Schalter ist `league_participants.is_solo_s
 | Spielbereit (`ready_minimum`) | 1; `open_points` ohne `shortfall` („Nur 0 von 1 …“ gibt es nicht) | wie bisher |
 
 **Aufstellung und Check-in ohne Schritt:** Ohne Angabe ist die Liste einer Seite die Person selbst (`league_games._person_or`,
-`match_flow._present_list`) - geprüft wird sie wie jede Aufstellung; eine andere Person: 422 „… nur, wer im Kader steht“. Das gilt für
-die Meldung (je Map und mit Teilnehmerliste), das Eintragen der Leitung (`admin_games`, `admin_series`: beide Seiten), die Bestätigung
-aus der App (`with_people_lineups` in `_confirm_agreed_result`) und die 48-h-Automatik (`match_deadline_sweep._auto_confirm`,
-`people_of_match`). `lineups_missing` bleibt leer, es geht keine Erinnerung „Liste fehlt“. Die Matchseite meldet `league.auto_lineup` und
-`checkin.auto_present` (`true` nur in der Solo-Staffel); das Web zeigt dann keine Liste zum Ankreuzen und kein „Aufstellung nachtragen“.
-Darf die Person gerade nicht spielen, nennt der Check-in ihren eigenen Grund (`person_roster_hint`) statt „Nur 0 von 1 Spieler …“.
+`match_flow._present_list`) - geprüft wird sie wie jede Aufstellung; eine andere Person: 422 „… nur, wer im Kader steht“. Eingetragen
+wird nur, wer spielen darf (`LeagueSetup.person_lineups`: spielberechtigt nach `id_status` und das Konto besteht noch):
+
+| Weg | Person darf spielen | Person darf nicht spielen (Alter, Spiel-ID, Plattform, Sperre, gelöschtes Konto) |
+| --- | --- | --- |
+| Meldung im Web (je Map und mit Teilnehmerliste), Check-in | eingetragen | 422 mit ihrem Grund („… kann nicht eingetragen werden – …“) |
+| Bestätigung aus der App (ohne Maps) | eingetragen (`with_people_lineups` in `_confirm_agreed_result`) | 422 mit ihrem Grund, das Ergebnis gilt nicht (Review, MUSS 1) |
+| 48-h-Automatik (`match_deadline_sweep._auto_confirm`, über `league_games.setup`) | eingetragen | Das Ergebnis gilt, die Seite bleibt ohne Liste in `lineups_missing`; Protokoll `match.lineup.person_blocked` und Nachricht „Spieler nicht spielberechtigt“ an die Leitung („Ergebnisse“, „Spiele betreuen“) - keine Bitte zum Nachtragen |
+| Eintragen der Leitung (`admin_games`, `admin_series`) | eingetragen | wie in Team-Ligen: Das Ergebnis geht, die Seite steht ohne Liste in `missing` (Review, SOLLTE 2) |
+
+Nachtragen gibt es in der Solo-Liga nicht: keine Aufgabe „Aufstellung nachtragen“ auf der Startseite (`own_match_tasks`), keine Erinnerung
+„Liste fehlt“. Die Matchseite meldet `league.auto_lineup` und `checkin.auto_present` (`true` nur in der Solo-Staffel); das Web zeigt dann
+keine Liste zum Ankreuzen und kein „Aufstellung nachtragen“. Darf die Person gerade nicht spielen, nennt der Check-in ihren eigenen Grund
+(`person_roster_hint`) statt „Nur 0 von 1 Spieler …“.
+
+**Regelwerkstext:** `eligibility_data(…, solo=True)` (aus `build_eligibility` und den Variablen) trägt `participant_kind: "solo"`;
+`render_eligibility` nennt dann statt Co-Team je Season, Wartezeit, Stichtag und Transfers die Zeile „Kader: Jede Person spielt für sich
+…“. Für Solo-Seasons gilt die Fassung danach als geändert (neue Fassung nötig); Team-Seasons: Daten und Text wie vorher (Test).
 
 **Kaderübersicht** (`GET /api/admin/leagues/seasons/{id}/roster`): in einer Solo-Season `kind: "solo"`, je Person eine Zeile in derselben
 Form wie beim Co-Team (`squad_id: null`, `member_count 1`, `min_squad_size 1`, `short: false`, kein Hauptteam), `season.roster_deadline`

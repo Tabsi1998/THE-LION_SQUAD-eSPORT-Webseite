@@ -716,13 +716,18 @@ Check-in und bei der Aufstellung:
 - **gilt:** Spiel-ID (Format, „Jede Spiel-ID nur einmal“), Plattform, Mindestalter, „Wer darf sich anmelden“ (bei der Anmeldung),
   Kontosperre und Sperren der Liga-Leitung.
 - **gilt nicht:** alles, was an einem Co-Team hängt (siehe oben). Den **Stichtag für neue Spieler** nimmt die Seite in einer Solo-Liga
-  nicht an („In einer Solo-Liga gibt es keinen Stichtag …“), einen alten kannst du leeren.
+  nicht an („In einer Solo-Liga gibt es keinen Stichtag …“), einen alten kannst du leeren. Das Regelwerk nennt diese Regeln in der
+  Solo-Liga nicht mehr, dort steht „Kader: Jede Person spielt für sich …“ – für eine ältere Fassung legst du darum eine neue Fassung an.
 - **Spieler und Spiel-IDs** (unten im Reiter): je Staffel die Personen mit der Spiel-ID, die in der Season gilt, und dem Stand
   (spielberechtigt, Geburtsdatum fehlt, gesperrt …). Eine neue ID im Profil gibst du dort mit Grund frei – wie beim Co-Team.
   „Kader bearbeiten“ gibt es nicht.
 - **Check-in** (Reiter **Termine**): „Mindestens Anwesende je Seite“ ist fest 1 – die Person checkt sich selbst ein, ohne Liste.
-- **Aufstellung:** Beim Ergebnis stellt niemand auf. Jede Seite ist die Person selbst, die Seite trägt sie automatisch ein – auch, wenn
-  die Gegenseite in der App bestätigt oder das Ergebnis nach 48 Stunden von selbst gilt. „Aufstellung nachtragen“ gibt es nicht.
+- **Aufstellung:** Beim Ergebnis stellt niemand auf. Jede Seite ist die Person selbst, die Seite trägt sie automatisch ein – aber nur,
+  wenn sie spielen darf. Wer nicht spielen darf (etwa Geburtsdatum fehlt, gesperrt), kann nicht melden und auch in der App nicht
+  bestätigen; die Seite nennt den Grund. Gilt das Ergebnis nach 48 Stunden von selbst und die Gegenseite durfte nicht spielen, steht sie
+  ohne Einsatz da und du bekommst die Nachricht **Spieler nicht spielberechtigt** – prüfen, bei Bedarf korrigieren oder kampflos werten.
+  Trägst du ein Ergebnis selbst ein, geht das wie bei Co-Teams auch dann; die Person steht ohne Einsatz da. „Aufstellung nachtragen“
+  gibt es nicht.
 - Im Profil sieht die Person ihren Stand und ihre Spiel-ID für die Season wie in einem Co-Team. Vor dem ersten Spiel erinnert die Seite
   sie an fehlende Angaben – ohne Kader-Übersicht.
 

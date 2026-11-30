@@ -23,6 +23,7 @@ from services.match_deadlines import (
     no_show_due_text,
     single_report,
 )
+from services import league_participants
 from services.league_scope import is_league_staffel
 from services.live_sweep import live_tournaments_with
 from services.match_timing import registration_name
@@ -184,12 +185,15 @@ async def _auto_confirm(db, tournament: dict, match_id: str, stage: dict | None,
                 lineups = {report.get("registration_id"): report["lineup"]} if report.get("lineup") else {}
                 sides = [slot["registration_id"] for slot in match.get("slots") or [] if slot.get("registration_id")]
                 missing = missing_participants(lineups, sides)
-            if games:
-                # Solo (#1629, P3, S8): Die Gegenseite ist eine Person - ihre Aufstellung ist sie selbst, es fehlt nichts.
-                from services.league_games import people_of_match, with_people_lineups
+            if games and league_participants.is_solo_staffel(tournament):
+                # Solo (#1629, P3, S8): Die Gegenseite ist eine Person - ihre Aufstellung ist sie selbst, aber nur, wenn sie spielen darf
+                # (Review MUSS 1: dieselbe Prüfung wie überall, über den Liga-Aufbau). Sonst bleibt sie in ``missing``, die Leitung hört davon.
+                from services import league_games
 
+                league = await league_games.setup(db, match, tournament, stage)
                 sides = [slot["registration_id"] for slot in match.get("slots") or [] if slot.get("registration_id")]
-                games, lineups, solo_missing = with_people_lineups(await people_of_match(db, match, tournament), games, lineups, sides)
+                people = league.person_lineups() if league else {}
+                games, lineups, solo_missing = league_games.with_people_lineups(people, games, lineups, sides)
                 missing = missing if solo_missing is None else solo_missing
             results = report.get("results") or []
             if games and match.get("incidents"):

@@ -94,8 +94,18 @@ class LeagueSetup:
     solo: bool = False
 
     def person_lineups(self) -> dict[str, list[str]]:
-        """Solo: je Seite die Person selbst (ihr Kader). Sonst leer - Team-Staffeln stellen selbst auf."""
-        return {reg_id: sorted(self.rosters.get(reg_id) or set()) for reg_id in self.reg_ids if self.rosters.get(reg_id)} if self.solo else {}
+        """Solo: je Seite die Person selbst (ihr Kader) - nur, wenn sie spielberechtigt ist und das Konto noch besteht. Eine Seite, deren
+        Person nicht spielen darf, fehlt hier und bleibt ohne Liste (``lineups_missing``). Team-Staffeln: leer, sie stellen selbst auf."""
+        if not self.solo:
+            return {}
+        known = self.roster.people if self.roster else {}
+        out = {}
+        for reg_id in self.reg_ids:
+            people = sorted(self.rosters.get(reg_id) or set())
+            states = self.id_status.get(reg_id) or {}
+            if people and all(user_id in known and (states.get(user_id) or {}).get("ok", False) for user_id in people):
+                out[reg_id] = people
+        return out
 
     def rule_snapshot(self) -> dict:
         """Was eine Meldung als ihren Regelstand festhält."""
@@ -430,10 +440,15 @@ def normalize_games(
         lineups_raw = item.get("lineups") or {}
         if not isinstance(lineups_raw, dict) or any(key not in allowed_lineups for key in lineups_raw):
             raise LeagueGamesError(f"{label}: eine Aufstellung gibt nur die eigene Seite an.")
-        if setup.solo:
-            # Solo (S8): Jede Seite, die hier aufstellen darf, stellt automatisch die Person auf.
+        own_auto = setup.solo and not staff
+        if own_auto:
+            # Solo (S8): Die eigene Seite stellt automatisch die Person auf - darf sie nicht spielen, sagt die Prüfung es (422).
             lineups_raw = {**{key: [] for key in sorted(allowed_lineups)}, **lineups_raw}
-        lineups = {key: _lineup(setup, key, value, label, position) for key, value in lineups_raw.items() if value or setup.solo}
+        elif setup.solo:
+            # Die Leitung (Review SOLLTE 2, wie in Team-Ligen): Eingetragen wird, wer spielen darf; die andere Seite bleibt ohne Liste.
+            people = setup.person_lineups()
+            lineups_raw = {**{key: people[key] for key in sorted(allowed_lineups) if key in people}, **lineups_raw}
+        lineups = {key: _lineup(setup, key, value, label, position) for key, value in lineups_raw.items() if value or own_auto}
         for reg_id in required_lineups:
             if reg_id not in lineups:
                 raise LeagueGamesError(f"{label}: bitte die eigene Aufstellung angeben ({setup.team_size} Spieler).")
@@ -691,6 +706,36 @@ async def remember_pool(db, setup: LeagueSetup) -> None:
         )
 
 
+PERSON_BLOCKED_TITLE = "Spieler nicht spielberechtigt"
+
+
+async def _tell_lead_person_blocked(db, match: dict, tournament: dict, registrations: list[dict]) -> None:
+    """Solo (Review MUSS 1): Das Ergebnis gilt, eine Person durfte dabei nicht spielen und steht ohne Einsatz da. Nachtragen kann im
+    Web niemand etwas - die Leitung hört davon (Nachricht an „Ergebnisse“/„Spiele betreuen“, Protokoll) und entscheidet."""
+    from models import new_id, now_utc
+    from services.league_permissions import staff_user_ids
+    from services.user_notifications import create_user_notification
+
+    names = ", ".join(reg.get("display_name") or "Spieler" for reg in registrations)
+    verb = "war" if len(registrations) == 1 else "waren"
+    label = match.get("round_name") or match.get("matchday_label") or "ein Spiel"
+    body = (f"{tournament.get('title') or 'Liga'} · {label}: {names} {verb} beim Ergebnis nicht spielberechtigt und "
+            f"{'steht' if len(registrations) == 1 else 'stehen'} ohne Einsatz da. Das Ergebnis gilt – bitte prüfen und bei Bedarf "
+            "korrigieren oder kampflos werten.")
+    await db.audit_logs.insert_one({
+        "id": new_id(), "action": "match.lineup.person_blocked", "target_id": match.get("tournament_id"), "actor_id": None,
+        "data": {"match_id": match.get("id"), "registration_ids": sorted(reg["id"] for reg in registrations if reg.get("id"))},
+        "created_at": now_utc().isoformat(),
+    })
+    league_id = (tournament.get("league_context") or {}).get("league_id")
+    for user_id in sorted(await staff_user_ids(db, league_id, ("results", "matches"))):
+        await create_user_notification(
+            user_id, PERSON_BLOCKED_TITLE, body, url=f"/matches/{match.get('id')}", kind="match_result",
+            meta={"match_id": match.get("id"), "tournament_id": match.get("tournament_id"), "reason": "solo_person_blocked",
+                  "dedupe_key": f"solo-person-blocked:{match.get('id')}:{user_id}"},
+        )
+
+
 async def tell_missing_lineups(db, match: dict, registration_ids: list[str]) -> None:
     """Wer ohne Aufstellung bestätigt hat (App, Automatik), wird gebeten, sie im Web nachzutragen."""
     from services.user_notifications import create_user_notification
@@ -698,7 +743,11 @@ async def tell_missing_lineups(db, match: dict, registration_ids: list[str]) -> 
     if not registration_ids:
         return
     registrations = [reg for reg in await registrations_for_match(db, match) if reg.get("id") in set(registration_ids)]
-    tournament = await db.tournaments.find_one({"id": match.get("tournament_id")}, {"_id": 0, "title": 1, "lineup_mode": 1}) or {}
+    tournament = await db.tournaments.find_one({"id": match.get("tournament_id")}, {"_id": 0, "title": 1, "lineup_mode": 1, "team_mode": 1,
+                                                                                  "league_context": 1}) or {}
+    if league_participants.is_solo_staffel(tournament):
+        await _tell_lead_person_blocked(db, match, tournament, registrations)
+        return
     label = match.get("round_name") or match.get("matchday_label") or "dein Spiel"
     series = lineup_mode_of(tournament) == SERIES
     for user in await users_for(db, await responsible_user_ids(db, registrations)):
@@ -773,6 +822,10 @@ async def prepare_report(
         raise LeagueGamesError(setup.app_detail)
     if reports_conflict([other, {"registration_id": own_registration_id, "results": results}]):
         raise LeagueGamesError(setup.app_detail)
+    if setup.solo:
+        # Solo (Review MUSS 1): Bestätigen aus der App heißt mitspielen - eine Person, die nicht spielen darf, bestätigt nicht (422 mit
+        # ihrem Grund, wie beim Check-in). Die Liste trägt danach das Bestätigen selbst ein (``with_people_lineups``).
+        _participants(setup, own_registration_id, None)
     return None, None
 
 
@@ -834,14 +887,6 @@ def with_people_lineups(people: dict[str, list[str]], games: list[dict] | None, 
     return filled_games, lineups, missing_lineups(filled_games or [], registration_ids) if filled_games is not None else None
 
 
-async def people_of_match(db, match: dict, tournament: dict | None) -> dict[str, list[str]]:
-    """Die Person je Seite eines Spiels einer Solo-Staffel (ohne vollen Aufbau, für die 48-h-Automatik) - sonst leer."""
-    if not league_participants.is_solo_staffel(tournament):
-        return {}
-    return {reg["id"]: [reg["user_id"]] for reg in await registrations_for_match(db, match)
-            if reg.get("id") and not reg.get("squad_id") and reg.get("user_id")}
-
-
 def admin_games(setup: LeagueSetup, raw_games: list[dict], results: list[dict], *,
                 skip_rules: bool = False) -> tuple[list[dict], list[str]]:
     """Maps der Turnierleitung (Eintragen oder Korrektur): Aufstellungen beider Seiten, je Seite freiwillig."""
@@ -859,9 +904,10 @@ def admin_series(setup: LeagueSetup, raw_games: list[dict], raw_lineups: dict | 
         raise LeagueGamesError("Eine Teilnehmerliste gehört zu einer der beiden Seiten des Spiels.")
     games = normalize_games(setup, [{**game, "lineups": {}} for game in raw_games], staff=True, skip_rules=skip_rules)
     check_results(setup, games, results)
-    # Solo (S8): Die Listen beider Seiten sind die Personen selbst - die Leitung muss sie nicht eintragen.
-    raw_lineups = {**{key: [] for key in setup.reg_ids}, **(raw_lineups or {})} if setup.solo else raw_lineups
-    lineups = {key: _participants(setup, key, value) for key, value in (raw_lineups or {}).items() if value or setup.solo}
+    # Solo (S8): Die Listen sind die Personen selbst - die Leitung muss sie nicht eintragen. Wer nicht spielen darf, bleibt ohne Liste
+    # in ``missing`` (Review SOLLTE 2, wie in Team-Ligen); eine fremde Person bleibt 422.
+    raw_lineups = {**setup.person_lineups(), **(raw_lineups or {})} if setup.solo else raw_lineups
+    lineups = {key: _participants(setup, key, value) for key, value in (raw_lineups or {}).items() if value}
     check_both_sides(setup, with_series(None, lineups), sides)
     return games, lineups, missing_participants(lineups, setup.reg_ids)
 

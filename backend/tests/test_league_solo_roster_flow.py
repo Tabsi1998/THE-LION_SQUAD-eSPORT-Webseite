@@ -202,6 +202,97 @@ async def test_a_confirmation_from_the_app_and_the_automation_list_the_person(fl
     assert await flow.db.notifications.count_documents({"meta.reason": {"$regex": "lineup"}}) == 0, "keine Erinnerung „Liste fehlt“"
 
 
+async def born(flow, world: dict, *names: str) -> None:
+    for name in names:
+        await flow.db.users.update_one({"id": uid(world, name)}, {"$set": {"birth_date": "1990-01-01"}})
+
+
+async def app_confirm(flow, world: dict, name: str):
+    flow.act_as(world["users"][name])
+    return await flow.post(f"/api/matches/{world['match']['id']}/report", json={"results": two_nil(world)["results"]})
+
+
+@pytest.mark.asyncio
+async def test_a_person_who_may_not_play_cannot_confirm_from_the_app(flow):
+    """Review MUSS 1 (A): Bestätigt eine Person ohne Geburtsdatum (Mindestalter 18) aus der App, gilt das Ergebnis nicht - 422 mit dem
+    eigenen Grund, wie beim Check-in. Ist sie spielberechtigt, geht es."""
+    world = await solo_match_world(flow, season={"min_age": 18})
+    await born(flow, world, "Duellant A")
+    assert (await report(flow, world, "Duellant A")).status_code == 200
+    refused = await app_confirm(flow, world, "Duellant B")
+    assert refused.status_code == 422 and "Duellant B" in refused.json()["detail"] and "Geburtsdatum" in refused.json()["detail"], refused.text
+    stored = await flow.reload(world["match"])
+    assert stored["status"] != "completed" and not stored.get("lineups") and len(stored["reports"]) == 1
+    await born(flow, world, "Duellant B")
+    assert (await app_confirm(flow, world, "Duellant B")).status_code == 200
+    done = await flow.reload(world["match"])
+    assert done["status"] == "completed" and done["lineups"][world["reg_b"]["id"]] == [uid(world, "Duellant B")]
+
+
+@pytest.mark.asyncio
+async def test_the_automation_lists_only_people_who_may_play_and_tells_the_lead(flow):
+    """Review MUSS 1 (B): Die 48-h-Automatik trägt nur spielberechtigte Personen ein. Eine gesperrte Person bleibt in ``lineups_missing``;
+    statt einer Bitte zum Nachtragen (geht in der Solo-Liga nicht) hört die Leitung davon, mit Protokoll."""
+    from services import match_deadline_sweep
+
+    world = await solo_match_world(flow)
+    lead = await lead_of(flow, world)
+    assert (await report(flow, world, "Duellant A")).status_code == 200
+    await flow.db.users.update_one({"id": uid(world, "Duellant B")}, {"$set": {"is_banned": True}})
+    stored = await flow.reload(world["match"])
+    stored["reports"][-1]["at"] = (now_utc() - timedelta(hours=72)).isoformat()
+    await flow.db.matches_v2.update_one({"id": stored["id"]}, {"$set": {"reports": stored["reports"]}})
+    tournament = await flow.db.tournaments.find_one({"id": world["tournament"]["id"]}, {"_id": 0})
+    assert await match_deadline_sweep._auto_confirm(flow.db, tournament, stored["id"], None, now_utc() + timedelta(days=10)) == 1
+    done = await flow.reload(world["match"])
+    assert done["status"] == "completed"
+    assert done["lineups"] == {world["reg_a"]["id"]: [uid(world, "Duellant A")]}
+    assert done["lineups_missing"] == [world["reg_b"]["id"]]
+    notes = await flow.db.notifications.find({"meta.reason": "solo_person_blocked"}, {"_id": 0}).to_list(10)
+    assert [row["user_id"] for row in notes] == [lead["id"]] and "Duellant B" in notes[0]["body"], notes
+    assert await flow.db.notifications.count_documents({"meta.reason": "lineup_missing"}) == 0, "niemand soll nachtragen, was es nicht gibt"
+    audit = await flow.db.audit_logs.find_one({"action": "match.lineup.person_blocked"}, {"_id": 0})
+    assert audit and audit["data"]["registration_ids"] == [world["reg_b"]["id"]]
+
+
+@pytest.mark.asyncio
+async def test_the_lead_enters_a_result_without_a_person_who_may_not_play(flow):
+    """Review SOLLTE 2: wie in Team-Ligen - die Leitung trägt das Ergebnis ein, die nicht spielberechtigte Seite steht ohne Liste in
+    ``lineups_missing``. Eine fremde Person bleibt 422. Ebenso ein gelöschtes Konto."""
+    world = await solo_match_world(flow, season={"min_age": 18})
+    await born(flow, world, "Duellant A")
+    flow.act_as(await lead_of(flow, world))
+    url = f"/api/matches/{world['match']['id']}/result"
+    stranger = await flow.post(url, json={**two_nil(world), "lineups": {world["reg_b"]["id"]: [uid(world, "Fremd")]}, "reason": "per Discord"})
+    assert stranger.status_code == 422 and "Kader" in stranger.json()["detail"], stranger.text
+    entered = await flow.post(url, json={**two_nil(world), "reason": "Ergebnis per Discord"})
+    assert entered.status_code == 200, entered.text
+    done = await flow.reload(world["match"])
+    assert done["lineups"] == {world["reg_a"]["id"]: [uid(world, "Duellant A")]} and done["lineups_missing"] == [world["reg_b"]["id"]]
+    from services.match_overview import own_match_tasks
+
+    regs = await flow.db.tournament_registrations.find({"user_id": uid(world, "Duellant B")}, {"_id": 0}).to_list(5)
+    tasks = await own_match_tasks(flow.db, world["users"]["Duellant B"], regs)
+    assert not [row for row in tasks if row["task"] == "lineup"], "kein „Aufstellung nachtragen“ in der Solo-Liga"
+
+    gone = await solo_match_world(flow, lineup_mode="per_map")
+    await flow.db.users.update_one({"id": uid(gone, "Duellant B")}, {"$set": {"is_active": False, "is_banned": True, "display_name": "Gelöschter User"}})
+    flow.act_as(await lead_of(flow, gone))
+    entered = await flow.post(f"/api/matches/{gone['match']['id']}/result", json={**two_nil(gone), "reason": "Ergebnis per Discord"})
+    assert entered.status_code == 200, entered.text
+    done = await flow.reload(gone["match"])
+    assert all(game["lineups"] == {gone["reg_a"]["id"]: [uid(gone, "Duellant A")]} for game in done["games"])
+    assert done["lineups_missing"] == [gone["reg_b"]["id"]]
+    erased = await solo_match_world(flow)
+    await flow.db.users.delete_one({"id": uid(erased, "Duellant A")})
+    flow.act_as(await lead_of(flow, erased))
+    again = await flow.post(f"/api/matches/{erased['match']['id']}/result", json={**two_nil(erased), "reason": "Konto ganz entfernt"})
+    assert again.status_code == 200, again.text
+    done = await flow.reload(erased["match"])
+    assert done["lineups"] == {erased["reg_b"]["id"]: [uid(erased, "Duellant B")]}, "ein Konto, das es nicht mehr gibt, steht auf keiner Liste"
+    assert done["lineups_missing"] == [erased["reg_a"]["id"]]
+
+
 @pytest.mark.asyncio
 async def test_a_solo_report_takes_nobody_else(flow):
     world = await solo_match_world(flow)
@@ -270,6 +361,7 @@ async def test_the_lead_approves_a_new_id_of_a_person(flow):
     stranger = await flow.post(f"/api/admin/leagues/seasons/{world['season']['id']}/roster/{uid(world, 'Fremd')}/approve",
                                json={"reason": "Konto gewechselt"})
     assert stranger.status_code == 404
+    assert stranger.json()["detail"] == "Diese Person spielt in dieser Season nicht.", "kein Co-Team-Satz in der Solo-Liga"
 
 
 @pytest.mark.asyncio
@@ -349,3 +441,6 @@ async def test_team_leagues_keep_every_squad_rule(flow):
                                             {"$set": {"late_squad_ids": [w["squad_a"]["id"]]}}, upsert=True)
     ctx = await league_eligibility.context_for_tournament(flow.db, tournament, [member])
     assert league_eligibility.status(ctx, member, w["squad_a"]["id"])["state"] == "late", "der Stichtag greift im Co-Team weiter"
+    stranger = await flow.add_user(name="Niemand")
+    refused = await flow.post(f"/api/admin/leagues/seasons/{w['season_id']}/roster/{stranger['id']}/approve", json={"reason": "Konto gewechselt"})
+    assert refused.status_code == 404 and refused.json()["detail"] == "Diese Person spielt in keinem Co-Team dieser Season."
