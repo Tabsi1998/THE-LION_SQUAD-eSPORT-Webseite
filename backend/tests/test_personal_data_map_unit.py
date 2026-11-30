@@ -58,6 +58,11 @@ DYNAMIC = {
     "services/achievement_counters.py:_stickers:ctx.db[name]": CHATS,
     "services/achievement_progress.py:chat_days:db[collection]": CHATS,
     "services/chat_attachments.py:delete_user_attachments:db[collection]": CHATS,
+    # Meldungen mit Zusammenhang (#1403): nur lesen, die Chats aus report_context.GROUP_COLLECTIONS und direct_messages.
+    "services/report_context.py:find_group_message:db[collection]": CHATS,
+    "services/report_context.py:surrounding:db[collection]": CHATS,
+    "services/report_context.py:with_names:db[collection]": CHATS,
+    "services/report_context.py:verified_group_message:db[GROUP_COLLECTIONS[kind]]": CHATS,
     "services/image_migrate.py:migrate_all:db[coll_name]": MEDIA,
     "services/match_planning.py:ensure_station_slot_available:db[other_collection]": MATCHES,
     "services/media_audit.py:_infer_scope_from_references:db[coll_name]": MEDIA,

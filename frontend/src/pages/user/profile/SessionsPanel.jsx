@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from "react";
+import { countWord } from "@/lib/adminWords";
 import { api, formatRequestError } from "@/lib/api";
 import { useConfirm } from "@/components/tls/ConfirmDialog";
 import { toast } from "sonner";
@@ -77,7 +78,7 @@ export function SessionsPanel() {
     setBusy(true);
     try {
       const { data } = await api.post("/auth/sessions/logout-all");
-      toast.success(`${data?.revoked_sessions ?? 0} andere Sitzung(en) abgemeldet.`);
+      toast.success(`${countWord(data?.revoked_sessions, "andere Sitzung", "andere Sitzungen")} abgemeldet.`);
       await load();
     } catch (err) {
       toast.error(formatRequestError(err, "Abmelden fehlgeschlagen."));

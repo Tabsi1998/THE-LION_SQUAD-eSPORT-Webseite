@@ -113,7 +113,7 @@ die Zwei-Faktor-Anmeldung bestätigt ist (Moderation ausgenommen).
 | **eSports** | Turniere, Fast Lap, Stationen (Turnierleitung und Helfer mit Einsatz) · Liga (Bereich Ligen und Zuständige einer Liga) · Events, Turnier-Leitfaden, Jahreswertung, Spiele, TV & Beamer, Gewinne, Strafen, Rückmeldungen (Turnierleitung) · Teams (Turnierleitung, Vereinsverwaltung) · Game-Server (System) |
 | **Content** | News, Medien, Navigation, Erfolge, Sticker (Redaktion) · Galerie, Adventkalender, Ostereiersuche (Redaktion, Vereinsverwaltung) · Downloads & QR (Turnierleitung, Redaktion, Vereinsverwaltung, System) |
 | **Verbindungen** | Alle Verbindungen, dazu eine Seite je Dienst (System) |
-| **E-Mail** | Newsletter, Mail-Queue, E-Mail-Vorlagen (System) |
+| **E-Mail** | Newsletter, Mail-Warteschlange, E-Mail-Vorlagen (System) |
 | **Auftritt** | Branding, Socials, SEO & Analytics, Jahreszeiten (System) |
 | **System** | Betrieb & Logs, Status, Push-Tests, App-Versionen, Zugang, Einrichtung & FAQ (System) · Moderation (Moderation) |
 
@@ -168,7 +168,7 @@ Von oben nach unten:
 | Block | Was drinsteht |
 | --- | --- |
 | **Deine Einsätze** | Nur, wenn du zusätzlich als Helfer eingetragen bist: deine Turniere wie unter „Mein Dienst“ (3.7) |
-| **Statusleiste** | Nur mit System: Datenbank, Mail / SMTP, Discord, Scheduler, Mail-Queue, Push-Tokens mit grünem, gelbem oder rotem Punkt; ein Klick führt zur Seite dahinter |
+| **Statusleiste** | Nur mit System: Datenbank, Mail / SMTP, Discord, Scheduler, Mail-Warteschlange, Push-Tokens mit grünem, gelbem oder rotem Punkt; ein Klick führt zur Seite dahinter |
 | **Plattform-Setup** | Nur mit System, und nur wenn die Grundeinrichtung noch nicht vollständig ist: Fortschritt in Prozent und was fehlt |
 | **Tageszentrale – Offene Aufgaben** | Nur, wo wirklich etwas wartet (Ergebnis-Konflikte, Liga-Streitfälle, gemeldete Ergebnisse, Terminvorschläge, Moderation, Kontaktanfragen, Mitgliedsanträge, Turnier-Anmeldungen, Gewinne und mehr). Steht nichts an, heißt es „Nichts offen.“ |
 | **Termine heute** | Matches, Check-ins und Events des Tages |

@@ -3875,3 +3875,23 @@ html[data-season-still-cards] .tls-card[data-season-perch="card"]:focus-visible 
 /* Knöpfe im Kopf einer Unterhaltung (#1243): kein grauer Tipp-Schein, kein Doppeltipp-Zoom, Rückmeldung schon beim Drücken. */
 .tls-chat-menu-trigger, .tls-chat-press, .tls-chat-menu-item { touch-action: manipulation; -webkit-tap-highlight-color: transparent; -webkit-user-select: none; user-select: none; }
 .tls-chat-menu-trigger:active, .tls-chat-press:active { transform: scale(calc(1 - 0.06 * var(--tls-motion-on))); }
+
+/* Meldungen mit Zusammenhang (#1403, pages/admin/moderation/ReportsTab.jsx): die Zeile gibt beim Drücken nach, die geöffnete
+   Meldung hebt sich 4 px an, die Nachrichten rundherum steigen gestaffelt auf, die gemeldete leuchtet danach einmal orange
+   auf (tls-glow), die Rückfrage blendet kurz ein; der Pfeil zur Akte rückt beim Zeigen 3 px. „Bewegung reduzieren“: nichts
+   bewegt sich, alles steht sofort da (Dauern 0, --tls-motion-on 0). */
+.tls-report-row, .tls-report-press {
+  touch-action: manipulation; -webkit-tap-highlight-color: transparent;
+  transition: transform var(--tls-motion-fast) var(--tls-ease), border-color var(--tls-motion-fast) var(--tls-ease),
+    background-color var(--tls-motion-fast) var(--tls-ease), color var(--tls-motion-fast) var(--tls-ease);
+}
+.tls-report-row:active, .tls-report-press:active:not(:disabled) { transform: scale(calc(1 - 0.03 * var(--tls-motion-on))); }
+.tls-report-row:focus-visible, .tls-report-press:focus-visible, .tls-report-link:focus-visible { outline: 2px solid var(--tls-cyan); outline-offset: 2px; }
+.tls-report-link__arrow { display: inline-block; margin-left: 0.25rem; vertical-align: -2px; transition: transform var(--tls-motion-fast) var(--tls-ease); }
+@media (hover: hover) and (pointer: fine) {
+  .tls-report-row:not([aria-current]):not([aria-expanded="true"]):hover { border-color: rgba(255, 255, 255, 0.25); }
+  .tls-report-link:hover .tls-report-link__arrow { transform: translateX(calc(3px * var(--tls-motion-on))); }
+}
+.tls-report-detail { animation: tls-chip-in var(--tls-motion-mid) var(--tls-ease) both; }
+.tls-report-lines > li { animation: tls-stagger-in var(--tls-motion-mid) var(--tls-ease) both; animation-delay: calc(var(--tls-i, 0) * var(--tls-stagger-step)); }
+.tls-report-ask { animation: tls-chip-in var(--tls-motion-fast) var(--tls-ease) both; }

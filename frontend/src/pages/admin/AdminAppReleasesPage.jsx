@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from "react";
+import { countWord } from "@/lib/adminWords";
 import { CheckCircle2, Download, Github, RefreshCw, Smartphone, Trash2, Upload } from "lucide-react";
 import { toast } from "sonner";
 import { api, formatApiError } from "@/lib/api";
@@ -143,7 +144,7 @@ export default function AdminAppReleasesPage() {
       const imported = Array.isArray(data?.imported) ? data.imported : [];
       const errors = Array.isArray(data?.errors) ? data.errors : [];
       if (data?.settings) setGithub(data.settings);
-      if (imported.length) toast.success(`${imported.length} Release(s) übernommen: ${imported.map((row) => `Build ${row.build}`).join(", ")}.`);
+      if (imported.length) toast.success(`${countWord(imported.length, "Release", "Releases")} übernommen: ${imported.map((row) => `Build ${row.build}`).join(", ")}.`);
       else if (data?.skipped) toast.error(data.skipped);
       else if (errors.length) toast.error(errors[0]);
       else toast.success("Nichts Neues auf GitHub.");

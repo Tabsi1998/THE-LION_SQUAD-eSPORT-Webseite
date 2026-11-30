@@ -124,7 +124,9 @@ Ein Baustein für jeden Zustand: `components/tls/StatusChip.jsx`. `StatusBadge` 
   Art (Warteliste wartet, Gefahrenes ist vorbei, sonst „Du bist dabei“), das Team steht als `meta` daneben.
 - **Eigene Status-Listen** anderer Bereiche bilden ihre Werte auf die Arten ab, statt eigene Farben zu setzen: Runden
   der Rennserien `ROUND_STATE_KINDS` (lib/referenceCalendar.js), Liga-Anmeldung `APPLICATION_KINDS`
-  (LeagueApplicationPanel), Stationen der Hallen-Tafel `STATION_STATES` (lib/tvStationGrid.js).
+  (LeagueApplicationPanel), Stationen der Hallen-Tafel `STATION_STATES` (lib/tvStationGrid.js). Meldungen der Moderation
+  stehen mit Vorsilbe `report_…` in der Zuordnung (#1403): offen ist `problem`, in Prüfung `waiting`, verworfen
+  `cancelled`.
 - **Liga-Verwaltung** (#2610): Startrechte (`start_right_…`), Spiel-ID im Kader (`id_…`), Plätze über Staffeln hinweg
   (`zone_…`), Vorfälle und der Stand einer Map (`incident_…`, `map_…`), geltende Fassung und Entscheid (`version_…`,
   `decision_void`), Abschluss und Playoffs (`close_…`, `postseason_…`), Strafen (`sanction_…`, auch unter „Meine

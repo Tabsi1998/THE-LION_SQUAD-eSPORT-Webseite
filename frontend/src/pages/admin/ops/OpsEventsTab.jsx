@@ -9,7 +9,7 @@ import { formatWhen } from "@/lib/datetime";
 import { asInstant } from "@/lib/vienna";
 
 // Ereignisse (#517 Teil 2): alle Quellen in einer Liste - Serverfehler, Auto-Checks, Alarme, App-Logs,
-// E-Mail-Versand, Mail-Queue, Adminaktionen, Uploads, Dolibarr-Abgleich, Discord-Bot. Gefiltert wird
+// E-Mail-Versand, Mail-Warteschlange, Adminaktionen, Uploads, Dolibarr-Abgleich, Discord-Bot. Gefiltert wird
 // auf dem Server (Quelle, Schwere, Zeitraum, Text); „Als CSV“ holt dieselbe Auswahl als Datei.
 
 const SOURCE_ICONS = { uploads: UploadCloud, client: Bug, audit: ShieldCheck, email: Send, mail_queue: Clock, server: ServerCrash, checks: Activity, alerts: AlertTriangle, sync: Repeat, bot: Bot };

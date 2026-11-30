@@ -55,7 +55,7 @@ const CHECKS = {
     checks: [
       { key: "database", label: "Datenbank", status: "ok", value: "12 ms", detail: "Antwortzeit auf ping" },
       { key: "disk", label: "Freier Speicher", status: "warn", value: "9.8 GB frei (12 %)", detail: "" },
-      { key: "mail_queue", label: "Mail-Queue", status: "crit", value: "0 wartend, 0 fehlgeschlagen", detail: "0 fällig, 2 hängen im Versand" },
+      { key: "mail_queue", label: "Mail-Warteschlange", status: "crit", value: "0 wartend, 0 fehlgeschlagen", detail: "0 fällig, 2 hängen im Versand" },
     ],
   },
   history: [{ day: "2026-09-16", runs: 3, warn: 1, crit: 1 }],
@@ -136,7 +136,7 @@ test("Checks zeigt die Ampel je Prüfung, und Jetzt prüfen stößt einen Lauf a
 
   await user.click(screen.getByRole("button", { name: "Checks" }));
   expect(screen.getByTestId("ops-check-mail_queue")).toHaveTextContent("2 hängen im Versand");
-  expect(screen.getByTestId("ops-checks-summary")).toHaveTextContent(/Freier Speicher: gelb · Mail-Queue: rot/);
+  expect(screen.getByTestId("ops-checks-summary")).toHaveTextContent(/Freier Speicher: gelb · Mail-Warteschlange: rot/);
   expect(screen.getByTestId("ops-checks-history")).toHaveTextContent("1 rot");
 
   await user.click(screen.getByTestId("ops-checks-run"));

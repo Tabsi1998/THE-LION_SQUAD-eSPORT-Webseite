@@ -44,6 +44,7 @@ DEFAULT_LEVELS = [
 DEFAULT_TTL_MONTHS = 12
 STANDING_URL = "/my/penalties"
 MODERATION_ROLES = ("moderator", "tournament_admin", "club_admin", "superadmin")
+GONE_ACCOUNT = "Gelöschtes Konto"
 
 
 # ---------------------------------------------------------------- Zeit und Einstellungen
@@ -149,16 +150,37 @@ async def active_strikes(db, user_id: str, settings: dict | None = None, now: da
 
 
 async def add_strike(db, user_id: str, *, source: str, kind: str | None = None, ref_id: str | None = None, item_id: str | None = None,
-                     report_id: str | None = None, moderator_id: str | None = None, note: str | None = None) -> dict:
-    """Einen Treffer eintragen und die Stufe neu bestimmen."""
+                     report_id: str | None = None, moderator_id: str | None = None, note: str | None = None, apply: bool = True) -> dict:
+    """Einen Treffer eintragen und die Stufe neu bestimmen - mit ``apply=False`` entscheidet der Aufrufer über die
+    Maßnahme (Chat-Sperre an der Meldung, ``chat_block_for_strike``)."""
     now = now_utc().isoformat()
     strike = {
         "id": new_id(), "user_id": user_id, "source": source, "kind": kind, "ref_id": ref_id, "item_id": item_id, "report_id": report_id,
         "moderator_id": moderator_id, "note": (note or "").strip() or None, "created_at": now,
     }
     await db.moderation_strikes.insert_one(dict(strike))
-    sanction = await apply_levels(db, user_id, actor_id=moderator_id)
+    sanction = await apply_levels(db, user_id, actor_id=moderator_id) if apply else None
     return {"strike": strike, "sanction": sanction}
+
+
+async def chat_block_for_strike(db, user_id: str, *, moderator_id: str, reason: str | None,
+                                chat_hours: int) -> tuple[dict | None, dict | None]:
+    """Nach einem Treffer aus einer Meldung (#1403): eine Verwarnung mit genau ``chat_hours`` Stunden Chat-Sperre - statt
+    der Stufe. Gibt ``(neue Maßnahme, bleibende Maßnahme)`` zurück. Nie wird abgeschwächt: Eine laufende Sperre bis zur
+    Entscheidung bleibt, ebenso eine Chat-Sperre, die später endet als die neue (Review #1403); verlangt die Stufe jetzt
+    die Sperre bis zur Entscheidung, gilt die Stufe."""
+    current = await active_sanction(db, user_id)
+    if current and current.get("action") == "suspension":
+        return None, current
+    settings = await load_settings(db)
+    level = level_for(len(await active_strikes(db, user_id, settings)), settings)
+    if level and level["action"] == "suspension":
+        return await apply_levels(db, user_id, actor_id=moderator_id), None
+    running_until = _parse((current or {}).get("chat_blocked_until"))
+    if running_until and running_until >= now_utc() + timedelta(hours=chat_hours):
+        return None, current
+    text = (reason or "").strip() or "Berechtigte Meldung"
+    return await set_sanction(db, user_id, "warning", moderator_id=moderator_id, reason=text, chat_hours=chat_hours), None
 
 
 async def revoke_strike(db, strike_id: str, *, moderator_id: str, note: str | None = None) -> dict:
@@ -414,7 +436,11 @@ async def people_overview(db) -> list[dict]:
             row["open_appeal"] = True
     if not people:
         return []
-    found = await db.users.find({"id": {"$in": list(people)}}, {"_id": 0, "id": 1, "username": 1, "display_name": 1, "avatar_url": 1, "role": 1, "areas": 1}).to_list(len(people))
+    found = await db.users.find({"id": {"$in": list(people)}}, {"_id": 0, "id": 1, "username": 1, "display_name": 1, "avatar_url": 1, "role": 1, "areas": 1, "anonymized_at": 1}).to_list(len(people))
+    for user in found:
+        if user.pop("anonymized_at", None):
+            # Gelöschte Konten heißen überall in der Moderation gleich (#1403) - nicht „Gelöschter User“.
+            user["display_name"] = GONE_ACCOUNT
     from services.permissions import ban_protected_ids
 
     # Welche Konten nur der Superadmin verwarnt (#1350) - Rolle und Bereiche selbst gehen nicht hinaus.
@@ -422,7 +448,7 @@ async def people_overview(db) -> list[dict]:
     users = {u["id"]: {key: value for key, value in u.items() if key not in ("role", "areas")} for u in found}
     rows = []
     for user_id, row in people.items():
-        user = users.get(user_id) or {"id": user_id, "username": "?", "display_name": "(gelöscht)"}
+        user = users.get(user_id) or {"id": user_id, "username": "?", "display_name": GONE_ACCOUNT}
         rows.append({**row, "sanctions": row.get("sanctions", 0), "active": row.get("active"), "open_appeal": bool(row.get("open_appeal")), "user": user,
                      "protected": user_id in protected})
     rows.sort(key=lambda r: r["last_event_at"], reverse=True)

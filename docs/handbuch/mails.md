@@ -9,7 +9,7 @@ abschalten können.
 - **Admin → Verbindungen → Resend** (`/admin/settings/resend`) – Mail-Versand über Resend: Schlüssel, Absender, Testmail
 - **Admin → Verbindungen → SMTP** (`/admin/settings/smtp`) – Mail-Versand über einen eigenen Mailserver, mit Diagnose
 - **Admin → E-Mail → E-Mail-Vorlagen** (`/admin/email-templates`) – alle Mails mit Text und Vorschau
-- **Admin → E-Mail → Mail-Queue** (`/admin/settings/mail-queue`) – die Warteschlange
+- **Admin → E-Mail → Mail-Warteschlange** (`/admin/settings/mail-queue`) – die Warteschlange
 - **Admin → E-Mail → Newsletter** (`/admin/settings/newsletter`) – der Verlauf der verschickten Newsletter
 - **Admin → E-Mail → Sammel-Mail** (`/admin/settings/sammel-mail`) – Vorgaben der Sammel-Mail mit Vorschau (3.7)
 - **Admin → System → Push-Tests** (`/admin/mobile-push`) – Push an ein Konto testen
@@ -39,7 +39,7 @@ Kasten **Verteilen** am Beitrag ([Inhalte](inhalte.md)).
 | --- | --- | --- |
 | **Mail-Versand** | Alle Mails der Website gehen über einen Weg: Resend **oder** eigenen SMTP-Server | Verbindungen → Resend / SMTP |
 | **Mail-Vorlagen** | Betreff und Text jeder Mail, mit Vorschau und Testmail | E-Mail → E-Mail-Vorlagen |
-| **Mail-Queue** | Jede Mail wartet erst, wird dann gesendet; Fehler lassen sich wiederholen | E-Mail → Mail-Queue |
+| **Mail-Warteschlange** | Jede Mail wartet erst, wird dann gesendet; Fehler lassen sich wiederholen | E-Mail → Mail-Warteschlange |
 | **Newsletter** | Beim Veröffentlichen von News und Events an alle mit Zustimmung | Kasten „Verteilen“, Verlauf unter E-Mail → Newsletter |
 | **Benachrichtigungen** | Eine Meldung, fünf mögliche Kanäle: E-Mail, Push, Browser, In-App, Discord – jede mit Thema und Wichtigkeit | Einstellungen → Benachrichtigungen (Mitglied) |
 | **Sammel-Mail** | Optionale Mails gesammelt einmal am Tag oder in der Woche statt einzeln; Dringendes kommt sofort | Mitglied im Reiter **E-Mail**; Vorgaben unter E-Mail → Sammel-Mail |
@@ -75,7 +75,7 @@ Kasten **Verteilen** am Beitrag ([Inhalte](inhalte.md)).
 
 ### 2.3 Prüfen
 
-- **Admin → System → Status** und die Kommandozentrale (Chips „Mail / SMTP“ und „Mail-Queue“) zeigen grün.
+- **Admin → System → Status** und die Kommandozentrale (Chips „Mail / SMTP“ und „Mail-Warteschlange“) zeigen grün.
 - Eine Registrierung mit einer Test-Adresse durchspielen: Die Bestätigungsmail muss ankommen.
 
 ---
@@ -120,9 +120,9 @@ Steht ein Beispielwert aus der Vorschau im Text, fragt **Speichern** nach: So be
 gespeichert sind, tragen in der Liste den Hinweis **Beispielwerte im Text**; im Editor steht, welche Werte es sind. Nichts wird von selbst
 überschrieben – Werte durch Variablen ersetzen oder **Auf Standard zurücksetzen**.
 
-### 3.3 Die Mail-Queue
+### 3.3 Die Mail-Warteschlange
 
-**Admin → E-Mail → Mail-Queue.** Jede Mail wird zuerst eingereiht und dann versendet. Stände: **Wartet**, **Sendet**, **Gesendet**,
+**Admin → E-Mail → Mail-Warteschlange.** Jede Mail wird zuerst eingereiht und dann versendet. Stände: **Wartet**, **Sendet**, **Gesendet**,
 **Fehlgeschlagen**, **Übersprungen**. Oben ein Filter **Nach Stand filtern**, darunter die Liste mit Mail, Stand und Zeitpunkt.
 
 - Empfänger stehen **gekürzt** da: erster Buchstabe und Domain, zum Beispiel `m***@gmail.com` – auch in der Meldung des
@@ -280,7 +280,7 @@ So arbeitet sie:
 - **Zurück auf Sofort** (in den Einstellungen oder mit dem Link **Zurück auf Einzelmails** aus der Mail): Was noch wartet, kommt beim
   nächsten Lauf als eine Mail.
 - **Viel auf einmal:** Es geht immer alles hinaus. Bis 200 Neuigkeiten stehen einzeln in der Mail, darüber steht „… und N weitere“.
-- In der **Mail-Queue** steht jede Sammel-Mail als `notification_digest`; die Vorlage lässt sich unter **E-Mail-Vorlagen** anpassen
+- In der **Mail-Warteschlange** steht jede Sammel-Mail als `notification_digest`; die Vorlage lässt sich unter **E-Mail-Vorlagen** anpassen
   (Platzhalter `{{items}}` ist die fertige Liste).
 - Gesammelte Zeilen stehen in der Datenauskunft der Person und werden mit dem Konto gelöscht; Verschicktes räumt der Job nach 90 Tagen weg.
 
@@ -304,10 +304,10 @@ Ein Wächter-Test sorgt dafür, dass jede neue Art ein Thema und eine Wichtigkei
 
 | Fehlerbild | Ursache | Lösung |
 | --- | --- | --- |
-| Mails kommen gar nicht an, Mail-Queue zeigt **Übersprungen** | Kein Versandweg aktiv oder kein Resend-Schlüssel („Kein Resend API Key hinterlegt“) | Resend oder SMTP einrichten, **Versand aktiv** einschalten |
+| Mails kommen gar nicht an, Mail-Warteschlange zeigt **Übersprungen** | Kein Versandweg aktiv oder kein Resend-Schlüssel („Kein Resend API Key hinterlegt“) | Resend oder SMTP einrichten, **Versand aktiv** einschalten |
 | Testmail kommt nicht an | Falsche Absenderdomain, SPF/DKIM fehlen, Postfach prüft streng | Domain bei Resend bestätigen, SMTP: DNS Checkliste, Spam-Ordner |
 | Der Schlüssel „wirkt nicht“, obwohl er eingetragen ist | Der aktive Weg ist SMTP | Auf der Seite SMTP bei **Provider** den gewünschten Weg wählen |
-| Mail-Queue: **Fehlgeschlagen** | Server nicht erreichbar, falsche Zugangsdaten, Empfänger abgelehnt | Grund in der Zeile lesen, beheben, **Nochmal versuchen** |
+| Mail-Warteschlange: **Fehlgeschlagen** | Server nicht erreichbar, falsche Zugangsdaten, Empfänger abgelehnt | Grund in der Zeile lesen, beheben, **Nochmal versuchen** |
 | Hinweis „Mails hängen“ | Der Versand blieb stecken | **Hängende Mails neu anstoßen**, dann **Jetzt verarbeiten** |
 | Newsletter ging nicht hinaus | Entwurf, „Nur intern“ oder keine Zustimmungen | Kasten **Verteilen** ansehen ([Inhalte](inhalte.md)) |
 | Ein Mitglied bekommt keine Turnier-Mails | Thema oder Kanal E-Mail ist bei ihm aus | In Einstellungen → Benachrichtigungen prüfen |
@@ -341,7 +341,7 @@ Im Kasten **Verteilen** am Beitrag, und im Verlauf unter **E-Mail → Newsletter
 **E-Mail → E-Mail-Vorlagen**, Vorlage öffnen, **Bearbeiten**.
 
 **Wie sehe ich, ob eine bestimmte Mail rausgegangen ist?**
-Mail-Queue, oder Betrieb & Logs → Ereignisse mit Quelle E-Mail.
+Mail-Warteschlange, oder Betrieb & Logs → Ereignisse mit Quelle E-Mail.
 
 **Sehen Mitglieder die Chat-Texte in Discord oder Push?**
 Nein, nur „Du hast eine Nachricht“.

@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { countWord } from "@/lib/adminWords";
 import { api, formatApiError, formatUploadError, uploadApi } from "@/lib/api";
 import { AdminLayout } from "@/components/tls/AdminLayout";
 import { prepareImageForUpload } from "@/components/tls/ImageUpload";
@@ -186,8 +187,8 @@ export default function AdminMediaPage() {
       setItems((rows) => rows.filter((row) => row.filename !== it.filename));
       setSelected(null);
       const { data } = await api.delete(`/admin/media/${encodeURIComponent(it.filename)}${force ? "?force=true" : ""}`);
-      const cleared = data?.cleared_references ? `, ${data.cleared_references} Verknüpfung(en) bereinigt` : "";
-      const inText = data?.text_references ? `, ${data.text_references} Verweis(e) in Texten bitte von Hand anpassen` : "";
+      const cleared = data?.cleared_references ? `, ${countWord(data.cleared_references, "Verknüpfung", "Verknüpfungen")} bereinigt` : "";
+      const inText = data?.text_references ? `, ${countWord(data.text_references, "Verweis", "Verweise")} in Texten bitte von Hand anpassen` : "";
       const later = data?.file_pending ? " (die Datei selbst wird beim nächsten Aufräumen entfernt)" : "";
       toast.success(`Datei gelöscht${later}${cleared}${inText}`);
     };
@@ -300,7 +301,7 @@ export default function AdminMediaPage() {
     }
     setUploading(false);
     uploadProgress.finish();
-    toast.success(`${ok} Medium/Medien hochgeladen${originals ? `, ${originals} Originaldatei(en)` : ""}${failed ? `, ${failed} fehlgeschlagen` : ""}.`);
+    toast.success(`${countWord(ok, "Medium", "Medien")} hochgeladen${originals ? `, ${countWord(originals, "Originaldatei", "Originaldateien")}` : ""}${failed ? `, ${failed} fehlgeschlagen` : ""}.`);
     load();
     loadUploadEvents();
   };

@@ -58,6 +58,19 @@ const DISALLOWED_VISIBLE_WORDS = [
   "fuer",
   "Maennlich",
   "maennlich",
+  // Aus #1377 und ihre Familie: Plätze, Qualität, höchste, Behörde. „Strasse“ bleibt erlaubt - die Suche beim Check-in
+  // nennt es absichtlich (ß wie ss).
+  "Plaetze",
+  "plaetze",
+  "Qualitaet",
+  "qualitaet",
+  "Qualitaetscheck",
+  "hoechste",
+  "hoechsten",
+  "hoechstens",
+  "Behoerde",
+  "behoerde",
+  "Vereinsbehoerde",
 ];
 
 function sourceFiles(root) {
