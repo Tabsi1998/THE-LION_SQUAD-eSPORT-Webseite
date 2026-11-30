@@ -71,7 +71,7 @@ PAGES: tuple[dict, ...] = (
           "server gameserver spielserver"),
     _page("faq", "FAQ", "/faq", "Häufige Fragen und Anleitungen",
           "faq hilfe fragen anleitung anleitungen support"),
-    _page("ueber-uns", "Über uns", "/about", "Wer wir sind und was wir spielen",
+    _page("about", "Über uns", "/about", "Wer wir sind und was wir spielen",
           "über uns about verein werte spiele"),
     _page("verein", "Verein", "/verein", "Was die Mitgliedschaft bietet",
           "verein mitgliedskarte vereinsleben"),
