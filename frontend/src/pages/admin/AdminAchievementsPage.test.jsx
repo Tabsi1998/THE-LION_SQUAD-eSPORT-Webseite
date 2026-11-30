@@ -211,6 +211,19 @@ describe("Katalog", () => {
     expect(apiMock.patch.mock.calls.at(-1)[1]).not.toHaveProperty("available_until");
   });
 
+  it("bearbeitet die weibliche Form an Gruppe und Stufe – leer heißt keine", async () => {
+    renderAt("catalog");
+    fireEvent.click(await screen.findByTestId("group-edit-matches_played"));
+    fireEvent.change(await screen.findByTestId("group-name-f"), { target: { value: " Spielmacherin " } });
+    fireEvent.submit(screen.getByTestId("group-sheet"));
+    await waitFor(() => expect(apiMock.patch).toHaveBeenCalledWith("/admin/achievements/groups/matches_played", expect.objectContaining({ name_f: "Spielmacherin" })));
+    await waitFor(() => expect(screen.queryByTestId("group-sheet")).toBeNull());
+    fireEvent.click(await screen.findByTestId("group-toggle-matches_played"));
+    fireEvent.click(screen.getByTestId("tier-edit-matches_played_4"));
+    fireEvent.submit(await screen.findByTestId("tier-sheet"));
+    await waitFor(() => expect(apiMock.patch).toHaveBeenCalledWith("/admin/achievements/tiers/matches_played_4", expect.objectContaining({ name_f: null })));
+  });
+
   it("schickt beim Speichern der Beschreibung nichts zu „nicht mehr erreichbar“ mit (Review M2)", async () => {
     const groups = [{ ...GROUPS[2], code: "pioneer", available_until: null, retired_reason: null }, ...GROUPS.slice(0, 2)];
     apiMock.get.mockImplementation((url) => (url === "/admin/achievements/groups" ? Promise.resolve({ data: groups }) : routeGet(url)));

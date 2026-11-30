@@ -5,9 +5,9 @@ jemand sehen würde, und Warnungen, die nur schief wirken.
 Regeln (Fehler): Codes eindeutig, öffentliche Namen eindeutig je Kategorie, jede Stufe hat ihre Gruppe,
 Bedingungsschlüssel bekannt, Ziele je Gruppe und Schlüssel steigen, Material und Rang passen zusammen,
 Vereins-Stufen sind nur für Mitglieder, öffentliche Stufen nutzen keine geplante Automatik, Punkte über
-null, Name und Beschreibung da, eine weibliche Form (``name_f``) nie leer oder gleich dem Namen und - hat die Gruppe
-eine - an jeder ihrer Stufen. Warnungen: fehlendes „Wie schaffe ich das“, fehlendes Motiv, Gruppen ohne Stufen,
-Leitern mit Lücken.
+null, Name und Beschreibung da, eine weibliche Form (``name_f``) nie leer oder gleich dem Namen. Warnungen: fehlendes
+„Wie schaffe ich das“, fehlendes Motiv, Gruppen ohne Stufen, Leitern mit Lücken und eine Stufe ohne weibliche Form in
+einer Gruppe mit einer (dann steht dort der heutige Name - ein Import wird dadurch nicht blockiert).
 """
 from __future__ import annotations
 
@@ -130,7 +130,7 @@ def validate_catalog(groups: list[dict], tiers: list[dict], condition_status: di
             warnings.append(_finding("tier_how_to_missing", f"Stufe „{tname(t)}“ sagt nicht, wie man sie schafft.", tier=code, group=group.get("code")))
         _check_female_name(t, f"Stufe „{tname(t)}“", errors, tier=code, group=group.get("code"))
         if group.get("name_f") and not str(t.get("name_f") or "").strip():
-            errors.append(_finding("tier_name_f_missing", f"Stufe „{tname(t)}“: die Gruppe hat eine weibliche Form, die Stufe nicht.", tier=code, group=group.get("code")))
+            warnings.append(_finding("tier_name_f_missing", f"Stufe „{tname(t)}“: die Gruppe hat eine weibliche Form, die Stufe nicht – dort steht der heutige Name.", tier=code, group=group.get("code")))
         _check_retired(t, f"Stufe „{tname(t)}“", errors, warnings, tier=code, group=group.get("code"))
 
     for gcode, rows in per_group.items():

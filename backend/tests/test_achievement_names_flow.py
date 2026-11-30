@@ -84,12 +84,42 @@ async def test_seed_setzt_und_entfernt_die_weibliche_form_wie_im_katalog(flow):
     assert (await db.achievements.find_one({"code": "snow_king_1"}))["name_f"] == "Schneekönigin I"
 
 
+@pytest.mark.asyncio
+async def test_weibliche_form_im_admin_bearbeiten_und_eine_fehlende_blockiert_keinen_import(flow):
+    from services import achievement_admin
+    admin = await flow.add_user(role="superadmin", name="chef")
+    flow.act_as(admin)
+    # Eine Stufe ohne weibliche Form in einer Gruppe mit einer: nur ein Hinweis, kein Fehler.
+    res = await flow.post("/api/admin/achievements/tiers", json={
+        "code": "achievements_unlocked_8", "group_code": "achievements_unlocked", "name": "Sammler VIII", "description": "x",
+        "how_to": "x", "material": "legendary", "condition_key": "achievements_unlocked", "progress_target": 999})
+    assert res.status_code == 200, res.text
+    check = await achievement_admin.catalog_check(flow.db)
+    assert not [e for e in check["errors"] if e["code"] == "tier_name_f_missing"]
+    assert any(w["code"] == "tier_name_f_missing" and w["tier"] == "achievements_unlocked_8" for w in check["warnings"])
+    # Ein ganz anderer Import geht durch.
+    result = await achievement_admin.import_catalog(flow.db, {"groups": [{"code": "win_streak", "description": "Neue Beschreibung."}], "tiers": []}, admin)
+    assert result["applied"] is True, result["check"]["errors"]
+    # Die Form lässt sich setzen, säubern und wieder entfernen - an Stufe und Gruppe.
+    res = await flow.patch("/api/admin/achievements/tiers/achievements_unlocked_8", json={"name_f": "  Sammlerin   VIII "})
+    assert res.status_code == 200 and res.json()["name_f"] == "Sammlerin VIII"
+    res = await flow.patch("/api/admin/achievements/tiers/achievements_unlocked_8", json={"name_f": ""})
+    assert res.status_code == 200 and "name_f" not in res.json()
+    res = await flow.post("/api/admin/achievements/groups", json={"code": "eigene", "name": "Eigener Held", "name_f": "Eigene Heldin"})
+    assert res.status_code == 200 and res.json()["name_f"] == "Eigene Heldin"
+    res = await flow.patch("/api/admin/achievements/groups/eigene", json={"name_f": None})
+    assert res.status_code == 200 and "name_f" not in res.json()
+    # Export und Import nehmen die Form mit.
+    assert "name_f" in achievement_admin.TIER_FIELDS and "name_f" in achievement_admin.GROUP_FIELDS
+
+
 def test_pruefung_verlangt_vollstaendige_und_echte_weibliche_formen():
     group = {"code": "g", "name": "Sammler", "name_f": "Sammlerin", "category": "profile", "public": True, "description": "x", "how_to": "x", "art": "a"}
     good = {"code": "g_1", "group_code": "g", "name": "Sammler I", "name_f": "Sammlerin I", "description": "x", "how_to": "x", "points": 5, "manual_only": True}
     assert validate_catalog([group], [good])["errors"] == []
     missing = {**good, "name_f": None}
-    assert [e["code"] for e in validate_catalog([group], [missing])["errors"]] == ["tier_name_f_missing"]
+    report = validate_catalog([group], [missing])
+    assert report["errors"] == [] and [w["code"] for w in report["warnings"] if w["code"].startswith("tier_name_f")] == ["tier_name_f_missing"]
     same = {**good, "name_f": "Sammler I"}
     assert [e["code"] for e in validate_catalog([group], [same])["errors"]] == ["name_f_same"]
     empty = {**group, "name_f": " "}
