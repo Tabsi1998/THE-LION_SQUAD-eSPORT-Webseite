@@ -50,7 +50,9 @@
   object-fit: contain;
   padding: 7%;
   filter: drop-shadow(0 2px 5px rgb(0 0 0 / 0.5));
-  animation: tally-fade var(--tls-motion-mid) var(--tls-ease) both;
+  /* „backwards“, nicht „both“ (Review K1): nach dem Einblenden hält die Animation kein transform fest, sonst
+     überstimmte sie das Anheben beim Drücken. */
+  animation: tally-fade var(--tls-motion-mid) var(--tls-ease) backwards;
   transition: transform var(--tls-motion-fast) var(--tls-ease);
   -webkit-user-drag: none;
 }

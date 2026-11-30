@@ -274,6 +274,19 @@ for (const [label, width, height] of [["tablet-hoch", 1024, 1366], ["tablet-quer
       await noSideScroll(page);
       await page.waitForTimeout(600);
       await shot(page, `terminal-getraenk-${width}`);
+      // Detail-Runde (Review K1): beim Drücken hebt sich das Bild an - das Einblenden darf das nicht überstimmen. Losgelassen
+      // wird neben der Kachel, damit kein Strich entsteht.
+      const cola = terminal.getByTestId("tally-terminal-drink-d-cola");
+      const colaBox = await cola.boundingBox();
+      await page.mouse.move(colaBox.x + colaBox.width / 2, colaBox.y + colaBox.height / 2);
+      await page.mouse.down();
+      await page.waitForTimeout(400);
+      // Vergrößerung aus der Matrix: angehoben ist sie über 1 (ohne Anheben „none“ bzw. matrix(1, 0, 0, 1, 0, 0)).
+      const lifted = await cola.locator(".tally-drink-img__pic").evaluate((img) => new window.DOMMatrixReadOnly(window.getComputedStyle(img).transform).a);
+      await page.mouse.move(2, 2);
+      await page.mouse.up();
+      expect(lifted).toBeGreaterThan(1.01);
+      expect(posted).toHaveLength(0);
 
       await terminal.getByTestId("tally-terminal-drink-d-bier").click();
       await expect.poll(() => posted.length).toBe(1);
