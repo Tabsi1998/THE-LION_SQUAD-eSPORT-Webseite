@@ -108,6 +108,19 @@ function groupAccent(group) {
     : SPECIAL_ACCENTS[seed % SPECIAL_ACCENTS.length];
 }
 
+// Die Farbe einer Stufe: die ihres Materials (Holz bis Diamant, Legendär, Geheim) - das alte Level kennt nur fünf Farben
+// und machte gefundene Geheime (Level 5) rot wie Legendär.
+function tierColor(tier) {
+  return tier?.material_color || (LEVEL_META[tier?.level] || LEVEL_META[1]).color;
+}
+
+// Legendär (roter Schein): nur das Material Legendär - alte Stufen ohne Material ab Level 5, aber nie Geheimes.
+export function isLegendaryTier(tier) {
+  if (!tier) return false;
+  if (tier.material) return tier.material === "legendary";
+  return Number(tier.level) >= 5;
+}
+
 function levelLabel(level, group, tier) {
   if (tier?.level_name) return tier.level_name;
   if (Number(level) === 5) {
@@ -372,7 +385,8 @@ function GroupCard({ group, earnedOnly = false, rarity = null, pins = null, shar
   const hasAny = earnedTiers.length > 0;
   const accent = groupAccent(group);
   const isNegative = Boolean(group.is_negative || group.category === "negative");
-  const prestige = hasAny && !isNegative && highest?.level >= 4;
+  // Gefundene Geheime pulsieren nicht: ihr altes Level (5) ist kein Rang - sonst drehte sich das Fragezeichen endlos.
+  const prestige = hasAny && !isNegative && highest?.level >= 4 && highest?.material !== "hidden";
   const lockedPulse = !earnedOnly && !hasAny && !isNegative && Number(nextLocked?.percent || 0) >= 80;
   const highestLabel = highest ? levelLabel(highest.level, group, highest) : "";
   const rare = !isNegative ? groupRarity(rarity, group) : null;
@@ -382,7 +396,7 @@ function GroupCard({ group, earnedOnly = false, rarity = null, pins = null, shar
     <motion.div
       layout
       data-testid={`achievement-group-${group.code}`}
-      className={`border rounded-sm bg-[#0F0F10] transition-all ${hasAny ? "border-white/15" : "border-white/5"} ${isNegative ? "bg-[#120A0A]" : ""} ${hasAny && !isNegative && highest?.level >= 5 ? "tls-achievement-card-legendary" : ""}`}
+      className={`border rounded-sm bg-[#0F0F10] transition-all ${hasAny ? "border-white/15" : "border-white/5"} ${isNegative ? "bg-[#120A0A]" : ""} ${hasAny && !isNegative && isLegendaryTier(highest) ? "tls-achievement-card-legendary" : ""}`}
       style={hasAny ? { boxShadow: `inset 0 0 0 1px ${accent}22` } : undefined}
       whileHover={{ y: -3 }}
       animate={prestige
@@ -411,14 +425,15 @@ function GroupCard({ group, earnedOnly = false, rarity = null, pins = null, shar
             {hasAny && (
               <span
                 className="tls-type-label px-1.5 py-0.5 rounded-sm border"
-                style={{ color: LEVEL_META[highest.level].color, borderColor: LEVEL_META[highest.level].color + "55" }}
+                style={{ color: tierColor(highest), borderColor: tierColor(highest) + "55" }}
+                data-testid={`achievement-group-${group.code}-level`}
               >
                 {isNegative ? "Geheim" : highestLabel}
               </span>
             )}
             {!earnedOnly && !hasAny && nextLocked && (
-              <span className="tls-type-label px-1.5 py-0.5 rounded-sm border border-white/10 text-white/50">
-                Locked
+              <span className="tls-type-label px-1.5 py-0.5 rounded-sm border border-white/10 text-white/50" data-testid={`achievement-group-${group.code}-locked`}>
+                Gesperrt
               </span>
             )}
             {group.member_only && !isNegative && (
@@ -482,9 +497,9 @@ function GroupCard({ group, earnedOnly = false, rarity = null, pins = null, shar
 }
 
 function TierRow({ tier, group, accent, isNegative = false, rarityPercent, pins = null, share = null }) {
-  const lvl = LEVEL_META[tier.level] || LEVEL_META[1];
+  const lvl = { color: tierColor(tier) };
   const label = levelLabel(tier.level, group, tier);
-  const rowGlow = tier.earned && tier.level >= 4 && !isNegative ? `tls-tierrow--${tier.level}` : "";
+  const rowGlow = tier.earned && tier.level >= 4 && !isNegative && tier.material !== "hidden" ? `tls-tierrow--${tier.level}` : "";
   const hasRarity = rarityPercent !== undefined && rarityPercent !== null;
   const pinned = Boolean(pins && (pins.codes || []).includes(tier.code));
   const pinFull = Boolean(pins && !pinned && (pins.codes || []).length >= (pins.max || 6));

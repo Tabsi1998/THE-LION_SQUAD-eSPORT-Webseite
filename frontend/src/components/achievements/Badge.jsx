@@ -229,7 +229,9 @@ export function Badge({
           <path d="M79 72 c-2 -6 1 -9 3 -12 c0 4 3 5 3 9 c2 -3 1 -6 1 -8 c4 4 4 10 -1 13 c-3 2 -5 1 -6 -2z" />
         </g>
       )}
-      {!locked && look.motion === "turn" && (
+      {/* Geheim: das Fragezeichen dreht sich bei der Enthüllung weg (animate). In Listen steht der gefundene Erfolg ohne
+          „?“ da - sonst sah er aus, als wäre er noch verborgen. */}
+      {!locked && animate && look.motion === "turn" && (
         <text className="tls-badge__question" x="72" y="30" fontSize="14" fontWeight="700" fill={look.light} textAnchor="middle">?</text>
       )}
 

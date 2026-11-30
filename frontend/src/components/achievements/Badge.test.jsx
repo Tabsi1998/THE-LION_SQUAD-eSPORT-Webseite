@@ -49,10 +49,18 @@ describe("Badge", () => {
     expect(svg.querySelector("[data-lion-crest]")).not.toBeNull();
     expect(svg.querySelector(".tls-badge__flames")).not.toBeNull();
     expect(svg.classList.contains("tls-badge--animate")).toBe(true);
-    rerender(<Badge material="hidden" art="secret" testId="b" />);
+    rerender(<Badge material="hidden" art="secret" animate testId="b" />);
     svg = screen.getByTestId("b");
     expect(svg.querySelector(".tls-badge__question")).toHaveTextContent("?");
     expect(svg.querySelector("[data-texture='veil']")).not.toBeNull();
+  });
+
+  it("ein gefundener Geheimer steht in Listen mit seinem Motiv da, ohne Fragezeichen", () => {
+    render(<Badge material="hidden" art="snow-king" testId="b" />);
+    const svg = screen.getByTestId("b");
+    expect(svg.querySelector(".tls-badge__question")).toBeNull();
+    expect(svg.querySelector("[data-motif='snow-king']")).not.toBeNull();
+    expect(svg).toHaveAttribute("data-material", "hidden");
   });
 
   it("fällt bei unbekanntem Motiv auf das Lucide-Symbol zurück, kennt aber Verwandte", () => {
