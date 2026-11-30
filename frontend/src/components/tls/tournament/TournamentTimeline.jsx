@@ -5,6 +5,7 @@ import { useCountdownDays } from "@/hooks/useCountdownDays";
 import { COUNTDOWN_DAYS_DEFAULT, whenPhrase, whenText } from "@/lib/countdownRule";
 import { effectiveCheckIn } from "@/lib/checkInTimes";
 import { publicState } from "@/lib/publicPhase";
+import { asInstant } from "@/lib/vienna";
 
 // Turnierseite (#401): die Termine genau einmal - als Zeitleiste Anmeldung → Check-in → Start → Ende,
 // mit dem nächsten Schritt hervorgehoben und einem Countdown in Worten. Vorher standen sie im grünen
@@ -45,7 +46,7 @@ export function timelineSteps(t, now = Date.now()) {
   const stage = stageOf(t);
   const runningKey = RUNNING_STATE[publicState(t)] || null;
   const steps = raw.map(({ stage: reachedAt, ...step }) => {
-    const ms = new Date(step.at).getTime();
+    const ms = asInstant(step.at).getTime(); // ohne Zone Wiener Uhr (#1568)
     const running = step.key === runningKey;
     const past = running || stage >= reachedAt || (Number.isFinite(ms) && ms <= now);
     return { ...step, label: running ? RUNNING_LABEL[step.key] : step.label, ms, past, running };

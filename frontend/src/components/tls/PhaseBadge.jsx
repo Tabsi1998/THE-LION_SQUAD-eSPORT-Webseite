@@ -3,6 +3,7 @@ import { StatusChip } from "@/components/tls/StatusChip";
 import { useCountdownDays } from "@/hooks/useCountdownDays";
 import { whenPhrase, whenText, whenTickMs } from "@/lib/countdownRule";
 import { isKnownStatus } from "@/lib/statusKinds";
+import { asInstant } from "@/lib/vienna";
 
 // Dünne Hülle (#1306): die öffentliche Phase als StatusChip. Art und Wort kommen aus lib/statusKinds.js, der Countdown
 // steht als kleiner Text neben dem Schild - nie mehr darin („Angekündigt · startet in 154T 16h“ war die lange Wurst).
@@ -39,7 +40,7 @@ export function PhaseBadge({ phase, status, size = "sm", className = "", onMedia
   const [now, setNow] = useState(() => Date.now());
   const targetMs = useMemo(() => {
     if (!phase?.target_at) return null;
-    const date = new Date(phase.target_at);
+    const date = asInstant(phase.target_at); // ohne Zone Wiener Uhr (#1568)
     return Number.isNaN(date.getTime()) ? null : date.getTime();
   }, [phase?.target_at]);
 

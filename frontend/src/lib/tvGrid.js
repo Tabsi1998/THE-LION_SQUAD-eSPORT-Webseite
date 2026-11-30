@@ -5,6 +5,7 @@
 import { advancementsOf, outcomeLabel } from "@/lib/tvTravel";
 import { isLiveMatch } from "@/lib/tvLive";
 import { isMatchDone } from "@/lib/slotSource";
+import { asInstant } from "@/lib/vienna";
 
 /** Ein Duell (zwei Plätze) wird „A gegen B“, alles andere ein Raster. */
 export function isDuelMatch(match) {
@@ -66,9 +67,12 @@ export function gridSubline(place) {
   return [`Platz ${place.rank}`, place.score !== null && place.score !== undefined ? `${place.score} Punkte` : ""].filter(Boolean).join(" · ");
 }
 
+// Eine Zeit ohne Zone ist Wiener Uhr (#1568) - wie die Uhrzeit, die der TV daneben zeigt.
+const scheduledMs = (value) => (value ? asInstant(value).getTime() : NaN) || Number.MAX_SAFE_INTEGER;
+
 function scheduledOrder(a, b) {
-  const at = Date.parse(a.scheduled_at || "") || Number.MAX_SAFE_INTEGER;
-  const bt = Date.parse(b.scheduled_at || "") || Number.MAX_SAFE_INTEGER;
+  const at = scheduledMs(a.scheduled_at);
+  const bt = scheduledMs(b.scheduled_at);
   return at - bt || (a.round || 0) - (b.round || 0) || (a.order || 0) - (b.order || 0);
 }
 

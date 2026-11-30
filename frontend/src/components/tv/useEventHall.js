@@ -12,6 +12,7 @@ import { useLiveRefresh } from "@/hooks/useLiveRefresh";
 import { sortByNearestDate } from "@/lib/contentSort";
 import { describeSlot, finderFor, isMatchDone } from "@/lib/slotSource";
 import { matchName } from "@/lib/tvLive";
+import { asInstant } from "@/lib/vienna";
 
 const HALL_RESOURCES = ["events", "tournaments", "matches", "matches-v2", "stations", "f1"];
 // Mit Schlüssel dazu „tv“: ein widerrufener Schlüssel wirkt sofort.
@@ -34,8 +35,9 @@ async function loadTournamentBracketForDisplay(tournamentId, display) {
 
 function stationMatchSort(a, b) {
   const statusRank = { in_progress: 0, running: 0, live: 0, ready: 1, scheduled: 2, pending: 3, preview: 4 };
-  const aTime = Date.parse(a.scheduled_at || "") || Number.MAX_SAFE_INTEGER;
-  const bTime = Date.parse(b.scheduled_at || "") || Number.MAX_SAFE_INTEGER;
+  // Ohne Zone Wiener Uhr (#1568) - wie die Uhrzeit auf der Tafel.
+  const aTime = (a.scheduled_at ? asInstant(a.scheduled_at).getTime() : NaN) || Number.MAX_SAFE_INTEGER;
+  const bTime = (b.scheduled_at ? asInstant(b.scheduled_at).getTime() : NaN) || Number.MAX_SAFE_INTEGER;
   return (statusRank[a.status] ?? 9) - (statusRank[b.status] ?? 9)
     || aTime - bTime
     || (Number(a.round || 0) - Number(b.round || 0))

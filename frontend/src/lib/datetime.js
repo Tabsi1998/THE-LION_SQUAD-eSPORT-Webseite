@@ -202,8 +202,9 @@ export function hasOnlineRegistration(item) {
 // Die eine Regel, ob man sich anmelden kann - Anmeldeseite und Anmelde-QR am TV (#1827) fragen hier. `now`: der TV gibt
 // seine Uhr herein (sie läuft jede Minute weiter, auch ohne neue Daten).
 export function getRegistrationState(item, noun = "Anmeldung", now = Date.now()) {
-  const openFrom = item?.registration_open_from ? new Date(item.registration_open_from) : null;
-  const openUntil = item?.registration_open_until ? new Date(item.registration_open_until) : null;
+  // Eine Zeit ohne Zone ist Wiener Uhr (#1568) - wie in der Anzeige, sonst öffnet die Anmeldung je nach Gerät früher.
+  const openFrom = item?.registration_open_from ? asInstant(item.registration_open_from) : null;
+  const openUntil = item?.registration_open_until ? asInstant(item.registration_open_until) : null;
   const openFromMs = openFrom && !Number.isNaN(openFrom.getTime()) ? openFrom.getTime() : null;
   const openUntilMs = openUntil && !Number.isNaN(openUntil.getTime()) ? openUntil.getTime() : null;
 

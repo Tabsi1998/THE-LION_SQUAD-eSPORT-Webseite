@@ -214,8 +214,8 @@ export function nextMatchFor(matches = [], mineId) {
   own.sort((a, b) => {
     const live = Number(LIVE_STATUSES.has(String(b.status || "").toLowerCase())) - Number(LIVE_STATUSES.has(String(a.status || "").toLowerCase()));
     if (live) return live;
-    const at = a.scheduled_at ? new Date(a.scheduled_at).getTime() : Infinity;
-    const bt = b.scheduled_at ? new Date(b.scheduled_at).getTime() : Infinity;
+    const at = a.scheduled_at ? asInstant(a.scheduled_at).getTime() : Infinity; // ohne Zone Wiener Uhr (#1568)
+    const bt = b.scheduled_at ? asInstant(b.scheduled_at).getTime() : Infinity;
     if (at !== bt) return at - bt;
     return (a.round || 0) - (b.round || 0) || (a.order || 0) - (b.order || 0);
   });

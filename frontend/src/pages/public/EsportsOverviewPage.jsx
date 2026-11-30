@@ -11,6 +11,7 @@ import { GamesShelf } from "@/components/tls/GamesShelf";
 import { useApiInvalidation } from "@/hooks/useApiInvalidation";
 import { useDocumentTitle } from "@/hooks/useDocumentTitle";
 import { formatWhen } from "@/lib/datetime";
+import { asInstant } from "@/lib/vienna";
 import { compareByNearestDate, sortByNearestDate } from "@/lib/contentSort";
 import { ArrowRight, CalendarDays, Flag, Medal, Radio, Shield, Trophy, Users } from "lucide-react";
 import { ShortCaps } from "@/components/tls/ShortCaps";
@@ -189,8 +190,9 @@ export function leagueTile(leagues, now = Date.now()) {
   if (running) return { badge: `Läuft: ${running.name || running.league.name || "Season"}` };
   const upcoming = seasons
     .filter((season) => season.status !== "completed" && season.start_date)
-    .sort((a, b) => new Date(a.start_date) - new Date(b.start_date))
-    .find((season) => new Date(season.start_date).getTime() >= now - 24 * 3600 * 1000);
+    // Ein Start ohne Zone ist Wiener Uhr (#1568) - wie im Text „Start am …“.
+    .sort((a, b) => asInstant(a.start_date) - asInstant(b.start_date))
+    .find((season) => asInstant(season.start_date).getTime() >= now - 24 * 3600 * 1000);
   if (upcoming) return { badge: `Start am ${formatWhen(upcoming.start_date, { time: false, relative: false })}` };
   return { badge: seasons.some((season) => season.status !== "completed") ? "Startet bald" : "" };
 }
