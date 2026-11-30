@@ -9,7 +9,6 @@ import { PublicLayout } from "@/components/tls/PublicLayout";
 import { PublicLoadingState } from "@/components/tls/PublicLoadingState";
 import { Breadcrumbs } from "@/components/tls/Breadcrumbs";
 import { NoticeBanner, useNotices } from "@/components/tls/tournament/NoticeBanner";
-import { StatusBadge } from "@/components/tls/StatusBadge";
 import { PhaseBadge } from "@/components/tls/PhaseBadge";
 import { AuthFormAlert } from "@/components/tls/AuthFormFields";
 import { useLiveRefresh } from "@/hooks/useLiveRefresh";
@@ -60,7 +59,7 @@ import { Podium } from "@/components/tls/podium/Podium";
 import { TournamentMapPools } from "@/components/tls/maps/TournamentMapPools";
 import { markPlacementShown, placementFor, placementShown } from "@/lib/placementMoment";
 import { ceremonyQueue } from "@/components/achievements/ceremony/queue";
-import { youLabel } from "@/lib/youLabel";
+import { ParticipantGrid } from "@/components/tls/tournament/ParticipantGrid";
 import { When } from "@/components/tls/When";
 
 // Eigener Stand je Turnier und Konto (#1047): ein Wechsel des Turniers oder ein echter Kontowechsel baut die Seite
@@ -553,28 +552,11 @@ function TournamentDetailView() {
               {/* Druckansicht (#1283): Check-in-Liste mit Kästchen - nur mit Check-in-Recht (der Server prüft es selbst). */}
               {t.can_check_in ? <PrintLink slug={t.slug || t.id} parts="liste" from="teilnehmer" accessToken={accessToken} testId="participants-print-link" /> : null}
             </div>
-            <div className="border border-white/10 rounded-sm divide-y divide-white/5 bg-[#121212]">
-              {sortedRegs.map((r) => {
-                const mine = !!user && (r.user_id === user.id || r.is_mine);
-                return (
-                  <div key={r.id} className={`flex items-center justify-between gap-3 px-4 py-3 ${mine ? "tls-you tls-you--inset" : ""}`} data-testid={`tournament-participant-${r.id}`}>
-                    <div className="flex items-center gap-3 min-w-0">
-                      {finalRank.size ? (
-                        <span className="tls-type-num text-white/80 w-7 shrink-0" title="Endplatz" data-testid={`tournament-participant-rank-${r.id}`}>{finalRank.has(r.id) ? `${finalRank.get(r.id)}.` : "–"}</span>
-                      ) : (
-                        <span className="tls-type-num text-[#29B6E8] w-7 shrink-0" title="Setzplatz">{r.seed ? `#${r.seed}` : ""}</span>
-                      )}
-                      <span className="text-white tls-wrap tls-wrap--name">{r.display_name || r.ingame_name || r.user?.display_name || "—"}</span>
-                      {r.team && <span className="text-white/45 tls-type-small truncate">[{r.team.tag || r.team.name}]{Number(r.team.member_count) > 0 ? ` · ${r.team.member_count} Spieler` : ""}</span>}
-                      {/* Ecken-Klammern (#1316): deine Zeile mit Winkeln, Fläche und „Du“ - Cyan heißt „du“, Gold bleibt der Ehre. */}
-                      {mine && <span className="tls-you-tag" data-testid={`tournament-participant-me-${r.id}`}>{youLabel(r)}</span>}
-                    </div>
-                    <StatusBadge status={r.status} />
-                  </div>
-                );
-              })}
-              {regs.length === 0 && <div className="p-6 text-quiet tls-type-small text-center">Noch keine Teilnehmer</div>}
-            </div>
+            {/* Gesichter statt gleicher Schilder (#1330): Kopfzeile mit Balken, Raster mit Bild und Name, Häkchen statt
+                „Eingecheckt“ - ein Schild trägt nur, wer abweicht. */}
+            {regs.length > 0
+              ? <ParticipantGrid registrations={sortedRegs} tournament={t} user={user} finalRank={finalRank} />
+              : <div className="border border-white/10 rounded-sm bg-surface-1 p-6 text-quiet tls-type-small text-center">Noch keine Teilnehmer</div>}
           </section>
         </div>
         <aside className="space-y-4 min-w-0">
