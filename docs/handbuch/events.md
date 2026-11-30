@@ -534,6 +534,14 @@ Website selbst – die Abstimmungen der Generalversammlung kommen weiter aus der
 - **Frist (optional):** Bis dahin wird abgestimmt; genau zur Frist ist die Abstimmung zu. Ohne Frist bleibt sie offen, bis ihr
   **Jetzt beenden** tippt. Eine Frist in der Vergangenheit nimmt das Formular nicht – auch nicht beim Ändern einer laufenden
   Abstimmung, denn dann fielen schon abgegebene Stimmen still heraus. Zum sofortigen Schließen gibt es **Jetzt beenden**.
+- **Erinnerung vor der Frist** (#2618, nur mit Frist): **1 Tag vorher** ist die Vorgabe; wählbar sind 1, 3, 6 und 12 Stunden,
+  2 Tage oder **Keine Erinnerung**. Zu dem Zeitpunkt bekommen alle, die abstimmen dürfen und noch nicht abgestimmt haben, einmal die
+  Benachrichtigung „Abstimmung endet bald“ – in der Glocke, als Push in der App, im Browser und in Discord, je nach den Einstellungen
+  der Person beim Thema **Turnier-Updates** (keine Mail). Begleitpersonen mit eigenem Konto zählen mit, wenn sie bei dieser Abstimmung
+  abstimmen; Warteliste und Abgemeldete bekommen nichts. Je Person und Abstimmung genau einmal: Auch eine verlängerte Frist
+  erinnert nicht ein zweites Mal. Ist die Abstimmung kürzer als der Vorlauf (etwa 6 Stunden Laufzeit bei 1 Tag vorher), entfällt
+  die Erinnerung – die Leute haben gerade erst davon erfahren. In der Liste steht „Erinnerung … an alle ohne Stimme“ bzw. danach
+  „Erinnert am …“; ändern lässt sie sich unter **Bearbeiten**, solange sie noch nicht hinausgegangen ist.
 - **Ergebnis zeigen:** **Sofort** (der Stand läuft mit) oder **Erst nach der Frist bzw. dem Ende**.
 - **Mehrere Antworten erlauben** mit **bis zu** (2 bis Zahl der Antworten); sonst gilt eine Antwort.
 - **Wer stimmt ab:** **Nur die Angemeldeten** (Vorgabe) oder **Angemeldete und ihre Begleitpersonen** – Begleitpersonen nur mit eigenem,
@@ -645,6 +653,8 @@ In der App folgt der Abschnitt; die Daten liefert die Event-Seite schon mit (`po
 | „Inzwischen wurde umgeschaltet – bitte neu laden“ | Jemand anderer hat den Ort-Plan umgeschaltet, während die Maske offen war | **Neu laden**, Änderungen am Ort noch einmal eintragen |
 | Ausweichorte lassen sich nicht einzeln bis auf einen entfernen | Pläne brauchen mindestens zwei Orte | **Ausweichorte entfernen** tippen – der Plan, der gilt, bleibt als Ort |
 | Antwort lässt sich nicht entfernen | Für sie gibt es schon Stimmen | Nur die Beschriftung ändern, oder die Abstimmung löschen und neu anlegen |
+| Keine Erinnerung vor der Frist angekommen | Keine Frist, **Keine Erinnerung** gewählt, die Abstimmung ist kürzer als der Vorlauf, die Person hat schon abgestimmt, oder sie hat Turnier-Updates abgeschaltet | Einstellung in der Liste lesen („Erinnerung …“); die Person prüft ihre Benachrichtigungen |
+| Erinnerung lässt sich nicht mehr ändern | Sie ist schon hinausgegangen („Erinnert am …“) | Gewollt: je Person und Abstimmung genau eine |
 
 ---
 
@@ -699,10 +709,13 @@ Nein. Du siehst deine eigene Stimme, die Verwaltung nur die Zahlen je Antwort (3
 Ja: **Ergebnis zeigen → Erst nach der Frist bzw. dem Ende**. Bis dahin sehen alle nur „Das Ergebnis erscheint nach der Frist“; die
 Verwaltung sieht die Zahlen trotzdem.
 
+**Werden die Leute erinnert, bevor eine Abstimmung endet?**
+Ja, wenn sie eine Frist hat: Vorgabe ist 1 Tag vorher, einstellbar unter **Erinnerung vor der Frist**. Es kommt genau eine
+Benachrichtigung an alle, die noch nicht abgestimmt haben (3.13).
+
 **Bekommen alle eine Nachricht, wenn wir auf Plan B wechseln?**
 Nur, wenn ihr bei der Frage **Angemeldete informieren?** auf **Informieren** tippt – dann jede Person (samt Warteliste) genau einmal je
 Umschaltung (3.3).
 
 **Was ist noch nicht da?**
-Freunde auf Turnier- und Fast-Lap-Seiten (#1500) sind noch in Arbeit. Begleitpersonen stimmen bei Abstimmungen noch nicht mit (#2615),
-und die App zeigt Abstimmungen und Ort-Pläne noch nicht eigens an (sie liest Ort und Termin wie bisher).
+Freunde auf Turnier- und Fast-Lap-Seiten (#1500) sind noch in Arbeit, und die App zeigt Abstimmungen und Ort-Pläne noch nicht eigens an (sie liest Ort und Termin wie bisher).

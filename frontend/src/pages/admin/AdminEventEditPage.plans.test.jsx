@@ -180,9 +180,29 @@ test("neue Abstimmung: Frage, Antworten, Frist, mehrere Antworten und Nachricht"
   fireEvent.click(within(form).getByTestId("event-poll-save"));
   await waitFor(() => expect(apiMock.post).toHaveBeenCalledWith("/admin/events/ev-1/polls", {
     question: "Garage oder Garten?", options: [{ label: "Garage" }, { label: "Garten" }, { label: "Beides" }], max_choices: 2,
-    closes_at: null, results_visibility: "after_close", voters: "registered", notify: true,
+    closes_at: null, results_visibility: "after_close", voters: "registered", reminder_hours: 24, notify: true,
   }));
   expect(toast.success).toHaveBeenCalledWith("Abstimmung angelegt, 2 informiert.");
+});
+
+test("Erinnerung vor der Frist (#2618): erst mit Frist wählbar, geht mit der Abstimmung an den Server", async () => {
+  apiMock.post.mockResolvedValue({ data: { id: "p2", notice: null } });
+  renderAt();
+  await screen.findByTestId("event-poll-admin-p1");
+  fireEvent.click(screen.getByTestId("event-poll-new"));
+  const form = screen.getByTestId("event-poll-form");
+  const reminder = within(form).getByTestId("event-poll-reminder");
+  expect(reminder).toBeDisabled();
+  expect(reminder).toHaveValue("24");
+  expect(within(form).getByTestId("event-poll-reminder-hint")).toHaveTextContent("Nur mit Frist.");
+  fireEvent.change(within(form).getByTestId("event-poll-question"), { target: { value: "Garage oder Garten?" } });
+  fireEvent.change(within(form).getByTestId("event-poll-option-0"), { target: { value: "Garage" } });
+  fireEvent.change(within(form).getByTestId("event-poll-option-1"), { target: { value: "Garten" } });
+  fireEvent.change(within(form).getByTestId("event-poll-closes"), { target: { value: "2030-12-23T18:00" } });
+  expect(reminder).toBeEnabled();
+  fireEvent.change(reminder, { target: { value: "6" } });
+  fireEvent.click(within(form).getByTestId("event-poll-save"));
+  await waitFor(() => expect(apiMock.post).toHaveBeenCalledWith("/admin/events/ev-1/polls", expect.objectContaining({ reminder_hours: 6 })));
 });
 
 test("über die Ort-Pläne abstimmen: je Plan eine Antwort mit dem Schlüssel des Plans", async () => {

@@ -853,6 +853,19 @@ async def _safe_event_poll_freeze():
         _log_task_failure("event_poll_freeze", exc)
 
 
+async def _safe_event_poll_reminders():
+    """Abstimmungen am Event (#2618): vor der Frist an alle, die abstimmen dürfen und noch nicht abgestimmt haben - je
+    Person und Abstimmung genau einmal (``dedupe_key``)."""
+    try:
+        from database import get_db
+        from services.event_polls import reminder_sweep
+        result = await reminder_sweep(get_db())
+        if result.get("notified"):
+            logger.info(f"[scheduler] event_poll_reminders polls={result['polls']} notified={result['notified']}")
+    except Exception as exc:
+        _log_task_failure("event_poll_reminders", exc)
+
+
 async def _safe_event_minimum_shortfall():
     """Mindestanzahl bis zu einer Frist (#2614): Frist vorbei und zu wenige - die Turnierleitung hört es einmal je Event und Frist,
     mit dem Vorschlag abzusagen. Nie automatisch abgesagt."""
@@ -1460,6 +1473,9 @@ def start_scheduler() -> AsyncIOScheduler:
     # Abstimmungen am Event (#2627): abgelaufene einfrieren - jede Minute, nie doppelt.
     sched.add_job(_single_replica("event_poll_freeze", _safe_event_poll_freeze, lease_seconds=120.0), IntervalTrigger(seconds=60),
                   id="event_poll_freeze", max_instances=1, coalesce=True)
+    # Erinnerung vor Fristende (#2618): alle 5 Minuten wie match_reminders, je Person und Abstimmung einmal.
+    sched.add_job(_single_replica("event_poll_reminders", _safe_event_poll_reminders, lease_seconds=240.0), IntervalTrigger(minutes=5),
+                  id="event_poll_reminders", max_instances=1, coalesce=True)
     # Saisonende-Moment (#1639): ausgelassene Abgleiche nachholen - alle 5 Minuten, nie doppelt (Sperre und Marke je Season).
     sched.add_job(_single_replica("league_moments", _safe_league_moments, lease_seconds=300.0), IntervalTrigger(minutes=5),
                   id="league_moments", max_instances=1, coalesce=True)
