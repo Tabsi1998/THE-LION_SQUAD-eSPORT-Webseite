@@ -426,13 +426,13 @@ function GroupCard({ group, earnedOnly = false, rarity = null, pins = null, shar
               <span
                 className="tls-type-label px-1.5 py-0.5 rounded-sm border"
                 style={{ color: tierColor(highest), borderColor: tierColor(highest) + "55" }}
-                data-testid={`achievement-group-${group.code}-level`}
+                data-testid={`achievement-level-${group.code}`}
               >
                 {isNegative ? "Geheim" : highestLabel}
               </span>
             )}
             {!earnedOnly && !hasAny && nextLocked && (
-              <span className="tls-type-label px-1.5 py-0.5 rounded-sm border border-white/10 text-white/50" data-testid={`achievement-group-${group.code}-locked`}>
+              <span className="tls-type-label px-1.5 py-0.5 rounded-sm border border-white/10 text-white/50" data-testid={`achievement-locked-${group.code}`}>
                 Gesperrt
               </span>
             )}

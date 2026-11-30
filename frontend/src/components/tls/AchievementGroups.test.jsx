@@ -32,7 +32,7 @@ function renderGroups(groups) {
 test("ein gefundener Geheimer: Geheim in Violett, kein Legendär-Schein, kein Fragezeichen", () => {
   renderGroups([SNOW_KING, EHRENLOEWE]);
   const card = screen.getByTestId("achievement-group-snow_king");
-  const chip = screen.getByTestId("achievement-group-snow_king-level");
+  const chip = screen.getByTestId("achievement-level-snow_king");
   expect(chip).toHaveTextContent("Geheim");
   expect(chip).toHaveStyle({ color: "#A855F7" });
   expect(card.className).not.toContain("tls-achievement-card-legendary");
@@ -41,12 +41,12 @@ test("ein gefundener Geheimer: Geheim in Violett, kein Legendär-Schein, kein Fr
   expect(within(card).getByText("Schneekönig")).toBeInTheDocument();
   // Legendär bleibt Legendär.
   expect(screen.getByTestId("achievement-group-ehrenloewe").className).toContain("tls-achievement-card-legendary");
-  expect(screen.getByTestId("achievement-group-ehrenloewe-level")).toHaveStyle({ color: "#FF3B30" });
+  expect(screen.getByTestId("achievement-level-ehrenloewe")).toHaveStyle({ color: "#FF3B30" });
 });
 
 test("noch nicht erreicht heißt „Gesperrt“, nicht „Locked“", () => {
   renderGroups([MEMBER_CARD]);
-  expect(screen.getByTestId("achievement-group-member_card-locked")).toHaveTextContent("Gesperrt");
+  expect(screen.getByTestId("achievement-locked-member_card")).toHaveTextContent("Gesperrt");
   expect(screen.queryByText("Locked")).toBeNull();
   expect(screen.getByTestId("achievement-group-member_card")).toHaveTextContent("0/1");
 });
