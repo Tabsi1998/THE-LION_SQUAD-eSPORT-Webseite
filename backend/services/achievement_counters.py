@@ -336,12 +336,21 @@ async def _explorer(ctx):
 
 @counter("calendar_subscribed", "signal")
 async def _calendar(ctx):
-    return 1 if _signal_count(await ctx.signals(), "calendar_used") else 0
+    """Kalender im Griff: ein Kalender hat den persönlichen Abo-Link abgerufen - gemeldet vom Server beim ersten Abruf
+    (services/achievement_triggers.py) oder rückwirkend an „zuletzt abgerufen“ des Links."""
+    if _signal_count(await ctx.signals(), "calendar_used"):
+        return 1
+    return 1 if await ctx.db.calendar_feed_tokens.find_one({"user_id": ctx.user_id, "last_used_at": {"$ne": None}}, {"_id": 0, "user_id": 1}) else 0
 
 
 @counter("member_card_added", "signal", "club")
 async def _member_card(ctx):
-    return 1 if _signal_count(await ctx.signals(), "member_card_added") else 0
+    """Mitgliedskarte: die eigene, gültige Karte in App oder Website abgerufen (services/achievement_triggers.py) - oder,
+    rückwirkend, die Karte beim Einlass einer Generalversammlung gescannt."""
+    if _signal_count(await ctx.signals(), "member_card_added"):
+        return 1
+    # ``meeting_admissions`` = services/dolibarr_admission.COLLECTION; ein Konto steht dort nur nach einem Kartenscan.
+    return 1 if await ctx.db.meeting_admissions.find_one({"user_id": ctx.user_id}, {"_id": 0, "user_id": 1}) else 0
 
 
 @counter("member_documents_opened", "club")
@@ -380,9 +389,13 @@ async def _profile_sprint(ctx):
     return 1 if created and completed and timedelta(0) <= completed - created <= timedelta(minutes=10) else 0
 
 
-@counter("app_days", "signal")
+@counter("app_days", "signal", "profile")
 async def _app_days(ctx):
-    return _signal_days(await ctx.signals(), "app_open")
+    """Tage mit der LionsAPP: was der Server an Anmeldung und Start der App gezählt hat (services/achievement_triggers.py)
+    und - rückwirkend - die Tage, an denen die App ihre Sitzung erneuert oder benutzt hat."""
+    from services.achievement_triggers import app_session_days
+    days = set((await ctx.signals()).get("app_open", {}).get("days") or {})
+    return len(days | await app_session_days(ctx.db, ctx.user_id))
 
 
 @counter("onboarding_completed", "signal", "profile")
@@ -517,7 +530,8 @@ async def _newsletter(ctx):
 
 @counter("push_enabled", "profile")
 async def _push(ctx):
-    return 1 if await ctx.db.mobile_push_tokens.count_documents({"user_id": ctx.user_id}) else 0
+    """Push in der App an: ein Gerät mit eingeschaltetem Push - ein abgemeldetes (``enabled: false``) zählt nicht."""
+    return 1 if await ctx.db.mobile_push_tokens.count_documents({"user_id": ctx.user_id, "enabled": {"$ne": False}}) else 0
 
 
 @counter("account_years", "profile")

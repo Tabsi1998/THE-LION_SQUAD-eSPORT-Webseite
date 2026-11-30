@@ -39,8 +39,9 @@ def _hidden(code, name, description, how_to, icon, art, key, *, sort_order, targ
 CLUB = [
     _d("membership_tenure", "Vereinsmitglied", "club", "Bleib dem Verein treu.", "Tage als aktives Mitglied - die Zeit läuft von selbst.",
        "crown", "membership-card", "membership_days", [1, 180, 365, 730, 1095, 1825, 3650], "{n} Mitglied.", sort_order=910, unit=" Tage"),
-    _d("member_card", "Mitgliedskarte", "club", "Hol dir deine Mitgliedskarte aufs Handy.", "Karte in die Wallet oder in die LionsAPP legen.",
-       "id-card", "member-card", "member_card_added", [1], "Mitgliedskarte hinzugefügt.", sort_order=911),
+    # Eine Wallet-Anbindung gibt es nicht: gezählt wird, wenn die eigene Karte geöffnet wird (services/achievement_triggers.py).
+    _d("member_card", "Mitgliedskarte", "club", "Hol dir deine Mitgliedskarte aufs Handy.", "Öffne deine Mitgliedskarte in der LionsAPP unter „Verein → Karte“ oder auf der Website unter „Meine Mitgliedschaft“ – einmal reicht. Wurde deine Karte beim Einlass einer Generalversammlung gescannt, zählt das auch.",
+       "id-card", "member-card", "member_card_added", [1], "Mitgliedskarte geöffnet.", sort_order=911),
     _d("club_events", "Vereinsleben", "club", "Sei bei vereinsinternen Events dabei.", "Zu vereinsinternen Events anmelden und vor Ort einchecken lassen - Events nur für Mitglieder, Vereinsabende und interne Veranstaltungen. Jedes zählt einmal, abgesagte nicht.",
        "users", "club-house", "club_events_attended", [1, 5, 15, 30, 60], "{n} interne Events besucht.", sort_order=912),
     _d("volunteer", "Ehrenamt", "club", "Pack im Verein mit an.", "Von Hand vergeben: Der Vorstand entscheidet, die Redaktion trägt ein - wenn du dich ehrenamtlich im Verein einbringst. Jeder Einsatz zählt einmal.",

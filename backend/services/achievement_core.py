@@ -79,9 +79,11 @@ SIGNAL_RULES: dict[str, dict] = {
     "lost_404": {"per_day": 1},
     "logo_clicks": {"per_day": 100},
     "explorer_done": {"per_day": 1},
-    "calendar_used": {"per_day": 1},
-    "member_card_added": {"per_day": 1},
-    "app_open": {"per_day": 1, "live": True},
+    # Kalender-Abo, Mitgliedskarte und App-Tag (services/achievement_triggers.py) erkennt nur der Server selbst: am ersten
+    # Abruf des Abo-Links, am Abruf der eigenen Karte und an der Anmeldung der App. Ein Client meldet sie nicht.
+    "calendar_used": {"per_day": 1, "server": True},
+    "member_card_added": {"per_day": 1, "server": True},
+    "app_open": {"per_day": 1, "live": True, "server": True},
     "tutorial_done": {"per_day": 1},
     "advent_door": {"per_day": 24, "season": "advent_calendar", "server": True},
     "easter_egg": {"per_day": 50, "season": "easter_hunt"},
