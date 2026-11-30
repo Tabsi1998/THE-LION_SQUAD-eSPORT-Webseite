@@ -98,9 +98,9 @@ export const GENDER_OPTIONS = [
   ["diverse", "Divers"],
 ];
 
-// Erfolgsnamen („Schneekönig“/„Schneekönigin“): automatisch nach dem Geschlecht, sonst fest eine Form.
+// Erfolgsnamen („Schneekönig“/„Schneekönigin“): ohne eigene Wahl die heutige (männliche) Form - niemand wird ungefragt
+// umbenannt.
 export const ACHIEVEMENT_NAME_FORM_OPTIONS = [
-  ["auto", "Automatisch"],
   ["male", "Männliche Form"],
   ["female", "Weibliche Form"],
 ];

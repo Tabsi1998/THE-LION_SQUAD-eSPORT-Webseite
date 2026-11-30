@@ -1,6 +1,6 @@
 import { useCallback, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
-import { Eye, EyeOff, RefreshCw } from "lucide-react";
+import { Eye, EyeOff, RefreshCw, Sparkles } from "lucide-react";
 import { toast } from "sonner";
 import { api, formatRequestError } from "@/lib/api";
 import { shareAchievement } from "@/lib/shareAchievement";
@@ -48,6 +48,24 @@ export function AchievementsTab({ achData, achInsights, completeness, evaluateAc
     onAchDataChange?.((current) => (current ? { ...current, level } : current));
   }, [onAchDataChange]);
 
+  // Erfolgsnamen (Fabian): wer „weiblich“ angegeben und noch nicht gewählt hat, wird einmal gefragt. „Nein danke“ speichert
+  // die heutige Form - dann kommt die Frage nicht wieder. Danach lädt die Seite den Stand mit den neuen Namen.
+  const [savingForm, setSavingForm] = useState(false);
+  const chooseNameForm = useCallback(async (form) => {
+    if (savingForm) return;
+    setSavingForm(true);
+    try {
+      await api.patch("/users/me", { achievement_name_form: form });
+      const { data } = await api.get("/achievements/me");
+      onAchDataChange?.(() => data);
+      if (form === "female") toast.success("Deine Erfolge heißen jetzt in der weiblichen Form.");
+    } catch (err) {
+      toast.error(formatRequestError(err, "Speichern hat nicht geklappt."));
+    } finally {
+      setSavingForm(false);
+    }
+  }, [onAchDataChange, savingForm]);
+
   const publicSwitch = achData && achData.privacy_achievements_public === false;
   // Teilen (#619): je erreichter Stufe die Vergabe-Kennung; private Erfolge lassen sich nicht teilen.
   const shareIds = useMemo(() => Object.fromEntries((achData?.awards || []).filter((a) => a.award_id && !a.is_negative).map((a) => [a.code, a.award_id])), [achData]);
@@ -78,6 +96,15 @@ export function AchievementsTab({ achData, achInsights, completeness, evaluateAc
               : "Deine Erfolge sind öffentlich: Angeheftete und erreichte Stufen stehen in deinem Profil, die Verein-Kategorie sehen nur Mitglieder."}
           </span>
           <Link to="/mein-bereich/datenschutz" className="tls-btn tls-btn--quiet inline-flex min-h-11 shrink-0 items-center px-3 py-2 rounded-sm tls-type-label">Ändern</Link>
+        </div>
+      )}
+
+      {achData?.name_form_hint && (
+        <div className="flex flex-wrap items-center gap-2 tls-type-small px-4 py-2.5 border rounded-sm border-[#A855F7]/40 text-white/80 bg-[#A855F7]/5" data-testid="achievement-name-form-hint">
+          <Sparkles className="w-3.5 h-3.5 shrink-0 text-[#c084fc]" aria-hidden="true" />
+          <span className="flex-1 min-w-[12rem]">Möchtest du die weibliche Form deiner Erfolge (z. B. Schneekönigin)? Ändern kannst du das jederzeit in den Grunddaten.</span>
+          <button type="button" onClick={() => chooseNameForm("female")} disabled={savingForm} data-testid="achievement-name-form-yes" className="tls-btn tls-btn--secondary inline-flex min-h-11 shrink-0 items-center px-3 py-2 rounded-sm tls-type-label disabled:opacity-50">Ja, gerne</button>
+          <button type="button" onClick={() => chooseNameForm("male")} disabled={savingForm} data-testid="achievement-name-form-no" className="tls-btn tls-btn--quiet inline-flex min-h-11 shrink-0 items-center px-3 py-2 rounded-sm tls-type-label disabled:opacity-50">Nein danke</button>
         </div>
       )}
 

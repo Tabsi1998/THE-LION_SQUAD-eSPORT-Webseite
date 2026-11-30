@@ -128,16 +128,22 @@ def test_pruefung_verlangt_vollstaendige_und_echte_weibliche_formen():
 
 def test_welche_form_gilt():
     assert names.form_of(None) == "male"
-    assert names.form_of({"gender": "female"}) == "female", "automatisch nach dem Geschlecht"
+    # Niemand wird ungefragt umbenannt (Fabian): das Geschlecht allein ändert nichts, nur die eigene Wahl.
+    assert names.form_of({"gender": "female"}) == "male"
     assert names.form_of({"gender": "diverse"}) == "male" and names.form_of({"gender": None}) == "male"
     assert names.form_of({"gender": "female", FIELD: "male"}) == "male"
     assert names.form_of({"gender": "male", FIELD: "female"}) == "female"
-    assert names.form_of({"gender": "female", FIELD: "auto"}) == "female"
+    # Die Frage kommt nur bei „weiblich“ ohne eigene Wahl.
+    assert names.asks_for_form({"gender": "female"}) is True
+    assert names.asks_for_form({"gender": "female", FIELD: "male"}) is False and names.asks_for_form({"gender": "female", FIELD: "female"}) is False
+    assert names.asks_for_form({"gender": "male"}) is False and names.asks_for_form(None) is False
     assert names.name_for({"name": "Schneekönig I", "name_f": "Schneekönigin I"}, "female") == "Schneekönigin I"
     assert names.name_for({"name": "Siegesserie I"}, "female") == "Siegesserie I", "ohne weibliche Form der heutige Name"
 
 
 async def queen(flow, **fields) -> dict:
+    """Eine Person, die die weibliche Form gewählt hat - und Schneekönigin ist."""
+    fields = {FIELD: "female", **fields}
     user = await flow.add_user(name="Flockenfee")
     await flow.db.users.update_one({"id": user["id"]}, {"$set": {"gender": "female", "privacy_public_profile": True, "privacy_achievements_public": True, **fields}})
     await badges.award_achievement(user["id"], "snow_king_1")
@@ -191,19 +197,36 @@ async def test_laufband_teilen_und_benachrichtigung_in_der_form_der_person(flow)
 
 
 @pytest.mark.asyncio
-async def test_einstellung_am_konto_ueberstimmt_das_geschlecht(flow):
-    me = await queen(flow)
+async def test_ohne_eigene_wahl_der_heutige_name_und_einmal_die_frage(flow):
+    me = await queen(flow, **{FIELD: None})
+    await flow.db.users.update_one({"id": me["id"]}, {"$unset": {FIELD: ""}})
+    flow.act_as(me)
+    mine = (await flow.get("/api/achievements/me")).json()
+    assert names_in(mine["groups"], "snow_king") == ("Schneekönig", ["Schneekönig I"]), "niemand wird ungefragt umbenannt"
+    assert mine["name_form_hint"] is True
+    # Fremde erfahren weder die Frage noch das Geschlecht.
+    other = await flow.add_user(name="Besucher")
+    flow.act_as(other)
+    for url in (f"/api/achievements/user/{me['id']}", f"/api/users/public/{me['username']}", "/api/achievements/overview"):
+        text = (await flow.get(url)).text
+        assert "name_form_hint" not in text and '"gender"' not in text and FIELD not in text, url
+    assert (await flow.get("/api/achievements/me")).json()["name_form_hint"] is False, "Besucher ohne Geschlecht: keine Frage"
+    # „Nein danke“ merkt die Wahl: keine Frage mehr, weiter der heutige Name.
     flow.act_as(me)
     res = await flow.patch("/api/users/me", json={FIELD: "male"})
     assert res.status_code == 200 and res.json()[FIELD] == "male", "die eigene Antwort zeigt die Einstellung"
-    flow.act_as({**me, FIELD: "male"})
     mine = (await flow.get("/api/achievements/me")).json()
-    assert names_in(mine["groups"], "snow_king") == ("Schneekönig", ["Schneekönig I"])
-    assert (await flow.patch("/api/users/me", json={FIELD: "irgendwas"})).status_code == 422
+    assert mine["name_form_hint"] is False and names_in(mine["groups"], "snow_king")[0] == "Schneekönig"
+    # „Ja“: ab jetzt die weibliche Form.
+    assert (await flow.patch("/api/users/me", json={FIELD: "female"})).status_code == 200
+    mine = (await flow.get("/api/achievements/me")).json()
+    assert mine["name_form_hint"] is False and names_in(mine["groups"], "snow_king") == ("Schneekönigin", ["Schneekönigin I"])
+    for wrong in ("auto", "irgendwas"):
+        assert (await flow.patch("/api/users/me", json={FIELD: wrong})).status_code == 422
     # Ein Mann mit weiblicher Form - die Einstellung gilt, nicht das Geschlecht.
-    other = await flow.add_user(name="Kumpel")
-    await flow.db.users.update_one({"id": other["id"]}, {"$set": {"gender": "male", FIELD: "female"}})
-    assert await names.form_for(flow.db, other["id"]) == "female"
+    kumpel = await flow.add_user(name="Kumpel")
+    await flow.db.users.update_one({"id": kumpel["id"]}, {"$set": {"gender": "male", FIELD: "female"}})
+    assert await names.form_for(flow.db, kumpel["id"]) == "female"
 
 
 def test_die_einstellung_faellt_beim_loeschen_des_kontos_weg():

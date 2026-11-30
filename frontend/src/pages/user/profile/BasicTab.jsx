@@ -40,10 +40,10 @@ export function BasicTab({ form, set, setNow = set, errors = {} }) {
         </Field>
       </Row>
       <Field label="Erfolgsnamen">
-        <select value={form.achievement_name_form || "auto"} onChange={(e) => setNow("achievement_name_form", e.target.value)} data-testid="profile-achievement-name-form" className={selectClass}>
+        <select value={form.achievement_name_form || "male"} onChange={(e) => setNow("achievement_name_form", e.target.value)} data-testid="profile-achievement-name-form" className={selectClass}>
           {ACHIEVEMENT_NAME_FORM_OPTIONS.map(([value, label]) => <option key={value} value={value}>{label}</option>)}
         </select>
-        <p className="tls-type-small text-white/45 mt-1.5">So heißen deine Erfolge, etwa „Schneekönig“ oder „Schneekönigin“. Automatisch richtet sich nach dem Geschlecht oben. Andere sehen nur den Namen, nicht diese Einstellung.</p>
+        <p className="tls-type-small text-white/45 mt-1.5">So heißen deine Erfolge, etwa „Schneekönig“ oder „Schneekönigin“. Andere sehen nur den Namen, nicht diese Einstellung.</p>
       </Field>
       <Row>
         <Field label="Land">

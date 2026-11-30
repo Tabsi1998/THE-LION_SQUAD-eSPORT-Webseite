@@ -4,7 +4,7 @@ import { MemoryRouter } from "react-router-dom";
 // Reiter „Achievements“ (#619): Kopf mit Level und Titel, „Als Nächstes“ mit Link, Angeheftete mit Lösen,
 // Vitrinen je Kategorie als Filter, Status- und Material-Filter, Anheften an der Stufe (bis sechs).
 
-const apiMock = { get: vi.fn(), put: vi.fn(), post: vi.fn() };
+const apiMock = { get: vi.fn(), put: vi.fn(), post: vi.fn(), patch: vi.fn() };
 const toastMock = { success: vi.fn(), error: vi.fn() };
 vi.mock("@/lib/api", () => ({ api: apiMock, formatRequestError: (e, f) => f, resolveMediaUrl: (v) => v || "" }));
 vi.mock("sonner", () => ({ toast: toastMock }));
@@ -68,6 +68,8 @@ function renderTab(overrides = {}, props = {}) {
 beforeEach(() => {
   apiMock.put.mockReset();
   apiMock.post.mockReset();
+  apiMock.patch.mockReset();
+  apiMock.get.mockReset();
   toastMock.error.mockReset();
   toastMock.success.mockReset();
 });
@@ -190,6 +192,32 @@ describe("AchievementsTab (#619)", () => {
   it("weist auf private Erfolge hin", () => {
     renderTab({ privacy_achievements_public: false });
     expect(screen.getByTestId("achievement-visibility-note")).toHaveTextContent("privat");
+  });
+});
+
+describe("AchievementsTab – Erfolgsnamen (Frage nach der weiblichen Form)", () => {
+  it("fragt nur, wenn der Server die Frage schickt", () => {
+    renderTab();
+    expect(screen.queryByTestId("achievement-name-form-hint")).toBeNull();
+  });
+
+  it("„Ja, gerne“ speichert die weibliche Form und lädt die Erfolge mit den neuen Namen", async () => {
+    apiMock.patch.mockResolvedValueOnce({ data: {} });
+    apiMock.get.mockImplementation(async (url) => ({ data: url === "/achievements/me" ? { ...DATA, name_form_hint: false } : {} }));
+    const { onAchDataChange } = renderTab({ name_form_hint: true });
+    expect(screen.getByTestId("achievement-name-form-hint")).toHaveTextContent("Möchtest du die weibliche Form deiner Erfolge (z. B. Schneekönigin)?");
+    fireEvent.click(screen.getByTestId("achievement-name-form-yes"));
+    await waitFor(() => expect(apiMock.patch).toHaveBeenCalledWith("/users/me", { achievement_name_form: "female" }));
+    await waitFor(() => expect(onAchDataChange).toHaveBeenCalled());
+    expect(onAchDataChange.mock.calls.at(-1)[0]({}).name_form_hint).toBe(false);
+  });
+
+  it("„Nein danke“ merkt die Wahl (heutige Form)", async () => {
+    apiMock.patch.mockResolvedValueOnce({ data: {} });
+    apiMock.get.mockImplementation(async (url) => ({ data: url === "/achievements/me" ? { ...DATA, name_form_hint: false } : {} }));
+    renderTab({ name_form_hint: true });
+    fireEvent.click(screen.getByTestId("achievement-name-form-no"));
+    await waitFor(() => expect(apiMock.patch).toHaveBeenCalledWith("/users/me", { achievement_name_form: "male" }));
   });
 });
 

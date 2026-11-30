@@ -62,10 +62,10 @@ def _parse_when(value) -> datetime | None:
 
 
 def _user_projection() -> dict:
-    # Geschlecht und Namensform nur für den Erfolgsnamen der Person (services/achievement_names.py) - nach außen geht
-    # davon nichts, ``_public_user`` nimmt nur Name und Bild.
+    # Die Namensform nur für den Erfolgsnamen der Person (services/achievement_names.py) - nach außen geht davon nichts,
+    # ``_public_user`` nimmt nur Name und Bild.
     return {"_id": 0, "id": 1, "username": 1, "display_name": 1, "avatar_url": 1, "privacy_public_profile": 1,
-            "privacy_achievements_public": 1, "gender": 1, "achievement_name_form": 1}
+            "privacy_achievements_public": 1, "achievement_name_form": 1}
 
 
 def listed_accounts_query(user_ids) -> dict:

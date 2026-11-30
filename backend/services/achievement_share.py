@@ -44,7 +44,7 @@ async def share_payload(db, award_id: str) -> dict | None:
     group = await db.achievement_groups.find_one({"code": tier.get("group_code")}, {"_id": 0}) if tier else None
     user = await db.users.find_one({"id": award.get("user_id")}, {"_id": 0, "id": 1, "username": 1, "display_name": 1, "avatar_url": 1,
                                                                    "privacy_public_profile": 1, "privacy_achievements_public": 1, "is_active": 1, "is_banned": 1,
-                                                                   "gender": 1, "achievement_name_form": 1})
+                                                                   "achievement_name_form": 1})
     if not tier or not shareable(group, user):
         return None
     branding = await db.settings.find_one({"id": "branding"}, {"_id": 0, "club_name": 1}) or {}
