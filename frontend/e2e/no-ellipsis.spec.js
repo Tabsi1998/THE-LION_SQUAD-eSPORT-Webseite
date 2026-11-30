@@ -141,8 +141,9 @@ async function open(page, item) {
   await page.unrouteAll({ behavior: "ignoreErrors" });
   await mockLongApi(page, { user: item.user });
   await page.goto(item.path);
-  if (item.ready) await expect(page.getByTestId(item.ready).first()).toBeVisible({ timeout: 15_000 });
-  else await expect(page.locator("h1").first()).toBeVisible({ timeout: 15_000 });
+  // 30 s: beim ersten Aufruf übersetzt der Entwicklungsserver die Seite erst (kalter Start mit zwei Workern).
+  if (item.ready) await expect(page.getByTestId(item.ready).first()).toBeVisible({ timeout: 30_000 });
+  else await expect(page.locator("h1").first()).toBeVisible({ timeout: 30_000 });
   if (item.prepare) await item.prepare(page);
   await page.evaluate(() => document.fonts?.ready);
 }
