@@ -1,5 +1,5 @@
 """Phase 9: PrizePickup admin + user routes."""
-from datetime import datetime, timedelta, timezone
+from datetime import timedelta, timezone
 from urllib.parse import urlencode
 
 from fastapi import APIRouter, Depends, HTTPException
@@ -12,6 +12,7 @@ from models import now_utc, new_id
 from services.prize_service import mark_ready, mark_picked_up, revert_picked_up
 from services.visibility import user_can_see
 from services.usernames import profile_path
+from services.date_text import as_utc
 
 router = APIRouter(prefix="/api/prizes", tags=["prizes"])
 
@@ -35,13 +36,11 @@ def _deadline_value(value: str | None) -> str | None:
     """Eine von Hand gesetzte Abholfrist (#2112) als UTC-Zeitpunkt - so vergleicht sie der Ablauf-Job als Text richtig."""
     if value in (None, ""):
         return None
-    try:
-        parsed = datetime.fromisoformat(str(value).strip())
-    except ValueError:
+    # Ohne Zone gilt die Wiener Uhr (#1568) - so trägt die Verwaltung die Frist ein.
+    parsed = as_utc(str(value).strip())
+    if parsed is None:
         raise HTTPException(status_code=400, detail="Die Abholfrist ist kein gültiges Datum.")
-    if parsed.tzinfo is None:
-        parsed = parsed.replace(tzinfo=timezone.utc)
-    return parsed.astimezone(timezone.utc).isoformat()
+    return parsed.isoformat()
 
 
 def _default_deadline(pickup: dict) -> dict:
@@ -54,12 +53,7 @@ def _default_deadline(pickup: dict) -> dict:
         return {"pickup_deadline": None, "pickup_deadline_custom": False}
     if status != "ready":
         raise HTTPException(status_code=409, detail="Die Frist lässt sich nur bei offenen oder bereiten Gewinnen zurücksetzen.")
-    try:
-        start = datetime.fromisoformat(str(pickup.get("ready_at")))
-        if start.tzinfo is None:
-            start = start.replace(tzinfo=timezone.utc)
-    except (TypeError, ValueError):
-        start = now_utc()
+    start = as_utc(pickup.get("ready_at")) or now_utc()
     deadline = (start + timedelta(days=DEFAULT_PICKUP_WINDOW_DAYS)).astimezone(timezone.utc).isoformat()
     return {"pickup_deadline": deadline, "pickup_deadline_custom": False}
 

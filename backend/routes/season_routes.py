@@ -6,7 +6,6 @@ from fastapi import APIRouter, HTTPException, Depends
 from fastapi.responses import RedirectResponse
 from pydantic import BaseModel
 from typing import Optional, List, Literal
-from datetime import datetime
 
 from database import get_db
 from auth import require_admin
@@ -15,7 +14,8 @@ from services.competition_read import load_competition_read_model, observe_struc
 from services.competition_standings import standings_for_structure
 from services.private_fields import private_projection
 from services.league_scope import NOT_LEAGUE, league_tournament_ids
-from models import REGISTRATION_LIMIT, GROUP_LIMIT, now_utc, new_id
+from models import ClubDateTime, REGISTRATION_LIMIT, GROUP_LIMIT, now_utc, new_id
+from services.date_text import to_utc_iso
 
 season_router = APIRouter(prefix="/api/seasons", tags=["seasons"])
 
@@ -30,8 +30,8 @@ class SeasonCreate(BaseModel):
     points_per_position: List[int] = [25, 18, 15, 12, 10, 8, 6, 4, 2, 1]
     drop_worst: int = 0  # Streichresultate
     bonus_points: dict = {}
-    start_date: Optional[datetime] = None
-    end_date: Optional[datetime] = None
+    start_date: Optional[ClubDateTime] = None
+    end_date: Optional[ClubDateTime] = None
     banner_url: Optional[str] = None
 
 
@@ -45,8 +45,8 @@ class SeasonUpdate(BaseModel):
     f1_challenge_ids: Optional[List[str]] = None
     points_per_position: Optional[List[int]] = None
     drop_worst: Optional[int] = None
-    start_date: Optional[datetime] = None
-    end_date: Optional[datetime] = None
+    start_date: Optional[ClubDateTime] = None
+    end_date: Optional[ClubDateTime] = None
     banner_url: Optional[str] = None
 
 
@@ -92,7 +92,7 @@ async def create_season(body: SeasonCreate, me: dict = Depends(require_admin()))
     doc["slug"] = await unique_slug(db.seasons, doc.get("slug") or doc.get("name"), fallback="season")
     for k in ["start_date", "end_date"]:
         if doc.get(k):
-            doc[k] = doc[k].isoformat()
+            doc[k] = to_utc_iso(doc[k])
     doc["id"] = new_id()
     doc["status"] = "draft"
     doc["created_at"] = now_utc().isoformat()
@@ -129,7 +129,7 @@ async def update_season(sid: str, body: SeasonUpdate, me: dict = Depends(require
         apply_slug_history(current, updates)
     for k in ["start_date", "end_date"]:
         if k in updates:
-            updates[k] = updates[k].isoformat() if updates[k] else None
+            updates[k] = to_utc_iso(updates[k])
     updates["updated_at"] = now_utc().isoformat()
     await db.seasons.update_one({"id": current["id"]}, {"$set": updates})
     if new_status:

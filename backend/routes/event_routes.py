@@ -28,7 +28,7 @@ from services.permissions import areas_for, can_use_area, needs_mfa, user_has_ar
 from services.permissions import is_confirmed_tournament_lead
 from models import (REGISTRATION_LIMIT, GROUP_LIMIT, EventCreate, EventUpdate, EventPlayAlongCreate, EventRegistrationCreate, EventRegistrationSelfUpdate,
                     EventRegistrationUpdate, now_utc, new_id)
-from services.date_text import as_utc
+from services.date_text import to_utc_iso, as_utc
 
 router = APIRouter(prefix="/api/events", tags=["events"])
 admin_router = APIRouter(prefix="/api/admin/events", tags=["events"])
@@ -1259,8 +1259,8 @@ async def create_event(body: EventCreate, me: dict = Depends(require_admin())):
     if not doc.get("status"):
         doc["status"] = "draft"
     for k in ("start_date", "end_date", "door_time", "registration_opens_at", "registration_closes_at"):
-        if doc.get(k) and hasattr(doc[k], "isoformat"):
-            doc[k] = doc[k].isoformat()
+        if doc.get(k):
+            doc[k] = to_utc_iso(doc[k])
     _apply_site_times(doc, body.model_dump(exclude_unset=True), None)
     minimum = event_minimum.normalize(doc.pop("min_registrations", None))
     if minimum:
@@ -1330,8 +1330,8 @@ async def update_event(event_id: str, body: EventUpdate, me: dict = Depends(requ
         updates["slug"] = await unique_slug(db.events, slug_source, current_id=event_id, fallback="event")
         apply_slug_history(existing, updates)
     for k in ("start_date", "end_date", "door_time", "registration_opens_at", "registration_closes_at"):
-        if updates.get(k) and hasattr(updates[k], "isoformat"):
-            updates[k] = updates[k].isoformat()
+        if updates.get(k):
+            updates[k] = to_utc_iso(updates[k])
     _apply_site_times(updates, raw, existing)
     updates["updated_at"] = now_utc().isoformat()
     # Absagen (#2118): der Wechsel auf „abgesagt“ ist ein eigener, bedingter Schritt - von zwei gleichzeitigen Absagen

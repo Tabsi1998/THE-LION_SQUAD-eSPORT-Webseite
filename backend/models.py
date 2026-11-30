@@ -1,12 +1,14 @@
 """Pydantic v2 models for THE LION SQUAD eSports."""
 from pydantic import BaseModel, Field, EmailStr, ConfigDict, PrivateAttr, field_validator, model_serializer, model_validator
-from typing import Optional, List, Literal, Any, Dict
+from pydantic import AfterValidator
+from typing import Annotated, Optional, List, Literal, Any, Dict
 from datetime import datetime, timezone
 import re
 import unicodedata
 import uuid
 
 from match_rules import RESULT_MAX_SCORE, RESULT_MAX_TIME_MS
+from services.date_text import from_input
 # Der Passwortvertrag (#1033) steht in services/password_policy.py.
 from services.password_policy import NewPassword
 from services.usernames import username_problem
@@ -20,6 +22,16 @@ def now_utc():
 
 def new_id():
     return str(uuid.uuid4())
+
+
+def _club_moment(value: datetime) -> datetime:
+    """Ein Zeitpunkt aus der Anfrage, immer mit Zone in UTC (#1568): ohne Zone gilt die Wiener Uhr - wie im Web
+    (``fromViennaInput``) und beim Lesen (``date_text.as_utc``). Mit Zone bleibt der Zeitpunkt, wie er kam."""
+    return from_input(value)
+
+
+# Ein Datum mit Uhrzeit aus einer Anfrage (#1568) - statt ``datetime`` in allen Eingabe-Modellen.
+ClubDateTime = Annotated[datetime, AfterValidator(_club_moment)]
 
 
 # ---------- Users ----------
@@ -792,9 +804,9 @@ class EventSitePlan(BaseModel):
     city: Optional[str] = Field(default=None, max_length=120)
     country: Optional[str] = Field(default=None, max_length=120)
     note: Optional[str] = Field(default=None, max_length=300)
-    start_date: Optional[datetime] = None
-    end_date: Optional[datetime] = None
-    door_time: Optional[datetime] = None
+    start_date: Optional[ClubDateTime] = None
+    end_date: Optional[ClubDateTime] = None
+    door_time: Optional[ClubDateTime] = None
 
 
 class EventLocation(BaseModel):
@@ -806,9 +818,9 @@ class EventLocation(BaseModel):
     postal_code: Optional[str] = Field(default=None, max_length=20)
     city: Optional[str] = Field(default=None, max_length=120)
     country: Optional[str] = Field(default=None, max_length=120)
-    start_date: Optional[datetime] = None
-    end_date: Optional[datetime] = None
-    door_time: Optional[datetime] = None
+    start_date: Optional[ClubDateTime] = None
+    end_date: Optional[ClubDateTime] = None
+    door_time: Optional[ClubDateTime] = None
     max_participants: Optional[int] = Field(default=None, ge=0)
     note: Optional[str] = Field(default=None, max_length=500)
     # Pläne A/B/C (#2636); leer = fixer Standort. Zwei bis fünf - die Grenze prüft services/event_sites mit eigenem Satz.
@@ -847,7 +859,7 @@ class EventMinimum(BaseModel):
     Geprüft in services/event_minimum; nie automatisch abgesagt."""
     model_config = ConfigDict(extra="forbid")
     count: int = Field(ge=1, le=10000)
-    deadline: datetime
+    deadline: ClubDateTime
     # Begleitpersonen zählen mit (Vorgabe) - sonst nur die Anmeldungen selbst.
     count_companions: bool = True
     # Die Event-Seite zeigt „Findet ab 8 Anmeldungen statt – noch 3 bis …“ (Vorgabe); aus: nur die Verwaltung sieht den Stand.
@@ -868,11 +880,11 @@ class EventCreate(BaseModel):
     discord_skip: bool = False
     # Link-Vorschau beim Teilen (#347): Titel, Datum und Bild zeigen, obwohl nicht öffentlich.
     share_preview: bool = False
-    start_date: Optional[datetime] = None
-    end_date: Optional[datetime] = None
-    door_time: Optional[datetime] = None
-    registration_opens_at: Optional[datetime] = None
-    registration_closes_at: Optional[datetime] = None
+    start_date: Optional[ClubDateTime] = None
+    end_date: Optional[ClubDateTime] = None
+    door_time: Optional[ClubDateTime] = None
+    registration_opens_at: Optional[ClubDateTime] = None
+    registration_closes_at: Optional[ClubDateTime] = None
     has_registration: bool = False
     registration_url: Optional[str] = None
     allow_companions: bool = False
@@ -928,11 +940,11 @@ class EventUpdate(BaseModel):
     visibility: Optional[EventVisibility] = None
     discord_skip: Optional[bool] = None
     share_preview: Optional[bool] = None
-    start_date: Optional[datetime] = None
-    end_date: Optional[datetime] = None
-    door_time: Optional[datetime] = None
-    registration_opens_at: Optional[datetime] = None
-    registration_closes_at: Optional[datetime] = None
+    start_date: Optional[ClubDateTime] = None
+    end_date: Optional[ClubDateTime] = None
+    door_time: Optional[ClubDateTime] = None
+    registration_opens_at: Optional[ClubDateTime] = None
+    registration_closes_at: Optional[ClubDateTime] = None
     has_registration: Optional[bool] = None
     registration_url: Optional[str] = None
     allow_companions: Optional[bool] = None
@@ -1143,12 +1155,12 @@ class TournamentCreate(BaseModel):
     requires_event_registration: bool = False
     # Anmeldung über Discord (#885): Vorgabe an.
     discord_registration: bool = True
-    registration_open_from: Optional[datetime] = None
-    registration_open_until: Optional[datetime] = None
-    check_in_from: Optional[datetime] = None
-    check_in_until: Optional[datetime] = None
-    start_date: Optional[datetime] = None
-    end_date: Optional[datetime] = None
+    registration_open_from: Optional[ClubDateTime] = None
+    registration_open_until: Optional[ClubDateTime] = None
+    check_in_from: Optional[ClubDateTime] = None
+    check_in_until: Optional[ClubDateTime] = None
+    start_date: Optional[ClubDateTime] = None
+    end_date: Optional[ClubDateTime] = None
     is_public: bool = True
     is_invite_only: bool = False
     rules: Optional[str] = None
@@ -1257,12 +1269,12 @@ class TournamentUpdate(BaseModel):
     requires_event_registration: Optional[bool] = None
     discord_registration: Optional[bool] = None
     is_invite_only: Optional[bool] = None
-    registration_open_from: Optional[datetime] = None
-    registration_open_until: Optional[datetime] = None
-    check_in_from: Optional[datetime] = None
-    check_in_until: Optional[datetime] = None
-    start_date: Optional[datetime] = None
-    end_date: Optional[datetime] = None
+    registration_open_from: Optional[ClubDateTime] = None
+    registration_open_until: Optional[ClubDateTime] = None
+    check_in_from: Optional[ClubDateTime] = None
+    check_in_until: Optional[ClubDateTime] = None
+    start_date: Optional[ClubDateTime] = None
+    end_date: Optional[ClubDateTime] = None
     is_public: Optional[bool] = None
     rules: Optional[str] = None
     prize_pool: Optional[str] = None
@@ -1529,13 +1541,13 @@ ScheduleProposalAction = Literal["accept", "decline", "counter", "withdraw"]
 
 
 class MatchScheduleProposalCreate(BaseModel):
-    scheduled_at: datetime
+    scheduled_at: ClubDateTime
     note: Optional[str] = Field(default=None, max_length=500)
 
 
 class MatchScheduleProposalDecision(BaseModel):
     action: ScheduleProposalAction
-    scheduled_at: Optional[datetime] = None
+    scheduled_at: Optional[ClubDateTime] = None
     note: Optional[str] = Field(default=None, max_length=500)
 
 
@@ -1545,7 +1557,7 @@ SCHEDULE_PROPOSAL_MAX_TIMES = 3
 
 class MatchScheduleProposalGroupCreate(BaseModel):
     """Bis zu drei Termine mit einer gemeinsamen Notiz - die Gegenseite nimmt einen davon an (#2325)."""
-    scheduled_ats: list[datetime] = Field(min_length=1, max_length=SCHEDULE_PROPOSAL_MAX_TIMES)
+    scheduled_ats: list[ClubDateTime] = Field(min_length=1, max_length=SCHEDULE_PROPOSAL_MAX_TIMES)
     note: Optional[str] = Field(default=None, max_length=500)
 
 
@@ -1556,7 +1568,7 @@ ScheduleProposalGroupAction = Literal["decline", "counter", "withdraw"]
 
 class MatchScheduleProposalGroupDecision(BaseModel):
     action: ScheduleProposalGroupAction
-    scheduled_ats: list[datetime] = Field(default_factory=list, max_length=SCHEDULE_PROPOSAL_MAX_TIMES)
+    scheduled_ats: list[ClubDateTime] = Field(default_factory=list, max_length=SCHEDULE_PROPOSAL_MAX_TIMES)
     note: Optional[str] = Field(default=None, max_length=500)
 
 
@@ -1572,7 +1584,7 @@ class MatchUpdate(BaseModel):
     score_a: Optional[int] = None
     score_b: Optional[int] = None
     winner_id: Optional[str] = None
-    scheduled_at: Optional[datetime] = None
+    scheduled_at: Optional[ClubDateTime] = None
     station_id: Optional[str] = None
     admin_note: Optional[str] = None
     map: Optional[str] = None
@@ -1586,7 +1598,7 @@ class MatchUpdate(BaseModel):
 
 class MatchV2Update(BaseModel):
     status: Optional[MatchStatus] = None
-    scheduled_at: Optional[datetime] = None
+    scheduled_at: Optional[ClubDateTime] = None
     station_id: Optional[str] = None
     admin_note: Optional[str] = None
     map: Optional[str] = None
@@ -1672,10 +1684,10 @@ class F1ChallengeCreate(BaseModel):
     allow_club_reference_times: bool = True
     show_club_reference_times: bool = True
     online_registration_enabled: bool = False
-    registration_open_from: Optional[datetime] = None
-    registration_open_until: Optional[datetime] = None
-    start_date: Optional[datetime] = None
-    end_date: Optional[datetime] = None
+    registration_open_from: Optional[ClubDateTime] = None
+    registration_open_until: Optional[ClubDateTime] = None
+    start_date: Optional[ClubDateTime] = None
+    end_date: Optional[ClubDateTime] = None
     is_championship: bool = False
     points_per_position: List[int] = [25, 18, 15, 12, 10, 8, 6, 4, 2, 1]
     prize_places: Optional[List[dict]] = None
@@ -1716,10 +1728,10 @@ class F1ChallengeUpdate(BaseModel):
     allow_club_reference_times: Optional[bool] = None
     show_club_reference_times: Optional[bool] = None
     online_registration_enabled: Optional[bool] = None
-    registration_open_from: Optional[datetime] = None
-    registration_open_until: Optional[datetime] = None
-    start_date: Optional[datetime] = None
-    end_date: Optional[datetime] = None
+    registration_open_from: Optional[ClubDateTime] = None
+    registration_open_until: Optional[ClubDateTime] = None
+    start_date: Optional[ClubDateTime] = None
+    end_date: Optional[ClubDateTime] = None
     is_championship: Optional[bool] = None
     points_per_position: Optional[List[int]] = None
     prize_places: Optional[List[dict]] = None
@@ -1857,7 +1869,7 @@ class NewsCreate(BaseModel):
     visibility: NewsVisibility = "public"
     channels: List[NewsChannel] = Field(default_factory=lambda: ["web", "app"], min_length=1, max_length=2)
     published: bool = True
-    published_at: Optional[datetime] = None
+    published_at: Optional[ClubDateTime] = None
     # „Jetzt veröffentlichen“ (#2122): den Zeitpunkt setzt der Server, nicht die Uhr des Browsers.
     publish_now: Optional[bool] = None
     # „Ohne Discord veröffentlichen“ (#303)
@@ -1885,7 +1897,7 @@ class NewsUpdate(BaseModel):
     visibility: Optional[NewsVisibility] = None
     channels: Optional[List[NewsChannel]] = Field(default=None, min_length=1, max_length=2)
     published: Optional[bool] = None
-    published_at: Optional[datetime] = None
+    published_at: Optional[ClubDateTime] = None
     publish_now: Optional[bool] = None
     discord_skip: Optional[bool] = None
     share_preview: Optional[bool] = None
@@ -2460,9 +2472,9 @@ class ReferenceRoundCreate(BaseModel):
     code: Optional[str] = Field(default=None, max_length=20)  # Kürzel, etwa „R3“ oder „ST5“
     title: Optional[str] = Field(default=None, max_length=160)
     venue: Optional[str] = Field(default=None, max_length=160)  # Strecke oder Ort
-    starts_at: Optional[datetime] = None
+    starts_at: Optional[ClubDateTime] = None
     status: ReferenceRoundStatus = "planned"
-    original_starts_at: Optional[datetime] = None  # bei „verschoben“: der ursprüngliche Termin
+    original_starts_at: Optional[ClubDateTime] = None  # bei „verschoben“: der ursprüngliche Termin
     kind: ReferenceRoundKind = "regular"
     counts: bool = True  # zählt zur Wertung
     opponent: Optional[str] = Field(default=None, max_length=120)  # Team-Liga
@@ -2495,9 +2507,9 @@ class ReferenceRoundUpdate(BaseModel):
     code: Optional[str] = Field(default=None, max_length=20)
     title: Optional[str] = Field(default=None, max_length=160)
     venue: Optional[str] = Field(default=None, max_length=160)
-    starts_at: Optional[datetime] = None
+    starts_at: Optional[ClubDateTime] = None
     status: Optional[ReferenceRoundStatus] = None
-    original_starts_at: Optional[datetime] = None
+    original_starts_at: Optional[ClubDateTime] = None
     kind: Optional[ReferenceRoundKind] = None
     counts: Optional[bool] = None
     opponent: Optional[str] = Field(default=None, max_length=120)
@@ -2704,7 +2716,7 @@ class GalleryAlbumCreate(BaseModel):
     event_id: Optional[str] = None
     tournament_id: Optional[str] = None
     visibility: GalleryVisibility = "public"
-    taken_at: Optional[datetime] = None
+    taken_at: Optional[ClubDateTime] = None
     published: bool = True
     order_index: int = 0
 
@@ -2717,7 +2729,7 @@ class GalleryAlbumUpdate(BaseModel):
     event_id: Optional[str] = None
     tournament_id: Optional[str] = None
     visibility: Optional[GalleryVisibility] = None
-    taken_at: Optional[datetime] = None
+    taken_at: Optional[ClubDateTime] = None
     published: Optional[bool] = None
     order_index: Optional[int] = None
 
@@ -2913,7 +2925,7 @@ class LeagueSeasonFields(LeagueLookFields):
     prizes: Optional[List[LeaguePrize]] = Field(default=None, max_length=20)
     name: Optional[str] = Field(default=None, max_length=80)
     slug: Optional[str] = Field(default=None, max_length=80)
-    start_date: Optional[datetime] = None
+    start_date: Optional[ClubDateTime] = None
     weeks_total: Optional[int] = Field(default=None, ge=1, le=52)
     blocked_periods: Optional[List[LeagueBlockedPeriod]] = Field(default=None, max_length=20)
     matchday_days: Optional[int] = Field(default=None, ge=1, le=31)
@@ -2934,8 +2946,8 @@ class LeagueSeasonFields(LeagueLookFields):
     lineup_mode: Optional[Literal["series", "per_map"]] = None
     lineup_min_players: Optional[int] = Field(default=None, ge=1, le=20)
     # Selbstanmeldung (#2205, docs/LIGA.md Abschnitt 12): ohne Fenster gibt es sie nicht.
-    application_opens_at: Optional[datetime] = None
-    application_closes_at: Optional[datetime] = None
+    application_opens_at: Optional[ClubDateTime] = None
+    application_closes_at: Optional[ClubDateTime] = None
     application_slots: Optional[int] = Field(default=None, ge=1, le=500)
     application_waitlist: Optional[bool] = None
     application_waitlist_limit: Optional[int] = Field(default=None, ge=1, le=500)
@@ -2988,7 +3000,7 @@ class LeagueSeasonFields(LeagueLookFields):
 
 class LeagueSeasonCreate(LeagueSeasonFields):
     number: Optional[int] = Field(default=None, ge=1, le=999)
-    start_date: datetime
+    start_date: ClubDateTime
 
 
 class LeagueSeasonUpdate(LeagueSeasonFields):
@@ -3054,7 +3066,7 @@ class LeagueDivisionUpdate(BaseModel):
 class LeagueSuccessorCreate(BaseModel):
     """Neue Season aus der Vorgänger-Season (F.2, #1627): Zeitraum neu, alles andere als Entwurf übernommen."""
     model_config = ConfigDict(extra="forbid")
-    start_date: datetime
+    start_date: ClubDateTime
     name: Optional[str] = Field(default=None, max_length=80)
     confirm: bool = False
     # Startrechte der neuen Season (#1627, F.2a): fehlt das Feld, gilt die Einstellung des Vorgängers. Geprüft in

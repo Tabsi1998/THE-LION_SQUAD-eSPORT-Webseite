@@ -1,7 +1,7 @@
 """Match/Score/Dispute routes."""
 import logging
 import re
-from datetime import datetime, timedelta, timezone
+from datetime import datetime, timedelta
 
 from pymongo import ReturnDocument
 from fastapi import APIRouter, HTTPException, Depends, Request
@@ -103,6 +103,7 @@ from services.match_lead import entry_info
 from services.result_hold import ensure_no_hold, hold_result, undo_result
 from services.match_proofs import claim_proof, visible_proofs
 from services.schedule_proposal_time import refuse_expired_proposal, refuse_past_proposal
+from services.date_text import to_utc_iso, from_input, as_utc
 
 router = APIRouter(prefix="/api/matches", tags=["matches"])
 logger = logging.getLogger("tls.match")
@@ -494,11 +495,8 @@ async def _rewrite_matchday_schedule(db, tournament_id: str | None) -> None:
 
 
 def _moment(value) -> datetime | None:
-    try:
-        moment = datetime.fromisoformat(str(value).replace("Z", "+00:00")) if value else None
-    except ValueError:
-        return None
-    return moment if not moment or moment.tzinfo else moment.replace(tzinfo=timezone.utc)
+    """Ein gespeicherter Zeitpunkt in UTC - ohne Zone gilt die Wiener Uhr (#1568, ``date_text.as_utc``)."""
+    return as_utc(value)
 
 
 def _is_future(value) -> bool:
@@ -548,7 +546,7 @@ def _proposal_time_problems(tournament: dict | None, match: dict, moments: list[
     problems: list[dict] = []
     seen: list[datetime] = []
     for index, raw in enumerate(moments):
-        moment = raw if raw.tzinfo else raw.replace(tzinfo=timezone.utc)
+        moment = from_input(raw)
         try:
             refuse_past_proposal(moment)
             _refuse_blocked_moment(tournament, moment)
@@ -574,7 +572,7 @@ def _proposal_time_hints(tournament: dict | None, match: dict, moments: list[dat
     text = (f"Liegt außerhalb der Spielwoche ({league_schedule.when_text(window.start)} bis {league_schedule.when_text(last)}) – "
             "gilt nur, wenn die Gegenseite annimmt" + (f"; die {league_schedule.home_rule_name(rules.get('home_rule_hours'))} greift hier nicht." if rules.get("home_rule") else "."))
     return [{"index": index, "detail": text} for index, raw in enumerate(moments)
-            if not window.contains(raw if raw.tzinfo else raw.replace(tzinfo=timezone.utc))]
+            if not window.contains(from_input(raw))]
 
 
 def _refuse_time_problems(problems: list[dict], count: int) -> None:
@@ -594,8 +592,8 @@ async def _refresh_schedule_escalation(match: dict, collection: str) -> dict:
     if status not in {"proposed", "declined"} or not deadline:
         return match
     try:
-        dt = datetime.fromisoformat(str(deadline).replace("Z", "+00:00"))
-        if now_utc() > dt:
+        dt = _moment(deadline)
+        if dt and now_utc() > dt:
             # Nur die gelesene Frist: Ein neuer Vorschlag seit dem Lesen hat eine eigene (#2201).
             changed = await get_db()[collection].update_one(
                 {"id": match["id"], "schedule_status": status, "schedule_deadline_at": deadline},
@@ -966,7 +964,7 @@ async def create_schedule_proposal(match_id: str, body: MatchScheduleProposalCre
     existing = await db.match_schedule_proposals.find_one({
         "match_id": match_id,
         "actor_user_id": me["id"],
-        "scheduled_at": body.scheduled_at.isoformat(),
+        "scheduled_at": to_utc_iso(body.scheduled_at),
         "note": normalized_note,
         "status": "pending",
         "kind": "proposal",
@@ -984,7 +982,7 @@ async def create_schedule_proposal(match_id: str, body: MatchScheduleProposalCre
         "stage_id": match.get("stage_id"),
         "actor_user_id": me["id"],
         "actor_registration_id": acting_reg.get("id") if acting_reg else None,
-        "scheduled_at": body.scheduled_at.isoformat(),
+        "scheduled_at": to_utc_iso(body.scheduled_at),
         "note": normalized_note,
         "status": "pending",
         "kind": "proposal",
@@ -1032,12 +1030,12 @@ async def _insert_proposal_group(db, match: dict, collection: str, me: dict,
     now_iso = now_utc().isoformat()
     group_id = new_id()
     docs = []
-    for moment in sorted(moments, key=lambda value: value if value.tzinfo else value.replace(tzinfo=timezone.utc)):
+    for moment in sorted(moments, key=from_input):
         doc = {
             "id": new_id(), "match_id": match["id"], "match_collection": collection, "tournament_id": match.get("tournament_id"),
             "stage_id": match.get("stage_id"), "actor_user_id": me["id"],
             "actor_registration_id": acting_reg.get("id") if acting_reg else None,
-            "scheduled_at": moment.isoformat(), "note": note, "status": "pending", "kind": kind, "group_id": group_id,
+            "scheduled_at": to_utc_iso(moment), "note": note, "status": "pending", "kind": kind, "group_id": group_id,
             "created_at": now_iso, "updated_at": now_iso,
         }
         if parent:
@@ -1094,7 +1092,7 @@ async def create_schedule_proposal_group(match_id: str, body: MatchSchedulePropo
     if league_schedule.blocks_proposals(tournament, match):
         raise HTTPException(status_code=409, detail=league_schedule.FIXED_DETAIL)
     note = (body.note or "").strip() or None
-    isos = [moment.isoformat() for moment in body.scheduled_ats]
+    isos = [to_utc_iso(moment) for moment in body.scheduled_ats]
     replay = await _replayed_group(db, {"match_id": match_id, "actor_user_id": me["id"], "kind": "proposal", "note": note}, isos)
     if replay:
         return {"group_id": replay[0]["group_id"], "proposals": replay, "idempotent_replay": True}
@@ -1165,7 +1163,7 @@ async def decide_schedule_proposal_group(match_id: str, proposal_id: str, body: 
         offered = {_moment(row.get("scheduled_at")) for row in members}
         flagged = {row["index"] for row in problems}
         problems += [{"index": index, "detail": OFFERED_TIME_DETAIL} for index, raw in enumerate(body.scheduled_ats)
-                     if index not in flagged and (raw if raw.tzinfo else raw.replace(tzinfo=timezone.utc)) in offered]
+                     if index not in flagged and (from_input(raw)) in offered]
         _refuse_time_problems(sorted(problems, key=lambda row: row["index"]), len(body.scheduled_ats))
     now_iso = now_utc().isoformat()
     member_ids = [row["id"] for row in members]
@@ -1323,7 +1321,7 @@ async def decide_schedule_proposal(match_id: str, proposal_id: str, body: MatchS
             existing_counter = await db.match_schedule_proposals.find_one({
                 "parent_proposal_id": proposal_id,
                 "actor_user_id": me["id"],
-                "scheduled_at": body.scheduled_at.isoformat(),
+                "scheduled_at": to_utc_iso(body.scheduled_at),
                 "note": normalized_note,
             }, {"_id": 0, "match_collection": 0})
             if existing_counter:
@@ -1387,7 +1385,7 @@ async def decide_schedule_proposal(match_id: str, proposal_id: str, body: MatchS
         "stage_id": match.get("stage_id"),
         "actor_user_id": me["id"],
         "actor_registration_id": acting_reg.get("id") if acting_reg else None,
-        "scheduled_at": body.scheduled_at.isoformat(),
+        "scheduled_at": to_utc_iso(body.scheduled_at),
         "note": normalized_note,
         "status": "pending",
         "kind": "counter",
@@ -1716,7 +1714,7 @@ async def update_match(match_id: str, body: MatchUpdate, me: dict = Depends(get_
             raw.pop(result_field, None)
         updates = {k: v for k, v in raw.items() if v is not None or k in nullable_fields}
         if "scheduled_at" in updates:
-            updates["scheduled_at"] = updates["scheduled_at"].isoformat() if updates["scheduled_at"] else None
+            updates["scheduled_at"] = to_utc_iso(updates["scheduled_at"])
             # Von der Turnierleitung gesetzt: gilt, bis sie es ändert - der Spieltag-Lauf fasst es nicht an (#235).
             # Leer gesetzt heißt: die Regel gilt wieder.
             updates["schedule_source"] = "manual" if updates["scheduled_at"] else None

@@ -29,6 +29,7 @@ from models import (
     now_utc, new_id,
 )
 from models import ReferenceCheckSettings
+from services.date_text import to_utc_iso, as_utc
 
 router = APIRouter(prefix="/api", tags=["news"])
 # Entwürfe und unveröffentlichte Beiträge sehen diese Rollen; Moderatoren moderieren.
@@ -102,18 +103,8 @@ async def _visible_event_summary(event_id: str, user: dict | None) -> dict | Non
 
 
 def _parse_dt(value):
-    if not value:
-        return None
-    if isinstance(value, datetime):
-        dt = value
-    else:
-        try:
-            dt = datetime.fromisoformat(str(value).replace("Z", "+00:00"))
-        except ValueError:
-            return None
-    if dt.tzinfo is None:
-        dt = dt.replace(tzinfo=timezone.utc)
-    return dt.astimezone(timezone.utc)
+    """Ein gespeicherter Zeitpunkt in UTC - ohne Zone gilt die Wiener Uhr (#1568, ``date_text.as_utc``)."""
+    return as_utc(value)
 
 
 def _published_now(post: dict) -> bool:
@@ -728,7 +719,7 @@ async def create_news(body: NewsCreate, me: dict = Depends(require_area("content
     doc["channels"] = _clean_channels(doc.get("channels"))
     doc["slug"] = await unique_slug(db.news_posts, doc.get("slug") or doc.get("title"), fallback="news")
     if doc.get("published_at"):
-        doc["published_at"] = doc["published_at"].isoformat()
+        doc["published_at"] = to_utc_iso(doc["published_at"])
     if publish_now:
         # „Jetzt veröffentlichen“ (#2122): der Zeitpunkt des Servers, nicht der des Browsers.
         doc["published"] = True
@@ -785,7 +776,7 @@ async def update_news(nid: str, body: NewsUpdate, me: dict = Depends(require_are
         update["slug"] = await unique_slug(db.news_posts, slug_source, current_id=nid, fallback="news")
         apply_slug_history(existing, update)
     if update.get("published_at"):
-        update["published_at"] = update["published_at"].isoformat()
+        update["published_at"] = to_utc_iso(update["published_at"])
     if "pinned" in update or "pinned_until" in update:
         _apply_pin_end(update, existing)
     if "content" in update or "mentioned_user_ids" in update:
@@ -1675,10 +1666,9 @@ def _sort_references(items: list[dict]) -> list[dict]:
         value = item.get("start_date") or item.get("end_date")
         if not value:
             return 0
-        try:
-            return datetime.fromisoformat(str(value).replace("Z", "+00:00")).timestamp()
-        except ValueError:
-            return 0
+        # Ohne Zone die Wiener Uhr (#1568) - nicht die Uhr des Servers.
+        moment = _parse_dt(value)
+        return moment.timestamp() if moment else 0
 
     return sorted(items, key=lambda item: (
         status_rank.get(item.get("status") or "completed", 2),

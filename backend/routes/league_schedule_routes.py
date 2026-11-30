@@ -9,7 +9,6 @@ Die Logik steht in ``services/league_schedule.py``.
 """
 from __future__ import annotations
 
-from datetime import datetime
 from typing import Literal, Optional
 
 from fastapi import APIRouter, Depends, HTTPException
@@ -17,7 +16,7 @@ from pydantic import BaseModel, ConfigDict, Field
 
 from auth import get_current_user
 from database import get_db
-from models import new_id, now_utc
+from models import ClubDateTime, new_id, now_utc
 from services import league_procedures, league_schedule
 from routes.match_routes import (
     _acting_registration_for_match,
@@ -46,7 +45,7 @@ class ScheduleRulesBody(BaseModel):
 
 
 class RescheduleBody(BaseModel):
-    scheduled_at: datetime
+    scheduled_at: ClubDateTime
     reason: str = Field(default="", max_length=500)
 
 

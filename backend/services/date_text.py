@@ -75,6 +75,22 @@ def as_utc(value) -> datetime | None:
     return parsed.replace(tzinfo=VIENNA, fold=0).astimezone(timezone.utc)
 
 
+def from_input(value) -> datetime | None:
+    """Ein Wert aus einer Eingabe (API, Formular, App) als Zeitpunkt in UTC (#1568). Wie ``as_utc`` - nur ein
+    ``datetime`` ohne Zone ist hier die Wiener Uhr: So liefert Pydantic einen Text ohne Zone („2026-07-04T18:00“).
+    Web und App schicken mit Zone; für sie ändert sich nichts."""
+    if isinstance(value, datetime) and value.tzinfo is None:
+        value = value.isoformat()
+    return as_utc(value)
+
+
+def to_utc_iso(value) -> str | None:
+    """Ein Eingabewert zum Speichern: UTC mit Zone als ISO-Text (``from_input``) - ``None`` ohne gültigen Wert. So liegt
+    jeder neue Zeitpunkt in einer Schreibweise in der Datenbank, und Vergleiche als Text stimmen."""
+    moment = from_input(value)
+    return moment.isoformat() if moment else None
+
+
 def as_vienna(value) -> datetime | None:
     """Ein Wert als Zeitpunkt in Wiener Zeit - ``None`` ohne gültigen Wert. Ein reiner Tag steht auf seinem Mittag."""
     if value is None or value == "":

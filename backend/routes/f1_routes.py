@@ -1,4 +1,5 @@
 """F1 Fast Lap Challenge routes."""
+from datetime import datetime
 import io
 import csv
 import logging
@@ -33,6 +34,7 @@ from models import (
     F1GuestCreate, F1GuestDelete, F1GuestLink, F1GuestRename, F1QueueCreate, F1QueueNext, F1QueueStart,
     now_utc, new_id,
 )
+from services.date_text import to_utc_iso
 
 def _validate_penalty_note(penalty_seconds: float, is_invalid: bool, admin_note: str | None):
     """P0 — Penalty Transparency: any penalty MUST have a reason ≥5 chars.
@@ -202,6 +204,8 @@ async def _notify_f1_helper(db, cid: str, assignment: dict) -> None:
 def _iso(dt):
     if dt is None:
         return None
+    if isinstance(dt, datetime):
+        return to_utc_iso(dt)  # ohne Zone die Wiener Uhr (#1568)
     if hasattr(dt, "isoformat"):
         return dt.isoformat()
     return dt

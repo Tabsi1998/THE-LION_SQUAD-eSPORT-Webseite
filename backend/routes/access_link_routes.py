@@ -1,5 +1,5 @@
 """Admin API for special access links."""
-from datetime import datetime, timezone
+from datetime import datetime
 from typing import Literal
 
 from fastapi import APIRouter, Depends, HTTPException
@@ -7,7 +7,7 @@ from pydantic import BaseModel, Field
 
 from auth import get_current_user
 from database import get_db
-from models import new_id, now_utc
+from models import ClubDateTime, new_id, now_utc
 from services.access_links import (
     ACCESS_GRANTS,
     OWN_PLACE_GRANTS,
@@ -23,6 +23,7 @@ from services.league_scope import is_league_staffel
 from services.permissions import area_refusal
 from services.tournament_permissions import is_staffel, require_lead_for_staffel
 from services.user_notifications import build_public_url, create_user_notification
+from services.date_text import to_utc_iso
 
 router = APIRouter(prefix="/api/access-links", tags=["access-links"])
 
@@ -31,7 +32,7 @@ class AccessLinkCreate(BaseModel):
     target_type: Literal["event", "tournament", "fastlap"]
     target_id: str = Field(min_length=1, max_length=120)
     grants: list[Literal["view", "register", "submit"]] = Field(default_factory=lambda: ["view"])
-    expires_at: datetime | None = None
+    expires_at: ClubDateTime | None = None
     max_uses: int | None = Field(default=None, ge=1, le=10000)
     user_id: str | None = Field(default=None, max_length=120)
     email: str | None = Field(default=None, max_length=320)
@@ -184,10 +185,8 @@ async def cleanup_access_links(
 
 def _utc_iso(moment: datetime | None) -> str | None:
     """Ablauf immer in UTC speichern (#1036): Die Nutzung wird atomar gegen ``expires_at`` geprüft, und das geht nur,
-    wenn alle Zeitpunkte dieselbe Schreibweise haben. Ohne Zeitzone gilt UTC."""
-    if not moment:
-        return None
-    return (moment.replace(tzinfo=timezone.utc) if moment.tzinfo is None else moment.astimezone(timezone.utc)).isoformat()
+    wenn alle Zeitpunkte dieselbe Schreibweise haben. Ohne Zone gilt die Wiener Uhr (#1568, ``date_text.to_utc_iso``)."""
+    return to_utc_iso(moment)
 
 
 @router.post("")
