@@ -108,10 +108,16 @@ test("abgeleitete Zeit: Hinweis, geplante Zeit in den Feldern, Speichern schickt
   apiMock.patch.mockResolvedValue({ data: current });
   renderAt();
   expect(await screen.findByTestId("event-times-derived")).toHaveTextContent("Rodeln abgesagt");
+  // Die Maske zeigt Ortszeit des Browsers - lokal Wien, in der CI UTC: Erwartung daraus rechnen, nicht fest eintragen.
+  const localInput = (iso) => {
+    const d = new Date(iso);
+    const p = (n) => String(n).padStart(2, "0");
+    return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}T${p(d.getHours())}:${p(d.getMinutes())}`;
+  };
   const start = screen.getByTestId("event-start");
-  expect(start).toHaveValue("2026-12-31T14:00");
+  expect(start).toHaveValue(localInput("2026-12-31T13:00:00Z"));
   expect(screen.getByText("Geplanter Start (gilt wieder, wenn alle Standorte stattfinden)")).toBeInTheDocument();
-  fireEvent.change(start, { target: { value: "2026-12-31T13:00" } });
+  fireEvent.change(start, { target: { value: localInput("2026-12-31T12:00:00Z") } });
   fireEvent.submit(screen.getByTestId("event-form"));
   await waitFor(() => expect(apiMock.patch).toHaveBeenCalledTimes(1));
   expect(new Date(apiMock.patch.mock.calls[0][1].start_date).toISOString()).toBe("2026-12-31T12:00:00.000Z");
