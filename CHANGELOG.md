@@ -1,5 +1,23 @@
 # Changelog
 
+## [1.111.0](https://github.com/Tabsi1998/THE-LION_SQUAD-eSPORT-Webseite/compare/v1.110.0...v1.111.0) (2026-11-30)
+
+
+### Neu
+
+* **moderation:** Meldungen mit Verwerfen, Verwarnen und Chat-Sperre samt Dauer und Rückfrage entscheiden ([#1403](https://github.com/Tabsi1998/THE-LION_SQUAD-eSPORT-Webseite/issues/1403)) ([95ee415](https://github.com/Tabsi1998/THE-LION_SQUAD-eSPORT-Webseite/commit/95ee4159fac306d0be40501c49e5a24304298faa))
+* **moderation:** Meldungen zeigen Ort, gemeldete Nachricht mit zwei Nachrichten davor und danach und die Geschichte der Person ([#1403](https://github.com/Tabsi1998/THE-LION_SQUAD-eSPORT-Webseite/issues/1403)) ([95ee415](https://github.com/Tabsi1998/THE-LION_SQUAD-eSPORT-Webseite/commit/95ee4159fac306d0be40501c49e5a24304298faa))
+* **moderation:** Name der gemeldeten Person führt zur Akte unter „Personen“ ([#1403](https://github.com/Tabsi1998/THE-LION_SQUAD-eSPORT-Webseite/issues/1403)) ([95ee415](https://github.com/Tabsi1998/THE-LION_SQUAD-eSPORT-Webseite/commit/95ee4159fac306d0be40501c49e5a24304298faa))
+
+
+### Fehlerbehebungen
+
+* **moderation:** Gelöschte Konten heißen überall „Gelöschtes Konto“ ([#1403](https://github.com/Tabsi1998/THE-LION_SQUAD-eSPORT-Webseite/issues/1403)) ([95ee415](https://github.com/Tabsi1998/THE-LION_SQUAD-eSPORT-Webseite/commit/95ee4159fac306d0be40501c49e5a24304298faa))
+* **moderation:** Meldungen aus der App zeigen Zusammenhang nur bei bestätigter Nachricht der gemeldeten Person ([#1403](https://github.com/Tabsi1998/THE-LION_SQUAD-eSPORT-Webseite/issues/1403)) ([95ee415](https://github.com/Tabsi1998/THE-LION_SQUAD-eSPORT-Webseite/commit/95ee4159fac306d0be40501c49e5a24304298faa))
+* **moderation:** Personen, Wortfilter-Funde und Bildprüfung ohne Rohwerte ([#1377](https://github.com/Tabsi1998/THE-LION_SQUAD-eSPORT-Webseite/issues/1377)) ([95ee415](https://github.com/Tabsi1998/THE-LION_SQUAD-eSPORT-Webseite/commit/95ee4159fac306d0be40501c49e5a24304298faa))
+* **verwaltung:** „Mail-Warteschlange“ statt „Mail-Queue“, Systemstatus in Wörtern ([#1377](https://github.com/Tabsi1998/THE-LION_SQUAD-eSPORT-Webseite/issues/1377)) ([95ee415](https://github.com/Tabsi1998/THE-LION_SQUAD-eSPORT-Webseite/commit/95ee4159fac306d0be40501c49e5a24304298faa))
+* **verwaltung:** Richtige Ein- und Mehrzahl statt „(s)“ und „(en)“ ([#1377](https://github.com/Tabsi1998/THE-LION_SQUAD-eSPORT-Webseite/issues/1377)) ([95ee415](https://github.com/Tabsi1998/THE-LION_SQUAD-eSPORT-Webseite/commit/95ee4159fac306d0be40501c49e5a24304298faa))
+
 ## 1.110.0 (30.11.2026)
 
 ### Neu
