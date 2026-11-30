@@ -34,7 +34,7 @@ KINDS = {
     },
     "paid_after_cancel": {
         "label": "Zahlung auf stornierte Buchung",
-        "todo": "Die Buchung war storniert, trotzdem kam Geld. Nicht reaktivieren: erstatten oder mit der Person klären, dann hier erfassen.",
+        "todo": "Die Buchung war storniert, trotzdem kam Geld. In Dolibarr erstatten oder eine Gutschrift anlegen und in ein Guthaben umwandeln – der Fall schließt sich dann von selbst. Sonst mit Grund erledigen.",
     },
     "amount_mismatch": {
         "label": "Betrag weicht ab",
@@ -86,13 +86,24 @@ async def resolve_case(db, case_id: str, actor_id: str | None, reason: str, *, a
     return await db.billing_cases.find_one({"id": case_id}, {"_id": 0})
 
 
-async def auto_resolve(db, order_id: str, kind: str, note: str) -> int:
-    """Der Abgleich sieht, dass Dolibarr den Fall aufgelöst hat."""
+async def auto_resolve(db, order_id: str, kind: str, note: str, *, detail: dict | None = None) -> int:
+    """Der Abgleich sieht, dass Dolibarr den Fall aufgelöst hat. ``detail`` ergänzt die Angaben auf den Stand, mit dem er erledigt ist."""
     count = 0
     async for case in db.billing_cases.find({"order_id": order_id, "kind": kind, "status": "open"}, {"_id": 0, "id": 1}):
+        if detail:
+            await db.billing_cases.update_one({"id": case["id"], "status": "open"}, {"$set": {f"detail.{key}": value for key, value in detail.items()}})
         await resolve_case(db, case["id"], None, note, auto=True)
         count += 1
     return count
+
+
+async def settled_paid_cents(db, order_id: str, kind: str = "paid_after_cancel") -> int:
+    """Bis zu welchem gezahlten Betrag ein Fall dieser Art schon erledigt ist (#2664) - von Hand oder vom Abgleich. Der Fall trägt
+    das Geld, das er zuletzt gesehen hat (``detail.paid_cents``); für dasselbe Geld öffnet der Abgleich keinen neuen, erst für weiteres."""
+    settled = 0
+    async for case in db.billing_cases.find({"order_id": order_id, "kind": kind, "status": "resolved"}, {"_id": 0, "detail.paid_cents": 1}):
+        settled = max(settled, int((case.get("detail") or {}).get("paid_cents") or 0))
+    return settled
 
 
 async def cases_for_order(db, order_id: str) -> list[dict]:
