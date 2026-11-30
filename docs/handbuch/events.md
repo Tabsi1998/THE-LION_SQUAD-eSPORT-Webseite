@@ -826,7 +826,10 @@ Was danach passiert:
   Für die LAN selbst gelten die Regeln ihrer Sichtbarkeit wie bei jedem Event.
 - **Seite der LAN:** Unter dem Titel steht **Teil von: Tiroler Frühjahrsmesse** mit Link – sofern die Person die Messe sehen darf.
 - **Entwürfe und abgesagte** Unter-Events stehen nie im Kasten. Die Verwaltung sieht sie trotzdem: Im Formular der Messe zeigt der
-  Kasten **Gehört zu Event** alle Unter-Events mit Status, auch Entwürfe und abgesagte.
+  Kasten **Gehört zu Event** die Unter-Events mit Status, auch Entwürfe und abgesagte – jeder Person die, die sie sehen darf. Die
+  Turnierleitung ohne Bereich Vereinsverwaltung sieht ein Unter-Event mit **Nur intern** dort nur als Zahl („Dazu gehören 2 weitere
+  Events, die du nicht sehen darfst“). Hängt ein Event an einem Haupt-Event, das sie nicht sehen darf, steht das ohne Namen da, und
+  den Bezug ändert, wer beide Events sieht.
 
 **Nicht-Mitglieder dabei?** Wer kein Mitglied ist (zum Beispiel ein Aussteller von außen), bekommt wie bisher einen **Speziallink
 der LAN** (3.10). Der Link führt direkt auf die LAN-Seite, dort steht auch der Rückverweis zur Messe. Auf der Messe-Seite selbst
@@ -838,7 +841,8 @@ Regeln, die der Server prüft:
 - Ein Event kann nicht zu sich selbst gehören.
 - **Nur eine Ebene:** Ein Unter-Event hat selbst keine Unter-Events, und ein Event mit Unter-Events hängt an keinem anderen.
 - Das Haupt-Event muss es geben und darf nicht **archiviert** sein.
-- Wer das Event bearbeiten darf, setzt auch das Feld.
+- Wer das Event bearbeiten darf, setzt auch das Feld – aber nur auf ein Haupt-Event, das die Person selbst sehen darf. Ein Event,
+  das sie nicht sehen darf, gilt dabei als nicht vorhanden.
 - **Messe gelöscht oder archiviert:** Die Unter-Events bleiben bestehen und verlieren nur den Bezug. Sie stehen danach für sich.
 
 Ein Event ohne Unter-Events sieht aus wie vorher. In der App folgt der Kasten in einem eigenen App-Paket.
