@@ -126,8 +126,10 @@ describe("Gehört zu Event", () => {
     });
     renderPage("ev-messe");
     const list = await screen.findByTestId("event-sub-events-admin");
-    expect(list).toHaveTextContent("Dazu gehören 3 Events");
+    // Oben nur die sichtbaren, darunter der Satz zu den verborgenen - sonst läse es sich wie drei plus zwei.
+    expect(screen.getByTestId("event-sub-events-count")).toHaveTextContent("Dazu gehört 1 Event.");
     expect(screen.getByTestId("event-sub-events-hidden")).toHaveTextContent("Dazu gehören 2 weitere Events, die du nicht sehen darfst.");
+    expect(list).not.toHaveTextContent("3 Events");
     expect(screen.queryByTestId("event-parent")).toBeNull();
   });
 
@@ -135,6 +137,7 @@ describe("Gehört zu Event", () => {
     serve({ ...LAN, id: "ev-messe", name: "Frühjahrsmesse", visibility: "public", sub_events: [], hidden_sub_events: 1 });
     renderPage("ev-messe");
     expect(await screen.findByTestId("event-sub-events-hidden")).toHaveTextContent("Dazu gehört 1 weiteres Event, das du nicht sehen darfst.");
+    expect(screen.queryByTestId("event-sub-events-count")).toBeNull();
     expect(screen.queryByTestId("event-parent")).toBeNull();
   });
 

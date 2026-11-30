@@ -85,12 +85,14 @@ function ParentChoice({ id, label, start, status, checked, onChange }) {
 
 /** Ein Haupt-Event zeigt seine Unter-Events - auch Entwürfe und Abgesagte, die die Seite nicht zeigt. */
 function SubEventList({ items, hidden = 0 }) {
-  const total = items.length + hidden;
+  // Oben zählen nur die sichtbaren; die verborgenen nennt der Satz darunter („weitere“) - sonst läse es sich doppelt.
+  const shown = items.length;
   return (
     <div className="space-y-2" data-testid="event-sub-events-admin">
       <p className="tls-type-small text-white/65">
-        Dazu {total === 1 ? "gehört 1 Event" : `gehören ${total} Events`}. Die Event-Seite zeigt sie unter „Dazu gehört“ – jeder Person nur,
-        was sie sehen darf; Entwürfe und Abgesagte nie. Ein Haupt-Event hängt selbst an keinem anderen.
+        {shown > 0 ? <span data-testid="event-sub-events-count">Dazu {shown === 1 ? "gehört 1 Event" : `gehören ${shown} Events`}. </span> : null}
+        Die Event-Seite zeigt Unter-Events unter „Dazu gehört“ – jeder Person nur, was sie sehen darf; Entwürfe und Abgesagte nie. Ein
+        Haupt-Event hängt selbst an keinem anderen.
       </p>
       {hidden > 0 ? (
         <p className="tls-type-small text-quiet" data-testid="event-sub-events-hidden">
