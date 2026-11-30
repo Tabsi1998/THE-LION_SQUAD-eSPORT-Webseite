@@ -147,7 +147,10 @@ Ein Baustein für jeden Zustand: `components/tls/StatusChip.jsx`. `StatusBadge` 
   im Check-in ein kleines grünes Häkchen am Bild, davor und nach dem Start nichts. Ein Schild bekommt nur, wer abweicht:
   „Fehlt noch“ (`problem`, nur im Check-in), Ausstehend, Warteliste, Abgelehnt, Nicht erschienen. Die Zählung steht als
   Kopfzeile mit grünem Balken darüber („12 eingecheckt · 1 fehlt noch“, vorher „13 angemeldet · 3 Plätze frei“,
-  `lib/participantGrid.js`).
+  `lib/participantGrid.js`). Die **Event-Seite** nimmt dasselbe Raster (#2676, `scope="event"`): Die Kopfzeile zählt
+  Plätze samt Begleitung („11 da · 1 fehlt noch“ beim Einlass), unter dem Namen steht „+2 Begleitung“, und ein Schild
+  trägt nur „Fehlt noch“. Die Warteliste steht als eigenes Raster ohne Kopfzeile und ohne Schild. Kacheln hinter
+  „+N weitere“ heben sich gestaffelt ins Bild (höchstens acht Stufen, bei „Bewegung reduzieren“ sofort).
 - **Andere Modi** (TV-Station „Aufgerufen“, Tage eines Events) nehmen eine Art direkt: `<StatusChip kind="soon"
   label="Aufgerufen" />`.
 - **Crossplay** (#2679): Turnier und Fast Lap mit mehr als einer Plattform tragen `<StatusChip status="crossplay" />`
