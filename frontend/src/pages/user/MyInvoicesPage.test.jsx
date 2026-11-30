@@ -1,4 +1,4 @@
-import { render, screen, waitFor } from "@testing-library/react";
+import { act, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { MemoryRouter, useLocation } from "react-router-dom";
 
@@ -136,7 +136,7 @@ test("eingeschaltet: offene Rechnung mit Angaben zum Kopieren und QR-Code samt A
   expect(box).toHaveTextContent("FA-31");
   const qr = screen.getByRole("img", { name: /Zahlungs-QR-Code/ });
   expect(qr).toHaveAccessibleName(expect.stringContaining("IBAN: AT61 1904 3002 3457 3201"));
-  expect(qr).toHaveAccessibleName(expect.stringContaining("Zahlungsreferenz: FA-31"));
+  expect(qr).toHaveAccessibleName(expect.stringContaining("Verwendungszweck: FA-31"));
   expect(qr.querySelector("svg")).not.toBeNull();
   expect(screen.getByTestId("invoice-pay-d-31")).toBeInTheDocument();
   expect(screen.queryByTestId("invoice-transfer-d-30")).toBeNull();
@@ -164,12 +164,32 @@ test("„Kopieren“ legt den Wert ohne Leerzeichen ab und meldet es – sichtba
   expect(writeText).toHaveBeenLastCalledWith("60,00");
 });
 
+test("die Ansage leert sich mit dem Haken – eine zweite Kopie wird wieder angesagt", async () => {
+  vi.useFakeTimers({ shouldAdvanceTime: true });
+  try {
+    const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
+    apiMock.get.mockResolvedValue({ data: WITH_QR });
+    renderPage();
+    const button = await screen.findByRole("button", { name: "IBAN kopieren" });
+    await user.click(button);
+    const status = screen.getByTestId("invoice-copy-status-d-31");
+    expect(status).toHaveTextContent("IBAN kopiert");
+    act(() => { vi.advanceTimersByTime(2000); });
+    expect(status).toBeEmptyDOMElement();
+    expect(button).toHaveTextContent("Kopieren");
+    await user.click(button);
+    expect(status).toHaveTextContent("IBAN kopiert");
+  } finally {
+    vi.useRealTimers();
+  }
+});
+
 test("geht Kopieren nicht, sagt die Seite es", async () => {
   const user = userEvent.setup();
   vi.spyOn(navigator.clipboard, "writeText").mockRejectedValue(new Error("nein"));
   apiMock.get.mockResolvedValue({ data: WITH_QR });
   renderPage();
-  await user.click(await screen.findByRole("button", { name: "Zahlungsreferenz kopieren" }));
+  await user.click(await screen.findByRole("button", { name: "Verwendungszweck kopieren" }));
   await waitFor(() => expect(toastMock.error).toHaveBeenCalledWith("Kopieren hat nicht geklappt – bitte den Wert markieren und kopieren."));
 });
 

@@ -95,7 +95,7 @@ test.describe("PC (1440 px)", () => {
     const code = await qr.boundingBox();
     expect(code.x).toBeGreaterThan(lines.x + lines.width - 1);
     expect(code.y).toBeLessThan(lines.y + lines.height);
-    await expect(qr).toHaveAttribute("aria-label", /IBAN: AT61 1904 3002 3457 3201.*Betrag: 36,00 €.*Zahlungsreferenz: FA2611-0031/);
+    await expect(qr).toHaveAttribute("aria-label", /IBAN: AT61 1904 3002 3457 3201.*Betrag: 36,00 €.*Verwendungszweck: FA2611-0031/);
     expect(await overflow(page)).toBeLessThanOrEqual(2);
     if (SHOTS) await page.screenshot({ path: path.join(SHOTS, "1440-rechnung-qr.png"), fullPage: true });
   });

@@ -57,9 +57,9 @@ Die Zahl steht zusätzlich an der Gruppe in der Seitenleiste („1 offen“). Is
 Offene Rechnungen stehen oben, darunter das Archiv. **Ansehen** öffnet das PDF, **Bezahlen** die Zahlungsseite des
 Vereins. Seit #1244 trägt jede offene Rechnung auch die Angaben für eine Überweisung:
 
-- **Kopieren** je Zeile: Empfänger, IBAN, BIC, Betrag und Zahlungsreferenz (die Rechnungsnummer). Kopiert wird ohne
+- **Kopieren** je Zeile: Empfänger, IBAN, BIC, Betrag und Verwendungszweck (die Rechnungsnummer). Kopiert wird ohne
   Leerzeichen; der Knopf zeigt kurz „Kopiert“.
-- **Zahlungs-QR-Code:** in der Banking-App „Zahlen mit Code“ wählen und scannen – Empfänger, IBAN, Betrag und Referenz
+- **Zahlungs-QR-Code:** in der Banking-App „Zahlen mit Code“ wählen und scannen – Empfänger, IBAN, Betrag und Verwendungszweck
   sind ausgefüllt. Am Handy klappt der Code mit **QR-Code für ein zweites Gerät** auf (zum Scannen mit einem anderen
   Gerät); am Tablet und PC steht er neben der Rechnung.
 

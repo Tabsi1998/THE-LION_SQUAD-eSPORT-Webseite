@@ -50,6 +50,14 @@ test("Empfänger höchstens 70, Referenz höchstens 140 Zeichen, keine Zeilenumb
   expect(new TextEncoder().encode(payload).length).toBeLessThanOrEqual(331);
 });
 
+test("passt der Code trotz gekürztem Verwendungszweck nicht in 331 Byte, gibt es keinen (Emoji, CJK)", () => {
+  expect(epcPayload({ ...TRANSFER, name: "😀".repeat(70) })).toBeNull();
+  // CJK-Name passt noch - dann wird nur der Verwendungszweck gekürzt.
+  const fits = epcPayload({ ...TRANSFER, name: "狮".repeat(70), reference: "狮".repeat(140) });
+  expect(fits).not.toBeNull();
+  expect(new TextEncoder().encode(fits).length).toBeLessThanOrEqual(331);
+});
+
 test("kein Code ohne Empfänger, mit falscher IBAN, ohne Betrag, ohne Referenz oder in fremder Währung", () => {
   expect(epcPayload(null)).toBeNull();
   expect(epcPayload({ ...TRANSFER, name: " " })).toBeNull();
@@ -65,6 +73,6 @@ test("IBAN zum Lesen in Vierergruppen; Kopierzeilen mit den Werten ohne Leerzeic
   expect(lines.map((line) => line.key)).toEqual(["name", "iban", "bic", "amount", "reference"]);
   expect(lines.find((line) => line.key === "iban")).toMatchObject({ label: "IBAN", shown: "AT61 1904 3002 3457 3201", copy: "AT611904300234573201" });
   expect(lines.find((line) => line.key === "amount")).toMatchObject({ label: "Betrag", copy: "12,50" });
-  expect(lines.find((line) => line.key === "reference")).toMatchObject({ label: "Zahlungsreferenz", shown: "FA2609-0042", copy: "FA2609-0042" });
+  expect(lines.find((line) => line.key === "reference")).toMatchObject({ label: "Verwendungszweck", shown: "FA2609-0042", copy: "FA2609-0042" });
   expect(transferLines({ ...TRANSFER, bic: "" }).map((line) => line.key)).toEqual(["name", "iban", "amount", "reference"]);
 });

@@ -47,8 +47,10 @@ export function epcPayload(transfer) {
   if (bic && !/^[A-Z]{6}[A-Z0-9]{2}([A-Z0-9]{3})?$/.test(bic)) return null;
   const build = () => ["BCD", "002", "1", "SCT", bic, name, iban, amount, "", "", reference].join("\n");
   // Höchstens 331 Byte: Umlaute zählen doppelt - dann wird der Verwendungszweck gekürzt, nie Empfänger oder IBAN.
-  while (bytes(build()) > MAX_BYTES && reference.length > 1) reference = cut(reference, [...reference].length - 1);
-  return build();
+  while (bytes(build()) > MAX_BYTES && [...reference].length > 1) reference = cut(reference, [...reference].length - 1);
+  // Passt es selbst dann nicht (z. B. ein Name aus Emoji), gibt es keinen Code - lieber keiner als einer, den die Bank ablehnt.
+  const payload = build();
+  return bytes(payload) <= MAX_BYTES ? payload : null;
 }
 
 function decimalComma(amount) {
@@ -65,7 +67,8 @@ export function transferLines(transfer) {
     { key: "iban", label: "IBAN", shown: formatIban(transfer.iban), copy: cleanIban(transfer.iban) },
     { key: "bic", label: "BIC", shown: cleanIban(transfer.bic), copy: cleanIban(transfer.bic) },
     { key: "amount", label: "Betrag", shown: amount ? `${amount} €` : "", copy: amount },
-    { key: "reference", label: "Zahlungsreferenz", shown: oneLine(transfer.reference), copy: oneLine(transfer.reference) },
+    // „Verwendungszweck“ wie im Code (Zeile 11, unstrukturierter Text) und in den Banking-Apps.
+    { key: "reference", label: "Verwendungszweck", shown: oneLine(transfer.reference), copy: oneLine(transfer.reference) },
   ];
   return lines.filter((line) => line.copy);
 }

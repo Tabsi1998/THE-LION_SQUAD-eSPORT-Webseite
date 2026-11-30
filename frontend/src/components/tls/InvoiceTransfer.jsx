@@ -27,7 +27,8 @@ export function TransferLines({ invoiceKey, transfer }) {
       setCopied(line.key);
       setStatus(`${line.label} kopiert`);
       clearTimeout(timer.current);
-      timer.current = setTimeout(() => setCopied(""), COPIED_MS);
+      // Mit dem Haken geht auch die Ansage weg - sonst wäre eine zweite Kopie derselben Zeile für Screenreader stumm.
+      timer.current = setTimeout(() => { setCopied(""); setStatus(""); }, COPIED_MS);
     } catch {
       toast.error("Kopieren hat nicht geklappt – bitte den Wert markieren und kopieren.");
     }
