@@ -1,12 +1,11 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useId, useState } from "react";
 import { Ban, Plus, Signpost, Trash2, Vote, X } from "lucide-react";
 import { toast } from "sonner";
 import { api, formatApiError } from "@/lib/api";
 import { useConfirm } from "@/components/tls/ConfirmDialog";
 import { StatusChip } from "@/components/tls/StatusChip";
 import { BallotResult } from "@/components/tls/ballot/BallotParts";
-import { normalizeDateTimeFields, toDateTimeLocalInput } from "@/lib/datetime";
-import { formatWhen } from "@/lib/datetime";
+import { formatWhen, normalizeDateTimeFields, toDateTimeLocalInput } from "@/lib/datetime";
 import { REMINDER_DEFAULT_HOURS, pollChip, pollDeadlineText, pollReminderText, pollRuleText, reminderChoices, reminderLabel } from "@/lib/eventPolls";
 
 // Abstimmungen am Event (#2612) in der Verwaltung: anlegen, ändern, früher beenden, löschen. Die Verwaltung sieht nur
@@ -83,6 +82,7 @@ function PollForm({ initial, onCancel, onSubmit, busy, create, canNotify, closed
   const set = (patch) => setForm((current) => ({ ...current, ...patch }));
   const setOption = (index, label) => set({ options: form.options.map((option, i) => (i === index ? { ...option, label } : option)) });
   const error = pollFormError(form);
+  const reminderHintId = useId();
   const input = "w-full bg-surface-0 border border-white/10 focus:border-event px-3 py-2 rounded-sm tls-type-small";
   const label = "block tls-type-label text-white/45 mb-1";
   const blockEnter = (ev) => { if (ev.key === "Enter") ev.preventDefault(); };
@@ -113,15 +113,17 @@ function PollForm({ initial, onCancel, onSubmit, busy, create, canNotify, closed
           <input type="datetime-local" value={form.closes_at} onKeyDown={blockEnter} onChange={(ev) => set({ closes_at: ev.target.value })} disabled={closed} className={`${input} disabled:opacity-40`} data-testid="event-poll-closes" />
           <span className="mt-1 block tls-type-small text-quiet" data-testid="event-poll-closes-hint">{closed ? "Die Abstimmung ist beendet – eine neue Frist öffnet sie nicht wieder." : "Genau zur Frist ist die Abstimmung zu. Ohne Frist beendest du sie selbst. Verlängern geht, solange sie läuft."}</span>
         </label>
-        <label className="block tls-type-small"><span className={label}>Erinnerung vor der Frist</span>
-          <select value={String(form.reminder_hours)} onChange={(ev) => set({ reminder_hours: Number(ev.target.value) })} disabled={closed || !form.closes_at || Boolean(remindedAt)}
-            className={`${input} disabled:opacity-40`} data-testid="event-poll-reminder">
-            {reminderChoices(form.reminder_hours).map((hours) => (
-              <option key={hours} value={String(hours)}>{reminderLabel(hours)}{hours === REMINDER_DEFAULT_HOURS ? " (Vorgabe)" : ""}</option>
-            ))}
-          </select>
-          <span className="mt-1 block tls-type-small text-quiet" data-testid="event-poll-reminder-hint">{reminderHint(form, remindedAt)}</span>
-        </label>
+        <div className="tls-type-small">
+          <label className="block"><span className={label}>Erinnerung vor der Frist</span>
+            <select value={String(form.reminder_hours)} onChange={(ev) => set({ reminder_hours: Number(ev.target.value) })} disabled={closed || !form.closes_at || Boolean(remindedAt)}
+              aria-describedby={reminderHintId} className={`${input} disabled:opacity-40`} data-testid="event-poll-reminder">
+              {reminderChoices(form.reminder_hours).map((hours) => (
+                <option key={hours} value={String(hours)}>{reminderLabel(hours)}{hours === REMINDER_DEFAULT_HOURS ? " (Vorgabe)" : ""}</option>
+              ))}
+            </select>
+          </label>
+          <span id={reminderHintId} className="mt-1 block tls-type-small text-quiet" data-testid="event-poll-reminder-hint">{reminderHint(form, remindedAt)}</span>
+        </div>
         <label className="block tls-type-small"><span className={label}>Ergebnis zeigen</span>
           <select value={form.results_visibility} onChange={(ev) => set({ results_visibility: ev.target.value })} disabled={closed} className={`${input} disabled:opacity-40`} data-testid="event-poll-results">
             <option value="live">Sofort (Stand läuft mit)</option>

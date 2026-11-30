@@ -195,6 +195,9 @@ test("Erinnerung vor der Frist (#2618): erst mit Frist wählbar, geht mit der Ab
   expect(reminder).toBeDisabled();
   expect(reminder).toHaveValue("24");
   expect(within(form).getByTestId("event-poll-reminder-hint")).toHaveTextContent("Nur mit Frist.");
+  // Der Hinweis gehört zur Auswahl (Bildschirmleser lesen ihn mit) - und ist nicht Teil ihres Namens.
+  expect(reminder).toHaveAccessibleDescription("Nur mit Frist.");
+  expect(reminder).toHaveAccessibleName("Erinnerung vor der Frist");
   fireEvent.change(within(form).getByTestId("event-poll-question"), { target: { value: "Garage oder Garten?" } });
   fireEvent.change(within(form).getByTestId("event-poll-option-0"), { target: { value: "Garage" } });
   fireEvent.change(within(form).getByTestId("event-poll-option-1"), { target: { value: "Garten" } });
