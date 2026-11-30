@@ -232,10 +232,10 @@ test("Bestand (#2655): Lager wählen, Stand je Getränk genau, fehlgeschlagene B
 
 test("Bestand (#2655): ohne Recht steht der Grund da; die Kasse sieht ihn, wählt aber kein Lager", async () => {
   const view = { ...VIEW, can_manage: false, stock: { active: false, warehouse_id: 7, warehouse_label: "Bar", reason: "write_forbidden",
-    reason_text: "Dolibarr nimmt keine Lagerbewegungen an – dem Website-Benutzer in Dolibarr fehlt das Recht „Lagerbewegungen anlegen“.", pending: 0, failed: 0, moves: [] } };
+    reason_text: "Dolibarr nimmt keine Lagerbewegungen an – dem Website-Benutzer in Dolibarr fehlt das Recht „Warenlager erstellen/bearbeiten“.", pending: 0, failed: 0, moves: [] } };
   respond({ view });
   render(<EventTallyPanel eventId="e1" />);
-  expect(await screen.findByTestId("tally-admin-stock-reason")).toHaveTextContent("Lagerbewegungen anlegen");
+  expect(await screen.findByTestId("tally-admin-stock-reason")).toHaveTextContent("Warenlager erstellen/bearbeiten");
   expect(screen.queryByTestId("tally-admin-stock-pick")).toBeNull();
   expect(screen.queryByTestId("tally-admin-stock-resend")).toBeNull();
 });

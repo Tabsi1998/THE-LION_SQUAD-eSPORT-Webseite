@@ -208,7 +208,7 @@ class FakeDolibarr:
         self.product_listing_patch: dict[tuple[int, str], dict] = {}
         self.product_download_content: dict[tuple[int, str], str] = {}
         # Lager (#2655, Bestand der Strichliste) wie Dolibarrs Module „Lager“: Lager, Stand je (Produkt, Lager) und jede
-        # Lagerbewegung. Rechte einzeln abschaltbar („Lager lesen“, „Lagerbewegungen anlegen“). ``lose_stock_responses``:
+        # Lagerbewegung. Rechte einzeln abschaltbar („Warenlager und Lagerbestände einsehen“, „Warenlager erstellen/bearbeiten“). ``lose_stock_responses``:
         # so viele Bewegungen bucht Dolibarr, die Antwort geht aber verloren (Zeitüberschreitung) - für „genau einmal“.
         # ``allow_negative_stock`` wie STOCK_ALLOW_NEGATIVE_TRANSFER; ``unreachable``: Dolibarr ist gar nicht erreichbar.
         self.warehouses: dict[int, dict] = {}

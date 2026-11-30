@@ -77,14 +77,15 @@ REASON_TEXTS = {
     "not_connected": "Dolibarr ist nicht eingerichtet – die Strichliste zählt ohne Bestand.",
     "no_write": ("Schreiben in Dolibarr ist aus (Einstellungen → Dolibarr: Modus „live“ und Schreibzugriff) – die Strichliste "
                  "zählt ohne Bestand und bucht nichts im Lager."),
-    "read_forbidden": ("Dolibarr gibt den Lagerstand nicht heraus – dem Website-Benutzer in Dolibarr fehlt das Recht „Lager "
-                       "lesen“ (Modul Lager). Bis dahin gibt es keine Bestandsanzeige und keine Sperre bei 0; jeder Strich "
-                       "wird aber weiter für das Lager vorgemerkt. Nach dem Ergänzen „Bestand neu lesen“ und, falls "
-                       "Buchungen fehlgeschlagen sind, „Erneut senden“."),
+    "read_forbidden": ("Dolibarr gibt den Lagerstand nicht heraus – dem Website-Benutzer in Dolibarr fehlt das Recht "
+                       "„Warenlager und Lagerbestände einsehen“ (Modul Lager). Bis dahin gibt es keine Bestandsanzeige und "
+                       "keine Sperre bei 0; jeder Strich wird aber weiter für das Lager vorgemerkt. Nach dem Ergänzen "
+                       "„Bestand neu lesen“ und, falls Buchungen fehlgeschlagen sind, „Erneut senden“."),
     "write_forbidden": ("Dolibarr nimmt keine Lagerbewegungen an – dem Website-Benutzer in Dolibarr fehlt das Recht "
-                        "„Lagerbewegungen anlegen“ (Modul Lager). Bis dahin gibt es keine Bestandsanzeige und keine Sperre "
-                        "bei 0; jeder Strich wird aber weiter vorgemerkt und seine Buchung scheitert sichtbar. Nach dem "
-                        "Ergänzen holt „Erneut senden“ alle nach."),
+                        "„Warenlager erstellen/bearbeiten“ (Modul Lager; Dolibarrs Schnittstelle verlangt es für "
+                        "Lagerbewegungen). Bis dahin gibt es keine Bestandsanzeige und keine Sperre bei 0; jeder Strich wird "
+                        "aber weiter vorgemerkt und seine Buchung scheitert sichtbar. Nach dem Ergänzen holt „Erneut "
+                        "senden“ alle nach."),
 }
 # Fehlt nur ein Recht, wird trotzdem vorgemerkt (Entscheidung Review #2655) - Sperre und Anzeige fallen weg, die Buchungen
 # scheitern sichtbar und „Erneut senden“ holt sie nach, sobald das Recht da ist.
@@ -224,7 +225,7 @@ async def warehouses(db) -> dict:
     except DolibarrError as exc:
         if exc.kind in ("forbidden", "unauthorized"):
             return {"available": False, "reason": "read_forbidden",
-                    "reason_text": "Dolibarr gibt die Lager nicht heraus – dem Website-Benutzer fehlt das Recht „Lager lesen“ (Modul Lager).",
+                    "reason_text": "Dolibarr gibt die Lager nicht heraus – dem Website-Benutzer fehlt das Recht „Warenlager und Lagerbestände einsehen“ (Modul Lager).",
                     "warehouses": []}
         return {"available": False, "reason": exc.kind, "reason_text": f"Dolibarr ist gerade nicht erreichbar ({exc.text}).",
                 "warehouses": []}
@@ -401,8 +402,9 @@ def _failure_text(exc, step: str) -> tuple[bool, str]:
     message = str((exc.server_detail or {}).get("message") or "").lower()
     if exc.kind in ("forbidden", "unauthorized"):
         if step == "check":
-            return True, "Nachsehen in Dolibarr ging nicht – dem Website-Benutzer fehlt das Recht „Lager lesen“."
-        return True, "Dolibarr nimmt die Lagerbewegung nicht an – dem Website-Benutzer fehlt das Recht „Lagerbewegungen anlegen“."
+            return True, "Nachsehen in Dolibarr ging nicht – dem Website-Benutzer fehlt das Recht „Warenlager und Lagerbestände einsehen“."
+        return True, ("Dolibarr nimmt die Lagerbewegung nicht an – dem Website-Benutzer fehlt das Recht „Warenlager "
+                      "erstellen/bearbeiten“ (Modul Lager).")
     if exc.status == 503 and "stock movement" in message:
         return True, ("Dolibarr lehnt die Buchung ab – meist zu wenig Bestand im Lager. Ware in Dolibarr einbuchen, dann "
                       "„Erneut senden“.")

@@ -183,7 +183,7 @@ function StockSection({ base, tally, busy, run }) {
               </select>
             </label>
           ) : <p className="tls-type-small text-warn" data-testid="tally-admin-warehouse-off">{picker.reason_text}</p>}
-          <p className="tls-type-small text-quiet">Der Website-Benutzer in Dolibarr braucht im Modul Lager „Lager lesen“ und „Lagerbewegungen anlegen“. Bestand haben nur Getränke aus Dolibarr – eigene Einträge zählen ohne.</p>
+          <p className="tls-type-small text-quiet">Der Website-Benutzer in Dolibarr braucht im Modul Lager „Warenlager und Lagerbestände einsehen“ und „Warenlager erstellen/bearbeiten“. Bestand haben nur Getränke aus Dolibarr – eigene Einträge zählen ohne.</p>
         </div>
       ) : null}
       {tracked.length ? (

@@ -303,7 +303,7 @@ async def test_without_the_right_to_book_marks_are_still_queued_and_resend_books
     [out] = await moves(flow)
     assert out["state"] == "failed"
     view = await admin(flow, leitung, event)
-    assert view["stock"]["active"] is False and "Lagerbewegungen anlegen" in view["stock"]["reason_text"]
+    assert view["stock"]["active"] is False and "Warenlager erstellen/bearbeiten" in view["stock"]["reason_text"]
     assert "vorgemerkt" in view["stock"]["reason_text"] and "Erneut senden" in view["stock"]["reason_text"]
     assert "sold_out" not in (await terminal_drinks(flow, event, term))[bier["id"]]
     await terminal_mark(flow, event, term["token"], people["max"], bier)

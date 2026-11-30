@@ -551,8 +551,10 @@ class DolibarrClient:
         return data if isinstance(data, dict) else {}
 
     # ------------------------------------------------ Lager (#2655): Bestand der Getränke-Strichliste
-    # Lesen braucht „Lager lesen“, Buchen „Lagerbewegungen anlegen“. Geschrieben wird nur eine Lagerbewegung je Strich bzw.
-    # Rücknahme - mit dem Schreib-Schlüssel, ohne Wiederholung; wer erneut sendet, sieht vorher über den Code nach.
+    # Lesen braucht „Warenlager und Lagerbestände einsehen“ (dazu „Produkte/Leistungen einsehen“), Buchen über die
+    # Schnittstelle „Warenlager erstellen/bearbeiten“ (``POST /stockmovements`` prüft ``stock->creer``, nicht das Recht für
+    # Lagerbewegungen). Geschrieben wird nur eine Lagerbewegung je Strich bzw. Rücknahme - mit dem Schreib-Schlüssel, ohne
+    # Wiederholung; wer erneut sendet, sieht vorher über den Code nach.
 
     async def warehouses(self) -> list[dict]:
         """Alle Lager, nach Namen. Ohne Recht 403 (``forbidden``), Dolibarr antwortet 404 auf eine leere Liste."""
