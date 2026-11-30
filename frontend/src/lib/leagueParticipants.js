@@ -25,23 +25,33 @@ export const SOLO_OPERATIONS_FOLLOW ="Der Spielbetrieb einer Solo-Liga (Check-in
 
 // `entry`: wer sich anmeldet und in der Staffel steht (Verwaltung, Anmeldung, Startrechte). `side`: wer öffentlich gegeneinander
 // spielt (Ligaseite, Tabelle, Spielplan). `captain`/`roster`: gibt es nur bei Co-Teams - in der Solo-Liga `null`, die Stelle fällt weg.
-// `the`: mit Artikel („das Team“, „der Spieler“), `it`: das Fürwort dazu („es“, „er“) - Deutsch braucht beides.
+// `the`/`acc`: mit Artikel im Wer- und Wen-Fall („das Team“, „der Spieler“/„den Spieler“), `it`: das Fürwort („es“, „er“), `dative`:
+// die Mehrzahl im Wem-Fall („von 8 Spielern“) - Deutsch braucht das alles. `home`: die Heimseite im Wes-Fall.
+// `you`: die Ansprache der eigenen Seite - das Co-Team als „ihr“, die Person der Solo-Liga als „du“ (Startrechte, Anmeldung, Regelwerk).
 const TERMS = {
   [TEAM]: {
     kind: TEAM,
-    entry: { one: "Co-Team", many: "Co-Teams", the: "das Co-Team", it: "es" },
-    side: { one: "Team", many: "Teams", the: "das Team", it: "es" },
+    entry: { one: "Co-Team", many: "Co-Teams", the: "das Co-Team", acc: "das Co-Team", it: "es", dative: "Co-Teams" },
+    side: { one: "Team", many: "Teams", the: "das Team", acc: "das Team", it: "es", dative: "Teams" },
+    home: "des Heimteams",
     captain: { one: "Captain", many: "Captains" },
     leads: "Captain und Vertreter",
     roster: "Kader",
+    you: { play: "Ihr spielt", stay: "bleibt ihr", stayUpper: "Ihr bleibt", own: "Eure", ownLower: "eure", have: "habt",
+      contact: "meldet euch dort", yours: "eurer Liga", next: "das nächste Team", consentMissing: "Dein Co-Team hat noch nicht zugestimmt.",
+      rather: (back) => `Wer lieber in ${back} bleibt, lehnt bis zum Start ab.` },
   },
   [SOLO]: {
     kind: SOLO,
-    entry: { one: "Spieler", many: "Spieler", the: "der Spieler", it: "er" },
-    side: { one: "Spieler", many: "Spieler", the: "der Spieler", it: "er" },
+    entry: { one: "Spieler", many: "Spieler", the: "der Spieler", acc: "den Spieler", it: "er", dative: "Spielern" },
+    side: { one: "Spieler", many: "Spieler", the: "der Spieler", acc: "den Spieler", it: "er", dative: "Spielern" },
+    home: "der Heimseite",
     captain: null,
     leads: null,
     roster: null,
+    you: { play: "Du spielst", stay: "bleibst du", stayUpper: "Du bleibst", own: "Deine", ownLower: "deine", have: "hast",
+      contact: "melde dich dort", yours: "deiner Liga", next: "den nächsten Spieler", consentMissing: "Du hast noch nicht zugestimmt.",
+      rather: (back) => `Bleibst du lieber in ${back}, lehnst du bis zum Start ab.` },
   },
 };
 

@@ -24,7 +24,7 @@ import { renderMarkdownLite } from "@/lib/markdownLite";
 import { formatWhen } from "@/lib/datetime";
 import { dayNoon } from "@/lib/vienna";
 import { mapOrder } from "@/lib/leagueSeasonPage";
-import { isSoloLeague } from "@/lib/leagueParticipants";
+import { leagueTerms } from "@/lib/leagueParticipants";
 
 function Head({ data }) {
   const { season } = data;
@@ -45,7 +45,7 @@ function Divisions({ data, hash, order }) {
   const { league, season } = data;
   const divisions = data.divisions || [];
   // Vor der Einteilung - auch, wenn es Liga N gibt, aber noch keine Staffel sichtbar ist (Entwürfe sieht nur die Leitung).
-  if (!divisions.some((division) => division.staffeln?.length)) return <SeasonPlaceholder season={season} application={data.application} solo={isSoloLeague(data.league)} />;
+  if (!divisions.some((division) => division.staffeln?.length)) return <SeasonPlaceholder season={season} application={data.application} terms={leagueTerms(data.league)} />;
   const topLevel = Math.min(...divisions.map((division) => Number(division.level) || 1));
   return divisions.map((division) => (
     <Division key={division.id} division={division} leagueSlug={league.slug} seasonSlug={season.slug} hash={hash}
@@ -82,10 +82,10 @@ function Overview({ data }) {
           ohne Bibliothek kein Block. */}
       <AllowedEquipmentView data={data.allowed_equipment} testId="league-allowed-equipment" />
 
-      <SeasonFlow season={season} solo={isSoloLeague(league)} />
+      <SeasonFlow season={season} terms={leagueTerms(league)} />
 
       {/* Regelwerk (#1646): eigene Seite mit Version und Stand; ohne Regelwerk bleibt der Regeltext wie bisher. */}
-      {data.rules ? <SeasonRulesCard rules={data.rules} solo={isSoloLeague(league)} /> : rules ? (
+      {data.rules ? <SeasonRulesCard rules={data.rules} terms={leagueTerms(league)} /> : rules ? (
         <details className="tls-league-rules mt-14 border border-white/10 bg-[#121212] rounded-sm" data-testid="league-rules">
           <summary className="flex cursor-pointer items-center gap-2 px-4 py-3 tls-type-card">
             <ScrollText className="h-4 w-4 tls-league-accent" aria-hidden="true" /> Regeln

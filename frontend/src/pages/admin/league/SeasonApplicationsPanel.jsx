@@ -16,6 +16,7 @@ import { formatWhen } from "@/lib/datetime";
 import { staffelAdminUrl } from "@/lib/staffelTabs";
 import { GuestBadge } from "@/components/tls/league/GuestBadge";
 import { GuestTeamControl } from "./GuestTeamControl";
+import { SOLO, TEAM, leagueTerms, upperFirst } from "@/lib/leagueParticipants";
 
 const BUTTON = "inline-flex min-h-[40px] items-center rounded-sm px-3 py-1.5 tls-type-label disabled:opacity-50";
 const REASON_MIN = 5;
@@ -125,7 +126,7 @@ function RowActions({ row, options, busy, act, superadmin, conflictReason = "", 
       ) : <p className="tls-type-small text-white/55">Noch keine Staffel angelegt. Annehmen geht, zuteilen später.</p>}
       {otherDivision ? (
         <TextField label="Grund für die andere Liga" required value={deviation} onChange={setDeviation} maxLength={500} className="max-w-md"
-          hint={row.carry_over ? `${isPerson(row) ? "Der Spieler" : "Das Co-Team"} ist in eine andere Liga übernommen. Der Grund steht im Verlauf und im Protokoll.`
+          hint={row.carry_over ? `${upperFirst(leagueTerms(isPerson(row) ? SOLO : TEAM).entry.the)} ist in eine andere Liga übernommen. Der Grund steht im Verlauf und im Protokoll.`
             : isPerson(row) ? "Neue Spieler starten in der untersten Liga. Der Grund steht im Verlauf und im Protokoll."
               : "Neue Co-Teams starten in der untersten Liga. Der Grund steht im Verlauf und im Protokoll."} testId={`application-deviation-${row.id}`} />
       ) : null}
@@ -197,7 +198,7 @@ function ApplicationRow({ row, options, busy, act, superadmin, seasonId = null, 
           : <>{row.carry_over ? "Übernommen" : "Eingereicht"} {when(row.submitted_at)} {row.carry_over ? "" : `von ${row.applied_by_name} `}· {row.member_count} Spieler · Captain {row.captain_name || "fehlt"}{row.vice_name ? ` · Vertreter ${row.vice_name}` : ""}</>}
       </p>
       <p className="tls-type-small text-white/60">
-        {row.carry_over && !row.rules_version ? `Zustimmung zum Regelwerk folgt vor dem ersten Spiel (${isPerson(row) ? "der Spieler selbst" : "Captain"} im Regelwerk)`
+        {row.carry_over && !row.rules_version ? `Zustimmung zum Regelwerk folgt vor dem ersten Spiel (${leagueTerms(isPerson(row) ? SOLO : TEAM).captain?.one || "der Spieler selbst"} im Regelwerk)`
           : row.rules_version ? `Regeln Version ${row.rules_version} zugestimmt ${when(row.rules_at)}` : "Keine Zustimmung zu den Regeln"}
         {row.carry_over ? "" : ` · ${row.privacy_at ? "Datenschutz zugestimmt" : "Keine Zustimmung zum Datenschutz"}`}
       </p>

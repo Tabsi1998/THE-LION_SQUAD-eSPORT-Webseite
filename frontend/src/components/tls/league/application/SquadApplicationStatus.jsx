@@ -9,6 +9,7 @@ import { teamStateLabel } from "@/lib/leagueApplications";
 import { carryLine } from "@/lib/leagueSuccessor";
 import { outlookLine, teamBadge, teamBadgeTone } from "@/lib/leagueStartRights";
 import { ApplicationStateBadge } from "./LeagueApplicationPanel";
+import { SOLO, TEAM, leagueTerms } from "@/lib/leagueParticipants";
 import { StartRightBlock } from "./StartRightBlock";
 
 // ``outlook`` (#1627, F.2a): vor der Folge-Season die Prognose aus der laufenden Tabelle bzw. das bestätigte Startrecht aus dem
@@ -21,7 +22,7 @@ export function SquadApplicationStatus({ items = [], outlook = [], onChanged, so
   const withdraw = async (row) => {
     const sure = await confirm({
       title: "Von der Season abmelden?",
-      description: `${solo ? "Du spielst" : "Ihr spielt"} dann nicht in ${row.title}. Der Platz geht an die Warteliste oder neue Anmeldungen. Zurück geht es nur über eine neue Anmeldung.`,
+      description: `${leagueTerms(solo ? SOLO : TEAM).you.play} dann nicht in ${row.title}. Der Platz geht an die Warteliste oder neue Anmeldungen. Zurück geht es nur über eine neue Anmeldung.`,
       confirmLabel: "Abmelden", tone: "danger",
     });
     if (!sure) return;

@@ -50,7 +50,7 @@ function StaffelTeams({ leagueSlug, seasonSlug, staffel, terms }) {
       </div>
       {error && !data ? <p className="mt-4 tls-type-small text-warn" role="status">Die {terms.side.many} konnten gerade nicht geladen werden.</p> : null}
       {!data && !error ? <div className="tls-league-skeleton mt-4" aria-busy="true" aria-label={`Lade ${terms.side.many}`} /> : null}
-      {data && !teams.length ? <p className="mt-4 tls-type-small text-white/55">{terms.kind === "solo" ? "Noch keine Spieler zugeteilt." : "Noch keine Teams zugeteilt."}</p> : null}
+      {data && !teams.length ? <p className="mt-4 tls-type-small text-white/55">Noch keine {terms.side.many} zugeteilt.</p> : null}
       {teams.length ? (
         <StaggerIn as="ul" className="tls-season-teams">
           {teams.map((team) => <TeamCard key={team.id} team={team} standing={standings[team.id]} />)}
@@ -69,7 +69,7 @@ function Teams({ data }) {
     return () => window.clearTimeout(timer);
   }, [hash]);
   const terms = leagueTerms(data.league);
-  if (!list.length) return <SeasonPlaceholder season={data.season} application={data.application} solo={terms.kind === "solo"} />;
+  if (!list.length) return <SeasonPlaceholder season={data.season} application={data.application} terms={terms} />;
   return list.map((staffel) => (
     <StaffelTeams key={staffel.tournament_id} leagueSlug={data.league.slug} seasonSlug={data.season.slug} staffel={staffel} terms={terms} />
   ));

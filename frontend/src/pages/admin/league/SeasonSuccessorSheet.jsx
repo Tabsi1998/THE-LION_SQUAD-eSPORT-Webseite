@@ -25,6 +25,8 @@ function TeamRow({ team }) {
       <span className="min-w-0 flex-1">
         <span className="block font-semibold text-white [overflow-wrap:anywhere]">{team.display_name}</span>
         <span className="block tls-type-small text-white/55">{movementText(team)} · {teamFrom(team)}</span>
+        {/* Solo-Liga (#1629, P4): ein gesperrtes Konto wird übernommen, handelt aber nicht - die Leitung sieht es vorab. */}
+        {team.blocked ? <span className="block tls-type-small font-semibold text-warn" data-testid={`successor-blocked-${team.entry}`}>Konto gesperrt – kann nicht zusagen oder abmelden</span> : null}
       </span>
     </li>
   );

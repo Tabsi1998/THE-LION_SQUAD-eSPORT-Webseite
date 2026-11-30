@@ -13,7 +13,7 @@ import { nicknameRepeatsLevel, seasonWithEnd } from "@/lib/seasonTabs";
 import { crossFieldsShown } from "@/lib/leagueCrossZones";
 import { byMaps, zonesLine, zonesPayload, zonesToForm } from "@/lib/leagueTable";
 import { staffelAdminUrl } from "@/lib/staffelTabs";
-import { isSoloLeague } from "@/lib/leagueParticipants";
+import { SOLO, TEAM, isSoloLeague, leagueTerms } from "@/lib/leagueParticipants";
 import { PrizeEditor } from "./LeagueLookFields";
 import { DivisionPlatformFields } from "./DivisionPlatformFields";
 import { SeasonTabForm } from "./SeasonTabForm";
@@ -122,7 +122,7 @@ export function DivisionSheet({ division, season, nextLevel, divisionsLocked = f
 /** Auf- und Abstieg dieser Liga N (F.2, #1627, Nr. 158): je Staffel, die Randfälle sagt der Hinweis. */
 // `solo` (S12, #1629 P4): Spieler statt Teams in den Hinweisen.
 function ZoneFields({ zones, onChange, effective, level, staffelCount = 0, crossLocked = false, solo = false }) {
-  const teams = solo ? "Spieler" : "Teams";
+  const teams = leagueTerms(solo ? SOLO : TEAM).side.many;
   const set = (key) => (value) => onChange((current) => ({ ...current, [key]: value }));
   // Plätze über alle Staffeln (#1627): nur dort zeigen, wo sie gelten - mehrere Staffeln, nicht nach oben in der obersten, nicht nach
   // unten in der untersten Liga. Ab dem ersten Abschluss einer Staffel sind sie gesperrt (Nr. 228).
@@ -200,6 +200,7 @@ export function SeasonDivisionsTab({ data, form, set, canSeason, formProps, staf
   const season = seasonWithEnd(data);
   // Solo-Liga (#1629): Spieler statt Teams je Staffel.
   const solo = isSoloLeague(data.league);
+  const { side } = leagueTerms(data.league);
   return (
     <div className="space-y-6">
       <section id="staffeln" className="scroll-mt-24 space-y-4 rounded-sm border border-white/10 bg-[#121212] p-4 md:p-5" aria-label="Ligen und Staffeln" data-testid="season-divisions">
@@ -229,7 +230,7 @@ export function SeasonDivisionsTab({ data, form, set, canSeason, formProps, staf
                   <p className="tls-type-small text-warn" data-testid={`division-nickname-repeat-${division.level}`}>Der Beiname wiederholt die Stufe. Über den Stift leeren oder ändern.</p>
                 ) : null}
                 <p className="tls-type-small text-white/55">{settingsLine(division.settings, { solo })}{Object.keys(division.overrides || {}).length ? " · weicht von der Season ab" : ""}</p>
-                <p className="tls-type-small text-white/55">{division.calendar.active_weeks} Spielwochen – höchstens {division.calendar.max_teams_per_staffel} {solo ? "Spieler" : "Teams"} je Staffel</p>
+                <p className="tls-type-small text-white/55">{division.calendar.active_weeks} Spielwochen – höchstens {division.calendar.max_teams_per_staffel} {side.many} je Staffel</p>
                 {division.zones_effective ? (
                   <p className="tls-type-small text-white/55" data-testid={`division-zones-${division.level}`}>Auf- und Abstieg: {zonesLine(division.zones_effective)}</p>
                 ) : null}
@@ -261,7 +262,7 @@ export function SeasonDivisionsTab({ data, form, set, canSeason, formProps, staf
                 {division.staffeln.map((staffel) => (
                   <li key={staffel.tournament_id} className="flex flex-wrap items-center gap-x-3 gap-y-1 px-3 py-2" data-testid={`staffel-${division.level}-${staffel.staffel}`}>
                     <span className="font-semibold text-white">Staffel {staffel.staffel}</span>
-                    <span className="tls-type-small text-white/55 tabular-nums">{staffel.participant_count} von {staffel.max_participants} {solo ? "Spielern" : "Teams"}</span>
+                    <span className="tls-type-small text-white/55 tabular-nums">{staffel.participant_count} von {staffel.max_participants} {side.dative}</span>
                     {/* Stand aus der Season statt „Entwurf“ (#2453), dazu was fehlt - dieselbe Ableitung wie die Ablaufleiste im Überblick. */}
                     <StaffelStandBadge tournament={asStaffel(staffel, season)} season={season} now={now} testId={`staffel-stand-${division.level}-${staffel.staffel}`} />
                     <StaffelNeedsHint tournament={asStaffel(staffel, season)} season={season} now={now} testId={`staffel-needs-${division.level}-${staffel.staffel}`} />
@@ -290,8 +291,8 @@ export function SeasonDivisionsTab({ data, form, set, canSeason, formProps, staf
       {canSeason ? (
         <SeasonTabForm {...formProps}>
           <FormSection title="Staffelgröße" testId="season-staffel-size"
-            hint={`Wie viele ${solo ? "Spieler" : "Teams"} höchstens in eine Staffel kommen. Der Kalender lässt gerade höchstens ${data.calendar?.max_teams_per_staffel ?? "–"} zu; mehr ${solo ? "Spieler" : "Teams"} brauchen eine zweite Staffel.`}>
-            <TextField label={solo ? "Spieler je Staffel höchstens" : "Teams je Staffel höchstens"} type="number" min={2} max={20} value={form.max_staffel_size} onChange={(value) => set("max_staffel_size", value)}
+            hint={`Wie viele ${side.many} höchstens in eine Staffel kommen. Der Kalender lässt gerade höchstens ${data.calendar?.max_teams_per_staffel ?? "–"} zu; mehr ${side.many} brauchen eine zweite Staffel.`}>
+            <TextField label={`${side.many} je Staffel höchstens`} type="number" min={2} max={20} value={form.max_staffel_size} onChange={(value) => set("max_staffel_size", value)}
               testId="season-form-staffel-size" className="max-w-xs" />
           </FormSection>
         </SeasonTabForm>

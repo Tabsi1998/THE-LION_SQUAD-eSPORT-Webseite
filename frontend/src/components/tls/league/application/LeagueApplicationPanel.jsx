@@ -15,6 +15,7 @@ import { APPLICATION_STATES, afterStartLine, canStartApplication, canStartPerson
 import { carryLine } from "@/lib/leagueSuccessor";
 import { rightLine, teamBadge, teamBadgeTone } from "@/lib/leagueStartRights";
 import { StartRightBlock } from "./StartRightBlock";
+import { SOLO, leagueTerms } from "@/lib/leagueParticipants";
 
 // ``label``: eigener Text bei gleicher Farbe - das eigene Team liest „Angemeldet“ statt „Angenommen“ (#2348, ``teamStateLabel``).
 // ``tone`` (#1627, F.2a): eigene Farbe bei eigenem Text - ein Startrecht mit offener Zusage ist noch nicht „grün“.
@@ -139,7 +140,7 @@ export function LeagueApplicationPanel({ leagueSlug, seasonSlug, block }) {
     const carried = Boolean(row.application?.carry_over);
     const sure = await confirm(solo && carried
       // Solo-Liga (#1629, P4, S9): aus der Vorgänger-Season übernommen - abmelden statt zurückziehen.
-      ? { title: "Von der Season abmelden?", description: `Du spielst dann nicht in dieser Season${row.application?.staffel ? ` und nicht mehr in ${row.application.staffel}` : ""}. Der Platz geht an die Warteliste oder neue Anmeldungen.`, confirmLabel: "Abmelden", tone: "danger" }
+      ? { title: "Von der Season abmelden?", description: `${leagueTerms(SOLO).you.play} dann nicht in dieser Season${row.application?.staffel ? ` und nicht mehr in ${row.application.staffel}` : ""}. Der Platz geht an die Warteliste oder neue Anmeldungen.`, confirmLabel: "Abmelden", tone: "danger" }
       : solo
       // Solo-Liga (#1629, P2): Die Person zieht ihre eigene Anmeldung zurück.
       ? { title: "Anmeldung zurückziehen?", description: `Du bist dann nicht mehr angemeldet${row.application?.staffel ? ` und spielst nicht mehr in ${row.application.staffel}` : ""}. Solange das Fenster offen ist, kannst du neu einreichen.`, confirmLabel: "Zurückziehen" }

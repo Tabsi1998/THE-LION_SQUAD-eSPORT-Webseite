@@ -3,6 +3,7 @@
 // Nachrückerregel rechnet der Server - hier steht nur, wie sie heißen.
 import { formatWhen } from "@/lib/datetime";
 import { MOVEMENT_TEXT } from "@/lib/leagueSuccessor";
+import { SOLO, TEAM, leagueTerms } from "@/lib/leagueParticipants";
 
 
 // Getrennte Zustände: Prognose, bestätigt, Zusage, Teilnahme. „Zugesagt“ ist nicht „Spielt mit“ - das ist erst die Zuteilung.
@@ -17,14 +18,8 @@ const COUNT_ORDER = [["offered", "Zusage offen"], ["accepted", "zugesagt"], ["co
   ["declined", "abgemeldet"], ["expired", "verfallen"], ["rejected", "abgelehnt"], ["waitlist", "auf der Warteliste"], ["revoked", "zurückgenommen"]];
 const WHY_TEXT = { declined: "abgemeldet", expired: "Frist verfallen", rejected: "von der Leitung abgelehnt" };
 const GROUP_TEXT = { non_promoted: "der beste Nicht-Aufsteiger", relegated: "der beste Absteiger bleibt" };
-// Ansprache je Teilnehmerart (S12, #1629 P4): das Co-Team als „ihr“, die Person der Solo-Liga als „du“.
-const YOU = {
-  team: { stay: "bleibt ihr", stayUpper: "Ihr bleibt", own: "Eure", ownLower: "eure", have: "habt", contact: "meldet euch dort", yours: "eurer Liga",
-    rather: (back) => `Wer lieber in ${back} bleibt, lehnt bis zum Start ab.`, next: "das nächste Team" },
-  solo: { stay: "bleibst du", stayUpper: "Du bleibst", own: "Deine", ownLower: "deine", have: "hast", contact: "melde dich dort", yours: "deiner Liga",
-    rather: (back) => `Bleibst du lieber in ${back}, lehnst du bis zum Start ab.`, next: "den nächsten Spieler" },
-};
-const youOf = (solo) => YOU[solo ? "solo" : "team"];
+// Ansprache je Teilnehmerart (S12, #1629 P4): aus dem Begriffsprofil - das Co-Team als „ihr“, die Person der Solo-Liga als „du“.
+const youOf = (solo) => leagueTerms(solo ? SOLO : TEAM).you;
 
 // Kurz gehalten: Die Auswahl muss am Handy (390 px) ganz lesbar sein - die Erklärung steht im Hinweis darunter.
 export const MODE_OPTIONS = [["accept", "Mit Zusage innerhalb der Frist"], ["auto", "Automatisch dabei"]];

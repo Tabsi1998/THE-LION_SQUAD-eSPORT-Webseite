@@ -54,13 +54,13 @@ describe("league page in the words of the league (S12)", () => {
     expect(sectionLabel(teams, leagueTerms("solo"))).toBe("Spieler");
     expect(sectionLabel(teams, leagueTerms("team"))).toBe("Teams");
     expect(sectionLabel(teams, null)).toBe("Teams");
-    expect(nextSteps({}, null, { solo: true }).find((step) => step.key === "split").text).toBe("Die Liga-Leitung teilt die Spieler in Ligen und Staffeln ein.");
+    expect(nextSteps({}, null, leagueTerms("solo")).find((step) => step.key === "split").text).toBe("Die Liga-Leitung teilt die Spieler in Ligen und Staffeln ein.");
     expect(nextSteps({}, null).find((step) => step.key === "split").text).toBe("Die Liga-Leitung teilt die Teams in Ligen und Staffeln ein.");
   });
 
   it("speaks of players and the home side in the schedule rules", () => {
     const season = { schedule_rules: { home_rule: true, home_rule_hours: 48, reschedule_max: 0 } };
-    const solo = scheduleLines(season, { solo: true });
+    const solo = scheduleLines(season, leagueTerms("solo"));
     const team = scheduleLines(season);
     expect(solo[0].text).toMatch(/gilt, wenn sich die Spieler nicht einigen\.$/);
     expect(solo[1].text).toContain("auf den Vorschlag der Heimseite");
