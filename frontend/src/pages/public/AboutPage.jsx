@@ -82,7 +82,7 @@ export default function AboutPage() {
           <div className="min-w-0">
             <span className="tls-type-label text-[#29B6E8]">{texts.hero_eyebrow || "Über uns"}</span>
             <h1 className="mt-3 tls-type-title leading-[0.95] whitespace-pre-line break-words" data-testid="about-title">{heroTitle(texts, organization)}</h1>
-            <Paragraphs text={texts.hero_text} className="mt-6 text-white/70 max-w-3xl tls-type-card" />
+            <Paragraphs text={texts.hero_text} className="mt-6 tls-lead" />
             <BirthdayLine />
             {facts.length > 0 && (
               <ul className="mt-8 flex flex-wrap gap-2" data-testid="about-facts">
@@ -118,7 +118,7 @@ export default function AboutPage() {
           <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-16">
             <span className="tls-type-label text-[#29B6E8]">Werte &amp; Ziele</span>
             {texts.values_title ? <h2 className="mt-3 tls-type-section">{texts.values_title}</h2> : null}
-            <Paragraphs text={texts.values_text} className="mt-5 text-white/70 leading-relaxed max-w-3xl" />
+            <Paragraphs text={texts.values_text} className="mt-5 tls-type-body text-white/80" />
             {values.length > 0 && (
               <Reveal className="tls-reveal-grid mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-3" data-testid="about-value-list">
                 {values.map((value, index) => (
@@ -149,7 +149,7 @@ export default function AboutPage() {
         <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-16">
           <span className="tls-type-label text-[#29B6E8]">WAS WIR SPIELEN</span>
           <h2 className="mt-3 tls-type-section">{texts.games_title}</h2>
-          <Paragraphs text={texts.games_text} className="mt-4 text-white/70 max-w-3xl leading-relaxed" />
+          <Paragraphs text={texts.games_text} className="mt-4 tls-type-body text-white/80" />
           {games.length > 0 && (
             <div className="mt-8">
               <GamesShelf games={games} joined={joined} testIdPrefix="about-game" />
@@ -186,7 +186,7 @@ export default function AboutPage() {
           <div className="md:col-span-2">
             <span className="tls-type-label text-[#29B6E8]">AUCH OFFLINE</span>
             <h2 className="mt-3 tls-type-section">{texts.offline_title}</h2>
-            <Paragraphs text={texts.offline_text} className="mt-5 text-white/70 leading-relaxed" />
+            <Paragraphs text={texts.offline_text} className="mt-5 tls-type-body text-white/80" />
           </div>
           {(texts.offline_items || []).length > 0 && (
             <div className="border border-white/10 rounded-sm bg-[#121212] p-6 self-center" data-testid="about-offline-items">
