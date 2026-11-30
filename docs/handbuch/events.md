@@ -771,6 +771,7 @@ In der App folgt die Strichliste in einem eigenen App-Paket. Die Daten liefert d
 | „Inzwischen wurde umgeschaltet – bitte neu laden“ | Jemand anderer hat den Ort-Plan umgeschaltet, während die Maske offen war | **Neu laden**, Änderungen am Ort noch einmal eintragen |
 | Ausweichorte lassen sich nicht einzeln bis auf einen entfernen | Pläne brauchen mindestens zwei Orte | **Ausweichorte entfernen** tippen – der Plan, der gilt, bleibt als Ort |
 | Antwort lässt sich nicht entfernen | Für sie gibt es schon Stimmen | Nur die Beschriftung ändern, oder die Abstimmung löschen und neu anlegen |
+| „Gerade wird das Ergebnis einer Abstimmung festgeschrieben – bitte gleich noch einmal absagen“ | Eine abgelaufene Abstimmung wird im selben Moment eingefroren oder hängt kurz | Ein paar Sekunden warten und noch einmal absagen; gespeichert war noch nichts |
 | Keine Erinnerung vor der Frist angekommen | Keine Frist, **Keine Erinnerung** gewählt, die Abstimmung ist kürzer als der Vorlauf, die Person hat schon abgestimmt, oder sie hat Turnier-Updates abgeschaltet | Einstellung in der Liste lesen („Erinnerung …“); die Person prüft ihre Benachrichtigungen |
 | Erinnerung lässt sich nicht mehr ändern | Sie ist schon hinausgegangen („Erinnert am …“) | Gewollt: je Person und Abstimmung genau eine |
 | „Dolibarr ist nicht eingerichtet“, „nicht erreichbar“ bzw. „zu langsam“ bei den Getränken | Keine Anbindung, Dolibarr gerade weg oder überlastet | Getränk als **eigenen Eintrag** aufnehmen; später aus Dolibarr ergänzen |
