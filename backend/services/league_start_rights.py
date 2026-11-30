@@ -40,6 +40,8 @@ LATE_STARTED = "Die Frist für die Zusage ist vorbei, und die Season hat ihr Sta
 CONFIRM_OPEN_ONE = "1 offenes Startrecht gilt dann als zugesagt und braucht keine Zusage mehr. Bitte bestätigen."
 CONFIRM_OPEN_MANY = "{count} offene Startrechte gelten dann als zugesagt und brauchen keine Zusage mehr. Bitte bestätigen."
 NOT_RESPONSIBLE = "Zusagen und ablehnen dürfen nur Captain und Vertreter des Co-Teams."
+# Solo-Liga (#1629, P4, S9): Das Startrecht gehört der Person.
+NOT_THE_PERSON = "Zusagen und ablehnen darf nur der Spieler selbst."
 NOTHING_TO_PASS = "Hier gibt es nichts abzulehnen. Wer nicht mitspielen will, meldet sich ab."
 REASON_SHORT = f"Bitte einen Grund angeben (mindestens {REASON_MIN} Zeichen)."
 EXPIRED_REASON = "Startrecht verfallen: bis {day} keine Zusage."
@@ -88,18 +90,29 @@ async def _audit(db, action: str, season_id: str | None, actor_id: str | None, *
                                     "data": data, "created_at": now_utc().isoformat()})
 
 
-async def _tell(db, application: dict, headline: str, text: str, reason: str, key: str, *, url: str = "/teams") -> int:
+def _person(application: dict | None) -> bool:
+    """Ein Startrecht einer Person (Solo-Liga, #1629, P4, S9) - derselbe Antrag, nur ohne Co-Team."""
+    return league_participants.is_person_application(application)
+
+
+def _ids(application: dict) -> dict:
+    """Die Kennungen fürs Protokoll: das Co-Team wie seit F.2a - bei einer Person dazu ``user_id``."""
+    return {"squad_id": application.get("squad_id"), **({"user_id": application.get("user_id")} if _person(application) else {})}
+
+
+async def _tell(db, application: dict, headline: str, text: str, reason: str, key: str, *, url: str = "/teams",
+                person: tuple[str, str] | None = None) -> int:
     """An Captain und Vertreter des Co-Teams: Glocke, Push und Mail - je Person und Schlüssel einmal (``unique_dedupe``). Eine
-    Nachricht hält nie etwas auf."""
-    from services.league_applications import _responsible
+    Nachricht hält nie etwas auf. In der Solo-Liga (S9) an die Person selbst - mit ``person`` (Titel, Text per Du), wenn angegeben."""
+    from services.league_applications import carried_audience
     from services.league_mail import send_league_mail
     from services.user_notifications import create_user_notification
 
     sent = 0
+    if person and _person(application):
+        headline, text = person
     try:
-        squad = await db.team_squads.find_one({"id": application.get("squad_id")}, {"_id": 0}) or {
-            "id": application.get("squad_id"), "team_id": application.get("team_id")}
-        for user_id in sorted(await _responsible(db, squad)):
+        for user_id in sorted(await carried_audience(db, application)):
             own = f"{key}:{user_id}"
             if await create_user_notification(user_id, headline, text, url=url, kind=KIND, meta={
                     "reason": reason, "application_id": application.get("id"), "dedupe_key": own, "unique_dedupe": True}):
@@ -111,13 +124,17 @@ async def _tell(db, application: dict, headline: str, text: str, reason: str, ke
 
 
 async def _tell_lead(db, season: dict, application: dict, headline: str, text: str, key: str) -> None:
-    from services.league_applications import _responsible
+    from services.league_applications import _responsible, carried_audience
     from services.league_permissions import staff_user_ids
     from services.user_notifications import create_user_notification
 
     try:
-        squad = await db.team_squads.find_one({"id": application.get("squad_id")}, {"_id": 0}) or {}
-        own = await _responsible(db, squad) if squad else set()
+        if _person(application):
+            # Solo-Liga (S9): Die Person selbst hört es nicht als Leitung.
+            own = await carried_audience(db, application)
+        else:
+            squad = await db.team_squads.find_one({"id": application.get("squad_id")}, {"_id": 0}) or {}
+            own = await _responsible(db, squad) if squad else set()
         url = f"/admin/leagues/seasons/{season['id']}#startrechte"
         for user_id in sorted(await staff_user_ids(db, season.get("league_id"), ("applications",)) - own):
             await create_user_notification(user_id, headline, text, url=url, kind=KIND, meta={
@@ -176,19 +193,19 @@ async def _accept(db, application_id: str, actor_id: str | None, via: str, *, re
         if (right_of(fresh) or {}).get("status") == ACCEPTED:
             return {**fresh, "replay": True}
         raise StartRightProblem(NOT_OPEN, 409)
-    await _audit(db, "accept", fresh.get("season_id"), actor_id, application_id=application_id, squad_id=fresh.get("squad_id"), via=via,
+    await _audit(db, "accept", fresh.get("season_id"), actor_id, application_id=application_id, **_ids(fresh), via=via,
                  **({"reason": reason} if reason else {}))
     return {**fresh, "replay": False}
 
 
 async def _own(db, application_id: str, user: dict) -> dict:
-    """Der Antrag, wenn die Person für das Co-Team handeln darf (Captain oder Vertreter, wie Anmelden und Abmelden)."""
-    from services.league_applications import _load_side, may_apply
+    """Der Antrag, wenn die Person für das Co-Team handeln darf (Captain oder Vertreter, wie Anmelden und Abmelden) - in der Solo-Liga
+    (S9) nur die Person selbst."""
+    from services.league_applications import may_act_for
 
     application = await _application(db, application_id)
-    _team, squad = await _load_side(db, application["squad_id"])
-    if not squad or not await may_apply(db, user, squad):
-        raise StartRightProblem(NOT_RESPONSIBLE, 403)
+    if not await may_act_for(db, user, application):
+        raise StartRightProblem(NOT_THE_PERSON if _person(application) else NOT_RESPONSIBLE, 403)
     return application
 
 
@@ -216,10 +233,14 @@ async def accept_for(db, season: dict, application_id: str, actor: dict, reason:
         if override:
             await record_override(db, actor, action="start_right_accept", target_id=season["id"], reason=override, application_id=application_id)
         carry = done["carry_over"]
+        title = await _title(db, season)
         await _tell(db, done, "Startrecht: Zusage eingetragen",
                     f"Die Liga-Leitung hat für {done.get('display_name') or 'euer Co-Team'} die Zusage für {carry.get('division_label')} in "
-                    f"{await _title(db, season)} eingetragen. Wer doch nicht mitspielen will, meldet sich unter Teams ab.",
-                    REASONS["accepted"], f"league-start-right:accepted:{application_id}:{(right_of(done) or {}).get('offered_at')}")
+                    f"{title} eingetragen. Wer doch nicht mitspielen will, meldet sich unter Teams ab.",
+                    REASONS["accepted"], f"league-start-right:accepted:{application_id}:{(right_of(done) or {}).get('offered_at')}",
+                    person=("Startrecht: Zusage eingetragen",
+                            f"Die Liga-Leitung hat für dich die Zusage für {carry.get('division_label')} in {title} eingetragen. Willst du "
+                            "doch nicht mitspielen, meldest du dich unter Teams bei „Als Spieler“ ab."))
     return done
 
 
@@ -238,7 +259,8 @@ async def _context(db, season: dict) -> dict:
     divisions = await db.league_divisions.find({"season_id": season["id"], "status": {"$ne": "archived"}}, {"_id": 0, "level": 1}).to_list(50)
     return {"predecessor": predecessor, "paused": bool(checked["problems"]),
             "levels": sorted(row["level"] for row in divisions if isinstance(row.get("level"), int)),
-            "table": {team["squad_id"]: team for division in checked["divisions"] for team in division["teams"]},
+            # Je Teilnehmer: das Co-Team, in der Solo-Liga die Person (``user:<id>``, S9).
+            "table": {team["entry"]: team for division in checked["divisions"] for team in division["teams"]},
             # Wo der Endstand jedes Co-Team sieht - auch eines, das es nicht mehr gibt: Daran hängt, ob ein Platz besteht.
             "placed": league_successor.placed_levels(checked)}
 
@@ -263,14 +285,15 @@ def _still_exists(application: dict, ctx: dict) -> bool:
     Antrag steht in der Liga des Platzes, auf den er nachgerückt war - frei wird dann jener Platz, nicht ein zweiter. Es zählt die
     Platzierung im Endstand (``placed``), nicht ob es das Co-Team noch gibt: Löscht ein Abgemeldeter sein Co-Team, bleibt der Platz."""
     level = (application.get("carry_over") or {}).get("division_level")
-    return isinstance(level, int) and ctx["placed"].get(application.get("squad_id")) == level
+    return isinstance(level, int) and ctx["placed"].get(league_participants.entry_of(application)) == level
 
 
 def _corrected_away(application: dict, ctx: dict) -> bool:
     """Gibt es den Platz nicht, **weil der Endstand korrigiert wurde**? Nur dann, wenn der Endstand das Co-Team jetzt in einer
     anderen Liga N sieht als der Antrag - und der Antrag seine Liga aus dem Endstand hat, nicht vom Nachrücken (``fills``)."""
     carry = application.get("carry_over") or {}
-    return application.get("squad_id") in ctx["placed"] and not _still_exists(application, ctx) and not isinstance(carry.get("fills"), dict)
+    return (league_participants.entry_of(application) in ctx["placed"] and not _still_exists(application, ctx)
+            and not isinstance(carry.get("fills"), dict))
 
 
 def _holds(holder: dict | None, application: dict) -> bool:
@@ -309,8 +332,8 @@ async def _suggest(db, season: dict, freed: dict, ctx: dict) -> dict:
     rights = []
     for row in rows:
         carry = row["carry_over"]
-        table = ctx["table"].get(row["squad_id"]) or {}
-        rights.append({"application_id": row["id"], "squad_id": row["squad_id"], "from_level": carry.get("from_level"),
+        table = ctx["table"].get(league_participants.entry_of(row) or "") or {}
+        rights.append({"application_id": row["id"], "squad_id": row.get("squad_id"), "from_level": carry.get("from_level"),
                        "from_staffel": carry.get("from_staffel"), "division_level": carry.get("division_level"),
                        "rank": table.get("rank") or carry.get("rank"), "points": table.get("points"), "played": table.get("played"),
                        "score_diff": table.get("score_diff"), "passed": carry.get("passed") or [], "fills": bool(carry.get("fills")),
@@ -359,26 +382,35 @@ async def _fill(db, season: dict, freed: dict, candidate: dict, *, group: str | 
                                                 {"$unset": {"carry_over.filled_by": ""}})
         return None
     moved = await _application(db, candidate["id"])
-    await _audit(db, "fill", season["id"], actor_id, application_id=candidate["id"], squad_id=candidate.get("squad_id"),
+    await _audit(db, "fill", season["id"], actor_id, application_id=candidate["id"], **_ids(candidate),
                  for_application_id=freed["id"], why=why, group=group, rule="lead" if actor_id else "next",
                  division_level=target.get("division_level"), **({"reason": reason} if reason else {}))
     until = accept_until(moved, season)
     home = own.get("division_label")
+    rest = int((stored(season) or DEFAULTS)["rest_days"])
+    days = f"{rest} {'Tag' if rest == 1 else 'Tage'}"
     if not right_of(moved):
         how = f"Ihr seid automatisch dabei. Wer lieber in {home} bleibt, lehnt bis zum Start unter Teams ab."
+        alone = f"Du bist automatisch dabei. Bleibst du lieber in {home}, lehnst du bis zum Start unter Teams bei „Als Spieler“ ab."
     elif (own.get("start_right") or {}).get("status") == OFFERED:
         # Die eigene Zusage ist noch offen (Entscheidung 26.11.): Ihre Frist ruht, solange dieses Angebot offen ist.
-        rest = int((stored(season) or DEFAULTS)["rest_days"])
         how = (f"Bitte bis {day_text(until)} zusagen oder ablehnen: unter Teams beim Co-Team. Eure Frist für {home} ruht so lange. "
                f"Lehnt ihr ab, gilt das als Zusage für {home}. Ohne Antwort bleibt ihr in {home} und habt dort noch die restliche Frist "
-               f"für die Zusage, mindestens {rest} {'Tag' if rest == 1 else 'Tage'}.")
+               f"für die Zusage, mindestens {days}.")
+        alone = (f"Bitte bis {day_text(until)} zusagen oder ablehnen: unter Teams bei „Als Spieler“. Deine Frist für {home} ruht so lange. "
+                 f"Lehnst du ab, gilt das als Zusage für {home}. Ohne Antwort bleibst du in {home} und hast dort noch die restliche Frist "
+                 f"für die Zusage, mindestens {days}.")
     else:
         how = (f"Bitte bis {day_text(until)} zusagen oder ablehnen: unter Teams beim Co-Team. Ohne Antwort bleibt ihr in {home} - "
                "eure Zusage dort gilt weiter.")
+        alone = (f"Bitte bis {day_text(until)} zusagen oder ablehnen: unter Teams bei „Als Spieler“. Ohne Antwort bleibst du in {home} - "
+                 "deine Zusage dort gilt weiter.")
+    title = await _title(db, season)
+    place = f"In {target.get('division_label')} von {title} ist ein Platz frei geworden. "
     await _tell(db, moved, "Nachgerückt: ein Platz ist frei geworden",
-                f"In {target.get('division_label')} von {await _title(db, season)} ist ein Platz frei geworden. "
-                f"{moved.get('display_name') or 'Euer Co-Team'} rückt nach. {how}",
-                REASONS["fill"], f"league-start-right:fill:{candidate['id']}:{freed['id']}:{now}")
+                f"{place}{moved.get('display_name') or 'Euer Co-Team'} rückt nach. {how}",
+                REASONS["fill"], f"league-start-right:fill:{candidate['id']}:{freed['id']}:{now}",
+                person=("Nachgerückt: ein Platz ist frei geworden", f"{place}Du rückst nach. {alone}"))
     return moved
 
 
@@ -444,7 +476,7 @@ async def _restore(db, season: dict, application: dict, why: str, actor_id: str 
         return None
     await db.league_applications.update_one({"id": fills.get("for_application_id"), "carry_over.filled_by.application_id": application["id"]},
                                             {"$unset": {"carry_over.filled_by": ""}})
-    await _audit(db, "pass", season["id"], actor_id, application_id=application["id"], squad_id=application.get("squad_id"),
+    await _audit(db, "pass", season["id"], actor_id, application_id=application["id"], **_ids(application),
                  for_application_id=fills.get("for_application_id"), why=why, **({"accepted": True} if said_yes else {}))
     return await db.league_applications.find_one({"id": fills.get("for_application_id")}, {"_id": 0})
 
@@ -532,13 +564,17 @@ async def _expire(db, season: dict, application: dict) -> dict | None:
     if not written.modified_count:
         return None
     done = await _application(db, application["id"])
-    await _audit(db, "expire", season["id"], None, application_id=done["id"], squad_id=done.get("squad_id"),
+    await _audit(db, "expire", season["id"], None, application_id=done["id"], **_ids(done),
                  division_level=done["carry_over"].get("division_level"))
+    title = await _title(db, season)
+    rest = ("Das Startrecht ist verfallen, der Platz ist frei. Mitspielen geht nur noch über eine neue Anmeldung, solange das "
+            "Anmeldefenster offen ist.")
     await _tell(db, done, "Startrecht verfallen",
                 f"Für {done.get('display_name') or 'euer Co-Team'} kam bis {day_text(until)} keine Zusage für {done['carry_over'].get('division_label')} "
-                f"in {await _title(db, season)}. Das Startrecht ist verfallen, der Platz ist frei. Mitspielen geht nur noch über eine neue "
-                "Anmeldung, solange das Anmeldefenster offen ist.",
-                REASONS["expired"], f"league-start-right:expired:{done['id']}:{(right_of(done) or {}).get('offered_at')}")
+                f"in {title}. {rest}",
+                REASONS["expired"], f"league-start-right:expired:{done['id']}:{(right_of(done) or {}).get('offered_at')}",
+                person=("Startrecht verfallen", f"Von dir kam bis {day_text(until)} keine Zusage für {done['carry_over'].get('division_label')} "
+                                                f"in {title}. {rest}"))
     return done
 
 
@@ -556,11 +592,15 @@ async def _remind(db, season: dict, application: dict, now: datetime) -> int:
     if not written.modified_count:
         return 0
     until = accept_until(application, season)
+    title = await _title(db, season)
     await _tell(db, application, "Startrecht: Zusage noch offen",
                 f"{application.get('display_name') or 'Euer Co-Team'} hat für {application['carry_over'].get('division_label')} in "
-                f"{await _title(db, season)} noch nicht zugesagt. Die Frist endet am {day_text(until)} - danach verfällt das Startrecht. "
+                f"{title} noch nicht zugesagt. Die Frist endet am {day_text(until)} - danach verfällt das Startrecht. "
                 "Zusagen oder abmelden: unter Teams beim Co-Team.",
-                REASONS["reminder"], f"league-start-right:remind:{application['id']}:{(right_of(application) or {}).get('offered_at')}")
+                REASONS["reminder"], f"league-start-right:remind:{application['id']}:{(right_of(application) or {}).get('offered_at')}",
+                person=("Startrecht: Zusage noch offen",
+                        f"Du hast für {application['carry_over'].get('division_label')} in {title} noch nicht zugesagt. Die Frist endet am "
+                        f"{day_text(until)} - danach verfällt das Startrecht. Zusagen oder abmelden: unter Teams bei „Als Spieler“."))
     return 1
 
 
@@ -666,10 +706,13 @@ async def _sweep_season(db, season_id: str, now: datetime, out: dict) -> None:
             rest = accept_until(fallen, season)
             follow = (f" Eure Zusage dort ist noch offen: bitte bis {day_text(rest)} zusagen, sonst verfällt das Startrecht."
                       if own.get("status") == OFFERED and rest else " Eure Zusage dort gilt weiter." if own.get("status") == ACCEPTED else "")
+            alone = (f" Deine Zusage dort ist noch offen: bitte bis {day_text(rest)} zusagen, sonst verfällt das Startrecht."
+                     if own.get("status") == OFFERED and rest else " Deine Zusage dort gilt weiter." if own.get("status") == ACCEPTED else "")
+            missed = f"Für den frei gewordenen Platz in {row['carry_over'].get('division_label')} kam keine Zusage. "
             await _tell(db, row, "Nachrücken abgelaufen",
-                        f"Für den frei gewordenen Platz in {row['carry_over'].get('division_label')} kam keine Zusage. "
-                        f"{row.get('display_name') or 'Euer Co-Team'} bleibt in {back}.{follow}",
-                        REASONS["back"], f"league-start-right:back:{row['id']}:{row['carry_over']['fills'].get('for_application_id')}")
+                        f"{missed}{row.get('display_name') or 'Euer Co-Team'} bleibt in {back}.{follow}",
+                        REASONS["back"], f"league-start-right:back:{row['id']}:{row['carry_over']['fills'].get('for_application_id')}",
+                        person=("Nachrücken abgelaufen", f"{missed}Du bleibst in {back}.{alone}"))
         # Wer eben zurückgefallen ist, kann mit seinem früheren Startrecht selbst überfällig sein - darum neu lesen.
         for row in await db.league_applications.find(query, {"_id": 0}).sort("created_at", 1).to_list(1000):
             if isinstance(row["carry_over"].get("fills"), dict) or not overdue(row, season, now):
@@ -730,7 +773,26 @@ NO_REGISTRATION = {
     AUTO: ("Das Startrecht ist noch keine Anmeldung: Sobald die neue Season angelegt ist, bekommt ihr eine Nachricht - wer nicht "
            "mitspielen will, meldet sich dann ab."),
 }
+# Solo-Liga (#1629, P4, S9): dieselben Sätze an die Person, per Du.
+NO_REGISTRATION_PERSON = {
+    ACCEPT: "Das Startrecht ist noch keine Anmeldung: Sobald die neue Season angelegt ist, bekommst du eine Nachricht und sagst dort zu.",
+    AUTO: ("Das Startrecht ist noch keine Anmeldung: Sobald die neue Season angelegt ist, bekommst du eine Nachricht - willst du nicht "
+           "mitspielen, meldest du dich dann ab."),
+}
 NO_FACT = "none"
+
+
+def _fact_text_person(fact: str, label: str | None, how: str, corrected: bool, title: str, note: str, *,
+                      gave_up: bool = False) -> tuple[str, str]:
+    """``_fact_text`` für eine Person der Solo-Liga (S9): „Du steigst auf …“ statt „Das Co-Team steigt auf …“."""
+    move = fact.split(":")[0]
+    right = "" if gave_up else f": Startrecht für {label} in der nächsten Season"
+    phrase = {"up": f"Du steigst auf{how}{right}", "down": f"Du steigst ab{how}{right}",
+              "stay": f"Du bleibst in {label}"}.get(move, "Du hast kein Startrecht für die nächste Season")
+    if corrected:
+        return "Endstand korrigiert", f"Die Liga-Leitung hat den Endstand von {title} korrigiert. {phrase}."
+    headline = "Aufstieg bestätigt" if move == "up" else "Abstieg bestätigt"
+    return headline, " ".join(part for part in (f"Der Endstand von {title} steht fest. {phrase}.", "" if gave_up else note) if part)
 
 
 def _fact_text(fact: str, name: str, label: str | None, how: str, corrected: bool, title: str, note: str, *,
@@ -752,7 +814,7 @@ async def announce(db, season_id: str | None) -> dict:
     je Co-Team und Stand einmal. Die Season merkt sich den zuletzt gemeldeten Stand (``start_right_notices``): Ein Wiederöffnen mit
     gleichem Ergebnis meldet nichts, ein geändertes einmal „Endstand korrigiert“. Aufgerufen nach jedem Abschluss und vom Job."""
     from services import league_successor
-    from services.league_applications import _responsible
+    from services.league_applications import _audience, _responsible
     from services.league_mail import send_league_mail
     from services.user_notifications import create_user_notification
 
@@ -763,7 +825,8 @@ async def announce(db, season_id: str | None) -> dict:
     checked = await league_successor.plan(db, season)
     if checked["problems"]:
         return {"sent": 0}
-    facts = {team["squad_id"]: (f"{team['movement']}:{division['level']}", team, division["label"])
+    # Je Teilnehmer (``entry``): das Co-Team wie seit F.2a, in der Solo-Liga die Person (``user:<id>``, S9).
+    facts = {team["entry"]: (f"{team['movement']}:{division['level']}", team, division["label"])
              for division in checked["divisions"] for team in division["teams"]}
     ledger = season.get(NOTICES) if isinstance(season.get(NOTICES), dict) else {}
     # Wer vorher eine Nachricht bekam und jetzt gar nicht mehr dabei ist (etwa disqualifiziert), erfährt auch das.
@@ -793,16 +856,26 @@ async def announce(db, season_id: str | None) -> dict:
     # Gibt es die Folge-Season schon und hat das Co-Team seinen Platz dort aufgegeben (abgemeldet, verfallen, abgelehnt - nicht
     # zurückgenommen), bekommt es kein Angebot mehr (Nr. 271): Die Nachricht nennt nur den Endstand.
     follow_ids = [row["id"] async for row in db.league_seasons.find({"predecessor_id": season_id}, {"_id": 0, "id": 1})] if todo else []
-    gave_up = {row["squad_id"] async for row in db.league_applications.find(
+    gave_up = {league_participants.entry_of(row) async for row in db.league_applications.find(
         {"season_id": {"$in": follow_ids}, "carry_over": {"$exists": True}, "status": {"$in": ["withdrawn", "rejected"]},
-         "carry_over.revoked_at": {"$exists": False}}, {"_id": 0, "squad_id": 1})} if follow_ids else set()
+         "carry_over.revoked_at": {"$exists": False}}, {"_id": 0, "squad_id": 1, "user_id": 1})} if follow_ids else set()
     for squad_id, fact, team, label, entry, corrected in todo:
         how = " über die Relegation" if team.get("via") == "relegation" else ""
-        headline, text = _fact_text(fact, team.get("display_name") or "Euer Co-Team", label, how, corrected, title,
-                                    NO_REGISTRATION[settings["mode"]], gave_up=squad_id in gave_up)
+        person_id = league_participants.entry_user(squad_id)
+        if person_id:
+            headline, text = _fact_text_person(fact, label, how, corrected, title, NO_REGISTRATION_PERSON[settings["mode"]],
+                                               gave_up=squad_id in gave_up)
+        else:
+            headline, text = _fact_text(fact, team.get("display_name") or "Euer Co-Team", label, how, corrected, title,
+                                        NO_REGISTRATION[settings["mode"]], gave_up=squad_id in gave_up)
         try:
-            squad = await db.team_squads.find_one({"id": squad_id}, {"_id": 0})
-            for user_id in sorted(await _responsible(db, squad)) if squad else []:
+            if person_id:
+                # Solo-Liga (S9): die Person selbst, solange ihr Konto aktiv ist.
+                audience = await _audience(db, {"user_id": person_id, "squad_id": None})
+            else:
+                squad = await db.team_squads.find_one({"id": squad_id}, {"_id": 0})
+                audience = await _responsible(db, squad) if squad else set()
+            for user_id in sorted(audience):
                 key = f"league-start-right:{season_id}:{squad_id}:{entry['seq']}:{user_id}"
                 if await create_user_notification(user_id, headline, text, url=url, kind=KIND, meta={
                         "reason": REASONS["announce"], "season_id": season_id, "dedupe_key": key, "unique_dedupe": True}):
@@ -826,10 +899,7 @@ async def announce(db, season_id: str | None) -> dict:
 async def save_settings(db, season: dict, body: dict, actor: dict) -> dict | None:
     """Speichert die Einstellung (``active: false`` nimmt sie weg). Braucht nach dem Speichern niemand mehr eine Zusage (Modus
     ``auto`` oder ausgeschaltet), gelten offene Startrechte als zugesagt - niemand verliert seinen Platz durch das Umschalten."""
-    league = await db.leagues.find_one({"id": season.get("league_id")}, {"_id": 0, "participant_kind": 1})
-    if league_participants.is_solo(league):
-        # Solo-Liga (#1629): Startrechte je Person (``user:<id>``) kommen mit der Folge-Season (P4).
-        raise StartRightProblem(league_participants.SUCCESSOR_FOLLOWS, 409)
+    # Solo-Liga (#1629, P4, S9): Startrechte gibt es auch für Spieler - dieselbe Einstellung, Schlüssel ``user:<id>``.
     before = stored(season)
     fields = {key: value for key, value in body.items() if key in DEFAULTS and value is not None}
     rules = normalize({**(before or {}), **fields}) if body.get("active", True) else None
@@ -868,6 +938,8 @@ def _row(application: dict, season: dict, names: dict[str, str], own_team: bool,
     fills = carry.get("fills") if isinstance(carry.get("fills"), dict) else None
     return {
         "application_id": application["id"], "squad_id": application.get("squad_id"), "display_name": application.get("display_name"),
+        # Solo-Liga (S9): die Person statt des Co-Teams.
+        **({"user_id": application.get("user_id")} if _person(application) else {}),
         "division_level": carry.get("division_level"), "division_label": carry.get("division_label"), "movement": carry.get("movement"),
         "from_label": carry.get("from_label"), "from_staffel": carry.get("from_staffel"), "rank": carry.get("rank"), "via": carry.get("via"),
         "state": state(application, season, now),
@@ -965,11 +1037,14 @@ async def outlook(db, user: dict) -> list[dict]:
 
     squads, _teams = await _own_squads(db, user)
     squad_ids = sorted(row["id"] for row in squads)
-    if not squad_ids:
-        return []
+    # Solo-Liga (#1629, P4, S9): dazu die eigenen Einzel-Anmeldungen - der Schlüssel ist dann die Person (``user:<id>``).
+    ways = [{"squad_id": {"$in": squad_ids}}] if squad_ids else []
+    ways.append({"user_id": user["id"], "registration_type": "solo", "squad_id": None})
     registrations = await db.tournament_registrations.find(
-        {"squad_id": {"$in": squad_ids}, "status": {"$in": ["approved", "checked_in"]}},
-        {"_id": 0, "id": 1, "tournament_id": 1, "squad_id": 1}).to_list(500)
+        {"$or": ways, "status": {"$in": ["approved", "checked_in"]}},
+        {"_id": 0, "id": 1, "tournament_id": 1, "squad_id": 1, "user_id": 1, "registration_type": 1}).to_list(500)
+    for row in registrations:
+        row["entry"] = row.get("squad_id") or league_participants.person_entry(row.get("user_id"))
     if not registrations:
         return []
     tournaments = await db.tournaments.find({"id": {"$in": sorted({row["tournament_id"] for row in registrations})}, **ONLY_LEAGUE, **REGULAR_ONLY},
@@ -989,12 +1064,12 @@ async def outlook(db, user: dict) -> list[dict]:
         base = {"season_id": season["id"], "title": " ".join(part for part in (league.get("name"), season.get("name")) if part),
                 "url": f"/liga/{league.get('slug')}/{season.get('slug')}" if league.get("slug") and season.get("slug") else None}
         checked = await league_successor.plan(db, season)
-        planned = {team["squad_id"]: (team, division["label"]) for division in checked["divisions"] for team in division["teams"]}
+        planned = {team["entry"]: (team, division["label"]) for division in checked["divisions"] for team in division["teams"]}
         mine = [row for row in registrations if row["tournament_id"] in {item["id"] for item in by_season[season["id"]]}]
         if not checked["problems"]:
-            for squad_id in sorted({row["squad_id"] for row in mine} & set(planned)):
-                team, label = planned[squad_id]
-                out.append({**base, "squad_id": squad_id, "state": CONFIRMED, "movement": team["movement"], "division_label": label,
+            for entry in sorted({row["entry"] for row in mine} & set(planned)):
+                team, label = planned[entry]
+                out.append({**base, **_who(entry), "state": CONFIRMED, "movement": team["movement"], "division_label": label,
                             "zone_label": team.get("zone_label"), "rank": team.get("rank")})
             continue
         # Noch nicht bestätigt: die Zone der laufenden bzw. der schon abgeschlossenen eigenen Staffel - nur Anzeige.
@@ -1003,10 +1078,17 @@ async def outlook(db, user: dict) -> list[dict]:
         for row in mine:
             if row["id"] in places:
                 place = places[row["id"]]
-                out.append({**base, "squad_id": row["squad_id"], "state": FORECAST, "movement": MOVE_OF_ZONE.get(place.get("zone") or "", "stay"),
+                out.append({**base, **_who(row["entry"]), "state": FORECAST, "movement": MOVE_OF_ZONE.get(place.get("zone") or "", "stay"),
                             "division_label": None, "zone_label": place.get("zone_label"), "rank": place.get("rank")})
-            elif row["squad_id"] in planned:
-                team = planned[row["squad_id"]][0]
-                out.append({**base, "squad_id": row["squad_id"], "state": FORECAST, "movement": MOVE_OF_ZONE.get(team.get("zone") or "", "stay"),
+            elif row["entry"] in planned:
+                team = planned[row["entry"]][0]
+                out.append({**base, **_who(row["entry"]), "state": FORECAST, "movement": MOVE_OF_ZONE.get(team.get("zone") or "", "stay"),
                             "division_label": None, "zone_label": league_zones.LABELS.get(team.get("zone") or ""), "rank": team.get("rank")})
     return out
+
+
+def _who(entry: str) -> dict:
+    """Wessen Ausblick: ``squad_id`` wie bisher - bei einer Person (S9) ``squad_id: null`` und ``kind: "solo"``."""
+    if league_participants.entry_user(entry):
+        return {"squad_id": None, "kind": league_participants.SOLO}
+    return {"squad_id": entry}

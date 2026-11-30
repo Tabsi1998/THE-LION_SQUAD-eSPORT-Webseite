@@ -703,13 +703,14 @@ async def _released(db, season: dict, application: dict, on_released) -> dict | 
 async def withdraw_own(db, application_id: str, user: dict, *, refresh_previews=None, on_released=None) -> dict:
     """Zurückziehen bzw. abmelden von der Team-Seite (F.2): ohne Umweg über die Ligaseite - eine übernommene Season ist oft noch nicht
     veröffentlicht. Dieselben Regeln wie ``withdraw``: nur Captain und Vertreter, Frist bis zum Start."""
-    application = await db.league_applications.find_one({"id": application_id}, {"_id": 0, "season_id": 1, "squad_id": 1, "carry_over": 1})
+    application = await db.league_applications.find_one({"id": application_id}, {"_id": 0, "season_id": 1, "squad_id": 1, "user_id": 1,
+                                                                                 "carry_over": 1})
     # Nur übernommene Anträge: Alles andere zieht das Team wie bisher auf der Ligaseite zurück.
     if not application or not application.get("carry_over"):
         raise LeagueProblem(GONE, 404)
-    _team, squad = await _load_side(db, application["squad_id"])
-    if not squad or not await may_apply(db, user, squad):
-        raise LeagueProblem(NOT_RESPONSIBLE, 403)
+    # Solo-Liga (#1629, P4, S9): Abmelden darf nur die Person selbst.
+    if not await may_act_for(db, user, application):
+        raise LeagueProblem(NOT_THE_PERSON if league_participants.is_person_application(application) else NOT_RESPONSIBLE, 403)
     season = await league_service.get_season(db, application["season_id"])
     league = await league_service.get_league(db, season["league_id"])
     return await withdraw(db, league, season, application_id, user, refresh_previews=refresh_previews, on_released=on_released)
@@ -1281,6 +1282,9 @@ def _person_texts(application: dict, title: str, status: str) -> tuple[str, str]
     if status == WAITLIST:
         reason = f" Grund: {application.get('decision_reason')}" if application.get("decision_reason") else ""
         return "Auf der Warteliste", f"Du stehst für {title} auf der Warteliste. Wird ein Platz frei, entscheidet die Liga-Leitung.{reason}"
+    if application.get("carry_over"):
+        # Übernommen aus der Vorgänger-Season (S9): abgemeldet statt zurückgezogen, wie beim Co-Team.
+        return "Abgemeldet", f"Du bist von {title} abgemeldet. Der Startplatz ist frei."
     return "Anmeldung zurückgezogen", f"Deine Anmeldung für {title} ist zurückgezogen."
 
 
@@ -1340,6 +1344,25 @@ async def _audience(db, application: dict, squad: dict | None = None) -> set[str
         return {person["id"]} if person and not person.get("is_banned") and person.get("is_active") is not False else set()
     squad = squad or await db.team_squads.find_one({"id": application["squad_id"]}, {"_id": 0}) or _side({"id": application["squad_id"], "team_id": application["team_id"]})
     return await _responsible(db, squad)
+
+
+async def carried_audience(db, application: dict) -> set[str]:
+    """Wer eine Nachricht zu einem übernommenen Antrag bekommt (F.2, F.2a): Captain und Vertreter des Co-Teams wie seit F.2 - in der
+    Solo-Liga (#1629, P4, S9) die Person selbst, solange ihr Konto aktiv ist (``_audience``)."""
+    if league_participants.is_person_application(application):
+        return await _audience(db, application)
+    squad = await db.team_squads.find_one({"id": application.get("squad_id")}, {"_id": 0}) or {
+        "id": application.get("squad_id"), "team_id": application.get("team_id")}
+    return await _responsible(db, squad)
+
+
+async def may_act_for(db, user: dict, application: dict) -> bool:
+    """Darf ``user`` für den Antrag handeln (zusagen, ablehnen, abmelden)? Captain und Vertreter des Co-Teams (``may_apply``) - in der
+    Solo-Liga (S9) nur die Person selbst."""
+    if league_participants.is_person_application(application):
+        return bool(application.get("user_id")) and application.get("user_id") == user.get("id")
+    _team, squad = await _load_side(db, application["squad_id"])
+    return bool(squad) and await may_apply(db, user, squad)
 
 
 async def _tell_status(db, league: dict, season: dict, application: dict, status: str, *, squad: dict | None = None, auto: bool = False,
@@ -1572,6 +1595,30 @@ async def my_applications(db, user: dict) -> list[dict]:
         items.append({**own_view(application, responsible=responsible, can_act=can_act, left=application["id"] in gone, withdrawable=withdrawable,
                                  season=season),
                       "squad_id": squad_id, "season_id": season_id, "title": _season_title(league, season),
+                      "url": f"/liga/{league.get('slug')}/{season.get('slug')}" if visible else None})
+    return items + await _my_person_applications(db, user)
+
+
+async def _my_person_applications(db, user: dict) -> list[dict]:
+    """Die eigenen Anträge als Spieler (Solo-Liga, #1629, P4, S9): je Season der jüngste - mit ``kind: "solo"`` und ohne Co-Team. Dieselben
+    Regeln wie bei den Co-Teams: nur laufende Seasons, die die Person sehen darf; ein übernommener Antrag auch, solange die neue Season „Aus“
+    ist (dann ohne Link). Hier sagt die Person zu oder meldet sich ab."""
+    latest: dict[str, dict] = {}
+    async for row in db.league_applications.find({"user_id": user["id"], "squad_id": None}, {"_id": 0}).sort("created_at", 1):
+        latest[row["season_id"]] = row
+    gone = await _left_staffel(db, list(latest.values()))
+    items = []
+    for season_id, application in sorted(latest.items(), key=lambda pair: str(pair[1].get("created_at") or ""), reverse=True):
+        season = await db.league_seasons.find_one({"id": season_id}, {"_id": 0}) or {}
+        if not season or season.get("status") in ("completed", "archived"):
+            continue
+        visible = await league_service.can_see_season(user, season)
+        if not visible and not application.get("carry_over"):
+            continue
+        league = await db.leagues.find_one({"id": season.get("league_id")}, {"_id": 0, "name": 1, "slug": 1}) or {}
+        items.append({**own_view(application, responsible=True, can_act=True, left=application["id"] in gone,
+                                 withdrawable=await _auto_withdrawable(db, application), season=season),
+                      "kind": league_participants.SOLO, "squad_id": None, "season_id": season_id, "title": _season_title(league, season),
                       "url": f"/liga/{league.get('slug')}/{season.get('slug')}" if visible else None})
     return items
 

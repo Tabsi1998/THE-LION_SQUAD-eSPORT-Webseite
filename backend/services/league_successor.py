@@ -63,6 +63,8 @@ COPIED_GROUPS = (
     "Discord-Meldungen der Liga: an/aus, Kanal, Wartezeit, Tabellenausschnitt",
 )
 REASONS = {"withdrawn": "Ausgetreten", "disqualified": "Disqualifiziert", "dissolved": "Aufgelöst"}
+# Solo-Liga (#1629, P4, S9): Das Konto der Person gibt es nicht mehr - wie „Das Co-Team gibt es nicht mehr“.
+PERSON_GONE = "Das Konto gibt es nicht mehr"
 MOVEMENT_TEXT = {"up": "Aufstieg", "down": "Abstieg", "stay": "bleibt"}
 
 NOT_CLOSED = "Die Season ist noch nicht abgeschlossen. Erst alle Staffeln im Reiter „Abschluss“ abschließen."
@@ -120,13 +122,13 @@ def _zone_map(final: dict, division: dict | None, levels: list[int]) -> dict[str
     return league_zones.assign(rows, zones)
 
 
-def capacity(season: dict, division: dict, teams: int, staffeln_before: int) -> dict:
+def capacity(season: dict, division: dict, teams: int, staffeln_before: int, kind: str = "team") -> dict:
     """Platzprüfung einer Liga N der neuen Season (#1627): Passen die Teams, die nach Auf- und Abstieg dort ankommen, in so viele
     Staffeln, wie es bisher gab? Gerechnet mit der Staffelgröße der Liga N und den Wochen der Season (Sperrzeiten setzt die neue Season
     neu, darum ohne sie). Ein Hinweis, keine Sperre: Die Staffeln der neuen Season legt die Leitung an."""
     settings = leagues.effective_settings(season, division)
     found = league_staffel_plan.suggest(teams, max_size=settings.get("max_staffel_size"), active_weeks=season.get("weeks_total"),
-                                        legs=season.get("round_robin_legs") or 1, have=staffeln_before, have_word="Bisher gab es")
+                                        legs=season.get("round_robin_legs") or 1, have=staffeln_before, have_word="Bisher gab es", kind=kind)
     return {"teams": teams, "staffeln_before": staffeln_before, "cap": found["cap"], "cap_by": found["cap_by"], "needed": found["needed"],
             "sizes": found["sizes"], "fits": found["fits"], "text": found["text"]}
 
@@ -143,9 +145,8 @@ async def plan(db, season: dict) -> dict:
         # Abgesagt (#2607): Es gibt keinen Endstand. Die neue Season entsteht aus dem Vorgänger - dort gelten dessen Startrechte weiter.
         problems.append(NO_SUCCESSOR_CANCELLED)
     league = await db.leagues.find_one({"id": season.get("league_id")}, {"_id": 0, "participant_kind": 1})
-    if league_participants.is_solo(league):
-        # Solo-Liga (#1629): Übernahme je Person und Startrechte mit ``user:<id>`` kommen erst mit P4 - als erster Grund genannt.
-        problems.append(league_participants.SUCCESSOR_FOLLOWS)
+    # Solo-Liga (#1629, P4, S9): übernommen werden die Personen statt Co-Teams - Schlüssel ``user:<id>`` (``league_participants.entry_of``).
+    solo = league_participants.is_solo(league)
     if not counted:
         problems.append(NO_STAFFELN)
     elif not all(is_closed(row) for row in counted):
@@ -216,11 +217,18 @@ async def plan(db, season: dict) -> dict:
             {"id": {"$in": sorted({row.get("squad_id") for row in registrations.values() if row.get("squad_id")})}}, {"_id": 0}).to_list(500)}
         team_ids = sorted({row.get("team_id") for row in squads.values() if row.get("team_id")})
         teams = {row["id"]: row for row in await db.teams.find({"id": {"$in": team_ids}}, {"_id": 0, "id": 1, "name": 1}).to_list(500)}
+        # Solo-Liga (S9): die Konten der Personen - ein gelöschtes Konto hat keinen Startplatz mehr (wie ein gelöschtes Co-Team).
+        person_ids = sorted({row.get("user_id") for row in registrations.values() if solo and row.get("user_id") and not row.get("squad_id")})
+        people = {row["id"]: row for row in await db.users.find({"id": {"$in": person_ids}}, {"_id": 0, "id": 1, "display_name": 1,
+                                                                                            "username": 1}).to_list(500)} if person_ids else {}
         for row in league_zones.ordered(final.get("rows") or []):
             registration = registrations.get(row.get("registration_id")) or {}
             zone = zones.get(row.get("registration_id"))
-            entry = {"registration_id": row.get("registration_id"), "squad_id": registration.get("squad_id"),
-                     "display_name": row.get("display_name") or registration.get("display_name") or "Team",
+            person_id = registration.get("user_id") if solo and not registration.get("squad_id") else None
+            key = registration.get("squad_id") or league_participants.person_entry(person_id)
+            entry = {"registration_id": row.get("registration_id"), "squad_id": registration.get("squad_id"), "entry": key,
+                     **({"user_id": person_id} if solo else {}),
+                     "display_name": row.get("display_name") or registration.get("display_name") or ("Spieler" if solo else "Team"),
                      # Für den Vergleich über Staffeln hinweg beim Nachrücken (#1627, F.2a): Punkte und Map-Differenz je Spiel.
                      "points": row.get("points"), "played": row.get("played"), "score_diff": row.get("score_diff"),
                      "from_level": division.get("level"), "from_label": from_label, "from_staffel": context.get("staffel"),
@@ -231,13 +239,25 @@ async def plan(db, season: dict) -> dict:
             squad = squads.get(registration.get("squad_id") or "")
             level = division.get("level")
             # Die Relegation überlagert die Bewegung aus der Zone - vor Zielregel und Platzprüfung (F.6).
-            outcome = relegated.get(registration.get("squad_id") or "")
+            outcome = relegated.get(key or "")
             move = RELEGATION_MOVES[outcome] if outcome in RELEGATION_MOVES else league_zones.MOVES.get(zone, 0)
             there = target_level(levels, level, move)
             moving = {"target_level": there, **({"via": "relegation", "relegation": outcome} if outcome in RELEGATION_MOVES else {}),
                       "movement": "up" if isinstance(level, int) and there < level else "down" if isinstance(level, int) and there > level else "stay"}
             if exit_kind or zone == league_zones.OUT:
                 dropped.append({**entry, "reason": REASONS.get(exit_kind or "", "Ausgeschieden")})
+            elif solo and not registration.get("squad_id"):
+                # Eine Person (S9): Sie spielt weiter, solange es ihr Konto gibt - der Platz im Endstand bleibt wie beim Co-Team.
+                account = people.get(person_id or "")
+                if not account:
+                    dropped.append({**entry, "reason": PERSON_GONE, **moving})
+                elif key in seen:
+                    continue
+                else:
+                    seen.add(key)
+                    carried.append({**entry, "squad_id": None, "team_id": None, "team_name": None, "squad_name": None,
+                                    "display_name": row.get("display_name") or registration.get("display_name") or account.get("display_name")
+                                    or account.get("username") or "Spieler", **moving})
             elif not registration.get("squad_id"):
                 dropped.append({**entry, "reason": "Ohne Co-Team - kein Startplatz für die neue Season"})
             elif not squad or squad.get("status") == "archived" or squad.get("team_id") not in teams:
@@ -252,7 +272,7 @@ async def plan(db, season: dict) -> dict:
                 carried.append({**entry, "squad_id": squad["id"], "team_id": team["id"], "team_name": team.get("name"),
                                 "squad_name": squad.get("name"), "display_name": squad_registration.display_name(team, squad), **moving})
     # Umzug innerhalb der Season (in Staffel A ausgetreten, in Staffel B aktiv): Das Co-Team steht nur einmal da, bei den Übernommenen.
-    dropped = [row for row in dropped if not row.get("squad_id") or row["squad_id"] not in seen]
+    dropped = [row for row in dropped if not row.get("entry") or row["entry"] not in seen]
     out_divisions = []
     for division in active:
         zones = league_zones.effective(division, levels)
@@ -262,7 +282,7 @@ async def plan(db, season: dict) -> dict:
         out_divisions.append({"level": division["level"], "label": division_label(division), "zones": zones,
                               "zones_label": league_zones.summary(zones), "teams": teams_here,
                               # Platzprüfung (#1627): Bei mehreren Staffeln je Liga N kommen mehr Teams an, als eine Staffel fasst.
-                              "capacity": capacity(season, division, len(teams_here), before)})
+                              "capacity": capacity(season, division, len(teams_here), before, league_participants.kind_of(league))})
     # Die Fassung des Endstands, aus der gerechnet wurde (Nachrichten nach „Übernahme neu berechnen“ tragen sie im Schlüssel).
     # Mit den Entscheiden über Staffeln hinweg (#1627): Ein neuer Entscheid ändert, wer wohin geht - „Übernahme neu berechnen“ merkt es.
     # Dazu die Fassungen der Relegation (F.6): Eine korrigierte Relegation ändert, wer wohin geht.
@@ -274,9 +294,10 @@ async def plan(db, season: dict) -> dict:
 def placed_levels(checked: dict) -> dict[str, int]:
     """In welcher Liga N der Folge-Season der Endstand jedes Co-Team sieht (``plan``) - auch eines, das es inzwischen nicht mehr gibt
     (``dropped`` mit ``target_level``). Daran hängt, ob ein frei gewordener Startplatz besteht (#1627, F.2a): an der Platzierung im
-    Endstand, nicht am Co-Team. Ausgeschiedene und Disqualifizierte fehlen - sie haben keinen Platz."""
-    out = {row["squad_id"]: row["target_level"] for row in checked["dropped"] if row.get("squad_id") and isinstance(row.get("target_level"), int)}
-    out.update({team["squad_id"]: team["target_level"] for division in checked["divisions"] for team in division["teams"]})
+    Endstand, nicht am Co-Team. Ausgeschiedene und Disqualifizierte fehlen - sie haben keinen Platz. Schlüssel ist das Co-Team bzw. in
+    der Solo-Liga die Person (``user:<id>``, S9)."""
+    out = {row["entry"]: row["target_level"] for row in checked["dropped"] if row.get("entry") and isinstance(row.get("target_level"), int)}
+    out.update({team["entry"]: team["target_level"] for division in checked["divisions"] for team in division["teams"]})
     return out
 
 
@@ -327,7 +348,8 @@ async def preview(db, season: dict) -> dict:
         # Startrechte (#1627, F.2a): die Einstellung dieser Season als Vorgabe für die neue - ``settings: null`` heißt wie bisher.
         "start_rights": {"settings": league_start_right_rules.stored(season), "defaults": league_start_right_rules.defaults()},
         "relegation_note": RELEGATION_APPLIED if found.get("relegation") else
-        "Relegationsplätze sind vorbereitet: Sie stehen farbig in der Tabelle, die Teams bleiben vorerst in ihrer Liga.",
+        f"Relegationsplätze sind vorbereitet: Sie stehen farbig in der Tabelle, die {league_participants.terms(league)['side_many']} bleiben "
+        "vorerst in ihrer Liga.",
     }
 
 
@@ -474,6 +496,15 @@ async def _rules_draft(db, league: dict, season: dict, doc: dict, actor: dict) -
     return {**draft, "carried_from": carried_from}
 
 
+def _who(team: dict) -> dict:
+    """Wer der übernommene Antrag ist: Hauptteam und Co-Team - in der Solo-Liga (S9) die Person, ohne Co-Team (wie ein Antrag einer
+    Person aus P2, ``league_participants.is_person_application``)."""
+    user_id = league_participants.entry_user(team.get("entry"))
+    if user_id:
+        return {"user_id": user_id, "team_id": None, "squad_id": None, "team_name": None, "squad_name": None}
+    return {"team_id": team["team_id"], "squad_id": team["squad_id"], "team_name": team.get("team_name"), "squad_name": team.get("squad_name")}
+
+
 async def _carry_teams(db, league: dict, season: dict, doc: dict, actor: dict, checked: dict, divisions: dict[int, dict]) -> list[dict]:
     """Je Co-Team ein angenommener Antrag in seiner neuen Liga N - ohne Staffel, bis die Leitung zuteilt. Ein Co-Team, das in der neuen
     Season schon einen Antrag hat (auch einen zurückgezogenen), bleibt, wie es ist."""
@@ -484,7 +515,7 @@ async def _carry_teams(db, league: dict, season: dict, doc: dict, actor: dict, c
     for division in checked["divisions"]:
         target = divisions.get(division["level"]) or {}
         for team in division["teams"]:
-            if await db.league_applications.find_one({"season_id": doc["id"], "squad_id": team["squad_id"]}, {"_id": 1}):
+            if await db.league_applications.find_one({"season_id": doc["id"], **league_participants.entry_query(team["entry"])}, {"_id": 1}):
                 continue
             carry = {"from_season_id": season["id"], "from_season_name": season.get("name"), "from_level": team["from_level"],
                      "from_label": team["from_label"], "from_staffel": team.get("from_staffel"), "rank": team.get("rank"),
@@ -494,9 +525,8 @@ async def _carry_teams(db, league: dict, season: dict, doc: dict, actor: dict, c
                      # Startrecht mit Zusage (#1627, F.2a): nur, wenn die neue Season es so einstellt - sonst wie bisher automatisch dabei.
                      **({"start_right": league_start_right_rules.offer()} if league_start_right_rules.needs_accept(doc) else {})}
             row = {
-                "id": new_id(), "league_id": league["id"], "season_id": doc["id"], "team_id": team["team_id"], "squad_id": team["squad_id"],
-                "team_name": team.get("team_name"), "squad_name": team.get("squad_name"), "display_name": team["display_name"],
-                "status": ACCEPTED, "active_key": f"{doc['id']}:{team['squad_id']}", "applied_by": None, "submitted_at": now,
+                "id": new_id(), "league_id": league["id"], "season_id": doc["id"], **_who(team), "display_name": team["display_name"],
+                "status": ACCEPTED, "active_key": f"{doc['id']}:{team['entry']}", "applied_by": None, "submitted_at": now,
                 "decided_by": actor.get("id"), "decided_at": now, "decision_reason": None, "carry_over": carry,
                 "history": [{"status": ACCEPTED, "by": actor.get("id"), "at": now, "carry_over": True}],
                 "created_at": now, "updated_at": now,
@@ -519,8 +549,8 @@ async def _tell_captains(db, league: dict, season: dict, rows: list[dict], *, ki
     """„Ihr seid in Liga N der neuen Season, abmelden bis …“ an Captain und Vertreter - je Season, Co-Team und Person einmal, nach
     „Übernahme neu berechnen“ einmal je Fassung des Endstands (``stamp``). Danach steht ``carry_over.notified_at`` am Antrag.
     ``kind: "back"`` (#1627, F.2a): ein Nachrücker, dessen Platz nach dem korrigierten Endstand entfällt - ``gone`` nennt je Antrag
-    die Liga N dieses Platzes."""
-    from services.league_applications import _responsible
+    die Liga N dieses Platzes. Solo-Liga (#1629, P4, S9): an die Person selbst, per Du (``_person_text``)."""
+    from services.league_applications import carried_audience
     from services.league_mail import send_league_mail
     from services.user_notifications import create_user_notification
 
@@ -530,16 +560,18 @@ async def _tell_captains(db, league: dict, season: dict, rows: list[dict], *, ki
     day = format_moment(until) if until else ""
     title = " ".join(part for part in (league.get("name"), season.get("name")) if part)
     # Solange die Season „Aus“ ist, gibt es keine Ligaseite - dann nur der Weg unter Teams.
-    where = "unter Teams beim Co-Team" if (season.get("visibility") or "off") == "off" else "unter Teams beim Co-Team oder auf der Ligaseite"
+    off = (season.get("visibility") or "off") == "off"
+    where = "unter Teams beim Co-Team" if off else "unter Teams beim Co-Team oder auf der Ligaseite"
     sent = 0
     for row in rows:
         try:
-            squad = await db.team_squads.find_one({"id": row["squad_id"]}, {"_id": 0}) or {"id": row["squad_id"], "team_id": row["team_id"]}
             carry = row["carry_over"]
             how = " über die Relegation" if carry.get("via") == "relegation" else ""
             way = {"up": f" - Aufstieg{how} aus {carry['from_label']}", "down": f" - Abstieg{how} aus {carry['from_label']}"}.get(carry["movement"], "")
             offered = league_start_right_rules.accept_until(row, season) if (carry.get("start_right") or {}).get("status") == "offered" else None
-            if kind == "revoked":
+            if league_participants.is_person_application(row):
+                headline, text = _person_text(row, kind, title=title, way=way, day=day, offered=offered, off=off, gone=gone)
+            elif kind == "revoked":
                 headline = "Neue Season: Übernahme zurückgenommen"
                 text = (f"Die Liga-Leitung hat den Endstand von {carry.get('from_season_name') or 'der Vorgänger-Season'} korrigiert. "
                         f"{row['display_name']} ist danach nicht mehr in {title}. Fragen beantwortet die Liga-Leitung.")
@@ -572,8 +604,9 @@ async def _tell_captains(db, league: dict, season: dict, rows: list[dict], *, ki
                         if kind == "moved" else "")
                 text = (f"{lead}{row['display_name']} ist in {carry['division_label']} der neuen Season {title}{way}. Ihr seid automatisch dabei. "
                         f"Wer nicht mitspielen will, meldet sich bis zum Start ({day}) ab: {where}.")
-            for user_id in sorted(await _responsible(db, squad)):
-                key = f"league-successor:{season['id']}:{row['squad_id']}:{user_id}" + (f":{stamp}:{kind}" if stamp else "")
+            entry = league_participants.entry_of(row)
+            for user_id in sorted(await carried_audience(db, row)):
+                key = f"league-successor:{season['id']}:{entry}:{user_id}" + (f":{stamp}:{kind}" if stamp else "")
                 if await create_user_notification(user_id, headline, text, url="/teams", kind="tournament_registration",
                                                   meta={"reason": "league_successor", "application_id": row["id"], "dedupe_key": key}):
                     sent += 1
@@ -582,6 +615,38 @@ async def _tell_captains(db, league: dict, season: dict, rows: list[dict], *, ki
         except Exception:  # noqa: BLE001 - die Season steht, eine Nachricht hält sie nicht auf
             logger.warning("[liga] Nachricht zur neuen Season nicht verschickt: %s", log_safe(row.get("id")), exc_info=True)
     return sent
+
+
+def _person_text(row: dict, kind: str, *, title: str, way: str, day: str, offered, off: bool, gone: dict[str, str] | None) -> tuple[str, str]:
+    """Dieselben Nachrichten an eine Person der Solo-Liga (#1629, P4, S9) - per Du, ohne Co-Team und Captain. Den Antrag findet sie
+    unter Teams („Als Spieler“) bzw. auf der Ligaseite."""
+    from services.date_text import format_moment
+
+    carry = row["carry_over"]
+    where = "unter Teams bei „Als Spieler“" if off else "unter Teams bei „Als Spieler“ oder auf der Ligaseite"
+    corrected = f"Die Liga-Leitung hat den Endstand von {carry.get('from_season_name') or 'der Vorgänger-Season'} korrigiert. "
+    if kind == "revoked":
+        return "Neue Season: Übernahme zurückgenommen", f"{corrected}Du bist danach nicht mehr in {title}. Fragen beantwortet die Liga-Leitung."
+    if kind == "back":
+        right = carry.get("start_right") if isinstance(carry.get("start_right"), dict) else None
+        if offered:
+            follow = f"Deine Zusage dort ist noch offen: bitte bis {format_moment(offered)} zusagen: {where}. Ohne Zusage verfällt das Startrecht."
+        elif right:
+            follow = "Deine Zusage dort gilt weiter."
+        else:
+            follow = f"Du bist automatisch dabei. Willst du nicht mitspielen, meldest du dich bis zum Start ({day}) ab: {where}."
+        return "Neue Season: Nachrücken entfällt", (
+            f"{corrected}Der Platz in {(gone or {}).get(row['id']) or 'der höheren Liga'} entfällt nach dem korrigierten Endstand. "
+            f"Du bleibst in {carry['division_label']} der neuen Season {title}. {follow}")
+    lead = corrected if kind == "moved" else ""
+    if offered:
+        return ("Neue Season: neue Liga" if kind == "moved" else "Neue Season: dein Startrecht",
+                f"{lead}Du hast ein Startrecht für {carry['division_label']} der neuen Season {title}{way}. Bitte bis {format_moment(offered)} "
+                f"zusagen: {where}. Ohne Zusage verfällt das Startrecht. Es ist noch keine Anmeldung zu einer Staffel und keine Zustimmung zum "
+                "Regelwerk.")
+    return ("Neue Season: neue Liga" if kind == "moved" else "Neue Season: du bist dabei",
+            f"{lead}Du bist in {carry['division_label']} der neuen Season {title}{way} - automatisch dabei. Willst du nicht mitspielen, "
+            f"meldest du dich bis zum Start ({day}) ab: {where}.")
 
 
 # ---------------------------------------------------------------- Übernahme neu berechnen (Entscheidung Nr. 162)
@@ -623,9 +688,10 @@ async def _recompute_plan(db, season: dict) -> dict:
     for division in checked["divisions"]:
         for team in division["teams"]:
             own = divisions.get(team["target_level"])
-            target[team["squad_id"]] = (team, own, division_label(own) if own else division["label"])
+            target[team["entry"]] = (team, own, division_label(own) if own else division["label"])
     rows = await db.league_applications.find({"season_id": season["id"]}, {"_id": 0}).sort("created_at", 1).to_list(1000)
-    carried = {row["squad_id"]: row for row in rows if row.get("carry_over")}
+    # Schlüssel je Teilnehmer: das Co-Team, in der Solo-Liga die Person (``user:<id>``, S9).
+    carried = {league_participants.entry_of(row): row for row in rows if row.get("carry_over") and league_participants.entry_of(row)}
     by_id = {row["id"]: row for row in rows}
     placed = placed_levels(checked)
     # Startrechte (#1627, F.2a) - nur mit der Einstellung der Season; ohne sie bleibt alles wie in Nr. 162. Ein aufgegebener Antrag
@@ -634,19 +700,19 @@ async def _recompute_plan(db, season: dict) -> dict:
     labels = {division["level"]: division["label"] for division in checked["divisions"]}
     gone = {}
     for entry in checked["dropped"] if rights_on else []:
-        if entry.get("squad_id") and isinstance(entry.get("target_level"), int):
+        if entry.get("entry") and isinstance(entry.get("target_level"), int):
             own = divisions.get(entry["target_level"])
-            gone[entry["squad_id"]] = (entry, own, division_label(own) if own else labels.get(entry["target_level"], ""))
-    others = {row["squad_id"]: row for row in rows if not row.get("carry_over") and row.get("active_key")}
+            gone[entry["entry"]] = (entry, own, division_label(own) if own else labels.get(entry["target_level"], ""))
+    others = {league_participants.entry_of(row): row for row in rows if not row.get("carry_over") and row.get("active_key")}
     changes, manual = [], []
     unchanged = 0
-    for squad_id, row in carried.items():
-        wanted = target.get(squad_id)
+    for key, row in carried.items():
+        wanted = target.get(key)
         carry = row["carry_over"]
         name = row.get("display_name") or "Team"
         if carry.get("revoked_at"):
-            if wanted and squad_id not in others:
-                changes.append({"kind": "reactivated", "application_id": row["id"], "squad_id": squad_id, "display_name": name,
+            if wanted and key not in others:
+                changes.append({"kind": "reactivated", "application_id": row["id"], **_entry_ids(key), "display_name": name,
                                 "to_label": wanted[2], "carry_over": _carry_of(predecessor, wanted[0], wanted[1], wanted[2])})
             else:
                 unchanged += 1
@@ -659,11 +725,11 @@ async def _recompute_plan(db, season: dict) -> dict:
         # zu viel auf.
         back = (carry.get("fills") or {}).get("back") if isinstance(carry.get("fills"), dict) else None
         if free and new and back and new["division_level"] == back.get("division_level"):
-            if placed.get((by_id.get(carry["fills"].get("for_application_id")) or {}).get("squad_id")) == carry.get("division_level"):
+            if placed.get(league_participants.entry_of(by_id.get(carry["fills"].get("for_application_id")))) == carry.get("division_level"):
                 unchanged += 1
                 continue
             # Rückfall wie bei jedem Nachrücker (Nr. 260, Nr. 265): frühere Zusage bzw. Restfrist statt einer neuen vollen Frist.
-            changes.append({"kind": "moved", "application_id": row["id"], "squad_id": squad_id, "display_name": name,
+            changes.append({"kind": "moved", "application_id": row["id"], **_entry_ids(key), "display_name": name,
                             "from_label": carry.get("division_label"), "to_label": wanted[2], "carry_over": new, "place_gone": True})
             continue
         if not free:
@@ -671,11 +737,11 @@ async def _recompute_plan(db, season: dict) -> dict:
             # kein Nachrücker (dessen Antrag steht in der Liga des Platzes, auf den er nachgerückt war). Der Antrag folgt seiner
             # neuen Platzierung, in jeder Richtung; damit ist sein Platz dort frei, und es gilt die Nachrückerregel
             # (``released_places``). Er bleibt, was er ist: kein neues Angebot, keine Nachricht, kein Fall für „von Hand“.
-            seen_at = (wanted or gone.get(squad_id)) if rights_on and row["status"] in GAVE_UP and not isinstance(carry.get("fills"), dict) else None
+            seen_at = (wanted or gone.get(key)) if rights_on and row["status"] in GAVE_UP and not isinstance(carry.get("fills"), dict) else None
             if seen_at:
                 place = _carry_of(predecessor, seen_at[0], seen_at[1], seen_at[2])
                 if place["division_level"] != carry.get("division_level"):
-                    changes.append({"kind": "place", "application_id": row["id"], "squad_id": squad_id, "display_name": name,
+                    changes.append({"kind": "place", "application_id": row["id"], **_entry_ids(key), "display_name": name,
                                     "from_label": carry.get("division_label"), "to_label": seen_at[2], "carry_over": place,
                                     "status": row["status"]})
                 else:
@@ -684,7 +750,7 @@ async def _recompute_plan(db, season: dict) -> dict:
             elif not wanted or new["division_level"] != carry.get("division_level"):
                 why = "zugeteilt" if row.get("assignment") else {"withdrawn": "abgemeldet"}.get(row["status"], "nicht mehr angenommen")
                 fills = carry.get("fills") if isinstance(carry.get("fills"), dict) else None
-                if row.get("assignment") and fills and placed.get((by_id.get(fills.get("for_application_id")) or {}).get("squad_id")) != carry.get("division_level"):
+                if row.get("assignment") and fills and placed.get(league_participants.entry_of(by_id.get(fills.get("for_application_id")))) != carry.get("division_level"):
                     # Zugeteilter Nachrücker (#1627, F.2a), dessen Platz nach dem korrigierten Endstand entfallen ist: Die Leitung
                     # liest, warum er hier steht - er spielt in einer Liga N, für die es seinen Platz nicht mehr gibt.
                     why = "zugeteilt, der Nachrückplatz ist entfallen"
@@ -694,29 +760,35 @@ async def _recompute_plan(db, season: dict) -> dict:
                 unchanged += 1
             continue
         if not wanted:
-            changes.append({"kind": "revoked", "application_id": row["id"], "squad_id": squad_id, "display_name": name,
+            changes.append({"kind": "revoked", "application_id": row["id"], **_entry_ids(key), "display_name": name,
                             "from_label": carry.get("division_label")})
         elif any(new.get(key) != carry.get(key) for key in CARRY_KEYS) or new["division_id"] != carry.get("division_id"):
             moved = new["division_level"] != carry.get("division_level")
-            changes.append({"kind": "moved" if moved else "updated", "application_id": row["id"], "squad_id": squad_id, "display_name": name,
+            changes.append({"kind": "moved" if moved else "updated", "application_id": row["id"], **_entry_ids(key), "display_name": name,
                             "from_label": carry.get("division_label"), "to_label": wanted[2], "carry_over": new})
         else:
             unchanged += 1
-    for squad_id, (team, own, label) in target.items():
-        if squad_id in carried:
+    for key, (team, own, label) in target.items():
+        if key in carried:
             continue
-        if squad_id in others:
-            manual.append({"application_id": others[squad_id]["id"], "display_name": team["display_name"], "status": others[squad_id]["status"],
+        if key in others:
+            manual.append({"application_id": others[key]["id"], "display_name": team["display_name"], "status": others[key]["status"],
                            "why": "selbst angemeldet", "from_label": None, "to_label": label})
             continue
-        changes.append({"kind": "added", "squad_id": squad_id, "display_name": team["display_name"], "to_label": label,
+        changes.append({"kind": "added", **_entry_ids(key), "display_name": team["display_name"], "to_label": label,
                         "team": team, "carry_over": _carry_of(predecessor, team, own, label)})
     return {"predecessor": predecessor, "problems": problems, "stamp": checked["stamp"], "changes": changes, "manual": manual,
             "unchanged": unchanged}
 
 
+def _entry_ids(key: str) -> dict:
+    """Die Kennungen einer Änderung: ``entry`` (Schlüssel) und ``squad_id`` - bei einer Person (S9) dazu ``user_id``, ``squad_id`` leer."""
+    return {"entry": key, **league_participants.entry_fields(key)}
+
+
 def _public_change(change: dict) -> dict:
-    return {key: change.get(key) for key in ("kind", "application_id", "squad_id", "display_name", "from_label", "to_label")}
+    out = {key: change.get(key) for key in ("kind", "application_id", "squad_id", "display_name", "from_label", "to_label")}
+    return {**out, **({"user_id": change["user_id"]} if change.get("user_id") else {})}
 
 
 async def recompute_view(db, season: dict) -> dict:
@@ -778,9 +850,8 @@ async def _apply_recompute(db, season: dict, found: dict, actor: dict) -> list[t
         if kind == "added":
             team = change["team"]
             row = {
-                "id": new_id(), "league_id": season["league_id"], "season_id": season["id"], "team_id": team["team_id"], "squad_id": team["squad_id"],
-                "team_name": team.get("team_name"), "squad_name": team.get("squad_name"), "display_name": team["display_name"],
-                "status": ACCEPTED, "active_key": f"{season['id']}:{team['squad_id']}", "applied_by": None, "submitted_at": now,
+                "id": new_id(), "league_id": season["league_id"], "season_id": season["id"], **_who(team), "display_name": team["display_name"],
+                "status": ACCEPTED, "active_key": f"{season['id']}:{team['entry']}", "applied_by": None, "submitted_at": now,
                 "decided_by": who, "decided_at": now, "decision_reason": None, "carry_over": {**change["carry_over"], **fresh_right},
                 "history": [{"status": ACCEPTED, "by": who, "at": now, "carry_over": True, "recomputed": True}], "created_at": now, "updated_at": now,
             }
@@ -808,7 +879,7 @@ async def _apply_recompute(db, season: dict, found: dict, actor: dict) -> list[t
         elif kind == "reactivated":
             query.update({"status": REJECTED, "carry_over.revoked_at": {"$exists": True}})
             carry = {**change["carry_over"], **fresh_right}
-            update = {"$set": {"status": ACCEPTED, "active_key": f"{season['id']}:{change['squad_id']}", "decision_reason": None, "decided_by": who,
+            update = {"$set": {"status": ACCEPTED, "active_key": f"{season['id']}:{change['entry']}", "decision_reason": None, "decided_by": who,
                                "decided_at": now, "updated_at": now, "carry_over": carry},
                       "$push": {"history": {"status": ACCEPTED, "by": who, "at": now, "carry_over": True, "recomputed": True}}}
         else:
