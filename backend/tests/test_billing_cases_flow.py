@@ -314,6 +314,37 @@ async def test_payment_after_cancel_resolved_by_hand_does_not_come_back(flow, fa
 
 
 @pytest.mark.asyncio
+async def test_another_invoice_paid_with_the_credit_shows_as_paid(flow, fake):
+    """#2664: Das Guthaben aus der Gutschrift bezahlt eine andere Rechnung. Zieht Dolibarr es im Rest ab, heißt sie „bezahlt“; bleibt
+    der Rest stehen und wird der Beleg „Bezahlt (mit Abzug)“ geschlossen, heißt sie „bezahlt mit Abzug“ - für die Person schlicht bezahlt."""
+    await connect(flow, **CONFIRMED)
+    kassier = await person(flow, "kassier", role="club_admin")
+    notes = []
+    for name in ("max", "tom"):
+        cancelled = (await cancelled_then_paid(flow, fake, kassier, name=name))[3]
+        notes.append(fake.convert_credit(fake.credit(cancelled["invoice_id"], 20)["id"]))
+    first, second = notes
+    event_p, paula, booked_p, order_p = await invoiced_booking(flow, fake, kassier, companions=0, name="paula")
+    event_l, lena, booked_l, order_l = await invoiced_booking(flow, fake, kassier, companions=0, name="lena")
+
+    fake.use_credit(order_p["invoice_id"], first["id"])
+    fake.use_credit(order_l["invoice_id"], second["id"], counted=False)
+    fake.close_reduced(order_l["invoice_id"], code="discount_vat", note="Guthaben aus Gutschrift")
+    await billing_orders.reconcile_due()
+
+    order_p, order_l = await order_of(flow, booked_p), await order_of(flow, booked_l)
+    assert order_p["payment_state"] == "paid" and order_p["remaining_cents"] == 0 and order_p["paid"] is True
+    assert order_l["payment_state"] == "paid_reduced" and order_l["remaining_cents"] == 2000
+    flow.act_as(kassier)
+    labels = {row["id"]: row["payment_label"] for row in (await flow.get("/api/admin/finance/overview")).json()["invoiced"]}
+    assert labels[order_p["id"]] == "bezahlt" and labels[order_l["id"]] == "bezahlt mit Abzug"
+    for who, ev in ((paula, event_p), (lena, event_l)):
+        flow.act_as(who)
+        own = (await flow.get(f"/api/events/{ev['slug']}")).json()["own_registration"]
+        assert own["price"]["payment_state"] == "paid"
+
+
+@pytest.mark.asyncio
 async def test_overdue_shows_up_and_the_daily_reconcile_rereads_settled_invoices(flow, fake):
     await connect(flow, **CONFIRMED)
     kassier = await person(flow, "kassier", role="club_admin")
