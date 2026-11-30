@@ -47,6 +47,28 @@ def test_katalog_kennt_die_weiblichen_formen_auch_je_stufe():
         assert own and all(t.get("name_f") and t["name_f"] != t["name"] for t in own), group["code"]
 
 
+# Namen, die wie eine Person enden, aber keine weibliche Form brauchen: Sachen, Neutrales, Englisches.
+NO_FEMALE_FORM = {
+    "Geheime Patzer", "Marathoner", "Multitalent", "Immer schneller", "Teamgeist", "Live im Turnier", "Kreativgeist",
+    "Hundert Prozent", "Dauerbrenner", "Geist", "Rage Quitter", "Null-Achter", "Tilt Master", "Patchday-Opfer",
+}
+PERSON_ENDING = __import__("re").compile(r"(er|or|ent|ist|ant|eur|ling)$")
+
+
+def test_jeder_name_wie_eine_person_hat_eine_weibliche_form_oder_steht_bewusst_ohne():
+    """Wächter: ein neuer Name wie „Spätzünder“ fällt auf, wenn ihm die weibliche Form fehlt."""
+    groups = catalog.GROUP_BY_CODE
+    missing = []
+    for doc in [*catalog.ACHIEVEMENT_GROUPS, *catalog.ACHIEVEMENT_TIERS]:
+        group = groups.get(doc.get("group_code")) if "group_code" in doc else None
+        if group and str(doc["name"]).startswith(str(group["name"])):
+            continue  # Stufe mit dem Gruppennamen: die Gruppe entscheidet
+        if not doc.get("name_f") and PERSON_ENDING.search(str(doc["name"]).split()[-1]) and doc["name"] not in NO_FEMALE_FORM:
+            missing.append(doc["name"])
+    assert missing == []
+    assert catalog.TIER_BY_CODE["neg_late_checkin"]["name_f"] == "Spätzünderin"
+
+
 def test_pruefung_verlangt_vollstaendige_und_echte_weibliche_formen():
     group = {"code": "g", "name": "Sammler", "name_f": "Sammlerin", "category": "profile", "public": True, "description": "x", "how_to": "x", "art": "a"}
     good = {"code": "g_1", "group_code": "g", "name": "Sammler I", "name_f": "Sammlerin I", "description": "x", "how_to": "x", "points": 5, "manual_only": True}

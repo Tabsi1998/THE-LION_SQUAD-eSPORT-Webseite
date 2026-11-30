@@ -85,6 +85,7 @@ GROUP_NAMES_F: dict[str, str] = {
 
 # Stufen mit eigenem Namen (die Negativ-Gruppen nennen jede Stufe einzeln).
 TIER_NAMES_F: dict[str, str] = {
+    "neg_late_checkin": "Spätzünderin",
     "neg_chat_warning": "Verbalakrobatin",
     "neg_dnf": "DNF-Sammlerin",
     "neg_offroad": "Offroad-Künstlerin",
