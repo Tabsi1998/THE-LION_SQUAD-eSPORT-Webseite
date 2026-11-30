@@ -64,23 +64,23 @@ export function EventSitesCard({ eventId, sites: raw, polls: rawPolls, skipped, 
                 {last ? null : <RailLine index={index} />}
               </View>
               <View style={[styles.body, last ? null : styles.bodySpaced]}>
-                <View style={styles.head}>
-                  <View style={styles.flex}>
-                    {time ? <Muted style={[styles.time, site.cancelled && styles.timeCancelled]} testID={`${id}-time`}>{time}</Muted> : null}
-                    <Body style={[styles.name, site.cancelled && styles.nameCancelled]}>{siteLabel(site, index)}</Body>
-                    {where ? (
-                      <View style={styles.whereRow}>
-                        <Ionicons name="location-outline" size={14} color={site.cancelled ? roles.quiet : EVENT_VIOLET} style={styles.whereIcon} />
-                        <Muted style={[styles.flex, site.cancelled && styles.struck]}>{where}</Muted>
-                      </View>
-                    ) : null}
-                  </View>
-                  {chip ? (
-                    <View testID={`${id}-state`}>
-                      <StatusBadge label={chip.label} tone={CHIP_TONES[chip.kind]} />
+                {/* Das Schild steht unter dem Ort, nicht daneben: „Plan B gilt (abgestimmt)“ ließe Zeit und Name am Handy
+                    sonst in drei Zeilen umbrechen. */}
+                <View style={styles.flex}>
+                  {time ? <Muted style={[styles.time, site.cancelled && styles.timeCancelled]} testID={`${id}-time`}>{time}</Muted> : null}
+                  <Body style={[styles.name, site.cancelled && styles.nameCancelled]}>{siteLabel(site, index)}</Body>
+                  {where ? (
+                    <View style={styles.whereRow}>
+                      <Ionicons name="location-outline" size={14} color={site.cancelled ? roles.quiet : EVENT_VIOLET} style={styles.whereIcon} />
+                      <Muted style={[styles.flex, site.cancelled && styles.struck]}>{where}</Muted>
                     </View>
                   ) : null}
                 </View>
+                {chip ? (
+                  <View style={styles.chip} testID={`${id}-state`}>
+                    <StatusBadge label={chip.label} tone={CHIP_TONES[chip.kind]} />
+                  </View>
+                ) : null}
                 {site.cancelled ? <Body style={styles.reason} testID={`${id}-reason`}>{siteCancelText(site)}</Body> : null}
                 {!site.cancelled && site.key && out.has(site.key) ? (
                   <Muted style={styles.quiet} testID={`${id}-skipped`}>Laut deiner Anmeldung kommst du nicht zu diesem Standort.</Muted>
@@ -159,7 +159,7 @@ const styles = StyleSheet.create({
   line: { backgroundColor: "rgba(159,122,234,0.35)", bottom: 0, position: "absolute", top: 20, transformOrigin: "top", width: 2 },
   body: { flex: 1, gap: 8, minWidth: 0 },
   bodySpaced: { paddingBottom: 18 },
-  head: { alignItems: "flex-start", flexDirection: "row", gap: 10 },
+  chip: { alignSelf: "flex-start" },
   flex: { flex: 1, gap: 2, minWidth: 0 },
   time: { color: EVENT_VIOLET, fontSize: 12, fontWeight: "800", letterSpacing: 0.5 },
   timeCancelled: { color: roles.quiet, textDecorationLine: "line-through" },
