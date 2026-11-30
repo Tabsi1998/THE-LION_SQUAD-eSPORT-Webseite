@@ -105,3 +105,66 @@ async def test_saving_another_field_keeps_the_old_text_but_answers_with_the_name
     assert response.status_code == 200, response.text
     assert response.json()["platform"] == "Switch 2"
     assert (await flow.db.tournaments.find_one({"id": "t-alt"}))["platform"] == "Swich 2"
+
+
+# Crossplay (#2679): mehrere Plattformen als Liste, der Text folgt ihr; alte Texte zerlegt der Server beim Lesen.
+@pytest.mark.asyncio
+async def test_create_and_update_with_several_platforms(flow):
+    await admin_with_game(flow)
+    response = await flow.post("/api/tournaments", json={
+        "title": "Kart Cup Crossplay", "game_id": "g-kart", "platforms": ["Xbox", "PC", "PS5"]})
+    assert response.status_code == 200, response.text
+    created = response.json()
+    assert created["platforms"] == ["PC", "PlayStation 5", "Xbox Series"]
+    assert created["platform"] == "PC · PlayStation 5 · Xbox Series"
+    stored = await flow.db.tournaments.find_one({"id": created["id"]})
+    assert stored["platforms"] == ["PC", "PlayStation 5", "Xbox Series"]
+    assert stored["platform"] == "PC · PlayStation 5 · Xbox Series"
+
+    other = await flow.patch(f"/api/tournaments/{created['id']}", json={"platforms": ["PC", "Arcade-Automat"]})
+    assert other.status_code == 200, other.text
+    assert other.json()["platforms"] == ["PC", "Arcade-Automat"]
+    assert other.json()["platform"] == "PC · Arcade-Automat"
+
+    cleared = await flow.patch(f"/api/tournaments/{created['id']}", json={"platforms": []})
+    assert cleared.status_code == 200, cleared.text
+    assert cleared.json()["platforms"] == [] and cleared.json()["platform"] is None
+    stored = await flow.db.tournaments.find_one({"id": created["id"]})
+    assert stored["platforms"] == [] and stored["platform"] is None
+
+    too_long = await flow.patch(f"/api/tournaments/{created['id']}", json={"platforms": ["x" * 61]})
+    assert too_long.status_code == 422
+
+
+@pytest.mark.asyncio
+async def test_only_the_text_keeps_the_list_in_step(flow):
+    """Ein Aufrufer, der nur ``platform`` schickt, hinterlässt keine alte Liste, die beim Lesen vorginge."""
+    await admin_with_game(flow)
+    created = (await flow.post("/api/tournaments", json={
+        "title": "Kart Cup Schritt", "game_id": "g-kart", "platforms": ["PC", "PS5"]})).json()
+    response = await flow.patch(f"/api/tournaments/{created['id']}", json={"platform": "Switch 2"})
+    assert response.status_code == 200, response.text
+    assert response.json()["platforms"] == ["Switch 2"] and response.json()["platform"] == "Switch 2"
+    assert (await flow.db.tournaments.find_one({"id": created["id"]}))["platforms"] == ["Switch 2"]
+
+
+@pytest.mark.asyncio
+async def test_old_crossplay_text_reads_as_a_list_without_migration(flow):
+    await admin_with_game(flow)
+    await flow.create_tournament(id="t-cross", slug="cup-cross", game_id="g-kart", status="registration_open",
+                                 platform="PC / PS5 / Xbox")
+    await flow.create_tournament(id="t-none", slug="cup-none", game_id="g-kart", status="registration_open")
+    flow.act_as(None)
+
+    detail = (await flow.get("/api/tournaments/cup-cross")).json()
+    assert detail["platforms"] == ["PC", "PlayStation 5", "Xbox Series"]
+    assert detail["platform"] == "PC · PlayStation 5 · Xbox Series"
+    assert (await flow.db.tournaments.find_one({"id": "t-cross"}))["platform"] == "PC / PS5 / Xbox"
+    assert "platforms" not in await flow.db.tournaments.find_one({"id": "t-cross"})
+
+    for params in ({"compact": "true", "league": "exclude"}, {"league": "exclude"}):
+        response = await flow.get("/api/tournaments", params=params)
+        assert response.status_code == 200, response.text
+        rows = {row["id"]: row for row in response.json() if row["id"] in {"t-cross", "t-none"}}
+        assert rows["t-cross"]["platforms"] == ["PC", "PlayStation 5", "Xbox Series"]
+        assert rows["t-none"].get("platforms", []) == [] and rows["t-none"].get("platform") is None

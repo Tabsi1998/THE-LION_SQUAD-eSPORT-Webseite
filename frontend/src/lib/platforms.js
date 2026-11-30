@@ -40,3 +40,47 @@ export const PLATFORM_OPTIONS = [
   ...PLATFORMS.map((platform) => [platform.label, platform.label]),
   [OTHER_PLATFORM, "Andere …"],
 ];
+
+// Mehrere Plattformen (Crossplay, #2679): Turniere und Fast Laps tragen `platforms` als Liste, der Server liest alte
+// Texte („PC / PS5 / Xbox“) schon als Liste. Kurznamen, wenn mehrere in einer Zeile stehen - wie `SHORT` am Server.
+export const PLATFORM_SHORT = {
+  "PlayStation 5": "PS5",
+  "PlayStation 4": "PS4",
+};
+
+const LABELS = PLATFORMS.map((platform) => platform.label);
+const clean = (text) => String(text ?? "").replace(/\s+/g, " ").trim();
+
+/** Eine gewählte Liste wie am Server: Namen aus der Liste in deren Reihenfolge, Freitext danach, ohne Leeres und Doppeltes. */
+export function cleanPlatforms(values) {
+  const known = new Set();
+  const other = [];
+  for (const value of values || []) {
+    const text = clean(value);
+    if (!text) continue;
+    const listed = listPlatform(text);
+    if (listed) known.add(listed);
+    else if (!other.some((item) => item.toLowerCase() === text.toLowerCase())) other.push(text);
+  }
+  return [...LABELS.filter((label) => known.has(label)), ...other];
+}
+
+/** Die Plattformen eines Turniers oder einer Fast Lap: `platforms` vom Server, sonst der Text `platform` als ein Eintrag. */
+export function platformsOf(source) {
+  const listed = Array.isArray(source?.platforms) ? cleanPlatforms(source.platforms) : [];
+  if (listed.length) return listed;
+  const text = clean(source?.platform);
+  return text ? [text] : [];
+}
+
+/** Mehr als eine Plattform heißt Crossplay. */
+export function isCrossplay(platforms) {
+  return (platforms || []).length > 1;
+}
+
+/** Anzeige: eine Plattform mit vollem Namen („PlayStation 5“), mehrere kurz mit Mittelpunkt („PC · PS5 · Xbox Series“). */
+export function platformLine(platforms) {
+  const items = platforms || [];
+  if (items.length < 2) return items[0] || "";
+  return items.map((item) => PLATFORM_SHORT[item] || item).join(" · ");
+}
