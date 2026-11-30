@@ -5,7 +5,7 @@ import { liveAfterEnd } from "@/lib/endedLive";
 import { eventSortTime } from "@/lib/eventDays";
 import { nextCountdownTarget } from "@/lib/liveChanges";
 import { effectiveCheckIn } from "@/lib/checkInTimes";
-import { fromViennaInput } from "@/lib/vienna";
+import { asInstant, fromViennaInput } from "@/lib/vienna";
 
 // Altwerte ohne Zone (#1568): „2026-07-04T18:00:00“ in der Datenbank meint die Wiener Uhr. Rechnen (Sortieren, Vergleich
 // mit jetzt, Kalender-Link, Countdown) liest ihn wie die Anzeige - sonst hinge das Ergebnis an der Zone des Geräts. Der
@@ -51,6 +51,15 @@ describe.each(CASES)("ohne Zone im %s", (_season, raw) => {
     const running = { status: "check_in", check_in_from: raw, check_in_until: later };
     expect(effectiveCheckIn(running, at + 30 * MINUTE)).toEqual({ from: raw, until: later });
   });
+});
+
+test("doppelte Stunde im Oktober: 02:30 ohne Zone meint die erste - wie fromViennaInput und der Server", () => {
+  expect(asInstant("2026-10-25T02:30").toISOString()).toBe("2026-10-25T00:30:00.000Z");
+  expect(asInstant("2026-10-25T02:30:00").toISOString()).toBe(fromViennaInput("2026-10-25T02:30"));
+  expect(eventSortTime({ start_date: "2026-10-25T02:30:00" })).toBe(Date.parse("2026-10-25T00:30:00Z"));
+  // Die Lücke im März bleibt: 02:30 gibt es nicht, die Uhr rückt auf 03:30 MESZ vor.
+  expect(asInstant("2026-03-29T02:30").toISOString()).toBe(fromViennaInput("2026-03-29T02:30"));
+  expect(formatClock("2026-03-29T02:30:00")).toBe("03:30");
 });
 
 test("Werte mit Zone bleiben, wie sie sind", () => {
