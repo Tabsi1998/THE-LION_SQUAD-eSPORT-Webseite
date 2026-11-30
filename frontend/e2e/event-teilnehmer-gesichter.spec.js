@@ -178,7 +178,7 @@ test.describe("Teilnehmer als Gesichter am Event", () => {
   });
 
   for (const width of [390, 1440]) {
-    test(`200 Teilnehmer bei ${width} px: zwölf zu sehen, „+188 weitere“ zeigt alle, nichts läuft über`, async ({ page }) => {
+    test(`200 Teilnehmer bei ${width} px: zwölf zu sehen, „+188 weitere“ deckt gestaffelt auf, nichts läuft über`, async ({ page }) => {
       await page.setViewportSize({ width, height: 1000 });
       await mock(page, { event: event({ rows: MANY, max: 250 }) });
       await page.goto("/events/gesichter-lan");
@@ -189,6 +189,12 @@ test.describe("Teilnehmer als Gesichter am Event", () => {
       await expect(list.locator("> li")).toHaveCount(12);
       await page.getByTestId("event-participants-more").click();
       await expect(list.locator("> li")).toHaveCount(200);
+      // Gestaffelt, aber höchstens acht Stufen: die letzte Kachel wartet nicht 188 × 35 ms.
+      const steps = await list.locator("> li.tls-participant--revealed").evaluateAll((cards) => cards.map((card) => Number(card.style.getPropertyValue("--tls-reveal-step"))));
+      expect(steps).toHaveLength(188);
+      expect(Math.max(...steps)).toBe(8);
+      expect(await list.locator("> li").nth(11).evaluate((card) => card.classList.contains("tls-participant--revealed"))).toBe(false);
+      await expect.poll(() => list.locator("> li").last().evaluate((card) => getComputedStyle(card).opacity)).toBe("1");
       const facts = await layout(page);
       expect(facts.columns).toBe(COLUMNS[width]);
       expect(facts.outside).toEqual([]);
@@ -196,11 +202,15 @@ test.describe("Teilnehmer als Gesichter am Event", () => {
     });
   }
 
-  test("Bewegung reduzieren: der Balken steht sofort auf seinem Stand", async ({ page }) => {
+  test("Bewegung reduzieren: aufgedeckte Kacheln stehen sofort, der Balken springt nicht erst", async ({ page }) => {
     await page.setViewportSize({ width: 390, height: 1000 });
     await mock(page, { event: event({ rows: MANY.slice(0, 20), max: 30 }) });
     await page.emulateMedia({ reducedMotion: "reduce" });
     await page.goto("/events/gesichter-lan");
+    await page.getByTestId("event-participants-more").click();
+    const revealed = page.locator("[data-testid='event-participants-list'] > li.tls-participant--revealed");
+    await expect(revealed).toHaveCount(8);
+    expect(await revealed.evaluateAll((cards) => cards.map((card) => getComputedStyle(card).animationName))).toEqual(Array(8).fill("none"));
     expect(await page.getByTestId("event-participants-bar").evaluate((bar) => getComputedStyle(bar).transitionDuration)).toMatch(/^0s$|^0\.00001s$|^1e-05s$/);
   });
 });

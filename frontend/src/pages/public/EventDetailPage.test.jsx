@@ -191,9 +191,14 @@ test("Teilnehmerliste: Warteliste getrennt, keine Stornierten, „+N weitere“ 
   expect(screen.getByTestId("event-participant-plus-w1")).toHaveTextContent("+1 Begleitung");
 
   expect(screen.getByTestId("event-participants-more")).toHaveTextContent("+2 weitere");
+  // Vor dem Aufdecken trägt keine Kachel die Bewegung - danach nur die zwei neuen, gestaffelt.
+  expect(document.querySelectorAll(".tls-participant--revealed")).toHaveLength(0);
   fireEvent.click(screen.getByTestId("event-participants-more"));
   expect(list).toHaveTextContent("Person 13");
   expect(screen.queryByTestId("event-participants-more")).toBeNull();
+  expect(screen.getByTestId("event-participant-p12")).toHaveClass("tls-participant--revealed");
+  expect(screen.getByTestId("event-participant-p13").style.getPropertyValue("--tls-reveal-step")).toBe("1");
+  expect(screen.getByTestId("event-participant-p11")).not.toHaveClass("tls-participant--revealed");
 });
 
 // Teilnehmer als Gesichter (#2676): Raster mit Bild und Name, Kopfzeile mit Plätzen samt Begleitung, „Du“ an der eigenen

@@ -18,9 +18,12 @@ import {
 // eincheckt (Live-Nachladen), dessen Häkchen setzt sich, zeichnet sich nach und leuchtet einmal grün. „Bewegung
 // reduzieren“: alles steht sofort.
 // Dasselbe Raster auf der Event-Seite (#2676, `scope="event"`): Phase, Kopfzeile und Schild kommen von dort
-// (lib/participantGrid.js → eventParticipant…), unter dem Namen steht „+2 Begleitung“ (`metaOf`).
+// (lib/participantGrid.js → eventParticipant…), unter dem Namen steht „+2 Begleitung“ (`metaOf`). Kacheln, die „+N weitere“
+// aufdeckt (`revealFrom`), heben sich gestaffelt ins Bild.
 
 const FRESH_MS = 1200;
+// Gestaffelt aufdecken: höchstens so viele Stufen, damit auch 200 Kacheln nach einem Augenblick stehen.
+const REVEAL_STEPS = 8;
 
 function displayName(registration, fallback) {
   return registration.display_name || registration.ingame_name || registration.user?.display_name || fallback;
@@ -127,11 +130,12 @@ function Face({ registration, name, team }) {
  * @param summary        die Kopfzeile (null: keine) - ohne Angabe aus dem Turnier
  * @param deviationOf    (Anmeldung, Phase) → Schild oder null - ohne Angabe die Regel der Turniere
  * @param metaOf         Anmeldung → Zusatzzeilen unter dem Namen `[{ text, testId }]` (Event: „+2 Begleitung“)
+ * @param revealFrom     ab dieser Kachel frisch aufgedeckt („+N weitere“) - sie heben sich gestaffelt ins Bild
  * @param fallbackName   Name, wenn keiner da ist
  */
 export function ParticipantGrid({
   registrations, tournament, user, finalRank = new Map(), scope = "tournament", phase: phaseProp, summary: summaryProp,
-  deviationOf = participantDeviation, metaOf, fallbackName = "—",
+  deviationOf = participantDeviation, metaOf, revealFrom = null, fallbackName = "—",
 }) {
   const phase = phaseProp || participantPhase(tournament);
   const team = (tournament?.team_mode || "solo") !== "solo";
@@ -146,7 +150,7 @@ export function ParticipantGrid({
     <div data-testid={`${scope}-participants-grid`}>
       {summary ? <SummaryLine summary={summary} scope={scope} /> : null}
       <ul className="grid grid-cols-2 gap-2 sm:grid-cols-3 xl:grid-cols-4 2xl:grid-cols-5" data-testid={`${scope}-participants-list`}>
-        {registrations.map((registration) => {
+        {registrations.map((registration, index) => {
           const name = displayName(registration, fallbackName);
           const mine = !!user && (registration.user_id === user.id || registration.is_mine);
           const deviation = deviationOf(registration, phase);
@@ -155,11 +159,13 @@ export function ParticipantGrid({
           const corner = ranked
             ? { text: finalRank.has(registration.id) ? `${finalRank.get(registration.id)}.` : "–", title: "Endplatz", testId: `tournament-participant-rank-${registration.id}` }
             : registration.seed ? { text: `#${registration.seed}`, title: "Setzplatz", testId: `participant-seed-${registration.id}` } : null;
+          const revealed = revealFrom != null && index >= revealFrom;
           const meta = metaOf ? metaOf(registration).filter((line) => line?.text) : [];
           return (
             <li
               key={registration.id}
-              className={`tls-participant${mine ? " tls-you" : ""}`}
+              className={`tls-participant${mine ? " tls-you" : ""}${revealed ? " tls-participant--revealed" : ""}`}
+              style={revealed ? { "--tls-reveal-step": Math.min(index - revealFrom, REVEAL_STEPS) } : undefined}
               data-status={registration.status}
               data-testid={`${scope}-participant-${registration.id}`}
             >

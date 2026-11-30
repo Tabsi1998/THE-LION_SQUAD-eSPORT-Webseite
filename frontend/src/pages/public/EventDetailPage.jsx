@@ -973,6 +973,7 @@ function ParticipantList({ title, rows, testId, event, user, counted = false }) 
         summary={counted ? eventParticipantSummary(event, rows, phase) : null}
         deviationOf={counted ? eventParticipantDeviation : () => null}
         metaOf={participantMeta}
+        revealFrom={all ? PARTICIPANTS_SHOWN : null}
         fallbackName="Teilnehmer"
       />
       {more > 0 && (
