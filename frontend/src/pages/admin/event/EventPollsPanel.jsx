@@ -33,6 +33,19 @@ export function pollFormFromPlans(plans) {
     options: (plans || []).map((plan) => ({ code: plan.key, label: clip([plan.label, plan.name].filter(Boolean).join(": ")) })) };
 }
 
+/** Eine Abstimmung über die Pläne eines Standorts (#2636): je offenem Plan eine Antwort, gebunden an den Standort. */
+export function pollFormFromSite(site) {
+  return { ...emptyPollForm(), question: `${site.label}: welcher Plan?`, location_key: site.key,
+    options: (site.plans || []).filter((plan) => !plan.cancelled).map((plan) => ({ code: plan.key, label: clip([plan.label, plan.name].filter(Boolean).join(": ")) })) };
+}
+
+/** Standorte, über deren Pläne sich noch eine Abstimmung anlegen lässt: findet statt, mindestens zwei offene Pläne, keine Abstimmung. */
+export function sitesForPolls(sites, polls) {
+  const bound = new Set((polls || []).map((poll) => poll.location_key).filter(Boolean));
+  return (sites || []).filter((site) => site.has_plans && !site.cancelled && !bound.has(site.key)
+    && (site.plans || []).filter((plan) => !plan.cancelled).length >= 2);
+}
+
 export function pollFormFromPoll(poll) {
   return { question: poll.question || "", options: (poll.options || []).map((option) => ({ ...option })), multiple: Number(poll.max_choices) > 1,
     max_choices: Math.max(2, Number(poll.max_choices) || 2), closes_at: toDateTimeLocalInput(poll.closes_at),
@@ -66,6 +79,8 @@ export function formToPoll(form, { create = false } = {}) {
   };
   normalizeDateTimeFields(payload, ["closes_at"]);
   if (create) payload.notify = Boolean(form.notify);
+  // Über die Pläne eines Standorts (#2636): einmal beim Anlegen gebunden, danach fest.
+  if (create && form.location_key) payload.location_key = form.location_key;
   return payload;
 }
 
@@ -77,8 +92,10 @@ export function reminderHint(form, remindedAt, now = new Date()) {
   return "An alle, die abstimmen dürfen und noch nicht abgestimmt haben – je Person einmal. Ist die Abstimmung kürzer als der Vorlauf, entfällt sie.";
 }
 
-function PollForm({ initial, onCancel, onSubmit, busy, create, canNotify, closed = false, remindedAt = null }) {
+function PollForm({ initial, onCancel, onSubmit, busy, create, canNotify, closed = false, remindedAt = null, siteBound = false }) {
   const [form, setForm] = useState(initial);
+  // Die Antworten einer Abstimmung über die Pläne eines Standorts sind seine Pläne - umbenennen ja, dazu oder weg nein.
+  const fixedOptions = siteBound || Boolean(form.location_key);
   const set = (patch) => setForm((current) => ({ ...current, ...patch }));
   const setOption = (index, label) => set({ options: form.options.map((option, i) => (i === index ? { ...option, label } : option)) });
   const error = pollFormError(form);
@@ -97,16 +114,22 @@ function PollForm({ initial, onCancel, onSubmit, busy, create, canNotify, closed
           <div key={option.code || `neu-${index}`} className="flex items-center gap-2">
             <input value={option.label} onKeyDown={blockEnter} onChange={(ev) => setOption(index, ev.target.value)} maxLength={80} className={input}
               placeholder={`Antwort ${index + 1}`} aria-label={`Antwort ${index + 1}`} data-testid={`event-poll-option-${index}`} />
-            <button type="button" onClick={() => set({ options: form.options.filter((_, i) => i !== index) })} disabled={form.options.length <= 2}
-              className="tls-btn tls-btn--quiet min-h-11 min-w-11 inline-flex items-center justify-center rounded-sm disabled:opacity-30" aria-label={`Antwort ${index + 1} entfernen`}>
-              <X className="w-3.5 h-3.5" />
-            </button>
+            {!fixedOptions ? (
+              <button type="button" onClick={() => set({ options: form.options.filter((_, i) => i !== index) })} disabled={form.options.length <= 2}
+                className="tls-btn tls-btn--quiet min-h-11 min-w-11 inline-flex items-center justify-center rounded-sm disabled:opacity-30" aria-label={`Antwort ${index + 1} entfernen`}>
+                <X className="w-3.5 h-3.5" />
+              </button>
+            ) : null}
           </div>
         ))}
-        <button type="button" onClick={() => set({ options: [...form.options, { code: "", label: "" }] })} disabled={form.options.length >= OPTION_MAX}
-          className="tls-btn tls-btn--quiet inline-flex min-h-11 items-center gap-2 px-3 py-2 rounded-sm tls-type-label disabled:opacity-40" data-testid="event-poll-option-add">
-          <Plus className="w-3.5 h-3.5" aria-hidden="true" /> Antwort
-        </button>
+        {fixedOptions ? (
+          <p className="tls-type-small text-quiet" data-testid="event-poll-site-hint">Die Antworten sind die offenen Pläne des Standorts. Abstimmen kann, wer dort dabei ist. Endet die Abstimmung, gilt der Plan mit den meisten Stimmen – außer du legst vorher selbst einen fest.</p>
+        ) : (
+          <button type="button" onClick={() => set({ options: [...form.options, { code: "", label: "" }] })} disabled={form.options.length >= OPTION_MAX}
+            className="tls-btn tls-btn--quiet inline-flex min-h-11 items-center gap-2 px-3 py-2 rounded-sm tls-type-label disabled:opacity-40" data-testid="event-poll-option-add">
+            <Plus className="w-3.5 h-3.5" aria-hidden="true" /> Antwort
+          </button>
+        )}
       </div>
       <div className="grid gap-3 md:grid-cols-2">
         <label className="block tls-type-small"><span className={label}>Frist (optional)</span>
@@ -165,7 +188,7 @@ function PollForm({ initial, onCancel, onSubmit, busy, create, canNotify, closed
   );
 }
 
-export function EventPollsPanel({ eventId, plans = [], activePlan, onTakeOver, canNotify = true }) {
+export function EventPollsPanel({ eventId, plans = [], sites = [], activePlan, onTakeOver, canNotify = true }) {
   const confirm = useConfirm();
   const [polls, setPolls] = useState(null);
   const [failed, setFailed] = useState(false);
@@ -179,7 +202,7 @@ export function EventPollsPanel({ eventId, plans = [], activePlan, onTakeOver, c
   useEffect(() => { load(); }, [load]);
 
   const save = async (form) => {
-    const create = editing === "new" || editing === "plans";
+    const create = editing === "new" || editing === "plans" || String(editing || "").startsWith("site:");
     setBusy("save");
     try {
       const { data } = create
@@ -222,7 +245,13 @@ export function EventPollsPanel({ eventId, plans = [], activePlan, onTakeOver, c
   };
 
   const planKeys = new Set((plans || []).map((plan) => plan.key));
-  const initial = editing === "plans" ? pollFormFromPlans(plans) : editing === "new" ? emptyPollForm() : polls?.find((poll) => poll.id === editing);
+  const siteKey = String(editing || "").startsWith("site:") ? editing.slice(5) : null;
+  const siteNames = new Map((sites || []).map((site) => [site.key, site.label]));
+  const openForPolls = sitesForPolls(sites, polls);
+  const creating = editing === "new" || editing === "plans" || Boolean(siteKey);
+  const initial = editing === "plans" ? pollFormFromPlans(plans) : editing === "new" ? emptyPollForm()
+    : siteKey ? pollFormFromSite((sites || []).find((site) => site.key === siteKey) || { key: siteKey, label: siteKey, plans: [] })
+      : polls?.find((poll) => poll.id === editing);
   return (
     <div className="space-y-4" data-testid="event-polls-admin">
       <p className="tls-type-small text-white/60">
@@ -233,7 +262,7 @@ export function EventPollsPanel({ eventId, plans = [], activePlan, onTakeOver, c
       <ul className="space-y-3">
         {(polls || []).map((poll) => {
           if (editing === poll.id) {
-            return <li key={poll.id}><PollForm initial={pollFormFromPoll(poll)} onCancel={() => setEditing(null)} onSubmit={save} busy={busy === "save"} closed={poll.status === "closed"} remindedAt={poll.reminded_at} /></li>;
+            return <li key={poll.id}><PollForm initial={pollFormFromPoll(poll)} onCancel={() => setEditing(null)} onSubmit={save} busy={busy === "save"} closed={poll.status === "closed"} remindedAt={poll.reminded_at} siteBound={Boolean(poll.location_key)} /></li>;
           }
           const chip = pollChip({ ...poll, rights: [] });
           const winner = poll.result?.winner;
@@ -242,6 +271,11 @@ export function EventPollsPanel({ eventId, plans = [], activePlan, onTakeOver, c
             <li key={poll.id} className="border border-white/10 rounded-sm p-4 space-y-3 min-w-0" data-testid={`event-poll-admin-${poll.id}`}>
               <div className="flex flex-wrap items-start justify-between gap-3">
                 <div className="min-w-0">
+                  {poll.location_key ? (
+                    <div className="tls-type-label text-event inline-flex items-center gap-1.5" data-testid={`event-poll-admin-${poll.id}-site`}>
+                      <Signpost className="w-3.5 h-3.5" aria-hidden="true" /> Pläne von {siteNames.get(poll.location_key) || poll.location_key}
+                    </div>
+                  ) : null}
                   <div className="tls-type-card break-words">{poll.question}</div>
                   <div className="tls-type-small text-white/60">{pollDeadlineText(poll)}</div>
                   <div className="tls-type-small text-quiet">{pollRuleText(poll)}</div>
@@ -251,6 +285,11 @@ export function EventPollsPanel({ eventId, plans = [], activePlan, onTakeOver, c
                   meta={`${poll.voters_count} von ${poll.eligible_count} abgestimmt`} metaTestId={`event-poll-admin-${poll.id}-turnout`} />
               </div>
               <BallotResult result={poll.result} bars title={poll.status === "closed" ? "Ergebnis" : "Stand (nur für dich)"} testId={`event-poll-admin-${poll.id}-result`} />
+              {(poll.cancelled_options || []).length ? (
+                <p className="tls-type-small text-white/60 break-words" data-testid={`event-poll-admin-${poll.id}-cancelled`}>
+                  Abgesagt und nicht mehr zur Wahl: {poll.cancelled_options.map((option) => option.label).join(", ")}
+                </p>
+              ) : null}
               <div className="flex flex-wrap gap-2">
                 {takeOver ? (
                   <button type="button" onClick={() => onTakeOver(winner, poll.result.winner_label)} className="tls-btn tls-btn--primary inline-flex min-h-11 items-center gap-2 px-3 py-2 rounded-sm tls-type-label" data-testid={`event-poll-admin-${poll.id}-take-over`}>
@@ -271,7 +310,7 @@ export function EventPollsPanel({ eventId, plans = [], activePlan, onTakeOver, c
           );
         })}
       </ul>
-      {editing === "new" || editing === "plans" ? (
+      {creating ? (
         <PollForm key={editing} initial={initial} onCancel={() => setEditing(null)} onSubmit={save} busy={busy === "save"} create canNotify={canNotify} />
       ) : (
         <div className="flex flex-wrap gap-2">
@@ -283,6 +322,12 @@ export function EventPollsPanel({ eventId, plans = [], activePlan, onTakeOver, c
               <Signpost className="w-4 h-4" aria-hidden="true" /> Über die Ort-Pläne abstimmen
             </button>
           ) : null}
+          {/* Je Standort mit Plänen (#2636): eine Abstimmung, gebunden an den Standort. */}
+          {openForPolls.map((site) => (
+            <button key={site.key} type="button" onClick={() => setEditing(`site:${site.key}`)} disabled={!polls} className="tls-btn tls-btn--quiet inline-flex min-h-11 items-center gap-2 px-4 py-2 rounded-sm tls-type-label disabled:opacity-40" data-testid={`event-poll-new-site-${site.key}`}>
+              <Signpost className="w-4 h-4" aria-hidden="true" /> Über die Pläne von „{site.label}“ abstimmen
+            </button>
+          ))}
         </div>
       )}
     </div>

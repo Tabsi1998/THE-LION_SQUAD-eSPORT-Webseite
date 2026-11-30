@@ -95,7 +95,8 @@ test("ungespeicherte Pläne: erst speichern, dann umschalten; ein neuer aktiver 
   expect(patch.notify_registrants).toBe(true);
 });
 
-test("ein Ausweichort beginnt mit dem eingetragenen Ort als Plan A", async () => {
+// Seit #2636 hängen Pläne an einem Standort: Ein neuer Ausweichort macht aus dem Ort den Standort 1 mit Plan A und B.
+test("ein Ausweichort beginnt mit dem eingetragenen Ort als Plan A – am Standort", async () => {
   current = { ...EVENT, place_plans: [], place_plan: null, active_place_plan: null };
   apiMock.get.mockImplementation(async (url) => {
     if (url === "/admin/events/ev-1") return { data: current };
@@ -104,16 +105,19 @@ test("ein Ausweichort beginnt mit dem eingetragenen Ort als Plan A", async () =>
   apiMock.patch.mockResolvedValue({ data: current });
   renderAt();
   fireEvent.click(await screen.findByTestId("event-place-plans-start"));
-  const section = screen.getByTestId("event-place-plans-admin");
-  expect(within(section).getByTestId("event-place-plan-name-0")).toHaveValue("Rodelbahn Hochegg");
-  expect(within(section).queryByTestId("event-place-plan-switch-1")).toBeNull();
-  fireEvent.change(within(section).getByTestId("event-place-plan-name-1"), { target: { value: "Vereinsheim" } });
+  expect(screen.queryByTestId("event-place-plans-admin")).toBeNull();
+  const plans = screen.getByTestId("event-location-0-plans");
+  expect(within(plans).getByTestId("event-location-0-plan-0-name")).toHaveValue("Rodelbahn Hochegg");
+  // Noch nicht gespeichert: weder absagen noch festlegen.
+  expect(within(plans).queryByTestId("event-location-0-plan-1-cancel")).toBeNull();
+  fireEvent.change(screen.getByTestId("event-location-name-0"), { target: { value: "Rodeln" } });
+  fireEvent.change(within(plans).getByTestId("event-location-0-plan-1-name"), { target: { value: "Vereinsheim" } });
   fireEvent.submit(screen.getByTestId("event-form"));
   await waitFor(() => expect(apiMock.patch).toHaveBeenCalledTimes(1));
   const [, patch] = apiMock.patch.mock.calls[0];
-  expect(patch.place_plans.map((plan) => plan.name)).toEqual(["Rodelbahn Hochegg", "Vereinsheim"]);
-  // Plan A ist der Ort, der schon galt - das ist keine Ortsänderung, also keine Frage.
-  expect(patch).not.toHaveProperty("notify_registrants");
+  expect(patch).not.toHaveProperty("place_plans");
+  expect(patch.locations[0].name).toBe("Rodeln");
+  expect(patch.locations[0].plans.map((plan) => plan.name)).toEqual(["Rodelbahn Hochegg", "Vereinsheim"]);
 });
 
 // Review-Befund 4: Einmal gespeicherte Pläne lassen sich wieder entfernen - der Plan, der gerade gilt, bleibt als Ort.
