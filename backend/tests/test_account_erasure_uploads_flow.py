@@ -91,6 +91,9 @@ PLACES = {
     "Banner eines Sponsors": ("sponsors", lambda url: {"id": "sp-1", "logo_url": None, "banner_url": url}),
     "Banner eines Partners": ("partners", lambda url: {"id": "p-2", "logo_url": None, "banner_url": url}),
     "Sponsorbild aus der Mitgliederverwaltung": ("sponsors", lambda url: {"id": "sp-2", "dolibarr_images": {"banner": {"light": {"url": url}}}}),
+    # Bild eines Getränks an der Strichliste (#2634): es bleibt, wenn das Konto gelöscht wird, das es hochgeladen hat.
+    "Bild eines Getränks an der Strichliste": ("event_tallies", lambda url: {"id": "tl-1", "event_id": "e-1", "enabled": True,
+                                                                              "drinks": [{"id": "d-1", "name": "Glühwein", "image_url": url}]}),
     "Adresse mit Zusatz": ("news_posts", lambda url: {"id": "n-1", "banner_url": url + "?v=3#oben"}),
     "Absolute Adresse": ("events", lambda url: {"id": "e-1", "banner_url": "https://lionsquad.example" + url}),
     "Kleinere Fassung": ("teams", lambda url: {"id": "team-9", "logo_url": url.replace("genutzt.webp", "variants/genutzt-400.webp")}),

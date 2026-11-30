@@ -7,7 +7,7 @@ import { MemoryRouter } from "react-router-dom";
 const apiMock = { post: vi.fn() };
 const toastMock = { success: vi.fn(), error: vi.fn(), info: vi.fn() };
 const confirmMock = vi.fn(() => Promise.resolve(true));
-vi.mock("@/lib/api", () => ({ api: apiMock }));
+vi.mock("@/lib/api", () => ({ api: apiMock, resolveMediaUrl: (url) => url || "" }));
 vi.mock("sonner", () => ({ toast: toastMock }));
 vi.mock("@/components/tls/ConfirmDialog", () => ({ useConfirm: () => confirmMock }));
 
@@ -126,4 +126,16 @@ test("Striche vom Terminal und von der Verwaltung lassen sich am Handy nicht zur
 test("außerhalb des Zeitfensters der Satz dazu", () => {
   show({ ...TALLY, can_mark: false, window: "before", window_text: "Die Strichliste öffnet Do 31. Dezember · 17:00 – zwei Stunden vor Beginn." });
   expect(screen.getByTestId("event-tally-window")).toHaveTextContent("öffnet");
+});test("jedes Getränk zeigt sein Bild, ohne Bild das Glas-Symbol; die eigenen Striche klein mit dem Bild des Getränks (#2634)", () => {
+  const drinks = [{ ...DRINKS[0], image_url: "/api/static/uploads/bier.png" }, { ...DRINKS[1], image_url: null }];
+  const own = { ...OWN, marks: [{ ...OWN.marks[0], drink_id: "d1", drink_image_url: "/api/static/uploads/bier.png" }] };
+  show({ ...TALLY, drinks, guests: [own] });
+  const image = screen.getByTestId("event-tally-drink-image-d1");
+  expect(image).toHaveAttribute("data-image", "bild");
+  expect(image.querySelector("img").getAttribute("sizes")).toBe("48px");
+  expect(screen.getByTestId("event-tally-drink-image-d2")).toHaveAttribute("data-image", "platzhalter");
+  expect(screen.getByTestId("event-tally-marks").querySelector('[data-image="bild"]')).not.toBeNull();
+  // Auch ohne Strichrecht (nur ansehen) stehen die Bilder da.
+  show({ ...TALLY, drinks, can_mark: false, guests: [] });
+  expect(screen.getAllByTestId("event-tally-drink-image-d1")).toHaveLength(2);
 });

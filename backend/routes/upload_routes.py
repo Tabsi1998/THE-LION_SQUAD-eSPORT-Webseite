@@ -48,6 +48,7 @@ from services.image_upload import (  # noqa: F401 - umgezogen (#1420), hier weit
     SVG_REFUSED_MESSAGE,
     looks_like_svg,
 )
+from services.image_store import enqueue_upload_scan, store_public_image
 from services import svg_logo
 from services.image_variants import schedule_variants
 from services.permissions import (
@@ -328,13 +329,8 @@ def _create_original_image_preview(path: pathlib.Path, suffix: str) -> dict | No
 
 
 async def _enqueue_upload_scan(upload_id: str, me: dict, path: pathlib.Path, url: str, media_scope: str, filename: str) -> None:
-    # Bildprüfung (#415): im Hintergrund; ein entferntes Bild verliert Avatar-, Banner- und Teamlogo-Verweise.
-    try:
-        from services import media_scan
-
-        await media_scan.enqueue(get_db(), kind="upload", ref_id=upload_id, owner_id=me.get("id"), path=path, url=url, context={"media_scope": media_scope})
-    except Exception as exc:  # noqa: BLE001 - der Upload gilt; der Sammler holt die Prüfung nach
-        logger.warning("[uploads] Bildprüfung für %s nicht angestoßen: %s", filename, exc)
+    # Bildprüfung (#415): im Hintergrund - derselbe Weg wie beim Ablegen (services.image_upload).
+    await enqueue_upload_scan(get_db(), upload_id, me, path, url, media_scope, filename)
 
 
 async def _upload_svg_impl(data: bytes, me: dict, trim_empty_borders: bool, media_scope: str, filename_hint: str,
@@ -434,49 +430,15 @@ async def _upload_image_impl(
         return await _upload_svg_impl(data, me, trim_empty_borders, media_scope, filename_hint, request)
     encoded = _encode_image_bytes(data, declared_content_type, suffix, filename_hint, trim_empty_borders)
     data = encoded["data"]
-    content_type, ext = encoded["content_type"], encoded["ext"]
+    content_type = encoded["content_type"]
     original_size = encoded["original_size"]
     original_width, original_height = encoded["original_width"], encoded["original_height"]
     stored_width, stored_height = encoded["width"], encoded["height"]
     cutout = bool(encoded.get("cutout"))
-    filename = f"{uuid.uuid4().hex}{ext}"
-    path = PUBLIC_UPLOAD_DIR / filename
-    try:
-        ensure_directory(PUBLIC_UPLOAD_DIR)
-        path.write_bytes(data)
-    except OSError as exc:
-        logger.error("[uploads] failed to write %s: %s", path, exc)
-        raise HTTPException(status_code=500, detail="Upload-Speicher ist nicht beschreibbar. Bitte Docker-Volume/UPLOAD_DIR prüfen.")
-    # Die kleineren Fassungen gleich mitbauen, damit nginx sie ab dem ersten
-    # Abruf von der Platte liefert (#232).
-    schedule_variants(path)
-    url = f"/api/static/uploads/{filename}"
-    upload_id = new_id()
-    try:
-        await get_db().media_uploads.insert_one({
-            "id": upload_id,
-            "filename": filename,
-            "url": url,
-            "size": len(data),
-            "original_size": original_size,
-            "width": stored_width,
-            "height": stored_height,
-            "original_width": original_width,
-            "original_height": original_height,
-            "original_filename": filename_hint,
-            "mime": content_type,
-            "ext": ext.lstrip("."),
-            "media_type": "image",
-            "owner_id": me.get("id"),
-            "owner_role": me.get("role"),
-            "media_scope": media_scope,
-            "cutout": cutout,
-            "created_at": now_utc().isoformat(),
-            "updated_at": now_utc().isoformat(),
-        })
-    except Exception as exc:
-        logger.warning("[uploads] media metadata write failed for %s: %s", filename, exc)
-    await _enqueue_upload_scan(upload_id, me, path, url, media_scope, filename)
+    # Ablegen, Fassungen, Medienverwaltung und Bildprüfung: derselbe Weg wie für Bilder, die der Server selbst holt (#2634).
+    stored = await store_public_image(get_db(), encoded, owner=me, media_scope=media_scope, filename_hint=filename_hint,
+                                      directory=PUBLIC_UPLOAD_DIR)
+    url, filename = stored["url"], stored["filename"]
     return {
         "url": url,
         "filename": filename,
