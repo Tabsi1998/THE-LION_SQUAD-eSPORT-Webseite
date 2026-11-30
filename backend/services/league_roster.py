@@ -855,7 +855,8 @@ async def approve(db, season: dict, user_id: str, reason: str | None, actor: dic
     if user_id not in await season_member_ids(db, season["id"]) and not await db.league_rosters.find_one(
         {"season_id": season["id"], "user_id": user_id}, {"_id": 0, "id": 1}
     ):
-        raise LeagueRosterError("Diese Person spielt in keinem Co-Team dieser Season.", 404)
+        raise LeagueRosterError(league_participants.NOT_IN_SEASON_SOLO if await season_is_solo(db, season)
+                                else "Diese Person spielt in keinem Co-Team dieser Season.", 404)
     ctx = await context_for_season(db, season, [user_id])
     if not ctx or not ctx.fields:
         raise LeagueRosterError("Für das Spiel dieser Liga gibt es keine Pflicht-ID.", 409)

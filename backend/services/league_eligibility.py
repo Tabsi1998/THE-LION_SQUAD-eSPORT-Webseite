@@ -384,19 +384,21 @@ async def open_seasons_of_person(db, user_id: str | None) -> list[tuple[dict, di
     regs = await db.tournament_registrations.find(
         {"user_id": user_id, "registration_type": "solo", "status": {"$in": list(ACTIVE_STATUSES)}},
         {"_id": 0, "tournament_id": 1, "squad_id": 1}).to_list(200)
-    out: dict[str, tuple[dict, dict]] = {}
-    for reg in regs:
-        if reg.get("squad_id"):
-            continue
-        tournament = await db.tournaments.find_one({"id": reg.get("tournament_id")}, {"_id": 0})
-        season_id = ((tournament or {}).get("league_context") or {}).get("season_id")
-        if not league_participants.is_solo_staffel(tournament) or not season_id or season_id in out \
-                or tournament.get("status") in league_roster.FINISHED_TOURNAMENT_STATUSES:
-            continue
-        season = await db.league_seasons.find_one({"id": season_id}, {"_id": 0})
-        if season:
-            out[season_id] = (season, tournament)
-    return list(out.values())
+    tids = sorted({reg["tournament_id"] for reg in regs if reg.get("tournament_id") and not reg.get("squad_id")})
+    if not tids:
+        return []
+    # Je eine Abfrage für Staffeln und Seasons (kein N+1): nur laufende Solo-Staffeln, je Season die erste.
+    staffeln: dict[str, dict] = {}
+    for tournament in await db.tournaments.find({"id": {"$in": tids}, "league_context": {"$type": "object"}, "team_mode": "solo",
+                                                 "status": {"$nin": sorted(league_roster.FINISHED_TOURNAMENT_STATUSES)}},
+                                                {"_id": 0}).sort("id", 1).to_list(len(tids) + 5):
+        season_id = (tournament.get("league_context") or {}).get("season_id")
+        if season_id and league_participants.is_solo_staffel(tournament):
+            staffeln.setdefault(season_id, tournament)
+    if not staffeln:
+        return []
+    seasons = {row["id"]: row for row in await db.league_seasons.find({"id": {"$in": sorted(staffeln)}}, {"_id": 0}).to_list(len(staffeln) + 5)}
+    return [(seasons[season_id], staffeln[season_id]) for season_id in sorted(staffeln) if season_id in seasons]
 
 
 # ---------------------------------------------------------------- Kader und Anmeldung

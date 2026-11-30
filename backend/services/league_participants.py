@@ -36,7 +36,8 @@ SQUAD_SIZE_SOLO = "In einer Solo-Liga ist der Kader die Person selbst – der Mi
 # S8/S11 (#1629, P3): aufgestellt und eingecheckt wird automatisch die Person - eine andere Mindestzahl gibt es dort nicht.
 LIST_SIZE_SOLO = "In einer Solo-Liga steht auf der Liste nur die Person selbst – die Mindestzahl ist dort immer 1."
 CHECKIN_SIZE_SOLO = "In einer Solo-Liga checkt die Person selbst ein – mindestens anwesend ist dort immer 1."
-DEADLINE_SOLO = "In einer Solo-Liga gibt es keinen Stichtag für neue Spieler – der Kader ist die Person selbst."
+NOT_IN_SEASON_SOLO = "Diese Person spielt in dieser Season nicht."
+DEADLINE_SOLO ="In einer Solo-Liga gibt es keinen Stichtag für neue Spieler – der Kader ist die Person selbst."
 # Wege, die es für Spieler erst in einem späteren Paket gibt (#1629, P3 und P4): gesperrt mit klarem Satz statt halb gebaut. Die
 # Selbstanmeldung als Spieler gibt es seit P2.
 # Das Los rechnet mit Co-Teams und Hauptteams (Geschwister-Regel) - für Spieler teilt die Leitung im Eingang zu.

@@ -10,6 +10,7 @@ import sys
 import pytest
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[1]))
+sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
 
 from services import checkin_rules, league_eligibility, league_participants as lp, league_service  # noqa: E402
 
@@ -83,6 +84,34 @@ def test_a_person_is_ready_alone():
     assert league_eligibility.ready_minimum(staffel("solo", team_size=1, min_squad_size=3)) == 1
     assert league_eligibility.ready_minimum(staffel("solo", checkin_rules={**checkin_rules.DEFAULTS, "min_present": 3})) == 1
     assert league_eligibility.ready_minimum(staffel("team", team_size=4, min_squad_size=5)) == 5, "Gegenprobe ohne Check-in-Regeln"
+
+
+TEAM_RULEBOOK = (
+    "- Zulassung: nur Vereinsmitglieder.\n- Annahme: Die Liga-Leitung prüft jede Anmeldung.\n"
+    "- Mindestalter: 18 Jahre am Prüftag, laut Geburtsdatum im Profil.\n"
+    "- Spiel-IDs: Jeder Spieler hinterlegt im Profil Activision-ID. Jede Spiel-ID gilt nur einmal je Season.\n"
+    "- Ein Co-Team je Season: Eine Person steht in dieser Season nur in einem Co-Team; ein Wechsel geht nur als Transfer.\n"
+    "- Wartezeit: Neuzugänge nach dem Ende von Spielwoche 1 warten 7 Tage ab der Aufnahme, nach einem Transfer immer.\n"
+    "- Stichtag für den Kader: 06.11.2026 - danach warten Neue auf die Freigabe der Liga-Leitung.\n"
+    "- Transferfenster: Winterfenster 01.12.2026–07.12.2026.")
+
+
+def test_the_rulebook_of_a_solo_season_names_no_squad_rules():
+    """Regelwerkstext (#2269): In der Solo-Liga keine Zeilen zu Co-Team je Season, Wartezeit, Stichtag und Transfers. Team-Seasons:
+    derselbe Text wie vorher, Zeichen für Zeichen - und dieselben Daten, damit keine Team-Fassung als „neu nötig“ gilt."""
+    from services import league_rule_facts as facts
+    from test_league_rule_facts_unit import SEASON
+
+    team = facts.eligibility_data(SEASON, ["Activision-ID"])
+    assert facts.render_eligibility(team) == TEAM_RULEBOOK
+    assert "participant_kind" not in team
+    solo = facts.eligibility_data(SEASON, ["Activision-ID"], solo=True)
+    text = facts.render_eligibility(solo)
+    assert solo["participant_kind"] == "solo" and solo["one_team_per_season"] is False and solo["roster_deadline"] is None
+    for gone in ("Co-Team", "Wartezeit", "Stichtag", "Transferfenster", "- Transfers:"):
+        assert gone not in text, gone
+    assert "- Mindestalter: 18 Jahre" in text and "Jede Spiel-ID gilt nur einmal je Season." in text
+    assert "- Kader: Jede Person spielt für sich – Kaderregeln und Transfers gibt es in dieser Liga nicht." in text
 
 
 def test_the_rules_of_a_solo_season_show_no_squad_rules():
