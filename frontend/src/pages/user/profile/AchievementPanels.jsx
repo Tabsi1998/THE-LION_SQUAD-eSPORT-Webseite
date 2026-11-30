@@ -189,8 +189,8 @@ export function NextUpPanel({ items = [] }) {
                     <Badge material={tier.material} rank={tier.rank} art={tier.art} icon={tier.icon || tier.group_icon} earned={false} percent={percent} size="lg" title={tier.name} />
                   </span>
                   <div className="min-w-0 flex-1">
-                    <div className="tls-type-small font-bold truncate" style={{ color: accent }}>{tier.group_name}</div>
-                    <div className="tls-type-card leading-tight truncate">{tier.name}</div>
+                    <div className="tls-type-small font-bold tls-wrap" style={{ color: accent }}>{tier.group_name}</div>
+                    <div className="tls-type-card leading-tight tls-wrap">{tier.name}</div>
                     <div className="mt-1 flex items-center gap-1.5 flex-wrap">
                       <MaterialChip tier={tier} />
                       <span className="tls-type-label text-quiet">+{tier.points}</span>
@@ -237,9 +237,9 @@ function PinnedCard({ award, onRemove, dragging }) {
       <GripVertical className="w-4 h-4 text-white/25 shrink-0" aria-hidden="true" />
       <Badge material={award.material} level={award.level} rank={award.rank} art={award.art} icon={award.icon || award.group_icon} size="lg" title={award.name} />
       <div className="min-w-0 flex-1">
-        <div className="tls-type-small font-bold truncate" style={{ color }}>{award.material_name || award.level_name}</div>
-        <div className="font-semibold tls-type-small truncate">{award.name}</div>
-        <div className="tls-type-small text-quiet truncate">{award.group_name}</div>
+        <div className="tls-type-small font-bold tls-wrap" style={{ color }}>{award.material_name || award.level_name}</div>
+        <div className="font-semibold tls-type-small tls-wrap">{award.name}</div>
+        <div className="tls-type-small text-quiet tls-wrap">{award.group_name}</div>
       </div>
       <button
         type="button"
@@ -354,7 +354,7 @@ export function CategoryShowcase({ progress = null, active = null, onPick }) {
             >
               <div className="flex items-center gap-2">
                 <AchievementIcon name={row.icon} fallback="trophy" className="w-3.5 h-3.5 shrink-0" style={{ color: row.accent }} />
-                <span className="tls-type-label truncate">{row.label}</span>
+                <span className="tls-type-label tls-wrap">{row.label}</span>
                 <span className="ml-auto tls-type-label text-white/50 tabular-nums shrink-0" data-complete={row.complete ? "true" : undefined}>{showcaseText(row)}</span>
               </div>
               <div className="mt-2 h-1 bg-white/5 rounded-sm overflow-hidden">

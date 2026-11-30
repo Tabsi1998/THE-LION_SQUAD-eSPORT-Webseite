@@ -144,7 +144,7 @@ export function RecordCard({ username, publicView = false }) {
         {rows.map((row) => {
           const games = Math.max(1, row.games || row.wins + row.losses + (row.draws || 0));
           const to = row.kind === "team" ? (row.team_id ? `/teams/${row.team_id}` : null) : (row.username ? `/u/${encodeURIComponent(row.username)}` : null);
-          const name = <span className="font-semibold tls-type-small truncate block">{row.name}</span>;
+          const name = <span className="font-semibold tls-type-small tls-wrap tls-wrap--name block">{row.name}</span>;
           return (
             <li key={row.key} className="grid grid-cols-[2rem_minmax(0,1fr)_auto] gap-3 items-center" aria-label={recordLabel(row)} data-testid={`profile-record-${row.key}`}>
               <span className={`tls-type-small w-8 h-8 ${row.kind === "team" ? "rounded-sm" : "rounded-full"} border border-white/15 bg-white/5 flex items-center justify-center font-bold text-white/70`}>{row.tag ? String(row.tag).slice(0, 3).toUpperCase() : initials(row.name)}</span>

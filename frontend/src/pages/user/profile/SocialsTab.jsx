@@ -86,7 +86,7 @@ function LinkRow({ platformKey, link, available, form, set, onLink, onUnlink, in
           {link && <span className="inline-flex items-center gap-1 text-ok tls-type-small font-bold" data-testid={`${testId}-verified`}><BadgeCheck className="w-3.5 h-3.5" aria-hidden="true" /> verifiziert</span>}
         </div>
         {link ? (
-          <div className="tls-type-small text-white/55 truncate" data-testid={`${testId}-linked-since`}>
+          <div className="tls-type-small text-white/55 tls-wrap" data-testid={`${testId}-linked-since`}>
             verknüpft als {linkedName}{since ? ` · seit ${since}` : ""}
           </div>
         ) : available ? (

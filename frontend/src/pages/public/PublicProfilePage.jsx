@@ -333,6 +333,10 @@ function AsOthersSwitch({ on, onChange }) {
 }
 
 /** Reiter aus der Adresse - auch die alten Namen von /profile (#1149, #1150). */
+// Raster mit zwei Spalten (#1314, Review K7): bei ungerader Kachelzahl nimmt die letzte die ganze Zeile. Ab der Breite
+// mit mehr Spalten setzt die Stelle `…:[&>*:last-child:nth-child(odd)]:col-span-1` zurück.
+const LAST_ODD_WIDE = "[&>*:last-child:nth-child(odd)]:col-span-2";
+
 const TAB_ALIASES = { achievements: "badges", erfolge: "badges", badges: "badges", awards: "awards", trophaeen: "awards", trophies: "awards", honours: "honours", references: "references", teams: "teams", overview: "overview" };
 
 export default function PublicProfilePage() {
@@ -700,7 +704,10 @@ export default function PublicProfilePage() {
 
           {headerStats.length > 0 ? (
             // Kennzahlen im Kopf (#1969): die Kacheln steigen gestaffelt auf, die Zahlen zählen hoch.
-            <StaggerIn className="mt-6 pb-6 grid grid-cols-3 sm:grid-cols-4 lg:grid-cols-7 gap-2 sm:gap-3" data-testid="profile-stats">
+            // Unter 420 px zwei Spalten (#1314): „Turniere“ braucht neben dem Symbol 70 px - in einem Drittel bleiben bei
+            // 390 px genau 70, bei 420 px 80. So reißt das Wort auch mit breiterer Ersatzschrift nicht. Bei ungerader Zahl
+            // nimmt die letzte Kachel in zwei Spalten die ganze Zeile - keine halbe Kachel allein.
+            <StaggerIn className={`mt-6 pb-6 grid grid-cols-2 min-[420px]:grid-cols-3 sm:grid-cols-4 lg:grid-cols-7 gap-2 sm:gap-3 ${LAST_ODD_WIDE} min-[420px]:[&>*:last-child:nth-child(odd)]:col-span-1`} data-testid="profile-stats">
               {headerStats.map((stat) => <QuickStat key={stat.key} icon={stat.icon} label={stat.label} value={stat.value} color={stat.color} glory={stat.glory} testId={`profile-stat-${stat.key}`} />)}
             </StaggerIn>
           ) : <div className="pb-6" />}
@@ -767,7 +774,8 @@ export default function PublicProfilePage() {
               {pinned.length > 0 && (
                 <section data-testid="profile-pinned-awards">
                   <SectionTitle icon={Medal} color={ROLE_COLORS.honor} kicker="Angeheftet" title="Lieblingserfolge" action={{ label: "Alle ansehen", onClick: () => setTab("badges") }} />
-                  <div className="grid grid-cols-2 md:grid-cols-3 gap-2">
+                  {/* Am Handy eine Spalte wie „Zuletzt“ darunter: der Name des Erfolgs steht ganz da (#1314). */}
+                  <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-2">
                     {pinned.map((a) => <PinnedAwardCard key={a.code} award={a} />)}
                   </div>
                 </section>
@@ -788,7 +796,7 @@ export default function PublicProfilePage() {
                         <Badge material={a.material} level={a.level} rank={a.rank} art={a.art} icon={a.icon || a.group_icon} size="md" title={a.name} />
                         <div className="min-w-0 flex-1">
                           <div className="tls-type-small font-bold" style={{ color: a.level_color }}>{a.level_name}</div>
-                          <div className="font-semibold truncate tls-type-small">{a.name}</div>
+                          <div className="font-semibold tls-wrap tls-type-small">{a.name}</div>
                         </div>
                         <div className="tls-type-small tls-type-num text-quiet">+{a.points}</div>
                       </div>
@@ -855,7 +863,7 @@ export default function PublicProfilePage() {
                       <div key={row.key} className="border border-white/10 rounded-sm bg-[#121212] px-3 py-2.5" data-testid={`profile-category-bar-${row.key}`}>
                         <div className="flex items-center gap-2">
                           <AchievementIcon name={row.icon} fallback="trophy" className="w-3.5 h-3.5 shrink-0" style={{ color: row.accent }} />
-                          <span className="tls-type-label truncate">{row.label}</span>
+                          <span className="tls-type-label tls-wrap">{row.label}</span>
                           <span className="ml-auto tls-type-label text-white/50 tabular-nums shrink-0">{row.earned} von {row.total}</span>
                         </div>
                         <div className="mt-2 h-1 bg-white/5 rounded-sm overflow-hidden">
@@ -909,7 +917,9 @@ export default function PublicProfilePage() {
         {/* Referenzen: die Turnier- und Fast-Lap-Historie mit Filter; Teilnahmen und Bestzeiten darunter. */}
         {activeTab === "references" && !isPrivate && (
           <div className="space-y-8">
-            <div className="grid grid-cols-2 sm:grid-cols-5 gap-2 sm:gap-3" data-testid="profile-reference-stats">
+            {/* Fünf Spalten erst ab 1024 px (#1314): bei 768 px blieben „Referenzen“ 90 von 91 px, bei 640 px 65 - das Wort
+                riss. Dazwischen drei Spalten; am Handy zwei, die letzte Kachel bei ungerader Zahl über die ganze Zeile. */}
+            <div className={`grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-2 sm:gap-3 ${LAST_ODD_WIDE} sm:[&>*:last-child:nth-child(odd)]:col-span-1`} data-testid="profile-reference-stats">
               {[
                 { key: "total", icon: Trophy, label: "Referenzen", value: referenceCount, color: "#29B6E8" },
                 { key: "wins", icon: Crown, label: "Siege", value: referenceStats.wins || 0, color: ROLE_COLORS.honor, glory: true },
@@ -965,11 +975,11 @@ export default function PublicProfilePage() {
                       <div className="min-w-0">
                         {/* Umbrechen statt abschneiden: am Handy rutscht das Etikett unter den Titel (#2521). */}
                         <div className="flex flex-wrap items-center gap-x-2 gap-y-1 min-w-0">
-                          <div className="min-w-0 max-w-full tls-type-label text-[#29B6E8] truncate">{f.challenge?.title || "—"}</div>
+                          <div className="max-w-full tls-type-label text-[#29B6E8] tls-wrap">{f.challenge?.title || "—"}</div>
                           {/* Vereinsintern (#2521): eine Bestzeit aus einer Challenge, die Gäste nicht sehen. */}
                           {f.internal ? <InternalTag testId={`internal-tag-fastlap-${f.challenge?.id || i}`} /> : null}
                         </div>
-                        <div className="tls-type-card truncate">{f.track?.name || "—"}{f.track?.country ? ` · ${f.track.country}` : ""}</div>
+                        <div className="tls-type-card tls-wrap">{f.track?.name || "—"}{f.track?.country ? ` · ${f.track.country}` : ""}</div>
                       </div>
                       <div className="flex items-center gap-3 shrink-0">
                         {f.is_leader && <span className="tls-type-label text-honor">Pole</span>}
@@ -1008,9 +1018,9 @@ function PinnedAwardCard({ award }) {
     <div className="flex items-center gap-3 p-3 border rounded-sm bg-[#121212]" style={{ borderColor: `${color}55`, boxShadow: `inset 0 0 0 1px ${color}14` }} data-testid={`profile-pinned-${award.code}`}>
       <Badge material={award.material} level={award.level} rank={award.rank} art={award.art} icon={award.icon || award.group_icon} size="lg" title={award.name} />
       <div className="min-w-0 flex-1">
-        <div className="tls-type-small font-bold truncate" style={{ color }}>{award.material_name || award.level_name}</div>
-        <div className="font-semibold truncate tls-type-small">{award.name}</div>
-        <div className="tls-type-small text-quiet truncate">{award.group_name}</div>
+        <div className="tls-type-small font-bold tls-wrap" style={{ color }}>{award.material_name || award.level_name}</div>
+        <div className="font-semibold tls-wrap tls-type-small">{award.name}</div>
+        <div className="tls-type-small text-quiet tls-wrap">{award.group_name}</div>
       </div>
     </div>
   );
@@ -1068,7 +1078,7 @@ function TwitchLiveCard({ channel, url, stream, hasConsent }) {
         </div>
       )}
       <div className="px-4 py-3 flex flex-wrap items-center justify-between gap-2 tls-type-small text-white/55">
-        <span className="truncate min-w-0">{stream.title || "Stream läuft"}</span>
+        <span className="truncate min-w-0" title={stream.title || undefined}>{stream.title || "Stream läuft"}</span>
         <a href={url} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1 text-[#9146FF] hover:text-white tls-type-label">
           Bei Twitch öffnen <ExternalLink className="w-3 h-3" />
         </a>
@@ -1087,8 +1097,8 @@ function TwitchChannelCard({ channel, url, stats }) {
           <SocialIcon kind="twitch" className="w-5 h-5" />
         </span>
         <span className="min-w-0 flex-1">
-          <span className="block font-bold tls-type-small text-white truncate group-hover:text-[#b88cff]">{channel}</span>
-          <span className="block tls-type-small text-white/50 truncate">Twitch · gerade offline{hours > 0 ? ` · ${hours} Std. in ${stats.twitch_live_sessions || 0} Streams` : ""}</span>
+          <span className="block font-bold tls-type-small text-white tls-wrap tls-wrap--name group-hover:text-[#b88cff]">{channel}</span>
+          <span className="block tls-type-small text-white/50 tls-wrap">Twitch · gerade offline{hours > 0 ? ` · ${hours} Std. in ${stats.twitch_live_sessions || 0} Streams` : ""}</span>
         </span>
         <ExternalLink className="w-4 h-4 text-white/40 shrink-0" aria-hidden="true" />
       </a>
@@ -1161,7 +1171,7 @@ function AccountRow({ entry }) {
       </span>
       <span className="min-w-0 flex-1">
         <span className="flex items-center gap-1.5 font-bold text-white tls-type-small">
-          <span className="truncate">{entry.title}</span>
+          <span className="tls-wrap tls-wrap--name">{entry.title}</span>
           {entry.verified && <BadgeCheck className="w-4 h-4 text-ok shrink-0" aria-label="verifiziert" data-testid={`profile-account-${entry.key}-verified`}><title>{verifiedTitle}</title></BadgeCheck>}
         </span>
         <span className="block tls-type-small text-white/50 [overflow-wrap:anywhere]">{entry.detail}</span>
@@ -1192,7 +1202,8 @@ export function ClubProfileHint({ profile }) {
       className="inline-flex items-center gap-1 max-w-full px-2 py-0.5 border border-honor/40 text-honor tls-type-label rounded-sm hover:bg-honor/10 focus-visible:bg-honor/10 transition"
     >
       <Crown className="w-3 h-3 shrink-0" aria-hidden="true" />
-      <span className="truncate">{label}</span>
+      {/* Die Rolle steht ganz da (#1314) - lang bricht sie im Schild um. */}
+      <span className="tls-wrap">{label}</span>
     </Link>
   );
 }
@@ -1278,7 +1289,7 @@ function TeamsCard({ teams }) {
         {teams.map((tm) => (
           <Link key={tm.id} to={`/teams/${tm.id}`} className="flex items-center gap-3 border border-white/10 bg-[#0A0A0A] rounded-sm px-3 py-2 hover:border-[#29B6E8]/60 transition min-w-0">
             <span className="tls-type-label text-[#29B6E8] shrink-0">[{tm.tag}]</span>
-            <span className="font-bold truncate">{tm.name}</span>
+            <span className="font-bold tls-wrap tls-wrap--name">{tm.name}</span>
           </Link>
         ))}
       </div>
@@ -1356,7 +1367,7 @@ function QuickStat({ icon: Icon, label, value, color = "#FFFFFF", glory = false,
       className={`border border-white/10 rounded-sm bg-[#121212] px-3 py-3 min-w-0 ${glorious ? "tls-stat-glory" : ""}`}
       style={glorious ? { "--glory-c": color } : undefined}
     >
-      <div className="flex items-center gap-1.5 tls-type-label text-quiet min-w-0"><Icon className="w-3 h-3 shrink-0" /> <span className="truncate">{label}</span></div>
+      <div className="flex items-center gap-1.5 tls-type-label text-quiet min-w-0"><Icon className="w-3 h-3 shrink-0" /> <span className="tls-wrap tls-wrap--name">{label}</span></div>
       <div className="mt-1 tls-type-section tls-type-num break-words" style={{ color }}><CountUp value={value} /></div>
     </div>
   );
@@ -1374,7 +1385,7 @@ function TournamentRow({ t, expanded = false }) {
           {t.final_position === 1 && <span className="tls-type-label text-honor border border-honor/40 px-1.5 py-0.5 rounded-sm">Sieger</span>}
           {t.final_position > 1 && t.final_position <= 3 && <span className="tls-type-label text-[#CD7F32] border border-[#CD7F32]/40 px-1.5 py-0.5 rounded-sm">Top 3</span>}
         </div>
-        <div className="mt-1 tls-type-card truncate">{t.title}</div>
+        <div className="mt-1 tls-type-card tls-wrap tls-wrap--title">{t.title}</div>
         <div className="tls-type-small text-white/50 mt-0.5 flex items-center gap-2 flex-wrap">
           {t.game && <span>{gameLabel(t.game)}</span>}
           {date && <span>· {formatWhen(date, { time: false })}</span>}

@@ -116,16 +116,21 @@ img, video, canvas, svg {
 .tls-type-title.tls-head-name--long {
   font-size: clamp(1.375rem, 6.4vw, 1.875rem);
 }
-/* Namen im Profilkopf (Spieler- und Vereinsprofil): höchstens zwei Zeilen. Ein sehr langer Name kommt eine
-   Schriftstufe kleiner (tls-head-name--long), erst danach endet er mit „…“. Ein Name ohne Leerzeichen darf
-   überall umbrechen - er ist kein Wort aus dem Wörterbuch. Der kleine Innenabstand schützt die Umlaut-Punkte. */
+/* Ein langer Seitentitel (Turnier, Fast Lap, #1314) ist auf jeder Breite eine Stufe kleiner als der normale Seitentitel
+   dieser Breite: 0,82 davon wie beim langen Namen am Handy (6,4 statt 7,8 vw) - am PC 36 statt 44 px, bei 768 px 29 statt
+   35 px, am Handy 23 statt 28 px, nie unter 22 px. Die Werte sind die des Seitentitels (system.css) mal 0,82. */
+.tls-type-title.tls-title--long { font-size: clamp(1.5375rem, 1.271rem + 1.0933vw, 2.255rem); }
+@media (max-width: 639px) {
+  .tls-type-title.tls-title--long { font-size: clamp(1.375rem, 6.4vw, 1.271rem + 1.0933vw); }
+}
+/* Namen im Kopf (Spieler- und Vereinsprofil, Dashboard): ein langer Name kommt eine Schriftstufe kleiner
+   (tls-head-name--long) und steht dann ganz da - nie mit „…“ (#1314). Umbruch an Leerzeichen und am eigenen Bindestrich;
+   ein Name ohne Leerzeichen darf überall umbrechen - er ist kein Wort aus dem Wörterbuch. Der kleine Innenabstand
+   schützt die Umlaut-Punkte. */
 .tls-head-name {
   overflow-wrap: anywhere;
-  display: -webkit-box;
-  -webkit-box-orient: vertical;
-  -webkit-line-clamp: 2;
-  line-clamp: 2;
-  overflow: hidden;
+  -webkit-hyphens: manual;
+  hyphens: manual;
   line-height: 1.08;
   padding-block: 0.06em;
 }
@@ -139,6 +144,10 @@ img, video, canvas, svg {
 /* Große Personennamen (Sieger auf der Textkarte): keine Silbentrennung im Namen („Fitz-gerald“), Umbruch nur an
    Leerzeichen und am eigenen Bindestrich („Fitzgerald-“ / „Hinterberger“). */
 .tls-wrap--name { -webkit-hyphens: manual; hyphens: manual; }
+/* Seiten- und Kartentitel (Turnier, Fast Lap): wie Namen nur an Leerzeichen und am eigenen Bindestrich - kein
+   „Crosspla / y Cup“ neben dem Teilen-Knopf. `pretty` statt `balance`: keine einsame letzte Zeile, aber auch kein
+   Trennen am eigenen Bindestrich nur für gleich lange Zeilen („Herbst- / LAN 2026“). */
+.tls-wrap--title { -webkit-hyphens: manual; hyphens: manual; text-wrap: pretty; }
 
 /* Selection */
 ::selection { background: var(--tls-cyan); color: #000; }
@@ -3023,8 +3032,9 @@ html[data-season-still-cards] .tls-card[data-season-perch="card"]:focus-visible 
 @keyframes tls-chip-in {
   from { opacity: 0; transform: translateY(calc(4px * var(--tls-motion-on))); }
 }
+/* Band „Neue Bestzeit!“: am Handy rutscht der Name in eine eigene Zeile (#1314), daher umbrechend. */
 .tls-best-flash {
-  display: flex; align-items: baseline; gap: 0.75rem; min-width: 0; padding: 0.6rem 1rem;
+  display: flex; flex-wrap: wrap; align-items: baseline; gap: 0.15rem 0.75rem; min-width: 0; padding: 0.6rem 1rem;
   border-bottom: 1px solid rgb(var(--tls-honor-rgb) / 0.25);
   background: linear-gradient(90deg, rgb(var(--tls-honor-rgb) / 0.12), rgb(var(--tls-honor-rgb) / 0.02));
   position: relative; overflow: hidden;

@@ -8,6 +8,7 @@ import { LazyImg } from "@/components/tls/LazyImg";
 import { When } from "@/components/tls/When";
 import { CrossplayChip, PlatformNames } from "@/components/tls/Crossplay";
 import { platformLine, platformsOf } from "@/lib/platforms";
+import { titleParts } from "@/lib/tournamentTitle";
 
 // Nach dem Ende sagt die Plakette oben, wie es ausging - „Anmeldung geschlossen“ wäre dort nur Lärm (#833).
 const FINISHED = new Set(["completed", "results_published", "archived", "cancelled"]);
@@ -53,6 +54,7 @@ export function TournamentCard({ tournament, index = 0 }) {
   const line = gameLine(t);
   const platforms = platformsOf(t);
   const platformText = platformLine(platforms);
+  const heading = titleParts(t, { gameShown: Boolean(t.game?.short_name) });
   const bg = t.banner_url || t.game?.cover_url ||
     "https://images.unsplash.com/photo-1542751371-adc38448a05e?w=1200";
 
@@ -98,8 +100,13 @@ export function TournamentCard({ tournament, index = 0 }) {
             <CrossplayChip platforms={platforms} testId="tournament-card-crossplay" />
           </div>
         ) : null}
-        <h3 className="tls-card__title tls-type-card text-white line-clamp-2">
-          {t.title}
+        {/* Zweiteiliger Titel (#1314, #1328): Event und Tag klein oben, darunter der Name - ganz, ohne „…“. Das Spiel
+            steht schon als Kürzel darüber und fällt im Titel weg; ohne Kürzel bleibt es im Namen. */}
+        <h3 className="tls-card__title text-white" data-testid="tournament-card-title">
+          {heading.kicker ? <span className="block mb-1 tls-type-label text-white/60 tls-wrap" data-testid="tournament-card-kicker">{heading.kicker}</span> : null}
+          {/* Leerzeichen zwischen den Teilen: vorgelesen „… Samstag Kleines Turnier“ statt „SamstagKleines“. */}
+          {heading.kicker ? " " : null}
+          <span className="block tls-type-card tls-wrap tls-wrap--title">{heading.name}</span>
         </h3>
         <div className="mt-3 flex flex-wrap items-center gap-3 tls-type-small text-white/60">
           {t.start_date && (

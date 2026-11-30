@@ -2,8 +2,8 @@ import { readFileSync } from "node:fs";
 import path from "node:path";
 import { LONG_HEAD_NAME, headNameClass, isLongHeadName } from "@/lib/headName";
 
-// Lange Überschriften und Namen am Handy (#1218): Namen im Profilkopf höchstens zweizeilig, lange Namen eine Stufe
-// kleiner; feste lange Wörter in Überschriften tragen eine weiche Trennstelle, große Überschriften trennen am Handy.
+// Lange Überschriften und Namen am Handy (#1218): lange Namen im Profilkopf eine Stufe kleiner und ganz (#1314); feste
+// lange Wörter in Überschriften tragen eine weiche Trennstelle, große Überschriften trennen am Handy.
 
 const root = path.resolve(__dirname, "../..");
 const read = (file) => readFileSync(path.join(root, file), "utf8").replace(/\r\n/g, "\n");
@@ -43,5 +43,7 @@ test("Handy und Tablet trennen große Überschriften, am Handy wird die große S
   expect(css).toContain("\n.tls-type-title.tls-head-name--long {\n  font-size: clamp(1.375rem, 6.4vw, 1.875rem);");
   const name = css.slice(css.indexOf(".tls-head-name {"), css.indexOf("}", css.indexOf(".tls-head-name {")));
   expect(name).toContain("overflow-wrap: anywhere;");
-  expect(name).toContain("-webkit-line-clamp: 2;");
+  // Nichts Wichtiges mit „…“ (#1314): der Name steht ganz da - eine Stufe kleiner, aber nie nach zwei Zeilen gekürzt.
+  expect(name).not.toMatch(/line-clamp|text-overflow|overflow: hidden/);
+  expect(name).toContain("hyphens: manual;");
 });

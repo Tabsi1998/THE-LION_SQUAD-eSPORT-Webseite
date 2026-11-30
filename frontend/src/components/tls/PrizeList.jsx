@@ -76,7 +76,7 @@ function PrizeRow({ prize, compact }) {
         </div>
         <div className="min-w-0 flex-1">
           <div className={`tls-type-label ${text}`}>{prize.label || `Platz ${place}`}</div>
-          <div className="tls-type-small text-white truncate">{prize.value}</div>
+          <div className="tls-type-small text-white tls-wrap">{prize.value}</div>
         </div>
       </div>
     );

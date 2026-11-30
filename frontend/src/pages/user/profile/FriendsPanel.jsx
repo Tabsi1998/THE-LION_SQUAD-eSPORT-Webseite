@@ -44,11 +44,11 @@ function Person({ user }) {
       <Avatar user={user} />
       <div className="min-w-0">
         {user?.username ? (
-          <Link to={`/u/${encodeURIComponent(user.username)}`} className="block font-bold tls-type-small text-white truncate hover:text-[#29B6E8]">{nameOf(user)}</Link>
+          <Link to={`/u/${encodeURIComponent(user.username)}`} className="block font-bold tls-type-small text-white tls-wrap tls-wrap--name hover:text-[#29B6E8]">{nameOf(user)}</Link>
         ) : (
-          <div className="font-bold tls-type-small text-white truncate">{nameOf(user)}</div>
+          <div className="font-bold tls-type-small text-white tls-wrap tls-wrap--name">{nameOf(user)}</div>
         )}
-        {user?.username ? <div className="tls-type-small text-quiet truncate">@{user.username}</div> : null}
+        {user?.username ? <div className="tls-type-small text-quiet tls-wrap tls-wrap--name">@{user.username}</div> : null}
       </div>
     </div>
   );
