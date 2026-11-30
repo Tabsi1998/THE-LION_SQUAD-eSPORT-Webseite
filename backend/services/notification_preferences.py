@@ -246,6 +246,8 @@ NOTIFICATION_KIND_CATEGORY = {
     "event_message": "tournament_updates",
     # Die eigene Event-Anmeldung (#2127): angemeldet, Warteliste, nachgerückt, von der Leitung storniert.
     "event_registration": "tournament_updates",
+    # Abstimmung am Event endet bald (#2618): einmal je Abstimmung an alle, die noch nicht abgestimmt haben.
+    "event_poll_reminder": "tournament_updates",
     # Fotos vom Event (#1185): „Die Fotos sind da“ an die Teilnehmer - wie „Wie war …?“ unter Turnier-Updates,
     # Mitglieder-Alben unter „Vereinsintern“.
     "gallery_event": "tournament_updates",
@@ -300,7 +302,7 @@ _IMPORTANT = {
     "tournament_staff", "tournament_progress", "tournament_bracket", "tournament_pause", "tournament_heat_rebuild",
     "access_link_invite", "league_broadcast", "direct_message", "match_chat_mention", "team_chat_mention",
     "tournament_chat_mention", "team_invite", "prize_status", "prize_pending", "f1_prize", "f1_prize_reminder",
-    "helper_call", "helper_reminder", "ballot_open", "invoice_ready", "membership_invited", "rights_change",
+    "helper_call", "helper_reminder", "ballot_open", "event_poll_reminder", "invoice_ready", "membership_invited", "rights_change",
     "membership_decision", "moderation",
 }
 NOTIFICATION_KIND_IMPORTANCE: dict[str, str] = {
