@@ -1,5 +1,28 @@
 # Changelog
 
+## 1.110.0 (30.11.2026)
+
+### Neu
+
+* **fastlap:** Fast-Lap-Challenge mit mehreren Plattformen und Schild „Crossplay“ in Liste, Bedingungen und Teilen-Vorschau (#2679)
+* **turniere:** Plattformen beim Anlegen und Bearbeiten als Knöpfe, mehrere wählbar, „Andere …“ mit eigenem Text (#2679)
+* **turniere:** Turniere mit mehreren Plattformen, alte Texte wie „PC / PS5 / Xbox“ werden ohne Migration zur Liste (#2679)
+* **turniere:** Turnierseite und Turnierliste zeigen „PC · PS5 · Xbox Series“ mit Schild „Crossplay“ (#2679)
+
+### Fehlerbehebungen
+
+* **events:** Strichliste lädt den Bestand nach, solange die Seite offen ist – nie in versteckten Tabs (#2655)
+* **events:** Strichliste liest den Bestand beim Öffnen frisch aus Dolibarr – Verwaltung, Kasse, Terminal, Handy und App (#2655)
+* **events:** Strichliste liest den Bestand schon ab 24 h vor Beginn nach (#2655)
+* **events:** Verwaltung zeigt, wie frisch der Bestand ist – „gelesen vor 20 s“ (#2655)
+* **kalender:** Kalender-Abo und „Zum Kalender hinzufügen“ zeigen ältere Termine ohne Zeitzone zur richtigen Wiener Uhrzeit (#1568)
+* **news:** Geplante News erscheinen zur Wiener Uhrzeit, auch ältere Einträge (#1568)
+* **web:** Anmeldung, Countdown und Kalender-Link rechnen in Wiener Zeit, egal in welcher Zeitzone das Gerät steht (#1568)
+* **zeit:** App, Discord und Mails nennen bei älteren Terminen dieselbe Uhrzeit wie die Website (#1568)
+* **zeit:** Check-in, Antwortfrist, Erinnerungen, Countdown, Spielübersicht, TV und Liga rechnen bei älteren Terminen mit derselben Wiener Uhrzeit (#1568)
+* **zeit:** Discord, Turnierfortschritt und Regelwerk nennen die Wiener Uhrzeit statt der des Servers (#1568)
+* **zeit:** Zeiten ohne Zeitzone über die API gelten als Wiener Zeit und werden einheitlich mit Zone gespeichert (#1568)
+
 ## 1.109.0 (30.11.2026)
 
 ### Neu
