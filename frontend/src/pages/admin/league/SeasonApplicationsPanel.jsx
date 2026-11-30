@@ -125,7 +125,7 @@ function RowActions({ row, options, busy, act, superadmin, conflictReason = "", 
       ) : <p className="tls-type-small text-white/55">Noch keine Staffel angelegt. Annehmen geht, zuteilen später.</p>}
       {otherDivision ? (
         <TextField label="Grund für die andere Liga" required value={deviation} onChange={setDeviation} maxLength={500} className="max-w-md"
-          hint={row.carry_over ? "Das Co-Team ist in eine andere Liga übernommen. Der Grund steht im Verlauf und im Protokoll."
+          hint={row.carry_over ? `${isPerson(row) ? "Der Spieler" : "Das Co-Team"} ist in eine andere Liga übernommen. Der Grund steht im Verlauf und im Protokoll.`
             : isPerson(row) ? "Neue Spieler starten in der untersten Liga. Der Grund steht im Verlauf und im Protokoll."
               : "Neue Co-Teams starten in der untersten Liga. Der Grund steht im Verlauf und im Protokoll."} testId={`application-deviation-${row.id}`} />
       ) : null}
@@ -193,11 +193,11 @@ function ApplicationRow({ row, options, busy, act, superadmin, seasonId = null, 
         </p>
       ) : null}
       <p className="mt-1 tls-type-small text-white/60 [overflow-wrap:anywhere]">
-        {isPerson(row) ? `Eingereicht ${when(row.submitted_at)} · meldet sich selbst als Spieler an`
+        {isPerson(row) ? (row.carry_over ? `Übernommen ${when(row.submitted_at)} · spielt als Spieler für sich selbst` : `Eingereicht ${when(row.submitted_at)} · meldet sich selbst als Spieler an`)
           : <>{row.carry_over ? "Übernommen" : "Eingereicht"} {when(row.submitted_at)} {row.carry_over ? "" : `von ${row.applied_by_name} `}· {row.member_count} Spieler · Captain {row.captain_name || "fehlt"}{row.vice_name ? ` · Vertreter ${row.vice_name}` : ""}</>}
       </p>
       <p className="tls-type-small text-white/60">
-        {row.carry_over && !row.rules_version ? "Zustimmung zum Regelwerk folgt vor dem ersten Spiel (Captain im Regelwerk)"
+        {row.carry_over && !row.rules_version ? `Zustimmung zum Regelwerk folgt vor dem ersten Spiel (${isPerson(row) ? "der Spieler selbst" : "Captain"} im Regelwerk)`
           : row.rules_version ? `Regeln Version ${row.rules_version} zugestimmt ${when(row.rules_at)}` : "Keine Zustimmung zu den Regeln"}
         {row.carry_over ? "" : ` · ${row.privacy_at ? "Datenschutz zugestimmt" : "Keine Zustimmung zum Datenschutz"}`}
       </p>

@@ -112,7 +112,7 @@ export function DivisionSheet({ division, season, nextLevel, divisionsLocked = f
       </FormGrid>
       )}
       <ZoneFields zones={zones} onChange={setZones} effective={division?.zones_effective} level={level} staffelCount={division?.staffeln?.length || 0}
-        crossLocked={Boolean(division?.zones_cross_locked)} />
+        crossLocked={Boolean(division?.zones_cross_locked)} solo={solo} />
       <PrizeEditor rows={prizes} onChange={setPrizes} testId="division-prizes"
         emptyHint={season.prizes?.length ? `Wie die Season: ${season.prizes.map((row) => `${row.place}. ${row.text}`).join(" · ")}` : "Wie die Season – dort sind noch keine Gewinne eingetragen."} />
     </AdminSheet>
@@ -120,7 +120,9 @@ export function DivisionSheet({ division, season, nextLevel, divisionsLocked = f
 }
 
 /** Auf- und Abstieg dieser Liga N (F.2, #1627, Nr. 158): je Staffel, die Randfälle sagt der Hinweis. */
-function ZoneFields({ zones, onChange, effective, level, staffelCount = 0, crossLocked = false }) {
+// `solo` (S12, #1629 P4): Spieler statt Teams in den Hinweisen.
+function ZoneFields({ zones, onChange, effective, level, staffelCount = 0, crossLocked = false, solo = false }) {
+  const teams = solo ? "Spieler" : "Teams";
   const set = (key) => (value) => onChange((current) => ({ ...current, [key]: value }));
   // Plätze über alle Staffeln (#1627): nur dort zeigen, wo sie gelten - mehrere Staffeln, nicht nach oben in der obersten, nicht nach
   // unten in der untersten Liga. Ab dem ersten Abschluss einer Staffel sind sie gesperrt (Nr. 228).
@@ -138,7 +140,7 @@ function ZoneFields({ zones, onChange, effective, level, staffelCount = 0, cross
         <TextField label="Aufsteiger" type="number" min={0} max={10} value={zones.promote} onChange={set("promote")} testId="zones-promote" />
         <TextField label="Absteiger" type="number" min={0} max={10} value={zones.relegate} onChange={set("relegate")} testId="zones-relegate" />
         <TextField label="Relegation oben (freiwillig)" type="number" min={0} max={10} value={zones.playoff_promote} onChange={set("playoff_promote")}
-          hint="Vorbereitet: farbig in der Tabelle, die Teams bleiben vorerst in ihrer Liga." testId="zones-playoff-promote" />
+          hint={`Vorbereitet: farbig in der Tabelle, die ${teams} bleiben vorerst in ihrer Liga.`} testId="zones-playoff-promote" />
         <TextField label="Relegation unten (freiwillig)" type="number" min={0} max={10} value={zones.playoff_relegate} onChange={set("playoff_relegate")}
           testId="zones-playoff-relegate" />
       </FormGrid>
@@ -159,11 +161,11 @@ function ZoneFields({ zones, onChange, effective, level, staffelCount = 0, cross
           <FormGrid cols={2}>
             {cross.promote_best ? (
               <TextField label="Beste Nächstplatzierte steigen auf" type="number" min={0} max={10} value={zones.promote_best ?? ""} onChange={set("promote_best")} placeholder="0"
-                disabled={crossLocked} hint="Die besten Teams auf dem ersten Platz nach Aufsteigern und Relegation." testId="zones-promote-best" />
+                disabled={crossLocked} hint={`Die besten ${teams} auf dem ersten Platz nach Aufsteigern und Relegation.`} testId="zones-promote-best" />
             ) : null}
             {cross.relegate_worst ? (
               <TextField label="Schlechteste vor dem Abstieg steigen ab" type="number" min={0} max={10} value={zones.relegate_worst ?? ""} onChange={set("relegate_worst")} placeholder="0"
-                disabled={crossLocked} hint="Die schlechtesten Teams auf dem letzten Platz vor Relegation und Absteigern." testId="zones-relegate-worst" />
+                disabled={crossLocked} hint={`Die schlechtesten ${teams} auf dem letzten Platz vor Relegation und Absteigern.`} testId="zones-relegate-worst" />
             ) : null}
           </FormGrid>
         </div>
@@ -259,7 +261,7 @@ export function SeasonDivisionsTab({ data, form, set, canSeason, formProps, staf
                 {division.staffeln.map((staffel) => (
                   <li key={staffel.tournament_id} className="flex flex-wrap items-center gap-x-3 gap-y-1 px-3 py-2" data-testid={`staffel-${division.level}-${staffel.staffel}`}>
                     <span className="font-semibold text-white">Staffel {staffel.staffel}</span>
-                    <span className="tls-type-small text-white/55 tabular-nums">{staffel.participant_count} von {staffel.max_participants} Teams</span>
+                    <span className="tls-type-small text-white/55 tabular-nums">{staffel.participant_count} von {staffel.max_participants} {solo ? "Spielern" : "Teams"}</span>
                     {/* Stand aus der Season statt „Entwurf“ (#2453), dazu was fehlt - dieselbe Ableitung wie die Ablaufleiste im Überblick. */}
                     <StaffelStandBadge tournament={asStaffel(staffel, season)} season={season} now={now} testId={`staffel-stand-${division.level}-${staffel.staffel}`} />
                     <StaffelNeedsHint tournament={asStaffel(staffel, season)} season={season} now={now} testId={`staffel-needs-${division.level}-${staffel.staffel}`} />
@@ -288,8 +290,8 @@ export function SeasonDivisionsTab({ data, form, set, canSeason, formProps, staf
       {canSeason ? (
         <SeasonTabForm {...formProps}>
           <FormSection title="Staffelgröße" testId="season-staffel-size"
-            hint={`Wie viele Teams höchstens in eine Staffel kommen. Der Kalender lässt gerade höchstens ${data.calendar?.max_teams_per_staffel ?? "–"} zu; mehr Teams brauchen eine zweite Staffel.`}>
-            <TextField label="Teams je Staffel höchstens" type="number" min={2} max={20} value={form.max_staffel_size} onChange={(value) => set("max_staffel_size", value)}
+            hint={`Wie viele ${solo ? "Spieler" : "Teams"} höchstens in eine Staffel kommen. Der Kalender lässt gerade höchstens ${data.calendar?.max_teams_per_staffel ?? "–"} zu; mehr ${solo ? "Spieler" : "Teams"} brauchen eine zweite Staffel.`}>
+            <TextField label={solo ? "Spieler je Staffel höchstens" : "Teams je Staffel höchstens"} type="number" min={2} max={20} value={form.max_staffel_size} onChange={(value) => set("max_staffel_size", value)}
               testId="season-form-staffel-size" className="max-w-xs" />
           </FormSection>
         </SeasonTabForm>

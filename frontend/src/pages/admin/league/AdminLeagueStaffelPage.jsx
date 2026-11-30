@@ -214,7 +214,9 @@ function StaffelPage({ tournamentId }) {
   const loadNotice = error ? (
     <div role="alert" className="mb-5 flex flex-col gap-3 rounded-sm border border-warn/40 bg-warn/10 p-4 sm:flex-row sm:items-center sm:justify-between" data-testid="staffel-load-error">
       <p className="min-w-0 tls-type-small text-white/85 [overflow-wrap:anywhere]">
-        {lists ? "Neu laden hat nicht geklappt – was hier steht, kann veraltet sein." : "Co-Teams und Spiele ließen sich nicht laden – darum stehen hier noch keine Teams und Zahlen."}
+        {lists ? "Neu laden hat nicht geklappt – was hier steht, kann veraltet sein."
+          : isSoloStaffel(t) ? "Spieler und Spiele ließen sich nicht laden – darum stehen hier noch keine Spieler und Zahlen."
+            : "Co-Teams und Spiele ließen sich nicht laden – darum stehen hier noch keine Teams und Zahlen."}
         <span className="block text-white/60">{error}</span>
       </p>
       <button type="button" onClick={loadSafely} data-testid="staffel-retry"

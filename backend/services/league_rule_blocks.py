@@ -208,13 +208,25 @@ async def _checkin(db, league: dict, season: dict) -> dict:
         rules = dict(checkin_rules.DEFAULTS)
     # Die Erinnerung an fehlende Angaben (#2313) steht nicht im Regelwerk - sie macht keine veröffentlichte Fassung veraltet.
     rules.pop("open_points_remind_hours", None)
-    return {"source": {"checkin_rules": rules}, "data": {"rules": rules}}
+    # Solo-Liga (S12, #1629 P4): Die Sätze sprechen von Spielern statt Teams - nur dort steht die Art in den Daten, Team-Ligen bleiben gleich.
+    from services import league_participants
+
+    solo = {"participant_kind": league_participants.SOLO} if league_participants.is_solo(league) else {}
+    return {"source": {"checkin_rules": rules, **solo}, "data": {"rules": rules, **solo}}
 
 
 def _checkin_text(data: dict, variant: str = MARKDOWN) -> str:
     rules = data.get("rules") if isinstance(data.get("rules"), dict) else None
     if not rules:
         return NO_CHECKIN
+    if data.get("participant_kind") == "solo":
+        return "\n".join([
+            f"- Der Check-in öffnet {int(rules.get('opens_minutes_before') or 0)} Minuten vor dem Termin und schließt "
+            f"{int(rules.get('closes_minutes_after') or 0)} Minuten danach.",
+            "- Jede Person checkt selbst ein und muss spielberechtigt sein.",
+            "- Sobald beide Spieler eingecheckt sind, kann das Spiel beginnen - auch vor dem Termin.",
+            "- Fehlt ein Spieler nach dem Fenster, entscheidet die Liga-Leitung; eine Wertung gibt es nie von selbst.",
+        ])
     lines = [
         f"- Der Check-in öffnet {int(rules.get('opens_minutes_before') or 0)} Minuten vor dem Termin und schließt "
         f"{int(rules.get('closes_minutes_after') or 0)} Minuten danach.",
