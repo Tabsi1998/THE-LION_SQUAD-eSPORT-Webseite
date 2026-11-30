@@ -238,7 +238,7 @@ export function GlobalSearch() {
                 aria-label="Suchbegriff"
                 role="combobox"
                 aria-expanded={showResults}
-                aria-controls={LIST_ID}
+                aria-controls={showResults ? LIST_ID : undefined}
                 aria-autocomplete="list"
                 aria-activedescendant={showResults ? optionId(active) : undefined}
                 enterKeyHint="search"
