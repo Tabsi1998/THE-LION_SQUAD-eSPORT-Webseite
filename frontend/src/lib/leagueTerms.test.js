@@ -3,6 +3,7 @@
 import { describe, expect, it } from "vitest";
 import { countOf, entrantWords, kindOf, leagueTerms, upperFirst } from "./leagueParticipants";
 import { declineText, declinedToast, rightLine } from "./leagueStartRights";
+import { SEASON_SECTIONS, nextSteps, scheduleLines, sectionLabel } from "./leagueSeasonPage";
 import { runAtTestClock } from "@/testClock";
 
 runAtTestClock();
@@ -43,6 +44,28 @@ describe("leagueTerms", () => {
   it("keeps the staffel words of P1", () => {
     expect(entrantWords({ league_context: {}, team_mode: "team" })).toMatchObject({ one: "Co-Team", none: "Noch kein Co-Team in dieser Staffel." });
     expect(entrantWords({ league_context: {}, team_mode: "solo" })).toMatchObject({ many: "Spieler", search: "Spieler suchen" });
+  });
+});
+
+describe("league page in the words of the league (S12)", () => {
+  const teams = SEASON_SECTIONS.find((row) => row.key === "teams");
+
+  it("names the section and the steps after the kind", () => {
+    expect(sectionLabel(teams, leagueTerms("solo"))).toBe("Spieler");
+    expect(sectionLabel(teams, leagueTerms("team"))).toBe("Teams");
+    expect(sectionLabel(teams, null)).toBe("Teams");
+    expect(nextSteps({}, null, { solo: true }).find((step) => step.key === "split").text).toBe("Die Liga-Leitung teilt die Spieler in Ligen und Staffeln ein.");
+    expect(nextSteps({}, null).find((step) => step.key === "split").text).toBe("Die Liga-Leitung teilt die Teams in Ligen und Staffeln ein.");
+  });
+
+  it("speaks of players and the home side in the schedule rules", () => {
+    const season = { schedule_rules: { home_rule: true, home_rule_hours: 48, reschedule_max: 0 } };
+    const solo = scheduleLines(season, { solo: true });
+    const team = scheduleLines(season);
+    expect(solo[0].text).toMatch(/gilt, wenn sich die Spieler nicht einigen\.$/);
+    expect(solo[1].text).toContain("auf den Vorschlag der Heimseite");
+    expect(team[0].text).toMatch(/gilt, wenn sich die Teams nicht einigen\.$/);
+    expect(team[1].text).toContain("auf den Vorschlag des Heimteams");
   });
 });
 

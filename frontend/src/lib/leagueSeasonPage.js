@@ -16,6 +16,11 @@ export const SEASON_SECTIONS = [
   { key: "gesamtwertung", label: "Gesamtwertung" },
 ];
 
+/** Der Name einer Unterseite - „Teams“ heißt in der Solo-Liga „Spieler“ (S12, #1629 P4). `terms`: `leagueTerms(league)`. */
+export function sectionLabel(row, terms) {
+  return row?.key === "teams" && terms?.side ? terms.side.many : row?.label || "";
+}
+
 /** Adresse einer Unterseite: `/liga/<liga>/<season>[/<key>]`. */
 export function sectionPath(leagueSlug, seasonSlug, key = "") {
   return `/liga/${leagueSlug}/${seasonSlug}${key ? `/${key}` : ""}`;
@@ -74,12 +79,13 @@ export function formatFacts(season) {
 const hours = (value) => `${value} ${Number(value) === 1 ? "Stunde" : "Stunden"}`;
 
 /** Termine in Klartext (Regelwerk § 7): Standardtermin, 72-h-Regel, Verschiebung, Ergebnis bestätigen. */
-export function scheduleLines(season) {
+export function scheduleLines(season, { solo = false } = {}) {
   const rules = season?.schedule_rules;
-  const lines = [{ key: "default", title: "Standardtermin", text: `${defaultSlot(season)} – gilt, wenn sich die Teams nicht einigen.` }];
+  // Solo-Liga (S12): Spieler statt Teams, die Heimseite statt des Heimteams.
+  const lines = [{ key: "default", title: "Standardtermin", text: `${defaultSlot(season)} – gilt, wenn sich die ${solo ? "Spieler" : "Teams"} nicht einigen.` }];
   if (rules?.home_rule) {
     lines.push({ key: "home", title: `${rules.home_rule_hours}-h-Regel`,
-      text: `Antwortet die Gastseite nicht binnen ${hours(rules.home_rule_hours)} auf den Vorschlag des Heimteams, gilt er.` });
+      text: `Antwortet die Gastseite nicht binnen ${hours(rules.home_rule_hours)} auf den Vorschlag ${solo ? "der Heimseite" : "des Heimteams"}, gilt er.` });
   }
   if (rules) {
     const max = Number(rules.reschedule_max) || 0;
@@ -111,7 +117,7 @@ const day = (value) => (value ? formatWhen(value, { time: false, relative: false
  * Was vor der Einteilung als Nächstes passiert - für den freundlichen Platzhalter: Anmeldung (falls ein Fenster da ist),
  * Einteilung in Ligen und Staffeln, Start. `state`: done, now, next.
  */
-export function nextSteps(season, application) {
+export function nextSteps(season, application, { solo = false } = {}) {
   const steps = [];
   if (application?.state === "open" || application?.state === "upcoming") {
     steps.push({ key: "apply", state: application.state === "open" ? "now" : "next", title: "Anmeldung",
@@ -120,7 +126,7 @@ export function nextSteps(season, application) {
     steps.push({ key: "apply", state: "done", title: "Anmeldung", text: `Meldeschluss ${day(season.registration_deadline)}` });
   }
   steps.push({ key: "split", state: steps.some((step) => step.state === "now") ? "next" : "now", title: "Einteilung",
-    text: "Die Liga-Leitung teilt die Teams in Ligen und Staffeln ein." });
+    text: `Die Liga-Leitung teilt die ${solo ? "Spieler" : "Teams"} in Ligen und Staffeln ein.` });
   steps.push({ key: "start", state: "next", title: "Start", text: season?.start_date ? `Erster Spieltag ab ${day(season.start_date)}` : "Der Spielplan folgt." });
   return steps;
 }
