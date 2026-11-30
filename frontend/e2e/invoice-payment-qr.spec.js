@@ -81,6 +81,42 @@ test.describe("Handy (390 px)", () => {
   });
 });
 
+// Tablet hochkant und quer: der Code neben der Rechnung, die IBAN in einer Zeile, die Knöpfe nicht gequetscht. Auch über
+// die alte Adresse des Profil-Reiters (`/profile?tab=invoices` leitet nach Mein Bereich → Rechnungen).
+for (const [label, width, height, start] of [["Tablet hochkant", 768, 1024, "/mein-bereich/rechnungen"], ["Tablet quer", 1024, 768, "/profile?tab=invoices"]]) {
+  test.describe(`${label} (${width} px)`, () => {
+    test.use({ viewport: { width, height } });
+    test.beforeEach(({ isMobile }) => { test.skip(isMobile, "nur im Desktop-Projekt - die Breite wird hier selbst gesetzt"); });
+
+    test("QR-Code neben der Rechnung, IBAN in einer Zeile, Knöpfe mit Platz", async ({ page }) => {
+      await mockServer(page);
+      await page.goto(start);
+      await expect(page).toHaveURL(/\/mein-bereich\/rechnungen/);
+      const qr = page.getByRole("img", { name: /Zahlungs-QR-Code/ });
+      await expect(qr).toBeVisible();
+      await expect(page.getByTestId("invoice-qr-toggle-d-31")).toBeHidden();
+      const lines = await page.getByTestId("invoice-transfer-d-31").boundingBox();
+      expect((await qr.boundingBox()).x).toBeGreaterThan(lines.x + lines.width - 1);
+      // Eine Zeile: so hoch wie eine Textzeile, nicht zwei.
+      const iban = page.getByTestId("invoice-transfer-d-31-iban");
+      const [height, lineHeight] = await iban.evaluate((node) => [node.getBoundingClientRect().height, parseFloat(getComputedStyle(node).lineHeight)]);
+      expect(height).toBeLessThan(lineHeight * 1.5);
+      for (const key of ["name", "iban", "bic", "amount", "reference"]) {
+        expect((await page.getByTestId(`invoice-copy-d-31-${key}`).boundingBox()).width).toBeGreaterThanOrEqual(100);
+      }
+      const value = await iban.boundingBox();
+      const button = await page.getByTestId("invoice-copy-d-31-iban").boundingBox();
+      expect(button.x).toBeGreaterThanOrEqual(value.x + value.width);
+      expect(await overflow(page)).toBeLessThanOrEqual(2);
+      if (SHOTS) {
+        await page.getByTestId("invoice-d-31").evaluate((node) => { node.scrollIntoView({ block: "start" }); window.scrollBy(0, -90); });
+        await page.waitForTimeout(300);
+        await page.screenshot({ path: path.join(SHOTS, `${width}-rechnung-qr.png`) });
+      }
+    });
+  });
+}
+
 test.describe("PC (1440 px)", () => {
   test.use({ viewport: { width: 1440, height: 900 } });
   test.beforeEach(({ isMobile }) => { test.skip(isMobile, "nur im Desktop-Projekt - die Breite wird hier selbst gesetzt"); });

@@ -42,10 +42,11 @@ export function TransferLines({ invoiceKey, transfer }) {
           const done = copied === line.key;
           return (
             <li key={line.key} className="flex items-center gap-3 py-1.5 min-h-11">
-              {/* Am Handy Bezeichnung über dem Wert - so passt die IBAN in eine Zeile; ab Tablet nebeneinander. */}
-              <div className="flex-1 min-w-0 sm:flex sm:items-center sm:gap-3">
-                <div className="sm:w-36 sm:shrink-0 tls-type-small text-white/45">{line.label}</div>
-                <div className={`min-w-0 tls-type-small text-white/90 break-words select-text ${line.key === "iban" || line.key === "amount" ? "tabular-nums" : ""}`} data-testid={`invoice-transfer-${invoiceKey}-${line.key}`}>
+              {/* Bezeichnung über dem Wert, erst am breiten Bildschirm (xl) daneben: Am Handy und am Tablet - quer mit der
+                  Seitenleiste von Mein Bereich - bliebe für die IBAN sonst zu wenig Platz. Ab Tablet bricht sie nie um. */}
+              <div className="flex-1 min-w-0 xl:flex xl:items-center xl:gap-3">
+                <div className="xl:w-36 xl:shrink-0 tls-type-small text-white/45">{line.label}</div>
+                <div className={`min-w-0 tls-type-small text-white/90 break-words select-text ${line.key === "iban" ? "tabular-nums sm:whitespace-nowrap" : line.key === "amount" ? "tabular-nums" : ""}`} data-testid={`invoice-transfer-${invoiceKey}-${line.key}`}>
                   {line.shown}
                 </div>
               </div>
