@@ -220,6 +220,8 @@ class InvoiceDetailsBody(BaseModel):
     invoice_payment_term_id: int | None = Field(None, ge=0, le=999999)
     invoice_payment_mode_id: int | None = Field(None, ge=0, le=999999)
     invoice_bank_account_id: int | None = Field(None, ge=0, le=999999)
+    # Zahlungs-QR-Code bei Rechnungen (#1244).
+    invoice_payment_qr: bool | None = None
     invoice_pdf_lang: str | None = Field(None, max_length=10)
     tax_confirmed: bool | None = None
     invoice_auto_validate: bool | None = None

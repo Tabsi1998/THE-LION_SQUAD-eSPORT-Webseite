@@ -24,6 +24,47 @@ test("die Sprache der PDFs wird mit den Konditionen gespeichert", async () => {
   expect(screen.queryByText(/Erst mit allen drei Angaben/)).toBeNull();
 });
 
+// Zahlungs-QR-Code bei Rechnungen (#1244): Einstellung beim Bankkonto, darunter, ob der Code erscheint - und wenn nicht, warum.
+const READY = { enabled: true, ready: true, reason: null, reason_text: "", account: { name: "THE LION SQUAD Test", iban: "AT61 •••• •••• •••• 3201", bic: "TESTAT21XXX", label: "Girokonto" } };
+const OPTIONS = { available: true, terms: [{ id: 2, code: "30D", label: "30 Tage" }], modes: [{ id: 4, code: "VIR", label: "Banküberweisung" }], accounts: [{ id: 1, code: "", label: "Girokonto" }], suggested: {} };
+const TERMS = { payment_term_id: 2, payment_mode_id: 4, bank_account_id: 1, complete: true, payment_qr: true, pdf_lang: "de_AT", pdf_langs: LANGS };
+
+test("Zahlungs-QR-Code: an, Konto lesbar - die Verwaltung sieht, welches Konto im Code steht", async () => {
+  apiMock.get.mockResolvedValue({ data: { ...OPTIONS, payment_qr: READY } });
+  render(<InvoiceTermsPanel terms={TERMS} connected busy="" onSave={() => {}} />);
+  expect(screen.getByRole("checkbox", { name: /Zahlungs-QR-Code bei Rechnungen/ })).toBeChecked();
+  const state = await screen.findByText(/Erscheint bei offenen Rechnungen/);
+  expect(state.closest("[data-testid='invoice-terms-payment-qr-state']")).toHaveTextContent("THE LION SQUAD Test · AT61 •••• •••• •••• 3201 · TESTAT21XXX");
+});
+
+test("Zahlungs-QR-Code: ohne Kontorecht steht der Grund da", async () => {
+  apiMock.get.mockResolvedValue({ data: { ...OPTIONS, accounts: null, payment_qr: { enabled: true, ready: false, reason: "forbidden", reason_text: "Dem Website-Benutzer fehlt in Dolibarr das Recht „Bankkonten einsehen“.", account: null } } });
+  render(<InvoiceTermsPanel terms={TERMS} connected busy="" onSave={() => {}} />);
+  await waitFor(() => expect(screen.getByTestId("invoice-terms-payment-qr-state")).toHaveTextContent("Erscheint gerade nicht – nur „Bezahlen“: Dem Website-Benutzer fehlt in Dolibarr das Recht „Bankkonten einsehen“."));
+});
+
+test("Zahlungs-QR-Code: scheitert das Laden, steht ein Grund da statt „Prüfe das Konto …“", async () => {
+  apiMock.get.mockRejectedValue(new Error("weg"));
+  render(<InvoiceTermsPanel terms={TERMS} connected busy="" onSave={() => {}} />);
+  await waitFor(() => expect(screen.getByTestId("invoice-terms-payment-qr-state")).toHaveTextContent("Der Stand ließ sich gerade nicht laden"));
+  expect(screen.getByTestId("invoice-terms-payment-qr-state")).not.toHaveTextContent("Prüfe das Konto");
+});
+
+test("Zahlungs-QR-Code: ausschalten speichert sofort, danach wird der Stand neu gelesen", async () => {
+  const user = userEvent.setup();
+  const onSave = vi.fn();
+  apiMock.get.mockResolvedValue({ data: { ...OPTIONS, payment_qr: READY } });
+  const { rerender } = render(<InvoiceTermsPanel terms={TERMS} connected busy="" onSave={onSave} />);
+  await screen.findByText(/Erscheint bei offenen Rechnungen/);
+  await user.click(screen.getByRole("checkbox", { name: /Zahlungs-QR-Code bei Rechnungen/ }));
+  expect(onSave).toHaveBeenCalledWith({ invoice_payment_qr: false }, "Zahlungs-QR-Code ausgeschaltet – offene Rechnungen zeigen nur „Bezahlen“.");
+  apiMock.get.mockResolvedValue({ data: { ...OPTIONS, payment_qr: { enabled: false, ready: false, reason: "off", reason_text: "Ausgeschaltet – bei offenen Rechnungen gibt es nur „Bezahlen“.", account: null } } });
+  rerender(<InvoiceTermsPanel terms={{ ...TERMS, payment_qr: false }} connected busy="" onSave={onSave} />);
+  await waitFor(() => expect(screen.getByTestId("invoice-terms-payment-qr-state")).toHaveTextContent("Ausgeschaltet"));
+  expect(apiMock.get).toHaveBeenCalledTimes(2);
+  expect(screen.getByRole("checkbox", { name: /Zahlungs-QR-Code bei Rechnungen/ })).not.toBeChecked();
+});
+
 test("ohne Liste vom Server steht Deutsch (Österreich) zur Wahl", () => {
   render(<InvoiceTermsPanel terms={{ complete: false }} connected={false} busy="" onSave={() => {}} />);
   expect(screen.getByTestId("invoice-terms-pdf-lang")).toHaveValue("de_AT");

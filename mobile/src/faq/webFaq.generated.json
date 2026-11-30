@@ -442,6 +442,21 @@
       }
     },
     {
+      "id": "rechnung-ueberweisen",
+      "frage": "Kann ich eine Rechnung mit der Banking-App bezahlen?",
+      "antwort": "Ja. Bei jeder offenen Rechnung stehen die Bankdaten zum Kopieren und ein Zahlungs-QR-Code. Den scannst du in der Banking-App unter „Zahlen mit Code“, am Handy klappst du ihn für ein zweites Gerät auf.",
+      "bereich": "verein-mitgliedschaft",
+      "rollen": [
+        "mitglied",
+        "spieler"
+      ],
+      "sichtbar_fuer": "alle",
+      "link": {
+        "to": "/account/invoices",
+        "label": "Zu deinen Rechnungen"
+      }
+    },
+    {
       "id": "event-begleitung",
       "frage": "Kann ich jemanden zum Event mitnehmen?",
       "antwort": "Ja, wenn das Event Begleitpersonen erlaubt. Bei der Anmeldung trägst du je Person den Namen ein, die E-Mail ist freiwillig. Jede Begleitperson belegt einen eigenen Platz.",
