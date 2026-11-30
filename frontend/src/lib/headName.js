@@ -1,6 +1,6 @@
-// Namen im Profilkopf (#1218): Spieler- und Vereinsprofil zeigen den Namen in höchstens zwei Zeilen. Ab 16 Zeichen
-// gilt ein Name als lang und kommt eine Schriftstufe kleiner; erst wenn auch das nicht reicht, endet er mit „…“
-// (Regel `.tls-head-name` in index.css). Der ganze Name steht trotzdem im Text - Vorleseprogramme lesen ihn vollständig.
+// Namen im Kopf (#1218): Spieler- und Vereinsprofil und das Dashboard zeigen den Namen ganz. Ab 16 Zeichen gilt ein
+// Name als lang und kommt eine Schriftstufe kleiner; reicht das nicht, bricht er in eine weitere Zeile um - nie mit „…“
+// (#1314, Regel `.tls-head-name` in index.css).
 
 export const LONG_HEAD_NAME = 16;
 

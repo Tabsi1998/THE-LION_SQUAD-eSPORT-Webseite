@@ -2,7 +2,7 @@ const { test, expect } = require("@playwright/test");
 
 // Dreizehn Reiter, davon fünf zum Mailversand. Die Gruppen sagen, wozu ein
 // Reiter gehört; dieser Test prüft, dass sie im echten Browser stehen und dass
-// die Seite am Telefon nicht quer läuft - die Mail-Queue zeigt eine breite
+// die Seite am Telefon nicht quer läuft - die Mail-Warteschlange zeigt eine breite
 // Tabelle.
 
 async function mockSettings(page) {
@@ -73,10 +73,10 @@ test.describe("Einstellungen", () => {
     await expect(page.getByTestId("discord-target-test")).toBeVisible();
   });
 
-  test("die Seite läuft am Telefon nicht quer, auch nicht bei der Mail-Queue", async ({ page }) => {
+  test("die Seite läuft am Telefon nicht quer, auch nicht bei der Mail-Warteschlange", async ({ page }) => {
     await page.setViewportSize({ width: 390, height: 844 });
     await page.goto("/admin/settings/mail-queue");
-    await expect(page.getByTestId("settings-title")).toHaveText("Mail-Queue");
+    await expect(page.getByTestId("settings-title")).toHaveText("Mail-Warteschlange");
 
     const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
     expect(overflow).toBeLessThanOrEqual(1);

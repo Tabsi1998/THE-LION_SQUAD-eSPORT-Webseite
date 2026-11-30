@@ -1,0 +1,223 @@
+{
+  "_grund": "Altlasten aus #1377 (Stand 30.11.2026): Rückfall auf Rohwerte oder Klammer-Mehrzahl. Behobene Stellen senken die Zahl; neue Dateien kommen nicht dazu.",
+  "pages/admin/AdminBenefitsPage.jsx": {
+    "count": 1,
+    "grund": "noch offen aus #1377"
+  },
+  "pages/admin/AdminContactPage.jsx": {
+    "count": 5,
+    "grund": "noch offen aus #1377"
+  },
+  "pages/admin/AdminDolibarrPage.jsx": {
+    "count": 4,
+    "grund": "noch offen aus #1377"
+  },
+  "pages/admin/AdminEasterHuntPage.jsx": {
+    "count": 6,
+    "grund": "noch offen aus #1377"
+  },
+  "pages/admin/AdminF1EditPage.jsx": {
+    "count": 1,
+    "grund": "noch offen aus #1377"
+  },
+  "pages/admin/AdminF1Page.jsx": {
+    "count": 1,
+    "grund": "noch offen aus #1377"
+  },
+  "pages/admin/AdminFeedbackPage.jsx": {
+    "count": 1,
+    "grund": "noch offen aus #1377"
+  },
+  "pages/admin/AdminFinancePage.jsx": {
+    "count": 4,
+    "grund": "noch offen aus #1377"
+  },
+  "pages/admin/AdminGalleryPage.jsx": {
+    "count": 1,
+    "grund": "noch offen aus #1377"
+  },
+  "pages/admin/AdminGameServersPage.jsx": {
+    "count": 2,
+    "grund": "noch offen aus #1377"
+  },
+  "pages/admin/AdminMediaPage.jsx": {
+    "count": 1,
+    "grund": "noch offen aus #1377"
+  },
+  "pages/admin/AdminMembersPage.jsx": {
+    "count": 5,
+    "grund": "noch offen aus #1377"
+  },
+  "pages/admin/AdminOpsPage.jsx": {
+    "count": 4,
+    "grund": "noch offen aus #1377"
+  },
+  "pages/admin/AdminReferenceSeriesDetailPage.jsx": {
+    "count": 3,
+    "grund": "noch offen aus #1377"
+  },
+  "pages/admin/AdminReferenceSeriesPage.jsx": {
+    "count": 4,
+    "grund": "noch offen aus #1377"
+  },
+  "pages/admin/AdminReferencesPage.jsx": {
+    "count": 1,
+    "grund": "noch offen aus #1377"
+  },
+  "pages/admin/AdminSeasonsPage.jsx": {
+    "count": 2,
+    "grund": "noch offen aus #1377"
+  },
+  "pages/admin/AdminShopDesignsPage.jsx": {
+    "count": 1,
+    "grund": "noch offen aus #1377"
+  },
+  "pages/admin/AdminShopPage.jsx": {
+    "count": 1,
+    "grund": "noch offen aus #1377"
+  },
+  "pages/admin/AdminShopProductsPage.jsx": {
+    "count": 1,
+    "grund": "noch offen aus #1377"
+  },
+  "pages/admin/AdminShopTestDraftPage.jsx": {
+    "count": 6,
+    "grund": "noch offen aus #1377"
+  },
+  "pages/admin/AdminSponsorsPage.jsx": {
+    "count": 1,
+    "grund": "noch offen aus #1377"
+  },
+  "pages/admin/AdminTournamentsPage.jsx": {
+    "count": 6,
+    "grund": "noch offen aus #1377"
+  },
+  "pages/admin/ShopLayoutStep.jsx": {
+    "count": 6,
+    "grund": "noch offen aus #1377"
+  },
+  "pages/admin/achievements/AwardTab.jsx": {
+    "count": 1,
+    "grund": "noch offen aus #1377"
+  },
+  "pages/admin/achievements/PreviewTab.jsx": {
+    "count": 3,
+    "grund": "noch offen aus #1377"
+  },
+  "pages/admin/achievements/SeasonTab.jsx": {
+    "count": 1,
+    "grund": "noch offen aus #1377"
+  },
+  "pages/admin/achievements/XpTab.jsx": {
+    "count": 1,
+    "grund": "noch offen aus #1377"
+  },
+  "pages/admin/achievements/shared.jsx": {
+    "count": 1,
+    "grund": "noch offen aus #1377"
+  },
+  "pages/admin/duty/DutyList.jsx": {
+    "count": 1,
+    "grund": "noch offen aus #1377"
+  },
+  "pages/admin/duty/SeriesDutyList.jsx": {
+    "count": 1,
+    "grund": "noch offen aus #1377"
+  },
+  "pages/admin/finance/InvoiceDetailsTab.jsx": {
+    "count": 1,
+    "grund": "noch offen aus #1377"
+  },
+  "pages/admin/league/AdminLeaguesPage.jsx": {
+    "count": 2,
+    "grund": "noch offen aus #1377"
+  },
+  "pages/admin/league/LeagueStaffSheet.jsx": {
+    "count": 1,
+    "grund": "noch offen aus #1377"
+  },
+  "pages/admin/league/SeasonApplicationsPanel.jsx": {
+    "count": 1,
+    "grund": "noch offen aus #1377"
+  },
+  "pages/admin/league/SeasonCloseTab.jsx": {
+    "count": 1,
+    "grund": "noch offen aus #1377"
+  },
+  "pages/admin/league/SeasonDeskTab.jsx": {
+    "count": 1,
+    "grund": "noch offen aus #1377"
+  },
+  "pages/admin/league/SeasonOverviewTab.jsx": {
+    "count": 1,
+    "grund": "noch offen aus #1377"
+  },
+  "pages/admin/league/SeasonRosterPanel.jsx": {
+    "count": 2,
+    "grund": "noch offen aus #1377"
+  },
+  "pages/admin/league/staffel/StaffelSettingsTab.jsx": {
+    "count": 1,
+    "grund": "noch offen aus #1377"
+  },
+  "pages/admin/media/parts.jsx": {
+    "count": 2,
+    "grund": "noch offen aus #1377"
+  },
+  "pages/admin/members/JerseyNumbersBox.jsx": {
+    "count": 1,
+    "grund": "noch offen aus #1377"
+  },
+  "pages/admin/membership/InvitationsBox.jsx": {
+    "count": 1,
+    "grund": "noch offen aus #1377"
+  },
+  "pages/admin/ops/FileCleanupsPanel.jsx": {
+    "count": 1,
+    "grund": "noch offen aus #1377"
+  },
+  "pages/admin/ops/OpsEventsTab.jsx": {
+    "count": 1,
+    "grund": "noch offen aus #1377"
+  },
+  "pages/admin/referenceSeries/ReferenceBundleSheet.jsx": {
+    "count": 1,
+    "grund": "noch offen aus #1377"
+  },
+  "pages/admin/referenceSeries/ResultPreview.jsx": {
+    "count": 1,
+    "grund": "noch offen aus #1377"
+  },
+  "pages/admin/referenceSeries/SeriesResultsSection.jsx": {
+    "count": 1,
+    "grund": "noch offen aus #1377"
+  },
+  "pages/admin/settings/DiscordEmbedsPanel.jsx": {
+    "count": 1,
+    "grund": "noch offen aus #1377"
+  },
+  "pages/admin/settings/DiscordForwardPanel.jsx": {
+    "count": 1,
+    "grund": "noch offen aus #1377"
+  },
+  "pages/admin/settings/DiscordTargets.jsx": {
+    "count": 1,
+    "grund": "noch offen aus #1377"
+  },
+  "pages/admin/settings/SeasonsSettings.jsx": {
+    "count": 1,
+    "grund": "noch offen aus #1377"
+  },
+  "pages/admin/settings/sections/SpamGuardSection.jsx": {
+    "count": 1,
+    "grund": "noch offen aus #1377"
+  },
+  "pages/admin/sponsors/SponsoringOfferPanel.jsx": {
+    "count": 3,
+    "grund": "noch offen aus #1377"
+  },
+  "pages/admin/tournament/shared.js": {
+    "count": 1,
+    "grund": "noch offen aus #1377"
+  }
+}

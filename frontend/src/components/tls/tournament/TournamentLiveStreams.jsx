@@ -60,11 +60,11 @@ export function TournamentLiveStreams({ tournament }) {
             </span>
             <span className="min-w-0 flex-1">
               {stream.public_profile_url ? (
-                <Link to={stream.public_profile_url} className="block font-bold text-white truncate hover:text-[#9146FF]">{stream.display_name || stream.username}</Link>
+                <Link to={stream.public_profile_url} className="block font-bold text-white tls-wrap tls-wrap--name hover:text-[#9146FF]">{stream.display_name || stream.username}</Link>
               ) : (
-                <span className="block font-bold text-white truncate">{stream.display_name || stream.username}</span>
+                <span className="block font-bold text-white tls-wrap tls-wrap--name">{stream.display_name || stream.username}</span>
               )}
-              <span className="block tls-type-small text-white/50 truncate">{[stream.title, stream.game_name].filter(Boolean).join(" · ")}</span>
+              <span className="block tls-type-small text-white/50 truncate" title={[stream.title, stream.game_name].filter(Boolean).join(" · ")}>{[stream.title, stream.game_name].filter(Boolean).join(" · ")}</span>
             </span>
             <span className="tls-type-small text-white/45 inline-flex items-center gap-1 shrink-0"><Users className="w-3 h-3" /> {(stream.viewer_count || 0).toLocaleString("de-DE")}</span>
             <a href={stream.stream_url || `https://www.twitch.tv/${String(stream.twitch_login || "").toLowerCase()}`} target="_blank" rel="noopener noreferrer" className="tls-type-label text-[#9146FF] hover:text-white shrink-0">Zuschauen</a>

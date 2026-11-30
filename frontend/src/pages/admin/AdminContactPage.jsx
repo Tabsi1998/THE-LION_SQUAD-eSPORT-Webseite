@@ -423,7 +423,7 @@ export default function AdminContactPage() {
       <div className="mt-6 border border-[#29B6E8]/20 bg-[#29B6E8]/5 rounded-sm p-4 flex items-start gap-3">
         <AlertCircle className="w-5 h-5 text-[#29B6E8] shrink-0 mt-0.5" />
         <div className="tls-type-small text-white/80" data-testid="contact-note-hint">
-          <strong>Hinweis:</strong> Jede Nachricht löst automatisch eine Bestätigungsmail an den Absender und eine Benachrichtigung an die Vereins-E-Mail aus (über die Mail-Queue). Ausnahme: Nachrichten, die der Spamschutz als „Spam“ markiert – sie stehen unter dem Filter „Spam“, und „Kein Spam“ holt die Mails nach. Sicher erkannte Bots werden gar nicht gespeichert, nur gezählt.
+          <strong>Hinweis:</strong> Jede Nachricht löst automatisch eine Bestätigungsmail an den Absender und eine Benachrichtigung an die Vereins-E-Mail aus (über die Mail-Warteschlange). Ausnahme: Nachrichten, die der Spamschutz als „Spam“ markiert – sie stehen unter dem Filter „Spam“, und „Kein Spam“ holt die Mails nach. Sicher erkannte Bots werden gar nicht gespeichert, nur gezählt.
           {inbox?.retention && <> Erledigte Anfragen werden {inbox.retention.done_days} Tage nach dem letzten Statuswechsel gelöscht, Spam nach {inbox.retention.spam_days} Tagen – einstellbar unter Betrieb → Alarme.</>}
         </div>
       </div>

@@ -115,7 +115,7 @@ export function StreamEmbed({ source, compact = false, showExternalLink = true }
     <div className="border border-live/30 bg-[#0A0A0A] rounded-sm overflow-hidden min-w-0 max-w-full">
       <div className={`flex items-center gap-2 ${compact ? "px-3 py-1.5" : "px-4 py-2"} bg-live/10 border-b border-live/20`}>
         <Radio className={`${compact ? "w-3.5 h-3.5" : "w-4 h-4"} text-live animate-pulse`} />
-        <span className="tls-type-label text-live truncate">{source.stream_title || "LIVE STREAM"}</span>
+        <span className="tls-type-label text-live tls-wrap">{source.stream_title || "LIVE STREAM"}</span>
         <span className="ml-auto tls-type-label text-white/50">{platform.toUpperCase()}</span>
         {showExternalLink && url && (
           <a href={url} target="_blank" rel="noopener noreferrer" data-testid="stream-open-external" className="tls-type-label text-white/70 hover:text-white inline-flex items-center gap-1">

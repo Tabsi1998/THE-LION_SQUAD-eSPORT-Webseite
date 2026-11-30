@@ -1,4 +1,4 @@
-import { splitTournamentTitle } from "@/lib/tournamentTitle";
+import { splitTournamentTitle, titleParts } from "@/lib/tournamentTitle";
 
 // Zusammengesetzte Turniertitel (#1314): Event-Teil, Tag, Spiel und der eigentliche Name.
 
@@ -57,4 +57,36 @@ test("besteht der Titel nur aus Event und Spiel, ist das Spiel der Name", () => 
 test("leer oder ohne Wert: leerer Name statt Fehler", () => {
   expect(splitTournamentTitle(null).name).toBe("");
   expect(splitTournamentTitle({ title: "  " }).name).toBe("");
+});
+
+// Karte und Turnierkopf (#1328, #1329): oben klein Event und Tag, darunter der Name.
+test("titleParts: Event und Tag oben, das gezeigte Spiel fällt weg", () => {
+  const t = {
+    title: "Herbst-LAN 2026 • Mario Kart 8 Deluxe • Kleines Turnier | Samstag",
+    event: { name: "Herbst-LAN 2026 im Kulturhaus Großweikersdorf" },
+    game: { name: "Mario Kart 8 Deluxe", short_name: "MK8" },
+  };
+  expect(titleParts(t)).toEqual({ kicker: "Herbst-LAN 2026 · Samstag", name: "Kleines Turnier" });
+});
+
+test("titleParts: zeigt die Stelle das Spiel nicht, bleibt es im Namen", () => {
+  const t = { title: "EA Sports FC 26 • Vereinsabend-Turnier • 2 gegen 2", game_name: "EA Sports FC 26" };
+  // Fällt nichts weg, bleibt der Titel samt seinen Trennzeichen, wie er eingetippt ist.
+  expect(titleParts(t, { gameShown: false })).toEqual({ kicker: "", name: "EA Sports FC 26 • Vereinsabend-Turnier • 2 gegen 2" });
+  expect(titleParts(t)).toEqual({ kicker: "", name: "Vereinsabend-Turnier · 2 gegen 2" });
+});
+
+// Review K1: Besteht der Titel nur aus Event (und Tag), ist das Event der Name - oben steht es nicht noch einmal.
+test("titleParts: Titel nur aus Event und Tag - das Event steht nicht doppelt", () => {
+  const event = { name: "Herbst-LAN 2026 im Kulturhaus" };
+  expect(titleParts({ title: "Herbst-LAN 2026 | Samstag", event })).toEqual({ kicker: "Samstag", name: "Herbst-LAN 2026" });
+  expect(titleParts({ title: "Herbst-LAN 2026", event: { name: "Herbst-LAN 2026" } })).toEqual({ kicker: "", name: "Herbst-LAN 2026" });
+  expect(titleParts({ title: "Herbst-LAN • Tetris | Sa", event: "Herbst-LAN", game: { name: "Tetris" } }))
+    .toEqual({ kicker: "Herbst-LAN · Sa", name: "Tetris" });
+});
+
+test("titleParts: ohne Event und Tag kein Kopf, der Titel bleibt ganz", () => {
+  expect(titleParts({ title: "Crossplay Cup", game: { name: "Rocket League" } })).toEqual({ kicker: "", name: "Crossplay Cup" });
+  expect(titleParts("Smash Cup | Sa")).toEqual({ kicker: "Sa", name: "Smash Cup" });
+  expect(titleParts(null)).toEqual({ kicker: "", name: "" });
 });

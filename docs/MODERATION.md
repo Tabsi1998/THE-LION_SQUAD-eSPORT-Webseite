@@ -53,22 +53,41 @@ Menschen (#416, Stufe 3).
 
 ## Meldungen
 
-Unter **Admin → System → Moderation → Meldungen** steht jede Meldung mit Kategorie, der gemeldeten Person, wer gemeldet hat,
-und dem Text der gemeldeten Nachricht. Entschieden wird mit Knöpfen (#2122), jeder öffnet erst die Entscheidung mit den Folgen:
+Unter **Admin → System → Moderation → Meldungen** stehen die Meldungen links als Liste (Stand als Schild, Grund als Wort,
+gegen wen, wo, die gemeldete Nachricht), die geöffnete Meldung rechts; am Handy und Tablet hochkant ersetzt sie die Liste
+(**Alle Meldungen** führt zurück). Eine geöffnete Meldung zeigt (#1403):
+
+- **Gemeldet** – die Person, mit Weg zu ihrer Akte unter **Personen**; ein gelöschtes oder anonymisiertes Konto heißt
+  „Gelöschtes Konto“, ohne Weg zur Akte.
+- **Gemeldet von**, **Wo** (Direktnachricht, Team-Chat mit Teamname, Turnier-Chat mit Turniername, Match-Chat „A gegen B“
+  oder Profil) und **Wann**.
+- **Was … schreibt** – der Text der meldenden Person. Meldungen aus Team- und Turnier-Chat der App tragen die Nachricht im
+  Text; der Server liest sie heraus, sucht sie im Chat und nimmt den Anhang samt Kennung aus dem Text.
+- **Im Chat** – die gemeldete Nachricht mit genau zwei Nachrichten davor und danach aus demselben Chat (bei
+  Direktnachrichten: dasselbe Gespräch der beiden). Gelöschte Nachrichten stehen als „Nachricht gelöscht“ da.
+- **Bisher bei …** – Treffer in der Verfallszeit, Maßnahmen, frühere Meldungen und die letzten Einträge.
+
+**Datenschutz.** Den Zusammenhang (`GET /api/moderation/reports/{id}/context`) holt erst das Öffnen einer Meldung; er ist nur
+mit dem Bereich Moderation erreichbar, und jeder Abruf steht im Protokoll (`moderation.report_context_viewed`). Die Liste
+selbst zeigt keine Kennungen.
+
+Entschieden wird mit drei Knöpfen; jeder öffnet erst eine Rückfrage mit den Folgen:
 
 | Knopf | Was passiert | Grund |
 |---|---|---|
-| **In Prüfung nehmen** / **Wieder offen** / **Wieder prüfen** | Nur der Stand ändert sich | freiwillig |
-| **Berechtigt** | Zählt als Treffer; je nach Stufe folgt eine Maßnahme mit Nachricht an die Person | Pflicht |
-| **Erledigt** | Geschlossen ohne Treffer | freiwillig |
-| **Verwerfen** | Geschlossen ohne Folgen | Pflicht |
+| **Verwerfen** | Geschlossen ohne Folgen für die Person | Pflicht |
+| **Verwarnen** | Berechtigt: zählt als Treffer, die Stufen bestimmen die Maßnahme; die Person bekommt eine Nachricht | Pflicht |
+| **Chat-Sperre** | Berechtigt und Verwarnung mit Chat-Sperre für 1, 3, 7 oder 30 Tage – statt der Stufe. Läuft schon eine Sperre bis zur Entscheidung oder verlangt die Stufe sie jetzt, gilt diese | Pflicht |
+| **In Prüfung nehmen** (offene Meldung) / **Wieder prüfen** | Nur der Stand ändert sich | freiwillig |
 | **Zurückstellen** (bei einer berechtigten Meldung) | Der Treffer aus dieser Meldung wird zurückgenommen | Pflicht |
 
+- Alte Meldungen mit dem Stand „Erledigt“ bleiben im Filter; neu gibt es diesen Knopf nicht mehr.
 - Eine schon laufende Maßnahme hebt Zurückstellen **nicht** auf – das bleibt eine eigene Entscheidung unter **Personen**. Die
   Meldung danach sagt, ob noch eine läuft.
 - Der Grund bleibt stehen, wenn eine spätere Änderung keinen neuen mitbringt. Ein neuer ersetzt ihn.
-- Gegen Konten mit Adminbereich entscheidet **Berechtigt** und **Zurückstellen** nur der Superadmin.
-- Jede Änderung des Stands steht im Protokoll.
+- Gegen Konten mit Adminbereich verwarnen, sperren und stellen zurück nur der Superadmin; die Moderation sieht dort nur
+  **Verwerfen** und einen Satz dazu. Ein gelöschtes Konto lässt sich nur noch verwerfen.
+- Jede Änderung des Stands steht im Protokoll, die Chat-Sperre mit ihrer Dauer.
 
 ## Verwarnungen mit Stufen (#416)
 

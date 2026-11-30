@@ -300,7 +300,7 @@ async def admin_preview_template(key: str, body: TemplateDraft, me: dict = Depen
 
 @admin_emailt_router.post("/{key}/test")
 async def admin_test_template(key: str, body: TemplateDraft, me: dict = Depends(require_area("system"))):
-    """Testmail mit Beispieldaten an die eigene Adresse - über die Mail-Queue wie jede andere Mail."""
+    """Testmail mit Beispieldaten an die eigene Adresse - über die Mail-Warteschlange wie jede andere Mail."""
     from services.mail_catalog import CATALOG, render
     from services.mail_queue import enqueue_mail
     if key not in CATALOG:

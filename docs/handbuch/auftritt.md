@@ -139,7 +139,7 @@ Ausfüllen:
 
 - **Rechtlicher Vereinsname**, **ZVR-Zahl**, **Rechtsform**, **Vereinssitz**
 - **Strasse und Hausnummer**, **Adresszusatz**, **PLZ**, **Ort**, **Bundesland**, **Land**
-- **Vereinsbehoerde**, **Telefon**, **Vertretungsbefugte Person** mit **Funktion**
+- **Vereinsbehörde**, **Telefon**, **Vertretungsbefugte Person** mit **Funktion**
 - **Inhaltlich verantwortlich**, **Datenschutz E-Mail**
 - **Hosting / Betreiber**, **Hosting-Region**, **UID-Nummer** (falls vorhanden), **Turnierbedingungen URL**
 - Der Haken **Preisturniere oder Turniere mit Startgeld können stattfinden**

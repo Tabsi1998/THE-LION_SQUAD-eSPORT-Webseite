@@ -50,7 +50,7 @@ SPECS: dict[str, Spec] = {
                   ("status", "channel", "template_key", "event_key", "guild_id", "target", "reason", "error"),
                   "E-Mail-Versand: Stand + Weg + Vorlage bzw. Anlass + Discord-Server und Ziel + Grund/Fehlertext; freie Mails (custom) einzeln",
                   ("template_key", "event_key")),
-    "mail_queue": Spec("mail_jobs", {"status": "failed"}, ("updated_at", "created_at"), (), "Mail-Queue: der einzelne Auftrag"),
+    "mail_queue": Spec("mail_jobs", {"status": "failed"}, ("updated_at", "created_at"), (), "Mail-Warteschlange: der einzelne Auftrag"),
     # Nur echte Fehlschläge - ein laufender oder unbekannter Stand ist kein Problem.
     "uploads": Spec("upload_events", {"status": {"$in": ["failed", "client_failed"]}}, ("created_at",), (), "Uploads: der einzelne Upload"),
 }

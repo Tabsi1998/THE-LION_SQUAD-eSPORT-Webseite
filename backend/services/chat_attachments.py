@@ -259,6 +259,14 @@ def _chat_check(kind: str | None) -> ChatAccess | None:
     return _CHAT_ACCESS.get(kind) if kind else None
 
 
+async def can_read_chat(db, kind: str | None, context: dict, user: dict | None) -> bool:
+    """Darf ``user`` den Team-, Turnier- oder Match-Chat lesen? Dieselbe Prüfung wie die Route des Chats - ``context``
+    trägt ``team_id``, ``tournament_id`` bzw. ``match_id`` (eine Nachricht des Chats genügt). Meldungen (#1403) fragen
+    hier, ob die meldende Person die gemeldete Nachricht überhaupt sehen konnte."""
+    check = _chat_check(kind)
+    return bool(user and check and await check(db, context, user))
+
+
 async def can_access(attachment: dict, user: dict | None) -> bool:
     """Wer den Chat lesen darf, darf auch seine Anhänge sehen - niemand sonst."""
     # Bildprüfung (#415): bis zum Ergebnis nur Absender und Moderation; entfernt sieht hier niemand.

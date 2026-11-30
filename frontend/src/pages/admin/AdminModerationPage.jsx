@@ -7,43 +7,13 @@ import { toast } from "sonner";
 import { Download, Plus, Trash2, Upload } from "lucide-react";
 import { formatMoment } from "@/components/tls/ModerationStandingCard";
 import ImageScanTab from "@/pages/admin/moderation/ImageScanTab";
+import ReportsTab, { GONE_ACCOUNT, categoryLabel, reportStatusWord } from "@/pages/admin/moderation/ReportsTab";
 import { formatWhen } from "@/lib/datetime";
+import { countWord } from "@/lib/adminWords";
 import { ShortCaps } from "@/components/tls/ShortCaps";
 
-// Moderation (#417): drei Reiter - die Meldungen der Community, die Funde des Wortfilters
-// (zurückgehalten wartet auf eine Entscheidung, markiert steht nur da) und die Wortliste selbst.
-
-// „Berechtigt“ (#416) erledigt die Meldung und zählt als Treffer für die Stufen.
-const STATUS = ["open", "reviewing", "resolved", "justified", "dismissed"];
-const STATUS_LABEL = { open: "Offen", reviewing: "In Prüfung", resolved: "Erledigt", justified: "Berechtigt (zählt als Treffer)", dismissed: "Verworfen" };
-const CATEGORY_LABEL = { harassment: "Belästigung", spam: "Spam", hate: "Hass oder Hetze", impersonation: "Falsche Identität", privacy: "Privatsphäre", cheating: "Cheating", other: "Sonstiges" };
-const categoryLabel = (key) => CATEGORY_LABEL[key] || CATEGORY_LABEL.other;
-const personName = (user, fallback) => user?.display_name || user?.username || fallback;
-// Was sich an einer Meldung tun lässt (#2122): Knöpfe statt einer Auswahl, die sofort speichert. Jeder Knopf öffnet erst
-// die Entscheidung mit Grund. Die Wörter hängen davon ab, woher die Meldung kommt.
-const REPORT_STEPS = {
-  open: ["reviewing", "justified", "resolved", "dismissed"],
-  reviewing: ["justified", "resolved", "dismissed", "open"],
-  resolved: ["reviewing"],
-  dismissed: ["reviewing"],
-  justified: ["reviewing"],
-};
-const STEP_LABEL = { justified: "Berechtigt", resolved: "Erledigt", dismissed: "Verwerfen", open: "Wieder offen" };
-// Ein Stand, den es nicht mehr gibt (alte Meldungen), gilt als offen - sonst stünde die Karte ohne Knöpfe da.
-export const reportStatusOf = (status) => (status in REPORT_STEPS ? status : "open");
-export function reportStepLabel(status, step) {
-  if (step !== "reviewing") return STEP_LABEL[step];
-  if (reportStatusOf(status) === "open") return "In Prüfung nehmen";
-  return status === "justified" ? "Zurückstellen" : "Wieder prüfen";
-}
-export function reportStepHint(status, step, name) {
-  if (status === "justified") return "Der Treffer aus dieser Meldung wird zurückgenommen. Eine schon laufende Maßnahme hebst du danach unter „Personen“ auf.";
-  if (step === "justified") return `Zählt als Treffer gegen ${name}. Je nach Stufe folgt eine Maßnahme, etwa eine Chat-Sperre mit Nachricht an die Person.`;
-  if (step === "dismissed") return "Die Meldung wird ohne Folgen geschlossen.";
-  if (step === "resolved") return "Die Meldung wird ohne Treffer geschlossen.";
-  return "Die Meldung bleibt offen, an der Person ändert sich nichts.";
-}
-const reportNeedsReason = (report, step) => report.status === "justified" || (["justified", "dismissed"].includes(step) && !report.resolution_note);
+// Moderation (#417): die Meldungen der Community (mit Zusammenhang, #1403 - eigene Datei), die Funde des Wortfilters
+// (zurückgehalten wartet auf eine Entscheidung, markiert steht nur da), die Wortliste, Personen, Stufen, Bildprüfung.
 const TABS = [["reports", "Meldungen"], ["items", "Wortfilter-Funde"], ["filter", "Wortfilter"], ["people", "Personen"], ["levels", "Stufen"], ["images", "Bildprüfung"]];
 const SANCTION_ACTIONS = [["notice", "Hinweis"], ["warning", "Verwarnung mit Chat-Sperre"], ["suspension", "Sperre bis zur Entscheidung"]];
 const SANCTION_STATUS = { active: "läuft", lifted: "aufgehoben", expired: "abgelaufen", superseded: "durch höhere Stufe ersetzt" };
@@ -58,9 +28,16 @@ export default function AdminModerationPage() {
   const [params, setParams] = useSearchParams();
   const requested = params.get("tab");
   const [tab, setTabState] = useState(TABS.some(([key]) => key === requested) ? requested : "reports");
+  const [person, setPerson] = useState(params.get("person") || null);
   const setTab = (key) => {
     setTabState(key);
     setParams(key === "reports" ? {} : { tab: key }, { replace: true });
+  };
+  // Aus einer Meldung zur Akte der Person (#1403): Reiter „Personen“ mit der Person geöffnet.
+  const openPerson = (userId) => {
+    setPerson(userId);
+    setTabState("people");
+    setParams({ tab: "people", person: userId });
   };
   return (
     <AdminLayout>
@@ -71,10 +48,10 @@ export default function AdminModerationPage() {
           <button key={key} type="button" role="tab" aria-selected={tab === key} onClick={() => setTab(key)} data-testid={`moderation-tab-${key}`} className={`px-4 py-2 tls-type-label border-b-2 transition ${tab === key ? "border-[#29B6E8] text-[#29B6E8]" : "border-transparent text-white/50 hover:text-white"}`}>{label}</button>
         ))}
       </div>
-      {tab === "reports" && <ReportsTab />}
+      {tab === "reports" && <ReportsTab onOpenPerson={openPerson} />}
       {tab === "items" && <ItemsTab />}
       {tab === "filter" && <WordFilterTab />}
-      {tab === "people" && <PeopleTab />}
+      {tab === "people" && <PeopleTab key={person || "none"} initialPerson={person} />}
       {tab === "levels" && <LevelsTab />}
       {tab === "images" && <ImageScanTab />}
     </AdminLayout>
@@ -83,10 +60,10 @@ export default function AdminModerationPage() {
 
 // Personen (#416): wer Treffer oder Maßnahmen hat, mit Historie - Treffer eintragen oder
 // zurücknehmen, Stufe von Hand setzen oder aufheben, Einsprüche entscheiden, CSV für den Vorstand.
-function PeopleTab() {
+function PeopleTab({ initialPerson = null }) {
   const { isSuperAdmin } = useAuth();
   const [people, setPeople] = useState([]);
-  const [selected, setSelected] = useState(null);
+  const [selected, setSelected] = useState(initialPerson);
   const [detail, setDetail] = useState(null);
   const [busy, setBusy] = useState("");
   const [strikeNote, setStrikeNote] = useState("");
@@ -133,7 +110,7 @@ function PeopleTab() {
     <div className="grid lg:grid-cols-[20rem_minmax(0,1fr)] gap-4">
       <div className="border border-white/10 bg-[#121212] rounded-sm p-3">
         <div className="flex items-center justify-between gap-2 mb-2">
-          <div className="tls-type-label text-white/60">{people.length} Personen</div>
+          <div className="tls-type-label text-white/60">{countWord(people.length, "Person", "Personen")}</div>
           <a href="/api/moderation/people/export.csv" data-testid="people-export" className="inline-flex items-center gap-1 tls-type-label text-[#29B6E8] hover:text-white"><Download className="w-3 h-3" /> CSV</a>
         </div>
         {people.length === 0 ? <div className="tls-type-small text-quiet py-6 text-center">Noch keine Treffer oder Maßnahmen.</div> : (
@@ -161,7 +138,7 @@ function PeopleTab() {
             <div className="flex flex-wrap items-start justify-between gap-3">
               <div>
                 <div className="font-bold">{detail.user.display_name || detail.user.username} <span className="text-quiet tls-type-small font-normal">@{detail.user.username}</span></div>
-                <div className="tls-type-small text-white/50 mt-1">{detail.active_strike_count} Treffer in den letzten {detail.settings?.strike_ttl_months} Monaten · {detail.sanctions.length} Maßnahmen · {detail.reports.length} Meldungen gegen die Person</div>
+                <div className="tls-type-small text-white/50 mt-1">{countWord(detail.active_strike_count, "Treffer", "Treffer")} {Number(detail.settings?.strike_ttl_months) === 1 ? "im letzten Monat" : `in den letzten ${detail.settings?.strike_ttl_months} Monaten`} · {countWord(detail.sanctions.length, "Maßnahme", "Maßnahmen")} · {countWord(detail.reports.length, "Meldung", "Meldungen")} gegen die Person</div>
               </div>
               {active ? (
                 <div className="text-right">
@@ -231,7 +208,7 @@ function PeopleTab() {
                 <ul className="space-y-2 tls-type-small">
                   {detail.sanctions.map((entry) => (
                     <li key={entry.id} className="flex items-start justify-between gap-2" data-testid={`people-sanction-${entry.id}`}>
-                      <span><span className="text-white/45 tls-type-small">{formatMoment(entry.created_at)}</span> · {entry.label} · {SANCTION_STATUS[entry.status] || entry.status}{entry.automatic ? "" : " · von Hand"}{entry.reason ? ` · ${entry.reason}` : ""}</span>
+                      <span><span className="text-white/45 tls-type-small">{formatMoment(entry.created_at)}</span> · {entry.label}{SANCTION_STATUS[entry.status] ? ` · ${SANCTION_STATUS[entry.status]}` : ""}{entry.automatic ? "" : " · von Hand"}{entry.reason ? ` · ${entry.reason}` : ""}</span>
                       {entry.status === "active" && !locked && <button type="button" disabled={!!busy} onClick={() => run("lift", () => api.post(`/moderation/sanctions/${entry.id}/lift`, { note: note || null }), "Maßnahme aufgehoben.")} data-testid={`sanction-lift-${entry.id}`} className="tls-type-label text-ok shrink-0">Aufheben</button>}
                     </li>
                   ))}
@@ -243,7 +220,7 @@ function PeopleTab() {
             <div className="border border-white/10 bg-[#121212] rounded-sm p-4">
               <div className="tls-type-label text-white/60 mb-2">Meldungen gegen die Person</div>
               <ul className="space-y-1 tls-type-small">
-                {detail.reports.map((report) => <li key={report.id}><span className="text-white/45 tls-type-small">{formatMoment(report.created_at)}</span> · {categoryLabel(report.category)} · {STATUS_LABEL[report.status] || report.status}{report.resolution_note ? ` · ${report.resolution_note}` : ""}</li>)}
+                {detail.reports.map((report) => <li key={report.id}><span className="text-white/45 tls-type-small">{formatMoment(report.created_at)}</span> · {categoryLabel(report.category)} · {reportStatusWord(report.status)}{report.resolution_note ? ` · ${report.resolution_note}` : ""}</li>)}
               </ul>
             </div>
           )}
@@ -317,99 +294,6 @@ function LevelsTab() {
   );
 }
 
-function ReportsTab() {
-  const [reports, setReports] = useState([]);
-  const [filter, setFilter] = useState("open");
-
-  const load = useCallback(async () => {
-    try {
-      const { data } = await api.get(`/moderation/reports${filter ? `?status=${filter}` : ""}`);
-      setReports(data || []);
-    } catch (error) {
-      toast.error(formatRequestError(error, "Meldungen konnten nicht geladen werden."));
-    }
-  }, [filter]);
-
-  useEffect(() => { load(); }, [load]);
-
-  return (
-    <>
-      <div className="flex flex-wrap gap-2 mb-5">
-        <button type="button" onClick={() => setFilter("")} className={`px-3 py-2 border rounded-sm tls-type-label ${!filter ? "border-[#29B6E8] text-[#29B6E8]" : "border-white/10 text-white/55"}`}>Alle</button>
-        {STATUS.map((status) => <button key={status} type="button" onClick={() => setFilter(status)} className={`px-3 py-2 border rounded-sm tls-type-label ${filter === status ? "border-[#29B6E8] text-[#29B6E8]" : "border-white/10 text-white/55"}`}>{STATUS_LABEL[status]}</button>)}
-      </div>
-      <div className="space-y-3">
-        {reports.map((report) => <ReportCard key={report.id} report={report} onSaved={load} />)}
-        {reports.length === 0 && <div className="border border-dashed border-white/10 p-10 text-center text-white/40">Keine Meldungen in diesem Status.</div>}
-      </div>
-    </>
-  );
-}
-
-function ReportCard({ report, onSaved }) {
-  const [step, setStep] = useState("");
-  const [reason, setReason] = useState("");
-  const [busy, setBusy] = useState(false);
-  const target = personName(report.target_user, "die Person");
-  const needsReason = step ? reportNeedsReason(report, step) : false;
-  const open = (next) => { setStep(next); setReason(""); };
-
-  const save = async (event) => {
-    event.preventDefault();
-    setBusy(true);
-    try {
-      const { data } = await api.patch(`/moderation/reports/${report.id}`, { status: step, resolution_note: reason.trim() || null });
-      if (data?.strikes_revoked) {
-        toast.success(data.sanction_active ? "Treffer zurückgenommen. Es läuft noch eine Maßnahme – die hebst du unter „Personen“ auf." : "Treffer zurückgenommen.");
-      } else if (data?.strike) {
-        toast.success(data.sanction ? `Als Treffer gezählt: ${data.sanction.label || "eine neue Stufe gilt"}.` : "Als Treffer gezählt.");
-      } else {
-        toast.success("Meldung gespeichert.");
-      }
-      setStep("");
-      await onSaved();
-    } catch (error) {
-      toast.error(formatRequestError(error, "Die Meldung konnte nicht gespeichert werden."));
-    } finally {
-      setBusy(false);
-    }
-  };
-
-  return (
-    <article className="border border-white/10 bg-[#121212] rounded-sm p-4" data-testid={`report-${report.id}`}>
-      <div className="tls-type-label text-warn">{categoryLabel(report.category)} · {STATUS_LABEL[reportStatusOf(report.status)]}</div>
-      <div className="mt-1 font-bold tls-type-small text-white">Gegen {personName(report.target_user, "ein gelöschtes Konto")}</div>
-      <div className="mt-1 tls-type-small text-white/80 whitespace-pre-wrap break-words">{report.details}</div>
-      {report.message_excerpt && (
-        <blockquote className="mt-2 border-l-2 border-white/20 pl-3 tls-type-small text-white/60 whitespace-pre-wrap break-words" data-testid={`report-message-${report.id}`}>{report.message_excerpt}</blockquote>
-      )}
-      {report.resolution_note && <div className="mt-2 tls-type-small text-white/70" data-testid={`report-note-${report.id}`}><span className="text-white/45">Grund:</span> {report.resolution_note}</div>}
-      <div className="mt-2 tls-type-small text-quiet">Gemeldet von {personName(report.reporter, "einem gelöschten Konto")}{report.created_at ? ` · ${formatWhen(report.created_at)}` : ""}</div>
-      <div className="mt-3 flex flex-wrap gap-2">
-        {REPORT_STEPS[reportStatusOf(report.status)].map((next) => (
-          <button key={next} type="button" disabled={busy} aria-pressed={step === next} onClick={() => open(next)} data-testid={`report-step-${next}-${report.id}`} className={`min-h-10 px-3 py-2 border rounded-sm tls-type-label disabled:opacity-40 ${step === next ? "border-[#29B6E8] text-[#29B6E8]" : next === "justified" ? "border-warn/50 text-warn" : "border-white/15 text-white/70 hover:text-white"}`}>
-            {reportStepLabel(report.status, next)}
-          </button>
-        ))}
-      </div>
-      {step && (
-        <form onSubmit={save} className="mt-3 border border-white/10 bg-black/20 rounded-sm p-3 space-y-2" data-testid={`report-decision-${report.id}`}>
-          <p className="tls-type-small text-white/60">{reportStepHint(report.status, step, target)}</p>
-          <label className="block tls-type-label text-white/60">
-            {needsReason ? "Grund" : "Grund (optional)"}
-            <textarea value={reason} onChange={(event) => setReason(event.target.value)} rows={2} maxLength={2000} required={needsReason} data-testid={`report-reason-${report.id}`} className="mt-1 w-full bg-black/40 border border-white/10 px-3 py-2 rounded-sm text-sm font-normal normal-case tracking-normal text-white" />
-          </label>
-          {report.resolution_note && !needsReason && <p className="tls-type-small text-white/45">Ohne neuen Text bleibt der bisherige Grund stehen.</p>}
-          <div className="flex flex-wrap gap-2">
-            <button type="submit" disabled={busy || (needsReason && !reason.trim())} data-testid={`report-save-${report.id}`} className="min-h-10 px-4 py-2 bg-[#29B6E8] text-black rounded-sm tls-type-label disabled:opacity-50">{busy ? "Speichere …" : "Speichern"}</button>
-            <button type="button" disabled={busy} onClick={() => setStep("")} data-testid={`report-cancel-${report.id}`} className="min-h-10 px-4 py-2 border border-white/15 text-white/70 rounded-sm tls-type-label">Abbrechen</button>
-          </div>
-        </form>
-      )}
-    </article>
-  );
-}
-
 // Die Funde des Wortfilters: zurückgehaltene Nachrichten warten auf Freigabe oder Zurückweisung
 // (zurückgewiesen zählt als Treffer), markierte lassen sich als gesehen abhaken.
 function ItemsTab() {
@@ -454,10 +338,10 @@ function ItemsTab() {
           <article key={item.id} className="border border-white/10 bg-[#121212] rounded-sm p-4" data-testid={`moderation-item-${item.id}`}>
             <div className="flex flex-wrap justify-between gap-3">
               <div className="min-w-0">
-                <div className="tls-type-label text-warn">{item.kind_label || item.kind} · {ITEM_STATE_LABEL[item.state] || item.state} · {item.action === "hold" ? "zurückgehalten" : "markiert"}</div>
+                <div className="tls-type-label text-warn">{item.kind_label || "Nachricht"}{ITEM_STATE_LABEL[item.state] ? ` · ${ITEM_STATE_LABEL[item.state]}` : ""} · {item.action === "hold" ? "zurückgehalten" : "markiert"}</div>
                 <div className="mt-1 tls-type-small text-white/80 whitespace-pre-wrap break-words">{item.excerpt}</div>
                 <div className="mt-2 tls-type-small text-quiet">
-                  {item.user?.display_name || item.user?.username || item.user_id}{item.user?.username ? ` (@${item.user.username})` : ""} · Treffer: {(item.matched || []).join(", ")} · {item.created_at && formatWhen(item.created_at)}
+                  {item.user?.display_name || item.user?.username || GONE_ACCOUNT}{item.user?.username ? ` (@${item.user.username})` : ""} · Treffer: {(item.matched || []).join(", ")} · {item.created_at && formatWhen(item.created_at)}
                   {item.note ? ` · Notiz: ${item.note}` : ""}
                 </div>
               </div>
@@ -554,7 +438,7 @@ function WordFilterTab() {
           Wortfilter einschalten
         </label>
         <p className="mt-2 tls-type-small text-white/50">Geprüft wird beim Senden in Direktnachrichten, Team-, Turnier- und Match-Chat sowie bei Profil-Bio, Anzeigename, Teamname und Benutzername. „Zurückhalten“: die Nachricht sieht nur der Absender („wird geprüft“), bis ihr freigebt oder zurückweist – zurückgewiesen zählt als Treffer; bei Namen und Bio wird die Änderung abgewiesen. „Nur markieren“: geht durch, steht aber in den Funden. Groß/Klein, Umlaute, Leetspeak (sch31ße) und Trennzeichen (s.c.h.e.i.ß.e) werden mitgeprüft; kurze Wörter nur als ganzes Wort.</p>
-        <div className="mt-2 tls-type-small text-quiet">{view.counts?.entries ?? entries.length} Einträge · {view.counts?.pending ?? 0} warten · {view.counts?.flagged ?? 0} markiert</div>
+        <div className="mt-2 tls-type-small text-quiet">{countWord(view.counts?.entries ?? entries.length, "Eintrag", "Einträge")} · {countWord(view.counts?.pending, "wartet", "warten")} · {countWord(view.counts?.flagged, "markiert", "markiert")}</div>
       </div>
 
       <form onSubmit={add} className="border border-white/10 bg-[#121212] rounded-sm p-4 grid sm:grid-cols-[1fr_auto_1fr_auto] gap-2 items-end" data-testid="word-filter-form">

@@ -55,7 +55,7 @@ export function DiscordServerTile({ server, title, testId = "discord-server-tile
       <ServerIcon server={server} />
       <div className="min-w-0 flex-1">
         <div className="tls-type-label text-[#8EA1FF]">{title}</div>
-        <div className="font-black truncate text-white">{server.name}</div>
+        <div className="font-black tls-wrap tls-wrap--name text-white">{server.name}</div>
         {members ? <div className="tls-type-small text-white/50">{members}</div> : null}
       </div>
       <JoinAction server={server} testId={testId} />
@@ -91,7 +91,7 @@ export function DiscordServerList({ data, testId = "discord-servers" }) {
           <div key={server.guild_id} data-testid={rowId} className="flex items-center gap-3 min-w-0">
             <ServerIcon server={server} className="w-9 h-9" />
             <div className="min-w-0 flex-1">
-              <div className="font-bold tls-type-small text-white truncate">{server.name}</div>
+              <div className="font-bold tls-type-small text-white tls-wrap tls-wrap--name">{server.name}</div>
               <div className="tls-type-small text-quiet">{[server.main ? "Hauptserver" : "", members].filter(Boolean).join(" · ")}</div>
             </div>
             <JoinAction server={server} testId={rowId} size="sm" />

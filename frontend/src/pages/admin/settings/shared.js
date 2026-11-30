@@ -43,6 +43,13 @@ export const STATUS_LABELS = {
   skipped: "Übersprungen",
 };
 
+// Die Warteschlange in einer Zeile (Systemstatus, #1377): „2 wartend · 1 fehlgeschlagen · 40 gesendet“ - nie die Rohwerte.
+export function queueSummary(counts) {
+  if (!counts) return "–";
+  const n = (key) => Number(counts[key]) || 0;
+  return `${n("pending")} wartend · ${n("failed")} fehlgeschlagen · ${n("sent")} gesendet`;
+}
+
 // Seit #546 ist jede Einstellung eine eigene Seite in der Menüleiste (Verbindungen, E-Mail, Auftritt,
 // System) - keine zweite Reiterleiste mehr. Die Adresse sagt, welcher Teil gezeigt wird; Google und Zugang
 // teilen sich die Login-Einstellungen, liegen aber in verschiedenen Gruppen.
@@ -57,7 +64,7 @@ export const SETTINGS_SECTIONS = {
   newsletter: { tab: "newsletter", group: "E-Mail", label: "Newsletter" },
   // Sammel-Mail (#1662): Vorgabe-Rhythmus, Uhrzeit und Wochentag - mit Vorschau.
   "sammel-mail": { tab: "digest", group: "E-Mail", label: "Sammel-Mail" },
-  "mail-queue": { tab: "queue", group: "E-Mail", label: "Mail-Queue" },
+  "mail-queue": { tab: "queue", group: "E-Mail", label: "Mail-Warteschlange" },
   branding: { tab: "brand", group: "Auftritt", label: "Branding" },
   socials: { tab: "socials", group: "Auftritt", label: "Socials" },
   seo: { tab: "seo", group: "Auftritt", label: "SEO & Analytics" },
