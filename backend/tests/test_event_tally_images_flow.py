@@ -293,3 +293,200 @@ async def test_an_own_entry_takes_an_optional_upload_with_the_same_check(flow, f
     kassier = await person(flow, "kassier", areas=["finance"])
     flow.act_as(kassier)
     assert (await flow.post(url, files={"file": ("x.png", picture(), "image/png")})).status_code == 403
+
+
+# --------------------------------------------------------------------------- Nachprüfung (Review #2634)
+def moving(fmt="PNG") -> bytes:
+    frames = [Image.new("RGBA", (300, 300), (index * 60, 40, 40, 255)) for index in range(3)]
+    out = io.BytesIO()
+    frames[0].save(out, format=fmt, save_all=True, append_images=frames[1:], duration=100)
+    return out.getvalue()
+
+
+@pytest.mark.parametrize("fmt", ["PNG", "WEBP"])
+@pytest.mark.asyncio
+async def test_a_moving_picture_from_dolibarr_is_refused(flow, fake, public, fmt):
+    fake.set_product_files(31, (f"bier.{fmt.lower()}", moving(fmt)))
+    _leitung, event, _people = await ready(flow, fake)
+    data, drink = await add_product(flow, event)
+    assert drink["image_url"] is None and drink["image_issue"] == "animated" and "Bewegte Bilder" in data["image_notice"]
+    assert not list(public.glob("*.*"))
+
+
+async def _while_waiting(flow, monkeypatch, target, name, side_effect):
+    """Während der Server auf Dolibarr bzw. das Bild wartet, ändert jemand anderes die Liste."""
+    original = getattr(target, name)
+
+    async def slow(*args, **kwargs):
+        await side_effect()
+        return await original(*args, **kwargs)
+
+    monkeypatch.setattr(target, name, slow)
+
+
+@pytest.mark.asyncio
+async def test_drinks_added_and_switched_off_meanwhile_are_kept_while_dolibarr_is_slow(flow, fake, public, monkeypatch):
+    """S1: Das Getränke-Array wird nach dem Warten nie als Ganzes zurückgeschrieben - samt „an“."""
+    fake.set_product_files(31, ("bier.png", picture()))
+    leitung, event, _people = await ready(flow, fake)
+
+    async def meanwhile():
+        await event_tally.add_drink(flow.db, event, leitung, {"name": "Wasser", "price": "0"})
+        await event_tally.set_enabled(flow.db, event, leitung, False)
+
+    await _while_waiting(flow, monkeypatch, event_tally_images, "from_dolibarr", meanwhile)
+    data, _drink = await add_product(flow, event)
+    assert sorted(row["name"] for row in data["drinks"]) == ["Bier 0,5", "Wasser"], "das zwischendurch angelegte Getränk bleibt"
+    assert data["enabled"] is False, "ausgeschaltet bleibt ausgeschaltet"
+    assert data["drink_id"] == _drink["id"], "die Antwort nennt das neue Getränk"
+
+
+@pytest.mark.asyncio
+async def test_taking_over_again_keeps_what_changed_meanwhile(flow, fake, public, monkeypatch):
+    fake.set_product_files(31, ("bier.png", picture()))
+    leitung, event, _people = await ready(flow, fake)
+    _data, drink = await add_product(flow, event)
+    fake.products[31]["price_ttc"] = fake.products[31]["price"] = "4.00"
+    fake.set_product_files(31, ("bier.png", picture((40, 120, 220, 255))))
+
+    async def meanwhile():
+        await event_tally.add_drink(flow.db, event, leitung, {"name": "Tee", "price": "2"})
+        await event_tally.set_enabled(flow.db, event, leitung, False)
+
+    await _while_waiting(flow, monkeypatch, event_tally_images, "from_dolibarr", meanwhile)
+    response = await flow.patch(f"/api/admin/events/{event['id']}/tally/drinks/{drink['id']}", json={"refresh": True})
+    assert response.status_code == 200, response.text
+    data = response.json()
+    assert sorted(row["name"] for row in data["drinks"]) == ["Bier 0,5", "Tee"] and data["enabled"] is False
+    beer = next(row for row in data["drinks"] if row["id"] == drink["id"])
+    assert beer["price_cents"] == 400 and beer["image_url"] != drink["image_url"]
+
+
+@pytest.mark.asyncio
+async def test_an_upload_keeps_what_changed_meanwhile(flow, fake, public, monkeypatch):
+    leitung, event, _people = await ready(flow, fake)
+    response = await flow.post(f"/api/admin/events/{event['id']}/tally/drinks", json={"name": "Glühwein", "price": "4"})
+    own = response.json()["drink_id"]
+
+    async def meanwhile():
+        await event_tally.add_drink(flow.db, event, leitung, {"name": "Punsch", "price": "3"})
+        await event_tally.set_enabled(flow.db, event, leitung, False)
+
+    await _while_waiting(flow, monkeypatch, event_tally_images, "from_upload", meanwhile)
+    flow.act_as(leitung)
+    ok = await flow.post(f"/api/admin/events/{event['id']}/tally/drinks/{own}/image", files={"file": ("g.png", picture(), "image/png")})
+    assert ok.status_code == 200, ok.text
+    assert sorted(row["name"] for row in ok.json()["drinks"]) == ["Glühwein", "Punsch"] and ok.json()["enabled"] is False
+
+
+@pytest.mark.asyncio
+async def test_a_picture_is_not_left_behind_when_the_same_drink_arrived_meanwhile(flow, fake, public, monkeypatch):
+    fake.set_product_files(31, ("bier.png", picture()))
+    leitung, event, _people = await ready(flow, fake)
+
+    async def meanwhile():
+        await event_tally.add_drink(flow.db, event, leitung, {"name": "Bier 0,5", "price": "3,5"})
+
+    original = event_tally_images.from_dolibarr
+
+    async def fetch_then_conflict(*args, **kwargs):
+        result = await original(*args, **kwargs)
+        await meanwhile()
+        return result
+
+    monkeypatch.setattr(event_tally_images, "from_dolibarr", fetch_then_conflict)
+    response = await flow.post(f"/api/admin/events/{event['id']}/tally/drinks", json={"product_id": 31})
+    assert response.status_code == 409 and "schon auf der Liste" in response.json()["detail"]
+    assert not list(public.glob("*.png")) and not list(public.glob("variants/*")), "das eben abgelegte Bild ist wieder weg"
+    assert await flow.db.media_uploads.count_documents({}) == 0
+
+
+@pytest.mark.asyncio
+async def test_taking_over_a_name_that_exists_stores_no_picture(flow, fake, public):
+    """K3: Der Name wird vor dem Ablegen geprüft - bei 409 bleibt keine Datei verwaist liegen."""
+    fake.set_product_files(31, ("bier.png", picture()))
+    leitung, event, _people = await ready(flow, fake)
+    _data, drink = await add_product(flow, event)
+    await flow.post(f"/api/admin/events/{event['id']}/tally/drinks", json={"name": "Helles", "price": "3"})
+    fake.products[31]["label"] = "Helles"
+    fake.set_product_files(31, ("bier.png", picture((40, 120, 220, 255))))
+    before = sorted(path.name for path in public.glob("*.png"))
+    response = await flow.patch(f"/api/admin/events/{event['id']}/tally/drinks/{drink['id']}", json={"refresh": True})
+    assert response.status_code == 409
+    assert sorted(path.name for path in public.glob("*.png")) == before and not downloads(fake)[1:]
+
+
+@pytest.mark.asyncio
+async def test_an_unchanged_picture_with_a_version_in_its_address_is_kept(flow, fake, public):
+    """K4: ``?v=…`` (gedreht in der Medienverwaltung) macht aus einem unveränderten Bild keine neue Datei."""
+    fake.set_product_files(31, ("bier.png", picture()))
+    leitung, event, _people = await ready(flow, fake)
+    _data, drink = await add_product(flow, event)
+    await flow.db.event_tallies.update_one({"event_id": event["id"], "drinks.id": drink["id"]},
+                                           {"$set": {"drinks.$.image_url": drink["image_url"] + "?v=2"}})
+    response = await flow.patch(f"/api/admin/events/{event['id']}/tally/drinks/{drink['id']}", json={"refresh": True})
+    assert response.json()["drinks"][0]["image_url"] == drink["image_url"] + "?v=2"
+    assert len(list(public.glob("*.png"))) == 1
+
+
+@pytest.mark.parametrize("name", ["../geheim.png", "ordner\\bier.png", "bi\x01er.png", "b" * 201 + ".png"])
+@pytest.mark.asyncio
+async def test_manipulated_names_in_the_listing_never_reach_the_download(flow, fake, public, name):
+    """K5: Pfade, Backslash, Steuerzeichen und Überlanges weist der Client ab - „keine lesbare Bilddatei“, kein Abruf."""
+    fake.set_product_files(31, (name, picture()))
+    _leitung, event, _people = await ready(flow, fake)
+    _data, drink = await add_product(flow, event)
+    assert drink["image_url"] is None and drink["image_issue"] == "broken", drink
+    assert not downloads(fake)
+
+
+@pytest.mark.asyncio
+async def test_a_long_name_is_loaded_as_it_is_and_shortened_only_for_display(flow, fake, public):
+    name = "b" * 150 + ".png"
+    fake.set_product_files(31, (name, picture()))
+    _leitung, event, _people = await ready(flow, fake)
+    _data, drink = await add_product(flow, event)
+    assert drink["image_url"] and len(drink["image_file"]) == 120
+    assert [row["original_file"] for row in downloads(fake)] == [f"BIER/{name}"]
+
+
+@pytest.mark.parametrize("folder", ["..", "../produit", "a/b", "a\\b"])
+@pytest.mark.asyncio
+async def test_a_manipulated_folder_in_the_listing_is_replaced_by_the_reference(flow, fake, public, folder):
+    fake.set_product_files(31, ("bier.png", picture()))
+    fake.product_listing_patch[(31, "bier.png")] = {"level1name": folder}
+    _leitung, event, _people = await ready(flow, fake)
+    _data, drink = await add_product(flow, event)
+    assert [row["original_file"] for row in downloads(fake)] == ["BIER/bier.png"] and drink["image_url"]
+
+
+@pytest.mark.parametrize("content, issue", [("A" * 1_420_000, "too_large"), ("das ist kein base64!", "broken")])
+@pytest.mark.asyncio
+async def test_a_too_long_or_broken_base64_content_is_refused(flow, fake, public, content, issue):
+    fake.set_product_files(31, ("bier.png", picture()))
+    fake.product_download_content[(31, "bier.png")] = content
+    _leitung, event, _people = await ready(flow, fake)
+    _data, drink = await add_product(flow, event)
+    assert drink["image_url"] is None and drink["image_issue"] == issue
+
+
+@pytest.mark.asyncio
+async def test_checking_and_encoding_run_outside_the_event_loop(flow, fake, public, monkeypatch):
+    """K6: Prüfen und Kodieren kostet Rechenzeit - es läuft in einem eigenen Thread, nicht im Event-Loop."""
+    import threading
+
+    threads = []
+    original = event_tally_images.check
+
+    def watched(data):
+        threads.append(threading.get_ident())
+        return original(data)
+
+    monkeypatch.setattr(event_tally_images, "check", watched)
+    fake.set_product_files(31, ("bier.png", picture()))
+    leitung, event, _people = await ready(flow, fake)
+    await add_product(flow, event)
+    response = await flow.post(f"/api/admin/events/{event['id']}/tally/drinks", json={"name": "Glühwein", "price": "4"})
+    await flow.post(f"/api/admin/events/{event['id']}/tally/drinks/{response.json()['drink_id']}/image",
+                    files={"file": ("g.png", picture(), "image/png")})
+    assert len(threads) == 2 and threading.main_thread().ident not in threads

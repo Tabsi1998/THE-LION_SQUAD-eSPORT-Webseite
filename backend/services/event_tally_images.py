@@ -166,10 +166,37 @@ async def _store(db, checked: dict, owner: dict, name: str, source: str) -> dict
             "image_note": checked.get("note")}
 
 
+def _upload_name(url) -> str:
+    """Der Dateiname hinter der Adresse eines Uploads - ohne ``?v=…`` (gedreht, #2122) und ohne Fragment (Review K4)."""
+    from services.uploads_inventory import upload_filename
+
+    text = str(url or "")
+    name = upload_filename(text) if text.startswith("/api/static/uploads/") else None
+    return name if name and "/" not in name and "\\" not in name and not name.startswith(".") else ""
+
+
 def _still_there(drink: dict | None) -> bool:
-    url = str((drink or {}).get("image_url") or "")
-    name = url.rsplit("/", 1)[-1] if url.startswith("/api/static/uploads/") else ""
+    name = _upload_name((drink or {}).get("image_url"))
     return bool(name) and (PUBLIC_UPLOAD_DIR / name).is_file()
+
+
+async def discard(db, fields: dict | None) -> None:
+    """Ein eben abgelegtes Bild wieder entfernen, wenn das Getränk am Ende nicht gespeichert wurde (Review #2634 S1/K3):
+    Datei, kleinere Fassungen, Eintrag in der Medienverwaltung und eine noch offene Bildprüfung. Nur für Bilder, die dieser
+    Aufruf selbst abgelegt hat - nie für ein Bild, das schon an einem Getränk steht."""
+    from services.image_variants import VARIANT_WIDTHS, variant_path
+
+    name = _upload_name((fields or {}).get("image_url"))
+    if not name:
+        return
+    path = PUBLIC_UPLOAD_DIR / name
+    for target in (path, *(variant_path(path, width) for width in VARIANT_WIDTHS)):
+        try:
+            target.unlink(missing_ok=True)
+        except OSError as exc:
+            logger.warning("Strichliste: Bild %s nicht entfernt (%s)", log_safe(target.name), type(exc).__name__)
+    await db.media_uploads.delete_many({"filename": name})
+    await db.media_scans.delete_many({"url": f"/api/static/uploads/{name}", "state": "pending"})
 
 
 # ---------------------------------------------------------------- Aus Dolibarr
@@ -223,18 +250,21 @@ async def _fetch(client, product: dict) -> tuple[str, bytes]:
     entry = first_image(rows)
     if not entry:
         raise ImageRefused("none")
-    name = _clean_name(entry.get("name"))
+    # Geladen wird unter dem Namen aus Dolibarr - der Client weist Pfade, Steuerzeichen und Überlanges ab (dann
+    # ``bad_request``). Gekürzt und bereinigt wird nur für die Anzeige (Review K5).
+    original = str(entry.get("name") or "")
     size = _size(entry)
     if size is not None and size > MAX_BYTES:
         raise ImageRefused("too_large")
-    if not name or name in (".", ".."):
-        raise ImageRefused("broken")
-    return name, await _download(client, f"{_folder(entry, product.get('ref') or '')}/{name}")
+    return _clean_name(original), await _download(client, f"{_folder(entry, product.get('ref') or '')}/{original}")
 
 
 def _dolibarr_kind(kind: str) -> str:
     if kind == "too_large":
         return "too_large"
+    if kind == "bad_request":
+        # Ein Dateiname, den der Client nicht abfragt (Pfad, Steuerzeichen, zu lang) - kein Netzproblem (Review K5).
+        return "broken"
     if kind in ("forbidden", "unauthorized"):
         return "forbidden"
     if kind == "not_found":
@@ -258,7 +288,8 @@ async def from_dolibarr(db, product: dict, owner: dict, current: dict | None = N
             fields = {field: (current or {}).get(field) for field in IMAGE_FIELDS}
             fields.update({"image_file": name, "image_taken_at": now_utc().isoformat()})
             return {"fields": {**fields, "image_issue": None}, "issue": None, "notice": ""}
-        checked = check(data)
+        # Prüfen und Kodieren kostet Rechenzeit - nicht im Event-Loop (Review K6).
+        checked = await asyncio.to_thread(check, data)
         fields = await _store(db, checked, owner, name, SOURCE_DOLIBARR)
         return {"fields": {**fields, "image_issue": None}, "issue": None, "notice": ""}
     except asyncio.TimeoutError:
@@ -282,7 +313,7 @@ async def from_upload(db, file, owner: dict) -> dict:
     """Ein Bild für einen eigenen Eintrag - dieselbe Prüfung wie aus Dolibarr. Gelesen wird höchstens 1 MB und ein Byte.
     ``ImageRefused`` bei einem falschen Bild; bei vollem Speicher die 500 des Uploads."""
     data = await file.read(MAX_BYTES + 1)
-    checked = check(data)
+    checked = await asyncio.to_thread(check, data)
     fields = await _store(db, checked, owner, _clean_name(getattr(file, "filename", "")), SOURCE_UPLOAD)
     return {**fields, "image_issue": None}
 

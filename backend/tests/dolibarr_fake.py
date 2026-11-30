@@ -203,6 +203,10 @@ class FakeDolibarr:
         self.product_files: dict[int, list[tuple[str, bytes]]] = {}
         self.product_file_sizes: dict[tuple[int, str], int] = {}
         self.document_requests: list[dict] = []
+        # Für Angriffe aus Dateiliste und Download (Review #2634): Felder je Zeile überschreiben (etwa ``level1name``) und den
+        # base64-Text einer Datei ersetzen (zu lang, ungültig).
+        self.product_listing_patch: dict[tuple[int, str], dict] = {}
+        self.product_download_content: dict[tuple[int, str], str] = {}
         self.core_invoices: dict[int, dict] = {}
         # Rechnungs-PDFs (#840): wie in Dolibarr gibt es die Datei erst, wenn jemand sie erzeugt - die Oberfläche beim
         # Freigeben, die Schnittstelle nur über `PUT /documents/builddoc`. `builddoc_status` lässt das Erzeugen scheitern.
@@ -906,7 +910,8 @@ class FakeDolibarr:
         folder = self._product_dir(product_id)
         rows = [{"name": name, "path": f"/var/lib/dolibarr/documents/produit/{folder}", "level1name": folder, "relativename": name,
                  "fullname": f"/var/lib/dolibarr/documents/produit/{folder}/{name}", "date": 1764000000,
-                 "size": self.product_file_sizes.get((product_id, name), len(content)), "type": "file"}
+                 "size": self.product_file_sizes.get((product_id, name), len(content)), "type": "file",
+                 **self.product_listing_patch.get((product_id, name), {})}
                 for name, content in self.product_files.get(product_id, [])]
         if params.get("sortfield") == "name":
             rows.sort(key=lambda row: row["name"], reverse=str(params.get("sortorder") or "").lower() == "desc")
@@ -922,8 +927,9 @@ class FakeDolibarr:
             folder = self._product_dir(product_id)
             for name, content in files:
                 if original == f"{folder}/{name}":
+                    text = self.product_download_content.get((product_id, name), base64.b64encode(content).decode("ascii"))
                     return httpx.Response(200, json={"filename": name, "content-type": "image/png", "filesize": len(content),
-                                                     "content": base64.b64encode(content).decode("ascii"), "encoding": "base64"})
+                                                     "content": text, "encoding": "base64"})
         return httpx.Response(404, json={"error": {"code": 404, "message": "File not found"}})
 
     def add_core_member(self, member_id: int, fk_soc: int | None = None, *, statut: str = "1", options: dict | None = None) -> dict:
