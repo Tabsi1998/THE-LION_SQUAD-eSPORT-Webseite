@@ -4,7 +4,7 @@ name: CI
 # Entwicklungsrechner (lokaler CI-Spiegel liest genau diese Datei).
 # - Entwurfs-PRs lösen nichts aus; "Ready for review" startet den Lauf.
 # - Nur die Jobs laufen, deren Bereich die Änderung berührt (scripts/ci-changed-areas.py).
-# - Der Geheimnis-Scan läuft bei jeder Änderung.
+# - Geheimnis-Scan und Doku-Links laufen bei jeder Änderung.
 # - Nach dem Merge läuft die CI ein zweites Mal auf main (#1734): Das Repo ist
 #   öffentlich, Actions-Minuten auf den Standard-Runnern kosten nichts, und das
 #   CI-Badge in der README zeigt so den echten Stand von main.
@@ -62,6 +62,19 @@ jobs:
             python3 scripts/ci-changed-areas.py --base "$BASE_SHA" --head "$HEAD_SHA" >> "$GITHUB_OUTPUT"
           fi
 
+  # Doku-Links bei jeder Änderung (#2668): Ein Linkziel kann auch eine Code-Datei sein, die ein Web- oder App-PR
+  # umbenennt. Das Skript braucht nur Python ohne Pakete und läuft in Sekunden; deshalb startet reine Doku keine
+  # Backend-Tests mehr. Eigener Job neben „changes“: Ein toter Link hält die übrigen Prüfungen nicht auf.
+  docs:
+    name: Doku-Links
+    if: github.event_name != 'pull_request' || github.event.pull_request.draft == false
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v7
+      - name: Check documentation links and the size of CLAUDE.md
+        run: python3 scripts/check-doc-links.py
+
   # Backend in drei Jobs (#2054): Die Suite (7000+ Tests) brauchte in einem Job 24 Minuten. Jetzt prüft ein Job
   # Code und Abhängigkeiten, die Suite läuft in drei Teilen gleichzeitig (je vier Prozesse mit pytest-xdist), und
   # ein kleiner Folgejob legt die Coverage der Teile zusammen und prüft die Schwelle über das ganze Backend.
@@ -87,8 +100,6 @@ jobs:
           pip install -r backend/requirements-dev.txt
       - name: Compile backend
         run: python -m compileall -q backend
-      - name: Check documentation links
-        run: python scripts/check-doc-links.py
       - name: Validate shell scripts
         # Jede *.sh, die Git kennt, einzeln (#980): `bash -n a.sh b.sh` prüfte nur a.sh. Fehler nennen die Datei.
         run: bash scripts/check-shell-syntax.sh
@@ -855,8 +866,8 @@ jobs:
   ci-result:
     name: CI-Ergebnis
     # Das Prüftor (#1660) zählt mit: rot heißt nicht mergen. Der Kommentar-Job nicht - er meldet nur.
-    needs: [changes, backend-checks, backend, backend-coverage, backend-mongo, backend-mongo-check, frontend, frontend-unit, frontend-coverage, frontend-e2e,
-      prueftor, mobile, container-smoke]
+    needs: [changes, docs, backend-checks, backend, backend-coverage, backend-mongo, backend-mongo-check, frontend, frontend-unit,
+      frontend-coverage, frontend-e2e, prueftor, mobile, container-smoke]
     if: always()
     runs-on: ubuntu-24.04
     timeout-minutes: 5

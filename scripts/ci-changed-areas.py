@@ -3,7 +3,7 @@
 
 GitHub-CI und der lokale CI-Spiegel benutzen dieselben Regeln. Im Zweifel läuft
 ein Job lieber einmal zu viel: ein Pfad, den keine Regel kennt, löst alle Jobs aus.
-Der Geheimnis-Scan hängt nicht davon ab, er läuft bei jeder Änderung.
+Geheimnis-Scan und Doku-Links hängen nicht davon ab, sie laufen bei jeder Änderung.
 
 Ausgabe auf stdout im Format von $GITHUB_OUTPUT (backend=true ...),
 eine lesbare Zusammenfassung auf stderr.
@@ -29,11 +29,16 @@ WEB_FAQ = "frontend/src/hilfe/"
 # Gemeinsamer Auswerter der Paket-Audits (#1055): Website- und App-Job rufen ihn samt Selbsttest auf.
 AUDIT_GATE = {"scripts/dependency-audit-gate.cjs", "scripts/dependency-audit-gate.test.mjs"}
 
-# Markdown, aus dem das Prüftor Werte liest (Ziele und Grenzen, #1660). Seine übrigen Eingaben
-# (motion-rules-allowlist.json, e2e/prueftor-bekannt.json) liegen unter frontend/ und zählen ohnehin zum Frontend.
-# Die Grenzen liest sonst nur ``check:bundle`` (Selbsttest check-bundle-budget.test.mjs) - den lässt das Tor mitlaufen
-# (#2556), deshalb reicht hier der Bereich ``prueftor`` statt des ganzen Frontends.
-PRUEFTOR_MARKDOWN = {"frontend/PERFORMANCE_BUDGETS.md"}
+# Markdown prüft der Job „Doku-Links“ bei jeder Änderung (Linkziele, Größe von CLAUDE.md, #2668). Einen Test-Job
+# braucht Markdown nur, wo Code oder Tests die Datei lesen:
+# - PERFORMANCE_BUDGETS.md: Ziele und Grenzen des Prüftors (#1660). Die Grenzen liest sonst nur ``check:bundle``
+#   (Selbsttest check-bundle-budget.test.mjs) - den lässt das Tor mitlaufen (#2556), deshalb reicht ``prueftor``.
+# - docs/BETRIEB.md: test_deploy_migration_wait_unit.py prüft den Text.
+# - mobile/*.md: Release-Vorprüfung, „Was ist neu“ und Play-Hinweis lesen CHANGELOG.md, RELEASES.md, PLAY_NOTES.md.
+MARKDOWN_READERS = {
+    "frontend/PERFORMANCE_BUDGETS.md": {"prueftor"},
+    "docs/BETRIEB.md": {"backend"},
+}
 
 # Dateien, die keinen Job brauchen. Der Geheimnis-Scan läuft trotzdem.
 NO_JOB = {".gitignore", "LICENSE", ".editorconfig"}
@@ -45,11 +50,8 @@ def areas_for(path: str) -> set[str]:
         return set(AREAS)
     if path in NO_JOB:
         return set()
-    # Markdown, das das Prüftor liest (#1660): Linkprüfung und Tor. Sonst ginge eine höhere Grenze ungeprüft durch.
-    if path in PRUEFTOR_MARKDOWN:
-        return {"backend", "prueftor"}
     if path.endswith(".md"):
-        return {"backend"}  # Linkprüfung der Dokumentation
+        return set(MARKDOWN_READERS.get(path, set())) | ({"mobile"} if path.startswith("mobile/") else set())
 
     hits: set[str] = set()
     compose = name.startswith("docker-compose") and name.endswith((".yml", ".yaml"))

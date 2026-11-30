@@ -48,12 +48,21 @@ ALL = set(areas.AREAS)
         (".env.staging.example", {"frontend", "container"}),
         ("install.sh", {"backend"}),
         (".flake8", {"backend"}),
-        # Dokumentation braucht nur die Linkprüfung im Backend-Job.
-        ("README.md", {"backend"}),
-        ("mobile/RELEASES.md", {"backend"}),
+        # Dokumentation prüft der Job „Doku-Links“ bei jeder Änderung - Test-Jobs braucht sie nicht (#2668).
+        ("README.md", set()),
+        ("CLAUDE.md", set()),
+        ("docs/handbuch/admin.md", set()),
+        ("backend/README.md", set()),
+        ("frontend/README.md", set()),
+        # Markdown, das Tests lesen: test_deploy_migration_wait_unit.py liest die Betriebsanleitung, die Release-Skripte
+        # der App lesen Changelog, Release-Anleitung und Play-Hinweis.
+        ("docs/BETRIEB.md", {"backend"}),
+        ("mobile/RELEASES.md", {"mobile"}),
+        ("mobile/CHANGELOG.md", {"mobile"}),
+        ("mobile/PLAY_NOTES.md", {"mobile"}),
         # Das Prüftor (#1660) liest seine Grenzen aus dieser Datei: Wer nur sie ändert, muss durchs Tor - aber nur
-        # durchs Tor und die Linkprüfung, nicht durch den ganzen Frontend-Bereich (#2556).
-        ("frontend/PERFORMANCE_BUDGETS.md", {"backend", "prueftor"}),
+        # durchs Tor, nicht durch den ganzen Frontend-Bereich (#2556).
+        ("frontend/PERFORMANCE_BUDGETS.md", {"prueftor"}),
         ("frontend/motion-rules-allowlist.json", {"frontend", "container"}),
         ("frontend/e2e/prueftor-bekannt.json", {"frontend", "container"}),
         (".gitignore", set()),
@@ -97,7 +106,8 @@ def test_unreadable_history_falls_back_to_every_job(monkeypatch, capsys):
 
 # ---------------------------------------------------------------- Eigener Bereich fürs Prüftor (#2556)
 
-CI_YML = Path(__file__).resolve().parents[2] / ".github/workflows/ci.yml"
+REPO = Path(__file__).resolve().parents[2]
+CI_YML = REPO / ".github/workflows/ci.yml"
 
 
 def _job_block(text: str, job: str) -> str:
@@ -125,6 +135,25 @@ def test_prueftor_runs_the_budget_self_test():
     Startet eine Änderung nur an der Datei nur das Tor, muss das Tor diesen Selbsttest mitlaufen lassen."""
     gate = _job_block(CI_YML.read_text(encoding="utf-8"), "prueftor")
     assert "node --test --test-reporter=dot scripts/check-bundle-budget.test.mjs" in gate
+
+
+def test_doc_links_run_on_every_change_in_their_own_job():
+    """Reine Doku startet keine Test-Jobs mehr (#2668). Dafür prüft der Job „Doku-Links“ bei jeder Änderung die
+    Linkziele - auch Code-Dateien, die ein Web- oder App-PR umbenennt - und CI-Ergebnis wartet auf ihn."""
+    text = CI_YML.read_text(encoding="utf-8")
+    docs = _job_block(text, "docs")
+    assert "python3 scripts/check-doc-links.py" in docs
+    assert "needs:" not in docs and "needs.changes" not in docs
+    assert "check-doc-links.py" not in _job_block(text, "backend-checks")
+    result = _job_block(text, "ci-result")
+    assert " docs," in result[result.index("needs:"):result.index("if:")]
+
+
+def test_markdown_starts_a_test_job_only_where_code_reads_it():
+    """Jede Markdown-Datei, die ein Test oder Skript liest, steht in MARKDOWN_READERS oder liegt unter mobile/."""
+    for path in areas.MARKDOWN_READERS:
+        assert (REPO / path).is_file(), path
+    assert areas.areas_for("docs/LIGA.md") == set()
 
 
 def test_frontend_files_still_start_the_gate_through_the_frontend_area():
