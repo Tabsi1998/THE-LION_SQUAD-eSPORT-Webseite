@@ -3,7 +3,8 @@ const { activePayload, defineSeasonQa, mockSeason } = require("./seasonQa");
 
 // Schnee (S7, #638; W2/W3, #728/#729) über den Abnahme-Standard (C6, seasonQa.js): Hauben nie über Text, Kopfzeile
 // bedienbar, Handy ohne Hauben, Reduced Motion ohne Flocken, Saison aus = nichts. Dazu das Bildbudget: 240 Flocken
-// auf dem PC unter 3 ms je Bild (Zeichenzeit des Loops) und die Ebene pausiert bei verstecktem Tab.
+// auf dem PC unter 3 ms je Bild (Zeichenzeit des Loops) und die Ebene pausiert bei verstecktem Tab. Der Bildabstand steht
+// nur in Log und Anhang (schnee-bildabstand.json).
 
 function snow(overrides = {}) {
   return { key: "snow", label: "Schnee", phase: "schnee", intensity: "full", channels: ["web", "app"], texts: {}, starts_at: "2026-11-29T00:00:00+01:00", ends_at: "2027-01-06T23:59:59+01:00", forced: false, data: { night: false, snowcap_stage: 2 }, ...overrides };
@@ -19,6 +20,33 @@ const NOW = "2026-12-07T18:00:00+01:00";
 const DRAW_LIMIT_MS = 3;
 const WARMUP_FRAMES = 30;
 const DRAW_FRAMES = 120;
+// Der Bildabstand läuft als Beobachtung weiter mit (#2668, Entscheidung Fabian 30.11.2026): Schnitt und Bilder über 34 ms
+// (zwei Bildwiederholungen) als Log-Zeile und Anhang, wie bis #2390 über requestAnimationFrame gemessen - ohne Prüfung.
+const SLOW_GAP_MS = 34;
+// Die Beobachtung darf den Test nie aufhalten: Nach 5 s gilt, was bis dahin gemessen ist (auch nichts).
+const GAP_TIMEOUT_MS = 5000;
+
+function frameGaps(page) {
+  return page.evaluate((timeoutMs) => new Promise((resolve) => {
+    const gaps = [];
+    let last = performance.now();
+    let done = false;
+    const finish = () => {
+      if (done) return;
+      done = true;
+      resolve(gaps.length > 10 ? gaps.slice(10) : gaps);
+    };
+    const step = (now) => {
+      if (done) return;
+      gaps.push(now - last);
+      last = now;
+      if (gaps.length < 120) requestAnimationFrame(step);
+      else finish();
+    };
+    setTimeout(finish, timeoutMs);
+    requestAnimationFrame(step);
+  }), GAP_TIMEOUT_MS);
+}
 
 function drawStats(times) {
   const sorted = [...times].sort((a, b) => a - b);
@@ -84,6 +112,16 @@ test.describe("Schnee: Bildbudget und Lebenszyklus", () => {
     await testInfo.attach("schnee-zeichenzeiten.json", { body: JSON.stringify({ ...draw, times }), contentType: "application/json" });
     const line = `Zeichenzeit Schnee im Schnitt ${draw.average.toFixed(2)} ms, 95 % unter ${draw.p95.toFixed(2)} ms, höchstens ${draw.max.toFixed(2)} ms (${draw.frames} Bilder)`;
     console.log(`Bildbudget: ${line}`);
+    // Bildabstand mit Schnee: nur Log und Anhang, keine Grenze (hängt an Bildwiederholung und Rechner, siehe oben).
+    // Auch ein Fehler beim Messen macht den Test nicht rot - er steht dann nur in der Log-Zeile.
+    try {
+      const gaps = await frameGaps(page);
+      const gap = { average: gaps.length ? gaps.reduce((sum, value) => sum + value, 0) / gaps.length : 0, slow: gaps.filter((value) => value > SLOW_GAP_MS).length, frames: gaps.length };
+      await testInfo.attach("schnee-bildabstand.json", { body: JSON.stringify({ ...gap, slowMs: SLOW_GAP_MS, gaps }), contentType: "application/json" });
+      console.log(`Bildabstand: Schnee im Schnitt ${gap.average.toFixed(1)} ms, ${gap.slow} von ${gap.frames} Bildern über ${SLOW_GAP_MS} ms (nur Beobachtung)`);
+    } catch (error) {
+      console.log(`Bildabstand: nicht gemessen (${error.message.split("\n")[0]})`);
+    }
     // Die Grenze gilt für den Schnitt. Einzelne Bilder (95 %, Spitze) stehen in der Zeile und im Anhang: Unterbricht der
     // Rechner den Browser mitten im Zeichnen, zählt das mit, ohne dass der Schnee mehr kostet - lokal mit acht Workern
     // lagen 95 % schon bei 2,7 ms, die Spitzen bei 12 ms, der Schnitt blieb bei 1,2 bis 1,3 ms.

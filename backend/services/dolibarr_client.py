@@ -471,11 +471,12 @@ class DolibarrClient:
         return [row for row in data if isinstance(row, dict)] if isinstance(data, list) else []
 
     async def credit_notes_of(self, invoice_id: int) -> list[dict]:
-        """Gutschriften, die in Dolibarr auf diesen Beleg verweisen (`fk_facture_source`, Art 2)."""
+        """Gutschriften, die in Dolibarr auf diesen Beleg verweisen (`fk_facture_source`, Art 2). „Keine gefunden“ sagt Dolibarr
+        mit 404 und Fehlertext; ein 404 ohne Text (die Seite eines Proxys davor) beweist nichts und ist ein Lesefehler (#2250)."""
         try:
             data = await self._get("/invoices", {"sqlfilters": f"(t.fk_facture_source:=:{int(invoice_id)})", "limit": 20})
         except DolibarrError as exc:
-            if exc.kind == "not_found":
+            if exc.kind == "not_found" and exc.detail is not None:
                 return []
             raise
         return [row for row in data if isinstance(row, dict) and str(row.get("type")) == "2"] if isinstance(data, list) else []

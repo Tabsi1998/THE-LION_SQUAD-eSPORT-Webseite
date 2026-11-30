@@ -43,6 +43,7 @@ Mal senden nur Redaktion und System.
 | **Abstimmungen** | Angemeldete stimmen ab, etwa Rodelbahn A/B/C oder Garage/Garten; Frist und Ergebnis einstellbar | Formular, Abschnitt „Abstimmungen“ |
 | **Getränke-Strichliste** | Getränke aus Dolibarr, Striche am Handy oder am Terminal, Summen und „bezahlt“ vor Ort | Formular, Abschnitt „Getränke-Strichliste“ |
 | **Event als Klammer** | Turniere und Fast Laps gehören zum Event und stehen in seiner Karte | Formular, Kasten „Programm und eSports-Inhalte“ |
+| **Unter-Event** | Ein vereinsinternes Event hängt an einem öffentlichen, etwa die LAN nach der Messe; „Dazu gehört“ nur für alle, die es sehen dürfen (3.15) | Formular, Kasten „Gehört zu Event“ |
 | **Anmeldung** | Plätze, Begleitpersonen, Warteliste, Frist, optional Kosten | Formular, Kasten „Anmeldung“ |
 | **Begleitpersonen mit Namen** | Wer mitkommt, steht mit Namen in der Anmeldung; persönlicher Link zum Event, Stimme bei Abstimmungen | Event-Seite, Kasten „Dein Event“ (3.5) |
 | **Mindestanzahl** | Findet nur statt, wenn bis zu einer Frist genug dabei sind; sonst Hinweis an die Turnierleitung, nie von selbst abgesagt | Formular, Kasten „Anmeldung“ |
@@ -450,8 +451,9 @@ externen Anmeldelink; bearbeiten darf ihn der Bereich **Finanzen**. Kurz:
 - Der Preis wird bei der **verbindlichen** Anmeldung eingefroren; spätere Änderungen betreffen nur neue Anmeldungen. Die
   **Warteliste** bezahlt erst beim Nachrücken. Holt die Leitung eine stornierte Anmeldung zurück oder meldet sich jemand nach dem
   Stornieren selbst wieder an, gilt der aktuelle Preis mit einem neuen Rechnungsauftrag. Gibt es schon eine Rechnung (auch als Entwurf in
-  Dolibarr, auch bezahlt), bleibt sie: Es entsteht kein zweiter Auftrag, die Anmeldung zeigt wieder diese Rechnung, und die Änderung kommt
-  als Prüffall **Buchung nach dem Beleg geändert** mit altem und neuem Betrag in die Finanzübersicht. Die Nachricht an die Person nennt dann
+  Dolibarr, auch bezahlt), bleibt sie: Es entsteht kein zweiter Auftrag, die Anmeldung zeigt wieder diese Rechnung, und die Rückkehr kommt
+  als Prüffall **Wieder angemeldet, Beleg gilt weiter** mit altem und neuem Betrag in die Finanzübersicht (nichts gutschreiben, nichts
+  erstatten; gilt die Rechnung in Dolibarr unverändert weiter, schließt er sich von selbst). Die Nachricht an die Person nennt dann
   keinen Betrag, sondern sagt, dass es schon eine Rechnung gibt und der Verein sie prüft. Ein vorgemerkter Gutschrift-Entwurf fällt weg.
   Ein in Dolibarr gelöschter Entwurf zählt nicht mehr als Rechnung, ebenso eine voll gutgeschriebene oder aufgegebene: Dann gilt der
   aktuelle Preis mit einem neuen Rechnungsauftrag, und die Nachricht nennt ihn.
@@ -835,6 +837,51 @@ In der App folgt die Strichliste in einem eigenen App-Paket. Die Daten liefert d
 („Nur noch X“, Stempel „Ausverkauft“) zeigt die App noch nicht; einen Tipp auf ein leeres Getränk lehnt der Server dort mit
 „… ist ausverkauft“ ab.
 
+### 3.15 Vereinsinternes Event an ein öffentliches hängen
+
+Beispiel: Die **Tiroler Frühjahrsmesse** ist öffentlich, mit öffentlichem Turnier. Danach gibt es für die Aussteller aus dem Verein
+eine **private LAN-Party**. Die LAN ist ein ganz normales Event – mit eigener Anmeldung, eigener Zeit, eigenen Plätzen und eigener
+Strichliste. Neu ist nur, dass sie zur Messe **gehört**.
+
+So geht's:
+
+1. Die LAN als eigenes Event anlegen (3.1) und rechts die **Sichtbarkeit** auf **Nur Vereinsmitglieder** (oder **Nur intern**) stellen.
+2. Im Formular der LAN den Kasten **Gehört zu Event** öffnen und die Messe wählen. Die Suche findet das Event nach Name oder Slug.
+   **Gehört zu keinem Event** löst den Bezug wieder.
+3. **Speichern.**
+
+Was danach passiert:
+
+- **Seite der Messe:** Nach dem Ablauf steht der Kasten **Dazu gehört** mit Titel, Zeit, Ort, dem Schild **Nur Vereinsmitglieder**
+  bzw. **Nur intern** und dem Link zur LAN. Den Kasten sieht nur, wer die LAN sehen darf. Das sind dieselben Regeln wie auf der
+  Seite der LAN selbst: Mitglieder bei „Nur Vereinsmitglieder“, die Vereinsverwaltung bei „Nur intern“, die Turnierleitung bei
+  beidem außer „Nur intern“, dazu alle mit einem gültigen **Speziallink** der LAN.
+- **Außenstehende sehen nichts:** Gäste und Community ohne Mitgliedschaft sehen auf der Messe-Seite keinen Kasten, keinen Titel und
+  keinen Hinweis. Auch Liste, Suche, Kalender, Abo, ICS-Datei, Sitemap und die Vorschau beim Teilen der Messe zeigen die LAN nicht.
+  Für die LAN selbst gelten die Regeln ihrer Sichtbarkeit wie bei jedem Event.
+- **Seite der LAN:** Unter dem Titel steht **Teil von: Tiroler Frühjahrsmesse** mit Link – sofern die Person die Messe sehen darf.
+- **Entwürfe und abgesagte** Unter-Events stehen nie im Kasten. Die Verwaltung sieht sie trotzdem: Im Formular der Messe zeigt der
+  Kasten **Gehört zu Event** die Unter-Events mit Status, auch Entwürfe und abgesagte – jeder Person die, die sie sehen darf. Die
+  Turnierleitung ohne Bereich Vereinsverwaltung sieht ein Unter-Event mit **Nur intern** dort nur als Zahl („Dazu gehören 2 weitere
+  Events, die du nicht sehen darfst“). Hängt ein Event an einem Haupt-Event, das sie nicht sehen darf, steht das ohne Namen da, und
+  den Bezug ändert, wer beide Events sieht.
+
+**Nicht-Mitglieder dabei?** Wer kein Mitglied ist (zum Beispiel ein Aussteller von außen), bekommt wie bisher einen **Speziallink
+der LAN** (3.10). Der Link führt direkt auf die LAN-Seite, dort steht auch der Rückverweis zur Messe. Auf der Messe-Seite selbst
+sieht die Person den Kasten nicht: Der Rückverweis nimmt den Speziallink bewusst nicht mit, damit er beim Teilen der Messe-Adresse
+nicht weitergegeben wird. Wer mit Begleit-Link und verknüpftem Konto kommt (3.5), sieht die LAN auch im Kasten.
+
+Regeln, die der Server prüft:
+
+- Ein Event kann nicht zu sich selbst gehören.
+- **Nur eine Ebene:** Ein Unter-Event hat selbst keine Unter-Events, und ein Event mit Unter-Events hängt an keinem anderen.
+- Das Haupt-Event muss es geben und darf nicht **archiviert** sein.
+- Wer das Event bearbeiten darf, setzt auch das Feld – aber nur auf ein Haupt-Event, das die Person selbst sehen darf. Ein Event,
+  das sie nicht sehen darf, gilt dabei als nicht vorhanden.
+- **Messe gelöscht oder archiviert:** Die Unter-Events bleiben bestehen und verlieren nur den Bezug. Sie stehen danach für sich.
+
+Ein Event ohne Unter-Events sieht aus wie vorher. In der App folgt der Kasten in einem eigenen App-Paket.
+
 ---
 
 ## 4. Wenn etwas nicht klappt
@@ -843,6 +890,8 @@ In der App folgt die Strichliste in einem eigenen App-Paket. Die Daten liefert d
 | --- | --- | --- |
 | Das Event ist nicht zu sehen | Es steht noch auf **Entwurf**, oder die **Sichtbarkeit** schließt die Person aus | Status auf **Angekündigt**, Sichtbarkeit prüfen; für Einzelne einen Speziallink geben |
 | „Dieses Event ist nicht öffentlich zugänglich“ | Die Person darf das Event nicht sehen (Community, Mitglieder, intern) | Sichtbarkeit ändern oder Speziallink |
+| Kasten „Dazu gehört“ fehlt auf der Messe-Seite | Die Person darf das Unter-Event nicht sehen, oder es ist ein **Entwurf** bzw. **abgesagt** | Status des Unter-Events prüfen; Nicht-Mitgliedern einen Speziallink des Unter-Events geben (3.15) |
+| „… lassen sich nicht verschachteln“ beim Speichern | Das gewählte Haupt-Event gehört selbst schon zu einem anderen, oder dieses Event hat eigene Unter-Events | Nur eine Ebene: das oberste Event wählen (3.15) |
 | Kein Anmelden-Knopf | Haken Anmeldung aus, Frist noch nicht offen oder schon vorbei, Entwurf, oder es gibt einen externen Anmeldelink | Haken, **Anmeldung öffnet** und **schließt** prüfen |
 | „Die Anmeldung ist aktuell nicht offen“ | Außerhalb der Frist | Fristen im Kasten Anmeldung ändern |
 | Person landet auf der Warteliste | Alle Plätze (mit Begleitpersonen) sind vergeben | **Max. Teilnehmer** erhöhen oder die Person unter **Anmeldungen & Einlass** nachrücken lassen |

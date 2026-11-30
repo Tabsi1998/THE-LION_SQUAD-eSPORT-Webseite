@@ -337,6 +337,7 @@ Jedes Thema hat genau **einen** Ort:
 | Festes Preisgeld wird verrechnet | Zahlung als Verrechnung, Preisgeld als Ausgabe | bezahlt |
 | Echter Nachlass | „Bezahlt (mit Abzug)“ mit Anmerkung | bezahlt mit Abzug, Betrag als erlassen, Grund und Anmerkung nur für die Verwaltung |
 | Geld kam auf eine stornierte Buchung | erstatten oder Gutschrift mit Bezug anlegen und in ein Guthaben umwandeln | Prüffall „Zahlung auf stornierte Buchung“ schließt sich von selbst und kommt nicht wieder; erst weiteres Geld öffnet einen neuen |
+| Stornierte Person ist wieder angemeldet, die Rechnung gibt es schon | nichts gutschreiben, nichts erstatten; einen Gutschrift-Entwurf zur Abmeldung löschen | Prüffall „Wieder angemeldet, Beleg gilt weiter“ schließt sich von selbst, sobald die Rechnung unverändert gilt; eine spätere Gutschrift öffnet ihn wieder |
 | Guthaben bezahlt eine andere Rechnung | Guthaben auf die Rechnung anwenden | bezahlt (bleibt ein Rest stehen und schließt ihr sie mit Abzug: bezahlt mit Abzug) |
 
 Löscht ihr einen Entwurf in Dolibarr, verschwindet er aus den Rechnungen. Der Auftrag fragt dann: **Freigeben** rechnet neu ab,

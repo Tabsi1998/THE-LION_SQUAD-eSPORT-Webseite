@@ -13,6 +13,7 @@ import hashlib
 import json
 import pathlib
 import re
+import time
 from datetime import datetime, timezone
 
 import httpx
@@ -1236,12 +1237,15 @@ class FakeDolibarr:
         if row["remaintopay"] <= 0:
             row.update(statut=2, paye=1)
 
-    def credit(self, invoice_id: int, amount: float, *, validated: bool = True) -> dict:
-        """Eine Gutschrift in Dolibarr mit Bezug auf den Beleg (#321) - angewendet auf den Rest."""
+    def credit(self, invoice_id: int, amount: float, *, validated: bool = True, at: int | None = None) -> dict:
+        """Eine Gutschrift in Dolibarr mit Bezug auf den Beleg (#321) - angewendet auf den Rest. ``at``: wann sie angelegt wurde
+        (Unix-Sekunden wie Dolibarrs ``date_creation``), ohne Angabe jetzt; ``at=0`` liefert kein Datum (#2250)."""
         original = self.core_invoices[invoice_id]
         self.next_id += 1
+        created = int(time.time()) if at is None else int(at)
         row = {"id": self.next_id, "ref": f"AV2609-{self.next_id:04d}" if validated else f"(PROV{self.next_id})", "type": 2, "fk_facture_source": invoice_id,
-               "socid": original["socid"], "statut": 1 if validated else 0, "paye": 0, "total_ttc": -float(amount), "remaintopay": 0, "lines": [], "payments": []}
+               "socid": original["socid"], "statut": 1 if validated else 0, "paye": 0, "total_ttc": -float(amount), "remaintopay": 0, "lines": [], "payments": [],
+               **({"date_creation": created} if created else {})}
         self.core_invoices[row["id"]] = row
         if validated:
             original["credited"] = float(original.get("credited") or 0) + float(amount)

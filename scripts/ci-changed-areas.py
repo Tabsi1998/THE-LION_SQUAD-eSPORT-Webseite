@@ -3,7 +3,7 @@
 
 GitHub-CI und der lokale CI-Spiegel benutzen dieselben Regeln. Im Zweifel läuft
 ein Job lieber einmal zu viel: ein Pfad, den keine Regel kennt, löst alle Jobs aus.
-Der Geheimnis-Scan hängt nicht davon ab, er läuft bei jeder Änderung.
+Geheimnis-Scan und Doku-Links hängen nicht davon ab, sie laufen bei jeder Änderung.
 
 Ausgabe auf stdout im Format von $GITHUB_OUTPUT (backend=true ...),
 eine lesbare Zusammenfassung auf stderr.
@@ -15,12 +15,21 @@ eine lesbare Zusammenfassung auf stderr.
 from __future__ import annotations
 
 import argparse
+import json
 import subprocess
 import sys
 
 # ``prueftor`` (#2556): nur der Job „Prüftor“. Jede Frontend-Änderung startet ihn ohnehin über ``frontend``; der eigene
 # Bereich gilt für Dateien, die nur das Tor liest.
-AREAS = ("backend", "frontend", "mobile", "container", "prueftor")
+# ``frontend_unit`` (#2668): nur „Frontend-Unit-Tests“ und „Frontend-Coverage“, für Dateien anderer Bereiche, die
+# Vitest-Tests lesen (WEB_UNIT_READS) - ohne Browser-Tests, Bau und Tor.
+# ``frontend_build`` (#2668): nur der Job „Frontend“ (Konfiguration, Audit, Lint, Bau) - für Release-PRs von
+# release-please, die nur die Version ändern (release_only, Aufruf mit --release-pr).
+AREAS = ("backend", "frontend", "frontend_unit", "frontend_build", "mobile", "container", "prueftor")
+
+# Was release-please im Release-PR ändert (release-please-config.json: Manifest, CHANGELOG.md und als extra-file
+# die Version in frontend/package.json).
+RELEASE_FILES = {".release-please-manifest.json", "CHANGELOG.md", "frontend/package.json"}
 
 BADGE_ART = "frontend/src/components/achievements/motifs/"
 BADGE_ART_FILES = {"frontend/src/components/achievements/badgeArt.jsx", "frontend/src/components/achievements/materials.js"}
@@ -29,11 +38,53 @@ WEB_FAQ = "frontend/src/hilfe/"
 # Gemeinsamer Auswerter der Paket-Audits (#1055): Website- und App-Job rufen ihn samt Selbsttest auf.
 AUDIT_GATE = {"scripts/dependency-audit-gate.cjs", "scripts/dependency-audit-gate.test.mjs"}
 
-# Markdown, aus dem das Prüftor Werte liest (Ziele und Grenzen, #1660). Seine übrigen Eingaben
-# (motion-rules-allowlist.json, e2e/prueftor-bekannt.json) liegen unter frontend/ und zählen ohnehin zum Frontend.
-# Die Grenzen liest sonst nur ``check:bundle`` (Selbsttest check-bundle-budget.test.mjs) - den lässt das Tor mitlaufen
-# (#2556), deshalb reicht hier der Bereich ``prueftor`` statt des ganzen Frontends.
-PRUEFTOR_MARKDOWN = {"frontend/PERFORMANCE_BUDGETS.md"}
+# Markdown prüft der Job „Doku-Links“ bei jeder Änderung (Linkziele, Größe von CLAUDE.md, #2668). Einen Test-Job
+# braucht Markdown nur, wo Code oder Tests die Datei lesen:
+# - PERFORMANCE_BUDGETS.md: Ziele und Grenzen des Prüftors (#1660). Die Grenzen liest sonst nur ``check:bundle``
+#   (Selbsttest check-bundle-budget.test.mjs) - den lässt das Tor mitlaufen (#2556), deshalb reicht ``prueftor``.
+# - docs/BETRIEB.md: test_deploy_migration_wait_unit.py prüft den Text.
+# - mobile/*.md: Release-Vorprüfung, „Was ist neu“ und Play-Hinweis lesen CHANGELOG.md, RELEASES.md, PLAY_NOTES.md.
+MARKDOWN_READERS = {
+    "frontend/PERFORMANCE_BUDGETS.md": {"prueftor"},
+    "docs/BETRIEB.md": {"backend"},
+}
+
+# Querverweise (#2668): Tests eines Bereichs lesen Dateien eines anderen, damit beide Seiten gleich bleiben. Ändert
+# sich so eine Datei, läuft auch der lesende Bereich. Ein Wächter (test_ci_changed_areas_unit.py) sucht die Pfade in
+# den Tests und meldet neue, die hier fehlen.
+# Backend-Tests (pytest) lesen aus dem Web und der App:
+BACKEND_READS_PREFIXES = (
+    "frontend/public/assets/flags/",  # test_flag_files_unit.py, test_round_countries_unit.py
+    "frontend/public/assets/brand/",  # pdf_service.py und brand_favicon.py laden das Logo daraus
+    "frontend/public/.well-known/",  # test_passkeys_mobile_unit.py
+)
+BACKEND_READS = {
+    "frontend/src/App.jsx", "frontend/src/lib/meinBereich.js", "frontend/src/pages/public/ContactPage.jsx",  # Seiten
+    "frontend/src/components/tls/AchievementIcon.jsx", "frontend/src/lib/tournamentLabels.js",
+    "frontend/src/index.css", "frontend/playwright.config.js",
+    "frontend/Dockerfile", "frontend/.dockerignore", "frontend/csp-connect-origins.sh",  # test_csp_connect_origins
+    "mobile/src/notifications/channels.ts",  # test_push_channels_unit.py
+    ".env.example",  # test_runtime_security_unit.py: jede Web-Push-Einstellung erreicht das Backend
+}
+# Vitest-Tests des Webs lesen aus App und Backend:
+WEB_UNIT_READS = {
+    "mobile/src/theme.ts", "mobile/src/components/ImagePickField.tsx", "mobile/src/components/LionArt.tsx",
+    "mobile/src/lib/teamColors.ts",
+    "backend/models.py", "backend/services/round_labels.py", "backend/services/levels.py",
+    "backend/services/public_phase.py", "backend/services/team_colors.py",
+    # permissions.parity.test.js: Bereiche, Rollen und die Schutz-Abfragen der Shop-Routen wie im Server.
+    "backend/auth.py", "backend/services/permissions.py", "backend/services/league_permissions.py",
+    "backend/routes/shop_admin_routes.py", "backend/routes/shop_design_routes.py",
+    "backend/routes/shop_product_routes.py", "backend/routes/shop_test_draft_routes.py",
+}
+# Jest-Tests und Abgleich-Skripte der App lesen aus Web und Backend (dazu Abzeichen-Kunst, Fälle und FAQ unten):
+APP_READS = {
+    "frontend/src/lib/motion.js", "frontend/src/lib/eventCompanions.js", "frontend/src/lib/meinBereich.js",
+    "frontend/src/styles/system.css",
+    "backend/services/levels.py",  # loewenRang.test.ts
+    "backend/services/push_notifications.py",  # notifications/channels.test.ts
+}
+APP_READS_PREFIXES = ("frontend/e2e/fixtures/",)  # Turnierbäume (ffaGenerated.json, bracketLines.json …)
 
 # Dateien, die keinen Job brauchen. Der Geheimnis-Scan läuft trotzdem.
 NO_JOB = {".gitignore", "LICENSE", ".editorconfig"}
@@ -45,11 +96,8 @@ def areas_for(path: str) -> set[str]:
         return set(AREAS)
     if path in NO_JOB:
         return set()
-    # Markdown, das das Prüftor liest (#1660): Linkprüfung und Tor. Sonst ginge eine höhere Grenze ungeprüft durch.
-    if path in PRUEFTOR_MARKDOWN:
-        return {"backend", "prueftor"}
     if path.endswith(".md"):
-        return {"backend"}  # Linkprüfung der Dokumentation
+        return set(MARKDOWN_READERS.get(path, set())) | ({"mobile"} if path.startswith("mobile/") else set())
 
     hits: set[str] = set()
     compose = name.startswith("docker-compose") and name.endswith((".yml", ".yaml"))
@@ -68,14 +116,26 @@ def areas_for(path: str) -> set[str]:
     # Material, prüft der App-Job, ob die erzeugten Daten der App noch passen.
     if path.startswith(BADGE_ART) or path in BADGE_ART_FILES:
         hits.add("mobile")
-    # Gemeinsame Testfälle von Website und App (*.cases.json in frontend/src/lib, etwa #1132, #1140): beide Jobs lesen
-    # sie, eine Änderung prüft deshalb auch die App.
-    if path.startswith(SHARED_CASES) and path.endswith(".cases.json"):
+    # Gemeinsame Daten und Testfälle in frontend/src/lib (*.cases.json, bracketSections.json, countries.json,
+    # staffRoleRights.json …, etwa #1132, #1140): Web, App und Server lesen sie, eine Änderung prüft alle drei.
+    # *.cases.json an anderer Stelle (seasons/stillness.cases.json) liest die App.
+    if path.startswith(SHARED_CASES) and path.endswith(".json"):
+        hits |= {"backend", "mobile"}
+    if path.startswith("frontend/src/") and path.endswith(".cases.json"):
+        hits.add("mobile")
+    # Querverweise (#2668), siehe oben.
+    if path in BACKEND_READS or path.startswith(BACKEND_READS_PREFIXES) or path.startswith(BADGE_ART) \
+            or path == "frontend/src/components/achievements/badgeArt.jsx":
+        hits.add("backend")
+    if path in WEB_UNIT_READS:
+        hits.add("frontend_unit")
+    if path in APP_READS or path.startswith(APP_READS_PREFIXES):
         hits.add("mobile")
     # Die App bündelt die öffentliche FAQ als Kopie und übernimmt die Sichtbarkeitsregeln aus index.js (#2449):
     # ändert sich das im Web, prüft der App-Job den Abgleich. Danach im Ordner mobile: node scripts/sync-faq.js
+    # Der Server liest dieselben Dateien (test_faq_visibility_flow.py, test_help_topics.py).
     if path.startswith(WEB_FAQ) and (path.endswith(".json") or path == WEB_FAQ + "index.js"):
-        hits.add("mobile")
+        hits |= {"backend", "mobile"}
     if (path.startswith(("backend/", "frontend/")) or compose or env_example
             or name.startswith("Dockerfile") or name == ".dockerignore"
             or path in {"scripts/staging-preflight.py", "scripts/check-web-update.py"}):
@@ -86,6 +146,29 @@ def areas_for(path: str) -> set[str]:
 def git_lines(*args: str) -> list[str]:
     result = subprocess.run(["git", *args], capture_output=True, text=True, check=True)
     return [line.strip() for line in result.stdout.splitlines() if line.strip()]
+
+
+def git_text(revision: str, path: str) -> str:
+    result = subprocess.run(["git", "show", f"{revision}:{path}"], capture_output=True, text=True, encoding="utf-8",
+                            check=True)
+    return result.stdout
+
+
+def release_only(files: list[str], base: str, head: str) -> bool:
+    """Ändert ein Release-PR nur die Version (#2668)? Nur die Dateien von release-please, in frontend/package.json nur
+    das Feld ``version``, und Manifest und package.json nennen dieselbe Version. Sonst ist es kein reiner Release-PR."""
+    if not files or not set(files) <= RELEASE_FILES:
+        return False
+    try:
+        start = git_lines("merge-base", base, head)[0]
+        manifest = json.loads(git_text(head, ".release-please-manifest.json"))
+        package = json.loads(git_text(head, "frontend/package.json"))
+        before = json.loads(git_text(start, "frontend/package.json"))
+    except (subprocess.CalledProcessError, ValueError, IndexError):
+        return False
+    if not isinstance(manifest, dict) or manifest.get(".") != package.get("version"):
+        return False
+    return {k: v for k, v in package.items() if k != "version"} == {k: v for k, v in before.items() if k != "version"}
 
 
 def changed_files(args: argparse.Namespace) -> list[str]:
@@ -103,6 +186,8 @@ def main() -> int:
     parser.add_argument("--head", default="HEAD")
     parser.add_argument("--local", action="store_true")
     parser.add_argument("--all", action="store_true")
+    parser.add_argument("--release-pr", action="store_true",
+                        help="Zweig von release-please: ändert er nur die Version, nur den Bau des Webs prüfen")
     args = parser.parse_args()
 
     if args.all:
@@ -114,7 +199,11 @@ def main() -> int:
             print(f"Änderungen nicht ermittelbar ({error.stderr.strip()}); alle Jobs laufen.", file=sys.stderr)
             needed, files = set(AREAS), []
         else:
-            needed = set().union(*(areas_for(path) for path in files)) if files else set()
+            if args.release_pr and release_only(files, args.base, args.head):
+                print("Release-PR, der nur die Version ändert: nur der Bau des Webs.", file=sys.stderr)
+                needed = {"frontend_build"}
+            else:
+                needed = set().union(*(areas_for(path) for path in files)) if files else set()
 
     for area in AREAS:
         print(f"{area}={'true' if area in needed else 'false'}")

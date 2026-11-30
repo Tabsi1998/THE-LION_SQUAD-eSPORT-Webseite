@@ -419,6 +419,17 @@ def _day(value) -> str:
         return str(value)[:10]
 
 
+def _moment(value) -> str:
+    """Ein Zeitpunkt aus Dolibarr (Unix-Sekunden) als UTC-ISO wie ``now_utc().isoformat()`` - zum Vergleich mit dem Verlauf des
+    Auftrags (#2250). Unlesbar oder leer: leer, dann gibt es kein Datum."""
+    if value in (None, "", 0, "0"):
+        return ""
+    try:
+        return datetime.fromtimestamp(int(value), tz=timezone.utc).isoformat()
+    except (TypeError, ValueError, OverflowError):
+        return ""
+
+
 def payment_state_for(invoice_status: str, total_cents: int | None, remaining_cents: int | None, due_on: str, *, credited_cents: int = 0,
                       today: str | None = None, paid: bool = False) -> str:
     """Der fachliche Zahlungsstand eines Belegs (#321): offen, teilweise bezahlt, bezahlt, bezahlt mit Abzug,
@@ -472,7 +483,8 @@ def _invoice_state(invoice: dict, *, credit_notes: list[dict] | None = None, tod
     invoice_status = {0: "draft", 1: "validated", 2: "paid", 3: "abandoned"}.get(status, str(status))
     total_cents, remaining_cents = _cents(invoice.get("total_ttc")), _cents(remaining)
     notes = [{"id": int(row.get("id") or 0), "ref": row.get("ref") or "", "total_cents": abs(_cents(row.get("total_ttc")) or 0),
-              "status": {0: "draft", 1: "validated", 2: "paid", 3: "abandoned"}.get(int(row.get("statut") or row.get("status") or 0), "draft")}
+              "status": {0: "draft", 1: "validated", 2: "paid", 3: "abandoned"}.get(int(row.get("statut") or row.get("status") or 0), "draft"),
+              **({"at": at} if (at := _moment(row.get("date_validation") or row.get("date_creation"))) else {})}
              for row in credit_notes or []]
     credited = sum(note["total_cents"] for note in notes if note["status"] != "draft")
     due_on = _day(invoice.get("date_lim_reglement"))
@@ -515,7 +527,9 @@ async def _note_close_change(db, order: dict, state: dict) -> None:
                                     "created_at": now_utc().isoformat()})
 
 
-async def _mark_invoiced(db, order: dict, state: dict, *, payments: list[dict] | None = None) -> None:
+async def _mark_invoiced(db, order: dict, state: dict, *, payments: list[dict] | None = None, read_at: str | None = None) -> None:
+    """Den gelesenen Stand an Auftrag und Anmeldung schreiben. ``read_at``: wann das Lesen begann - eine Rückkehr danach (neues
+    ``resync_due_at``, #2250) bleibt vorgemerkt, der nächste Abgleich liest dann noch einmal."""
     now = now_utc().isoformat()
     await _note_close_change(db, order, state)
     fields = {key: value for key, value in state.items() if key != "remote_socid"}
@@ -526,6 +540,7 @@ async def _mark_invoiced(db, order: dict, state: dict, *, payments: list[dict] |
     }, "$unset": {"sync_error": "", "sync_error_at": ""},
         # Zahlungen neu gelesen: eine schon vorbereitete Erstattung rechnet neu (#1034, ``billing_orders.add_refund``).
         "$inc": {"money_rev": 1}})
+    await db.billing_orders.update_one({"id": order["id"], "resync_due_at": {"$lte": read_at or now}}, {"$unset": {"resync_due_at": ""}})
     collection = {"event": db.event_registrations, "tournament": db.tournament_registrations}.get(order.get("kind"))
     if collection is not None:
         await collection.update_one(own_registration(order), {"$set": invoice_fields(state)})
@@ -603,6 +618,8 @@ def _due_query(full: bool) -> dict:
         {"payment_state": {"$nin": list(SETTLED_STATES)}},
         {"synced_at": {"$lt": stale}},
         {"synced_at": {"$exists": False}},
+        # Nach einer Rückkehr gleich neu lesen (#2250), auch einen bezahlten Beleg: Der Prüffall dazu wartet auf Dolibarr.
+        {"resync_due_at": {"$exists": True}},
     ]}
 
 
@@ -631,9 +648,12 @@ async def _review_cases(db, order: dict, state: dict, payments: list[dict] | Non
     else:
         await billing_cases.auto_resolve(db, order["id"], "overpaid", "Die Überzahlung ist in Dolibarr ausgeglichen.")
     # Der Stand der Buchung frisch gelesen: Kommt die Person während des Abgleichs zurück (#2184), ist eine Zahlung keine auf eine stornierte Buchung.
-    booking = await db.billing_orders.find_one({"id": order["id"]}, {"_id": 0, "booking_state": 1, "paid_cents_at_cancel": 1}) or {}
-    if booking.get("booking_state") == "cancelled":
-        paid_now = paid_cents({**order, **{k: v for k, v in state.items() if k != "remote_socid"}}, payments)
+    booking = await db.billing_orders.find_one({"id": order["id"]}, {"_id": 0, "booking_state": 1, "paid_cents_at_cancel": 1, "booking_events": 1,
+                                                                      "credit_note_id": 1, "credit_note_ref": 1, "credit_note_source": 1}) or {}
+    paid_now = paid_cents({**order, **{k: v for k, v in state.items() if k != "remote_socid"}}, payments)
+    if booking.get("booking_state") != "cancelled":
+        opened += await _review_rebooked(db, order, state, booking, paid_now)
+    else:
         at_cancel = int(booking.get("paid_cents_at_cancel") or 0)
         # Ausgeglichen (#2664): Gutschriften im Status bezahlt - in ein Guthaben umgewandelt oder erstattet - decken das Geld nach dem Storno.
         # Ein Entwurf oder eine nur freigegebene Gutschrift gleicht nichts aus.
@@ -655,11 +675,77 @@ async def _review_cases(db, order: dict, state: dict, payments: list[dict] | Non
     return opened
 
 
+def _same_price(detail: dict, total: int) -> bool:
+    """Nennt der Fall der Rückkehr denselben Preis wie der Beleg? Ein wieder geöffneter Fall (nach einer Gutschrift) nennt keinen."""
+    return int(detail.get("new_total_cents", total)) == int(detail.get("invoiced_cents", total))
+
+
+def _credited_after(notes: list[dict], restored_at: str, *, undated_counts: bool) -> bool:
+    """Gibt es eine Gutschrift (kein Entwurf) von nach der Rückkehr (#2250)? Mit Datum zählt es; ohne Datum nur, wenn es schon einen
+    Fall der Rückkehr gibt - so öffnet eine ältere Gutschrift an Altdaten keinen neuen. Dolibarr kennt nur ganze Sekunden: Eine
+    Gutschrift aus derselben Sekunde wie die Rückkehr zählt nicht als danach."""
+    try:
+        back = datetime.fromisoformat(restored_at).replace(microsecond=0)
+    except ValueError:
+        return False
+    return any(note["status"] != "draft" and (datetime.fromisoformat(note["at"]) > back if note.get("at") else undated_counts) for note in notes)
+
+
+async def _review_rebooked(db, order: dict, state: dict, booking: dict, paid_now: int) -> int:
+    """Wieder angemeldet, obwohl der Beleg existiert (#2250): Was Dolibarr sagt, entscheidet über den Fall „Wieder angemeldet, Beleg
+    gilt weiter“. Nichts wird nach Dolibarr geschrieben.
+
+    - Der Gutschrift-Entwurf der Website ist in Dolibarr gelöscht: „Gutschrift-Entwurf trotz Rückkehr“ ist erledigt.
+    - Der Beleg gilt unverändert (keine Gutschrift, auch kein Entwurf, Betrag wie eingefroren, nicht aufgegeben): Die Person ist wieder
+      dabei, es gibt nichts gutzuschreiben und nichts zu erstatten - „Storniert, Beleg existiert“ und „Zahlung auf stornierte Buchung“
+      sind erledigt, auch bei anderem Preis. Ist der Preis derselbe, auch der Fall der Rückkehr; sonst entscheidet die Finanzverwaltung.
+    - Nach der Rückkehr wurde gutgeschrieben: Buchung und Beleg laufen auseinander, der Fall öffnet sich wieder. Erledigt ist
+      erledigt (#2664): Für Gutschriften, die ein erledigter Fall schon kannte (``detail.credited_cents``), kommt kein neuer."""
+    from services import billing_cases
+    from services.billing_cases import REBOOKED_CASE
+
+    events = booking.get("booking_events") or []
+    if not events or events[-1].get("state") != "restored":
+        return 0
+    notes = state.get("credit_notes") or []
+    if booking.get("credit_note_id") and booking.get("credit_note_source") == "website" \
+            and not any(int(note.get("id") or 0) == int(booking["credit_note_id"]) for note in notes):
+        draft = " ".join(filter(None, ["Der Gutschrift-Entwurf", booking.get("credit_note_ref")]))
+        await billing_cases.auto_resolve(db, order["id"], "credit_after_return", f"{draft} ist in Dolibarr gelöscht.")
+    total = int(order.get("total_cents") or 0)
+    credited = sum(note["total_cents"] for note in notes if note["status"] != "draft")
+    ref = state.get("invoice_ref") or order.get("invoice_ref") or ""
+    unchanged = not credited and not notes and state.get("invoice_status") != "abandoned" and state.get("remote_total_cents") in (None, total)
+    # Frisch gelesen, direkt vor dem Schließen: Ist die Buchung inzwischen wieder storniert, gelten die Storno-Fälle wieder.
+    if unchanged and await db.billing_orders.find_one({"id": order["id"], "booking_state": {"$ne": "cancelled"}}, {"_id": 0, "id": 1}):
+        await billing_cases.auto_resolve(db, order["id"], "cancelled_after_invoice",
+                                         f"Die Person ist wieder angemeldet, der Beleg {ref} gilt in Dolibarr unverändert weiter – keine Gutschrift.")
+        await billing_cases.auto_resolve(db, order["id"], "paid_after_cancel", "Person wieder angemeldet – die Zahlung gilt für den Beleg.",
+                                         detail={"paid_cents": paid_now})
+    case = await db.billing_cases.find_one({"order_id": order["id"], "kind": REBOOKED_CASE, "status": "open"}, {"_id": 0, "detail": 1})
+    if case:
+        detail = case.get("detail") or {}
+        if unchanged and _same_price(detail, total):
+            await billing_cases.auto_resolve(db, order["id"], REBOOKED_CASE, f"Der Beleg {ref} gilt in Dolibarr unverändert weiter – keine Gutschrift.",
+                                             detail={"credited_cents": 0})
+        elif credited != int(detail.get("credited_cents") or 0):
+            # Der offene Fall trägt, was er zuletzt gesehen hat - von Hand erledigt, gilt das als erledigt.
+            await billing_cases.open_case(db, order, REBOOKED_CASE, {"credited_cents": credited})
+        return 0
+    known = await db.billing_cases.find_one({"order_id": order["id"], "kind": REBOOKED_CASE}, {"_id": 0, "id": 1}) is not None
+    if _credited_after(notes, str(events[-1].get("at") or ""), undated_counts=known) \
+            and credited > await billing_cases.settled_paid_cents(db, order["id"], REBOOKED_CASE, "credited_cents"):
+        # Der Betrag steht in ``credited_cents`` (die Finanzseite zeigt ihn) - im Grund veraltete er mit der nächsten Gutschrift.
+        await billing_cases.open_case(db, order, REBOOKED_CASE, {"reason": "Nach der Rückkehr in Dolibarr gutgeschrieben", "credited_cents": credited, "invoice_ref": ref})
+        return 1
+    return 0
+
+
 # Was am Auftrag zum Beleg gehört: Ist der Entwurf in Dolibarr gelöscht, gibt es das alles nicht mehr (#2226).
 INVOICE_FIELDS = ("invoice_id", "invoice_ref", "invoice_status", "invoice_type", "paid", "paid_at", "remaining", "total", "remote_total_cents", "remaining_cents",
                   "due_on", "credit_notes", "payment_state", "payments", "close_code", "close_note", "invoiced_at", "synced_at",
                   "sync_error", "sync_error_text", "sync_error_at", "pdf_built_at", "pdf_source", "pdf_missing", "pdf_error", "pdf_error_text", "pdf_error_at", "pdf_attempts",
-                  "invoice_notice_due_at", "credit_note_due_at", "credit_note_claim_at", "credit_note_returned_at")
+                  "invoice_notice_due_at", "credit_note_due_at", "credit_note_claim_at", "credit_note_returned_at", "resync_due_at")
 # Prüffälle, die am Beleg hängen - mit dem gelöschten Entwurf sind sie gegenstandslos. „Buchung nach dem Beleg geändert“ bleibt:
 # Der eingefrorene Preis passt dann nicht mehr, das entscheidet die Finanzverwaltung.
 DRAFT_CASES = ("invoice_gone", "amount_mismatch", "recipient_mismatch", "cancelled_after_invoice")
@@ -686,7 +772,12 @@ async def _remove_draft(db, order: dict) -> bool:
     cancelled = fresh.get("booking_state") == "cancelled"
     ref = str(order.get("invoice_ref") or order.get("invoice_id"))
     note = "" if cancelled else f"Entwurf {ref} wurde in Dolibarr gelöscht. Soll neu abgerechnet werden: „Freigeben“. Sonst: „Keine neue Rechnung“."
-    if fresh.get("booking_changed_at") and not cancelled:
+    # Wieder angemeldet zum selben Preis (#2250): Mit dem Entwurf ist auch dieser Fall gegenstandslos. Nennt er einen anderen Preis
+    # oder hat sich die Buchung sonst geändert, bleibt er offen - dann „Preis prüfen“.
+    rebooked = await db.billing_cases.find_one({"order_id": order["id"], "kind": billing_cases.REBOOKED_CASE, "status": "open"}, {"_id": 0, "detail": 1})
+    rebooked_settles = bool(rebooked) and _same_price(rebooked.get("detail") or {}, int(order.get("total_cents") or 0))
+    changed = await db.billing_cases.find_one({"order_id": order["id"], "kind": "changed_after_invoice", "status": "open"}, {"_id": 0, "id": 1})
+    if fresh.get("booking_changed_at") and not cancelled and (changed or not rebooked_settles):
         note += " Die Buchung wurde nach dem Beleg geändert – Preis prüfen."
     done = await db.billing_orders.update_one(
         {"id": order["id"], "status": "invoiced", "invoice_id": order["invoice_id"], "booking_state": "cancelled" if cancelled else {"$ne": "cancelled"}},
@@ -700,7 +791,7 @@ async def _remove_draft(db, order: dict) -> bool:
         # Nur die Anmeldung, die genau diesen Beleg trägt (#2184) - eine Neuanmeldung dazwischen hat ihren eigenen Auftrag.
         await collection.update_one({**own_registration(order), "invoice_id": order["invoice_id"]}, {"$set": {"billing_status": "cancelled" if cancelled else "pending"},
                                                                        "$unset": {"invoice_id": "", "invoice_ref": "", "invoice_status": "", "payment_state": ""}})
-    for kind in DRAFT_CASES:
+    for kind in DRAFT_CASES + ((billing_cases.REBOOKED_CASE,) if rebooked_settles and not cancelled else ()):
         await billing_cases.auto_resolve(db, order["id"], kind, f"Der Entwurf {ref} ist in Dolibarr gelöscht.")
     await db.audit_logs.insert_one({"id": new_id(), "action": "billing.invoice.removed", "target_id": order["id"], "actor_id": None,
                                     "data": {"registration_id": order.get("registration_id"), "invoice_id": order["invoice_id"], "invoice_ref": ref}, "created_at": now})
@@ -717,8 +808,11 @@ async def sync_one(db, settings: dict, client: DolibarrClient, order: dict, coun
     counts = counts if counts is not None else {"looked": 0, "changed": 0, "paid": 0, "cases": 0, "errors": 0}
     counts["looked"] += 1
     now = now_utc().isoformat()
+    # Welcher Schritt scheitert: Nur „nicht gefunden“ beim Beleg selbst heißt, er ist weg - bei den Gutschriften ist es ein Lesefehler.
+    step = "invoice"
     try:
         invoice = await client.invoice(int(order["invoice_id"]))
+        step = "credit_notes"
         notes = await client.credit_notes_of(int(order["invoice_id"]))
         try:
             payments: list[dict] | None = [payment_view(row) for row in await client.invoice_payments(int(order["invoice_id"]))]
@@ -728,7 +822,7 @@ async def sync_one(db, settings: dict, client: DolibarrClient, order: dict, coun
             payments = None   # Zahlungen darf der Website-Benutzer nicht lesen: dann gilt Summe minus Rest.
     except DolibarrError as exc:
         try:
-            if await _draft_is_gone(client, order, exc):
+            if step == "invoice" and await _draft_is_gone(client, order, exc):
                 if await _remove_draft(db, order):
                     counts["removed"] = counts.get("removed", 0) + 1
                     counts["changed"] += 1
@@ -737,7 +831,7 @@ async def sync_one(db, settings: dict, client: DolibarrClient, order: dict, coun
             exc = second
         counts["errors"] += 1
         await db.billing_orders.update_one({"id": order["id"]}, {"$set": {"sync_error": exc.kind, "sync_error_text": exc.text, "sync_error_at": now}})
-        if exc.kind == "not_found":
+        if exc.kind == "not_found" and step == "invoice":
             counts["cases"] += 1
             await billing_cases.open_case(db, order, "invoice_gone", {"invoice_ref": order.get("invoice_ref") or "", "invoice_id": order.get("invoice_id")})
         else:
@@ -749,7 +843,7 @@ async def sync_one(db, settings: dict, client: DolibarrClient, order: dict, coun
     changed = any(state.get(key) != order.get(key) for key in ("invoice_status", "paid", "invoice_ref", "payment_state", "remaining_cents", "remote_total_cents")) \
         or any(key in state and state[key] != (order.get(key) or "") for key in ("close_code", "close_note")) \
         or (payments is not None and payments != (order.get("payments") or [])) or state["credit_notes"] != (order.get("credit_notes") or [])
-    await _mark_invoiced(db, order, state, payments=payments)
+    await _mark_invoiced(db, order, state, payments=payments, read_at=now)
     # Fehlende PDFs nachbauen (#840) - auch für Belege, die jemand in Dolibarr von Hand freigegeben hat.
     if await ensure_pdf(db, settings, client, order, invoice) == "built":
         counts["pdfs"] = counts.get("pdfs", 0) + 1
