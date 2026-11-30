@@ -11,10 +11,11 @@ import { SkeletonLines } from "@/components/tls/Skeleton";
 // Rechtstexte kommen fertig als Abschnitte vom Backend (#545, eine Quelle für Website und Crawler-Vorschau):
 // Datenschutz aus den Schaltern, die wirklich an sind, Impressum aus den öffentlichen Vereinsdaten. Hier wird
 // nur noch gerendert: Absätze mit **fett** und [Text](Adresse), Listen, Begriff/Wert-Zeilen und freie Vereinstexte.
+// Gesetzt wird im selben Lesetext wie News und Event-Texte (#1308, .prose-cms): Einleitung als Vorspann, 70 Zeichen
+// Spalte, Abschnittstitel in Outfit, Listen mit cyanem Strich, Links mit leisem Unterstrich.
 
 const INLINE_RE = /(\*\*[^*]+\*\*|\[[^\]]+\]\((?:\/|mailto:|https?:\/\/)[^)\s]+\))/g;
 const LINK_RE = /^\[([^\]]+)\]\(([^)]+)\)$/;
-const LINK_CLASS = "text-[#29B6E8] hover:underline";
 
 const PAGE_META = {
   privacy: { title: "Datenschutzerklärung", intro: "Informationen zur Verarbeitung personenbezogener Daten auf dieser Vereinsplattform." },
@@ -36,9 +37,9 @@ export function Inline({ text }) {
     const match = piece.match(LINK_RE);
     if (match) {
       const [, label, href] = match;
-      if (href.startsWith("/")) return <Link key={index} to={href} className={LINK_CLASS}>{label}</Link>;
-      if (href.startsWith("mailto:")) return <a key={index} href={href} className={LINK_CLASS}>{label}</a>;
-      return <a key={index} href={href} target="_blank" rel="noreferrer" className={LINK_CLASS}>{label}</a>;
+      if (href.startsWith("/")) return <Link key={index} to={href}>{label}</Link>;
+      if (href.startsWith("mailto:")) return <a key={index} href={href}>{label}</a>;
+      return <a key={index} href={href} target="_blank" rel="noreferrer">{label}</a>;
     }
     return piece;
   });
@@ -54,9 +55,9 @@ function LegalArticle({ title, intro, updatedAt, children }) {
         <Breadcrumbs items={[{ label: title }]} />
         <p className="mt-4 tls-type-label text-[#29B6E8]">Rechtliches</p>
         <h1 className="tls-type-title mt-2">{title}</h1>
-        <p className="mt-3 text-white/60 max-w-2xl">{intro}</p>
+        <p className="mt-3 tls-lead" data-testid="legal-intro">{intro}</p>
         {formattedUpdatedAt && <p className="mt-2 tls-type-small text-quiet">Stand: {formattedUpdatedAt}</p>}
-        <div className="mt-10 space-y-8 tls-type-body leading-relaxed text-white/75">{children}</div>
+        <div className="mt-10 prose-cms" data-testid="legal-body">{children}</div>
       </article>
     </PublicLayout>
   );
@@ -65,8 +66,8 @@ function LegalArticle({ title, intro, updatedAt, children }) {
 function Section({ title, children, id }) {
   return (
     <section className="border-t border-white/10 pt-6" id={id}>
-      <h2 className="tls-type-section text-white">{title}</h2>
-      <div className="mt-3 space-y-3">{children}</div>
+      <h2>{title}</h2>
+      {children}
     </section>
   );
 }
@@ -74,10 +75,10 @@ function Section({ title, children, id }) {
 function InfoList({ rows }) {
   if (!rows?.length) return null;
   return (
-    <dl className="grid sm:grid-cols-[210px_1fr] gap-x-5 gap-y-2">
+    <dl className="mb-4 grid sm:grid-cols-[210px_1fr] gap-x-5 gap-y-2">
       {rows.map(([label, value]) => (
         <div key={label} className="contents">
-          <dt className="text-white/45">{label}</dt>
+          <dt className="text-quiet">{label}</dt>
           <dd className="text-white break-words">
             {Array.isArray(value) ? value.map((line) => <div key={line}><Inline text={line} /></div>) : <Inline text={value} />}
           </dd>
@@ -90,7 +91,7 @@ function InfoList({ rows }) {
 function LegalDataNotice({ ready }) {
   if (ready !== false) return null;
   return (
-    <div data-testid="legal-data-incomplete" className="rounded-sm border border-warn/30 bg-warn/10 p-4 text-white/85">
+    <div data-testid="legal-data-incomplete" className="mb-8 rounded-sm border border-warn/30 bg-warn/10 p-4 text-white/85">
       Die rechtlichen Kontaktdaten sind derzeit nicht vollständig verfügbar. Bitte nutze bei Fragen das Kontaktformular.
     </div>
   );
@@ -100,14 +101,14 @@ function Block({ block }) {
   if (block.type === "p") return <p data-testid={block.testid}><Inline text={block.text} /></p>;
   if (block.type === "list") {
     return (
-      <ul className="list-disc pl-5 space-y-1" data-testid={block.testid}>
+      <ul data-testid={block.testid}>
         {block.items.map((item) => <li key={item}><Inline text={item} /></li>)}
       </ul>
     );
   }
   if (block.type === "info") return <InfoList rows={block.rows} />;
   if (block.type === "text") {
-    return <div className="rounded-sm border border-white/10 bg-[#121212] p-4 whitespace-pre-line text-white/80">{block.text}</div>;
+    return <div className="mb-4 rounded-sm border border-white/10 bg-[#121212] p-4 whitespace-pre-line text-white/80">{block.text}</div>;
   }
   return null;
 }

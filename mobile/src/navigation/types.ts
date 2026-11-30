@@ -50,7 +50,8 @@ export type TabRootParamList = {
 
 /** Detail-Screens, die in jedem Tab-Stapel liegen (#1144). */
 export type DetailParamList = {
-  TournamentDetail: { id: string };
+  // `tab` (#1180): „Turnierbaum“ aus dem Sieger-Moment öffnet gleich den Baum; `tabAt` macht einen zweiten Wunsch neu.
+  TournamentDetail: { id: string; tab?: "bracket"; tabAt?: number };
   // returnTournament (#1184): vom Turnier mit Event-Pflicht (#875) gekommen - nach der Anmeldung geht es dorthin zurück.
   // `access`: der Zugang aus einem persönlichen Link (#2615) - nur im Speicher, nie abgelegt.
   EventDetail: { id: string; returnTournament?: string; access?: string };

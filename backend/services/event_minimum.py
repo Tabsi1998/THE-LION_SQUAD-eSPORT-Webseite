@@ -206,6 +206,10 @@ async def shortfall_sweep(db, now=None) -> dict:
                 continue
             start = parse_dt(event.get("start_date"))
             if start is not None and moment >= start:
+                # Nicht still (Review #2636): Lag die Frist nicht vor dem Beginn (etwa weil der Beginn nachträglich vorrückte), sagt
+                # es das Protokoll - der Hinweis an die Leitung käme jetzt zu spät.
+                if parse_dt(minimum["deadline"]) > start - DEADLINE_GAP:
+                    logger.warning("[events] Mindestzahl %s: Frist lag nach dem Beginn - kein Hinweis mehr", log_safe(event.get("id")))
                 continue
             if (event.get(NOTICE_FIELD) or {}).get("deadline") == minimum["deadline"]:
                 continue  # schon gemeldet

@@ -21,6 +21,7 @@ import {
   SeasonRulesCard,
 } from "@/components/tls/league/public/SeasonParts";
 import { renderMarkdownLite } from "@/lib/markdownLite";
+import { stripHeadingEmoji } from "@/lib/headingEmoji";
 import { formatWhen } from "@/lib/datetime";
 import { dayNoon } from "@/lib/vienna";
 import { mapOrder } from "@/lib/leagueSeasonPage";
@@ -56,7 +57,8 @@ function Divisions({ data, hash, order }) {
 function Overview({ data }) {
   const { hash } = useLocation();
   const { league, season } = data;
-  const rules = useMemo(() => (season?.rules_text ? renderMarkdownLite(season.rules_text) : ""), [season?.rules_text]);
+  // Lesetext (#1308): ein Emoji am Anfang eines Zwischentitels fällt beim Anzeigen weg.
+  const rules = useMemo(() => (season?.rules_text ? renderMarkdownLite(stripHeadingEmoji(season.rules_text)) : ""), [season?.rules_text]);
   const order = useMemo(() => mapOrder(season, league?.game, data.map_pool), [season, league, data.map_pool]);
   const divisions = data.divisions || [];
   // Läuft eine Staffel, sind die Tabellen das Wichtigste - sie rücken nach oben.

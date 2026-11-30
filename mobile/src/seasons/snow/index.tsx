@@ -1,4 +1,5 @@
 import * as Haptics from "expo-haptics";
+import { vibrateImpact, vibrateSelection } from "../../lib/vibration";
 import * as SecureStore from "expo-secure-store";
 import React, { useEffect, useRef, useState } from "react";
 import { Animated, Easing, Pressable, StyleSheet, useWindowDimensions } from "react-native";
@@ -139,7 +140,8 @@ export function SnowflakeWidget({ season }: { season: ActiveSeason; screen: stri
     // Gefangen zählt als Saison-Fundstück (#678) - der Server deckelt je Tag.
     void recordSignal(SNOW_SIGNAL, { onceIf: false });
     // Dezent: ein kurzes Tippen beim Bruch, beim Schmelzen nur ein Hauch.
-    void Promise.resolve(kind === "melt" ? Haptics.selectionAsync() : Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light)).catch(() => {});
+    if (kind === "melt") vibrateSelection();
+    else vibrateImpact(Haptics.ImpactFeedbackStyle.Light);
     if (!calm) {
       setStyle(kind);
       burst.setValue(0);

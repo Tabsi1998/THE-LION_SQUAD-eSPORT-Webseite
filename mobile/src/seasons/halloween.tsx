@@ -1,4 +1,5 @@
 import * as Haptics from "expo-haptics";
+import { vibrateImpact } from "../lib/vibration";
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Animated, AppState, Easing, Pressable, StyleSheet, View, useWindowDimensions } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
@@ -659,7 +660,7 @@ function HangingBat({ spec, width, height, reduced, onScared }: { spec: ScreenLa
     );
   }
   const scare = () => {
-    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(() => {});
+    vibrateImpact(Haptics.ImpactFeedbackStyle.Light);
     const token = requestMotion("bat_scare", { force: true });
     if (token) setTimeout(() => releaseMotion(token), 3600);
     void recordSignal(SCARED_SIGNAL, { onceIf: false });
@@ -684,7 +685,7 @@ function Graveyard({ graves, width, bottom, reduced }: { graves: ScreenLayout["g
     const now = Date.now();
     if (reduced || now - (lastRef.current[index] || 0) < GHOST_COOLDOWN_MS) return;
     lastRef.current[index] = now;
-    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(() => {});
+    vibrateImpact(Haptics.ImpactFeedbackStyle.Light);
     const token = requestMotion("ghost", { force: true });
     if (token) setTimeout(() => releaseMotion(token), 6500);
     void recordSignal(FREED_SIGNAL, { onceIf: false });
@@ -1011,7 +1012,7 @@ export function HalloweenWidget({ season, screen }: { season: ActiveSeason; scre
   const greeting = season.texts?.greeting || "Happy Halloween";
   const onPress = () => {
     showToast(greeting);
-    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(() => {});
+    vibrateImpact(Haptics.ImpactFeedbackStyle.Light);
     if (season.effective !== "subtle") {
       wobble.setValue(0);
       Animated.sequence([

@@ -1,6 +1,7 @@
 import React, { useCallback, useEffect, useMemo, useSyncExternalStore } from "react";
 import { useAuth } from "../../auth/AuthContext";
 import { useReduceMotion } from "../../components/FadeIn";
+import { PlacementMoment } from "../../components/PlacementMoment";
 import { Ceremony } from "./Ceremony";
 import { type CeremonyQueue, ceremonyQueue } from "./queue";
 import { planCeremony } from "./select";
@@ -25,8 +26,10 @@ export function CeremonyHost({ queue = ceremonyQueue }: { queue?: CeremonyQueue 
       .then((patch) => { if (alive) queue.refine(id, patch || {}); }, () => { if (alive) queue.refine(id, {}); });
     return () => { alive = false; };
   }, [current, pendingCheck, queue]);
-  const plan = useMemo(() => (current && !pendingCheck ? planCeremony(current) : null), [current, pendingCheck]);
+  const plan = useMemo(() => (current && !pendingCheck && !current.placement ? planCeremony(current) : null), [current, pendingCheck]);
   const close = useCallback(() => { queue.advance(); }, [queue]);
+  // Sieger-Moment (#1180): ein Turnier-Platz hat seine eigene, ruhigere Karte - in derselben Warteschlange.
+  if (current?.placement) return <PlacementMoment key={current.id} placement={current.placement} onClose={close} reduced={reduced} />;
   if (!plan) return null;
   return <Ceremony key={plan.id} plan={plan} onClose={close} reduced={reduced} user={user as { ceremony_sound?: boolean | null; ceremony_volume?: number | null; avatar_url?: string | null } | null} />;
 }

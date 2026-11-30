@@ -3,6 +3,7 @@ import { Calendar, Flag, Trophy } from "lucide-react";
 import { resolveMediaUrl } from "@/lib/api";
 import { PhaseBadge } from "@/components/tls/PhaseBadge";
 import { renderMarkdownLite } from "@/lib/markdownLite";
+import { stripHeadingEmoji } from "@/lib/headingEmoji";
 import { formatWhen } from "@/lib/datetime";
 
 const EMBED_RE = /\[\[\s*(event|events|turnier|turniere|tournament|tournaments|fastlap|fast-lap|f1)\s*:\s*([^\]\s]+)\s*\]\]/gi;
@@ -48,9 +49,11 @@ function embedMeta(kind, item) {
   return { icon: Flag, accent: "text-[#29B6E8]", border: "hover:border-[#29B6E8]/60", to: `/fastlap/${item.slug || item.id}`, title: item.title, label: "Fast Lap" };
 }
 
+// Lesetext (#1308): Ein Emoji am Anfang eines Zwischentitels fällt beim Anzeigen weg (lib/headingEmoji.js) - überall,
+// wo RichContent steht (News, Event-Programm, Profile). Lesebreite und Stil kommen von .prose-cms (index.css).
 function TextChunk({ text, validProfileUsernames }) {
   if (!text) return null;
-  return <div className="prose-cms max-w-none" dangerouslySetInnerHTML={{ __html: renderMarkdownLite(text, { validProfileUsernames }) }} />;
+  return <div className="prose-cms" dangerouslySetInnerHTML={{ __html: renderMarkdownLite(stripHeadingEmoji(text), { validProfileUsernames }) }} />;
 }
 
 function EmbedCard({ embed }) {

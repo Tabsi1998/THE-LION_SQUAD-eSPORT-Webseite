@@ -782,8 +782,24 @@ class BillingConfig(BaseModel):
     included_in_event: bool = False
 
 
+class EventSitePlan(BaseModel):
+    """Ein Plan eines Standorts (#2636, Plan A/B/C): Ort, Adresse und Hinweis, optional eigene Zeiten. Der Zustand
+    (abgesagt, festgelegt) kommt nie über die Maske - geprüft in services/event_sites."""
+    key: Optional[str] = Field(default=None, max_length=40)
+    name: Optional[str] = Field(default=None, max_length=120)
+    address: Optional[str] = Field(default=None, max_length=120)
+    postal_code: Optional[str] = Field(default=None, max_length=20)
+    city: Optional[str] = Field(default=None, max_length=120)
+    country: Optional[str] = Field(default=None, max_length=120)
+    note: Optional[str] = Field(default=None, max_length=300)
+    start_date: Optional[datetime] = None
+    end_date: Optional[datetime] = None
+    door_time: Optional[datetime] = None
+
+
 class EventLocation(BaseModel):
-    """Ein Standort eines Events (#203): Name optional, Adresse, eigene Zeiten, Platzzahl als Hinweis."""
+    """Ein Standort eines Events (#203): Name optional, Adresse, eigene Zeiten, Platzzahl als Hinweis. Fix oder mit
+    Plänen A, B, C (#2636)."""
     key: Optional[str] = Field(default=None, max_length=40)
     name: Optional[str] = Field(default=None, max_length=120)
     address: Optional[str] = Field(default=None, max_length=120)
@@ -795,6 +811,8 @@ class EventLocation(BaseModel):
     door_time: Optional[datetime] = None
     max_participants: Optional[int] = Field(default=None, ge=0)
     note: Optional[str] = Field(default=None, max_length=500)
+    # Pläne A/B/C (#2636); leer = fixer Standort. Zwei bis fünf - die Grenze prüft services/event_sites mit eigenem Satz.
+    plans: Optional[List[EventSitePlan]] = Field(default=None, max_length=20)
 
 
 class EventPlacePlan(BaseModel):
@@ -984,6 +1002,8 @@ class EventRegistrationCreate(BaseModel):
     selected_positions: List[str] = []
     # Begleitpersonen mit Namen (#2615): ohne Liste bleibt es bei der Zahl; mit Liste ist die Zahl ihre Länge.
     companions: Optional[List[EventCompanionIn]] = Field(default=None, max_length=20)
+    # „Komme nur zu …“ (#2636): die abgewählten Standorte; leer = überall dabei. Begleitpersonen folgen der Auswahl.
+    skipped_locations: Optional[List[str]] = Field(default=None, max_length=12)
 
 
 class EventPlayAlongCreate(BaseModel):
@@ -1003,6 +1023,8 @@ class EventRegistrationSelfUpdate(BaseModel):
     note: Optional[str] = Field(default=None, max_length=500)
     # Begleitpersonen mit Namen (#2615): die ganze Liste - fehlt eine, ist sie entfernt.
     companions: Optional[List[EventCompanionIn]] = Field(default=None, max_length=20)
+    # „Komme nur zu …“ (#2636): die ganze Auswahl der abgewählten Standorte; leere Liste = wieder überall dabei.
+    skipped_locations: Optional[List[str]] = Field(default=None, max_length=12)
 
 
 class EventCompanionLinkCreate(BaseModel):

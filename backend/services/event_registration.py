@@ -7,7 +7,7 @@ from __future__ import annotations
 from pymongo.errors import DuplicateKeyError
 
 from models import new_id, now_utc
-from services import billing_orders, event_companions, pricing
+from services import billing_orders, event_companions, event_sites, pricing
 from services.access_links import AccessLinkUsedUp, claim_access_link_use, release_access_link_use
 from services.event_notifications import notify_registration_status
 from services.permissions import is_confirmed_tournament_lead
@@ -165,14 +165,15 @@ def seat_resource(event_id: str) -> str:
 
 async def register(db, event: dict, me: dict, *, companion_count: int | None = 0, note: str | None = None,
                    selected_positions: list[str] | None = None, register_access: dict | None = None, via: str = "web",
-                   companions: list[dict] | None = None) -> dict:
+                   companions: list[dict] | None = None, skipped_locations: list[str] | None = None) -> dict:
     """Anmelden unter der Platzsperre - jeder Weg (Website, App, Discord, Zugangslink) kommt hier durch (#1037). Der
-    Bescheid an die Person (#2127) geht erst danach hinaus, damit die Sperre nicht auf Mail und Push wartet."""
+    Bescheid an die Person (#2127) geht erst danach hinaus, damit die Sperre nicht auf Mail und Push wartet.
+    ``skipped_locations`` (#2636): „komme nur zu …“ - die abgewählten Standorte; ohne Angabe alle."""
     try:
         async with mutation_lock(db, seat_resource(event["id"]), wait_seconds=SEAT_WAIT_SECONDS):
             doc = await _register(db, event, me, companion_count=companion_count, note=note,
                                   selected_positions=selected_positions, register_access=register_access, via=via,
-                                  companions=companions)
+                                  companions=companions, skipped_locations=skipped_locations)
     except MutationLockBusy:
         raise SeatsBusy()
     await notify_registration_status(db, event, doc, doc.get("status"), actor_id=me["id"])
@@ -181,8 +182,12 @@ async def register(db, event: dict, me: dict, *, companion_count: int | None = 0
 
 async def _register(db, event: dict, me: dict, *, companion_count: int | None, note: str | None,
                     selected_positions: list[str] | None, register_access: dict | None, via: str,
-                    companions: list[dict] | None = None) -> dict:
+                    companions: list[dict] | None = None, skipped_locations: list[str] | None = None) -> dict:
     """Anmelden - Platz oder Warteliste, Preis eingefroren und Auftrag angelegt, Audit mit dem Weg (``via``)."""
+    try:
+        skipped = event_sites.clean_skipped(event, skipped_locations)
+    except event_sites.SiteError as exc:
+        raise RegistrationError(exc.status, exc.detail)
     # Begleitpersonen mit Namen (#2615): die Zahl ist die Länge der Liste - alles Weitere (Plätze, Preis) rechnet mit ihr.
     named = None
     if companions is not None:
@@ -226,6 +231,8 @@ async def _register(db, event: dict, me: dict, *, companion_count: int | None, n
         "note": note,
         "selected_positions": list(selected_positions or []),
         "registered_via": via,
+        # Standorte (#2636): leer heißt „überall dabei“ - auch bei Standorten, die später dazukommen.
+        "skipped_locations": skipped,
         "updated_at": now,
     }
     if named is not None:
@@ -429,6 +436,16 @@ async def _update_own(db, event: dict, me: dict, changes: dict, *, via: str) -> 
         note = (changes.get("note") or "").strip() or None
         if note != (reg.get("note") or None):
             updates["note"] = note
+    # Standorte (#2636): „komme nur zu …“ ändern - die ganze Auswahl; ``null`` heißt „bleibt“.
+    skipped_changed = False
+    if changes.get("skipped_locations") is not None:
+        try:
+            skipped = event_sites.clean_skipped(event, changes.get("skipped_locations"))
+        except event_sites.SiteError as exc:
+            raise RegistrationError(exc.status, exc.detail)
+        if set(skipped) != event_sites.skipped_of(reg):
+            updates["skipped_locations"] = skipped
+            skipped_changed = True
     new_seats = seats(reg)
     # Begleitpersonen mit Namen (#2615): die ganze Liste kommt mit, die Zahl ist ihre Länge. Ohne Liste gilt die Zahl -
     # aber nur, solange die Anmeldung keine Namen führt (sonst wüsste niemand, wer wegfällt).
@@ -487,8 +504,9 @@ async def _update_own(db, event: dict, me: dict, changes: dict, *, via: str) -> 
         else:
             updates["price_snapshot"], updates["billing_status"] = None, None
         await billing_orders.cancel_orders_for(db, kind="event", registration_id=reg["id"], reason="Begleitpersonen geändert")
-    if removed:
+    if removed or skipped_changed:
         # Abstimmungen (#2627): Die entfernten Begleitungen zählen danach nicht mehr - eine abgelaufene friert vorher ein.
+        # Ebenso ein abgewählter Standort (#2636): Über seine Pläne zählt die Stimme dann nicht mehr.
         from services.event_poll_freeze import freeze_ended
 
         await freeze_ended(db, event["id"])

@@ -1,5 +1,6 @@
 import { Ionicons } from "@expo/vector-icons";
 import * as Haptics from "expo-haptics";
+import { vibrateNotify } from "../lib/vibration";
 import React, { useCallback, useEffect, useRef, useState } from "react";
 import { Alert, Pressable, StyleSheet, TextInput, View } from "react-native";
 import Animated, { Easing, useAnimatedStyle, useSharedValue, withTiming } from "react-native-reanimated";
@@ -38,7 +39,7 @@ const settleEase = Easing.bezier(motion.ease[0], motion.ease[1], motion.ease[2],
 /** Erfolg beim Festlegen spüren - im selben Moment, in dem die Nummer erscheint; ohne Motor bleibt es still. */
 function settleFeedback() {
   try {
-    void Promise.resolve(Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success)).catch(() => {});
+    vibrateNotify(Haptics.NotificationFeedbackType.Success);
   } catch {
     // ohne Vibration weiter
   }

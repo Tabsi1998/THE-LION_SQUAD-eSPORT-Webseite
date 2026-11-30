@@ -6,6 +6,7 @@ import { sectionKind } from "./bracketSections";
 import { formatStatus } from "./format";
 import { clockText, elapsedSeconds } from "./matchClock";
 import { knownZone, lateEntryText } from "./leagueTeam";
+import { rankMove, standingSignature, type RankMove } from "./standingsMotion";
 
 // ---------------------------------------------------------------------------------------------------- Rundennamen
 // Dieselbe Regel wie der Server (backend/services/round_labels.py): die Baum-Antwort bringt sie ab #1581 als
@@ -128,7 +129,9 @@ export function scheduleSections(matches: BracketMatch[], { by, mine, labels }: 
 const OUT_LABELS: Record<string, string> = { withdrawn: "Ausgetreten", disqualified: "Disqualifiziert" };
 // `zone` (#2173): Auf- und Abstieg einer Liga-Staffel, vom Server je Zeile (docs/LIGA.md F.2) - sonst null. `late` (#2422): „Nachgemeldet
 // ab Woche X“ - erklärt die kleinere Spielzahl; leer ohne Nachmeldung (und bei Servern ohne das Feld).
-export type TableRow = { id: string; rank: number; name: string; cells: string[]; mine: boolean; out: string; zone: string | null; late: string };
+// `move` (#1179): der Weg seit dem vorigen Spieltag aus `previous_rank` (null ohne vorigen Spieltag); `sig`: was an der Zeile
+// zählt - ändert es sich beim Nachladen, leuchtet sie (lib/standingsMotion).
+export type TableRow = { id: string; rank: number; name: string; cells: string[]; mine: boolean; out: string; zone: string | null; late: string; move: RankMove | null; sig: string };
 export type StandingsTable = { key: string; title: string; columns: string[]; rows: TableRow[] };
 
 const num = (value: unknown) => {
@@ -160,6 +163,8 @@ export function standingsTables(standings: any[] | null | undefined, format: str
       out: OUT_LABELS[String(statusById.get(id) || "")] || "",
       zone: knownZone(row?.zone),
       late: lateEntryText(row),
+      move: rankMove(row, rank),
+      sig: standingSignature(row),
     };
   };
   const grouped = list.every((entry) => entry && typeof entry === "object" && Array.isArray(entry.standings));

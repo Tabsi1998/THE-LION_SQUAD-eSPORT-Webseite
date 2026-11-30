@@ -157,7 +157,7 @@ export const EINSTELLUNGEN: Einstellung[] = [
   { gruppe: "konto", ziel: "passkeys", label: "Passkeys", detail: "Anmelden mit Fingerabdruck", fuer: "konto", worte: ["passkey", "fingerabdruck", "anmelden", "schlüssel"] },
   { gruppe: "konto", ziel: "geraete", label: "Angemeldete Geräte", detail: "Andere Geräte abmelden", fuer: "konto", worte: ["geräte", "sitzungen", "sessions", "abmelden", "handy", "browser"] },
   { gruppe: "konto", ziel: "kalender-abo", label: "Mein Kalender-Abo", detail: "Deine Termine automatisch im Handy-Kalender", fuer: "konto", to: MB("konto", "?tab=calendar"), worte: ["kalender", "abo", "termine", "ical"] },
-  { gruppe: "konto", ziel: "darstellung", label: "Darstellung", detail: "Saison-Deko", fuer: "alle", worte: ["deko", "jahreszeiten", "saison", "weihnachten", "halloween", "schnee", "aussehen", "animation"] },
+  { gruppe: "konto", ziel: "darstellung", label: "Darstellung", detail: "Saison-Deko, Töne, Vibration", fuer: "alle", worte: ["deko", "jahreszeiten", "saison", "weihnachten", "halloween", "schnee", "aussehen", "animation", "vibration", "vibrieren", "haptik", "töne", "ton"] },
   { gruppe: "konto", ziel: "version", label: "Version", detail: "LionsAPP und Build", fuer: "alle", worte: ["app-version", "build", "über die app"] },
   { gruppe: "konto", ziel: "was-ist-neu", label: "Was ist neu", detail: "Neues in dieser Version", fuer: "alle", worte: ["neuigkeiten", "update", "changelog", "über die app"] },
   { gruppe: "konto", ziel: "faq", label: "FAQ", detail: "Häufige Fragen zu App und Website", fuer: "alle", worte: ["hilfe", "fragen", "anleitung", "über die app"] },

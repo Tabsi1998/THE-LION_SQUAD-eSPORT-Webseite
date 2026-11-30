@@ -1,0 +1,95 @@
+import {
+  TAP_REUSE_MS, answered, euro, forgetTaps, listChip, needsAdminHint, newTapId, normalizeTally, payChip, sumLine, tallyError, tapFor,
+  windowNotice, type TapStore,
+} from "./eventTally";
+
+// Getränke-Strichliste (#2616) in der App: Beschriftung und Tipp-Kennungen wie im Web (lib/eventTally.js), die Antwort
+// des Servers in fester Form - auch ohne die Bildfelder aus #2634.
+
+test("Tipp-Kennung: passt zur Regel des Servers (8-64 Zeichen, Buchstaben, Ziffern, - und _)", () => {
+  for (let i = 0; i < 20; i += 1) expect(newTapId()).toMatch(/^[A-Za-z0-9_-]{8,64}$/);
+  expect(newTapId()).not.toBe(newTapId());
+});
+
+test("Doppeltipp: dieselbe Kennung, solange keine Antwort da ist - danach oder nach einer Minute eine neue", () => {
+  const store: TapStore = {};
+  const first = tapFor(store, "d1", 1000);
+  expect(tapFor(store, "d1", 1200)).toBe(first);
+  // Ein anderes Getränk ist ein anderer Tipp.
+  expect(tapFor(store, "d2", 1200)).not.toBe(first);
+  // Älter als eine Minute ohne Antwort: ein neuer Strich.
+  expect(tapFor(store, "d1", 1000 + TAP_REUSE_MS)).not.toBe(first);
+  const again = tapFor(store, "d1", 5000 + TAP_REUSE_MS);
+  forgetTaps(store, "d1");
+  expect(tapFor(store, "d1", 5001 + TAP_REUSE_MS)).not.toBe(again);
+  forgetTaps(store);
+  expect(store).toEqual({});
+});
+
+test("Beträge, Schilder und Summensatz wie im Web", () => {
+  expect(euro(350)).toBe("3,50 €");
+  expect(euro(null)).toBe("0,00 €");
+  expect(payChip({ pay_status: "paid" })).toEqual({ label: "Bezahlt", tone: "success" });
+  expect(payChip({ pay_status: "open" })).toEqual({ label: "Offen", tone: "gold" });
+  expect(payChip({ pay_status: "none" })).toEqual({ label: "Keine Striche", tone: "neutral" });
+  expect(listChip("closed").label).toBe("Abgeschlossen");
+  expect(listChip("open").label).toBe("Offen");
+  expect(sumLine({ count: 1, total_cents: 350, paid_cents: 0, balance_cents: 350 })).toBe("1 Strich · 3,50 €");
+  expect(sumLine({ count: 3, total_cents: 900, paid_cents: 550, balance_cents: 350 })).toBe("3 Striche · 9,00 € · bezahlt 5,50 € · offen 3,50 €");
+  expect(sumLine({ count: 2, total_cents: 700, paid_cents: 700, balance_cents: 0 })).toBe("2 Striche · 7,00 € · bezahlt 7,00 €");
+  expect(sumLine(null)).toBe("");
+});
+
+test("Fehler: der Satz des Servers, ohne Antwort „keine Verbindung“, sonst der Rückfall", () => {
+  expect(tallyError({ response: { status: 409, data: { detail: "Die Strichliste ist zu." } } }, "x")).toBe("Die Strichliste ist zu.");
+  expect(tallyError(new Error("Network Error"), "x")).toBe("Keine Verbindung – bitte gleich noch einmal tippen.");
+  expect(tallyError({ response: { status: 500, data: {} } }, "Rückfall")).toBe("Rückfall");
+  expect(answered({ response: { status: 409 } })).toBe(true);
+  expect(answered(new Error("offline"))).toBe(false);
+});
+
+const RAW = {
+  enabled: true, status: "open", status_label: "Offen", window: "open", window_text: "", can_mark: true, reason: null, reason_text: "",
+  drinks: [{ id: "d1", name: "Cola", price_cents: 250, image_url: "/api/static/uploads/cola.png" }, { id: "d2", name: "Wasser", price_cents: 0 }],
+  guests: [{
+    key: "user:u1", kind: "user", self: true, name: "", count: 2, total_cents: 500, paid_cents: 0, balance_cents: 500, pay_status: "open",
+    marks: [
+      { id: "m2", drink_id: "d1", drink_name: "Cola", price_cents: 250, created_at: "2026-12-31T20:10:00Z", via: "web", via_label: "Handy/Website", can_revoke: true, drink_image_url: "/api/static/uploads/cola.png" },
+      { id: "m1", drink_id: "d1", drink_name: "Cola", price_cents: 250, created_at: "2026-12-31T20:00:00Z", via: "terminal", via_label: "Terminal", can_revoke: false },
+    ],
+  }],
+};
+
+test("Antwort in fester Form: Getränke, eigene Liste, Bilder optional", () => {
+  const tally = normalizeTally(RAW)!;
+  expect(tally.can_mark).toBe(true);
+  expect(tally.drinks.map((drink) => [drink.name, drink.image_url])).toEqual([["Cola", "/api/static/uploads/cola.png"], ["Wasser", null]]);
+  expect(tally.own?.pay_status).toBe("open");
+  expect(tally.own?.marks.map((mark) => [mark.id, mark.can_revoke, mark.drink_image_url])).toEqual([["m2", true, "/api/static/uploads/cola.png"], ["m1", false, null]]);
+  expect(needsAdminHint(tally)).toBe(true);
+});
+
+test("ohne Strichliste, ausgeschaltet oder kaputt: nichts - kaputte Teile fallen weg statt zu brechen", () => {
+  expect(normalizeTally(undefined)).toBeNull();
+  expect(normalizeTally({ enabled: false })).toBeNull();
+  expect(normalizeTally("kaputt")).toBeNull();
+  const odd = normalizeTally({ enabled: true, drinks: [null, { name: "ohne Kennung" }, { id: "d1", price_cents: "abc" }], guests: "nein", window: "später" })!;
+  expect(odd.drinks).toEqual([{ id: "d1", name: "Getränk", price_cents: 0, image_url: null }]);
+  expect(odd.own).toBeNull();
+  expect(odd.window).toBe("open");
+  expect(odd.can_mark).toBe(false);
+});
+
+test("nicht angemeldet: keine eigene Liste, der Grund des Servers bleibt", () => {
+  const tally = normalizeTally({ ...RAW, can_mark: false, reason: "login", reason_text: "Striche setzen können nur Angemeldete – melde dich zuerst an.", guests: [] })!;
+  expect(tally.own).toBeNull();
+  expect(tally.reason).toBe("login");
+  expect(needsAdminHint(tally)).toBe(false);
+});
+
+test("Zeitfenster: der Satz nur außerhalb und nur, solange die Liste offen ist", () => {
+  expect(windowNotice({ status: "open", window: "before", window_text: "Die Strichliste öffnet morgen um 17:00 – zwei Stunden vor Beginn." })).toMatch(/öffnet/);
+  expect(windowNotice({ status: "open", window: "after", window_text: "zu" })).toBe("zu");
+  expect(windowNotice({ status: "open", window: "open", window_text: "" })).toBe("");
+  expect(windowNotice({ status: "closed", window: "after", window_text: "zu" })).toBe("");
+});

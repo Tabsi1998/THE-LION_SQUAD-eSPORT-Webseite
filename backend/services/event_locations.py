@@ -63,8 +63,9 @@ def normalize_locations(raw_list) -> list[dict]:
     if len(raw_list) > MAX_LOCATIONS:
         raise ValueError(f"Höchstens {MAX_LOCATIONS} Standorte je Event.")
     places = [normalize_location(item, index) for index, item in enumerate(raw_list)]
-    for place in places:
-        if not (place["name"] or address_line(place)):
+    for place, raw in zip(places, raw_list):
+        # Mit Plänen A/B/C (#2636) sind die Pläne der Ort - der Standort selbst braucht dann keine Adresse.
+        if not (place["name"] or address_line(place)) and not (isinstance(raw, dict) and raw.get("plans")):
             raise ValueError(f"Standort {place['order'] + 1}: Name oder Adresse fehlt.")
     keys = [place["key"] for place in places]
     if len(set(keys)) != len(keys):

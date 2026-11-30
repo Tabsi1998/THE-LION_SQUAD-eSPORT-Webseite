@@ -30,3 +30,14 @@ test("freie Plätze: wie bisher „Du meldest dich als … an.“ und „Verbind
   expect(screen.queryByText(/Warteliste/)).toBeNull();
   expect(screen.getByTestId("tournament-register-submit")).toHaveTextContent("Verbindlich anmelden");
 });
+
+// Lesetext (#1308): Die Turnierregeln im Blatt sind Lesetext - ein Emoji am Anfang eines Zwischentitels fällt weg.
+test("Regeln im Blatt: Zwischentitel ohne Emoji am Anfang, Emojis im Text bleiben", async () => {
+  const { default: userEvent } = await import("@testing-library/user-event");
+  const user = userEvent.setup();
+  renderSheet({ participant_count: 3, waitlist_count: 0, rules: "## 🏁 Ablauf\nFair Play gilt immer 🤝\n\nProteste gehen an die Turnierleitung." });
+  await user.click(screen.getByTestId("register-sheet-rules-all"));
+  const full = screen.getByTestId("register-sheet-rules-full");
+  expect(full.querySelector("h2")).toHaveTextContent(/^Ablauf$/);
+  expect(full).toHaveTextContent("Fair Play gilt immer 🤝");
+});

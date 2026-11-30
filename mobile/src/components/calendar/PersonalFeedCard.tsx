@@ -2,6 +2,7 @@ import React, { useCallback, useEffect, useRef, useState } from "react";
 import { AccessibilityInfo, Alert, Animated, Linking, Pressable, StyleSheet, View, type StyleProp, type ViewStyle } from "react-native";
 import * as Clipboard from "expo-clipboard";
 import * as Haptics from "expo-haptics";
+import { vibrateImpact } from "../../lib/vibration";
 import { Ionicons } from "@expo/vector-icons";
 import { Button } from "../Button";
 import { Card } from "../Card";
@@ -167,7 +168,7 @@ function CopyButton({ url, testID }: { url: string; testID: string }) {
   const copy = () => {
     Promise.resolve(Clipboard.setStringAsync(url)).catch(() => undefined);
     // Ohne Vibration (Gerät, Einstellung) bleibt es still - der Haken zeigt es trotzdem.
-    Promise.resolve(Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light)).catch(() => undefined);
+    vibrateImpact(Haptics.ImpactFeedbackStyle.Light);
     AccessibilityInfo.announceForAccessibility("Abo-Adresse kopiert");
     setCopied(true);
     if (timer.current) clearTimeout(timer.current);

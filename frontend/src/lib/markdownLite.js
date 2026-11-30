@@ -132,6 +132,9 @@ function renderInlinePlain(rawText, options = {}) {
   return html;
 }
 
+const STANDALONE_LINK = /^\[[^\]\n]+\]\(([^)\s]+)\)$/;
+const STANDALONE_IMAGE = /^!\[[^\]\n]+\]\([^)\s]+\)$/;
+
 export function renderMarkdownLite(md, options = {}) {
   if (!md) return "";
 
@@ -248,7 +251,16 @@ export function renderMarkdownLite(md, options = {}) {
       continue;
     }
     close();
-    html += `<p>${renderInline(raw, options)}</p>`;
+    const inline = renderInline(raw, options);
+    // Ein Link allein im Absatz (#1308): steht im Lesetext als „Zur Turnierseite →“ (index.css, .prose-cms-more).
+    // Erwähnungen (/u/…) bleiben Erwähnungen (#1149).
+    const alone = STANDALONE_LINK.exec(raw.trim());
+    const more = alone && !/^\/u\//i.test(alone[1]) && /^<a [^>]*>[\s\S]*<\/a>$/.test(inline.trim());
+    // Ein Bild allein im Absatz steht als Block (.prose-cms-image), ein Bild im Satz bleibt in der Zeile - CSS sieht
+    // den Text neben einem Bild nicht (:only-child zählt nur Elemente).
+    const image = STANDALONE_IMAGE.test(raw.trim()) && /^<img [^>]*\/>$/.test(inline.trim());
+    const cls = more ? ' class="prose-cms-more"' : image ? ' class="prose-cms-image"' : "";
+    html += `<p${cls}>${inline}</p>`;
   }
 
   if (inCodeBlock) closeCodeBlock();

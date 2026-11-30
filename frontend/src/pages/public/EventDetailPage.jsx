@@ -19,6 +19,9 @@ import { FriendsAtEvent } from "@/components/tls/FriendsAtEvent";
 import { EventPolls } from "@/components/tls/EventPolls";
 import { EventTally } from "@/components/tls/EventTally";
 import { PlacePlanList, PlacePlanNotice } from "@/components/tls/EventPlacePlans";
+import { EventSites } from "@/components/tls/EventSites";
+import { EventSiteChoice } from "@/components/tls/EventSiteChoice";
+import { activeSites, attendingText, showsSchedule } from "@/lib/eventSites";
 import { offerFriendsHint } from "@/lib/friendsHint";
 import { offerWebPush, registrationKey, rememberWebPushRegistration } from "@/lib/webPush";
 import { WebPushOffHint } from "@/components/notifications/WebPushOffHint";
@@ -317,8 +320,8 @@ function EventHeader({ e, notices = [] }) {
               {e.schedule?.multi_day
                 ? <span className="inline-flex min-w-0 items-center gap-2" data-testid="event-days-summary"><Calendar className="w-4 h-4 text-[#9F7AEA] shrink-0" /><span className="min-w-0 break-words">{[e.schedule.label, e.schedule.now?.state !== "after" && e.schedule.now?.text].filter(Boolean).join(" · ")}</span></span>
                 : e.start_date && <span className="inline-flex min-w-0 items-center gap-2"><Calendar className="w-4 h-4 text-[#9F7AEA] shrink-0" /><span className="min-w-0 break-words"><When value={e.start_date} /></span></span>}
-              {(e.locations?.length || 0) > 1
-                ? <span className="inline-flex min-w-0 items-center gap-2" data-testid="event-location-count"><MapPin className="w-4 h-4 text-[#9F7AEA] shrink-0" /><span>{e.locations.length} Standorte</span></span>
+              {activeSites(e.locations).length > 1
+                ? <span className="inline-flex min-w-0 items-center gap-2" data-testid="event-location-count"><MapPin className="w-4 h-4 text-[#9F7AEA] shrink-0" /><span>{activeSites(e.locations).length} Standorte</span></span>
                 : (e.location || e.city) && <span className="inline-flex min-w-0 items-center gap-2"><MapPin className="w-4 h-4 text-[#9F7AEA] shrink-0" /><span className="min-w-0 break-words">{e.location || e.city}</span></span>}
             </div>
           </div>
@@ -402,7 +405,10 @@ function EventOverview({ e, user, over, accessToken, hasConsent, onChanged, regi
   // Rückblick (#1187): nach dem letzten Event-Tag (nicht bei Absage) statt Anmeldung und „Was läuft“.
   const recap = over && e.status !== "cancelled";
   const cancelled = cancelledNotice(e);
-  const singleMap = (e.locations?.length || 0) <= 1 && e.show_map && mapEmbedUrl(e);
+  const singleMap = activeSites(e.locations).length <= 1 && e.show_map && mapEmbedUrl(e);
+  // Standorte mit Plänen oder einer Absage (#2636): oben der Ablauf, unten die Karten nur der Standorte, die stattfinden.
+  const schedule = showsSchedule(e.locations);
+  const places = activeSites(e.locations);
   return (
     <div className="space-y-12" data-testid="event-overview">
       {/* Abgesagt (#2118): oben und deutlich - statt Anmeldung oder „Du bist dabei“. */}
@@ -445,8 +451,11 @@ function EventOverview({ e, user, over, accessToken, hasConsent, onChanged, regi
         </section>
       )}
 
+      {/* Ablauf (#2636): Standorte mit Zeit, Ort und Plan - abgesagte durchgestrichen mit Grund, die Abstimmung beim Standort. */}
+      {!cancelled && schedule && <EventSites event={e} accessToken={accessToken} hasUser={Boolean(user)} />}
+
       {/* Abstimmungen (#2612): Angemeldete stimmen ab, alle sehen Frage, Frist und - wie eingestellt - den Stand. */}
-      {!cancelled && <EventPolls event={e} accessToken={accessToken} hasUser={Boolean(user)} />}
+      {!cancelled && <EventPolls event={e} accessToken={accessToken} hasUser={Boolean(user)} exclude={schedule ? (poll) => Boolean(poll.location_key) : null} />}
 
       {/* Getränke-Strichliste (#2616): nur, wenn das Event eine hat - Getränke für alle, die eigene Summe nur für dich. */}
       {!cancelled && <EventTally event={e} accessToken={accessToken} />}
@@ -540,13 +549,13 @@ function EventOverview({ e, user, over, accessToken, hasConsent, onChanged, regi
             })}
           </ul>
         )}
-        {e.description && <div className="max-w-3xl prose-cms" data-testid="event-description" dangerouslySetInnerHTML={{ __html: renderMarkdownLite(stripHeadingEmoji(e.description)) }} />}
+        {e.description && <div className="prose-cms prose-cms--lead" data-testid="event-description" dangerouslySetInnerHTML={{ __html: renderMarkdownLite(stripHeadingEmoji(e.description)) }} />}
         {e.schedule?.multi_day && <EventDaysBlock schedule={e.schedule} />}
-        {(e.locations?.length || 0) > 1 && (
+        {places.length > 1 && (
           <div data-testid="event-locations">
             <h3 className="tls-type-card mb-4">Standorte</h3>
             <div className="grid md:grid-cols-2 gap-5">
-              {e.locations.map((place, index) => (
+              {places.map((place, index) => (
                 <div key={place.key || index} className="border border-white/10 bg-[#121212] rounded-sm overflow-hidden flex flex-col" data-testid={`event-location-${index}`}>
                   <div className="p-5 space-y-1.5">
                     <div className="tls-type-label text-[#9F7AEA]">Standort {index + 1}</div>
@@ -689,6 +698,8 @@ function EventRegistrationPanel({ event, user, accessToken = "", onChanged, open
   const [companions, setCompanions] = useState([]);
   const companionCount = companions.length;
   const [note, setNote] = useState("");
+  // „Komme nur zu …“ (#2636): die abgewählten Standorte - leer heißt überall dabei.
+  const [skipped, setSkipped] = useState([]);
   // Kosten (#318): Positionen und Summe vor dem Absenden; wählbare Positionen als Haken.
   const [selectedPositions, setSelectedPositions] = useState([]);
   const offer = event.offer;
@@ -716,6 +727,7 @@ function EventRegistrationPanel({ event, user, accessToken = "", onChanged, open
   useEffect(() => {
     setCompanions([]);
     setNote("");
+    setSkipped([]);
     setSelectedPositions([]);
     setActionError("");
   }, [event.id]);
@@ -739,6 +751,7 @@ function EventRegistrationPanel({ event, user, accessToken = "", onChanged, open
         ...(event.allow_companions ? { companions: companionsPayload(companions) } : {}),
         note: note.trim() || null,
         selected_positions: selectedPositions,
+        ...(skipped.length ? { skipped_locations: skipped } : {}),
       }, { params: accessToken ? { access: accessToken } : undefined });
       // Was der Server entschieden hat (#2127, EV7) - in der Zwischenzeit kann der letzte Platz weg sein.
       toast.success(response?.data?.status === "waitlist" ? "Du stehst auf der Warteliste. Wird ein Platz frei, bekommst du Bescheid." : "Du bist angemeldet.");
@@ -830,6 +843,9 @@ function EventRegistrationPanel({ event, user, accessToken = "", onChanged, open
             </span>
           </div>
           <div className="mt-2 tls-type-small text-white/65" data-testid="event-own-seats">{ownSeatsSentence(own)}</div>
+          {attendingText(event.locations, own.skipped_locations) ? (
+            <div className="mt-1 tls-type-small text-white/65" data-testid="event-own-sites">{attendingText(event.locations, own.skipped_locations)}</div>
+          ) : null}
           {own.price && (
             <div className="mt-2 tls-type-small" data-testid="event-own-price">
               <span className="text-white/65">Dein Kostenbeitrag: </span>
@@ -868,6 +884,7 @@ function EventRegistrationPanel({ event, user, accessToken = "", onChanged, open
         </Link>
       ) : (
         <form ref={formRef} onSubmit={register} className="mt-5 space-y-3" data-testid="event-register-form">
+          <EventSiteChoice event={event} skipped={skipped} onChange={(next) => { setSkipped(next); setActionError(""); }} testId="event-register-sites" />
           {event.allow_companions && (
             <EventCompanionsField rows={companions} max={maxCompanions} testId="event-register-companions"
               onChange={(next) => { setCompanions(next); setActionError(""); }} />
