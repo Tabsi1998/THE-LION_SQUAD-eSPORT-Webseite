@@ -72,9 +72,15 @@ export function siteWhere(site: EventLocation | null | undefined): string {
   return [place, site.address_line].filter(Boolean).join(" · ");
 }
 
-/** Über der Abstimmung eines Standorts: wer abstimmen darf. */
-export function sitePollHint(site: EventLocation | null | undefined, index = 0): string {
-  return `Abstimmen dürfen, die bei ${siteLabel(site, index)} dabei sind.`;
+/**
+ * Über der Abstimmung eines Standorts: wer abstimmen kann. Nur, wenn die Abstimmung nichts weiter verlangt - bei „nur die
+ * Angemeldeten“ (`voters: "registered"`, Vorgabe des Servers) heißt das genau: angemeldet und bei diesem Standort dabei.
+ * Stimmen auch Begleitpersonen ab (nur mit eigenem Konto) oder fehlt die Angabe, steht kein Satz da - dann sagt der Grund
+ * des Servers (`reason_text`), warum jemand nicht abstimmen kann.
+ */
+export function sitePollHint(site: EventLocation | null | undefined, index = 0, poll?: { voters?: string | null } | null): string {
+  if (poll?.voters !== "registered") return "";
+  return `Abstimmen können alle, die bei ${siteLabel(site, index)} dabei sind.`;
 }
 
 /** „Nur zu: Silvesterparty“ - die Standorte, zu denen eine Anmeldung kommt. Leer, wenn sie überall dabei ist. */
@@ -102,6 +108,19 @@ export function toggleSite(sites: EventLocation[] | null | undefined, skipped: s
   else next.add(key);
   if (list.every((site) => next.has(String(site.key)))) return null;
   return list.filter((site) => next.has(String(site.key))).map((site) => String(site.key));
+}
+
+/**
+ * Was die Anmeldung als `skipped_locations` schickt: nur Standorte, die gerade stattfinden, und nur, solange es etwas zu
+ * wählen gibt. Wurde nach dem Abwählen ein Standort abgesagt (die Seite lädt neu, die Auswahl bleibt), fiele sonst eine
+ * Liste an, die der Server ablehnt („nur ein Standort“) - und im Formular wäre nichts mehr zu ändern. Bliebe kein
+ * Standort übrig, gilt die Anmeldung für alle.
+ */
+export function skippedPayload(sites: EventLocation[] | null | undefined, skipped: string[] | null | undefined): string[] {
+  if (!offersSiteChoice(sites)) return [];
+  const active = activeSites(sites).filter((site) => site.key).map((site) => String(site.key));
+  const kept = (skipped || []).filter((key) => active.includes(key));
+  return kept.length >= active.length ? [] : kept;
 }
 
 /** Haben sich die abgewählten Standorte geändert? Reihenfolge zählt nicht. */

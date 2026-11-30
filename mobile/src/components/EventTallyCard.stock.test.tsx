@@ -51,7 +51,9 @@ test("ausverkauft: Stempel, keine Taste, Bedienhilfe „Cola, ausverkauft“ - e
 test("wenige da: „Nur noch 3“ unter dem Namen, die Kachel bleibt tippbar", async () => {
   await render(<EventTallyCard eventId="e1" tally={tally([{ ...COLA, stock_left: 3 }, BIER])} signedIn onSignIn={jest.fn()} />);
   expect(screen.getByTestId("event-tally-drink-left-d1")).toHaveTextContent("Nur noch 3");
-  expect(screen.getByRole("button", { name: "Cola, 2,50 € – Strich setzen" })).toBeTruthy();
+  // Der knappe Bestand wird mit vorgelesen.
+  expect(screen.getByRole("button", { name: "Cola, 2,50 €, Nur noch 3 – Strich setzen" })).toBeTruthy();
+  expect(screen.getByRole("button", { name: "Bier, 3,50 € – Strich setzen" })).toBeTruthy();
   expect(screen.queryByTestId("event-tally-drink-left-d2")).toBeNull();
 });
 

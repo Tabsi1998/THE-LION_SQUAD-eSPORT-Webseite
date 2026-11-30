@@ -47,12 +47,13 @@ const EMBED_TOKEN_PARSE_RE = /^\[\[\s*(event|events|turnier|turniere|tournament|
 export function RichText({ text, compact = false, embeds = [], onOpenContent }: RichTextProps) {
   const blocks = buildRichBlocks(compact ? text : stripHeadingEmoji(text), embeds);
   if (!blocks.length) return null;
+  const positions = listPositions(blocks.map((block) => (block.type === "text" ? block.value : "")));
   return (
     <View style={[styles.wrap, compact && styles.compactWrap]}>
       {blocks.map((block, index) => (
         block.type === "embed"
           ? renderEmbedCard(block.value, index, compact, onOpenContent)
-          : renderBlock(block.value, index, compact, onOpenContent)
+          : renderBlock(block.value, index, compact, onOpenContent, positions[index])
       ))}
     </View>
   );
@@ -107,7 +108,23 @@ function renderEmbedCard(embed: ContentEmbed, index: number, compact: boolean, o
   );
 }
 
-function renderBlock(block: string, index: number, compact: boolean, onOpenContent?: (target: ContentTarget) => void) {
+const NUMBERED_ITEM = /^\d+[.)]\s+/;
+
+/** Die Stelle jedes Eintrags in seiner nummerierten Liste - 0 für alles andere. Eine Liste endet am ersten Block, der keiner ist. */
+export function listPositions(blocks: string[]): number[] {
+  let count = 0;
+  return blocks.map((block) => {
+    count = NUMBERED_ITEM.test(block) ? count + 1 : 0;
+    return count;
+  });
+}
+
+/** Text zum Vorlesen: ohne Markdown-Zeichen, Links mit ihrer Beschriftung. */
+function spokenText(value: string): string {
+  return stripMarkdown(value.replace(/\[([^\]]+)]\([^)]+\)/g, "$1"));
+}
+
+function renderBlock(block: string, index: number, compact: boolean, onOpenContent?: (target: ContentTarget) => void, position = 0) {
   const image = parseImageBlock(block);
   if (image) {
     return (
@@ -159,17 +176,21 @@ function renderBlock(block: string, index: number, compact: boolean, onOpenConte
   }
 
   // Listen (#1308): kurzer cyaner Strich, Nummern in Cyan mit gleich breiten Ziffern - wie im Web.
-  const numbered = block.match(/^(\d+)[.)]\s+/);
+  // Nummern zählen wie im Web nach der Stelle in der Liste („1. 1. 1.“ wird 1., 2., 3.) - `position` kommt von RichText.
+  const numbered = NUMBERED_ITEM.test(block);
   if (/^[-*]\s+/.test(block) || numbered) {
+    const content = block.replace(/^[-*]\s+/, "").replace(NUMBERED_ITEM, "");
+    const number = position || 1;
     return (
       <View key={`${index}-${block}`} style={[styles.bullet, !compact && styles.readable]} testID={numbered ? "rich-list-number" : "rich-list-dash"}>
         {numbered ? (
-          <Text style={styles.number} accessibilityElementsHidden importantForAccessibility="no">{numbered[1]}.</Text>
+          <Text style={styles.number} accessibilityElementsHidden importantForAccessibility="no">{number}.</Text>
         ) : (
           <View style={styles.dash} />
         )}
-        <Body style={styles.bulletText}>
-          {renderInline(block.replace(/^[-*]\s+/, "").replace(/^\d+[.)]\s+/, ""), index, onOpenContent)}
+        {/* Die Nummer steht als Bild daneben - vorgelesen wird sie mit der Zeile: „2. Abstimmen“. */}
+        <Body style={styles.bulletText} accessibilityLabel={numbered ? `${number}. ${spokenText(content)}` : undefined}>
+          {renderInline(content, index, onOpenContent)}
         </Body>
       </View>
     );

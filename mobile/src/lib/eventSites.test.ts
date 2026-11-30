@@ -1,4 +1,4 @@
-import { activeSites, attendingText, offersSiteChoice, showsSchedule, siteCancelText, siteChip, siteLabel, siteStateText, siteTimeLine, siteWhere, skippedChanged, toggleSite } from "./eventSites";
+import { activeSites, attendingText, offersSiteChoice, showsSchedule, siteCancelText, siteChip, siteLabel, sitePollHint, siteStateText, siteTimeLine, siteWhere, skippedChanged, skippedPayload, toggleSite } from "./eventSites";
 import type { EventLocation } from "../types";
 
 // Pläne A/B/C je Standort (#2636): dieselben Sätze wie im Web (frontend/src/lib/eventSites.js). Zeiten in Wiener Zeit.
@@ -77,4 +77,22 @@ test("„Nur zu: …“ und Vergleich der Auswahl", () => {
   expect(skippedChanged(["a", "b"], ["b", "a"])).toBe(false);
   expect(skippedChanged(["a"], undefined)).toBe(true);
   expect(skippedChanged([], null)).toBe(false);
+});
+
+test("Satz über der Abstimmung nur bei „nur Angemeldete“ - sonst keiner", () => {
+  expect(sitePollHint({ name: "Rodeln" }, 0, { voters: "registered" })).toBe("Abstimmen können alle, die bei Rodeln dabei sind.");
+  expect(sitePollHint({ name: "Rodeln" }, 0, { voters: "with_companions" })).toBe("");
+  expect(sitePollHint({ name: "Rodeln" }, 0, {})).toBe("");
+  expect(sitePollHint({ name: "Rodeln" })).toBe("");
+});
+
+test("Was die Anmeldung schickt: nur stattfindende Standorte, nur solange es etwas zu wählen gibt", () => {
+  const three = [{ key: "a" }, { key: "b" }, { key: "c" }];
+  expect(skippedPayload(three, ["a"])).toEqual(["a"]);
+  expect(skippedPayload([{ key: "a" }, { key: "b" }, { key: "c", cancelled: true }], ["a", "c"])).toEqual(["a"]);
+  // Nur noch ein Standort findet statt: keine Auswahl.
+  expect(skippedPayload([{ key: "a" }, { key: "b", cancelled: true }], ["a"])).toEqual([]);
+  // Alle übrigen abgewählt (nach einer Absage): die Anmeldung gilt für alle.
+  expect(skippedPayload([{ key: "a" }, { key: "b" }, { key: "c", cancelled: true }], ["a", "b"])).toEqual([]);
+  expect(skippedPayload(three, undefined)).toEqual([]);
 });

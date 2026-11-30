@@ -4,7 +4,7 @@ import { api, errorMessage } from "../lib/api";
 import { idSegment } from "../lib/apiIds";
 import { companionRows, companionRowsError, companionsChanged, companionsPayload, type CompanionPayload, type CompanionRow } from "../lib/eventCompanions";
 import { formatCents, quoteTotal } from "../lib/eventPrice";
-import { skippedChanged } from "../lib/eventSites";
+import { skippedChanged, skippedPayload } from "../lib/eventSites";
 import type { ClubEvent, EventRegistration } from "../types";
 import { colors, radius, roles } from "../theme";
 import { Button } from "./Button";
@@ -69,7 +69,8 @@ export function EventRegistrationEdit({ event, own, onSaved }: {
     setError("");
     const changes: Changes = {};
     if ((note.trim() || null) !== (own.note || null)) changes.note = note.trim();
-    if (skippedChanged(skipped, own.skipped_locations)) changes.skipped_locations = skipped;
+    // Nur Standorte, die gerade stattfinden (#2636) - wie bei der Anmeldung.
+    if (skippedChanged(skipped, own.skipped_locations)) changes.skipped_locations = skippedPayload(event.locations, skipped);
     const legacyCount = !Array.isArray(own.companions) && rows.every((row) => !String(row.name || "").trim());
     if (maxCompanions && touched && legacyCount) {
       // Ältere Anmeldung ohne Namen: nur die Zahl, wie bisher.

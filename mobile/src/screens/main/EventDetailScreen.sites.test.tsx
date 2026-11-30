@@ -1,5 +1,5 @@
 import React from "react";
-import { fireEvent, render, screen, waitFor, within } from "@testing-library/react-native";
+import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react-native";
 import { EventDetailScreen } from "./EventDetailScreen";
 
 // Pläne A/B/C je Standort (#2636) in der App - wie im Web (EventSites, EventSiteChoice): der Ablauf mit Zeit, Ort und
@@ -58,7 +58,7 @@ const SITE_POLL = {
   id: "p-rodeln", question: "Rodeln: welcher Plan?", location_key: "rodeln",
   options: [{ code: "plan-a", label: "Plan A: Hang 1" }, { code: "plan-b", label: "Plan B: Hang 2" }],
   cancelled_options: [{ code: "plan-c", label: "Plan C: Hang 3", reason: "zu wenig Schnee" }],
-  max_choices: 1, status: "open", rights: [{ right_id: "user:u-1", state: "open", choices: [], can_use: true }], can_vote: true,
+  max_choices: 1, status: "open", voters: "registered", rights: [{ right_id: "user:u-1", state: "open", choices: [], can_use: true }], can_vote: true,
   result: null, result_hidden: true, results_visibility: "after_close", closes_at: "2099-12-30T17:00:00Z",
 };
 const OTHER_POLL = {
@@ -101,7 +101,7 @@ test("Ablauf: je Standort Zeit, Ort und Plan - offen mit Abstimmung, abgesagter 
   // Offen: kein „gilt“ beim aktuellen Plan.
   expect(screen.queryByTestId("event-site-rodeln-plan-plan-a-current")).toBeNull();
   // Die Abstimmung steht beim Standort, mit Hinweis, wer abstimmt, und dem abgesagten Plan darunter.
-  expect(screen.getByTestId("event-site-rodeln-poll-hint")).toHaveTextContent("Abstimmen dürfen, die bei Rodeln dabei sind.");
+  expect(screen.getByTestId("event-site-rodeln-poll-hint")).toHaveTextContent("Abstimmen können alle, die bei Rodeln dabei sind.");
   expect(rodeln.getByTestId("event-poll-p-rodeln")).toBeTruthy();
   expect(screen.getByTestId("event-poll-p-rodeln-cancelled")).toHaveTextContent("Plan C: Hang 3 – abgesagt: zu wenig Schnee");
   // Die übrigen Abstimmungen stehen wie bisher unten - die des Standorts nicht noch einmal.
@@ -214,4 +214,68 @@ test("Abstimmung beim Standort: wer ihn abgewählt hat, liest den Grund des Serv
 test("Abgesagtes Event: kein Ablauf", async () => {
   await open({ status: "cancelled", cancel_reason: "Sturm" });
   expect(screen.queryByTestId("event-sites")).toBeNull();
+});
+
+/** Ziehen zum Aktualisieren: das `onRefresh` der RefreshControl im Baum auslösen. */
+async function pullToRefresh() {
+  type HostNode = { props: Record<string, unknown>; children: Array<HostNode | string> };
+  const find = (node: HostNode | string): HostNode | null => {
+    if (typeof node === "string") return null;
+    if (typeof node.props?.onRefresh === "function") return node;
+    // Die Attrappe des ScrollView (jest-expo) trägt die RefreshControl als Eigenschaft statt als Kind.
+    const control = node.props?.refreshControl as { props?: Record<string, unknown> } | undefined;
+    if (typeof control?.props?.onRefresh === "function") return { props: control.props, children: [] };
+    for (const child of node.children || []) {
+      const hit = find(child);
+      if (hit) return hit;
+    }
+    return null;
+  };
+  const control = find(screen.root as unknown as HostNode);
+  if (!control) throw new Error("keine RefreshControl");
+  await act(async () => { await (control.props.onRefresh as () => Promise<void>)(); });
+}
+
+// Review #2636: der Satz über der Abstimmung nur, wenn sie nichts weiter verlangt; die Pläne als ein Satz vorgelesen;
+// eine Auswahl, die nach einer Absage nicht mehr passt, geht nicht mit.
+test("Begleitpersonen stimmen mit: kein Satz über der Abstimmung - der Grund des Servers sagt, wer nicht darf", async () => {
+  await open({ polls: [{ ...SITE_POLL, voters: "with_companions" }] });
+  expect(within(screen.getByTestId("event-site-rodeln")).getByTestId("event-poll-p-rodeln")).toBeTruthy();
+  expect(screen.queryByTestId("event-site-rodeln-poll-hint")).toBeNull();
+});
+
+test("Pläne werden als ein Satz vorgelesen: Buchstabe, Ort, Zustand", async () => {
+  const decided = { ...RODELN, decided: true, current_plan: "plan-b", poll_id: null,
+    plans: [plan("plan-a", 0), plan("plan-b", 1, { current: true }), RODELN.plans[2]] };
+  await open({ locations: [decided, PARTY], polls: [] });
+  expect(screen.getByTestId("event-site-rodeln-plan-plan-b").props).toMatchObject({ accessible: true, accessibilityLabel: "Plan B, Hang 2, gilt" });
+  expect(screen.getByTestId("event-site-rodeln-plan-plan-c").props.accessibilityLabel).toBe("Plan C, Hang 3, abgesagt: zu wenig Schnee");
+  expect(screen.getByTestId("event-site-rodeln-plan-plan-a").props.accessibilityLabel).toBe("Plan A, Hang 1");
+  expect(screen.getByTestId("event-site-rodeln-plan-plan-b").props.accessibilityState).toBeUndefined();
+});
+
+test("Standort abgewählt, danach wird der andere abgesagt: die Anmeldung schickt keine Auswahl mehr", async () => {
+  await open();
+  await fireEvent.press(screen.getByTestId("event-register-sites-rodeln"));
+  // Die Seite lädt neu (Ziehen zum Aktualisieren): die Party ist inzwischen abgesagt - nur Rodeln findet statt.
+  mockGet.mockResolvedValue({ data: { ...EVENT, locations: [RODELN, { ...PARTY, cancelled: true, cancel_reason: "Heizung" }], polls: [] } });
+  await pullToRefresh();
+  await waitFor(() => expect(screen.getByTestId("event-site-party-reason")).toBeTruthy());
+  expect(screen.queryByTestId("event-register-sites")).toBeNull();
+  await fireEvent.press(screen.getByTestId("event-register-submit"));
+  await waitFor(() => expect(mockPost).toHaveBeenCalled());
+  expect(mockPost.mock.calls[0][1]).not.toHaveProperty("skipped_locations");
+});
+
+test("abgewählt ist ein Standort, der inzwischen abgesagt wurde: nur die übrigen gehen mit", async () => {
+  const kino = { ...PARTY, key: "kino", name: "Kino", label: "Kino" };
+  await open({ locations: [RODELN, PARTY, kino], polls: [] });
+  await fireEvent.press(screen.getByTestId("event-register-sites-party"));
+  await fireEvent.press(screen.getByTestId("event-register-sites-kino"));
+  mockGet.mockResolvedValue({ data: { ...EVENT, locations: [RODELN, PARTY, { ...kino, cancelled: true }], polls: [] } });
+  await pullToRefresh();
+  await waitFor(() => expect(screen.queryByTestId("event-register-sites-kino")).toBeNull());
+  await fireEvent.press(screen.getByTestId("event-register-submit"));
+  await waitFor(() => expect(mockPost).toHaveBeenCalled());
+  expect(mockPost.mock.calls[0][1]).toMatchObject({ skipped_locations: ["party"] });
 });

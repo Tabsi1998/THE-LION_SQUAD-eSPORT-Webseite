@@ -291,7 +291,8 @@ function DrinkTile({ drink, canMark, busy, disabled, flash, onTap }: {
       disabled={disabled}
       scale={0.97}
       accessibilityRole="button"
-      accessibilityLabel={`${drink.name}, ${euro(drink.price_cents)} – Strich setzen`}
+      // Knapper Bestand (#2655) wird mit vorgelesen: „Mineralwasser, 2,00 €, Nur noch 3 – Strich setzen“.
+      accessibilityLabel={`${drink.name}, ${euro(drink.price_cents)}${stock.label ? `, ${stock.label}` : ""} – Strich setzen`}
       accessibilityState={{ disabled, busy }}
       style={[styles.tile, disabled && !busy && styles.dim]}
       testID={`event-tally-drink-${drink.id}`}

@@ -93,7 +93,7 @@ export function EventSitesCard({ eventId, sites: raw, polls: rawPolls, skipped, 
                 ) : null}
                 {poll ? (
                   <View style={styles.pollWrap}>
-                    <Muted style={styles.pollHint} testID={`${id}-poll-hint`}>{sitePollHint(site, index)}</Muted>
+                    {sitePollHint(site, index, poll) ? <Muted style={styles.pollHint} testID={`${id}-poll-hint`}>{sitePollHint(site, index, poll)}</Muted> : null}
                     <PollItem compact poll={poll} eventId={eventId} now={now} signedIn={signedIn} onSignIn={onSignIn} onSaved={replace} onClosed={refresh} access={access} />
                   </View>
                 ) : null}
@@ -110,9 +110,16 @@ export function EventSitesCard({ eventId, sites: raw, polls: rawPolls, skipped, 
 function PlanBox({ plan, decided, now, testID }: { plan: EventSitePlan; decided: boolean; now: Date; testID: string }) {
   const own = plan.own_time && plan.start_date ? siteTimeLine(plan, { now }) : "";
   const current = Boolean(plan.current) && !plan.cancelled;
+  const name = plan.name || plan.address_line || plan.label;
+  // Vorgelesen als ein Satz: „Plan B, Rodelbahn Talstation, gilt“ bzw. „Plan C, Halle, abgesagt: zu wenig Schnee“.
+  const spoken = [
+    plan.label, name !== plan.label ? name : "",
+    plan.cancelled ? `abgesagt${plan.cancel_reason ? `: ${plan.cancel_reason}` : ""}` : current && decided ? "gilt" : "",
+    own, !plan.cancelled ? plan.note || "" : "",
+  ].filter(Boolean).join(", ");
   return (
     <View style={[styles.plan, plan.cancelled ? styles.planCancelled : current ? styles.planCurrent : null]} testID={testID}
-      accessibilityState={{ selected: current }}>
+      accessible accessibilityLabel={spoken}>
       {/* Der festgelegte Plan leuchtet beim Öffnen einmal auf - er ist die Antwort auf „Wo geht's hin?“. */}
       {current && decided ? <Glow active tone="brand" radius={radius.lg} delay={motion.slow} /> : null}
       <View style={styles.planHead}>
@@ -122,7 +129,7 @@ function PlanBox({ plan, decided, now, testID }: { plan: EventSitePlan; decided:
         </View>
         {plan.cancelled ? <Muted testID={`${testID}-cancelled`}>abgesagt</Muted> : current && decided ? <Muted style={styles.ok} testID={`${testID}-current`}>gilt</Muted> : null}
       </View>
-      <Body style={[styles.planName, plan.cancelled && styles.planNameCancelled]}>{plan.name || plan.address_line || plan.label}</Body>
+      <Body style={[styles.planName, plan.cancelled && styles.planNameCancelled]}>{name}</Body>
       {own ? <Muted testID={`${testID}-time`}>{own}</Muted> : null}
       {plan.cancelled && plan.cancel_reason ? <Muted testID={`${testID}-reason`}>{plan.cancel_reason}</Muted> : null}
       {!plan.cancelled && plan.note ? <Muted>{plan.note}</Muted> : null}

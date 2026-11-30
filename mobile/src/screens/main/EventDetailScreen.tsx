@@ -36,7 +36,7 @@ import { HIGHLIGHT_ICONS, cancelledNotice, eventFacts, stripHeadingEmoji, visibi
 import { EventPollsCard } from "../../components/EventPollsCard";
 import { EventSitesCard } from "../../components/EventSitesCard";
 import { EventSiteChoice } from "../../components/EventSiteChoice";
-import { activeSites, attendingText, showsSchedule } from "../../lib/eventSites";
+import { activeSites, attendingText, showsSchedule, skippedPayload } from "../../lib/eventSites";
 import { EventTallyCard } from "../../components/EventTallyCard";
 import { EventCompanionsField } from "../../components/EventCompanionsField";
 import { EventCompanionList } from "../../components/EventCompanionList";
@@ -245,12 +245,14 @@ export function EventDetailScreen({ navigation, route }: Props) {
     if (problem) return;
     setBusy(true);
     try {
+      // „Komme nur zu …“ (#2636): nur Standorte, die gerade stattfinden - wurde seit dem Abwählen einer abgesagt, fällt er raus.
+      const skippedNow = skippedPayload(event.locations, skipped);
       const body = {
         companion_count: companionNumber,
         ...(event.allow_companions ? { companions: companionsPayload(companions) } : {}),
         note: note.trim() || null,
         selected_positions: selectedPositions,
-        ...(skipped.length ? { skipped_locations: skipped } : {}),
+        ...(skippedNow.length ? { skipped_locations: skippedNow } : {}),
       };
       // Wie im Web geht ein Zugang aus dem Link mit (ein Anmelde-Link öffnet so die Anmeldung, #2615).
       const path = `/events/${event.id}/registrations`;

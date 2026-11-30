@@ -95,3 +95,9 @@ test("ein Link allein im Absatz: „… →“, fremde Seite „↗“ - Pfeil w
   expect(screen.getByText("@paula")).toBeTruthy();
   expect(screen.getByText("hier")).toBeTruthy();
 });
+test("nummerierte Listen zählen nach der Stelle („1. 1. 1.“ wird 1., 2., 3.) und lesen die Nummer mit vor", async () => {
+  await render(<RichText text={"1. Anmelden\n1. Abstimmen\n1. **Mitfeiern**\n\nDazwischen Text.\n\n1. Neue Liste"} />);
+  expect(screen.getAllByText(/^\d\.$/, { includeHiddenElements: true }).map((node) => node.props.children.join(""))).toEqual(["1.", "2.", "3.", "1."]);
+  expect(screen.getByLabelText("2. Abstimmen")).toBeTruthy();
+  expect(screen.getByLabelText("3. Mitfeiern")).toBeTruthy();
+});
