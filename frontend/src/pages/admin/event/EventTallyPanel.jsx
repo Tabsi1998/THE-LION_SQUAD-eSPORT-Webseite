@@ -6,7 +6,7 @@ import { useConfirm, usePrompt } from "@/components/tls/ConfirmDialog";
 import { DrinkImage } from "@/components/tls/DrinkImage";
 import { StatusChip } from "@/components/tls/StatusChip";
 import { formatWhen } from "@/lib/datetime";
-import { euro, filterGuests, listChip, newTapId, normalizeAdminTally, payChip, priceInputError, tallyError } from "@/lib/eventTally";
+import { euro, filterGuests, listChip, newTapId, normalizeAdminTally, payChip, priceInputError, readAgo, tallyError } from "@/lib/eventTally";
 
 // Getränke-Strichliste am Event (#2616) in der Verwaltung: an/aus, Getränke aus Dolibarr (oder gekennzeichnet von Hand),
 // Terminals, Summen je Person mit „bezahlt“, Striche einsehen und korrigieren, abschließen und CSV. Alles hier wirkt
@@ -160,7 +160,7 @@ function StockSection({ base, tally, busy, run }) {
       </div>
       {stock.active ? (
         <p className="tls-type-small text-white/85" data-testid="tally-admin-stock-state">
-          Lager „{stock.warehouse_label}“ · jeder Strich bucht −1, Zurücknehmen +1{stock.read_at ? ` · gelesen ${formatWhen(stock.read_at)}` : ""}.
+          Lager „{stock.warehouse_label}“ · jeder Strich bucht −1, Zurücknehmen +1{stock.read_at ? <> · <span data-testid="tally-admin-stock-read">gelesen {readAgo(stock.read_at)}</span></> : ""}.
           {" "}Terminal und Handy zeigen ab {stock.low_stock} Stück „Nur noch X“, bei 0 „Ausverkauft“ – du trägst trotzdem nach.
         </p>
       ) : stock.reason === "no_warehouse" ? (

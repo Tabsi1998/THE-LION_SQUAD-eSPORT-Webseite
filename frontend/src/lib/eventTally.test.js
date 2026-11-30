@@ -1,4 +1,4 @@
-import { TAP_REUSE_MS, euro, filterGuests, forgetTaps, listChip, newTapId, normalizeAdminTally, tapFor, payChip, priceInputError, stockHint, sumLine, tallyError } from "./eventTally";
+import { TAP_REUSE_MS, euro, filterGuests, forgetTaps, listChip, newTapId, normalizeAdminTally, tapFor, payChip, priceInputError, readAgo, stockHint, sumLine, tallyError } from "./eventTally";
 
 // Getränke-Strichliste (#2616): Beschriftung, Suche und Kennung je Tipp - gerechnet wird am Server.
 
@@ -77,4 +77,16 @@ test("Bestand in der Verwaltung: ohne Angabe ist er aus, nie kaputt", () => {
   const stock = normalizeAdminTally({ stock: { active: true, warehouse_id: 7, warehouse_label: "Bar", pending: 2, failed: 1, moves: [{ id: "x" }] } }).stock;
   expect(stock).toMatchObject({ active: true, warehouse_id: 7, warehouse_label: "Bar", pending: 2, failed: 1 });
   expect(stock.moves).toHaveLength(1);
+});
+
+test("Bestand gelesen (#2655): kurz danach in Sekunden, heute mit Uhrzeit, ohne Wert nichts", () => {
+  const now = new Date("2026-12-31T14:13:30Z");
+  expect(readAgo("2026-12-31T14:13:28Z", now)).toBe("gerade eben");
+  expect(readAgo("2026-12-31T14:13:10Z", now)).toBe("vor 20 s");
+  expect(readAgo("2026-12-31T14:13:00+00:00", now)).toBe("vor 30 s");
+  expect(readAgo("2026-12-31T14:13:00Z", new Date("2026-12-31T14:20:00Z"))).toBe("15:13");
+  expect(readAgo("2026-12-30T14:13:00Z", now)).toMatch(/15:13/);
+  expect(readAgo("2026-12-30T14:13:00Z", now)).not.toMatch(/^heute/);
+  expect(readAgo(null, now)).toBe("");
+  expect(readAgo("kaputt", now)).toBe("");
 });

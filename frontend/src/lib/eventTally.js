@@ -1,12 +1,26 @@
 // Getränke-Strichliste am Event (#2616): kleine Helfer für Event-Seite, Terminal und Verwaltung. Gerechnet wird am Server
 // (Summen, „bezahlt“, wer was darf) - hier wird nur beschriftet, gesucht und je Tipp eine Kennung gemacht.
 
+import { formatWhen } from "@/lib/datetime";
 import { formatCents } from "@/lib/pricing";
 
 /** So lange steht die Bestätigung am Terminal, bevor es von selbst zu den Namen zurückgeht. */
 export const TERMINAL_CONFIRM_MS = 5000;
 /** So oft lädt das Terminal Namen und Getränke nach (neue Anmeldungen, ein Getränk mehr). */
 export const TERMINAL_REFRESH_MS = 30000;
+
+/** Wann der Bestand zuletzt aus Dolibarr gelesen wurde (#2655): „gerade eben“, „vor 20 s“, heute die Uhrzeit („15:13“),
+ *  sonst Tag und Uhrzeit. */
+export function readAgo(value, now = new Date()) {
+  if (!value) return "";
+  const at = new Date(value);
+  if (Number.isNaN(at.getTime())) return "";
+  const seconds = Math.round((now.getTime() - at.getTime()) / 1000);
+  if (seconds < 5) return "gerade eben";
+  if (seconds < 60) return `vor ${seconds} s`;
+  const when = formatWhen(value, { now });
+  return when.startsWith("heute ") ? when.slice("heute ".length) : when;
+}
 
 /** Eine Kennung je Tipp: ein Doppeltipp oder eine wiederholte Anfrage schickt dieselbe - der Server zählt sie einmal. */
 export function newTapId() {
