@@ -192,14 +192,22 @@ def capabilities_for(status: dict | None) -> dict:
 async def _read_limited(cli: httpx.AsyncClient, request: httpx.Request, max_bytes: int) -> httpx.Response:
     """Die Antwort lesen, aber nie mehr als ``max_bytes`` (#2634): eine angekündigte Länge darüber bricht vor dem ersten
     Byte ab, sonst zählt jedes gelesene Stück mit. Gepackte Antworten nimmt dieser Weg nicht an - ausgepackt wären sie
-    beliebig groß."""
+    beliebig groß.
+
+    Eine Fehlerantwort (404, 503 …) bleibt ihr Fehler, auch gepackt oder überlang (Review #2634): ihr Text wird höchstens
+    bis zur Grenze gelesen, nie ausgepackt - die Fehlerart kommt aus dem Status wie sonst."""
     response = await cli.send(request, stream=True)
+    ok = response.status_code == 200
+    headers = response.headers
     try:
         encoding = str(response.headers.get("Content-Encoding") or "identity").strip().lower()
         if encoding != "identity":
-            raise DolibarrError("invalid_response", response.status_code)
+            if ok:
+                raise DolibarrError("invalid_response", response.status_code)
+            headers = httpx.Headers([(name, value) for name, value in response.headers.items()
+                                     if name.lower() not in ("content-encoding", "content-length")])
         declared = str(response.headers.get("Content-Length") or "").strip()
-        if declared.isdigit() and int(declared) > max_bytes:
+        if ok and declared.isdigit() and int(declared) > max_bytes:
             raise DolibarrError("too_large", response.status_code)
         body = bytearray()
         if response.is_stream_consumed:
@@ -211,10 +219,13 @@ async def _read_limited(cli: httpx.AsyncClient, request: httpx.Request, max_byte
                 if len(body) > max_bytes:
                     break
         if len(body) > max_bytes:
-            raise DolibarrError("too_large", response.status_code)
+            if ok:
+                raise DolibarrError("too_large", response.status_code)
+            del body[max_bytes:]
+            headers = httpx.Headers([(name, value) for name, value in headers.items() if name.lower() != "content-length"])
     finally:
         await response.aclose()
-    return httpx.Response(response.status_code, headers=response.headers, content=bytes(body), request=request)
+    return httpx.Response(response.status_code, headers=headers, content=bytes(body), request=request)
 
 
 def _as_id(data) -> int:

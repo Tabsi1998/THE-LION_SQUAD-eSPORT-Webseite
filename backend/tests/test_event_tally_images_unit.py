@@ -134,3 +134,25 @@ async def test_unit_a_declared_length_or_a_packed_answer_is_refused_early(monkey
     with pytest.raises(dolibarr_client.DolibarrError) as caught:
         await missing._request("GET", "/documents/download", params={}, max_bytes=1000)
     assert caught.value.kind == "not_found"
+
+
+@pytest.mark.asyncio
+async def test_unit_a_packed_error_answer_stays_its_error(monkeypatch):
+    """Review #2634: Gepackt heißt nur bei 200 „unbrauchbar“ - ein 404 bleibt „nicht gefunden“, ein 503 wird wiederholt."""
+    calls = []
+
+    def answer(status):
+        def handler(request):
+            calls.append(request)
+            return httpx.Response(status, stream=Chunks(b"\x1f\x8b gepackt"), headers={"Content-Encoding": "gzip"})
+        return handler
+
+    missing = _client(monkeypatch, answer(404))
+    with pytest.raises(dolibarr_client.DolibarrError) as caught:
+        await missing._request("GET", "/documents/download", params={}, max_bytes=1000)
+    assert caught.value.kind == "not_found" and len(calls) == 1
+    calls.clear()
+    busy = _client(monkeypatch, answer(503))
+    with pytest.raises(dolibarr_client.DolibarrError) as caught:
+        await busy._request("GET", "/documents/download", params={}, max_bytes=1000)
+    assert caught.value.kind == "unavailable" and caught.value.status == 503 and len(calls) == 3, "wie jede 503: wiederholt"
