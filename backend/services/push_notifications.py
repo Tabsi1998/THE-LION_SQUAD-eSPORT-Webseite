@@ -116,6 +116,8 @@ PUSH_CHANNELS = {
     "quiet_digest": "lion_club",
     "helper_call": "lion_club",
     "helper_reminder": "lion_club",
+    # Dienstplan (#2635): für alle Eingeteilten, auch Community - gehört zum Event, also „Turniere & Events“.
+    "duty_roster": "lion_tournaments",
     # Erfolge, Level, Kronen, Jahresrückblick.
     "achievement": "lion_achievements",
     "achievement_revoked": "lion_achievements",
