@@ -363,6 +363,7 @@ export function EventTallyPanel({ eventId, showEvent = false }) {
                 </button>
                 <p className="w-full tls-type-small text-quiet" data-testid="tally-admin-product-source">
                   {products.source === "category" ? `Aus der Dolibarr-Kategorie „${products.category_label}“.` : "Alle verkäuflichen Waren aus Dolibarr – mit einer Kategorie „Getränke“ in Dolibarr kommen nur deren Artikel."}
+                  {products.source !== "category" && products.source_note ? ` ${products.source_note}` : ""}
                   {products.complete === false ? ` Es sind mehr als ${products.limit} Artikel – nicht alle stehen in der Auswahl.` : ""}
                   {!offer.length ? " Alle stehen schon auf der Liste." : ""}
                 </p>
