@@ -7,6 +7,7 @@ from pymongo import ReturnDocument
 from fastapi import APIRouter, HTTPException, Depends, Request
 from database import get_db
 from services.chat_attachments import register_chat_access
+from services.profile_avatars import visible_avatars
 from services import league_permissions
 from services.league_permissions import READ
 from services import checkin_rules
@@ -214,15 +215,18 @@ async def _registrations_for_match(match: dict) -> list[dict]:
     ).to_list(len(reg_ids))
 
 
-async def _public_user_map(user_ids: list[str]) -> dict[str, dict]:
+async def _public_user_map(user_ids: list[str], viewer: dict | None) -> dict[str, dict]:
     if not user_ids:
         return {}
-    # Nur was Matchseite und Matchchat zeigen - keine Kontorolle (#2110).
-    users = await get_db().users.find(
+    db = get_db()
+    # Nur was Matchseite und Matchchat zeigen - keine Kontorolle (#2110). Das Bild nach der gemeinsamen Regel (#2676): das
+    # eigene immer, sonst nur bei gelistetem Profil.
+    users = await db.users.find(
         {"id": {"$in": user_ids}},
-        {"_id": 0, "id": 1, "username": 1, "display_name": 1, "avatar_url": 1},
+        {"_id": 0, "id": 1, "username": 1, "display_name": 1},
     ).to_list(500)
-    return {u["id"]: u for u in users}
+    avatars = await visible_avatars(db, user_ids, viewer)
+    return {u["id"]: {**u, "avatar_url": avatars.get(u["id"])} for u in users}
 
 
 def _user_label(user: dict | None) -> str:
@@ -645,9 +649,10 @@ async def _match_participants(match: dict, user: dict | None) -> list[dict]:
     reg_by_id = {r["id"]: r for r in regs}
     user_ids = list({r.get("user_id") for r in regs if r.get("user_id")})
     team_ids = list({r.get("team_id") for r in regs if r.get("team_id")})
-    users = await _public_user_map(user_ids)
+    users = await _public_user_map(user_ids, user)
     from services.team_history import teams_by_id
     teams = await teams_by_id(db, team_ids, {"_id": 0, "id": 1, "name": 1, "tag": 1, "logo_url": 1, "leader_id": 1, "co_leader_ids": 1})
+    viewer_id = (user or {}).get("id")
 
     if match.get("slots"):
         source_slots = match.get("slots") or []
@@ -663,6 +668,14 @@ async def _match_participants(match: dict, user: dict | None) -> list[dict]:
         public_reg = _public_registration({**reg, "user": users.get(reg.get("user_id"))} if reg else None, user, is_staff) or {}
         user_doc = users.get(reg.get("user_id") or "")
         team = teams.get(reg.get("team_id") or "")
+        # Wer das Spiel leitet oder selbst spielt, sieht das Konto; alle anderen nur das Bild einer Einzelanmeldung (#2676) -
+        # kein Benutzername, keine Kennung, die nicht ohnehin auf der öffentlichen Turnierseite steht.
+        sees_account = is_staff or bool(viewer_id and reg.get("user_id") == viewer_id)
+        if user_doc and not sees_account:
+            avatar = None if (team or reg.get("anonymized_at")) else user_doc.get("avatar_url")
+            shown_user = {"avatar_url": avatar} if avatar else None
+        else:
+            shown_user = user_doc
         participants.append({
             "slot": slot.get("slot"),
             "status": slot.get("status"),
@@ -672,9 +685,9 @@ async def _match_participants(match: dict, user: dict | None) -> list[dict]:
                 or reg.get("ingame_name")
                 or (team or {}).get("name")
                 or (user_doc or {}).get("display_name")
-                or (user_doc or {}).get("username"),
+                or ((user_doc or {}).get("username") if sees_account else None),
             "team": team,
-            "user": user_doc,
+            "user": shown_user,
         })
     return participants
 
@@ -759,7 +772,7 @@ async def _match_page_payload(match: dict, collection: str, user: dict | None = 
     involved = bool(user) and (await _can_read_match(match, user)
                                or bool(await _member_registration_for_match(db, match, user.get("id"))))
     if involved:
-        actors = await _public_user_map(list({p.get("actor_user_id") for p in proposals if p.get("actor_user_id")}))
+        actors = await _public_user_map(list({p.get("actor_user_id") for p in proposals if p.get("actor_user_id")}), user)
         for proposal in proposals:
             proposal.pop("match_collection", None)
             proposal["actor"] = actors.get(proposal.get("actor_user_id"))
@@ -1435,7 +1448,7 @@ async def list_match_chat(match_id: str, user: dict | None = Depends(get_optiona
         {"_id": 0},
     ).sort("created_at", 1).to_list(500)
     messages = [word_filter.public_moderation(m) for m in messages if word_filter.visible_to(m, (user or {}).get("id"))]
-    users = await _public_user_map(list({m.get("user_id") for m in messages if m.get("user_id")}))
+    users = await _public_user_map(list({m.get("user_id") for m in messages if m.get("user_id")}), user)
     for message in messages:
         message["author"] = users.get(message.get("user_id"))
     return messages

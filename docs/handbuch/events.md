@@ -299,8 +299,9 @@ Im Kasten **Anmeldung** den Haken **Registrierung/Anmeldung für dieses Event an
    danach ändert die Begleitpersonen nur die Turnierleitung, der Hinweis geht weiter.
 6. **Wer als angemeldet steht:** Bei **Teilnehmer öffentlich anzeigen** nennt die Event-Seite unter **Angemeldet** nur, wer einen Platz hat; die
    **Warteliste** steht getrennt darunter. Beide sind ein Raster mit Bild und Name wie die Teilnehmer eines Turniers (#2676). Das
-   **Profilbild** steht nur bei Personen mit öffentlichem Profil. Wer sein Profil verbirgt, gesperrt ist oder sein Konto gelöscht hat,
-   steht mit den Anfangsbuchstaben da; das gilt auch in der Ansicht der Leitung. Über **Angemeldet** steht eine Zeile mit grünem Balken.
+   **Profilbild** folgt derselben Regel wie überall auf der Website (Turnier-Teilnehmer, Turnierbaum, Spielseite): Das eigene Bild
+   siehst du immer, die Bilder anderer nur bei öffentlichem Profil. Wer sein Profil verbirgt oder gesperrt ist, steht mit den
+   Anfangsbuchstaben da; das gilt auch in der Ansicht der Leitung. Über **Angemeldet** steht eine Zeile mit grünem Balken.
    Sie ist die **einzige Stelle** für diese Zahlen im Kasten **Dein Event** und steht auch, wenn die Liste nicht öffentlich ist. Sie
    trennt Anmeldungen (Personen, die sich angemeldet haben) und Plätze (samt Begleitung): vorher **6 Anmeldungen · 8 Plätze belegt ·
    22 frei** (oder **voll**; noch niemand: **Noch keine Anmeldung · 30 Plätze frei**), dazu **1 auf der Warteliste**. Die Karte in der

@@ -67,6 +67,7 @@ from routes.tournament_common import (
     _resolve_tid,
     _serialized_tournament_write,
     _v2_plan_key,
+    attach_registration_avatars,
     registration_wait_seconds,
 )
 from routes.tournament_router import router
@@ -581,6 +582,7 @@ async def list_registrations(tid: str, access: str | None = None, user=Depends(g
             r for r in regs
             if user and (r.get("user_id") == user.get("id") or r.get("team_id") in user_team_ids)
         ]
+    raw_regs = regs
     # Co-Team einer Liga (#1649): Kennung und Name des Co-Teams sind öffentlich wie das Team selbst.
     regs = [{**_public_registration(r, user, is_staff), **{key: r[key] for key in ("squad_id", "squad_name") if r.get(key)}}
             for r in regs]
@@ -600,8 +602,7 @@ async def list_registrations(tid: str, access: str | None = None, user=Depends(g
             r["event_gate"] = marks[r["id"]]
         if r.get("user_id"):
             u = users.get(r["user_id"]) or {}
-            r["user"] = {"id": u.get("id"), "username": u.get("username"),
-                         "display_name": u.get("display_name"), "avatar_url": u.get("avatar_url")}
+            r["user"] = {"id": u.get("id"), "username": u.get("username"), "display_name": u.get("display_name")}
         if r.get("team_id"):
             t = teams.get(r["team_id"]) or {}
             r["team"] = {"id": t.get("id"), "name": t.get("name"), "tag": t.get("tag"),
@@ -610,6 +611,8 @@ async def list_registrations(tid: str, access: str | None = None, user=Depends(g
                 r["team"]["dissolved"] = True
             if user and r.get("team_id") in user_team_ids:
                 r["is_mine"] = True
+    # Profilbilder nach der gemeinsamen Regel (#2676): das eigene immer, sonst nur bei gelistetem Profil.
+    await attach_registration_avatars(db, raw_regs, regs, user)
     return regs
 
 

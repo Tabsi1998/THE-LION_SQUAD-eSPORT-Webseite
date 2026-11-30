@@ -514,6 +514,29 @@ def _public_registration(reg: dict, user: dict | None, is_staff: bool) -> dict:
     return out
 
 
+def _team_entry(reg: dict) -> bool:
+    return bool(reg.get("team_id")) or reg.get("registration_type") == "team"
+
+
+async def attach_registration_avatars(db, raw_regs: list[dict], public_regs: list[dict], viewer: dict | None) -> None:
+    """Profilbilder an Turnier-Anmeldungen (#2676) nach der gemeinsamen Regel (``profile_avatars.visible_avatars``): das
+    eigene immer, sonst nur bei gelistetem Profil - auch für die Leitung. Gerechnet aus den Rohdaten, bevor
+    ``_public_registration`` die Kennung herausnimmt. Wo die Zeile ein Konto trägt (Leitung, eigene Zeile), steht das Bild
+    dort (`user.avatar_url`); fremde Einzelanmeldungen bekommen nur `avatar_url` - ohne Benutzername und Kennung. Team-
+    Anmeldungen zeigen ihr Logo, nie das Bild der Person, die angemeldet hat; anonymisierte Anmeldungen nie ein Bild."""
+    from services.profile_avatars import visible_avatars
+
+    owner = {reg.get("id"): reg.get("user_id") for reg in raw_regs if reg.get("user_id") and not reg.get("anonymized_at")}
+    avatars = await visible_avatars(db, owner.values(), viewer)
+    solo = {reg.get("id") for reg in raw_regs if not _team_entry(reg)}
+    for row in public_regs:
+        avatar = avatars.get(owner.get(row.get("id")) or "")
+        if isinstance(row.get("user"), dict):
+            row["user"]["avatar_url"] = avatar
+        elif row.get("id") in solo:
+            row["avatar_url"] = avatar
+
+
 def _normalize_team_settings(doc: dict) -> dict:
     mode = doc.get("team_mode") or "solo"
     if mode not in {"solo", "team"}:

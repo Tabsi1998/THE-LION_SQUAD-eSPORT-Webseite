@@ -130,7 +130,8 @@ function CheckBadge({ fresh, testId }) {
 }
 
 function Face({ registration, name, team }) {
-  // Turniere schicken das Bild am Konto (`user.avatar_url`), Events an der Zeile - nur bei sichtbarem Profil (#2676).
+  // Das Bild steht am Konto (`user.avatar_url`: Leitung, eigene Zeile) oder an der Zeile (Events, fremde Turnier-Anmeldungen) -
+  // beides nach derselben Regel: das eigene immer, sonst nur bei sichtbarem Profil (#2676).
   const src = resolveMediaUrl((team ? registration.team?.logo_url : null) || registration.user?.avatar_url || registration.avatar_url || "");
   return (
     <span className={`tls-participant__face${team ? " tls-participant__face--team" : ""}`} aria-hidden="true">
