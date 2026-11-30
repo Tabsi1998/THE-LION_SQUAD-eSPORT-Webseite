@@ -395,6 +395,8 @@ def apply_action(event: dict, action: str, location_key: str, plan_key: str | No
     info = {"site": label, "dropped": False, "reopened": False, "plan_label": None, "plan_name": None,
             "decided_by_poll": None, "undecided": False}
     final = (poll or {}).get("final_result")
+    plan: dict = {}
+    index = -1
     if action in ("cancel_plan", "reopen_plan", "choose_plan"):
         if not plans_of(place):
             raise SiteError(409, f"„{label}“ ist ein fixer Standort ohne Pläne.")

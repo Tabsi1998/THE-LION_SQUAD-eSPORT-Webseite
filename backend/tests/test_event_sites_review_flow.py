@@ -19,8 +19,7 @@ import pytest
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
 
-import test_event_sites_flow as base  # noqa: E402
-from test_event_sites_flow import act, at, flow, same, setup_silvester, site_poll, stored, vote  # noqa: E402,F401
+from test_event_sites_flow import DAY, act, at, flow, person, same, setup_silvester, site_poll, sites, stored, vote  # noqa: E402,F401
 
 
 def notes_with(flow, text):
@@ -36,7 +35,7 @@ async def test_p1_the_poll_deciding_a_plan_with_its_own_time_tells_the_site(flow
     flow.act_as(leitung)
     assert (await flow.post(f"/api/admin/events/{event['id']}/polls/{poll['id']}/close")).status_code == 200
     doc = await stored(flow, event)
-    assert same(doc["start_date"], base.at(15)) and doc["locations"][0]["chosen_by"] == "poll"
+    assert same(doc["start_date"], at(15)) and doc["locations"][0]["chosen_by"] == "poll"
     assert not doc.get("site_notices")
     notes = await notes_with(flow, "Abgestimmt: Rodeln findet als Plan C statt")
     # Nur wer zum Rodeln kommt - Otto kommt nur zur Party.
@@ -63,7 +62,7 @@ async def test_the_scheduler_sends_a_pending_poll_notice_once(flow):
     leitung, event, people = await setup_silvester(flow)
     await flow.db.events.update_one({"id": event["id"]}, {"$set": {"site_notices": [
         {"round": 7, "location_key": "rodeln", "title": "Rodeln: abgestimmt", "message": "Abgestimmt: Rodeln findet als Plan C statt.",
-         "starts_at": base.at(15)}]}})
+         "starts_at": at(15)}]}})
     assert await event_site_actions.deliver_pending(flow.db) == 2
     assert await event_site_actions.deliver_pending(flow.db) == 0
     assert not (await stored(flow, event)).get("site_notices")
@@ -104,7 +103,7 @@ async def test_a_cancelled_poll_winner_falls_back_to_the_next_best_with_message(
     assert done.json()["decided_by_poll"] == "plan-c"
     doc = await stored(flow, event)
     assert (doc["locations"][0]["chosen_plan"], doc["locations"][0]["chosen_by"]) == ("plan-c", "poll")
-    assert same(doc["start_date"], base.at(15)) and done.json()["notice"]["notified"] == 3
+    assert same(doc["start_date"], at(15)) and done.json()["notice"]["notified"] == 3
 
 
 # --------------------------------------------------------------------------- P2
@@ -118,15 +117,15 @@ async def test_p2_the_form_changes_the_planned_time_while_the_time_is_derived(fl
     assert (await flow.patch(f"/api/events/{event['id']}", json={"name": "Silvester 2"})).status_code == 200
     assert (await stored(flow, event))["site_round"] == round_before
     # Die geplante Zeit zurückgeschickt (so zeigt die Maske sie): nichts ändert sich.
-    assert (await flow.patch(f"/api/events/{event['id']}", json={"start_date": base.at(14)})).status_code == 200
-    assert same((await stored(flow, event))["planned_times"]["start_date"], base.at(14))
+    assert (await flow.patch(f"/api/events/{event['id']}", json={"start_date": at(14)})).status_code == 200
+    assert same((await stored(flow, event))["planned_times"]["start_date"], at(14))
     # Bewusst 19:00 als geplanter Beginn - auch wenn gerade abgeleitet 19:00 gilt (Nachprüfung P10).
     assert (await flow.patch(f"/api/events/{event['id']}", json={"start_date": doc["start_date"]})).status_code == 200
-    assert same((await stored(flow, event))["planned_times"]["start_date"], base.at(19))
+    assert same((await stored(flow, event))["planned_times"]["start_date"], at(19))
     # Eine neue geplante Zeit: gilt wieder, wenn alle Standorte stattfinden.
-    assert (await flow.patch(f"/api/events/{event['id']}", json={"start_date": base.at(13)})).status_code == 200
+    assert (await flow.patch(f"/api/events/{event['id']}", json={"start_date": at(13)})).status_code == 200
     doc = await stored(flow, event)
-    assert same(doc["start_date"], base.at(19)) and same(doc["planned_times"]["start_date"], base.at(13))
+    assert same(doc["start_date"], at(19)) and same(doc["planned_times"]["start_date"], at(13))
 
 
 # --------------------------------------------------------------------------- P3
@@ -189,9 +188,9 @@ async def test_p5_who_only_came_for_the_dropped_site_gets_an_own_sentence(flow):
 # --------------------------------------------------------------------------- P6
 @pytest.mark.asyncio
 async def test_p6_several_sites_with_plans_need_an_own_start(flow):
-    leitung = await base.person(flow, "leitung", role="tournament_admin")
+    leitung = await person(flow, "leitung", role="tournament_admin")
     flow.act_as(leitung)
-    locations = base.sites()
+    locations = sites()
     locations[1] = {**locations[1], "start_date": None, "end_date": None, "door_time": None}
     response = await flow.post("/api/events", json={"name": "S", "start_date": at(14), "locations": locations})
     assert response.status_code == 400 and "eigenen Beginn" in response.json()["detail"]
@@ -293,8 +292,8 @@ async def test_a_new_door_time_alone_needs_a_message(flow):
     leitung, event, _people = await setup_silvester(flow)
     doc = await stored(flow, event)
     places = doc["locations"]
-    places[0]["plans"][1]["start_date"] = base.at(14)
-    places[0]["plans"][1]["door_time"] = base.at(13)
+    places[0]["plans"][1]["start_date"] = at(14)
+    places[0]["plans"][1]["door_time"] = at(13)
     await flow.db.events.update_one({"id": event["id"]}, {"$set": {"locations": places}})
     preview = (await act(flow, leitung, event, action="choose_plan", location_key="rodeln", plan_key="plan-b", dry_run=True)).json()
     assert preview["changes"]["time_changed"] is True and preview["must_notify"] is True
@@ -302,9 +301,9 @@ async def test_a_new_door_time_alone_needs_a_message(flow):
 
 @pytest.mark.asyncio
 async def test_a_calendar_day_at_a_cancelled_site_disappears(flow):
-    leitung = await base.person(flow, "leitung", role="tournament_admin")
+    leitung = await person(flow, "leitung", role="tournament_admin")
     flow.act_as(leitung)
-    day1, day2 = base.DAY, base.DAY + timedelta(days=1)
+    day1, day2 = DAY, DAY + timedelta(days=1)
     locations = [{"key": "halle", "name": "Halle", "city": "Telfs", "start_date": at(10), "end_date": at(18)},
                  {"key": "garten", "name": "Garten", "city": "Telfs", "start_date": at(10, next_day=True), "end_date": at(18, next_day=True)}]
     days = [{"date": day1.isoformat(), "start": "10:00", "end": "18:00", "location_key": "halle"},
