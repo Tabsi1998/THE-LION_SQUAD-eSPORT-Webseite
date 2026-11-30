@@ -249,6 +249,48 @@ async def paid_after_cancel_cases(flow, order) -> list[dict]:
 
 
 @pytest.mark.asyncio
+@pytest.mark.parametrize("settle", ["convert_credit", "refund_credit"])
+async def test_payment_after_cancel_closes_itself_once_a_credit_note_is_paid_in_dolibarr(flow, fake, settle):
+    """#2664: Gutschrift in ein Guthaben umgewandelt oder erstattet (Status bezahlt) - der Fall schließt sich von selbst. Ein Entwurf
+    oder eine nur freigegebene Gutschrift reicht nicht. Danach kommt er nicht wieder; erst weiteres Geld öffnet einen neuen."""
+    await connect(flow, **CONFIRMED)
+    kassier = await person(flow, "kassier", role="club_admin")
+    event, max_, booked, order = await cancelled_then_paid(flow, fake, kassier)
+    posts_before = len(fake.posts)
+    [case] = await paid_after_cancel_cases(flow, order)
+    assert case["status"] == "open" and case["detail"]["paid_cents"] == 2000
+    assert "in ein Guthaben umwandeln" in case["todo"] and "schließt sich dann von selbst" in case["todo"]
+
+    # Ein Gutschrift-Entwurf und eine freigegebene, noch offene Gutschrift: Das Geld ist weder zurück noch Guthaben.
+    fake.credit(order["invoice_id"], 20, validated=False)
+    await billing_orders.reconcile_due()
+    assert [c["status"] for c in await paid_after_cancel_cases(flow, order)] == ["open"]
+    note = fake.credit(order["invoice_id"], 20)
+    await billing_orders.reconcile_due()
+    assert [c["status"] for c in await paid_after_cancel_cases(flow, order)] == ["open"], "freigegeben heißt noch nicht ausgeglichen"
+    cases = {c["kind"]: c for c in await billing_cases.cases_for_order(flow.db, order["id"])}
+    assert cases["cancelled_after_invoice"]["status"] == "resolved", "der Storno selbst ist mit der Gutschrift erledigt (wie bisher)"
+
+    getattr(fake, settle)(note["id"])
+    await billing_orders.reconcile_due()
+    [case] = await paid_after_cancel_cases(flow, order)
+    assert case["status"] == "resolved" and case["auto"] is True and case["resolution"] == f"In Dolibarr ausgeglichen (Gutschrift {note['ref']})."
+
+    # Der tägliche Abgleich liest den Beleg wieder: kein neuer Fall für dasselbe Geld.
+    for _ in range(2):
+        await billing_orders.reconcile_due()
+    assert [c["status"] for c in await paid_after_cancel_cases(flow, order)] == ["resolved"]
+
+    # Weiteres Geld nach dem Ausgleich: ein neuer Fall über den ganzen Betrag - die Gutschrift deckt ihn nicht mehr.
+    fake.pay(order["invoice_id"], 5)
+    await billing_orders.reconcile_due()
+    cases = await paid_after_cancel_cases(flow, order)
+    assert sorted(c["status"] for c in cases) == ["open", "resolved"]
+    assert next(c for c in cases if c["status"] == "open")["detail"]["paid_cents"] == 2500
+    assert len(fake.posts) == posts_before, "die Website schreibt nichts nach Dolibarr"
+
+
+@pytest.mark.asyncio
 async def test_payment_after_cancel_resolved_by_hand_does_not_come_back(flow, fake):
     """#2664: Von Hand erledigt (etwa außerhalb von Dolibarr erstattet) - der Abgleich öffnet für dasselbe Geld keinen neuen Fall."""
     await connect(flow, **CONFIRMED)

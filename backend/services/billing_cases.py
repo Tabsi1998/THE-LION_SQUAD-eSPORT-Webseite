@@ -86,10 +86,12 @@ async def resolve_case(db, case_id: str, actor_id: str | None, reason: str, *, a
     return await db.billing_cases.find_one({"id": case_id}, {"_id": 0})
 
 
-async def auto_resolve(db, order_id: str, kind: str, note: str) -> int:
-    """Der Abgleich sieht, dass Dolibarr den Fall aufgelöst hat."""
+async def auto_resolve(db, order_id: str, kind: str, note: str, *, detail: dict | None = None) -> int:
+    """Der Abgleich sieht, dass Dolibarr den Fall aufgelöst hat. ``detail`` ergänzt die Angaben auf den Stand, mit dem er erledigt ist."""
     count = 0
     async for case in db.billing_cases.find({"order_id": order_id, "kind": kind, "status": "open"}, {"_id": 0, "id": 1}):
+        if detail:
+            await db.billing_cases.update_one({"id": case["id"], "status": "open"}, {"$set": {f"detail.{key}": value for key, value in detail.items()}})
         await resolve_case(db, case["id"], None, note, auto=True)
         count += 1
     return count

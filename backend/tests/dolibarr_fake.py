@@ -1171,6 +1171,22 @@ class FakeDolibarr:
                 original.update(statut=2, paye=1)
         return row
 
+    def convert_credit(self, note_id: int) -> dict:
+        """Die Gutschrift in ein Guthaben umwandeln (#2664): Dolibarr legt einen Rabatt für den Geschäftspartner an und setzt die
+        Gutschrift auf bezahlt (Status 2). Das Guthaben lässt sich dann auf eine andere Rechnung anwenden (``use_credit``)."""
+        note = self.core_invoices[note_id]
+        assert int(note.get("type") or 0) == 2 and int(note.get("statut") or 0) == 1, "nur eine freigegebene Gutschrift wird zum Guthaben"
+        note.update(statut=2, paye=1)
+        return note
+
+    def refund_credit(self, note_id: int, on: str = "2026-09-25") -> dict:
+        """Die Gutschrift erstatten (#2664): eine Zahlung über den Betrag an die Person, die Gutschrift ist danach bezahlt (Status 2)."""
+        note = self.core_invoices[note_id]
+        assert int(note.get("type") or 0) == 2 and int(note.get("statut") or 0) == 1, "nur eine freigegebene Gutschrift wird erstattet"
+        note.setdefault("payments", []).append({"amount": f"{note['total_ttc']:.2f}", "date": on, "type": "VIR", "ref": f"PAY-{note_id}", "num": ""})
+        note.update(statut=2, paye=1)
+        return note
+
     def close_reduced(self, invoice_id: int, *, code: str | None = "other", note: str | None = "Nachlass laut Vorstand") -> None:
         """„Bezahlt (mit Abzug)“ in Dolibarr (#2226): der Beleg gilt als bezahlt, `remaintopay` bleibt aber stehen - Dolibarr
         rechnet ihn als Summe minus Zahlungen und Gutschriften. Ohne ``code`` fehlen Grund und Anmerkung in der Antwort."""
