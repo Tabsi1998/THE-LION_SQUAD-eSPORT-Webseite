@@ -651,7 +651,7 @@ async def _match_participants(match: dict, user: dict | None) -> list[dict]:
     team_ids = list({r.get("team_id") for r in regs if r.get("team_id")})
     users = await _public_user_map(user_ids, user)
     from services.team_history import teams_by_id
-    teams = await teams_by_id(db, team_ids, {"_id": 0, "id": 1, "name": 1, "tag": 1, "logo_url": 1, "leader_id": 1, "co_leader_ids": 1})
+    teams = await teams_by_id(db, team_ids, {"_id": 0, "id": 1, "name": 1, "tag": 1, "logo_url": 1})
     viewer_id = (user or {}).get("id")
 
     if match.get("slots"):
