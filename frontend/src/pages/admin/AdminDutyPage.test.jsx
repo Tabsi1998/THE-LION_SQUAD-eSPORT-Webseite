@@ -104,6 +104,22 @@ test("Zuständige ohne Zwei-Faktor (#2203): der Weg zur Einrichtung", async () =
   expect(await screen.findByTestId("duty-leagues-mfa")).toHaveTextContent("Zwei-Faktor");
 });
 
+// Dienstplan (#2635): Eingeteilte (auch Community ohne Bereich) sehen je Event ihren Dienst - „neu“, bis sie ihn angesehen haben.
+test("Dienstpläne: je Event der nächste Dienst und der Weg zu „Mein Dienst“ - kein leerer Einsatz-Satz", async () => {
+  authState.user = { id: "h", role: "player", has_duty_roster: true };
+  renderWith({ assignments: [], moderation: null, lead_today: [], rosters: [
+    { kind: "roster", id: "e-1", title: "Winterfest", slug: "winterfest", url: "/events/winterfest/dienst", starts_at: "2026-12-12T11:00:00Z",
+      blocks: 2, unseen: true, cancelled: false, parent: "Wintermesse" },
+  ] });
+  const row = await screen.findByTestId("duty-roster-e-1");
+  expect(row).toHaveTextContent("Winterfest");
+  expect(row).toHaveTextContent("Neu für dich");
+  expect(row).toHaveTextContent("2 Dienste · gehört zu Wintermesse");
+  expect(screen.getByTestId("duty-roster-open-e-1")).toHaveAttribute("href", "/events/winterfest/dienst");
+  expect(screen.queryByTestId("duty-empty")).toBeNull();
+  authState.user = { id: "u", role: "player", mfa_enabled: true, auth_mfa_verified: true };
+});
+
 // Leitstand (E.4, Nr. 152): „Mein Dienst“ führt je Season mit der eigenen Zahl in den Leitstand.
 test("Leitstand der Seasons mit eigener und offener Zahl und Link auf #leitstand", async () => {
   renderWith({ assignments: [], moderation: null, lead_today: [], league_desks: [

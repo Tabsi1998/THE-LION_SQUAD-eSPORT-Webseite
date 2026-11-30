@@ -108,6 +108,8 @@ const F1DetailPage = lazyPage(() => import("@/pages/public/F1DetailPage"));
 const EventsPage = lazyPage(() => import("@/pages/public/EventsPage"));
 // Anmeldungen & Einlass (#1372): Suche, „noch nicht da“, Einchecken und Nachricht an alle - nur für die Turnierleitung.
 const EventLeadPage = lazyPage(() => import("@/pages/public/EventLeadPage"));
+// „Mein Dienst“ am Event (#2635): eigene Dienste und der ganze veröffentlichte Plan - nur für Eingeteilte (der Server prüft).
+const EventDutyPage = lazyPage(() => import("@/pages/public/EventDutyPage"));
 const CalendarPage = lazyPage(() => import("@/pages/public/CalendarPage"));
 const AdventCalendarPage = lazyPage(() => import("@/pages/public/AdventCalendarPage"));
 const EventDetailPage = lazyPage(() => import("@/pages/public/EventDetailPage"));
@@ -366,6 +368,7 @@ function App() {
           <Route path="/events/:slug" element={<EventDetailPage />} />
           <Route path="/events/:slug/live" element={<EventLivePage />} />
           <Route path="/events/:slug/leitung" element={<EventLeadPage />} />
+          <Route path="/events/:slug/dienst" element={<ProtectedRoute><EventDutyPage /></ProtectedRoute>} />
           <Route path="/calendar" element={<CalendarPage />} />
           {/* „Mein Kalender“ (#1788): nur die eigenen Termine, auch ohne Abo - der Reiter neben „Alle“. */}
           <Route path="/calendar/mine" element={<CalendarPage />} />

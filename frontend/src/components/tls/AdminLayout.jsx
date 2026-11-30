@@ -1,4 +1,4 @@
-import { adminWithoutSecondFactor, canUseArea, hasArea, hasLeagueStaff, hasSeriesCaptain, mfaSetupPath, needsSecondFactor, roleLabel, showsDutyEntry } from "@/lib/permissions";
+import { adminWithoutSecondFactor, canUseArea, hasArea, hasDutyRoster, hasLeagueStaff, hasSeriesCaptain, mfaSetupPath, needsSecondFactor, roleLabel, showsDutyEntry } from "@/lib/permissions";
 import { INTEGRATIONS, MENU_INTEGRATIONS } from "@/lib/integrations";
 import { NavLink, useLocation, useNavigate, Link } from "react-router-dom";
 import { useAuth } from "@/context/AuthContext";
@@ -268,7 +268,7 @@ export function navGroupsFor(user, query, disabledPlatforms = []) {
   const helper = Boolean(user?.has_staff_assignment) || (Boolean(user?.is_tournament_staff) && !hasArea(user, "tournaments"));
   // „Mein Dienst“ (#1352): wer einen Einsatz hat, Captain einer Serie ist (#1749) - oder nur moderiert und keine
   // Startseite der Verwaltung bekommt.
-  const duty = helper || hasSeriesCaptain(user) || hasLeagueStaff(user) || showsDutyEntry(user);
+  const duty = helper || hasSeriesCaptain(user) || hasLeagueStaff(user) || hasDutyRoster(user) || showsDutyEntry(user);
   // Zuständige einer Liga (#2203): wie im Server nur mit bestätigter Zwei-Faktor-Anmeldung.
   const leagueStaff = hasLeagueStaff(user) && !needsSecondFactor(user);
   // Abgehakte Plattformen (#558) fehlen im Menü - einschalten geht unter Alle Verbindungen.
