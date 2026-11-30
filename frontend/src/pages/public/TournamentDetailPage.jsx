@@ -62,8 +62,8 @@ import { ceremonyQueue } from "@/components/achievements/ceremony/queue";
 import { ParticipantGrid } from "@/components/tls/tournament/ParticipantGrid";
 import { sortParticipants } from "@/lib/participantGrid";
 import { When } from "@/components/tls/When";
-import { CrossplayChip } from "@/components/tls/Crossplay";
-import { platformLine, platformsOf } from "@/lib/platforms";
+import { CrossplayChip, PlatformNames } from "@/components/tls/Crossplay";
+import { platformsOf } from "@/lib/platforms";
 
 // Eigener Stand je Turnier und Konto (#1047): ein Wechsel des Turniers oder ein echter Kontowechsel baut die Seite
 // neu auf - Chat-Entwurf und Anhänge gehen weg, späte Antworten laufen ins Leere. Das erste Laden der Anmeldung
@@ -433,7 +433,7 @@ function TournamentDetailView() {
             {/* Plattformen (#2679): mehrere kurz („PC · PS5 · Xbox Series“), darunter das Schild „Crossplay“. */}
             <InfoTile icon={Gamepad2} label="Plattform" wrap testId="tournament-platform-tile" value={(
               <>
-                <span className="block">{platformLine(platformsOf(t)) || "—"}</span>
+                {platformsOf(t).length ? <PlatformNames platforms={platformsOf(t)} className="block" /> : "—"}
                 <CrossplayChip platforms={platformsOf(t)} className="mt-1.5" testId="tournament-crossplay" />
               </>
             )} />

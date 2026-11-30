@@ -6,7 +6,7 @@ import { formatTournamentDisplay } from "@/lib/tournamentLabels";
 import { statusKind } from "@/lib/statusKinds";
 import { LazyImg } from "@/components/tls/LazyImg";
 import { When } from "@/components/tls/When";
-import { CrossplayChip } from "@/components/tls/Crossplay";
+import { CrossplayChip, PlatformNames } from "@/components/tls/Crossplay";
 import { platformLine, platformsOf } from "@/lib/platforms";
 
 // Nach dem Ende sagt die Plakette oben, wie es ausging - „Anmeldung geschlossen“ wäre dort nur Lärm (#833).
@@ -93,7 +93,7 @@ export function TournamentCard({ tournament, index = 0 }) {
               </span>
             )}
             {t.game?.short_name && platformText ? <span className="text-quiet tls-type-small" aria-hidden="true">·</span> : null}
-            {platformText && <span className="min-w-0 break-words text-quiet tls-type-small" data-testid="tournament-card-platform">{platformText}</span>}
+            {platformText && <PlatformNames platforms={platforms} className="text-quiet tls-type-small" testId="tournament-card-platform" />}
             {/* Crossplay (#2679): mehr als eine Plattform - ruhiges Schild, nie Cyan. */}
             <CrossplayChip platforms={platforms} testId="tournament-card-crossplay" />
           </div>

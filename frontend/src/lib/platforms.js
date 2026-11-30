@@ -64,9 +64,13 @@ export function isCrossplay(platforms) {
   return (platforms || []).length > 1;
 }
 
-/** Anzeige: eine Plattform mit vollem Namen („PlayStation 5“), mehrere kurz mit Mittelpunkt („PC · PS5 · Xbox Series“). */
-export function platformLine(platforms) {
+/** Die Namen für die Anzeige: eine Plattform voll („PlayStation 5“), mehrere kurz („PC“, „PS5“, „Xbox Series“). */
+export function platformNames(platforms) {
   const items = platforms || [];
-  if (items.length < 2) return items[0] || "";
-  return items.map((item) => PLATFORM_SHORT[item] || item).join(" · ");
+  return items.length < 2 ? items.slice(0, 1) : items.map((item) => PLATFORM_SHORT[item] || item);
+}
+
+/** Anzeige als Text: eine Plattform mit vollem Namen, mehrere kurz mit Mittelpunkt („PC · PS5 · Xbox Series“). */
+export function platformLine(platforms) {
+  return platformNames(platforms).join(" · ");
 }

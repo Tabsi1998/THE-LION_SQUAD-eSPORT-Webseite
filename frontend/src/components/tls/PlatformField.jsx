@@ -1,8 +1,8 @@
 import { useEffect, useState } from "react";
 import { Check, Plus } from "lucide-react";
 import { TextField } from "@/components/tls/FormFields";
-import { CrossplayChip } from "@/components/tls/Crossplay";
-import { PLATFORMS, PLATFORM_MAX_LENGTH, listPlatform, platformLine, platformsOf } from "@/lib/platforms";
+import { CrossplayChip, PlatformNames } from "@/components/tls/Crossplay";
+import { PLATFORMS, PLATFORM_MAX_LENGTH, listPlatform, platformsOf } from "@/lib/platforms";
 
 // Plattformen eines Turniers oder einer Fast Lap (#1282, mehrere seit #2679): Chips aus derselben Liste wie im Profil,
 // mehrere möglich (Crossplay), dazu „Andere …“ mit Freitext. Der Wert ist eine Liste - Namen aus der Liste in deren
@@ -118,7 +118,7 @@ export function PlatformField({ value, onChange, testId = "platform", className 
       <p className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1 tls-type-small text-white/55" aria-live="polite" data-testid={`${testId}-summary`}>
         {chosen.length ? (
           <>
-            <span className="min-w-0 break-words">Auf der Seite: <span className="text-white/80">{platformLine(chosen)}</span></span>
+            <span className="min-w-0 break-words">Auf der Seite: <PlatformNames platforms={chosen} className="text-white/80" /></span>
             <CrossplayChip platforms={chosen} testId={`${testId}-crossplay`} />
           </>
         ) : "Keine Angabe – mehrere wählen heißt Crossplay."}

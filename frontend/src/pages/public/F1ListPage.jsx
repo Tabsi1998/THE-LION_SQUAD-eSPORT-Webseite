@@ -10,8 +10,8 @@ import { useApiInvalidation } from "@/hooks/useApiInvalidation";
 import { useDocumentTitle } from "@/hooks/useDocumentTitle";
 import { PhaseBadge } from "@/components/tls/PhaseBadge";
 import { Flag, Users, Clock, ChevronRight, Gamepad2 } from "lucide-react";
-import { CrossplayChip } from "@/components/tls/Crossplay";
-import { platformLine, platformsOf } from "@/lib/platforms";
+import { CrossplayChip, PlatformNames } from "@/components/tls/Crossplay";
+import { platformsOf } from "@/lib/platforms";
 import { formatDate } from "@/lib/datetime";
 import { sortByNearestDate } from "@/lib/contentSort";
 
@@ -105,7 +105,7 @@ function FastLapCard({ challenge: c }) {
             )}
             {platformsOf(c).length > 0 && (
               <span className="inline-flex min-w-0 items-center gap-1.5 break-words" data-testid={`f1-card-platform-${c.slug || c.id}`}>
-                <Gamepad2 className="w-3.5 h-3.5 shrink-0 text-[#29B6E8]" /> {platformLine(platformsOf(c))}
+                <Gamepad2 className="w-3.5 h-3.5 shrink-0 text-[#29B6E8]" /> <PlatformNames platforms={platformsOf(c)} />
               </span>
             )}
             {c.start_date && <span className="inline-flex items-center gap-1.5"><Clock className="w-3.5 h-3.5 text-[#29B6E8]" /> Start {formatDate(c.start_date)}</span>}
