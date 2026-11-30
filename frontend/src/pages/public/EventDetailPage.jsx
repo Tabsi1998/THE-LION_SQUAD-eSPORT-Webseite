@@ -21,6 +21,7 @@ import { EventTally } from "@/components/tls/EventTally";
 import { PlacePlanList, PlacePlanNotice } from "@/components/tls/EventPlacePlans";
 import { EventSites } from "@/components/tls/EventSites";
 import { EventSiteChoice } from "@/components/tls/EventSiteChoice";
+import { EventPartOf, EventSubEvents } from "@/components/tls/EventSubEvents";
 import { activeSites, attendingText, showsSchedule } from "@/lib/eventSites";
 import { offerFriendsHint } from "@/lib/friendsHint";
 import { offerWebPush, registrationKey, rememberWebPushRegistration } from "@/lib/webPush";
@@ -316,6 +317,8 @@ function EventHeader({ e, notices = [] }) {
               <ShareButton kind="event" id={e.slug || e.id} title={e.name} start={e.start_date} end={e.end_date} className="ml-auto" />
             </div>
             <h1 className="mt-3 tls-type-title leading-tight break-words">{e.name}</h1>
+            {/* Unter-Event (#2663): der Weg zurück zum Haupt-Event - nur, wenn die Person es sehen darf. */}
+            <EventPartOf parent={e.parent_event} className="mt-2" />
             <div className="mt-4 flex flex-wrap gap-x-5 gap-y-2 tls-type-small text-white/70 min-w-0">
               {e.schedule?.multi_day
                 ? <span className="inline-flex min-w-0 items-center gap-2" data-testid="event-days-summary"><Calendar className="w-4 h-4 text-[#9F7AEA] shrink-0" /><span className="min-w-0 break-words">{[e.schedule.label, e.schedule.now?.state !== "after" && e.schedule.now?.text].filter(Boolean).join(" · ")}</span></span>
@@ -453,6 +456,9 @@ function EventOverview({ e, user, over, accessToken, hasConsent, onChanged, regi
 
       {/* Ablauf (#2636): Standorte mit Zeit, Ort und Plan - abgesagte durchgestrichen mit Grund, die Abstimmung beim Standort. */}
       {!cancelled && schedule && <EventSites event={e} accessToken={accessToken} hasUser={Boolean(user)} />}
+
+      {/* Dazu gehört (#2663): Unter-Events, etwa die interne LAN nach der Messe - nur, was der Server dieser Person zeigt. */}
+      <EventSubEvents items={e.sub_events} accessToken={accessToken} />
 
       {/* Abstimmungen (#2612): Angemeldete stimmen ab, alle sehen Frage, Frist und - wie eingestellt - den Stand. */}
       {!cancelled && <EventPolls event={e} accessToken={accessToken} hasUser={Boolean(user)} exclude={schedule ? (poll) => Boolean(poll.location_key) : null} />}
