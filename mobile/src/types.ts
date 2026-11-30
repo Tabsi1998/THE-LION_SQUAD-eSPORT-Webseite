@@ -1,3 +1,4 @@
+import type { EventMinimum } from "./lib/eventMinimum";
 import type { LeagueSeasonStand } from "./lib/staffelStand";
 import type { NewsResult, NewsSignup } from "./lib/newsCards";
 
@@ -46,6 +47,8 @@ export type TournamentPrice = {
   invoice_status?: string | null;
   payment_state?: string | null;
   payer_user_id?: string | null;
+  // Die Positionen des eingefrorenen Preises - die gewählten Zusätze rechnen beim Ändern der Anmeldung mit (#2113).
+  positions?: Array<{ key: string; optional?: boolean }>;
 };
 
 // Eine Event-Anmeldung, wie der Server sie zeigt (#396, #397): E-Mail, Notiz und Preis stehen nur
@@ -64,6 +67,34 @@ export type EventRegistration = {
   created_at?: string | null;
   // Ob die eigene Anmeldung noch zurückgezogen werden kann (#1223): bis zum Beginn, nicht nach dem Check-in.
   can_cancel?: boolean;
+  // Ob sich Begleitpersonen und Hinweis noch selbst ändern lassen (#2113) - dieselbe Frist wie beim Abmelden.
+  can_edit?: boolean;
+  // Mit der Absage des Events storniert (#2118).
+  cancelled_with_event?: boolean;
+  // Begleitpersonen mit Namen (#2615): nur an der eigenen Anmeldung und in der Sicht der Verwaltung - ohne Liste ist es
+  // eine ältere Anmeldung, die nur die Zahl kennt.
+  companions?: EventCompanion[];
+};
+
+/** Eine Begleitperson (#2615), wie die anmeldende Person (und die Verwaltung) sie sieht. */
+export type EventCompanion = {
+  id: string;
+  name: string;
+  email?: string | null;
+  has_link?: boolean;
+  account_linked?: boolean;
+  invited_at?: string | null;
+};
+
+/** Die Sicht einer Begleitung (#2615): nur der eigene Eintrag. */
+export type EventCompanionAccess = {
+  name: string;
+  registrant_name?: string;
+  status?: string;
+  account_linked?: boolean;
+  is_you?: boolean;
+  can_vote?: boolean;
+  can_link_account?: boolean;
 };
 
 export type Tournament = {
@@ -314,6 +345,13 @@ export type ClubEvent = {
   postal_code?: string | null;
   is_online?: boolean;
   is_hybrid?: boolean;
+  // Mindestanzahl bis zu einer Frist (#2614) und der Grund einer Absage.
+  minimum?: EventMinimum | null;
+  cancel_reason?: string | null;
+  // Abstimmungen (#2612): so, wie die Person sie sehen darf - geprüft in lib/eventPolls.
+  polls?: unknown;
+  // Als Begleitung da (#2615): über das verknüpfte Konto.
+  companion_access?: EventCompanionAccess | null;
 };
 
 export type EventScheduleDay = {

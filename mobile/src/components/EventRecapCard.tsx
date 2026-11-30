@@ -14,6 +14,8 @@ import { Body, Heading, Muted } from "./Text";
 type Props = {
   eventKey: string;
   onOpen: (kind: "tournament" | "fastlap" | "news", key: string) => void;
+  /** Zugang aus einem persönlichen Link (#2615) - wie im Web mitgeschickt. */
+  access?: string;
 };
 
 const PLACE = {
@@ -45,17 +47,17 @@ function MiniPodium({ podium, testID }: { podium: PodiumEntry[]; testID: string 
   );
 }
 
-export function EventRecapCard({ eventKey, onOpen }: Props) {
+export function EventRecapCard({ eventKey, onOpen, access = "" }: Props) {
   const [recap, setRecap] = useState<EventRecapData | null>(null);
 
   useEffect(() => {
     let alive = true;
     setRecap(null);
-    api.get<EventRecapData>(`/events/${eventKey}/recap`)
+    (access ? api.get<EventRecapData>(`/events/${eventKey}/recap`, { params: { access } }) : api.get<EventRecapData>(`/events/${eventKey}/recap`))
       .then(({ data }) => { if (alive) setRecap(data?.available === true ? data : null); })
       .catch(() => { if (alive) setRecap(null); });
     return () => { alive = false; };
-  }, [eventKey]);
+  }, [eventKey, access]);
 
   if (!recap) return null;
   const tiles = numberTiles(recap.numbers);
