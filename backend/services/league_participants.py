@@ -16,18 +16,27 @@ KINDS = (TEAM, SOLO)
 KIND_LABELS = {TEAM: "Co-Teams", SOLO: "Spieler (1 gegen 1)"}
 
 # Vorgaben einer neuen Season in einer Solo-Liga (S11): jede Person spielt für sich - ein Spieler je Map, der „Kader“ ist die Person,
-# beim Check-in reicht sie selbst. Das sind Vorgaben: Was die Leitung mitschickt, gilt (bis auf die Teamgröße, ``season_problem``).
+# beim Check-in reicht sie selbst. Das sind Vorgaben: Was die Leitung mitschickt, gilt (bis auf Teamgröße, Mindestkader und Liste,
+# ``season_problem``). Seit P3 (S8) sind auch die Regeln aus, die nur für Co-Teams gelten - ein Team je Season, Wartezeit neuer
+# Spieler, Transfers. Ältere Solo-Seasons tragen sie noch: Die Prüfung je Person (``league_eligibility``) übergeht sie dort ohnehin.
 SOLO_SEASON_DEFAULTS: dict = {
     "team_size": 1,
     "min_squad_size": 1,
     "max_squad_size": 1,
     "lineup_min_players": 1,
+    "one_team_per_season": False,
+    "new_player_wait_days": 0,
+    "transfer_windows": [],
 }
 
 KIND_LOCKED = ("Die Teilnehmerart steht ab dem Anlegen fest – für Spieler statt Co-Teams (oder umgekehrt) bitte eine neue Liga "
                "anlegen.")
 TEAM_SIZE_SOLO = "In einer Solo-Liga spielt jede Person für sich – die Teamgröße ist dort immer 1."
 SQUAD_SIZE_SOLO = "In einer Solo-Liga ist der Kader die Person selbst – der Mindestkader ist dort immer 1."
+# S8/S11 (#1629, P3): aufgestellt und eingecheckt wird automatisch die Person - eine andere Mindestzahl gibt es dort nicht.
+LIST_SIZE_SOLO = "In einer Solo-Liga steht auf der Liste nur die Person selbst – die Mindestzahl ist dort immer 1."
+CHECKIN_SIZE_SOLO = "In einer Solo-Liga checkt die Person selbst ein – mindestens anwesend ist dort immer 1."
+DEADLINE_SOLO = "In einer Solo-Liga gibt es keinen Stichtag für neue Spieler – der Kader ist die Person selbst."
 # Wege, die es für Spieler erst in einem späteren Paket gibt (#1629, P3 und P4): gesperrt mit klarem Satz statt halb gebaut. Die
 # Selbstanmeldung als Spieler gibt es seit P2.
 # Das Los rechnet mit Co-Teams und Hauptteams (Geschwister-Regel) - für Spieler teilt die Leitung im Eingang zu.
@@ -93,7 +102,15 @@ def season_problem(league: dict | None, settings: dict) -> str | None:
         return TEAM_SIZE_SOLO
     if settings.get("min_squad_size") is not None and int(settings["min_squad_size"]) != 1:
         return SQUAD_SIZE_SOLO
+    if settings.get("lineup_min_players") is not None and int(settings["lineup_min_players"]) != 1:
+        return LIST_SIZE_SOLO
     return None
+
+
+def solo_minimum(tournament: dict | None, value: int) -> int:
+    """Wie viele Personen eine Seite mindestens braucht (Check-in, Liste): in der Solo-Staffel immer 1 - die Person selbst, egal was an
+    der Staffel steht (S8/S11). Sonst ``value`` unverändert."""
+    return 1 if is_solo_staffel(tournament) else value
 
 
 def is_person_application(application: dict | None) -> bool:

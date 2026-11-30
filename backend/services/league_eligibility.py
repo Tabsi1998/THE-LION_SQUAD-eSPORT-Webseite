@@ -4,6 +4,10 @@ Teilnehmerliste und den späteren Check-in.
 Der Stand der Spiel-ID bleibt in ``league_roster.status``; hier legen sich die Regeln der Season darüber. Jede Regel gilt nur, wenn
 die Season ihr Feld trägt - Seasons von vorher prüfen nichts Neues. Kein Wert eines Titels steht hier.
 
+Solo-Liga (#1629, P3, S8): Der Kader ist die Person selbst (``EligibilityContext.solo``). Es gelten nur die Regeln je Person - Spiel-ID,
+Plattform, Mindestalter, Kontosperre, Sperren der Liga-Leitung; was an einem Co-Team hängt (ein Team je Season, Wartezeit, Stichtag,
+Kadergrößen, Transfers), entfällt dort.
+
 Datenschutz: Das Geburtsdatum liest nur ``_ages`` und nur hier. Es geht nie in eine Antwort, eine Nachricht oder ein Protokoll -
 nach außen kommen ``met``, ``missing`` oder der Stand ``age_not_met``. Keine Meldung nennt, wem eine doppelte Spiel-ID gehört.
 """
@@ -15,7 +19,7 @@ from dataclasses import dataclass, field, replace
 from datetime import date
 
 from models import now_utc
-from services import checkin_rules, league_platform, league_roster, league_sanction_bans
+from services import checkin_rules, league_participants, league_platform, league_roster, league_sanction_bans
 from services.dolibarr_policy import club_today
 from services.matchday_schedule import LOCAL_TZ
 from services.date_text import format_moment
@@ -55,6 +59,11 @@ class EligibilityContext:
     @property
     def season(self) -> dict:
         return (self.roster.season if self.roster else None) or {}
+
+    @property
+    def solo(self) -> bool:
+        """Solo-Liga (#1629, P3, S8): Der Kader ist die Person selbst - es gelten nur die Regeln je Person."""
+        return bool(self.roster and self.roster.solo)
 
 
 def _rule_min_age(season: dict | None) -> int:
@@ -145,8 +154,9 @@ async def context_for_season(db, season: dict, user_ids) -> EligibilityContext |
 
 async def _with_rules(db, roster: league_roster.RosterContext, user_ids, *, match: dict | None = None) -> EligibilityContext:
     wanted = {user_id for user_id in user_ids or [] if user_id}
+    # „Ein Team je Season“ zählt Co-Teams - in der Solo-Liga gibt es keine (S8), die Regel gilt dort nicht.
     return EligibilityContext(roster=roster, ages=await _ages(db, roster.season, wanted),
-                              memberships=await _memberships(db, roster.season),
+                              memberships={} if roster.solo else await _memberships(db, roster.season),
                               sanctions=await league_sanction_bans.bans(db, roster.league_id, roster.season_id, wanted, match=match))
 
 
@@ -162,7 +172,12 @@ def platform_state(ctx: EligibilityContext | None, user_id: str) -> tuple[str, s
 
 def status(ctx: EligibilityContext | None, user_id: str, squad_id: str | None = None) -> dict:
     """Der Stand einer Person für ein Co-Team. ``state``/``ok``/``reason`` sind das Gesamtergebnis, ``id_state``/``id_ok``/``id_reason``
-    der Stand der Spiel-ID allein. ``age``: ``None`` (keine Regel oder nicht erfüllt), ``met`` oder ``missing``. ``until``: Ende der Wartezeit."""
+    der Stand der Spiel-ID allein. ``age``: ``None`` (keine Regel oder nicht erfüllt), ``met`` oder ``missing``. ``until``: Ende der Wartezeit.
+
+    Solo-Liga (#1629, P3, S8): dieselbe Prüfung ohne Co-Team - Kontosperre, Sperre der Liga-Leitung, Mindestalter, Spiel-ID (Format,
+    einmal je Season) und Plattform. „Ein Team je Season“, Stichtag und Wartezeit hängen an Co-Teams und entfallen."""
+    if ctx and ctx.solo:
+        squad_id = None
     row = league_roster.status(ctx.roster if ctx else None, user_id, squad_id)
     out = {**row, "id_state": row["state"], "id_ok": row["ok"], "id_reason": row["reason"], "until": None, "age": None}
     if not ctx or row["state"] == league_roster.BANNED:
@@ -229,10 +244,18 @@ def open_window(season: dict | None, today: str | None = None) -> dict | None:
     return None
 
 
-def rules_view(season: dict | None, platform: dict | None = None) -> dict:
+def rules_view(season: dict | None, platform: dict | None = None, *, solo: bool = False) -> dict:
     """Die Regeln einer Season für die Anzeige - fehlt ein Feld, gibt es die Regel nicht. ``platform``: was an Plattform gilt
-    (``league_platform.view``, #2270)."""
+    (``league_platform.view``, #2270). ``solo`` (#1629, P3, S8): Der Kader ist die Person - Kadergrößen, ein Team je Season, Wartezeit,
+    Stichtag und Transfers gibt es dort nicht, aufgestellt wird automatisch (``lineup_mode: "auto"``); die Regeln je Person bleiben."""
     season = season or {}
+    if solo:
+        return {
+            "participant_kind": "solo", "platform": platform, "min_squad_size": None, "max_squad_size": None,
+            "one_team_per_season": False, "new_player_wait_days": 0, "min_age": _rule_min_age(season), "roster_deadline": None,
+            "unique_game_ids": bool(season.get("unique_game_ids")), "lineup_mode": "auto", "lineup_min_players": 1,
+            "transfer_windows": [], "transfer_open": False,
+        }
     return {
         "platform": platform,
         "min_squad_size": season.get("min_squad_size"),
@@ -312,7 +335,8 @@ async def season_overview(db, season: dict) -> dict:
             waiting += 1 if player["eligibility"]["state"] == WAITING else 0
             age += 1 if player["eligibility"]["state"] in (AGE_MISSING, AGE_NOT_MET_STATE) else 0
     overview["counts"].update({"waiting": waiting, "age": age})
-    overview["rules"] = rules_view(season, league_platform.view(season, None, ctx.roster.game) if ctx else None)
+    overview["rules"] = rules_view(season, league_platform.view(season, None, ctx.roster.game) if ctx else None,
+                                   solo=bool(ctx and ctx.solo))
     return overview
 
 
@@ -341,7 +365,38 @@ async def my_status(db, user: dict) -> list[dict]:
             items.append({"season_id": season["id"], "title": " · ".join(part for part in (league.get("name"), season.get("name")) if part),
                           "squad_id": squad["id"], "squad_name": squad.get("name"), "min_age": _rule_min_age(season),
                           **{key: row.get(key) for key in ("state", "ok", "reason", "until", "age")}})
+    # Solo-Liga (#1629, P3, S8): die Seasons, in denen die Person selbst in einer laufenden Solo-Staffel steht - ohne Co-Team.
+    for season, tournament in await open_seasons_of_person(db, user_id):
+        ctx = await context_for_tournament(db, tournament, [user_id])
+        league = await db.leagues.find_one({"id": season.get("league_id")}, {"_id": 0, "name": 1}) or {}
+        row = status(ctx, user_id, None)
+        items.append({"season_id": season["id"], "title": " · ".join(part for part in (league.get("name"), season.get("name")) if part),
+                      "squad_id": None, "squad_name": None, "min_age": _rule_min_age(season),
+                      **{key: row.get(key) for key in ("state", "ok", "reason", "until", "age")}})
     return items
+
+
+async def open_seasons_of_person(db, user_id: str | None) -> list[tuple[dict, dict]]:
+    """Die Seasons (mit ihrer Staffel), in denen diese Person mit einer aktiven Einzel-Anmeldung in einer nicht beendeten Solo-Staffel
+    steht (#1629). Einzel-Anmeldungen in Team-Staffeln zählen nicht."""
+    if not user_id:
+        return []
+    regs = await db.tournament_registrations.find(
+        {"user_id": user_id, "registration_type": "solo", "status": {"$in": list(ACTIVE_STATUSES)}},
+        {"_id": 0, "tournament_id": 1, "squad_id": 1}).to_list(200)
+    out: dict[str, tuple[dict, dict]] = {}
+    for reg in regs:
+        if reg.get("squad_id"):
+            continue
+        tournament = await db.tournaments.find_one({"id": reg.get("tournament_id")}, {"_id": 0})
+        season_id = ((tournament or {}).get("league_context") or {}).get("season_id")
+        if not league_participants.is_solo_staffel(tournament) or not season_id or season_id in out \
+                or tournament.get("status") in league_roster.FINISHED_TOURNAMENT_STATUSES:
+            continue
+        season = await db.league_seasons.find_one({"id": season_id}, {"_id": 0})
+        if season:
+            out[season_id] = (season, tournament)
+    return list(out.values())
 
 
 # ---------------------------------------------------------------- Kader und Anmeldung
@@ -545,9 +600,11 @@ def _reasons(row: dict) -> list[str]:
 
 def ready_minimum(tournament: dict) -> int:
     """Wie viele Spielberechtigte ein Team einer Staffel zum Spielen braucht (#2322): die Mindestzahl Anwesender aus den
-    Check-in-Regeln (bei 4 gegen 4 also 3), ohne Check-in-Regeln der Mindestkader. Maß für ``open_points`` überall."""
+    Check-in-Regeln (bei 4 gegen 4 also 3), ohne Check-in-Regeln der Mindestkader. Maß für ``open_points`` überall. In der Solo-Staffel
+    (S8) die Person selbst: 1."""
     rules = checkin_rules.rules_of(tournament)
-    return int(rules["min_present"]) if rules else league_roster.min_squad_size(tournament)
+    minimum = int(rules["min_present"]) if rules else league_roster.min_squad_size(tournament)
+    return league_participants.solo_minimum(tournament, minimum)
 
 
 def open_points(ctx: EligibilityContext | None, squad: dict, *, minimum: int | None) -> dict:
@@ -566,7 +623,8 @@ def open_points(ctx: EligibilityContext | None, squad: dict, *, minimum: int | N
                         "fixable": row["state"] in FIXABLE_STATES, "fix_url": fix_url(row["state"])})
     ready = sum(1 for row in rows.values() if row["ok"])
     shortfall = None
-    if minimum and ready < minimum <= len(members):
+    # Solo-Liga (S8): Eine Person ist ihr eigener Kader - „Nur 0 von 1 …“ sagt nichts, der offene Punkt selbst sagt, was fehlt.
+    if minimum and ready < minimum <= len(members) and not ctx.solo:
         shortfall = (f"Nur {ready} von {len(members)} Spielern sind spielberechtigt, für ein Spiel braucht ein Team mindestens {minimum}. Bis zum ersten Spiel "
                      "im Profil nachtragen. Sonst kann das Team nicht einchecken und gilt als nicht angetreten – die "
                      "Liga-Leitung kann das Spiel dann kampflos werten.")
