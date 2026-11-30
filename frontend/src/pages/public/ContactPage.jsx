@@ -128,7 +128,8 @@ export default function ContactPage() {
         </p>
 
         <div className="mt-8 grid md:grid-cols-2 gap-5">
-          <a href={branding?.discord_invite_url || "https://discord.com/invite/thelionsquadesports"} target="_blank" rel="noreferrer" data-testid="contact-discord" className="border border-white/10 hover:border-[#5865F2]/60 rounded-sm bg-[#121212] p-5 transition group">
+          {/* Anker #discord: der Treffer „Discord“ der Suche springt hierher (#1237). */}
+          <a id="discord" href={branding?.discord_invite_url || "https://discord.com/invite/thelionsquadesports"} target="_blank" rel="noreferrer" data-testid="contact-discord" className="scroll-mt-24 border border-white/10 hover:border-[#5865F2]/60 rounded-sm bg-[#121212] p-5 transition group">
             <MessageSquare className="w-6 h-6 text-[#5865F2] mb-3" />
             <h3 className="tls-type-card">Discord Server</h3>
             <p className="mt-1 tls-type-small text-white/60">Schnellster Weg zu uns.</p>

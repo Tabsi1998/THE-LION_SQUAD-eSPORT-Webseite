@@ -68,6 +68,8 @@ Discord und WhatsApp zeigen eine Vorschau mit Titel und Kurztext.
 
 ## Wo die FAQ auf der Website auftaucht
 
+- **Suche oben (Lupe):** Sie findet auch Antworten aus der FAQ – mehr dazu unter
+  [Die Suche der Website](#die-suche-der-website).
 - **Hauptleiste:** **FAQ** als letzter Eintrag rechts, am Handy im Menü. Ausblenden oder umbenennen geht im Admin unter
   **Content → Navigation**. Unter „Community“ steht sie nicht mehr.
 - **Fußzeile:** Spalte „Mitmachen“ → **FAQ**.
@@ -76,6 +78,44 @@ Discord und WhatsApp zeigen eine Vorschau mit Titel und Kurztext.
   und Problem melden, auf der Teamseite neben Teilen (Einladen bzw. Beitreten), unter **Teams → Deine Teams** beim
   Co-Team und in den Einstellungen bei **Gaming → Spiel-IDs**. Das „?“ öffnet die FAQ in einem neuen Tab, ein halb
   ausgefülltes Formular bleibt also stehen.
+
+## Die Suche der Website
+
+Die Lupe oben in jeder Seite öffnet die Suche (#1145, #1237). Ab zwei Buchstaben zeigt sie Treffer in Gruppen:
+
+1. **Seiten** – immer zuerst: „Mitgliedsbeitrag“ führt zu **Mitglied werden**, „Statuten“ zu **Vorstand & Statuten**,
+   „Kontakt“ zur Kontaktseite, „Discord“ zur Discord-Einladung, „Rechnung“ zu **Rechnungen & Unterlagen**.
+2. Turniere, Events, News (mit der Kategorie auf Deutsch, etwa „Ankündigung“), Spieler, Teams und Regelwerke.
+3. **Antworten** – bis zu drei Fragen aus der FAQ; ein Tipp öffnet die Frage aufgeklappt.
+
+Die gesuchten Wörter stehen in den Treffern **fett**. Groß- und Kleinschreibung und Umlaute spielen keine Rolle:
+„Über uns“, „ueber uns“ und „uber uns“ finden dasselbe. Jedes Wort zählt ab seinem Anfang: „statu“ findet die Statuten,
+„tuten“ nicht.
+
+**Wer was findet:** Jeder sieht nur Seiten, die er auch öffnen darf.
+
+| Wer | sieht zusätzlich | sieht nicht |
+| --- | --- | --- |
+| Gast | **Anmelden** und **Registrieren** („Rechnung“ führt zum Anmelden) | Mein Bereich, Rechnungen, Seiten für Mitglieder |
+| Angemeldet | Mein Bereich, Meine Mitgliedschaft, Rechnungen, Benachrichtigungen, Konto, Nachrichten | Seiten für Mitglieder |
+| Mitglied | Vereinsdokumente, Versammlungen, Helferdienste, Vorteile, Interne News und die Antworten für Mitglieder | **Mitglied werden** (wie in der Fußzeile) |
+| Verwaltung (Bereich Verein oder System, mit Zwei-Faktor) | dasselbe wie ein Mitglied – wie bei allen Mitglieder-Inhalten | **Mitglied werden** |
+| Helfer mit aktivem Einsatz, Turnierleitung | die Antworten für Helfer bzw. Turnierleitung; Fragen mit Weg über die Verwaltung nur mit dem Bereich Turnierleitung | – |
+
+Seiten der Verwaltung findet diese Suche nie – dafür gibt es die Suche im Admin (siehe
+[Erste Schritte im Admin](admin.md#33-die-suche)).
+
+**In der App:** Die App bekommt Turniere, Events, News, Spieler, Teams und Antworten. Seiten führen auf Adressen der
+Website, die die App noch nicht öffnen kann – der Server schickt sie der App erst, wenn sie ausdrücklich danach fragt
+(`/api/search?pages=1`). Das baut ein späteres App-Paket ein.
+
+**Am PC:** **Strg+K** (Mac: **⌘K**) oder **/** öffnet die Suche von jeder Seite – außer man tippt gerade in einem
+Eingabefeld. **↑** und **↓** wählen einen Treffer, **Enter** öffnet ihn, **Esc** schließt. Am Handy öffnet die Lupe im
+Kopf dieselbe Suche.
+
+**Eine Seite ergänzen:** Die Liste der Seiten steht an einer Stelle im Code, `backend/services/site_pages.py` (Titel,
+Adresse, Unterzeile, Stichwörter, für wen). Ein Test prüft, dass es jede Adresse auf der Website gibt und keine in die
+Verwaltung führt.
 
 ## Aktuell halten
 
