@@ -1,0 +1,352 @@
+"""Getränke-Strichliste mit Bestand aus dem Dolibarr-Lager (#2655).
+
+Entscheidungen von Fabian (30.11.2026):
+- Quelle ist das Lager im Dolibarr des Vereins. Jeder Strich bucht eine Lagerbewegung (−1), Zurücknehmen bucht zurück (+1) -
+  über eine Ausgangs-Warteschlange: der Strich zählt sofort, ein Job bucht genau einmal (Kennung des Strichs als
+  ``inventorycode``), auch bei verlorener Antwort, doppeltem Joblauf oder Wiederholung.
+- Bei 0: am Terminal und am Handy gesperrt („Ausverkauft“), nur einer bekommt das letzte Stück; die Verwaltung trägt trotzdem
+  nach. Terminal/Handy zeigen ab 5 „Nur noch X“, die Verwaltung genau.
+- Ohne Lager, ohne Schreibzugriff oder ohne Recht: wie bisher, ohne Bestand - mit Grund in der Verwaltung.
+
+Dolibarr ist der Fake, nie echt. Die Uhr steht (jeder Aufruf eine Sekunde weiter).
+"""
+import asyncio
+import pathlib
+import sys
+from datetime import timedelta
+
+import pytest
+import pytest_asyncio
+
+sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
+
+from test_event_tally_flow import (  # noqa: E402,F401
+    START, Clock, admin, connect, fake, handle_of, own_mark, setup_event, terminal, terminal_mark, terminal_revoke,
+)
+from flow_harness import make_flow  # noqa: E402
+from services import event_tally, event_tally_stock  # noqa: E402
+
+BAR = 7
+
+
+@pytest.fixture
+def clock(monkeypatch):
+    instance = Clock(START)
+    monkeypatch.setattr(event_tally, "now_utc", instance)
+    monkeypatch.setattr(event_tally_stock, "now_utc", instance)
+    return instance
+
+
+@pytest_asyncio.fixture
+async def flow(clock):
+    instance, shutdown = make_flow()
+    try:
+        yield instance
+    finally:
+        await shutdown()
+
+
+async def ready(flow, fake, *, qty=10, warehouse=True):
+    """Dolibarr verbunden mit Schreibzugriff, Lager „Bar“ mit ``qty`` Bier, Strichliste an, Bier aus Dolibarr, Terminal."""
+    await connect(flow)
+    fake.add_warehouse(BAR, "Bar")
+    fake.add_warehouse(8, "Altes Lager", status="0")
+    fake.stock[(31, BAR)] = qty
+    leitung, event, people = await setup_event(flow)
+    flow.act_as(leitung)
+    assert (await flow.put(f"/api/admin/events/{event['id']}/tally", json={"enabled": True})).status_code == 200
+    response = await flow.post(f"/api/admin/events/{event['id']}/tally/drinks", json={"product_id": 31})
+    assert response.status_code == 200, response.text
+    bier = next(drink for drink in response.json()["drinks"] if drink["product_id"] == 31)
+    if warehouse:
+        response = await flow.put(f"/api/admin/events/{event['id']}/tally/warehouse", json={"warehouse_id": BAR})
+        assert response.status_code == 200, response.text
+    term = await terminal(flow, leitung, event)
+    return leitung, event, people, bier, term
+
+
+async def terminal_drinks(flow, event, term):
+    flow.act_as(None)
+    response = await flow.get(f"/api/events/{event['id']}/tally/terminal", params={"key": term["token"]})
+    assert response.status_code == 200, response.text
+    return {drink["id"]: drink for drink in response.json()["drinks"]}
+
+
+async def moves(flow, **query):
+    return await flow.db.event_tally_stock_moves.find(query, {"_id": 0}).sort([("created_at", 1)]).to_list(100)
+
+
+async def push(flow):
+    return await event_tally_stock.push(flow.db)
+
+
+def booked(fake):
+    return [(row["qty"], row["inventorycode"]) for row in fake.stock_movements]
+
+
+# --------------------------------------------------------------------------- ohne Lager wie bisher
+@pytest.mark.asyncio
+async def test_without_a_warehouse_the_tally_works_as_before(flow, fake):
+    leitung, event, people, bier, term = await ready(flow, fake, warehouse=False)
+    drinks = await terminal_drinks(flow, event, term)
+    assert drinks[bier["id"]] == {"id": bier["id"], "name": "Bier 0,5", "price_cents": 350, "image_url": None}, \
+        "alte Antwortform: keine Bestandsfelder ohne Lager"
+    assert (await terminal_mark(flow, event, term["token"], people["paula"], bier)).status_code == 200
+    assert await moves(flow) == [] and not fake.stock_movements
+    view = await admin(flow, leitung, event)
+    assert view["stock"]["active"] is False and view["stock"]["reason"] == "no_warehouse"
+    assert "Lager" in view["stock"]["reason_text"] and "stock" not in view["drinks"][0]
+
+
+@pytest.mark.asyncio
+async def test_the_warehouses_come_from_dolibarr_and_closed_ones_are_left_out(flow, fake):
+    leitung, event, _people, bier, _term = await ready(flow, fake, warehouse=False)
+    flow.act_as(leitung)
+    data = (await flow.get(f"/api/admin/events/{event['id']}/tally/warehouses")).json()
+    assert data["available"] is True and [(row["id"], row["label"]) for row in data["warehouses"]] == [(BAR, "Bar")]
+    assert (await flow.put(f"/api/admin/events/{event['id']}/tally/warehouse", json={"warehouse_id": 8})).status_code == 400
+    response = await flow.put(f"/api/admin/events/{event['id']}/tally/warehouse", json={"warehouse_id": BAR})
+    assert response.status_code == 200, response.text
+    view = response.json()
+    assert view["stock"]["active"] is True and view["stock"]["warehouse_label"] == "Bar"
+    drink = next(row for row in view["drinks"] if row["id"] == bier["id"])
+    assert drink["stock"]["qty"] == 10 and drink["stock"]["available"] == 10 and drink["stock"]["pending"] == 0
+    assert await flow.db.audit_logs.find_one({"action": "event.tally.warehouse"})
+    # Wieder ohne Lager: wie bisher.
+    response = await flow.put(f"/api/admin/events/{event['id']}/tally/warehouse", json={"warehouse_id": None})
+    assert response.json()["stock"]["reason"] == "no_warehouse"
+
+
+# --------------------------------------------------------------------------- genau einmal
+@pytest.mark.asyncio
+async def test_a_mark_books_minus_one_and_revoking_books_plus_one_exactly_once(flow, fake, clock):
+    leitung, event, people, bier, term = await ready(flow, fake)
+    response = await terminal_mark(flow, event, term["token"], people["paula"], bier)
+    assert response.status_code == 200, response.text
+    mark_id = response.json()["mark"]["id"]
+    assert not fake.stock_movements, "das Terminal wartet nie auf Dolibarr - gebucht wird im Job"
+    [out] = await moves(flow)
+    assert out["state"] == "pending" and out["qty"] == -1 and out["mark_id"] == mark_id and out["warehouse_id"] == BAR
+    # Zwei Jobläufe gleichzeitig und danach noch einer: genau eine Bewegung.
+    await asyncio.gather(push(flow), push(flow))
+    await push(flow)
+    assert booked(fake) == [("-1", f"LSW-STRICH-{mark_id}")] and fake.stock_of(31, BAR) == 9
+    [out] = await moves(flow)
+    assert out["state"] == "done" and out["dolibarr_id"]
+    assert "paula" not in str(fake.stock_movements).lower(), "keine Namen in Dolibarr"
+    # Zurücknehmen am Terminal bucht zurück - genau einmal.
+    assert (await terminal_revoke(flow, event, term["token"], mark_id)).status_code == 200
+    await asyncio.gather(push(flow), push(flow))
+    await push(flow)
+    assert booked(fake) == [("-1", f"LSW-STRICH-{mark_id}"), ("1", f"LSW-STRICH-{mark_id}-ZURUECK")]
+    assert fake.stock_of(31, BAR) == 10
+    # Ein zweites Zurücknehmen ändert nichts.
+    await terminal_revoke(flow, event, term["token"], mark_id)
+    await push(flow)
+    assert len(fake.stock_movements) == 2 and len(await moves(flow)) == 2
+
+
+@pytest.mark.asyncio
+async def test_a_lost_answer_is_checked_and_not_booked_twice(flow, fake, clock):
+    _leitung, event, people, bier, term = await ready(flow, fake)
+    mark_id = (await terminal_mark(flow, event, term["token"], people["paula"], bier)).json()["mark"]["id"]
+    fake.lose_stock_responses = 1
+    await push(flow)
+    [out] = await moves(flow)
+    assert out["state"] == "pending" and out["attempts"] == 1, "unklar, ob gebucht - kommt wieder dran"
+    assert len(fake.stock_movements) == 1
+    clock.moment += timedelta(minutes=15)
+    await push(flow)
+    [out] = await moves(flow)
+    assert out["state"] == "done" and booked(fake) == [("-1", f"LSW-STRICH-{mark_id}")], "nachgesehen statt neu gebucht"
+
+
+@pytest.mark.asyncio
+async def test_a_crashed_run_is_taken_over_after_the_lease(flow, fake, clock):
+    _leitung, event, people, bier, term = await ready(flow, fake)
+    await terminal_mark(flow, event, term["token"], people["paula"], bier)
+    [out] = await moves(flow)
+    # Ein Lauf hat die Buchung übernommen und ist danach abgestürzt.
+    await flow.db.event_tally_stock_moves.update_one({"id": out["id"]}, {"$set": {
+        "state": "sending", "attempts": 1, "lease_until": (clock.moment + timedelta(seconds=30)).isoformat(), "claim": "weg"}})
+    await push(flow)
+    assert not fake.stock_movements, "die Übernahme gilt noch - nicht dazwischenfunken"
+    clock.moment += timedelta(minutes=5)
+    await push(flow)
+    assert len(fake.stock_movements) == 1 and (await moves(flow))[0]["state"] == "done"
+
+
+@pytest.mark.asyncio
+async def test_while_dolibarr_is_down_the_mark_counts_and_is_booked_later(flow, fake, clock):
+    leitung, event, people, bier, term = await ready(flow, fake)
+    fake.unreachable = True
+    response = await terminal_mark(flow, event, term["token"], people["paula"], bier)
+    assert response.status_code == 200, "der Strich zählt trotzdem"
+    await push(flow)
+    [out] = await moves(flow)
+    assert out["state"] == "pending" and out["error_kind"] in ("timeout", "unavailable")
+    view = await admin(flow, leitung, event)
+    assert view["stock"]["pending"] == 1 and view["drinks"][0]["stock"]["available"] == 9, "Anzeige: Dolibarr minus Offenes"
+    assert (await terminal_drinks(flow, event, term))[bier["id"]]["stock_left"] is None
+    fake.unreachable = False
+    clock.moment += timedelta(minutes=15)
+    await push(flow)
+    assert len(fake.stock_movements) == 1 and fake.stock_of(31, BAR) == 9
+    view = await admin(flow, leitung, event)
+    assert view["stock"]["pending"] == 0 and view["drinks"][0]["stock"]["available"] == 9
+
+
+@pytest.mark.asyncio
+async def test_revoking_a_mark_that_was_never_booked_books_nothing(flow, fake):
+    _leitung, event, people, bier, term = await ready(flow, fake)
+    mark_id = (await terminal_mark(flow, event, term["token"], people["paula"], bier)).json()["mark"]["id"]
+    await terminal_revoke(flow, event, term["token"], mark_id)
+    await push(flow)
+    assert not fake.stock_movements
+    [out] = await moves(flow)
+    assert out["state"] == "cancelled", "beide aus der Warteschlange - kein Zurückbuchen"
+
+
+@pytest.mark.asyncio
+async def test_revoking_after_an_unclear_attempt_checks_first(flow, fake, clock):
+    _leitung, event, people, bier, term = await ready(flow, fake)
+    mark_id = (await terminal_mark(flow, event, term["token"], people["paula"], bier)).json()["mark"]["id"]
+    fake.unreachable = True
+    await push(flow)
+    fake.unreachable = False
+    await terminal_revoke(flow, event, term["token"], mark_id)
+    clock.moment += timedelta(minutes=15)
+    await push(flow)
+    await push(flow)
+    assert not fake.stock_movements, "nie angekommen: nachgesehen, nichts gebucht, nichts zurückgebucht"
+    assert {row["direction"]: row["state"] for row in await moves(flow)} == {"out": "cancelled", "back": "cancelled"}
+
+
+# --------------------------------------------------------------------------- ausverkauft
+@pytest.mark.asyncio
+async def test_only_one_gets_the_last_piece_and_the_admin_can_still_add(flow, fake):
+    leitung, event, people, bier, term = await ready(flow, fake, qty=1)
+    paula, max_ = await handle_of(flow, event, people["paula"]), await handle_of(flow, event, people["max"])
+    responses = await asyncio.gather(terminal_mark(flow, event, term["token"], people["paula"], bier, handle=paula),
+                                     terminal_mark(flow, event, term["token"], people["max"], bier, handle=max_))
+    assert sorted(response.status_code for response in responses) == [200, 409]
+    refused = next(response for response in responses if response.status_code == 409)
+    assert "ausverkauft" in refused.json()["detail"].lower()
+    drink = (await terminal_drinks(flow, event, term))[bier["id"]]
+    assert drink["sold_out"] is True and drink["stock_left"] == 0
+    response = await own_mark(flow, people["lena"], event, bier)
+    assert response.status_code == 409 and "ausverkauft" in response.json()["detail"].lower()
+    flow.act_as(people["lena"])
+    page = (await flow.get(f"/api/events/{event['id']}/tally")).json()
+    assert page["drinks"][0]["sold_out"] is True
+    # Die Verwaltung trägt trotzdem nach (doch noch eine Kiste da).
+    flow.act_as(leitung)
+    response = await flow.post(f"/api/admin/events/{event['id']}/tally/guests/user:{people['lena']['id']}/marks", json={"drink_id": bier["id"]})
+    assert response.status_code == 200, response.text
+    view = await admin(flow, leitung, event)
+    assert view["drinks"][0]["stock"]["available"] == -1 and view["drinks"][0]["stock"]["pending"] == 2
+    assert len(await moves(flow)) == 2
+
+
+@pytest.mark.asyncio
+async def test_dolibarr_refusing_a_booking_is_shown_and_can_be_sent_again(flow, fake):
+    leitung, event, people, bier, term = await ready(flow, fake, qty=0)
+    flow.act_as(leitung)
+    await flow.post(f"/api/admin/events/{event['id']}/tally/guests/user:{people['lena']['id']}/marks", json={"drink_id": bier["id"]})
+    await push(flow)
+    [out] = await moves(flow)
+    assert out["state"] == "failed" and "Bestand" in out["error_text"]
+    view = await admin(flow, leitung, event)
+    assert view["stock"]["failed"] == 1 and view["stock"]["moves"][0]["state"] == "failed"
+    assert view["stock"]["moves"][0]["drink_name"] == "Bier 0,5"
+    overview = (await flow.get("/api/admin/tallies")).json()["events"][0]
+    assert overview["stock_failed"] == 1
+    # Die Kiste wird in Dolibarr eingebucht - erneut senden.
+    fake.stock[(31, BAR)] = 24
+    response = await flow.post(f"/api/admin/events/{event['id']}/tally/stock/resend")
+    assert response.status_code == 200, response.text
+    assert response.json()["stock"]["failed"] == 0 and fake.stock_of(31, BAR) == 23
+    assert len(fake.stock_movements) == 1
+
+
+@pytest.mark.asyncio
+async def test_only_from_five_on_the_terminal_shows_how_many_are_left(flow, fake):
+    _leitung, event, people, bier, term = await ready(flow, fake, qty=6)
+    drink = (await terminal_drinks(flow, event, term))[bier["id"]]
+    assert drink["sold_out"] is False and drink["stock_left"] is None, "bei 6 keine Zahl"
+    await terminal_mark(flow, event, term["token"], people["paula"], bier)
+    drink = (await terminal_drinks(flow, event, term))[bier["id"]]
+    assert drink["stock_left"] == 5 and drink["sold_out"] is False
+
+
+# --------------------------------------------------------------------------- ohne Recht oder Schreibzugriff
+@pytest.mark.asyncio
+async def test_without_the_right_to_read_stock_it_works_as_before_with_a_reason(flow, fake):
+    leitung, event, people, bier, term = await ready(flow, fake, warehouse=False)
+    fake.stock_read_right = False
+    flow.act_as(leitung)
+    data = (await flow.get(f"/api/admin/events/{event['id']}/tally/warehouses")).json()
+    assert data["available"] is False and "Lager" in data["reason_text"]
+    assert (await flow.put(f"/api/admin/events/{event['id']}/tally/warehouse", json={"warehouse_id": BAR})).status_code == 409
+
+
+@pytest.mark.asyncio
+async def test_without_the_right_to_book_it_works_as_before_with_a_reason(flow, fake):
+    leitung, event, people, bier, term = await ready(flow, fake)
+    fake.stock_write_right = False
+    await terminal_mark(flow, event, term["token"], people["paula"], bier)
+    await push(flow)
+    [out] = await moves(flow)
+    assert out["state"] == "failed"
+    view = await admin(flow, leitung, event)
+    assert view["stock"]["active"] is False and "Lagerbewegungen anlegen" in view["stock"]["reason_text"]
+    assert "sold_out" not in (await terminal_drinks(flow, event, term))[bier["id"]]
+    await terminal_mark(flow, event, term["token"], people["max"], bier)
+    assert len(await moves(flow)) == 1, "ohne Recht keine neuen Buchungen - wie bisher"
+    # Recht nachgetragen: erneut senden bucht und schaltet den Bestand wieder ein.
+    fake.stock_write_right = True
+    flow.act_as(leitung)
+    view = (await flow.post(f"/api/admin/events/{event['id']}/tally/stock/resend")).json()
+    assert view["stock"]["active"] is True and view["stock"]["failed"] == 0 and len(fake.stock_movements) == 1
+
+
+@pytest.mark.asyncio
+async def test_with_writing_switched_off_it_works_as_before_with_a_reason(flow, fake):
+    leitung, event, people, bier, term = await ready(flow, fake)
+    await flow.db.settings.update_one({"id": "dolibarr"}, {"$set": {"write_enabled": False}})
+    view = await admin(flow, leitung, event)
+    assert view["stock"]["active"] is False and view["stock"]["reason"] == "no_write"
+    assert "sold_out" not in (await terminal_drinks(flow, event, term))[bier["id"]]
+    await terminal_mark(flow, event, term["token"], people["paula"], bier)
+    assert await moves(flow) == []
+
+
+@pytest.mark.asyncio
+async def test_refresh_reads_the_stock_again(flow, fake):
+    leitung, event, _people, bier, _term = await ready(flow, fake)
+    fake.stock[(31, BAR)] = 30
+    flow.act_as(leitung)
+    view = (await flow.post(f"/api/admin/events/{event['id']}/tally/stock/refresh")).json()
+    assert view["drinks"][0]["stock"]["qty"] == 30 and view["stock"]["read_at"]
+    # Gelesen wird nur über die festen Wege - Produkte, Kategorien, Dateien, Lager.
+    assert all(path.startswith(("/products", "/categories", "/documents", "/warehouses")) for path, _params in fake.calls)
+
+
+# --------------------------------------------------------------------------- Zeitjob
+@pytest.mark.asyncio
+async def test_the_job_books_and_reads_old_stock_again(flow, fake, clock):
+    leitung, event, people, bier, term = await ready(flow, fake)
+    await terminal_mark(flow, event, term["token"], people["paula"], bier)
+    fake.stock[(31, BAR)] = 40  # jemand hat in Dolibarr eine Kiste eingebucht
+    result = await event_tally.stock_job(flow.db)
+    assert result["done"] == 1 and fake.stock_of(31, BAR) == 39
+    clock.moment += timedelta(minutes=2)
+    result = await event_tally.stock_job(flow.db)
+    assert result["read"] == 1
+    view = await admin(flow, leitung, event)
+    assert view["drinks"][0]["stock"]["qty"] == 39 and view["drinks"][0]["stock"]["available"] == 39
+
+
+def test_the_job_runs_on_one_replica_only():
+    text = (pathlib.Path(__file__).resolve().parents[1] / "services" / "scheduler.py").read_text(encoding="utf-8")
+    assert '_single_replica("event_tally_stock"' in text and "event_tally import stock_job" in text

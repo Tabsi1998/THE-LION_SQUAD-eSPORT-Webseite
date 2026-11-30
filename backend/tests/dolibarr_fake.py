@@ -207,6 +207,18 @@ class FakeDolibarr:
         # base64-Text einer Datei ersetzen (zu lang, ungültig).
         self.product_listing_patch: dict[tuple[int, str], dict] = {}
         self.product_download_content: dict[tuple[int, str], str] = {}
+        # Lager (#2655, Bestand der Strichliste) wie Dolibarrs Module „Lager“: Lager, Stand je (Produkt, Lager) und jede
+        # Lagerbewegung. Rechte einzeln abschaltbar („Lager lesen“, „Lagerbewegungen anlegen“). ``lose_stock_responses``:
+        # so viele Bewegungen bucht Dolibarr, die Antwort geht aber verloren (Zeitüberschreitung) - für „genau einmal“.
+        # ``allow_negative_stock`` wie STOCK_ALLOW_NEGATIVE_TRANSFER; ``unreachable``: Dolibarr ist gar nicht erreichbar.
+        self.warehouses: dict[int, dict] = {}
+        self.stock: dict[tuple[int, int], float] = {}
+        self.stock_movements: list[dict] = []
+        self.stock_read_right = True
+        self.stock_write_right = True
+        self.allow_negative_stock = False
+        self.lose_stock_responses = 0
+        self.unreachable = False
         self.core_invoices: dict[int, dict] = {}
         # Rechnungs-PDFs (#840): wie in Dolibarr gibt es die Datei erst, wenn jemand sie erzeugt - die Oberfläche beim
         # Freigeben, die Schnittstelle nur über `PUT /documents/builddoc`. `builddoc_status` lässt das Erzeugen scheitern.
@@ -935,6 +947,70 @@ class FakeDolibarr:
                                                      "content": text, "encoding": "base64"})
         return httpx.Response(404, json={"error": {"code": 404, "message": "File not found"}})
 
+    def add_warehouse(self, warehouse_id: int, ref: str, *, place: str = "Vereinsheim", status: str = "1") -> dict:
+        """Ein Lager wie Dolibarrs ``/warehouses`` (Kennung als Text, ``statut`` 0 geschlossen, 1 offen)."""
+        row = {"id": str(warehouse_id), "ref": ref, "label": ref, "lieu": place, "description": "", "statut": status}
+        self.warehouses[int(warehouse_id)] = row
+        return row
+
+    def _forbidden(self) -> httpx.Response:
+        return httpx.Response(403, json={"error": {"code": 403, "message": "Forbidden"}})
+
+    def _stock_core(self, request: httpx.Request, path: str, params: dict, body: dict) -> httpx.Response | None:
+        """Lager, Lagerstand und Lagerbewegungen (#2655) - Formen wie Dolibarrs REST-API (Module Produkte und Lager)."""
+        method = request.method
+        if path == "/warehouses" and method == "GET":
+            if not self.stock_read_right:
+                return self._forbidden()
+            rows = [row for _id, row in sorted(self.warehouses.items())]
+            return httpx.Response(200, json=rows) if rows else httpx.Response(404, json={"error": {"code": 404, "message": "No warehouse found"}})
+        match = re.fullmatch(r"/products/(\d+)/stock", path)
+        if match and method == "GET":
+            if not self.stock_read_right:
+                return self._forbidden()
+            product_id = int(match.group(1))
+            if product_id not in self.products:
+                return httpx.Response(404, json={"error": {"code": 404, "message": "Product not found"}})
+            wanted = int(params.get("selected_warehouse_id") or 0)
+            rows = {str(wid): {"id": str(wid), "real": f"{qty:g}", "pmp": "0"} for (pid, wid), qty in sorted(self.stock.items())
+                    if pid == product_id and (not wanted or wid == wanted)}
+            if not rows:
+                return httpx.Response(404, json={"error": {"code": 404, "message": "No stock found"}})
+            return httpx.Response(200, json={"stock_warehouses": rows})
+        if path == "/stockmovements" and method == "GET":
+            if not self.stock_read_right:
+                return self._forbidden()
+            found = re.search(r"t\.inventorycode:=:'([^']*)'", params.get("sqlfilters", ""))
+            rows = [row for row in self.stock_movements if found and row["inventorycode"] == found.group(1)]
+            return httpx.Response(200, json=rows) if rows else httpx.Response(404, json={"error": {"code": 404, "message": "No stock movement found"}})
+        if path == "/stockmovements" and method == "POST":
+            if not self.stock_write_right:
+                return self._forbidden()
+            product_id, warehouse_id, qty = int(body.get("product_id") or 0), int(body.get("warehouse_id") or 0), float(body.get("qty") or 0)
+            failed = None
+            if qty == 0:
+                failed = "Making a stock movement with a quantity of 0 is not possible"
+            elif product_id not in self.products or warehouse_id not in self.warehouses:
+                failed = "Error when create stock movement : ErrorBadValue"
+            elif qty < 0 and not self.allow_negative_stock and self.stock.get((product_id, warehouse_id), 0) + qty < 0:
+                failed = "Error when create stock movement : ErrorStockIsNotEnough"
+            if failed:
+                return httpx.Response(503, json={"error": {"code": 503, "message": failed}})
+            self.stock[(product_id, warehouse_id)] = self.stock.get((product_id, warehouse_id), 0) + qty
+            self.next_id += 1
+            self.stock_movements.append({"id": str(self.next_id), "product_id": str(product_id), "warehouse_id": str(warehouse_id),
+                                         "qty": f"{qty:g}", "inventorycode": str(body.get("movementcode") or ""),
+                                         "label": str(body.get("movementlabel") or ""), "type": "2" if qty < 0 else "3"})
+            if self.lose_stock_responses > 0:
+                # Gebucht, aber die Antwort kommt nie an - die Website weiß nicht, ob es geklappt hat.
+                self.lose_stock_responses -= 1
+                raise httpx.ReadTimeout("Antwort verloren", request=request)
+            return httpx.Response(200, json=self.next_id)
+        return None
+
+    def stock_of(self, product_id: int, warehouse_id: int) -> float:
+        return self.stock.get((int(product_id), int(warehouse_id)), 0)
+
     def add_core_member(self, member_id: int, fk_soc: int | None = None, *, statut: str = "1", options: dict | None = None) -> dict:
         """Ein Mitglied in Dolibarrs Mitgliedermodul. ``options``: ergänzende Attribute ohne „options_“ (#2034)."""
         row = {"id": member_id, "fk_soc": fk_soc, "statut": statut,
@@ -968,6 +1044,9 @@ class FakeDolibarr:
             assert request.headers.get("DOLAPIKEY") == self.write_key, "Schreiben nur mit dem Schreib-Schlüssel"
         if method == "PUT" and path.startswith("/documents"):
             assert request.headers.get("DOLAPIKEY") == self.write_key, "Dokumente erzeugen nur mit dem Schreib-Schlüssel"
+        stock = self._stock_core(request, path, params, body)
+        if stock is not None:
+            return stock
         if path == "/categories" and method == "GET":
             if getattr(self, "categories_forbidden", False):
                 # Ohne das Recht „Kategorien lesen“ antwortet Dolibarr mit 403.
@@ -1193,6 +1272,8 @@ class FakeDolibarr:
         path = request.url.path.removeprefix("/api/index.php")
         params = dict(request.url.params)
         self.calls.append((path, params))
+        if self.unreachable:
+            raise httpx.ConnectTimeout("Dolibarr nicht erreichbar", request=request)
         if request.headers.get("DOLAPIKEY") not in (API_KEY, self.write_key):
             return httpx.Response(401, json={"error": {"code": 401, "message": "Unauthorized"}})
         assert API_KEY not in str(request.url), "der Schlüssel gehört nur in den Header"

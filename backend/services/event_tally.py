@@ -16,6 +16,10 @@ Das **Bild** eines Getränks (#2634) ist eine Momentaufnahme wie der Preis: die 
 eigenes Bild der Website abgelegt (``services.event_tally_images``); eigene Einträge bekommen ihr Bild per Upload. Ein
 Strich trägt kein Bild - es gehört zum Getränk.
 
+**Bestand** (#2655): Mit einem gewählten Lager aus dem Dolibarr des Vereins bucht jeder Strich eines Getränks aus Dolibarr
+eine Lagerbewegung (−1, Zurücknehmen +1) - über die Ausgangs-Warteschlange in ``services.event_tally_stock``, nie während
+des Tipps. Bei 0 nehmen Terminal und Handy das Getränk nicht mehr (unter der Sperre der Liste), die Verwaltung schon.
+
 **Gast als Schlüssel**: Eine Liste gehört einem Gast ``guest_key`` aus Art und Kennung:
 
 - ``user:<Konto>`` - Angemeldete mit Konto. Das Konto steht als ``user_id`` daneben (Rechte, Kontolöschung, Auskunft).
@@ -59,6 +63,7 @@ from datetime import datetime, timedelta, timezone
 from pymongo.errors import DuplicateKeyError
 
 from models import new_id, now_utc
+from services import event_tally_stock
 from services.csv_safe import safe_cell
 from services.log_safe import log_safe
 from services.mutation_lock import MutationLockBusy, mutation_lock
@@ -219,13 +224,17 @@ def _tap(value) -> str:
     return text
 
 
-def _drink_public(drink: dict) -> dict:
+def _drink_public(drink: dict, levels: dict | None = None) -> dict:
     """Ein Getränk für Handy und Terminal: Name, Preis und - wenn es eins hat - die Adresse seines Bilds auf der Website
-    (#2634), nie etwas aus Dolibarr."""
+    (#2634), nie etwas aus Dolibarr. Mit Bestand (#2655) dazu ``sold_out`` und ``stock_left`` (erst ab 5 Stück eine Zahl) -
+    ohne Bestand fehlen beide, die Antwort sieht aus wie vorher."""
     from services.event_tally_images import public_url
 
-    return {"id": drink["id"], "name": drink.get("name") or "", "price_cents": int(drink.get("price_cents") or 0),
+    view = {"id": drink["id"], "name": drink.get("name") or "", "price_cents": int(drink.get("price_cents") or 0),
             "image_url": public_url(drink)}
+    if levels and event_tally_stock.tracked(drink) and int(drink["product_id"]) in levels:
+        view.update(event_tally_stock.public_fields(levels[int(drink["product_id"])]))
+    return view
 
 
 def _drink_images(doc: dict | None) -> dict[str, str | None]:
@@ -235,8 +244,12 @@ def _drink_images(doc: dict | None) -> dict[str, str | None]:
     return {drink["id"]: public_url(drink) for drink in (doc or {}).get("drinks") or [] if drink.get("id")}
 
 
-def _active_drinks(doc: dict | None) -> list[dict]:
-    return [_drink_public(drink) for drink in (doc or {}).get("drinks") or [] if drink.get("active", True)]
+def _active_drinks(doc: dict | None, levels: dict | None = None) -> list[dict]:
+    return [_drink_public(drink, levels) for drink in (doc or {}).get("drinks") or [] if drink.get("active", True)]
+
+
+async def _public_levels(db, doc: dict | None) -> dict:
+    return await event_tally_stock.public_levels(db, doc)
 
 
 def _drink(doc: dict, drink_id: str, *, allow_inactive: bool = False) -> dict:
@@ -278,6 +291,11 @@ def window(event: dict, now: datetime) -> tuple[str, str]:
         return "after", ("Die Strichliste ist am Handy und am Terminal zu – zwölf Stunden nach dem Ende. "
                          "Korrekturen macht die Verwaltung.")
     return "open", ""
+
+
+async def stock_job(db) -> dict:
+    """Zeitjob ``event_tally_stock`` (#2655): Lagerbuchungen schicken, den Bestand von Listen im Zeitfenster nachlesen."""
+    return await event_tally_stock.job(db, is_open=lambda event, now: window(event, now)[0] == "open")
 
 
 def _require_window(event: dict) -> None:
@@ -485,7 +503,7 @@ async def public_view(db, event: dict, user: dict | None) -> dict | None:
     status = _status(doc)
     state, window_text = window(event, now_utc())
     usable = ok and status == "open" and state == "open" and event.get("status") != "cancelled"
-    view = {"enabled": True, "status": status, "status_label": STATUS_LABELS[status], "drinks": _active_drinks(doc),
+    view = {"enabled": True, "status": status, "status_label": STATUS_LABELS[status], "drinks": _active_drinks(doc, await _public_levels(db, doc)),
             "window": state, "window_text": window_text, "can_mark": usable,
             "reason": None if ok else reason, "reason_text": "" if ok else REASON_TEXTS.get(reason or "", ""), "guests": []}
     if ok:
@@ -515,7 +533,7 @@ async def terminal_view(db, event: dict) -> dict:
             "status": status, "status_label": STATUS_LABELS[status], "window": state, "window_text": text,
             "drinks": [], "guests": []}
     if state == "open" and status == "open":
-        view["drinks"] = _active_drinks(doc)
+        view["drinks"] = _active_drinks(doc, await _public_levels(db, doc))
         view["guests"] = [{"key": guest["handle"], "kind": guest["kind"], "name": guest["name"], "tag": guest.get("tag") or ""}
                           for guest in await guests(db, event)]
     return view
@@ -572,6 +590,15 @@ async def admin_view(db, event: dict, *, can_manage: bool = True) -> dict:
     state, window_text = window(event, now_utc())
     view.update({"window": state, "window_text": window_text, "can_manage": can_manage,
                  "terminals": await list_terminals(db, event) if can_manage else []})
+    # Bestand (#2655): die Verwaltung sieht ihn genau - je Getränk aus Dolibarr gelesen, verfügbar, offen, fehlgeschlagen.
+    doc = await tally_doc(db, event["id"]) or {}
+    view["stock"] = await event_tally_stock.admin_fields(db, event["id"], doc)
+    levels = await event_tally_stock.levels(db, doc)
+    products = {drink["id"]: drink.get("product_id") for drink in doc.get("drinks") or [] if event_tally_stock.tracked(drink)}
+    for drink in view["drinks"]:
+        product_id = products.get(drink["id"])
+        if product_id and int(product_id) in levels:
+            drink["stock"] = levels[int(product_id)]
     return view
 
 
@@ -635,6 +662,7 @@ async def tally_overview(db) -> list[dict]:
     marks = await db.event_tally_marks.find({"event_id": {"$in": ids}, "revoked_at": None},
                                             {"_id": 0, "event_id": 1, "guest_key": 1, "price_cents": 1}).to_list(200000)
     payments = await db.event_tally_payments.find({"event_id": {"$in": ids}}, {"_id": 0, "event_id": 1, "guest_key": 1, "paid_cents": 1}).to_list(50000)
+    stock = await event_tally_stock.overview_counts(db, ids)
     out = []
     for doc in docs:
         event = events.get(doc["event_id"])
@@ -646,7 +674,8 @@ async def tally_overview(db) -> list[dict]:
         total = sum(entry["total_cents"] for entry in sums.values())
         collected = sum(min(paid.get(key, 0), entry["total_cents"]) for key, entry in sums.items())
         out.append({**event, "closed": bool(doc.get("closed_at")), "total_cents": total, "paid_cents": collected,
-                    "open_cents": max(total - collected, 0), "marks": len(own)})
+                    "open_cents": max(total - collected, 0), "marks": len(own),
+                    **stock.get(event["id"], {"stock_pending": 0, "stock_failed": 0})})
     return sorted(out, key=lambda row: row.get("start_date") or "", reverse=True)
 
 
@@ -709,6 +738,12 @@ async def _add_mark(db, event: dict, guest: dict, drink_id: str, *, tap_id, via:
             drink = _drink(doc, drink_id, allow_inactive=admin)
             if await db.event_tally_marks.count_documents({"event_id": event["id"], "guest_key": guest["key"], "revoked_at": None}) >= MARKS_PER_GUEST:
                 raise TallyError(409, f"Mehr als {MARKS_PER_GUEST} Striche je Person gehen nicht – bitte bei der Verwaltung melden.")
+            # Bestand (#2655): unter derselben Sperre - von zwei gleichzeitigen Tipps bekommt das letzte Stück nur einer.
+            # Die Verwaltung trägt auch bei 0 nach (doch noch eine Kiste da).
+            try:
+                stock_plan = await event_tally_stock.plan_mark(db, doc, drink, admin=admin)
+            except event_tally_stock.SoldOut as exc:
+                raise TallyError(409, f"{drink.get('name') or 'Dieses Getränk'} ist ausverkauft.") from exc
             now = now_utc().isoformat()
             mark = {
                 "id": new_id(), "event_id": event["id"], "guest_key": guest["key"], "guest_kind": guest["kind"],
@@ -727,6 +762,9 @@ async def _add_mark(db, event: dict, guest: dict, drink_id: str, *, tap_id, via:
                 # Derselbe Tipp kam zweimal gleichzeitig an (zwei Prozesse) - der erste zählt.
                 logger.info("Event %s: Tipp doppelt angekommen", log_safe(event["id"]))
                 return (await db.event_tally_marks.find_one({"event_id": event["id"], "tap_id": tap}, {"_id": 0})) or mark, True
+            if stock_plan:
+                # Gebucht wird im Job (Ausgangs-Warteschlange) - Terminal und Handy warten nie auf Dolibarr.
+                await event_tally_stock.queue_mark(db, event, mark, stock_plan)
     except MutationLockBusy as exc:
         raise TallyError(409, BUSY_TEXT) from exc
     if admin:
@@ -754,8 +792,11 @@ async def _revoke(db, event: dict, mark_id: str, *, via: str, actor_id: str | No
             fields = {"revoked_at": now_utc().isoformat(), "revoked_by": actor_id, "revoked_via": via,
                       "revoked_device_id": (device or {}).get("id"), "revoked_device_label": (device or {}).get("note") or "",
                       "revoke_reason": text}
-            await db.event_tally_marks.update_one({"id": mark_id, "revoked_at": None}, {"$set": fields})
+            changed = await db.event_tally_marks.update_one({"id": mark_id, "revoked_at": None}, {"$set": fields})
             mark.update(fields)
+            if changed.modified_count:
+                # Bestand (#2655): Gegenbuchung nur, wenn der Strich gebucht war - sonst fällt seine Abbuchung weg.
+                await event_tally_stock.queue_revoke(db, event, mark)
     except MutationLockBusy as exc:
         raise TallyError(409, BUSY_TEXT) from exc
     if admin:
@@ -922,6 +963,32 @@ def _find_drink(drinks: list[dict], drink_id: str) -> dict:
     if not drink:
         raise TallyError(404, "Dieses Getränk gibt es auf der Liste nicht.")
     return drink
+
+
+async def warehouses(db) -> dict:
+    """Die Lager aus dem Dolibarr des Vereins zur Auswahl (#2655)."""
+    return await event_tally_stock.warehouses(db)
+
+
+async def set_warehouse(db, event: dict, me: dict, warehouse_id: int | None, *, can_manage: bool = True) -> dict:
+    """Das Lager der Strichliste wählen oder abwählen (#2655) - danach wird der Bestand gleich gelesen."""
+    try:
+        await event_tally_stock.set_warehouse(db, event, me, warehouse_id)
+    except event_tally_stock.StockError as exc:
+        raise TallyError(exc.status, exc.detail) from exc
+    return await admin_view(db, event, can_manage=can_manage)
+
+
+async def refresh_stock(db, event: dict, *, can_manage: bool = True) -> dict:
+    """„Bestand neu lesen“ (#2655): den Lagerstand jetzt aus Dolibarr holen."""
+    await event_tally_stock.refresh(db, event["id"])
+    return await admin_view(db, event, can_manage=can_manage)
+
+
+async def resend_stock(db, event: dict, me: dict, *, can_manage: bool = True) -> dict:
+    """„Erneut senden“ (#2655): fehlgeschlagene Lagerbuchungen noch einmal - genau einmal, vorher wird nachgesehen."""
+    await event_tally_stock.resend(db, event, me)
+    return await admin_view(db, event, can_manage=can_manage)
 
 
 def _category_name(label) -> str:
@@ -1114,6 +1181,9 @@ async def add_drink(db, event: dict, me: dict, raw: dict) -> dict:
     await _audit(db, "event.tally.drink_add", me["id"], event,
                  {"drink_id": drink["id"], "name": drink["name"], "cents": drink["price_cents"], "source": drink["source"],
                   "image_url": drink.get("image_url"), "image_issue": drink.get("image_issue")})
+    if drink["source"] == SOURCE_DOLIBARR:
+        # Mit Lager (#2655) gleich den Bestand des neuen Getränks lesen; ohne Lager passiert nichts.
+        await event_tally_stock.refresh(db, event["id"])
     return {**await admin_view(db, event), "image_notice": notice, "drink_id": drink["id"]}
 
 
@@ -1386,6 +1456,7 @@ async def delete_block_reason(db, event: dict) -> str | None:
 async def forget_event(db, event_id: str) -> None:
     await db.event_tally_marks.delete_many({"event_id": event_id})
     await db.event_tally_payments.delete_many({"event_id": event_id})
+    await event_tally_stock.forget_event(db, event_id)
     await db.event_tallies.delete_many({"event_id": event_id})
 
 

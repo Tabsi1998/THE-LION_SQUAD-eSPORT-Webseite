@@ -840,6 +840,19 @@ async def _safe_league_season_shortfall():
         _log_task_failure("league_season_shortfall", exc)
 
 
+async def _safe_event_tally_stock():
+    """Bestand der Getränke-Strichliste (#2655): vorgemerkte Lagerbewegungen nach Dolibarr bringen - je Strich genau einmal
+    (Übernahme mit Frist, vor erneutem Senden nachsehen) - und den Lagerstand offener Listen nachlesen."""
+    try:
+        from database import get_db
+        from services.event_tally import stock_job
+        result = await stock_job(get_db())
+        if result.get("done") or result.get("failed"):
+            logger.info(f"[scheduler] event_tally_stock done={result.get('done')} failed={result.get('failed')} waiting={result.get('waiting')}")
+    except Exception as exc:
+        _log_task_failure("event_tally_stock", exc)
+
+
 async def _safe_event_poll_freeze():
     """Abstimmungen am Event (#2627): abgelaufene kurz nach der Frist einfrieren - nicht erst beim ersten Lesen. Genau
     einmal je Abstimmung (bedingtes Schreiben unter ihrer Sperre)."""
@@ -1471,6 +1484,9 @@ def start_scheduler() -> AsyncIOScheduler:
     sched.add_job(_single_replica("event_minimum_shortfall", _safe_event_minimum_shortfall, lease_seconds=300.0), IntervalTrigger(minutes=15),
                   id="event_minimum_shortfall", max_instances=1, coalesce=True)
     # Abstimmungen am Event (#2627): abgelaufene einfrieren - jede Minute, nie doppelt.
+    # Strichliste mit Bestand (#2655): Lagerbewegungen zeitnah buchen; die Zeilen selbst haben zusätzlich eine eigene Frist.
+    sched.add_job(_single_replica("event_tally_stock", _safe_event_tally_stock, lease_seconds=120.0), IntervalTrigger(seconds=10),
+                  id="event_tally_stock", max_instances=1, coalesce=True)
     sched.add_job(_single_replica("event_poll_freeze", _safe_event_poll_freeze, lease_seconds=120.0), IntervalTrigger(seconds=60),
                   id="event_poll_freeze", max_instances=1, coalesce=True)
     # Erinnerung vor Fristende (#2618): alle 5 Minuten wie match_reminders, je Person und Abstimmung einmal.
