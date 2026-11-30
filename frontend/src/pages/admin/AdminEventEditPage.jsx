@@ -27,6 +27,7 @@ import { buildDirtyPayload, hasPayloadChanges } from "@/lib/dirtyPayload";
 import { EventProgramPanel, useEventProgram } from "@/pages/admin/event/EventProgramPanel";
 import { EventPlacePlansSection, activePlanEdited, emptyPlan, formToPlans, planFromPlace, plansFormError, plansToForm } from "@/pages/admin/event/EventPlacePlansSection";
 import { EventPollsPanel } from "@/pages/admin/event/EventPollsPanel";
+import { EventTallyPanel } from "@/pages/admin/event/EventTallyPanel";
 import { useConfirm } from "@/components/tls/ConfirmDialog";
 import { affectedRegistrations, eventStatusOptions, outsideText, savedEventMessage, touchesScheduleOrPlace } from "@/lib/eventAdmin";
 import { formToMinimum, minimumFormError, minimumToForm } from "@/lib/eventMinimum";
@@ -577,6 +578,14 @@ function EventForm({ event, meta, partners = [], onDone }) {
           <EventPollsPanel eventId={event.id} plans={(event.place_plans || []).filter((plan) => placeState.saved.some((saved) => saved.key === plan.key))}
             activePlan={placeState.active} onTakeOver={(key, label) => switchPlan(key, label || "den Plan")}
             canNotify={!["draft", "archived", "cancelled"].includes(event.status)} />
+        </FormSection>
+      ) : null}
+
+      {/* Getränke-Strichliste (#2616): eigener Abschnitt neben den Abstimmungen; wirkt sofort wie diese. */}
+      {!isNew && event?.id ? (
+        <FormSection title="Getränke-Strichliste" accent={ACCENT} testId="event-section-tally"
+          hint="Getränke aus Dolibarr, Striche am Handy oder am Terminal im Vereinsheim, bezahlt wird vor Ort. Hier siehst du die Summen und hakst ab.">
+          <EventTallyPanel eventId={event.id} />
         </FormSection>
       ) : null}
 

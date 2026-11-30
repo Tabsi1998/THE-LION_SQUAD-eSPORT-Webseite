@@ -9,8 +9,8 @@ und für den Betreiber in ``DATA_PROTECTION.md``:
   die Warteschlangen der Erfolge, Stream-Zustände, Aufgaben im Turnier- und F1-Team und als Captain einer externen
   Serie, Lesestände, Sticker, die Verbindung zur Mitgliederakte, der selbst angelegte Eintrag im Mitgliederverzeichnis
   (samt Aliasen externer Serien darauf) und die eigenen Bilder.
-- **Überschrieben**, weil die Zeile als Zählung oder Nachweis bleibt: Anmeldungen zu Events und Turnieren,
-  Mitgliedsanträge, Rundenzeiten, Gewinne, die Textauszüge der Moderation, Zugangslinks, Kontaktanfragen und
+- **Überschrieben**, weil die Zeile als Zählung oder Nachweis bleibt: Anmeldungen zu Events und Turnieren, Striche
+  der Getränke-Strichliste samt „bezahlt“ (#2616), Mitgliedsanträge, Rundenzeiten, Gewinne, die Textauszüge der Moderation, Zugangslinks, Kontaktanfragen und
   gespeicherte Namen (News-Beitrag, Protokoll der Erfolge, Daten im Adminprotokoll).
 - **Gelöst**, nicht gelöscht: Vorstandsposten sowie redaktionelle und aus der Mitgliederverwaltung stammende
   Einträge im Verzeichnis verlieren nur die Verknüpfung zum Konto - sie gehören dem Verein. Ebenso der Einlass bei
@@ -633,6 +633,10 @@ async def erase_related(db, user: dict, now: str, erased_at: str | None = None) 
 
     await league_moments.scrub_person(db, user_id)
     await _registrations(db, user_id, now)
+    # Getränke-Strichliste (#2616): Striche und „bezahlt“ bleiben als Zählung für die Kasse, der Name nicht.
+    from services import event_tally
+
+    await event_tally.scrub_person(db, user_id, now)
     unlinked_contacts = await _records(db, user, now, until)
     # Aufgelöste Teams (#2128, TM8): die Person kommt beim Wiederherstellen nicht zurück.
     from services.team_forget import forget_person

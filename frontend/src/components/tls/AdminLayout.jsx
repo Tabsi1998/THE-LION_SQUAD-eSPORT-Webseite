@@ -71,6 +71,8 @@ export const ADMIN_GROUPS = [
       { to: "/admin/finance", label: "Finanzübersicht", icon: Wallet, areas: ["finance"] },
       // Shop (#1706): Stufe, Notschalter, Preise, Printful-Zugang - der Server prüft dasselbe (require_area("finance")).
       { to: "/admin/shop", label: "Shop", icon: ShoppingBag, areas: ["finance"] },
+      // Getränke-Strichliste (#2616): die Kasse je Event - Summen, „bezahlt“, CSV. Auch für die Turnierleitung vor Ort.
+      { to: "/admin/strichlisten", label: "Strichlisten", icon: Wallet, areas: ["finance", "tournaments"], hint: "Getränke-Summen je Event, bezahlt abhaken" },
     ],
   },
   {
@@ -225,6 +227,7 @@ const ADMIN_SEARCH_TERMS = {
   "/admin/dolibarr?tab=features": ["funktionen", "schalter", "aus dolibarr", "vereinsdaten aus dolibarr", "kanaele aus dolibarr", "sponsoren aus dolibarr", "beitrittsantraege", "verzeichnis", "einwilligung", "schreibzugriff"],
   "/admin/shop": ["shop", "vereinsshop", "printful", "merch", "notschalter", "aufschlag", "shirt", "design", "druckdatei", "logo", "dpi"],
   "/admin/finance": ["finanzen", "rechnungen", "belege", "zahlungen", "prueffaelle", "erstattung", "auftraege"],
+  "/admin/strichlisten": ["strichliste", "getränke", "getraenke", "kasse", "bezahlt", "bar", "silvester", "terminal"],
   "/admin/dolibarr": ["dolibarr", "erp", "anbindung", "mitgliederverwaltung", "schreibzugriff", "konditionen", "steuersaetze", "abgleich"],
 };
 for (const integration of INTEGRATIONS) {

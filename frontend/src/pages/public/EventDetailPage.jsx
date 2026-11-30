@@ -17,6 +17,7 @@ import { FactsBox } from "@/components/tls/FactsBox";
 import { EventRecap } from "@/components/tls/EventRecap";
 import { FriendsAtEvent } from "@/components/tls/FriendsAtEvent";
 import { EventPolls } from "@/components/tls/EventPolls";
+import { EventTally } from "@/components/tls/EventTally";
 import { PlacePlanList, PlacePlanNotice } from "@/components/tls/EventPlacePlans";
 import { offerFriendsHint } from "@/lib/friendsHint";
 import { offerWebPush, registrationKey, rememberWebPushRegistration } from "@/lib/webPush";
@@ -446,6 +447,9 @@ function EventOverview({ e, user, over, accessToken, hasConsent, onChanged, regi
 
       {/* Abstimmungen (#2612): Angemeldete stimmen ab, alle sehen Frage, Frist und - wie eingestellt - den Stand. */}
       {!cancelled && <EventPolls event={e} accessToken={accessToken} hasUser={Boolean(user)} />}
+
+      {/* Getränke-Strichliste (#2616): nur, wenn das Event eine hat - Getränke für alle, die eigene Summe nur für dich. */}
+      {!cancelled && <EventTally event={e} accessToken={accessToken} />}
 
       {/* Freunde beim Event (#1188): nur mit Konto, nur bestätigte Freunde, die es erlauben. */}
       <FriendsAtEvent event={e} user={user} over={over} accessToken={accessToken} />

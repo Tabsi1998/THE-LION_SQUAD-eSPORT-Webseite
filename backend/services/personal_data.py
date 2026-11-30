@@ -225,6 +225,12 @@ PERSONAL: dict[str, Entry] = {
                                  "gesendeten Einladung wird gleich nach dem Versand geschwärzt (enthielt den Link)"),
     # Abstimmung im Event (#2612): die eigene Stimme (gewählte Antworten) je Abstimmung - mit dem Konto gelöscht.
     "event_poll_votes": Entry(DELETED, ("event_poll_votes",)),
+    # Getränke-Strichliste (#2616): je Strich Getränk, Preis, Zeit und Weg; je Gast der Stand „bezahlt“. Wie die Anmeldung:
+    # Beträge und Zählung bleiben für die Kasse des Vereins, der Name wird beim Löschen überschrieben; aufbewahrt mit dem Event.
+    "event_tally_marks": Entry(OVERWRITTEN, ("event_tally_marks",),
+                               "Beträge und Zählung bleiben für die Kasse des Vereins, der Name wird überschrieben"),
+    "event_tally_payments": Entry(OVERWRITTEN, ("event_tally_payments",),
+                                  "bezahlter Betrag und Zeitpunkt bleiben für die Kasse, der Name wird überschrieben"),
     "f1_lap_times": Entry(OVERWRITTEN, ("f1_lap_times",)),
     # Fast Lap vor Ort (#1585): Gäste ohne Konto und die Liste „Am Start / Als Nächstes“.
     "f1_guests": Entry(EXPIRES, note="Anzeigename eines Gastes ohne Konto - kein Konto, also weder Auskunft noch Löschung "
@@ -262,6 +268,8 @@ CLUB_CONTENT = frozenset({
     "tournaments",
     # Abstimmungen am Event (#2612): Frage, Antworten, Frist - die Stimmen stehen bei den Daten zur Person.
     "event_polls",
+    # Getränke-Strichliste (#2616): an/aus, Getränke mit Preis, abgeschlossen - die Striche stehen bei den Daten zur Person.
+    "event_tallies",
     # Externe Serien (#1741): Spur, Serie, Termine, Ergebnisblätter samt Revisionen (nur die Kennung, wer geändert hat)
     # und Stände. Teilnehmer und Aliase stehen bei den Daten zur Person.
     "reference_lineages", "reference_round_result_revisions", "reference_round_results", "reference_rounds",

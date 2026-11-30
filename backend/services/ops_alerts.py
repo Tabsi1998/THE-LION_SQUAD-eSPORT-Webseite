@@ -568,6 +568,64 @@ def schedule_spike_alert(db, group: dict, count: int, window_minutes: int) -> No
 
 # ---------------------------------------------------------------- Aufbewahrung
 
+async def _purge_tally_companion_names(db, now: str) -> int:
+    """Getränke-Strichliste (#2616): sind die Begleitungen einer Anmeldung geschwärzt (Frist oder Kontolöschung, #2615),
+    verlieren ihre Striche und „bezahlt“ den Namen ebenso. Direkt hier - wie oben ohne Import-Kreis."""
+    open_ids = set()
+    for collection in (db.event_tally_marks, db.event_tally_payments):
+        async for row in collection.find({"guest_kind": "companion", "anonymized_at": None}, {"_id": 0, "registration_id": 1}):
+            if row.get("registration_id"):
+                open_ids.add(row["registration_id"])
+    if not open_ids:
+        return 0
+    done = [row["id"] async for row in db.event_registrations.find(
+        {"id": {"$in": sorted(open_ids)}, "companions_anonymized_at": {"$ne": None}}, {"_id": 0, "id": 1})]
+    if not done:
+        return 0
+    changed = 0
+    for collection in (db.event_tally_marks, db.event_tally_payments):
+        result = await collection.update_many({"guest_kind": "companion", "registration_id": {"$in": done}, "anonymized_at": None},
+                                              {"$set": {"guest_name": "Begleitung", "anonymized_at": now}})
+        changed += int(getattr(result, "modified_count", 0) or 0)
+    return changed
+
+
+async def _purge_tally_door_names(db, cutoff: str, now: str) -> int:
+    """Getränke-Strichliste (#2616): die Namen an der Tür Eingetragener an Strichen und „bezahlt“ fallen mit der Frist ihrer
+    Anmeldung weg (deren ``created_at``), nicht nach dem Datum des einzelnen Strichs. Ist die Anmeldung schon gelöscht, zählt
+    das Event (``created_at``). Hier direkt statt über ``services.event_tally`` - der Umweg über die Event-Dienste zöge einen
+    Import-Kreis bis zurück hierher."""
+    # Nur Gäste, deren Name noch dasteht - je Gast das Event.
+    open_keys: dict[str, str] = {}
+    for collection in (db.event_tally_marks, db.event_tally_payments):
+        async for row in collection.find({"guest_kind": "door", "anonymized_at": None}, {"_id": 0, "guest_key": 1, "event_id": 1}):
+            if str(row.get("guest_key") or "").startswith("door:"):
+                open_keys[row["guest_key"]] = row.get("event_id")
+    if not open_keys:
+        return 0
+    ids = sorted(key.partition(":")[2] for key in open_keys)
+    registrations = {row["id"]: row.get("created_at") or "" async for row in db.event_registrations.find(
+        {"id": {"$in": ids}}, {"_id": 0, "id": 1, "created_at": 1})}
+    old_events = {row["id"] async for row in db.events.find(
+        {"id": {"$in": sorted({event_id for event_id in open_keys.values() if event_id})}, "created_at": {"$lt": cutoff}}, {"_id": 0, "id": 1})}
+    keys = set()
+    for key, event_id in open_keys.items():
+        ref = key.partition(":")[2]
+        if ref in registrations:
+            if registrations[ref] and registrations[ref] < cutoff:
+                keys.add(key)
+        elif event_id in old_events:
+            keys.add(key)
+    if not keys:
+        return 0
+    changed = 0
+    for collection in (db.event_tally_marks, db.event_tally_payments):
+        result = await collection.update_many({"guest_kind": "door", "guest_key": {"$in": sorted(keys)}, "anonymized_at": None},
+                                              {"$set": {"guest_name": "Teilnehmer", "anonymized_at": now}})
+        changed += int(getattr(result, "modified_count", 0) or 0)
+    return changed
+
+
 async def purge_old_logs(db, *, now: datetime | None = None) -> dict:
     """Versandlogs, Adminaktionen und Fehlergruppen nach der eingestellten Frist löschen; die übrigen Quellen räumt die
     Datenbank selbst (Ablaufdatum an App-Logs, Vitals, Upload-Ereignissen)."""
@@ -594,10 +652,13 @@ async def purge_old_logs(db, *, now: datetime | None = None) -> dict:
         {"$set": {"display_name": "Teilnehmer", "note": None, "internal_note": None, "anonymized_at": current.isoformat()}},
     )
     removed["walk_in_names"] = int(getattr(result, "modified_count", 0) or 0)
+    removed["tally_door_names"] = await _purge_tally_door_names(db, cutoff, current.isoformat())
     # Begleitpersonen (#2615): dieselbe Frist, gezählt ab der Anmeldung und erst nach dem Event - dann bleibt nur die Zahl.
     from services.event_companions import purge_expired as purge_companions
 
     removed["companion_names"] = await purge_companions(db, cutoff, current.isoformat())
+    # Ihre Striche an der Getränke-Strichliste (#2616): geschwärzt wie in der Anmeldung - nach deren Schwärzung.
+    removed["tally_companion_names"] = await _purge_tally_companion_names(db, current.isoformat())
     from services.contact_retention import purge_expired
 
     removed["contact_messages"] = await purge_expired(db, done_days=settings["retention_days"]["contact_done"], spam_days=settings["retention_days"]["contact_spam"], now=current)

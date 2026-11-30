@@ -18,7 +18,7 @@ from services import news_channels, partner_pages
 from services.notification_preferences import enqueue_newsletter_for_item
 from services.slug_utils import apply_slug_history, find_by_slug_or_history, slug_source_for_update, unique_slug
 from services import billing_orders, event_changes, event_days, event_facts, event_locations, event_minimum, event_notifications, event_play_along, event_program, event_registration, event_rewards, pricing
-from services import event_companions, event_place_plans, event_polls
+from services import event_companions, event_place_plans, event_polls, event_tally
 from services.billing_amounts import public_payment_state
 from services.event_public import public_competition, public_event
 from services.event_registration import RegistrationError
@@ -719,6 +719,10 @@ async def get_event(slug_or_id: str, request: Request, include_draft: bool = Fal
     companion = await event_companions.context(db, access_link)
     if companion:
         event["companion_access"] = event_companions.access_view(companion, user)
+    # Getränke-Strichliste (#2616): nur, wenn das Event eine hat - Getränke für alle, die eigene Summe nur für die Person.
+    tally = await event_tally.public_view(db, event, user)
+    if tally:
+        event["tally"] = tally
     # Preisangabe für die Anmeldung (#318); die Konfiguration mit Dolibarr-Nummern sieht nur Finanzen.
     offer = event.pop("billing", None)
     event["offer"] = pricing.public_offer(offer)
@@ -1359,11 +1363,13 @@ async def delete_event(event_id: str, me: dict = Depends(require_admin())):
     event = await db.events.find_one({"id": event_id}, {"_id": 0, "id": 1, "name": 1, "slug": 1})
     if not event:
         raise HTTPException(404, "Event nicht gefunden.")
-    blocked = await event_changes.delete_block_reason(db, event)
+    # Getränke-Strichliste (#2616): mit Strichen nicht - das wäre Geld ohne Nachweis.
+    blocked = await event_changes.delete_block_reason(db, event) or await event_tally.delete_block_reason(db, event)
     if blocked:
         raise HTTPException(409, blocked)
     result = await event_changes.delete_event(db, event, me)
-    # Abstimmungen (#2612) hängen nur am Event - sie gehen mit, samt Stimmen.
+    # Abstimmungen (#2612) hängen nur am Event - sie gehen mit, samt Stimmen. Ebenso eine Strichliste ohne Striche.
     await event_polls.forget_event(db, event["id"])
+    await event_tally.forget_event(db, event["id"])
     reset_scope_cache()  # Live-Meldungen (#1801): Turnier und Event neu nachschlagen
     return result

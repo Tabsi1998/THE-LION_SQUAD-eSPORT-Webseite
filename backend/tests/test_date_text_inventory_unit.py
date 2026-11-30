@@ -34,6 +34,7 @@ OFFICIAL = {
 CSV_OFFICIAL = {
     "services/event_lead.py": ("export_csv", "Teilnehmerliste eines Events („Angemeldet am“)"),
     "services/moderation_standing.py": ("export_csv", "Personen-CSV der Moderation („Chat gesperrt bis“, „Letzter Vorfall“)"),
+    "services/event_tally.py": ("export_csv", "Getränke-Strichliste eines Events („Abgehakt am“, „Gesetzt am“, #2616)"),
 }
 # Die Anzeigeform - in einer CSV-Ausfuhr nie.
 DISPLAY_FORMS = {"format_moment", "format_when", "format_date", "format_range", "format_ago", "format_clock"}
