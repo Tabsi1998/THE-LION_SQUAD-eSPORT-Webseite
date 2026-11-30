@@ -82,6 +82,16 @@ test("fehlende Staffeln per Knopf (#2539): Vorschau mit Rückfrage, dann anlegen
   await waitFor(() => expect(toastMock.success).toHaveBeenCalledWith("Staffel B angelegt."));
 });
 
+test("steht die Liga fest, ist „Vorgeschlagene Staffeln anlegen“ ausgegraut und der Grund steht darunter (Review #2539)", async () => {
+  const reason = "In dieser Liga ist schon eine Staffel abgeschlossen. Eine weitere Staffel anlegen geht dann nicht mehr.";
+  apiMock.get.mockResolvedValue({ data: body({ ...SHORT_DIVISION, staffeln_locked_reason: reason }) });
+  render(<SeasonDrawPanel seasonId="s1" canSeason />);
+  const button = await screen.findByTestId("draw-create-staffeln-1");
+  expect(button).toBeDisabled();
+  expect(button).toHaveAttribute("aria-describedby", "draw-staffeln-locked-1");
+  expect(screen.getByTestId("draw-staffeln-locked-1")).toHaveTextContent(`Gesperrt: ${reason}`);
+});
+
 test("ohne die Zuständigkeit Season gibt es den Knopf nicht - und auch nicht, wenn nichts fehlt", async () => {
   apiMock.get.mockResolvedValue({ data: body(SHORT_DIVISION) });
   const { unmount } = render(<SeasonDrawPanel seasonId="s1" />);

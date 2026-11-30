@@ -255,7 +255,15 @@ async def _division_view(db, ctx: dict, division: dict, user: dict, names: dict[
         "own_team": await _own_team(db, user, state["waiting"] or [{"team_id": row.get("team_id"), "squad_id": row.get("squad_id"), "applied_by": None}
                                                                     for row in (draft or {}).get("entries") or []]),
         "draw": _draft_view(draft, state, names) if draft else None,
+        # Steht fest, dass die Liga N keine weitere Staffel nimmt (#2404, #2567), ist „Vorgeschlagene Staffeln anlegen“ aus - mit Grund.
+        "staffeln_locked_reason": await _lock_reason(db, ctx["season"], division),
     }
+
+
+async def _lock_reason(db, season: dict, division: dict) -> str | None:
+    from services import league_postseason
+
+    return await league_postseason.staffeln_lock_reason(db, season, division)
 
 
 async def overview(db, season: dict, user: dict) -> dict:
@@ -288,7 +296,9 @@ async def staffel_gap(db, season: dict, division_id: str) -> dict:
     missing = max(int(found.get("needed") or 0) - int(found.get("have") or 0), 0) if enough else 0
     return {"division_id": division["id"], "label": state["label"], "teams": found.get("teams"), "have": found.get("have"),
             "needed": found.get("needed"), "sizes": found.get("sizes"), "text": found.get("text"), "missing": missing,
-            "letters": await league_service.next_letters(db, division["id"], missing)}
+            "letters": await league_service.next_letters(db, division["id"], missing),
+            # Wie „Staffel anlegen“ (#2404, #2567): Anlegen antwortet dann 422 - die Vorschau sagt es vorher.
+            "staffeln_locked_reason": await _lock_reason(db, season, division)}
 
 
 def gap_problem(gap: dict, body: dict) -> LeagueProblem | None:

@@ -1082,6 +1082,22 @@ async def test_no_further_staffel_once_a_staffel_of_a_division_with_cross_places
 
 
 @pytest.mark.asyncio
+async def test_the_draw_overview_and_the_suggestion_say_why_no_staffel_can_be_added(flow):
+    """Review #2539/#2567: Auch „Vorgeschlagene Staffeln anlegen“ kennt die Sperre - Übersicht und Vorschau nennen den Grund, Anlegen
+    antwortet 422 wie „Staffel anlegen“."""
+    world = await build(flow, levels=3, zones=BEST, extra={2: [3]})
+    division = world["divisions"][1]["id"]
+    ok(await close(flow, world, world["tids"][1]))
+    flow.act_as(world["lead"])
+    view = next(row for row in ok(await flow.get(f"{ADMIN}/seasons/{world['season']['id']}/draws"))["divisions"] if row["id"] == division)
+    assert "über Staffeln hinweg" in view["staffeln_locked_reason"]
+    gap = ok(await flow.get(f"{ADMIN}/divisions/{division}/staffeln/suggested"))
+    assert gap["staffeln_locked_reason"] == view["staffeln_locked_reason"]
+    other = next(row for row in ok(await flow.get(f"{ADMIN}/seasons/{world['season']['id']}/draws"))["divisions"] if row["id"] == world["divisions"][0]["id"])
+    assert other.get("staffeln_locked_reason") is None
+
+
+@pytest.mark.asyncio
 async def test_a_division_without_cross_places_still_takes_a_staffel_after_a_close(flow):
     # Gegenprobe zu #2567: Ohne „beste Zweite“ (und ohne Playoffs/Relegation) bleibt „Staffel anlegen“ wie bisher offen.
     world = await build(flow, levels=2, extra={2: [3]})

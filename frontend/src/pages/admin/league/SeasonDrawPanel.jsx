@@ -228,7 +228,8 @@ export function SuggestedStaffelnSheet({ division, onClose, onDone }) {
       await onDone({ keepOpen: true });
     }
   };
-  const count = gap?.missing || 0;
+  // Steht die Liga inzwischen fest, legt das Blatt nichts an und sagt warum (#2404, #2567).
+  const count = gap?.staffeln_locked_reason ? 0 : gap?.missing || 0;
   return (
     <AdminSheet title="Vorgeschlagene Staffeln anlegen" eyebrow={division.label} onClose={onClose} onSubmit={submit} saving={saving} savingLabel="Lege an …"
       submitLabel={count === 1 ? "1 Staffel anlegen" : `${count} Staffeln anlegen`} submitTestId="staffeln-suggested-create" submitDisabled={!count}
@@ -248,6 +249,8 @@ export function SuggestedStaffelnSheet({ division, onClose, onDone }) {
                 Danach verteilt das Los die wartenden Co-Teams.
               </p>
             </>
+          ) : gap.staffeln_locked_reason ? (
+            <p className="text-white/70" data-testid="staffeln-suggested-locked">Gesperrt: {gap.staffeln_locked_reason}</p>
           ) : <p className="text-ok" data-testid="staffeln-suggested-none">Es fehlt keine Staffel.</p>}
         </div>
       ) : null}
@@ -276,10 +279,20 @@ function DivisionRow({ division, superadmin, busy, canSeason, onDraw, onOpen, on
       </div>
       <SeatCheck suggestion={division.suggestion} testId={`draw-seats-${division.level}`} />
       {/* Fehlende Staffeln per Knopf (#2539): nur mit der Zuständigkeit „Season“ - wie „Staffel anlegen“. */}
+      {/* Steht die Liga fest (#2404, #2567), ist der Knopf aus und der Grund steht darunter - wie bei „Staffel anlegen“. */}
       {canSeason && missing ? (
-        <button type="button" onClick={() => onCreateStaffeln(division)} className={`tls-btn tls-btn--secondary ${BUTTON}`} data-testid={`draw-create-staffeln-${division.level}`}>
-          <Plus className="h-3.5 w-3.5" aria-hidden="true" /> Vorgeschlagene Staffeln anlegen
-        </button>
+        <div className="space-y-1">
+          <button type="button" onClick={() => onCreateStaffeln(division)} disabled={Boolean(division.staffeln_locked_reason)}
+            aria-describedby={division.staffeln_locked_reason ? `draw-staffeln-locked-${division.level}` : undefined}
+            className={`tls-btn tls-btn--secondary ${BUTTON} disabled:cursor-not-allowed`} data-testid={`draw-create-staffeln-${division.level}`}>
+            <Plus className="h-3.5 w-3.5" aria-hidden="true" /> Vorgeschlagene Staffeln anlegen
+          </button>
+          {division.staffeln_locked_reason ? (
+            <p className="tls-type-small text-white/60 [overflow-wrap:anywhere]" id={`draw-staffeln-locked-${division.level}`} data-testid={`draw-staffeln-locked-${division.level}`}>
+              Gesperrt: {division.staffeln_locked_reason}
+            </p>
+          ) : null}
+        </div>
       ) : null}
       {openRightsLine(division) ? <p className="tls-type-small text-warn [overflow-wrap:anywhere]" data-testid={`draw-open-rights-${division.level}`}>{openRightsLine(division)}</p> : null}
       {draw ? <p className={`tls-type-small ${draw.stale ? "text-warn" : "text-white/70"}`} data-testid={`draw-state-${division.level}`}>{drawStatusLine(draw)}</p> : null}

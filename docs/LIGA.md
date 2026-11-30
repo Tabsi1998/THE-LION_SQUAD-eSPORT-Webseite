@@ -1440,7 +1440,8 @@ zeigt der Abschnitt „Staffeln auslosen“ den Knopf „Vorgeschlagene Staffeln
 `{missing, confirm: true}` legt unter der Season-Sperre genau so viele Staffeln an, wie die Vorschau zeigte - ohne `confirm` 422,
 fehlt nichts oder hat sich die Zahl seitdem geändert 409 (`league_draw.gap_problem`). Jede Staffel entsteht wie mit „Staffel
 anlegen“ (Vorgaben von Season und Liga N, Sperren aus #2404/#2567, Protokoll `league.staffel.create`), dazu ein Eintrag
-`league.staffel.create_suggested` mit Zahl und Buchstaben. Antwort `{created: [{tournament_id, staffel, …}]}`. Die Platzprüfung von
+`league.staffel.create_suggested` mit Zahl und Buchstaben. Übersicht (`GET …/draws` je Liga N) und Vorschau tragen
+`staffeln_locked_reason`, wenn die Liga N keine weitere Staffel nimmt (#2404, #2567): Der Knopf ist dann aus, der Grund steht darunter. Antwort `{created: [{tournament_id, staffel, …}]}`. Die Platzprüfung von
 „Übernahme neu berechnen“ verweist darauf.
 
 **Wer wartet** (#2539): `GET …/seasons/{id}` trägt je Liga N `waiting` - angenommene Anträge ohne Zuteilung, eingeordnet wie beim
