@@ -187,7 +187,7 @@ async def sample_catalog(db=None, guild_id: str | None = None) -> list[dict]:
               board_message("membership.jersey_number", "Ein Mitglied möchte eine andere Nummer."), target="board", source_text=SOURCE_EXAMPLE)
 
     # Betrieb: roter Auto-Check und Serverfehler, wie Betrieb → Alarme sie schickt.
-    check = check_red_message({"key": "mail_queue", "label": "Mail-Queue", "value": "3 Mails hängen", "detail": "Seit 20 Minuten kein Versand."},
+    check = check_red_message({"key": "mail_queue", "label": "Mail-Warteschlange", "value": "3 Mails hängen", "detail": "Seit 20 Minuten kein Versand."},
                               {"at": format_moment(now_utc())})
     await add("ops.check_red", "Auto-Check rot", "ops", {**check, "event_key": "ops_check", "color": RED, "url": "/admin/ops"}, target="ops", source_text=SOURCE_EXAMPLE)
     error = error_group_message({"error_type": "TimeoutError", "method": "GET", "route": "/api/tournaments/{id}/bracket", "message": "Die Datenbank hat nicht geantwortet.",

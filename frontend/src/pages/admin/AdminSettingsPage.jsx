@@ -115,10 +115,10 @@ export default function AdminSettingsPage() {
       { key: "email", label: "E-Mail", critical: true, request: () => api.get("/settings/email") },
       { key: "branding", label: "Branding", critical: true, request: () => api.get("/settings/branding") },
       { key: "smtp", label: "SMTP", critical: true, request: () => api.get("/settings/smtp") },
-      { key: "queue", label: "Mail-Queue", critical: false, request: () => (queueSearchRef.current
+      { key: "queue", label: "Mail-Warteschlange", critical: false, request: () => (queueSearchRef.current
         ? api.post("/settings/mail-queue/search", { q: queueSearchRef.current, limit: 100 })
         : api.get("/settings/mail-queue?limit=100")) },
-      { key: "queue_stats", label: "Mail-Queue-Statistik", critical: false, request: () => api.get("/settings/mail-queue/stats") },
+      { key: "queue_stats", label: "Zahlen der Mail-Warteschlange", critical: false, request: () => api.get("/settings/mail-queue/stats") },
       { key: "system", label: "Systemstatus", critical: false, request: () => api.get("/admin/system-status") },
       { key: "site_banners", label: "Hinweisleisten", critical: false, request: () => api.get("/settings/site-banners/admin") },
       ...(isSuperadmin ? [{ key: "auth", label: "Login & Google", critical: false, request: () => api.get("/settings/auth") }] : []),

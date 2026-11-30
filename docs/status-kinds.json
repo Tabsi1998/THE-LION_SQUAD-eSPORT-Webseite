@@ -111,7 +111,12 @@
     "sanction_revoked": ["cancelled", "Widerrufen"],
     "procedure_open": ["problem", "Offen"],
     "procedure_withdrawn": ["cancelled", "Zurückgezogen"],
-    "procedure_decided": ["done", "Entschieden"]
+    "procedure_decided": ["done", "Entschieden"],
+    "report_open": ["problem", "Offen"],
+    "report_reviewing": ["waiting", "In Prüfung"],
+    "report_justified": ["done", "Berechtigt"],
+    "report_resolved": ["done", "Erledigt"],
+    "report_dismissed": ["cancelled", "Verworfen"]
   },
   "still": ["active"],
   "ownBadge": { "waitlist": "waiting", "waitlisted": "waiting", "pending": "waiting", "requested": "waiting", "driven": "done", "done": "done", "_sonst": "joined" },

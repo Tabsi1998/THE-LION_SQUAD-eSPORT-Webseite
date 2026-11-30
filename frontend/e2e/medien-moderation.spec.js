@@ -1,7 +1,7 @@
 const { test, expect } = require("@playwright/test");
 
-// Medien und Moderation (#2122 Teil K2), Stationen (#2112) bei 390 und 1440 px: erreichbar, ohne seitliches Scrollen, und
-// die Knöpfe schicken, was sie sollen. Die API ist eine Attrappe; die Namen sind erfunden, die Bilder synthetisch.
+// Medien (#2122 Teil K2) und Stationen (#2112) bei 390 und 1440 px: erreichbar, ohne seitliches Scrollen, und die Knöpfe
+// schicken, was sie sollen (Meldungen der Moderation: moderation-meldungen.spec.js, #1403). Die API ist eine Attrappe; die Namen sind erfunden, die Bilder synthetisch.
 
 const WIDTHS = [["handy", 390, 844], ["pc", 1440, 900]];
 const ADMIN = { id: "u-root", username: "root", display_name: "Sam Admin", role: "superadmin",
@@ -22,8 +22,6 @@ const PHOTOS = [
   { id: "ph-2", album_id: "a-1", media_type: "image", source_type: "upload", image_url: "/logo192.png", thumbnail_url: "/logo192.png", caption: "IMG_0043", order_index: 2, section_id: null },
 ];
 const SECTIONS = [{ id: "s-1", title: "Siegerehrung", order_index: 1 }];
-const REPORT = { id: "r-1", category: "harassment", status: "open", details: "Beleidigt mich seit Tagen im Chat, auch mit sehr langen Texten ohne Ende.", target_user_id: "u-rohe-kennung",
-  target_user: { id: "u-rohe-kennung", display_name: "Paula Beispiel" }, reporter_id: "u-otto", reporter: { username: "otto" }, message_id: "m-1", message_excerpt: "Du Noob!", created_at: "2026-10-20T10:00:00Z" };
 const STATION = { id: "st-1", name: "Tisch 1", device_type: "switch2", status: "free", notes: "Alt", game_id: null, current_match_id: null, tournament_id: "t-1" };
 
 const PAGE_DATA = {
@@ -32,7 +30,6 @@ const PAGE_DATA = {
   "/api/uploads/limits": { image_mb: 37, video_mb: 900, document_mb: 20, svg_mb: 2 },
   "/api/admin/gallery": [ALBUM],
   "/api/admin/gallery/a-1": { sections: SECTIONS, photos: PHOTOS },
-  "/api/moderation/reports": [REPORT],
   "/api/tournaments": [{ id: "t-1", title: "Winter-Cup", status: "live", event_mode: "local" }],
   "/api/stations": [STATION],
   "/api/tournaments/t-1/bracket": { tournament: { id: "t-1", title: "Winter-Cup" }, matches_v2: [], registrations: [], stages: [] },
@@ -173,24 +170,6 @@ for (const [label, width, height] of WIDTHS) {
       await page.getByTestId("photo-media-picker").click();
       await page.getByTestId("gallery-media-search").fill("uralt");
       await expect(page.getByTitle("uralt.webp")).toBeVisible();
-    });
-
-    test("Moderation: Knöpfe mit Grund statt sofortiger Auswahl", async ({ page }) => {
-      const calls = [];
-      await mockApi(page, calls);
-      await page.goto("/admin/moderation");
-      const card = page.getByTestId("report-r-1");
-      await expect(card).toContainText("Belästigung");
-      await expect(card).toContainText("Gegen Paula Beispiel");
-      await expect(card).not.toContainText("rohe-kennung");
-      await page.getByTestId("report-step-justified-r-1").click();
-      await expect(page.getByTestId("report-decision-r-1")).toContainText("Zählt als Treffer gegen Paula Beispiel");
-      await expect(page.getByTestId("report-save-r-1")).toBeDisabled();
-      await shot(page, "moderation", width);
-      expect(await overflow(page)).toBeLessThanOrEqual(2);
-      await page.getByTestId("report-reason-r-1").fill("Beleidigung bestätigt");
-      await page.getByTestId("report-save-r-1").click();
-      await expect.poll(() => calls.find((call) => call.path === "/api/moderation/reports/r-1")?.body).toEqual({ status: "justified", resolution_note: "Beleidigung bestätigt" });
     });
 
     test("Station bearbeiten", async ({ page }) => {

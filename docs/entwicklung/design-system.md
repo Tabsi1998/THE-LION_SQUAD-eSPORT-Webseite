@@ -124,7 +124,9 @@ Ein Baustein für jeden Zustand: `components/tls/StatusChip.jsx`. `StatusBadge` 
   Art (Warteliste wartet, Gefahrenes ist vorbei, sonst „Du bist dabei“), das Team steht als `meta` daneben.
 - **Eigene Status-Listen** anderer Bereiche bilden ihre Werte auf die Arten ab, statt eigene Farben zu setzen: Runden
   der Rennserien `ROUND_STATE_KINDS` (lib/referenceCalendar.js), Liga-Anmeldung `APPLICATION_KINDS`
-  (LeagueApplicationPanel), Stationen der Hallen-Tafel `STATION_STATES` (lib/tvStationGrid.js).
+  (LeagueApplicationPanel), Stationen der Hallen-Tafel `STATION_STATES` (lib/tvStationGrid.js). Meldungen der Moderation
+  stehen mit Vorsilbe `report_…` in der Zuordnung (#1403): offen ist `problem`, in Prüfung `waiting`, verworfen
+  `cancelled`.
 - **Liga-Verwaltung** (#2610): Startrechte (`start_right_…`), Spiel-ID im Kader (`id_…`), Plätze über Staffeln hinweg
   (`zone_…`), Vorfälle und der Stand einer Map (`incident_…`, `map_…`), geltende Fassung und Entscheid (`version_…`,
   `decision_void`), Abschluss und Playoffs (`close_…`, `postseason_…`), Strafen (`sanction_…`, auch unter „Meine
@@ -263,3 +265,19 @@ Ausnahmen mit Grund, die noch abweichen müssen; `Intl.DateTimeFormat` mit Tag o
 den ISO-Schlüsseln `en-CA`/`sv-SE`) und `backend/tests/test_date_text_inventory_unit.py` (kein `%d.%m`, `%-d.%-m`,
 `%d. %B`, `{tag}.{monat}`, `"{}.{}.".format(...)` außerhalb der amtlichen Stellen). Advent-Sonderformen folgen in #2619. Tests mit Datums-Texten laufen mit fester Uhr: `runAtTestClock()` aus `src/testClock.js`, in Playwright
 `page.clock.install`.
+
+### Gespeicherte Zeitpunkte (#1568)
+
+Geschrieben wird jeder Zeitpunkt mit Zone (`models.ClubDateTime`, `date_text.to_utc_iso`). Gelesen wird über
+`date_text.as_utc`: Text ohne Zone ist Wiener Uhr, ein BSON-Datum ohne Zone UTC, ein reiner Tag („2026-05-23“)
+Mitternacht UTC. Wie viele Altwerte ohne Zone noch in der Datenbank liegen, zählt
+`backend/scripts/zeitwerte_zaehlen.py` (Feldliste `TIME_FIELDS` in `backend/services/zeitwerte_zaehlen.py`). Das
+Skript **liest nur** – kein Schreibzugriff, keine Migration, kein Index. Beispiele nennen nur Dokument-IDs.
+
+```bash
+docker compose exec backend python scripts/zeitwerte_zaehlen.py
+docker compose exec -T backend python scripts/zeitwerte_zaehlen.py > zeitwerte-bericht.json
+```
+
+Die Tabelle je Sammlung.Feld (mit Zone, ohne Zone, reiner Tag, BSON-Datum, leer, unlesbar) steht auf stderr, der
+JSON-Bericht auf stdout; die letzte Zeile lautet „Betroffen: N Werte ohne Zone in M Feldern“.
