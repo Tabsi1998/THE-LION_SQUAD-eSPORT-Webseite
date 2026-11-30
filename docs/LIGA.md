@@ -5528,14 +5528,13 @@ je Liga N, auch nach der ersten Staffel.
 | Los auf mehrere Staffeln | alle Routen des Loses 409 `league_participants.DRAW_FOLLOWS`, `GET …/draws` mit `solo_follows` und ohne Liga N; die Verwaltung zeigt den Satz unter dem Eingang | P3 (Fabian, Nr. 306) |
 | Nachmeldung | braucht einen festen Spielplan, den es in der Solo-Staffel noch nicht gibt (siehe Spielbetrieb) | P3 |
 | Spielbetrieb: Check-in, Veto, Melden, Vorfälle, Strafen | Status `live`, `paused`, `completed`, `results_published` einer Solo-Staffel: 400 (`staffel_guard.staffel_status_problem`); „Liga starten“ gesperrt mit Satz. Ein **fester Spielplan** entsteht auf keinem Weg (`stages/{id}/generate` ohne `preview`, `bracket/from-format` mit `preview=false`, `bracket/apply`: 400, `staffel_guard.solo_fixed_plan_problem`), die Vorschau bleibt. **Check-in** selbst (`POST …/checkin`), durch die Leitung (`…/registrations/{id}/checkin`) und über den Status der Anmeldung (`PATCH …/registrations/{id}` mit `checked_in` oder `no_show`): 409; Freigeben, Ablehnen und Warteliste bleiben | P3 |
-| Folge-Season, Startrechte, Auf- und Abstieg je Person | Vorschau und Anlegen nennen den Satz als ersten Grund (`league_successor.plan`); `PUT …/start-rights`: 409; der Knopf „Neue Season aus …“ ist gesperrt mit Satz | P4 (S9) |
+| Folge-Season, Startrechte, Auf- und Abstieg je Person | gebaut mit P4, siehe S.4 | – |
 | App | unverändert | A9 |
 
 **Verwaltung:** Liga anlegen mit „Teilnehmer“ neben dem Spiel (nur bei Spielen mit Einzelspielern), danach nur lesend. Übersicht,
 Season-Kopf und Staffel zeigen die Art. Spielbetrieb: Teamgröße fest 1. Anmeldung und Kader: nur Mindestalter und „Jede Spiel-ID nur
 einmal“, seit P3 darunter **Spieler und Spiel-IDs** (S.3). Liga N ohne eigene Teamgröße und Mindestkader. Staffel-Seite: „Spieler“ statt
-„Co-Teams“, **Spieler zuteilen** mit Suche. Die volle Umstellung der Begriffe je Teilnehmerart (S12) folgt; P3 hat die Sätze an den
-Stellen umgestellt, die es anfasst.
+„Co-Teams“, **Spieler zuteilen** mit Suche. Die Begriffe je Teilnehmerart kommen seit P4 aus einem Profil (S12, siehe S.4).
 
 **Gegenprobe:** Ohne `participant_kind` ist jede Liga eine Team-Liga; Vorgaben, Staffel, Zuteilen, Antworten und Anfragen der
 Verwaltung sind dort unverändert (`test_league_solo_kind_flow.py`, `test_league_solo_staffel_flow.py` mit Team- und Solo-Liga
@@ -5687,6 +5686,48 @@ belegt die Teamgröße nicht vor (Nr. 295: Team-Ligen bleiben wie heute).
 **Nicht in P3:** Freischalten des Spielbetriebs (Spielplan fest, Status `live`, Check-in an der Anmeldung bleiben gesperrt, S.1), Los auf
 mehrere Staffeln, Nachmeldung, Folge-Season (P4), Begriffe je Teilnehmerart in voller Breite (S12), App (A9). Tests:
 `test_league_solo_roster_flow.py` (je Regel, mit Gegenprobe der Team-Liga), `test_league_solo_rules_unit.py`.
+
+### S.4 Solo-Liga – Folge-Season, Season-Historie, Begriffe je Teilnehmerart (#1629, Paket P4: S9, S10, S12)
+
+**Folge-Season für Spieler (S9).** Kein zweites System: F.2 (Neue Season aus dem Vorgänger) und F.2a (Startrechte) führen jeden
+Teilnehmer unter **einem Schlüssel** - bei Co-Teams die Co-Team-Kennung (wie bisher, dieselben Werte und Merker), in der Solo-Liga
+`user:<id>` (`league_participants.entry_of`, `entry_query`, `entry_user`, `entry_fields`). Damit gelten Zonen, beste Nächstplatzierte,
+Relegation (F.6), Platzprüfung, Startrechte, Nachrücken, „Übernahme neu berechnen“ (Nr. 162) und „Aufstieg bestätigt“ unverändert auch
+für Personen (Nr. 285: „Startrechte, Moment, Profil wie Co-Teams“).
+
+| Wo | Solo-Liga | Team-Liga |
+| --- | --- | --- |
+| `league_successor.plan` | je Einzel-Anmeldung der Staffel (`user_id`, ohne Co-Team) ein Eintrag mit `entry: "user:<id>"`, `user_id`, `squad_id: null`; ein gelöschtes Konto steht unter `dropped` mit „Das Konto gibt es nicht mehr“ (samt `target_level`, der Platz bleibt wie beim gelöschten Co-Team) | unverändert, dazu `entry` = Co-Team |
+| übernommener Antrag (`_carry_teams`, „Übernahme neu berechnen“ `added`/`reactivated`) | `user_id`, `team_id`/`squad_id`/`team_name`/`squad_name` `null`, `active_key "<season>:user:<id>"` - derselbe Antrag einer Person wie in S.2 | unverändert |
+| Nachrichten (`_tell_captains`, `league_start_rights._tell`, `announce`) | an die Person selbst, solange ihr Konto aktiv ist (`league_applications.carried_audience`), per Du („Neue Season: du bist dabei“, „dein Startrecht“, „Du steigst auf …“, „Du rückst nach“); Weg „unter Teams bei „Als Spieler““ | an Captain und Vertreter, Texte wie bisher |
+| Zusagen, Nachrücken ablehnen, Abmelden (`/api/me/league-applications/{id}/…`) | nur die Person (`league_applications.may_act_for`), sonst 403 „Zusagen und ablehnen darf nur der Spieler selbst.“ bzw. „Zurückziehen darf nur die Person …“ | Captain und Vertreter wie bisher |
+| `GET /api/me/league-applications` | `items[]` dazu die eigenen Anträge als Spieler (`kind: "solo"`, `squad_id: null`), `start_rights[]` dazu die eigenen Einzel-Anmeldungen (`kind: "solo"`) | unverändert |
+| Merker an der Season (`start_right_notices`) | Schlüssel `user:<id>` | Co-Team wie bisher |
+| `PUT …/start-rights` | erlaubt (vorher 409) | unverändert |
+| Relegation (F.6) | `outcome` je Person `user:<id>`; die Anmeldung in der Relegations- bzw. Playoff-Staffel trägt `user_id`, `registration_type: "solo"`, `identity_key "<tid>:user:<id>"` | unverändert |
+| Protokoll | `league.start_right.*` dazu `user_id` | unverändert |
+
+**Wo die Person zusagt:** unter Teams (`/teams`) im Block **Als Spieler** - auch ohne Team und solange die neue Season „Aus“ ist - und auf
+der Ligaseite (`OwnPlayerRow` mit Herkunft, Startrecht, „Abmelden“). Die Verwaltung: Knopf „Neue Season aus …“ ohne Sperre, Vorschau mit
+Spielern (`SeasonSuccessorSheet solo`), Startrechte im Reiter „Anmeldung und Kader“ (`SeasonStartRightsPanel solo`). Los und
+Nachmeldungen bleiben für Spieler gesperrt (S.1).
+
+**Season-Historie (S10).** Geprüft, nichts zu bauen: Der Endstand hält je Einzel-Anmeldung `sides.<reg>.player_ids = [user_id]` und
+flach `player_ids` (`league_final._people`), `league_history.for_player` findet die Person darüber - Platz, Zone, Meister wie beim
+Co-Team; `league_current.for_player` kennt Einzel-Anmeldungen seit P1. Test: `test_the_profile_shows_the_solo_season_of_the_person`.
+
+**Begriffe je Teilnehmerart (S12).** Eine Quelle je Seite: im Web `leagueTerms(quelle)` (`lib/leagueParticipants.js`, Art aus
+`participant_kind` der Liga, `team_mode` der Staffel oder `kind` einer Antwort), im Server `league_participants.terms(...)`/`count_of`.
+Profil: `entry` (Co-Team/Spieler), `side` (Team/Spieler) je mit Ein- und Mehrzahl, Artikel und Fürwort, `captain`, `leads`, `roster`
+(in der Solo-Liga `null` - die Stelle fällt weg). Ganze Sätze mit „ihr“/„du“ stehen bei ihrem Ablauf (`leagueStartRights` `YOU`,
+`league_successor._person_text`). Umgestellt mit P4: Ligaseite (Unterseite „Spieler“, Zähler, Platzhalter, Einteilung, Terminregeln,
+Regelwerk-Hinweis), Folge-Season und Startrechte (Verwaltung und eigene Sicht), Eingang, Liga N (Zonen, Staffelgröße, Belegung), Staffel-
+Seite, Leitstand („Startrechte ansehen“), Platzprüfung (`league_staffel_plan.suggest(kind=…)`), Regelwerk-Baustein Check-in (nur für
+Solo-Seasons mit `participant_kind` in den Daten - Team-Seasons: Daten und Text wie vorher). Noch fest: siehe
+[erweiterbarkeit.md](liga/erweiterbarkeit.md) S12.
+
+**Gegenprobe:** Ohne Solo-Liga bleiben Schlüssel, Antworten, Merker und Texte wie vorher (`test_league_solo_successor_flow.py`
+Team-Gegenprobe, die bestehenden Suites F.2/F.2a unverändert grün, `leagueTerms.test.js`). Keine Migration.
 
 ## 13. Feature-Matrix (Stand G.3, 15.11.2026)
 

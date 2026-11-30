@@ -164,7 +164,7 @@ for (const [width, height] of [[390, 844], [1440, 900]]) {
     await page.getByTestId("season-tab-anmeldung").click();
     // Seit P2: Selbstanmeldung als Spieler wie bei Co-Teams - was noch mit Co-Teams rechnet, sagt ein Satz.
     await expect(page.getByTestId("season-application-settings")).toContainText("Spieler melden sich auf der Ligaseite selbst an");
-    await expect(page.getByTestId("season-solo-entry-follows")).toContainText("Startrechte, Auslosen auf mehrere Staffeln");
+    await expect(page.getByTestId("season-solo-entry-follows")).toContainText("Auslosen auf mehrere Staffeln und Nachmeldungen folgen");
     await expect(page.getByTestId("season-form-min-squad")).toHaveCount(0);
     await noSideScroll(page);
     await shot(page, `season-anmeldung-solo-${width}`);
