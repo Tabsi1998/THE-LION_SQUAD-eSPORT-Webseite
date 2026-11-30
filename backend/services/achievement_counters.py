@@ -511,8 +511,9 @@ async def _passkey(ctx):
 
 @counter("notification_prefs_saved", "profile")
 async def _notification_prefs(ctx):
-    prefs = (await ctx.user()).get("notification_preferences")
-    return 1 if isinstance(prefs, dict) and prefs else 0
+    """Auf dem Laufenden: die Person hat ihre Benachrichtigungen selbst gespeichert (``notification_prefs_saved_at``, wie
+    „Datenbewusst“). Die Vorgaben, die die Registrierung setzt, zählen nicht - wer den Erfolg schon hat, behält ihn."""
+    return 1 if (await ctx.user()).get("notification_prefs_saved_at") else 0
 
 
 @counter("privacy_reviewed", "profile")

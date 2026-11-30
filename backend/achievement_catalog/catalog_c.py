@@ -130,7 +130,7 @@ PROFILE = [
        retired="Einen Rundgang durch die Plattform gibt es derzeit nicht."),
     _c("privacy_aware", "Datenbewusst", "profile", "Kümmere dich um deine Privatsphäre.", "Unter Einstellungen → Privatsphäre selbst etwas einstellen oder deinen Datenexport holen - die Voreinstellung bei der Registrierung zählt nicht.",
        "lock", "privacy", "privacy_reviewed", [1], "Privatsphäre geprüft.", sort_order=815, materials=["iron"]),
-    _c("notifications", "Auf dem Laufenden", "profile", "Stell deine Benachrichtigungen ein.", "Konto → Benachrichtigungen speichern.",
+    _c("notifications", "Auf dem Laufenden", "profile", "Stell deine Benachrichtigungen ein.", "Unter Mein Bereich → Benachrichtigungen selbst etwas einstellen - die Voreinstellung bei der Registrierung zählt nicht.",
        "bell", "bell", "notification_prefs_saved", [1], "Benachrichtigungen eingestellt.", sort_order=816, materials=["iron"]),
     _c("bio_links", "Visitenkarte", "profile", "Erzähl etwas über dich.", "Profiltext und mindestens einen Social-Link eintragen.",
        "id-card", "business-card", "bio_and_socials", [1], "Profiltext und Links gesetzt.", sort_order=817),

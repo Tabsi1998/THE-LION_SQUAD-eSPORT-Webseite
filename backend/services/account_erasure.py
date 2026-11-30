@@ -110,6 +110,8 @@ EXTRA_PERSONAL_USER_FIELDS = (
     "featured_title_award_id", "featured_emblem_award_ids",
     # Datenbewusst (#2338): wann die Person ihre Privatsphäre eingestellt bzw. ihre Daten geholt hat.
     "privacy_reviewed_at", "data_exported_at",
+    # Auf dem Laufenden: wann die Person ihre Benachrichtigungen selbst gespeichert hat.
+    "notification_prefs_saved_at",
 )
 
 

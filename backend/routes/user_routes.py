@@ -1033,6 +1033,9 @@ async def update_me(
     # der Registrierung. Web und App schicken nur geänderte Felder.
     if PRIVACY_SETTING_FIELDS & set(updates):
         updates["privacy_reviewed_at"] = updates["updated_at"]
+    # Auf dem Laufenden: die Benachrichtigungen selbst gespeichert - die Vorgaben der Registrierung zählen nicht.
+    if "notification_preferences" in updates:
+        updates["notification_prefs_saved_at"] = updates["updated_at"]
     # Verknüpfte Konten (#260): wer das Feld von Hand ändert, verliert das Häkchen - der Text bleibt.
     # Verglichen wird mit dem gespeicherten Stand, nicht mit dem Sitzungsobjekt.
     from services.platform_links import changed_verified_platforms, unlink
