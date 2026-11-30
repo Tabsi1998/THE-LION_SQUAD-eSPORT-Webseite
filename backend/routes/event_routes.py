@@ -18,7 +18,7 @@ from services import news_channels, partner_pages
 from services.notification_preferences import enqueue_newsletter_for_item
 from services.slug_utils import apply_slug_history, find_by_slug_or_history, slug_source_for_update, unique_slug
 from services import billing_orders, event_changes, event_days, event_facts, event_locations, event_minimum, event_notifications, event_play_along, event_program, event_registration, event_rewards, pricing
-from services import event_companions, event_place_plans, event_polls, event_sites, event_tally
+from services import event_companions, event_parent, event_place_plans, event_polls, event_sites, event_tally
 from services.billing_amounts import public_payment_state
 from services.event_public import public_competition, public_event
 from services.event_registration import RegistrationError
@@ -602,6 +602,8 @@ async def admin_get_event(event_id: str, me: dict = Depends(require_admin())):
         event["sites"] = [{**view, "attendance": counts.get(view["key"]) or {"registrations": 0, "people": 0, "waitlist": 0}}
                           for view in event_sites.site_views(event, polls=site_polls)]
     event["site_round"] = int(event.get("site_round") or 0)
+    # Unter-Events (#2663): woran das Event hängt und was daran hängt - auch Entwürfe und Abgesagte.
+    event.update(await event_parent.admin_view(db, event))
     if event.get("minimum"):
         # Mindestanzahl (#2614): der vorgeschlagene Grund für „Absagen“ - die Verwaltung kann ihn ändern.
         event["minimum"]["proposal"] = event_minimum.proposal(event["minimum"])
@@ -740,6 +742,14 @@ async def get_event(slug_or_id: str, request: Request, include_draft: bool = Fal
     tally = await event_tally.public_view(db, event, user)
     if tally:
         event["tally"] = tally
+    # Unter-Events (#2663): der Kasten „Dazu gehört“ nur mit dem, was die Person sehen darf, und der Rückverweis „Teil von“.
+    # Ohne Treffer fehlen beide Felder - ein Event ohne Unter-Events antwortet wie vorher.
+    sub_events = await event_parent.public_sub_events(db, event, user, access)
+    if sub_events:
+        event["sub_events"] = sub_events
+    parent = await event_parent.public_parent(db, event, user)
+    if parent:
+        event["parent_event"] = parent
     # Preisangabe für die Anmeldung (#318); die Konfiguration mit Dolibarr-Nummern sieht nur Finanzen.
     offer = event.pop("billing", None)
     event["offer"] = pricing.public_offer(offer)
@@ -1239,6 +1249,14 @@ def _check_minimum(merged: dict) -> None:
         raise HTTPException(status_code=exc.status, detail=exc.detail)
 
 
+async def _checked_parent(db, event_id: str | None, parent_id) -> str | None:
+    """Gehört zu Event (#2663): kein Bezug auf sich selbst, keine Kette, das Haupt-Event muss es geben - sonst 400."""
+    try:
+        return await event_parent.validate(db, event_id, parent_id)
+    except event_parent.ParentError as exc:
+        raise HTTPException(status_code=exc.status, detail=exc.detail)
+
+
 def _refuse_event_sponsor_choice(values: dict) -> None:
     """Event-Sponsoren (#1371): welche Sponsoren bei welchem Event erscheinen, legt die Redaktion beim Sponsor fest.
     Das Event nimmt keine eigene Auswahl mehr an - nur noch das Aufheben einer alten (leere Liste)."""
@@ -1251,6 +1269,9 @@ async def create_event(body: EventCreate, me: dict = Depends(require_admin())):
     db = get_db()
     doc = body.model_dump()
     _refuse_event_sponsor_choice(doc)
+    parent_id = await _checked_parent(db, None, doc.pop("parent_event_id", None))
+    if parent_id:
+        doc["parent_event_id"] = parent_id
     doc["partner_ids"] = await partner_pages.clean_partner_ids(db, doc.get("partner_ids"))
     billing = await _billing_updates(body.model_dump(exclude_unset=True), None, me)
     doc["billing"] = billing if billing is not None else pricing.normalize_offer(None)
@@ -1311,6 +1332,8 @@ async def update_event(event_id: str, body: EventUpdate, me: dict = Depends(requ
         "max_participants",
         # Leer heißt: keine Mindestzahl (#2614) - das Event findet in jedem Fall statt.
         "min_registrations",
+        # Leer heißt: gehört zu keinem Event (#2663).
+        "parent_event_id",
     }
     raw = body.model_dump(exclude_unset=True)
     # Neuer Termin oder Ort (#2118): nur eine Frage an diesen Aufruf, kein Feld des Events.
@@ -1319,6 +1342,8 @@ async def update_event(event_id: str, body: EventUpdate, me: dict = Depends(requ
     cancel_reason = raw.pop("cancel_reason", None)
     _refuse_event_sponsor_choice(raw)
     updates = {k: v for k, v in raw.items() if v is not None or k in nullable_fields}
+    if "parent_event_id" in updates:
+        updates["parent_event_id"] = await _checked_parent(db, event_id, updates["parent_event_id"])
     if "partner_ids" in updates:
         updates["partner_ids"] = await partner_pages.clean_partner_ids(db, updates["partner_ids"], keep=existing.get("partner_ids"))
     billing = await _billing_updates(raw, existing, me)
@@ -1398,6 +1423,9 @@ async def update_event(event_id: str, body: EventUpdate, me: dict = Depends(requ
     )).modified_count == 1
     reset_scope_cache()  # Live-Meldungen (#1801): Turnier und Event neu nachschlagen
     event = await db.events.find_one({"id": event_id}, {"_id": 0})
+    # Archiviert (#2663): Die Unter-Events bleiben, sie verlieren nur den Bezug auf dieses Event.
+    if event and event.get("status") == "archived" and existing.get("status") != "archived":
+        await event_parent.detach_children(db, event_id)
     # Absagen und Verschieben (#2118): was daraus für Angemeldete, Warteliste und Rechnungen folgt.
     cancellation = change_notice = None
     if event and newly_cancelled:
@@ -1444,5 +1472,7 @@ async def delete_event(event_id: str, me: dict = Depends(require_admin())):
     # Abstimmungen (#2612) hängen nur am Event - sie gehen mit, samt Stimmen. Ebenso eine Strichliste ohne Striche.
     await event_polls.forget_event(db, event["id"])
     await event_tally.forget_event(db, event["id"])
+    # Unter-Events (#2663) verschwinden nicht mit - sie stehen danach für sich.
+    await event_parent.detach_children(db, event["id"])
     reset_scope_cache()  # Live-Meldungen (#1801): Turnier und Event neu nachschlagen
     return result

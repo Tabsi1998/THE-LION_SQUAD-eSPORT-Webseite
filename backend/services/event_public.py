@@ -21,6 +21,9 @@ INTERNAL_EVENT_FIELDS = frozenset({
     "site_round", "planned_times", "site_notices",
     # Mindestanzahl (#2614): wann die Turnierleitung den Hinweis „zu wenige“ bekam.
     "min_registrations_notice",
+    # Unter-Events (#2663): die Kennung des Haupt-Events nicht nach außen - sonst verriete ein öffentliches Unter-Event
+    # ein internes Haupt-Event. Die Event-Seite zeigt statt dessen ``parent_event``, wenn die Person es sehen darf.
+    "parent_event_id",
 })
 
 
