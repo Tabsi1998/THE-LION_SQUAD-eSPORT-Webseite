@@ -75,7 +75,8 @@ export function ChatStickerPicker({ open, onClose, onPick, disabled = false }) {
             onChange={(event) => setQuery(event.target.value)}
             placeholder="Sticker suchen, z. B. Pokal"
             data-testid="chat-sticker-search"
-            className="h-9 w-full rounded-sm border border-white/10 bg-[#121212] pl-8 pr-3 text-sm focus:border-[#29B6E8] focus:outline-none"
+            // Am Handy 16 px (#1243): kleiner zoomt iOS beim Antippen hinein - im Vollbild-Chat besonders störend.
+            className="h-9 w-full rounded-sm border border-white/10 bg-[#121212] pl-8 pr-3 text-base md:text-sm focus:border-[#29B6E8] focus:outline-none"
           />
         </label>
         <button
