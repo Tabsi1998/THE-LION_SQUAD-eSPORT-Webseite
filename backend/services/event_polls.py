@@ -37,14 +37,19 @@ from __future__ import annotations
 
 import logging
 import re
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 
 from pymongo.errors import DuplicateKeyError
 
 from models import new_id, now_utc
 from services import ballot_views
 from services.log_safe import log_safe
-from services.mutation_lock import MutationLockBusy, mutation_lock
+from services.mutation_lock import MutationLockBusy
+# Zählen und Einfrieren stehen in event_poll_freeze (#2627) - hier weitergereicht, damit alle Aufrufer bleiben, wie sie sind.
+from services.event_poll_freeze import (  # noqa: F401
+    ELIGIBLE_STATUSES, POLL_LOCK_WAIT, VOTER_COMPANION, VOTER_USER, VOTERS, VOTERS_WITH_COMPANIONS, Voters, _counted, _dt,
+    _freeze_locked, _lock, _row_key, _tally, active_voters, end_of, freeze_ended, freeze_sweep, has_ended, voter_key,
+)
 
 logger = logging.getLogger("tls.events.polls")
 
@@ -53,16 +58,14 @@ OPTION_MIN, OPTION_MAX = 2, 12
 QUESTION_MIN, QUESTION_MAX = 3, 200
 LABEL_MAX = 80
 RESULTS = ("live", "after_close")
-VOTERS = ("registered", "with_companions")
-VOTERS_WITH_COMPANIONS = "with_companions"
-ELIGIBLE_STATUSES = ("registered", "checked_in")
 # Ist das Event vorbei, archiviert oder abgesagt, ist jede Abstimmung daran beendet (Review #2612-12).
 FINISHED_EVENT_STATUSES = ("completed", "archived", "cancelled")
 CODE = re.compile(r"^[a-z0-9][a-z0-9-]{0,39}$")
-VOTER_USER = "user"
-VOTER_COMPANION = "companion"
-# So lange wartet eine Stimme bzw. das Beenden auf die Sperre der Abstimmung.
-POLL_LOCK_WAIT = 3.0
+# Erinnerung vor der Frist (#2618): so viele Stunden vorher, 0 = keine. Vorgabe auch für ältere Abstimmungen ohne Feld.
+REMINDER_DEFAULT_HOURS = 24
+REMINDER_MAX_HOURS = 168
+REMINDER_KIND = "event_poll_reminder"
+REMINDER_CATEGORY = "tournament_updates"
 
 STATUS_LABELS = {"open": "offen", "closed": "beendet"}
 OUTCOME_LABELS = {"winner": "Mehrheit", "tie": "Gleichstand", "none": "Noch keine Stimmen"}
@@ -89,41 +92,14 @@ class PollError(Exception):
 
 # ---------------------------------------------------------------- Zeit
 
-def _dt(value) -> datetime | None:
-    if not value:
-        return None
-    if isinstance(value, datetime):
-        moment = value
-    else:
-        try:
-            moment = datetime.fromisoformat(str(value).replace("Z", "+00:00"))
-        except ValueError:
-            return None
-    return moment if moment.tzinfo else moment.replace(tzinfo=timezone.utc)
-
 
 def _event_over(event: dict | None) -> bool:
     return (event or {}).get("status") in FINISHED_EVENT_STATUSES
 
 
-def has_ended(poll: dict, now: datetime) -> bool:
-    """Das eigene Ende der Abstimmung: „Jetzt beenden“ oder die Frist (genau zur Frist ist sie schon zu). Nur dann wird
-    das Ergebnis eingefroren - der Status des Events allein nie (Nachprüfung N2: eine Absage lässt sich zurücknehmen)."""
-    if poll.get("closed_at") or poll.get("final_result"):
-        return True
-    closes = _dt(poll.get("closes_at"))
-    return bool(closes and now >= closes)
-
-
 def is_closed(poll: dict, now: datetime, event: dict | None = None) -> bool:
     """Zu zum Abstimmen und Anzeigen: eigenes Ende, oder das Event ist beendet, archiviert oder abgesagt."""
     return has_ended(poll, now) or _event_over(event)
-
-
-def end_of(poll: dict, now: datetime) -> datetime:
-    """Wann die Abstimmung zu war: beendet, Frist - der frühere Zeitpunkt."""
-    ends = [moment for moment in (_dt(poll.get("closed_at")), _dt(poll.get("closes_at"))) if moment]
-    return min(ends) if ends else now
 
 
 def results_visible(poll: dict, now: datetime) -> bool:
@@ -212,6 +188,27 @@ def _voters(raw) -> str:
     return value
 
 
+def _reminder_hours(raw) -> int:
+    if raw is None:
+        return REMINDER_DEFAULT_HOURS
+    if isinstance(raw, bool) or not isinstance(raw, int) or not 0 <= raw <= REMINDER_MAX_HOURS:
+        raise PollError(400, f"Erinnerung: 0 (keine) bis {REMINDER_MAX_HOURS} Stunden vor der Frist.")
+    return raw
+
+
+def reminder_hours(poll: dict) -> int:
+    """Wie viele Stunden vor der Frist erinnert wird - ältere Abstimmungen ohne Feld mit der Vorgabe."""
+    value = poll.get("reminder_hours")
+    return value if isinstance(value, int) and not isinstance(value, bool) else REMINDER_DEFAULT_HOURS
+
+
+def reminder_at(poll: dict) -> datetime | None:
+    """Wann die Erinnerung fällig ist - ohne Frist oder abgeschaltet nie."""
+    closes = _dt(poll.get("closes_at"))
+    hours = reminder_hours(poll)
+    return closes - timedelta(hours=hours) if closes and hours else None
+
+
 def _closes(raw, now: datetime, *, must_be_future: bool) -> str | None:
     if raw in (None, ""):
         return None
@@ -224,37 +221,6 @@ def _closes(raw, now: datetime, *, must_be_future: bool) -> str | None:
 
 
 # ---------------------------------------------------------------- Lesen
-
-async def _active_user_ids(db, event_id: str) -> set[str]:
-    return {uid for uid in await db.event_registrations.distinct(
-        "user_id", {"event_id": event_id, "status": {"$in": list(ELIGIBLE_STATUSES)}}) if uid}
-
-
-class Voters:
-    """Wer bei einem Event gerade abstimmen darf: die Konten der Angemeldeten und ihre Begleitpersonen (#2615)."""
-
-    def __init__(self, users: set[str], companions: dict[str, str] | None = None):
-        self.users = users
-        self.companions = companions or {}
-
-    def keys(self, poll: dict) -> set[str]:
-        """Die Wähler, deren Stimme bei dieser Abstimmung zählt. Eine Begleitung mit Konto, die selbst angemeldet ist,
-        zählt nur einmal - mit der eigenen Anmeldung."""
-        out = {voter_key(VOTER_USER, uid) for uid in self.users}
-        if (poll.get("voters") or VOTERS[0]) == VOTERS_WITH_COMPANIONS:
-            # Nur Begleitungen mit Konto, und jedes Konto nur einmal - auch wenn es (Altbestand) in zwei Anmeldungen stünde.
-            counted = set(self.users)
-            for cid, uid in sorted(self.companions.items()):
-                if uid and uid not in counted:
-                    counted.add(uid)
-                    out.add(voter_key(VOTER_COMPANION, cid))
-        return out
-
-
-async def active_voters(db, event_id: str) -> Voters:
-    from services.event_companions import eligible_companions
-
-    return Voters(await _active_user_ids(db, event_id), await eligible_companions(db, event_id, ELIGIBLE_STATUSES))
 
 
 async def viewer(db, event: dict, user: dict | None, link: dict | None = None) -> dict:
@@ -308,31 +274,6 @@ async def eligibility(db, event: dict, user: dict | None, poll: dict | None = No
     return bool(right), reason
 
 
-def voter_key(kind: str, ref: str) -> str:
-    return f"{kind}:{ref}"
-
-
-def _row_key(row: dict) -> str:
-    return row.get("voter_key") or voter_key(VOTER_USER, row.get("user_id") or "")
-
-
-async def _counted(db, poll: dict, active: Voters, before: datetime | None = None) -> list[dict]:
-    """Die Stimmen, die zählen: die der Wähler, die gerade abstimmen dürfen (Angemeldete, je nach Einstellung ihre
-    Begleitpersonen) - mit ``before`` nur die, die bis zum Ende angenommen wurden (die Sperre lässt danach keine mehr zu;
-    gleich lautende Zeitstempel zählen, die Uhr ist grob)."""
-    rows = await db.event_poll_votes.find({"poll_id": poll["id"]}, {"_id": 0, "user_id": 1, "voter_key": 1, "choices": 1,
-                                                                    "voted_at": 1, "updated_at": 1}).to_list(5000)
-    keys = active.keys(poll)
-    rows = [row for row in rows if _row_key(row) in keys]
-    if before is not None:
-        rows = [row for row in rows if (_dt(row.get("voted_at") or row.get("updated_at")) or datetime.min.replace(tzinfo=timezone.utc)) <= before]
-    return rows
-
-
-def _tally(poll: dict, counted: list[dict]) -> dict:
-    return ballot_views.tally([row.get("choices") or [] for row in counted], ballot_views.options_view(poll.get("options")))
-
-
 def _result(poll: dict, counted: list[dict] | None = None) -> dict:
     """Das Ergebnis - nach dem Ende das eingefrorene (``final_result``), sonst der Stand der gezählten Stimmen."""
     options = ballot_views.options_view(poll.get("options"))
@@ -342,24 +283,6 @@ def _result(poll: dict, counted: list[dict] | None = None) -> dict:
         outcome_label=OUTCOME_LABELS.get(tallied.get("outcome") or "none", ""), valid=tallied.get("valid"),
         winner=tallied.get("winner") or "",
     )
-
-
-def _lock(db, poll_id: str):
-    """Abstimmen und Beenden laufen je Abstimmung nacheinander: Eine Stimme rutscht nie nach dem Ende durch, und das
-    eingefrorene Ergebnis enthält jede Stimme, die vorher angenommen wurde (Review #2612-11)."""
-    return mutation_lock(db, f"event_poll:{poll_id}", wait_seconds=POLL_LOCK_WAIT)
-
-
-async def _freeze_locked(db, event: dict, poll: dict, now: datetime) -> dict:
-    """Das Ergebnis festschreiben (nur einmal, nur Zahlen): die Stimmen der Angemeldeten, die vor dem Ende ankamen.
-    Spätere Abmeldungen und Kontolöschungen ändern es danach nicht mehr. Der Aufrufer hält die Sperre."""
-    fresh = await db.event_polls.find_one({"id": poll["id"]}, {"_id": 0}) or poll
-    if fresh.get("final_result") or not has_ended(fresh, now):
-        return fresh
-    counted = await _counted(db, fresh, await active_voters(db, event["id"]), before=end_of(fresh, now))
-    final = {**_tally(fresh, counted), "frozen_at": now.isoformat()}
-    await db.event_polls.update_one({"id": fresh["id"], "final_result": None}, {"$set": {"final_result": final}})
-    return await db.event_polls.find_one({"id": fresh["id"]}, {"_id": 0}) or fresh
 
 
 async def _frozen(db, event: dict, poll: dict, now: datetime) -> dict:
@@ -430,8 +353,15 @@ async def admin_view(db, event: dict, poll: dict, *, now: datetime, active: Vote
     plan_keys = {plan["key"] for plan in stored_plans(event)}
     codes = [option["code"] for option in view["options"]]
     final = poll.get("final_result")
+    remind = reminder_at(poll)
+    created = _dt(poll.get("created_at"))
+    if remind and created and remind <= created:
+        remind = None   # kürzer als der Vorlauf: entfällt (``reminder_sweep``)
     view.update({"result": _result(poll, counted), "voters_count": int(final["valid"]) if final else len(counted),
                  "eligible_count": len(active.keys(poll)),
+                 # Erinnerung vor der Frist (#2618) - nur für die Verwaltung.
+                 "reminder_hours": reminder_hours(poll), "reminder_at": remind.isoformat() if remind else None,
+                 "reminded_at": poll.get("reminded_at"),
                  "place_plan_poll": bool(plan_keys and codes) and all(code in plan_keys for code in codes),
                  "created_at": poll.get("created_at"), "updated_at": poll.get("updated_at")})
     return view
@@ -487,6 +417,79 @@ async def _notice(db, event: dict, poll: dict) -> dict | None:
                                     statuses=ELIGIBLE_STATUSES, urgent=False)
 
 
+# Eine Erinnerung geht nicht an Events in diesen Ständen (wie „Neue Abstimmung“, dazu vorbei).
+REMINDER_SKIPPED_EVENT_STATUSES = ("draft", *FINISHED_EVENT_STATUSES)
+
+
+async def _unvoted_accounts(db, event: dict, poll: dict) -> list[str]:
+    """Die Konten aller, die bei dieser Abstimmung abstimmen dürfen und es noch nicht getan haben - Angemeldete und, wenn
+    die Abstimmung sie mitzählt, Begleitpersonen mit eigenem Konto (dieselbe Regel wie beim Zählen, ``Voters.keys``)."""
+    active = await active_voters(db, event["id"])
+    voted = {_row_key(row) async for row in db.event_poll_votes.find({"poll_id": poll["id"]}, {"_id": 0, "user_id": 1, "voter_key": 1})}
+    accounts = set()
+    for key in active.keys(poll) - voted:
+        kind, _, ref = key.partition(":")
+        account = ref if kind == VOTER_USER else active.companions.get(ref)
+        if account:
+            accounts.add(account)
+    return sorted(accounts)
+
+
+async def _remind(db, event: dict, poll: dict) -> tuple[int, int]:
+    """Die Erinnerung einer Abstimmung: je Person genau eine - ``unique_dedupe`` (Teilindex ``user_unique_dedupe``) hält auch
+    parallele Läufe auf. ``stale_after``: Endet die Ruhezeit der Person erst nach der Frist, bleibt nur die Glocke (ein Push
+    danach wäre überholt). Gibt zurück: wie viele angelegt, bei wie vielen ein Fehler."""
+    from services.calendar_items import vienna
+    from services.event_changes import _recipients
+    from services.user_notifications import create_user_notification
+
+    name = event.get("name") or "Event"
+    path = f"/events/{event.get('slug') or event['id']}"
+    body = f"Du hast noch nicht abgestimmt: {poll.get('question') or ''} Abstimmen bis {vienna(poll['closes_at'])}."
+    sent = failed = 0
+    for user in await _recipients(db, await _unvoted_accounts(db, event, poll)):
+        try:
+            doc = await create_user_notification(
+                user["id"], f"{name}: Abstimmung endet bald", body, path, kind=REMINDER_KIND,
+                meta={"category": REMINDER_CATEGORY, "event_id": event["id"], "poll_id": poll["id"],
+                      "dedupe_key": f"event-poll-reminder:{poll['id']}:{user['id']}", "unique_dedupe": True,
+                      "stale_after": poll["closes_at"]},
+            )
+            sent += 1 if doc else 0   # None: schon erinnert (dedupe_key) oder alle Wege abgeschaltet - kein Fehler
+        except Exception:
+            failed += 1
+            logger.warning("Event %s: Erinnerung an %s nicht angelegt", log_safe(event["id"]), log_safe(user["id"]), exc_info=True)
+    return sent, failed
+
+
+async def reminder_sweep(db) -> dict:
+    """Zeitjob ``event_poll_reminders`` (#2618): kurz vor der Frist alle erinnern, die abstimmen dürfen und noch nicht
+    abgestimmt haben. Fällig ab ``reminder_at`` bis zur Frist; danach, ohne Frist, abgeschaltet oder beendet nie. Ist die
+    Abstimmung kürzer als der Vorlauf (Erinnerung läge vor dem Anlegen), entfällt sie. Nach dem Senden steht
+    ``reminded_at`` an der Abstimmung - eine zweite Runde gibt es nicht, auch nicht nach einer neuen Frist. Schlägt es bei
+    einer Person fehl (oder bricht ein Lauf ab), bleibt ``reminded_at`` leer, und der nächste Lauf holt nur nach, wer noch
+    fehlt (``dedupe_key``) - bis zur Frist."""
+    now = now_utc()
+    rows = await db.event_polls.find(
+        {"final_result": None, "closed_at": None, "reminded_at": None, "closes_at": {"$gt": now.isoformat()}}, {"_id": 0},
+    ).to_list(1000)
+    polls = notified = 0
+    for poll in rows:
+        due, closes, created = reminder_at(poll), _dt(poll.get("closes_at")), _dt(poll.get("created_at"))
+        if not due or not closes or now < due or now >= closes or (created and due <= created):
+            continue
+        event = await db.events.find_one({"id": poll.get("event_id")}, {"_id": 0, "id": 1, "name": 1, "slug": 1, "status": 1})
+        if not event or event.get("status") in REMINDER_SKIPPED_EVENT_STATUSES:
+            continue
+        sent, failed = await _remind(db, event, poll)
+        notified += sent
+        if failed:
+            continue   # nachholen im nächsten Lauf - wer schon eine hat, bekommt keine zweite
+        await db.event_polls.update_one({"id": poll["id"], "reminded_at": None}, {"$set": {"reminded_at": now.isoformat()}})
+        polls += 1
+    return {"polls": polls, "notified": notified}
+
+
 async def create_poll(db, event: dict, raw: dict, me: dict, *, notify: bool = False) -> dict:
     now = now_utc()
     if await db.event_polls.count_documents({"event_id": event["id"]}) >= POLL_LIMIT:
@@ -497,6 +500,7 @@ async def create_poll(db, event: dict, raw: dict, me: dict, *, notify: bool = Fa
         "max_choices": _max_choices(raw.get("max_choices"), options),
         "closes_at": _closes(raw.get("closes_at"), now, must_be_future=True),
         "results_visibility": _results(raw.get("results_visibility")), "voters": _voters(raw.get("voters")),
+        "reminder_hours": _reminder_hours(raw.get("reminder_hours")), "reminded_at": None,
         "closed_at": None, "created_by": me["id"], "created_at": now.isoformat(), "updated_at": now.isoformat(),
     }
     await db.event_polls.insert_one(dict(poll))
@@ -546,6 +550,12 @@ async def update_poll(db, event: dict, poll_id: str, raw: dict, me: dict) -> dic
         updates["closes_at"] = _closes(raw.get("closes_at"), now, must_be_future=True)
     if "results_visibility" in raw:
         updates["results_visibility"] = _results(raw.get("results_visibility"))
+    # ``null`` heißt beim Ändern „bleibt“, nicht „zurück auf die Vorgabe“.
+    if raw.get("reminder_hours") is not None and _reminder_hours(raw.get("reminder_hours")) != reminder_hours(poll):
+        # Eine schon verschickte Erinnerung bleibt die eine - umstellen geht nur, solange sie noch aussteht.
+        if poll.get("reminded_at"):
+            raise PollError(409, "Die Erinnerung ist schon hinausgegangen – je Person gibt es nur eine.")
+        updates["reminder_hours"] = _reminder_hours(raw.get("reminder_hours"))
     if "voters" in raw and _voters(raw.get("voters")) != (poll.get("voters") or VOTERS[0]):
         # Nach dem Ende bleibt, wer gezählt wurde - das eingefrorene Ergebnis passt sonst nicht mehr zur Einstellung.
         if closed:

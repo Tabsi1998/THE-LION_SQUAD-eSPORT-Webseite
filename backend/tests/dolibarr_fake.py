@@ -917,6 +917,9 @@ class FakeDolibarr:
         if method == "PUT" and path.startswith("/documents"):
             assert request.headers.get("DOLAPIKEY") == self.write_key, "Dokumente erzeugen nur mit dem Schreib-Schlüssel"
         if path == "/categories" and method == "GET":
+            if getattr(self, "categories_forbidden", False):
+                # Ohne das Recht „Kategorien lesen“ antwortet Dolibarr mit 403.
+                return httpx.Response(403, json={"error": {"code": 403, "message": "Forbidden"}})
             wanted = {"customer": "2", "supplier": "1", "member": "3", "product": "0"}.get(params.get("type", "customer"), "2")
             rows = [c for c in self.categories if c["type"] == wanted]
             return httpx.Response(200, json=rows) if rows else httpx.Response(404, json={"error": {"code": 404, "message": "x"}})

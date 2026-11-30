@@ -170,6 +170,8 @@ for (const [label, width, height] of [["handy", 390, 844], ["pc", 1440, 900]]) {
         if (path === "/api/admin/events/e-silvester/polls" && request.method() === "POST") {
           created.push(request.postDataJSON());
           adminPolls.push({ ...PARTY_POLL, ...request.postDataJSON(), id: "p-neu", voters_count: 0, eligible_count: 12, place_plan_poll: false,
+            // Erinnerung (#2618): der Server rechnet den Zeitpunkt aus der Frist.
+            reminder_at: "2026-12-30T11:00:00+00:00", reminded_at: null,
             result: { outcome: "none", outcome_label: "Noch keine Stimmen", valid: 0, winner: "", winner_label: "", counts: OPTIONS.map((option) => ({ ...option, count: 0 })) } });
           return route.fulfill(json({ id: "p-neu", notice: { notified: 12 } }));
         }
@@ -231,7 +233,15 @@ for (const [label, width, height] of [["handy", 390, 844], ["pc", 1440, 900]]) {
       await form.getByTestId("event-poll-question").fill("Danach Garage oder Garten?");
       await form.getByTestId("event-poll-option-0").fill("Garage");
       await form.getByTestId("event-poll-option-1").fill("Garten");
+      // Erinnerung vor der Frist (#2618): ohne Frist gesperrt, mit Frist wählbar (Vorgabe 1 Tag).
+      const reminder = form.getByTestId("event-poll-reminder");
+      await expect(reminder).toBeDisabled();
+      await expect(form.getByTestId("event-poll-reminder-hint")).toHaveText("Nur mit Frist.");
       await form.getByTestId("event-poll-closes").fill("2026-12-30T18:00");
+      await expect(reminder).toBeEnabled();
+      await expect(reminder).toHaveValue("24");
+      await reminder.selectOption("6");
+      await expect(form.getByTestId("event-poll-reminder-hint")).toContainText("noch nicht abgestimmt haben");
       await form.getByTestId("event-poll-results").selectOption("after_close");
       await form.getByTestId("event-poll-notify").check();
       await noSideScroll(page);
@@ -239,9 +249,14 @@ for (const [label, width, height] of [["handy", 390, 844], ["pc", 1440, 900]]) {
       await form.getByTestId("event-poll-save").click();
       await expect.poll(() => created.length).toBe(1);
       expect(created[0]).toMatchObject({ question: "Danach Garage oder Garten?", options: [{ label: "Garage" }, { label: "Garten" }], max_choices: 1,
-        results_visibility: "after_close", notify: true });
+        results_visibility: "after_close", reminder_hours: 6, notify: true });
       expect(new Date(created[0].closes_at).toISOString()).toBe("2026-12-30T17:00:00.000Z");
-      await expect(polls.getByTestId("event-poll-admin-p-neu")).toContainText("Danach Garage oder Garten?");
+      const added = polls.getByTestId("event-poll-admin-p-neu");
+      await expect(added).toContainText("Danach Garage oder Garten?");
+      await expect(added.getByTestId("event-poll-admin-p-neu-reminder")).toHaveText("Erinnerung Mi 30. Dezember · 12:00 an alle ohne Stimme");
+      await page.mouse.move(0, 0);
+      await noSideScroll(page);
+      await shot(added, `abstimmung-erinnerung-liste-${width}`);
     });
   });
 }

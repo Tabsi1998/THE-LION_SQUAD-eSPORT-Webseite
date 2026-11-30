@@ -32,6 +32,38 @@ export function pollRuleText(poll) {
   return `${choices} · ${result}${voters}`;
 }
 
+// Erinnerung vor der Frist (#2618): so viele Stunden vorher, 0 = keine. Dieselbe Vorgabe wie am Server
+// (event_polls.REMINDER_DEFAULT_HOURS); dazu kommt eine gespeicherte Zahl, die nicht in der Auswahl steht.
+export const REMINDER_DEFAULT_HOURS = 24;
+export const REMINDER_CHOICES = [0, 1, 3, 6, 12, 24, 48];
+
+/** Der Vorlauf in Worten: „1 Stunde vorher“, „1 Tag vorher“, „Keine Erinnerung“. */
+export function reminderLabel(hours) {
+  const value = Number(hours) || 0;
+  if (value <= 0) return "Keine Erinnerung";
+  if (value % 24 === 0) return value === 24 ? "1 Tag vorher" : `${value / 24} Tage vorher`;
+  return value === 1 ? "1 Stunde vorher" : `${value} Stunden vorher`;
+}
+
+/** Die Auswahl der Maske - samt einer gespeicherten Zahl, die nicht in der Liste steht. */
+export function reminderChoices(current) {
+  const value = Number(current);
+  const list = Number.isInteger(value) && value >= 0 && !REMINDER_CHOICES.includes(value) ? [...REMINDER_CHOICES, value] : REMINDER_CHOICES;
+  return [...list].sort((a, b) => a - b);
+}
+
+/** Für die Verwaltung: ob und wann erinnert wird. Ohne Frist und nach dem Ende steht nichts da. */
+export function pollReminderText(poll, now = new Date()) {
+  if (!poll?.closes_at) return "";
+  if (poll.reminded_at) return `Erinnert am ${formatWhen(poll.reminded_at, { now })}`;
+  if (poll.status === "closed") return "";
+  const hours = poll.reminder_hours ?? REMINDER_DEFAULT_HOURS;
+  if (!Number(hours)) return "Keine Erinnerung vor der Frist";
+  // Kürzer als der Vorlauf: Die Erinnerung läge vor dem Anlegen und entfällt (der Server schickt dann keinen Zeitpunkt).
+  if (!poll.reminder_at) return "Keine Erinnerung – die Abstimmung ist kürzer als der Vorlauf";
+  return `Erinnerung ${formatWhen(poll.reminder_at, { now })} an alle ohne Stimme`;
+}
+
 /** Warum das Ergebnis noch fehlt. */
 export function pollHiddenText(poll, now = new Date()) {
   return poll?.closes_at

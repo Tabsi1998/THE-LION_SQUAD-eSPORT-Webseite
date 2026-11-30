@@ -73,6 +73,7 @@ export function BottomNav() {
     }
   };
 
+  // Chat am Handy als Vollbild (#1243): data-chat-chrome blendet die Leiste bei offener Unterhaltung aus (index.css).
   // Ruhezone (seasons/quiet.js): unter der Leiste sitzt keine Saison-Deko - auch dann nicht, wenn eine kurze Seite
   // (etwa der Löwe bei leeren Listen, #1325) die obere Ecke der Fußzeile genau hinter die Leiste schiebt.
   return (
@@ -82,6 +83,7 @@ export function BottomNav() {
       aria-label="Mobile Navigation"
       data-testid="bottom-nav"
       data-season-quiet=""
+      data-chat-chrome=""
     >
       <div className="flex items-stretch justify-around h-16">
         {items.map((item) => {

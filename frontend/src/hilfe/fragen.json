@@ -172,6 +172,12 @@
     "bereich": "events-kalender", "rollen": ["spieler", "mitglied"], "sichtbar_fuer": "alle"
   },
   {
+    "id": "event-abstimmung-erinnerung",
+    "frage": "Werde ich erinnert, bevor eine Abstimmung endet?",
+    "antwort": "Ja, wenn die Abstimmung eine Frist hat und du noch nicht abgestimmt hast: meist einen Tag vorher kommt einmal eine Benachrichtigung. Ob in der Glocke, als Push oder in Discord, stellst du in Mein Bereich unter Benachrichtigungen beim Thema Turnier-Updates ein.",
+    "bereich": "events-kalender", "rollen": ["spieler", "mitglied"], "sichtbar_fuer": "alle"
+  },
+  {
     "id": "event-plan-b",
     "frage": "Was heißt Plan B aktiv bei einem Event?",
     "antwort": "Manche Events haben Ausweichorte, etwa je nach Schnee. Plan B aktiv heißt: Es gilt der zweite Ort, er steht oben auf der Event-Seite und im Kalender. Wechselt der Plan, bekommst du meist eine Nachricht.",

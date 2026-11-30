@@ -210,6 +210,39 @@ async def test_without_a_drinks_category_only_goods_are_offered_never_services(f
 
 
 @pytest.mark.asyncio
+async def test_drinks_category_in_html_spelling_as_subcategory_is_found(flow, fake):
+    """Fabian, 30.11. (live): Dolibarr liefert den Namen als „Getr&auml;nke“, die Kategorie liegt unter „Verkaufsstelle (POS)“
+    - die Auswahl zeigte trotzdem alle Waren."""
+    await connect(flow)
+    pos = fake.add_category("Produkte Verkaufsstelle (POS)", kind="product")
+    category = fake.add_category("Getr&auml;nke", kind="product", parent=int(pos["id"]))
+    fake.categorize_product(31, int(category["id"]))
+    leitung, event, _people = await setup_event(flow)
+    flow.act_as(leitung)
+    products = (await flow.get(f"/api/admin/events/{event['id']}/tally/products")).json()
+    assert products["source"] == "category" and products["category_label"] == "Getränke", products
+    assert [item["id"] for item in products["products"]] == [31]
+    await flow.put(f"/api/admin/events/{event['id']}/tally", json={"enabled": True})
+    outside = await flow.post(f"/api/admin/events/{event['id']}/tally/drinks", json={"product_id": 32})
+    assert outside.status_code == 400 and "Kategorie" in outside.json()["detail"]
+
+
+@pytest.mark.asyncio
+async def test_goods_fallback_says_why(flow, fake):
+    """Zeigt die Auswahl alle Waren, sagt die Verwaltung warum: keine Kategorie oder kein Recht auf die Kategorien."""
+    await connect(flow)
+    fake.add_category("Textilien", kind="product")
+    leitung, event, _people = await setup_event(flow)
+    flow.act_as(leitung)
+    products = (await flow.get(f"/api/admin/events/{event['id']}/tally/products")).json()
+    assert products["source"] == "goods" and "keine Produkt-Kategorie „Getränke“" in products["source_note"]
+    assert "1 Produkt-Kategorien gelesen" in products["source_note"]
+    fake.categories_forbidden = True
+    products = (await flow.get(f"/api/admin/events/{event['id']}/tally/products")).json()
+    assert products["source"] == "goods" and "Kategorien lesen" in products["source_note"]
+
+
+@pytest.mark.asyncio
 async def test_with_a_drinks_category_only_its_articles_are_offered(flow, fake):
     await connect(flow)
     category = fake.add_category("Getränke", kind="product")
@@ -218,7 +251,7 @@ async def test_with_a_drinks_category_only_its_articles_are_offered(flow, fake):
     leitung, event, _people = await setup_event(flow)
     flow.act_as(leitung)
     products = (await flow.get(f"/api/admin/events/{event['id']}/tally/products")).json()
-    assert products["source"] == "category" and products["category_label"] == "Getränke"
+    assert products["source"] == "category" and products["category_label"] == "Getränke" and products["source_note"] == ""
     assert [item["id"] for item in products["products"]] == [34, 31], "Becherpfand und Bier aus der Kategorie, der Spritzer nicht"
     await flow.put(f"/api/admin/events/{event['id']}/tally", json={"enabled": True})
     assert (await flow.post(f"/api/admin/events/{event['id']}/tally/drinks", json={"product_id": 34})).status_code == 200

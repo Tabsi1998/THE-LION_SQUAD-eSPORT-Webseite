@@ -69,6 +69,18 @@ export function ConversationView({ me, messages, hasMore, loadingOlder, onLoadOl
     lastIdRef.current = lastId;
   }, [messages, loadingOlder]);
 
+  // Wird der Verlauf niedriger - am Handy öffnet sich die Tastatur (#1243) -, bleibt die letzte Nachricht sichtbar,
+  // solange man unten war. Ohne ResizeObserver (alte Browser, Tests) bleibt alles wie bisher.
+  useEffect(() => {
+    const box = boxRef.current;
+    if (!box || typeof ResizeObserver === "undefined") return undefined;
+    const observer = new ResizeObserver(() => {
+      if (atBottomRef.current) box.scrollTop = box.scrollHeight;
+    });
+    observer.observe(box);
+    return () => observer.disconnect();
+  }, []);
+
   // Beim Öffnen einer anderen Unterhaltung wieder unten anfangen.
   useEffect(() => {
     firstIdRef.current = null;

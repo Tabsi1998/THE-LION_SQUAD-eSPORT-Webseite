@@ -2,7 +2,7 @@
 import logging
 import os
 from typing import Any
-from datetime import timedelta
+from datetime import datetime, timedelta, timezone
 
 from pymongo.errors import DuplicateKeyError
 
@@ -95,6 +95,20 @@ async def build_public_url(path: str = "") -> str:
     return f"{base}/{raw.lstrip('/')}" if raw else base
 
 
+def _stale_by(stale_after, held_until) -> bool:
+    """Ist die Meldung schon überholt, wenn die Ruhezeit endet? Beide Zeiten als ISO-Text; Unlesbares zählt nie als überholt."""
+    if not stale_after or not held_until:
+        return False
+    try:
+        stale = datetime.fromisoformat(str(stale_after).replace("Z", "+00:00"))
+        until = datetime.fromisoformat(str(held_until).replace("Z", "+00:00"))
+    except ValueError:
+        return False
+    stale = stale if stale.tzinfo else stale.replace(tzinfo=timezone.utc)
+    until = until if until.tzinfo else until.replace(tzinfo=timezone.utc)
+    return until >= stale
+
+
 async def create_user_notification(
     user_id: str | None,
     title: str,
@@ -145,6 +159,10 @@ async def create_user_notification(
                                                     ("discord", discord_channel_allowed and kind not in NO_DM_KINDS)) if allowed]
         push_channel_allowed = browser_channel_allowed = discord_channel_allowed = False
         in_app_allowed = True
+        if _stale_by(meta.get("stale_after"), held_until):
+            # Überholt, bevor die Ruhezeit endet (``meta.stale_after``, etwa die Frist einer Abstimmung, #2618): nichts
+            # zurückhalten - die Meldung liegt nur in der Glocke, ein Push danach käme zu spät.
+            held_until, held_channels = None, []
     dedupe_key = meta.get("dedupe_key")
     unique = bool(dedupe_key and meta.get("unique_dedupe"))
     if dedupe_key:
