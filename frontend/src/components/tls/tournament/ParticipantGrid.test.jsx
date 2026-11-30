@@ -1,6 +1,9 @@
 import { act, render, screen, within } from "@testing-library/react";
 import { ParticipantGrid } from "@/components/tls/tournament/ParticipantGrid";
-import { participantDeviation, participantPhase, participantSummary, participantSummaryText, sortParticipants } from "@/lib/participantGrid";
+import {
+  eventParticipantDeviation, eventParticipantPhase, eventParticipantSummary, participantDeviation, participantPhase, participantSummary,
+  participantSummaryText, sortParticipants,
+} from "@/lib/participantGrid";
 
 test("Reihenfolge: Setzplatz bzw. Anmeldung - „Fehlt noch“ bleibt an seinem Platz, nur Warteliste, Abgelehnte und Abgemeldete am Ende", () => {
   const rows = [
@@ -167,4 +170,76 @@ test("Zählung und Wörter: Einzahl, Mehrzahl, voll, ohne Platzgrenze", () => {
   expect(participantSummary([], CHECK_IN)).toBeNull();
   expect(participantDeviation(player("a", "approved"), "before")).toBeNull();
   expect(participantDeviation(player("a", "approved"), "checkin")).toEqual({ kind: "problem", label: "Fehlt noch" });
+});
+
+// Events (#2676): dasselbe Raster, die Kopfzeile zählt Plätze samt Begleitung und nimmt die Zahlen des Servers.
+describe("Event-Seite", () => {
+  const guest = (id, status, seats = 1, extra = {}) => ({ id, status, display_name: `Probe ${id}`, user_id: `u-${id}`, seat_count: seats, companion_count: seats - 1, ...extra });
+
+  test("Phase: Einlass bei Check-in, läuft, Tagespause, Pause - oder sobald jemand da ist; nach dem Ende und abgesagt keine", () => {
+    expect(eventParticipantPhase({ public_phase: { state: "registration_open" } }, [guest("a", "registered")])).toBe("before");
+    for (const state of ["check_in", "live", "day_break", "paused"]) {
+      expect(eventParticipantPhase({ public_phase: { state } }, [])).toBe("checkin");
+    }
+    expect(eventParticipantPhase({ status: "checkin_open" }, [])).toBe("checkin");
+    // Die Tür ist vor dem Beginn auf: wer schon da ist, macht den Einlass.
+    expect(eventParticipantPhase({ public_phase: { state: "registration_closed" } }, [guest("a", "checked_in")])).toBe("checkin");
+    expect(eventParticipantPhase({ public_phase: { state: "registration_closed" }, registration_summary: { checked_in_count: 1 } }, [])).toBe("checkin");
+    expect(eventParticipantPhase({ public_phase: { state: "completed" } }, [guest("a", "checked_in")])).toBe("after");
+    expect(eventParticipantPhase({ status: "cancelled", public_phase: { state: "registration_open" } }, [])).toBe("after");
+  });
+
+  test("Kopfzeile: Plätze statt Anmeldungen, Zahlen vom Server, Einzahl und Mehrzahl", () => {
+    const rows = [guest("a", "registered", 3), guest("b", "registered")];
+    const open = { public_phase: { state: "registration_open" }, max_participants: 10 };
+    // Ohne Zahlen vom Server zählt die Liste: 3 + 1 Plätze.
+    expect(participantSummaryText(eventParticipantSummary(open, rows))).toBe("4 angemeldet, 6 Plätze frei");
+    // Mit Zahlen vom Server (die Tür zählt dort mit): „Reserviert“ und „Freie Plätze“ passen zur Kopfzeile.
+    const served = { ...open, registration_summary: { reserved_seats: 9, spots_left: 1 } };
+    const one = eventParticipantSummary(served, rows);
+    expect(participantSummaryText(one)).toBe("9 angemeldet, 1 Platz frei");
+    expect(one.share).toBe(0.9);
+    expect(participantSummaryText(eventParticipantSummary({ ...open, registration_summary: { reserved_seats: 10, spots_left: 0 } }, rows))).toBe("10 angemeldet, voll");
+    const unlimited = eventParticipantSummary({ public_phase: { state: "registration_open" }, registration_summary: { reserved_seats: 4, spots_left: null } }, rows);
+    expect(participantSummaryText(unlimited)).toBe("4 angemeldet");
+    expect(unlimited.share).toBeNull();
+    expect(eventParticipantSummary(open, [])).toBeNull();
+    expect(eventParticipantSummary({ public_phase: { state: "completed" } }, rows)).toBeNull();
+  });
+
+  test("Einlass: „11 da · 1 fehlt noch“ in Plätzen, „alle da“, Balken nach Anteil", () => {
+    const live = { public_phase: { state: "live" }, registration_summary: { reserved_seats: 12, checked_in_seats: 11 } };
+    const summary = eventParticipantSummary(live, [guest("a", "checked_in", 11), guest("b", "registered")]);
+    expect(participantSummaryText(summary)).toBe("11 da, 1 fehlt noch");
+    expect(summary.restTone).toBe("warn");
+    expect(summary.share).toBe(11 / 12);
+    expect(participantSummaryText(eventParticipantSummary({ ...live, registration_summary: { reserved_seats: 12, checked_in_seats: 10 } }, []))).toBe("10 da, 2 fehlen noch");
+    const all = eventParticipantSummary({ ...live, registration_summary: { reserved_seats: 12, checked_in_seats: 12 } }, []);
+    expect(participantSummaryText(all)).toBe("12 da, alle da");
+    expect(all.restTone).toBe("ok");
+    // Ältere Antwort ohne Plätze am Einlass: die Liste zählt (Begleitung kommt mit der Anmeldung).
+    expect(participantSummaryText(eventParticipantSummary({ public_phase: { state: "live" }, registration_summary: { reserved_seats: 4 } }, [guest("a", "checked_in", 3), guest("b", "registered")]))).toBe("3 da, 1 fehlt noch");
+    expect(eventParticipantDeviation(guest("b", "registered"), "checkin")).toEqual({ kind: "problem", label: "Fehlt noch" });
+    expect(eventParticipantDeviation(guest("b", "registered"), "before")).toBeNull();
+    expect(eventParticipantDeviation(guest("w", "waitlist"), "checkin")).toBeNull();
+  });
+
+  test("Raster mit scope „event“: Bild an der Zeile, Zusatzzeile, Häkchen, Kennungen mit Vorsilbe", () => {
+    const rows = [
+      guest("a", "checked_in", 3, { avatar_url: "/uploads/probe-a.webp" }),
+      guest("b", "registered", 1, { avatar_url: null, display_name: "" }),
+    ];
+    const meta = (row) => [{ text: row.companion_count ? `+${row.companion_count} Begleitung` : "", testId: `plus-${row.id}` }];
+    render(<ParticipantGrid scope="event" registrations={rows} user={{ id: "u-b" }} phase="checkin" summary={null} deviationOf={eventParticipantDeviation} metaOf={meta} fallbackName="Teilnehmer" />);
+    expect(screen.getByTestId("event-participants-list").children).toHaveLength(2);
+    expect(screen.queryByTestId("event-participants-summary")).toBeNull();
+    expect(screen.getByTestId("event-participant-a").querySelector(".tls-participant__face img")).not.toBeNull();
+    expect(screen.getByTestId("plus-a")).toHaveTextContent("+2 Begleitung");
+    expect(screen.queryByTestId("plus-b")).toBeNull();
+    expect(screen.getByTestId("participant-check-a")).toBeInTheDocument();
+    const mine = screen.getByTestId("event-participant-b");
+    expect(mine).toHaveTextContent("Teilnehmer");
+    expect(mine).toHaveClass("tls-you");
+    expect(within(mine).getByTestId("participant-missing-b")).toHaveTextContent("Fehlt noch");
+  });
 });

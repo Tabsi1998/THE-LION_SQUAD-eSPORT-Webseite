@@ -17,11 +17,13 @@ import {
 // Bewegung: Der Balken wächst beim ersten Sichtbarwerden auf seinen Stand und gleitet bei Änderungen nach; wer gerade
 // eincheckt (Live-Nachladen), dessen Häkchen setzt sich, zeichnet sich nach und leuchtet einmal grün. „Bewegung
 // reduzieren“: alles steht sofort.
+// Dasselbe Raster auf der Event-Seite (#2676, `scope="event"`): Phase, Kopfzeile und Schild kommen von dort
+// (lib/participantGrid.js → eventParticipant…), unter dem Namen steht „+2 Begleitung“ (`metaOf`).
 
 const FRESH_MS = 1200;
 
-function displayName(registration) {
-  return registration.display_name || registration.ingame_name || registration.user?.display_name || "—";
+function displayName(registration, fallback) {
+  return registration.display_name || registration.ingame_name || registration.user?.display_name || fallback;
 }
 
 /** Wer seit dem letzten Stand frisch eingecheckt ist - nie beim ersten Laden. Gilt kurz, dann ist wieder Ruhe. */
@@ -63,19 +65,19 @@ function useGrownOnSight() {
   return [ref, grown];
 }
 
-function SummaryLine({ summary }) {
+function SummaryLine({ summary, scope }) {
   const [barRef, grown] = useGrownOnSight();
   const restClass = summary.restTone === "warn" ? "text-warn" : summary.restTone === "ok" ? "text-ok" : "text-white/55";
   return (
-    <div className="mb-4" data-testid="tournament-participants-summary" data-phase={summary.phase}>
+    <div className="mb-4" data-testid={`${scope}-participants-summary`} data-phase={summary.phase}>
       <p className="tls-type-small text-white/70">
         <span className="sr-only">{participantSummaryText(summary)}</span>
         <span aria-hidden="true">
-          <span className="tls-type-num font-bold text-white" data-testid="tournament-participants-count">{summary.count}</span> {summary.countWord}
+          <span className="tls-type-num font-bold text-white" data-testid={`${scope}-participants-count`}>{summary.count}</span> {summary.countWord}
           {summary.restWord ? (
             <>
               <span className="text-white/35"> · </span>
-              <span className={restClass} data-testid="tournament-participants-rest">
+              <span className={restClass} data-testid={`${scope}-participants-rest`}>
                 {summary.rest != null ? <span className="tls-type-num font-bold">{summary.rest}</span> : null}
                 {summary.rest != null ? " " : ""}{summary.restWord}
               </span>
@@ -85,7 +87,7 @@ function SummaryLine({ summary }) {
       </p>
       {summary.share != null ? (
         <div ref={barRef} className="mt-2 h-1.5 overflow-hidden rounded-full bg-white/10" aria-hidden="true">
-          <div className="tls-participants-bar h-full w-full origin-left rounded-full bg-ok" data-testid="tournament-participants-bar" style={{ transform: `scaleX(${grown ? summary.share : 0})` }} />
+          <div className="tls-participants-bar h-full w-full origin-left rounded-full bg-ok" data-testid={`${scope}-participants-bar`} style={{ transform: `scaleX(${grown ? summary.share : 0})` }} />
         </div>
       ) : null}
     </div>
@@ -104,7 +106,8 @@ function CheckBadge({ fresh, testId }) {
 }
 
 function Face({ registration, name, team }) {
-  const src = resolveMediaUrl((team ? registration.team?.logo_url : null) || registration.user?.avatar_url || "");
+  // Turniere schicken das Bild am Konto (`user.avatar_url`), Events an der Zeile - nur bei sichtbarem Profil (#2676).
+  const src = resolveMediaUrl((team ? registration.team?.logo_url : null) || registration.user?.avatar_url || registration.avatar_url || "");
   return (
     <span className={`tls-participant__face${team ? " tls-participant__face--team" : ""}`} aria-hidden="true">
       {src
@@ -116,37 +119,49 @@ function Face({ registration, name, team }) {
 
 /**
  * @param registrations  Anmeldungen in der Reihenfolge der Seite (Endplatz, Status, Setzplatz)
- * @param tournament     das Turnier (Status, Plätze, Modus)
+ * @param tournament     das Turnier (Status, Plätze, Modus) - auf der Event-Seite leer
  * @param user           angemeldetes Konto - die eigene Kachel trägt die Ecken-Klammern
  * @param finalRank      Map Anmeldung → Endplatz (nur nach dem Ende); sonst steht der Setzplatz in der Ecke
+ * @param scope          Vorsilbe der Test-Kennungen: „tournament“ oder „event“
+ * @param phase          „before“, „checkin“ oder „after“ - ohne Angabe aus dem Turnier
+ * @param summary        die Kopfzeile (null: keine) - ohne Angabe aus dem Turnier
+ * @param deviationOf    (Anmeldung, Phase) → Schild oder null - ohne Angabe die Regel der Turniere
+ * @param metaOf         Anmeldung → Zusatzzeilen unter dem Namen `[{ text, testId }]` (Event: „+2 Begleitung“)
+ * @param fallbackName   Name, wenn keiner da ist
  */
-export function ParticipantGrid({ registrations, tournament, user, finalRank = new Map() }) {
-  const phase = participantPhase(tournament);
+export function ParticipantGrid({
+  registrations, tournament, user, finalRank = new Map(), scope = "tournament", phase: phaseProp, summary: summaryProp,
+  deviationOf = participantDeviation, metaOf, fallbackName = "—",
+}) {
+  const phase = phaseProp || participantPhase(tournament);
   const team = (tournament?.team_mode || "solo") !== "solo";
   const fresh = useFreshCheckIns(registrations);
   // Nur Eigene sehen (Liste nicht öffentlich): dann zählt die Zeile nicht alle - keine Kopfzeile.
-  const summary = tournament?.show_participants === false && !tournament?.can_check_in ? null : participantSummary(registrations, tournament);
+  const summary = summaryProp !== undefined
+    ? summaryProp
+    : tournament?.show_participants === false && !tournament?.can_check_in ? null : participantSummary(registrations, tournament);
   const ranked = finalRank.size > 0;
 
   return (
-    <div data-testid="tournament-participants-grid">
-      {summary ? <SummaryLine summary={summary} /> : null}
-      <ul className="grid grid-cols-2 gap-2 sm:grid-cols-3 xl:grid-cols-4 2xl:grid-cols-5" data-testid="tournament-participants-list">
+    <div data-testid={`${scope}-participants-grid`}>
+      {summary ? <SummaryLine summary={summary} scope={scope} /> : null}
+      <ul className="grid grid-cols-2 gap-2 sm:grid-cols-3 xl:grid-cols-4 2xl:grid-cols-5" data-testid={`${scope}-participants-list`}>
         {registrations.map((registration) => {
-          const name = displayName(registration);
+          const name = displayName(registration, fallbackName);
           const mine = !!user && (registration.user_id === user.id || registration.is_mine);
-          const deviation = participantDeviation(registration, phase);
+          const deviation = deviationOf(registration, phase);
           const checked = showsCheckMark(registration, phase);
           const isTeamEntry = team || !!registration.team;
           const corner = ranked
             ? { text: finalRank.has(registration.id) ? `${finalRank.get(registration.id)}.` : "–", title: "Endplatz", testId: `tournament-participant-rank-${registration.id}` }
             : registration.seed ? { text: `#${registration.seed}`, title: "Setzplatz", testId: `participant-seed-${registration.id}` } : null;
+          const meta = metaOf ? metaOf(registration).filter((line) => line?.text) : [];
           return (
             <li
               key={registration.id}
               className={`tls-participant${mine ? " tls-you" : ""}`}
               data-status={registration.status}
-              data-testid={`tournament-participant-${registration.id}`}
+              data-testid={`${scope}-participant-${registration.id}`}
             >
               {corner ? <span className={`tls-participant__corner tls-type-num ${ranked ? "text-white/80" : "text-white/45"}`} title={corner.title} data-testid={corner.testId}>{corner.text}</span> : null}
               <span className="tls-participant__avatar">
@@ -159,8 +174,11 @@ export function ParticipantGrid({ registrations, tournament, user, finalRank = n
                   [{registration.team.tag || registration.team.name}]{Number(registration.team.member_count) > 0 ? ` · ${registration.team.member_count} Spieler` : ""}
                 </span>
               ) : null}
+              {meta.map((line) => (
+                <span key={line.testId || line.text} className="tls-participant__meta tls-type-small tls-wrap" data-testid={line.testId}>{line.text}</span>
+              ))}
               {/* Ecken-Klammern (#1316): deine Kachel mit Winkeln, Fläche und „Du“ - Cyan heißt „du“, Gold bleibt der Ehre. */}
-              {mine ? <span className="tls-you-tag mt-1.5" data-testid={`tournament-participant-me-${registration.id}`}>{youLabel(registration)}</span> : null}
+              {mine ? <span className="tls-you-tag mt-1.5" data-testid={`${scope}-participant-me-${registration.id}`}>{youLabel(registration)}</span> : null}
               {deviation ? (
                 <StatusChip
                   status={deviation.status}

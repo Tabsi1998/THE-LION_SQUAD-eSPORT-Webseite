@@ -45,7 +45,9 @@ import { renderMarkdownLite } from "@/lib/markdownLite";
 import { seoTextPreview } from "@/lib/textPreview";
 import { formatClock, formatWhen } from "@/lib/datetime";
 import { eventIsOver, photosComingWindow } from "@/lib/afterEnd";
-import { countText, ownSeatsSentence, participantLists, seatsLabel, waitlistNotice } from "@/lib/eventSeats";
+import { companionsLine, countText, ownSeatsSentence, participantLists, waitlistNotice } from "@/lib/eventSeats";
+import { eventParticipantDeviation, eventParticipantPhase, eventParticipantSummary } from "@/lib/participantGrid";
+import { ParticipantGrid } from "@/components/tls/tournament/ParticipantGrid";
 import { cancelledNotice, eventFacts, eventTabs, stripHeadingEmoji, visibilityChip, whatsOnRows } from "@/lib/eventPage";
 import { RETURN_PARAM, offersPlayAlong, returnTournamentPath } from "@/lib/playAlong";
 import { useConfirm } from "@/components/tls/ConfirmDialog";
@@ -933,8 +935,9 @@ function EventRegistrationPanel({ event, user, accessToken = "", onChanged, open
           Anmeldungen &amp; Einlass
         </Link>
       )}
-      <ParticipantList title="Angemeldet" rows={participants.active} testId="event-participants" />
-      <ParticipantList title="Warteliste" rows={participants.waitlist} testId="event-waitlist" />
+      {/* Gesichter wie bei Turnieren (#2676): Kopfzeile mit Balken nur über den Angemeldeten, die Warteliste ohne. */}
+      <ParticipantList title="Angemeldet" rows={participants.active} testId="event-participants" event={event} user={user} counted />
+      <ParticipantList title="Warteliste" rows={participants.waitlist} testId="event-waitlist" event={event} user={user} />
     </div>
   );
 }
@@ -942,26 +945,36 @@ function EventRegistrationPanel({ event, user, accessToken = "", onChanged, open
 // Die Liste der Anmeldungen (#2127, EV10): nach 12 Namen „+N weitere“ - ein Tipp zeigt alle.
 const PARTICIPANTS_SHOWN = 12;
 
-function ParticipantList({ title, rows, testId }) {
+/** Unter dem Namen: „+2 Begleitung“, die Namen der Begleitung nur in der Liste der Verwaltung (#2615). */
+function participantMeta(registration) {
+  return [
+    { text: companionsLine(registration), testId: `event-participant-plus-${registration.id}` },
+    // Nur in der Liste der Verwaltung: die öffentliche Liste bekommt die Namen nie vom Server.
+    { text: registration.companions?.length ? `mit ${companionNamesText(registration.companions)}` : "", testId: "event-participant-companions" },
+  ];
+}
+
+// Teilnehmer als Gesichter (#2676): dasselbe Raster wie auf der Turnierseite (ParticipantGrid) - Bild und Name, beim
+// Einlass das Häkchen, ein Schild nur für „Fehlt noch“. Die Kopfzeile zählt Plätze samt Begleitung.
+function ParticipantList({ title, rows, testId, event, user, counted = false }) {
   const [all, setAll] = useState(false);
   if (!rows.length) return null;
   const shown = all ? rows : rows.slice(0, PARTICIPANTS_SHOWN);
   const more = rows.length - shown.length;
+  const phase = eventParticipantPhase(event, rows);
   return (
     <div className="mt-6 border-t border-white/10 pt-4" data-testid={testId}>
-      <div className="tls-type-label text-white/45 mb-2">{title}</div>
-      <div className="space-y-1.5">
-        {shown.map((registration) => (
-          <div key={registration.id} className="flex items-center justify-between gap-3 tls-type-small border border-white/5 bg-black/15 rounded-sm px-3 py-2">
-            <span className="tls-wrap min-w-0">
-              {registration.display_name || "Teilnehmer"}
-              {/* Nur in der Liste der Verwaltung (#2615): die öffentliche Liste bekommt die Namen nie vom Server. */}
-              {registration.companions?.length ? <span className="block tls-type-small text-white/45" data-testid="event-participant-companions">mit {companionNamesText(registration.companions)}</span> : null}
-            </span>
-            <span className="tls-type-small text-white/45 shrink-0">{seatsLabel(registration)}</span>
-          </div>
-        ))}
-      </div>
+      <div className="tls-type-label text-white/45 mb-3">{title}</div>
+      <ParticipantGrid
+        scope={counted ? "event" : "event-waitlist"}
+        registrations={shown}
+        user={user}
+        phase={phase}
+        summary={counted ? eventParticipantSummary(event, rows, phase) : null}
+        deviationOf={counted ? eventParticipantDeviation : () => null}
+        metaOf={participantMeta}
+        fallbackName="Teilnehmer"
+      />
       {more > 0 && (
         <button type="button" onClick={() => setAll(true)} className="tls-btn tls-btn--quiet mt-2 min-h-11 px-3 py-2 rounded-sm tls-type-small font-bold" data-testid={`${testId}-more`}>+{more} weitere</button>
       )}

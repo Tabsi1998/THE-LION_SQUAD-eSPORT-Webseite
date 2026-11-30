@@ -187,12 +187,74 @@ test("Teilnehmerliste: Warteliste getrennt, keine Stornierten, „+N weitere“ 
   expect(list).not.toHaveTextContent("Nele Nicht");
   expect(list).not.toHaveTextContent("Ella Wartend");
   expect(screen.getByTestId("event-waitlist")).toHaveTextContent("Ella Wartend");
-  expect(screen.getByTestId("event-waitlist")).toHaveTextContent("2 Plätze");
+  // Gesichter (#2676): die Plätze stehen als „+1 Begleitung“ unter dem Namen.
+  expect(screen.getByTestId("event-participant-plus-w1")).toHaveTextContent("+1 Begleitung");
 
   expect(screen.getByTestId("event-participants-more")).toHaveTextContent("+2 weitere");
   fireEvent.click(screen.getByTestId("event-participants-more"));
   expect(list).toHaveTextContent("Person 13");
   expect(screen.queryByTestId("event-participants-more")).toBeNull();
+});
+
+// Teilnehmer als Gesichter (#2676): Raster mit Bild und Name, Kopfzeile mit Plätzen samt Begleitung, „Du“ an der eigenen
+// Kachel; beim Einlass „11 da · 1 fehlt noch“, Häkchen statt Schild und „Fehlt noch“ nur bei dem, der fehlt.
+describe("Teilnehmer als Gesichter", () => {
+  const faces = [
+    { id: "a", user_id: "u-a", display_name: "Probe Anna", status: "registered", seat_count: 3, companion_count: 2, avatar_url: "/uploads/probe-a.webp" },
+    { id: "b", user_id: "u-b", display_name: "Probe Bernd", status: "registered", seat_count: 1, companion_count: 0, avatar_url: null },
+    { id: "c", user_id: "u-self", display_name: "Probe Ich", status: "registered", seat_count: 1, companion_count: 0, avatar_url: null },
+  ];
+
+  test("vor dem Einlass: „5 angemeldet · 15 Plätze frei“, Bild nur, wo der Server eines schickt", async () => {
+    authState.user = { id: "u-self", username: "probe-ich" };
+    renderPage({
+      ...base, has_registration: true, max_participants: 20, registrations: faces,
+      public_phase: { state: "registration_open", label: "Anmeldung offen" },
+      registration_summary: { reserved_seats: 5, registered_count: 3, companion_count: 2, spots_left: 15, checked_in_seats: 0 },
+    });
+    const summary = await screen.findByTestId("event-participants-summary");
+    expect(summary).toHaveAttribute("data-phase", "before");
+    expect(summary).toHaveTextContent("5 angemeldet, 15 Plätze frei");
+    expect(screen.getByTestId("event-participants-bar").style.transform).toBe("scaleX(0.25)");
+    expect(screen.getByTestId("event-participant-a").querySelector(".tls-participant__face img")).not.toBeNull();
+    expect(screen.getByTestId("event-participant-b").querySelector(".tls-participant__face")).toHaveTextContent("PB");
+    expect(screen.getByTestId("event-participant-plus-a")).toHaveTextContent("+2 Begleitung");
+    expect(screen.queryByTestId("event-participant-plus-b")).toBeNull();
+    expect(screen.getByTestId("event-participant-c")).toHaveClass("tls-you");
+    expect(screen.getByTestId("event-participant-me-c")).toHaveTextContent(/^Du$/);
+    // Der Normalfall trägt kein Schild.
+    expect(document.querySelectorAll("[data-testid='event-participants'] .tls-status-chip")).toHaveLength(0);
+  });
+
+  test("beim Einlass: „4 da · 1 fehlt noch“, Häkchen am Bild, „Fehlt noch“ nur bei dem, der fehlt", async () => {
+    renderPage({
+      ...base, status: "live", has_registration: true, max_participants: 20,
+      registrations: faces.map((row) => (row.id === "b" ? row : { ...row, status: "checked_in" })),
+      public_phase: { state: "live", label: "Läuft" },
+      registration_summary: { reserved_seats: 5, registered_count: 3, checked_in_count: 2, checked_in_seats: 4, spots_left: 15 },
+    });
+    const summary = await screen.findByTestId("event-participants-summary");
+    expect(summary).toHaveAttribute("data-phase", "checkin");
+    expect(summary).toHaveTextContent("4 da, 1 fehlt noch");
+    expect(screen.getByTestId("event-participants-rest")).toHaveClass("text-warn");
+    expect(screen.getByTestId("participant-check-a")).toBeInTheDocument();
+    expect(screen.queryByTestId("participant-check-b")).toBeNull();
+    expect(screen.getByTestId("participant-missing-b")).toHaveTextContent("Fehlt noch");
+    expect(document.querySelectorAll("[data-testid='event-participants'] .tls-status-chip")).toHaveLength(1);
+  });
+
+  test("Warteliste: Raster ohne Kopfzeile und ohne Schild", async () => {
+    renderPage({
+      ...base, has_registration: true, registrations: [faces[0]],
+      waitlist_registrations: [{ id: "w1", user_id: "u-w", display_name: "Probe Wartend", status: "waitlist", seat_count: 1, avatar_url: null }],
+      registration_summary: { reserved_seats: 3, spots_left: 0 }, max_participants: 3,
+    });
+    const waitlist = await screen.findByTestId("event-waitlist");
+    expect(waitlist).toHaveTextContent("Probe Wartend");
+    expect(waitlist.querySelector("[data-testid='event-participants-summary']")).toBeNull();
+    expect(waitlist.querySelector(".tls-status-chip")).toBeNull();
+    expect(screen.getByTestId("event-participants-rest")).toHaveTextContent("voll");
+  });
 });
 
 // Aus der News (#1266): „Anmelden“ führt mit ?anmelden=1 hierher und öffnet das Formular.

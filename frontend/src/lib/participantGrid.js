@@ -1,6 +1,7 @@
 // Teilnehmer als Gesichter (#1330): Kopfzeile, Phase und die eine Abweichung je Kachel. Eingecheckt ist der Normalfall
 // im Check-in und trägt nur ein kleines Häkchen am Bild; ein Schild bekommt nur, wer abweicht („Fehlt noch“,
 // „Warteliste“, „Nicht erschienen“ …). Die Wörter der Schilder kommen aus lib/statusKinds.js.
+import { seatsOf } from "@/lib/eventSeats";
 
 /** Anmeldungen, die einen Platz belegen. */
 const SEATED = new Set(["approved", "registered", "checked_in"]);
@@ -110,4 +111,73 @@ export function participantDeviation(registration, phase) {
   if (!status || status === "checked_in") return null;
   if (AWAITING.has(status)) return phase === "checkin" ? { kind: "problem", label: "Fehlt noch" } : null;
   return { status };
+}
+
+// ---------------------------------------------------------------- Events (#2676)
+// Dasselbe Raster auf der Event-Seite. Die Kopfzeile zählt Plätze statt Anmeldungen - Begleitpersonen zählen mit - und
+// nimmt die Zahlen des Servers (`registration_summary`), damit sie zu „Reserviert“ und „Freie Plätze“ darüber passen; die
+// Tür-Anmeldungen (#2127) zählen dort mit, auch wenn die öffentliche Liste sie nicht nennt.
+
+/** Nach dem Ende oder abgesagt: keine Kopfzeile, kein Häkchen. */
+const EVENT_OVER = new Set(["completed", "results_published", "archived", "cancelled"]);
+/** Einlass: Check-in offen, das Event läuft (auch zwischen zwei Tagen) oder pausiert. */
+const EVENT_ADMISSION = new Set(["check_in", "checkin_open", "live", "day_break", "paused"]);
+
+/**
+ * „before“ (Anmeldung), „checkin“ (Einlass) oder „after“. Einlass ist, wenn das Event in Check-in, läuft oder pausiert -
+ * oder wenn die Leitung schon jemanden eingelassen hat (die Tür geht oft vor dem Beginn auf).
+ */
+export function eventParticipantPhase(event, registrations) {
+  const state = String(event?.public_phase?.state || event?.event_phase?.state || event?.status || "");
+  if (EVENT_OVER.has(state) || event?.status === "cancelled") return "after";
+  if (EVENT_ADMISSION.has(state) || EVENT_ADMISSION.has(String(event?.status || ""))) return "checkin";
+  if ((registrations || []).some((row) => row?.status === "checked_in")) return "checkin";
+  return Number(event?.registration_summary?.checked_in_count) > 0 ? "checkin" : "before";
+}
+
+function given(value) {
+  return value !== null && value !== undefined && value !== "" && Number.isFinite(Number(value));
+}
+
+/**
+ * Die Kopfzeile der Event-Liste: vorher „12 angemeldet · 4 Plätze frei“ (Anteil an den Plätzen), beim Einlass
+ * „11 da · 1 fehlt noch“ bzw. „alle da“. Gezählt werden Plätze; ohne Zahlen vom Server zählt die Liste selbst.
+ * @returns {null | { phase, count, countWord, rest, restWord, restTone, share }}
+ */
+export function eventParticipantSummary(event, registrations, phase = eventParticipantPhase(event, registrations)) {
+  if (phase === "after") return null;
+  const counts = event?.registration_summary || {};
+  const seated = (registrations || []).filter((row) => SEATED.has(row?.status));
+  const reserved = given(counts.reserved_seats) ? Math.max(0, Number(counts.reserved_seats)) : seated.reduce((sum, row) => sum + seatsOf(row), 0);
+  if (!reserved) return null;
+  if (phase === "checkin") {
+    const listed = seated.filter((row) => row.status === "checked_in").reduce((sum, row) => sum + seatsOf(row), 0);
+    const present = Math.min(reserved, given(counts.checked_in_seats) ? Math.max(0, Number(counts.checked_in_seats)) : listed);
+    const missing = reserved - present;
+    return {
+      phase,
+      count: present,
+      countWord: "da",
+      rest: missing || null,
+      restWord: missing ? (missing === 1 ? "fehlt noch" : "fehlen noch") : "alle da",
+      restTone: missing ? "warn" : "ok",
+      share: present / reserved,
+    };
+  }
+  const max = Number(event?.max_participants) || 0;
+  const free = max ? (given(counts.spots_left) ? Math.max(0, Number(counts.spots_left)) : Math.max(0, max - reserved)) : null;
+  return {
+    phase,
+    count: reserved,
+    countWord: "angemeldet",
+    rest: free || null,
+    restWord: free == null ? "" : free === 0 ? "voll" : free === 1 ? "Platz frei" : "Plätze frei",
+    restTone: "quiet",
+    share: max ? Math.min(1, reserved / max) : null,
+  };
+}
+
+/** Beim Einlass trägt nur, wer noch fehlt, ein Schild („Fehlt noch“); die Warteliste steht ohnehin für sich. */
+export function eventParticipantDeviation(registration, phase) {
+  return registration?.status === "registered" && phase === "checkin" ? { kind: "problem", label: "Fehlt noch" } : null;
 }
