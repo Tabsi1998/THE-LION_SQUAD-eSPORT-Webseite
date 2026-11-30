@@ -34,7 +34,7 @@ KINDS = {
     },
     "paid_after_cancel": {
         "label": "Zahlung auf stornierte Buchung",
-        "todo": "Die Buchung war storniert, trotzdem kam Geld. Nicht reaktivieren: erstatten oder mit der Person klären, dann hier erfassen.",
+        "todo": "Die Buchung war storniert, trotzdem kam Geld. In Dolibarr erstatten oder eine Gutschrift anlegen und in ein Guthaben umwandeln – der Fall schließt sich dann von selbst. Sonst mit Grund erledigen.",
     },
     "amount_mismatch": {
         "label": "Betrag weicht ab",
