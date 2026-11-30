@@ -195,19 +195,22 @@ async def test_geloeschter_entwurf_ist_kein_beleg_mehr(flow, fake, removed_befor
 
 
 @pytest.mark.asyncio
-async def test_entwurf_nach_der_neuanmeldung_geloescht_der_prueffall_bleibt(flow, fake):
-    """Erst neu angemeldet (Prüffall), dann löscht der Kassier den alten Entwurf: Der Fall „Buchung nach dem Beleg geändert“
-    bleibt offen - der Preis passt nicht mehr, das entscheidet die Finanzverwaltung."""
+@pytest.mark.parametrize("companions,price_changed", [(0, True), (1, False)])
+async def test_entwurf_nach_der_neuanmeldung_geloescht_der_prueffall_bleibt(flow, fake, companions, price_changed):
+    """Erst neu angemeldet (Prüffall), dann löscht der Kassier den alten Entwurf: Bei anderem Preis bleibt der Fall der Rückkehr
+    offen - der Preis passt nicht mehr, das entscheidet die Finanzverwaltung („Preis prüfen“). Beim selben Preis ist er mit dem
+    Entwurf erledigt (#2250)."""
     kassier, event, paula, booked, order = await drafted(flow)
     await cancel_self(flow, event, paula)
-    await book(flow, paula, event, companions=0)
+    await book(flow, paula, event, companions=companions)
     fake.remove(order["invoice_id"])
     await billing_orders.sync_due()
     cases = await open_cases(flow, order)
-    assert REBOOKED in cases and "cancelled_after_invoice" not in cases
+    assert (REBOOKED in cases) is price_changed and "cancelled_after_invoice" not in cases
     # Die Buchung ist wieder da: Der Auftrag wartet auf die Entscheidung der Finanzverwaltung, statt mit dem Storno zu enden.
     stored = await order_of(flow, booked)
     assert stored["status"] == "held" and stored["removed_invoices"]
+    assert ("Preis prüfen" in stored["note"]) is price_changed
     assert (await registration(flow, booked))["billing_status"] == "pending"
 
 
@@ -247,12 +250,12 @@ async def test_zurueck_nach_storno_gilt_am_auftrag_wieder_als_gebucht(flow, fake
     counts = await billing_orders.sync_due()
     assert counts["credit_drafts"] == 0, "keine Gutschrift für eine Buchung, die wieder gilt"
     cases = await open_cases(flow, order)
-    assert "paid_after_cancel" not in cases
+    # Der Beleg gilt in Dolibarr unverändert (#2250): Der Storno-Fall erledigt sich immer, der Fall der Rückkehr beim selben Preis.
+    assert "paid_after_cancel" not in cases and "cancelled_after_invoice" not in cases
     if by_lead:
-        # Derselbe Preis, der Beleg gilt in Dolibarr unverändert (#2250): Beide Fälle erledigen sich von selbst.
-        assert REBOOKED not in cases and "cancelled_after_invoice" not in cases
+        assert REBOOKED not in cases
     else:
-        assert REBOOKED in cases and "cancelled_after_invoice" in cases, "anderer Preis: die Finanzverwaltung entscheidet"
+        assert REBOOKED in cases, "anderer Preis: die Finanzverwaltung entscheidet"
     summary = await billing_orders.source_summary(flow.db, "event", event["id"])
     assert summary["booked_cents"] == 4000 and summary["paid_cents"] == 4000
 

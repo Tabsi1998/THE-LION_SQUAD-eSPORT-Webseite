@@ -8,6 +8,8 @@ mit eigenem Auftrag. Nachrichten nennen dann keinen Betrag, sondern die bestehen
 sind erfunden."""
 import pathlib
 import sys
+import time
+from datetime import datetime, timedelta, timezone
 
 import pytest
 import pytest_asyncio
@@ -16,7 +18,7 @@ sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
 
 from dolibarr_fake import FakeDolibarr  # noqa: E402
 from flow_harness import make_flow  # noqa: E402
-from services import billing_cases, billing_orders, discord_registration, dolibarr_client  # noqa: E402
+from services import billing_cases, billing_orders, discord_registration, dolibarr_billing, dolibarr_client  # noqa: E402
 from services.event_notifications import KEPT_INVOICE  # noqa: E402
 from services.registration_notifications import registration_message  # noqa: E402
 from test_billing_dolibarr_flow import TERMS, connect  # noqa: E402
@@ -31,6 +33,11 @@ REBOOKED = "rebooked_after_invoice"
 # Das Startgeld steigt nach dem Beleg: Der Prüffall nennt alt (10 €) und neu (15 €), der Beleg wird nie still ersetzt.
 DEARER = {"enabled": True, "positions": [{"key": "startgeld", "label": "Startgeld", "amount": "15", "basis": "per_person"}]}
 DISCORD_ID = "300000000000002368"
+
+
+def later(seconds: int) -> int:
+    """Ein Zeitpunkt für eine Gutschrift im Fake (Unix-Sekunden), von jetzt aus - nach oder vor der Rückkehr (#2250)."""
+    return int(time.time()) + seconds
 
 
 @pytest_asyncio.fixture
@@ -665,10 +672,6 @@ async def reopened_after_rejection(flow, fake, how="validated"):
     return kassier, cup, leader, booked, await stored(flow, order)
 
 
-async def all_cases(flow, order):
-    return [(case["kind"], case["status"]) for case in await billing_cases.cases_for_order(flow.db, order["id"])]
-
-
 @pytest.mark.asyncio
 @pytest.mark.parametrize("how", ["validated", "paid"])
 async def test_wieder_eroeffnete_anmeldung_mit_beleg_bekommt_den_prueffall_der_rueckkehr(flow, fake, how):
@@ -717,10 +720,10 @@ async def test_gutschrift_nach_der_rueckkehr_oeffnet_den_fall_wieder_erledigt_bl
     await billing_orders.sync_due()
     assert await open_cases(flow, order) == {}
 
-    fake.credit(order["invoice_id"], 20)
+    fake.credit(order["invoice_id"], 20, at=later(60))
     await billing_orders.sync_due()
     case = (await open_cases(flow, order)).get(REBOOKED)
-    assert case and case["detail"]["credited_cents"] == 2000 and "20,00" in case["detail"]["reason"]
+    assert case and case["detail"]["credited_cents"] == 2000 and case["detail"]["reason"] == "Nach der Rückkehr in Dolibarr gutgeschrieben"
 
     flow.act_as(kassier)
     done = await flow.post(f"/api/admin/finance/cases/{case['id']}/resolve", json={"reason": "Teilgutschrift so vereinbart"})
@@ -728,7 +731,7 @@ async def test_gutschrift_nach_der_rueckkehr_oeffnet_den_fall_wieder_erledigt_bl
     await billing_orders.sync_due(full=True)
     assert REBOOKED not in await open_cases(flow, order), "erledigt ist erledigt"
 
-    fake.credit(order["invoice_id"], 10)
+    fake.credit(order["invoice_id"], 10, at=later(120))
     await billing_orders.sync_due(full=True)
     again = (await open_cases(flow, order)).get(REBOOKED)
     assert again and again["id"] != case["id"] and again["detail"]["credited_cents"] == 3000
@@ -743,8 +746,11 @@ async def test_anderer_preis_bleibt_offen_bis_die_finanzverwaltung_entscheidet(f
     await raise_fee(flow, kassier, cup)
     await come_back(flow, cup, kassier, paula, booked, by_lead=False)
     await billing_orders.sync_due(full=True)
-    case = (await open_cases(flow, order)).get(REBOOKED)
+    cases = await open_cases(flow, order)
+    case = cases.get(REBOOKED)
     assert case and case["detail"]["invoiced_cents"] == 1000 and case["detail"]["new_total_cents"] == 1500
+    # Der Beleg gilt aber unverändert: „Storniert, Beleg existiert“ (gutschreiben, erstatten) widerspräche dem - er ist erledigt.
+    assert "cancelled_after_invoice" not in cases, sorted(cases)
 
 
 @pytest.mark.asyncio
@@ -795,6 +801,165 @@ async def test_ohne_beleg_kein_fall_der_rueckkehr(flow, fake):
     assert "invoice_kept" not in back
     assert await flow.db.billing_cases.count_documents({}) == 0
     assert sorted(row["status"] for row in await orders_of(flow, leader)) == ["cancelled", "pending"]
+
+
+# ---------------------------------------------------------------- Review #2250: Zahlungen, Altdaten, gelöschter Entwurf, Rennen
+
+@pytest.mark.asyncio
+async def test_zahlung_waehrend_storno_dann_rueckkehr_die_zahlung_gilt_fuer_den_beleg(flow, fake):
+    """Storniert, dann kommt Geld („Zahlung auf stornierte Buchung“: erstatten), dann ist die Person zum selben Preis zurück: Das Geld
+    gehört zum gültigen Beleg, der Fall ist erledigt. Ein erneuter Storno setzt den Stand neu - für dasselbe Geld kommt kein neuer
+    Fall (#2664)."""
+    kassier, cup, paula, booked, order = await booked_with_invoice(flow, fake)
+    await unregister(flow, cup, paula, booked)
+    fake.pay(order["invoice_id"])
+    await billing_orders.sync_due(full=True)
+    assert "paid_after_cancel" in await open_cases(flow, order)
+
+    back = await come_back(flow, cup, kassier, paula, booked, by_lead=False)
+    await billing_orders.sync_due()
+    assert await open_cases(flow, order) == {}
+    paid = next(case for case in await billing_cases.cases_for_order(flow.db, order["id"]) if case["kind"] == "paid_after_cancel")
+    assert paid["auto"] is True and "wieder angemeldet" in paid["resolution"] and paid["detail"]["paid_cents"] == 1000
+
+    await unregister(flow, cup, paula, back)
+    assert (await stored(flow, order))["paid_cents_at_cancel"] == 1000
+    await billing_orders.sync_due(full=True)
+    cases = await open_cases(flow, order)
+    assert "paid_after_cancel" not in cases and "cancelled_after_invoice" in cases
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("dated", [True, False])
+async def test_altdaten_gutschrift_vor_der_rueckkehr_oeffnet_keinen_fall(flow, fake, dated):
+    """Altdaten (Rückkehr vor dem Deploy, der Fall hieß „Buchung nach dem Beleg geändert“): Eine Teilgutschrift von vor der Rückkehr
+    ist keine „nach der Rückkehr“. Ohne Datum aus Dolibarr öffnet sie ohne einen schon bestehenden Fall der Rückkehr keinen neuen."""
+    kassier, cup, paula, booked, order = await booked_with_invoice(flow, fake)
+    await unregister(flow, cup, paula, booked)
+    fake.credit(order["invoice_id"], 4, at=later(-3600) if dated else 0)
+    await billing_orders.sync_due(full=True)
+    await come_back(flow, cup, kassier, paula, booked, by_lead=False)
+    await flow.db.billing_cases.update_many({"order_id": order["id"], "kind": REBOOKED}, {"$set": {"kind": "changed_after_invoice"}})
+    await flow.db.billing_orders.update_one({"id": order["id"]}, {"$unset": {"resync_due_at": ""}})
+    await billing_orders.sync_due(full=True)
+    assert REBOOKED not in await open_cases(flow, order)
+
+
+@pytest.mark.asyncio
+async def test_gutschrift_ohne_datum_zaehlt_wenn_es_den_fall_der_rueckkehr_schon_gibt(flow, fake):
+    """Gegenstück: Gibt es den Fall der Rückkehr schon (hier vom Abgleich erledigt), öffnet eine Gutschrift ohne Datum ihn wieder."""
+    kassier, cup, paula, booked, order = await booked_with_invoice(flow, fake)
+    await unregister(flow, cup, paula, booked)
+    await come_back(flow, cup, kassier, paula, booked, by_lead=False)
+    await billing_orders.sync_due()
+    assert await open_cases(flow, order) == {}
+    fake.credit(order["invoice_id"], 4, at=0)
+    await billing_orders.sync_due(full=True)
+    assert (await open_cases(flow, order)).get(REBOOKED)["detail"]["credited_cents"] == 400
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("dearer", [False, True])
+async def test_entwurf_nach_der_rueckkehr_geloescht(flow, fake, dearer):
+    """Der Entwurf wird nach der Rückkehr in Dolibarr gelöscht: Beim selben Preis ist der Fall der Rückkehr damit erledigt, die Notiz am
+    Auftrag sagt nichts vom Preis. Bei anderem Preis bleibt er offen - „Preis prüfen“."""
+    kassier, cup, paula, booked, order = await booked_with_invoice(flow, fake, how="draft")
+    await unregister(flow, cup, paula, booked)
+    if dearer:
+        await raise_fee(flow, kassier, cup)
+    await come_back(flow, cup, kassier, paula, booked, by_lead=False)
+    fake.remove(order["invoice_id"])
+    await billing_orders.sync_due()
+    held = await stored(flow, order)
+    assert held["status"] == "held"
+    cases = await open_cases(flow, order)
+    if dearer:
+        assert REBOOKED in cases and "Preis prüfen" in held["note"]
+    else:
+        assert cases == {} and "Preis prüfen" not in held["note"]
+
+
+@pytest.mark.asyncio
+async def test_rueckkehr_waehrend_des_lesens_bleibt_zum_nachlesen_vorgemerkt(flow, fake, monkeypatch):
+    """Rennen: Während der Abgleich den Beleg liest, kommt eine (weitere) Rückkehr dazu und merkt den Auftrag neu vor. Das Ende des
+    Abgleichs nimmt diese neuere Vormerkung nicht weg - der nächste Abgleich liest noch einmal."""
+    kassier, cup, paula, booked, order = await booked_with_invoice(flow, fake, how="paid")
+    await unregister(flow, cup, paula, booked)
+    await come_back(flow, cup, kassier, paula, booked, by_lead=False)
+    original_mark = dolibarr_billing._mark_invoiced
+    newer = (datetime.now(timezone.utc) + timedelta(seconds=5)).isoformat()
+
+    async def returned_while_reading(*args, **kwargs):
+        await flow.db.billing_orders.update_one({"id": order["id"]}, {"$set": {"resync_due_at": newer}})
+        return await original_mark(*args, **kwargs)
+
+    monkeypatch.setattr(dolibarr_billing, "_mark_invoiced", returned_while_reading)
+    await billing_orders.sync_due()
+    monkeypatch.setattr(dolibarr_billing, "_mark_invoiced", original_mark)
+    assert (await stored(flow, order)).get("resync_due_at") == newer, "die neuere Vormerkung bleibt"
+    await flow.db.billing_orders.update_one({"id": order["id"]}, {"$set": {"resync_due_at": "2000-01-01T00:00:00+00:00"}})
+    await billing_orders.sync_due()
+    assert "resync_due_at" not in await stored(flow, order), "danach gelesen - erledigt"
+
+
+@pytest.mark.asyncio
+async def test_storno_waehrend_des_abgleichs_laesst_den_storno_fall_offen(flow, fake, monkeypatch):
+    """Rennen: Der Abgleich hat die Buchung als zurück gelesen, da storniert die Person erneut. Direkt vor dem Schließen liest er die
+    Buchung frisch - „Storniert, Beleg existiert“ bleibt offen."""
+    kassier, cup, paula, booked, order = await booked_with_invoice(flow, fake)
+    await unregister(flow, cup, paula, booked)
+    back = await come_back(flow, cup, kassier, paula, booked, by_lead=False)
+    original = dolibarr_billing._review_rebooked
+
+    async def cancelled_meanwhile(db, order_row, state, booking, paid_now):
+        await billing_orders.cancel_orders_for(db, kind="tournament", registration_id=back["id"], reason="Abmeldung")
+        return await original(db, order_row, state, booking, paid_now)
+
+    monkeypatch.setattr(dolibarr_billing, "_review_rebooked", cancelled_meanwhile)
+    await billing_orders.sync_due()
+    assert "cancelled_after_invoice" in await open_cases(flow, order)
+
+
+@pytest.mark.asyncio
+async def test_gutschriften_nicht_lesbar_ist_ein_lesefehler_kein_verschwundener_beleg(flow, fake, monkeypatch):
+    """Ein 404 ohne Dolibarr-Fehlertext (die Seite eines Proxys) bei den Gutschriften ist kein „keine Gutschriften“: Der Abgleich endet
+    mit einem Lesefehler am Auftrag, öffnet kein „Beleg nicht mehr in Dolibarr“ und erledigt nichts auf diesen Stand hin."""
+    kassier, cup, paula, booked, order = await booked_with_invoice(flow, fake)
+    await unregister(flow, cup, paula, booked)
+    await come_back(flow, cup, kassier, paula, booked, by_lead=False)
+    original = dolibarr_client.DolibarrClient._get
+
+    async def proxy_404(self, path, params=None, *args, **kwargs):
+        if path == "/invoices" and "fk_facture_source" in str((params or {}).get("sqlfilters")):
+            raise dolibarr_client.DolibarrError("not_found", 404)
+        return await original(self, path, params, *args, **kwargs)
+
+    monkeypatch.setattr(dolibarr_client.DolibarrClient, "_get", proxy_404)
+    counts = await billing_orders.sync_due()
+    assert counts["errors"] == 1 and counts["cases"] == 0
+    row = await stored(flow, order)
+    assert row["sync_error"] == "not_found" and row.get("resync_due_at"), "Lesefehler sichtbar, weiter zum Nachlesen vorgemerkt"
+    cases = await open_cases(flow, order)
+    assert "invoice_gone" not in cases and REBOOKED in cases and "cancelled_after_invoice" in cases
+
+
+@pytest.mark.asyncio
+async def test_keine_gutschriften_sagt_dolibarr_mit_fehlertext(flow, fake):
+    """Dolibarr selbst antwortet auf „keine Gutschrift gefunden“ mit 404 und Fehlertext - das bleibt eine leere Liste. Ohne Text nicht."""
+    await connect(flow, **TERMS)
+    client = dolibarr_client.DolibarrClient(await dolibarr_client.load_settings(flow.db))
+
+    async def dolibarr_404(path, params=None, *args, **kwargs):
+        raise dolibarr_client.DolibarrError("not_found", 404, {"error": {"code": 404, "message": "No invoice found"}})
+
+    async def proxy_404(path, params=None, *args, **kwargs):
+        raise dolibarr_client.DolibarrError("not_found", 404)
+
+    client._get = dolibarr_404
+    assert await client.credit_notes_of(7) == []
+    client._get = proxy_404
+    with pytest.raises(dolibarr_client.DolibarrError):
+        await client.credit_notes_of(7)
 
 
 # ---------------------------------------------------------------- Discord
