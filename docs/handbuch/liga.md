@@ -706,8 +706,25 @@ neue Liga an. Spielt eine Solo-Liga das Spiel, lässt sich **Einzelspieler erlau
 - **Veröffentlichen** geht. **Was fehlt noch?** im Überblick zeigt aber gelb die Warnung „Solo-Liga: Spielbetrieb folgt – Spiele
   lassen sich noch nicht austragen.“, bis der Spielbetrieb für Spieler fertig ist.
 - Im Reiter **Anmeldung und Kader** stehen die **Selbstanmeldung** (wie bei Co-Teams, ohne „Zwei Co-Teams eines Hauptteams“), dann
-  **Mindestalter**, **Jede Spiel-ID nur einmal**, die **Plattform** und der **Eingang**. Der Kader ist die Person selbst, Transfers gibt
-  es nicht.
+  **Mindestalter**, **Jede Spiel-ID nur einmal**, die **Plattform**, der **Eingang** und ganz unten **Spieler und Spiel-IDs**. Der Kader
+  ist die Person selbst: Mindest- und Höchstkader, „Ein Team je Season“, Wartezeit neuer Spieler, Stichtag und Transfers gibt es nicht.
+  Eine neue Solo-Season startet darum mit diesen Regeln aus; eine ältere, die sie noch trägt, prüft sie für Spieler trotzdem nicht.
+
+**Kader und Berechtigung je Person** (seit P3): Es gilt dieselbe Prüfung wie bei Co-Teams, nur je Person – bei der Anmeldung, beim
+Check-in und bei der Aufstellung:
+
+- **gilt:** Spiel-ID (Format, „Jede Spiel-ID nur einmal“), Plattform, Mindestalter, „Wer darf sich anmelden“ (bei der Anmeldung),
+  Kontosperre und Sperren der Liga-Leitung.
+- **gilt nicht:** alles, was an einem Co-Team hängt (siehe oben). Den **Stichtag für neue Spieler** nimmt die Seite in einer Solo-Liga
+  nicht an („In einer Solo-Liga gibt es keinen Stichtag …“), einen alten kannst du leeren.
+- **Spieler und Spiel-IDs** (unten im Reiter): je Staffel die Personen mit der Spiel-ID, die in der Season gilt, und dem Stand
+  (spielberechtigt, Geburtsdatum fehlt, gesperrt …). Eine neue ID im Profil gibst du dort mit Grund frei – wie beim Co-Team.
+  „Kader bearbeiten“ gibt es nicht.
+- **Check-in** (Reiter **Termine**): „Mindestens Anwesende je Seite“ ist fest 1 – die Person checkt sich selbst ein, ohne Liste.
+- **Aufstellung:** Beim Ergebnis stellt niemand auf. Jede Seite ist die Person selbst, die Seite trägt sie automatisch ein – auch, wenn
+  die Gegenseite in der App bestätigt oder das Ergebnis nach 48 Stunden von selbst gilt. „Aufstellung nachtragen“ gibt es nicht.
+- Im Profil sieht die Person ihren Stand und ihre Spiel-ID für die Season wie in einem Co-Team. Vor dem ersten Spiel erinnert die Seite
+  sie an fehlende Angaben – ohne Kader-Übersicht.
 
 **Spieler melden sich selbst an** (seit P2):
 
@@ -745,10 +762,11 @@ Zeichen) über den Weg für Notausnahmen; er steht im Protokoll.
 
 **Was noch folgt** (die Seite sagt es an der Stelle):
 
-- **Staffeln auslosen**, **Startrechte**, **Nachmeldungen** und die **Kaderübersicht** rechnen mit Co-Teams: In der Solo-Liga teilst du
-  die Spieler im Eingang einer Staffel zu, ein Satz unter dem Eingang sagt es.
+- **Staffeln auslosen**, **Startrechte** und **Nachmeldungen** rechnen mit Co-Teams: In der Solo-Liga teilst du die Spieler im Eingang
+  einer Staffel zu, ein Satz unter dem Eingang sagt es.
 - **Spielbetrieb** (Check-in, Veto, Ergebnis melden): **Liga starten** ist bis dahin gesperrt, die Staffel bleibt vor dem Start. Einen
-  festen Spielplan und den Check-in gibt es bis dahin auf keinem Weg; die Vorschau des Spielplans schon.
+  festen Spielplan und den Check-in gibt es bis dahin auf keinem Weg; die Vorschau des Spielplans schon. Die Regeln je Person für
+  Check-in und Aufstellung (oben) stehen schon und greifen, sobald der Spielbetrieb freigeschaltet ist.
 - **Neue Season aus der Vorgänger-Season** mit Auf- und Abstieg und Startrechten: Der Knopf ist gesperrt, bis dahin legst du die nächste
   Season neu an.
 
@@ -2467,6 +2485,8 @@ die Wertung unter **Gesamtwertung** (mit PDF), Profil und Teamseite den Platz.
 | „Die Teilnehmerart steht ab dem Anlegen fest …“ | Eine Liga soll von Co-Teams auf Spieler wechseln (oder umgekehrt) | Neue Liga anlegen (2.5d) |
 | „… ist nicht für Einzelspieler eingestellt – eine Solo-Liga geht nur mit einem Spiel, das Einzelspieler erlaubt.“ | Solo-Liga für ein Spiel nur mit Teams | Anderes Spiel wählen oder eine Team-Liga anlegen |
 | „In einer Solo-Liga spielt jede Person für sich – die Teamgröße ist dort immer 1.“ (ebenso der Mindestkader) | Teamgröße in einer Solo-Liga geändert | Teamgröße 1 lassen; für 2 gegen 2 eine Team-Liga anlegen |
+| „In einer Solo-Liga steht auf der Liste nur die Person selbst …“ / „… checkt die Person selbst ein …“ | „Mindestens auf der Liste“ oder „Mindestens Anwesende je Seite“ in einer Solo-Liga über 1 | 1 lassen – die Person ist ihr eigener Kader (2.5d) |
+| „In einer Solo-Liga gibt es keinen Stichtag für neue Spieler …“ | Stichtag in einer Solo-Liga gesetzt | Leer lassen; den Stichtag gibt es nur für Co-Teams |
 | „In einer Solo-Staffel meldest du dich auf der Ligaseite als Spieler an …“ | Anmeldung direkt an der Solo-Staffel vorbei (Turnier-Anmeldung) | Auf der Ligaseite **Als Spieler anmelden**, oder die Leitung teilt über **Spieler zuteilen** zu (2.5d) |
 | „Der Spielbetrieb einer Solo-Liga … folgt in einem späteren Ausbau …“ | **Liga starten** in einer Solo-Staffel | Die Staffel bleibt vor dem Start, bis der Spielbetrieb für Spieler kommt |
 | „In dieser Staffel spielen Spieler, keine Co-Teams – bitte eine Person zuteilen.“ | Co-Team in eine Solo-Staffel | **Spieler zuteilen** |
