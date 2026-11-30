@@ -58,8 +58,11 @@ neuen Bestätigung nur „Gast“. Rechte und Abläufe sind dieselben wie für j
 Ligaseite steht dann **Als Spieler anmelden**. Die Schritte sind dieselben, nur ohne Auswahl: **Passt alles?** prüft dich selbst, du
 stimmst dem Regelwerk und dem Datenschutz **selbst** zu und reichst ein. Was dich aufhält, steht im Klartext da, etwa „Du spielst in
 dieser Season schon in einer Staffel“ oder „Diese Season ist nur für Mitglieder“. Fehlende Angaben (Geburtsdatum, Spiel-ID, Plattform)
-halten nicht auf, trag sie bis zum ersten Spiel im Profil nach. Stand, Nachrichten und **Zurückziehen** wie oben, nur an dich. Den
-Spielbetrieb (Check-in, Veto, Ergebnis melden) gibt es für Solo-Ligen noch nicht, die Liga-Leitung sagt Bescheid, sobald es losgeht.
+halten nicht auf, trag sie bis zum ersten Spiel im Profil nach. Stand, Nachrichten und **Zurückziehen** wie oben, nur an dich. Dein
+Kader bist du selbst: Kadergrößen, Wartezeit, Stichtag und Transfers gibt es dort nicht. Es zählen nur deine eigenen Angaben – Spiel-ID,
+Plattform, Alter – und ob gegen dich eine Sperre läuft. Beim Check-in tippst du nur auf **Einchecken**, beim Ergebnis stellst du niemanden
+auf: Die Seite trägt dich selbst ein. Den Spielbetrieb (Check-in, Veto, Ergebnis melden) gibt es für Solo-Ligen noch nicht, die
+Liga-Leitung sagt Bescheid, sobald es losgeht.
 
 ## Die Woche
 

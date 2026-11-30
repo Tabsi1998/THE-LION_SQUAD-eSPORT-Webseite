@@ -33,6 +33,7 @@ from dataclasses import dataclass, field
 from pymongo.errors import DuplicateKeyError
 
 from models import new_id, now_utc
+from services import league_participants
 from services.league_scope import context_label
 from services.log_safe import log_safe
 from services.date_text import format_moment
@@ -77,6 +78,8 @@ class RosterContext:
     people: dict[str, dict] = field(default_factory=dict)
     # Eindeutigkeit (#2204): normalisierte ID → Person, nur mit ``unique_game_ids`` an der Season.
     taken: dict[str, str] = field(default_factory=dict)
+    # Solo-Liga (#1629, P3, S8): Der Kader ist die Person selbst - Stichtag und Wartezeit hängen an Co-Teams und gelten hier nicht.
+    solo: bool = False
 
     @property
     def unique_ids(self) -> bool:
@@ -167,13 +170,13 @@ def required_fields(game: dict | None) -> list[dict]:
 
 
 async def _context(db, *, season_id: str | None, league_id: str | None, season: dict | None, game_id: str | None,
-                   user_ids) -> RosterContext | None:
+                   user_ids, solo: bool = False) -> RosterContext | None:
     if not season_id:
         return None
     game = await _game(db, game_id)
     ids = sorted({user_id for user_id in user_ids or [] if user_id})
     ctx = RosterContext(season_id=season_id, league_id=league_id, season=season, game=game,
-                        fields=required_fields(game))
+                        fields=required_fields(game), solo=solo)
     if ids:
         ctx.entries = {
             row["user_id"]: row
@@ -200,13 +203,20 @@ async def context_for_tournament(db, tournament: dict | None, user_ids) -> Roste
         return None
     season = await db.league_seasons.find_one({"id": season_id}, {"_id": 0})
     return await _context(db, season_id=season_id, league_id=context.get("league_id"), season=season,
-                          game_id=tournament.get("game_id"), user_ids=user_ids)
+                          game_id=tournament.get("game_id"), user_ids=user_ids,
+                          solo=league_participants.is_solo_staffel(tournament))
 
 
 async def context_for_season(db, season: dict, user_ids) -> RosterContext | None:
-    league = await db.leagues.find_one({"id": season.get("league_id")}, {"_id": 0, "game_id": 1}) or {}
+    league = await db.leagues.find_one({"id": season.get("league_id")}, {"_id": 0, "game_id": 1, "participant_kind": 1}) or {}
     return await _context(db, season_id=season.get("id"), league_id=season.get("league_id"), season=season,
-                          game_id=league.get("game_id"), user_ids=user_ids)
+                          game_id=league.get("game_id"), user_ids=user_ids, solo=league_participants.is_solo(league))
+
+
+async def season_is_solo(db, season: dict | None) -> bool:
+    """Spielt die Liga dieser Season mit Spielern (#1629)? Ohne Liga oder ohne Feld: nein - wie jede Liga vor #1629."""
+    league = await db.leagues.find_one({"id": (season or {}).get("league_id")}, {"_id": 0, "participant_kind": 1}) if season else None
+    return league_participants.is_solo(league)
 
 
 # ---------------------------------------------------------------- Stand je Person
@@ -370,7 +380,7 @@ def wait_until(ctx: RosterContext | None, user_id: str, squad_id: str | None):
 
     from services.matchday_schedule import LOCAL_TZ
 
-    days = (ctx.season or {}).get("new_player_wait_days") if ctx else None
+    days = (ctx.season or {}).get("new_player_wait_days") if ctx and not getattr(ctx, "solo", False) else None
     entry = ctx.entries.get(user_id) if ctx else None
     start = _moment(((entry or {}).get("wait_from") or {}).get(squad_id)) if squad_id else None
     if not days or not start or any(_waiver_covers(row, squad_id, start) for row in entry.get("wait_waivers") or []):
@@ -417,7 +427,8 @@ def _id_status(ctx: RosterContext | None, user_id: str, squad_id: str | None = N
     profile = picked(ctx.fields, _profile_player_ids(person, ctx.game))
     base["profile_text"] = id_text(ctx.fields, profile) if complete(profile) else None
     entry = ctx.entries.get(user_id)
-    late_squads = set((entry or {}).get("late_squad_ids") or [])
+    # Der Stichtag gilt je Co-Team - in der Solo-Liga (S8) gibt es keines, ein alter Eintrag aus einem Co-Team zählt dort nicht.
+    late_squads = set() if getattr(ctx, "solo", False) else set((entry or {}).get("late_squad_ids") or [])
     late = (squad_id in late_squads) if squad_id else bool(late_squads)
     locked = picked(ctx.fields, (entry or {}).get("player_ids"))
     if entry and complete(locked):
@@ -844,7 +855,8 @@ async def approve(db, season: dict, user_id: str, reason: str | None, actor: dic
     if user_id not in await season_member_ids(db, season["id"]) and not await db.league_rosters.find_one(
         {"season_id": season["id"], "user_id": user_id}, {"_id": 0, "id": 1}
     ):
-        raise LeagueRosterError("Diese Person spielt in keinem Co-Team dieser Season.", 404)
+        raise LeagueRosterError(league_participants.NOT_IN_SEASON_SOLO if await season_is_solo(db, season)
+                                else "Diese Person spielt in keinem Co-Team dieser Season.", 404)
     ctx = await context_for_season(db, season, [user_id])
     if not ctx or not ctx.fields:
         raise LeagueRosterError("Für das Spiel dieser Liga gibt es keine Pflicht-ID.", 409)
@@ -882,10 +894,12 @@ async def approve(db, season: dict, user_id: str, reason: str | None, actor: dic
 
 
 async def set_deadline(db, season: dict, value: str | None, actor: dict) -> dict:
-    """Stichtag für neue Spieler (Wiener Kalendertag) setzen oder entfernen."""
+    """Stichtag für neue Spieler (Wiener Kalendertag) setzen oder entfernen. In der Solo-Liga (S8) gibt es ihn nicht - entfernen geht."""
     day = str(value or "").strip() or None
     if day and not DAY.match(day):
         raise LeagueRosterError("Bitte den Stichtag als Datum angeben.")
+    if day and await season_is_solo(db, season):
+        raise LeagueRosterError(league_participants.DEADLINE_SOLO, 409)
     if day == season.get("roster_deadline"):
         return {"roster_deadline": day, "changed": False}
     now = now_utc().isoformat()
@@ -903,26 +917,44 @@ async def set_deadline(db, season: dict, value: str | None, actor: dict) -> dict
     return {"roster_deadline": day, "changed": True}
 
 
+def is_person_registration(registration: dict | None) -> bool:
+    """Die Einzel-Anmeldung einer Person in einer Solo-Staffel (#1629) - ihr Kader ist die Person selbst."""
+    registration = registration or {}
+    return not registration.get("squad_id") and isinstance(registration.get("user_id"), str) and bool(registration["user_id"])
+
+
 async def _season_registrations(db, season_id: str) -> tuple[list[dict], list[dict]]:
+    """Die aktiven Anmeldungen der Staffeln einer Season: Co-Teams und - nur in Solo-Staffeln (#1629, P3) - die Einzel-Anmeldungen der
+    Personen. Ohne Solo-Staffel ist die Abfrage dieselbe wie vorher."""
     tournaments = await db.tournaments.find(
         {"league_context.season_id": season_id},
-        {"_id": 0, "id": 1, "title": 1, "slug": 1, "status": 1, "league_context": 1, "team_size": 1, "min_squad_size": 1, "lineup_mode": 1},
+        {"_id": 0, "id": 1, "title": 1, "slug": 1, "status": 1, "league_context": 1, "team_size": 1, "min_squad_size": 1, "lineup_mode": 1,
+         "team_mode": 1},
     ).to_list(200)
     ids = [row["id"] for row in tournaments if row.get("id")]
+    solo_ids = [row["id"] for row in tournaments if row.get("id") and league_participants.is_solo_staffel(row)]
+    query: dict = {"tournament_id": {"$in": ids}, "squad_id": {"$exists": True}, "status": {"$in": list(ACTIVE_REGISTRATION_STATUSES)}}
+    if solo_ids:
+        query = {"tournament_id": {"$in": ids}, "status": {"$in": list(ACTIVE_REGISTRATION_STATUSES)},
+                 "$or": [{"squad_id": {"$exists": True}},
+                         {"tournament_id": {"$in": solo_ids}, "registration_type": "solo", "user_id": {"$type": "string"}}]}
     regs = await db.tournament_registrations.find(
-        {"tournament_id": {"$in": ids}, "squad_id": {"$exists": True},
-         "status": {"$in": list(ACTIVE_REGISTRATION_STATUSES)}},
-        {"_id": 0, "id": 1, "tournament_id": 1, "team_id": 1, "squad_id": 1, "display_name": 1, "status": 1},
+        query, {"_id": 0, "id": 1, "tournament_id": 1, "team_id": 1, "squad_id": 1, "user_id": 1, "display_name": 1, "status": 1},
     ).to_list(2000) if ids else []
+    for reg in regs:
+        # Merker nur für diese Rechnung: eine Person in einer Solo-Staffel - nie eine alte Einzel-Anmeldung in einer Team-Staffel.
+        reg["person"] = reg.get("tournament_id") in solo_ids and is_person_registration(reg)
     return tournaments, regs
 
 
 async def season_member_ids(db, season_id: str) -> set[str]:
+    """Wer in der Season spielt: die Mitglieder der Co-Teams, in der Solo-Liga die Personen selbst."""
     _tournaments, regs = await _season_registrations(db, season_id)
+    people = {reg["user_id"] for reg in regs if reg["person"]}
     squad_ids = sorted({reg["squad_id"] for reg in regs if reg.get("squad_id")})
     if not squad_ids:
-        return set()
-    return {
+        return people
+    return people | {
         uid
         for squad in await db.team_squads.find({"id": {"$in": squad_ids}}, {"_id": 0, "member_ids": 1}).to_list(500)
         for uid in squad.get("member_ids") or []
@@ -939,16 +971,19 @@ def _approvals_view(entry: dict | None, names: dict[str, str]) -> list[dict]:
 
 
 async def season_overview(db, season: dict) -> dict:
-    """Kaderübersicht je Co-Team mit ID-Stand - für die Season-Seite der Liga-Leitung."""
+    """Kaderübersicht je Co-Team mit ID-Stand - für die Season-Seite der Liga-Leitung. In der Solo-Liga (#1629, P3, S8) eine Zeile je
+    Person: ihr Kader ist sie selbst, ohne Mindestkader, Stichtag und „Kader bearbeiten“ (``kind: "solo"``)."""
     tournaments, regs = await _season_registrations(db, season["id"])
+    squad_ids = sorted({reg["squad_id"] for reg in regs if reg.get("squad_id")})
     squads = {
         row["id"]: row
         for row in await db.team_squads.find(
-            {"id": {"$in": sorted({reg["squad_id"] for reg in regs})}},
+            {"id": {"$in": squad_ids}},
             {"_id": 0, "id": 1, "member_ids": 1, "name": 1, "status": 1, "captain_id": 1, "vice_captain_id": 1}
         ).to_list(500)
-    } if regs else {}
+    } if squad_ids else {}
     members = {uid for squad in squads.values() for uid in squad.get("member_ids") or [] if uid}
+    members |= {reg["user_id"] for reg in regs if reg["person"]}
     # Für „Kader bearbeiten“ (#2203): wen das Hauptteam überhaupt hat - nur Kennung und Name.
     from services.match_audience import teams_by_id
 
@@ -981,6 +1016,10 @@ async def season_overview(db, season: dict) -> dict:
         label = " · ".join(part for part in (
             f"Liga {level}" if level else None, division.get("nickname"),
             context_label(context)) if part)
+        if reg["person"]:
+            rows.append(_person_row(ctx, reg, label or tournament.get("title"), names,
+                                    (level or 0, context.get("staffel") or "", str(reg.get("display_name") or "").lower())))
+            continue
         squad = squads.get(reg.get("squad_id")) or {}
         players = [
             {**status(ctx, uid, reg.get("squad_id")), "approvals": _approvals_view((ctx.entries if ctx else {}).get(uid), names)}
@@ -1017,13 +1056,28 @@ async def season_overview(db, season: dict) -> dict:
             if player["state"] in counts:
                 counts[player["state"]] += 1
             changed += 1 if player["changed"] else 0
+    solo = bool(ctx and ctx.solo)
     return {
+        **({"kind": league_participants.SOLO} if solo else {}),
         "season": {"id": season["id"], "name": season.get("name"), "status": season.get("status"),
-                   "roster_deadline": (ctx.deadline if ctx else None) or season.get("roster_deadline")},
+                   # Der Stichtag gilt je Co-Team - eine Solo-Liga hat keinen (S8), auch wenn die Season noch einen trägt.
+                   "roster_deadline": None if solo else (ctx.deadline if ctx else None) or season.get("roster_deadline")},
         "game": {"name": ((ctx.game if ctx else None) or {}).get("display_name")},
         "fields": [{"key": item["key"], "label": item.get("label") or item["key"]} for item in (ctx.fields if ctx else [])],
         "squads": rows,
         "counts": {**counts, "changed": changed, "short": sum(1 for row in rows if row["short"])},
+    }
+
+
+def _person_row(ctx: RosterContext | None, reg: dict, label: str | None, names: dict[str, str], sort_key: tuple) -> dict:
+    """Eine Zeile der Kaderübersicht für eine Person in der Solo-Staffel: dieselben Felder wie beim Co-Team, der Kader ist sie selbst."""
+    user_id = reg["user_id"]
+    player = {**status(ctx, user_id), "approvals": _approvals_view((ctx.entries if ctx else {}).get(user_id), names)}
+    return {
+        "registration_id": reg.get("id"), "tournament_id": reg.get("tournament_id"), "staffel_label": label,
+        "display_name": reg.get("display_name") or player["name"], "players": [player], "team_id": None, "squad_id": None,
+        "squad_status": "active", "captain_id": None, "vice_captain_id": None, "member_ids": [user_id], "team_members": [],
+        "member_count": 1, "min_squad_size": 1, "short": False, "_sort": sort_key,
     }
 
 

@@ -134,6 +134,28 @@ test.describe("Liga: Check-in und Start", () => {
       await testInfo.attach(`checkin-gesperrt-${width}.png`, { body: await page.screenshot({ fullPage: true }), contentType: "image/png" });
     });
 
+    // Solo-Liga (#1629, P3, S8): Die Person checkt sich selbst ein - keine Liste, ein Tipp. Der Server trägt sie ein.
+    test(`Solo-Liga: einchecken mit einem Tipp, ohne Liste bei ${width} px`, async ({ page }, testInfo) => {
+      await page.setViewportSize({ width, height: 1000 });
+      const posts = [];
+      const duel = ["Duellant Eins", "Duellantin Zwei mit einem recht langen Anzeigenamen"];
+      const solo = { ...OPEN, rules: { ...RULES, min_present: 1 }, min_present: 1, auto_present: true, roster: [{ id: "u1", name: CAPTAIN.display_name, blocked: null }],
+        sides: [{ ...OWN, name: duel[0] }, { ...OTHER, name: duel[1], present: [{ id: "f1", name: duel[1] }], present_count: 1 }] };
+      const participants = PAGE.participants.map((row, index) => ({ ...row, display_name: duel[index] }));
+      await setup(page, CAPTAIN, { ...PAGE, participants, checkin: solo }, posts);
+      await page.goto("/matches/m1");
+      await expect(page.getByTestId("checkin-text")).toContainText("Tipp auf „Einchecken“");
+      await expect(page.getByTestId("checkin-solo-note")).toContainText("Du spielst für dich selbst");
+      await expect(page.getByTestId("checkin-roster")).toHaveCount(0);
+      await expect(page.getByTestId("checkin-side-status-b")).toContainText("1 Spieler");
+      await expectNoSideScroll(page);
+      const shot = await page.screenshot({ fullPage: true });
+      await testInfo.attach(`checkin-solo-${width}.png`, { body: shot, contentType: "image/png" });
+      if (process.env.E2E_SCREENS_DIR) require("node:fs").writeFileSync(require("node:path").join(process.env.E2E_SCREENS_DIR, `checkin-solo-${width}.png`), shot);
+      await page.getByTestId("checkin-submit").click();
+      await expect.poll(() => posts.find((row) => row.path === "/api/matches/m1/checkin")?.body).toEqual({ present: [] });
+    });
+
     test(`Leitung: abgelaufen mit Vorschlag, Notfall-Eintrag und „Mein Dienst“ bei ${width} px`, async ({ page }, testInfo) => {
       await page.setViewportSize({ width, height: 1000 });
       const posts = [];

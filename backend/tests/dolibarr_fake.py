@@ -220,8 +220,11 @@ class FakeDolibarr:
         self.payment_terms = [{"id": 1, "code": "RECEP", "label": "Sofort"}, {"id": 2, "code": "30D", "label": "30 Tage"}, {"id": 3, "code": "30DENDMONTH", "label": "30 Tage Monatsende"}]
         self.credit_posts: list[dict] = []
         self.payment_types = [{"id": 2, "code": "VIR", "label": "Banküberweisung"}, {"id": 4, "code": "LIQ", "label": "Bar"}, {"id": 6, "code": "CB", "label": "Kreditkarte"}]
-        self.bank_accounts: list[dict] = [{"id": 1, "ref": "GIRO", "label": "Girokonto", "bank": "Raiffeisen"}]
+        # Zahlungs-QR-Code (#1244): Kontoinhaber, IBAN, BIC wie Dolibarrs Konto - synthetisch (Beispiel-IBAN, Test-BIC).
+        self.bank_accounts: list[dict] = [{"id": 1, "ref": "GIRO", "label": "Girokonto", "bank": "Raiffeisen", "owner_name": "THE LION SQUAD Test",
+                                           "iban": "AT61 1904 3002 3457 3201", "bic": "TESTAT21XXX", "currency_code": "EUR", "clos": "0"}]
         self.bank_readable = True
+        self.bank_unauthorized = False
         # Vereinsdaten und Vorstand (#326) - Testwerte, keine echten Personen.
         self.organization = {
             "name": "Testverein Löwen", "register": {"kind": "ZVR", "number": "123456789"},
@@ -1065,6 +1068,15 @@ class FakeDolibarr:
             return httpx.Response(200, json=self.payment_terms)
         if path == "/setup/dictionary/payment_types" and method == "GET":
             return httpx.Response(200, json=self.payment_types)
+        match = re.fullmatch(r"/bankaccounts/(\d+)", path)
+        if match and method == "GET":
+            # Ein Konto (#1244) - dasselbe Recht wie die Liste („Bankkonten einsehen“). Manche Installationen antworten 401.
+            if self.bank_unauthorized:
+                return httpx.Response(401, json={"error": {"code": 401, "message": "Unauthorized"}})
+            if not self.bank_readable:
+                return httpx.Response(403, json={"error": {"code": 403, "message": "Insufficient rights"}})
+            row = next((acc for acc in self.bank_accounts if int(acc["id"]) == int(match.group(1))), None)
+            return httpx.Response(200, json=row) if row else httpx.Response(404, json={"error": {"code": 404, "message": "Account not found"}})
         if path == "/bankaccounts" and method == "GET":
             if not self.bank_readable:
                 return httpx.Response(403, json={"error": {"code": 403, "message": "Insufficient rights"}})

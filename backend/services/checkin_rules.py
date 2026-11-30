@@ -11,7 +11,7 @@ from datetime import datetime, timedelta, timezone
 from zoneinfo import ZoneInfo
 
 from models import now_utc
-from services import league_veto_rules
+from services import league_participants, league_veto_rules
 from services.league_scope import is_league_staffel
 
 # Wiener Zeit nur für Texte (wie matchday_schedule.LOCAL_TZ) - hier eigens, damit dieses Modul ein Blatt bleibt und der
@@ -134,18 +134,20 @@ def defaults_for_season(season: dict | None) -> dict:
 
 
 def rules_of(tournament: dict | None) -> dict | None:
-    """Die geltenden Regeln einer Staffel - ``None`` für Staffeln ohne ``checkin_rules`` und alle anderen Turniere."""
+    """Die geltenden Regeln einer Staffel - ``None`` für Staffeln ohne ``checkin_rules`` und alle anderen Turniere. In einer Solo-Staffel
+    (#1629, P3, S8) checkt die Person selbst ein: mindestens anwesend ist dort immer 1, egal was gespeichert ist."""
     if not is_league_staffel(tournament):
         return None
     raw = tournament.get("checkin_rules")
     if not isinstance(raw, dict):
         return None
     try:
-        return normalize({key: value for key, value in raw.items() if key in DEFAULTS})
+        rules = normalize({key: value for key, value in raw.items() if key in DEFAULTS})
     except FlowProblem:
         # Ein von Hand verbogener Wert sperrt die Staffel nicht - es gelten die Vorgaben.
         logger.warning("[checkin_rules] Check-in-Regeln von %s ungültig, Vorgaben gelten", tournament.get("id"))
-        return dict(DEFAULTS)
+        rules = dict(DEFAULTS)
+    return {**rules, "min_present": league_participants.solo_minimum(tournament, rules["min_present"])}
 
 
 def new_time_unset(tournament: dict | None) -> dict:

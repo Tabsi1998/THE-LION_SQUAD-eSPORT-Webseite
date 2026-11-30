@@ -305,11 +305,24 @@ def _transfer_windows(windows) -> list[dict]:
     return sorted(out, key=lambda item: (item["start_date"], item["end_date"]))
 
 
+def default_list_minimum(team_size) -> int:
+    """Wie viele mindestens auf der Teilnehmerliste stehen (S11, #1629): 3 wie bisher, nie mehr als die Teamgröße - bei 4 gegen 4 und
+    größer also 3 (Regelwerk Nr. 46), bei 2 gegen 2 zwei, bei 1 gegen 1 einer."""
+    try:
+        size = int(team_size or 0)
+    except (TypeError, ValueError):
+        size = 0
+    return min(NEW_SEASON_MIN_SQUAD, size) if size >= 1 else NEW_SEASON_MIN_SQUAD
+
+
 def new_season_settings(fields: dict) -> dict:
-    """Vorgaben einer neuen Season: die Regeln plus der Mindestkader, der zu ihrem Modus passt."""
+    """Vorgaben einer neuen Season: die Regeln plus der Mindestkader, der zu ihrem Modus passt. Mindestzahl der Liste und Mindestkader
+    folgen der Teamgröße (S11) - was die Leitung mitschickt, gilt."""
     settings = {**SEASON_DEFAULTS, **SEASON_RULE_DEFAULTS, **fields}
+    if fields.get("lineup_min_players") is None:
+        settings["lineup_min_players"] = default_list_minimum(settings["team_size"])
     if settings.get("min_squad_size") is None:
-        settings["min_squad_size"] = (max(NEW_SEASON_MIN_SQUAD, int(settings["lineup_min_players"]))
+        settings["min_squad_size"] = (max(default_list_minimum(settings["team_size"]), int(settings["lineup_min_players"]))
                                       if settings["lineup_mode"] == SERIES else int(settings["team_size"]))
     return settings
 
@@ -457,7 +470,7 @@ def staffel_fields(league: dict, season: dict, division: dict) -> dict:
     if settings.get("lineup_mode"):
         fields["lineup_mode"] = settings["lineup_mode"]
         if settings["lineup_mode"] == SERIES:
-            fields["lineup_min_players"] = int(settings.get("lineup_min_players") or SEASON_RULE_DEFAULTS["lineup_min_players"])
+            fields["lineup_min_players"] = int(settings.get("lineup_min_players") or default_list_minimum(settings["team_size"]))
     # Antwortfrist (#2106, F3): nur, wenn Season oder Liga N sie wirklich tragen - eine ältere Season ohne den Wert
     # überschreibt die Frist ihrer Staffeln nicht mit der Vorgabe.
     if settings.get(RESPONSE_HOURS) is not None:
