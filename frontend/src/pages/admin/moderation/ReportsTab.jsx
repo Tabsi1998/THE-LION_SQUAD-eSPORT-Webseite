@@ -48,7 +48,7 @@ export function decisionHint(report, decision, hours = 24) {
   if (decision === "reopen" && report.status === "justified") return "Der Treffer aus dieser Meldung wird zurückgenommen. Eine schon laufende Maßnahme hebst du danach unter „Personen“ auf.";
   if (decision === "reopen") return "Die Meldung wird wieder geprüft, an der Person ändert sich nichts.";
   if (decision === "warn") return `Zählt als Treffer gegen ${target}. Die Stufen bestimmen die Folge – beim ersten Treffer ein Hinweis, später eine Chat-Sperre. ${target} bekommt eine Nachricht.`;
-  if (decision === "chat") return `Zählt als Treffer gegen ${target}, und ${target} kann ${durationText(hours)} lang in keinem Chat schreiben. ${target} bekommt eine Nachricht mit dem Grund. Läuft schon eine Sperre bis zur Entscheidung, bleibt sie.`;
+  if (decision === "chat") return `Zählt als Treffer gegen ${target}, und ${target} kann ${durationText(hours)} lang in keinem Chat schreiben. ${target} bekommt eine Nachricht mit dem Grund. Läuft schon eine längere Chat-Sperre oder eine Sperre bis zur Entscheidung, bleibt sie.`;
   if (decision === "dismiss") return `Die Meldung wird ohne Folgen für ${target} geschlossen.`;
   return "Die Meldung bleibt offen, an der Person ändert sich nichts.";
 }
@@ -71,6 +71,8 @@ function savedText(decision, data) {
   if (decision === "chat") {
     if (data?.chat_hours) return `Chat gesperrt für ${durationText(data.chat_hours)}.`;
     if (data?.sanction?.action === "suspension") return "Die Stufen verlangen jetzt eine Sperre bis zur Entscheidung – die gilt.";
+    // Nie abgeschwächt (Review #1403): eine längere Chat-Sperre oder die Sperre bis zur Entscheidung bleibt.
+    if (data?.kept?.chat_blocked_until) return `Als Treffer gezählt. Die längere Chat-Sperre bis ${formatWhen(data.kept.chat_blocked_until)} bleibt.`;
     return "Als Treffer gezählt. Es läuft schon eine Sperre bis zur Entscheidung – sie bleibt.";
   }
   if (data?.strike) return data.sanction ? `Als Treffer gezählt: ${data.sanction.label || "eine neue Stufe gilt"}.` : "Als Treffer gezählt.";
@@ -173,7 +175,10 @@ function ReportRow({ report, selected, onSelect }) {
       {report.message_excerpt && (
         <span className="mt-1.5 block tls-type-small text-white/65 break-words" data-testid={`report-message-${report.id}`}>„{report.message_excerpt}“</span>
       )}
-      {!report.message_excerpt && report.message_deleted && <span className="mt-1.5 block tls-type-small italic text-quiet">Nachricht gelöscht</span>}
+      {!report.message_excerpt && report.quoted_text && (
+        <span className="mt-1.5 block tls-type-small text-white/55 break-words" data-testid={`report-quote-row-${report.id}`}>„{report.quoted_text}“ <span className="italic text-quiet">· {QUOTE_NOTE}</span></span>
+      )}
+      {!report.message_excerpt && !report.quoted_text && report.message_deleted && <span className="mt-1.5 block tls-type-small italic text-quiet">Nachricht gelöscht</span>}
     </button>
   );
 }
@@ -243,7 +248,7 @@ function ReportDetail({ report, onSaved, onOpenPerson, isSuperAdmin }) {
             )}
           </Fact>
           <Fact label="Gemeldet von"><span className="text-white/85 tls-wrap" data-testid={`report-reporter-${report.id}`}>{reporter}</span></Fact>
-          <Fact label="Wo"><span className="text-white/85 tls-wrap" data-testid={`report-place-${report.id}`}>{placeText(report.place)}</span></Fact>
+          <Fact label="Wo"><span className="text-white/85 tls-wrap" data-testid={`report-place-${report.id}`}>{placeText(context.data?.place || report.place)}</span></Fact>
           <Fact label="Wann"><span className="text-white/85">{formatWhen(report.created_at) || "–"}</span></Fact>
         </dl>
       </header>
@@ -319,9 +324,13 @@ function Fact({ label, children }) {
   );
 }
 
+/** Der Wortlaut aus der Meldung, wenn die Nachricht nicht (mehr) im Chat zu finden oder nicht bestätigt ist (#1403):
+ *  ein Zitat der meldenden Person - nie eine Zeile der gemeldeten. */
+export const QUOTE_NOTE = "laut Meldung, nicht mehr im Chat";
+
 function ChatContext({ report, context }) {
   const kind = report.place?.kind;
-  if (kind === "profile" || (!kind && !report.message_id)) {
+  if (kind === "profile" || !kind) {
     return <p className="mx-4 mt-4 tls-type-small text-quiet" data-testid={`report-context-${report.id}`}>Ohne Nachricht – gemeldet über das Profil.</p>;
   }
   return (
@@ -353,6 +362,14 @@ function ChatContext({ report, context }) {
           ))}
         </ol>
       )}
+      {context.data && context.data.lines.length === 0 && (context.data.quoted_text ? (
+        <figure className="mt-2 rounded-sm border border-dashed border-white/15 px-3 py-2" data-testid={`report-quote-${report.id}`}>
+          <blockquote className="tls-type-body text-white/75 whitespace-pre-wrap break-words">„{context.data.quoted_text}“</blockquote>
+          <figcaption className="mt-1 tls-type-small italic text-quiet">{QUOTE_NOTE[0].toUpperCase() + QUOTE_NOTE.slice(1)} – nicht als Nachricht von {personName(report.target_user)} bestätigt.</figcaption>
+        </figure>
+      ) : (
+        <p className="mt-2 tls-type-small italic text-quiet" data-testid={`report-missing-${report.id}`}>Die gemeldete Nachricht ist nicht mehr im Chat.</p>
+      ))}
     </section>
   );
 }

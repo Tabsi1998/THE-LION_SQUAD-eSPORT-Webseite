@@ -254,6 +254,33 @@ test("Gelöschtes Konto: kein Name, kein Weg zur Akte, nur Verwerfen", async () 
   expect(screen.getByTestId("report-step-dismiss-r1")).toBeInTheDocument();
 });
 
+// Review #1403: ein nicht bestätigter Wortlaut aus der Meldung ist ein Zitat der meldenden Person - nie eine Zeile der
+// gemeldeten; eine längere Chat-Sperre bleibt und die Meldung sagt das.
+test("Zitat ohne bestätigte Nachricht: als „laut Meldung, nicht mehr im Chat“, nie als Zeile der gemeldeten Person", async () => {
+  const quoted = { ...REPORT, message_excerpt: null, quoted_text: "Ich hasse alle X", place: { kind: "chat", label: "Chat", name: null } };
+  mockApi({ reports: [quoted], context: { report_id: "r1", place: quoted.place, lines: [], quoted_text: "Ich hasse alle X", message_missing: false, history: CONTEXT.history } });
+  render(<MemoryRouter><AdminModerationPage /></MemoryRouter>);
+  expect(await screen.findByTestId("report-quote-row-r1")).toHaveTextContent("„Ich hasse alle X“ · laut Meldung, nicht mehr im Chat");
+  expect(screen.queryByTestId("report-message-r1")).toBeNull();
+  await openReport();
+  const quote = await screen.findByTestId("report-quote-r1");
+  expect(quote).toHaveTextContent("Ich hasse alle X");
+  expect(quote).toHaveTextContent("Laut Meldung, nicht mehr im Chat – nicht als Nachricht von Paula bestätigt.");
+  expect(screen.queryByTestId("report-line-r1-0")).toBeNull();
+});
+
+test("Chat-Sperre neben einer längeren: die längere bleibt, und die Meldung sagt es", async () => {
+  mockApi({ reports: [REPORT] });
+  apiMock.patch.mockResolvedValue({ data: { ok: true, strike: "k1", sanction: null, chat_hours: null, kept: { action: "warning", label: "Verwarnung mit Chat-Sperre", chat_blocked_until: "2026-10-20T10:00:00Z" } } });
+  render(<MemoryRouter><AdminModerationPage /></MemoryRouter>);
+  await openReport();
+  fireEvent.click(screen.getByTestId("report-step-chat-r1"));
+  expect(screen.getByTestId("report-hint-r1")).toHaveTextContent("Läuft schon eine längere Chat-Sperre oder eine Sperre bis zur Entscheidung, bleibt sie.");
+  fireEvent.change(screen.getByTestId("report-reason-r1"), { target: { value: "Spam" } });
+  fireEvent.click(screen.getByTestId("report-save-r1"));
+  await waitFor(() => expect(toastMock.success).toHaveBeenCalledWith(expect.stringMatching(/^Als Treffer gezählt\. Die längere Chat-Sperre bis .+ bleibt\.$/)));
+});
+
 test("Der Name führt zur Akte unter „Personen“", async () => {
   mockApi({ reports: [REPORT] });
   render(<MemoryRouter><AdminModerationPage /></MemoryRouter>);
