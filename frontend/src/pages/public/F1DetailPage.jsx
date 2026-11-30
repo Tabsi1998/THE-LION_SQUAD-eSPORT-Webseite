@@ -33,6 +33,7 @@ import { MOTION } from "@/lib/motion";
 import { useLapBoardMotion } from "@/hooks/useLapBoardMotion";
 import { PlatformSummary } from "@/components/tls/Crossplay";
 import { platformLine, platformsOf } from "@/lib/platforms";
+import { pageTitleClass } from "@/lib/longTitle";
 
 const PUBLIC_RESULT_STATUSES = new Set(["completed", "results_published", "archived"]);
 // Nach „Ergebnisse veröffentlicht“ (#1584) ändert nur die Turnierleitung Zeiten - mit Begründung.
@@ -128,9 +129,10 @@ export default function F1DetailPage() {
             {challenge.is_championship && <span className="tls-type-label text-honor border border-honor/40 px-2 py-1 rounded-sm">Meisterschaft</span>}
           </div>
           <div className="flex items-start justify-between gap-3">
-            <h1 data-testid="f1-challenge-title" className="tls-type-title leading-tight min-w-0 break-words">{challenge.title}</h1>
-            {/* Teilen (#1154): oben rechts neben dem Titel. */}
-            <ShareButton kind="fastlap" id={challenge.slug || challenge.id} title={challenge.title} detail="Fast Lap" start={challenge.start_date} end={challenge.end_date} className="shrink-0 mt-1" />
+            {/* Umbruch nur an Wortgrenzen, ein langer Titel eine Stufe kleiner - nie mitten im Wort (#1314). */}
+            <h1 data-testid="f1-challenge-title" className={`tls-type-title leading-tight ${pageTitleClass(challenge.title)}`}>{challenge.title}</h1>
+            {/* Teilen (#1154): oben rechts neben dem Titel, am Handy nur das Symbol. */}
+            <ShareButton kind="fastlap" id={challenge.slug || challenge.id} title={challenge.title} detail="Fast Lap" start={challenge.start_date} end={challenge.end_date} compact className="shrink-0 mt-1" />
           </div>
           {challenge.description && <div className="mt-3 prose-cms" dangerouslySetInnerHTML={{ __html: renderMarkdownLite(stripHeadingEmoji(challenge.description)) }} />}
           {challenge.event && (
@@ -220,13 +222,14 @@ export default function F1DetailPage() {
                       activeTrack === tr.id ? "border-[#29B6E8] bg-[#29B6E8]/10" : "border-white/10 hover:border-[#29B6E8]/40"
                     }`}
                   >
+                    {/* Das Streckenbild behält seine Breite, wenn ein langer Name umbricht (#1314). */}
                     {tr.image_url ? (
-                      <img src={resolveMediaUrl(tr.image_url)} alt="" className="w-20 h-12 object-contain rounded-sm bg-black/40 border border-white/5" />
+                      <img src={resolveMediaUrl(tr.image_url)} alt="" className="w-20 h-12 shrink-0 object-contain rounded-sm bg-black/40 border border-white/5" />
                     ) : (
-                      <div className="w-20 h-12 rounded-sm bg-[#0A0A0A] border border-white/5" />
+                      <div className="w-20 h-12 shrink-0 rounded-sm bg-[#0A0A0A] border border-white/5" />
                     )}
                     <div className="min-w-0">
-                      <div className="font-bold truncate">{tr.name}</div>
+                      <div className="font-bold tls-wrap">{tr.name}</div>
                       <div className="tls-type-label text-white/50">{tr.country}</div>
                     </div>
                   </button>
@@ -249,13 +252,13 @@ export default function F1DetailPage() {
               )}
               <div className="border border-white/10 rounded-sm bg-[#121212] overflow-hidden relative">
                 <div className="p-4 border-b border-white/10 flex items-center justify-between gap-3">
-                  <h3 className="tls-type-card min-w-0 truncate">{board?.track?.name || "—"}</h3>
+                  <h3 className="tls-type-card tls-wrap">{board?.track?.name || "—"}</h3>
                   <span className="shrink-0 tls-type-label text-white/50"><span className="tls-type-num">{board?.entries?.length || 0}</span> Fahrer</span>
                 </div>
                 {marks.best && (
                   <div key={marks.bestKey} className="tls-best-flash" role="status" data-testid="f1-best-flash">
                     <span className="tls-best-flash__kicker">Neue Bestzeit!</span>
-                    <span className="min-w-0 truncate font-bold">{marks.best.entry.display_name}</span>
+                    <span className="min-w-0 tls-wrap tls-wrap--name font-bold">{marks.best.entry.display_name}</span>
                     <span className="tls-type-num text-honor">{showLapTime(marks.best.entry.time_str)}</span>
                     {marks.best.gapMs !== null && <span className="tls-type-num text-white/70">{deltaText(marks.best.gapMs)}</span>}
                   </div>
@@ -287,9 +290,10 @@ export default function F1DetailPage() {
                       <tr key={key} data-flip-key={key} data-testid={`f1-row-${e.rank}`} data-mine={own ? "true" : undefined} className={`tls-lap-row ${e.rank <= 3 ? `tls-lap-row--p${e.rank} bg-[#29B6E8]/5` : ""} ${record ? "tls-lap-row--record" : fresh ? "tls-lap-row--fresh" : ""}${own ? " tls-you tls-you--inset" : ""}`}>
                         <td className={`px-4 py-3 tls-type-num ${e.rank === 1 ? "text-honor" : e.rank === 2 ? "text-white/80" : e.rank === 3 ? "text-[#CD7F32]" : "text-[#29B6E8]"}`}><span data-rank-digit className="inline-block">{e.rank}</span></td>
                         <td className="px-3 sm:px-4 py-3">
-                          {/* Lange Namen (break-ui): die Zelle kürzt selbst, sonst schöbe ein Name die Zeit aus dem Bild. */}
+                          {/* Lange Namen (break-ui, #1314): die Zelle bleibt schmal und der Name bricht um, statt die Zeit
+                              aus dem Bild zu schieben oder mit „…“ zu enden. */}
                           <span className="flex items-center gap-2 min-w-0 max-w-[9.5rem] sm:max-w-[18rem]">
-                            <span className="truncate" title={e.display_name}>{e.display_name}</span>
+                            <span className="tls-wrap tls-wrap--name">{e.display_name}</span>
                             {own && <span className="tls-you-tag" data-testid={`f1-you-${e.rank}`}>Du</span>}
                             {e.is_guest && <span className="shrink-0 tls-type-label text-quiet border border-white/20 rounded-sm px-1" title="Gast ohne Konto - nicht in Jahreswertung, Erfolgen und Gewinnen">Gast</span>}
                           </span>
@@ -672,7 +676,7 @@ function InlineFastLapTimeEntry({ challenge, trackId, currentUser, onSaved }) {
           {times.slice(0, 8).map((time) => (
             <div key={time.id} className={`border rounded-sm px-3 py-2 flex items-center justify-between gap-3 ${time.is_invalid ? "border-warn/35 bg-warn/5" : "border-white/10 bg-[#0A0A0A]/70"}`}>
               <div className="min-w-0">
-                <div className="font-bold tls-type-small truncate">{time.user?.display_name || time.user?.username || "Unbekannt"}</div>
+                <div className="font-bold tls-type-small tls-wrap tls-wrap--name">{time.user?.display_name || time.user?.username || "Unbekannt"}</div>
                 <div className="mt-0.5 flex flex-wrap items-center gap-2 tls-type-label text-quiet">
                   <span>#{time.attempt_number || "-"}</span>
                   {(time.score_scope || "official") === "club_reference" && <span className="text-honor">Referenz</span>}
@@ -719,7 +723,7 @@ function ClubReferenceTimes({ entries }) {
               <span className="tls-type-small tls-type-num text-honor">#{entry.rank}</span>
               <span className="tls-type-num text-white">{showLapTime(entry.time_str)}</span>
             </div>
-            <div className="mt-1 tls-type-small font-bold truncate">{entry.display_name}</div>
+            <div className="mt-1 tls-type-small font-bold tls-wrap tls-wrap--name">{entry.display_name}</div>
             <div className="tls-type-label text-quiet">{entry.attempts} Versuche</div>
           </div>
         ))}
