@@ -114,30 +114,41 @@ async def note_app_day(user_id: str | None) -> bool:
         return False
 
 
-async def _note_once(user_id: str | None, name: str, reason: str, sources: set[str]) -> bool:
-    """Ein Signal, das einmal reicht: nur, wenn es noch nicht gezählt ist."""
+async def _counted(db, user_id: str, name: str) -> bool:
+    return bool(await db[SIGNALS].find_one({"user_id": user_id, "name": name, "count": {"$gt": 0}}, {"_id": 0, "name": 1}))
+
+
+async def note_member_card(user_id: str | None) -> bool:
+    """Die eigene, gültige Mitgliedskarte wurde abgerufen (App oder Website). Einmal reicht."""
     if not user_id:
         return False
     try:
         from services import achievement_counters as counters
 
-        db = get_db()
-        if await db[SIGNALS].find_one({"user_id": user_id, "name": name, "count": {"$gt": 0}}, {"_id": 0, "name": 1}):
+        if await _counted(get_db(), user_id, MEMBER_CARD_SIGNAL):
             return False
-        result = await counters.record_signal(user_id, name, 1, trusted=True)
+        result = await counters.record_signal(user_id, MEMBER_CARD_SIGNAL, 1, trusted=True)
         if result.get("accepted"):
-            await _queue(user_id, reason, sources)
+            await _queue(user_id, "member_card", {"club"})
         return bool(result.get("accepted"))
-    except Exception:  # noqa: BLE001 - Karte und Kalender gehen auch ohne Erfolg
-        logger.warning("[achievements] %s not noted for %s", name, log_safe(user_id), exc_info=True)
+    except Exception:  # noqa: BLE001 - die Karte geht auch ohne Erfolg
+        logger.warning("[achievements] member card not noted for %s", log_safe(user_id), exc_info=True)
         return False
 
 
-async def note_member_card(user_id: str | None) -> bool:
-    """Die eigene, gültige Mitgliedskarte wurde abgerufen (App oder Website)."""
-    return await _note_once(user_id, MEMBER_CARD_SIGNAL, "member_card", {"club"})
-
-
 async def note_calendar_subscribed(user_id: str | None) -> bool:
-    """Ein Kalender hat den persönlichen Abo-Link zum ersten Mal abgerufen."""
-    return await _note_once(user_id, CALENDAR_SIGNAL, "calendar_feed", {"signal"})
+    """Ein Kalender hat den persönlichen Abo-Link zum ersten Mal abgerufen. Einmal reicht."""
+    if not user_id:
+        return False
+    try:
+        from services import achievement_counters as counters
+
+        if await _counted(get_db(), user_id, CALENDAR_SIGNAL):
+            return False
+        result = await counters.record_signal(user_id, CALENDAR_SIGNAL, 1, trusted=True)
+        if result.get("accepted"):
+            await _queue(user_id, "calendar_feed", {"signal"})
+        return bool(result.get("accepted"))
+    except Exception:  # noqa: BLE001 - der Kalender geht auch ohne Erfolg
+        logger.warning("[achievements] calendar not noted for %s", log_safe(user_id), exc_info=True)
+        return False
