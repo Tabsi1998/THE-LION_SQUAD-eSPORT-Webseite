@@ -5,6 +5,7 @@ import { forgetWebPush } from "@/lib/webPush";
 import { clearMomentMarks } from "@/lib/momentMarks";
 import { gemeinsamKonto } from "@/lib/gemeinsamLaden";
 import { forgetAllAccess } from "@/lib/eventAccess";
+import { safeNextPath } from "@/lib/returnPath";
 import { createContext, useContext, useEffect, useState, useCallback } from "react";
 import { api, formatApiError } from "@/lib/api";
 import { normalizeApiPath } from "@/lib/apiInvalidation";
@@ -167,7 +168,8 @@ export function AuthProvider({ children }) {
   const clearDevice = (to) => {
     setMfaTicket("");
     // Im selben Durchgang wie das leere Konto - die offene geschützte Seite sieht beides zugleich.
-    setSignOutTo(to);
+    // Nur Pfade auf dieser Website - nie eine fremde Adresse, auch wenn `to` einmal aus einer URL käme.
+    setSignOutTo(safeNextPath(to, "/"));
     setUser(null);
     gemeinsamKonto(null);
     // Die letzten Suchen (#1145) und die gespeicherte Mitgliedskarte (#1256) gehen mit dem Konto.
