@@ -43,6 +43,7 @@ DEFAULT_LEVELS = [
 DEFAULT_TTL_MONTHS = 12
 STANDING_URL = "/my/penalties"
 MODERATION_ROLES = ("moderator", "tournament_admin", "club_admin", "superadmin")
+GONE_ACCOUNT = "Gelöschtes Konto"
 
 
 # ---------------------------------------------------------------- Zeit und Einstellungen
@@ -434,7 +435,11 @@ async def people_overview(db) -> list[dict]:
             row["open_appeal"] = True
     if not people:
         return []
-    found = await db.users.find({"id": {"$in": list(people)}}, {"_id": 0, "id": 1, "username": 1, "display_name": 1, "avatar_url": 1, "role": 1, "areas": 1}).to_list(len(people))
+    found = await db.users.find({"id": {"$in": list(people)}}, {"_id": 0, "id": 1, "username": 1, "display_name": 1, "avatar_url": 1, "role": 1, "areas": 1, "anonymized_at": 1}).to_list(len(people))
+    for user in found:
+        if user.pop("anonymized_at", None):
+            # Gelöschte Konten heißen überall in der Moderation gleich (#1403) - nicht „Gelöschter User“.
+            user["display_name"] = GONE_ACCOUNT
     from services.permissions import ban_protected_ids
 
     # Welche Konten nur der Superadmin verwarnt (#1350) - Rolle und Bereiche selbst gehen nicht hinaus.
@@ -442,7 +447,7 @@ async def people_overview(db) -> list[dict]:
     users = {u["id"]: {key: value for key, value in u.items() if key not in ("role", "areas")} for u in found}
     rows = []
     for user_id, row in people.items():
-        user = users.get(user_id) or {"id": user_id, "username": "?", "display_name": "(gelöscht)"}
+        user = users.get(user_id) or {"id": user_id, "username": "?", "display_name": GONE_ACCOUNT}
         rows.append({**row, "sanctions": row.get("sanctions", 0), "active": row.get("active"), "open_appeal": bool(row.get("open_appeal")), "user": user,
                      "protected": user_id in protected})
     rows.sort(key=lambda r: r["last_event_at"], reverse=True)
