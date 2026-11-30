@@ -126,7 +126,8 @@ export function pulsingIncidentId(incidents = []) {
 export function mapStateNotes(league) {
   return (league?.map_state || []).flatMap((row) => {
     if (row.state === "in_clarification") return [{ position: row.position, kind: "clarification", text: `Map ${row.position} ist in Klärung` }];
-    if (row.surplus) return [{ position: row.position, kind: "surplus", text: `Map ${row.position} zählt nicht (Entscheidung der Liga-Leitung)` }];
+    // Das Wort steht im Zustands-Schild (#2610), das bricht nicht um - wer entschieden hat, steht daneben (`meta`).
+    if (row.surplus) return [{ position: row.position, kind: "surplus", text: `Map ${row.position} zählt nicht`, meta: "Entscheidung der Liga-Leitung" }];
     return [];
   });
 }

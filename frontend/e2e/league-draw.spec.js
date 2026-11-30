@@ -350,8 +350,10 @@ test.describe("Liga: Plätze über Staffeln hinweg", () => {
       await sheet.getByTestId("cross-decision-save").click();
       await expect.poll(() => sent).toEqual({ kind: "promote_best", registration_ids: ["rb"], method: "playoff", reason: "Entscheidungsspiel 3:1" });
       await expect(page.getByTestId("cross-decision-d2-promote_best")).toContainText("Entscheid: Wüstenfüchse · Füchse A – Entscheidungsspiel: Entscheidungsspiel 3:1");
-      await expect(page.getByTestId("cross-candidate-rb")).toContainText("steigt auf");
-      await expect(page.getByTestId("cross-candidate-ra")).toContainText("bleibt");
+      // Zustands-Schilder (#2610): entschieden ruhig grau.
+      await expect(page.getByTestId("cross-candidate-state-rb")).toHaveText("Steigt auf");
+      await expect(page.getByTestId("cross-candidate-state-rb")).toHaveAttribute("data-kind", "done");
+      await expect(page.getByTestId("cross-candidate-state-ra")).toHaveText("Bleibt");
       await expect(page.getByTestId("cross-tie-d2-promote_best")).toHaveCount(0);
       // Mit dem Entscheid entfällt der Sperrgrund: Die letzte Staffel lässt sich abschließen.
       await expect(page.getByTestId("close-blocker-cB-zone_cross_tie")).toHaveCount(0);

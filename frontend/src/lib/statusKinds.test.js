@@ -187,6 +187,39 @@ test("jeder Zustand aus StatusBadge, PhaseBadge, Server und Aufrufern hat eine A
   expect(missing).toEqual([]);
 });
 
+// Liga-Verwaltung (#2610): Startrechte, Spiel-IDs im Kader, Plätze über Staffeln hinweg, Vorfälle und die geltende Fassung tragen
+// Schilder statt eigener Etiketten. Probleme orange, „Läuft“ bleibt das einzige rote Schild, Cyan bleibt „du“ (Nr. 298-304).
+const LEAGUE_ADMIN_STATES = {
+  start_right_forecast: ["soon", "Prognose"], start_right_confirmed: ["joined", "Automatisch dabei", "quiet"],
+  start_right_offered: ["waiting", "Zusage offen"], start_right_accepted: ["joined", "Zugesagt", "quiet"],
+  start_right_participating: ["joined", "Spielt mit", "quiet"], start_right_declined: ["cancelled", "Abgemeldet"],
+  start_right_expired: ["cancelled", "Verfallen"], start_right_revoked: ["cancelled", "Zurückgenommen"],
+  start_right_rejected: ["cancelled", "Abgelehnt"], start_right_waitlist: ["waiting", "Warteliste"],
+  id_locked: ["joined", "Festgehalten", "quiet"], id_pending: ["waiting", "Im Profil"], id_missing: ["problem", "Fehlt"],
+  id_late: ["waiting", "Wartet auf Freigabe"], id_format: ["problem", "Format passt nicht"], id_taken: ["problem", "ID schon vergeben"],
+  id_banned: ["problem", "Gesperrt"], id_sanctioned: ["problem", "Spielsperre"], id_free: ["joined", "Keine Pflicht-ID", "quiet"],
+  zone_up: ["done", "Steigt auf"], zone_down: ["done", "Steigt ab"], zone_tie: ["problem", "Gleichstand"], zone_stays: ["done", "Bleibt"],
+  incident_proposed: ["waiting", "Wartet auf Antwort"], incident_agreed: ["joined", "Einig", "quiet"], incident_in_review: ["problem", "In Klärung"],
+  incident_decided: ["done", "Entschieden"], incident_withdrawn: ["cancelled", "Zurückgezogen"], incident_closed: ["done", "Geschlossen"],
+  map_clarification: ["problem", "In Klärung"], map_surplus: ["done", "Zählt nicht"],
+  version_active: ["joined", "Gilt", "quiet"], version_replaced: ["done", "Ersetzt"], decision_void: ["done", "Gilt nicht mehr"],
+  close_closed: ["done", "Abgeschlossen"], close_ready: ["soon", "Bereit zum Abschluss"], close_blocked: ["problem", "Offen"],
+  postseason_waiting: ["waiting", "Wartet"], postseason_ready: ["soon", "Bereit zum Anlegen"], postseason_created: ["soon", "Angelegt"],
+  postseason_closed: ["done", "Abgeschlossen"], postseason_none: ["done", "Keine Playoffs"],
+  sanction_provisional: ["waiting", "Vorläufig"], sanction_active: ["problem", "Gilt"], sanction_served: ["done", "Abgelaufen"],
+  sanction_revoked: ["cancelled", "Widerrufen"],
+};
+
+test("Liga-Verwaltung (#2610): jeder Zustand der eigenen Etiketten hat Art und Wort - nie rot, nie Cyan", () => {
+  for (const [state, entry] of Object.entries(LEAGUE_ADMIN_STATES)) {
+    expect(STATUS_STATES[state], state).toEqual(entry);
+    expect(entry[0], `${state}: rot ist nur „Läuft“`).not.toBe("live");
+    expect(statusKind(state).known, state).toBe(true);
+    // Cyan heißt „du“: eine Verwaltungszeile ist nie „du“ - „joined“ hier immer in der ruhigen Spielart.
+    if (entry[0] === "joined") expect(statusKind(state).variant, state).toBe("quiet");
+  }
+});
+
 test("kein Wort ist ein Rohwert oder GROSS geschrieben", () => {
   for (const [state, [kind, word]] of [...Object.entries(STATUS_STATES), ...Object.entries(OWN_STATUS_STATES)]) {
     expect(STATUS_KIND_ORDER, state).toContain(kind);

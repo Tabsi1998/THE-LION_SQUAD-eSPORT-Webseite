@@ -8,10 +8,12 @@
 // Bewegung: Karten erscheinen gestaffelt, der Balken der Antwortzeit läuft ohne Sprünge, höchstens ein Abzeichen „In Klärung“ atmet
 // leise, eine Einigung setzt ihren Haken. Mit „Bewegung reduzieren“ atmet und gleitet nichts.
 import { useEffect, useRef, useState } from "react";
-import { AlertTriangle, Check, ChevronDown, Gavel, Hourglass, RotateCcw, Scale, ShieldAlert, Undo2, X } from "lucide-react";
+import { AlertTriangle, Check, ChevronDown, Gavel, RotateCcw, Scale, ShieldAlert, Undo2, X } from "lucide-react";
 import { toast } from "sonner";
 import { api } from "@/lib/api";
 import { HelpLink } from "@/components/tls/HelpLink";
+import { StatusChip } from "@/components/tls/StatusChip";
+import { STATUS_STATES } from "@/lib/statusKinds";
 import { StaggerIn } from "@/components/tls/motion";
 import { ProofList } from "@/components/tls/results/ProofList";
 import { motionAllowed } from "@/lib/motion";
@@ -39,11 +41,11 @@ export function MapStateNotes({ league }) {
   const pulsing = league?.incident_info ? null : notes.find((note) => note.kind === "clarification")?.position;
   return (
     <ul className="mt-4 flex flex-wrap gap-2" data-testid="map-state-notes" aria-label="Stand der Maps">
+      {/* Zustands-Schilder (#2610): in Klärung orange, „zählt nicht“ ruhig - der Satz mit der Map ist das Wort des Schilds. */}
       {notes.map((note) => (
-        <li key={`${note.kind}-${note.position}`} data-testid={`map-state-${note.position}`} data-kind={note.kind}
-          className={`inline-flex items-center gap-1.5 rounded-sm border px-2.5 py-1 tls-type-small font-bold ${note.kind === "clarification" ? `${note.position === pulsing ? "tls-incident-pulse " : ""}border-warn/55 bg-warn/10 text-white` : "border-white/15 bg-white/[0.04] text-white/75"}`}>
-          {note.kind === "clarification" ? <Scale className="h-3.5 w-3.5 text-warn" aria-hidden="true" /> : null}
-          {note.text}
+        <li key={`${note.kind}-${note.position}`} className="contents">
+          <StatusChip status={`map_${note.kind}`} label={note.text} testId={`map-state-${note.position}`} meta={note.meta || null}
+            className={note.kind === "clarification" && note.position === pulsing ? "tls-incident-pulse" : ""} />
         </li>
       ))}
     </ul>
@@ -94,16 +96,14 @@ function AnswerCountdown({ incident, offset, onDone }) {
   );
 }
 
-/** Der Stand der Karte. `pulse`: Dieses eine Abzeichen „In Klärung“ atmet - bei mehreren Vorfällen in Klärung nur das erste. */
+/** Der Stand der Karte als Zustands-Schild (#2610, lib/statusKinds.js „incident_…“): in Klärung orange, Einigung mit Haken. `pulse`:
+ *  Dieses eine Schild „In Klärung“ atmet - bei mehreren Vorfällen in Klärung nur das erste (#2023, über dem Schild, nicht im Schild). */
 function StateBadge({ incident, pulse = false }) {
   const state = incident.state;
-  const Icon = { proposed: Hourglass, in_review: Scale, agreed: Check, decided: Gavel, withdrawn: Undo2, closed: X }[state] || Hourglass;
+  const known = Object.hasOwn(STATUS_STATES, `incident_${state}`);
   return (
-    <span data-testid={`incident-state-${incident.id}`} data-state={state} data-pulse={pulse ? "true" : undefined}
-      className={`inline-flex shrink-0 items-center gap-1.5 rounded-sm border px-2 py-1 tls-type-label ${state === "in_review" ? `${pulse ? "tls-incident-pulse " : ""}border-warn/55 bg-warn/10 text-white` : state === "agreed" ? "border-ok/50 bg-ok/10 text-ok" : "border-white/15 bg-white/[0.04] text-white/75"}`}>
-      <Icon className={`h-3.5 w-3.5 ${state === "agreed" ? "tls-checkin-tick" : ""}`} aria-hidden="true" />
-      {STATE_LABELS[state] || state}
-    </span>
+    <StatusChip status={`incident_${state}`} label={known ? undefined : STATE_LABELS[state]} testId={`incident-state-${incident.id}`}
+      className={`shrink-0${state === "in_review" && pulse ? " tls-incident-pulse" : ""}`} iconClassName={state === "agreed" ? "tls-checkin-tick" : ""} />
   );
 }
 

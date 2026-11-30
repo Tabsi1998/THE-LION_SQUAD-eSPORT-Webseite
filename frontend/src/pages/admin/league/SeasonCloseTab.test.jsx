@@ -56,6 +56,8 @@ test("die Checkliste nennt jeden Sperrgrund mit Link und hält den Knopf zu", as
   ] })]));
   expect(await screen.findByTestId("season-close-summary")).toHaveTextContent("0 von 1 Staffel abgeschlossen");
   expect(screen.getByTestId("close-state-t1")).toHaveTextContent("2 offen");
+  // Zustands-Schild (#2610): Offenes orange.
+  expect(screen.getByTestId("close-state-t1")).toHaveAttribute("data-kind", "problem");
   const open = screen.getByTestId("close-blocker-t1-open_matches");
   expect(open).toHaveTextContent("Offene Spiele (2)");
   expect(within(open).getByRole("link", { name: "Spieltag 3: Probe 3 – Probe 4" })).toHaveAttribute("href", "/matches/m1");
@@ -68,6 +70,7 @@ test("ohne Sperrgrund: abschließen mit Bestätigung, der Meister steht im Fenst
   renderTab(data([staffel()]));
   expect(await screen.findByTestId("close-ready-t1")).toHaveTextContent("Alle Spiele sind entschieden");
   expect(screen.getByTestId("close-state-t1")).toHaveTextContent("Bereit zum Abschluss");
+  expect(screen.getByTestId("close-state-t1")).toHaveAttribute("data-kind", "soon");
   fireEvent.click(screen.getByTestId("close-button-t1"));
   expect(apiMock.post).not.toHaveBeenCalled();
   const sheet = screen.getByTestId("close-sheet");
@@ -245,9 +248,9 @@ test("Kandidaten über Staffeln hinweg: Schnitt je Spiel, wer aufsteigt, und das
   const section = await screen.findByTestId("cross-division-d2");
   expect(section).toHaveTextContent("Liga 2 · Plätze über Staffeln hinweg");
   expect(screen.getByTestId("cross-status-d2")).toHaveTextContent("Stand von jetzt. Fest steht es erst, wenn alle Staffeln dieser Liga abgeschlossen sind");
-  expect(screen.getByTestId("cross-candidate-ra")).toHaveTextContent("Probe RotStaffel A, Platz 2 · 2,00 Punkte je Spiel · +0,67 Maps je Spielsteigt auf");
+  expect(screen.getByTestId("cross-candidate-ra")).toHaveTextContent("Probe RotStaffel A, Platz 2 · 2,00 Punkte je Spiel · +0,67 Maps je SpielSteigt auf");
   expect(screen.getByTestId("cross-candidate-rb")).toHaveTextContent("1,50 Punkte je Spiel · 0,00 Maps je Spiel");
-  expect(screen.getByTestId("cross-candidate-rb")).not.toHaveTextContent("steigt auf");
+  expect(screen.getByTestId("cross-candidate-rb")).not.toHaveTextContent("Steigt auf");
   expect(screen.queryByTestId("cross-tie-d2-promote_best")).toBeNull();
 });
 
@@ -318,8 +321,21 @@ const decidedSide = (extra = {}) => side({ decision: DECISION,
 
 test("nach dem Entscheid: der Gewählte steigt auf, der Unterlegene bleibt", async () => {
   renderTab(data([staffel()], cross([decidedSide()])), { canResults: true });
-  expect(await screen.findByTestId("cross-candidate-rb")).toHaveTextContent("steigt auf");
-  expect(screen.getByTestId("cross-candidate-ra")).toHaveTextContent("bleibt");
+  expect(await screen.findByTestId("cross-candidate-rb")).toHaveTextContent("Steigt auf");
+  expect(screen.getByTestId("cross-candidate-ra")).toHaveTextContent("Bleibt");
+});
+
+test("Kandidaten tragen Zustands-Schilder (#2610): entschieden grau, Gleichstand orange - keine eigenen Etiketten", async () => {
+  const { unmount } = renderTab(data([staffel()], cross([decidedSide()])), { canResults: true });
+  const chosen = (await screen.findByTestId("cross-candidate-rb")).querySelector(".tls-status-chip");
+  expect(chosen).toHaveAttribute("data-kind", "done");
+  expect(chosen).toHaveTextContent("Steigt auf");
+  expect(screen.getByTestId("cross-candidate-ra").querySelector(".tls-status-chip")).toHaveAttribute("data-kind", "done");
+  unmount();
+  renderTab(data([staffel()], cross([tiedSide()])), { canResults: true });
+  const tied = (await screen.findByTestId("cross-candidate-ra")).querySelector(".tls-status-chip");
+  expect(tied).toHaveAttribute("data-kind", "problem");
+  expect(tied).toHaveTextContent("Gleichstand");
 });
 
 test("beim eigenen Team gibt es kein „Zurücknehmen“, sondern den Hinweis auf eine andere Person", async () => {

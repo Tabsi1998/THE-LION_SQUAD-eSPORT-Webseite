@@ -11,6 +11,7 @@ import { AdminSheet } from "@/components/tls/AdminSheet";
 import { AdminTabBar } from "@/components/tls/AdminTabBar";
 import { FormSection } from "@/components/tls/AdminForm";
 import { SelectField, TextAreaField, TextField } from "@/components/tls/FormFields";
+import { StatusChip } from "@/components/tls/StatusChip";
 import { ConflictReasonField, OwnTeamNote, overrideMissing, overridePayload } from "@/components/tls/league/ConflictOverride";
 import { LeagueEmblem } from "@/components/tls/league/public/LeagueLook";
 import { useApiInvalidation } from "@/hooks/useApiInvalidation";
@@ -436,13 +437,14 @@ function DecideSheet({ block, tie, data, superadmin, onClose, onDone }) {
 function LevelCard({ block, data, onSheet, onUndecide }) {
   const [kind, setKind] = useState("teams");
   const testId = `overall-level-${block.level}`;
-  const state = block.closed ? { label: "Abgeschlossen", tone: "border-[#29B6E8]/50 text-[#29B6E8]" }
-    : block.blockers.length ? { label: "Noch offen", tone: "border-warn/50 text-warn" } : { label: "Bereit", tone: "border-ok/50 text-ok" };
+  // Zustands-Schild (#2610) wie beim Abschluss einer Staffel: abgeschlossen ruhig, Offenes orange.
+  const state = block.closed ? { status: "close_closed", label: "Abgeschlossen" }
+    : block.blockers.length ? { status: "close_blocked", label: "Noch offen" } : { status: "close_ready", label: "Bereit" };
   return (
     <section className="rounded-sm border border-white/10 bg-[#0A0A0A] p-3 sm:p-4" aria-label={block.label} data-testid={testId}>
       <div className="flex flex-wrap items-center justify-between gap-2">
         <h3 className="tls-type-card text-white">{block.label}</h3>
-        <span className={`rounded-sm border px-2 py-1 tls-type-label ${state.tone}`} data-testid={`${testId}-state`}>{state.label}</span>
+        <StatusChip status={state.status} label={state.label} testId={`${testId}-state`} />
       </div>
       {block.closed ? (
         <p className="mt-3 flex items-start gap-2 tls-type-small text-white/75"><Lock className="mt-0.5 h-4 w-4 shrink-0 text-[#29B6E8]" aria-hidden="true" />
@@ -531,7 +533,7 @@ function LevelCard({ block, data, onSheet, onUndecide }) {
           <ul className="space-y-1.5 tls-type-small text-white/70" data-testid={`${testId}-history`}>
             {block.history.map((entry) => (
               <li key={entry.id} className="flex flex-wrap gap-x-3 gap-y-1">
-                <span className={`rounded-sm border px-1.5 py-0.5 tls-type-label ${entry.active ? "border-[#29B6E8]/50 text-[#29B6E8]" : "border-white/15 text-white/50"}`}>{entry.active ? "Gilt" : "Ersetzt"}</span>
+                <StatusChip status={entry.active ? "version_active" : "version_replaced"} />
                 <span className="text-white">Fassung {entry.version} · {finalMoment(entry.closed_at)} · {entry.closed_by_name}</span>
                 {entry.leader ? <span>Platz 1: {entry.leader}</span> : null}
                 {entry.reopened_at ? <span className="min-w-0 break-words">wieder geöffnet von {entry.reopened_by_name}: „{entry.reopen_reason}“</span> : null}

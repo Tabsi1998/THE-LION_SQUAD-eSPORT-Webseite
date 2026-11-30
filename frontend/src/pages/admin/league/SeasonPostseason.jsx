@@ -8,6 +8,7 @@ import { CheckCircle2, CircleAlert, GitBranch, Plus, Settings2, Shuffle, Trash2 
 import { toast } from "sonner";
 import { AdminSheet } from "@/components/tls/AdminSheet";
 import { CheckField, SelectField, TextAreaField, TextField } from "@/components/tls/FormFields";
+import { StatusChip } from "@/components/tls/StatusChip";
 import { ConflictReasonField, overrideMissing, overridePayload } from "@/components/tls/league/ConflictOverride";
 import { useApiInvalidation } from "@/hooks/useApiInvalidation";
 import { api, formatApiError } from "@/lib/api";
@@ -17,21 +18,19 @@ import {
 } from "@/lib/leaguePostseason";
 
 const BUTTON = "tls-btn inline-flex min-h-11 items-center gap-1.5 rounded-sm px-4 py-2 tls-type-label disabled:opacity-50";
-const CHIP = {
-  closed: "border-[#29B6E8]/50 text-[#29B6E8]",
-  running: "border-[#29B6E8]/50 text-[#29B6E8]",
-  ready: "border-ok/50 text-ok",
-  blocked: "border-warn/50 text-warn",
-};
 const HEAD = "tls-type-label text-white/50";
 
 function errorOf(failure, fallback) {
   return formatApiError(failure.response?.data?.detail) || fallback;
 }
 
+const POSTSEASON_KNOWN = new Set(["waiting", "ready", "created", "closed"]);
+
+/** Der Stand als Zustands-Schild (#2610, lib/statusKinds.js „postseason_…“) - Wort aus lib/leaguePostseason.js. */
 function Chip({ part, testId }) {
   const state = partState(part);
-  return <span className={`shrink-0 rounded-sm border px-2 py-1 tls-type-label ${CHIP[state.key]}`} data-testid={testId}>{state.label}</span>;
+  const status = `postseason_${POSTSEASON_KNOWN.has(part?.state) ? part.state : "waiting"}`;
+  return <StatusChip status={status} label={state.label} className="shrink-0" testId={testId} />;
 }
 
 /** Was dem Anlegen noch entgegensteht - jeder Grund in einem Satz. */
@@ -120,7 +119,7 @@ function Playoffs({ row, data, onSheet }) {
       <div className="flex flex-wrap items-center justify-between gap-2">
         <h4 className={HEAD}>Playoffs</h4>
         {few
-          ? <span className="shrink-0 rounded-sm border border-white/20 px-2 py-1 tls-type-label text-white/70" data-testid={`postseason-playoffs-state-${id}`}>Keine Playoffs</span>
+          ? <StatusChip status="postseason_none" className="shrink-0" testId={`postseason-playoffs-state-${id}`} />
           : <Chip part={part} testId={`postseason-playoffs-state-${id}`} />}
       </div>
       <p className="tls-type-small text-white/60" data-testid={`postseason-playoffs-line-${id}`}>{playoffLine(row.settings)}</p>

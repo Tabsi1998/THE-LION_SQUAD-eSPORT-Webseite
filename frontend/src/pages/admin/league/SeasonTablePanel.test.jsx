@@ -37,6 +37,8 @@ test("zeigt nur gestartete Staffeln mit Gleichstand und legt die Reihenfolge mit
   expect(tie).toHaveTextContent("Platz 1: Nordlicht, Sturmfalke");
   expect(screen.getByTestId("season-ties-t1")).toHaveTextContent("Punkte → Direkter Vergleich → Map-Differenz → Mehr gewonnene Maps → Entscheid der Leitung");
   expect(screen.getByTestId("season-decision-d0")).toHaveTextContent("Gilt nicht mehr");
+  // Zustands-Schild statt eigenem Etikett (#2610): nicht mehr geltend ruhig grau, nie Cyan.
+  expect(screen.getByTestId("season-decision-d0").querySelector(".tls-status-chip")).toHaveAttribute("data-kind", "done");
 
   fireEvent.click(screen.getByTestId("season-tie-decide-1"));
   const sheet = await screen.findByTestId("table-decision-sheet");

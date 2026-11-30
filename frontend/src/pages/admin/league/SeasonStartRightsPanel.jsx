@@ -11,22 +11,18 @@ import { CheckField, SelectField, TextAreaField, TextField } from "@/components/
 import { ConflictReasonField, OwnTeamNote, overrideMissing, overridePayload } from "@/components/tls/league/ConflictOverride";
 import { useApiInvalidation } from "@/hooks/useApiInvalidation";
 import { api, formatApiError } from "@/lib/api";
-import { STATE_CLASS } from "@/lib/leagueApplications";
-import { MODE_OPTIONS, SUCCESSOR_OPTIONS, countsLine, openRightsQuestion, placeLine, settingsForm, settingsPayload, stateLabel, stateTone, untilText, whyText } from "@/lib/leagueStartRights";
+import { StatusChip } from "@/components/tls/StatusChip";
+import { MODE_OPTIONS, SUCCESSOR_OPTIONS, countsLine, openRightsQuestion, placeLine, settingsForm, settingsPayload, untilText, whyText } from "@/lib/leagueStartRights";
 import { MOVEMENT_TEXT, teamFrom } from "@/lib/leagueSuccessor";
 
 const BUTTON = "inline-flex min-h-[44px] items-center rounded-sm px-3 py-2 tls-type-label disabled:opacity-50";
 const REASON_MIN = 5;
 const MOVE_ICON = { up: ArrowUp, down: ArrowDown, stay: Minus };
 const MOVE_CLASS = { up: "text-ok", down: "text-warn", stay: "text-white/45" };
-const TONE_CLASS = { ...STATE_CLASS, muted: STATE_CLASS.quiet };
 
+/** Der Stand als Zustands-Schild (#2610): Art und Wort aus lib/statusKinds.js („start_right_…“), nie ein eigenes Etikett. */
 function StateBadge({ state }) {
-  return (
-    <span data-state={state} className={`inline-flex shrink-0 rounded-sm border px-2 py-0.5 tls-type-label ${TONE_CLASS[stateTone(state)]}`}>
-      {stateLabel(state)}
-    </span>
-  );
+  return <StatusChip status={`start_right_${state}`} className="shrink-0" />;
 }
 
 /** Zusage für das Team eintragen: mit Grund - über das eigene Team entscheidet eine andere Person. */

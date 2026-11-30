@@ -1,11 +1,13 @@
 import { useCallback, useEffect, useState } from "react";
-import { AlertTriangle, Check, History, IdCard, Users } from "lucide-react";
+import { AlertTriangle, History, IdCard, Users } from "lucide-react";
 import { toast } from "sonner";
 import { api, formatApiError } from "@/lib/api";
 import { FormSection } from "@/components/tls/AdminForm";
 import { TextField } from "@/components/tls/FormFields";
 import { useApiInvalidation } from "@/hooks/useApiInvalidation";
 import { ID_STATE_LABELS } from "@/lib/leagueIds";
+import { STATUS_STATES } from "@/lib/statusKinds";
+import { StatusChip } from "@/components/tls/StatusChip";
 import { ELIGIBILITY_LABELS, TRANSFER_LABELS, ageLabel, hasSeasonRules, rulesLines } from "@/lib/leagueEligibility";
 import { formatWhen } from "@/lib/datetime";
 import { SquadKaderSheet } from "./SquadKaderSheet";
@@ -13,16 +15,6 @@ import { SquadKaderSheet } from "./SquadKaderSheet";
 // Kader und Spiel-IDs einer Season (docs/LIGA.md, #2108): je Co-Team die Spieler mit der ID, die in der Season gilt.
 // Ändert jemand die ID im Profil, gilt weiter die festgehaltene, bis die Liga-Leitung die neue freigibt (mit Grund,
 // steht im Protokoll). Dazu der Stichtag für neue Spieler - danach braucht jeder Neue eine Freigabe.
-
-const STATE_CLASS = {
-  locked: "border-ok/40 text-ok",
-  pending: "border-[#29B6E8]/40 text-[#29B6E8]",
-  missing: "border-warn/50 text-warn",
-  late: "border-warn/50 text-warn",
-  banned: "border-warn/50 text-warn",
-  sanctioned: "border-warn/50 text-warn",
-  free: "border-white/15 text-white/55",
-};
 
 function when(value) {
   try {
@@ -231,10 +223,9 @@ function PlayerRow({ player, open, busy, onOpen, onClose, onApprove, waiving, on
     <li className="min-w-0 px-3 py-2" data-testid={`roster-player-${player.id}`} data-state={player.state}>
       <div className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1">
         <span className="min-w-0 truncate font-semibold text-white">{player.name}</span>
-        <span className={`inline-flex items-center gap-1 rounded-sm border px-1.5 py-0.5 tls-type-label ${STATE_CLASS[player.state] || STATE_CLASS.free}`}>
-          {player.ok ? <Check className="h-3 w-3" aria-hidden="true" /> : <AlertTriangle className="h-3 w-3" aria-hidden="true" />}
-          {ID_STATE_LABELS[player.state] || player.state}
-        </span>
+        {/* Zustands-Schild (#2610): Art und Wort aus lib/statusKinds.js („id_…“); ein unbekannter Stand zeigt nie den Rohwert. */}
+        <StatusChip status={`id_${player.state}`} label={STATUS_STATES[`id_${player.state}`] ? undefined : ID_STATE_LABELS[player.state]} />
+        {player.state === "pending" ? <span className="tls-type-small text-white/50">wird beim ersten Aufstellen festgehalten</span> : null}
         {player.text ? <span className="min-w-0 select-all font-mono tls-type-small text-white [overflow-wrap:anywhere]">{player.text}</span> : null}
         {canApprove(player) && !open ? (
           <button type="button" onClick={onOpen} className="tls-btn tls-btn--secondary ml-auto min-h-[36px] rounded-sm px-3 py-1 tls-type-label" data-testid={`roster-approve-${player.id}`}>

@@ -1915,15 +1915,16 @@ jede Zuständigkeit der Liga.
 **Plätze über Staffeln hinweg:** Vergibt eine Liga mit mehreren Staffeln zusätzliche Auf- oder Abstiegsplätze über alle Staffeln
 (2.3), steht unter den Staffeln ein eigener Kasten je Liga. Er zeigt die Kandidaten – je Staffel das Team auf dem ersten Platz
 nach Aufsteigern und Relegation bzw. auf dem letzten davor unten – mit **Punkten je Spiel** und **Map-Differenz je Spiel**. Danach wird verglichen, in dieser
-Reihenfolge; so zählen auch verschieden große Staffeln gleich. Am Team steht „steigt auf“ bzw. „steigt ab“. Solange noch eine
+Reihenfolge; so zählen auch verschieden große Staffeln gleich. Am Team steht das graue Schild **Steigt auf** bzw. **Steigt ab**,
+bei einem Gleichstand das orange Schild **Gleichstand**. Solange noch eine
 Staffel der Liga offen ist, ist das der **Stand von jetzt**: Keine Tabelle zeigt die Zone, bevor alle Staffeln abgeschlossen sind.
 Danach steht sie in der Tabelle, am TV, im PDF, in der App und in der Season-Historie.
 
 Stehen Teams an der Grenze nach beidem gleich, meldet der Kasten **Gleichstand**, und die letzte Staffel der Liga lässt sich nicht
 abschließen. **Gleichstand entscheiden** (Recht „Ergebnisse korrigieren“): die Teams anhaken, die den Platz bekommen, die Art
 wählen – **Entscheidungsspiel** oder **Entscheid der Leitung**, ein Los gibt es beim Auf- und Abstieg nicht – und den Grund
-eintragen. Über das eigene Team entscheidet eine andere Person. Nach dem Entscheid steht am gewählten Team „steigt auf“ bzw.
-„steigt ab“, am unterlegenen „bleibt“. **Zurücknehmen** geht mit Grund; dann ist der Gleichstand wieder offen. Auch das macht beim
+eintragen. Über das eigene Team entscheidet eine andere Person. Nach dem Entscheid steht am gewählten Team **Steigt auf** bzw.
+**Steigt ab**, am unterlegenen **Bleibt**. **Zurücknehmen** geht mit Grund; dann ist der Gleichstand wieder offen. Auch das macht beim
 eigenen Team eine andere Person – der Knopf fehlt dann. Ein Entscheid gilt für genau diesen Gleichstand: dieselben Teams mit
 denselben Punkten und derselben Map-Differenz je Spiel. Ändert sich nach einem Wiederöffnen eines davon, gilt er nicht mehr, und
 du entscheidest neu. Du darfst schon entscheiden, bevor die letzte Staffel abgeschlossen ist.

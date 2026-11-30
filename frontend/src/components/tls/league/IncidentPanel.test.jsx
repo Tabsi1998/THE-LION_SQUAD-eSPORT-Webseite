@@ -260,6 +260,22 @@ test("am Chip der Map atmet „in Klärung“ nur, wenn die Seite keine Vorfall-
   expect(screen.getByTestId("map-state-1")).not.toHaveClass("tls-incident-pulse");
 });
 
+test("Stand der Karte und Chip der Map sind Zustands-Schilder (#2610): in Klärung orange, zählt nicht grau", async () => {
+  const map_state = [{ position: 1, state: "in_clarification" }, { position: 3, surplus: true }];
+  const { unmount } = render(<MapStateNotes league={{ map_state }} />);
+  expect(screen.getByTestId("map-state-1")).toHaveClass("tls-status-chip");
+  expect(screen.getByTestId("map-state-1")).toHaveAttribute("data-kind", "problem");
+  expect(screen.getByTestId("map-state-3")).toHaveAttribute("data-kind", "done");
+  expect(screen.getByTestId("map-state-3")).toHaveTextContent("Map 3 zählt nicht");
+  expect(screen.getByTestId("map-state-notes")).toHaveTextContent("Entscheidung der Liga-Leitung");
+  unmount();
+  await show({ ...LEAGUE, incidents: [incident({ state: "in_review", review_cause: "rejected" }), incident({ id: "v2", position: 1, state: "agreed" })], incident_info: INFO });
+  expect(screen.getByTestId("incident-state-v1")).toHaveClass("tls-status-chip");
+  expect(screen.getByTestId("incident-state-v1")).toHaveAttribute("data-kind", "problem");
+  expect(screen.getByTestId("incident-state-v2")).toHaveAttribute("data-kind", "joined");
+  expect(screen.getByTestId("incident-state-v2")).toHaveTextContent("Einig");
+});
+
 test("die Liga-Leitung schließt einen offenen Vorfall ohne Entscheidung - mit Begründung", async () => {
   const row = incident({ state: "proposed", can_close: true });
   await show({ ...LEAGUE, own_registration_id: null, incidents: [row], incident_info: { ...INFO, as_lead: true, can_decide: true } });
@@ -302,6 +318,7 @@ test("ohne Block gibt es keine Fläche; öffentlich steht nur der Stand je Map",
   expect(screen.queryByTestId("incident-panel")).toBeNull();
   render(<MapStateNotes league={{ map_state: [{ position: 1, state: "played" }, { position: 2, state: "in_clarification" }, { position: 3, state: "open", surplus: true }] }} />);
   expect(screen.getByTestId("map-state-2")).toHaveTextContent("Map 2 ist in Klärung");
-  expect(screen.getByTestId("map-state-3")).toHaveTextContent("Map 3 zählt nicht (Entscheidung der Liga-Leitung)");
+  expect(screen.getByTestId("map-state-3")).toHaveTextContent("Map 3 zählt nicht");
+  expect(screen.getByTestId("map-state-notes")).toHaveTextContent("Map 3 zählt nicht, Entscheidung der Liga-Leitung");
   expect(screen.queryByTestId("map-state-1")).toBeNull();
 });
