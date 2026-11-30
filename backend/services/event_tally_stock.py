@@ -72,6 +72,8 @@ STATE_LABELS = {PENDING: "wartet", SENDING: "wird gebucht", DONE: "gebucht", FAI
 DIRECTION_LABELS = {OUT: "Abbuchen −1", BACK: "Zurückbuchen +1"}
 # Diese Antworten sind endgültig - nochmal senden ändert nichts, bis jemand in Dolibarr etwas ändert.
 DEFINITE_KINDS = {"bad_request", "unauthorized", "forbidden", "not_found", "conflict", "module_off"}
+# Dolibarr ist gar nicht erreichbar (kein Fehlertext von Dolibarr selbst): der Lauf hört nach der ersten Zeile auf.
+NETWORK_KINDS = {"timeout", "unavailable", "refused", "dns", "tls"}
 # Dolibarrs Fehler für chargen-/seriennummernpflichtige Produkte - als Schlüssel oder übersetzt (en/de/fr).
 LOT_REQUIRED = re.compile(r"requiringbatch|lot/serial|lot/série|chargen|seriennummer")
 
@@ -97,6 +99,15 @@ ISSUES = ("read_forbidden", "write_forbidden")
 
 class SoldOut(Exception):
     """Das Getränk ist am Terminal und am Handy ausverkauft."""
+
+
+class _NetworkStop(Exception):
+    """Dolibarr ist nicht erreichbar - ``push`` hört nach der ersten solchen Zeile auf."""
+
+    def __init__(self, kind: str, outcome: str):
+        super().__init__(kind)
+        self.kind = kind
+        self.outcome = outcome
 
 
 def _iso(moment) -> str:
@@ -478,18 +489,23 @@ async def _process(db, client, move: dict) -> str:
             if not definite:
                 text = f"{text.split(' – ')[0]} – {tries} Versuche ohne Erfolg. Bitte „Erneut senden“."
             await finish({"state": FAILED, "error_kind": exc.kind, "error_text": text, "next_try_at": None})
-            return "failed"
-        pause = BACKOFF_SECONDS[min(max(tries - 1, 0), len(BACKOFF_SECONDS) - 1)]
-        await finish({"state": PENDING, "error_kind": exc.kind, "error_text": text,
-                      "next_try_at": _iso(now_utc() + timedelta(seconds=pause))})
-        return "waiting"
+            outcome = "failed"
+        else:
+            pause = BACKOFF_SECONDS[min(max(tries - 1, 0), len(BACKOFF_SECONDS) - 1)]
+            await finish({"state": PENDING, "error_kind": exc.kind, "error_text": text,
+                          "next_try_at": _iso(now_utc() + timedelta(seconds=pause))})
+            outcome = "waiting"
+        if exc.kind in NETWORK_KINDS and exc.server_detail is None:
+            # Dolibarr ist gar nicht erreichbar - der Lauf hört auf (``push``), die übrigen Zeilen bleiben unberührt.
+            raise _NetworkStop(exc.kind, outcome) from exc
+        return outcome
 
 
 async def push(db, *, event_id: str | None = None, limit: int = BATCH) -> dict:
     """Der Job: offene Buchungen nach Dolibarr bringen - je Zeile genau einmal. Ohne Schreibzugriff bleibt alles liegen."""
     from services.dolibarr_client import DolibarrClient, DolibarrError, load_settings, write_capable
 
-    counts = {"done": 0, "waiting": 0, "failed": 0, "cancelled": 0}
+    counts = {"done": 0, "waiting": 0, "failed": 0, "cancelled": 0, "stopped": None}
     settings = await load_settings(db)
     if not write_capable(settings):
         return counts
@@ -524,7 +540,14 @@ async def push(db, *, event_id: str | None = None, limit: int = BATCH) -> dict:
             continue
         claimed = {**before, **fields, "attempts": int(before.get("attempts") or 0) + 1,
                    "round_tries": int(before.get("round_tries") or 0) + 1}
-        counts[await _process(db, client, claimed)] += 1
+        try:
+            counts[await _process(db, client, claimed)] += 1
+        except _NetworkStop as stop:
+            # Notbremse wie ``_stop_for`` bei den Teilnahmen: nach dem ersten Netzfehler nicht weiter gegen die Wand.
+            counts[stop.outcome] += 1
+            counts["stopped"] = stop.kind
+            logger.info("Strichliste: Lagerbuchungen angehalten, Dolibarr nicht erreichbar (%s)", log_safe(stop.kind))
+            break
     return counts
 
 
@@ -549,7 +572,8 @@ async def resend(db, event: dict, me: dict) -> dict:
 
 async def job(db, *, is_open=None) -> dict:
     """Der Zeitjob: Buchungen schicken, dann den Lagerstand offener Strichlisten nachlesen, wenn er alt ist. ``is_open(event,
-    jetzt)``: nur Events im Zeitfenster (``event_tally.stock_job`` gibt es mit - kein Import nach oben)."""
+    jetzt)``: nur Events im Zeitfenster (``event_tally.stock_job`` gibt es mit - kein Import nach oben). Hält die Notbremse
+    das Buchen an (``stopped``), wird trotzdem nachgelesen - das Lesen hat seine eigene Zeitgrenze."""
     counts = await push(db)
     docs = await db.event_tallies.find({"enabled": True, "closed_at": None, "stock_warehouse_id": {"$gt": 0}},
                                        {"_id": 0, "event_id": 1}).to_list(50)

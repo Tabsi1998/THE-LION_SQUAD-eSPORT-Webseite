@@ -327,6 +327,63 @@ async def test_while_dolibarr_is_down_the_mark_counts_and_is_booked_later(flow, 
     assert view["stock"]["pending"] == 0 and view["drinks"][0]["stock"]["available"] == 9
 
 
+def posts_fail_with(fake, error):
+    """Nur das Buchen scheitert am Netz - Lesen geht."""
+    original = fake._stock_core
+    posts = []
+
+    def patched(request, path, params, body):
+        if path == "/stockmovements" and request.method == "POST":
+            posts.append(body)
+            raise error(request)
+        return original(request, path, params, body)
+
+    fake._stock_core = patched
+    return posts
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("error", [
+    lambda request: httpx.ConnectTimeout("weg", request=request),
+    lambda request: httpx.ConnectError("Connection refused", request=request),
+    lambda request: httpx.ReadTimeout("langsam", request=request),
+], ids=["timeout", "refused", "read_timeout"])
+async def test_the_first_network_error_ends_the_run(flow, fake, clock, error):
+    """Review: Nach dem ersten Netzfehler hört der Lauf auf (wie bei den Teilnahmen) - nicht 200 Zeilen lang in dieselbe
+    Wand. Die übrigen Zeilen bleiben unberührt und kommen im nächsten Lauf dran."""
+    _leitung, event, people, bier, term = await ready(flow, fake)
+    for who in ("paula", "max", "lena"):
+        await terminal_mark(flow, event, term["token"], people[who], bier)
+    posts = posts_fail_with(fake, error)
+    counts = await push(flow)
+    assert len(posts) == 1 and counts["waiting"] == 1 and counts["stopped"]
+    assert sorted(row["attempts"] for row in await moves(flow)) == [0, 0, 1]
+
+
+@pytest.mark.asyncio
+async def test_a_refusal_from_dolibarr_does_not_end_the_run(flow, fake, clock):
+    """Eine Ablehnung (503 mit Dolibarr-Text, z. B. zu wenig Bestand) gilt nur für diese Zeile - die nächste kommt dran."""
+    leitung, event, people, bier, term = await ready(flow, fake, qty=0)
+    flow.act_as(leitung)
+    for who in ("paula", "max"):
+        await flow.post(f"/api/admin/events/{event['id']}/tally/guests/user:{people[who]['id']}/marks", json={"drink_id": bier["id"]})
+    counts = await push(flow)
+    assert counts["failed"] == 2 and not counts["stopped"]
+
+
+@pytest.mark.asyncio
+async def test_after_a_network_stop_the_job_still_reads_the_stock(flow, fake, clock):
+    """Die Notbremse beendet nur das Buchen - das Nachlesen des Lagerstands im selben Job läuft trotzdem."""
+    leitung, event, people, bier, term = await ready(flow, fake)
+    await terminal_mark(flow, event, term["token"], people["paula"], bier)
+    posts_fail_with(fake, lambda request: httpx.ConnectTimeout("weg", request=request))
+    fake.stock[(31, BAR)] = 40
+    clock.moment += timedelta(minutes=2)
+    result = await event_tally.stock_job(flow.db)
+    assert result["stopped"] and result["read"] == 1
+    assert (await admin(flow, leitung, event))["drinks"][0]["stock"]["qty"] == 40
+
+
 @pytest.mark.asyncio
 async def test_revoking_a_mark_that_was_never_booked_books_nothing(flow, fake):
     _leitung, event, people, bier, term = await ready(flow, fake)
