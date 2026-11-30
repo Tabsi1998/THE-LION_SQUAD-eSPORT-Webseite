@@ -516,6 +516,8 @@ function CaseFacts({ item }) {
   if (d.paid_cents != null && item.kind !== "changed_after_invoice") bits.push(`bezahlt ${formatCents(d.paid_cents)}`);
   if (d.invoiced_cents != null && d.new_total_cents != null) bits.push(`Beleg ${formatCents(d.invoiced_cents)} → jetzt ${formatCents(d.new_total_cents)}`);
   if (d.remote_cents != null) bits.push(`in Dolibarr ${formatCents(d.remote_cents)}`);
+  // Wieder angemeldet (#2250): was in Dolibarr schon gutgeschrieben ist - der Fall hält den zuletzt gelesenen Betrag, ohne Gutschrift keine Angabe.
+  if (d.credited_cents > 0) bits.push(`gutgeschrieben ${formatCents(d.credited_cents)}`);
   if (d.over_cents != null) bits.push(`zu viel ${formatCents(d.over_cents)}`);
   if (d.reason) bits.push(d.reason);
   // Gutschrift-Entwurf bei Abmeldung (#843): was die Website angelegt oder gefunden hat - oder warum nicht.

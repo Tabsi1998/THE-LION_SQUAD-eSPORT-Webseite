@@ -40,6 +40,8 @@ from pymongo.errors import DuplicateKeyError
 from database import get_db
 from models import new_id, now_utc
 from services.billing_amounts import credited_cents, invoice_fields, own_registration, paid_cents, refunded_cents, waived_cents
+# Der Prüffall der Rückkehr (#2250), „Wieder angemeldet, Beleg gilt weiter“ - die Art steht im Blatt-Modul ``billing_cases``.
+from services.billing_cases import REBOOKED_CASE
 
 logger = logging.getLogger("tls.billing")
 
@@ -175,14 +177,19 @@ async def cancel_orders_for(db, *, kind: str, registration_id: str, reason: str)
         }, "$push": {"booking_events": {"state": "cancelled", "at": now, "reason": reason}}})
         await billing_cases.open_case(db, order, "cancelled_after_invoice", {"reason": reason, "invoice_ref": order.get("invoice_ref") or "", "paid_cents": paid_cents(order),
                                                                             "invoice_status": order.get("invoice_status")})
+        # Wieder storniert (#2250): „Wieder angemeldet, Beleg gilt weiter“ stimmt nicht mehr, es gilt der Storno-Fall.
+        await billing_cases.auto_resolve(db, order["id"], REBOOKED_CASE, f"Wieder storniert ({reason}) – es gilt „Storniert, Beleg existiert“.")
         count += 1
     return count
 
 
-async def note_change_after_invoice(db, order: dict | None, *, reason: str, new_total_cents: int) -> dict | None:
+async def note_change_after_invoice(db, order: dict | None, *, reason: str, new_total_cents: int, kind: str = "changed_after_invoice") -> dict | None:
     """Begleitpersonen, Roster oder Positionen ändern sich, obwohl der Beleg schon existiert: der
     eingefrorene Preis bleibt, die Finanzverwaltung bekommt einen Prüffall mit alt und neu. Am übergebenen Auftrag (#2184) -
-    eine Anmeldung kann mehrere haben (ein alter, gutgeschriebener und der aktuelle), gesucht wird hier nichts."""
+    eine Anmeldung kann mehrere haben (ein alter, gutgeschriebener und der aktuelle), gesucht wird hier nichts.
+
+    Die Rückkehr nach Storno (``rebook_after_invoice``) öffnet so den Fall ``REBOOKED_CASE`` (#2250): Der Beleg passt dort zur Buchung,
+    zu tun ist etwas anderes. Er trägt dazu, was in Dolibarr schon gutgeschrieben ist (``credited_cents``)."""
     from services import billing_cases
 
     if not order:
@@ -192,9 +199,10 @@ async def note_change_after_invoice(db, order: dict | None, *, reason: str, new_
         return None
     now = now_utc().isoformat()
     await db.billing_orders.update_one({"id": order["id"]}, {"$set": {"booking_changed_at": now, "booking_change": reason, "updated_at": now}})
-    return await billing_cases.open_case(db, order, "changed_after_invoice", {
-        "reason": reason, "invoiced_cents": int(order.get("total_cents") or 0), "new_total_cents": int(new_total_cents), "invoice_ref": order.get("invoice_ref") or "",
-    })
+    detail = {"reason": reason, "invoiced_cents": int(order.get("total_cents") or 0), "new_total_cents": int(new_total_cents), "invoice_ref": order.get("invoice_ref") or ""}
+    if kind == REBOOKED_CASE:
+        detail["credited_cents"] = credited_cents(order)
+    return await billing_cases.open_case(db, order, kind, detail)
 
 
 async def invoiced_order(db, *, kind: str, registration_id: str, payer: dict | None = None) -> dict | None:
@@ -247,7 +255,8 @@ async def rebook_after_invoice(db, order: dict, *, reason: str, new_total_cents:
     """Die stornierte Buchung ist zurück (#2184): Am Auftrag gilt sie wieder als gebucht - ohne das bliebe der Auftrag
     „storniert“, ein vorgemerkter Gutschrift-Entwurf entstünde trotzdem, eine Zahlung würde zur „Zahlung auf stornierte
     Buchung“, und ein gelöschter Entwurf beendete den Auftrag. Ein schon angelegter Gutschrift-Entwurf bleibt (die
-    Finanzverwaltung entscheidet), der Fall „Storniert, Beleg existiert“ ebenso. Dazu der Prüffall mit alt und neu.
+    Finanzverwaltung entscheidet), der Fall „Storniert, Beleg existiert“ ebenso - bis der Abgleich den Beleg unverändert liest
+    (#2250). Dazu der Prüffall „Wieder angemeldet, Beleg gilt weiter“ mit alt und neu.
 
     Vergleichen und Setzen in einem Zug: Gilt der Beleg inzwischen nicht mehr (der Abgleich hat dazwischen eine volle
     Gutschrift, ein Aufgeben oder einen gelöschten Entwurf gelesen), gibt es ``False`` - der Aufrufer friert dann einen neuen
@@ -261,8 +270,9 @@ async def rebook_after_invoice(db, order: dict, *, reason: str, new_total_cents:
         await db.billing_orders.update_one({"id": order["id"], "booking_events": {"$exists": False}}, {"$set": {"booking_events": [
             {"state": "cancelled", "at": legacy["booking_cancelled_at"], "reason": legacy.get("cancel_reason") or ""}]}})
     # Der Verlauf behält den Storno (``booking_cancelled_at``, ``booking_events``) und bekommt die Rückkehr dazu.
+    # ``resync_due_at`` (#2250): Der nächste Abgleich liest den Beleg gleich, auch einen bezahlten - der Prüffall der Rückkehr wartet darauf.
     restored = await db.billing_orders.update_one({"id": order["id"], "status": "invoiced", "booking_state": "cancelled", **INVOICE_STILL_VALID}, {
-        "$set": {"updated_at": now}, "$unset": {"booking_state": "", "paid_cents_at_cancel": ""},
+        "$set": {"updated_at": now, "resync_due_at": now}, "$unset": {"booking_state": "", "paid_cents_at_cancel": ""},
         "$push": {"booking_events": {"state": "restored", "at": now, "reason": reason}}})
     if restored.modified_count != 1:
         already = await db.billing_orders.find_one({"id": order["id"], "status": "invoiced", "booking_state": {"$ne": "cancelled"}, **INVOICE_STILL_VALID},
@@ -284,7 +294,7 @@ async def rebook_after_invoice(db, order: dict, *, reason: str, new_total_cents:
         from services.dolibarr_billing import credit_after_return_case
 
         await credit_after_return_case(db, order, credit.get("credit_note_ref") or "", now)
-    await note_change_after_invoice(db, order, reason=reason, new_total_cents=new_total_cents)
+    await note_change_after_invoice(db, order, reason=reason, new_total_cents=new_total_cents, kind=REBOOKED_CASE)
     return True
 
 

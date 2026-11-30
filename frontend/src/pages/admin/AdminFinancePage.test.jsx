@@ -129,6 +129,23 @@ test("bezahlt mit Abzug (#2226): kein offener Betrag, sondern erlassen - mit Gru
   expect(within(detail).getByTestId("finance-close-o5")).toHaveTextContent("Begleitperson kam nicht");
 });
 
+test("Wieder angemeldet (#2250): der Prüffall nennt Grund und den in Dolibarr gutgeschriebenen Betrag, ohne Gutschrift keinen", async () => {
+  const rebooked = { id: "c5", order_id: "o2", kind: "rebooked_after_invoice", status: "open", label: "Wieder angemeldet, Beleg gilt weiter",
+    todo: "In Dolibarr nichts gutschreiben und nichts erstatten …", source: { name: "Weihnachtsfeier" }, person: "Max", total: "40,00 €",
+    detail: { invoice_ref: "FA2609-0002", reason: "Nach der Rückkehr in Dolibarr gutgeschrieben", credited_cents: 2000 } };
+  const fresh = { ...rebooked, id: "c6", detail: { invoice_ref: "FA2609-0002", reason: "Nach Storno selbst neu angemeldet", invoiced_cents: 4000, new_total_cents: 4000, credited_cents: 0 } };
+  apiMock.get.mockImplementation(async (url) => {
+    if (url === "/admin/finance/overview") return { data: { ...OVERVIEW, cases: [rebooked, fresh], cases_open: 2 } };
+    throw new Error(url);
+  });
+  render(<MemoryRouter><AdminFinancePage /></MemoryRouter>);
+  const facts = await screen.findByTestId("finance-case-facts-c5");
+  expect(facts).toHaveTextContent(/gutgeschrieben 20,00\s€/);
+  expect(facts).toHaveTextContent("Nach der Rückkehr in Dolibarr gutgeschrieben");
+  expect(screen.getByTestId("finance-case-c5")).toHaveTextContent("Wieder angemeldet, Beleg gilt weiter");
+  expect(screen.getByTestId("finance-case-facts-c6")).not.toHaveTextContent(/gutgeschrieben \d/);
+});
+
 test("gelöschter Entwurf (#2226): neu abrechnen oder „Keine neue Rechnung“, statt einer internen Kennung ein Satz", async () => {
   const removed = { id: "o7", kind: "event", source_id: "ev-interne-kennung", user_id: "u7", status: "held", total_cents: 2000, currency: "EUR", total: "20,00 €", created_at: "2026-09-22T10:00:00+00:00",
     source: { name: "Angebot nicht mehr vorhanden", slug: null, kind: "event" }, person: "Tom", note: "Entwurf (PROV7) wurde in Dolibarr gelöscht.", removed_invoices: [{ invoice_ref: "(PROV7)", at: "2026-09-23T10:00:00+00:00" }] };

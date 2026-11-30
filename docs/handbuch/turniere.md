@@ -340,7 +340,10 @@ verbindlichen Teilnahme: Warteliste kostet nichts. Meldet sich jemand nach dem A
 Warteliste) oder bestätigt die Turnierleitung eine abgelehnte oder „nicht erschienene“ Anmeldung wieder (auch beim Check-in),
 und es gibt schon eine Rechnung (auch als
 Entwurf, auch bezahlt), bleibt diese Rechnung: kein zweiter Rechnungsauftrag, die Anmeldung zeigt wieder diese Rechnung,
-und die Finanzübersicht bekommt den Prüffall **Buchung nach dem Beleg geändert** mit altem und neuem Betrag. Die Nachricht
+und die Finanzübersicht bekommt den Prüffall **Wieder angemeldet, Beleg gilt weiter** mit altem und neuem Betrag – auch wenn
+die Teamleitung eine Ablehnung wegnimmt, neu anmeldet und die Turnierleitung wieder bestätigt. Er sagt der Finanzverwaltung:
+nichts gutschreiben, nichts erstatten, einen Gutschrift-Entwurf löschen. Gilt die Rechnung in Dolibarr unverändert weiter,
+schließt er sich von selbst. Die Nachricht
 (Glocke, Mail, Discord) nennt dann keinen Betrag, sondern sagt, dass es schon eine Rechnung gibt und der Verein sie prüft.
 Das gilt für dieselbe Person mit demselben Team; meldet ein anderes Mitglied das Team neu an (auch nach einer
 weggenommenen Ablehnung), bekommt es eine eigene Rechnung. Trägt die Turnierleitung einen **Ersatz** ein, gilt die
