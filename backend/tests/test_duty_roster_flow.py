@@ -1,0 +1,440 @@
+"""Dienstplan für Helfer (#2635, Stufe 1): Rechte, Einteilen mit Sperre und Stand, Veröffentlichen mit genau einer Nachricht je
+Person, „Mein Dienst“ nur für Eingeteilte, Hinweis beim Verschieben, Datenschutz. Namen sind erfunden.
+
+Termine relativ zu heute (das Event liegt zehn Tage voraus); die Uhrzeiten der Blöcke (12:00–16:00) liegen in Sommer- und
+Winterzeit im Event. Listen aus der Datenbank werden nie nach ihrer Reihenfolge verglichen."""
+import asyncio
+import pathlib
+import sys
+from datetime import timedelta
+
+import pytest
+import pytest_asyncio
+
+sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
+
+from flow_harness import InterleavedReads, make_flow, new_id  # noqa: E402
+from models import now_utc  # noqa: E402
+from services import duty_roster, duty_time  # noqa: E402
+
+
+@pytest_asyncio.fixture
+async def flow():
+    instance, shutdown = make_flow()
+    try:
+        yield instance
+    finally:
+        await shutdown()
+
+
+async def person(flow, name: str, *, areas=(), role: str = "player", **fields) -> dict:
+    user = await flow.add_user(role=role, name=name)
+    extra = {"areas": list(areas), **fields}
+    await flow.db.users.update_one({"id": user["id"]}, {"$set": extra})
+    user.update(extra)
+    return user
+
+
+async def make_event(flow, *, days_ahead: int = 10, visibility: str = "public", hours: int = 12, **extra) -> dict:
+    start = (now_utc() + timedelta(days=days_ahead)).replace(hour=8, minute=0, second=0, microsecond=0)
+    event = {"id": new_id(), "slug": f"fruehlingsfest-{new_id()[:6]}", "name": "Frühlingsfest", "status": "scheduled",
+             "visibility": visibility, "start_date": start.isoformat(), "end_date": (start + timedelta(hours=hours)).isoformat(), **extra}
+    await flow.db.events.insert_one(dict(event))
+    return event
+
+
+def day_of(event: dict) -> str:
+    return duty_time.event_days(event)[0]["date"]
+
+
+def base(event: dict) -> str:
+    return f"/api/admin/events/{event['id']}/duty"
+
+
+async def ok(response, status: int = 200) -> dict:
+    assert response.status_code == status, response.text
+    return response.json()
+
+
+async def add_area(flow, event: dict, version: int, name: str = "Einlass", **fields) -> dict:
+    return await ok(await flow.post(f"{base(event)}/areas", json={"version": version, "name": name, **fields}))
+
+
+async def add_shift(flow, event: dict, view: dict, user: dict, area_name: str, start: str = "12:00", end: str = "16:00", *,
+                    kind: str = "duty", status: int = 200) -> dict:
+    area = next(area for area in view["roster"]["areas"] if area["name"] == area_name)
+    response = await flow.post(f"{base(event)}/shifts", json={"version": view["roster"]["version"], "user_id": user["id"], "area_id": area["id"],
+                                                               "kind": kind, "event_day": day_of(event), "start": start, "end": end})
+    return await ok(response, status)
+
+
+async def planned(flow, event: dict, lead: dict, helpers: list[dict]) -> dict:
+    """Zwei Bereiche (Einlass mit Ansprechperson und Telefon, Bar) und je Helfer ein Dienst - abwechselnd."""
+    flow.act_as(lead)
+    view = await add_area(flow, event, 0, "Einlass", tasks=["Bänder ausgeben", "Taschen ansehen"], place="Haupteingang",
+                          contact_user_id=lead["id"], contact_phone="+43 660 1234567", color="#29B6E8")
+    view = await add_area(flow, event, view["roster"]["version"], "Bar")
+    for index, helper in enumerate(helpers):
+        view = await add_shift(flow, event, view, helper, "Einlass" if index % 2 == 0 else "Bar")
+    return view
+
+
+async def notes(flow, user: dict) -> list[dict]:
+    return await flow.db.notifications.find({"user_id": user["id"], "kind": "duty_roster"}, {"_id": 0}).to_list(50)
+
+
+# ---------------------------------------------------------------- Rechte
+
+@pytest.mark.asyncio
+async def test_einteilen_duerfen_turnierleitung_und_vereinsverwaltung_mit_zwei_faktor(flow):
+    event = await make_event(flow)
+    allowed = [await person(flow, "Leitung", areas=["tournaments"]), await person(flow, "Vorstand", areas=["club"]),
+               await flow.add_user(role="tournament_admin", name="Turnierleitung")]
+    for lead in allowed:
+        flow.act_as(lead)
+        assert (await flow.get(base(event))).status_code == 200, lead["display_name"]
+        assert (await flow.get("/api/admin/duty-rosters")).status_code == 200
+    refused = [await person(flow, "Community"), await person(flow, "Moderation", role="moderator"),
+               await person(flow, "Redaktion", areas=["content"]),
+               await person(flow, "Ohne Zwei-Faktor", areas=["tournaments"], auth_mfa_verified=False)]
+    for other in refused:
+        flow.act_as(other)
+        assert (await flow.get(base(event))).status_code == 403, other["display_name"]
+        assert (await flow.post(f"{base(event)}/areas", json={"version": 0, "name": "Einlass"})).status_code == 403
+        assert (await flow.post(f"{base(event)}/publish", json={"version": 0})).status_code == 403
+    assert await flow.db.duty_rosters.count_documents({}) == 0
+    flow.act_as(None)
+    assert (await flow.get(base(event))).status_code == 401
+
+
+@pytest.mark.asyncio
+async def test_personensuche_findet_alle_konten_aber_nur_fuer_die_leitung(flow):
+    lead = await person(flow, "Leitung", areas=["club"])
+    community = await person(flow, "Zoe Gastfreundlich")
+    flow.act_as(lead)
+    hits = await ok(await flow.get("/api/admin/people/search", params={"purpose": "duty_roster", "q": "Zoe"}))
+    assert [hit["id"] for hit in hits] == [community["id"]] and hits[0]["context"] == "Community"
+    flow.act_as(community)
+    assert (await flow.get("/api/admin/people/search", params={"purpose": "duty_roster", "q": "Zoe"})).status_code == 403
+
+
+# ---------------------------------------------------------------- Einteilen
+
+@pytest.mark.asyncio
+async def test_ueberschneidung_ist_gesperrt_pause_im_dienst_nicht_und_der_stand_schuetzt(flow):
+    lead = await person(flow, "Leitung", areas=["tournaments"])
+    helper = await person(flow, "Anna Helferin")
+    event = await make_event(flow)
+    view = await planned(flow, event, lead, [helper])
+    version = view["roster"]["version"]
+    assert view["shifts"][0]["minutes"] == 240 and view["shifts"][0]["state"] == "new"
+
+    clash = await add_shift(flow, event, view, helper, "Bar", "15:00", "17:00", status=409)
+    assert "Überschneidungen bei einer Person gehen nicht" in clash["detail"]
+    view = await ok(await flow.get(base(event)))
+    assert view["roster"]["version"] == version and len(view["shifts"]) == 1, "nichts gespeichert, kein neuer Stand"
+
+    view = await add_shift(flow, event, view, helper, "Einlass", "14:00", "14:30", kind="break")
+    assert sorted(shift["kind"] for shift in view["shifts"]) == ["break", "duty"]
+    assert view["roster"]["version"] == version + 1
+
+    stale = await flow.post(f"{base(event)}/shifts", json={"version": version, "user_id": helper["id"], "area_id": view["roster"]["areas"][1]["id"],
+                                                            "event_day": day_of(event), "start": "17:00", "end": "18:00"})
+    assert stale.status_code == 409 and "jemand anderes" in stale.json()["detail"]
+    assert await flow.db.duty_shifts.count_documents({"event_id": event["id"]}) == 2
+
+    # Nachtdienst über Mitternacht: Dauer aus UTC, Ende am nächsten Kalendertag.
+    view = await add_shift(flow, event, view, await person(flow, "Ben Nacht"), "Bar", "22:00", "02:00")
+    night = next(shift for shift in view["shifts"] if shift["start"] == "22:00")
+    assert night["minutes"] == 240 and night["end"] == "02:00"
+    assert night["end_at"][:10] > night["start_at"][:10], "das Ende liegt am nächsten Tag"
+
+    # Nur das Ende ändern: der Beginn bleibt, wie er war.
+    view = await ok(await flow.patch(f"{base(event)}/shifts/{night['id']}", json={"version": view["roster"]["version"], "end": "03:00"}))
+    longer = next(shift for shift in view["shifts"] if shift["id"] == night["id"])
+    assert (longer["start"], longer["end"], longer["minutes"]) == ("22:00", "03:00", 300)
+
+    gone = await flow.post(f"{base(event)}/shifts", json={"version": view["roster"]["version"], "user_id": "gibt-es-nicht",
+                                                           "area_id": view["roster"]["areas"][0]["id"], "event_day": day_of(event), "start": "12:00", "end": "13:00"})
+    assert gone.status_code == 400 and "Person" in gone.json()["detail"]
+    wrong_day = await flow.post(f"{base(event)}/shifts", json={"version": view["roster"]["version"], "user_id": helper["id"],
+                                                                "area_id": view["roster"]["areas"][0]["id"], "event_day": "2001-01-01", "start": "12:00", "end": "13:00"})
+    assert wrong_day.status_code == 400 and "Tag" in wrong_day.json()["detail"]
+
+
+@pytest.mark.asyncio
+async def test_bereich_mit_diensten_laesst_sich_nicht_loeschen_und_hinweise_kommen_mit(flow):
+    lead = await person(flow, "Leitung", areas=["tournaments"])
+    helper = await person(flow, "Anna Helferin")
+    event = await make_event(flow)
+    view = await planned(flow, event, lead, [helper])
+    einlass = view["roster"]["areas"][0]
+    refused = await flow.delete(f"{base(event)}/areas/{einlass['id']}", params={"version": view["roster"]["version"]})
+    assert refused.status_code == 409 and "noch Dienste" in refused.json()["detail"]
+    # Mindestbesetzung 2 am Einlass, eingeteilt ist eine Person: ein Hinweis, keine Sperre.
+    view = await ok(await flow.patch(f"{base(event)}/areas/{einlass['id']}", json={
+        "version": view["roster"]["version"], "staffing": [{"event_day": day_of(event), "start": "12:00", "end": "16:00", "min": 2, "want": 3}]}))
+    assert [hint["code"] for hint in view["hints"]] == ["understaffed"]
+    segments = view["coverage"][einlass["id"]][day_of(event)]
+    assert {segment["state"] for segment in segments} == {"short"} and segments[0]["count"] == 1
+    # Telefon nur mit Ziffern - und die Farbe ist ein Farbwert.
+    bad = await flow.patch(f"{base(event)}/areas/{einlass['id']}", json={"version": view["roster"]["version"], "contact_phone": "ruf mich an"})
+    assert bad.status_code == 400
+    bar = view["roster"]["areas"][1]
+    moved = await ok(await flow.post(f"{base(event)}/areas/{bar['id']}/move", json={"version": view["roster"]["version"], "direction": "up"}))
+    assert [area["name"] for area in moved["roster"]["areas"]] == ["Bar", "Einlass"]
+    deleted = await ok(await flow.delete(f"{base(event)}/areas/{bar['id']}", params={"version": moved["roster"]["version"]}))
+    assert [area["name"] for area in deleted["roster"]["areas"]] == ["Einlass"]
+
+
+@pytest.mark.asyncio
+async def test_event_ohne_termin_hat_keinen_tag_zum_einteilen(flow):
+    lead = await person(flow, "Leitung", areas=["tournaments"])
+    event = await make_event(flow, start_date=None, end_date=None)
+    flow.act_as(lead)
+    view = await add_area(flow, event, 0)
+    refused = await flow.post(f"{base(event)}/shifts", json={"version": view["roster"]["version"], "user_id": lead["id"],
+                                                              "area_id": view["roster"]["areas"][0]["id"], "event_day": "2030-01-01", "start": "12:00", "end": "13:00"})
+    assert refused.status_code == 409 and "Termin" in refused.json()["detail"]
+
+
+# ---------------------------------------------------------------- Veröffentlichen
+
+@pytest.mark.asyncio
+async def test_veroeffentlichen_meldet_jeder_person_genau_einmal_genau_ihre_aenderungen(flow):
+    lead = await person(flow, "Leitung", areas=["tournaments"])
+    anna, ben, carla = await person(flow, "Anna Helferin"), await person(flow, "Ben Helfer"), await person(flow, "Carla Neu")
+    event = await make_event(flow)
+    view = await planned(flow, event, lead, [anna, ben])
+    assert view["pending"]["first_publish"] is True and view["pending"]["count"] == 2
+
+    published = await ok(await flow.post(f"{base(event)}/publish", json={"version": view["roster"]["version"]}))
+    assert published["sent"]["recipients"] == 2 and published["sent"]["first"] is True
+    assert published["roster"]["status"] == "published" and published["pending"]["has_changes"] is False
+    for helper in (anna, ben):
+        rows = await notes(flow, helper)
+        assert len(rows) == 1 and rows[0]["title"] == "Frühlingsfest: Dein Dienstplan"
+        assert rows[0]["url"] == f"/events/{event['slug']}/dienst" and rows[0]["topic"] == "duty_roster"
+        assert "+43" not in rows[0]["body"], "nie ein Telefon in der Nachricht"
+    mails = await flow.db.mail_jobs.find({"template_key": "duty_roster_published"}, {"_id": 0, "to": 1, "html": 1}).to_list(10)
+    assert sorted(mail["to"] for mail in mails) == sorted([anna["email"], ben["email"]])
+    assert all("660" not in mail["html"] for mail in mails)
+
+    again = await flow.post(f"{base(event)}/publish", json={"version": published["roster"]["version"]})
+    assert again.status_code == 409 and "keine Änderungen" in again.json()["detail"]
+
+    # Anna später, Ben entfällt, Carla neu dazu.
+    view = published
+    anna_shift = next(shift for shift in view["shifts"] if shift["user_id"] == anna["id"])
+    view = await ok(await flow.patch(f"{base(event)}/shifts/{anna_shift['id']}", json={"version": view["roster"]["version"], "start": "13:00", "end": "17:00"}))
+    ben_shift = next(shift for shift in view["shifts"] if shift["user_id"] == ben["id"])
+    view = await ok(await flow.delete(f"{base(event)}/shifts/{ben_shift['id']}", params={"version": view["roster"]["version"]}))
+    assert [row["name"] for row in view["removed"]] == ["Ben Helfer"], "entfernt, aber noch nicht gemeldet"
+    view = await add_shift(flow, event, view, carla, "Bar")
+    pending = {row["name"]: row for row in view["pending"]["people"]}
+    assert {name: row["kind"] for name, row in pending.items()} == {"Anna Helferin": "changed", "Ben Helfer": "removed", "Carla Neu": "new"}
+    assert pending["Anna Helferin"]["lines"][0].startswith("Geändert:") and "(vorher" in pending["Anna Helferin"]["lines"][0]
+
+    changed = await ok(await flow.post(f"{base(event)}/publish", json={"version": view["roster"]["version"]}))
+    assert changed["sent"]["recipients"] == 3 and changed["removed"] == []
+    titles = {helper["display_name"]: sorted(row["title"] for row in await notes(flow, helper)) for helper in (anna, ben, carla)}
+    assert titles == {
+        "Anna Helferin": ["Frühlingsfest: Dein Dienst hat sich geändert", "Frühlingsfest: Dein Dienstplan"],
+        "Ben Helfer": ["Frühlingsfest: Dein Dienst entfällt", "Frühlingsfest: Dein Dienstplan"],
+        "Carla Neu": ["Frühlingsfest: Dein Dienstplan"],
+    }
+    assert await flow.db.duty_shifts.count_documents({"user_id": ben["id"]}) == 0, "der entfernte Block ist jetzt weg"
+    changed_mails = await flow.db.mail_jobs.find({"template_key": "duty_roster_changed"}, {"_id": 0, "to": 1}).to_list(10)
+    assert sorted(mail["to"] for mail in changed_mails) == sorted([anna["email"], ben["email"]])
+
+    # Ein zweiter Lauf derselben Fassung schickt nichts doppelt.
+    roster = await flow.db.duty_rosters.find_one({"event_id": event["id"]}, {"_id": 0})
+    resent = await duty_roster._notify(flow.db, event, roster, roster["version"],
+                                       {anna["id"]: {"kind": "changed", "lines": ["Geändert: nochmal"]}}, starts={})
+    assert resent["notified"] == 0 and len(await notes(flow, anna)) == 2
+    audit = await flow.db.audit_logs.find({"action": "duty.publish", "target_id": event["id"]}, {"_id": 0}).to_list(5)
+    assert len(audit) == 2 and all("Anna" not in str(row) for row in audit), "im Protokoll nur Kennungen"
+
+
+@pytest.mark.asyncio
+async def test_bereich_geaendert_meldet_nur_wer_dort_eingeteilt_ist(flow):
+    lead = await person(flow, "Leitung", areas=["tournaments"])
+    anna, ben = await person(flow, "Anna Helferin"), await person(flow, "Ben Helfer")
+    event = await make_event(flow)
+    view = await planned(flow, event, lead, [anna, ben])
+    view = await ok(await flow.post(f"{base(event)}/publish", json={"version": view["roster"]["version"]}))
+    einlass = view["roster"]["areas"][0]
+    view = await ok(await flow.patch(f"{base(event)}/areas/{einlass['id']}", json={"version": view["roster"]["version"], "place": "Seiteneingang"}))
+    assert [(row["name"], row["lines"]) for row in view["pending"]["people"]] == [("Anna Helferin", ["Bereich Einlass: Ort geändert"])]
+    await ok(await flow.post(f"{base(event)}/publish", json={"version": view["roster"]["version"]}))
+    assert len(await notes(flow, anna)) == 2 and len(await notes(flow, ben)) == 1
+
+
+@pytest.mark.asyncio
+async def test_gleichzeitig_veroeffentlichen_geht_genau_einmal_hinaus(flow, monkeypatch):
+    lead = await person(flow, "Leitung", areas=["tournaments"])
+    helpers = [await person(flow, f"Helfer {index}") for index in range(3)]
+    event = await make_event(flow)
+    view = await planned(flow, event, lead, helpers)
+    from routes import duty_roster_routes
+
+    # Beide lesen den Plan, bevor einer schreibt - wie zwei Worker auf echtem MongoDB.
+    gate = InterleavedReads(flow.db, "duty_rosters")
+    monkeypatch.setattr(duty_roster_routes, "get_db", lambda: gate)
+    first, second = await asyncio.gather(
+        flow.post(f"{base(event)}/publish", json={"version": view["roster"]["version"]}),
+        flow.post(f"{base(event)}/publish", json={"version": view["roster"]["version"]}),
+    )
+    assert sorted([first.status_code, second.status_code]) == [200, 409]
+    for helper in helpers:
+        assert len(await notes(flow, helper)) == 1
+    assert await flow.db.mail_jobs.count_documents({"template_key": "duty_roster_published"}) == 3
+    roster = await flow.db.duty_rosters.find_one({"event_id": event["id"]}, {"_id": 0})
+    assert roster["published_version"] == view["roster"]["version"] + 1
+
+
+@pytest.mark.asyncio
+async def test_leerer_plan_wird_nicht_veroeffentlicht(flow):
+    lead = await person(flow, "Leitung", areas=["tournaments"])
+    event = await make_event(flow)
+    flow.act_as(lead)
+    view = await add_area(flow, event, 0)
+    refused = await flow.post(f"{base(event)}/publish", json={"version": view["roster"]["version"]})
+    assert refused.status_code == 400 and "Noch niemand" in refused.json()["detail"]
+
+
+# ---------------------------------------------------------------- Mein Dienst
+
+@pytest.mark.asyncio
+async def test_mein_dienst_nur_fuer_eingeteilte_mit_ganzem_plan_und_telefon_nur_im_eigenen_bereich(flow):
+    lead = await person(flow, "Leitung", areas=["tournaments"])
+    anna, ben, other = await person(flow, "Anna Helferin"), await person(flow, "Ben Helfer"), await person(flow, "Nicht eingeteilt")
+    event = await make_event(flow, visibility="members")
+    view = await planned(flow, event, lead, [anna, ben])
+    url = f"/api/events/{event['slug']}/dienst"
+    flow.act_as(anna)
+    assert (await flow.get(url)).status_code == 404, "vor dem Veröffentlichen gibt es nichts zu sehen"
+    flow.act_as(lead)
+    view = await ok(await flow.post(f"{base(event)}/publish", json={"version": view["roster"]["version"]}))
+
+    flow.act_as(anna)
+    mine = await ok(await flow.get(url))
+    assert [(block["start"], block["end"]) for block in mine["mine"]] == [("12:00", "16:00")]
+    areas = {area["name"]: area for area in mine["areas"]}
+    assert areas["Einlass"]["contact_phone"] == "+43 660 1234567" and areas["Einlass"]["contact_name"] == "Leitung"
+    assert areas["Einlass"]["tasks"] == ["Bänder ausgeben", "Taschen ansehen"] and areas["Einlass"]["mine"] is True
+    assert areas["Bar"]["contact_phone"] is None and areas["Bar"]["mine"] is False
+    names = sorted(block["name"] for day in mine["plan"] for area in day["areas"] for block in area["blocks"])
+    assert names == ["Anna Helferin", "Ben Helfer"], "der ganze Plan mit Namen"
+    assert mine["event"]["url"] is None, "die vereinsinterne Event-Seite bleibt zu - der Dienst geht trotzdem"
+    assert mine["first_seen"] is True
+    assert (await flow.db.duty_shifts.find_one({"user_id": anna["id"]}, {"_id": 0}))["seen_at"]
+    assert (await ok(await flow.get(url)))["first_seen"] is False
+
+    flow.act_as(ben)
+    assert "+43" not in (await flow.get(url)).text, "Telefon nur für den eigenen Bereich"
+    for outsider in (other, lead, None):
+        flow.act_as(outsider)
+        assert (await flow.get(url)).status_code == 404
+
+    # Nicht veröffentlichte Änderungen sieht die Helferin noch nicht.
+    flow.act_as(lead)
+    shift = next(row for row in view["shifts"] if row["user_id"] == anna["id"])
+    await ok(await flow.patch(f"{base(event)}/shifts/{shift['id']}", json={"version": view["roster"]["version"], "start": "13:00", "end": "17:00"}))
+    flow.act_as(anna)
+    assert [(block["start"], block["end"]) for block in (await ok(await flow.get(url)))["mine"]] == [("12:00", "16:00")]
+
+
+@pytest.mark.asyncio
+async def test_dienst_uebersicht_und_merker_fuer_community_helfer(flow):
+    from routes.auth_routes import with_areas
+
+    lead = await person(flow, "Leitung", areas=["club"])
+    anna, nobody = await person(flow, "Anna Helferin"), await person(flow, "Niemand")
+    parent = await make_event(flow, days_ahead=9, hours=40)
+    event = await make_event(flow, parent_event_id=parent["id"])
+    view = await planned(flow, event, lead, [anna])
+    assert (await with_areas(anna))["has_duty_roster"] is False, "erst mit dem Veröffentlichen"
+    await ok(await flow.post(f"{base(event)}/publish", json={"version": view["roster"]["version"]}))
+    assert (await with_areas(anna))["has_duty_roster"] is True and (await with_areas(nobody))["has_duty_roster"] is False
+
+    flow.act_as(anna)
+    rows = (await ok(await flow.get("/api/users/me/duty")))["rosters"]
+    assert [(row["title"], row["url"], row["unseen"], row["parent"]) for row in rows] == [
+        ("Frühlingsfest", f"/events/{event['slug']}/dienst", True, "Frühlingsfest")]
+    await flow.get(f"/api/events/{event['slug']}/dienst")
+    assert (await ok(await flow.get("/api/users/me/duty")))["rosters"][0]["unseen"] is False
+    flow.act_as(nobody)
+    assert (await ok(await flow.get("/api/users/me/duty")))["rosters"] == []
+
+    flow.act_as(lead)
+    overview = {row["id"]: row for row in (await ok(await flow.get("/api/admin/duty-rosters")))["events"]}
+    assert overview[event["id"]]["roster"]["status"] == "published" and overview[event["id"]]["parent"] == "Frühlingsfest"
+    assert overview[parent["id"]]["roster"] is None
+
+
+# ---------------------------------------------------------------- Rund ums Event
+
+@pytest.mark.asyncio
+async def test_verschoben_heisst_dienstplan_pruefen_und_loeschen_nimmt_den_plan_mit(flow):
+    lead = await person(flow, "Leitung", areas=["tournaments"])
+    anna = await person(flow, "Anna Helferin")
+    event = await make_event(flow)
+    view = await planned(flow, event, lead, [anna])
+    moved_start = (now_utc() + timedelta(days=11)).replace(hour=8, minute=0, second=0, microsecond=0)
+    patched = await flow.patch(f"/api/events/{event['id']}", json={"start_date": moved_start.isoformat(),
+                                                                   "end_date": (moved_start + timedelta(hours=12)).isoformat()})
+    assert patched.status_code == 200, patched.text
+    view = await ok(await flow.get(base(event)))
+    assert view["roster"]["schedule_changed_at"], "Hinweis „Dienstplan prüfen“"
+    assert view["shifts"][0]["event_day"] == day_of(event), "kein Block verschiebt sich von selbst"
+    assert any(hint["code"] == "outside" for hint in view["hints"])
+    checked = await ok(await flow.post(f"{base(event)}/schedule-checked", json={"version": view["roster"]["version"]}))
+    assert checked["roster"]["schedule_changed_at"] is None
+
+    deleted = await flow.delete(f"/api/events/{event['id']}")
+    assert deleted.status_code == 200, deleted.text
+    assert await flow.db.duty_rosters.count_documents({"event_id": event["id"]}) == 0
+    assert await flow.db.duty_shifts.count_documents({"event_id": event["id"]}) == 0
+
+
+@pytest.mark.asyncio
+async def test_zeitumstellung_ueber_die_route(flow):
+    """Feste Nacht der Zeitumstellung im Oktober: hier hängt nichts an „jetzt“."""
+    lead = await person(flow, "Leitung", areas=["tournaments"])
+    anna = await person(flow, "Anna Nacht")
+    event = {"id": new_id(), "slug": "herbstnacht", "name": "Herbstnacht", "status": "scheduled", "visibility": "public",
+             "start_date": "2027-10-30T16:00:00+00:00", "end_date": "2027-10-31T05:00:00+00:00"}
+    await flow.db.events.insert_one(dict(event))
+    flow.act_as(lead)
+    view = await add_area(flow, event, 0, "Bar")
+    view = await add_shift(flow, event, view, anna, "Bar", "22:00", "06:00")
+    assert view["shifts"][0]["minutes"] == 9 * 60, "die Nacht hat eine Stunde mehr"
+    assert (view["shifts"][0]["start"], view["shifts"][0]["end"]) == ("22:00", "06:00")
+
+
+# ---------------------------------------------------------------- Datenschutz
+
+@pytest.mark.asyncio
+async def test_auskunft_und_loeschung(flow):
+    lead = await person(flow, "Leitung", areas=["tournaments"])
+    anna = await person(flow, "Anna Helferin")
+    event = await make_event(flow)
+    flow.act_as(lead)
+    view = await add_area(flow, event, 0, "Einlass", contact_user_id=anna["id"], contact_phone="+43 660 7654321")
+    view = await add_shift(flow, event, view, anna, "Einlass")
+    view = await add_shift(flow, event, view, lead, "Einlass")
+    await ok(await flow.post(f"{base(event)}/publish", json={"version": view["roster"]["version"]}))
+
+    flow.act_as(anna)
+    export = (await flow.get("/api/dsgvo/export-my-data")).json()
+    assert len(export["duty_shifts"]) == 1 and export["duty_shifts"][0]["event_id"] == event["id"]
+    assert lead["id"] not in str(export["duty_shifts"]), "keine Kennungen anderer"
+    assert export["duty_contacts"] == [{"event_id": event["id"], "area": "Einlass", "contact_phone": "+43 660 7654321"}]
+
+    assert (await flow.post("/api/dsgvo/anonymize-me")).status_code == 200
+    assert await flow.db.duty_shifts.count_documents({"user_id": anna["id"]}) == 0
+    assert await flow.db.duty_shifts.count_documents({"user_id": lead["id"]}) == 1
+    roster = await flow.db.duty_rosters.find_one({"event_id": event["id"]}, {"_id": 0})
+    for area in roster["areas"] + roster["published_areas"]:
+        assert area["contact_user_id"] is None and area["contact_phone"] is None

@@ -1,0 +1,95 @@
+import { runAtTestClock } from "@/testClock";
+import { axisFor, baseDate, coverageSentence, coverageText, crossesMidnight, dayLabel, durationText, hintCounts, lanesFor, nextDay, rangeText, resolveShift, rosterState } from "./dutyRoster";
+
+// Dienstplan (#2635): dieselbe Zeitregel wie der Server (backend/tests/test_duty_time_unit.py) - Ende vor Beginn heißt nach
+// Mitternacht, Nachtdienst gehört in die Nacht des Tages, die Dauer kommt aus den Zeitpunkten, auch über die Zeitumstellung.
+runAtTestClock();
+
+const JUNE = { date: "2026-06-13", start: "10:00", end: "23:00", start_at: "2026-06-13T08:00:00Z", end_at: "2026-06-13T21:00:00Z" };
+const NIGHT = { date: "2026-06-13", start: "20:00", end: "02:00", start_at: "2026-06-13T18:00:00Z", end_at: "2026-06-14T00:00:00Z" };
+
+describe("Zeiten", () => {
+  it("rechnet Tag und Uhrzeit in Wiener Zeit - Ende vor Beginn ist der nächste Tag", () => {
+    expect(resolveShift(JUNE, "12:00", "16:00")).toMatchObject({ start_at: "2026-06-13T10:00:00.000Z", end_at: "2026-06-13T14:00:00.000Z", minutes: 240, crosses: false });
+    expect(resolveShift(JUNE, "22:00", "02:00")).toMatchObject({ end_at: "2026-06-14T00:00:00.000Z", minutes: 240, crosses: true, endDate: "2026-06-14" });
+  });
+
+  it("legt den Nachtdienst in die Nacht des Tages, den Aufbau am Morgen auf den Tag selbst", () => {
+    expect(crossesMidnight(NIGHT)).toBe(true);
+    expect(baseDate(NIGHT, "01:00")).toBe("2026-06-14");
+    expect(baseDate(NIGHT, "02:00")).toBe("2026-06-14");
+    expect(baseDate(NIGHT, "08:00")).toBe("2026-06-13");
+    expect(resolveShift(NIGHT, "01:00", "03:00")).toMatchObject({ start_at: "2026-06-13T23:00:00.000Z", minutes: 120 });
+    // Ein Tag bis genau 24:00 geht nicht über Mitternacht.
+    expect(crossesMidnight({ ...NIGHT, end: "00:00", end_at: "2026-06-13T22:00:00Z" })).toBe(false);
+  });
+
+  it("die doppelte Stunde im Oktober: 22:00–06:00 dauert 9 Stunden", () => {
+    const day = { date: "2026-10-24", start: "18:00", end: "23:00" };
+    expect(resolveShift(day, "22:00", "06:00")).toMatchObject({ start_at: "2026-10-24T20:00:00.000Z", end_at: "2026-10-25T05:00:00.000Z", minutes: 540 });
+    expect(resolveShift({ date: "2026-10-25", start: "00:00", end: "08:00" }, "02:30", "04:00").minutes).toBe(150);
+  });
+
+  it("die fehlende Stunde im März: 22:00–06:00 dauert 7 Stunden, 02:30 rückt vor", () => {
+    expect(resolveShift({ date: "2026-03-28", start: "18:00", end: "23:00" }, "22:00", "06:00").minutes).toBe(420);
+    const gap = { date: "2026-03-29", start: "00:00", end: "08:00" };
+    expect(resolveShift(gap, "02:30", "04:00")).toMatchObject({ start_at: "2026-03-29T01:30:00.000Z", minutes: 30 });
+    expect(resolveShift(gap, "02:30", "03:00").error).toMatch(/Zeitumstellung/);
+  });
+
+  it("sagt mit dem Satz des Servers, was fehlt", () => {
+    expect(resolveShift(JUNE, "10:00", "10:00").error).toBe("Beginn und Ende sind gleich.");
+    expect(resolveShift(JUNE, "", "10:00").error).toBe("Der Beginn fehlt oder ist keine Uhrzeit (HH:MM).");
+    expect(resolveShift(null, "10:00", "12:00").error).toBe("Bitte einen Tag wählen.");
+  });
+
+  it("zählt Kalendertage, nicht 24 Stunden", () => {
+    expect(nextDay("2026-10-24")).toBe("2026-10-25");
+    expect(nextDay("2026-03-28")).toBe("2026-03-29");
+    expect(nextDay("2026-12-31")).toBe("2027-01-01");
+  });
+});
+
+describe("Texte", () => {
+  it("Dauer, Tag und Zeitraum", () => {
+    expect([durationText(30), durationText(240), durationText(270)]).toEqual(["30 Min.", "4 Std.", "4 Std. 30 Min."]);
+    expect(dayLabel("2026-11-28")).toBe("Sa 28. November");
+    expect(rangeText("2026-06-13T10:00:00Z", "2026-06-13T14:00:00Z")).toBe("12:00–16:00");
+    expect(rangeText("2026-06-13T20:00:00Z", "2026-06-14T00:00:00Z")).toBe("22:00–02:00 (So)");
+  });
+
+  it("Besetzung als Zahl und als Satz für Vorlesehilfen", () => {
+    const short = { start_at: "2026-06-13T08:00:00Z", end_at: "2026-06-13T10:00:00Z", count: 1, min: 2, want: 3, state: "short", staffed: true };
+    expect(coverageText(short)).toBe("1 von 2");
+    expect(coverageText({ ...short, count: 4, state: "over" })).toBe("4 von 3");
+    expect(coverageText({ ...short, staffed: false, count: 2 })).toBe("2");
+    expect(coverageSentence(short)).toBe("10:00–12:00: 1 eingeteilt, mindestens 2, Wunsch 3 – fehlt");
+  });
+
+  it("Stand des Plans und Zahl der Hinweise", () => {
+    expect(rosterState({ roster: { published_version: null } }).label).toBe("Entwurf");
+    expect(rosterState({ roster: { published_version: 2 }, pending: { has_changes: true } }).label).toBe("Änderungen offen");
+    expect(rosterState({ roster: { published_version: 2 }, pending: { has_changes: false } }).label).toBe("Veröffentlicht");
+    expect(hintCounts([{ level: "warn" }, { level: "info" }, { level: "warn" }])).toEqual({ warn: 2, info: 1 });
+  });
+});
+
+describe("Raster", () => {
+  it("je Person eine Zeile mit Diensten und Pausen, nach Beginn sortiert", () => {
+    const shifts = [
+      { id: "b", user_id: "u2", name: "Ben", area_id: "a", event_day: "2026-06-13", kind: "duty", start_at: "2026-06-13T12:00:00Z" },
+      { id: "a", user_id: "u1", name: "Anna", area_id: "a", event_day: "2026-06-13", kind: "duty", start_at: "2026-06-13T10:00:00Z" },
+      { id: "p", user_id: "u1", name: "Anna", area_id: "a", event_day: "2026-06-13", kind: "break", start_at: "2026-06-13T11:00:00Z" },
+      { id: "x", user_id: "u3", name: "Carl", area_id: "b", event_day: "2026-06-13", kind: "duty", start_at: "2026-06-13T10:00:00Z" },
+    ];
+    const lanes = lanesFor("a", "2026-06-13", shifts);
+    expect(lanes.map((lane) => [lane.name, lane.duties.map((s) => s.id), lane.breaks.map((s) => s.id)])).toEqual([["Anna", ["a"], ["p"]], ["Ben", ["b"], []]]);
+  });
+
+  it("die Achse umfasst ganze Stunden um Tag und Blöcke, mindestens sechs Stunden", () => {
+    const axis = axisFor(JUNE, [{ start_at: "2026-06-13T07:30:00Z", end_at: "2026-06-13T09:00:00Z" }]);
+    expect(new Date(axis.start).toISOString()).toBe("2026-06-13T07:00:00.000Z");
+    expect(new Date(axis.end).toISOString()).toBe("2026-06-13T21:00:00.000Z");
+    expect(axisFor({ date: "2026-06-13" }, [])).toBeNull();
+  });
+});

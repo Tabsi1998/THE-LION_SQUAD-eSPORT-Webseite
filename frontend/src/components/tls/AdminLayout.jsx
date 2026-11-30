@@ -3,7 +3,7 @@ import { INTEGRATIONS, MENU_INTEGRATIONS } from "@/lib/integrations";
 import { NavLink, useLocation, useNavigate, Link } from "react-router-dom";
 import { useAuth } from "@/context/AuthContext";
 import { Logo } from "@/components/tls/Logo";
-import { LayoutDashboard, Trophy, Gamepad2, Users as UsersIcon, CalendarDays, Flag, Building2, Newspaper, LogOut, ExternalLink, Menu, X, Code2, Star, Crown, Gift, Image as ImageIcon, Award, Inbox, UserCheck, Medal, FolderOpen, FileText, AlertTriangle, Handshake, BellRing, Search, Server, QrCode, Activity, MessagesSquare, ChevronDown, Sticker, Smartphone, Link2, Wallet, BookOpen, Mail, Palette, Share2, LogIn, Sparkles, CalendarHeart, Egg, ScanLine, Tv, ShieldCheck, ClipboardList, ShoppingBag, Globe, Layers, Repeat, TrendingUp, MessageSquareText } from "lucide-react";
+import { LayoutDashboard, Trophy, Gamepad2, Users as UsersIcon, CalendarDays, Flag, Building2, Newspaper, LogOut, ExternalLink, Menu, X, Code2, Star, Crown, Gift, Image as ImageIcon, Award, Inbox, UserCheck, Medal, FolderOpen, FileText, AlertTriangle, Handshake, BellRing, Search, Server, QrCode, Activity, MessagesSquare, ChevronDown, Sticker, Smartphone, Link2, Wallet, BookOpen, Mail, Palette, Share2, LogIn, Sparkles, CalendarHeart, Egg, ScanLine, Tv, ShieldCheck, ClipboardList, ShoppingBag, Globe, Layers, Repeat, TrendingUp, MessageSquareText, CalendarClock } from "lucide-react";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { usePublicSiteSettings } from "@/hooks/usePublicSiteSettings";
 import { OfflineBar } from "@/components/tls/OfflineBar";
@@ -86,6 +86,9 @@ export const ADMIN_GROUPS = [
       // Events unter eSports (#2111, F6): sie brauchen den Bereich Turniere - Content-Leute sahen sie nie, Turnierleute
       // suchten sie hier.
       { to: "/admin/events", label: "Events", icon: CalendarDays, areas: ["tournaments"], hint: "LAN, Turniertage, Programm" },
+      // Dienstpläne (#2635): je Event Bereiche, Einteilung mit Uhrzeit und Pausen - auch für den Vorstand (Vereinsverwaltung). Der Plan
+      // selbst wohnt am Event; hier ist der Eingang mit dem Stand aller Pläne.
+      { to: "/admin/dienstplaene", label: "Dienstpläne", icon: CalendarClock, areas: ["tournaments", "club"], hint: "Helfer je Event einteilen, Pausen, veröffentlichen" },
       // Teamverwaltung (#2128, TM7): Liste mit Suche, aufgelöste Teams, Beitrittscodes.
       { to: "/admin/teams", label: "Teams", icon: UsersIcon, areas: ["tournaments", "club"], hint: "Alle Teams, aufgelöste Teams, Beitrittscodes" },
       { to: "/admin/tournament-guide", label: "Turnier-Leitfaden", icon: BookOpen, areas: ["tournaments"] },
@@ -190,6 +193,7 @@ const ADMIN_SEARCH_TERMS = {
   "/admin/penalties": ["strafen", "fairplay"],
   "/admin/teams": ["team", "clans", "teamleitung", "co-leitung", "beitrittscode", "join-code", "aufgelöst", "wiederherstellen", "verwaist"],
   "/admin/events": ["termine", "lan", "veranstaltungen"],
+  "/admin/dienstplaene": ["dienstplan", "helfer", "einteilen", "schicht", "schichten", "pause", "bereiche", "einlass", "kassa", "bar", "aufbau", "abbau"],
   "/admin/news": ["beitraege", "ankuendigungen"],
   "/admin/gallery": ["bilder", "fotos", "alben"],
   "/admin/media": ["uploads", "dateien", "bilder"],

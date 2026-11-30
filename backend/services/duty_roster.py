@@ -1,0 +1,985 @@
+"""Dienstplan für Helfer (#2635, Stufe 1): Bereiche, Einteilung mit Uhrzeit und Pausen, Veröffentlichen, „Mein Dienst“.
+
+Datenmodell (Bauplan, abgestimmt mit Fabian 30.11.2026):
+
+- ``duty_rosters`` - ein Dokument je Event: ``status`` (``draft``, ``published``; ``closed`` folgt in Stufe 4), ``version`` (steigt
+  mit jeder Änderung; wer mit einem älteren Stand speichert, bekommt 409), ``published_version``, ``rules`` (Vorgaben für die
+  Hinweise, ``services/duty_checks.py``), ``areas[]`` (Name, Beschreibung, Aufgaben, Standort ``location_key``, Ort, Ansprechperson
+  als Konto, freiwilliges Telefon, Farbe, ``staffing[]`` mit Mindest- und Wunschbesetzung je Zeitraum) und ``published_areas`` -
+  das Abbild der Bereiche beim letzten Veröffentlichen. ``schedule_changed_at``: das Event wurde seither verschoben.
+- ``duty_shifts`` - Dienst- und Pausenblöcke: Person, Bereich, ``kind``, ``event_day`` (der Tag des Events, auch bei Nachtdienst
+  über 24:00), ``start_at``/``end_at`` in UTC, ``published`` (Abbild beim letzten Veröffentlichen, für den Änderungsvergleich),
+  ``removed`` (nach dem Veröffentlichen entfernt - weg ist der Block erst mit „Änderungen veröffentlichen“), ``seen_at``.
+  Stufe 2 hängt ``duty_requests`` an die Kennung eines Blocks, Stufe 4 ``done_state`` und Stunden.
+
+Jede Änderung läuft unter der Sperre des Events (``mutation_lock``, ``duty_roster:<event>``) und mit dem gelesenen Stand: so
+prüft die Überschneidung immer gegen den gespeicherten Plan, und zwei Leitungen überschreiben sich nie still. Veröffentlichen
+schreibt mehrere Dokumente - ebenfalls unter dieser Sperre; jede Person bekommt je Fassung höchstens eine Nachricht
+(``dedupe_key`` aus Plan, Fassung und Person).
+
+Sichtbar ist der Plan nur den Eingeteilten (ganzer veröffentlichter Plan mit Namen, Telefon der Ansprechperson nur im eigenen
+Bereich) und der Leitung (Bereiche ``tournaments`` oder ``club``). Öffentlich ist nichts davon. Im Protokoll stehen nur Kennungen.
+"""
+from __future__ import annotations
+
+import logging
+import re
+from datetime import datetime, timedelta, timezone
+
+from pymongo.errors import DuplicateKeyError
+
+from models import new_id, now_utc
+from services import duty_checks, duty_time
+from services.date_text import as_utc, format_clock, format_date
+from services.log_safe import log_safe
+from services.mutation_lock import MutationLockBusy, mutation_lock
+
+logger = logging.getLogger("tls.duty_roster")
+
+KIND = "duty_roster"
+CATEGORY = "duty_roster"
+TEMPLATE_PUBLISHED = "duty_roster_published"
+TEMPLATE_CHANGED = "duty_roster_changed"
+STATUSES = ("draft", "published", "closed")
+SHIFT_KINDS = ("duty", "break")
+AREA_MAX = 40
+SHIFT_MAX = 3000
+TASKS_MAX = 20
+STAFFING_MAX = 24
+NAME_MAX = 80
+DESCRIPTION_MAX = 1000
+TASK_MAX = 160
+PLACE_MAX = 120
+PHONE_MAX = 40
+PEOPLE_MAX = 4
+# Turnier ohne Ende: so lange gilt die Anmeldung als „beim Turnier“; ein Spiel ohne eigene Dauer so lange.
+TOURNAMENT_FALLBACK_HOURS = 4
+MATCH_FALLBACK_MINUTES = 30
+ACTIVE_REGISTRATIONS = ("pending", "approved", "checked_in", "waitlist")
+# Nach dem Ende des letzten Dienstes steht der Plan noch so lange unter „Mein Dienst“.
+LISTED_AFTER_HOURS = 12
+SHIFT_FIELDS = ("user_id", "area_id", "kind", "event_day", "start_at", "end_at")
+AREA_NOTICE_FIELDS = {"name": "Name", "description": "Beschreibung", "tasks": "Aufgaben", "location_key": "Standort",
+                      "place": "Ort", "contact_user_id": "Ansprechperson", "contact_phone": "Ansprechperson"}
+_COLOR = re.compile(r"^#[0-9a-fA-F]{6}$")
+_PHONE = re.compile(r"^[0-9+()/ .\-]{3,40}$")
+LOCK_WAIT_SECONDS = 3.0
+
+VERSION_CONFLICT = ("Inzwischen hat jemand anderes den Dienstplan geändert. Bitte neu laden – deine letzte Änderung ist nicht "
+                    "gespeichert.")
+BUSY = "Gerade speichert jemand anderes am Dienstplan. Bitte gleich noch einmal versuchen."
+NOT_FOUND = "Nicht gefunden"
+
+
+class DutyError(Exception):
+    def __init__(self, status: int, detail: str):
+        super().__init__(detail)
+        self.status = status
+        self.detail = detail
+
+
+def lock_resource(event_id: str) -> str:
+    return f"duty_roster:{event_id}"
+
+
+def _clean_text(value, limit: int) -> str:
+    return " ".join(str(value or "").split())[:limit]
+
+
+def _clean_block(value, limit: int) -> str:
+    lines = [line.rstrip() for line in str(value or "").replace("\r", "").split("\n")]
+    return "\n".join(lines).strip()[:limit]
+
+
+def empty_roster(event: dict) -> dict:
+    """Der Plan, solange noch nichts gespeichert ist - nicht in der Datenbank."""
+    return {"id": None, "event_id": event["id"], "status": "draft", "version": 0, "published_version": None,
+            "rules": dict(duty_checks.DEFAULT_RULES), "areas": [], "published_areas": None, "published_at": None,
+            "schedule_changed_at": None}
+
+
+async def load_roster(db, event: dict) -> dict:
+    roster = await db.duty_rosters.find_one({"event_id": event["id"]}, {"_id": 0})
+    return roster or empty_roster(event)
+
+
+async def load_shifts(db, roster: dict) -> list[dict]:
+    if not roster.get("id"):
+        return []
+    rows = await db.duty_shifts.find({"roster_id": roster["id"]}, {"_id": 0}).to_list(SHIFT_MAX + 50)
+    return sorted(rows, key=lambda row: (row.get("start_at") or "", row.get("id")))
+
+
+def _snapshot(shift: dict) -> dict:
+    return {field: shift.get(field) for field in SHIFT_FIELDS}
+
+
+def _area_snapshot(area: dict) -> dict:
+    return {key: area.get(key) for key in ("id", "name", "description", "tasks", "location_key", "place", "contact_user_id",
+                                           "contact_phone", "color", "staffing")}
+
+
+def is_pending(shift: dict) -> bool:
+    """Weicht der Block vom veröffentlichten Stand ab (neu, geändert oder entfernt)?"""
+    if shift.get("removed"):
+        return bool(shift.get("published"))
+    return shift.get("published") != _snapshot(shift)
+
+
+# ---------------------------------------------------------------- Namen und Konten
+
+async def _people(db, user_ids) -> dict[str, dict]:
+    ids = sorted({uid for uid in user_ids if uid})
+    if not ids:
+        return {}
+    rows = await db.users.find({"id": {"$in": ids}}, {"_id": 0, "id": 1, "display_name": 1, "username": 1, "avatar_url": 1,
+                                                       "is_active": 1, "is_banned": 1, "anonymized_at": 1}).to_list(len(ids))
+    return {row["id"]: {"id": row["id"], "name": row.get("display_name") or row.get("username") or "Unbekannt",
+                        "avatar_url": row.get("avatar_url")} for row in rows}
+
+
+async def _active_account(db, user_id: str | None) -> dict | None:
+    if not user_id:
+        return None
+    return await db.users.find_one({"id": user_id, "is_active": {"$ne": False}, "is_banned": {"$ne": True}, "anonymized_at": None},
+                                   {"_id": 0, "id": 1, "display_name": 1, "username": 1})
+
+
+# ---------------------------------------------------------------- Bereiche
+
+def _location_keys(event: dict) -> set[str]:
+    return {str(place.get("key")) for place in event.get("locations") or [] if isinstance(place, dict) and place.get("key")}
+
+
+def _staffing(raw_list, days: list[dict], previous: list[dict] | None = None) -> list[dict]:
+    if not isinstance(raw_list, list):
+        raise DutyError(400, "Die Besetzung muss eine Liste sein.")
+    if len(raw_list) > STAFFING_MAX:
+        raise DutyError(400, f"Höchstens {STAFFING_MAX} Zeiträume je Bereich.")
+    known = {row.get("id") for row in previous or []}
+    rows = []
+    for position, raw in enumerate(raw_list, start=1):
+        raw = raw if isinstance(raw, dict) else {}
+        label = f"Zeitraum {position}"
+        day = duty_time.find_day(days, raw.get("event_day"))
+        if not day:
+            raise DutyError(400, f"{label}: Diesen Tag gibt es im Event nicht.")
+        try:
+            start, end = duty_time.resolve(day, raw.get("start"), raw.get("end"))
+        except duty_time.TimeError as exc:
+            raise DutyError(400, f"{label}: {exc}") from None
+        need, want = int(raw.get("min") or 0), int(raw.get("want") or 0)
+        if not 0 <= need <= 99 or not 0 <= want <= 99:
+            raise DutyError(400, f"{label}: Besetzung zwischen 0 und 99.")
+        if want and want < need:
+            raise DutyError(400, f"{label}: Die Wunschbesetzung ist kleiner als die Mindestbesetzung.")
+        if not need and not want:
+            raise DutyError(400, f"{label}: Bitte eine Mindest- oder Wunschbesetzung angeben.")
+        row_id = raw.get("id") if raw.get("id") in known else new_id()
+        rows.append({"id": row_id, "event_day": day["date"], "start": duty_time.clock_text(duty_time.clock(raw.get("start"))),
+                     "end": duty_time.clock_text(duty_time.clock(raw.get("end"))), "start_at": start.isoformat(),
+                     "end_at": end.isoformat(), "min": need, "want": max(want, need)})
+    return sorted(rows, key=lambda row: (row["start_at"], row["id"]))
+
+
+async def _area_fields(db, event: dict, raw: dict, days: list[dict], previous: dict | None = None) -> dict:
+    """Ein Bereich aus dem Formular - nur die genannten Felder; Fehler als Satz."""
+    out: dict = {}
+    if "name" in raw or previous is None:
+        name = _clean_text(raw.get("name"), NAME_MAX)
+        if not name:
+            raise DutyError(400, "Bitte einen Namen für den Bereich eingeben.")
+        out["name"] = name
+    if "description" in raw:
+        out["description"] = _clean_block(raw.get("description"), DESCRIPTION_MAX)
+    if "tasks" in raw:
+        tasks = [_clean_text(task, TASK_MAX) for task in raw.get("tasks") or []]
+        tasks = [task for task in tasks if task]
+        if len(tasks) > TASKS_MAX:
+            raise DutyError(400, f"Höchstens {TASKS_MAX} Aufgaben je Bereich.")
+        out["tasks"] = tasks
+    if "location_key" in raw:
+        key = _clean_text(raw.get("location_key"), 40) or None
+        if key and key not in _location_keys(event):
+            raise DutyError(400, "Diesen Standort gibt es im Event nicht.")
+        out["location_key"] = key
+    if "place" in raw:
+        out["place"] = _clean_text(raw.get("place"), PLACE_MAX)
+    if "contact_user_id" in raw:
+        contact = raw.get("contact_user_id") or None
+        if contact and not await _active_account(db, contact):
+            raise DutyError(400, "Die Ansprechperson gibt es nicht (mehr).")
+        out["contact_user_id"] = contact
+    if "contact_phone" in raw:
+        phone = _clean_text(raw.get("contact_phone"), PHONE_MAX)
+        if phone and not _PHONE.match(phone):
+            raise DutyError(400, "Die Telefonnummer darf nur Ziffern, Leerzeichen und + ( ) / - enthalten.")
+        out["contact_phone"] = phone or None
+    if "color" in raw:
+        color = str(raw.get("color") or "").strip()
+        if color and not _COLOR.match(color):
+            raise DutyError(400, "Die Farbe ist kein Farbwert (#RRGGBB).")
+        out["color"] = color.upper() or None
+    if "staffing" in raw:
+        out["staffing"] = _staffing(raw.get("staffing") or [], days, (previous or {}).get("staffing"))
+    return out
+
+
+# ---------------------------------------------------------------- Ansicht der Leitung
+
+async def _tournament_windows(db, event: dict, user_ids: set[str]) -> dict[str, list[dict]]:
+    """Wann die Eingeteilten selbst spielen: Anmeldung in einem Turnier des Events (Zeitraum des Turniers) und eigene Spiele mit
+    Termin. Nur für die Hinweise - nie eine Sperre."""
+    if not user_ids:
+        return {}
+    from services.match_audience import player_ids, teams_by_id
+
+    tournaments = await db.tournaments.find(
+        {"event_id": event["id"], "status": {"$nin": ["cancelled", "archived", "draft"]}},
+        {"_id": 0, "id": 1, "title": 1, "start_date": 1, "end_date": 1, "match_duration_minutes": 1},
+    ).to_list(200)
+    if not tournaments:
+        return {}
+    by_id = {row["id"]: row for row in tournaments}
+    registrations = await db.tournament_registrations.find(
+        {"tournament_id": {"$in": sorted(by_id)}, "status": {"$in": list(ACTIVE_REGISTRATIONS)}},
+        {"_id": 0, "id": 1, "tournament_id": 1, "user_id": 1, "team_id": 1, "squad_id": 1, "lineup": 1},
+    ).to_list(5000)
+    teams = await teams_by_id(db, registrations)
+    players: dict[str, set[str]] = {}
+    out: dict[str, list[dict]] = {}
+    for registration in registrations:
+        ids = player_ids(registration, teams.get(registration.get("team_id") or "")) & user_ids
+        if not ids:
+            continue
+        players[registration["id"]] = ids
+        tournament = by_id[registration["tournament_id"]]
+        start = as_utc(tournament.get("start_date"))
+        if not start:
+            continue
+        end = as_utc(tournament.get("end_date"))
+        end = end if end and end > start else start + timedelta(hours=TOURNAMENT_FALLBACK_HOURS)
+        for user_id in ids:
+            out.setdefault(user_id, []).append({"kind": "registration", "title": tournament.get("title") or "Turnier",
+                                                "start": start, "end": end})
+    if players:
+        matches = await db.matches_v2.find(
+            {"tournament_id": {"$in": sorted(by_id)}, "slots.registration_id": {"$in": sorted(players)}, "scheduled_at": {"$ne": None}},
+            {"_id": 0, "id": 1, "tournament_id": 1, "slots": 1, "scheduled_at": 1},
+        ).to_list(5000)
+        for match in matches:
+            start = as_utc(match.get("scheduled_at"))
+            if not start:
+                continue
+            tournament = by_id.get(match.get("tournament_id")) or {}
+            length = int(tournament.get("match_duration_minutes") or MATCH_FALLBACK_MINUTES)
+            for slot in match.get("slots") or []:
+                for user_id in players.get(slot.get("registration_id"), set()):
+                    out.setdefault(user_id, []).append({"kind": "match", "title": tournament.get("title") or "Turnier", "start": start,
+                                                        "end": start + timedelta(minutes=max(length, 5))})
+    return out
+
+
+def _event_head(event: dict, days: list[dict]) -> dict:
+    return {
+        "id": event["id"], "name": event.get("name") or "Event", "slug": event.get("slug"), "status": event.get("status"),
+        "visibility": event.get("visibility"), "start_date": event.get("start_date"), "end_date": event.get("end_date"),
+        "days": days,
+        "locations": [{"key": place.get("key"), "name": place.get("name") or place.get("city") or place.get("address") or "Standort"}
+                      for place in event.get("locations") or [] if isinstance(place, dict) and place.get("key")],
+    }
+
+
+async def _parent(db, event: dict) -> dict | None:
+    if not event.get("parent_event_id"):
+        return None
+    parent = await db.events.find_one({"id": event["parent_event_id"]}, {"_id": 0, "id": 1, "name": 1, "slug": 1})
+    return {"id": parent["id"], "name": parent.get("name") or "Event"} if parent else None
+
+
+def has_pending(roster: dict, shifts: list[dict]) -> bool:
+    """Gibt es seit dem Veröffentlichen etwas Neues (Blöcke oder Bereiche)? Vor dem ersten Veröffentlichen immer nein."""
+    if roster.get("published_version") is None:
+        return False
+    if any(is_pending(shift) for shift in shifts):
+        return True
+    return [_area_snapshot(area) for area in roster.get("areas") or []] != (roster.get("published_areas") or [])
+
+
+def outgoing(shifts: list[dict], roster: dict) -> dict[str, dict]:
+    """Was beim Veröffentlichen hinausgeht - je Person genau eine Nachricht: ``new`` (zum ersten Mal eingeteilt: ihre Dienste),
+    ``changed`` (genau ihre Änderungen) oder ``removed`` (alles entfällt). Dieselbe Rechnung für die Vorschau und das Senden."""
+    areas_now = {area["id"]: area for area in roster.get("areas") or []}
+    current = sorted((shift for shift in shifts if not shift.get("removed")), key=lambda shift: shift.get("start_at") or "")
+    first_publish = roster.get("published_version") is None
+    had_before = {(shift.get("published") or {}).get("user_id") for shift in shifts if shift.get("published")}
+    users = {shift.get("user_id") for shift in current} if first_publish else _affected_users(shifts, roster)
+    out: dict[str, dict] = {}
+    for user_id in sorted(user for user in users if user):
+        own_now = [shift for shift in current if shift.get("user_id") == user_id]
+        if first_publish or user_id not in had_before:
+            if own_now:
+                out[user_id] = {"kind": "new", "lines": [_shift_line(shift, areas_now) for shift in own_now]}
+            continue
+        lines = _changes_for(user_id, shifts, roster)
+        if lines:
+            out[user_id] = {"kind": "changed" if own_now else "removed", "lines": lines}
+    return out
+
+
+async def admin_view(db, event: dict) -> dict:
+    """Alles für die Seite der Leitung in einer Antwort: Plan, Blöcke, Besetzung, Hinweise und was beim Veröffentlichen hinausgeht."""
+    roster = await load_roster(db, event)
+    days = duty_time.event_days(event)
+    all_shifts = await load_shifts(db, roster)
+    shifts = [shift for shift in all_shifts if not shift.get("removed")]
+    rules = duty_checks.rules_of(roster)
+    areas = roster.get("areas") or []
+    user_ids = {shift.get("user_id") for shift in all_shifts} | {(shift.get("published") or {}).get("user_id") for shift in all_shifts}
+    user_ids |= {area.get("contact_user_id") for area in areas}
+    people = await _people(db, user_ids)
+    names = {uid: person["name"] for uid, person in people.items()}
+    covered = duty_checks.coverage(areas, shifts, days)
+    tournaments = await _tournament_windows(db, event, {shift.get("user_id") for shift in shifts if shift.get("user_id")})
+    hints = duty_checks.evaluate(days=days, rules=rules, areas=areas, shifts=shifts, names=names, tournaments=tournaments, covered=covered)
+    marks = duty_checks.shift_hint_codes(hints)
+    first_publish = roster.get("published_version") is None
+    pending = outgoing(all_shifts, roster)
+    return {
+        "event": {**_event_head(event, days), "parent_event": await _parent(db, event)},
+        "roster": {
+            "id": roster.get("id"), "status": roster.get("status") or "draft", "version": int(roster.get("version") or 0),
+            "published_version": roster.get("published_version"), "published_at": roster.get("published_at"),
+            "rules": rules, "schedule_changed_at": roster.get("schedule_changed_at"),
+            "areas": [{**area, "contact_name": names.get(area.get("contact_user_id")) if area.get("contact_user_id") else None}
+                      for area in areas],
+        },
+        "shifts": [{**{key: shift.get(key) for key in ("id", "user_id", "area_id", "kind", "event_day", "start_at", "end_at", "seen_at")},
+                    "start": duty_time.wall_clocks(shift.get("start_at"), shift.get("end_at"))[0],
+                    "end": duty_time.wall_clocks(shift.get("start_at"), shift.get("end_at"))[1],
+                    "minutes": duty_time.minutes(shift.get("start_at"), shift.get("end_at")),
+                    "name": names.get(shift.get("user_id")) or "Unbekannt",
+                    "state": "new" if not shift.get("published") else "changed" if is_pending(shift) else "published",
+                    "hints": marks.get(shift["id"], [])}
+                   for shift in shifts],
+        "removed": [{"id": shift["id"], "name": names.get((shift.get("published") or {}).get("user_id")) or "Unbekannt",
+                     "text": _shift_line((shift.get("published") or {}), {area["id"]: area for area in _areas_by_id_list(roster)})}
+                    for shift in all_shifts if shift.get("removed")],
+        "people": sorted(people.values(), key=lambda person: person["name"].casefold()),
+        "coverage": covered,
+        "hints": hints,
+        "pending": {
+            "first_publish": first_publish,
+            "has_changes": has_pending(roster, all_shifts),
+            "count": len(pending),
+            "people": [{"user_id": uid, "name": names.get(uid) or "Unbekannt", **message}
+                       for uid, message in sorted(pending.items(), key=lambda item: (names.get(item[0]) or "").casefold())],
+        },
+    }
+
+
+def _areas_by_id_list(roster: dict) -> list[dict]:
+    """Aktuelle und zuletzt veröffentlichte Bereiche - ein entfernter Block nennt so noch seinen alten Bereich."""
+    seen: dict[str, dict] = {}
+    for area in (roster.get("published_areas") or []) + (roster.get("areas") or []):
+        seen[area["id"]] = area
+    return list(seen.values())
+
+
+# ---------------------------------------------------------------- Ändern (Leitung)
+
+async def _audit(db, action: str, me: dict, event: dict, data: dict) -> None:
+    await db.audit_logs.insert_one({"id": new_id(), "action": action, "actor_id": me["id"], "target_id": event["id"],
+                                    "data": data, "created_at": now_utc().isoformat()})
+
+
+async def _bump(db, roster: dict, expected: int, me: dict, now: str, sets: dict | None = None) -> dict:
+    """Die neue Fassung - nur, wenn noch der gelesene Stand gilt. Ohne gespeicherten Plan legt der erste Schritt ihn an."""
+    if not roster.get("id"):
+        if expected != 0:
+            raise DutyError(409, VERSION_CONFLICT)
+        doc = {**empty_roster({"id": roster["event_id"]}), "id": new_id(), "version": 1, "created_at": now, "created_by": me["id"],
+               "updated_at": now, "updated_by": me["id"], **(sets or {})}
+        try:
+            await db.duty_rosters.insert_one(dict(doc))
+        except DuplicateKeyError:
+            raise DutyError(409, VERSION_CONFLICT) from None
+        return doc
+    result = await db.duty_rosters.update_one(
+        {"id": roster["id"], "version": expected},
+        {"$set": {"updated_at": now, "updated_by": me["id"], **(sets or {})}, "$inc": {"version": 1}},
+    )
+    if result.matched_count != 1:
+        raise DutyError(409, VERSION_CONFLICT)
+    return {**roster, **(sets or {}), "version": expected + 1}
+
+
+class _Locked:
+    """Die Sperre des Events für eine Änderung - besetzt heißt 409 mit einem Satz."""
+
+    def __init__(self, db, event: dict):
+        self._lease = mutation_lock(db, lock_resource(event["id"]), wait_seconds=LOCK_WAIT_SECONDS)
+
+    async def __aenter__(self):
+        try:
+            await self._lease.__aenter__()
+        except MutationLockBusy:
+            raise DutyError(409, BUSY) from None
+        return self
+
+    async def __aexit__(self, exc_type, exc, tb):
+        try:
+            return await self._lease.__aexit__(exc_type, exc, tb)
+        except MutationLockBusy:
+            raise DutyError(409, BUSY) from None
+
+
+def _check_version(roster: dict, expected) -> int:
+    try:
+        expected = int(expected)
+    except (TypeError, ValueError):
+        raise DutyError(400, "Der Stand des Dienstplans fehlt.") from None
+    if expected != int(roster.get("version") or 0):
+        raise DutyError(409, VERSION_CONFLICT)
+    return expected
+
+
+async def update_rules(db, event: dict, raw: dict, expected, me: dict) -> None:
+    rules = {}
+    for key, (low, high) in duty_checks.RULE_LIMITS.items():
+        if key in raw and raw[key] is not None:
+            value = int(raw[key])
+            if not low <= value <= high:
+                raise DutyError(400, f"Ein Wert der Vorgaben liegt außerhalb von {low} bis {high} Minuten.")
+            rules[key] = value
+    if raw.get("grid_minutes") is not None:
+        if int(raw["grid_minutes"]) not in duty_checks.GRID_CHOICES:
+            raise DutyError(400, "Das Raster geht in 5, 10, 15, 30 oder 60 Minuten.")
+        rules["grid_minutes"] = int(raw["grid_minutes"])
+    async with _Locked(db, event):
+        roster = await load_roster(db, event)
+        expected = _check_version(roster, expected)
+        merged = {**duty_checks.rules_of(roster), **rules}
+        await _bump(db, roster, expected, me, now_utc().isoformat(), {"rules": merged})
+    await _audit(db, "duty.rules.update", me, event, {"keys": sorted(rules)})
+
+
+async def create_area(db, event: dict, raw: dict, expected, me: dict) -> str:
+    days = duty_time.event_days(event)
+    async with _Locked(db, event):
+        roster = await load_roster(db, event)
+        expected = _check_version(roster, expected)
+        areas = list(roster.get("areas") or [])
+        if len(areas) >= AREA_MAX:
+            raise DutyError(400, f"Höchstens {AREA_MAX} Bereiche je Event.")
+        fields = await _area_fields(db, event, {**raw, "staffing": raw.get("staffing") or []}, days)
+        area = {"id": new_id(), "description": "", "tasks": [], "location_key": None, "place": "", "contact_user_id": None,
+                "contact_phone": None, "color": None, "staffing": [], **fields}
+        await _bump(db, roster, expected, me, now_utc().isoformat(), {"areas": [*areas, area]})
+    await _audit(db, "duty.area.create", me, event, {"area_id": area["id"]})
+    return area["id"]
+
+
+async def update_area(db, event: dict, area_id: str, raw: dict, expected, me: dict) -> None:
+    days = duty_time.event_days(event)
+    async with _Locked(db, event):
+        roster = await load_roster(db, event)
+        expected = _check_version(roster, expected)
+        areas = list(roster.get("areas") or [])
+        index = next((i for i, area in enumerate(areas) if area.get("id") == area_id), None)
+        if index is None:
+            raise DutyError(404, "Diesen Bereich gibt es nicht (mehr).")
+        fields = await _area_fields(db, event, raw, days, areas[index])
+        areas[index] = {**areas[index], **fields}
+        await _bump(db, roster, expected, me, now_utc().isoformat(), {"areas": areas})
+    await _audit(db, "duty.area.update", me, event, {"area_id": area_id, "fields": sorted(fields)})
+
+
+async def move_area(db, event: dict, area_id: str, direction: int, expected, me: dict) -> None:
+    async with _Locked(db, event):
+        roster = await load_roster(db, event)
+        expected = _check_version(roster, expected)
+        areas = list(roster.get("areas") or [])
+        index = next((i for i, area in enumerate(areas) if area.get("id") == area_id), None)
+        if index is None:
+            raise DutyError(404, "Diesen Bereich gibt es nicht (mehr).")
+        target = index + (1 if direction > 0 else -1)
+        if 0 <= target < len(areas):
+            areas[index], areas[target] = areas[target], areas[index]
+            await _bump(db, roster, expected, me, now_utc().isoformat(), {"areas": areas})
+
+
+async def delete_area(db, event: dict, area_id: str, expected, me: dict) -> None:
+    async with _Locked(db, event):
+        roster = await load_roster(db, event)
+        expected = _check_version(roster, expected)
+        areas = list(roster.get("areas") or [])
+        if not any(area.get("id") == area_id for area in areas):
+            raise DutyError(404, "Diesen Bereich gibt es nicht (mehr).")
+        if roster.get("id") and await db.duty_shifts.find_one({"roster_id": roster["id"], "area_id": area_id, "removed": {"$ne": True}}, {"_id": 1}):
+            raise DutyError(409, "In diesem Bereich sind noch Dienste eingeteilt. Erst die Dienste entfernen oder umteilen.")
+        if roster.get("id") and await db.duty_shifts.find_one({"roster_id": roster["id"], "area_id": area_id}, {"_id": 1}):
+            raise DutyError(409, "Hier wurden Dienste entfernt, die noch nicht gemeldet sind. Erst „Änderungen veröffentlichen“, dann den "
+                                 "Bereich löschen.")
+        await _bump(db, roster, expected, me, now_utc().isoformat(), {"areas": [area for area in areas if area.get("id") != area_id]})
+    await _audit(db, "duty.area.delete", me, event, {"area_id": area_id})
+
+
+async def _shift_values(db, event: dict, roster: dict, raw: dict, current: dict | None) -> dict:
+    """Ein Block aus dem Formular, fertig gerechnet: Person, Bereich, Art, Tag und Zeitpunkte in UTC."""
+    merged = {**(current or {}), **{key: value for key, value in raw.items() if value is not None}}
+    kind = merged.get("kind") or "duty"
+    if kind not in SHIFT_KINDS:
+        raise DutyError(400, "Unbekannte Art des Blocks.")
+    if not any(area.get("id") == merged.get("area_id") for area in roster.get("areas") or []):
+        raise DutyError(400, "Bitte einen Bereich wählen.")
+    if current is None or merged.get("user_id") != current.get("user_id"):
+        if not await _active_account(db, merged.get("user_id")):
+            raise DutyError(400, "Diese Person gibt es nicht (mehr).")
+    days = duty_time.event_days(event)
+    if not days:
+        raise DutyError(409, "Das Event hat noch keinen Termin – erst Beginn und Ende des Events eintragen.")
+    day = duty_time.find_day(days, merged.get("event_day"))
+    if not day:
+        raise DutyError(400, "Diesen Tag gibt es im Event nicht.")
+    if current is not None:
+        # Was die Änderung nicht nennt, bleibt: dieselbe Wanduhr (auch an einem anderen Tag).
+        start_clock, end_clock = duty_time.wall_clocks(current.get("start_at"), current.get("end_at"))
+        merged.setdefault("start", start_clock)
+        merged.setdefault("end", end_clock)
+    try:
+        start, end = duty_time.resolve(day, merged.get("start"), merged.get("end"))
+    except duty_time.TimeError as exc:
+        raise DutyError(400, str(exc)) from None
+    return {"user_id": merged["user_id"], "area_id": merged["area_id"], "kind": kind, "event_day": day["date"],
+            "start_at": start.isoformat(), "end_at": end.isoformat()}
+
+
+def _overlap_text(other: dict, names: dict[str, str]) -> str:
+    start, end = as_utc(other.get("start_at")), as_utc(other.get("end_at"))
+    what = "eine Pause" if other.get("kind") == "break" else "einen Dienst"
+    who = names.get(other.get("user_id")) or "Die Person"
+    return (f"{who} hat zu dieser Zeit schon {what} ({format_date(start, relative=False)} · {format_clock(start)}–{format_clock(end)}). "
+            "Überschneidungen bei einer Person gehen nicht.")
+
+
+async def save_shift(db, event: dict, raw: dict, expected, me: dict, shift_id: str | None = None) -> str:
+    """Anlegen (``shift_id`` leer) oder ändern. Gesperrt ist nur die Überschneidung bei derselben Person."""
+    async with _Locked(db, event):
+        roster = await load_roster(db, event)
+        expected = _check_version(roster, expected)
+        shifts = await load_shifts(db, roster)
+        current = None
+        if shift_id:
+            current = next((shift for shift in shifts if shift["id"] == shift_id and not shift.get("removed")), None)
+            if not current:
+                raise DutyError(404, "Diesen Block gibt es nicht (mehr).")
+        elif len(shifts) >= SHIFT_MAX:
+            raise DutyError(400, f"Höchstens {SHIFT_MAX} Blöcke je Dienstplan.")
+        values = await _shift_values(db, event, roster, raw, current)
+        candidate = {**(current or {}), **values, "id": shift_id or "neu"}
+        other = duty_checks.conflict(candidate, shifts)
+        if other:
+            raise DutyError(409, _overlap_text(other, {uid: p["name"] for uid, p in (await _people(db, [other.get("user_id")])).items()}))
+        now = now_utc().isoformat()
+        stored = await _bump(db, roster, expected, me, now)
+        if current:
+            await db.duty_shifts.update_one({"id": shift_id}, {"$set": {**values, "updated_at": now, "updated_by": me["id"]}})
+        else:
+            shift_id = new_id()
+            await db.duty_shifts.insert_one({"id": shift_id, "event_id": event["id"], "roster_id": stored["id"], **values,
+                                             "published": None, "published_at": None, "removed": False, "seen_at": None,
+                                             "created_at": now, "created_by": me["id"], "updated_at": now, "updated_by": me["id"]})
+    await _audit(db, "duty.shift.update" if current else "duty.shift.create", me, event,
+                 {"shift_id": shift_id, "user_id": values["user_id"], "area_id": values["area_id"], "kind": values["kind"]})
+    return shift_id
+
+
+async def delete_shift(db, event: dict, shift_id: str, expected, me: dict) -> None:
+    """Entfernen. War der Block schon veröffentlicht, bleibt er als „entfällt“ stehen, bis die Änderungen veröffentlicht sind."""
+    async with _Locked(db, event):
+        roster = await load_roster(db, event)
+        expected = _check_version(roster, expected)
+        shift = await db.duty_shifts.find_one({"id": shift_id, "roster_id": roster.get("id") or "-", "removed": {"$ne": True}}, {"_id": 0})
+        if not shift:
+            raise DutyError(404, "Diesen Block gibt es nicht (mehr).")
+        now = now_utc().isoformat()
+        await _bump(db, roster, expected, me, now)
+        if shift.get("published"):
+            await db.duty_shifts.update_one({"id": shift_id}, {"$set": {"removed": True, "updated_at": now, "updated_by": me["id"]}})
+        else:
+            await db.duty_shifts.delete_one({"id": shift_id})
+    await _audit(db, "duty.shift.delete", me, event, {"shift_id": shift_id, "user_id": shift.get("user_id")})
+
+
+async def mark_schedule_checked(db, event: dict, expected, me: dict) -> None:
+    async with _Locked(db, event):
+        roster = await load_roster(db, event)
+        expected = _check_version(roster, expected)
+        if not roster.get("id"):
+            return
+        await _bump(db, roster, expected, me, now_utc().isoformat(), {"schedule_changed_at": None})
+    await _audit(db, "duty.schedule_checked", me, event, {"roster_id": roster.get("id")})
+
+
+# ---------------------------------------------------------------- Veröffentlichen
+
+def _shift_line(values: dict, areas: dict[str, dict]) -> str:
+    """„Sa 14. März · 10:00–14:00 · Einlass“ bzw. „… · Pause“ - ohne Telefon, ohne fremde Namen."""
+    start, end = as_utc(values.get("start_at")), as_utc(values.get("end_at"))
+    if not start or not end:
+        return ""
+    where = "Pause" if values.get("kind") == "break" else (areas.get(values.get("area_id")) or {}).get("name") or "Bereich"
+    return f"{format_date(start, relative=False)} · {format_clock(start)}–{format_clock(end)} · {where}"
+
+
+def _affected_users(shifts: list[dict], roster: dict) -> set[str]:
+    users = set()
+    for shift in shifts:
+        if is_pending(shift):
+            users.add(shift.get("user_id"))
+            if shift.get("published"):
+                users.add(shift["published"].get("user_id"))
+    # Bereiche, die sich seit dem Veröffentlichen geändert haben: alle, die dort eingeteilt sind.
+    changed = _changed_areas(roster)
+    for shift in shifts:
+        if not shift.get("removed") and shift.get("area_id") in changed:
+            users.add(shift.get("user_id"))
+    return {user for user in users if user}
+
+
+def _changed_areas(roster: dict) -> dict[str, list[str]]:
+    """Bereiche, deren Inhalt für Eingeteilte sich seit dem Veröffentlichen geändert hat - mit den geänderten Angaben."""
+    before = {area["id"]: area for area in roster.get("published_areas") or []}
+    out: dict[str, list[str]] = {}
+    if roster.get("published_areas") is None:
+        return out
+    for area in roster.get("areas") or []:
+        old = before.get(area["id"])
+        if not old:
+            continue
+        labels = []
+        for field, label in AREA_NOTICE_FIELDS.items():
+            if (old.get(field) or None) != (area.get(field) or None) and label not in labels:
+                labels.append(label)
+        if labels:
+            out[area["id"]] = labels
+    return out
+
+
+def _changes_for(user_id: str, shifts: list[dict], roster: dict) -> list[str]:
+    """Genau die Änderungen dieser Person: neu, entfällt, geändert (mit altem Stand), geänderte Bereiche - in zeitlicher Folge."""
+    areas = {area["id"]: area for area in _areas_by_id_list(roster)}
+    published_areas = {area["id"]: area for area in roster.get("published_areas") or []}
+    current_areas = {area["id"]: area for area in roster.get("areas") or []}
+    rows: list[tuple[str, str]] = []
+    for shift in shifts:
+        before = shift.get("published")
+        mine_now = not shift.get("removed") and shift.get("user_id") == user_id
+        mine_before = bool(before) and before.get("user_id") == user_id
+        if mine_now and not mine_before:
+            rows.append((shift["start_at"], f"Neu: {_shift_line(shift, current_areas)}"))
+        elif mine_before and not mine_now:
+            rows.append((before["start_at"], f"Entfällt: {_shift_line(before, published_areas or areas)}"))
+        elif mine_now and before != _snapshot(shift):
+            rows.append((shift["start_at"], f"Geändert: {_shift_line(shift, current_areas)} (vorher {_shift_line(before, published_areas or areas)})"))
+    changed = _changed_areas(roster)
+    mine_areas = sorted({shift.get("area_id") for shift in shifts if not shift.get("removed") and shift.get("user_id") == user_id
+                         and shift.get("kind", "duty") == "duty"} & set(changed))
+    for area_id in mine_areas:
+        rows.append(("~", f"Bereich {current_areas[area_id].get('name') or 'Bereich'}: {', '.join(changed[area_id])} geändert"))
+    return [text for _key, text in sorted(rows, key=lambda row: row[0])]
+
+
+async def _recipients(db, user_ids) -> list[dict]:
+    ids = sorted({uid for uid in user_ids if uid})
+    if not ids:
+        return []
+    rows = await db.users.find(
+        {"id": {"$in": ids}, "is_active": {"$ne": False}, "is_banned": {"$ne": True}, "anonymized_at": None},
+        {"_id": 0, "id": 1, "email": 1, "display_name": 1, "username": 1, "notification_preferences": 1, "newsletter_consent": 1},
+    ).to_list(len(ids))
+    return sorted(rows, key=lambda row: row["id"])
+
+
+async def publish(db, event: dict, expected, me: dict) -> dict:
+    """Entwurf → veröffentlicht, danach „Änderungen veröffentlichen“: unter der Sperre des Events wird der Stand zum Abbild; danach
+    bekommt jede betroffene Person genau eine Nachricht mit genau ihren Änderungen (beim ersten Mal: ihre Dienste)."""
+    async with _Locked(db, event):
+        roster = await load_roster(db, event)
+        expected = _check_version(roster, expected)
+        shifts = await load_shifts(db, roster)
+        first = roster.get("published_version") is None
+        current = [shift for shift in shifts if not shift.get("removed")]
+        if first and not current:
+            raise DutyError(400, "Noch niemand ist eingeteilt – es gibt nichts zu veröffentlichen.")
+        if not first and not has_pending(roster, shifts):
+            raise DutyError(409, "Es gibt keine Änderungen zu veröffentlichen.")
+        messages = outgoing(shifts, roster)
+        now = now_utc().isoformat()
+        stored = await _bump(db, roster, expected, me, now, {
+            "status": "published", "published_version": expected + 1, "published_at": now, "published_by": me["id"],
+            "published_areas": [_area_snapshot(area) for area in roster.get("areas") or []],
+        })
+        for shift in shifts:
+            if shift.get("removed"):
+                await db.duty_shifts.delete_one({"id": shift["id"]})
+            elif shift.get("published") != _snapshot(shift):
+                await db.duty_shifts.update_one({"id": shift["id"]}, {"$set": {"published": _snapshot(shift), "published_at": now}})
+    version = stored["version"]
+    starts: dict[str, str] = {}
+    for shift in sorted(current, key=lambda row: row.get("start_at") or ""):
+        starts.setdefault(shift["user_id"], shift["start_at"])
+    sent = await _notify(db, event, stored, version, messages, starts=starts)
+    await _audit(db, "duty.publish", me, event, {"roster_id": stored["id"], "version": version, "first": first,
+                                                 "recipients": len(messages), **sent})
+    return {"version": version, "first": first, "recipients": len(messages), **sent}
+
+
+TITLES = {"new": "Dein Dienstplan", "changed": "Dein Dienst hat sich geändert", "removed": "Dein Dienst entfällt"}
+
+
+async def _notify(db, event: dict, roster: dict, version: int, messages: dict[str, dict], *, starts: dict[str, str]) -> dict:
+    """Je Person eine Benachrichtigung und eine Mail - Schlüssel aus Plan, Fassung und Person, auch bei zwei Läufen nur einmal."""
+    from services.notification_preferences import send_user_template
+    from services.user_notifications import build_public_url, create_user_notification
+
+    name = event.get("name") or "Event"
+    path = f"/events/{event.get('slug') or event['id']}/dienst"
+    url = await build_public_url(path)
+    notified = mails = 0
+    users = {user["id"]: user for user in await _recipients(db, messages)}
+    for user_id, message in sorted(messages.items()):
+        user = users.get(user_id)
+        if not user:
+            continue
+        lines = message["lines"]
+        first = message["kind"] == "new"
+        title = f"{name}: {TITLES[message['kind']]}"
+        body = ("Du bist eingeteilt: " if first else "") + "; ".join(lines)
+        key = f"duty:{roster['id']}:{version}:{user_id}"
+        meta = {"category": CATEGORY, "event_id": event["id"], "dedupe_key": key, "unique_dedupe": True, "importance": "important"}
+        if starts.get(user_id):
+            meta.update({"timely": True, "starts_at": starts[user_id]})
+        try:
+            doc = await create_user_notification(user_id, title, body[:900], path, kind="duty_roster", meta=meta)
+            notified += 1 if doc else 0
+        except Exception:
+            logger.warning("Dienstplan %s: Benachrichtigung %s nicht angelegt", log_safe(event["id"]), log_safe(user_id), exc_info=True)
+        try:
+            values = {"display_name": user.get("display_name") or user.get("username") or "", "event_name": name, "url": url}
+            if first:
+                result = await send_user_template(user, TEMPLATE_PUBLISHED, CATEGORY, never_collect=True, dedupe_key=key,
+                                                  shifts="\n".join(lines), **values)
+            else:
+                result = await send_user_template(user, TEMPLATE_CHANGED, CATEGORY, never_collect=True, dedupe_key=key,
+                                                  changes="\n".join(lines), **values)
+            mails += 1 if result.get("ok") and not result.get("skipped") else 0
+        except Exception:
+            logger.warning("Dienstplan %s: Mail an %s nicht eingereiht", log_safe(event["id"]), log_safe(user_id), exc_info=True)
+    return {"notified": notified, "mails": mails}
+
+
+# ---------------------------------------------------------------- „Mein Dienst“ (Eingeteilte)
+
+async def my_view(db, event: dict, user: dict | None, now: datetime | None = None) -> dict:
+    """Die eigenen Blöcke und der ganze veröffentlichte Plan - nur für Eingeteilte; alle anderen bekommen 404 wie ohne Plan."""
+    if not user:
+        raise DutyError(404, NOT_FOUND)
+    roster = await db.duty_rosters.find_one({"event_id": event["id"]}, {"_id": 0})
+    if not roster or roster.get("published_version") is None:
+        raise DutyError(404, NOT_FOUND)
+    rows = await db.duty_shifts.find({"roster_id": roster["id"], "published": {"$ne": None}}, {"_id": 0}).to_list(SHIFT_MAX + 50)
+    published = [{**row["published"], "id": row["id"], "seen_at": row.get("seen_at"), "published_at": row.get("published_at")}
+                 for row in rows if row.get("published")]
+    mine = [row for row in published if row.get("user_id") == user["id"]]
+    if not mine:
+        raise DutyError(404, NOT_FOUND)
+    areas = {area["id"]: area for area in roster.get("published_areas") or []}
+    my_areas = {row.get("area_id") for row in mine}
+    people = await _people(db, {row.get("user_id") for row in published} | {area.get("contact_user_id") for area in areas.values()})
+    names = {uid: person["name"] for uid, person in people.items()}
+    days = duty_time.event_days(event)
+    location_names = {place["key"]: place["name"] for place in _event_head(event, days)["locations"]}
+
+    def area_view(area: dict) -> dict:
+        own = area["id"] in my_areas
+        return {"id": area["id"], "name": area.get("name") or "Bereich", "color": area.get("color"),
+                "description": area.get("description") or "", "tasks": area.get("tasks") or [],
+                "place": area.get("place") or "", "location": location_names.get(area.get("location_key")) or None,
+                "contact_name": names.get(area.get("contact_user_id")) if area.get("contact_user_id") else None,
+                # Telefon (Bauplan): nur, wer in diesem Bereich eingeteilt ist - sonst nie.
+                "contact_phone": (area.get("contact_phone") or None) if own else None, "mine": own}
+
+    def block(row: dict) -> dict:
+        start, end = duty_time.wall_clocks(row.get("start_at"), row.get("end_at"))
+        return {"id": row["id"], "kind": row.get("kind") or "duty", "area_id": row.get("area_id"), "event_day": row.get("event_day"),
+                "start_at": row.get("start_at"), "end_at": row.get("end_at"), "start": start, "end": end,
+                "minutes": duty_time.minutes(row.get("start_at"), row.get("end_at"))}
+
+    plan = []
+    for day in days + [{"date": d} for d in sorted({row.get("event_day") for row in published} - {day["date"] for day in days})]:
+        entries = []
+        for area_id, area in areas.items():
+            rows_here = sorted((row for row in published if row.get("area_id") == area_id and row.get("event_day") == day["date"]),
+                               key=lambda row: (row.get("start_at") or "", names.get(row.get("user_id")) or ""))
+            if rows_here:
+                entries.append({"area_id": area_id, "blocks": [{**block(row), "name": names.get(row.get("user_id")) or "Unbekannt",
+                                                                "me": row.get("user_id") == user["id"]} for row in rows_here]})
+        if entries:
+            plan.append({"date": day["date"], "areas": entries})
+    seen_now = (now or now_utc()).isoformat()
+    unseen = [row["id"] for row in mine if not row.get("seen_at") or (row.get("published_at") and row["seen_at"] < row["published_at"])]
+    if unseen:
+        await db.duty_shifts.update_many({"id": {"$in": unseen}}, {"$set": {"seen_at": seen_now}})
+    from services.visibility import lead_can_see
+
+    visible = event.get("status") != "draft" and await lead_can_see(user, event.get("visibility") or "public")
+    return {
+        "event": {"id": event["id"], "name": event.get("name") or "Event", "slug": event.get("slug"), "status": event.get("status"),
+                  "cancelled": event.get("status") == "cancelled", "url": f"/events/{event.get('slug') or event['id']}" if visible else None,
+                  "days": days},
+        "published_at": roster.get("published_at"),
+        "first_seen": bool(unseen),
+        "mine": [block(row) for row in sorted(mine, key=lambda row: row.get("start_at") or "")],
+        "areas": [area_view(area) for area in areas.values()],
+        "plan": plan,
+    }
+
+
+async def my_roster_rows(db, user: dict, now: datetime | None = None) -> list[dict]:
+    """Für „Mein Dienst“ (``/users/me/duty``): je Event mit veröffentlichtem Dienst eine Zeile - bis kurz nach dem letzten Dienst."""
+    if not user or not user.get("id"):
+        return []
+    current = now or now_utc()
+    cutoff = (current - timedelta(hours=LISTED_AFTER_HOURS)).astimezone(timezone.utc).isoformat()
+    rows = await db.duty_shifts.find({"published.user_id": user["id"], "published.end_at": {"$gte": cutoff}},
+                                     {"_id": 0, "event_id": 1, "published": 1, "seen_at": 1, "published_at": 1}).to_list(500)
+    by_event: dict[str, list[dict]] = {}
+    for row in rows:
+        by_event.setdefault(row["event_id"], []).append(row)
+    if not by_event:
+        return []
+    events = {event["id"]: event for event in await db.events.find(
+        {"id": {"$in": sorted(by_event)}}, {"_id": 0, "id": 1, "name": 1, "slug": 1, "status": 1, "parent_event_id": 1}).to_list(len(by_event))}
+    parents = {event["id"]: event for event in await db.events.find(
+        {"id": {"$in": sorted({e.get("parent_event_id") for e in events.values() if e.get("parent_event_id")})}},
+        {"_id": 0, "id": 1, "name": 1}).to_list(50)}
+    out = []
+    for event_id, shifts in by_event.items():
+        event = events.get(event_id)
+        if not event:
+            continue
+        ordered = sorted(shifts, key=lambda row: row["published"].get("start_at") or "")
+        upcoming = [row for row in ordered if (row["published"].get("end_at") or "") >= current.isoformat()]
+        first = (upcoming or ordered)[0]["published"]
+        out.append({
+            "kind": "roster", "id": event_id, "title": event.get("name") or "Event", "slug": event.get("slug"),
+            "url": f"/events/{event.get('slug') or event_id}/dienst", "starts_at": first.get("start_at"), "ends_at": first.get("end_at"),
+            "blocks": len([row for row in ordered if row["published"].get("kind", "duty") == "duty"]),
+            "unseen": any(not row.get("seen_at") or (row.get("published_at") and row["seen_at"] < row["published_at"]) for row in shifts),
+            "cancelled": event.get("status") == "cancelled",
+            "parent": (parents.get(event.get("parent_event_id")) or {}).get("name"),
+        })
+    return sorted(out, key=lambda row: (row["starts_at"] or "9999", row["title"]))
+
+
+async def has_published_duty(db, user: dict | None, now: datetime | None = None) -> bool:
+    """Merker für Web und App (``with_areas``): ein veröffentlichter Dienst, der noch bevorsteht oder eben erst war."""
+    if not user or not user.get("id"):
+        return False
+    cutoff = ((now or now_utc()) - timedelta(hours=LISTED_AFTER_HOURS)).astimezone(timezone.utc).isoformat()
+    return bool(await db.duty_shifts.find_one({"published.user_id": user["id"], "published.end_at": {"$gte": cutoff}}, {"_id": 1}))
+
+
+# ---------------------------------------------------------------- Überblick (Leitung)
+
+async def overview(db, now: datetime | None = None, limit: int = 120) -> list[dict]:
+    """Die Events der nächsten Zeit (und der letzten 30 Tage) mit dem Stand ihres Dienstplans - der Eingang für die Leitung."""
+    current = now or now_utc()
+    since = (current - timedelta(days=30)).isoformat()
+    events = await db.events.find(
+        {"status": {"$nin": ["archived"]}, "$or": [{"end_date": {"$gte": since}}, {"start_date": {"$gte": since}},
+                                                   {"start_date": None}, {"start_date": {"$exists": False}}]},
+        {"_id": 0, "id": 1, "name": 1, "slug": 1, "status": 1, "start_date": 1, "end_date": 1, "parent_event_id": 1, "visibility": 1},
+    ).to_list(limit * 2)
+    ids = [event["id"] for event in events]
+    rosters = {row["event_id"]: row for row in await db.duty_rosters.find({"event_id": {"$in": ids}}, {"_id": 0}).to_list(len(ids) + 5)}
+    roster_ids = [row["id"] for row in rosters.values()]
+    shifts = await db.duty_shifts.find({"roster_id": {"$in": roster_ids}}, {"_id": 0}).to_list(SHIFT_MAX * 4) if roster_ids else []
+    by_roster: dict[str, list[dict]] = {}
+    for shift in shifts:
+        by_roster.setdefault(shift["roster_id"], []).append(shift)
+    names = {event["id"]: event.get("name") for event in events}
+    rows = []
+    for event in events:
+        roster = rosters.get(event["id"])
+        own = by_roster.get((roster or {}).get("id"), [])
+        live = [shift for shift in own if not shift.get("removed")]
+        rows.append({
+            "id": event["id"], "name": event.get("name") or "Event", "slug": event.get("slug"), "status": event.get("status"),
+            "start_date": event.get("start_date"), "end_date": event.get("end_date"),
+            "parent": names.get(event.get("parent_event_id")) if event.get("parent_event_id") else None,
+            "parent_event_id": event.get("parent_event_id"),
+            "roster": None if not roster else {
+                "status": roster.get("status") or "draft", "areas": len(roster.get("areas") or []),
+                "people": len({shift.get("user_id") for shift in live if shift.get("kind", "duty") == "duty"}),
+                "blocks": len([shift for shift in live if shift.get("kind", "duty") == "duty"]),
+                "pending": has_pending(roster, own),
+                "published_at": roster.get("published_at"), "schedule_changed": bool(roster.get("schedule_changed_at")),
+            },
+        })
+    rows.sort(key=lambda row: (as_utc(row["start_date"]) or datetime.max.replace(tzinfo=timezone.utc), row["name"].casefold()))
+    return rows[:limit]
+
+
+# ---------------------------------------------------------------- Rund ums Event
+
+async def note_schedule_change(db, before: dict, after: dict) -> bool:
+    """Das Event wurde verschoben (Termin oder Tage): Hinweis „Dienstplan prüfen“ an der Verwaltungsseite - kein Block verschiebt
+    sich von selbst."""
+    from services.event_changes import SCHEDULE_FIELDS
+
+    if not any(before.get(field) != after.get(field) for field in SCHEDULE_FIELDS):
+        return False
+    result = await db.duty_rosters.update_one({"event_id": after["id"]}, {"$set": {"schedule_changed_at": now_utc().isoformat()}})
+    return bool(result.matched_count)
+
+
+async def forget_event(db, event_id: str) -> None:
+    """Das Event wird gelöscht: Plan und Blöcke gehen mit."""
+    await db.duty_shifts.delete_many({"event_id": event_id})
+    await db.duty_rosters.delete_many({"event_id": event_id})
+
+
+# ---------------------------------------------------------------- Datenschutz
+
+async def scrub_person(db, user_id: str) -> None:
+    """Kontolöschung: Die eigenen Blöcke gehen (``account_erasure.PURGED``); als Ansprechperson fällt die Kennung samt Telefon aus
+    jedem Bereich - auch aus dem veröffentlichten Abbild."""
+    async for roster in db.duty_rosters.find({"$or": [{"areas.contact_user_id": user_id}, {"published_areas.contact_user_id": user_id}]},
+                                             {"_id": 0, "id": 1, "areas": 1, "published_areas": 1}):
+        def clean(areas):
+            if areas is None:
+                return None
+            return [{**area, "contact_user_id": None, "contact_phone": None} if area.get("contact_user_id") == user_id else area
+                    for area in areas]
+
+        await db.duty_rosters.update_one({"id": roster["id"]}, {"$set": {"areas": clean(roster.get("areas") or []),
+                                                                         "published_areas": clean(roster.get("published_areas"))}})
+
+
+async def export_contacts(db, user_id: str) -> list[dict]:
+    """Auskunft: wo die Person Ansprechperson ist - Event, Bereich und das eigene Telefon, keine anderen Personen."""
+    out = []
+    for roster in await db.duty_rosters.find({"areas.contact_user_id": user_id}, {"_id": 0, "event_id": 1, "areas": 1}).to_list(500):
+        for area in roster.get("areas") or []:
+            if area.get("contact_user_id") == user_id:
+                out.append({"event_id": roster["event_id"], "area": area.get("name"), "contact_phone": area.get("contact_phone")})
+    return out
+
+
+def export_shift(row: dict) -> dict:
+    """Auskunft: der eigene Block - ohne Kennungen anderer Personen."""
+    return {key: row.get(key) for key in ("id", "event_id", "area_id", "kind", "event_day", "start_at", "end_at", "removed",
+                                          "published_at", "seen_at", "created_at", "updated_at")}

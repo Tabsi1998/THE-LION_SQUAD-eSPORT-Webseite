@@ -175,6 +175,9 @@ const AdminUsersPage = lazyPage(() => import("@/pages/admin/AdminUsersPage"));
 const AdminStationsPage = lazyPage(() => import("@/pages/admin/AdminStationsPage"));
 const AdminEventsPage = lazyPage(() => import("@/pages/admin/AdminEventsPage"));
 const AdminEventEditPage = lazyPage(() => import("@/pages/admin/AdminEventEditPage"));
+// Dienstplan für Helfer (#2635): am Event und als Überblick - Turnierleitung oder Vereinsverwaltung.
+const AdminDutyRosterPage = lazyPage(() => import("@/pages/admin/AdminDutyRosterPage"));
+const AdminDutyRostersPage = lazyPage(() => import("@/pages/admin/AdminDutyRostersPage"));
 const AdminNewsPage = lazyPage(() => import("@/pages/admin/AdminNewsPage"));
 const AdminNewsEditPage = lazyPage(() => import("@/pages/admin/AdminNewsEditPage"));
 const AdminSettingsPage = lazyPage(() => import("@/pages/admin/AdminSettingsPage"));
@@ -468,6 +471,8 @@ function App() {
           {/* Event und Beitrag als eigene Seite mit URL statt Fenster über der Liste (#434). */}
           <Route path="/admin/events/new" element={<ProtectedRoute requireArea="tournaments"><AdminEventEditPage /></ProtectedRoute>} />
           <Route path="/admin/events/:id" element={<ProtectedRoute requireArea="tournaments"><AdminEventEditPage /></ProtectedRoute>} />
+          <Route path="/admin/events/:id/dienstplan" element={<ProtectedRoute requireArea={["tournaments", "club"]}><AdminDutyRosterPage /></ProtectedRoute>} />
+          <Route path="/admin/dienstplaene" element={<ProtectedRoute requireArea={["tournaments", "club"]}><AdminDutyRostersPage /></ProtectedRoute>} />
           <Route path="/admin/news" element={<ProtectedRoute requireArea="content"><AdminNewsPage /></ProtectedRoute>} />
           <Route path="/admin/news/new" element={<ProtectedRoute requireArea="content"><AdminNewsEditPage /></ProtectedRoute>} />
           <Route path="/admin/news/:id" element={<ProtectedRoute requireArea="content"><AdminNewsEditPage /></ProtectedRoute>} />

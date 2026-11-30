@@ -1,0 +1,326 @@
+// Dienstplan für Helfer (#2635, Stufe 1): /admin/events/:id/dienstplan - eigener Bereich am Event, nicht unten angehängt.
+// Reiter: Plan (Raster Bereiche × Uhrzeit je Event-Tag ab Tablet, Tagesliste am Handy), Bereiche, Hinweise, Vorgaben. Jede Änderung
+// nennt den gelesenen Stand; hat inzwischen jemand anderes gespeichert, sagt der Server 409 und die Seite lädt neu. Veröffentlichen
+// zeigt vorher die Hinweise und wer was bekommt; danach sammeln sich Änderungen, bis „Änderungen veröffentlichen“.
+import { useCallback, useEffect, useId, useMemo, useState } from "react";
+import { Link, useParams, useSearchParams } from "react-router-dom";
+import { ArrowLeft, CalendarClock, Plus, Send } from "lucide-react";
+import { toast } from "sonner";
+import { AdminLayout } from "@/components/tls/AdminLayout";
+import { AdminTabBar } from "@/components/tls/AdminTabBar";
+import { StatusChip } from "@/components/tls/StatusChip";
+import { SkeletonDetailHeader, SkeletonLines } from "@/components/tls/Skeleton";
+import { useConfirm } from "@/components/tls/ConfirmDialog";
+import { useAuth } from "@/context/AuthContext";
+import { useDocumentTitle } from "@/hooks/useDocumentTitle";
+import { api, formatRequestError } from "@/lib/api";
+import { formatClock, formatRange } from "@/lib/datetime";
+import { dayLabel, hintCounts, rosterState } from "@/lib/dutyRoster";
+import { CoverageLegend, DutyGrid } from "@/pages/admin/duty/roster/DutyGrid";
+import { DutyDayList } from "@/pages/admin/duty/roster/DutyDayList";
+import { DutyShiftSheet } from "@/pages/admin/duty/roster/DutyShiftSheet";
+import { DutyAreaSheet, DutyAreas } from "@/pages/admin/duty/roster/DutyAreas";
+import { DutyPublishSheet, DutyRules, HintList } from "@/pages/admin/duty/roster/DutyPanels";
+
+const STATE_CHIP = { draft: "waiting", published: "free", pending: "problem" };
+
+export default function AdminDutyRosterPage() {
+  const { id } = useParams();
+  const [params, setParams] = useSearchParams();
+  const [view, setView] = useState(null);
+  const [failed, setFailed] = useState("");
+  const [sheet, setSheet] = useState(null);
+  const [busy, setBusy] = useState(false);
+  const [flashId, setFlashId] = useState("");
+  const [dayDate, setDayDate] = useState("");
+  const { can } = useAuth();
+  const confirm = useConfirm();
+  const idBase = useId();
+  const tab = ["plan", "bereiche", "hinweise", "vorgaben"].includes(params.get("tab")) ? params.get("tab") : "plan";
+  const selectTab = (key) => setParams((current) => { const next = new URLSearchParams(current); next.set("tab", key); return next; }, { replace: true });
+
+  const load = useCallback(async () => {
+    try {
+      const { data } = await api.get(`/admin/events/${encodeURIComponent(id)}/duty`);
+      setView(data);
+      setFailed("");
+    } catch (err) {
+      setFailed(err?.response?.status === 404 ? "Dieses Event gibt es nicht (mehr)." : formatRequestError(err, "Der Dienstplan konnte nicht geladen werden."));
+    }
+  }, [id]);
+  useEffect(() => { load(); }, [load]);
+  useDocumentTitle(view ? `Dienstplan · ${view.event.name}` : "Dienstplan", "Dienstplan für Helfer am Event.", { robots: "noindex, nofollow" });
+
+  const days = view?.event?.days || [];
+  const day = days.find((row) => row.date === dayDate) || days[0] || null;
+  const shifts = view?.shifts || [];
+  const counts = hintCounts(view?.hints || []);
+  const state = rosterState(view);
+
+  // Eine Änderung: senden, mit der Antwort weiterarbeiten. 409 heißt: jemand war schneller - neu laden, damit der nächste Versuch passt.
+  const run = async (request, success) => {
+    setBusy(true);
+    try {
+      const { data } = await request(view.roster.version);
+      const before = new Set(shifts.map((shift) => shift.id));
+      const created = (data.shifts || []).find((shift) => !before.has(shift.id));
+      setView(data);
+      if (created) setFlashId(created.id);
+      if (success) toast.success(success);
+      return null;
+    } catch (err) {
+      const message = formatRequestError(err, "Das hat nicht geklappt.");
+      if (err?.response?.status === 409 && /jemand anderes/.test(message)) {
+        toast.error(message);
+        await load();
+        return message;
+      }
+      return message;
+    } finally {
+      setBusy(false);
+    }
+  };
+  const base = `/admin/events/${encodeURIComponent(id)}/duty`;
+
+  const saveShift = async (payload, shift) => {
+    if (shift) setFlashId(shift.id);
+    const error = await run((version) => (shift ? api.patch(`${base}/shifts/${shift.id}`, { ...payload, version }) : api.post(`${base}/shifts`, { ...payload, version })),
+      shift ? "Gespeichert." : payload.kind === "break" ? "Pause eingeteilt." : "Eingeteilt.");
+    if (!error) setSheet(null);
+    return error;
+  };
+  const deleteShift = async (shift) => {
+    const published = shift.state !== "new";
+    if (!await confirm({
+      title: shift.kind === "break" ? "Pause entfernen?" : "Dienst entfernen?",
+      description: published
+        ? `${shift.name} bekommt mit „Änderungen veröffentlichen“ die Nachricht, dass der Block entfällt.`
+        : "Der Block ist noch nicht veröffentlicht – er verschwindet einfach.",
+      confirmLabel: "Entfernen", cancelLabel: "Zurück", tone: "danger",
+    })) return;
+    const error = await run((version) => api.delete(`${base}/shifts/${shift.id}`, { params: { version } }), "Entfernt.");
+    if (error) toast.error(error);
+    else setSheet(null);
+  };
+  const saveArea = async (payload, area) => {
+    const error = await run((version) => (area ? api.patch(`${base}/areas/${area.id}`, { ...payload, version }) : api.post(`${base}/areas`, { ...payload, version })),
+      area ? "Bereich gespeichert." : "Bereich angelegt.");
+    if (!error) setSheet(null);
+    return error;
+  };
+  const deleteArea = async (area) => {
+    if (!await confirm({ title: `Bereich ${area.name} löschen?`, description: "Geht nur, wenn dort niemand mehr eingeteilt ist.", confirmLabel: "Löschen", cancelLabel: "Zurück", tone: "danger" })) return;
+    const error = await run((version) => api.delete(`${base}/areas/${area.id}`, { params: { version } }), "Bereich gelöscht.");
+    if (error) toast.error(error);
+    else setSheet(null);
+  };
+  const moveArea = async (area, direction) => {
+    const error = await run((version) => api.post(`${base}/areas/${area.id}/move`, { version, direction }));
+    if (error) toast.error(error);
+  };
+  const saveRules = async (rules) => {
+    const error = await run((version) => api.put(`${base}/rules`, { ...rules, version }), "Vorgaben gespeichert.");
+    if (error) toast.error(error);
+  };
+  const scheduleChecked = async () => {
+    const error = await run((version) => api.post(`${base}/schedule-checked`, { version }), "Als geprüft vermerkt.");
+    if (error) toast.error(error);
+  };
+  const publish = async () => {
+    setBusy(true);
+    try {
+      const { data } = await api.post(`${base}/publish`, { version: view.roster.version });
+      setView(data);
+      setSheet(null);
+      const told = data.sent?.recipients || 0;
+      toast.success(`${data.sent?.first ? "Veröffentlicht" : "Änderungen veröffentlicht"}. ${told === 1 ? "1 Person" : `${told} Personen`} benachrichtigt.`);
+    } catch (err) {
+      toast.error(formatRequestError(err, "Veröffentlichen hat nicht geklappt."));
+      if (err?.response?.status === 409) await load();
+    } finally {
+      setBusy(false);
+    }
+  };
+  const openHint = (hint) => {
+    const shift = shifts.find((row) => (hint.shift_ids || []).includes(row.id));
+    if (!shift) return;
+    setDayDate(shift.event_day);
+    selectTab("plan");
+    setSheet({ type: "shift", shift });
+  };
+  const addBreak = (shift) => {
+    const pause = view.roster.rules?.break_minutes || 30;
+    // Vorschlag: in der Mitte des Dienstes, auf die Viertelstunde - im Formular anpassbar.
+    const startMs = Date.parse(shift.start_at) + Math.max(0, Math.floor(shift.minutes / 2 / 15) * 15) * 60000;
+    setSheet({ type: "shift", preset: { kind: "break", user_id: shift.user_id, area_id: shift.area_id, event_day: shift.event_day,
+      start: formatClock(startMs), end: formatClock(startMs + pause * 60000) } });
+  };
+
+  const tabs = useMemo(() => [
+    { key: "plan", label: "Plan" },
+    { key: "bereiche", label: `Bereiche (${view?.roster?.areas?.length || 0})` },
+    { key: "hinweise", label: view?.hints?.length ? `Hinweise (${view.hints.length})` : "Hinweise" },
+    { key: "vorgaben", label: "Vorgaben" },
+  ], [view]);
+
+  if (failed && !view) {
+    return (
+      <AdminLayout>
+        <div className="rounded-sm border border-dashed border-white/15 p-10 text-center" data-testid="duty-roster-error">
+          <p className="font-bold text-white">{failed}</p>
+          <p className="mt-2 tls-type-small text-white/60"><Link to="/admin/dienstplaene" className="text-[#29B6E8] hover:underline">Zu den Dienstplänen</Link></p>
+        </div>
+      </AdminLayout>
+    );
+  }
+  if (!view) {
+    return (
+      <AdminLayout>
+        <div className="max-w-3xl"><SkeletonDetailHeader label="Lade Dienstplan" /><SkeletonLines lines={8} className="mt-8" label="Lade Dienstplan" /></div>
+      </AdminLayout>
+    );
+  }
+
+  const event = view.event;
+  const publishLabel = view.pending.first_publish ? "Veröffentlichen" : view.pending.has_changes ? `Änderungen veröffentlichen${view.pending.count ? ` (${view.pending.count})` : ""}` : "Alles veröffentlicht";
+  const canPublish = view.pending.first_publish ? shifts.length > 0 : view.pending.has_changes;
+  const backTo = can("tournaments") ? `/admin/events/${encodeURIComponent(event.id)}` : "/admin/dienstplaene";
+
+  return (
+    <AdminLayout>
+      <header className="mb-6 flex flex-wrap items-end justify-between gap-4" data-testid="duty-roster-head">
+        <div className="min-w-0">
+          <Link to={backTo} className="tls-hit inline-flex items-center gap-1.5 tls-type-small text-white/60 hover:text-white" data-testid="duty-roster-back">
+            <ArrowLeft className="h-4 w-4" aria-hidden="true" /> {can("tournaments") ? "Event bearbeiten" : "Dienstpläne"}
+          </Link>
+          <h1 className="tls-type-title mt-2 tls-wrap" data-testid="duty-roster-title">Dienstplan · {event.name}</h1>
+          <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-2">
+            <StatusChip kind={STATE_CHIP[state.key]} label={state.label} testId="duty-roster-state" />
+            <span className="tls-type-small text-white/60">
+              {days.length ? formatRange(days[0].start_at, days[days.length - 1].end_at || days[days.length - 1].start_at, { fallback: "" }) : "Noch ohne Termin"}
+              {event.parent_event ? ` · gehört zu ${event.parent_event.name}` : ""}
+            </span>
+          </div>
+        </div>
+        <button type="button" onClick={() => setSheet({ type: "publish" })} disabled={busy || !canPublish} data-testid="duty-publish"
+          className="tls-btn tls-btn--primary inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-sm px-5 tls-type-label sm:w-auto">
+          <Send className="h-4 w-4" aria-hidden="true" /> {publishLabel}
+        </button>
+      </header>
+
+      {view.roster.schedule_changed_at ? (
+        <div className="mb-5 flex flex-wrap items-center justify-between gap-3 rounded-sm border border-warn/40 bg-warn/10 px-4 py-3" role="status" data-testid="duty-schedule-changed">
+          <p className="flex min-w-0 items-start gap-2 text-white">
+            <CalendarClock className="mt-0.5 h-5 w-5 shrink-0 text-warn" aria-hidden="true" />
+            <span><span className="font-semibold">Das Event wurde verschoben – Dienstplan prüfen.</span>{" "}
+              <span className="text-white/75">Die Dienste bleiben, wo sie sind. Was jetzt außerhalb liegt, steht unter Hinweise.</span></span>
+          </p>
+          <button type="button" onClick={scheduleChecked} disabled={busy} data-testid="duty-schedule-checked"
+            className="tls-btn tls-btn--secondary inline-flex min-h-11 items-center rounded-sm px-4 tls-type-label">Geprüft</button>
+        </div>
+      ) : null}
+      {event.status === "cancelled" ? (
+        <p className="mb-5 rounded-sm border border-white/15 bg-white/5 px-4 py-3 text-white/80" data-testid="duty-event-cancelled">
+          Das Event ist abgesagt. Der Plan bleibt lesbar; die Eingeteilten erfahren das über die Absage des Events.
+        </p>
+      ) : null}
+
+      <AdminTabBar tabs={tabs} active={tab} onSelect={selectTab} idBase={idBase} label="Bereiche des Dienstplans" testPrefix="duty" />
+      <div role="tabpanel" id={`${idBase}-panel-${tab}`} aria-labelledby={`${idBase}-tab-${tab}`} data-testid={`duty-panel-${tab}`} className="min-w-0">
+        {tab === "plan" && (
+          <PlanPanel view={view} day={day} days={days} counts={counts} flashId={flashId} onDay={setDayDate}
+            onCreate={(preset) => setSheet({ type: "shift", preset })} onEdit={(shift) => setSheet({ type: "shift", shift })}
+            onAreas={() => { selectTab("bereiche"); setSheet({ type: "area" }); }} />
+        )}
+        {tab === "bereiche" && (
+          <DutyAreas view={view} busy={busy} onEdit={(area) => setSheet({ type: "area", area })} onCreate={() => setSheet({ type: "area" })} onMove={moveArea} />
+        )}
+        {tab === "hinweise" && (
+          <div className="space-y-3">
+            <p className="tls-type-small text-white/65">Hinweise sperren nichts. Gesperrt ist nur, wenn eine Person zur selben Zeit zwei Dienste hätte.</p>
+            <HintList hints={view.hints} onOpen={openHint} />
+          </div>
+        )}
+        {tab === "vorgaben" && <DutyRules key={view.roster.version} view={view} busy={busy} onSave={saveRules} />}
+      </div>
+
+      {sheet?.type === "shift" && (
+        <DutyShiftSheet key={sheet.shift?.id || JSON.stringify(sheet.preset || {})} view={view} shift={sheet.shift} preset={sheet.preset} saving={busy}
+          onClose={() => setSheet(null)} onSave={(payload) => saveShift(payload, sheet.shift)} onDelete={deleteShift} onAddBreak={addBreak} />
+      )}
+      {sheet?.type === "area" && (
+        <DutyAreaSheet view={view} area={sheet.area} saving={busy} onClose={() => setSheet(null)}
+          onSave={(payload) => saveArea(payload, sheet.area)} onDelete={deleteArea} />
+      )}
+      {sheet?.type === "publish" && <DutyPublishSheet view={view} saving={busy} onClose={() => setSheet(null)} onPublish={publish} />}
+    </AdminLayout>
+  );
+}
+
+function PlanPanel({ view, day, days, counts, flashId, onDay, onCreate, onEdit, onAreas }) {
+  const areas = view.roster.areas || [];
+  if (!days.length) {
+    return (
+      <div className="rounded-sm border border-dashed border-white/15 px-5 py-8 text-center" data-testid="duty-no-days">
+        <p className="font-semibold text-white">Das Event hat noch keinen Termin</p>
+        <p className="mt-1 tls-type-small text-white/60">Erst Beginn und Ende (oder die Tage) am Event eintragen – dann lässt sich einteilen.</p>
+      </div>
+    );
+  }
+  if (!areas.length) {
+    return (
+      <div className="rounded-sm border border-dashed border-white/15 px-5 py-8 text-center" data-testid="duty-no-areas">
+        <p className="font-semibold text-white">Noch kein Bereich</p>
+        <p className="mt-1 tls-type-small text-white/60">Lege zuerst die Bereiche an – zum Beispiel Einlass, Kassa, Bar, Aufbau.</p>
+        <button type="button" onClick={onAreas} data-testid="duty-first-area" className="tls-btn tls-btn--primary mt-4 inline-flex min-h-11 items-center gap-2 rounded-sm px-4 tls-type-label">
+          <Plus className="h-4 w-4" aria-hidden="true" /> Bereich anlegen
+        </button>
+      </div>
+    );
+  }
+  const dayShifts = view.shifts.filter((shift) => shift.event_day === day.date);
+  const showPending = view.roster.published_version != null;
+  const peopleToday = new Set(dayShifts.filter((shift) => shift.kind === "duty").map((shift) => shift.user_id)).size;
+  return (
+    <div className="space-y-4">
+      {days.length > 1 && (
+        <div className="tls-swipe flex gap-2" role="group" aria-label="Tag des Events" data-testid="duty-days">
+          {days.map((row) => (
+            <button key={row.date} type="button" onClick={() => onDay(row.date)} aria-pressed={row.date === day.date} data-testid={`duty-day-${row.date}`}
+              className={`tls-btn ${row.date === day.date ? "tls-btn--secondary" : "tls-btn--quiet"} inline-flex min-h-11 shrink-0 flex-col items-start justify-center rounded-sm px-3 py-1.5`}>
+              <span className="tls-type-label">{dayLabel(row.date)}</span>
+              {row.title ? <span className="tls-type-small text-white/55">{row.title}</span> : null}
+            </button>
+          ))}
+        </div>
+      )}
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <p className="tls-type-small text-white/70" data-testid="duty-day-summary">
+          {dayLabel(day.date)} · Event {day.start || "–"}{day.end ? `–${day.end}` : ""} · {peopleToday === 1 ? "1 Person" : `${peopleToday} Personen`} eingeteilt
+          {counts.warn ? ` · ${counts.warn === 1 ? "1 Hinweis" : `${counts.warn} Hinweise`}` : ""}
+        </p>
+        <button type="button" onClick={() => onCreate({ event_day: day.date })} data-testid="duty-add-shift"
+          className="tls-btn tls-btn--primary inline-flex min-h-11 items-center gap-2 rounded-sm px-4 tls-type-label">
+          <Plus className="h-4 w-4" aria-hidden="true" /> Einteilen
+        </button>
+      </div>
+      {/* Vor dem ersten Veröffentlichen ist alles Entwurf - „noch nicht veröffentlicht“ zählt erst danach als Änderung. */}
+      <CoverageLegend showPending={showPending} />
+      <div className="hidden md:block">
+        <DutyGrid day={{ ...day, label: dayLabel(day.date) }} areas={areas} shifts={view.shifts} coverage={view.coverage} showPending={showPending}
+          gridMinutes={view.roster.rules?.grid_minutes || 15} flashId={flashId} onCreate={onCreate} onEdit={onEdit} />
+      </div>
+      <div className="md:hidden">
+        <DutyDayList day={day} areas={areas} shifts={view.shifts} coverage={view.coverage} showPending={showPending} flashId={flashId} onCreate={onCreate} onEdit={onEdit} />
+      </div>
+      {view.removed?.length ? (
+        <section className="rounded-sm border border-white/10 bg-[#121212] px-4 py-3" data-testid="duty-removed">
+          <h2 className="tls-type-label text-white/70">Entfernt, noch nicht gemeldet</h2>
+          <ul className="mt-1 space-y-0.5">
+            {view.removed.map((row) => <li key={row.id} className="tls-type-small text-white/60 line-through decoration-white/40 tls-wrap">{row.name} · {row.text}</li>)}
+          </ul>
+        </section>
+      ) : null}
+    </div>
+  );
+}
