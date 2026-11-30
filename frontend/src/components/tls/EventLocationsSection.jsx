@@ -72,7 +72,10 @@ function PlanState({ view, testId }) {
   return <StatusChip kind="free" label="Offen" testId={testId} />;
 }
 
-export function EventLocationsSection({ value, onChange, sites = [], onAction = null, actionsBlocked = "" }) {
+// Was einen Plan „mit Inhalt“ macht - dann fragt „Fix“ nach, bevor er verworfen wird.
+const PLAN_CONTENT = ["name", "address", "postal_code", "city", "note", "start_date", "end_date", "door_time"];
+
+export function EventLocationsSection({ value, onChange, sites = [], onAction = null, actionsBlocked = "", confirmDropPlans = null }) {
   const places = value || [];
   const views = new Map((sites || []).map((site) => [site.key, site]));
   const setPlace = (index, patch) => onChange(places.map((place, i) => (i === index ? { ...place, ...patch } : place)));
@@ -91,13 +94,23 @@ export function EventLocationsSection({ value, onChange, sites = [], onAction = 
     [next[planIndex], next[target]] = [next[target], next[planIndex]];
     setPlace(index, { plans: next });
   };
+  // „Fix“ verwirft die Pläne - mit Inhalt erst nach einer Rückfrage (Nachprüfung #2636), per Klick wie per Pfeiltaste.
+  const toFixed = async (index, place) => {
+    const filled = (place.plans || []).some((plan) => PLAN_CONTENT.some((field) => String(plan[field] || "").trim()));
+    if (filled && confirmDropPlans && !(await confirmDropPlans(place, index))) return false;
+    setPlace(index, { plans: [] });
+    return true;
+  };
+  const toPlans = (index, place) => setPlace(index, { plans: [planFromLocation(place), emptySitePlan()] });
   // Pfeiltasten in der Radiogruppe „Fix / Pläne“: wechseln und den Fokus mitnehmen.
-  const switchByArrow = (ev, index, place, withPlans) => {
+  const switchByArrow = async (ev, index, place, withPlans) => {
     if (!["ArrowLeft", "ArrowRight", "ArrowUp", "ArrowDown"].includes(ev.key)) return;
     ev.preventDefault();
-    const toPlans = !withPlans;
-    setPlace(index, { plans: toPlans ? [planFromLocation(place), emptySitePlan()] : [] });
-    ev.currentTarget.parentElement?.querySelector(`[data-testid="event-location-${index}-${toPlans ? "with-plans" : "fixed"}"]`)?.focus();
+    const group = ev.currentTarget.parentElement;
+    const wantPlans = !withPlans;
+    if (wantPlans) toPlans(index, place);
+    else if (!(await toFixed(index, place))) return;
+    group?.querySelector(`[data-testid="event-location-${index}-${wantPlans ? "with-plans" : "fixed"}"]`)?.focus();
   };
   const error = locationsFormError(places);
   const input = "w-full bg-[#0A0A0A] border border-white/10 px-3 py-2 rounded-sm tls-type-small";
@@ -153,10 +166,10 @@ export function EventLocationsSection({ value, onChange, sites = [], onAction = 
                   <div className={fieldLabel}>Ort</div>
                   {/* Radiogruppe wie üblich (Review #2636): Tab führt zur gewählten Option, Pfeiltasten wechseln. */}
                   <div role="radiogroup" aria-label={`${label}: fix oder mit Plänen`} className="inline-flex border border-white/10 rounded-sm overflow-hidden">
-                    <button type="button" role="radio" aria-checked={!withPlans} tabIndex={withPlans ? -1 : 0} onClick={() => setPlace(index, { plans: [] })}
+                    <button type="button" role="radio" aria-checked={!withPlans} tabIndex={withPlans ? -1 : 0} onClick={() => { if (withPlans) toFixed(index, place); }}
                       onKeyDown={(ev) => switchByArrow(ev, index, place, withPlans)}
                       className={`min-h-11 px-3 py-2 tls-type-label ${!withPlans ? "bg-event/20 text-white" : "text-white/60"}`} data-testid={`event-location-${index}-fixed`}>Fix</button>
-                    <button type="button" role="radio" aria-checked={withPlans} tabIndex={withPlans ? 0 : -1} onClick={() => !withPlans && setPlace(index, { plans: [planFromLocation(place), emptySitePlan()] })}
+                    <button type="button" role="radio" aria-checked={withPlans} tabIndex={withPlans ? 0 : -1} onClick={() => { if (!withPlans) toPlans(index, place); }}
                       onKeyDown={(ev) => switchByArrow(ev, index, place, withPlans)}
                       className={`min-h-11 px-3 py-2 tls-type-label inline-flex items-center gap-1.5 ${withPlans ? "bg-event/20 text-white" : "text-white/60"}`} data-testid={`event-location-${index}-with-plans`}>
                       <Signpost className="w-3.5 h-3.5" aria-hidden="true" /> Pläne A, B, C

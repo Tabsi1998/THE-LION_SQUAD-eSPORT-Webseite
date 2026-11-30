@@ -67,26 +67,54 @@ test("Vorschau: nur zu diesem Standort, Hinweis, Mindestanzahl sperrt, Grund dan
   expect(screen.queryByTestId("event-site-action-preview")).toBeNull();
 });
 
-test("Fix oder Pläne: Pfeiltasten wechseln wie in einer Radiogruppe", () => {
-  render(<Harness onAction={vi.fn()} />);
+test("Fix oder Pläne: Pfeiltasten wechseln wie in einer Radiogruppe", async () => {
+  const confirmDrop = vi.fn(async () => true);
+  render(<Harness onAction={vi.fn()} confirmDrop={confirmDrop} />);
   const plans = screen.getByTestId("event-location-0-with-plans");
   expect(plans).toHaveAttribute("aria-checked", "true");
   expect(plans).toHaveAttribute("tabindex", "0");
   expect(screen.getByTestId("event-location-0-fixed")).toHaveAttribute("tabindex", "-1");
   fireEvent.keyDown(plans, { key: "ArrowLeft" });
-  expect(screen.getByTestId("event-location-0-fixed")).toHaveAttribute("aria-checked", "true");
-  expect(document.activeElement).toBe(screen.getByTestId("event-location-0-fixed"));
+  await waitFor(() => expect(screen.getByTestId("event-location-0-fixed")).toHaveAttribute("aria-checked", "true"));
+  await waitFor(() => expect(document.activeElement).toBe(screen.getByTestId("event-location-0-fixed")));
+  expect(confirmDrop).toHaveBeenCalledTimes(1);
   fireEvent.keyDown(screen.getByTestId("event-location-0-fixed"), { key: "ArrowRight" });
-  expect(screen.getByTestId("event-location-0-with-plans")).toHaveAttribute("aria-checked", "true");
+  await waitFor(() => expect(screen.getByTestId("event-location-0-with-plans")).toHaveAttribute("aria-checked", "true"));
 });
 
-function Harness({ onAction, blocked = "" }) {
+test("„Fix“ verwirft Pläne mit Inhalt erst nach Rückfrage – „Pläne behalten“ lässt sie stehen (Klick und Pfeiltaste)", async () => {
+  const confirmDrop = vi.fn(async () => false);
+  render(<Harness onAction={vi.fn()} confirmDrop={confirmDrop} />);
+  fireEvent.click(screen.getByTestId("event-location-0-fixed"));
+  await waitFor(() => expect(confirmDrop).toHaveBeenCalledTimes(1));
+  expect(screen.getByTestId("event-location-0-with-plans")).toHaveAttribute("aria-checked", "true");
+  fireEvent.keyDown(screen.getByTestId("event-location-0-with-plans"), { key: "ArrowLeft" });
+  await waitFor(() => expect(confirmDrop).toHaveBeenCalledTimes(2));
+  expect(screen.getByTestId("event-location-0-plans")).toBeInTheDocument();
+  // Leere Pläne (nur frisch umgeschaltet) gehen ohne Rückfrage.
+  confirmDrop.mockClear();
+  render(<Harness onAction={vi.fn()} confirmDrop={confirmDrop} empty />);
+  const empty = screen.getAllByTestId("event-location-0-fixed")[1];
+  fireEvent.click(empty);
+  await waitFor(() => expect(screen.getAllByTestId("event-location-0-fixed")[1]).toHaveAttribute("aria-checked", "true"));
+  expect(confirmDrop).not.toHaveBeenCalled();
+});
+
+function Harness({ onAction, blocked = "", confirmDrop = null, empty = false }) {
+  const blank = { key: "", name: "", address: "", postal_code: "", city: "", country: "Österreich", note: "", start_date: "", end_date: "", door_time: "" };
   const [value, setValue] = useState([{ key: "rodeln", name: "Rodeln", address: "", postal_code: "", city: "", country: "", start_date: "", end_date: "", door_time: "", max_participants: "", note: "",
     plans: [{ key: "plan-a", name: "Hochegg", address: "", postal_code: "", city: "Telfs", country: "", note: "", start_date: "", end_date: "", door_time: "" },
       { key: "plan-b", name: "Gaisalm", address: "", postal_code: "", city: "Telfs", country: "", note: "", start_date: "", end_date: "", door_time: "" }] }]);
+  if (empty) return <EmptyHarness blank={blank} confirmDrop={confirmDrop} onAction={onAction} />;
   const sites = [{ key: "rodeln", label: "Rodeln", cancelled: false, has_plans: true, attendance: { people: 8, waitlist: 0 },
     plans: [{ key: "plan-a", label: "Plan A", current: true }, { key: "plan-b", label: "Plan B", cancelled: true, cancel_reason: "Lift zu" }] }];
-  return <EventLocationsSection value={value} onChange={setValue} sites={sites} onAction={onAction} actionsBlocked={blocked} />;
+  return <EventLocationsSection value={value} onChange={setValue} sites={sites} onAction={onAction} actionsBlocked={blocked} confirmDropPlans={confirmDrop} />;
+}
+
+function EmptyHarness({ blank, confirmDrop, onAction }) {
+  const [value, setValue] = useState([{ key: "neu", name: "", address: "", postal_code: "", city: "", country: "", start_date: "", end_date: "", door_time: "",
+    max_participants: "", note: "", plans: [blank, blank] }]);
+  return <EventLocationsSection value={value} onChange={setValue} onAction={onAction} confirmDropPlans={confirmDrop} />;
 }
 
 test("Standortliste: Zustand, Zählung und Knöpfe je Plan", () => {

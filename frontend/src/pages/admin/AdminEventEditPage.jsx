@@ -508,7 +508,14 @@ function EventForm({ event, meta, partners = [], onDone, onReload = () => {} }) 
         {eventMode !== "online" && !usesPlans && (
           <EventLocationsSection value={locationsForm} onChange={setLocationsForm} sites={sites}
             onAction={isNew ? null : (action, site, plan = null) => setSiteAction({ action, site, plan })}
-            actionsBlocked={otherChanges ? "Erst speichern, dann absagen oder festlegen." : ""} />
+            actionsBlocked={otherChanges ? "Erst speichern, dann absagen oder festlegen." : ""}
+            confirmDropPlans={(place, index) => confirm({
+              title: "Pläne verwerfen?",
+              description: `${place.name?.trim() || `Standort ${index + 1}`} wird fix – die eingetragenen Pläne A, B, C sind dann weg. Wirksam wird es mit „Speichern“.`,
+              confirmLabel: "Pläne verwerfen",
+              cancelLabel: "Pläne behalten",
+              tone: "danger",
+            })} />
         )}
         {/* Plan A/B/C (#2613): beim Ort, nicht unten angehängt. Mit Plänen ersetzen sie die Ortsfelder. */}
         {eventMode !== "online" && usesPlans && (
