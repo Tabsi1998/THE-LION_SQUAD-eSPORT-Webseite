@@ -26,8 +26,15 @@ def new_id():
 
 def _club_moment(value: datetime) -> datetime:
     """Ein Zeitpunkt aus der Anfrage, immer mit Zone in UTC (#1568): ohne Zone gilt die Wiener Uhr - wie im Web
-    (``fromViennaInput``) und beim Lesen (``date_text.as_utc``). Mit Zone bleibt der Zeitpunkt, wie er kam."""
-    return from_input(value)
+    (``fromViennaInput``) und beim Lesen (``date_text.as_utc``). Mit Zone bleibt der Zeitpunkt, wie er kam. Ein Zeitpunkt
+    am Rand des Kalenders (Jahr 1 in Wien) ist ein Eingabefehler - 422 statt 500."""
+    try:
+        moment = from_input(value)
+    except OverflowError:
+        moment = None
+    if moment is None:
+        raise ValueError("Diesen Zeitpunkt gibt es nicht.")
+    return moment
 
 
 # Ein Datum mit Uhrzeit aus einer Anfrage (#1568) - statt ``datetime`` in allen Eingabe-Modellen.

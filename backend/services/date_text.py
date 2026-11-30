@@ -56,9 +56,17 @@ def as_utc(value) -> datetime | None:
     in Wien derselbe Tag. ``None`` ohne gültigen Wert.
 
     Zeitumstellung wie ``fromViennaInput`` im Web: eine Uhrzeit, die es nicht gibt (29.03. 02:30), rückt um die fehlende
-    Stunde vor (03:30); eine doppelte (25.10. 02:30) meint die erste."""
+    Stunde vor (03:30); eine doppelte (25.10. 02:30) meint die erste. Ein Zeitpunkt am Rand des Kalenders, der in UTC aus
+    dem Jahr 1 fällt („0001-01-01T00:30“ in Wien), ist kein gültiger Wert."""
     if value is None or value == "":
         return None
+    try:
+        return _as_utc(value)
+    except OverflowError:
+        return None
+
+
+def _as_utc(value) -> datetime | None:
     if isinstance(value, datetime):
         return (value if value.tzinfo else value.replace(tzinfo=timezone.utc)).astimezone(timezone.utc)
     if isinstance(value, date):

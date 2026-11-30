@@ -76,3 +76,17 @@ def test_doppelte_stunde_auch_beim_schreiben_die_erste():
 
     assert to_utc_iso("2026-10-25T02:30") == datetime(2026, 10, 25, 0, 30, tzinfo=timezone.utc).isoformat()
     assert from_input(datetime(2026, 10, 25, 2, 30)) == datetime(2026, 10, 25, 0, 30, tzinfo=timezone.utc)
+
+def test_rand_des_kalenders_ist_ein_eingabefehler():
+    """Jahr 1 in Wien liegt in UTC davor: kein Absturz (500), sondern ein Eingabefehler (422) - Nachprüfung #1568."""
+    from pydantic import ValidationError
+
+    from models import MatchUpdate
+    from services.date_text import as_utc, to_utc_iso
+
+    assert as_utc("0001-01-01T00:30:00") is None
+    assert to_utc_iso(datetime(1, 1, 1, 0, 30)) is None
+    with pytest.raises(ValidationError):
+        MatchUpdate(scheduled_at="0001-01-01T00:30:00")
+    # Am anderen Ende passt es noch: 9999-12-31 23:30 in Wien ist 22:30 UTC.
+    assert MatchUpdate(scheduled_at="9999-12-31T23:30:00").scheduled_at == datetime(9999, 12, 31, 22, 30, tzinfo=timezone.utc)
