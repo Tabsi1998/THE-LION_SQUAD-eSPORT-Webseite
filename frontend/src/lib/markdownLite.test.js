@@ -83,3 +83,15 @@ test("ein Link allein im Absatz bekommt die Klasse für „… →“", () => {
   expect(renderMarkdownLite("[Böse](javascript:alert(1))")).not.toContain("prose-cms-more");
   expect(renderMarkdownLite("[Eins](/a) [Zwei](/b)")).not.toContain("prose-cms-more");
 });
+
+// Review #1308: Ein Bild allein im Absatz steht als Block (p.prose-cms-image) - ein Bild mitten im Satz bleibt in der
+// Zeile. CSS kann Text neben einem Bild nicht erkennen (:only-child zählt nur Elemente), darum entscheidet markdownLite.
+test("ein Bild allein im Absatz bekommt die Klasse für den Block, ein Bild im Satz nicht", () => {
+  expect(renderMarkdownLite("![Pokal](/api/static/pokal.png)"))
+    .toBe('<p class="prose-cms-image"><img src="/api/static/pokal.png" alt="Pokal" loading="lazy"/></p>');
+  expect(renderMarkdownLite("  ![Pokal](/api/static/pokal.png)  ")).toContain('<p class="prose-cms-image">');
+  expect(renderMarkdownLite("Unser Zeichen ![Löwe](/api/static/loewe.svg) im Satz")).not.toContain("prose-cms-image");
+  expect(renderMarkdownLite("![Eins](/a.png) ![Zwei](/b.png)")).not.toContain("prose-cms-image");
+  expect(renderMarkdownLite("![Böse](javascript:alert(1))")).not.toContain("prose-cms-image");
+  expect(renderMarkdownLite("[Zur Seite](/a)")).not.toContain("prose-cms-image");
+});

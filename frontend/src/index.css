@@ -1506,9 +1506,7 @@ textarea.input {
 /* Begriff/Wert-Zeilen (Impressum, Datenschutz): zwei Spalten nebeneinander - mit 46ch bliebe für Adresse und Mail kaum
    Platz. Die Werte sind kurz, die Zeile darf breiter sein. */
 :is(.prose-cms, .prose-cms > section) > dl { max-width: 64ch; }
-:is(.prose-cms, .prose-cms > section) > :is(h1, h2) { max-width: 33ch; }
-:is(.prose-cms, .prose-cms > section) > :is(h3, h4, h5, h6) { max-width: 41ch; }
-:is(.prose-cms, .prose-cms > section) > p:has(> img:only-child),
+:is(.prose-cms, .prose-cms > section) > .prose-cms-image,
 .prose-cms.tiptap-editor > *,
 .tls-rules-doc .prose-cms > * { max-width: none; }
 .prose-cms > :first-child { margin-top: 0; }
@@ -1655,19 +1653,19 @@ textarea.input {
   white-space: pre;
   overflow-wrap: normal;
 }
+/* Bilder nie breiter als die Spalte und nie größer als im Original: Ein großes Foto reicht am Handy so über die ganze
+   Spalte, ein kleines Symbol bleibt klein. Im Satz bleibt ein Bild in der Zeile; allein im Absatz (markdownLite:
+   p.prose-cms-image) steht es als Block. Tailwind setzt jedes Bild auf „block“ (preflight) - darum hier ausdrücklich
+   „inline“. */
 .prose-cms img {
-  display: block;
+  display: inline;
   max-width: 100%;
   height: auto;
+  vertical-align: middle;
   border-radius: 2px;
   border: 1px solid rgba(255,255,255,0.1);
-  margin: 1.5em 0;
 }
-/* Am Handy steht ein Bild allein im Absatz über die ganze Breite der Spalte. Ohne Gewicht (:where), damit kleine Symbole
-   mit eigener Größe (Regelwerk) bleiben, wie sie sind. */
-@media (max-width: 639px) {
-  :where(.prose-cms > p) > img:only-child { width: 100%; }
-}
+.prose-cms .prose-cms-image > img { display: block; margin: 1.5em 0; }
 .prose-cms .prose-cms-table {
   overflow-x: auto;
   margin: 1.5em 0;

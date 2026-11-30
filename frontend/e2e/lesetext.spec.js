@@ -18,6 +18,9 @@ const WIDTHS = [[390, 844], [768, 1024], [1440, 900], [2560, 1440]];
 const json = (body, status = 200) => ({ status, contentType: "application/json", body: JSON.stringify(body) });
 const LONG_WORD = "Donaudampfschifffahrtsgesellschaftskapitänsmützenabzeichenhersteller";
 const PHOTO = "/api/static/lesetext-foto.svg";
+const SYMBOL = "/api/static/lesetext-symbol.svg";
+const TROPHY = "/api/static/lesetext-pokal.svg";
+const ICON = `<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10" fill="#FFD700"/></svg>`;
 const SVG = `<svg xmlns="http://www.w3.org/2000/svg" width="1600" height="900" viewBox="0 0 1600 900"><rect width="1600" height="900" fill="#1F1F24"/><circle cx="800" cy="450" r="260" fill="#29B6E8" opacity="0.5"/></svg>`;
 
 const CONTENT = [
@@ -45,6 +48,12 @@ const CONTENT = [
   "[Zur Turnierseite](/tournaments/herbst-lan-mk)",
   "",
   `![Siegerehrung](${PHOTO})`,
+  "",
+  "[Ergebnisse beim Verband](https://esport-verband.example/ergebnisse)",
+  "",
+  `Unser Zeichen ![Löwe](${SYMBOL}) steht im Satz.`,
+  "",
+  `![Pokal](${TROPHY})`,
   "",
   "| Platz | Name | Team | Punkte | Rennen | Beste Runde | Strecke |",
   "| --- | --- | --- | --- | --- | --- | --- |",
@@ -74,7 +83,7 @@ const PRIVACY = {
 const IMPRINT = {
   title: "Impressum", intro: "Anbieterkennzeichnung, Offenlegung und Kontaktinformationen des Vereins.", legal_ready: true,
   sections: [
-    { id: "anbieter", title: "Medieninhaber", blocks: [{ type: "info", rows: [["Name", "THE LION SQUAD – eSports"], ["ZVR", "123456789"]] }, { type: "p", text: LEGAL_TEXT }] },
+    { id: "anbieter", title: "Medieninhaber", blocks: [{ type: "info", rows: [["Name", "THE LION SQUAD – eSports"], ["ZVR", "123456789"], ["Anschrift", "Vereinsheim im Kulturhaus Großweikersdorf, Hauptplatz 12, 3701 Großweikersdorf, Österreich"], ["E-Mail", "[vorstand.und.datenschutz@lionsquad.example](mailto:vorstand.und.datenschutz@lionsquad.example)"]] }, { type: "p", text: LEGAL_TEXT }] },
     { id: "offenlegung", title: "Offenlegung", blocks: [{ type: "p", text: LEGAL_TEXT }, { type: "list", items: ["Vereinszweck: Förderung des eSports", "Vorstand laut Vereinsregister"] }] },
   ],
 };
@@ -96,6 +105,7 @@ const EVENT = {
 async function mockReading(page) {
   await mockLongApi(page);
   await page.route(`**${PHOTO}`, (route) => route.fulfill({ status: 200, contentType: "image/svg+xml", body: SVG }));
+  for (const icon of [SYMBOL, TROPHY]) await page.route(`**${icon}`, (route) => route.fulfill({ status: 200, contentType: "image/svg+xml", body: ICON }));
   await page.route(`**/api/news/${NEWS.slug}`, (route) => route.fulfill(json(NEWS)));
   await page.route("**/api/settings/public/legal/privacy", (route) => route.fulfill(json(PRIVACY)));
   await page.route("**/api/settings/public/legal/imprint", (route) => route.fulfill(json(IMPRINT)));
@@ -237,9 +247,37 @@ test.describe("Lesetext (#1308)", () => {
       await expect(page.locator("[data-testid='news-article'] .prose-cms").first()).toContainText("🎮");
 
       // Ein Link allein im Absatz: „Zur Turnierseite →“ - der Pfeil ist Schmuck und wird nicht vorgelesen.
-      const more = page.locator("[data-testid='news-article'] .prose-cms-more > a");
+      const more = page.locator("[data-testid='news-article'] .prose-cms-more > a[href^='/']");
       await expect(more).toHaveText("Zur Turnierseite");
       expect(await more.evaluate((node) => getComputedStyle(node, "::after").content)).toMatch(/→/);
+      // Ein Link auf eine fremde Seite trägt „↗“ statt „→“ - ebenfalls nicht vorgelesen.
+      const away = page.locator("[data-testid='news-article'] .prose-cms-more > a[href^='https:']");
+      await expect(away).toHaveText("Ergebnisse beim Verband");
+      const awayArrow = await away.evaluate((node) => getComputedStyle(node, "::after").content);
+      expect(awayArrow).toMatch(/↗/);
+      expect(awayArrow).not.toMatch(/→/);
+
+      // Kleine Bilder: ein Symbol im Satz bleibt in der Zeile, ein kleines Bild allein im Absatz behält seine Größe.
+      const icons = await page.locator("[data-testid='news-article'] .prose-cms").first().evaluate((node, sources) => {
+        const [inline, alone] = sources.map((src) => node.querySelector(`img[src="${src}"]`));
+        const text = inline.closest("p");
+        // Zeilen aus dem Text allein; das Bild steht in einer davon (seine Mitte liegt in der Höhe der Zeile).
+        const rects = [...text.childNodes].filter((child) => child.nodeType === 3).flatMap((child) => {
+          const range = document.createRange();
+          range.selectNodeContents(child);
+          return [...range.getClientRects()];
+        });
+        const lineTops = new Set(rects.map((rect) => Math.round(rect.top)));
+        const icon = inline.getBoundingClientRect();
+        const middle = icon.top + icon.height / 2;
+        const inLine = rects.some((rect) => middle >= rect.top - 2 && middle <= rect.bottom + 2);
+        return { inlineDisplay: getComputedStyle(inline).display, inlineLines: inLine ? lineTops.size : lineTops.size + 1, inlineWidth: icon.width, aloneWidth: alone.getBoundingClientRect().width };
+      }, [SYMBOL, TROPHY]);
+      expect(icons.inlineDisplay, "Symbol im Satz bleibt inline").not.toBe("block");
+      // 24 px Bild plus 1 px Rahmen links und rechts.
+      expect(icons.inlineWidth).toBeLessThanOrEqual(26);
+      expect(icons.aloneWidth, "kleines Bild nie größer als im Original").toBeLessThanOrEqual(26);
+      if (width >= 768) expect(icons.inlineLines, "Satz mit Symbol bleibt eine Zeile").toBe(1);
 
       // Bild und Tabelle: das Bild am Handy über die ganze Spalte, die Tabelle wischt in ihrem Rahmen.
       const media = await page.locator("[data-testid='news-article'] .prose-cms").first().evaluate((node) => {
@@ -269,7 +307,7 @@ test.describe("Lesetext (#1308)", () => {
         await page.goto(path);
         await expect(page.getByRole("heading", { level: 2 }).first()).toBeVisible();
         await page.evaluate(() => document.fonts.ready);
-        if (name === "datenschutz" && (width === 390 || width === 1440)) await shot(page, name, width);
+        if ((name === "datenschutz" && width !== 2560) || (name === "impressum" && (width === 768 || width === 1440))) await shot(page, name, width);
         await expect(page.locator("[data-testid='legal-body'] section").first()).toBeVisible();
         const facts = await readingFacts(page, { root: "[data-testid='legal-body']", lead: "[data-testid='legal-intro']" });
         expect(facts.pageOverflow, `${path}: Seite scrollt seitlich`).toBeLessThanOrEqual(1);
@@ -284,6 +322,12 @@ test.describe("Lesetext (#1308)", () => {
         expect(facts.lead.size - facts.fontSize, `${path}: Vorspann sichtbar größer`).toBeGreaterThanOrEqual(1);
         expect(facts.listStyle).toContain("–");
         for (const heading of facts.headings) expect(heading.family).toMatch(/Outfit/);
+        // Begriff/Wert-Zeilen: ab 640 px nebeneinander - die Wertspalte bleibt breit genug für Adresse und Mail.
+        if (width >= 640) {
+          const values = await page.locator("[data-testid='legal-body'] dd").evaluateAll((nodes) => nodes.map((node) => node.getBoundingClientRect().width));
+          expect(values.length).toBeGreaterThan(0);
+          expect(Math.min(...values), `${path}: Wertspalte zu schmal`).toBeGreaterThanOrEqual(360);
+        }
         if (width === 390 || width === 1440) expect(await axeReading(page, ["[data-testid='legal-body']", "[data-testid='legal-intro']"])).toEqual([]);
       }
     });
