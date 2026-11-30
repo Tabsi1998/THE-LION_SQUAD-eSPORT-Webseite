@@ -84,13 +84,13 @@ test("Einstellungen → Darstellung: Schalter „Vibration“ schaltet aus und w
   await render(<VibrationSetting />);
   const tabs = within(screen.getByTestId("vibration-setting-switch"));
   await waitFor(() => expect(tabs.getByRole("tab", { name: "An" }).props.accessibilityState).toEqual({ selected: true }));
-  fireEvent.press(tabs.getByRole("tab", { name: "Aus" }));
+  await fireEvent.press(tabs.getByRole("tab", { name: "Aus" }));
   await waitFor(() => expect(tabs.getByRole("tab", { name: "Aus" }).props.accessibilityState).toEqual({ selected: true }));
   expect(vibrationAllowed()).toBe(false);
   expect(Haptics.selectionAsync).not.toHaveBeenCalled();
   await waitFor(async () => expect(await SecureStore.getItemAsync(VIBRATION_KEY)).toBe("off"));
   // Wieder an: einmal spürbar, im selben Moment.
-  fireEvent.press(tabs.getByRole("tab", { name: "An" }));
+  await fireEvent.press(tabs.getByRole("tab", { name: "An" }));
   expect(vibrationAllowed()).toBe(true);
   expect(Haptics.selectionAsync).toHaveBeenCalledTimes(1);
 });
