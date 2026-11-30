@@ -131,7 +131,7 @@ das Turnier kein Startgeld und es entsteht keine zweite Rechnung.
 
 **Offene Rechnungen lassen sich per Banking-App überweisen.** In Mein Bereich → Rechnungen & Unterlagen zeigt jede
 eigene, offene Rechnung neben „Bezahlen“ die Angaben für eine Überweisung – Empfänger, IBAN, BIC, offener Betrag,
-Rechnungsnummer als Zahlungsreferenz –, je Zeile mit **Kopieren**, und einen **Zahlungs-QR-Code** nach dem
+Rechnungsnummer als Verwendungszweck –, je Zeile mit **Kopieren**, und einen **Zahlungs-QR-Code** nach dem
 europäischen Standard (EPC-QR, „GiroCode“). Den lesen die österreichischen Banking-Apps unter „Zahlen mit Code“; alles
 ist dann ausgefüllt. Am Handy stehen zuerst die Kopier-Zeilen (am selben Gerät lässt sich der Code nicht scannen), der
 Code klappt zum Scannen mit einem zweiten Gerät auf; ab Tablet steht er neben der Rechnung.
@@ -145,8 +145,11 @@ Code klappt zum Scannen mit einem zweiten Gerät auf; ab Tablet steht er neben d
   Minuten im Speicher des Servers und stehen in keinem Log.
 - **Wann es keinen Code gibt** (nur „Bezahlen“): Schalter aus, kein Bankkonto gewählt, Recht „Bankkonten einsehen“
   fehlt, beim Konto fehlt IBAN oder Kontoinhaber, die IBAN ist falsch, das Konto ist geschlossen oder führt nicht Euro,
-  Dolibarr antwortet nicht. Dazu nur für offene Belege in Euro mit einem Rest ab 0,01 € – nie für Gutschriften oder
-  bezahlte Belege.
+  Dolibarr antwortet nicht (dann wartet die Liste höchstens fünf Sekunden und fragt eine Minute lang nicht neu). Dazu
+  nur für offene Belege in Euro mit einem Rest ab 0,01 € – nie für Gutschriften oder bezahlte Belege. **Nennt ein Beleg
+  in Dolibarr ein anderes Bankkonto** als das gewählte (ein früheres Konto, ein händisch angelegter Beleg), bekommt er
+  keinen Code: Der Code soll nie ein anderes Konto zeigen als das PDF. Belege aus dem Vereinsmodul nennen kein eigenes
+  Konto, für sie gilt das gewählte.
 - **Was im Code steht:** Version 002, Zeichensatz UTF-8, SEPA-Überweisung (SCT), BIC, Empfänger (höchstens 70 Zeichen),
   IBAN, Betrag (`EUR36.00`) und die Rechnungsnummer als Verwendungszweck. Der Kassier erkennt die Zahlung in Dolibarr
   so an der Nummer.
