@@ -7,7 +7,8 @@ import { motionTransition } from "@/lib/motion";
 // dem Knopf mit den drei Punkten - wie in der App (DirectThreadScreen, #414), auf allen Bildschirmgrößen gleich. Die
 // Rückfragen (Melden mit Begründung, Blockieren mit Bestätigung) bleiben bei der Seite.
 //
-// Bedienung wie ein Menü: Pfeiltasten, Pos1/Ende, Esc schließt und gibt den Fokus an den Knopf zurück, ein Tipp daneben
+// Bedienung wie ein Menü (WAI-ARIA Menu Button): Pfeil runter am Knopf öffnet auf dem ersten, Pfeil hoch auf dem letzten
+// Eintrag; im Menü Pfeiltasten, Pos1/Ende, Esc schließt und gibt den Fokus an den Knopf zurück, ein Tipp daneben
 // schließt. Es wächst aus der Ecke des Knopfs (oben rechts) und blendet ein; mit „Bewegung reduzieren“ blendet es nur.
 
 const itemClass = "tls-chat-menu-item w-full min-h-11 md:min-h-0 flex items-center gap-2.5 px-3 py-3 md:py-2.5 text-left tls-type-label transition-colors duration-fast ease-tls focus:outline-none";
@@ -18,6 +19,9 @@ export function ConversationMenu({ name, blockedByMe, onReport, onToggleBlock })
   const triggerRef = useRef(null);
   const menuRef = useRef(null);
   const menuId = useId();
+  // Wo der Fokus beim Öffnen landet: Klick und Pfeil runter auf dem ersten, Pfeil hoch auf dem letzten Eintrag.
+  const startAt = useRef("first");
+  const label = blockedByMe ? "Melden oder Blockierung aufheben" : "Melden oder blockieren";
 
   const items = () => [...(menuRef.current?.querySelectorAll('[role="menuitem"]') || [])];
   const focusItem = (index) => {
@@ -37,8 +41,11 @@ export function ConversationMenu({ name, blockedByMe, onReport, onToggleBlock })
       if (!boxRef.current?.contains(event.target)) setOpen(false);
     };
     window.addEventListener("pointerdown", onPointerDown);
-    // Beim Öffnen steht der Fokus auf dem ersten Eintrag - Pfeiltasten und Eingabe gehen sofort.
-    const frame = requestAnimationFrame(() => menuRef.current?.querySelector('[role="menuitem"]')?.focus());
+    // Beim Öffnen steht der Fokus gleich auf einem Eintrag - Pfeiltasten und Eingabe gehen sofort.
+    const frame = requestAnimationFrame(() => {
+      const list = menuRef.current?.querySelectorAll('[role="menuitem"]') || [];
+      list[startAt.current === "last" ? list.length - 1 : 0]?.focus();
+    });
     return () => {
       window.removeEventListener("pointerdown", onPointerDown);
       cancelAnimationFrame(frame);
@@ -71,6 +78,7 @@ export function ConversationMenu({ name, blockedByMe, onReport, onToggleBlock })
   const onTriggerKeyDown = (event) => {
     if (event.key === "ArrowDown" || event.key === "ArrowUp") {
       event.preventDefault();
+      startAt.current = event.key === "ArrowUp" ? "last" : "first";
       setOpen(true);
     }
   };
@@ -86,13 +94,16 @@ export function ConversationMenu({ name, blockedByMe, onReport, onToggleBlock })
       <button
         ref={triggerRef}
         type="button"
-        onClick={() => setOpen((value) => !value)}
+        onClick={() => {
+          startAt.current = "first";
+          setOpen((value) => !value);
+        }}
         onKeyDown={onTriggerKeyDown}
         aria-haspopup="menu"
         aria-expanded={open}
         aria-controls={open ? menuId : undefined}
-        aria-label="Melden oder blockieren"
-        title="Melden oder blockieren"
+        aria-label={label}
+        title={label}
         data-testid="conversation-menu"
         className={`tls-hit tls-chat-menu-trigger inline-flex h-9 w-9 items-center justify-center rounded-sm border transition-[color,background-color,border-color,transform] duration-fast ease-tls ${open ? "border-[#29B6E8]/50 bg-[#29B6E8]/10 text-[#29B6E8]" : "border-transparent text-white/70 hover:text-white hover:border-white/10"}`}
       >

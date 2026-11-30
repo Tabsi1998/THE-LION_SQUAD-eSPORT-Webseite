@@ -485,4 +485,36 @@ describe("Menü im Kopf der Unterhaltung", () => {
     await user.click(screen.getByTestId("conversation-name"));
     await waitFor(() => expect(screen.queryByRole("menu")).not.toBeInTheDocument());
   });
+
+  test("Pfeil hoch am Knopf öffnet auf dem letzten Eintrag, Pfeil runter auf dem ersten (WAI-ARIA Menu Button)", async () => {
+    stubPeer();
+    const user = userEvent.setup();
+    renderAt("/messages/u-schatten");
+    await heading("Schattenwolf");
+    const trigger = screen.getByTestId("conversation-menu");
+    trigger.focus();
+    await user.keyboard("{ArrowUp}");
+    await waitFor(() => expect(screen.getByRole("menuitem", { name: "Blockieren" })).toHaveFocus());
+    await user.keyboard("{Escape}");
+    await waitFor(() => expect(screen.queryByRole("menu")).not.toBeInTheDocument());
+    expect(trigger).toHaveFocus();
+    await user.keyboard("{ArrowDown}");
+    await waitFor(() => expect(screen.getByRole("menuitem", { name: "Benutzer melden" })).toHaveFocus());
+  });
+
+  test("die Beschriftung des Knopfs folgt dem Zustand: blockiert heißt er „Melden oder Blockierung aufheben“", async () => {
+    stubPeer({ blocked: true });
+    renderAt("/messages/u-schatten");
+    await heading("Schattenwolf");
+    const trigger = screen.getByTestId("conversation-menu");
+    await waitFor(() => expect(trigger).toHaveAccessibleName("Melden oder Blockierung aufheben"));
+    expect(trigger).toHaveAttribute("title", "Melden oder Blockierung aufheben");
+  });
+
+  test("nicht blockiert heißt der Knopf „Melden oder blockieren“", async () => {
+    stubPeer();
+    renderAt("/messages/u-schatten");
+    await heading("Schattenwolf");
+    expect(screen.getByTestId("conversation-menu")).toHaveAccessibleName("Melden oder blockieren");
+  });
 });
