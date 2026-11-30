@@ -22,7 +22,6 @@ Gelöschte oder anonymisierte Konten heißen „Gelöschtes Konto“, gelöschte
 """
 from __future__ import annotations
 
-import re
 
 from services.chat_attachments import chat_message_preview
 from services.private_fields import private_projection
@@ -35,8 +34,12 @@ ERASED_TEXT = "[Nachricht gelöscht]"
 GROUP_COLLECTIONS = {"team": "team_chat_messages", "tournament": "tournament_chat_messages", "match": "match_chat_messages"}
 PLACE_LABELS = {"direct": "Direktnachricht", "team": "Team-Chat", "tournament": "Turnier-Chat", "match": "Match-Chat", "profile": "Profil"}
 # Der Anhang der App (siehe oben) - mit Text oder nur mit Kennung.
-_QUOTED = re.compile(r"\s*Gemeldete Nachricht \(([^()\s]+)\): „(.*)“\s*$", re.S)
-_BARE = re.compile(r"\s*Gemeldete Nachricht: (\S+)\s*$")
+# Ohne regulären Ausdruck gelesen: der Text kommt von außen, ein Muster mit führendem ``\s*`` wäre
+# bei vielen Leerzeichen quadratisch langsam (CodeQL py/polynomial-redos).
+_QUOTED_PREFIX = "Gemeldete Nachricht ("
+_QUOTED_MIDDLE = "): „"
+_QUOTED_END = "“"
+_BARE_PREFIX = "Gemeldete Nachricht: "
 USER_FIELDS = {"_id": 0, "id": 1, "username": 1, "display_name": 1, "anonymized_at": 1, "is_deleted": 1}
 # Dazu Rolle und Bereiche - nur, um zu wissen, ob die Person nur der Superadmin verwarnt (#1350); beides geht nicht hinaus.
 USER_FIELDS_WITH_ROLE = {"_id": 0, "id": 1, "username": 1, "display_name": 1, "anonymized_at": 1, "is_deleted": 1, "role": 1, "areas": 1}
@@ -45,12 +48,24 @@ USER_FIELDS_WITH_ROLE = {"_id": 0, "id": 1, "username": 1, "display_name": 1, "a
 def split_details(details: str | None) -> tuple[str, str | None, str | None]:
     """Text der Meldung ohne den Anhang der App - dazu die Kennung der gemeldeten Nachricht und ihr zitierter Text."""
     text = str(details or "")
-    match = _QUOTED.search(text)
-    if match:
-        return text[:match.start()].rstrip(), match.group(1), match.group(2).strip() or None
-    match = _BARE.search(text)
-    if match:
-        return text[:match.start()].rstrip(), match.group(1), None
+    tail = text.rstrip()
+    if tail.endswith(_QUOTED_END):
+        start = tail.find(_QUOTED_PREFIX)
+        while start != -1:
+            rest = tail[start + len(_QUOTED_PREFIX):]
+            close = rest.find(")")
+            message_id = rest[:close] if close > 0 else ""
+            if (message_id and "(" not in message_id and not any(ch.isspace() for ch in message_id)
+                    and rest.startswith(_QUOTED_MIDDLE, close)
+                    and len(rest) >= close + len(_QUOTED_MIDDLE) + len(_QUOTED_END)):
+                quoted = rest[close + len(_QUOTED_MIDDLE):-len(_QUOTED_END)]
+                return text[:start].rstrip(), message_id, quoted.strip() or None
+            start = tail.find(_QUOTED_PREFIX, start + 1)
+    start = tail.rfind(_BARE_PREFIX)
+    if start != -1:
+        message_id = tail[start + len(_BARE_PREFIX):]
+        if message_id and not any(ch.isspace() for ch in message_id):
+            return text[:start].rstrip(), message_id, None
     return text, None, None
 
 
