@@ -987,6 +987,10 @@ async def _update_event_registration(db, event: dict, registration_id: str, body
         companion_count = _validated_companion_count(event, updates.get("companion_count"))
         updates["companion_count"] = companion_count
         updates["seat_count"] = 1 + companion_count
+    # Abstimmungen (#2627): Ein neuer Status oder eine andere Liste der Begleitpersonen ändert, wessen Stimme zählt - eine
+    # abgelaufene Abstimmung friert vorher mit dem bisherigen Stand ein.
+    if updates.get("status", current.get("status")) != current.get("status") or companions is not None:
+        await event_polls.freeze_ended(db, event["id"])
     proposed = {**current, **updates}
     proposed_status = proposed.get("status")
     if proposed_status in ACTIVE_EVENT_REGISTRATION_STATUSES and event.get("max_participants"):

@@ -166,6 +166,13 @@ async def forget(db, registration_id: str, companion_ids: list[str] | None = Non
     every = set(ids) | set(companion_ids or [])
     keys = [voter_key(cid) for cid in every]
     if keys:
+        # Abstimmungen (#2627): Was abgelaufen ist, friert mit diesen Stimmen ein, bevor sie gehen (auch bei Kontolöschung und
+        # gelöster Verknüpfung). Die Wege der Leitung und der anmeldenden Person frieren schon vorher ein.
+        from services.event_polls import freeze_ended
+
+        for event_id in sorted(await db.event_poll_votes.distinct("event_id", {"voter_key": {"$in": keys}})):
+            if event_id:
+                await freeze_ended(db, event_id, strict=False)
         await db.event_poll_votes.delete_many({"voter_key": {"$in": keys}})
     if mails:
         await forget_mail_copies(db, sorted(every))

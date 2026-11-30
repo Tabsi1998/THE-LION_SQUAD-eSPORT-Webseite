@@ -37,7 +37,7 @@ from __future__ import annotations
 
 import logging
 import re
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 
 from pymongo.errors import DuplicateKeyError
 
@@ -360,6 +360,53 @@ async def _freeze_locked(db, event: dict, poll: dict, now: datetime) -> dict:
     final = {**_tally(fresh, counted), "frozen_at": now.isoformat()}
     await db.event_polls.update_one({"id": fresh["id"], "final_result": None}, {"$set": {"final_result": final}})
     return await db.event_polls.find_one({"id": fresh["id"]}, {"_id": 0}) or fresh
+
+
+async def freeze_ended(db, event_id: str, *, strict: bool = True) -> int:
+    """Vor einer Änderung an Anmeldungen oder Begleitpersonen (#2627): die abgelaufenen, noch nicht eingefrorenen
+    Abstimmungen des Events jetzt einfrieren - mit dem Stand vor der Änderung. Sonst fielen beim ersten Lesen nach der
+    Frist die Stimmen heraus, deren Anmeldung inzwischen nicht mehr zählt (nicht erschienen, Storno, Absage) oder deren
+    Begleitung entfernt wurde. Je Abstimmung unter ihrer Sperre; doppelt aufgerufen friert es genau einmal ein.
+
+    ``strict``: Ist eine Sperre zu lange belegt, geht ``MutationLockBusy`` an den Aufrufer (die Wege unter der Platzsperre
+    antworten dann „bitte gleich noch einmal“). Ohne ``strict`` geht es weiter - Absage und Kontolöschung halten nicht an
+    einer Abstimmung, der Zeitjob friert kurz danach ein. Gibt zurück, wie viele jetzt eingefroren wurden."""
+    now = now_utc()
+    rows = await db.event_polls.find({"event_id": event_id, "final_result": None}, {"_id": 0}).to_list(POLL_LIMIT * 2)
+    frozen = 0
+    for poll in rows:
+        if not has_ended(poll, now):
+            continue
+        try:
+            async with _lock(db, poll["id"]):
+                fresh = await db.event_polls.find_one({"id": poll["id"]}, {"_id": 0}) or poll
+                if fresh.get("final_result"):
+                    continue
+                after = await _freeze_locked(db, {"id": event_id}, fresh, now)
+        except MutationLockBusy:
+            if strict:
+                raise
+            logger.warning("Event %s: Abstimmung %s gerade gesperrt, der Zeitjob friert sie ein", log_safe(event_id),
+                           log_safe(poll["id"]))
+            continue
+        frozen += 1 if after.get("final_result") else 0
+    return frozen
+
+
+async def freeze_sweep(db) -> dict:
+    """Zeitjob ``event_poll_freeze`` (#2627): abgelaufene Abstimmungen kurz nach der Frist einfrieren, ohne auf das erste
+    Lesen zu warten. Die Frist steht in UTC als ISO-Text; gesucht wird mit einer Minute Spielraum, entschieden mit
+    ``has_ended``."""
+    now = now_utc()
+    cutoff = (now + timedelta(minutes=1)).isoformat()
+    rows = await db.event_polls.find(
+        {"final_result": None, "$or": [{"closed_at": {"$ne": None}}, {"closes_at": {"$lte": cutoff}}]},
+        {"_id": 0, "id": 1, "event_id": 1, "closes_at": 1, "closed_at": 1},
+    ).to_list(1000)
+    frozen = 0
+    for event_id in sorted({row["event_id"] for row in rows if row.get("event_id") and has_ended(row, now)}):
+        frozen += await freeze_ended(db, event_id, strict=False)
+    return {"frozen": frozen}
 
 
 async def _frozen(db, event: dict, poll: dict, now: datetime) -> dict:

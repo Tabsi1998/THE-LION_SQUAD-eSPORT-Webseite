@@ -840,6 +840,19 @@ async def _safe_league_season_shortfall():
         _log_task_failure("league_season_shortfall", exc)
 
 
+async def _safe_event_poll_freeze():
+    """Abstimmungen am Event (#2627): abgelaufene kurz nach der Frist einfrieren - nicht erst beim ersten Lesen. Genau
+    einmal je Abstimmung (bedingtes Schreiben unter ihrer Sperre)."""
+    try:
+        from database import get_db
+        from services.event_polls import freeze_sweep
+        result = await freeze_sweep(get_db())
+        if result.get("frozen"):
+            logger.info(f"[scheduler] event_poll_freeze frozen={result['frozen']}")
+    except Exception as exc:
+        _log_task_failure("event_poll_freeze", exc)
+
+
 async def _safe_event_minimum_shortfall():
     """Mindestanzahl bis zu einer Frist (#2614): Frist vorbei und zu wenige - die Turnierleitung hört es einmal je Event und Frist,
     mit dem Vorschlag abzusagen. Nie automatisch abgesagt."""
@@ -1444,6 +1457,9 @@ def start_scheduler() -> AsyncIOScheduler:
     # Mindestanzahl bei Events (#2614): nach der Frist einmal je Event und Frist an die Turnierleitung - alle 15 Minuten.
     sched.add_job(_single_replica("event_minimum_shortfall", _safe_event_minimum_shortfall, lease_seconds=300.0), IntervalTrigger(minutes=15),
                   id="event_minimum_shortfall", max_instances=1, coalesce=True)
+    # Abstimmungen am Event (#2627): abgelaufene einfrieren - jede Minute, nie doppelt.
+    sched.add_job(_single_replica("event_poll_freeze", _safe_event_poll_freeze, lease_seconds=120.0), IntervalTrigger(seconds=60),
+                  id="event_poll_freeze", max_instances=1, coalesce=True)
     # Saisonende-Moment (#1639): ausgelassene Abgleiche nachholen - alle 5 Minuten, nie doppelt (Sperre und Marke je Season).
     sched.add_job(_single_replica("league_moments", _safe_league_moments, lease_seconds=300.0), IntervalTrigger(minutes=5),
                   id="league_moments", max_instances=1, coalesce=True)

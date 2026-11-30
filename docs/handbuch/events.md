@@ -563,7 +563,9 @@ bleibt es eine Stimme. Kommt eine Stimme im selben Moment wie **Jetzt beenden**,
 
 **Ende und Ergebnis:** Die Abstimmung endet mit der Frist oder mit **Jetzt beenden**. Ab dann steht das Ergebnis fest: Spätere
 Abmeldungen und gelöschte Konten ändern es nicht mehr (gelöschte Konten nehmen ihre Stimme trotzdem mit – das Ergebnis enthält nur
-Zahlen). Steht das Event auf **Beendet**, **Archiviert** oder **Abgesagt**, zeigt die Seite die Abstimmung als beendet und nimmt keine
+Zahlen). Festgeschrieben wird es spätestens eine Minute nach der Frist, ohne dass jemand die Abstimmung ansehen muss (#2627). Setzt ihr
+gleich nach der Frist jemanden auf **Nicht erschienen** oder **Storniert**, entfernt eine Begleitung, meldet sich jemand ab oder sagt ihr
+das Event ab, schreibt die Seite das Ergebnis vorher fest – die Stimmen, die bis zur Frist abgegeben wurden, zählen also immer. Steht das Event auf **Beendet**, **Archiviert** oder **Abgesagt**, zeigt die Seite die Abstimmung als beendet und nimmt keine
 Stimme an; das Ergebnis bleibt so sichtbar oder verdeckt wie eingestellt und wird nicht festgeschrieben. Wird eine Absage
 zurückgenommen, läuft die Abstimmung normal weiter.
 
