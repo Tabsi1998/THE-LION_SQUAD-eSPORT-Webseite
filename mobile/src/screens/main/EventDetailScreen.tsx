@@ -42,6 +42,8 @@ import { EventCompanionsField } from "../../components/EventCompanionsField";
 import { EventCompanionList } from "../../components/EventCompanionList";
 import { EventCompanionAccess } from "../../components/EventCompanionAccess";
 import { EventRegistrationEdit } from "../../components/EventRegistrationEdit";
+import { EventPartOf, EventSubEvents } from "../../components/EventSubEvents";
+import { subEventParams, type ParentEvent, type SubEvent } from "../../lib/eventParent";
 import { companionNamesText, companionRowsError, companionsPayload, type CompanionRow } from "../../lib/eventCompanions";
 import { WEB_BASE_URL } from "../../lib/siteUrls";
 import { internalLabel } from "../../lib/memberArea";
@@ -86,6 +88,10 @@ type EventDetail = ClubEvent & {
   news?: NewsPost[];
   sponsors?: Array<{ id: string; name: string; tier?: string; logo_url?: string | null; url?: string | null; link?: string | null }>;
   albums?: Array<{ id: string; slug?: string; title?: string; cover_url?: string | null; image_url?: string | null }>;
+  // Unter-Events (#2663): nur, was die Person sehen darf - fehlt bei einem älteren Server oder ohne Unter-Events.
+  sub_events?: SubEvent[];
+  // Am Unter-Event der Rückverweis - nur, wenn das Haupt-Event für die Person sichtbar ist.
+  parent_event?: ParentEvent | null;
 };
 
 export function EventDetailScreen({ navigation, route }: Props) {
@@ -227,6 +233,15 @@ export function EventDetailScreen({ navigation, route }: Props) {
     }
     navigation.navigate("PublicProfile", { username: target.id });
   }, [navigation]);
+
+  const openParent = useCallback((target: { id: string }) => {
+    const parent = event?.parent_event;
+    const state = navigation.getState?.();
+    const previous = state && state.index > 0 ? state.routes[state.index - 1] : null;
+    const previousId = previous?.name === "EventDetail" ? String((previous.params as { id?: string } | undefined)?.id || "") : "";
+    if (previousId && parent && [parent.id, parent.slug].includes(previousId)) navigation.goBack();
+    else navigation.push("EventDetail", target);
+  }, [event?.parent_event, navigation]);
 
   const finishPlayAlong = useCallback(() => {
     setPlayAlongFor(null);
@@ -413,6 +428,9 @@ export function EventDetailScreen({ navigation, route }: Props) {
             <Muted testID="event-when">{scheduleLine(event.schedule) || formatDateTime(event.start_date || event.date)}</Muted>
           </View>
           <Title>{event.title || event.name || "Event"}</Title>
+          {/* Teil von … (#2663): am Unter-Event der Sprung zum Haupt-Event. Kam man gerade von dort (über „Dazu gehört“),
+              geht es zurück statt ein zweites Mal obendrauf. */}
+          <EventPartOf parent={event.parent_event} onOpen={openParent} />
           <View style={styles.metaRow}>
             <Pill label={formatEventType(event.event_type || event.type) || "Event"} />
             {event.visibility && event.visibility !== "public" && !internalLabel(event) ? <Pill label={visibilityChip(event.visibility)} tone="gold" /> : null}
@@ -731,6 +749,11 @@ export function EventDetailScreen({ navigation, route }: Props) {
           <EventSitesCard eventId={event.id} sites={event.locations} polls={event.polls} skipped={registered ? event.own_registration?.skipped_locations : null}
             signedIn={Boolean(user) && !guest} onSignIn={() => openSignIn()} access={access} />
         ) : null}
+
+        {/* Dazu gehört (#2663): Unter-Events, etwa die interne LAN nach der Messe - nur, was der Server dieser Person zeigt.
+            Antippen öffnet das Unter-Event obendrauf (zurück geht's zum Haupt-Event), mit dem Zugang aus dem Speziallink,
+            wenn die Person nur über ihn hineinkommt - wie im Web. */}
+        <EventSubEvents items={event.sub_events} onOpen={(item) => navigation.push("EventDetail", subEventParams(item, access))} />
 
         {/* Abstimmungen (#2612): wer darf, stimmt ab; alle sehen Frage, Frist und - wie eingestellt - den Stand. Die über die
             Pläne eines Standorts stehen beim Standort im Ablauf (#2636). */}
