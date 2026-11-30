@@ -10,6 +10,7 @@ name: CI
 # - Jede Nacht (02:30 Wien im Winter, 03:30 im Sommer) und von Hand läuft alles auf main
 #   (#2668): Das fängt, was zwischen den Bereichen durchrutscht, und hält Caches und den
 #   Vergleichswert des Prüftors frisch.
+# - Release-PRs von release-please, die nur die Version ändern, bauen nur das Web (#2668).
 # - Runner fest auf ubuntu-24.04 (#1739): ubuntu-latest wechselt am 19.10.2026 auf
 #   Ubuntu 26. Umstieg bewusst in einem eigenen PR, wenn Browser- und Docker-Schritte
 #   dort geprüft sind.
@@ -46,6 +47,7 @@ jobs:
       backend: ${{ steps.areas.outputs.backend }}
       frontend: ${{ steps.areas.outputs.frontend }}
       frontend_unit: ${{ steps.areas.outputs.frontend_unit }}
+      frontend_build: ${{ steps.areas.outputs.frontend_build }}
       mobile: ${{ steps.areas.outputs.mobile }}
       container: ${{ steps.areas.outputs.container }}
       prueftor: ${{ steps.areas.outputs.prueftor }}
@@ -62,13 +64,21 @@ jobs:
           BASE_SHA: ${{ github.event.pull_request.base.sha || github.event.before }}
           HEAD_SHA: ${{ github.event.pull_request.head.sha || github.event.after }}
           FORCED: ${{ github.event.forced }}
+          # Release-PR (#2668): Zweig von release-please in diesem Repo, nicht aus einem Fork. Ob er wirklich nur die
+          # Version ändert, prüft das Skript an den Dateien - sonst gelten die Regeln wie bei jedem PR.
+          HEAD_REF: ${{ github.head_ref }}
+          SAME_REPO: ${{ github.event.pull_request.head.repo.full_name == github.repository }}
         run: |
           # Nachtlauf, manueller Lauf, Force-Push oder Push ohne Vorgänger (neuer Zweig): alles prüfen.
           if [ "$EVENT_NAME" = "schedule" ] || [ "$EVENT_NAME" = "workflow_dispatch" ] || [ "$FORCED" = "true" ] \
               || [ -z "$BASE_SHA" ] || [ "$BASE_SHA" = "0000000000000000000000000000000000000000" ]; then
             python3 scripts/ci-changed-areas.py --all >> "$GITHUB_OUTPUT"
           else
-            python3 scripts/ci-changed-areas.py --base "$BASE_SHA" --head "$HEAD_SHA" >> "$GITHUB_OUTPUT"
+            release=()
+            if [ "$EVENT_NAME" = "pull_request" ] && [ "$SAME_REPO" = "true" ] && [[ "$HEAD_REF" == release-please--* ]]; then
+              release=(--release-pr)
+            fi
+            python3 scripts/ci-changed-areas.py --base "$BASE_SHA" --head "$HEAD_SHA" "${release[@]}" >> "$GITHUB_OUTPUT"
           fi
 
   # Doku-Links bei jeder Änderung (#2668): Ein Linkziel kann auch eine Code-Datei sein, die ein Web- oder App-PR
@@ -320,7 +330,8 @@ jobs:
   frontend:
     name: Frontend
     needs: changes
-    if: needs.changes.outputs.frontend == 'true'
+    # Auch für Release-PRs, die nur die Version ändern (Bereich frontend_build, #2668): Bau mit der neuen Version.
+    if: needs.changes.outputs.frontend == 'true' || needs.changes.outputs.frontend_build == 'true'
     runs-on: ubuntu-24.04
     # Prüfen und Bauen; Unit- und Browser-Tests laufen parallel in den Jobs darunter.
     timeout-minutes: 15

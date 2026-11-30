@@ -86,6 +86,7 @@ Pflicht-Prüfung ganz, und der PR hinge.
 | `backend` | Backend-Prüfungen, Backend-Tests (1/4 … 4/4), Backend-Coverage, Backend-Abläufe auf MongoDB (1/2, 2/2, Teile vollständig) |
 | `frontend` | Frontend, Frontend-Unit-Tests (1/2, 2/2), Frontend-Coverage, Browser-Tests (1/6 … 6/6), Prüftor, Prüftor-Kommentar |
 | `frontend_unit` | nur Frontend-Unit-Tests und Frontend-Coverage |
+| `frontend_build` | nur Frontend (Konfiguration, Audit, Lint, Bau) – Release-PRs, siehe unten |
 | `mobile` | Mobile App |
 | `container` | Production container smoke |
 | `prueftor` | nur Prüftor und Prüftor-Kommentar |
@@ -94,6 +95,7 @@ Pflicht-Prüfung ganz, und der PR hinge.
 | --- | --- |
 | `.github/**` (alle Workflows), `scripts/ci-changed-areas.py` | alle |
 | Pfad, den keine Regel kennt (z. B. `docs/*.json`, `.release-please-manifest.json`) | alle – im Zweifel läuft ein Job |
+| Release-PR von release-please, nur Version und Changelog | `frontend_build` (siehe unten) |
 | `*.md` | keine (nur Doku-Links) |
 | `docs/BETRIEB.md` | `backend` (ein Test liest den Text) |
 | `mobile/*.md` (Changelog, Release-Anleitung, Play-Hinweis) | `mobile` |
@@ -124,6 +126,14 @@ Wächter in [`test_ci_changed_areas_unit.py`](../../backend/tests/test_ci_change
 Pfade in den Tests aller drei Bereiche und wird rot, wenn ein neuer Querverweis in
 `scripts/ci-changed-areas.py` fehlt. Pfade, die ein Test aus Variablen zusammensetzt, findet er nicht – die stehen
 dort als feste Fälle.
+
+**Release-PRs.** Der PR „chore: Website X.Y.Z veröffentlichen“ von release-please ändert nur
+`.release-please-manifest.json`, `CHANGELOG.md` und die Zeile `version` in `frontend/package.json`. Kommt er aus einem
+Zweig `release-please--…` dieses Repos, ruft die CI das Skript mit `--release-pr` auf. Das prüft an den Dateien, dass
+es wirklich nur das ist: keine anderen Dateien, in `package.json` außer `version` nichts geändert, Manifest und
+`package.json` mit derselben Version. Dann laufen nur Doku-Links (Changelog) und der Job „Frontend“ (Bau mit der neuen
+Version); „CI-Ergebnis“ wird grün. Steht im PR mehr – etwa eine geänderte Abhängigkeit in `package.json` –, gelten die
+Regeln wie bei jedem PR, und weil das Manifest keiner Regel zugeordnet ist, läuft alles.
 
 **Alte Läufe abbrechen.** Bei PRs bricht ein neuer Push den laufenden CI-Lauf desselben Zweigs ab (`concurrency`
 mit `cancel-in-progress`); auf `main` läuft jeder Lauf zu Ende, sonst zeigte das Badge „abgebrochen“.

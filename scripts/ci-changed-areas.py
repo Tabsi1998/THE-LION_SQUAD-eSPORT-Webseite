@@ -15,6 +15,7 @@ eine lesbare Zusammenfassung auf stderr.
 from __future__ import annotations
 
 import argparse
+import json
 import subprocess
 import sys
 
@@ -22,7 +23,13 @@ import sys
 # Bereich gilt für Dateien, die nur das Tor liest.
 # ``frontend_unit`` (#2668): nur „Frontend-Unit-Tests“ und „Frontend-Coverage“, für Dateien anderer Bereiche, die
 # Vitest-Tests lesen (WEB_UNIT_READS) - ohne Browser-Tests, Bau und Tor.
-AREAS = ("backend", "frontend", "frontend_unit", "mobile", "container", "prueftor")
+# ``frontend_build`` (#2668): nur der Job „Frontend“ (Konfiguration, Audit, Lint, Bau) - für Release-PRs von
+# release-please, die nur die Version ändern (release_only, Aufruf mit --release-pr).
+AREAS = ("backend", "frontend", "frontend_unit", "frontend_build", "mobile", "container", "prueftor")
+
+# Was release-please im Release-PR ändert (release-please-config.json: Manifest, CHANGELOG.md und als extra-file
+# die Version in frontend/package.json).
+RELEASE_FILES = {".release-please-manifest.json", "CHANGELOG.md", "frontend/package.json"}
 
 BADGE_ART = "frontend/src/components/achievements/motifs/"
 BADGE_ART_FILES = {"frontend/src/components/achievements/badgeArt.jsx", "frontend/src/components/achievements/materials.js"}
@@ -133,6 +140,29 @@ def git_lines(*args: str) -> list[str]:
     return [line.strip() for line in result.stdout.splitlines() if line.strip()]
 
 
+def git_text(revision: str, path: str) -> str:
+    result = subprocess.run(["git", "show", f"{revision}:{path}"], capture_output=True, text=True, encoding="utf-8",
+                            check=True)
+    return result.stdout
+
+
+def release_only(files: list[str], base: str, head: str) -> bool:
+    """Ändert ein Release-PR nur die Version (#2668)? Nur die Dateien von release-please, in frontend/package.json nur
+    das Feld ``version``, und Manifest und package.json nennen dieselbe Version. Sonst ist es kein reiner Release-PR."""
+    if not files or not set(files) <= RELEASE_FILES:
+        return False
+    try:
+        start = git_lines("merge-base", base, head)[0]
+        manifest = json.loads(git_text(head, ".release-please-manifest.json"))
+        package = json.loads(git_text(head, "frontend/package.json"))
+        before = json.loads(git_text(start, "frontend/package.json"))
+    except (subprocess.CalledProcessError, ValueError, IndexError):
+        return False
+    if not isinstance(manifest, dict) or manifest.get(".") != package.get("version"):
+        return False
+    return {k: v for k, v in package.items() if k != "version"} == {k: v for k, v in before.items() if k != "version"}
+
+
 def changed_files(args: argparse.Namespace) -> list[str]:
     if args.local:
         files = set(git_lines("diff", "--name-only", f"{args.base}...HEAD"))
@@ -148,6 +178,8 @@ def main() -> int:
     parser.add_argument("--head", default="HEAD")
     parser.add_argument("--local", action="store_true")
     parser.add_argument("--all", action="store_true")
+    parser.add_argument("--release-pr", action="store_true",
+                        help="Zweig von release-please: ändert er nur die Version, nur den Bau des Webs prüfen")
     args = parser.parse_args()
 
     if args.all:
@@ -159,7 +191,11 @@ def main() -> int:
             print(f"Änderungen nicht ermittelbar ({error.stderr.strip()}); alle Jobs laufen.", file=sys.stderr)
             needed, files = set(AREAS), []
         else:
-            needed = set().union(*(areas_for(path) for path in files)) if files else set()
+            if args.release_pr and release_only(files, args.base, args.head):
+                print("Release-PR, der nur die Version ändert: nur der Bau des Webs.", file=sys.stderr)
+                needed = {"frontend_build"}
+            else:
+                needed = set().union(*(areas_for(path) for path in files)) if files else set()
 
     for area in AREAS:
         print(f"{area}={'true' if area in needed else 'false'}")

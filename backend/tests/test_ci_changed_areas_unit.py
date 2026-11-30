@@ -1,5 +1,7 @@
 import importlib.util
+import json
 import re
+import subprocess
 from pathlib import Path
 
 import pytest
@@ -200,6 +202,94 @@ def test_gate_keeps_the_comparison_of_main_fresh_on_every_main_run():
     upload = gate[gate.index("Upload the gate result of main"):]
     assert "github.event_name != 'pull_request' && github.ref == 'refs/heads/main'" in upload
     assert "name: prueftor-main" in upload
+
+
+# ---------------------------------------------------------------- Release-PRs von release-please (#2668)
+
+PACKAGE = {"name": "frontend", "version": "1.107.0", "private": True, "dependencies": {"react": "19.2.0"}}
+
+
+def _git(repo, *args):
+    subprocess.run(["git", "-c", "user.name=ci", "-c", "user.email=ci@example.test", "-c", "commit.gpgsign=false",
+                    *args], cwd=repo, check=True, capture_output=True)
+
+
+def _release_repo(tmp_path, *, version="1.108.0", manifest_version=None, package_change=None, extra=None):
+    """Ein kleines Repo: main mit 1.107.0, darauf ein Zweig wie ein Release-PR. Gibt (base, head) zurück."""
+    def write(path, text):
+        (tmp_path / path).parent.mkdir(parents=True, exist_ok=True)
+        (tmp_path / path).write_text(text, encoding="utf-8")
+
+    _git(tmp_path, "init", "-q", "-b", "main")
+    write(".release-please-manifest.json", json.dumps({".": "1.107.0"}))
+    write("CHANGELOG.md", "# Changelog\n")
+    write("frontend/package.json", json.dumps(PACKAGE, indent=2))
+    _git(tmp_path, "add", "-A")
+    _git(tmp_path, "commit", "-q", "-m", "main")
+    _git(tmp_path, "checkout", "-q", "-b", "release-please--branches--main--components--lionsquad-website")
+    write(".release-please-manifest.json", json.dumps({".": manifest_version or version}))
+    write("CHANGELOG.md", f"# Changelog\n\n## {version}\n\n- Neu\n")
+    write("frontend/package.json", json.dumps({**PACKAGE, "version": version, **(package_change or {})}, indent=2))
+    for path in extra or []:
+        write(path, "x = 1\n")
+    _git(tmp_path, "add", "-A")
+    _git(tmp_path, "commit", "-q", "-m", f"chore: Website {version} veröffentlichen")
+    return "main", "HEAD"
+
+
+def _areas_of_run(monkeypatch, capsys, repo, *extra_args):
+    monkeypatch.chdir(repo)
+    monkeypatch.setattr(areas.sys, "argv", ["ci-changed-areas.py", "--base", "main", "--head", "HEAD", *extra_args])
+    assert areas.main() == 0
+    return {line.split("=")[0] for line in capsys.readouterr().out.splitlines() if line.endswith("=true")}
+
+
+def test_a_release_pr_that_only_changes_the_version_only_builds_the_web(tmp_path, monkeypatch, capsys):
+    """Manifest, Changelog und die Versionszeile in frontend/package.json: nur der Job „Frontend“ (Bau mit der neuen
+    Version). Doku-Links und Geheimnis-Scan laufen ohnehin; CI-Ergebnis wird grün."""
+    _release_repo(tmp_path)
+    assert _areas_of_run(monkeypatch, capsys, tmp_path, "--release-pr") == {"frontend_build"}
+
+
+@pytest.mark.parametrize(
+    "kwargs",
+    [
+        # Eine echte Paketänderung in derselben Datei: alles wie bei jedem PR.
+        {"package_change": {"dependencies": {"react": "19.3.0"}}},
+        {"package_change": {"scripts": {"build": "vite build --mode x"}}},
+        # Eine Datei, die release-please nicht schreibt.
+        {"extra": ["backend/server_extra.py"]},
+        {"extra": ["frontend/src/App.jsx"]},
+        # Manifest und package.json nennen verschiedene Versionen.
+        {"manifest_version": "1.109.0"},
+    ],
+)
+def test_a_release_pr_with_anything_else_runs_by_the_normal_rules(tmp_path, monkeypatch, capsys, kwargs):
+    _release_repo(tmp_path, **kwargs)
+    needed = _areas_of_run(monkeypatch, capsys, tmp_path, "--release-pr")
+    assert needed == _areas_of_run(monkeypatch, capsys, tmp_path)
+    # Das Manifest kennt keine Regel: wie bisher läuft dann alles.
+    assert needed == ALL
+
+
+def test_without_the_release_flag_the_same_change_runs_everything(tmp_path, monkeypatch, capsys):
+    """Nur der Zweig von release-please aus diesem Repo bekommt --release-pr; jeder andere PR mit denselben Dateien
+    läuft wie bisher ganz."""
+    _release_repo(tmp_path)
+    assert _areas_of_run(monkeypatch, capsys, tmp_path) == ALL
+
+
+def test_ci_passes_the_release_flag_only_for_release_please_branches_of_this_repo():
+    text = CI_YML.read_text(encoding="utf-8")
+    step = _job_block(text, "changes")
+    assert "HEAD_REF: ${{ github.head_ref }}" in step
+    assert "SAME_REPO: ${{ github.event.pull_request.head.repo.full_name == github.repository }}" in step
+    assert ('[ "$EVENT_NAME" = "pull_request" ] && [ "$SAME_REPO" = "true" ] && [[ "$HEAD_REF" == release-please--* ]]'
+            in step)
+    assert "frontend_build: ${{ steps.areas.outputs.frontend_build }}" in step
+    assert "needs.changes.outputs.frontend_build == 'true'" in _job_block(text, "frontend")
+    # Nur der Job „Frontend“ hängt an frontend_build - Tests, Browser und Tor laufen im Release-PR nicht.
+    assert text.count("needs.changes.outputs.frontend_build") == 1
 
 
 def test_markdown_starts_a_test_job_only_where_code_reads_it():
