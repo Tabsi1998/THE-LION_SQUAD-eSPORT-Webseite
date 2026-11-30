@@ -29,6 +29,7 @@ import { getRegistrationState } from "@/lib/datetime";
 import { checkInState } from "@/lib/checkInTimes";
 import { tournamentIsOver } from "@/lib/afterEnd";
 import { renderMarkdownLite } from "@/lib/markdownLite";
+import { stripHeadingEmoji } from "@/lib/headingEmoji";
 import { seoTextPreview } from "@/lib/textPreview";
 import { formatTeamMode, formatTournamentDisplay, hasBracketTree, runningMainView } from "@/lib/tournamentLabels";
 import { gameLabel } from "@/lib/gameLabels";
@@ -422,7 +423,7 @@ function TournamentDetailView() {
             {/* Teilen (#1154): oben rechts neben dem Titel. */}
             <ShareButton kind="tournament" id={t.slug || t.id} title={t.title} start={t.start_date} end={t.end_date} className="shrink-0 mt-1" />
           </div>
-          {t.description && <div className="mt-4 max-w-2xl prose-cms" dangerouslySetInnerHTML={{ __html: renderMarkdownLite(t.description) }} />}
+          {t.description && <div className="mt-4 prose-cms" dangerouslySetInnerHTML={{ __html: renderMarkdownLite(stripHeadingEmoji(t.description)) }} />}
 
           <div className="mt-8 grid grid-cols-2 md:grid-cols-4 gap-3 max-w-3xl">
             {/* Datum ganz (#1220): „Sa 23. Mai · 21:00“, ohne Abschneiden. */}
@@ -503,7 +504,7 @@ function TournamentDetailView() {
           {t.rules && (
             <section>
               <h2 className="tls-type-section mb-3 flex items-center gap-2"><Zap className="w-4 h-4 text-[#29B6E8]" /> Regeln</h2>
-              <div className="prose-cms border border-white/10 rounded-sm p-5 bg-[#121212]" dangerouslySetInnerHTML={{ __html: renderMarkdownLite(t.rules) }} />
+              <div className="prose-cms border border-white/10 rounded-sm p-5 bg-[#121212]" dangerouslySetInnerHTML={{ __html: renderMarkdownLite(stripHeadingEmoji(t.rules)) }} />
             </section>
           )}
           {(t.prize_places?.length || t.prize_pool) && (

@@ -17,6 +17,7 @@ import { useLiveRefresh } from "@/hooks/useLiveRefresh";
 import { useCanonicalSlugRedirect } from "@/hooks/useCanonicalSlugRedirect";
 import { Award, Tv, Trophy, Flag, Calendar, Trash2, FileDown, ChevronDown } from "lucide-react";
 import { renderMarkdownLite } from "@/lib/markdownLite";
+import { stripHeadingEmoji } from "@/lib/headingEmoji";
 import { safeHttpUrl } from "@/lib/safeLink";
 import { seoTextPreview } from "@/lib/textPreview";
 import { useDocumentTitle } from "@/hooks/useDocumentTitle";
@@ -129,7 +130,7 @@ export default function F1DetailPage() {
             {/* Teilen (#1154): oben rechts neben dem Titel. */}
             <ShareButton kind="fastlap" id={challenge.slug || challenge.id} title={challenge.title} detail="Fast Lap" start={challenge.start_date} end={challenge.end_date} className="shrink-0 mt-1" />
           </div>
-          {challenge.description && <div className="mt-3 max-w-2xl prose-cms" dangerouslySetInnerHTML={{ __html: renderMarkdownLite(challenge.description) }} />}
+          {challenge.description && <div className="mt-3 prose-cms" dangerouslySetInnerHTML={{ __html: renderMarkdownLite(stripHeadingEmoji(challenge.description)) }} />}
           {challenge.event && (
             <Link to={`/events/${challenge.event.slug || challenge.event.id}`} className="tls-btn tls-btn--secondary mt-4 inline-flex items-center gap-2 px-3 py-2 rounded-sm tls-type-label">
               <Calendar className="w-3.5 h-3.5" /> Teil von {challenge.event.name}

@@ -155,13 +155,8 @@ export function eventTabs(event, { over = false } = {}) {
   return tabs;
 }
 
-// Emoji am Anfang eines Zwischentitels (#1346, Lesetext #1308): „## 🚀 Noch mehr Highlights“ → „## Noch mehr Highlights“.
-// Ziffern und „#“ zählen in Unicode auch als Emoji-Bausteine - deshalb nur Bildzeichen, Hautton, Verbinder und Flaggen.
-const HEADING_EMOJI = /^(#{1,6}\s+)(?:\p{Extended_Pictographic}|\p{Emoji_Modifier}|\u200d|\ufe0f|\u20e3|\p{Regional_Indicator}|[ \t])+/gmu;
-
-export function stripHeadingEmoji(markdown) {
-  return String(markdown || "").replace(HEADING_EMOJI, (_match, hashes) => hashes);
-}
+// Emoji am Anfang eines Zwischentitels (#1346): steht seit #1308 zentral in lib/headingEmoji.js - gilt für jeden Lesetext.
+export { stripHeadingEmoji } from "@/lib/headingEmoji";
 
 function plain(text) {
   return String(text || "")
