@@ -73,6 +73,8 @@ const KIND_LABELS: Record<string, string> = {
   membership_decision: "Mitgliedschaft entschieden",
   access_link_invite: "Einladung",
   ballot_open: "Abstimmung",
+  // Erinnerung vor Fristende einer Event-Abstimmung (#2618): Ziel ist die Event-Seite (`/events/<slug>`) mit den Abstimmungen.
+  event_poll_reminder: "Abstimmung",
   crown_gained: "Krone",
   crown_lost: "Krone",
   crown_changed: "Krone",
