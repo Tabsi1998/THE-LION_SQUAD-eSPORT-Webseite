@@ -902,6 +902,28 @@ test("Übernahme neu berechnen: Vorschau mit Änderungen und Liste zum Prüfen, 
   await waitFor(() => expect(apiMock.post).toHaveBeenCalledWith("/admin/leagues/seasons/s1/successor/recompute", { confirm: true, stamp: "fassung-2" }));
 });
 
+test("Übernahme neu berechnen zeigt die Platzprüfung wie das Anlegen (#2539)", async () => {
+  body = { ...BODY, season: { ...SEASON, predecessor_id: "s0" } };
+  const hint = "Liga 1: 5 Co-Teams, höchstens 4 je Staffel: 2 Staffeln mit 3 und 2 Teams. Bisher gab es 1 Staffel – es fehlt 1.";
+  extra = { "/admin/leagues/seasons/s1/successor/recompute": { ...RECOMPUTE, capacity_hints: [hint] } };
+  renderPage();
+  fireEvent.click(await screen.findByTestId("season-recompute"));
+  const sheet = await screen.findByTestId("recompute-sheet");
+  const box = await within(sheet).findByTestId("recompute-capacity");
+  expect(box).toHaveTextContent("Platzprüfung");
+  expect(box).toHaveTextContent(hint);
+});
+
+test("Übernahme neu berechnen ohne Platzproblem: kein Kasten", async () => {
+  body = { ...BODY, season: { ...SEASON, predecessor_id: "s0" } };
+  extra = { "/admin/leagues/seasons/s1/successor/recompute": { ...RECOMPUTE, capacity_hints: [] } };
+  renderPage();
+  fireEvent.click(await screen.findByTestId("season-recompute"));
+  const sheet = await screen.findByTestId("recompute-sheet");
+  await within(sheet).findByTestId("recompute-change-q1");
+  expect(within(sheet).queryByTestId("recompute-capacity")).toBeNull();
+});
+
 test("Übernahme neu berechnen: ohne Vorgänger kein Knopf; nach dem Start nur der Grund", async () => {
   const view = renderPage();
   await screen.findByTestId("season-successor");
@@ -946,6 +968,42 @@ test("mit Playoffs oder Relegation stehen die Staffeln ab dem ersten Abschluss f
   expect(apiMock.post).not.toHaveBeenCalledWith("/admin/leagues/divisions/d1/staffeln", {});
 });
 
+test("mit „beste Zweite“ sagt der Hinweis den Grund des Servers (#2567)", async () => {
+  const reason = "In dieser Liga ist schon eine Staffel abgeschlossen. Die Plätze über Staffeln hinweg („die beste Zweite“) rechnen mit den Staffeln vom Abschluss.";
+  body = { ...BODY, divisions: [{ ...BODY.divisions[0], staffeln_locked: true, staffeln_locked_reason: reason }] };
+  renderPage("#ligen");
+  expect(await screen.findByTestId("staffel-add-1")).toBeDisabled();
+  expect(screen.getByTestId("staffeln-locked-1")).toHaveTextContent(`Gesperrt: ${reason}`);
+  expect(screen.getByTestId("staffeln-locked-1")).not.toHaveTextContent("Playoffs");
+});
+
+test("Ligen und Staffeln zeigt je Liga die Co-Teams, die auf eine Staffel warten (#2539)", async () => {
+  body = { ...BODY, divisions: [{ ...BODY.divisions[0], waiting: [
+    { application_id: "a1", display_name: "Falken · Eins", carry_over: false }, { application_id: "a2", display_name: "Raben · Eins", carry_over: true }] }] };
+  renderPage("#ligen");
+  const box = await screen.findByTestId("division-waiting-1");
+  expect(box).toHaveTextContent("2 Co-Teams warten auf eine Staffel");
+  expect(box).toHaveTextContent("Falken · Eins");
+  expect(box).toHaveTextContent("Raben · Eins (übernommen)");
+});
+
+test("offene Zusagen zählen nicht als wartend - sie stehen getrennt unter „Zusage offen“ (Review #2539)", async () => {
+  body = { ...BODY, divisions: [{ ...BODY.divisions[0], waiting: [{ application_id: "a1", display_name: "Falken · Eins", carry_over: false }],
+    waiting_start_right: [{ application_id: "a2", display_name: "Raben · Eins", carry_over: true }] }] };
+  renderPage("#ligen");
+  const box = await screen.findByTestId("division-waiting-1");
+  expect(box).toHaveTextContent("1 Co-Team wartet auf eine Staffel");
+  expect(box).not.toHaveTextContent("Raben");
+  expect(screen.getByTestId("division-open-rights-1")).toHaveTextContent("Zusage offen: Raben · Eins");
+});
+
+test("ohne wartende Co-Teams steht dort nichts", async () => {
+  body = { ...BODY, divisions: [{ ...BODY.divisions[0], waiting: [] }] };
+  renderPage("#ligen");
+  await screen.findByTestId("staffel-add-1");
+  expect(screen.queryByTestId("division-waiting-1")).toBeNull();
+});
+
 test("ohne das Kennzeichen des Servers bleibt „Staffel anlegen“ bedienbar, ohne Hinweis", async () => {
   renderPage("#ligen");
   expect(await screen.findByTestId("staffel-add-1")).toBeEnabled();
@@ -970,6 +1028,9 @@ test("Solo-Liga: Kopf nennt die Art, Teamgröße fest auf 1, Selbstanmeldung als
   expect(screen.getByText("Solo-Liga: Jede Person spielt für sich – immer 1 gegen 1.")).toBeInTheDocument();
   first.unmount();
 
+  // Die Startrechte-Einstellung, wie der Server sie liefert (ohne Inhalt blendet die Sprungleiste das Ziel aus, #2539).
+  extra = { "/admin/leagues/seasons/s1/start-rights": { active: false, settings: null, predecessor: null, paused: false, started: false, superadmin: false,
+    defaults: { mode: "accept", accept_days: 14, successor: "next", remind_hours: 48, announce: true }, counts: {}, rows: [], open_places: [] } };
   renderPage("#anmeldung");
   // Seit P2 (#1629): Fenster, Plätze und Eingang wie bei Co-Teams - die Sätze sprechen von Spielern, Geschwister-Co-Teams gibt es nicht.
   expect(await screen.findByTestId("season-form-application-opens")).toBeInTheDocument();
@@ -980,7 +1041,8 @@ test("Solo-Liga: Kopf nennt die Art, Teamgröße fest auf 1, Selbstanmeldung als
   expect(screen.queryByTestId("season-form-one-team")).toBeNull();
   expect(screen.getByTestId("season-form-min-age")).toBeInTheDocument();
   // Startrechte je Person gibt es seit P4 (S9) - Los und Nachmeldungen folgen weiter.
-  expect(screen.getAllByRole("button").map((row) => row.textContent)).toContain("Startrechte");
+  // Die Sprungleiste nennt nur Ziele mit Inhalt (#2539) - sie erscheint, sobald der Abschnitt geladen ist.
+  await waitFor(() => expect(screen.getAllByRole("button").map((row) => row.textContent)).toContain("Startrechte"));
   expect(screen.getByTestId("season-solo-entry-follows")).toHaveTextContent("Auslosen auf mehrere Staffeln und Nachmeldungen folgen");
   expect(screen.getByTestId("season-solo-entry-follows")).not.toHaveTextContent("Startrechte");
   expect(screen.getByTestId("season-solo-entry-follows")).not.toHaveTextContent("Kaderübersicht");

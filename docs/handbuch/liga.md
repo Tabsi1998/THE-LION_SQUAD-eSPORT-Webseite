@@ -425,6 +425,8 @@ der Ligaseite weiter, bis die erste Fassung veröffentlicht ist. Gelöscht wird 
    **Gesperrt ab dem ersten Abschluss:** Sobald eine Staffel der Liga abgeschlossen ist, sind beide Felder ausgegraut, mit dem
    Hinweis „Gesperrt: In dieser Liga ist schon eine Staffel abgeschlossen.“ Ändern geht erst, wenn **alle abgeschlossenen
    Staffeln dieser Liga** im Reiter **Abschluss** wieder geöffnet sind. So ändert eine spätere Einstellung nie eine abgeschlossene Season.
+   Aus demselben Grund lässt sich in so einer Liga dann auch **keine weitere Staffel** anlegen – eine neue Staffel brächte neue
+   Kandidaten für „die beste Zweite“. Der Knopf **Staffel anlegen** ist ausgegraut, darunter steht der Grund.
    **Ligen stehen ab dem ersten Abschluss fest:** Sobald in der Season irgendeine Staffel abgeschlossen ist, lässt sich keine Liga
    mehr anlegen, archivieren oder löschen – der Knopf **Liga N anlegen**, der Papierkorb und das Feld **Stand** sind ausgegraut,
    darüber steht der Hinweis. Auf- und Abstieg rechnen mit den Ligen, die es beim Abschluss gab (welche die oberste und die unterste
@@ -522,6 +524,10 @@ entschiedene Staffel heißt „Staffel entschieden“, die Folie mit den Zahlen 
 4. Bei jedem Co-Team steht je Spieler die **Spiel-ID** (Haken) bzw. **keine ID** (gelb), darunter „Ohne gültige
    Activision-ID: …“ mit den Namen. Zuteilen geht trotzdem; diese Spieler können erst aufgestellt werden, wenn die ID
    im Profil steht. Sie und die Verantwortlichen des Co-Teams bekommen eine Nachricht.
+5. **Liga-Regeln:** Hier gelten dieselben Regeln wie im Eingang (2.5a). Ein Co-Team aus der Vorgänger-Season gehört in seine neue
+   Liga, ein neues Co-Team in die unterste Liga (wenn die Season das so einstellt). Soll es in eine andere Liga, steht der Satz beim
+   Co-Team, etwa „Neue Co-Teams starten in der untersten Liga (Liga 2) …“. Wählst du es, fragt der Dialog den **Grund für diese
+   Liga** ab (mindestens fünf Zeichen). **Zuteilen** geht erst damit. Der Grund steht im Protokoll und beim Antrag des Teams.
 
 Beim Zuteilen wird die ID jedes Spielers für die Season **festgehalten** (3.7). Die Captains und Vertreter bekommen
 eine Benachrichtigung. **Entfernen** in der Teilnehmerliste geht nur bis zum
@@ -611,7 +617,11 @@ Abschnitt erscheint, sobald eine Liga mehrere Staffeln und wartende Co-Teams hat
 
 **1. Platzprüfung lesen.** Je Liga steht, wie viele Co-Teams auf eine Staffel warten und ob sie hineinpassen, etwa „9 Co-Teams,
 höchstens 8 je Staffel: 2 Staffeln mit 5 und 4 Teams. Es gibt 1 Staffel – es fehlt 1.“ Gerechnet wird mit „Teams je Staffel
-höchstens“ und den aktiven Wochen der Season. Fehlt eine Staffel: im Reiter **Ligen und Staffeln** anlegen (2.3).
+höchstens“ und den aktiven Wochen der Season. Fehlt eine Staffel, steht darunter **Vorgeschlagene Staffeln anlegen** (Recht
+„Season bearbeiten“). Das Blatt nennt zuerst, welche Staffeln neu dazukommen, etwa „Neu: Staffel B“. Erst **1 Staffel anlegen**
+legt sie an, mit den Vorgaben der Season und der Liga wie **Staffel anlegen** (2.3). Das Anlegen steht im Protokoll. Hat sich
+seitdem etwas geändert, legt der Knopf nichts an und sagt es; dann das Blatt neu öffnen. Wer auf eine Staffel wartet, steht auch
+im Reiter **Ligen und Staffeln** unter der Liga.
 
 **2. Auslosen.** Der Knopf **Auslosen** öffnet die Vorschau. Noch ist nichts zugeteilt, und kein Team bekommt eine Nachricht.
 
@@ -753,7 +763,9 @@ Check-in und bei der Aufstellung:
 **Spieler zuteilen:**
 
 1. Season-Seite, Reiter **Ligen und Staffeln** → bei der Staffel **Staffel öffnen** → Reiter **Teilnehmer**.
-2. **Spieler zuteilen** → Namen oder Benutzernamen eintippen (ab zwei Zeichen) → die Person wählen → **Zuteilen**.
+2. **Spieler zuteilen** → Namen oder Benutzernamen eintippen (ab zwei Zeichen) → die Person wählen → **Zuteilen**. Neue Spieler
+   gehören in die unterste Liga (wenn die Season das so einstellt). Für eine höhere Liga fragt der Dialog den **Grund für diese
+   Liga** ab (mindestens fünf Zeichen), wie beim Co-Team (2.5).
 3. Wer nicht passt, steht grau mit dem Grund da: schon in dieser Staffel, schon in einer anderen Staffel der Season, eine laufende
    Sperre der Liga-Leitung oder die Staffel ist voll. Gesperrte und deaktivierte Konten erscheinen in der Suche gar nicht. Fehlendes
    Geburtsdatum, andere Plattform oder fehlende Spiel-ID stehen nur als Hinweis da. Hat die Person einen offenen Antrag, gilt er mit dem
@@ -1926,15 +1938,16 @@ jede Zuständigkeit der Liga.
 **Plätze über Staffeln hinweg:** Vergibt eine Liga mit mehreren Staffeln zusätzliche Auf- oder Abstiegsplätze über alle Staffeln
 (2.3), steht unter den Staffeln ein eigener Kasten je Liga. Er zeigt die Kandidaten – je Staffel das Team auf dem ersten Platz
 nach Aufsteigern und Relegation bzw. auf dem letzten davor unten – mit **Punkten je Spiel** und **Map-Differenz je Spiel**. Danach wird verglichen, in dieser
-Reihenfolge; so zählen auch verschieden große Staffeln gleich. Am Team steht „steigt auf“ bzw. „steigt ab“. Solange noch eine
+Reihenfolge; so zählen auch verschieden große Staffeln gleich. Am Team steht das graue Schild **Steigt auf** bzw. **Steigt ab**,
+bei einem Gleichstand das orange Schild **Gleichstand**. Solange noch eine
 Staffel der Liga offen ist, ist das der **Stand von jetzt**: Keine Tabelle zeigt die Zone, bevor alle Staffeln abgeschlossen sind.
 Danach steht sie in der Tabelle, am TV, im PDF, in der App und in der Season-Historie.
 
 Stehen Teams an der Grenze nach beidem gleich, meldet der Kasten **Gleichstand**, und die letzte Staffel der Liga lässt sich nicht
 abschließen. **Gleichstand entscheiden** (Recht „Ergebnisse korrigieren“): die Teams anhaken, die den Platz bekommen, die Art
 wählen – **Entscheidungsspiel** oder **Entscheid der Leitung**, ein Los gibt es beim Auf- und Abstieg nicht – und den Grund
-eintragen. Über das eigene Team entscheidet eine andere Person. Nach dem Entscheid steht am gewählten Team „steigt auf“ bzw.
-„steigt ab“, am unterlegenen „bleibt“. **Zurücknehmen** geht mit Grund; dann ist der Gleichstand wieder offen. Auch das macht beim
+eintragen. Über das eigene Team entscheidet eine andere Person. Nach dem Entscheid steht am gewählten Team **Steigt auf** bzw.
+**Steigt ab**, am unterlegenen **Bleibt**. **Zurücknehmen** geht mit Grund; dann ist der Gleichstand wieder offen. Auch das macht beim
 eigenen Team eine andere Person – der Knopf fehlt dann. Ein Entscheid gilt für genau diesen Gleichstand: dieselben Teams mit
 denselben Punkten und derselben Map-Differenz je Spiel. Ändert sich nach einem Wiederöffnen eines davon, gilt er nicht mehr, und
 du entscheidest neu. Du darfst schon entscheiden, bevor die letzte Staffel abgeschlossen ist.
@@ -2192,6 +2205,8 @@ Hat eine Liga mehrere Staffeln, verteilst du ihre Teams mit dem Los (2.5b).
 Die Vorschau zeigt, welche Teams eine neue Liga bekommen, dazukommen oder zurückgenommen werden. Teams ohne Staffel folgen dem
 korrigierten Endstand; schon zugeteilte oder abgemeldete bleiben und stehen unter **Bitte von Hand prüfen**. Gelöscht wird nichts,
 Captains mit neuer Liga bekommen eine Nachricht. Ein zweiter Lauf ändert nichts mehr.
+Kommt eine Liga nach dem korrigierten Endstand nicht mit ihren Staffeln aus, steht oben dieselbe **Platzprüfung** wie beim
+Anlegen. Fehlende Staffeln legst du danach unter **Staffeln auslosen** per Knopf an (2.5b).
 Der Vorgänger bleibt unverändert: Endstand, Spiele und Regeln der alten Season ändert nichts davon.
 
 <img src="../assets/liga/f2-zonen-tabelle-390.png" alt="Staffel-Tabelle am Handy: Platz 1 mit grünem Strich, der Letzte mit orangem Strich, darunter die Legende Aufstieg und Abstieg" width="300">
@@ -2494,7 +2509,7 @@ die Wertung unter **Gesamtwertung** (mit PDF), Profil und Teamseite den Platz.
 | --- | --- | --- |
 | „Mit bis zu 9 Teams (nur Hinrunde) braucht die Staffel 9 Spielwochen, die Season hat aber nur 8 aktive Wochen …“ | Die Staffel ist zu groß für die Spielwochen | **Teams je Staffel höchstens** senken und eine zweite Staffel anlegen – oder mehr Wochen |
 | „Staffel A gibt es in dieser Liga schon.“ | Buchstabe vergeben | **Staffel anlegen** nimmt von selbst den nächsten freien |
-| „In dieser Liga ist schon eine Staffel abgeschlossen. Eine weitere Staffel anlegen geht dann nicht mehr …“ | Die Liga spielt Playoffs oder Relegation – beides rechnet mit den Staffeln, die es beim Abschluss gab | Erst alle abgeschlossenen Staffeln dieser Liga im Reiter **Abschluss** wieder öffnen (3.10) |
+| „In dieser Liga ist schon eine Staffel abgeschlossen. Eine weitere Staffel anlegen geht dann nicht mehr …“ | Die Liga spielt Playoffs oder Relegation oder vergibt Plätze über Staffeln hinweg („die beste Zweite“) – das rechnet mit den Staffeln, die es beim Abschluss gab | Erst alle abgeschlossenen Staffeln dieser Liga im Reiter **Abschluss** wieder öffnen (3.10) |
 | „… hat 3 Spieler im Kader – die Liga verlangt mindestens 4.“ | Kader zu klein | Teamleitung ergänzt den Kader im Profil |
 | „… hat schon ein Co-Team in dieser Staffel – zwei Co-Teams desselben Teams spielen nie in derselben Staffel.“ | Gewollt | Zweites Co-Team in eine andere Staffel |
 | „… spielt in dieser Season schon in einer anderen Staffel.“ | Ein Co-Team spielt je Season nur eine Staffel | Andere Staffel wählen oder dort entfernen |

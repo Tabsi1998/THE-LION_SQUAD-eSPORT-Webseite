@@ -125,6 +125,13 @@ Ein Baustein für jeden Zustand: `components/tls/StatusChip.jsx`. `StatusBadge` 
 - **Eigene Status-Listen** anderer Bereiche bilden ihre Werte auf die Arten ab, statt eigene Farben zu setzen: Runden
   der Rennserien `ROUND_STATE_KINDS` (lib/referenceCalendar.js), Liga-Anmeldung `APPLICATION_KINDS`
   (LeagueApplicationPanel), Stationen der Hallen-Tafel `STATION_STATES` (lib/tvStationGrid.js).
+- **Liga-Verwaltung** (#2610): Startrechte (`start_right_…`), Spiel-ID im Kader (`id_…`), Plätze über Staffeln hinweg
+  (`zone_…`), Vorfälle und der Stand einer Map (`incident_…`, `map_…`), geltende Fassung und Entscheid (`version_…`,
+  `decision_void`), Abschluss und Playoffs (`close_…`, `postseason_…`), Strafen (`sanction_…`, auch unter „Meine
+  Strafen“) und Verfahren im Reiter „Proteste“ (`procedure_…`) stehen mit Vorsilbe in der Zuordnung – dieselben Rohwerte heißen dort anderes. Verwaltungszeilen sind nie „du“:
+  `joined` dort immer ruhig. Was offen oder strittig ist, ist `problem` (orange); eine geltende Strafe auch, nicht rot.
+  Wo die Stelle ein eigenes Wort hat („2 offen“), kommt es als `label`. Das leise Atmen genau eines Schilds „In Klärung“
+  (#2023) bleibt als Klasse `tls-incident-pulse` am Schild; der Haken einer Einigung setzt sich über `iconClassName`.
 - **Aussehen** in `styles/system.css` (`.tls-status-chip[data-kind]`): Outfit 600, 12,5 px (`--tls-chip-size`),
   groß 14 px (`size="lg"`), Symbol 13 px, normal geschrieben, bricht nie um. Auf Bildern `onMedia`: Unterlage
   `--tls-chip-underlay` (94 % des Grunds, „media“ in der JSON-Datei) unter Schild und Countdown – auch auf einem weißen

@@ -1,7 +1,7 @@
 // Auf- und Abstieg über die Staffeln einer Liga hinweg (#1627, docs/LIGA.md „F.2 … Zielregel je Zone“): Wörter für den Reiter
 // „Abschluss“. Verglichen wird auf dem Server (Punkte je Spiel, dann Map-Differenz je Spiel) - hier steht nur, wie es heißt.
 
-const KIND_VERB = { promote_best: "steigt auf", relegate_worst: "steigt ab" };
+const KIND_STATUS = { promote_best: "zone_up", relegate_worst: "zone_down" };
 
 /** „2,00“ - mit Komma, ohne Zahlenformat des Geräts, damit überall dasselbe steht. */
 export function perGame(value) {
@@ -21,11 +21,12 @@ export function candidateLine(candidate) {
   return `Staffel ${candidate.staffel}, Platz ${candidate.rank} · ${perGame(candidate.points_per_game)} Punkte je Spiel · ${signedPerGame(candidate.map_diff_per_game)} Maps je Spiel`;
 }
 
-/** Das Etikett am Kandidaten: gewählt, im Gleichstand, nach dem Entscheid unterlegen („bleibt“) oder nichts. */
+/** Der Stand am Kandidaten als Zustand fürs Schild (#2610, lib/statusKinds.js): gewählt („Steigt auf“/„Steigt ab“), im Gleichstand,
+ * nach dem Entscheid unterlegen („Bleibt“) oder nichts. */
 export function candidateState(side, candidate) {
-  if (candidate.chosen) return { key: "chosen", label: KIND_VERB[side.kind] || "gewählt" };
-  if (candidate.tied) return { key: "tied", label: "Gleichstand" };
-  if (candidate.passed) return { key: "passed", label: "bleibt" };
+  if (candidate.chosen) return { key: "chosen", status: KIND_STATUS[side.kind] || "zone_up" };
+  if (candidate.tied) return { key: "tied", status: "zone_tie" };
+  if (candidate.passed) return { key: "passed", status: "zone_stays" };
   return null;
 }
 

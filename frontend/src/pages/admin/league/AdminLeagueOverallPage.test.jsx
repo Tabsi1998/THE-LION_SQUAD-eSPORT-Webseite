@@ -88,6 +88,8 @@ test("Abschluss: Sperrgrund, Gleichstand entscheiden und Knopf gesperrt", async 
   renderPage("#abschluss");
   const card = await screen.findByTestId("overall-level-1");
   expect(within(card).getByTestId("overall-level-1-state")).toHaveTextContent("Noch offen");
+  // Zustands-Schild (#2610): Offenes orange.
+  expect(within(card).getByTestId("overall-level-1-state")).toHaveAttribute("data-kind", "problem");
   expect(within(card).getByTestId("overall-level-1-blocker-leader_tie")).toHaveTextContent("Nordlicht – Sturmfalken");
   expect(within(card).getByTestId("overall-level-1-close")).toBeDisabled();
   fireEvent.click(within(card).getByTestId("overall-level-1-decide-1"));

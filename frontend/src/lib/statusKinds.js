@@ -76,6 +76,66 @@ export const STATUS_STATES = {
   in_use: ["live", "Belegt"],
   broken: ["problem", "Defekt"],
   reserved: ["waiting", "Reserviert"],
+  // Liga-Verwaltung (#2610): eigene Etiketten auf Schilder umgestellt. Die Schlüssel tragen ihren Bereich als Vorsilbe, weil dieselben
+  // Rohwerte dort anderes heißen („accepted“ ist beim Startrecht „Zugesagt“). Verwaltungszeilen sind nie „du“: „joined“ immer ruhig.
+  // Startrechte (#1627, F.2a)
+  start_right_forecast: ["soon", "Prognose"],
+  start_right_confirmed: ["joined", "Automatisch dabei", "quiet"],
+  start_right_offered: ["waiting", "Zusage offen"],
+  start_right_accepted: ["joined", "Zugesagt", "quiet"],
+  start_right_participating: ["joined", "Spielt mit", "quiet"],
+  start_right_declined: ["cancelled", "Abgemeldet"],
+  start_right_expired: ["cancelled", "Verfallen"],
+  start_right_revoked: ["cancelled", "Zurückgenommen"],
+  start_right_rejected: ["cancelled", "Abgelehnt"],
+  start_right_waitlist: ["waiting", "Warteliste"],
+  // Spiel-ID im Kader einer Season (#2108)
+  id_locked: ["joined", "Festgehalten", "quiet"],
+  id_pending: ["waiting", "Im Profil"],
+  id_missing: ["problem", "Fehlt"],
+  // Eine neue ID nach dem Stichtag ist eine offene Aufgabe der Leitung: orange (Review #2610).
+  id_late: ["problem", "Wartet auf Freigabe"],
+  id_format: ["problem", "Format passt nicht"],
+  id_taken: ["problem", "ID schon vergeben"],
+  id_banned: ["problem", "Gesperrt"],
+  id_sanctioned: ["problem", "Spielsperre"],
+  id_free: ["joined", "Keine Pflicht-ID", "quiet"],
+  // Plätze über Staffeln hinweg (#1627): entschieden ist ruhig, ein Gleichstand ist ein Problem
+  zone_up: ["done", "Steigt auf"],
+  zone_down: ["done", "Steigt ab"],
+  zone_tie: ["problem", "Gleichstand"],
+  zone_stays: ["done", "Bleibt"],
+  // Vorfälle im Spiel (D.5) und der Stand einer Map
+  incident_proposed: ["waiting", "Wartet auf Antwort"],
+  incident_agreed: ["joined", "Einig", "quiet"],
+  incident_in_review: ["problem", "In Klärung"],
+  incident_decided: ["done", "Entschieden"],
+  incident_withdrawn: ["cancelled", "Zurückgezogen"],
+  incident_closed: ["done", "Geschlossen"],
+  map_clarification: ["problem", "In Klärung"],
+  map_surplus: ["done", "Zählt nicht"],
+  // Fassungen eines Endstands und Entscheide der Leitung
+  version_active: ["joined", "Gilt", "quiet"],
+  version_replaced: ["done", "Ersetzt"],
+  decision_void: ["done", "Gilt nicht mehr"],
+  // Abschluss einer Staffel und Playoffs/Relegation im Reiter „Abschluss“: was offen ist, ist orange; das Wort „3 offen“ setzt die Stelle
+  close_closed: ["done", "Abgeschlossen"],
+  close_ready: ["soon", "Bereit zum Abschluss"],
+  close_blocked: ["problem", "Offen"],
+  postseason_waiting: ["waiting", "Wartet"],
+  postseason_ready: ["soon", "Bereit zum Anlegen"],
+  postseason_created: ["soon", "Angelegt"],
+  postseason_closed: ["done", "Abgeschlossen"],
+  postseason_none: ["done", "Keine Playoffs"],
+  // Strafen im Wettbewerb (E.3): eine geltende Strafe ist orange - rot ist nur „Läuft“
+  sanction_provisional: ["waiting", "Vorläufig"],
+  sanction_active: ["problem", "Gilt"],
+  sanction_served: ["done", "Abgelaufen"],
+  sanction_revoked: ["cancelled", "Widerrufen"],
+  // Verfahren (E.2) im Eingang des Reiters „Proteste“: ein offenes Verfahren wartet auf die Leitung - orange, nicht rot
+  procedure_open: ["problem", "Offen"],
+  procedure_withdrawn: ["cancelled", "Zurückgezogen"],
+  procedure_decided: ["done", "Entschieden"],
 };
 
 /** Die eigene Anmeldung („Dein Stand“, Dashboard): dieselben Arten, Wörter in der Du-Form. */

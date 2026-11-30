@@ -509,6 +509,21 @@ async def test_preview_checks_the_seats_of_every_division(flow):
 
 
 @pytest.mark.asyncio
+async def test_recompute_shows_the_seat_check_too(flow):
+    """#2539: „Übernahme neu berechnen“ zeigt dieselbe Platzprüfung wie das Anlegen der neuen Season - ein Hinweis, keine Sperre."""
+    world = await build(flow, levels=2, extra={2: [4]})
+    await close_all(flow, world)
+    flow.act_as(world["lead"])
+    ok(await flow.patch(f"{ADMIN}/seasons/{world['season']['id']}", json={"max_staffel_size": 4}))
+    preview = ok(await flow.get(f"{ADMIN}/seasons/{world['season']['id']}/successor"))
+    season = await new_season(flow, world)
+    flow.act_as(world["lead"])
+    view = ok(await flow.get(f"{ADMIN}/seasons/{season['id']}/successor/recompute"))
+    assert view["capacity_hints"] == preview["capacity_hints"] and len(view["capacity_hints"]) == 1
+    assert view["capacity_hints"][0].startswith("Liga 1: 5 Co-Teams")
+
+
+@pytest.mark.asyncio
 async def test_preview_without_overfill_has_no_seat_hint(flow):
     world = await build(flow, levels=2)
     await close_all(flow, world)
@@ -708,6 +723,30 @@ async def test_carried_team_goes_into_its_own_division_other_only_with_reason(fl
     assert done["status"] == "accepted"
     stored = await flow.db.league_applications.find_one({"id": climber["id"]}, {"_id": 0})
     assert stored["assignment"]["deviation_reason"] == "Liga 1 ist voll, Absprache mit dem Team"
+
+
+@pytest.mark.asyncio
+async def test_the_admin_way_takes_a_carried_team_into_another_league_only_with_reason(flow):
+    """#2539 (Nr. 226): Der Sonderweg „Co-Team zuteilen“ der Staffel-Seite prüft dasselbe wie der Eingang - ein übernommenes Co-Team in
+    eine Staffel einer anderen Liga N nur mit Grund; er steht an der Zuteilung und im Protokoll."""
+    world = await build(flow, levels=2, teams=2)
+    await close_all(flow, world)
+    season = await new_season(flow, world)
+    climber = (await carried(flow, season["id"]))[squad_of(world, 2, 0)]  # Aufsteiger: Liga 1
+    squad = await flow.db.team_squads.find_one({"id": climber["squad_id"]}, {"_id": 0})
+    flow.act_as(world["lead"])
+    division_2 = await flow.db.league_divisions.find_one({"season_id": season["id"], "level": 2}, {"_id": 0})
+    other = ok(await flow.post(f"{ADMIN}/divisions/{division_2['id']}/staffeln", json={}))["tournament_id"]
+    url = f"/api/tournaments/{other}/squad-registrations"
+    body = {"team_id": squad["team_id"], "squad_id": squad["id"]}
+    refused = await flow.post(url, json=body)
+    assert refused.status_code == 422 and "Liga 1" in refused.json()["detail"], refused.text
+    assert await flow.db.tournament_registrations.count_documents({"tournament_id": other}) == 0
+    ok(await flow.post(url, json={**body, "deviation_reason": "Liga 1 ist voll, Absprache mit dem Team"}))
+    stored = await flow.db.league_applications.find_one({"id": climber["id"]}, {"_id": 0})
+    assert stored["assignment"]["deviation_reason"] == "Liga 1 ist voll, Absprache mit dem Team"
+    log = await flow.db.audit_logs.find_one({"action": "league.squad.assign", "target_id": other}, {"_id": 0})
+    assert log["data"]["deviation_reason"] == "Liga 1 ist voll, Absprache mit dem Team"
 
 
 @pytest.mark.asyncio
@@ -1012,6 +1051,61 @@ async def test_the_rule_is_locked_from_the_first_close_until_everything_is_reope
     ok(await flow.post(f"{STAFFELN}/{first}/reopen", json={"reason": "Ergebnis wird korrigiert"}))
     flow.act_as(world["lead"])
     ok(await flow.patch(f"{ADMIN}/divisions/{division}", json={"zones": {"promote": 1, "relegate": 1, "promote_best": 2}}))
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("zones", [BEST, {"promote": 1, "relegate": 1, "relegate_worst": 1}], ids=["promote_best", "relegate_worst"])
+async def test_no_further_staffel_once_a_staffel_of_a_division_with_cross_places_is_closed(flow, zones):
+    """#2567 (wie Nr. 228/231): Mit Plätzen über Staffeln hinweg („die beste Zweite“) verändert eine weitere Staffel, wer in Frage kommt.
+    Ab dem ersten Abschluss in dieser Liga N geht „Staffel anlegen“ darum nicht mehr - erst nach dem Wiederöffnen."""
+    world = await build(flow, levels=3, zones=zones, extra={2: [3]})
+    division = world["divisions"][1]["id"]
+    _top, first, _second, _bottom = world["tids"]
+    flow.act_as(world["lead"])
+    page = ok(await flow.get(f"{ADMIN}/seasons/{world['season']['id']}"))
+    assert "staffeln_locked" not in page["divisions"][1]
+    ok(await close(flow, world, first))
+    flow.act_as(world["lead"])
+    refused = await flow.post(f"{ADMIN}/divisions/{division}/staffeln", json={})
+    assert refused.status_code == 422 and "über Staffeln hinweg" in refused.json()["detail"], refused.text
+    assert await flow.db.tournaments.count_documents({"league_context.division_id": division}) == 2
+    page = ok(await flow.get(f"{ADMIN}/seasons/{world['season']['id']}"))
+    assert page["divisions"][1]["staffeln_locked"] is True and "über Staffeln hinweg" in page["divisions"][1]["staffeln_locked_reason"]
+    # Gegenprobe: Die anderen Liga N haben die Regel nicht - dort bleibt alles wie bisher.
+    assert "staffeln_locked" not in page["divisions"][0] and "staffeln_locked" not in page["divisions"][2]
+    ok(await flow.post(f"{ADMIN}/divisions/{world['divisions'][0]['id']}/staffeln", json={}))
+    other = await flow.add_staff(name="Zweite Leitung")
+    flow.act_as(other)
+    ok(await flow.post(f"{STAFFELN}/{first}/reopen", json={"reason": "Ergebnis wird korrigiert"}))
+    flow.act_as(world["lead"])
+    ok(await flow.post(f"{ADMIN}/divisions/{division}/staffeln", json={}))
+
+
+@pytest.mark.asyncio
+async def test_the_draw_overview_and_the_suggestion_say_why_no_staffel_can_be_added(flow):
+    """Review #2539/#2567: Auch „Vorgeschlagene Staffeln anlegen“ kennt die Sperre - Übersicht und Vorschau nennen den Grund, Anlegen
+    antwortet 422 wie „Staffel anlegen“."""
+    world = await build(flow, levels=3, zones=BEST, extra={2: [3]})
+    division = world["divisions"][1]["id"]
+    ok(await close(flow, world, world["tids"][1]))
+    flow.act_as(world["lead"])
+    view = next(row for row in ok(await flow.get(f"{ADMIN}/seasons/{world['season']['id']}/draws"))["divisions"] if row["id"] == division)
+    assert "über Staffeln hinweg" in view["staffeln_locked_reason"]
+    gap = ok(await flow.get(f"{ADMIN}/divisions/{division}/staffeln/suggested"))
+    assert gap["staffeln_locked_reason"] == view["staffeln_locked_reason"]
+    other = next(row for row in ok(await flow.get(f"{ADMIN}/seasons/{world['season']['id']}/draws"))["divisions"] if row["id"] == world["divisions"][0]["id"])
+    assert other.get("staffeln_locked_reason") is None
+
+
+@pytest.mark.asyncio
+async def test_a_division_without_cross_places_still_takes_a_staffel_after_a_close(flow):
+    # Gegenprobe zu #2567: Ohne „beste Zweite“ (und ohne Playoffs/Relegation) bleibt „Staffel anlegen“ wie bisher offen.
+    world = await build(flow, levels=2, extra={2: [3]})
+    ok(await close(flow, world, world["tids"][1]))
+    flow.act_as(world["lead"])
+    ok(await flow.post(f"{ADMIN}/divisions/{world['divisions'][1]['id']}/staffeln", json={}))
+    page = ok(await flow.get(f"{ADMIN}/seasons/{world['season']['id']}"))
+    assert "staffeln_locked" not in page["divisions"][1]
 
 
 @pytest.mark.asyncio

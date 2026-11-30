@@ -107,6 +107,18 @@ test("ein gesperrtes Konto steht mit eigenem Stand da und bekommt keinen Knopf �
   expect(screen.getByTestId("season-roster-counts")).toHaveTextContent("1 gesperrt");
 });
 
+test("der ID-Stand ist ein Zustands-Schild (#2610): festgehalten ruhig grau, fehlt orange", async () => {
+  render(<SeasonRosterPanel seasonId="s1" />);
+  await waitFor(() => expect(screen.getByTestId("roster-squad-r1")).toBeInTheDocument());
+  const locked = screen.getByTestId("roster-player-u1").querySelector(".tls-status-chip");
+  expect(locked).toHaveAttribute("data-kind", "joined");
+  expect(locked).toHaveAttribute("data-variant", "quiet");
+  expect(locked).toHaveTextContent("Festgehalten");
+  const missing = screen.getByTestId("roster-player-u2").querySelector(".tls-status-chip");
+  expect(missing).toHaveAttribute("data-kind", "problem");
+  expect(missing).toHaveTextContent("Fehlt");
+});
+
 test("der Stichtag für neue Spieler ist eine Einstellung der Season; leer heißt kein Stichtag", async () => {
   apiMock.put.mockResolvedValue({ data: { roster_deadline: "2026-12-01" } });
   render(<SeasonRosterPanel seasonId="s1" />);

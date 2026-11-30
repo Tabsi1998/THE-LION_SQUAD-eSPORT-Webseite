@@ -1340,6 +1340,12 @@ async def _next_letter(db, division_id: str) -> str:
     raise LeagueProblem("Alle Buchstaben sind vergeben.", 409)
 
 
+async def next_letters(db, division_id: str, count: int) -> list[str]:
+    """Die nächsten ``count`` freien Buchstaben dieser Liga N (Vorschau „Vorgeschlagene Staffeln anlegen“, #2539) - so viele, wie frei sind."""
+    taken = set(await db.tournaments.distinct("league_context.staffel", {"league_context.division_id": division_id, **ONLY_LEAGUE}))
+    return [letter for letter in STAFFEL_LETTERS if letter not in taken][:max(int(count or 0), 0)]
+
+
 STAFFEL_POOL_BUSY = "Der Map-Pool der Season wird gerade geändert – bitte die Staffel gleich noch einmal anlegen."
 
 

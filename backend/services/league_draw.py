@@ -255,7 +255,15 @@ async def _division_view(db, ctx: dict, division: dict, user: dict, names: dict[
         "own_team": await _own_team(db, user, state["waiting"] or [{"team_id": row.get("team_id"), "squad_id": row.get("squad_id"), "applied_by": None}
                                                                     for row in (draft or {}).get("entries") or []]),
         "draw": _draft_view(draft, state, names) if draft else None,
+        # Steht fest, dass die Liga N keine weitere Staffel nimmt (#2404, #2567), ist „Vorgeschlagene Staffeln anlegen“ aus - mit Grund.
+        "staffeln_locked_reason": await _lock_reason(db, ctx["season"], division),
     }
+
+
+async def _lock_reason(db, season: dict, division: dict) -> str | None:
+    from services import league_postseason
+
+    return await league_postseason.staffeln_lock_reason(db, season, division)
 
 
 async def overview(db, season: dict, user: dict) -> dict:
@@ -268,6 +276,43 @@ async def overview(db, season: dict, user: dict) -> dict:
     names = await applications._names(db, people)
     return {"superadmin": is_superadmin(user), "siblings_allowed": ctx["siblings"],
             "divisions": [await _division_view(db, ctx, division, user, names) for division in ctx["divisions"]]}
+
+
+GAP_CONFIRM = "Bitte das Anlegen bestätigen."
+GAP_NONE = "In {label} fehlt keine Staffel."
+GAP_CHANGED = "Der Vorschlag hat sich inzwischen geändert. Bitte die Vorschau neu laden."
+
+
+async def staffel_gap(db, season: dict, division_id: str) -> dict:
+    """Wie viele Staffeln dieser Liga N laut Vorschlag der Staffelzahl fehlen (#2539, Nr. 226) - dieselbe Rechnung wie in der Übersicht
+    (``suggestion``), mit den Buchstaben, die „Vorgeschlagene Staffeln anlegen“ vergeben würde. Liest nur."""
+    ctx = await _load(db, season)
+    division = _division(ctx, division_id)
+    draft = division.get("draw") if isinstance(division.get("draw"), dict) else None
+    state = _state(ctx, division, draft if draft and draft.get("status") == DRAFT else None)
+    found = _suggestion(ctx, division, state)
+    # Für ein einzelnes Co-Team entsteht keine Staffel - dafür braucht es mindestens zwei.
+    enough = int(found.get("teams") or 0) >= plan.MIN_TEAMS
+    missing = max(int(found.get("needed") or 0) - int(found.get("have") or 0), 0) if enough else 0
+    return {"division_id": division["id"], "label": state["label"], "teams": found.get("teams"), "have": found.get("have"),
+            "needed": found.get("needed"), "sizes": found.get("sizes"), "text": found.get("text"), "missing": missing,
+            "letters": await league_service.next_letters(db, division["id"], missing),
+            # Wie „Staffel anlegen“ (#2404, #2567): Anlegen antwortet dann 422 - die Vorschau sagt es vorher.
+            "staffeln_locked_reason": await _lock_reason(db, season, division)}
+
+
+def gap_problem(gap: dict, body: dict) -> LeagueProblem | None:
+    """Darf „Vorgeschlagene Staffeln anlegen“ jetzt anlegen? Nur nach der Rückfrage, nur wenn etwas fehlt und nur so viele, wie die
+    Vorschau zeigte."""
+    if not body.get("confirm"):
+        return LeagueProblem(GAP_CONFIRM, 422)
+    if not gap["missing"]:
+        return LeagueProblem(GAP_NONE.format(label=gap["label"]), 409)
+    if int(body.get("missing") or 0) != gap["missing"]:
+        return LeagueProblem(GAP_CHANGED, 409)
+    if len(gap["letters"]) < gap["missing"]:
+        return LeagueProblem("Alle Buchstaben sind vergeben.", 409)
+    return None
 
 
 async def _answer(db, season: dict, division_id: str, user: dict, **extra) -> dict:

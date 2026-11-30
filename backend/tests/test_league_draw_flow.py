@@ -527,3 +527,66 @@ async def test_a_new_draw_after_an_applied_one_keeps_the_old_log(flow):
     assert second["number"] == 2 and second["status"] == "draft" and len(placement(second)) == 2
     assert [step["action"] for step in second["log"]] == ["create", "apply", "create"]
     assert [step.get("number") for step in second["log"]] == [1, None, 2]
+
+
+# ---------------------------------------------------------------- Vorgeschlagene Staffeln anlegen (#2539, Nr. 226)
+
+def suggested_url(w: dict) -> str:
+    return f"{ADMIN_LEAGUES}/divisions/{w['division']['id']}/staffeln/suggested"
+
+
+async def staffeln_of(flow, w: dict) -> list[str]:
+    rows = await flow.db.tournaments.find({"league_context.division_id": w["division"]["id"]}, {"_id": 0, "league_context.staffel": 1}).to_list(20)
+    return sorted(row["league_context"]["staffel"] for row in rows)
+
+
+@pytest.mark.asyncio
+async def test_missing_staffeln_are_shown_first_and_created_after_confirming(flow):
+    """Fünf Co-Teams, höchstens zwei je Staffel, zwei Staffeln: Es fehlt eine. Die Vorschau sagt welche, das Anlegen braucht die
+    Rückfrage und legt sie mit den Vorgaben der Season an - mit Eintrag im Protokoll."""
+    w = await world(flow, teams=5, staffeln=2, max_staffel_size=2)
+    preview = ok(await flow.get(suggested_url(w)))
+    assert (preview["have"], preview["needed"], preview["missing"], preview["letters"]) == (2, 3, 1, ["C"])
+    assert "fehlt" in preview["text"]
+    bare = await flow.post(suggested_url(w), json={"missing": 1})
+    assert bare.status_code == 422 and "bestätigen" in bare.json()["detail"]
+    assert await staffeln_of(flow, w) == ["A", "B"]
+    done = ok(await flow.post(suggested_url(w), json={"missing": 1, "confirm": True}))
+    assert [row["staffel"] for row in done["created"]] == ["C"]
+    assert await staffeln_of(flow, w) == ["A", "B", "C"]
+    created = await flow.db.tournaments.find_one({"id": done["created"][0]["tournament_id"]}, {"_id": 0})
+    assert created["status"] == "draft" and created["max_participants"] == 2
+    log = await flow.db.audit_logs.find_one({"action": "league.staffel.create_suggested"}, {"_id": 0})
+    assert log["data"]["letters"] == ["C"] and log["data"]["division_id"] == w["division"]["id"]
+    assert await flow.db.audit_logs.count_documents({"action": "league.staffel.create"}) == 3
+    view = await division_view(flow, w)
+    assert view["suggestion"]["fits"] is True
+
+
+@pytest.mark.asyncio
+async def test_a_changed_suggestion_creates_nothing(flow):
+    w = await world(flow, teams=5, staffeln=2, max_staffel_size=2)
+    stale = await flow.post(suggested_url(w), json={"missing": 2, "confirm": True})
+    assert stale.status_code == 409 and "geändert" in stale.json()["detail"]
+    assert await staffeln_of(flow, w) == ["A", "B"]
+
+
+@pytest.mark.asyncio
+async def test_nothing_missing_nothing_to_create(flow):
+    w = await world(flow, teams=4, staffeln=2, max_staffel_size=4)
+    preview = ok(await flow.get(suggested_url(w)))
+    assert preview["missing"] == 0 and preview["letters"] == []
+    refused = await flow.post(suggested_url(w), json={"missing": 0, "confirm": True})
+    assert refused.status_code == 409 and "fehlt keine" in refused.json()["detail"]
+
+
+@pytest.mark.asyncio
+async def test_creating_staffeln_needs_the_season_duty(flow):
+    # Gegenprobe Rechte: Wer nur Anmeldungen bearbeitet, legt keine Staffeln an - wie beim Knopf „Staffel anlegen“.
+    w = await world(flow, teams=5, staffeln=2, max_staffel_size=2)
+    clerk = await staff_of(flow, w, await flow.add_user(name="Nur Anmeldungen"))
+    flow.act_as(clerk)
+    assert (await flow.post(suggested_url(w), json={"missing": 1, "confirm": True})).status_code == 403
+    flow.act_as(w["teams"][0]["captain"])
+    assert (await flow.get(suggested_url(w))).status_code == 403
+    assert await staffeln_of(flow, w) == ["A", "B"]

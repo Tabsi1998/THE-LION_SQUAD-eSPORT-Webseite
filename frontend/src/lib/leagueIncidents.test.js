@@ -49,7 +49,8 @@ test("öffentlich steht nur „in Klärung“ oder „zählt nicht“", () => {
     { position: 4, state: "replayed" }] };
   expect(mapStateNotes(league)).toEqual([
     { position: 2, kind: "clarification", text: "Map 2 ist in Klärung" },
-    { position: 3, kind: "surplus", text: "Map 3 zählt nicht (Entscheidung der Liga-Leitung)" },
+    // Das Schild bricht nicht um (#2610): kurzes Wort, wer entschieden hat, steht daneben.
+    { position: 3, kind: "surplus", text: "Map 3 zählt nicht", meta: "Entscheidung der Liga-Leitung" },
   ]);
   expect(mapStateNotes({})).toEqual([]);
 });

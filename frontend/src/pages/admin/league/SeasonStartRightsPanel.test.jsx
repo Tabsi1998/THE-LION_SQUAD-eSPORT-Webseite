@@ -80,6 +80,17 @@ test("die Übersicht zeigt je Co-Team den Stand mit Frist - Zusage ist nicht Tei
   expect(screen.queryByTestId("start-right-accept-a2")).toBeNull();
 });
 
+test("der Stand ist ein Zustands-Schild (#2610): offen wartet, zugesagt ruhig grau, verfallen abgesagt", async () => {
+  show(ON);
+  const rows = await screen.findByTestId("start-rights-rows");
+  const chip = (id) => within(rows).getByTestId(id).querySelector(".tls-status-chip");
+  expect(chip("start-right-a1")).toHaveAttribute("data-kind", "waiting");
+  expect(chip("start-right-a2")).toHaveAttribute("data-kind", "joined");
+  expect(chip("start-right-a2")).toHaveAttribute("data-variant", "quiet");
+  expect(chip("start-right-a3")).toHaveAttribute("data-kind", "cancelled");
+  expect(chip("start-right-a3")).toHaveTextContent("Verfallen");
+});
+
 test("Zusage eintragen verlangt einen Grund", async () => {
   show(ON);
   fireEvent.click(await screen.findByTestId("start-right-accept-a1"));

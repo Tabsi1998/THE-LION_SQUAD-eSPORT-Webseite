@@ -3,7 +3,7 @@
 // neu), dann Tausch mit Grund, dann „Übernehmen“: Erst dort entstehen Zuteilungen und Nachrichten. Dazu die Platzprüfung: Passen die
 // Teams in die Staffeln, die es gibt? Gelost und geprüft wird auf dem Server.
 import { useCallback, useEffect, useRef, useState } from "react";
-import { ArrowLeftRight, CircleAlert, CircleCheck } from "lucide-react";
+import { ArrowLeftRight, CircleAlert, CircleCheck, Plus } from "lucide-react";
 import { toast } from "sonner";
 import { AdminSheet } from "@/components/tls/AdminSheet";
 import { FormSection } from "@/components/tls/AdminForm";
@@ -11,7 +11,7 @@ import { SelectField, TextField } from "@/components/tls/FormFields";
 import { ConflictReasonField, OwnTeamNote, overrideMissing, overridePayload } from "@/components/tls/league/ConflictOverride";
 import { useApiInvalidation } from "@/hooks/useApiInvalidation";
 import { api, formatApiError } from "@/lib/api";
-import { DRAW_REASON_MIN, divisionNeedsDraw, drawLogLine, drawStatusLine, drawVisible, drawWhen, openRightsLine, staffelnLine, swapPartners, waitingLine } from "@/lib/leagueDraw";
+import { DRAW_REASON_MIN, divisionNeedsDraw, drawLogLine, drawStatusLine, drawVisible, drawWhen, missingStaffeln, openRightsLine, staffelnLine, swapPartners, waitingLine } from "@/lib/leagueDraw";
 
 const BUTTON = "inline-flex min-h-[40px] items-center gap-1.5 rounded-sm px-3 py-1.5 tls-type-label disabled:opacity-50";
 const HEADING = "tls-type-label text-white/50";
@@ -201,9 +201,67 @@ export function DrawSheet({ seasonId, division, superadmin, onClose, onChanged }
   );
 }
 
-function DivisionRow({ division, superadmin, busy, onDraw, onOpen }) {
+/** Vorgeschlagene Staffeln anlegen (#2539, Nr. 226): erst die Vorschau vom Server (wie viele, welche Buchstaben), dann die Rückfrage. */
+export function SuggestedStaffelnSheet({ division, onClose, onDone }) {
+  const [gap, setGap] = useState(null);
+  const [error, setError] = useState("");
+  const [saving, setSaving] = useState(false);
+  const url = `/admin/leagues/divisions/${division.id}/staffeln/suggested`;
+  useEffect(() => {
+    let alive = true;
+    api.get(url).then(({ data }) => alive && setGap(data))
+      .catch((failure) => alive && setError(formatApiError(failure.response?.data?.detail) || "Die Vorschau konnte nicht geladen werden."));
+    return () => { alive = false; };
+  }, [url]);
+  const submit = async (event) => {
+    event.preventDefault();
+    if (!gap?.missing || saving) return;
+    setSaving(true);
+    try {
+      const { data } = await api.post(url, { missing: gap.missing, confirm: true });
+      const letters = (data.created || []).map((row) => row.staffel);
+      toast.success(letters.length === 1 ? `Staffel ${letters[0]} angelegt.` : `Staffeln ${letters.join(", ")} angelegt.`);
+      await onDone();
+    } catch (failure) {
+      toast.error(formatApiError(failure.response?.data?.detail));
+      setSaving(false);
+      await onDone({ keepOpen: true });
+    }
+  };
+  // Steht die Liga inzwischen fest, legt das Blatt nichts an und sagt warum (#2404, #2567).
+  const count = gap?.staffeln_locked_reason ? 0 : gap?.missing || 0;
+  return (
+    <AdminSheet title="Vorgeschlagene Staffeln anlegen" eyebrow={division.label} onClose={onClose} onSubmit={submit} saving={saving} savingLabel="Lege an …"
+      submitLabel={count === 1 ? "1 Staffel anlegen" : `${count} Staffeln anlegen`} submitTestId="staffeln-suggested-create" submitDisabled={!count}
+      testId="staffeln-suggested-sheet">
+      {error ? <p className="tls-type-small text-warn" role="alert">{error}</p> : null}
+      {!gap && !error ? <p className="tls-type-small text-white/45" aria-busy="true">Lade Vorschau …</p> : null}
+      {gap ? (
+        <div className="space-y-3 tls-type-small">
+          <p className="text-white/75 [overflow-wrap:anywhere]">{gap.text}</p>
+          {count ? (
+            <>
+              <p className="font-semibold text-white" data-testid="staffeln-suggested-letters">
+                Neu: {gap.letters.map((letter) => `Staffel ${letter}`).join(", ")}
+              </p>
+              <p className="text-white/60">
+                Die neuen Staffeln bekommen die Vorgaben der Season und dieser Liga – wie bei „Staffel anlegen“. Das Anlegen steht im Protokoll.
+                Danach verteilt das Los die wartenden Co-Teams.
+              </p>
+            </>
+          ) : gap.staffeln_locked_reason ? (
+            <p className="text-white/70" data-testid="staffeln-suggested-locked">Gesperrt: {gap.staffeln_locked_reason}</p>
+          ) : <p className="text-ok" data-testid="staffeln-suggested-none">Es fehlt keine Staffel.</p>}
+        </div>
+      ) : null}
+    </AdminSheet>
+  );
+}
+
+function DivisionRow({ division, superadmin, busy, canSeason, onDraw, onOpen, onCreateStaffeln }) {
   const blockedOwn = Boolean(division.own_team && !superadmin);
   const draw = division.draw;
+  const missing = missingStaffeln(division);
   return (
     <li className="space-y-2 rounded-sm border border-white/10 bg-[#0A0A0A] p-3" data-testid={`draw-division-${division.level}`}>
       <div className="flex flex-wrap items-start justify-between gap-x-4 gap-y-2">
@@ -220,6 +278,22 @@ function DivisionRow({ division, superadmin, busy, onDraw, onOpen }) {
         ) : null}
       </div>
       <SeatCheck suggestion={division.suggestion} testId={`draw-seats-${division.level}`} />
+      {/* Fehlende Staffeln per Knopf (#2539): nur mit der Zuständigkeit „Season“ - wie „Staffel anlegen“. */}
+      {/* Steht die Liga fest (#2404, #2567), ist der Knopf aus und der Grund steht darunter - wie bei „Staffel anlegen“. */}
+      {canSeason && missing ? (
+        <div className="space-y-1">
+          <button type="button" onClick={() => onCreateStaffeln(division)} disabled={Boolean(division.staffeln_locked_reason)}
+            aria-describedby={division.staffeln_locked_reason ? `draw-staffeln-locked-${division.level}` : undefined}
+            className={`tls-btn tls-btn--secondary ${BUTTON} disabled:cursor-not-allowed`} data-testid={`draw-create-staffeln-${division.level}`}>
+            <Plus className="h-3.5 w-3.5" aria-hidden="true" /> Vorgeschlagene Staffeln anlegen
+          </button>
+          {division.staffeln_locked_reason ? (
+            <p className="tls-type-small text-white/60 [overflow-wrap:anywhere]" id={`draw-staffeln-locked-${division.level}`} data-testid={`draw-staffeln-locked-${division.level}`}>
+              Gesperrt: {division.staffeln_locked_reason}
+            </p>
+          ) : null}
+        </div>
+      ) : null}
       {openRightsLine(division) ? <p className="tls-type-small text-warn [overflow-wrap:anywhere]" data-testid={`draw-open-rights-${division.level}`}>{openRightsLine(division)}</p> : null}
       {draw ? <p className={`tls-type-small ${draw.stale ? "text-warn" : "text-white/70"}`} data-testid={`draw-state-${division.level}`}>{drawStatusLine(draw)}</p> : null}
       {!draw && division.problem && division.waiting.length ? <p className="tls-type-small text-white/60 [overflow-wrap:anywhere]" data-testid={`draw-problem-${division.level}`}>{division.problem}</p> : null}
@@ -229,10 +303,12 @@ function DivisionRow({ division, superadmin, busy, onDraw, onOpen }) {
 }
 
 // ``version``: ändert sich mit den Einstellungen der Season (Staffelgröße, Geschwister-Regel).
-export function SeasonDrawPanel({ seasonId, version }) {
+// ``canSeason``: darf Staffeln anlegen (Zuständigkeit „Season“) - dann gibt es „Vorgeschlagene Staffeln anlegen“ (#2539).
+export function SeasonDrawPanel({ seasonId, version, canSeason = false, onStaffelnCreated = null }) {
   const [data, setData] = useState(null);
   const [busy, setBusy] = useState(false);
   const [openId, setOpenId] = useState(null);
+  const [creating, setCreating] = useState(null);
   const url = `/admin/leagues/seasons/${seasonId}/draws`;
   const load = useCallback(async () => {
     try {
@@ -268,9 +344,20 @@ export function SeasonDrawPanel({ seasonId, version }) {
       <FormSection title="Staffeln auslosen" testId="season-draws"
         hint="Hat eine Liga mehrere Staffeln, verteilt das Los die angenommenen Co-Teams: gleich große Staffeln, Co-Teams eines Hauptteams getrennt. Du siehst zuerst die Vorschau. Erst „zuteilen“ schreibt die Staffeln fest und benachrichtigt die Teams.">
         <ul className="space-y-2">
-          {rows.map((division) => <DivisionRow key={division.id} division={division} superadmin={Boolean(data.superadmin)} busy={busy} onDraw={run} onOpen={(row) => setOpenId(row.id)} />)}
+          {rows.map((division) => <DivisionRow key={division.id} division={division} superadmin={Boolean(data.superadmin)} busy={busy} canSeason={canSeason}
+            onDraw={run} onOpen={(row) => setOpenId(row.id)} onCreateStaffeln={setCreating} />)}
         </ul>
       </FormSection>
+      {creating ? (
+        <SuggestedStaffelnSheet division={creating} onClose={() => setCreating(null)}
+          onDone={async ({ keepOpen } = {}) => {
+            await load();
+            if (!keepOpen) {
+              setCreating(null);
+              onStaffelnCreated?.();
+            }
+          }} />
+      ) : null}
       {open?.draw ? (
         <DrawSheet key={open.draw.id} seasonId={seasonId} division={open} superadmin={Boolean(data.superadmin)} onClose={() => setOpenId(null)}
           onChanged={async ({ close, refresh } = {}) => {

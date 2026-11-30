@@ -10,6 +10,9 @@ import { useModalBehavior } from "@/hooks/useModalBehavior";
 // seiner Co-Teams. Der Server prüft alles (gehört zum Team, aktiv, Spiel, Kader, Staffel voll, zwei Co-Teams desselben
 // Teams) und schickt die Gründe vorab mit - ein Co-Team, das nicht geht, steht mit dem Grund da und ist nicht wählbar.
 
+// Mindestlänge des Grunds wie im Eingang (``REASON_MIN`` im Server).
+const DEVIATION_MIN = 5;
+
 export function canAssignSquads(tournament) {
   if (!tournament || (tournament.team_mode || "solo") === "solo") return false;
   return tournament.format === "league" || Boolean(tournament.league_context);
@@ -60,6 +63,7 @@ export function SquadAssignDialog({ tournament, onAssigned, triggerClassName = "
   const [teamId, setTeamId] = useState("");
   const [squadId, setSquadId] = useState("");
   const [query, setQuery] = useState("");
+  const [deviation, setDeviation] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
 
@@ -86,6 +90,7 @@ export function SquadAssignDialog({ tournament, onAssigned, triggerClassName = "
     setTeamId("");
     setSquadId("");
     setQuery("");
+    setDeviation("");
     setError("");
     setOpen(true);
   };
@@ -97,19 +102,24 @@ export function SquadAssignDialog({ tournament, onAssigned, triggerClassName = "
     : teams;
   const team = teams.find((row) => row.id === teamId) || null;
   const squad = team?.squads.find((row) => row.id === squadId) || null;
+  // Liga-Regeln (#2539, Nr. 226): Darf das Co-Team nur mit Grund in diese Staffel, sagt der Server den Satz vorab - „Zuteilen“ erst mit Grund.
+  const reasonText = deviation.trim().replace(/\s+/g, " ");
+  const reasonMissing = Boolean(squad?.reason_needed) && reasonText.length < DEVIATION_MIN;
 
   const pickTeam = (id) => {
     setTeamId(id);
     setSquadId("");
+    setDeviation("");
     setError("");
   };
 
   const submit = async () => {
-    if (!team || !squad) return;
+    if (!team || !squad || reasonMissing) return;
     setBusy(true);
     setError("");
     try {
-      const { data: done } = await api.post(`/tournaments/${tournament.id}/squad-registrations`, { team_id: team.id, squad_id: squad.id });
+      const payload = { team_id: team.id, squad_id: squad.id, ...(squad.reason_needed ? { deviation_reason: reasonText } : {}) };
+      const { data: done } = await api.post(`/tournaments/${tournament.id}/squad-registrations`, payload);
       toast.success(`${squad.display_name} ist in der Staffel.`);
       const missing = done?.ids_missing || [];
       if (missing.length) {
@@ -200,7 +210,7 @@ export function SquadAssignDialog({ tournament, onAssigned, triggerClassName = "
                     const blocked = row.problems.length > 0;
                     return (
                       <label key={row.id} className={`flex min-w-0 items-start gap-3 rounded-sm border bg-[#0A0A0A] p-3 ${blocked ? "border-white/5 opacity-70" : "cursor-pointer border-white/10 hover:border-white/25"}`}>
-                        <input type="radio" name="squad-assign-squad" value={row.id} disabled={blocked} checked={squadId === row.id} onChange={() => { setSquadId(row.id); setError(""); }} className="mt-1 accent-[#29B6E8]" data-testid={`squad-assign-squad-${row.id}`} />
+                        <input type="radio" name="squad-assign-squad" value={row.id} disabled={blocked} checked={squadId === row.id} onChange={() => { setSquadId(row.id); setDeviation(""); setError(""); }} className="mt-1 accent-[#29B6E8]" data-testid={`squad-assign-squad-${row.id}`} />
                         <span className="min-w-0 flex-1">
                           <span className="block font-bold text-white break-words [overflow-wrap:anywhere]">{row.display_name}</span>
                           <span className="block tls-type-small text-white/55">{row.member_count} im Kader · {rolesLine(row)}</span>
@@ -217,11 +227,25 @@ export function SquadAssignDialog({ tournament, onAssigned, triggerClassName = "
                               {row.notes.map((text) => <span key={text} className="block break-words [overflow-wrap:anywhere]">{text}</span>)}
                             </span>
                           ) : null}
+                          {/* Liga-Regeln (#2539): in diese Staffel nur mit Grund - wie im Eingang. */}
+                          {!blocked && row.reason_needed ? (
+                            <span className="mt-1 block tls-type-small text-white/60 break-words [overflow-wrap:anywhere]" id={`squad-assign-rule-${row.id}`} data-testid={`squad-assign-rule-${row.id}`}>{row.reason_needed}</span>
+                          ) : null}
                         </span>
                       </label>
                     );
                   })}
                 </fieldset>
+              ) : null}
+              {squad?.reason_needed ? (
+                <label className="mt-3 block min-w-0">
+                  <span className="mb-1 block tls-type-small font-bold text-white/70">Grund für diese Liga</span>
+                  <textarea value={deviation} onChange={(event) => setDeviation(event.target.value)} rows={2} maxLength={500}
+                    placeholder="z. B. Absprache mit dem Team, Liga 1 ist voll" data-testid="squad-assign-deviation"
+                    aria-describedby={`squad-assign-rule-${squad.id}`}
+                    className="w-full rounded-sm border border-white/10 bg-[#0A0A0A] px-3 py-2 text-sm text-white placeholder:text-white/35 focus:border-[#29B6E8]/60 focus:outline-none" />
+                  <span className="mt-1 block tls-type-small text-white/45">Mindestens {DEVIATION_MIN} Zeichen. Der Grund steht an der Zuteilung und im Protokoll.</span>
+                </label>
               ) : null}
               {error ? <p role="alert" data-testid="squad-assign-error" className="mt-3 tls-type-small text-warn break-words">{error}</p> : null}
             </div>
@@ -235,7 +259,7 @@ export function SquadAssignDialog({ tournament, onAssigned, triggerClassName = "
               <button type="button" onClick={() => setOpen(false)} disabled={busy} className="tls-btn tls-btn--quiet min-h-[44px] rounded-sm px-4 py-2 tls-type-label">
                 Abbrechen
               </button>
-              <button type="button" onClick={submit} disabled={busy || !squad} data-testid="squad-assign-confirm" className="tls-btn tls-btn--primary min-h-[44px] rounded-sm px-4 py-2 tls-type-label disabled:opacity-50">
+              <button type="button" onClick={submit} disabled={busy || !squad || reasonMissing} data-testid="squad-assign-confirm" className="tls-btn tls-btn--primary min-h-[44px] rounded-sm px-4 py-2 tls-type-label disabled:opacity-50">
                 {busy ? "Teile zu …" : "Zuteilen"}
               </button>
             </div>

@@ -1260,6 +1260,16 @@ Erinnerungen aus B.3; vor dem ersten Spiel zählt dort die Mindestzahl der Staff
 Beim Zuteilen aus einem Antrag schreibt `build_registration` `accepted_rules` und `accepted_privacy` auf `true`, `registered_via: "league_application"`, `source: "league_application"`, `application_id`. Das Zuteilen ohne Antrag schreibt weiter `false`.
 
 **Sonderweg:** Teilt die Leitung ein Co-Team mit offenem Antrag direkt zu, gilt der Antrag als angenommen und zeigt die Zuteilung (Protokoll `league.application.accept` mit `via: "squad_assign"`). Nimmt sie die Zuteilung zurück, bleibt der Antrag angenommen, ohne Zuteilung, und belegt einen Platz, bis sie neu zuteilt oder ablehnt.
+
+**Liga-Regeln im Sonderweg** (#2539, Nr. 226): „Co-Team zuteilen“ (`POST /api/tournaments/{id}/squad-registrations`) prüft dieselben
+Regeln wie Eingang und Los (`league_applications.division_rule`): ein übernommenes Co-Team (F.2) in eine Staffel einer anderen Liga N
+und - wenn die Season `new_squads_lowest_division` setzt - ein neues Co-Team (mit offenem Antrag oder ganz ohne) über der untersten
+aktiven Liga N nur mit `deviation_reason` (mindestens fünf Zeichen), sonst 422 mit demselben Satz wie im Eingang. Geprüft unter der
+Season-Sperre vor dem Schreiben. Der Grund steht im Protokoll `league.squad.assign` und - nimmt der Sonderweg einen Antrag an - an
+dessen Zuteilung (`assignment.deviation_reason`). `GET /api/tournaments/{id}/squad-candidates` sagt je Co-Team vorab
+`reason_needed` (der Satz), der Dialog fragt dann den Grund ab. Ohne die Einstellung (ältere Seasons) bleibt alles wie vorher. In
+der Solo-Staffel gilt dasselbe für „Spieler zuteilen“ (`user_id`, Schlüssel `user:<id>`): neue Spieler über der untersten Liga N
+nur mit Grund („Neue Spieler starten in der untersten Liga …“), Protokoll `league.player.assign`, `reason_needed` je Person.
 Weil das Zuteilen hier über den Antrag entscheidet, gilt die Befangenheit (siehe unten): Die befangene Person bekommt 403, bevor eine Anmeldung entsteht. `POST /api/tournaments/{tid}/squad-registrations` nimmt dafür `conflict_reason` an; der Dialog „Co-Team zuteilen“ fragt nicht danach, die Absage verweist den Superadmin in den Eingang. Ohne offenen Antrag bleibt das Zuteilen ohne Befangenheit.
 
 **Sperren:** Einreichen, Rückzug und Entscheidungen halten `league_season_resource`. Beim Zuteilen zuerst die Turnier-Sperre, dann diese. Besetzt: 409. Der Status wechselt nur mit Bedingung auf den alten Stand.
@@ -1421,7 +1431,23 @@ bleibt dort; das Los füllt darum herum auf. Ein neues Co-Team in einer höheren
 das Kleinere aus „Teams je Staffel höchstens“ der Liga N und dem, was die aktiven Wochen hergeben (`league_rounds.max_teams_for`).
 Aus allen Co-Teams der Liga N (wartend und schon zugeteilt) ergeben sich `needed` Staffeln und ihre Größen `sizes` (Unterschied
 höchstens 1). `fits: false` mit dem Satz „… Es gibt 1 Staffel – es fehlt 1.“, wenn die vorhandenen nicht reichen - auch bei nur einer
-Staffel. Angelegt werden Staffeln weiter von Hand (Reiter „Ligen und Staffeln“).
+Staffel.
+
+**Vorgeschlagene Staffeln anlegen** (#2539, Nr. 226): Fehlen laut Vorschlag Staffeln (`needed > have`, mindestens zwei Co-Teams),
+zeigt der Abschnitt „Staffeln auslosen“ den Knopf „Vorgeschlagene Staffeln anlegen“ - nur mit der Zuständigkeit `season`, wie
+„Staffel anlegen“. `GET /api/admin/leagues/divisions/{id}/staffeln/suggested` ist die Vorschau (`missing`, die Buchstaben `letters`,
+`teams`, `have`, `needed`, `sizes`, `text`; `league_draw.staffel_gap`, liest nur). `POST` derselben Adresse mit
+`{missing, confirm: true}` legt unter der Season-Sperre genau so viele Staffeln an, wie die Vorschau zeigte - ohne `confirm` 422,
+fehlt nichts oder hat sich die Zahl seitdem geändert 409 (`league_draw.gap_problem`). Jede Staffel entsteht wie mit „Staffel
+anlegen“ (Vorgaben von Season und Liga N, Sperren aus #2404/#2567, Protokoll `league.staffel.create`), dazu ein Eintrag
+`league.staffel.create_suggested` mit Zahl und Buchstaben. Übersicht (`GET …/draws` je Liga N) und Vorschau tragen
+`staffeln_locked_reason`, wenn die Liga N keine weitere Staffel nimmt (#2404, #2567): Der Knopf ist dann aus, der Grund steht darunter. Antwort `{created: [{tournament_id, staffel, …}]}`. Die Platzprüfung von
+„Übernahme neu berechnen“ verweist darauf.
+
+**Wer wartet** (#2539): `GET …/seasons/{id}` trägt je Liga N `waiting` - angenommene Anträge ohne Zuteilung, eingeordnet wie beim
+Los (`target_division_id`), mit `application_id`, `display_name`, `carry_over`. Wie im Los (`waiting` dort) zählt ein offenes
+Startrecht (`league_start_right_rules.assign_problem`) nicht als wartend: es steht getrennt unter `waiting_start_right` - beide
+Zahlen sind gleich. Der Reiter „Ligen und Staffeln“ zeigt die Wartenden unter der Liga N, offene Zusagen als „Zusage offen: …“.
 
 **Entwurf** (`league_divisions.draw`, optional): `{id, policy, seed, number, status: "draft"|"applied", input_hash, siblings_allowed,
 entries: [{application_id, squad_id, team_id, display_name}], staffeln: [{id, staffel, title, capacity, seats, team_ids,
@@ -4094,6 +4120,14 @@ Liga N (#1627, siehe „Zielregel je Zone über Staffeln hinweg“ unten). Die o
     Staffeln der Liga N wieder geöffnet sind (wie Nr. 159). Geprüft wird unter der Season-Sperre (Nr. 232). Die Zonen je Staffel bleiben änderbar wie bisher. `GET …/seasons/{id}` meldet je Liga N `zones_cross_locked`, das
     Liga-Blatt zeigt die Felder dann ausgegraut mit Hinweis - und überhaupt nur, wo sie gelten (mehrere Staffeln; `promote_best`
     nicht in der obersten, `relegate_worst` nicht in der untersten Liga N).
+  - **Staffeln stehen ab dem ersten Abschluss fest (#2567, wie Nr. 228/231; Liga-Entscheidung Nr. 313):** Eine weitere Staffel
+    brächte weitere Kandidaten für die Plätze über Staffeln hinweg. Gilt in einer Liga N `promote_best` oder `relegate_worst` (wie
+    `league_zones.effective` es sagt: nicht oben in der obersten, nicht unten in der untersten), antwortet
+    `POST …/divisions/{id}/staffeln` ab dem ersten Abschluss einer ihrer Staffeln 422 mit Klartext
+    (`league_postseason.CROSS_STAFFELN_LOCKED`), geprüft unter der Season-Sperre (Nr. 232). `GET …/seasons/{id}` meldet je Liga N
+    `staffeln_locked: true` mit dem Grund in `staffeln_locked_reason`; das Web graut „Staffel anlegen“ aus und zeigt den Grund. Erst
+    nach dem Wiederöffnen aller abgeschlossenen Staffeln der Liga N geht es wieder. Ohne die Einstellung bleibt alles wie vorher
+    (`league_postseason.staffeln_lock_reason`, dieselbe Stelle wie die Sperre für Playoffs und Relegation aus #2404).
   - **Liga N stehen ab dem ersten Abschluss fest (Nr. 231):** Welche Liga N die oberste und die unterste ist und wohin ein Team
     geht, hängt an den aktiven Liga N der Season. Sobald in der Season eine Staffel abgeschlossen ist (`league_service.divisions_locked`),
     antworten `POST …/seasons/{id}/divisions`, `PATCH …/divisions/{id}` mit einem anderen `status` und `DELETE …/divisions/{id}` mit
@@ -4158,13 +4192,15 @@ Leitung (B.4). Antworten an das Team tragen `carry_over` mit `withdraw_until`; `
 Anträge auch für eine noch nicht sichtbare Season (dann `url: null`). Der Eingang zeigt die Herkunft und bietet beim Zuteilen
 zuerst die Staffeln der neuen Liga N an. **Zuteilen** (`…/assign`) in eine Staffel einer anderen Liga N antwortet 422 mit Klartext,
 außer mit `deviation_reason` (mindestens fünf Zeichen; steht als `assignment.deviation_reason` und im Protokoll). Für neue Co-Teams
-gilt dasselbe gegen die unterste Liga N, wenn die Season es so einstellt (`new_squads_lowest_division`, B.4). Hat die neue Liga N
+gilt dasselbe gegen die unterste Liga N, wenn die Season es so einstellt (`new_squads_lowest_division`, B.4). Seit #2539 prüft der
+Sonderweg „Co-Team zuteilen“ der Staffel-Seite dasselbe (B.4 „Liga-Regeln im Sonderweg“). Hat die neue Liga N
 mehrere Staffeln, verteilt das Los (B.4 „Los auf mehrere Staffeln“).
 
 **Übernahme neu berechnen** (Entscheidung Nr. 162; `GET`/`POST /api/admin/leagues/seasons/{neue Season}/successor/recompute`,
 Zuständigkeit `manage`): Wurde der Endstand des Vorgängers nach dem Anlegen wieder geöffnet, korrigiert und neu abgeschlossen, rechnet
 die Leitung die Übernahme neu - nur solange die neue Season nicht begonnen hat (Entwurf oder vor `start_date`, sonst 409) und der
-Vorgänger wieder abgeschlossen ist.
+Vorgänger wieder abgeschlossen ist. Die Vorschau (`GET`) trägt seit #2539 dieselbe Platzprüfung wie das Anlegen (`capacity_hints`,
+`league_successor.capacity_hints`, nach dem korrigierten Endstand) - ein Hinweis, keine Sperre; das Blatt zeigt sie über den Änderungen.
 
 | Fall | Wirkung |
 | --- | --- |
@@ -4950,7 +4986,7 @@ Obere spielt gegen den schlechtesten Unteren, der zweitbeste Obere gegen den zwe
 
 | Route | Recht | Inhalt |
 | --- | --- | --- |
-| `GET /api/admin/leagues/seasons/{id}` (vorhanden) | jede Zuständigkeit | je Liga N neu `staffeln_locked: true`, sobald dort keine weitere reguläre Staffel mehr angelegt werden kann (Zeile Nr. 231) - das Feld fehlt sonst. Das Web graut „Staffel anlegen“ dann aus, mit Hinweis |
+| `GET /api/admin/leagues/seasons/{id}` (vorhanden) | jede Zuständigkeit | je Liga N neu `staffeln_locked: true`, sobald dort keine weitere reguläre Staffel mehr angelegt werden kann (Zeile Nr. 231) - das Feld fehlt sonst. Dazu `staffeln_locked_reason` mit dem Klartext (seit #2567 auch für Plätze über Staffeln hinweg). Das Web graut „Staffel anlegen“ dann aus, mit dem Grund als Hinweis |
 | `GET /api/admin/leagues/seasons/{id}/postseason` | jede Zuständigkeit | je Liga N wirksame Einstellungen, Voraussetzungen („alle regulären Staffeln abgeschlossen“), Setzliste mit Grund, Paarungen der ersten Runde, Relegationspaarungen mit dem Datum der Relegation (Nr. 222, 246), Playoff-Wochen, Warnungen schon vor dem Anlegen (`veto_notes`: Veto-Vorlage passt nicht zum Best of, `fits_problem`), `too_few_hint`, `stamp`, vorhandene Staffeln; an der Antwort `started` (Nr. 249) |
 | `POST …/postseason/playoffs` bzw. `…/postseason/relegation` mit `{division_id, stamp, confirm}` | `season`, nicht befangen | legt die Staffel an. Veralteter `stamp` → 409; ohne `confirm` 422; zweiter Aufruf antwortet mit der vorhandenen Staffel (einmalig je Liga N durch den eindeutigen Index `league_staffel`) |
 | `POST …/postseason/{tid}/reseed` mit `{stamp, confirm, reason}` | `season`, nicht befangen | Setzliste neu aus dem geltenden Endstand - nach einer Korrektur oder wenn ein Team ausgeschieden ist (Nachrücken, Nr. 217). Nur solange kein Playoff-Spiel gespielt ist (kampflos nach einem Austritt zählt nicht), sonst 409. Die Reihenfolge der Staffeln bleibt, solange dieselben Staffelsieger gleich stehen; sonst wird mit Grund neu gelost (Nr. 225) |

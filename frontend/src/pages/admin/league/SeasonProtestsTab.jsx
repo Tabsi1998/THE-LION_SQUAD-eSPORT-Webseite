@@ -9,7 +9,8 @@ import { toast } from "sonner";
 import { FormGrid, FormSection } from "@/components/tls/AdminForm";
 import { SelectField, TextField } from "@/components/tls/FormFields";
 import { api, formatApiError } from "@/lib/api";
-import { PROCEDURE_STATE_LABELS, deadlineTone, remainingText } from "@/lib/leagueProcedures";
+import { StatusChip } from "@/components/tls/StatusChip";
+import { deadlineTone, remainingText } from "@/lib/leagueProcedures";
 import { formatWhen } from "@/lib/datetime";
 
 const NUMBER_FIELDS = [
@@ -81,7 +82,8 @@ function ProceduresInbox({ seasonId }) {
                       <div className="font-bold text-white">{item.kind_label}{item.reason_label ? ` · ${item.reason_label}` : ""}</div>
                       <div className="tls-type-small text-white/70">{(item.sides || []).join(" gegen ")}{item.side_name ? ` · eingereicht von ${item.side_name}` : ""}</div>
                     </div>
-                    <span className="shrink-0 rounded-full border border-white/15 px-2.5 py-1 tls-type-label text-white/70">{PROCEDURE_STATE_LABELS[item.state] || item.state}</span>
+                    {/* Zustands-Schild (#2610): offen orange; ein unbekannter Stand zeigt „Unbekannt“, nie den Rohwert. */}
+                    <StatusChip status={`procedure_${item.state}`} className="shrink-0" testId={`season-procedure-state-${item.id}`} />
                   </div>
                   {item.conflict ? (
                     <p className="mt-2 tls-type-small text-warn" data-testid={`season-procedure-conflict-${item.id}`}>Du bist an diesem Spiel selbst beteiligt. Das entscheidet eine zweite berechtigte Person.</p>

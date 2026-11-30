@@ -62,6 +62,10 @@ START_LOCKED = ("Seit dem Season-Start stehen Best of, Spiel um Platz 3 und Heim
 STAFFELN_LOCKED = ("In dieser Liga ist schon eine Staffel abgeschlossen. Eine weitere Staffel anlegen geht dann nicht mehr: Playoffs und "
                    "Relegation rechnen mit den Staffeln, die es beim Abschluss gab. Erst alle abgeschlossenen Staffeln dieser Liga im "
                    "Reiter „Abschluss“ wieder öffnen.")
+# #2567: dasselbe für Plätze über Staffeln hinweg („die beste Zweite“, Nr. 224) - eine weitere Staffel brächte weitere Kandidaten.
+CROSS_STAFFELN_LOCKED = ("In dieser Liga ist schon eine Staffel abgeschlossen. Eine weitere Staffel anlegen geht dann nicht mehr: Die "
+                         "Plätze über Staffeln hinweg („die beste Zweite“) rechnen mit den Staffeln, die es beim Abschluss gab. Erst alle "
+                         "abgeschlossenen Staffeln dieser Liga im Reiter „Abschluss“ wieder öffnen.")
 BEST_OF_KEPT = ("Die Playoffs von {labels} behalten Best of {value}: Seit dem Season-Start steht ihr Best of fest. Für die reguläre "
                 "Season gilt der neue Wert.")
 RELEGATION_KEPT = ("Die Relegation von {labels} behält Best of {value}: Seit dem Season-Start steht ihr Best of fest. Für die reguläre "
@@ -282,6 +286,22 @@ async def staffeln_locked(db, season: dict | None, division: dict | None) -> boo
         if (await _frozen(db, row["id"]))[0]:
             return True
     return False
+
+
+async def staffeln_lock_reason(db, season: dict | None, division: dict | None) -> str | None:
+    """Warum diese Liga N keine weitere reguläre Staffel nimmt - ``None``, wenn sie eine nimmt. Zu Playoffs und Relegation
+    (``staffeln_locked``) kommt #2567 dazu: Vergibt die Liga N Plätze über Staffeln hinweg (``promote_best``/``relegate_worst``, wie sie
+    dort gelten - die oberste hat keinen Aufstieg, die unterste keinen Abstieg), stehen ihre Staffeln ab dem ersten Abschluss ebenso fest
+    (wie Nr. 228/231). Ohne diese Einstellungen bleibt alles wie vorher."""
+    if await staffeln_locked(db, season, division):
+        return STAFFELN_LOCKED
+    if not season or not division or not division.get("id"):
+        return None
+    levels = [row["level"] for row in await _divisions(db, division["season_id"])]
+    zones = league_zones.effective(division, levels)
+    if not any(zones.get(key) for key in league_zones.CROSS_FIELDS):
+        return None
+    return CROSS_STAFFELN_LOCKED if (await _frozen(db, division["id"]))[0] else None
 
 
 async def table_champion(db, season_id: str | None) -> dict | None:

@@ -54,6 +54,8 @@ test("die Vorschau zeigt Setzliste, Paarungen und Wochen - anlegen schickt den F
   const onChanged = vi.fn();
   renderPanel(cockpit([division()]), { onChanged });
   expect(await screen.findByTestId("postseason-playoffs-state-d1")).toHaveTextContent("Bereit zum Anlegen");
+  // Zustands-Schild (#2610) statt eigenem Etikett.
+  expect(screen.getByTestId("postseason-playoffs-state-d1")).toHaveAttribute("data-kind", "soon");
   expect(screen.getByTestId("postseason-playoffs-line-d1")).toHaveTextContent("4 je Staffel · Best of 3 · Platz 3 geteilt · Heimrecht: besser Gesetzter");
   const seeds = within(screen.getByTestId("postseason-seeds-d1")).getAllByRole("listitem");
   expect(seeds).toHaveLength(4);
@@ -203,6 +205,7 @@ test("zu wenige Teams: der Hinweis steht an der Liga und nach dem Speichern im S
   expect(await screen.findByTestId("postseason-too-few-d1")).toHaveTextContent("weniger als zwei Teams");
   // Diese Liga spielt keine Playoffs: nichts anzulegen, nichts, worauf zu warten wäre.
   expect(screen.getByTestId("postseason-playoffs-state-d1")).toHaveTextContent("Keine Playoffs");
+  expect(screen.getByTestId("postseason-playoffs-state-d1")).toHaveAttribute("data-kind", "done");
   expect(screen.queryByTestId("postseason-create-playoffs-d1")).not.toBeInTheDocument();
   expect(screen.queryByTestId("postseason-playoffs-blockers-d1")).not.toBeInTheDocument();
   fireEvent.click(screen.getByTestId("postseason-settings"));

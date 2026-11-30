@@ -34,6 +34,20 @@ test("die Suche findet über Frage, Antwort und Weg - alle Wörter müssen passe
   expect(filterFaq("gibt es nicht xyz")).toEqual([]);
 });
 
+// #2539: Das Los auf mehrere Staffeln ist erklärt - in der FAQ und als Schritt-für-Schritt-Anleitung, mit „Vorgeschlagene Staffeln anlegen“.
+test("die Frage nach dem Los führt in den Reiter „Anmeldung und Kader“ und hat eine Anleitung", () => {
+  const question = filterFaq("Staffeln auslosen")[0].questions.find((row) => row.key === "liga_los");
+  expect(question.to).toBe("/admin/leagues");
+  expect(question.a).toContain("Anmeldung und Kader");
+  expect(question.a).toContain("Vorschau");
+  expect(question.guide).toBe("liga_los");
+  const guide = SETUP_GUIDES.liga_los;
+  expect(guide.where.to).toMatch(/^\/admin\/leagues/);
+  expect(guide.steps.length).toBeGreaterThan(3);
+  const text = guide.steps.map((step) => step.text).join(" ");
+  for (const part of ["Vorgeschlagene Staffeln anlegen", "Auslosen", "Seed", "Grund", "zuteilen"]) expect(text).toContain(part);
+});
+
 // Paket D (#2262): Wer eine Staffel sucht, findet den Weg über Liga - nicht über die Turnierliste.
 test("die Frage nach der Staffel führt auf die Liga und nennt die Staffel-Seite", () => {
   const question = filterFaq("Staffel bediene")[0].questions.find((row) => row.key === "staffel");

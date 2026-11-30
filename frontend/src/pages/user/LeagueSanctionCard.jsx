@@ -6,12 +6,12 @@ import { Link } from "react-router-dom";
 import { ArrowRight, Gavel, Scale } from "lucide-react";
 import { toast } from "sonner";
 import { TextAreaField } from "@/components/tls/FormFields";
+import { StatusChip } from "@/components/tls/StatusChip";
 import { api, formatApiError } from "@/lib/api";
 import { deadlineTone, remainingText } from "@/lib/leagueProcedures";
 import { APPEAL_STATE_LABELS, SANCTION_STATUS } from "@/lib/leagueSanctions";
 import { formatWhen } from "@/lib/datetime";
 
-const CHIP = { warn: "border-warn/50 text-warn", live: "border-warn bg-warn/15 text-warn", calm: "border-white/15 text-white/60" };
 const TONE = { none: "text-white/60", calm: "text-white/75", soon: "text-warn", over: "text-white/50" };
 export const APPEAL_MIN = 10;
 
@@ -49,7 +49,9 @@ export function LeagueSanctionCard({ p, onChanged }) {
                 {p.team_penalty ? `Strafe der Liga-Leitung gegen das Co-Team ${p.team_name}` : "Strafe der Liga-Leitung gegen dich"}
               </div>
             </div>
-            <span className={`shrink-0 rounded-full border px-2.5 py-1 tls-type-label ${CHIP[status.tone]}`} data-testid={`sanction-status-${sanction.id}`}>{status.label}</span>
+            {/* Zustands-Schild wie in der Verwaltung (#2610): eine geltende Strafe orange, rot ist nur „Läuft“. */}
+            <StatusChip status={`sanction_${sanction.status in SANCTION_STATUS ? sanction.status : "active"}`} label={status.label} className="shrink-0"
+              testId={`sanction-status-${sanction.id}`} />
           </div>
           <div className="mt-2 tls-type-small text-white/80">
             {p.context_url ? (
