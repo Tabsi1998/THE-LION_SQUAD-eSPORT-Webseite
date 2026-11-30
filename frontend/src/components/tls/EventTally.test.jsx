@@ -139,3 +139,14 @@ test("außerhalb des Zeitfensters der Satz dazu", () => {
   show({ ...TALLY, drinks, can_mark: false, guests: [] });
   expect(screen.getAllByTestId("event-tally-drink-image-d1")).toHaveLength(2);
 });
+
+test("Bestand (#2655): ausverkauft mit Stempel und nicht tippbar, ab 5 „Nur noch X“", () => {
+  const drinks = [{ id: "d1", name: "Bier", price_cents: 350, sold_out: true, stock_left: 0 }, { id: "d2", name: "Cola", price_cents: 200, sold_out: false, stock_left: 4 }];
+  show({ ...TALLY, drinks });
+  expect(screen.getByTestId("event-tally-drink-stamp-d1")).toHaveTextContent("Ausverkauft");
+  expect(screen.getByTestId("event-tally-drink-d1")).toBeDisabled();
+  fireEvent.click(screen.getByTestId("event-tally-drink-d1"));
+  expect(apiMock.post).not.toHaveBeenCalled();
+  expect(screen.getByTestId("event-tally-drink-left-d2")).toHaveTextContent("Nur noch 4");
+  expect(screen.getByTestId("event-tally-drink-d2")).not.toBeDisabled();
+});

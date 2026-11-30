@@ -572,3 +572,208 @@ for (const [label, width, height] of [["handy", 390, 844], ["pc", 1440, 900]]) {
     });
   });
 }
+// Bestand aus dem Dolibarr-Lager (#2655): „Nur noch X“ ab 5, bei 0 der schräge Stempel „Ausverkauft“ quer über der Kachel -
+// die Kachel nimmt keinen Tipp. Der Stempel setzt einmal kurz auf; mit „Bewegung reduzieren“ steht er einfach da.
+const STOCK_DRINKS = DRINKS.map((drink) => ({
+  ...drink,
+  ...(drink.id === "d-bier" ? { sold_out: false, stock_left: 3 } : {}),
+  ...(drink.id === "d-cola" ? { sold_out: true, stock_left: 0 } : {}),
+  ...(drink.id === "d-spritzer" ? { sold_out: false, stock_left: null } : {}),
+}));
+
+/** Der Drehwinkel (Grad) und die Größe eines Elements aus seiner Matrix. */
+async function turnAndScale(locator) {
+  return locator.evaluate((element) => {
+    const matrix = new window.DOMMatrixReadOnly(window.getComputedStyle(element).transform);
+    return { angle: Math.round(Math.atan2(matrix.b, matrix.a) * 180 / Math.PI), scale: Math.hypot(matrix.a, matrix.b) };
+  });
+}
+
+test.describe("Bestand am Terminal (1280 px)", () => {
+  test.beforeEach(async ({ page, isMobile }) => {
+    test.skip(Boolean(isMobile), "das Terminal ist ein Tablet");
+    await page.setViewportSize({ width: 1280, height: 800 });
+  });
+
+  for (const reduced of [false, true]) {
+    test(`„Nur noch 3“ und „Ausverkauft“ als Stempel, leere Kachel nicht tippbar${reduced ? " – Bewegung reduziert" : ""}`, async ({ page }) => {
+      const posted = [];
+      if (reduced) await page.emulateMedia({ reducedMotion: "reduce" });
+      await consent(page);
+      await page.route("**/api/**", async (route) => {
+        const request = route.request();
+        const path = new URL(request.url()).pathname;
+        if (path === "/api/events/e-silvester/tally/terminal") {
+          return route.fulfill(json({ event: { id: "e-silvester", slug: "silvesterparty", name: "Silvesterparty 2026" }, status: "open", status_label: "Offen",
+            window: "open", window_text: "", drinks: STOCK_DRINKS, guests: GUESTS }));
+        }
+        if (path.startsWith("/api/events/e-silvester/tally/terminal/guests/")) return route.fulfill(json({ key: "r:reg12", name: "Paula", last_mark: null }));
+        if (path === "/api/events/e-silvester/tally/terminal/marks") {
+          posted.push(request.postDataJSON());
+          return route.fulfill(json({ detail: "Cola ist ausverkauft." }, 409));
+        }
+        if (path === "/api/settings/public") return route.fulfill(json({ club_name: "THE LION SQUAD", domain: "lionsquad.at" }));
+        if (path === "/api/auth/me") return route.fulfill(json({ detail: "nicht angemeldet" }, 401));
+        return drinkPicture(route, path) || route.abort();
+      });
+      await page.goto("/display/event/e-silvester/strichliste?key=terminal-schluessel");
+      const terminal = page.getByTestId("tally-terminal");
+      await terminal.getByTestId("tally-terminal-guest-r:reg12").click();
+      await expect(terminal.getByTestId("tally-terminal-drink-left-d-bier")).toHaveText("Nur noch 3");
+      await expect(terminal.getByTestId("tally-terminal-drink-left-d-spritzer")).toHaveCount(0);
+      const cola = terminal.getByTestId("tally-terminal-drink-d-cola");
+      const stamp = terminal.getByTestId("tally-terminal-drink-stamp-d-cola");
+      await expect(stamp).toHaveText("Ausverkauft");
+      await expect(cola).toBeDisabled();
+      await expect(cola).toHaveAccessibleName(/Cola.*ausverkauft/);
+      const label = stamp.locator(".tally-stamp__label");
+      if (reduced) {
+        // Ohne Bewegung: keine Animation, der Stempel steht sofort schräg und in voller Größe da.
+        expect(await label.evaluate((element) => window.getComputedStyle(element).animationName)).toBe("none");
+      } else {
+        expect(await label.evaluate((element) => window.getComputedStyle(element).animationName)).toBe("tally-stamp");
+        await page.waitForTimeout(700);
+      }
+      const { angle, scale } = await turnAndScale(label);
+      expect(angle).toBe(-12);
+      expect(scale).toBeCloseTo(1, 2);
+      // Der Stempel liegt quer über der Kachel, in ihr - nichts ragt heraus.
+      const tileBox = await cola.boundingBox();
+      const stampBox = await label.boundingBox();
+      expect(stampBox.x).toBeGreaterThanOrEqual(tileBox.x);
+      expect(stampBox.x + stampBox.width).toBeLessThanOrEqual(tileBox.x + tileBox.width + 1);
+      // Die Kacheln einer Reihe bleiben gleich hoch - mit Hinweis, mit Stempel, ohne beides.
+      const heights = await terminal.locator("[data-testid^='tally-terminal-drink-d-']").evaluateAll((items) => items.map((item) => Math.round(item.getBoundingClientRect().height)));
+      expect(new Set(heights.slice(0, 4)).size).toBe(1);
+      await cola.click({ force: true });
+      expect(posted).toHaveLength(0);
+      await noSideScroll(page);
+      if (!reduced) {
+        await picturesLoaded(terminal);
+        await page.mouse.move(0, 0);
+        await shot(page, "terminal-bestand-1280");
+      }
+    });
+  }
+});
+
+test.describe("Bestand am Handy (390 px)", () => {
+  test.beforeEach(async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+  });
+
+  test("„Nur noch 3“ und der Stempel „Ausverkauft“; ein abgelehnter Tipp holt den Stand neu", async ({ page }) => {
+    let drinks = STOCK_DRINKS.map((drink) => (drink.id === "d-bier" ? { ...drink, stock_left: 1 } : drink));
+    const posted = [];
+    await consent(page);
+    await page.route("**/api/**", async (route) => {
+      const request = route.request();
+      const path = new URL(request.url()).pathname;
+      if (path === "/api/events/silvesterparty") return route.fulfill(json({ ...EVENT, own_registration: OWN, tally: { ...ownTally([]), drinks } }));
+      if (path === "/api/events/e-silvester/tally/marks" && request.method() === "POST") {
+        posted.push(request.postDataJSON());
+        // Jemand am Terminal war schneller: das letzte Bier ist weg.
+        drinks = drinks.map((drink) => (drink.id === "d-bier" ? { ...drink, sold_out: true, stock_left: 0 } : drink));
+        return route.fulfill(json({ detail: "Bier 0,5 ist ausverkauft." }, 409));
+      }
+      if (path === "/api/events/e-silvester/tally") return route.fulfill(json({ ...ownTally([]), drinks }));
+      if (path === "/api/events/silvesterparty/friends") return route.fulfill(json({ sharing: true, hint: false, friends: [] }));
+      if (path === "/api/settings/public") return route.fulfill(json({ club_name: "THE LION SQUAD", domain: "lionsquad.at" }));
+      if (path === "/api/auth/me") return route.fulfill(json(USER));
+      return drinkPicture(route, path) || route.abort();
+    });
+    await page.goto("/events/silvesterparty");
+    const tally = page.getByTestId("event-tally");
+    await expect(tally.getByTestId("event-tally-drink-left-d-bier")).toHaveText("Nur noch 1");
+    await expect(tally.getByTestId("event-tally-drink-stamp-d-cola")).toHaveText("Ausverkauft");
+    await expect(tally.getByTestId("event-tally-drink-d-cola")).toBeDisabled();
+    await tally.getByTestId("event-tally-drink-d-bier").click();
+    await expect.poll(() => posted.length).toBe(1);
+    await expect(tally.getByTestId("event-tally-message")).toHaveText("Bier 0,5 ist ausverkauft.");
+    await expect(tally.getByTestId("event-tally-drink-stamp-d-bier")).toHaveText("Ausverkauft");
+    await expect(tally.getByTestId("event-tally-drink-d-bier")).toBeDisabled();
+    await noSideScroll(page);
+    // Die Getränke oben im Fenster, unter der Kopfleiste - das Foto zeigt sie ganz.
+    await tally.locator("ul[aria-label='Getränke']").evaluate((element) => { element.scrollIntoView({ block: "start" }); window.scrollBy(0, -96); });
+    await picturesLoaded(tally);
+    await page.waitForTimeout(600);
+    await shot(page, "handy-bestand-390");
+  });
+});
+
+test.describe("Bestand in der Verwaltung (1440 px)", () => {
+  test.beforeEach(async ({ page, isMobile }) => {
+    test.skip(Boolean(isMobile), "die Verwaltung prüft der PC");
+    await page.setViewportSize({ width: 1440, height: 1000 });
+  });
+
+  test("Lager wählen, Stand je Getränk genau, offene und fehlgeschlagene Buchungen erneut senden", async ({ page }) => {
+    const calls = [];
+    let failed = 1;
+    const fromDolibarr = { image_source: "dolibarr", image_file: "", image_taken_at: "2026-12-30T10:00:00Z", image_issue: null, image_issue_text: "", image_note_text: "" };
+    const drinks = () => [
+      { ...DRINKS[0], active: true, source: "dolibarr", product_id: 31, product_ref: "BIER", price_taken_at: "2026-12-30T10:00:00Z", marks: 14, ...fromDolibarr,
+        stock: { qty: 20, available: 18, pending: 2, failed: 0, read_at: "2026-12-31T21:29:00Z" } },
+      { ...DRINKS[2], active: true, source: "dolibarr", product_id: 35, product_ref: "COLA", price_taken_at: "2026-12-30T10:00:00Z", marks: 24, ...fromDolibarr,
+        stock: { qty: 0, available: -1, pending: 0, failed, read_at: "2026-12-31T21:29:00Z" } },
+      { ...DRINKS[3], active: true, source: "manual", product_id: null, product_ref: "", price_taken_at: "2026-12-31T15:00:00Z", marks: 3, image_issue: null },
+    ];
+    const moves = () => [
+      { id: "s1", drink_name: "Bier 0,5", direction: "out", direction_label: "Abbuchen −1", state: "pending", state_label: "wartet", attempts: 1,
+        error_text: "Dolibarr ist gerade nicht erreichbar (Der Server antwortet nicht rechtzeitig) – die Buchung wird nachgeholt.", created_at: "2026-12-31T21:28:00Z" },
+      { id: "s2", drink_name: "Bier 0,5", direction: "out", direction_label: "Abbuchen −1", state: "pending", state_label: "wartet", attempts: 0, error_text: "", created_at: "2026-12-31T21:29:00Z" },
+      ...(failed ? [{ id: "s3", drink_name: "Cola", direction: "out", direction_label: "Abbuchen −1", state: "failed", state_label: "fehlgeschlagen", attempts: 1,
+        error_text: "Dolibarr lehnt die Buchung ab – meist zu wenig Bestand im Lager. Ware in Dolibarr einbuchen, dann „Erneut senden“.", created_at: "2026-12-31T21:20:00Z" }] : []),
+    ];
+    const view = () => ({ enabled: true, status: "open", status_label: "Offen", closed_at: null, closed_by_name: "", can_manage: true, window: "open", window_text: "",
+      event: { id: "e-silvester", slug: "silvesterparty", name: "Silvesterparty 2026" }, drinks: drinks(), guests: [], terminals: [],
+      totals: { total_cents: 0, paid_cents: 0, open_cents: 0, marks: 41, guests: 0, open_guests: 0 },
+      stock: { active: true, warehouse_id: 7, warehouse_label: "Bar", reason: null, reason_text: "", read_at: "2026-12-31T21:29:00Z", low_stock: 5,
+        pending: 2, failed, moves: moves() } });
+    await consent(page);
+    await page.route("**/api/**", async (route) => {
+      const request = route.request();
+      const path = new URL(request.url()).pathname;
+      if (path === "/api/auth/me") return route.fulfill(json(ADMIN));
+      if (path === "/api/settings/public") return route.fulfill(json({ club_name: "THE LION SQUAD", domain: "lionsquad.at" }));
+      if (path === "/api/events/meta") return route.fulfill(json({ types: [{ k: "general", l: "Allgemein" }], statuses: [{ k: "registration_open", l: "Anmeldung offen" }],
+        visibilities: [{ k: "public", l: "Öffentlich", short: "Alle" }] }));
+      if (path === "/api/admin/events/e-silvester") return route.fulfill(json({ ...EVENT, active_registration_count: 12, place_plans: [], place_plan: null, place_plan_history: [] }));
+      if (path === "/api/admin/events/e-silvester/polls") return route.fulfill(json([]));
+      if (path === "/api/admin/events/e-silvester/tally" && request.method() === "GET") return route.fulfill(json(view()));
+      if (path === "/api/admin/events/e-silvester/tally/products") return route.fulfill(json({ available: true, source: "category", category_label: "Getränke", complete: true, limit: 1000, products: [] }));
+      if (path === "/api/admin/events/e-silvester/tally/warehouses") {
+        return route.fulfill(json({ available: true, warehouses: [{ id: 7, label: "Bar", place: "Vereinsheim" }, { id: 9, label: "Keller", place: "Vereinsheim" }] }));
+      }
+      if (path.startsWith("/api/admin/events/e-silvester/tally/stock/") || path === "/api/admin/events/e-silvester/tally/warehouse") {
+        calls.push(`${request.method()} ${path}`);
+        if (path.endsWith("/resend")) failed = 0;
+        return route.fulfill(json(view()));
+      }
+      if (path === "/api/events/e-silvester/program") return route.fulfill(json({ event: { id: "e-silvester" }, tournaments: [], fastlaps: [], candidates: { tournaments: [], fastlaps: [] }, defaults: {}, sponsors: { items: [], own_choice: false } }));
+      if (path.startsWith("/api/feedback/")) return route.fulfill(json({ count: 0, items: [] }));
+      if (path.startsWith("/api/access-links")) return route.fulfill(json([]));
+      if (path === "/api/partners") return route.fulfill(json([]));
+      return drinkPicture(route, path) || route.abort();
+    });
+    await page.goto("/admin/events/e-silvester");
+    const section = page.getByTestId("tally-admin-stock");
+    await expect(section.getByTestId("tally-admin-stock-state")).toContainText("Lager „Bar“");
+    await expect(section.getByTestId("tally-admin-stock-drink-d-bier")).toContainText("verfügbar 18 · 20 in Dolibarr · 2 offen");
+    await expect(section.getByTestId("tally-admin-stock-drink-d-cola")).toContainText("verfügbar −1 · 0 in Dolibarr · 1 fehlgeschlagen");
+    await expect(section.getByTestId("tally-admin-stock-drink-d-gluehwein")).toHaveCount(0);
+    await expect(section.getByTestId("tally-admin-stock-moves")).toContainText("zu wenig Bestand");
+    await section.getByTestId("tally-admin-stock-pick").click();
+    await expect(section.getByTestId("tally-admin-warehouse").locator("option")).toHaveText(["– ohne Bestand –", "Bar · Vereinsheim", "Keller · Vereinsheim"]);
+    await noSideScroll(page);
+    await section.evaluate((element) => element.scrollIntoView({ block: "start" }));
+    await picturesLoaded(section);
+    await page.mouse.move(0, 0);
+    await shot(section, "verwaltung-bestand-1440");
+    await section.getByTestId("tally-admin-stock-resend").click();
+    await expect.poll(() => calls).toContain("POST /api/admin/events/e-silvester/tally/stock/resend");
+    await expect(section.getByTestId("tally-admin-stock-resend")).toHaveCount(0);
+    await section.getByTestId("tally-admin-warehouse").selectOption("9");
+    await expect.poll(() => calls).toContain("PUT /api/admin/events/e-silvester/tally/warehouse");
+  });
+});

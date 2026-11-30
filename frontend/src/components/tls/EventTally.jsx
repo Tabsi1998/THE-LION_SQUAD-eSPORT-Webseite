@@ -7,26 +7,35 @@ import { useConfirm } from "@/components/tls/ConfirmDialog";
 import { DrinkImage } from "@/components/tls/DrinkImage";
 import { StatusChip } from "@/components/tls/StatusChip";
 import { formatWhen } from "@/lib/datetime";
-import { euro, forgetTaps, listChip, payChip, sumLine, tallyError, tapFor } from "@/lib/eventTally";
+import { euro, forgetTaps, listChip, payChip, stockHint, sumLine, tallyError, tapFor } from "@/lib/eventTally";
+import { SoldOutStamp, StockLeft } from "@/components/tls/TallyStock";
 import "@/components/tls/tally.css";
 
 // Getränke-Strichliste am Event (#2616) auf der Event-Seite: die Getränke mit Preis für alle; wer angemeldet ist, setzt
 // hier seine Striche selbst, sieht seine Summe und nimmt eigene Striche zurück, bis die Liste abgeschlossen ist. Bezahlt
 // wird vor Ort - die Verwaltung hakt ab. Fremde Summen stehen nirgends. Jeder Tipp trägt eine Kennung: ein Doppeltipp
-// zählt einmal. Jedes Getränk zeigt sein Bild (#2634), ohne Bild ein ruhiges Glas-Symbol.
+// zählt einmal. Jedes Getränk zeigt sein Bild (#2634), ohne Bild ein ruhiges Glas-Symbol. Mit Bestand aus dem
+// Dolibarr-Lager (#2655): ab 5 Stück „Nur noch X“, bei 0 der Stempel „Ausverkauft“ - die Kachel nimmt dann keinen Tipp.
 
 /** Bild eines Getränks am Handy (#2634): Auswahl 48 px, eigene Striche 32 px. */
 const DRINK_IMAGE = 48;
 const MARK_IMAGE = 32;
 
 function DrinkButton({ drink, onTap, busy, flash, disabled }) {
+  // Bestand (#2655): ab 5 „Nur noch X“, bei 0 der Stempel - dann nicht tippbar.
+  const stock = stockHint(drink);
   return (
-    <button type="button" onClick={() => onTap(drink)} disabled={disabled}
-      className={`tally-press${flash ? " tally-flash" : ""} tally-tile min-h-14 w-full rounded-sm px-3 py-2 flex items-center gap-3 text-left disabled:opacity-40`}
-      data-testid={`event-tally-drink-${drink.id}`} aria-busy={busy || undefined}>
+    <button type="button" onClick={() => onTap(drink)} disabled={disabled || stock.soldOut}
+      className={`tally-press${flash ? " tally-flash" : ""} tally-tile relative overflow-hidden min-h-14 w-full rounded-sm px-3 py-2 flex items-center gap-3 text-left${stock.soldOut ? " tally-tile--sold-out" : " disabled:opacity-40"}`}
+      aria-label={stock.soldOut ? `${drink.name}, ${euro(drink.price_cents)} – ausverkauft` : undefined}
+      data-sold-out={stock.soldOut ? "true" : undefined} data-testid={`event-tally-drink-${drink.id}`} aria-busy={busy || undefined}>
       <DrinkImage src={drink.image_url} size={DRINK_IMAGE} testId={`event-tally-drink-image-${drink.id}`} />
-      <span className="tls-type-card break-words min-w-0 grow">{drink.name}</span>
+      <span className="min-w-0 grow flex flex-col">
+        <span className="tls-type-card break-words">{drink.name}</span>
+        <StockLeft hint={stock} className="tls-type-small" testId={`event-tally-drink-left-${drink.id}`} />
+      </span>
       <span className="tls-type-small text-white/70 tabular-nums shrink-0">{euro(drink.price_cents)}</span>
+      {stock.soldOut ? <SoldOutStamp size="sm" testId={`event-tally-drink-stamp-${drink.id}`} /> : null}
     </button>
   );
 }
@@ -48,8 +57,17 @@ export function EventTally({ event, accessToken = "", now }) {
   const own = tally.guests?.[0] || null;
   const chip = listChip(tally.status);
 
+  const reload = async () => {
+    try {
+      const { data } = await api.get(`/events/${event.id}/tally`, params);
+      if (data?.enabled) setTally(data);
+    } catch {
+      // Bleibt, wie es ist - die Meldung steht schon da.
+    }
+  };
+
   const tap = async (drink) => {
-    if (busy) return;
+    if (busy || stockHint(drink).soldOut) return;
     const tapId = tapFor(pending.current, drink.id);
     setBusy(drink.id);
     setMessage("");
@@ -71,6 +89,8 @@ export function EventTally({ event, accessToken = "", now }) {
       // noch eine Minute: ein schneller zweiter Versuch zählt einmal, ein späterer Tipp ist ein neuer Strich.
       if (err?.response) forgetTaps(pending.current, drink.id);
       setMessage(tallyError(err, "Der Strich ist nicht angekommen – bitte noch einmal tippen."));
+      // Abgelehnt (etwa ausverkauft, #2655): den Stand neu holen, damit der Stempel gleich dasteht.
+      if (err?.response?.status === 409) reload();
     } finally {
       setBusy("");
     }
@@ -130,10 +150,14 @@ export function EventTally({ event, accessToken = "", now }) {
               {tally.can_mark ? (
                 <DrinkButton drink={drink} onTap={tap} busy={busy === drink.id} flash={flash === drink.id} disabled={Boolean(busy)} />
               ) : (
-                <div className="min-h-14 border border-white/10 rounded-sm px-3 py-2 flex items-center gap-3" data-testid={`event-tally-drink-${drink.id}`}>
+                <div className={`relative overflow-hidden min-h-14 border border-white/10 rounded-sm px-3 py-2 flex items-center gap-3${stockHint(drink).soldOut ? " tally-tile--sold-out" : ""}`} data-testid={`event-tally-drink-${drink.id}`}>
                   <DrinkImage src={drink.image_url} size={DRINK_IMAGE} testId={`event-tally-drink-image-${drink.id}`} />
-                  <span className="tls-type-label text-white/85 break-words min-w-0 grow">{drink.name}</span>
+                  <span className="min-w-0 grow flex flex-col">
+                    <span className="tls-type-label text-white/85 break-words">{drink.name}</span>
+                    <StockLeft hint={stockHint(drink)} className="tls-type-small" testId={`event-tally-drink-left-${drink.id}`} />
+                  </span>
                   <span className="tls-type-small text-white/60 tabular-nums shrink-0">{euro(drink.price_cents)}</span>
+                  {stockHint(drink).soldOut ? <SoldOutStamp size="sm" testId={`event-tally-drink-stamp-${drink.id}`} /> : null}
                 </div>
               )}
             </li>
