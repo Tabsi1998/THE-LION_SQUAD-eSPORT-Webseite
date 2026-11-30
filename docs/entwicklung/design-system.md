@@ -218,15 +218,18 @@ Beschreibungen, fremde Stream-Titel) und technischen Werten (Hash, Token, Pfad, 
   `tls-title--long` ist auf jeder Breite 0,82 des normalen Seitentitels (PC 36 statt 44 px, Handy 23 statt 28 px).
 - **Zusammengesetzte Turniertitel:** `splitTournamentTitle` bzw. `titleParts` (`lib/tournamentTitle.js`) – Event und Tag
   klein als Etikett über dem Namen, das Spiel fällt weg, wo es schon steht. Turnierkarte und Turnierkopf nutzen sie.
-- **Teilen neben dem Titel:** `ShareButton compact` – am Handy nur das Symbol (44 px, Wort im `aria-label`), damit der
-  Titel die Zeile hat.
+- **Teilen neben dem Titel:** `ShareButton compact` – an Handy und Tablet (bis 1023 px) nur das Symbol (44 px, Wort im
+  `aria-label` und als Tooltip), damit der Titel die Zeile hat.
 - **Daten** kürzer statt abgeschnitten: die Form aus #1307 (siehe unten).
 
-Wächter: `styles/truncate.test.js`. Teil 1 (öffentliche Seiten außerhalb von Profil, Team, Liga und Turnier, dazu die
-Verwaltung) erlaubt nur die Kürzungen in `ALLOWED`, jede mit Grund. Alle übrigen Dateien zählen nach dem
-Ratschen-Prinzip gegen `styles/truncate.baseline.json` (`truncate`, `line-clamp-N`, `text-overflow: ellipsis`,
-`-webkit-line-clamp`): mehr ist rot, wer Stellen umstellt, senkt die Zahl mit. Playwright: `e2e/no-ellipsis.spec.js`
-(kein Element mit abgeschnittenem Text, kein zerrissenes Wort im Seitentitel, kein seitliches Scrollen).
+Wächter: `styles/truncate.test.js`. Gezählt wird im Code `truncate`, `text-ellipsis`, `line-clamp-N`,
+`line-clamp-[n]`, `[-webkit-line-clamp:n]`, `textOverflow`/`WebkitLineClamp` im `style` und die Verwendung jeder
+Klasse, deren CSS-Regel kürzt (`.tls-standing-name`, `.tls-sched-name` …, aus den CSS-Dateien ermittelt), im CSS
+`text-overflow: ellipsis` und `-webkit-line-clamp`. Teil 1 (öffentliche Seiten außerhalb von Profil, Team, Liga und
+Turnier, dazu die Verwaltung) erlaubt nur die Kürzungen in `ALLOWED`, jede mit Grund. Alle übrigen Dateien zählen nach
+dem Ratschen-Prinzip gegen `styles/truncate.baseline.json`: mehr ist rot, wer Stellen umstellt, senkt die Zahl mit.
+Playwright: `e2e/no-ellipsis.spec.js` (kein Element mit abgeschnittenem Text, kein Wort, das mitten im Wort umbricht –
+in keinem sichtbaren Text, bei 360, 390, 768 und 1440 px –, keine halbe Kachel allein, kein seitliches Scrollen).
 
 ## Datum (#1307)
 

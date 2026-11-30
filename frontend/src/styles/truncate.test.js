@@ -86,7 +86,49 @@ const ALLOWED = [
   { file: "components/tls/tournament/TournamentLiveStreams.jsx", needle: "truncate\" title={[stream.title, stream.game_name]", why: "Vorschau: Titel des fremden Twitch-Streams, ganz im title" },
 ];
 
-const CUT = /(?<![\w-])(truncate|line-clamp(?:-\d+|-none)?)(?![\w-])/;
+// Kürzungen im Code (JS/JSX), Review S6: Tailwind-Klassen (`truncate`, `text-ellipsis`, `line-clamp-2`), beliebige Werte
+// (`line-clamp-[3]`, `[-webkit-line-clamp:2]`, `[text-overflow:ellipsis]`), Inline-Stile (`textOverflow: "ellipsis"`,
+// `WebkitLineClamp: 2`) und die eigenen Kürz-Klassen aus dem CSS (`.tls-standing-name` …, siehe cuttingClasses).
+const CUT_CLASSES = /(?<![\w-])(?:truncate|text-ellipsis|line-clamp-(?:\d+|\[[^\]\s]+\])|\[-webkit-line-clamp:(?!none)[^\]\s]+\]|\[text-overflow:ellipsis\])(?![\w-])/g;
+const CUT_STYLES = /\btextOverflow\s*:\s*["'`]ellipsis|\bWebkitLineClamp\s*:\s*["'`]?\d/g;
+const CSS_CUT = /text-overflow\s*:\s*ellipsis|-webkit-line-clamp\s*:\s*\d/g;
+
+function allSources(dir, out = []) {
+  for (const entry of readdirSync(dir, { withFileTypes: true })) {
+    const full = path.join(dir, entry.name);
+    if (entry.isDirectory()) allSources(full, out);
+    else if (/\.(jsx?|css)$/.test(entry.name) && !/\.(test|spec)\./.test(entry.name)) out.push(full);
+  }
+  return out;
+}
+
+/** Klassen, deren CSS-Regel kürzt (text-overflow: ellipsis oder -webkit-line-clamp: N) - die letzte Klasse je Selektor. */
+export function cuttingClasses(cssTexts) {
+  const names = new Set();
+  for (const text of cssTexts) {
+    const css = text.replace(/\/\*[\s\S]*?\*\//g, "");
+    for (const [, selectors, body] of css.matchAll(/([^{}]+)\{([^{}]*)\}/g)) {
+      if (!/text-overflow\s*:\s*ellipsis|-webkit-line-clamp\s*:\s*\d/.test(body)) continue;
+      for (const selector of selectors.split(",")) {
+        const last = selector.trim().split(/[\s>+~]+/).pop() || "";
+        for (const [, name] of last.matchAll(/\.([\w-]+)/g)) names.add(name);
+      }
+    }
+  }
+  return [...names].sort();
+}
+
+const CSS_FILES = allSources(root).filter((file) => file.endsWith(".css"));
+const CUT_CLASS_NAMES = cuttingClasses(CSS_FILES.map((file) => readFileSync(file, "utf8")));
+const escape = (name) => name.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+const classPattern = (names) => (names.length ? new RegExp(`(?<![\\w-])(?:${names.map(escape).join("|")})(?![\\w-])`, "g") : null);
+const CUT_CLASS_USE = classPattern(CUT_CLASS_NAMES);
+
+/** Kürzungen in einer Zeile JS/JSX (Klassen, Werte, Inline-Stile, Kürz-Klassen) bzw. CSS (Regeln). */
+export function lineCuts(line, { css = false, classes = CUT_CLASS_USE } = {}) {
+  if (css) return (line.match(CSS_CUT) || []).length;
+  return (line.match(CUT_CLASSES) || []).length + (line.match(CUT_STYLES) || []).length + (classes ? (line.match(classes) || []).length : 0);
+}
 
 function findings() {
   const unexplained = [];
@@ -97,8 +139,7 @@ function findings() {
   for (const file of files) {
     const lines = readFileSync(path.join(root, file), "utf8").split(/\r?\n/);
     lines.forEach((line, index) => {
-      const match = CUT.exec(line);
-      if (!match || match[1] === "line-clamp-none") return;
+      if (!lineCuts(line)) return;
       const entry = ALLOWED.find((item) => item.file === file && line.includes(item.needle));
       if (entry) used.set(entry, used.get(entry) + 1);
       else if (inScope.has(file)) unexplained.push(`${file}:${index + 1}: ${line.trim().slice(0, 120)}`);
@@ -126,29 +167,19 @@ test("jede Ausnahme hat einen Grund", () => {
 });
 
 // Teil 2 (Stufe 1 von #1314): alle übrigen Dateien nach dem Ratschen-Prinzip (wie styles/colors.test.js). Gezählt wird
-// je Datei jede Kürzung - `truncate`/`line-clamp-N` in JS/JSX, `text-overflow: ellipsis` und `-webkit-line-clamp: N` in
-// CSS -, ohne die erlaubten Vorschau-Texte aus ALLOWED. Die Zahl je Datei steht in styles/truncate.baseline.json: mehr
-// ist eine neue Kürzung (rot), weniger heißt, die Grundlinie mitzusenken. Neue Dateien stehen nie darin. Wer an einer
-// Stelle wirklich nur Vorschau-Text kürzt, trägt sie mit Grund in ALLOWED ein statt die Zahl zu erhöhen.
+// je Datei jede Kürzung (lineCuts: in JS/JSX Klassen, beliebige Werte, Inline-Stile und die Verwendung der Kürz-Klassen
+// aus dem CSS; in CSS `text-overflow: ellipsis` und `-webkit-line-clamp: N`), ohne die erlaubten Vorschau-Texte aus
+// ALLOWED. Die Zahl je Datei steht in styles/truncate.baseline.json: mehr ist eine neue Kürzung (rot), weniger heißt, die
+// Grundlinie mitzusenken. Neue Dateien stehen nie darin. Wer an einer Stelle wirklich nur Vorschau-Text kürzt, trägt sie
+// mit Grund in ALLOWED ein statt die Zahl zu erhöhen.
 
 const BASELINE = JSON.parse(readFileSync(path.join(root, "styles/truncate.baseline.json"), "utf8"));
-const CUT_ALL = /(?<![\w-])(?:truncate|line-clamp-\d+)(?![\w-])/g;
-const CSS_CUT = /text-overflow\s*:\s*ellipsis|-webkit-line-clamp\s*:\s*\d/g;
 
-function allSources(dir, out = []) {
-  for (const entry of readdirSync(dir, { withFileTypes: true })) {
-    const full = path.join(dir, entry.name);
-    if (entry.isDirectory()) allSources(full, out);
-    else if (/\.(jsx?|css)$/.test(entry.name) && !/\.(test|spec)\./.test(entry.name)) out.push(full);
-  }
-  return out;
-}
-
-/** Kürzungen in einem Text: JS/JSX zählt Klassen, CSS zählt Regeln; erlaubte Zeilen (ALLOWED) zählen nicht. */
-export function countCuts(text, { css = false, allowed = [] } = {}) {
+/** Kürzungen in einem Text: JS/JSX zählt Klassen, Werte, Stile und Kürz-Klassen, CSS zählt Regeln; ALLOWED zählt nicht. */
+export function countCuts(text, { css = false, allowed = [], classes = CUT_CLASS_USE } = {}) {
   return text.split(/\r?\n/).reduce((sum, line) => {
     if (allowed.some((needle) => line.includes(needle))) return sum;
-    return sum + (line.match(css ? CSS_CUT : CUT_ALL) || []).length;
+    return sum + lineCuts(line, { css, classes });
   }, 0);
 }
 
@@ -168,9 +199,25 @@ export function countOutside() {
 
 test("Gegenprobe: Klassen und CSS-Regeln zählen, line-clamp-none und ähnliche Namen nicht", () => {
   expect(countCuts('<h3 className="truncate">{t}</h3>\n<p className="line-clamp-2">{x}</p>')).toBe(2);
-  expect(countCuts('className="line-clamp-none tls-truncate-x truncated"')).toBe(0);
+  expect(countCuts('className="line-clamp-none tls-truncate-x truncated [-webkit-line-clamp:none]"')).toBe(0);
   expect(countCuts(".a { text-overflow: ellipsis; }\n.b { -webkit-line-clamp: 2; line-clamp: 2; }", { css: true })).toBe(2);
   expect(countCuts('<p className="truncate">{x}</p>', { allowed: ['truncate">{x}'] })).toBe(0);
+});
+
+test("Gegenprobe (Review S6): text-ellipsis, beliebige Werte, Inline-Stile und Kürz-Klassen aus dem CSS zählen", () => {
+  expect(countCuts('className="text-ellipsis line-clamp-[3] [-webkit-line-clamp:2] sm:[text-overflow:ellipsis]"')).toBe(4);
+  expect(countCuts('style={{ textOverflow: "ellipsis", WebkitLineClamp: 2 }}\nstyle={{ WebkitLineClamp: "3" }}')).toBe(3);
+  expect(countCuts('style={{ textOverflow: "clip", WebkitLineClamp: "none" }}')).toBe(0);
+  const names = cuttingClasses([
+    ".x-name { overflow: hidden; text-overflow: ellipsis; }\n@media (min-width: 1px) { .y-row .y-cell, .z > .z-text { -webkit-line-clamp: 2; } }",
+    "/* .kommentar { text-overflow: ellipsis; } */ .frei { -webkit-line-clamp: none; } .w span:last-child { text-overflow: ellipsis; }",
+  ]);
+  expect(names).toEqual(["x-name", "y-cell", "z-text"]);
+  const classes = classPattern(names);
+  expect(countCuts('<span className="x-name">{a}</span> <b className={`y-cell ${x}`}>{b}</b> <i className="x-name-long y-row">', { classes })).toBe(2);
+  // Die bekannten Kürz-Klassen der Seite werden erkannt (index.css).
+  expect(CUT_CLASS_NAMES).toEqual(expect.arrayContaining(["tls-standing-name", "tls-podium__name--word"]));
+  expect(CUT_CLASS_NAMES).not.toContain("tls-head-name");
 });
 
 test("außerhalb von Teil 1: keine neue Kürzung - je Datei höchstens so viele wie in der Grundlinie", () => {
