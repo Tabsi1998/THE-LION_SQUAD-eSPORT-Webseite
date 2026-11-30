@@ -194,10 +194,11 @@ async def cancel_event(db, event: dict, me: dict) -> dict:
     """Das Event ist abgesagt: Anmeldungen und Warteliste stornieren, Aufträge stornieren, alle informieren."""
     now = now_utc().isoformat()
     # Abstimmungen (#2627): Abgelaufene frieren ein, bevor die Anmeldungen storniert werden - sonst zählte keine Stimme mehr.
-    # Eine gerade belegte Abstimmung hält die Absage nicht auf; die friert der Zeitjob kurz danach ein.
-    from services.event_poll_freeze import freeze_ended
+    # Die Route friert schon vor dem Statuswechsel strikt ein (409, solange eine Abstimmung gesperrt ist). Hier nur noch
+    # das Netz: Der Status steht schon, also nicht abbrechen - bleibt eine Sperre belegt, ohne sie einfrieren.
+    from services.event_poll_freeze import ON_BUSY_FORCE, freeze_ended
 
-    await freeze_ended(db, event["id"], strict=False)
+    await freeze_ended(db, event["id"], on_busy=ON_BUSY_FORCE)
     # Unter der Platzsperre (#2127): Ein Check-in im selben Moment prüft die Absage darunter noch einmal. Der Status steht
     # zu diesem Zeitpunkt schon - ist die Sperre zu lange belegt, läuft die Absage trotzdem durch.
     try:

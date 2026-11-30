@@ -150,45 +150,68 @@ async def _freeze_locked(db, event: dict, poll: dict, now: datetime) -> dict:
     return await db.event_polls.find_one({"id": fresh["id"]}, {"_id": 0}) or fresh
 
 
-async def freeze_ended(db, event_id: str, *, strict: bool = True) -> int:
+# Was ``freeze_ended`` tut, wenn die Sperre einer Abstimmung belegt ist (#2627, Review):
+ON_BUSY_RAISE = "raise"   # ``MutationLockBusy`` an den Aufrufer, bevor sich etwas ändert („bitte gleich noch einmal“)
+ON_BUSY_SKIP = "skip"     # auslassen - nur für den Zeitjob, der ändert nichts und versucht es in einer Minute wieder
+ON_BUSY_FORCE = "force"   # mehrmals länger warten, dann ohne Sperre einfrieren - für Wege, die nicht abbrechen dürfen
+FORCE_ATTEMPTS = 3
+FORCE_WAIT_SECONDS = 10.0
+
+
+async def _freeze_fresh(db, event_id: str, poll: dict, now: datetime) -> bool:
+    fresh = await db.event_polls.find_one({"id": poll["id"]}, {"_id": 0}) or poll
+    if fresh.get("final_result"):
+        return False
+    after = await _freeze_locked(db, {"id": event_id}, fresh, now)
+    return bool(after.get("final_result"))
+
+
+async def _freeze_one(db, event_id: str, poll: dict, now: datetime, on_busy: str) -> bool:
+    attempts = FORCE_ATTEMPTS if on_busy == ON_BUSY_FORCE else 1
+    wait = FORCE_WAIT_SECONDS if on_busy == ON_BUSY_FORCE else POLL_LOCK_WAIT
+    for _attempt in range(attempts):
+        try:
+            async with mutation_lock(db, f"event_poll:{poll['id']}", wait_seconds=wait):
+                return await _freeze_fresh(db, event_id, poll, now)
+        except MutationLockBusy:
+            if on_busy == ON_BUSY_RAISE:
+                raise
+            if on_busy == ON_BUSY_SKIP:
+                logger.info("Event %s: Abstimmung %s gerade gesperrt, der nächste Lauf friert sie ein", log_safe(event_id),
+                            log_safe(poll["id"]))
+                return False
+    # Ohne Sperre geht das, weil die Abstimmung schon zu ist: Eine Stimme nimmt ``cast`` danach nicht mehr an, gezählt wird
+    # nur, was bis zum Ende ankam (``before=end``), und geschrieben nur, solange ``final_result`` fehlt.
+    logger.warning("Event %s: Abstimmung %s blieb gesperrt, wird ohne Sperre eingefroren", log_safe(event_id), log_safe(poll["id"]))
+    return await _freeze_fresh(db, event_id, poll, now)
+
+
+async def freeze_ended(db, event_id: str, *, on_busy: str = ON_BUSY_RAISE) -> int:
     """Vor einer Änderung an Anmeldungen oder Begleitpersonen (#2627): die abgelaufenen, noch nicht eingefrorenen
     Abstimmungen des Events jetzt einfrieren - mit dem Stand vor der Änderung. Sonst fielen beim ersten Lesen nach der
     Frist die Stimmen heraus, deren Anmeldung inzwischen nicht mehr zählt (nicht erschienen, Storno, Absage) oder deren
     Begleitung entfernt wurde. Je Abstimmung unter ihrer Sperre; doppelt aufgerufen friert es genau einmal ein.
 
-    ``strict``: Ist eine Sperre zu lange belegt, geht ``MutationLockBusy`` an den Aufrufer (die Wege unter der Platzsperre
-    antworten dann „bitte gleich noch einmal“). Ohne ``strict`` geht es weiter - Absage und Kontolöschung halten nicht an
-    einer Abstimmung, der Zeitjob friert kurz danach ein. Gibt zurück, wie viele jetzt eingefroren wurden."""
+    ``on_busy``: siehe ``ON_BUSY_*``. Vorgabe ist ``raise`` - die Wege unter der Platzsperre und die Absage antworten dann
+    mit 409, bevor sich etwas ändert. Gibt zurück, wie viele jetzt eingefroren wurden."""
     now = now_utc()
     rows = await db.event_polls.find({"event_id": event_id, "final_result": None}, {"_id": 0}).to_list(POLL_LIMIT * 2)
     frozen = 0
     for poll in rows:
-        if not has_ended(poll, now):
-            continue
-        try:
-            async with _lock(db, poll["id"]):
-                fresh = await db.event_polls.find_one({"id": poll["id"]}, {"_id": 0}) or poll
-                if fresh.get("final_result"):
-                    continue
-                after = await _freeze_locked(db, {"id": event_id}, fresh, now)
-        except MutationLockBusy:
-            if strict:
-                raise
-            logger.warning("Event %s: Abstimmung %s gerade gesperrt, der Zeitjob friert sie ein", log_safe(event_id),
-                           log_safe(poll["id"]))
-            continue
-        frozen += 1 if after.get("final_result") else 0
+        if has_ended(poll, now) and await _freeze_one(db, event_id, poll, now, on_busy):
+            frozen += 1
     return frozen
 
 
 async def freeze_for_account(db, user_id: str) -> None:
     """Vor der Kontolöschung: Die eigenen Stimmen und die der eigenen Begleitungen gehen - abgelaufene Abstimmungen der
-    Events, an denen das Konto hängt, frieren vorher ein. Ohne ``strict``: Die Löschung hält nicht an einer Abstimmung."""
+    Events, an denen das Konto hängt, frieren vorher ein. Die Löschung bricht nicht ab: Bleibt eine Sperre belegt, wird
+    ohne sie eingefroren (``force``)."""
     events = set(await db.event_poll_votes.distinct("event_id", {"user_id": user_id}))
     events |= set(await db.event_registrations.distinct(
         "event_id", {"$or": [{"user_id": user_id}, {"companions.user_id": user_id}]}))
     for event_id in sorted(event for event in events if event):
-        await freeze_ended(db, event_id, strict=False)
+        await freeze_ended(db, event_id, on_busy=ON_BUSY_FORCE)
 
 
 async def freeze_sweep(db) -> dict:
@@ -203,5 +226,5 @@ async def freeze_sweep(db) -> dict:
     ).to_list(1000)
     frozen = 0
     for event_id in sorted({row["event_id"] for row in rows if row.get("event_id") and has_ended(row, now)}):
-        frozen += await freeze_ended(db, event_id, strict=False)
+        frozen += await freeze_ended(db, event_id, on_busy=ON_BUSY_SKIP)
     return {"frozen": frozen}

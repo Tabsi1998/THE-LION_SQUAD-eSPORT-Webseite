@@ -14,7 +14,8 @@ Test über die Frist.
 """
 import pathlib
 import sys
-from datetime import timedelta
+from contextlib import asynccontextmanager
+from datetime import datetime, timedelta, timezone
 
 import pytest
 import pytest_asyncio
@@ -289,6 +290,124 @@ async def test_the_job_leaves_open_polls_and_polls_without_deadline_alone(flow, 
     clock.now = clock.now + timedelta(days=5)
     assert (await event_polls.freeze_sweep(flow.db))["frozen"] == 0
     assert (await stored(flow, open_poll)).get("final_result") is None
+
+
+# --------------------------------------------------------------------------- Weitere Wege (Review-Runde)
+@pytest.mark.asyncio
+async def test_re_registering_after_the_deadline_does_not_bring_back_an_old_vote(flow, clock):
+    """max stimmt, meldet sich vor der Frist ab (zählt nicht mehr) und nach der Frist wieder an: Seine alte Stimme zählt nicht."""
+    leitung, event, people, _registrations, _anna = await setup_event(flow)
+    poll, code, closes = await poll_with_votes(flow, clock, leitung, event, people)
+    flow.act_as(people["max"])
+    left = await flow.delete(f"/api/events/{event['id']}/registrations/me")
+    assert left.status_code == 200, left.text
+    clock.now = closes + timedelta(minutes=5)
+    flow.act_as(people["max"])
+    again = await flow.post(f"/api/events/{event['id']}/registrations", json={"companion_count": 0})
+    assert again.status_code == 200, again.text
+    final = await final_after_read(flow, leitung, event, poll)
+    assert final["valid"] == 2 and final["counts"][code] == 2
+
+
+@pytest.mark.asyncio
+async def test_a_new_link_that_unlinks_the_account_after_the_deadline_keeps_the_vote(flow, clock):
+    """paula erzeugt für Anna einen neuen Link und löst dabei die Verknüpfung: Annas Stimme geht, das Ergebnis behält sie."""
+    leitung, event, people, _registrations, anna_id = await setup_event(flow)
+    poll, code, closes = await poll_with_votes(flow, clock, leitung, event, people)
+    clock.now = closes + timedelta(minutes=5)
+    flow.act_as(people["paula"])
+    link = await flow.post(f"/api/events/{event['id']}/registrations/me/companions/{anna_id}/link", json={"unlink_account": True})
+    assert link.status_code == 200, link.text
+    assert await flow.db.event_poll_votes.count_documents({"voter_key": f"companion:{anna_id}"}) == 0
+    final = await final_after_read(flow, leitung, event, poll)
+    assert final["valid"] == 3 and final["counts"][code] == 3
+
+
+@pytest.mark.asyncio
+async def test_account_erasure_of_the_companion_after_the_deadline_keeps_her_vote(flow, clock):
+    """Kontolöschung von Anna (Begleitung mit Konto, ``detach_account``): Stimme weg, Ergebnis bleibt."""
+    from services import account_erasure
+
+    leitung, event, people, _registrations, anna_id = await setup_event(flow)
+    poll, code, closes = await poll_with_votes(flow, clock, leitung, event, people)
+    clock.now = closes + timedelta(minutes=5)
+    await account_erasure.erase_related(flow.db, people["anna"], clock.now.isoformat())
+    assert await flow.db.event_poll_votes.count_documents({"voter_key": f"companion:{anna_id}"}) == 0
+    final = await final_after_read(flow, leitung, event, poll)
+    assert final["valid"] == 3 and final["counts"][code] == 3
+
+
+# --------------------------------------------------------------------------- Sperre belegt
+@pytest.fixture
+def short_waits(monkeypatch):
+    from services import event_poll_freeze
+
+    monkeypatch.setattr(event_poll_freeze, "POLL_LOCK_WAIT", 0.05)
+    monkeypatch.setattr(event_poll_freeze, "FORCE_WAIT_SECONDS", 0.05, raising=False)
+    monkeypatch.setattr(event_poll_freeze, "FORCE_ATTEMPTS", 2, raising=False)
+
+
+@asynccontextmanager
+async def held(flow, poll):
+    """Ein anderer Worker hält die Sperre der Abstimmung (etwa eine hängende Stimme) - länger, als die Wege warten. Wie in der
+    echten Datenbank mit eindeutigem Index je Sperre."""
+    await flow.db.mutation_locks.create_index("resource", unique=True)
+    resource = f"event_poll:{poll['id']}"
+    await flow.db.mutation_locks.insert_one({"resource": resource, "owner": "anderer-worker",
+                                             "expires_at": datetime.now(timezone.utc) + timedelta(minutes=5)})
+    try:
+        yield
+    finally:
+        await flow.db.mutation_locks.delete_many({"resource": resource, "owner": "anderer-worker"})
+
+
+@pytest.mark.asyncio
+async def test_cancelling_with_a_busy_poll_refuses_and_changes_nothing(flow, clock, short_waits):
+    leitung, event, people, _registrations, _anna = await setup_event(flow)
+    poll, code, closes = await poll_with_votes(flow, clock, leitung, event, people)
+    clock.now = closes + timedelta(minutes=5)
+    flow.act_as(leitung)
+    async with held(flow, poll):
+        refused = await flow.patch(f"/api/events/{event['id']}", json={"status": "cancelled"})
+    assert refused.status_code == 409, refused.text
+    assert "gleich noch einmal" in refused.json()["detail"]
+    assert (await flow.db.events.find_one({"id": event["id"]}))["status"] != "cancelled"
+    assert await flow.db.event_registrations.count_documents({"event_id": event["id"], "status": "cancelled"}) == 0
+    assert (await stored(flow, poll)).get("final_result") is None
+    # Danach geht es, und alle Stimmen zählen.
+    flow.act_as(leitung)
+    cancelled = await flow.patch(f"/api/events/{event['id']}", json={"status": "cancelled"})
+    assert cancelled.status_code == 200, cancelled.text
+    final = await final_after_read(flow, leitung, event, poll)
+    assert final["valid"] == 3 and final["counts"][code] == 3
+
+
+@pytest.mark.asyncio
+async def test_a_status_change_with_a_busy_poll_refuses_and_changes_nothing(flow, clock, short_waits):
+    leitung, event, people, registrations, _anna = await setup_event(flow)
+    poll, _code, closes = await poll_with_votes(flow, clock, leitung, event, people)
+    clock.now = closes + timedelta(minutes=5)
+    flow.act_as(leitung)
+    async with held(flow, poll):
+        refused = await flow.patch(f"/api/events/{event['id']}/registrations/{registrations['max']['id']}", json={"status": "no_show"})
+    assert refused.status_code == 409, refused.text
+    assert (await flow.db.event_registrations.find_one({"id": registrations["max"]["id"]}))["status"] == "registered"
+    assert (await stored(flow, poll)).get("final_result") is None
+
+
+@pytest.mark.asyncio
+async def test_account_erasure_with_a_busy_poll_freezes_without_the_lock(flow, clock, short_waits):
+    """Die Löschung wartet mehrmals; bleibt die Sperre belegt, friert sie ohne Sperre ein - die Abstimmung ist zu, gezählt
+    wird nur bis zum Ende, geschrieben nur, solange ``final_result`` fehlt."""
+    from services import account_erasure
+
+    leitung, event, people, _registrations, _anna = await setup_event(flow)
+    poll, code, closes = await poll_with_votes(flow, clock, leitung, event, people)
+    clock.now = closes + timedelta(minutes=5)
+    async with held(flow, poll):
+        await account_erasure.erase_related(flow.db, people["paula"], clock.now.isoformat())
+        final = (await stored(flow, poll)).get("final_result")
+    assert final and final["valid"] == 3 and final["counts"][code] == 3
 
 
 def test_the_job_is_planned():
