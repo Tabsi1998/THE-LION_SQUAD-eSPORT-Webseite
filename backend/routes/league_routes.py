@@ -154,14 +154,19 @@ async def admin_season(season_id: str, me: dict = Depends(require_league(ANY, vi
     from services import league_postseason
 
     # Wer auf eine Staffel wartet (#2539): angenommen, ohne Zuteilung - je Liga N wie beim Los (neue in der untersten, Übernommene in ihrer).
+    # Wie das Los (``league_draw._state``): Ein offenes Startrecht wartet nicht, es steht getrennt unter ``waiting_start_right``.
+    from services import league_start_right_rules
+
     active = [row for row in divisions if row.get("status") == "active"]
     waiting: dict[str, list[dict]] = {}
+    open_rights: dict[str, list[dict]] = {}
     for row in await db.league_applications.find({"season_id": season_id, "status": league_applications.ACCEPTED, "assignment": {"$exists": False}},
-                                                 {"_id": 0, "id": 1, "display_name": 1, "carry_over": 1}).sort("created_at", 1).to_list(500):
+                                                 {"_id": 0}).sort("created_at", 1).to_list(500):
         target = league_applications.target_division_id(row, active)
-        if target:
-            waiting.setdefault(target, []).append({"application_id": row["id"], "display_name": row.get("display_name"),
-                                                   "carry_over": bool(row.get("carry_over"))})
+        if not target:
+            continue
+        item = {"application_id": row["id"], "display_name": row.get("display_name"), "carry_over": bool(row.get("carry_over"))}
+        (open_rights if league_start_right_rules.assign_problem(row, season) else waiting).setdefault(target, []).append(item)
     for division in divisions:
         settings = leagues.effective_settings(season, division)
         zones = league_zones.effective(division, levels)
@@ -172,6 +177,7 @@ async def admin_season(season_id: str, me: dict = Depends(require_league(ANY, vi
             "zones_cross_locked": division["id"] in locked,
             **({"staffeln_locked": True, "staffeln_locked_reason": lock_reason} if lock_reason else {}),
             **division, "label": leagues.division_label(division), "waiting": waiting.get(division["id"], []),
+            "waiting_start_right": open_rights.get(division["id"], []),
             # Auf- und Abstieg (F.2, #1627): eingestellt (``zones``) und was gilt (oberste ohne Aufstieg, unterste ohne Abstieg).
             "zones": league_zones.settings_of(division), "zones_effective": zones, "zones_label": league_zones.summary(zones),
             "settings": {key: settings[key] for key in leagues.OVERRIDE_FIELDS},

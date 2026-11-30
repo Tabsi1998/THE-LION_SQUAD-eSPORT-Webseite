@@ -118,6 +118,22 @@ async def test_the_divisions_tab_shows_who_waits_for_a_staffel(flow):
     assert low["waiting"][0]["display_name"] and seated["id"] not in [row["application_id"] for row in low["waiting"]]
 
 
+@pytest.mark.asyncio
+async def test_the_divisions_tab_counts_waiting_teams_like_the_draw(flow):
+    """Review #2539: Wer noch nicht zugesagt hat (offenes Startrecht), wartet nicht auf eine Staffel - er steht getrennt unter „Zusage
+    offen“. Reiter „Ligen und Staffeln“ und Los nennen dieselbe Zahl."""
+    w = await two_leagues(flow)
+    ok(await decide(flow, w, await submitted(flow, w, w["teams"][0]), "accept"))
+    pending = ok(await decide(flow, w, await submitted(flow, w, w["teams"][1]), "accept"))
+    await flow.db.league_applications.update_one({"id": pending["id"]}, {"$set": {"carry_over": {
+        "division_id": w["low"]["id"], "division_label": "Liga 2", "start_right": {"status": "offered"}}}})
+    flow.act_as(w["lead"])
+    low = ok(await flow.get(f"{ADMIN_LEAGUES}/seasons/{w['season']['id']}"))["divisions"][1]
+    draw = next(row for row in ok(await flow.get(f"{ADMIN_LEAGUES}/seasons/{w['season']['id']}/draws"))["divisions"] if row["id"] == w["low"]["id"])
+    assert len(low["waiting"]) == len(draw["waiting"]) == 1
+    assert [row["application_id"] for row in low["waiting_start_right"]] == [row["application_id"] for row in draw["waiting_start_right"]] == [pending["id"]]
+
+
 # ---------------------------------------------------------------- Sonderweg „Co-Team zuteilen“ (#2539, Nr. 226)
 
 async def assign_direct(flow, w: dict, side: dict, tid: str, **body):

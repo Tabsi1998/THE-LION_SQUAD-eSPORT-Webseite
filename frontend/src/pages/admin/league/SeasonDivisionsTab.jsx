@@ -268,6 +268,12 @@ export function SeasonDivisionsTab({ data, form, set, canSeason, formProps, staf
                 </p>
               </div>
             ) : null}
+            {/* Wie im Los: Wer das Startrecht noch nicht angenommen hat, wartet nicht auf eine Staffel - getrennt genannt. */}
+            {division.waiting_start_right?.length ? (
+              <p className="mt-1 tls-type-small text-white/60 [overflow-wrap:anywhere]" data-testid={`division-open-rights-${division.level}`}>
+                Zusage offen: {division.waiting_start_right.map((row) => row.display_name || "Team").join(" · ")}
+              </p>
+            ) : null}
             {division.staffeln.length ? (
               <ul className="mt-3 divide-y divide-white/5 rounded-sm border border-white/10 bg-[#0A0A0A]">
                 {division.staffeln.map((staffel) => (

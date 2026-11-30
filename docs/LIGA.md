@@ -1444,8 +1444,9 @@ anlegen“ (Vorgaben von Season und Liga N, Sperren aus #2404/#2567, Protokoll `
 „Übernahme neu berechnen“ verweist darauf.
 
 **Wer wartet** (#2539): `GET …/seasons/{id}` trägt je Liga N `waiting` - angenommene Anträge ohne Zuteilung, eingeordnet wie beim
-Los (`target_division_id`), mit `application_id`, `display_name`, `carry_over`. Der Reiter „Ligen und Staffeln“ zeigt sie unter der
-Liga N.
+Los (`target_division_id`), mit `application_id`, `display_name`, `carry_over`. Wie im Los (`waiting` dort) zählt ein offenes
+Startrecht (`league_start_right_rules.assign_problem`) nicht als wartend: es steht getrennt unter `waiting_start_right` - beide
+Zahlen sind gleich. Der Reiter „Ligen und Staffeln“ zeigt die Wartenden unter der Liga N, offene Zusagen als „Zusage offen: …“.
 
 **Entwurf** (`league_divisions.draw`, optional): `{id, policy, seed, number, status: "draft"|"applied", input_hash, siblings_allowed,
 entries: [{application_id, squad_id, team_id, display_name}], staffeln: [{id, staffel, title, capacity, seats, team_ids,

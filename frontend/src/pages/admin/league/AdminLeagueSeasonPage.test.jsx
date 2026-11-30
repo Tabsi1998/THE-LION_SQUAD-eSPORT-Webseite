@@ -987,6 +987,16 @@ test("Ligen und Staffeln zeigt je Liga die Co-Teams, die auf eine Staffel warten
   expect(box).toHaveTextContent("Raben · Eins (übernommen)");
 });
 
+test("offene Zusagen zählen nicht als wartend - sie stehen getrennt unter „Zusage offen“ (Review #2539)", async () => {
+  body = { ...BODY, divisions: [{ ...BODY.divisions[0], waiting: [{ application_id: "a1", display_name: "Falken · Eins", carry_over: false }],
+    waiting_start_right: [{ application_id: "a2", display_name: "Raben · Eins", carry_over: true }] }] };
+  renderPage("#ligen");
+  const box = await screen.findByTestId("division-waiting-1");
+  expect(box).toHaveTextContent("1 Co-Team wartet auf eine Staffel");
+  expect(box).not.toHaveTextContent("Raben");
+  expect(screen.getByTestId("division-open-rights-1")).toHaveTextContent("Zusage offen: Raben · Eins");
+});
+
 test("ohne wartende Co-Teams steht dort nichts", async () => {
   body = { ...BODY, divisions: [{ ...BODY.divisions[0], waiting: [] }] };
   renderPage("#ligen");
