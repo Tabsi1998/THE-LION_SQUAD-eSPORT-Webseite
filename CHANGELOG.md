@@ -1,30 +1,27 @@
 # Changelog
 
-## [1.105.0](https://github.com/Tabsi1998/THE-LION_SQUAD-eSPORT-Webseite/compare/v1.104.0...v1.105.0) (2026-11-30)
-
+## 1.105.0 (30.11.2026)
 
 ### Neu
 
-* **admin:** Einstellung „Zahlungs-QR-Code bei Rechnungen“ bei den Rechnungsangaben, mit Stand und Grund ([#1244](https://github.com/Tabsi1998/THE-LION_SQUAD-eSPORT-Webseite/issues/1244)) ([52925f9](https://github.com/Tabsi1998/THE-LION_SQUAD-eSPORT-Webseite/commit/52925f9f647c229df23096af49971081da495b96))
-* **liga:** Check-in in der Solo-Liga mit einem Tipp, ohne Liste ([#1629](https://github.com/Tabsi1998/THE-LION_SQUAD-eSPORT-Webseite/issues/1629)) ([5fa0497](https://github.com/Tabsi1998/THE-LION_SQUAD-eSPORT-Webseite/commit/5fa0497ebd65b6d98eefbf6926e444ec2999a169))
-* **liga:** Ergebnis in der Solo-Liga ohne Aufstellung ([#1629](https://github.com/Tabsi1998/THE-LION_SQUAD-eSPORT-Webseite/issues/1629)) ([5fa0497](https://github.com/Tabsi1998/THE-LION_SQUAD-eSPORT-Webseite/commit/5fa0497ebd65b6d98eefbf6926e444ec2999a169))
-* **liga:** Kader und Berechtigung je Person in der Solo-Liga, Kaderübersicht je Spieler ([#1629](https://github.com/Tabsi1998/THE-LION_SQUAD-eSPORT-Webseite/issues/1629)) ([5fa0497](https://github.com/Tabsi1998/THE-LION_SQUAD-eSPORT-Webseite/commit/5fa0497ebd65b6d98eefbf6926e444ec2999a169))
-* **liga:** Regelwerk einer Solo-Liga ohne Regeln für Co-Teams ([#1629](https://github.com/Tabsi1998/THE-LION_SQUAD-eSPORT-Webseite/issues/1629)) ([5fa0497](https://github.com/Tabsi1998/THE-LION_SQUAD-eSPORT-Webseite/commit/5fa0497ebd65b6d98eefbf6926e444ec2999a169))
-* **liga:** Vorgaben neuer Seasons aus der Teamgröße statt fester Mindestzahl 3 ([#1629](https://github.com/Tabsi1998/THE-LION_SQUAD-eSPORT-Webseite/issues/1629)) ([5fa0497](https://github.com/Tabsi1998/THE-LION_SQUAD-eSPORT-Webseite/commit/5fa0497ebd65b6d98eefbf6926e444ec2999a169))
-* **web:** Rechnungen zeigen bei offenen Belegen einen Zahlungs-QR-Code für die Banking-App und Bankdaten zum Kopieren ([#1244](https://github.com/Tabsi1998/THE-LION_SQUAD-eSPORT-Webseite/issues/1244)) ([52925f9](https://github.com/Tabsi1998/THE-LION_SQUAD-eSPORT-Webseite/commit/52925f9f647c229df23096af49971081da495b96))
-
+* **admin:** Einstellung „Zahlungs-QR-Code bei Rechnungen“ bei den Rechnungsangaben, mit Stand und Grund (#1244)
+* **liga:** Check-in in der Solo-Liga mit einem Tipp, ohne Liste (#1629)
+* **liga:** Ergebnis in der Solo-Liga ohne Aufstellung (#1629)
+* **liga:** Kader und Berechtigung je Person in der Solo-Liga, Kaderübersicht je Spieler (#1629)
+* **liga:** Regelwerk einer Solo-Liga ohne Regeln für Co-Teams (#1629)
+* **liga:** Vorgaben neuer Seasons aus der Teamgröße statt fester Mindestzahl 3 (#1629)
+* **web:** Rechnungen zeigen bei offenen Belegen einen Zahlungs-QR-Code für die Banking-App und Bankdaten zum Kopieren (#1244)
 
 ### Fehlerbehebungen
 
-* **liga:** Solo-Liga ohne Aufgabe „Liste eintragen“ nach der Frist ([#1629](https://github.com/Tabsi1998/THE-LION_SQUAD-eSPORT-Webseite/issues/1629)) ([5fa0497](https://github.com/Tabsi1998/THE-LION_SQUAD-eSPORT-Webseite/commit/5fa0497ebd65b6d98eefbf6926e444ec2999a169))
-* **liga:** Solo-Liga trägt nur spielberechtigte Personen ins Ergebnis ein ([#1629](https://github.com/Tabsi1998/THE-LION_SQUAD-eSPORT-Webseite/issues/1629)) ([5fa0497](https://github.com/Tabsi1998/THE-LION_SQUAD-eSPORT-Webseite/commit/5fa0497ebd65b6d98eefbf6926e444ec2999a169))
-* **web:** Zahlungs-QR-Code nur mit dem Konto, das am Beleg steht – nie ein anderes Konto als auf dem PDF ([#1244](https://github.com/Tabsi1998/THE-LION_SQUAD-eSPORT-Webseite/issues/1244)) ([52925f9](https://github.com/Tabsi1998/THE-LION_SQUAD-eSPORT-Webseite/commit/52925f9f647c229df23096af49971081da495b96))
-
+* **liga:** Solo-Liga ohne Aufgabe „Liste eintragen“ nach der Frist (#1629)
+* **liga:** Solo-Liga trägt nur spielberechtigte Personen ins Ergebnis ein (#1629)
+* **web:** Zahlungs-QR-Code nur mit dem Konto, das am Beleg steht – nie ein anderes Konto als auf dem PDF (#1244)
 
 ### Dokumentation
 
-* **liga:** Solo-Liga P3 – Kader und Berechtigung je Person, Vorgaben für 1 gegen 1 ([#1629](https://github.com/Tabsi1998/THE-LION_SQUAD-eSPORT-Webseite/issues/1629)) ([5fa0497](https://github.com/Tabsi1998/THE-LION_SQUAD-eSPORT-Webseite/commit/5fa0497ebd65b6d98eefbf6926e444ec2999a169))
-* Zahlungs-QR-Code im Handbuch, in der Abrechnung und in der Hilfe ([#1244](https://github.com/Tabsi1998/THE-LION_SQUAD-eSPORT-Webseite/issues/1244)) ([52925f9](https://github.com/Tabsi1998/THE-LION_SQUAD-eSPORT-Webseite/commit/52925f9f647c229df23096af49971081da495b96))
+* **liga:** Solo-Liga P3 – Kader und Berechtigung je Person, Vorgaben für 1 gegen 1 (#1629)
+* Zahlungs-QR-Code im Handbuch, in der Abrechnung und in der Hilfe (#1244)
 
 ## 1.104.0 (30.11.2026)
 
