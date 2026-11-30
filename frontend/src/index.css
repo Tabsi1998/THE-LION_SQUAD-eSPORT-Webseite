@@ -117,16 +117,14 @@ img, video, canvas, svg {
 .tls-type-title.tls-title--long {
   font-size: clamp(1.375rem, 6.4vw, 1.875rem);
 }
-/* Namen im Profilkopf (Spieler- und Vereinsprofil): höchstens zwei Zeilen. Ein sehr langer Name kommt eine
-   Schriftstufe kleiner (tls-head-name--long), erst danach endet er mit „…“. Ein Name ohne Leerzeichen darf
-   überall umbrechen - er ist kein Wort aus dem Wörterbuch. Der kleine Innenabstand schützt die Umlaut-Punkte. */
+/* Namen im Kopf (Spieler- und Vereinsprofil, Dashboard): ein langer Name kommt eine Schriftstufe kleiner
+   (tls-head-name--long) und steht dann ganz da - nie mit „…“ (#1314). Umbruch an Leerzeichen und am eigenen Bindestrich;
+   ein Name ohne Leerzeichen darf überall umbrechen - er ist kein Wort aus dem Wörterbuch. Der kleine Innenabstand
+   schützt die Umlaut-Punkte. */
 .tls-head-name {
   overflow-wrap: anywhere;
-  display: -webkit-box;
-  -webkit-box-orient: vertical;
-  -webkit-line-clamp: 2;
-  line-clamp: 2;
-  overflow: hidden;
+  -webkit-hyphens: manual;
+  hyphens: manual;
   line-height: 1.08;
   padding-block: 0.06em;
 }
