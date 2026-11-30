@@ -97,12 +97,17 @@ Die gesuchten Wörter stehen in den Treffern **fett**. Groß- und Kleinschreibun
 | Wer | sieht zusätzlich | sieht nicht |
 | --- | --- | --- |
 | Gast | **Anmelden** und **Registrieren** („Rechnung“ führt zum Anmelden) | Mein Bereich, Rechnungen, Seiten für Mitglieder |
-| Angemeldet | Mein Bereich, Rechnungen, Benachrichtigungen, Konto, Nachrichten | Seiten für Mitglieder |
-| Mitglied | Meine Mitgliedschaft, Vereinsdokumente, Versammlungen, Helferdienste, Vorteile, Interne News und die Antworten für Mitglieder | **Mitglied werden** (wie in der Fußzeile) |
+| Angemeldet | Mein Bereich, Meine Mitgliedschaft, Rechnungen, Benachrichtigungen, Konto, Nachrichten | Seiten für Mitglieder |
+| Mitglied | Vereinsdokumente, Versammlungen, Helferdienste, Vorteile, Interne News und die Antworten für Mitglieder | **Mitglied werden** (wie in der Fußzeile) |
+| Verwaltung (Bereich Verein oder System, mit Zwei-Faktor) | dasselbe wie ein Mitglied – wie bei allen Mitglieder-Inhalten | **Mitglied werden** |
+| Helfer mit aktivem Einsatz, Turnierleitung | die Antworten für Helfer bzw. Turnierleitung; Fragen mit Weg über die Verwaltung nur mit dem Bereich Turnierleitung | – |
 
 Seiten der Verwaltung findet diese Suche nie – dafür gibt es die Suche im Admin (siehe
-[Erste Schritte im Admin](admin.md#33-die-suche)). Antworten für Helfer und Turnierleitung erscheinen nur mit diesen
-Rechten, wie in der FAQ.
+[Erste Schritte im Admin](admin.md#33-die-suche)).
+
+**In der App:** Die App bekommt Turniere, Events, News, Spieler, Teams und Antworten. Seiten führen auf Adressen der
+Website, die die App noch nicht öffnen kann – der Server schickt sie der App erst, wenn sie ausdrücklich danach fragt
+(`/api/search?pages=1`). Das baut ein späteres App-Paket ein.
 
 **Am PC:** **Strg+K** (Mac: **⌘K**) oder **/** öffnet die Suche von jeder Seite – außer man tippt gerade in einem
 Eingabefeld. **↑** und **↓** wählen einen Treffer, **Enter** öffnet ihn, **Esc** schließt. Am Handy öffnet die Lupe im
