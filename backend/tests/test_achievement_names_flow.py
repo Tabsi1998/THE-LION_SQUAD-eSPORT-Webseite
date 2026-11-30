@@ -142,11 +142,12 @@ def test_welche_form_gilt():
 
 
 async def queen(flow, **fields) -> dict:
-    """Eine Person, die die weibliche Form gewählt hat - und Schneekönigin ist."""
+    """Eine Person, die die weibliche Form gewählt hat - Schneekönigin (geheim) und Siegerin (öffentlich)."""
     fields = {FIELD: "female", **fields}
     user = await flow.add_user(name="Flockenfee")
     await flow.db.users.update_one({"id": user["id"]}, {"$set": {"gender": "female", "privacy_public_profile": True, "privacy_achievements_public": True, **fields}})
     await badges.award_achievement(user["id"], "snow_king_1")
+    await badges.award_achievement(user["id"], "matches_won_1")
     return {**user, "gender": "female", **fields}
 
 
@@ -165,15 +166,18 @@ async def test_eigene_und_oeffentliche_erfolge_in_der_form_der_person(flow):
     award = next(a for a in mine["awards"] if a["code"] == "snow_king_1")
     assert award["name"] == "Schneekönigin I" and award["group_name"] == "Schneekönigin"
     assert "name_f" not in award
-    # Jemand anderes sieht ihr Profil - mit ihrer Form, ohne ihre Einstellung.
+    # Jemand anderes sieht ihr Profil - mit ihrer Form, ohne ihre Einstellung. Geheimes nur, wer es selbst gefunden hat.
     other = await flow.add_user(name="Besucher")
     flow.act_as(other)
     res = await flow.get(f"/api/achievements/user/{me['id']}")
-    assert names_in(res.json()["groups"], "snow_king") == ("Schneekönigin", ["Schneekönigin I"])
+    assert names_in(res.json()["groups"], "matches_won")[0] == "Siegerin"
     assert FIELD not in res.text and '"gender"' not in res.text
     profile = await flow.get(f"/api/users/public/{me['username']}")
-    assert any(b["name"] == "Schneekönigin I" for b in profile.json()["badges"])
+    assert any(b["name"] == "Siegerin I" for b in profile.json()["badges"])
     assert FIELD not in profile.text
+    await badges.award_achievement(other["id"], "snow_king_1")
+    res = await flow.get(f"/api/achievements/user/{me['id']}")
+    assert names_in(res.json()["groups"], "snow_king") == ("Schneekönigin", ["Schneekönigin I"])
     # Der allgemeine Katalog ohne Person bleibt beim heutigen Namen - auch für sie selbst ohne „mine“.
     flow.act_as(me)
     catalog_groups = (await flow.get("/api/achievements/groups", params={"category": "profile"})).json()
@@ -186,12 +190,12 @@ async def test_eigene_und_oeffentliche_erfolge_in_der_form_der_person(flow):
 async def test_laufband_teilen_und_benachrichtigung_in_der_form_der_person(flow):
     me = await queen(flow)
     recent = (await flow.get("/api/achievements/overview")).json()["recent"]
-    mine = next(row for row in recent if row["tier_code"] == "snow_king_1")
-    assert mine["name"] == "Schneekönigin I" and mine["group_name"] == "Schneekönigin"
+    mine = next(row for row in recent if row["tier_code"] == "matches_won_1")
+    assert mine["name"] == "Siegerin I" and mine["group_name"] == "Siegerin"
     assert FIELD not in str(recent) and "gender" not in mine["user"]
-    award_id = (await flow.db.user_achievements.find_one({"user_id": me["id"], "tier_code": "snow_king_1"}))["id"]
+    award_id = (await flow.db.user_achievements.find_one({"user_id": me["id"], "tier_code": "matches_won_1"}))["id"]
     shared = (await flow.get(f"/api/achievements/award/{award_id}")).json()
-    assert shared["name"] == "Schneekönigin I" and FIELD not in shared["user"]
+    assert shared["name"] == "Siegerin I" and FIELD not in shared["user"]
     queued = await flow.db.achievement_outbox.find_one({"user_id": me["id"], "tier_code": "snow_king_1"}, {"_id": 0})
     assert queued["tier_name"] == "Schneekönigin I" and queued["group_name"] == "Schneekönigin"
 

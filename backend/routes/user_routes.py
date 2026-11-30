@@ -577,8 +577,11 @@ async def list_public_users(
     from badges import compute_profile_completeness, _level_name, _color_for_level
     xp_docs = {row["user_id"]: row async for row in db.user_xp.find({"user_id": {"$in": user_ids}}, {"_id": 0, "user_id": 1, "total": 1, "prestige": 1})}
 
-    from services.achievement_visibility import achievements_public
+    from services.achievement_visibility import achievements_public, hides_secret, known_secrets, secret_codes
     from services.achievement_reach import countable
+    # Geheimes als Top-Erfolg nur für alle, die es selbst gefunden haben - gezählt wird es trotzdem.
+    secret_groups, _secret_tiers = await secret_codes(db)
+    known = await known_secrets(db, viewer)
     out = []
     for u in users:
         score = compute_profile_completeness(u)
@@ -587,8 +590,9 @@ async def list_public_users(
         shown = achievements_public(u) or sees_hidden_achievements(viewer, u["id"])
         ua = by_user.get(u["id"], []) if shown else []
         top = None
-        if ua:
-            ua_sorted = sorted(ua, key=lambda a: (a.get("level", 0), tiers.get(a["tier_code"], {}).get("points", 0)), reverse=True)
+        candidates = [a for a in ua if not hides_secret((tiers.get(a["tier_code"]) or {}).get("group_code"), secret_groups, known)]
+        if candidates:
+            ua_sorted = sorted(candidates, key=lambda a: (a.get("level", 0), tiers.get(a["tier_code"], {}).get("points", 0)), reverse=True)
             t = tiers.get(ua_sorted[0]["tier_code"])
             if t:
                 from services.achievement_names import form_of, name_for
@@ -741,15 +745,20 @@ async def get_public_profile(username: str, view_as: str | None = None, viewer: 
     group_map = {g["code"]: g async for g in db.achievement_groups.find({}, {"_id": 0})}
     # Erfolgsnamen in der Form der Person („Schneekönigin“) - die Einstellung selbst steht nicht in der Antwort.
     from services import achievement_names
+    from services.achievement_visibility import hides_secret, known_secrets, secret_codes
     name_form = achievement_names.form_of(u)
+    # Geheimes steht nur für alle in der Liste, die es selbst gefunden haben - gezählt wird es trotzdem.
+    secret_groups, _secret_tiers = await secret_codes(db)
+    known = await known_secrets(db, viewer) if ua and secret_groups else None
     badges = []
+    concealed = []
     for a in ua:
         t = tier_map.get(a["tier_code"])
         g = group_map.get(a.get("group_code")) if a.get("group_code") else None
         if not t:
             continue
         is_negative = bool(g and g.get("is_negative"))
-        badges.append({
+        (concealed if hides_secret(t.get("group_code"), secret_groups, known) else badges).append({
             **achievement_names.personal(t, name_form),
             "description": "Geheimes Fun-/Negative-Achievement freigeschaltet." if is_negative else t.get("description"),
             "condition_key": None if is_negative else t.get("condition_key"),
@@ -761,7 +770,7 @@ async def get_public_profile(username: str, view_as: str | None = None, viewer: 
             "group_category": g.get("category") if g else None,
             "group_accent": g.get("accent_color") if g else None,
         })
-    total_points = sum(b.get("points", 0) for b in badges if not b.get("is_negative"))
+    total_points = sum(b.get("points", 0) for b in badges + concealed if not b.get("is_negative"))
     achievement_level = await xp.view(user_id)
     from services.awards import EMBLEM_FIELD, featured_emblems
     # Tournament participation (only if public)
@@ -774,7 +783,7 @@ async def get_public_profile(username: str, view_as: str | None = None, viewer: 
     league_current = []
     league_moments = []
     stats = {"tournaments": 0, "wins": 0, "top3": 0, "matches_played": 0, "matches_won": 0,
-             "fast_laps": 0, "pole_positions": 0, "badges": len(badges), "points": total_points,
+             "fast_laps": 0, "pole_positions": 0, "badges": len(badges) + len(concealed), "points": total_points,
              "level": achievement_level["level"],
              "twitch_live_sessions": int(u.get("twitch_live_sessions_count") or 0),
              "twitch_stream_minutes": int(u.get("twitch_stream_minutes") or 0)}

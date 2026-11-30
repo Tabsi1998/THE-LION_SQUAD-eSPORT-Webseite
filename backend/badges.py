@@ -310,6 +310,10 @@ async def list_groups_for_user(user_id: str | None, viewer: dict | None) -> list
     # Namen in der Form der Person, um deren Erfolge es geht („Schneekönigin“) - ohne Person der heutige Name.
     from services import achievement_names
     form = await achievement_names.form_for(db, user_id)
+    # Fremde Erfolge: Geheimes nur, wenn die ansehende Person es selbst gefunden hat.
+    from services import achievement_visibility
+    foreign = bool(user_id) and not (viewer and viewer.get("id") == user_id)
+    known = await achievement_visibility.known_secrets(db, viewer) if foreign and not is_admin else None
 
     out = []
     for g in groups:
@@ -323,7 +327,7 @@ async def list_groups_for_user(user_id: str | None, viewer: dict | None) -> list
             if not user_id or g["code"] not in earned_group_codes:
                 continue
         elif is_hidden and not is_admin:
-            if not user_id or g["code"] not in earned_group_codes:
+            if not user_id or g["code"] not in earned_group_codes or (known is not None and g["code"] not in known):
                 continue
         elif not g.get("public") and not is_admin:
             continue
@@ -401,6 +405,10 @@ async def list_user_awards(user_id: str, viewer: dict | None) -> list[dict]:
     # Namen in der Form der Person, der die Vergaben gehören („Schneekönigin“).
     from services import achievement_names
     form = await achievement_names.form_for(db, user_id)
+    # Fremde Erfolge: Geheimes nur, wenn die ansehende Person es selbst gefunden hat (die Verwaltung sieht alles).
+    from services import achievement_visibility
+    foreign = not (viewer and viewer.get("id") == user_id)
+    known = await achievement_visibility.known_secrets(db, viewer) if foreign else None
     out = []
     for a in awards:
         t = await db.achievements.find_one({"code": a["tier_code"]}, {"_id": 0})
@@ -408,6 +416,8 @@ async def list_user_awards(user_id: str, viewer: dict | None) -> list[dict]:
             continue
         g = await db.achievement_groups.find_one({"code": t["group_code"]}, {"_id": 0})
         if not g:
+            continue
+        if known is not None and achievement_visibility.is_secret_group(g) and g["code"] not in known:
             continue
         is_negative = bool(g.get("is_negative"))
         out.append({

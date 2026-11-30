@@ -180,7 +180,8 @@ export function planCeremony(pkg) {
     catchUp: Boolean(context.catchUp),
     heading: context.heading || null,
     sub: context.sub || null,
-    shareId: top?.award_id || null,
+    // Geheime Erfolge haben keine Teilen-Karte: wer sie nicht gefunden hat, soll weder Namen noch Hinweis sehen.
+    shareId: top && !(top.hidden || categoryOf(top) === "hidden") ? top.award_id || null : null,
     hidden: Boolean(top?.hidden || (top && categoryOf(top) === "hidden")),
     sound: { material, special: ["single", "stack", "recount"].includes(sequence) ? null : sequence },
     particles: particleBudget(sequence, material),

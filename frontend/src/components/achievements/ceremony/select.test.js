@@ -66,7 +66,9 @@ describe("planCeremony", () => {
     const secret = planCeremony({ tiers: [tier("s", "hidden", 9, "hidden", { hidden: true, award_id: "aw-9" })] });
     expect(secret.hidden).toBe(true);
     expect(secret.motion).toBe("smoke");
-    expect(secret.shareId).toBe("aw-9");
+    // Geheimes hat keine Teilen-Karte - sie verriete Namen und Hinweis an alle, die es nicht gefunden haben.
+    expect(secret.shareId).toBeNull();
+    expect(planCeremony({ tiers: [tier("g", "gold", 5, "match", { award_id: "aw-1" })] }).shareId).toBe("aw-1");
     expect(sortByRank([{ code: "x", level: 2 }, { code: "y", level: 4 }]).map((t) => t.code)).toEqual(["y", "x"]);
   });
 

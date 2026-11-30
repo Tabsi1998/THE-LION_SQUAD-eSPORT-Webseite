@@ -2,8 +2,8 @@
 ohne Browser. Dazu die Daten für die Seite /achievements/a/<award_id> und die Open-Graph-Vorschau.
 
 Geteilt wird nur, was das Profil auch öffentlich zeigt: das Profil ist öffentlich, die Erfolge sind
-öffentlich, die Gruppe ist weder negativ noch nur für Mitglieder (die Verein-Kategorie sehen fremde
-Besucher nicht, also gehört sie auch auf keine Karte).
+öffentlich, die Gruppe ist weder negativ noch geheim noch nur für Mitglieder (die Verein-Kategorie sehen
+fremde Besucher nicht, also gehört sie auch auf keine Karte).
 """
 from __future__ import annotations
 
@@ -28,7 +28,8 @@ ROMAN = {1: "I", 2: "II", 3: "III", 4: "IV", 5: "V", 6: "VI", 7: "VII", 9: "?"} 
 def shareable(group: dict | None, user: dict | None) -> bool:
     if not group or not user:
         return False
-    if group.get("is_negative") or _group_is_member_only(group):
+    # Geheimes hat keine Teilen-Karte: Name und Hinweis sähen sonst alle, die es nicht gefunden haben.
+    if group.get("is_negative") or group.get("hidden") or _group_is_member_only(group):
         return False
     if not user.get("privacy_public_profile") or user.get("is_active") is False or user.get("is_banned"):
         return False

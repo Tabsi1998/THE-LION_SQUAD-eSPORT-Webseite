@@ -67,8 +67,9 @@ export function AchievementsTab({ achData, achInsights, completeness, evaluateAc
   }, [onAchDataChange, savingForm]);
 
   const publicSwitch = achData && achData.privacy_achievements_public === false;
-  // Teilen (#619): je erreichter Stufe die Vergabe-Kennung; private Erfolge lassen sich nicht teilen.
-  const shareIds = useMemo(() => Object.fromEntries((achData?.awards || []).filter((a) => a.award_id && !a.is_negative).map((a) => [a.code, a.award_id])), [achData]);
+  // Teilen (#619): je erreichter Stufe die Vergabe-Kennung; private Erfolge lassen sich nicht teilen, geheime auch nicht -
+  // die Teilen-Seite verriete Namen und Hinweis an alle, die sie nicht gefunden haben.
+  const shareIds = useMemo(() => Object.fromEntries((achData?.awards || []).filter((a) => a.award_id && !a.is_negative && a.group_category !== "hidden").map((a) => [a.code, a.award_id])), [achData]);
   const onShare = useCallback(async ({ awardId, tier }) => {
     if (publicSwitch) {
       toast.error("Deine Erfolge sind privat – zum Teilen erst „Erfolge öffentlich“ einschalten.");

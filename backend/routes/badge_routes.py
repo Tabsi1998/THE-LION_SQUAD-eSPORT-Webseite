@@ -204,13 +204,17 @@ async def achievements_overview(viewer: dict | None = Depends(get_optional_user)
     Seltenheit je Gruppe und Stufe, die Zahl der geheimen Gruppen, der Erfolg der Woche, das Laufband."""
     db = get_db()
     rarity_data = await visibility.rarity(db)
+    # Geheimes nur für alle, die es gefunden haben - gezählt wird es offen („x von y gefunden“).
+    secrets, secret_tiers = await visibility.secret_codes(db)
+    known = await visibility.known_secrets(db, viewer)
+    rarity_view = {"base": rarity_data["base"], "members_base": rarity_data["members_base"], "groups": rarity_data["groups"],
+                   "tiers": {code: row["percent"] for code, row in rarity_data["tiers"].items()}}
     overview = {
         "categories": await visibility.category_overview(db, rarity_data=rarity_data),
-        "rarity": {"base": rarity_data["base"], "members_base": rarity_data["members_base"], "groups": rarity_data["groups"],
-                   "tiers": {code: row["percent"] for code, row in rarity_data["tiers"].items()}},
+        "rarity": visibility.without_secret_rarity(rarity_view, secret_tiers, secrets, known),
         "hidden": await visibility.hidden_summary(db, viewer["id"] if viewer else None),
-        "week": await visibility.achievement_of_week(db),
-        "recent": await visibility.recent_unlocks(db, 20),
+        "week": visibility.without_secret_week(await visibility.achievement_of_week(db), secrets, known),
+        "recent": await visibility.recent_unlocks(db, 20, known=known),
     }
     # Angemeldet (#1229): der eigene Stand je Kategorie - die Seite braucht dafür nicht mehr den ganzen Katalog.
     if viewer:
