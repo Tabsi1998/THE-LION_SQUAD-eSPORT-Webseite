@@ -103,8 +103,13 @@ def _event_items(doc: dict, *, mine: bool = False) -> list[dict]:
         item = event_item(doc, mine=mine)
         return [item] if item else []
     names = {str(place.get("key")): str(place.get("name") or "") for place in doc.get("locations") or [] if isinstance(place, dict) and place.get("key")}
+    # Abgesagte Standorte (#2636): ein Tag an einem abgesagten Standort ist kein Termin mehr.
+    dropped = {str(place.get("key")) for place in doc.get("locations") or []
+               if isinstance(place, dict) and place.get("key") and place.get("status") == "cancelled"}
     out = []
     for index, day in enumerate(days, start=1):
+        if day.get("location_key") and str(day.get("location_key")) in dropped:
+            continue
         place = names.get(day.get("location_key") or "") or ", ".join(part for part in (doc.get("location"), doc.get("city")) if part)
         title = f"{doc.get('name') or 'Event'} – Tag {index}/{len(days)}" + (f" · {day['title']}" if day.get("title") else "")
         item = _item("event", doc, title=title, path=f"/events/{doc.get('slug') or doc.get('id')}", start=day["start_at"], end=day["end_at"],

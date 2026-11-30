@@ -546,6 +546,28 @@
       "sichtbar_fuer": "alle"
     },
     {
+      "id": "event-standort-plaene",
+      "frage": "Was heißt „Plan A · noch offen“ oder „fällt aus“ im Ablauf eines Events?",
+      "antwort": "Ein Standort mit Plänen A, B, C ist offen, bis abgestimmt oder festgelegt ist. Abgesagtes steht durchgestrichen mit Grund da, und für einen abgesagten Plan stimmst du neu ab. Fällt ein Standort weg, rückt die Zeit nach und du bekommst eine Nachricht.",
+      "bereich": "events-kalender",
+      "rollen": [
+        "spieler",
+        "mitglied"
+      ],
+      "sichtbar_fuer": "alle"
+    },
+    {
+      "id": "event-nur-teilweise",
+      "frage": "Kann ich mich nur für einen Teil eines Events anmelden?",
+      "antwort": "Ja, bei mehreren Standorten: Nimm bei der Anmeldung unter „Wo bist du dabei?“ den Haken beim Standort weg. Deine Begleitung zählt mit dir, abstimmen kannst du nur dort, wo du dabei bist. Ändern geht unter Anmeldung ändern bis zum Beginn.",
+      "bereich": "events-kalender",
+      "rollen": [
+        "spieler",
+        "mitglied"
+      ],
+      "sichtbar_fuer": "alle"
+    },
+    {
       "id": "event-mindestanzahl",
       "frage": "Was heißt „Findet ab 8 Anmeldungen statt“ auf der Website?",
       "antwort": "Das Event findet nur statt, wenn bis zur Frist genug dabei sind. Auf der Event-Seite der Website steht, wie viele noch fehlen und bis wann. Sagt der Verein ab, bekommst du eine Nachricht mit dem Grund.",
