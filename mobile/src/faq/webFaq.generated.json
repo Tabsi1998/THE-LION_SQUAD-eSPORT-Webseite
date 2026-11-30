@@ -719,6 +719,18 @@
         "to": "/faq/konto-und-profil#stufe",
         "label": "Zur Anleitung"
       }
+    },
+    {
+      "id": "suche",
+      "frage": "Wie finde ich schnell eine Seite?",
+      "antwort": "Tippe oben auf die Lupe und gib ein Wort ein, etwa Kontakt, Statuten oder Rechnung. Die Suche findet Seiten, Turniere, Events, News, Spieler und Antworten aus der FAQ. Am PC öffnen auch Strg+K und / die Suche.",
+      "bereich": "konto-profil",
+      "rollen": [
+        "spieler",
+        "captain",
+        "mitglied"
+      ],
+      "sichtbar_fuer": "alle"
     }
   ],
   "themen": [
