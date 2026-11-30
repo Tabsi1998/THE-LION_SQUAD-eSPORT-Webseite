@@ -62,6 +62,8 @@ import { ceremonyQueue } from "@/components/achievements/ceremony/queue";
 import { ParticipantGrid } from "@/components/tls/tournament/ParticipantGrid";
 import { sortParticipants } from "@/lib/participantGrid";
 import { When } from "@/components/tls/When";
+import { CrossplayChip, PlatformNames } from "@/components/tls/Crossplay";
+import { platformsOf } from "@/lib/platforms";
 
 // Eigener Stand je Turnier und Konto (#1047): ein Wechsel des Turniers oder ein echter Kontowechsel baut die Seite
 // neu auf - Chat-Entwurf und Anhänge gehen weg, späte Antworten laufen ins Leere. Das erste Laden der Anmeldung
@@ -428,7 +430,13 @@ function TournamentDetailView() {
             {/* Datum ganz (#1220): „Sa 23. Mai · 21:00“, ohne Abschneiden. */}
             <InfoTile icon={Calendar} label="Start" value={<When value={t.start_date} fallback="—" />} wrap testId="tournament-start-tile" />
             <InfoTile icon={Users} label={isTeamTournament ? "Teams" : "Teilnehmer"} value={`${t.participant_count}/${t.max_participants}`} />
-            <InfoTile icon={Gamepad2} label="Plattform" value={t.platform || "—"} />
+            {/* Plattformen (#2679): mehrere kurz („PC · PS5 · Xbox Series“), darunter das Schild „Crossplay“. */}
+            <InfoTile icon={Gamepad2} label="Plattform" wrap testId="tournament-platform-tile" value={(
+              <>
+                {platformsOf(t).length ? <PlatformNames platforms={platformsOf(t)} className="block" /> : "—"}
+                <CrossplayChip platforms={platformsOf(t)} className="mt-1.5" testId="tournament-crossplay" />
+              </>
+            )} />
             {/* Format ganz (#401): kein Abschneiden, dazu der Tooltip mit Modus und Best-of */}
             <InfoTile icon={Trophy} label="Format" value={formatTournamentDisplay(t)} wrap title={[formatTournamentDisplay(t), formatTeamMode(t.team_mode), t.best_of > 1 ? `Best of ${t.best_of}` : null].filter(Boolean).join(" · ")} testId="tournament-format-tile" />
           </div>

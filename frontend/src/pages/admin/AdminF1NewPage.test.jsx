@@ -43,6 +43,21 @@ test("Meisterschaft mit eigenen Punkten und Stream gehen so mit, wie der Server 
   expect(body).not.toHaveProperty("stream_address");
 });
 
+test("Plattformen als Chips wie beim Turnier, gesendet als Liste (#2679)", async () => {
+  apiMock.post.mockReset();
+  apiMock.post.mockResolvedValue({ data: { id: "f-new" } });
+  renderAt("");
+  fireEvent.change(screen.getByTestId("f1-new-title"), { target: { value: "Crossplay-Lap" } });
+  fireEvent.click(screen.getByTestId("f1-new-platform-PS5"));
+  fireEvent.click(screen.getByTestId("f1-new-platform-PC"));
+  expect(screen.getByTestId("f1-new-platform-crossplay")).toHaveTextContent("Crossplay");
+  fireEvent.submit(screen.getByTestId("f1-new-form"));
+  await waitFor(() => expect(apiMock.post).toHaveBeenCalled());
+  const body = apiMock.post.mock.calls[0][1];
+  expect(body.platforms).toEqual(["PC", "PlayStation 5"]);
+  expect(body).not.toHaveProperty("platform");
+});
+
 test("Online-Einreichung steht bis #1278 nicht zur Wahl (#2130)", () => {
   renderAt("");
   expect(screen.queryByTestId("f1-new-reg-enabled")).toBeNull();

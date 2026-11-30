@@ -62,6 +62,7 @@
     "in_use": ["live", "Belegt"],
     "broken": ["problem", "Defekt"],
     "reserved": ["waiting", "Reserviert"],
+    "crossplay": ["joined", "Crossplay", "quiet"],
     "start_right_forecast": ["soon", "Prognose"],
     "start_right_confirmed": ["joined", "Automatisch dabei", "quiet"],
     "start_right_offered": ["waiting", "Zusage offen"],

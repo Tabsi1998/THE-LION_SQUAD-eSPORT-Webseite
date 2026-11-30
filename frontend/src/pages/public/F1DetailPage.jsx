@@ -31,6 +31,8 @@ import { attemptsCell, participantKey } from "@/lib/fastLapEvent";
 import { deltaText } from "@/lib/tvFastLap";
 import { MOTION } from "@/lib/motion";
 import { useLapBoardMotion } from "@/hooks/useLapBoardMotion";
+import { PlatformSummary } from "@/components/tls/Crossplay";
+import { platformLine, platformsOf } from "@/lib/platforms";
 
 const PUBLIC_RESULT_STATUSES = new Set(["completed", "results_published", "archived"]);
 // Nach „Ergebnisse veröffentlicht“ (#1584) ändert nur die Turnierleitung Zeiten - mit Begründung.
@@ -408,8 +410,10 @@ export default function F1DetailPage() {
 const CONDITION_FIELDS = [["vehicle", "Fahrzeug"], ["weather", "Wetter"], ["assists_allowed", "Fahrhilfen"], ["controller_type", "Controller"], ["platform", "Plattform"]];
 
 function FastLapConditions({ challenge }) {
+  // Plattformen (#2679): mehrere kurz („PC · PS5 · Xbox Series“), dazu das Schild „Crossplay“.
+  const platforms = platformsOf(challenge);
   const rows = CONDITION_FIELDS
-    .map(([key, label]) => [key, label, String(challenge[key] || "").trim()])
+    .map(([key, label]) => [key, label, key === "platform" ? platformLine(platforms) : String(challenge[key] || "").trim()])
     .filter(([, , value]) => value);
   if (!rows.length) return null;
   return (
@@ -419,7 +423,9 @@ function FastLapConditions({ challenge }) {
         {rows.map(([key, label, value]) => (
           <div key={key} className="min-w-0">
             <dt className="tls-type-label text-white/45">{label}</dt>
-            <dd className="mt-0.5 tls-type-small text-white break-words" data-testid={`f1-condition-${key}`}>{value}</dd>
+            <dd className="mt-0.5 tls-type-small text-white break-words" data-testid={`f1-condition-${key}`}>
+              {key === "platform" ? <PlatformSummary platforms={platforms} testId="f1-platform" /> : value}
+            </dd>
           </div>
         ))}
       </dl>

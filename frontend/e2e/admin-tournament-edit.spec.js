@@ -101,17 +101,26 @@ test.describe("Turnierseite: Kopf und Werkzeuge", () => {
     await expect(page.getByTestId("admin-tr-planning-check")).toBeVisible();
   });
 
-  // Plattform (#1282): ein Name aus der Liste wählt seinen Eintrag, ein unbekannter Altwert steht unter „Andere“.
-  for (const [stored, choice, other] of [["Switch 2", "Switch 2", null], ["Retro-Konsole", "__andere", "Retro-Konsole"]]) {
-    test(`Bearbeiten öffnet die Plattform „${stored}“ passend`, async ({ page }) => {
+  // Plattformen (#1282, mehrere seit #2679): Namen aus der Liste sind gedrückte Chips, ein unbekannter Altwert steht unter
+  // „Andere“. Der Server liefert `platforms` schon als Liste.
+  for (const [stored, pressed, other] of [
+    [{ platform: "Switch 2", platforms: ["Switch 2"] }, ["Switch2"], null],
+    [{ platform: "Retro-Konsole", platforms: ["Retro-Konsole"] }, [], "Retro-Konsole"],
+    [{ platform: "PC · PlayStation 5 · Xbox Series", platforms: ["PC", "PlayStation 5", "Xbox Series"] }, ["PC", "PS5", "Xbox"], null],
+  ]) {
+    test(`Bearbeiten öffnet die Plattform „${stored.platform}“ passend`, async ({ page }) => {
       await page.setViewportSize({ width: 390, height: 844 });
-      await mockTournament(page, { platform: stored });
+      await mockTournament(page, stored);
       await page.goto("/admin/tournaments/t-1?tab=edit");
-      const select = page.getByTestId("tr-edit-platform");
-      await expect(select).toHaveValue(choice);
+      const field = page.getByTestId("tr-edit-platform-field");
+      await expect(field).toBeVisible();
+      for (const value of ["PC", "PS5", "Xbox", "Switch2"]) {
+        await expect(page.getByTestId(`tr-edit-platform-${value}`)).toHaveAttribute("aria-pressed", String(pressed.includes(value)));
+      }
       if (other) await expect(page.getByTestId("tr-edit-platform-other")).toHaveValue(other);
       else await expect(page.getByTestId("tr-edit-platform-other")).toHaveCount(0);
-      const box = await select.boundingBox();
+      if (pressed.length > 1) await expect(page.getByTestId("tr-edit-platform-crossplay")).toHaveText("Crossplay");
+      const box = await field.boundingBox();
       expect(box.x + box.width).toBeLessThanOrEqual(390);
     });
   }

@@ -100,6 +100,8 @@ def _compact_tournament(t: dict) -> dict:
         "is_public": t.get("is_public"),
         "public_phase": t.get("public_phase"),
         "platform": t.get("platform"),
+        # Crossplay (#2679): die Plattformen als Liste - die Karte zeigt sie kurz und das Schild „Crossplay“.
+        "platforms": t.get("platforms") or [],
         "start_date": t.get("start_date"),
         # Das Event als Klammer (#1182): Liste und Startseite stellen das Turnier unter sein Event.
         "end_date": t.get("end_date"),
@@ -149,7 +151,8 @@ def _prepare_tournament(t: dict) -> None:
     # Weiterkommen (#1590): ältere Turniere kennen nur den Schalter - gelesen wird immer der Modus.
     t[MODE_KEY] = advancement_mode_of(t, None)
     t["public_phase"] = derive_public_phase(t, "tournament")
-    # Plattform (#1282): alte Schreibweisen („Swich 2“, „Nintendo Switch“) lesen sich als Name aus der Liste.
+    # Plattform (#1282): alte Schreibweisen („Swich 2“, „Nintendo Switch“) lesen sich als Name aus der Liste; alte Texte
+    # mit mehreren („PC / PS5 / Xbox“) als Liste ``platforms`` (Crossplay, #2679).
     apply_platform(t)
     if is_league_staffel(t):
         t["league_label"] = league_label(t)  # Kennzeichnung „Liga · Staffel A“ (docs/LIGA.md)
@@ -306,7 +309,7 @@ async def list_tournaments(status: str | None = None, game_id: str | None = None
         projection = {
             "_id": 0, "id": 1, "title": 1, "slug": 1, "banner_url": 1, "league_context": 1,
             "status": 1, "visibility": 1, "is_public": 1, "game_id": 1,
-            "platform": 1, "start_date": 1, "end_date": 1, "event_id": 1, "team_mode": 1, "max_participants": 1,
+            "platform": 1, "platforms": 1, "start_date": 1, "end_date": 1, "event_id": 1, "team_mode": 1, "max_participants": 1,
             "prize_pool": 1, "registration_enabled": 1, "online_registration_enabled": 1,
             "registration_open_from": 1, "registration_open_until": 1, "is_invite_only": 1,
             # Turnierbaum je Format (#2124): ``has_bracket_tree`` braucht das Format.
@@ -538,6 +541,7 @@ async def create_tournament_doc(body: TournamentCreate, me: dict) -> dict:
             doc.pop("_id", None)
             doc.pop("creation_key", None)
             apply_competition_version_read_defaults(doc)
+            apply_platform(doc)
             _expose_offer(doc, await user_has_area(me, "finance"))
             doc["auto_generated_bracket"] = auto_preview
             doc["idempotent_replay"] = False

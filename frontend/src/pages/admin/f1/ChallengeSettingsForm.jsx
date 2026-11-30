@@ -4,6 +4,8 @@ import { api, formatRequestError } from "@/lib/api";
 import { toastLoadFailed } from "@/lib/loadProblem";
 import { FormActions, FormColumns, FormGrid, FormSection } from "@/components/tls/AdminForm";
 import { CheckField, FieldLabel, SelectField, TextField } from "@/components/tls/FormFields";
+import { PlatformField } from "@/components/tls/PlatformField";
+import { cleanPlatforms, platformsOf } from "@/lib/platforms";
 import { ImageUpload } from "@/components/tls/ImageUpload";
 import { AutoBannerStats } from "@/components/tls/AutoBannerStats";
 import { EventMembershipLine } from "@/pages/admin/event/EventProgramPanel";
@@ -44,7 +46,7 @@ export function ChallengeSettingsForm({ challenge, onSaved }) {
     weather: source.weather || "",
     assists_allowed: source.assists_allowed || "",
     controller_type: source.controller_type || "",
-    platform: source.platform || "",
+    platforms: platformsOf(source),
     registration_enabled: source.online_registration_enabled === true && source.registration_enabled === true,
     registration_open_from: dt(source.registration_open_from),
     registration_open_until: dt(source.registration_open_until),
@@ -76,6 +78,9 @@ export function ChallengeSettingsForm({ challenge, onSaved }) {
     try {
       const normalizePayload = (source) => {
         const payload = { ...source };
+        // Gespeichert wird die Liste (#2679), den Text `platform` bildet der Server daraus.
+        payload.platforms = cleanPlatforms(payload.platforms);
+        delete payload.platform;
         if (payload.block_club_member_results) payload.allow_club_reference_times = true;
         if (!payload.event_id) payload.event_id = null;
         const attempts = attemptsPayload(payload.attempts);
@@ -187,7 +192,8 @@ export function ChallengeSettingsForm({ challenge, onSaved }) {
         <FormSection title="Die Challenge">
           <FormGrid>
             <TextField label="Titel" value={form.title} onChange={(v)=>set("title", v)} testId="f1-edit-title" />
-            <TextField label="Plattform" value={form.platform} onChange={(v)=>set("platform", v)} />
+            {/* Plattformen wie beim Turnier (#2679): Chips aus der Liste, mehrere = Crossplay, Freitext unter „Andere“. */}
+            <PlatformField value={form.platforms} onChange={(v)=>set("platforms", v)} testId="f1-edit-platform" className="col-span-full" />
           </FormGrid>
           <FieldLabel label="Beschreibung">
             <MarkdownEditor value={form.description} onChange={(v)=>set("description", v)} rows={5} testId="f1-edit-description" placeholder="Beschreibung" />
