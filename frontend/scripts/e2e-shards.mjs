@@ -116,7 +116,11 @@ export function planShards(tests, total, durations = {}) {
     .sort((a, b) => b.seconds - a.seconds || a.root.localeCompare(b.root));
   const shards = Array.from({ length: total }, () => ({ seconds: 0, groups: [], tests: [] }));
   for (const group of ordered) {
-    const target = shards.reduce((best, shard) => (shard.seconds < best.seconds ? shard : best), shards[0]);
+    // Gruppen mit 0 s (Abnahme-Specs, die sich in der CI überspringen) auf den Teil mit den wenigsten Tests (#2668):
+    // Nach Dauer landeten sonst alle auf demselben Teil, der dann jede dieser Dateien laden muss.
+    const target = group.seconds > 0
+      ? shards.reduce((best, shard) => (shard.seconds < best.seconds ? shard : best), shards[0])
+      : shards.reduce((best, shard) => (shard.tests.length < best.tests.length ? shard : best), shards[0]);
     target.seconds += group.seconds;
     target.groups.push(group.root);
     target.tests.push(...group.tests);
