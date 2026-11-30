@@ -100,12 +100,13 @@ test.describe("Anmeldungen & Einlass", () => {
     await expect(page.getByTestId("event-lead-counter")).toHaveText("3 von 7 da");
     await expect(page.getByTestId("event-lead-undo-bar")).toContainText("Zoë Adler ist da.");
     await expect(page.getByTestId("event-lead-search")).toHaveValue("");
-    expect(state.patches).toEqual([{ id: "r3", status: "checked_in" }]);
+    // Der Zähler springt sofort, der PATCH kommt kurz danach beim Mock an - darum warten (#2636).
+    await expect.poll(() => state.patches).toEqual([{ id: "r3", status: "checked_in" }]);
     await screenshot(page, testInfo, "einlass-390-rueckgaengig.png");
 
     await page.getByTestId("event-lead-undo-last").click();
     await expect(page.getByTestId("event-lead-counter")).toHaveText("2 von 7 da");
-    expect(state.patches.at(-1)).toEqual({ id: "r3", status: "registered" });
+    await expect.poll(() => state.patches.at(-1)).toEqual({ id: "r3", status: "registered" });
   });
 
   test("am PC: Details rechts und Nachricht an alle mit Bestätigung", async ({ page }, testInfo) => {
@@ -148,7 +149,8 @@ test.describe("Anmeldungen & Einlass", () => {
       await page.getByTestId("event-lead-free-open").click();
       await page.getByTestId("event-lead-moveup-r8").click();
       await expect(hint).toHaveCount(0);
-      expect(state.patches).toEqual([{ id: "r8", status: "registered" }]);
+      // Die Seite blendet den Hinweis schon aus, bevor der Mock den PATCH aufgezeichnet hat - darum warten (#2636).
+      await expect.poll(() => state.patches).toEqual([{ id: "r8", status: "registered" }]);
 
       // Rückfrage vor „Storniert“: „Zurück“ ändert nichts, „Stornieren“ geht hinaus.
       await page.getByTestId("event-lead-filter-open").click();

@@ -14,7 +14,9 @@ import { ImageUpload } from "@/components/tls/ImageUpload";
 import { MarkdownEditor } from "@/components/tls/MarkdownEditor";
 import { AccessLinksPanel } from "@/components/tls/AccessLinksPanel";
 import { EventBillingSection } from "@/components/tls/EventBillingSection";
-import { EventLocationsSection, formToLocations, locationsFormError, locationsToForm } from "@/components/tls/EventLocationsSection";
+import { EventLocationsSection, emptyLocation, formToLocations, locationsFormError, locationsToForm, planFromLocation } from "@/components/tls/EventLocationsSection";
+import { derivedTimesNote, emptySitePlan } from "@/lib/eventSites";
+import { EventSiteActionSheet } from "@/pages/admin/event/EventSiteActionSheet";
 import { EventDaysSection, daysFormError, daysToForm, formToDays } from "@/components/tls/EventDaysSection";
 import { EventBannerFields, EventFactsSection, bringToText, formToHighlights, highlightsToForm, textToBring } from "@/components/tls/EventFactsSection";
 import { descriptionEchoesTitle } from "@/lib/eventPage";
@@ -25,7 +27,7 @@ import { appendEmbedToken } from "@/components/tls/RichContent";
 import { normalizeDateTimeFields, toDateTimeLocalInput } from "@/lib/datetime";
 import { buildDirtyPayload, hasPayloadChanges } from "@/lib/dirtyPayload";
 import { EventProgramPanel, useEventProgram } from "@/pages/admin/event/EventProgramPanel";
-import { EventPlacePlansSection, activePlanEdited, emptyPlan, formToPlans, planFromPlace, plansFormError, plansToForm } from "@/pages/admin/event/EventPlacePlansSection";
+import { EventPlacePlansSection, activePlanEdited, formToPlans, plansFormError, plansToForm } from "@/pages/admin/event/EventPlacePlansSection";
 import { EventPollsPanel } from "@/pages/admin/event/EventPollsPanel";
 import { EventTallyPanel } from "@/pages/admin/event/EventTallyPanel";
 import { useConfirm } from "@/components/tls/ConfirmDialog";
@@ -97,14 +99,25 @@ export default function AdminEventEditPage() {
       </AdminLayout>
     );
   }
+  // Standorte (#2636): Absagen und Festlegen wirken sofort - danach lädt die Seite das Event neu und zeigt den neuen Stand
+  // (der Schlüssel mit `site_round` baut die Maske frisch auf; ungespeicherte Änderungen gibt es dann nicht, die Knöpfe
+  // sind sonst gesperrt).
+  const reload = async () => {
+    try {
+      const { data } = await api.get(`/admin/events/${encodeURIComponent(id)}`);
+      if (data?.id) setEvent(data);
+    } catch (err) {
+      toastLoadFailed("Das Event konnte nicht neu geladen werden – bitte die Seite neu laden.")(err);
+    }
+  };
   return (
     <AdminLayout>
-      <EventForm key={event.id || "new"} event={event} meta={meta} partners={partners} onDone={() => navigate("/admin/events")} />
+      <EventForm key={`${event.id || "new"}-${event.site_round || 0}`} event={event} meta={meta} partners={partners} onDone={() => navigate("/admin/events")} onReload={reload} />
     </AdminLayout>
   );
 }
 
-function EventForm({ event, meta, partners = [], onDone }) {
+function EventForm({ event, meta, partners = [], onDone, onReload = () => {} }) {
   const isNew = !event?.id;
   // Programm (#1371): Turniere und Fast Laps des Events, Vorbelegung und die Sponsoren, die beim Event erscheinen.
   const { program, failed: programFailed, reload: reloadProgram } = useEventProgram(event?.id);
@@ -130,6 +143,11 @@ function EventForm({ event, meta, partners = [], onDone }) {
   const [locationsForm, setLocationsForm] = useState(() => locationsToForm(event?.locations));
   const locationsDirty = JSON.stringify(locationsForm) !== JSON.stringify(locationsToForm(event?.locations));
   const usesLocationList = locationsForm.length > 0;
+  // Standorte mit Plänen (#2636): der gespeicherte Stand vom Server (abgesagt, festgelegt, Teilnehmer je Standort) und das
+  // Blatt für Absagen und Festlegen.
+  const sites = event?.sites || [];
+  const [siteAction, setSiteAction] = useState(null);
+  const timesNote = isNew ? "" : derivedTimesNote(event);
   // Plan A/B/C beim Ort (#2613): Pläne gehen mit dem Speichern, umgeschaltet wird sofort per Knopf. Mit Plänen sind die
   // Ortsfelder ausgeblendet - der Server schreibt den aktiven Plan hinein. Standorte und Pläne schließen sich aus.
   const [plansForm, setPlansForm] = useState(() => plansToForm(event?.place_plans));
@@ -167,9 +185,10 @@ function EventForm({ event, meta, partners = [], onDone }) {
     visibility: source.visibility || "public",
     discord_skip: source.discord_skip ?? false,
     share_preview: source.share_preview ?? false,
-    start_date: toDateTimeLocalInput(source.start_date),
-    end_date: toDateTimeLocalInput(source.end_date),
-    door_time: toDateTimeLocalInput(source.door_time),
+    // Ist die Zeit aus den Standorten abgeleitet (#2636), zeigt die Maske die geplante - sie gilt wieder, wenn alle stattfinden.
+    start_date: toDateTimeLocalInput((source.planned_times || source).start_date),
+    end_date: toDateTimeLocalInput((source.planned_times || source).end_date),
+    door_time: toDateTimeLocalInput((source.planned_times || source).door_time),
     registration_opens_at: toDateTimeLocalInput(source.registration_opens_at),
     registration_closes_at: toDateTimeLocalInput(source.registration_closes_at),
     has_registration: source.has_registration ?? false,
@@ -434,10 +453,12 @@ function EventForm({ event, meta, partners = [], onDone }) {
             <SelectField label="Austragung" value={eventMode} onChange={setEventMode} options={EVENT_MODE_OPTIONS} testId="event-mode" />
             {!usesDays && (
               <>
-                <TextField label="Start" type="datetime-local" value={form.start_date} onChange={(v) => set("start_date", v)} testId="event-start" />
-                <TextField label="Ende" type="datetime-local" value={form.end_date} onChange={(v) => set("end_date", v)} testId="event-end" />
+                {/* Abgeleitete Zeit (#2636): die Felder sind die geplante Zeit - Speichern ändert sie, nicht die, die gerade gilt. */}
+                {timesNote ? <p className="tls-type-small text-warn break-words" role="note" data-testid="event-times-derived">{timesNote}</p> : null}
+                <TextField label={timesNote ? "Geplanter Start (gilt wieder, wenn alle Standorte stattfinden)" : "Start"} type="datetime-local" value={form.start_date} onChange={(v) => set("start_date", v)} testId="event-start" />
+                <TextField label={timesNote ? "Geplantes Ende" : "Ende"} type="datetime-local" value={form.end_date} onChange={(v) => set("end_date", v)} testId="event-end" />
                 {/* Online gibt es keinen Einlass (#2111, W3). */}
-                {eventMode !== "online" && <TextField label="Einlass / Türöffnung" type="datetime-local" value={form.door_time} onChange={(v) => set("door_time", v)} testId="event-door-time" />}
+                {eventMode !== "online" && <TextField label={timesNote ? "Geplanter Einlass" : "Einlass / Türöffnung"} type="datetime-local" value={form.door_time} onChange={(v) => set("door_time", v)} testId="event-door-time" />}
               </>
             )}
             <EventDaysSection value={daysForm} onChange={changeDays} locations={locationsForm} startDate={form.start_date} endDate={form.end_date} accent={ACCENT} />
@@ -484,7 +505,18 @@ function EventForm({ event, meta, partners = [], onDone }) {
       <FormSection title={eventMode === "online" ? "Veranstalter" : "Ort und Veranstalter"} accent={ACCENT}>
         {/* Online braucht es weder Ort noch Adresse noch Karte (#2111, W3). */}
         {eventMode === "online" && <p className="tls-type-small text-white/45" data-testid="event-online-no-place">Online-Event – Ort, Adresse und Karte entfallen.</p>}
-        {eventMode !== "online" && !usesPlans && <EventLocationsSection value={locationsForm} onChange={setLocationsForm} />}
+        {eventMode !== "online" && !usesPlans && (
+          <EventLocationsSection value={locationsForm} onChange={setLocationsForm} sites={sites}
+            onAction={isNew ? null : (action, site, plan = null) => setSiteAction({ action, site, plan })}
+            actionsBlocked={otherChanges ? "Erst speichern, dann absagen oder festlegen." : ""}
+            confirmDropPlans={(place, index) => confirm({
+              title: "Pläne verwerfen?",
+              description: `${place.name?.trim() || `Standort ${index + 1}`} wird fix – die eingetragenen Pläne A, B, C sind dann weg. Wirksam wird es mit „Speichern“.`,
+              confirmLabel: "Pläne verwerfen",
+              cancelLabel: "Pläne behalten",
+              tone: "danger",
+            })} />
+        )}
         {/* Plan A/B/C (#2613): beim Ort, nicht unten angehängt. Mit Plänen ersetzen sie die Ortsfelder. */}
         {eventMode !== "online" && usesPlans && (
           <EventPlacePlansSection value={plansForm} onChange={setPlansForm} saved={placeState.saved} activeKey={placeState.active}
@@ -493,7 +525,9 @@ function EventForm({ event, meta, partners = [], onDone }) {
         )}
         {eventMode !== "online" && !usesPlans && !usesLocationList && (
           <div className="flex flex-wrap items-center gap-3">
-            <button type="button" onClick={() => setPlansForm([planFromPlace(form), emptyPlan()])}
+            {/* Seit #2636 hängen Pläne an einem Standort: Der Ort unten wird Standort 1 mit Plan A, Plan B kommt dazu. */}
+            <button type="button" onClick={() => setLocationsForm([{ ...emptyLocation(), start_date: form.start_date, end_date: form.end_date, door_time: form.door_time,
+              plans: [planFromLocation({ name: form.location, address: form.address, postal_code: form.postal_code, city: form.city, country: form.country }), emptySitePlan()] }])}
               className="tls-btn tls-btn--quiet inline-flex min-h-11 items-center gap-2 px-3 py-2 rounded-sm tls-type-label" data-testid="event-place-plans-start">
               Ausweichort hinterlegen (Plan B)
             </button>
@@ -575,7 +609,7 @@ function EventForm({ event, meta, partners = [], onDone }) {
       {!isNew && event?.id ? (
         <FormSection title="Abstimmungen" accent={ACCENT} testId="event-section-polls"
           hint="Zum Beispiel Rodelbahn A, B oder C. Frist, eine oder mehrere Antworten und wann das Ergebnis zu sehen ist, stellst du je Abstimmung ein.">
-          <EventPollsPanel eventId={event.id} plans={(event.place_plans || []).filter((plan) => placeState.saved.some((saved) => saved.key === plan.key))}
+          <EventPollsPanel eventId={event.id} sites={sites} plans={(event.place_plans || []).filter((plan) => placeState.saved.some((saved) => saved.key === plan.key))}
             activePlan={placeState.active} onTakeOver={(key, label) => switchPlan(key, label || "den Plan")}
             canNotify={!["draft", "archived", "cancelled"].includes(event.status)} />
         </FormSection>
@@ -638,6 +672,18 @@ function EventForm({ event, meta, partners = [], onDone }) {
       ) : null}
     </AdminFormPage>
     {/* Außerhalb des Formulars: das Blatt ist selbst ein Formular. */}
+    {siteAction && (
+      <EventSiteActionSheet eventId={event.id} action={siteAction.action} site={siteAction.site} plan={siteAction.plan}
+        onClose={() => setSiteAction(null)}
+        onDone={(data) => {
+          const told = data?.notice?.notified;
+          const revote = data?.revote?.notified;
+          toast.success([data?.dropped ? `${siteAction.site.label} fällt aus.` : "Gespeichert.", told ? `${told === 1 ? "1 Person" : `${told} Personen`} informiert.` : "",
+            revote ? `${revote === 1 ? "1 Person stimmt" : `${revote} Personen stimmen`} neu ab.` : ""].filter(Boolean).join(" "));
+          setSiteAction(null);
+          onReload();
+        }} />
+    )}
     {cancelSheet && (
       <EventCancelSheet event={event} affected={affectedRegistrations(event)} required={cancelSheet.required} onClose={() => setCancelSheet(null)} onConfirm={confirmCancel}
         defaultReason={event?.minimum?.state === "short" ? event.minimum.proposal || "" : ""} />

@@ -849,6 +849,11 @@ async def _safe_event_poll_freeze():
         result = await freeze_sweep(get_db())
         if result.get("frozen"):
             logger.info(f"[scheduler] event_poll_freeze frozen={result['frozen']}")
+        # Standorte (#2636): Hat eine Abstimmung dabei Zeit oder Ort geändert, geht die Nachricht an die Teilnehmer hinaus.
+        from services.event_site_actions import deliver_pending
+        sent = await deliver_pending(get_db())
+        if sent:
+            logger.info(f"[scheduler] event_site_notices sent={sent}")
     except Exception as exc:
         _log_task_failure("event_poll_freeze", exc)
 

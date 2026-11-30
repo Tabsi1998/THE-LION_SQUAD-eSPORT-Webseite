@@ -38,7 +38,8 @@ Mal senden nur Redaktion und System.
 | **Event anlegen** | Name, Typ, Zeiten, Ort, Bild, Beschreibung; startet als Entwurf | Events → Neues Event |
 | **Mehrere Tage** | Jeder Tag mit eigenem Beginn, Ende, Einlass, Titel und Ort | Formular, Kasten „Zeiten und Plätze“ |
 | **Mehrere Standorte** | Treffpunkt, Halle, Lokal – je mit Adresse, Zeiten und Karte | Formular, Kasten „Ort und Veranstalter“ |
-| **Plan A, B, C** | Ausweichorte vorab hinterlegen, mit einem Klick umschalten, auf Wunsch mit Nachricht | Formular, Kasten „Ort und Veranstalter“ |
+| **Plan A, B, C je Standort** | Ausweichorte je Standort, Abstimmung je Standort; Leitung sagt Pläne oder Standorte ab oder legt fest, die Event-Zeit rückt nach, Nachricht mit Vorschau | Formular, Kasten „Ort und Veranstalter“ |
+| **Komme nur zu …** | Bei der Anmeldung einzelne Standorte abwählen; Zählung je Standort für die Leitung | Event-Seite, Anmeldung |
 | **Abstimmungen** | Angemeldete stimmen ab, etwa Rodelbahn A/B/C oder Garage/Garten; Frist und Ergebnis einstellbar | Formular, Abschnitt „Abstimmungen“ |
 | **Getränke-Strichliste** | Getränke aus Dolibarr, Striche am Handy oder am Terminal, Summen und „bezahlt“ vor Ort | Formular, Abschnitt „Getränke-Strichliste“ |
 | **Event als Klammer** | Turniere und Fast Laps gehören zum Event und stehen in seiner Karte | Formular, Kasten „Programm und eSports-Inhalte“ |
@@ -153,18 +154,79 @@ PLZ, Stadt, Land).
 
 - Je Standort: **Veranstaltungsort (Name, optional)**, **Adresse**, **PLZ**, **Stadt**, **Land**, **Plätze (Hinweis)**, **Start**,
   **Ende**, **Einlass** und ein **Hinweis**. Ohne eigene Zeit gilt die des Events.
-- Der **erste Standort** ist der Hauptort und steht in Listen und in der App.
+- Der **erste Standort**, der stattfindet, ist der Hauptort und steht in Listen und in der App.
 - Die **Anmeldung gilt für das ganze Event**. „Plätze“ je Standort ist nur ein Hinweis, kein Limit.
+- **Komme nur zu …** (#2636): Bei mindestens zwei Standorten fragt die Anmeldung „Wo bist du dabei?“ – alle sind angehakt, wer nur zur
+  Party kommt, nimmt den Haken beim Rodeln weg. Einer bleibt immer. Begleitpersonen folgen der Auswahl. Ändern geht unter **Anmeldung
+  ändern** bis zum Beginn. Über die Pläne eines Standorts stimmt nur ab, wer dort dabei ist. In der Teilnehmerliste der Leitung steht die
+  Auswahl bei der Anmeldung, beim Standort die Zahl.
 - Die Event-Seite zeigt „n Standorte“ und je Standort eine Karte mit Zeiten und Landkarte.
 - Weiter: **Veranstalter**, **Veranstalter-Link**, **Kontakt** und der Haken **Karte anzeigen**.
 
-**Plan A, B, C (Ausweichorte, #2613).** Hängt der Ort vom Wetter ab (Schnee, Regen), hinterlegt ihr die Alternativen vorab:
+**Pläne A, B, C je Standort (#2636).** Hängt ein Standort vom Wetter ab (Schnee, Regen), bekommt er Pläne – die anderen Standorte
+bleiben fix. Beispiel Silvester: **Rodeln** mit Plan A, B und C (es wird abgestimmt), danach die **Silvesterparty im Vereinsheim** (fix).
+Auch ein einzelner Standort mit Plänen geht.
 
-- Im Kasten **Ort und Veranstalter** der Knopf **Ausweichort hinterlegen (Plan B)**. Plan A ist der Ort, der schon eingetragen ist;
-  Plan B kommt leer dazu, **+ Plan C** legt den nächsten an (zwei bis fünf Pläne). Je Plan: **Ort oder Treffpunkt (Name)**,
-  **Adresse**, **PLZ**, **Stadt**, **Land** und ein **Hinweis** (etwa „Treffpunkt Parkplatz“). Name oder Adresse muss sein.
-- Mit Plänen ersetzen sie die Ortsfelder. Pläne und **mehrere Standorte** schließen sich aus – ein Event an mehreren Orten zugleich hat
-  keinen Plan B für einen davon.
+- **Anlegen:** Im Kasten **Ort und Veranstalter** bei einem Standort den Umschalter **Ort** von **Fix** auf **Pläne A, B, C** stellen.
+  Plan A übernimmt, was am Standort schon eingetragen war; **+ Plan C** legt den nächsten an (zwei bis fünf Pläne). Ohne Standortliste
+  macht **Ausweichort hinterlegen (Plan B)** aus dem eingetragenen Ort den Standort 1 mit Plan A und B.
+- **Je Plan:** **Ort oder Treffpunkt (Name)**, **Adresse**, **PLZ**, **Stadt**, **Land**, **Hinweis** – Name oder Adresse muss sein.
+  Die Zeit kommt vom Standort; unter **Eigene Uhrzeit** bekommt ein Plan eigene Zeiten (Start, Ende, Einlass), etwa weil die Bahn weiter
+  weg ist. Der Standort selbst braucht mit Plänen nur einen **Namen** („Rodeln“) und seine Zeiten.
+- **Eigener Beginn je Standort:** Hat ein Event mehrere Standorte und einer davon Pläne, braucht jeder Standort mindestens einen eigenen
+  **Start** – sonst kann die Zeit des Events nicht nachrücken. Die Maske sagt es beim Speichern („Party: Bei mehreren Standorten mit
+  Plänen braucht jeder Standort einen eigenen Beginn“), auch bei älteren Events, sobald ihr sie öffnet.
+- **Was gilt:** der festgelegte Plan, sonst der erste offene – auf der Seite dann mit „noch offen“. Ohne Eingriff der Leitung entscheidet
+  die Abstimmung über die Pläne (3.13): Endet sie mit einem klaren Sieger, ist er festgelegt („abgestimmt“). Ändert das Zeit oder Ort des
+  Events (etwa Plan C mit eigener Uhrzeit), bekommen die, die zu diesem Standort kommen, automatisch eine Nachricht, etwa „Abgestimmt:
+  Rodeln findet als Plan C statt – Rodelbahn Kühtai, ab Do 31. Dezember · 15:00.“ Bleiben Zeit und Ort gleich, reicht das Ergebnis bei
+  der Abstimmung. Bei Gleichstand oder ohne Stimmen bleibt der Standort offen, bis ihr festlegt.
+- **Leitung geht vor** – die Knöpfe wirken sofort (nur bei gespeicherten Standorten und ohne ungespeicherte Änderungen, sonst steht
+  „Erst speichern, dann absagen oder festlegen“):
+  - **Absagen** (beim Plan, mit **Grund**): Der Plan ist durchgestrichen und nicht mehr wählbar. Wer ihn gewählt hat, bekommt eine
+    Nachricht „Bitte neu abstimmen“; bei mehreren Antworten fällt nur dieser Plan aus der Stimme, der Rest bleibt. Gewertet wird nur
+    unter den übrigen Plänen. War es der Plan, den die Abstimmung entschieden hatte, gilt der nächstbeste offene nach ihrem Ergebnis
+    (mit Nachricht); gibt es keinen klaren, ist der Standort offen und die Vorschau sagt „bitte Plan festlegen“. Eine Nachricht geht nur
+    an die, die zu diesem Standort kommen. **Absage zurücknehmen** macht den Plan wieder möglich (die gelöschten Stimmen kommen nicht
+    zurück).
+  - **Festlegen** (beim Plan): überstimmt die Abstimmung und beendet sie. Das Ergebnis bleibt sichtbar. Auf den schon festgelegten Plan
+    geht es nicht noch einmal; eine neue Abstimmung über einen festgelegten Standort auch nicht.
+  - **Standort absagen** (mit **Grund**): Der Standort fällt weg. **Findet doch statt** nimmt das zurück – hatte die Abstimmung einen
+    Sieger, gilt er wieder; sonst sagt die Vorschau „Die Abstimmung ist beendet – bitte danach einen Plan festlegen“.
+  - Sind **alle Pläne** eines Standorts abgesagt, fällt er ebenfalls weg; **Absage zurücknehmen** bei einem Plan holt ihn dann zurück
+    (einen Standort, den ihr selbst abgesagt habt, nur **Findet doch statt**). Der letzte Standort lässt sich nicht absagen – dann bitte
+    das ganze Event absagen.
+- **Wer nur zu einem Teil kommt:** Fällt ein Standort weg, zu dem jemand als einzigem kommen wollte („komme nur zur Party“), bleibt
+  seine Auswahl, wie sie ist. Die Vorschau zählt diese Personen („2 Personen kommen nur zu diesem Standort“), und ihre Nachricht hat einen
+  eigenen Satz: „Der Teil, zu dem du kommen wolltest, fällt aus. Kommst du trotzdem zu …? Sonst melde dich bitte auf der Event-Seite ab.“
+- **Mindestanzahl (3.5):** Rückt der Beginn so weit vor, dass die Frist der Mindestanzahl nicht mehr mindestens eine Stunde davor liegt,
+  zeigt die Vorschau es und der Knopf bleibt gesperrt – erst die Frist früher setzen.
+- **Die Maske bei nachgerückter Zeit:** Unter **Zeiten und Plätze** steht dann „Die Zeit ergibt sich gerade aus den Standorten (Rodeln
+  abgesagt) … Geplant war …“, und die Felder heißen **Geplanter Start** usw. Was ihr dort ändert, ist die geplante Zeit – sie gilt
+  wieder, wenn alle Standorte stattfinden.
+- **Die Zeit rückt nach:** Fällt ein Standort weg oder hat der geltende Plan eigene Zeiten, leiten sich Beginn (frühester Standort),
+  Ende (spätester) und Einlass (des ersten Standorts) aus den übrigen Standorten ab – überall gleich: Event-Seite, Countdown,
+  Fakten-Kasten, Liste, Kalender, ICS-Datei und Abo, Erinnerungen, TV, Mails, Discord und App. Der erste Standort, der stattfindet,
+  steht mit seinem Plan in Listen und Kalender. Kommt alles zurück, gilt wieder die geplante Zeit. Auch ein neuer Einlass zählt als
+  Zeitänderung. **Mehrtägige Events (3.2) bleiben, wie sie sind:** Ihre Zeit kommt weiter aus den Tagen, ein abgesagter Standort ändert
+  sie nicht – nur ein Tag, der an einem abgesagten Standort liegt, verschwindet aus Kalender und ICS.
+- **Nachricht mit Vorschau:** Jeder Knopf öffnet ein Blatt: erst der Grund, dann was sich ändert („Neuer Beginn: …“) und der
+  vorgeschlagene Text, etwa „Rodeln fällt aus: zu wenig Schnee. Wir starten am Do 31. Dez · 19:00 – Silvesterparty, Dorfstraße 1“. Ihr
+  passt ihn an. Fällt ein Standort weg oder ändert sich die Zeit, bekommen die Angemeldeten (samt Warteliste) **immer** diese Nachricht;
+  sonst fragt das Blatt **Angemeldete informieren**. Bei den Plänen eines Standorts (absagen, festlegen) erfahren es nur die, die zu
+  diesem Standort kommen. Mit **Grund ändern** geht es nach der Vorschau zurück zum Grund. Bei Entwurf, Archiviert und Abgesagt geht keine
+  Nachricht hinaus.
+- **Teilnehmer je Standort:** Beim Standort steht, wie viele Personen kommen (samt Begleitung, Warteliste extra).
+- **Gleichzeitig:** Sagt ihr einen Plan ab, während jemand dafür stimmt, gilt eines von beiden zuerst: Die Stimme fällt mit Nachricht
+  weg, oder die Person liest „Dieser Plan ist abgesagt“. Ändern zwei aus der Leitung gleichzeitig etwas an verschiedenen Standorten,
+  gehen beide durch, jede mit eigener Nachricht. Hat sich seit eurer Vorschau etwas geändert, kommt „Inzwischen hat jemand an den
+  Standorten etwas geändert – bitte neu laden“. Wer mit einer alten Maske speichert, überschreibt Absagen nicht.
+- Über die Pläne läuft eine Abstimmung: Dann lässt sich ein Plan darin nicht entfernen – absagen statt entfernen.
+- Protokoll: `event.site` (Aktion, Standort, Plan, Grund, wie viele informiert, wie viele Stimmen weggefallen).
+
+**Ältere Events mit Plänen fürs ganze Event (#2613).** Events, die vor #2636 Pläne ohne Standortliste bekommen haben, laufen unverändert
+weiter: Die Pläne ersetzen dort die Ortsfelder, und es wird umgeschaltet statt festgelegt:
+
 - **Speichern**, dann steht bei jedem anderen Plan **Auf Plan B umschalten**. Ein Klick genügt. Gibt es Anmeldungen, kommt die bekannte
   Frage **Angemeldete informieren?**: **Informieren** schickt allen (samt Warteliste) genau eine Nachricht mit dem neuen Ort und dem
   Hinweis, **Ohne Nachricht umschalten** schaltet nur um. Bei Entwurf, Archiviert und Abgesagt geht nie eine Nachricht hinaus.
@@ -553,9 +615,15 @@ Website selbst – die Abstimmungen der Generalversammlung kommen weiter aus der
 - **Angemeldete informieren:** Alle, die abstimmen dürfen, bekommen einmal die Nachricht „Neue Abstimmung“ – über die Nachricht zum
   Event (Postfach, Push und Mail nach den Einstellungen der Person). Sie ist eine normale Info: Ruhezeit und Sammel-Mail gelten, anders
   als bei einer Absage. Nicht bei Entwurf, Archiviert und Abgesagt.
-- **Über die Ort-Pläne abstimmen** (nur mit Plan A, B, C): legt je Plan eine Antwort an („Plan A: Name“, lange Namen werden auf 80
-  Zeichen gekürzt). Ist die Abstimmung entschieden, steht **Als Ort übernehmen** daneben – ein Klick schaltet auf den Gewinner um, mit
-  der Frage **Angemeldete informieren?**.
+- **Über die Pläne von „Rodeln“ abstimmen** (je Standort mit Plänen, #2636): legt je offenem Plan eine Antwort an („Plan A: Name“,
+  lange Namen werden auf 80 Zeichen gekürzt). Die Abstimmung gehört zum Standort: Abstimmen kann nur, wer dort dabei ist (wer den
+  Standort bei der Anmeldung abgewählt hat, liest „Zu diesem Standort kommst du laut deiner Anmeldung nicht“), die Nachricht „Neue
+  Abstimmung“ geht nur an sie. Die Antworten sind die Pläne – umbenennen ja, dazu oder weg nein. Ein abgesagter Plan steht darunter
+  durchgestrichen mit Grund. Endet sie mit einem klaren Sieger, ist er der festgelegte Plan; festlegt ihr vorher selbst, endet sie. Je
+  Standort eine solche Abstimmung. Auf der Event-Seite steht sie beim Standort im **Ablauf**.
+- **Über die Ort-Pläne abstimmen** (nur bei älteren Events mit Plänen fürs ganze Event, #2613): legt je Plan eine Antwort an. Ist die
+  Abstimmung entschieden, steht **Als Ort übernehmen** daneben – ein Klick schaltet auf den Gewinner um, mit der Frage **Angemeldete
+  informieren?**.
 
 **Wer abstimmt:** nur, wer angemeldet oder eingecheckt ist. Die **Warteliste**, Abgemeldete und als „nicht erschienen“ Eingetragene stimmen
 nicht ab: Die Abstimmung entscheidet über den Ablauf für die, die fix dabei sind, und eine Warteliste soll keine Stimmen sammeln. Wer
@@ -594,7 +662,8 @@ Frist wieder – dann lassen sich nur noch Frage und Beschriftungen berichtigen.
 **Auf der Event-Seite** steht nach „Dein Event“ der Abschnitt **Abstimmungen**: je Abstimmung Frage, Frist, Regel und das Schild
 **Offen**, **Abgestimmt** oder **Beendet**. Angemeldete wählen und tippen **Abstimmen** bzw. **Stimme ändern**; alle anderen lesen, warum
 sie nicht abstimmen können (nicht angemeldet, Warteliste, abgemeldet). Das Ergebnis steht als Balken da – oder der Satz, wann es kommt.
-In der App folgt der Abschnitt; die Daten liefert die Event-Seite schon mit (`polls`).
+Die App zeigt die Abstimmungen und lässt abstimmen (seit #2638). Die Pläne je Standort und den Ablauf zeigt sie noch nicht eigens –
+sie liest Ort und Zeit, die schon nachgerückt sind; das folgt mit dem Silvester-App-Paket.
 
 ### 3.14 Getränke-Strichliste
 
@@ -888,5 +957,6 @@ eine spätere Rechnung kann daran anknüpfen.
 Ja: **Admin → Finanzen → Strichlisten** zeigt alle Events mit Strichliste; dort hakt er **bezahlt** ab und lädt die CSV.
 
 **Was ist noch nicht da?**
-Freunde auf Turnier- und Fast-Lap-Seiten (#1500) sind noch in Arbeit. Die App zeigt Abstimmungen, Ort-Pläne und die Strichliste noch nicht eigens an (sie liest Ort und
-Termin wie bisher). Offene Summen als Rechnung bzw. Barverkauf in Dolibarr kommen in Stufe 2 der Strichliste (#2616).
+Freunde auf Turnier- und Fast-Lap-Seiten (#1500) sind noch in Arbeit. Abstimmungen zeigt die App schon (#2638); die Pläne je Standort,
+den Ablauf, „komme nur zu …“ und die Strichliste zeigt sie noch nicht eigens an (sie liest Ort und Termin, die schon nachgerückt sind).
+Mit der App angemeldet heißt: zu allen Standorten. Offene Summen als Rechnung bzw. Barverkauf in Dolibarr kommen in Stufe 2 der Strichliste (#2616).
