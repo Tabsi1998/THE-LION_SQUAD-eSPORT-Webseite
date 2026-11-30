@@ -13,10 +13,11 @@ Was aus Dolibarr kommt, fällt bei einem Ausfall einfach auf null - die Seite sc
 from __future__ import annotations
 
 import logging
-from datetime import datetime, timedelta, timezone
+from datetime import datetime, timedelta
 
 from models import now_utc
 from services.visibility import user_can_see
+from services.date_text import as_utc
 
 logger = logging.getLogger("tls.member_area")
 
@@ -24,13 +25,8 @@ NEW_DAYS = 14   # „neu“ heißt: in den letzten zwei Wochen erschienen - für
 
 
 def _moment(value) -> datetime | None:
-    if isinstance(value, datetime):
-        return value if value.tzinfo else value.replace(tzinfo=timezone.utc)
-    try:
-        moment = datetime.fromisoformat(str(value or "").replace("Z", "+00:00"))
-    except ValueError:
-        return None
-    return moment if moment.tzinfo else moment.replace(tzinfo=timezone.utc)
+    """Ein gespeicherter Zeitpunkt in UTC - ohne Zone gilt die Wiener Uhr (#1568, ``date_text.as_utc``)."""
+    return as_utc(value)
 
 
 async def _meetings(db, user: dict) -> dict:

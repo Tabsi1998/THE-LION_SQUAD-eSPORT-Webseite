@@ -1,11 +1,12 @@
 // Turnier nach dem Ende noch „Live“ (#2194): Hinweis für die Leitung - „Läuft laut Stand noch, Ende war am … – beenden?“.
 // Umgestellt wird nie automatisch; mit offenen Spielen läuft das Turnier öffentlich weiter, ohne fertig zu „Beendet“.
 import { formatWhen } from "@/lib/datetime";
+import { asInstant } from "@/lib/vienna";
 
-/** Steht das Turnier laut Stand auf „live“, obwohl sein Ende vorbei ist? */
+/** Steht das Turnier laut Stand auf „live“, obwohl sein Ende vorbei ist? Ein Ende ohne Zone ist Wiener Uhr (#1568). */
 export function liveAfterEnd(tournament, now = Date.now()) {
   if (String(tournament?.status || "") !== "live" || !tournament?.end_date) return false;
-  const end = new Date(tournament.end_date).getTime();
+  const end = asInstant(tournament.end_date).getTime();
   return Number.isFinite(end) && end < now;
 }
 

@@ -10,6 +10,7 @@ from services.league_scope import NOT_LEAGUE
 from services.tournament_permissions import RESULT_STAFF_ROLES, is_global_tournament_staff
 from services.tournament_rules import match_policy, players_can_report
 from services.v2_match_flows import REPORT_CLOSED_STATUSES, report_state
+from services.date_text import as_utc
 
 
 # Ein Spiel in Klärung (#1134) bleibt in beiden Listen: bei der Turnierleitung ganz oben, beim Spieler mit „In Klärung“.
@@ -43,13 +44,7 @@ def match_overview_sort_key(match: dict) -> tuple:
     scheduled = match.get("scheduled_at")
     parsed = datetime.max.replace(tzinfo=timezone.utc)
     if scheduled:
-        try:
-            parsed = datetime.fromisoformat(str(scheduled).replace("Z", "+00:00"))
-            if parsed.tzinfo is None:
-                parsed = parsed.replace(tzinfo=timezone.utc)
-            parsed = parsed.astimezone(timezone.utc)
-        except (TypeError, ValueError):
-            parsed = datetime.max.replace(tzinfo=timezone.utc)
+        parsed = as_utc(scheduled) or datetime.max.replace(tzinfo=timezone.utc)
     return (
         status_priority,
         parsed,
@@ -135,11 +130,7 @@ def _report_task(match: dict, policy: dict, acting_ids: set[str], now: datetime)
         return None
     scheduled = None
     if match.get("scheduled_at"):
-        try:
-            scheduled = datetime.fromisoformat(str(match["scheduled_at"]).replace("Z", "+00:00"))
-            scheduled = scheduled if scheduled.tzinfo else scheduled.replace(tzinfo=timezone.utc)
-        except ValueError:
-            scheduled = None
+        scheduled = as_utc(match["scheduled_at"])
     if match.get("status") in {"in_progress", "waiting_result"} or (scheduled and scheduled <= now):
         return "report"
     return None

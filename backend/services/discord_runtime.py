@@ -22,6 +22,7 @@ from services.dolibarr_policy import CLUB_TZ
 from services.log_safe import log_safe
 from services.secret_store import decrypt_secret
 from services.private_fields import private_projection
+from services.date_text import as_utc
 
 logger = logging.getLogger("tls.discord.bot")
 
@@ -171,14 +172,11 @@ def club_day(moment: datetime | None = None) -> str:
 def _when(value) -> str:
     if not value:
         return "Termin offen"
-    try:
-        moment = datetime.fromisoformat(str(value).replace("Z", "+00:00"))
-    except ValueError:
-        return str(value)
     from services.date_text import format_moment
 
-    # Ohne Zone ist es die Wiener Uhr, wie eingetragen - so stand es schon vor #1307 da.
-    return format_moment(moment if moment.tzinfo else moment.replace(tzinfo=CLUB_TZ))
+    # Ohne Zone ist es die Wiener Uhr, wie eingetragen - die eine Regel aus date_text.as_utc (#1568).
+    moment = as_utc(value)
+    return format_moment(moment) if moment else str(value)
 
 
 def next_event_text(events: list[dict], base_url: str = "") -> str:
@@ -299,16 +297,8 @@ def status_text(state: dict) -> str:
 
 
 def _dt(value) -> datetime | None:
-    if not value:
-        return None
-    if isinstance(value, datetime):
-        parsed = value
-    else:
-        try:
-            parsed = datetime.fromisoformat(str(value).replace("Z", "+00:00"))
-        except ValueError:
-            return None
-    return parsed if parsed.tzinfo else parsed.replace(tzinfo=timezone.utc)
+    """Ein gespeicherter Zeitpunkt in UTC - ohne Zone gilt die Wiener Uhr (#1568, ``date_text.as_utc``)."""
+    return as_utc(value)
 
 
 # ---------------------------------------------------------------- Daten

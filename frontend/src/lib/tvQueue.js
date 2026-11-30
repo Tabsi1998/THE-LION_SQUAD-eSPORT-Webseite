@@ -6,6 +6,7 @@ import { delayText } from "@/lib/liveQueue";
 import { matchName } from "@/lib/tvLive";
 import { matchRoundLabel } from "@/lib/tournamentLabels";
 import { formatClock } from "@/lib/datetime";
+import { asInstant } from "@/lib/vienna";
 
 const clock = (value) => (value ? formatClock(value) : "");
 
@@ -26,7 +27,7 @@ export function queueLanes(queue) {
 }
 
 const stamp = (value) => {
-  const time = value ? new Date(value).getTime() : NaN;
+  const time = value ? asInstant(value).getTime() : NaN; // ohne Zone Wiener Uhr (#1568)
   return Number.isNaN(time) ? Number.MAX_SAFE_INTEGER : time;
 };
 

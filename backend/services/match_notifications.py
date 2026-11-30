@@ -9,6 +9,7 @@ from services.match_audience import player_user_ids, playing_user_ids, registrat
 from services.notification_preferences import send_user_template
 from services.tournament_permissions import result_staff_user_ids
 from services.user_notifications import build_public_url, create_user_notification
+from services.date_text import as_utc
 
 logger = logging.getLogger("tls.match_notifications")
 
@@ -347,15 +348,8 @@ _WEEKDAYS = ("Mo", "Di", "Mi", "Do", "Fr", "Sa", "So")
 def _when_text(value) -> str:
     """„So 15. November · 20:00“ in Wiener Zeit (#1307) - wie der Termin auf der Matchseite."""
     from services.date_text import format_moment
-
-    from datetime import datetime, timezone
-
-    try:
-        moment = datetime.fromisoformat(str(value).replace("Z", "+00:00"))
-    except (TypeError, ValueError):
-        return "einen neuen Termin"
-    moment = moment if moment.tzinfo else moment.replace(tzinfo=timezone.utc)
-    return format_moment(moment)
+    moment = as_utc(value)
+    return format_moment(moment) if moment else "einen neuen Termin"
 
 
 # Was die andere Seite liest - je Ereignis Titel und Satz. ``{who}`` handelt, ``{when}`` ist der vorgeschlagene Termin.

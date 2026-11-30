@@ -17,10 +17,11 @@ Ohne Rück-Importe: Kern (``achievement_core``), Zähler und Anzeige lesen von h
 """
 from __future__ import annotations
 
-from datetime import datetime, timezone
+from datetime import datetime
 
 from achievement_catalog import CATEGORIES, category_v2
 from models import now_utc
+from services.date_text import as_utc
 
 # Die Meta-Gruppen: Sie messen andere Erfolge und zählen deshalb in keiner Kategorie mit.
 META_GROUPS = frozenset({"categories_complete", "completionist", "achievements_unlocked", "hidden_found"})
@@ -32,15 +33,8 @@ RETIRED_FIELDS = ("retired", "retired_reason", "available_until")
 
 
 def parse_when(value) -> datetime | None:
-    if isinstance(value, datetime):
-        return value if value.tzinfo else value.replace(tzinfo=timezone.utc)
-    if not value:
-        return None
-    try:
-        parsed = datetime.fromisoformat(str(value).replace("Z", "+00:00"))
-    except ValueError:
-        return None
-    return parsed if parsed.tzinfo else parsed.replace(tzinfo=timezone.utc)
+    """Ein gespeicherter Zeitpunkt in UTC - ohne Zone gilt die Wiener Uhr (#1568, ``date_text.as_utc``)."""
+    return as_utc(value)
 
 
 def is_retired(doc: dict | None, now: datetime | None = None) -> bool:

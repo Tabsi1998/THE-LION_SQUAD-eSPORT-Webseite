@@ -2,7 +2,7 @@
 import logging
 import os
 from typing import Any
-from datetime import datetime, timedelta, timezone
+from datetime import timedelta
 
 from pymongo.errors import DuplicateKeyError
 
@@ -13,6 +13,7 @@ from services.notification_preferences import (
     notification_topic, push_allowed,
 )
 from services.log_safe import log_safe
+from services.date_text import as_utc
 
 logger = logging.getLogger("tls.notifications")
 
@@ -99,14 +100,8 @@ def _stale_by(stale_after, held_until) -> bool:
     """Ist die Meldung schon überholt, wenn die Ruhezeit endet? Beide Zeiten als ISO-Text; Unlesbares zählt nie als überholt."""
     if not stale_after or not held_until:
         return False
-    try:
-        stale = datetime.fromisoformat(str(stale_after).replace("Z", "+00:00"))
-        until = datetime.fromisoformat(str(held_until).replace("Z", "+00:00"))
-    except ValueError:
-        return False
-    stale = stale if stale.tzinfo else stale.replace(tzinfo=timezone.utc)
-    until = until if until.tzinfo else until.replace(tzinfo=timezone.utc)
-    return until >= stale
+    stale, until = as_utc(stale_after), as_utc(held_until)
+    return bool(stale and until and until >= stale)
 
 
 async def create_user_notification(

@@ -38,6 +38,7 @@ from services import shop_print_templates as templates
 from services.shop_common import ShopConflict, ShopError, clean_reason, record_admin_action
 from services.shop_costs import cost_cents, euro, included_placement, technique_of
 from services.shop_fulfillment import CatalogProductId, FulfillmentError, FulfillmentProvider
+from services.date_text import as_utc
 
 KIND_LABELS = shop_print_files.LAYER_KINDS
 MAX_OFFERED_VARIANTS = 80  # je Variante ein Preisaufruf beim Abgleich - mehr sprengt das Rate-Limit von Printful
@@ -721,11 +722,8 @@ def _template_item(template: dict | None, now: datetime) -> dict:
 
 
 def _aware(value: Any) -> datetime | None:
-    try:
-        moment = datetime.fromisoformat(str(value))
-    except ValueError:
-        return None
-    return moment if moment.tzinfo else moment.replace(tzinfo=timezone.utc)
+    """Ein gespeicherter Zeitpunkt in UTC - ohne Zone gilt die Wiener Uhr (#1568, ``date_text.as_utc``)."""
+    return as_utc(value)
 
 
 STATE_TEXT = {"missing": "fehlt", "outdated": "veraltet", "invalid": "passt nicht", "no_area": "Fläche fehlt"}

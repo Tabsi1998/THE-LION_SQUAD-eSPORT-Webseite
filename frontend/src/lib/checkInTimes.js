@@ -1,5 +1,5 @@
 import { formatClock, formatWhen } from "@/lib/datetime";
-import { viennaDay } from "@/lib/vienna";
+import { asInstant, viennaDay } from "@/lib/vienna";
 
 // Die wirksamen Check-in-Zeiten (#1938): was für Spieler wirklich galt. Der Server zieht „Check-in öffnet“ und „Check-in
 // endet“ beim Check-in von Hand nach; ältere Turniere (oder ein Ende, das von Hand vor die Öffnung gesetzt wurde) zeigen
@@ -10,7 +10,7 @@ const OPENED = new Set(["check_in", "checkin_open", "live", "paused", "completed
 
 function msOf(value) {
   if (!value) return NaN;
-  const ms = new Date(value).getTime();
+  const ms = asInstant(value).getTime();
   return Number.isFinite(ms) ? ms : NaN;
 }
 

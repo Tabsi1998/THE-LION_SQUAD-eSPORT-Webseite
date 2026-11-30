@@ -36,7 +36,7 @@ from models import new_id, now_utc
 from services import league_participants
 from services.league_scope import context_label
 from services.log_safe import log_safe
-from services.date_text import format_moment
+from services.date_text import as_utc, format_moment
 
 logger = logging.getLogger("tls.league_roster")
 
@@ -356,13 +356,7 @@ def _lockable(ctx: RosterContext, user_id: str, values: dict) -> bool:
 
 def _moment(value):
     """Ein gespeicherter Zeitpunkt als Datum (ältere Einträge tragen ``Z``, neue ``+00:00``) - ``None``: nicht lesbar."""
-    from datetime import datetime
-
-    try:
-        parsed = datetime.fromisoformat(str(value).replace("Z", "+00:00"))
-    except ValueError:
-        return None
-    return parsed if parsed.tzinfo else parsed.replace(tzinfo=now_utc().tzinfo)
+    return as_utc(value)
 
 
 def _waiver_covers(row: dict, squad_id: str, start) -> bool:

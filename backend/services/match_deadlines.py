@@ -16,7 +16,7 @@ Einstellbar je Turnier (Felder am Turnier) und je Phase (``settings`` der Phase,
 """
 from __future__ import annotations
 
-from datetime import datetime, timedelta, timezone
+from datetime import datetime, timedelta
 
 from services.league_scope import is_league_staffel
 from services.matchday_schedule import (
@@ -27,6 +27,7 @@ from services.matchday_schedule import (
     tournament_matchday_window,
 )
 from services.v2_match_flows import latest_reports, no_show_keeps_heat_open
+from services.date_text import as_utc
 
 DEFAULTS = {
     "no_show_minutes_on_site": 10,
@@ -64,13 +65,8 @@ AUTO_CONFIRM_STATUSES = {"ready", "scheduled", "in_progress", "running", "waitin
 
 
 def _parse(value) -> datetime | None:
-    if not value:
-        return None
-    try:
-        parsed = value if isinstance(value, datetime) else datetime.fromisoformat(str(value).replace("Z", "+00:00"))
-    except ValueError:
-        return None
-    return parsed if parsed.tzinfo else parsed.replace(tzinfo=timezone.utc)
+    """Ein gespeicherter Zeitpunkt in UTC - ohne Zone gilt die Wiener Uhr (#1568, ``date_text.as_utc``)."""
+    return as_utc(value)
 
 
 def setting(key: str, tournament: dict | None, stage: dict | None = None) -> int:

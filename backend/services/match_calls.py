@@ -12,7 +12,7 @@ dieser Aufruf - mit Countdown aufs Handy und auf den TV. Eine Erinnerung 10 Minu
 """
 from __future__ import annotations
 
-from datetime import datetime, timezone
+from datetime import datetime
 from zoneinfo import ZoneInfo
 
 from services.match_audience import match_player_users, registrations_for_match
@@ -20,19 +20,15 @@ from services.match_deadlines import appear_by
 from services.station_labels import station_text
 from services.tv_display import SETTINGS_ID as TV_SETTINGS_ID, merge as merge_tv_settings
 from services.user_notifications import create_user_notification
+from services.date_text import as_utc
 
 # Solange ein Spiel einen dieser Zustände hat, darf ein Aufruf stehen bleiben (wie match_routes.CALL_OPEN_STATUSES).
 CALL_OPEN_STATUSES = {"pending", "preview", "ready", "scheduled"}
 
 
 def _parse(value) -> datetime | None:
-    if not value:
-        return None
-    try:
-        parsed = value if isinstance(value, datetime) else datetime.fromisoformat(str(value).replace("Z", "+00:00"))
-    except ValueError:
-        return None
-    return parsed if parsed.tzinfo else parsed.replace(tzinfo=timezone.utc)
+    """Ein gespeicherter Zeitpunkt in UTC - ohne Zone gilt die Wiener Uhr (#1568, ``date_text.as_utc``)."""
+    return as_utc(value)
 
 
 async def report_minutes(db) -> int:

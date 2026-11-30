@@ -37,6 +37,7 @@ from cryptography.hazmat.primitives.kdf.hkdf import HKDF
 from database import get_db
 from models import now_utc
 from services.log_safe import log_safe
+from services.date_text import as_utc
 
 logger = logging.getLogger("tls.web_push")
 
@@ -523,15 +524,8 @@ async def send_web_push_for_notification(notification: dict[str, Any]) -> int:
 
 
 def _as_utc(value) -> datetime | None:
-    if isinstance(value, datetime):
-        return value if value.tzinfo else value.replace(tzinfo=timezone.utc)
-    if isinstance(value, str) and value:
-        try:
-            parsed = datetime.fromisoformat(value.replace("Z", "+00:00"))
-        except ValueError:
-            return None
-        return parsed if parsed.tzinfo else parsed.replace(tzinfo=timezone.utc)
-    return None
+    """Ein gespeicherter Zeitpunkt in UTC - ohne Zone gilt die Wiener Uhr (#1568, ``date_text.as_utc``)."""
+    return as_utc(value)
 
 
 async def active_subscriptions(db, user_id: str | None, projection: dict | None = None) -> list[dict]:

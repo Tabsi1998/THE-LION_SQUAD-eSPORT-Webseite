@@ -1,10 +1,11 @@
 // „Zum Kalender hinzufügen“ im Web (#216, #580): Google Kalender, Outlook und die ICS - vom Server
 // je Event und Turnier (mit Erinnerung), sonst im Browser gebaut. Dieselbe Rechnung wie in der App
-// (mobile/src/lib/calendar.ts). Ohne Ende zwei Stunden.
+// (mobile/src/lib/calendar.ts). Ohne Ende zwei Stunden. Eine Zeit ohne Zone ist Wiener Uhr (#1568), wie in der Anzeige.
+import { asInstant } from "@/lib/vienna";
 
 function parseIso(value) {
   if (!value) return null;
-  const date = new Date(value);
+  const date = asInstant(value);
   return Number.isNaN(date.getTime()) ? null : date;
 }
 

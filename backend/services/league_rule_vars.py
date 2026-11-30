@@ -9,13 +9,13 @@ from __future__ import annotations
 
 import re
 from dataclasses import dataclass, field
-from datetime import datetime
 from typing import Callable
 
 from services import league_late, league_participants, league_rule_facts as facts, map_pools
 from services.league_presets import PRESETS
 from services.markdown_text import plain as plain_text, text_cell
 from services.matchday_schedule import LOCAL_TZ
+from services.date_text import as_utc
 
 TOKEN = re.compile(r"\{\{\s*([A-Za-z0-9_.:-]+)\s*\}\}")
 MISSING_VALUE = "(nicht festgelegt)"
@@ -67,9 +67,8 @@ def _local(value) -> str | None:
     """Ein Zeitpunkt (ISO, UTC) als Wiener „TT.MM.JJJJ, HH:MM Uhr“."""
     if not value:
         return None
-    try:
-        moment = datetime.fromisoformat(str(value).replace("Z", "+00:00"))
-    except ValueError:
+    moment = as_utc(value)  # ohne Zone die Wiener Uhr (#1568), nie die Uhr des Servers
+    if moment is None:
         return None
     local = moment.astimezone(LOCAL_TZ)
     return f"{local.day:02d}.{local.month:02d}.{local.year}, {local.hour:02d}:{local.minute:02d} Uhr"

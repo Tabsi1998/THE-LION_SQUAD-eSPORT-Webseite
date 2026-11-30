@@ -13,6 +13,7 @@ import os
 import random
 from datetime import date, datetime, time, timedelta
 from zoneinfo import ZoneInfo
+from services.date_text import as_utc
 
 VIENNA = ZoneInfo("Europe/Vienna")
 SETTINGS_ID = "seasons"
@@ -281,13 +282,9 @@ def parse_founded(value) -> date | None:
 
 
 def _parse_until(value) -> datetime | None:
-    if not value:
-        return None
-    try:
-        parsed = datetime.fromisoformat(str(value).replace("Z", "+00:00"))
-    except ValueError:
-        return None
-    return parsed if parsed.tzinfo else parsed.replace(tzinfo=VIENNA)
+    """Ein Zeitpunkt in Wiener Zeit - ohne Zone die Wiener Uhr (#1568). Die Saison-Vorschau rechnet und zeigt in Wien."""
+    moment = as_utc(value) if value else None
+    return moment.astimezone(VIENNA) if moment else None
 
 
 def to_vienna(now: datetime | None) -> datetime:

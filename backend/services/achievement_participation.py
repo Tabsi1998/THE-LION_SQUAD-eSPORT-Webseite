@@ -34,6 +34,7 @@ from datetime import datetime, timezone
 from services.competition_standings import STANDING_REGISTRATION_STATUSES, badge_match_progress
 from services.league_scope import is_league_staffel
 from services.match_winner import is_real_match, lost_by, no_show_ids, participant_ids, won_by
+from services.date_text import as_utc
 
 # Ein Turnier ist abgeschlossen, wenn es beendet, veröffentlicht oder archiviert ist - erst dann stehen Plätze fest.
 DONE_TOURNAMENT_STATUSES = frozenset({"completed", "results_published", "archived"})
@@ -68,16 +69,8 @@ def format_key(tournament: dict | None) -> str | None:
 
 
 def parse_time(value) -> datetime | None:
-    if not value:
-        return None
-    if isinstance(value, datetime):
-        parsed = value
-    else:
-        try:
-            parsed = datetime.fromisoformat(str(value).replace("Z", "+00:00"))
-        except ValueError:
-            return None
-    return parsed if parsed.tzinfo else parsed.replace(tzinfo=timezone.utc)
+    """Ein gespeicherter Zeitpunkt in UTC - ohne Zone gilt die Wiener Uhr (#1568, ``date_text.as_utc``)."""
+    return as_utc(value)
 
 
 def checked_in_at(registration: dict | None) -> datetime | None:

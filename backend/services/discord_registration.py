@@ -10,7 +10,6 @@ Event-Anmeldung geht. Discord schickt die Kennung mit jedem Klick, darum überle
 """
 from __future__ import annotations
 
-from datetime import datetime, timezone
 
 from fastapi import HTTPException
 
@@ -22,6 +21,7 @@ from services.event_notifications import kept_invoice_line, price_to_bill
 from services.event_registration import RegistrationError
 from services.private_fields import private_projection
 from services.visibility import user_can_see
+from services.date_text import as_utc
 
 OFF = "Die Anmeldung über Discord ist gerade ausgeschaltet – auf der Website geht es weiter."
 DOUBLE = "Du bist schon angemeldet – ein zweiter Klick ändert nichts."
@@ -56,11 +56,8 @@ def vienna(value) -> str:
 
     if not value:
         return ""
-    try:
-        parsed = value if isinstance(value, datetime) else datetime.fromisoformat(str(value).replace("Z", "+00:00"))
-    except ValueError:
-        return ""
-    return format_moment(parsed if parsed.tzinfo else parsed.replace(tzinfo=timezone.utc))
+    parsed = as_utc(value)
+    return format_moment(parsed) if parsed else ""
 
 
 def _event_url(event: dict) -> str:

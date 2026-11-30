@@ -3,7 +3,7 @@
 Idempotent via dedupe_key on the mail_jobs collection.
 """
 import logging
-from datetime import datetime, timedelta, timezone
+from datetime import timedelta
 
 from database import get_db
 from models import now_utc
@@ -11,7 +11,7 @@ from services.competition_read import load_scheduled_matches
 from services.match_audience import match_player_users, playing_ids, registrations_for_match, teams_by_id, users_for
 from services.tournament_rules import uses_actual_start_notifications
 from services.user_notifications import build_public_url, create_user_notification
-from services.date_text import format_moment
+from services.date_text import as_utc, format_moment
 
 logger = logging.getLogger("tls.match_reminders")
 
@@ -93,12 +93,10 @@ async def schedule_match_reminders() -> dict:
     notifications = 0
     actual_start_only = 0
     for m in matches:
-        try:
-            scheduled = datetime.fromisoformat(m["scheduled_at"].replace("Z", "+00:00"))
-        except Exception:
+        # Ohne Zone gilt die Wiener Uhr (#1568) - wie Matchseite, Check-in und Fristen.
+        scheduled = as_utc(m.get("scheduled_at"))
+        if not scheduled:
             continue
-        if scheduled.tzinfo is None:
-            scheduled = scheduled.replace(tzinfo=timezone.utc)
         diff_min = (scheduled - now).total_seconds() / 60
         # Tournament + opponent context
         t = await db.tournaments.find_one(

@@ -21,6 +21,7 @@ from dataclasses import dataclass
 from datetime import datetime, timezone
 
 from models import now_utc
+from services.date_text import as_utc
 
 ACK_SCAN_LIMIT = 5000
 
@@ -64,16 +65,7 @@ BOT_STATE_ID = "discord_bot_state"
 
 def moment(value) -> datetime | None:
     """ISO-Text oder datetime als Zeitpunkt mit Zone - Vergleiche sind so unabhängig von „Z“ und „+00:00“."""
-    if not value:
-        return None
-    if isinstance(value, datetime):
-        result = value
-    else:
-        try:
-            result = datetime.fromisoformat(str(value).replace("Z", "+00:00"))
-        except ValueError:
-            return None
-    return result if result.tzinfo else result.replace(tzinfo=timezone.utc)
+    return as_utc(value)
 
 
 def occurrence(row: dict, time_keys: tuple[str, ...]) -> datetime | None:

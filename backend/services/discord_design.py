@@ -22,7 +22,7 @@ from zoneinfo import ZoneInfo
 
 from models import now_utc
 from services.svg_logo import raster_url
-from services.date_text import format_moment
+from services.date_text import as_utc, format_moment
 
 SETTINGS_ID = "discord_design"
 VIENNA = ZoneInfo("Europe/Vienna")
@@ -651,11 +651,8 @@ async def reset_template(db, kind: str) -> None:
 
 def vienna_time(value) -> str:
     """„19:15 Uhr“ aus einem ISO-Zeitpunkt."""
-    try:
-        parsed = datetime.fromisoformat(str(value).replace("Z", "+00:00"))
-    except (TypeError, ValueError):
-        return ""
-    return parsed.astimezone(VIENNA).strftime("%H:%M Uhr")
+    parsed = as_utc(value)  # ohne Zone die Wiener Uhr (#1568), nie die Uhr des Servers
+    return parsed.astimezone(VIENNA).strftime("%H:%M Uhr") if parsed else ""
 
 
 async def designed(db, kind: str, values: dict, *, now: datetime | None = None) -> dict:

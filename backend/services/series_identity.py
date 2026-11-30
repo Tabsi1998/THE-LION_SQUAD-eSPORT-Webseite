@@ -22,8 +22,8 @@ from __future__ import annotations
 
 import unicodedata
 from dataclasses import dataclass, field
-from datetime import datetime
 from zoneinfo import ZoneInfo
+from services.date_text import as_utc
 
 VIENNA = ZoneInfo("Europe/Vienna")
 # Clan-Tags am Anfang oder Ende eines Namens: [TLS], (TLS), {TLS}, <TLS> - auch mehrere hintereinander, je 1-12 Zeichen.
@@ -132,11 +132,8 @@ def vienna_date(value) -> str:
     """Wiener Tag eines gespeicherten Zeitpunkts als „Fr 20. November“ (#1307; leer, wenn er fehlt)."""
     from services.date_text import format_moment
 
-    try:
-        moment = datetime.fromisoformat(str(value))
-    except ValueError:
-        return ""
-    return format_moment(moment.astimezone(VIENNA), time=False)
+    moment = as_utc(value)  # ohne Zone die Wiener Uhr (#1568), nie die Uhr des Servers
+    return format_moment(moment.astimezone(VIENNA), time=False) if moment else ""
 
 
 def counts_for_club(participant: dict) -> bool:

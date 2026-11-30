@@ -19,6 +19,7 @@ from services.rate_limit import enforce_rate_limit
 from services.secret_store import decrypt_secret, encrypt_secret, secret_is_configured
 from models import now_utc, new_id
 from email_service import send_template
+from services.date_text import as_utc
 
 settings_router = APIRouter(prefix="/api/settings", tags=["settings"])
 
@@ -546,15 +547,8 @@ async def _audit_settings_change(db, action: str, setting_id: str, actor_id: str
 
 
 def _parse_public_dt(value: str | None):
-    if not value:
-        return None
-    try:
-        dt = datetime.fromisoformat(str(value).replace("Z", "+00:00"))
-        if dt.tzinfo is None:
-            dt = dt.replace(tzinfo=timezone.utc)
-        return dt
-    except ValueError:
-        return None
+    """Ein gespeicherter Zeitpunkt in UTC - ohne Zone gilt die Wiener Uhr (#1568, ``date_text.as_utc``)."""
+    return as_utc(value)
 
 
 def _normalize_banner_link(value: str | None) -> str:

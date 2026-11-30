@@ -34,7 +34,7 @@ from services import series_kinds
 from services.round_countries import detect_country
 from services.series_standings import ordered_rounds
 from services.team_league_calendar import MAX_OPPONENT, take_opponent, take_window, window_end
-from services.date_text import format_moment
+from services.date_text import as_utc, format_moment
 
 STATES = ("planned", "today", "missing", "cancelled", "postponed", "scored")
 MAX_LINES = 200
@@ -81,9 +81,7 @@ def club_day_of(value) -> str | None:
     """Der Wiener Tag eines Zeitpunkts (Text oder datetime; ohne Zone gilt UTC)."""
     if not value:
         return None
-    moment = value if isinstance(value, datetime) else datetime.fromisoformat(str(value).replace("Z", "+00:00"))
-    if moment.tzinfo is None:
-        moment = moment.replace(tzinfo=timezone.utc)
+    moment = _instant(value)
     return moment.astimezone(CLUB_TZ).date().isoformat()
 
 
@@ -91,10 +89,16 @@ def vienna_clock(value) -> str | None:
     """Die Wiener Uhrzeit („HH:MM“) eines Zeitpunkts."""
     if not value:
         return None
-    moment = value if isinstance(value, datetime) else datetime.fromisoformat(str(value).replace("Z", "+00:00"))
-    if moment.tzinfo is None:
-        moment = moment.replace(tzinfo=timezone.utc)
+    moment = _instant(value)
     return moment.astimezone(CLUB_TZ).strftime("%H:%M")
+
+
+def _instant(value) -> datetime:
+    """Ein gespeicherter Zeitpunkt - ohne Zone die Wiener Uhr (#1568). Unlesbares bleibt ein Fehler wie bisher."""
+    moment = as_utc(value)
+    if moment is None:
+        raise ValueError(f"Kein Zeitpunkt: {value!r}")
+    return moment
 
 
 # ---------------------------------------------------------------- Status

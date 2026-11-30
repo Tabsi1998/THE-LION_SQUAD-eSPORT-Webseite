@@ -13,6 +13,7 @@ from zoneinfo import ZoneInfo
 from models import now_utc
 from services import league_participants, league_veto_rules
 from services.league_scope import is_league_staffel
+from services.date_text import as_utc
 
 # Wiener Zeit nur für Texte (wie matchday_schedule.LOCAL_TZ) - hier eigens, damit dieses Modul ein Blatt bleibt und der
 # Spieltag-Plan es importieren kann.
@@ -60,16 +61,7 @@ class FlowProblem(Exception):
 
 def moment(value) -> datetime | None:
     """Ein Zeitpunkt aus ISO-Text oder ``datetime``, immer mit Zeitzone - ``None`` für leer oder unlesbar."""
-    if value in (None, ""):
-        return None
-    if isinstance(value, datetime):
-        parsed = value
-    else:
-        try:
-            parsed = datetime.fromisoformat(str(value).replace("Z", "+00:00"))
-        except ValueError:
-            return None
-    return parsed if parsed.tzinfo else parsed.replace(tzinfo=timezone.utc)
+    return as_utc(value)
 
 
 def iso(value) -> str | None:

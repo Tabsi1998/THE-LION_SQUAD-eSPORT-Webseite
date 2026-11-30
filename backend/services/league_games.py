@@ -28,6 +28,7 @@ from typing import Any
 from services import league_eligibility, league_participants, league_result_rules, league_roster, map_pools
 from services.match_audience import registrations_for_match, responsible_user_ids, roster_ids, teams_by_id, users_for
 from services.matchday_schedule import matchday_number_of
+from services.date_text import as_utc
 
 APP_DETAIL = "Bitte im Web mit Maps und Aufstellung melden."
 CONFIRM_DIFFERENT_DETAIL = (
@@ -927,15 +928,8 @@ REASON_MIN_LENGTH = 5
 
 
 def _parse_moment(value):
-    from datetime import datetime, timezone
-
-    if not value:
-        return None
-    try:
-        moment = value if isinstance(value, datetime) else datetime.fromisoformat(str(value).replace("Z", "+00:00"))
-    except ValueError:
-        return None
-    return moment if moment.tzinfo else moment.replace(tzinfo=timezone.utc)
+    """Ein gespeicherter Zeitpunkt in UTC - ohne Zone gilt die Wiener Uhr (#1568, ``date_text.as_utc``)."""
+    return as_utc(value)
 
 
 def amend_deadline(setup: LeagueSetup):

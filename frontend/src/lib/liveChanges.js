@@ -2,6 +2,7 @@
 // *was* sich dabei geändert hat, damit die Seite es kurz zeigen kann - ohne React, damit es
 // sich testen lässt.
 import { COUNTDOWN_DAYS_DEFAULT, whenText } from "./countdownRule";
+import { asInstant } from "./vienna";
 
 /** Welche Einträge sich zwischen zwei Ständen geändert haben - nach einer Signatur je Eintrag. */
 export function changedKeys(previous, next, keyOf, signatureOf) {
@@ -77,7 +78,7 @@ export function nextCountdownTarget(items, now = Date.now()) {
   for (const item of items || []) {
     if (item?.public_phase?.state === "live") continue;
     const target = item?.public_phase?.target_at || item?.start_date;
-    const ms = target ? new Date(target).getTime() : NaN;
+    const ms = target ? asInstant(target).getTime() : NaN; // ohne Zone Wiener Uhr (#1568)
     if (Number.isFinite(ms) && ms > now) return { item, targetMs: ms };
   }
   return null;

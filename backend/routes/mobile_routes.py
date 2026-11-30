@@ -27,6 +27,7 @@ from services.visibility import user_can_see
 from services.visibility import lead_can_see
 from services.app_releases import app_version_release, current_release, next_check_after, public_release, release_file, update_decision
 from services.rate_limit import enforce_rate_limit
+from services.date_text import as_utc
 
 PLAY_STORE_URL = "https://play.google.com/store/apps/details?id=at.lionsquad.app"
 
@@ -124,18 +125,8 @@ def _log_fingerprint(body: MobileClientLogCreate, level: str, message: str) -> s
 
 
 def _parse_dt(value):
-    if not value:
-        return None
-    if isinstance(value, datetime):
-        dt = value
-    else:
-        try:
-            dt = datetime.fromisoformat(str(value).replace("Z", "+00:00"))
-        except ValueError:
-            return None
-    if dt.tzinfo is None:
-        dt = dt.replace(tzinfo=timezone.utc)
-    return dt.astimezone(timezone.utc)
+    """Ein gespeicherter Zeitpunkt in UTC - ohne Zone gilt die Wiener Uhr (#1568, ``date_text.as_utc``)."""
+    return as_utc(value)
 
 
 def _date_key(row: dict) -> datetime:

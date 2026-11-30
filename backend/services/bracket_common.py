@@ -7,8 +7,9 @@ Import-Zyklus, #1408).
 """
 from __future__ import annotations
 
-from datetime import datetime, timezone
+from datetime import datetime
 from zoneinfo import ZoneInfo
+from services.date_text import as_utc
 
 DONE = {"completed", "forfeit"}
 LIVE = {"live", "in_progress", "running"}
@@ -47,13 +48,8 @@ def clarification_count(count) -> str:
 
 
 def _dt(value) -> datetime | None:
-    if not value:
-        return None
-    try:
-        parsed = datetime.fromisoformat(str(value).replace("Z", "+00:00"))
-    except ValueError:
-        return None
-    return parsed if parsed.tzinfo else parsed.replace(tzinfo=timezone.utc)
+    """Ein gespeicherter Zeitpunkt in UTC - ohne Zone gilt die Wiener Uhr (#1568, ``date_text.as_utc``)."""
+    return as_utc(value)
 
 
 def _safe_int(value, default: int = 0) -> int:

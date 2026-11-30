@@ -26,6 +26,7 @@ from models import now_utc
 from services import ballot_views
 from services.log_safe import log_safe
 from services.mutation_lock import MutationLockBusy, mutation_lock
+from services.date_text import as_utc
 
 logger = logging.getLogger("tls.events.polls")
 
@@ -42,16 +43,8 @@ POLL_LOCK_WAIT = 3.0
 # ---------------------------------------------------------------- Zeit
 
 def _dt(value) -> datetime | None:
-    if not value:
-        return None
-    if isinstance(value, datetime):
-        moment = value
-    else:
-        try:
-            moment = datetime.fromisoformat(str(value).replace("Z", "+00:00"))
-        except ValueError:
-            return None
-    return moment if moment.tzinfo else moment.replace(tzinfo=timezone.utc)
+    """Ein gespeicherter Zeitpunkt in UTC - ohne Zone gilt die Wiener Uhr (#1568, ``date_text.as_utc``)."""
+    return as_utc(value)
 
 
 def has_ended(poll: dict, now: datetime) -> bool:

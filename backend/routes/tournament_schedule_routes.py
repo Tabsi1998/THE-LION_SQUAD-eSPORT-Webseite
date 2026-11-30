@@ -12,7 +12,7 @@ from pydantic import BaseModel, Field
 
 from auth import get_current_user
 from database import get_db
-from models import new_id, now_utc
+from models import ClubDateTime, new_id, now_utc
 from services import checkin_rules
 from services.match_deadlines import auto_confirm_due, no_show_deadline, opened_at
 from services.match_scheduler import DONE_STATUSES, RUNNING_STATUSES, apply_plan, plan_for_tournament, station_query
@@ -31,7 +31,7 @@ CLOCK_SKEW = timedelta(minutes=1)
 class SchedulePlanApply(BaseModel):
     # Pflicht: Übernehmen gibt es nur zu einer gesehenen Vorschau - mit ihrem Fingerabdruck und ihrem Anker.
     fingerprint: str = Field(min_length=1)
-    planned_at: datetime
+    planned_at: ClubDateTime
 
 
 async def _planning_tournament(db, tid: str, me: dict) -> dict:

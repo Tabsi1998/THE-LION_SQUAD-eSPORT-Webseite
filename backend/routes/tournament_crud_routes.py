@@ -1,5 +1,6 @@
 """Turniere anlegen, auflisten, ansehen, ändern und löschen.
 """
+from datetime import datetime
 import hashlib
 import json
 from typing import Literal
@@ -68,6 +69,7 @@ from services import onsite_access
 from services.change_events import reset_scope_cache
 from services.bracket_tree import attach_has_bracket_tree
 from routes.tournament_router import router
+from services.date_text import to_utc_iso
 
 
 EVENT_LINK_ONLY_IN_EVENT = "Zu welchem Event das gehört, änderst du im Event unter „Programm“."
@@ -134,6 +136,8 @@ def _compact_tournament(t: dict) -> dict:
 def _iso(dt):
     if dt is None:
         return None
+    if isinstance(dt, datetime):
+        return to_utc_iso(dt)  # ohne Zone die Wiener Uhr (#1568)
     if hasattr(dt, "isoformat"):
         return dt.isoformat()
     return dt

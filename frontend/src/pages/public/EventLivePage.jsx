@@ -7,9 +7,10 @@ import { sortByNearestDate } from "@/lib/contentSort";
 import { formatMatchKind, formatMatchStatus, formatScheduleGroupLabel, matchScheduleStatusText, slotName, stationText } from "@/lib/tournamentLabels";
 import { useLiveRefresh } from "@/hooks/useLiveRefresh";
 import { finderFor, sourceLabel } from "@/lib/slotSource";
-import { eventIsOver } from "@/lib/afterEnd";
+import { eventIsOver } from "@/lib/afterEnd";
 import { KIND_COLORS } from "@/lib/categoryColors";
 import { When } from "@/components/tls/When";
+import { asInstant } from "@/lib/vienna";
 
 const ACTIVE_MATCH_STATUSES = new Set(["in_progress", "running", "waiting_result", "disputed"]);
 const NEXT_MATCH_STATUSES = new Set(["ready", "scheduled", "pending", "preview"]);
@@ -27,7 +28,7 @@ function stationLabel(match, stationMap) {
 
 function parseTime(value) {
   if (!value) return null;
-  const time = new Date(value).getTime();
+  const time = asInstant(value).getTime(); // ohne Zone Wiener Uhr (#1568)
   return Number.isNaN(time) ? null : time;
 }
 

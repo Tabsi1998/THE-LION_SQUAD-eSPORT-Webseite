@@ -32,6 +32,7 @@ from zoneinfo import ZoneInfo
 
 from services import checkin_rules
 from services.tournament_rules import match_policy
+from services.date_text import as_utc
 
 MATCHDAY_DAYS = 7
 # Die Standardzeit ist Wiener Uhrzeit (#1552): die Spieler lesen „20:00“ als 20:00 bei sich, nicht als UTC.
@@ -82,14 +83,8 @@ def _aware(value: datetime) -> datetime:
 
 
 def _parse(value) -> datetime | None:
-    if value is None or value == "":
-        return None
-    if isinstance(value, datetime):
-        return _aware(value)
-    try:
-        return _aware(datetime.fromisoformat(str(value).replace("Z", "+00:00")))
-    except ValueError:
-        return None
+    """Ein gespeicherter Zeitpunkt in UTC - ohne Zone gilt die Wiener Uhr (#1568, ``date_text.as_utc``)."""
+    return as_utc(value)
 
 
 def matchday_window(season_start, number: int, *, days: int = MATCHDAY_DAYS) -> MatchdayWindow:

@@ -23,6 +23,7 @@ from reportlab.platypus import (
 from PIL import Image
 
 from services.svg_logo import raster_path
+from services.date_text import as_utc
 
 CLUB_TZ = ZoneInfo("Europe/Vienna")
 
@@ -120,15 +121,9 @@ def _pdf_datetime_label(value, tz_name: str | None = None) -> str:
     """Ein Termin, wie er auf Papier lesbar ist: 13.09.2026 21:30."""
     if not value:
         return "—"
-    if isinstance(value, datetime):
-        moment = value
-    else:
-        try:
-            moment = datetime.fromisoformat(str(value).replace("Z", "+00:00"))
-        except ValueError:
-            return _normalize_pdf_text(str(value))
-    if moment.tzinfo is None:
-        moment = moment.replace(tzinfo=dt_timezone.utc)
+    moment = as_utc(value)  # ohne Zone die Wiener Uhr (#1568)
+    if moment is None:
+        return _normalize_pdf_text(str(value))
     try:
         moment = moment.astimezone(ZoneInfo(tz_name or "Europe/Vienna"))
     except Exception:

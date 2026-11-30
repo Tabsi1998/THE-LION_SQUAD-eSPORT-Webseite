@@ -29,6 +29,7 @@ from services.station_runtime import notify_match_started
 from services.competition_read import find_match_source, load_competition_read_model, load_matches_by_query
 from services.match_scheduler import DONE_STATUSES, RUNNING_STATUSES, plan_for_tournament
 from services.mutation_lock import MutationLockBusy, mutation_lock, tournament_write_resource
+from services.date_text import as_utc
 
 router = APIRouter(prefix="/api/stations", tags=["stations"])
 TOURNAMENT_MUTATION_LOCKED_DETAIL = "Turnier ist gesperrt und kann nur noch angesehen oder geloescht werden."
@@ -82,11 +83,7 @@ def _station_match_status(match: dict, start_now: bool) -> str:
 
 
 def _match_sort_key(match: dict) -> tuple:
-    scheduled = match.get("scheduled_at") or "9999-12-31T23:59:59+00:00"
-    try:
-        scheduled_dt = datetime.fromisoformat(str(scheduled).replace("Z", "+00:00"))
-    except Exception:
-        scheduled_dt = datetime.max.replace(tzinfo=timezone.utc)
+    scheduled_dt = as_utc(match.get("scheduled_at")) or datetime.max.replace(tzinfo=timezone.utc)
     return (
         scheduled_dt,
         int(match.get("stage_number") or 0),

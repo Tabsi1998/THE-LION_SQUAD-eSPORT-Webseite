@@ -39,6 +39,7 @@ from services.match_scheduler import (
 from services.round_labels import attach_round_labels
 from services.station_labels import station_text
 from services.tournament_rules import match_policy
+from services.date_text import as_utc
 
 # Reihenfolge in der Warteschlange einer Station: was läuft, dann der Aufruf, dann nach Prognose.
 _STATE_ORDER = {"running": 0, "called": 1, "queued": 2}
@@ -51,14 +52,8 @@ def _aware(value: datetime) -> datetime:
 
 
 def _parse(value) -> datetime | None:
-    if not value:
-        return None
-    if isinstance(value, datetime):
-        return _aware(value)
-    try:
-        return _aware(datetime.fromisoformat(str(value).replace("Z", "+00:00")))
-    except ValueError:
-        return None
+    """Ein gespeicherter Zeitpunkt in UTC - ohne Zone gilt die Wiener Uhr (#1568, ``date_text.as_utc``)."""
+    return as_utc(value)
 
 
 def _iso(value: datetime | None) -> str | None:

@@ -18,12 +18,13 @@ from __future__ import annotations
 
 import hashlib
 import re
-from datetime import date, datetime, timedelta, timezone
+from datetime import date, datetime, timedelta
 from zoneinfo import ZoneInfo
 
 from models import now_utc
 from services import dolibarr_identity
 from services.dolibarr_client import DolibarrClient, DolibarrError, instance_key, load_settings
+from services.date_text import as_utc
 
 COLLECTION = "dolibarr_participations"
 STATE_ID = "dolibarr_participations_state"
@@ -65,16 +66,8 @@ def day_of(value) -> str:
     """Kalendertag in Wien zu einem gespeicherten Zeitpunkt (ISO-Text oder datetime); leer ohne Zeitpunkt."""
     if not value:
         return ""
-    if isinstance(value, datetime):
-        moment = value
-    else:
-        try:
-            moment = datetime.fromisoformat(str(value).replace("Z", "+00:00"))
-        except ValueError:
-            return ""
-    if moment.tzinfo is None:
-        moment = moment.replace(tzinfo=timezone.utc)
-    return moment.astimezone(VIENNA).date().isoformat()
+    moment = as_utc(value)
+    return moment.astimezone(VIENNA).date().isoformat() if moment else ""
 
 
 def external_id(prefix: str, source_id: str, member_id: int) -> str:

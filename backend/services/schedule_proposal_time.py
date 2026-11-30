@@ -11,6 +11,7 @@ from datetime import datetime, timedelta, timezone
 from fastapi import HTTPException
 
 from models import now_utc
+from services.date_text import as_utc
 
 LEAD_MINUTES = 5
 PAST_DETAIL = f"Der Termin liegt in der Vergangenheit – bitte einen Zeitpunkt frühestens {LEAD_MINUTES} Minuten ab jetzt wählen."
@@ -35,9 +36,7 @@ def refuse_expired_proposal(scheduled_at) -> None:
     """409 beim Annehmen eines Vorschlags, dessen Termin schon vorbei ist (#2124)."""
     if not scheduled_at:
         return
-    try:
-        moment = scheduled_at if isinstance(scheduled_at, datetime) else datetime.fromisoformat(str(scheduled_at).replace("Z", "+00:00"))
-    except ValueError:
-        return
-    if _aware(moment) <= now_utc():
+    # Ohne Zone gilt die Wiener Uhr (#1568) - wie der Termin auf der Matchseite.
+    moment = as_utc(scheduled_at)
+    if moment and moment <= now_utc():
         raise HTTPException(status_code=409, detail=EXPIRED_DETAIL)

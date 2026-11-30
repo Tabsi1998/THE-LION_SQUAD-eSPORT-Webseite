@@ -1,24 +1,18 @@
 """Fast-Lap prize pickup reminders shortly before a challenge ends."""
 import logging
-from datetime import datetime, timedelta, timezone
+from datetime import timedelta
 
 from database import get_db
 from models import now_utc
 from services.user_notifications import create_user_notification
+from services.date_text import as_utc
 
 logger = logging.getLogger("tls.f1_prize_reminder")
 
 
 def _parse_dt(value):
-    if not value:
-        return None
-    if isinstance(value, datetime):
-        return value if value.tzinfo else value.replace(tzinfo=timezone.utc)
-    try:
-        parsed = datetime.fromisoformat(str(value).replace("Z", "+00:00"))
-        return parsed if parsed.tzinfo else parsed.replace(tzinfo=timezone.utc)
-    except Exception:
-        return None
+    """Ein gespeicherter Zeitpunkt in UTC - ohne Zone gilt die Wiener Uhr (#1568, ``date_text.as_utc``)."""
+    return as_utc(value)
 
 
 async def _track_top_entries(db, challenge_id: str, track_id: str, max_rank: int) -> list[dict]:

@@ -12,7 +12,6 @@ Bestätigung im Postfach und per Mail, aber keinen Push. „Turnier beendet“ g
 from __future__ import annotations
 
 import logging
-from datetime import datetime, timezone
 
 from services.event_notifications import kept_invoice_line
 from services.match_audience import player_user_ids, responsible_user_ids, users_for
@@ -32,17 +31,11 @@ def _log_safe(value, limit: int = 120) -> str:
 
 
 def _when(value) -> str:
-    if not value:
-        return ""
-    try:
-        moment = value if isinstance(value, datetime) else datetime.fromisoformat(str(value).replace("Z", "+00:00"))
-    except ValueError:
-        return ""
-    if moment.tzinfo is None:
-        moment = moment.replace(tzinfo=timezone.utc)
-    from services.date_text import format_moment
+    # Ohne Zone gilt die Wiener Uhr (#1568, date_text.as_utc).
+    from services.date_text import as_utc, format_moment
 
-    return format_moment(moment)
+    moment = as_utc(value)
+    return format_moment(moment) if moment else ""
 
 
 def _checkin_line(tournament: dict) -> str:

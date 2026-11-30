@@ -17,7 +17,7 @@ from __future__ import annotations
 
 import math
 from collections import Counter
-from datetime import datetime, timezone
+from services.date_text import as_utc
 
 DEFAULT_POINTS = [25, 18, 15, 12, 10, 8, 6, 4, 2, 1]
 REFERENCE_SCOPE = "club_reference"
@@ -48,16 +48,8 @@ def effective_ms(row: dict) -> int:
 
 def _driven_at(row: dict) -> float:
     value = row.get("created_at")
-    if isinstance(value, datetime):
-        stamp = value
-    else:
-        try:
-            stamp = datetime.fromisoformat(str(value).replace("Z", "+00:00"))
-        except (TypeError, ValueError):
-            return math.inf
-    if stamp.tzinfo is None:
-        stamp = stamp.replace(tzinfo=timezone.utc)
-    return stamp.timestamp()
+    stamp = as_utc(value)
+    return stamp.timestamp() if stamp else math.inf
 
 
 def _in_scope(row: dict, scope: str) -> bool:

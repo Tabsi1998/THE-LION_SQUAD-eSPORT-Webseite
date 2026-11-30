@@ -58,7 +58,7 @@ import html
 import io
 import logging
 import re
-from datetime import datetime, timedelta, timezone
+from datetime import datetime, timedelta
 
 from pymongo.errors import DuplicateKeyError
 
@@ -67,6 +67,7 @@ from services import event_tally_stock
 from services.csv_safe import safe_cell
 from services.log_safe import log_safe
 from services.mutation_lock import MutationLockBusy, mutation_lock
+from services.date_text import as_utc
 
 logger = logging.getLogger("tls.events.tally")
 
@@ -176,16 +177,8 @@ def _normalized(text) -> str:
 
 
 def _dt(value) -> datetime | None:
-    if not value:
-        return None
-    if isinstance(value, datetime):
-        moment = value
-    else:
-        try:
-            moment = datetime.fromisoformat(str(value).replace("Z", "+00:00"))
-        except ValueError:
-            return None
-    return moment if moment.tzinfo else moment.replace(tzinfo=timezone.utc)
+    """Ein gespeicherter Zeitpunkt in UTC - ohne Zone gilt die Wiener Uhr (#1568, ``date_text.as_utc``)."""
+    return as_utc(value)
 
 
 def _clean_text(value, *, low: int, high: int, what: str) -> str:

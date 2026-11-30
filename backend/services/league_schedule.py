@@ -26,6 +26,7 @@ from services.matchday_schedule import (
     response_deadline,
     tournament_matchday_window,
 )
+from services.date_text import as_utc
 
 logger = logging.getLogger("tls.league_schedule")
 
@@ -147,16 +148,8 @@ def rules_of(tournament: dict | None) -> dict | None:
 
 
 def _moment(value) -> datetime | None:
-    if value in (None, ""):
-        return None
-    if isinstance(value, datetime):
-        moment = value
-    else:
-        try:
-            moment = datetime.fromisoformat(str(value).replace("Z", "+00:00"))
-        except ValueError:
-            return None
-    return moment if moment.tzinfo else moment.replace(tzinfo=timezone.utc)
+    """Ein gespeicherter Zeitpunkt in UTC - ohne Zone gilt die Wiener Uhr (#1568, ``date_text.as_utc``)."""
+    return as_utc(value)
 
 
 def _iso(value) -> str | None:

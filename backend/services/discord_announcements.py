@@ -20,7 +20,7 @@ bleiben ohne Vorlage (nur Titel und Link - kein Text im fremden Dienst).
 from __future__ import annotations
 
 import logging
-from datetime import datetime, timedelta, timezone
+from datetime import datetime, timedelta
 from zoneinfo import ZoneInfo
 
 from database import get_db
@@ -30,6 +30,7 @@ from services import event_days
 from services.news_channels import in_channel
 from services.discord_plain_text import _without_tags, plain_text  # noqa: F401 - umgezogen (#1420)
 from services.tournament_rules import self_checkin_allowed
+from services.date_text import as_utc
 
 # Bewusster Wiederexport (#1420): diese Namen holen andere Module und Tests weiterhin von hier.
 __all__ = ["_without_tags"]
@@ -44,16 +45,8 @@ EVENT_COLOR = 0x00FF88
 
 
 def _parse(value) -> datetime | None:
-    if not value:
-        return None
-    if isinstance(value, datetime):
-        parsed = value
-    else:
-        try:
-            parsed = datetime.fromisoformat(str(value).replace("Z", "+00:00"))
-        except ValueError:
-            return None
-    return parsed if parsed.tzinfo else parsed.replace(tzinfo=timezone.utc)
+    """Ein gespeicherter Zeitpunkt in UTC - ohne Zone gilt die Wiener Uhr (#1568, ``date_text.as_utc``)."""
+    return as_utc(value)
 
 
 def vienna(value, *, with_time: bool = True) -> str:

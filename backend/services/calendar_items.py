@@ -19,6 +19,7 @@ from services import event_days, event_facts, event_place_plans
 from services.league_scope import is_league_staffel
 from services.public_phase import derive_public_phase
 from services.visibility import lead_can_see
+from services.date_text import as_utc
 
 KIND_LABELS = {"event": "Event", "tournament": "Turnier", "fastlap": "Fast Lap", "club": "Verein"}
 ACTIVE_EVENT_REGISTRATION = ("registered", "checked_in", "waitlist")
@@ -40,16 +41,8 @@ _FASTLAP_FIELDS = {"_id": 0, "id": 1, "slug": 1, "title": 1, "start_date": 1, "e
 
 
 def _dt(value) -> datetime | None:
-    if not value:
-        return None
-    if isinstance(value, datetime):
-        dt = value
-    else:
-        try:
-            dt = datetime.fromisoformat(str(value).replace("Z", "+00:00"))
-        except ValueError:
-            return None
-    return dt if dt.tzinfo else dt.replace(tzinfo=timezone.utc)
+    """Ein gespeicherter Zeitpunkt in UTC - ohne Zone gilt die Wiener Uhr (#1568, ``date_text.as_utc``)."""
+    return as_utc(value)
 
 
 def _iso(value) -> str | None:
