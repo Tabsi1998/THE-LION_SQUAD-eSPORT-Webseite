@@ -1201,8 +1201,9 @@ async def me(request: Request, response: Response, user: dict | None = Depends(g
         except Exception:
             logger.warning("[xp] Tagesbonus für die Anmeldung von %s nicht vergeben", log_safe(user.get("id")), exc_info=True)
         # App-Nutzer: die LionsAPP fragt hier beim Start und beim Zurückkehren - ein Tag mit der App (einmal je Tag).
+        # Gezählt wird nur eine Anfrage, die über eine Sitzung der App angemeldet ist - nicht an Kopfzeilen.
         from services import achievement_triggers
-        if achievement_triggers.is_app_request(request):
+        if await achievement_triggers.is_app_session(request, user["id"]):
             await achievement_triggers.note_app_day(user["id"])
     return user
 

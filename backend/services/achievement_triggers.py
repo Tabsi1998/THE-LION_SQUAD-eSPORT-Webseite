@@ -1,10 +1,10 @@
 """Auslöser am Server für Erfolge, die bisher nur ein Client-Signal kannten - und das schickte niemand.
 
 - **App-Nutzer** (``app_open``): ein Tag mit der LionsAPP zählt, sobald die App sich anmeldet, ihre Sitzung erneuert oder
-  ``/auth/me`` fragt (beim Start und beim Zurückkehren in den Vordergrund). Erkannt wird die App am Zugang per
-  ``Authorization: Bearer`` ohne die Kanal-Kopfzeile der Website. Rückwirkend zählen die Tage, an denen die App ihre
-  Sitzung erneuert hat (``refresh_tokens`` und ``auth_sessions`` mit ``client: mobile``) - beim ersten App-Tag werden sie
-  in das Signal übernommen, damit sie nach dem Ablauf der Sitzungsdaten nicht verloren gehen.
+  ``/auth/me`` fragt (beim Start und beim Zurückkehren in den Vordergrund). Bei ``/auth/me`` zählt nur eine Anfrage, die
+  über eine Sitzung der App angemeldet ist (``is_app_session``) - Kopfzeilen allein reichen nicht. Rückwirkend zählen die
+  Tage, an denen die App ihre Sitzung erneuert hat (``refresh_tokens`` und ``auth_sessions`` mit ``client: mobile``) - beim
+  ersten App-Tag werden sie in das Signal übernommen, damit sie nach dem Ablauf der Sitzungsdaten nicht verloren gehen.
 - **Mitgliedskarte** (``member_card_added``): die eigene, gültige Karte abgerufen - in der App („Verein → Karte“) oder auf
   der Website („Meine Mitgliedschaft“). Einmal reicht.
 - **Kalender im Griff** (``calendar_used``): ein Kalender hat den persönlichen Abo-Link zum ersten Mal abgerufen.
@@ -38,14 +38,33 @@ def reset_memo() -> None:
     _app_seen.clear()
 
 
-def is_app_request(request) -> bool:
-    """Kommt die Anfrage aus der LionsAPP? Die Website schickt immer ``X-LSW-Channel: web`` und meldet sich per Cookie an;
-    die App schickt keinen Kanal und ihr Zugangs-Token im Kopf."""
-    from services.news_channels import request_channel
+async def is_app_session(request, user_id: str | None) -> bool:
+    """Kommt die Anfrage aus der LionsAPP? Entscheidend ist das Zugangs-Token, mit dem die Anfrage tatsächlich angemeldet
+    ist (Cookie vor Kopfzeile, wie ``auth.get_current_user``): Es muss gültig sein, dieser Person gehören und zu einer
+    Sitzung, die die App angelegt hat (``auth_sessions.client == "mobile"`` über die Sitzungsfamilie, bei alten Tokens
+    ``refresh_tokens`` über die Kennung). Kopfzeilen allein - ein beliebiges ``Bearer``, kein Kanal - zählen nicht."""
+    if not user_id:
+        return False
+    from fastapi import HTTPException
 
-    headers = getattr(request, "headers", None) or {}
-    auth = str(headers.get("Authorization") or headers.get("authorization") or "")
-    return request_channel(request) == "app" and auth.startswith("Bearer ")
+    from auth import _decode, _extract_token
+
+    token = _extract_token(request)
+    if not token:
+        return False
+    try:
+        payload = _decode(token)
+    except HTTPException:
+        return False
+    if payload.get("type") != "access" or payload.get("sub") != user_id:
+        return False
+    db = get_db()
+    family = payload.get("fam")
+    if family:
+        row = await db.auth_sessions.find_one({"family_id": family, "user_id": user_id}, {"_id": 0, "client": 1})
+    else:
+        row = await db.refresh_tokens.find_one({"jti": payload.get("sid"), "user_id": user_id}, {"_id": 0, "client": 1})
+    return (row or {}).get("client") == APP_CLIENT
 
 
 async def _queue(user_id: str, reason: str, sources: set[str]) -> None:

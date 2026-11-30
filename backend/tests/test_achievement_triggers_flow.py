@@ -16,8 +16,7 @@ import badges  # noqa: E402
 from services import achievement_counters as counters  # noqa: E402
 from services import achievement_triggers as triggers  # noqa: E402
 
-APP = {"Authorization": "Bearer app-token"}
-WEB = {"Authorization": "Bearer web-token", "X-LSW-Channel": "web"}
+SECRET = "trigger-tests-secret-with-at-least-32-characters"
 
 
 @pytest_asyncio.fixture
@@ -96,15 +95,24 @@ async def test_dreissig_app_tage_und_push_ergeben_stufe_drei(flow):
     assert values["push_enabled"] == 1 and values["app_user_stage"] == 3
 
 
+async def session_token(db, user: dict, client: str) -> str:
+    """Ein echtes Zugangs-Token samt Sitzung, wie die Anmeldung sie anlegt - ``client`` „mobile“ (App) oder „web“."""
+    from auth import create_access_token
+
+    family = f"fam-{client}-{user['id']}"
+    await db.auth_sessions.insert_one({"id": family, "family_id": family, "user_id": user["id"], "client": client, "revoked": False,
+                                       "created_at": now_utc(), "last_active": now_utc(), "expires_at": now_utc() + timedelta(days=90)})
+    return create_access_token(user["id"], user["email"], "user", f"sid-{family}", family)
+
+
 @pytest.mark.asyncio
-async def test_auth_me_aus_der_app_zaehlt_den_tag_und_uebernimmt_die_alten_tage(flow):
+async def test_auth_me_aus_der_app_zaehlt_den_tag_und_uebernimmt_die_alten_tage(flow, monkeypatch):
+    monkeypatch.setenv("JWT_SECRET", SECRET)
     me = await flow.add_user(name="Appstart")
     await app_refreshes(flow.db, me["id"], 2)
+    app = await session_token(flow.db, me, "mobile")
     flow.act_as(me)
-    # Die Website (Kanal „web“) zählt nicht.
-    assert (await flow.get("/api/auth/me", headers=WEB)).status_code == 200
-    assert await flow.db[counters.SIGNALS].find_one({"user_id": me["id"], "name": "app_open"}) is None
-    assert (await flow.get("/api/auth/me", headers=APP)).status_code == 200
+    assert (await flow.get("/api/auth/me", headers={"Authorization": f"Bearer {app}"})).status_code == 200
     doc = await flow.db[counters.SIGNALS].find_one({"user_id": me["id"], "name": "app_open"}, {"_id": 0})
     assert set(doc["days"]) == {"2026-08-01", "2026-08-02", today()}, "heute plus die Tage aus den Sitzungen"
     queued = await flow.db.achievement_eval_queue.find_one({"user_id": me["id"]}, {"_id": 0})
@@ -114,8 +122,39 @@ async def test_auth_me_aus_der_app_zaehlt_den_tag_und_uebernimmt_die_alten_tage(
     assert (await stage(me["id"]))["app_days"] == 3
     # Zweimal am selben Tag zählt einmal.
     triggers.reset_memo()
-    assert (await flow.get("/api/auth/me", headers=APP)).status_code == 200
-    assert len((await flow.db[counters.SIGNALS].find_one({"user_id": me["id"], "name": "app_open"}, {"_id": 0}))["days"]) == 3
+    assert (await flow.get("/api/auth/me", headers={"Authorization": f"Bearer {app}"})).status_code == 200
+    doc = await flow.db[counters.SIGNALS].find_one({"user_id": me["id"], "name": "app_open"}, {"_id": 0})
+    assert len(doc["days"]) == 3
+
+
+@pytest.mark.asyncio
+async def test_app_tag_nur_ueber_eine_sitzung_der_app_nicht_ueber_kopfzeilen(flow, monkeypatch):
+    monkeypatch.setenv("JWT_SECRET", SECRET)
+    me = await flow.add_user(name="Webnutzerin")
+    web = await session_token(flow.db, me, "web")
+    flow.act_as(me)
+    # Ein beliebiges Bearer ohne Kanal, die Web-Sitzung im Kopf, Kanal „app“ - nichts davon ist die App.
+    for headers in ({"Authorization": "Bearer gar-kein-token"}, {"Authorization": f"Bearer {web}"},
+                    {"Authorization": f"Bearer {web}", "X-LSW-Channel": "app"}):
+        triggers.reset_memo()
+        assert (await flow.get("/api/auth/me", headers=headers)).status_code == 200
+    assert await flow.db[counters.SIGNALS].find_one({"user_id": me["id"], "name": "app_open"}) is None
+    # Angemeldet ist, was im Cookie steht: das App-Token im Kopf ändert daran nichts.
+    app = await session_token(flow.db, me, "mobile")
+    triggers.reset_memo()
+    flow.client.cookies.set("access_token", web)
+    try:
+        res = await flow.get("/api/auth/me", headers={"Authorization": f"Bearer {app}"})
+    finally:
+        flow.client.cookies.clear()
+    assert res.status_code == 200
+    assert await flow.db[counters.SIGNALS].find_one({"user_id": me["id"], "name": "app_open"}) is None
+    # Ein App-Token einer anderen Person zählt für niemanden.
+    other = await flow.add_user(name="Andere")
+    foreign = await session_token(flow.db, other, "mobile")
+    triggers.reset_memo()
+    assert (await flow.get("/api/auth/me", headers={"Authorization": f"Bearer {foreign}"})).status_code == 200
+    assert await flow.db[counters.SIGNALS].count_documents({"name": "app_open"}) == 0
 
 
 @pytest.mark.asyncio
