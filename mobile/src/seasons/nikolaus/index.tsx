@@ -1,4 +1,5 @@
 import * as Haptics from "expo-haptics";
+import { vibrateImpact, vibrateNotify } from "../../lib/vibration";
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import { AppState, Animated, Easing, Image, Pressable, StyleSheet, View, useWindowDimensions } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
@@ -185,7 +186,7 @@ export function NikolausShelf({ season }: { season: ActiveSeason; screen: string
     busy.current = true;
     close();
     // Ein Versprechen oder nichts (ältere Geräte): beides geht durch Promise.resolve.
-    void Promise.resolve(Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light)).catch(() => {});
+    vibrateImpact(Haptics.ImpactFeedbackStyle.Light);
     const started = Date.now();
     if (!still) {
       setPhase("opening");
@@ -220,7 +221,7 @@ export function NikolausShelf({ season }: { season: ActiveSeason; screen: string
       busy.current = false;
       setCard(next);
       setPhase("card");
-      if (next.kind === "new") void Promise.resolve(Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success)).catch(() => {});
+      if (next.kind === "new") vibrateNotify(Haptics.NotificationFeedbackType.Success);
     }, wait));
     timers.current.push(setTimeout(close, wait + CARD_MS));
   };

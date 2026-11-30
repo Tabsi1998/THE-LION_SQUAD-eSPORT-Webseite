@@ -1,4 +1,5 @@
 import * as Haptics from "expo-haptics";
+import { vibrateImpact, vibrateNotify } from "../../lib/vibration";
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import { Animated, Easing, Image, Pressable, StyleSheet, View, useWindowDimensions } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
@@ -246,7 +247,7 @@ export function BirthdaySticker({ onWaiting }: { onWaiting?: (waiting: boolean) 
       const { data } = await api.post<{ new?: boolean; sticker: StickerState["sticker"] }>("/seasonal/birthday/sticker");
       setFresh(Boolean(data?.new));
       setState((current) => (current ? { ...current, claimed: true, sticker: data?.sticker || null } : current));
-      void Promise.resolve(Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success)).catch(() => {});
+      vibrateNotify(Haptics.NotificationFeedbackType.Success);
     } catch {
       // Ohne Netz bleibt der Knopf - noch einmal tippen.
     } finally {
@@ -319,7 +320,7 @@ export function BirthdayGreeting({ season, screen }: { season: ActiveSeason; scr
 function IgnitedCake({ plan, moving }: { plan: CakePlan; moving: boolean }) {
   const ref = useRef<View>(null);
   const celebrate = () => {
-    void Promise.resolve(Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light)).catch(() => {});
+    vibrateImpact(Haptics.ImpactFeedbackStyle.Light);
     const node = ref.current;
     if (node && typeof node.measureInWindow === "function") {
       node.measureInWindow((x, y, w, h) => {

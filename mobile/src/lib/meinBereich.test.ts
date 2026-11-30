@@ -57,6 +57,8 @@ test("offen je Gruppe zählt wie die Seite - „1 offen“, „3 offen“", () =
 const BISHER: Array<[string, string]> = [
   ["Darstellung", "konto"],
   ["Saison-Deko", "konto"],
+  // Schalter „Vibration“ (#1168) steht unter Darstellung.
+  ["Vibration", "konto"],
   ["Benachrichtigungen", "benachrichtigungen"],
   ["Stufe", "benachrichtigungen"],
   ["Themen", "benachrichtigungen"],

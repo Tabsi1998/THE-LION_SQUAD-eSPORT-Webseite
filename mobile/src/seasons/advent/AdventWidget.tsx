@@ -1,4 +1,5 @@
 import * as Haptics from "expo-haptics";
+import { vibrateImpact } from "../../lib/vibration";
 import React, { useEffect, useMemo, useState } from "react";
 import { Pressable, StyleSheet, View } from "react-native";
 import { useScreenFocused } from "../anchors";
@@ -62,7 +63,7 @@ export function AdventWidget({ season }: { season: ActiveSeason; screen?: string
       await Promise.all(due.map((index) => markIgnited(info.year, index, info.today)));
       if (cancelled || reducedMotion) return;
       setLighting(due);
-      Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(() => {});
+      vibrateImpact(Haptics.ImpactFeedbackStyle.Light);
       timers.push(setTimeout(() => {
         if (cancelled) return;
         setLighting([]);
@@ -82,7 +83,7 @@ export function AdventWidget({ season }: { season: ActiveSeason; screen?: string
   const label = wreathLabel(info, byKey?.advent_calendar?.data as Record<string, unknown> | undefined);
   const onPress = () => {
     showToast(label);
-    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(() => {});
+    vibrateImpact(Haptics.ImpactFeedbackStyle.Light);
   };
   const wind = season.effective === "subtle" ? 0 : WIND;
   return (

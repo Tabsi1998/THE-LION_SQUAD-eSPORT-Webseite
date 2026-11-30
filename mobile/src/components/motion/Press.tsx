@@ -3,6 +3,7 @@ import React, { useCallback } from "react";
 import { Platform, Pressable, type GestureResponderEvent, type PressableProps, type StyleProp, type ViewStyle } from "react-native";
 import Animated, { Easing, useAnimatedStyle, useSharedValue, withTiming } from "react-native-reanimated";
 import { PRESS_SCALE } from "../../lib/motion";
+import { vibrateImpact, vibrateSelection } from "../../lib/vibration";
 import { motion } from "../../theme";
 import { useReduceMotion } from "./useReduceMotion";
 
@@ -16,11 +17,8 @@ const ease = Easing.bezier(motion.ease[0], motion.ease[1], motion.ease[2], motio
 
 /** Leichte Vibration beim Antippen - scheitert sie (kein Motor, Test), passiert nichts. */
 export function tapFeedback() {
-  try {
-    void Promise.resolve(Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light)).catch(() => {});
-  } catch {
-    // ohne Vibration weiter
-  }
+  // Schalter „Vibration“ (#1168, lib/vibration): aus - kein Stoß.
+  vibrateImpact(Haptics.ImpactFeedbackStyle.Light);
 }
 
 /**
@@ -28,11 +26,7 @@ export function tapFeedback() {
  * Leichter als `tapFeedback` - wie ein Raster am Drehknopf. Ohne Motor oder im Test passiert nichts.
  */
 export function selectFeedback() {
-  try {
-    void Promise.resolve(Haptics.selectionAsync()).catch(() => {});
-  } catch {
-    // ohne Vibration weiter
-  }
+  vibrateSelection();
 }
 
 /** Das Klicken für einen `Switch`: unter iOS gibt der Schalter selbst schon eins - dort nicht doppelt. */

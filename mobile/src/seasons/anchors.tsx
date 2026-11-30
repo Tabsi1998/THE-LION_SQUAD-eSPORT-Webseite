@@ -1,4 +1,5 @@
 import * as Haptics from "expo-haptics";
+import { vibrateImpact } from "../lib/vibration";
 import React, { useCallback, useContext, useEffect, useRef, useState } from "react";
 import { Animated, Easing, Pressable, StyleSheet, View, useWindowDimensions } from "react-native";
 import { NavigationRouteContext } from "@react-navigation/native";
@@ -168,7 +169,7 @@ export function PerchBat({ perchId, screen, assignment, measure, landed = false,
   useEffect(() => {
     settle.setValue(0);
     Animated.timing(settle, { toValue: 1, duration: 700 / timeScale, easing: Easing.out(Easing.back(1.4)), useNativeDriver: true }).start();
-    if (landed) Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(() => {});
+    if (landed) vibrateImpact(Haptics.ImpactFeedbackStyle.Light);
     const timer = setTimeout(() => setPhase((current) => (current === "settle" ? "perched" : current)), 700 / timeScale);
     return () => clearTimeout(timer);
   }, [settle, perchId, landed, timeScale]);
@@ -243,7 +244,7 @@ export function PerchBat({ perchId, screen, assignment, measure, landed = false,
   const onPress = async () => {
     if (phaseRef.current === "gone" || phaseRef.current === "takeoff") return;
     setPhase("gone");
-    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium).catch(() => {});
+    vibrateImpact(Haptics.ImpactFeedbackStyle.Medium);
     const rect = await measure();
     const point = rect ? perchPoint(rect, assignment.corner) : { x: width / 2, y: height / 2 };
     const from = { x: point.x, y: sitting ? point.y - shapeHeight / 2 : point.y + shapeHeight / 2 };

@@ -1,6 +1,7 @@
 import { Ionicons } from "@expo/vector-icons";
 import { BlendMode, Canvas, Picture, Skia, createPicture, type SkCanvas, type SkColor, type SkPaint, type SkPicture } from "@shopify/react-native-skia";
 import * as Haptics from "expo-haptics";
+import { vibrateImpact, vibrateNotify } from "../../lib/vibration";
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Animated as RNAnimated, Easing, Pressable, StyleSheet, View, useWindowDimensions } from "react-native";
 import { runOnJS, useFrameCallback, useSharedValue } from "react-native-reanimated";
@@ -339,7 +340,7 @@ export function NewYearGreeting({ season, screen }: { season: ActiveSeason; scre
     if (state.stage === "zero" && seen.zero !== showKey) {
       seen.zero = showKey;
       void markGreetingShown(GREETING_KEY, new Date(now));
-      void Promise.resolve(Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success)).catch(() => {});
+      vibrateNotify(Haptics.NotificationFeedbackType.Success);
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [state.stage]);
@@ -349,7 +350,7 @@ export function NewYearGreeting({ season, screen }: { season: ActiveSeason; scre
     const timers = salvoTimes(showStart, data.salvo_seconds ?? null)
       .map((at) => at + 1300 - offsetNow)
       .filter((delay) => delay > 0 && delay < 15 * 60 * 1000)
-      .map((delay) => setTimeout(() => void Promise.resolve(Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light)).catch(() => {}), delay));
+      .map((delay) => setTimeout(() => vibrateImpact(Haptics.ImpactFeedbackStyle.Light), delay));
     return () => timers.forEach((timer) => clearTimeout(timer));
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [showStart, season.effective]);
