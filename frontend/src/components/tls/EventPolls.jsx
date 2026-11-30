@@ -16,7 +16,7 @@ function sameChoices(a, b) {
   return a.length === b.length && a.every((code) => b.includes(code));
 }
 
-function PollCard({ poll, eventId, accessToken, onSaved, now, hasUser }) {
+export function PollCard({ poll, eventId, accessToken, onSaved, now, hasUser, compact = false }) {
   const own = chosenOf(poll);
   const [chosen, setChosen] = useState(own);
   const [busy, setBusy] = useState(false);
@@ -44,7 +44,7 @@ function PollCard({ poll, eventId, accessToken, onSaved, now, hasUser }) {
   };
 
   return (
-    <li className="border border-white/10 bg-surface-1 rounded-sm p-4 sm:p-5 space-y-4 min-w-0" data-testid={`event-poll-${poll.id}`}>
+    <li className={`${compact ? "border-t border-white/10 pt-4" : "border border-white/10 bg-surface-1 rounded-sm p-4 sm:p-5"} space-y-4 min-w-0`} data-testid={`event-poll-${poll.id}`}>
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div className="min-w-0">
           <h3 className="tls-type-card break-words">{poll.question}</h3>
@@ -84,6 +84,15 @@ function PollCard({ poll, eventId, accessToken, onSaved, now, hasUser }) {
         </p>
       ) : null}
 
+      {/* Abgesagte Pläne (#2636): durchgestrichen mit Grund - wählbar sind sie nicht mehr. */}
+      {(poll.cancelled_options || []).length ? (
+        <ul className="space-y-1 tls-type-small text-white/55" data-testid={`event-poll-${poll.id}-cancelled`}>
+          {poll.cancelled_options.map((option) => (
+            <li key={option.code} className="break-words"><span className="line-through">{option.label}</span> – abgesagt{option.reason ? `: ${option.reason}` : ""}</li>
+          ))}
+        </ul>
+      ) : null}
+
       {message ? <p className="tls-type-small text-warn" role="status" data-testid={`event-poll-${poll.id}-message`}>{message}</p> : null}
 
       {poll.result ? (
@@ -97,9 +106,12 @@ function PollCard({ poll, eventId, accessToken, onSaved, now, hasUser }) {
 }
 
 /** Die Abstimmungen eines Events - nichts, wenn es keine gibt. */
-export function EventPolls({ event, accessToken = "", now, hasUser = false }) {
-  const [polls, setPolls] = useState(() => normalizeBallotList(event?.polls));
-  useEffect(() => { setPolls(normalizeBallotList(event?.polls)); }, [event?.polls]);
+export function EventPolls({ event, accessToken = "", now, hasUser = false, exclude = null }) {
+  // Abstimmungen über die Pläne eines Standorts (#2636) stehen beim Standort im Ablauf - `exclude` nimmt sie hier heraus.
+  const pick = (list) => normalizeBallotList(list).filter((poll) => !(exclude && exclude(poll)));
+  const [polls, setPolls] = useState(() => pick(event?.polls));
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  useEffect(() => { setPolls(pick(event?.polls)); }, [event?.polls]);
   if (!polls.length) return null;
   const replace = (fresh) => {
     const [next] = normalizeBallotList([fresh]);

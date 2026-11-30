@@ -1,4 +1,5 @@
 import * as Haptics from "expo-haptics";
+import { vibrateImpact, vibrateNotify, vibrationAllowed } from "./vibration";
 
 // Vibration bei wichtigen Momenten am Turniertag (#1168): kurze, klare Muster - Aufruf dreimal kurz, Check-in geschafft
 // einmal, Ergebnis eingetragen zweimal, Turniersieg einmal lang (Erfolg plus zwei schwere Stöße); dazu (Fabian,
@@ -21,20 +22,17 @@ export const HAPTIC_MOMENTS: Record<HapticMoment, Step[]> = {
 };
 
 function pulse(kind: Step["kind"]) {
-  try {
-    const run = kind === "success"
-      ? Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success)
-      : Haptics.impactAsync(kind === "heavy" ? Haptics.ImpactFeedbackStyle.Heavy : kind === "medium" ? Haptics.ImpactFeedbackStyle.Medium : Haptics.ImpactFeedbackStyle.Light);
-    // Promise.resolve: auch wenn ein Gerät (oder ein Test) kein Versprechen zurückgibt, bleibt es still.
-    Promise.resolve(run).catch(() => {});
-  } catch {
-    /* Haptik fehlt auf diesem Gerät */
-  }
+  if (kind === "success") vibrateNotify(Haptics.NotificationFeedbackType.Success);
+  else vibrateImpact(kind === "heavy" ? Haptics.ImpactFeedbackStyle.Heavy : kind === "medium" ? Haptics.ImpactFeedbackStyle.Medium : Haptics.ImpactFeedbackStyle.Light);
 }
 
-/** Spielt ein Muster; der erste Stoß im selben Moment wie das Sichtbare. Die Rückgabe bricht ausstehende Stöße ab. */
+/**
+ * Spielt ein Muster; der erste Stoß im selben Moment wie das Sichtbare. Die Rückgabe bricht ausstehende Stöße ab.
+ * Schalter „Vibration“ aus (#1168, lib/vibration): kein Stoß, auch keiner, der schon geplant war.
+ */
 export function playMoment(moment: HapticMoment): () => void {
   const timers: ReturnType<typeof setTimeout>[] = [];
+  if (!vibrationAllowed()) return () => {};
   for (const step of HAPTIC_MOMENTS[moment]) {
     if (step.at === 0) pulse(step.kind);
     else timers.push(setTimeout(() => pulse(step.kind), step.at));

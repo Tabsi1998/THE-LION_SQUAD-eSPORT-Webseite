@@ -4,6 +4,7 @@ import { toast } from "sonner";
 import { api, formatRequestError } from "@/lib/api";
 import { AuthFormAlert } from "@/components/tls/AuthFormFields";
 import { EventCompanionsField } from "@/components/tls/EventCompanionsField";
+import { EventSiteChoice } from "@/components/tls/EventSiteChoice";
 import { useSubmissionGuard } from "@/hooks/useSubmissionGuard";
 import { companionRows, companionRowsError, companionsChanged, companionsPayload } from "@/lib/eventCompanions";
 import { formatCents, previewQuote } from "@/lib/pricing";
@@ -18,6 +19,8 @@ export function EventRegistrationEdit({ event, own, onSaved }) {
   const [open, setOpen] = useState(false);
   const [rows, setRows] = useState(() => companionRows(own));
   const [note, setNote] = useState(own?.note || "");
+  // „Komme nur zu …“ (#2636): die abgewählten Standorte.
+  const [skipped, setSkipped] = useState(() => own?.skipped_locations || []);
   const [error, setError] = useState("");
   const { submitting, submitOnce } = useSubmissionGuard();
   const maxCompanions = event.allow_companions ? Number(event.max_companions_per_registration || 0) : 0;
@@ -34,6 +37,7 @@ export function EventRegistrationEdit({ event, own, onSaved }) {
   const start = () => {
     setRows(companionRows(own));
     setNote(own.note || "");
+    setSkipped(own.skipped_locations || []);
     setError("");
     setOpen(true);
   };
@@ -43,6 +47,7 @@ export function EventRegistrationEdit({ event, own, onSaved }) {
     setError("");
     const changes = {};
     if ((note.trim() || null) !== (own.note || null)) changes.note = note.trim();
+    if ([...skipped].sort().join("|") !== [...(own.skipped_locations || [])].sort().join("|")) changes.skipped_locations = skipped;
     const legacyCount = !Array.isArray(own.companions) && rows.every((row) => !String(row.name || "").trim());
     if (maxCompanions && touched && legacyCount) {
       // Altbestand ohne Namen: nur die Zahl, wie bisher.
@@ -85,6 +90,7 @@ export function EventRegistrationEdit({ event, own, onSaved }) {
   return (
     <form onSubmit={save} className="mt-3 space-y-3 border border-white/10 bg-[#0A0A0A] rounded-sm p-4" data-testid="event-edit-form">
       <div className="tls-type-label text-white/50">Anmeldung ändern</div>
+      <EventSiteChoice event={event} skipped={skipped} onChange={(next) => { setSkipped(next); setError(""); }} testId="event-edit-sites" />
       {maxCompanions > 0 && (
         <EventCompanionsField rows={rows} max={maxCompanions} testId="event-edit-companions"
           onChange={(next) => { setRows(next); setError(""); }} inputClass="w-full min-h-11 bg-[#121212] border border-white/10 px-3 py-2 rounded-sm tls-type-small" />

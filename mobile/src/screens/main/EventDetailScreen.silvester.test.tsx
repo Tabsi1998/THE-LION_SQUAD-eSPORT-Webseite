@@ -259,3 +259,33 @@ test("abgesagt ohne Grund: nur „Dieses Event findet nicht statt.“", async ()
   expect(screen.getByTestId("event-cancelled")).toHaveTextContent(/Dieses Event findet nicht statt\.$/);
   expect(screen.getByTestId("event-cancelled")).not.toHaveTextContent(/Grund:/);
 });
+
+// ---------------------------------------------------------------- Getränke-Strichliste (#2616)
+
+test("Strichliste auf der Event-Seite: Getränke tippen setzt den eigenen Strich über die Route des Webs", async () => {
+  const tally = {
+    enabled: true, status: "open", window: "open", window_text: "", can_mark: true, reason: null, reason_text: "",
+    drinks: [{ id: "d1", name: "Glühwein", price_cents: 300 }],
+    guests: [{ key: "user:u-1", self: true, count: 0, total_cents: 0, paid_cents: 0, balance_cents: 0, pay_status: "none", marks: [] }],
+  };
+  await open({ tally });
+  expect(screen.getByTestId("event-tally")).toBeTruthy();
+  mockPost.mockResolvedValueOnce({ data: { mark: { id: "m1" }, duplicate: false, tally: { ...tally, guests: [{ ...tally.guests[0], count: 1, total_cents: 300, balance_cents: 300, pay_status: "open", marks: [] }] } } });
+  await fireEvent.press(screen.getByTestId("event-tally-drink-d1"));
+  await waitFor(() => expect(screen.getByTestId("event-tally-total")).toHaveTextContent("3,00 €"));
+  expect(mockPost.mock.calls[0][0]).toBe("/events/e1/tally/marks");
+});
+
+test("ohne Strichliste (älterer Server, ausgeschaltet): keine Karte", async () => {
+  await open({});
+  expect(screen.queryByTestId("event-tally")).toBeNull();
+});
+
+test("abgesagtes Event: keine Strichliste, auch wenn der Server sie mitschickt (wie im Web)", async () => {
+  await open({
+    status: "cancelled",
+    tally: { enabled: true, status: "open", window: "open", can_mark: false, drinks: [{ id: "d1", name: "Glühwein", price_cents: 300 }], guests: [] },
+  });
+  expect(screen.getByTestId("event-cancelled")).toBeTruthy();
+  expect(screen.queryByTestId("event-tally")).toBeNull();
+});

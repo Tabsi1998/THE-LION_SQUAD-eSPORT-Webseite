@@ -34,6 +34,7 @@ import { eventIsOver } from "../../lib/afterEnd";
 import { formatDateTime, formatEventType, formatStatus, placeParts } from "../../lib/format";
 import { HIGHLIGHT_ICONS, cancelledNotice, eventFacts, stripHeadingEmoji, visibilityChip, whatsOnRows } from "../../lib/eventPage";
 import { EventPollsCard } from "../../components/EventPollsCard";
+import { EventTallyCard } from "../../components/EventTallyCard";
 import { EventCompanionsField } from "../../components/EventCompanionsField";
 import { EventCompanionList } from "../../components/EventCompanionList";
 import { EventCompanionAccess } from "../../components/EventCompanionAccess";
@@ -711,6 +712,10 @@ export function EventDetailScreen({ navigation, route }: Props) {
 
         {/* Abstimmungen (#2612): wer darf, stimmt ab; alle sehen Frage, Frist und - wie eingestellt - den Stand. */}
         {!cancelled ? <EventPollsCard eventId={event.id} polls={event.polls} signedIn={Boolean(user) && !guest} onSignIn={() => openSignIn()} access={access} /> : null}
+
+        {/* Getränke-Strichliste (#2616): Getränke für alle; Angemeldete setzen ihre Striche selbst und sehen ihre Summe.
+            Abgesagt: keine Karte, wie im Web (EventDetailPage). */}
+        {!cancelled ? <EventTallyCard eventId={event.id} tally={event.tally} signedIn={Boolean(user) && !guest} onSignIn={() => openSignIn()} access={access} /> : null}
 
         {/* Freunde beim Event (#1188): nur mit Konto, nur bestätigte Freunde, die es erlauben. */}
         <FriendsAtEventCard

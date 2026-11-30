@@ -1,5 +1,6 @@
 import { Canvas, Picture, Skia, createPicture, type SkPicture } from "@shopify/react-native-skia";
 import * as Haptics from "expo-haptics";
+import { vibrateImpact } from "../../lib/vibration";
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Animated, Easing, Pressable, StyleSheet, View, useWindowDimensions } from "react-native";
 import { runOnJS, useFrameCallback, useSharedValue } from "react-native-reanimated";
@@ -242,7 +243,7 @@ export function PartyHatWidget({ season }: { season: ActiveSeason; screen: strin
     const now = Date.now();
     if (now - last.current < HAT_COOLDOWN_MS) return;
     last.current = now;
-    void Promise.resolve(Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light)).catch(() => {});
+    vibrateImpact(Haptics.ImpactFeedbackStyle.Light);
     wiggle.setValue(0);
     Animated.timing(wiggle, { toValue: 1, duration: WIGGLE_MS, easing: Easing.out(Easing.quad), useNativeDriver: true }).start();
     const node = ref.current;

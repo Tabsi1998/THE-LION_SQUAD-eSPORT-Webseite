@@ -20,6 +20,8 @@ import { countsAsMatch, type BracketMatch } from "../../lib/bracketGraph";
 import { staffelBadgePhase } from "../../lib/staffelStand";
 import { motionPlan, wonJustNow, type MotionPlan } from "../../lib/bracketMotion";
 import { playMoment } from "../../lib/tournamentHaptics";
+import { markPlacementShown, placementFor, placementShown } from "../../lib/placementMoment";
+import { ceremonyQueue } from "../../achievements/ceremony/queue";
 import { checkInState, matchStatusText, standingsTables, treeKind } from "../../lib/tournamentView";
 import { finalNote, staffelApiPath, winnerLabel } from "../../lib/leagueTeam";
 import { BracketCanvas } from "../../components/tournament/bracket/BracketCanvas";
@@ -134,7 +136,9 @@ export function TournamentDetailScreen({ navigation, route }: Props) {
   const share = useMemo(() => (tournament ? () => { void sharePage({ kind: "tournament", id: String(tournament.slug || tournament.id), title: tournament.title, start: tournament.start_date, end: tournament.end_date }); } : null), [tournament]);
   useShareHeader(navigation, share);
   const [registerModal, setRegisterModal] = useState(false);
-  const [tab, setTab] = useState<TabKey>("overview");
+  // „Turnierbaum“ aus dem Sieger-Moment (#1180): öffnet die Seite gleich im Reiter Baum.
+  const wantedTab: TabKey | null = route.params.tab === "bracket" ? "bracket" : null;
+  const [tab, setTab] = useState<TabKey>(wantedTab || "overview");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const guest = isGuestUser(user);
@@ -226,6 +230,33 @@ export function TournamentDetailScreen({ navigation, route }: Props) {
   const statusById = useMemo(() => new Map(registrations.map((row) => [row.id, String(row.status || "")])), [registrations]);
   const tables = useMemo(() => standingsTables(standings, tournament?.format, ownRegistration?.id || null, statusById), [ownRegistration?.id, standings, statusById, tournament?.format]);
   const openMatch = useCallback((id: string) => navigation.navigate("MatchDetail", { id }), [navigation]);
+  // Sieger-Moment (#1180): wer Platz 1 bis 3 belegt hat, bekommt nach „Ergebnisse veröffentlicht“ einmal je Gerät seine
+  // Karte - über die Zeremonie-Warteschlange, also nie zugleich mit einem Erfolg (wie im Web). Eigene Zeilen: `is_mine`
+  // vom Server, dazu die eigenen Anmeldungen (bei Teams jedes Mitglied über sein Team).
+  // Als Text: die Liste entsteht je Zeichnen neu - der Moment soll nur bei einem echten Wechsel neu geprüft werden.
+  const myRegistrationKey = [
+    ...registrations
+      .filter((registration) => registration.is_mine || (Boolean(user?.id) && registration.user_id === user?.id) || (registration.team_id && myTeamIds.has(registration.team_id)))
+      .map((registration) => String(registration.id)),
+    ...(ownRegistration?.id ? [String(ownRegistration.id)] : []),
+  ].sort().join(",");
+  const placement = useMemo(
+    () => (guest ? null : placementFor(tournament, standings, myRegistrationKey.split(","))),
+    [guest, myRegistrationKey, standings, tournament],
+  );
+  const placementKey = placement?.key || "";
+  useEffect(() => {
+    if (!placement) return undefined;
+    let alive = true;
+    void placementShown(placement).then((shown) => {
+      if (!alive || shown) return;
+      void markPlacementShown(placement);
+      ceremonyQueue.enqueue({ id: `placement-${placement.key}`, placement });
+    });
+    return () => { alive = false; };
+    // Nur ein neuer Platz (anderes Turnier, andere Anmeldung) prüft neu.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [placementKey]);
   // Bewegung und Sieger-Moment (#1563, #1168): aus dem Vergleich alter/neuer Stand beim Live-Nachladen - genau einmal,
   // nur sichtbar (Seite im Vordergrund, App aktiv, Baum offen), kein Nachholen beim ersten Stand. Auslosung als Moment
   // (#1633): `seenMoments` merkt sich jede Bewegung und jeden Topf über alle Stände - kommt derselbe Wechsel noch einmal
@@ -234,7 +265,14 @@ export function TournamentDetailScreen({ navigation, route }: Props) {
   const seenMoments = useRef(new Set<string>());
   const [plan, setPlan] = useState<MotionPlan | null>(null);
   const [crowned, setCrowned] = useState(false);
-  const tabRef = useRef<TabKey>("overview");
+  const tabRef = useRef<TabKey>(wantedTab || "overview");
+  // Dieselbe Seite schon offen (Sieger-Moment auf dieser Seite): der neue Wunsch wechselt den Reiter.
+  const wantedStamp = route.params.tabAt;
+  useEffect(() => {
+    if (!wantedTab) return;
+    tabRef.current = wantedTab;
+    setTab(wantedTab);
+  }, [wantedTab, wantedStamp]);
   useEffect(() => {
     const before = previousMatches.current;
     if (!bracket.matches_v2 || before === allMatches) return undefined;

@@ -1,12 +1,17 @@
-import React from "react";
+import React, { useEffect, useRef, useState } from "react";
 import { StyleSheet, Text, View } from "react-native";
+import Animated, { Easing, useAnimatedStyle, useSharedValue, withDelay, withTiming } from "react-native-reanimated";
 import { countDelay, countsUp } from "../../lib/countUp";
 import { ZONE_COLORS, ZONE_LABELS, zoneLegend } from "../../lib/leagueTeam";
+import { CHANGED_HOLD_MS, moveLabel, rowKey, tableChanges, type RankMove } from "../../lib/standingsMotion";
 import type { StandingsTable } from "../../lib/tournamentView";
-import { CountUp } from "../motion";
+import { CountUp, Glow, useReduceMotion } from "../motion";
 import { YouFrame, YouTag } from "../YouFrame";
 import { youSpeech } from "../../lib/youLabel";
-import { colors, radius, roles, surfaces } from "../../theme";
+import { colors, motion, radius, roles, surfaces } from "../../theme";
+
+const EASE_OUT = Easing.bezier(0.23, 1, 0.32, 1);
+const EASE_IN_OUT = Easing.bezier(0.77, 0, 0.175, 1);
 
 // Gruppen, Liga und Swiss als Tabelle statt Baum-Spalten (#1563): je Gruppe eine Tabelle, Platz, Name, Spiele, Siege,
 // Unentschieden, Niederlagen, Differenz (Swiss: Buchholz) und Punkte. Deine Zeile trägt die Ecken-Klammern und das Etikett „Du“
@@ -18,7 +23,40 @@ import { colors, radius, roles, surfaces } from "../../theme";
 
 const COLUMN_HINTS: Record<string, string> = { Sp: "Spiele", S: "Siege", U: "Unentschieden", N: "Niederlagen", Diff: "Differenz", BH: "Buchholz", Pkt: "Punkte" };
 
+// Pfeile und Bewegung (#1179, wie StandingsTable.jsx im Web): neben dem Platz ▲2 (Cyan) oder ▼1 (grau) seit dem vorigen
+// Spieltag, bis zum nächsten Ergebnis. Kommt beim Live-Nachladen ein neuer Stand, leuchtet jede geänderte Zeile sechs
+// Sekunden cyan nach und eine verschobene gleitet von ihrem alten Platz an den neuen (nur Verschieben, UI-Thread); die
+// Pfeile blenden gestaffelt ein. „Bewegung reduzieren“: kein Gleiten, die geänderte Zeile ist nur ruhig markiert.
+
+/** Was sich beim letzten neuen Stand geändert hat - leer beim ersten Stand und nach `CHANGED_HOLD_MS`. */
+function useTableChanges(tables: StandingsTable[]) {
+  const previous = useRef<StandingsTable[] | null>(null);
+  const [state, setState] = useState<{ changed: Set<string>; shifts: Map<string, number>; stamp: number }>(() => ({ changed: new Set(), shifts: new Map(), stamp: 0 }));
+  // Der Timer gehört zur letzten echten Änderung (wie useChangedKeys im Web): ein Nachladen ohne Änderung lässt ihn laufen,
+  // erst die nächste Änderung oder das Aushängen löscht ihn - sonst bliebe die Markierung stehen (Review #1179).
+  const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  useEffect(() => {
+    const before = previous.current;
+    previous.current = tables;
+    if (!before || before === tables) return;
+    const next = tableChanges(before, tables);
+    if (!next.changed.size && !next.shifts.size) return;
+    setState({ ...next, stamp: Date.now() });
+    if (timer.current) clearTimeout(timer.current);
+    timer.current = setTimeout(() => {
+      timer.current = null;
+      setState((current) => ({ ...current, changed: new Set() }));
+    }, CHANGED_HOLD_MS);
+  }, [tables]);
+  useEffect(() => () => {
+    if (timer.current) clearTimeout(timer.current);
+  }, []);
+  return state;
+}
+
 export function StandingsTables({ tables, empty, finalNote = "", mineLabel = "Du" }: { tables: StandingsTable[]; empty: string; finalNote?: string; mineLabel?: string }) {
+  const changes = useTableChanges(tables);
+  const reduce = useReduceMotion();
   if (!tables.length) return <Text style={styles.empty}>{empty}</Text>;
   return (
     <View style={styles.wrap}>
@@ -27,27 +65,37 @@ export function StandingsTables({ tables, empty, finalNote = "", mineLabel = "Du
           <Text style={styles.finalText}>{finalNote}</Text>
         </View>
       ) : null}
-      {tables.map((table) => (
+      {tables.map((table) => {
+        // Platz für die Pfeile nur, wenn in dieser Tabelle jemand gewandert ist.
+        const moves = table.rows.some((row) => row.move && row.move.direction !== "same");
+        return (
         <View key={table.key} style={styles.table} testID={`standings-table-${table.key}`}>
           {table.title ? <Text style={styles.title} accessibilityRole="header">{table.title}</Text> : null}
           <View style={[styles.row, styles.headRow]} accessibilityRole="header">
-            <Text style={[styles.rank, styles.headText]}>#</Text>
+            <Text style={[styles.rank, moves && styles.rankWide, styles.headText]}>#</Text>
             <Text style={[styles.name, styles.headText]}>Name</Text>
             {table.columns.map((column) => (
               <Text key={column} style={[styles.cell, styles.headText, column === "Pkt" && styles.points]} accessibilityLabel={COLUMN_HINTS[column]}>{column}</Text>
             ))}
           </View>
-          {table.rows.map((row, rowIndex) => (
+          {table.rows.map((row, rowIndex) => {
+            const key = rowKey(table.key, row.id);
+            const changed = changes.changed.has(key);
+            return (
+            <Slide key={row.id} shift={changes.shifts.get(key) || 0} stamp={changes.stamp}>
             <YouFrame
-              key={row.id}
               active={row.mine}
               inset
-              style={[styles.row, row.zone ? { borderLeftColor: ZONE_COLORS[row.zone], borderLeftWidth: 3 } : null]}
+              style={[styles.row, row.zone ? { borderLeftColor: ZONE_COLORS[row.zone], borderLeftWidth: 3 } : null, changed && reduce ? styles.changedStill : null]}
               testID={`standings-row-${table.title || "all"}-${row.rank}`}
               accessible
-              accessibilityLabel={`Platz ${row.rank}: ${row.name}${row.mine ? ` (${youSpeech(mineLabel)})` : ""}${row.out ? `, ${row.out}` : ""}${row.zone ? `, ${ZONE_LABELS[row.zone]}` : ""}${row.late ? `, ${row.late}` : ""}. ${table.columns.map((column, index) => `${COLUMN_HINTS[column]} ${row.cells[index]}`).join(", ")}`}
+              accessibilityLabel={`Platz ${row.rank}${moveLabel(row.move) ? ` (${moveLabel(row.move)})` : ""}: ${row.name}${row.mine ? ` (${youSpeech(mineLabel)})` : ""}${row.out ? `, ${row.out}` : ""}${row.zone ? `, ${ZONE_LABELS[row.zone]}` : ""}${row.late ? `, ${row.late}` : ""}. ${table.columns.map((column, index) => `${COLUMN_HINTS[column]} ${row.cells[index]}`).join(", ")}`}
             >
-              <Text style={[styles.rank, row.rank === 1 && styles.first]} maxFontSizeMultiplier={1.4}>{row.rank}</Text>
+              {changed ? <Glow active trigger={changes.stamp} tone="brand" peak={0.28} radius={0} testID={`standings-changed-${row.id}`} /> : null}
+              <View style={[styles.rankBox, moves && styles.rankWide]}>
+                <Text style={[styles.rankText, row.rank === 1 && styles.first]} maxFontSizeMultiplier={1.4}>{row.rank}</Text>
+                <MoveArrow move={row.move} index={rowIndex} id={row.id} />
+              </View>
               <View style={styles.nameBox}>
                 <Text style={[styles.nameText, row.mine && styles.mineText, row.out && styles.out]} numberOfLines={2} maxFontSizeMultiplier={1.4}>{row.name}</Text>
                 {row.mine ? <YouTag label={mineLabel} testID={`standings-you-${row.id}`} /> : null}
@@ -60,7 +108,9 @@ export function StandingsTables({ tables, empty, finalNote = "", mineLabel = "Du
                 <Text key={table.columns[index]} style={styles.cell} maxFontSizeMultiplier={1.4}>{cell}</Text>
               )))}
             </YouFrame>
-          ))}
+            </Slide>
+            );
+          })}
           {zoneLegend(table.rows).length ? (
             <View style={styles.legend} testID={`standings-zones-${table.key}`}>
               {zoneLegend(table.rows).map((item) => (
@@ -72,8 +122,54 @@ export function StandingsTables({ tables, empty, finalNote = "", mineLabel = "Du
             </View>
           ) : null}
         </View>
-      ))}
+        );
+      })}
     </View>
+  );
+}
+
+/** Der Pfeil neben dem Platz: ▲ in Cyan hinauf, ▼ grau hinunter, mit Zahl. Blendet gestaffelt ein (3 px, 200 ms). */
+function MoveArrow({ move, index, id }: { move: RankMove | null; index: number; id: string }) {
+  const reduce = useReduceMotion();
+  const shown = useSharedValue(reduce ? 1 : 0);
+  const signature = move ? `${move.direction}${move.by}` : "";
+  useEffect(() => {
+    if (!signature || signature.startsWith("same")) return;
+    if (reduce) {
+      shown.set(1);
+      return;
+    }
+    shown.set(0);
+    shown.set(withDelay(160 + Math.min(index, 12) * 35, withTiming(1, { duration: 200, easing: EASE_OUT })));
+  }, [index, reduce, shown, signature]);
+  const up = move?.direction === "up";
+  const animated = useAnimatedStyle(() => ({ opacity: shown.get(), transform: [{ translateY: (1 - shown.get()) * (up ? 3 : -3) }] }));
+  if (!move || move.direction === "same") return null;
+  return (
+    <Animated.View style={[styles.move, animated]} testID={`standing-move-${id}`} accessibilityLabel={moveLabel(move)}>
+      <Text style={[styles.moveText, up ? styles.moveUp : styles.moveDown]} maxFontSizeMultiplier={1.3}>{up ? "▲" : "▼"}{move.by}</Text>
+    </Animated.View>
+  );
+}
+
+/**
+ * Eine Zeile, die beim neuen Stand ihren Platz wechselt, gleitet von dort, wo sie war (`shift` Zeilen höher oder tiefer),
+ * an den neuen Platz - die Höhe misst die Zeile selbst. Nur Verschieben, auf dem UI-Thread; reduziert: sofort am Platz.
+ */
+function Slide({ shift, stamp, children }: { shift: number; stamp: number; children: React.ReactNode }) {
+  const reduce = useReduceMotion();
+  const offset = useSharedValue(0);
+  const height = useRef(40);
+  useEffect(() => {
+    if (!shift || !stamp || reduce) return;
+    offset.set(shift * height.current);
+    offset.set(withTiming(0, { duration: motion.slow, easing: EASE_IN_OUT }));
+  }, [offset, reduce, shift, stamp]);
+  const animated = useAnimatedStyle(() => ({ transform: [{ translateY: offset.get() }] }));
+  return (
+    <Animated.View style={[shift ? styles.lifted : null, animated]} onLayout={(event) => { if (event.nativeEvent.layout.height > 0) height.current = event.nativeEvent.layout.height; }}>
+      {children}
+    </Animated.View>
   );
 }
 
@@ -86,6 +182,15 @@ const styles = StyleSheet.create({
   headRow: { minHeight: 30 },
   headText: { color: roles.quiet, fontSize: 11, fontWeight: "900" },
   rank: { color: roles.muted, fontSize: 13, fontVariant: ["tabular-nums"], fontWeight: "900", width: 24 },
+  rankBox: { alignItems: "center", flexDirection: "row", gap: 3, width: 24 },
+  rankWide: { width: 46 },
+  rankText: { color: roles.muted, fontSize: 13, fontVariant: ["tabular-nums"], fontWeight: "900", minWidth: 16 },
+  move: { flexDirection: "row" },
+  moveText: { fontSize: 11, fontVariant: ["tabular-nums"], fontWeight: "900" },
+  moveUp: { color: roles.brand },
+  moveDown: { color: roles.quiet },
+  changedStill: { backgroundColor: "rgba(41,182,232,0.18)" },
+  lifted: { zIndex: 1 },
   first: { color: roles.honor },
   name: { flex: 1 },
   nameBox: { alignItems: "center", flex: 1, flexDirection: "row", flexWrap: "wrap", gap: 6, minWidth: 0 },
