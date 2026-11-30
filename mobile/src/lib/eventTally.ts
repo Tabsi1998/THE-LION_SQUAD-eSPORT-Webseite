@@ -7,7 +7,19 @@ import { formatCents } from "./startFee";
 // Getränkebilder (#2634): `image_url` am Getränk und `drink_image_url` am Strich - kommen sie (noch) nicht, steht ein
 // Glas-Symbol da und nichts bricht.
 
-export type TallyDrink = { id: string; name: string; price_cents: number; image_url: string | null };
+// Bestand aus dem Lager (#2655): `sold_out` bei 0, `stock_left` nur ab 5 Stück abwärts - beide optional; ein Server ohne
+// Bestand schickt sie nicht, dann steht die Kachel wie bisher.
+export type TallyDrink = { id: string; name: string; price_cents: number; image_url: string | null; sold_out?: boolean; stock_left?: number | null };
+
+export type StockHint = { soldOut: boolean; left: number | null; label: string };
+
+/** Was die Kachel zum Bestand sagt (#2655, wie stockHint im Web): „Ausverkauft“, „Nur noch 3“ oder nichts. */
+export function stockHint(drink: Pick<TallyDrink, "sold_out" | "stock_left"> | null | undefined): StockHint {
+  if (drink?.sold_out === true) return { soldOut: true, left: 0, label: "Ausverkauft" };
+  const raw = drink?.stock_left;
+  const left = typeof raw === "number" && Number.isInteger(raw) && raw > 0 ? raw : null;
+  return { soldOut: false, left, label: left === null ? "" : `Nur noch ${left}` };
+}
 export type TallyMark = {
   id: string;
   drink_id: string | null;
@@ -135,7 +147,11 @@ function image(value: unknown): string | null {
 function drinkOf(raw: unknown): TallyDrink | null {
   const row = raw && typeof raw === "object" ? (raw as Record<string, unknown>) : null;
   if (!row || !text(row.id)) return null;
-  return { id: text(row.id), name: text(row.name) || "Getränk", price_cents: cents(row.price_cents), image_url: image(row.image_url) };
+  const drink: TallyDrink = { id: text(row.id), name: text(row.name) || "Getränk", price_cents: cents(row.price_cents), image_url: image(row.image_url) };
+  // Bestand (#2655): nur übernehmen, was wirklich da ist - eine alte Antwort bleibt ohne diese Felder.
+  if (row.sold_out === true) drink.sold_out = true;
+  if (typeof row.stock_left === "number" && Number.isInteger(row.stock_left) && row.stock_left >= 0) drink.stock_left = row.stock_left;
+  return drink;
 }
 
 function markOf(raw: unknown): TallyMark | null {

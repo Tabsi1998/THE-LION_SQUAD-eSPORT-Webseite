@@ -11,7 +11,7 @@ import { api, errorMessage } from "../../lib/api";
 import { INVOICE_QUESTION_URL } from "../../lib/contactLinks";
 import { formatDateTime } from "../../lib/format";
 import { openLink } from "../../lib/openLink";
-import { emptyText, filterInvoices, payHint, sourceFilters, STATE_FILTERS, type SourceFilter, type StateFilter } from "../../lib/invoices";
+import { emptyText, filterInvoices, payHint, sourceFilters, STATE_FILTERS, transferOf, type SourceFilter, type StateFilter } from "../../lib/invoices";
 import { formatMoney } from "../../lib/memberArea";
 import { openInvoice, type Invoice, type InvoiceList as InvoiceListData } from "../../lib/memberDocuments";
 import type { MoreStackParamList } from "../../navigation/types";
@@ -20,8 +20,10 @@ import { colors } from "../../theme";
 
 // Meine Rechnungen (#320): für jedes Konto, nicht nur Mitglieder - Event- und Turnierrechnungen
 // stehen hier auch für Nicht-Mitglieder. Filter nach Quelle und Stand; Tippen öffnet das PDF.
-// Bezahlt wird nicht in der App (Zahlungslinks bleiben im Browser, Überweisung laut Rechnung). Aus „Deine
-// Rechnung ist da“ (#841) kommt der Screen mit `invoice`: der Beleg öffnet sich gleich, einmal.
+// Bezahlt wird nicht in der App (Zahlungslinks bleiben im Browser). Bei einer offenen Rechnung stehen die Angaben für
+// die Überweisung zum Kopieren da, der Zahlungs-QR-Code klappt für ein zweites Gerät auf (#1244, wie im Web) - nur, wenn
+// der Server sie nennt (`payment_qr`, `transfer`). Aus „Deine Rechnung ist da“ (#841) kommt der Screen mit `invoice`:
+// der Beleg öffnet sich gleich, einmal.
 
 type Props = NativeStackScreenProps<MoreStackParamList, "MyInvoices">;
 
@@ -81,7 +83,8 @@ export function MyInvoicesScreen({ route }: Props) {
 
   const sources = sourceFilters(data);
   const rows = filterInvoices(data?.invoices, source, state);
-  const hint = payHint(data?.invoices || []);
+  const qr = data?.payment_qr === true;
+  const hint = payHint(data?.invoices || [], { transfer: qr });
 
   return (
     <Screen padded={false}>
@@ -108,7 +111,7 @@ export function MyInvoicesScreen({ route }: Props) {
             {openError ? <Muted style={styles.error}>{openError}</Muted> : null}
             <View style={styles.list}>
               {rows.length ? (
-                <InvoiceList invoices={rows} currency={data?.currency} busyKey={busyKey} onOpen={open} />
+                <InvoiceList invoices={rows} currency={data?.currency} busyKey={busyKey} onOpen={open} transferFor={(invoice) => transferOf(invoice, qr)} />
               ) : (
                 <EmptyState title={data?.invoices?.length ? "Nichts in dieser Auswahl" : "Keine Rechnungen"} detail={emptyText(data)} />
               )}

@@ -61,9 +61,15 @@ for (const [label, width, height] of [["handy", 390, 844], ["pc", 1440, 900]]) {
       expect(overflow).toBeLessThanOrEqual(2);
       expect(calls).toContain("/api/tournaments/t1/notices");
       if (reduced) {
-        const running = await page.evaluate(() => document.getAnimations().filter((item) => item.playState === "running"
-          && item instanceof window.CSSAnimation && item.effect?.target?.closest?.(".tls-notice")).length);
-        expect(running).toBe(0);
+        // Geprüft wird die Länge jeder Bewegung, nicht ein Augenblick: Mit „Bewegung reduzieren“ dauert sie höchstens
+        // 0,01 ms, startet sofort und läuft einmal. Die Momentaufnahme „läuft gerade“ erwischte unter Last eine eben
+        // gestartete 0,01-ms-Animation (#2390).
+        const moving = await page.evaluate(() => document.getAnimations()
+          .filter((item) => item instanceof window.CSSAnimation && item.effect?.target?.closest?.(".tls-notice"))
+          .map((item) => ({ name: item.animationName, ...item.effect.getComputedTiming() }))
+          .filter((timing) => timing.duration > 1 || timing.delay > 0 || timing.iterations !== 1)
+          .map((timing) => `${timing.name}: ${timing.duration} ms, ${timing.delay} ms Verzögerung, ${timing.iterations}-mal`));
+        expect(moving).toEqual([]);
       }
       if (SHOTS && !reduced) {
         await page.waitForFunction(() => [...document.querySelectorAll(".tls-notice")].flatMap((node) => node.getAnimations({ subtree: true }))

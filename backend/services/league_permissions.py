@@ -369,7 +369,10 @@ SIDE_CONFLICT_SUPERADMIN_DETAIL = ("Über dein eigenes Team entscheidet eine and
 
 
 def side_of(application: dict) -> dict:
-    """Ein Antrag als Seite wie eine Anmeldung: wer ihn eingereicht hat, Hauptteam und Co-Team."""
+    """Ein Antrag als Seite wie eine Anmeldung: wer ihn eingereicht hat, Hauptteam und Co-Team. Der Antrag einer Person (Solo-Liga,
+    #1629) ist die Person selbst - auch ein übernommener, den niemand eingereicht hat (``applied_by`` leer, P4)."""
+    if not application.get("squad_id") and application.get("user_id"):
+        return {"user_id": application["user_id"], "team_id": None, "squad_id": None}
     return {"user_id": application.get("applied_by"), "team_id": application.get("team_id"), "squad_id": application.get("squad_id")}
 
 

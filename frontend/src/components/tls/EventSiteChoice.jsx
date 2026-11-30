@@ -9,6 +9,18 @@ export function offersSiteChoice(event) {
   return activeSites(event?.locations).length >= 2;
 }
 
+/**
+ * Was als `skipped_locations` an den Server geht: nur Standorte, die gerade stattfinden. Gibt es keine Auswahl mehr (nach
+ * einer Absage nur noch ein Standort) oder bliebe keiner übrig, gilt die Anmeldung für alle - leere Liste. Sonst lehnte
+ * der Server eine Auswahl ab, die das Formular gar nicht mehr zeigt.
+ */
+export function skippedPayload(event, skipped) {
+  if (!offersSiteChoice(event)) return [];
+  const active = activeSites(event?.locations).map((site) => site.key).filter(Boolean);
+  const kept = (skipped || []).filter((key) => active.includes(key));
+  return kept.length >= active.length ? [] : kept;
+}
+
 export function EventSiteChoice({ event, skipped = [], onChange, testId = "event-site-choice", disabled = false }) {
   const sites = activeSites(event?.locations);
   if (sites.length < 2) return null;

@@ -5,6 +5,7 @@ import { forgetWebPush } from "@/lib/webPush";
 import { clearMomentMarks } from "@/lib/momentMarks";
 import { gemeinsamKonto } from "@/lib/gemeinsamLaden";
 import { forgetAllAccess } from "@/lib/eventAccess";
+import { safeNextPath } from "@/lib/returnPath";
 import { createContext, useContext, useEffect, useState, useCallback } from "react";
 import { api, formatApiError } from "@/lib/api";
 import { normalizeApiPath } from "@/lib/apiInvalidation";
@@ -18,6 +19,13 @@ export function AuthProvider({ children }) {
   const [error, setError] = useState(null);
   const [googleProcessing, setGoogleProcessing] = useState(false);
   const [mfaTicket, setMfaTicket] = useState("");
+  // Wohin nach einem gewollten Abmelden (#2390): Die Navigation dorthin ist in React Router ein Übergang und kommt
+  // nach dem leeren Konto an. Die geschützte Seite, die gerade offen war, schickt sonst zur Anmeldung statt dorthin
+  // (ProtectedRoute). Gilt bis zur nächsten Anmeldung.
+  const [signOutTo, setSignOutTo] = useState(null);
+  useEffect(() => {
+    if (user) setSignOutTo(null);
+  }, [user]);
 
   const fetchMe = useCallback(async () => {
     try {
@@ -157,8 +165,11 @@ export function AuthProvider({ children }) {
   };
 
   // Was das Konto auf diesem Gerät hinterlässt.
-  const clearDevice = () => {
+  const clearDevice = (to) => {
     setMfaTicket("");
+    // Im selben Durchgang wie das leere Konto - die offene geschützte Seite sieht beides zugleich.
+    // Nur Pfade auf dieser Website - nie eine fremde Adresse, auch wenn `to` einmal aus einer URL käme.
+    setSignOutTo(safeNextPath(to, "/"));
     setUser(null);
     gemeinsamKonto(null);
     // Die letzten Suchen (#1145) und die gespeicherte Mitgliedskarte (#1256) gehen mit dem Konto.
@@ -175,14 +186,15 @@ export function AuthProvider({ children }) {
   // Scheitert das Abmelden am Server, bleibt die Sitzung sichtbar (mit Meldung): das Sitzungs-Cookie gilt dort weiter,
   // ein leeres Gerät täuschte ein Abmelden nur vor. Anders nach „Konto löschen“ (`afterDelete`, #2059): da hat der
   // Server alle Sitzungen schon beendet - das Gerät wird immer geleert, ohne zweite Meldung neben „Dein Konto ist gelöscht.“.
-  const logout = async ({ afterDelete = false } = {}) => {
+  // `to`: wohin es danach geht - die offene geschützte Seite leitet dann dorthin statt zur Anmeldung (#2390).
+  const logout = async ({ afterDelete = false, to = "/" } = {}) => {
     try {
       await api.post("/auth/logout");
-      clearDevice();
+      clearDevice(to);
       return true;
     } catch (e) {
       if (afterDelete) {
-        clearDevice();
+        clearDevice(to);
         return true;
       }
       const msg = formatApiError(e.response?.data?.detail) || "Logout fehlgeschlagen.";
@@ -207,7 +219,7 @@ export function AuthProvider({ children }) {
   const userType = user?.user_type || (user ? "community_user" : "guest");
 
   return (
-    <AuthContext.Provider value={{ user, setUser, login, completeMfa, mfaTicket, setMfaTicket, register, logout, error, isAdmin, adminNeedsSecondFactor, isTournamentLead, isModerator, isSuperAdmin, isClubMember, areas, can, userType, refresh: fetchMe, googleAuthenticate, googleLink, googleProcessing }}>
+    <AuthContext.Provider value={{ user, setUser, login, completeMfa, mfaTicket, setMfaTicket, register, logout, signOutTo, error, isAdmin, adminNeedsSecondFactor, isTournamentLead, isModerator, isSuperAdmin, isClubMember, areas, can, userType, refresh: fetchMe, googleAuthenticate, googleLink, googleProcessing }}>
       {children}
     </AuthContext.Provider>
   );

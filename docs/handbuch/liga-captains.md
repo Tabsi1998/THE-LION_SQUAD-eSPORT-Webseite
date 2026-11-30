@@ -64,6 +64,12 @@ Plattform, Alter – und ob gegen dich eine Sperre läuft. Beim Check-in tippst 
 auf: Die Seite trägt dich selbst ein. Den Spielbetrieb (Check-in, Veto, Ergebnis melden) gibt es für Solo-Ligen noch nicht, die
 Liga-Leitung sagt Bescheid, sobald es losgeht.
 
+**Solo-Liga: die nächste Season.** Legt die Liga-Leitung die neue Season aus der alten an, bist du je nach Endstand in deiner neuen
+Liga dabei – Aufstieg und Abstieg wie bei Co-Teams. Du bekommst eine Nachricht. Unter **Teams** im Block **Als Spieler** (auch ohne
+Team) und auf der Ligaseite siehst du, woher du kommst und bis wann du dich **abmelden** kannst. Führt die Season Startrechte, sagst du
+dort mit **Startrecht annehmen** innerhalb der Frist zu; rückst du auf einen frei gewordenen Platz nach, kannst du **Nachrücken
+ablehnen** – dann bleibst du in deiner Liga.
+
 ## Die Woche
 
 - Eine **Spielwoche** beginnt am Wochentag des Season-Starts, je Woche ein Spiel (Vorgabe 7 Tage, etwa Dienstag bis

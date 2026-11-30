@@ -62,7 +62,7 @@ test("unter zwei Buchstaben: keine Anfrage, nur der Hinweis", async () => {
 test("ab zwei Buchstaben dieselbe Anfrage wie im Web, Treffer nach Art gruppiert; ein Treffer öffnet im aktuellen Tab", async () => {
   await render(<SearchScreen navigation={navigation} route={route} />);
   await type("rock");
-  await waitFor(() => expect(mockGet).toHaveBeenCalledWith("/search", { params: { q: "rock", limit: 5 } }));
+  await waitFor(() => expect(mockGet).toHaveBeenCalledWith("/search", { params: { q: "rock", limit: 5, pages: 1 } }));
   await waitFor(() => expect(screen.getByTestId("search-group-tournament")).toBeTruthy());
   expect(screen.getByTestId("search-group-team")).toBeTruthy();
   expect(screen.getByTestId("search-group-player")).toBeTruthy();
@@ -110,4 +110,56 @@ test("Kopfzeile je Tab: Titel, Lupe und Glocke mit Zahl - Gäste nur die Lupe", 
   await render(<TabHeader title="Verein" testID="verein-header" />);
   expect(screen.getByTestId("verein-header-search")).toBeTruthy();
   expect(screen.queryByTestId("verein-header-bell")).toBeNull();
+});
+
+// Seiten und Antworten (#1237): die App fragt mit `pages=1`; je Art eine eigene Überschrift. Ein Seiten-Treffer mit
+// Screen in der App öffnet ihn, sonst die Seite im Browser. Ohne Seiten-Treffer (älterer Server) läuft alles wie bisher.
+const PAGES = [
+  { kind: "page", title: "Kontakt", url: "/contact", subtitle: "Schreib dem Verein" },
+  { kind: "page", title: "Über uns", url: "/about", subtitle: "Verein und Vorstand" },
+  { kind: "faq", title: "Wo finde ich die Statuten?", url: "/faq#frage-vereinsdokumente", subtitle: "Unter Mein Bereich → Verein." },
+  { kind: "news", title: "Kontaktabend", url: "/news/kontaktabend" },
+];
+
+test("Seiten und Antworten: eigene Überschriften statt „Treffer“, App-Ziel als Screen, sonst Browser", async () => {
+  const { Linking } = jest.requireActual<typeof import("react-native")>("react-native");
+  const opened = jest.spyOn(Linking, "openURL").mockResolvedValue(true);
+  mockGet.mockResolvedValue({ data: { items: PAGES } });
+  await render(<SearchScreen navigation={navigation} route={route} />);
+  await type("kont");
+  await waitFor(() => expect(screen.getByTestId("search-group-page")).toBeTruthy());
+  expect(screen.getByText("Seiten")).toBeTruthy();
+  expect(screen.getByText("Antworten")).toBeTruthy();
+  expect(screen.queryByText("Treffer")).toBeNull();
+  await fireEvent.press(screen.getByTestId("search-result-/about"));
+  expect(navigate).toHaveBeenLastCalledWith("ClubAbout", undefined);
+  await fireEvent.press(screen.getByTestId("search-result-/faq#frage-vereinsdokumente"));
+  expect(navigate).toHaveBeenLastCalledWith("Faq", { frage: "vereinsdokumente" });
+  expect(opened).not.toHaveBeenCalled();
+  await fireEvent.press(screen.getByTestId("search-result-/contact"));
+  const { WEB_BASE_URL } = jest.requireActual("../../lib/siteUrls");
+  expect(opened).toHaveBeenCalledWith(`${WEB_BASE_URL}/contact`);
+  opened.mockRestore();
+});
+
+test("ohne Seiten-Treffer (Server ohne Seiten-Suche): Gruppen wie bisher, nichts geht ins Leere", async () => {
+  mockGet.mockResolvedValue({ data: { items: ITEMS } });
+  await render(<SearchScreen navigation={navigation} route={route} />);
+  await type("rock");
+  await waitFor(() => expect(screen.getByTestId("search-group-tournament")).toBeTruthy());
+  expect(screen.queryByTestId("search-group-page")).toBeNull();
+  expect(screen.queryByText("Seiten")).toBeNull();
+});
+
+test("ein Treffer mit fremder Adresse öffnet nichts", async () => {
+  const { Linking } = jest.requireActual<typeof import("react-native")>("react-native");
+  const opened = jest.spyOn(Linking, "openURL").mockResolvedValue(true);
+  mockGet.mockResolvedValue({ data: { items: [{ kind: "page", title: "Fremd", url: "//evil.example/contact" }] } });
+  await render(<SearchScreen navigation={navigation} route={route} />);
+  await type("fremd");
+  await waitFor(() => expect(screen.getByTestId("search-group-page")).toBeTruthy());
+  await fireEvent.press(screen.getByTestId("search-result-//evil.example/contact"));
+  expect(opened).not.toHaveBeenCalled();
+  expect(navigate).not.toHaveBeenCalled();
+  opened.mockRestore();
 });

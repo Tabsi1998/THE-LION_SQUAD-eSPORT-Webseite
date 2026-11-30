@@ -282,9 +282,11 @@ async def _applications(db, me, season, staffeln) -> list[dict]:
         # fällig ist die Frist der Zusage.
         open_right = accepted and bool(league_start_right_rules.assign_problem(row, season))
         until = league_start_right_rules.accept_until(row, season) if open_right else None
+        # Ein Antrag einer Person (Solo-Liga, #1629 P4, S9/S12): „Spieler“ statt „Co-Team“ und „Team“.
+        person = league_participants.is_person_application(row)
         out.append(_item(
-            "applications", row["id"], title=row.get("display_name") or "Co-Team",
-            text=("Das Startrecht wartet auf die Zusage des Teams. Zuteilen geht danach." if open_right else
+            "applications", row["id"], title=row.get("display_name") or ("Spieler" if person else "Co-Team"),
+            text=(f"Das Startrecht wartet auf die Zusage des {'Spielers' if person else 'Teams'}. Zuteilen geht danach." if open_right else
                   "Angenommen, aber noch keiner Staffel zugeteilt." if accepted else
                   "Die Anmeldung wartet auf die Entscheidung: annehmen, auf die Warteliste setzen oder ablehnen."),
             url=f"/admin/leagues/seasons/{season['id']}#{'startrechte' if open_right else 'anmeldungen'}",

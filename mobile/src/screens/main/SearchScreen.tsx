@@ -7,6 +7,8 @@ import { Screen } from "../../components/Screen";
 import { Body, Muted } from "../../components/Text";
 import { api } from "../../lib/api";
 import { formatDate } from "../../lib/format";
+import { openWebsite } from "../../lib/openLink";
+import { isLocalPath } from "../../lib/siteUrls";
 import { forgetSearch, loadRecentSearches, MIN_SEARCH_LENGTH, rememberSearch, clearRecentSearches } from "../../lib/recentSearches";
 import { openTarget, targetFromUrl } from "../../navigation/rootNavigation";
 import type { AppStackParamList, LooseNavigation } from "../../navigation/types";
@@ -14,7 +16,8 @@ import { colors, radius } from "../../theme";
 
 // Die Lupe (#1145): dieselbe Suche wie auf der Website (`/api/search`, gleiche Anfrage, gleiche Rechte - Gäste finden
 // Öffentliches, Mitglieder zusätzlich Internes). Ab dem zweiten Buchstaben, Treffer nach Art gruppiert; ein Treffer
-// öffnet im aktuellen Tab (#1144). Die letzten fünf Suchen merkt sich das Gerät, Abmelden löscht sie.
+// öffnet im aktuellen Tab (#1144). Die letzten fünf Suchen merkt sich das Gerät, Abmelden löscht sie. Seiten und
+// Antworten aus der FAQ (#1237) kommen mit `pages=1` dazu - eine Seite ohne Screen in der App öffnet im Browser.
 
 type Props = NativeStackScreenProps<AppStackParamList, "Search">;
 
@@ -26,7 +29,16 @@ const KIND_META: Record<string, { label: string; icon: keyof typeof Ionicons.gly
   news: { label: "News", icon: "newspaper-outline" },
   player: { label: "Spieler", icon: "person-outline" },
   team: { label: "Teams", icon: "people-outline" },
+  // Seiten und Antworten (#1237): feste Seiten der Website und Fragen aus der FAQ - je mit eigener Überschrift.
+  page: { label: "Seiten", icon: "document-text-outline" },
+  faq: { label: "Antworten", icon: "help-circle-outline" },
 };
+
+/**
+ * Die Anfrage (#1237): `pages=1` - die App kann Seiten-Treffer öffnen (als Screen oder im Browser), also schickt der
+ * Server sie mit. Ein Server ohne Seiten-Suche überhört den Wert, die Suche läuft wie bisher.
+ */
+export const SEARCH_PARAMS = (q: string) => ({ q, limit: 5, pages: 1 });
 
 /** Treffer nach Art, in der Reihenfolge, in der der Server sie schickt - wie auf der Website. */
 export function groupSearchItems(items: SearchItem[]): Array<[string, SearchItem[]]> {
@@ -68,7 +80,7 @@ export function SearchScreen({ navigation }: Props) {
     setLoading(true);
     const timer = setTimeout(async () => {
       try {
-        const { data } = await api.get<{ items?: SearchItem[] }>("/search", { params: { q: trimmed, limit: 5 } });
+        const { data } = await api.get<{ items?: SearchItem[] }>("/search", { params: SEARCH_PARAMS(trimmed) });
         if (cancelled) return;
         setItems(Array.isArray(data?.items) ? data.items : []);
         setError("");
@@ -91,7 +103,11 @@ export function SearchScreen({ navigation }: Props) {
   const open = useCallback((item: SearchItem) => {
     void rememberSearch(trimmed).then(setRecent);
     const target = targetFromUrl(item.url);
-    if (!target) return;
+    // Ohne Screen in der App (etwa /contact): die Seite im Browser - statt dass der Tipp ins Leere geht.
+    if (!target) {
+      if (isLocalPath(item.url)) openWebsite(item.url);
+      return;
+    }
     if (target.kind === "detail") (navigation as unknown as LooseNavigation).navigate(target.screen, target.params);
     else openTarget(target);
   }, [navigation, trimmed]);

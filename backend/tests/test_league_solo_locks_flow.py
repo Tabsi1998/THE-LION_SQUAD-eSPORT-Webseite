@@ -229,12 +229,14 @@ def squad_self_detail() -> str:
 
 
 @pytest.mark.asyncio
-async def test_start_rights_follow_in_a_solo_season(flow):
+async def test_start_rights_can_be_set_in_a_solo_season(flow):
+    # Seit P4 (S9) gibt es Startrechte auch für Spieler - dieselbe Einstellung wie bei Co-Teams.
     world = await solo_world(flow)
 
     saved = await flow.put(f"{ADMIN}/seasons/{world['season']['id']}/start-rights", json={"active": True})
 
-    assert saved.status_code == 409 and saved.json()["detail"] == league_participants.SUCCESSOR_FOLLOWS
+    assert saved.status_code == 200, saved.text
+    assert saved.json()["active"] is True and saved.json()["settings"]["mode"] == "accept"
 
 
 @pytest.mark.asyncio

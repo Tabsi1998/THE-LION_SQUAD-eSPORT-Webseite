@@ -1,6 +1,7 @@
 import { Platform } from "react-native";
 import { API_BASE_URL } from "../config";
 import { registerCacheClearer } from "./cache";
+import type { InvoiceTransfer } from "./epcQr";
 import { formatDate } from "./format";
 import { sha256Hex } from "./sha256";
 import { authorizedUrl } from "./siteUrls";
@@ -428,6 +429,8 @@ export type Invoice = {
   source_label?: string;
   booking?: { name: string; date: string; seats: number; companions: number; team: string; players: number } | null;
   registration_id?: string;
+  // Zahlungsangaben (#1244): nur bei offenen Rechnungen, wenn der Verein den Zahlungs-QR-Code eingeschaltet hat.
+  transfer?: InvoiceTransfer | null;
 };
 
 export type InvoiceList = {
@@ -441,6 +444,8 @@ export type InvoiceList = {
   currency?: string;
   member?: boolean;
   sources?: Record<string, number>;
+  // Zahlungs-QR-Code eingeschaltet und Vereinskonto lesbar (#1244) - sonst kommen keine `transfer`-Angaben.
+  payment_qr?: boolean;
 };
 
 export function invoiceFileName(invoice: Invoice): string {

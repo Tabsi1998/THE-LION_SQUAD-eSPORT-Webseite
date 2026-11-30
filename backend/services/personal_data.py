@@ -287,7 +287,9 @@ CLUB_CONTENT = frozenset({
     "game_maps", "map_pools", "game_map_keys",
     # Ausrüstung je Spiel und Sperrlisten der Season (#2218) - nur die Kennung, wer angelegt bzw. gespeichert hat.
     "game_equipment", "game_equipment_categories", "loadout_bans", "loadout_allowed",
-    # Liga (docs/LIGA.md, #1622): Liga, Season und Liga N - Vereinsinhalt wie Turniere, nur die Kennung, wer angelegt hat.
+    # Liga (docs/LIGA.md, #1622): Liga, Season und Liga N - Vereinsinhalt wie Turniere, nur die Kennung, wer angelegt hat. Die Merker zu
+    # „Aufstieg bestätigt“ (``start_right_notices``, F.2a) tragen in der Solo-Liga (#1629, P4) die Kennung der Person als Schlüssel
+    # (``user:<id>``, wie ``player_ids`` am Endstand), aber keinen Namen.
     "leagues", "league_seasons", "league_divisions", "league_rules",
     # Saisonabschluss (F.1, #1645): der eingefrorene Endstand je Staffel - Teamnamen, Plätze, Punkte; nur die Kennung, wer
     # abgeschlossen bzw. wieder geöffnet hat. Seit F.2 (#1627) dazu je Anmeldung die eingesetzten Spieler (``sides``,

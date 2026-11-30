@@ -4,7 +4,7 @@ import { toast } from "sonner";
 import { api, formatRequestError } from "@/lib/api";
 import { AuthFormAlert } from "@/components/tls/AuthFormFields";
 import { EventCompanionsField } from "@/components/tls/EventCompanionsField";
-import { EventSiteChoice } from "@/components/tls/EventSiteChoice";
+import { EventSiteChoice, skippedPayload } from "@/components/tls/EventSiteChoice";
 import { useSubmissionGuard } from "@/hooks/useSubmissionGuard";
 import { companionRows, companionRowsError, companionsChanged, companionsPayload } from "@/lib/eventCompanions";
 import { formatCents, previewQuote } from "@/lib/pricing";
@@ -47,7 +47,9 @@ export function EventRegistrationEdit({ event, own, onSaved }) {
     setError("");
     const changes = {};
     if ((note.trim() || null) !== (own.note || null)) changes.note = note.trim();
-    if ([...skipped].sort().join("|") !== [...(own.skipped_locations || [])].sort().join("|")) changes.skipped_locations = skipped;
+    // Nur Standorte, die stattfinden (#2636): nach einer Absage gilt eine alte Auswahl nicht mehr.
+    const sites = skippedPayload(event, skipped);
+    if ([...sites].sort().join("|") !== [...(own.skipped_locations || [])].sort().join("|")) changes.skipped_locations = sites;
     const legacyCount = !Array.isArray(own.companions) && rows.every((row) => !String(row.name || "").trim());
     if (maxCompanions && touched && legacyCount) {
       // Altbestand ohne Namen: nur die Zahl, wie bisher.

@@ -310,3 +310,24 @@ test("Solo-Liga ohne Fenster: eigener Satz statt „Eure Co-Teams sind automatis
   expect(screen.getByTestId("league-application-window")).not.toHaveTextContent("Co-Teams");
   expect(screen.queryByTestId("league-application-hint")).toBeNull();
 });
+
+// ---------------------------------------------------------------- Solo-Liga: aus der Vorgänger-Season übernommen (#1629, P4, S9)
+
+test("Solo-Liga: übernommener Spieler sieht Herkunft, Startrecht per Du und meldet sich ab", async () => {
+  const carried = { ...PLAYER, state: "accepted", application: { id: "a9", status: "accepted", staffel: null, can_withdraw: true,
+    carry_over: { from_season_name: "Season 1", from_label: "Liga 2", movement: "up", division_label: "Liga 1", withdraw_until: null,
+      start_right: { state: "offered", accept_until: "2026-12-15T17:00:00+00:00", can_accept: true, can_decline: false,
+        fills: { from_label: "Liga 2", own_open: true, rest_days: 3 } } } } };
+  apiMock.get.mockResolvedValue({ data: soloView(carried, { application: { participant_kind: "solo" } }) });
+  apiMock.post.mockResolvedValue({ data: {} });
+  renderPanel({ participant_kind: "solo" });
+  expect(await screen.findByTestId("league-application-player-carry")).toHaveTextContent("Übernommen aus Season 1: Liga 1 (Aufstieg aus Liga 2).");
+  expect(screen.getByTestId("league-start-right-line-a9")).toHaveTextContent("Deine Frist für Liga 2 ruht so lange.");
+  expect(screen.getByTestId("league-start-right-line-a9")).not.toHaveTextContent("Eure");
+  fireEvent.click(screen.getByTestId("league-application-player-withdraw"));
+  await waitFor(() => expect(confirmMock).toHaveBeenCalled());
+  expect(screen.getByTestId("league-application-player-withdraw")).toHaveTextContent("Abmelden");
+  expect(confirmMock.mock.calls.at(-1)[0]).toMatchObject({ title: "Von der Season abmelden?" });
+  expect(confirmMock.mock.calls.at(-1)[0].description).toMatch(/^Du spielst dann nicht in dieser Season/);
+  await waitFor(() => expect(apiMock.post).toHaveBeenCalledWith("/leagues/probe-liga/season-1/applications/a9/withdraw", {}));
+});
