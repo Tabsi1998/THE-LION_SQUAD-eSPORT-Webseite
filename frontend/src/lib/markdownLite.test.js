@@ -69,3 +69,29 @@ test("protokoll-relative Links auf fremde Seiten werden kein Link", () => {
   expect(renderMarkdownLite("[Turniere](/tournaments)")).toContain('href="/tournaments"');
   expect(renderMarkdownLite("[Regeln](#regeln)")).toContain('href="#regeln"');
 });
+
+// Lesetext (#1308): Ein Link allein im Absatz steht als „Zur Turnierseite →“ (p.prose-cms-more) - ein Link im Satz, eine
+// Erwähnung, ein Bild und ein unsicherer Link bleiben gewöhnliche Absätze.
+test("ein Link allein im Absatz bekommt die Klasse für „… →“", () => {
+  expect(renderMarkdownLite("[Zur Turnierseite](/tournaments/herbst-cup)"))
+    .toBe('<p class="prose-cms-more"><a href="/tournaments/herbst-cup" target="_blank" rel="noopener noreferrer">Zur Turnierseite</a></p>');
+  expect(renderMarkdownLite("  [Anmelden](https://lionsquad.example/register)  ")).toContain('<p class="prose-cms-more">');
+  expect(renderMarkdownLite("Mehr auf der [Turnierseite](/tournaments/herbst-cup).")).toMatch(/^<p><a|^<p>Mehr/);
+  expect(renderMarkdownLite("Mehr auf der [Turnierseite](/tournaments/herbst-cup).")).not.toContain("prose-cms-more");
+  expect(renderMarkdownLite("[@Lena](/u/Lena)")).not.toContain("prose-cms-more");
+  expect(renderMarkdownLite("![Foto](/api/static/foto.png)")).not.toContain("prose-cms-more");
+  expect(renderMarkdownLite("[Böse](javascript:alert(1))")).not.toContain("prose-cms-more");
+  expect(renderMarkdownLite("[Eins](/a) [Zwei](/b)")).not.toContain("prose-cms-more");
+});
+
+// Review #1308: Ein Bild allein im Absatz steht als Block (p.prose-cms-image) - ein Bild mitten im Satz bleibt in der
+// Zeile. CSS kann Text neben einem Bild nicht erkennen (:only-child zählt nur Elemente), darum entscheidet markdownLite.
+test("ein Bild allein im Absatz bekommt die Klasse für den Block, ein Bild im Satz nicht", () => {
+  expect(renderMarkdownLite("![Pokal](/api/static/pokal.png)"))
+    .toBe('<p class="prose-cms-image"><img src="/api/static/pokal.png" alt="Pokal" loading="lazy"/></p>');
+  expect(renderMarkdownLite("  ![Pokal](/api/static/pokal.png)  ")).toContain('<p class="prose-cms-image">');
+  expect(renderMarkdownLite("Unser Zeichen ![Löwe](/api/static/loewe.svg) im Satz")).not.toContain("prose-cms-image");
+  expect(renderMarkdownLite("![Eins](/a.png) ![Zwei](/b.png)")).not.toContain("prose-cms-image");
+  expect(renderMarkdownLite("![Böse](javascript:alert(1))")).not.toContain("prose-cms-image");
+  expect(renderMarkdownLite("[Zur Seite](/a)")).not.toContain("prose-cms-image");
+});

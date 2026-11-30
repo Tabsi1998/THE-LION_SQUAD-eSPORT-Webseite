@@ -7,6 +7,7 @@ import { useModalBehavior } from "@/hooks/useModalBehavior";
 import { formatWhen } from "@/lib/datetime";
 import { gameLabel } from "@/lib/gameLabels";
 import { renderMarkdownLite } from "@/lib/markdownLite";
+import { stripHeadingEmoji } from "@/lib/headingEmoji";
 import { formatCents, previewQuote, startFeeSummary } from "@/lib/pricing";
 import { checkInWindow, placeLine, rulesSummary, waitlistLead } from "@/lib/registrationSheet";
 
@@ -131,7 +132,7 @@ export function RegistrationSheet({ tournament, user, myTeams = [], loading, err
                     <ChevronDown className={`h-3.5 w-3.5 transition-transform duration-200 ${rulesOpen ? "rotate-180" : ""}`} aria-hidden="true" />
                   </button>
                   {rulesOpen ? (
-                    <div className="prose-cms mt-2 max-h-64 overflow-y-auto rounded-sm border border-white/10 bg-[#121212] p-4 tls-type-small" data-testid="register-sheet-rules-full" dangerouslySetInnerHTML={{ __html: renderMarkdownLite(tournament.rules) }} />
+                    <div className="prose-cms mt-2 max-h-64 overflow-y-auto rounded-sm border border-white/10 bg-[#121212] p-4 tls-type-small" data-testid="register-sheet-rules-full" dangerouslySetInnerHTML={{ __html: renderMarkdownLite(stripHeadingEmoji(tournament.rules)) }} />
                   ) : null}
                 </>
               ) : null}

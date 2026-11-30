@@ -450,7 +450,7 @@ export default function AdminLeagueRulesPage() {
                   <VariablePalette variables={view.variables} onInsert={(token) => insert(token, { block: false })} />
                   <RulesHelp blocks={view.blocks} variables={view.variables} />
                   <div onFocusCapture={() => setTarget("body")}>
-                    <MarkdownEditor ref={bodyRef} value={form.body_md} onChange={(value) => change({ body_md: value })} testId="rules-body" rows={18} mentionsEnabled={false} previewOptions={RULES_MARKDOWN} {...media}
+                    <MarkdownEditor ref={bodyRef} value={form.body_md} onChange={(value) => change({ body_md: value })} testId="rules-body" rows={18} mentionsEnabled={false} previewOptions={RULES_MARKDOWN} stripsHeadingEmoji={false} {...media}
                       placeholder="# § 1 Geltung" helperText="Markdown. Rohes HTML wird nicht übernommen. Variablen wie {{best_of}} und Bausteine wie [[baustein:modes]] füllt der Server." />
                   </div>
                 </FormSection>
@@ -469,7 +469,7 @@ export default function AdminLeagueRulesPage() {
                       </div>
                       <div className="space-y-3">
                         <TextField label="Titel der Anlage" value={annex.title} onChange={(value) => changeAnnex(index, { title: value })} maxLength={160} testId={`rules-annex-title-${index}`} />
-                        <MarkdownEditor ref={(node) => { annexRefs.current[index] = node; }} value={annex.body_md} onChange={(value) => changeAnnex(index, { body_md: value })} testId={`rules-annex-body-${index}`} rows={8} mentionsEnabled={false} previewOptions={RULES_MARKDOWN} {...media}
+                        <MarkdownEditor ref={(node) => { annexRefs.current[index] = node; }} value={annex.body_md} onChange={(value) => changeAnnex(index, { body_md: value })} testId={`rules-annex-body-${index}`} rows={8} mentionsEnabled={false} previewOptions={RULES_MARKDOWN} stripsHeadingEmoji={false} {...media}
                           helperText="Markdown wie im Haupttext, auch mit Bausteinen und Variablen." />
                       </div>
                     </div>

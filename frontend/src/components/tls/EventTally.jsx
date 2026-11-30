@@ -4,6 +4,7 @@ import { Beer, Undo2 } from "lucide-react";
 import { toast } from "sonner";
 import { api } from "@/lib/api";
 import { useConfirm } from "@/components/tls/ConfirmDialog";
+import { DrinkImage } from "@/components/tls/DrinkImage";
 import { StatusChip } from "@/components/tls/StatusChip";
 import { formatWhen } from "@/lib/datetime";
 import { euro, forgetTaps, listChip, payChip, sumLine, tallyError, tapFor } from "@/lib/eventTally";
@@ -12,14 +13,19 @@ import "@/components/tls/tally.css";
 // Getränke-Strichliste am Event (#2616) auf der Event-Seite: die Getränke mit Preis für alle; wer angemeldet ist, setzt
 // hier seine Striche selbst, sieht seine Summe und nimmt eigene Striche zurück, bis die Liste abgeschlossen ist. Bezahlt
 // wird vor Ort - die Verwaltung hakt ab. Fremde Summen stehen nirgends. Jeder Tipp trägt eine Kennung: ein Doppeltipp
-// zählt einmal.
+// zählt einmal. Jedes Getränk zeigt sein Bild (#2634), ohne Bild ein ruhiges Glas-Symbol.
+
+/** Bild eines Getränks am Handy (#2634): Auswahl 48 px, eigene Striche 32 px. */
+const DRINK_IMAGE = 48;
+const MARK_IMAGE = 32;
 
 function DrinkButton({ drink, onTap, busy, flash, disabled }) {
   return (
     <button type="button" onClick={() => onTap(drink)} disabled={disabled}
-      className={`tally-press${flash ? " tally-flash" : ""} tally-tile min-h-14 w-full rounded-sm px-4 py-3 flex items-center justify-between gap-3 text-left disabled:opacity-40`}
+      className={`tally-press${flash ? " tally-flash" : ""} tally-tile min-h-14 w-full rounded-sm px-3 py-2 flex items-center gap-3 text-left disabled:opacity-40`}
       data-testid={`event-tally-drink-${drink.id}`} aria-busy={busy || undefined}>
-      <span className="tls-type-card break-words min-w-0">{drink.name}</span>
+      <DrinkImage src={drink.image_url} size={DRINK_IMAGE} testId={`event-tally-drink-image-${drink.id}`} />
+      <span className="tls-type-card break-words min-w-0 grow">{drink.name}</span>
       <span className="tls-type-small text-white/70 tabular-nums shrink-0">{euro(drink.price_cents)}</span>
     </button>
   );
@@ -124,8 +130,9 @@ export function EventTally({ event, accessToken = "", now }) {
               {tally.can_mark ? (
                 <DrinkButton drink={drink} onTap={tap} busy={busy === drink.id} flash={flash === drink.id} disabled={Boolean(busy)} />
               ) : (
-                <div className="min-h-14 border border-white/10 rounded-sm px-4 py-3 flex items-center justify-between gap-3" data-testid={`event-tally-drink-${drink.id}`}>
-                  <span className="tls-type-label text-white/85 break-words min-w-0">{drink.name}</span>
+                <div className="min-h-14 border border-white/10 rounded-sm px-3 py-2 flex items-center gap-3" data-testid={`event-tally-drink-${drink.id}`}>
+                  <DrinkImage src={drink.image_url} size={DRINK_IMAGE} testId={`event-tally-drink-image-${drink.id}`} />
+                  <span className="tls-type-label text-white/85 break-words min-w-0 grow">{drink.name}</span>
                   <span className="tls-type-small text-white/60 tabular-nums shrink-0">{euro(drink.price_cents)}</span>
                 </div>
               )}
@@ -157,8 +164,9 @@ export function EventTally({ event, accessToken = "", now }) {
           <h3 className="tls-type-label text-white/45 mb-2">Deine Striche</h3>
           <ul className="divide-y divide-white/10 border border-white/10 rounded-sm" data-testid="event-tally-marks">
             {own.marks.map((mark) => (
-              <li key={mark.id} className="flex items-center justify-between gap-3 px-3 py-2 min-w-0">
-                <div className="min-w-0">
+              <li key={mark.id} className="flex items-center gap-3 px-3 py-2 min-w-0">
+                <DrinkImage src={mark.drink_image_url} size={MARK_IMAGE} />
+                <div className="min-w-0 grow">
                   <div className="tls-type-small text-white/85 break-words">{mark.drink_name} · <span className="tabular-nums">{euro(mark.price_cents)}</span></div>
                   <div className="tls-type-small text-quiet">{formatWhen(mark.created_at, { now: now || new Date() })}{mark.via_label ? ` · ${mark.via_label}` : ""}</div>
                 </div>

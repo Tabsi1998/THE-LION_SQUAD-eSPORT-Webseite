@@ -145,6 +145,49 @@ rechnet jede Art und Spielart auf Grund und Fläche 1 bis 3 und auf einem weiße
 Playwright: `e2e/zustands-schilder.spec.js` (alle zehn Arten auf Startseite, Dashboard, den Stationen der Turnierleitung
 und der öffentlichen Turnierseite).
 
+## Lesetext (#1308)
+
+Alles, was man liest, steht im selben Stil: `.prose-cms` in `frontend/src/index.css`. Im Einsatz in News-Artikeln
+(`RichContent`), Event-Beschreibung und -Programm, Turnier- und Fast-Lap-Beschreibungen, Profil-Texten, Datenschutz,
+Impressum und Nutzungsbedingungen (`LegalPages.jsx`). „Über uns“ setzt seine Absätze in `tls-type-body`, den Kopftext
+als Vorspann (`tls-lead`).
+
+- **Text** in der Stufe „Text“ (17 / 16 px), Zeilenabstand 1,65, Farbe Weiß 80 %. Links bündig.
+- **Lesebreite:** Zeilen mit im Mittel höchstens 70 Zeichen. Absätze, Listen und Zitate sind höchstens **46ch** breit,
+  nicht 70ch – `ch` ist die Breite der Null, und die ist in Outfit 0,66 em; 70ch ergäben gut 95 Zeichen je Zeile.
+  Zwischentitel und Vorspann haben dieselbe Breite in ihrer Größe (h2 33ch, h3 und Vorspann 41ch). Begriff/Wert-Zeilen
+  (`dl`, Impressum und Datenschutz) dürfen 64ch breit sein, damit Adresse und Mail Platz haben. Bilder (allein im
+  Absatz), Tabellen und Code nehmen die ganze Spalte. Editor (`.tiptap-editor`) und Regelwerk (`.tls-rules-doc`, eigene
+  Breite) nehmen keine Lesebreite.
+- **Vorspann:** `tls-lead` für einen Auszug über dem Text (News-Auszug, Einleitung der Rechtstexte), sonst der erste
+  Absatz mit `prose-cms--lead` (Event-Beschreibung) bzw. `tls-lesetext--lead` um `RichContent` (News ohne Auszug).
+  Größe der Stufe „Kartentitel“ (19 / 17 px) ohne Fett, Weiß 90 %.
+- **Zwischentitel:** h1/h2 als „Abschnitt“, h3–h6 als „Kartentitel“, Outfit, normal geschrieben. Ein Emoji am Anfang
+  fällt beim Anzeigen weg (`lib/headingEmoji.js`: `stripHeadingEmoji`, in `RichContent`, Event-, Turnier- und
+  Fast-Lap-Seite, Saison-Regeln, Anmelde-Blatt und der Editor-Vorschau; nicht im Editor selbst, dort bearbeitet man den
+  Inhalt). ©, ® und ™ bleiben stehen, außer mit Emoji-Darstellung (U+FE0F); Tag-Flaggen (England, Schottland, Wales)
+  fallen samt ihren unsichtbaren Tag-Zeichen weg. Gespeichert bleibt der Text, wie er geschrieben ist; der Editor zeigt einen
+  Hinweis (`hasHeadingEmoji`). Ein Titel nur aus Emojis bleibt stehen. Das Regelwerk (Server-HTML) schaltet Vorschau und
+  Hinweis ab (`stripsHeadingEmoji={false}`).
+- **Listen** mit kurzem cyanem Strich (`list-style-type`, damit Vorlesehilfen die Liste weiter ansagen), Nummern in Cyan
+  mit gleich breiten Ziffern.
+- **Zitate** mit goldenem Strich links (`--tls-honor`), kursiv; aufeinanderfolgende `>`-Zeilen rücken zu einem Zitat
+  zusammen.
+- **Links** im Fließtext Cyan mit leisem Unterstrich (Cyan 40 %, beim Zeigen voll) – nach WCAG 1.4.1 nicht nur an der
+  Farbe erkennbar (axe `link-in-text-block`). Ein Link allein im Absatz wird „Zur Turnierseite →“: `markdownLite`
+  setzt `p.prose-cms-more`, der Pfeil fährt 3 px wie bei `tls-card__arrow` und wird nicht vorgelesen. Auf eine fremde
+  Seite (`http…`) steht „↗“ statt „→“. Erwähnungen
+  (`/u/…`) bleiben Erwähnungen (#1149).
+- **Bilder** nie breiter als die Spalte und nie größer als im Original – ein Foto reicht am Handy über die ganze
+  Spalte, ein kleines Symbol bleibt klein. Im Satz bleibt ein Bild in der Zeile, allein im Absatz steht es als Block
+  (`markdownLite`: `p.prose-cms-image`, weil CSS Text neben einem Bild nicht sieht); **Tabellen** wischen in ihrem Rahmen (`tls-swipe`-Leiste),
+  die Seite scrollt nie seitlich; lange Wörter und Adressen brechen um.
+
+Playwright: `e2e/lesetext.spec.js` (News-Artikel, Event-Beschreibung, Datenschutz und Impressum bei 390, 768, 1440 und
+2560 px: Zeichen je Zeile gezählt, Schriftgröße, Vorspann, Zwischentitel ohne Emoji, Listen, Zitate, Links, kein
+seitliches Scrollen, axe Kontrast und Links im Text). Vitest: `lib/headingEmoji.test.js`, `RichContent.test.jsx`,
+`markdownLite.test.js`. Die App (`RichText.tsx`) folgt in einem eigenen Paket.
+
 ## Datum (#1307)
 
 Ein Datum steht überall in einer Form: **„Sa 23. Mai · 18:00“** – Wochentag kurz, Monat ausgeschrieben („Jänner“), das

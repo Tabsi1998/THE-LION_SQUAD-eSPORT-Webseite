@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { useParams, useSearchParams } from "react-router-dom";
 import { ArrowLeft, Beer, Search, Undo2 } from "lucide-react";
 import { api } from "@/lib/api";
+import { DrinkImage } from "@/components/tls/DrinkImage";
 import { StatusChip } from "@/components/tls/StatusChip";
 import { formatClock } from "@/lib/datetime";
 import {
@@ -14,6 +15,10 @@ import "@/components/tls/tally.css";
 // Zeitfenster (zwei Stunden vor Beginn bis zwölf Stunden nach dem Ende): Namen und Getränke lesen, Striche setzen,
 // eigene Striche zwei Minuten lang zurücknehmen. Summen anderer stehen nie da - nur gleich nach dem Setzen kurz die
 // Summe der Person, für die getippt wurde. Die Namen tragen eine Kennung je Anmeldung, nie das Konto.
+// Getränke zeigen ihr Bild (#2634) als große Kachel - das Bild liegt auf der Website, nie in Dolibarr.
+
+/** So groß steht das Bild eines Getränks in der Kachel (Pixel) - am Tablet aus einem Meter gut zu erkennen. */
+const TERMINAL_DRINK_IMAGE = 120;
 
 function CheckMark() {
   return (
@@ -64,6 +69,8 @@ export default function EventTallyTerminalPage() {
   const pending = useRef({});
   const backTimer = useRef(null);
   const auth = { params: { key } };
+  // Das Bild gehört zum Getränk, nicht zum Strich (#2634): für Bestätigung und „Letzten Strich“ aus der Getränkeliste.
+  const drinkOf = (mark) => (view?.drinks || []).find((drink) => drink.id === mark?.drink_id) || null;
 
   const load = useCallback(async () => {
     try {
@@ -190,6 +197,7 @@ export default function EventTallyTerminalPage() {
         <div className="tally-confirm mx-auto max-w-2xl flex flex-col items-center text-center gap-6 pt-6" data-testid="tally-terminal-confirm" role="status">
           {undone ? <Undo2 className="w-16 h-16 text-white/70" aria-hidden="true" /> : <CheckMark />}
           <div className="tally-stagger flex flex-col items-center gap-2">
+            <DrinkImage src={drinkOf(mark)?.image_url} size={88} testId="tally-terminal-confirm-image" />
             <p className="tls-type-title break-words" data-testid="tally-terminal-confirm-text">
               {undone ? `${mark.drink_name} zurückgenommen` : `${mark.drink_name} für ${name}`}
             </p>
@@ -225,11 +233,15 @@ export default function EventTallyTerminalPage() {
           <ul className="grid gap-4 grid-cols-2 md:grid-cols-3 xl:grid-cols-4" aria-label="Getränke">
             {view.drinks.map((drink) => (
               <li key={drink.id}>
+                {/* Große Kachel mit dem Bild des Getränks (#2634) - ohne Bild das Glas-Symbol in derselben Mulde. */}
                 <button type="button" onClick={() => pickDrink(drink)} disabled={busy}
-                  className="tally-press tally-tile w-full min-h-32 rounded-sm p-5 flex flex-col items-start justify-between gap-3 text-left disabled:opacity-40"
+                  className="tally-press tally-tile w-full h-full min-h-32 rounded-sm p-4 flex flex-col items-center justify-between gap-3 text-center disabled:opacity-40"
                   data-testid={`tally-terminal-drink-${drink.id}`}>
-                  <span className="tls-type-card text-white break-words">{drink.name}</span>
-                  <span className="tls-type-card tls-type-num text-white/70">{euro(drink.price_cents)}</span>
+                  <DrinkImage src={drink.image_url} size={TERMINAL_DRINK_IMAGE} priority testId={`tally-terminal-drink-image-${drink.id}`} />
+                  <span className="flex flex-col items-center gap-1 min-w-0 w-full">
+                    <span className="tls-type-card text-white break-words">{drink.name}</span>
+                    <span className="tls-type-card tls-type-num text-white/70">{euro(drink.price_cents)}</span>
+                  </span>
                 </button>
               </li>
             ))}
@@ -237,8 +249,10 @@ export default function EventTallyTerminalPage() {
         ) : <p className="tls-type-card text-white/60">Noch keine Getränke auf der Liste.</p>}
         {lastMark ? (
           <button type="button" onClick={() => undo(lastMark)} disabled={busy}
-            className="tally-press mt-8 tls-btn tls-btn--quiet min-h-14 px-5 inline-flex items-center gap-2 rounded-sm tls-type-label disabled:opacity-40" data-testid="tally-terminal-undo-last">
-            <Undo2 className="w-5 h-5" aria-hidden="true" /> Letzten Strich zurücknehmen: {lastMark.drink_name} · {formatClock(lastMark.created_at)}
+            className="tally-press mt-8 tls-btn tls-btn--quiet min-h-14 px-5 inline-flex items-center gap-3 rounded-sm tls-type-label disabled:opacity-40" data-testid="tally-terminal-undo-last">
+            <Undo2 className="w-5 h-5" aria-hidden="true" />
+            <DrinkImage src={drinkOf(lastMark)?.image_url} size={32} />
+            Letzten Strich zurücknehmen: {lastMark.drink_name} · {formatClock(lastMark.created_at)}
           </button>
         ) : null}
         {message ? <p className="mt-6 tls-type-card text-warn" role="status" data-testid="tally-terminal-message">{message}</p> : null}
