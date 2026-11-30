@@ -662,8 +662,8 @@ Frist wieder – dann lassen sich nur noch Frage und Beschriftungen berichtigen.
 **Auf der Event-Seite** steht nach „Dein Event“ der Abschnitt **Abstimmungen**: je Abstimmung Frage, Frist, Regel und das Schild
 **Offen**, **Abgestimmt** oder **Beendet**. Angemeldete wählen und tippen **Abstimmen** bzw. **Stimme ändern**; alle anderen lesen, warum
 sie nicht abstimmen können (nicht angemeldet, Warteliste, abgemeldet). Das Ergebnis steht als Balken da – oder der Satz, wann es kommt.
-Die App zeigt die Abstimmungen und lässt abstimmen (seit #2638). Die Pläne je Standort und den Ablauf zeigt sie noch nicht eigens –
-sie liest Ort und Zeit, die schon nachgerückt sind; das folgt mit dem Silvester-App-Paket.
+Die App zeigt die Abstimmungen und lässt abstimmen (seit #2638). Ab LionsAPP 1.7.16 zeigt sie auch den Ablauf mit den Plänen je
+Standort, die Abstimmung beim Standort und „Wo bist du dabei?“ bei Anmeldung und „Anmeldung ändern“ – wie im Web.
 
 ### 3.14 Getränke-Strichliste
 
@@ -957,6 +957,6 @@ eine spätere Rechnung kann daran anknüpfen.
 Ja: **Admin → Finanzen → Strichlisten** zeigt alle Events mit Strichliste; dort hakt er **bezahlt** ab und lädt die CSV.
 
 **Was ist noch nicht da?**
-Freunde auf Turnier- und Fast-Lap-Seiten (#1500) sind noch in Arbeit. Abstimmungen zeigt die App schon (#2638); die Pläne je Standort,
-den Ablauf, „komme nur zu …“ und die Strichliste zeigt sie noch nicht eigens an (sie liest Ort und Termin, die schon nachgerückt sind).
-Mit der App angemeldet heißt: zu allen Standorten. Offene Summen als Rechnung bzw. Barverkauf in Dolibarr kommen in Stufe 2 der Strichliste (#2616).
+Freunde auf Turnier- und Fast-Lap-Seiten (#1500) sind noch in Arbeit. Abstimmungen, Strichliste, die Pläne je Standort, den Ablauf
+und „Wo bist du dabei?“ hat die App ab LionsAPP 1.7.16 wie das Web; ältere App-Versionen melden zu allen Standorten an.
+Offene Summen als Rechnung bzw. Barverkauf in Dolibarr kommen in Stufe 2 der Strichliste (#2633).
