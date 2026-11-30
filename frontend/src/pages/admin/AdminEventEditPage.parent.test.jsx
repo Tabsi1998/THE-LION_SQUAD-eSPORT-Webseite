@@ -116,4 +116,36 @@ describe("Gehört zu Event", () => {
     expect(screen.queryByTestId("event-parent")).toBeNull();
     expect(apiMock.get.mock.calls.some(([url]) => url === "/events")).toBe(false);
   });
+
+  // Review #2663: Die Leitung ohne Bereich Verein sieht interne Unter-Events nicht - nur ihre Zahl. Die Wahl bleibt gesperrt.
+  it("nennt Unter-Events, die die Person nicht sehen darf, nur als Zahl und sperrt die Wahl", async () => {
+    serve({
+      ...LAN, id: "ev-messe", name: "Frühjahrsmesse", visibility: "public",
+      sub_events: [{ id: "ev-lan", name: "Aussteller-LAN", status: "scheduled", visibility: "members" }],
+      hidden_sub_events: 2,
+    });
+    renderPage("ev-messe");
+    const list = await screen.findByTestId("event-sub-events-admin");
+    expect(list).toHaveTextContent("Dazu gehören 3 Events");
+    expect(screen.getByTestId("event-sub-events-hidden")).toHaveTextContent("Dazu gehören 2 weitere Events, die du nicht sehen darfst.");
+    expect(screen.queryByTestId("event-parent")).toBeNull();
+  });
+
+  it("sperrt die Wahl auch, wenn nur verborgene Unter-Events daran hängen", async () => {
+    serve({ ...LAN, id: "ev-messe", name: "Frühjahrsmesse", visibility: "public", sub_events: [], hidden_sub_events: 1 });
+    renderPage("ev-messe");
+    expect(await screen.findByTestId("event-sub-events-hidden")).toHaveTextContent("Dazu gehört 1 weiteres Event, das du nicht sehen darfst.");
+    expect(screen.queryByTestId("event-parent")).toBeNull();
+  });
+
+  it("hängt das Event an einem verborgenen Haupt-Event, steht das da - ohne Wahl, Speichern lässt den Bezug", async () => {
+    serve({ ...LAN, parent_event: null, parent_hidden: true });
+    renderPage("ev-lan");
+    expect(await screen.findByTestId("event-parent-hidden")).toHaveTextContent("Gehört zu einem Event, das du nicht sehen darfst.");
+    expect(screen.queryByTestId("event-parent")).toBeNull();
+    fireEvent.change(screen.getByTestId("event-name"), { target: { value: "Aussteller-LAN 2" } });
+    fireEvent.click(screen.getByTestId("event-save"));
+    await waitFor(() => expect(apiMock.patch).toHaveBeenCalledTimes(1));
+    expect(apiMock.patch.mock.calls[0][1]).not.toHaveProperty("parent_event_id");
+  });
 });

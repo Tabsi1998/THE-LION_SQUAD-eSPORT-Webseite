@@ -13,22 +13,33 @@ import { filterParentOptions, parentOptions, subEventLabel } from "@/lib/eventPa
 const NONE = "";
 
 /** Die Wahl in der Maske - mit Suche, eine Zeile je Event. */
-export function EventParentSection({ value = NONE, onChange, currentId = "", savedParent = null, subEvents = [] }) {
+// Was die Person nicht sehen darf (Review #2663), schickt der Server nicht: Unter-Events nur als Zahl (`hidden_sub_events`),
+// ein verborgenes Haupt-Event nur als `parent_hidden`. In beiden Fällen gibt es keine Wahl - der Server lehnt sie ohnehin ab.
+export function EventParentSection({ value = NONE, onChange, currentId = "", savedParent = null, subEvents = [], hiddenSubEvents = 0, parentHidden = false }) {
   const [events, setEvents] = useState(null);
   const [query, setQuery] = useState("");
   const children = Array.isArray(subEvents) ? subEvents : [];
-  const isParent = children.length > 0;
+  const hidden = Math.max(0, Number(hiddenSubEvents) || 0);
+  const isParent = children.length > 0 || hidden > 0;
+  const locked = isParent || parentHidden;
 
   useEffect(() => {
-    if (isParent) return undefined;
+    if (locked) return undefined;
     let alive = true;
     api.get("/events", { params: { include_drafts: true } })
       .then(({ data }) => { if (alive) setEvents(Array.isArray(data) ? data : data?.items || []); })
       .catch(() => { if (alive) setEvents([]); });
     return () => { alive = false; };
-  }, [isParent]);
+  }, [locked]);
 
-  if (isParent) return <SubEventList items={children} />;
+  if (isParent) return <SubEventList items={children} hidden={hidden} />;
+  if (parentHidden) {
+    return (
+      <p className="tls-type-small text-white/65 break-words" data-testid="event-parent-hidden">
+        Gehört zu einem Event, das du nicht sehen darfst. Den Bezug ändert, wer beide Events sieht – Speichern lässt ihn, wie er ist.
+      </p>
+    );
+  }
 
   const options = parentOptions(events || [], { currentId, selected: value });
   // Das gespeicherte Haupt-Event steht in der Wahl, auch wenn es (noch) nicht in der geladenen Liste ist.
@@ -73,14 +84,20 @@ function ParentChoice({ id, label, start, status, checked, onChange }) {
 }
 
 /** Ein Haupt-Event zeigt seine Unter-Events - auch Entwürfe und Abgesagte, die die Seite nicht zeigt. */
-function SubEventList({ items }) {
+function SubEventList({ items, hidden = 0 }) {
+  const total = items.length + hidden;
   return (
     <div className="space-y-2" data-testid="event-sub-events-admin">
       <p className="tls-type-small text-white/65">
-        Dazu gehören {items.length === 1 ? "1 Event" : `${items.length} Events`}. Die Event-Seite zeigt sie unter „Dazu gehört“ – jeder Person nur,
+        Dazu {total === 1 ? "gehört 1 Event" : `gehören ${total} Events`}. Die Event-Seite zeigt sie unter „Dazu gehört“ – jeder Person nur,
         was sie sehen darf; Entwürfe und Abgesagte nie. Ein Haupt-Event hängt selbst an keinem anderen.
       </p>
-      <ul className="space-y-1">
+      {hidden > 0 ? (
+        <p className="tls-type-small text-quiet" data-testid="event-sub-events-hidden">
+          {hidden === 1 ? "Dazu gehört 1 weiteres Event, das du nicht sehen darfst." : `Dazu gehören ${hidden} weitere Events, die du nicht sehen darfst.`}
+        </p>
+      ) : null}
+      {items.length > 0 && <ul className="space-y-1">
         {items.map((item) => (
           <li key={item.id} className="flex flex-wrap items-center gap-x-3 gap-y-1 rounded-sm bg-white/[0.04] px-3 py-2 min-w-0">
             <Link to={`/admin/events/${encodeURIComponent(item.id)}`} className="min-w-0 flex-1 tls-type-small font-bold text-brand hover:text-white break-words">{item.name}</Link>
@@ -88,7 +105,7 @@ function SubEventList({ items }) {
             <StatusBadge status={item.status} />
           </li>
         ))}
-      </ul>
+      </ul>}
     </div>
   );
 }

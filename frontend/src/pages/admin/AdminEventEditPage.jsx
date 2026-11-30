@@ -504,7 +504,8 @@ function EventForm({ event, meta, partners = [], onDone, onReload = () => {} }) 
       <FormSection title="Gehört zu Event" accent={ACCENT} testId="event-section-parent"
         hint="Zum Beispiel die vereinsinterne LAN nach der öffentlichen Messe: Das Unter-Event bleibt ein eigenes Event mit eigener Sichtbarkeit und Anmeldung. Auf der Seite des Haupt-Events steht es unter „Dazu gehört“ – nur für alle, die es sehen dürfen. Wer kein Mitglied ist, bekommt einen Speziallink des Unter-Events.">
         <EventParentSection value={form.parent_event_id} onChange={(v) => set("parent_event_id", v)} currentId={event?.id || ""}
-          savedParent={event?.parent_event || null} subEvents={event?.sub_events || []} />
+          savedParent={event?.parent_event || null} subEvents={event?.sub_events || []}
+          hiddenSubEvents={event?.hidden_sub_events || 0} parentHidden={Boolean(event?.parent_hidden)} />
       </FormSection>
 
       <FormSection title="Fakten-Kasten und Highlights" accent={ACCENT} hint="Steht oben auf der Event-Seite: Wann, Wo und Eintritt kommen aus den Feldern hier; „Mitbringen“ und die Highlights pflegst du hier.">
