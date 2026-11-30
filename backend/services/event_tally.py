@@ -94,6 +94,8 @@ TERMINAL_UNDO_SECONDS = 120
 # Das Zeitfenster für Handy und Terminal: ab so lange vor Beginn bis so lange nach dem Ende.
 OPEN_BEFORE = timedelta(hours=2)
 OPEN_AFTER = timedelta(hours=12)
+# Den Bestand aus dem Dolibarr-Lager liest der Job schon so lange vor Beginn nach (#2655) - Aufbau und Befüllung vor Ort.
+STOCK_READ_BEFORE = timedelta(hours=24)
 DRINK_LIMIT = 40
 NAME_MIN, NAME_MAX = 2, 80
 REASON_MAX = 200
@@ -293,9 +295,20 @@ def window(event: dict, now: datetime) -> tuple[str, str]:
     return "open", ""
 
 
+def stock_window(event: dict, now: datetime) -> bool:
+    """Ob der Job den Bestand gerade nachliest: ab ``STOCK_READ_BEFORE`` vor Beginn (Aufbau und Befüllung vor Ort sehen ihn
+    schon aktuell), solange die Strichliste am Handy und am Terminal offen ist - danach nicht mehr. Ohne Beginn nie."""
+    start = _dt(event.get("start_date"))
+    if not start:
+        return False
+    end = _dt(event.get("end_date")) or start
+    return start - STOCK_READ_BEFORE <= now < max(end, start) + OPEN_AFTER
+
+
 async def stock_job(db) -> dict:
-    """Zeitjob ``event_tally_stock`` (#2655): Lagerbuchungen schicken, den Bestand von Listen im Zeitfenster nachlesen."""
-    return await event_tally_stock.job(db, is_open=lambda event, now: window(event, now)[0] == "open")
+    """Zeitjob ``event_tally_stock`` (#2655): Lagerbuchungen schicken, den Bestand ab 24 h vor Beginn bis zum Ende des
+    Zeitfensters nachlesen."""
+    return await event_tally_stock.job(db, is_open=stock_window)
 
 
 def _require_window(event: dict) -> None:

@@ -805,6 +805,26 @@ async def test_the_job_books_and_reads_old_stock_again(flow, fake, clock):
     assert view["drinks"][0]["stock"]["qty"] == 39 and view["drinks"][0]["stock"]["available"] == 39
 
 
+@pytest.mark.asyncio
+async def test_the_job_reads_from_24_hours_before_the_start_but_not_after_the_end(flow, fake, clock):
+    """Nachtrag (Fabian, 30.11.): der Bestand stimmt schon beim Aufbau und Befüllen vor Ort - der Job liest ab 24 h vor
+    Beginn nach, solange die Strichliste offen ist, danach nicht mehr."""
+    _leitung, event, _people, _bier, _term = await ready(flow, fake)
+
+    async def starts_in(hours):
+        begin = clock.moment + timedelta(hours=hours)
+        await flow.db.events.update_one({"id": event["id"]}, {"$set": {"start_date": begin.isoformat(), "end_date": None}})
+        clock.moment += timedelta(minutes=2)
+        return await event_tally.stock_job(flow.db)
+
+    fake.stock[(31, BAR)] = 30
+    assert (await starts_in(20))["read"] == 1, "20 h vor Beginn liest der Job schon"
+    assert (await flow.db.event_tallies.find_one({"event_id": event["id"]}))["stock_levels"][f"{BAR}:31"]["qty"] == 30
+    assert (await starts_in(30))["read"] == 0, "30 h vor Beginn noch nicht"
+    assert (await starts_in(-13))["read"] == 0, "zwölf Stunden nach dem Ende ist die Strichliste zu - kein Nachlesen mehr"
+    assert (await starts_in(-1))["read"] == 1, "während des Events weiter"
+
+
 # --------------------------------------------------------------------------- beim Öffnen frisch (Nachtrag 30.11.)
 def stock_reads(fake):
     return len([path for path, _params in fake.calls if path.endswith("/stock")])

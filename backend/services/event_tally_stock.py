@@ -33,7 +33,7 @@ der Sperre der Strichliste: von zwei gleichzeitigen Tipps bekommt es nur einer.
 **Immer aktuell** (Nachtrag 30.11.): Öffnet jemand eine Ansicht mit Bestand (Verwaltung, Kasse, Terminal, Handy, App) und
 ist der Stand älter als ``STOCK_TTL``, wird er frisch gelesen (``fresh_on_open``) - höchstens ``OPEN_WAIT_SECONDS``
 abgewartet, sonst antwortet die Ansicht mit dem alten Stand und das Lesen läuft zu Ende. Gleichzeitige Aufrufe lesen nur
-einmal (Marke ``stock_reading_until``).
+einmal (Marke ``stock_reading_until``). Der Job liest ab 24 h vor Beginn bis zum Ende des Zeitfensters nach.
 
 In Dolibarr steht kein Name: der Code und „Strichliste: <Event>“ als Text.
 """
