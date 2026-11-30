@@ -76,6 +76,9 @@ export const STATUS_STATES = {
   in_use: ["live", "Belegt"],
   broken: ["problem", "Defekt"],
   reserved: ["waiting", "Reserviert"],
+  // Turnier und Fast Lap mit mehr als einer Plattform (#2679): eine Eigenschaft, kein Ablauf - ruhig grau mit Haken wie
+  // eine fremde Anmeldung, nie Cyan (das heißt „du“).
+  crossplay: ["joined", "Crossplay", "quiet"],
   // Liga-Verwaltung (#2610): eigene Etiketten auf Schilder umgestellt. Die Schlüssel tragen ihren Bereich als Vorsilbe, weil dieselben
   // Rohwerte dort anderes heißen („accepted“ ist beim Startrecht „Zugesagt“). Verwaltungszeilen sind nie „du“: „joined“ immer ruhig.
   // Startrechte (#1627, F.2a)

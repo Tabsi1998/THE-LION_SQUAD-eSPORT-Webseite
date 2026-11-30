@@ -6,6 +6,8 @@ import { formatTournamentDisplay } from "@/lib/tournamentLabels";
 import { statusKind } from "@/lib/statusKinds";
 import { LazyImg } from "@/components/tls/LazyImg";
 import { When } from "@/components/tls/When";
+import { CrossplayChip } from "@/components/tls/Crossplay";
+import { platformLine, platformsOf } from "@/lib/platforms";
 
 // Nach dem Ende sagt die Plakette oben, wie es ausging - „Anmeldung geschlossen“ wäre dort nur Lärm (#833).
 const FINISHED = new Set(["completed", "results_published", "archived", "cancelled"]);
@@ -35,9 +37,10 @@ export function registrationLine(registration, chipKind) {
   return registration.label;
 }
 
-/** Spiel-Kürzel und Plattform - der Trennpunkt nur, wenn es beides gibt (#833). */
+/** Spiel-Kürzel und Plattform - der Trennpunkt nur, wenn es beides gibt (#833). Mehrere Plattformen kurz: „PC · PS5“ (#2679). */
 export function gameLine(tournament) {
-  return [tournament?.game?.short_name, tournament?.platform].map((part) => String(part || "").trim()).filter(Boolean);
+  const platform = platformLine(platformsOf(tournament));
+  return [tournament?.game?.short_name, platform].map((part) => String(part || "").trim()).filter(Boolean);
 }
 
 export function TournamentCard({ tournament, index = 0 }) {
@@ -48,6 +51,8 @@ export function TournamentCard({ tournament, index = 0 }) {
   // Liga-Staffel (docs/LIGA.md): die Karte sagt „Liga · Staffel A“ statt des Formats.
   const formatLabel = t.league_label || formatTournamentDisplay(t);
   const line = gameLine(t);
+  const platforms = platformsOf(t);
+  const platformText = platformLine(platforms);
   const bg = t.banner_url || t.game?.cover_url ||
     "https://images.unsplash.com/photo-1542751371-adc38448a05e?w=1200";
 
@@ -81,14 +86,16 @@ export function TournamentCard({ tournament, index = 0 }) {
       </div>
       <div className="p-4 md:p-5">
         {line.length ? (
-          <div className="flex items-center gap-2 mb-2" data-testid="tournament-card-game">
+          <div className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1 mb-2" data-testid="tournament-card-game">
             {t.game?.short_name && (
               <span className="tls-type-small font-bold text-[#29B6E8]">
                 {t.game.short_name}
               </span>
             )}
-            {t.game?.short_name && t.platform ? <span className="text-quiet tls-type-small" aria-hidden="true">·</span> : null}
-            {t.platform && <span className="text-quiet tls-type-small">{t.platform}</span>}
+            {t.game?.short_name && platformText ? <span className="text-quiet tls-type-small" aria-hidden="true">·</span> : null}
+            {platformText && <span className="min-w-0 break-words text-quiet tls-type-small" data-testid="tournament-card-platform">{platformText}</span>}
+            {/* Crossplay (#2679): mehr als eine Plattform - ruhiges Schild, nie Cyan. */}
+            <CrossplayChip platforms={platforms} testId="tournament-card-crossplay" />
           </div>
         ) : null}
         <h3 className="tls-card__title tls-type-card text-white line-clamp-2">
