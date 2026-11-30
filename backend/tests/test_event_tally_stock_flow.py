@@ -385,6 +385,25 @@ async def test_after_a_network_stop_the_job_still_reads_the_stock(flow, fake, cl
 
 
 @pytest.mark.asyncio
+async def test_open_moves_of_another_dolibarr_installation_are_never_sent(flow, fake, clock):
+    """Jede Buchung trägt die Kennung der Dolibarr-Installation (``instance_key``, wie die anderen Dolibarr-Sammlungen).
+    Wird die Anbindung auf eine andere Installation umgestellt, gehen offene Buchungen nie dorthin - sie stehen als
+    fehlgeschlagen mit Klartext da, auch nach „Erneut senden“."""
+    leitung, event, people, bier, term = await ready(flow, fake)
+    await terminal_mark(flow, event, term["token"], people["paula"], bier)
+    [out] = await moves(flow)
+    assert out["instance"] == "verein:1"
+    await flow.db.settings.update_one({"id": "dolibarr"}, {"$set": {"instance": "zweites-dolibarr"}})
+    await push(flow)
+    [out] = await moves(flow)
+    assert out["state"] == "failed" and "anderen Dolibarr" in out["error_text"] and not fake.stock_movements
+    flow.act_as(leitung)
+    await flow.post(f"/api/admin/events/{event['id']}/tally/stock/resend")
+    [out] = await moves(flow)
+    assert out["state"] == "failed" and not fake.stock_movements
+
+
+@pytest.mark.asyncio
 async def test_revoking_a_mark_that_was_never_booked_books_nothing(flow, fake):
     _leitung, event, people, bier, term = await ready(flow, fake)
     mark_id = (await terminal_mark(flow, event, term["token"], people["paula"], bier)).json()["mark"]["id"]

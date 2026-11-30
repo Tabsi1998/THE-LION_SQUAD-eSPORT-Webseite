@@ -344,23 +344,28 @@ async def refresh(db, event_id: str, *, only_stale: bool = False) -> None:
 async def plan_mark(db, doc: dict, drink: dict, *, admin: bool) -> dict | None:
     """Vor dem Strich, unter der Sperre: bucht dieser Strich im Lager - und ist noch etwas da? Am Terminal und am Handy
     wirft ein leerer Bestand ``SoldOut``; die Verwaltung darf trotzdem. ``None``: ohne Bestand wie bisher. Fehlt nur ein
-    Recht in Dolibarr, wird trotzdem vorgemerkt - ohne Sperre."""
+    Recht in Dolibarr, wird trotzdem vorgemerkt - ohne Sperre. Der Plan nennt die Dolibarr-Installation (``instance``)."""
+    from services.dolibarr_client import instance_key, load_settings
+
     if not tracked(drink):
         return None
-    current = await state(db, doc)
+    settings = await load_settings(db)
+    current = await state(db, doc, settings)
     if not current["active"] and current["reason"] not in ISSUES:
         return None
     if current["active"] and not admin:
         level = (await levels(db, doc)).get(int(drink["product_id"])) or {}
         if level.get("available") is not None and level["available"] <= 0:
             raise SoldOut()
-    return {"warehouse_id": current["warehouse_id"], "product_id": int(drink["product_id"])}
+    return {"warehouse_id": current["warehouse_id"], "product_id": int(drink["product_id"]), "instance": instance_key(settings)}
 
 
 def _move(event: dict, mark: dict, plan: dict, direction: str, now: str) -> dict:
     code = f"{CODE_PREFIX}{mark['id']}" + (BACK_SUFFIX if direction == BACK else "")
     return {"id": new_id(), "event_id": event["id"], "mark_id": mark["id"], "direction": direction, "qty": -1 if direction == OUT else 1,
             "product_id": int(plan["product_id"]), "warehouse_id": int(plan["warehouse_id"]), "drink_name": mark.get("drink_name") or "",
+            # Die Dolibarr-Installation, in der gebucht werden soll (wie die anderen Dolibarr-Sammlungen): nie in eine andere.
+            "instance": plan.get("instance"),
             "code": code, "label": f"Strichliste: {event.get('name') or 'Event'}"[:LABEL_MAX],
             "state": PENDING, "attempts": 0, "round_tries": 0, "next_try_at": None, "lease_until": None, "claim": None,
             "mark_revoked": False, "created_at": now, "updated_at": now, "done_at": None, "dolibarr_id": None,
@@ -391,7 +396,8 @@ async def queue_revoke(db, event: dict, mark: dict) -> None:
     if await moves.find_one({"mark_id": mark["id"], "direction": BACK}, {"_id": 0, "id": 1}):
         return
     try:
-        await moves.insert_one(_move(event, mark, {"product_id": out["product_id"], "warehouse_id": out["warehouse_id"]}, BACK, now))
+        await moves.insert_one(_move(event, mark, {"product_id": out["product_id"], "warehouse_id": out["warehouse_id"],
+                                                   "instance": out.get("instance")}, BACK, now))
     except DuplicateKeyError:
         # Je Strich gibt es höchstens eine Rückbuchung (eindeutiger Index) - die erste zählt.
         logger.info("Strichliste %s: Rückbuchung schon vorgemerkt", log_safe(event["id"]))
@@ -440,8 +446,9 @@ def _failure_text(exc, step: str, code: str = "") -> tuple[bool, str]:
     return False, f"Dolibarr ist gerade nicht erreichbar ({exc.text}) – die Buchung wird nachgeholt."
 
 
-async def _process(db, client, move: dict) -> str:
-    """Eine übernommene Zeile buchen - oder nachsehen, ob sie schon gebucht ist. Gibt das Ergebnis zurück."""
+async def _process(db, client, move: dict, instance: str) -> str:
+    """Eine übernommene Zeile buchen - oder nachsehen, ob sie schon gebucht ist. Gibt das Ergebnis zurück. ``instance``: die
+    Dolibarr-Installation der Anbindung jetzt - Zeilen einer anderen werden nie gesendet."""
     from services.dolibarr_client import DolibarrError
 
     moves = db.event_tally_stock_moves
@@ -468,6 +475,12 @@ async def _process(db, client, move: dict) -> str:
             out = await moves.find_one({"mark_id": move["mark_id"], "direction": OUT}, {"_id": 0, "state": 1})
             if not out or out.get("state") == CANCELLED:
                 return await cancel("Die Abbuchung kam nie in Dolibarr an – nichts zurückzubuchen.")
+        if move.get("instance") != instance:
+            # Vorgemerkt für eine andere Dolibarr-Installation (die Anbindung wurde seither umgestellt): nie hierher senden.
+            await finish({"state": FAILED, "error_kind": "other_instance", "next_try_at": None, "error_text": (
+                "Vorgemerkt für eine andere Dolibarr-Installation – die Anbindung wurde seither auf einen anderen Dolibarr "
+                "umgestellt. Diese Buchung wird nicht gesendet; bei Bedarf in Dolibarr von Hand buchen.")})
+            return "failed"
         found = await client.stock_movements_by_code(move["code"]) if tried_before else []
         if found:
             return await done(found[0].get("id"))
@@ -503,7 +516,7 @@ async def _process(db, client, move: dict) -> str:
 
 async def push(db, *, event_id: str | None = None, limit: int = BATCH) -> dict:
     """Der Job: offene Buchungen nach Dolibarr bringen - je Zeile genau einmal. Ohne Schreibzugriff bleibt alles liegen."""
-    from services.dolibarr_client import DolibarrClient, DolibarrError, load_settings, write_capable
+    from services.dolibarr_client import DolibarrClient, DolibarrError, instance_key, load_settings, write_capable
 
     counts = {"done": 0, "waiting": 0, "failed": 0, "cancelled": 0, "stopped": None}
     settings = await load_settings(db)
@@ -521,6 +534,7 @@ async def push(db, *, event_id: str | None = None, limit: int = BATCH) -> dict:
         client = DolibarrClient(settings)
     except DolibarrError:
         return counts
+    instance = instance_key(settings)
     for candidate in candidates:
         if candidate["direction"] == BACK:
             out = await moves.find_one({"mark_id": candidate["mark_id"], "direction": OUT}, {"_id": 0, "state": 1})
@@ -541,7 +555,7 @@ async def push(db, *, event_id: str | None = None, limit: int = BATCH) -> dict:
         claimed = {**before, **fields, "attempts": int(before.get("attempts") or 0) + 1,
                    "round_tries": int(before.get("round_tries") or 0) + 1}
         try:
-            counts[await _process(db, client, claimed)] += 1
+            counts[await _process(db, client, claimed, instance)] += 1
         except _NetworkStop as stop:
             # Notbremse wie ``_stop_for`` bei den Teilnahmen: nach dem ersten Netzfehler nicht weiter gegen die Wand.
             counts[stop.outcome] += 1
