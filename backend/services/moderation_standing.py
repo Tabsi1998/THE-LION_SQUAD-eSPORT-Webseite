@@ -153,16 +153,32 @@ async def active_strikes(db, user_id: str, settings: dict | None = None, now: da
 
 
 async def add_strike(db, user_id: str, *, source: str, kind: str | None = None, ref_id: str | None = None, item_id: str | None = None,
-                     report_id: str | None = None, moderator_id: str | None = None, note: str | None = None) -> dict:
-    """Einen Treffer eintragen und die Stufe neu bestimmen."""
+                     report_id: str | None = None, moderator_id: str | None = None, note: str | None = None, apply: bool = True) -> dict:
+    """Einen Treffer eintragen und die Stufe neu bestimmen - mit ``apply=False`` entscheidet der Aufrufer über die
+    Maßnahme (Chat-Sperre an der Meldung, ``chat_block_for_strike``)."""
     now = now_utc().isoformat()
     strike = {
         "id": new_id(), "user_id": user_id, "source": source, "kind": kind, "ref_id": ref_id, "item_id": item_id, "report_id": report_id,
         "moderator_id": moderator_id, "note": (note or "").strip() or None, "created_at": now,
     }
     await db.moderation_strikes.insert_one(dict(strike))
-    sanction = await apply_levels(db, user_id, actor_id=moderator_id)
+    sanction = await apply_levels(db, user_id, actor_id=moderator_id) if apply else None
     return {"strike": strike, "sanction": sanction}
+
+
+async def chat_block_for_strike(db, user_id: str, *, moderator_id: str, reason: str | None, chat_hours: int) -> dict | None:
+    """Nach einem Treffer aus einer Meldung (#1403): eine Verwarnung mit genau ``chat_hours`` Stunden Chat-Sperre - statt
+    der Stufe. Eine laufende Sperre bis zur Entscheidung bleibt (nichts Neues), und verlangt die Stufe jetzt eine solche
+    Sperre, gilt die Stufe: die Moderation schwächt nie ab, was die Stufen vorsehen."""
+    current = await active_sanction(db, user_id)
+    if current and current.get("action") == "suspension":
+        return None
+    settings = await load_settings(db)
+    level = level_for(len(await active_strikes(db, user_id, settings)), settings)
+    if level and level["action"] == "suspension":
+        return await apply_levels(db, user_id, actor_id=moderator_id)
+    text = (reason or "").strip() or "Berechtigte Meldung"
+    return await set_sanction(db, user_id, "warning", moderator_id=moderator_id, reason=text, chat_hours=chat_hours)
 
 
 async def revoke_strike(db, strike_id: str, *, moderator_id: str, note: str | None = None) -> dict:
