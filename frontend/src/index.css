@@ -111,9 +111,10 @@ img, video, canvas, svg {
     font-size: clamp(1.5rem, 7.8vw, var(--tls-type-title-size));
   }
 }
-/* Ein sehr langer Name im Profilkopf (#1218) kommt eine Stufe kleiner - auf allen Breiten höchstens die 30 px, die der
-   Seitentitel am Handy hat (kein Wert außerhalb der Treppe). */
-.tls-type-title.tls-head-name--long {
+/* Ein sehr langer Name im Profilkopf (#1218) oder ein langer Seitentitel (Turnier, Fast Lap, #1314) kommt eine Stufe
+   kleiner - auf allen Breiten höchstens die 30 px, die der Seitentitel am Handy hat (kein Wert außerhalb der Treppe). */
+.tls-type-title.tls-head-name--long,
+.tls-type-title.tls-title--long {
   font-size: clamp(1.375rem, 6.4vw, 1.875rem);
 }
 /* Namen im Profilkopf (Spieler- und Vereinsprofil): höchstens zwei Zeilen. Ein sehr langer Name kommt eine
@@ -139,6 +140,9 @@ img, video, canvas, svg {
 /* Große Personennamen (Sieger auf der Textkarte): keine Silbentrennung im Namen („Fitz-gerald“), Umbruch nur an
    Leerzeichen und am eigenen Bindestrich („Fitzgerald-“ / „Hinterberger“). */
 .tls-wrap--name { -webkit-hyphens: manual; hyphens: manual; }
+/* Seiten- und Kartentitel (Turnier, Fast Lap): wie Namen nur an Leerzeichen und am eigenen Bindestrich, dazu gleich
+   lange Zeilen - kein „Crosspla / y Cup“ neben dem Teilen-Knopf. */
+.tls-wrap--title { -webkit-hyphens: manual; hyphens: manual; text-wrap: balance; }
 
 /* Selection */
 ::selection { background: var(--tls-cyan); color: #000; }

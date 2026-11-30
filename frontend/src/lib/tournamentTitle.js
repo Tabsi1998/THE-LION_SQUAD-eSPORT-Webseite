@@ -72,3 +72,16 @@ export function splitTournamentTitle(tournament) {
   result.name = rest.join(" · ") || result.game || result.event || result.day || title;
   return result;
 }
+
+/**
+ * Der zweiteilige Titel für Turnierkarte und Turnierkopf (#1314, #1328): oben klein Event und Tag („Herbst-LAN 2026 ·
+ * Samstag“), darunter der Name. Das Spiel fällt nur weg, wenn die Stelle es schon zeigt (`gameShown`) - sonst bleibt es
+ * im Namen. Ergebnis `{ kicker, name }`; `kicker` ist leer, wenn der Titel weder Event noch Tag trägt. Fällt nichts
+ * weg, bleibt der Titel, wie er eingetippt ist (samt seinen Trennzeichen).
+ */
+export function titleParts(tournament, { gameShown = true } = {}) {
+  const item = typeof tournament === "string" ? { title: tournament } : tournament || {};
+  const parts = splitTournamentTitle(gameShown ? item : { ...item, game: null, game_name: null });
+  if (!parts.event && !parts.day && !parts.game) return { kicker: "", name: clean(item.title || item.name || "") };
+  return { kicker: [parts.event, parts.day].filter(Boolean).join(" · "), name: parts.name };
+}

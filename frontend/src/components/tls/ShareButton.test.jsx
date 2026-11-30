@@ -49,3 +49,19 @@ test("ohne Teilen-Menü (PC): „Link kopieren“ legt den Link in die Zwischena
   expect(toastMock.success).toHaveBeenCalledWith("Link kopiert.");
   expect(await screen.findByText("Kopiert")).toBeInTheDocument();
 });
+
+// Neben einem Seitentitel (#1314): am Handy nur das Symbol, das Wort bleibt für Vorlesehilfen und ab 640 px sichtbar.
+test("compact: Symbol-Knopf am Handy, Wort im aria-label und für Vorlesehilfen", () => {
+  render(<ShareButton kind="tournament" id="crossplay-cup" title="Crossplay Cup" compact />);
+  const button = screen.getByTestId("page-share");
+  expect(button).toHaveAttribute("aria-label", "Crossplay Cup: Link kopieren");
+  expect(button).toHaveAttribute("title", "Link kopieren");
+  expect(button).toHaveClass("min-w-[44px]", "min-h-[44px]");
+  expect(screen.getByText("Link kopieren")).toHaveClass("sr-only", "sm:not-sr-only");
+});
+
+test("ohne compact: das Wort steht immer da", () => {
+  render(<ShareButton kind="album" id="grillfest" title="Grillfest" />);
+  expect(screen.getByText("Link kopieren")).not.toHaveClass("sr-only");
+  expect(screen.getByTestId("page-share")).not.toHaveAttribute("title");
+});
