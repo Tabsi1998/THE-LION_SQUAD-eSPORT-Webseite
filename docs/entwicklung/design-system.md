@@ -237,3 +237,19 @@ Ausnahmen mit Grund, die noch abweichen müssen; `Intl.DateTimeFormat` mit Tag o
 den ISO-Schlüsseln `en-CA`/`sv-SE`) und `backend/tests/test_date_text_inventory_unit.py` (kein `%d.%m`, `%-d.%-m`,
 `%d. %B`, `{tag}.{monat}`, `"{}.{}.".format(...)` außerhalb der amtlichen Stellen). Advent-Sonderformen folgen in #2619. Tests mit Datums-Texten laufen mit fester Uhr: `runAtTestClock()` aus `src/testClock.js`, in Playwright
 `page.clock.install`.
+
+### Gespeicherte Zeitpunkte (#1568)
+
+Geschrieben wird jeder Zeitpunkt mit Zone (`models.ClubDateTime`, `date_text.to_utc_iso`). Gelesen wird über
+`date_text.as_utc`: Text ohne Zone ist Wiener Uhr, ein BSON-Datum ohne Zone UTC, ein reiner Tag („2026-05-23“)
+Mitternacht UTC. Wie viele Altwerte ohne Zone noch in der Datenbank liegen, zählt
+`backend/scripts/zeitwerte_zaehlen.py` (Feldliste `TIME_FIELDS` in `backend/services/zeitwerte_zaehlen.py`). Das
+Skript **liest nur** – kein Schreibzugriff, keine Migration, kein Index. Beispiele nennen nur Dokument-IDs.
+
+```bash
+docker compose exec backend python scripts/zeitwerte_zaehlen.py
+docker compose exec -T backend python scripts/zeitwerte_zaehlen.py > zeitwerte-bericht.json
+```
+
+Die Tabelle je Sammlung.Feld (mit Zone, ohne Zone, reiner Tag, BSON-Datum, leer, unlesbar) steht auf stderr, der
+JSON-Bericht auf stdout; die letzte Zeile lautet „Betroffen: N Werte ohne Zone in M Feldern“.
