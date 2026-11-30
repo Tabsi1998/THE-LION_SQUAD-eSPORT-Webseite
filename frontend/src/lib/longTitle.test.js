@@ -20,10 +20,12 @@ test("Seitentitel: immer Umbruch an Wortgrenzen, ab 30 Zeichen eine Stufe kleine
 
 const readCss = () => readFileSync(path.join(process.cwd(), "src/index.css"), "utf8").replace(/\r\n/g, "\n");
 
-test("die Bausteine im CSS: keine Silbentrennung im Titel, gleich lange Zeilen", () => {
+test("die Bausteine im CSS: keine Silbentrennung im Titel, keine kurze letzte Zeile", () => {
   const rule = readCss().split("\n").find((line) => line.startsWith(".tls-wrap--title {")) || "";
   expect(rule).toContain("hyphens: manual");
-  expect(rule).toContain("text-wrap: balance");
+  // Review K2: `balance` trennte „Herbst- / LAN 2026“ am eigenen Bindestrich, um die Zeilen gleich lang zu machen.
+  expect(rule).toContain("text-wrap: pretty");
+  expect(rule).not.toContain("balance");
   expect(rule).not.toMatch(/ellipsis|line-clamp/);
 });
 

@@ -144,9 +144,10 @@ img, video, canvas, svg {
 /* Große Personennamen (Sieger auf der Textkarte): keine Silbentrennung im Namen („Fitz-gerald“), Umbruch nur an
    Leerzeichen und am eigenen Bindestrich („Fitzgerald-“ / „Hinterberger“). */
 .tls-wrap--name { -webkit-hyphens: manual; hyphens: manual; }
-/* Seiten- und Kartentitel (Turnier, Fast Lap): wie Namen nur an Leerzeichen und am eigenen Bindestrich, dazu gleich
-   lange Zeilen - kein „Crosspla / y Cup“ neben dem Teilen-Knopf. */
-.tls-wrap--title { -webkit-hyphens: manual; hyphens: manual; text-wrap: balance; }
+/* Seiten- und Kartentitel (Turnier, Fast Lap): wie Namen nur an Leerzeichen und am eigenen Bindestrich - kein
+   „Crosspla / y Cup“ neben dem Teilen-Knopf. `pretty` statt `balance`: keine einsame letzte Zeile, aber auch kein
+   Trennen am eigenen Bindestrich nur für gleich lange Zeilen („Herbst- / LAN 2026“). */
+.tls-wrap--title { -webkit-hyphens: manual; hyphens: manual; text-wrap: pretty; }
 
 /* Selection */
 ::selection { background: var(--tls-cyan); color: #000; }

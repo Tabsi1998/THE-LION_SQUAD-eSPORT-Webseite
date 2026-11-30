@@ -101,6 +101,27 @@ function brokenTexts(root) {
   return [...found];
 }
 
+/** Wörter mit eigenem Bindestrich, die im Element über zwei Zeilen laufen („Herbst- / LAN 2026“, Review K2). */
+function splitPhrases([testId, phrases]) {
+  const el = document.querySelector(`[data-testid="${testId}"]`);
+  if (!el) return [`${testId} fehlt`];
+  const split = [];
+  const walker = document.createTreeWalker(el, window.NodeFilter.SHOW_TEXT);
+  for (let node = walker.nextNode(); node; node = walker.nextNode()) {
+    for (const phrase of phrases) {
+      const at = node.textContent.indexOf(phrase);
+      if (at < 0) continue;
+      const range = document.createRange();
+      range.setStart(node, at);
+      range.setEnd(node, at + phrase.length);
+      const tops = [];
+      for (const rect of range.getClientRects()) if (rect.width > 0.5 && !tops.some((top) => Math.abs(top - rect.top) < 3)) tops.push(rect.top);
+      if (tops.length > 1) split.push(phrase);
+    }
+  }
+  return split;
+}
+
 /** Raster mit zwei Spalten und ungerader Kachelzahl, deren letzte Kachel allein eine halbe Zeile füllt (Review K7). */
 function loneTiles(testIds) {
   const found = [];
@@ -161,6 +182,7 @@ test.describe("Nichts Wichtiges mit „…“", () => {
         expect.soft(await page.evaluate(brokenTexts), `${item.path} bei ${width} px: kein Wort mitten im Wort umbrochen`).toEqual([]);
         if (item.title) expect.soft(await page.evaluate(brokenWords, item.title), `${item.path} bei ${width} px: Titel nur an Wortgrenzen`).toEqual([]);
         if (item.grids) expect.soft(await page.evaluate(loneTiles, item.grids), `${item.path} bei ${width} px: keine halbe Kachel allein`).toEqual([]);
+        if (item.together) expect.soft(await page.evaluate(splitPhrases, [item.title, item.together]), `${item.path} bei ${width} px: nicht am eigenen Bindestrich getrennt`).toEqual([]);
         const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
         expect.soft(overflow, `${item.path} bei ${width} px: kein Querlauf`).toBeLessThanOrEqual(1);
       }

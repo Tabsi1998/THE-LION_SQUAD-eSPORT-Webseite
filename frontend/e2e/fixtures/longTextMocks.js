@@ -86,6 +86,13 @@ const T_WORD = {
   start_date: "2026-12-19T17:00:00+00:00", public_phase: phase("announced", "Angekündigt"), team_mode: "solo",
   game: { id: "g-tetris", name: "Tetris", short_name: "TET", slug: "tetris" }, format: "round_robin", max_participants: 8, participant_count: 0,
 };
+// Titel nur aus Event und Tag (Review K1/K2): oben nur „Samstag“, der Name „Herbst-LAN 2026“ trennt nicht am eigenen
+// Bindestrich („Herbst- / LAN 2026“).
+const T_DAY = {
+  id: "t-day", slug: "herbst-lan-samstag", title: "Herbst-LAN 2026 | Samstag", status: "registration_open", event_id: "e-lan", event: LAN_REF,
+  start_date: "2026-11-28T10:00:00+00:00", public_phase: phase("registration_open", "Anmeldung offen"), team_mode: "solo", game: GAME_MK,
+  format: "single_elimination", max_participants: 16, participant_count: 4, registration_enabled: true,
+};
 const T_CUP = {
   id: "t-cup", slug: "winter-cup", title: "Winter-Cup", status: "scheduled", event_id: null,
   start_date: "2026-12-05T18:00:00+00:00", public_phase: phase("announced", "Angekündigt"), team_mode: "solo", game: GAME_MK,
@@ -419,6 +426,7 @@ async function mockLongApi(page, { user = null, now = NOW, log = null } = {}) {
     if (path === `/api/tournaments/${T_MK.slug}`) return route.fulfill(json(T_MK_DETAIL));
     if (path === `/api/tournaments/${T_CROSS.slug}`) return route.fulfill(json(T_CROSS));
     if (path === `/api/tournaments/${T_WORD.slug}`) return route.fulfill(json(T_WORD));
+    if (path === `/api/tournaments/${T_DAY.slug}`) return route.fulfill(json(T_DAY));
     if (path === `/api/tournaments/${T_MK.id}/registrations`) return route.fulfill(json(T_REGS));
     if (/^\/api\/tournaments\/[^/]+\/(registrations|standings|notices|chat|matches|streams)$/.test(path)) return route.fulfill(json([]));
     if (path === `/api/f1/challenges/${F_LAP.slug}`) return route.fulfill(json(F_LAP_DETAIL));
@@ -495,6 +503,8 @@ const PAGES_STAGE1 = [
   { key: "tournament", path: `/tournaments/${T_MK.slug}`, user: null, ready: "tournament-title", title: "tournament-title" },
   { key: "tournament-crossplay", path: `/tournaments/${T_CROSS.slug}`, user: null, ready: "tournament-title", title: "tournament-title" },
   { key: "tournament-word", path: `/tournaments/${T_WORD.slug}`, user: null, ready: "tournament-title", title: "tournament-title" },
+  // `together`: Wörter mit eigenem Bindestrich, die im Titel nicht am Bindestrich getrennt werden (text-wrap: pretty).
+  { key: "tournament-day", path: `/tournaments/${T_DAY.slug}`, user: null, ready: "tournament-title", title: "tournament-title", together: ["Herbst-LAN"] },
   { key: "fastlap", path: `/fastlap/${F_LAP.slug}`, user: null, ready: "f1-board", title: "f1-challenge-title" },
   { key: "about", path: "/about", user: null, ready: "about-board" },
   { key: "board", path: "/board", user: null, ready: null },
