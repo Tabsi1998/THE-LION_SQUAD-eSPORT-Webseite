@@ -89,6 +89,8 @@ def _summary_from(by_status: dict, event: dict) -> dict:
         "registered_count": count(*ACTIVE_STATUSES),
         "waitlist_count": count("waitlist"),
         "checked_in_count": count("checked_in"),
+        # Beim Einlass (#2676): wie viele Plätze schon da sind - die Begleitpersonen kommen mit der Anmeldung.
+        "checked_in_seats": count("checked_in") + companions("checked_in"),
         "no_show_count": count("no_show"),
         "cancelled_count": count("cancelled"),
         "reserved_seats": reserved_seats,

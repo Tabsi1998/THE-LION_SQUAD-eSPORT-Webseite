@@ -173,7 +173,7 @@ async def test_summary_counts_seats_companions_and_states_like_before(flow):
     ])
     counts = await event_registration.summary(flow.db, event)
     assert counts == {
-        "registered_count": 3, "waitlist_count": 1, "checked_in_count": 1, "no_show_count": 1, "cancelled_count": 1,
+        "registered_count": 3, "waitlist_count": 1, "checked_in_count": 1, "checked_in_seats": 2, "no_show_count": 1, "cancelled_count": 1,
         "reserved_seats": 6, "waitlist_seats": 2, "companion_count": 3, "spots_left": 4, "max_participants": 10,
     }
     without = await event_registration.summary(flow.db, event, exclude_registration_id="reg-0")
