@@ -1,5 +1,15 @@
 # Changelog
 
+## 1.108.1 (30.11.2026)
+
+### Fehlerbehebungen
+
+* **finanzen:** „Gutschrift-Entwurf trotz Rückkehr“ schließt sich, wenn der Entwurf in Dolibarr gelöscht ist (#2250)
+* **finanzen:** Gutschrift nach der Rückkehr öffnet den Fall wieder und nennt den Betrag, erledigt kommt er nicht zurück (#2250)
+* **finanzen:** Nicht lesbare Gutschriften werden ein Lesefehler statt „keine Gutschrift“ oder „Beleg verschwunden“ (#2250)
+* **finanzen:** Storno-, Zahlungs- und Rückkehr-Fall schließen sich selbst, sobald Dolibarr den Beleg unverändert zeigt (#2250)
+* **finanzen:** Wieder angemeldet nach Storno mit Rechnung: eigener Prüffall „Wieder angemeldet, Beleg gilt weiter“ mit klarer Anweisung für Dolibarr (#2250)
+
 ## 1.108.0 (30.11.2026)
 
 ### Neu
