@@ -30,6 +30,11 @@ die noch nicht in Dolibarr angekommen sind bzw. erst nach dem Lesen ankamen. Ein
 dabei kurz doppelt abgezogen sein - nie zu viel angezeigt. Ob das letzte Stück noch geht, entscheidet derselbe Stand unter
 der Sperre der Strichliste: von zwei gleichzeitigen Tipps bekommt es nur einer.
 
+**Immer aktuell** (Nachtrag 30.11.): Öffnet jemand eine Ansicht mit Bestand (Verwaltung, Kasse, Terminal, Handy, App) und
+ist der Stand älter als ``STOCK_TTL``, wird er frisch gelesen (``fresh_on_open``) - höchstens ``OPEN_WAIT_SECONDS``
+abgewartet, sonst antwortet die Ansicht mit dem alten Stand und das Lesen läuft zu Ende. Gleichzeitige Aufrufe lesen nur
+einmal (Marke ``stock_reading_until``).
+
 In Dolibarr steht kein Name: der Code und „Strichliste: <Event>“ als Text.
 """
 from __future__ import annotations
@@ -49,10 +54,16 @@ logger = logging.getLogger("tls.events.tally.stock")
 
 # Ab so wenigen Stück zeigen Terminal und Handy „Nur noch X“.
 LOW_STOCK = 5
-# So lange gilt ein gelesener Lagerstand, bevor der Job ihn neu liest.
+# So lange gilt ein gelesener Lagerstand - danach liest ihn das Öffnen einer Ansicht bzw. der Job neu.
 STOCK_TTL = timedelta(seconds=60)
 # Höchstens so lange wartet ein Lesen des Lagerstands (alle Getränke zusammen).
 READ_WAIT_SECONDS = 10.0
+# Beim Öffnen einer Ansicht wartet die Antwort höchstens so lange auf frisches Lesen - danach kommt der alte Stand, und
+# das Lesen läuft im Hintergrund zu Ende.
+OPEN_WAIT_SECONDS = 2.5
+# So lange gehört das Nachlesen einer Strichliste einem Aufruf (Marke ``stock_reading_until``): gleichzeitige Aufrufe lesen
+# nicht noch einmal. Klappt das Lesen nicht (Dolibarr weg), versucht es erst nach dieser Frist der nächste.
+READING_LEASE = timedelta(seconds=READ_WAIT_SECONDS + 5)
 # So lange gehört eine Zeile dem Lauf, der sie übernommen hat.
 LEASE = timedelta(seconds=90)
 # So oft versucht der Job von selbst, wenn Dolibarr nicht erreichbar ist - danach „fehlgeschlagen“.
@@ -136,6 +147,21 @@ def tracked(drink: dict) -> bool:
 def _cache_key(warehouse_id: int, product_id: int) -> str:
     return f"{int(warehouse_id)}:{int(product_id)}"
 
+
+def _products(doc: dict | None) -> list[int]:
+    return sorted({int(drink["product_id"]) for drink in (doc or {}).get("drinks") or [] if tracked(drink)})
+
+
+def is_stale(doc: dict | None, now) -> bool:
+    """Ob ein Getränk der Strichliste einen Stand hat, der älter als ``STOCK_TTL`` ist (oder noch gar keinen) - ohne Lager
+    oder ohne Getränke aus Dolibarr nie. Liest nichts aus der Datenbank."""
+    warehouse_id = warehouse_of(doc)
+    products = _products(doc)
+    if not warehouse_id or not products:
+        return False
+    cache = (doc or {}).get("stock_levels") or {}
+    limit = _iso(now - STOCK_TTL)
+    return any(str((cache.get(_cache_key(warehouse_id, pid)) or {}).get("read_at") or "") <= limit for pid in products)
 
 # ---------------------------------------------------------------- Stand
 
@@ -295,7 +321,7 @@ async def refresh(db, event_id: str, *, only_stale: bool = False) -> None:
 
     doc = await db.event_tallies.find_one({"event_id": event_id}, {"_id": 0}) or {}
     warehouse_id = warehouse_of(doc)
-    products = sorted({int(drink["product_id"]) for drink in doc.get("drinks") or [] if tracked(drink)})
+    products = _products(doc)
     settings = await load_settings(db)
     if not warehouse_id or not products or settings.get("mode") == "off":
         return
@@ -343,6 +369,50 @@ async def refresh(db, event_id: str, *, only_stale: bool = False) -> None:
         sets["stock_issue"] = issue
     if sets:
         await db.event_tallies.update_one({"event_id": event_id}, {"$set": sets})
+
+
+async def _claim_read(db, event_id: str) -> bool:
+    """Das Nachlesen dieser Strichliste übernehmen - atomar über die Marke ``stock_reading_until``: von gleichzeitigen
+    Aufrufen (mehrere Worker, Job) bekommt es genau einer. Die Marke läuft nach ``READING_LEASE`` ab; bis dahin ist der
+    Stand frisch (oder Dolibarr war nicht erreichbar - dann fragt erst der nächste nach der Frist wieder)."""
+    now = now_utc()
+    result = await db.event_tallies.update_one(
+        {"event_id": event_id, "$or": [{"stock_reading_until": None}, {"stock_reading_until": {"$lte": _iso(now)}}]},
+        {"$set": {"stock_reading_until": _iso(now + READING_LEASE)}})
+    return bool(result.modified_count)
+
+
+# Laufende Lesevorgänge, die eine Ansicht nicht abgewartet hat - gehalten, bis sie fertig sind.
+_reading: set[asyncio.Task] = set()
+
+
+async def _read_in_background(db, event_id: str) -> None:
+    try:
+        await refresh(db, event_id, only_stale=True)
+    except Exception:  # noqa: BLE001 - die Ansicht ist längst beantwortet; der nächste Aufruf versucht es wieder
+        logger.exception("Strichliste %s: Lagerstand beim Öffnen nicht gelesen", log_safe(event_id))
+
+
+async def fresh_on_open(db, doc: dict | None, *, wait: float | None = None) -> dict | None:
+    """Beim Öffnen einer Ansicht mit Bestand (Verwaltung, Kasse, Terminal, Handy, App): ist der Stand älter als
+    ``STOCK_TTL``, wird er jetzt gelesen - genau einmal, auch bei vielen gleichzeitigen Aufrufen. Gewartet wird höchstens
+    ``OPEN_WAIT_SECONDS``; dann antwortet die Ansicht mit dem alten Stand, und das Lesen läuft zu Ende. Ist Dolibarr nicht
+    erreichbar oder fehlt ein Recht, bleibt der alte Stand mit seinem Hinweis. Gibt die (womöglich neu gelesene) Strichliste
+    zurück."""
+    if not doc or not is_stale(doc, now_utc()):
+        return doc
+    event_id = doc["event_id"]
+    if not await _claim_read(db, event_id):
+        return doc
+    task = asyncio.create_task(_read_in_background(db, event_id))
+    _reading.add(task)
+    task.add_done_callback(_reading.discard)
+    try:
+        await asyncio.wait_for(asyncio.shield(task), timeout=OPEN_WAIT_SECONDS if wait is None else wait)
+    except asyncio.TimeoutError:
+        logger.info("Strichliste %s: Lagerstand noch nicht gelesen - Antwort mit dem alten Stand", log_safe(event_id))
+        return doc
+    return await db.event_tallies.find_one({"event_id": event_id}, {"_id": 0}) or doc
 
 
 # ---------------------------------------------------------------- In die Warteschlange (unter der Sperre der Strichliste)
@@ -659,20 +729,25 @@ async def resend(db, event: dict, me: dict) -> dict:
 
 
 async def job(db, *, is_open=None) -> dict:
-    """Der Zeitjob: Buchungen schicken, dann den Lagerstand offener Strichlisten nachlesen, wenn er alt ist. ``is_open(event,
-    jetzt)``: nur Events im Zeitfenster (``event_tally.stock_job`` gibt es mit - kein Import nach oben). Hält die Notbremse
-    das Buchen an (``stopped``), wird trotzdem nachgelesen - das Lesen hat seine eigene Zeitgrenze. Vorher gleicht er Striche
-    und Buchungen ab (``reconcile``)."""
+    """Der Zeitjob: Buchungen schicken, dann den Lagerstand offener Strichlisten nachlesen, wenn er älter als ``STOCK_TTL``
+    ist. ``is_open(event, jetzt)``: nur Events, deren Bestand gerade gebraucht wird (``event_tally.stock_job`` gibt es mit -
+    kein Import nach oben). Liest gerade eine Ansicht (Marke ``stock_reading_until``), liest der Job nicht noch einmal. Hält
+    die Notbremse das Buchen an (``stopped``), wird trotzdem nachgelesen - das Lesen hat seine eigene Zeitgrenze. Vorher
+    gleicht er Striche und Buchungen ab (``reconcile``). ``read``: so viele Strichlisten wurden neu gelesen."""
     reconciled = await reconcile(db)
     counts = {**await push(db), "reconciled": reconciled}
     docs = await db.event_tallies.find({"enabled": True, "closed_at": None, "stock_warehouse_id": {"$gt": 0}},
-                                       {"_id": 0, "event_id": 1}).to_list(50)
+                                       {"_id": 0}).to_list(50)
     ids = [doc["event_id"] for doc in docs]
-    events = await db.events.find({"id": {"$in": ids}}, {"_id": 0, "id": 1, "start_date": 1, "end_date": 1}).to_list(len(ids)) if ids else []
+    events = {event["id"]: event for event in await db.events.find(
+        {"id": {"$in": ids}}, {"_id": 0, "id": 1, "start_date": 1, "end_date": 1}).to_list(len(ids))} if ids else {}
     now = now_utc()
     read = 0
-    for event in events:
-        if is_open is None or is_open(event, now):
+    for doc in docs:
+        event = events.get(doc["event_id"])
+        if not event or (is_open is not None and not is_open(event, now)) or not is_stale(doc, now):
+            continue
+        if await _claim_read(db, event["id"]):
             await refresh(db, event["id"], only_stale=True)
             read += 1
     return {**counts, "read": read}

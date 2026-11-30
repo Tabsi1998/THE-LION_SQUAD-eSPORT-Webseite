@@ -502,6 +502,9 @@ async def public_view(db, event: dict, user: dict | None) -> dict | None:
     ok, reason = await eligibility(db, event, user)
     status = _status(doc)
     state, window_text = window(event, now_utc())
+    if status == "open" and state != "after":
+        # Bestand (#2655): beim Öffnen (Event-Seite, Handy, App) frisch, wenn älter als eine Minute - nach dem Ende nicht mehr.
+        doc = await event_tally_stock.fresh_on_open(db, doc)
     usable = ok and status == "open" and state == "open" and event.get("status") != "cancelled"
     view = {"enabled": True, "status": status, "status_label": STATUS_LABELS[status], "drinks": _active_drinks(doc, await _public_levels(db, doc)),
             "window": state, "window_text": window_text, "can_mark": usable,
@@ -533,6 +536,8 @@ async def terminal_view(db, event: dict) -> dict:
             "status": status, "status_label": STATUS_LABELS[status], "window": state, "window_text": text,
             "drinks": [], "guests": []}
     if state == "open" and status == "open":
+        # Bestand (#2655): beim Öffnen und bei jedem Nachladen frisch, wenn älter als eine Minute.
+        doc = await event_tally_stock.fresh_on_open(db, doc)
         view["drinks"] = _active_drinks(doc, await _public_levels(db, doc))
         view["guests"] = [{"key": guest["handle"], "kind": guest["kind"], "name": guest["name"], "tag": guest.get("tag") or ""}
                           for guest in await guests(db, event)]
@@ -585,7 +590,9 @@ async def _names(db, ids) -> dict[str, str]:
 
 async def admin_view(db, event: dict, *, can_manage: bool = True) -> dict:
     """Für die Verwaltung: Einstellung, Getränke, je Gast Summe und „bezahlt“, Gesamtsummen und die Terminals.
-    ``can_manage``: Turnierleitung (Getränke, Terminals, Korrekturen, Abschluss); Finanzen allein sieht und kassiert."""
+    ``can_manage``: Turnierleitung (Getränke, Terminals, Korrekturen, Abschluss); Finanzen allein sieht und kassiert.
+    Ein Bestand älter als eine Minute wird beim Öffnen frisch gelesen (#2655) - kurz abgewartet, sonst der alte Stand."""
+    await event_tally_stock.fresh_on_open(db, await tally_doc(db, event["id"]))
     view = await _admin_data(db, event)
     state, window_text = window(event, now_utc())
     view.update({"window": state, "window_text": window_text, "can_manage": can_manage,
