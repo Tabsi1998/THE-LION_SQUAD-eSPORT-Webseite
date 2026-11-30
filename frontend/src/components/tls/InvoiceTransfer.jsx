@@ -36,15 +36,18 @@ export function TransferLines({ invoiceKey, transfer }) {
   return (
     <div className="mt-4 border-t border-white/10 pt-3" data-testid={`invoice-transfer-${invoiceKey}`}>
       <div className="tls-type-label text-white/55 mb-1.5">Oder selbst überweisen</div>
-      <dl className="divide-y divide-white/5">
+      <ul className="divide-y divide-white/5">
         {lines.map((line) => {
           const done = copied === line.key;
           return (
-            <div key={line.key} className="flex items-center gap-3 py-1.5 min-h-11">
-              <dt className="w-28 shrink-0 tls-type-small text-white/45">{line.label}</dt>
-              <dd className={`flex-1 min-w-0 tls-type-small text-white/90 break-words select-text ${line.key === "iban" || line.key === "amount" ? "tabular-nums" : ""}`} data-testid={`invoice-transfer-${invoiceKey}-${line.key}`}>
-                {line.shown}
-              </dd>
+            <li key={line.key} className="flex items-center gap-3 py-1.5 min-h-11">
+              {/* Am Handy Bezeichnung über dem Wert - so passt die IBAN in eine Zeile; ab Tablet nebeneinander. */}
+              <div className="flex-1 min-w-0 sm:flex sm:items-center sm:gap-3">
+                <div className="sm:w-36 sm:shrink-0 tls-type-small text-white/45">{line.label}</div>
+                <div className={`min-w-0 tls-type-small text-white/90 break-words select-text ${line.key === "iban" || line.key === "amount" ? "tabular-nums" : ""}`} data-testid={`invoice-transfer-${invoiceKey}-${line.key}`}>
+                  {line.shown}
+                </div>
+              </div>
               <button
                 type="button"
                 onClick={() => copy(line)}
@@ -58,10 +61,10 @@ export function TransferLines({ invoiceKey, transfer }) {
                 </span>
                 {done ? "Kopiert" : "Kopieren"}
               </button>
-            </div>
+            </li>
           );
         })}
-      </dl>
+      </ul>
       <div className="sr-only" role="status" aria-live="polite" data-testid={`invoice-copy-status-${invoiceKey}`}>{status}</div>
     </div>
   );
