@@ -127,9 +127,10 @@ describe("Anmeldung bei vollem Event", () => {
     expect(screen.queryByTestId("event-waitlist-note")).toBeNull();
 
     // Begleitpersonen mit Namen (#2615): eine Zeile mehr ist ein Platz mehr.
+    // Die neue Zeile erscheint nach dem Klick erst im nächsten Durchgang - unter Last in der CI darauf warten.
     fireEvent.click(screen.getByTestId("event-register-companions-add"));
-    fireEvent.change(screen.getByTestId("event-register-companions-name-0"), { target: { value: "Gast Anna" } });
-    expect(submit).toHaveTextContent("Auf die Warteliste");
+    fireEvent.change(await screen.findByTestId("event-register-companions-name-0"), { target: { value: "Gast Anna" } });
+    await waitFor(() => expect(submit).toHaveTextContent("Auf die Warteliste"));
     expect(submit).not.toHaveTextContent("€");
     expect(screen.queryByTestId("event-quote")).toBeNull();
     expect(screen.getByTestId("event-waitlist-note")).toHaveTextContent("Nur noch 1 Platz frei");
