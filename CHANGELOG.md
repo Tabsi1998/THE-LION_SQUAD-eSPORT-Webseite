@@ -1,5 +1,33 @@
 # Changelog
 
+## 1.103.0 (30.11.2026)
+
+### Neu
+
+* **admin:** beim Abschluss der Strichliste alle Terminal-Links widerrufen (#2616)
+* **admin:** CSV der Strichliste je Person und aller Striche (#2616)
+* **admin:** Strichliste abschließen und wieder öffnen, Korrektur danach nur mit Grund (#2616)
+* **admin:** Strichlisten für die Kasse unter Finanzen – auch ohne Turnier-Rechte (#2616)
+* **admin:** Summen je Person mit „bezahlt“-Haken und Striche mit Protokoll korrigieren (#2616)
+* **admin:** Terminal-Links für die Strichliste anlegen und widerrufen (#2616)
+* **dsgvo:** Striche und Stand „bezahlt“ in der Auskunft, bei Kontolöschung ohne Namen (#2616)
+* **events:** eigene Getränke ohne Dolibarr als gekennzeichneter eigener Eintrag (#2616)
+* **events:** Getränke-Auswahl nur aus der Dolibarr-Kategorie „Getränke“, sonst nur Waren mit Suche (#2616)
+* **events:** Getränke-Strichliste je Event an- und ausschalten, Getränke aus Dolibarr mit festem Preis (#2616)
+* **web:** an der Tür Eingetragene mit eigener Kachel und Liste; gleiche Namen mit Zusatz (#2616)
+* **web:** Begleitpersonen mit eigener Kachel und Liste an der Strichliste, sie zahlen selbst (#2616)
+* **web:** Striche und eigene Summe am Handy auf der Event-Seite, eigene Handy-Striche zurücknehmen (#2616)
+* **web:** Strichliste nur im Zeitfenster des Events (2 Stunden vor Beginn bis 12 Stunden nach dem Ende) (#2616)
+* **web:** Terminal der Strichliste fürs Tablet – Name antippen, Getränk wählen, fertig (#2616)
+
+### Fehlerbehebungen
+
+* **security:** Terminal- und TV-Schlüssel nie im Zugriffsprotokoll (#2616)
+
+### Dokumentation
+
+* **events:** Getränke-Strichliste im Handbuch und in der Hilfe (#2616)
+
 ## 1.102.0 (29.11.2026)
 
 ### Neu
