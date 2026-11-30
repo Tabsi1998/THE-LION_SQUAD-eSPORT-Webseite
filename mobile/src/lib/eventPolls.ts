@@ -26,7 +26,12 @@ export type EventPoll = {
   reason_text?: string;
   result?: PollResult | null;
   result_hidden?: boolean;
+  // Über die Pläne eines Standorts (#2636): der Standort und die abgesagten Pläne - durchgestrichen, nicht mehr wählbar.
+  location_key?: string | null;
+  cancelled_options?: CancelledOption[];
 };
+
+export type CancelledOption = { code: string; label: string; reason?: string | null };
 
 const isObject = (value: unknown): value is Record<string, unknown> => Boolean(value) && typeof value === "object" && !Array.isArray(value);
 
@@ -40,7 +45,15 @@ export function normalizePoll(raw: unknown): EventPoll | null {
     question: typeof raw.question === "string" ? raw.question : "",
     options: (Array.isArray(raw.options) ? raw.options : []).filter((option) => isObject(option) && option.code != null && option.code !== "") as PollOption[],
     rights: (Array.isArray(raw.rights) ? raw.rights : []).filter((right) => isObject(right) && right.right_id != null) as PollRight[],
+    cancelled_options: (Array.isArray(raw.cancelled_options) ? raw.cancelled_options : [])
+      .filter((option) => isObject(option) && option.code != null && option.code !== "") as CancelledOption[],
   };
+}
+
+/** Hinter einem abgesagten Plan unter der Abstimmung (#2636), wie im Web: „– abgesagt: Lift zu“. */
+export function cancelledOptionText(option: CancelledOption): string {
+  const reason = String(option.reason || "").trim();
+  return ` – abgesagt${reason ? `: ${reason}` : ""}`;
 }
 
 /** Eine Liste von Abstimmungen in sicherer Form - Unbrauchbares fällt heraus. */

@@ -2,13 +2,25 @@ import { Ionicons } from "@expo/vector-icons";
 import { openLink } from "../lib/openLink";
 import React from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
+import Animated, { Easing, useAnimatedStyle, useSharedValue, withTiming } from "react-native-reanimated";
 import { isImageUrl, parseContentTarget, type ContentTarget } from "../lib/contentLinks";
+import { stripHeadingEmoji } from "../lib/headingEmoji";
 import { ownPath } from "../lib/siteUrls";
-import { colors, radius } from "../theme";
+import { colors, motion, radius, roles } from "../theme";
 import type { ContentEmbed } from "../types";
 import { ContentCard, type ContentCardKind } from "./ContentCard";
 import { MediaImage } from "./MediaImage";
+import { useReduceMotion } from "./motion/useReduceMotion";
 import { Body, Heading, Muted } from "./Text";
+
+// Lesetext (#1308) wie im Web (.prose-cms): Ein Emoji am Anfang eines Zwischentitels fällt weg (lib/headingEmoji), Listen
+// mit kurzem cyanem Strich, Zitate mit Goldstrich, Textblöcke auf dem Tablet höchstens READ_WIDTH breit (etwa 70 Zeichen
+// je Zeile; Bilder und Verweise nehmen die ganze Spalte), ein Link allein im Absatz steht als „… →“ (fremde Seite „↗“).
+// `compact` (Chat) bleibt, wie geschrieben: keine Emoji-Regel, kein „… →“.
+
+/** Lesebreite: Absätze, Listen, Zitate und Zwischentitel - am Handy volle Breite, am Tablet nicht breiter. */
+export const READ_WIDTH = 560;
+const MORE_EASE = Easing.bezier(motion.ease[0], motion.ease[1], motion.ease[2], motion.ease[3]);
 
 type RichTextProps = {
   text?: string | null;
@@ -33,14 +45,15 @@ const EMBED_TOKEN_RE = /\[\[\s*(event|events|turnier|turniere|tournament|tournam
 const EMBED_TOKEN_PARSE_RE = /^\[\[\s*(event|events|turnier|turniere|tournament|tournaments|fastlap|fast-lap|f1)\s*:\s*([^\]\s]+)\s*\]\]$/i;
 
 export function RichText({ text, compact = false, embeds = [], onOpenContent }: RichTextProps) {
-  const blocks = buildRichBlocks(text, embeds);
+  const blocks = buildRichBlocks(compact ? text : stripHeadingEmoji(text), embeds);
   if (!blocks.length) return null;
+  const positions = listPositions(blocks.map((block) => (block.type === "text" ? block.value : "")));
   return (
     <View style={[styles.wrap, compact && styles.compactWrap]}>
       {blocks.map((block, index) => (
         block.type === "embed"
           ? renderEmbedCard(block.value, index, compact, onOpenContent)
-          : renderBlock(block.value, index, compact, onOpenContent)
+          : renderBlock(block.value, index, compact, onOpenContent, positions[index])
       ))}
     </View>
   );
@@ -95,7 +108,23 @@ function renderEmbedCard(embed: ContentEmbed, index: number, compact: boolean, o
   );
 }
 
-function renderBlock(block: string, index: number, compact: boolean, onOpenContent?: (target: ContentTarget) => void) {
+const NUMBERED_ITEM = /^\d+[.)]\s+/;
+
+/** Die Stelle jedes Eintrags in seiner nummerierten Liste - 0 für alles andere. Eine Liste endet am ersten Block, der keiner ist. */
+export function listPositions(blocks: string[]): number[] {
+  let count = 0;
+  return blocks.map((block) => {
+    count = NUMBERED_ITEM.test(block) ? count + 1 : 0;
+    return count;
+  });
+}
+
+/** Text zum Vorlesen: ohne Markdown-Zeichen, Links mit ihrer Beschriftung. */
+function spokenText(value: string): string {
+  return stripMarkdown(value.replace(/\[([^\]]+)]\([^)]+\)/g, "$1"));
+}
+
+function renderBlock(block: string, index: number, compact: boolean, onOpenContent?: (target: ContentTarget) => void, position = 0) {
   const image = parseImageBlock(block);
   if (image) {
     return (
@@ -130,31 +159,88 @@ function renderBlock(block: string, index: number, compact: boolean, onOpenConte
     );
   }
 
-  const heading = block.match(/^(#{1,3})\s+(.+)/);
+  const heading = block.match(/^(#{1,6})\s+(.+)/);
   if (heading) {
-    return <Heading key={`${index}-${block}`} style={compact ? styles.compactHeading : undefined}>{stripMarkdown(heading[2])}</Heading>;
+    return <Heading key={`${index}-${block}`} style={compact ? styles.compactHeading : styles.readable}>{stripMarkdown(heading[2])}</Heading>;
   }
 
-  if (/^>\s+/.test(block)) {
+  // Zitat (#1308): goldener Strich links, kursiv; aufeinanderfolgende „>“-Zeilen stehen in einem Zitat.
+  if (QUOTE_LINE.test(block)) {
     return (
-      <View key={`${index}-${block}`} style={styles.quote}>
-        <Body style={styles.quoteText}>{renderInline(block.replace(/^>\s+/, ""), index, onOpenContent)}</Body>
+      <View key={`${index}-${block}`} style={[styles.quote, !compact && styles.readable]} testID="rich-quote">
+        {block.split("\n").map((line, lineIndex) => (
+          <Body key={lineIndex} style={styles.quoteText}>{renderInline(line.replace(QUOTE_LINE, ""), index, onOpenContent)}</Body>
+        ))}
       </View>
     );
   }
 
-  if (/^[-*]\s+/.test(block) || /^\d+[.)]\s+/.test(block)) {
+  // Listen (#1308): kurzer cyaner Strich, Nummern in Cyan mit gleich breiten Ziffern - wie im Web.
+  // Nummern zählen wie im Web nach der Stelle in der Liste („1. 1. 1.“ wird 1., 2., 3.) - `position` kommt von RichText.
+  const numbered = NUMBERED_ITEM.test(block);
+  if (/^[-*]\s+/.test(block) || numbered) {
+    const content = block.replace(/^[-*]\s+/, "").replace(NUMBERED_ITEM, "");
+    const number = position || 1;
     return (
-      <View key={`${index}-${block}`} style={styles.bullet}>
-        <View style={styles.dot} />
-        <Body style={styles.bulletText}>
-          {renderInline(block.replace(/^[-*]\s+/, "").replace(/^\d+[.)]\s+/, ""), index, onOpenContent)}
+      <View key={`${index}-${block}`} style={[styles.bullet, !compact && styles.readable]} testID={numbered ? "rich-list-number" : "rich-list-dash"}>
+        {numbered ? (
+          <Text style={styles.number} accessibilityElementsHidden importantForAccessibility="no">{number}.</Text>
+        ) : (
+          <View style={styles.dash} />
+        )}
+        {/* Die Nummer steht als Bild daneben - vorgelesen wird sie mit der Zeile: „2. Abstimmen“. */}
+        <Body style={styles.bulletText} accessibilityLabel={numbered ? `${number}. ${spokenText(content)}` : undefined}>
+          {renderInline(content, index, onOpenContent)}
         </Body>
       </View>
     );
   }
 
-  return <Body key={`${index}-${block}`} style={compact ? styles.compactBody : undefined}>{renderInline(block, index, onOpenContent)}</Body>;
+  // Ein Link allein im Absatz (#1308): „Zur Turnierseite →“, auf eine fremde Seite „↗“. Erwähnungen (/u/…) bleiben Links im Text.
+  const alone = compact ? null : block.match(STANDALONE_LINK);
+  if (alone && !/^\/u\//i.test(alone[2])) {
+    return <MoreLink key={`${index}-${block}`} label={alone[1]} url={alone[2]} onOpenContent={onOpenContent} />;
+  }
+
+  return <Body key={`${index}-${block}`} style={compact ? styles.compactBody : styles.readable}>{renderInline(block, index, onOpenContent)}</Body>;
+}
+
+const QUOTE_LINE = /^>(?:\s+|$)/;
+const STANDALONE_LINK = /^\[([^\]\n]+)\]\(([^)\s]+)\)$/;
+
+/** Was ein Link im Text öffnet: einen Screen der App, sonst über den gemeinsamen Link-Weg. */
+function followLink(url: string, onOpenContent?: (target: ContentTarget) => void) {
+  const target = parseContentTarget(url);
+  if (target && onOpenContent) {
+    onOpenContent(target);
+    return;
+  }
+  openLink(linkAddress(url));
+}
+
+/** „Zur Turnierseite →“ - der Pfeil rückt beim Drücken 3 Punkte vor (wie beim Zeigen im Web) und wird nicht vorgelesen. */
+function MoreLink({ label, url, onOpenContent }: { label: string; url: string; onOpenContent?: (target: ContentTarget) => void }) {
+  const reduce = useReduceMotion();
+  const nudge = useSharedValue(0);
+  const external = /^https?:/i.test(url);
+  const arrow = useAnimatedStyle(() => ({ transform: [{ translateX: nudge.get() * 3 }] }));
+  return (
+    <Pressable
+      onPress={() => followLink(url, onOpenContent)}
+      onPressIn={() => { if (!reduce) nudge.set(withTiming(1, { duration: motion.fast, easing: MORE_EASE })); }}
+      onPressOut={() => { nudge.set(reduce ? 0 : withTiming(0, { duration: motion.mid, easing: MORE_EASE })); }}
+      accessibilityRole="link"
+      accessibilityLabel={label}
+      hitSlop={8}
+      style={styles.more}
+      testID="rich-more-link"
+    >
+      <Body style={styles.moreText}>{stripMarkdown(label)}</Body>
+      <Animated.Text style={[styles.moreText, styles.moreArrow, arrow]} accessibilityElementsHidden importantForAccessibility="no" testID="rich-more-arrow">
+        {external ? "↗" : "→"}
+      </Animated.Text>
+    </Pressable>
+  );
 }
 
 function renderInline(value: string, blockIndex: number, onOpenContent?: (target: ContentTarget) => void) {
@@ -182,14 +268,7 @@ function renderInline(value: string, blockIndex: number, onOpenContent?: (target
         <Text
           key={key}
           style={styles.link}
-          onPress={() => {
-            const target = parseContentTarget(token.url);
-            if (target && onOpenContent) {
-              onOpenContent(target);
-              return;
-            }
-            openLink(linkAddress(token.url));
-          }}
+          onPress={() => followLink(token.url, onOpenContent)}
         >
           {token.label}
         </Text>
@@ -261,9 +340,16 @@ function normalizeBlocks(text?: string | null) {
     .replace(/<a[^>]+href=["']([^"']+)["'][^>]*>(.*?)<\/a>/gi, "[$2]($1)")
     .replace(/<[^>]+>/g, " ")
     .replace(/\r\n/g, "\n")
-    .split(/\n+/)
+    .split("\n")
     .map((item) => item.replace(/\s+/g, " ").trim())
-    .filter(Boolean);
+    .reduce<{ blocks: string[]; quote: boolean }>((acc, line) => {
+      // Eine Leerzeile trennt; aufeinanderfolgende „>“-Zeilen bilden ein Zitat (#1308).
+      if (!line) return { ...acc, quote: false };
+      const quote = QUOTE_LINE.test(line);
+      if (quote && acc.quote) acc.blocks[acc.blocks.length - 1] += `\n${line}`;
+      else acc.blocks.push(line);
+      return { blocks: acc.blocks, quote };
+    }, { blocks: [], quote: false }).blocks;
 }
 
 function parseImageBlock(block: string) {
@@ -392,25 +478,51 @@ const styles = StyleSheet.create({
   compactImage: {
     height: 130,
   },
+  readable: {
+    maxWidth: READ_WIDTH,
+  },
   quote: {
-    borderLeftColor: colors.cyan,
+    borderLeftColor: roles.honor,
     borderLeftWidth: 3,
-    paddingLeft: 10,
+    gap: 4,
+    paddingLeft: 12,
+    paddingVertical: 2,
   },
   quoteText: {
-    color: "rgba(255,255,255,0.82)",
+    color: "rgba(255,255,255,0.9)",
+    fontStyle: "italic",
   },
   bullet: {
     alignItems: "flex-start",
     flexDirection: "row",
-    gap: 9,
+    gap: 10,
   },
-  dot: {
+  dash: {
     backgroundColor: colors.cyan,
-    borderRadius: 4,
-    height: 8,
-    marginTop: 7,
-    width: 8,
+    borderRadius: 1,
+    height: 2,
+    marginTop: 10,
+    width: 9,
+  },
+  number: {
+    color: colors.cyan,
+    fontVariant: ["tabular-nums"],
+    fontWeight: "800",
+    minWidth: 18,
+  },
+  more: {
+    alignItems: "center",
+    alignSelf: "flex-start",
+    flexDirection: "row",
+    gap: 6,
+    minHeight: 44,
+  },
+  moreText: {
+    color: colors.cyan,
+    fontWeight: "800",
+  },
+  moreArrow: {
+    fontSize: 16,
   },
   bulletText: {
     flex: 1,
