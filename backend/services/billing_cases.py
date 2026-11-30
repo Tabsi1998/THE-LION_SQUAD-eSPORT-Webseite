@@ -95,6 +95,15 @@ async def auto_resolve(db, order_id: str, kind: str, note: str) -> int:
     return count
 
 
+async def settled_paid_cents(db, order_id: str, kind: str = "paid_after_cancel") -> int:
+    """Bis zu welchem gezahlten Betrag ein Fall dieser Art schon erledigt ist (#2664) - von Hand oder vom Abgleich. Der Fall trägt
+    das Geld, das er zuletzt gesehen hat (``detail.paid_cents``); für dasselbe Geld öffnet der Abgleich keinen neuen, erst für weiteres."""
+    settled = 0
+    async for case in db.billing_cases.find({"order_id": order_id, "kind": kind, "status": "resolved"}, {"_id": 0, "detail.paid_cents": 1}):
+        settled = max(settled, int((case.get("detail") or {}).get("paid_cents") or 0))
+    return settled
+
+
 async def cases_for_order(db, order_id: str) -> list[dict]:
     rows = await db.billing_cases.find({"order_id": order_id}, {"_id": 0}).sort("opened_at", 1).to_list(50)
     return [case_view(row) for row in rows]

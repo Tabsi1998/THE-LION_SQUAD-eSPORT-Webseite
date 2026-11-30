@@ -232,6 +232,45 @@ async def test_overpayment_late_payment_mismatch_and_a_vanished_invoice_are_case
     assert any(item["kind"] == "error" and "Nicht gefunden" in item["text"] for item in detail["timeline"])
 
 
+async def cancelled_then_paid(flow, fake, kassier, name="max"):
+    """Eine Buchung über 20 € mit freigegebenem Beleg, unbezahlt storniert - danach kommt das Geld doch (#2664)."""
+    event, who, booked, order = await invoiced_booking(flow, fake, kassier, companions=0, name=name)
+    flow.act_as(who)
+    deleted = await flow.client.delete(f"/api/events/{event['id']}/registrations/me")
+    assert deleted.status_code == 200
+    assert (await order_of(flow, booked))["paid_cents_at_cancel"] == 0
+    fake.pay(order["invoice_id"])
+    await billing_orders.sync_due()
+    return event, who, booked, await order_of(flow, booked)
+
+
+async def paid_after_cancel_cases(flow, order) -> list[dict]:
+    return [case for case in await billing_cases.cases_for_order(flow.db, order["id"]) if case["kind"] == "paid_after_cancel"]
+
+
+@pytest.mark.asyncio
+async def test_payment_after_cancel_resolved_by_hand_does_not_come_back(flow, fake):
+    """#2664: Von Hand erledigt (etwa außerhalb von Dolibarr erstattet) - der Abgleich öffnet für dasselbe Geld keinen neuen Fall."""
+    await connect(flow, **CONFIRMED)
+    kassier = await person(flow, "kassier", role="club_admin")
+    event, max_, booked, order = await cancelled_then_paid(flow, fake, kassier)
+    [case] = await paid_after_cancel_cases(flow, order)
+    flow.act_as(kassier)
+    done = await flow.post(f"/api/admin/finance/cases/{case['id']}/resolve", json={"reason": "20 € am 24.09. bar zurückgegeben"})
+    assert done.status_code == 200 and done.json()["case"]["status"] == "resolved"
+
+    for _ in range(2):
+        await billing_orders.reconcile_due()
+    assert [c["status"] for c in await paid_after_cancel_cases(flow, order)] == ["resolved"], "dasselbe Geld öffnet keinen neuen Fall"
+
+    fake.pay(order["invoice_id"], 5)
+    await billing_orders.reconcile_due()
+    await billing_orders.reconcile_due()
+    cases = await paid_after_cancel_cases(flow, order)
+    assert sorted(c["status"] for c in cases) == ["open", "resolved"], "weiteres Geld: genau ein neuer Fall"
+    assert next(c for c in cases if c["status"] == "open")["detail"]["paid_cents"] == 2500
+
+
 @pytest.mark.asyncio
 async def test_overdue_shows_up_and_the_daily_reconcile_rereads_settled_invoices(flow, fake):
     await connect(flow, **CONFIRMED)

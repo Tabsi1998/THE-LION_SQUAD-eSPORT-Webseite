@@ -634,7 +634,9 @@ async def _review_cases(db, order: dict, state: dict, payments: list[dict] | Non
     booking = await db.billing_orders.find_one({"id": order["id"]}, {"_id": 0, "booking_state": 1, "paid_cents_at_cancel": 1}) or {}
     if booking.get("booking_state") == "cancelled":
         paid_now = paid_cents({**order, **{k: v for k, v in state.items() if k != "remote_socid"}}, payments)
-        if paid_now > int(booking.get("paid_cents_at_cancel") or 0):
+        at_cancel = int(booking.get("paid_cents_at_cancel") or 0)
+        # Erledigt ist erledigt (#2664): Für Geld, das ein erledigter Fall schon kannte, kommt kein neuer - erst für weiteres.
+        if paid_now > max(at_cancel, await billing_cases.settled_paid_cents(db, order["id"])):
             opened += 1
             await billing_cases.open_case(db, order, "paid_after_cancel", {"paid_cents": paid_now, "invoice_ref": state["invoice_ref"]})
         # Dolibarr hat den Storno aufgelöst: Gutschrift über den ganzen Betrag oder Beleg aufgegeben.
