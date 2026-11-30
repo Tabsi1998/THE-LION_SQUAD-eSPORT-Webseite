@@ -159,6 +159,24 @@ async def test_app_tag_nur_ueber_eine_sitzung_der_app_nicht_ueber_kopfzeilen(flo
 
 
 @pytest.mark.asyncio
+async def test_die_pruefung_haelt_die_anmeldung_nie_auf(flow, monkeypatch):
+    """Eine ungewöhnliche Anfrage (ohne Kopfzeilen) oder eine Datenbank, die streikt: kein App-Tag, aber auch kein Fehler."""
+    from types import SimpleNamespace
+
+    assert await triggers.is_app_session(SimpleNamespace(cookies={"refresh_token": "opaque"}), "user-1") is False
+    monkeypatch.setenv("JWT_SECRET", SECRET)
+    me = await flow.add_user(name="Streik")
+    app = await session_token(flow.db, me, "mobile")
+
+    def broken():
+        raise RuntimeError("Datenbank weg")
+
+    monkeypatch.setattr(triggers, "get_db", broken)
+    request = SimpleNamespace(cookies={}, headers={"authorization": f"Bearer {app}"})
+    assert await triggers.is_app_session(request, me["id"]) is False
+
+
+@pytest.mark.asyncio
 async def test_app_tag_und_karte_kann_kein_client_selbst_melden(flow):
     me = await flow.add_user(name="Schummlerin")
     flow.act_as(me)

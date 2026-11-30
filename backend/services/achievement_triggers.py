@@ -50,22 +50,27 @@ async def is_app_session(request, user_id: str | None) -> bool:
 
     from auth import _decode, _extract_token
 
-    token = _extract_token(request)
-    if not token:
-        return False
+    # Wie alles hier: Ein Fehler (ungewöhnliche Anfrage, Datenbank) hält die Anmeldung nie auf - dann zählt der Tag nicht.
     try:
-        payload = _decode(token)
-    except HTTPException:
+        token = _extract_token(request)
+        if not token:
+            return False
+        try:
+            payload = _decode(token)
+        except HTTPException:
+            return False
+        if payload.get("type") != "access" or payload.get("sub") != user_id:
+            return False
+        db = get_db()
+        family = payload.get("fam")
+        if family:
+            row = await db.auth_sessions.find_one({"family_id": family, "user_id": user_id}, {"_id": 0, "client": 1})
+        else:
+            row = await db.refresh_tokens.find_one({"jti": payload.get("sid"), "user_id": user_id}, {"_id": 0, "client": 1})
+        return (row or {}).get("client") == APP_CLIENT
+    except Exception:  # noqa: BLE001 - der App-Tag darf /auth/me nie aufhalten
+        logger.warning("[achievements] app session not checked for %s", log_safe(user_id), exc_info=True)
         return False
-    if payload.get("type") != "access" or payload.get("sub") != user_id:
-        return False
-    db = get_db()
-    family = payload.get("fam")
-    if family:
-        row = await db.auth_sessions.find_one({"family_id": family, "user_id": user_id}, {"_id": 0, "client": 1})
-    else:
-        row = await db.refresh_tokens.find_one({"jti": payload.get("sid"), "user_id": user_id}, {"_id": 0, "client": 1})
-    return (row or {}).get("client") == APP_CLIENT
 
 
 async def _queue(user_id: str, reason: str, sources: set[str]) -> None:
