@@ -4,10 +4,13 @@ name: CI
 # Entwicklungsrechner (lokaler CI-Spiegel liest genau diese Datei).
 # - Entwurfs-PRs lösen nichts aus; "Ready for review" startet den Lauf.
 # - Nur die Jobs laufen, deren Bereich die Änderung berührt (scripts/ci-changed-areas.py).
-# - Der Geheimnis-Scan läuft bei jeder Änderung.
-# - Nach dem Merge läuft die CI ein zweites Mal auf main (#1734): Das Repo ist
-#   öffentlich, Actions-Minuten auf den Standard-Runnern kosten nichts, und das
-#   CI-Badge in der README zeigt so den echten Stand von main.
+# - Geheimnis-Scan und Doku-Links laufen bei jeder Änderung.
+# - Nach dem Merge läuft die CI ein zweites Mal auf main (#1734), für das CI-Badge in der
+#   README: mit denselben Bereichen wie im PR, Basis ist der vorige Stand von main.
+# - Jede Nacht (02:30 Wien im Winter, 03:30 im Sommer) und von Hand läuft alles auf main
+#   (#2668): Das fängt, was zwischen den Bereichen durchrutscht, und hält Caches und den
+#   Vergleichswert des Prüftors frisch.
+# - Release-PRs von release-please, die nur die Version ändern, bauen nur das Web (#2668).
 # - Runner fest auf ubuntu-24.04 (#1739): ubuntu-latest wechselt am 19.10.2026 auf
 #   Ubuntu 26. Umstieg bewusst in einem eigenen PR, wenn Browser- und Docker-Schritte
 #   dort geprüft sind.
@@ -16,6 +19,9 @@ on:
     types: [opened, synchronize, reopened, ready_for_review]
   push:
     branches: [main]
+  schedule:
+    # Cron läuft in UTC: 01:30 UTC = 02:30 Wien (Winterzeit), 03:30 im Sommer.
+    - cron: "30 1 * * *"
   workflow_dispatch:
 
 permissions:
@@ -25,9 +31,10 @@ env:
   FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: true
 
 # Bei PRs löst ein neuer Push den laufenden Lauf ab. Auf main läuft jeder Merge zu
-# Ende, sonst stünde im Badge „abgebrochen“ statt eines Ergebnisses.
+# Ende, sonst stünde im Badge „abgebrochen“ statt eines Ergebnisses. Der Nachtlauf hat eine
+# eigene Gruppe: Er soll keinen wartenden Merge-Lauf verdrängen und von keinem verdrängt werden.
 concurrency:
-  group: ci-${{ github.ref }}
+  group: ci-${{ github.event_name == 'schedule' && 'nacht' || github.ref }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
@@ -39,6 +46,8 @@ jobs:
     outputs:
       backend: ${{ steps.areas.outputs.backend }}
       frontend: ${{ steps.areas.outputs.frontend }}
+      frontend_unit: ${{ steps.areas.outputs.frontend_unit }}
+      frontend_build: ${{ steps.areas.outputs.frontend_build }}
       mobile: ${{ steps.areas.outputs.mobile }}
       container: ${{ steps.areas.outputs.container }}
       prueftor: ${{ steps.areas.outputs.prueftor }}
@@ -54,13 +63,36 @@ jobs:
           EVENT_NAME: ${{ github.event_name }}
           BASE_SHA: ${{ github.event.pull_request.base.sha || github.event.before }}
           HEAD_SHA: ${{ github.event.pull_request.head.sha || github.event.after }}
+          FORCED: ${{ github.event.forced }}
+          # Release-PR (#2668): Zweig von release-please in diesem Repo, nicht aus einem Fork. Ob er wirklich nur die
+          # Version ändert, prüft das Skript an den Dateien - sonst gelten die Regeln wie bei jedem PR.
+          HEAD_REF: ${{ github.head_ref }}
+          SAME_REPO: ${{ github.event.pull_request.head.repo.full_name == github.repository }}
         run: |
-          # Manueller Lauf oder Push ohne Vorgänger (neuer Zweig): alles prüfen.
-          if [ "$EVENT_NAME" = "workflow_dispatch" ] || [ -z "$BASE_SHA" ] || [ "$BASE_SHA" = "0000000000000000000000000000000000000000" ]; then
+          # Nachtlauf, manueller Lauf, Force-Push oder Push ohne Vorgänger (neuer Zweig): alles prüfen.
+          if [ "$EVENT_NAME" = "schedule" ] || [ "$EVENT_NAME" = "workflow_dispatch" ] || [ "$FORCED" = "true" ] \
+              || [ -z "$BASE_SHA" ] || [ "$BASE_SHA" = "0000000000000000000000000000000000000000" ]; then
             python3 scripts/ci-changed-areas.py --all >> "$GITHUB_OUTPUT"
           else
-            python3 scripts/ci-changed-areas.py --base "$BASE_SHA" --head "$HEAD_SHA" >> "$GITHUB_OUTPUT"
+            release=()
+            if [ "$EVENT_NAME" = "pull_request" ] && [ "$SAME_REPO" = "true" ] && [[ "$HEAD_REF" == release-please--* ]]; then
+              release=(--release-pr)
+            fi
+            python3 scripts/ci-changed-areas.py --base "$BASE_SHA" --head "$HEAD_SHA" "${release[@]}" >> "$GITHUB_OUTPUT"
           fi
+
+  # Doku-Links bei jeder Änderung (#2668): Ein Linkziel kann auch eine Code-Datei sein, die ein Web- oder App-PR
+  # umbenennt. Das Skript braucht nur Python ohne Pakete und läuft in Sekunden; deshalb startet reine Doku keine
+  # Backend-Tests mehr. Eigener Job neben „changes“: Ein toter Link hält die übrigen Prüfungen nicht auf.
+  docs:
+    name: Doku-Links
+    if: github.event_name != 'pull_request' || github.event.pull_request.draft == false
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v7
+      - name: Check documentation links and the size of CLAUDE.md
+        run: python3 scripts/check-doc-links.py
 
   # Backend in drei Jobs (#2054): Die Suite (7000+ Tests) brauchte in einem Job 24 Minuten. Jetzt prüft ein Job
   # Code und Abhängigkeiten, die Suite läuft in drei Teilen gleichzeitig (je vier Prozesse mit pytest-xdist), und
@@ -87,8 +119,6 @@ jobs:
           pip install -r backend/requirements-dev.txt
       - name: Compile backend
         run: python -m compileall -q backend
-      - name: Check documentation links
-        run: python scripts/check-doc-links.py
       - name: Validate shell scripts
         # Jede *.sh, die Git kennt, einzeln (#980): `bash -n a.sh b.sh` prüfte nur a.sh. Fehler nennen die Datei.
         run: bash scripts/check-shell-syntax.sh
@@ -300,7 +330,8 @@ jobs:
   frontend:
     name: Frontend
     needs: changes
-    if: needs.changes.outputs.frontend == 'true'
+    # Auch für Release-PRs, die nur die Version ändern (Bereich frontend_build, #2668): Bau mit der neuen Version.
+    if: needs.changes.outputs.frontend == 'true' || needs.changes.outputs.frontend_build == 'true'
     runs-on: ubuntu-24.04
     # Prüfen und Bauen; Unit- und Browser-Tests laufen parallel in den Jobs darunter.
     timeout-minutes: 15
@@ -358,7 +389,8 @@ jobs:
     # (#2054); jeder schreibt einen Blob-Bericht samt Coverage, "Frontend-Coverage" legt sie zum Gesamtbericht zusammen.
     name: Frontend-Unit-Tests (${{ matrix.shard }}/2)
     needs: changes
-    if: needs.changes.outputs.frontend == 'true'
+    # Auch für Dateien aus App und Backend, die Vitest-Tests lesen (Bereich frontend_unit, #2668).
+    if: needs.changes.outputs.frontend == 'true' || needs.changes.outputs.frontend_unit == 'true'
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     strategy:
@@ -677,7 +709,9 @@ jobs:
           if-no-files-found: error
           retention-days: 7
       - name: Upload the gate result of main for later comparisons
-        if: ${{ !cancelled() && github.event_name == 'push' && github.ref == 'refs/heads/main' }}
+        # Merge, Nachtlauf oder Hand-Lauf auf main (#2668): Der Nachtlauf hält den Vergleichswert frisch, auch wenn
+        # tagelang kein Merge das Web berührt.
+        if: ${{ !cancelled() && github.event_name != 'pull_request' && github.ref == 'refs/heads/main' }}
         uses: actions/upload-artifact@v7
         with:
           name: prueftor-main
@@ -855,8 +889,8 @@ jobs:
   ci-result:
     name: CI-Ergebnis
     # Das Prüftor (#1660) zählt mit: rot heißt nicht mergen. Der Kommentar-Job nicht - er meldet nur.
-    needs: [changes, backend-checks, backend, backend-coverage, backend-mongo, backend-mongo-check, frontend, frontend-unit, frontend-coverage, frontend-e2e,
-      prueftor, mobile, container-smoke]
+    needs: [changes, docs, backend-checks, backend, backend-coverage, backend-mongo, backend-mongo-check, frontend, frontend-unit,
+      frontend-coverage, frontend-e2e, prueftor, mobile, container-smoke]
     if: always()
     runs-on: ubuntu-24.04
     timeout-minutes: 5
@@ -890,4 +924,58 @@ jobs:
           if [ "$FRONTEND_UNIT" = "success" ] && [ "$FRONTEND_COVERAGE" != "success" ]; then
             echo "Die Frontend-Unit-Tests liefen, ihr Gesamtbericht fehlt aber ($FRONTEND_COVERAGE)."
             exit 1
+          fi
+
+  # Nachtlauf als Issue (#2668), nach dem Muster der Liga-Abnahme (liga-abnahme-nacht.yml): rot legt „Nächtliche CI
+  # rot“ an oder kommentiert das offene Issue (nicht zweimal für denselben Commit), der erste grüne Nachtlauf
+  # kommentiert und schließt es. Getrennter Job ohne Checkout: nur er darf Issues schreiben, kein Code aus dem Repo
+  # läuft hier. Im Issue nur Ergebnis, Commit und Link zum Lauf. Keine Pflicht-Prüfung, CI-Ergebnis wartet nicht auf ihn.
+  nacht-meldung:
+    name: Nachtlauf als Issue
+    needs: ci-result
+    if: ${{ !cancelled() && github.event_name == 'schedule' }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      issues: write
+    steps:
+      - name: Issue anlegen, kommentieren oder schließen
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          RESULT: ${{ needs.ci-result.result }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+          SHA: ${{ github.sha }}
+          REF: ${{ github.ref }}
+          MILESTONE: "Qualität: Performance, Tests und CI"
+        run: |
+          title="Nächtliche CI rot"
+          number=$(gh issue list --state open --label testing --search "in:title \"$title\"" --json number,title \
+            --jq "map(select(.title == \"$title\")) | .[0].number // empty")
+          stamp=$(TZ=Europe/Vienna date '+%d.%m.%Y %H:%M')
+          short="${SHA:0:9}"
+          if [ "$RESULT" = "success" ]; then
+            if [ -n "$number" ] && [ "$REF" = "refs/heads/main" ]; then
+              gh issue comment "$number" --body "Wieder grün am $stamp (Commit $short): $RUN_URL"
+              gh issue close "$number"
+            fi
+            exit 0
+          fi
+          body="Der nächtliche volle CI-Lauf auf main (docs/entwicklung/github.md, „Auf main“) ist am $stamp rot (CI-Ergebnis: $RESULT, Commit $short). Welche Jobs rot sind, steht im Lauf: $RUN_URL"
+          if [ -n "$number" ]; then
+            # Derselbe Commit wie bei der letzten Meldung: kein weiterer Kommentar, der Stand ist bekannt.
+            last=$(gh api "repos/$GH_REPO/issues/$number/comments?per_page=100" --jq 'last | .body // ""' 2>/dev/null || true)
+            if [ -z "$last" ]; then
+              last=$(gh issue view "$number" --json body --jq .body 2>/dev/null || true)
+            fi
+            case "$last" in
+              *"Commit $short"*) echo "Rot mit demselben Commit $short wie zuletzt gemeldet - kein neuer Kommentar." ;;
+              *) gh issue comment "$number" --body "$body" ;;
+            esac
+          else
+            # Meilenstein nur, wenn es ihn gibt - das Issue entsteht in jedem Fall.
+            if gh issue create --title "$title" --label testing --label bug --label "priority:P1" --milestone "$MILESTONE" --body "$body"; then
+              exit 0
+            fi
+            gh issue create --title "$title" --label testing --label bug --label "priority:P1" --body "$body"
           fi

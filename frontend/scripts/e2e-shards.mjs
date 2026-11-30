@@ -13,7 +13,7 @@
 //                                                          aus den Dauer-Dateien der CI-Teile zusammenzählen
 //
 // Die Dauern stehen in e2e/shard-durations.json (Sekunden je Gruppe). Fehlt eine Gruppe (neue Datei), wird sie
-// nach der Zahl ihrer Tests geschätzt; aktualisieren siehe docs/entwicklung/tests.md.
+// nach der Zahl ihrer Tests geschätzt; aktualisieren siehe docs/entwicklung/github.md („Dauern auffrischen“).
 import { execFileSync } from "node:child_process";
 import fs from "node:fs";
 import path from "node:path";
@@ -116,7 +116,11 @@ export function planShards(tests, total, durations = {}) {
     .sort((a, b) => b.seconds - a.seconds || a.root.localeCompare(b.root));
   const shards = Array.from({ length: total }, () => ({ seconds: 0, groups: [], tests: [] }));
   for (const group of ordered) {
-    const target = shards.reduce((best, shard) => (shard.seconds < best.seconds ? shard : best), shards[0]);
+    // Gruppen mit 0 s (Abnahme-Specs, die sich in der CI überspringen) auf den Teil mit den wenigsten Tests (#2668):
+    // Nach Dauer landeten sonst alle auf demselben Teil, der dann jede dieser Dateien laden muss.
+    const target = group.seconds > 0
+      ? shards.reduce((best, shard) => (shard.seconds < best.seconds ? shard : best), shards[0])
+      : shards.reduce((best, shard) => (shard.tests.length < best.tests.length ? shard : best), shards[0]);
     target.seconds += group.seconds;
     target.groups.push(group.root);
     target.tests.push(...group.tests);

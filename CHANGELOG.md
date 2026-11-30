@@ -1,5 +1,18 @@
 # Changelog
 
+## 1.108.0 (30.11.2026)
+
+### Neu
+
+* **events:** Ein Event kann zu einem anderen gehören – Feld „Gehört zu Event“ in der Verwaltung, mit Suche (#2663)
+* **events:** Haupt-Event zeigt in der Verwaltung seine Unter-Events, verborgene nur als Zahl (#2663)
+* **events:** Kasten „Dazu gehört“ auf der Event-Seite – nur für alle, die das Unter-Event sehen dürfen (#2663)
+* **events:** Rückverweis „Teil von …“ auf der Seite des Unter-Events (#2663)
+
+### Dokumentation
+
+* **events:** Handbuch „Vereinsinternes Event an ein öffentliches hängen“ und Admin-FAQ (#2663)
+
 ## 1.107.0 (30.11.2026)
 
 ### Neu

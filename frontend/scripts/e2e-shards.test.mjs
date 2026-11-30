@@ -62,6 +62,17 @@ test("gleiche Titel aus einer Hilfsdatei bleiben im selben Teil", () => {
   assert.equal(shards.filter((shard) => shard.tests.length).length, 1, "dieselbe Zeile wählt beide Tests - ein Teil");
 });
 
+test("Gruppen mit 0 s verteilen sich nach der Zahl der Tests, nicht alle auf einen Teil (#2668)", () => {
+  const zero = (name) => ({ title: name, file: name, specs: [spec("übersprungen", "chromium", name)] });
+  const report = { suites: [{ title: "lang.spec.js", file: "lang.spec.js", specs: [spec("lang", "chromium", "lang.spec.js", 100)] },
+    ...["z1.spec.js", "z2.spec.js", "z3.spec.js", "z4.spec.js"].map(zero)] };
+  const durations = { "[chromium] › lang.spec.js": 100, "[chromium] › z1.spec.js": 0, "[chromium] › z2.spec.js": 0,
+    "[chromium] › z3.spec.js": 0, "[chromium] › z4.spec.js": 0 };
+  const shards = planShards(collectTests(report), 3, durations);
+  assert.deepEqual(shards.map((shard) => shard.tests.length).sort(), [1, 2, 2]);
+  assert.deepEqual(shards.map((shard) => shard.seconds).sort((a, b) => a - b), [0, 0, 100]);
+});
+
 test("Dauern summieren alle Versuche je Gruppe", () => {
   assert.deepEqual(durationsFromReports([REPORT, REPORT])["[chromium] › a.spec.js"], 60);
   assert.equal(durationsFromReports([REPORT])["[chromium] › e.spec.js"], 0);
