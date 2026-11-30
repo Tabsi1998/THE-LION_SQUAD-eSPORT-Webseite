@@ -473,11 +473,25 @@ describe("Sieger-Moment", () => {
     expect(enqueue).not.toHaveBeenCalled();
   });
 
-  test("nur „Beendet“ (noch nicht veröffentlicht) oder als Gast: kein Moment", async () => {
+  test("nur „Beendet“ (noch nicht veröffentlicht): kein Moment", async () => {
     finished({ ...DONE, status: "completed" });
     // Eigene Kennung: die Seite merkt sich den Stand je Turnier - ein frisches Turnier lädt frisch.
     await render(<TournamentDetailScreen navigation={navigation} route={{ key: "t2", name: "TournamentDetail", params: { id: "cup-fertig" } } as never} />);
     await waitFor(() => expect(mockGet).toHaveBeenCalledWith("/tournaments/cup-fertig/standings"));
+    await act(async () => { await new Promise((resolve) => setTimeout(resolve, 20)); });
+    expect(enqueue).not.toHaveBeenCalled();
+  });
+
+  test("als Gast: kein Moment, auch wenn die Zeile als eigene markiert ist", async () => {
+    mockGuest.value = true;
+    mockGet.mockImplementation((path: string) => {
+      if (path === "/tournaments/cup-gast") return Promise.resolve({ data: { ...DONE, my_registration: null } });
+      if (path.endsWith("/bracket")) return Promise.resolve({ data: {} });
+      if (path.endsWith("/standings")) return Promise.resolve({ data: STANDINGS.map((row) => ({ ...row, is_mine: row.registration_id === "r2" })) });
+      return Promise.resolve({ data: [] });
+    });
+    await render(<TournamentDetailScreen navigation={navigation} route={{ key: "t4", name: "TournamentDetail", params: { id: "cup-gast" } } as never} />);
+    await waitFor(() => expect(mockGet).toHaveBeenCalledWith("/tournaments/cup-gast/standings"));
     await act(async () => { await new Promise((resolve) => setTimeout(resolve, 20)); });
     expect(enqueue).not.toHaveBeenCalled();
   });
