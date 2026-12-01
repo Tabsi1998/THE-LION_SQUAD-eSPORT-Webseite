@@ -295,6 +295,36 @@ async def test_geehrt_beim_lesen_der_ehrungen_und_beim_taeglichen_abgleich(flow,
     assert record["honours"] == 2 and "honours_at" in record, "nur die Zahl, keine Art und kein Titel"
 
 
+@pytest.mark.asyncio
+async def test_geehrt_das_erste_lesen_kommt_im_nachtrag_still(flow):
+    """Review #2691, Punkt 3: Der Abgleich liest die alten Ehrungen erst nach und nach - das erste Lesen meldet im Nachtrag
+    nichts laut. Spätere neue Ehrungen melden sich wie immer."""
+    paula = await flow.add_user(role="player", name="Paula")
+    await make_member(flow, paula)
+    assert (await recount.begin_backfill(flow.db, marker=MARKER)).startswith("silent backfill on")
+    await achievement_queue.sweep(everyone=True)
+    await drain()
+    assert await member_activity.note_honours(flow.db, paula["id"], 1) is True
+    assert (await flow.db.achievement_eval_queue.find_one({"user_id": paula["id"]}, {"_id": 0})).get("announce") is None
+    await drain()
+    award = await flow.db.user_achievements.find_one({"user_id": paula["id"], "tier_code": "honoured_1"}, {"_id": 0})
+    assert award and award.get("recount") is True
+    assert await flow.db.notifications.count_documents({"user_id": paula["id"], "kind": "achievement"}) == 0
+    # Die zweite Ehrung (schon gelesen worden): ein echtes Ereignis, laut vorgemerkt.
+    assert await member_activity.note_honours(flow.db, paula["id"], 2) is True
+    assert (await flow.db.achievement_eval_queue.find_one({"user_id": paula["id"]}, {"_id": 0}))["announce"] == ["club"]
+
+
+def test_geehrt_ohne_merker_ist_nicht_freigegeben():
+    """Review #2691, Punkt 5: Zähler und Anzeige werten eine Ehrung ohne ``publishable`` gleich - als nicht freigegeben."""
+    from services import dolibarr_honours
+
+    rows = [{"kind": "honorary", "title": "Ehrenmitglied"}, {"kind": "merit", "title": "Nadel", "publishable": True},
+            {"kind": "jubilee", "title": "5 Jahre", "publishable": False}]
+    assert member_activity.honour_count(rows) == 1
+    assert [dolibarr_honours.honour_view(row)["publishable"] for row in rows] == [False, True, False]
+
+
 # ------------------------------------------------------------------ Erste/r im Saal
 
 

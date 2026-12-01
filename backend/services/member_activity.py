@@ -71,10 +71,10 @@ async def note_profile_completion(db, user_id: str) -> bool:
     return True
 
 
-async def _evaluate(user_id: str, reason: str, source: str) -> None:
+async def _evaluate(user_id: str, reason: str, source: str, *, announce=None) -> None:
     try:
         from services.achievement_queue import request_evaluation
-        await request_evaluation([user_id], reason, sources={source})
+        await request_evaluation([user_id], reason, sources={source}, announce=announce)
     except Exception:  # noqa: BLE001 - eine Spur darf nie das Öffnen oder Speichern verhindern
         logger.warning("[member_activity] evaluation request failed", exc_info=True)
 
@@ -166,9 +166,10 @@ async def admitted_meetings(db, user_id: str, member_id: int | None = None) -> s
     return {int(row["meeting_id"]) for row in rows if row.get("meeting_id")}
 
 
-async def _keep(db, user_id: str, numbers: dict, stamp: str, reason: str, *, always: bool = False) -> bool:
+async def _keep(db, user_id: str, numbers: dict, stamp: str, reason: str, *, always: bool = False, announce=None) -> bool:
     """Zahlen in den Stand der Zähler schreiben - True, wenn sich eine geändert hat; dann wird ausgewertet. Ohne
-    Änderung wird nichts geschrieben, außer ``always``: dann wandert nur der Zeitpunkt „zuletzt gelesen“ weiter."""
+    Änderung wird nichts geschrieben, außer ``always``: dann wandert nur der Zeitpunkt „zuletzt gelesen“ weiter.
+    ``announce`` geht an die Warteschlange (``()``: im stillen Modus nichts laut)."""
     from services.achievement_core import STATS
 
     doc = await db[STATS].find_one({"user_id": user_id}, {"_id": 0, RECORD: 1}) or {}
@@ -180,7 +181,7 @@ async def _keep(db, user_id: str, numbers: dict, stamp: str, reason: str, *, alw
     fields[f"{RECORD}.{stamp}"] = now_utc().isoformat()
     await db[STATS].update_one({"user_id": user_id}, {"$set": fields, "$setOnInsert": {"user_id": user_id}}, upsert=True)
     if changed:
-        await _evaluate(user_id, reason, "club")
+        await _evaluate(user_id, reason, "club", announce=announce)
     return changed
 
 
@@ -210,15 +211,21 @@ async def note_participations(db, user_id: str, rows) -> bool:
 
 def honour_count(rows) -> int:
     """Geehrt (#2691): die freigegebenen Ehrungen - was der Verein veröffentlichen lässt (``publishable``). Jede zählt
-    einmal; nur die Zahl wird behalten, nie Art, Titel oder Datum."""
-    return sum(1 for row in rows or [] if isinstance(row, dict) and row.get("publishable", True))
+    einmal; nur die Zahl wird behalten, nie Art, Titel oder Datum. Fehlt der Merker, gilt die Ehrung als nicht freigegeben
+    - wie in der Anzeige (``dolibarr_honours.honour_view``)."""
+    return sum(1 for row in rows or [] if isinstance(row, dict) and bool(row.get("publishable")))
 
 
 async def note_honours(db, user_id: str, count: int) -> bool:
     """Die Ehrungen der Person sind gerade gelesen worden: die Zahl der freigegebenen festhalten - True, wenn sie sich
-    geändert hat; dann wird ausgewertet."""
+    geändert hat; dann wird ausgewertet. Das erste Lesen (noch kein ``honours_at``) holt Altbestand nach: Es meldet im
+    stillen Modus des Nachtrags nichts laut (``announce=()``)."""
     try:
-        return await _keep(db, user_id, {"honours": int(count)}, "honours_at", "honours")
+        from services.achievement_core import STATS
+
+        doc = await db[STATS].find_one({"user_id": user_id}, {"_id": 0, f"{RECORD}.honours_at": 1}) or {}
+        first_read = not (doc.get(RECORD) or {}).get("honours_at")
+        return await _keep(db, user_id, {"honours": int(count)}, "honours_at", "honours", announce=() if first_read else None)
     except Exception:  # noqa: BLE001 - eine Spur darf nie die Seite mit den Ehrungen verhindern
         logger.warning("[member_activity] honours not noted", exc_info=True)
         return False
