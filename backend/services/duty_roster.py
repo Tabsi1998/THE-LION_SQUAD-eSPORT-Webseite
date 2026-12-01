@@ -630,12 +630,18 @@ async def update_area(db, event: dict, area_id: str, raw: dict, expected, me: di
         if index is None:
             raise DutyError(404, "Diesen Bereich gibt es nicht (mehr).")
         fields = await _area_fields(db, event, raw, plan_days(event, roster), areas[index], defs=duty_shift_defs.defs_of(roster))
+        old_area = areas[index]
         areas[index] = {**areas[index], **fields}
         changes: dict = {}
         dropped: list[dict] = []
         blocks: list[dict] = []
+        staffing_moved = 0
         if "shift_overrides" in fields:
-            # Eigene Schicht-Zeiten des Bereichs (#2718): die Blöcke dort ziehen mit wie bei der Schicht selbst.
+            # Eigene Schicht-Zeiten des Bereichs (#2718): die Blöcke dort ziehen mit wie bei der Schicht selbst - und die Zeiträume
+            # der Besetzung, die genau der alten Zelle entsprachen (Review #2718, N1).
+            defs = duty_shift_defs.defs_of(roster)
+            moved_areas, staffing_moved = _retime_staffing(event, roster, defs, defs, [old_area], [areas[index]])
+            areas[index] = moved_areas[0]
             blocks = await load_shifts(db, roster)
             changes, dropped = _retime(event, roster, duty_shift_defs.defs_of(roster), areas, blocks,
                                        mark=roster.get("published_version") is not None)
@@ -645,7 +651,8 @@ async def update_area(db, event: dict, area_id: str, raw: dict, expected, me: di
     await _audit(db, "duty.area.update", me, event, {"area_id": area_id, "fields": sorted(fields), "moved": len(changes)})
     by_id = {area["id"]: area for area in areas}
     return {"moved": sum(1 for block in blocks if block["id"] in changes and block.get("kind", "duty") == "duty"),
-            "dropped": [_shift_line(pause, by_id) for pause in sorted(dropped, key=lambda pause: pause["start_at"])]}
+            "dropped": [_shift_line(pause, by_id) for pause in sorted(dropped, key=lambda pause: pause["start_at"])],
+            "staffing": staffing_moved}
 
 
 async def move_area(db, event: dict, area_id: str, direction: int, expected, me: dict) -> None:
@@ -884,6 +891,48 @@ def _pauses_in(shifts: list[dict], duty: dict) -> list[dict]:
             and span[0] <= duty_checks._span(row)[0] and duty_checks._span(row)[1] <= span[1]]
 
 
+def _retime_staffing(event: dict, roster: dict, old_defs: list[dict], new_defs: list[dict], old_areas: list[dict],
+                     new_areas: list[dict]) -> tuple[list[dict], int]:
+    """„Besetzung je Schicht“ zieht mit (Review #2718, N1): Ein Zeitraum der Besetzung, der genau der alten Zelle entsprach (Tag,
+    Beginn, Ende), bekommt die neuen Zeiten der Zelle - bei neuen Schicht-Zeiten und bei eigenen Zeiten des Bereichs. Gilt die
+    Schicht dort nicht mehr, bleibt er als freier Zeitraum stehen. Antwort: die Bereiche und wie viele Zeiträume mitgezogen sind."""
+    days = plan_days(event, roster)
+    before = {area["id"]: area for area in old_areas}
+    out: list[dict] = []
+    count = 0
+    for area in new_areas:
+        old_area = before.get(area["id"])
+        moves: dict[tuple[str, str, str], tuple[str, str]] = {}
+        for day in days if old_area and area.get("staffing") else []:
+            for old_def in old_defs:
+                new_def = duty_shift_defs.def_by_id(new_defs, old_def["id"])
+                if not new_def or not duty_shift_defs.applies(old_def, day["date"], days) or not duty_shift_defs.applies(new_def, day["date"], days):
+                    continue
+                old_clocks = duty_shift_defs.cell_clocks(old_def, old_area)
+                new_clocks = duty_shift_defs.cell_clocks(new_def, area)
+                if old_clocks and new_clocks and old_clocks != new_clocks:
+                    moves[(day["date"], *old_clocks)] = new_clocks
+        if not moves:
+            out.append(area)
+            continue
+        staffing = []
+        for row in area["staffing"]:
+            target = moves.get((row.get("event_day"), row.get("start"), row.get("end")))
+            day = duty_time.find_day(days, row.get("event_day"))
+            if not target or not day:
+                staffing.append(row)
+                continue
+            try:
+                start, end = duty_time.resolve(day, *target)
+            except duty_time.TimeError:
+                staffing.append(row)
+                continue
+            staffing.append({**row, "start": target[0], "end": target[1], "start_at": start.isoformat(), "end_at": end.isoformat()})
+            count += 1
+        out.append({**area, "staffing": sorted(staffing, key=lambda row: (row.get("start_at") or "", row.get("id") or ""))})
+    return out, count
+
+
 async def _write_retime(db, changes: dict, dropped: list[dict], me: dict, now: str) -> None:
     for block_id, values in changes.items():
         await db.duty_shifts.update_one({"id": block_id}, {"$set": {**values, "updated_at": now, "updated_by": me["id"]}})
@@ -911,16 +960,18 @@ async def save_shift_defs(db, event: dict, raw_list, expected, me: dict) -> dict
         kept = {row["id"] for row in defs}
         areas = [{**area, "shift_overrides": [row for row in area.get("shift_overrides") or [] if row.get("shift_id") in kept]}
                  if area.get("shift_overrides") else area for area in roster.get("areas") or []]
+        areas, staffing_moved = _retime_staffing(event, roster, duty_shift_defs.defs_of(roster), defs, roster.get("areas") or [], areas)
         shifts = await load_shifts(db, roster)
         changes, dropped = _retime(event, roster, defs, areas, shifts, mark=roster.get("published_version") is not None)
         now = now_utc().isoformat()
         rules = {**(roster.get("rules") or {}), **duty_checks.rules_of(roster), "shifts": defs}
         await _bump(db, roster, expected, me, now, {"rules": rules, "areas": areas})
         await _write_retime(db, changes, dropped, me, now)
-    await _audit(db, "duty.shift_defs.update", me, event, {"count": len(defs), "moved": len(changes)})
+    await _audit(db, "duty.shift_defs.update", me, event, {"count": len(defs), "moved": len(changes), "staffing": staffing_moved})
     areas_by_id = {area["id"]: area for area in areas}
     return {"moved": sum(1 for block in shifts if block["id"] in changes and block.get("kind", "duty") == "duty"),
-            "dropped": [_shift_line(pause, areas_by_id) for pause in sorted(dropped, key=lambda pause: pause["start_at"])]}
+            "dropped": [_shift_line(pause, areas_by_id) for pause in sorted(dropped, key=lambda pause: pause["start_at"])],
+            "staffing": staffing_moved}
 
 
 async def delete_shift(db, event: dict, shift_id: str, expected, me: dict) -> None:

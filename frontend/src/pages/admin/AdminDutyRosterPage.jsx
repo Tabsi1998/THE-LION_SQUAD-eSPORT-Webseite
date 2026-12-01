@@ -160,7 +160,10 @@ export default function AdminDutyRosterPage() {
   function tellRetimed(data) {
     const moved = data?.retimed?.moved || 0;
     const dropped = data?.retimed?.dropped || [];
+    const staffing = data?.retimed?.staffing || 0;
     if (moved) toast.info(`${moved === 1 ? "1 Dienst ist" : `${moved} Dienste sind`} mit den neuen Schicht-Zeiten mitgezogen. Mit „Änderungen veröffentlichen“ erfahren es die Eingeteilten.`);
+    // Besetzung je Schicht zieht mit (Review #2718, N1) - die Zahlen der Zellen bleiben.
+    if (staffing) toast.info(`${staffing === 1 ? "1 Zeitraum der Besetzung ist" : `${staffing} Zeiträume der Besetzung sind`} mit den Schicht-Zeiten mitgezogen.`);
     if (dropped.length) toast.warning(`${dropped.length === 1 ? "Diese Pause passte" : "Diese Pausen passten"} nicht mehr in den Dienst und ${dropped.length === 1 ? "fällt" : "fallen"} weg: ${dropped.join("; ")}.`);
   }
   const saveDefs = async (shifts) => {

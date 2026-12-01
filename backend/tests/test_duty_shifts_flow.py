@@ -168,7 +168,7 @@ async def test_schicht_zeit_aendern_zieht_bloecke_und_pausen_mit_und_meldet_gesa
     # Früh eine Stunde früher: beide Dienste ziehen mit, die Pause um denselben Versatz.
     view = await ok(await flow.put(f"{base(event)}/shift-defs", json={"version": view["roster"]["version"], "shifts": [
         {"id": early, "name": "Früh", "start": "09:00", "end": "13:00"}, {"id": shift_id(view, "Spät"), "name": "Spät", "start": "13:00", "end": "18:00"}]}))
-    assert view["retimed"] == {"moved": 2, "dropped": []}
+    assert view["retimed"] == {"moved": 2, "dropped": [], "staffing": 1}, "der Zeitraum der Frühschicht im Einlass zieht mit"
     assert sorted((row["name"], row["kind"], row["start"], row["end"]) for row in view["shifts"]) == [
         ("Anna Früh", "break", "11:00", "11:30"), ("Anna Früh", "duty", "09:00", "13:00"), ("Ben Früh", "duty", "09:00", "13:00")]
     moved = [hint for hint in view["hints"] if hint["code"] == "shift_moved"]
@@ -310,6 +310,37 @@ async def test_hoechstzahl_der_bloecke_zaehlt_einzeln_und_mehrfach_gleich(flow, 
     single = await flow.post(f"{base(event)}/shifts", json={"version": view["roster"]["version"], "user_id": ben["id"], "area_id": area_id(view, "Bar"),
                                                             "event_day": day_of(event), "shift_id": shift_id(view, "Früh")})
     assert single.status_code == 400 and "Höchstens 3 Blöcke" in single.json()["detail"]
+
+
+@pytest.mark.asyncio
+async def test_besetzung_je_schicht_zieht_mit_den_schicht_zeiten_mit(flow):
+    """Review #2718 (N1): Zeiträume der Besetzung, die genau einer Zelle entsprachen, ziehen mit - bei neuen Schicht-Zeiten und bei
+    eigenen Zeiten des Bereichs. Andere Zeiträume bleiben, wie sie sind."""
+    lead = await person(flow, "Lena Leitung", areas=["tournaments"])
+    event = await make_event(flow)
+    view = await setup_plan(flow, event, lead)
+    day = day_of(event)
+    einlass = area_id(view, "Einlass")
+    view = await ok(await flow.patch(f"{base(event)}/areas/{einlass}", json={"version": view["roster"]["version"], "staffing": [
+        {"event_day": day, "start": "10:00", "end": "14:00", "min": 2, "want": 3},
+        {"event_day": day, "start": "14:00", "end": "18:00", "min": 1, "want": 2},
+        {"event_day": day, "start": "13:00", "end": "15:00", "min": 4, "want": 4}]}))
+    view = await ok(await flow.put(f"{base(event)}/shift-defs", json={"version": view["roster"]["version"], "shifts": [
+        {"id": shift_id(view, "Früh"), "name": "Früh", "start": "08:00", "end": "12:00"},
+        {"id": shift_id(view, "Spät"), "name": "Spät", "start": "12:00", "end": "18:00"}]}))
+    assert view["retimed"]["staffing"] == 2
+    staffing = next(area for area in view["roster"]["areas"] if area["id"] == einlass)["staffing"]
+    assert sorted((row["start"], row["end"], row["min"]) for row in staffing) == [("08:00", "12:00", 2), ("12:00", "18:00", 1), ("13:00", "15:00", 4)]
+    cells = {cell["shift_id"]: cell for cell in view["shift_cells"] if cell["area_id"] == einlass}
+    assert (cells[shift_id(view, "Früh")]["min"], cells[shift_id(view, "Früh")]["want"]) == (2, 3)
+    # Eigene Zeit im Bereich: der Zeitraum der Spätschicht geht mit.
+    view = await ok(await flow.patch(f"{base(event)}/areas/{einlass}", json={"version": view["roster"]["version"], "shift_overrides": [
+        {"shift_id": shift_id(view, "Spät"), "start": "12:00", "end": "20:00"}]}))
+    assert view["retimed"]["staffing"] == 1
+    staffing = next(area for area in view["roster"]["areas"] if area["id"] == einlass)["staffing"]
+    assert sorted((row["start"], row["end"]) for row in staffing) == [("08:00", "12:00"), ("12:00", "20:00"), ("13:00", "15:00")]
+    late = next(cell for cell in view["shift_cells"] if cell["area_id"] == einlass and cell["shift_id"] == shift_id(view, "Spät"))
+    assert (late["start"], late["end"], late["min"], late["want"]) == ("12:00", "20:00", 1, 2)
 
 
 @pytest.mark.asyncio

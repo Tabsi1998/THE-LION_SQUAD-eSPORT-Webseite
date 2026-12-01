@@ -147,7 +147,7 @@ test("ein Fehler des Servers (Überschneidung) bleibt im Blatt stehen", async ()
 test("Reiter „Schichten“: bearbeiten schickt die ganze Liste, neue Zeiten melden die mitgezogenen Dienste", async () => {
   const { toast } = await import("sonner");
   serve();
-  apiMock.put.mockResolvedValue({ data: { ...viewWith(), retimed: { moved: 2, dropped: [] } } });
+  apiMock.put.mockResolvedValue({ data: { ...viewWith(), retimed: { moved: 2, dropped: [], staffing: 1 } } });
   renderPage("/admin/events/e-1/dienstplan?tab=schichten");
   expect(await screen.findByTestId("duty-tab-schichten")).toHaveTextContent("Schichten (2)");
   expect(screen.getByTestId("duty-def-sd-2")).toHaveTextContent("Spät14:00–18:00Alle Tage");
@@ -160,6 +160,8 @@ test("Reiter „Schichten“: bearbeiten schickt die ganze Liste, neue Zeiten me
   await waitFor(() => expect(apiMock.put).toHaveBeenCalledWith("/admin/events/e-1/duty/shift-defs", { version: 7, shifts: [
     { id: "sd-1", name: "Früh", start: "09:00", end: "14:00", days: null }, { id: "sd-2", name: "Spät", start: "14:00", end: "18:00", days: null }] }));
   await waitFor(() => expect(toast.info).toHaveBeenCalledWith(expect.stringContaining("2 Dienste sind mit den neuen Schicht-Zeiten mitgezogen")));
+  // Besetzung je Schicht zieht mit (Review #2718, N1).
+  expect(toast.info).toHaveBeenCalledWith("1 Zeitraum der Besetzung ist mit den Schicht-Zeiten mitgezogen.");
 });
 
 test("„Schicht-Wünsche abfragen“: Tage, Frist, bisher Eingeteilte und einzelne Personen, Mail nur mit Haken", async () => {
