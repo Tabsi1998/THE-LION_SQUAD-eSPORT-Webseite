@@ -452,6 +452,8 @@ export default function PublicProfilePage() {
   const pinned = Array.isArray(achievementsData?.pinned) ? achievementsData.pinned : [];
   const achievementsHidden = achievementsData?.achievements_hidden === true;
   const hiddenFound = Number(achievementsData?.hidden?.earned || 0);
+  // Fremde Profile (#2741, Fabian 02.12.2026): nur „x von y geheimen gefunden“ - keine Siegel, keine Tipps.
+  const hiddenTotal = Number(achievementsData?.hidden?.total || 0);
   // Stand je Kategorie vom Server (#2339, Review N2) - dieselbe Rechnung wie auf der Erfolge-Seite.
   const categoryBars = categoryProgress(achievementsData?.progress).filter((row) => row.earned > 0);
   const teams = Array.isArray(profile.teams) ? profile.teams : [];
@@ -863,7 +865,7 @@ export default function PublicProfilePage() {
               </div>
             ) : (
               <>
-                {(categoryBars.length > 0 || hiddenFound > 0) && (
+                {(categoryBars.length > 0 || hiddenTotal > 0) && (
                   <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-2" data-testid="profile-category-bars">
                     {categoryBars.map((row) => (
                       <div key={row.key} className="border border-white/10 rounded-sm bg-[#121212] px-3 py-2.5" data-testid={`profile-category-bar-${row.key}`}>
@@ -877,9 +879,9 @@ export default function PublicProfilePage() {
                         </div>
                       </div>
                     ))}
-                    {hiddenFound > 0 && (
+                    {hiddenTotal > 0 && (
                       <div className="border border-[#A855F7]/30 rounded-sm bg-[#0F0A16] px-3 py-2.5 tls-type-small text-[#c084fc]" data-testid="profile-hidden-found">
-                        {hiddenFound === 1 ? "Ein geheimer Erfolg gefunden" : `${hiddenFound} geheime Erfolge gefunden`}
+                        {hiddenFound} von {hiddenTotal} geheimen gefunden
                       </div>
                     )}
                   </div>

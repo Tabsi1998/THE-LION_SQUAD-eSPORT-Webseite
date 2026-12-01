@@ -193,7 +193,8 @@ async def user_achievements(user_id: str, viewer: dict | None = Depends(get_opti
     return {
         "groups": groups, "awards": awards,
         "pinned": visibility.pinned_awards(user, awards),
-        "hidden": await visibility.hidden_summary(db, user_id, seals=True),
+        # Siegel mit Tipp und Anteil (#2741) nur im eigenen Profil - fremde Profile zeigen nur „x von y gefunden“.
+        "hidden": await visibility.hidden_summary(db, user_id, seals=viewer_is_owner),
         "achievements_hidden": False,
         "progress": progress,
     }
@@ -213,7 +214,7 @@ async def achievements_overview(viewer: dict | None = Depends(get_optional_user)
     overview = {
         "categories": await visibility.category_overview(db, rarity_data=rarity_data),
         "rarity": visibility.without_secret_rarity(rarity_view, secret_tiers, secrets, known),
-        "hidden": await visibility.hidden_summary(db, viewer["id"] if viewer else None, seals=True),
+        "hidden": await visibility.hidden_summary(db, viewer["id"] if viewer else None, seals=bool(viewer)),
         "week": visibility.without_secret_week(await visibility.achievement_of_week(db), secrets, known),
         "recent": await visibility.recent_unlocks(db, 20, known=known),
     }

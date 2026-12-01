@@ -278,7 +278,9 @@ test("Angeheftete stehen zuerst in der Uebersicht, der Reiter zeigt Kategorie-Ba
   expect(within(pinned).getByTestId("profile-pinned-matches_played_1")).toHaveTextContent("Holz");
   fireEvent.click(screen.getByTestId("profile-tab-badges"));
   expect(await screen.findByTestId("profile-category-bar-match")).toHaveTextContent("1 von 2");
-  expect(screen.getByTestId("profile-hidden-found")).toHaveTextContent("2 geheime Erfolge gefunden");
+  // Fremde Profile (#2741): nur die Zahl, keine Siegel und keine Tipps.
+  expect(screen.getByTestId("profile-hidden-found")).toHaveTextContent("2 von 13 geheimen gefunden");
+  expect(screen.queryByTestId("achievement-seal")).toBeNull();
   expect(screen.getByTestId("achievement-groups")).toBeInTheDocument();
   expect(screen.queryByTestId("profile-achievements-private")).toBeNull();
 });
