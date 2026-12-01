@@ -1502,8 +1502,10 @@ async def delete_event(event_id: str, me: dict = Depends(require_admin())):
     event = await db.events.find_one({"id": event_id}, {"_id": 0, "id": 1, "name": 1, "slug": 1})
     if not event:
         raise HTTPException(404, "Event nicht gefunden.")
-    # Getränke-Strichliste (#2616): mit Strichen nicht - das wäre Geld ohne Nachweis.
-    blocked = await event_changes.delete_block_reason(db, event) or await event_tally.delete_block_reason(db, event)
+    # Getränke-Strichliste (#2616): mit Strichen nicht - das wäre Geld ohne Nachweis. Dienstplan (#2635): veröffentlicht nicht - die
+    # Eingeteilten verlassen sich darauf; ein Entwurf geht mit.
+    blocked = (await event_changes.delete_block_reason(db, event) or await event_tally.delete_block_reason(db, event)
+               or await duty_roster.delete_block_reason(db, event))
     if blocked:
         raise HTTPException(409, blocked)
     result = await event_changes.delete_event(db, event, me)

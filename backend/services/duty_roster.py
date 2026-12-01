@@ -1000,6 +1000,18 @@ async def note_schedule_change(db, before: dict, after: dict) -> bool:
     return bool(result.matched_count)
 
 
+async def delete_block_reason(db, event: dict) -> str | None:
+    """Ein veröffentlichter Plan hält das Löschen auf - die Eingeteilten verließen sich darauf. Erst absagen (dann erfahren sie,
+    dass ihr Dienst entfällt), dann archivieren. Ein Entwurf geht mit dem Event."""
+    roster = await db.duty_rosters.find_one({"event_id": event["id"]}, {"_id": 0, "id": 1, "published_version": 1})
+    if not roster or roster.get("published_version") is None:
+        return None
+    if not await db.duty_shifts.find_one({"roster_id": roster["id"], "published.user_id": {"$ne": None}}, {"_id": 1}):
+        return None
+    return ("Für dieses Event gibt es einen veröffentlichten Dienstplan. Bitte das Event zuerst absagen – dann erfahren alle "
+            "Eingeteilten, dass ihr Dienst entfällt – und danach archivieren statt löschen.")
+
+
 async def forget_event(db, event_id: str) -> None:
     """Das Event wird gelöscht: Plan und Blöcke gehen mit."""
     await db.duty_shifts.delete_many({"event_id": event_id})

@@ -509,3 +509,18 @@ async def test_standort_abgesagt_verschiebt_die_zeit_und_meldet_dienstplan_pruef
     assert done.status_code == 200, done.text
     view = await ok(await flow.get(base(event)))
     assert view["roster"]["schedule_changed_at"], "die Zeit rückte über den Standort - „Dienstplan prüfen“"
+
+
+# ---------------------------------------------------------------- Löschen (Review #2635, Punkt 4)
+
+@pytest.mark.asyncio
+async def test_event_mit_veroeffentlichtem_plan_laesst_sich_nicht_loeschen(flow):
+    lead = await person(flow, "Leitung", areas=["tournaments"])
+    anna = await person(flow, "Anna Helferin")
+    event = await make_event(flow)
+    view = await planned(flow, event, lead, [anna])
+    await ok(await flow.post(f"{base(event)}/publish", json={"version": view["roster"]["version"]}))
+    refused = await flow.delete(f"/api/events/{event['id']}")
+    assert refused.status_code == 409 and "veröffentlichten Dienstplan" in refused.json()["detail"]
+    assert await flow.db.events.count_documents({"id": event["id"]}) == 1
+    assert await flow.db.duty_shifts.count_documents({"event_id": event["id"]}) == 1
