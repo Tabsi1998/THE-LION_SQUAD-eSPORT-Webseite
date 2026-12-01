@@ -47,9 +47,18 @@ test("erstes Öffnen: Platzhalter mit Ruhe-Ansicht, Escape schließt ihn; gelade
 
   await user.click(opener);
   expect(screen.getByTestId("global-search-input-placeholder")).toBeInTheDocument();
+  // Während des Ladens getippt: nichts geht verloren, auch nicht `/` und die Rücktaste.
+  await user.keyboard("rox{Backspace}c/");
+  expect(screen.getByTestId("global-search-input-placeholder")).toHaveValue("roc/");
+  await user.keyboard("{Backspace}");
   await act(async () => { gate.open(); });
   const input = await screen.findByTestId("global-search-input");
   await waitFor(() => expect(input).toHaveFocus());
+  expect(input).toHaveValue("roc");
+  expect(input.selectionStart).toBe(3);
+  await user.keyboard("k");
+  expect(input).toHaveValue("rock");
+  await user.clear(input);
   expect(screen.getByRole("dialog")).not.toHaveAttribute("aria-busy");
   expect(screen.getByTestId("global-search-recent")).toHaveTextContent("rock");
   expect(gate.requested).toBe(1);

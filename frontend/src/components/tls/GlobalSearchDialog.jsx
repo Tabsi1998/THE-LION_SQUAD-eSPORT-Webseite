@@ -89,8 +89,14 @@ export function GlobalSearchDialog({ query, setQuery, inputRef, onClose, shortcu
   // Escape schließt, Tab bleibt in der Suche, danach steht der Fokus wieder auf der Lupe (#937).
   const panelRef = useModalBehavior(true, onClose);
 
+  // Fokus ins Suchfeld, die Einfügemarke ans Ende - dort steht, was während des Ladens schon getippt wurde (#2650).
   useEffect(() => {
-    const timer = window.setTimeout(() => inputRef.current?.focus(), 50);
+    const timer = window.setTimeout(() => {
+      const input = inputRef.current;
+      if (!input) return;
+      input.focus();
+      input.setSelectionRange?.(input.value.length, input.value.length);
+    }, 50);
     return () => window.clearTimeout(timer);
   }, [inputRef]);
 

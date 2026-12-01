@@ -168,12 +168,27 @@ export function GlobalSearch() {
   }, [open, ready]);
 
   // Strg+K / Cmd+K und `/` öffnen die Suche von überall (#1237). Ist sie offen, holt Strg+K den Fokus ins Suchfeld zurück.
-  // Escape schließt auch den Platzhalter; im geladenen Dialog übernimmt das useModalBehavior.
+  // Solange der Platzhalter steht, geht kein Tastendruck verloren: Buchstaben (auch `/`) und die Rücktaste wirken auf den
+  // Begriff, den der Dialog dann übernimmt; Escape schließt. Im geladenen Dialog übernimmt das Suchfeld bzw. useModalBehavior.
   useEffect(() => {
     const onKeyDown = (event) => {
-      if (open && !ready && event.key === "Escape") {
-        setOpen(false);
-        return;
+      if (open && !ready) {
+        if (event.key === "Escape") {
+          setOpen(false);
+          return;
+        }
+        if (!event.ctrlKey && !event.metaKey && !event.altKey && !event.isComposing) {
+          if (event.key.length === 1) {
+            event.preventDefault();
+            setQuery((current) => current + event.key);
+            return;
+          }
+          if (event.key === "Backspace") {
+            event.preventDefault();
+            setQuery((current) => current.slice(0, -1));
+            return;
+          }
+        }
       }
       if (!opensSearch(event)) return;
       if (open) {
