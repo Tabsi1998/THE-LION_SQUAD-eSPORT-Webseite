@@ -71,12 +71,61 @@ function brokenWords(testId) {
  * oder Schrägstrich und die deutsche Silbentrennung mit Trennstrich (`hyphens: auto` ab zehn Buchstaben, `tls-wrap`).
  * Spielernamen mit Unterstrich („xX_Nebelwolf_Xx.Rudel“) sind kein Wort aus dem Wörterbuch und dürfen überall
  * umbrechen (Regel `.tls-wrap` in index.css). Unsichtbare und nur für Vorlesehilfen gedachte Texte (1 px) zählen nicht.
+ *
+ * Review (Stufe 2): Trennen heißt Trennstrich. Passt ein Wort ab zehn Buchstaben auch getrennt nicht in seine Spalte
+ * (jede Silbe breiter als der Platz, „Weltmeister-schafts…“ in 73 px), bricht der Browser es per `overflow-wrap:
+ * anywhere` ohne Trennstrich - das ist ein Zwangsbruch und wird gemeldet. Erkannt an einem unsichtbaren Klon des
+ * Kastens mit `overflow-wrap: normal`: bleibt das Wort dort in einer Zeile und ragt aus dem Kasten, hat erst das
+ * „anywhere“ es zerrissen. Kann der Browser gar nicht trennen (kein Wörterbuch), gilt die Regel ab zehn Buchstaben.
  */
 function brokenTexts(root) {
   const scope = root ? document.querySelector(root) : document.body;
   if (!scope) return [`${root} fehlt`];
   const limit = document.documentElement.clientWidth - 32;
   const found = new Set();
+  const probe = document.createElement("div");
+  probe.lang = "de";
+  probe.style.cssText = "position:absolute;visibility:hidden;left:0;top:0;width:60px;font:16px sans-serif;hyphens:auto;-webkit-hyphens:auto;overflow-wrap:normal";
+  probe.textContent = "Vereinsmitglieder";
+  document.body.appendChild(probe);
+  const canHyphenate = probe.scrollWidth <= probe.clientWidth + 1;
+  probe.remove();
+  const sheet = document.createElement("style");
+  sheet.textContent = "[data-break-probe], [data-break-probe] * { overflow-wrap: normal !important; word-break: normal !important; }";
+  document.head.appendChild(sheet);
+  /** Würde das Wort ohne „anywhere“ aus seinem Kasten ragen? (Klon mit gleicher Breite, Pfad zum Textknoten) */
+  const forcedBreak = (node, start, length) => {
+    let box = node.parentElement;
+    while (box.parentElement && window.getComputedStyle(box).display === "inline") box = box.parentElement;
+    const path = [];
+    for (let current = node; current !== box; current = current.parentNode) path.unshift([...current.parentNode.childNodes].indexOf(current));
+    const clone = box.cloneNode(true);
+    clone.setAttribute("data-break-probe", "");
+    clone.removeAttribute("data-testid");
+    clone.style.position = "absolute";
+    clone.style.visibility = "hidden";
+    clone.style.left = "0";
+    clone.style.top = "0";
+    clone.style.boxSizing = "border-box";
+    clone.style.width = `${box.getBoundingClientRect().width}px`;
+    clone.style.maxWidth = "none";
+    box.parentElement.appendChild(clone);
+    let text = clone;
+    for (const index of path) text = text.childNodes[index];
+    let block = text.parentElement;
+    while (block !== clone && window.getComputedStyle(block).display === "inline") block = block.parentElement;
+    const blockStyle = window.getComputedStyle(block);
+    const right = block.getBoundingClientRect().right - parseFloat(blockStyle.paddingRight) - parseFloat(blockStyle.borderRightWidth);
+    const range = document.createRange();
+    range.setStart(text, start);
+    range.setEnd(text, start + length);
+    const rects = [...range.getClientRects()].filter((rect) => rect.width > 0.5);
+    const tops = [];
+    for (const rect of rects) if (!tops.some((top) => Math.abs(top - rect.top) < 3)) tops.push(rect.top);
+    const overflows = tops.length < 2 && rects.some((rect) => rect.right > right + 1);
+    clone.remove();
+    return overflows;
+  };
   const walker = document.createTreeWalker(scope, window.NodeFilter.SHOW_TEXT);
   for (let node = walker.nextNode(); node; node = walker.nextNode()) {
     const parent = node.parentElement;
@@ -96,11 +145,13 @@ function brokenTexts(root) {
       if (tops.length < 2) continue;
       const total = rects.reduce((sum, rect) => sum + rect.width, 0);
       if (total > limit) continue;
-      if (hyphenates && match[0].replace(/[-/–—]$/, "").length >= 10) continue;
       if (match[0].includes("_")) continue;
+      const word = match[0].replace(/[-/–—]$/, "");
+      if (hyphenates && word.length >= 10 && (!canHyphenate || !forcedBreak(node, match.index, word.length))) continue;
       found.add(`${parent.closest("[data-testid]")?.getAttribute("data-testid") || parent.tagName}: ${match[0]}`);
     }
   }
+  sheet.remove();
   return [...found];
 }
 

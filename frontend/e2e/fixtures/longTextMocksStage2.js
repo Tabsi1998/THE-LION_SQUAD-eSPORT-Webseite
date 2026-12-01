@@ -221,11 +221,16 @@ const PAGES_STAGE2 = [
   { key: "team", path: `/teams/${TEAM.id}`, user: null, ready: "team-header" },
   { key: "achievements", path: "/achievements", user: null, ready: "week-award-name" },
   { key: "members", path: "/members", user: null, ready: "member-card-weltmeister" },
-  { key: "players", path: "/players", user: null, ready: "player-card-weltmeister" },
+  // 1024 und 1279 px (Review): bis xl stand der Name neben dem Rahmen in gut 90 px.
+  { key: "players", path: "/players", user: null, ready: "player-card-weltmeister", extraWidths: [[1024, 900], [1279, 900]] },
   { key: "partner", path: `/partners/${PARTNER.slug}`, user: null, ready: "partner-page" },
   {
     key: "servers", path: "/servers", user: null, ready: null,
-    prepare: async (page) => { await page.getByText(SERVERS.items[0].name).first().waitFor({ state: "visible" }); },
+    // Die Liste lädt nach der Anmeldung noch einmal - erst danach steht sie ruhig.
+    prepare: async (page) => {
+      await page.getByText(SERVERS.items[0].name).first().waitFor({ state: "visible" });
+      await page.waitForLoadState("networkidle");
+    },
   },
   { key: "messages", path: "/messages", user: PLAYER, ready: "conversation-item-u-orga" },
   { key: "messages-direct", path: "/messages/u-orga", user: PLAYER, ready: "conversation-name" },
