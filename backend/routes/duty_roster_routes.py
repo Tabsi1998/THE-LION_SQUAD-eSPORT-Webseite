@@ -7,23 +7,34 @@
 - ``GET /api/events/{event}/dienst`` - „Mein Dienst“: nur für Eingeteilte eines veröffentlichten Plans, auch bei vereinsinternen
   Events und Unter-Events (der Dienst-Weg prüft selbst, die Event-Seite bleibt, wie sie ist). Alle anderen: 404.
 
-Logik in ``services/duty_roster.py`` (Zeiten ``duty_time.py``, Prüfungen ``duty_checks.py``).
+Stufe 2:
+
+- ``POST /api/events/{event}/dienst/wuensche`` (Wunsch zu einem eigenen Block), ``…/wuensche/{id}/zurueckziehen`` und
+  ``…/wuensche/{id}/antwort`` (Zusage beim Tausch) - angemeldet; die Antwort ist „Mein Dienst“ neu.
+- ``POST /api/admin/events/{event}/duty/requests/{id}/approve|reject`` - die Leitung entscheidet; ``…/duty/break-suggestions``
+  übernimmt Pausen-Vorschläge; ``GET …/duty/print`` liefert den Druck (Telefon nur mit ``phone=true``).
+- ``/api/admin/duty-templates`` - Vorlagen für Bereiche (lesen, speichern, löschen).
+
+Logik in ``services/duty_roster.py`` (Zeiten ``duty_time.py``, Prüfungen ``duty_checks.py``), Wünsche ``duty_requests.py``,
+Pausen-Vorschlag ``duty_breaks.py``, Vorlagen ``duty_templates.py``.
 """
 from __future__ import annotations
 
 from typing import List, Literal, Optional
 
-from fastapi import APIRouter, Depends, HTTPException, Query
+from fastapi import APIRouter, Depends, HTTPException, Query, Request
 from pydantic import BaseModel, Field
 
-from auth import get_optional_user, require_area
+from auth import get_current_user, get_optional_user, require_area
 from database import get_db
-from services import duty_roster
+from services import duty_requests, duty_roster, duty_templates
+from services.rate_limit import enforce_rate_limit
 from services.slug_utils import find_by_slug_or_history
 
 router = APIRouter(prefix="/api/events", tags=["events"])
 admin_router = APIRouter(prefix="/api/admin/events", tags=["events"])
 overview_router = APIRouter(prefix="/api/admin/duty-rosters", tags=["events"])
+template_router = APIRouter(prefix="/api/admin/duty-templates", tags=["events"])
 
 
 def require_roster_lead():
@@ -108,6 +119,49 @@ class VersionIn(BaseModel):
     version: int = Field(ge=0)
 
 
+# ---------------------------------------------------------------- Stufe 2: Wünsche, Pausen, Vorlagen
+
+class RequestIn(BaseModel):
+    """Ein Änderungswunsch zu einem eigenen Block - geprüft in services/duty_requests.create."""
+    shift_id: str = Field(min_length=1, max_length=64)
+    kind: Literal["time", "area", "swap", "cannot", "other"]
+    reason: Optional[str] = Field(default=None, max_length=duty_requests.REASON_MAX)
+    event_day: Optional[str] = Field(default=None, max_length=10)
+    start: Optional[str] = Field(default=None, max_length=5)
+    end: Optional[str] = Field(default=None, max_length=5)
+    area_id: Optional[str] = Field(default=None, max_length=64)
+    swap_shift_id: Optional[str] = Field(default=None, max_length=64)
+
+
+class PartnerAnswerIn(BaseModel):
+    accept: bool
+
+
+class DecideIn(BaseModel):
+    """Bestätigen: ``apply`` trägt den Wunsch gleich ein (dann mit ``version``). Ablehnen verlangt eine Antwort."""
+    version: Optional[int] = Field(default=None, ge=0)
+    answer: Optional[str] = Field(default=None, max_length=duty_requests.ANSWER_MAX)
+    apply: bool = False
+
+
+class RejectIn(BaseModel):
+    answer: str = Field(max_length=duty_requests.ANSWER_MAX)
+
+
+class BreaksIn(BaseModel):
+    version: int = Field(ge=0)
+    ids: List[str] = Field(min_length=1, max_length=500)
+
+
+class TemplateIn(BaseModel):
+    name: str = Field(max_length=duty_roster.NAME_MAX)
+    description: Optional[str] = Field(default=None, max_length=duty_roster.DESCRIPTION_MAX)
+    tasks: List[str] = Field(default_factory=list, max_length=duty_roster.TASKS_MAX + 10)
+    color: Optional[str] = Field(default=None, max_length=7)
+    min: int = Field(default=0, ge=0, le=99)
+    want: int = Field(default=0, ge=0, le=99)
+
+
 def _raise(exc: duty_roster.DutyError) -> None:
     raise HTTPException(status_code=exc.status, detail=exc.detail) from exc
 
@@ -126,7 +180,7 @@ async def _after(event: dict, action) -> dict:
         await action(db)
     except duty_roster.DutyError as exc:
         _raise(exc)
-    return await duty_roster.admin_view(db, event)
+    return await duty_requests.admin_view(db, event)
 
 
 # ---------------------------------------------------------------- Leitung
@@ -135,12 +189,12 @@ async def _after(event: dict, action) -> dict:
 async def roster_overview(limit: int = Query(duty_roster.OVERVIEW_PAGE, ge=1, le=duty_roster.OVERVIEW_MAX),
                           me: dict = Depends(require_roster_lead())):
     """Kommende Events zuerst, vergangene (letzte 30 Tage) zuletzt; ``more``: „Mehr laden“ bringt noch etwas."""
-    return await duty_roster.overview(get_db(), limit=limit)
+    return await duty_requests.overview(get_db(), limit=limit)
 
 
 @admin_router.get("/{event_id}/duty")
 async def roster_view(event_id: str, me: dict = Depends(require_roster_lead())):
-    return await duty_roster.admin_view(get_db(), await _event(event_id))
+    return await duty_requests.admin_view(get_db(), await _event(event_id))
 
 
 @admin_router.put("/{event_id}/duty/rules")
@@ -209,22 +263,123 @@ async def roster_publish(event_id: str, body: VersionIn, me: dict = Depends(requ
     db = get_db()
     event = await _event(event_id)
     try:
-        sent = await duty_roster.publish(db, event, body.version, me)
+        sent = await duty_requests.publish(db, event, body.version, me)
     except duty_roster.DutyError as exc:
         _raise(exc)
-    return {**await duty_roster.admin_view(db, event), "sent": sent}
+    return {**await duty_requests.admin_view(db, event), "sent": sent}
+
+
+@admin_router.post("/{event_id}/duty/requests/{request_id}/approve")
+async def roster_request_approve(event_id: str, request_id: str, body: DecideIn, me: dict = Depends(require_roster_lead())):
+    """Wunsch bestätigen - mit ``apply`` gleich eintragen (gesammelt bis „Änderungen veröffentlichen“). Antwort: der ganze Stand und
+    ``decided`` (``applied``)."""
+    db = get_db()
+    event = await _event(event_id)
+    try:
+        decided = await duty_requests.decide(db, event, me, request_id, approve=True, answer=body.answer or "", apply=body.apply,
+                                             expected=body.version)
+    except duty_roster.DutyError as exc:
+        _raise(exc)
+    return {**await duty_requests.admin_view(db, event), "decided": decided}
+
+
+@admin_router.post("/{event_id}/duty/requests/{request_id}/reject")
+async def roster_request_reject(event_id: str, request_id: str, body: RejectIn, me: dict = Depends(require_roster_lead())):
+    event = await _event(event_id)
+    return await _after(event, lambda db: duty_requests.decide(db, event, me, request_id, approve=False, answer=body.answer))
+
+
+@admin_router.post("/{event_id}/duty/break-suggestions")
+async def roster_breaks_apply(event_id: str, body: BreaksIn, me: dict = Depends(require_roster_lead())):
+    """Pausen-Vorschläge übernehmen - einzeln oder alle; der Server rechnet neu und nimmt nur, was noch genau so vorgeschlagen ist."""
+    db = get_db()
+    event = await _event(event_id)
+    try:
+        count = await duty_roster.apply_break_suggestions(db, event, body.ids, body.version, me)
+    except duty_roster.DutyError as exc:
+        _raise(exc)
+    return {**await duty_requests.admin_view(db, event), "applied": count}
+
+
+@admin_router.get("/{event_id}/duty/print")
+async def roster_print(event_id: str, phone: bool = False, me: dict = Depends(require_roster_lead())):
+    """Druck je Bereich bzw. Tag - Namen ja, Telefon nur mit ``phone``. Der Druck prüft das Recht hier selbst, nicht die Seite."""
+    return await duty_roster.print_view(get_db(), await _event(event_id), phone=phone)
+
+
+@template_router.get("")
+async def template_list(me: dict = Depends(require_roster_lead())):
+    return {"templates": await duty_templates.list_templates(get_db())}
+
+
+@template_router.post("")
+async def template_save(body: TemplateIn, me: dict = Depends(require_roster_lead())):
+    """Bereich als Vorlage speichern - unter einem vorhandenen Namen aktualisiert das diese Vorlage (``updated``)."""
+    db = get_db()
+    try:
+        saved = await duty_templates.save(db, body.model_dump(), me)
+    except duty_roster.DutyError as exc:
+        _raise(exc)
+    return {**saved, "templates": await duty_templates.list_templates(db)}
+
+
+@template_router.delete("/{template_id}")
+async def template_delete(template_id: str, me: dict = Depends(require_roster_lead())):
+    db = get_db()
+    try:
+        await duty_templates.delete(db, template_id, me)
+    except duty_roster.DutyError as exc:
+        _raise(exc)
+    return {"templates": await duty_templates.list_templates(db)}
 
 
 # ---------------------------------------------------------------- Eingeteilte
+
+async def _helper_event(event_id: str) -> dict:
+    event, _ = await find_by_slug_or_history(get_db().events, event_id, {"_id": 0})
+    if not event:
+        raise HTTPException(status_code=404, detail="Nicht gefunden")
+    return event
+
 
 @router.get("/{event_id}/dienst")
 async def my_duty(event_id: str, user: dict | None = Depends(get_optional_user)):
     """„Mein Dienst“ - Gäste und nicht Eingeteilte bekommen 404, als gäbe es keinen Plan."""
     db = get_db()
-    event, _ = await find_by_slug_or_history(db.events, event_id, {"_id": 0})
-    if not event:
-        raise HTTPException(status_code=404, detail="Nicht gefunden")
+    event = await _helper_event(event_id)
     try:
-        return await duty_roster.my_view(db, event, user)
+        return await duty_requests.my_view(db, event, user)
     except duty_roster.DutyError as exc:
         _raise(exc)
+
+
+async def _helper_after(event: dict, user: dict, action) -> dict:
+    """Eine Aktion der Eingeteilten ausführen und „Mein Dienst“ neu zurückgeben."""
+    db = get_db()
+    try:
+        await action(db)
+        return await duty_requests.my_view(db, event, user)
+    except duty_roster.DutyError as exc:
+        _raise(exc)
+
+
+@router.post("/{event_id}/dienst/wuensche")
+async def my_duty_request(event_id: str, body: RequestIn, request: Request, me: dict = Depends(get_current_user)):
+    """Änderungswunsch zu einem eigenen veröffentlichten Block (Stufe 2). Höchstens ein offener je Block."""
+    await enforce_rate_limit(request, "duty-request:create", 30, 3600, subject=me["id"])
+    event = await _helper_event(event_id)
+    raw = body.model_dump()
+    return await _helper_after(event, me, lambda db: duty_requests.create(db, event, me, raw))
+
+
+@router.post("/{event_id}/dienst/wuensche/{request_id}/zurueckziehen")
+async def my_duty_request_withdraw(event_id: str, request_id: str, me: dict = Depends(get_current_user)):
+    event = await _helper_event(event_id)
+    return await _helper_after(event, me, lambda db: duty_requests.withdraw(db, event, me, request_id))
+
+
+@router.post("/{event_id}/dienst/wuensche/{request_id}/antwort")
+async def my_duty_request_answer(event_id: str, request_id: str, body: PartnerAnswerIn, me: dict = Depends(get_current_user)):
+    """Tausch: die andere Person sagt zu (dann entscheidet die Leitung) oder ab."""
+    event = await _helper_event(event_id)
+    return await _helper_after(event, me, lambda db: duty_requests.partner_answer(db, event, me, request_id, body.accept))

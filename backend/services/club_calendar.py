@@ -1,4 +1,8 @@
-"""Versammlungen und die eigenen Helferschichten als Termine (#1190, #1272).
+"""Versammlungen, die eigenen Helferschichten und die eigenen Dienste aus dem Dienstplan als Termine (#1190, #1272, #2635).
+
+Die Dienste kommen aus dem Dienstplan der Website (``duty_shifts``, veröffentlichter Stand, ``club_kind: "duty"``) - nur die der
+Person, ohne fremde Namen und ohne Telefon; ein Dienst bei einem Event „Nur intern“ trägt dessen Sichtbarkeit und bleibt so aus dem
+persönlichen Link.
 
 Die Daten kommen aus dem Vereinsmodul - Dolibarr ist hier die bessere Quelle: Sitzungen, zu denen die Person
 eingeladen ist (der Vorstand ist zu seinen Sitzungen eingeladen und sieht sie so), und die Schichten, für die sie
@@ -145,9 +149,95 @@ async def own_shifts_for(db, user: dict | None) -> list[tuple[dict, dict]]:
 
 
 async def club_items(db, user: dict | None) -> list[dict]:
-    """Versammlungen und eigene Schichten der Person als Termine - für Kalender und persönlichen Feed."""
+    """Versammlungen, eigene Schichten und eigene Dienste aus dem Dienstplan der Person als Termine - für Kalender und persönlichen
+    Feed."""
     # Beide Abrufe gleichzeitig (Codex-Prüfung #1460): jeder fängt seine Fehler selbst, fällt einer aus, kommt der andere.
     meetings, shifts = await asyncio.gather(meetings_for(db, user), own_shifts_for(db, user))
     items = [item for item in (meeting_item(meeting) for meeting in meetings) if item]
     items += [item for item in (shift_item(event, shift) for event, shift in shifts) if item]
+    if db is not None:
+        try:
+            items += await duty_items(db, user)
+        except Exception as exc:  # noqa: BLE001 - ohne Dienste bleibt der Kalender, wie er ist
+            logger.warning("club calendar: duty roster unavailable (%s)", type(exc).__name__)
+    return items
+
+
+# ---------------------------------------------------------------- Dienstplan (#2635, Stufe 2)
+
+# So weit zurück stehen eigene Dienste noch im Kalender - wie der Vormonat in der Monatsansicht.
+DUTY_PAST_DAYS = 62
+_DUTY_EVENT_FIELDS = {"_id": 0, "id": 1, "name": 1, "slug": 1, "status": 1, "visibility": 1, "locations": 1}
+
+
+def duty_item(event: dict, areas: dict[str, dict], block: dict, breaks: list[dict]) -> dict | None:
+    """Ein eigener Dienst (veröffentlichter Stand) als Termin: Bereich und Event im Titel, Ort aus Standort und Ort des Bereichs,
+    die eigenen Pausen darin im Text - nie fremde Namen und nie ein Telefon (der Feed läuft ohne Sitzung)."""
+    from services.date_text import as_utc, format_clock
+
+    start, end = as_utc(block.get("start_at")), as_utc(block.get("end_at"))
+    if not start or not end:
+        return None
+    area = areas.get(block.get("area_id")) or {}
+    places = {str(place.get("key")): place.get("name") or place.get("city") or "" for place in event.get("locations") or []
+              if isinstance(place, dict) and place.get("key")}
+    spot = " · ".join(part for part in (places.get(area.get("location_key") or ""), area.get("place")) if part)
+    inside = [pause for pause in breaks if as_utc(pause.get("start_at")) and start <= as_utc(pause["start_at"]) < end]
+    note = ", ".join(f"Pause {format_clock(pause['start_at'])}–{format_clock(pause['end_at'])}"
+                     for pause in sorted(inside, key=lambda pause: pause["start_at"]))
+    return {
+        "id": f"duty-{block['id']}",
+        "kind": "club",
+        "club_kind": "duty",
+        "title": f"Dienst: {area.get('name') or 'Bereich'} · {event.get('name') or 'Event'}",
+        "start": start.isoformat(),
+        "end": end.isoformat(),
+        "all_day": False,
+        "day": block.get("event_day"),
+        "status": "cancelled" if event.get("status") == "cancelled" else "planned",
+        "phase": {"label": "Dienst", "state": "duty"},
+        "note": note or None,
+        "location": spot or None,
+        "path": f"/events/{event.get('slug') or event['id']}/dienst",
+        # Die Sichtbarkeit des Events: „Nur intern“ steht nie im persönlichen Link (personal_calendar._allowed).
+        "visibility": event.get("visibility") or "public",
+        "mine": True,
+        "marker": "duty",
+        "event_id": event["id"],
+        "shift_id": block["id"],
+        "ics_path": f"/api/calendar/duty/{block['id']}.ics",
+    }
+
+
+async def duty_items(db, user: dict | None, *, shift_id: str | None = None) -> list[dict]:
+    """Die eigenen veröffentlichten Dienste der Person als Termine (ohne Pausen als eigene Termine). Es gilt der veröffentlichte Stand
+    wie in „Mein Dienst“ und bei den Erinnerungen (Review #2635): Entfernt oder umgeteilt, aber noch nicht neu veröffentlicht, steht
+    der Dienst noch da. Mit ``shift_id`` nur dieser eine - für die Kalender-Datei in „Mein Dienst“."""
+    if not user or not user.get("id"):
+        return []
+    from models import now_utc
+
+    query: dict = {"published.user_id": user["id"]}
+    if not shift_id:
+        query["published.end_at"] = {"$gte": (now_utc() - timedelta(days=DUTY_PAST_DAYS)).astimezone(timezone.utc).isoformat()}
+    rows = await db.duty_shifts.find(query, {"_id": 0, "id": 1, "roster_id": 1, "event_id": 1, "published": 1}).to_list(1000)
+    if not rows:
+        return []
+    rosters = {row["id"]: row for row in await db.duty_rosters.find(
+        {"id": {"$in": sorted({row["roster_id"] for row in rows})}, "published_version": {"$ne": None}},
+        {"_id": 0, "id": 1, "published_areas": 1}).to_list(len(rows) + 1)}
+    events = {row["id"]: row for row in await db.events.find(
+        {"id": {"$in": sorted({row["event_id"] for row in rows})}, "status": {"$nin": ["draft", "archived"]}},
+        _DUTY_EVENT_FIELDS).to_list(len(rows) + 1)}
+    blocks = [{**row["published"], "id": row["id"], "roster_id": row["roster_id"], "event_id": row["event_id"]} for row in rows]
+    items = []
+    for block in blocks:
+        roster, event = rosters.get(block["roster_id"]), events.get(block["event_id"])
+        if not roster or not event or block.get("kind", "duty") != "duty":
+            continue
+        areas = {area["id"]: area for area in roster.get("published_areas") or []}
+        breaks = [other for other in blocks if other.get("kind") == "break" and other["roster_id"] == block["roster_id"]]
+        item = duty_item(event, areas, block, breaks)
+        if item and (not shift_id or block["id"] == shift_id):
+            items.append(item)
     return items

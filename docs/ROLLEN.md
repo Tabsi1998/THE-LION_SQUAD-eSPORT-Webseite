@@ -191,15 +191,17 @@ Einchecken) folgt mit #1375. Code: `services/event_lead.py`.
 
 | Wer | Darf |
 | --- | --- |
-| Turnierleitung (`tournaments`) oder Vereinsverwaltung (`club`), je mit Zwei-Faktor | Überblick `GET /api/admin/duty-rosters`, Plan am Event `/api/admin/events/{id}/duty…`: Bereiche, Vorgaben, Dienst- und Pausenblöcke, „Geprüft“, Veröffentlichen; Personensuche mit dem Zweck `duty_roster` (alle Konten) |
-| Eingeteilte eines veröffentlichten Plans (jedes Konto, auch ohne Bereich) | `GET /api/events/{id}/dienst`: eigene Blöcke und der ganze veröffentlichte Plan mit Namen; Telefon der Ansprechperson nur im eigenen Bereich. Merker `has_duty_roster` öffnet „Mein Dienst“ (`/admin/dienst`, Abschnitt „Dienstpläne“) |
-| Alle anderen (auch Leitung ohne Einteilung, Gäste) | `…/dienst` antwortet 404, als gäbe es keinen Plan; die Verwaltung 403 bzw. 401 |
+| Turnierleitung (`tournaments`) oder Vereinsverwaltung (`club`), je mit Zwei-Faktor | Überblick `GET /api/admin/duty-rosters`, Plan am Event `/api/admin/events/{id}/duty…`: Bereiche, Vorgaben, Dienst- und Pausenblöcke, „Geprüft“, Veröffentlichen; Personensuche mit dem Zweck `duty_roster` (alle Konten). Stufe 2: Änderungswünsche bestätigen (auch gleich eintragen) oder ablehnen (`…/duty/requests/{id}/approve|reject`), Pausen-Vorschläge übernehmen (`…/duty/break-suggestions`), Druck mit Namen und – per Häkchen – Telefon (`GET …/duty/print`), Vorlagen für Bereiche (`/api/admin/duty-templates`) |
+| Eingeteilte eines veröffentlichten Plans (jedes Konto, auch ohne Bereich) | `GET /api/events/{id}/dienst`: eigene Blöcke und der ganze veröffentlichte Plan mit Namen; Telefon der Ansprechperson nur im eigenen Bereich. Merker `has_duty_roster` öffnet „Mein Dienst“ (`/admin/dienst`, Abschnitt „Dienstpläne“). Stufe 2: zu eigenen veröffentlichten Blöcken einen Wunsch abgeben und zurückziehen (`POST …/dienst/wuensche`, `…/zurueckziehen`), als Tausch-Ziel zusagen oder ablehnen (`…/antwort`); eigene Dienste als Kalender-Datei (`GET /api/calendar/duty/{block}.ics`) und im persönlichen Kalender-Abo |
+| Alle anderen (auch Leitung ohne Einteilung, Gäste) | `…/dienst` antwortet 404, als gäbe es keinen Plan; Wünsche zu fremden Blöcken 404; die Verwaltung 403 bzw. 401 |
 
 Der Dienst-Weg prüft selbst – auch bei vereinsinternen Events und Unter-Events, ohne die Event-Seite freizugeben. Jede Änderung
 nennt den gelesenen Stand (`version`, sonst 409) und läuft unter der Sperre des Events; gesperrt ist nur die Überschneidung bei einer
-Person, alles andere sind Hinweise. Audit `duty.area.*`, `duty.shift.*`, `duty.rules.update`, `duty.publish`, `duty.schedule_checked`
-nur mit Kennungen. Ansprechpersonen bekommen erst in Stufe 4 ein Recht („geleistet“ für ihren Bereich). Code:
-`services/duty_roster.py`, `services/duty_checks.py`, `services/duty_time.py`; Handbuch: [Dienstplan](handbuch/dienstplan.md).
+Person, alles andere sind Hinweise. Audit `duty.area.*`, `duty.shift.*`, `duty.rules.update`, `duty.publish`, `duty.schedule_checked`,
+`duty.request.*`, `duty.breaks.apply`, `duty.template.*` nur mit Kennungen. Ansprechpersonen bekommen erst in Stufe 4 ein Recht
+(„geleistet“ für ihren Bereich). Code: `services/duty_roster.py`, `services/duty_checks.py`, `services/duty_time.py`, Stufe 2
+`services/duty_requests.py`, `services/duty_breaks.py`, `services/duty_templates.py`, `services/duty_reminders.py`; Handbuch:
+[Dienstplan](handbuch/dienstplan.md).
 
 ## Fotos vom Event (#1185, #1186)
 

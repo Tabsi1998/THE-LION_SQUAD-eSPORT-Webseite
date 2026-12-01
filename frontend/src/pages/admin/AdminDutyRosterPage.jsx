@@ -2,9 +2,11 @@
 // Reiter: Plan (Raster Bereiche × Uhrzeit je Event-Tag ab Tablet, Tagesliste am Handy), Bereiche, Hinweise, Vorgaben. Jede Änderung
 // nennt den gelesenen Stand; hat inzwischen jemand anderes gespeichert, sagt der Server 409 und die Seite lädt neu. Veröffentlichen
 // zeigt vorher die Hinweise und wer was bekommt; danach sammeln sich Änderungen, bis „Änderungen veröffentlichen“.
+// Stufe 2: Reiter „Wünsche“ (Änderungswünsche bestätigen oder ablehnen), Pausen-Vorschläge unter „Hinweise“, Vorlagen beim Anlegen
+// eines Bereichs und „Drucken“ (Druckansicht je Bereich bzw. Tag).
 import { useCallback, useEffect, useId, useMemo, useState } from "react";
 import { Link, useParams, useSearchParams } from "react-router-dom";
-import { ArrowLeft, CalendarClock, Plus, Send } from "lucide-react";
+import { ArrowLeft, CalendarClock, Plus, Printer, Send } from "lucide-react";
 import { toast } from "sonner";
 import { AdminLayout } from "@/components/tls/AdminLayout";
 import { AdminTabBar } from "@/components/tls/AdminTabBar";
@@ -20,7 +22,10 @@ import { CoverageLegend, DutyGrid } from "@/pages/admin/duty/roster/DutyGrid";
 import { DutyDayList } from "@/pages/admin/duty/roster/DutyDayList";
 import { DutyShiftSheet } from "@/pages/admin/duty/roster/DutyShiftSheet";
 import { DutyAreaSheet, DutyAreas } from "@/pages/admin/duty/roster/DutyAreas";
-import { DutyPublishSheet, DutyRules, HintList } from "@/pages/admin/duty/roster/DutyPanels";
+import { BreakSuggestions, DutyPublishSheet, DutyRules, HintList } from "@/pages/admin/duty/roster/DutyPanels";
+import { DutyDecisionSheet, DutyRequests } from "@/pages/admin/duty/roster/DutyRequests";
+
+const TABS = ["plan", "wuensche", "bereiche", "hinweise", "vorgaben"];
 
 const STATE_CHIP = { draft: "waiting", published: "free", pending: "problem" };
 
@@ -57,7 +62,8 @@ export default function AdminDutyRosterPage() {
   const { can } = useAuth();
   const confirm = useConfirm();
   const idBase = useId();
-  const tab = ["plan", "bereiche", "hinweise", "vorgaben"].includes(params.get("tab")) ? params.get("tab") : "plan";
+  const tab = TABS.includes(params.get("tab")) ? params.get("tab") : "plan";
+  const [templates, setTemplates] = useState([]);
   const selectTab = (key) => setParams((current) => { const next = new URLSearchParams(current); next.set("tab", key); return next; }, { replace: true });
 
   const load = useCallback(async () => {
@@ -70,6 +76,10 @@ export default function AdminDutyRosterPage() {
     }
   }, [id]);
   useEffect(() => { load(); }, [load]);
+  // Vorlagen für Bereiche (Stufe 2) - gelten für alle Events. Ohne Antwort gibt es eben keine Auswahl.
+  useEffect(() => {
+    api.get("/admin/duty-templates").then(({ data }) => setTemplates(data?.templates || []), () => setTemplates([]));
+  }, []);
   useDocumentTitle(view ? `Dienstplan · ${view.event.name}` : "Dienstplan", "Dienstplan für Helfer am Event.", { robots: "noindex, nofollow" });
 
   const days = view?.event?.days || [];
@@ -81,7 +91,7 @@ export default function AdminDutyRosterPage() {
   const checkNotice = checkNoticeFor(view);
 
   // Eine Änderung: senden, mit der Antwort weiterarbeiten. 409 heißt: jemand war schneller - neu laden, damit der nächste Versuch passt.
-  const run = async (request, success) => {
+  const run = async (request, success, onData) => {
     setBusy(true);
     try {
       const { data } = await request(view.roster.version);
@@ -90,6 +100,7 @@ export default function AdminDutyRosterPage() {
       setView(data);
       if (created) setFlashId(created.id);
       if (success) toast.success(success);
+      onData?.(data);
       return null;
     } catch (err) {
       const message = formatRequestError(err, "Das hat nicht geklappt.");
@@ -105,14 +116,18 @@ export default function AdminDutyRosterPage() {
   };
   const base = `/admin/events/${encodeURIComponent(id)}/duty`;
 
-  const saveShift = async (payload, shift) => {
+  // `pending`: der Block gehört zu „Bestätigen, selbst ändern“ - nach dem Speichern geht es zum nächsten Block bzw. zur Bestätigung.
+  const saveShift = async (payload, shift, pending = null) => {
     if (shift) setFlashId(shift.id);
     const error = await run((version) => (shift ? api.patch(`${base}/shifts/${shift.id}`, { ...payload, version }) : api.post(`${base}/shifts`, { ...payload, version })),
       shift ? "Gespeichert." : payload.kind === "break" ? "Pause eingeteilt." : "Eingeteilt.");
-    if (!error) setSheet(null);
+    if (!error) {
+      if (pending) await finishStep(pending);
+      else setSheet(null);
+    }
     return error;
   };
-  const deleteShift = async (shift) => {
+  const deleteShift = async (shift, pending = null) => {
     const published = shift.state !== "new";
     if (!await confirm({
       title: shift.kind === "break" ? "Pause entfernen?" : "Dienst entfernen?",
@@ -123,6 +138,7 @@ export default function AdminDutyRosterPage() {
     })) return;
     const error = await run((version) => api.delete(`${base}/shifts/${shift.id}`, { params: { version } }), "Entfernt.");
     if (error) toast.error(error);
+    else if (pending) await finishStep(pending);
     else setSheet(null);
   };
   const saveArea = async (payload, area) => {
@@ -172,15 +188,102 @@ export default function AdminDutyRosterPage() {
     setSheet({ type: "shift", shift });
   };
   const addBreak = (shift) => {
+    // Gibt es für diesen Dienst einen Pausen-Vorschlag (Stufe 2), steht er im Formular - er hält die Mindestbesetzung.
+    const suggestion = (view.break_suggestions || []).find((row) => row.shift_id === shift.id);
+    if (suggestion) return adjustBreak(suggestion);
     const pause = view.roster.rules?.break_minutes || 30;
-    // Vorschlag: in der Mitte des Dienstes, auf die Viertelstunde - im Formular anpassbar.
+    // Sonst: in der Mitte des Dienstes, auf die Viertelstunde - im Formular anpassbar.
     const startMs = Date.parse(shift.start_at) + Math.max(0, Math.floor(shift.minutes / 2 / 15) * 15) * 60000;
     setSheet({ type: "shift", preset: { kind: "break", user_id: shift.user_id, area_id: shift.area_id, event_day: shift.event_day,
       start: formatClock(startMs), end: formatClock(startMs + pause * 60000) } });
+    return null;
+  };
+  const adjustBreak = (row) => {
+    setDayDate(row.event_day);
+    setSheet({ type: "shift", preset: { kind: "break", user_id: row.user_id, area_id: row.area_id, event_day: row.event_day, start: row.start, end: row.end } });
+  };
+  const applyBreaks = async (ids) => {
+    const error = await run((version) => api.post(`${base}/break-suggestions`, { version, ids }),
+      ids.length === 1 ? "Pause eingetragen." : `${ids.length} Pausen eingetragen.`);
+    if (error) toast.error(error);
+  };
+
+  // Änderungswünsche (Stufe 2): erst das Blatt mit Antwort, dann bestätigen bzw. ablehnen. „Selbst ändern“ öffnet danach den Block
+  // mit dem Wunsch vorbefüllt.
+  const decide = async (row, action, answer) => {
+    if (action === "self") return startSelfChange(row, answer);
+    const path = `${base}/requests/${encodeURIComponent(row.id)}/${action === "reject" ? "reject" : "approve"}`;
+    const body = action === "reject" ? { answer } : { answer: answer || null, apply: action === "apply" };
+    const message = action === "reject" ? "Abgelehnt – die Person ist benachrichtigt."
+      : action === "apply" ? "Bestätigt und eingetragen. Mit „Änderungen veröffentlichen“ geht es an alle Betroffenen."
+        : "Bestätigt – jetzt den Block ändern.";
+    // Passte bei „andere Zeit“ eine Pause nicht mehr in den Dienst, ist sie weggefallen - das muss die Leitung wissen (Review #2635).
+    const warnDropped = (data) => {
+      const dropped = data?.decided?.dropped || [];
+      if (!dropped.length) return;
+      toast.warning(`${dropped.length === 1 ? "Diese Pause passte" : "Diese Pausen passten"} nicht mehr in den Dienst und ${dropped.length === 1 ? "fällt" : "fallen"} weg: ${dropped.join("; ")}. Bei Bedarf neu einteilen.`);
+    };
+    const error = await run((version) => api.post(path, action === "apply" ? { ...body, version } : body), message, warnDropped);
+    if (error) return error;
+    setSheet(null);
+    return null;
+  };
+
+  // „Bestätigen, selbst ändern“ (Review #2635, entschieden): Erst öffnet sich der Block, mit dem Wunsch vorbefüllt. Bestätigt und
+  // benachrichtigt wird erst nach dem Speichern - schließt die Leitung das Blatt ohne Speichern, bleibt der Wunsch offen. Nie beim Tausch:
+  // der geht nur mit „Bestätigen und eintragen“ in einem Schritt.
+  const startSelfChange = (row, answer) => {
+    if (row.kind === "swap") return "Einen Tausch bitte mit „Bestätigen und eintragen“ bestätigen – beide Dienste wechseln dann in einem Schritt.";
+    const own = shifts.find((item) => item.id === row.shift_id);
+    if (!own) return "Den Dienst gibt es nicht mehr – bitte ablehnen oder im Plan selbst einteilen.";
+    setDayDate(own.event_day);
+    setSheet({ type: "shift", shift: own, preset: row.preset || {}, pending: { row, answer } });
+    return null;
+  };
+  const finishStep = async (pending) => {
+    const error = await run(() => api.post(`${base}/requests/${encodeURIComponent(pending.row.id)}/approve`, { answer: pending.answer || null, apply: false }),
+      "Bestätigt – die Person ist benachrichtigt. Mit „Änderungen veröffentlichen“ geht die Änderung an alle Betroffenen.");
+    if (error) toast.error(error);
+    setSheet(null);
+  };
+  const requestNote = (pending) => (pending
+    ? `Wunsch von ${pending.row.name}: ${pending.row.wish_text || pending.row.kind_label}. Die Person wird nach dem Speichern benachrichtigt.`
+    : "");
+
+  const saveTemplate = async (payload) => {
+    // Gleicher Name (ohne Groß- und Kleinschreibung) überschreibt die Vorlage - das fragt die Seite vorher (Review #2635).
+    const key = (name) => String(name || "").trim().replace(/\s+/g, " ").toLocaleLowerCase("de");
+    const existing = templates.find((row) => key(row.name) === key(payload.name));
+    if (existing && !await confirm({ title: `Vorlage „${existing.name}“ ersetzen?`,
+      description: "Die vorhandene Vorlage wird mit diesem Bereich überschrieben. Schon angelegte Bereiche bleiben, wie sie sind.",
+      confirmLabel: "Ersetzen", cancelLabel: "Zurück" })) return null;
+    try {
+      const { data } = await api.post("/admin/duty-templates", payload);
+      setTemplates(data.templates || []);
+      toast.success(data.updated ? `Vorlage „${payload.name}“ aktualisiert.` : `Als Vorlage „${payload.name}“ gespeichert.`);
+      return null;
+    } catch (err) {
+      return formatRequestError(err, "Die Vorlage konnte nicht gespeichert werden.");
+    }
+  };
+  const deleteTemplate = async (template) => {
+    if (!await confirm({ title: `Vorlage „${template.name}“ löschen?`, description: "Bereiche, die schon daraus angelegt sind, bleiben, wie sie sind.",
+      confirmLabel: "Löschen", cancelLabel: "Zurück", tone: "danger" })) return false;
+    try {
+      const { data } = await api.delete(`/admin/duty-templates/${encodeURIComponent(template.id)}`);
+      setTemplates(data.templates || []);
+      toast.success("Vorlage gelöscht.");
+      return true;
+    } catch (err) {
+      toast.error(formatRequestError(err, "Die Vorlage konnte nicht gelöscht werden."));
+      return false;
+    }
   };
 
   const tabs = useMemo(() => [
     { key: "plan", label: "Plan" },
+    // Wünsche (Stufe 2): die Zahl nennt, was bei der Leitung liegt.
+    { key: "wuensche", label: view?.requests_open ? `Wünsche (${view.requests_open})` : "Wünsche" },
     { key: "bereiche", label: `Bereiche (${view?.roster?.areas?.length || 0})` },
     { key: "hinweise", label: view?.hints?.length ? `Hinweise (${view.hints.length})` : "Hinweise" },
     { key: "vorgaben", label: "Vorgaben" },
@@ -225,10 +328,18 @@ export default function AdminDutyRosterPage() {
             </span>
           </div>
         </div>
-        <button type="button" onClick={() => setSheet({ type: "publish" })} disabled={busy || !canPublish} data-testid="duty-publish"
-          className="tls-btn tls-btn--primary inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-sm px-5 tls-type-label sm:w-auto">
-          <Send className="h-4 w-4" aria-hidden="true" /> {publishLabel}
-        </button>
+        {/* Am Handy oben Veröffentlichen über die ganze Breite, darunter Drucken; ab Tablet nebeneinander. */}
+        <div className="flex w-full flex-col-reverse gap-2 sm:w-auto sm:flex-row sm:items-center">
+          {/* Druck (Stufe 2): je Bereich bzw. Tag - die Druckansicht prüft das Recht am Server selbst. */}
+          <Link to={`/print/events/${encodeURIComponent(event.slug || event.id)}?teile=dienstplan`} data-testid="duty-print"
+            className="tls-btn tls-btn--secondary inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-sm px-4 tls-type-label sm:w-auto">
+            <Printer className="h-4 w-4" aria-hidden="true" /> Drucken
+          </Link>
+          <button type="button" onClick={() => setSheet({ type: "publish" })} disabled={busy || !canPublish} data-testid="duty-publish"
+            className="tls-btn tls-btn--primary inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-sm px-5 tls-type-label sm:w-auto">
+            <Send className="h-4 w-4" aria-hidden="true" /> {publishLabel}
+          </button>
+        </div>
       </header>
 
       {checkNotice ? (
@@ -257,25 +368,37 @@ export default function AdminDutyRosterPage() {
             onCreate={(preset) => setSheet({ type: "shift", preset })} onEdit={(shift) => setSheet({ type: "shift", shift })}
             onAreas={() => { selectTab("bereiche"); setSheet({ type: "area" }); }} />
         )}
+        {tab === "wuensche" && (
+          <DutyRequests view={view} busy={busy} onDecide={(row, action) => setSheet({ type: "decide", row, action })} />
+        )}
         {tab === "bereiche" && (
           <DutyAreas view={view} busy={busy} onEdit={(area) => setSheet({ type: "area", area })} onCreate={() => setSheet({ type: "area" })} onMove={moveArea} />
         )}
         {tab === "hinweise" && (
-          <div className="space-y-3">
-            <p className="tls-type-small text-white/65">Hinweise sperren nichts. Gesperrt ist nur, wenn eine Person zur selben Zeit zwei Dienste hätte.</p>
-            <HintList hints={view.hints} onOpen={openHint} />
+          <div className="space-y-5">
+            <BreakSuggestions rows={view.break_suggestions || []} busy={busy} onApply={applyBreaks} onAdjust={adjustBreak} />
+            <div className="space-y-3">
+              <p className="tls-type-small text-white/65">Hinweise sperren nichts. Gesperrt ist nur, wenn eine Person zur selben Zeit zwei Dienste hätte.</p>
+              <HintList hints={view.hints} onOpen={openHint} />
+            </div>
           </div>
         )}
         {tab === "vorgaben" && <DutyRules key={view.roster.version} view={view} busy={busy} onSave={saveRules} />}
       </div>
 
       {sheet?.type === "shift" && (
-        <DutyShiftSheet key={sheet.shift?.id || JSON.stringify(sheet.preset || {})} view={view} shift={sheet.shift} preset={sheet.preset} saving={busy}
-          onClose={() => setSheet(null)} onSave={(payload) => saveShift(payload, sheet.shift)} onDelete={deleteShift} onAddBreak={addBreak} />
+        <DutyShiftSheet key={`${sheet.shift?.id || JSON.stringify(sheet.preset || {})}-${sheet.pending?.row?.id ?? ""}`} view={view} shift={sheet.shift}
+          preset={sheet.preset} saving={busy} note={requestNote(sheet.pending)}
+          onClose={() => setSheet(null)} onSave={(payload) => saveShift(payload, sheet.shift, sheet.pending)}
+          onDelete={(shift) => deleteShift(shift, sheet.pending)} onAddBreak={addBreak} />
       )}
       {sheet?.type === "area" && (
-        <DutyAreaSheet view={view} area={sheet.area} saving={busy} onClose={() => setSheet(null)}
-          onSave={(payload) => saveArea(payload, sheet.area)} onDelete={deleteArea} />
+        <DutyAreaSheet view={view} area={sheet.area} saving={busy} templates={templates} onClose={() => setSheet(null)}
+          onSave={(payload) => saveArea(payload, sheet.area)} onDelete={deleteArea} onSaveTemplate={saveTemplate} onDeleteTemplate={deleteTemplate} />
+      )}
+      {sheet?.type === "decide" && (
+        <DutyDecisionSheet key={`${sheet.row.id}-${sheet.action}`} row={sheet.row} action={sheet.action} saving={busy} onClose={() => setSheet(null)}
+          onSubmit={(answer) => decide(sheet.row, sheet.action, answer)} />
       )}
       {sheet?.type === "publish" && <DutyPublishSheet view={view} saving={busy} onClose={() => setSheet(null)} onPublish={publish} />}
     </AdminLayout>

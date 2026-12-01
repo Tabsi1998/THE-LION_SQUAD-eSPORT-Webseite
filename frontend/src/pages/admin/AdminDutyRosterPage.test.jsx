@@ -95,7 +95,8 @@ test("die Überschneidung meldet der Server mit einem Satz - das Blatt bleibt of
   fireEvent.click(screen.getByTestId("duty-shift-save"));
   expect(await screen.findByTestId("duty-shift-problem")).toHaveTextContent("Überschneidungen bei einer Person gehen nicht.");
   expect(screen.getByTestId("duty-shift-hints")).toHaveTextContent("Unter Mindestbesetzung");
-  expect(apiMock.get).toHaveBeenCalledTimes(1);
+  // Kein Neuladen des Plans (die Vorlagen für Bereiche lädt die Seite einmal für sich, Stufe 2).
+  expect(apiMock.get.mock.calls.filter(([url]) => url.endsWith("/duty"))).toHaveLength(1);
 });
 
 test("ein veralteter Stand lädt neu", async () => {

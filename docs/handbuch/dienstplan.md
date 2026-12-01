@@ -4,6 +4,10 @@ Für größere Events wie die Frühjahrsmesse: Bereiche anlegen, jede Person mit
 veröffentlichen. Jede eingeteilte Person sieht dann unter „Mein Dienst“, wann sie wo ist, was sie dort tut und wen sie
 fragen kann – und den ganzen Plan, also wer sonst wann wo eingeteilt ist. Öffentlich ist nichts davon (#2635, Stufe 1).
 
+Seit Stufe 2 können Eingeteilte **Änderungen wünschen** (auch einen Tausch), der Plan **schlägt Pausen vor**, Bereiche lassen
+sich als **Vorlage** speichern, Helfer bekommen **Erinnerungen** und ihre Dienste **im Kalender**, und der Plan lässt sich
+**drucken** – je Bereich oder je Tag.
+
 ## Überblick
 
 | Was | Wo | Wer |
@@ -11,6 +15,8 @@ fragen kann – und den ganzen Plan, also wer sonst wann wo eingeteilt ist. Öff
 | Überblick aller Dienstpläne | Admin → eSports → **Dienstpläne** (`/admin/dienstplaene`) | Turnierleitung oder Vereinsverwaltung, mit Zwei-Faktor |
 | Plan eines Events | am Event: Kasten **Dienstplan** rechts → „Dienstplan öffnen“ (`/admin/events/<id>/dienstplan`) | ebenso |
 | Eigener Dienst | `/events/<event>/dienst`, verlinkt aus „Mein Dienst“ im Benutzermenü; Nachricht und Mail nennen `/dienst/<event>`, das dorthin führt | nur Eingeteilte |
+| Änderungswünsche | am Plan: Reiter **Wünsche** (die Zahl nennt die offenen); im Überblick „2 Wünsche offen“ | Turnierleitung oder Vereinsverwaltung, mit Zwei-Faktor |
+| Druck | am Plan: **Drucken** (`/print/events/<event>?teile=dienstplan`) | ebenso |
 
 Eingeteilt werden kann **jedes Konto** – Mitglieder und Community. Wer kein Konto hat, kann in Stufe 1 nicht eingeteilt
 werden.
@@ -29,7 +35,18 @@ werden.
    wegfallenden Tagen keine Dienste und Pausen mehr liegen – sonst nennt die Meldung, wie viele es noch sind.
 
 Das Telefon der Ansprechperson sehen nur die Eingeteilten **dieses** Bereichs und die Leitung. Es steht nie in einer Mail,
-einem Push oder öffentlich.
+einem Push oder öffentlich – im Druck nur, wenn das Häkchen „Telefon der Ansprechpersonen“ gesetzt ist.
+
+### Vorlagen für Bereiche
+
+- **Als Vorlage speichern:** einen Bereich öffnen → „Als Vorlage speichern“. In die Vorlage kommen Name, Beschreibung,
+  Aufgaben, Farbe und die Standard-Besetzung (mindestens / gewünscht) – die höchste der Zeiträume; das Blatt nennt sie unter
+  „Besetzung“. Ansprechperson, Telefon, Standort und Zeiten gehören zum Event und kommen nie hinein.
+- **Aus Vorlage anlegen:** „Bereich anlegen“ → „Aus Vorlage“. Das Blatt ist dann vorbefüllt, mit einem Zeitraum je Event-Tag
+  über die Zeiten des Tages (Aufbau- und Abbau-Tage haben keine Zeiten und bleiben leer). Alles bleibt änderbar.
+- Vorlagen gelten für alle Events. Wer unter einem vorhandenen Namen speichert, **ersetzt** diese Vorlage – die Seite fragt
+  vorher nach („Vorlage ersetzen?“). Löschen geht
+  im Blatt „Bereich anlegen“, sobald die Vorlage gewählt ist; schon angelegte Bereiche bleiben, wie sie sind.
 
 ## Einteilen
 
@@ -65,6 +82,19 @@ Alles andere ist ein **Hinweis** (Reiter „Hinweise“, kleines Warnzeichen am 
 | Außerhalb der Event-Zeiten | Vor dem Einlass bzw. Beginn oder nach dem Ende des Event-Tags (Aufbau, Abbau) – oder an einem Tag, den das Event nicht mehr hat |
 | Unter Mindestbesetzung | Ein Bereich hat in einem Zeitraum weniger Personen als nötig |
 
+### Pausen-Vorschlag
+
+Über der Hinweisliste stehen die **Pausen-Vorschläge**: für jeden Dienst, der länger als die Vorgabe am Stück läuft oder an
+einem Tag zu wenig Pause hat. Der Plan legt die Pause in das längste Stück ohne Pause, auf das Raster, und zwar so, dass
+**jeder Bereich seine Mindestbesetzung hält** – haben drei Personen am Einlass gleichzeitig Dienst und zwei müssen bleiben,
+liegen die Pausen versetzt (13:15, 13:45, 14:15). Geht das zu keiner Zeit, kommt der Vorschlag mit „Achtung: Einlass ist dann
+unter der Mindestbesetzung“.
+
+- **Übernehmen** trägt eine Pause ein, **Alle übernehmen** alle auf einmal. Vorher passiert nichts – es ist nur ein Vorschlag.
+- **Anpassen** öffnet die Pause im Formular – dort lässt sie sich verschieben, bevor sie gespeichert wird.
+- Auch „Pause in diesem Dienst einteilen“ am geöffneten Dienst nimmt den Vorschlag, wenn es einen gibt.
+- Wie jede Änderung nach dem Veröffentlichen gehen übernommene Pausen mit „Änderungen veröffentlichen“ hinaus.
+
 ## Veröffentlichen
 
 „Veröffentlichen“ zeigt vorher die Hinweise und **wer was bekommt**. Jede eingeteilte Person bekommt genau **eine**
@@ -78,6 +108,87 @@ bekommt jede betroffene Person genau eine Nachricht mit genau ihren Änderungen 
 
 Arbeiten zwei Personen gleichzeitig am Plan, gewinnt die erste Änderung; die zweite bekommt „Inzwischen hat jemand
 anderes den Dienstplan geändert“, und die Seite lädt neu.
+
+## Änderungswünsche
+
+Nach dem Veröffentlichen können Eingeteilte unter „Mein Dienst“ an jedem eigenen Dienst **„Änderung wünschen“**:
+
+| Wunsch | Was die Person angibt |
+| --- | --- |
+| Andere Zeit | Tag und „von–bis“ (mit Vorschau wie beim Einteilen) – auch für eine Pause („Andere Zeit wünschen“) |
+| Anderer Bereich | einen anderen Bereich, gleiche Zeit |
+| Tausch mit Person | einen Dienst einer anderen Person aus dem Plan: Sie übernimmt ihn, die andere Person ihren |
+| Kann nicht | einen Grund (Pflicht) |
+| Sonstiges | einen Grund (Pflicht) |
+
+Der Grund ist sonst freiwillig, höchstens 500 Zeichen, und nur für die Leitung. Je Dienst gibt es höchstens **einen offenen
+Wunsch**; solange er offen ist, kann die Person ihn **zurückziehen**. Zu einem vergangenen Dienst oder bei einem abgesagten
+Event geht kein Wunsch.
+
+**Tausch:** Zuerst bekommt die andere Person eine Nachricht und sagt unter „Mein Dienst“ (ganz oben, „Tausch-Anfragen“) zu
+oder ab. Erst nach der Zusage liegt der Wunsch bei der Leitung; bis dahin steht er im Reiter „Wünsche“ unter „Tausch wartet
+auf Zusage“. Den Grund sieht die andere Person nicht.
+
+Kommt ein Wunsch bei der Leitung an (beim Tausch nach der Zusage), bekommt die Person, die den Plan zuletzt veröffentlicht hat,
+einmal die Nachricht **„Neuer Änderungswunsch“** mit Link zum Reiter „Wünsche“ – nur, solange sie Turnierleitung oder
+Vereinsverwaltung mit Zwei-Faktor ist. Den Grund nennt die Nachricht nicht, er steht am Plan.
+
+**Entscheiden** (Reiter „Wünsche“, älteste oben):
+
+- **Bestätigen und eintragen** (bei anderer Zeit, anderem Bereich und Tausch): Die Änderung steht gleich im Plan – beim Tausch
+  wechseln die beiden Dienste die Person, Pausen in den Diensten gehen mit. Bei anderer Zeit wandern die Pausen im Dienst um
+  dieselbe Zeit mit; passt eine danach nicht mehr hinein, fällt sie weg, und die Seite sagt es. Überschneidet sich etwas, sagt
+  das Blatt, womit. Hat die Leitung einen der Dienste inzwischen geändert, wird nichts eingetragen („Der Plan hat sich
+  inzwischen geändert“). Wie jede Änderung nach dem Veröffentlichen geht sie mit „Änderungen veröffentlichen“ an alle Betroffenen.
+- **Bestätigen, selbst ändern:** öffnet erst den Dienst, mit dem Wunsch vorbefüllt. Erst nach dem Speichern (oder „Entfernen“)
+  ist der Wunsch bestätigt und die Person benachrichtigt; wer das Blatt ohne Speichern schließt, lässt den Wunsch offen. Für
+  „kann nicht“ und „Sonstiges“ oder wenn die Leitung es anders lösen will. **Nicht beim Tausch:** Ein Tausch geht nur mit
+  „Bestätigen und eintragen“, beide Dienste wechseln in einem Schritt. Hat sich einer der Dienste inzwischen geändert, bitte
+  ablehnen – dann kann die Person neu fragen.
+- **Ablehnen:** nur mit Antwort.
+
+Die Person (beim Tausch beide) bekommt die Entscheidung in Glocke und Push, mit der Antwort der Leitung; in „Mein Dienst“
+steht sie am Dienst. Fällt ein Dienst mit „Änderungen veröffentlichen“ weg oder geht er an eine andere Person, sind seine
+offenen Wünsche erledigt – ebenso, wenn die andere Person beim Tausch ihr Konto löscht. Die Person bekommt dann „Dein Wunsch hat
+sich erledigt, weil sich der Plan geändert hat“, und in „Mein Dienst“ steht er als erledigt. Wird das Event abgesagt, sind alle
+offenen Wünsche erledigt (ohne eigene Nachricht – „Dienst entfällt“ sagt es schon); Zusagen und Bestätigen gehen dann nicht
+mehr, und wird die Absage zurückgenommen, öffnen sie sich nicht von selbst wieder. Im Protokoll stehen nur Kennungen.
+
+## Erinnerungen
+
+- **Am Vortag um 17 Uhr** (Wiener Zeit): je Person und Event eine Nachricht mit allen Diensten des nächsten Tages – „Morgen
+  hast du 2 Dienste: 10:00–14:00 Einlass (Haupteingang); 14:00–18:00 Bar“. Beginnt ein Dienst vor 6 Uhr, heißt es „Heute Nacht
+  um 00:30 hast du Dienst“ (gemischt: „heute Nacht …; morgen …“).
+- **Kurz vor Beginn** (etwa eine Stunde vorher): „Dein Dienst beginnt um 10:00“. Hat die Person direkt davor schon Dienst, kommt
+  keine – sie ist ja schon da.
+- In Glocke und per Push nach den Einstellungen (Thema „Dienstplan“), keine Mail. Nie mit Telefon oder fremden Namen.
+- **Ruhezeit:** Die Erinnerung kurz vor Beginn kommt auch in der Ruhezeit, wenn der Dienst bis 2 Stunden nach ihrem Ende beginnt
+  (wie Absage und neuer Termin). Die Erinnerung am Vortag wartet bis nach der Ruhezeit.
+- **Es gilt der veröffentlichte Stand** – wie in „Mein Dienst“ und im Kalender: Wer veröffentlicht eingeteilt ist, wird erinnert,
+  auch wenn die Leitung den Dienst danach entfernt oder umgeteilt, aber noch nicht neu veröffentlicht hat. Wer etwas ändert, sollte
+  also vor dem Dienst „Änderungen veröffentlichen“. Nie an Pausen und nie bei abgesagten Events. Wird ein Dienst verschoben und
+  veröffentlicht, kommt die Erinnerung zum neuen Beginn. Jede Erinnerung kommt genau einmal, auch in den Nächten der Zeitumstellung
+  (der Tag hat dann 23 bzw. 25 Stunden).
+
+## Kalender
+
+- In „Mein Dienst“ hat jeder eigene Dienst **„In den Kalender“**: die Kalender-Datei vom Server (mit Erinnerung eine Stunde
+  vorher und den eigenen Pausen im Text), dazu Google und Outlook.
+- Im **persönlichen Kalender-Abo** und unter „Mein Kalender“ stehen die eigenen Dienste als „Dienst: Einlass · Frühjahrsmesse“.
+  Ohne fremde Namen und ohne Telefon – das Abo läuft ohne Anmeldung. Dienste bei abgesagten Events und bei Events „Nur intern“
+  stehen nie im Abo. Auch hier gilt der veröffentlichte Stand.
+
+## Drucken
+
+„Drucken“ am Plan öffnet die Druckansicht mit dem Teil **Dienstplan** (nur für Turnierleitung und Vereinsverwaltung):
+
+- **Je Bereich:** jeder Bereich auf eigenen Seiten – zum Aushängen an der Station; Ort und Ansprechperson stehen über dem ersten
+  Tag.
+- **Je Tag:** alle Bereiche eines Tages.
+- Je Dienst Zeit, Name, die Pausen der Person darin und eine Linie für Notizen. Lange Namen brechen um, nichts wird abgeschnitten.
+- **Telefon der Ansprechpersonen** nur mit dem Häkchen.
+- Gedruckt wird der Stand der Verwaltung. Ist der Plan noch nicht veröffentlicht oder hat er unveröffentlichte Änderungen, sagt
+  ein Hinweis das oben. Der QR-Code führt Eingeteilte zu „Mein Dienst“.
 
 ## Wenn das Event verschoben wird
 
@@ -100,9 +211,10 @@ hinaus. Die Leitung sieht dazu unter Hinweise **„Absage zurückgenommen“** m
 
 ## „Mein Dienst“ für Helfer
 
-- Nachricht und Mail führen über `/dienst/<event>` auf „Mein Dienst“ (`/events/<event>/dienst`); die App öffnet dafür bis
-  zu ihrer eigenen Ansicht die Glocke mit dem vollen Text. Dazu steht im Benutzermenü „Mein Dienst“ – auch für Konten
-  ohne Bereich in der Verwaltung – mit „Neu für dich“, solange die Person den Stand noch nicht angesehen hat.
+- Nachricht und Mail führen über `/dienst/<event>` auf „Mein Dienst“ (`/events/<event>/dienst`). In der App öffnen Glocke und
+  Push „Mein Dienst“ direkt; Mail-Links auf `/dienst/…` öffnen die Website. Dazu steht „Mein Dienst“ im Benutzermenü – in der
+  App unter Mein Bereich – auch für Konten ohne Bereich in der Verwaltung, mit „Neu für dich“, solange die Person den Stand
+  noch nicht angesehen hat.
 - Oben die eigenen Dienste je Tag: Uhrzeit, Dauer, Bereich, Ort, Aufgaben, Pausen, Ansprechperson und – nur im eigenen
   Bereich – ihr Telefon zum Antippen.
 - Darunter der ganze Plan: je Bereich, wer wann da ist, die eigene Zeile hervorgehoben. Keine Telefonnummern.
@@ -118,6 +230,10 @@ hinaus. Die Leitung sieht dazu unter Hinweise **„Absage zurückgenommen“** m
 | „Diese Uhrzeit gibt es in der Nacht der Zeitumstellung nicht“ | Ende in der fehlenden Stunde im März | Beginn oder Ende verschieben |
 | Bereich lässt sich nicht löschen | Dort ist noch jemand eingeteilt, oder Entferntes ist noch nicht gemeldet | Dienste umteilen bzw. erst „Änderungen veröffentlichen“ |
 | Helfer sieht „Kein Dienst gefunden“ | Noch nicht veröffentlicht, oder die Person ist nicht eingeteilt | Veröffentlichen bzw. einteilen |
+| „Zu diesem Dienst hast du schon einen offenen Wunsch“ | Je Dienst geht nur ein offener Wunsch | Den offenen zurückziehen, dann neu wünschen |
+| „Die andere Person hat dem Tausch noch nicht zugesagt“ | Beim Tausch sagt erst die andere Person zu | Warten, bis sie zusagt |
+| „Der Plan hat sich inzwischen geändert …“ beim Eintragen | Der Dienst wurde schon geändert oder umgeteilt | „Bestätigen, selbst ändern“ – beim Tausch ablehnen, dann kann die Person neu fragen |
+| „Die Vorschläge haben sich inzwischen geändert“ | Jemand hat den Plan gleichzeitig geändert | Seite neu laden und noch einmal übernehmen |
 
 ## Häufige Fragen
 
@@ -126,5 +242,8 @@ veröffentlichen“ drückt – dann genau eine Nachricht je betroffener Person.
 
 **Sieht die Öffentlichkeit den Plan?** Nein. Nur die Eingeteilten und die Leitung.
 
-**Was kommt noch?** Änderungswünsche und Tausch, Pausen-Vorschlag, Vorlagen, Erinnerungen, Kalender und Druck (Stufe 2),
-„Mein Dienst“ in der App (Stufe 3), „geleistet“ mit Übergabe ins Vereinsmodul und die TV-Ansicht „Wer ist wo“ (Stufe 4).
+**Wie lange bleibt der Grund eines Wunsches?** Grund und Antwort fallen 30 Tage nach dem Ende des Dienstes weg; ein bis dahin
+offener Wunsch ist dann erledigt.
+
+**Was kommt noch?** „Geleistet“ mit Übergabe ins Vereinsmodul und die TV-Ansicht „Wer ist wo“ (Stufe 4). „Mein Dienst“ gibt es
+auch in der App.

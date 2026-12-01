@@ -12,18 +12,24 @@ import { formatClock } from "@/lib/datetime";
 
 const KINDS = [["duty", "Dienst"], ["break", "Pause"]];
 
-export function DutyShiftSheet({ view, shift = null, preset = {}, saving = false, onClose, onSave, onDelete, onAddBreak }) {
+// `note`: der Block gehört zu „Bestätigen, selbst ändern“ eines Wunsches - oben steht, worum es geht und wann die Person erfährt.
+export function DutyShiftSheet({ view, shift = null, preset = {}, saving = false, note = "", onClose, onSave, onDelete, onAddBreak }) {
   const days = view.event.days || [];
   const areas = view.roster.areas || [];
   const grid = view.roster.rules?.grid_minutes || 15;
-  const [form, setForm] = useState(() => ({
-    person: shift ? { id: shift.user_id, name: shift.name } : preset.user_id ? { id: preset.user_id, name: view.people.find((p) => p.id === preset.user_id)?.name || "" } : null,
-    kind: shift?.kind || preset.kind || "duty",
-    area_id: shift?.area_id || preset.area_id || areas[0]?.id || "",
-    event_day: shift?.event_day || preset.event_day || days[0]?.date || "",
-    start: shift?.start || preset.start || days[0]?.start || "",
-    end: shift?.end || preset.end || "",
-  }));
+  // `preset` füllt vor - auch bei einem vorhandenen Block (Stufe 2: „Bestätigen, selbst ändern“ übernimmt den Wunsch ins Formular).
+  const [form, setForm] = useState(() => {
+    const personId = preset.user_id || shift?.user_id;
+    const personName = personId === shift?.user_id ? shift?.name : view.people.find((p) => p.id === personId)?.name;
+    return {
+      person: personId ? { id: personId, name: personName || "" } : null,
+      kind: preset.kind || shift?.kind || "duty",
+      area_id: preset.area_id || shift?.area_id || areas[0]?.id || "",
+      event_day: preset.event_day || shift?.event_day || days[0]?.date || "",
+      start: preset.start || shift?.start || days[0]?.start || "",
+      end: preset.end || shift?.end || "",
+    };
+  });
   const [problem, setProblem] = useState("");
   const set = (key, value) => { setForm((current) => ({ ...current, [key]: value })); setProblem(""); };
   const day = days.find((row) => row.date === form.event_day);
@@ -50,6 +56,11 @@ export function DutyShiftSheet({ view, shift = null, preset = {}, saving = false
           <Trash2 className="h-4 w-4" aria-hidden="true" /> Entfernen
         </button>
       ) : null}>
+      {note ? (
+        <p className="rounded-sm border border-[#29B6E8]/40 bg-[#29B6E8]/10 px-3 py-2 tls-type-small text-white tls-wrap" role="status" data-testid="duty-shift-request-note">
+          {note}
+        </p>
+      ) : null}
       <PersonPicker purpose="duty_roster" value={form.person} onChange={(person) => set("person", person)} label="Person"
         hint="Alle Konten – Mitglieder und Community." testId="duty-shift-person" />
       <fieldset className="min-w-0">

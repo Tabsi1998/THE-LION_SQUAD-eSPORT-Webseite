@@ -24,3 +24,12 @@ test("kommende zuerst, Vergangene darunter, Mehr laden", async () => {
   await waitFor(() => expect(apiMock.get).toHaveBeenLastCalledWith("/admin/duty-rosters", { params: { limit: 60 } }));
   await waitFor(() => expect(screen.queryByTestId("duty-rosters-more")).toBeNull());
 });
+
+test("offene Änderungswünsche stehen an der Zeile (Stufe 2)", async () => {
+  const roster = { status: "published", areas: 2, people: 3, blocks: 3, pending: false, published_at: "2026-11-27T10:00:00Z", schedule_changed: false };
+  apiMock.get.mockResolvedValueOnce({ data: { events: [{ ...row("a", "2026-12-05T10:00:00Z"), roster: { ...roster, requests_open: 2 } },
+    { ...row("b", "2026-12-06T10:00:00Z"), roster: { ...roster, requests_open: 0 } }], more: false, limit: 30 } });
+  render(<MemoryRouter><AdminDutyRostersPage /></MemoryRouter>);
+  expect(await screen.findByTestId("duty-rosters-requests-a")).toHaveTextContent("2 Wünsche offen");
+  expect(screen.queryByTestId("duty-rosters-requests-b")).toBeNull();
+});
