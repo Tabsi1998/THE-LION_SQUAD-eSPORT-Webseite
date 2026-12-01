@@ -347,6 +347,8 @@ STAFFEL_GUESSED = "{name}: Der Stand von vor der Absage ist nicht festgehalten �
 APPLICATION_GUESSED = "{name}: Der Stand von vor der Absage ist nicht festgehalten – die Anmeldung kommt als eingereicht zurück."
 APPLICATION_TAKEN = "{name}: Inzwischen ist eine andere Anmeldung offen – diese bleibt abgelehnt."
 APPLICATION_ERASED = "{name}: Das Konto ist gelöscht – die Anmeldung bleibt abgelehnt."
+# Was beim Zurücknehmen abgelehnt bleibt, trägt den Grund in ``restore_skipped`` statt ``season_cancelled`` (Review #2745, P6).
+SKIPPED_TAKEN, SKIPPED_ERASED = "taken", "erased"
 PREDECESSOR_TAKEN = ("{name} hat inzwischen eine andere Folge-Season ({other}). Diese Season bekommt den Vorgänger darum nicht zurück: "
                      "Startrechte aus {name} gelten in {other}, und „Übernahme neu berechnen“ geht hier nicht mehr. Die übernommenen "
                      "Anmeldungen kommen trotzdem mit ihrem Stand zurück – prüf, wer in welcher Season spielt.")
@@ -667,8 +669,19 @@ async def _restore_staffeln(db, staffeln: list[dict], actor: dict, round_no: int
 async def _restore_applications(db, season: dict, actor: dict, round_no: int, text: str, hints: list[str]) -> list[str]:
     """Nur die beim Absagen abgelehnten Anträge (``season_cancelled``) - mit ihrem Stand davor und einem Schritt in der Historie. Von Hand
     Abgelehntes bleibt abgelehnt. Ist inzwischen ein anderer Antrag desselben Co-Teams bzw. derselben Person offen (``active_key``), bleibt
-    dieser abgelehnt."""
+    dieser abgelehnt. Was so liegen bleibt (vergeben, Konto gelöscht), verliert ``season_cancelled`` und trägt ``restore_skipped`` - es läuft in
+    keinem späteren Durchgang wieder mit und verdrängt nie den neueren Antrag (Review #2745, P6)."""
     from pymongo.errors import DuplicateKeyError
+
+    async def keep(application: dict, reason: str, hint: str) -> None:
+        now = now_utc().isoformat()
+        written = await db.league_applications.update_one(
+            {"id": application["id"], "status": league_applications.REJECTED, "season_cancelled": True},
+            {"$set": {"restore_skipped": reason, "updated_at": now}, "$unset": {"season_cancelled": "", "before_cancel": ""},
+             "$push": {"history": {"status": league_applications.REJECTED, "by": actor.get("id"), "at": now, "reason": hint,
+                                   "restore_skipped": reason}}})
+        if written.modified_count:
+            hints.append(hint)
 
     done = []
     for application in await _cancelled_applications(db, season["id"]):
@@ -677,7 +690,10 @@ async def _restore_applications(db, season: dict, actor: dict, round_no: int, te
         name = application.get("display_name") or "Anmeldung"
         key = _active_key(application, status)
         if not key:
-            hints.append(APPLICATION_ERASED.format(name=name))
+            await keep(application, SKIPPED_ERASED, APPLICATION_ERASED.format(name=name))
+            continue
+        if await _taken_keys(db, [key]):
+            await keep(application, SKIPPED_TAKEN, APPLICATION_TAKEN.format(name=name))
             continue
         now = now_utc().isoformat()
         restored = {field: before[field] for field in SNAPSHOT_FIELDS if field in before}
@@ -689,7 +705,8 @@ async def _restore_applications(db, season: dict, actor: dict, round_no: int, te
                 {"$set": {"status": status, "active_key": key, "season_restored": round_no, "updated_at": now, **restored},
                  "$unset": unset, "$push": {"history": step}})
         except DuplicateKeyError:
-            hints.append(APPLICATION_TAKEN.format(name=name))
+            # Genau jetzt hat ein anderer Antrag den Schlüssel bekommen (eindeutiger Index).
+            await keep(application, SKIPPED_TAKEN, APPLICATION_TAKEN.format(name=name))
             continue
         if not written.modified_count:
             continue

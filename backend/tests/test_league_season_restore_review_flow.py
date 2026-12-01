@@ -137,3 +137,65 @@ async def test_a_season_never_cancelled_has_nothing_pending(flow):
 
     assert ok(await flow.get(season_url(w)))["restore_pending"] is False
     assert ok(await flow.get(f"{season_url(w)}/restore-plan"))["resume"] is False
+
+
+# ---------------------------------------------------------------- 3. Liegengebliebene Anträge (P6)
+
+@pytest.mark.asyncio
+async def test_an_application_left_behind_never_runs_again_nor_pushes_out_the_newer_one(flow):
+    from flow_harness import new_id
+
+    w = await application_world(flow, teams=1)
+    old = await submitted(flow, w, w["teams"][0])
+    sid = w["season"]["id"]
+    ok(await cancel(flow, w))
+    # Inzwischen ein neuerer Antrag desselben Co-Teams (etwa von Hand angelegt): Er hält den Schlüssel.
+    stored = await flow.db.league_applications.find_one({"id": old["id"]}, {"_id": 0})
+    newer = {**stored, "id": new_id(), "status": "submitted", "active_key": f"{sid}:{stored['squad_id']}", "history": []}
+    for key in ("season_cancelled", "before_cancel", "decided_by", "decided_at", "decision_reason"):
+        newer.pop(key, None)
+    await flow.db.league_applications.insert_one(dict(newer))
+
+    first = ok(await restore(flow, w))
+
+    left = await flow.db.league_applications.find_one({"id": old["id"]}, {"_id": 0})
+    assert left["status"] == "rejected" and "season_cancelled" not in left and "before_cancel" not in left
+    assert left["restore_skipped"] == league_season_cancel.SKIPPED_TAKEN and left["history"][-1]["restore_skipped"] == "taken"
+    assert any("Inzwischen ist eine andere Anmeldung offen" in hint for hint in first["hints"])
+    assert await restored_notes(flow, w["teams"][0]["captain"]) == [], "der liegengebliebene Antrag bringt keine Nachricht"
+    flow.act_as(w["lead"])
+    assert ok(await flow.get(season_url(w)))["restore_pending"] is False
+
+    # Zweiter Durchgang: Absagen trifft nur den neueren Antrag, Zurücknehmen bringt genau ihn zurück.
+    ok(await cancel(flow, w))
+    second = ok(await restore(flow, w))
+
+    rows = {row["id"]: row for row in await flow.db.league_applications.find({"season_id": sid}, {"_id": 0}).to_list(None)}
+    assert rows[newer["id"]]["status"] == "submitted" and rows[old["id"]]["status"] == "rejected"
+    assert second["applications"] == 1 and second["hints"] == []
+
+
+@pytest.mark.asyncio
+async def test_an_application_of_an_erased_account_stays_rejected_and_hears_nothing(flow):
+    from league_solo_world import solo_application_world, submitted_person
+    from services.account_erasure import erase_related
+
+    w = await solo_application_world(flow, players=2)
+    gone, stays = w["players"]
+    erased = await submitted_person(flow, w, gone)
+    await submitted_person(flow, w, stays)
+    ok(await cancel(flow, w))
+    await erase_related(flow.db, gone, now_utc().isoformat())
+
+    answer = ok(await restore(flow, w))
+
+    row = await flow.db.league_applications.find_one({"id": erased["id"]}, {"_id": 0})
+    assert row["status"] == "rejected" and row["restore_skipped"] == league_season_cancel.SKIPPED_ERASED and "season_cancelled" not in row
+    assert answer["applications"] == 1 and any("Das Konto ist gelöscht" in hint for hint in answer["hints"])
+    assert await flow.db.notifications.count_documents({"meta.reason": "league_season_restored", "user_id": {"$in": [gone["id"], None]}}) == 0
+    assert len(await restored_notes(flow, stays)) == 1
+    # Ein weiterer Durchgang fasst ihn nicht mehr an.
+    ok(await cancel(flow, w))
+    ok(await restore(flow, w))
+    again = await flow.db.league_applications.find_one({"id": erased["id"]}, {"_id": 0})
+    assert again["history"] == row["history"] and again["status"] == "rejected"
