@@ -22,6 +22,8 @@ from services import dolibarr_client, sponsor_report  # noqa: E402
 from services.secret_store import encrypt_secret  # noqa: E402
 
 TODAY = date(2026, 9, 25)
+# Läuft noch, auch wenn der echte Kalender weiterzieht (Turnier-PDFs fragen nach dem echten Heute).
+RUNNING_UNTIL = f"{date.today().year + 2}-12-31"
 BENEFITS = [
     {"label": "Logo inkl. Verlinkung auf der Sponsoring-Seite", "group": "Website", "tiers": ["platinum", "gold", "silver", "bronze"]},
     {"label": "Verlinkung in Discord im Sponsoring Bereich", "group": "Social Media", "tiers": ["platinum", "gold", "silver", "bronze"]},
@@ -339,6 +341,28 @@ async def test_period_starts_when_the_sponsor_started(flow):
     pdf = await flow.post("/api/sponsoring/reports/s-gold/pdf", json=draft)
     text = pdf_text(pdf.content)
     assert "Event-Seiten mit Logo (2)" in text and "Events mit Logo" not in text
+
+
+@pytest.mark.asyncio
+async def test_sponsor_from_dolibarr_without_flags_uses_tier_defaults_everywhere(flow):
+    """Der Dolibarr-Abgleich legt Sponsoren ohne die Haken an. Website, TV, Turnier-PDFs und Bericht lesen dann dieselbe Vorgabe
+    der Stufe (``sponsor_utils``) - vorher sah der Bericht nur die Sponsorenseite, die Turnier-PDFs ließen den Hauptsponsor weg."""
+    from routes.export_routes import _pdf_sponsors
+
+    await seed(flow)
+    await editor(flow)
+    stub = {"is_active": True, "order_index": 0, "event_ids": [], "logo_url": None, "source": "dolibarr", "contract_start": "2026-01-01",
+            "contract_end": RUNNING_UNTIL}
+    await flow.db.sponsors.insert_many([{"id": "s-doli", "name": "Doli Platin GmbH", "tier": "platinum", "dolibarr_id": 77, **stub},
+                                        {"id": "s-main", "name": "Doli Haupt AG", "tier": "main", "dolibarr_id": 78, **stub}])
+    keys = [row["key"] for row in (await flow.get("/api/sponsoring/reports/s-doli")).json()["proof"]["placements"]]
+    assert keys == ["web:sponsors", "web:footer", "tv:moment"]
+    flow.act_as(None)
+    assert "Doli Platin GmbH" in [row["name"] for row in (await flow.get("/api/sponsors", params={"placement": "footer"})).json()]
+    assert "Doli Platin GmbH" in [row["name"] for row in (await flow.get("/api/sponsors", params={"placement": "tv"})).json()]
+    # Turnier-PDFs: der Hauptsponsor ohne Haken steht drin (Vorgabe der Stufe), Platin nicht.
+    names = [row["name"] for row in await _pdf_sponsors(flow.db)]
+    assert "Doli Haupt AG" in names and "Doli Platin GmbH" not in names
 
 
 @pytest.mark.asyncio

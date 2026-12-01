@@ -13,7 +13,7 @@ from services.content_embed_service import resolve_content_embeds
 from services.news_cards import attach_result_winners, event_signups, tournament_signups
 from services.news_categories import NEWS_CATEGORIES, category_label
 from services.sponsor_utils import dedupe_public_sponsors, drop_legacy_logo_fields, public_sponsor_view
-from services import partner_pages, sponsor_images
+from services import partner_pages, sponsor_images, sponsor_utils
 from services.notification_preferences import NEWSLETTER_SKIP_REASONS, enqueue_newsletter_for_item
 from services.news_publish import PIN_DEFAULT_DAYS, parse_pin_day, pin_active, pin_end, public_news, publish_day
 from services.user_notifications import create_user_notification
@@ -1005,30 +1005,10 @@ async def _reference_uses(db, ref: dict) -> list[str]:
 
 # ---------- Sponsors ----------
 
-_TIER_ORDER = {"main": 0, "platinum": 1, "gold": 2, "silver": 3, "bronze": 4}
-_LEGACY_TIER_MAP = {"supporter": "bronze", "partner": "bronze"}
-_SPONSOR_PLACEMENT_FIELDS = (
-    "show_on_home", "show_on_footer", "show_on_events",
-    "show_on_tv", "show_on_pdf", "show_in_emails",
-)
-_TIER_PLACEMENT_DEFAULTS = {
-    "main": {"show_on_home": True, "show_on_footer": True, "show_on_events": False, "show_on_tv": True, "show_on_pdf": True, "show_in_emails": True},
-    "platinum": {"show_on_home": False, "show_on_footer": True, "show_on_events": False, "show_on_tv": True, "show_on_pdf": False, "show_in_emails": False},
-    "gold": {"show_on_home": False, "show_on_footer": True, "show_on_events": False, "show_on_tv": False, "show_on_pdf": False, "show_in_emails": False},
-    "silver": {"show_on_home": False, "show_on_footer": True, "show_on_events": False, "show_on_tv": False, "show_on_pdf": False, "show_in_emails": False},
-    "bronze": {"show_on_home": False, "show_on_footer": False, "show_on_events": False, "show_on_tv": False, "show_on_pdf": False, "show_in_emails": False},
-}
-
-
-def _normalize_tier(t: str | None) -> str:
-    """Map legacy tiers to new 5-tier system. Default = bronze."""
-    if not t:
-        return "bronze"
-    return _LEGACY_TIER_MAP.get(t, t if t in _TIER_ORDER else "bronze")
-
-
-def _sponsor_effective_flag(doc: dict, field: str) -> bool:
-    return bool(doc.get(field))
+# Stufen und Plätze je Stufe stehen in ``services/sponsor_utils.py`` - dieselbe Quelle für Event-Seiten, PDFs, Mails und den
+# Sponsoring-Bericht (#2723).
+_TIER_ORDER = sponsor_utils.TIER_ORDER
+_normalize_tier = sponsor_utils.normalize_tier
 
 
 def _today_iso() -> str:
@@ -1066,10 +1046,7 @@ def _sponsor_defaults(doc: dict) -> dict:
     doc["tier"] = tier
     doc["contract_start"] = _clean_date(doc.get("contract_start"))
     doc["contract_end"] = _clean_date(doc.get("contract_end"))
-    defaults = _TIER_PLACEMENT_DEFAULTS.get(tier, _TIER_PLACEMENT_DEFAULTS["bronze"])
-    for field in _SPONSOR_PLACEMENT_FIELDS:
-        if doc.get(field) is None:
-            doc[field] = defaults[field]
+    doc.update(sponsor_utils.effective_placements(doc))
     if doc.get("event_ids") is None:
         doc["event_ids"] = []
     if doc.get("is_active") is None:

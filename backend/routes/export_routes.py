@@ -18,6 +18,7 @@ from services.tournament_permissions import leads_tournament
 from services.visibility import user_can_see
 from services.access_links import validate_access_link
 from services.competition_read import load_competition_read_model, observe_structure_read
+from services import sponsor_images, sponsor_utils
 from pdf_service import (
     pdf_participants, pdf_f1_leaderboard, pdf_matches, pdf_standings, pdf_checkin,
     pdf_station_signs, pdf_qr_sign, pdf_certificate, pdf_certificates,
@@ -55,16 +56,14 @@ def _pdf_filename(filename: str) -> str:
     return _pdf_filename_part(stem, fallback="export") + ".pdf"
 
 
-_PDF_SPONSOR_TIER_ORDER = {"main": 0, "platinum": 1, "gold": 2, "silver": 3, "bronze": 4}
-
-
 def _sponsor_date(value) -> str | None:
     raw = str(value or "").strip()
     return raw[:10] if raw else None
 
 
 def _sponsor_active_for_pdf(sponsor: dict) -> bool:
-    if sponsor.get("is_active") is False or sponsor.get("show_on_pdf") is not True:
+    # Ohne gesetzten Haken gilt die Vorgabe der Stufe - wie auf Website und TV (#2723, ``sponsor_utils``).
+    if sponsor.get("is_active") is False or not sponsor_utils.shows(sponsor, "show_on_pdf"):
         return False
     today = datetime.now(timezone.utc).date().isoformat()
     start = _sponsor_date(sponsor.get("contract_start"))
@@ -74,15 +73,14 @@ def _sponsor_active_for_pdf(sponsor: dict) -> bool:
 
 async def _pdf_sponsors(db):
     rows = await db.sponsors.find(
-        {"is_active": {"$ne": False}, "show_on_pdf": True},
-        {"_id": 0, "name": 1, "logo_url": 1, "dolibarr_images": 1, "link": 1, "tier": 1, "order_index": 1,
+        {"is_active": {"$ne": False}, "show_on_pdf": {"$ne": False}},
+        {"_id": 0, "id": 1, "name": 1, "logo_url": 1, "dolibarr_images": 1, "link": 1, "tier": 1, "order_index": 1,
          "is_active": 1, "contract_start": 1, "contract_end": 1, "show_on_pdf": 1},
-    ).to_list(50)
+    ).to_list(500)
     # PDFs sind hell: die Fassung für hellen Hintergrund aus Dolibarr, sonst der Upload (#880).
-    from services import sponsor_images
     rows = [{**s, "logo_url": sponsor_images.pick(s, "logo", "light")[0]} for s in rows]
     rows = [s for s in rows if _sponsor_active_for_pdf(s)]
-    rows.sort(key=lambda s: (_PDF_SPONSOR_TIER_ORDER.get(s.get("tier"), 99), s.get("order_index") or 0, s.get("name") or ""))
+    rows.sort(key=sponsor_utils.tier_sort_key)
     return rows
 
 

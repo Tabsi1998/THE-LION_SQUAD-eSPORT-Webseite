@@ -23,6 +23,7 @@ import re
 from datetime import date, datetime, timedelta, timezone
 
 from models import now_utc
+from services import sponsor_utils
 from services.date_text import format_official_date, vienna_day
 
 REPORTS = "sponsor_reports"
@@ -46,7 +47,6 @@ AMOUNT_MAX = 1_000_000
 # Wie viele Sponsoren der Fuß eines Turnier-PDFs (hochkant) und eine Mail zeigen - wer dahinter steht, erscheint dort nicht.
 PDF_FOOTER_SLOTS = 6
 MAIL_SLOTS = 3
-_PDF_TIER_ORDER = {"main": 0, "platinum": 1, "gold": 2, "silver": 3, "bronze": 4}
 _DAY = re.compile(r"^\d{4}-\d{2}-\d{2}$")
 _UMLAUTS = str.maketrans({"ä": "ae", "ö": "oe", "ü": "ue", "Ä": "Ae", "Ö": "Oe", "Ü": "Ue", "ß": "ss"})
 
@@ -334,7 +334,7 @@ def _shows_at_event(sponsor: dict, event: dict) -> bool:
     """Dieselbe Regel wie die Event-Seite (``event_routes._attach_event_sponsors``)."""
     if event.get("owned_by_club") is False or event.get("show_sponsors") is False:
         return False
-    if sponsor.get("is_active") is False or not sponsor.get("show_on_events"):
+    if sponsor.get("is_active") is False or not sponsor_utils.shows(sponsor, "show_on_events"):
         return False
     chosen = [sid for sid in event.get("sponsor_ids") or [] if sid]
     if chosen:
@@ -344,11 +344,10 @@ def _shows_at_event(sponsor: dict, event: dict) -> bool:
 
 
 def _mail_flag(row: dict) -> bool:
-    """Wie ``email_service._email_sponsor_block``: Haken „E-Mails“, ohne gesetzten Haken nur der Hauptsponsor - und mit Logo."""
+    """Wie ``email_service._email_sponsor_block``: Haken „E-Mails“ (ohne gesetzten Haken die Vorgabe der Stufe) und ein Logo."""
     from services import sponsor_images
 
-    wanted = row.get("show_in_emails") is True or (row.get("show_in_emails") is None and row.get("tier") == "main")
-    return wanted and bool(sponsor_images.pick(row, "logo", "light")[0])
+    return sponsor_utils.shows(row, "show_in_emails") and bool(sponsor_images.pick(row, "logo", "light")[0])
 
 
 async def _rank(db, sponsor: dict, query: dict, order, keep=None) -> int | None:
@@ -360,32 +359,33 @@ async def _rank(db, sponsor: dict, query: dict, order, keep=None) -> int | None:
 
 
 async def placements(db, sponsor: dict, now: date) -> list[dict]:
-    """Wo das Logo nach den heutigen Haken steht - als Eigenschaft, nicht gezählt."""
+    """Wo das Logo nach den heutigen Haken steht - als Eigenschaft, nicht gezählt. Fehlt ein Haken (etwa bei einem Sponsor,
+    den der Dolibarr-Abgleich angelegt hat), gilt wie auf Website und TV die Vorgabe der Stufe (``sponsor_utils``)."""
     from services import tv_display
 
     if sponsor.get("is_active") is False:
         return []
+    flags = sponsor_utils.effective_placements(sponsor)
     lines = [{"key": "web:sponsors", "group": "web",
               "text": "Sponsorenseite der Website" + (" mit Logo und Link" if sponsor.get("link") else " mit Logo")
                       + " und in der LionsAPP unter „Sponsoren“"}]
-    if sponsor.get("show_on_home"):
+    if flags["show_on_home"]:
         lines.append({"key": "web:home", "group": "web", "text": "Logo auf der Startseite der Website"})
-    if sponsor.get("show_on_footer"):
+    if flags["show_on_footer"]:
         lines.append({"key": "web:footer", "group": "web", "text": "Logo in der Fußzeile jeder Seite der Website"})
     if _mail_flag(sponsor):
         rank = await _rank(db, sponsor, {"is_active": {"$ne": False}}, lambda row: (row.get("order_index") or 0, row.get("name") or ""), _mail_flag)
         if rank is not None and rank < MAIL_SLOTS:
             lines.append({"key": "web:emails", "group": "web", "text": "Logo in den E-Mails des Vereins (Block „Unterstützt von“)"})
-    if sponsor.get("show_on_pdf") is True:
+    if flags["show_on_pdf"]:
         # Wie ``export_routes._pdf_sponsors``: laufende Verträge nach Stufe, Reihenfolge und Name. Der Sponsor selbst zählt auch
         # nach seinem Ende mit - der Bericht schaut auf seine Laufzeit zurück.
-        rank = await _rank(db, sponsor, {"is_active": {"$ne": False}, "show_on_pdf": True},
-                           lambda row: (_PDF_TIER_ORDER.get(row.get("tier"), 99), row.get("order_index") or 0, row.get("name") or ""),
-                           lambda row: row.get("id") == sponsor.get("id") or _contract_running(row, now))
+        rank = await _rank(db, sponsor, {"is_active": {"$ne": False}, "show_on_pdf": {"$ne": False}}, sponsor_utils.tier_sort_key,
+                           lambda row: sponsor_utils.shows(row, "show_on_pdf") and (row.get("id") == sponsor.get("id") or _contract_running(row, now)))
         if rank is not None and rank < PDF_FOOTER_SLOTS:
             lines.append({"key": "pdf", "group": "pdf",
                           "text": "Logo im Fuß der Turnier-PDFs: Teilnehmer- und Check-in-Listen, Spielpläne, Ranglisten, Urkunden und Aushänge"})
-    if sponsor.get("show_on_tv"):
+    if flags["show_on_tv"]:
         tv = tv_display.merge(await db.settings.find_one({"id": tv_display.SETTINGS_ID}, {"_id": 0}) or {})
         if tv.get("sponsor_moment"):
             lines.append({"key": "tv:moment", "group": "tv", "text": "Logo im Sponsor-Moment auf TV und Beamer, wenn bei Turnieren und Events die TV-Ansicht läuft"})

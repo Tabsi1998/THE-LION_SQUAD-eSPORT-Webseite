@@ -18,7 +18,7 @@ from auth import require_area
 from database import get_db
 from models import new_id, now_utc
 from routes import sponsoring_routes
-from services import sponsor_images, sponsor_report
+from services import sponsor_images, sponsor_report, sponsor_utils
 from services.rate_limit import enforce_rate_limit
 
 router = APIRouter(prefix="/api/sponsoring/reports", tags=["sponsoring"])
@@ -101,7 +101,7 @@ async def _view(db, sponsor: dict, draft: dict | None = None, *, force_prices: b
         "sponsor": {key: sponsor.get(key) for key in ("id", "name", "tier", "contract_start", "contract_end", "contact_name", "contact_email",
                                                       "contact_phone", "source", "link", "show_on_home", "show_on_footer", "show_on_events",
                                                       "show_on_tv", "show_on_pdf", "show_in_emails", "is_active")}
-                   | {"tier": sponsor_report.tier_of(sponsor), "logo_url": sponsor["pdf_logo_url"]},
+                   | sponsor_utils.effective_placements(sponsor) | {"tier": sponsor_report.tier_of(sponsor), "logo_url": sponsor["pdf_logo_url"]},
         "draft": draft, "defaults": defaults, "saved": bool(stored),
         "updated_at": (stored or {}).get("updated_at"), "last_pdf_at": (stored or {}).get("last_pdf_at"),
         "proof": proof, "items": items,
