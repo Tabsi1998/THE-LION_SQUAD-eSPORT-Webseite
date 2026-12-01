@@ -20,9 +20,10 @@ export function MedalTap({ award, children, className = "", testId, suppress = n
       type="button"
       className={`tls-medal-tap ${className}`}
       aria-label={label || `${name} feiern`}
-      title="Antippen"
       data-testid={testId}
       onPointerDown={(event) => { start.current = { x: event.clientX, y: event.clientY }; }}
+      // Bricht der Browser den Zeiger ab (Scrollen am Handy), zählt dieser Start nicht mehr.
+      onPointerCancel={() => { start.current = null; }}
       onClick={(event) => {
         const from = start.current;
         start.current = null;

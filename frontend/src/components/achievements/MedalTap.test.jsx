@@ -72,6 +72,17 @@ test("Ziehen ist kein Antippen: wer den Zeiger weiter als ein paar Pixel bewegt,
   expect(document.querySelectorAll(".tls-medal-burst")).toHaveLength(1);
 });
 
+test("ein abgebrochener Zeiger (Scrollen am Handy) vergisst den Start; kein title-Tooltip (Review #2763)", () => {
+  renderTap();
+  const button = screen.getByTestId("tap");
+  expect(button).not.toHaveAttribute("title");
+  fireEvent.pointerDown(button, { clientX: 10, clientY: 10 });
+  fireEvent.pointerCancel(button);
+  // Der nächste Klick ohne eigenes pointerdown (Tastatur, Hilfstechnik) feiert - der alte Start zählt nicht mehr.
+  fireEvent.click(button, { clientX: 200, clientY: 300, detail: 1 });
+  expect(document.querySelectorAll(".tls-medal-burst")).toHaveLength(1);
+});
+
 test("der Aufrufer kann sperren (`suppress`), etwa solange eine Karte gezogen wird", () => {
   const suppress = vi.fn(() => true);
   renderTap({ suppress });
