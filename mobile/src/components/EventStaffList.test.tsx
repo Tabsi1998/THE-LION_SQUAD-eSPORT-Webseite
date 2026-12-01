@@ -1,6 +1,7 @@
 import React from "react";
+import { AccessibilityInfo } from "react-native";
 import { fireEvent, render, screen, waitFor, within } from "@testing-library/react-native";
-import { EventStaffList } from "./EventStaffList";
+import { EventStaffList, UNDO_FOCUS_DELAY_MS } from "./EventStaffList";
 import type { EventRegistration } from "../types";
 
 // „Anmeldungen & Einlass“ (Nachprüfung #2676): am Einlass mit vielen Menschen zeichnet ein Tastendruck nur die eigene Zeile neu
@@ -80,6 +81,38 @@ test("Suche nach Namen ab mehr als 30 Anmeldungen - jedes Wort zählt, ohne Tref
   expect(screen.getByTestId("event-staff-search-empty")).toHaveTextContent("Niemand mit „Lena“ in dieser Liste.");
   await fireEvent.changeText(search, "");
   expect(screen.queryAllByTestId(/^event-staff-row-r\d+$/)).toHaveLength(31);
+});
+
+// Nachprüfung: Nach dem Einchecken sagt der Vorleser „… ist da.“ (auch auf iOS) und springt auf „Rückgängig“ - wie beim Anker
+// mit Wartezeit und ohne Absturz.
+test("nach dem Einchecken: Ansage „… ist da.“ und der Vorleser-Fokus auf „Rückgängig“", async () => {
+  const announce = jest.spyOn(AccessibilityInfo, "announceForAccessibility").mockImplementation(() => undefined);
+  const focus = jest.spyOn(AccessibilityInfo, "sendAccessibilityEvent").mockImplementation(() => undefined);
+  const rows = people(3);
+  const undo = { id: "r1", name: "Person 1", previous: "registered" };
+  await render(list(rows));
+  expect(announce).not.toHaveBeenCalled();
+  await screen.rerender(list(rows, { undo }));
+  expect(announce).toHaveBeenCalledWith("Person 1 ist da.");
+  expect(focus).not.toHaveBeenCalled();
+  await waitFor(() => expect(focus).toHaveBeenCalledTimes(1), { timeout: UNDO_FOCUS_DELAY_MS + 1000 });
+  expect(focus.mock.calls[0][1]).toBe("focus");
+  expect(focus.mock.calls[0][0]).toBeTruthy();
+  // Ein neues Zeichnen mit demselben Rückgängig (etwa nach dem Nachladen) sagt nichts zweimal.
+  await screen.rerender(list(rows, { undo, message: "x" }));
+  expect(announce).toHaveBeenCalledTimes(1);
+  announce.mockRestore();
+  focus.mockRestore();
+});
+
+test("kann das Gerät nicht ansagen oder fokussieren, geht es ohne weiter", async () => {
+  const announce = jest.spyOn(AccessibilityInfo, "announceForAccessibility").mockImplementation(() => { throw new Error("keine Ansage"); });
+  const focus = jest.spyOn(AccessibilityInfo, "sendAccessibilityEvent").mockImplementation(() => { throw new Error("kein Fokus"); });
+  await render(list(people(3), { undo: { id: "r2", name: "Person 2", previous: "registered" } }));
+  await waitFor(() => expect(focus).toHaveBeenCalledTimes(1), { timeout: UNDO_FOCUS_DELAY_MS + 1000 });
+  expect(within(screen.getByTestId("event-staff-row-r2")).getByTestId("event-checkin-undo-button")).toBeTruthy();
+  announce.mockRestore();
+  focus.mockRestore();
 });
 
 test("„Rückgängig“ an der Zeile - ist sie weggesucht oder die Liste zu, oben als Leiste", async () => {

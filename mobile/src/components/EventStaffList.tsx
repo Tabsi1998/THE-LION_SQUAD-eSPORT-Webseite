@@ -1,6 +1,6 @@
 import { Ionicons } from "@expo/vector-icons";
-import React, { useMemo, useState } from "react";
-import { Pressable, StyleSheet, View } from "react-native";
+import React, { useEffect, useMemo, useRef, useState } from "react";
+import { AccessibilityInfo, Pressable, StyleSheet, View } from "react-native";
 import { companionNamesText } from "../lib/eventCompanions";
 import { seatsOf } from "../lib/eventParticipants";
 import { STAFF_SEARCH_FROM, checkInText, matchesSearch } from "../lib/eventSeats";
@@ -34,18 +34,33 @@ function companionsLabel(count: number): string {
   return `${count} ${count === 1 ? "Begleitperson" : "Begleitpersonen"}`;
 }
 
-/** „Paula B. ist da.“ mit „Rückgängig“ - an der Zeile oder, ist sie nicht zu sehen, oben über der Liste. */
-export function UndoBar({ name, disabled, onUndo, inline = false }: { name: string; disabled: boolean; onUndo: () => void; inline?: boolean }) {
+/** Wie lange der Vorleser-Fokus nach dem Einchecken wartet - derselbe Wert wie beim Anker (Anker.tsx). */
+export const UNDO_FOCUS_DELAY_MS = 450;
+
+/**
+ * „Paula B. ist da.“ mit „Rückgängig“ - an der Zeile oder, ist sie nicht zu sehen, oben über der Liste. Angesagt wird der Satz
+ * einmal je Check-in von der Liste (announceForAccessibility, auch auf iOS) - darum hier keine Live-Region, sonst hörte man ihn
+ * auf Android doppelt.
+ */
+export function UndoBar({ name, disabled, onUndo, inline = false, buttonRef }: {
+  name: string;
+  disabled: boolean;
+  onUndo: () => void;
+  inline?: boolean;
+  buttonRef?: React.MutableRefObject<View | null>;
+}) {
   return (
     <View style={[styles.undoBar, inline && styles.undoInline]} testID="event-checkin-undo">
-      <Body style={styles.flex} accessibilityLiveRegion="polite">{checkInText(name, "checked_in")}</Body>
+      <Body style={styles.flex}>{checkInText(name, "checked_in")}</Body>
       <Button compact variant="secondary" icon="arrow-undo" arrow={false} label="Rückgängig" accessibilityLabel={`Check-in von ${name || "der Person"} zurücknehmen`}
-        disabled={disabled} onPress={onUndo} testID="event-checkin-undo-button" />
+        disabled={disabled} onPress={onUndo} focusRef={buttonRef} testID="event-checkin-undo-button" />
     </View>
   );
 }
 
-const StaffRow = React.memo(function StaffRow({ entry, canCheckIn, busy, working, undoName, onCheckIn, onUndo, onSaveNote }: RowActions & {
+const StaffRow = React.memo(function StaffRow({ entry, canCheckIn, busy, working, undoName, undoButton, onCheckIn, onUndo, onSaveNote }: RowActions & {
+  /** Der Knopf „Rückgängig“ - die Liste setzt den Fokus des Vorlesers darauf. Fest über alle Zeichnungen. */
+  undoButton: React.MutableRefObject<View | null>;
   entry: EventRegistration;
   canCheckIn: boolean;
   /** Irgendeine Zeile speichert gerade - dann warten alle Knöpfe. */
@@ -103,7 +118,7 @@ const StaffRow = React.memo(function StaffRow({ entry, canCheckIn, busy, working
           testID={`event-checkin-${id}`}
         />
       ) : null}
-      {undoName !== null ? <UndoBar name={undoName} disabled={busy} onUndo={onUndo} inline /> : null}
+      {undoName !== null ? <UndoBar name={undoName} disabled={busy} onUndo={onUndo} inline buttonRef={undoButton} /> : null}
     </View>
   );
 });
@@ -122,10 +137,31 @@ export function EventStaffList({ rows, expanded, onToggle, canCheckIn, checkingI
   const searchable = rows.length > STAFF_SEARCH_FROM;
   const shown = useMemo(() => (searchable && query.trim() ? rows.filter((row) => matchesSearch(row, query)) : rows), [query, rows, searchable]);
   const undoAtRow = Boolean(expanded && undo && shown.some((entry) => entry.id === undo.id));
+  // Nach dem Einchecken (Nachprüfung #2676): der Satz „… ist da.“ wird angesagt - auch auf iOS -, und der Fokus des Vorlesers springt
+  // auf „Rückgängig“, sobald der Knopf steht. Wie beim Anker mit kurzer Wartezeit und ohne Absturz, wo das Gerät nicht kann.
+  const undoButton = useRef<View | null>(null);
+  useEffect(() => {
+    if (!undo) return undefined;
+    try {
+      AccessibilityInfo.announceForAccessibility(checkInText(undo.name, "checked_in"));
+    } catch {
+      // ohne Ansage weiter - der Satz steht trotzdem da
+    }
+    const timer = setTimeout(() => {
+      const node = undoButton.current;
+      if (!node) return;
+      try {
+        AccessibilityInfo.sendAccessibilityEvent(node, "focus");
+      } catch {
+        // ohne Vorleser-Fokus weiter
+      }
+    }, UNDO_FOCUS_DELAY_MS);
+    return () => clearTimeout(timer);
+  }, [undo]);
   return (
     <View style={styles.list} testID="event-staff-list">
       {message ? <Muted style={styles.success} accessibilityLiveRegion="polite" testID="event-staff-message">{message}</Muted> : null}
-      {undo && !undoAtRow ? <UndoBar name={undo.name} disabled={Boolean(checkingIn)} onUndo={onUndo} /> : null}
+      {undo && !undoAtRow ? <UndoBar name={undo.name} disabled={Boolean(checkingIn)} onUndo={onUndo} buttonRef={undoButton} /> : null}
       <Pressable onPress={onToggle} style={styles.toggleRow} accessibilityRole="button" accessibilityState={{ expanded }} testID="event-participants-toggle">
         <Heading style={styles.flex}>{"Anmeldungen & Einlass"}</Heading>
         <Ionicons name={expanded ? "chevron-up" : "chevron-down"} color={colors.muted} size={18} />
@@ -145,6 +181,7 @@ export function EventStaffList({ rows, expanded, onToggle, canCheckIn, checkingI
           busy={Boolean(checkingIn)}
           working={checkingIn === entry.id}
           undoName={undoAtRow && undo && undo.id === entry.id ? undo.name : null}
+          undoButton={undoButton}
           onCheckIn={onCheckIn}
           onUndo={onUndo}
           onSaveNote={onSaveNote}
