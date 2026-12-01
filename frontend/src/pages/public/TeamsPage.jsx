@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { ModerationStateBadge } from "@/components/tls/ModerationStateBadge";
 import { Link, useLocation, useNavigate, useParams } from "react-router-dom";
 import { api, formatRequestError, resolveMediaUrl } from "@/lib/api";
+import { nameWrapClass } from "@/lib/headName";
 import { useAuth } from "@/context/AuthContext";
 import { mfaSetupPath, needsSecondFactor } from "@/lib/permissions";
 import { useAccountGeneration } from "@/hooks/useAccountGeneration";
@@ -193,7 +194,7 @@ function TeamCard({ team: t, levelInfo, crown = null }) {
                 </span>
               )}
             </div>
-            <h3 className="tls-card__title tls-type-card tls-wrap tls-wrap--title">{t.name}</h3>
+            <h3 className={`tls-card__title tls-type-card ${nameWrapClass(t.name)}`}>{t.name}</h3>
             <div className="tls-type-small text-white/50 inline-flex items-center gap-1 mt-0.5">
               <Users className="w-3.5 h-3.5" /> {t.member_count ?? t.member_ids?.length ?? 0} Mitglieder
               {levelInfo && <span className="text-white/35">· {levelInfo.points} Pkt.</span>}
@@ -526,7 +527,7 @@ function TeamDetail({ id }) {
                   className="tls-card border border-white/10 bg-[#121212] rounded-sm p-4 flex flex-col gap-2">
                   <Link to={`/u/${encodeURIComponent(m.username)}`} className="flex items-center justify-between gap-2">
                     <div className="min-w-0">
-                      <div className="tls-type-card tls-wrap tls-wrap--name">{m.display_name || m.username}</div>
+                      <div className={`tls-type-card ${nameWrapClass(m.display_name || m.username)}`}>{m.display_name || m.username}</div>
                       <div className="tls-type-small text-white/45 tls-wrap tls-wrap--name">@{m.username}</div>
                     </div>
                     <span className={`shrink-0 px-2 py-0.5 border rounded-sm tls-type-label ${roleColor}`}>{roleLabel}</span>

@@ -255,7 +255,7 @@ function ServerCard({ server }) {
                 <Gamepad2 className="w-3 h-3 shrink-0" />
                 <span className="tls-wrap">{gameName(server)}</span>
               </div>
-              <h3 className="mt-1 pb-1 max-w-full tls-type-section leading-[1.08] break-words hyphens-auto [overflow-wrap:anywhere]">{server.name}</h3>
+              <h3 className="mt-1 pb-1 max-w-full tls-type-section leading-[1.08] tls-wrap">{server.name}</h3>
             </div>
           </div>
           <span className={`shrink-0 border px-2 py-1 rounded-sm tls-type-label ${statusClasses[status] || statusClasses.offline}`}>

@@ -2,6 +2,7 @@ const fs = require("node:fs");
 const path = require("node:path");
 const { test, expect } = require("@playwright/test");
 const { mockLongApi, PAGES, PAGES_STAGE1, F_BOARD, F_BOARD_BEST, LEADERBOARD_PATH } = require("./fixtures/longTextMocks");
+const { mockStage2Api, PAGES_STAGE2 } = require("./fixtures/longTextMocksStage2");
 
 // Nichts Wichtiges mit „…“ (#1314, Teil 1): Auf Start, News, Events, Kalender, Verein, Galerie, Hilfe, Glocke, Kopf,
 // Suche und Verwaltung steht bei 320, 390 und 1440 px kein Titel, Name, Datum, Ort, Zustand oder keine Rolle mit „…“ -
@@ -11,7 +12,9 @@ const { mockLongApi, PAGES, PAGES_STAGE1, F_BOARD, F_BOARD_BEST, LEADERBOARD_PAT
 // Stufe 1: Turnierliste, Turnier- und Fast-Lap-Seite, Über uns, Vorstand, Dashboard und Profil bei 360, 390, 768 und
 // 1440 px (einzelne Seiten dazu bei kritischen Breiten). Kein Wort reißt mitten im Wort - in keinem sichtbaren Text der
 // Seite, auch nicht im Seitentitel neben dem Teilen-Knopf („Crosspla / y Cup“) und im Band „Neue Bestzeit!“. Mit
-// NO_ELLIPSIS_SHOTS=<Ordner> legt Stufe 1 Bildschirmfotos ab.
+// NO_ELLIPSIS_SHOTS=<Ordner> legen Stufe 1 und 2 Bildschirmfotos ab.
+// Stufe 2: Turnierbaum, Spielplan, Spielseite, Teamliste und Teamseite, Erfolge, Mitglieder, Spieler, Partner, Server
+// und Nachrichten (e2e/fixtures/longTextMocksStage2.js) - dieselben Prüfungen, dazu gleich hohe Karten in einer Reihe.
 
 const WIDTHS = [[320, 700], [390, 844], [1440, 900]];
 const WIDTHS_STAGE1 = [[360, 760], [390, 844], [768, 1024], [1440, 900]];
@@ -21,7 +24,7 @@ const SHOTS = process.env.NO_ELLIPSIS_SHOTS || "";
 function cutTexts() {
   const allowed = (el) => el.matches("p")
     || /-preview-/.test(el.getAttribute("data-testid") || "")
-    || Boolean(el.closest('[data-testid^="calendar-bar-"], [data-testid="nav-user"]'));
+    || Boolean(el.closest('[data-testid^="calendar-bar-"], [data-testid="nav-user"], [data-preview]'));
   const found = [];
   for (const el of document.querySelectorAll("body *")) {
     if (!el.getClientRects().length) continue;
@@ -137,9 +140,22 @@ function loneTiles(testIds) {
   return found;
 }
 
+/** Karten (`selector`), die nebeneinander in einer Reihe stehen, aber verschieden hoch sind - Raster ohne gleiche Höhe. */
+function unevenRows(selector) {
+  const cards = [...document.querySelectorAll(selector)].filter((card) => card.getClientRects().length);
+  const rows = new Map();
+  for (const card of cards) {
+    const rect = card.getBoundingClientRect();
+    const key = [...rows.keys()].find((top) => Math.abs(top - rect.top) < 2) ?? rect.top;
+    rows.set(key, [...(rows.get(key) || []), rect.height]);
+  }
+  return [...rows.values()].filter((heights) => heights.length > 1 && Math.max(...heights) - Math.min(...heights) > 1)
+    .map((heights) => `${selector}: ${heights.map((height) => Math.round(height)).join(" / ")} px`);
+}
+
 async function open(page, item) {
   await page.unrouteAll({ behavior: "ignoreErrors" });
-  await mockLongApi(page, { user: item.user });
+  await (item.mock || mockLongApi)(page, { user: item.user });
   await page.goto(item.path);
   // 30 s: beim ersten Aufruf übersetzt der Entwicklungsserver die Seite erst (kalter Start mit zwei Workern).
   if (item.ready) await expect(page.getByTestId(item.ready).first()).toBeVisible({ timeout: 30_000 });
@@ -184,6 +200,25 @@ test.describe("Nichts Wichtiges mit „…“", () => {
         if (item.title) expect.soft(await page.evaluate(brokenWords, item.title), `${item.path} bei ${width} px: Titel nur an Wortgrenzen`).toEqual([]);
         if (item.grids) expect.soft(await page.evaluate(loneTiles, item.grids), `${item.path} bei ${width} px: keine halbe Kachel allein`).toEqual([]);
         if (item.together) expect.soft(await page.evaluate(splitPhrases, [item.title, item.together]), `${item.path} bei ${width} px: nicht am eigenen Bindestrich getrennt`).toEqual([]);
+        const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
+        expect.soft(overflow, `${item.path} bei ${width} px: kein Querlauf`).toBeLessThanOrEqual(1);
+      }
+    });
+  }
+
+  for (const stage2 of PAGES_STAGE2) {
+    const item = { ...stage2, mock: mockStage2Api };
+    test(`Stufe 2 – ${item.key}: nichts abgeschnitten, kein Wort zerrissen, kein seitliches Scrollen`, async ({ page }) => {
+      test.setTimeout(120_000);
+      for (const [width, height] of [...WIDTHS_STAGE1, ...(item.extraWidths || [])]) {
+        await page.setViewportSize({ width, height });
+        await open(page, item);
+        await shot(page, `stage2-${item.key}-${width}`);
+        expect.soft(await page.evaluate(cutTexts), `${item.path} bei ${width} px`).toEqual([]);
+        expect.soft(await page.evaluate(brokenTexts), `${item.path} bei ${width} px: kein Wort mitten im Wort umbrochen`).toEqual([]);
+        for (const selector of item.rows || []) {
+          expect.soft(await page.evaluate(unevenRows, selector), `${item.path} bei ${width} px: Karten einer Reihe gleich hoch`).toEqual([]);
+        }
         const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
         expect.soft(overflow, `${item.path} bei ${width} px: kein Querlauf`).toBeLessThanOrEqual(1);
       }

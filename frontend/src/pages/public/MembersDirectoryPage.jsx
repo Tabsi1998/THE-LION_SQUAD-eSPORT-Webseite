@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { api } from "@/lib/api";
+import { nameWrapClass } from "@/lib/headName";
 import { problemKind } from "@/lib/loadProblem";
 import { PublicErrorState } from "@/components/tls/PublicEmptyState";
 import { PublicLayout } from "@/components/tls/PublicLayout";
@@ -110,11 +111,11 @@ export default function MembersDirectoryPage() {
                 <div className="relative z-20 -mt-14 mx-3 bg-gradient-to-t from-black via-black/90 to-black/55 px-4 py-4 shadow-[0_-18px_38px_rgba(0,0,0,0.55)]">
                   <div className="flex items-start justify-between gap-3">
                     <div className="min-w-0">
-                      <div className="tls-type-section text-white group-hover:text-honor leading-tight tls-wrap tls-wrap--name">
+                      <div className={`tls-type-section text-white group-hover:text-honor leading-tight ${nameWrapClass(memberGamertag(m))}`}>
                         {memberGamertag(m)}
                       </div>
                       {memberRealName(m) && (
-                        <div className="mt-1 tls-type-small font-semibold text-white/55 tls-wrap tls-wrap--name">{memberRealName(m)}</div>
+                        <div className={`mt-1 tls-type-small font-semibold text-white/55 ${nameWrapClass(memberRealName(m))}`}>{memberRealName(m)}</div>
                       )}
                     </div>
                     <Crown className="w-4 h-4 mt-1 text-honor shrink-0" />

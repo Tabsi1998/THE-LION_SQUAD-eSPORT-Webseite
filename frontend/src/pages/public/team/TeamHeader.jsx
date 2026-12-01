@@ -54,18 +54,19 @@ export function TeamFaces({ team, userId }) {
           const name = face.display_name || face.username || "Spieler";
           const mine = Boolean(userId && face.id === userId);
           return (
-            <li key={face.id} className="shrink-0 w-[68px] text-center" data-testid={`team-face-${face.id}`}>
-              <Link to={face.username ? `/u/${encodeURIComponent(face.username)}` : "#"} className="group inline-flex flex-col items-center gap-1.5" aria-label={`${name}, ${face.roleLabel}${mine ? " (du)" : ""}`}>
+            <li key={face.id} className="shrink-0 min-w-[68px] max-w-[6rem] text-center" data-testid={`team-face-${face.id}`}>
+              <Link to={face.username ? `/u/${encodeURIComponent(face.username)}` : "#"} className="group flex w-full flex-col items-center gap-1.5" aria-label={`${name}, ${face.roleLabel}${mine ? " (du)" : ""}`}>
                 <span className="relative inline-flex">
                   <span className="w-14 h-14 rounded-full overflow-hidden flex items-center justify-center tls-type-small font-black text-white ring-1 ring-white/15 group-hover:ring-[#29B6E8]/60 transition" style={face.avatar_url ? undefined : { backgroundColor: faceTone(name) }}>
                     {face.avatar_url ? <img src={resolveMediaUrl(face.avatar_url)} alt="" loading="lazy" className="w-full h-full object-cover" /> : initials(name)}
                   </span>
                   {mine ? <YouCorners /> : null}
                 </span>
-                {/* Der Name steht ganz da (#1314): in der schmalen Spalte unter dem Bild trennt ein langes Wort mit
-                    Trennstrich, statt mit „…“ zu enden. */}
-                <span className="block w-full tls-wrap tls-type-small font-bold text-white/85">{name}</span>
-                <span className={`block tls-type-label ${face.role === "player" ? "text-white/45" : "text-white/75"}`} data-testid={`team-face-role-${face.id}`}>{face.roleLabel}</span>
+                {/* Name und Rolle stehen ganz da (#1314) und bleiben in ihrer Spalte - vorher liefen lange Namen und
+                    „Teamleitung“ in die Nachbarn. Die Spalte wächst mit dem Inhalt von 68 bis 96 px, ein langer Name kommt
+                    eine Stufe kleiner (12 px wie im Turnierbaum), ein langes Wort trennt mit Trennstrich statt „…“. */}
+                <span className={`block w-full tls-wrap ${name.length > 12 ? "text-[length:var(--tls-type-label-size)] leading-tight" : "tls-type-small"} font-bold text-white/85`}>{name}</span>
+                <span className={`block w-full tls-wrap tls-type-label ${face.role === "player" ? "text-white/45" : "text-white/75"}`} data-testid={`team-face-role-${face.id}`}>{face.roleLabel}</span>
                 {mine ? <span className="tls-you-tag" data-testid={`team-face-you-tag-${face.id}`}>Du</span> : null}
               </Link>
             </li>

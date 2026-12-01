@@ -235,15 +235,28 @@ Beschreibungen, fremde Stream-Titel) und technischen Werten (Hash, Token, Pfad, 
 - **Teilen neben dem Titel:** `ShareButton compact` – an Handy und Tablet (bis 1023 px) nur das Symbol (44 px, Wort im
   `aria-label` und als Tooltip), damit der Titel die Zeile hat.
 - **Daten** kürzer statt abgeschnitten: die Form aus #1307 (siehe unten).
+- **Namen in Karten und Zeilen:** `nameWrapClass` (`lib/headName.js`) – `tls-wrap tls-wrap--name`, solange kein Wort
+  13 Zeichen erreicht; mit so einem Wort („Weltmeisterschaftsqualifikant“) `tls-wrap`, damit es in einer schmalen Spalte
+  mit Trennstrich bricht statt mitten im Wort. In sehr schmalen Spalten (Spielerkarte neben dem Rahmen, Turnierbaum,
+  Gesichter der Teamseite) gleich `tls-wrap`.
+- **Gleiche Höhen:** Karten in einer Reihe (Raster) bleiben gleich hoch; was unten steht (Termin und Station im
+  Spielplan, Stand auf der Spielseite, Punkte im Podest der Erfolge), sitzt mit `mt-auto` unten, auch wenn ein Name
+  umbricht. Zwei Eingabefelder nebeneinander stehen auf gleicher Höhe (Beschriftung `flex flex-col`, Feld `mt-auto`).
+- **TV:** feste Flächen – ein langer Name kommt eine Stufe kleiner (`data-fit`, `.tv-t-name[data-fit="small"]`; der
+  Meister am Podest bis „micro“), statt mit „…“ zu enden. Offen: Tabelle (feste Zeilenhöhe) und Aufruf-Tafel (#1822).
+- **Druck:** die A4-Blätter bleiben einzeilig mit „…“ – jede Zeilenhöhe ist in `lib/printView` gerechnet. Offen.
 
 Wächter: `styles/truncate.test.js`. Gezählt wird im Code `truncate`, `text-ellipsis`, `line-clamp-N`,
 `line-clamp-[n]`, `[-webkit-line-clamp:n]`, `textOverflow`/`WebkitLineClamp` im `style` und die Verwendung jeder
-Klasse, deren CSS-Regel kürzt (`.tls-standing-name`, `.tls-sched-name` …, aus den CSS-Dateien ermittelt), im CSS
+Klasse, deren CSS-Regel kürzt (`.tv-standings__name`, `.tls-print-ellipsis` …, aus den CSS-Dateien ermittelt), im CSS
 `text-overflow: ellipsis` und `-webkit-line-clamp`. Teil 1 (öffentliche Seiten außerhalb von Profil, Team, Liga und
 Turnier, dazu die Verwaltung) erlaubt nur die Kürzungen in `ALLOWED`, jede mit Grund. Alle übrigen Dateien zählen nach
 dem Ratschen-Prinzip gegen `styles/truncate.baseline.json`: mehr ist rot, wer Stellen umstellt, senkt die Zahl mit.
 Playwright: `e2e/no-ellipsis.spec.js` (kein Element mit abgeschnittenem Text, kein Wort, das mitten im Wort umbricht –
-in keinem sichtbaren Text, bei 360, 390, 768 und 1440 px –, keine halbe Kachel allein, kein seitliches Scrollen).
+in keinem sichtbaren Text, bei 360, 390, 768 und 1440 px –, keine halbe Kachel allein, kein seitliches Scrollen). Stufe 2
+(`e2e/fixtures/longTextMocksStage2.js`): Turnierbaum, Spielplan, Spielseite, Teams, Erfolge, Mitglieder, Spieler,
+Partner, Server und Nachrichten, dazu gleich hohe Karten im Spielplan. Vorschau-Texte außerhalb eines `p` tragen
+`data-preview`.
 
 ## Datum (#1307)
 

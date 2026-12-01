@@ -3,6 +3,7 @@ import { Link, useNavigate, useParams } from "react-router-dom";
 import { Gamepad2, MessageSquare, Search, Send, Trophy, User, Users } from "lucide-react";
 import { toast } from "sonner";
 import { api, formatRequestError } from "@/lib/api";
+import { nameWrapClass } from "@/lib/headName";
 import { useAuth } from "@/context/AuthContext";
 import { PublicLayout } from "@/components/tls/PublicLayout";
 import { useConfirm, usePrompt } from "@/components/tls/ConfirmDialog";
@@ -302,7 +303,7 @@ export default function MessagesPage() {
                       data-testid={`messages-candidate-${candidate.id}`}
                       className="w-full text-left border border-white/10 hover:border-[#29B6E8]/45 bg-[#0A0A0A] rounded-sm p-3 transition"
                     >
-                      <div className="font-bold tls-type-small tls-wrap tls-wrap--name">{candidate.display_name || candidate.username}</div>
+                      <div className={`font-bold tls-type-small ${nameWrapClass(candidate.display_name || candidate.username)}`}>{candidate.display_name || candidate.username}</div>
                       <div className="tls-type-small text-quiet tls-wrap tls-wrap--name">@{candidate.username}</div>
                       {!candidate.can_message ? <div className="mt-1 tls-type-small text-quiet">{candidate.message_hint}</div> : null}
                     </button>
@@ -322,11 +323,11 @@ export default function MessagesPage() {
                         </span>
                         <span className="min-w-0 flex-1">
                           <span className="flex items-baseline justify-between gap-2">
-                            <span className={`font-bold tls-type-small tls-wrap tls-wrap--name ${unread ? "text-white" : "text-white/85"}`}>{item.title}</span>
+                            <span className={`font-bold tls-type-small ${nameWrapClass(item.title)} ${unread ? "text-white" : "text-white/85"}`}>{item.title}</span>
                             <span className={`shrink-0 tls-type-small ${unread ? "text-[#29B6E8]" : "text-quiet"}`}>{chatTime(item.updated_at)}</span>
                           </span>
                           <span className="flex items-center justify-between gap-2">
-                            <span className="tls-type-small text-white/45 truncate">{chatPreview(item)}</span>
+                            <span data-preview="" className="tls-type-small text-white/45 truncate">{chatPreview(item)}</span>
                             {unread ? <span className="tls-btn tls-btn--primary shrink-0 min-w-5 h-5 px-1 rounded-sm tls-type-small font-black inline-flex items-center justify-center" data-testid={`chat-unread-${item.key}`}>{badgeText(unread)}</span> : null}
                           </span>
                         </span>

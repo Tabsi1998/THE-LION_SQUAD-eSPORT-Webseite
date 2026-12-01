@@ -12,3 +12,15 @@ export function isLongHeadName(name) {
 export function headNameClass(name) {
   return isLongHeadName(name) ? "tls-head-name tls-head-name--long" : "tls-head-name";
 }
+
+// Namen in Karten und Zeilen (#1314, Stufe 2): Umbruch an Leerzeichen und am eigenen Bindestrich, ohne Silbentrennung
+// im Namen („Fitz-gerald“, `tls-wrap--name`). Hat ein Name ein Wort ab 13 Zeichen („Weltmeisterschaftsqualifikant“),
+// passt es in einer schmalen Spalte allein nicht in die Zeile - dann trennt der Browser es mit Trennstrich (`tls-wrap`)
+// statt es mitten im Wort zu zerreißen.
+export const LONG_NAME_WORD = 13;
+
+/** Die Umbruch-Klassen für einen Namen in einer Karte oder Zeile. */
+export function nameWrapClass(name) {
+  const longWord = String(name || "").split(/[\s\-–—/·]+/).some((word) => word.length >= LONG_NAME_WORD);
+  return longWord ? "tls-wrap" : "tls-wrap tls-wrap--name";
+}

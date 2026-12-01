@@ -3,6 +3,7 @@ import { Link } from "react-router-dom";
 import { motion } from "framer-motion";
 import { Trophy, Crown, Medal, Sparkles, Target, Flame, CircleHelp, Gem, ArrowDownWideNarrow, Layers, ChevronDown } from "lucide-react";
 import { api } from "@/lib/api";
+import { nameWrapClass } from "@/lib/headName";
 import { problemKind } from "@/lib/loadProblem";
 import { PublicErrorState } from "@/components/tls/PublicEmptyState";
 import { PublicLayout } from "@/components/tls/PublicLayout";
@@ -367,7 +368,7 @@ export default function AchievementsShowcasePage() {
                       <Avatar entry={entry} size={9} />
                       <Link
                         to={entry.username ? `/u/${encodeURIComponent(entry.username)}` : "#"}
-                        className="flex-1 tls-wrap tls-wrap--name font-semibold text-white/85 hover:text-[#29B6E8]"
+                        className={`flex-1 ${nameWrapClass(entry.display_name)} font-semibold text-white/85 hover:text-[#29B6E8]`}
                       >
                         {entry.display_name}
                         {Number(entry.prestige || 0) > 0 && <span className="ml-1 text-honor" title={`Prestige ${entry.prestige}`}>{"★".repeat(Math.min(5, Number(entry.prestige)))}</span>}
@@ -460,10 +461,12 @@ function CategoryRow({ category, own, progress = null, index = 0, negativeCount 
           ? <CircleHelp className="w-4 h-4 shrink-0" style={{ color: accent }} />
           : <AchievementIcon name={category.icon || meta.icon} fallback="trophy" className="w-4 h-4 shrink-0" style={{ color: accent }} />}
         <div className="flex-1 min-w-0">
-          <div className="flex items-baseline justify-between gap-3">
+          {/* Ein langer Name steht ganz da (#1314); passt der Stand nicht mehr daneben, rückt er rechts in die nächste Zeile,
+              statt den Namen auf ein paar Buchstaben je Zeile zu drücken. */}
+          <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-0.5">
             <span className="tls-type-card tls-wrap tls-wrap--title">{category.label}</span>
             <span
-              className="tls-type-small font-bold tabular-nums shrink-0 inline-flex items-center gap-1.5 self-center"
+              className="ml-auto tls-type-small font-bold tabular-nums shrink-0 inline-flex items-center gap-1.5 self-center"
               style={{ color: accent }}
               title={progress ? (progress.membersOnly ? CLUB_MEMBERS_ONLY_HINT : CATEGORY_PROGRESS_HINT) : undefined}
               data-testid={`category-progress-${category.key}`}
@@ -593,7 +596,7 @@ function WeekTile({ week, loading }) {
             </div>
             <Link to={award.user?.username ? `/u/${encodeURIComponent(award.user.username)}` : "#"} className="mt-3 inline-flex items-center gap-2 tls-type-small hover:text-[#29B6E8]" data-testid="week-award-user">
               <Avatar entry={award.user || {}} size={7} />
-              <span className="font-semibold tls-wrap tls-wrap--name">{award.user?.display_name || "Spieler"}</span>
+              <span className={`font-semibold ${nameWrapClass(award.user?.display_name)}`}>{award.user?.display_name || "Spieler"}</span>
               {award.earned_at && <span className="text-quiet tls-type-small">{formatWhen(award.earned_at, { time: false })}</span>}
             </Link>
             {award.award_id && (

@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { ArrowLeft } from "lucide-react";
 import { resolveMediaUrl } from "@/lib/api";
+import { nameWrapClass } from "@/lib/headName";
 import { LazyImg } from "@/components/tls/LazyImg";
 import { ConversationMenu } from "./ConversationMenu";
 
@@ -31,7 +32,7 @@ export function ConversationHeader({ user, name, canSend, hint, blockedByMe, onB
           </button>
           <ChatAvatar user={user} />
           <div className="min-w-0">
-            <div className="font-black tls-wrap tls-wrap--name" data-testid="conversation-name">{name}</div>
+            <div className={`font-black ${nameWrapClass(name)}`} data-testid="conversation-name">{name}</div>
             {user?.username ? <div className="tls-type-small text-white/45 tls-wrap tls-wrap--name">@{user.username}</div> : null}
           </div>
         </div>
