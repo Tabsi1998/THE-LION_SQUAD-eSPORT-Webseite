@@ -10,7 +10,7 @@ const DATE = "2026-12-12";
 const DAY = { date: DATE, start: "10:00", end: "22:00", start_at: "2026-12-12T09:00:00+00:00", end_at: "2026-12-12T21:00:00+00:00", door_at: "2026-12-12T08:30:00+00:00", title: "" };
 const LEAD = { id: "lead-1", username: "lena", display_name: "Lena Leitung", role: "player", areas: ["tournaments"], mfa_enabled: true, auth_mfa_verified: true };
 const HELPER = { id: "anna-1", username: "anna", display_name: "Anna Helferin", role: "player", areas: [], has_duty_roster: true };
-const PEOPLE = { "anna-1": "Anna Helferin", "max-1": "Max Kasse", "ben-1": "Ben Theke", "lead-1": "Lena Leitung" };
+const PEOPLE = { "anna-1": "Anna Helferin", "max-1": "Max Kasse", "ben-1": "Ben Theke", "lead-1": "Lena Leitung", "pia-1": "Pia Probe" };
 const WIDTHS = [[390, 844], [1440, 900]];
 
 // Wiener Winterzeit (UTC+1) - genug für den festen Dezember-Tag.
@@ -49,10 +49,10 @@ function shiftRow(state, shift) {
 
 function adminView(state) {
   const anna = state.shifts.some((shift) => shift.user_id === "anna-1");
+  // Genau die Hinweise, die der Server für diesen Stand liefert, in seiner Reihenfolge (backend/tests/test_duty_checks_unit.py wacht).
   const hints = [
-    { code: "understaffed", level: "warn", text: `Einlass: Sa 12. Dezember · 12:00–16:00 ${anna ? "nur 1 von 2 besetzt" : "nicht besetzt – gebraucht 2"}.`, area_id: "a-einlass", event_day: DATE },
     { code: "no_break", level: "warn", text: "Ben Theke: 7 Std. 30 Min. am Stück ohne Pause (Sa 12. Dezember · 11:00–18:30) – vorgesehen sind höchstens 6 Std.", user_id: "ben-1", event_day: DATE, shift_ids: ["s-ben"] },
-    { code: "outside", level: "info", text: "Max Kasse: Dienst Sa 12. Dezember · 10:00–14:00 (Kassa) liegt außerhalb der Event-Zeiten (09:30–22:00).", user_id: "max-1", event_day: DATE, shift_ids: ["s-max"] },
+    { code: "understaffed", level: "warn", text: `Einlass: Sa 12. Dezember · 12:00–16:00 ${anna ? "nur 1 von 2 besetzt" : "nicht besetzt – gebraucht 2"}.`, area_id: "a-einlass", event_day: DATE },
   ];
   const people = [...new Set(state.shifts.map((shift) => shift.user_id))];
   return {
@@ -256,7 +256,10 @@ async function manyAreas(page) {
     contact_user_id: null, contact_name: null, contact_phone: null, staffing: [] }));
   view.roster.areas = [...view.roster.areas, ...extra];
   const short = [["s-kurz-60", "11:00", "12:00", "duty"], ["s-kurz-30", "13:00", "13:30", "duty"], ["s-kurz-10", "15:00", "15:10", "duty"], ["p-kurz", "16:00", "16:20", "break"]];
-  view.shifts = [...view.shifts, ...short.map(([id, start, end, kind]) => ({ ...shiftRow(state, { id, user_id: "ben-1", area_id: "a-x0", kind, start, end }), hints: id === "s-kurz-30" ? ["outside"] : [] }))];
+  // Die kurzen Blöcke gehören Pia, die um 13:15 im Turnier spielt - der Server hängt den Hinweis an den 30-Minuten-Block.
+  view.shifts = [...view.shifts, ...short.map(([id, start, end, kind]) => ({ ...shiftRow(state, { id, user_id: "pia-1", area_id: "a-x0", kind, start, end }), hints: id === "s-kurz-30" ? ["tournament_match"] : [] }))];
+  view.people = [...view.people, { id: "pia-1", name: "Pia Probe" }];
+  view.hints = [...view.hints, { code: "tournament_match", level: "warn", text: "Pia Probe spielt um 13:15 im Turnier „Winter-Cup“ – Dienst Sa 12. Dezember · 13:00–13:30 (Station 1).", user_id: "pia-1", event_day: DATE, shift_ids: ["s-kurz-30"] }];
   await page.route("**/api/admin/events/e-1/duty", (route) => route.fulfill({ contentType: "application/json", body: JSON.stringify(view) }));
   await page.goto("/admin/events/e-1/dienstplan");
   const grid = page.getByTestId("duty-grid");

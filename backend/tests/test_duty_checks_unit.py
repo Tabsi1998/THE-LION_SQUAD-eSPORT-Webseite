@@ -170,3 +170,47 @@ def test_nachtdienst_am_ersten_tag_eines_langen_events_ohne_tage_ist_nicht_ausse
     night = [{"id": "n", "user_id": "u-anna", "area_id": "a-bar", "kind": "duty", "event_day": days[0]["date"],
               "start_at": start.isoformat(), "end_at": end.isoformat()}]
     assert duty_checks.evaluate(days=days, rules=RULES, areas=AREAS, shifts=night, names=NAMES) == []
+
+
+# ---------------------------------------------------------------- Der nachgestellte Server im Browser-Test (Review #2635)
+
+def _mock_state_hints() -> set[str]:
+    """Die Hinweise, die der Server für den Stand in frontend/e2e/dienstplan.spec.js liefert: ohne und mit Anna, und der Plan mit
+    vielen Bereichen (kurze Blöcke von Pia, die um 13:15 im Turnier spielt). Winterzeit (UTC+1)."""
+    date = "2026-12-12"
+
+    def at(clock: str) -> str:
+        hour, minute = map(int, clock.split(":"))
+        return f"{date}T{hour - 1:02d}:{minute:02d}:00+00:00"
+
+    def block(shift_id, user, area, start, end, kind="duty"):
+        return {"id": shift_id, "user_id": user, "area_id": area, "kind": kind, "event_day": date, "start_at": at(start), "end_at": at(end)}
+
+    day = {"date": date, "start_at": at("10:00"), "end_at": at("22:00"), "door_at": at("09:30"), "kind": "event"}
+    areas = [{"id": "a-einlass", "name": "Einlass", "staffing": [{"event_day": date, "start_at": at("12:00"), "end_at": at("16:00"), "min": 2, "want": 2}]},
+             {"id": "a-bar", "name": "Bar", "staffing": [{"event_day": date, "start_at": at("11:00"), "end_at": at("17:00"), "min": 1, "want": 2}]},
+             {"id": "a-kassa", "name": "Kassa", "staffing": []}, {"id": "a-x0", "name": "Station 1", "staffing": []}]
+    names = {"anna-1": "Anna Helferin", "max-1": "Max Kasse", "ben-1": "Ben Theke", "pia-1": "Pia Probe"}
+    base = [block("s-ben", "ben-1", "a-bar", "11:00", "18:30"), block("s-max", "max-1", "a-kassa", "10:00", "14:00"),
+            block("p-max", "max-1", "a-kassa", "12:00", "12:30", "break")]
+    anna = [block("s-neu-3", "anna-1", "a-einlass", "12:00", "16:00")]
+    short = [block("s-kurz-60", "pia-1", "a-x0", "11:00", "12:00"), block("s-kurz-30", "pia-1", "a-x0", "13:00", "13:30"),
+             block("s-kurz-10", "pia-1", "a-x0", "15:00", "15:10"), block("p-kurz", "pia-1", "a-x0", "16:00", "16:20", "break")]
+    match = {"pia-1": [{"kind": "match", "title": "Winter-Cup", "start": datetime.fromisoformat(at("13:15")),
+                        "end": datetime.fromisoformat(at("14:00"))}]}
+    texts = set()
+    for shifts, tournaments in ((base, None), (base + anna, None), (base + short, match)):
+        texts |= {hint["text"] for hint in duty_checks.evaluate(days=[day], rules=dict(duty_checks.DEFAULT_RULES), areas=areas, shifts=shifts,
+                                                                 names=names, tournaments=tournaments)}
+    return texts
+
+
+def test_browser_test_zeigt_nur_hinweise_die_der_server_so_liefert():
+    import pathlib
+    import re
+
+    spec = (pathlib.Path(__file__).resolve().parents[2] / "frontend" / "e2e" / "dienstplan.spec.js").read_text(encoding="utf-8")
+    written = re.findall(r'code: "\w+", level: "\w+", text: "([^"]+)"', spec)
+    assert written, "keine Hinweise im nachgestellten Stand gefunden"
+    server = _mock_state_hints()
+    assert [text for text in written if text not in server] == []
