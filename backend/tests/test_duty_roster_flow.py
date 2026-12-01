@@ -634,3 +634,33 @@ async def test_uebersicht_kommende_zuerst_vergangene_zuletzt_mit_mehr_laden(flow
     body = await ok(await flow.get("/api/admin/duty-rosters?limit=2"))
     assert [row["id"] for row in body["events"]] == [soon["id"], later["id"]] and body["more"] is True
     assert (await flow.get("/api/admin/duty-rosters?limit=0")).status_code == 422
+
+
+# ---------------------------------------------------------------- Dritte Runde (Review #2635)
+
+@pytest.mark.asyncio
+async def test_verschoben_dienst_liegt_jetzt_auf_aufbau_tag_bis_die_leitung_ihn_anfasst(flow):
+    lead = await person(flow, "Leitung", areas=["tournaments"])
+    anna, ben = await person(flow, "Anna Helferin"), await person(flow, "Ben Helfer")
+    event = await make_event(flow)
+    view = await planned(flow, event, lead, [anna, ben])
+    view = await ok(await flow.put(f"{base(event)}/rules", json={"version": view["roster"]["version"], "setup_days": 1}))
+    assert [hint for hint in view["hints"] if hint["code"] == "day_changed"] == []
+    # Das Event rückt einen Tag nach hinten: der alte Event-Tag ist jetzt der Aufbau-Tag - die Dienste bleiben dort.
+    moved_start = (now_utc() + timedelta(days=11)).replace(hour=8, minute=0, second=0, microsecond=0)
+    patched = await flow.patch(f"/api/events/{event['id']}", json={"start_date": moved_start.isoformat(),
+                                                                   "end_date": (moved_start + timedelta(hours=12)).isoformat()})
+    assert patched.status_code == 200, patched.text
+    view = await ok(await flow.get(base(event)))
+    assert [(day["kind"], day["date"]) for day in view["event"]["days"]][0] == ("setup", day_of(event))
+    moved = sorted((hint for hint in view["hints"] if hint["code"] == "day_changed"), key=lambda hint: hint["text"])
+    assert [hint["level"] for hint in moved] == ["warn", "warn"]
+    assert "liegt jetzt auf einem Aufbau-Tag statt auf einem Event-Tag" in moved[0]["text"] and moved[0]["text"].startswith("Anna Helferin:")
+    anna_shift = next(row for row in view["shifts"] if row["user_id"] == anna["id"])
+    assert moved[0]["shift_ids"] == [anna_shift["id"]] and "day_changed" in anna_shift["hints"]
+    # Angefasst (gespeichert, auch unverändert): der Hinweis zu diesem Dienst ist weg.
+    view = await ok(await flow.patch(f"{base(event)}/shifts/{anna_shift['id']}", json={"version": view["roster"]["version"]}))
+    assert [hint["text"].split(":")[0] for hint in view["hints"] if hint["code"] == "day_changed"] == ["Ben Helfer"]
+    # „Geprüft“ bestätigt den Rest.
+    view = await ok(await flow.post(f"{base(event)}/schedule-checked", json={"version": view["roster"]["version"]}))
+    assert [hint for hint in view["hints"] if hint["code"] == "day_changed"] == []

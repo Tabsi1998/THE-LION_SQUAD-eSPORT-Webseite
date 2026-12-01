@@ -47,6 +47,8 @@ RULE_LABELS = {
     "setup_days": "Aufbau-Tage vor dem Event", "teardown_days": "Abbau-Tage nach dem Event",
 }
 EXTRA_DAY_KINDS = ("setup", "teardown")
+# Die Art eines Tages in Hinweisen („liegt jetzt auf einem Aufbau-Tag statt auf einem Event-Tag“).
+DAY_KIND_WORDS = {"event": "Event-Tag", "setup": "Aufbau-Tag", "teardown": "Abbau-Tag"}
 WARN = "warn"
 INFO = "info"
 
@@ -228,6 +230,14 @@ def evaluate(*, days: list[dict], rules: dict, areas: list[dict], shifts: list[d
             span = _span(shift)
             day = day_by_date.get(shift.get("event_day"))
             where = area_names.get(shift.get("area_id"), "Bereich")
+            # Verschoben (Review #2635): Der Tag des Dienstes ist jetzt ein anderer (z. B. der alte Event-Tag ist der Aufbau-Tag) -
+            # sonst kämen Helfer am falschen Tag. Bis die Leitung den Dienst speichert oder „Geprüft“ sagt.
+            was, now_kind = shift.get("day_kind"), (day or {}).get("kind") or "event"
+            if day and was and was != now_kind:
+                hints.append(_hint("day_changed", WARN, _sentence(
+                    f"{name}: Dienst {_range(*span)} ({where}) liegt jetzt auf einem {DAY_KIND_WORDS.get(now_kind, 'anderen Tag')} statt auf "
+                    f"einem {DAY_KIND_WORDS.get(was, 'anderen Tag')} – das Event wurde verschoben. Bitte prüfen und den Dienst speichern"),
+                    user_id=user_id, shift_ids=[shift["id"]], event_day=shift.get("event_day")))
             if not day:
                 hints.append(_hint("outside", INFO, f"{name}: Dienst {_range(*span)} ({where}) liegt an einem Tag, den das Event nicht mehr hat.",
                                    user_id=user_id, shift_ids=[shift["id"]], event_day=shift.get("event_day")))

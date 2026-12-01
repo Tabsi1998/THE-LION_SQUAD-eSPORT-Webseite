@@ -95,6 +95,7 @@ def event_days(event: dict | None) -> list[dict]:
     return rows
 
 
+EVENT = "event"
 SETUP = "setup"
 TEARDOWN = "teardown"
 EXTRA_LABELS = {SETUP: "Aufbau", TEARDOWN: "Abbau"}
@@ -104,7 +105,7 @@ EXTRA_DAYS_MAX = 3
 def plan_days(event: dict | None, setup_days: int = 0, teardown_days: int = 0) -> list[dict]:
     """Die Tage des Dienstplans: die Tage des Events (``kind: event``) und davor bzw. danach bis zu drei Aufbau- und Abbau-Tage
     (``kind: setup``/``teardown``, Titel „Aufbau“/„Abbau“) - ohne Event-Zeiten; dort gilt „außerhalb der Event-Zeiten“ nicht."""
-    days = [{**day, "kind": "event"} for day in event_days(event)]
+    days = [{**day, "kind": EVENT} for day in event_days(event)]
     if not days:
         return []
     first, last = date.fromisoformat(days[0]["date"]), date.fromisoformat(days[-1]["date"])

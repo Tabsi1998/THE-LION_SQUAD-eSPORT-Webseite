@@ -561,8 +561,10 @@ async def _shift_values(db, event: dict, roster: dict, raw: dict, current: dict 
         start, end = duty_time.resolve(day, merged.get("start"), merged.get("end"))
     except duty_time.TimeError as exc:
         raise DutyError(400, str(exc)) from None
+    # ``day_kind``: die Art des Tages beim Einteilen (Event-, Aufbau- oder Abbau-Tag). Wird das Event verschoben und der Tag ist
+    # danach ein anderer, meldet die Prüfung das, bis die Leitung den Block wieder speichert oder „Geprüft“ sagt (Review #2635).
     return {"user_id": merged["user_id"], "area_id": merged["area_id"], "kind": kind, "event_day": day["date"],
-            "start_at": start.isoformat(), "end_at": end.isoformat()}
+            "start_at": start.isoformat(), "end_at": end.isoformat(), "day_kind": day.get("kind") or duty_time.EVENT}
 
 
 def _overlap_text(other: dict, names: dict[str, str]) -> str:
@@ -629,6 +631,11 @@ async def mark_schedule_checked(db, event: dict, expected, me: dict) -> None:
         if not roster.get("id"):
             return
         await _bump(db, roster, expected, me, now_utc().isoformat(), {"schedule_changed_at": None})
+        # „Geprüft“ bestätigt auch die Dienste, deren Tag sich durchs Verschieben geändert hat (Review #2635).
+        kinds = {day["date"]: day.get("kind") or duty_time.EVENT for day in plan_days(event, roster)}
+        for day_date, kind in kinds.items():
+            await db.duty_shifts.update_many({"roster_id": roster["id"], "event_day": day_date, "day_kind": {"$exists": True, "$ne": kind}},
+                                             {"$set": {"day_kind": kind}})
     await _audit(db, "duty.schedule_checked", me, event, {"roster_id": roster.get("id")})
 
 

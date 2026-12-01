@@ -30,6 +30,7 @@ export const HINT_LABELS = {
   outside: "Außerhalb der Event-Zeiten",
   understaffed: "Unter Mindestbesetzung",
   vacated: "Frei geworden",
+  day_changed: "Tag geändert",
 };
 
 // Dieselben Grenzen wie am Server (backend/services/duty_checks.py, RULE_LIMITS).

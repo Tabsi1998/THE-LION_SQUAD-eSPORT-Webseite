@@ -214,3 +214,16 @@ def test_browser_test_zeigt_nur_hinweise_die_der_server_so_liefert():
     assert written, "keine Hinweise im nachgestellten Stand gefunden"
     server = _mock_state_hints()
     assert [text for text in written if text not in server] == []
+
+
+def test_jeder_hinweis_des_servers_hat_im_web_einen_namen():
+    """Das Web zeigt über jedem Hinweis seinen Namen (HINT_LABELS in frontend/src/lib/dutyRoster.js) - ein neuer Hinweis am Server
+    braucht dort einen, sonst stünde nur „Hinweis“ da."""
+    import pathlib
+    import re
+
+    root = pathlib.Path(__file__).resolve().parents[2]
+    server = set(re.findall(r'_hint\("(\w+)"', (root / "backend" / "services" / "duty_checks.py").read_text(encoding="utf-8")))
+    web = (root / "frontend" / "src" / "lib" / "dutyRoster.js").read_text(encoding="utf-8")
+    labels = set(re.findall(r"^\s+(\w+): \"", re.search(r"export const HINT_LABELS = \{(.*?)\};", web, re.S).group(1), re.M))
+    assert "day_changed" in server and server - labels == set()
