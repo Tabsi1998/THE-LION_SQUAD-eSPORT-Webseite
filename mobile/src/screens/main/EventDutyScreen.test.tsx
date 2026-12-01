@@ -131,6 +131,24 @@ test("als Gast: anmelden statt laden", async () => {
   expect(mockOpenSignIn).toHaveBeenCalledTimes(1);
 });
 
+// Review: eine unvollständige Antwort ohne `event` (oder ohne Listen) darf die Seite nicht abstürzen lassen.
+test("Antwort ohne Event: die Dienste stehen, der Name heißt „Event“, kein Link", async () => {
+  const { event: _event, ...withoutEvent } = VIEW;
+  mockGet.mockResolvedValue({ data: withoutEvent });
+  await render(<EventDutyScreen navigation={navigation} route={route} />);
+  expect(await screen.findByTestId("event-duty-block-s-1")).toHaveTextContent(/12:00–16:00/);
+  expect(screen.getByTestId("event-duty-event")).toHaveTextContent("Event");
+  await fireEvent.press(screen.getByTestId("event-duty-event"));
+  expect(navigate).not.toHaveBeenCalled();
+  expect(screen.queryByTestId("event-duty-cancelled")).toBeNull();
+
+  mockGet.mockResolvedValue({ data: { published_at: null, mine: [VIEW.mine[0]] } });
+  await screen.unmount();
+  await render(<EventDutyScreen navigation={navigation} route={{ key: "d2", name: "EventDuty", params: { id: "anderes" } } as never} />);
+  expect(await screen.findByTestId("event-duty-block-s-1")).toHaveTextContent(/Bereich/);
+  expect(screen.queryByTestId("event-duty-plan")).toBeNull();
+});
+
 // Review: Nach dem Anmelden lud die Seite zweimal - der zweite Abruf kam mit `first_seen: false` zurück, der neue Dienst leuchtete
 // nicht. Jetzt genau ein Abruf; ein anderes Konto lädt wieder genau einmal.
 test("nach dem Anmelden genau ein Abruf - mit einem anderen Konto wieder genau einer", async () => {

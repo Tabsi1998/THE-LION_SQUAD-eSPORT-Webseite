@@ -85,12 +85,15 @@ export function EventDutyScreen({ navigation, route }: Props) {
     );
   }
 
-  const event = data.event;
+  // Eine unvollständige Antwort (ohne `event`) lässt die Seite mit den Diensten stehen, statt abzustürzen (Review).
+  const event: Partial<DutyView["event"]> = data.event || {};
+  const eventName = event.name || "Event";
+  const eventKey = String(event.slug || event.id || "");
   const cancelled = Boolean(event.cancelled);
   const range = eventRange(event.days);
   const plan = data.plan || [];
   const shownPlan = plan.find((row) => row.date === planDay) || plan[0] || null;
-  const openEvent = event.url ? () => navigation.navigate("EventDetail", { id: String(event.slug || event.id) }) : null;
+  const openEvent = event.url && eventKey ? () => navigation.navigate("EventDetail", { id: eventKey }) : null;
 
   return (
     <Screen padded={false}>
@@ -102,9 +105,9 @@ export function EventDutyScreen({ navigation, route }: Props) {
           {/* Die Event-Seite nur, wenn die Person sie sehen darf (der Server schickt dann `url`) - sonst nur der Name. */}
           {openEvent ? (
             <Pressable onPress={openEvent} accessibilityRole="link" accessibilityHint="Öffnet die Event-Seite" testID="event-duty-event">
-              <Body style={[styles.eventName, styles.link]}>{event.name}</Body>
+              <Body style={[styles.eventName, styles.link]}>{eventName}</Body>
             </Pressable>
-          ) : <Body style={styles.eventName} testID="event-duty-event">{event.name}</Body>}
+          ) : <Body style={styles.eventName} testID="event-duty-event">{eventName}</Body>}
           {range ? <Muted>{range}</Muted> : null}
           <Muted style={styles.stand} testID="event-duty-stand">{standText(data.published_at)}</Muted>
         </View>
