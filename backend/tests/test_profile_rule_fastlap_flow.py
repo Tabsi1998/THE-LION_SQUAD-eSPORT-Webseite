@@ -179,27 +179,49 @@ async def test_ersatzkennung_stabil_je_challenge_und_verschieden_zwischen_challe
     assert by_rank(elsewhere["entries"])[1]["user_id"] not in (stand_in, hidden["id"]), "eine andere Challenge, eine andere"
 
 
-@pytest.mark.asyncio
-async def test_bestenliste_leitung_und_helfer_sehen_wie_bisher(flow):
-    w = await world(flow)
-    people, c = w["people"], w["challenge"]
+async def lead_viewers(flow, c: dict) -> dict:
     helper = await person(flow, "zeitnehmer", public=False)
     await flow.db.f1_staff_assignments.insert_one({"id": new_id(), "challenge_id": c["id"], "user_id": helper["id"],
                                                    "role": "scorekeeper", "is_active": True})
-    for label, viewer in (("leitung", await flow.add_staff("Probe Leitung")), ("helfer", helper)):
+    return {"leitung": await flow.add_staff("Probe Leitung"), "helfer": helper}
+
+
+@pytest.mark.asyncio
+async def test_bestenliste_leitung_und_helfer_namen_wie_bisher_bilder_nach_der_regel(flow):
+    w = await world(flow)
+    people, c = w["people"], w["challenge"]
+    for label, viewer in (await lead_viewers(flow, c)).items():
         flow.act_as(viewer)
         data, text = await board(flow, c, c["tracks"][0])
         rows = by_rank(data["entries"])
         assert {rows[rank]["user_id"] for rank in (1, 2, 3)} == {people[key]["id"] for key in ("verborgen", "offen", "gesperrt")}, label
-        assert rows[1]["avatar_url"] == face("verborgen") and rows[1]["username"] == people["verborgen"]["username"], label
+        assert (rows[1]["username"], rows[1]["display_name"]) == (people["verborgen"]["username"], people["verborgen"]["display_name"]), label
         assert data["club_reference_entries"][0]["user_id"] == people["referenz"]["id"], label
         assert "anon-" not in text, label
+        # Bilder wie #2676 auch für die Leitung: fremde nur bei gelistetem Profil.
+        for key in HIDDEN:
+            assert face(key) not in text, f"{label}: kein Bild von {key}"
+        assert rows[2]["avatar_url"] == face("offen"), label
 
         # Am TV (``public=1``) steht auch die Leitung vor Publikum: dieselbe Fassung wie für Fremde.
         data, text = await board(flow, c, c["tracks"][0], "&public=1")
         for key in HIDDEN:
             assert leaks(text, people[key]) == [], f"{label} am TV: {key}"
         assert by_rank(data["entries"])[2]["user_id"] == people["offen"]["id"], label
+
+
+@pytest.mark.asyncio
+async def test_zeitenliste_der_leitung_bilder_nach_der_regel(flow):
+    w = await world(flow)
+    people, c = w["people"], w["challenge"]
+    for label, viewer in (await lead_viewers(flow, c)).items():
+        flow.act_as(viewer)
+        res = await flow.get(f"/api/f1/challenges/{c['id']}/times?track_id={c['tracks'][0]['id']}")
+        assert res.status_code == 200, f"{label}: {res.text}"
+        shown = {row["user_id"]: row["user"] for row in res.json() if row.get("user_id")}
+        assert shown[people["verborgen"]["id"]]["display_name"] == people["verborgen"]["display_name"], f"{label}: Namen wie bisher"
+        assert shown[people["verborgen"]["id"]]["avatar_url"] is None and shown[people["gesperrt"]["id"]]["avatar_url"] is None, label
+        assert shown[people["offen"]["id"]]["avatar_url"] == face("offen"), label
 
 
 @pytest.mark.asyncio
@@ -256,7 +278,8 @@ async def test_gesamtwertung_fremde_selbst_und_leitung(flow):
     flow.act_as(await flow.add_staff("Probe Leitung"))
     res = await flow.get(f"/api/f1/challenges/{c['id']}/championship")
     assert {row["user_id"] for row in res.json()["standings"]} == {people[key]["id"] for key in ("verborgen", "offen", "gesperrt")}
-    assert "anon-" not in res.text
+    assert "anon-" not in res.text and people["verborgen"]["display_name"] in res.text
+    assert face("verborgen") not in res.text and face("offen") in res.text, "Bilder nach der Regel aus #2676"
 
 
 # --------------------------------------------------------------------------------------------------------------- Warteliste
@@ -298,7 +321,9 @@ async def test_warteliste_fremde_sehen_verborgene_nur_als_spieler(flow):
 
     flow.act_as(await flow.add_staff("Probe Leitung"))
     full = await flow.get(f"/api/f1/challenges/{c['id']}/queue?track_id={track['id']}")
-    assert full.json()["on_track"][0]["user_id"] == people["verborgen"]["id"], "die Leitung führt die Liste wie bisher"
+    on_track = full.json()["on_track"][0]
+    assert (on_track["user_id"], on_track["display_name"]) == (people["verborgen"]["id"], people["verborgen"]["display_name"]), "die Leitung führt die Liste wie bisher"
+    assert on_track["avatar_url"] is None and full.json()["next"][0]["avatar_url"] == face("offen"), "Bilder nach der Regel aus #2676"
     tv = await flow.get(f"/api/f1/challenges/{c['id']}/queue?track_id={track['id']}&public=1")
     assert leaks(tv.text, people["verborgen"]) == [] and tv.json()["on_track"][0]["display_name"] == HIDDEN_PERSON_NAME, "am TV"
 

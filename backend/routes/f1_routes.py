@@ -29,7 +29,7 @@ from services.fastlap_guests import (
     clean_guest_name, ensure_unique_name, find_guest, guest_participant_id, guest_payload, guests_by_id,
 )
 from services.laptime import format_lap_time, plausibility_warning, plausible_range
-from services.profile_avatars import hidden_person_name, listed_accounts, stand_in_id
+from services.profile_avatars import hidden_person_name, listed_accounts, stand_in_id, visible_avatars
 from models import (
     F1ChallengeCreate, F1ChallengeUpdate, F1TrackCreate, F1TrackUpdate,
     F1LapTimeCreate, F1LapTimeDelete, F1LapTimeUpdate,
@@ -425,23 +425,28 @@ def _best_lap_entries(times: list[dict], users: dict[str, dict], scope: str = "o
 
 
 async def _driver_view(db, challenge_id: str, user, user_ids, *, public: bool = False) -> dict:
-    """Wie ``user`` die Fahrer einer Challenge sieht (#2700, Regel aus ``services/profile_avatars.py``). Die Leitung der
-    Fast Lap (Turnierleitung mit bestätigter Zwei-Faktor-Anmeldung, Zuteilung mit Zeit-Recht) sieht alle wie bisher - nur
-    nicht mit ``public`` (das TV steht vor Publikum). Für alle anderen zählt ``listed``: die Konten mit gelistetem Profil."""
+    """Wie ``user`` die Fahrer einer Challenge sieht (#2700, Regel aus ``services/profile_avatars.py``). ``lead``: die
+    Leitung der Fast Lap (Turnierleitung mit bestätigter Zwei-Faktor-Anmeldung, Zuteilung mit Zeit-Recht) - nur nicht
+    mit ``public`` (das TV steht vor Publikum). ``listed``: die Konten mit gelistetem Profil."""
     lead = not public and await _has_f1_staff_permission(user, challenge_id, F1_RESULT_STAFF_ROLES)
-    return {"scope": f"fastlap:{challenge_id}", "viewer_id": (_auth_user(user) or {}).get("id"),
-            "listed": None if lead else await listed_accounts(db, user_ids)}
+    return {"scope": f"fastlap:{challenge_id}", "viewer_id": (_auth_user(user) or {}).get("id"), "lead": lead,
+            "listed": await listed_accounts(db, user_ids)}
 
 
 def _shown_driver(row: dict, view: dict) -> dict:
     """Eine Zeile (Bestenliste, Vereins-Referenz, Gesamtwertung, Wertung je Strecke, Warteliste) für die Person aus
     ``view``. Ein Konto ohne gelistetes Profil steht für Fremde ohne Bild, Benutzername und Kennung unter
     ``hidden_person_name``, statt der Kennung (``user_id``, ``participant_id``) eine Ersatzkennung je Challenge - Web, TV
-    und App ordnen damit wie bisher. Die eigene Zeile behält die echte Kennung und trägt ``own``. Gäste ohne Konto stehen
-    mit ihrem eingetragenen Namen wie bisher - wie Einzelanmeldungen bei Turnieren."""
+    und App ordnen damit wie bisher. Die Leitung behält Namen und Kennungen, sieht das Bild aber wie bei
+    ``visible_avatars`` (#2676) nur bei gelistetem Profil. Die eigene Zeile behält alles und trägt ``own``. Gäste ohne
+    Konto stehen mit ihrem eingetragenen Namen wie bisher - wie Einzelanmeldungen bei Turnieren."""
     uid = row.get("user_id")
     row["own"] = bool(uid and uid == view["viewer_id"])
-    if view["listed"] is None or not uid or row["own"] or uid in view["listed"]:
+    if not uid or row["own"] or uid in view["listed"]:
+        return row
+    if view["lead"]:
+        if "avatar_url" in row:
+            row["avatar_url"] = None
         return row
     if "display_name" in row:
         # Die Zeile trägt Anzeigename und Benutzername des Kontos - mehr liest ``hidden_person_name`` nicht.
@@ -1327,6 +1332,8 @@ async def list_times(cid: str, track_id: str | None = None, user_id: str | None 
         "user_id": {"$in": user_ids},
         "member_status": {"$in": ["active", "honorary"]},
     }))
+    # Bilder nach der Regel aus #2676 (#2700): das eigene immer, fremde nur bei gelistetem Profil - Namen wie bisher.
+    avatars = await visible_avatars(db, user_ids, me)
     for t in times:
         t["score_scope"] = t.get("score_scope") or "official"
         t["participant_id"] = participant_id(t)
@@ -1337,7 +1344,7 @@ async def list_times(cid: str, track_id: str | None = None, user_id: str | None 
         else:
             u = users.get(t.get("user_id"), {})
             t["user"] = {"username": u.get("username"), "display_name": u.get("display_name"),
-                          "avatar_url": u.get("avatar_url"), "is_club_member": t.get("user_id") in memberships}
+                          "avatar_url": avatars.get(t.get("user_id") or ""), "is_club_member": t.get("user_id") in memberships}
         t["time_str"] = _lap_time_text(t)
         # Alte Einträge können einen Link ohne http(s) tragen - ausgeliefert wird er dann nicht (#1038).
         t["proof_url"] = safe_proof_url(t.get("proof_url"))
@@ -1794,9 +1801,9 @@ async def get_queue(cid: str, track_id: str | None = None, access: str | None = 
     on_track_rows, waiting_rows = await _queue_payload(db, c, on_track), await _queue_payload(db, c, waiting)
     # Kennungen und Startzeit nur für die, die die Liste führen (#1585, Nachprüfung) - der Name nach der Profilregel (#2700).
     view = await _driver_view(db, c["id"], user, [row.get("user_id") for row in rows], public=public)
-    if view["listed"] is not None:
-        for row in [*on_track_rows, *waiting_rows]:
-            _shown_driver(row, view)
+    for row in [*on_track_rows, *waiting_rows]:
+        _shown_driver(row, view)
+    if not view["lead"]:
         on_track_rows, waiting_rows = _public_queue_rows(on_track_rows), _public_queue_rows(waiting_rows)
     else:
         for index, row in enumerate(waiting_rows):

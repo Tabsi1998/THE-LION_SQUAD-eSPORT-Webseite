@@ -265,8 +265,9 @@ schon, während die Challenge läuft – für Gäste genauso. Im Admin stehen ob
 Gesamtwertung, „Am Start / Als Nächstes“ und den öffentlichen PDFs Fahrer mit Bild und Namen nur, wenn ihr Profil
 öffentlich ist. Fahrer mit privatem, gesperrtem, abgeschaltetem oder gelöschtem Konto stehen dort als „Spieler“ – ohne
 Bild, ohne Namen; Platz, Zeit und Versuche bleiben. Die eigene Zeile zeigt jede Person mit Namen und „Du“. Gäste ohne
-Konto stehen mit dem eingetragenen Namen wie bisher. Die Leitung der Challenge und die Turnierleitung sehen alle wie
-bisher – nur das TV zeigt immer die Fassung für das Publikum. Urkunden tragen den echten Namen.
+Konto stehen mit dem eingetragenen Namen wie bisher. Die Leitung der Challenge und die Turnierleitung sehen alle mit
+Namen, Profilbilder aber wie bei Events und Turnieren nur bei öffentlichem Profil – und das TV zeigt immer die Fassung
+für das Publikum. Urkunden tragen den echten Namen.
 
 ### 3.9 Bestzeit-Moment
 

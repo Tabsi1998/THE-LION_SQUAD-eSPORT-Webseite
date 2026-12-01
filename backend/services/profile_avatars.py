@@ -4,8 +4,9 @@ Bilder (``visible_avatars``): Die eigene Person sieht ihr Bild immer. Alle ander
 Speziallink - sehen es nur bei einem Profil, das auf öffentlichen Listen stehen darf
 (``achievement_visibility.listed_accounts_query``: öffentlich, nicht gesperrt, nicht deaktiviert, nicht gelöscht). So bei
 Events (Teilnehmerliste, ``routes/event_routes._visible_avatars``), Turnieren (Anmeldungen und Baum,
-``routes/tournament_common.attach_registration_avatars``; Turnier-Chat) und auf der Spielseite (Teilnehmer,
-Terminvorschläge, Matchchat, ``routes/match_routes._public_user_map``) - dort auch für die Leitung.
+``routes/tournament_common.attach_registration_avatars``; Turnier-Chat), auf der Spielseite (Teilnehmer,
+Terminvorschläge, Matchchat, ``routes/match_routes._public_user_map``) und bei Fast Lap (Bestenliste, Gesamtwertung,
+Warteliste, Zeitenliste der Leitung; ``routes/f1_routes._shown_driver``, ``list_times``) - dort auch für die Leitung.
 
 Ausnahme Teamseite: Wer zum Team gehört, es leitet, als Admin mit bestätigter Zwei-Faktor-Anmeldung verwaltet oder pflegt
 (Freigabe Turnierleitung), sieht alle Mitglieder mit Bild, Namen und Kennung wie bisher; ebenso in Team-Chat und Co-Teams,
@@ -27,9 +28,9 @@ Profil das nicht ohnehin zeigt:
   ``hidden_person_name`` ohne Bild, Benutzername und Kennung - statt ``user_id`` und ``participant_id`` eine Ersatzkennung
   je Challenge (``fastlap:<id>``), gleich auf jeder Strecke und in der Gesamtwertung. Die eigene Zeile trägt die echte
   Kennung und ``own``. Gäste ohne Konto stehen mit ihrem eingetragenen Namen wie bisher - wie Einzelanmeldungen bei
-  Turnieren. Die Leitung (Turnierleitung mit Zwei-Faktor, Zuteilung mit Zeit-Recht) sieht alles wie bisher, am TV
-  (``public=1``) aber dieselbe Fassung wie Fremde; Urkunden, CSV und „Meine Urkunden“ rechnen intern mit echten
-  Kennungen (``leaderboard_payload``, ``championship_payload``).
+  Turnieren. Die Leitung (Turnierleitung mit Zwei-Faktor, Zuteilung mit Zeit-Recht) behält Namen und Kennungen, Bilder
+  nach der Regel oben; am TV (``public=1``) bekommt sie dieselbe Fassung wie Fremde. Urkunden, CSV und „Meine Urkunden“
+  rechnen intern mit echten Kennungen (``leaderboard_payload``, ``championship_payload``).
 
 Was eine Antwort sonst über eine Person zeigt, regelt sie selbst. Gerechnet wird aus den Rohdaten (Kennungen der Konten),
 bevor eine öffentliche Fassung die Kennung herausnimmt.

@@ -33,8 +33,9 @@
   Ergebnis-PDFs (`backend/routes/f1_routes.py`, `_shown_driver`): Wer die Fast Lap nicht leitet, sieht Fahrer ohne
   gelistetes Profil als „Spieler“ ohne Bild, Benutzername und Kontokennung, statt der Kennung mit einer Ersatzkennung je
   Challenge. Die eigene Zeile trägt die echte Kennung. Gäste ohne Konto stehen mit dem eingetragenen Namen wie bisher. Die
-  Leitung (Turnierleitung mit Zwei-Faktor, Helfer mit Zeit-Recht) sieht alle wie bisher; das TV fragt die Fassung für
-  Fremde ab, weil es vor Publikum steht. Urkunden, CSV-Export und „Meine Urkunden“ rechnen intern mit echten Kennungen.
+  Leitung (Turnierleitung mit Zwei-Faktor, Helfer mit Zeit-Recht) sieht Namen und Kennungen wie bisher, fremde
+  Profilbilder (auch in ihrer Zeitenliste) aber nur bei gelistetem Profil; das TV fragt die Fassung für Fremde ab, weil
+  es vor Publikum steht. Urkunden, CSV-Export und „Meine Urkunden“ rechnen intern mit echten Kennungen.
 - Vor-Ort-Zugang zu Turnieren (#1592): Der QR-Code auf TV und Aushang trägt einen Code hinter dem `#` – er erreicht
   keinen Server-Log, keinen Referrer und keine Statistik; die Seite entfernt ihn sofort aus der Adresse. Gespeichert wird
   nur ein Prüfwert in `tournament_onsite_access` (mit der Kennung der Leitung, die ihn zuletzt erneuert hat). Eingelöst
