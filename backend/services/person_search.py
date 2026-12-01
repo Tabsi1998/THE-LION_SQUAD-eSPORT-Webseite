@@ -23,6 +23,11 @@ import re
 
 from services.usernames import any_case, auto_named_ids
 
+# Höchstens so viele Suchen je Minute und Konto, je Suche gezählt (Runde 4, ``rate_limit.enforce_rate_limit``) - der exakte
+# Benutzername soll sich nicht durchprobieren lassen.
+SEARCH_LIMIT = 30
+SEARCH_WINDOW_SECONDS = 60
+
 # Felder, die nur die Entscheidung tragen - sie verlassen den Server nicht.
 DECISION_FIELDS = ("privacy_public_profile", "anonymized_at", "username_chosen", "auth_provider")
 

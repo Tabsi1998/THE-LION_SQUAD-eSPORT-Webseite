@@ -5,7 +5,7 @@ import secrets
 import re
 from datetime import datetime, timezone, timedelta
 from urllib.parse import urlparse
-from fastapi import APIRouter, HTTPException, Depends, Header, Query
+from fastapi import APIRouter, HTTPException, Depends, Header, Query, Request
 from pydantic import BaseModel, Field
 from pymongo.errors import DuplicateKeyError
 from database import get_db
@@ -367,17 +367,20 @@ async def list_users(q: str | None = None, role: str | None = None,
 
 @router.get("/mention-search")
 async def mention_search(
+    request: Request,
     q: str | None = None,
     scope: str | None = None,
     scope_id: str | None = None,
     me: dict = Depends(get_current_user),
 ):
-    from services.person_search import search_text
+    from services.person_search import SEARCH_LIMIT, SEARCH_WINDOW_SECONDS, search_text
+    from services.rate_limit import enforce_rate_limit
 
     db = get_db()
     needle = search_text(q)
     if len(needle) < 1:
         return []
+    await enforce_rate_limit(request, "users:mention_search", SEARCH_LIMIT, SEARCH_WINDOW_SECONDS, subject=me["id"])
 
     query: dict = {"is_active": True, "is_banned": {"$ne": True}}
     scope_key = (scope or "").strip().lower()

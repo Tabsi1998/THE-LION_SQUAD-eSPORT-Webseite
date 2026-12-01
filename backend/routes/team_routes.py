@@ -3,9 +3,10 @@ import logging
 import re
 from datetime import datetime, timezone
 from typing import Optional, Literal
-from fastapi import APIRouter, HTTPException, Depends
+from fastapi import APIRouter, HTTPException, Depends, Request
 from pydantic import BaseModel, ConfigDict, Field
 from database import get_db
+from services.rate_limit import enforce_rate_limit
 from services import game_usage, league_eligibility, league_roster, moderation_standing
 from services.mutation_lock import MutationLockBusy
 from auth import get_current_user, get_optional_user
@@ -885,7 +886,7 @@ async def post_team_chat(team_id: str, body: TeamChatCreate, me: dict = Depends(
 
 
 @router.get("/{team_id}/invite-candidates")
-async def invite_candidates(team_id: str, q: str | None = None, me: dict = Depends(get_current_user)):
+async def invite_candidates(team_id: str, request: Request, q: str | None = None, me: dict = Depends(get_current_user)):
     db = get_db()
     team = await db.teams.find_one({"id": team_id}, {"_id": 0})
     if not team:
@@ -894,8 +895,9 @@ async def invite_candidates(team_id: str, q: str | None = None, me: dict = Depen
         _refuse(me, "Keine Berechtigung")
     # Profilregel (#2700, services/person_search.py): öffentliche Profile und eigene Chats mit jedem Teil des Namens,
     # private nur mit dem exakten Benutzernamen - dann nur mit ihm. Eingeladen wird über die Kennung.
-    from services.person_search import chat_partners, findable, search_filter, shown_person
+    from services.person_search import SEARCH_LIMIT, SEARCH_WINDOW_SECONDS, chat_partners, findable, search_filter, shown_person
 
+    await enforce_rate_limit(request, "teams:invite_search", SEARCH_LIMIT, SEARCH_WINDOW_SECONDS, subject=me["id"])
     contacts = await chat_partners(db, me["id"])
     query = {
         "is_active": True,
