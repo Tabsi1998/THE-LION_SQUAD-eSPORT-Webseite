@@ -3,5 +3,15 @@
     "module": "picomatch",
     "reason": "Kein Fix verfügbar (alle Versionen bis 4.0.7 betroffen, Stand 18.11.2026). picomatch steckt nur in Werkzeugen für Bau und Test (jest, expo-cli, metro-config, tinyglobby über react-native), nicht im App-Bündel; die Muster kommen aus der eigenen Konfiguration, nicht von Nutzern. Kurz befristet, damit wir nach einem Fix sofort aktualisieren.",
     "expires": "2027-01-31"
+  },
+  "GHSA-CF2H-PXJQ-68XW": {
+    "module": "minimatch",
+    "reason": "Der Fix (11.0.8) kommt nur mit Expo 58 (@expo/fingerprint verlangt minimatch ^10.2.6), Stand 01.12.2026. minimatch steckt nur in Werkzeugen für Bau und Test (@expo/fingerprint, glob), nicht im App-Bündel; die Muster kommen aus der eigenen Konfiguration, nicht von Nutzern. Befristet bis zum Expo-Update.",
+    "expires": "2027-01-31"
+  },
+  "GHSA-C859-JR93-M5J4": {
+    "module": "minimatch",
+    "reason": "Wie GHSA-CF2H-PXJQ-68XW: minimatch.escape() nur in Bau-Werkzeugen (@expo/fingerprint, glob), nicht im App-Bündel und ohne Eingaben von Nutzern. Fix erst mit Expo 58, befristet bis zum Expo-Update.",
+    "expires": "2027-01-31"
   }
 }

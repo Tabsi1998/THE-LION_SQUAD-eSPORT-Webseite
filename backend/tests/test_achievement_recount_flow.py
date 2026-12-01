@@ -854,7 +854,9 @@ async def test_each_real_trigger_names_its_source_and_the_nightly_discord_sync_n
 
     monkeypatch.setattr(badges, "evaluate_user_progress", evaluate)
     await badges.on_checked_in(people["chat"]["id"], "kein-turnier")
-    assert calls[-1] == ((people["chat"]["id"], {"tournament"}), {}), "Check-in: die Quelle ist zugleich, was laut sein darf"
+    # Kein ``announce``: die Quelle ist zugleich, was laut sein darf. Der Anlass (#2740) ist nur für den Grund.
+    checkin = {"occasion": {"event": "checkin", "ref": {"type": "tournament", "id": "kein-turnier"}}}
+    assert calls[-1] == ((people["chat"]["id"], {"tournament"}), checkin), "Check-in: die Quelle ist zugleich, was laut sein darf"
     await twitch_service._evaluate_streamer(people["chat"]["id"])
     assert calls[-1] == ((people["chat"]["id"],), {"announce": {"stream"}})
 

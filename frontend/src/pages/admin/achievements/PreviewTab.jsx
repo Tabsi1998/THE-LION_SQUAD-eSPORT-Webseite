@@ -4,7 +4,8 @@ import { useAuth } from "@/context/AuthContext";
 import { useReducedMotion } from "@/hooks/useLiveChanges";
 import { Badge } from "@/components/achievements/Badge";
 import { BADGE_ART_KEYS } from "@/components/achievements/badgeArt";
-import { MATERIAL_LOOKS, MATERIAL_ORDER } from "@/components/achievements/materials";
+import { MATERIAL_LOOKS, MATERIAL_ORDER, medalTextColor } from "@/components/achievements/materials";
+import { playMedalBurst } from "@/components/achievements/medalBurst";
 import { CeremonyHost } from "@/components/achievements/ceremony/CeremonyHost";
 import { createCeremonyQueue } from "@/components/achievements/ceremony/queue";
 import { readSoundPrefs } from "@/components/achievements/ceremony/sounds";
@@ -90,7 +91,7 @@ export function PreviewTab() {
   return (
     <div data-testid="achievement-preview-page">
       <div className="flex flex-wrap items-end justify-between gap-3">
-        <p className="tls-type-small text-white/55">{BADGE_ART_KEYS.length} Motive · {MATERIAL_ORDER.length} Materialien · Rang-Kerben, Silhouette und Bewegung</p>
+        <p className="tls-type-small text-white/55">{BADGE_ART_KEYS.length} Motive · {MATERIAL_ORDER.length} Materialien · Rang-Kerben, Silhouette und Bewegung · Medaille antippen spielt ihre Animation</p>
         <div className="flex flex-wrap items-center gap-2" data-testid="preview-controls">
           <select value={material} onChange={(e) => setMaterial(e.target.value)} aria-label="Material" data-testid="preview-material" className={SELECT}>
             {MATERIAL_ORDER.map((key) => <option key={key} value={key}>{MATERIAL_LOOKS[key].name}</option>)}
@@ -152,8 +153,18 @@ export function PreviewTab() {
         <div className="grid grid-cols-3 sm:grid-cols-5 lg:grid-cols-9 gap-3">
           {MATERIAL_ORDER.map((key) => (
             <div key={key} className="flex flex-col items-center gap-2 text-center" data-testid={`preview-material-${key}`}>
-              <Badge material={key} rank={MATERIAL_LOOKS[key].rank <= 7 ? rank || MATERIAL_LOOKS[key].rank : 0} art={focus} size="xl" animate={animate} earned={!locked} percent={locked ? 62 : 0} />
-              <span className="tls-type-small font-bold" style={{ color: MATERIAL_LOOKS[key].rim }}>{MATERIAL_LOOKS[key].name}</span>
+              {/* Antippen (#2739): die Animation der Medaille in der Ebene über der Seite - wie im Pfad. */}
+              <button
+                type="button"
+                onClick={(event) => { if (!locked) playMedalBurst(event.currentTarget, key); }}
+                disabled={locked}
+                aria-label={`${MATERIAL_LOOKS[key].name} antippen`}
+                data-testid={`preview-burst-${key}`}
+                className="tls-medal-hover rounded-full disabled:cursor-default"
+              >
+                <Badge material={key} rank={MATERIAL_LOOKS[key].rank <= 7 ? rank || MATERIAL_LOOKS[key].rank : 0} art={focus} size="xl" animate={animate} earned={!locked} percent={locked ? 62 : 0} />
+              </button>
+              <span className="tls-type-small font-bold" style={{ color: medalTextColor(key) }}>{MATERIAL_LOOKS[key].name}</span>
             </div>
           ))}
         </div>

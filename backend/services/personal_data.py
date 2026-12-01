@@ -99,6 +99,9 @@ PERSONAL: dict[str, Entry] = {
     # Erfolge, XP, Mitmachaktionen
     "user_xp": Entry(DELETED, ("xp",)),
     "xp_events": Entry(DELETED, ("xp_events",)),
+    # Seit #2740 steht an jeder Vergabe auch, wofür sie kam (``context.reason``: Art, Zähler, Ziel, Zeitpunkt, bei Bedarf
+    # Turnier/Liga-Staffel/Challenge/Saison/Team mit Kennung und Namen von damals, Platz, Uhrzeit, eine für die Person
+    # gedachte Notiz der Verwaltung). Den Satz daraus sieht nur die Person selbst; gelöscht wird er mit der Vergabe.
     "user_achievements": Entry(DELETED, ("achievements",)),
     # Zeremonie einmal je Konto (#2450): gesehener Level-Stand, gesehene Neuberechnungen, erster Abruf.
     "ceremony_seen": Entry(DELETED, ("ceremony_seen",)),
@@ -107,7 +110,8 @@ PERSONAL: dict[str, Entry] = {
     # Signale: Person, Name, Tag und Anzahl. Seit #2691 je Tag der Abruf des Kalender-Links (Kalender-Stammgast) und der
     # geöffnete Jahresrückblick (Rückblick) - nur der Tag, auch ``first_at``/``last_at`` ohne Uhrzeit (``day_only``).
     "user_signals": Entry(DELETED, ("achievement_signals",)),
-    "achievement_eval_queue": Entry(DELETED, note="interne Warteschlange für die Auswertung der Erfolge"),
+    "achievement_eval_queue": Entry(DELETED, note="interne Warteschlange für die Auswertung der Erfolge; seit #2740 mit dem "
+                                                  "Anlass (Kennung des Turniers, Ende des Spiels), bis die Auswertung läuft"),
     "achievement_outbox": Entry(DELETED, note="interne Warteschlange für die Meldung neuer Erfolge"),
     "achievement_events": Entry(OVERWRITTEN, ("achievement_log",)),
     "user_stickers": Entry(DELETED, ("stickers",)),

@@ -53,6 +53,35 @@ export const MATERIAL_LOOKS = {
 
 export const MATERIAL_ORDER = Object.keys(MATERIAL_LOOKS);
 
+// Erfolge neu, Stufe 1 (#2739): die Medaillen Holz bis Diamant in den Tönen der abgenommenen Demo vom 01.12.2026 -
+// hell (Glanzkante, Motiv), Grund, dunkel (Schatten), Schrift (Materialname auf dunklem Grund, WCAG AA). „locked“ ist
+// die graue Silhouette. Bewusst neben MATERIAL_LOOKS: die App liest nur MATERIAL_LOOKS (sync-badge-art) und bekommt die
+// Medaillen erst mit ihrem eigenen Paket (Stufe 4). Legendär und Geheim behalten bis Stufe 3 ihr altes Abzeichen.
+export const MEDAL_TONES = {
+  wood: { light: "#E6B07A", base: "#A8693A", dark: "#4E2A11", text: "#D4914F" },
+  iron: { light: "#D3D8DF", base: "#7D848E", dark: "#33373D", text: "#B4BBC4" },
+  bronze: { light: "#F3BB86", base: "#C27531", dark: "#5C3010", text: "#E08A3C" },
+  silver: { light: "#FFFFFF", base: "#BCC5D0", dark: "#5F6873", text: "#DCE3EA" },
+  gold: { light: "#FFF0B0", base: "#E3B23C", dark: "#7A560A", text: "#F5C842" },
+  platinum: { light: "#D4F2FF", base: "#23AAE1", dark: "#0C3F57", text: "#5CC6F0" },
+  diamond: { light: "#FFFFFF", base: "#B9F2FF", dark: "#3F8FB0", text: "#B9F2FF" },
+  locked: { light: "#50545B", base: "#2C2F34", dark: "#18191C", text: "#70757E" },
+};
+
+/** Hat das Material eine Medaille (Holz bis Diamant)? Legendär und Geheim nicht. */
+export function isMedalMaterial(material) {
+  return Boolean(material && material !== "locked" && MEDAL_TONES[material]);
+}
+
+/**
+ * Schriftfarbe eines Materials für Namen und Etiketten - offene Stufen grau, unbekannte im Vereinsblau. Legendär und Geheim
+ * schreiben in ihrer Randfarbe (Rot, Violett; beide über 4,5 : 1 auf den dunklen Karten) - wie ihr Chip bisher.
+ */
+export function medalTextColor(material, { earned = true } = {}) {
+  if (!earned) return "rgba(255,255,255,0.6)";
+  return MEDAL_TONES[material]?.text || MATERIAL_LOOKS[material]?.rim || "#23AAE1";
+}
+
 // Alte Clients / alte Vergaben tragen nur ein Level 1–5: daraus das Material, wie im Backend.
 export function materialForLevel(level, { special = false, negative = false } = {}) {
   const n = Number(level || 1);

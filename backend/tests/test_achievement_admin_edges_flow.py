@@ -127,7 +127,9 @@ async def test_ein_echter_dispute_vergibt_neg_dispute_ueber_den_hook(flow):
     flow.act_as(staff)
     rows = await _negative_awards_of(flow, player["id"])
     assert [r["tier_code"] for r in rows] == ["neg_dispute"]
-    assert rows[0]["context"]["match_id"] == match["id"]
+    # Die Liste zeigt aus ``context`` nur Notiz und Merker (#2740) - die Kennung des Spiels steht an der Vergabe selbst.
+    stored = await flow.db.user_achievements.find_one({"user_id": player["id"], "tier_code": "neg_dispute"}, {"_id": 0})
+    assert stored["context"]["match_id"] == match["id"]
 
 
 @pytest.mark.asyncio

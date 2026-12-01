@@ -23,7 +23,7 @@ async def record_walkover_incident(db, match: dict, forfeiting_registration_id: 
         if registration and registration.get("user_id"):
             await trigger_negative_incident(
                 registration["user_id"], "no_show",
-                {"match_id": match["id"], "reason": "forfeit"}, awarded_by=actor_id)
+                {"match_id": match["id"], "cause": "forfeit"}, awarded_by=actor_id)
     except Exception as exc:  # noqa: BLE001 - die Wertung gilt auch ohne den Eintrag
         logger.warning("Walkover incident failed for match=%s type=%s", log_safe(match.get("id")), type(exc).__name__)
 
