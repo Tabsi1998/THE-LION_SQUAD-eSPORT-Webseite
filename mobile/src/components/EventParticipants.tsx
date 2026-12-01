@@ -30,6 +30,8 @@ export const PARTICIPANTS_SHOWN = 12;
 const REVEAL_STEP_MS = 35;
 const REVEAL_STEPS = 8;
 const FRESH_MS = 1200;
+/** Wie lange der Vorleser-Fokus nach „+N weitere“ wartet - derselbe Wert wie beim Anker (Anker.tsx). */
+export const FOCUS_DELAY_MS = 450;
 const EASE_OUT = Easing.bezier(motion.ease[0], motion.ease[1], motion.ease[2], motion.ease[3]);
 
 // Je Ton die Farbe der Zahl und des Worts (wie TONE_CLASS im Web): „strong“ - weiße Zahl im Grundton der Zeile.
@@ -169,8 +171,19 @@ function Tile({ registration, phase, mine, fresh, reveal, focus, deviations, tes
   const rise = useAnimatedStyle(() => ({ opacity: shown.get(), transform: [{ translateY: (1 - shown.get()) * 6 }] }));
   const ref = useRef<View>(null);
   useEffect(() => {
-    // Der Knopf „+N weitere“ verschwindet: Der Vorleser springt zur ersten neuen Kachel statt an den Anfang.
-    if (focus && ref.current) AccessibilityInfo.sendAccessibilityEvent?.(ref.current, "focus");
+    // Der Knopf „+N weitere“ verschwindet: Der Vorleser springt zur ersten neuen Kachel statt an den Anfang. Wie im Anker
+    // (Anker.tsx): erst, wenn die Kachel steht, und ohne Absturz, wo das Gerät den Fokus nicht setzen kann.
+    if (!focus) return undefined;
+    const timer = setTimeout(() => {
+      const node = ref.current;
+      if (!node) return;
+      try {
+        AccessibilityInfo.sendAccessibilityEvent(node, "focus");
+      } catch {
+        // ohne Vorleser-Fokus weiter
+      }
+    }, FOCUS_DELAY_MS);
+    return () => clearTimeout(timer);
   }, [focus]);
   const speech = [name, mine ? "du" : "", checked ? "eingecheckt" : "", ...meta.map((line) => line.text), missing].filter(Boolean).join(", ");
   return (

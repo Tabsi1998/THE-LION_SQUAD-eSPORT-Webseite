@@ -1,7 +1,7 @@
 import React from "react";
 import { AccessibilityInfo } from "react-native";
-import { fireEvent, render, screen, within } from "@testing-library/react-native";
-import { EventParticipants, PARTICIPANTS_SHOWN } from "./EventParticipants";
+import { fireEvent, render, screen, waitFor, within } from "@testing-library/react-native";
+import { EventParticipants, FOCUS_DELAY_MS, PARTICIPANTS_SHOWN } from "./EventParticipants";
 import { eventParticipantSummary } from "../lib/eventParticipants";
 import type { EventRegistration } from "../types";
 
@@ -88,7 +88,21 @@ test("„+N weitere“ deckt den Rest auf und gibt der ersten neuen Kachel den F
   await fireEvent.press(screen.getByTestId("event-participants-grid-more"));
   expect(screen.getByTestId("event-participant-p13")).toBeTruthy();
   expect(screen.queryByTestId("event-participants-grid-more")).toBeNull();
-  expect(focus).toHaveBeenCalledTimes(1);
+  // Wie beim Anker: erst nach einer kurzen Weile, wenn die Kachel steht (Review).
+  expect(focus).not.toHaveBeenCalled();
+  await waitFor(() => expect(focus).toHaveBeenCalledTimes(1), { timeout: FOCUS_DELAY_MS + 1000 });
   expect(focus.mock.calls[0][1]).toBe("focus");
+  focus.mockRestore();
+});
+
+test("kann das Gerät den Vorleser-Fokus nicht setzen, geht es ohne weiter", async () => {
+  const focus = jest.spyOn(AccessibilityInfo, "sendAccessibilityEvent").mockImplementation(() => {
+    throw new Error("kein Fokus");
+  });
+  const active = Array.from({ length: PARTICIPANTS_SHOWN + 1 }, (_, index) => guest(`p${index}`, "registered"));
+  await render(<EventParticipants summary={null} active={active} waitlist={[]} phase="before" userId={null} />);
+  await fireEvent.press(screen.getByTestId("event-participants-grid-more"));
+  await waitFor(() => expect(focus).toHaveBeenCalledTimes(1), { timeout: FOCUS_DELAY_MS + 1000 });
+  expect(screen.getByTestId("event-participant-p12")).toBeTruthy();
   focus.mockRestore();
 });
