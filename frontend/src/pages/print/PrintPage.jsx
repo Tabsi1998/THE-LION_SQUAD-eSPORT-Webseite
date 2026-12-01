@@ -190,7 +190,7 @@ function PrintView({ scope }) {
               </Link>
               <div className="min-w-0">
                 <div className="tls-type-label text-white/55">Druckansicht</div>
-                <div className="truncate font-bold">{name || "…"}</div>
+                <div className="tls-wrap tls-wrap--title font-bold">{name || "…"}</div>
               </div>
             </div>
             <button type="button" onClick={() => window.print()} disabled={!printable} data-testid="print-button" className="tls-btn tls-btn--primary inline-flex min-h-11 items-center gap-2 px-5 py-2 rounded-sm text-xs font-bold uppercase tracking-wider disabled:opacity-50">
