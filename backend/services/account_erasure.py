@@ -112,6 +112,8 @@ EXTRA_PERSONAL_USER_FIELDS = (
     "featured_title_award_id", "featured_emblem_award_ids",
     # Datenbewusst (#2338): wann die Person ihre Privatsphäre eingestellt bzw. ihre Daten geholt hat.
     "privacy_reviewed_at", "data_exported_at",
+    # Auf dem Laufenden: wann die Person ihre Benachrichtigungen selbst gespeichert hat.
+    "notification_prefs_saved_at",
 )
 
 
@@ -646,9 +648,11 @@ async def erase_related(db, user: dict, now: str, erased_at: str | None = None) 
     await event_tally.scrub_person(db, user_id, now)
     # Dienstplan (#2635): Die Kennung fällt aus jedem Block und Abbild - ein veröffentlichter Dienst bleibt als Lücke mit Hinweis für die
     # Leitung stehen, bis sie die Änderungen veröffentlicht; als Ansprechperson fallen Kennung und Telefon aus den Bereichen.
-    from services import duty_roster
+    from services import duty_requests, duty_roster
 
     await duty_roster.scrub_person(db, user_id)
+    # Änderungswünsche (Stufe 2): eigene gehen samt Grund, als Tausch-Ziel und entscheidende Leitung fällt die Kennung heraus.
+    await duty_requests.scrub_person(db, user_id)
     unlinked_contacts = await _records(db, user, now, until)
     # Aufgelöste Teams (#2128, TM8): die Person kommt beim Wiederherstellen nicht zurück.
     from services.team_forget import forget_person

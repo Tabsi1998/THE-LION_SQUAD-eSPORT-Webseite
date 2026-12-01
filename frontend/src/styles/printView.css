@@ -71,6 +71,17 @@
 .tls-print-title--long { font-size: 10.5pt; line-height: 1.08; }
 .tls-print-title--longer { font-size: 8.5pt; line-height: 1.08; }
 .tls-print-meta { flex: none; max-width: 42%; text-align: right; font-size: 8pt; }
+/* Ein Stand, den das Blatt selbst trägt (Dienstplan: „Entwurf“, „Unveröffentlichte Änderungen“, #2635) - schwarz umrandet, fett. */
+.tls-print-flag {
+  display: inline-block;
+  margin-bottom: 1mm;
+  padding: 0.4mm 1.6mm;
+  border: 0.4mm solid #000;
+  font-size: 7.5pt;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
 
 .tls-print-foot {
   display: flex;

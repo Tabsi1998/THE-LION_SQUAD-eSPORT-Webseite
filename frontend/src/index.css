@@ -141,6 +141,9 @@ img, video, canvas, svg {
    `anywhere` statt `break-word`, damit es die Zeile nicht breiter macht als den Bildschirm (wie .tls-standing-name, #2498).
    `min-width: 0`, damit der Text auch in Flex- und Grid-Zeilen schmaler werden darf. */
 .tls-wrap { min-width: 0; overflow-wrap: anywhere; -webkit-hyphens: auto; hyphens: auto; hyphenate-limit-chars: 10 4 4; }
+/* „Nach oben“ (Review #2635): Solange ein Blatt oder Dialog offen ist (aria-modal), gehört ihm der Platz - der Knopf lag sonst über
+   „Absenden“ im Blatt. Gilt für jedes Blatt, nicht nur den Dienstplan. */
+body:has([aria-modal="true"]) .tls-scroll-top { display: none; }
 /* Große Personennamen (Sieger auf der Textkarte): keine Silbentrennung im Namen („Fitz-gerald“), Umbruch nur an
    Leerzeichen und am eigenen Bindestrich („Fitzgerald-“ / „Hinterberger“). */
 .tls-wrap--name { -webkit-hyphens: manual; hyphens: manual; }

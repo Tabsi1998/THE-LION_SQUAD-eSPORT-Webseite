@@ -456,7 +456,11 @@ async def _issue_mobile_session(db, user: dict, request: Request, *, mfa_verifie
         for row in stale:
             if row.get("family_id"):
                 await _revoke_refresh_family(db, user["id"], row["family_id"], "device_relogin")
-    return await _issue_tokens(db, user, request, client="mobile", mfa_verified=mfa_verified, remember=remember)
+    tokens = await _issue_tokens(db, user, request, client="mobile", mfa_verified=mfa_verified, remember=remember)
+    # App-Nutzer: eine Anmeldung in der App ist ein Tag mit der App.
+    from services.achievement_triggers import note_app_day
+    await note_app_day(user.get("id"))
+    return tokens
 
 
 def _ua_fingerprint(user_agent: str) -> tuple[str, str]:
@@ -659,7 +663,11 @@ async def _rotate_session(
 
 
 async def _refresh_mobile_session(db, token: str, request: Request) -> tuple[dict, str, str]:
-    return await _rotate_session(db, token, request, client="mobile")
+    user, access, refresh = await _rotate_session(db, token, request, client="mobile")
+    # App-Nutzer: erneuert die App ihre Sitzung, wird sie gerade benutzt.
+    from services.achievement_triggers import note_app_day
+    await note_app_day((user or {}).get("id"))
+    return user, access, refresh
 
 
 async def _revoke_refresh(db, token: str):
@@ -1203,6 +1211,11 @@ async def me(request: Request, response: Response, user: dict | None = Depends(g
             await xp.daily_login_once(user["id"])
         except Exception:
             logger.warning("[xp] Tagesbonus für die Anmeldung von %s nicht vergeben", log_safe(user.get("id")), exc_info=True)
+        # App-Nutzer: die LionsAPP fragt hier beim Start und beim Zurückkehren - ein Tag mit der App (einmal je Tag).
+        # Gezählt wird nur eine Anfrage, die über eine Sitzung der App angemeldet ist - nicht an Kopfzeilen.
+        from services import achievement_triggers
+        if await achievement_triggers.is_app_session(request, user["id"]):
+            await achievement_triggers.note_app_day(user["id"])
     return user
 
 

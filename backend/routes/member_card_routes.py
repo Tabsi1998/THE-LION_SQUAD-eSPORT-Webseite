@@ -17,6 +17,9 @@ async def my_member_card(request: Request, user: dict = Depends(get_current_user
     card = await card_for(user)
     if card.get("status") == "valid":
         card["wallet"] = wallet_model(card)
+        # Erfolg „Mitgliedskarte“: die eigene, gültige Karte geöffnet - in der App oder auf der Website. Einmal reicht.
+        from services.achievement_triggers import note_member_card
+        await note_member_card(user["id"])
     return card
 
 

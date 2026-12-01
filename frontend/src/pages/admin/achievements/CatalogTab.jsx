@@ -14,6 +14,10 @@ import { BADGE_ART_KEYS } from "@/components/achievements/badgeArt";
 import { BoardOnly, CATEGORIES, FilePick, LADDER, MATERIALS, MaterialChip, Panel, categoryOf, download, errorText } from "./shared";
 
 import { ROLE_COLORS } from "@/lib/categoryColors";
+
+// Weibliche Form („Schneekönigin“): Wer sie in den Grunddaten wählt, sieht seine Erfolge so. Leer heißt: der Name gilt.
+export const NAME_F_HINT = "Für alle, die in den Grunddaten die weibliche Form wählen. Leer: der Name gilt für alle.";
+
 /**
  * Welche Materialien eine Stufe annehmen darf (E10): nur innerhalb der Leiter Holz bis Diamant und nur
  * zwischen den Nachbarstufen ihrer Gruppe - sonst stünde sie über einer anderen. Neue Stufen bekommen die
@@ -472,6 +476,7 @@ function GroupForm({ group, onClose, onSaved }) {
   const [form, setForm] = useState({
     code: group?.code || "",
     name: group?.name || "",
+    name_f: group?.name_f || "",
     category: group?.category || "special",
     icon: group?.icon || "trophy",
     art: group?.art || "",
@@ -493,7 +498,7 @@ function GroupForm({ group, onClose, onSaved }) {
     e.preventDefault();
     setSaving(true);
     try {
-      const payload = { ...withoutRetired(form), art: form.art || null, ...retiredPayload(form, group) };
+      const payload = { ...withoutRetired(form), art: form.art || null, name_f: form.name_f.trim() || null, ...retiredPayload(form, group) };
       if (isNew) await api.post("/admin/achievements/groups", payload);
       else { delete payload.code; await api.patch(`/admin/achievements/groups/${group.code}`, payload); }
       toast.success("Gespeichert"); onSaved(); onClose();
@@ -505,6 +510,7 @@ function GroupForm({ group, onClose, onSaved }) {
     <AdminSheet title={isNew ? "Neue Gruppe" : "Gruppe bearbeiten"} eyebrow="Erfolge" accent={ROLE_COLORS.honor} onClose={onClose} onSubmit={save} saving={saving} submitTestId="group-save" testId="group-sheet">
       <FormGrid>
         <TextField label="Name" required value={form.name} onChange={(v) => setForm((c) => ({ ...c, name: v, code: isNew && !codeTouched ? slugFrom(v) : c.code }))} testId="group-name" />
+        <TextField label="Weibliche Form" value={form.name_f} onChange={(v) => set("name_f", v)} placeholder="leer: keine" hint={NAME_F_HINT} testId="group-name-f" />
         <SelectField label="Kategorie" value={form.category} onChange={(v) => set("category", v)} options={CATEGORIES.map((c) => [c.value, c.label])} testId="group-category" />
         <TextField label="Reihenfolge" type="number" value={form.sort_order} onChange={(v) => set("sort_order", parseInt(v, 10) || 0)} />
         <FieldLabel label="Farbe"><input type="color" value={form.accent_color} onChange={(e) => set("accent_color", e.target.value)} className={`${INPUT_CLASS} h-10`} /></FieldLabel>
@@ -534,6 +540,7 @@ function TierForm({ tier, group, siblings, onClose, onSaved }) {
     code: tier?.code || `${group.code}_${siblings.length + 1}`,
     material: tier?.material || options[0] || "bronze",
     name: tier?.name || "",
+    name_f: tier?.name_f || "",
     description: tier?.description || "",
     how_to: tier?.how_to || "",
     condition_key: tier?.condition_key || "",
@@ -552,7 +559,7 @@ function TierForm({ tier, group, siblings, onClose, onSaved }) {
     e.preventDefault();
     setSaving(true);
     try {
-      const payload = { ...withoutRetired(form), art: form.art || null, points: form.points === "" ? null : Number(form.points), ...retiredPayload(form, tier) };
+      const payload = { ...withoutRetired(form), art: form.art || null, name_f: form.name_f.trim() || null, points: form.points === "" ? null : Number(form.points), ...retiredPayload(form, tier) };
       if (form.manual_only) { payload.condition_key = null; payload.progress_target = null; }
       if (payload.points === null) delete payload.points;
       if (isNew) await api.post("/admin/achievements/tiers", { ...payload, group_code: group.code });
@@ -566,6 +573,7 @@ function TierForm({ tier, group, siblings, onClose, onSaved }) {
     <AdminSheet title={isNew ? `Neue Stufe in „${group.name}“` : `${tier.name} bearbeiten`} eyebrow="Erfolge" accent={ROLE_COLORS.honor} onClose={onClose} onSubmit={save} saving={saving} submitTestId="tier-save" testId="tier-sheet">
       <FormGrid>
         <TextField label="Name" required value={form.name} onChange={(v) => set("name", v)} testId="tier-name" />
+        <TextField label="Weibliche Form" value={form.name_f} onChange={(v) => set("name_f", v)} placeholder={group.name_f ? `${group.name_f} …` : "leer: keine"} hint={NAME_F_HINT} testId="tier-name-f" />
         <SelectField
           label="Material"
           value={form.material}

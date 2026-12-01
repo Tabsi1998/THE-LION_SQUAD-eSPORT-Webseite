@@ -19,6 +19,7 @@ import { motion, AnimatePresence } from "framer-motion";
 import { ChevronDown, CircleHelp, Pin, PinOff, Share2 } from "lucide-react";
 import { AchievementIcon } from "@/components/tls/AchievementIcon";
 import { Badge } from "@/components/achievements/Badge";
+import { useReducedMotion } from "@/hooks/useLiveChanges";
 import { formatWhen } from "@/lib/datetime";
 
 import { ROLE_COLORS } from "@/lib/categoryColors";
@@ -106,6 +107,19 @@ function groupAccent(group) {
   return group.accent_color && group.accent_color !== "#FF3B30"
     ? group.accent_color
     : SPECIAL_ACCENTS[seed % SPECIAL_ACCENTS.length];
+}
+
+// Die Farbe einer Stufe: die ihres Materials (Holz bis Diamant, Legendär, Geheim) - das alte Level kennt nur fünf Farben
+// und machte gefundene Geheime (Level 5) rot wie Legendär.
+function tierColor(tier) {
+  return tier?.material_color || (LEVEL_META[tier?.level] || LEVEL_META[1]).color;
+}
+
+// Legendär (roter Schein): nur das Material Legendär - alte Stufen ohne Material ab Level 5, aber nie Geheimes.
+export function isLegendaryTier(tier) {
+  if (!tier) return false;
+  if (tier.material) return tier.material === "legendary";
+  return Number(tier.level) >= 5;
 }
 
 function levelLabel(level, group, tier) {
@@ -308,13 +322,16 @@ function HiddenSummaryCard({ hidden }) {
   const total = Number(hidden?.total || 0);
   const earned = Number(hidden?.earned || 0);
   const remaining = Math.max(total - earned, 0);
+  // Reduzierte Bewegung: der Rand pulsiert nicht und die Karte hebt sich nicht.
+  const reduced = useReducedMotion();
   return (
     <motion.div
       data-testid="achievement-hidden-summary"
+      data-pulse={reduced ? "off" : "on"}
       className="border border-dashed border-[#A855F7]/40 rounded-sm bg-[#0F0A16] p-4 flex items-center gap-4"
-      whileHover={{ y: -3 }}
-      animate={{ borderColor: ["rgba(168,85,247,0.25)", "rgba(168,85,247,0.6)", "rgba(168,85,247,0.25)"] }}
-      transition={{ duration: 6, repeat: Infinity, ease: "easeInOut" }}
+      whileHover={reduced ? undefined : { y: -3 }}
+      animate={reduced ? undefined : { borderColor: ["rgba(168,85,247,0.25)", "rgba(168,85,247,0.6)", "rgba(168,85,247,0.25)"] }}
+      transition={reduced ? undefined : { duration: 6, repeat: Infinity, ease: "easeInOut" }}
     >
       <div className="w-12 h-12 rounded-sm flex items-center justify-center border border-[#A855F7]/40 bg-[#A855F7]/10 shrink-0">
         <CircleHelp className="w-6 h-6 text-[#c084fc]" />
@@ -372,8 +389,10 @@ function GroupCard({ group, earnedOnly = false, rarity = null, pins = null, shar
   const hasAny = earnedTiers.length > 0;
   const accent = groupAccent(group);
   const isNegative = Boolean(group.is_negative || group.category === "negative");
-  const prestige = hasAny && !isNegative && highest?.level >= 4;
-  const lockedPulse = !earnedOnly && !hasAny && !isNegative && Number(nextLocked?.percent || 0) >= 80;
+  // Gefundene Geheime pulsieren nicht: ihr altes Level (5) ist kein Rang. Bei reduzierter Bewegung pulsiert keine Karte.
+  const reduced = useReducedMotion();
+  const prestige = !reduced && hasAny && !isNegative && highest?.level >= 4 && highest?.material !== "hidden";
+  const lockedPulse = !reduced && !earnedOnly && !hasAny && !isNegative && Number(nextLocked?.percent || 0) >= 80;
   const highestLabel = highest ? levelLabel(highest.level, group, highest) : "";
   const rare = !isNegative ? groupRarity(rarity, group) : null;
   const groupRetiredReason = group.retired ? (group.tiers.find((t) => t.retired_reason)?.retired_reason || group.retired_reason) : null;
@@ -382,9 +401,10 @@ function GroupCard({ group, earnedOnly = false, rarity = null, pins = null, shar
     <motion.div
       layout
       data-testid={`achievement-group-${group.code}`}
-      className={`border rounded-sm bg-[#0F0F10] transition-all ${hasAny ? "border-white/15" : "border-white/5"} ${isNegative ? "bg-[#120A0A]" : ""} ${hasAny && !isNegative && highest?.level >= 5 ? "tls-achievement-card-legendary" : ""}`}
+      className={`border rounded-sm bg-[#0F0F10] transition-all ${hasAny ? "border-white/15" : "border-white/5"} ${isNegative ? "bg-[#120A0A]" : ""} ${hasAny && !isNegative && isLegendaryTier(highest) ? "tls-achievement-card-legendary" : ""}`}
       style={hasAny ? { boxShadow: `inset 0 0 0 1px ${accent}22` } : undefined}
-      whileHover={{ y: -3 }}
+      data-pulse={prestige || lockedPulse ? "on" : "off"}
+      whileHover={reduced ? undefined : { y: -3 }}
       animate={prestige
         ? { boxShadow: [`inset 0 0 0 1px ${accent}22`, `inset 0 0 0 1px ${accent}55, 0 0 22px ${accent}18`, `inset 0 0 0 1px ${accent}22`] }
         : lockedPulse
@@ -411,14 +431,15 @@ function GroupCard({ group, earnedOnly = false, rarity = null, pins = null, shar
             {hasAny && (
               <span
                 className="tls-type-label px-1.5 py-0.5 rounded-sm border"
-                style={{ color: LEVEL_META[highest.level].color, borderColor: LEVEL_META[highest.level].color + "55" }}
+                style={{ color: tierColor(highest), borderColor: tierColor(highest) + "55" }}
+                data-testid={`achievement-level-${group.code}`}
               >
                 {isNegative ? "Geheim" : highestLabel}
               </span>
             )}
             {!earnedOnly && !hasAny && nextLocked && (
-              <span className="tls-type-label px-1.5 py-0.5 rounded-sm border border-white/10 text-white/50">
-                Locked
+              <span className="tls-type-label px-1.5 py-0.5 rounded-sm border border-white/10 text-white/50" data-testid={`achievement-locked-${group.code}`}>
+                Gesperrt
               </span>
             )}
             {group.member_only && !isNegative && (
@@ -482,9 +503,10 @@ function GroupCard({ group, earnedOnly = false, rarity = null, pins = null, shar
 }
 
 function TierRow({ tier, group, accent, isNegative = false, rarityPercent, pins = null, share = null }) {
-  const lvl = LEVEL_META[tier.level] || LEVEL_META[1];
+  const lvl = { color: tierColor(tier) };
+  const reduced = useReducedMotion();
   const label = levelLabel(tier.level, group, tier);
-  const rowGlow = tier.earned && tier.level >= 4 && !isNegative ? `tls-tierrow--${tier.level}` : "";
+  const rowGlow = tier.earned && tier.level >= 4 && !isNegative && tier.material !== "hidden" ? `tls-tierrow--${tier.level}` : "";
   const hasRarity = rarityPercent !== undefined && rarityPercent !== null;
   const pinned = Boolean(pins && (pins.codes || []).includes(tier.code));
   const pinFull = Boolean(pins && !pinned && (pins.codes || []).length >= (pins.max || 6));
@@ -495,10 +517,10 @@ function TierRow({ tier, group, accent, isNegative = false, rarityPercent, pins 
       data-testid={`achievement-tier-${tier.code}`}
       className={`flex items-center gap-3 p-2 rounded-sm border transition ${tier.earned ? "border-white/10 bg-white/[0.02]" : "border-white/5 opacity-95"} ${rowGlow}`}
       style={tier.earned ? { "--tier": lvl.color, boxShadow: rowGlow ? undefined : `inset 2px 0 0 ${lvl.color}` } : undefined}
-      animate={!tier.earned && !isNegative
+      animate={!tier.earned && !isNegative && !reduced
         ? { borderColor: ["rgba(255,255,255,0.05)", `${accent}2b`, "rgba(255,255,255,0.05)"] }
         : undefined}
-      transition={!tier.earned && !isNegative
+      transition={!tier.earned && !isNegative && !reduced
         ? { duration: 6, repeat: Infinity, ease: "easeInOut" }
         : undefined}
     >

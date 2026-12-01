@@ -10,7 +10,8 @@ im Text; ein mehrtägiges Event liefert mit `?day=2` nur diesen Tag.
 
 Versammlungen und eigene Helferschichten (#1272) gibt es nur für die Person selbst: `.../meetings/{id}.ics`
 für eine Sitzung, zu der sie eingeladen ist, `.../shifts/{veranstaltung}/{schicht}.ics` für eine Schicht,
-für die sie eingetragen ist - ohne Namen anderer, ohne Zugangslink.
+für die sie eingetragen ist - ohne Namen anderer, ohne Zugangslink. Ebenso `.../duty/{block}.ics` für einen eigenen
+veröffentlichten Dienst aus dem Dienstplan (#2635).
 
 „Nur meine“ und der persönliche Link (#1189): `GET /api/calendar/mine` sagt der angemeldeten Person, wofür sie dabei ist
 (Event, Turnier auch mit dem Team, Fast Lap gefahren). `GET|POST|DELETE /api/calendar/personal` verwaltet ihren privaten
@@ -154,6 +155,14 @@ async def shift_ics(event_id: int, shift_id: int, request: Request, me: dict = D
     pair = next(((event, shift) for event, shift in await club_calendar.own_shifts_for(db, me)
                  if int(event.get("id") or 0) == event_id and int(shift.get("id") or 0) == shift_id), None)
     return await _private_ics(request, db, club_calendar.shift_item(*pair) if pair else None)
+
+
+@router.get("/duty/{shift_id}.ics")
+async def duty_ics(shift_id: str, request: Request, me: dict = Depends(get_current_user)):
+    """Ein eigener Dienst aus dem Dienstplan (#2635) - veröffentlichter Stand, mit Erinnerung eine Stunde vorher und den eigenen
+    Pausen im Text. Fremde, entfernte oder unveröffentlichte Blöcke gibt es hier nicht (404 wie „gibt es nicht“)."""
+    items = await club_calendar.duty_items(get_db(), me, shift_id=shift_id)
+    return await _private_ics(request, get_db(), items[0] if items else None)
 
 
 # ---------------------------------------------------------------- „Nur meine“ und persönlicher Link (#1189)

@@ -143,12 +143,48 @@ Montags gibt es auf Wunsch den **Wochenrückblick** per Mail. Jeder Erfolg läss
   **Vereinsabend** oder **intern**. Einen Kartenscan am Event-Einlass gibt es nicht.
 - **Datenbewusst:** erst, wenn die Person unter Mein Bereich → Datenschutz selbst etwas einstellt oder ihre Daten herunterlädt –
   die Voreinstellung bei der Registrierung zählt nicht.
+- **Auf dem Laufenden:** erst, wenn die Person ihre Benachrichtigungen unter Mein Bereich → Benachrichtigungen selbst
+  speichert – die Voreinstellung zählt nicht. Wer den Erfolg schon hat, behält ihn.
 - **Twitch** (Streamer, Sendezeit, Clip-Macher): nur mit **per Anmeldung verknüpftem** Twitch-Kanal; ein getippter Name zeigt den
   Stream auf der Seite, zählt aber nicht. **Verifizierter Streamer** kommt von selbst, wenn Twitch so verknüpft ist und der Verein
   die Person als Streamer oder Creator führt (Häkchen im Vereinsprofil, [Verein](verein.md) 3.10); von Hand vergeben geht weiter.
 - **Team:** „Teamauftritt“ braucht Logo, Banner und Teambeschreibung und zählt für Teamleitung und Co-Leitung – ausgewertet gleich
   nach dem Speichern. „Kapitän“ zählt die Tage seit der Übernahme der Leitung (bei älteren Teams ohne diese Angabe ab der Gründung).
 - **Gruselnacht:** Der Kürbis zählt nur am **31.10. ab 18 Uhr** (Wiener Zeit) – das prüft der Server.
+- **App-Nutzer:** Jeder Tag, an dem jemand angemeldet die **LionsAPP** öffnet, zählt einmal – das erkennt der Server an der
+  Anmeldung der App, am Erneuern ihrer Sitzung und am Start. **Rückwirkend** zählen die Tage, an denen die App schon vorher
+  ihre Sitzung erneuert hat (die App-Sitzungen der letzten Wochen). Stufe I ab einem Tag, II ab **30 Tagen**, III dazu mit
+  **Push** in der App (ein abgemeldetes Gerät zählt nicht). Der Fortschritt zeigt die Tage („12/30“); bei Stufe III kommt der
+  letzte Schritt erst mit eingeschaltetem Push. Hat jemand alle Tage, aber keinen Push, steht unter **Als Nächstes**
+  „Push einschalten“ statt „29/30 · Noch 1“. Ein Tag zählt nur, wenn die Anfrage wirklich aus einer Sitzung der App kommt.
+- **Mitgliedskarte:** zählt, sobald ein Mitglied seine gültige Karte öffnet – in der App unter **Verein → Karte** oder auf der
+  Website unter **Meine Mitgliedschaft**. Einmal reicht. **Rückwirkend** zählt ein Kartenscan beim Einlass einer
+  Generalversammlung. Eine Wallet-Anbindung gibt es nicht.
+- **Kalender im Griff:** zählt, sobald ein Kalender den **persönlichen Abo-Link** („Mein Kalender“) zum ersten Mal abruft –
+  rückwirkend auch ein Link, der schon abgerufen wurde. Der allgemeine Vereinskalender ohne Anmeldung zählt nicht.
+- **Geheime Funde auf der Website** (Tastenfolge, 404-Seite, Logo, alle Bereiche der Hauptnavigation) meldet der Browser wie
+  die Saison-Fundstücke: ohne Anmeldung kommt der Fund nach dem Login nach (höchstens eine Woche zurück). Zu den Bereichen
+  für **Entdecker** gehört auch die **Liga** (/liga) – die Seite gibt es immer, auch wenn das Menü sie ohne sichtbare Season
+  ausblendet. Die besuchten Bereiche merkt sich der Browser, nicht das Konto: Wer Browser oder Gerät wechselt, fängt dort
+  neu an.
+- **Geheim bleibt geheim:** Einen geheimen Erfolg sieht nur, wer ihn selbst gefunden hat – auf der Erfolge-Seite, in fremden
+  Profilen, in der Spielerliste (Top-Erfolg), im Laufband und in der Seltenheit. Gezählt wird offen („x von y gefunden“, die
+  Zahl der Erfolge im Profil). Ein geheimer Erfolg ist nie **Erfolg der Woche** und hat keine **Teilen-Karte**. Die
+  Verwaltung (Club-Admin, Superadmin) sieht alle.
+- Ein automatischer Wächter prüft bei jeder Änderung, dass jeder Erfolg einen Zähler hat und jedes Signal einen Sender in
+  Website, App oder Server – ein Erfolg, den niemand schaffen kann, fällt so vor dem Ausrollen auf. Als Sender zählt nur ein
+  echter Aufruf mit dem Signalnamen (kein Kommentar, keine bloße Erwähnung); am Server muss die Stelle auch aufgerufen werden.
+
+**Erfolgsnamen nach der Person.** Viele Erfolge haben eine weibliche Form („Schneekönig“ / „Schneekönigin“, „Sammler“ /
+„Sammlerin“). Welche gilt, stellt jede Person unter **Mein Bereich → Profil → Grunddaten**, Feld **Erfolgsnamen**, ein:
+**Männliche Form** (Vorgabe – die heutigen Namen) oder **Weibliche Form**. Niemand wird ungefragt umbenannt: Wer im Profil
+„weiblich“ angegeben und noch nicht gewählt hat, sieht im Reiter **Erfolge** **einmal** die Frage „Möchtest du die
+weibliche Form deiner Erfolge (z. B. Schneekönigin)?“ – **Ja, gerne** stellt die weibliche Form ein, **Nein danke** speichert
+die heutige Form; danach kommt die Frage nicht wieder. Ändern geht jederzeit in den Grunddaten. Die Frage sieht nur die
+Person selbst. Ihre Form gilt überall, wo ihre Erfolge stehen: Profil, öffentliches Profil, Spielerliste, Laufband,
+Erfolg der Woche, Teilen-Seite, Zeremonie, Benachrichtigung und Discord. Der allgemeine Katalog ohne Person zeigt die
+heutige Form. Andere sehen nur den Namen, nie die Einstellung oder das Geschlecht. Der **Erfolg der Woche** behält die Form,
+mit der er am Montag berechnet wurde.
 
 **Kategorien abschließen und die Meta-Erfolge.** Eine Regel für alles, was andere Erfolge zählt:
 
@@ -223,10 +259,16 @@ erreichbar**). Er zählt nirgends mehr mit – nicht in „x von y“, Seltenhei
 Hundert Prozent – und wird nicht mehr automatisch vergeben. **Von Hand vergeben geht weiter.** In der Liste steht an der
 Gruppe bzw. Stufe **nicht mehr erreichbar**. Ein Neustart überschreibt eure Einstellung nicht.
 
-Ab Werk nicht mehr erreichbar: **Gründungsmitglied**, **LAN-Gründer**, **Beta-Tester** und **Grand-Prix-Fahrer** (das
-Format gibt es nicht mehr). **Pionier** ist erreichbar bis zur Registrierung des hundertsten Kontos.
+Ab Werk nicht mehr erreichbar: **Gründungsmitglied**, **LAN-Gründer**, **Beta-Tester**, **Grand-Prix-Fahrer** (das
+Format gibt es nicht mehr) und **Rundgang** (einen Rundgang gibt es weder auf der Website noch in der App). **Pionier** ist
+erreichbar bis zur Registrierung des hundertsten Kontos.
 
 **Katalog prüfen** läuft dieselben Regeln wie der automatische Test und listet **Fehler** und **Hinweise** mit Sprung zur Gruppe.
+Dazu gehört die weibliche Form eines Namens: Sie darf nie gleich dem Namen sein. Hat eine Gruppe eine, aber eine ihrer Stufen
+nicht, ist das ein **Hinweis** (kein Fehler, ein Import geht trotzdem): Die Stufe heißt dann auch in der weiblichen Form wie
+heute. Bearbeiten geht im Admin an jeder Gruppe und Stufe im Feld **Weibliche Form** – leer lassen heißt: keine weibliche
+Form. Gedacht ist das vor allem für eigene Erfolge: Bei mitgelieferten setzt ein Neustart – wie bei allen Texten ab Werk –
+die Vorgabe aus dem Code-Katalog wieder.
 **Export** speichert den Katalog als Datei; **Katalog einspielen** (nur Vorstand und Systemverwaltung) prüft eine solche Datei erst, schreibt
 bei Fehlern **nichts** und löscht nie etwas.
 
@@ -491,6 +533,18 @@ Bricht der Lauf ab (etwa durch ein Update), steht bei **Abschluss** „Unterbroc
 Abschluss stehen im Protokoll unter **Vergeben**. Am Server geht beides auch per Kommando:
 `python -m scripts.achievements_recount --probelauf` bzw. `--abschliessen` (im Backend-Container, ohne Schalter zeigt es den Stand).
 
+**Nachträge nach einer Reparatur.** Zählt ein Erfolg nach einer Reparatur rückwirkend (etwa App-Nutzer, Mitgliedskarte und
+Kalender im Griff nach ihrer Reparatur), startet ihr gleich nach dem Update den stillen Modus mit einer eigenen Kennung:
+`python -m scripts.achievements_recount --nachtrag KENNUNG` (im Backend-Container, Kennung frei wählbar, z. B.
+`erfolge-nachtrag-1`). Dann kommt alles, was jemandem rückwirkend zusteht, **still** – auch Folge-Erfolge wie Sammler,
+Kategorie-Meister oder Hundert Prozent: keine Einzel-Meldung, keine Push, kein Discord, nicht im Laufband, nicht als Erfolg
+der Woche. Zwischen Update und Kommando vergeben der 15-Minuten-Lauf, ein App-Start oder der Nachtlauf solche Erfolge noch
+laut – das Kommando also sofort ausführen. Dabei wird der **Erfolg der Woche** einmal neu berechnet, damit kein geheimer
+Erfolg bis Montag in Kachel und Discord stehen bleibt. Abgeschlossen wird wie oben (Tafel **Neuberechnung** oder
+`--abschliessen`); dann bekommt jede Person mit Nachträgen **eine** Glocke im Postfach „Du hast X Erfolge nachträglich
+bekommen“ – ohne Push und ohne Discord. Läuft gerade eine Neuberechnung, nimmt sie die Nachträge mit; dieselbe Kennung ein
+zweites Mal tut nichts. Was jemand nach dem Abschluss neu erreicht, wird wieder ganz normal gemeldet.
+
 **Nach einer Katalog-Änderung während des stillen Modus aufrufen:** `python -m scripts.achievements_recount --neu-pruefen`. Dann
 gelten alle Konten wieder als nicht nachgerechnet und werden still neu ausgewertet; bis dahin meldet auch ein eigenes Ereignis
 nichts laut – sonst kämen neue Stufen für alte Ansprüche einzeln. Das Update mit den reparierten Meta-Erfolgen (Kategorie-Meister,
@@ -520,7 +574,9 @@ Sammler, Hundert Prozent, nicht mehr Erreichbares) macht das von selbst, solange
 | Saison-Erfolge fehlen nach dem Abschluss | Die Saison war nicht „Abgeschlossen“, oder die Erfolge sind schon vergeben | Reiter **Saison** → **Abschluss vergeben** (holt Fehlendes nach) |
 | Jahresrückblick: „Der Start liegt zwischen Oktober und Dezember …“ | Datum außerhalb des erlaubten Zeitraums | Start in Okt–Dez, Ende in Jän–Mär, als Tag.Monat |
 | Jemand sieht keinen Jahresrückblick | Die Person war im Jahr nicht aktiv, oder der Zeitraum läuft nicht | Zeitraum prüfen; **Vorschau** zeigt den eigenen |
-| Das Abzeichen zeigt nur ein Fragezeichen | Die Gruppe ist **versteckt** oder Fun-Erfolg | Gewollt bis zur Freischaltung |
+| Die Erfolge-Seite zeigt bei „Geheim“ nur eine Karte mit Fragezeichen | Geheime Gruppen erscheinen erst nach dem Fund; die Karte zählt „x von y gefunden“ | Gewollt. Ein gefundener Geheimer zeigt sein Motiv in Violett, nie ein Fragezeichen; in der Zeremonie dreht sich das Fragezeichen einmal weg. Mit „Bewegung reduzieren“ im System dreht und pulsiert nichts |
+| Ein geheimer Erfolg fehlt im fremden Profil, im Laufband oder in der Spielerliste | Geheimes sieht nur, wer es selbst gefunden hat (3.1) | Gewollt; gezählt wird er trotzdem |
+| App-Nutzer, Mitgliedskarte oder Kalender im Griff stehen auf 0 | Früher zählte das nur ein Signal, das niemand schickte | Jetzt zählt der Server selbst, auch rückwirkend; die Person öffnet einmal App, Karte bzw. lässt den Kalender abrufen, oder Übersicht → **Alle jetzt auswerten** |
 | Level springt nach einer Korrektur | XP-Korrektur oder Prestige-Reset | Protokoll unter **Vergeben** ansehen |
 | Jemand hat neue Erfolge, aber keine Meldung bekommen | Der stille Modus der **Neuberechnung** ist an (3.10) | Gewollt; die Sammel-Nachricht kommt mit **Neuberechnung abschließen** |
 | Keine Tafel **Neuberechnung** in der Übersicht | Nur der Superadmin sieht sie | Superadmin fragen |

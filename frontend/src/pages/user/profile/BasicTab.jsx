@@ -1,7 +1,7 @@
 import { ImageUpload } from "@/components/tls/ImageUpload";
 import { GermanDateField } from "@/components/tls/GermanDateField";
 import { COUNTRY_OPTIONS, isCountryCode } from "@/lib/countries";
-import { GENDER_OPTIONS } from "./constants";
+import { ACHIEVEMENT_NAME_FORM_OPTIONS, GENDER_OPTIONS } from "./constants";
 import { Field, Input, Row, Section } from "./fields";
 import { PROFILE_LIMITS } from "./form";
 
@@ -39,6 +39,12 @@ export function BasicTab({ form, set, setNow = set, errors = {} }) {
           </select>
         </Field>
       </Row>
+      <Field label="Erfolgsnamen">
+        <select value={form.achievement_name_form || "male"} onChange={(e) => setNow("achievement_name_form", e.target.value)} data-testid="profile-achievement-name-form" className={selectClass}>
+          {ACHIEVEMENT_NAME_FORM_OPTIONS.map(([value, label]) => <option key={value} value={value}>{label}</option>)}
+        </select>
+        <p className="tls-type-small text-white/60 mt-1.5">So heißen deine Erfolge, etwa „Schneekönig“ oder „Schneekönigin“. Andere sehen nur den Namen, nicht diese Einstellung.</p>
+      </Field>
       <Row>
         <Field label="Land">
           <select value={country} onChange={(e) => setNow("country", e.target.value)} data-testid="profile-country" className={selectClass}>

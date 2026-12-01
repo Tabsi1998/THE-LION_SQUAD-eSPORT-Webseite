@@ -5,8 +5,9 @@ jemand sehen würde, und Warnungen, die nur schief wirken.
 Regeln (Fehler): Codes eindeutig, öffentliche Namen eindeutig je Kategorie, jede Stufe hat ihre Gruppe,
 Bedingungsschlüssel bekannt, Ziele je Gruppe und Schlüssel steigen, Material und Rang passen zusammen,
 Vereins-Stufen sind nur für Mitglieder, öffentliche Stufen nutzen keine geplante Automatik, Punkte über
-null, Name und Beschreibung da. Warnungen: fehlendes „Wie schaffe ich das“, fehlendes Motiv, Gruppen ohne
-Stufen, Leitern mit Lücken.
+null, Name und Beschreibung da, eine weibliche Form (``name_f``) nie leer oder gleich dem Namen. Warnungen: fehlendes
+„Wie schaffe ich das“, fehlendes Motiv, Gruppen ohne Stufen, Leitern mit Lücken und eine Stufe ohne weibliche Form in
+einer Gruppe mit einer (dann steht dort der heutige Name - ein Import wird dadurch nicht blockiert).
 """
 from __future__ import annotations
 
@@ -36,6 +37,17 @@ def _check_retired(doc: dict, label: str, errors: list, warnings: list, **where)
             errors.append(_finding("retired_date_unreadable", f"{label}: das Datum für „erreichbar bis“ ist nicht lesbar.", **where))
     if (doc.get("retired") or until) and not str(doc.get("retired_reason") or "").strip():
         warnings.append(_finding("retired_reason_missing", f"{label} ist nicht mehr erreichbar, nennt aber keinen Grund.", **where))
+
+
+def _check_female_name(doc: dict, label: str, errors: list, **where) -> None:
+    """Weibliche Form (``name_f``): wenn gesetzt, nicht leer und nicht gleich dem Namen - sonst wäre sie keine."""
+    if "name_f" not in doc or doc.get("name_f") is None:
+        return
+    value = str(doc.get("name_f") or "").strip()
+    if not value:
+        errors.append(_finding("name_f_empty", f"{label}: die weibliche Form ist leer.", **where))
+    elif value == str(doc.get("name") or "").strip():
+        errors.append(_finding("name_f_same", f"{label}: die weibliche Form ist gleich dem Namen.", **where))
 
 
 def validate_catalog(groups: list[dict], tiers: list[dict], condition_status: dict | None = None) -> dict:
@@ -82,6 +94,7 @@ def validate_catalog(groups: list[dict], tiers: list[dict], condition_status: di
             warnings.append(_finding("group_art_missing", f"Gruppe „{gname(g)}“ hat kein Motiv.", group=code))
         if cat == "hidden" and not g.get("hidden"):
             warnings.append(_finding("group_hidden_flag", f"Gruppe „{gname(g)}“ steht in „Geheim“, ist aber nicht als versteckt markiert.", group=code))
+        _check_female_name(g, f"Gruppe „{gname(g)}“", errors, group=code)
         _check_retired(g, f"Gruppe „{gname(g)}“", errors, warnings, group=code)
 
     per_group: dict[str, list[dict]] = defaultdict(list)
@@ -115,6 +128,9 @@ def validate_catalog(groups: list[dict], tiers: list[dict], condition_status: di
             errors.append(_finding("tier_club_member_only", f"Stufe „{tname(t)}“ liegt im Verein, ist aber nicht nur für Mitglieder.", tier=code, group=group.get("code")))
         if not negative and not str(t.get("how_to") or "").strip():
             warnings.append(_finding("tier_how_to_missing", f"Stufe „{tname(t)}“ sagt nicht, wie man sie schafft.", tier=code, group=group.get("code")))
+        _check_female_name(t, f"Stufe „{tname(t)}“", errors, tier=code, group=group.get("code"))
+        if group.get("name_f") and not str(t.get("name_f") or "").strip():
+            warnings.append(_finding("tier_name_f_missing", f"Stufe „{tname(t)}“: die Gruppe hat eine weibliche Form, die Stufe nicht – dort steht der heutige Name.", tier=code, group=group.get("code")))
         _check_retired(t, f"Stufe „{tname(t)}“", errors, warnings, tier=code, group=group.get("code"))
 
     for gcode, rows in per_group.items():

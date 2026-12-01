@@ -75,13 +75,17 @@ async def owner_for(db, token: str) -> dict | None:
     """Das Konto zu einem Token - oder None (unbekannt, falsch geformt, Konto gesperrt, abgeschaltet oder gelöscht)."""
     if not _TOKEN_SHAPE.match(str(token or "")):
         return None
-    row = await db.calendar_feed_tokens.find_one({"token_hash": token_hash(token)}, {"_id": 0, "user_id": 1})
+    row = await db.calendar_feed_tokens.find_one({"token_hash": token_hash(token)}, {"_id": 0, "user_id": 1, "last_used_at": 1})
     if not row or not row.get("user_id"):
         return None
     user = await account(db, row["user_id"])
     if not user:
         return None
     await db.calendar_feed_tokens.update_one({"user_id": user["id"]}, {"$set": {"last_used_at": now_utc()}})
+    if not row.get("last_used_at"):
+        # Erfolg „Kalender im Griff“: der erste Abruf durch einen Kalender heißt, das Abo läuft.
+        from services.achievement_triggers import note_calendar_subscribed
+        await note_calendar_subscribed(user["id"])
     return user
 
 

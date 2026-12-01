@@ -82,8 +82,10 @@ async def my_achievements(user: dict = Depends(get_current_user)):
     groups = await list_groups_for_user(user["id"], user)
     awards = await list_user_awards(user["id"], user)
     stored = await db.users.find_one({"id": user["id"]}, {"_id": 0, "pinned_achievements": 1, "privacy_achievements_public": 1}) or {}
-    from services import achievement_recount
+    from services import achievement_names, achievement_recount
     return {
+        # Einmal die Frage nach der weiblichen Form („Schneekönigin“) - nur hier, nur für die Person selbst.
+        "name_form_hint": await achievement_names.hint_for(db, user["id"]),
         "groups": groups, "awards": awards,
         # Neuberechnung (#2340): nach dem Abschluss feiert die Seite die nachgerechneten Stufen einmal gesammelt.
         "recount": await achievement_recount.ceremony_state(db),
@@ -202,13 +204,17 @@ async def achievements_overview(viewer: dict | None = Depends(get_optional_user)
     Seltenheit je Gruppe und Stufe, die Zahl der geheimen Gruppen, der Erfolg der Woche, das Laufband."""
     db = get_db()
     rarity_data = await visibility.rarity(db)
+    # Geheimes nur für alle, die es gefunden haben - gezählt wird es offen („x von y gefunden“).
+    secrets, secret_tiers = await visibility.secret_codes(db)
+    known = await visibility.known_secrets(db, viewer)
+    rarity_view = {"base": rarity_data["base"], "members_base": rarity_data["members_base"], "groups": rarity_data["groups"],
+                   "tiers": {code: row["percent"] for code, row in rarity_data["tiers"].items()}}
     overview = {
         "categories": await visibility.category_overview(db, rarity_data=rarity_data),
-        "rarity": {"base": rarity_data["base"], "members_base": rarity_data["members_base"], "groups": rarity_data["groups"],
-                   "tiers": {code: row["percent"] for code, row in rarity_data["tiers"].items()}},
+        "rarity": visibility.without_secret_rarity(rarity_view, secret_tiers, secrets, known),
         "hidden": await visibility.hidden_summary(db, viewer["id"] if viewer else None),
-        "week": await visibility.achievement_of_week(db),
-        "recent": await visibility.recent_unlocks(db, 20),
+        "week": visibility.without_secret_week(await visibility.achievement_of_week(db), secrets, known),
+        "recent": await visibility.recent_unlocks(db, 20, known=known),
     }
     # Angemeldet (#1229): der eigene Stand je Kategorie - die Seite braucht dafür nicht mehr den ganzen Katalog.
     if viewer:
@@ -343,6 +349,8 @@ async def _log(me: dict, kind: str, **kwargs) -> None:
 class GroupCreate(BaseModel):
     code: str = Field(min_length=2, max_length=80)
     name: str
+    # Weibliche Form des Namens („Schneekönigin“, services/achievement_names.py) - leer heißt: keine.
+    name_f: Optional[str] = Field(default=None, max_length=120)
     category: str = "special"
     icon: str = "trophy"
     accent_color: str = "#FF3B30"
@@ -362,6 +370,7 @@ class GroupCreate(BaseModel):
 
 class GroupPatch(BaseModel):
     name: Optional[str] = None
+    name_f: Optional[str] = Field(default=None, max_length=120)
     category: Optional[str] = None
     icon: Optional[str] = None
     accent_color: Optional[str] = None
@@ -409,6 +418,23 @@ def _retired_updates(current: dict, updates: dict) -> dict:
     return updates
 
 
+def _name_f(updates: dict) -> dict:
+    """Die weibliche Form ohne Leerzeichen am Rand; leer heißt: keine (``None``)."""
+    if "name_f" in updates:
+        updates["name_f"] = " ".join(str(updates.get("name_f") or "").split()) or None
+    return updates
+
+
+def _set_or_unset(updates: dict) -> dict:
+    """Ein Update: ``name_f`` ohne Wert wird entfernt statt als leer gespeichert."""
+    change: dict = {"$set": {k: v for k, v in updates.items() if not (k == "name_f" and v is None)}}
+    if "name_f" in updates and updates["name_f"] is None:
+        change["$unset"] = {"name_f": ""}
+    if not change["$set"]:
+        change.pop("$set")
+    return change
+
+
 def _check_category(category: str | None) -> None:
     if category is not None and category not in CATEGORIES:
         raise HTTPException(400, f"Unbekannte Kategorie „{category}“ – erlaubt: {', '.join(CATEGORIES)}.")
@@ -431,7 +457,9 @@ async def admin_create_group(body: GroupCreate, me: dict = Depends(require_area(
     _check_category(body.category)
     if await db.achievement_groups.find_one({"code": body.code}):
         raise HTTPException(409, "Code bereits vergeben.")
-    raw = body.model_dump()
+    raw = _name_f(body.model_dump())
+    if raw.get("name_f") is None:
+        raw.pop("name_f", None)
     raw.update(_retired_updates({}, {key: raw[key] for key in ("retired", "retired_reason", "available_until")}))
     doc = {**raw, "id": body.code, "is_admin_created": True,
            "created_at": now_utc().isoformat(), "created_by": me["id"]}
@@ -445,9 +473,9 @@ async def admin_create_group(body: GroupCreate, me: dict = Depends(require_area(
 @admin_router.patch("/groups/{code}")
 async def admin_patch_group(code: str, body: GroupPatch, me: dict = Depends(require_area("content"))):
     db = get_db()
-    nullable_fields = {"description", "accent_color", "retired_reason", "available_until"}
+    nullable_fields = {"description", "accent_color", "retired_reason", "available_until", "name_f"}
     raw = body.model_dump(exclude_unset=True)
-    updates = {k: v for k, v in raw.items() if v is not None or k in nullable_fields}
+    updates = _name_f({k: v for k, v in raw.items() if v is not None or k in nullable_fields})
     _check_category(updates.get("category"))
     if not updates:
         raise HTTPException(400, "Keine Änderungen.")
@@ -455,7 +483,7 @@ async def admin_patch_group(code: str, body: GroupPatch, me: dict = Depends(requ
     if not current:
         raise HTTPException(404, "Group nicht gefunden.")
     updates = _retired_updates(current, updates)
-    res = await db.achievement_groups.update_one({"code": code}, {"$set": updates})
+    res = await db.achievement_groups.update_one({"code": code}, _set_or_unset(updates))
     if res.matched_count == 0:
         raise HTTPException(404, "Group nicht gefunden.")
     saved = await db.achievement_groups.find_one({"code": code}, {"_id": 0})
@@ -486,6 +514,7 @@ class TierCreate(BaseModel):
     material: Optional[str] = None
     level: Optional[int] = Field(None, ge=1, le=5)
     name: str
+    name_f: Optional[str] = Field(default=None, max_length=120)
     description: str = ""
     how_to: Optional[str] = None
     art: Optional[str] = None
@@ -506,6 +535,7 @@ class TierPatch(BaseModel):
     how_to: Optional[str] = None
     art: Optional[str] = None
     name: Optional[str] = None
+    name_f: Optional[str] = Field(default=None, max_length=120)
     description: Optional[str] = None
     condition_key: Optional[str] = None
     progress_target: Optional[int] = None
@@ -541,7 +571,9 @@ async def admin_create_tier(body: TierCreate, me: dict = Depends(require_area("c
         raise HTTPException(409, "Tier-Code bereits vergeben.")
     _check_material(body.material)
     group = await db.achievement_groups.find_one({"code": body.group_code}, {"_id": 0})
-    raw = body.model_dump()
+    raw = _name_f(body.model_dump())
+    if raw.get("name_f") is None:
+        raw.pop("name_f", None)
     raw.update(_retired_updates({}, {key: raw[key] for key in ("retired", "retired_reason", "available_until")}))
     if raw.get("points") is None:
         raw.pop("points")
@@ -563,9 +595,9 @@ async def admin_create_tier(body: TierCreate, me: dict = Depends(require_area("c
 @admin_router.patch("/tiers/{code}")
 async def admin_patch_tier(code: str, body: TierPatch, me: dict = Depends(require_area("content"))):
     db = get_db()
-    nullable_fields = {"description", "condition_key", "progress_target", "icon", "retired_reason", "available_until"}
+    nullable_fields = {"description", "condition_key", "progress_target", "icon", "retired_reason", "available_until", "name_f"}
     raw = body.model_dump(exclude_unset=True)
-    updates = {k: v for k, v in raw.items() if v is not None or k in nullable_fields}
+    updates = _name_f({k: v for k, v in raw.items() if v is not None or k in nullable_fields})
     _check_material(updates.get("material"))
     if not updates:
         raise HTTPException(400, "Keine Änderungen.")
@@ -582,7 +614,7 @@ async def admin_patch_tier(code: str, body: TierPatch, me: dict = Depends(requir
         group = await db.achievement_groups.find_one({"code": current.get("group_code")}, {"_id": 0})
         annotated = annotate_tier(merged, group)
         updates.update({k: annotated[k] for k in ("material", "rank", "material_name", "material_color", "level")})
-    res = await db.achievements.update_one({"code": code}, {"$set": updates})
+    res = await db.achievements.update_one({"code": code}, _set_or_unset(updates))
     if res.matched_count == 0:
         raise HTTPException(404, "Tier nicht gefunden.")
     saved = await db.achievements.find_one({"code": code}, {"_id": 0})

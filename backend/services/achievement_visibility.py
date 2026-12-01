@@ -21,8 +21,10 @@ from zoneinfo import ZoneInfo
 
 from achievement_catalog import CATEGORIES, MATERIALS, category_v2
 from models import now_utc
+from services import achievement_names as names
 from services import achievement_reach as reach
 from services.date_text import as_utc
+from services.permissions import is_confirmed_admin_role
 
 logger = logging.getLogger("tls.achievements.visibility")
 VIENNA = ZoneInfo("Europe/Vienna")
@@ -61,8 +63,10 @@ def _parse_when(value) -> datetime | None:
 
 
 def _user_projection() -> dict:
+    # Die Namensform nur für den Erfolgsnamen der Person (services/achievement_names.py) - nach außen geht davon nichts,
+    # ``_public_user`` nimmt nur Name und Bild.
     return {"_id": 0, "id": 1, "username": 1, "display_name": 1, "avatar_url": 1, "privacy_public_profile": 1,
-            "privacy_achievements_public": 1}
+            "privacy_achievements_public": 1, "achievement_name_form": 1}
 
 
 def listed_accounts_query(user_ids) -> dict:
@@ -289,6 +293,55 @@ async def hidden_summary(db, user_id: str | None) -> dict:
     return {"total": len(codes), "earned": earned}
 
 
+# ------------------------------------------------------------------ Geheimes bleibt geheim
+# Codes, Namen und Hinweise ungefundener geheimer Erfolge stehen in keiner Antwort an Personen, die sie nicht gefunden
+# haben - angemeldet oder nicht (Fabian). Wer einen gefunden hat, sieht ihn überall; die Verwaltung (Club-Admin,
+# Superadmin mit bestätigter Zwei-Faktor-Anmeldung) alle. Gezählt wird weiter offen („x von y gefunden“).
+SECRET_STAFF_ROLES = ("club_admin", "superadmin")
+
+
+def is_secret_group(group: dict | None) -> bool:
+    return bool(group and group.get("hidden") and not group.get("is_negative"))
+
+
+async def secret_codes(db) -> tuple[set[str], dict[str, str]]:
+    """Die geheimen Gruppen (nicht negativ) und ihre Stufen (Stufe → Gruppe)."""
+    groups = {g["code"] async for g in db.achievement_groups.find({"hidden": True, "is_negative": {"$ne": True}}, {"_id": 0, "code": 1})}
+    if not groups:
+        return groups, {}
+    tiers = {t["code"]: t["group_code"] async for t in db.achievements.find({"group_code": {"$in": sorted(groups)}}, {"_id": 0, "code": 1, "group_code": 1})}
+    return groups, tiers
+
+
+async def known_secrets(db, viewer: dict | None) -> set[str] | None:
+    """Welche geheimen Gruppen diese Person sehen darf: die selbst gefundenen. ``None`` heißt alle (Verwaltung)."""
+    if is_confirmed_admin_role(viewer, SECRET_STAFF_ROLES):
+        return None
+    if not viewer or not viewer.get("id"):
+        return set()
+    return set(await db.user_achievements.distinct("group_code", {"user_id": viewer["id"]}))
+
+
+def hides_secret(group_code: str | None, secrets: set[str], known: set[str] | None) -> bool:
+    """Muss diese Gruppe vor der ansehenden Person verborgen bleiben?"""
+    return bool(group_code) and group_code in secrets and known is not None and group_code not in known
+
+
+def without_secret_rarity(rarity_view: dict, tier_groups: dict[str, str], secrets: set[str], known: set[str] | None) -> dict:
+    """Die Seltenheit ohne die Codes ungefundener Geheimer - je Gruppe und je Stufe."""
+    groups = {code: row for code, row in (rarity_view.get("groups") or {}).items() if not hides_secret(code, secrets, known)}
+    tiers = {code: row for code, row in (rarity_view.get("tiers") or {}).items() if not hides_secret(tier_groups.get(code), secrets, known)}
+    return {**rarity_view, "groups": groups, "tiers": tiers}
+
+
+def without_secret_week(week: dict, secrets: set[str], known: set[str] | None) -> dict:
+    """Der Erfolg der Woche ist nie geheim; eine ältere, schon abgelegte Wahl zeigt nur, wer ihn gefunden hat."""
+    award = (week or {}).get("award")
+    if award and hides_secret(award.get("group_code"), secrets, known):
+        return {**week, "award": None}
+    return week
+
+
 # ------------------------------------------------------------------ Als Nächstes
 
 def next_up(groups: list[dict], limit: int = 3) -> list[dict]:
@@ -319,6 +372,8 @@ def next_up(groups: list[dict], limit: int = 3) -> list[dict]:
                 "current": current, "target": target, "missing": max(target - current, 0),
                 "how_to": tier.get("how_to") or tier.get("description") or "",
                 "member_only": bool(tier.get("member_only")), "link": CATEGORY_LINKS.get(cat, "/achievements"),
+                # Wenn Zählen allein nicht mehr hilft (App-Nutzer III ohne Push): der Hinweis statt „Noch n“.
+                **({"hint": tier["hint"]} if tier.get("hint") else {}),
             })
             break
     candidates.sort(key=lambda c: (-c["percent"], c["missing"], -c["points"], c["name"] or ""))
@@ -421,8 +476,9 @@ async def _pick_week_award(db, start: datetime, end: datetime) -> dict | None:
             continue
         tier = tiers.get(award["tier_code"])
         group = groups.get(tier.get("group_code")) if tier else None
-        # Nicht mehr Erreichbares (#2339) hat keine Seltenheit und wäre sonst immer der seltenste Erfolg der Woche.
-        if not tier or not group or group.get("is_negative") or reach.tier_retired(tier, group):
+        # Nicht mehr Erreichbares (#2339) hat keine Seltenheit und wäre sonst immer der seltenste Erfolg der Woche. Geheimes
+        # auch nicht: die Kachel sehen alle, auch im Discord.
+        if not tier or not group or group.get("is_negative") or is_secret_group(group) or reach.tier_retired(tier, group):
             continue
         rare = rarity_data["tiers"].get(tier["code"], {"holders": 0, "percent": 0.0})
         candidates.append((rare["holders"], -int(tier.get("rank") or 0), -when.timestamp(), award, tier, group, rare))
@@ -433,9 +489,10 @@ async def _pick_week_award(db, start: datetime, end: datetime) -> dict | None:
         user = await db.users.find_one(ranked_users_query([award["user_id"]]), _user_projection())
         if not user or not achievements_public(user):
             continue
+        form = names.form_of(user)
         return {
-            "award_id": award.get("id"), "tier_code": tier["code"], "name": tier.get("name"), "description": tier.get("description"),
-            "group_code": group["code"], "group_name": group.get("name"), "category": category_v2(group.get("category")),
+            "award_id": award.get("id"), "tier_code": tier["code"], "name": names.name_for(tier, form), "description": tier.get("description"),
+            "group_code": group["code"], "group_name": names.name_for(group, form), "category": category_v2(group.get("category")),
             "icon": tier.get("icon") or group.get("icon"), "art": tier.get("art"), "rank": int(tier.get("rank") or 0), "material": tier.get("material"),
             "material_name": tier.get("material_name"), "material_color": tier.get("material_color"),
             "level": tier.get("level"), "points": int(tier.get("points") or 0), "earned_at": award.get("earned_at"),
@@ -459,9 +516,11 @@ async def achievement_of_week(db, *, now: datetime | None = None, force: bool = 
 
 # ------------------------------------------------------------------ Laufband
 
-async def recent_unlocks(db, limit: int = 20) -> list[dict]:
-    """Die neuesten Freischaltungen öffentlicher Profile - ohne Negatives, mit Person und Material."""
+async def recent_unlocks(db, limit: int = 20, *, known: set[str] | None = frozenset()) -> list[dict]:
+    """Die neuesten Freischaltungen öffentlicher Profile - ohne Negatives, mit Person und Material. Geheimes nur, wenn
+    die ansehende Person es selbst gefunden hat (``known``, aus ``known_secrets``; ohne Angabe nie)."""
     groups, tiers = await _catalog(db)
+    secrets = {code for code, group in groups.items() if is_secret_group(group)}
     capped = max(1, min(int(limit or 20), 60))
     out: list[dict] = []
     users: dict[str, dict | None] = {}
@@ -469,16 +528,17 @@ async def recent_unlocks(db, limit: int = 20) -> list[dict]:
     async for award in db.user_achievements.find({"recount": {"$ne": True}}, {"_id": 0}).sort("earned_at", -1).limit(capped * 6):
         tier = tiers.get(award["tier_code"])
         group = groups.get(tier.get("group_code")) if tier else None
-        if not tier or not group or group.get("is_negative"):
+        if not tier or not group or group.get("is_negative") or hides_secret(group["code"], secrets, known):
             continue
         if award["user_id"] not in users:
             users[award["user_id"]] = await db.users.find_one(ranked_users_query([award["user_id"]]), _user_projection())
         user = users[award["user_id"]]
         if not user or not achievements_public(user):
             continue
+        form = names.form_of(user)
         out.append({
-            "award_id": award.get("id"), "tier_code": tier["code"], "name": tier.get("name"), "group_code": group["code"],
-            "group_name": group.get("name"), "category": category_v2(group.get("category")), "icon": tier.get("icon") or group.get("icon"),
+            "award_id": award.get("id"), "tier_code": tier["code"], "name": names.name_for(tier, form), "group_code": group["code"],
+            "group_name": names.name_for(group, form), "category": category_v2(group.get("category")), "icon": tier.get("icon") or group.get("icon"),
             "art": tier.get("art"), "rank": int(tier.get("rank") or 0), "material": tier.get("material"), "material_name": tier.get("material_name"),
             "material_color": tier.get("material_color"), "level": tier.get("level"), "points": int(tier.get("points") or 0),
             "earned_at": award.get("earned_at"), "user": _public_user(user),
