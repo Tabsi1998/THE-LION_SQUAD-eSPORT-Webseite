@@ -7,7 +7,7 @@ from pymongo import ReturnDocument
 from fastapi import APIRouter, HTTPException, Depends, Request
 from database import get_db
 from services.chat_attachments import register_chat_access
-from services.profile_avatars import stand_in_id, visible_avatars
+from services.profile_avatars import hidden_person_name, listed_accounts, stand_in_id, visible_avatars
 from services import league_permissions
 from services.league_permissions import READ
 from services import checkin_rules
@@ -1455,20 +1455,48 @@ async def list_match_chat(match_id: str, user: dict | None = Depends(get_optiona
     viewer_id = (user or {}).get("id")
     messages = [word_filter.public_moderation(m) for m in messages if word_filter.visible_to(m, viewer_id)]
     users = await _public_user_map(list({m.get("user_id") for m in messages if m.get("user_id")}), user)
-    # Zuschauer (#2697, Regel aus services/profile_avatars.py): vom Autor nur Anzeigename und Bild nach der Regel, statt
+    # Zuschauer (#2697, Regel aus services/profile_avatars.py): vom Autor nur Name und Bild nach ``_spectator_authors``, statt
     # der Kennung des Kontos eine Ersatzkennung je Spiel - Web und App gruppieren damit weiter. Eigene Nachrichten tragen
     # die echte Kennung (so erkennt die App sie) und ``own``; Teilnehmende und Leitung sehen alles wie bisher.
     spectator = not await _involved_in_match(db, match, user)
+    shown = await _spectator_authors(db, match, users) if spectator else {}
     for message in messages:
         author_id = message.get("user_id")
         author = users.get(author_id)
         own = bool(viewer_id and author_id == viewer_id)
         message["own"] = own
         if spectator and not own:
-            author = {"display_name": author.get("display_name"), "avatar_url": author.get("avatar_url")} if author else None
+            author = shown.get(author_id) or ({"display_name": hidden_person_name(None), "avatar_url": None} if author_id else None)
             message["user_id"] = stand_in_id(f"match:{match.get('id') or match_id}", author_id) if author_id else None
         message["author"] = author
     return messages
+
+
+async def _spectator_authors(db, match: dict, users: dict[str, dict]) -> dict[str, dict]:
+    """Was Zuschauer vom Autor einer Nachricht sehen (#2697) - nie Benutzername-Feld oder Kennung, dieselbe Regel wie auf
+    der Teamseite: Bei gelistetem Profil Anzeigename (ohne ihn den Benutzernamen) und Bild. Wer als Einzelanmeldung in
+    diesem Spiel steht, mit dem Namen, den die Spielseite ohnehin zeigt, ohne Bild. Alle anderen - auch Mitglieder einer
+    Team-Anmeldung und die Leitung - unter ``hidden_person_name`` ohne Bild."""
+    from routes.tournament_common import _team_entry
+
+    listed = await listed_accounts(db, users)
+    solo: dict[str, str] = {}
+    for reg in await _registrations_for_match(match):
+        user_id = reg.get("user_id")
+        if user_id and not _team_entry(reg):
+            name = reg.get("display_name") or reg.get("ingame_name") or (users.get(user_id) or {}).get("display_name")
+            if name:
+                solo.setdefault(user_id, name)
+    shown = {}
+    for user_id, author in users.items():
+        if user_id in listed:
+            shown[user_id] = {"display_name": author.get("display_name") or author.get("username"),
+                              "avatar_url": author.get("avatar_url")}
+        elif user_id in solo:
+            shown[user_id] = {"display_name": solo[user_id], "avatar_url": None}
+        else:
+            shown[user_id] = {"display_name": hidden_person_name(author), "avatar_url": None}
+    return shown
 
 
 @router.post("/{match_id}/chat")

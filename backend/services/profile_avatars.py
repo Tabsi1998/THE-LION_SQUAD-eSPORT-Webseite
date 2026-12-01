@@ -31,6 +31,15 @@ from services.achievement_visibility import listed_accounts_query
 
 # Präfix der Ersatzkennungen - so verwechselt sie niemand mit der Kennung eines Kontos.
 STAND_IN_PREFIX = "anon-"
+# Wie Fremde eine Person ohne gelistetes Profil sehen (#2697) - Teamseite und Matchchat lesen ``hidden_person_name``.
+HIDDEN_PERSON_NAME = "Spieler"
+
+
+def hidden_person_name(user: dict | None) -> str:
+    """Der Name, unter dem Fremde eine Person ohne gelistetes Profil sehen - auf der Teamseite und im Matchchat, immer ohne
+    Bild, Benutzername, Kennung und Link. Die eine Stelle für die Darstellung: Soll statt „Spieler“ der Anzeigename stehen,
+    wird daraus ``return (user or {}).get("display_name") or HIDDEN_PERSON_NAME``."""
+    return HIDDEN_PERSON_NAME
 
 
 def _ids(user_ids: Iterable[str | None] | None) -> set[str]:

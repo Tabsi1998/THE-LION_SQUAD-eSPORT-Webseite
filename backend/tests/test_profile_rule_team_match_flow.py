@@ -78,6 +78,8 @@ async def outside_viewers(flow) -> dict:
 
 @pytest.mark.asyncio
 async def test_teamseite_fremde_sehen_verborgene_nur_mit_rolle(flow):
+    from services.profile_avatars import HIDDEN_PERSON_NAME
+
     world = await team_world(flow)
     people, team = world["people"], world["team"]
     for label, viewer in (await outside_viewers(flow)).items():
@@ -96,7 +98,7 @@ async def test_teamseite_fremde_sehen_verborgene_nur_mit_rolle(flow):
         assert len(hidden) == 3, label
         for row in hidden:
             assert row["id"].startswith("anon-"), label
-            assert (row["username"], row["display_name"], row["avatar_url"]) == (None, None, None), label
+            assert (row["username"], row["display_name"], row["avatar_url"]) == (None, HIDDEN_PERSON_NAME, None), label
         # Die Rollen stimmen weiter: die Teamleitung ist das verborgene Gesicht mit der Ersatzkennung aus ``leader_id``.
         assert members[body["leader_id"]]["private"] is True, label
         assert body["leader"]["id"] == body["leader_id"] and body["leader"]["private"] is True, label

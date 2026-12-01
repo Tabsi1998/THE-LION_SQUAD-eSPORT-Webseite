@@ -472,9 +472,10 @@ def _with_guest(out: dict, team: dict, insider: bool) -> dict:
 
 def _outside_people(team: dict, listed: set[str]) -> dict:
     """Mitglieder für Fremde (#2697, Regel aus ``services/profile_avatars.py``): ein gelistetes Profil wie bisher, alle
-    anderen nur mit Rolle - ohne Bild, Namen, Benutzername und Kennung. Statt der Kennung steht überall dieselbe
-    Ersatzkennung je Team, damit Web und App Rollen (``leader_id``, ``co_leader_ids``) und Reihenfolge weiter zuordnen."""
-    from services.profile_avatars import stand_in_id
+    anderen nur mit Rolle unter ``hidden_person_name`` - ohne Bild, Benutzername und Kennung. Statt der Kennung steht überall
+    dieselbe Ersatzkennung je Team, damit Web und App Rollen (``leader_id``, ``co_leader_ids``) und Reihenfolge weiter
+    zuordnen."""
+    from services.profile_avatars import hidden_person_name, stand_in_id
 
     scope = f"team:{team.get('id')}"
 
@@ -484,7 +485,8 @@ def _outside_people(team: dict, listed: set[str]) -> dict:
     def person(user: dict | None) -> dict | None:
         if not user or user.get("id") in listed:
             return _public_user(user)
-        return {"id": shown_id(user.get("id")), "username": None, "display_name": None, "avatar_url": None, "private": True}
+        return {"id": shown_id(user.get("id")), "username": None, "display_name": hidden_person_name(user), "avatar_url": None,
+                "private": True}
 
     return {
         "members": [person(m) for m in team.get("members", [])],

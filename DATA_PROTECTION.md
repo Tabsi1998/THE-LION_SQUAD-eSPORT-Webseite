@@ -23,10 +23,12 @@
   eigene Profilbild sieht jede Person immer, fremde nur bei einem Profil, das auf öffentlichen Listen stehen darf (öffentlich,
   nicht gesperrt, nicht abgeschaltet, nicht gelöscht) – bei Events, Turnieren (Anmeldungen, Baum, Turnier-Chat) und auf der
   Spielseite, auch für die Leitung. Die öffentliche Teamseite zeigt Außenstehenden Mitglieder ohne solches Profil nur mit
-  ihrer Rolle: ohne Bild, Namen, Benutzername und Kontokennung, statt der Kennung mit einer Ersatzkennung je Team. Im
-  Matchchat bekommen Zuschauer (wer weder spielt noch das Spiel leitet) vom Autor nur Anzeigename und Bild nach dieser Regel
-  und statt der Kontokennung eine Ersatzkennung je Spiel: HMAC mit einem aus `JWT_SECRET` abgeleiteten Schlüssel, ohne ihn
-  keinem Konto zuzuordnen und zwischen Spielen verschieden. Eigene Nachrichten tragen die echte Kennung.
+  ihrer Rolle als „Spieler“: ohne Bild, Namen, Benutzername und Kontokennung, statt der Kennung mit einer Ersatzkennung je
+  Team. Im Matchchat bekommen Zuschauer (wer weder spielt noch das Spiel leitet) nach derselben Regel den Namen des Autors
+  nur bei gelistetem Profil (dann mit Bild) oder wenn er als Einzelanmeldung ohnehin in der Teilnehmerliste steht (dann den
+  Namen der Anmeldung, ohne Bild); alle anderen stehen dort als „Spieler“ ohne Bild. Statt der Kontokennung bekommen
+  Zuschauer eine Ersatzkennung je Spiel: HMAC mit einem aus `JWT_SECRET` abgeleiteten Schlüssel, ohne ihn keinem Konto
+  zuzuordnen und zwischen Spielen verschieden. Eigene Nachrichten tragen die echte Kennung.
 - Vor-Ort-Zugang zu Turnieren (#1592): Der QR-Code auf TV und Aushang trägt einen Code hinter dem `#` – er erreicht
   keinen Server-Log, keinen Referrer und keine Statistik; die Seite entfernt ihn sofort aus der Adresse. Gespeichert wird
   nur ein Prüfwert in `tournament_onsite_access` (mit der Kennung der Leitung, die ihn zuletzt erneuert hat). Eingelöst
