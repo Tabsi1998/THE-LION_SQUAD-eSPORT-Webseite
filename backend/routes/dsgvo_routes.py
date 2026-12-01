@@ -8,8 +8,8 @@ from fastapi.responses import StreamingResponse
 
 from database import get_db
 from auth import require_super, get_current_user
-from services import (account_erasure, duty_requests, duty_roster, event_companions, event_tally, league_applications, league_schedule,
-                      match_flow)
+from services import (account_erasure, duty_requests, duty_roster, duty_shift_wishes, event_companions, event_tally, league_applications,
+                      league_schedule, match_flow)
 from services.competition_privacy import league_appearance_snapshot, registration_match_snapshot
 from models import now_utc, new_id
 
@@ -237,6 +237,8 @@ async def _user_data_sections(db, user_id: str) -> list[tuple[str, tuple]]:
         ("duty_contacts", _value(lambda: duty_roster.export_contacts(db, user_id))),
         # Änderungswünsche (#2635, Stufe 2): eigene mit Begründung und Antwort; als Tausch-Ziel ohne Begründung der anderen Person.
         ("duty_requests", _value(lambda: duty_requests.export_rows(db, user_id))),
+        # Schicht-Wünsche (#2718): je Tag die eigene Wahl und Notiz.
+        ("duty_shift_wishes", _value(lambda: duty_shift_wishes.export_rows(db, user_id))),
         ("f1_lap_times", _rows(db.f1_lap_times, me)),
         ("teams", _rows(db.teams, {"$or": [{"member_ids": user_id}, {"leader_id": user_id}]}, lambda row: _clean(row, "join_code"))),
         # Aufgelöste Teams (#2128, TM8), solange sie wiederherstellbar sind: das Team und die eigene Rolle darin - keine

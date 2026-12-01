@@ -243,6 +243,9 @@ PERSONAL: dict[str, Entry] = {
     "duty_requests": Entry(OVERWRITTEN, ("duty_requests",), "eigene Wünsche samt Grund gelöscht; als Tausch-Ziel fällt die Kennung "
                            "heraus (ein offener Tausch ist erledigt), als entscheidende Leitung ebenso. Grund und Antwort fallen 30 Tage "
                            "nach dem Ende des Blocks weg, die Antwort auch aus der Glocke (Job ops_retention)"),
+    # Schicht-Wünsche (#2718): je Tag die Wahl (Schicht, ganzer Tag, kann nicht) und eine Notiz; dazu, wer eingeladen hat.
+    "duty_shift_wishes": Entry(DELETED, ("duty_shift_wishes",), "eigene Wünsche samt Notiz gelöscht; als einladende Leitung fällt die "
+                               "Kennung heraus. Wunsch und Notiz fallen 30 Tage nach dem Tag ganz weg (Job ops_retention)"),
     "f1_lap_times": Entry(OVERWRITTEN, ("f1_lap_times",)),
     # Fast Lap vor Ort (#1585): Gäste ohne Konto und die Liste „Am Start / Als Nächstes“.
     "f1_guests": Entry(EXPIRES, note="Anzeigename eines Gastes ohne Konto - kein Konto, also weder Auskunft noch Löschung "
@@ -285,6 +288,8 @@ CLUB_CONTENT = frozenset({
     # Vorlagen für Bereiche im Dienstplan (#2635, Stufe 2): Name, Beschreibung, Aufgaben, Farbe, Besetzung - nie Ansprechperson oder
     # Telefon; nur die Kennung, wer angelegt bzw. geändert hat.
     "duty_area_templates",
+    # Schicht-Sätze als Vorlage (#2718): Name und Schichten (Name, Beginn, Ende) - nur die Kennung, wer angelegt bzw. geändert hat.
+    "duty_shift_templates",
     # Sponsoring-Bericht (#2723): je Sponsor ein Entwurf (Zeitraum, Auswahl, Beträge, persönlicher Text) und eigene Ergänzungen
     # (Tag, Event, Text) - Firmendaten wie beim Sponsor selbst; an der Person hängt nur die Kennung, wer angelegt bzw. geändert hat.
     "sponsor_reports", "sponsor_report_items",

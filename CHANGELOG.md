@@ -1,5 +1,16 @@
 # Changelog
 
+## 1.114.0 (01.12.2026)
+
+### Neu
+
+* **events:** „Halber Tag frei“ im Dienstplan und in „Mein Dienst“ (#2718)
+* **events:** Dienstplan drucken mit Schicht-Spalten (#2718)
+* **events:** Schicht-Raster – Bereich × Schicht, mehrere Personen in einem Schritt einteilen (#2718)
+* **events:** Schicht-Wünsche – Helfer sagen je Tag Früh, Spät, ganzer Tag oder kann nicht (#2718)
+* **events:** Schicht-Zeiten ändern zieht Dienste, Pausen und Besetzung mit (#2718)
+* **events:** Schichten im Dienstplan – Früh, Spät, Nacht je Event, je Bereich anpassbar, als Vorlage wiederverwendbar (#2718)
+
 ## 1.113.0 (01.12.2026)
 
 ### Neu

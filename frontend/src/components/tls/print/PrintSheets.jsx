@@ -1,6 +1,6 @@
 import { Check } from "lucide-react";
 import { BrandedQRCode } from "@/components/tls/BrandedQRCode";
-import { CHECKIN, DAYPLAN, DUTYPLAN, SCHEDULE, SHEET, STANDINGS, TREE, cardHeight, scheduleRowHeight, sheetBody, titleTier, treeColumnCapacity, treeColumns } from "@/lib/printView";
+import { CHECKIN, DAYPLAN, DUTYPLAN, DUTY_SHIFT_AREA_COL, SCHEDULE, SHEET, STANDINGS, TREE, cardHeight, scheduleRowHeight, sheetBody, titleTier, treeColumnCapacity, treeColumns } from "@/lib/printView";
 import "@/styles/printView.css";
 
 // Druckansicht (#1283): die Blätter. Jede Höhe kommt aus lib/printView (Millimeter) - Karten und Zeilen sind genau so
@@ -254,6 +254,31 @@ export function CheckinBody({ page, extraLabel = "Begleitung" }) {
  * Zeilen und Köpfe sind so hoch, wie lib/printView sie aus der Länge gerechnet hat. */
 export function DutyPlanBody({ page }) {
   const wrap = { whiteSpace: "pre-line", overflowWrap: "anywhere", verticalAlign: "top", paddingTop: "1.5mm" };
+  // Schicht-Spalten (#2718): Bereich × Schicht, in jeder Zelle die Namen - jede Zeile so hoch, wie lib/printView sie gerechnet hat.
+  if (page.shiftHeads) {
+    return (
+      <table className="tls-print-table">
+        <colgroup>
+          <col style={{ width: mm(DUTY_SHIFT_AREA_COL) }} />
+          {page.shiftHeads.map((head) => <col key={head} />)}
+        </colgroup>
+        <thead>
+          <tr style={{ height: mm(page.headHeight) }}>
+            <th>Bereich</th>
+            {page.shiftHeads.map((head) => <th key={head} style={{ whiteSpace: "pre-line" }}>{head}</th>)}
+          </tr>
+        </thead>
+        <tbody>
+          {page.rows.map((row) => (
+            <tr key={row.id} style={{ height: mm(row.height) }} data-testid="print-duty-shift-row">
+              <td className="font-bold" style={wrap}>{row.area}</td>
+              {row.cells.map((value, index) => <td key={page.shiftHeads[index] || index} style={wrap}>{value}</td>)}
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    );
+  }
   return (
     <table className="tls-print-table">
       <colgroup>

@@ -41,8 +41,8 @@ def test_authenticated_bootstrap_returns_the_user_without_refresh(monkeypatch):
 
     monkeypatch.setattr(reference_series_access, "has_captain_series", no_captain)
     monkeypatch.setattr("services.league_permissions.has_league_duty", no_captain)
-    # Im Dienstplan eingeteilt (#2635) - ebenfalls aus der Datenbank, hier: nein.
-    monkeypatch.setattr("services.duty_roster.has_published_duty", no_captain)
+    # Im Dienstplan eingeteilt (#2635) oder zu Schicht-Wünschen gefragt (#2718) - ebenfalls aus der Datenbank, hier: nein.
+    monkeypatch.setattr("services.duty_shift_wishes.has_duty_or_invite", no_captain)
     monkeypatch.setattr("routes.auth_routes.get_db", lambda: None)
     # Tagesbonus (#617) - ebenfalls ohne Datenbank. Sonst wartete der Aufruf 30 s auf einen MongoDB-Server, den es
     # im Test nicht gibt, und der Fehler verschwand im Log (#2054).

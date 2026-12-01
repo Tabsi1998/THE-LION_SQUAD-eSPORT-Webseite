@@ -15,8 +15,17 @@ Stufe 2:
   übernimmt Pausen-Vorschläge; ``GET …/duty/print`` liefert den Druck (Telefon nur mit ``phone=true``).
 - ``/api/admin/duty-templates`` - Vorlagen für Bereiche (lesen, speichern, löschen).
 
+Schichten (#2718):
+
+- ``PUT /api/admin/events/{event}/duty/shift-defs`` - die Schichten des Events (ganze Liste); geänderte Zeiten ziehen die Blöcke mit.
+- ``POST /api/admin/events/{event}/duty/shifts/bulk`` - mehrere Blöcke auf einmal (Schicht-Raster, Mehrfachauswahl), alles oder nichts.
+- ``POST …/duty/shift-wishes`` (abfragen), ``…/shift-wishes/close`` (beenden), ``GET …/duty/wish-sources`` (frühere Pläne zum Einladen).
+- ``/api/admin/duty-shift-sets`` - Schicht-Sätze als Vorlage (lesen, speichern, löschen).
+- ``GET``/``PUT /api/events/{event}/dienst/schicht-wuensche`` - die eingeladene Person sieht und gibt ihre Wünsche ab (sonst 404).
+
 Logik in ``services/duty_roster.py`` (Zeiten ``duty_time.py``, Prüfungen ``duty_checks.py``), Wünsche ``duty_requests.py``,
-Pausen-Vorschlag ``duty_breaks.py``, Vorlagen ``duty_templates.py``.
+Pausen-Vorschlag ``duty_breaks.py``, Vorlagen ``duty_templates.py``, Schichten ``duty_shift_defs.py`` und ``duty_shift_sets.py``,
+Schicht-Wünsche ``duty_shift_wishes.py``.
 """
 from __future__ import annotations
 
@@ -27,7 +36,7 @@ from pydantic import BaseModel, Field
 
 from auth import get_current_user, get_optional_user, require_area
 from database import get_db
-from services import duty_requests, duty_roster, duty_templates
+from services import duty_requests, duty_roster, duty_shift_defs, duty_shift_sets, duty_shift_wishes, duty_templates
 from services.rate_limit import enforce_rate_limit
 from services.slug_utils import find_by_slug_or_history
 
@@ -35,6 +44,7 @@ router = APIRouter(prefix="/api/events", tags=["events"])
 admin_router = APIRouter(prefix="/api/admin/events", tags=["events"])
 overview_router = APIRouter(prefix="/api/admin/duty-rosters", tags=["events"])
 template_router = APIRouter(prefix="/api/admin/duty-templates", tags=["events"])
+shift_set_router = APIRouter(prefix="/api/admin/duty-shift-sets", tags=["events"])
 
 
 def require_roster_lead():
@@ -51,6 +61,14 @@ class StaffingIn(BaseModel):
     want: int = Field(default=0, ge=0, le=99)
 
 
+class OverrideIn(BaseModel):
+    """Eigene Zeiten einer Schicht in einem Bereich - oder ``off``: gilt hier nicht (#2718)."""
+    shift_id: str = Field(min_length=1, max_length=64)
+    off: bool = False
+    start: Optional[str] = Field(default=None, max_length=5)
+    end: Optional[str] = Field(default=None, max_length=5)
+
+
 class AreaIn(BaseModel):
     version: int = Field(ge=0)
     name: str = Field(max_length=duty_roster.NAME_MAX)
@@ -62,6 +80,8 @@ class AreaIn(BaseModel):
     contact_phone: Optional[str] = Field(default=None, max_length=duty_roster.PHONE_MAX)
     color: Optional[str] = Field(default=None, max_length=7)
     staffing: List[StaffingIn] = Field(default_factory=list, max_length=duty_roster.STAFFING_MAX + 4)
+    # Eigene Schicht-Zeiten bzw. „gilt hier nicht“ (#2718).
+    shift_overrides: Optional[List[OverrideIn]] = Field(default=None, max_length=duty_shift_defs.OVERRIDES_MAX + 4)
 
 
 class AreaUpdate(BaseModel):
@@ -75,6 +95,7 @@ class AreaUpdate(BaseModel):
     contact_phone: Optional[str] = Field(default=None, max_length=duty_roster.PHONE_MAX)
     color: Optional[str] = Field(default=None, max_length=7)
     staffing: Optional[List[StaffingIn]] = Field(default=None, max_length=duty_roster.STAFFING_MAX + 4)
+    shift_overrides: Optional[List[OverrideIn]] = Field(default=None, max_length=duty_shift_defs.OVERRIDES_MAX + 4)
 
 
 class MoveIn(BaseModel):
@@ -83,13 +104,15 @@ class MoveIn(BaseModel):
 
 
 class ShiftIn(BaseModel):
+    """Ein Block - mit ``shift_id`` (#2718) kommen Beginn und Ende aus der Schicht; ``start``/``end`` sind dann überflüssig."""
     version: int = Field(ge=0)
     user_id: str = Field(min_length=1, max_length=64)
     area_id: str = Field(min_length=1, max_length=64)
     kind: Literal["duty", "break"] = "duty"
     event_day: str = Field(max_length=10)
-    start: str = Field(max_length=5)
-    end: str = Field(max_length=5)
+    start: Optional[str] = Field(default=None, max_length=5)
+    end: Optional[str] = Field(default=None, max_length=5)
+    shift_id: Optional[str] = Field(default=None, max_length=64)
 
 
 class ShiftUpdate(BaseModel):
@@ -100,6 +123,62 @@ class ShiftUpdate(BaseModel):
     event_day: Optional[str] = Field(default=None, max_length=10)
     start: Optional[str] = Field(default=None, max_length=5)
     end: Optional[str] = Field(default=None, max_length=5)
+    # Schicht (#2718): genannt mit Kennung - Zeiten aus der Schicht; genannt als ``null`` - freie Uhrzeit.
+    shift_id: Optional[str] = Field(default=None, max_length=64)
+
+
+class BulkRow(BaseModel):
+    user_id: str = Field(min_length=1, max_length=64)
+    area_id: str = Field(min_length=1, max_length=64)
+    event_day: str = Field(max_length=10)
+    shift_id: Optional[str] = Field(default=None, max_length=64)
+    start: Optional[str] = Field(default=None, max_length=5)
+    end: Optional[str] = Field(default=None, max_length=5)
+
+
+class BulkIn(BaseModel):
+    """Mehrere Blöcke auf einmal (#2718) - geprüft wie einzeln, angelegt alles oder nichts."""
+    version: int = Field(ge=0)
+    blocks: List[BulkRow] = Field(min_length=1, max_length=duty_roster.BULK_MAX)
+
+
+class ShiftDefIn(BaseModel):
+    id: Optional[str] = Field(default=None, max_length=64)
+    name: str = Field(max_length=duty_shift_defs.NAME_MAX + 20)
+    start: str = Field(max_length=5)
+    end: str = Field(max_length=5)
+    # ``None``: an allen Tagen des Plans (auch Aufbau und Abbau).
+    days: Optional[List[str]] = Field(default=None, max_length=40)
+
+
+class ShiftDefsIn(BaseModel):
+    version: int = Field(ge=0)
+    shifts: List[ShiftDefIn] = Field(default_factory=list, max_length=duty_shift_defs.DEFS_MAX + 4)
+
+
+class ShiftSetIn(BaseModel):
+    name: str = Field(max_length=duty_shift_defs.NAME_MAX * 2 + 10)
+    shifts: List[ShiftDefIn] = Field(min_length=1, max_length=duty_shift_defs.DEFS_MAX + 4)
+
+
+class WishAskIn(BaseModel):
+    """„Schicht-Wünsche abfragen“: Tage, Frist (Datum) und wer eingeladen ist."""
+    days: List[str] = Field(min_length=1, max_length=40)
+    deadline: str = Field(max_length=10)
+    include_assigned: bool = False
+    user_ids: List[str] = Field(default_factory=list, max_length=duty_shift_wishes.INVITE_MAX)
+    from_event_id: Optional[str] = Field(default=None, max_length=64)
+    mail: bool = False
+
+
+class WishAnswerRow(BaseModel):
+    event_day: str = Field(max_length=10)
+    choice: Optional[str] = Field(default=None, max_length=64)
+    note: Optional[str] = Field(default=None, max_length=duty_shift_wishes.NOTE_MAX + 50)
+
+
+class WishAnswerIn(BaseModel):
+    answers: List[WishAnswerRow] = Field(min_length=1, max_length=40)
 
 
 class RulesIn(BaseModel):
@@ -213,9 +292,15 @@ async def roster_area_create(event_id: str, body: AreaIn, me: dict = Depends(req
 
 @admin_router.patch("/{event_id}/duty/areas/{area_id}")
 async def roster_area_update(event_id: str, area_id: str, body: AreaUpdate, me: dict = Depends(require_roster_lead())):
+    """Ändert der Bereich eigene Schicht-Zeiten (#2718), ziehen die Blöcke dort mit - ``retimed`` sagt, wie viele."""
+    db = get_db()
     event = await _event(event_id)
     raw = body.model_dump(exclude={"version"}, exclude_unset=True)
-    return await _after(event, lambda db: duty_roster.update_area(db, event, area_id, raw, body.version, me))
+    try:
+        retimed = await duty_roster.update_area(db, event, area_id, raw, body.version, me)
+    except duty_roster.DutyError as exc:
+        _raise(exc)
+    return {**await duty_requests.admin_view(db, event), "retimed": retimed}
 
 
 @admin_router.post("/{event_id}/duty/areas/{area_id}/move")
@@ -307,6 +392,83 @@ async def roster_print(event_id: str, phone: bool = False, me: dict = Depends(re
     return await duty_roster.print_view(get_db(), await _event(event_id), phone=phone)
 
 
+# ---------------------------------------------------------------- Schichten (#2718)
+
+@admin_router.put("/{event_id}/duty/shift-defs")
+async def roster_shift_defs(event_id: str, body: ShiftDefsIn, me: dict = Depends(require_roster_lead())):
+    """Die Schichten des Events speichern - geänderte Zeiten ziehen die Blöcke mit (``retimed``: wie viele, welche Pausen wegfielen)."""
+    db = get_db()
+    event = await _event(event_id)
+    try:
+        retimed = await duty_roster.save_shift_defs(db, event, [row.model_dump() for row in body.shifts], body.version, me)
+    except duty_roster.DutyError as exc:
+        _raise(exc)
+    return {**await duty_requests.admin_view(db, event), "retimed": retimed}
+
+
+@admin_router.post("/{event_id}/duty/shifts/bulk")
+async def roster_shifts_bulk(event_id: str, body: BulkIn, me: dict = Depends(require_roster_lead())):
+    """Mehrere Blöcke auf einmal - Überschneidung bei einer Person heißt 409, dann ist niemand eingeteilt."""
+    db = get_db()
+    event = await _event(event_id)
+    try:
+        created = await duty_roster.save_shifts(db, event, [row.model_dump() for row in body.blocks], body.version, me)
+    except duty_roster.DutyError as exc:
+        _raise(exc)
+    return {**await duty_requests.admin_view(db, event), "created": created}
+
+
+@admin_router.post("/{event_id}/duty/shift-wishes")
+async def roster_wishes_ask(event_id: str, body: WishAskIn, request: Request, me: dict = Depends(require_roster_lead())):
+    """„Schicht-Wünsche abfragen“ - Einladungen anlegen und benachrichtigen (``asked``: wie viele, wie viele neu)."""
+    await enforce_rate_limit(request, "duty-wishes:ask", 20, 3600, subject=me["id"])
+    db = get_db()
+    event = await _event(event_id)
+    try:
+        asked = await duty_shift_wishes.ask(db, event, me, body.model_dump())
+    except duty_roster.DutyError as exc:
+        _raise(exc)
+    return {**await duty_requests.admin_view(db, event), "asked": asked}
+
+
+@admin_router.post("/{event_id}/duty/shift-wishes/close")
+async def roster_wishes_close(event_id: str, me: dict = Depends(require_roster_lead())):
+    event = await _event(event_id)
+    return await _after(event, lambda db: duty_shift_wishes.close(db, event, me))
+
+
+@admin_router.get("/{event_id}/duty/wish-sources")
+async def roster_wish_sources(event_id: str, me: dict = Depends(require_roster_lead())):
+    """Frühere, veröffentlichte Dienstpläne - deren Eingeteilte lassen sich zu den Schicht-Wünschen einladen."""
+    return {"sources": await duty_shift_wishes.sources(get_db(), await _event(event_id))}
+
+
+@shift_set_router.get("")
+async def shift_set_list(me: dict = Depends(require_roster_lead())):
+    return {"sets": await duty_shift_sets.list_sets(get_db())}
+
+
+@shift_set_router.post("")
+async def shift_set_save(body: ShiftSetIn, me: dict = Depends(require_roster_lead())):
+    """Schicht-Satz speichern - unter einem vorhandenen Namen aktualisiert das diesen Satz (``updated``)."""
+    db = get_db()
+    try:
+        saved = await duty_shift_sets.save(db, {"name": body.name, "shifts": [row.model_dump() for row in body.shifts]}, me)
+    except duty_roster.DutyError as exc:
+        _raise(exc)
+    return {**saved, "sets": await duty_shift_sets.list_sets(db)}
+
+
+@shift_set_router.delete("/{set_id}")
+async def shift_set_delete(set_id: str, me: dict = Depends(require_roster_lead())):
+    db = get_db()
+    try:
+        await duty_shift_sets.delete(db, set_id, me)
+    except duty_roster.DutyError as exc:
+        _raise(exc)
+    return {"sets": await duty_shift_sets.list_sets(db)}
+
+
 @template_router.get("")
 async def template_list(me: dict = Depends(require_roster_lead())):
     return {"templates": await duty_templates.list_templates(get_db())}
@@ -383,3 +545,28 @@ async def my_duty_request_answer(event_id: str, request_id: str, body: PartnerAn
     """Tausch: die andere Person sagt zu (dann entscheidet die Leitung) oder ab."""
     event = await _helper_event(event_id)
     return await _helper_after(event, me, lambda db: duty_requests.partner_answer(db, event, me, request_id, body.accept))
+
+
+# ---------------------------------------------------------------- Schicht-Wünsche (#2718)
+
+@router.get("/{event_id}/dienst/schicht-wuensche")
+async def my_shift_wishes(event_id: str, user: dict | None = Depends(get_optional_user)):
+    """Die Abfrage für die eingeladene Person - alle anderen bekommen 404, als gäbe es keine."""
+    event = await _helper_event(event_id)
+    try:
+        return await duty_shift_wishes.helper_view(get_db(), event, user)
+    except duty_roster.DutyError as exc:
+        _raise(exc)
+
+
+@router.put("/{event_id}/dienst/schicht-wuensche")
+async def my_shift_wishes_save(event_id: str, body: WishAnswerIn, request: Request, me: dict = Depends(get_current_user)):
+    """Wünsche je Tag speichern (Schicht, ganzer Tag, kann nicht, Notiz) - bis zur Frist. Antwort: die Abfrage neu."""
+    await enforce_rate_limit(request, "duty-wishes:answer", 60, 3600, subject=me["id"])
+    db = get_db()
+    event = await _helper_event(event_id)
+    try:
+        await duty_shift_wishes.answer(db, event, me, [row.model_dump() for row in body.answers])
+        return await duty_shift_wishes.helper_view(db, event, me)
+    except duty_roster.DutyError as exc:
+        _raise(exc)

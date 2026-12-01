@@ -216,10 +216,11 @@ async def test_eigene_dienstplaene_als_schlanke_liste(flow):
     flow.act_as(anna)
     slim = await ok(await flow.get("/api/users/me/duty-rosters"))
     full = await ok(await flow.get("/api/users/me/duty"))
-    assert list(slim) == ["rosters"] and slim["rosters"] == full["rosters"]
+    # Schicht-Wünsche (#2718) stehen in einer eigenen Liste - die Zeilen von ``rosters`` bleiben für die App, wie sie sind.
+    assert sorted(slim) == ["rosters", "shift_wishes"] and slim["rosters"] == full["rosters"] and slim["shift_wishes"] == []
     assert [row["url"] for row in slim["rosters"]] == [f"/events/{event['slug']}/dienst"]
     flow.act_as(await person(flow, "Niemand"))
-    assert (await ok(await flow.get("/api/users/me/duty-rosters"))) == {"rosters": []}
+    assert (await ok(await flow.get("/api/users/me/duty-rosters"))) == {"rosters": [], "shift_wishes": []}
     flow.act_as(None)
     assert (await flow.get("/api/users/me/duty-rosters")).status_code == 401
 

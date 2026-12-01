@@ -239,7 +239,9 @@ def evaluate(*, days: list[dict], rules: dict, areas: list[dict], shifts: list[d
                     f"einem {DAY_KIND_WORDS.get(was, 'anderen Tag')} – das Event wurde verschoben. Bitte prüfen und den Dienst speichern"),
                     user_id=user_id, shift_ids=[shift["id"]], event_day=shift.get("event_day")))
             if not day:
-                hints.append(_hint("outside", INFO, f"{name}: Dienst {_range(*span)} ({where}) liegt an einem Tag, den das Event nicht mehr hat.",
+                # Mit Schicht (#2718): Er zieht bei neuen Schicht-Zeiten nicht mit, bis er auf einem Tag im Plan liegt.
+                how = " Den Dienst öffnen und einen Tag im Plan wählen – die Schicht geht mit." if shift.get("shift_id") else ""
+                hints.append(_hint("outside", INFO, f"{name}: Dienst {_range(*span)} ({where}) liegt an einem Tag, den das Event nicht mehr hat.{how}",
                                    user_id=user_id, shift_ids=[shift["id"]], event_day=shift.get("event_day")))
             elif day.get("kind") in EXTRA_DAY_KINDS:
                 pass  # Aufbau und Abbau haben keine Event-Zeiten - dort ist nichts „außerhalb“.

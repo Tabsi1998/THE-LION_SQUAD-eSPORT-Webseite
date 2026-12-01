@@ -348,7 +348,9 @@ async def _apply(db, event: dict, roster: dict, row: dict, me: dict, expected: i
         if not day:
             raise DutyError(409, CHANGED)
         day_kind = day.get("kind") or duty_time.EVENT
-        changes[own["id"]] = {"event_day": day["date"], "start_at": wish["start_at"], "end_at": wish["end_at"], "day_kind": day_kind}
+        # Eine Wunschzeit ist keine Schicht mehr (#2718) - der Dienst wird zur freien Uhrzeit.
+        changes[own["id"]] = {"event_day": day["date"], "start_at": wish["start_at"], "end_at": wish["end_at"], "day_kind": day_kind,
+                              "shift_id": None}
         # Pausen im Dienst gehen um denselben Versatz mit (Review #2635); passt eine danach nicht mehr hinein, fällt sie weg - die
         # Leitung erfährt es in der Antwort.
         offset = as_utc(wish["start_at"]) - as_utc(own["start_at"])
@@ -363,6 +365,15 @@ async def _apply(db, event: dict, roster: dict, row: dict, me: dict, expected: i
         if wish.get("area_id") not in {area["id"] for area in roster.get("areas") or []}:
             raise DutyError(409, "Den gewünschten Bereich gibt es nicht mehr.")
         changes[own["id"]] = {"area_id": wish["area_id"]}
+        # Gleiche Zeit, anderer Bereich (#2718): die Schicht bleibt nur, wenn sie dort genau diese Zeit hat.
+        if own.get("shift_id"):
+            from services import duty_shift_defs
+
+            target = next((area for area in roster.get("areas") or [] if area["id"] == wish["area_id"]), None)
+            span = duty_shift_defs.cell_span(duty_roster.plan_days(event, roster), duty_shift_defs.defs_of(roster), target,
+                                             own.get("event_day"), own["shift_id"])
+            if span != (as_utc(own.get("start_at")), as_utc(own.get("end_at"))):
+                changes[own["id"]]["shift_id"] = None
         for pause in _breaks_inside(shifts, own, row["user_id"]):
             changes[pause["id"]] = {"area_id": wish["area_id"]}
     elif row["kind"] == "swap":
@@ -556,17 +567,26 @@ async def helper_view(db, roster: dict, user: dict) -> dict:
 # ---------------------------------------------------------------- Ansichten mit Wünschen (die Routen lesen nur diese)
 
 async def admin_view(db, event: dict) -> dict:
-    """Die Seite der Leitung (``duty_roster.admin_view``) mit dem Eingang der Wünsche und ihrer Zahl."""
+    """Die Seite der Leitung (``duty_roster.admin_view``) mit dem Eingang der Wünsche und ihrer Zahl - und den Schicht-Wünschen
+    der Helfer (#2718, ``duty_shift_wishes.decorate_admin_view``)."""
+    from services import duty_shift_wishes
+
     view = await duty_roster.admin_view(db, event)
-    rows = await lead_rows(db, await duty_roster.load_roster(db, event))
+    roster = await duty_roster.load_roster(db, event)
+    view = await duty_shift_wishes.decorate_admin_view(db, roster, view)
+    rows = await lead_rows(db, roster)
     return {**view, "requests": rows, "requests_open": sum(1 for row in rows if row["status"] == OPEN)}
 
 
 async def my_view(db, event: dict, user: dict | None) -> dict:
-    """„Mein Dienst“ (``duty_roster.my_view``, prüft die Einteilung) mit den eigenen Wünschen und den Tausch-Anfragen."""
+    """„Mein Dienst“ (``duty_roster.my_view``, prüft die Einteilung) mit den eigenen Wünschen und den Tausch-Anfragen - und einer
+    laufenden Abfrage der Schicht-Wünsche an die Person (#2718, ``shift_wishes``)."""
+    from services import duty_shift_wishes
+
     view = await duty_roster.my_view(db, event, user)
     roster = await db.duty_rosters.find_one({"event_id": event["id"]}, {"_id": 0})
-    return {**view, **await helper_view(db, roster, user)}
+    return {**view, **await helper_view(db, roster, user),
+            "shift_wishes": await duty_shift_wishes.helper_banner(db, event, roster, user)}
 
 
 async def overview(db, limit: int) -> dict:
