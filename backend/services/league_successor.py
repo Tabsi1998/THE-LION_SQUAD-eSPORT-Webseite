@@ -49,6 +49,8 @@ NOT_COPIED = frozenset({
     league_start_right_rules.NOTICES, league_start_right_rules.NOTICES_OPEN, league_start_right_rules.PAUSES,
     # Abgesagt (#2607): gehört nur der abgesagten Season (eine Folge-Season aus ihr gibt es ohnehin nicht).
     "cancel_reason", "cancelled_by", "cancelled_predecessor_id", "status_before_cancel",
+    # Zurückgenommene Absagen (#2745): gehören der Season, die abgesagt war - nicht ihrer Folge-Season.
+    "cancel_history",
 })
 DATES_TO_SET = ("Beginn der ersten Spielwoche", "Sperrzeiten", "Anmeldefenster und Meldeschluss", "Transferfenster", "Stichtag des Kaders")
 COPIED_GROUPS = (

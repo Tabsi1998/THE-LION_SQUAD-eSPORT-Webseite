@@ -170,12 +170,13 @@ def staffel_status_problem(tournament: dict, status: str | None) -> str | None:
     return STAFFEL_STATUS_REFUSED
 
 
-SEASON_CANCELLED_REFUSED = ("Die Season ist abgesagt – ihre Staffeln bleiben „Abgesagt“. Für einen Neustart legst du eine neue Season "
-                            "an, zum Beispiel über „Neue Season aus …“.")
+SEASON_CANCELLED_REFUSED = ("Die Season ist abgesagt – ihre Staffeln bleiben „Abgesagt“. Soll sie doch stattfinden, nimmst du die Absage "
+                            "auf der Season-Seite mit „Absage zurücknehmen“ zurück; dann bekommen die Staffeln ihren Stand von vorher.")
 
 
 async def season_cancelled_problem(db, tournament: dict) -> str | None:
-    """Ein Statuswechsel einer Staffel, deren Season abgesagt ist (#2607): keiner - weder starten noch zurück in den Entwurf."""
+    """Ein Statuswechsel einer Staffel, deren Season abgesagt ist (#2607): keiner - weder starten noch zurück in den Entwurf. Zurück kommen
+    die Staffeln nur mit der Season („Absage zurücknehmen“, #2745); danach gilt diese Sperre nicht mehr."""
     if not is_league_staffel(tournament):
         return None
     season_id = (tournament.get("league_context") or {}).get("season_id")

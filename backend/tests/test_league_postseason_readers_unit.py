@@ -46,7 +46,8 @@ READERS = {
     "services/league_sanctions.py": (2, ALL, "Strafen: jede Staffel"),
     "services/league_schedule.py": (2, ALL, "Termine: jede Staffel"),
     # Season absagen (#2607): Absagen prüft und sagt jede Staffel ab, die Warnung „zu wenige“ zählt nur reguläre.
-    "services/league_season_cancel.py": (1, MIXED, "Absagen: jede Staffel; Warnung nur reguläre Staffeln"),
+    # Absage zurücknehmen (#2745): ``rest_open`` sucht jede mit der Season abgesagte Staffel, auch Playoffs und Relegation.
+    "services/league_season_cancel.py": (2, MIXED, "Absagen und Zurücknehmen: jede Staffel; Warnung nur reguläre Staffeln"),
     # #2539: ``next_letters`` liest die vergebenen Buchstaben jeder Art - die Codes von Playoffs und Relegation sind keine Buchstaben A-Z.
     "services/league_service.py": (13, MIXED, "Verwaltung; die Ligaseite trennt Staffeln und ``postseason``; ob die Season läuft (Nr. 254), sagen nur reguläre Staffeln"),
     # Startrechte (#1627, F.2a): Seit wann der Endstand des Vorgängers nicht mehr steht - auch eine wieder geöffnete Playoff- oder

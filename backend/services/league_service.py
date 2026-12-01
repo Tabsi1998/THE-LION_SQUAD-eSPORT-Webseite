@@ -546,11 +546,11 @@ TABLE_POINTS_KEYS = ("match_points_mode", "table_tiebreakers", "forfeit_score")
 FINISHED_STAFFEL_STATUSES = frozenset({"completed", "results_published", "archived", "cancelled"})
 # Eine abgeschlossene oder archivierte Season bekommt keine neue Punkteart mehr - ihr Endstand bleibt.
 # Abgesagt (#2607, Nr. 302): Die Season wirkt wie geschlossen, bleibt aber sichtbar. Gesetzt nur über „Season absagen“
-# (``services/league_season_cancel.py``), nie über den „Stand“ - und von dort führt kein Weg zurück.
+# (``services/league_season_cancel.py``), nie über den „Stand“ - zurück geht es nur über „Absage zurücknehmen“ (#2745, Nr. 310).
 CANCELLED = "cancelled"
 CLOSED_SEASON_STATUSES = frozenset({"completed", "archived", CANCELLED})
-SEASON_CANCELLED = ("Diese Season ist abgesagt. Zurücknehmen geht nicht – für einen Neustart legst du eine neue Season an, "
-                    "zum Beispiel über „Neue Season aus …“ bei der Vorgänger-Season.")
+SEASON_CANCELLED = ("Diese Season ist abgesagt. Soll sie doch stattfinden, nimmst du die Absage oben auf der Season-Seite mit "
+                    "„Absage zurücknehmen“ zurück – sonst legst du für einen Neustart eine neue Season an.")
 CANCEL_ONLY_BY_BUTTON = "Absagen geht nur über „Season absagen“ – mit Grund und Nachricht an alle Angemeldeten."
 
 
@@ -928,7 +928,7 @@ async def update_season(db, season: dict, body: dict, *, before_write=None,
     """Eine Season ändern. ``before_write(neuer Stand)`` läuft nach allen Prüfungen und vor dem Schreiben (Prüfung vor der
     Veröffentlichung, #2207); ``warnings`` sammelt Hinweise, die das Speichern nicht aufhalten."""
     if season.get("status") == CANCELLED and body.get("status") not in (None, CANCELLED):
-        # Abgesagt (#2607): kein Weg zurück und kein Archiv, das die Absage ausblendet.
+        # Abgesagt (#2607): zurück nur über „Absage zurücknehmen“ (#2745) und kein Archiv, das die Absage ausblendet.
         raise LeagueProblem(SEASON_CANCELLED, 409)
     if body.get("status") == CANCELLED and season.get("status") != CANCELLED:
         # Abgesagt wird nur mit Grund und mit allen Folgen (Anträge, Staffeln, Nachrichten) - über „Season absagen“.

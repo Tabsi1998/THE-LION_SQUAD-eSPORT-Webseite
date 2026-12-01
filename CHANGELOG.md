@@ -1,5 +1,20 @@
 # Changelog
 
+## 1.118.0 (01.12.2026)
+
+### Neu
+
+* **liga:** abgebrochenes Zurücknehmen lässt sich fortsetzen, ohne Überbuchung und ohne doppelte Nachrichten
+* **liga:** Absage einer Season zurücknehmen – Season, Staffeln und Anmeldungen wie vor der Absage
+
+### Fehlerbehebungen
+
+* **erfolge:** Medaillen ohne Striche am Rand wie in der Demo
+
+### Dokumentation
+
+* **hilfe:** FAQ „Season abgesagt“ nennt das Zurücknehmen der Absage
+
 ## 1.117.0 (01.12.2026)
 
 ### Neu

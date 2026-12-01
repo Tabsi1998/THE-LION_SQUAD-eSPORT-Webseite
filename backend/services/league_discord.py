@@ -633,16 +633,66 @@ def season_cancel_message(context: dict) -> dict:
             "buttons": [{"label": "Zur Season", "url": context["url"]}] if context.get("url") else []}
 
 
+def _cancel_key(season_id: str, cancel_round: int) -> str:
+    """Der Schlüssel der Meldung „Season abgesagt“: die erste Absage ohne Nummer (#2607), nach einem Zurücknehmen (#2745) je Absage eine."""
+    return f"season_cancelled:{season_id}" + (f":{cancel_round}" if cancel_round > 1 else "")
+
+
 async def season_cancel_post(db, season: dict, league: dict, settings: dict, now: datetime) -> int:
     """Abgesagt (#2607): einmal die Meldung im Liga-Kanal - mit demselben Schalter wie das Saisonende, nie doppelt."""
     if season.get("status") != "cancelled":
         return 0
-    key = f"season_cancelled:{season['id']}"
+    key = _cancel_key(season["id"], len(season.get("cancel_history") or []) + 1)
     if await blocked(db, key, now):
         return 0
     message = season_cancel_message({"league": league.get("name"), "season": season.get("name"), "reason": season.get("cancel_reason"),
                                      "url": season_url(league, season)})
     if not await claim(db, key, {"kind": "season_cancelled", "season_id": season["id"]}, now):
+        return 0
+    await _send(db, key, settings["channel_id"], message, now)
+    return 1
+
+
+# Die Meldung „findet doch statt“ geht nur so lange nach dem Zurücknehmen hinaus - ein später eingeschalteter Schalter holt keine alte Nachricht nach.
+RESTORE_POST_DAYS = 7
+
+
+def season_restore_message(context: dict) -> dict:
+    """Die Meldung „Season findet doch statt“ (#2745): Season, Grund, Termine, Link. ``context``: ``league``, ``season``, ``reason``,
+    ``dates``, ``url``."""
+    league = _esc(context.get("league"))
+    intro = (f"{league}: Die Absage ist zurückgenommen – die Season findet doch statt." if league
+             else "Die Absage ist zurückgenommen – die Season findet doch statt.")
+    reason = _esc(context.get("reason"))
+    parts = (intro, f"Grund: {reason}" if reason else "", _esc(context.get("dates")))
+    description = "\n".join(part for part in parts if part)
+    return {"title": f"Season findet doch statt · {context.get('season') or 'Season'}", "description": description[:DESCRIPTION_MAX],
+            "fields": [], "url": context.get("url"), "color": COLOR,
+            "buttons": [{"label": "Zur Season", "url": context["url"]}] if context.get("url") else []}
+
+
+async def season_restore_post(db, season: dict, league: dict, settings: dict, now: datetime) -> int:
+    """Absage zurückgenommen (#2745): einmal die Meldung im Liga-Kanal - mit demselben Schalter, nie doppelt, und nur, wenn der Kanal die
+    Absage gehört hat (deren Meldung ist hinausgegangen oder unterwegs)."""
+    from services.league_season_cancel import dates_text
+
+    history = season.get("cancel_history") or []
+    entry = history[-1] if history and isinstance(history[-1], dict) else None
+    if season.get("status") == "cancelled" or not entry or not entry.get("restored_at"):
+        return 0
+    restored_at = _parse(entry.get("restored_at"))
+    if not restored_at or restored_at < now - timedelta(days=RESTORE_POST_DAYS):
+        return 0
+    told = await db[COLLECTION].find_one({"dedupe_key": _cancel_key(season["id"], len(history)), "status": {"$in": ["sent", UNCLEAR, "sending"]}},
+                                         {"_id": 1})
+    if not told:
+        return 0
+    key = f"season_restored:{season['id']}:{len(history)}"
+    if await blocked(db, key, now):
+        return 0
+    message = season_restore_message({"league": league.get("name"), "season": season.get("name"), "reason": entry.get("restore_reason"),
+                                      "dates": dates_text(season, now)[0], "url": season_url(league, season)})
+    if not await claim(db, key, {"kind": "season_restored", "season_id": season["id"]}, now):
         return 0
     await _send(db, key, settings["channel_id"], message, now)
     return 1
@@ -654,8 +704,10 @@ async def sweep(db, *, now: datetime | None = None) -> dict:
 
     current = now or now_utc()
     counts = {"matchday": 0, "season_end": 0}
-    # Abgesagt (#2607): eine Meldung mit dem Schalter „Saisonende“ - gezählt wie das Saisonende.
-    query = {"$or": [{f"{FIELD}.matchday": True}, {f"{FIELD}.season_end": True}], "status": {"$in": ["active", "completed", "cancelled"]},
+    # Abgesagt (#2607): eine Meldung mit dem Schalter „Saisonende“ - gezählt wie das Saisonende. Absage zurückgenommen (#2745): dazu die
+    # Seasons, die das schon einmal waren - auch im Entwurf, für die Meldung „findet doch statt“.
+    query = {"$or": [{f"{FIELD}.matchday": True}, {f"{FIELD}.season_end": True}],
+             "$and": [{"$or": [{"status": {"$in": ["active", "completed", "cancelled"]}}, {"cancel_history.restored_at": {"$exists": True}}]}],
              "visibility": "public"}
     seasons = await db.league_seasons.find(query, {"_id": 0}).to_list(SEASON_LIMIT)
     if not seasons or not await _discord_ready(db):
@@ -667,11 +719,12 @@ async def sweep(db, *, now: datetime | None = None) -> dict:
             continue
         league = await db.leagues.find_one({"id": season.get("league_id")}, {"_id": 0, "id": 1, "name": 1, "slug": 1}) or {}
         try:
-            if settings["matchday"] and season.get("status") != "cancelled":
+            if settings["matchday"] and season.get("status") in ("active", "completed"):
                 counts["matchday"] += await matchday_posts(db, season, league, settings, current, MAX_POSTS_PER_RUN - counts["matchday"])
             if settings["season_end"]:
                 counts["season_end"] += await season_end_post(db, season, league, settings, current)
                 counts["season_end"] += await season_cancel_post(db, season, league, settings, current)
+                counts["season_end"] += await season_restore_post(db, season, league, settings, current)
         except Exception:  # noqa: BLE001 - eine Season hält die anderen nicht auf
             logger.warning("[league_discord] Season %s nicht gemeldet", log_safe(season.get("id")), exc_info=True)
     return counts
@@ -680,6 +733,8 @@ async def sweep(db, *, now: datetime | None = None) -> dict:
 # ---------------------------------------------------------------- Hinweise für die Leitung
 
 PROBLEM_LIMIT = 20
+# Meldungen der ganzen Season - die übrigen sind Spieltage einer Staffel.
+SEASON_POST_LABELS = {"season_end": "Saisonende", "season_cancelled": "Season abgesagt", "season_restored": "Season findet doch statt"}
 
 
 def _open_query(season_id: str, now: datetime) -> dict:
@@ -703,7 +758,7 @@ async def problems(db, season_id: str, now: datetime | None = None) -> list[dict
         titles = {row["id"]: row.get("title") or "" for row in await db.tournaments.find({"id": {"$in": ids}}, {"_id": 0, "id": 1, "title": 1}).to_list(len(ids))}
     out = []
     for row in rows:
-        what = "Saisonende" if row.get("kind") == "season_end" else " · ".join(
+        what = SEASON_POST_LABELS.get(row.get("kind")) or " · ".join(
             part for part in (f"Spieltag {row.get('matchday')}", titles.get(row.get("tournament_id"))) if part)
         status = UNCLEAR if row.get("status") in (UNCLEAR, "sending") else SKIPPED if row.get("status") == SKIPPED else "failed"
         if status == UNCLEAR:

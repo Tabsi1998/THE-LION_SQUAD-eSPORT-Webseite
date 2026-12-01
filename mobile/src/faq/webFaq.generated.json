@@ -296,7 +296,7 @@
     {
       "id": "liga-season-abgesagt",
       "frage": "Was passiert, wenn eine Season abgesagt wird?",
-      "antwort": "Die Liga-Leitung kann sie vor dem Start absagen, etwa bei zu wenigen Anmeldungen. Deine Anmeldung endet, und du bekommst eine Nachricht mit dem Grund. Startrechte aus der Season davor gelten für die nächste Season weiter.",
+      "antwort": "Die Liga-Leitung kann sie vor dem Start absagen, etwa bei zu wenigen Anmeldungen. Deine Anmeldung endet, du bekommst eine Nachricht mit dem Grund, und Startrechte aus der Season davor gelten weiter. Nimmt die Leitung die Absage zurück, gilt deine Anmeldung wieder wie vorher, und du bekommst Bescheid.",
       "bereich": "liga",
       "rollen": [
         "captain"

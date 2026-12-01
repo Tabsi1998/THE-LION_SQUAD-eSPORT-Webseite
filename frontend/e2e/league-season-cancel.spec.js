@@ -113,7 +113,7 @@ for (const kind of ["team", "solo"]) {
           await expect(sheet.getByTestId("season-cancel-carried")).toContainText("aus Season 1 übernommen: Ihre Startrechte gelten für die nächste Season weiter.");
         }
         await expect(sheet.getByTestId("season-cancel-staffeln")).toHaveText("1 Staffel steht danach auf „Abgesagt“.");
-        await expect(sheet.getByTestId("season-cancel-final")).toContainText("Zurücknehmen geht nicht.");
+        await expect(sheet.getByTestId("season-cancel-final")).toContainText("Zurücknehmen geht später mit „Absage zurücknehmen“");
         // Pflichtgrund: unter fünf Zeichen bleibt der Knopf gesperrt.
         const confirm = sheet.getByTestId("season-cancel-confirm");
         await sheet.getByTestId("season-cancel-reason").fill("zu");
@@ -134,6 +134,9 @@ for (const kind of ["team", "solo"]) {
           await expect(notice.getByTestId("season-admin-cancelled-predecessor")).toHaveAttribute("href", "/admin/leagues/seasons/s1");
         }
         await expect(page.getByTestId("season-cancel")).toHaveCount(0);
+        // Zurücknehmen (#2745) steht an seiner Stelle.
+        await expect(page.getByTestId("season-restore")).toBeVisible();
+        await expect(page.getByTestId("season-admin-cancelled-next")).toContainText("„Absage zurücknehmen“");
         await expect(page.getByTestId("season-delete")).toHaveCount(0);
         await expect(page.getByTestId("season-successor")).toHaveCount(0);
         await expect(page.getByTestId("season-form-status-cancelled")).toContainText("Abgesagt");
