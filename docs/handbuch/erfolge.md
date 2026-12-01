@@ -176,20 +176,26 @@ Montags gibt es auf Wunsch den **Wochenrückblick** per Mail. Jeder Erfolg läss
     Aktionen. Ein Team-Gewinn zählt für alle, die im Turnier für das Team gespielt haben. Rückwirkend zählen alle schon
     abgeholten Gewinne; „Zurück“ aus „Abgeholt“ nimmt einen schon vergebenen Erfolg nicht weg.
   - **Push-Profi** (Profil & Konto): Stufe I, wenn alle Themen der Stufe **Wenig** per Push kommen, II mit allen von
-    **Wichtiges**, III mit allen Themen – mit eingeschaltetem Push (App) oder Browser. Zählt erst, wenn die Person ihre
-    Benachrichtigungen selbst gespeichert hat; die Voreinstellung neuer Konten zählt nicht. Rückwirkend für alle, die schon
-    gespeichert haben.
+    **Wichtiges**, III mit allen Themen. Es braucht einen Push-Kanal, der wirklich läuft: ein Gerät mit eingeschaltetem Push
+    in der LionsAPP oder einen angemeldeten Browser. Zählt erst, wenn die Person ihre Benachrichtigungen selbst gespeichert
+    hat – die Voreinstellung einmal unverändert zu speichern reicht. Rückwirkend für alle, die schon gespeichert haben.
   - **Rückblick** (Profil & Konto): je Jahr einmal, wenn jemand „Dein Jahr bei LION“ im Zeitraum öffnet (die Vorschau der
     Redaktion zählt nicht). Geöffnete Rückblicke wurden bisher nicht gespeichert – er zählt ab dem Rückblick 2026.
   - **Geehrt** (Verein): jede Ehrung, die der Vorstand in Dolibarr bei einem Mitglied einträgt und zur Veröffentlichung
     freigibt. Gezählt wird beim Abgleich mit der Mitgliederverwaltung – im Reiter „Ehrungen & Teilnahmen“, beim stündlichen
-    Lauf fürs öffentliche Profil und beim täglichen Abgleich der Teilnahmen. Gespeichert wird nur die Zahl.
+    Lauf fürs öffentliche Profil und beim täglichen Abgleich der Teilnahmen. Gespeichert wird nur die Zahl. Eine Ehrung ohne
+    Angabe zur Freigabe gilt als nicht freigegeben. Der tägliche Abgleich liest höchstens 25 Mitglieder je Stunde: Den
+    Nachtrag (siehe unten) erst abschließen, wenn alle einmal gelesen sind (nach etwa einem Tag) – solange kommt das erste
+    Lesen still.
   - **Erster im Saal / Erste im Saal** (Verein): wer bei einer Generalversammlung als erste Person eingelassen wird (Karte
     oder Mitgliedsnummer). Je Versammlung gibt es genau eine Erste oder einen Ersten, auch wenn zwei Geräte gleichzeitig
-    scannen. Wird dieser Einlass in den ersten fünf Minuten zurückgenommen, geht der Platz an den nächsten Einlass; später
-    bleibt er. Rückwirkend zählt bei früheren Versammlungen der früheste Einlass, der noch gilt.
+    scannen. Wird dieser Einlass zurückgenommen, bevor er den Erfolg gebracht hat, geht der Platz an den nächsten Einlass;
+    danach bleibt die Versammlung ohne neue Erste. Wer nach einer Rücknahme wieder eingelassen wird, ist nicht wieder
+    Erste oder Erster. Rückwirkend zählt bei früheren Versammlungen die früheste Ankunft laut Mitgliederverwaltung – fehlt
+    sie bei einem Einlass oder kamen zwei in derselben Minute, bekommt ihn dort niemand.
   - **Geehrt** und **Erste/r im Saal** zählen nicht für Kategorie-Meister und Hundert Prozent: Das entscheidet nicht die
-    Person selbst. Geheim ist keiner der acht.
+    Person selbst. Geheim ist keiner der acht. Wie alle Erfolge des Vereins stehen sie nie im Laufband, nie als Erfolg der
+    Woche (auch nicht im Discord), nicht in der öffentlichen Bestenliste und nicht als Top-Erfolg in der Spielerliste.
 - **Geheime Funde auf der Website** (Tastenfolge, 404-Seite, Logo, alle Bereiche der Hauptnavigation) meldet der Browser wie
   die Saison-Fundstücke: ohne Anmeldung kommt der Fund nach dem Login nach (höchstens eine Woche zurück). Zu den Bereichen
   für **Entdecker** gehört auch die **Liga** (/liga) – die Seite gibt es immer, auch wenn das Menü sie ohne sichtbare Season
