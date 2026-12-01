@@ -26,8 +26,9 @@ import { Body, Heading, Muted, Title } from "../../components/Text";
 import { useAuth } from "../../auth/AuthContext";
 import { api, errorMessage } from "../../lib/api";
 import { CHECKIN_UNDO_MS, checkInText, registeredText, waitlistNotice } from "../../lib/eventSeats";
-import { admissionDesk, eventParticipantPhase, eventParticipantSummary, participantLists, seatsOf } from "../../lib/eventParticipants";
+import { admissionDesk, eventParticipantPhase, eventParticipantSummary, participantLists } from "../../lib/eventParticipants";
 import { EventParticipants } from "../../components/EventParticipants";
+import { EventStaffList } from "../../components/EventStaffList";
 import type { ContentTarget } from "../../lib/contentLinks";
 import { openLink } from "../../lib/openLink";
 import { companionChangeHint, eventBasisLabel, eventOfferSummary, formatCents, ownEventPriceLine, quoteTotal } from "../../lib/eventPrice";
@@ -46,7 +47,7 @@ import { EventCompanionAccess } from "../../components/EventCompanionAccess";
 import { EventRegistrationEdit } from "../../components/EventRegistrationEdit";
 import { EventPartOf, EventSubEvents } from "../../components/EventSubEvents";
 import { subEventParams, type ParentEvent, type SubEvent } from "../../lib/eventParent";
-import { companionNamesText, companionRowsError, companionsPayload, type CompanionRow } from "../../lib/eventCompanions";
+import { companionRowsError, companionsPayload, type CompanionRow } from "../../lib/eventCompanions";
 import { WEB_BASE_URL } from "../../lib/siteUrls";
 import { internalLabel } from "../../lib/memberArea";
 import { getRegistrationState } from "../../lib/registration";
@@ -134,8 +135,6 @@ export function EventDetailScreen({ navigation, route }: Props) {
   const [staffMessage, setStaffMessage] = useState("");
   // Einchecken mit Rückgängig (#2542, #2127 EV14): 10 Sekunden lang lässt sich der Check-in zurücknehmen.
   const [undo, setUndo] = useState<{ id: string; name: string; previous: string } | null>(null);
-  // Interne Notiz (EV15): Entwurf je Anmeldung - leer gespeichert löscht sie.
-  const [noteDrafts, setNoteDrafts] = useState<Record<string, string>>({});
   useEffect(() => {
     if (!undo) return undefined;
     const timer = setTimeout(() => setUndo(null), CHECKIN_UNDO_MS);
@@ -173,7 +172,6 @@ export function EventDetailScreen({ navigation, route }: Props) {
     setMessage("");
     setStaffMessage("");
     setUndo(null);
-    setNoteDrafts({});
   }, [event?.id]);
 
   const hasRegistration = Boolean(event?.has_registration || event?.registration_url);
@@ -300,60 +298,72 @@ export function EventDetailScreen({ navigation, route }: Props) {
     }
   }, [access, busy, companionNumber, companions, event, finishPlayAlong, guest, load, maxCompanions, note, selectedPositions, skipped, user]);
 
-  // Einchecken (#397): dieselbe Route wie die Verwaltung im Web; ob der Knopf da ist, sagt der Server.
+  // Einchecken (#397): dieselbe Route wie die Verwaltung im Web; ob der Knopf da ist, sagt der Server. Die drei Aktionen der Liste
+  // bleiben über alle Zeichnungen dieselben (Nachprüfung #2676): Was gerade läuft und was zurückzunehmen ist, steht in Refs - so
+  // zeichnet ein Check-in oder ein Tastendruck keine gemerkte Zeile neu, nur weil sich eine Funktion geändert hätte.
+  const eventId = event?.id;
+  const busyRef = useRef("");
+  const undoRef = useRef(undo);
+  useEffect(() => {
+    undoRef.current = undo;
+  }, [undo]);
   const checkIn = useCallback(async (entry: EventRegistration) => {
-    if (!event || !entry.id || checkingIn) return;
+    if (!eventId || !entry.id || busyRef.current) return;
+    busyRef.current = entry.id;
     setCheckingIn(entry.id);
     setError("");
     setStaffMessage("");
     try {
-      await api.patch(`/events/${event.id}/registrations/${entry.id}`, { status: "checked_in" });
+      await api.patch(`/events/${eventId}/registrations/${entry.id}`, { status: "checked_in" });
       setUndo({ id: entry.id, name: entry.display_name || "", previous: String(entry.status || "registered") });
       await load();
     } catch (err) {
       setError(errorMessage(err, "Check-in konnte nicht gespeichert werden."));
     } finally {
+      busyRef.current = "";
       setCheckingIn("");
     }
-  }, [checkingIn, event, load]);
+  }, [eventId, load]);
 
   const undoCheckIn = useCallback(async () => {
-    if (!event || !undo || checkingIn) return;
-    const last = undo;
+    const last = undoRef.current;
+    if (!eventId || !last || busyRef.current) return;
     setUndo(null);
+    busyRef.current = last.id;
     setCheckingIn(last.id);
     try {
-      await api.patch(`/events/${event.id}/registrations/${last.id}`, { status: last.previous });
+      await api.patch(`/events/${eventId}/registrations/${last.id}`, { status: last.previous });
       setStaffMessage(checkInText(last.name, "registered"));
       await load();
     } catch (err) {
       setError(errorMessage(err, "Zurücknehmen hat nicht geklappt."));
     } finally {
+      busyRef.current = "";
       setCheckingIn("");
     }
-  }, [checkingIn, event, load, undo]);
+  }, [eventId, load]);
 
-  const saveNote = useCallback(async (entry: EventRegistration) => {
-    if (!event || !entry.id || checkingIn) return;
-    const value = String(noteDrafts[entry.id] ?? entry.internal_note ?? "").trim();
-    setCheckingIn(entry.id);
+  // Interne Notiz (EV15): der Entwurf liegt in der Zeile; leer gespeichert löscht sie. `true`, wenn es geklappt hat.
+  const saveNote = useCallback(async (entryId: string, raw: string): Promise<boolean> => {
+    if (!eventId || !entryId || busyRef.current) return false;
+    const value = String(raw || "").trim();
+    busyRef.current = entryId;
+    setCheckingIn(entryId);
     setError("");
     setStaffMessage("");
     try {
-      await api.patch(`/events/${event.id}/registrations/${entry.id}`, { internal_note: value || null });
+      await api.patch(`/events/${eventId}/registrations/${entryId}`, { internal_note: value || null });
       setStaffMessage(value ? "Notiz gespeichert." : "Notiz gelöscht.");
-      setNoteDrafts((current) => {
-        const next = { ...current };
-        delete next[entry.id as string];
-        return next;
-      });
       await load();
+      return true;
     } catch (err) {
       setError(errorMessage(err, "Notiz konnte nicht gespeichert werden."));
+      return false;
     } finally {
+      busyRef.current = "";
       setCheckingIn("");
     }
-  }, [checkingIn, event, load, noteDrafts]);
+  }, [eventId, load]);
 
   const openExternalRegistration = useCallback(async () => {
     if (!event?.registration_url) return;
@@ -403,80 +413,13 @@ export function EventDetailScreen({ navigation, route }: Props) {
     );
   }
 
-  // Einchecken mit Rückgängig (EV14): 10 Sekunden lang, danach ändert man den Stand wie bisher. „Rückgängig“ steht an der Zeile,
-  // die man gerade eingecheckt hat (Review #2676) - nur bei zugeklappter Liste oben als Leiste.
-  const undoBar = (inline: boolean) => (undo ? (
-    <View style={[styles.undoBar, inline && styles.undoInline]} testID="event-checkin-undo">
-      <Body style={styles.flex} accessibilityLiveRegion="polite">{checkInText(undo.name, "checked_in")}</Body>
-      <Button compact variant="secondary" icon="arrow-undo" arrow={false} label="Rückgängig" accessibilityLabel={`Check-in von ${undo.name || "der Person"} zurücknehmen`}
-        disabled={Boolean(checkingIn)} onPress={() => { void undoCheckIn(); }} testID="event-checkin-undo-button" />
-    </View>
-  ) : null);
-  // Verwaltung (#397): alle Stände mit Einchecken, Hinweis und interner Notiz. Die Zahlen stehen nur in der Kopfzeile (#2676).
-  const undoAtRow = Boolean(staffExpanded && undo && participants.some((entry) => entry.id === undo.id));
+  // Verwaltung (#397): alle Stände mit Einchecken, Hinweis und interner Notiz (EventStaffList - gemerkte Zeilen, Suche ab 31,
+  // „Rückgängig“ an der Zeile). Die Zahlen stehen nur in der Kopfzeile (#2676).
   const staffList = staffView && participants.length ? (
-    <View style={styles.staffList} testID="event-staff-list">
-      {staffMessage ? <Muted style={styles.success} accessibilityLiveRegion="polite" testID="event-staff-message">{staffMessage}</Muted> : null}
-      {undoAtRow ? null : undoBar(false)}
-      <Pressable
-        onPress={() => setShowParticipants(!staffExpanded)}
-        style={styles.toggleRow}
-        accessibilityRole="button"
-        accessibilityState={{ expanded: staffExpanded }}
-        testID="event-participants-toggle"
-      >
-        <Heading style={styles.flex}>{"Anmeldungen & Einlass"}</Heading>
-        <Ionicons name={staffExpanded ? "chevron-up" : "chevron-down"} color={colors.muted} size={18} />
-      </Pressable>
-      {staffExpanded ? participants.map((entry) => (
-        <View key={entry.id} style={styles.participantRow} testID={`event-staff-row-${entry.id}`}>
-          <View style={styles.participantHead}>
-            <Body style={[styles.strong, styles.flex]}>{entry.display_name || "Teilnehmer"}</Body>
-            <StatusBadge label={formatStatus(entry.status)} status={entry.status} />
-          </View>
-          <Muted>
-            {placesLabel(seatsOf(entry))}
-            {entry.companion_count ? `, davon ${companionsLabel(entry.companion_count)}` : ""}
-            {entry.email ? ` · ${entry.email}` : ""}
-          </Muted>
-          {/* Nur in der Liste der Verwaltung (#2615): die öffentliche Liste bekommt die Namen nie vom Server. */}
-          {entry.companions?.length ? <Muted testID={`event-staff-row-${entry.id}-companions`}>mit {companionNamesText(entry.companions)}</Muted> : null}
-          {entry.note ? <Muted>Hinweis: {entry.note}</Muted> : null}
-          {/* Interne Notiz (EV15): die Verwaltung schreibt sie hier - leer gespeichert löscht sie. Nur, wenn der Server sie mitschickt
-              (Schlüssel da, auch leer): Der Vereinsverwaltung ohne Turnierleitung nimmt er sie weg - dann gibt es kein Feld, sonst
-              überschriebe Speichern eine Notiz, die man nicht sieht. */}
-          {entry.id && Object.prototype.hasOwnProperty.call(entry, "internal_note") ? (
-            <>
-              <FormInput
-                label="Interne Notiz"
-                value={noteDrafts[entry.id] ?? entry.internal_note ?? ""}
-                multiline
-                maxLength={500}
-                autoCapitalize="sentences"
-                onChangeText={(text) => setNoteDrafts((current) => ({ ...current, [entry.id as string]: text }))}
-                testID={`event-internal-note-${entry.id}`}
-              />
-              {entry.id in noteDrafts && noteDrafts[entry.id].trim() !== String(entry.internal_note || "").trim() ? (
-                <Button compact variant="secondary" arrow={false} label={checkingIn === entry.id ? "Speichert ..." : "Notiz speichern"} disabled={Boolean(checkingIn)}
-                  onPress={() => { void saveNote(entry); }} testID={`event-internal-note-save-${entry.id}`} />
-              ) : null}
-            </>
-          ) : entry.internal_note ? <Muted>Intern: {entry.internal_note}</Muted> : null}
-          {event.can_check_in && entry.status === "registered" && entry.id && undo?.id !== entry.id ? (
-            <Button
-              label={checkingIn === entry.id ? "Wird eingecheckt ..." : "Einchecken"}
-              variant="secondary"
-              onPress={() => checkIn(entry)}
-              disabled={Boolean(checkingIn)}
-              testID={`event-checkin-${entry.id}`}
-            />
-          ) : null}
-          {undoAtRow && undo?.id === entry.id ? undoBar(true) : null}
-        </View>
-      )) : null}
-    </View>
+    <EventStaffList rows={participants} expanded={staffExpanded} onToggle={() => setShowParticipants(!staffExpanded)}
+      canCheckIn={Boolean(event.can_check_in)} checkingIn={checkingIn} undo={undo} message={staffMessage}
+      onCheckIn={checkIn} onUndo={undoCheckIn} onSaveNote={saveNote} />
   ) : null;
-
   return (
     <Screen padded={false}>
       <ScrollView
@@ -978,9 +921,6 @@ function openSponsor(sponsor: { url?: string | null; link?: string | null }) {
 }
 
 const styles = StyleSheet.create({
-  staffList: { gap: 10 },
-  undoInline: { marginTop: 4 },
-  undoBar: { alignItems: "center", backgroundColor: "rgba(41,182,232,0.1)", borderColor: "rgba(41,182,232,0.35)", borderRadius: 2, borderWidth: 1, flexDirection: "row", flexWrap: "wrap", gap: 10, padding: 10 },
   content: {
     gap: 16,
     paddingBottom: 30,
@@ -1283,21 +1223,5 @@ const styles = StyleSheet.create({
   checkboxActive: {
     backgroundColor: colors.cyan,
     borderColor: colors.cyan,
-  },
-  toggleRow: {
-    alignItems: "center",
-    flexDirection: "row",
-    gap: 10,
-  },
-  participantRow: {
-    borderTopColor: colors.border,
-    borderTopWidth: 1,
-    gap: 6,
-    paddingTop: 10,
-  },
-  participantHead: {
-    alignItems: "center",
-    flexDirection: "row",
-    gap: 8,
   },
 });
