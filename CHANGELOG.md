@@ -1,5 +1,28 @@
 # Changelog
 
+## [1.113.0](https://github.com/Tabsi1998/THE-LION_SQUAD-eSPORT-Webseite/compare/v1.112.0...v1.113.0) (2026-12-01)
+
+
+### Neu
+
+* **erfolge:** Erfolg „Rundgang“ wieder erreichbar – nur wer den Rundgang bis zum Ende geht ([#2690](https://github.com/Tabsi1998/THE-LION_SQUAD-eSPORT-Webseite/issues/2690)) ([ef568a3](https://github.com/Tabsi1998/THE-LION_SQUAD-eSPORT-Webseite/commit/ef568a3a17b97890d2f02caf797c170b036c9b59))
+* **web:** „Kurzer Rundgang?“ in Mein Bereich und „Rundgang wiederholen“ in den Grunddaten ([#2690](https://github.com/Tabsi1998/THE-LION_SQUAD-eSPORT-Webseite/issues/2690)) ([ef568a3](https://github.com/Tabsi1998/THE-LION_SQUAD-eSPORT-Webseite/commit/ef568a3a17b97890d2f02caf797c170b036c9b59))
+* **web:** Rundgang für neue Konten – sechs Schritte durch Profil, Events, Turniere, Erfolge, App und Benachrichtigungen ([#2690](https://github.com/Tabsi1998/THE-LION_SQUAD-eSPORT-Webseite/issues/2690)) ([ef568a3](https://github.com/Tabsi1998/THE-LION_SQUAD-eSPORT-Webseite/commit/ef568a3a17b97890d2f02caf797c170b036c9b59))
+
+
+### Fehlerbehebungen
+
+* **tv:** Meister-Podest und Fast-Lap-Warteschlange – lange Namen eine Stufe kleiner statt „…“ ([#1314](https://github.com/Tabsi1998/THE-LION_SQUAD-eSPORT-Webseite/issues/1314)) ([7924c3b](https://github.com/Tabsi1998/THE-LION_SQUAD-eSPORT-Webseite/commit/7924c3b0acd919e3a7394ea5527945175ba838bd))
+* **verwaltung:** Turnier, Spielplan-Werkzeug, Liga, Serien und Maps – Namen und Stationen ganz statt mit „…“ ([#1314](https://github.com/Tabsi1998/THE-LION_SQUAD-eSPORT-Webseite/issues/1314)) ([7924c3b](https://github.com/Tabsi1998/THE-LION_SQUAD-eSPORT-Webseite/commit/7924c3b0acd919e3a7394ea5527945175ba838bd))
+* **web:** Benutzernamen brechen nach _ . - @ um statt mitten im Teil ([#1314](https://github.com/Tabsi1998/THE-LION_SQUAD-eSPORT-Webseite/issues/1314)) ([7924c3b](https://github.com/Tabsi1998/THE-LION_SQUAD-eSPORT-Webseite/commit/7924c3b0acd919e3a7394ea5527945175ba838bd))
+* **web:** Erfolge – Gruppen, Stufen, Bestenliste und Erfolg der Woche ganz statt mit „…“ ([#1314](https://github.com/Tabsi1998/THE-LION_SQUAD-eSPORT-Webseite/issues/1314)) ([7924c3b](https://github.com/Tabsi1998/THE-LION_SQUAD-eSPORT-Webseite/commit/7924c3b0acd919e3a7394ea5527945175ba838bd))
+* **web:** Liga – Maps, Teams, Veto und Spielwochen ganz statt mit „…“ ([#1314](https://github.com/Tabsi1998/THE-LION_SQUAD-eSPORT-Webseite/issues/1314)) ([7924c3b](https://github.com/Tabsi1998/THE-LION_SQUAD-eSPORT-Webseite/commit/7924c3b0acd919e3a7394ea5527945175ba838bd))
+* **web:** Mitglieder, Spieler, Partner und Server – Namen ganz, Spielerliste am Tablet mit Namen unter dem Rahmen ([#1314](https://github.com/Tabsi1998/THE-LION_SQUAD-eSPORT-Webseite/issues/1314)) ([7924c3b](https://github.com/Tabsi1998/THE-LION_SQUAD-eSPORT-Webseite/commit/7924c3b0acd919e3a7394ea5527945175ba838bd))
+* **web:** Nachrichten und Mein Bereich – Namen, Dokumente und Jahresrückblick ganz statt mit „…“ ([#1314](https://github.com/Tabsi1998/THE-LION_SQUAD-eSPORT-Webseite/issues/1314)) ([7924c3b](https://github.com/Tabsi1998/THE-LION_SQUAD-eSPORT-Webseite/commit/7924c3b0acd919e3a7394ea5527945175ba838bd))
+* **web:** Rundgang, Feiern und Abstimmungen zeigen nie zwei Fenster gleichzeitig ([#2690](https://github.com/Tabsi1998/THE-LION_SQUAD-eSPORT-Webseite/issues/2690)) ([ef568a3](https://github.com/Tabsi1998/THE-LION_SQUAD-eSPORT-Webseite/commit/ef568a3a17b97890d2f02caf797c170b036c9b59))
+* **web:** Team-Seiten – Namen ganz, Rollen unter den Gesichtern nie getrennt ([#1314](https://github.com/Tabsi1998/THE-LION_SQUAD-eSPORT-Webseite/issues/1314)) ([7924c3b](https://github.com/Tabsi1998/THE-LION_SQUAD-eSPORT-Webseite/commit/7924c3b0acd919e3a7394ea5527945175ba838bd))
+* **web:** Turnierbaum, Spielplan, Turnierleitung und Spielseite – Namen, Stationen und Runden ganz statt mit „…“ ([#1314](https://github.com/Tabsi1998/THE-LION_SQUAD-eSPORT-Webseite/issues/1314)) ([7924c3b](https://github.com/Tabsi1998/THE-LION_SQUAD-eSPORT-Webseite/commit/7924c3b0acd919e3a7394ea5527945175ba838bd))
+
 ## 1.112.0 (01.12.2026)
 
 ### Neu
