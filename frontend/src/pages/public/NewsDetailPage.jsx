@@ -17,7 +17,7 @@ import { StoreButton } from "@/components/tls/StoreButton";
 import { getCachedBranding, onBrandingUpdated } from "@/lib/brandingEvents";
 import { footerButtons } from "@/lib/siteFooter";
 import { useApiInvalidation } from "@/hooks/useApiInvalidation";
-import { useCanonicalSlugRedirect, useRequestSlug } from "@/hooks/useCanonicalSlugRedirect";
+import { useCanonicalSlugRedirect, useSlugAlias } from "@/hooks/useCanonicalSlugRedirect";
 import { useDocumentTitle } from "@/hooks/useDocumentTitle";
 import { seoTextPreview } from "@/lib/textPreview";
 import { Pin, ArrowLeft, ArrowRight, Calendar, Trophy, Users, Flag, Clock, Link2, Share2, MessageCircle, Newspaper, User, Smartphone } from "lucide-react";
@@ -142,7 +142,7 @@ function AppOnlyStores() {
 export default function NewsDetailPage() {
   const { slug } = useParams();
   // Umbenannt (#2709): nach dem Tausch der Adresse lädt die Seite weiter mit dem angefragten Slug - kein zweites Laden.
-  const requestSlug = useRequestSlug(slug);
+  const { requestSlug, accepts } = useSlugAlias(slug);
   const [post, setPost] = useState(null);
   const [loadedFor, setLoadedFor] = useState(null);
   const [more, setMore] = useState([]);
@@ -153,12 +153,14 @@ export default function NewsDetailPage() {
     type: "article",
     canonical: post?.slug ? `${window.location.origin}/news/${post.slug}` : undefined,
   });
-  useCanonicalSlugRedirect(slug, post?.slug, "/news", "", { loadedFor });
+  useCanonicalSlugRedirect(slug, post?.slug, "/news", "", { loadedFor, id: post?.id });
 
   // Ohne Anmeldeprovider (Tests, Einbettung) gibt es keinen Leser - und keinen Marker.
   const user = useOptionalAuth()?.user || null;
   const load = useCallback(() => {
     api.get(`/news/${requestSlug}`).then(({ data }) => {
+      // Der Alias lieferte ein anderes Objekt (alter Slug neu vergeben): verwerfen, die Seite lädt über die Adresse.
+      if (!accepts(data)) return;
       setPost(data);
       setLoadedFor(requestSlug);
       setError(null);
@@ -175,7 +177,7 @@ export default function NewsDetailPage() {
       else setError({ title: status === 403 ? "Dieser Beitrag ist nicht öffentlich." : "Nicht gefunden." });
     });
     api.get("/news?limit=6").then(({ data }) => setMore(Array.isArray(data) ? data : data?.items || [])).catch(() => setMore([]));
-  }, [requestSlug, user?.id]);
+  }, [requestSlug, accepts, user?.id]);
 
   useEffect(() => {
     load();

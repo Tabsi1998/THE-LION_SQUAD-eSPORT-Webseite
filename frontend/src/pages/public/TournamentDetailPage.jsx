@@ -102,7 +102,8 @@ function TournamentDetailView() {
     image: t?.banner_url,
     canonical: t?.slug ? `${window.location.origin}/tournaments/${t.slug}` : undefined,
   });
-  useCanonicalSlugRedirect(slug, t?.slug, "/tournaments");
+  // Liefert der Alias ein anderes Turnier (alter Slug neu vergeben), fällt er weg - die Seite baut sich über die Adresse neu auf.
+  useCanonicalSlugRedirect(slug, t?.slug, "/tournaments", "", { id: t?.id });
   // Liga-Staffel (#2110): Brotkrumen über die Ligaseite statt „Turniere“ - dort sind Staffeln ausgefiltert.
   const trail = useLeagueTrail(t);
 

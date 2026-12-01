@@ -14,7 +14,7 @@ import { StreamEmbed } from "@/components/tls/StreamEmbed";
 import { AuthFormAlert } from "@/components/tls/AuthFormFields";
 import { useApiInvalidation } from "@/hooks/useApiInvalidation";
 import { useLiveRefresh } from "@/hooks/useLiveRefresh";
-import { useCanonicalSlugRedirect, useRequestSlug } from "@/hooks/useCanonicalSlugRedirect";
+import { useCanonicalSlugRedirect, useSlugAlias } from "@/hooks/useCanonicalSlugRedirect";
 import { Award, Tv, Trophy, Flag, Calendar, Trash2, FileDown, ChevronDown } from "lucide-react";
 import { renderMarkdownLite } from "@/lib/markdownLite";
 import { stripHeadingEmoji } from "@/lib/headingEmoji";
@@ -65,13 +65,15 @@ export default function F1DetailPage() {
     canonical: challenge?.slug ? `${window.location.origin}/fastlap/${challenge.slug}` : undefined,
   });
   // Umbenannt (#2709): nach dem Tausch der Adresse lädt die Seite weiter mit dem angefragten Slug - kein zweites Laden.
-  const requestSlug = useRequestSlug(slug);
+  const { requestSlug, accepts } = useSlugAlias(slug);
   const [loadedFor, setLoadedFor] = useState(null);
-  useCanonicalSlugRedirect(slug, challenge?.slug, "/fastlap", "", { loadedFor });
+  useCanonicalSlugRedirect(slug, challenge?.slug, "/fastlap", "", { loadedFor, id: challenge?.id });
 
   const loadChallenge = useCallback(async () => {
     const accessConfig = { params: accessToken ? { access: accessToken } : undefined };
     const { data } = await api.get(`/f1/challenges/${requestSlug}`, accessConfig);
+    // Der Alias lieferte eine andere Challenge (alter Slug neu vergeben): verwerfen, die Seite lädt über die Adresse.
+    if (!accepts(data)) return;
     setChallenge(data);
     setLoadedFor(requestSlug);
     setActiveTrack((current) => {
@@ -84,7 +86,7 @@ export default function F1DetailPage() {
     } else {
       setChampionship(null);
     }
-  }, [requestSlug, accessToken]);
+  }, [requestSlug, accepts, accessToken]);
 
   useEffect(() => {
     loadChallenge();

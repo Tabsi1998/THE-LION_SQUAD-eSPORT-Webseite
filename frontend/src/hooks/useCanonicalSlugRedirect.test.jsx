@@ -2,7 +2,7 @@ import { useCallback, useEffect, useState } from "react";
 import { act, render, screen, waitFor } from "@testing-library/react";
 import { MemoryRouter, Route, Routes, useLocation, useNavigate, useParams } from "react-router-dom";
 import { describe, expect, it, vi } from "vitest";
-import { canonicalSlugTarget, useCanonicalSlugRedirect, useRequestSlug } from "./useCanonicalSlugRedirect";
+import { canonicalSlugTarget, forgetSlugAliases, useCanonicalSlugRedirect, useSlugAlias } from "./useCanonicalSlugRedirect";
 
 // Umbenannte Inhalte (#2709): alte Adresse öffnen → die Adresszeile zeigt die neue, Unterseite, Suche und Anker bleiben,
 // geladen wird nur einmal, „Zurück“ führt nicht zur alten Adresse. Namen sind erfunden.
@@ -23,27 +23,35 @@ describe("canonicalSlugTarget", () => {
   });
 });
 
+let lastState = null;
 function Where() {
   const location = useLocation();
+  lastState = location.state;
   return <div data-testid="where">{`${location.pathname}${location.search}${location.hash}`}</div>;
 }
 
 function Back() {
   const navigate = useNavigate();
-  return <button type="button" onClick={() => navigate(-1)}>zurück</button>;
+  return (
+    <>
+      <button type="button" onClick={() => navigate(-1)}>zurück</button>
+      <button type="button" onClick={() => navigate(1)}>vor</button>
+    </>
+  );
 }
 
 // Eine Detailseite wie News/Event: lädt mit dem Lade-Slug und merkt sich, wofür die Daten kamen.
 function DetailProbe({ fetchItem }) {
   const { slug } = useParams();
-  const requestSlug = useRequestSlug(slug);
+  const { requestSlug, accepts } = useSlugAlias(slug);
   const [item, setItem] = useState(null);
   const [loadedFor, setLoadedFor] = useState(null);
-  useCanonicalSlugRedirect(slug, item?.slug, "/news", "", { loadedFor });
+  useCanonicalSlugRedirect(slug, item?.slug, "/news", "", { loadedFor, id: item?.id });
   const load = useCallback(() => fetchItem(requestSlug).then((data) => {
+    if (!accepts(data)) return;
     setItem(data);
     setLoadedFor(requestSlug);
-  }), [fetchItem, requestSlug]);
+  }), [fetchItem, requestSlug, accepts]);
   useEffect(() => { load(); }, [load]);
   return <div data-testid="title">{item?.title || "lädt"}</div>;
 }
@@ -136,5 +144,49 @@ describe("useCanonicalSlugRedirect", () => {
       </MemoryRouter>,
     );
     await waitFor(() => expect(screen.getByTestId("where")).toHaveTextContent("/news/neu/bracket"));
+  });
+});
+
+describe("alter Slug neu vergeben (#2708)", () => {
+  const ALPHA = { id: "n-alpha", slug: "alpha-neu", title: "News Alpha" };
+  const BETA = { id: "n-beta", slug: "alpha-alt", title: "News Beta" };
+
+  it("Neuladen nach der Wiedervergabe lädt über die neue Adresse, nicht über den alten Slug", async () => {
+    let reused = false;
+    const fetchItem = vi.fn(async (slug) => (slug === "alpha-alt" ? (reused ? BETA : ALPHA) : ALPHA));
+    const first = renderAt(["/news/alpha-alt"], fetchItem);
+    await waitFor(() => expect(screen.getByTestId("where")).toHaveTextContent("/news/alpha-neu"));
+    const state = lastState;
+    first.unmount();
+
+    // Neuladen: derselbe Verlaufseintrag (samt history.state), aber ein frischer Speicher - und der alte Slug gehört jetzt BETA.
+    forgetSlugAliases();
+    reused = true;
+    fetchItem.mockClear();
+    renderAt([{ pathname: "/news/alpha-neu", state }], fetchItem);
+    await waitFor(() => expect(screen.getByTestId("title")).toHaveTextContent("News Alpha"));
+    expect(fetchItem).toHaveBeenCalledWith("alpha-neu");
+    expect(fetchItem).not.toHaveBeenCalledWith("alpha-alt");
+    expect(screen.getByTestId("where")).toHaveTextContent("/news/alpha-neu");
+  });
+
+  it("im selben Tab: liefert der Alias ein anderes Objekt, gilt er nicht mehr - die Seite lädt über die Adresse", async () => {
+    let reused = false;
+    const fetchItem = vi.fn(async (slug) => (slug === "alpha-alt" ? (reused ? BETA : ALPHA) : ALPHA));
+    renderAt(["/start", "/news/alpha-alt"], fetchItem);
+    await waitFor(() => expect(screen.getByTestId("where")).toHaveTextContent("/news/alpha-neu"));
+
+    // Zurück und wieder vor: der Eintrag trägt den Alias, der alte Slug gehört inzwischen BETA.
+    reused = true;
+    act(() => screen.getByRole("button", { name: "zurück" }).click());
+    await waitFor(() => expect(screen.getByTestId("where")).toHaveTextContent("/start"));
+    fetchItem.mockClear();
+    act(() => screen.getByRole("button", { name: "vor" }).click());
+
+    // BETA wird verworfen, nicht angezeigt und nicht zur Adresse gemacht; danach lädt die Seite über die neue Adresse.
+    await waitFor(() => expect(fetchItem).toHaveBeenCalledWith("alpha-neu"));
+    await waitFor(() => expect(screen.getByTestId("title")).toHaveTextContent("News Alpha"));
+    expect(screen.getByTestId("title")).not.toHaveTextContent("News Beta");
+    expect(screen.getByTestId("where")).toHaveTextContent("/news/alpha-neu");
   });
 });

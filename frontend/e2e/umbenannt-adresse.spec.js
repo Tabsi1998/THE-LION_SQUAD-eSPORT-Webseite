@@ -98,4 +98,37 @@ test.describe("Umbenannt: Adresszeile zeigt die neue Adresse", () => {
     await expect(page.getByRole("heading", { level: 1, name: "Zetakorn Finale" })).toBeVisible();
     await expect(page).toHaveURL(/\/news\/zetakorn-finale$/);
   });
+
+  // Ein alter Slug darf später einem anderen Event gehören (#2708). Nach dem Neuladen lädt die Seite über die neue Adresse
+  // - nicht über den alten Slug -, und das Token des Begleit-Links gilt weiter und geht nur an das eigene Event.
+  test("Event bei 1440 px: Neuladen nach Wiedervergabe des alten Slugs, Begleit-Link gilt weiter", async ({ page }) => {
+    await page.setViewportSize({ width: 1440, height: 900 });
+    const COMPANION = { ...EVENT, companion_access: true };
+    const NEWCOMER = { ...EVENT, id: "e-newcomer", slug: "fruehjahrsabend-quarnbach", name: "Frühjahrsabend Neu" };
+    let reused = false;
+    const hits = await mockApi(page);
+    await page.route("**/api/events/*", (route) => {
+      const url = new URL(route.request().url());
+      hits.push(`${url.pathname}${url.search}`);
+      if (url.pathname === "/api/events/fruehjahrsabend-quarnbach") return route.fulfill(json(reused ? NEWCOMER : COMPANION));
+      if (url.pathname === "/api/events/sommerabend-quarnbach") {
+        return url.searchParams.get("access") === "TOKEN-QUARNBACH" ? route.fulfill(json(COMPANION)) : route.fulfill(json({ detail: "nicht sichtbar" }, 403));
+      }
+      return route.fallback();
+    });
+
+    await page.goto("/events/fruehjahrsabend-quarnbach?access=TOKEN-QUARNBACH");
+    await expect(page.getByRole("heading", { level: 1, name: "Sommerabend Quarnbach" })).toBeVisible();
+    await expect(page).toHaveURL(/\/events\/sommerabend-quarnbach$/);
+    await page.waitForTimeout(400);
+
+    reused = true;
+    hits.length = 0;
+    await page.reload();
+    await expect(page.getByRole("heading", { level: 1, name: "Sommerabend Quarnbach" })).toBeVisible();
+    await expect(page).toHaveURL(/\/events\/sommerabend-quarnbach$/);
+    await page.waitForTimeout(400);
+    expect(hits.filter((hit) => hit.startsWith("/api/events/fruehjahrsabend-quarnbach"))).toEqual([]);
+    expect(hits).toContain("/api/events/sommerabend-quarnbach?access=TOKEN-QUARNBACH");
+  });
 });
