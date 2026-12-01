@@ -129,7 +129,8 @@ export function DutyGrid({ day, areas, shifts, coverage, gridMinutes = 15, flash
                   </button>
                 </div>
                 <div className="relative h-11" style={{ width: totalWidth, ...gridLines }} aria-hidden="true">
-                  <div className="absolute inset-y-0 cursor-copy" style={clickArea} onClick={(event) => createAt(area, event)} data-testid={`duty-grid-empty-${area.id}`} />
+                  <div className="absolute inset-y-0 cursor-copy" style={clickArea} aria-hidden="true" onClick={(event) => createAt(area, event)}
+                    data-testid={`duty-grid-empty-${area.id}`} />
                 </div>
               </div>
             </section>
