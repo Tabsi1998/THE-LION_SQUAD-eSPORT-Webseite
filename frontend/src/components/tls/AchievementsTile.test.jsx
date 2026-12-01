@@ -1,4 +1,5 @@
-import { render, screen, waitFor } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import { MemoryRouter } from "react-router-dom";
 
 // Dashboard-Kachel „Deine Erfolge“ (#619): Level mit Titel und Sternen, „Als Nächstes“, letzte Freischaltung.
@@ -22,7 +23,9 @@ describe("AchievementsTile", () => {
     render(<MemoryRouter><AchievementsTile /></MemoryRouter>);
     expect(await screen.findByTestId("dashboard-achievements-level")).toHaveTextContent("Level 12");
     const tile = screen.getByTestId("dashboard-achievements");
-    expect(tile).toHaveAttribute("href", "/u/me?tab=achievements");
+    // Die ganze Kachel führt über den überspannenden Link zu den Erfolgen (#2763: die Medaille liegt als Button darüber).
+    expect(screen.getByTestId("dashboard-achievements-open")).toHaveAttribute("href", "/u/me?tab=achievements");
+    expect(tile.querySelector("a button, a [role='button']")).toBeNull();
     expect(tile).toHaveTextContent("Rudel");
     expect(screen.getByTestId("dashboard-achievements-prestige").querySelectorAll("svg")).toHaveLength(2);
     expect(screen.getByTestId("dashboard-achievements-count")).toHaveTextContent("2 Erfolge · 15 Pkt.");
@@ -38,6 +41,48 @@ describe("AchievementsTile", () => {
     render(<MemoryRouter><AchievementsTile /></MemoryRouter>);
     expect(await screen.findByTestId("dashboard-achievements-next-progress")).toHaveTextContent("Push einschalten");
     expect(screen.getByTestId("dashboard-achievements-next")).not.toHaveTextContent("29/30");
+  });
+
+  describe("die letzte Medaille antippen (#2763)", () => {
+    const original = { matchMedia: window.matchMedia, animate: window.Element.prototype.animate };
+    const prefer = (reduce) => {
+      window.matchMedia = (query) => ({ matches: reduce && String(query).includes("reduce"), media: query, addEventListener() {}, removeEventListener() {} });
+    };
+    const LAST = { ...SUMMARY, last_award: { code: "matches_played_5", name: "Spielmacher V", material: "gold", material_name: "Gold", rank: 5, icon: "swords" } };
+    beforeEach(() => {
+      window.Element.prototype.animate = vi.fn(() => ({ onfinish: null, cancel() {} }));
+      prefer(false);
+    });
+    afterEach(() => {
+      window.matchMedia = original.matchMedia;
+      window.Element.prototype.animate = original.animate;
+      document.querySelectorAll(".tls-medal-burst").forEach((layer) => layer.remove());
+    });
+
+    it("Antippen feiert die Medaille statt die Seite zu wechseln; die Stufe heißt „Gold V“", async () => {
+      apiMock.get.mockResolvedValue({ data: LAST });
+      render(<MemoryRouter><AchievementsTile /></MemoryRouter>);
+      const medal = await screen.findByRole("button", { name: "Spielmacher V feiern" });
+      expect(screen.getByTestId("dashboard-achievements-last")).toHaveTextContent("Gold V");
+      expect(medal.closest("a")).toBeNull();
+      fireEvent.click(medal);
+      expect(document.querySelector(".tls-medal-burst[data-material='gold']")).not.toBeNull();
+    });
+
+    it("per Tastatur erreichbar; bei „Bewegung reduzieren“ nur ein Aufleuchten", async () => {
+      const user = userEvent.setup();
+      apiMock.get.mockResolvedValue({ data: LAST });
+      prefer(true);
+      render(<MemoryRouter><AchievementsTile /></MemoryRouter>);
+      await screen.findByTestId("dashboard-achievements-last-medal");
+      await user.tab();
+      expect(screen.getByTestId("dashboard-achievements-open")).toHaveFocus();
+      await user.tab();
+      expect(screen.getByTestId("dashboard-achievements-last-medal")).toHaveFocus();
+      await user.keyboard("{Enter}");
+      expect(document.querySelector(".tls-medal-burst")).toBeNull();
+      expect(window.Element.prototype.animate).toHaveBeenCalledTimes(1);
+    });
   });
 
   it("bleibt ohne Freischaltung freundlich und ohne Antwort ein Link", async () => {
