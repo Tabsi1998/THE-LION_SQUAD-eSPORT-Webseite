@@ -50,3 +50,14 @@ test("Nicht abgesagt: kein Knopf, der Grund steht da", async () => {
   expect(screen.getByTestId("season-restore-blocked")).toHaveTextContent("nicht abgesagt");
   expect(screen.queryByTestId("season-restore-confirm")).toBeNull();
 });
+
+test("Abgebrochenes Zurücknehmen (Review #2745): das Blatt bietet „Zurücknehmen fortsetzen“ an", async () => {
+  apiMock.get.mockResolvedValue({ data: { ...PLAN, cancelled: false, resume: true,
+    hints: ["Ein früheres Zurücknehmen ist nicht ganz durchgelaufen – …"] } });
+  render(<SeasonRestoreSheet season={{ ...SEASON, status: "draft" }} onClose={() => {}} />);
+
+  expect(await screen.findByTestId("season-restore-plan")).toBeInTheDocument();
+  expect(screen.getByTestId("season-restore-confirm")).toHaveTextContent("Zurücknehmen fortsetzen");
+  expect(screen.getByTestId("season-restore-season")).toHaveTextContent("jetzt kommt der Rest");
+  expect(screen.getByTestId("season-restore-hints")).toHaveTextContent("nicht ganz durchgelaufen");
+});

@@ -12,8 +12,9 @@ sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
 from league_application_world import application_world, decide, submitted  # noqa: E402
 from league_start_world import ok  # noqa: E402
 from models import now_utc  # noqa: E402
+from services import league_season_cancel  # noqa: E402
 from test_league_season_restore_flow import (  # noqa: E402,F401 - ``flow`` ist die Fixture
-    CANCEL_REASON, RESTORE_REASON, cancel, flow, holder, restore, season_url,
+    CANCEL_REASON, RESTORE_REASON, cancel, flow, holder, mixed_world, restore, restored_notes, season_url,
 )
 
 
@@ -80,3 +81,59 @@ def test_the_registry_names_the_season_cancels_in_the_export():
 
     assert "league_season_cancels" in personal_data.PERSONAL["league_applications"].export
     assert "league_seasons" in personal_data.CLUB_CONTENT
+
+
+# ---------------------------------------------------------------- 2. Abgebrochenes Zurücknehmen fortsetzen (P8)
+
+async def broken_restore(flow, w: dict, monkeypatch, step: str) -> None:
+    """Ein Zurücknehmen, das nach der Season abbricht (``step``: ``_restore_staffeln`` bzw. ``_restore_applications``)."""
+    import pytest as _pytest
+
+    original = getattr(league_season_cancel, step)
+
+    async def broken(*args, **kwargs):
+        raise RuntimeError("Abbruch mitten im Zurücknehmen")
+
+    monkeypatch.setattr(league_season_cancel, step, broken)
+    league = await flow.db.leagues.find_one({"id": w["league"]["id"]}, {"_id": 0})
+    season = await flow.db.league_seasons.find_one({"id": w["season"]["id"]}, {"_id": 0})
+    with _pytest.raises(RuntimeError):
+        await league_season_cancel.restore(flow.db, league, season, RESTORE_REASON, w["lead"])
+    monkeypatch.setattr(league_season_cancel, step, original)
+
+
+@pytest.mark.asyncio
+async def test_a_broken_restore_is_offered_to_resume_in_plan_page_and_readiness(flow, monkeypatch):
+    w = await mixed_world(flow)
+    ok(await cancel(flow, w))
+    await broken_restore(flow, w, monkeypatch, "_restore_staffeln")
+    flow.act_as(w["lead"])
+
+    plan = ok(await flow.get(f"{season_url(w)}/restore-plan"))
+    page = ok(await flow.get(season_url(w)))
+    readiness = ok(await flow.get(f"{season_url(w)}/readiness"))
+
+    assert plan["resume"] is True and plan["can_restore"] is True and plan["problems"] == []
+    assert plan["hints"][0] == league_season_cancel.RESUME
+    assert [row["id"] for row in plan["staffeln"]] == [w["tid"]] and plan["applications"] == 4
+    assert page["season"]["status"] == "draft" and page["restore_pending"] is True
+    assert [row["text"] for row in readiness["warnings"] if row["code"] == "restore_unfinished"] == [league_season_cancel.RESUME_WARNING]
+
+    again = ok(await restore(flow, w))
+
+    assert again["already"] is True and again["staffeln"] == 1 and again["applications"] == 4
+    assert len(await restored_notes(flow, w["teams"][0]["captain"])) == 1
+    flow.act_as(w["lead"])
+    after = ok(await flow.get(f"{season_url(w)}/restore-plan"))
+    assert after["resume"] is False and after["can_restore"] is False and after["restored"] is True
+    assert ok(await flow.get(season_url(w)))["restore_pending"] is False
+    assert not [row for row in ok(await flow.get(f"{season_url(w)}/readiness"))["warnings"] if row["code"] == "restore_unfinished"]
+
+
+@pytest.mark.asyncio
+async def test_a_season_never_cancelled_has_nothing_pending(flow):
+    w = await application_world(flow, teams=1)
+    flow.act_as(w["lead"])
+
+    assert ok(await flow.get(season_url(w)))["restore_pending"] is False
+    assert ok(await flow.get(f"{season_url(w)}/restore-plan"))["resume"] is False

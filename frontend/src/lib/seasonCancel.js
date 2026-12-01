@@ -41,7 +41,10 @@ const SEASON_WORDS = { draft: "Entwurf", active: "Läuft" };
 export function restoreConsequences(plan) {
   if (!plan) return [];
   const solo = plan.kind === "solo";
-  const lines = [{ key: "season", text: `Die Season steht wieder auf „${SEASON_WORDS[plan.status] || "Entwurf"}“ – Grund und Datum der Absage verschwinden von der Ligaseite.` }];
+  const word = SEASON_WORDS[plan.status] || "Entwurf";
+  // Fortsetzen nach einem Abbruch (Review #2745): Die Season steht schon - es kommt nur noch der Rest.
+  const lines = [{ key: "season", text: plan.resume ? `Die Season steht schon wieder auf „${word}“ – jetzt kommt der Rest.`
+    : `Die Season steht wieder auf „${word}“ – Grund und Datum der Absage verschwinden von der Ligaseite.` }];
   const staffeln = plan.staffeln?.length || 0;
   lines.push({ key: "staffeln", text: staffeln ? `${plural(staffeln, "Staffel bekommt", "Staffeln bekommen")} ihren Stand von vor der Absage zurück.`
     : "Keine Staffel kommt zurück – es wurde keine mit der Season abgesagt." });

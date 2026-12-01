@@ -207,6 +207,9 @@ async def season_readiness(db, league: dict, season: dict, user: dict | None = N
         old_dates = await league_season_cancel.restored_dates_warning(db, season)
         if old_dates:
             items.append(("warning", _item("restored_dates", old_dates)))
+        # Brach das Zurücknehmen ab (Review #2745), steht hier der Weg zum Fortsetzen.
+        if await league_season_cancel.rest_open(db, season):
+            items.append(("warning", _item("restore_unfinished", league_season_cancel.RESUME_WARNING)))
     map_ids = sorted({item.get("map_id") for group in (pool or {}).get("modes") or [] for item in group.get("maps") or []})
     maps = {row["id"]: row for row in await db.game_maps.find({"id": {"$in": map_ids}}, {"_id": 0, "id": 1, "status": 1}).to_list(None)}
     items += _pool_state_items(pool, game, order, maps)

@@ -458,10 +458,11 @@ export default function AdminLeagueSeasonPage() {
                   </button>
                 )}
                 {/* Absage zurücknehmen (#2745, Nr. 310): das Gegenstück - mit Vorschau, Grund und Nachricht „findet doch statt“. */}
-                {cancelled ? (
+                {/* Brach ein Zurücknehmen ab (`restore_pending`), steht derselbe Knopf als „Zurücknehmen fortsetzen“ da. */}
+                {cancelled || data.restore_pending ? (
                   <button type="button" onClick={() => setRestoreOpen(true)} data-testid="season-restore"
                     className="tls-btn tls-btn--primary px-3 py-1.5 rounded-sm tls-type-label inline-flex items-center gap-1.5">
-                    <RotateCcw className="w-3.5 h-3.5" aria-hidden="true" /> Absage zurücknehmen
+                    <RotateCcw className="w-3.5 h-3.5" aria-hidden="true" /> {cancelled ? "Absage zurücknehmen" : "Zurücknehmen fortsetzen"}
                   </button>
                 ) : null}
                 {/* Season absagen (#2607, Nr. 302): ein Knopf mit Grund und Nachricht an alle - nur bis zum Start. */}

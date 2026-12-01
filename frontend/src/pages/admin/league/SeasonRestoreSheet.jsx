@@ -53,9 +53,12 @@ export function SeasonRestoreSheet({ season, onClose, onDone }) {
 
   const blocked = plan && !plan.can_restore;
   const lines = plan?.can_restore ? restoreConsequences(plan) : [];
+  // Brach ein Zurücknehmen ab (Review #2745), holt dasselbe Blatt den Rest nach - „Zurücknehmen fortsetzen“.
+  const resume = Boolean(plan?.resume);
+  const action = resume ? "Zurücknehmen fortsetzen" : "Absage zurücknehmen";
   return (
-    <AdminSheet title={`Absage von ${season.name} zurücknehmen`} eyebrow="Absage zurücknehmen" onClose={onClose}
-      onSubmit={plan?.can_restore ? submit : undefined} saving={saving} savingLabel="Nehme zurück …" submitLabel="Absage zurücknehmen"
+    <AdminSheet title={resume ? `${season.name}: Zurücknehmen fortsetzen` : `Absage von ${season.name} zurücknehmen`} eyebrow={action} onClose={onClose}
+      onSubmit={plan?.can_restore ? submit : undefined} saving={saving} savingLabel="Nehme zurück …" submitLabel={action}
       submitDisabled={!reasonOk} submitTestId="season-restore-confirm" testId="season-restore-sheet" noValidate>
       {error ? <p className="tls-type-small text-warn" role="alert">{error}</p> : null}
       {!plan && !error ? <p className="tls-type-small text-white/60" role="status">Prüfe, was zurückkommt …</p> : null}
@@ -71,7 +74,9 @@ export function SeasonRestoreSheet({ season, onClose, onDone }) {
 
       {plan?.can_restore ? (
         <div className="space-y-4" data-testid="season-restore-plan">
-          <p className="tls-type-body text-white/85">Alles kommt auf den Stand von vor der Absage – in einem Schritt:</p>
+          <p className="tls-type-body text-white/85">
+            {resume ? "Der Rest kommt auf den Stand von vor der Absage – in einem Schritt:" : "Alles kommt auf den Stand von vor der Absage – in einem Schritt:"}
+          </p>
           <ul className="space-y-2 rounded-sm border border-white/10 bg-[#0A0A0A] px-4 py-3 tls-type-small text-white/80">
             {lines.map((line) => (
               <li key={line.key} className="break-words" data-testid={`season-restore-${line.key}`}>{line.text}</li>

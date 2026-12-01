@@ -79,6 +79,11 @@ describe("restoreConsequences (#2745)", () => {
   it("returns nothing without a plan", () => {
     expect(restoreConsequences(null)).toEqual([]);
   });
+
+  it("says the season already stands when a broken restore is resumed", () => {
+    const lines = restoreConsequences({ ...RESTORE_PLAN, resume: true });
+    expect(lines[0].text).toBe("Die Season steht schon wieder auf „Entwurf“ – jetzt kommt der Rest.");
+  });
 });
 
 describe("cancelled season status (#2607)", () => {
