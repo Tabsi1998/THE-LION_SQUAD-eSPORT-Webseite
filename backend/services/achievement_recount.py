@@ -186,7 +186,9 @@ async def begin_backfill(db=None, *, marker: str) -> str:
       alles, wie es ist. Abgeschlossen wird von Hand wie bei #2340 (Admin → Erfolge → Übersicht oder ``--abschliessen``).
 
     Gestartet wird von Hand (``scripts/achievements_recount.py --nachtrag``) - gleich nach dem Ausrollen, bevor der
-    15-Minuten-Lauf die Nachträge einzeln meldet."""
+    15-Minuten-Lauf die Nachträge einzeln meldet. Dabei wird der Erfolg der Woche einmal neu berechnet: Ein geheimer
+    Erfolg ist seit dieser Version nie Erfolg der Woche, eine ältere Wahl soll nicht bis Montag in Kachel und Discord
+    stehen bleiben. Ein zweiter Aufruf mit derselben Kennung ändert nichts."""
     db = db if db is not None else get_db()
     if not await db.users.find_one({}, {"_id": 1}):
         return "no accounts - nothing to recount"
@@ -198,7 +200,7 @@ async def begin_backfill(db=None, *, marker: str) -> str:
             return f"already rechecked for {marker}"
         result = await recheck(db)
         await db.settings.update_one({"id": SETTING_ID}, {"$addToSet": {"rechecked_for": marker}})
-        return result
+        return result + await _fresh_week(db)
     change: dict = {
         "$set": {"id": SETTING_ID, "active": True, "marker": marker, "generation": 1, "kind": "backfill",
                  "started_at": now_utc().isoformat()},
@@ -208,7 +210,16 @@ async def begin_backfill(db=None, *, marker: str) -> str:
         change["$push"] = {"history": {key: doc.get(key) for key in ("marker", "kind", "started_at", "ended_at", "finish") if key in doc}}
     await db.settings.update_one({"id": SETTING_ID}, change, upsert=True)
     queued = await queue_everyone(db, "recount_backfill")
-    return f"silent backfill on, {queued} accounts queued"
+    return f"silent backfill on, {queued} accounts queued" + await _fresh_week(db)
+
+
+async def _fresh_week(db) -> str:
+    """Den Erfolg der Woche einmal neu berechnen (``force``) - ohne Geheimes und ohne Nachgerechnetes."""
+    from services.achievement_visibility import achievement_of_week
+
+    week = await achievement_of_week(db, force=True)
+    logger.info("[achievements] Nachtrag: Erfolg der Woche %s neu berechnet", (week or {}).get("week_key"))
+    return f"; week {(week or {}).get('week_key')} recomputed"
 
 
 async def queue_everyone(db, reason: str) -> int:

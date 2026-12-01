@@ -536,8 +536,11 @@ Abschluss stehen im Protokoll unter **Vergeben**. Am Server geht beides auch per
 **Nachträge nach einer Reparatur.** Zählt ein Erfolg nach einer Reparatur rückwirkend (etwa App-Nutzer, Mitgliedskarte und
 Kalender im Griff nach ihrer Reparatur), startet ihr gleich nach dem Update den stillen Modus mit einer eigenen Kennung:
 `python -m scripts.achievements_recount --nachtrag KENNUNG` (im Backend-Container, Kennung frei wählbar, z. B.
-`erfolge-nachtrag-1`). Dann kommt alles, was jemandem rückwirkend zusteht, **still**: keine Einzel-Meldung, keine Push, kein
-Discord, nicht im Laufband, nicht als Erfolg der Woche. Abgeschlossen wird wie oben (Tafel **Neuberechnung** oder
+`erfolge-nachtrag-1`). Dann kommt alles, was jemandem rückwirkend zusteht, **still** – auch Folge-Erfolge wie Sammler,
+Kategorie-Meister oder Hundert Prozent: keine Einzel-Meldung, keine Push, kein Discord, nicht im Laufband, nicht als Erfolg
+der Woche. Zwischen Update und Kommando vergeben der 15-Minuten-Lauf, ein App-Start oder der Nachtlauf solche Erfolge noch
+laut – das Kommando also sofort ausführen. Dabei wird der **Erfolg der Woche** einmal neu berechnet, damit kein geheimer
+Erfolg bis Montag in Kachel und Discord stehen bleibt. Abgeschlossen wird wie oben (Tafel **Neuberechnung** oder
 `--abschliessen`); dann bekommt jede Person mit Nachträgen **eine** Glocke im Postfach „Du hast X Erfolge nachträglich
 bekommen“ – ohne Push und ohne Discord. Läuft gerade eine Neuberechnung, nimmt sie die Nachträge mit; dieselbe Kennung ein
 zweites Mal tut nichts. Was jemand nach dem Abschluss neu erreicht, wird wieder ganz normal gemeldet.

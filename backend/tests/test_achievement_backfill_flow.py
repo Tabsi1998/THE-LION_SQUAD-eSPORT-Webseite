@@ -65,7 +65,7 @@ async def with_old_claims(flow, name: str) -> dict:
 @pytest.mark.asyncio
 async def test_nachtraege_kommen_still_und_am_ende_eine_glocke(flow):
     paula = await with_old_claims(flow, "Paula")
-    assert await recount.begin_backfill(flow.db, marker=MARKER) == "silent backfill on, 1 accounts queued"
+    assert (await recount.begin_backfill(flow.db, marker=MARKER)).startswith("silent backfill on, 1 accounts queued; week ")
     await achievement_queue.sweep(everyone=True)
     await drain()
     got = {a["tier_code"]: a async for a in flow.db.user_achievements.find({"user_id": paula["id"]}, {"_id": 0})}
@@ -131,6 +131,68 @@ async def test_ein_zweiter_nachtrag_beginnt_neu_und_dieselbe_kennung_nur_einmal(
     await drain()
     await recount.finish(flow.db)
     assert await recount.begin_backfill(flow.db, marker=MARKER) == "already present", "und nach dem Abschluss"
+
+
+async def old_manual_awards(flow, user_id: str, count: int) -> None:
+    """Erfolge, die jemand schon lange hat (von Hand vergeben) - damit der Nachtrag Folge-Erfolge wie Sammler auslöst."""
+    groups = {g["code"]: g async for g in flow.db.achievement_groups.find({}, {"_id": 0})}
+    tiers = [t async for t in flow.db.achievements.find({"manual_only": True}, {"_id": 0}).sort("code", 1)
+             if not (groups.get(t.get("group_code")) or {}).get("is_negative") and not (groups.get(t.get("group_code")) or {}).get("hidden")
+             and not t.get("member_only") and not (groups.get(t.get("group_code")) or {}).get("retired") and not t.get("retired")]
+    for tier in tiers[:count]:
+        assert await badges.award_achievement(user_id, tier["code"])
+    # Das war vor der Reparatur - gemeldet ist es längst. (Die Test-Push schaltet das Gerät ab - wieder an.)
+    await flow.db.achievement_outbox.delete_many({})
+    await flow.db.notifications.delete_many({})
+    await flow.db.mobile_push_tokens.update_many({"user_id": user_id}, {"$set": {"enabled": True}})
+
+
+@pytest.mark.asyncio
+async def test_vor_jeder_auswertung_gestartet_ist_alles_still_auch_folge_erfolge(flow):
+    """Wie beim Start (Migrationen laufen vor Planer und erster Anfrage): Nachtrag zuerst, dann App-Start, 15-Minuten-Lauf
+    und Nachtlauf - nichts davon meldet sich laut, auch nicht Folge-Erfolge wie Sammler."""
+    paula = await with_old_claims(flow, "Paula")
+    await old_manual_awards(flow, paula["id"], 6)
+    before = {a["tier_code"] async for a in flow.db.user_achievements.find({"user_id": paula["id"]}, {"_id": 0, "tier_code": 1})}
+    await recount.begin_backfill(flow.db, marker=MARKER)
+    await flow.db.auth_sessions.insert_one({"id": "s", "family_id": "fam-1", "user_id": paula["id"], "client": "mobile",
+                                            "created_at": now_utc(), "last_active": now_utc(), "expires_at": now_utc() + timedelta(days=90)})
+    await triggers.note_app_day(paula["id"])
+    await achievement_queue.sweep(everyone=True)
+    await drain()
+    await achievement_queue.request_evaluation([paula["id"]], "nightly")
+    await drain()
+    got = {a["tier_code"]: a async for a in flow.db.user_achievements.find({"user_id": paula["id"]}, {"_id": 0})}
+    fresh = set(got) - before
+    assert REPAIRED <= fresh and "achievements_unlocked_1" in fresh, "Sammler I kommt als Folge-Erfolg dazu"
+    assert all(got[code].get("recount_id") == MARKER for code in fresh), {code: got[code].get("recount_id") for code in fresh}
+    assert await flow.db.achievement_outbox.count_documents({}) == 0
+    assert await flow.db.notifications.count_documents({"user_id": paula["id"]}) == 0
+    assert not [row for row in await visibility.recent_unlocks(flow.db, 50) if row["tier_code"] in fresh]
+
+
+@pytest.mark.asyncio
+async def test_ein_zweiter_aufruf_aendert_nichts(flow):
+    await with_old_claims(flow, "Paula")
+    await recount.begin_backfill(flow.db, marker=MARKER)
+    settings = await flow.db.settings.find({"id": {"$in": [recount.SETTING_ID, visibility.WEEK_SETTING_ID]}}, {"_id": 0}).sort("id", 1).to_list(5)
+    queue = await flow.db.achievement_eval_queue.find({}, {"_id": 0}).sort("user_id", 1).to_list(100)
+    assert await recount.begin_backfill(flow.db, marker=MARKER) == "already present"
+    assert await flow.db.settings.find({"id": {"$in": [recount.SETTING_ID, visibility.WEEK_SETTING_ID]}}, {"_id": 0}).sort("id", 1).to_list(5) == settings
+    assert await flow.db.achievement_eval_queue.find({}, {"_id": 0}).sort("user_id", 1).to_list(100) == queue
+
+
+@pytest.mark.asyncio
+async def test_der_nachtrag_rechnet_den_erfolg_der_woche_neu(flow):
+    """Eine ältere Wahl mit einem geheimen Erfolg bleibt nicht bis Montag in Kachel und Discord stehen."""
+    await with_old_claims(flow, "Paula")
+    _start, _end, key = visibility.week_window()
+    await flow.db.settings.update_one({"id": visibility.WEEK_SETTING_ID}, {"$set": {
+        "id": visibility.WEEK_SETTING_ID, "week_key": key, "award": {"tier_code": "lion_tamer_1", "group_code": "lion_tamer"}}}, upsert=True)
+    result = await recount.begin_backfill(flow.db, marker=MARKER)
+    assert result.endswith(f"week {key} recomputed")
+    week = await flow.db.settings.find_one({"id": visibility.WEEK_SETTING_ID}, {"_id": 0})
+    assert week["week_key"] == key and (week["award"] or {}).get("group_code") != "lion_tamer"
 
 
 @pytest.mark.asyncio

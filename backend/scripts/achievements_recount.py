@@ -15,8 +15,8 @@ Ohne Schalter zeigt das Werkzeug den Stand: ob der stille Modus an ist und wie w
   nichts laut, damit neue Stufen für Altansprüche nicht einzeln gemeldet werden.
 - ``--nachtrag KENNUNG``: Nachträge nach einer Reparatur von Zählern still vergeben (``begin_backfill``) - gleich nach dem
   Ausrollen, vor dem nächsten 15-Minuten-Lauf. Läuft die Neuberechnung noch, nimmt sie die Nachträge mit; sonst beginnt
-  eine neue mit dieser Kennung. Abgeschlossen wird mit ``--abschliessen``: je Person EINE Glocke („Du hast X Erfolge
-  nachträglich bekommen“), kein Push.
+  eine neue mit dieser Kennung; der Erfolg der Woche wird dabei einmal neu berechnet (nie geheim). Abgeschlossen wird mit
+  ``--abschliessen``: je Person EINE Glocke („Du hast X Erfolge nachträglich bekommen“), kein Push.
 
 Am Server, im Backend-Container:
     docker compose exec backend python -m scripts.achievements_recount --nachtrag erfolge-nachtrag-1
