@@ -13,14 +13,18 @@
  * die „?“-Karte mit dem Zähler für geheime Gruppen und die Vitrine „Für Vereinsmitglieder“;
  * im eigenen Profil Filter (Material, Status), das Anheften einzelner Stufen und „Teilen“ je Vergabe.
  */
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import { motion, AnimatePresence } from "framer-motion";
 import { ChevronDown, CircleHelp, Pin, PinOff, Share2 } from "lucide-react";
 import { AchievementIcon } from "@/components/tls/AchievementIcon";
 import { Badge } from "@/components/achievements/Badge";
+import { MATERIAL_LOOKS, MEDAL_TONES, medalTextColor } from "@/components/achievements/materials";
 import { useReducedMotion } from "@/hooks/useLiveChanges";
 import { formatWhen } from "@/lib/datetime";
+import { motionTransition } from "@/lib/motion";
+import { viennaDay } from "@/lib/vienna";
+import "./achievement-path.css";
 
 import { ROLE_COLORS } from "@/lib/categoryColors";
 const LEVEL_META = {
@@ -30,6 +34,9 @@ const LEVEL_META = {
   4: { name: "Platin",   color: "#23AAE1" },
   5: { name: "Legendär", color: "#FF3B30" },
 };
+
+// Aufklappen über zwei Spalten (#2739): die Karte gleitet in der mittleren Dauer in ihre neue Breite.
+const CARD_LAYOUT = motionTransition("mid");
 
 export const CATEGORY_META = {
   match:      { label: "Spielen",   icon: "swords",        accent: "#23AAE1", order: 1 },
@@ -388,8 +395,10 @@ function RetiredReason({ reason, id, testId }) {
 
 function GroupCard({ group, earnedOnly = false, rarity = null, pins = null, share = null }) {
   const [open, setOpen] = useState(false);
-  const earnedTiers = group.tiers.filter(t => t.earned).sort((a, b) => b.level - a.level);
-  const lockedTiers = group.tiers.filter(t => !t.earned).sort((a, b) => a.level - b.level);
+  // Nach Rang, dann Level (#2739): Bronze und Silber teilen sich ein altes Level - oben steht die höhere Stufe.
+  const byRank = (a, b) => (Number(a.rank || 0) - Number(b.rank || 0)) || (Number(a.level || 0) - Number(b.level || 0));
+  const earnedTiers = group.tiers.filter(t => t.earned).sort((a, b) => byRank(b, a));
+  const lockedTiers = group.tiers.filter(t => !t.earned).sort(byRank);
   const highest = earnedTiers[0]; // top tier achieved
   const nextLocked = earnedOnly ? null : lockedTiers[0];
   const hasAny = earnedTiers.length > 0;
@@ -402,25 +411,30 @@ function GroupCard({ group, earnedOnly = false, rarity = null, pins = null, shar
   const highestLabel = highest ? levelLabel(highest.level, group, highest) : "";
   const rare = !isNegative ? groupRarity(rarity, group) : null;
   const groupRetiredReason = group.retired ? (group.tiers.find((t) => t.retired_reason)?.retired_reason || group.retired_reason) : null;
+  // Mehrere Stufen: der Pfad (#2739) - aufgeklappt über die ganze Breite des Rasters. Eine Stufe und Geheim / Fun: kompakt.
+  const usesPath = !isNegative && group.tiers.length > 1;
+  const layoutTransition = reduced ? { duration: 0 } : CARD_LAYOUT;
 
   return (
     <motion.div
       layout
       data-testid={`achievement-group-${group.code}`}
-      className={`border rounded-sm bg-[#0F0F10] transition-all ${hasAny ? "border-white/15" : "border-white/5"} ${isNegative ? "bg-[#120A0A]" : ""} ${hasAny && !isNegative && isLegendaryTier(highest) ? "tls-achievement-card-legendary" : ""}`}
+      className={`min-w-0 border rounded-sm bg-[#0F0F10] transition-all ${open && usesPath ? "md:col-span-2" : ""} ${hasAny ? "border-white/15" : "border-white/5"} ${isNegative ? "bg-[#120A0A]" : ""} ${hasAny && !isNegative && isLegendaryTier(highest) ? "tls-achievement-card-legendary" : ""}`}
       style={hasAny ? { boxShadow: `inset 0 0 0 1px ${accent}22` } : undefined}
       data-pulse={prestige || lockedPulse ? "on" : "off"}
-      whileHover={reduced ? undefined : { y: -3 }}
+      whileHover={reduced || open ? undefined : { y: -3 }}
       animate={prestige
         ? { boxShadow: [`inset 0 0 0 1px ${accent}22`, `inset 0 0 0 1px ${accent}55, 0 0 22px ${accent}18`, `inset 0 0 0 1px ${accent}22`] }
         : lockedPulse
           ? { borderColor: ["rgba(255,255,255,0.05)", `${accent}33`, "rgba(255,255,255,0.05)"] }
           : undefined}
+      // Das Pulsieren wiederholt sich endlos - das Umlegen über zwei Spalten (Pfad, #2739) darf das nicht erben, sonst
+      // schwingt die Karte ewig zwischen schmal und breit.
       transition={prestige
-        ? { duration: 3.2, repeat: Infinity, ease: "easeInOut" }
+        ? { boxShadow: { duration: 3.2, repeat: Infinity, ease: "easeInOut" }, layout: layoutTransition }
         : lockedPulse
-          ? { duration: 5.5, repeat: Infinity, ease: "easeInOut" }
-          : undefined}
+          ? { borderColor: { duration: 5.5, repeat: Infinity, ease: "easeInOut" }, layout: layoutTransition }
+          : { layout: layoutTransition }}
     >
       {/* Header — tap to expand */}
       <button
@@ -498,8 +512,10 @@ function GroupCard({ group, earnedOnly = false, rarity = null, pins = null, shar
             transition={{ duration: 0.18 }}
             className="overflow-hidden"
           >
-            <div className="border-t border-white/5 px-4 py-3 space-y-2" data-testid={`achievement-group-${group.code}-tiers`}>
-              {group.tiers.map(t => <TierRow key={t.code} tier={t} group={group} accent={accent} isNegative={isNegative} rarityPercent={!isNegative ? rarity?.tiers?.[t.code] : undefined} pins={!isNegative ? pins : null} share={!isNegative && !group.member_only ? share : null} />)}
+            <div className={`border-t border-white/5 ${usesPath ? "py-4" : "px-4 py-3 space-y-2"}`} data-testid={`achievement-group-${group.code}-tiers`}>
+              {usesPath
+                ? <TierPath group={group} earnedOnly={earnedOnly} rarity={rarity} pins={pins} share={!group.member_only ? share : null} />
+                : group.tiers.map((t) => <TierCompact key={t.code} tier={t} group={group} accent={accent} isNegative={isNegative} rarityPercent={!isNegative ? rarity?.tiers?.[t.code] : undefined} pins={!isNegative ? pins : null} share={!isNegative && !group.member_only ? share : null} />)}
             </div>
           </motion.div>
         )}
@@ -508,111 +524,313 @@ function GroupCard({ group, earnedOnly = false, rarity = null, pins = null, shar
   );
 }
 
-function TierRow({ tier, group, accent, isNegative = false, rarityPercent, pins = null, share = null }) {
-  const lvl = { color: tierColor(tier) };
-  const reduced = useReducedMotion();
-  const label = levelLabel(tier.level, group, tier);
-  const rowGlow = tier.earned && tier.level >= 4 && !isNegative && tier.material !== "hidden" ? `tls-tierrow--${tier.level}` : "";
-  const hasRarity = rarityPercent !== undefined && rarityPercent !== null;
+// ---------------------------------------------------------------------------------------------------------------
+// Erfolge neu, Stufe 1 (#2739): statt sieben gleicher Zeilen „8/25 … 8/2500“ ein Pfad wie in der abgenommenen Demo
+// (Variante A): oben „Nächste Stufe … noch X“ mit Balken, darunter die Medaillen auf einer Linie, die sich in den
+// Materialfarben füllt, je Stufe Material, Schwelle und Datum bzw. „offen“; die gewählte Stufe als Detailkarte mit
+// Anheften und Teilen, darunter der Verlauf (das Neueste oben). Gruppen mit einer Stufe und Geheim / Fun bleiben kompakt.
+
+/** Der Tag einer Vergabe mit Jahr: „Sa 31. Oktober 2026“ (Monat österreichisch, „Jänner“). */
+export function fullDay(value) {
+  const text = formatWhen(value, { time: false, relative: false });
+  const year = viennaDay(value)?.slice(0, 4);
+  return text && year && !text.endsWith(year) ? `${text} ${year}` : text;
+}
+
+function tierTone(tier) {
+  return MEDAL_TONES[tier?.material]?.base || MATERIAL_LOOKS[tier?.material]?.rim || tierColor(tier);
+}
+
+const measurable = (tier) => Number(tier?.target || 0) > 0 && !tier?.manual_only && tier?.condition_status !== "planned";
+const missing = (tier) => Math.max(0, Number(tier?.target || 0) - Number(tier?.current || 0));
+const number = (value) => Number(value || 0).toLocaleString("de-DE");
+
+/**
+ * Wie weit der Weg zur nächsten Stufe ist (0–1): ab der Schwelle der letzten erreichten Stufe gerechnet, wie in der
+ * Demo. Stufen-Gruppen mit eigenem Zähler je Stufe (Tage, Server) zählen ab null.
+ */
+export function stepFraction(previous, next) {
+  if (!next || !measurable(next)) return 0;
+  const target = Number(next.target);
+  const current = Number(next.current || 0);
+  const from = previous && Number(previous.target || 0) < target && current >= Number(previous.target || 0) ? Number(previous.target || 0) : 0;
+  return Math.max(0, Math.min(1, (current - from) / (target - from)));
+}
+
+/** Stand des Pfads: erreichte Stufen, die nächste offene, Füllung der Linie (0–1) und die vorgewählte Stufe. */
+export function pathState(tiers) {
+  const n = tiers.length;
+  let last = -1;
+  tiers.forEach((tier, index) => { if (tier.earned) last = index; });
+  const nextIndex = tiers.findIndex((tier, index) => !tier.earned && index > last);
+  const next = nextIndex >= 0 ? tiers[nextIndex] : null;
+  const frac = next && nextIndex === last + 1 ? stepFraction(tiers[last], next) : 0;
+  const fill = last < 0 || n < 2 ? 0 : Math.min(1, (last + frac) / (n - 1));
+  return { last, nextIndex, next, frac, fill, selected: last >= 0 ? last : Math.max(0, nextIndex) };
+}
+
+function TierActions({ tier, pins, share }) {
   const pinned = Boolean(pins && (pins.codes || []).includes(tier.code));
   const pinFull = Boolean(pins && !pinned && (pins.codes || []).length >= (pins.max || 6));
   const canPin = Boolean(pins && tier.earned);
   const shareId = share && tier.earned && !tier.member_only ? share.ids?.[tier.code] : null;
+  if (!canPin && !shareId) return null;
   return (
-    <motion.div
-      data-testid={`achievement-tier-${tier.code}`}
-      className={`flex items-center gap-3 p-2 rounded-sm border transition ${tier.earned ? "border-white/10 bg-white/[0.02]" : "border-white/5 opacity-95"} ${rowGlow}`}
-      style={tier.earned ? { "--tier": lvl.color, boxShadow: rowGlow ? undefined : `inset 2px 0 0 ${lvl.color}` } : undefined}
-      animate={!tier.earned && !isNegative && !reduced
-        ? { borderColor: ["rgba(255,255,255,0.05)", `${accent}2b`, "rgba(255,255,255,0.05)"] }
-        : undefined}
-      transition={!tier.earned && !isNegative && !reduced
-        ? { duration: 6, repeat: Infinity, ease: "easeInOut" }
-        : undefined}
-    >
-      <ListBadge tier={tier} group={group} earned={tier.earned} size="md" percent={Number(tier.percent || 0)} />
+    <div className="flex flex-wrap gap-2 justify-start sm:justify-end">
+      {canPin && (
+        <button
+          type="button"
+          onClick={() => pins.onToggle(tier.code)}
+          disabled={pinFull}
+          aria-pressed={pinned}
+          aria-label={pinned ? `${tier.name} lösen` : `${tier.name} anheften`}
+          title={pinned ? "Vom Profil lösen" : pinFull ? `Höchstens ${pins.max || 6} angeheftet` : "Im Profil anheften"}
+          data-testid={`achievement-pin-${tier.code}`}
+          className={`tls-path__action ${pinned ? "tls-path__action--pinned" : ""}`}
+        >
+          {pinned ? <PinOff className="w-3.5 h-3.5" /> : <Pin className="w-3.5 h-3.5" />}
+          {pinned ? "Angeheftet" : "Anheften"}
+        </button>
+      )}
+      {shareId && (
+        <button
+          type="button"
+          onClick={() => share.onShare({ awardId: shareId, tier })}
+          aria-label={`${tier.name} teilen`}
+          title="Teilen-Karte öffnen oder Link kopieren"
+          data-testid={`achievement-share-${tier.code}`}
+          className="tls-path__action"
+        >
+          <Share2 className="w-3.5 h-3.5" /> Teilen
+        </button>
+      )}
+    </div>
+  );
+}
+
+// Was eine offene Stufe noch braucht - oder warum es keinen Zähler gibt.
+function OpenNote({ tier }) {
+  if (tier.earned) return null;
+  if (tier.manual_only) return <div className="mt-1 tls-type-label text-quiet">Wird manuell vergeben</div>;
+  if (tier.condition_status === "planned") return <div className="mt-1 tls-type-label text-quiet">Automatisierung geplant</div>;
+  if (tier.hint) return <div className="mt-1 tls-type-small text-white/65">{tier.hint}</div>;
+  return null;
+}
+
+function TierChips({ tier, group }) {
+  return (
+    <>
+      {tier.member_only && <span className="tls-type-label px-1.5 py-0.5 rounded-sm border border-honor/35 text-honor/85">Verein</span>}
+      {tier.condition_status === "planned" && !tier.earned && <span className="tls-type-label px-1.5 py-0.5 rounded-sm border border-white/10 text-quiet">geplant</span>}
+      {tier.retired && !group?.retired && <RetiredChip reason={tier.retired_reason} testId={`achievement-retired-${tier.code}`} describedBy={`achievement-tier-retired-reason-${tier.code}`} />}
+    </>
+  );
+}
+
+function TierDetail({ tier, group, label, rarityPercent, pins, share }) {
+  const hasRarity = rarityPercent !== undefined && rarityPercent !== null;
+  const color = tier.earned ? tierTone(tier) : "rgba(255,255,255,0.2)";
+  return (
+    <div className="tls-path__detail" style={{ "--tls-path-acc": color }} data-testid={`achievement-detail-${tier.code}`} aria-live="polite">
+      <div className="min-w-0">
+        <div className="flex flex-wrap items-baseline gap-x-2.5 gap-y-1">
+          <span className="tls-type-label" style={{ color: medalTextColor(tier.material, { earned: tier.earned }) }}>{label}</span>
+          <h4 className="tls-type-card tls-wrap">{tier.name}</h4>
+          <TierChips tier={tier} group={group} />
+        </div>
+        <p className="mt-1 tls-type-small text-white/65 tls-wrap">
+          {tier.description}
+          {!tier.earned && measurable(tier) && ` Noch ${number(missing(tier))}.`}
+        </p>
+        {tier.retired && <RetiredReason reason={tier.retired_reason} id={`achievement-tier-retired-reason-${tier.code}`} testId={`achievement-tier-retired-reason-${tier.code}`} />}
+        <OpenNote tier={tier} />
+      </div>
+      <div className="tls-path__detail-side">
+        <span className="tls-path__points tabular-nums">+{tier.points} Pkt.</span>
+        <span className="tls-type-label text-quiet tabular-nums" data-testid={`achievement-date-${tier.code}`}>
+          {tier.earned ? (tier.earned_at ? fullDay(tier.earned_at) : "Erreicht") : "Noch offen"}
+        </span>
+        {hasRarity && (
+          <span className="tls-type-label text-quiet tabular-nums" data-testid={`achievement-tier-rarity-${tier.code}`}>{formatPercent(rarityPercent)} haben das</span>
+        )}
+        <TierActions tier={tier} pins={pins} share={share} />
+      </div>
+    </div>
+  );
+}
+
+function NextStep({ group, tiers, state }) {
+  const { next, last, frac } = state;
+  if (!next) {
+    const top = tiers[tiers.length - 1];
+    if (!tiers.every((tier) => tier.earned)) return null;
+    return (
+      <div className="tls-path__done tls-type-small text-white/70" data-testid={`achievement-path-done-${group.code}`}>
+        Alle {tiers.length} Stufen geschafft – <b style={{ color: medalTextColor(top.material) }}>{levelLabel(top.level, group, top)}</b>.
+      </div>
+    );
+  }
+  const label = levelLabel(next.level, group, next);
+  const from = last >= 0 && Number(tiers[last]?.target || 0) < Number(next.target || 0) ? Number(tiers[last].target || 0) : 0;
+  return (
+    <div className="tls-path__next" data-testid={`achievement-next-${group.code}`}>
+      <div className="tls-path__next-line">
+        <span className="tls-type-small text-white/80">
+          Nächste Stufe: <b style={{ color: medalTextColor(next.material) }}>{label}</b> · {next.name}
+          {measurable(next) && !next.hint && <> · noch <b className="text-white">{number(missing(next))}</b></>}
+          {next.hint && <> · {next.hint}</>}
+          {next.manual_only && <> · wird manuell vergeben</>}
+          {!next.manual_only && next.condition_status === "planned" && <> · Automatisierung geplant</>}
+        </span>
+        <span className="tls-type-label text-quiet tabular-nums">
+          {measurable(next) ? `${number(next.current)} / ${number(next.target)} · ` : ""}+{next.points} Pkt.
+        </span>
+      </div>
+      {measurable(next) && (
+        <div
+          className="tls-path__meter"
+          role="progressbar"
+          aria-label={`Fortschritt zu ${next.name}`}
+          aria-valuemin={from}
+          aria-valuemax={Number(next.target)}
+          aria-valuenow={Number(next.current || 0)}
+          style={{ "--tls-path-p": frac }}
+        >
+          <i />
+        </div>
+      )}
+    </div>
+  );
+}
+
+function TierPath({ group, earnedOnly = false, rarity = null, pins = null, share = null }) {
+  const tiers = group.tiers;
+  const state = pathState(tiers);
+  const [selected, setSelected] = useState(state.selected);
+  const [drawn, setDrawn] = useState(false);
+  const scroller = useRef(null);
+  const nodes = useRef([]);
+  const reduced = useReducedMotion();
+  const index = Math.min(selected, tiers.length - 1);
+  const current = tiers[index];
+
+  // Die Linie zeichnet sich beim Aufklappen nach; am Handy rückt die gewählte Stufe in die Mitte des Pfads.
+  useEffect(() => {
+    const frame = typeof window !== "undefined" && window.requestAnimationFrame ? window.requestAnimationFrame(() => setDrawn(true)) : null;
+    if (frame === null) setDrawn(true);
+    const box = scroller.current;
+    const node = nodes.current[state.selected];
+    if (box && node && box.scrollWidth > box.clientWidth) box.scrollLeft = Math.max(0, node.offsetLeft - (box.clientWidth - node.offsetWidth) / 2);
+    return () => { if (frame !== null) window.cancelAnimationFrame(frame); };
+    // Nur beim Aufklappen - nicht bei jeder Auswahl.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  const stops = tiers.map((tier, i) => `${tierTone(tier)} ${tiers.length > 1 ? Math.round((100 * i) / (tiers.length - 1)) : 0}%`).join(", ");
+  const history = tiers.filter((tier) => tier.earned).sort((a, b) => String(b.earned_at || "").localeCompare(String(a.earned_at || "")));
+
+  return (
+    <div className="tls-path" data-testid={`achievement-path-${group.code}`}>
+      {!earnedOnly && <NextStep group={group} tiers={tiers} state={state} />}
+      <div className="tls-path__scroll" ref={scroller} data-testid={`achievement-path-scroll-${group.code}`}>
+        <div className="tls-path__track" style={{ "--tls-path-n": tiers.length }}>
+          <span className="tls-path__line" aria-hidden="true" />
+          <span
+            className="tls-path__fill"
+            aria-hidden="true"
+            data-fill={state.fill.toFixed(3)}
+            style={{ "--tls-path-f": drawn || reduced ? state.fill : 0, backgroundImage: `linear-gradient(90deg, ${stops})` }}
+          />
+          {tiers.map((tier, i) => {
+            const label = levelLabel(tier.level, group, tier);
+            const when = tier.earned ? (tier.earned_at ? formatWhen(tier.earned_at, { time: false }) : "erreicht") : "offen";
+            return (
+              <button
+                key={tier.code}
+                ref={(el) => { nodes.current[i] = el; }}
+                type="button"
+                className="tls-path__node tls-medal-hover"
+                style={{ "--i": i }}
+                aria-pressed={index === i}
+                aria-label={`${label}, ${tier.name}${measurable(tier) ? `, ab ${number(tier.target)}` : ""}${tier.earned ? `, erreicht ${tier.earned_at ? fullDay(tier.earned_at) : ""}` : ", offen"}`}
+                data-testid={`achievement-tier-${tier.code}`}
+                data-earned={tier.earned ? "true" : "false"}
+                onClick={() => setSelected(i)}
+              >
+                <span className="tls-path__medal">
+                  <ListBadge tier={tier} group={group} earned={tier.earned} size={80} animate={tier.earned} percent={i === state.nextIndex ? Math.max(1, Math.round(state.frac * 100)) : 0} />
+                </span>
+                <span className="tls-path__mat tls-type-label" style={{ color: medalTextColor(tier.material, { earned: tier.earned }) }}>{label}</span>
+                {measurable(tier) && <span className="tls-path__at tabular-nums">{number(tier.target)}</span>}
+                <span className={`tls-path__date tabular-nums ${tier.earned ? "" : "is-open"}`}>{when}</span>
+              </button>
+            );
+          })}
+        </div>
+      </div>
+      <TierDetail
+        key={current.code}
+        tier={current}
+        group={group}
+        label={levelLabel(current.level, group, current)}
+        rarityPercent={rarity?.tiers?.[current.code]}
+        pins={pins}
+        share={share}
+      />
+      {history.length > 0 && (
+        <div className="tls-path__history" data-testid={`achievement-history-${group.code}`}>
+          <span className="tls-type-label text-quiet">Verlauf</span>
+          <ol>
+            {history.map((tier) => (
+              <li key={tier.code} style={{ "--tls-path-acc": tierTone(tier) }} data-testid={`achievement-history-${tier.code}`}>
+                <span className="tls-path__dot" aria-hidden="true" />
+                <span className="tls-type-label" style={{ color: medalTextColor(tier.material) }}>{levelLabel(tier.level, group, tier)}</span>
+                <span className="min-w-0 tls-wrap">{tier.earned_at ? fullDay(tier.earned_at) : "Datum unbekannt"}</span>
+                <span className="tls-type-label text-quiet tabular-nums">+{tier.points}</span>
+              </li>
+            ))}
+          </ol>
+        </div>
+      )}
+    </div>
+  );
+}
+
+// Eine Stufe für sich (Gruppen mit einer Stufe, Geheim / Fun): kompakt in einer Karte.
+function TierCompact({ tier, group, accent, isNegative = false, rarityPercent, pins = null, share = null }) {
+  const label = isNegative ? "Geheim" : levelLabel(tier.level, group, tier);
+  const hasRarity = rarityPercent !== undefined && rarityPercent !== null;
+  const color = tier.earned ? tierTone(tier) : "rgba(255,255,255,0.12)";
+  return (
+    <div data-testid={`achievement-tier-${tier.code}`} className="tls-path__compact" style={{ "--tls-path-acc": color }}>
+      <span className="tls-path__compact-medal">
+        <ListBadge tier={tier} group={group} earned={tier.earned} size={64} animate={tier.earned && !isNegative} percent={Number(tier.percent || 0)} />
+      </span>
       <div className="flex-1 min-w-0">
         <div className="flex items-center gap-2 flex-wrap">
-          <span className="tls-type-label" style={{ color: lvl.color }}>
-            {isNegative ? "Geheim" : label}
-          </span>
-          <span className={`tls-type-small font-semibold tls-wrap ${tier.earned ? "text-white" : "text-white/55"}`}>{tier.name}</span>
-          {tier.member_only && (
-            <span className="tls-type-label px-1.5 py-0.5 rounded-sm border border-honor/35 text-honor/85">
-              Verein
-            </span>
-          )}
-          {tier.condition_status === "planned" && !tier.earned && (
-            <span className="tls-type-label px-1.5 py-0.5 rounded-sm border border-white/10 text-quiet">
-              geplant
-            </span>
-          )}
-          {tier.retired && !group?.retired && <RetiredChip reason={tier.retired_reason} testId={`achievement-retired-${tier.code}`} describedBy={`achievement-tier-retired-reason-${tier.code}`} />}
+          <span className="tls-type-label" style={{ color: isNegative ? tierColor(tier) : medalTextColor(tier.material, { earned: tier.earned }) }}>{label}</span>
+          <span className={`tls-type-small font-semibold tls-wrap ${tier.earned ? "text-white" : "text-white/70"}`}>{tier.name}</span>
+          <TierChips tier={tier} group={group} />
         </div>
-        <div className="tls-type-small text-white/65 mt-0.5">{tier.description}</div>
-        {tier.retired && (
-          <RetiredReason reason={tier.retired_reason} id={`achievement-tier-retired-reason-${tier.code}`} testId={`achievement-tier-retired-reason-${tier.code}`} />
-        )}
-        {!tier.earned && tier.target > 0 && !tier.manual_only && tier.condition_status !== "planned" && (
+        <div className="tls-type-small text-white/65 mt-0.5 tls-wrap">{tier.description}</div>
+        {tier.retired && <RetiredReason reason={tier.retired_reason} id={`achievement-tier-retired-reason-${tier.code}`} testId={`achievement-tier-retired-reason-${tier.code}`} />}
+        {!tier.earned && measurable(tier) && (
           <div className="mt-1.5 flex items-center gap-2">
-            <div className="flex-1 h-1 bg-white/5 rounded-sm overflow-hidden">
-              <div className={`h-full ${tier.percent >= 80 ? "tls-near-fill" : ""}`} style={{ width: `${tier.percent}%`, backgroundColor: accent, color: accent }} />
+            <div className="tls-path__meter tls-path__meter--small flex-1" role="progressbar" aria-label={`Fortschritt zu ${tier.name}`} aria-valuemin={0} aria-valuemax={Number(tier.target)} aria-valuenow={Number(tier.current || 0)} style={{ "--tls-path-p": Math.min(1, Number(tier.percent || 0) / 100), "--tls-path-bar": accent }}>
+              <i />
             </div>
             <span className="tls-type-small text-quiet tabular-nums">{tier.current}/{tier.target}</span>
-            {tier.percent >= 80 && (
-              <span className="tls-near-chip tls-type-label shrink-0" style={{ color: accent }}>Fast geschafft!</span>
-            )}
+            {tier.percent >= 80 && <span className="tls-near-chip tls-type-label shrink-0" style={{ color: accent }}>Fast geschafft!</span>}
           </div>
         )}
-        {!tier.earned && tier.condition_status === "planned" && !tier.manual_only && (
-          <div className="mt-1 tls-type-label text-quiet">Automatisierung geplant</div>
-        )}
-        {!tier.earned && tier.manual_only && (
-          <div className="mt-1 tls-type-label text-quiet">Wird manuell vergeben</div>
-        )}
+        <OpenNote tier={tier} />
       </div>
-      <div className="shrink-0 text-right">
-        {tier.earned ? (
-          <div className="tls-type-label text-white/70">
-            +{tier.points} Pkt.
-            {tier.earned_at && <div className="text-white/45">{formatWhen(tier.earned_at, { time: false })}</div>}
-          </div>
-        ) : (
-          <div className="tls-type-label text-white/50">+{tier.points}</div>
-        )}
-        {hasRarity && (
-          <div className="mt-0.5 tls-type-label text-quiet tabular-nums" data-testid={`achievement-tier-rarity-${tier.code}`}>
-            {formatPercent(rarityPercent)} haben das
-          </div>
-        )}
-        {canPin && (
-          <button
-            type="button"
-            onClick={() => pins.onToggle(tier.code)}
-            disabled={pinFull}
-            aria-pressed={pinned}
-            aria-label={pinned ? `${tier.name} lösen` : `${tier.name} anheften`}
-            title={pinned ? "Vom Profil lösen" : pinFull ? `Höchstens ${pins.max || 6} angeheftet` : "Im Profil anheften"}
-            data-testid={`achievement-pin-${tier.code}`}
-            className={`mt-1.5 inline-flex items-center gap-1 tls-type-label px-1.5 py-1 rounded-sm border transition ${pinned ? "border-honor/60 text-honor bg-honor/10" : "border-white/15 text-white/50 hover:text-white hover:border-white/40"} disabled:opacity-35 disabled:cursor-not-allowed`}
-          >
-            {pinned ? <PinOff className="w-3 h-3" /> : <Pin className="w-3 h-3" />}
-            {pinned ? "Angeheftet" : "Anheften"}
-          </button>
-        )}
-        {shareId && (
-          <button
-            type="button"
-            onClick={() => share.onShare({ awardId: shareId, tier })}
-            aria-label={`${tier.name} teilen`}
-            title="Teilen-Karte öffnen oder Link kopieren"
-            data-testid={`achievement-share-${tier.code}`}
-            className="tls-btn tls-btn--quiet mt-1.5 ml-1 inline-flex items-center gap-1 tls-type-label px-1.5 py-1 rounded-sm"
-          >
-            <Share2 className="w-3 h-3" /> Teilen
-          </button>
-        )}
+      <div className="shrink-0 text-right grid justify-items-end gap-1">
+        <span className="tls-type-label text-white/70 tabular-nums">+{tier.points} Pkt.</span>
+        {tier.earned && tier.earned_at && <span className="tls-type-label text-quiet" data-testid={`achievement-date-${tier.code}`}>{fullDay(tier.earned_at)}</span>}
+        {hasRarity && <span className="tls-type-label text-quiet tabular-nums" data-testid={`achievement-tier-rarity-${tier.code}`}>{formatPercent(rarityPercent)} haben das</span>}
+        <TierActions tier={tier} pins={pins} share={share} />
       </div>
-    </motion.div>
+    </div>
   );
 }

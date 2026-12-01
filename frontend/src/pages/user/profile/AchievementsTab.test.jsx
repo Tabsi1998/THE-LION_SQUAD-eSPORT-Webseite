@@ -136,8 +136,9 @@ describe("AchievementsTab (#619)", () => {
     await waitFor(() => expect(apiMock.put).toHaveBeenCalledWith("/achievements/me/pins", { tier_codes: [] }));
     await waitFor(() => expect(onAchDataChange).toHaveBeenCalled());
 
-    // Anheften über die Stufe im Katalog: die Gruppe aufklappen, dann der Knopf an der erreichten Stufe.
+    // Anheften über die Stufe im Katalog: die Gruppe aufklappen, im Pfad die Stufe wählen, dann der Knopf in der Detailkarte.
     fireEvent.click(within(screen.getByTestId("achievement-group-matches_played")).getAllByRole("button")[0]);
+    fireEvent.click(await screen.findByTestId("achievement-tier-matches_played_1"));
     const pinButton = await screen.findByTestId("achievement-pin-matches_played_1");
     expect(pinButton).toHaveAttribute("aria-pressed", "false");
     expect(screen.queryByTestId("achievement-pin-matches_played_3")).toBeNull();
@@ -149,6 +150,7 @@ describe("AchievementsTab (#619)", () => {
     const codes = ["a", "b", "c", "d", "e", "f"];
     renderTab({ pinned_codes: codes, pinned: [] });
     fireEvent.click(within(screen.getByTestId("achievement-group-matches_played")).getAllByRole("button")[0]);
+    fireEvent.click(await screen.findByTestId("achievement-tier-matches_played_1"));
     const pinButton = await screen.findByTestId("achievement-pin-matches_played_1");
     expect(pinButton).toBeDisabled();
     expect(apiMock.put).not.toHaveBeenCalled();
@@ -166,10 +168,12 @@ describe("AchievementsTab (#619)", () => {
 
     // Abzeichen (E8): erreichte Stufen im Material, offene als Silhouette mit Fortschrittsring und Hinweis.
     fireEvent.click(within(screen.getByTestId("achievement-group-matches_played")).getAllByRole("button")[0]);
-    expect(within(screen.getByTestId("badge-matches_played_2")).getByRole("img")).toHaveAttribute("data-material", "iron");
+    // Die Kopfzeile zeigt die höchste erreichte Stufe (Eisen), der Pfad jede Stufe.
+    expect(within(within(screen.getByTestId("achievement-path-matches_played")).getByTestId("badge-matches_played_2")).getByRole("img")).toHaveAttribute("data-material", "iron");
     const locked = screen.getByTestId("badge-matches_played_3");
     expect(within(locked).getByRole("img")).toHaveAttribute("data-locked", "true");
-    expect(locked.querySelector("[data-progress='80']")).not.toBeNull();
+    // Der Bogen zählt wie der Pfad ab der letzten Schwelle: 60 von 25 bis 75 sind 70 %.
+    expect(locked.querySelector("[data-progress='70']")).not.toBeNull();
     expect(locked).toHaveAttribute("title", expect.stringContaining("So schaffst du es"));
     fireEvent.click(within(screen.getByTestId("achievement-group-matches_played")).getAllByRole("button")[0]);
     fireEvent.click(screen.getByTestId("achievement-filter-status-earned"));
@@ -239,6 +243,7 @@ describe("AchievementsTab – Teilen (#619)", () => {
     Object.defineProperty(navigator, "clipboard", { value: { writeText }, configurable: true });
     renderTab({ privacy_achievements_public: false });
     fireEvent.click(within(screen.getByTestId("achievement-group-matches_played")).getAllByRole("button")[0]);
+    fireEvent.click(await screen.findByTestId("achievement-tier-matches_played_1"));
     fireEvent.click(await screen.findByTestId("achievement-share-matches_played_1"));
     await waitFor(() => expect(toastMock.error).toHaveBeenCalled());
     expect(writeText).not.toHaveBeenCalled();

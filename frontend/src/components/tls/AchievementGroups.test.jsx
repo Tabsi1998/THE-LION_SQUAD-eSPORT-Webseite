@@ -1,4 +1,4 @@
-import { render, screen, within } from "@testing-library/react";
+import { fireEvent, render, screen, within } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
 import { AchievementGroupsView, groupCountLabel, isLegendaryTier } from "./AchievementGroups";
 
@@ -68,6 +68,116 @@ test("Legendär nur mit dem Material Legendär - Geheim und alte Stufen ohne Mat
   expect(isLegendaryTier(null)).toBe(false);
 });
 
+// Erfolge neu, Stufe 1 (#2739): der Pfad statt der Stufenliste.
+function pathTier(code, rank, material, extra = {}) {
+  const names = { wood: "Holz", iron: "Eisen", bronze: "Bronze", silver: "Silber" };
+  return { code, rank, level: Math.min(4, Math.ceil(rank / 2)), level_name: names[material], name: `Spielmacher ${["I", "II", "III", "IV"][rank - 1]}`, description: "Matches gespielt.",
+           points: 5 * rank, material, material_color: "#A0703C", earned: false, current: 60, target: [5, 25, 75, 200][rank - 1], percent: 0, manual_only: false, member_only: false, ...extra };
+}
+const PLAYMAKER = {
+  code: "matches_played", name: "Spielmacher", category: "match", art: "crossed-swords", icon: "swords", accent_color: "#23AAE1", description: "Sammle Matches.",
+  earned_count: 2, tier_count: 4,
+  tiers: [
+    pathTier("mp_1", 1, "wood", { earned: true, earned_at: "2026-01-05T10:00:00+00:00", current: 5, percent: 100 }),
+    pathTier("mp_2", 2, "iron", { earned: true, earned_at: "2026-10-31T10:00:00+00:00", current: 25, percent: 100 }),
+    pathTier("mp_3", 3, "bronze", { percent: 80 }),
+    pathTier("mp_4", 4, "silver", { percent: 30 }),
+  ],
+};
+
+function openGroup(code) {
+  fireEvent.click(within(screen.getByTestId(`achievement-group-${code}`)).getAllByRole("button")[0]);
+}
+
+describe("Pfad (#2739)", () => {
+  test("Stufen-Gruppen zeigen Medaillen auf einer Linie mit Material, Schwelle und Datum bzw. „offen“", () => {
+    renderGroups([PLAYMAKER]);
+    openGroup("matches_played");
+    expect(screen.getByTestId("achievement-group-matches_played").className).toContain("md:col-span-2");
+    const path = screen.getByTestId("achievement-path-matches_played");
+    const wood = within(path).getByTestId("achievement-tier-mp_1");
+    expect(wood).toHaveTextContent("Holz");
+    expect(wood).toHaveTextContent("5");
+    expect(wood).toHaveTextContent("Mo 5. Jänner");
+    expect(within(path).getByTestId("achievement-tier-mp_3")).toHaveTextContent("offen");
+    expect(within(path).getByTestId("achievement-tier-mp_4")).toHaveTextContent("200");
+    // Die Linie füllt sich bis Eisen und 70 % des Wegs zu Bronze (60 von 25 bis 75): (1 + 0,7) / 3.
+    expect(path.querySelector(".tls-path__fill")).toHaveAttribute("data-fill", "0.567");
+    // Fortschrittsbogen nur an der nächsten Stufe.
+    expect(screen.getByTestId("badge-mp_3").querySelector("[data-progress='70']")).not.toBeNull();
+    expect(screen.getByTestId("badge-mp_4").querySelector("[data-progress]")).toBeNull();
+  });
+
+  test("darüber „Nächste Stufe … noch X“ mit Balken, darunter der Verlauf mit vollem Datum, das Neueste oben", () => {
+    renderGroups([PLAYMAKER]);
+    openGroup("matches_played");
+    const next = screen.getByTestId("achievement-next-matches_played");
+    expect(next).toHaveTextContent("Nächste Stufe: Bronze · Spielmacher III · noch 15");
+    expect(next).toHaveTextContent("60 / 75 · +15 Pkt.");
+    const meter = within(next).getByRole("progressbar");
+    expect(meter).toHaveAttribute("aria-valuemin", "25");
+    expect(meter).toHaveAttribute("aria-valuemax", "75");
+    expect(meter).toHaveAttribute("aria-valuenow", "60");
+    const rows = within(screen.getByTestId("achievement-history-matches_played")).getAllByRole("listitem");
+    expect(rows.map((row) => row.dataset.testid)).toEqual(["achievement-history-mp_2", "achievement-history-mp_1"]);
+    expect(rows[0]).toHaveTextContent("Sa 31. Oktober 2026");
+    expect(rows[1]).toHaveTextContent("Mo 5. Jänner 2026");
+  });
+
+  test("die gewählte Stufe als Detailkarte - vorgewählt die höchste erreichte, mit Anheften und Teilen", () => {
+    const onToggle = vi.fn();
+    const onShare = vi.fn();
+    render(<MemoryRouter><AchievementGroupsView groups={[PLAYMAKER]} rarity={{ tiers: { mp_2: 12.5, mp_4: 2 } }} pins={{ codes: [], max: 6, onToggle }} share={{ ids: { mp_1: "aw1", mp_2: "aw2" }, onShare }} /></MemoryRouter>);
+    openGroup("matches_played");
+    expect(screen.getByTestId("achievement-tier-mp_2")).toHaveAttribute("aria-pressed", "true");
+    const detail = screen.getByTestId("achievement-detail-mp_2");
+    expect(detail).toHaveTextContent("Spielmacher II");
+    expect(detail).toHaveTextContent("+10 Pkt.");
+    expect(screen.getByTestId("achievement-date-mp_2")).toHaveTextContent("Sa 31. Oktober 2026");
+    expect(screen.getByTestId("achievement-tier-rarity-mp_2")).toHaveTextContent("12,5 % haben das");
+    fireEvent.click(screen.getByTestId("achievement-pin-mp_2"));
+    expect(onToggle).toHaveBeenCalledWith("mp_2");
+    fireEvent.click(screen.getByTestId("achievement-share-mp_2"));
+    expect(onShare).toHaveBeenCalledWith(expect.objectContaining({ awardId: "aw2" }));
+
+    // Eine offene Stufe: kein Anheften, kein Teilen, „Noch offen“ und was noch fehlt.
+    fireEvent.click(screen.getByTestId("achievement-tier-mp_4"));
+    expect(screen.getByTestId("achievement-tier-mp_4")).toHaveAttribute("aria-pressed", "true");
+    expect(screen.getByTestId("achievement-detail-mp_4")).toHaveTextContent("Noch 140.");
+    expect(screen.getByTestId("achievement-date-mp_4")).toHaveTextContent("Noch offen");
+    expect(screen.queryByTestId("achievement-pin-mp_4")).toBeNull();
+    expect(screen.queryByTestId("achievement-share-mp_4")).toBeNull();
+  });
+
+  test("alle Stufen geschafft: kein Balken, sondern „Alle … geschafft“; im fremden Profil ohne „Nächste Stufe“", () => {
+    const done = { ...PLAYMAKER, tiers: PLAYMAKER.tiers.map((tier, i) => ({ ...tier, earned: true, earned_at: `2026-11-0${i + 1}T10:00:00+00:00` })) };
+    const { unmount } = renderGroups([done]);
+    openGroup("matches_played");
+    expect(screen.getByTestId("achievement-path-done-matches_played")).toHaveTextContent("Alle 4 Stufen geschafft – Silber.");
+    expect(screen.queryByRole("progressbar")).toBeNull();
+    unmount();
+    render(<MemoryRouter><AchievementGroupsView groups={[PLAYMAKER]} earnedOnly /></MemoryRouter>);
+    openGroup("matches_played");
+    expect(screen.queryByTestId("achievement-next-matches_played")).toBeNull();
+    expect(screen.getByTestId("achievement-path-matches_played")).toBeInTheDocument();
+    expect(screen.queryByTestId("achievement-tier-mp_3")).toBeNull();
+  });
+
+  test("eine Stufe und Geheim / Fun bleiben kompakt - ohne Pfad", () => {
+    const fun = { code: "rage_quit", name: "Wutausbruch", category: "negative", is_negative: true, accent_color: "#FF3B30", description: "Geheim.", earned_count: 2, tier_count: 2,
+      tiers: [pathTier("rq_1", 1, "hidden", { earned: true, earned_at: "2026-11-01T10:00:00+00:00", level: 5, level_name: "Geheim" }), pathTier("rq_2", 2, "hidden", { earned: true, earned_at: "2026-11-02T10:00:00+00:00", level: 5, level_name: "Geheim" })] };
+    renderGroups([MEMBER_CARD, fun]);
+    openGroup("member_card");
+    expect(screen.queryByTestId("achievement-path-member_card")).toBeNull();
+    expect(screen.getByTestId("achievement-tier-member_card_1")).toHaveTextContent("Mitgliedskarte I");
+    expect(screen.getByTestId("achievement-group-member_card").className).not.toContain("md:col-span-2");
+    openGroup("rage_quit");
+    expect(screen.queryByTestId("achievement-path-rage_quit")).toBeNull();
+    expect(screen.getByTestId("achievement-tier-rq_1")).toHaveTextContent("Geheim");
+    expect(screen.getByTestId("achievement-tier-rq_2")).toBeInTheDocument();
+  });
+});
+
 describe("reduzierte Bewegung", () => {
   const original = window.matchMedia;
   afterEach(() => { window.matchMedia = original; });
@@ -82,6 +192,17 @@ describe("reduzierte Bewegung", () => {
     render(<MemoryRouter><AchievementGroupsView groups={[diamond]} hidden={{ total: 14, earned: 0 }} /></MemoryRouter>);
     expect(screen.getByTestId("achievement-hidden-summary")).toHaveAttribute("data-pulse", "off");
     expect(screen.getByTestId("achievement-group-diamant")).toHaveAttribute("data-pulse", "off");
+  });
+
+  test("der Pfad steht gleich gefüllt da und keine Medaille bewegt sich (#2739)", () => {
+    prefer(true);
+    renderGroups([PLAYMAKER]);
+    openGroup("matches_played");
+    const fill = screen.getByTestId("achievement-path-matches_played").querySelector(".tls-path__fill");
+    expect(Number(fill.style.getPropertyValue("--tls-path-f"))).toBeCloseTo(1.7 / 3, 5);
+    for (const svg of screen.getByTestId("achievement-path-matches_played").querySelectorAll("svg.tls-badge")) {
+      expect(svg.classList.contains("tls-badge--animate")).toBe(false);
+    }
   });
 
   test("ohne Einstellung pulsiert die ?-Karte wie bisher", () => {

@@ -87,11 +87,11 @@
         "grund": "Bestand vor dem Prüftor (#1660): animiert eine Layout-Eigenschaft (Breite, Höhe, Lage oder transition-all). Umbau auf transform/opacity steht aus, das Verhalten bleibt bis dahin gleich."
       },
       "token-duration": {
-        "anzahl": 5,
+        "anzahl": 4,
         "grund": "Bestand vor dem Prüftor (#1660): feste Dauer aus der Zeit vor den Bewegungs-Tokens (#1070). Umstellung auf --tls-motion-* bzw. duration-fast/mid/slow steht aus."
       },
       "token-easing": {
-        "anzahl": 4,
+        "anzahl": 3,
         "grund": "Bestand vor dem Prüftor (#1660): feste Kurve aus der Zeit vor den Bewegungs-Tokens (#1070). Umstellung auf --tls-ease bzw. ease-tls steht aus."
       }
     },
