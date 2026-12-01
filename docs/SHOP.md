@@ -1166,7 +1166,7 @@ so breit wie der Druckbereich der Platzierung „Brust links – Namensfeld“, 
 Höchstlänge (Vorgabe 2 bis 16), zusätzlich erlaubte Zeichen (Vorgabe Leerzeichen, `_ - .`, Umlaute und ß; Buchstaben
 A–Z und Ziffern gehen immer; nur lateinische Zeichen, die die Schrift kennt), Wortfilter und **Farben**: je Farbe
 Kennung, Bezeichnung, Farbwert und Shirtfarben. Mehrere Farben je Shirtfarbe sind erlaubt (etwa Weiß und Vereinsblau
-auf Schwarz, die erste ist die Vorgabe, `inks_for_garment`); Vorgabefarbe Vereinsblau `#29B6E8` (Rolle `brand`).
+auf Schwarz, die erste ist die Vorgabe, `inks_for_garment`); Vorgabefarbe Vereinsblau `#23AAE1` (Rolle `brand`).
 
 **Prüfung des Namens:** Unicode zusammengesetzt (NFC; Vollbreite und Ähnliches werden nicht still umgedeutet), Rand
 getrimmt, innen ein Leerzeichen; abgelehnt mit Begründung: leer, zu kurz, zu lang, **Emojis und Symbole**,

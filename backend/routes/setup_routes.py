@@ -1,4 +1,5 @@
 """Phase 10: Setup status + sitemap + simple setup-wizard helpers."""
+from services.brand_colors import brand_or_default
 import json
 import re
 from xml.sax.saxutils import escape
@@ -110,7 +111,7 @@ async def setup_defaults(me: dict = Depends(require_any_admin())):
             "site_title": branding.get("site_title") or "THE LION SQUAD - eSPORTS",
             "site_description": branding.get("site_description") or "Gaming und eSports Verein aus Tirol mit Community, Turnieren, Fast-Lap-Challenges, Events, Mitgliedschaft und Vereinsleben.",
             "domain": branding.get("domain") or "lionsquad.at",
-            "primary_color": branding.get("primary_color") or "#29B6E8",
+            "primary_color": brand_or_default(branding.get("primary_color")),
             "contact_email": branding.get("contact_email") or "",
             "favicon_url": branding.get("favicon_url") or "",
             "imprint": branding.get("imprint") or "",
@@ -177,7 +178,7 @@ async def complete_setup(body: SetupWizardBody, me: dict = Depends(require_super
     now_iso = now_utc().isoformat()
 
     if body.primary_color and not HEX_COLOR_RE.match(body.primary_color):
-        raise HTTPException(400, "Akzentfarbe muss ein HEX-Wert sein, z.B. #29B6E8.")
+        raise HTTPException(400, "Akzentfarbe muss ein HEX-Wert sein, z.B. #23AAE1.")
     if body.domain:
         body.domain = _normalise_base_url(body.domain)
     if body.sender_email and "@" not in body.sender_email:
@@ -480,7 +481,7 @@ async def web_manifest():
         "scope": "/",
         "display": "standalone",
         "background_color": "#0A0A0A",
-        "theme_color": branding.get("primary_color") or "#29B6E8",
+        "theme_color": brand_or_default(branding.get("primary_color")),
         "screenshots": [
             {"src": default_screenshot, "sizes": "1200x630", "type": _image_mime_from_url(default_screenshot), "form_factor": "wide"},
         ],

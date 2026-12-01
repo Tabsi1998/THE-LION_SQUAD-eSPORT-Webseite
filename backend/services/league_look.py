@@ -39,7 +39,7 @@ HEX_COLOR = re.compile(r"#?([0-9A-Fa-f]{6})")
 # Der dunkle Seitengrund (bg-[#0A0A0A]) - dagegen muss die Akzentfarbe lesbar sein (WCAG AA für Text).
 PAGE_BACKGROUND = "#0A0A0A"
 MIN_CONTRAST = 4.5
-COLOR_REFUSED = "Akzentfarbe bitte als Farbwert wie #29B6E8 angeben."
+COLOR_REFUSED = "Akzentfarbe bitte als Farbwert wie #23AAE1 angeben."
 PRIZE_DOUBLE = "Jeder Platz nur einmal bei den Gewinnen."
 
 

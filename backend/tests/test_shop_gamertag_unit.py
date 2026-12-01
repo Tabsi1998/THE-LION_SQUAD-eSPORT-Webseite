@@ -189,13 +189,13 @@ def test_default_rules_follow_the_test_shirt():
     assert RULES["max_width_in"] == 3.5 and RULES["dpi"] >= 300
     assert RULES["default_color"] == "vereinsblau"
     blue = next(color for color in RULES["colors"] if color["key"] == "vereinsblau")
-    assert blue["hex"] == "#29B6E8"  # Rolle „brand“ (frontend/src/styles/system.css)
+    assert blue["hex"] == "#23AAE1"  # Rolle „brand“ (frontend/src/styles/system.css)
 
 
 def test_several_ink_colours_per_shirt_colour_in_their_order():
     rules = shop_gamertag.clean_rules({**RULES, "colors": [
         {"key": "reinweiss", "label": "Weiß", "hex": "#FFFFFF", "garment_colors": ["Schwarz", "Navy"]},
-        {"key": "vereinsblau", "label": "Vereinsblau", "hex": "#29B6E8", "garment_colors": ["schwarz", "Weiß"]},
+        {"key": "vereinsblau", "label": "Vereinsblau", "hex": "#23AAE1", "garment_colors": ["schwarz", "Weiß"]},
     ]})
     assert [c["key"] for c in shop_gamertag.inks_for_garment(rules, "SCHWARZ")] == ["reinweiss", "vereinsblau"]
     assert [c["key"] for c in shop_gamertag.inks_for_garment(rules, "Weiß")] == ["vereinsblau"]

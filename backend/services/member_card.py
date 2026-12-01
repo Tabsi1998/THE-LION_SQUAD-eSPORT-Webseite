@@ -19,6 +19,7 @@ from datetime import timedelta
 
 from database import get_db
 from models import now_utc
+from services.brand_colors import brand_or_default
 
 TOKEN_MINUTES = 5
 TOKEN_BYTES = 12   # 16 Zeichen - kurz genug für einen kleinen QR-Code, zu lang zum Raten
@@ -81,7 +82,7 @@ async def card_for(user: dict, db=None) -> dict:
         "valid_until": _valid_until(membership),
         "verify_url": f"{base}{VERIFY_PATH}/{token}",
         "token_expires_at": expires.isoformat(),
-        "accent_color": branding.get("primary_color") or "#FFD700",
+        "accent_color": brand_or_default(branding.get("primary_color"), "#FFD700"),
     }
 
 

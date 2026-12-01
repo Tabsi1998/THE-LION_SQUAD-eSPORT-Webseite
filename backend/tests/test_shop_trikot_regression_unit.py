@@ -4,7 +4,8 @@ erzeugten Dateien „veraltet“), gleicher ``rules_hash`` der Gamertag-Datei un
 
 Die Prüfsummen unten sind vor #2142 mit genau diesem Ablauf gerechnet - außer der Rückseite der Bestellung: seit #2150
 druckt sie die Vereinsnummer in einer eigenen Datei (die Grunddatei darunter bleibt gleich, ebenso Gamertag-Datei und
-Bestelldatei vorne). Die Pixel-Prüfsumme nimmt die dekodierten Pixel
+Bestelldatei vorne). Seit #2729 druckt die Vorgabe in der Vereinsfarbe
+#23AAE1 - Gamertag- und Nummer-Pixel sowie beide Bestelldateien sind mit ihr neu gerechnet. Die Pixel-Prüfsumme nimmt die dekodierten Pixel
 (Größe, Modus, DPI, RGBA) statt der PNG-Bytes - so hängt sie nicht an der zlib-Fassung der Plattform. Nur synthetische
 Bilder und erfundene Namen."""
 import hashlib
@@ -37,12 +38,12 @@ GOLDEN: dict[str, str] = {
     "layout front|White": "420bd19fadf1c50f8d032a0dcca9830daae0bd5e741af7d0aca168cd1749698a",
     "base front|White": "1b2a4c1dcb4f3b0bc73f279ed7bff6bea465b512705b092a0251f2865496fab7",
     # Seit #2150 hat die Rückseite eine eigene Datei mit der Vereinsnummer (mit #2150 gerechnet, Nummer erfunden).
-    "order back personal": "0954de3055a82272169604fbaba727b1542bc7573eb56b4307327a9b1b2da348",
+    "order back personal": "2b310a8158ccc7ba8059ea2b2aa0d9195a00a2edcea774fffb1a05bcbb4ee02f",
     "number back rules": "e0e2fad2a21e6ed474c55fef49ff147e1f43872d16520e9a62b00a5d5833da1b",
-    "number back pixels": "e71b1c1b2654ee1856b3136c977dc8ac94293a458cc7882f6c6ebeeea477e507",
-    "order front personal": "7ace80b58c2a99dccd949e2dddb0847cb97f67120db1c142992057c912ccc932",
+    "number back pixels": "fe784dee03ad22650691aa0853219883335cd59ad200e37c87be4e1735dbf9e0",
+    "order front personal": "b97655dfed3208e874fcd78a4c57f379e327264ff173614b633aeefa51251078",
     "gamertag front rules": "8259b1fcbafa1b1289aed2778dda528337bcf7dfb79aaf52e7eb376fd0ea8525",
-    "gamertag front pixels": "758b90b3ec2bb1e5bca4918b17c7619558c3beb1cc686c7ed9608036665af3bc",
+    "gamertag front pixels": "942c31f3c6c051c6dc68fa91233331a12246b4607de75a5b968d2400747c3783",
     "allover layout back|White": "305949e9ddbca5ed710f0fd0989ea4e690fa0c237f1537f12f0ba7210c6bc113",
     "allover base back|White": "4a4d4d7afded836e9645e34f7ad5f69683a5788d5959426cfaf655ca6939bc07",
 }

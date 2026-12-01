@@ -517,7 +517,7 @@ async def ensure_anmeldung(admin: Session, db, game: dict, maps: dict) -> dict:
 # Spieltage mit Ergebnissen (Maps, kampflos, wiederholte Map, „in Klärung“), Banner, Emblem und Logos. Ändert dafür die Modi des Spiels
 # (Symbol, Regel) - darum läuft es im nächtlichen Lauf zuletzt (#2529). Alles erfunden, Bilder sind Farbflächen mit Namen.
 SCHAUFENSTER_LEAGUE = "Alpenliga"
-MODE_LOOK = {"stellung": ((41, 182, 232), "ST", {"kind": "score", "target": 250, "time_limit_seconds": 600}),
+MODE_LOOK = {"stellung": ((35, 170, 225), "ST", {"kind": "score", "target": 250, "time_limit_seconds": 600}),
              "suchen": ((255, 159, 67), "SZ", {"kind": "rounds", "target": 6, "round_limit": 11}),
              "kontrolle": ((159, 122, 234), "KO", {"kind": "rounds", "target": 3, "round_limit": 5})}
 EQUIPMENT = [("weapon", "Habicht 7", (70, 90, 120)), ("weapon", "Donnerbüchse", (120, 70, 60)),
@@ -618,7 +618,7 @@ async def ensure_schaufenster(admin: Session, db, game: dict, maps: dict, squads
                 "staffeln": staffeln}
     game = await ensure_mode_look(admin, db, game)
     banner = await upload(admin, "alpenliga-banner.png", flat_png((1800, 600), (24, 74, 104), "ALPENLIGA", "Season 1 · Abnahme"))
-    emblem = await upload(admin, "alpenliga-emblem.png", flat_png((512, 512), (41, 182, 232), "AL"))
+    emblem = await upload(admin, "alpenliga-emblem.png", flat_png((512, 512), (35, 170, 225), "AL"))
     league = await admin.call("POST", "/api/admin/leagues", json={
         "name": SCHAUFENSTER_LEAGUE, "game_id": game["id"], "emblem_url": emblem, "banner_url": banner,
         "banner_focus": {"x": 30, "y": 50, "mobile_x": 20, "mobile_y": 50}})
@@ -672,7 +672,7 @@ async def ensure_schaufenster(admin: Session, db, game: dict, maps: dict, squads
             "staffeln": staffeln}
 
 
-TEAM_COLORS = [(41, 182, 232), (255, 159, 67), (31, 208, 142), (159, 122, 234)]
+TEAM_COLORS = [(35, 170, 225), (255, 159, 67), (31, 208, 142), (159, 122, 234)]
 
 async def inside_main() -> None:
     guard_environment(os.environ)
