@@ -13,14 +13,17 @@ import { PhaseBadge } from "@/components/tls/PhaseBadge";
 import { useLiveRefresh } from "@/hooks/useLiveRefresh";
 import { useChangedKeys } from "@/hooks/useLiveChanges";
 import { matchResultSignature } from "@/lib/liveChanges";
-import { useCanonicalSlugRedirect } from "@/hooks/useCanonicalSlugRedirect";
+import { useCanonicalSlugRedirect, useRequestSlug } from "@/hooks/useCanonicalSlugRedirect";
 import { useDocumentTitle } from "@/hooks/useDocumentTitle";
 import { formatTournamentDisplay, hasBracketTree } from "@/lib/tournamentLabels";
 import { seoTextPreview } from "@/lib/textPreview";
 import { Tv } from "lucide-react";
 
 export default function TournamentBracketPage() {
-  const { slug } = useParams();
+  const { slug: routeSlug } = useParams();
+  // Umbenannt (#2709): nach dem Tausch der Adresse lädt die Seite weiter mit dem angefragten Slug - kein zweites Laden.
+  const slug = useRequestSlug(routeSlug);
+  const [loadedFor, setLoadedFor] = useState(null);
   const [searchParams] = useSearchParams();
   const accessToken = searchParams.get("access") || "";
   const [data, setData] = useState(null);
@@ -36,7 +39,7 @@ export default function TournamentBracketPage() {
     image: tournament?.banner_url,
     canonical: tournament?.slug ? `${window.location.origin}/tournaments/${tournament.slug}/bracket` : undefined,
   });
-  useCanonicalSlugRedirect(slug, tournament?.slug, "/tournaments", "/bracket");
+  useCanonicalSlugRedirect(routeSlug, tournament?.slug, "/tournaments", "/bracket", { loadedFor, id: tournament?.id });
 
   const load = useCallback(async () => {
     const accessConfig = { params: accessToken ? { access: accessToken } : undefined };
@@ -46,6 +49,7 @@ export default function TournamentBracketPage() {
     setQuietUpdate(catchUp.current);
     catchUp.current = false;
     setData(br);
+    setLoadedFor(slug);
   }, [slug, accessToken]);
 
   useEffect(() => {

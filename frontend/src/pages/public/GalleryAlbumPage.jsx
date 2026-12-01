@@ -11,7 +11,7 @@ import { PublicLoadingState } from "@/components/tls/PublicLoadingState";
 import { ExternalMediaNotice } from "@/components/tls/ExternalMediaNotice";
 import { useCookieConsent } from "@/components/tls/CookieConsent";
 import { useApiInvalidation } from "@/hooks/useApiInvalidation";
-import { useCanonicalSlugRedirect } from "@/hooks/useCanonicalSlugRedirect";
+import { useCanonicalSlugRedirect, useRequestSlug } from "@/hooks/useCanonicalSlugRedirect";
 import { useDocumentTitle } from "@/hooks/useDocumentTitle";
 import { seoTextPreview } from "@/lib/textPreview";
 import { GALLERY_ALBUM_GRID_SIZES } from "@/lib/gallerySizes";
@@ -81,7 +81,10 @@ function buildSectionGroups(items, sections) {
 }
 
 export default function GalleryAlbumPage() {
-  const { slug } = useParams();
+  const { slug: routeSlug } = useParams();
+  // Umbenannt (#2709): nach dem Tausch der Adresse lädt die Seite weiter mit dem angefragten Slug - kein zweites Laden.
+  const slug = useRequestSlug(routeSlug);
+  const [loadedFor, setLoadedFor] = useState(null);
   const [a, setA] = useState(null);
   const [error, setError] = useState(null);
   const [active, setActive] = useState(null);
@@ -98,11 +101,12 @@ export default function GalleryAlbumPage() {
     image: a?.cover_url || galleryPosterUrl(firstPreview) || firstPreview?.image_url,
     canonical: a?.slug ? `${window.location.origin}/galerie/${a.slug}` : undefined,
   });
-  useCanonicalSlugRedirect(slug, a?.slug, "/galerie");
+  useCanonicalSlugRedirect(routeSlug, a?.slug, "/galerie", "", { loadedFor, id: a?.id });
 
   const load = useCallback(() => {
     api.get(`/gallery/${slug}`).then(({ data }) => {
       setA(data);
+      setLoadedFor(slug);
       setError(null);
     }).catch((e) => {
       setError(e.response?.status === 403 ? "Album nicht öffentlich zugänglich." : "Album nicht gefunden.");

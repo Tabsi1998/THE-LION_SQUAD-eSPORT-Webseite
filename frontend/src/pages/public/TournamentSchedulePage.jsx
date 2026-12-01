@@ -21,7 +21,7 @@ import { api } from "@/lib/api";
 import { describeResult, freshResults, matchResultSignature } from "@/lib/liveChanges";
 import { useLiveRefresh } from "@/hooks/useLiveRefresh";
 import { useChangedKeys } from "@/hooks/useLiveChanges";
-import { useCanonicalSlugRedirect } from "@/hooks/useCanonicalSlugRedirect";
+import { useCanonicalSlugRedirect, useRequestSlug } from "@/hooks/useCanonicalSlugRedirect";
 import { useDocumentTitle } from "@/hooks/useDocumentTitle";
 import { matchScheduleStatusText } from "@/lib/tournamentLabels";
 import { formatRange, formatWhen } from "@/lib/datetime";
@@ -57,7 +57,10 @@ const VIEWS = [
 ];
 
 export default function TournamentSchedulePage() {
-  const { slug } = useParams();
+  const { slug: routeSlug } = useParams();
+  // Umbenannt (#2709): nach dem Tausch der Adresse lädt die Seite weiter mit dem angefragten Slug - kein zweites Laden.
+  const slug = useRequestSlug(routeSlug);
+  const [loadedFor, setLoadedFor] = useState(null);
   const [searchParams] = useSearchParams();
   const accessToken = searchParams.get("access") || "";
   const [data, setData] = useState(null);
@@ -93,6 +96,7 @@ export default function TournamentSchedulePage() {
     }
     if (!current()) return;
     setData(bracket);
+    setLoadedFor(slug);
     // Spielwochen gibt es nur bei Liga, Round Robin und Gruppen. Schlägt der
     // Aufruf fehl, bleibt die bisherige Gruppierung stehen statt einer leeren Seite.
     try {
@@ -193,7 +197,7 @@ export default function TournamentSchedulePage() {
     image: tournament.banner_url,
     canonical: tournament.slug ? `${window.location.origin}/tournaments/${tournament.slug}/matches` : undefined,
   });
-  useCanonicalSlugRedirect(slug, tournament.slug, "/tournaments", "/matches");
+  useCanonicalSlugRedirect(routeSlug, tournament.slug, "/tournaments", "/matches", { loadedFor, id: tournament.id });
 
   if (!data) {
     return (
