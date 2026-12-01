@@ -283,6 +283,55 @@ test("Angeheftete stehen zuerst in der Uebersicht, der Reiter zeigt Kategorie-Ba
   expect(screen.queryByTestId("profile-achievements-private")).toBeNull();
 });
 
+describe("Lieblingserfolge und „Zuletzt“ antippen (#2763)", () => {
+  const original = { matchMedia: window.matchMedia, animate: window.Element.prototype.animate };
+  const gold = { code: "matches_played_5", award_id: "aw5", name: "Spielmacher V", group_code: "matches_played", group_name: "Spielmacher", material: "gold", material_name: "Gold", rank: 5, level: 3, points: 40, icon: "swords", earned_at: "2026-09-20T10:00:00Z" };
+  const crown = { code: "club_founder", award_id: "aw9", name: "Gründungsmitglied", group_code: "club_founder", group_name: "Verein", material: "legendary", material_name: "Legendär", rank: 8, level: 5, points: 250, icon: "crown", earned_at: "2026-03-01T10:00:00Z" };
+  const prefer = (reduce) => {
+    window.matchMedia = (query) => ({ matches: reduce && String(query).includes("reduce"), media: query, addEventListener() {}, removeEventListener() {} });
+  };
+  beforeEach(() => {
+    window.Element.prototype.animate = vi.fn(() => ({ onfinish: null, cancel() {} }));
+    prefer(false);
+    mockApiWithAchievements({ groups: [], awards: [gold, crown], pinned: [crown, gold], hidden: { total: 0, earned: 0 }, achievements_hidden: false });
+  });
+  afterEach(() => {
+    window.matchMedia = original.matchMedia;
+    window.Element.prototype.animate = original.animate;
+    document.querySelectorAll(".tls-medal-burst").forEach((layer) => layer.remove());
+  });
+
+  test("die Karten zeigen Medaille, Stufe, Name und Datum - Legendär mit eigenem Rahmen, ohne Schrift auf der Medaille", async () => {
+    renderPage();
+    const card = await screen.findByTestId("profile-pinned-matches_played_5");
+    expect(within(card).getByTestId("profile-pinned-matches_played_5-stage")).toHaveTextContent("Gold V");
+    expect(card).toHaveTextContent("Spielmacher V");
+    expect(within(card).getByTestId("profile-pinned-matches_played_5-date")).toHaveTextContent("September");
+    const legend = screen.getByTestId("profile-pinned-club_founder");
+    expect(legend).toHaveClass("tls-pinned--legendary");
+    expect(legend.querySelector(".tls-pinned__fire")).not.toBeNull();
+    expect(within(legend).getByTestId("profile-pinned-club_founder-stage")).toHaveTextContent("Legendär");
+    expect(legend.querySelector("svg.tls-badge text")).toBeNull();
+    expect(card).not.toHaveClass("tls-pinned--legendary");
+  });
+
+  test("Antippen spielt die Animation über der Karte - Legendär reicht doppelt so weit, auch per Tastatur", async () => {
+    renderPage();
+    const pinnedGold = await screen.findByTestId("profile-pinned-matches_played_5-medal");
+    expect(pinnedGold).toHaveAccessibleName("Spielmacher V feiern");
+    fireEvent.click(pinnedGold);
+    expect(document.body.querySelector(":scope > .tls-medal-burst[data-material='gold']")).not.toBeNull();
+    const legend = screen.getByTestId("profile-pinned-club_founder-medal");
+    expect(legend).toHaveAccessibleName("Gründungsmitglied feiern");
+    legend.focus();
+    expect(legend).toHaveFocus();
+    fireEvent.click(legend, { detail: 0 });
+    const layer = document.body.querySelector(":scope > .tls-medal-burst[data-material='legendary']");
+    expect(layer).not.toBeNull();
+    expect(layer.dataset.reach).toBe("2");
+  });
+});
+
 test("private Erfolge: Hinweis statt Liste, keine Angehefteten - und kein leerer Reiter (#1268)", async () => {
   mockApiWithAchievements({ groups: [], awards: [], pinned: [], hidden: { total: 0, earned: 0 }, achievements_hidden: true });
   renderPage();

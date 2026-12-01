@@ -1,0 +1,99 @@
+/* Angeheftete Erfolge (#2763, PinnedMedalCard.jsx) wie in der abgenommenen Demo: Karte mit Schein in der Farbe des
+   Materials, Legendär mit eigenem Rahmen in Flammenfarbe, Glut von unten und Funkenflug. Farben nur über die
+   Variablen aus materials.js (--pin-*) und die Flächen-Tokens. Bewegt werden nur opacity und transform, nur mit .is-live
+   (sichtbar, ohne „Bewegung reduzieren“). */
+.tls-pinned {
+  position: relative;
+  border-radius: 4px;
+}
+.tls-pinned__inner {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  height: 100%;
+  padding: 10px 12px 10px 8px;
+  border: 1px solid color-mix(in srgb, var(--pin-acc) 38%, transparent);
+  border-radius: inherit;
+  background:
+    radial-gradient(120% 100% at 0% 0%, color-mix(in srgb, var(--pin-acc) 13%, transparent), transparent 62%),
+    var(--tls-surface-1);
+}
+.tls-pinned__inner > :not(.tls-pinned__fire) { position: relative; }
+.tls-pinned__text { display: grid; gap: 2px; justify-items: start; }
+
+/* Legendär: eigener Rahmen (Verlauf Rot - Gold - Rot), Lichtschein außen, Glut innen, größere Medaille. */
+.tls-pinned--legendary {
+  padding: 1.5px;
+  background: linear-gradient(120deg,
+    color-mix(in srgb, var(--pin-rim) 25%, transparent) 0%,
+    var(--pin-rim) 38%,
+    var(--pin-accent) 52%,
+    var(--pin-rim) 66%,
+    color-mix(in srgb, var(--pin-rim) 25%, transparent) 100%);
+  box-shadow: 0 0 44px -12px color-mix(in srgb, var(--pin-rim) 70%, transparent);
+}
+.tls-pinned--legendary .tls-pinned__inner {
+  overflow: hidden;
+  padding: 14px 14px 14px 10px;
+  border: 0;
+  border-radius: 3px;
+  background:
+    radial-gradient(70% 150% at 0% 50%, color-mix(in srgb, var(--pin-rim) 28%, transparent), transparent 65%),
+    linear-gradient(100deg, color-mix(in srgb, var(--pin-dark) 55%, var(--tls-surface-0)), var(--tls-surface-1) 72%);
+}
+.tls-pinned--legendary .tls-pinned__medal .tls-badge {
+  width: 64px;
+  height: 64px;
+  filter: drop-shadow(0 8px 18px color-mix(in srgb, var(--pin-rim) 45%, transparent));
+}
+/* Am Handy bleibt dem Namen Platz; ab 640 px trägt Legendär die große Medaille. */
+@media (min-width: 640px) {
+  .tls-pinned--legendary .tls-pinned__medal .tls-badge { width: 80px; height: 80px; }
+}
+.tls-pinned__stage--legendary {
+  padding: 3px 8px;
+  border: 1px solid color-mix(in srgb, var(--pin-accent) 55%, transparent);
+  border-radius: 2px;
+  color: var(--pin-ink);
+  background: linear-gradient(90deg, color-mix(in srgb, var(--pin-rim) 35%, transparent), color-mix(in srgb, var(--pin-accent) 18%, transparent));
+}
+
+/* Glut von unten und ein paar Funken - wie das Banner der Demo, nur leiser. */
+.tls-pinned__fire {
+  position: absolute;
+  inset: auto 0 0 0;
+  height: 75%;
+  pointer-events: none;
+  opacity: 0.8;
+  background:
+    radial-gradient(45% 100% at 16% 100%, color-mix(in srgb, var(--pin-rim) 34%, transparent), transparent 70%),
+    radial-gradient(30% 70% at 52% 100%, color-mix(in srgb, var(--pin-accent) 12%, transparent), transparent 70%);
+}
+.tls-pinned__fire i {
+  position: absolute;
+  bottom: -4px;
+  width: 3px;
+  height: 3px;
+  border-radius: 50%;
+  background: var(--pin-light);
+  box-shadow: 0 0 7px var(--pin-rim);
+  opacity: 0;
+}
+.tls-pinned.is-live .tls-pinned__fire { animation: tls-pinned-glow calc(var(--tls-motion-slow) * 7) var(--tls-ease-move) infinite alternate; }
+.tls-pinned.is-live .tls-pinned__fire i { animation: tls-pinned-ember calc(var(--tls-motion-slow) * 9) linear infinite; }
+
+@keyframes tls-pinned-glow {
+  from { opacity: 0.55; }
+  to { opacity: 1; }
+}
+@keyframes tls-pinned-ember {
+  0% { opacity: 0; transform: translate(0, 0); }
+  15% { opacity: 0.9; }
+  100% { opacity: 0; transform: translate(6px, -96px); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tls-pinned.is-live .tls-pinned__fire,
+  .tls-pinned.is-live .tls-pinned__fire i { animation: none; }
+}
