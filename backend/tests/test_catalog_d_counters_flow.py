@@ -167,12 +167,12 @@ def test_katalog_d_form():
     club = [g for g in catalog.GROUPS_D if g["category"] == "club"]
     special = [g for g in catalog.GROUPS_D if g["category"] == "special"]
     hidden = [g for g in catalog.GROUPS_D if g["category"] == "hidden"]
-    assert (len(club), len(special), len(hidden)) == (12, 17, 15)  # seit #2741 mit Jahressieger und Nachteule
+    assert (len(club), len(special), len(hidden)) == (11, 18, 15)  # seit #2741: Jahressieger und Eulenstunde neu, Gründungsmitglied in Besonders
     assert all(g["member_only"] for g in club)
     club_tiers = [t for t in catalog.TIERS_D if t["group_code"] in {g["code"] for g in club}]
     assert all(t["member_only"] for t in club_tiers)
     special_tiers = [t for t in catalog.TIERS_D if t["group_code"] in {g["code"] for g in special}]
-    assert len(special_tiers) == 17 and all(t["material"] == "legendary" and t["level"] == 5 for t in special_tiers)
+    assert len(special_tiers) == 18 and all(t["material"] == "legendary" and t["level"] == 5 for t in special_tiers)
     hidden_tiers = [t for t in catalog.TIERS_D if t["group_code"] in {g["code"] for g in hidden}]
     assert len(hidden_tiers) == 15 and all(t["material"] == "hidden" and t["points"] == 40 for t in hidden_tiers)
     assert all(catalog.annotate_group(g).get("hidden") for g in hidden), "Geheim ist versteckt (Kennzeichen kommt aus der Kategorie beim Seed)"

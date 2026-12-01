@@ -233,8 +233,8 @@ from achievement_catalog import GROUPS_D, REDEFINED_D, REPLACED_D, TIERS_D  # no
 def test_katalog_d_hat_44_gruppen_und_die_kataloge_zusammen_keinen_doppelten_code():
     # Nachtrag #615: Papierkram (3 Stufen), Vorstandsarbeit (5) und Sprinter (geheim) sind messbar; seit #646 „Eierkönig“,
     # seit #848 „Vereinsjubiläum“ (3). Rest aus #615: Versammlungsbesucher (5), Mitgliederstimme (5), Helfer (7), Helferstunden (5).
-    # Seit #2741 dazu Jahressieger (Besonders) und Nachteule (Geheim).
-    assert len(GROUPS_D) == 44 and len(TIERS_D) == (7 + 1 + 5 + 5 + 1 + 3 + 5 + 3) + (5 + 5 + 7 + 5) + 17 + 15  # Verein 52, Besonders 17, Geheim 15
+    # Seit #2741 dazu Jahressieger (Besonders) und Eulenstunde (Geheim); das Gründungsmitglied wechselt in Besonders.
+    assert len(GROUPS_D) == 44 and len(TIERS_D) == (7 + 1 + 5 + 5 + 3 + 5 + 3) + (5 + 5 + 7 + 5) + 18 + 15  # Verein 51, Besonders 18, Geheim 15
     codes = [g["code"] for g in GROUPS_A + GROUPS_B + GROUPS_C + GROUPS_D]
     assert len(codes) == len(set(codes)), "kein Code doppelt über die Kataloge"
     tier_codes = [t["code"] for t in TIERS_A + TIERS_B + TIERS_C + TIERS_D]

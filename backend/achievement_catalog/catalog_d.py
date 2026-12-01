@@ -49,10 +49,6 @@ CLUB = [
        "users", "club-house", "club_events_attended", [1, 5, 15, 30, 60], "{n} interne Events besucht.", sort_order=912),
     _d("volunteer", "Ehrenamt", "club", "Pack im Verein mit an.", "Von Hand vergeben: Der Vorstand entscheidet, die Redaktion trägt ein - wenn du dich ehrenamtlich im Verein einbringst. Jeder Einsatz zählt einmal.",
        "heart-handshake", "volunteer", None, [1, 3, 7, 15, 30], "{n}-mal ehrenamtlich dabei.", sort_order=913, manual=True),
-    # Legendär seit #2741 (Fabian, 01.12.2026): nicht mehr erreichbar, die vorhandenen Vergaben bleiben.
-    _d("founding_member", "Gründungsmitglied", "club", "Von Anfang an dabei.", "Mitglied seit dem Gründungsjahr des Vereins - das lässt sich nicht nachholen.",
-       "flag", "founding-flag", "member_since_founding_year", [1], "Seit dem Gründungsjahr dabei.", sort_order=914, materials=["legendary"],
-       retired="Nur für Mitglieder seit dem Gründungsjahr – das lässt sich nicht mehr erreichen."),
     _d("documents_read", "Papierkram", "club", "Lies, was der Verein beschließt.", "Dokumente im Mitgliederbereich öffnen - jedes zählt einmal.",
        "file-text", "clipboard", "member_documents_opened", [1, 5, 15], "{n} Vereinsdokumente gelesen.", sort_order=915),
     # Ein Vorstandsamt vergibt die Generalversammlung (#2339): sichtbar für alle, zählt aber nicht für Kategorie-Meister.
@@ -74,6 +70,10 @@ CLUB = [
 ]
 
 SPECIAL = [
+    # Gründungsmitglied (#2741, Fabian 01.12./02.12.2026): legendär, in „Besonders“ und für alle sichtbar - nicht mehr
+    # erreichbar, die vorhandenen Vergaben bleiben (Code und Stufe wie bisher).
+    _special("founding_member", "Gründungsmitglied", "Von Anfang an dabei.", "Mitglied seit dem Gründungsjahr des Vereins - das lässt sich nicht nachholen.", "flag", "founding-flag", "member_since_founding_year", sort_order=1009, step="Seit dem Gründungsjahr dabei.",
+             retired="Nur für Mitglieder seit dem Gründungsjahr – das lässt sich nicht mehr erreichen."),
     _special("ehrenloewe", "Ehrenlöwe", "Die höchste Ehrung des Vereins.", "Von Hand vergeben: Der Vorstand entscheidet, die Redaktion trägt ein - für besondere Verdienste um den Verein.", "crown", "honor-lion", None, sort_order=1010, manual=True, step="Ehrenlöwe des Vereins."),
     _special("gamers_heaven", "Gamers Heaven", "Live beim Gamers Heaven dabei gewesen.", "Von Hand vergeben: Nach dem Event trägt die Redaktion ihn bei allen ein, die beim Gamers Heaven dabei waren.", "rocket", "gamers-heaven", None, sort_order=1011, manual=True, step="Beim Gamers Heaven dabei."),
     _special("lan_founder", "LAN-Gründer", "Bei der ersten LAN mit dabei.", "Von Hand vergeben: Die Redaktion trägt ihn bei allen ein, die bei der ersten LAN des Vereins dabei waren.", "server", "lan-founder", None, sort_order=1012, manual=True, step="Bei der ersten LAN dabei.",
@@ -100,10 +100,10 @@ SPECIAL = [
     _special("egg_king", "Eierkönig", "Bei der Ostereiersuche alle Eier gefunden.", "Zu Ostern alle versteckten Eier auf der Website und in der App finden.", "egg", "egg-king", "easter_hunts_completed", sort_order=1025, step="Alle Eier gefunden."),
     # Jahressieger (#2741): Platz 1 der Jahreswertung - die „Saison“ der Erfolge ist die Jahreswertung (season_routes, Abschluss
     # schreibt season_standings). Derselbe Zähler wie Saisonmeister I, als eigene legendäre Ehrung.
-    _special("year_champion", "Jahressieger", "Die Jahreswertung gewonnen.", "Platz 1 in der Rangliste einer abgeschlossenen Jahreswertung. Vergeben wird beim Abschluss der Jahreswertung.", "trophy", "champion", "season_wins", sort_order=1026, step="Jahreswertung gewonnen."),
+    _special("year_champion", "Jahressieger", "Die Jahreswertung gewonnen.", "Platz 1 in der Rangliste einer abgeschlossenen Jahreswertung - jede gewonnene Jahreswertung zählt, auch eine frühere.", "trophy", "champion", "season_wins", sort_order=1026, step="Jahreswertung gewonnen."),
 ]
 
-# Die Tipps (#2741) hat Fabian am 01.12.2026 freigegeben (Nachteule: Vorschlag, Freigabe im PR). Texte an die Zähler
+# Die Tipps (#2741) hat Fabian am 01.12.2026 freigegeben (Eulenstunde am 02.12.2026). Texte an die Zähler
 # angepasst: Nachtschicht zählt von 22 bis 6 Uhr, Erstes Ei jedes Ei, Schneekönig über alle Winter zusammen.
 HIDDEN = [
     _hidden("konami", "Konami", "Die alte Tastenfolge.", "Hoch, hoch, runter, runter, links, rechts, links, rechts, B, A - auf der Website.", "gamepad-2", "konami", "konami_found", sort_order=1110,
@@ -136,16 +136,37 @@ HIDDEN = [
     # Konten loszuschicken.
     _hidden("sprinter", "Sprinter", "Das Profil in Rekordzeit vollständig.", "Binnen zehn Minuten nach der Registrierung das Profil ganz ausfüllen.", "zap", "lightning", "profile_completed_fast", sort_order=1123,
             hint="Den gibt es nur ganz am Anfang – wer neu dabei ist, sollte keine Zeit verlieren."),
-    # Nachteule (#2741, neu): ein Match zwischen 2 und 4 Uhr (Wien) abgeschlossen - anders als die Nachtschicht (fünf in einer
-    # Nacht) und die Geisterstunde (Mitternacht). Bedingung und Tipp sind Vorschläge, Fabian gibt sie im PR frei.
-    _hidden("night_owl", "Nachteule", "Ein Match mitten in der Nacht beendet.", "Zwischen 2 und 4 Uhr (Wien) ein Match abschließen.", "moon-star", "owl", "night_owl_matches", sort_order=1124,
-            hint="Die stillste Stunde der Nacht gehört den Wachsamen."),
+    # Eulenstunde (#2741, neu, Fabian 02.12.2026): ein Match, das zwischen 2:00 und 3:59 Uhr (Wien) endet - anders als die
+    # Nachtschicht (fünf in einer Nacht) und die Geisterstunde (Mitternacht). „Nachteule“ bleibt die öffentliche Gruppe.
+    _hidden("night_owl", "Eulenstunde", "Ein Match mitten in der Nacht beendet.", "Zwischen 2 und 4 Uhr (Wien) ein Match abschließen.", "moon-star", "owl", "night_owl_matches", sort_order=1124,
+            hint="Manche Erfolge gibt es nur, wenn andere schlafen."),
 ]
 
 for _club_group, _club_tiers in CLUB:
     _club_group["member_only"] = True
     for _tier in _club_tiers:
         _tier["member_only"] = True
+
+# Besonders ist für alle (#2741): ausdrücklich nicht nur für Mitglieder - der Seed überschreibt so auch einen älteren Stand,
+# in dem das Gründungsmitglied noch im Verein stand.
+for _special_group, _special_tiers in SPECIAL:
+    _special_group["member_only"] = False
+
+# Szenen (#2741): eine neutrale Kennung je geheimer und legendärer Gruppe. Das Web lädt Szene bzw. Wappen über sie - sie
+# verrät weder Code noch Namen und steht nur dort, wo die Gruppe ohnehin zu sehen ist (bei Geheimen: gefunden, Verwaltung).
+# Gegenstück: frontend/src/components/achievements/scenes/sets/<scene_id>.jsx (Wächter: tests/test_achievement_scenes_flow.py).
+SCENE_IDS: dict[str, str] = {
+    "konami": "sf48362", "lost": "sc72b23", "witching_hour": "sac0ee0", "lucky_seven": "seae32a", "palindrome": "s818bb0",
+    "echo": "s5f75ed", "night_shift": "sf91b2c", "explorer": "s2b528e", "lion_tamer": "s23f97d", "full_moon": "s3cc914",
+    "leap_day": "saa35c7", "snow_king": "sfaa43d", "first_egg": "s16ae74", "sprinter": "sff06c7", "night_owl": "s0bfc73",
+    "ehrenloewe": "sbee44c", "hall_of_fame": "sb838f2", "iron_lion": "s6a5da5", "sponsor_friend": "sb7ead3",
+    "streamer_verified": "s97d705", "founding_member": "s88d6c0", "pioneer": "s74f6c6", "beta_tester": "s70db40",
+    "lan_founder": "s78f371", "season_mvp": "sc2c05b", "grand_slam": "s5b42db", "completionist": "s458e22",
+    "gamers_heaven": "s66a861", "new_year": "s0c9525", "advent_all": "s362b1b", "halloween": "se8679a", "egg_king": "sf1bc03",
+    "year_champion": "sf0d9a5",
+}
+for _scene_group, _scene_tiers in SPECIAL + HIDDEN:
+    _scene_group["scene_id"] = SCENE_IDS[_scene_group["code"]]
 
 GROUPS_D: list[dict] = [group for group, _tiers in CLUB + SPECIAL + HIDDEN]
 TIERS_D: list[dict] = [t for _group, tiers in CLUB + SPECIAL + HIDDEN for t in tiers]

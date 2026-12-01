@@ -13,7 +13,6 @@ sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
 
 from flow_harness import make_flow  # noqa: E402
 import badges  # noqa: E402
-import achievement_catalog as catalog  # noqa: E402
 from achievement_catalog import tier as catalog_tier  # noqa: E402
 from services import achievement_visibility as visibility  # noqa: E402
 
@@ -50,10 +49,7 @@ def secret_words(groups: list[dict], tiers: list[dict], *, except_group: str) ->
     for tier in tiers:
         if tier["group_code"] != except_group:
             words += [tier["code"], tier.get("name"), tier.get("name_f")]
-    # Ein Name, den auch eine öffentliche Gruppe trägt (seit #2741 „Nachteule“: geheim und „Matches ab 23 Uhr“), verrät nichts.
-    public = {g.get(key) for g in catalog.ACHIEVEMENT_GROUPS if g.get("public") and not g.get("hidden") and not g.get("is_negative")
-              for key in ("name", "name_f")}
-    return [f'"{word}"' for word in words if word and word not in public]
+    return [f'"{word}"' for word in words if word]
 
 
 def leaks(text: str, words: list[str]) -> list[str]:
