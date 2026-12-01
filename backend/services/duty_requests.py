@@ -61,6 +61,18 @@ def _snapshot(block: dict) -> dict:
     return {key: block.get(key) for key in ("area_id", "kind", "event_day", "start_at", "end_at")}
 
 
+def _unchanged(shift: dict | None, snapshot: dict | None) -> bool:
+    """Steht der Block noch so wie beim Wunsch - Bereich, Art, Tag, Beginn und Ende (Zeitpunkte nach dem Moment)? Sonst hätte die
+    Leitung ihn inzwischen geändert, und ein Eintragen träfe etwas anderes als das, worum gebeten wurde (Review #2635)."""
+    if not shift or not snapshot or shift.get("removed"):
+        return False
+    if (shift.get("area_id"), shift.get("event_day"), shift.get("kind") or "duty") != (
+            snapshot.get("area_id"), snapshot.get("event_day"), snapshot.get("kind") or "duty"):
+        return False
+    return (as_utc(shift.get("start_at")) == as_utc(snapshot.get("start_at"))
+            and as_utc(shift.get("end_at")) == as_utc(snapshot.get("end_at")))
+
+
 def _range(values: dict) -> str:
     start, end = as_utc(values.get("start_at")), as_utc(values.get("end_at"))
     if not start or not end:
@@ -219,10 +231,13 @@ async def partner_answer(db, event: dict, user: dict, request_id: str, accept: b
         if row.get("status") != PARTNER:
             raise DutyError(409, "Diese Anfrage ist schon beantwortet oder zurückgezogen.")
         if accept:
-            # Der eigene Dienst muss noch so stehen, wie er angefragt wurde.
+            # Beide Dienste müssen noch so stehen, wie sie angefragt wurden - Person und Block (Review #2635).
             other = await db.duty_shifts.find_one({"id": (row.get("wish") or {}).get("swap_shift_id")}, {"_id": 0})
-            if not other or other.get("removed") or other.get("user_id") != user["id"] or (other.get("published") or {}).get("user_id") != user["id"]:
-                raise DutyError(409, "Dein Dienst hat sich inzwischen geändert – der Tausch geht so nicht mehr.")
+            own = await db.duty_shifts.find_one({"id": row.get("shift_id")}, {"_id": 0})
+            if (not _unchanged(other, row.get("swap_block")) or other.get("user_id") != user["id"]
+                    or (other.get("published") or {}).get("user_id") != user["id"]
+                    or not _unchanged(own, row.get("block")) or own.get("user_id") != row.get("user_id")):
+                raise DutyError(409, "Einer der beiden Dienste hat sich inzwischen geändert – der Tausch geht so nicht mehr.")
         stamp = now_utc().isoformat()
         changes = {"status": OPEN if accept else DECLINED, "partner_answered_at": stamp, "updated_at": stamp}
         await db.duty_requests.update_one({"id": row["id"], "status": PARTNER},
@@ -257,10 +272,11 @@ async def decide(db, event: dict, me: dict, request_id: str, *, approve: bool, a
         if row.get("status") != OPEN:
             raise DutyError(409, "Dieser Wunsch ist schon erledigt.")
         applied = False
+        result: dict = {}
         if approve and apply:
             if row["kind"] not in APPLIES:
                 raise DutyError(400, "Diesen Wunsch trägst du selbst im Plan ein.")
-            await _apply(db, event, roster, row, me, duty_roster._check_version(roster, expected))
+            result = await _apply(db, event, roster, row, me, duty_roster._check_version(roster, expected))
             applied = True
         stamp = now_utc().isoformat()
         await db.duty_requests.update_one({"id": row["id"], "status": OPEN}, {
@@ -269,16 +285,18 @@ async def decide(db, event: dict, me: dict, request_id: str, *, approve: bool, a
             "$unset": {"open": ""}})
     await _audit(db, "duty.request.approve" if approve else "duty.request.reject", me["id"], event,
                  {"request_id": row["id"], "shift_id": row["shift_id"], "applied": applied})
-    await _tell_decision(db, event, roster, row, approve=approve, answer=answer, applied=applied)
+    await _tell_decision(db, event, roster, row, approve=approve, answer=answer, applied=applied, result=result)
     return {"applied": applied}
 
 
-async def _apply(db, event: dict, roster: dict, row: dict, me: dict, expected: int) -> None:
-    """Den Wunsch eintragen - als Änderung nach dem Veröffentlichen, mit der Sperre für Überschneidungen."""
+async def _apply(db, event: dict, roster: dict, row: dict, me: dict, expected: int) -> dict:
+    """Den Wunsch eintragen - als Änderung nach dem Veröffentlichen, mit der Sperre für Überschneidungen. Beide Blöcke müssen noch so
+    stehen wie beim Wunsch (sonst 409 ``CHANGED``). Antwort: die Blöcke, wie sie jetzt eingetragen sind (``own``, beim Tausch
+    ``other``)."""
     shifts = await duty_roster.load_shifts(db, roster)
     by_id = {shift["id"]: shift for shift in shifts}
     own = by_id.get(row["shift_id"])
-    if not own or own.get("removed") or own.get("user_id") != row["user_id"]:
+    if not own or own.get("user_id") != row["user_id"] or not _unchanged(own, row.get("block")):
         raise DutyError(409, CHANGED)
     wish = row.get("wish") or {}
     changes: dict[str, dict] = {}
@@ -296,7 +314,7 @@ async def _apply(db, event: dict, roster: dict, row: dict, me: dict, expected: i
             changes[pause["id"]] = {"area_id": wish["area_id"]}
     elif row["kind"] == "swap":
         other = by_id.get(wish.get("swap_shift_id"))
-        if not other or other.get("removed") or other.get("user_id") != row.get("swap_user_id"):
+        if not other or other.get("user_id") != row.get("swap_user_id") or not _unchanged(other, row.get("swap_block")):
             raise DutyError(409, CHANGED)
         for person in (row["user_id"], row["swap_user_id"]):
             if not await duty_roster._active_account(db, person):
@@ -318,6 +336,8 @@ async def _apply(db, event: dict, roster: dict, row: dict, me: dict, expected: i
     await duty_roster._bump(db, roster, expected, me, stamp)
     for shift_id, values in changes.items():
         await db.duty_shifts.update_one({"id": shift_id}, {"$set": {**values, "updated_at": stamp, "updated_by": me["id"]}})
+    after = {candidate["id"]: candidate for candidate in candidates}
+    return {"own": after.get(own["id"]), "other": after.get(wish.get("swap_shift_id")) if row["kind"] == "swap" else None}
 
 
 def _breaks_inside(shifts: list[dict], duty: dict, user_id: str) -> list[dict]:
@@ -333,8 +353,11 @@ def _breaks_inside(shifts: list[dict], duty: dict, user_id: str) -> list[dict]:
     return out
 
 
-async def _tell_decision(db, event: dict, roster: dict, row: dict, *, approve: bool, answer: str, applied: bool) -> None:
+async def _tell_decision(db, event: dict, roster: dict, row: dict, *, approve: bool, answer: str, applied: bool,
+                         result: dict | None = None) -> None:
+    """Die Entscheidung an die Person (beim Tausch beide). Eingetragen: mit den Zeiten, wie sie jetzt im Plan stehen."""
     areas = _areas(roster)
+    result = result or {}
     line = duty_roster._shift_line(row.get("block") or {}, areas)
     later = (" Die Änderung kommt mit dem nächsten veröffentlichten Stand des Dienstplans." if applied
              else " Die Leitung trägt die Änderung im Plan ein." if approve else "")
@@ -347,7 +370,10 @@ async def _tell_decision(db, event: dict, roster: dict, row: dict, *, approve: b
         who = (await _names(db, [row["user_id"]])).get(row["user_id"]) or "Die andere Person"
         theirs = duty_roster._shift_line(row.get("swap_block") or {}, areas)
         if approve:
-            body = f"Du übernimmst {line}, {who} übernimmt {theirs}.{later}"
+            # Die eingetragenen Blöcke: die andere Person übernimmt den Block der anfragenden (``own``) und umgekehrt.
+            took = duty_roster._shift_line(result.get("own") or row.get("block") or {}, areas)
+            gave = duty_roster._shift_line(result.get("other") or row.get("swap_block") or {}, areas)
+            body = f"Du übernimmst {took}, {who} übernimmt {gave}.{later}"
         else:
             body = f"Die Leitung hat den Tausch mit {who} abgelehnt. Dein Dienst bleibt: {theirs}."
         await _tell(db, event, partner, "Tausch bestätigt" if approve else "Tausch abgelehnt", body,

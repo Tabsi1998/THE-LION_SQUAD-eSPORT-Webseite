@@ -392,3 +392,70 @@ async def test_event_loeschen_nimmt_die_wuensche_mit(flow):
 
     await duty_roster.forget_event(flow.db, event["id"])
     assert await flow.db.duty_requests.count_documents({"event_id": event["id"]}) == 0
+
+
+# ---------------------------------------------------------------- Review: Blöcke müssen noch so stehen wie beim Wunsch
+
+async def swap_accepted(flow, event, view, anna, ben) -> str:
+    flow.act_as(anna)
+    mine = await ok(await flow.post(f"{mine_url(event)}/wuensche", json={"shift_id": block_of(view, anna)["id"], "kind": "swap",
+                                                                          "swap_shift_id": block_of(view, ben)["id"]}))
+    request_id = mine["requests"][0]["id"]
+    flow.act_as(ben)
+    await ok(await flow.post(f"{mine_url(event)}/wuensche/{request_id}/antwort", json={"accept": True}))
+    return request_id
+
+
+@pytest.mark.asyncio
+async def test_tausch_ziel_inzwischen_verschoben_heisst_409_und_nichts_wird_eingetragen(flow):
+    lead, anna, ben, event, view = await setup(flow)
+    request_id = await swap_accepted(flow, event, view, anna, ben)
+    flow.act_as(lead)
+    view = await ok(await flow.get(base(event)))
+    ben_block = block_of(view, ben)
+    view = await ok(await flow.patch(f"{base(event)}/shifts/{ben_block['id']}", json={"version": view["roster"]["version"], "start": "18:00", "end": "22:00"}))
+    before = sorted((row["id"], row["user_id"], row["start"]) for row in view["shifts"])
+    refused = await flow.post(f"{base(event)}/requests/{request_id}/approve", json={"version": view["roster"]["version"], "apply": True})
+    assert refused.status_code == 409 and refused.json()["detail"] == duty_requests.CHANGED
+    after = await ok(await flow.get(base(event)))
+    assert sorted((row["id"], row["user_id"], row["start"]) for row in after["shifts"]) == before
+    assert after["requests"][0]["status"] == "open" and after["roster"]["version"] == view["roster"]["version"]
+
+
+@pytest.mark.asyncio
+async def test_eigener_block_inzwischen_verschoben_heisst_409(flow):
+    lead, anna, _ben, event, view = await setup(flow)
+    own = block_of(view, anna)
+    flow.act_as(anna)
+    mine = await ok(await flow.post(f"{mine_url(event)}/wuensche", json={"shift_id": own["id"], "kind": "area", "area_id": view["roster"]["areas"][1]["id"]}))
+    flow.act_as(lead)
+    view = await ok(await flow.get(base(event)))
+    view = await ok(await flow.patch(f"{base(event)}/shifts/{own['id']}", json={"version": view["roster"]["version"], "start": "08:00", "end": "10:00"}))
+    refused = await flow.post(f"{base(event)}/requests/{mine['requests'][0]['id']}/approve", json={"version": view["roster"]["version"], "apply": True})
+    assert refused.status_code == 409 and refused.json()["detail"] == duty_requests.CHANGED
+
+
+@pytest.mark.asyncio
+async def test_zusage_zum_tausch_nur_solange_beide_bloecke_stehen_und_die_nachricht_nennt_die_zeiten(flow):
+    lead, anna, ben, event, view = await setup(flow)
+    flow.act_as(anna)
+    mine = await ok(await flow.post(f"{mine_url(event)}/wuensche", json={"shift_id": block_of(view, anna)["id"], "kind": "swap",
+                                                                          "swap_shift_id": block_of(view, ben)["id"]}))
+    request_id = mine["requests"][0]["id"]
+    flow.act_as(lead)
+    view = await ok(await flow.get(base(event)))
+    own = block_of(view, anna)
+    moved = await ok(await flow.patch(f"{base(event)}/shifts/{own['id']}", json={"version": view["roster"]["version"], "start": "11:00", "end": "15:00"}))
+    flow.act_as(ben)
+    refused = await flow.post(f"{mine_url(event)}/wuensche/{request_id}/antwort", json={"accept": True})
+    assert refused.status_code == 409 and "geändert" in refused.json()["detail"]
+    # Zurück auf den alten Stand: dann geht die Zusage, und die Bestätigung nennt die eingetragenen Zeiten.
+    flow.act_as(lead)
+    await ok(await flow.patch(f"{base(event)}/shifts/{own['id']}", json={"version": moved["roster"]["version"], "start": "12:00", "end": "16:00"}))
+    flow.act_as(ben)
+    await ok(await flow.post(f"{mine_url(event)}/wuensche/{request_id}/antwort", json={"accept": True}))
+    flow.act_as(lead)
+    view = await ok(await flow.get(base(event)))
+    await ok(await flow.post(f"{base(event)}/requests/{request_id}/approve", json={"version": view["roster"]["version"], "apply": True}))
+    told = next(row for row in await notes(flow, ben) if row["title"].endswith("Tausch bestätigt"))
+    assert "Du übernimmst" in told["body"] and "12:00–16:00 · Einlass" in told["body"] and "16:00–20:00 · Bar" in told["body"]
