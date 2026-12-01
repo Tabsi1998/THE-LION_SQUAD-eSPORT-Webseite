@@ -25,7 +25,7 @@ from datetime import date, datetime, timedelta, timezone
 
 from models import new_id, now_utc
 from services import duty_roster, duty_shift_defs, duty_time
-from services.date_text import as_utc, format_date, format_when
+from services.date_text import as_utc, format_date
 from services.duty_roster import DutyError
 from services.log_safe import log_safe
 
@@ -188,7 +188,8 @@ async def _notify(db, event: dict, roster: dict, people: list[str], wanted: list
     path = path_for(event)
     url = await build_public_url(path)
     day_text = ", ".join(format_date(duty_time._local(date.fromisoformat(value), (12, 0)), relative=False) for value in wanted)
-    until = format_when(deadline - timedelta(minutes=1), relative=False)
+    # Die Frist ist das Ende des gewählten Tages - genannt wird der Tag selbst („bis Mi 9. Dezember“).
+    until = format_date(deadline - timedelta(minutes=1), relative=False)
     body = f"Sag bis {until}, welche Schicht dir passt: {day_text}. Die Leitung teilt danach ein."
     notified = mails = 0
     users = {user["id"]: user for user in await duty_roster._recipients(db, people)}

@@ -194,6 +194,32 @@ async def test_schicht_zeit_aendern_zieht_bloecke_und_pausen_mit_und_meldet_gesa
 
 
 @pytest.mark.asyncio
+async def test_neue_schicht_ist_keine_aenderung_umbenennen_schon(flow):
+    """Eine neue Schicht ohne Dienste ändert für die Eingeteilten nichts; heißt eine veröffentlichte Schicht anders, steht das
+    mit „Änderungen veröffentlichen“ in „Mein Dienst“."""
+    lead = await person(flow, "Lena Leitung", areas=["tournaments"])
+    anna = await person(flow, "Anna Früh")
+    event = await make_event(flow)
+    view = await setup_plan(flow, event, lead)
+    view = await bulk(flow, event, view, [anna], "Einlass", "Früh")
+    view = await ok(await flow.post(f"{base(event)}/publish", json={"version": view["roster"]["version"]}))
+    early, late = shift_id(view, "Früh"), shift_id(view, "Spät")
+    keep = [{"id": early, "name": "Früh", "start": "10:00", "end": "14:00"}, {"id": late, "name": "Spät", "start": "14:00", "end": "18:00"}]
+    view = await ok(await flow.put(f"{base(event)}/shift-defs", json={"version": view["roster"]["version"], "shifts": [
+        *keep, {"name": "Nacht", "start": "22:00", "end": "06:00"}]}))
+    assert not view["pending"]["has_changes"], "eine neue Schicht allein ist keine Änderung"
+    view = await ok(await flow.put(f"{base(event)}/shift-defs", json={"version": view["roster"]["version"], "shifts": [
+        {**keep[0], "name": "Frühschicht"}, keep[1]]}))
+    assert view["pending"]["has_changes"] and view["pending"]["count"] == 0
+    flow.act_as(anna)
+    assert (await ok(await flow.get(f"/api/events/{event['slug']}/dienst")))["mine"][0]["shift_name"] == "Früh", "bis zum Veröffentlichen"
+    flow.act_as(lead)
+    await ok(await flow.post(f"{base(event)}/publish", json={"version": view["roster"]["version"]}))
+    flow.act_as(anna)
+    assert (await ok(await flow.get(f"/api/events/{event['slug']}/dienst")))["mine"][0]["shift_name"] == "Frühschicht"
+
+
+@pytest.mark.asyncio
 async def test_neue_zeiten_mit_ueberschneidung_geloeschte_schicht_und_gilt_hier_nicht_sperren(flow):
     lead = await person(flow, "Lena Leitung", areas=["tournaments"])
     anna = await person(flow, "Anna Doppel")

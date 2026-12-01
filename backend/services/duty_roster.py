@@ -325,8 +325,10 @@ def has_pending(roster: dict, shifts: list[dict]) -> bool:
         return False
     if any(is_pending(shift) for shift in shifts):
         return True
-    # Umbenannte Schichten (#2718) - ohne Schichten auf beiden Seiten nichts (Altbestand hat kein Abbild).
-    if (duty_shift_defs.snapshot(duty_shift_defs.defs_of(roster)) or None) != (roster.get("published_shift_defs") or None):
+    # Umbenannte Schichten (#2718): Eine schon veröffentlichte Schicht heißt jetzt anders - neue oder gelöschte Schichten allein
+    # sind keine Änderung für die Eingeteilten (die Blöcke melden sich selbst). Altbestand ohne Abbild: nichts.
+    now_names = {row["id"]: row.get("name") for row in duty_shift_defs.defs_of(roster)}
+    if any(now_names.get(row.get("id")) not in (None, row.get("name")) for row in roster.get("published_shift_defs") or []):
         return True
     return [_area_snapshot(area) for area in roster.get("areas") or []] != (roster.get("published_areas") or [])
 
