@@ -87,7 +87,8 @@ export function AchievementsTile({ className = "" }) {
               </MedalTap>
               <div className="min-w-0 flex-1 flex flex-wrap items-center gap-x-2 gap-y-0.5">
                 <span className="text-quiet tls-type-label shrink-0">Zuletzt</span>
-                <span className="ml-auto tls-type-label shrink-0" style={{ color: medalTextColor(tapMaterial(last)) }}>{stageLabel(last)}</span>
+                {/* Die Stufe ohne Zahl - „Gold“, nicht „Gold V“ (Fabian, 02.12.2026). */}
+                <span className="ml-auto tls-type-label shrink-0" style={{ color: medalTextColor(tapMaterial(last)) }} data-testid="dashboard-achievements-last-stage">{stageLabel(last)}</span>
                 <span className="order-last basis-full min-w-0 tls-wrap font-semibold" data-testid="dashboard-achievements-last-name">{last.name}</span>
               </div>
             </div>

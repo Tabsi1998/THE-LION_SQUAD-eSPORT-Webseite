@@ -14,6 +14,9 @@ import { AchievementIcon } from "@/components/tls/AchievementIcon";
 import { Badge } from "@/components/achievements/Badge";
 import { MedalTap } from "@/components/achievements/MedalTap";
 import { PinnedMedalCard } from "@/components/achievements/PinnedMedalCard";
+import { medalTextColor } from "@/components/achievements/materials";
+import { stageLabel } from "@/components/achievements/stage";
+import { tapMaterial } from "@/components/achievements/tap";
 import { categoryProgress } from "@/pages/user/profile/AchievementPanels";
 import { StatusBadge } from "@/components/tls/StatusBadge";
 import { AccountLevelPill, AccountLevelProgress } from "@/components/tls/AccountLevel";
@@ -806,7 +809,8 @@ export default function PublicProfilePage() {
                           <Badge material={a.material} level={a.level} rank={a.rank} art={a.art} icon={a.icon || a.group_icon} size="md" title={a.name} />
                         </MedalTap>
                         <div className="min-w-0 flex-1">
-                          <div className="tls-type-small font-bold" style={{ color: a.level_color }}>{a.level_name}</div>
+                          {/* Die Stufe wie überall (#2763): Materialname in seiner lesbaren Schriftfarbe. */}
+                          <div className="tls-type-small font-bold" style={{ color: medalTextColor(tapMaterial(a)) }} data-testid={`profile-recent-${a.code}-stage`}>{stageLabel(a)}</div>
                           <div className="font-semibold tls-wrap tls-type-small">{a.name}</div>
                         </div>
                         <div className="tls-type-small tls-type-num text-quiet">+{a.points}</div>

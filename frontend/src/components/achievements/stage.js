@@ -1,16 +1,12 @@
 import { MATERIAL_LOOKS } from "./materials";
 import { tapMaterial } from "./tap";
 
-// Die Stufe einer Vergabe als Wort (#2763): Material und Rang wie in der Demo - „Gold V“, „Holz I“. Legendär und Geheim
-// tragen nur ihren Namen. Eigene kleine Datei, damit die Dashboard-Kachel nicht den ganzen Erfolge-Pfad lädt.
+// Die Stufe einer Vergabe als Wort (#2763): nur der Materialname - „Gold“, „Holz“, „Legendär“, „Geheim“. Keine Zahl dahinter
+// (Fabian, 02.12.2026: „Gold“, nicht „Gold V“ - die Zahl steht schon im Namen der Stufe). Eigene kleine Datei, damit die
+// Dashboard-Kachel nicht den ganzen Erfolge-Pfad lädt.
 
-const ROMAN = ["", "I", "II", "III", "IV", "V", "VI", "VII"];
-
-/** „Gold V“, „Holz I“ - Legendär und Geheim nur mit ihrem Namen (kein Rang). */
+/** „Gold“, „Holz“ - der Name des Materials, wie das Abzeichen es zeichnet. */
 export function stageLabel(award) {
   const material = tapMaterial(award);
-  const name = award?.material_name || MATERIAL_LOOKS[material]?.name || award?.level_name || "";
-  // Ohne Rang aus dem Material - nur, wenn das Material auch wirklich mitkommt (nicht aus einem alten Level geraten).
-  const rank = Number(award?.rank || (award?.material ? MATERIAL_LOOKS[material]?.rank : 0) || 0);
-  return rank >= 1 && rank <= 7 && material !== "legendary" && material !== "hidden" ? `${name} ${ROMAN[rank]}` : name;
+  return award?.material_name || MATERIAL_LOOKS[material]?.name || award?.level_name || "";
 }

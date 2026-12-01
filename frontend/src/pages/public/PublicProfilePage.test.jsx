@@ -304,13 +304,17 @@ describe("Lieblingserfolge und „Zuletzt“ antippen (#2763)", () => {
   test("die Karten zeigen Medaille, Stufe, Name und Datum - Legendär mit eigenem Rahmen, ohne Schrift auf der Medaille", async () => {
     renderPage();
     const card = await screen.findByTestId("profile-pinned-matches_played_5");
-    expect(within(card).getByTestId("profile-pinned-matches_played_5-stage")).toHaveTextContent("Gold V");
+    // Fabian (02.12.2026): die Stufe ohne Zahl - „Gold“, nicht „Gold V“.
+    expect(within(card).getByTestId("profile-pinned-matches_played_5-stage")).toHaveTextContent(/^Gold$/);
     expect(card).toHaveTextContent("Spielmacher V");
     expect(within(card).getByTestId("profile-pinned-matches_played_5-date")).toHaveTextContent("September");
     const legend = screen.getByTestId("profile-pinned-club_founder");
     expect(legend).toHaveClass("tls-pinned--legendary");
     expect(legend.querySelector(".tls-pinned__fire")).not.toBeNull();
-    expect(within(legend).getByTestId("profile-pinned-club_founder-stage")).toHaveTextContent("Legendär");
+    // Kein Schriftzug „Legendär“ - weder auf der Medaille noch als Chip; der Name trägt den Flammen-Verlauf.
+    expect(legend).not.toHaveTextContent("Legendär");
+    expect(within(legend).queryByTestId("profile-pinned-club_founder-stage")).toBeNull();
+    expect(within(legend).getByText("Gründungsmitglied")).toHaveClass("tls-pinned__name--legendary");
     expect(legend.querySelector("svg.tls-badge text")).toBeNull();
     expect(card).not.toHaveClass("tls-pinned--legendary");
   });
@@ -336,6 +340,8 @@ describe("Lieblingserfolge und „Zuletzt“ antippen (#2763)", () => {
     renderPage();
     const recent = await screen.findByTestId("profile-recent-matches_played_5-medal");
     expect(recent.tagName).toBe("BUTTON");
+    // Die Stufe wie überall: Materialname in seiner Schriftfarbe (Review #2763).
+    expect(screen.getByTestId("profile-recent-matches_played_5-stage")).toHaveTextContent(/^Gold$/);
     prefer(true);
     fireEvent.click(recent);
     expect(document.querySelector(".tls-medal-burst")).toBeNull();

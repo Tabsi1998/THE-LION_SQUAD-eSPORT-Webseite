@@ -59,11 +59,11 @@ describe("AchievementsTile", () => {
       document.querySelectorAll(".tls-medal-burst").forEach((layer) => layer.remove());
     });
 
-    it("Antippen feiert die Medaille statt die Seite zu wechseln; die Stufe heißt „Gold V“", async () => {
+    it("Antippen feiert die Medaille statt die Seite zu wechseln; die Stufe heißt „Gold“ (ohne Zahl)", async () => {
       apiMock.get.mockResolvedValue({ data: LAST });
       render(<MemoryRouter><AchievementsTile /></MemoryRouter>);
       const medal = await screen.findByRole("button", { name: "Spielmacher V feiern" });
-      expect(screen.getByTestId("dashboard-achievements-last")).toHaveTextContent("Gold V");
+      expect(screen.getByTestId("dashboard-achievements-last-stage")).toHaveTextContent(/^Gold$/);
       expect(medal.closest("a")).toBeNull();
       fireEvent.click(medal);
       expect(document.querySelector(".tls-medal-burst[data-material='gold']")).not.toBeNull();

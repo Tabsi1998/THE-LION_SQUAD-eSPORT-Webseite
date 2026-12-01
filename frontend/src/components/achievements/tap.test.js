@@ -104,10 +104,59 @@ test("Stufe und Gruppe aus dem Pfad: Gruppen-Code, Material wie das Abzeichen (A
   expect(tapMaterial({ material: "diamond" })).toBe("diamond");
 });
 
-test("die Stufe als Wort: „Gold V“, Legendär und Geheim ohne Rang", () => {
-  expect(stageLabel({ material: "gold", material_name: "Gold", rank: 5 })).toBe("Gold V");
-  expect(stageLabel({ material: "wood", rank: 1 })).toBe("Holz I");
+test("die Stufe als Wort: nur das Material, ohne Zahl (Fabian, 02.12.2026)", () => {
+  expect(stageLabel({ material: "gold", material_name: "Gold", rank: 5 })).toBe("Gold");
+  expect(stageLabel({ material: "wood", rank: 1 })).toBe("Holz");
+  expect(stageLabel({ material: "diamond", material_name: "Diamant", rank: 7 })).toBe("Diamant");
   expect(stageLabel({ material: "legendary", material_name: "Legendär", rank: 8 })).toBe("Legendär");
   expect(stageLabel({ material: "hidden", rank: 9 })).toBe("Geheim");
   expect(stageLabel({ material_name: "Eisen" })).toBe("Eisen");
+});
+
+test("wirft eine Szene einen Fehler, läuft der Standard (Review #2763)", () => {
+  const off = registerTapScene("broken", () => { throw new Error("kaputt"); });
+  const spy = vi.spyOn(console, "error").mockImplementation(() => {});
+  const layer = playAchievementTap(medal(), { material: "gold", group_code: "broken" });
+  expect(layer?.className).toBe("tls-medal-burst");
+  spy.mockRestore();
+  off();
+});
+
+test("Doppeltippen startet auch eine Szene nicht zweimal - nach ihrer Dauer wieder (Review #2763)", () => {
+  vi.useFakeTimers();
+  try {
+    const holder = medal();
+    const scene = vi.fn(() => ({ lifetime: 900 }));
+    const off = registerTapScene("owl", scene);
+    const award = { material: "hidden", group_code: "owl" };
+    expect(playAchievementTap(holder, award)).toEqual({ lifetime: 900 });
+    expect(playAchievementTap(holder, award)).toBeNull();
+    expect(scene).toHaveBeenCalledTimes(1);
+    // Eine andere Medaille darf gleichzeitig.
+    expect(playAchievementTap(medal(), award)).not.toBeNull();
+    vi.advanceTimersByTime(901);
+    expect(playAchievementTap(holder, award)).not.toBeNull();
+    expect(scene).toHaveBeenCalledTimes(3);
+    off();
+  } finally {
+    vi.useRealTimers();
+  }
+});
+
+test("Rückfall-Kette Gruppe → Material → Standard; Szenen lassen sich auch je Material anmelden (Review #2763)", () => {
+  const byMaterial = vi.fn(() => ({ scene: "flammen" }));
+  const byGroup = vi.fn(() => null);
+  const offMaterial = registerTapScene({ material: "legendary" }, byMaterial);
+  const offGroup = registerTapScene({ group: "club_founder" }, byGroup);
+  const award = { material: "legendary", group_code: "club_founder" };
+  expect(playAchievementTap(medal(), award)).toEqual({ scene: "flammen" });
+  expect(byGroup).toHaveBeenCalledTimes(1);
+  expect(byMaterial).toHaveBeenCalledTimes(1);
+  // Andere Gruppe, gleiches Material: die Material-Szene.
+  expect(playAchievementTap(medal(), { material: "legendary", group_code: "other" })).toEqual({ scene: "flammen" });
+  byMaterial.mockReturnValueOnce(null);
+  expect(playAchievementTap(medal(), award)?.className).toBe("tls-medal-burst");
+  offMaterial();
+  offGroup();
+  expect(() => registerTapScene({}, () => null)).toThrow(TypeError);
 });

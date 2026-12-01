@@ -38,9 +38,15 @@ afterEach(() => {
 test("die Karte zeigt Stufe, Name und Datum; Legendär hebt sich ab", () => {
   renderPanel();
   const gold = screen.getByTestId("pinned-award-matches_played_5");
-  expect(within(gold).getByTestId("pinned-award-matches_played_5-stage")).toHaveTextContent("Gold V");
+  expect(within(gold).getByTestId("pinned-award-matches_played_5-stage")).toHaveTextContent(/^Gold$/);
   expect(within(gold).getByTestId("pinned-award-matches_played_5-date")).toHaveTextContent("2026");
-  expect(screen.getByTestId("pinned-award-club_founder")).toHaveClass("tls-pinned--legendary");
+  const legend = screen.getByTestId("pinned-award-club_founder");
+  expect(legend).toHaveClass("tls-pinned--legendary");
+  // Kein Schriftzug „Legendär“ (Fabian, 02.12.2026); der Name trennt nicht mitten im Wort.
+  expect(legend).not.toHaveTextContent("Legendär");
+  const name = within(legend).getByText("Gründungsmitglied");
+  expect(name).toHaveClass("tls-pinned__name--legendary");
+  expect(name).not.toHaveClass("tls-wrap");
 });
 
 test("Antippen der Medaille feiert sie, per Maus und per Tastatur", async () => {
