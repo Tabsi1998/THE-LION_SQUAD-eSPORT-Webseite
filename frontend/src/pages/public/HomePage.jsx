@@ -44,7 +44,7 @@ const LiveStreamSlider = lazyPage(() => import("@/components/tls/LiveStreamSlide
 const TwitchClips = lazyPage(() => import("@/components/tls/TwitchClips").then((m) => ({ default: m.TwitchClips })), { optional: true });
 const SeasonPassWidget = lazyPage(() => import("@/components/tls/SeasonPassWidget").then((m) => ({ default: m.SeasonPassWidget })), { optional: true });
 
-const HOME_DESCRIPTION ="THE LION SQUAD eSports ist ein Gaming und eSports Verein aus Tirol mit Community, Turnieren, Fast-Lap-Challenges, Events, Mitgliedschaft und Vereinsleben.";
+const HOME_DESCRIPTION = "THE LION SQUAD eSports ist ein Gaming und eSports Verein aus Tirol mit Community, Turnieren, Fast-Lap-Challenges, Events, Mitgliedschaft und Vereinsleben.";
 
 // Startseite (#407, #425, #431): Community zuerst - der Verein lebt von Leuten, die mitspielen und
 // sich einbringen; Mitglied wird man nicht per Klick. Der Hero hat keine Knöpfe, „Mitglied werden“
