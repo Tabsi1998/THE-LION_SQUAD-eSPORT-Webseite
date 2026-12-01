@@ -19,7 +19,7 @@ import { motion, AnimatePresence } from "framer-motion";
 import { ChevronDown, CircleHelp, Pin, PinOff, Share2 } from "lucide-react";
 import { AchievementIcon } from "@/components/tls/AchievementIcon";
 import { Badge } from "@/components/achievements/Badge";
-import { MATERIAL_LOOKS, MEDAL_TONES, medalTextColor } from "@/components/achievements/materials";
+import { MATERIAL_LOOKS, MEDAL_TONES, lookFor, medalTextColor } from "@/components/achievements/materials";
 import { playMedalBurst } from "@/components/achievements/medalBurst";
 import { useReducedMotion } from "@/hooks/useLiveChanges";
 import { formatWhen } from "@/lib/datetime";
@@ -538,8 +538,17 @@ export function fullDay(value) {
   return text && year && !text.endsWith(year) ? `${text} ${year}` : text;
 }
 
-function tierTone(tier) {
-  return MEDAL_TONES[tier?.material]?.base || MATERIAL_LOOKS[tier?.material]?.rim || tierColor(tier);
+/**
+ * Das Material einer Stufe - Altdaten ohne `material` leiten es wie das Abzeichen aus dem Level ab (Review #2739), damit
+ * Linie, Etiketten und Animation zur gezeichneten Medaille passen statt ins Vereinsblau zu fallen.
+ */
+export function tierMaterial(tier, group) {
+  return lookFor(tier?.material, tier?.level, { special: Boolean(group?.is_special || group?.category === "special"), negative: Boolean(group?.is_negative) }).key;
+}
+
+function tierTone(tier, group) {
+  const key = tierMaterial(tier, group);
+  return MEDAL_TONES[key]?.base || MATERIAL_LOOKS[key]?.rim || tierColor(tier);
 }
 
 const measurable = (tier) => Number(tier?.target || 0) > 0 && !tier?.manual_only && tier?.condition_status !== "planned";
@@ -637,12 +646,12 @@ function TierChips({ tier, group }) {
 
 function TierDetail({ tier, group, label, rarityPercent, pins, share }) {
   const hasRarity = rarityPercent !== undefined && rarityPercent !== null;
-  const color = tier.earned ? tierTone(tier) : "rgba(255,255,255,0.2)";
+  const color = tier.earned ? tierTone(tier, group) : "rgba(255,255,255,0.2)";
   return (
     <div className="tls-path__detail" style={{ "--tls-path-acc": color }} data-testid={`achievement-detail-${tier.code}`}>
       <div className="min-w-0">
         <div className="flex flex-wrap items-baseline gap-x-2.5 gap-y-1">
-          <span className="tls-type-label" style={{ color: medalTextColor(tier.material, { earned: tier.earned }) }}>{label}</span>
+          <span className="tls-type-label" style={{ color: medalTextColor(tierMaterial(tier, group), { earned: tier.earned }) }}>{label}</span>
           <h4 className="tls-type-card tls-wrap">{tier.name}</h4>
           <TierChips tier={tier} group={group} />
         </div>
@@ -684,7 +693,7 @@ function NextStep({ group, tiers, state, filtered = false }) {
     if (!showsAllDone(group, tiers, { filtered })) return null;
     return (
       <div className="tls-path__done tls-type-small text-white/70" data-testid={`achievement-path-done-${group.code}`}>
-        Alle {tiers.length} Stufen geschafft – <b style={{ color: medalTextColor(top.material) }}>{levelLabel(top.level, group, top)}</b>.
+        Alle {tiers.length} Stufen geschafft – <b style={{ color: medalTextColor(tierMaterial(top, group)) }}>{levelLabel(top.level, group, top)}</b>.
       </div>
     );
   }
@@ -694,7 +703,7 @@ function NextStep({ group, tiers, state, filtered = false }) {
     <div className="tls-path__next" data-testid={`achievement-next-${group.code}`}>
       <div className="tls-path__next-line">
         <span className="tls-type-small text-white/80">
-          Nächste Stufe: <b style={{ color: medalTextColor(next.material) }}>{label}</b> · {next.name}
+          Nächste Stufe: <b style={{ color: medalTextColor(tierMaterial(next, group)) }}>{label}</b> · {next.name}
           {measurable(next) && !next.hint && <> · noch <b className="text-white">{number(missing(next))}</b></>}
           {next.hint && <> · {next.hint}</>}
           {next.manual_only && <> · wird manuell vergeben</>}
@@ -744,7 +753,7 @@ function TierPath({ group, earnedOnly = false, filtered = false, rarity = null, 
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  const stops = tiers.map((tier, i) => `${tierTone(tier)} ${tiers.length > 1 ? Math.round((100 * i) / (tiers.length - 1)) : 0}%`).join(", ");
+  const stops = tiers.map((tier, i) => `${tierTone(tier, group)} ${tiers.length > 1 ? Math.round((100 * i) / (tiers.length - 1)) : 0}%`).join(", ");
   const history = tiers.filter((tier) => tier.earned).sort((a, b) => String(b.earned_at || "").localeCompare(String(a.earned_at || "")));
 
   return (
@@ -776,13 +785,13 @@ function TierPath({ group, earnedOnly = false, filtered = false, rarity = null, 
                 onClick={(event) => {
                   setSelected(i);
                   // Antippen einer erreichten Medaille: ihre kurze Animation in der Ebene über der Seite.
-                  if (tier.earned) playMedalBurst(event.currentTarget, tier.material);
+                  if (tier.earned) playMedalBurst(event.currentTarget, tierMaterial(tier, group));
                 }}
               >
                 <span className="tls-path__medal">
                   <ListBadge tier={tier} group={group} earned={tier.earned} size={80} animate={tier.earned} percent={i === state.nextIndex && measurable(tier) ? Math.max(1, Math.round(state.frac * 100)) : 0} />
                 </span>
-                <span className="tls-path__mat tls-type-label" style={{ color: medalTextColor(tier.material, { earned: tier.earned }) }}>{label}</span>
+                <span className="tls-path__mat tls-type-label" style={{ color: medalTextColor(tierMaterial(tier, group), { earned: tier.earned }) }}>{label}</span>
                 {measurable(tier) && <span className="tls-path__at tabular-nums">{number(tier.target)}</span>}
                 <span className={`tls-path__date tabular-nums ${tier.earned ? "" : "is-open"}`}>{when}</span>
               </button>
@@ -807,9 +816,9 @@ function TierPath({ group, earnedOnly = false, filtered = false, rarity = null, 
           <span className="tls-type-label text-quiet">Verlauf</span>
           <ol>
             {history.map((tier) => (
-              <li key={tier.code} style={{ "--tls-path-acc": tierTone(tier) }} data-testid={`achievement-history-${tier.code}`}>
+              <li key={tier.code} style={{ "--tls-path-acc": tierTone(tier, group) }} data-testid={`achievement-history-${tier.code}`}>
                 <span className="tls-path__dot" aria-hidden="true" />
-                <span className="tls-type-label" style={{ color: medalTextColor(tier.material) }}>{levelLabel(tier.level, group, tier)}</span>
+                <span className="tls-type-label" style={{ color: medalTextColor(tierMaterial(tier, group)) }}>{levelLabel(tier.level, group, tier)}</span>
                 <span className="min-w-0 tls-wrap">{tier.earned_at ? fullDay(tier.earned_at) : "Datum unbekannt"}</span>
                 <span className="tls-type-label text-quiet tabular-nums">+{tier.points}</span>
               </li>
@@ -825,11 +834,11 @@ function TierPath({ group, earnedOnly = false, filtered = false, rarity = null, 
 function TierCompact({ tier, group, accent, isNegative = false, rarityPercent, pins = null, share = null }) {
   const label = isNegative ? "Geheim" : levelLabel(tier.level, group, tier);
   const hasRarity = rarityPercent !== undefined && rarityPercent !== null;
-  const color = tier.earned ? tierTone(tier) : "rgba(255,255,255,0.12)";
+  const color = tier.earned ? tierTone(tier, group) : "rgba(255,255,255,0.12)";
   return (
     <div data-testid={`achievement-tier-${tier.code}`} className="tls-path__compact" style={{ "--tls-path-acc": color }}>
       {tier.earned ? (
-        <button type="button" className="tls-path__compact-medal tls-medal-hover" aria-label={`${tier.name} feiern`} title="Antippen" data-testid={`achievement-celebrate-${tier.code}`} onClick={(event) => playMedalBurst(event.currentTarget, tier.material)}>
+        <button type="button" className="tls-path__compact-medal tls-medal-hover" aria-label={`${tier.name} feiern`} title="Antippen" data-testid={`achievement-celebrate-${tier.code}`} onClick={(event) => playMedalBurst(event.currentTarget, tierMaterial(tier, group))}>
           <ListBadge tier={tier} group={group} earned size={64} animate={!isNegative} />
         </button>
       ) : (
@@ -839,7 +848,7 @@ function TierCompact({ tier, group, accent, isNegative = false, rarityPercent, p
       )}
       <div className="flex-1 min-w-0">
         <div className="flex items-center gap-2 flex-wrap">
-          <span className="tls-type-label" style={{ color: isNegative ? tierColor(tier) : medalTextColor(tier.material, { earned: tier.earned }) }}>{label}</span>
+          <span className="tls-type-label" style={{ color: isNegative ? tierColor(tier) : medalTextColor(tierMaterial(tier, group), { earned: tier.earned }) }}>{label}</span>
           <span className={`tls-type-small font-semibold tls-wrap ${tier.earned ? "text-white" : "text-white/70"}`}>{tier.name}</span>
           <TierChips tier={tier} group={group} />
         </div>

@@ -1,6 +1,6 @@
 import { fireEvent, render, screen, within } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
-import { AchievementGroupsView, groupCountLabel, isLegendaryTier, showsAllDone, stepStart } from "./AchievementGroups";
+import { AchievementGroupsView, groupCountLabel, isLegendaryTier, showsAllDone, stepStart, tierMaterial } from "./AchievementGroups";
 
 // Gefundene Geheime „spackten rum“: Level 5 aus der alten Leiter machte sie rot wie Legendär, die Karte pulsierte, das
 // Fragezeichen drehte sich endlos und blieb in der Liste stehen - als wäre der Erfolg noch verborgen. Dazu stand bei
@@ -246,6 +246,20 @@ describe("Pfad (#2739)", () => {
     expect(screen.getByTestId("achievement-tier-mp_2")).not.toHaveAttribute("aria-current");
     expect(screen.getByTestId("achievement-detail-live-matches_played")).toBe(live);
     expect(within(live).getByTestId("achievement-detail-mp_3")).toBeInTheDocument();
+  });
+
+  test("Altdaten ohne Material bekommen ihre Farbe aus dem Level - nicht Vereinsblau (Review #2739)", () => {
+    const legacy = { ...PLAYMAKER, tiers: PLAYMAKER.tiers.slice(0, 2).map((tier, i) => ({ ...tier, material: undefined, material_color: undefined, level: i + 1 })) };
+    renderGroups([legacy]);
+    openGroup("matches_played");
+    // Level 1 ist Bronze, Level 2 Silber - wie das gezeichnete Abzeichen.
+    expect(within(screen.getByTestId("badge-mp_1")).getByRole("img")).toHaveAttribute("data-material", "bronze");
+    const label = screen.getByTestId("achievement-tier-mp_1").querySelector(".tls-path__mat");
+    expect(label).toHaveStyle({ color: "#E08A3C" });
+    const fill = screen.getByTestId("achievement-path-matches_played").querySelector(".tls-path__fill");
+    expect(fill.style.backgroundImage).toContain("rgb(194, 117, 49)");
+    expect(fill.style.backgroundImage).not.toContain("rgb(35, 170, 225)");
+    expect(tierMaterial({ level: 2 }, {})).toBe("silver");
   });
 
   test("eine Stufe und Geheim / Fun bleiben kompakt - ohne Pfad", () => {
