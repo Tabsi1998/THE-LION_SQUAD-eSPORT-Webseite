@@ -792,7 +792,8 @@ async def save_shifts(db, event: dict, rows: list[dict], expected, me: dict) -> 
         expected = _check_version(roster, expected)
         shifts = await load_shifts(db, roster)
         live = [shift for shift in shifts if not shift.get("removed")]
-        if len(live) + len(wanted) > SHIFT_MAX:
+        # Gezählt wie beim einzelnen Einteilen (Review #2718): alle Blöcke des Plans, auch entfernte, die noch nicht gemeldet sind.
+        if len(shifts) + len(wanted) > SHIFT_MAX:
             raise DutyError(400, f"Höchstens {SHIFT_MAX} Blöcke je Dienstplan.")
         built: list[dict] = []
         for index, raw in enumerate(wanted):

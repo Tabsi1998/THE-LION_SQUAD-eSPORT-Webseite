@@ -289,6 +289,30 @@ async def test_nachtschicht_ueber_mitternacht_und_aufbau_tag(flow):
 
 
 @pytest.mark.asyncio
+async def test_hoechstzahl_der_bloecke_zaehlt_einzeln_und_mehrfach_gleich(flow, monkeypatch):
+    """Review #2718: Die Höchstzahl der Blöcke je Plan zählt beim Mehrfach-Einteilen wie beim einzelnen - auch entfernte, noch
+    nicht gemeldete Blöcke zählen mit."""
+    from services import duty_roster
+
+    monkeypatch.setattr(duty_roster, "SHIFT_MAX", 3)
+    lead = await person(flow, "Lena Leitung", areas=["tournaments"])
+    anna, ben, carla = [await person(flow, name) for name in ("Anna", "Ben", "Carla")]
+    event = await make_event(flow)
+    view = await setup_plan(flow, event, lead)
+    view = await bulk(flow, event, view, [anna, ben], "Einlass", "Früh")
+    view = await ok(await flow.post(f"{base(event)}/publish", json={"version": view["roster"]["version"]}))
+    removed = next(row for row in view["shifts"] if row["name"] == "Ben")
+    view = await ok(await flow.delete(f"{base(event)}/shifts/{removed['id']}", params={"version": view["roster"]["version"]}))
+    # Zwei Blöcke im Plan (einer entfernt, noch nicht gemeldet): zwei auf einmal wären vier - zu viele.
+    too_many = await bulk(flow, event, view, [ben, carla], "Bar", "Spät", status=400)
+    assert "Höchstens 3 Blöcke" in too_many["detail"]
+    view = await bulk(flow, event, view, [carla], "Bar", "Spät")
+    single = await flow.post(f"{base(event)}/shifts", json={"version": view["roster"]["version"], "user_id": ben["id"], "area_id": area_id(view, "Bar"),
+                                                            "event_day": day_of(event), "shift_id": shift_id(view, "Früh")})
+    assert single.status_code == 400 and "Höchstens 3 Blöcke" in single.json()["detail"]
+
+
+@pytest.mark.asyncio
 async def test_schicht_zurueck_auf_alte_zeit_ist_keine_aenderung_mehr(flow):
     """Review #2718 (L1): Zieht eine Schicht hin und wieder zurück, steht der Plan wie veröffentlicht - kein „Schicht geändert“,
     nichts zu veröffentlichen."""
