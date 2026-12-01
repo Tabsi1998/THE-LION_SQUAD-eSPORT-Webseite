@@ -79,7 +79,7 @@ export default function AdminF1Page() {
       filteredList.map((challenge) => [
         challenge.title,
         challenge.slug,
-        F1_STATUS_LABELS[challenge.status] || challenge.status,
+        F1_STATUS_LABELS[challenge.status] || "Unbekannt",
         formatAdminDate(challenge.start_date),
         challenge.track_count,
         challenge.participant_count,
