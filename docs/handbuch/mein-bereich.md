@@ -93,6 +93,11 @@ der Seite **Dein Benutzername** (`/benutzername`): Namen ändern oder mit **Übe
 es weiter. Es gilt dieselbe Regel wie beim Registrieren (3 bis 32 Zeichen, Buchstaben ohne Umlaute, Ziffern, `_ . -`);
 ein vergebener Name wird abgelehnt, ohne Unterschied zwischen Groß- und Kleinschreibung. Danach steht der Name fest.
 
+**Reservierte Namen** gibt es bei Registrierung, Wahl und Änderung nicht (ohne Unterschied der Schreibweise, Antwort
+„Benutzername ist reserviert“): admin, administrator, leitung, turnierleitung, support, moderator, mod, staff, system,
+spieler, teilnehmer, lionsquad, tls, die Rufe an die Leitung im Matchchat (orga, organizer, referee, schiri, scorekeeper)
+und „Loewe“ mit Ziffern – den vergibt nur der Server als Vorschlag. Bestehende Konten mit solchen Namen behalten sie.
+
 Ältere Google-Konten, deren Benutzername bei der Anlage aus dem Namen gebildet wurde, sehen in der **Übersicht** einmal den
 Hinweis **Benutzername wählen?** mit dem Knopf **Benutzername wählen**; das **X** schließt ihn für immer. Bis der Name
 gewählt oder bestätigt ist, stehen sie bei privatem Profil in öffentlichen Listen als „Spieler“, niemand findet sie über

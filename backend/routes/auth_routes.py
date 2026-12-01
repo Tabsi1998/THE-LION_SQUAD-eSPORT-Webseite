@@ -33,7 +33,8 @@ from services.notification_preferences import new_account_preferences
 from services.onboarding import new_account_fields as onboarding_fields
 from services import maintenance
 from services.private_fields import strip_private
-from services.usernames import auto_named_ids, neutral_username, username_fields, username_state, username_taken
+from services.usernames import (USERNAME_RESERVED, auto_named_ids, neutral_username, username_fields, username_reserved,
+                                username_state, username_taken)
 
 router = APIRouter(prefix="/api/auth", tags=["auth"])
 logger = logging.getLogger("tls.auth")
@@ -733,6 +734,8 @@ async def register(body: UserRegister, request: Request, response: Response):
         raise HTTPException(status_code=409, detail="E-Mail bereits registriert")
     if await username_taken(db, username):
         raise HTTPException(status_code=409, detail="Benutzername bereits vergeben")
+    if username_reserved(username):
+        raise HTTPException(status_code=409, detail=USERNAME_RESERVED)
     user_id = new_id()
     # Wortfilter (#417): ein gesperrtes Wort im Benutzernamen kommt gar nicht erst ins System.
     from services import word_filter
@@ -1077,6 +1080,8 @@ async def mobile_register(body: UserRegister, request: Request):
         raise HTTPException(status_code=409, detail="E-Mail bereits registriert")
     if await username_taken(db, username):
         raise HTTPException(status_code=409, detail="Benutzername bereits vergeben")
+    if username_reserved(username):
+        raise HTTPException(status_code=409, detail=USERNAME_RESERVED)
     user_id = new_id()
     # Wortfilter (#417, #2126): dieselbe Prüfung wie bei der Registrierung im Web.
     from services import word_filter

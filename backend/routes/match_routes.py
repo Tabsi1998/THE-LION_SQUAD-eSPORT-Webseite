@@ -105,13 +105,14 @@ from services.result_hold import ensure_no_hold, hold_result, undo_result
 from services.match_proofs import claim_proof, visible_proofs
 from services.schedule_proposal_time import refuse_expired_proposal, refuse_past_proposal
 from services.date_text import to_utc_iso, from_input, as_utc
+# Die Leitung rufen (``@leitung`` usw.) - als Benutzernamen reserviert (#2700).
+from services.usernames import STAFF_MENTION_HANDLES
 
 router = APIRouter(prefix="/api/matches", tags=["matches"])
 logger = logging.getLogger("tls.match")
 # Turnierleitung über alle Turniere; Helfer nur über ihren Einsatz (has_tournament_staff_permission).
 STAFF_ROLES = {"tournament_admin", "club_admin", "superadmin"}
 MENTION_RE = re.compile(r"@([A-Za-z0-9_.-]{2,32})")
-STAFF_MENTION_HANDLES = {"leitung", "turnierleitung", "orga", "organizer", "staff", "admin", "referee", "schiri", "scorekeeper"}
 USER_PUBLIC_PROJECTION = {
     "_id": 0,
     "id": 1,

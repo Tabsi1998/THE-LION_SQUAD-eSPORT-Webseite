@@ -39,6 +39,21 @@ async def username_taken(db, username: str) -> bool:
     return bool(await db.users.find_one(any_case(username), {"_id": 0, "id": 1}))
 
 
+# Reservierte Namen (#2700, Entscheidung Runde 4): Sie gibt es bei Registrierung, Wahl und Ändern nicht - ohne Unterschied
+# der Schreibweise. Die Erwähnungen der Leitung im Matchchat (``@leitung`` usw.) gehören dazu; „Loewe“ mit Ziffern vergibt
+# nur der Server (``neutral_username``). Bestehende Konten mit solchen Namen behalten sie; den eigenen Namen bestätigen geht.
+STAFF_MENTION_HANDLES = {"leitung", "turnierleitung", "orga", "organizer", "staff", "admin", "referee", "schiri", "scorekeeper"}
+RESERVED_USERNAMES = frozenset({"admin", "administrator", "leitung", "turnierleitung", "support", "moderator", "mod", "staff",
+                                "system", "spieler", "teilnehmer", "lionsquad", "tls"} | STAFF_MENTION_HANDLES)
+RESERVED_NEUTRAL = re.compile(r"loewe\d+")
+USERNAME_RESERVED = "Benutzername ist reserviert"
+
+
+def username_reserved(username: str) -> bool:
+    name = (username or "").strip().lower()
+    return name in RESERVED_USERNAMES or bool(RESERVED_NEUTRAL.fullmatch(name))
+
+
 def username_fields(username: str) -> dict:
     """Was beim Schreiben eines Namens mitgeht: der Name und sein Schlüssel ohne Groß/klein für den eindeutigen Index."""
     return {"username": username, "username_lower": username.lower()}

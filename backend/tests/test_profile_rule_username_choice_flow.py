@@ -175,6 +175,48 @@ async def test_hinweis_schliessen_und_spaeter_waehlen(flow):
     assert (await flow.post("/api/users/me/username", json={"username": "Neuwahl"})).status_code == 409, "selbst gewählt steht fest"
 
 
+# ------------------------------------------------------------------ Reservierte Namen (Runde 4)
+
+RESERVED = ["admin", "Administrator", "LEITUNG", "turnierleitung", "Support", "moderator", "mod", "staff", "System", "spieler",
+            "Teilnehmer", "LionSquad", "tls", "orga", "organizer", "referee", "Schiri", "scorekeeper", "Loewe1234", "loewe7"]
+
+
+@pytest.mark.asyncio
+async def test_reservierte_namen_gibt_es_weder_bei_registrierung_noch_bei_wahl(flow):
+    refused = {}
+    for i, name in enumerate(RESERVED):
+        await flow.db.rate_limits.delete_many({})  # die Grenze je Netz gilt hier nicht
+        res = await flow.post("/api/auth/mobile/register", json={
+            "username": name, "email": f"reserviert{i}@example.com", "password": "Probe-Passwort-2026!", "accept_privacy": True,
+            "accept_terms": True})
+        refused[name] = (res.status_code, res.json().get("detail"))
+    assert refused == {name: (409, "Benutzername ist reserviert") for name in RESERVED}
+    assert not await flow.db.users.find_one({"email": {"$regex": "^reserviert"}})
+
+    await flow.db.rate_limits.delete_many({})
+    free = await flow.post("/api/auth/mobile/register", json={
+        "username": "Loewenherz", "email": "frei@example.com", "password": "Probe-Passwort-2026!", "accept_privacy": True,
+        "accept_terms": True})
+    assert free.status_code == 200, "nur „Loewe“ mit Ziffern ist dem Server vorbehalten"
+
+    await google_on(flow)
+    data = await google_register(flow, "reserviert")
+    flow.act_as(await stored(flow, data["id"]))
+    chosen = {name: (await flow.post("/api/users/me/username", json={"username": name})).status_code for name in ("Admin", "loewe99")}
+    assert chosen == {"Admin": 409, "loewe99": 409}
+    confirmed = await flow.post("/api/users/me/username", json={"username": data["username"]})
+    assert confirmed.status_code == 200, "den eigenen Vorschlag „Loewe…“ übernehmen geht"
+
+
+@pytest.mark.asyncio
+async def test_bestehende_konten_mit_reserviertem_namen_bleiben(flow):
+    old = await legacy(flow, "reserviert", auth_provider="google", google_id="g-alt-res", username="Support")
+    flow.act_as(old)
+    confirmed = await flow.post("/api/users/me/username", json={"username": "support"})
+    assert confirmed.status_code == 200, confirmed.text
+    assert (await stored(flow, old["id"]))["username"] == "support"
+
+
 # ------------------------------------------------------------------ Gleichzeitig wählen (Runde 4)
 
 async def unchosen(flow, name: str) -> dict:

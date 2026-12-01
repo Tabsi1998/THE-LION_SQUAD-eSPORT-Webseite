@@ -18,7 +18,8 @@ from auth import get_current_user
 from database import get_db
 from models import now_utc, new_id
 from services.rate_limit import enforce_rate_limit
-from services.usernames import any_case, auto_named_ids, username_fields, username_problem, username_state
+from services.usernames import (USERNAME_RESERVED, any_case, auto_named_ids, username_fields, username_problem, username_reserved,
+                                username_state)
 
 router = APIRouter(prefix="/api/users/me/username", tags=["users"])
 
@@ -52,6 +53,9 @@ async def choose_username(body: UsernameChoice, request: Request, me: dict = Dep
     if problem:
         raise HTTPException(400, f"Benutzername: {problem}")
     if wanted.lower() != str(current.get("username") or "").lower():
+        # Reserviert (Runde 4): nur ein neuer Name - den eigenen Vorschlag („Loewe1234“) zu übernehmen geht.
+        if username_reserved(wanted):
+            raise HTTPException(409, USERNAME_RESERVED)
         if await db.users.find_one({**any_case(wanted), "id": {"$ne": me["id"]}}, {"_id": 0, "id": 1}):
             raise HTTPException(409, TAKEN)
         # Wortfilter (#417): dieselbe Prüfung wie bei der Registrierung - ein gesperrtes Wort kommt nicht ins System.
