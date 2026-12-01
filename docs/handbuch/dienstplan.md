@@ -80,18 +80,27 @@ danach nur noch Personen in Zellen ein.
 
 - Je Schicht Name, „von–bis“ und die Tage. Ohne Wahl gilt sie **an allen Tagen** des Plans, auch an Aufbau- und Abbau-Tagen
   – kommt ein Tag dazu, gilt sie dort ebenso. Ein Ende früher als der Beginn heißt „nach Mitternacht“ (Nacht 22:00–06:00).
+- Gewählte Tage merkt sich der Plan **relativ zum Event** („Event-Tag 2“, „Aufbau-Tag 1 vor dem Event“). Wird das Event
+  verschoben, gilt die Schicht an den neuen Tagen; ein Dienst lässt sich mit seiner Schicht auf den neuen Tag legen (im
+  Formular steht der alte Tag dann als „nicht mehr im Plan“). Fällt ein gewählter Tag weg (weniger Event-, Aufbau- oder
+  Abbau-Tage), sagt der Hinweis **„Schicht ohne Tag“** welcher – gilt die Schicht an keinem Tag mehr: „Tage neu wählen“.
 - **Aus Schicht-Satz:** ein gespeicherter Satz wie „Früh/Spät“ füllt die Liste. **Als Satz speichern** legt die Schichten
   (ohne Tage) für das nächste Event ab; ein vorhandener Name wird aktualisiert. Schicht-Sätze gelten für alle Events.
 - Eine Zeit, die es in der Nacht der Zeitumstellung nicht gibt (29.03. 02:30–03:00), lehnt der Plan mit Satz ab.
 
 **Je Bereich anders** (Bereich öffnen → „Schichten in diesem Bereich“): „Wie die Schicht“, **eigene Zeiten** (die Bar ist
-länger offen) oder **gilt hier nicht**. „Je Schicht einen Zeitraum“ unter „Besetzung“ legt für jede Schicht einen Zeitraum
-mit ihren Zeiten an – dort stehen dann Mindest- und Wunschbesetzung je Schicht.
+länger offen) oder **gilt hier nicht**.
+
+**Besetzung je Schicht** (Bereich öffnen, sobald es Schichten gibt): je Tag und Schicht „Mindestens“ und „Wunsch“; leer heißt
+ohne Vorgabe. Gespeichert wird je Schicht ein Zeitraum der Besetzung mit genau ihren Zeiten in diesem Bereich – ändern sich die
+eigenen Zeiten im selben Formular, gehen die Zahlen mit. Zeiten außerhalb der Schichten (etwa ein Ansturm beim Einlass) stehen
+darunter unter „Weitere Zeiträume“. Die Zelle im Schicht-Raster nimmt nur Zeiträume, die die Schicht **überwiegend** abdecken.
 
 **Zeiten ändern:** Ändert die Leitung die Zeiten einer Schicht (oder die eigenen Zeiten eines Bereichs), **ziehen die
 eingeteilten Dienste mit**, Pausen darin um denselben Versatz; passt eine Pause nicht mehr, fällt sie weg (die Seite sagt
 welche). Nach dem Veröffentlichen steht der Hinweis „Schicht geändert“, und „Änderungen veröffentlichen“ meldet jeder
-Person ihre neue Zeit. Gesperrt ist:
+Person ihre neue Zeit – in der doppelten Stunde im Oktober mit „(Sommerzeit)“ bzw. „(Winterzeit)“. Wird die Zeit wieder
+zurückgestellt, ist der Hinweis weg und nichts zu melden. Gesperrt ist:
 
 - eine Schicht löschen, einen Tag abwählen oder „gilt hier nicht“ setzen, solange dort noch Dienste mit dieser Schicht liegen
   – die Meldung nennt Schicht, Bereich und Zahl;
@@ -122,15 +131,20 @@ Freiwillig und nur eine Hilfe – **die Leitung entscheidet**, ein Wunsch sperrt
 
 1. Reiter „Schichten“ → **Schicht-Wünsche abfragen**: Tage wählen, Frist (bis einschließlich) und wer gefragt wird –
    **alle bisher Eingeteilten**, **alle aus einem früheren Dienstplan** und/oder **einzelne Personen** (Personensuche,
-   mehrere nacheinander). Alles lässt sich kombinieren; jede Person zählt einmal.
+   mehrere nacheinander). Alles lässt sich kombinieren; jede Person zählt einmal, höchstens 300 je Abfrage (das Blatt warnt
+   vorher).
 2. Die Gefragten bekommen eine Nachricht in Glocke und Push (Thema „Dienstplan“, nach ihren Einstellungen), mit Haken
    „Auch per Mail“ zusätzlich eine Mail. Sie öffnen ihre Abfrage und tippen je Tag eine Schicht, **ganzer Tag** oder
    **kann nicht**, dazu eine Notiz bis 200 Zeichen. Bis zur Frist lässt sich alles ändern.
 3. Am Raster steht an jedem Namen der Wunsch: Häkchen bei „passt“, „wünscht Spät“, „kann nicht“ in Orange. Wer trotz
    „kann nicht“ eingeteilt ist, steht zusätzlich unter **Hinweise** („Schicht-Wunsch: kann nicht“).
 4. Im Reiter „Schichten“ stehen Stand („Läuft bis …, 4 von 6 haben geantwortet“) und alle Antworten je Tag mit Notiz.
-   **Abfrage beenden** schließt sie vor der Frist; **Noch einmal abfragen** erinnert (vorhandene Antworten bleiben) oder
-   fragt weitere Tage und Personen.
+   **Abfrage beenden** schließt sie vor der Frist für alle; **Noch einmal abfragen** fragt weitere Tage und Personen oder
+   erinnert die, die noch nicht geantwortet haben (vorhandene Antworten bleiben).
+
+Die **Frist gilt je Person** und wird nur länger: Wer in einer neuen Abfrage steht, bekommt die spätere der beiden Fristen –
+wird sie länger, kommt einmal „Mehr Zeit für deine Schicht-Wünsche“. Wer nicht in der neuen Abfrage steht, behält Frist und
+Stand. Nach „Abfrage beenden“ öffnet eine neue Abfrage nur für die, die darin stehen.
 
 Wünsche und Notizen sieht nur die Leitung. 30 Tage nach dem Tag werden sie ganz gelöscht.
 
