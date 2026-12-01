@@ -675,6 +675,56 @@ async def migrate_achievements_catalog_recheck(db) -> str:
     return result
 
 
+FOUNDING_XP_REF = "2741:founding_member_1"
+
+
+async def migrate_achievements_stage3_2741(db) -> str:
+    """Erfolge neu, Stufe 3 (#2741, Fabian 02.12.2026):
+
+    - Gründungsmitglied ist legendär: Wer es schon hat, bekam die XP für Gold. Die fehlenden XP (legendär minus bisher)
+      kommen als ``correction`` dazu - nur nach oben. Alte Negativ-XP bleiben, niemand verliert ein Level.
+    - Jahressieger gilt rückwirkend: Wer eine abgeschlossene Jahreswertung gewonnen hat, kommt in die Warteschlange der
+      Auswertung (Quelle Saison, mit Anlass) - vergeben wird dort, nach dem Seed, mit Verleihung.
+
+    Idempotent: Die Korrektur trägt einen festen Bezug (``xp_events`` ist je Person, Quelle und Bezug eindeutig), die
+    Warteschlange hält je Person höchstens einen Eintrag, und wer den Jahressieger schon hat, kommt nicht hinein."""
+    from achievement_catalog import material_points
+    from services import xp
+
+    target = material_points("legendary") * xp.ACHIEVEMENT_FACTOR
+    corrected = 0
+    holders = await db.user_achievements.distinct("user_id", {"tier_code": "founding_member_1"})
+    for user_id in holders:
+        if await db.xp_events.find_one({"user_id": user_id, "source": "correction", "ref": FOUNDING_XP_REF}, {"_id": 1}):
+            continue
+        before = 0
+        async for event in db.xp_events.find({"user_id": user_id, "source": "achievement", "ref": "founding_member_1"}, {"_id": 0, "amount": 1}):
+            before += int(event.get("amount") or 0)
+        missing = target - before
+        if missing <= 0:
+            continue
+        if await xp.grant(user_id, "correction", FOUNDING_XP_REF, amount=missing, note="Gründungsmitglied ist legendär (#2741)"):
+            corrected += 1
+
+    have = set(await db.user_achievements.distinct("user_id", {"tier_code": "year_champion_1"}))
+    winners: dict[str, str] = {}
+    async for row in db.season_standings.find({"rank": 1}, {"_id": 0, "user_id": 1, "season_id": 1}):
+        if row.get("user_id") and row["user_id"] not in have:
+            winners.setdefault(row["user_id"], row.get("season_id"))
+    if winners:
+        from services.achievement_queue import request_evaluation
+        from services.achievement_reason import occasion
+
+        for user_id, season_id in winners.items():
+            occ = occasion("season", ref={"type": "season", "id": season_id}) if season_id else None
+            await request_evaluation([user_id], "year_champion_2741", {"season"}, occasion=occ)
+    await db.audit_logs.insert_one({
+        "id": new_id(), "action": "achievements.stage3_2741", "target_id": None, "actor_id": None,
+        "data": {"founding_xp_corrected": corrected, "year_champion_queued": len(winners)}, "created_at": datetime.now(timezone.utc).isoformat(),
+    })
+    return f"{corrected} founding members got missing XP, {len(winners)} year champions queued"
+
+
 MIGRATIONS = (
     (1, "encrypt_legacy_integration_credentials", migrate_plaintext_secrets),
     (2, "team_leader_role_to_player", migrate_team_leader_role),
@@ -713,6 +763,8 @@ MIGRATIONS = (
     (22, "achievements_recount_silent", migrate_achievements_recount),
     # #2339: neuer Katalog - im stillen Modus alle still neu prüfen (services/achievement_recount.recheck), sonst nichts.
     (23, "achievements_catalog_recheck_2339", migrate_achievements_catalog_recheck),
+    # #2741: Gründungsmitglied legendär (fehlende XP als Korrektur, nur nach oben), Jahressieger rückwirkend auswerten.
+    (24, "achievements_stage3_2741", migrate_achievements_stage3_2741),
 )
 
 
