@@ -1,13 +1,13 @@
 import { MOTION, motionAllowed } from "@/lib/motion";
 import { playMedalBurst } from "../medalBurst";
-import { sceneFor } from "./index";
+import { loadScene, peekScene } from "./registry";
 import "../medal-burst.css";
 
 // Erfolge neu, Stufe 3 (#2741): Antippen einer geheimen oder legendären Medaille spielt ihre eigene kleine Szene - wie
-// burst() in der abgenommenen Demo. Die Ebene liegt fest unter <body> (Portal), über jeder Karte, nichts wird am Rand
+// burst() in der abgenommenen Demo. Gefunden wird die Szene nur über ihre neutrale Kennung (`scene_id`). Die Ebene liegt fest unter <body> (Portal), über jeder Karte, nichts wird am Rand
 // abgeschnitten. Legendär reicht doppelt so weit wie Geheim (Teilchen und Bilder), mit mehr Teilchen und etwas länger.
-// Bewegt wird nur über transform und opacity (Web Animations API und scenes.css). Bei „Bewegung reduzieren“ passiert
-// nichts - keine Ebene, keine Bewegung der Medaille.
+// Bewegt wird nur über transform und opacity (Web Animations API und scenes.css). Bei „Bewegung reduzieren“ gibt es keine
+// Ebene und keine Bewegung - die Medaille leuchtet nur kurz auf, über die Deckkraft (unter 200 ms).
 
 const css = (values) => `cubic-bezier(${values.join(", ")})`;
 const EASE = css(MOTION.ease);
@@ -56,14 +56,49 @@ function particle(layer, type, i, n, size, color, rng, { spread = null, slow = 1
   return duration + delay;
 }
 
+// Rückmeldung bei „Bewegung reduzieren“: kurz über die Deckkraft, keine Bewegung, unter 200 ms.
+export const REDUCED_FLASH_MS = MOTION.fast;
+
+function medalOf(target) {
+  return target?.matches?.("svg") ? target : target?.querySelector?.("svg") || target;
+}
+
+/** Kurzes Aufleuchten nur über die Deckkraft - für „Bewegung reduzieren“. */
+export function flashMedal(target) {
+  const medal = medalOf(target);
+  medal?.animate?.([{ opacity: 1 }, { opacity: 0.55, offset: 0.4 }, { opacity: 1 }], { duration: REDUCED_FLASH_MS, easing: EASE });
+}
+
 /**
- * Die Szene einer geheimen oder legendären Medaille abspielen. `target` ist die Medaille (<svg>) oder ein Element, das sie
- * enthält, `key` der Gruppen-Code. Gibt die Ebene zurück - oder null (keine Szene, „Bewegung reduzieren“, läuft schon).
+ * Die Szene einer geheimen oder legendären Medaille abspielen - der Einhängepunkt für „Medaille überall antippen“ (#2763).
+ * `target` ist die Medaille (<svg>) oder ein Element, das sie enthält, `sceneId` die neutrale Kennung der Gruppe.
+ * true: die Szene hat das Antippen übernommen (gespielt, läuft schon oder - bei „Bewegung reduzieren“ - kurz
+ * aufgeleuchtet). false: keine (geladene) Szene zu dieser Kennung - dann ist der Aufrufer dran.
  */
-export function playSceneBurst(target, key, { material = null, doc = typeof document === "undefined" ? null : document, win = typeof window === "undefined" ? null : window, rng = Math.random } = {}) {
-  const scene = sceneFor(key, material);
+export function playSceneTap(target, sceneId, options = {}) {
+  const scene = peekScene(sceneId);
+  if (!scene) {
+    if (sceneId) loadScene(sceneId);
+    return false;
+  }
+  if (!target) return false;
+  const win = options.win === undefined ? (typeof window === "undefined" ? null : window) : options.win;
+  if (!motionAllowed(win)) {
+    flashMedal(target);
+    return true;
+  }
+  if (running.has(medalOf(target))) return true;
+  return Boolean(playSceneBurst(target, sceneId, options));
+}
+
+/**
+ * Die Ebene einer Szene aufbauen. Gibt die Ebene zurück - oder null (Szene nicht geladen, „Bewegung reduzieren“, läuft
+ * schon). Für Tests und die Vorschau; sonst playSceneTap.
+ */
+export function playSceneBurst(target, sceneId, { doc = typeof document === "undefined" ? null : document, win = typeof window === "undefined" ? null : window, rng = Math.random } = {}) {
+  const scene = peekScene(sceneId);
   if (!scene || !target || !doc?.body) return null;
-  const medal = target.matches?.("svg") ? target : target.querySelector?.("svg") || target;
+  const medal = medalOf(target);
   if (running.has(medal)) return null;
   if (!motionAllowed(win)) return null;
   const kind = scene.kind === "legendary" ? "legendary" : "secret";
@@ -73,7 +108,7 @@ export function playSceneBurst(target, key, { material = null, doc = typeof docu
   const layer = doc.createElement("div");
   layer.className = "tls-medal-burst tls-scene-burst";
   layer.setAttribute("aria-hidden", "true");
-  layer.dataset.scene = scene.code;
+  layer.dataset.scene = scene.id;
   layer.dataset.kind = kind;
   layer.style.left = `${box.left + box.width / 2}px`;
   layer.style.top = `${box.top + box.height / 2}px`;
@@ -112,10 +147,18 @@ export function playSceneBurst(target, key, { material = null, doc = typeof docu
   return layer;
 }
 
-/** Antippen einer erreichten Medaille: die eigene Szene für Geheim und Legendär, sonst die Animation des Materials. */
-export function playAchievementBurst(target, material, sceneKey, options = {}) {
-  if ((material === "hidden" || material === "legendary") && sceneFor(sceneKey, material)) {
-    return playSceneBurst(target, sceneKey, { ...options, material });
+/**
+ * Antippen einer erreichten Medaille: die eigene Szene für Geheim und Legendär, sonst die Animation des Materials. Bei
+ * „Bewegung reduzieren“ nur das kurze Aufleuchten - für jedes Material gleich.
+ */
+export function playAchievementBurst(target, material, sceneId, options = {}) {
+  const win = options.win === undefined ? (typeof window === "undefined" ? null : window) : options.win;
+  if (!motionAllowed(win)) {
+    flashMedal(target);
+    return null;
+  }
+  if ((material === "hidden" || material === "legendary") && peekScene(sceneId)?.kind === (material === "hidden" ? "secret" : "legendary")) {
+    return playSceneBurst(target, sceneId, options);
   }
   return playMedalBurst(target, material, options);
 }

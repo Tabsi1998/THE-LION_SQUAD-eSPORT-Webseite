@@ -3,6 +3,12 @@ import { Badge } from "./Badge";
 import { BADGE_ART_KEYS, MOTIFS, ALIASES, resolveArt, hasMotif } from "./badgeArt";
 import { MATERIAL_LOOKS, MATERIAL_ORDER, materialForLevel, rankNotches } from "./materials";
 import { GEM_ENGRAVING } from "./Medal";
+import { loadScene } from "./scenes";
+
+// Szenen (#2741) kommen über ihre neutrale Kennung: Schneekönig (geheim) und Ehrenlöwe (legendär).
+const SNOW = "sfaa43d";
+const HONOR = "sbee44c";
+beforeAll(async () => { await Promise.all([loadScene(SNOW), loadScene(HONOR)]); });
 
 // Abzeichen (E8, #618): Material-Klasse und Kerben, Silhouette mit Fortschrittsring, Motiv aus dem
 // Katalog-Schlüssel mit Verwandten, Lucide-Rückfall, Legendär mit Löwenkopf, Geheim mit Fragezeichen.
@@ -133,7 +139,7 @@ describe("Badge", () => {
     // Legendär ohne eigenes Wappen (altes Abzeichen) kennt die Klasse nicht, ein Wappen (#2741) schon.
     const { container } = render(<Badge material="legendary" art="crossed-swords" size="sm" />);
     expect(container.querySelector("svg").classList.contains("tls-badge--small")).toBe(false);
-    const crest = render(<Badge material="legendary" art="honor-lion" size="sm" />);
+    const crest = render(<Badge material="legendary" scene={HONOR} size="sm" />);
     expect(crest.container.querySelector("svg").classList.contains("tls-badge--small")).toBe(true);
     // Ein Diamant hat höchstens drei funkelnde Sterne.
     const gem = render(<Badge material="diamond" art="crown" size="xl" />);
@@ -165,14 +171,14 @@ describe("Badge", () => {
   });
 
   it("ein gefundener Geheimer trägt nie ein Fragezeichen - in Listen nicht und bewegt (Erfolg der Woche) auch nicht", () => {
-    const { rerender } = render(<Badge material="hidden" art="snow-king" testId="b" />);
+    const { rerender } = render(<Badge material="hidden" scene={SNOW} testId="b" />);
     let svg = screen.getByTestId("b");
     expect(svg.querySelector("text")).toBeNull();
     // Seit #2741 die Szene aus der Demo (Schneegestöber, Eiskristall, Krone) statt des Motivs - ohne Siegel-Fragezeichen.
-    expect(svg).toHaveAttribute("data-scene", "snow_king");
+    expect(svg).toHaveAttribute("data-scene", SNOW);
     expect(svg.querySelector("[data-seal-mark]")).toBeNull();
     expect(svg).toHaveAttribute("data-material", "hidden");
-    rerender(<Badge material="hidden" art="snow-king" animate testId="b" />);
+    rerender(<Badge material="hidden" scene={SNOW} animate testId="b" />);
     svg = screen.getByTestId("b");
     expect(svg.querySelector("text")).toBeNull();
     expect(svg.textContent).not.toContain("?");

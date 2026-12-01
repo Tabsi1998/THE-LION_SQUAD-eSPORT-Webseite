@@ -47,6 +47,20 @@
 .tls-badge--animate .tls-sc-gem { animation: tls-sc-gem calc(var(--tls-motion-mid) * var(--d, 10)) var(--tls-ease-move) calc(var(--tls-motion-mid) * var(--w, 0)) infinite; }
 .tls-badge--animate .tls-sc-leaf { animation: tls-sc-leaf calc(var(--tls-motion-mid) * var(--d, 16)) var(--tls-ease) calc(var(--tls-motion-mid) * var(--w, 0)) infinite; }
 
+/* Siegel (#2741): still, bis der Zeiger darüber fährt (nur mit echtem Zeiger) oder es angetippt wird (.is-awake, ein paar
+   Sekunden). Dann kreisen die Runen und das Fragezeichen pulsiert. */
+@media (hover: hover) and (pointer: fine) {
+  .tls-badge--seal:hover .tls-sc-pulse,
+  .tls-seal-wake:hover .tls-badge--seal .tls-sc-pulse { animation: tls-sc-pulse calc(var(--tls-motion-mid) * var(--d, 12)) var(--tls-ease-move) infinite; }
+  .tls-badge--seal:hover .tls-sc-spin,
+  .tls-seal-wake:hover .tls-badge--seal .tls-sc-spin { animation: tls-sc-spin calc(var(--tls-motion-mid) * var(--d, 40)) linear infinite; }
+  .tls-badge--seal:hover .tls-sc-spin-back,
+  .tls-seal-wake:hover .tls-badge--seal .tls-sc-spin-back { animation: tls-sc-spin-back calc(var(--tls-motion-mid) * var(--d, 40)) linear infinite; }
+}
+.tls-badge--seal.is-awake .tls-sc-pulse { animation: tls-sc-pulse calc(var(--tls-motion-mid) * var(--d, 12)) var(--tls-ease-move) infinite; }
+.tls-badge--seal.is-awake .tls-sc-spin { animation: tls-sc-spin calc(var(--tls-motion-mid) * var(--d, 40)) linear infinite; }
+.tls-badge--seal.is-awake .tls-sc-spin-back { animation: tls-sc-spin-back calc(var(--tls-motion-mid) * var(--d, 40)) linear infinite; }
+
 /* Unter 64 px bewegt sich nur der Glanz - viele kleine Medaillen auf einer Seite bleiben flüssig. */
 .tls-badge--small.tls-badge--animate .tls-sc:not(.tls-sc-sheen) { animation: none; }
 
@@ -141,6 +155,15 @@
 .tls-medal-burst__pt--page { width: 8px; height: 10px; margin: -5px -4px; border-radius: 1px; box-shadow: none; }
 
 @media (prefers-reduced-motion: reduce) {
+  .tls-badge--seal:hover .tls-sc-pulse,
+  .tls-seal-wake:hover .tls-badge--seal .tls-sc-pulse,
+  .tls-badge--seal:hover .tls-sc-spin,
+  .tls-seal-wake:hover .tls-badge--seal .tls-sc-spin,
+  .tls-badge--seal:hover .tls-sc-spin-back,
+  .tls-seal-wake:hover .tls-badge--seal .tls-sc-spin-back,
+  .tls-badge--seal.is-awake .tls-sc-pulse,
+  .tls-badge--seal.is-awake .tls-sc-spin,
+  .tls-badge--seal.is-awake .tls-sc-spin-back,
   .tls-badge--animate .tls-sc,
   .tls-badge--animate .tls-sc-sheen,
   .tls-badge--animate .tls-sc-fall,

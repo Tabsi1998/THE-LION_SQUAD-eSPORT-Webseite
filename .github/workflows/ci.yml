@@ -385,6 +385,11 @@ jobs:
         # vergleicht mit frontend/PERFORMANCE_BUDGETS.md. Editor, Diagramme, PDF und QR dürfen nicht vorab laden.
         working-directory: frontend
         run: yarn check:bundle
+      - name: Check secret achievements stay out of the bundle
+        # #2741: Code und Name eines geheimen Erfolgs stehen nicht im gebauten dist - Szenen laden über neutrale
+        # Kennungen (scene_id). Liest die geheimen Gruppen aus backend/achievement_catalog.
+        working-directory: frontend
+        run: yarn check:secrets
 
   frontend-unit:
     # Die Unit-Tests (Vitest, 650+ Dateien) brauchten im Frontend-Job knapp acht Minuten. Zwei Teile gleichzeitig

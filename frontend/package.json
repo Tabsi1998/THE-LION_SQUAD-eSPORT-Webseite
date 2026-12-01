@@ -95,6 +95,7 @@
     "audit:public": "node scripts/audit-public-content.js",
     "check:bundle": "node --test --test-reporter=dot scripts/check-bundle-budget.test.mjs && node scripts/check-bundle-budget.mjs",
     "check:contrast": "node scripts/check-contrast.js",
+    "check:secrets": "node --test --test-reporter=dot scripts/check-secret-bundle.test.mjs && node scripts/check-secret-bundle.mjs",
     "check:motion": "node scripts/check-motion-rules.mjs"
   },
   "browserslist": {

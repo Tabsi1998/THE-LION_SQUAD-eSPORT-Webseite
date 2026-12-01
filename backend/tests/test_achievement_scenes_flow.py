@@ -28,7 +28,9 @@ from achievement_catalog.validate import hint_problem, validate_catalog  # noqa:
 from services import achievement_counters as counters  # noqa: E402
 from services import achievement_visibility as visibility  # noqa: E402
 
-SCENE_CODES = pathlib.Path(__file__).resolve().parents[2] / "frontend" / "src" / "components" / "achievements" / "scenes" / "sceneCodes.json"
+SCENES = pathlib.Path(__file__).resolve().parents[2] / "frontend" / "src" / "components" / "achievements" / "scenes"
+SCENE_CODES = SCENES / "sceneCodes.json"
+SCENE_SETS = SCENES / "sets"
 
 
 @pytest_asyncio.fixture
@@ -78,17 +80,25 @@ def test_negativ_und_fun_bringen_keine_punkte():
     assert {t["group_code"] for t in tiers} >= {"neg_fun", "neg_secret_fun"}
 
 
-def test_gruendungsmitglied_ist_legendaer_und_bleibt_unerreichbar():
+def test_gruendungsmitglied_ist_legendaer_besonders_fuer_alle_und_bleibt_unerreichbar():
     group = _groups()["founding_member"]
     (tier,) = _tiers_of("founding_member")
     assert tier["material"] == "legendary" and tier["points"] == catalog.material_points("legendary")
     assert group.get("retired") and group.get("retired_reason")
+    # Fabian 02.12.2026: in „Besonders“ und für alle sichtbar - nicht mehr nur für Mitglieder.
+    assert group["category"] == "special" and group["member_only"] is False and tier["member_only"] is False
 
 
-def test_neue_erfolge_nachteule_und_jahressieger():
+def test_neue_erfolge_eulenstunde_und_jahressieger():
     groups = _groups()
     owl, champ = groups["night_owl"], groups["year_champion"]
-    assert owl["category"] == "hidden" and owl["hint"]
+    # Fabian 02.12.2026: „Eulenstunde“ - die öffentliche „Nachteule“ (Matches ab 23 Uhr) bleibt, kein Name doppelt.
+    assert owl["category"] == "hidden" and owl["name"] == "Eulenstunde"
+    assert owl["hint"] == "Manche Erfolge gibt es nur, wenn andere schlafen."
+    assert groups["night_owl_match"]["name"] == "Nachteule"
+    names = [g["name"] for g in catalog.ACHIEVEMENT_GROUPS if not g.get("is_negative")]
+    assert names.count("Nachteule") == 1 and names.count("Eulenstunde") == 1
+    assert "auch eine frühere" in champ["how_to"] and "beim Abschluss" not in champ["how_to"]
     (owl_tier,) = _tiers_of("night_owl")
     assert owl_tier["material"] == "hidden" and owl_tier["condition_key"] == "night_owl_matches"
     assert champ["category"] == "special" and champ["name_f"] == "Jahressiegerin"
@@ -141,16 +151,26 @@ def test_pruefung_tipp_punkte():
 
 # ------------------------------------------------------------------ Wächter: Szenen im Web
 
-def test_jede_geheime_und_legendaere_gruppe_hat_eine_szene():
+def test_jede_geheime_und_legendaere_gruppe_hat_eine_neutrale_szene():
+    """Je geheimer und legendärer Gruppe eine neutrale Kennung (``scene_id``) und im Web genau eine Datei dazu - die Datei
+    heißt nach der Kennung, nie nach Code oder Name. sceneCodes.json liest nur dieser Test (und Vitest)."""
     codes = json.loads(SCENE_CODES.read_text(encoding="utf-8"))
+    groups = _groups()
     secret = {g["code"] for g in catalog.ACHIEVEMENT_GROUPS if g.get("category") == "hidden"}
-    legendary_groups = {t["group_code"] for t in catalog.ACHIEVEMENT_TIERS if t.get("material") == "legendary"}
-    legendary = {code for code in legendary_groups if code in _groups() and not _groups()[code].get("is_negative")}
-    # Alte Sonderstufen aus dem Katalog v4 (Level 5) zählen nur, wenn ihre Gruppe eine eigene legendäre Ehrung ist.
-    legendary = {code for code in legendary if _groups()[code].get("catalog") == "D"}
-    assert set(codes["secret"]) == secret
-    assert set(codes["legendary"]) == legendary
-    assert len(codes["secret"]) == 15 and len(codes["legendary"]) == 18
+    legendary = {t["group_code"] for t in catalog.ACHIEVEMENT_TIERS if t.get("material") == "legendary" and groups[t["group_code"]].get("catalog") == "D"}
+    assert set(codes["secret"]) == secret and len(secret) == 15
+    assert set(codes["legendary"]) == legendary and len(legendary) == 18
+    ids = {**codes["secret"], **codes["legendary"]}
+    assert {code: groups[code]["scene_id"] for code in ids} == ids
+    assert len(set(ids.values())) == len(ids)
+    files = {path.stem for path in SCENE_SETS.glob("*.jsx")}
+    assert files == set(ids.values())
+    for code, scene_id in ids.items():
+        assert code.replace("_", "") not in scene_id and code not in scene_id, code
+        text = (SCENE_SETS / f"{scene_id}.jsx").read_text(encoding="utf-8")
+        assert (f'kind: "{"secret" if code in secret else "legendary"}"') in text, code
+    # Keine andere Gruppe trägt eine Szene.
+    assert {g["code"] for g in catalog.ACHIEVEMENT_GROUPS if g.get("scene_id")} == set(ids)
 
 
 # ------------------------------------------------------------------ Zähler und Auslöser
@@ -207,14 +227,6 @@ async def _secret_catalog(db):
     return groups, tiers
 
 
-def _public_names() -> set[str]:
-    """Namen öffentlicher Gruppen und Stufen: „Nachteule“ heißt auch die Gruppe für Matches ab 23 Uhr - das ist kein Leck."""
-    public = {g["code"] for g in catalog.ACHIEVEMENT_GROUPS if g.get("public") and not g.get("hidden") and not g.get("is_negative")}
-    names = {g.get("name") for g in catalog.ACHIEVEMENT_GROUPS if g["code"] in public}
-    names |= {g.get("name_f") for g in catalog.ACHIEVEMENT_GROUPS if g["code"] in public}
-    return {name for name in names if name}
-
-
 def _words(groups, tiers, *, except_group: str | None) -> list[str]:
     """Codes, Namen und Beschreibungen aller Geheimen außer einer - als JSON-Zeichenkette, damit nur genaue Treffer zählen."""
     words = []
@@ -225,8 +237,7 @@ def _words(groups, tiers, *, except_group: str | None) -> list[str]:
         if tier["group_code"] != except_group:
             words += [tier["code"], tier.get("name"), tier.get("name_f"), tier.get("description")]
     # „Gefunden.“ steht an jeder geheimen Stufe - das verrät nichts und steht auch an der gefundenen.
-    shared = _public_names()
-    return sorted({f'"{word}"' for word in words if word and word != "Gefunden." and word not in shared})
+    return sorted({f'"{word}"' for word in words if word and word != "Gefunden."})
 
 
 async def _public_person(flow, *, role: str = "user", name: str) -> dict:
@@ -262,27 +273,45 @@ async def test_siegel_zeigen_nur_tipp_und_anteil(flow, role):
         for row in hidden["sealed"]:
             assert set(row) == {"hint", "found_percent"}, row
             assert 0 < row["found_percent"] <= 100
-    # Fremdes Profil: die Siegel der Person, die alles hat, sind leer - ihre Funde bleiben für den Blick trotzdem verborgen.
-    res = await flow.get(f"/api/achievements/user/{finder['id']}")
-    assert res.json()["hidden"]["sealed"] == []
-    assert not [w for w in words if w in res.text]
-    for url in ("/api/achievements/groups", "/api/achievements/groups?category=hidden&mine=true", "/api/achievements/me/summary",
+    # Neutrale Szenen-Kennung (#2741): die der gefundenen Gruppe steht da, die der ungefundenen nirgends.
+    found_scene = next(g["scene_id"] for g in groups if g["code"] == found_group)
+    other_scenes = [g["scene_id"] for g in groups if g["code"] != found_group]
+    for url in ("/api/achievements/me", "/api/achievements/overview", f"/api/achievements/user/{viewer['id']}", f"/api/achievements/user/{finder['id']}",
+                "/api/achievements/groups", "/api/achievements/groups?category=hidden&mine=true", "/api/achievements/me/summary",
                 f"/api/users/public/{finder['username']}", "/api/users/public-list"):
         res = await flow.get(url)
         assert res.status_code == 200, url
         assert not [w for w in words if w in res.text], (url, [w for w in words if w in res.text][:3])
+        assert not [s for s in other_scenes if s in res.text], (url, "fremde Szenen-Kennung")
+    me = (await flow.get("/api/achievements/me")).json()
+    found = next(g for g in me["groups"] if g["code"] == found_group)
+    assert found["scene_id"] == found_scene and found["tiers"][0]["scene_id"] == found_scene
+    assert next(a for a in me["awards"] if a["code"] == found_tier)["scene_id"] == found_scene
 
 
 @pytest.mark.asyncio
-async def test_anonym_sieht_alle_siegel_ohne_namen(flow):
-    groups, tiers = await _secret_catalog(flow.db)
+@pytest.mark.parametrize("role", ["user", "superadmin"])
+async def test_fremdes_profil_zeigt_nur_die_zahl_ohne_siegel_und_tipps(flow, role):
+    """Fabian 02.12.2026: Siegel mit Tipp und Anteil gibt es nur für die eigene Person - fremde Profile zeigen nur
+    „x von y gefunden“, auch für Admins. Wer nicht angemeldet ist, sieht ebenfalls keine Siegel."""
+    groups, _tiers = await _secret_catalog(flow.db)
+    owner = await _public_person(flow, name="Profilinhaberin")
+    viewer = await _public_person(flow, role=role, name=f"Gast-{role}")
+    hints = [g["hint"] for g in groups]
+    flow.act_as(viewer)
+    res = await flow.get(f"/api/achievements/user/{owner['id']}")
+    assert res.status_code == 200
+    assert res.json()["hidden"] == {"total": len(groups), "earned": 0}
+    assert not [h for h in hints if h in res.text]
+    own = (await flow.get(f"/api/achievements/user/{viewer['id']}")).json()
+    assert len(own["hidden"]["sealed"]) == len(groups)
     flow.act_as(None)
-    res = await flow.get("/api/achievements/overview")
-    hidden = res.json()["hidden"]
-    assert hidden["earned"] == 0 and len(hidden["sealed"]) == len(groups)
-    assert all(row["found_percent"] == 0 for row in hidden["sealed"])
-    words = _words(groups, tiers, except_group=None)
-    assert not [w for w in words if w in res.text]
+    for url in (f"/api/achievements/user/{owner['id']}", "/api/achievements/overview"):
+        res = await flow.get(url)
+        assert "sealed" not in res.json()["hidden"], url
+        assert not [h for h in hints if h in res.text], url
+
+
 
 
 # ------------------------------------------------------------------ Verwaltung
@@ -338,3 +367,70 @@ async def test_punkte_werden_aus_dem_katalog_gerechnet(flow):
     progress = await visibility.my_progress(flow.db, person["id"])
     assert progress["points"] == catalog.material_points("legendary")
     assert progress["negative"] == 1
+
+
+# ------------------------------------------------------------------ Band und Migration 24
+
+@pytest.mark.asyncio
+async def test_band_zeigt_die_jahreszahl_der_saison_nicht_das_jahr_der_vergabe(flow):
+    person = await _public_person(flow, name="Bandtraegerin")
+    await flow.db.seasons.insert_many([
+        {"id": "jw-2025", "name": "Jahreswertung 2025", "status": "completed", "start_date": "2025-01-01T00:00:00+00:00"},
+        {"id": "jw-2026", "name": "Herbstwertung", "status": "completed", "start_date": "2026-01-01T00:00:00+00:00"},
+    ])
+    await flow.db.season_standings.insert_many([
+        {"season_id": "jw-2026", "user_id": person["id"], "rank": 1},
+        {"season_id": "jw-2025", "user_id": person["id"], "rank": 1},
+    ])
+    await badges.evaluate_user_progress(person["id"], ["season"])
+    award = await flow.db.user_achievements.find_one({"user_id": person["id"], "tier_code": "year_champion_1"}, {"_id": 0})
+    assert award, "Jahressieger vergeben"
+    flow.act_as(person)
+    me = (await flow.get("/api/achievements/me")).json()
+    tier = next(g for g in me["groups"] if g["code"] == "year_champion")["tiers"][0]
+    assert tier["band_year"] == "2025", "die früheste gewonnene Jahreswertung, nicht das Jahr der Vergabe"
+    assert next(a for a in me["awards"] if a["code"] == "year_champion_1")["band_year"] == "2025"
+    # Mit der Jahreswertung im Grund gilt sie (Name ohne Zahl: das Jahr des Beginns).
+    await flow.db.user_achievements.update_one({"id": award["id"]}, {"$set": {"context.reason.ref": {"type": "season", "id": "jw-2026"}}})
+    me = (await flow.get("/api/achievements/me")).json()
+    assert next(g for g in me["groups"] if g["code"] == "year_champion")["tiers"][0]["band_year"] == "2026"
+    assert badges.season_year({"name": "Saison", "start_date": "2024-03-01"}) == "2024"
+    assert badges.season_year(None) is None
+
+
+@pytest.mark.asyncio
+async def test_migration_24_gleicht_xp_nur_nach_oben_an_und_merkt_jahressieger_vor(flow):
+    from services import migrations, xp
+
+    founder = await flow.add_user(name="Erstmitglied")
+    late = await flow.add_user(name="Spaetere")
+    # Alter Stand: Gründungsmitglied als Gold (60 Punkte → 600 XP), dazu eine Negativ-Stufe mit 5 Punkten.
+    await flow.db.user_achievements.insert_one({"id": "alt-gm", "user_id": founder["id"], "tier_code": "founding_member_1", "group_code": "founding_member",
+                                                "material": "gold", "rank": 5, "earned_at": "2024-01-01T00:00:00+00:00"})
+    await xp.grant(founder["id"], "achievement", "founding_member_1", amount=60 * xp.ACHIEVEMENT_FACTOR)
+    await xp.grant(founder["id"], "achievement", "neg_holzmedaille", amount=5 * xp.ACHIEVEMENT_FACTOR)
+    total_before = (await flow.db.user_xp.find_one({"user_id": founder["id"]}))["total"]
+    level_before = (await flow.db.user_xp.find_one({"user_id": founder["id"]}))["level"]
+    await flow.db.seasons.insert_one({"id": "jw-alt", "name": "Jahreswertung 2025", "status": "completed"})
+    await flow.db.season_standings.insert_many([{"season_id": "jw-alt", "user_id": late["id"], "rank": 1},
+                                               {"season_id": "jw-alt", "user_id": founder["id"], "rank": 2}])
+
+    result = await migrations.migrate_achievements_stage3_2741(flow.db)
+    assert "1 founding members" in result and "1 year champions" in result
+    corr = await flow.db.xp_events.find_one({"user_id": founder["id"], "source": "correction", "ref": migrations.FOUNDING_XP_REF}, {"_id": 0})
+    assert corr["amount"] == (250 - 60) * xp.ACHIEVEMENT_FACTOR
+    after = await flow.db.user_xp.find_one({"user_id": founder["id"]})
+    assert after["total"] >= total_before + corr["amount"] and after["level"] >= level_before
+    # Die Negativ-XP bleiben.
+    assert await flow.db.xp_events.find_one({"user_id": founder["id"], "source": "achievement", "ref": "neg_holzmedaille"})
+    queued = await flow.db.achievement_eval_queue.find_one({"user_id": late["id"]}, {"_id": 0})
+    assert queued and "season" in (queued.get("sources") or [])
+    assert queued["reason"] == "year_champion_2741"
+    assert not await flow.db.achievement_eval_queue.find_one({"user_id": founder["id"], "reason": "year_champion_2741"}), "Platz 2 gewinnt nichts"
+
+    # Ein zweiter Lauf ändert nichts.
+    again = await migrations.migrate_achievements_stage3_2741(flow.db)
+    assert "0 founding members" in again
+    assert await flow.db.xp_events.count_documents({"user_id": founder["id"], "source": "correction"}) == 1
+    assert (await flow.db.user_xp.find_one({"user_id": founder["id"]}))["total"] == after["total"]
+    assert [v for v, name, _fn in migrations.MIGRATIONS if name == "achievements_stage3_2741"] == [24]

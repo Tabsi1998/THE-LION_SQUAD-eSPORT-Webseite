@@ -165,8 +165,10 @@ test("Schneeflocke: fangen zählt, bricht bei Frost (schmilzt bei Tauwetter) und
     vi.advanceTimersByTime(1);
   });
   expect(second.getAttribute("data-catch")).toBeNull();
-  expect(screen.getByTestId("snow-note")).toHaveTextContent("Schneekönig");
-  expect(second.getAttribute("aria-label")).toContain("Schneekönig");
+  // Der Name des geheimen Erfolgs steht nicht im Code (#2741) - die Notiz deutet nur an.
+  expect(screen.getByTestId("snow-note")).toHaveTextContent("Fünfzig Flocken gefangen");
+  expect(screen.getByTestId("snow-note")).not.toHaveTextContent("Schneekönig");
+  expect(second.getAttribute("aria-label")).toContain("Flocken gefangen");
   expect(season.Widget).toBe(Widget);
   expect(season.skyLayers).toBe(skyLayers);
   expect(season.key).toBe("snow");

@@ -1,11 +1,39 @@
 {
-  "secret": [
-    "konami", "lost", "witching_hour", "lucky_seven", "palindrome", "echo", "night_shift", "explorer",
-    "lion_tamer", "full_moon", "leap_day", "snow_king", "first_egg", "sprinter", "night_owl"
-  ],
-  "legendary": [
-    "ehrenloewe", "hall_of_fame", "iron_lion", "sponsor_friend", "streamer_verified", "founding_member",
-    "pioneer", "beta_tester", "lan_founder", "season_mvp", "grand_slam", "completionist", "gamers_heaven",
-    "new_year", "advent_all", "halloween", "egg_king", "year_champion"
-  ]
+  "secret": {
+    "konami": "sf48362",
+    "lost": "sc72b23",
+    "witching_hour": "sac0ee0",
+    "lucky_seven": "seae32a",
+    "palindrome": "s818bb0",
+    "echo": "s5f75ed",
+    "night_shift": "sf91b2c",
+    "explorer": "s2b528e",
+    "lion_tamer": "s23f97d",
+    "full_moon": "s3cc914",
+    "leap_day": "saa35c7",
+    "snow_king": "sfaa43d",
+    "first_egg": "s16ae74",
+    "sprinter": "sff06c7",
+    "night_owl": "s0bfc73"
+  },
+  "legendary": {
+    "ehrenloewe": "sbee44c",
+    "hall_of_fame": "sb838f2",
+    "iron_lion": "s6a5da5",
+    "sponsor_friend": "sb7ead3",
+    "streamer_verified": "s97d705",
+    "founding_member": "s88d6c0",
+    "pioneer": "s74f6c6",
+    "beta_tester": "s70db40",
+    "lan_founder": "s78f371",
+    "season_mvp": "sc2c05b",
+    "grand_slam": "s5b42db",
+    "completionist": "s458e22",
+    "gamers_heaven": "s66a861",
+    "new_year": "s0c9525",
+    "advent_all": "s362b1b",
+    "halloween": "se8679a",
+    "egg_king": "sf1bc03",
+    "year_champion": "sf0d9a5"
+  }
 }

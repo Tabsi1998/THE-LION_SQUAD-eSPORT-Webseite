@@ -195,12 +195,12 @@ export function Widget({ season, storage = typeof window === "undefined" ? null 
       window.setTimeout(() => setBurst(style), 0);
     }
     if (next === SNOW_KING_AT) {
-      setNote("Fünfzig Flocken gefangen – Schneekönig!");
+      setNote("Fünfzig Flocken gefangen – da war doch was!");
       window.clearTimeout(noteTimer.current);
       noteTimer.current = window.setTimeout(() => setNote(""), 5000);
     }
   };
-  const label = clicks >= SNOW_KING_AT ? `Schneeflocke – Schneekönig mit ${clicks} Flocken` : `Schneeflocke fangen – ${clicks} von ${SNOW_KING_AT}`;
+  const label = clicks >= SNOW_KING_AT ? `Schneeflocke – ${clicks} Flocken gefangen` : `Schneeflocke fangen – ${clicks} von ${SNOW_KING_AT}`;
   return (
     <span className="relative tls-snow-widget" data-testid="snow-widget" data-clicks={clicks}>
       <button type="button" onClick={onClick} className={`tls-snowflake${burst ? ` tls-snowflake--${burst}` : ""}`} aria-label={label} title={label} data-testid="snow-flake" data-catch={burst || undefined}>

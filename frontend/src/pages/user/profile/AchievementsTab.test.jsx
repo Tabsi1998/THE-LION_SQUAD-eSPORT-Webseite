@@ -210,7 +210,7 @@ describe("AchievementsTab – Erfolgsnamen (Frage nach der weiblichen Form)", ()
     apiMock.patch.mockResolvedValueOnce({ data: {} });
     apiMock.get.mockImplementation(async (url) => ({ data: url === "/achievements/me" ? { ...DATA, name_form_hint: false } : {} }));
     const { onAchDataChange } = renderTab({ name_form_hint: true });
-    expect(screen.getByTestId("achievement-name-form-hint")).toHaveTextContent("Möchtest du die weibliche Form deiner Erfolge (z. B. Schneekönigin)?");
+    expect(screen.getByTestId("achievement-name-form-hint")).toHaveTextContent("Möchtest du die weibliche Form deiner Erfolge (z. B. Siegerin)?");
     fireEvent.click(screen.getByTestId("achievement-name-form-yes"));
     await waitFor(() => expect(apiMock.patch).toHaveBeenCalledWith("/users/me", { achievement_name_form: "female" }));
     await waitFor(() => expect(onAchDataChange).toHaveBeenCalled());

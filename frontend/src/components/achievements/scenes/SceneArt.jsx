@@ -1,3 +1,4 @@
+import { useId } from "react";
 import { Glint, Move, polar, round, star5 } from "./geometry";
 
 // Erfolge neu, Stufe 3 (#2741): die Ebenen der geheimen Medaille, des legendären Wappens und des Siegels im 100er-Raster -
@@ -207,16 +208,37 @@ const PLATE_POINTS = Array.from({ length: 8 }, (_, i) => polar(i * 45 - 112.5, 2
 const RIM_POINTS = Array.from({ length: 24 }, (_, i) => polar(i * 15 - 90, i % 2 ? 37 : 44).join(",")).join(" ");
 const facet = (i) => `50,50 ${GEM_POINTS[i].join(",")} ${GEM_POINTS[(i + 1) % 8].join(",")}`;
 
+/** Nur das Wappen eines legendären Erfolgs - für das Tuch der Banner in der Verleihung. */
+export function CrestEmblem({ crest, size = 72 }) {
+  const uid = `crest${useId().replace(/[^a-zA-Z0-9_-]/g, "")}`;
+  const { Emblem } = crest;
+  return (
+    <svg viewBox="24 20 52 52" width={size} height={size} aria-hidden="true" data-crest-emblem>
+      <SharedDefs uid={uid} metal={crest.metal} />
+      <Emblem uid={uid} />
+    </svg>
+  );
+}
+
 /** Legendär: Lichtschein (statt Strahlen), drei Lagen Flammen, Kranz, Sternenrand, Edelstein, Wappen, Band mit Zeichen. */
-export function LegendMedal({ uid, crest, year }) {
+export function LegendMedal({ uid, crest, year, awardYear }) {
   const { Emblem, Mark } = crest;
+  // Lichtring je Wappen mit eigenem Muster (Anzahl, Breite der Lichtpunkte) - wie rayN/rayW in der Demo.
+  const [rayN, rayW] = crest.rays || [18, 3.5];
   return (
     <>
       <SharedDefs uid={uid} metal={crest.metal} />
-      <g data-light>
-        <Move kind="glow" d={11}><circle cx="50" cy="50" r="58" fill={crest.ray} opacity="0.22" filter={`url(#${uid}-soft)`} /></Move>
+      <defs>
+        <radialGradient id={`${uid}-halo`}>
+          <stop offset="0.6" stopColor={crest.ray} stopOpacity="0.35" />
+          <stop offset="1" stopColor={crest.ray} stopOpacity="0" />
+        </radialGradient>
+      </defs>
+      {/* Lichtschein als Verlauf - kein Weichzeichner in einer bewegten Ebene. */}
+      <g data-light data-rays={rayN}>
+        <Move kind="glow" d={11}><circle cx="50" cy="50" r="60" fill={`url(#${uid}-halo)`} /></Move>
         <Move kind="spin" d={167} origin="50px 50px">
-          <circle cx="50" cy="50" r="55" fill="none" stroke={crest.ray} strokeWidth="0.8" strokeOpacity="0.7" pathLength="100" strokeDasharray="3.5 13.2" />
+          <circle cx="50" cy="50" r="55" fill="none" stroke={crest.ray} strokeWidth="0.8" strokeOpacity="0.7" pathLength="100" strokeDasharray={`${rayW} ${round((100 / rayN) * 3 - rayW)}`} />
         </Move>
       </g>
       <g data-flames>
@@ -248,7 +270,7 @@ export function LegendMedal({ uid, crest, year }) {
       <g data-emblem><Emblem uid={uid} /></g>
       <Sheen uid={uid} clip="coin" d={16.7} width={22} opacity={1} />
       <path d="M18 80 L26 76 L74 76 L82 80 L76 84 L82 88 L70 88 L68 84 L32 84 L30 88 L18 88 L24 84 Z" fill={crest.ribbon} stroke="#e3b23c" strokeWidth="0.7" />
-      <g data-mark><Mark year={year} /></g>
+      <g data-mark><Mark year={year} awardYear={awardYear} /></g>
       <Glint x={88} y={12} r={6} />
       <Glint x={12} y={20} r={4.5} w={5} />
       <Glint x={90} y={64} r={4} w={8.3} />

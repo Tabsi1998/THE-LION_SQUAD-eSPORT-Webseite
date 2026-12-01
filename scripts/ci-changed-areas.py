@@ -116,7 +116,9 @@ def areas_for(path: str) -> set[str]:
             or path in {"install.sh", "update.sh", "frontend/nginx.conf", ".flake8", "docker-compose.yml"}):
         hits.add("backend")
     if (path.startswith("frontend/") or compose or env_example
-            or path in {"scripts/check-public-routes.sh", "scripts/compose-backup-target.py"} or path in AUDIT_GATE):
+            or path in {"scripts/check-public-routes.sh", "scripts/compose-backup-target.py"} or path in AUDIT_GATE
+            # Der Bundle-Wächter (#2741) liest Codes und Namen der geheimen Erfolge aus dem Katalog.
+            or path in {"backend/achievement_catalog/catalog_d.py", "backend/achievement_catalog/female_names.py"}):
         hits.add("frontend")
     if path.startswith("mobile/") or path in AUDIT_GATE:
         hits.add("mobile")
