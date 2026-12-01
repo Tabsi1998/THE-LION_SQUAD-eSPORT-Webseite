@@ -21,6 +21,7 @@ sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[1]))
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
 
 from flow_harness import make_flow, new_id  # noqa: E402
+from models import now_utc  # noqa: E402
 
 
 @pytest_asyncio.fixture
@@ -141,3 +142,102 @@ async def test_teamseite_team_leitung_admin_und_pflege_sehen_wie_bisher(flow):
         assert members[people["verborgen"]["id"]]["username"] == people["verborgen"]["username"], label
         assert not any(row.get("private") for row in members.values()), label
         assert "anon-" not in res.text, label
+
+
+# ---------------------------------------------------------------------------------------------------------------- Matchchat
+
+async def say(flow, match_id: str, user: dict, text: str) -> None:
+    await flow.db.match_chat_messages.insert_one({"id": new_id(), "match_id": match_id, "user_id": user["id"], "message": text,
+                                                  "created_at": now_utc().isoformat()})
+
+
+async def match_world(flow) -> dict:
+    people = {"verborgen": await person(flow, "spielt-verborgen", public=False), "offen": await person(flow, "spielt-offen")}
+    tournament = await flow.create_tournament(status="live")
+    regs = [await flow.register(tournament, people[key]) for key in ("verborgen", "offen")]
+    matches = []
+    for _ in range(2):
+        match_id = new_id()
+        await flow.db.matches_v2.insert_one({"id": match_id, "tournament_id": tournament["id"], "status": "scheduled", "round": 1,
+                                             "slots": [{"slot": index + 1, "status": "filled", "registration_id": reg["id"]}
+                                                       for index, reg in enumerate(regs)]})
+        await say(flow, match_id, people["verborgen"], "Probe eins")
+        await say(flow, match_id, people["verborgen"], "Probe zwei")
+        await say(flow, match_id, people["offen"], "Probe drei")
+        matches.append(match_id)
+    return {"tournament": tournament, "people": people, "matches": matches}
+
+
+def by_text(messages: list[dict]) -> dict:
+    return {message["message"]: message for message in messages}
+
+
+@pytest.mark.asyncio
+async def test_matchchat_zuschauer_bekommen_ersatzkennung_je_spiel(flow):
+    world = await match_world(flow)
+    people = world["people"]
+    first, second = world["matches"]
+    for label, viewer in (("anonym", None), ("fremd", await person(flow, "zuschauer"))):
+        flow.act_as(viewer)
+        res = await flow.get(f"/api/matches/{first}/chat")
+        assert res.status_code == 200, f"{label}: {res.text}"
+        rows = by_text(res.json())
+        for key in ("verborgen", "offen"):
+            assert set(leaks(res.text, people[key])) <= {"display_name", "avatar"}, f"{label}: keine Kennung, kein Benutzername von {key}"
+        assert face("spielt-verborgen") not in res.text, f"{label}: kein verborgenes Bild"
+        assert rows["Probe drei"]["author"] == {"display_name": people["offen"]["display_name"], "avatar_url": face("spielt-offen")}, label
+        assert rows["Probe eins"]["author"] == {"display_name": people["verborgen"]["display_name"], "avatar_url": None}, label
+        # Gruppieren wie bisher: dieselbe Person, dieselbe Ersatzkennung - eine andere Person, eine andere.
+        assert rows["Probe eins"]["user_id"] == rows["Probe zwei"]["user_id"], label
+        assert rows["Probe eins"]["user_id"] != rows["Probe drei"]["user_id"], label
+        assert all(row["user_id"].startswith("anon-") and row["own"] is False for row in rows.values()), label
+
+        again = by_text((await flow.get(f"/api/matches/{first}/chat")).json())
+        assert again["Probe eins"]["user_id"] == rows["Probe eins"]["user_id"], f"{label}: stabil im Spiel"
+        elsewhere = by_text((await flow.get(f"/api/matches/{second}/chat")).json())
+        assert elsewhere["Probe eins"]["user_id"] != rows["Probe eins"]["user_id"], f"{label}: verschieden zwischen Spielen"
+
+
+@pytest.mark.asyncio
+async def test_matchchat_eigene_nachricht_bleibt_erkennbar(flow):
+    """Auch wer nicht mehr dazugehört (eine alte Nachricht, die Anmeldung ist weg), erkennt die eigene: echte Kennung und ``own``."""
+    world = await match_world(flow)
+    first = world["matches"][0]
+    former = await person(flow, "frueher-dabei", public=False)
+    await say(flow, first, former, "Probe vier")
+    flow.act_as(former)
+    rows = by_text((await flow.get(f"/api/matches/{first}/chat")).json())
+    assert rows["Probe vier"]["user_id"] == former["id"] and rows["Probe vier"]["own"] is True
+    assert rows["Probe vier"]["author"]["avatar_url"] == face("frueher-dabei"), "das eigene Bild immer"
+    assert rows["Probe eins"]["user_id"].startswith("anon-") and rows["Probe eins"]["own"] is False
+
+
+@pytest.mark.asyncio
+async def test_matchchat_teilnehmende_und_leitung_sehen_wie_bisher(flow):
+    world = await match_world(flow)
+    people = world["people"]
+    first = world["matches"][0]
+    viewers = {"selbst": people["verborgen"], "teilnehmer": people["offen"],
+               "leitung": await flow.add_user(role="tournament_admin", name="Probe Turnierleitung"),
+               "admin": await flow.add_user(role="superadmin", name="Probe Superadmin")}
+    for label, viewer in viewers.items():
+        flow.act_as(viewer)
+        res = await flow.get(f"/api/matches/{first}/chat")
+        assert res.status_code == 200, f"{label}: {res.text}"
+        rows = by_text(res.json())
+        assert rows["Probe eins"]["user_id"] == people["verborgen"]["id"], label
+        assert rows["Probe eins"]["author"]["username"] == people["verborgen"]["username"], label
+        assert rows["Probe drei"]["author"]["id"] == people["offen"]["id"], label
+        assert rows["Probe eins"]["own"] is (viewer is people["verborgen"]), label
+        assert "anon-" not in res.text, label
+        # Das Bild bleibt bei der Regel aus #2676: das eigene immer, sonst nur gelistet - auch für die Leitung.
+        assert (face("spielt-verborgen") in res.text) is (label == "selbst"), label
+
+
+@pytest.mark.asyncio
+async def test_matchchat_gesendete_nachricht_traegt_own(flow):
+    world = await match_world(flow)
+    flow.act_as(world["people"]["offen"])
+    sent = await flow.post(f"/api/matches/{world['matches'][0]}/chat", json={"message": "Probe fünf"})
+    assert sent.status_code == 200, sent.text
+    assert sent.json()["own"] is True and sent.json()["user_id"] == world["people"]["offen"]["id"]

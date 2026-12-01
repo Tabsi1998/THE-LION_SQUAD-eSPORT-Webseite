@@ -7,7 +7,7 @@ from pymongo import ReturnDocument
 from fastapi import APIRouter, HTTPException, Depends, Request
 from database import get_db
 from services.chat_attachments import register_chat_access
-from services.profile_avatars import visible_avatars
+from services.profile_avatars import stand_in_id, visible_avatars
 from services import league_permissions
 from services.league_permissions import READ
 from services import checkin_rules
@@ -750,6 +750,13 @@ async def _squad_player_of_match(db, match: dict, user: dict | None) -> bool:
     return bool(member_reg and member_reg.get("squad_id"))
 
 
+async def _involved_in_match(db, match: dict, user: dict | None) -> bool:
+    """Gehört die Person zum Spiel oder leitet sie es? Darin steckt jeder, der handeln darf (``_can_act_for_match`` verlangt
+    Rollen, die ``_can_read_match`` mitzählt), dazu jedes Mitglied einer Seite. Alle anderen sind Zuschauer."""
+    return bool(user) and (await _can_read_match(match, user)
+                           or bool(await _member_registration_for_match(db, match, user.get("id"))))
+
+
 OUTSIDE_PROPOSAL_FIELDS = ("scheduled_at", "status", "actor_registration_id")
 
 
@@ -767,10 +774,8 @@ async def _match_page_payload(match: dict, collection: str, user: dict | None = 
         {"match_id": match["id"]},
         {"_id": 0},
     ).sort("created_at", -1).to_list(50)
-    # Alle Felder bekommt, wer dazugehört oder das Spiel leitet (darin steckt jeder, der handeln darf: ``_can_act_for_match``
-    # verlangt Rollen, die ``_can_read_match`` mitzählt) - alle anderen nur Termin, Stand und Seite (#2201).
-    involved = bool(user) and (await _can_read_match(match, user)
-                               or bool(await _member_registration_for_match(db, match, user.get("id"))))
+    # Alle Felder bekommt, wer dazugehört oder das Spiel leitet - alle anderen nur Termin, Stand und Seite (#2201).
+    involved = await _involved_in_match(db, match, user)
     if involved:
         actors = await _public_user_map(list({p.get("actor_user_id") for p in proposals if p.get("actor_user_id")}), user)
         for proposal in proposals:
@@ -1447,10 +1452,22 @@ async def list_match_chat(match_id: str, user: dict | None = Depends(get_optiona
         {"match_id": match_id},
         {"_id": 0},
     ).sort("created_at", 1).to_list(500)
-    messages = [word_filter.public_moderation(m) for m in messages if word_filter.visible_to(m, (user or {}).get("id"))]
+    viewer_id = (user or {}).get("id")
+    messages = [word_filter.public_moderation(m) for m in messages if word_filter.visible_to(m, viewer_id)]
     users = await _public_user_map(list({m.get("user_id") for m in messages if m.get("user_id")}), user)
+    # Zuschauer (#2697, Regel aus services/profile_avatars.py): vom Autor nur Anzeigename und Bild nach der Regel, statt
+    # der Kennung des Kontos eine Ersatzkennung je Spiel - Web und App gruppieren damit weiter. Eigene Nachrichten tragen
+    # die echte Kennung (so erkennt die App sie) und ``own``; Teilnehmende und Leitung sehen alles wie bisher.
+    spectator = not await _involved_in_match(db, match, user)
     for message in messages:
-        message["author"] = users.get(message.get("user_id"))
+        author_id = message.get("user_id")
+        author = users.get(author_id)
+        own = bool(viewer_id and author_id == viewer_id)
+        message["own"] = own
+        if spectator and not own:
+            author = {"display_name": author.get("display_name"), "avatar_url": author.get("avatar_url")} if author else None
+            message["user_id"] = stand_in_id(f"match:{match.get('id') or match_id}", author_id) if author_id else None
+        message["author"] = author
     return messages
 
 
@@ -1517,6 +1534,7 @@ async def post_match_chat(match_id: str, body: MatchChatCreate, request: Request
         "display_name": me.get("display_name"),
         "avatar_url": me.get("avatar_url"),
     }
+    doc["own"] = True
     return doc
 
 
