@@ -258,8 +258,8 @@ export default function MemberAreaPage() {
                         <div key={doc.id} className="flex items-center gap-3 p-3 border border-white/10 rounded-sm hover:border-white/25 transition">
                           <FileText className="w-4 h-4 text-white/55 shrink-0" aria-hidden="true" />
                           <div className="flex-1 min-w-0">
-                            <div className="font-bold tls-type-small text-white truncate">{doc.title}</div>
-                            <div className="tls-type-small text-white/45 truncate">
+                            <div className="font-bold tls-type-small text-white tls-wrap tls-wrap--title">{doc.title}</div>
+                            <div className="tls-type-small text-white/45 tls-wrap">
                               {isRecent(doc.created_at) ? <span className="mr-2 font-bold text-[#29B6E8]">neu</span> : null}
                               {doc.original_filename}
                             </div>

@@ -147,12 +147,9 @@
   animation: tls-season-draw var(--tls-motion-slow) var(--tls-ease) both;
   animation-delay: calc(var(--tls-motion-mid) + var(--tls-i, 0) * 90ms * var(--tls-motion-on));
 }
+/* Der Modus je Map steht ganz da (#1314), auch über zwei Zeilen hinaus. */
 .tls-season-order__label {
-  display: -webkit-box;
   min-width: 0;
-  overflow: hidden;
-  -webkit-box-orient: vertical;
-  -webkit-line-clamp: 2;
   line-height: 1.2;
   font-weight: 600;
   overflow-wrap: anywhere;
@@ -367,7 +364,9 @@
 }
 .tls-league-strip__week:active { transform: scale(0.97); }
 .tls-league-strip__week:focus-visible { outline: 2px solid rgb(var(--season-accent)); outline-offset: 2px; }
-.tls-league-strip__label { max-width: 11rem; overflow: hidden; text-overflow: ellipsis; font-size: 0.75rem; font-weight: 800; letter-spacing: 0.08em; text-transform: uppercase; color: #fff; white-space: nowrap; }
+/* Ein langer Pausen-Name („Winterpause mit Weihnachtsturnier“) bricht in der Leiste um statt mit „…“ zu enden (#1314);
+   alle Wochen der Leiste bleiben gleich hoch (flex). */
+.tls-league-strip__label { min-width: 0; max-width: 11rem; overflow-wrap: anywhere; line-height: 1.25; font-size: 0.75rem; font-weight: 800; letter-spacing: 0.08em; text-transform: uppercase; color: #fff; }
 .tls-league-strip__days { font-size: var(--tls-type-label-size); color: rgb(255 255 255 / 0.5); font-variant-numeric: tabular-nums; white-space: nowrap; }
 .tls-league-strip__top { display: flex; max-width: 100%; min-width: 0; align-items: center; gap: 0.5rem; }
 .tls-league-strip__dot { width: 6px; height: 6px; flex-shrink: 0; border-radius: 999px; background: rgb(255 255 255 / 0.2); }

@@ -3,6 +3,7 @@ import { toast } from "sonner";
 import { useOptionalAuth } from "@/context/AuthContext";
 import { CALENDAR_HINT_CLOSED_EVENT, CALENDAR_HINT_EVENT } from "@/lib/calendarHint";
 import { WEB_PUSH_EVENT, askState, enableWebPush, markVisit, offerWebPush, rememberAsk, syncWebPush } from "@/lib/webPush";
+import { PUSH_OVERLAY, claimOverlay, releaseOverlay, useTourOpen } from "@/lib/overlayGate";
 
 // Die Frage nach Browser-Benachrichtigungen (#1163, #1208): ein ruhiger Kasten unten wie der Abo-Hinweis (am Handy über der
 // Leiste), erst nach einer Turnier- oder Event-Anmeldung und nie beim ersten Besuch (lib/webPush). Zuerst die eigene
@@ -60,8 +61,16 @@ export function WebPushHost() {
     if (askState() === "pending" && !firstVisit.current) void offerWebPush(window, { firstVisit: false });
   }, [userId]);
 
-  const open = Boolean(request && user && !calendarOpen);
+  // Läuft der Rundgang (#2690), wartet die Frage wie beim Abo-Hinweis; steht sie da, wartet der Rundgang.
+  const tourOpen = useTourOpen();
+  const open = Boolean(request && user && !calendarOpen && !tourOpen);
   const mode = request?.mode;
+  const visible = open && Boolean(Hint);
+  useEffect(() => {
+    if (!visible) return undefined;
+    claimOverlay(PUSH_OVERLAY);
+    return () => releaseOverlay(PUSH_OVERLAY);
+  }, [visible]);
 
   // Die Frage kommt: den Kasten holen. Lädt er nicht (Netz weg, veraltet nach einem Deploy), bleibt es still - die Frage
   // steht beim nächsten Anlass wieder an.

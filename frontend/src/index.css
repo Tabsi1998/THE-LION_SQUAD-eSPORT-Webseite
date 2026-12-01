@@ -151,6 +151,17 @@ body:has([aria-modal="true"]) .tls-scroll-top { display: none; }
    „Crosspla / y Cup“ neben dem Teilen-Knopf. `pretty` statt `balance`: keine einsame letzte Zeile, aber auch kein
    Trennen am eigenen Bindestrich nur für gleich lange Zeilen („Herbst- / LAN 2026“). */
 .tls-wrap--title { -webkit-hyphens: manual; hyphens: manual; text-wrap: pretty; }
+/* Gesichter der Teamseite (#1314, Review Stufe 2): am Handy dreieinhalb Spalten in der Leiste - das nächste Gesicht
+   ist deutlich angeschnitten (Wisch-Hinweis), jede Spalte 68 bis 104 px. Die Rolle steht in einer Zeile, nie getrennt;
+   ist die Spalte zu schmal für „Teamleitung“, steht „Leitung“ (ganz im title und im aria-label des Gesichts). */
+.tls-face { width: clamp(68px, calc((100vw - 40px) / 3.5 - 12px), 6.5rem); container-type: inline-size; }
+@media (min-width: 640px) { .tls-face { width: 6.5rem; } }
+.tls-face__role { white-space: nowrap; letter-spacing: 0.02em; }
+.tls-face__role-short { display: none; }
+@container (max-width: 89px) {
+  .tls-face__role-long { display: none; }
+  .tls-face__role-short { display: inline; }
+}
 
 /* Selection */
 ::selection { background: var(--tls-cyan); color: #000; }
@@ -410,10 +421,9 @@ button.tls-bracket-row:active, .tls-bracket-head:active { transform: scale(calc(
    lange Wörter ab zehn Buchstaben trennt der Browser mit Bindestrich (lang="de"). Mitten im Wort ohne Zeichen bricht
    nur ein Wort, das allein breiter ist als die Spalte - `anywhere` statt `break-word`, damit so ein Wort die Tabelle
    nicht breiter macht als den Bildschirm und die Punkte hinausschiebt. */
-.tls-standing-name { overflow-wrap: anywhere; -webkit-hyphens: auto; hyphens: auto; hyphenate-limit-chars: 10 4 4; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; line-height: 1.3; }
-/* In der Rangliste steht der Name ganz da, statt nach zwei Zeilen abgeschnitten zu werden; Platz hat er, weil am Handy
-   S/U/N, Maps und Form wegfallen (lib/standingsTable `wide`). Verwaltung und öffentliche Seiten gleich. */
-.tls-standings .tls-standing-name { display: block; -webkit-line-clamp: none; overflow: visible; }
+/* Der Name steht ganz da, statt nach zwei Zeilen abgeschnitten zu werden (#1314) - in der Rangliste, in Serien und in
+   der Team-Liga; Platz hat er, weil am Handy S/U/N, Maps und Form wegfallen (lib/standingsTable `wide`). */
+.tls-standing-name { display: block; min-width: 0; overflow-wrap: anywhere; -webkit-hyphens: auto; hyphens: auto; hyphenate-limit-chars: 10 4 4; line-height: 1.3; }
 /* Staffel-Seite der Verwaltung (#2262): # und Name bleiben beim seitlichen Wischen stehen (große Schrift). */
 @media (max-width: 639px) {
   .staffel-standings tr > :nth-child(-n+2) { position: sticky; left: 0; z-index: 1; background: var(--tls-surface-1); }
@@ -472,7 +482,9 @@ button.tls-bracket-row:active, .tls-bracket-head:active { transform: scale(calc(
   .tls-sched-card:hover { border-color: rgb(var(--tls-brand-rgb) / 0.45); }
 }
 .tls-sched-card:focus-visible, .tls-sched-line:focus-visible { outline: 2px solid var(--tls-brand); outline-offset: 2px; }
-.tls-sched-name { overflow-wrap: anywhere; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; line-height: 1.3; }
+/* Namen im Spielplan stehen ganz da (#1314) - Umbruch an Leerzeichen und Bindestrich, mitten im Wort nur ein Wort, das
+   allein breiter ist als seine Zeile (wie .tls-wrap--name); die Karten einer Reihe bleiben gleich hoch (Raster). */
+.tls-sched-name { min-width: 0; overflow-wrap: anywhere; line-height: 1.3; }
 .tls-sched-status {
   display: inline-flex; align-items: center; gap: 6px; font-size: var(--tls-type-label-size); font-weight: 700; letter-spacing: 0.1em;
   text-transform: uppercase; white-space: nowrap; color: var(--tls-text-muted);
@@ -522,13 +534,12 @@ button.tls-bracket-row:active, .tls-bracket-head:active { transform: scale(calc(
   font-family: 'Rajdhani', 'Bahnschrift Condensed', sans-serif; font-size: 16px; font-weight: 700; color: var(--tls-text-muted);
 }
 .tls-podium__col[data-place="1"] .tls-podium__avatar { width: 56px; height: 56px; }
+/* Der Name steht ganz da (#1314): Umbruch an Leerzeichen und Bindestrich, ein Wort ab zehn Buchstaben mit Trennstrich
+   („KartKö-“ / „nigin“) - nie „KartK|önigin“ und nie „…“. Die Stufe wächst dann um eine Zeile. */
 .tls-podium__name {
-  max-width: 100%; overflow-wrap: normal; word-break: normal; hyphens: manual;
-  display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden;
+  max-width: 100%; overflow-wrap: anywhere; -webkit-hyphens: auto; hyphens: auto; hyphenate-limit-chars: 10 4 4;
   font-size: var(--tls-type-small-size); font-weight: 600; line-height: 1.25; color: #fff;
 }
-/* Ein einzelnes Wort („KartKönigin“) bleibt ganz oder endet mit „…“ - nie „KartK|önigin“. */
-.tls-podium__name--word { display: block; white-space: nowrap; text-overflow: ellipsis; }
 .tls-podium__entry[data-mine="true"] .tls-podium__name { color: var(--tls-brand); }
 .tls-podium__value { font-family: 'Rajdhani', 'Bahnschrift Condensed', sans-serif; font-size: var(--tls-type-small-size); font-weight: 700; font-variant-numeric: tabular-nums; color: var(--tls-text-muted); }
 /* Im Baum (#2336): der Weg zum Platz darf zwei Zeilen nehmen (nie abgeschnitten), die gewonnenen Spiele stehen klein
@@ -3127,15 +3138,18 @@ html[data-season-still-cards] .tls-card[data-season-perch="card"]:focus-visible 
 .tls-steps__item[data-state="current"] .tls-steps__bar {
   box-shadow: 0 0 10px color-mix(in srgb, var(--tls-steps-accent) 60%, transparent);
 }
+/* Einzeilig ohne „…“ (#1314): passt ein Name nicht, schaltet StepBar auf „kompakt“ (gemessen) - dann steht nur der
+   aktuelle Schritt über die ganze Breite. */
 .tls-steps__label {
-  overflow: hidden;
-  text-overflow: ellipsis;
   white-space: nowrap;
 }
 .tls-steps__count { display: none; }
 /* Zu schmal für alle Namen (#1081, StepBar misst): nur der aktuelle Schritt mit Zähler, über die ganze Breite. Die
    anderen Namen bleiben unsichtbar stehen und halten die Zeilenhöhe. */
 .tls-steps[data-compact] .tls-steps__label { visibility: hidden; }
+/* Unsichtbar heißt nicht breit (Review #1314): ein verborgener Name ragt nicht aus seiner Spalte - sonst läuft die
+   Leiste bei 320 px über. Nur die Höhe zählt; abgeschnitten wird dabei nichts Sichtbares. */
+.tls-steps[data-compact] .tls-steps__item:not([data-state="current"]) .tls-steps__label { overflow: hidden; }
 .tls-steps[data-compact] .tls-steps__item[data-state="current"] .tls-steps__label {
   visibility: visible;
   position: absolute;
@@ -3749,8 +3763,9 @@ html[data-season-still-cards] .tls-card[data-season-perch="card"]:focus-visible 
 .tls-veto-step[data-state="current"]::before { opacity: 1; }
 .tls-veto-step__head { display: flex; align-items: baseline; gap: 0.375rem; font-weight: 800; text-transform: uppercase; letter-spacing: 0.06em; font-size: var(--tls-type-label-size); }
 .tls-veto-step__num { font-variant-numeric: tabular-nums; color: rgb(var(--tls-veto-rgb)); }
-.tls-veto-step__who { font-weight: 700; color: rgb(255 255 255 / 0.85); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.tls-veto-step__mode { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+/* Wer, Modus und Map stehen ganz da (#1314): sie brechen in der Spalte um (tls-wrap im Code), alle Schritte einer
+   Leiste bleiben gleich hoch (Raster). */
+.tls-veto-step__who { font-weight: 700; color: rgb(255 255 255 / 0.85); }
 .tls-veto-step__map { display: flex; align-items: center; gap: 0.375rem; min-width: 0; margin-top: 0.125rem; font-weight: 700; color: #fff; }
 .tls-veto-step[data-kind="ban"] .tls-veto-step__map { color: rgb(255 255 255 / 0.6); text-decoration: line-through; text-decoration-color: rgb(255 255 255 / 0.35); }
 .tls-veto-step__thumb { width: 1.75rem; height: 1rem; flex-shrink: 0; border-radius: 1px; object-fit: cover; }
@@ -3787,7 +3802,7 @@ html[data-season-still-cards] .tls-card[data-season-perch="card"]:focus-visible 
 }
 .tls-veto-card--live .tls-veto-card__media { display: block; }
 .tls-veto-card--live .tls-veto-card__img { transition: opacity var(--tls-motion-mid) var(--tls-ease); }
-.tls-veto-card--live .tls-veto-card__state { display: block; font-size: var(--tls-type-small-size); color: rgb(255 255 255 / 0.6); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.tls-veto-card--live .tls-veto-card__state { display: block; font-size: var(--tls-type-small-size); color: rgb(255 255 255 / 0.6); overflow-wrap: anywhere; }
 .tls-veto-card--live .tls-veto-card__label { display: inline-flex; align-items: center; gap: 0.25rem; }
 /* Gesperrt (oder in einem anderen Modus gespielt): gedimmt und leicht abgesenkt. */
 .tls-veto-card--live[data-status="banned"], .tls-veto-card--live[data-status="elsewhere"] {

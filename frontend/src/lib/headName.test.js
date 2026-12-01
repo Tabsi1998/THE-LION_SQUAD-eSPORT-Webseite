@@ -1,6 +1,6 @@
 import { readFileSync } from "node:fs";
 import path from "node:path";
-import { LONG_HEAD_NAME, headNameClass, isLongHeadName } from "@/lib/headName";
+import { LONG_HEAD_NAME, LONG_NAME_WORD, headNameClass, isLongHeadName, nameWrapClass } from "@/lib/headName";
 
 // Lange Überschriften und Namen am Handy (#1218): lange Namen im Profilkopf eine Stufe kleiner und ganz (#1314); feste
 // lange Wörter in Überschriften tragen eine weiche Trennstelle, große Überschriften trennen am Handy.
@@ -18,6 +18,18 @@ test("ab 16 Zeichen gilt ein Name als lang - Leerzeichen am Rand zählen nicht",
   expect(isLongHeadName(null)).toBe(false);
   expect(headNameClass("PixelPanther")).toBe("tls-head-name");
   expect(headNameClass("NachtfalkeDerSuperliga24")).toBe("tls-head-name tls-head-name--long");
+});
+
+test("Namen in Karten: ohne Silbentrennung, ein Wort ab 13 Zeichen mit Trennstrich statt zerrissen (#1314)", () => {
+  expect(LONG_NAME_WORD).toBe(13);
+  expect(nameWrapClass("Bartholomäus Fitzgerald-Hinterberger")).toBe("tls-wrap tls-wrap--name");
+  expect(nameWrapClass("Aleksandra Wiśniewska-Kowalczyk")).toBe("tls-wrap tls-wrap--name");
+  expect(nameWrapClass("Weltmeisterschaftsqualifikant")).toBe("tls-wrap");
+  expect(nameWrapClass("3:1 gegen Weltmeisterschaftsqualifikant")).toBe("tls-wrap");
+  // Nach _ . @ bricht <BreakableName> ohnehin um - die Teile sind kurz, also keine Silbentrennung.
+  expect(nameWrapClass("xX_Nebelwolf_Xx.Rudel")).toBe("tls-wrap tls-wrap--name");
+  expect(nameWrapClass("")).toBe("tls-wrap tls-wrap--name");
+  expect(nameWrapClass(null)).toBe("tls-wrap tls-wrap--name");
 });
 
 test("feste lange Wörter in den Überschriften tragen eine weiche Trennstelle", () => {

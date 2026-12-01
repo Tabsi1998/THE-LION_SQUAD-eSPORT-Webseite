@@ -34,6 +34,8 @@ import { useLapBoardMotion } from "@/hooks/useLapBoardMotion";
 import { PlatformSummary } from "@/components/tls/Crossplay";
 import { platformLine, platformsOf } from "@/lib/platforms";
 import { pageTitleClass } from "@/lib/longTitle";
+import { nameWrapClass } from "@/lib/headName";
+import { BreakableName } from "@/components/tls/BreakableName";
 
 const PUBLIC_RESULT_STATUSES = new Set(["completed", "results_published", "archived"]);
 // Nach „Ergebnisse veröffentlicht“ (#1584) ändert nur die Turnierleitung Zeiten - mit Begründung.
@@ -304,7 +306,7 @@ export default function F1DetailPage() {
                           {/* Lange Namen (break-ui, #1314): der Name nimmt die ganze Spalte und bricht an Wortgrenzen um;
                               „Du“ und „Gast“ rutschen bei wenig Platz unter den Namen - nie mitten im Wort, nie „…“. */}
                           <span className="flex flex-wrap items-center gap-x-2 gap-y-1 min-w-0">
-                            <span className="tls-wrap tls-wrap--name">{e.display_name}</span>
+                            <span className={nameWrapClass(e.display_name)}><BreakableName>{e.display_name}</BreakableName></span>
                             {own && <span className="tls-you-tag" data-testid={`f1-you-${e.rank}`}>Du</span>}
                             {e.is_guest && <span className="shrink-0 tls-type-label text-quiet border border-white/20 rounded-sm px-1" title="Gast ohne Konto - nicht in Jahreswertung, Erfolgen und Gewinnen">Gast</span>}
                           </span>
@@ -734,7 +736,7 @@ function ClubReferenceTimes({ entries }) {
               <span className="tls-type-small tls-type-num text-honor">#{entry.rank}</span>
               <span className="tls-type-num text-white">{showLapTime(entry.time_str)}</span>
             </div>
-            <div className="mt-1 tls-type-small font-bold tls-wrap tls-wrap--name">{entry.display_name}</div>
+            <div className={`mt-1 tls-type-small font-bold ${nameWrapClass(entry.display_name)}`}><BreakableName>{entry.display_name}</BreakableName></div>
             <div className="tls-type-label text-quiet">{entry.attempts} Versuche</div>
           </div>
         ))}

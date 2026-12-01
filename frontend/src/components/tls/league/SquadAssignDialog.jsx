@@ -5,6 +5,8 @@ import { api, formatRequestError } from "@/lib/api";
 import { missingIdsLine } from "@/lib/leagueIds";
 import { personName } from "./squadRoles";
 import { useModalBehavior } from "@/hooks/useModalBehavior";
+import { nameWrapClass } from "@/lib/headName";
+import { BreakableName } from "@/components/tls/BreakableName";
 
 // „Co-Team zuteilen“ (docs/LIGA.md, #1649, Teil von #1623): die Turnierleitung wählt erst das Hauptteam, dann eines
 // seiner Co-Teams. Der Server prüft alles (gehört zum Team, aktiv, Spiel, Kader, Staffel voll, zwei Co-Teams desselben
@@ -43,8 +45,8 @@ function SquadIds({ players = [], label, squadId }) {
           <span key={player.id} className={`inline-flex max-w-full items-center gap-1 rounded-sm border px-1.5 py-0.5 tls-type-small ${player.ok ? "border-white/10 text-white/70" : "border-warn/40 text-warn"}`}
             data-state={player.state}>
             {player.ok ? <Check className="h-3 w-3 shrink-0 text-ok" aria-hidden="true" /> : <AlertTriangle className="h-3 w-3 shrink-0" aria-hidden="true" />}
-            <span className="truncate">{player.name}</span>
-            <span className="truncate font-mono text-white/45">{player.ok ? player.text : "keine ID"}</span>
+            <span className={nameWrapClass(player.name)}><BreakableName>{player.name}</BreakableName></span>
+            <span className="min-w-0 font-mono text-white/45 [overflow-wrap:anywhere]">{player.ok ? player.text : "keine ID"}</span>
           </span>
         ))}
       </span>
@@ -189,7 +191,7 @@ export function SquadAssignDialog({ tournament, onAssigned, triggerClassName = "
                       <label key={row.id} aria-label={row.name} className="flex min-w-0 cursor-pointer items-center gap-3 rounded-sm border border-white/10 bg-[#0A0A0A] p-3 hover:border-white/25">
                         <input type="radio" name="squad-assign-team" value={row.id} checked={teamId === row.id} onChange={() => pickTeam(row.id)} className="accent-[#29B6E8]" data-testid={`squad-assign-team-${row.id}`} />
                         <span className="min-w-0 flex-1">
-                          <span className="block truncate font-bold text-white">{row.name}{row.tag ? <span className="ml-2 tls-type-small text-[#29B6E8]">[{row.tag}]</span> : null}</span>
+                          <span className={`block ${nameWrapClass(row.name)} font-bold text-white`}><BreakableName>{row.name}</BreakableName>{row.tag ? <span className="ml-2 tls-type-small text-[#29B6E8]">[{row.tag}]</span> : null}</span>
                           <span className="block tls-type-small text-white/50">
                             {row.in_staffel ? "hat schon ein Co-Team in dieser Staffel" : `${row.squads.length} ${row.squads.length === 1 ? "Co-Team" : "Co-Teams"}, ${free} zuteilbar`}
                           </span>

@@ -31,6 +31,8 @@ import {
   withScores,
 } from "./leagueGames";
 import { ruleFor, ruleHint } from "./leagueResultRules";
+import { nameWrapClass } from "@/lib/headName";
+import { BreakableName } from "@/components/tls/BreakableName";
 
 // Liga-Ergebnis melden (docs/LIGA.md, #1650): je Map Modus, Map aus dem Pool, Sieger, auf Wunsch die Punkte und die
 // eigene Aufstellung. Die nächste Map erscheint, sobald die letzte einen Sieger hat - bis die Serie entschieden ist.
@@ -98,7 +100,7 @@ export function LineupPicker({ roster = [], value = [], size = 1, minimum = null
                 {active && <Check className="h-3.5 w-3.5" />}
                 {locked && <IdCard className="h-3.5 w-3.5" />}
               </span>
-              <span className="truncate">{person.name}</span>
+              <span className={nameWrapClass(person.name)}><BreakableName>{person.name}</BreakableName></span>
             </button>
           );
         })}
@@ -170,7 +172,7 @@ function MapWinner({ game, league, onPick, staff = false }) {
             onClick={() => onPick(side.registration_id)}
             className={`min-h-[44px] min-w-0 rounded-sm border px-3 py-2 tls-type-small font-bold ${game.winner === side.registration_id ? "border-honor bg-honor/15 text-honor" : "border-white/15 text-white/70 hover:border-white/35"}`}
             data-testid={`${testId}-${side.registration_id}`}>
-            <span className="block truncate">{game.winner === side.registration_id ? "Sieger: " : ""}{side.name}</span>
+            <span className={`block ${nameWrapClass(side.name)}`}>{game.winner === side.registration_id ? "Sieger: " : ""}<BreakableName>{side.name}</BreakableName></span>
           </button>
         ))}
       </div>
@@ -201,7 +203,7 @@ export function GameEditor({ game, league, onChange, index, staff = false, games
         <div className="flex items-center gap-3 rounded-sm border border-ok/40 bg-ok/5 p-2" data-testid={`league-game-${game.position}-planned`}>
           {plan.map_image_url ? <LazyImg src={plan.map_image_url} alt="" sizes="64px" className="h-12 w-16 shrink-0 rounded-sm object-cover" /> : <span className="h-12 w-16 shrink-0 rounded-sm bg-white/5" />}
           <span className="min-w-0">
-            <span className="block truncate font-bold text-white">{plan.map_name}</span>
+            <span className="block tls-wrap tls-wrap--title font-bold text-white">{plan.map_name}</span>
             <span className="block tls-type-small text-white/60">laut Veto{plannedRoleLabel(plan.role) ? ` (${plannedRoleLabel(plan.role)})` : ""} · {plan.mode_label || modeLabel(league.pool, game.mode)}</span>
           </span>
         </div>
@@ -231,7 +233,7 @@ export function GameEditor({ game, league, onChange, index, staff = false, games
                 {item.image_url ? (
                   <LazyImg src={item.image_url} alt="" sizes="(min-width: 640px) 180px, 45vw" className={`h-16 w-full object-cover ${active ? "" : "opacity-70"}`} />
                 ) : <span className="block h-16 bg-white/5" />}
-                <span className="block truncate px-2 py-1.5 tls-type-small font-bold text-white">{item.name}</span>
+                <span className="block tls-wrap tls-wrap--title px-2 py-1.5 tls-type-small font-bold text-white">{item.name}</span>
                 {active && <Check className="absolute right-1.5 top-1.5 h-4 w-4 rounded-full bg-[#29B6E8] p-0.5 text-black" aria-hidden="true" />}
               </button>
             );
@@ -241,10 +243,10 @@ export function GameEditor({ game, league, onChange, index, staff = false, games
       {showScores ? (
         <div className="grid grid-cols-2 gap-2">
           {league.sides.map((side) => (
-            <label key={side.registration_id} className="block min-w-0 tls-type-small text-white/55">
-              <span className="block truncate">{league.scores_required ? "Punkte (Pflicht)" : "Punkte"} {side.name}</span>
+            <label key={side.registration_id} className="flex min-w-0 flex-col gap-1 tls-type-small text-white/55">
+              <span className={nameWrapClass(side.name)}>{league.scores_required ? "Punkte (Pflicht)" : "Punkte"} <BreakableName>{side.name}</BreakableName></span>
               <input inputMode="numeric" value={game.scores?.[side.registration_id] ?? ""} onChange={(event) => onChange(withScores(game, { ...game.scores, [side.registration_id]: event.target.value }, league))}
-                className="input mt-1 w-full" data-testid={`league-game-${game.position}-score-${side.registration_id}`} />
+                className="input mt-auto w-full" data-testid={`league-game-${game.position}-score-${side.registration_id}`} />
             </label>
           ))}
         </div>

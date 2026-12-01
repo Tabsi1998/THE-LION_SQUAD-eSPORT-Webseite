@@ -147,12 +147,13 @@ export function VetoTimeline({ block, className = "", tv = false }) {
               <span className="tls-veto-step__num">{row.number}</span>
               <span className="tls-veto-step__kind">{row.kindLabel}{row.target ? ` · ${row.target}` : ""}</span>
             </span>
-            <span className="tls-veto-step__who" aria-hidden="true">{row.who}</span>
-            <span className="tls-veto-step__mode" aria-hidden="true">{row.mode_label || row.mode}</span>
+            {/* Ganz statt „…“ (#1314); am TV ein langer Name eine Stufe kleiner (tv.css). */}
+            <span className="tls-veto-step__who tls-wrap" data-long={String(row.who || "").length > 14 ? "true" : undefined} aria-hidden="true">{row.who}</span>
+            <span className="tls-veto-step__mode tls-wrap" aria-hidden="true">{row.mode_label || row.mode}</span>
             {row.state === "done" ? (
               <span className="tls-veto-step__map" aria-hidden="true">
                 {row.map_image_url ? <LazyImg src={row.map_image_url} alt="" sizes="48px" widths={[160]} className="tls-veto-step__thumb" /> : null}
-                <span className="min-w-0 truncate">{row.map_name}</span>
+                <span className="tls-wrap">{row.map_name}</span>
                 {row.auto ? <Shuffle className="h-3 w-3 shrink-0" aria-hidden="true" /> : null}
               </span>
             ) : row.state === "current" ? <span className="tls-veto-step__now" aria-hidden="true">läuft</span> : null}
@@ -174,7 +175,7 @@ function CardLabel({ card }) {
   const text = card.status === "picked" ? `Map ${card.position}` : card.position && card.status !== "elsewhere" ? `${word} · Map ${card.position}` : word;
   return (
     <span className="tls-veto-card__label" aria-hidden="true">
-      <Icon className="h-3 w-3 shrink-0" aria-hidden="true" /> {text}
+      <Icon className="h-3 w-3 shrink-0" aria-hidden="true" /> <span className="min-w-0">{text}</span>
     </span>
   );
 }

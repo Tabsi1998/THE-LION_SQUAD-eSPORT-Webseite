@@ -141,7 +141,7 @@ export function TournamentStaffPanel({ tournamentId, staff, staffError = "", onC
               <div className="flex items-start justify-between gap-3 min-w-0">
                 <div className="min-w-0">
                   <div className="font-semibold [overflow-wrap:anywhere]">{a.user?.display_name || a.user?.username || "—"}</div>
-                  {a.user?.username && <div className="tls-type-small text-quiet truncate">@{a.user.username}</div>}
+                  {a.user?.username && <div className="tls-type-small text-quiet tls-wrap tls-wrap--name">@{a.user.username}</div>}
                 </div>
                 <StatusBadge status={a.is_active === false ? "paused" : "approved"} />
               </div>

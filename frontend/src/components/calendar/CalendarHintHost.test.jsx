@@ -47,6 +47,21 @@ test("nicht fällig (Abo aktiv oder schon gesehen) oder Fehler: nichts", async (
   expect(apiMock.post).not.toHaveBeenCalled();
 });
 
+test("nie zugleich mit dem Rundgang (#2690): wartet, bis er zu ist, und hält den Rundgang auf, solange er steht", async () => {
+  const { CALENDAR_OVERLAY, TOUR_OVERLAY, claimOverlay, overlayHeld, releaseOverlay } = await import("@/lib/overlayGate");
+  apiMock.get.mockResolvedValue({ data: { due: true } });
+  claimOverlay(TOUR_OVERLAY);
+  renderHost();
+  await act(async () => { await offerCalendarHint(); });
+  await act(async () => { await new Promise((resolve) => setTimeout(resolve, 50)); });
+  expect(screen.queryByTestId("calendar-hint")).toBeNull();
+  act(() => releaseOverlay(TOUR_OVERLAY));
+  expect(await screen.findByTestId("calendar-hint")).toBeInTheDocument();
+  expect(overlayHeld(CALENDAR_OVERLAY)).toBe(true);
+  await userEvent.click(screen.getByTestId("calendar-hint-close"));
+  expect(overlayHeld(CALENDAR_OVERLAY)).toBe(false);
+});
+
 test("wegklicken: Schließen, Nicht jetzt und Escape", async () => {
   apiMock.get.mockResolvedValue({ data: { due: true } });
   renderHost();

@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { Link } from "react-router-dom";
 import { api, resolveMediaUrl } from "@/lib/api";
+import { nameWrapClass } from "@/lib/headName";
 import { PublicLayout } from "@/components/tls/PublicLayout";
 import { Reveal } from "@/components/tls/Reveal";
 import { useApiInvalidation } from "@/hooks/useApiInvalidation";
@@ -14,6 +15,7 @@ import { useAuth } from "@/context/AuthContext";
 import { useLoad } from "@/hooks/useLoad";
 import { LoadState } from "@/components/tls/LoadState";
 import { ShortCaps } from "@/components/tls/ShortCaps";
+import { BreakableName } from "@/components/tls/BreakableName";
 
 const PAGE_SIZE = 48;
 
@@ -132,8 +134,10 @@ function PlayerGrid({ players, memberUsernames, crowns }) {
             data-testid={`player-card-${p.username}`}
             className={`tls-card tls-reveal-item border ${accountLevelFrameClass(accountLevel)} rounded-sm bg-[#121212] p-4 group`}
           >
-            <div className="flex items-center gap-3">
-              <div className="relative">
+            {/* Bei md bis xl (768-1279 px, drei bzw. vier schmale Spalten) steht der Name unter dem Rahmen über die ganze
+                Kartenbreite - daneben blieben gut 90 px, Namen zerrissen mitten im Wort (#1314). */}
+            <div className="flex items-center gap-3 md:flex-col md:items-start xl:flex-row xl:items-center">
+              <div className="relative shrink-0">
                 <LevelAvatarFrame level={accountLevel} crown={crowns?.[p.id] || null} compact>
                   {p.avatar_url ? (
                     <img src={resolveMediaUrl(p.avatar_url)} alt={p.display_name} className="w-full h-full object-cover" />
@@ -149,12 +153,12 @@ function PlayerGrid({ players, memberUsernames, crowns }) {
                   </div>
                 )}
               </div>
-              <div className="flex-1 min-w-0">
-                <div className="tls-card__title tls-type-card text-white truncate flex items-center gap-1.5">
-                  {p.display_name || p.username}
+              <div className="flex-1 min-w-0 md:w-full xl:w-auto">
+                <div className="tls-card__title tls-type-card text-white flex items-baseline gap-1.5">
+                  <span className={nameWrapClass(p.display_name || p.username)}><BreakableName>{p.display_name || p.username}</BreakableName></span>
                   {isMember && <Crown className="w-3 h-3 text-honor shrink-0" />}
                 </div>
-                <div className="tls-type-small text-white/45 truncate">@{p.username}</div>
+                <div className={`tls-type-small text-white/45 ${nameWrapClass(p.username)}`}><BreakableName>{`@${p.username}`}</BreakableName></div>
               </div>
             </div>
             {/* Phase C: Top Achievement chip + count */}

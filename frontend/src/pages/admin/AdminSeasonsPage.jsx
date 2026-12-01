@@ -266,7 +266,7 @@ function CompleteSheet({ season, onClose, onDone }) {
             {rows.slice(0, 10).map((row) => (
               <li key={row.user_id || row.rank} className="flex flex-wrap items-center gap-x-3 gap-y-1 px-3 py-2 tls-type-small">
                 <span className="tls-type-num w-6">{row.rank}</span>
-                <span className="min-w-0 flex-1 truncate">{row.display_name || row.username || "—"}</span>
+                <span className="flex-1 tls-wrap tls-wrap--name">{row.display_name || row.username || "—"}</span>
                 <span className="tabular-nums text-[#29B6E8]">{Number(row.points || 0).toLocaleString("de-DE")} P</span>
                 {row.awards?.length > 0 && <span className="w-full pl-9 tls-type-small text-white/45">{row.awards.map((a) => a.name).join(", ")}</span>}
               </li>
@@ -499,7 +499,7 @@ function AdjustmentsSection({ season }) {
             {rows.map((row) => (
               <li key={row.id} className="flex flex-wrap items-center gap-x-3 gap-y-1 px-3 py-2 tls-type-small">
                 <span className={`tabular-nums font-bold ${row.total_points < 0 ? "text-warn" : "text-ok"}`}>{row.total_points > 0 ? "+" : ""}{formatPoints(row.total_points)}</span>
-                <span className="min-w-0 flex-1 truncate">{row.recipient_label}</span>
+                <span className="flex-1 tls-wrap tls-wrap--name">{row.recipient_label}</span>
                 <span className="w-full sm:w-auto tls-type-small text-white/50 break-words">{row.bonus_reason}</span>
                 <button type="button" onClick={() => remove(row)} aria-label={`Korrektur für ${row.recipient_label} entfernen`} className="p-1 text-live/80 hover:text-live">
                   <Trash2 className="w-3.5 h-3.5" />
@@ -620,7 +620,7 @@ function SourcePicker({ label, helper, items, selected, onToggle, onSetSelected,
           <label key={item.id} className="flex items-start gap-2 tls-type-small hover:bg-white/5 px-2 py-2 rounded-sm">
             <input type="checkbox" checked={selectedSet.has(item.id)} onChange={() => onToggle(item.id)} className="accent-[#29B6E8] mt-1" />
             <span className="min-w-0">
-              <span className="block truncate text-white/85">{getLabel(item)}</span>
+              <span className="block tls-wrap text-white/85">{getLabel(item)}</span>
               <span className="block tls-type-small text-quiet mt-0.5">{getMeta(item)}</span>
             </span>
           </label>
@@ -631,11 +631,11 @@ function SourcePicker({ label, helper, items, selected, onToggle, onSetSelected,
   );
 }
 
-function InfoPill({ label, value, compact = false }) {
+function InfoPill({ label, value }) {
   return (
     <div className="rounded-sm border border-white/10 bg-black/20 px-3 py-2 min-w-0">
       <div className="tls-type-label text-quiet">{label}</div>
-      <div className={`tls-type-small text-white/75 mt-0.5 ${compact ? "truncate" : ""}`}>{value}</div>
+      <div className="tls-type-small text-white/75 mt-0.5 tls-wrap">{value}</div>
     </div>
   );
 }

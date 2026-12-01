@@ -243,8 +243,8 @@ for (const width of [1440, 375]) {
 }
 
 // Laufendes Spiel mit langem Stationsnamen (break-ui): der Live-Hinweis steht in einer eigenen Zeile unter dem Titel und
-// kürzt mit „…“ - Titel und „4 Spieler · 2 kommen weiter“ brechen nicht Wort für Wort um. Die Station steht im Klartext
-// des Servers (#1941), nie mit dem Gerätekürzel.
+// bricht an Wortgrenzen um, nie mit „…“ (#1314) - Titel und „4 Spieler · 2 kommen weiter“ brechen nicht Wort für Wort
+// um. Die Station steht im Klartext des Servers (#1941), nie mit dem Gerätekürzel.
 for (const width of [1440, 375]) {
   test(`Web ${width}: laufendes Spiel mit langem Stationsnamen - Titel bleibt einzeilig`, async ({ page }) => {
     await page.setViewportSize({ width, height: 900 });
@@ -268,11 +268,13 @@ for (const width of [1440, 375]) {
     const lines = (locator) => locator.evaluate((node) => Math.round(node.getBoundingClientRect().height / parseFloat(getComputedStyle(node).lineHeight)));
     expect(await lines(page.getByTestId(`bracket-heat-title-${id}`).first())).toBe(1);
     expect(await lines(page.getByTestId(`bracket-heat-meta-${id}`).first())).toBe(1);
-    // Die Live-Zeile bleibt in der Karte; der volle Name steht im Titel-Attribut.
+    // Die Live-Zeile bleibt in der Karte und steht ganz da (kein „…“, #1314).
     const box = await card.boundingBox();
     const liveBox = await liveLine.boundingBox();
     expect(liveBox.x + liveBox.width).toBeLessThanOrEqual(box.x + box.width + 1);
     await expect(card.locator(`[title='${station}']`)).toHaveCount(1);
+    await expect(liveLine).toContainText(station);
+    expect(await liveLine.evaluate((node) => [...node.querySelectorAll("*")].some((el) => getComputedStyle(el).textOverflow === "ellipsis"))).toBe(false);
     if (SHOTS) await card.screenshot({ path: `${SHOTS}/web-${width}-live-lange-station.png` });
   });
 }

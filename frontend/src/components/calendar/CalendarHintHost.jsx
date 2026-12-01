@@ -1,6 +1,7 @@
 import { Suspense, useCallback, useEffect, useRef, useState } from "react";
 import { CALENDAR_HINT_CLOSED_EVENT, CALENDAR_HINT_EVENT, markCalendarHintSeen } from "@/lib/calendarHint";
 import { lazyPage } from "@/lib/chunkReload";
+import { CALENDAR_OVERLAY, claimOverlay, releaseOverlay, useTourOpen } from "@/lib/overlayGate";
 
 // Lädt der Kasten nicht (veraltet nach einem Deploy, Netz weg), gilt der Hinweis als geschlossen - sonst wartete die
 // Frage nach Browser-Benachrichtigungen (WebPushHost) auf ein Schließen, das nie kommt.
@@ -51,7 +52,16 @@ export function CalendarHintHost() {
     return () => window.removeEventListener("keydown", onKey);
   }, [open, shown, close]);
 
-  if (!open) return null;
+  // Nie zugleich mit dem Rundgang (#2690): Läuft er, wartet der Hinweis; steht der Hinweis, wartet der Rundgang.
+  const tourOpen = useTourOpen();
+  const visible = open && shown && !tourOpen;
+  useEffect(() => {
+    if (!visible) return undefined;
+    claimOverlay(CALENDAR_OVERLAY);
+    return () => releaseOverlay(CALENDAR_OVERLAY);
+  }, [visible]);
+
+  if (!open || tourOpen) return null;
   return (
     <Suspense fallback={null}>
       <CalendarHintCard onClose={close} onShown={onShown} />

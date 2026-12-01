@@ -72,7 +72,7 @@ function QueueBand({ queue, motionOn }) {
           <div className="tv-kicker tv-t-meta tv-accent">Am Start</div>
           {onTrack.length ? onTrack.map((row) => (
             <motion.div key={row.id} layoutId={`tv-q-${row.id}`} transition={glide} className="tv-queue__row" data-testid="tv-queue-ontrack">
-              <span className="tv-queue__name tv-t-name font-heading" data-tv-name="1">{row.display_name}</span>
+              <span className="tv-queue__name tv-t-name font-heading" data-tv-name="1" data-fit={String(row.display_name || "").length > 18 ? "small" : undefined}>{row.display_name}</span>
               {row.station ? <span className="tv-t-info tv-muted min-w-0 [overflow-wrap:anywhere]">{row.station}</span> : null}
               <AttemptTicker text={attemptLabel(row.attempts_used, queue.max_attempts)} motionOn={motionOn} />
             </motion.div>

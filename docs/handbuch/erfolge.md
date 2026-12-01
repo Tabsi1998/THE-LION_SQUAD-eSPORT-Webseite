@@ -259,9 +259,10 @@ erreichbar**). Er zählt nirgends mehr mit – nicht in „x von y“, Seltenhei
 Hundert Prozent – und wird nicht mehr automatisch vergeben. **Von Hand vergeben geht weiter.** In der Liste steht an der
 Gruppe bzw. Stufe **nicht mehr erreichbar**. Ein Neustart überschreibt eure Einstellung nicht.
 
-Ab Werk nicht mehr erreichbar: **Gründungsmitglied**, **LAN-Gründer**, **Beta-Tester**, **Grand-Prix-Fahrer** (das
-Format gibt es nicht mehr) und **Rundgang** (einen Rundgang gibt es weder auf der Website noch in der App). **Pionier** ist
-erreichbar bis zur Registrierung des hundertsten Kontos.
+Ab Werk nicht mehr erreichbar: **Gründungsmitglied**, **LAN-Gründer**, **Beta-Tester** und **Grand-Prix-Fahrer** (das
+Format gibt es nicht mehr). **Pionier** ist erreichbar bis zur Registrierung des hundertsten Kontos. **Rundgang** ist seit
+#2690 wieder erreichbar: Er zählt, wenn jemand den Rundgang auf der Website bis zum Ende geht (siehe
+[Mein Bereich → Rundgang](mein-bereich.md#rundgang)); Überspringen zählt nicht.
 
 **Katalog prüfen** läuft dieselben Regeln wie der automatische Test und listet **Fehler** und **Hinweise** mit Sprung zur Gruppe.
 Dazu gehört die weibliche Form eines Namens: Sie darf nie gleich dem Namen sein. Hat eine Gruppe eine, aber eine ihrer Stufen
