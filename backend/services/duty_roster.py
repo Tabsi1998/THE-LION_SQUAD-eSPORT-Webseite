@@ -736,6 +736,12 @@ async def publish(db, event: dict, expected, me: dict) -> dict:
     starts: dict[str, str] = {}
     for shift in sorted(current, key=lambda row: row.get("start_at") or ""):
         starts.setdefault(shift["user_id"], shift["start_at"])
+    # „Dein Dienst entfällt“ (Review #2635): wer nichts mehr hat, bekommt den Beginn des entfallenen Dienstes - sonst bliebe die
+    # zeitkritische Nachricht in der Ruhezeit hängen.
+    for shift in sorted(shifts, key=lambda row: (row.get("published") or {}).get("start_at") or ""):
+        before = shift.get("published") or {}
+        if before.get("user_id") and before.get("start_at"):
+            starts.setdefault(before["user_id"], before["start_at"])
     sent = await _notify(db, event, stored, version, messages, starts=starts)
     await _audit(db, "duty.publish", me, event, {"roster_id": stored["id"], "version": version, "first": first,
                                                  "recipients": len(messages), **sent})
@@ -861,7 +867,8 @@ async def my_view(db, event: dict, user: dict | None, now: datetime | None = Non
     if not mine:
         raise DutyError(404, NOT_FOUND)
     areas = {area["id"]: area for area in roster.get("published_areas") or []}
-    my_areas = {row.get("area_id") for row in mine}
+    # Telefon der Ansprechperson (Bauplan): nur, wer im Bereich Dienst hat - eine Pause dort zählt nicht (Review #2635).
+    my_areas = {row.get("area_id") for row in mine if row.get("kind", "duty") == "duty"}
     people = await _people(db, {row.get("user_id") for row in published} | {area.get("contact_user_id") for area in areas.values()})
     names = {uid: person["name"] for uid, person in people.items()}
     days = plan_days(event, roster)

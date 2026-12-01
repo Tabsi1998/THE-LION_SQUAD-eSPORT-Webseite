@@ -545,3 +545,30 @@ async def test_aufbau_tag_einstellen_und_dort_einteilen(flow):
     view = await ok(await flow.post(f"{base(event)}/shifts", json={"version": view["roster"]["version"], "user_id": anna["id"], "area_id": area["id"],
                                                                    "event_day": setup_day, "start": "16:00", "end": "20:00"}))
     assert view["shifts"][0]["event_day"] == setup_day and view["hints"] == []
+
+
+# ---------------------------------------------------------------- Kleinigkeiten aus dem Review (#2635)
+
+@pytest.mark.asyncio
+async def test_telefon_nur_ueber_dienst_nicht_ueber_pause_und_entfaellt_mit_beginn(flow):
+    lead = await person(flow, "Leitung", areas=["tournaments"])
+    anna, ben = await person(flow, "Anna Helferin"), await person(flow, "Ben Helfer")
+    event = await make_event(flow)
+    flow.act_as(lead)
+    view = await add_area(flow, event, 0, "Einlass", contact_user_id=lead["id"], contact_phone="+43 660 1234567")
+    view = await add_area(flow, event, view["roster"]["version"], "Bar")
+    view = await add_shift(flow, event, view, anna, "Bar", "12:00", "16:00")
+    view = await add_shift(flow, event, view, anna, "Einlass", "14:00", "14:30", kind="break")
+    view = await add_shift(flow, event, view, ben, "Bar", "12:00", "16:00")
+    view = await ok(await flow.post(f"{base(event)}/publish", json={"version": view["roster"]["version"]}))
+    flow.act_as(anna)
+    areas = {area["name"]: area for area in (await ok(await flow.get(f"/api/events/{event['slug']}/dienst")))["areas"]}
+    assert areas["Einlass"]["contact_phone"] is None and areas["Einlass"]["mine"] is False, "eine Pause im Bereich reicht nicht"
+    assert areas["Bar"]["mine"] is True
+    # Ben entfällt: die Nachricht trägt den Beginn des entfallenen Dienstes - zeitkritisch, nicht in der Ruhezeit hängen.
+    flow.act_as(lead)
+    ben_shift = next(shift for shift in view["shifts"] if shift["user_id"] == ben["id"])
+    view = await ok(await flow.delete(f"{base(event)}/shifts/{ben_shift['id']}", params={"version": view["roster"]["version"]}))
+    await ok(await flow.post(f"{base(event)}/publish", json={"version": view["roster"]["version"]}))
+    gone = next(row for row in await notes(flow, ben) if row["title"].endswith("Dein Dienst entfällt"))
+    assert gone["meta"]["starts_at"] == ben_shift["start_at"] and gone["meta"]["timely"] is True
