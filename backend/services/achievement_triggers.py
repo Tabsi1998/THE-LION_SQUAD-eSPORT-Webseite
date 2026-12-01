@@ -20,7 +20,7 @@ import logging
 from database import get_db
 from models import now_utc
 from services.achievement_core import SIGNALS, VIENNA
-from services.app_sessions import APP_CLIENT, app_session_days, vienna_day  # noqa: F401 - hier weiter erreichbar
+from services.app_sessions import APP_CLIENT, app_session_days  # noqa: F401 - hier weiter erreichbar
 from services.log_safe import log_safe
 
 logger = logging.getLogger("tls.achievements.triggers")

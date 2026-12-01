@@ -410,8 +410,8 @@ async def list_user_awards(user_id: str, viewer: dict | None) -> list[dict]:
     form = await achievement_names.form_for(db, user_id)
     # Fremde Erfolge: Geheimes nur, wenn die ansehende Person es selbst gefunden hat (die Verwaltung sieht alles).
     from services import achievement_visibility
-    foreign = not (viewer and viewer.get("id") == user_id)
-    known = await achievement_visibility.known_secrets(db, viewer) if foreign else None
+    own_view = bool(viewer) and viewer.get("id") == user_id
+    known = None if own_view else await achievement_visibility.known_secrets(db, viewer)
     out = []
     for a in awards:
         t = await db.achievements.find_one({"code": a["tier_code"]}, {"_id": 0})
