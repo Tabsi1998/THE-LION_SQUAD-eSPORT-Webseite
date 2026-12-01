@@ -371,12 +371,9 @@ async def admin_view(db, event: dict) -> dict:
     areas = roster.get("areas") or []
     defs = duty_shift_defs.defs_of(roster)
     shift_names = duty_shift_defs.names(roster)
-    # Schicht-Wünsche der Helfer (#2718) - beim Einteilen sichtbar, nie eine Sperre.
-    from services import duty_shift_wishes
-
-    wishes = await duty_shift_wishes.roster_rows(db, roster)
+    # Die Schicht-Wünsche der Helfer (#2718) hängt ``duty_requests.admin_view`` an (``duty_shift_wishes.decorate_admin_view``).
     user_ids = {shift.get("user_id") for shift in all_shifts} | {(shift.get("published") or {}).get("user_id") for shift in all_shifts}
-    user_ids |= {area.get("contact_user_id") for area in areas} | {row.get("user_id") for row in wishes}
+    user_ids |= {area.get("contact_user_id") for area in areas}
     people = await _people(db, user_ids)
     names = {uid: person["name"] for uid, person in people.items()}
     covered = duty_checks.coverage(areas, shifts, days)
@@ -385,8 +382,7 @@ async def admin_view(db, event: dict) -> dict:
     # Ein veröffentlichter Dienst, dessen Konto gelöscht wurde (Review #2635): die Lücke steht im Plan, die Leitung bekommt einen Hinweis.
     every_area = {area["id"]: area for area in _areas_by_id_list(roster)}
     hints = [*(duty_checks.vacated_hint(_shift_line(shift.get("published") or {}, every_area), shift.get("published", {}).get("event_day"))
-               for shift in all_shifts if shift.get("vacated")),
-             *_wish_hints(shifts, wishes, names, every_area, shift_names), *hints, *_moved_hints(shifts, shift_names)]
+               for shift in all_shifts if shift.get("vacated")), *hints, *_moved_hints(shifts, shift_names)]
     # Absage zurückgenommen (Review #2635): Die Eingeteilten haben „Dienst gilt wieder“ bekommen - bis zum nächsten Veröffentlichen.
     reinstated = roster.get("reinstated") or {}
     if reinstated.get("at") and event.get("status") != "cancelled":
@@ -420,10 +416,9 @@ async def admin_view(db, event: dict) -> dict:
                     "shift_moved": bool(shift.get("shift_moved")),
                     "hints": marks.get(shift["id"], [])}
                    for shift in shifts],
-        # Schicht-Raster (#2718): je Tag, Schicht und Bereich eine Zelle; „halber Tag frei“ je Person und Tag; die Schicht-Wünsche.
+        # Schicht-Raster (#2718): je Tag, Schicht und Bereich eine Zelle; „halber Tag frei“ je Person und Tag.
         "shift_cells": duty_shift_defs.cells(days, defs, areas, shifts, covered),
         "day_free": _day_free_rows(days, defs, shifts, names),
-        "shift_wishes": duty_shift_wishes.lead_view(roster, wishes, names, days),
         "removed": [{"id": shift["id"], "name": names.get((shift.get("published") or {}).get("user_id")) or "Gelöschtes Konto",
                      "text": _shift_line((shift.get("published") or {}), {area["id"]: area for area in _areas_by_id_list(roster)})}
                     for shift in all_shifts if shift.get("removed")],
@@ -473,26 +468,6 @@ def _moved_hints(shifts: list[dict], shift_names: dict[str, str]) -> list[dict]:
                       "text": f"Schicht „{shift_names.get(shift_id) or 'Schicht'}“ hat neue Zeiten: {what} mit. Mit „Änderungen "
                               "veröffentlichen“ erfahren es die Eingeteilten."})
     return hints
-
-
-def _wish_hints(shifts: list[dict], wishes: list[dict], names: dict[str, str], areas: dict[str, dict],
-                shift_names: dict[str, str]) -> list[dict]:
-    """Eingeteilt an einem Tag, für den die Person „kann nicht“ gesagt hat (#2718) - ein Hinweis, nie eine Sperre."""
-    cannot = {(row.get("user_id"), row.get("event_day")) for row in wishes if row.get("choice") == "cannot"}
-    per: dict[tuple[str, str], list[dict]] = {}
-    for shift in shifts:
-        key = (shift.get("user_id"), shift.get("event_day"))
-        if shift.get("kind", "duty") == "duty" and key in cannot:
-            per.setdefault(key, []).append(shift)
-    hints = []
-    for (user_id, day_date), rows in per.items():
-        rows = sorted(rows, key=lambda row: row.get("start_at") or "")
-        lines = "; ".join(_shift_line(row, areas, shift_names) for row in rows)
-        hints.append({"code": "wish_cannot", "level": duty_checks.WARN, "user_id": user_id, "event_day": day_date,
-                      "shift_ids": [row["id"] for row in rows],
-                      "text": f"{names.get(user_id) or 'Jemand'} hat bei den Schicht-Wünschen für diesen Tag „kann nicht“ angegeben – "
-                              f"eingeteilt: {lines}."})
-    return sorted(hints, key=lambda hint: (hint["event_day"] or "", hint["text"].casefold()))
 
 
 def _areas_by_id_list(roster: dict) -> list[dict]:
@@ -1393,8 +1368,7 @@ async def my_view(db, event: dict, user: dict | None, now: datetime | None = Non
             free = duty_shift_defs.day_free(days, published_defs, day_date, rows_today)
             if free:
                 free_days[day_date] = free
-    from services import duty_shift_wishes
-
+    # Eine offene Abfrage der Schicht-Wünsche (#2718) hängt ``duty_requests.my_view`` an (``shift_wishes``).
     return {
         "event": {"id": event["id"], "name": event.get("name") or "Event", "slug": event.get("slug"), "status": event.get("status"),
                   "cancelled": event.get("status") == "cancelled", "url": f"/events/{event.get('slug') or event['id']}" if visible else None,
@@ -1405,8 +1379,6 @@ async def my_view(db, event: dict, user: dict | None, now: datetime | None = Non
         "areas": [{**area_view(area), "wishable": area["id"] in current_area_ids} for area in areas.values()],
         "plan": plan,
         "day_free": free_days,
-        # Eine offene Abfrage der Schicht-Wünsche an die Person (#2718) - „Mein Dienst“ führt dorthin.
-        "shift_wishes": await duty_shift_wishes.helper_banner(db, event, roster, user, now=now),
     }
 
 
@@ -1452,12 +1424,8 @@ async def has_published_duty(db, user: dict | None, now: datetime | None = None)
     if not user or not user.get("id"):
         return False
     cutoff = ((now or now_utc()) - timedelta(hours=LISTED_AFTER_HOURS)).astimezone(timezone.utc).isoformat()
-    if await db.duty_shifts.find_one({"published.user_id": user["id"], "published.end_at": {"$gte": cutoff}}, {"_id": 1}):
-        return True
-    # Zu Schicht-Wünschen eingeladen (#2718): „Dienst“ führt dann zur Abfrage - auch ohne eingeteilten Dienst.
-    from services import duty_shift_wishes
-
-    return bool(await duty_shift_wishes.open_rows(db, user, now))
+    # Zu Schicht-Wünschen Gefragte (#2718) prüft ``duty_shift_wishes.has_duty_or_invite`` dazu.
+    return bool(await db.duty_shifts.find_one({"published.user_id": user["id"], "published.end_at": {"$gte": cutoff}}, {"_id": 1}))
 
 
 # ---------------------------------------------------------------- Überblick (Leitung)

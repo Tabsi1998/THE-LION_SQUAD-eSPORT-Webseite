@@ -95,6 +95,57 @@ def lead_view(roster: dict, wishes: list[dict], names: dict[str, str], days: lis
     }
 
 
+def wish_hints(shifts: list[dict], wishes: list[dict], names: dict[str, str], areas: dict[str, dict],
+               shift_names: dict[str, str]) -> list[dict]:
+    """Eingeteilt an einem Tag, für den die Person „kann nicht“ gesagt hat - ein Hinweis, nie eine Sperre."""
+    from services import duty_checks
+
+    cannot = {(row.get("user_id"), row.get("event_day")) for row in wishes if row.get("choice") == CANNOT}
+    per: dict[tuple[str, str], list[dict]] = {}
+    for shift in shifts:
+        key = (shift.get("user_id"), shift.get("event_day"))
+        if shift.get("kind", "duty") == "duty" and key in cannot:
+            per.setdefault(key, []).append(shift)
+    hints = []
+    for (user_id, day_date), rows in per.items():
+        rows = sorted(rows, key=lambda row: row.get("start_at") or "")
+        lines = "; ".join(duty_roster._shift_line(row, areas, shift_names) for row in rows)
+        hints.append({"code": "wish_cannot", "level": duty_checks.WARN, "user_id": user_id, "event_day": day_date,
+                      "shift_ids": [row["id"] for row in rows],
+                      "text": f"{names.get(user_id) or 'Jemand'} hat bei den Schicht-Wünschen für diesen Tag „kann nicht“ angegeben – "
+                              f"eingeteilt: {lines}."})
+    return sorted(hints, key=lambda hint: (hint["event_day"] or "", hint["text"].casefold()))
+
+
+async def decorate_admin_view(db, roster: dict, view: dict) -> dict:
+    """Die Seite der Leitung (``duty_roster.admin_view``) mit den Schicht-Wünschen: ``shift_wishes`` und der Hinweis „kann nicht“
+    (nach den Lücken durch gelöschte Konten, vor den übrigen Hinweisen) samt Punkt am Block."""
+    wishes = await roster_rows(db, roster)
+    names = {person["id"]: person["name"] for person in view.get("people") or []}
+    missing = {row.get("user_id") for row in wishes} - set(names)
+    names |= {uid: person["name"] for uid, person in (await duty_roster._people(db, missing)).items()}
+    days = (view.get("event") or {}).get("days") or []
+    areas = {area["id"]: area for area in duty_roster._areas_by_id_list(roster)}
+    hints = wish_hints(view.get("shifts") or [], wishes, names, areas, duty_shift_defs.names(roster))
+    marks = {shift_id for hint in hints for shift_id in hint["shift_ids"]}
+    current = list(view.get("hints") or [])
+    lead = 0
+    while lead < len(current) and current[lead].get("code") == "vacated":
+        lead += 1
+    shifts = [{**shift, "hints": [*shift.get("hints", []), "wish_cannot"]} if shift["id"] in marks and "wish_cannot" not in shift.get("hints", [])
+              else shift for shift in view.get("shifts") or []]
+    return {**view, "shifts": shifts, "hints": [*current[:lead], *hints, *current[lead:]],
+            "shift_wishes": lead_view(roster, wishes, names, days)}
+
+
+async def has_duty_or_invite(db, user: dict | None, now: datetime | None = None) -> bool:
+    """Merker ``has_duty_roster``: ein veröffentlichter Dienst (``duty_roster.has_published_duty``) oder eine laufende Abfrage der
+    Schicht-Wünsche an die Person - dann führt „Mein Dienst“ dorthin, auch ohne eingeteilten Dienst."""
+    if await duty_roster.has_published_duty(db, user, now):
+        return True
+    return bool(user and await open_rows(db, user, now))
+
+
 def _deadline(value, days: list[dict], now: datetime) -> datetime:
     """Die Frist: das Ende des gewählten Wiener Tages - nicht vor heute und nicht nach dem letzten Tag des Plans."""
     text = str(value or "").strip()

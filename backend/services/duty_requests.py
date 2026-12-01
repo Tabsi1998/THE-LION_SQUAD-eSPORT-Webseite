@@ -567,17 +567,26 @@ async def helper_view(db, roster: dict, user: dict) -> dict:
 # ---------------------------------------------------------------- Ansichten mit Wünschen (die Routen lesen nur diese)
 
 async def admin_view(db, event: dict) -> dict:
-    """Die Seite der Leitung (``duty_roster.admin_view``) mit dem Eingang der Wünsche und ihrer Zahl."""
+    """Die Seite der Leitung (``duty_roster.admin_view``) mit dem Eingang der Wünsche und ihrer Zahl - und den Schicht-Wünschen
+    der Helfer (#2718, ``duty_shift_wishes.decorate_admin_view``)."""
+    from services import duty_shift_wishes
+
     view = await duty_roster.admin_view(db, event)
-    rows = await lead_rows(db, await duty_roster.load_roster(db, event))
+    roster = await duty_roster.load_roster(db, event)
+    view = await duty_shift_wishes.decorate_admin_view(db, roster, view)
+    rows = await lead_rows(db, roster)
     return {**view, "requests": rows, "requests_open": sum(1 for row in rows if row["status"] == OPEN)}
 
 
 async def my_view(db, event: dict, user: dict | None) -> dict:
-    """„Mein Dienst“ (``duty_roster.my_view``, prüft die Einteilung) mit den eigenen Wünschen und den Tausch-Anfragen."""
+    """„Mein Dienst“ (``duty_roster.my_view``, prüft die Einteilung) mit den eigenen Wünschen und den Tausch-Anfragen - und einer
+    laufenden Abfrage der Schicht-Wünsche an die Person (#2718, ``shift_wishes``)."""
+    from services import duty_shift_wishes
+
     view = await duty_roster.my_view(db, event, user)
     roster = await db.duty_rosters.find_one({"event_id": event["id"]}, {"_id": 0})
-    return {**view, **await helper_view(db, roster, user)}
+    return {**view, **await helper_view(db, roster, user),
+            "shift_wishes": await duty_shift_wishes.helper_banner(db, event, roster, user)}
 
 
 async def overview(db, limit: int) -> dict:
