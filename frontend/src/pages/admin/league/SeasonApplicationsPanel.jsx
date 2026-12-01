@@ -162,7 +162,7 @@ function RowActions({ row, options, busy, act, superadmin, conflictReason = "", 
 }
 
 function historyLine(step) {
-  return `${when(step.at)}: ${APPLICATION_STATES[step.status]?.label || step.status}, ${step.by_name}${step.reason ? `, ${step.reason}` : ""}${step.conflict_reason ? ` (Notausnahme: ${step.conflict_reason})` : ""}`;
+  return `${when(step.at)}: ${APPLICATION_STATES[step.status]?.label || "Unbekannt"}, ${step.by_name}${step.reason ? `, ${step.reason}` : ""}${step.conflict_reason ? ` (Notausnahme: ${step.conflict_reason})` : ""}`;
 }
 
 function ApplicationRow({ row, options, busy, act, superadmin, seasonId = null, reload = null, seasonClosed = false }) {

@@ -151,7 +151,7 @@ export function SeasonOverviewTab({ data, form, set, setForm, saved, canSeason, 
           <FormSection title="Season" testId="season-state">
             <p className="tls-type-small text-white/80"><strong className="text-white">Sichtbarkeit:</strong> {VISIBILITY_SHORT[season.visibility]}</p>
             <Effect>{VISIBILITY_EFFECT[season.visibility]}</Effect>
-            <p className="tls-type-small text-white/80"><strong className="text-white">Stand:</strong> {STATUS_TEXT[season.status] || season.status}</p>
+            <p className="tls-type-small text-white/80"><strong className="text-white">Stand:</strong> {STATUS_TEXT[season.status] || "Unbekannt"}</p>
             <Effect>{STATUS_EFFECT[season.status]}</Effect>
           </FormSection>
         </div>

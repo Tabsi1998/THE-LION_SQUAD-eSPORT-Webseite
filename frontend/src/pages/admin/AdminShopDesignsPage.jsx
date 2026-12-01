@@ -851,7 +851,7 @@ function MotifCard({ design, busy, maxExceptions, onColors, onExceptions, onNewF
               <li key={version.version} className="flex flex-wrap items-center gap-x-3 gap-y-1 tls-type-small text-white/70" data-testid={`shop-design-${key}-v${version.version}`}>
                 <b className="text-white">v{version.version}</b>
                 <span>{VARIANT_LABELS[version.variant] || VARIANT_LABELS.dark}</span>
-                <span className="text-white/50">{ORIGIN_LABELS[version.origin] || version.origin}{version.derived_from ? ` aus v${version.derived_from}` : ""}{version.is_vector ? " · SVG" : ""}</span>
+                <span className="text-white/50">{ORIGIN_LABELS[version.origin] || "unbekannt"}{version.derived_from ? ` aus v${version.derived_from}` : ""}{version.is_vector ? " · SVG" : ""}</span>
                 <span>{formatWhen(version.created_at)}</span>
                 {version.created_by && <span>{version.created_by}</span>}
                 <code className="font-mono" title={version.sha256}>{version.sha256_short}…</code>

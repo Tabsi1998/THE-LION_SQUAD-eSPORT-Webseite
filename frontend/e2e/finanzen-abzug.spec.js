@@ -75,7 +75,7 @@ for (const [label, width, height] of WIDTHS) {
       await page.goto("/admin/finance");
       const line = page.getByTestId("finance-payment-o-abzug");
       await expect(line).toBeVisible({ timeout: 20000 });
-      await expect(line).toContainText("bezahlt mit Abzug");
+      await expect(line).toContainText("Bezahlt mit Abzug");
       await expect(line).toContainText("20,00 € erlassen");
       await expect(line).not.toContainText("offen");
 

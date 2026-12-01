@@ -162,9 +162,9 @@ function Files({ files }) {
       {files.map((file) => (
         <li key={file.placement} className="border border-white/10 rounded-sm p-2 tls-type-small text-white/75 space-y-1 min-w-0">
           <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
-            <span className="font-bold text-white uppercase tracking-wider">{file.placement_label || file.placement}</span>
+            <span className="font-bold text-white uppercase tracking-wider">{file.placement_label}</span>
             <span>{techniqueLabel(file.technique)}</span>
-            <span>{KIND_LABELS[file.kind] || file.kind}{file.version ? ` · v${file.version}` : ""}</span>
+            <span>{KIND_LABELS[file.kind] || "Datei"}{file.version ? ` · v${file.version}` : ""}</span>
             <span className="tabular-nums">{file.width_px} × {file.height_px} px · {file.dpi} DPI</span>
           </div>
           <div className="flex flex-wrap items-center gap-x-3 gap-y-1 min-w-0">
@@ -288,7 +288,7 @@ function Result({ draft, onDeleted, testId }) {
     <div className="space-y-3" data-testid={testId}>
       <dl className="grid gap-x-6 gap-y-2 tls-type-small sm:grid-cols-3">
         <div><dt className="text-white/50 tls-type-small">Printful-Auftrag</dt><dd className="tabular-nums font-bold" data-testid={`${testId}-order-id`}>{draft.printful_order_id ?? "–"}</dd></div>
-        <div><dt className="text-white/50 tls-type-small">Stand</dt><dd>{draft.state_label}{draft.printful_status ? ` (Printful: ${draft.printful_status_label || draft.printful_status})` : ""}</dd></div>
+        <div><dt className="text-white/50 tls-type-small">Stand</dt><dd>{draft.state_label}{draft.printful_status ? ` (Printful: ${draft.printful_status_label || "unbekannt"})` : ""}</dd></div>
         <div><dt className="text-white/50 tls-type-small">Gesendet</dt><dd>{draft.sent_at ? formatWhen(draft.sent_at) : "–"}</dd></div>
       </dl>
       {draft.dashboard_url && (
@@ -341,7 +341,7 @@ export default function AdminShopTestDraftPage() {
   const product = useMemo(() => data?.products.find((item) => item.id === productId) || null, [data, productId]);
   const colors = useMemo(() => [...new Set((product?.variants || []).map((item) => item.color))], [product]);
   // Deutsche Bezeichnung je Printful-Farbe (#2105) - ausgewählt wird weiter über den Printful-Namen.
-  const colorNames = useMemo(() => Object.fromEntries((product?.variants || []).map((item) => [item.color, item.color_label || item.color])), [product]);
+  const colorNames = useMemo(() => Object.fromEntries((product?.variants || []).map((item) => [item.color, item.color_label])), [product]);
   const sizes = useMemo(() => (product?.variants || []).filter((item) => item.color === color), [product, color]);
   const variant = sizes.find((item) => item.id === variantId) || null;
 
@@ -458,7 +458,7 @@ export default function AdminShopTestDraftPage() {
               <div className="space-y-2">
                 <p className="tls-type-small text-white/55">Farbe</p>
                 <div className="flex flex-wrap gap-2" role="radiogroup" aria-label="Farbe">
-                  {colors.map((value) => <Choice key={value} active={color === value} onClick={() => chooseColor(value)} testId={`shop-test-draft-color-${value}`}>{colorNames[value] || value}</Choice>)}
+                  {colors.map((value) => <Choice key={value} active={color === value} onClick={() => chooseColor(value)} testId={`shop-test-draft-color-${value}`}>{colorNames[value]}</Choice>)}
                 </div>
               </div>
               {color && (
@@ -467,7 +467,7 @@ export default function AdminShopTestDraftPage() {
                   <div className="flex flex-wrap gap-2" role="radiogroup" aria-label="Größe">
                     {sizes.map((item) => (
                       <Choice key={item.id} active={variantId === item.id} onClick={() => chooseVariant(item.id)} testId={`shop-test-draft-size-${item.size}`}>
-                        {item.size_label || item.size}{item.in_stock !== true && <AlertTriangle className="w-3.5 h-3.5 text-warn" aria-label="nicht als lieferbar gemeldet" />}
+                        {item.size_label}{item.in_stock !== true && <AlertTriangle className="w-3.5 h-3.5 text-warn" aria-label="nicht als lieferbar gemeldet" />}
                       </Choice>
                     ))}
                   </div>

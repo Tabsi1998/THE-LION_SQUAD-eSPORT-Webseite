@@ -1,4 +1,5 @@
-import { PAYMENT_TONE, attentionLine, csvFilename, firstAttention, formatCents, parseEuro, shownOf, sourceName, sourcesFrom, summaryLines, syncLine } from "./billing";
+import { PERSON_GONE, attentionLine, csvFilename, firstAttention, formatCents, parseEuro, personName, shownOf, sourceName, sourcesFrom, summaryLines, syncLine } from "./billing";
+import { statusKind } from "./statusKinds";
 
 // Finanzübersicht (#321, #322): Beträge, Eingaben, Quellen und der Name des Exports (die Datei selbst baut der Server).
 
@@ -36,8 +37,14 @@ test("Quellen werden einmal gelistet, die Summenzeile hat sechs getrennte Zahlen
   expect(syncLine({ synced_at: "2026-09-23T10:00:00+00:00" }).text.startsWith("Stand ")).toBe(true);
 });
 
+test("Person zu Auftrag oder Fall (#1377): der Name, sonst „Gelöschtes Konto“ - nie die Kennung", () => {
+  expect(personName({ person: "Max", user_id: "u-1" })).toBe("Max");
+  expect(personName({ person: null, user_id: "u-1" })).toBe(PERSON_GONE);
+  expect(PERSON_GONE).toBe("Gelöschtes Konto");
+});
+
 test("bezahlt mit Abzug (#2226): eigene Farbe wie bezahlt, „erlassen“ nur in den Summen, wenn etwas erlassen wurde", () => {
-  expect(PAYMENT_TONE.paid_reduced).toBe(PAYMENT_TONE.paid);
+  expect(statusKind("payment_paid_reduced").kind).toBe(statusKind("payment_paid").kind);
   const lines = summaryLines({ booked_cents: 4000, invoiced_cents: 4000, paid_cents: 2000, open_cents: 0, credited_cents: 0, waived_cents: 2000, refunded_cents: 0 });
   expect(lines.map((l) => `${l.label} ${l.value}`)).toContain("erlassen 20,00 €");
   expect(lines).toHaveLength(7);
