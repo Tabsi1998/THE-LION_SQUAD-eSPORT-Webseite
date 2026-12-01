@@ -1,5 +1,23 @@
 # Changelog
 
+## 1.119.0 (01.12.2026)
+
+### Neu
+
+* **erfolge:** Legendär mit abrollenden Bannern, kürzer als bisher
+* **erfolge:** Sammel-Verleihung ab 2 Erfolgen mit „Einzeln ansehen“, bleibt offen bis zum Klick
+* **erfolge:** Verleihung jederzeit überspringen, mit Zähler
+* **erfolge:** Verleihung neu – Einschlag je Material, nach oben größer
+* **erfolge:** Zeile „Wofür“ bei jeder Verleihung
+
+### Fehlerbehebungen
+
+* **erfolge:** Legendär und Geheim besser lesbar
+
+### Dokumentation
+
+* **erfolge:** Handbuch beschreibt die neue Verleihung
+
 ## 1.118.0 (01.12.2026)
 
 ### Neu
