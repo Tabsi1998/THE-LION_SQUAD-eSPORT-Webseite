@@ -372,7 +372,7 @@ export function CategoryShowcase({ progress = null, active = null, onPick }) {
 export function AchievementFilters({ filters, onChange, resultCount }) {
   return (
     <div className="flex flex-wrap items-center gap-2" data-testid="achievement-filters">
-      <span className="inline-flex items-center gap-1 tls-type-label text-white/45 mr-1"><Filter className="w-3 h-3" /> Filter</span>
+      <span className="inline-flex items-center gap-1 tls-type-label text-white/60 mr-1"><Filter className="w-3 h-3" /> Filter</span>
       <div className="inline-flex border border-white/15 rounded-sm overflow-hidden" role="group" aria-label="Status">
         {STATUS_FILTERS.map(([key, label]) => {
           const active = (filters.status || "all") === key;
