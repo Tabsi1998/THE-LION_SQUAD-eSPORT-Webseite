@@ -227,9 +227,11 @@ test("Gegenprobe (Review S6): text-ellipsis, beliebige Werte, Inline-Stile und K
   expect(names).toEqual(["x-name", "y-cell", "z-text"]);
   const classes = classPattern(names);
   expect(countCuts('<span className="x-name">{a}</span> <b className={`y-cell ${x}`}>{b}</b> <i className="x-name-long y-row">', { classes })).toBe(2);
-  // Die bekannten Kürz-Klassen der Seite werden erkannt (index.css).
-  expect(CUT_CLASS_NAMES).toEqual(expect.arrayContaining(["tls-standing-name", "tls-podium__name--word"]));
-  expect(CUT_CLASS_NAMES).not.toContain("tls-head-name");
+  // Die bekannten Kürz-Klassen der Seite werden erkannt (TV und Druck); was Stufe 2 umbrechen lässt, zählt nicht mehr.
+  expect(CUT_CLASS_NAMES).toEqual(expect.arrayContaining(["tv-standings__name", "tls-print-ellipsis"]));
+  for (const name of ["tls-head-name", "tls-standing-name", "tls-sched-name", "tls-podium__name", "tls-veto-card__name", "tls-league-strip__label"]) {
+    expect(CUT_CLASS_NAMES).not.toContain(name);
+  }
 });
 
 test("außerhalb von Teil 1: keine neue Kürzung - je Datei höchstens so viele wie in der Grundlinie", () => {

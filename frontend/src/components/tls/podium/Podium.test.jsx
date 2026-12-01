@@ -1,3 +1,4 @@
+import { readFileSync } from "node:fs";
 import { render, screen } from "@testing-library/react";
 import fixture from "../../../../e2e/fixtures/tableScheduleGenerated.json";
 
@@ -44,16 +45,18 @@ test("ohne Plätze kein Podest", () => {
   expect(container).toBeEmptyDOMElement();
 });
 
-test("drei gleiche Erste: eine breite Stufe mit allen Namen, keine leeren Stufen; lange Einzelwörter brechen nicht", () => {
+test("drei gleiche Erste: eine breite Stufe mit allen Namen, keine leeren Stufen; Namen ganz, nie gekürzt (#1314)", () => {
   const threeFirst = standings.map((row) => ({ ...row, rank: row.rank <= 3 ? 1 : row.rank }));
   render(<Podium rows={threeFirst} registrations={bracket.registrations} />);
   const steps = screen.getAllByTestId(/^podium-place-/);
   expect(steps.map((step) => step.getAttribute("data-place"))).toEqual(["1"]);
   expect(steps[0].querySelectorAll("[data-podium-entry]")).toHaveLength(3);
   expect(screen.queryByText("–")).toBeNull();
-  for (const name of document.querySelectorAll(".tls-podium__name")) {
-    if (!/\s/.test(name.textContent)) expect(name.className).toContain("tls-podium__name--word");
-  }
+  const css = readFileSync(`${process.cwd()}/src/index.css`, "utf8");
+  const rule = css.slice(css.indexOf(".tls-podium__name {"));
+  expect(rule.slice(0, rule.indexOf("}"))).not.toMatch(/line-clamp|ellipsis/);
+  expect(css).not.toContain(".tls-podium__name--word");
+  for (const name of document.querySelectorAll(".tls-podium__name")) expect(name.className).toBe("tls-podium__name");
 });
 
 test("unter dem sichtbaren Bereich (etwa hinter dem Sieger-Moment): nichts versteckt, beim Hereinscrollen nur ein kurzer Gruß", async () => {

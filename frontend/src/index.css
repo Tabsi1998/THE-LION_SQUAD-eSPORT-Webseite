@@ -407,10 +407,9 @@ button.tls-bracket-row:active, .tls-bracket-head:active { transform: scale(calc(
    lange Wörter ab zehn Buchstaben trennt der Browser mit Bindestrich (lang="de"). Mitten im Wort ohne Zeichen bricht
    nur ein Wort, das allein breiter ist als die Spalte - `anywhere` statt `break-word`, damit so ein Wort die Tabelle
    nicht breiter macht als den Bildschirm und die Punkte hinausschiebt. */
-.tls-standing-name { overflow-wrap: anywhere; -webkit-hyphens: auto; hyphens: auto; hyphenate-limit-chars: 10 4 4; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; line-height: 1.3; }
-/* In der Rangliste steht der Name ganz da, statt nach zwei Zeilen abgeschnitten zu werden; Platz hat er, weil am Handy
-   S/U/N, Maps und Form wegfallen (lib/standingsTable `wide`). Verwaltung und öffentliche Seiten gleich. */
-.tls-standings .tls-standing-name { display: block; -webkit-line-clamp: none; overflow: visible; }
+/* Der Name steht ganz da, statt nach zwei Zeilen abgeschnitten zu werden (#1314) - in der Rangliste, in Serien und in
+   der Team-Liga; Platz hat er, weil am Handy S/U/N, Maps und Form wegfallen (lib/standingsTable `wide`). */
+.tls-standing-name { display: block; min-width: 0; overflow-wrap: anywhere; -webkit-hyphens: auto; hyphens: auto; hyphenate-limit-chars: 10 4 4; line-height: 1.3; }
 /* Staffel-Seite der Verwaltung (#2262): # und Name bleiben beim seitlichen Wischen stehen (große Schrift). */
 @media (max-width: 639px) {
   .staffel-standings tr > :nth-child(-n+2) { position: sticky; left: 0; z-index: 1; background: var(--tls-surface-1); }
@@ -521,13 +520,12 @@ button.tls-bracket-row:active, .tls-bracket-head:active { transform: scale(calc(
   font-family: 'Rajdhani', 'Bahnschrift Condensed', sans-serif; font-size: 16px; font-weight: 700; color: var(--tls-text-muted);
 }
 .tls-podium__col[data-place="1"] .tls-podium__avatar { width: 56px; height: 56px; }
+/* Der Name steht ganz da (#1314): Umbruch an Leerzeichen und Bindestrich, ein Wort ab zehn Buchstaben mit Trennstrich
+   („KartKö-“ / „nigin“) - nie „KartK|önigin“ und nie „…“. Die Stufe wächst dann um eine Zeile. */
 .tls-podium__name {
-  max-width: 100%; overflow-wrap: normal; word-break: normal; hyphens: manual;
-  display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden;
+  max-width: 100%; overflow-wrap: anywhere; -webkit-hyphens: auto; hyphens: auto; hyphenate-limit-chars: 10 4 4;
   font-size: var(--tls-type-small-size); font-weight: 600; line-height: 1.25; color: #fff;
 }
-/* Ein einzelnes Wort („KartKönigin“) bleibt ganz oder endet mit „…“ - nie „KartK|önigin“. */
-.tls-podium__name--word { display: block; white-space: nowrap; text-overflow: ellipsis; }
 .tls-podium__entry[data-mine="true"] .tls-podium__name { color: var(--tls-brand); }
 .tls-podium__value { font-family: 'Rajdhani', 'Bahnschrift Condensed', sans-serif; font-size: var(--tls-type-small-size); font-weight: 700; font-variant-numeric: tabular-nums; color: var(--tls-text-muted); }
 /* Im Baum (#2336): der Weg zum Platz darf zwei Zeilen nehmen (nie abgeschnitten), die gewonnenen Spiele stehen klein
@@ -3126,9 +3124,9 @@ html[data-season-still-cards] .tls-card[data-season-perch="card"]:focus-visible 
 .tls-steps__item[data-state="current"] .tls-steps__bar {
   box-shadow: 0 0 10px color-mix(in srgb, var(--tls-steps-accent) 60%, transparent);
 }
+/* Einzeilig ohne „…“ (#1314): passt ein Name nicht, schaltet StepBar auf „kompakt“ (gemessen) - dann steht nur der
+   aktuelle Schritt über die ganze Breite. */
 .tls-steps__label {
-  overflow: hidden;
-  text-overflow: ellipsis;
   white-space: nowrap;
 }
 .tls-steps__count { display: none; }
