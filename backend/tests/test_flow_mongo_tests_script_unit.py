@@ -14,6 +14,8 @@ def test_all_takes_every_harness_file_and_the_area_is_a_part_of_it():
     everything = script.selected_files(everything=True)
     assert area and set(area) < set(everything)
     assert "backend/tests/test_tournament_many_registrations_flow.py" in everything
+    # Dienstplan (#2635): läuft in der CI auch gegen echtes MongoDB.
+    assert "backend/tests/test_duty_roster_flow.py" in area
     assert all(script.USES_HARNESS.search((script.ROOT / path).read_text(encoding="utf-8")) for path in everything)
 
 
