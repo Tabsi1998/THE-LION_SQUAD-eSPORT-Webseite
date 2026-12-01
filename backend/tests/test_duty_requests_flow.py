@@ -624,6 +624,24 @@ async def test_absage_schliesst_offene_wuensche_und_sperrt_zusage_und_bestaetige
     assert await flow.db.duty_requests.count_documents({"open": True}) == 0
 
 
+@pytest.mark.asyncio
+async def test_zusage_nach_absage_meldet_das_event_ist_abgesagt(flow):
+    """Die Absage hat den Tausch erledigt - eine Antwort darauf (etwa aus einer offenen Seite) nennt den Grund."""
+    lead, anna, ben, event, view = await setup(flow)
+    flow.act_as(anna)
+    swap_id = (await ok(await flow.post(f"{mine_url(event)}/wuensche", json={"shift_id": block_of(view, anna)["id"], "kind": "swap",
+                                                                              "swap_shift_id": block_of(view, ben)["id"]})))["requests"][0]["id"]
+    flow.act_as(lead)
+    assert (await flow.patch(f"/api/events/{event['id']}", json={"status": "cancelled"})).status_code == 200
+    assert (await flow.db.duty_requests.find_one({"id": swap_id}))["status"] == "obsolete"
+    flow.act_as(ben)
+    for accept in (True, False):
+        refused = await flow.post(f"{mine_url(event)}/wuensche/{swap_id}/antwort", json={"accept": accept})
+        assert refused.status_code == 409
+        assert refused.json()["detail"].startswith("Das Event ist abgesagt.")
+    assert (await flow.db.duty_requests.find_one({"id": swap_id}))["status"] == "obsolete"
+
+
 # ---------------------------------------------------------------- Review: Pausen gehen bei „andere Zeit“ mit
 
 async def time_wish(flow, event, view, anna, start: str, end: str) -> str:

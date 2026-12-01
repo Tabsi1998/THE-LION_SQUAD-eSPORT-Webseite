@@ -259,10 +259,11 @@ async def partner_answer(db, event: dict, user: dict, request_id: str, accept: b
         row = await db.duty_requests.find_one({"id": request_id, "event_id": event["id"], "swap_user_id": user["id"]}, {"_id": 0})
         if not row:
             raise DutyError(404, GONE)
+        # Die Absage erledigt den Tausch - wer danach antwortet, erfährt den Grund statt „schon beantwortet“.
+        if event.get("status") == "cancelled" and (accept or row.get("status") != PARTNER):
+            raise DutyError(409, "Das Event ist abgesagt. Der Tausch entfällt.")
         if row.get("status") != PARTNER:
             raise DutyError(409, "Diese Anfrage ist schon beantwortet oder zurückgezogen.")
-        if accept and event.get("status") == "cancelled":
-            raise DutyError(409, "Das Event ist abgesagt – der Tausch entfällt.")
         if accept:
             # Beide Dienste müssen noch so stehen, wie sie angefragt wurden - Person und Block (Review #2635).
             other = await db.duty_shifts.find_one({"id": (row.get("wish") or {}).get("swap_shift_id")}, {"_id": 0})
