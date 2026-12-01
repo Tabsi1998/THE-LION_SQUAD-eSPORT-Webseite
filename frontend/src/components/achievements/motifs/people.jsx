@@ -360,4 +360,58 @@ export const PEOPLE = {
       <circle cx="32" cy="36" r="4" fill="currentColor" stroke="none" />
     </>
   ),
+  // Katalog G (#2691). Rückmelder: eine Sprechblase mit Stern - „Wie war …?“ beantwortet.
+  "feedback-star": (
+    <>
+      <path d="M8 10 H56 V42 H30 L16 54 V42 H8 Z" fill="currentColor" stroke="none" />
+      <path d="M32 15 L35.5 22.5 L43.5 23.3 L37.4 28.6 L39.3 36.5 L32 32.3 L24.7 36.5 L26.6 28.6 L20.5 23.3 L28.5 22.5 Z" fill="#000" fillOpacity="0.45" stroke="none" />
+    </>
+  ),
+  // App-Serie: das Handy mit einer Flamme - Tag für Tag dabei.
+  "app-streak": (
+    <>
+      <rect x="10" y="6" width="28" height="52" rx="6" />
+      <path d="M20 12 H28" strokeWidth="3" />
+      <circle cx="24" cy="50" r="2.5" fill="currentColor" stroke="none" />
+      <path d="M46 20 C47 28 56 31 56 42 C56 50 51 56 45 56 C39 56 34 51 34 44 C34 38 37 35 40 32 C40 37 43 38 44 37 C44 31 43 25 46 20 Z" fill="currentColor" stroke="none" />
+      <path d="M45 56 C41 52 41 47 44 43 C48 47 49 52 45 56 Z" fill="#000" fillOpacity="0.4" stroke="none" />
+    </>
+  ),
+  // Kalender-Stammgast: ein Kalender, Tag für Tag abgehakt.
+  "calendar-regular": (
+    <>
+      <rect x="8" y="12" width="48" height="44" rx="4" fill="currentColor" stroke="none" />
+      <path d="M20 6 V16 M44 6 V16" />
+      <path d="M8 22 H56" stroke="#000" strokeOpacity="0.45" strokeWidth="3" />
+      <path d="M13 33 L16 36 L21 30 M27 33 L30 36 L35 30 M41 33 L44 36 L49 30 M13 46 L16 49 L21 43 M27 46 L30 49 L35 43 M41 46 L44 49 L49 43" stroke="#000" strokeOpacity="0.55" strokeWidth="3" />
+    </>
+  ),
+  // Abgeholt: das Päckchen in der offenen Hand.
+  "prize-pickup": (
+    <>
+      <rect x="18" y="12" width="28" height="22" rx="2" fill="currentColor" stroke="none" />
+      <path d="M32 12 V34 M18 21 H46" stroke="#000" strokeOpacity="0.45" />
+      <path d="M32 12 C27 12 24 8 27 5 C30 4 32 8 32 12 C32 8 34 4 37 5 C40 8 37 12 32 12 Z" strokeWidth="3" />
+      <path d="M6 44 H18 L28 40 H40 C43 40 43 45 40 45 H30 M6 56 H34 L56 44 C58 42 56 38 52 40 L42 45" />
+    </>
+  ),
+  // Push-Profi: die Glocke mit Wellen nach beiden Seiten.
+  "push-waves": (
+    <>
+      <path d="M20 42 V30 C20 22 25 16 32 16 C39 16 44 22 44 30 V42 L50 48 H14 Z" fill="currentColor" stroke="none" />
+      <path d="M26 52 A6 6 0 0 0 38 52" strokeWidth="4" />
+      <path d="M32 10 V16" />
+      <path d="M11 22 C7 28 7 36 11 42 M53 22 C57 28 57 36 53 42" strokeWidth="3.5" />
+      <path d="M5 16 C0 26 0 38 5 48 M59 16 C64 26 64 38 59 48" strokeWidth="3" opacity="0.5" />
+    </>
+  ),
+  // Rückblick: ein Kalenderblatt mit Stern, umrundet vom Pfeil zurück.
+  "year-review": (
+    <>
+      <path d="M12 32 A20 20 0 1 0 17.9 17.9" strokeWidth="4.5" />
+      <path d="M17 10 V19 H26" strokeWidth="4" />
+      <rect x="22" y="22" width="20" height="20" rx="3" fill="currentColor" stroke="none" />
+      <path d="M32 25.5 L34 29.6 L38.5 30.2 L35.2 33.3 L36 37.8 L32 35.6 L28 37.8 L28.8 33.3 L25.5 30.2 L30 29.6 Z" fill="#000" fillOpacity="0.5" stroke="none" />
+    </>
+  ),
 };

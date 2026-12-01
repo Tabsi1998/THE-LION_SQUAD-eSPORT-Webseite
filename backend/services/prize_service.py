@@ -503,7 +503,23 @@ async def mark_picked_up(pickup_id: str, actor_id: str, notes: str = "") -> Opti
     )
     await _notify_prize(db, p, template="prize_picked_up", title="Gewinn abgeholt",
                         body=f"{_prize_text(p)} ist als abgeholt vermerkt. Viel Freude damit!", mail={})
+    await _evaluate_pickup(db, p)
     return await db.prize_pickups.find_one({"id": pickup_id}, {"_id": 0})
+
+
+async def _evaluate_pickup(db, pickup: dict) -> None:
+    """Erfolg „Abgeholt“ (#2691): die Person des Gewinns - bei einem Team-Gewinn alle im Team; wer davon für das Team
+    gespielt hat, entscheidet der Zähler. Ein Fehler hier hält die Abholung nie auf."""
+    try:
+        user_ids = [pickup["user_id"]] if pickup.get("user_id") else []
+        if pickup.get("team_id"):
+            team = await db.teams.find_one({"id": pickup["team_id"]}, {"_id": 0, "member_ids": 1, "leader_id": 1}) or {}
+            user_ids += [*(team.get("member_ids") or []), *([team["leader_id"]] if team.get("leader_id") else [])]
+        if user_ids:
+            from services.achievement_queue import request_evaluation
+            await request_evaluation(user_ids, "prize_picked_up", sources={"tournament"})
+    except Exception:  # noqa: BLE001 - die Abholung ist schon vermerkt
+        logger.warning("[prizes] achievements for pickup %s not queued", _log_safe(pickup.get("id")), exc_info=True)
 
 
 async def expire_overdue() -> int:

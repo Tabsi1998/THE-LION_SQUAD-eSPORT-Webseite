@@ -8,10 +8,14 @@
   nicht verloren gehen.
 - **Mitgliedskarte** (``member_card_added``): die eigene, gültige Karte abgerufen - in der App („Verein → Karte“) oder auf
   der Website („Meine Mitgliedschaft“). Einmal reicht.
-- **Kalender im Griff** (``calendar_used``): ein Kalender hat den persönlichen Abo-Link zum ersten Mal abgerufen.
+- **Kalender im Griff** und **Kalender-Stammgast** (``calendar_used``, #2691): jeder Tag (Wien), an dem ein Kalender den
+  persönlichen Abo-Link abruft - gespeichert wird nur der Tag, keine Adresse und kein Programm. Der erste Tag reicht für
+  „Kalender im Griff“, die Zahl der Tage zählt für „Kalender-Stammgast“. Je Prozess und Tag höchstens ein Blick in die
+  Datenbank, auch wenn eine Kalender-App stündlich fragt.
+- **Rückblick** (``year_review_opened``, #2691): der eigene Jahresrückblick wurde im Zeitraum geöffnet.
 
 Die Signale setzt nur der Server (``SIGNAL_RULES[...]["server"]``) - ein Client kann sie nicht mehr melden. Ein Fehler hier
-hält weder Anmeldung noch Karte noch Kalender auf.
+hält weder Anmeldung noch Karte, Kalender oder Rückblick auf.
 """
 from __future__ import annotations
 
@@ -28,10 +32,13 @@ logger = logging.getLogger("tls.achievements.triggers")
 APP_SIGNAL = "app_open"
 MEMBER_CARD_SIGNAL = "member_card_added"
 CALENDAR_SIGNAL = "calendar_used"
+YEAR_REVIEW_SIGNAL = "year_review_opened"
 
 # Je Prozess und Tag höchstens ein Blick in die Datenbank für den App-Tag (wie der Tagesbonus in services/xp.py).
 _app_seen: dict[str, str] = {}
 _APP_SEEN_MAX = 20000
+# Dasselbe für den Abruf des Kalender-Links (#2691): Kalender-Apps fragen oft mehrmals am Tag.
+_calendar_seen: dict[str, str] = {}
 # Je Prozess und Sitzung höchstens ein Blick, ob sie aus der App kommt - eine Sitzung wechselt ihre Herkunft nie. So
 # kostet /auth/me aus dem Web nach dem ersten Aufruf keine zusätzliche Abfrage mehr.
 _session_from_app: dict[tuple[str, str], bool] = {}
@@ -42,6 +49,7 @@ def reset_memo() -> None:
     """Für Tests: die Merker leeren."""
     _app_seen.clear()
     _session_from_app.clear()
+    _calendar_seen.clear()
 
 
 def _today() -> str:
@@ -161,19 +169,41 @@ async def note_member_card(user_id: str | None) -> bool:
         return False
 
 
-async def note_calendar_subscribed(user_id: str | None) -> bool:
-    """Ein Kalender hat den persönlichen Abo-Link zum ersten Mal abgerufen. Einmal reicht."""
+async def note_calendar_day(user_id: str | None) -> bool:
+    """Ein Kalender hat den persönlichen Abo-Link abgerufen: den Tag zählen (Kalender im Griff, Kalender-Stammgast).
+    Liefert True, wenn der Tag neu gezählt wurde - ein zweiter Abruf am selben Tag zählt nicht."""
     if not user_id:
         return False
+    today = _today()
+    if _calendar_seen.get(user_id) == today:
+        return False
+    if len(_calendar_seen) > _APP_SEEN_MAX:
+        _calendar_seen.clear()
+    _calendar_seen[user_id] = today
     try:
         from services import achievement_counters as counters
 
-        if await _counted(get_db(), user_id, CALENDAR_SIGNAL):
-            return False
         result = await counters.record_signal(user_id, CALENDAR_SIGNAL, 1, trusted=True)
         if result.get("accepted"):
             await _queue(user_id, "calendar_feed", {"signal"})
         return bool(result.get("accepted"))
     except Exception:  # noqa: BLE001 - der Kalender geht auch ohne Erfolg
+        _calendar_seen.pop(user_id, None)
         logger.warning("[achievements] calendar not noted for %s", log_safe(user_id), exc_info=True)
+        return False
+
+
+async def note_year_review(user_id: str | None) -> bool:
+    """Der eigene Jahresrückblick wurde im Zeitraum geöffnet (Rückblick). Je Tag einmal; das Jahr steckt im Tag."""
+    if not user_id:
+        return False
+    try:
+        from services import achievement_counters as counters
+
+        result = await counters.record_signal(user_id, YEAR_REVIEW_SIGNAL, 1, trusted=True)
+        if result.get("accepted"):
+            await _queue(user_id, "year_review", {"signal"})
+        return bool(result.get("accepted"))
+    except Exception:  # noqa: BLE001 - der Rückblick geht auch ohne Erfolg
+        logger.warning("[achievements] year review not noted for %s", log_safe(user_id), exc_info=True)
         return False

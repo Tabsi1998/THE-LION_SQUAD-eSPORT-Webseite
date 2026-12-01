@@ -16,7 +16,7 @@ kommt immer.
 from __future__ import annotations
 
 import logging
-from datetime import timedelta
+from datetime import datetime, timedelta
 
 from database import get_db
 from models import new_id, now_utc
@@ -38,18 +38,27 @@ LIGHT_SOURCES = frozenset({"chat", "community", "discord", "signal"})
 
 # ---------------------------------------------------------------- Auswerten
 
-async def request_evaluation(user_ids, reason: str = "", sources=None, *, announce=None) -> int:
+async def request_evaluation(user_ids, reason: str = "", sources=None, *, announce=None, delay_seconds: int | None = None) -> int:
     """Betroffene vormerken. Idempotent: eine Person steht höchstens einmal in der Schlange. Mit ``sources``
     (#616) merkt sich der Eintrag, welche Zähler dran sind; ohne Quelle wird alles gerechnet. ``announce`` (#2340):
     welche Quellen dieses Ereignis im stillen Modus laut melden darf - ohne Angabe ``sources``; aus einer stillen
-    Vergabe heraus (Neuberechnung) keine."""
+    Vergabe heraus (Neuberechnung) keine. ``delay_seconds`` (#2691): (auch) erst so spät auswerten - für etwas, das erst
+    nach einer Frist zählt (ein Einlass nach ein paar Minuten). Wartet schon ein Eintrag oder kommt ein Ereignis dazu, bleibt
+    es bei der frühen Auswertung; die späte steht in ``again_at`` und folgt danach (``process_queue``)."""
     db = get_db()
-    due = (now_utc() + timedelta(seconds=EVAL_DELAY_SECONDS)).isoformat()
+    later = delay_seconds is not None
+    due = (now_utc() + timedelta(seconds=delay_seconds if later else EVAL_DELAY_SECONDS)).isoformat()
     ids = sorted({uid for uid in (user_ids or []) if uid})
     loud = set() if in_quiet_scope() else set(sources or ()) if announce is None else set(announce)
 
     def update_for(user_id: str | None = None) -> dict:
-        update = {"$set": {"reason": reason[:60], **({"user_id": user_id} if user_id else {})}, "$setOnInsert": {"due_at": due, "created_at": now_utc().isoformat()}}
+        update = {"$set": {"reason": reason[:60], **({"user_id": user_id} if user_id else {})}, "$setOnInsert": {"created_at": now_utc().isoformat()}}
+        if later:
+            update["$setOnInsert"]["due_at"] = due
+            update["$max"] = {"again_at": due}
+        else:
+            # Ein Ereignis wartet nie auf eine späte Auswertung (#2691): ein später Eintrag rückt vor, ``again_at`` bleibt.
+            update["$min"] = {"due_at": due}
         if sources:
             update["$addToSet"] = {"sources": {"$each": sorted(set(sources))}}
         else:
@@ -70,7 +79,7 @@ async def request_evaluation(user_ids, reason: str = "", sources=None, *, announ
         await db.achievement_eval_queue.update_many({"user_id": {"$in": sorted(present)}}, update)
     stamp = now_utc().isoformat()
     fresh = [{"user_id": uid, "reason": reason[:60], "due_at": due, "created_at": stamp, **({"sources": sorted(set(sources))} if sources else {"full": True}),
-              **({"announce": sorted(loud)} if loud else {})}
+              **({"announce": sorted(loud)} if loud else {}), **({"again_at": due} if later else {})}
              for uid in ids if uid not in present]
     if fresh:
         from pymongo.errors import BulkWriteError
@@ -105,9 +114,24 @@ async def process_queue(limit: int = BATCH) -> dict:
             awarded += await evaluate_user_progress(entry["user_id"], sources, legacy=not light, announce=tuple(entry.get("announce") or ()))
         except Exception:  # noqa: BLE001 - eine kaputte Auswertung hält die anderen nicht auf
             logger.warning("[achievements] evaluation failed", exc_info=True)
+        await _again_later(entry)
     if due:
         await db.settings.update_one({"id": STATE_ID}, {"$set": {"id": STATE_ID, "last_queue_run_at": now_utc().isoformat()}}, upsert=True)
     return {"evaluated": len(due), "awarded": awarded}
+
+
+async def _again_later(entry: dict) -> None:
+    """Die späte Auswertung (``again_at``, #2691) steht noch aus: wieder vormerken - mit denselben Quellen."""
+    again = str(entry.get("again_at") or "")
+    if not again or again <= now_utc().isoformat():
+        return
+    try:
+        delay = max(0, int((datetime.fromisoformat(again) - now_utc()).total_seconds()) + 1)
+        sources = None if entry.get("full") or not entry.get("sources") else entry["sources"]
+        await request_evaluation([entry["user_id"]], str(entry.get("reason") or "again"), sources=sources,
+                                 announce=tuple(entry.get("announce") or ()), delay_seconds=delay)
+    except Exception:  # noqa: BLE001 - dann holt es der nächste Lauf über alle nach
+        logger.warning("[achievements] later evaluation not queued", exc_info=True)
 
 
 async def sweep(*, everyone: bool = False) -> dict:

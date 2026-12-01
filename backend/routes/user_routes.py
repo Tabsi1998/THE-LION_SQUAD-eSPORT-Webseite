@@ -580,7 +580,7 @@ async def list_public_users(
     from badges import compute_profile_completeness, _level_name, _color_for_level
     xp_docs = {row["user_id"]: row async for row in db.user_xp.find({"user_id": {"$in": user_ids}}, {"_id": 0, "user_id": 1, "total": 1, "prestige": 1})}
 
-    from services.achievement_visibility import achievements_public, hides_secret, known_secrets, secret_codes
+    from services.achievement_visibility import _group_is_member_only, achievements_public, hides_secret, known_secrets, secret_codes
     from services.achievement_reach import countable
     # Geheimes als Top-Erfolg nur für alle, die es selbst gefunden haben - gezählt wird es trotzdem.
     secret_groups, _secret_tiers = await secret_codes(db)
@@ -593,7 +593,10 @@ async def list_public_users(
         shown = achievements_public(u) or sees_hidden_achievements(viewer, u["id"])
         ua = by_user.get(u["id"], []) if shown else []
         top = None
-        candidates = [a for a in ua if not hides_secret((tiers.get(a["tier_code"]) or {}).get("group_code"), secret_groups, known)]
+        # Vereins-Erfolge (#2691) sind vereinsintern: als Top-Erfolg nur für die Person selbst.
+        candidates = [a for a in ua if not hides_secret((tiers.get(a["tier_code"]) or {}).get("group_code"), secret_groups, known)
+                      and (row_ctx["self"] or not (_group_is_member_only(group_map.get((tiers.get(a["tier_code"]) or {}).get("group_code")))
+                                                   or (tiers.get(a["tier_code"]) or {}).get("member_only")))]
         if candidates:
             ua_sorted = sorted(candidates, key=lambda a: (a.get("level", 0), tiers.get(a["tier_code"], {}).get("points", 0)), reverse=True)
             t = tiers.get(ua_sorted[0]["tier_code"])

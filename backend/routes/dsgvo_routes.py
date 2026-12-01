@@ -300,9 +300,10 @@ async def _user_data_sections(db, user_id: str) -> list[tuple[str, tuple]]:
         ("discord_activity_servers", _rows(db.discord_guild_active, me)),
         ("discord_memberships", _rows(db.discord_memberships, me)),
         # Seit Fassung 4: der Einlass bei der Generalversammlung (#845) - die eigene Anwesenheit, und wo man als
-        # Vorstand selbst eingelassen hat (nur der Vorgang, nie der Name der anderen Person).
+        # Vorstand selbst eingelassen hat (nur der Vorgang, nie der Name der anderen Person). Seit #2691 auch der Moment des
+        # Einlasses und ob man als Erste oder Erster eingelassen wurde (Erfolg „Erste/r im Saal“).
         ("meeting_admissions", _rows(db.meeting_admissions, me,
-                                     _pick("meeting_id", "name", "state", "voting", "reason", "arrived", "updated_at"))),
+                                     _pick("meeting_id", "name", "state", "voting", "reason", "arrived", "admitted_at", "first", "first_round", "updated_at"))),
         ("meeting_admissions_recorded", _rows(db.meeting_admissions, {"by": user_id}, _pick("meeting_id", "state", "updated_at"))),
         ("uploads", _rows(db.media_uploads, {"owner_id": user_id}, _pick(*UPLOAD))),
         # Eingesandte Galerie-Fotos (#1186): Album, Stand, „Foto: Name“ gewünscht und wann eingewilligt - ohne Datei.

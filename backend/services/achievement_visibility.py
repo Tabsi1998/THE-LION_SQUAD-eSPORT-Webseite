@@ -411,6 +411,10 @@ async def leaderboard(db, *, category: str | None = None, period: str = "all", l
         group = groups.get(tier.get("group_code"))
         if not group or group.get("is_negative"):
             continue
+        # Eine Rangliste nur aus Vereins-Erfolgen (#2691) gibt es öffentlich nicht - sie sind vereinsintern. In der
+        # Gesamtzahl zählen sie mit, wie überall (Review N1: Seite, Kachel, Spielerliste und Rangliste gleich).
+        if wanted and (_group_is_member_only(group) or tier.get("member_only")):
+            continue
         if wanted and category_v2(group.get("category")) != wanted:
             continue
         allowed[code] = int(tier.get("points") or 0)
@@ -477,8 +481,9 @@ async def _pick_week_award(db, start: datetime, end: datetime) -> dict | None:
         tier = tiers.get(award["tier_code"])
         group = groups.get(tier.get("group_code")) if tier else None
         # Nicht mehr Erreichbares (#2339) hat keine Seltenheit und wäre sonst immer der seltenste Erfolg der Woche. Geheimes
-        # auch nicht: die Kachel sehen alle, auch im Discord.
-        if not tier or not group or group.get("is_negative") or is_secret_group(group) or reach.tier_retired(tier, group):
+        # auch nicht: die Kachel sehen alle, auch im Discord. Vereins-Erfolge (#2691) ebenso nie - sie sind vereinsintern.
+        if not tier or not group or group.get("is_negative") or is_secret_group(group) or reach.tier_retired(tier, group) \
+                or _group_is_member_only(group) or tier.get("member_only"):
             continue
         rare = rarity_data["tiers"].get(tier["code"], {"holders": 0, "percent": 0.0})
         candidates.append((rare["holders"], -int(tier.get("rank") or 0), -when.timestamp(), award, tier, group, rare))
@@ -529,6 +534,9 @@ async def recent_unlocks(db, limit: int = 20, *, known: set[str] | None = frozen
         tier = tiers.get(award["tier_code"])
         group = groups.get(tier.get("group_code")) if tier else None
         if not tier or not group or group.get("is_negative") or hides_secret(group["code"], secrets, known):
+            continue
+        # Vereins-Erfolge (#2691) sind vereinsintern - das Laufband sehen alle, auch Gäste und die App ohne Anmeldung.
+        if _group_is_member_only(group) or tier.get("member_only"):
             continue
         if award["user_id"] not in users:
             users[award["user_id"]] = await db.users.find_one(ranked_users_query([award["user_id"]]), _user_projection())

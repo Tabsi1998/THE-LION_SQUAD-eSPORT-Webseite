@@ -1,5 +1,19 @@
 # Changelog
 
+## 1.115.0 (01.12.2026)
+
+### Neu
+
+* **sponsoren:** „Sponsor werden“ – Leistungen mit Bereich, bis zu 40, öffentlich nach Bereich gegliedert (#2723)
+* **sponsoren:** Bericht und Verlängerungsangebot als PDF je Sponsor – Eckdaten, Leistungsnachweis, Vereinszahlen, Angebot (#2723)
+* **sponsoren:** Eigene Ergänzungen im Leistungsnachweis, z. B. Rollup bei einer Messe (#2723)
+
+### Fehlerbehebungen
+
+* **sponsoren:** Turnier-PDFs, Startseite und Mails nutzen dieselben Vorgaben je Stufe (#2723)
+* **web:** Abmelden führt verlässlich zur Startseite, auch wenn das Gerät gerade ausgelastet ist (#2390)
+* **web:** Datumsfeld und Mitglieder-Filter sagen „Jänner“ (#2723)
+
 ## 1.114.0 (01.12.2026)
 
 ### Neu

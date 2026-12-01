@@ -138,6 +138,7 @@ const ICONS = {
   network: Network,
   radio: Radio,
   broadcast: RadioTower,
+  "radio-tower": RadioTower,
   rocket: Rocket,
   "rotate-ccw": RotateCcw,
   server: Server,

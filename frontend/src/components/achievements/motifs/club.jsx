@@ -234,6 +234,24 @@ export const CLUB = {
       <path d="M40 46 L44 51 L53 41" stroke="#000" strokeOpacity="0.55" strokeWidth="3" />
     </>
   ),
+  // Katalog G (#2691). Geehrt: die Verdienstnadel - Band oben, Stern-Plakette darunter.
+  "honour-pin": (
+    <>
+      <path d="M22 6 H42 L38 26 H26 Z" fill="currentColor" stroke="none" opacity="0.8" />
+      <path d="M32 6 V26" stroke="#000" strokeOpacity="0.4" strokeWidth="3" />
+      <circle cx="32" cy="40" r="16" fill="currentColor" stroke="none" />
+      <path d="M32 30 L34.9 36 L41.5 36.8 L36.6 41.3 L38 47.8 L32 44.5 L26 47.8 L27.4 41.3 L22.5 36.8 L29.1 36 Z" fill="#000" fillOpacity="0.5" stroke="none" />
+    </>
+  ),
+  // Erste/r im Saal: die offene Tür zum Saal, davor die Eins.
+  "first-door": (
+    <>
+      <path d="M28 6 H54 V56 H28" />
+      <path d="M28 6 L44 12 V60 L28 56 Z" fill="currentColor" stroke="none" />
+      <circle cx="40" cy="34" r="2.5" fill="#000" fillOpacity="0.55" stroke="none" />
+      <path d="M10 26 L16 20 V48 M8 48 H22" strokeWidth="5" />
+    </>
+  ),
   negative: (
     <>
       <path d="M32 8 L58 54 H6 Z" fill="currentColor" stroke="none" />
