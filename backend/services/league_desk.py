@@ -437,6 +437,8 @@ LOG_VERBS = {
     "override": "Notausnahme", "send": "verschickt", "issue": "verhängt", "waitlist": "auf die Warteliste gesetzt",
     "review": "in Prüfung", "amend": "nachgetragen", "status": "Stand geändert", "sync": "Vorgaben übertragen",
     "double": "beide nicht erschienen", "remove": "entfernt",
+    # Season absagen (#2607) und zurücknehmen (#2745): an der Season und je zurückgeholter Anmeldung.
+    "cancel": "abgesagt", "restore": "Absage zurückgenommen",
 }
 
 # Staffel-Aktionen auf dem Turnierweg (#2262, Entwurf 1.4 Nr. 5): Liga starten und jeder weitere Stand, Darstellung, Sperren,
