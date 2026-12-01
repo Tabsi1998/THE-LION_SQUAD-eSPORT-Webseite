@@ -235,3 +235,109 @@ async def test_a_demoted_application_accepted_meanwhile_reads_its_current_state(
 
     body = (await restored_notes(flow, w["teams"][0]["captain"]))[0]["body"]
     assert "Startplatz inzwischen vergeben" not in body and "Die Anmeldung gilt wieder mit ihrem Stand von vor der Absage." in body
+
+
+# ---------------------------------------------------------------- Letzte Prüfrunde: Texte und ein fertiges Zurücknehmen (P2, P3, P7)
+
+async def demoted_then_tell_breaks(flow, w: dict, monkeypatch) -> dict:
+    """1 Platz, A angenommen, abgesagt. Abbruch nach der Season, in der Lücke bekommt B den Platz. Das Fortsetzen stuft A herab - und das
+    Verschicken bricht ab. Gibt A zurück."""
+    first = await submitted(flow, w, w["teams"][0])
+    ok(await decide(flow, w, first, "accept"))
+    ok(await cancel(flow, w))
+    await break_restore(flow, w, monkeypatch, "_restore_applications")
+    ok(await decide(flow, w, await submitted(flow, w, w["teams"][1]), "accept"))
+    original = league_season_cancel.restore_texts
+
+    def broken(*args, **kwargs):
+        raise RuntimeError("Abbruch beim Verschicken")
+
+    monkeypatch.setattr(league_season_cancel, "restore_texts", broken)
+    ok(await restore(flow, w))
+    monkeypatch.setattr(league_season_cancel, "restore_texts", original)
+    return first
+
+
+@pytest.mark.asyncio
+async def test_p2_a_demoted_application_moved_on_reads_where_it_stands_now(flow, monkeypatch):
+    """Herabgestuft auf die Warteliste, dann stellt die Leitung den Antrag auf „in Prüfung“: Die Nachricht nennt „in Prüfung“ - weder „gilt
+    wieder mit Stand von vor der Absage“ noch „Startplatz vergeben“."""
+    w = await application_world(flow, teams=2, application_slots=1, application_waitlist=True)
+    first = await demoted_then_tell_breaks(flow, w, monkeypatch)
+    assert await status(flow, first["id"]) == "waitlist"
+    await flow.db.league_applications.update_one({"id": first["id"]}, {"$set": {"status": "in_review"}})
+
+    ok(await restore(flow, w))
+
+    body = (await restored_notes(flow, w["teams"][0]["captain"]))[0]["body"]
+    assert "steht inzwischen in Prüfung bei der Liga-Leitung" in body
+    assert "gilt wieder mit ihrem Stand" not in body and "Startplatz" not in body
+
+
+@pytest.mark.asyncio
+async def test_p2_a_demoted_application_set_back_to_its_old_state_reads_it_holds_again(flow, monkeypatch):
+    """Umgekehrt: Die Leitung stellt den herabgestuften Antrag auf genau den alten Stand zurück (angenommen) - dann „gilt wieder“."""
+    w = await application_world(flow, teams=2, application_slots=1, application_waitlist=True)
+    first = await demoted_then_tell_breaks(flow, w, monkeypatch)
+    await flow.db.league_applications.update_one({"id": first["id"]}, {"$set": {"status": "accepted"}})
+
+    ok(await restore(flow, w))
+
+    body = (await restored_notes(flow, w["teams"][0]["captain"]))[0]["body"]
+    assert "Die Anmeldung gilt wieder mit ihrem Stand von vor der Absage." in body and "inzwischen" not in body
+
+
+@pytest.mark.asyncio
+async def test_p3_a_full_waitlist_reads_its_own_sentence(flow, monkeypatch):
+    """1 Platz, Warteliste mit Limit 1: A angenommen, W1 auf der Warteliste. Nach einem Abbruch kommt N auf die Warteliste - W1 rückt in den
+    Eingang und liest „auf der Warteliste kein Platz mehr“, nicht „Startplatz vergeben“."""
+    w = await application_world(flow, teams=3, application_slots=1, application_waitlist=True, application_waitlist_limit=1)
+    a = await submitted(flow, w, w["teams"][0])
+    w1 = await submitted(flow, w, w["teams"][1])
+    ok(await decide(flow, w, a, "accept"))
+    ok(await decide(flow, w, w1, "waitlist"))
+    ok(await cancel(flow, w))
+    await break_restore(flow, w, monkeypatch, "_restore_applications")
+    ok(await decide(flow, w, await submitted(flow, w, w["teams"][2]), "waitlist"))
+
+    answer = ok(await restore(flow, w))
+
+    assert await status(flow, w1["id"]) == "submitted" and await status(flow, a["id"]) == "accepted"
+    assert any("Die Warteliste ist inzwischen voll" in hint for hint in answer["hints"])
+    body = (await restored_notes(flow, w["teams"][1]["captain"]))[0]["body"]
+    assert "auf der Warteliste inzwischen kein Platz mehr" in body and "Startplatz" not in body
+
+
+@pytest.mark.asyncio
+async def test_p3_a_switched_off_waitlist_gets_its_own_hint_and_sentence(flow, monkeypatch):
+    w = await application_world(flow, teams=2, application_slots=1, application_waitlist=False)
+    first = await submitted(flow, w, w["teams"][0])
+    ok(await decide(flow, w, first, "accept"))
+    ok(await cancel(flow, w))
+    await break_restore(flow, w, monkeypatch, "_restore_applications")
+    ok(await decide(flow, w, await submitted(flow, w, w["teams"][1]), "accept"))
+
+    answer = ok(await restore(flow, w))
+
+    name = (await flow.db.league_applications.find_one({"id": first["id"]}, {"_id": 0}))["display_name"]
+    assert league_season_cancel.SEAT_INBOX_NO_WAITLIST.format(name=name) in answer["hints"]
+    assert not any("auf der Warteliste ist kein Platz" in hint for hint in answer["hints"])
+    body = (await restored_notes(flow, w["teams"][0]["captain"]))[0]["body"]
+    assert "eine Warteliste gibt es nicht" in body
+
+
+@pytest.mark.asyncio
+async def test_p7_restoring_a_finished_restore_sends_nothing_even_after_the_bell_was_cleared(flow):
+    w = await application_world(flow, teams=1)
+    await submitted(flow, w, w["teams"][0])
+    ok(await cancel(flow, w))
+    ok(await restore(flow, w))
+    captain = w["teams"][0]["captain"]
+    assert len(await restored_notes(flow, captain)) == 1
+    await flow.db.notifications.delete_many({"user_id": captain["id"], "meta.reason": "league_season_restored"})
+    mails = await flow.db.mail_jobs.count_documents({})
+
+    answer = ok(await restore(flow, w))
+
+    assert answer["already"] is True and answer["notified"] == 0 and answer["message"] == league_season_cancel.ALREADY_RESTORED
+    assert await restored_notes(flow, captain) == [] and await flow.db.mail_jobs.count_documents({}) == mails

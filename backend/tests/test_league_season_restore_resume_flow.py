@@ -108,7 +108,8 @@ async def test_a_seat_given_away_meanwhile_is_not_overbooked(flow, monkeypatch, 
     season = await flow.db.league_seasons.find_one({"id": w["season"]["id"]}, {"_id": 0})
     assert (await league_applications.seat_stats(flow.db, season))["taken"] == 1
     name = (await flow.db.league_applications.find_one({"id": w["first"]["id"]}, {"_id": 0}))["display_name"]
-    expected = league_season_cancel.SEAT_WAITLIST if waitlist else league_season_cancel.SEAT_INBOX
+    # Ohne Warteliste ein eigener Hinweis (letzte Prüfrunde): „ausgeschaltet“ statt „kein Platz“.
+    expected = league_season_cancel.SEAT_WAITLIST if waitlist else league_season_cancel.SEAT_INBOX_NO_WAITLIST
     target = "waitlist" if waitlist else "submitted"
     flow.act_as(w["lead"])
 

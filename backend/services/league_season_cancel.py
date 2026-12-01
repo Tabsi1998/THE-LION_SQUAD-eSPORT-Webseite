@@ -377,6 +377,7 @@ async def _tell(db, league: dict, season: dict, staffeln: list[dict]) -> int:
 
 RESTORE_NOTE_KIND = "tournament_registration"
 NOT_CANCELLED = "Diese Season ist nicht abgesagt – es gibt keine Absage zurückzunehmen."
+ALREADY_RESTORED = "Die Absage ist schon zurückgenommen – alle haben Bescheid, es gibt nichts mehr zu tun."
 RESTORE_FINISHED = "Diese Season war schon beendet oder archiviert, bevor sie abgesagt wurde – die Absage lässt sich nicht zurücknehmen."
 STAFFEL_GUESSED = "{name}: Der Stand von vor der Absage ist nicht festgehalten – sie kommt als Entwurf zurück."
 APPLICATION_GUESSED = "{name}: Der Stand von vor der Absage ist nicht festgehalten – die Anmeldung kommt als eingereicht zurück."
@@ -390,7 +391,11 @@ PREDECESSOR_TAKEN = ("{name} hat inzwischen eine andere Folge-Season ({other}). 
 SEAT_WAITLIST = "{name}: Der Startplatz ist inzwischen vergeben – die Anmeldung kommt auf die Warteliste statt „angenommen“."
 SEAT_INBOX = ("{name}: Der Startplatz ist inzwischen vergeben und auf der Warteliste ist kein Platz – die Anmeldung kommt als eingereicht in "
               "den Eingang.")
+SEAT_INBOX_NO_WAITLIST = ("{name}: Der Startplatz ist inzwischen vergeben, und die Warteliste ist ausgeschaltet – die Anmeldung kommt als "
+                          "eingereicht in den Eingang.")
 WAITLIST_FULL = "{name}: Die Warteliste ist inzwischen voll – die Anmeldung kommt als eingereicht in den Eingang."
+# Warum ein Antrag nicht mit seinem alten Stand zurückkam - am Schritt der Historie (``demoted_why``), für den Satz der Nachricht.
+WHY_SEAT, WHY_SEAT_FULL, WHY_SEAT_OFF, WHY_WAITLIST_FULL = "seat", "seat_waitlist_full", "seat_no_waitlist", "waitlist_full"
 RESUME = ("Ein früheres Zurücknehmen ist nicht ganz durchgelaufen – die Season steht schon wieder, aber noch nicht alle Staffeln bzw. "
           "Anmeldungen. „Zurücknehmen fortsetzen“ holt den Rest nach; wer schon Bescheid bekommen hat, bekommt keine zweite Nachricht.")
 RESUME_WARNING = ("Das Zurücknehmen der Absage ist nicht ganz durchgelaufen – Staffeln bzw. Anmeldungen stehen noch auf „Abgesagt“. Oben "
@@ -543,8 +548,9 @@ async def _seat_plan(db, season: dict, items: list[tuple[dict, str]]) -> dict[st
     mehr als damals, bleibt alles, wie es war (Zuteilen, Abmelden und Neuanmelden in einer Lücke ändern daran nichts). Ältere Absagen ohne
     diese Zahl zählen, was seit der Absage neu belegt wurde (``_new_since_cancel``). Die zuletzt eingereichten zuerst, übernommene
     (``carry_over``) nie. Angenommen ohne Zuteilung rückt auf die Warteliste, ohne Platz dort in den Eingang; von der Warteliste geht es in den
-    Eingang. Mit Zuteilung hält die Anmeldung in der Staffel den Platz schon. ``{antrag: (status, Hinweis)}``."""
-    out: dict[str, tuple[str, str | None]] = {application["id"]: (status, None) for application, status in items}
+    Eingang. Mit Zuteilung hält die Anmeldung in der Staffel den Platz schon. ``{antrag: (status, Hinweis, Grund)}`` - der Grund
+    (``DEMOTED_WHY``) steht am Schritt der Historie und wählt den Satz der Nachricht."""
+    out: dict[str, tuple[str, str | None, str | None]] = {application["id"]: (status, None, None) for application, status in items}
     stats = await league_applications.seat_stats(db, season)
     slots, limit, waitlist = stats["slots"], season.get("application_waitlist_limit"), bool(season.get("application_waitlist"))
     accepted = [application for application, status in items if status == league_applications.ACCEPTED and not application.get("assignment")]
@@ -562,15 +568,18 @@ async def _seat_plan(db, season: dict, items: list[tuple[dict, str]]) -> dict[st
     for application in _latest_first([row for row in accepted if not row.get("carry_over")])[:over]:
         name = application.get("display_name") or "Anmeldung"
         if waitlist and (not waiting_cap or waiting < waiting_cap):
-            out[application["id"]] = (league_applications.WAITLIST, SEAT_WAITLIST.format(name=name))
+            out[application["id"]] = (league_applications.WAITLIST, SEAT_WAITLIST.format(name=name), WHY_SEAT)
             waiting += 1
+        elif waitlist:
+            out[application["id"]] = (league_applications.SUBMITTED, SEAT_INBOX.format(name=name), WHY_SEAT_FULL)
         else:
-            out[application["id"]] = (league_applications.SUBMITTED, SEAT_INBOX.format(name=name))
+            out[application["id"]] = (league_applications.SUBMITTED, SEAT_INBOX_NO_WAITLIST.format(name=name), WHY_SEAT_OFF)
     over_waiting = max(0, waiting - waiting_cap) if waiting_cap and waitlist else 0
     if not isinstance(seats, dict):
         over_waiting = min(over_waiting, new_waiting)
     for application in _latest_first([row for row in listed if not row.get("carry_over")])[:over_waiting]:
-        out[application["id"]] = (league_applications.SUBMITTED, WAITLIST_FULL.format(name=application.get("display_name") or "Anmeldung"))
+        out[application["id"]] = (league_applications.SUBMITTED, WAITLIST_FULL.format(name=application.get("display_name") or "Anmeldung"),
+                                  WHY_WAITLIST_FULL)
     return out
 
 
@@ -633,22 +642,42 @@ def dates_text(season: dict, now=None) -> tuple[str, bool]:
     return (" ".join(parts), True) if parts else (DATES_FOLLOW, False)
 
 
-DEMOTED_WHERE = {"waitlist": "auf der Warteliste", "submitted": "eingereicht im Eingang der Liga-Leitung"}
+# Wo eine Anmeldung jetzt steht - für die Nachricht, wenn sie nicht ihren Stand von vor der Absage hat.
+STATE_WORDS = {"waitlist": "auf der Warteliste", "submitted": "eingereicht im Eingang der Liga-Leitung", "in_review": "in Prüfung bei der Liga-Leitung",
+               "accepted": "angenommen", "rejected": "abgelehnt", "withdrawn": "zurückgezogen"}
 # So lange gilt ein laufendes Verschicken als „in Arbeit“ (``telling_until``): Ein zweiter Klick in dieser Zeit ist kein Fortsetzen.
 TELLING_MINUTES = 2
 
 
+def _moved(name: str | None, status: str, why: str | None) -> str:
+    """Der Satz für eine Anmeldung, die nicht mit ihrem Stand von vor der Absage dasteht (``name`` ``None``: Solo, per Du). ``why``: der
+    Grund des Zurücknehmens (``WHY_*``) - ``None``, wenn sich der Stand danach geändert hat; dann nur, wo sie jetzt steht."""
+    where = STATE_WORDS.get(status, "im Eingang der Liga-Leitung")
+    whose = "deine Anmeldung" if name is None else "die Anmeldung"
+    seat = "Dein Startplatz war inzwischen vergeben" if name is None else f"Für {name} war der Startplatz inzwischen vergeben"
+    if why == WHY_SEAT:
+        return f"{seat} – {whose} steht jetzt {where}."
+    if why == WHY_SEAT_FULL:
+        return f"{seat}, und auf der Warteliste war kein Platz – {whose} steht jetzt {where}."
+    if why == WHY_SEAT_OFF:
+        return f"{seat}, und eine Warteliste gibt es nicht – {whose} steht jetzt {where}."
+    if why == WHY_WAITLIST_FULL:
+        lead = "Auf der Warteliste war inzwischen kein Platz mehr für dich" if name is None else f"Für {name} war auf der Warteliste inzwischen kein Platz mehr"
+        return f"{lead} – {whose} steht jetzt {where}."
+    return f"Deine Anmeldung steht inzwischen {where}." if name is None else f"Die Anmeldung von {name} steht inzwischen {where}."
+
+
 def restore_texts(league: dict, season: dict, names: list[str], reason: str, dates: str, *, demoted: dict | None = None) -> tuple[str, str]:
     """Die Nachricht „findet doch statt“ an eine Person: Season, Grund, für wen, die Termine (oder „Neue Termine folgen.“) und der Weg
-    zurückzuziehen. ``demoted`` (Name → Status): Wessen Startplatz inzwischen vergeben war, liest, wo die Anmeldung jetzt steht."""
+    zurückzuziehen. ``demoted`` (Name → ``(Status, Grund)``): Anmeldungen, die nicht mit ihrem Stand von vor der Absage dastehen - je ein
+    eigener Satz (``_moved``) statt „gilt wieder“."""
     title = league_applications._season_title(league, season)
     head = f"Die Liga-Leitung hat die Absage von {title} zurückgenommen – die Season findet doch statt. Grund: {sentence(reason or 'ohne Angabe')}"
     solo = league_participants.is_solo(league)
     demoted = demoted or {}
     if solo:
-        # Herabgestuft (N5): ein eigener Satz statt „gilt wieder mit ihrem Stand“.
-        state = (f"Dein Startplatz war inzwischen vergeben – deine Anmeldung steht jetzt {DEMOTED_WHERE.get(next(iter(demoted.values())), 'im Eingang')}."
-                 if demoted else "Deine Anmeldung gilt wieder mit ihrem Stand von vor der Absage.")
+        status, why = next(iter(demoted.values())) if demoted else (None, None)
+        state = _moved(None, status, why) if demoted else "Deine Anmeldung gilt wieder mit ihrem Stand von vor der Absage."
         return "Season findet doch statt", (f"{head} {state} {dates} Kannst du nicht mehr mitspielen, zieh deine Anmeldung auf der Ligaseite "
                                             "zurück oder melde dich bei der Liga-Leitung.")
     kept = [name for name in names if name not in demoted]
@@ -656,8 +685,7 @@ def restore_texts(league: dict, season: dict, names: list[str], reason: str, dat
     if kept:
         parts.append("Die Anmeldung gilt wieder mit ihrem Stand von vor der Absage." if not demoted
                      else f"Für {', '.join(kept)} gilt die Anmeldung wieder mit ihrem Stand von vor der Absage.")
-    parts += [f"Für {name} war der Startplatz inzwischen vergeben – die Anmeldung steht jetzt {DEMOTED_WHERE.get(status, 'im Eingang')}."
-              for name, status in demoted.items()]
+    parts += [_moved(name, status, why) for name, (status, why) in demoted.items()]
     return "Season findet doch statt", (f"{head} Betroffen: {', '.join(names)}. {' '.join(parts)} {dates} Könnt ihr nicht mehr mitspielen, "
                                         "zieht die Anmeldung auf der Ligaseite zurück oder meldet euch bei der Liga-Leitung.")
 
@@ -697,7 +725,7 @@ async def restore_plan(db, league: dict, season: dict) -> dict:
     # Plätze und Warteliste wie bei der normalen Vergabe (Review #2745): keine Überbuchung, der Hinweis sagt, wer wohin rückt.
     seats = await _seat_plan(db, season, coming)
     for application, _status in coming:
-        status, hint = seats[application["id"]]
+        status, hint, _why = seats[application["id"]]
         by_status[status] += 1
         if hint:
             hints.append(hint)
@@ -751,10 +779,17 @@ async def restore(db, league: dict, season: dict, reason, actor: dict) -> dict:
     from services.change_events import reset_scope_cache
 
     reset_scope_cache()
-    told = await _tell_restored(db, league, result["season"])
-    result["notified"] = told or 0
     # Für den Hinweis danach (Review #2745): „Jetzt neue Termine setzen“ nur, solange keiner in der Zukunft feststeht.
     result["dates"], result["dates_set"] = dates_text(result["season"])
+    if result["already"] and not result["staffel_ids"] and not result["application_ids"] \
+            and (_last_restore(result["season"]) or {}).get("finished_at"):
+        # Schon fertig zurückgenommen (letzte Prüfrunde): keine Nachricht und kein Push noch einmal - auch nicht an jemanden, der seine
+        # Glocke inzwischen geleert hat.
+        result["notified"] = 0
+        result["message"] = ALREADY_RESTORED
+        return result
+    told = await _tell_restored(db, league, result["season"])
+    result["notified"] = told or 0
     await _finish(db, league, season["id"], told=told)
     return result
 
@@ -980,7 +1015,7 @@ async def _restore_applications(db, season: dict, actor: dict, round_no: int, te
     seats = await _seat_plan(db, season, [(application, before["status"]) for application, before, _guessed, _key in ready])
     for application, before, guessed, key in ready:
         name = application.get("display_name") or "Anmeldung"
-        status, seat_hint = seats[application["id"]]
+        status, seat_hint, why = seats[application["id"]]
         now = now_utc().isoformat()
         if status == before["status"]:
             restored = {field: before[field] for field in SNAPSHOT_FIELDS if field in before}
@@ -990,7 +1025,7 @@ async def _restore_applications(db, season: dict, actor: dict, round_no: int, te
         else:
             restored = {}
         step = {"status": status, "by": actor.get("id"), "at": now, "reason": text, "season_restored": True,
-                **({"demoted_from": before["status"]} if status != before["status"] else {})}
+                **({"demoted_from": before["status"], "demoted_why": why} if status != before["status"] else {})}
         unset = {"season_cancelled": "", "before_cancel": "", "restore_skipped": "", "restore_skipped_round": "",
                  **{field: "" for field in SNAPSHOT_FIELDS if field not in restored}}
         demoted = {"restore_demoted": before["status"]} if status != before["status"] else {}
@@ -1029,13 +1064,13 @@ async def _tell_restored(db, league: dict, season: dict) -> int:
         round_no, registration_ids, cutoff = _basis(season)
         # Nur wer von der Absage betroffen war (Review #2745): Wer nach einem Abbruch neu in eine Staffel kam, hört „findet doch statt“ nicht.
         people, applications, registrations = await _restore_audience(db, season, round_no, registration_ids, cutoff)
-        # Herabgestufte (N4): je Person über die Kennung des Antrags, nie über den Anzeigenamen - und nur, solange der Antrag noch auf der
-        # Warteliste bzw. im Eingang steht (hat die Leitung ihn inzwischen angenommen, gilt der heutige Stand).
-        demoted: dict[str, dict[str, str]] = {}
+        # Nicht mit dem Stand von vor der Absage (N4, letzte Prüfrunde): je Person über die Kennung des Antrags, nie über den Anzeigenamen.
+        demoted: dict[str, dict[str, tuple[str, str | None]]] = {}
         for row in applications:
-            if row.get("restore_demoted") and row.get("status") in DEMOTED_WHERE:
+            moved = _moved_state(row)
+            if moved:
                 for user_id in await league_applications._audience(db, row):
-                    demoted.setdefault(user_id, {})[row.get("display_name") or "Anmeldung"] = row["status"]
+                    demoted.setdefault(user_id, {})[row.get("display_name") or "Anmeldung"] = moved
         dates, _dated = dates_text(season)
         page = f"/liga/{league.get('slug')}/{season.get('slug')}"
         sent = 0
@@ -1067,6 +1102,21 @@ async def _tell_restored(db, league: dict, season: dict) -> int:
         except Exception:  # noqa: BLE001 - dann läuft der Merker nach ``TELLING_MINUTES`` ab
             logger.warning("[liga] Merker telling_until nicht gelöscht: %s", log_safe(season.get("id")), exc_info=True)
         return None
+
+
+def _moved_state(application: dict) -> tuple[str, str | None] | None:
+    """Steht der Antrag nicht mit seinem Stand von vor der Absage da? ``None``: doch - „gilt wieder“. Sonst ``(heutiger Status, Grund)``:
+    Herabgestuft ist er genau dann, wenn ``restore_demoted`` gesetzt ist und er heute anders steht als vor der Absage; der Grund des
+    Zurücknehmens (``demoted_why``) gilt nur, solange er noch so steht, wie das Zurücknehmen ihn hinstellte - sonst nennt die Nachricht nur
+    den heutigen Stand. Hat die Leitung ihn danach umgestellt, gilt dasselbe."""
+    steps = [step for step in application.get("history") or [] if isinstance(step, dict) and step.get("season_restored")]
+    restored_to = steps[-1].get("status") if steps else application.get("status")
+    before = application.get("restore_demoted") or restored_to
+    current = application.get("status")
+    if current == before:
+        return None
+    why = steps[-1].get("demoted_why") if steps and current == restored_to and application.get("restore_demoted") else None
+    return current, why
 
 
 def _restore_key(season_id: str, round_no: int, user_id: str) -> str:

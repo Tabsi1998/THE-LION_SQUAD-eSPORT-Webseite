@@ -557,7 +557,7 @@ async def admin_restore_season(season_id: str, body: LeagueDelete, me: dict = De
     result = await _call(league_season_cancel.restore(db, league, season, body.reason, me))
     return {"ok": True, "already": result["already"], "season": result["season"], "applications": len(result["application_ids"]),
             "staffeln": len(result["staffel_ids"]), "notified": result["notified"], "hints": result["hints"],
-            "dates": result["dates"], "dates_set": result["dates_set"]}
+            "dates": result["dates"], "dates_set": result["dates_set"], **({"message": result["message"]} if result.get("message") else {})}
 
 
 @admin_router.get("/seasons/{season_id}/delete-plan")
