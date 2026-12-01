@@ -770,7 +770,7 @@ function TierPath({ group, earnedOnly = false, filtered = false, rarity = null, 
                 className="tls-path__node tls-medal-hover"
                 style={{ "--i": i }}
                 aria-pressed={index === i}
-                aria-label={`${label}, ${tier.name}${measurable(tier) ? `, ab ${number(tier.target)}` : ""}${tier.earned ? `, erreicht ${tier.earned_at ? fullDay(tier.earned_at) : ""}` : ", offen"}`}
+                aria-label={`${label}, ${tier.name}${measurable(tier) ? `, ab ${number(tier.target)}` : ""}${tier.earned ? (tier.earned_at ? `, erreicht ${fullDay(tier.earned_at)}` : ", erreicht, Datum unbekannt") : ", offen"}`}
                 data-testid={`achievement-tier-${tier.code}`}
                 data-earned={tier.earned ? "true" : "false"}
                 onClick={(event) => {

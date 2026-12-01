@@ -224,6 +224,15 @@ describe("Pfad (#2739)", () => {
     expect(stepStart(PLAYMAKER.tiers[1], PLAYMAKER.tiers[2])).toBe(25);
   });
 
+  test("das Etikett einer Stufe ohne Datum endet nicht mit einem Leerzeichen (Review #2739)", () => {
+    const tiers = PLAYMAKER.tiers.map((tier) => (tier.code === "mp_1" ? { ...tier, earned_at: null } : tier));
+    renderGroups([{ ...PLAYMAKER, tiers }]);
+    openGroup("matches_played");
+    expect(screen.getByTestId("achievement-tier-mp_1")).toHaveAttribute("aria-label", "Holz, Spielmacher I, ab 5, erreicht, Datum unbekannt");
+    expect(screen.getByTestId("achievement-tier-mp_2")).toHaveAttribute("aria-label", "Eisen, Spielmacher II, ab 25, erreicht Sa 31. Oktober 2026");
+    expect(screen.getByTestId("achievement-tier-mp_3").getAttribute("aria-label")).toMatch(/, offen$/);
+  });
+
   test("eine Stufe und Geheim / Fun bleiben kompakt - ohne Pfad", () => {
     const fun = { code: "rage_quit", name: "Wutausbruch", category: "negative", is_negative: true, accent_color: "#FF3B30", description: "Geheim.", earned_count: 2, tier_count: 2,
       tiers: [pathTier("rq_1", 1, "hidden", { earned: true, earned_at: "2026-11-01T10:00:00+00:00", level: 5, level_name: "Geheim" }), pathTier("rq_2", 2, "hidden", { earned: true, earned_at: "2026-11-02T10:00:00+00:00", level: 5, level_name: "Geheim" })] };
