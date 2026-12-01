@@ -3147,6 +3147,9 @@ html[data-season-still-cards] .tls-card[data-season-perch="card"]:focus-visible 
 /* Zu schmal für alle Namen (#1081, StepBar misst): nur der aktuelle Schritt mit Zähler, über die ganze Breite. Die
    anderen Namen bleiben unsichtbar stehen und halten die Zeilenhöhe. */
 .tls-steps[data-compact] .tls-steps__label { visibility: hidden; }
+/* Unsichtbar heißt nicht breit (Review #1314): ein verborgener Name ragt nicht aus seiner Spalte - sonst läuft die
+   Leiste bei 320 px über. Nur die Höhe zählt; abgeschnitten wird dabei nichts Sichtbares. */
+.tls-steps[data-compact] .tls-steps__item:not([data-state="current"]) .tls-steps__label { overflow: hidden; }
 .tls-steps[data-compact] .tls-steps__item[data-state="current"] .tls-steps__label {
   visibility: visible;
   position: absolute;

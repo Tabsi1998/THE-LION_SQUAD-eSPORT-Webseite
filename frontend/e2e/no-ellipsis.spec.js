@@ -308,6 +308,24 @@ test.describe("Nichts Wichtiges mit „…“", () => {
     });
   }
 
+  // Schritt-Leiste kompakt (Review Stufe 2): die unsichtbaren Namen der übrigen Schritte halten nur die Zeilenhöhe - sie
+  // dürfen die Leiste bei 320 px nicht breiter machen (kein Querlauf in der Leiste, kein seitliches Scrollen).
+  test("Schritt-Leiste kompakt bei 320 px: kein Querlauf", async ({ page }) => {
+    await page.setViewportSize({ width: 320, height: 700 });
+    await open(page, { ...PAGES_STAGE2.find((row) => row.key === "teams"), mock: mockStage2Api });
+    const result = await page.evaluate(() => {
+      const host = document.createElement("div");
+      host.style.cssText = "width:288px;margin:0 16px";
+      host.innerHTML = `<ol class="tls-steps" data-compact style="--tls-steps:5">${["Anmeldung", "Warteliste", "Startgeld", "Check-in", "Turnier"].map((label, index) => `<li class="tls-steps__item" data-state="${index === 1 ? "current" : index < 1 ? "done" : "open"}"><span class="tls-steps__bar"></span><span class="tls-steps__label"><span class="tls-steps__count">${index + 1}/5 · </span><span class="tls-steps__name">${label}</span></span></li>`).join("")}</ol>`;
+      (document.querySelector("main") || document.body).prepend(host);
+      const list = host.firstElementChild;
+      const out = { list: list.scrollWidth - list.clientWidth, page: document.documentElement.scrollWidth - document.documentElement.clientWidth };
+      host.remove();
+      return out;
+    });
+    expect(result).toEqual({ list: 0, page: 0 });
+  });
+
   // Das Band „Neue Bestzeit!“ (#1585) erscheint nur, wenn beim Nachladen eine neue Bestzeit kommt: Der Gast mit dem
   // längsten Namen fährt vor. Sein Name reißt am Handy nicht mitten im Wort, das Band bleibt niedrig.
   test("Stufe 1 – Fast Lap: Band „Neue Bestzeit!“ mit langem Namen", async ({ page }) => {
