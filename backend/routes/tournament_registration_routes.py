@@ -540,7 +540,7 @@ async def _apply_late_checkin_hooks(db, tid: str, user_id: str) -> None:
                 if cutoff_dt and now > cutoff_dt:
                     from badges import trigger_negative_incident
                     await trigger_negative_incident(user_id, "afk",
-                        {"tournament_id": tid, "reason": "late_checkin",
+                        {"tournament_id": tid, "cause": "late_checkin",
                          "minutes_late": int((now - cutoff_dt).total_seconds() / 60)})
     except Exception:
         logger.warning("[achievements] Später Check-in in %s nicht ausgewertet", _log_safe(tid), exc_info=True)

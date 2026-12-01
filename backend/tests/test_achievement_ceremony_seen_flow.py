@@ -83,7 +83,7 @@ async def test_seen_is_set_read_and_idempotent(flow):
     person = await flow.add_user()
     # Nur lesen legt nichts an: ohne Meldung eines Geräts ist alles Altbestand.
     before = await state(flow, person)
-    assert before == {"since": None, "unseen": [], "level": LEVEL, "recount_seen": []}
+    assert before == {"since": None, "unseen": [], "reasons": {}, "level": LEVEL, "recount_seen": []}
     assert await flow.db.ceremony_seen.count_documents({}) == 0
     first = await start(flow, person)
     assert first["since"] and first["unseen"] == [] and first["level"] == LEVEL and first["recount_seen"] == []
