@@ -10,7 +10,7 @@ fragen kann – und den ganzen Plan, also wer sonst wann wo eingeteilt ist. Öff
 | --- | --- | --- |
 | Überblick aller Dienstpläne | Admin → eSports → **Dienstpläne** (`/admin/dienstplaene`) | Turnierleitung oder Vereinsverwaltung, mit Zwei-Faktor |
 | Plan eines Events | am Event: Kasten **Dienstplan** rechts → „Dienstplan öffnen“ (`/admin/events/<id>/dienstplan`) | ebenso |
-| Eigener Dienst | `/events/<event>/dienst`, verlinkt aus der Nachricht und aus „Mein Dienst“ im Benutzermenü | nur Eingeteilte |
+| Eigener Dienst | `/events/<event>/dienst`, verlinkt aus „Mein Dienst“ im Benutzermenü; Nachricht und Mail nennen `/dienst/<event>`, das dorthin führt | nur Eingeteilte |
 
 Eingeteilt werden kann **jedes Konto** – Mitglieder und Community. Wer kein Konto hat, kann in Stufe 1 nicht eingeteilt
 werden.
@@ -89,7 +89,8 @@ Plan im Entwurf mit; mit veröffentlichtem Plan lässt es sich nicht löschen.
 
 ## „Mein Dienst“ für Helfer
 
-- Die Nachricht führt direkt auf `/events/<event>/dienst`. Dazu steht im Benutzermenü „Mein Dienst“ – auch für Konten
+- Nachricht und Mail führen über `/dienst/<event>` auf „Mein Dienst“ (`/events/<event>/dienst`); die App öffnet dafür bis
+  zu ihrer eigenen Ansicht die Glocke mit dem vollen Text. Dazu steht im Benutzermenü „Mein Dienst“ – auch für Konten
   ohne Bereich in der Verwaltung – mit „Neu für dich“, solange die Person den Stand noch nicht angesehen hat.
 - Oben die eigenen Dienste je Tag: Uhrzeit, Dauer, Bereich, Ort, Aufgaben, Pausen, Ansprechperson und – nur im eigenen
   Bereich – ihr Telefon zum Antippen.

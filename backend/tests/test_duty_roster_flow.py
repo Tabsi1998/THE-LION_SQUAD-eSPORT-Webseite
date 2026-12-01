@@ -219,7 +219,8 @@ async def test_veroeffentlichen_meldet_jeder_person_genau_einmal_genau_ihre_aend
         assert "+43" not in rows[0]["body"], "nie ein Telefon in der Nachricht"
     mails = await flow.db.mail_jobs.find({"template_key": "duty_roster_published"}, {"_id": 0, "to": 1, "html": 1}).to_list(10)
     assert sorted(mail["to"] for mail in mails) == sorted([anna["email"], ben["email"]])
-    assert all("660" not in mail["html"] and f"/events/{event['slug']}/dienst" in mail["html"] for mail in mails), "die Mail führt direkt auf Mein Dienst"
+    # Auch die Mail nennt /dienst/<event>: /events/ ist ein App Link und öffnete in der App die Event-Seite (Review #2635).
+    assert all("660" not in mail["html"] and f"/dienst/{event['slug']}" in mail["html"] and "/events/" not in mail["html"] for mail in mails)
 
     again = await flow.post(f"{base(event)}/publish", json={"version": published["roster"]["version"]})
     assert again.status_code == 409 and "keine Änderungen" in again.json()["detail"]
@@ -466,7 +467,7 @@ async def test_absage_meldet_allen_eingeteilten_dienst_entfaellt_je_durchgang_ei
     assert (await flow.patch(f"/api/events/{event['id']}", json={"status": "cancelled"})).status_code == 200
     assert len(await cancelled_titles(anna)) == 2
     mails = await flow.db.mail_jobs.find({"template_key": "duty_roster_changed", "to": anna["email"]}, {"_id": 0, "html": 1}).to_list(5)
-    assert len(mails) == 2 and all("abgesagt" in mail["html"] and "660" not in mail["html"] for mail in mails)
+    assert len(mails) == 2 and all("abgesagt" in mail["html"] and "660" not in mail["html"] and f"/dienst/{event['slug']}" in mail["html"] for mail in mails)
     flow.act_as(anna)
     assert (await ok(await flow.get(f"/api/events/{event['slug']}/dienst")))["event"]["cancelled"] is True
 

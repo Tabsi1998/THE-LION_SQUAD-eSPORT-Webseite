@@ -787,14 +787,15 @@ TITLES = {"new": "Dein Dienstplan", "changed": "Dein Dienst hat sich geändert",
 
 
 def duty_path(event: dict) -> str:
-    """„Mein Dienst“ im Web - der Link in der Mail."""
+    """„Mein Dienst“ im Web - für Links innerhalb der Website (Liste „Mein Dienst“ in der Verwaltung)."""
     return f"/events/{event.get('slug') or event['id']}/dienst"
 
 
 def notice_path(event: dict) -> str:
-    """Der Link in Glocke und Push: ``/dienst/<event>``. Die Website leitet ihn auf „Mein Dienst“ weiter. Die App (bis Stufe 3) kennt
-    ihn nicht und öffnet darum die Glocke mit dem vollen Text - ``/events/<event>/dienst`` öffnete dort die Event-Seite, die
-    Community-Helfern bei vereinsinternen Events verschlossen ist (Review #2635). Stufe 3 bildet beide Adressen auf „Mein Dienst“ ab."""
+    """Der Link in Glocke, Push und Mail: ``/dienst/<event>``. Die Website leitet ihn auf „Mein Dienst“ weiter. Die App (bis Stufe 3)
+    kennt ihn nicht und öffnet darum die Glocke mit dem vollen Text - ``/events/<event>/dienst`` öffnete dort die Event-Seite, die
+    Community-Helfern bei vereinsinternen Events verschlossen ist; ``/events/`` ist ein App Link, darum auch nicht in der Mail
+    (Review #2635). Stufe 3 bildet beide Adressen auf „Mein Dienst“ ab."""
     return f"/dienst/{event.get('slug') or event['id']}"
 
 
@@ -805,7 +806,7 @@ async def _notify(db, event: dict, roster: dict, version: int, messages: dict[st
 
     name = event.get("name") or "Event"
     path = notice_path(event)
-    url = await build_public_url(duty_path(event))
+    url = await build_public_url(path)
     notified = mails = 0
     users = {user["id"]: user for user in await _recipients(db, messages)}
     for user_id, message in sorted(messages.items()):
@@ -859,7 +860,7 @@ async def notify_event_cancelled(db, event: dict, round_no: int) -> dict:
             blocks.setdefault(row["user_id"], []).append(row)
     name = event.get("name") or "Event"
     path = notice_path(event)
-    url = await build_public_url(duty_path(event))
+    url = await build_public_url(path)
     users = {user["id"]: user for user in await _recipients(db, blocks)}
     notified = mails = 0
     for user_id, own in sorted(blocks.items()):
@@ -983,7 +984,7 @@ async def my_roster_rows(db, user: dict, now: datetime | None = None) -> list[di
         first = (upcoming or ordered)[0]["published"]
         out.append({
             "kind": "roster", "id": event_id, "title": event.get("name") or "Event", "slug": event.get("slug"),
-            "url": f"/events/{event.get('slug') or event_id}/dienst", "starts_at": first.get("start_at"), "ends_at": first.get("end_at"),
+            "url": duty_path({**event, "id": event_id}), "starts_at": first.get("start_at"), "ends_at": first.get("end_at"),
             "blocks": len([row for row in ordered if row["published"].get("kind", "duty") == "duty"]),
             "unseen": any(not row.get("seen_at") or (row.get("published_at") and row["seen_at"] < row["published_at"]) for row in shifts),
             "cancelled": event.get("status") == "cancelled",
