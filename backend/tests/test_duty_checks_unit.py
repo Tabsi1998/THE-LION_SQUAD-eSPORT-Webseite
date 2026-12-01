@@ -128,3 +128,23 @@ def test_hinweise_je_block_fuers_raster():
 def test_vorgaben_mit_standardwerten():
     assert duty_checks.rules_of(None) == duty_checks.DEFAULT_RULES
     assert duty_checks.rules_of({"rules": {"break_minutes": 45}})["break_minutes"] == 45
+
+
+def test_luecke_zwischen_zwei_diensten_ist_pause():
+    """Review #2635, Punkt 2: 08–12 und 13–17 hat eine Stunde Pause - kein Hinweis. Eine Lücke von 15 Minuten reicht nicht."""
+    early = {**DAY, "start": "08:00", "start_at": _at("2026-06-13", "08:00")}
+    gap = [shift("s1", "u-anna", "08:00", "12:00"), shift("s2", "u-anna", "13:00", "17:00", area="a-bar")]
+    assert duty_checks.evaluate(days=[early], rules=RULES, areas=AREAS, shifts=gap, names=NAMES) == []
+    tight = [shift("s1", "u-anna", "08:00", "12:00"), shift("s2", "u-anna", "12:15", "16:30")]
+    hints = duty_checks.evaluate(days=[early], rules=RULES, areas=AREAS, shifts=tight, names=NAMES)
+    assert codes(hints) == ["break_short"] and "15 Min. Pause" in hints[0]["text"]
+    # Am Stück zählt nur, was wirklich ohne Unterbrechung aneinander liegt: zweimal 4 Stunden mit Lücke sind nie „ohne Pause“.
+    assert "no_break" not in codes(hints)
+
+
+def test_saetze_enden_mit_genau_einem_punkt():
+    long_day = [shift("s1", "u-anna", "10:00", "17:00")]
+    late_early = [shift("s2", "u-ben", "18:00", "22:00"), shift("s3", "u-ben", "06:00", "10:00", day="2026-06-14")]
+    hints = duty_checks.evaluate(days=[DAY, NEXT], rules=RULES, areas=AREAS, shifts=long_day + late_early, names=NAMES)
+    assert {"no_break", "rest"} <= set(codes(hints))
+    assert all(not hint["text"].endswith("..") for hint in hints), [hint["text"] for hint in hints]

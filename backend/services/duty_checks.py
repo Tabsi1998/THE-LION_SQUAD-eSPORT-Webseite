@@ -54,6 +54,11 @@ def _hours(minutes_value: int) -> str:
     return f"{hours} Std. {rest} Min." if rest else f"{hours} Std."
 
 
+def _sentence(text: str) -> str:
+    """Ein Satz mit genau einem Punkt am Ende - auch nach „6 Std.“ (sonst stünde „6 Std..“ da)."""
+    return text if text.endswith(".") else f"{text}."
+
+
 def _range(start: datetime, end: datetime) -> str:
     """„Sa 14. März · 10:00–14:00“ - ohne „heute“, weil die Liste später gelesen wird."""
     return f"{format_date(start, relative=False)} · {format_clock(start)}–{format_clock(end)}"
@@ -224,8 +229,8 @@ def evaluate(*, days: list[dict], rules: dict, areas: list[dict], shifts: list[d
                 ids = [s["id"] for s in duties if overlaps(_span(s), (start, end))]
                 day_of = next((s.get("event_day") for s in duties if s["id"] in ids), None)
                 long_days.add(day_of)
-                hints.append(_hint("no_break", WARN, f"{name}: {_hours(length)} am Stück ohne Pause ({_range(start, end)}) – "
-                                                     f"vorgesehen sind höchstens {_hours(rules['max_block_minutes'])}.",
+                hints.append(_hint("no_break", WARN, _sentence(f"{name}: {_hours(length)} am Stück ohne Pause ({_range(start, end)}) – "
+                                                               f"vorgesehen sind höchstens {_hours(rules['max_block_minutes'])}"),
                                    user_id=user_id, shift_ids=ids, event_day=day_of))
         # Pause je Tag: mehr als die Vorgabe Dienst, aber zu wenig Pause.
         per_day: dict[str, list[dict]] = {}
@@ -237,12 +242,14 @@ def evaluate(*, days: list[dict], rules: dict, areas: list[dict], shifts: list[d
                 continue
             day_breaks = [_span(s) for s in rows if s.get("kind") == "break"]
             worked = _length(_subtract(day_duties, day_breaks))
-            rested = _length(_union([(max(a, day_duties[0][0]), min(b, day_duties[-1][1])) for a, b in day_breaks
-                                     if b > day_duties[0][0] and a < day_duties[-1][1]]))
+            # Pause ist alles zwischen dem ersten Beginn und dem letzten Ende, in dem die Person nicht arbeitet: Pausenblöcke und die
+            # Lücke zwischen zwei Diensten (08–12 und 13–17 hat eine Stunde Pause).
+            rested = _length([(day_duties[0][0], day_duties[-1][1])]) - worked
             if worked > rules["break_after_minutes"] and rested < rules["break_minutes"] and day_date not in long_days:
                 label = format_date(day_duties[0][0], relative=False)
-                hints.append(_hint("break_short", WARN, f"{name}: am {label} {_hours(worked)} Dienst und {_hours(rested) if rested else 'keine'} Pause – "
-                                                        f"vorgesehen sind {_hours(rules['break_minutes'])} ab {_hours(rules['break_after_minutes'])}.",
+                hints.append(_hint("break_short", WARN, _sentence(f"{name}: am {label} {_hours(worked)} Dienst und {_hours(rested) if rested else 'keine'} "
+                                                                  f"Pause – vorgesehen sind {_hours(rules['break_minutes'])} ab "
+                                                                  f"{_hours(rules['break_after_minutes'])}"),
                                    user_id=user_id, event_day=day_date,
                                    shift_ids=[s["id"] for s in rows if s.get("kind", "duty") == "duty"]))
         # Ruhezeit zwischen zwei aufeinanderfolgenden Tagen des Events.
@@ -256,8 +263,8 @@ def evaluate(*, days: list[dict], rules: dict, areas: list[dict], shifts: list[d
                 continue
             gap = int((second[0][0] - first[-1][1]).total_seconds() // 60)
             if gap < rules["rest_minutes"]:
-                hints.append(_hint("rest", WARN, f"{name}: nur {_hours(max(gap, 0))} Ruhe zwischen {format_clock(first[-1][1])} und "
-                                                 f"{_range(second[0][0], second[0][1])} – vorgesehen sind {_hours(rules['rest_minutes'])}.",
+                hints.append(_hint("rest", WARN, _sentence(f"{name}: nur {_hours(max(gap, 0))} Ruhe zwischen {format_clock(first[-1][1])} und "
+                                                           f"{_range(second[0][0], second[0][1])} – vorgesehen sind {_hours(rules['rest_minutes'])}"),
                                    user_id=user_id, event_day=second_day,
                                    shift_ids=[s["id"] for s in per_day[first_day] + per_day[second_day] if s.get("kind", "duty") == "duty"]))
     # Bereiche unter der Mindestbesetzung.
