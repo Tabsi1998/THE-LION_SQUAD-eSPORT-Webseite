@@ -55,9 +55,9 @@ dazwischen fängt gewöhnliches Wachstum ab, ohne dass jede Kleinigkeit die CI r
 Baustein unbemerkt durch. Nach jedem Abspeck-Schritt werden Ist-Wert, Ziel und Grenze hier nachgezogen (die Grenze
 etwa 2–3 % über dem neuen Ist-Wert), damit Gewonnenes nicht still wieder verloren geht.
 
-| | Ist (18.11.2026, #2511) | Ziel (Warnung) | Grenze (Fehler) |
+| | Ist (01.12.2026, #2650; CSS 18.11.2026, #2511) | Ziel (Warnung) | Grenze (Fehler) |
 | --- | --- | --- | --- |
-| Start-JS gzip | 287.419 Bytes | 290.000 Bytes | 305.000 Bytes |
+| Start-JS gzip | 287.058 Bytes | 290.000 Bytes | 305.000 Bytes |
 | Start-CSS gzip | 58.805 Bytes | – (siehe nächste Schritte) | 60.500 Bytes |
 
 <!-- goal:startup-js-gzip 290000 -->
@@ -105,6 +105,26 @@ Treiber: `PublicLayout` zog mit `motion` den vollen Satz von framer-motion in de
 und ausblendet (jetzt `m` mit `LazyMotion` und `domAnimation`, −12,6 KB). Das CSS des Matchplans der Verwaltung
 (Turnier, Stationen, Spielwochen der Staffel-Seite) stand in `index.css` und liegt jetzt in `matchplan.css` (−3,1 KB).
 
+### Messung 01.12.2026 (#2650)
+
+| | vorher (main 5737260c2) | nachher |
+| --- | --- | --- |
+| Start-JS gzip (Stufe 9) | 299.136 Bytes in 47 Dateien | 287.058 Bytes in 47 Dateien |
+
+Seit #2511 war der Start mit neuen Funktionen (Suche nach Seiten #1237 u. a.) wieder über das Ziel gewachsen. Nachgeladen:
+
+- Suchdialog (`GlobalSearchDialog`): Treffer, Antworten der FAQ, Pfeiltasten und Fokusfalle laden beim ersten Öffnen,
+  beim Zeigen auf die Lupe (oder Fokus) vorab. Lupe, Strg+K und `/` bleiben im Start (`GlobalSearch`), ebenso Rahmen und
+  Ruhe-Ansicht: Bis der Dialog da ist, steht dasselbe Fenster als Platzhalter, und was man tippt, landet im Suchbegriff.
+- Kasten des Kalender-Abo-Hinweises (`CalendarHintCard` samt `lib/myCalendar` und `lib/calendar`) und der Frage nach
+  Browser-Benachrichtigungen (`WebPushHint`): laden, wenn der Hinweis kommt; die Hörer bleiben im Start.
+- Erfolge-Nachholen (`AchievementCatchUp`): nur angemeldet. Die alten Adressen der Spielseite (`GameLegacyRedirect`)
+  laden mit der Verwaltung - der Start brauchte `lib/gameForm` nur dafür.
+- Startseite: Live-Streams, Clips und Jahreswertung (`LiveStreamSlider`, `TwitchClips`, `SeasonPassWidget`) holen ihre
+  Daten selbst und stehen erst mit Daten da; sie laden mit der Startseite nach.
+
+Saison-Deko (Schnee, Advent), Zeremonie-Warteschlange und `ConfirmDialog` bleiben unverändert im Start.
+
 ### Bewusste Ausnahmen im Start
 
 Diese Teile stehen absichtlich im Start (gzip, gerundet):
@@ -116,13 +136,12 @@ Diese Teile stehen absichtlich im Start (gzip, gerundet):
 - `axios` samt `lib/api.js` (rund 24 KB): jede Seite lädt Daten darüber.
 - `react-router` (rund 14 KB) und `sonner` (rund 9 KB, Hinweise).
 - Startseite (`HomePage` mit ihren Abschnitten) und `PublicLayout`: bleiben im Start, damit `/` ohne zusätzliche Runde
-  zum Server zeichnet.
+  zum Server zeichnet. Ausgenommen sind Abschnitte, die ohnehin erst mit eigenen Daten erscheinen (seit #2650).
 - Saison-Rahmen (`SeasonStage`, `SeasonContext`, `sky`, `audio`, rund 10 KB): entscheidet, ob eine Saison läuft; die
   Inhalte selbst laden nach.
 
 ### Mögliche nächste Schritte
 
-- Die Suche (`GlobalSearch`) erst beim Öffnen laden (rund 2,5 KB); dabei darf kein erster Tastendruck verloren gehen.
 - CSS: `src/index.css` enthält weiter Regeln einzelner Seiten (Map-Veto live, Podium, Platzierung, Mitgliedskarte,
   Kronen, Seltenheits-Rahmen …). Sie in die CSS-Dateien der Seiten zu verschieben, verkleinert den Start, ändert aber die
   Reihenfolge der Regeln und braucht darum einen Vergleich der Optik je Seite. Vorsicht beim Map-Veto: `.tls-veto-card--live`
