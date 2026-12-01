@@ -135,7 +135,11 @@
     "payment_overdue": ["problem", "Überfällig"],
     "payment_overpaid": ["problem", "Überzahlung"],
     "payment_credited": ["done", "Gutgeschrieben"],
-    "payment_abandoned": ["cancelled", "Aufgegeben"]
+    "payment_abandoned": ["cancelled", "Aufgegeben"],
+    "access_active": ["joined", "Aktiv", "quiet"],
+    "access_revoked": ["cancelled", "Deaktiviert"],
+    "access_expired": ["done", "Abgelaufen"],
+    "access_exhausted": ["done", "Limit erreicht"]
   },
   "still": ["active"],
   "ownBadge": { "waitlist": "waiting", "waitlisted": "waiting", "pending": "waiting", "requested": "waiting", "driven": "done", "done": "done", "_sonst": "joined" },

@@ -166,6 +166,11 @@ export const STATUS_STATES = {
   payment_overpaid: ["problem", "Überzahlung"],
   payment_credited: ["done", "Gutgeschrieben"],
   payment_abandoned: ["cancelled", "Aufgegeben"],
+  // Speziallinks und Zugangslinks (#1377): ein gültiger Link ist eine Eigenschaft - ruhig grau mit Haken, nie Cyan
+  access_active: ["joined", "Aktiv", "quiet"],
+  access_revoked: ["cancelled", "Deaktiviert"],
+  access_expired: ["done", "Abgelaufen"],
+  access_exhausted: ["done", "Limit erreicht"],
 };
 
 /** Die eigene Anmeldung („Dein Stand“, Dashboard): dieselben Arten, Wörter in der Du-Form. */
