@@ -97,6 +97,8 @@ async def overview(db, user: dict) -> dict:
         return {**base, "available": False, "reason": exc.kind, "text": f"Dolibarr antwortet gerade nicht ({exc.text})."}
     await dolibarr_identity.member_call_ok(db, access)
     honours = [honour_view(row) for row in rows]
+    # Erfolg „Geehrt“ (#2691): nur die Zahl der freigegebenen Ehrungen, aus dem, was hier ohnehin gelesen wird.
+    await member_activity.note_honours(db, user["id"], member_activity.honour_count(rows))
     # Teilnahmen (#906): scheitert nur dieser Teil, bleiben die Ehrungen stehen - ein Satz sagt, warum die Liste fehlt.
     try:
         taken = await client.my_participations(access["params"])
@@ -135,6 +137,8 @@ async def refresh_user(db, user_id: str) -> dict:
         return {"ok": False, "error": exc.kind}
     items = _public(rows)
     await _store(db, user_id, items)
+    # Erfolg „Geehrt“ (#2691): Hier stehen nur die freigegebenen - genau die zählen.
+    await member_activity.note_honours(db, user_id, len(items))
     return {"ok": True, "count": len(items)}
 
 

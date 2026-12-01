@@ -1038,7 +1038,8 @@ async def record_signal(user_id: str, name: str, count: int = 1, day: str | None
     add = min(max(1, int(count)), room)
     if add <= 0:
         return {"accepted": False, "reason": "cap", "count": int(doc.get("count") or 0), "day_count": counted, "day": day}
-    stamp = now_utc().isoformat()
+    # ``day_only`` (#2691): Für Kalender-Abruf und Rückblick reicht der Tag - auch erster und letzter Abruf ohne Uhrzeit.
+    stamp = day if rule.get("day_only") else now_utc().isoformat()
     await db[SIGNALS].update_one({"user_id": user_id, "name": name}, {"$inc": {"count": add, f"days.{day}": add}, "$set": {"last_at": stamp}, "$setOnInsert": {"user_id": user_id, "name": name, "first_at": stamp}}, upsert=True)
     return {"accepted": True, "count": int(doc.get("count") or 0) + add, "day_count": counted + add, "day": day}
 
@@ -1891,3 +1892,134 @@ async def _external_seasons(ctx):
     wenn mehrere Referenzen zu ihr gehören; eine abgebrochene Saison hat keinen Endplatz."""
     return len({ref["series_id"] for ref, entry in await _external_entries(ctx)
                 if ref.get("series_id") and _external_place(entry) >= 1})
+
+
+# ------------------------------------------------------------------ Katalog G (#2691): acht neue Erfolge
+# Jeder Zähler liest nur, was der Server selbst festhält; ausgelöst wird dort, wo das Ereignis passiert (Rückmeldung,
+# Abholung, App-Start, Speichern der Benachrichtigungen, Abgleich mit der Mitgliederakte, Einlass, Kalender-Abruf,
+# Jahresrückblick). Rückwirkend zählt, was die Daten hergeben - nachgetragen über ``achievements_recount --nachtrag``.
+
+@counter("feedback_given", "community")
+async def _feedback_given(ctx):
+    """Rückmelder: abgegebene „Wie war …?“ - die eigenen Quittungen „beantwortet“ (services/feedback.py). „Lieber nicht“
+    zählt nicht; was jemand geantwortet hat, steht getrennt und ohne Person und wird hier nie gelesen. Je Turnier bzw.
+    Event einmal - auch wenn zwei Abgaben zugleich zwei Quittungen hinterlassen haben."""
+    answered = {(row.get("kind"), row.get("target_id"))
+                async for row in ctx.db.feedback_receipts.find({"user_id": ctx.user_id, "status": "answered"}, {"_id": 0, "kind": 1, "target_id": 1})}
+    return len(answered)
+
+
+@counter("prizes_picked_up", "tournament")
+async def _prizes_picked_up(ctx):
+    """Abgeholt: Gewinne mit dem Stand „abgeholt“ - aus Turnieren, Fast Lap, Liga und Aktionen. Ein Gewinn für die Person
+    zählt für sie; ein Team-Gewinn für alle, die in dem Turnier für das Team gespielt haben (wie Preisträger) - nicht für
+    die Person, die das Team angemeldet hat und am Gewinn steht, wenn sie nicht gespielt hat."""
+    played_for = {(row["tournament_id"], row["team_id"]) for row in (await ctx.participation()).entries() if row.get("team_id")}
+    team_ids = sorted({team_id for _tournament_id, team_id in played_for})
+    who = {"$or": [{"user_id": ctx.user_id}, {"team_id": {"$in": team_ids}}]} if team_ids else {"user_id": ctx.user_id}
+    count = 0
+    async for pickup in ctx.db.prize_pickups.find({**who, "status": "picked_up"}, {"_id": 0, "tournament_id": 1, "user_id": 1, "team_id": 1}):
+        if pickup.get("team_id"):
+            count += int((pickup.get("tournament_id"), pickup["team_id"]) in played_for)
+        else:
+            count += int(pickup.get("user_id") == ctx.user_id)
+    return count
+
+
+def longest_run(days) -> int:
+    """Die längste Folge aufeinanderfolgender Tage (ISO-Daten) - kaputte Werte zählen nicht."""
+    ordered = set()
+    for value in set(days or ()):
+        try:
+            ordered.add(date.fromisoformat(str(value)[:10]))
+        except ValueError:
+            continue
+    best = run = 0
+    previous = None
+    for day in sorted(ordered):
+        run = run + 1 if previous and (day - previous).days == 1 else 1
+        best = max(best, run)
+        previous = day
+    return best
+
+
+@counter("app_streak_max", "signal", "profile")
+async def _app_streak(ctx):
+    """App-Serie: die längste Folge von Tagen (Wien) mit der LionsAPP - dieselben Tage wie bei App-Nutzer: vom Server
+    beim Start der App gezählt (``app_open``) und rückwirkend aus den Sitzungen der App."""
+    from services.app_sessions import app_session_days
+    days = set((await ctx.signals()).get("app_open", {}).get("days") or {})
+    return longest_run(days | await app_session_days(ctx.db, ctx.user_id))
+
+
+# Push-Profi: die Stufen der Benachrichtigungen in dieser Reihenfolge - „Wenig“, „Wichtiges“, „Alles“.
+PUSH_STAGE_LEVELS = ("few", "important", "all")
+
+
+@counter("push_topics_stage", "profile")
+async def _push_topics_stage(ctx):
+    """Push-Profi: wie weit die Themen per Push kommen - Stufe 1 mit allen Themen von „Wenig“, 2 mit denen von
+    „Wichtiges“, 3 mit allen (services/notification_preferences.py). Ein Thema kommt per Push, wenn es für Push oder
+    Browser an ist und dieser Kanal wirklich läuft: Push mit einem Gerät mit eingeschaltetem Push (App), Browser mit einem
+    angemeldeten Browser. Zählt nur, was die Person selbst gespeichert hat (``notification_prefs_saved_at``, wie „Auf dem
+    Laufenden“) - die Voreinstellung einmal unverändert zu speichern reicht dafür."""
+    from services import notification_preferences as notify
+
+    user = await ctx.user()
+    if not user.get("notification_prefs_saved_at"):
+        return 0
+    prefs = notify.normalized_preferences(user)
+    running = {
+        "push": bool(prefs.get("push")) and bool(await ctx.db.mobile_push_tokens.count_documents({"user_id": ctx.user_id, "enabled": {"$ne": False}})),
+        "browser": bool(prefs.get("browser")) and bool(await ctx.db.web_push_subscriptions.count_documents({"user_id": ctx.user_id})),
+    }
+    pushed = {topic for topic in notify.LEVEL_TOPICS
+              if any(on and prefs.get(notify.preference_key(channel, topic)) for channel, on in running.items())}
+    return max((stage for stage, level in enumerate(PUSH_STAGE_LEVELS, 1) if notify.NOTIFICATION_LEVELS[level]["push"] <= pushed), default=0)
+
+
+@counter("honours_received", "club")
+async def _honours_received(ctx):
+    """Geehrt: freigegebene Ehrungen aus der Mitgliederakte - die zuletzt gelesene Zahl (services/member_activity.py) oder,
+    wer sie aufs Profil stellt, der Zwischenstand fürs öffentliche Profil (``dolibarr_honours``)."""
+    stored = await ctx.db.dolibarr_honours.find_one({"user_id": ctx.user_id}, {"_id": 0, "items": 1}) or {}
+    return max(int((await ctx.club_record()).get("honours") or 0), len(stored.get("items") or []))
+
+
+@counter("meetings_first_admitted", "club")
+async def _first_in_hall(ctx):
+    """Erste/r im Saal: Generalversammlungen, bei denen die Person als Erste oder Erster eingelassen wurde
+    (services/dolibarr_admission.first_meetings) - je Versammlung genau eine Person."""
+    from services.dolibarr_admission import first_meetings
+    from services.member_activity import member_id_of
+    return len(await first_meetings(ctx.db, ctx.user_id, await member_id_of(ctx.db, ctx.user_id)))
+
+
+@counter("calendar_feed_days", "signal")
+async def _calendar_feed_days(ctx):
+    """Kalender-Stammgast: Tage (Wien), an denen ein Kalender den persönlichen Abo-Link abgerufen hat - je Tag einmal,
+    gezählt beim Abruf (``calendar_used``, services/achievement_triggers.py). Vorher hielt der Link nur den letzten Abruf
+    fest: der zählt rückwirkend als ein Tag."""
+    from services.app_sessions import vienna_day
+    days = set((await ctx.signals()).get("calendar_used", {}).get("days") or {})
+    row = await ctx.db.calendar_feed_tokens.find_one({"user_id": ctx.user_id, "last_used_at": {"$ne": None}}, {"_id": 0, "last_used_at": 1})
+    last = vienna_day((row or {}).get("last_used_at"))
+    return len(days | ({last} if last else set()))
+
+
+def review_year(day) -> int | None:
+    """Das Jahr eines Jahresrückblicks aus dem Tag, an dem er geöffnet wurde: Der Zeitraum beginnt zwischen Oktober und
+    Dezember und endet zwischen Jänner und März (services/year_review.py) - im Jänner ist es also der des Vorjahrs."""
+    try:
+        when = date.fromisoformat(str(day)[:10])
+    except ValueError:
+        return None
+    return when.year if when.month >= 10 else when.year - 1
+
+
+@counter("year_reviews_opened", "signal")
+async def _year_reviews_opened(ctx):
+    """Rückblick: Jahre, deren Jahresrückblick die Person im Zeitraum geöffnet hat (``year_review_opened``) - je Jahr
+    einmal, egal an wie vielen Tagen."""
+    days = (await ctx.signals()).get("year_review_opened", {}).get("days") or {}
+    return len({year for year in (review_year(day) for day in days) if year})

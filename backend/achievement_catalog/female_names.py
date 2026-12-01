@@ -81,6 +81,10 @@ GROUP_NAMES_F: dict[str, str] = {
     "leap_day": "Zeitreisende",
     "snow_king": "Schneekönigin",
     "sprinter": "Sprinterin",
+    # Katalog G (#2691). Ohne weibliche Form bleiben die Sachnamen und neutralen Wörter: Abgeholt, App-Serie, Push-Profi,
+    # Geehrt, Kalender-Stammgast, Rückblick.
+    "feedback": "Rückmelderin",
+    "first_in_hall": "Erste im Saal",
 }
 
 # Stufen mit eigenem Namen (die Negativ-Gruppen nennen jede Stufe einzeln).

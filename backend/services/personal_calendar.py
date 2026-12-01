@@ -82,10 +82,10 @@ async def owner_for(db, token: str) -> dict | None:
     if not user:
         return None
     await db.calendar_feed_tokens.update_one({"user_id": user["id"]}, {"$set": {"last_used_at": now_utc()}})
-    if not row.get("last_used_at"):
-        # Erfolg „Kalender im Griff“: der erste Abruf durch einen Kalender heißt, das Abo läuft.
-        from services.achievement_triggers import note_calendar_subscribed
-        await note_calendar_subscribed(user["id"])
+    # Erfolge „Kalender im Griff“ (der erste Tag) und „Kalender-Stammgast“ (#2691, die Tage): Ein Abruf durch einen Kalender
+    # heißt, das Abo läuft. Gezählt wird nur der Tag - je Tag einmal, egal wie oft die Kalender-App fragt.
+    from services.achievement_triggers import note_calendar_day
+    await note_calendar_day(user["id"])
     return user
 
 

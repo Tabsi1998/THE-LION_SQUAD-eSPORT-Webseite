@@ -162,6 +162,40 @@ Montags gibt es auf Wunsch den **Wochenrückblick** per Mail. Jeder Erfolg läss
   Generalversammlung. Eine Wallet-Anbindung gibt es nicht.
 - **Kalender im Griff:** zählt, sobald ein Kalender den **persönlichen Abo-Link** („Mein Kalender“) zum ersten Mal abruft –
   rückwirkend auch ein Link, der schon abgerufen wurde. Der allgemeine Vereinskalender ohne Anmeldung zählt nicht.
+- **Acht neue Erfolge (seit Dezember 2026):** Alle zählt der Server dort, wo es passiert – kein Browser und keine App kann
+  sie melden.
+  - **Rückmelder / Rückmelderin** (Community): jede abgegebene Bewertung „Wie war …?“ nach Turnier oder Event, einmal je
+    Turnier bzw. Event. „Lieber nicht“ zählt nicht; gezählt wird nur, **dass** jemand geantwortet hat – die Antwort bleibt
+    ohne Namen. Rückwirkend zählen alle schon abgegebenen Bewertungen.
+  - **App-Serie** (Community): die längste Folge von Tagen hintereinander mit der LionsAPP – dieselben Tage wie bei
+    App-Nutzer, also auch rückwirkend aus den Sitzungen der App (die reichen nur einige Wochen zurück).
+  - **Kalender-Stammgast** (Community): jeder Tag, an dem ein Kalender den persönlichen Abo-Link abruft, zählt einmal – egal,
+    wie oft die Kalender-App am Tag fragt. Gespeichert wird nur der Tag. Die Tage zählen erst seit diesem Update; davor kannte
+    die Seite nur den letzten Abruf, der zählt als ein Tag.
+  - **Abgeholt** (Turnier): jeder Gewinn, den ihr unter Gewinne als **abgeholt** vermerkt – aus Turnieren, Fast Lap, Liga und
+    Aktionen. Ein Team-Gewinn zählt für alle, die im Turnier für das Team gespielt haben. Rückwirkend zählen alle schon
+    abgeholten Gewinne; „Zurück“ aus „Abgeholt“ nimmt einen schon vergebenen Erfolg nicht weg.
+  - **Push-Profi** (Profil & Konto): Stufe I, wenn alle Themen der Stufe **Wenig** per Push kommen, II mit allen von
+    **Wichtiges**, III mit allen Themen. Es braucht einen Push-Kanal, der wirklich läuft: ein Gerät mit eingeschaltetem Push
+    in der LionsAPP oder einen angemeldeten Browser. Zählt erst, wenn die Person ihre Benachrichtigungen selbst gespeichert
+    hat – die Voreinstellung einmal unverändert zu speichern reicht. Rückwirkend für alle, die schon gespeichert haben.
+  - **Rückblick** (Profil & Konto): je Jahr einmal, wenn jemand „Dein Jahr bei LION“ im Zeitraum öffnet (die Vorschau der
+    Redaktion zählt nicht). Geöffnete Rückblicke wurden bisher nicht gespeichert – er zählt ab dem Rückblick 2026.
+  - **Geehrt** (Verein): jede Ehrung, die der Vorstand in Dolibarr bei einem Mitglied einträgt und zur Veröffentlichung
+    freigibt. Gezählt wird beim Abgleich mit der Mitgliederverwaltung – im Reiter „Ehrungen & Teilnahmen“, beim stündlichen
+    Lauf fürs öffentliche Profil und beim täglichen Abgleich der Teilnahmen. Gespeichert wird nur die Zahl. Eine Ehrung ohne
+    Angabe zur Freigabe gilt als nicht freigegeben. Der tägliche Abgleich liest höchstens 25 Mitglieder je Stunde: Den
+    Nachtrag (siehe unten) erst abschließen, wenn alle einmal gelesen sind (nach etwa einem Tag) – solange kommt das erste
+    Lesen still.
+  - **Erster im Saal / Erste im Saal** (Verein): wer bei einer Generalversammlung als erste Person eingelassen wird (Karte
+    oder Mitgliedsnummer). Je Versammlung gibt es genau eine Erste oder einen Ersten, auch wenn zwei Geräte gleichzeitig
+    scannen. Wird dieser Einlass zurückgenommen, bevor er den Erfolg gebracht hat, geht der Platz an den nächsten Einlass;
+    danach bleibt die Versammlung ohne neue Erste. Wer nach einer Rücknahme wieder eingelassen wird, ist nicht wieder
+    Erste oder Erster. Rückwirkend zählt bei früheren Versammlungen die früheste Ankunft laut Mitgliederverwaltung – fehlt
+    sie bei einem Einlass oder kamen zwei in derselben Minute, bekommt ihn dort niemand.
+  - **Geehrt** und **Erste/r im Saal** zählen nicht für Kategorie-Meister und Hundert Prozent: Das entscheidet nicht die
+    Person selbst. Geheim ist keiner der acht. Wie alle Erfolge des Vereins stehen sie nie im Laufband, nie als Erfolg der
+    Woche (auch nicht im Discord), nicht in der öffentlichen Bestenliste und nicht als Top-Erfolg in der Spielerliste.
 - **Geheime Funde auf der Website** (Tastenfolge, 404-Seite, Logo, alle Bereiche der Hauptnavigation) meldet der Browser wie
   die Saison-Fundstücke: ohne Anmeldung kommt der Fund nach dem Login nach (höchstens eine Woche zurück). Zu den Bereichen
   für **Entdecker** gehört auch die **Liga** (/liga) – die Seite gibt es immer, auch wenn das Menü sie ohne sichtbare Season
@@ -190,7 +224,8 @@ mit der er am Montag berechnet wurde.
 
 - **Erreichbar** ist eine Stufe, die man selbst schaffen kann: öffentlich, nicht geheim, nicht negativ, nicht von Hand
   vergeben, nicht nur für die Leitung und nicht **nicht mehr erreichbar** (siehe 3.2). Stufen, für die man gewählt oder vom
-  Verein bestimmt werden muss (**Vorstandsarbeit**, **Verifizierter Streamer**), sind sichtbar, zählen hier aber nicht. Den
+  Verein bestimmt werden muss (**Vorstandsarbeit**, **Verifizierter Streamer**, **Geehrt**), und **Erste/r im Saal** (nur
+  eine Person je Versammlung) sind sichtbar, zählen hier aber nicht. Den
   **Verein** gibt es nur für Mitglieder.
 - **Eine Kategorie ist abgeschlossen**, wenn jemand jede erreichbare Stufe darin hat. Auf der Erfolge-Seite steht angemeldet
   je Kategorie **„x von y“** der erreichbaren Stufen – oder ein **Haken** und **Abgeschlossen**. Die Kategorien sind Spielen,
@@ -544,7 +579,9 @@ laut – das Kommando also sofort ausführen. Dabei wird der **Erfolg der Woche*
 Erfolg bis Montag in Kachel und Discord stehen bleibt. Abgeschlossen wird wie oben (Tafel **Neuberechnung** oder
 `--abschliessen`); dann bekommt jede Person mit Nachträgen **eine** Glocke im Postfach „Du hast X Erfolge nachträglich
 bekommen“ – ohne Push und ohne Discord. Läuft gerade eine Neuberechnung, nimmt sie die Nachträge mit; dieselbe Kennung ein
-zweites Mal tut nichts. Was jemand nach dem Abschluss neu erreicht, wird wieder ganz normal gemeldet.
+zweites Mal tut nichts. Was jemand nach dem Abschluss neu erreicht, wird wieder ganz normal gemeldet. Für die acht neuen
+Erfolge vom Dezember 2026 (Rückmelder, Abgeholt, App-Serie, Push-Profi, Geehrt, Erste/r im Saal, Kalender-Stammgast,
+Rückblick) ist die Kennung `erfolge-nachtrag-2`.
 
 **Nach einer Katalog-Änderung während des stillen Modus aufrufen:** `python -m scripts.achievements_recount --neu-pruefen`. Dann
 gelten alle Konten wieder als nicht nachgerechnet und werden still neu ausgewertet; bis dahin meldet auch ein eigenes Ereignis

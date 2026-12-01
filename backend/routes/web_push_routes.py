@@ -83,6 +83,9 @@ async def subscribe_browser(body: SubscriptionCreate, request: Request, user: di
         },
         upsert=True,
     )
+    # Push-Profi (#2691): ein angemeldeter Browser ist ein Push-Kanal - die Erfolge rund ums Profil gleich auswerten.
+    from services.achievement_queue import request_evaluation
+    await request_evaluation([user["id"]], "web_push", sources={"profile"})
     # Höchstens 20 Browser je Konto - die ältesten fallen heraus.
     rows = await db.web_push_subscriptions.find(
         {"user_id": user["id"]}, {"_id": 0, "id": 1},

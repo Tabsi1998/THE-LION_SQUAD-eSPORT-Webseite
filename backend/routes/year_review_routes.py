@@ -52,6 +52,10 @@ async def my_review(vorschau: bool = False, me: dict = Depends(get_current_user)
     review = await year_review.build_review(db, me, year) if year is not None else None
     if not review:
         raise HTTPException(status_code=404, detail=NOT_AVAILABLE)
+    if year_review.window_year(await year_review.load_settings(db)) is not None:
+        # Erfolg „Rückblick“ (#2691): der eigene Rückblick im Zeitraum geöffnet - die Vorschau davor zählt nicht.
+        from services.achievement_triggers import note_year_review
+        await note_year_review(me["id"])
     return {**review, "rows": [{"label": label, "value": value} for label, value in year_review.summary_rows(review)], "preview": bool(vorschau)}
 
 

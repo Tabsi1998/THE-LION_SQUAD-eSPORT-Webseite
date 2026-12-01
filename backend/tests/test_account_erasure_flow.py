@@ -221,8 +221,9 @@ async def test_the_export_names_everything_and_deleting_leaves_no_personal_copy(
     assert [row["tier_code"] for row in export["achievement_log"]] == ["helfer-1"]
     assert [row["id"] for row in export["moderation_strikes"]] == ["strike-1"] and len(export["moderation_sanctions"]) == 1
     # Einlass: die eigene Anwesenheit ohne den Namen der einlassenden Person; der selbst getätigte Einlass ohne den der anderen.
+    # Seit #2691 auch der Moment des Einlasses und der Merker „Erste/r im Saal“ - ein älterer Einlass hat beides nicht.
     assert export["meeting_admissions"] == [{"meeting_id": 7, "name": "Paula P.", "state": "present", "voting": True, "reason": "own", "arrived": "18:55",
-                                             "updated_at": "2026-03-14T17:55:00+00:00"}]
+                                             "admitted_at": None, "first": None, "first_round": None, "updated_at": "2026-03-14T17:55:00+00:00"}]
     assert export["meeting_admissions_recorded"] == [{"meeting_id": 7, "state": "present", "updated_at": "2026-03-14T17:57:00+00:00"}]
     assert "Otto" not in str(export) and "Vera" not in str(export)
     assert export["xp"]["total"] == 120 and len(export["xp_events"]) == 1

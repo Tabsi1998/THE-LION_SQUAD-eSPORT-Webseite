@@ -2,7 +2,7 @@
 versehen - jede Stufe trägt Material, Rang, Namen und Farbe, jede Gruppe eine Kategorie v2 und das
 Kennzeichen ``hidden``. Die Kataloge A–D (#612–#615) ersetzen die alten Gruppen Stück für Stück; die
 Abbildung alt → neu steht in ``migration_map`` und wird beim Start angewendet. Katalog E (#678) bringt die
-Saison-Fundstücke dazu.
+Saison-Fundstücke dazu, Katalog F (#1750) die externen Wettbewerbe, Katalog G (#2691) acht neue Erfolge.
 """
 from .legacy import (  # noqa: F401 - Namen bleiben für alle Aufrufer gleich
     ACHIEVEMENT_GROUPS, ACHIEVEMENT_TIERS, CONDITION_KEY_STATUS, CATEGORY_OVERRIDES,
@@ -23,6 +23,7 @@ from .catalog_d import GROUPS_D, TIERS_D  # noqa: F401
 from .catalog_d import REDEFINED as REDEFINED_D, REPLACED as REPLACED_D  # noqa: F401
 from .catalog_e import GROUPS_E, TIERS_E  # noqa: F401
 from .catalog_f import GROUPS_F, TIERS_F  # noqa: F401
+from .catalog_g import GROUPS_G, TIERS_G  # noqa: F401
 from .female_names import GROUP_NAMES_F, TIER_NAMES_F, apply_female_names  # noqa: F401
 
 # Zähler aus services/achievement_counters.py (#616): alle live, die Prüfung verlangt bekannte Schlüssel.
@@ -64,6 +65,9 @@ COUNTER_KEYS_V2 = (
     "external_podiums", "external_seasons",
     # Eiserner Löwe (#2339): Monate in Folge mit einem gespielten Match
     "match_months_streak_max",
+    # Katalog G (#2691): Rückmelder, Abgeholt, App-Serie, Push-Profi, Geehrt, Erste/r im Saal, Kalender-Stammgast, Rückblick
+    "feedback_given", "prizes_picked_up", "app_streak_max", "push_topics_stage", "honours_received", "meetings_first_admitted",
+    "calendar_feed_days", "year_reviews_opened",
 )
 CONDITION_KEY_STATUS.update({key: "live" for key in COUNTER_KEYS_V2})
 
@@ -78,8 +82,8 @@ REDEFINED_OLD_TIERS: dict[str, list[str]] = {}
 for _old in ACHIEVEMENT_TIERS:
     if _old["group_code"] in _REDEFINED_CODES:
         REDEFINED_OLD_TIERS.setdefault(_old["group_code"], []).append(_old["code"])
-ACHIEVEMENT_GROUPS[:] = [g for g in ACHIEVEMENT_GROUPS if g["code"] not in _RETIRED] + GROUPS_A + GROUPS_B + GROUPS_C + GROUPS_D + GROUPS_E + GROUPS_F
-ACHIEVEMENT_TIERS[:] = [t for t in ACHIEVEMENT_TIERS if t["group_code"] not in _RETIRED] + TIERS_A + TIERS_B + TIERS_C + TIERS_D + TIERS_E + TIERS_F
+ACHIEVEMENT_GROUPS[:] = [g for g in ACHIEVEMENT_GROUPS if g["code"] not in _RETIRED] + GROUPS_A + GROUPS_B + GROUPS_C + GROUPS_D + GROUPS_E + GROUPS_F + GROUPS_G
+ACHIEVEMENT_TIERS[:] = [t for t in ACHIEVEMENT_TIERS if t["group_code"] not in _RETIRED] + TIERS_A + TIERS_B + TIERS_C + TIERS_D + TIERS_E + TIERS_F + TIERS_G
 # Weibliche Formen der Namen („Schneekönigin“) - welche eine Person sieht, entscheidet services/achievement_names.py.
 apply_female_names(ACHIEVEMENT_GROUPS, ACHIEVEMENT_TIERS)
 GROUP_MAPPING.update(REPLACED)

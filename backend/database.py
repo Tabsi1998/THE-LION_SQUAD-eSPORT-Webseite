@@ -656,6 +656,10 @@ async def init_indexes():
     await db.calendar_feed_tokens.create_index("token_hash", unique=True)
     # Einlass bei der Generalversammlung (#845): je Versammlung und Mitglied ein Stand, die letzten Zahlen je Versammlung.
     await db.meeting_admissions.create_index([("meeting_id", 1), ("member_id", 1)], unique=True)
+    # Erfolg „Erste/r im Saal“ (#2691): je Versammlung höchstens ein Einlass mit dem Merker ``first`` - auch bei zwei
+    # Scans zugleich (services/dolibarr_admission.claim_first).
+    await db.meeting_admissions.create_index("meeting_id", name="meeting_first_unique", unique=True,
+                                             partialFilterExpression={"first": True})
     await db.meeting_admission_counts.create_index("meeting_id", unique=True)
     # Letzter verlässlicher Stand der eigenen Rechnungen (#296) - für den Ausfall, nie für PDFs.
     await db.dolibarr_invoice_cache.create_index("user_id", unique=True)
