@@ -164,9 +164,19 @@ test("Pausen-Vorschläge: alle übernehmen schickt die Kennungen, anpassen öffn
   expect(within(sheet).getByTestId("duty-shift-kind-break")).toHaveAttribute("aria-checked", "true");
   expect(within(sheet).getByTestId("duty-shift-start")).toHaveValue("13:45");
   fireEvent.click(within(sheet).getByTestId("duty-shift-sheet-cancel"));
-  fireEvent.click(within(screen.getByTestId("duty-break-suggestions")).getByTestId("duty-break-apply-u-2"));
+  fireEvent.click(within(screen.getByTestId("duty-break-suggestions")).getByTestId(`duty-break-apply-${SUGGESTION.id}`));
   await waitFor(() => expect(apiMock.post).toHaveBeenCalledWith("/admin/events/e-1/duty/break-suggestions", { version: 7, ids: [SUGGESTION.id] }));
   await waitFor(() => expect(screen.queryByTestId("duty-break-suggestions")).toBeNull());
+});
+
+test("zwei Vorschläge für dieselbe Person haben je eine eigene Kennung", async () => {
+  const second = { ...SUGGESTION, id: "pause:u-2:2026-12-12T15:45:00+00:00", start_at: "2026-12-12T15:45:00Z", end_at: "2026-12-12T16:15:00Z", start: "16:45", end: "17:15" };
+  serve(viewWith({ break_suggestions: [SUGGESTION, second] }));
+  apiMock.post.mockResolvedValue({ data: viewWith({ break_suggestions: [] }) });
+  renderPage("/admin/events/e-1/dienstplan?tab=hinweise");
+  const box = await screen.findByTestId("duty-break-suggestions");
+  fireEvent.click(within(box).getByTestId(`duty-break-apply-${second.id}`));
+  await waitFor(() => expect(apiMock.post).toHaveBeenCalledWith("/admin/events/e-1/duty/break-suggestions", { version: 7, ids: [second.id] }));
 });
 
 test("Vorlage beim Anlegen füllt das Blatt vor; „Als Vorlage speichern“ ohne Ansprechperson und Telefon", async () => {

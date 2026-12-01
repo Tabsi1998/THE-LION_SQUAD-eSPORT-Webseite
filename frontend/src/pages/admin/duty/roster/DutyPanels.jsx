@@ -46,7 +46,8 @@ export function BreakSuggestions({ rows = [], busy = false, onApply, onAdjust })
               <button type="button" onClick={() => onAdjust(row)} disabled={busy} className="tls-btn tls-btn--quiet inline-flex min-h-11 items-center rounded-sm px-3 tls-type-label">
                 Anpassen
               </button>
-              <button type="button" onClick={() => onApply([row.id])} disabled={busy} data-testid={`duty-break-apply-${row.user_id}`}
+              {/* Je Vorschlag eindeutig - eine Person kann an einem Tag mehrere bekommen (Review #2635). */}
+              <button type="button" onClick={() => onApply([row.id])} disabled={busy} data-testid={`duty-break-apply-${row.id}`}
                 className="tls-btn tls-btn--secondary inline-flex min-h-11 items-center rounded-sm px-3 tls-type-label">
                 Übernehmen
               </button>
