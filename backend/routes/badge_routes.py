@@ -914,9 +914,14 @@ async def admin_list_negative_awards(me: dict = Depends(require_area("content"))
             "group_code": a.get("group_code"),
             "art": t.get("art"), "icon": t.get("icon"), "material": t.get("material") or "hidden",
             "earned_at": a["earned_at"],
-            "context": a.get("context", {}),
+            # Nur, was die Liste zeigt (#2740): Notiz, ob sie für die Person sichtbar ist und ob von Hand - nie der Grund
+            # (``reason`` mit Turniernamen), den sieht nur die Person selbst.
+            "context": {key: value for key, value in (a.get("context") or {}).items() if key in NEGATIVE_LIST_CONTEXT},
         })
     return out
+
+
+NEGATIVE_LIST_CONTEXT = ("note", "note_visible", "manual")
 
 
 @admin_router.get("/users/search")

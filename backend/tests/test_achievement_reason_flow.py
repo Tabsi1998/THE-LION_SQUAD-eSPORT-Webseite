@@ -294,6 +294,25 @@ async def test_incident_from_a_match_names_its_tournament(flow):
     assert tier_texts(await mine(flow, paula))["neg_dispute"] == "Vermerkt beim Turnier „Winter Cup 2026“."
 
 
+@pytest.mark.asyncio
+async def test_admin_negative_list_shows_no_reason(flow):
+    """Die Verwaltung der Negativen (#2740): aus ``context`` nur Notiz und ob sie sichtbar bzw. von Hand ist - nicht der
+    Grund mit Turniernamen (DATA_PROTECTION.md: den Satz sieht nur die Person selbst)."""
+    admin = await flow.add_user(role="superadmin", name="chef")
+    paula, max_ = await flow.add_user(name="paula"), await flow.add_user(name="max")
+    tournament = await flow.create_tournament(title="Winter Cup 2026", status="live")
+    match = await solo_match(flow, tournament, paula, max_)
+    await badges.on_dispute_opened(paula["id"], match_id=match["id"])
+    flow.act_as(admin)
+    res = await flow.post("/api/admin/achievements/trigger-incident", json={"user_id": max_["id"], "incident_type": "dispute_open", "note": "Runde 3"})
+    assert res.status_code == 200, res.text
+    rows = (await flow.get("/api/admin/achievements/negative/awards")).json()
+    contexts = {row["username"]: row["context"] for row in rows}
+    assert contexts["max"] == {"manual": True, "note": "Runde 3", "note_visible": True}
+    assert contexts["paula"] == {}
+    assert "Winter Cup" not in str(rows) and "reason" not in str(rows)
+
+
 # ------------------------------------------------------------------ Alte Vergaben
 
 @pytest.mark.asyncio
