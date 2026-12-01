@@ -84,6 +84,9 @@ const ME_ACHIEVEMENTS = {
   progress: { count: 2, points: 290, categories: { hidden: 1, special: 1 }, negative: 0, member: true, category_progress: {}, categories_complete: 0 },
 };
 
+// Eine Vergabe genügt, damit das fremde Profil den Reiter „Erfolge“ zeigt.
+const FOREIGN_AWARDS = [{ code: "ehrenloewe_1", award_id: "aw-1", name: "Ehrenlöwe", group_name: "Ehrenlöwe", group_category: "special", material: "legendary", rank: 8, level: 5, scene_id: HONOR, earned_at: "2026-10-19T18:00:00Z" }];
+
 async function mockProfile(page) {
   await consent(page);
   await page.route("**/api/**", async (route) => {
@@ -99,7 +102,7 @@ async function mockProfile(page) {
     if (url === `/achievements/user/${ME.id}`) return json({ groups: ME_ACHIEVEMENTS.groups, awards: [], hidden: ME_ACHIEVEMENTS.hidden });
     // Fremdes Profil (#2741): nur „x von y gefunden“ - der Server schickt keine Siegel.
     if (url === "/users/public/nachbarin") return json({ ...PROFILE, id: "u-nachbarin", username: "nachbarin", display_name: "Nachbarin", relationship: { status: "none" } });
-    if (url === "/achievements/user/u-nachbarin") return json({ groups: ME_ACHIEVEMENTS.groups, awards: [], pinned: [], hidden: { total: 15, earned: 4 }, achievements_hidden: false });
+    if (url === "/achievements/user/u-nachbarin") return json({ groups: ME_ACHIEVEMENTS.groups, awards: FOREIGN_AWARDS, pinned: [], hidden: { total: 15, earned: 4 }, achievements_hidden: false });
     if (url === "/achievements/me/ceremony") return json({ seen_until: "2099-01-01T00:00:00Z", seen_codes: [] });
     if (url === "/users/me/profile-completeness") return json({ score: 80, missing: [] });
     if (url === "/users/me/level") return json({ level: 9, title: "Jäger", prestige: 0 });
