@@ -12,12 +12,13 @@ from __future__ import annotations
 
 from fastapi import APIRouter, Depends, HTTPException, Request
 from pydantic import BaseModel, Field
+from pymongo.errors import DuplicateKeyError
 
 from auth import get_current_user
 from database import get_db
 from models import now_utc, new_id
 from services.rate_limit import enforce_rate_limit
-from services.usernames import any_case, auto_named_ids, username_problem, username_state
+from services.usernames import any_case, auto_named_ids, username_fields, username_problem, username_state
 
 router = APIRouter(prefix="/api/users/me/username", tags=["users"])
 
@@ -57,7 +58,15 @@ async def choose_username(body: UsernameChoice, request: Request, me: dict = Dep
         from services import word_filter
         await word_filter.screen_field(db, wanted, kind="username", user_id=me["id"], ref_id=me["id"])
     now = now_utc().isoformat()
-    await db.users.update_one({"id": me["id"]}, {"$set": {"username": wanted, "username_chosen": True, "updated_at": now}})
+    # Gleichzeitig (#2700): nur, solange noch nicht gewählt - eine zweite Anfrage derselben Person ändert nichts mehr. Ein
+    # Name, den ein anderes Konto zwischen Prüfung und Schreiben bekommen hat, scheitert am Index auf ``username_lower``.
+    try:
+        result = await db.users.update_one({"id": me["id"], "username_chosen": {"$ne": True}},
+                                           {"$set": {**username_fields(wanted), "username_chosen": True, "updated_at": now}})
+    except DuplicateKeyError:
+        raise HTTPException(409, TAKEN) from None
+    if not result.matched_count:
+        raise HTTPException(409, ALREADY_CHOSEN)
     await db.audit_logs.insert_one({"id": new_id(), "action": "user.username.choose", "actor_id": me["id"], "target_id": me["id"],
                                     "data": {"changed": wanted != current.get("username")}, "created_at": now})
     return {"username": wanted, **username_state({"username_chosen": True})}

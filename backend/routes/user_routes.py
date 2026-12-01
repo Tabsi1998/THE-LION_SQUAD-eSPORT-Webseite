@@ -7,6 +7,7 @@ from datetime import datetime, timezone, timedelta
 from urllib.parse import urlparse
 from fastapi import APIRouter, HTTPException, Depends, Header, Query
 from pydantic import BaseModel, Field
+from pymongo.errors import DuplicateKeyError
 from database import get_db
 from auth import get_current_user, get_optional_user, require_super, hash_token, require_area
 from email_service import send_template
@@ -26,7 +27,7 @@ from services.notification_preferences import (
     public_preferences_payload,
 )
 from services.query_filters import safe_regex
-from services.usernames import any_case, can_be_a_username, username_taken
+from services.usernames import any_case, can_be_a_username, username_fields, username_taken
 from services.private_fields import private_projection, strip_private
 # Die leerbaren Profilfelder (#2118): ein Blatt-Modul - auch die Kontolöschung leitet ihre Liste daraus ab.
 from services.profile_fields import USER_NULLABLE_FIELDS
@@ -461,7 +462,7 @@ async def admin_create_user(body: AdminUserCreate, me: dict = Depends(require_su
     from services.onboarding import new_account_fields as onboarding_fields
     doc = {
         "id": user_id,
-        "username": username,
+        **username_fields(username),
         "email": email,
         "password_hash": "!pending_invite",
         "display_name": body.display_name or username,
@@ -488,7 +489,10 @@ async def admin_create_user(body: AdminUserCreate, me: dict = Depends(require_su
         "updated_at": now_utc().isoformat(),
         "created_by": me["id"],
     }
-    await db.users.insert_one(doc)
+    try:
+        await db.users.insert_one(doc)
+    except DuplicateKeyError:
+        raise HTTPException(status_code=409, detail="Benutzername oder E-Mail bereits vergeben") from None
     await db.audit_logs.insert_one({
         "id": new_id(),
         "action": "user.create",

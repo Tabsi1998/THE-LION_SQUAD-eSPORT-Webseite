@@ -173,3 +173,113 @@ async def test_hinweis_schliessen_und_spaeter_waehlen(flow):
     password = await legacy(flow, "passwort2")
     flow.act_as(password)
     assert (await flow.post("/api/users/me/username", json={"username": "Neuwahl"})).status_code == 409, "selbst gewählt steht fest"
+
+
+# ------------------------------------------------------------------ Gleichzeitig wählen (Runde 4)
+
+async def unchosen(flow, name: str) -> dict:
+    user = await flow.add_user(role="player", name=f"Probe {name}")
+    fields = {"auth_provider": "google", "username_chosen": False, "username": f"Loewe{abs(hash(name)) % 9000 + 1000}x"}
+    await flow.db.users.update_one({"id": user["id"]}, {"$set": fields})
+    return await stored(flow, user["id"])
+
+
+async def owners(flow, name: str) -> list[str]:
+    from services.usernames import any_case
+
+    return sorted(row["id"] for row in await flow.db.users.find(any_case(name), {"_id": 0, "id": 1}).to_list(20))
+
+
+def between_check_and_write(monkeypatch, action):
+    """Läuft zwischen der Prüfung „frei?“ und dem Schreiben - dort, wo eine gleichzeitige Anfrage dazwischenkommt."""
+    from services import word_filter
+
+    original = word_filter.screen_field
+
+    async def screen(db, text, **kwargs):
+        await action(db)
+        return await original(db, text, **kwargs)
+
+    monkeypatch.setattr(word_filter, "screen_field", screen)
+
+
+@pytest.mark.asyncio
+async def test_ein_gleichzeitig_vergebener_name_ergibt_409(flow, monkeypatch):
+    """Der Name wird zwischen Prüfung und Schreiben vergeben (andere Schreibweise): 409, nie 500, und nur ein Konto hat ihn."""
+    from database import ensure_username_indexes
+
+    await ensure_username_indexes(flow.db)
+    first, second = await unchosen(flow, "rennen-a"), await unchosen(flow, "rennen-b")
+
+    async def second_wins(db):
+        await db.users.update_one({"id": second["id"]}, {"$set": {"username": "Rennname", "username_lower": "rennname", "username_chosen": True}})
+
+    between_check_and_write(monkeypatch, second_wins)
+    flow.act_as(first)
+    res = await flow.post("/api/users/me/username", json={"username": "RENNNAME"})
+    assert res.status_code == 409, res.text
+    assert res.json()["detail"] == "Benutzername bereits vergeben"
+    assert await owners(flow, "rennname") == [second["id"]]
+    assert (await stored(flow, first["id"]))["username_chosen"] is False, "die Wahl ist nicht geschehen"
+
+
+@pytest.mark.asyncio
+async def test_registrieren_mit_gleichzeitig_vergebenem_namen_ergibt_409(flow, monkeypatch):
+    """Auch die Registrierung schreibt ``username_lower``: Ein Name, den ein anderes Konto zwischen Prüfung und Anlegen
+    bekommt, ergibt 409 statt eines zweiten Kontos oder eines 500."""
+    from database import ensure_username_indexes
+
+    await ensure_username_indexes(flow.db)
+    other = await unchosen(flow, "registrieren")
+
+    async def other_wins(db):
+        await db.users.update_one({"id": other["id"]}, {"$set": {"username": "Neuling", "username_lower": "neuling", "username_chosen": True}})
+
+    between_check_and_write(monkeypatch, other_wins)
+    res = await flow.post("/api/auth/mobile/register", json={
+        "username": "NEULING", "email": "neuling@example.com", "password": "Probe-Passwort-2026!", "accept_privacy": True,
+        "accept_terms": True})
+    assert res.status_code == 409, res.text
+    assert res.json()["detail"] == "Benutzername bereits vergeben"
+    assert await owners(flow, "neuling") == [other["id"]]
+
+
+@pytest.mark.asyncio
+async def test_doppelt_abgeschickt_waehlt_nur_einmal(flow, monkeypatch):
+    """Zwei Anfragen derselben Person: die zweite ändert nichts mehr, sondern meldet 409."""
+    first = await unchosen(flow, "doppelt")
+
+    async def other_request_done(db):
+        await db.users.update_one({"id": first["id"]}, {"$set": {"username": "Erstwahl", "username_lower": "erstwahl", "username_chosen": True}})
+
+    between_check_and_write(monkeypatch, other_request_done)
+    flow.act_as(first)
+    res = await flow.post("/api/users/me/username", json={"username": "Zweitwahl"})
+    assert res.status_code == 409, res.text
+    assert (await stored(flow, first["id"]))["username"] == "Erstwahl"
+
+
+@pytest.mark.asyncio
+async def test_gleichzeitig_waehlen_genau_einer_bekommt_den_namen(flow):
+    """Echte Gleichzeitigkeit (im CI-Lauf gegen MongoDB): sechs Konten wollen denselben Namen in zwei Schreibweisen."""
+    import asyncio
+
+    from fastapi import HTTPException
+    from starlette.requests import Request
+
+    from database import ensure_username_indexes
+    from routes.username_routes import UsernameChoice, choose_username
+
+    await ensure_username_indexes(flow.db)
+    users = [await unchosen(flow, f"gleichzeitig-{i}") for i in range(6)]
+
+    def request():
+        return Request({"type": "http", "method": "POST", "path": "/api/users/me/username", "headers": [],
+                        "client": ("127.0.0.1", 1), "query_string": b""})
+
+    results = await asyncio.gather(*[choose_username(UsernameChoice(username="Rennname" if i % 2 else "RENNNAME"), request(), user)
+                                     for i, user in enumerate(users)], return_exceptions=True)
+    won = [result for result in results if isinstance(result, dict)]
+    lost = sorted(result.status_code for result in results if isinstance(result, HTTPException))
+    assert len(won) == 1 and lost == [409] * 5, results
+    assert len(await owners(flow, "rennname")) == 1

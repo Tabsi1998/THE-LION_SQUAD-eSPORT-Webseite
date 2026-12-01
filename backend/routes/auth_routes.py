@@ -33,7 +33,7 @@ from services.notification_preferences import new_account_preferences
 from services.onboarding import new_account_fields as onboarding_fields
 from services import maintenance
 from services.private_fields import strip_private
-from services.usernames import auto_named_ids, neutral_username, username_state, username_taken
+from services.usernames import auto_named_ids, neutral_username, username_fields, username_state, username_taken
 
 router = APIRouter(prefix="/api/auth", tags=["auth"])
 logger = logging.getLogger("tls.auth")
@@ -740,7 +740,7 @@ async def register(body: UserRegister, request: Request, response: Response):
     user_doc = {
         "id": user_id,
         "email": email,
-        "username": username,
+        **username_fields(username),
         # Selbst gewählt (#2700): der Name steht bei Turnieren, Teams und Ranglisten immer da.
         "username_chosen": True,
         **password_fields(body.password),
@@ -786,7 +786,7 @@ async def register(body: UserRegister, request: Request, response: Response):
     signup_next = safe_next_path(body.next)
     if signup_next:
         user_doc["signup_next"] = signup_next
-    await db.users.insert_one(user_doc)
+    await _insert_new_user(db, user_doc)
     await _record_registration_consents(
         db, user_id, privacy=body.accept_privacy, terms=body.accept_terms,
         newsletter=body.newsletter_consent, source="web_registration",
@@ -845,6 +845,18 @@ async def _resolve_google_identity(credential: str, client_id: str) -> dict:
 
 
 
+async def _insert_new_user(db, user_doc: dict) -> None:
+    """Ein neues Konto schreiben. Kam eine gleichzeitige Anmeldung mit derselben E-Mail oder demselben Namen (auch in
+    anderer Schreibweise, ``username_lower``) zuvor, sagen die eindeutigen Indizes nein - 409 wie bei der Prüfung davor."""
+    try:
+        await db.users.insert_one(user_doc)
+    except DuplicateKeyError as exc:
+        user_doc.pop("_id", None)
+        pattern = (getattr(exc, "details", None) or {}).get("keyPattern") or {}
+        on_email = "email" in pattern or "index: email_" in str(exc)
+        raise HTTPException(status_code=409, detail="E-Mail bereits registriert" if on_email else "Benutzername bereits vergeben") from None
+
+
 async def _neutral_username(db) -> str:
     """Ein freier neutraler Benutzername („Loewe1234“, #2700) - nach einigen belegten Versuchen mit mehr Ziffern."""
     for _ in range(20):
@@ -876,7 +888,7 @@ def _google_user_doc(email: str, name: str, picture: str | None, google_id: str 
     return {
         "id": new_id(),
         "email": email,
-        "username": username,
+        **username_fields(username),
         # Random unusable password; the account signs in via Google (or via reset).
         **password_fields(secrets.token_urlsafe(32)),
         "display_name": display,
@@ -957,7 +969,7 @@ async def google_session(body: GoogleCredentialBody, request: Request, response:
             # Rundgang (#2690): neue Konten sehen ihn nach der ersten Anmeldung von selbst.
             **onboarding_fields(),
         })
-        await db.users.insert_one(user)
+        await _insert_new_user(db, user)
         await _record_registration_consents(
             db, user["id"], privacy=True, terms=True,
             newsletter=body.newsletter_consent, source="google_registration",
@@ -1072,7 +1084,7 @@ async def mobile_register(body: UserRegister, request: Request):
     user_doc = {
         "id": user_id,
         "email": email,
-        "username": username,
+        **username_fields(username),
         # Selbst gewählt (#2700): der Name steht bei Turnieren, Teams und Ranglisten immer da.
         "username_chosen": True,
         **password_fields(body.password),
@@ -1116,7 +1128,7 @@ async def mobile_register(body: UserRegister, request: Request):
         "created_at": now_utc().isoformat(),
         "updated_at": now_utc().isoformat(),
     }
-    await db.users.insert_one(user_doc)
+    await _insert_new_user(db, user_doc)
     await _record_registration_consents(
         db, user_doc["id"], privacy=body.accept_privacy, terms=body.accept_terms,
         newsletter=body.newsletter_consent, source="mobile_registration",

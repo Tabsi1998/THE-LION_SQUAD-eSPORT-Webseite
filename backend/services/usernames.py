@@ -2,8 +2,13 @@
 
 Die Regel gilt beim Anlegen. Ältere Konten behalten ihren Namen, auch mit Leerzeichen oder nur in der Schreibweise
 verschieden („Max“ und „max“): Die Anmeldung läuft über die E-Mail, Profile findet die exakte Schreibweise zuerst und
-danach jede andere. Nichts wird umbenannt. Darum auch kein eindeutiger Index ohne Groß/klein: ein Doppelter aus der
-Zeit davor würde ihn verhindern; ``username_taken`` prüft beim Anlegen.
+danach jede andere. Nichts wird umbenannt.
+
+Eindeutig ohne Groß/klein (#2700): Jeder Name, der seither geschrieben wird (Registrierung, Google-Anlage, Einladung,
+Wahl), trägt ``username_lower`` mit eindeutigem, lückenhaftem Index (``database.ensure_username_indexes``). Ältere Konten
+haben das Feld nicht und stehen nicht im Index - ein Doppelter aus der Zeit davor verhindert ihn so nicht, und es braucht
+keine Migration. Ihre Namen ändern sich nicht von selbst; ``username_taken`` prüft sie vorher. Zwei gleichzeitige neue
+Namen fängt der Index: ``DuplicateKeyError`` heißt „vergeben“.
 """
 import re
 import secrets
@@ -32,6 +37,11 @@ def any_case(username: str) -> dict:
 
 async def username_taken(db, username: str) -> bool:
     return bool(await db.users.find_one(any_case(username), {"_id": 0, "id": 1}))
+
+
+def username_fields(username: str) -> dict:
+    """Was beim Schreiben eines Namens mitgeht: der Name und sein Schlüssel ohne Groß/klein für den eindeutigen Index."""
+    return {"username": username, "username_lower": username.lower()}
 
 
 def username_from_name(name: str | None) -> str:
