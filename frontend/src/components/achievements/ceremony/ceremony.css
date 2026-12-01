@@ -4,7 +4,39 @@
    Rütteln, Blitz) kommen als Variablen aus stages.jsx (IMPACTS in select.js). Der Text steht immer im DOM und blendet
    nur ein: ohne CSS-Animation ist er einfach da. Bei reduzierter Bewegung („Dezent“ oder System) blendet nur ein. */
 .tls-ceremony {
+  /* Kurven: kräftiges Auslaufen für Auftritte, der Fall beschleunigt wie ein echter Fall, Schwingen weich hin und her. */
   --cer-ease: cubic-bezier(0.23, 1, 0.32, 1);
+  --cer-fall-ease: cubic-bezier(0.5, 0, 0.2, 1);
+  --cer-swing-ease: cubic-bezier(0.45, 0, 0.55, 1);
+  /* Dauern der Bühne - eine Stelle für alle; die Werte je Material (Fall, Aufsetzen) setzt stages.jsx. */
+  --cer-in: var(--tls-motion-mid);
+  --cer-up: 460ms;
+  --cer-step: 90ms;
+  --cer-pop: 520ms;
+  --cer-shake: 420ms;
+  --cer-ring: 900ms;
+  --cer-ring-step: 140ms;
+  --cer-glow: 1200ms;
+  --cer-hitflash: 700ms;
+  --cer-slam: 1150ms;
+  --cer-reveal: 1500ms;
+  --cer-smoke: 1600ms;
+  --cer-rod: 300ms;
+  --cer-unroll: 700ms;
+  --cer-unroll-at: 180ms;
+  --cer-roll-out: 220ms;
+  --cer-roll-out-at: 880ms;
+  --cer-crest: 400ms;
+  --cer-crest-at: 760ms;
+  --cer-settle: 2200ms;
+  --cer-settle-at: 820ms;
+  --cer-sway: 4400ms;
+  --cer-sway-at: 3000ms;
+  --cer-fire: 1600ms;
+  --cer-flood: 1400ms;
+  --cer-prism: 4000ms;
+  --cer-vitrine: 1200ms;
+  --cer-vitrine-at: 300ms;
   --m: min(200px, 48vw);
   position: fixed;
   inset: 0;
@@ -12,7 +44,7 @@
 }
 /* Eingeblendet werden Hintergrund und Inhalt einzeln, nicht die ganze Bühne: Deckkraft am Elternteil würde die Unschärfe
    des Hintergrunds abschalten. */
-.tls-ceremony__backdrop, .tls-ceremony__card { animation: tls-cer-fade 300ms ease-out both; }
+.tls-ceremony__backdrop, .tls-ceremony__card { animation: tls-cer-fade var(--cer-in) var(--tls-ease) both; }
 .tls-ceremony__backdrop {
   position: absolute;
   inset: 0;
@@ -52,7 +84,7 @@
   letter-spacing: 0.14em;
   white-space: nowrap;
 }
-.tls-ceremony__icon { display: inline-flex; align-items: center; justify-content: center; width: 44px; height: 44px; border-radius: 3px; color: var(--tls-text-muted); transition: color 160ms ease; }
+.tls-ceremony__icon { display: inline-flex; align-items: center; justify-content: center; width: 44px; height: 44px; border-radius: 3px; color: var(--tls-text-muted); transition: color var(--tls-motion-fast) var(--tls-ease); }
 @media (hover: hover) and (pointer: fine) { .tls-ceremony__icon:hover { color: var(--tls-white); } }
 .tls-ceremony__skip { background-color: color-mix(in srgb, var(--tls-black) 85%, transparent); letter-spacing: 0.12em; }
 .tls-ceremony__body {
@@ -82,8 +114,8 @@
 .tls-ceremony__medal .tls-badge { width: var(--m); height: var(--m); }
 
 /* Holz bis Diamant: Fall, Aufsetzen mit Stauchen (am Boden der Medaille), Rütteln der Bühne, Wellen, Blitz, Schein. */
-.tls-ceremony__drop { transform-origin: 50% 100%; animation: tls-cer-drop var(--drop, 800ms) cubic-bezier(0.5, 0, 0.2, 1) both; }
-.tls-ceremony__shake { animation: tls-cer-shake 420ms ease-out var(--hit, 480ms) both; }
+.tls-ceremony__drop { transform-origin: 50% 100%; animation: tls-cer-drop var(--drop) var(--cer-fall-ease) both; }
+.tls-ceremony__shake { animation: tls-cer-shake var(--cer-shake) var(--cer-ease) var(--hit) both; }
 .tls-ceremony__ring {
   position: absolute;
   left: 50%;
@@ -95,7 +127,7 @@
   border: 2px solid var(--cer-accent, var(--tls-brand));
   opacity: 0;
   pointer-events: none;
-  animation: tls-cer-ring 900ms ease-out calc(var(--hit, 480ms) + var(--i, 0) * 140ms) both;
+  animation: tls-cer-ring var(--cer-ring) var(--cer-ease) calc(var(--hit) + var(--i, 0) * var(--cer-ring-step)) both;
 }
 .tls-ceremony__glow {
   position: absolute;
@@ -108,14 +140,14 @@
   background: radial-gradient(closest-side, color-mix(in srgb, var(--cer-accent, var(--tls-brand)) 45%, transparent), transparent);
   opacity: 0;
   pointer-events: none;
-  animation: tls-cer-glow 1200ms var(--cer-ease) var(--hit, 480ms) both;
+  animation: tls-cer-glow var(--cer-glow) var(--cer-ease) var(--hit) both;
 }
-.tls-ceremony__hitflash { position: fixed; inset: 0; background: var(--cer-accent, var(--tls-brand)); opacity: 0; pointer-events: none; animation: tls-cer-hitflash 700ms ease-out var(--hit, 480ms) both; }
+.tls-ceremony__hitflash { position: fixed; inset: 0; background: var(--cer-accent, var(--tls-brand)); opacity: 0; pointer-events: none; animation: tls-cer-hitflash var(--cer-hitflash) var(--cer-ease) var(--hit) both; }
 
 /* Legendär: die Medaille schlägt mit Wucht ein. Geheim: aus dem Rauch. Reduziert: nur Einblenden. */
-.tls-ceremony__slam { animation: tls-cer-slam 1150ms var(--cer-ease) both; }
-.tls-ceremony__reveal { animation: tls-cer-reveal 1500ms var(--cer-ease) both; }
-.tls-ceremony__fade { animation: tls-cer-fade 300ms ease-out both; }
+.tls-ceremony__slam { animation: tls-cer-slam var(--cer-slam) var(--cer-ease) both; }
+.tls-ceremony__reveal { animation: tls-cer-reveal var(--cer-reveal) var(--cer-ease) both; }
+.tls-ceremony__fade { animation: tls-cer-fade var(--tls-motion-mid) var(--tls-ease) both; }
 .tls-ceremony__smoke {
   position: absolute;
   border-radius: 50%;
@@ -123,12 +155,12 @@
   filter: blur(10px);
   opacity: 0;
   pointer-events: none;
-  animation: tls-cer-smoke 1600ms ease-out calc(var(--i, 0) * 90ms) both;
+  animation: tls-cer-smoke var(--cer-smoke) var(--cer-ease) calc(var(--i, 0) * var(--cer-step)) both;
 }
 
 /* Text: blendet ab dem Aufsetzen (--t0) gestaffelt ein. */
 .tls-ceremony__text { position: relative; display: grid; justify-items: center; gap: 0.5rem; width: 100%; max-width: 36rem; }
-.tls-ceremony__text > * { animation: tls-cer-up 460ms var(--cer-ease) both; animation-delay: calc(var(--t0, 0ms) + var(--i, 0) * 90ms); }
+.tls-ceremony__text > * { animation: tls-cer-up var(--cer-up) var(--cer-ease) both; animation-delay: calc(var(--t0, 0ms) + var(--i, 0) * var(--cer-step)); }
 .tls-ceremony__eyebrow { color: var(--cer-text, var(--tls-brand)); letter-spacing: 0.22em; }
 .tls-ceremony__why {
   max-width: 46ch;
@@ -168,7 +200,7 @@
   border-radius: 5px;
   background: color-mix(in srgb, var(--tls-white) 3%, transparent);
   text-align: center;
-  animation: tls-cer-pop 520ms var(--cer-ease) var(--d, 0ms) both;
+  animation: tls-cer-pop var(--cer-pop) var(--cer-ease) var(--d, 0ms) both;
 }
 .tls-ceremony__item-medal { display: block; margin-bottom: 0.25rem; }
 
@@ -179,8 +211,8 @@
 .tls-ceremony__banner { --cloth-h: 52vh; --dir: 1; position: absolute; top: calc(68px + env(safe-area-inset-top, 0px)); width: clamp(64px, 11vw, 132px); }
 .tls-ceremony__banner--l { left: 4vw; }
 .tls-ceremony__banner--r { right: 4vw; --dir: -1; --late: 260ms; }
-.tls-ceremony__banner-settle { transform-origin: 50% 0; animation: tls-cer-settle 2200ms ease-in-out calc(820ms + var(--late, 0ms)) both; }
-.tls-ceremony__banner-sway { position: relative; display: grid; justify-items: center; transform-origin: 50% 0; animation: tls-cer-sway 4.4s ease-in-out calc(3s + var(--late, 0ms)) infinite; }
+.tls-ceremony__banner-settle { transform-origin: 50% 0; animation: tls-cer-settle var(--cer-settle) var(--cer-swing-ease) calc(var(--cer-settle-at) + var(--late, 0ms)) both; }
+.tls-ceremony__banner-sway { position: relative; display: grid; justify-items: center; transform-origin: 50% 0; animation: tls-cer-sway var(--cer-sway) var(--cer-swing-ease) calc(var(--cer-sway-at) + var(--late, 0ms)) infinite; }
 .tls-ceremony__rod {
   position: relative;
   z-index: 2;
@@ -190,12 +222,12 @@
   border-radius: 4px;
   background: linear-gradient(180deg, color-mix(in srgb, var(--trim) 35%, var(--tls-white)), var(--trim) 60%, color-mix(in srgb, var(--trim) 45%, var(--tls-black)));
   box-shadow: 0 3px 6px color-mix(in srgb, var(--tls-black) 50%, transparent);
-  animation: tls-cer-rod 300ms var(--cer-ease) calc(var(--late, 0ms) * 0.3) both;
+  animation: tls-cer-rod var(--cer-rod) var(--cer-ease) calc(var(--late, 0ms) * 0.3) both;
 }
 .tls-ceremony__rod::before, .tls-ceremony__rod::after { content: ""; position: absolute; top: -3px; width: 14px; height: 14px; border-radius: 50%; background: radial-gradient(circle at 35% 30%, color-mix(in srgb, var(--trim) 35%, var(--tls-white)), var(--trim) 60%, color-mix(in srgb, var(--trim) 45%, var(--tls-black))); }
 .tls-ceremony__rod::before { left: -8px; }
 .tls-ceremony__rod::after { right: -8px; }
-.tls-ceremony__cloth-mask { position: relative; width: 100%; height: var(--cloth-h); margin-top: -2px; overflow: hidden; animation: tls-cer-unroll 700ms var(--cer-ease) calc(180ms + var(--late, 0ms)) both; }
+.tls-ceremony__cloth-mask { position: relative; width: 100%; height: var(--cloth-h); margin-top: -2px; overflow: hidden; animation: tls-cer-unroll var(--cer-unroll) var(--cer-ease) calc(var(--cer-unroll-at) + var(--late, 0ms)) both; }
 .tls-ceremony__cloth {
   display: grid;
   justify-items: center;
@@ -209,7 +241,7 @@
     linear-gradient(180deg, var(--cloth-a), var(--cloth-b) 60%, color-mix(in srgb, var(--cloth-b) 80%, var(--cloth-c)));
   clip-path: polygon(0 0, 100% 0, 100% 100%, 50% 90%, 0 100%);
   box-shadow: inset 0 -20px 30px color-mix(in srgb, var(--tls-black) 30%, transparent);
-  animation: tls-cer-unroll-in 700ms var(--cer-ease) calc(180ms + var(--late, 0ms)) both;
+  animation: tls-cer-unroll-in var(--cer-unroll) var(--cer-ease) calc(var(--cer-unroll-at) + var(--late, 0ms)) both;
 }
 .tls-ceremony__roll {
   position: absolute;
@@ -223,7 +255,7 @@
   border-left: 3px solid var(--trim);
   border-right: 3px solid var(--trim);
   box-shadow: 0 4px 8px color-mix(in srgb, var(--tls-black) 45%, transparent);
-  animation: tls-cer-roll 700ms var(--cer-ease) calc(180ms + var(--late, 0ms)) both, tls-cer-roll-out 220ms ease-out calc(880ms + var(--late, 0ms)) forwards;
+  animation: tls-cer-roll var(--cer-unroll) var(--cer-ease) calc(var(--cer-unroll-at) + var(--late, 0ms)) both, tls-cer-roll-out var(--cer-roll-out) var(--cer-ease) calc(var(--cer-roll-out-at) + var(--late, 0ms)) forwards;
 }
 .tls-ceremony__crest {
   display: grid;
@@ -235,7 +267,7 @@
   background: radial-gradient(circle, color-mix(in srgb, var(--cloth-c) 30%, var(--cloth-a)), var(--cloth-a));
   color: var(--trim);
   box-shadow: 0 0 18px color-mix(in srgb, var(--trim) 40%, transparent);
-  animation: tls-cer-up 400ms var(--cer-ease) calc(760ms + var(--late, 0ms)) both;
+  animation: tls-cer-up var(--cer-crest) var(--cer-ease) calc(var(--cer-crest-at) + var(--late, 0ms)) both;
 }
 .tls-ceremony__crest .tls-lion-art { width: 78%; height: auto; }
 .tls-ceremony__fire {
@@ -246,15 +278,15 @@
   height: 45vh;
   background: radial-gradient(50% 100% at 50% 100%, color-mix(in srgb, var(--cloth-c) 45%, transparent), transparent 70%);
   transform-origin: 50% 100%;
-  animation: tls-cer-fire 1.6s ease-in-out infinite alternate;
+  animation: tls-cer-fire var(--cer-fire) var(--cer-swing-ease) infinite alternate;
 }
 
 /* Sonderteile, die bleiben: Prisma (Diamant), Flut und Vitrine (Kategorie), Sockel (Gruppe), Level, Neuberechnung. */
-.tls-ceremony__flood { position: fixed; inset: 0; pointer-events: none; background: var(--cer-accent, var(--tls-honor)); animation: tls-cer-flood 1.4s ease-in-out both; }
-.tls-ceremony__prism { position: fixed; top: 0; bottom: 0; left: -100%; width: 300%; pointer-events: none; background: linear-gradient(115deg, transparent 20%, rgba(255, 122, 217, 0.18), rgba(255, 224, 102, 0.18), rgba(122, 255, 178, 0.18), rgba(122, 184, 255, 0.18), transparent 80%); animation: tls-cer-prism 4s linear infinite alternate; mix-blend-mode: screen; }
+.tls-ceremony__flood { position: fixed; inset: 0; pointer-events: none; background: var(--cer-accent, var(--tls-honor)); animation: tls-cer-flood var(--cer-flood) var(--cer-swing-ease) both; }
+.tls-ceremony__prism { position: fixed; top: 0; bottom: 0; left: -100%; width: 300%; pointer-events: none; background: linear-gradient(115deg, transparent 20%, rgba(255, 122, 217, 0.18), rgba(255, 224, 102, 0.18), rgba(122, 255, 178, 0.18), rgba(122, 184, 255, 0.18), transparent 80%); animation: tls-cer-prism var(--cer-prism) linear infinite alternate; mix-blend-mode: screen; }
 .tls-ceremony__pedestal { display: block; width: 100%; height: 2.2rem; border-radius: 4px 4px 0 0; background: linear-gradient(180deg, color-mix(in srgb, var(--cer-accent, var(--tls-brand)) 60%, var(--tls-card)), var(--tls-black)); transform-origin: bottom center; }
 .tls-ceremony__vitrine { position: absolute; inset: 0.5rem 15%; border: 1px solid color-mix(in srgb, var(--tls-white) 25%, transparent); border-radius: 6px; background: linear-gradient(135deg, color-mix(in srgb, var(--tls-white) 8%, transparent), transparent 40%, color-mix(in srgb, var(--tls-white) 5%, transparent)); transform-origin: center; }
-.tls-ceremony__vitrine--in { animation: tls-cer-vitrine 1.2s var(--cer-ease) 0.3s both; }
+.tls-ceremony__vitrine--in { animation: tls-cer-vitrine var(--cer-vitrine) var(--cer-ease) var(--cer-vitrine-at) both; }
 .tls-ceremony__levelnum { font-family: var(--font-display, inherit); font-weight: 900; font-size: 5.5rem; line-height: 1; color: var(--cer-accent, var(--tls-brand)); text-shadow: 0 0 24px color-mix(in srgb, var(--cer-accent, var(--tls-brand)) 60%, transparent); }
 /* Neuberechnung (#2340): Zahl, nachgezeichnete Linie, Raster der nachgerechneten Abzeichen mit Glanz. */
 .tls-ceremony__recount { display: flex; flex-direction: column; align-items: center; gap: 0.5rem; padding: 0 1rem; width: 100%; }
@@ -333,9 +365,14 @@
 
 /* „Dezent“ und „Bewegung reduzieren“: der Text steht sofort, die Karten blenden nur ein, keine Dauerläufer. */
 .tls-ceremony[data-reduced] .tls-ceremony__text > * { animation: none; }
-.tls-ceremony[data-reduced] .tls-ceremony__item { animation: tls-cer-fade 200ms ease-out both; }
+.tls-ceremony[data-reduced] .tls-ceremony__item { animation: tls-cer-fade var(--tls-motion-fast) var(--tls-ease) both; }
+/* Mit der Systemeinstellung reicht die Bühne ohnehin „reduziert“ herein (CeremonyHost); dieser Block fängt den Rest ab,
+   etwa die Vorschau mit ausgeschaltetem Schalter: Hintergrund, Karten und Medaille blenden nur ein, alles andere steht. */
 @media (prefers-reduced-motion: reduce) {
-  .tls-ceremony__text > *, .tls-ceremony__banner-settle, .tls-ceremony__banner-sway, .tls-ceremony__fire, .tls-ceremony__prism, .tls-ceremony__flood { animation: none !important; }
-  .tls-ceremony__flood, .tls-ceremony__prism, .tls-ceremony__hitflash { opacity: 0 !important; }
-  .tls-ceremony__item { animation: tls-cer-fade 200ms ease-out both; }
+  .tls-ceremony__backdrop, .tls-ceremony__card { animation: tls-cer-fade var(--tls-motion-mid) var(--tls-ease) both; }
+  .tls-ceremony__drop, .tls-ceremony__slam, .tls-ceremony__reveal, .tls-ceremony__fade { animation: tls-cer-fade var(--tls-motion-mid) var(--tls-ease) both; }
+  .tls-ceremony__item { animation: tls-cer-fade var(--tls-motion-fast) var(--tls-ease) both; }
+  .tls-ceremony__shake, .tls-ceremony__text > *, .tls-ceremony__crest, .tls-ceremony__rod, .tls-ceremony__cloth-mask, .tls-ceremony__cloth { animation: none; }
+  .tls-ceremony__ring, .tls-ceremony__glow, .tls-ceremony__hitflash, .tls-ceremony__smoke, .tls-ceremony__roll, .tls-ceremony__flood, .tls-ceremony__prism { animation: none; opacity: 0; }
+  .tls-ceremony__banner-settle, .tls-ceremony__banner-sway, .tls-ceremony__fire, .tls-ceremony__vitrine--in { animation: none; }
 }

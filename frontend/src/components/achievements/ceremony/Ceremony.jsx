@@ -5,6 +5,7 @@ import { Camera, Star, User as UserIcon, Volume2, VolumeX } from "lucide-react";
 import { useModalBehavior } from "@/hooks/useModalBehavior";
 import { LevelAvatarFrame } from "@/components/tls/LevelAvatarFrame";
 import { ascentMoment } from "@/lib/loewenAufstieg";
+import { motionTransition } from "@/lib/motion";
 import { Badge } from "../Badge";
 import { MATERIAL_LOOKS, medalTextColor } from "../materials";
 import { playMedalBurst } from "../medalBurst";
@@ -376,7 +377,7 @@ export function Ceremony({ plan, onClose, user = null, reduced = false, autoClos
       // Einblenden per CSS (ceremony.css) - die Bühne ist nie unsichtbar, nur weil ein Skript-Takt ausfällt. Ausblenden
       // übernimmt framer beim Schließen.
       initial={false}
-      exit={{ opacity: 0, transition: { duration: 0.2, ease: EASE_OUT } }}
+      exit={{ opacity: 0, transition: motionTransition("fast") }}
       onClick={(event) => { if (event.target?.hasAttribute?.("data-ceremony-empty")) onClose?.(); }}
       data-ceremony-empty=""
     >
