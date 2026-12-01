@@ -43,10 +43,13 @@ async def list_blocks(me: dict = Depends(get_current_user)):
     db = get_db()
     rows = await db.user_blocks.find({"blocker_id": me["id"]}, {"_id": 0}).sort("created_at", -1).to_list(500)
     ids = [row.get("blocked_id") for row in rows if row.get("blocked_id")]
-    users = {row["id"]: row for row in await db.users.find(
+    # Profilregel (#2700, services/person_search.py): ein privates Profil, das kein Kontakt ist, nur mit dem Benutzernamen.
+    from services.person_search import shown_contact
+
+    users = await shown_contact(db, {row["id"]: row for row in await db.users.find(
         {"id": {"$in": ids}},
-        {"_id": 0, "id": 1, "username": 1, "display_name": 1, "avatar_url": 1},
-    ).to_list(500)}
+        {"_id": 0, "id": 1, "username": 1, "display_name": 1, "avatar_url": 1, "privacy_public_profile": 1, "anonymized_at": 1},
+    ).to_list(500)}, me["id"])
     return [{**row, "user": users.get(row.get("blocked_id"))} for row in rows]
 
 

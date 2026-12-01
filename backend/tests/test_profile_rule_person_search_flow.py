@@ -195,3 +195,47 @@ async def test_erwaehnung_im_turnier_private_nur_mit_exaktem_benutzernamen(flow)
     flow.act_as(await flow.add_staff("Probe Leitung"))
     staff = by_id((await flow.get(f"{url}suchgamer")).json())
     assert staff[p["privat"]["id"]]["display_name"] == p["privat"]["display_name"]
+
+
+# ------------------------------------------------------------------ Listen mit der Kennung aus der Suche (Runde 5)
+
+@pytest.mark.asyncio
+async def test_listen_mit_fremder_kennung_folgen_der_profilregel(flow):
+    """Mit der echten Kennung aus der exakten Suche: Freundschaftsanfrage, Blockliste und offene Team-Einladungen zeigen
+    ein privates Profil nur mit dem Benutzernamen - bis es ein Kontakt ist. Eine Freundschaft zählt erst nach der Annahme."""
+    p = await cast(flow)
+    privat = p["privat"]
+    flow.act_as(p["ich"])
+    target = (await flow.get("/api/messages/users?q=suchgamer-privat")).json()[0]["id"]
+    assert target == privat["id"]
+
+    assert (await flow.post(f"/api/friends/{target}/request")).status_code == 200
+    friends = await flow.get("/api/friends")
+    rows = friends.json()
+    assert [reduced(row["user"], privat) for row in rows["outgoing"]] == [True], rows["outgoing"]
+    assert [reduced(row["user"], privat) for row in rows["history"]] == [True]
+
+    team = (await flow.post("/api/teams", json={"name": "Probe Listenrudel", "tag": "PLR"})).json()
+    assert (await flow.post(f"/api/teams/{team['id']}/invites", json={"user_id": target})).status_code == 200
+    invites = await flow.get(f"/api/teams/{team['id']}/invites")
+    assert [reduced(row["user"], privat) for row in invites.json()] == [True], invites.json()
+    assert invites.json()[0]["inviter"]["display_name"] == p["ich"]["display_name"], "die eigene Person wie bisher"
+
+    assert (await flow.post(f"/api/moderation/blocks/{target}")).status_code == 200
+    blocks = await flow.get("/api/moderation/blocks")
+    assert [reduced(row["user"], privat) for row in blocks.json()] == [True], blocks.json()
+    for res in (friends, invites, blocks):
+        assert privat["display_name"] not in res.text and face("privat") not in res.text
+    assert (await flow.client.request("DELETE", f"/api/moderation/blocks/{target}")).status_code == 200
+
+    # Die angenommene Freundschaft ist ein Kontakt: dann wie bisher, auch in Blockliste und Einladungen.
+    assert (await flow.post(f"/api/friends/{target}/request")).status_code == 200
+    flow.act_as(privat)
+    incoming = (await flow.get("/api/friends")).json()["incoming"]
+    assert [row["user"]["display_name"] for row in incoming] == [p["ich"]["display_name"]], "wer anfragt, zeigt sich"
+    assert (await flow.post(f"/api/friends/{incoming[0]['id']}/accept")).status_code == 200
+    flow.act_as(p["ich"])
+    accepted = (await flow.get("/api/friends")).json()["friends"]
+    assert [(row["user"]["display_name"], row["user"]["avatar_url"]) for row in accepted] == [(privat["display_name"], face("privat"))]
+    again = (await flow.get(f"/api/teams/{team['id']}/invites")).json()
+    assert again[0]["user"]["display_name"] == privat["display_name"]

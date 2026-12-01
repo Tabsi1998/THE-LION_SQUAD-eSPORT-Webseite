@@ -895,10 +895,10 @@ async def invite_candidates(team_id: str, request: Request, q: str | None = None
         _refuse(me, "Keine Berechtigung")
     # Profilregel (#2700, services/person_search.py): öffentliche Profile und eigene Chats mit jedem Teil des Namens,
     # private nur mit dem exakten Benutzernamen - dann nur mit ihm. Eingeladen wird über die Kennung.
-    from services.person_search import SEARCH_LIMIT, SEARCH_WINDOW_SECONDS, chat_partners, findable, search_filter, shown_person
+    from services.person_search import SEARCH_LIMIT, SEARCH_WINDOW_SECONDS, contacts_of, findable, search_filter, shown_person
 
     await enforce_rate_limit(request, "teams:invite_search", SEARCH_LIMIT, SEARCH_WINDOW_SECONDS, subject=me["id"])
-    contacts = await chat_partners(db, me["id"])
+    contacts = await contacts_of(db, me["id"])
     query = {
         "is_active": True,
         "is_banned": {"$ne": True},
@@ -1069,10 +1069,14 @@ async def list_team_invites(team_id: str, me: dict = Depends(get_current_user)):
     invites = await db.team_invites.find(
         {"team_id": team_id, "status": "pending"}, {"_id": 0},
     ).sort("created_at", -1).to_list(100)
-    people = {row["id"]: row for row in await db.users.find(
+    # Profilregel (#2700, services/person_search.py): Eingeladene mit privatem Profil, die kein Kontakt sind, und die
+    # Einladenden wie für jede andere Person - nur mit dem Benutzernamen. Die eigene Person wie sie ist.
+    from services.person_search import shown_contact
+
+    people = await shown_contact(db, {row["id"]: row for row in await db.users.find(
         {"id": {"$in": list({i.get("user_id") for i in invites} | {i.get("invited_by") for i in invites})}},
-        {"_id": 0, "id": 1, "username": 1, "display_name": 1, "avatar_url": 1},
-    ).to_list(200)}
+        {"_id": 0, "id": 1, "username": 1, "display_name": 1, "avatar_url": 1, "privacy_public_profile": 1, "anonymized_at": 1},
+    ).to_list(200)}, me["id"])
     return [{
         "id": invite["id"],
         "team_id": team_id,

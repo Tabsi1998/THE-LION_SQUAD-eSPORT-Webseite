@@ -8,10 +8,11 @@ Erwähnung im Turnier.
   Bild und ``is_club_member``. Die Kennung bleibt in der Antwort: Nachricht schreiben und Einladen brauchen sie, und wer
   den exakten Benutzernamen kennt, erfährt über die Kennung nichts Neues - eine Ersatzkennung würde die Aktion nur
   umständlich machen.
-- Kontakte findet und sieht man wie bisher. Kontakt ist nur, wer einem selbst schon geschrieben hat (Entscheidung
-  Runde 4): Wer einer privaten Person schreibt, sieht von ihr bis zu ihrer Antwort auch in der Chatliste und im Chat nur
-  den Benutzernamen (``routes/message_routes.py``).
-
+- Kontakte findet und sieht man wie bisher (``contacts_of``). Kontakt ist, wer einem selbst schon geschrieben hat
+  (Entscheidung Runde 4), mit wem eine Freundschaft angenommen ist und wer einem eine Freundschaft angeboten hat (Runde 5).
+  Wer einer privaten Person schreibt oder ihr eine Freundschaft anbietet, sieht von ihr bis zur Antwort bzw. Annahme nur
+  den Benutzernamen - in Chatliste und Chat (``routes/message_routes.py``), in der Freundesliste, der Blockliste und den
+  offenen Team-Einladungen (``shown_contact``).
 - Automatisch benannte Altkonten (Name aus der Google-Anlage, noch nicht gewählt) findet niemand über den exakten Namen
   (Entscheidung Runde 4, ``findable``) - er ist ja noch nicht der eigene.
 
@@ -32,10 +33,27 @@ SEARCH_WINDOW_SECONDS = 60
 DECISION_FIELDS = ("privacy_public_profile", "anonymized_at", "username_chosen", "auth_provider")
 
 
-async def chat_partners(db, me_id: str) -> set[str]:
-    """Wer ``me_id`` schon selbst geschrieben hat: Nur empfangene Nachrichten machen eine Person zum Kontakt, eigene nicht."""
+async def contacts_of(db, me_id: str) -> set[str]:
+    """Die Kontakte von ``me_id``: wer einem selbst geschrieben hat, angenommene Freundschaften und Freundschaftsanfragen an
+    einen selbst. Eigene Nachrichten und eigene, noch offene Anfragen machen niemanden zum Kontakt."""
     received = await db.direct_messages.distinct("sender_id", {"recipient_id": me_id})
-    return {user_id for user_id in received if user_id and user_id != me_id}
+    rows = await db.friendships.find(
+        {"$or": [{"requester_id": me_id}, {"recipient_id": me_id}], "status": {"$in": ["accepted", "pending"]}},
+        {"_id": 0, "requester_id": 1, "recipient_id": 1, "status": 1},
+    ).to_list(2000)
+    friends = {row.get("recipient_id") if row.get("requester_id") == me_id else row.get("requester_id")
+               for row in rows if row.get("status") == "accepted" or row.get("recipient_id") == me_id}
+    return {user_id for user_id in [*received, *friends] if user_id and user_id != me_id}
+
+
+async def shown_contact(db, users: dict[str, dict], me_id: str, contacts: set[str] | None = None) -> dict[str, dict]:
+    """Personen aus einer eigenen Liste (Freunde, Blockliste, Einladungen) nach der Profilregel: ``users`` je Kennung mit
+    ``username``, ``display_name``, ``avatar_url``, ``privacy_public_profile`` und ``anonymized_at``. Zurück kommen sie ohne die
+    Entscheidungsfelder; private Profile, die kein Kontakt sind, nur mit dem Benutzernamen. Die eigene Person wie sie ist."""
+    if contacts is None:
+        contacts = await contacts_of(db, me_id)
+    known = contacts | {me_id}
+    return {user_id: shown_person(user, known) for user_id, user in users.items()}
 
 
 def search_text(q: str | None) -> str:

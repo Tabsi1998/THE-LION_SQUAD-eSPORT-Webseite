@@ -79,8 +79,10 @@ Teamseite, Matchchat, Fast-Lap-Bestenliste und Jahreswertung der Benutzername, a
 kein Link aufs Profil. Gesperrte, abgeschaltete und gelöschte Konten heißen dort „Spieler“. Siehe
 [Datenschutz](../../DATA_PROTECTION.md), [Teams](teams.md), [Fast Lap](fastlap.md) und [Erfolge](erfolge.md) (Jahreswertung).
 
-**Nachrichten:** Wer dir schon geschrieben hat, steht in Suche, Chatliste und Chat mit Anzeigename und Bild. Schreibst du
-einer Person mit privatem Profil, siehst du von ihr nur den Benutzernamen, bis sie antwortet.
+**Nachrichten und Freunde:** Deine Kontakte – wer dir geschrieben hat, deine Freunde und wer dir eine Freundschaft
+anbietet – stehen in Suche, Chatliste, Chat, Freundesliste, Blockliste und offenen Team-Einladungen mit Anzeigename und
+Bild. Schreibst du einer Person mit privatem Profil oder bietest ihr eine Freundschaft an, siehst du von ihr nur den
+Benutzernamen, bis sie antwortet bzw. annimmt.
 
 In der **App** steht derselbe Schalter unter **Mein Bereich → Datenschutz → Öffentliches Profil**, dort mit der kurzen
 Beschreibung „Profil ist in der Community-Suche sichtbar.“ – der Satz oben steht in der App noch nicht.

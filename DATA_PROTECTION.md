@@ -62,8 +62,10 @@
   Team oder zum Erwähnen im Turnier-Chat findet man private Profile nur mit dem exakten Benutzernamen (ohne Groß- und
   Kleinschreibung) und sieht dann nur ihn – ohne Anzeigename, Profilbild und Vereinsstatus. Die Kontokennung steht in der
   Antwort, weil Schreiben und Einladen sie brauchen; wer den exakten Benutzernamen kennt, erfährt dadurch nichts Neues.
-  Öffentliche Profile und Personen, die einem selbst schon geschrieben haben, erscheinen wie bisher. Wer einer privaten
-  Person schreibt, sieht von ihr auch in der Chatliste und im Chat nur den Benutzernamen, bis sie antwortet. Ältere
+  Öffentliche Profile und Kontakte erscheinen wie bisher. Kontakt ist, wer einem selbst schon geschrieben hat, mit wem eine
+  Freundschaft angenommen ist und wer einem eine Freundschaft angeboten hat. Wer einer privaten Person schreibt oder ihr
+  eine Freundschaft anbietet, sieht von ihr nur den Benutzernamen – in Chatliste und Chat, Freundesliste, Blockliste und
+  den offenen Team-Einladungen –, bis sie antwortet bzw. annimmt. Ältere
   Google-Konten, deren Name noch aus dem Klarnamen der Anlage stammt, findet niemand über den exakten Namen, bis sie ihn
   gewählt oder bestätigt haben. Höchstens 30 Suchen je Minute und Konto.
 - Benutzername ändern (#2700; `backend/routes/username_routes.py`, `backend/services/usernames.py`): höchstens alle 30

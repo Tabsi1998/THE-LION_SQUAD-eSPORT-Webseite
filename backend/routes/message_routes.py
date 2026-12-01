@@ -159,14 +159,14 @@ async def _get_active_user(db, user_id: str) -> dict:
 async def search_message_users(request: Request, q: str | None = None, me: dict = Depends(get_current_user)):
     """Wem schreiben (#2700, ``services/person_search.py``): öffentliche Profile und eigene Chats mit jedem Teil des
     Namens, private Profile nur mit dem exakten Benutzernamen - dann nur mit ihm, ohne Anzeigename und Bild."""
-    from services.person_search import SEARCH_LIMIT, SEARCH_WINDOW_SECONDS, chat_partners, findable, search_filter, search_text, shown_person
+    from services.person_search import SEARCH_LIMIT, SEARCH_WINDOW_SECONDS, contacts_of, findable, search_filter, search_text, shown_person
 
     db = get_db()
     needle = search_text(q)
     if len(needle) < 2:
         return []
     await enforce_rate_limit(request, "messages:user_search", SEARCH_LIMIT, SEARCH_WINDOW_SECONDS, subject=me["id"])
-    contacts = await chat_partners(db, me["id"])
+    contacts = await contacts_of(db, me["id"])
     users = await findable(db, await db.users.find(
         {
             "id": {"$ne": me["id"]},
@@ -213,7 +213,7 @@ async def list_conversations(me: dict = Depends(get_current_user)):
             threads[other_id] = {"user_id": other_id, "latest_message": row, "unread_count": 0}
         if row.get("recipient_id") == me["id"] and not row.get("read_at"):
             threads[other_id]["unread_count"] += 1
-    from services.person_search import chat_partners
+    from services.person_search import contacts_of
 
     user_ids = list(threads)
     users = {me["id"]: me}
@@ -223,7 +223,7 @@ async def list_conversations(me: dict = Depends(get_current_user)):
          "privacy_public_profile": 1, "anonymized_at": 1},
     ).to_list(500)})
     # Profilregel (#2700): private Profile, die einem nie geschrieben haben, nur mit dem Benutzernamen.
-    contacts = await chat_partners(db, me["id"])
+    contacts = await contacts_of(db, me["id"])
     result = []
     for thread in threads.values():
         other = users.get(thread["user_id"])
@@ -287,10 +287,10 @@ async def get_direct_thread(
             {"user_id": me["id"], "kind": "direct_message", "meta.thread_user_id": other["id"], "read": {"$ne": True}},
             {"$set": {"read": True}},
         )
-    from services.person_search import chat_partners
+    from services.person_search import contacts_of
 
     users = {me["id"]: me, other["id"]: other}
-    partner = _partner_view(other, await chat_partners(db, me["id"]))
+    partner = _partner_view(other, await contacts_of(db, me["id"]))
     return {
         "user": partner,
         "can_send": can_send,
@@ -340,8 +340,8 @@ async def send_direct_message(user_id: str, body: DirectMessageCreate, request: 
         except Exception as exc:  # noqa: BLE001 - XP hält keine Nachricht auf
             logger.warning("[xp] community_chat für Nachricht %s nicht gutgeschrieben type=%s", doc["id"], type(exc).__name__)
     from services.change_events import publish_user_change
-    from services.person_search import chat_partners
-    shown = {recipient["id"]: _partner_view(recipient, await chat_partners(db, me["id"]))}
+    from services.person_search import contacts_of
+    shown = {recipient["id"]: _partner_view(recipient, await contacts_of(db, me["id"]))}
     if verdict == "hold":
         await publish_user_change([me["id"]], "messages")
         doc.pop("_id", None)
