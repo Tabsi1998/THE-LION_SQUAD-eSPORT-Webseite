@@ -19,7 +19,7 @@ from services import news_channels, partner_pages
 from services.notification_preferences import enqueue_newsletter_for_item
 from services.slug_utils import apply_slug_history, find_by_slug_or_history, slug_source_for_update, unique_slug
 from services import billing_orders, event_changes, event_days, event_facts, event_locations, event_minimum, event_notifications, event_play_along, event_program, event_registration, event_rewards, pricing
-from services import event_companions, event_parent, event_place_plans, event_polls, event_sites, event_tally
+from services import duty_roster, event_companions, event_parent, event_place_plans, event_polls, event_sites, event_tally
 from services.billing_amounts import public_payment_state
 from services.event_public import public_competition, public_event
 from services.event_registration import RegistrationError
@@ -1406,6 +1406,11 @@ async def update_event(event_id: str, body: EventUpdate, me: dict = Depends(requ
     if "min_registrations" in updates:
         updates["min_registrations"] = event_minimum.normalize(updates["min_registrations"])
     merged = {**existing, **updates}
+    # Dienstplan (#2635): Ein künftiges Event mit veröffentlichtem Plan wandert nicht still ins Archiv - erst absagen.
+    if updates.get("status") == "archived" and existing.get("status") != "archived":
+        archive_blocked = await duty_roster.archive_block_reason(db, {**merged, "status": existing.get("status")})
+        if archive_blocked:
+            raise HTTPException(409, archive_blocked)
     reason = None
     if cancelling and existing.get("status") != "cancelled":
         # Mindestanzahl (#2614): mit ihr ist der Grund Pflicht - geprüft, bevor irgendetwas gespeichert ist.
@@ -1466,6 +1471,8 @@ async def update_event(event_id: str, body: EventUpdate, me: dict = Depends(requ
         cancellation = await event_changes.cancel_event(db, event, me)
     elif event and notify_registrants and event.get("status") not in {"draft", "archived", "cancelled"}:
         change_notice = await event_changes.announce_change(db, existing, event, me)
+    # Dienstplan (#2635): Absage zurückgenommen - die Eingeteilten erfahren, dass ihr Dienst wieder gilt.
+    reinstated = await event_changes.reinstate_event(db, existing, event) if event else None
     if event and event.get("status") not in {"draft", "archived", "cancelled"} and not event.get("newsletter_sent_at"):
         result = await enqueue_newsletter_for_item("event", event)
         if result.get("reason") not in {"internal_visibility", "not_announced"}:
@@ -1485,6 +1492,10 @@ async def update_event(event_id: str, body: EventUpdate, me: dict = Depends(requ
             event["cancellation"] = cancellation
         if change_notice is not None:
             event["change_notice"] = change_notice
+        if reinstated:
+            event["duty_reinstated"] = reinstated
+        # Dienstplan (#2635): verschoben heißt „Dienstplan prüfen“ an der Verwaltungsseite - kein Block verschiebt sich von selbst.
+        await duty_roster.note_schedule_change(db, existing, event)
         # Verschoben (#2127, EV4): Turniere und Fast Laps bleiben auf ihrem Tag - das Speichern sagt, was jetzt danebenliegt.
         if any(existing.get(field) != event.get(field) for field in event_changes.SCHEDULE_FIELDS) and event.get("status") != "cancelled":
             notice = event_program.outside_notice(await event_program.outside_items(db, event))
@@ -1500,14 +1511,18 @@ async def delete_event(event_id: str, me: dict = Depends(require_admin())):
     event = await db.events.find_one({"id": event_id}, {"_id": 0, "id": 1, "name": 1, "slug": 1})
     if not event:
         raise HTTPException(404, "Event nicht gefunden.")
-    # Getränke-Strichliste (#2616): mit Strichen nicht - das wäre Geld ohne Nachweis.
-    blocked = await event_changes.delete_block_reason(db, event) or await event_tally.delete_block_reason(db, event)
+    # Getränke-Strichliste (#2616): mit Strichen nicht - das wäre Geld ohne Nachweis. Dienstplan (#2635): veröffentlicht nicht - die
+    # Eingeteilten verlassen sich darauf; ein Entwurf geht mit.
+    blocked = (await event_changes.delete_block_reason(db, event) or await event_tally.delete_block_reason(db, event)
+               or await duty_roster.delete_block_reason(db, event))
     if blocked:
         raise HTTPException(409, blocked)
     result = await event_changes.delete_event(db, event, me)
     # Abstimmungen (#2612) hängen nur am Event - sie gehen mit, samt Stimmen. Ebenso eine Strichliste ohne Striche.
     await event_polls.forget_event(db, event["id"])
     await event_tally.forget_event(db, event["id"])
+    # Dienstplan (#2635): Plan und Blöcke gehen mit dem Event.
+    await duty_roster.forget_event(db, event["id"])
     # Unter-Events (#2663) verschwinden nicht mit - sie stehen danach für sich.
     await event_parent.detach_children(db, event["id"])
     reset_scope_cache()  # Live-Meldungen (#1801): Turnier und Event neu nachschlagen

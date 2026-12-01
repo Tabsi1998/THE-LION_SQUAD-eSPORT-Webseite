@@ -642,6 +642,11 @@ async def erase_related(db, user: dict, now: str, erased_at: str | None = None) 
     from services import event_tally
 
     await event_tally.scrub_person(db, user_id, now)
+    # Dienstplan (#2635): Die Kennung fällt aus jedem Block und Abbild - ein veröffentlichter Dienst bleibt als Lücke mit Hinweis für die
+    # Leitung stehen, bis sie die Änderungen veröffentlicht; als Ansprechperson fallen Kennung und Telefon aus den Bereichen.
+    from services import duty_roster
+
+    await duty_roster.scrub_person(db, user_id)
     unlinked_contacts = await _records(db, user, now, until)
     # Aufgelöste Teams (#2128, TM8): die Person kommt beim Wiederherstellen nicht zurück.
     from services.team_forget import forget_person

@@ -531,6 +531,35 @@ def tpl_event_cancelled(display_name: str, event_name: str, reason: str = "", ur
     return f"Abgesagt: {event_name}", _wrap("Event abgesagt", body, "Zum Event" if url else None, url or None)
 
 
+# Dienstplan (#2635): die eigenen Dienste beim Veröffentlichen, danach je Änderung genau die eigenen Änderungen. Zeilen (je Block
+# eine) wie beim Wochenrückblick, damit die Vorlage im Admin mit einfachem Text bearbeitbar bleibt. Nie ein Telefon.
+@mail_template
+def tpl_duty_roster_published(display_name: str, event_name: str, shifts: str = "", url: str = "") -> tuple[str, str]:
+    items = [line.strip() for line in str(shifts or "").splitlines() if line.strip()]
+    body = (
+        f"<p>Hallo {display_name or 'Löwe'},</p>"
+        f"<p>der Dienstplan für <strong>{event_name}</strong> steht. Du bist eingeteilt:</p>"
+    )
+    if items:
+        body += "<ul>" + "".join(f"<li>{item}</li>" for item in items) + "</ul>"
+    body += ("<p>Ort, Aufgaben und Ansprechperson stehen unter „Mein Dienst“. Dort siehst du auch, wer sonst wann wo "
+             "eingeteilt ist.</p>")
+    return f"Dein Dienst: {event_name}", _wrap("Dein Dienstplan", body, "Mein Dienst öffnen" if url else None, url or None)
+
+
+@mail_template
+def tpl_duty_roster_changed(display_name: str, event_name: str, changes: str = "", url: str = "") -> tuple[str, str]:
+    items = [line.strip() for line in str(changes or "").splitlines() if line.strip()]
+    body = (
+        f"<p>Hallo {display_name or 'Löwe'},</p>"
+        f"<p>dein Dienst bei <strong>{event_name}</strong> hat sich geändert:</p>"
+    )
+    if items:
+        body += "<ul>" + "".join(f"<li>{item}</li>" for item in items) + "</ul>"
+    body += "<p>Den ganzen aktuellen Stand siehst du unter „Mein Dienst“.</p>"
+    return f"Dienst geändert: {event_name}", _wrap("Dein Dienst hat sich geändert", body, "Mein Dienst öffnen" if url else None, url or None)
+
+
 @mail_template
 def tpl_tournament_cancelled(display_name: str, tournament_title: str, reason: str = "", url: str = "") -> tuple[str, str]:
     body = (
@@ -784,6 +813,8 @@ async def render_named(template_key: str, **kwargs) -> Optional[tuple[str, str]]
         "event_cancelled": tpl_event_cancelled,
         "event_companion_invite": tpl_event_companion_invite,
         "tournament_cancelled": tpl_tournament_cancelled,
+        "duty_roster_published": tpl_duty_roster_published,
+        "duty_roster_changed": tpl_duty_roster_changed,
     }
     fn = templates.get(template_key)
     if not fn:

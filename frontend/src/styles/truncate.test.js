@@ -16,6 +16,9 @@ const PUBLIC_PAGES = [
   "HomePage", "NewsPage", "NewsDetailPage", "EventsPage", "EventDetailPage", "EventLivePage", "EventLeadPage",
   "CalendarPage", "VereinPage", "AboutPage", "ClubPages", "ContactPage", "GalleryPage", "GalleryAlbumPage", "FaqPage",
   "HelpTopicPage", "SeasonPage",
+  // „Mein Dienst“ am Event (#2635). Das Raster der Verwaltung (pages/admin/duty/roster/DutyGrid.jsx) liegt schon im Bereich der
+  // Verwaltung unten; kurze Blöcke wählen dort ihre Form selbst (lib/dutyRoster.js, blockLabel).
+  "EventDutyPage",
 ].map((name) => `pages/public/${name}.jsx`);
 
 const COMPONENTS = [

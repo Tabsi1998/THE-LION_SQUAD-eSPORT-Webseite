@@ -1,0 +1,183 @@
+// Dienstplan (#2635): die Bereiche eines Events - Einlass, Kassa, Bar, Aufbau … mit Beschreibung, Aufgaben (eine je Zeile),
+// Standort und Ort, Ansprechperson (Konto) mit freiwilligem Telefon, Farbe und Besetzung je Zeitraum (mindestens / gewünscht).
+// Das Telefon sehen nur die Eingeteilten dieses Bereichs und die Leitung - nie in Mail, Push oder öffentlich.
+import { useState } from "react";
+import { ArrowDown, ArrowUp, MapPin, Pencil, Phone, Plus, Trash2, UserRound } from "lucide-react";
+import { AdminSheet } from "@/components/tls/AdminSheet";
+import { FormGrid, FormSection } from "@/components/tls/AdminForm";
+import { SelectField, TextAreaField, TextField } from "@/components/tls/FormFields";
+import { PersonPicker } from "@/components/tls/PersonPicker";
+import { AREA_COLORS, areaColor, dayLabel, dayOptions } from "@/lib/dutyRoster";
+
+export function DutyAreas({ view, busy, onEdit, onCreate, onMove }) {
+  const areas = view.roster.areas || [];
+  const locations = Object.fromEntries((view.event.locations || []).map((place) => [place.key, place.name]));
+  return (
+    <div className="space-y-4" data-testid="duty-areas">
+      {areas.length === 0 ? (
+        <div className="rounded-sm border border-dashed border-white/15 px-5 py-8 text-center">
+          <p className="font-semibold text-white">Noch kein Bereich</p>
+          <p className="mt-1 tls-type-small text-white/60">Zum Beispiel Einlass, Kassa, Bar, Turnierleitung, Aufbau und Abbau.</p>
+        </div>
+      ) : (
+        <ul className="space-y-3">
+          {areas.map((area, index) => (
+            <li key={area.id} className="rounded-sm border border-white/10 bg-[#121212] p-4" data-testid={`duty-area-${area.id}`}>
+              <div className="flex flex-wrap items-start justify-between gap-3">
+                <div className="min-w-0">
+                  <h3 className="flex items-center gap-2 font-bold text-white">
+                    <span className="h-3 w-3 shrink-0 rounded-full" style={{ backgroundColor: areaColor(area, index) }} aria-hidden="true" />
+                    <span className="tls-wrap">{area.name}</span>
+                  </h3>
+                  {area.description ? <p className="mt-1 tls-type-small text-white/65 whitespace-pre-line tls-wrap">{area.description}</p> : null}
+                </div>
+                <div className="flex shrink-0 items-center gap-1">
+                  <button type="button" onClick={() => onMove(area, "up")} disabled={busy || index === 0} aria-label={`${area.name} nach oben`}
+                    className="tls-btn tls-btn--quiet inline-flex h-11 w-11 items-center justify-center rounded-sm disabled:opacity-40">
+                    <ArrowUp className="h-4 w-4" aria-hidden="true" />
+                  </button>
+                  <button type="button" onClick={() => onMove(area, "down")} disabled={busy || index === areas.length - 1} aria-label={`${area.name} nach unten`}
+                    className="tls-btn tls-btn--quiet inline-flex h-11 w-11 items-center justify-center rounded-sm disabled:opacity-40">
+                    <ArrowDown className="h-4 w-4" aria-hidden="true" />
+                  </button>
+                  <button type="button" onClick={() => onEdit(area)} data-testid={`duty-area-edit-${area.id}`}
+                    className="tls-btn tls-btn--secondary inline-flex min-h-11 items-center gap-1.5 rounded-sm px-3 tls-type-label">
+                    <Pencil className="h-4 w-4" aria-hidden="true" /> Bearbeiten
+                  </button>
+                </div>
+              </div>
+              <dl className="mt-3 grid gap-x-6 gap-y-1.5 tls-type-small text-white/70 sm:grid-cols-2">
+                {(area.location_key || area.place) ? (
+                  <div className="flex gap-2"><dt className="sr-only">Ort</dt><MapPin className="mt-0.5 h-4 w-4 shrink-0 text-white/40" aria-hidden="true" />
+                    <dd className="tls-wrap">{[locations[area.location_key], area.place].filter(Boolean).join(" · ")}</dd></div>
+                ) : null}
+                {area.contact_name ? (
+                  <div className="flex gap-2"><dt className="sr-only">Ansprechperson</dt><UserRound className="mt-0.5 h-4 w-4 shrink-0 text-white/40" aria-hidden="true" />
+                    <dd className="tls-wrap">{area.contact_name}{area.contact_phone ? <span className="ml-2 inline-flex items-center gap-1 text-white/55"><Phone className="h-3.5 w-3.5" aria-hidden="true" />{area.contact_phone}</span> : null}</dd></div>
+                ) : null}
+              </dl>
+              {area.tasks?.length ? (
+                <ul className="mt-3 flex flex-wrap gap-1.5" aria-label="Aufgaben">
+                  {area.tasks.map((task) => <li key={task} className="rounded-sm border border-white/10 px-2 py-0.5 tls-type-small text-white/75 tls-wrap">{task}</li>)}
+                </ul>
+              ) : null}
+              {area.staffing?.length ? (
+                <ul className="mt-3 space-y-1 tls-type-small text-white/60" aria-label="Besetzung">
+                  {area.staffing.map((row) => (
+                    <li key={row.id} className="tabular-nums">
+                      {dayLabel(row.event_day)} · {row.start}–{row.end} · mindestens {row.min}{row.want > row.min ? `, Wunsch ${row.want}` : ""}
+                    </li>
+                  ))}
+                </ul>
+              ) : <p className="mt-3 tls-type-small text-white/45">Ohne Vorgabe zur Besetzung.</p>}
+            </li>
+          ))}
+        </ul>
+      )}
+      <button type="button" onClick={onCreate} disabled={busy} data-testid="duty-area-add"
+        className="tls-btn tls-btn--primary inline-flex min-h-11 items-center gap-2 rounded-sm px-4 tls-type-label">
+        <Plus className="h-4 w-4" aria-hidden="true" /> Bereich anlegen
+      </button>
+    </div>
+  );
+}
+
+const emptyStaffing = (days) => ({ key: Math.random().toString(36).slice(2), event_day: days[0]?.date || "", start: days[0]?.start || "", end: days[0]?.end || "", min: 1, want: 1 });
+
+export function DutyAreaSheet({ view, area = null, saving = false, onClose, onSave, onDelete }) {
+  const days = view.event.days || [];
+  const index = area ? (view.roster.areas || []).findIndex((row) => row.id === area.id) : (view.roster.areas || []).length;
+  const [form, setForm] = useState(() => ({
+    name: area?.name || "",
+    description: area?.description || "",
+    tasks: (area?.tasks || []).join("\n"),
+    location_key: area?.location_key || "",
+    place: area?.place || "",
+    contact: area?.contact_user_id ? { id: area.contact_user_id, name: area.contact_name || "" } : null,
+    contact_phone: area?.contact_phone || "",
+    color: area?.color || AREA_COLORS[index % AREA_COLORS.length],
+    staffing: (area?.staffing || []).map((row) => ({ ...row, key: row.id })),
+  }));
+  const [problem, setProblem] = useState("");
+  const set = (key, value) => { setForm((current) => ({ ...current, [key]: value })); setProblem(""); };
+  const setRow = (key, patch) => set("staffing", form.staffing.map((row) => (row.key === key ? { ...row, ...patch } : row)));
+
+  const submit = async (event) => {
+    event.preventDefault();
+    if (!form.name.trim()) return setProblem("Bitte einen Namen für den Bereich eingeben.");
+    const payload = {
+      name: form.name.trim(), description: form.description, tasks: form.tasks.split("\n").map((line) => line.trim()).filter(Boolean),
+      location_key: form.location_key || null, place: form.place, contact_user_id: form.contact?.id || null,
+      contact_phone: form.contact_phone.trim() || null, color: form.color,
+      staffing: form.staffing.map((row) => ({ id: row.id || null, event_day: row.event_day, start: row.start, end: row.end,
+        min: Number(row.min) || 0, want: Math.max(Number(row.want) || 0, Number(row.min) || 0) })),
+    };
+    const error = await onSave(payload);
+    if (error) setProblem(error);
+  };
+
+  return (
+    <AdminSheet title={area ? `Bereich ${area.name}` : "Bereich anlegen"} size="lg" onClose={onClose} onSubmit={submit} saving={saving}
+      submitLabel={area ? "Speichern" : "Anlegen"} submitTestId="duty-area-save" testId="duty-area-sheet" noValidate
+      footer={area ? (
+        <button type="button" onClick={() => onDelete(area)} disabled={saving} data-testid="duty-area-delete"
+          className="tls-btn tls-btn--danger inline-flex min-h-11 items-center gap-2 rounded-sm px-3 tls-type-label">
+          <Trash2 className="h-4 w-4" aria-hidden="true" /> Löschen
+        </button>
+      ) : null}>
+      <FormSection title="Bereich" plain>
+        <TextField label="Name" value={form.name} onChange={(value) => set("name", value)} maxLength={80} required testId="duty-area-name" placeholder="Einlass" />
+        <TextAreaField label="Beschreibung" value={form.description} onChange={(value) => set("description", value)} rows={3} testId="duty-area-description" />
+        <TextAreaField label="Aufgaben (eine je Zeile)" value={form.tasks} onChange={(value) => set("tasks", value)} rows={4} testId="duty-area-tasks"
+          placeholder={"Bänder ausgeben\nTaschen ansehen"} />
+        <fieldset className="min-w-0">
+          <legend className="tls-type-label text-white/60 mb-1.5">Farbe im Plan</legend>
+          <div className="flex flex-wrap gap-2" role="radiogroup" aria-label="Farbe im Plan">
+            {AREA_COLORS.map((color) => (
+              <button key={color} type="button" role="radio" aria-checked={form.color === color} aria-label={`Farbe ${color}`} onClick={() => set("color", color)}
+                className={`h-9 w-9 rounded-full border-2 transition-transform duration-fast ease-tls ${form.color === color ? "scale-110 border-white" : "border-transparent hover:scale-105"}`}
+                style={{ backgroundColor: color }} />
+            ))}
+          </div>
+        </fieldset>
+      </FormSection>
+      <FormSection title="Ort und Ansprechperson" plain>
+        <FormGrid>
+          {(view.event.locations || []).length ? (
+            <SelectField label="Standort" value={form.location_key} onChange={(value) => set("location_key", value)} testId="duty-area-location"
+              options={[["", "—"], ...view.event.locations.map((place) => [place.key, place.name])]} />
+          ) : null}
+          <TextField label="Ort (Station, Raum)" value={form.place} onChange={(value) => set("place", value)} maxLength={120} testId="duty-area-place" placeholder="Haupteingang" />
+        </FormGrid>
+        <PersonPicker purpose="duty_roster" value={form.contact} onChange={(person) => set("contact", person)} label="Ansprechperson" testId="duty-area-contact" />
+        <TextField label="Telefon (freiwillig)" type="tel" value={form.contact_phone} onChange={(value) => set("contact_phone", value)} maxLength={40} testId="duty-area-phone"
+          hint="Sehen nur die Eingeteilten dieses Bereichs und die Leitung – nie in Mail, Push oder öffentlich." />
+      </FormSection>
+      <FormSection title="Besetzung" plain hint="Je Zeitraum: so viele Personen braucht der Bereich mindestens – und so viele wären gut.">
+        {form.staffing.length === 0 ? <p className="tls-type-small text-white/50">Ohne Vorgabe zeigt der Plan nur, wer da ist.</p> : null}
+        <ul className="space-y-3">
+          {form.staffing.map((row, position) => (
+            <li key={row.key} className="rounded-sm border border-white/10 p-3" data-testid={`duty-staffing-${position}`}>
+              <div className="grid gap-3 sm:grid-cols-[minmax(0,1.6fr)_repeat(4,minmax(0,1fr))_auto] sm:items-end">
+                <SelectField label="Tag" value={row.event_day} onChange={(value) => setRow(row.key, { event_day: value })} options={dayOptions(days)} />
+                <TextField label="Von" type="time" value={row.start} onChange={(value) => setRow(row.key, { start: value })} />
+                <TextField label="Bis" type="time" value={row.end} onChange={(value) => setRow(row.key, { end: value })} />
+                <TextField label="Mindestens" type="number" min={0} max={99} value={row.min} onChange={(value) => setRow(row.key, { min: value })} testId={`duty-staffing-min-${position}`} />
+                <TextField label="Wunsch" type="number" min={0} max={99} value={row.want} onChange={(value) => setRow(row.key, { want: value })} testId={`duty-staffing-want-${position}`} />
+                <button type="button" onClick={() => set("staffing", form.staffing.filter((item) => item.key !== row.key))} aria-label="Zeitraum entfernen"
+                  className="tls-btn tls-btn--quiet inline-flex h-11 w-11 items-center justify-center rounded-sm">
+                  <Trash2 className="h-4 w-4" aria-hidden="true" />
+                </button>
+              </div>
+            </li>
+          ))}
+        </ul>
+        <button type="button" onClick={() => set("staffing", [...form.staffing, emptyStaffing(days)])} disabled={!days.length} data-testid="duty-staffing-add"
+          className="tls-btn tls-btn--quiet inline-flex min-h-11 items-center gap-2 rounded-sm px-3 tls-type-label">
+          <Plus className="h-4 w-4" aria-hidden="true" /> Zeitraum hinzufügen
+        </button>
+      </FormSection>
+      {problem ? <p className="rounded-sm border border-warn/40 bg-warn/10 px-3 py-2 tls-type-small text-white" role="alert" data-testid="duty-area-problem">{problem}</p> : null}
+    </AdminSheet>
+  );
+}

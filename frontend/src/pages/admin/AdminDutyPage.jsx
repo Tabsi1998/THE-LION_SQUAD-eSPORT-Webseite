@@ -9,6 +9,7 @@ import { AdminLayout } from "@/components/tls/AdminLayout";
 import { useLiveRefresh } from "@/hooks/useLiveRefresh";
 import { DutyList, ModerationDuty } from "@/pages/admin/duty/DutyList";
 import { SeriesDutyList } from "@/pages/admin/duty/SeriesDutyList";
+import { RosterDutyList } from "@/pages/admin/duty/RosterDutyList";
 import { DutyAttention, hasDutyAttention } from "@/pages/admin/duty/DutyAttention";
 import { useAuth } from "@/context/AuthContext";
 import { hasLeagueStaff, mfaSetupPath, needsSecondFactor } from "@/lib/permissions";
@@ -35,9 +36,11 @@ export default function AdminDutyPage() {
   const series = data?.series || [];
   const leagues = data?.leagues || [];
   const desks = data?.league_desks || [];
+  // Dienstplan (#2635): je Event mit veröffentlichtem eigenem Dienst - auch für Community-Konten ohne Bereich.
+  const rosters = data?.rosters || [];
   const leagueDuty = hasLeagueStaff(user);
   const nothing = data && !data.moderation && assignments.length === 0 && leadToday.length === 0 && series.length === 0 && !leagueDuty
-    && !hasDutyAttention(data);
+    && !hasDutyAttention(data) && rosters.length === 0;
 
   return (
     <AdminLayout>
@@ -86,6 +89,13 @@ export default function AdminDutyPage() {
         </section>
       )}
 
+      {rosters.length > 0 && (
+        <section className="mb-8" aria-labelledby="duty-rosters-heading">
+          <h2 id="duty-rosters-heading" className="tls-type-section mb-3">Dienstpläne</h2>
+          <RosterDutyList rows={rosters} />
+        </section>
+      )}
+
       {data?.moderation && (
         <section className="mb-8" aria-labelledby="duty-moderation-heading">
           <h2 id="duty-moderation-heading" className="sr-only">Moderation</h2>
@@ -93,7 +103,7 @@ export default function AdminDutyPage() {
         </section>
       )}
 
-      {data && (assignments.length > 0 || (!data.moderation && series.length === 0 && !leagueDuty)) && (
+      {data && (assignments.length > 0 || (!data.moderation && series.length === 0 && !leagueDuty && rosters.length === 0)) && (
         <section className="mb-8" aria-labelledby="duty-assignments-heading">
           <h2 id="duty-assignments-heading" className="tls-type-section mb-3">Deine Einsätze</h2>
           {assignments.length > 0 ? (

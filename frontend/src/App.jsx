@@ -61,6 +61,13 @@ function FastLapLegacyRedirect() {
   return <Navigate to={slug ? `/fastlap/${slug}` : "/fastlap"} replace />;
 }
 
+// Dienstplan (#2635): Glocke und Push nennen /dienst/<event> - die App öffnet bis Stufe 3 dafür die Glocke statt der Event-Seite,
+// die Website führt auf „Mein Dienst“.
+function DutyNoticeRedirect() {
+  const { slug } = useParams();
+  return <Navigate to={`/events/${encodeURIComponent(slug)}/dienst`} replace />;
+}
+
 function GalleryLegacyRedirect() {
   const { slug } = useParams();
   return <Navigate to={slug ? `/galerie/${slug}` : "/galerie"} replace />;
@@ -109,6 +116,8 @@ const F1DetailPage = lazyPage(() => import("@/pages/public/F1DetailPage"));
 const EventsPage = lazyPage(() => import("@/pages/public/EventsPage"));
 // Anmeldungen & Einlass (#1372): Suche, „noch nicht da“, Einchecken und Nachricht an alle - nur für die Turnierleitung.
 const EventLeadPage = lazyPage(() => import("@/pages/public/EventLeadPage"));
+// „Mein Dienst“ am Event (#2635): eigene Dienste und der ganze veröffentlichte Plan - nur für Eingeteilte (der Server prüft).
+const EventDutyPage = lazyPage(() => import("@/pages/public/EventDutyPage"));
 const CalendarPage = lazyPage(() => import("@/pages/public/CalendarPage"));
 const AdventCalendarPage = lazyPage(() => import("@/pages/public/AdventCalendarPage"));
 const EventDetailPage = lazyPage(() => import("@/pages/public/EventDetailPage"));
@@ -176,6 +185,9 @@ const AdminUsersPage = lazyPage(() => import("@/pages/admin/AdminUsersPage"));
 const AdminStationsPage = lazyPage(() => import("@/pages/admin/AdminStationsPage"));
 const AdminEventsPage = lazyPage(() => import("@/pages/admin/AdminEventsPage"));
 const AdminEventEditPage = lazyPage(() => import("@/pages/admin/AdminEventEditPage"));
+// Dienstplan für Helfer (#2635): am Event und als Überblick - Turnierleitung oder Vereinsverwaltung.
+const AdminDutyRosterPage = lazyPage(() => import("@/pages/admin/AdminDutyRosterPage"));
+const AdminDutyRostersPage = lazyPage(() => import("@/pages/admin/AdminDutyRostersPage"));
 const AdminNewsPage = lazyPage(() => import("@/pages/admin/AdminNewsPage"));
 const AdminNewsEditPage = lazyPage(() => import("@/pages/admin/AdminNewsEditPage"));
 const AdminSettingsPage = lazyPage(() => import("@/pages/admin/AdminSettingsPage"));
@@ -364,6 +376,8 @@ function App() {
           <Route path="/events/:slug" element={<EventDetailPage />} />
           <Route path="/events/:slug/live" element={<EventLivePage />} />
           <Route path="/events/:slug/leitung" element={<EventLeadPage />} />
+          <Route path="/events/:slug/dienst" element={<ProtectedRoute><EventDutyPage /></ProtectedRoute>} />
+          <Route path="/dienst/:slug" element={<DutyNoticeRedirect />} />
           <Route path="/calendar" element={<CalendarPage />} />
           {/* „Mein Kalender“ (#1788): nur die eigenen Termine, auch ohne Abo - der Reiter neben „Alle“. */}
           <Route path="/calendar/mine" element={<CalendarPage />} />
@@ -469,6 +483,8 @@ function App() {
           {/* Event und Beitrag als eigene Seite mit URL statt Fenster über der Liste (#434). */}
           <Route path="/admin/events/new" element={<ProtectedRoute requireArea="tournaments"><AdminEventEditPage /></ProtectedRoute>} />
           <Route path="/admin/events/:id" element={<ProtectedRoute requireArea="tournaments"><AdminEventEditPage /></ProtectedRoute>} />
+          <Route path="/admin/events/:id/dienstplan" element={<ProtectedRoute requireArea={["tournaments", "club"]}><AdminDutyRosterPage /></ProtectedRoute>} />
+          <Route path="/admin/dienstplaene" element={<ProtectedRoute requireArea={["tournaments", "club"]}><AdminDutyRostersPage /></ProtectedRoute>} />
           <Route path="/admin/news" element={<ProtectedRoute requireArea="content"><AdminNewsPage /></ProtectedRoute>} />
           <Route path="/admin/news/new" element={<ProtectedRoute requireArea="content"><AdminNewsEditPage /></ProtectedRoute>} />
           <Route path="/admin/news/:id" element={<ProtectedRoute requireArea="content"><AdminNewsEditPage /></ProtectedRoute>} />

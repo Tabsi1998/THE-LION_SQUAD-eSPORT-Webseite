@@ -8,6 +8,7 @@ Ein Server-Dienst für alle, die ihn brauchen: die Seite „Mein Dienst“ der W
 - Moderation bekommt nur den Zähler der offenen Meldungen - keine Turniere.
 - Die Turnierleitung über alle Turniere (mit bestätigter Zwei-Faktor-Anmeldung) sieht zusätzlich alle Turniere von heute.
 - Captains externer Serien (#1749) sehen ihre Serien („Meine Serien“), solange ihr Recht gilt.
+- Eingeteilte eines veröffentlichten Dienstplans (#2635) sehen je Event ihren Dienst („Dienstpläne“, ``rosters``).
 - Spieler ohne Dienst bekommen eine leere Antwort.
 """
 from __future__ import annotations
@@ -158,8 +159,12 @@ async def duty_overview(db, user: dict, now: datetime | None = None, *, desks: b
         wanted = sorted(await staffed_league_ids(db, user))
         async for row in db.leagues.find({"id": {"$in": wanted}}, {"_id": 0, "id": 1, "name": 1, "slug": 1}):
             league_rows.append({**row, "capabilities": sorted(await capabilities_of(db, user, row["id"]))})
+    from services.duty_roster import my_roster_rows
+
     return {
         "assignments": await helper_rows(db, user, now),
+        # Dienstplan (#2635): je Event mit veröffentlichtem eigenem Dienst eine Zeile - auch für Community-Konten ohne Bereich.
+        "rosters": await my_roster_rows(db, user, now),
         "leagues": sorted(league_rows, key=lambda row: str(row.get("name") or "").casefold()),
         # Externe Serien (#1749): wo die Person heute Captain ist - „Meine Serien“.
         "series": await captain_series(db, user),
