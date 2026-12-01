@@ -1,5 +1,5 @@
 import { runAtTestClock } from "@/testClock";
-import { axisFor, baseDate, blockLabel, dayOptions, dayWindowText, isExtraDay, coverageSentence, coverageText, crossesMidnight, dayLabel, durationText, hintCounts, lanesFor, nextDay, rangeText, resolveShift, rosterState } from "./dutyRoster";
+import { axisFor, baseDate, blockLabel, clickWindow, dayOptions, dayWindowText, isExtraDay, coverageSentence, coverageText, crossesMidnight, dayLabel, durationText, hintCounts, lanesFor, nextDay, rangeText, resolveShift, rosterState } from "./dutyRoster";
 
 // Dienstplan (#2635): dieselbe Zeitregel wie der Server (backend/tests/test_duty_time_unit.py) - Ende vor Beginn heißt nach
 // Mitternacht, Nachtdienst gehört in die Nacht des Tages, die Dauer kommt aus den Zeitpunkten, auch über die Zeitumstellung.
@@ -126,5 +126,21 @@ describe("Aufbau und Abbau (Review #2635, Punkt 8)", () => {
     expect(dayWindowText(setup)).toBe("Aufbau-Tag, ohne Event-Zeiten");
     expect(dayWindowText({ date: "2026-12-12", start: "10:00", end: "22:00" })).toBe("Event 10:00–22:00");
     expect(dayOptions([setup])).toEqual([["2026-12-11", "Fr 11. Dezember · Aufbau"]]);
+  });
+});
+
+// Review #2635, dritte Runde: Ein Klick ins Raster ergibt nur dort einen Beginn, wo die Uhrzeit genau diesen Zeitpunkt meint -
+// nach Mitternacht eines Tages, der nicht über Mitternacht geht, wäre „01:00“ der frühe Morgen desselben Tages.
+describe("Klickfläche im Raster", () => {
+  it("endet an einem Tag ohne Nacht um Mitternacht", () => {
+    const late = { start_at: "2026-06-13T20:00:00Z", end_at: "2026-06-14T01:00:00Z" };
+    const axis = axisFor(JUNE, [late]);
+    expect(axis.minutes).toBe(17 * 60);
+    expect(clickWindow(JUNE, axis, 15)).toEqual({ from: 0, to: 14 * 60 - 15 });
+  });
+  it("reicht in der Nacht bis zum Tagesende", () => {
+    const late = { start_at: "2026-06-13T20:00:00Z", end_at: "2026-06-14T02:00:00Z" };
+    const axis = axisFor(NIGHT, [late]);
+    expect(clickWindow(NIGHT, axis, 15)).toEqual({ from: 0, to: 6 * 60 });
   });
 });

@@ -145,6 +145,27 @@ export function axisFor(day, items = []) {
   return { start, end, minutes: Math.round((end - start) / MINUTE_MS) };
 }
 
+/**
+ * Wo ein Klick ins Raster einen Beginn ergibt, der genau an dieser Stelle liegt (Review #2635): Die Uhrzeit wird wie im Formular
+ * gelesen (`baseDate`). Nach Mitternacht eines Tages, der nicht über Mitternacht geht, meinte „01:00“ den frühen Morgen desselben
+ * Tages - dort ist das Raster nicht klickbar. `{ from, to }` in Minuten ab Beginn der Achse (der längste Abschnitt), sonst `null`.
+ */
+export function clickWindow(day, axis, step = 15) {
+  let best = null;
+  let run = null;
+  for (let minute = 0; minute < axis.minutes; minute += step) {
+    const at = axis.start + minute * MINUTE_MS;
+    const clock = formatClock(at);
+    if (Date.parse(fromViennaInput(`${baseDate(day, clock)}T${clock}`)) === at) {
+      run = run ? { from: run.from, to: minute } : { from: minute, to: minute };
+      if (!best || run.to - run.from > best.to - best.from) best = run;
+    } else {
+      run = null;
+    }
+  }
+  return best;
+}
+
 /** Je Person eine Zeile im Bereich: ihre Dienste dort und ihre Pausen, nach dem ersten Beginn sortiert. */
 export function lanesFor(areaId, date, shifts = []) {
   const here = shifts.filter((shift) => shift.area_id === areaId && shift.event_day === date);

@@ -5,7 +5,7 @@
 import { Clock, Coffee, Plus } from "lucide-react";
 import { Glow } from "@/components/tls/motion/Glow";
 import { formatClock } from "@/lib/datetime";
-import { COVERAGE, areaColor, axisFor, blockLabel, coverageSentence, coverageText, durationText, lanesFor, rangeText } from "@/lib/dutyRoster";
+import { COVERAGE, areaColor, axisFor, blockLabel, clickWindow, coverageSentence, coverageText, durationText, lanesFor, rangeText } from "@/lib/dutyRoster";
 
 const PX_PER_MINUTE = 1.6;
 const LABEL_WIDTH = 184;
@@ -40,10 +40,16 @@ export function DutyGrid({ day, areas, shifts, coverage, gridMinutes = 15, flash
   const ticks = [];
   for (let minute = 0; minute <= axis.minutes; minute += gridMinutes) ticks.push(minute);
 
-  // Klick in eine freie Zeile: auf das Raster gerundet, vier Stunden lang - im Formular anpassbar.
+  // Klick in eine freie Zeile: auf das Raster gerundet, vier Stunden lang - im Formular anpassbar. Klickbar ist nur, wo die Uhrzeit
+  // genau diese Stelle meint (Review #2635): nach Mitternacht eines Tages ohne Nacht nicht - „01:00“ wäre der frühe Morgen davor.
+  const clickable = clickWindow(day, axis, gridMinutes);
+  const clickArea = clickable
+    ? { left: clickable.from * PX_PER_MINUTE, width: (clickable.to - clickable.from + gridMinutes) * PX_PER_MINUTE }
+    : { display: "none" };
   const createAt = (area, event, userId = null) => {
     const rect = event.currentTarget.getBoundingClientRect();
-    const minute = Math.max(0, Math.floor((event.clientX - rect.left) / PX_PER_MINUTE / gridMinutes) * gridMinutes);
+    const minute = clickable.from + Math.max(0, Math.floor((event.clientX - rect.left) / PX_PER_MINUTE / gridMinutes) * gridMinutes);
+    if (minute > clickable.to) return;
     const start = axis.start + minute * 60000;
     onCreate({ area_id: area.id, event_day: day.date, start: formatClock(start), end: formatClock(start + 4 * HOUR), user_id: userId });
   };
@@ -104,7 +110,7 @@ export function DutyGrid({ day, areas, shifts, coverage, gridMinutes = 15, flash
                   </div>
                   <div className="relative h-12" style={{ width: totalWidth, ...gridLines }}>
                     {/* Klickfläche hinter den Blöcken: eine weitere Zeit für diese Person (mit der Tastatur über „Einteilen“). */}
-                    <div className="absolute inset-0 cursor-copy" aria-hidden="true" onClick={(event) => createAt(area, event, lane.userId)}
+                    <div className="absolute inset-y-0 cursor-copy" style={clickArea} aria-hidden="true" onClick={(event) => createAt(area, event, lane.userId)}
                       data-testid={`duty-grid-lane-${area.id}-${lane.userId}`} />
                     {lane.duties.map((shift) => (
                       <ShiftBlock key={shift.id} shift={shift} color={color} axis={axis} flash={flashId === shift.id} showPending={showPending} onEdit={onEdit} />
@@ -122,8 +128,9 @@ export function DutyGrid({ day, areas, shifts, coverage, gridMinutes = 15, flash
                     <Plus className="h-3.5 w-3.5" aria-hidden="true" /> Einteilen
                   </button>
                 </div>
-                <div className="relative h-11 cursor-copy" style={{ width: totalWidth, ...gridLines }} aria-hidden="true"
-                  onClick={(event) => createAt(area, event)} data-testid={`duty-grid-empty-${area.id}`} />
+                <div className="relative h-11" style={{ width: totalWidth, ...gridLines }} aria-hidden="true">
+                  <div className="absolute inset-y-0 cursor-copy" style={clickArea} onClick={(event) => createAt(area, event)} data-testid={`duty-grid-empty-${area.id}`} />
+                </div>
               </div>
             </section>
           );
