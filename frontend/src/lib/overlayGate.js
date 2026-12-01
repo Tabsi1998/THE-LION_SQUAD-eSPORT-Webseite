@@ -1,13 +1,17 @@
 import { useSyncExternalStore } from "react";
 
-// Erst-Hinweise nacheinander (#2690): der Rundgang, der Abo-Hinweis (#1788) und die Frage nach Browser-Benachrichtigungen
-// (#1163) stehen nie zugleich da. Wer gerade sichtbar ist, meldet sich hier an (`claimOverlay`) und beim Verschwinden
-// wieder ab; die anderen warten, bis frei ist. Die Zeremonie der Erfolge wartet, solange der Rundgang läuft.
+// Erst-Hinweise nacheinander (#2690): der Rundgang, der Abo-Hinweis (#1788), die Frage nach Browser-Benachrichtigungen
+// (#1163) und die Kronen-Feier stehen nie zugleich da. Wer gerade sichtbar ist, meldet sich hier an (`claimOverlay`) und
+// beim Verschwinden wieder ab; die anderen warten, bis frei ist. Die Zeremonie der Erfolge wartet, solange der Rundgang
+// läuft. Ausnahme Abstimmung (#844): Sie ist zeitkritisch und hat Vorrang - meldet sie sich an, pausiert der Rundgang
+// (ohne Abschluss), erst dann erscheint sie; danach geht der Rundgang beim selben Schritt weiter.
 // Ein kleiner Speicher ohne Abhängigkeiten - React liest ihn über useSyncExternalStore.
 
 export const TOUR_OVERLAY = "tour";
 export const CALENDAR_OVERLAY = "calendar-hint";
 export const PUSH_OVERLAY = "web-push";
+export const CROWN_OVERLAY = "crown";
+export const BALLOT_OVERLAY = "ballot";
 
 const holders = new Set();
 const listeners = new Set();
@@ -18,7 +22,7 @@ function emit() {
   listeners.forEach((listener) => listener());
 }
 
-/** Ein Hinweis ist jetzt sichtbar. */
+/** Ein Hinweis ist jetzt sichtbar (bzw. will es sein - die Abstimmung). */
 export function claimOverlay(name) {
   if (holders.has(name)) return;
   holders.add(name);
@@ -58,7 +62,12 @@ export function useOverlays() {
   return useSyncExternalStore(subscribeOverlays, getSnapshot, getSnapshot);
 }
 
-/** Läuft gerade der Rundgang? Dann warten die anderen Hinweise und die Zeremonie. */
+/** Steht gerade dieser Hinweis da? Zeichnet neu, wenn er kommt oder geht. */
+export function useOverlayHeld(name) {
+  return useOverlays().split(",").includes(name);
+}
+
+/** Läuft gerade der Rundgang? Dann warten die anderen Hinweise, die Kronen-Feier und die Zeremonie. */
 export function useTourOpen() {
-  return useOverlays().split(",").includes(TOUR_OVERLAY);
+  return useOverlayHeld(TOUR_OVERLAY);
 }

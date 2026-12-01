@@ -6,7 +6,7 @@ import { useCookieConsent } from "@/components/tls/CookieConsent";
 import { ceremonyQueue } from "@/components/achievements/ceremony/queue";
 import { useModalBehavior } from "@/hooks/useModalBehavior";
 import { MOTION, motionAllowed } from "@/lib/motion";
-import { TOUR_OVERLAY, claimOverlay, overlayBusy, releaseOverlay, useOverlays } from "@/lib/overlayGate";
+import { BALLOT_OVERLAY, TOUR_OVERLAY, claimOverlay, overlayBusy, releaseOverlay, useOverlayHeld, useOverlays } from "@/lib/overlayGate";
 import { finishOnboarding, markOnboardingSeen, onboardingFields } from "@/lib/onboarding";
 import { TOUR_KEYS, TOUR_STEPS, findTarget } from "./steps";
 import "./onboarding.css";
@@ -14,8 +14,9 @@ import "./onboarding.css";
 // Der Rundgang selbst (#2690) - lädt erst, wenn er kommt; wann das ist, entscheidet OnboardingHost.
 //
 // Nie zwei Fenster zugleich: Er wartet, bis die Cookie-Wahl getroffen ist, keine Zeremonie läuft, kein anderer Erst-Hinweis
-// (Abo-Hinweis, Push-Frage - lib/overlayGate) und kein anderes Fenster (aria-modal) offen ist - dann noch einen Augenblick,
-// damit die Seite steht. Solange er läuft, warten die anderen.
+// (Abo-Hinweis, Push-Frage, Kronen-Feier - lib/overlayGate) und kein anderes Fenster (aria-modal) offen ist - dann noch
+// einen Augenblick, damit die Seite steht. Solange er läuft, warten die anderen. Nur eine Abstimmung hat Vorrang: Für sie
+// pausiert er und kommt danach beim selben Schritt wieder.
 //
 // Ein Fenster mit Fokus (useModalBehavior): Escape überspringt, Tab bleibt darin, der Rest der Seite ist gesperrt. Je Schritt
 // leuchtet der Bereich auf (Ring mit Abdunkelung drumherum), am PC steht die Karte daneben, am Handy über der Leiste unten -
@@ -106,7 +107,8 @@ export function OnboardingTour({ onClose }) {
   const free = useFreeToShow(!open);
   const [index, setIndex] = useState(0);
   const [dir, setDir] = useState(0);
-  const [closing, setClosing] = useState(false);
+  // Gehen: „close“ schließt (überspringen oder fertig), „pause“ macht Platz für eine Abstimmung und kommt danach wieder.
+  const [leaving, setLeaving] = useState(null);
   const [busy, setBusy] = useState(false);
   const [layout, setLayout] = useState(null);
   const [rings, setRings] = useState({});
@@ -135,9 +137,12 @@ export function OnboardingTour({ onClose }) {
 
   useEffect(() => () => releaseOverlay(TOUR_OVERLAY), []);
 
-  // Erschienen: Der Server merkt es sich, von selbst kommt der Rundgang danach nicht mehr - auf keinem Gerät.
+  // Erschienen: Der Server merkt es sich, von selbst kommt der Rundgang danach nicht mehr - auf keinem Gerät. Nach einer
+  // Pause (Abstimmung) nicht noch einmal.
+  const seenSent = useRef(false);
   useEffect(() => {
-    if (!open) return;
+    if (!open || seenSent.current) return;
+    seenSent.current = true;
     markOnboardingSeen()
       .then((data) => setUser?.((current) => (current ? { ...current, ...onboardingFields(data) } : current)))
       // Bewusst still: Geht das Merken schief, kommt der Rundgang beim nächsten Mal eben noch einmal.
@@ -145,13 +150,30 @@ export function OnboardingTour({ onClose }) {
   }, [open, setUser]);
 
   const close = useCallback(() => {
-    if (closing) return;
-    setClosing(true);
+    if (leaving) return;
+    setLeaving("close");
     window.setTimeout(() => {
       releaseOverlay(TOUR_OVERLAY);
       onClose?.();
     }, motionAllowed() ? MOTION.fast : 0);
-  }, [closing, onClose]);
+  }, [leaving, onClose]);
+
+  // Eine Abstimmung (#844) hat Vorrang: Der Rundgang blendet aus, ohne Abschluss, und gibt den Platz frei (erst dann
+  // erscheint sie). Der Schritt bleibt; ist die Abstimmung zu, kommt er beim selben Schritt wieder (Warten oben).
+  const ballotWaiting = useOverlayHeld(BALLOT_OVERLAY);
+  const pauseTimer = useRef(0);
+  useEffect(() => () => window.clearTimeout(pauseTimer.current), []);
+  useEffect(() => {
+    if (!open || leaving || busy || !ballotWaiting) return;
+    setLeaving("pause");
+    // Der Zeitgeber läuft zu Ende, auch wenn die Abstimmung inzwischen weg ist - der Rundgang kommt dann gleich wieder.
+    pauseTimer.current = window.setTimeout(() => {
+      setOpen(false);
+      setLeaving(null);
+      setSettled(false);
+      releaseOverlay(TOUR_OVERLAY);
+    }, motionAllowed() ? MOTION.fast : 0);
+  }, [open, leaving, busy, ballotWaiting]);
 
   const skip = useCallback(() => { if (!busy) close(); }, [busy, close]);
   const modalRef = useModalBehavior(open, skip);
@@ -256,7 +278,7 @@ export function OnboardingTour({ onClose }) {
   const placeStyle = layout?.desktop && layout.place ? { transform: `translate3d(${layout.place.x}px, ${layout.place.y}px, 0)` } : undefined;
   const caret = layout?.caret;
   return (
-    <div className="tls-tour" data-state={closing ? "closing" : "open"} data-testid="onboarding-tour" data-step={step.key}>
+    <div className="tls-tour" data-state={leaving ? "closing" : "open"} data-testid="onboarding-tour" data-step={step.key}>
       <div className="tls-tour__dim" data-on={ring ? "0" : "1"} aria-hidden="true" />
       {TOUR_STEPS.filter((item) => rings[item.key]).map((item) => {
         const box = rings[item.key];

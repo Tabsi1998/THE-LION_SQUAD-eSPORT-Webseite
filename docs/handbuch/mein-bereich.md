@@ -86,9 +86,12 @@ Fokus bleibt im Rundgang, der Rest der Seite ist solange gesperrt. Mit „Bewegu
 **Erfolg „Rundgang“:** zählt nur, wer bis **Fertig** geht – dann setzt der Server den Erfolg, einmal (ein wiederholter
 Rundgang zählt nicht noch einmal). Überspringen gibt keinen Erfolg. Siehe [Erfolge](erfolge.md).
 
-**Nie zwei Fenster zugleich:** Der Rundgang wartet, bis die Cookie-Wahl getroffen ist und keine Erfolgs-Zeremonie, kein
-Abo-Hinweis, keine Frage nach Browser-Benachrichtigungen und kein anderes Fenster offen ist. Solange er läuft, warten
-diese – eine Zeremonie (etwa für den Erfolg „Rundgang“) kommt direkt danach.
+**Nie zwei Fenster zugleich:** Der Rundgang wartet, bis die Cookie-Wahl getroffen ist und keine Erfolgs-Zeremonie, keine
+Kronen-Feier, kein Abo-Hinweis, keine Frage nach Browser-Benachrichtigungen und kein anderes Fenster offen ist. Solange er
+läuft, warten diese – eine Zeremonie (etwa für den Erfolg „Rundgang“) oder eine eroberte Krone kommt direkt danach; die
+zehn Sekunden der Kronen-Feier laufen erst ab dann. Nur eine **Abstimmung** hat Vorrang, weil sie zeitkritisch ist: Der
+Rundgang pausiert (ohne Abschluss), die Abstimmung erscheint, und ist sie zu („Stimme abgeben“ oder „Später“), geht der
+Rundgang beim selben Schritt weiter.
 
 **Datenschutz:** Am Konto stehen vier Merker – von selbst zeigen, erschienen am, abgeschlossen am, Hinweis geschlossen
 am. Sie stehen in **Daten herunterladen** unter `user` und verschwinden mit **Konto löschen**.
