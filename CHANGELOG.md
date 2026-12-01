@@ -1,5 +1,21 @@
 # Changelog
 
+## [1.115.0](https://github.com/Tabsi1998/THE-LION_SQUAD-eSPORT-Webseite/compare/v1.114.0...v1.115.0) (2026-12-01)
+
+
+### Neu
+
+* **sponsoren:** „Sponsor werden“ – Leistungen mit Bereich, bis zu 40, öffentlich nach Bereich gegliedert ([#2723](https://github.com/Tabsi1998/THE-LION_SQUAD-eSPORT-Webseite/issues/2723)) ([ea3218b](https://github.com/Tabsi1998/THE-LION_SQUAD-eSPORT-Webseite/commit/ea3218ba27b570c0be0dc5c57e58d5ebad8fbccf))
+* **sponsoren:** Bericht und Verlängerungsangebot als PDF je Sponsor – Eckdaten, Leistungsnachweis, Vereinszahlen, Angebot ([#2723](https://github.com/Tabsi1998/THE-LION_SQUAD-eSPORT-Webseite/issues/2723)) ([ea3218b](https://github.com/Tabsi1998/THE-LION_SQUAD-eSPORT-Webseite/commit/ea3218ba27b570c0be0dc5c57e58d5ebad8fbccf))
+* **sponsoren:** Eigene Ergänzungen im Leistungsnachweis, z. B. Rollup bei einer Messe ([#2723](https://github.com/Tabsi1998/THE-LION_SQUAD-eSPORT-Webseite/issues/2723)) ([ea3218b](https://github.com/Tabsi1998/THE-LION_SQUAD-eSPORT-Webseite/commit/ea3218ba27b570c0be0dc5c57e58d5ebad8fbccf))
+
+
+### Fehlerbehebungen
+
+* **sponsoren:** Turnier-PDFs, Startseite und Mails nutzen dieselben Vorgaben je Stufe ([#2723](https://github.com/Tabsi1998/THE-LION_SQUAD-eSPORT-Webseite/issues/2723)) ([ea3218b](https://github.com/Tabsi1998/THE-LION_SQUAD-eSPORT-Webseite/commit/ea3218ba27b570c0be0dc5c57e58d5ebad8fbccf))
+* **web:** Abmelden führt verlässlich zur Startseite, auch wenn das Gerät gerade ausgelastet ist ([#2390](https://github.com/Tabsi1998/THE-LION_SQUAD-eSPORT-Webseite/issues/2390)) ([f0cd9c5](https://github.com/Tabsi1998/THE-LION_SQUAD-eSPORT-Webseite/commit/f0cd9c51aa6ae8f2e949d1e8f31214aa6abdd08b))
+* **web:** Datumsfeld und Mitglieder-Filter sagen „Jänner“ ([#2723](https://github.com/Tabsi1998/THE-LION_SQUAD-eSPORT-Webseite/issues/2723)) ([ea3218b](https://github.com/Tabsi1998/THE-LION_SQUAD-eSPORT-Webseite/commit/ea3218ba27b570c0be0dc5c57e58d5ebad8fbccf))
+
 ## 1.114.0 (01.12.2026)
 
 ### Neu
