@@ -163,7 +163,8 @@ async def report_pdf(sid: str, body: DraftBody, request: Request, me: dict = Dep
     try:
         data = pdf_service.pdf_sponsor_report(view["document"], pdf_branding=await _pdf_branding(db))
     except Exception as exc:  # ein PDF, das nicht entsteht, ist ein Fehler - der Entwurf bleibt gespeichert
-        logger.exception("[sponsor-report] PDF für %s nicht erstellt: %s", sid, type(exc).__name__)
+        # Kennung aus der Datenbank, nicht aus der Adresse - nichts vom Aufrufer landet im Log.
+        logger.exception("[sponsor-report] PDF für %s nicht erstellt: %s", sponsor.get("id"), type(exc).__name__)
         raise HTTPException(500, "Das PDF ließ sich nicht erstellen. Der Entwurf ist gespeichert.") from exc
     await db[sponsor_report.REPORTS].update_one({"sponsor_id": sid}, {"$set": {"last_pdf_at": now_utc().isoformat()}})
     await _log(db, me, "sponsor_report.pdf", sid)
