@@ -346,7 +346,7 @@ export const STATUS_EFFECT = {
   active: "Im Spielbetrieb. Diesen Stand setzt der Start der ersten Staffel von selbst.",
   completed: "Abgeschlossen: keine Anmeldungen und keine Kaderänderungen mehr. Ligaseite und Tabellen bleiben sichtbar.",
   archived: "Ausgeblendet: Die Season verschwindet aus Ligaseite und Übersicht, alle Daten bleiben erhalten.",
-  cancelled: "Abgesagt: keine Anmeldungen, keine Staffeln, kein Spielbetrieb. Die Season bleibt mit Grund und Datum sichtbar. Zurücknehmen geht nicht.",
+  cancelled: "Abgesagt: keine Anmeldungen, keine Staffeln, kein Spielbetrieb. Die Season bleibt mit Grund und Datum sichtbar. Zurück geht es nur mit „Absage zurücknehmen“ oben auf der Seite.",
 };
 
 // ---------------------------------------------------------------- Hinweise

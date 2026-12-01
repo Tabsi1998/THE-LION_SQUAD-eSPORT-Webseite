@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { cancelConsequences } from "./seasonCancel";
+import { cancelConsequences, restoreConsequences } from "./seasonCancel";
 import { SEASON_STATUS_OPTIONS, SEASON_STATUS_TEXT, isCancelledSeason } from "./league";
 import { STATUS_EFFECT, seasonPhases } from "./seasonTabs";
 
@@ -40,11 +40,53 @@ describe("cancelConsequences (#2607)", () => {
   });
 });
 
+const RESTORE_PLAN = {
+  can_restore: true, kind: "team", status: "draft", staffeln: [{ id: "t1", name: "Staffel A", status: "draft", guessed: false }],
+  applications: 4, applications_by_status: { submitted: 1, in_review: 1, waitlist: 1, accepted: 1 }, kept_rejected: 1, people: 8, teams: 4,
+  predecessor: null, dates: "Neue Termine folgen.", dates_set: false, hints: [],
+};
+
+describe("restoreConsequences (#2745)", () => {
+  it("lists what comes back, who hears it and what the message says about dates", () => {
+    const lines = restoreConsequences(RESTORE_PLAN);
+    expect(lines.map((line) => line.key)).toEqual(["season", "staffeln", "applications", "kept", "people", "dates"]);
+    expect(lines[0].text).toBe("Die Season steht wieder auf „Entwurf“ – Grund und Datum der Absage verschwinden von der Ligaseite.");
+    expect(lines[1].text).toBe("1 Staffel bekommt ihren Stand von vor der Absage zurück.");
+    expect(lines[2].text).toBe("4 Anmeldungen kommen mit ihrem Stand von vorher zurück in den Eingang (1 eingereicht, 1 in Prüfung, 1 auf der Warteliste, 1 angenommen).");
+    expect(lines[3].text).toBe("1 von Hand abgelehnte Anmeldung bleibt abgelehnt.");
+    expect(lines[4].text).toBe("8 Personen bekommen genau eine Nachricht mit Mail „Season findet doch statt“ – Captain und Vertreter von 4 Co-Teams.");
+    expect(lines[5].text).toContain("„Neue Termine folgen.“");
+  });
+
+  it("names dates that are already set and a predecessor that comes back", () => {
+    const lines = restoreConsequences({ ...RESTORE_PLAN, dates: "Start: Sa 9. Jänner.", dates_set: true, predecessor: { id: "s1", name: "Season 1", restored: true } });
+    expect(lines.find((line) => line.key === "dates").text).toBe("In der Nachricht stehen die Termine: Start: Sa 9. Jänner.");
+    expect(lines.find((line) => line.key === "predecessor").text).toBe("Season 1 ist wieder die Vorgänger-Season – ihre Startrechte gelten wieder hier.");
+  });
+
+  it("speaks of players in a solo league and says plainly when nothing comes back", () => {
+    const solo = restoreConsequences({ ...RESTORE_PLAN, kind: "solo", applications: 1, applications_by_status: { accepted: 1 }, kept_rejected: 0, people: 1, teams: 1 });
+    expect(solo.find((line) => line.key === "people").text).toBe("1 Person bekommt genau eine Nachricht mit Mail „Season findet doch statt“ – 1 Spieler.");
+    expect(solo.find((line) => line.key === "kept")).toBeUndefined();
+    const empty = restoreConsequences({ ...RESTORE_PLAN, staffeln: [], applications: 0, applications_by_status: {}, kept_rejected: 0, people: 0, teams: 0 });
+    expect(empty.map((line) => line.text)).toEqual(expect.arrayContaining([
+      "Keine Staffel kommt zurück – es wurde keine mit der Season abgesagt.",
+      "Keine Anmeldung kommt zurück – beim Absagen war keine offen.",
+      "Niemand bekommt eine Nachricht – es kommt niemand zurück.",
+    ]));
+  });
+
+  it("returns nothing without a plan", () => {
+    expect(restoreConsequences(null)).toEqual([]);
+  });
+});
+
 describe("cancelled season status (#2607)", () => {
   it("is shown but never offered as a choice", () => {
     expect(SEASON_STATUS_TEXT.cancelled).toBe("Abgesagt");
     expect(SEASON_STATUS_OPTIONS.map(([value]) => value)).not.toContain("cancelled");
-    expect(STATUS_EFFECT.cancelled).toContain("Zurücknehmen geht nicht");
+    expect(STATUS_EFFECT.cancelled).toContain("„Absage zurücknehmen“");
+    expect(STATUS_EFFECT.cancelled).not.toContain("Zurücknehmen geht nicht");
     expect(isCancelledSeason({ status: "cancelled" })).toBe(true);
     expect(isCancelledSeason({ status: "draft" })).toBe(false);
     expect(isCancelledSeason(null)).toBe(false);

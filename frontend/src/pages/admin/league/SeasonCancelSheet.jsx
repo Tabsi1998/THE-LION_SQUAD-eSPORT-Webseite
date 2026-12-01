@@ -1,6 +1,6 @@
 // „Season absagen“ (#2607, Entscheidung Nr. 302) - als Blatt in der Seite. Vorher fragt das Blatt den Server, was das Absagen täte
 // (`…/cancel-plan`), und listet die Folgen: Anmeldungen, Staffeln, wer eine Nachricht bekommt. Abgesagt wird nur mit Grund (mindestens
-// fünf Zeichen) - er steht auf der Ligaseite und in der Nachricht. Kein Zurücknehmen: Für einen Neustart „Neue Season aus …“.
+// fünf Zeichen) - er steht auf der Ligaseite und in der Nachricht. Zurück geht es mit „Absage zurücknehmen“ (#2745, SeasonRestoreSheet).
 import { useEffect, useState } from "react";
 import { api, formatApiError } from "@/lib/api";
 import { AdminSheet } from "@/components/tls/AdminSheet";
@@ -62,7 +62,7 @@ export function SeasonCancelSheet({ season, onClose, onDone }) {
         <div className="rounded-sm border border-warn/30 bg-warn/5 px-4 py-3" data-testid="season-cancel-blocked">
           <h3 className="tls-type-label text-warn">{plan.cancelled ? "Schon abgesagt" : "Absagen geht nicht mehr"}</h3>
           {plan.cancelled ? (
-            <p className="mt-1 tls-type-small text-white/80">Diese Season ist schon abgesagt. Zurücknehmen geht nicht.</p>
+            <p className="mt-1 tls-type-small text-white/80">Diese Season ist schon abgesagt. Soll sie doch stattfinden, nimmst du die Absage mit „Absage zurücknehmen“ zurück.</p>
           ) : (
             <ul className="mt-2 list-disc space-y-1 pl-5 tls-type-small text-white/80">
               {plan.problems.map((text) => <li key={text} className="break-words">{text}</li>)}
@@ -80,7 +80,7 @@ export function SeasonCancelSheet({ season, onClose, onDone }) {
             ))}
           </ul>
           <p className="tls-type-small text-white/65" data-testid="season-cancel-final">
-            Zurücknehmen geht nicht. Für einen Neustart legst du eine neue Season an – zum Beispiel über „Neue Season aus …“ bei der Vorgänger-Season.
+            Zurücknehmen geht später mit „Absage zurücknehmen“: Season, Staffeln und Anmeldungen bekommen dann ihren Stand von vorher, und alle hören, dass die Season doch stattfindet.
           </p>
           <TextAreaField label="Grund" required rows={2} value={reason} onChange={(value) => setReason(value.slice(0, 500))}
             placeholder="z. B. zu wenige Anmeldungen für einen Spielplan" hint={`Steht auf der Ligaseite und in der Nachricht an alle, mindestens ${MIN_REASON} Zeichen.`}

@@ -112,7 +112,7 @@ export function SeasonOverviewTab({ data, form, set, setForm, saved, canSeason, 
               {blocked ? (
                 <p className="tls-type-small text-warn" data-testid="season-visibility-blocked">Die Prüfung links meldet noch Probleme – so lässt sich die Season noch nicht veröffentlichen.</p>
               ) : null}
-              {/* Abgesagt (#2607): kein Stand zur Wahl - zurück geht es nicht, und archivieren würde die Absage ausblenden. */}
+              {/* Abgesagt (#2607): kein Stand zur Wahl - zurück nur über „Absage zurücknehmen“ (#2745), und archivieren würde die Absage ausblenden. */}
               {isCancelledSeason(season) ? (
                 <p className="tls-type-small text-white/80" data-testid="season-form-status-cancelled"><strong className="text-white">Stand:</strong> {STATUS_TEXT.cancelled}</p>
               ) : (
