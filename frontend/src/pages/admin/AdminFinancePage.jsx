@@ -7,7 +7,9 @@ import { AdminLayout } from "@/components/tls/AdminLayout";
 import { SkeletonTable } from "@/components/tls/Skeleton";
 import { TableScroll } from "@/components/tls/TableScroll";
 import { useApiInvalidation } from "@/hooks/useApiInvalidation";
-import { ATTENTION_ORDER, PAYMENT_TONE, csvFilename, formatCents, parseEuro, shownOf, sourceName, sourcesFrom, summaryLines, syncLine } from "@/lib/billing";
+import { ATTENTION_ORDER, csvFilename, formatCents, parseEuro, personName, shownOf, sourceName, sourcesFrom, summaryLines, syncLine } from "@/lib/billing";
+import { StatusChip } from "@/components/tls/StatusChip";
+import { statusWord } from "@/lib/statusKinds";
 import { formatWhen } from "@/lib/datetime";
 import { InvoiceDetailsTab } from "./finance/InvoiceDetailsTab";
 import { ShortCaps } from "@/components/tls/ShortCaps";
@@ -19,13 +21,12 @@ import { ShortCaps } from "@/components/tls/ShortCaps";
 // „PDF fehlt“, „Entwurf seit mehr als 7 Tagen“, „überfällig“ mit Zahl - ein Klick zeigt nur diese, der Export folgt
 // der Auswahl, jeder Beleg öffnet sich in Dolibarr. Die Tageszentrale verlinkt mit `?attention=`.
 
-const STATUS_TONE = {
-  pending: "text-white/70", ready: "text-ok", invoiced: "text-ok",
-  waiting_write_access: "text-quiet", waiting_link: "text-quiet", waiting_review: "text-quiet", held: "text-[#29B6E8]",
-  failed: "text-warn", cancelled: "text-white/40",
-};
-
-const INVOICE_STATUS = { draft: "Entwurf", validated: "freigegeben", paid: "bezahlt", abandoned: "aufgegeben" };
+// Stand eines Auftrags und Zahlungsstand als Schild (#1377, `billing_…`/`payment_…` in lib/statusKinds.js): das Wort vom
+// Server, die Art aus der Tabelle. Ohne Zahlungsstand aus Dolibarr zählt der Stand des Belegs.
+function paymentStatus(row) {
+  if (row.payment_state) return row.payment_state;
+  return row.paid ? "paid" : row.invoice_status;
+}
 const ATTENTION_TONE = { overdue: "border-warn/50 text-warn", pdf_missing: "border-warn/50 text-warn", draft_old: "border-warn/50 text-warn" };
 
 function capitalize(text) {
@@ -46,7 +47,7 @@ function AttentionBar({ counts, labels, active, onPick }) {
           <button key={key} type="button" aria-pressed={on} onClick={() => onPick(on ? "" : key)}
             className={`px-3 py-1.5 border rounded-sm font-bold uppercase tracking-wider ${on ? "bg-white/10 " : ""}${count ? ATTENTION_TONE[key] : "border-white/15 text-white/40"}`}
             data-testid={`finance-attention-${key}`}>
-            {capitalize(labels[key] || key)} · {count}
+            {capitalize(labels[key] || "Unbekannt")} · {count}
           </button>
         );
       })}
@@ -327,7 +328,7 @@ export default function AdminFinancePage() {
                   <div key={item.id} className="border border-warn/30 bg-warn/5 rounded-sm p-4 tls-type-small" data-testid={`finance-case-${item.id}`}>
                     <div className="flex flex-wrap items-start justify-between gap-3">
                       <div>
-                        <div className="font-bold text-white">{item.label} <span className="text-white/50 font-normal">· {sourceName(item)} · {item.person || item.user_id} · {item.total}</span></div>
+                        <div className="font-bold text-white">{item.label} <span className="text-white/50 font-normal">· {sourceName(item)} · {personName(item)} · {item.total}</span></div>
                         <div className="mt-1 tls-type-small text-white/70">{item.todo}</div>
                         <CaseFacts item={item} />
                       </div>
@@ -367,10 +368,10 @@ export default function AdminFinancePage() {
                         <InvoiceTextEditor row={row} busy={busy} onSave={(text) => run(`text-${row.id}`, () => api.put(`/admin/finance/orders/${row.id}/text`, { extra_text: text }), "Rechnungstext gespeichert.")} />
                       )}
                     </td>
-                    <td className="px-4 py-3 text-white/80">{row.person || row.user_id}</td>
+                    <td className="px-4 py-3 text-white/80">{personName(row)}</td>
                     <td className="px-4 py-3 text-right tls-type-num">{row.total}</td>
-                    <td className={`px-4 py-3 ${STATUS_TONE[row.status] || "text-white/70"}`}>
-                      {labels[row.status] || row.status}
+                    <td className="px-4 py-3" data-testid={`finance-status-${row.id}`}>
+                      <StatusChip status={`billing_${row.status}`} label={capitalize(labels[row.status])} />
                       {row.note && <div className="tls-type-small text-quiet">{row.note}</div>}
                     </td>
                     <td className="px-4 py-3 text-right">
@@ -453,11 +454,11 @@ export default function AdminFinancePage() {
                             {row.booking_state === "cancelled" && <div className="tls-type-small text-quiet font-sans">Buchung storniert</div>}
                           </td>
                           <td className="px-4 py-3 text-white/80">{sourceName(row)}</td>
-                          <td className="px-4 py-3 text-white/80">{row.person || row.user_id}</td>
+                          <td className="px-4 py-3 text-white/80">{personName(row)}</td>
                           <td className="px-4 py-3 text-right tls-type-num">{row.total}</td>
                           <td className="px-4 py-3">
-                            <div className={PAYMENT_TONE[row.payment_state] || "text-white/80"} data-testid={`finance-payment-${row.id}`}>
-                              {row.payment_label || (row.paid ? "bezahlt" : INVOICE_STATUS[row.invoice_status] || row.invoice_status)}
+                            <div className="text-white/80" data-testid={`finance-payment-${row.id}`}>
+                              <StatusChip status={`payment_${paymentStatus(row)}`} label={capitalize(row.payment_label)} />
                               {row.payment_state === "partial" && row.remaining_cents != null && <span className="text-white/50"> · {formatCents(row.remaining_cents, row.currency)} offen</span>}
                               {row.payment_state === "overdue" && row.due_on && <span className="text-white/50"> · fällig {formatWhen(row.due_on, { time: false })}</span>}
                               {row.waived_cents > 0 && <span className="text-white/50"> · {formatCents(row.waived_cents, row.currency)} erlassen</span>}
@@ -538,7 +539,7 @@ function ResolvedCases({ data, onOpen }) {
         <div key={item.id} className="border border-white/10 bg-[#121212] rounded-sm p-4 tls-type-small" data-testid={`finance-resolved-${item.id}`}>
           <div className="flex flex-wrap items-start justify-between gap-3">
             <div className="min-w-0">
-              <div className="font-bold text-white">{item.label} <span className="text-white/50 font-normal">· {sourceName(item)} · {item.person || item.user_id} · {item.total}</span></div>
+              <div className="font-bold text-white">{item.label} <span className="text-white/50 font-normal">· {sourceName(item)} · {personName(item)} · {item.total}</span></div>
               <div className="mt-1 tls-type-small text-white/70">Erledigt {formatWhen(item.resolved_at)} von {item.resolved_by_name}{item.resolution ? `: ${item.resolution}` : ""}</div>
               <CaseFacts item={item} />
             </div>
@@ -580,15 +581,15 @@ function OrderDetail({ detail, busy, paymentLabels, onClose, onResync, onRefund 
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
           <div className="tls-type-label text-[#29B6E8]">Auftrag</div>
-          <h2 className="tls-type-section mt-1 break-words">{sourceName(order)} · {order.person || order.user_id}</h2>
+          <h2 className="tls-type-section mt-1 break-words">{sourceName(order)} · {personName(order)}</h2>
           <div className="tls-type-small text-white/50 mt-1">
-            {order.invoice_ref ? `Beleg ${order.invoice_ref} · ` : ""}{paymentLabels[order.payment_state] || order.status_label}
-            {registration ? ` · Anmeldung ${registration.status_label || registration.status}${registration.seat_count ? `, ${registration.seat_count} Personen` : ""}` : ""}
+            {order.invoice_ref ? `Beleg ${order.invoice_ref} · ` : ""}{capitalize(paymentLabels[order.payment_state] || order.status_label)}
+            {registration ? ` · Anmeldung ${registration.status_label || statusWord(registration.status)}${registration.seat_count ? `, ${registration.seat_count} Personen` : ""}` : ""}
           </div>
           <CloseInfo order={order} />
           {order.pdf_missing && (
             <div className="mt-2 tls-type-small text-warn" data-testid="finance-detail-pdf-missing">
-              PDF fehlt: {order.pdf_error_text || order.pdf_error} Der Abgleich versucht es stündlich wieder, „Fehlende PDFs nachziehen“ sofort.
+              PDF fehlt: {order.pdf_error_text || "Grund unbekannt."} Der Abgleich versucht es stündlich wieder, „Fehlende PDFs nachziehen“ sofort.
             </div>
           )}
         </div>

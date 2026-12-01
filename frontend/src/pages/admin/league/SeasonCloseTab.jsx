@@ -119,7 +119,7 @@ function Checklist({ row, canResults, superadmin, onDecide }) {
             <ul className="mt-2 space-y-1">
               {blocker.items.map((item, index) => (
                 <li key={`${item.url}-${index}`} className="flex flex-wrap items-center gap-x-3 gap-y-1 tls-type-small">
-                  {TIE_BLOCKERS[blocker.code] || blocker.code === CROSS_TIE
+                  {blocker.code === CROSS_TIE || TIE_BLOCKERS[blocker.code]
                     ? <span className="min-w-0 break-words text-white/85">{item.text}</span>
                     : <Link to={item.url} className="inline-flex min-h-11 min-w-0 items-center break-words text-[#29B6E8] hover:underline">{item.text}</Link>}
                   {untilText(item) ? <span className="tls-type-small tabular-nums text-white/55">{untilText(item)}</span> : null}

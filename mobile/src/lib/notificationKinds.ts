@@ -85,6 +85,8 @@ const KIND_LABELS: Record<string, string> = {
   helper_call: "Helfer gesucht",
   helper_reminder: "Helferdienst",
   shift: "Helferdienst",
+  // Dienstplan (#2635): veröffentlicht, geändert, entfällt (auch bei Absage) und „gilt wieder“ - eine Art, Ziel /dienst/<event>.
+  duty_roster: "Dienstplan",
   year_review: "Jahresrückblick",
   birthday_greeting: "Geburtstag",
   news_member: "Vereins-News",
@@ -118,6 +120,7 @@ const CATEGORY_LABELS: Record<string, string> = {
   news_events: "News",
   club_internal: "Verein",
   helper_shifts: "Helferdienst",
+  duty_roster: "Dienstplan",
 };
 
 const PREFIX_LABELS: Array<[string, string]> = [

@@ -19,7 +19,7 @@ jest.mock("./screenRegistry", () => {
   const names = (keys: string[]) => Object.fromEntries(keys.map((key) => [key, page(key)]));
   return {
     TAB_ROOT_SCREENS: names(["Dashboard", "TournamentList", "CommunityHub", "VereinHub", "MeinBereich"]),
-    DETAIL_SCREENS: names(["TournamentDetail", "EventDetail", "FastLapDetail", "MatchDetail", "TournamentChat", "TeamDetail", "TeamChat", "PublicProfile",
+    DETAIL_SCREENS: names(["TournamentDetail", "EventDetail", "EventDuty", "FastLapDetail", "MatchDetail", "TournamentChat", "TeamDetail", "TeamChat", "PublicProfile",
       "DirectThread", "NewsList", "NewsDetail", "Gallery", "GalleryAlbum", "GalleryViewer", "Notifications", "Search", "SeasonPass", "AchievementShowcase",
       "AdventCalendar", "EasterHunt", "MyInvoices", "MyPrizes", "MyMembership", "MemberDocuments", "MemberMeetings", "MemberHelperShifts", "MemberCard",
       "Admission", "InfoCenter", "ReferenceSeason", "ReferenceRound", "ClubAbout", "YearReview", "OwnProfile", "MeinBereichGruppe", "ProfileEdit", "CalendarSubscription", "Faq"]),
@@ -124,6 +124,12 @@ test("Benachrichtigung bei offenem Tab Events: öffnet über Events; zweimal auf
     navigateToUrl("/news/herbst-lan");
   });
   expect(current()).toBe("NewsDetail");
+  expect(currentTab()).toBe("EventsTab");
+  // Dienstplan (#2635 Stufe 3): „Dein Dienstplan“ öffnet „Mein Dienst“ - nicht mehr die Glocke.
+  await act(async () => {
+    expect(navigateToNotification({ id: "n2", kind: "duty_roster", meta: { event_id: "e-1", category: "duty_roster" }, url: "/dienst/winterfest", title: "Winterfest: Dein Dienstplan", read: false } as never)).toBe(true);
+  });
+  expect(navigationRef.getCurrentRoute()).toMatchObject({ name: "EventDuty", params: { id: "winterfest" } });
   expect(currentTab()).toBe("EventsTab");
 
   // Erster Tipp auf den aktiven Tab: zurück zur Übersicht (der zweite rollt die Liste nach oben).

@@ -310,7 +310,7 @@ export default function AdminF1EditPage() {
     })) return;
     try {
       await api.patch(`/f1/challenges/${id}`, { status });
-      toast.success(`Status: ${F1_STATUS_LABELS[status] || status}`);
+      toast.success(`Status: ${F1_STATUS_LABELS[status] || "Unbekannt"}`);
       load();
     } catch (e) {
       toast.error(formatRequestError(e, "Challenge-Status konnte nicht gespeichert werden."));

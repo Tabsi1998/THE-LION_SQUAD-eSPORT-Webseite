@@ -113,14 +113,14 @@ test("bezahlt mit Abzug (#2226): kein offener Betrag, sondern erlassen - mit Gru
   const user = userEvent.setup();
   render(<MemoryRouter><AdminFinancePage /></MemoryRouter>);
   const line = await screen.findByTestId("finance-payment-o5");
-  expect(line).toHaveTextContent("bezahlt mit Abzug · 20,00 € erlassen");
+  expect(line).toHaveTextContent("Bezahlt mit Abzug · 20,00 € erlassen");
   expect(line).not.toHaveTextContent("offen");
   const close = screen.getByTestId("finance-close-o5");
   expect(close).toHaveTextContent("Sonstiger Grund");
   expect(close).toHaveTextContent("<img src=x onerror=alert(1)> Begleitperson kam nicht");
   expect(close.querySelector("img")).toBeNull();
   // Fehlen Grund und Anmerkung in Dolibarrs Antwort: bezahlt mit Abzug ohne Grund, kein Fehler.
-  expect(screen.getByTestId("finance-payment-o6")).toHaveTextContent("bezahlt mit Abzug · 20,00 € erlassen");
+  expect(screen.getByTestId("finance-payment-o6")).toHaveTextContent("Bezahlt mit Abzug · 20,00 € erlassen");
   expect(screen.queryByTestId("finance-close-o6")).toBeNull();
 
   await user.click(screen.getByTestId("finance-detail-o5"));
@@ -227,7 +227,10 @@ test("mit vollständigen Konditionen gibt es keinen Hinweis", async () => {
 test("angelegte Belege zeigen den Zahlungsstand aus Dolibarr, ein Prüffall wird nur mit Grund erledigt", async () => {
   const user = userEvent.setup();
   render(<MemoryRouter><AdminFinancePage /></MemoryRouter>);
-  expect(await screen.findByTestId("finance-payment-o2")).toHaveTextContent("teilweise bezahlt · 30,00 € offen");
+  expect(await screen.findByTestId("finance-payment-o2")).toHaveTextContent("Teilweise bezahlt · 30,00 € offen");
+  // Zahlungsstand als Schild (#1377): das Wort vom Server, die Art aus lib/statusKinds.js - kein Rohwert.
+  expect(screen.getByTestId("finance-payment-o2").querySelector(".tls-status-chip")).toHaveAttribute("data-kind", "waiting");
+  expect(screen.getByTestId("finance-payment-o2")).not.toHaveTextContent("partial");
   expect(screen.getByTestId("finance-invoice-o2")).toHaveTextContent("Buchung storniert");
   expect(screen.getByTestId("finance-cases-count")).toHaveTextContent("1");
 

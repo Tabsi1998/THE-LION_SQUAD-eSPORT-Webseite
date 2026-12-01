@@ -213,8 +213,11 @@ test("Verwaltung: die Namen der Begleitung in der Teilnehmerliste", async () => 
     participant_view: "staff",
     registrations: [{ id: "r1", display_name: "Test Person", status: "registered", seat_count: 3, companion_count: 2, companions: [{ id: "c1", name: "Gast Anna" }, { id: "c2", name: "Gast Ben" }] }],
   });
+  // In den Gesichtern (#2676) unter dem Namen, wie im Web - und in der ausgeklappten Liste der Verwaltung.
+  expect(screen.getByTestId("event-participant-companions-r1")).toHaveTextContent("mit Gast Anna, Gast Ben");
+  expect(screen.getByTestId("event-participant-plus-r1")).toHaveTextContent("+2 Begleitung");
   await fireEvent.press(screen.getByTestId("event-participants-toggle"));
-  expect(screen.getByTestId("event-participant-r1-companions")).toHaveTextContent("mit Gast Anna, Gast Ben");
+  expect(screen.getByTestId("event-staff-row-r1-companions")).toHaveTextContent("mit Gast Anna, Gast Ben");
 });
 
 // ---------------------------------------------------------------- Abstimmungen (#2612)

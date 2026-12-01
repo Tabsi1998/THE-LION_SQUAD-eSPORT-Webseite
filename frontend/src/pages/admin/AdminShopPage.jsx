@@ -172,7 +172,7 @@ export default function AdminShopPage() {
       <div className="mt-5 grid grid-cols-2 gap-2 md:grid-cols-4 max-w-4xl" data-testid="shop-status">
         <StatusTile label="Stufe" value={stageOf(config.stage)?.label || config.stage} tone={config.stage === "off" ? "quiet" : "ok"} testId="shop-status-stage" />
         <StatusTile label="An Printful senden" value={config.orders_to_printful ? "an" : "aus"} tone={config.orders_to_printful ? "ok" : "quiet"} testId="shop-status-switch" />
-        <StatusTile label="Printful-Schlüssel" value={KEY_STATES[key.state] || key.state} tone={key.state === "ok" ? "ok" : key.state === "unreadable" ? "warn" : "quiet"} testId="shop-status-key" />
+        <StatusTile label="Printful-Schlüssel" value={KEY_STATES[key.state] || "unbekannt"} tone={key.state === "ok" ? "ok" : key.state === "unreadable" ? "warn" : "quiet"} testId="shop-status-key" />
         <StatusTile label="Steuer geklärt" value={config.tax_cleared ? "ja" : "noch nicht"} tone={config.tax_cleared ? "ok" : "quiet"} testId="shop-status-tax" />
       </div>
 

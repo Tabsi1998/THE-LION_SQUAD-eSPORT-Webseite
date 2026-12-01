@@ -23,8 +23,9 @@ function sourceFiles(dir: string): string[] {
 }
 
 // Einsatzorte für „du“: Ranglisten (Turnier- und Liga-Tabelle, Endrangliste, Fast Lap, Jahreswertung), Turnierbaum und
-// Spielplan, Teilnehmerliste, Kalender, Event-Zeilen und die Gesichter der Team-Seite.
+// Spielplan, Teilnehmerliste, Kalender, Event-Zeilen und die Gesichter der Team-Seite und der Event-Seite (#2676).
 const PLACES = [
+  "components/EventParticipants.tsx",
   "components/MonthCalendar.tsx",
   "components/team/TeamHeader.tsx",
   "components/tournament/ScheduleList.tsx",
@@ -32,6 +33,7 @@ const PLACES = [
   "components/tournament/bracket/BracketCanvas.tsx",
   "components/tournament/bracket/BracketCard.tsx",
   "screens/main/EventDetailScreen.tsx",
+  "screens/main/EventDutyScreen.tsx",
   "screens/main/FastLapDetailScreen.tsx",
   "screens/main/SeasonPassScreen.tsx",
   "screens/main/TournamentDetailScreen.tsx",

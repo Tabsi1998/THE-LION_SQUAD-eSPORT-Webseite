@@ -43,3 +43,22 @@ test("Satz unter der Überschrift in richtigem Deutsch (#2262) - je Ziel", async
   expect(accessLinksHint("fastlap")).toBe("Gezielt Zugriff auf eine gesperrte oder interne Fast-Lap geben.");
   expect(accessLinksHint("staffel")).toBe("Gezielt Zugriff auf die Staffel geben, solange sie nicht öffentlich ist.");
 });
+
+test("die Liste zeigt Wörter statt Rohwerten (#1377): Stand als Schild, Rechte, Aktionen in Ein- und Mehrzahl", async () => {
+  apiMock.get.mockImplementation(async (url) => (url === "/access-links"
+    ? { data: [
+      { id: "l1", grants: ["view", "register"], use_count: 1, user_id: "u-3", is_active: true },
+      { id: "l2", grants: ["view"], use_count: 3, max_uses: 10, is_active: false },
+    ] }
+    : { data: [] }));
+  render(<AccessLinksPanel targetType="tournament" targetId="t-1" allowRegister />);
+  const active = await screen.findByTestId("access-link-state-l1");
+  expect(active).toHaveTextContent("Aktiv");
+  expect(active).toHaveAttribute("data-kind", "joined");
+  expect(screen.getByTestId("access-link-state-l2")).toHaveTextContent("Deaktiviert");
+  expect(screen.getByText(/Ansehen und Anmelden/)).toBeInTheDocument();
+  expect(screen.getByText(/^1 Aktion\b/)).toBeInTheDocument();
+  expect(screen.getByText(/3\/10 Aktionen/)).toBeInTheDocument();
+  expect(screen.getByText(/nur für ein Konto/)).toBeInTheDocument();
+  expect(document.body).not.toHaveTextContent(/\bview\b|\bregister\b|usergebunden/);
+});

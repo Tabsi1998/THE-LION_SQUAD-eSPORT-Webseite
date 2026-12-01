@@ -79,6 +79,10 @@ const ADDRESSES: Array<[string, unknown]> = [
   ["/tournaments/herbst-cup/leitung", detail("TournamentLead", { id: "herbst-cup" })],
   ["/tournaments/herbst-cup/leitung?spiel=m-1&fall=rm-m-1", detail("TournamentLead", { id: "herbst-cup", spiel: "m-1", fall: "rm-m-1" })],
   ["/events/herbst-lan", detail("EventDetail", { id: "herbst-lan" })],
+  // „Mein Dienst“ (#2635 Stufe 3): beide Adressen - aus Glocke, Push und Mail (/dienst/…) und von der Website.
+  ["/dienst/herbst-lan", detail("EventDuty", { id: "herbst-lan" })],
+  ["/events/herbst-lan/dienst", detail("EventDuty", { id: "herbst-lan" })],
+  ["https://lionsquad.at/dienst/herbst-lan", detail("EventDuty", { id: "herbst-lan" })],
   ["/fastlap/monza", detail("FastLapDetail", { id: "monza" })],
   ["/f1/challenges/monza", detail("FastLapDetail", { id: "monza" })],
   ["/f1/monza", detail("FastLapDetail", { id: "monza" })],
@@ -317,6 +321,12 @@ test("Benachrichtigungen: Chats, Teams, Turniere, Gewinne und Freunde - sonst di
   expect(targetFromNotification(note("tournament_notice", { tournament_id: "t-1", event_id: "e-1" }, "/events/herbst-lan") as never)).toEqual(detail("EventDetail", { id: "herbst-lan" }));
   // Erinnerung vor Fristende einer Event-Abstimmung (#2618): die Event-Seite mit den Abstimmungen.
   expect(targetFromNotification(note("event_poll_reminder", { event_id: "e-1", poll_id: "p-1", category: "tournament_updates" }, "/events/herbst-lan") as never)).toEqual(detail("EventDetail", { id: "herbst-lan" }));
+  // Dienstplan (#2635 Stufe 3): „Dein Dienstplan“, „Dienst entfällt“, „gilt wieder“ öffnen „Mein Dienst“ - nicht mehr die Glocke,
+  // und nie die Event-Seite (die ist Community-Helfern bei vereinsinternen Events zu).
+  expect(targetFromNotification(note("duty_roster", { event_id: "e-1", category: "duty_roster" }, "/dienst/herbst-lan") as never)).toEqual(detail("EventDuty", { id: "herbst-lan" }));
+  // Gegenprobe: die Event-Seite und ihre anderen Unterseiten bleiben, wie sie waren.
+  expect(targetFromUrl("/events/herbst-lan")).toEqual(detail("EventDetail", { id: "herbst-lan" }));
+  expect(targetFromUrl("/dienst")).toBeNull();
   expect(targetFromNotification(note("friend_request", { requester_username: "kiwikomet" }) as never)).toEqual(detail("PublicProfile", { username: "kiwikomet" }));
   expect(targetFromNotification(note("friend_accepted") as never)).toEqual(tab("CommunityTab", "CommunityHub", { section: "players" }));
   expect(targetFromNotification(note("achievement", {}, "/profile?tab=achievements") as never)).toEqual(detail("OwnProfile", { tab: "achievements" }));

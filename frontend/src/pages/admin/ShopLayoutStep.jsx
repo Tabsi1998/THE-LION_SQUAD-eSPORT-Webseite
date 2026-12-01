@@ -220,7 +220,7 @@ function usePlaceSettings() {
 }
 
 function layerLabel(item, motif) {
-  return item.kind === "motif" ? `Motiv ${motif?.title || ""}`.trim() : KIND_SHORT[item.kind] || item.kind;
+  return item.kind === "motif" ? `Motiv ${motif?.title || ""}`.trim() : KIND_SHORT[item.kind] || "Ebene";
 }
 
 // Die Position einer Ebene als kurzer Text - für die Live-Anzeige beim Ziehen.
@@ -905,10 +905,10 @@ function FileStates({ productId, row, mode, editable, busy, onUpload }) {
         const key = `${state.color}|${state.group || "all"}`;
         return (
           <li key={key} className="flex flex-wrap items-center gap-x-3 gap-y-1 tls-type-small" data-testid={`shop-file-${row.key}-${state.color}`} data-state={state.state}>
-            <span className="font-bold min-w-[5rem]">{state.color_label || state.color}</span>
+            <span className="font-bold min-w-[5rem]">{state.color_label}</span>
             <span className={`inline-flex items-center gap-1 ${STATE_TONES[state.state] || "text-white/60"}`}>
               {state.state === "ok" ? <CheckCircle2 className="w-3.5 h-3.5" aria-hidden="true" /> : <AlertTriangle className="w-3.5 h-3.5" aria-hidden="true" />}
-              {STATE_TEXT[state.state] || state.state}{state.file?.version ? ` · v${state.file.version}` : ""}
+              {STATE_TEXT[state.state] || "unbekannt"}{state.file?.version ? ` · v${state.file.version}` : ""}
             </span>
             {state.file?.warnings?.length > 0 && <span className="text-warn" title={state.file.warnings.join(" ")}>Hinweis</span>}
             {state.state !== "ok" && state.state !== "not_needed" && state.detail && <span className="text-white/55 basis-full">{state.detail}</span>}
@@ -928,7 +928,7 @@ function FileStates({ productId, row, mode, editable, busy, onUpload }) {
             )}
             {mode === "upload" && editable && (
               <span className="flex flex-wrap items-center gap-2 basis-full min-w-0">
-                <label className="sr-only" htmlFor={`shop-upload-${row.key}-${state.color}`}>Hintergrund für {state.color_label || state.color}</label>
+                <label className="sr-only" htmlFor={`shop-upload-${row.key}-${state.color}`}>Hintergrund für {state.color_label}</label>
                 <input id={`shop-upload-${row.key}-${state.color}`} type="file" accept="image/png,image/jpeg" className="text-xs min-w-0 max-w-full sm:max-w-[14rem]"
                   onChange={(event) => setChosen({ ...chosen, [key]: event.target.files?.[0] || null })} data-testid={`shop-upload-${row.key}-${state.color}`} />
                 <button type="button" disabled={!chosen[key] || busy === `upload-${key}`} className={SMALL_BTN}
@@ -1121,7 +1121,7 @@ function PlacementCard({ view, available, state, savedRow, used, onToggle, onCha
                 const motif = motifsByKey[layer.motif?.key];
                 return (
                   <div key={index} className={`border rounded-sm p-3 transition-colors duration-150 ${selected === index ? "border-brand/60" : "border-white/10"}`} onFocusCapture={() => setSelected(index)}>
-                    <div className="tls-type-label text-white/60 mb-2">{kinds[layer.kind] || layer.kind}</div>
+                    <div className="tls-type-label text-white/60 mb-2">{kinds[layer.kind] || KIND_SHORT[layer.kind] || "Ebene"}</div>
                     {layer.kind === "motif" ? (
                       <MotifLayer layer={layer} area={area} presets={motifPresets} motifs={view.motif_options || []} colors={colors} colorName={colorName}
                         minWidth={view.limits?.min_width_cm || 1} rules={rules} aspect={motif?.width_px ? motif.height_px / motif.width_px : 1} editable={editable}
@@ -1129,7 +1129,7 @@ function PlacementCard({ view, available, state, savedRow, used, onToggle, onCha
                         testId={`shop-layer-${available.key}-${index}`} />
                     ) : (
                       <TextLayer layer={layer} area={{ ...area, safe_margin_cm: available.safe_margin_cm }} rules={rules} canvas={view.gamertag_canvas} presets={textPresets} inks={view.name_inks || []} fonts={view.fonts || []}
-                        kindLabel={KIND_SHORT[layer.kind] || layer.kind} editable={editable} problem={found?.problem || sampleProblems[index]}
+                        kindLabel={KIND_SHORT[layer.kind] || "Ebene"} editable={editable} problem={found?.problem || sampleProblems[index]}
                         hint={savedRow?.layers?.[index] && JSON.stringify(cleanLayer(savedRow.layers[index])) === JSON.stringify(cleanLayer(layer)) ? savedRow.layer_hints?.[index] : null}
                         onChange={(patch) => update(index, patch)} onRemove={() => onChange({ ...state, layers: layers.filter((_, at) => at !== index) })}
                         testId={`shop-layer-${available.key}-${index}`} />

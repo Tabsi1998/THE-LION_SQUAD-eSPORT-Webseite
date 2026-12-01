@@ -55,6 +55,8 @@ export type DetailParamList = {
   // returnTournament (#1184): vom Turnier mit Event-Pflicht (#875) gekommen - nach der Anmeldung geht es dorthin zurück.
   // `access`: der Zugang aus einem persönlichen Link (#2615) - nur im Speicher, nie abgelegt.
   EventDetail: { id: string; returnTournament?: string; access?: string };
+  // „Mein Dienst“ am Event (#2635 Stufe 3): /dienst/<event> aus Glocke, Push und Mail, /events/<event>/dienst der Website.
+  EventDuty: { id: string };
   FastLapDetail: { id: string };
   MatchDetail: { id: string };
   // Turnierleitung am Handy (#1156): offene Spiele eines Turniers; `spiel` öffnet gleich das Ergebnis-Fenster.

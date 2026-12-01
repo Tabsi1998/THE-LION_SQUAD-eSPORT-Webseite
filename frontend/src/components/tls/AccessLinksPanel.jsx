@@ -5,6 +5,7 @@ import { Copy, Link2, Plus, RefreshCw, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 import { formatWhen } from "@/lib/datetime";
 import { PersonPicker } from "@/components/tls/PersonPicker";
+import { StatusChip } from "@/components/tls/StatusChip";
 
 // Wofür der Link gilt, im Satz „Gezielt Zugriff auf ein gesperrtes oder internes … geben“ (#2262: vorher „interne Turnier“).
 const TARGET_PHRASES = {
@@ -19,17 +20,25 @@ export function accessLinksHint(kind) {
   return `Gezielt Zugriff auf ${TARGET_PHRASES[kind] || "gesperrte oder interne Inhalte"} geben.`;
 }
 
-function linkStateLabel(link) {
-  if (link.is_active === false) return "Deaktiviert";
-  if (link.is_expired) return "Abgelaufen";
-  if (link.is_exhausted) return "Limit erreicht";
-  return "Aktiv";
+// Stand eines Links als Schild (#1377, `access_…` in lib/statusKinds.js).
+export function linkState(link) {
+  if (link.is_active === false) return "access_revoked";
+  if (link.is_expired) return "access_expired";
+  if (link.is_exhausted) return "access_exhausted";
+  return "access_active";
 }
 
-function linkStateClass(link) {
-  if (link.is_active === false) return "text-white/40";
-  if (link.is_expired || link.is_exhausted) return "text-quiet";
-  return "text-ok";
+// Was der Link erlaubt, in Worten statt „view, register“ (#1377). Unbekanntes zählt nicht mit.
+const GRANT_WORDS = { view: "Ansehen", register: "Anmelden" };
+export function linkGrantsText(grants) {
+  const words = (grants || []).map((grant) => GRANT_WORDS[grant]).filter(Boolean);
+  return words.length ? words.join(" und ") : "Ansehen";
+}
+
+// „3 Aktionen“, „1 Aktion“, mit Grenze „3/10 Aktionen“.
+export function linkUseText(link) {
+  const used = Number(link.use_count) || 0;
+  return link.max_uses ? `${used}/${link.max_uses} Aktionen` : countWord(used, "Aktion", "Aktionen");
 }
 
 function absoluteUrl(path) {
@@ -267,15 +276,15 @@ export function AccessLinksPanel({ targetType, targetId, allowRegister = false, 
           <div key={link.id} className="flex flex-wrap items-center justify-between gap-3 border border-white/10 bg-[#0A0A0A]/70 rounded-sm px-3 py-2">
             <div className="min-w-0">
               <div className="tls-type-small font-bold text-white/80">
-                <span className={linkStateClass(link)}>{linkStateLabel(link)}</span>
+                <StatusChip status={linkState(link)} testId={`access-link-state-${link.id}`} />
                 <span className="text-white/30"> · </span>
-                {(link.grants || []).join(", ")} {link.note ? <span className="text-white/40 font-normal">- {link.note}</span> : null}
+                {linkGrantsText(link.grants)} {link.note ? <span className="text-white/40 font-normal">- {link.note}</span> : null}
               </div>
               <div className="mt-0.5 tls-type-small text-quiet">
-                {link.use_count || 0}{link.max_uses ? `/${link.max_uses}` : ""} Aktionen
+                {linkUseText(link)}
                 {link.expires_at ? ` · bis ${formatWhen(link.expires_at, { time: false })}` : " · ohne Ablauf"}
                 {link.last_used_at ? ` · zuletzt ${formatWhen(link.last_used_at, { time: false })}` : " · nie geöffnet"}
-                {link.user_id ? " · usergebunden" : ""}
+                {link.user_id ? " · nur für ein Konto" : ""}
                 {link.email ? ` · ${link.email}` : ""}
               </div>
             </div>
