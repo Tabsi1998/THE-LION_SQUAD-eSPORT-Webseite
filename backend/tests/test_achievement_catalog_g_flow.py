@@ -246,6 +246,7 @@ def push_for(level: str) -> dict:
 @pytest.mark.asyncio
 async def test_push_profi_beim_speichern_der_benachrichtigungen(flow):
     me = await flow.add_user(name="Pushfan")
+    await flow.db.mobile_push_tokens.insert_one({"token": "ExponentPushToken[pushfan]", "user_id": me["id"], "enabled": True})
     # Die Voreinstellung neuer Konten („Alles“) zählt nicht - erst das eigene Speichern.
     await flow.db.users.update_one({"id": me["id"]}, {"$set": {"notification_preferences": push_for("all")}})
     assert await value(me["id"], "push_topics_stage") == 0
@@ -262,6 +263,25 @@ async def test_push_profi_beim_speichern_der_benachrichtigungen(flow):
     await drain()
     assert await value(me["id"], "push_topics_stage") == 0
     assert await flow.db.user_achievements.count_documents({"user_id": me["id"], "tier_code": {"$regex": "^push_pro_"}}) == 3
+
+
+@pytest.mark.asyncio
+async def test_push_profi_nur_mit_einem_echten_push_kanal(flow):
+    """Review #2691, Punkt 7: Schalter allein reichen nicht - es braucht ein Gerät mit Push oder einen angemeldeten Browser.
+    Die Voreinstellung einmal unverändert zu speichern reicht dagegen."""
+    me = await flow.add_user(name="Ohne Geraet")
+    saved = {"notification_preferences": push_for("all"), "notification_prefs_saved_at": now_utc().isoformat()}
+    await flow.db.users.update_one({"id": me["id"]}, {"$set": saved})
+    assert await value(me["id"], "push_topics_stage") == 0, "kein Gerät, kein Browser"
+    await flow.db.mobile_push_tokens.insert_one({"token": "ExponentPushToken[aus]", "user_id": me["id"], "enabled": False})
+    assert await value(me["id"], "push_topics_stage") == 0, "ein abgemeldetes Gerät ist kein Push"
+    await flow.db.web_push_subscriptions.insert_one({"id": new_id(), "user_id": me["id"], "endpoint_hash": "h-browser"})
+    assert await value(me["id"], "push_topics_stage") == 3, "ein angemeldeter Browser ist ein Push-Kanal"
+    # Browser-Kanal aus, App-Kanal an, aber kein Gerät: wieder nichts.
+    await flow.db.users.update_one({"id": me["id"]}, {"$set": {"notification_preferences": {**push_for("all"), "browser": False}}})
+    assert await value(me["id"], "push_topics_stage") == 0
+    await flow.db.mobile_push_tokens.insert_one({"token": "ExponentPushToken[an]", "user_id": me["id"], "enabled": True})
+    assert await value(me["id"], "push_topics_stage") == 3
 
 
 # ------------------------------------------------------------------ Geehrt
@@ -606,6 +626,7 @@ async def with_history(flow, name: str) -> dict:
         {"id": f"rt-{uid}-{i}", "jti": f"j-{uid}-{i}", "user_id": uid, "client": "mobile", "created_at": first + timedelta(days=i),
          "expires_at": now_utc() + timedelta(days=90)} for i in range(3)])
     await flow.db.users.update_one({"id": uid}, {"$set": {"notification_preferences": push_for("all"), "notification_prefs_saved_at": old}})
+    await flow.db.mobile_push_tokens.insert_one({"token": f"ExponentPushToken[{uid}]", "user_id": uid, "enabled": True})
     await flow.db.dolibarr_honours.insert_one({"user_id": uid, "public": True, "items": [{"kind": "honorary", "title": "Ehrenmitglied"}]})
     await flow.db.meeting_admissions.insert_many([
         {"meeting_id": 3, "member_id": 40, "user_id": uid, "state": "present", "arrived": "18:50", "updated_at": old},

@@ -1960,16 +1960,21 @@ PUSH_STAGE_LEVELS = ("few", "important", "all")
 async def _push_topics_stage(ctx):
     """Push-Profi: wie weit die Themen per Push kommen - Stufe 1 mit allen Themen von „Wenig“, 2 mit denen von
     „Wichtiges“, 3 mit allen (services/notification_preferences.py). Ein Thema kommt per Push, wenn es für Push oder
-    Browser an ist und dieser Kanal selbst auch. Zählt nur, was die Person selbst gespeichert hat
-    (``notification_prefs_saved_at``, wie „Auf dem Laufenden“) - die Voreinstellung bei der Registrierung nicht."""
+    Browser an ist und dieser Kanal wirklich läuft: Push mit einem Gerät mit eingeschaltetem Push (App), Browser mit einem
+    angemeldeten Browser. Zählt nur, was die Person selbst gespeichert hat (``notification_prefs_saved_at``, wie „Auf dem
+    Laufenden“) - die Voreinstellung einmal unverändert zu speichern reicht dafür."""
     from services import notification_preferences as notify
 
     user = await ctx.user()
     if not user.get("notification_prefs_saved_at"):
         return 0
     prefs = notify.normalized_preferences(user)
+    running = {
+        "push": bool(prefs.get("push")) and bool(await ctx.db.mobile_push_tokens.count_documents({"user_id": ctx.user_id, "enabled": {"$ne": False}})),
+        "browser": bool(prefs.get("browser")) and bool(await ctx.db.web_push_subscriptions.count_documents({"user_id": ctx.user_id})),
+    }
     pushed = {topic for topic in notify.LEVEL_TOPICS
-              if any(prefs.get(channel) and prefs.get(notify.preference_key(channel, topic)) for channel in ("push", "browser"))}
+              if any(on and prefs.get(notify.preference_key(channel, topic)) for channel, on in running.items())}
     return max((stage for stage, level in enumerate(PUSH_STAGE_LEVELS, 1) if notify.NOTIFICATION_LEVELS[level]["push"] <= pushed), default=0)
 
 

@@ -41,9 +41,9 @@ NEW = [
        "gift", "prize-pickup", "prizes_picked_up", [1, 3, 5, 10, 20], "{n} Gewinne abgeholt.", sort_order=240,
        singular="{n} Gewinn abgeholt."),
     _g("push_pro", "Push-Profi", "profile", "Verpass nichts – mit Push.",
-       "Unter Mein Bereich → Benachrichtigungen selbst speichern und die Themen auf „Push“ stellen, mit Push in der App oder "
-       "im Browser: Stufe I mit allen Themen von „Wenig“, Stufe II mit allen von „Wichtiges“, Stufe III mit allen Themen. "
-       "Die Voreinstellung bei der Registrierung zählt nicht.",
+       "Unter Mein Bereich → Benachrichtigungen selbst speichern und die Themen auf „Push“ stellen – mit eingeschaltetem Push "
+       "in der LionsAPP oder einem angemeldeten Browser: Stufe I mit allen Themen von „Wenig“, Stufe II mit allen von "
+       "„Wichtiges“, Stufe III mit allen Themen.",
        "radio-tower", "push-waves", "push_topics_stage", [1, 2, 3], "", sort_order=825,
        steps=["Push für alle Themen von „Wenig“.", "Push für alle Themen von „Wichtiges“.", "Push für alle Themen."]),
     _g("year_review", "Rückblick", "profile", "Schau dir dein Jahr bei LION an.",
