@@ -14,6 +14,15 @@ test("Beschriftung und Fehler hängen am Knopf, ohne aria-invalid", () => {
   expect(screen.getByRole("alert")).toHaveTextContent("Bitte ein Datum wählen.");
 });
 
+// Monate wie im Rest der Seite (lib/vienna.js, #943): „Jänner“, nicht „Januar“ - auch im Kalender (#2723).
+test("Wiener Monatsname: Jänner im Feld und im Kalender", async () => {
+  const user = userEvent.setup();
+  render(<Field value="2026-01-05" />);
+  expect(screen.getByTestId("dob")).toHaveTextContent("5. Jänner 2026");
+  await user.click(screen.getByTestId("dob"));
+  expect(screen.getByTestId("dob-month")).toHaveDisplayValue("Jänner");
+});
+
 // #2412: „Datum entfernen“ ist ein eigener Knopf neben dem Auslöser, nicht darin verschachtelt (ein Knopf im Knopf ist
 // für Tastatur und Vorleseprogramm kaputt). Der Auslöser trägt Beschriftung und Wert im Namen, Hinweis, Beschreibung
 // und Fehler hängen per aria-describedby daran. Im Kalender wandern die Pfeiltasten von Tag zu Tag.

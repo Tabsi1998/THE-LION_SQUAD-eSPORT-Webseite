@@ -41,7 +41,7 @@ const TYPE_LABELS = {
 
 const MONTHS = [
   ["", "Monat offen lassen"],
-  ["01", "Januar"],
+  ["01", "Jänner"],
   ["02", "Februar"],
   ["03", "März"],
   ["04", "April"],

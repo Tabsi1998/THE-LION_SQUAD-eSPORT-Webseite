@@ -35,7 +35,8 @@ AUTO_NUMBERS = {
 }
 PDF_MAX_BYTES = 15 * 1024 * 1024
 NUMBERS_MAX = 4
-BENEFITS_MAX = 12
+# Die Paketbeschreibung hat rund 30 Leistungen über vier Stufen; dieselbe Liste trägt den Sponsoring-Bericht (#2723).
+BENEFITS_MAX = 40
 
 
 class OfferNumber(BaseModel):
@@ -46,6 +47,9 @@ class OfferNumber(BaseModel):
 class OfferBenefit(BaseModel):
     label: str = Field(..., min_length=1, max_length=120)
     tiers: list[str] = Field(default_factory=list)
+    # Bereich (#2723), etwa „Website“ oder „Social Media“: gliedert die Leistungen im Sponsoring-Bericht wie in der
+    # Paketbeschreibung. Leer = ohne Überschrift.
+    group: str = Field("", max_length=40)
 
 
 class OfferBody(BaseModel):
@@ -62,7 +66,11 @@ def _clean(body: dict) -> dict:
     for row in body.get("benefits") or []:
         label = str(row.get("label") or "").strip()[:120]
         if label:
-            benefits.append({"label": label, "tiers": [tier for tier in tiers if tier in set(row.get("tiers") or [])]})
+            benefit = {"label": label, "tiers": [tier for tier in tiers if tier in set(row.get("tiers") or [])]}
+            group = str(row.get("group") or "").strip()[:40]
+            if group:
+                benefit["group"] = group
+            benefits.append(benefit)
     numbers = []
     for row in body.get("numbers") or []:
         value, label = str(row.get("value") or "").strip()[:12], str(row.get("label") or "").strip()[:40]
@@ -79,25 +87,27 @@ async def _stored(db) -> dict:
 
 
 async def counted_numbers(db) -> dict[str, int]:
-    """Was die Website selbst zählt - nur Öffentliches, nichts Geschätztes."""
+    """Was die Website selbst zählt - nur Öffentliches, nichts Geschätztes. Events und Turniere zählen wie im Sponsoring-
+    Bericht (``sponsor_report.COUNTED_EVENTS``/``COUNTED_TOURNAMENTS``): öffentlich, ohne Liga-Staffeln (docs/LIGA.md,
+    Abschnitt 7), in den letzten zwölf Monaten und erst, wenn sie begonnen haben - als Zeitpunkt verglichen, nicht als Text."""
     from services import discord_guilds
+    from services.date_text import as_utc
+    from services.sponsor_report import COUNTED_EVENTS, COUNTED_TOURNAMENTS
 
     now = now_utc()
-    since, until = (now - timedelta(days=365)).isoformat()[:10], now.isoformat()
+    since = now - timedelta(days=365)
     main = await db[discord_guilds.COLLECTION].find_one({"role": "main"}, {"_id": 0, "channel_list": 0})
     server = await discord_guilds.public_server(db, main) if main else {"available": False}
 
     def in_last_year(value) -> bool:
-        text = value.isoformat() if hasattr(value, "isoformat") else str(value or "")
-        return bool(text) and since <= text <= until
+        moment = as_utc(value)
+        return bool(moment) and since <= moment <= now
 
     events = 0
-    async for row in db.events.find({"status": {"$nin": ["draft", "cancelled"]}, "visibility": {"$in": [None, "public"]}}, {"_id": 0, "start_date": 1}):
+    async for row in db.events.find(COUNTED_EVENTS, {"_id": 0, "start_date": 1}):
         events += in_last_year(row.get("start_date"))
     tournaments = 0
-    # Liga-Staffeln zählen nicht als Turniere (docs/LIGA.md, Abschnitt 7).
-    async for row in db.tournaments.find({"status": {"$nin": ["draft", "cancelled"]}, "is_public": {"$ne": False}, "league_context": None},
-                                         {"_id": 0, "start_date": 1, "created_at": 1}):
+    async for row in db.tournaments.find(COUNTED_TOURNAMENTS, {"_id": 0, "start_date": 1, "created_at": 1}):
         tournaments += in_last_year(row.get("start_date") or row.get("created_at"))
     return {
         "members": await db.memberships.count_documents({"member_status": {"$in": ["active", "honorary"]}}),

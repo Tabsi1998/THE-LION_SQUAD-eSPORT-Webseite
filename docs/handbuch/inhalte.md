@@ -332,8 +332,43 @@ stehen unter **Partner** (3.7). Je Sponsor ein Blatt (**Sponsor bearbeiten**):
 
 **Sponsor werden** (Kasten **Sponsor werden** unten auf derselben Seite): Einleitung, **Zahlen – nur echte** (selbst eingetragen
 oder von der Website gezählt, zum Beispiel „Besuche im Monat“), **Stufen in der Tabelle**, **Was jede Stufe bekommt** (Leistungen
-je Stufe) und eine **Mappe als PDF** zum Hochladen. Interessierte sehen auf der Sponsoren-Seite die Tabelle, **Unterlagen anfordern** (führt ins Kontaktformular, Betreff vorbelegt; die Nachricht landet in der Kontakt-Inbox, siehe
+je Stufe, bis zu 40, je mit einem **Bereich** wie „Website“ oder „Social Media“) und eine **Mappe als PDF** zum Hochladen.
+Dieselben Leistungen stehen im **Sponsoring-Bericht** (unten); dort gliedert der Bereich sie, und eine Stufe, die alle
+Leistungen der Stufe darunter hat, zeigt „beinhaltet alle Leistungen aus …“ und nur, was dazukommt. Eine Leistung gilt nur für
+Stufen, die in der Tabelle angehakt sind – für einen Bericht über Platin muss Platin dort also an sein. Interessierte sehen auf der Sponsoren-Seite die Tabelle, **Unterlagen anfordern** (führt ins Kontaktformular, Betreff vorbelegt; die Nachricht landet in der Kontakt-Inbox, siehe
 [Verein und Mitglieder](verein.md)). Bleibt der Kasten leer, steht dort nur die kleine Karte „Sponsor werden“ zum Kontaktformular.
+
+**Bericht & Verlängerung** (Knopf auf jeder Sponsor-Karte, #2723): ein PDF je Sponsor mit Leistungsnachweis und
+Verlängerungsangebot, im Stil der Paketbeschreibung „Sponsoring“. Verschickt wird nichts – du lädst das PDF herunter und schickst
+es selbst. Das Blatt hat vier Reiter in der Reihenfolge des PDFs; ein Punkt am Reiter heißt „noch nicht gespeichert“:
+
+- **Eckdaten:** Stufe, Laufzeit und Ansprechperson des Sponsors (zu ändern unter **Sponsor bearbeiten** bzw. in Dolibarr), der
+  **Zeitraum des Berichts** (Vorgabe: die Laufzeit; ohne Laufzeit-Beginn ab dem Tag, an dem der Sponsor angelegt wurde; gezählt
+  wird nie vor dem Sponsor selbst, auch wenn du früher wählst), der **Betrag** – der Preis der
+  Dolibarr-Leistung der Stufe (`SPO-GOLD` …) oder ein eigener – und die Vereinsdaten (Name, Anschrift, ZVR, Kontakt) aus Dolibarr
+  bzw. aus **Verein → Vereinsdaten**.
+- **Leistungen:** was die Website im Zeitraum bis heute weiß, nach den heutigen Haken des Sponsors – Sponsorenseite und LionsAPP,
+  Startseite, Fußzeile, E-Mails (nur die ersten drei Sponsoren mit Logo), **Event-Seiten mit Logo** (gezählt wird die Seite des
+  Events auf der Website, mit derselben Regel wie dort – was vor Ort hing, ist eine eigene Ergänzung), **Turniere**, deren PDFs das Logo tragen (nur, wenn der Sponsor unter den ersten sechs im Fuß
+  steht), **„präsentiert von“** je Runde und Sponsor-Moment bzw. Laufband am TV. Events und Turniere zählen wie die Vereinszahlen:
+  nur öffentliche und erst, wenn sie begonnen haben (eine Seite nur für Mitglieder sieht kein Kunde des Sponsors). Ohne Logo steht
+  ein Sponsor nur auf der Sponsorenseite und in den PDFs (mit Namen) – Startseite, Fußzeile, Event-Seiten und TV zeigen nur Logos, also
+  stehen sie dann nicht im Bericht. Gezählte Aufrufe, gedruckte PDFs oder wie lange
+  die TV-Ansicht lief, hält niemand fest – das steht deshalb nicht im Bericht (Reichweite folgt mit #1955). Haken weg = fehlt im PDF.
+  **Eigene Ergänzungen** (Datum, auf Wunsch ein Event, Text – etwa „Rollup bei der Frühjahrsmesse“) bleiben beim Sponsor und
+  stehen in jedem Bericht, in dessen Zeitraum ihr Datum fällt.
+- **Zahlen:** dieselben gezählten Zahlen wie bei „Sponsor werden“ (null fällt weg) und eigene Zahlen nur für diesen Bericht,
+  vorbelegt mit denen von „Sponsor werden“.
+- **Angebot:** **Nächste Laufzeit** (Vorgabe: der Tag nach dem Ende bis ein Jahr später; leer = „nach Vereinbarung“), **Stufe** mit
+  Preis aus Dolibarr oder eigenem Preis, die Leistungen der Stufe aus „Sponsor werden“ als Vorschau, auf Wunsch die nächsthöhere
+  Stufe als **Upgrade-Vorschlag** und ein **persönlicher Text** vor dem Angebot (Leerzeile = neuer Absatz).
+
+**Entwurf speichern** hält alles je Sponsor fest; **PDF herunterladen** und **PDF ansehen** speichern den Entwurf mit, damit derselbe
+Bericht später wieder entsteht. Dateiname `Sponsoring-<Sponsor>-<Jahr>.pdf`, das Jahr ist das der nächsten Laufzeit. Das PDF
+trägt die Ansprechperson und den Betrag – es ist für den Sponsor, nicht für die Öffentlichkeit. Den Bericht macht, wer den Bereich
+**Inhalte** oder **Finanzen** hat (je mit Zwei-Faktor). Mit Finanzen allein siehst du die Sponsoren nur lesend: Anlegen, Bearbeiten,
+„Sponsor werden“ und die Dolibarr-Anbindung bleiben bei Inhalte. Das Protokoll nennt nur, wer wann gespeichert oder ein PDF erstellt hat. Wird ein
+Sponsor gelöscht, gehen Entwurf und Ergänzungen mit. Preise und Vereinsdaten aus Dolibarr: [Dolibarr](../DOLIBARR.md).
 
 ### 3.7 Partner
 

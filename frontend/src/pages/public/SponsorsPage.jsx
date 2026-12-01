@@ -163,11 +163,33 @@ export default function SponsorsPage() {
 
 export const OFFER_CONTACT = `/contact?topic=sponsorship&subject=${encodeURIComponent("Sponsoring: Unterlagen anfordern")}`;
 
+// Ab so vielen Leistungen gliedert der Bereich (#2723) Tabelle und Karten - bei wenigen Zeilen wäre jede Überschrift nur Lärm.
+const GROUP_FROM = 9;
+const benefitKey = (row) => `${row.group || ""}|${row.label}`;
+
+/** Leistungen nach Bereich, in der gepflegten Reihenfolge - ohne Bereich eine Gruppe ohne Überschrift. */
+export function benefitGroups(benefits, { grouped = true } = {}) {
+  if (!grouped) return [{ group: "", rows: benefits }];
+  const groups = [];
+  for (const row of benefits) {
+    const name = row.group || "";
+    let bucket = groups.find((entry) => entry.group === name);
+    if (!bucket) {
+      bucket = { group: name, rows: [] };
+      groups.push(bucket);
+    }
+    bucket.rows.push(row);
+  }
+  // Leistungen ohne Bereich zuerst - unter einer fremden Überschrift sähen sie aus, als gehörten sie dazu.
+  return [...groups.filter((entry) => !entry.group), ...groups.filter((entry) => entry.group)];
+}
+
 /** „Sponsor werden“ (#1254): Zahlen, was jede Stufe bekommt (Handy untereinander, Tablet nebeneinander, PC als Tabelle). */
 export function SponsorOffer({ offer }) {
   const tiers = (offer.tiers || []).filter((tier) => tierLabel[tier]);
   const benefits = offer.benefits || [];
   const numbers = offer.numbers || [];
+  const groups = benefitGroups(benefits, { grouped: benefits.length >= GROUP_FROM && benefits.some((row) => row.group) });
   return (
     <section id="sponsor-werden" className="mt-16 border-t border-white/10 pt-10 scroll-mt-24" data-testid="sponsors-offer">
       <span className="tls-type-label text-[#29B6E8]">Für Firmen und Vereine</span>
@@ -190,11 +212,20 @@ export function SponsorOffer({ offer }) {
             {tiers.map((tier) => (
               <div key={tier} className="border border-white/10 rounded-sm bg-[#101010] p-4" data-testid={`sponsors-offer-tier-${tier}`}>
                 <div className="flex items-center gap-2 font-black uppercase"><Star className="w-4 h-4" style={{ color: tierColor[tier] }} /> {tierLabel[tier]}</div>
-                <ul className="mt-3 space-y-2 tls-type-small text-white/75">
-                  {benefits.filter((row) => row.tiers.includes(tier)).map((row) => (
-                    <li key={row.label} className="flex gap-2"><Check className="w-4 h-4 shrink-0 text-[#29B6E8] mt-0.5" /> {row.label}</li>
-                  ))}
-                </ul>
+                {groups.map(({ group, rows }) => {
+                  const own = rows.filter((row) => row.tiers.includes(tier));
+                  if (!own.length) return null;
+                  return (
+                    <div key={group || "ohne"} className="mt-3">
+                      {group ? <div className="tls-type-label text-white/50">{group}</div> : null}
+                      <ul className={`${group ? "mt-1.5" : ""} space-y-2 tls-type-small text-white/75`}>
+                        {own.map((row) => (
+                          <li key={benefitKey(row)} className="flex gap-2"><Check className="w-4 h-4 shrink-0 text-[#29B6E8] mt-0.5" /> {row.label}</li>
+                        ))}
+                      </ul>
+                    </div>
+                  );
+                })}
               </div>
             ))}
           </div>
@@ -208,16 +239,23 @@ export function SponsorOffer({ offer }) {
               </tr>
             </thead>
             <tbody className="divide-y divide-white/5">
-              {benefits.map((row) => (
-                <tr key={row.label}>
-                  <td className="px-4 py-3 text-white/80">{row.label}</td>
-                  {tiers.map((tier) => (
-                    <td key={tier} className="px-4 py-3 text-center">
-                      {row.tiers.includes(tier) ? <Check className="inline w-4 h-4 text-[#29B6E8]" aria-label="ja" /> : <Minus className="inline w-4 h-4 text-white/20" aria-label="nein" />}
-                    </td>
-                  ))}
-                </tr>
-              ))}
+              {groups.map(({ group, rows }) => [
+                group ? (
+                  <tr key={`bereich-${group}`} className="bg-[#0D0D0E]">
+                    <th scope="colgroup" colSpan={tiers.length + 1} className="px-4 pt-4 pb-2 text-left tls-type-label text-white/50">{group}</th>
+                  </tr>
+                ) : null,
+                ...rows.map((row) => (
+                  <tr key={benefitKey(row)}>
+                    <td className="px-4 py-3 text-white/80">{row.label}</td>
+                    {tiers.map((tier) => (
+                      <td key={tier} className="px-4 py-3 text-center">
+                        {row.tiers.includes(tier) ? <Check className="inline w-4 h-4 text-[#29B6E8]" aria-label="ja" /> : <Minus className="inline w-4 h-4 text-white/20" aria-label="nein" />}
+                      </td>
+                    ))}
+                  </tr>
+                )),
+              ])}
             </tbody>
           </table>
         </>
