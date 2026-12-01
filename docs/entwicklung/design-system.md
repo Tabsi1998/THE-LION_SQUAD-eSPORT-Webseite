@@ -147,7 +147,13 @@ Ein Baustein für jeden Zustand: `components/tls/StatusChip.jsx`. `StatusBadge` 
   im Check-in ein kleines grünes Häkchen am Bild, davor und nach dem Start nichts. Ein Schild bekommt nur, wer abweicht:
   „Fehlt noch“ (`problem`, nur im Check-in), Ausstehend, Warteliste, Abgelehnt, Nicht erschienen. Die Zählung steht als
   Kopfzeile mit grünem Balken darüber („12 eingecheckt · 1 fehlt noch“, vorher „13 angemeldet · 3 Plätze frei“,
-  `lib/participantGrid.js`).
+  `lib/participantGrid.js`). Die **Event-Seite** nimmt dasselbe Raster (#2676, `scope="event"`): Die Kopfzeile
+  (`ParticipantSummary` mit `parts`) ist dort die einzige Stelle für Anmeldungen, Plätze und Warteliste („6 Anmeldungen ·
+  8 Plätze belegt · 22 frei“, beim Einlass „6 von 8 Personen da · 2 fehlen noch“; Einlass sagt der Server mit
+  `admission_active`). Umgebrochen wird nur zwischen den Teilen. Unter dem Namen steht „+2 Begleitung“, und ein Schild
+  trägt nur „Fehlt noch“. Die Warteliste steht als eigenes Raster ohne Kopfzeile und ohne Schild. Kacheln hinter
+  „+N weitere“ heben sich gestaffelt ins Bild (höchstens acht Stufen, bei „Bewegung reduzieren“ sofort) - gemerkt nach
+  Kennung, damit Live-Nachladen nichts erneut bewegt; die erste neu sichtbare Kachel bekommt den Fokus.
 - **Andere Modi** (TV-Station „Aufgerufen“, Tage eines Events) nehmen eine Art direkt: `<StatusChip kind="soon"
   label="Aufgerufen" />`.
 - **Crossplay** (#2679): Turnier und Fast Lap mit mehr als einer Plattform tragen `<StatusChip status="crossplay" />`
@@ -204,6 +210,34 @@ Playwright: `e2e/lesetext.spec.js` (News-Artikel, Event-Beschreibung, Datenschut
 2560 px: Zeichen je Zeile gezählt, Schriftgröße, Vorspann, Zwischentitel ohne Emoji, Listen, Zitate, Links, kein
 seitliches Scrollen, axe Kontrast und Links im Text). Vitest: `lib/headingEmoji.test.js`, `RichContent.test.jsx`,
 `markdownLite.test.js`. Die App (`RichText.tsx`) folgt in einem eigenen Paket.
+
+## Nichts Wichtiges mit „…“ (#1314)
+
+Titel, Namen, Daten, Orte, Rollen und Zustände werden nie mit „…“ gekürzt. Sie brechen um; ein Titel darf zwei Zeilen
+haben, danach kommt er eine Stufe kleiner und steht trotzdem ganz da. „…“ bleibt nur Vorschau-Texten (Anrisse,
+Beschreibungen, fremde Stream-Titel) und technischen Werten (Hash, Token, Pfad, Link) – beide mit vollem Text im `title`.
+
+- **Umbrechen:** `tls-wrap` (index.css) – Umbruch an Leerzeichen und Bindestrich, deutsche Silbentrennung ab zehn
+  Buchstaben, `min-width: 0` für Flex- und Grid-Zeilen. Dazu `tls-wrap--name` für Personen-, Team- und Servernamen
+  (keine Silbentrennung) und `tls-wrap--title` für Seiten- und Kartentitel (keine Silbentrennung, gleich lange Zeilen).
+  Mitten im Wort bricht nur ein Wort, das allein breiter ist als seine Zeile.
+- **Eine Stufe kleiner:** `isLongTitle` (Karten, ab 70 Zeichen) und `pageTitleClass` (Seitentitel neben dem
+  Teilen-Knopf, ab 30 Zeichen `tls-title--long`) in `lib/longTitle.js`; Namen im Kopf `headNameClass` (`lib/headName.js`).
+  `tls-title--long` ist auf jeder Breite 0,82 des normalen Seitentitels (PC 36 statt 44 px, Handy 23 statt 28 px).
+- **Zusammengesetzte Turniertitel:** `splitTournamentTitle` bzw. `titleParts` (`lib/tournamentTitle.js`) – Event und Tag
+  klein als Etikett über dem Namen, das Spiel fällt weg, wo es schon steht. Turnierkarte und Turnierkopf nutzen sie.
+- **Teilen neben dem Titel:** `ShareButton compact` – an Handy und Tablet (bis 1023 px) nur das Symbol (44 px, Wort im
+  `aria-label` und als Tooltip), damit der Titel die Zeile hat.
+- **Daten** kürzer statt abgeschnitten: die Form aus #1307 (siehe unten).
+
+Wächter: `styles/truncate.test.js`. Gezählt wird im Code `truncate`, `text-ellipsis`, `line-clamp-N`,
+`line-clamp-[n]`, `[-webkit-line-clamp:n]`, `textOverflow`/`WebkitLineClamp` im `style` und die Verwendung jeder
+Klasse, deren CSS-Regel kürzt (`.tls-standing-name`, `.tls-sched-name` …, aus den CSS-Dateien ermittelt), im CSS
+`text-overflow: ellipsis` und `-webkit-line-clamp`. Teil 1 (öffentliche Seiten außerhalb von Profil, Team, Liga und
+Turnier, dazu die Verwaltung) erlaubt nur die Kürzungen in `ALLOWED`, jede mit Grund. Alle übrigen Dateien zählen nach
+dem Ratschen-Prinzip gegen `styles/truncate.baseline.json`: mehr ist rot, wer Stellen umstellt, senkt die Zahl mit.
+Playwright: `e2e/no-ellipsis.spec.js` (kein Element mit abgeschnittenem Text, kein Wort, das mitten im Wort umbricht –
+in keinem sichtbaren Text, bei 360, 390, 768 und 1440 px –, keine halbe Kachel allein, kein seitliches Scrollen).
 
 ## Datum (#1307)
 

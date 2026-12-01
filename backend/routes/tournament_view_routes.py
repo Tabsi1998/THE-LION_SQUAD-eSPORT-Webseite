@@ -36,6 +36,7 @@ from routes.tournament_common import (
     _planning_report,
     _public_registration,
     _resolve_tid,
+    attach_registration_avatars,
 )
 from routes.tournament_router import router
 
@@ -167,8 +168,9 @@ async def _build_bracket_payload(db, t: dict, user: dict | None, is_staff: bool,
     for r in regs:
         if r.get("user_id"):
             u = users.get(r["user_id"]) or {}
-            r["user"] = {"id": u.get("id"), "username": u.get("username"),
-                         "display_name": u.get("display_name"), "avatar_url": u.get("avatar_url")}
+            r["user"] = {"id": u.get("id"), "username": u.get("username"), "display_name": u.get("display_name")}
+    # Profilbilder nach der gemeinsamen Regel (#2676) - Baum, TV-Momente und Raster lesen dasselbe Feld.
+    await attach_registration_avatars(db, raw_regs, regs, user)
     # Dauer je Spiel für App und TV (#1554); die Website rechnet selbst mit duration_game.
     duration_game = await load_duration_game(db, t)
     with_effective_durations(matches_v2, stages=read_model.stages, tournament=t, game=duration_game)
@@ -406,7 +408,9 @@ async def _standing_rows(db, t: dict, user: dict | None, is_staff: bool, *, read
     for r in regs:
         u = users.get(r.get("user_id") or "", {})
         r["display_name"] = r.get("display_name") or u.get("display_name") or u.get("username")
-        r["user"] = {"id": u.get("id"), "username": u.get("username"), "display_name": u.get("display_name"), "avatar_url": u.get("avatar_url")}
+        # Nur für den Namen in der Rechnung - die Rangliste gibt kein Bild heraus (#2676: Bilder nach der gemeinsamen Regel
+        # stehen an Anmeldungen und Baum).
+        r["user"] = {"id": u.get("id"), "username": u.get("username"), "display_name": u.get("display_name")}
     groups = []
     if t.get("format") == "groups":
         groups = await db.tournament_groups.find({"tournament_id": tid}, {"_id": 0}).to_list(GROUP_LIMIT)

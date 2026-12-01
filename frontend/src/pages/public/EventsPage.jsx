@@ -17,6 +17,7 @@ import { plainTextPreview } from "@/lib/textPreview";
 import { FILTERS, LIST_MODES, LIST_MODE_STORAGE_KEY, buildCards, childSummary, isPast, listMode, playLabel } from "@/lib/eventGroups";
 import { Calendar, ChevronDown, Flag, MapPin, Trophy, Users as UsersIcon, Crown, Lock } from "lucide-react";
 import { formatWhen } from "@/lib/datetime";
+import { countText } from "@/lib/eventSeats";
 import { KIND_COLORS } from "@/lib/categoryColors";
 import { scheduleLine } from "@/lib/eventDays";
 import { splitTournamentTitle } from "@/lib/tournamentTitle";
@@ -282,14 +283,15 @@ function EventCard({ card, meta }) {
             <MapPin className="mt-0.5 w-3 h-3 shrink-0" /> <span className="tls-wrap">{e.location}</span>
           </div>
         )}
+        {/* Dieselben Wörter wie die Kopfzeile der Event-Seite (#2676): Plätze samt Begleitung „belegt“, Personen als Anmeldungen. */}
         {showsSeats && e.max_participants && (
-          <div className="mt-1 inline-flex items-center gap-1.5 tls-type-small text-white/50">
-            <UsersIcon className="w-3 h-3" /> {e.registration_summary?.reserved_seats || 0}/{e.max_participants} Plätze
+          <div className="mt-1 inline-flex items-center gap-1.5 tls-type-small text-white/50" data-testid={`event-card-seats-${e.id}`}>
+            <UsersIcon className="w-3 h-3" /> {e.registration_summary?.reserved_seats || 0}/{e.max_participants} Plätze belegt
           </div>
         )}
         {showsSeats && e.has_registration && !e.max_participants && (
-          <div className="mt-1 inline-flex items-center gap-1.5 tls-type-small text-white/50">
-            <UsersIcon className="w-3 h-3" /> {e.registration_summary?.registered_count || 0} angemeldet
+          <div className="mt-1 inline-flex items-center gap-1.5 tls-type-small text-white/50" data-testid={`event-card-seats-${e.id}`}>
+            <UsersIcon className="w-3 h-3" /> {countText(e.registration_summary?.registered_count, "Anmeldung", "Anmeldungen")}
           </div>
         )}
         {descriptionPreview && <p className="mt-3 tls-type-body text-white/65 line-clamp-2 flex-1">{descriptionPreview}</p>}

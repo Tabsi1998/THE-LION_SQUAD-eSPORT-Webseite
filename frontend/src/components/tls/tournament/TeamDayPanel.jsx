@@ -94,7 +94,7 @@ export function TeamDayPanel({ tournament }) {
                 ) : (
                   <span className={`w-4 h-4 inline-flex items-center justify-center ${on ? "text-[#29B6E8]" : "text-white/20"}`}>{on ? <Check className="w-4 h-4" /> : "·"}</span>
                 )}
-                <span className="flex-1 min-w-0 truncate tls-type-small font-bold">{member.display_name}</span>
+                <span className="flex-1 tls-wrap tls-wrap--name tls-type-small font-bold">{member.display_name}</span>
                 <span className={`tls-type-label ${on ? "text-[#29B6E8]" : "text-white/45"}`}>{label}</span>
               </li>
             );
@@ -122,7 +122,7 @@ export function TeamDayPanel({ tournament }) {
           <ul className="mt-2 space-y-1">
             {data.members.filter((member) => counted.has(member.id)).map((member) => (
               <li key={member.id} className="flex items-center justify-between gap-3 tls-type-small" data-testid={`team-presence-${member.id}`}>
-                <span className="truncate">{member.display_name}</span>
+                <span className="tls-wrap tls-wrap--name">{member.display_name}</span>
                 <span className={`tls-type-label ${present[member.id] ? "text-[#29B6E8]" : "text-quiet"}`}>
                   {present[member.id] ? `da · ${formatClock(present[member.id])}` : "fehlt"}
                 </span>

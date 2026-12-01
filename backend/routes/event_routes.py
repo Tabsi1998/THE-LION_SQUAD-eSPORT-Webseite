@@ -14,6 +14,7 @@ from services.public_phase import derive_public_phase
 from services.competition_read import load_competition_read_model, observe_structure_read
 from services.competition_standings import games_won_text, place_paths, standings_for_structure
 from services.sponsor_utils import dedupe_public_sponsors
+from services.profile_avatars import visible_avatars
 from services import news_channels, partner_pages
 from services.notification_preferences import enqueue_newsletter_for_item
 from services.slug_utils import apply_slug_history, find_by_slug_or_history, slug_source_for_update, unique_slug
@@ -201,11 +202,26 @@ async def _note_areas(user: dict | None) -> set[str]:
     return await areas_for(user) if user and not needs_mfa(user) else set()
 
 
-def _public_event_registration(registration: dict, is_staff: bool = False, with_price: bool | None = None) -> dict:
+async def _visible_avatars(db, registrations: list[dict], viewer: dict | None) -> dict[str, str]:
+    """Profilbilder für die Teilnehmerliste (#2676) nach der gemeinsamen Regel (``profile_avatars.visible_avatars``): das
+    eigene immer, sonst nur bei einem gelisteten Profil - für jede Liste gleich, öffentlich, für Mitglieder und für die
+    Verwaltung. An der Tür Eingetragene (#2127) und Begleitpersonen haben kein Konto in der Liste und bekommen nie ein
+    Bild; eine anonymisierte Anmeldung auch nicht, selbst wenn das Konto noch da wäre."""
+    ids = [
+        row["user_id"] for row in registrations
+        if row.get("user_id") and not row.get("walk_in") and not row.get("anonymized_at")
+    ]
+    return await visible_avatars(db, ids, viewer)
+
+
+def _public_event_registration(registration: dict, is_staff: bool = False, with_price: bool | None = None,
+                               avatars: dict[str, str] | None = None) -> dict:
     """Eine Anmeldung, wie andere sie sehen dürfen.
 
     `is_staff` gibt Status, Begleitpersonen, E-Mail und Notiz frei; `with_price` den eingefrorenen
     Preis (ohne Angabe: wie `is_staff`). Der Vorstand sieht die Teilnehmer, aber kein Geld (#397).
+    `avatars` (nur die Teilnehmerliste, #2676): die Bilder aus ``_visible_avatars`` - dann steht `avatar_url` an jeder
+    Zeile, ohne sichtbares Profil leer.
     """
     payload = {
         "id": registration.get("id"),
@@ -217,6 +233,12 @@ def _public_event_registration(registration: dict, is_staff: bool = False, with_
         "created_at": registration.get("created_at"),
         "updated_at": registration.get("updated_at"),
     }
+    if avatars is not None:
+        payload["avatar_url"] = avatars.get(registration.get("user_id") or "")
+    if registration.get("anonymized_at") and not registration.get("walk_in"):
+        # Gelöschtes Konto (#2676): Web und App zeigen ein neutrales Symbol statt der Anfangsbuchstaben. Der Name sagt es ohnehin
+        # („Gelöschter User“); an der Tür Eingetragene, deren Name nach der Frist geschwärzt ist, sind kein gelöschtes Konto.
+        payload["deleted"] = True
     if registration.get("cancelled_with_event"):
         # Mit dem Event abgesagt (#2118): die Seite sagt „abgesagt“ statt „Du bist dabei“.
         payload["cancelled_with_event"] = True
@@ -412,7 +434,9 @@ async def _attach_event_registration_view(event: dict, user: dict | None) -> Non
             # An der Tür Eingetragene (#2127, EV17) haben nichts zugestimmt: ihr Name steht nur bei der Leitung.
             query["walk_in"] = {"$ne": True}
         regs = await db.event_registrations.find(query, {"_id": 0}).sort("created_at", 1).to_list(2000)
-        rows = [_public_event_registration(r, is_staff=manages, with_price=manages and sees_price) for r in regs]
+        # Gesichter (#2676): das eigene Bild immer, sonst nur bei sichtbarem Profil - für alle, die die Liste sehen, gleich.
+        avatars = await _visible_avatars(db, regs, user)
+        rows = [_public_event_registration(r, is_staff=manages, with_price=manages and sees_price, avatars=avatars) for r in regs]
         # Die interne Notiz gehört der Turnierleitung (#2127): der Vorstand sieht die Teilnehmer, aber nicht sie - auch die
         # Leitungsseite bleibt ihm verschlossen. Dieselbe Regel gilt beim Schreiben (``_sees_internal_note``, #2591).
         if not _sees_internal_note(user, areas):
@@ -466,6 +490,8 @@ async def _decorate_event(event: dict, include_sponsors: bool = False) -> dict:
             "registered_count": 0,
             "waitlist_count": 0,
             "checked_in_count": 0,
+            "checked_in_seats": 0,
+            "admission_active": False,
             "no_show_count": 0,
             "cancelled_count": 0,
             "reserved_seats": 0,

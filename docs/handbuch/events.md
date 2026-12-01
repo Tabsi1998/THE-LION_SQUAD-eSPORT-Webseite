@@ -298,8 +298,21 @@ Im Kasten **Anmeldung** den Haken **Registrierung/Anmeldung für dieses Event an
    Begleitpersonen brauchen freie Plätze. Bei Kosten rechnet der Beitrag neu, solange noch keine Rechnung erstellt ist;
    danach ändert die Begleitpersonen nur die Turnierleitung, der Hinweis geht weiter.
 6. **Wer als angemeldet steht:** Bei **Teilnehmer öffentlich anzeigen** nennt die Event-Seite unter **Angemeldet** nur, wer einen Platz hat; die
-   **Warteliste** steht getrennt darunter. Nach zwölf Namen steht **+N weitere**, ein Tipp zeigt alle. Begleitpersonen stehen dort nie mit
-   Namen, nur in der Zahl der Plätze.
+   **Warteliste** steht getrennt darunter. Beide sind ein Raster mit Bild und Name wie die Teilnehmer eines Turniers (#2676). Das
+   **Profilbild** folgt derselben Regel wie überall auf der Website (Turnier-Teilnehmer, Turnierbaum, Spielseite): Das eigene Bild
+   siehst du immer, die Bilder anderer nur bei öffentlichem Profil. Wer sein Profil verbirgt oder gesperrt ist, steht mit den
+   Anfangsbuchstaben da; das gilt auch in der Ansicht der Leitung. Ein gelöschtes Konto steht als **Gelöschter User** mit einem
+   neutralen Personen-Symbol da, auch in der Teilnehmerliste eines Turniers. Über **Angemeldet** steht eine Zeile mit grünem Balken.
+   Sie ist die **einzige Stelle** für diese Zahlen im Kasten **Dein Event** und steht auch, wenn die Liste nicht öffentlich ist. Sie
+   trennt Anmeldungen (Personen, die sich angemeldet haben) und Plätze (samt Begleitung): vorher **6 Anmeldungen · 8 Plätze belegt ·
+   22 frei** (oder **voll**; noch niemand: **Noch keine Anmeldung · 30 Plätze frei**), dazu **1 auf der Warteliste**. Die Karte in der
+   Event-Liste sagt dasselbe kurz: **8/30 Plätze belegt** bzw. ohne Grenze **6 Anmeldungen**. Beim Einlass zählt die Zeile Personen
+   samt Begleitung: **6 von 8 Personen da · 2 fehlen noch** (oder **8 Personen da · alle da**). Ob Einlass ist, entscheidet der Server: Das Event hat begonnen (läuft,
+   Tagespause, Pause) oder ist im Check-in, **und** die Leitung hat mindestens eine Anmeldung eingelassen. Vor dem Beginn nie, auch
+   wenn an der Tür schon jemand eingetragen ist; ein Event ohne Einlass (etwa online) bleibt bei den Anmeldungen. Website und App
+   lesen dasselbe Feld. Beim Einlass trägt, wer da ist, ein grünes Häkchen am Bild, und nur wer noch fehlt, ein Schild
+   **Fehlt noch**. Unter dem Namen steht **+2 Begleitung**. Begleitpersonen stehen dort nie mit Namen und haben kein eigenes Bild. Deine
+   eigene Kachel trägt die Ecken und **Du**. Nach zwölf Kacheln steht **+N weitere**, ein Tipp zeigt alle.
 
 **Begleitpersonen mit Namen** (#2615): Wer sich auf der Website anmeldet, trägt je Begleitperson eine Zeile ein – **Name** (Pflicht) und
 **E-Mail** (freiwillig). Die Zahl der Plätze ergibt sich aus den Zeilen; Höchstzahl, freie Plätze, Warteliste und Preis gelten wie bisher.
@@ -996,7 +1009,8 @@ der Preis wird dabei eingefroren und sie bekommt Bescheid.
 
 **Sehen Teilnehmende, wer sonst angemeldet ist?**
 Die Event-Seite zeigt eine Liste der Angemeldeten und getrennt die Warteliste, wenn **Teilnehmer öffentlich anzeigen** an ist. An der Tür
-Eingetragene stehen dort nicht, Begleitpersonen nie mit Namen. Freunde sehen sich nur, wenn beide das erlauben (3.12).
+Eingetragene stehen dort nicht, Begleitpersonen nie mit Namen. Ein Profilbild steht nur bei Personen mit öffentlichem Profil (3.5).
+Freunde sehen sich nur, wenn beide das erlauben (3.12).
 
 **Braucht eine Begleitperson ein Konto?**
 Zum Ansehen nicht: Sie kommt über ihren persönlichen Link aufs Event. Zum Abstimmen braucht sie ein eigenes Konto, das sie mit dem Link

@@ -173,8 +173,8 @@ function LinkedAccountCard({ account }) {
             )}
           </LevelAvatarFrame>
           <div className="min-w-0 flex-1">
-            <div className="font-black truncate text-white group-hover:text-[#29B6E8]">{account.display_name || account.username}</div>
-            <div className="tls-type-small text-white/45 truncate">@{account.username}</div>
+            <div className="font-black tls-wrap tls-wrap--name text-white group-hover:text-[#29B6E8]">{account.display_name || account.username}</div>
+            <div className="tls-type-small text-white/45 tls-wrap tls-wrap--name">@{account.username}</div>
             <div className="mt-2 flex items-center gap-2">
               <AccountLevelPill level={level} className="shrink-0 px-1.5 py-0 tls-type-small" />
               <div className="flex-1"><AccountLevelProgress level={level} progress={progress} compact /></div>

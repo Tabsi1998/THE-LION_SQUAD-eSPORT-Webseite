@@ -63,19 +63,22 @@ export function AchievementsTile({ className = "" }) {
               <div className="mt-1 tls-type-label text-quiet tabular-nums">{Number(level.xp ?? 0).toLocaleString("de-DE")} / {Number(level.next_level_xp ?? 0).toLocaleString("de-DE")} XP</div>
             </div>
           )}
+          {/* Namen der Erfolge stehen ganz in einer eigenen Zeile (#1314): oben Symbol, Etikett und Zahl, darunter der
+              Name in voller Breite - neben Etikett und Zahl blieben ihm in der schmalen Kachel 15 bis 140 px. Vorgelesen
+              wird in der Reihenfolge Etikett, Name, Zahl. */}
           {next ? (
-            <div className="mt-3 flex items-center gap-2 tls-type-small" data-testid="dashboard-achievements-next">
+            <div className="mt-3 flex flex-wrap items-center gap-x-2 gap-y-0.5 tls-type-small" data-testid="dashboard-achievements-next">
               <Target className="w-3.5 h-3.5 shrink-0" style={{ color: next.group_accent || ROLE_COLORS.ok }} />
               <span className="text-white/45 tls-type-label shrink-0">Als Nächstes</span>
-              <span className="truncate font-semibold">{next.name}</span>
+              <span className="order-last basis-full min-w-0 tls-wrap font-semibold" data-testid="dashboard-achievements-next-name">{next.name}</span>
               <span className="ml-auto tls-type-small text-white/50 tabular-nums shrink-0">{next.current}/{next.target}</span>
             </div>
           ) : null}
           {last ? (
-            <div className="mt-2 flex items-center gap-2 tls-type-small" data-testid="dashboard-achievements-last">
+            <div className="mt-2 flex flex-wrap items-center gap-x-2 gap-y-0.5 tls-type-small" data-testid="dashboard-achievements-last">
               <Badge material={last.material} rank={last.rank} art={last.art} icon={last.icon} size="xs" title={last.name} />
               <span className="text-white/45 tls-type-label shrink-0">Zuletzt</span>
-              <span className="truncate font-semibold">{last.name}</span>
+              <span className="order-last basis-full min-w-0 tls-wrap font-semibold" data-testid="dashboard-achievements-last-name">{last.name}</span>
               <span className="ml-auto tls-type-small shrink-0" style={{ color: last.material_color || ROLE_COLORS.honor }}>{last.material_name}</span>
             </div>
           ) : (

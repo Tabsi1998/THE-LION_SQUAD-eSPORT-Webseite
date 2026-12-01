@@ -89,6 +89,29 @@ test("live: die Karte trägt den laufenden Rahmen, sonst nicht", () => {
   expect(screen.getByTestId("tournament-card-cup")).not.toHaveAttribute("data-live");
 });
 
+// Nichts Wichtiges mit „…“ (#1314, #1328): Event und Tag klein oben, der Name ganz darunter - kein line-clamp mehr.
+test("zusammengesetzter Titel: Event und Tag oben, das gezeigte Spiel fällt weg, nichts wird gekürzt", () => {
+  card({
+    ...BASE, title: "Herbst-LAN 2026 • Mario Kart 8 Deluxe • Kleines Turnier | Samstag",
+    event: { name: "Herbst-LAN 2026 im Kulturhaus" }, game: { name: "Mario Kart 8 Deluxe", short_name: "MK8" },
+  });
+  expect(screen.getByTestId("tournament-card-kicker")).toHaveTextContent("Herbst-LAN 2026 · Samstag");
+  const title = screen.getByTestId("tournament-card-title");
+  // Mit Leerzeichen zwischen den Teilen - nicht „SamstagKleines Turnier“ (Review S5).
+  expect(title.textContent.replace(/\s+/g, " ")).toBe("Herbst-LAN 2026 · Samstag Kleines Turnier");
+  expect(title).not.toHaveTextContent("Mario Kart 8 Deluxe");
+  expect(title.outerHTML).not.toMatch(/line-clamp|truncate/);
+});
+
+test("ohne Spiel-Kürzel bleibt das Spiel im Namen, ein Titel ohne Teile steht ganz da", () => {
+  const { unmount } = card({ ...BASE, title: "EA Sports FC 26 • Vereinsabend-Turnier", game_name: "EA Sports FC 26" });
+  expect(screen.queryByTestId("tournament-card-kicker")).toBeNull();
+  expect(screen.getByTestId("tournament-card-title")).toHaveTextContent("EA Sports FC 26 • Vereinsabend-Turnier");
+  unmount();
+  card(BASE);
+  expect(screen.getByTestId("tournament-card-title")).toHaveTextContent("Sommer-Cup");
+});
+
 // Liga (docs/LIGA.md, #1622): eine Staffel ist ein Turnier - die Karte kennzeichnet sie statt des Formats.
 test("Liga-Staffel: „Liga · Staffel A“ statt des Formats", () => {
   card({ ...BASE, status: "live", format: "league", league_label: "Liga · Staffel A" });

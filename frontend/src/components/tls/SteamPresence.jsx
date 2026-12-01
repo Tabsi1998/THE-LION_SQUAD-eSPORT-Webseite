@@ -28,8 +28,8 @@ export function SteamPresence({ data }) {
                 {player.avatar_url ? <img src={resolveMediaUrl(player.avatar_url)} alt="" className="w-full h-full object-cover" /> : <Users className="w-4 h-4 text-white/40" />}
               </span>
               <span className="min-w-0">
-                <span className="block font-bold text-white truncate group-hover:text-[#29B6E8] transition">{player.display_name || player.username}</span>
-                <span className={`block tls-type-small truncate ${player.state === "playing" ? "text-[#66c0f4]" : "text-white/45"}`}>
+                <span className="block font-bold text-white tls-wrap tls-wrap--name group-hover:text-[#29B6E8] transition">{player.display_name || player.username}</span>
+                <span className={`block tls-type-small tls-wrap ${player.state === "playing" ? "text-[#66c0f4]" : "text-white/45"}`}>
                   {player.state === "playing" && <Gamepad2 className="inline w-3 h-3 mr-1 -mt-0.5" />}{player.state_text}
                 </span>
               </span>

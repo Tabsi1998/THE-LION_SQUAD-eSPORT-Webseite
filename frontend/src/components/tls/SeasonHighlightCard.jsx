@@ -129,7 +129,7 @@ export function SeasonHighlightCard({ profile, level, stats, awards, crown, seas
                   <div key={a.id || a.code} className="flex items-center gap-2.5 border border-white/10 rounded-sm bg-white/[0.03] px-2.5 py-1.5" style={{ boxShadow: `inset 2px 0 0 ${a.level_color || "#29B6E8"}` }}>
                     <Medal className="w-3.5 h-3.5 shrink-0" style={{ color: a.level_color || "#29B6E8" }} />
                     <div className="min-w-0">
-                      <div className="tls-type-small font-bold text-white truncate">{a.name}</div>
+                      <div className="tls-type-small font-bold text-white tls-wrap">{a.name}</div>
                       <div className="tls-type-small font-bold" style={{ color: a.level_color || "#29B6E8" }}>{a.level_name}</div>
                     </div>
                   </div>

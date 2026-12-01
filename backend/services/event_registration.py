@@ -67,6 +67,15 @@ def validated_companion_count(event: dict, value: int | None) -> int:
 
 
 COUNT_GROUP = {"count": {"$sum": 1}, "companions": {"$sum": {"$max": [0, {"$ifNull": ["$companion_count", 0]}]}}}
+# Einlass (#2676): nur, wenn das Event im Check-in ist, läuft (auch zwischen zwei Tagen) oder pausiert.
+ADMISSION_STATES = frozenset({"check_in", "live", "day_break", "paused"})
+
+
+def admission_open(phase_state: str | None, checked_in_count: int) -> bool:
+    """Läuft der Einlass (#2676)? Das Event hat begonnen bzw. ist im Check-in, und mindestens eine Anmeldung ist
+    eingelassen. Vor dem Beginn nie - auch nicht, wenn die Tür schon jemanden eingetragen hat. Ein Event ohne Einlass
+    (online, Vereinsabend ohne Check-in) bleibt so bei den Anmeldungen statt „0 da“. Website und App lesen nur dieses Feld."""
+    return bool(checked_in_count) and phase_state in ADMISSION_STATES
 
 
 def _summary_from(by_status: dict, event: dict) -> dict:
@@ -89,6 +98,9 @@ def _summary_from(by_status: dict, event: dict) -> dict:
         "registered_count": count(*ACTIVE_STATUSES),
         "waitlist_count": count("waitlist"),
         "checked_in_count": count("checked_in"),
+        # Beim Einlass (#2676): wie viele Plätze schon da sind - die Begleitpersonen kommen mit der Anmeldung.
+        "checked_in_seats": count("checked_in") + companions("checked_in"),
+        "admission_active": admission_open(derive_public_phase(event, "event").get("state"), count("checked_in")),
         "no_show_count": count("no_show"),
         "cancelled_count": count("cancelled"),
         "reserved_seats": reserved_seats,
