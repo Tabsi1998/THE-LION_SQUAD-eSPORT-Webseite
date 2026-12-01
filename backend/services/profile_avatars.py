@@ -40,6 +40,11 @@ Benutzername heißen „Spieler“ (``HIDDEN_PERSON_NAME``).
   öffentliche Discord-Meldung „Neue Bestzeit“ (``routes/f1_routes._add_time_locked``), ohne Discord-Kennung. Das
   Fast-Lap-Podest im Event-Rückblick (``services/event_recap.fastlap_named``) folgt der Bestenliste; der Entwurf der
   Rückblick-News (``routes/event_routes._fastlap_recap_podium``) wird öffentlich und nennt nur gelistete Profile.
+- Jahreswertung (``services/season_service.shown_standings``): Seite, Startseite, App-Startseite und Discord-Rangliste.
+  Ein gelistetes Profil wie bisher; alle anderen unter ``hidden_person_name``, ohne Bild, Anzeigenamen, ``username`` und
+  Kennung - statt ``id``/``user_id`` eine Ersatzkennung je Saison (``season:<id>``). Die eigene Zeile echt mit ``own``;
+  die Turnierleitung mit Zwei-Faktor behält Namen und Kennungen, Bilder nach der Regel oben; Discord immer als Fremde.
+  Der Zwischenspeicher der App-Startseite (``routes/mobile_routes._season_cache``) hält nur die ungefilterte Fassung.
 
 Was eine Antwort sonst über eine Person zeigt, regelt sie selbst. Gerechnet wird aus den Rohdaten (Kennungen der Konten),
 bevor eine öffentliche Fassung die Kennung herausnimmt.
@@ -125,7 +130,7 @@ def _stand_in_key() -> bytes:
 
 
 def stand_in_id(scope: str, user_id: str) -> str:
-    """Ersatzkennung einer Person in einem Rahmen (``match:<id>``, ``team:<id>``, ``fastlap:<id>``): innerhalb des Rahmens
+    """Ersatzkennung einer Person in einem Rahmen (``match:<id>``, ``team:<id>``, ``fastlap:<id>``, ``season:<id>``): im Rahmen
     stabil, zwischen Rahmen verschieden, ohne das Server-Geheimnis keinem Konto zuzuordnen. Web und App gruppieren und
     ordnen damit, wie sie es mit der Kennung täten."""
     digest = hmac.new(_stand_in_key(), f"{scope}:{user_id}".encode("utf-8"), hashlib.sha256).hexdigest()[:24]

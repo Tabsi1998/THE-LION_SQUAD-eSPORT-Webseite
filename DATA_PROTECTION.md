@@ -43,7 +43,12 @@
   Profilbilder (auch in ihrer Zeitenliste) aber nur bei gelistetem Profil. Das TV und die Ergebnis-PDFs (Bestenliste,
   Gesamtwertung) sind immer die Fassung für Fremde, auch für die Leitung – sie stehen vor Publikum oder werden
   weitergegeben. Echte Namen gibt es nur im CSV-Export und auf Urkunden; „Meine Urkunden“ rechnet intern mit echten
-  Kennungen.
+  Kennungen. Die Jahreswertung (`/api/seasons/<slug>/standings`, Startseite, App-Startseite, Discord-Rangliste;
+  `backend/services/season_service.py`, `shown_standings`) folgt derselben Regel: ohne gelistetes Profil der Benutzername,
+  kein Bild, kein Anzeigename, kein Profil-Link, statt der Kontokennung eine Ersatzkennung je Saison; die eigene Zeile
+  echt, die Turnierleitung mit Zwei-Faktor mit Namen und Kennungen (Bilder nur gelistet), Discord immer in der Fassung für
+  Fremde. Kontoart, Mitgliedsstatus und Anlagedatum der Konten stehen in keiner öffentlichen Antwort mehr. Der
+  Zwischenspeicher der App-Startseite gilt für alle und hält nur die ungefilterte Fassung; gefiltert wird je Anfrage.
 - Vor-Ort-Zugang zu Turnieren (#1592): Der QR-Code auf TV und Aushang trägt einen Code hinter dem `#` – er erreicht
   keinen Server-Log, keinen Referrer und keine Statistik; die Seite entfernt ihn sofort aus der Adresse. Gespeichert wird
   nur ein Prüfwert in `tournament_onsite_access` (mit der Kennung der Leitung, die ihn zuletzt erneuert hat). Eingelöst
