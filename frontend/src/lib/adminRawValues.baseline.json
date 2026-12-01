@@ -68,31 +68,11 @@
     "count": 2,
     "grund": "noch offen aus #1377"
   },
-  "pages/admin/AdminShopDesignsPage.jsx": {
-    "count": 1,
-    "grund": "noch offen aus #1377"
-  },
-  "pages/admin/AdminShopPage.jsx": {
-    "count": 1,
-    "grund": "noch offen aus #1377"
-  },
-  "pages/admin/AdminShopProductsPage.jsx": {
-    "count": 1,
-    "grund": "noch offen aus #1377"
-  },
-  "pages/admin/AdminShopTestDraftPage.jsx": {
-    "count": 6,
-    "grund": "noch offen aus #1377"
-  },
   "pages/admin/AdminSponsorsPage.jsx": {
     "count": 1,
     "grund": "noch offen aus #1377"
   },
   "pages/admin/AdminTournamentsPage.jsx": {
-    "count": 6,
-    "grund": "noch offen aus #1377"
-  },
-  "pages/admin/ShopLayoutStep.jsx": {
     "count": 6,
     "grund": "noch offen aus #1377"
   },

@@ -411,7 +411,7 @@ function OfferStep({ view, busy, run }) {
             {colors.map((name) => (
               <label key={name} className="block tls-type-small min-w-0">
                 <span className="text-white/55 tls-type-small">Printful: {name}</span>
-                <input value={ownLabels[name] || ""} maxLength={40} placeholder={defaults[name] || name} disabled={!view.editable}
+                <input value={ownLabels[name] || ""} maxLength={40} placeholder={defaults[name]} disabled={!view.editable}
                   onChange={(event) => setOwnLabels({ ...ownLabels, [name]: event.target.value })}
                   className={INPUT} data-testid={`shop-offer-color-label-${name}`} />
               </label>
