@@ -102,6 +102,8 @@ EXTRA_PERSONAL_USER_FIELDS = (
     "privacy_friends_see_registrations", "friends_registrations_hint_seen_at",
     # Abo-Hinweis „Mein Kalender“ (#1788).
     "calendar_subscribe_hint_seen_at",
+    # Rundgang (#2690, services/onboarding.py): von selbst zeigen, gesehen, abgeschlossen, Hinweis geschlossen.
+    "onboarding_auto", "onboarding_seen_at", "onboarding_completed_at", "onboarding_hint_closed_at",
     # Discord (#626, #567, #2118): Kennung des begrüßten Kontos, Zustand der Direktnachrichten, letzte Aktivität.
     "discord_servers_greeted_for", "discord_dm_blocked_at", "discord_last_message_at",
     # Mitgliederakte (#2118): welche Netzwerke geteilt wurden; Erfolge und Auszeichnung, die oben stehen sollten.

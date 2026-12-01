@@ -447,6 +447,7 @@ async def admin_create_user(body: AdminUserCreate, me: dict = Depends(require_su
         raise HTTPException(status_code=409, detail="Benutzername oder E-Mail bereits vergeben")
     user_id = new_id()
     password_setup_required = True
+    from services.onboarding import new_account_fields as onboarding_fields
     doc = {
         "id": user_id,
         "username": username,
@@ -470,6 +471,8 @@ async def admin_create_user(body: AdminUserCreate, me: dict = Depends(require_su
         "notification_preferences": new_account_preferences(False),
         "dm_privacy": "everyone",
         "favorite_games": [],
+        # Rundgang (#2690): auch eingeladene Konten sehen ihn nach der ersten Anmeldung von selbst.
+        **onboarding_fields(),
         "created_at": now_utc().isoformat(),
         "updated_at": now_utc().isoformat(),
         "created_by": me["id"],
