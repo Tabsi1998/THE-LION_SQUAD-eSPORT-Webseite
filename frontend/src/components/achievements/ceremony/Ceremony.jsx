@@ -1,64 +1,48 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import { AnimatePresence, animate, motion } from "framer-motion";
-import { Camera, ChevronLeft, ChevronRight, Star, Trophy, User as UserIcon, Volume2, VolumeX, X } from "lucide-react";
+import { Camera, Star, User as UserIcon, Volume2, VolumeX } from "lucide-react";
 import { useModalBehavior } from "@/hooks/useModalBehavior";
 import { LevelAvatarFrame } from "@/components/tls/LevelAvatarFrame";
 import { ascentMoment } from "@/lib/loewenAufstieg";
 import { Badge } from "../Badge";
-import { MATERIAL_LOOKS } from "../materials";
-import { Motion, StageBadge } from "./motions";
+import { MATERIAL_LOOKS, medalTextColor } from "../materials";
+import { playMedalBurst } from "../medalBurst";
 import { runParticles } from "./particles";
-import { RECOUNT_SHOWN, groupTier, levelTexts, particleKind, recountTexts } from "./select";
+import { LegendBanners, MedalEntrance } from "./stages";
+import { particleKind, RECOUNT_SHOWN, counterText, groupTier, impactAt, itemEyebrow, levelTexts, materialLabel, materialOf, recountTexts, stackTexts } from "./select";
 import { playCeremonySound, readSoundPrefs, writeSoundPrefs } from "./sounds";
 import "./ceremony.css";
 
-// Erfolge II (E8, #618): die Zeremonie. Ein Plan (select.js) sagt, welches Material, welche Bewegung und
-// welcher Sonderablauf; hier steht die Bühne dazu: Kulisse, Abzeichen, Texte, Stapel mit Pfeilen,
-// Sockel für die Gruppe, Vitrine für die Kategorie, Prisma für Diamant, Banner für Legendär, Zahl
-// für das Level. Escape und Klick daneben schließen, der Fokus geht zurück (useModalBehavior),
-// aria-live sagt den Text, „dezent“ und reduzierte Bewegung lassen nur das Einblenden übrig.
+// Erfolge II (E8, #618), neu seit „Erfolge neu, Stufe 2“ (#2740): die Verleihung. Ein Plan (select.js) sagt, welcher
+// Ablauf läuft; hier steht die Bühne dazu, wie in der abgenommenen Demo vom 01.12.2026:
+// - Ein Erfolg: die Medaille schlägt ein (je Material größer, stages.jsx), darunter Stufe, Name, Beschreibung, die Zeile
+//   „Wofür“ (reason_text vom Server, fehlt sie, entfällt sie still) und die Punkte.
+// - Ab zwei Erfolgen: die Sammel-Verleihung mit allen Medaillen, dazu „Einzeln ansehen“ - dann je Erfolg ein eigener
+//   Auftritt mit Zähler („2 von 5“).
+// - Legendär: Banner rollen ab, das Wappen auf dem Tuch, kürzer als früher.
+// - Überspringen geht immer (oben rechts, Escape); der Fokus liegt auf dem Hauptknopf; aria-live sagt den Text.
+// Der Text hängt nie am Ende einer Animation: er steht im DOM und blendet per CSS ein (ohne Bewegung: sofort da).
+// „Dezent“ und „Bewegung reduzieren“ lassen nur ruhiges Einblenden übrig.
 
-const ROMAN = ["", "I", "II", "III", "IV", "V", "VI", "VII"];
+const EASE_OUT = [0.23, 1, 0.32, 1];
+const EASE_IN_OUT = [0.77, 0, 0.175, 1];
 
-function Particles({ plan, reduced }) {
+function Particles({ kind, budget, reduced, delay = 0 }) {
   const ref = useRef(null);
   useEffect(() => {
     if (reduced || !ref.current) return undefined;
     const canvas = ref.current;
-    canvas.width = canvas.clientWidth || window.innerWidth;
-    canvas.height = canvas.clientHeight || window.innerHeight;
-    const kind = plan.sequence === "levelup" ? "glint" : particleKind(plan.material);
-    const run = runParticles(canvas, { kind, budget: plan.particles, origin: { x: canvas.width / 2, y: canvas.height * 0.42 } });
-    return () => run.stop();
-  }, [plan, reduced]);
+    let run = null;
+    const timer = setTimeout(() => {
+      canvas.width = canvas.clientWidth || window.innerWidth;
+      canvas.height = canvas.clientHeight || window.innerHeight;
+      run = runParticles(canvas, { kind, budget, origin: { x: canvas.width / 2, y: canvas.height * 0.34 } });
+    }, delay);
+    return () => { clearTimeout(timer); run?.stop(); };
+  }, [kind, budget, reduced, delay]);
   if (reduced) return null;
   return <canvas ref={ref} className="tls-ceremony__canvas" data-testid="ceremony-particles" aria-hidden="true" />;
-}
-
-function TierRow({ tier, material, index, active, onPick }) {
-  const look = MATERIAL_LOOKS[material] || MATERIAL_LOOKS.bronze;
-  return (
-    <motion.button
-      type="button"
-      onClick={onPick ? () => onPick(index) : undefined}
-      data-testid={`ceremony-tier-${tier.code}`}
-      aria-current={active ? "true" : undefined}
-      className={`w-full flex items-center gap-3 p-2.5 rounded-sm border text-left transition ${active ? "border-white/30 bg-white/[0.05]" : "border-white/10 bg-white/[0.02]"}`}
-      style={{ boxShadow: `inset 3px 0 0 ${look.rim}` }}
-      initial={{ x: -24, opacity: 0 }}
-      animate={{ x: 0, opacity: 1 }}
-      transition={{ delay: 0.7 + index * 0.12, type: "spring", stiffness: 260, damping: 22 }}
-    >
-      <Badge material={tier.material} level={tier.level} rank={tier.rank} art={tier.art} icon={tier.icon} size="md" />
-      <div className="flex-1 min-w-0">
-        <div className="tls-type-small font-bold" style={{ color: look.rim }}>{tier.material_name || look.name}{tier.group_name ? ` · ${tier.group_name}` : ""}</div>
-        <div className="font-semibold text-white tls-wrap">{tier.name}</div>
-        {tier.description && <div className="tls-type-small text-white/50 tls-wrap">{tier.description}</div>}
-      </div>
-      <div className="shrink-0 tls-type-small tls-type-num" style={{ color: look.rim }}>+{tier.points}</div>
-    </motion.button>
-  );
 }
 
 // Gruppe abgeschlossen: der Sockel wächst, die sieben Stufen leuchten nacheinander auf.
@@ -67,14 +51,13 @@ function GroupPedestal({ plan, reduced }) {
   const ranks = [1, 2, 3, 4, 5, 6, 7];
   const ladder = ["wood", "iron", "bronze", "silver", "gold", "platinum", "diamond"];
   return (
-    <div className="relative mt-3 h-16" data-testid="ceremony-pedestal">
-      {/* Der Sockel liegt in einem zentrierten Halter; framer setzt nur das scaleY, nicht die Mitte. */}
-      <div className="absolute left-1/2 -translate-x-1/2 bottom-1 w-72" aria-hidden="true">
-        <motion.span className="tls-ceremony__pedestal" initial={{ scaleY: 0 }} animate={{ scaleY: 1 }} transition={{ duration: reduced ? 0.2 : 0.6, delay: 0.3 }} />
+    <div className="relative mt-3 h-16 w-72 max-w-full mx-auto" data-testid="ceremony-pedestal">
+      <div className="absolute inset-x-0 bottom-1" aria-hidden="true">
+        <motion.span className="tls-ceremony__pedestal" initial={{ opacity: 0, transform: "scaleY(0.2)" }} animate={{ opacity: 1, transform: "scaleY(1)" }} transition={{ duration: reduced ? 0.2 : 0.6, delay: reduced ? 0 : 0.3, ease: EASE_OUT }} />
       </div>
       <div className="absolute inset-x-0 bottom-8 flex justify-center gap-1.5">
         {ranks.map((rank, i) => (
-          <motion.div key={rank} initial={{ opacity: 0.25, y: 6 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: reduced ? 0 : 0.9 + i * 0.28, duration: 0.35 }}>
+          <motion.div key={rank} initial={{ opacity: 0.25, transform: `translateY(${reduced ? 0 : 6}px)` }} animate={{ opacity: 1, transform: "translateY(0px)" }} transition={{ delay: reduced ? 0 : 0.9 + i * 0.08, duration: 0.35, ease: EASE_OUT }}>
             <Badge material={ladder[i]} rank={rank} art={top?.art} icon={top?.icon} size="sm" animate={!reduced && i === 6} />
           </motion.div>
         ))}
@@ -86,8 +69,6 @@ function GroupPedestal({ plan, reduced }) {
 // Neuberechnung (#2340): alle nachgerechneten Abzeichen auf einer Bühne. Die Zahl zählt hoch, eine Linie zeichnet sich
 // darunter nach, die Abzeichen kommen gestaffelt (55 ms) von unten, dann läuft ein Glanz über das Raster und das
 // wertvollste hebt sich an. Nur transform und opacity; reduziert bleibt ein Einblenden ohne Bewegung.
-const EASE_OUT = [0.23, 1, 0.32, 1];
-const EASE_IN_OUT = [0.77, 0, 0.175, 1];
 const RECOUNT_STAGGER = 0.055;
 const RECOUNT_ENTER = 0.45;
 const RECOUNT_START = 0.45;
@@ -102,7 +83,6 @@ function RecountStage({ plan, reduced }) {
     const controls = animate(0, total, { duration: Math.min(1.2, 0.4 + total * 0.05), delay: 0.25, ease: EASE_OUT, onUpdate: (value) => setCount(Math.round(value)) });
     return () => controls.stop();
   }, [total, reduced]);
-  // Wann das letzte Abzeichen gelandet ist - danach Glanz und Anheben.
   const settled = RECOUNT_START + (shownTiers.length + (more > 0 ? 1 : 0)) * RECOUNT_STAGGER + RECOUNT_ENTER;
   const enter = (i) => (reduced
     ? { initial: { opacity: 0 }, animate: { opacity: 1 }, transition: { duration: 0.2 } }
@@ -160,14 +140,14 @@ function LevelExtras({ levelUp, reduced }) {
   return (
     <>
       {levelUp?.titleChanged && levelUp?.title && (
-        <motion.div className="mt-2 px-4 py-1 border rounded-sm tls-type-label" style={{ borderColor: "var(--cer-accent)", color: "var(--cer-accent)" }} initial={{ opacity: 0, y: reduced ? 0 : 10 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: reduced ? 0 : 1.3 }} data-testid="ceremony-title-banner">
+        <motion.div className="mt-2 px-4 py-1 border rounded-sm tls-type-label" style={{ borderColor: "var(--cer-accent)", color: "var(--cer-accent)" }} initial={{ opacity: 0, transform: `translateY(${reduced ? 0 : 10}px)` }} animate={{ opacity: 1, transform: "translateY(0px)" }} transition={{ delay: reduced ? 0 : 1.3 }} data-testid="ceremony-title-banner">
           Neuer Titel: {levelUp.title}
         </motion.div>
       )}
       {Number(levelUp?.prestige || 0) > 0 && levelUp?.prestigeGained && (
         <div className="mt-2 flex gap-1 text-honor" data-testid="ceremony-prestige-stars" aria-label={`Prestige ${levelUp.prestige}`}>
           {Array.from({ length: Math.min(5, Number(levelUp.prestige)) }).map((_, i) => (
-            <motion.span key={i} initial={{ y: reduced ? 0 : -30, opacity: 0 }} animate={{ y: 0, opacity: 1 }} transition={{ delay: reduced ? 0 : 1.4 + i * 0.12 }}><Star className="w-4 h-4 fill-current" /></motion.span>
+            <motion.span key={i} initial={{ transform: `translateY(${reduced ? 0 : -30}px)`, opacity: 0 }} animate={{ transform: "translateY(0px)", opacity: 1 }} transition={{ delay: reduced ? 0 : 1.4 + i * 0.12 }}><Star className="w-4 h-4 fill-current" /></motion.span>
           ))}
         </div>
       )}
@@ -198,7 +178,7 @@ function AscentStage({ moment, levelUp, user, reduced }) {
           {user?.avatar_url ? (
             <img src={user.avatar_url} alt="" className="w-full h-full object-cover" draggable="false" />
           ) : (
-            <div className="w-full h-full flex items-center justify-center text-white/25"><UserIcon className="w-1/3 h-1/3" /></div>
+            <div className="w-full h-full flex items-center justify-center text-quiet"><UserIcon className="w-1/3 h-1/3" /></div>
           )}
         </LevelAvatarFrame>
       </div>
@@ -223,11 +203,11 @@ function LevelUpStage({ levelUp, reduced }) {
         <AnimatePresence mode="popLayout" initial={false}>
           {shown === previous && !reduced ? (
             <motion.div key="old" className="tls-ceremony__levelnum flex" exit={{ opacity: 0 }}>
-              <motion.span initial={{ x: 0 }} exit={{ x: -40, rotate: -18, opacity: 0 }} transition={{ duration: 0.4 }}>{String(previous).slice(0, Math.ceil(String(previous).length / 2))}</motion.span>
-              <motion.span initial={{ x: 0 }} exit={{ x: 40, rotate: 18, opacity: 0 }} transition={{ duration: 0.4 }}>{String(previous).slice(Math.ceil(String(previous).length / 2))}</motion.span>
+              <motion.span initial={{ transform: "translateX(0px) rotate(0deg)" }} exit={{ transform: "translateX(-40px) rotate(-18deg)", opacity: 0 }} transition={{ duration: 0.4 }}>{String(previous).slice(0, Math.ceil(String(previous).length / 2))}</motion.span>
+              <motion.span initial={{ transform: "translateX(0px) rotate(0deg)" }} exit={{ transform: "translateX(40px) rotate(18deg)", opacity: 0 }} transition={{ duration: 0.4 }}>{String(previous).slice(Math.ceil(String(previous).length / 2))}</motion.span>
             </motion.div>
           ) : (
-            <motion.div key="new" className="tls-ceremony__levelnum" data-testid="ceremony-level-number" initial={reduced ? { opacity: 0 } : { y: -120, opacity: 0, scale: 1.3 }} animate={{ y: 0, opacity: 1, scale: 1 }} transition={{ type: "spring", stiffness: 380, damping: 14 }}>
+            <motion.div key="new" className="tls-ceremony__levelnum" data-testid="ceremony-level-number" initial={reduced ? { opacity: 0 } : { transform: "translateY(-120px) scale(1.3)", opacity: 0 }} animate={{ transform: "translateY(0px) scale(1)", opacity: 1 }} transition={{ type: "spring", stiffness: 380, damping: 14 }}>
               {level}
             </motion.div>
           )}
@@ -238,186 +218,264 @@ function LevelUpStage({ levelUp, reduced }) {
   );
 }
 
+// Sammel-Verleihung (#2740): alle Medaillen gemeinsam, je eine kleine Karte mit Name, Stufe und „Wofür“. Die Karten
+// kommen gestaffelt (70 ms), jede Medaille sprüht kurz ihre Teilchen - ruhig, höchstens acht auf einmal.
+const STACK_STAGGER_MS = 70;
+const STACK_BURSTS = 8;
+
+function StackItem({ tier, index, reduced, hostRef }) {
+  const medalRef = useRef(null);
+  const material = materialOf(tier);
+  useEffect(() => {
+    if (reduced || index >= STACK_BURSTS) return undefined;
+    const timer = setTimeout(() => playMedalBurst(medalRef.current, material, { host: hostRef?.current || null, move: false, calm: 0.3 }), 400 + index * STACK_STAGGER_MS);
+    return () => clearTimeout(timer);
+  }, [reduced, index, material, hostRef]);
+  const why = tier.reason_text || tier.description;
+  return (
+    <li className="tls-ceremony__item" style={{ "--d": `${index * STACK_STAGGER_MS}ms` }} data-testid={`ceremony-item-${tier.code}`}>
+      <span ref={medalRef} className="tls-ceremony__item-medal">
+        <Badge material={material} level={tier.level} rank={tier.rank} art={tier.art} icon={tier.icon} size={72} />
+      </span>
+      <span className="font-semibold text-white tls-wrap">{tier.name}</span>
+      <span className="tls-type-label" style={{ color: medalTextColor(material) }}>{materialLabel(tier, material)}</span>
+      {why && <span className="tls-type-small text-muted-text tls-wrap" data-testid={tier.reason_text ? "ceremony-item-why" : undefined}>{why}</span>}
+    </li>
+  );
+}
+
+const BUTTON = "tls-btn relative inline-flex items-center justify-center gap-2 min-h-11 px-4 py-2 rounded-sm tls-type-label";
+
 export function Ceremony({ plan, onClose, user = null, reduced = false, autoClose = true, sound = "auto" }) {
-  const [index, setIndex] = useState(0);
-  const [paused, setPaused] = useState(false);
-  const [muted, setMuted] = useState(() => (sound === "auto" ? readSoundPrefs(user).muted : sound === "off"));
-  const tiers = plan.tiers;
-  const current = tiers[index] || plan.top;
-  const look = MATERIAL_LOOKS[plan.material] || MATERIAL_LOOKS.gold;
   const isStack = plan.sequence === "stack";
   const isRecount = plan.sequence === "recount";
   const isLevelOnly = plan.sequence === "levelup";
+  const [mode, setMode] = useState(isStack ? "overview" : "single");
+  const [index, setIndex] = useState(0);
   const [phase, setPhase] = useState(isLevelOnly ? "level" : "badge");
-  const duration = reduced ? Math.min(plan.duration, 4500) : plan.duration;
+  const [paused, setPaused] = useState(false);
+  const [muted, setMuted] = useState(() => (sound === "auto" ? readSoundPrefs(user).muted : sound === "off"));
+  const rootRef = useRef(null);
+  const primaryRef = useRef(null);
+
+  const overview = isStack && mode === "overview";
+  const oneByOne = isStack && mode === "single";
+  const total = isStack ? plan.items.length : 1;
+  const last = !oneByOne || index >= total - 1;
+  // Der Erfolg, der gerade auf der Bühne steht - bei „Einzeln ansehen“ der aus der Reihe, sonst das ganze Paket.
+  const item = oneByOne
+    ? plan.items[index]
+    : { tier: plan.top, sequence: plan.sequence, material: plan.material, entrance: plan.entrance, accent: plan.accent, duration: plan.duration, sound: plan.sound, particles: plan.particles, shareId: plan.shareId };
+  const tier = item.tier;
+  const showBadge = phase === "badge" && !isLevelOnly;
+  const levelPhase = !showBadge;
+  const material = item.material;
+  const look = MATERIAL_LOOKS[material] || MATERIAL_LOOKS.gold;
+  const accent = item.accent || plan.accent;
+  const stepDuration = reduced ? Math.min(item.duration, 4500) : item.duration;
   // Der Aufstiegs-Moment des Löwen-Rangs (#1456) - nicht bei Prestige; ruhig bei reduzierter Bewegung.
   const moment = useMemo(() => ascentMoment(plan.levelUp, { reduced }), [plan.levelUp, reduced]);
   const rankText = moment?.kind === "rank" ? `Neuer Rang: ${moment.to.name}` : null;
 
-  // Klang beim Öffnen, wie bisher einmal je Zeremonie - in der Admin-Vorschau fest an oder aus.
+  // Klang beim Öffnen, wie bisher einmal je Verleihung - in der Admin-Vorschau fest an oder aus. Bei „Einzeln ansehen“
+  // klingt jeder Erfolg mit seinem eigenen Material.
   useEffect(() => {
     if (sound === "off") return;
     playCeremonySound(plan.sound, { user, force: sound === "on" });
   }, [plan, user, sound]);
+  // Nur beim Wechsel des Erfolgs, nicht beim Stummschalten - Stumm und Konto kommen deshalb über eine Referenz.
+  const soundState = useRef({ muted, user });
+  soundState.current = { muted, user };
+  const itemSound = oneByOne ? item.sound : null;
+  useEffect(() => {
+    if (!itemSound || sound === "off" || soundState.current.muted) return;
+    playCeremonySound(itemSound, { user: soundState.current.user, force: sound === "on" });
+  }, [itemSound, index, sound]);
 
-  // Automatisch schließen, außer die Maus liegt drauf; ein Level-up am Ende bekommt seine eigene Phase.
+  // Weiter: zum nächsten Erfolg, dann zum Level-Aufstieg (falls einer dabei ist), dann zu.
+  const advance = useCallback(() => {
+    if (phase === "badge" && oneByOne && index < total - 1) { setIndex((i) => i + 1); return; }
+    if (phase === "badge" && plan.levelUp && !isLevelOnly) { setPhase("level"); return; }
+    onClose?.();
+  }, [phase, oneByOne, index, total, plan.levelUp, isLevelOnly, onClose]);
+
+  // Automatisch weiter, außer die Maus liegt drauf.
+  const waitMs = levelPhase && !isLevelOnly ? 6000 : (overview || isRecount || isLevelOnly || !oneByOne) ? (reduced ? Math.min(plan.duration, 4500) : plan.duration) : stepDuration;
   useEffect(() => {
     if (!autoClose || paused) return undefined;
-    const timer = setTimeout(() => {
-      if (plan.levelUp && phase === "badge") setPhase("level");
-      else onClose?.();
-    }, phase === "level" && !isLevelOnly ? 6000 : duration);
+    const timer = setTimeout(advance, waitMs);
     return () => clearTimeout(timer);
-  }, [autoClose, paused, duration, onClose, plan.levelUp, phase, isLevelOnly]);
-
-  // Stapel: alle 2,5 s weiter, bis alle durch sind.
-  useEffect(() => {
-    if (!isStack || paused || reduced) return undefined;
-    if (index >= tiers.length - 1) return undefined;
-    const timer = setTimeout(() => setIndex((i) => Math.min(tiers.length - 1, i + 1)), plan.autoAdvanceMs);
-    return () => clearTimeout(timer);
-  }, [isStack, paused, reduced, index, tiers.length, plan.autoAdvanceMs]);
+  }, [autoClose, paused, waitMs, advance, mode, index, phase]);
 
   const cardRef = useModalBehavior(true, () => onClose?.());
+  // Der Fokus liegt immer auf dem Hauptknopf - auch nach „Einzeln ansehen“ und bei jedem nächsten Erfolg.
+  useEffect(() => {
+    primaryRef.current?.focus?.({ preventScroll: true });
+  }, [mode, index, phase]);
+
   const toggleMute = useCallback((event) => {
     event.stopPropagation();
     const next = !muted;
     setMuted(next);
     writeSoundPrefs({ muted: next });
-    if (!next) playCeremonySound(plan.sound, { user, force: true });
-  }, [muted, plan.sound, user]);
+    if (!next) playCeremonySound(item.sound || plan.sound, { user, force: true });
+  }, [muted, item.sound, plan.sound, user]);
 
-  const heading = useMemo(() => {
-    if (plan.heading) return plan.heading;
-    if (isLevelOnly) return levelTexts(plan.levelUp).heading;
-    if (plan.sequence === "recount") return recountTexts(tiers.length).heading;
-    if (plan.sequence === "first") return "Dein erster Erfolg";
-    if (plan.sequence === "group") return `${groupTier(plan)?.group_name || "Gruppe"} vollständig`;
-    if (plan.sequence === "category") return "Kategorie abgeschlossen";
-    if (plan.sequence === "legendary") return String(plan.top?.name || "Legendär").toUpperCase();
-    if (plan.sequence === "diamond") return "Diamant";
-    return tiers.length === 1 ? "Neuer Erfolg!" : `${tiers.length} neue Erfolge!`;
-  }, [plan, tiers.length, isLevelOnly]);
-  const sub = plan.sub || (isRecount ? recountTexts(tiers.length).sub : isLevelOnly ? rankText || levelTexts(plan.levelUp).sub : plan.catchUp ? "Nachgeholte Erfolge" : `${look.name}${plan.top?.rank && plan.top.rank <= 7 ? ` ${ROMAN[plan.top.rank]}` : ""} freigeschaltet`);
-  const liveText = `${heading}. ${tiers.map((t) => `${t.name}, ${t.material_name || look.name}, plus ${t.points} Punkte`).join(". ")}${plan.levelUp ? `. Level ${plan.levelUp.level}` : ""}${rankText ? `. ${rankText}` : ""}`;
-  const showBadge = phase === "badge" && !isLevelOnly;
-  const shareTo = plan.shareId ? `/achievements/a/${encodeURIComponent(plan.shareId)}` : "/u/me?tab=achievements";
+  // Texte: Zeile darüber, Überschrift, Beschreibung, Wofür, Punkte.
+  const sequence = item.sequence;
+  const stackCopy = isStack ? stackTexts(plan) : null;
+  let eyebrow;
+  let heading;
+  if (levelPhase) {
+    const texts = levelTexts(plan.levelUp);
+    eyebrow = isLevelOnly ? rankText || texts.sub : rankText || texts.phaseSub;
+    heading = isLevelOnly ? texts.heading : texts.phaseHeading;
+  } else if (isRecount) {
+    ({ sub: eyebrow, heading } = recountTexts(plan.tiers.length));
+  } else if (overview) {
+    eyebrow = stackCopy.eyebrow;
+    heading = stackCopy.heading;
+  } else {
+    eyebrow = plan.catchUp && !oneByOne ? `Während du weg warst · ${materialLabel(tier, material)}` : itemEyebrow(tier, sequence, plan);
+    heading = tier?.name || look.name;
+  }
+  const description = showBadge && !overview && !isRecount ? tier?.description : null;
+  const reason = showBadge && !overview && !isRecount ? tier?.reason_text || null : null;
+  const points = showBadge ? (overview || isRecount ? plan.points : Number(tier?.points || 0)) : 0;
+  const dialogLabel = levelPhase || isRecount || overview ? heading : `Neuer Erfolg: ${heading}`;
+  const liveText = levelPhase
+    ? `${heading}. ${eyebrow}`
+    : overview || isRecount
+      ? `${heading}. ${plan.tiers.map((t) => `${t.name}, ${t.material_name || materialLabel(t)}, plus ${t.points} Punkte`).join(". ")}${plan.levelUp ? `. Level ${plan.levelUp.level}` : ""}${rankText ? `. ${rankText}` : ""}`
+      : `${oneByOne ? `${counterText(index, total)}. ` : ""}${eyebrow}. ${heading}${reason ? `. ${reason}` : ""}${points ? `. Plus ${points} Punkte` : ""}${plan.levelUp && last ? `. Level ${plan.levelUp.level}` : ""}${rankText && last ? `. ${rankText}` : ""}`;
+  // Ohne Bewegung steht der Text sofort; sonst blendet er ab dem Aufsetzen der Medaille ein.
+  const textFrom = reduced || levelPhase || overview || isRecount ? 0 : impactAt(material);
+  const stageKey = `${plan.id}-${mode}-${index}-${phase}`;
+  const shareTo = item.shareId ? `/achievements/a/${encodeURIComponent(item.shareId)}` : "/u/me?tab=achievements";
+  const legendary = showBadge && !overview && sequence === "legendary";
+  const primaryLabel = levelPhase ? "Fertig" : oneByOne && !last ? "Nächster Erfolg" : plan.levelUp && !isLevelOnly ? "Weiter" : "Fertig";
+  const skipLabel = oneByOne || (levelPhase && isStack) ? "Alle überspringen" : "Überspringen";
+  const particles = levelPhase ? (!moment ? { kind: "glint", budget: plan.particles } : null)
+    : isRecount ? { kind: particleKind(plan.material), budget: plan.particles }
+      : legendary ? { kind: "flame", budget: item.particles, delay: impactAt("legendary") } : null;
 
   return (
     <motion.div
+      ref={rootRef}
       className="tls-ceremony"
-      style={{ "--cer-accent": plan.accent }}
+      style={{ "--cer-accent": accent, "--cer-text": overview || isRecount ? "var(--tls-brand)" : medalTextColor(levelPhase ? plan.material : material) }}
       role="dialog"
       aria-modal="true"
-      aria-label={heading}
+      aria-label={dialogLabel}
       data-testid="achievement-unlock-overlay"
       data-sequence={plan.sequence}
-      data-material={plan.material}
-      data-motion={plan.motion}
+      data-material={overview ? plan.material : material}
+      data-entrance={showBadge && !overview && !isRecount ? item.entrance : undefined}
+      data-mode={isStack ? mode : undefined}
       data-reduced={reduced ? "true" : undefined}
-      initial={{ opacity: 0 }}
-      animate={{ opacity: 1 }}
-      exit={{ opacity: 0 }}
-      onClick={onClose}
+      // Einblenden per CSS (ceremony.css) - die Bühne ist nie unsichtbar, nur weil ein Skript-Takt ausfällt. Ausblenden
+      // übernimmt framer beim Schließen.
+      initial={false}
+      exit={{ opacity: 0, transition: { duration: 0.2, ease: EASE_OUT } }}
+      onClick={(event) => { if (event.target?.hasAttribute?.("data-ceremony-empty")) onClose?.(); }}
+      data-ceremony-empty=""
     >
-      <div className="tls-ceremony__backdrop" />
-      {plan.sequence === "diamond" && !reduced && <span className="tls-ceremony__prism" data-testid="ceremony-prism" aria-hidden="true" />}
-      {plan.sequence === "category" && !reduced && <span className="tls-ceremony__flood" data-testid="ceremony-flood" aria-hidden="true" />}
-      {(plan.sequence === "diamond" || plan.sequence === "legendary" || plan.sequence === "category") && !reduced && <span className="tls-ceremony__flash" aria-hidden="true" />}
-      {/* Mit Aufstiegs-Moment übernimmt der Rahmen das Glitzern - so bleibt es bei einer Partikel-Obergrenze. */}
-      {(showBadge || (isLevelOnly && !moment)) && <Particles plan={plan} reduced={reduced} />}
+      {/* Ein Tipp ins Leere (Hintergrund, Rand) schließt wie bisher - auf Text, Medaillen und Knöpfe nicht. */}
+      <div className={`tls-ceremony__backdrop ${legendary ? "tls-ceremony__backdrop--legend" : ""}`} data-ceremony-empty="" />
+      {legendary && !reduced && <LegendBanners key={`${stageKey}-banners`} />}
+      {showBadge && !overview && sequence === "diamond" && !reduced && <span className="tls-ceremony__prism" data-testid="ceremony-prism" aria-hidden="true" />}
+      {showBadge && sequence === "category" && !reduced && <span className="tls-ceremony__flood" data-testid="ceremony-flood" aria-hidden="true" />}
+      {particles && <Particles key={`${stageKey}-particles`}kind={particles.kind} budget={particles.budget} delay={particles.delay || 0} reduced={reduced} />}
       <span className="tls-ceremony__live-text" aria-live="polite" data-testid="ceremony-live">{liveText}</span>
 
-      <motion.div
+      <div
         ref={cardRef}
         tabIndex={-1}
         className="tls-ceremony__card"
-        onClick={(e) => e.stopPropagation()}
+        data-ceremony-empty=""
         onMouseEnter={() => setPaused(true)}
         onMouseLeave={() => setPaused(false)}
-        initial={reduced ? { opacity: 0 } : { scale: 0.8, y: 30, opacity: 0 }}
-        animate={{ scale: 1, y: 0, opacity: 1 }}
-        exit={{ opacity: 0 }}
-        transition={{ type: "spring", stiffness: 220, damping: 20 }}
       >
-        {plan.sequence === "legendary" && (
-          <motion.div className="tls-ceremony__banner" data-testid="ceremony-legendary-banner" initial={reduced ? { opacity: 0 } : { y: "-100%", rotateX: -60 }} animate={{ y: 0, rotateX: 0, opacity: 1 }} transition={{ type: "spring", stiffness: 200, damping: 18, delay: 0.4 }}>
-            Legendär
-          </motion.div>
-        )}
-        <button type="button" onClick={toggleMute} data-testid="achievement-unlock-mute" className="absolute top-3 right-12 z-10 text-white/40 hover:text-white" aria-label={muted ? "Ton einschalten" : "Ton ausschalten"}>
-          {muted ? <VolumeX className="w-5 h-5" /> : <Volume2 className="w-5 h-5" />}
-        </button>
-        <button type="button" onClick={onClose} data-testid="achievement-unlock-close" className="absolute top-3 right-3 z-10 text-white/40 hover:text-white" aria-label="Schließen">
-          <X className="w-5 h-5" />
-        </button>
-
-        <div className={`tls-ceremony__stage ${plan.sequence === "legendary" ? "pt-10" : ""} ${moment && !showBadge ? "tls-ceremony__stage--ascent" : ""}`} data-testid="ceremony-stage" data-phase={phase}>
-          {plan.sequence === "category" && <motion.span className="tls-ceremony__vitrine" data-testid="ceremony-vitrine" initial={{ scaleX: 1.15, opacity: 0 }} animate={{ scaleX: 1, opacity: 1 }} transition={{ duration: reduced ? 0.2 : 1.2, delay: 0.3 }} aria-hidden="true" />}
-          {showBadge && isRecount ? (
-            <RecountStage plan={plan} reduced={reduced} />
-          ) : showBadge ? (
-            <>
-              {isStack && !reduced && tiers.slice(index + 1, index + 4).map((tier, i) => (
-                <motion.div key={tier.code} className="absolute opacity-60" style={{ zIndex: 0 }} initial={{ x: 0, rotate: 0 }} animate={{ x: 70 + i * 34, y: 10 + i * 6, rotate: 8 + i * 6, scale: 0.72 - i * 0.08 }} transition={{ type: "spring", stiffness: 200, damping: 20 }} aria-hidden="true">
-                  <Badge material={tier.material} level={tier.level} rank={tier.rank} art={tier.art} icon={tier.icon} size={130} />
-                </motion.div>
-              ))}
-              <Motion key={`${plan.id}-${current?.code || index}`} motion={plan.motion} reduced={reduced} badge={<StageBadge tier={current} material={current?.material || plan.material} animate={!reduced} />} />
-            </>
-          ) : moment ? (
-            <AscentStage moment={moment} levelUp={plan.levelUp} user={user} reduced={reduced} />
-          ) : (
-            <LevelUpStage levelUp={plan.levelUp || {}} reduced={reduced} />
-          )}
-        </div>
-
-        <div className="relative px-6 pb-3 text-center">
-          <motion.div className="tls-type-label" style={{ color: plan.accent, textShadow: `0 0 12px ${plan.accent}66` }} initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: reduced ? 0 : 0.5 }} data-testid="ceremony-sub">
-            {phase === "level" && !isLevelOnly ? rankText || levelTexts(plan.levelUp).phaseSub : sub}
-          </motion.div>
-          <motion.h2 className="tls-type-section mt-1" initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: reduced ? 0 : 0.58 }} data-testid="ceremony-heading">
-            {phase === "level" && !isLevelOnly ? levelTexts(plan.levelUp).phaseHeading : heading}
-          </motion.h2>
-          {plan.sequence === "first" && showBadge && (
-            <motion.p className="mt-2 tls-type-small text-white/65 max-w-md mx-auto" initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: reduced ? 0 : 0.9 }} data-testid="ceremony-first-text">
-              Das war dein erster Erfolg. Jeder Erfolg bringt Punkte und Erfahrung, hebt dein Level und schmückt dein Profil – alle Ziele und wie du sie schaffst stehen im Schaukasten.
-            </motion.p>
-          )}
-          {plan.sequence === "group" && showBadge && <GroupPedestal plan={plan} reduced={reduced} />}
-        </div>
-
-        {showBadge && tiers.length > 0 && !isRecount && (
-          <div className="relative px-5 pb-4 space-y-2 max-h-[34vh] overflow-y-auto" data-testid="ceremony-list">
-            {tiers.map((tier, i) => <TierRow key={tier.code || i} tier={tier} material={tier.material || plan.material} index={i} active={isStack && i === index} onPick={isStack ? setIndex : null} />)}
+        <div className="tls-ceremony__top" data-testid="ceremony-topbar">
+          <div className="flex items-center gap-2">
+            {oneByOne && showBadge && <span className="tls-ceremony__count tls-type-num" data-testid="ceremony-counter">{counterText(index, total)}</span>}
+            <button type="button" onClick={toggleMute} data-testid="achievement-unlock-mute" className="tls-ceremony__icon" aria-label={muted ? "Ton einschalten" : "Ton ausschalten"}>
+              {muted ? <VolumeX className="w-5 h-5" aria-hidden="true" /> : <Volume2 className="w-5 h-5" aria-hidden="true" />}
+            </button>
           </div>
-        )}
-
-        <div className="relative px-5 pb-5 flex items-center justify-center gap-2 flex-wrap">
-          {isStack && showBadge && (
-            <div className="inline-flex items-center gap-1 mr-2" data-testid="ceremony-stack-nav">
-              <button type="button" onClick={() => setIndex((i) => Math.max(0, i - 1))} disabled={index === 0} aria-label="Vorheriger Erfolg" data-testid="ceremony-prev" className="w-8 h-8 inline-flex items-center justify-center border border-white/15 rounded-sm text-white/70 hover:text-white disabled:opacity-30"><ChevronLeft className="w-4 h-4" /></button>
-              <span className="tls-type-label text-white/50 tabular-nums" data-testid="ceremony-stack-index">{index + 1} / {tiers.length}</span>
-              <button type="button" onClick={() => setIndex((i) => Math.min(tiers.length - 1, i + 1))} disabled={index >= tiers.length - 1} aria-label="Nächster Erfolg" data-testid="ceremony-next" className="w-8 h-8 inline-flex items-center justify-center border border-white/15 rounded-sm text-white/70 hover:text-white disabled:opacity-30"><ChevronRight className="w-4 h-4" /></button>
-            </div>
-          )}
-          {plan.points > 0 && showBadge && (
-            <span className="inline-flex items-center gap-2 px-3 py-1.5 rounded-sm border tls-type-label" style={{ color: plan.accent, borderColor: `${plan.accent}44`, backgroundColor: `${plan.accent}0d` }} data-testid="ceremony-points">
-              <Trophy className="w-3.5 h-3.5" /> +{plan.points} Punkte
-            </span>
-          )}
-          {isRecount && showBadge && (
-            <Link to="/u/me?tab=achievements" onClick={onClose} className="inline-flex items-center gap-2 px-3 py-1.5 rounded-sm border border-brand/50 text-brand tls-type-label hover:bg-brand/10" data-testid="ceremony-recount-link">Alle ansehen</Link>
-          )}
-          {plan.sequence === "first" && (
-            <Link to="/achievements" onClick={onClose} className="inline-flex items-center gap-2 px-3 py-1.5 rounded-sm border border-brand/50 text-brand tls-type-label hover:bg-brand/10" data-testid="ceremony-showcase-link">Zum Schaukasten</Link>
-          )}
-          {plan.sequence === "legendary" && (
-            <Link to={shareTo} onClick={onClose} className="inline-flex items-center gap-2 px-3 py-1.5 rounded-sm border border-honor/60 text-honor tls-type-label hover:bg-honor/10" data-testid="ceremony-photo-mode"><Camera className="w-3.5 h-3.5" /> Fotomodus</Link>
-          )}
-          {phase === "level" && !isLevelOnly && null}
+          <button type="button" onClick={() => onClose?.()} data-testid="achievement-unlock-close" className={`${BUTTON} tls-btn--quiet tls-ceremony__skip`}>
+            {skipLabel}
+          </button>
         </div>
-      </motion.div>
+
+        <div className={`tls-ceremony__body ${overview ? "tls-ceremony__body--wide" : ""}`}>
+          {overview ? (
+            <div className="tls-ceremony__overview" key={stageKey} data-testid="ceremony-overview">
+              <div className="tls-ceremony__text" style={{ "--t0": "0ms" }}>
+                <span className="tls-ceremony__eyebrow tls-type-label" style={{ "--i": 0 }} data-testid="ceremony-sub">{eyebrow}</span>
+                <h2 className="tls-type-section tls-wrap" style={{ "--i": 1 }} data-testid="ceremony-heading">{heading}</h2>
+                {points > 0 && <span className="tls-ceremony__points tls-type-num" style={{ "--i": 2 }} data-testid="ceremony-points">+{points} Punkte</span>}
+              </div>
+              <ul className="tls-ceremony__grid" data-testid="ceremony-grid">
+                {plan.tiers.map((t, i) => <StackItem key={t.code || i} tier={t} index={i} reduced={reduced} hostRef={rootRef} />)}
+              </ul>
+              {plan.firstEver && (
+                <p className="tls-type-small text-muted-text max-w-md mx-auto text-center" data-testid="ceremony-first-text">
+                  Das sind deine ersten Erfolge. Jeder Erfolg bringt Punkte und Erfahrung, hebt dein Level und schmückt dein Profil – alle Ziele und wie du sie schaffst stehen im Schaukasten.
+                </p>
+              )}
+            </div>
+          ) : (
+            <>
+              <div className={`tls-ceremony__stage ${moment && levelPhase ? "tls-ceremony__stage--ascent" : ""} ${isRecount ? "tls-ceremony__stage--recount" : ""}`} data-testid="ceremony-stage" data-phase={phase} key={stageKey}>
+                {showBadge && sequence === "category" && <span className={`tls-ceremony__vitrine ${reduced ? "" : "tls-ceremony__vitrine--in"}`} data-testid="ceremony-vitrine" aria-hidden="true" />}
+                {showBadge && isRecount ? (
+                  <RecountStage plan={plan} reduced={reduced} />
+                ) : showBadge ? (
+                  <MedalEntrance tier={tier} material={material} reduced={reduced} hostRef={rootRef} />
+                ) : moment ? (
+                  <AscentStage moment={moment} levelUp={plan.levelUp} user={user} reduced={reduced} />
+                ) : (
+                  <LevelUpStage levelUp={plan.levelUp || {}} reduced={reduced} />
+                )}
+              </div>
+              <div className="tls-ceremony__text" style={{ "--t0": `${textFrom}ms` }} key={`${stageKey}-text`}>
+                <span className="tls-ceremony__eyebrow tls-type-label" style={{ "--i": 0 }} data-testid="ceremony-sub">{eyebrow}</span>
+                <h2 className="tls-type-section tls-wrap" style={{ "--i": 1 }} data-testid="ceremony-heading">{heading}</h2>
+                {description && <p className="tls-type-small text-muted-text tls-wrap" style={{ "--i": 2 }} data-testid="ceremony-description">{description}</p>}
+                {reason && <p className="tls-ceremony__why tls-wrap" style={{ "--i": 3 }} data-testid="ceremony-why">{reason}</p>}
+                {points > 0 && <span className="tls-ceremony__points tls-type-num" style={{ "--i": 4 }} data-testid="ceremony-points">+{points} Punkte</span>}
+                {sequence === "first" && showBadge && (
+                  <p className="tls-type-small text-muted-text max-w-md" style={{ "--i": 5 }} data-testid="ceremony-first-text">
+                    Das war dein erster Erfolg. Jeder Erfolg bringt Punkte und Erfahrung, hebt dein Level und schmückt dein Profil – alle Ziele und wie du sie schaffst stehen im Schaukasten.
+                  </p>
+                )}
+              </div>
+              {sequence === "group" && showBadge && <GroupPedestal plan={plan} reduced={reduced} />}
+            </>
+          )}
+
+          <div className="tls-ceremony__actions">
+            {overview && (
+              <button type="button" onClick={() => { setMode("single"); setIndex(0); }} className={`${BUTTON} tls-btn--secondary`} data-testid="ceremony-one-by-one">
+                Einzeln ansehen
+              </button>
+            )}
+            {isRecount && showBadge && (
+              <Link to="/u/me?tab=achievements" onClick={onClose} className={`${BUTTON} tls-btn--secondary`} data-testid="ceremony-recount-link">Alle ansehen</Link>
+            )}
+            {(sequence === "first" || (overview && plan.firstEver)) && showBadge && (
+              <Link to="/achievements" onClick={onClose} className={`${BUTTON} tls-btn--secondary`} data-testid="ceremony-showcase-link">Zum Schaukasten</Link>
+            )}
+            {legendary && (
+              <Link to={shareTo} onClick={onClose} className={`${BUTTON} tls-btn--secondary`} data-testid="ceremony-photo-mode"><Camera className="w-4 h-4" aria-hidden="true" /> Fotomodus</Link>
+            )}
+            <button ref={primaryRef} type="button" onClick={advance} className={`${BUTTON} tls-btn--primary`} data-testid="ceremony-continue">
+              {primaryLabel}
+            </button>
+          </div>
+        </div>
+      </div>
     </motion.div>
   );
 }

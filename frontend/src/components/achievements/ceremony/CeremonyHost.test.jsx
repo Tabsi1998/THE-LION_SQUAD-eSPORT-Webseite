@@ -31,6 +31,21 @@ describe("CeremonyHost", () => {
     await waitFor(() => expect(screen.queryByTestId("achievement-unlock-overlay")).toBeNull());
   });
 
+  it("zwei Erfolge kommen als Sammel-Verleihung; „Alle überspringen“ beendet das Paket, danach kommt das nächste (#2740)", async () => {
+    const queue = createCeremonyQueue({ now: () => 1 });
+    const onDone = vi.fn();
+    renderHost(queue);
+    act(() => { queue.enqueue({ id: "paket", tiers: [tier("a"), tier("b")], onDone }); });
+    expect(screen.getByTestId("achievement-unlock-overlay")).toHaveAttribute("data-mode", "overview");
+    act(() => { queue.enqueue({ id: "danach", tiers: [{ ...tier("c"), name: "Danach" }] }); });
+    act(() => { screen.getByTestId("ceremony-one-by-one").click(); });
+    expect(screen.getByTestId("ceremony-counter")).toHaveTextContent("1 von 2");
+    act(() => { screen.getByTestId("achievement-unlock-close").click(); });
+    expect(onDone).toHaveBeenCalledTimes(1);
+    await waitFor(() => expect(screen.getByTestId("ceremony-heading")).toHaveTextContent("Danach"));
+    expect(screen.getAllByTestId("achievement-unlock-overlay")).toHaveLength(1);
+  });
+
   it("bleibt im Adminbereich still und nutzt „dezent“ aus dem Profil", () => {
     const queue = createCeremonyQueue({ now: () => 1 });
     queue.enqueue({ id: "one", tiers: [tier("a")] });
