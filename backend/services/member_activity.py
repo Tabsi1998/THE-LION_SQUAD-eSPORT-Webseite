@@ -4,6 +4,8 @@
   Dokument) - jedes Dokument zählt einmal, egal wie oft man es öffnet.
 - **Sprinter:** der Moment, in dem das Profil vollständig wurde (``users.profile_completed_at``), einmal gesetzt und
   nie wieder überschrieben.
+- **Geehrt** (#2691): die Zahl der freigegebenen Ehrungen aus der Mitgliederakte - gelesen, wo die Website sie ohnehin
+  liest (Reiter „Ehrungen & Teilnahmen“, stündlicher Lauf fürs öffentliche Profil), und beim täglichen Abgleich unten.
 - **Mitgliederstimme, Versammlungsbesucher, Helfer, Helferstunden:** Abstimmungen und Helferdienste führt das
   Vereinsmodul. Die Website fragt dafür nicht eigens nach, sondern zählt mit, wo sie die Daten der Person ohnehin liest:
   die Abstimmungen auf „Versammlungen“ und im Abstimmungs-Popup, die Teilnahmen im Reiter „Ehrungen & Teilnahmen“.
@@ -25,7 +27,8 @@ from models import new_id, now_utc
 
 logger = logging.getLogger("tls.member_activity")
 
-# Unterdokument im Stand der Zähler: votes, meetings, shifts, hours - und wann zuletzt gelesen (votes_at, shifts_at).
+# Unterdokument im Stand der Zähler: votes, meetings, shifts, hours, honours - und wann zuletzt gelesen (votes_at,
+# shifts_at, honours_at).
 RECORD = "club"
 # Die Art „Helferdienst“ im Wörterbuch des Vereinsmoduls: bestätigte Schichten (Quelle ``shift``) tragen sie immer,
 # ein von Hand in Dolibarr eingetragener Helferdienst ebenso.
@@ -136,6 +139,22 @@ async def member_id_of(db, user_id: str) -> int | None:
     return None
 
 
+async def user_of_member(db, member_id: int | None) -> str | None:
+    """Das Konto zu einer Mitgliedsnummer - die Umkehrung von ``member_id_of``: bestätigte Zuordnung, sonst Bindung per
+    Einladungscode. Ohne beides None. Fragt Dolibarr nicht."""
+    if not member_id:
+        return None
+    from services import dolibarr_identity
+    from services.dolibarr_client import instance_key, load_settings
+
+    instance = instance_key(await load_settings(db))
+    for collection, status in (("dolibarr_links", "verified"), (dolibarr_identity.COLLECTION, "bound")):
+        row = await db[collection].find_one({"member_id": int(member_id), "instance": instance, "status": status}, {"_id": 0, "user_id": 1})
+        if row and row.get("user_id"):
+            return str(row["user_id"])
+    return None
+
+
 async def admitted_meetings(db, user_id: str, member_id: int | None = None) -> set[int]:
     """Generalversammlungen, bei denen die Person am Eingang eingelassen wurde (#845) und es geblieben ist - über das
     Konto (Karte gescannt) oder die Mitgliedsnummer (ohne Karte eingelassen). Ganz frische Einlässe zählen noch nicht."""
@@ -189,8 +208,37 @@ async def note_participations(db, user_id: str, rows) -> bool:
         return False
 
 
+def honour_count(rows) -> int:
+    """Geehrt (#2691): die freigegebenen Ehrungen - was der Verein veröffentlichen lässt (``publishable``). Jede zählt
+    einmal; nur die Zahl wird behalten, nie Art, Titel oder Datum."""
+    return sum(1 for row in rows or [] if isinstance(row, dict) and row.get("publishable", True))
+
+
+async def note_honours(db, user_id: str, count: int) -> bool:
+    """Die Ehrungen der Person sind gerade gelesen worden: die Zahl der freigegebenen festhalten - True, wenn sie sich
+    geändert hat; dann wird ausgewertet."""
+    try:
+        return await _keep(db, user_id, {"honours": int(count)}, "honours_at", "honours")
+    except Exception:  # noqa: BLE001 - eine Spur darf nie die Seite mit den Ehrungen verhindern
+        logger.warning("[member_activity] honours not noted", exc_info=True)
+        return False
+
+
+async def _read_honours(db, client, access: dict, user_id: str) -> None:
+    """Beim täglichen Abgleich auch die Ehrungen mitlesen (Geehrt, #2691) - mit derselben Fähigkeit wie die Teilnahmen.
+    Antwortet Dolibarr hier nicht, bleibt der letzte Stand; der Lauf geht weiter."""
+    from services.dolibarr_client import DolibarrError
+
+    try:
+        rows = await client.my_honours(access["params"])
+    except DolibarrError:
+        return
+    await note_honours(db, user_id, honour_count(rows))
+
+
 async def refresh_due(db=None) -> dict:
-    """Stündlich (Job ``dolibarr_public``): die Helferdienste aus den Teilnahmen der Mitgliederakte nachlesen - nur für
+    """Stündlich (Job ``dolibarr_public``): die Helferdienste aus den Teilnahmen der Mitgliederakte nachlesen - und gleich
+    danach die freigegebenen Ehrungen (Geehrt, #2691; ein Fehler dort hält den Lauf nicht auf) - nur für
     aktive Mitglieder mit Weg zur Akte, je Konto höchstens einmal in ``REFRESH_HOURS`` Stunden, höchstens
     ``REFRESH_BATCH`` Abrufe je Lauf, die am längsten nicht gelesenen zuerst. Antwortet Dolibarr nicht oder fehlt das
     Recht, hört der Lauf auf und der letzte Stand bleibt."""
@@ -243,4 +291,5 @@ async def refresh_due(db=None) -> dict:
             return {"ok": False, "error": exc.kind, "refreshed": calls - 1, "changed": changed}
         await dolibarr_identity.member_call_ok(db, access)
         changed += 1 if await note_participations(db, user_id, rows) else 0
+        await _read_honours(db, client, access, user_id)
     return {"ok": True, "refreshed": calls, "changed": changed, "pending": 0}

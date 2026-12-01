@@ -13,10 +13,17 @@ Anwesenden.
 - Ohne Karte: die Mitgliedsnummer eintippen (``members/lookup``).
 - Die Zahlen (anwesend, stimmberechtigt, beschlussfähig ab) kommen mit jeder Antwort; die Website merkt sich die
   letzten je Versammlung, damit alle Geräte am Eingang denselben Stand sehen.
+- Erfolg „Erste/r im Saal“ (#2691): Der früheste gültige Einlass einer Versammlung trägt den Merker ``first`` - je
+  Versammlung höchstens einer, das stellt ein eindeutiger Teil-Index in der Datenbank sicher (auch bei zwei Scans
+  zugleich). Gemerkt wird dafür nur der Moment des Einlasses (``admitted_at``) am ohnehin gespeicherten Einlass.
 """
 from __future__ import annotations
 
+import logging
 import re
+from datetime import timedelta
+
+from pymongo.errors import DuplicateKeyError
 
 from models import now_utc
 from services import dolibarr_identity, dolibarr_policy
@@ -40,6 +47,9 @@ NOT_READY_TEXTS = {
     "no_capability": "Deine Verbindung zur Vereinsakte erlaubt den Einlass nicht – in Dolibarr die Fähigkeit „Einlass bei der Generalversammlung“ einschalten.",
 }
 TOKEN = re.compile(r"[A-Za-z0-9_-]{8,40}")
+# Erste/r im Saal (#2691): der Merker am frühesten gültigen Einlass einer Versammlung.
+FIRST_FIELD = "first"
+logger = logging.getLogger("tls.dolibarr_admission")
 
 
 class AdmissionError(Exception):
@@ -200,11 +210,16 @@ async def admit(db, user: dict, meeting_id: int, *, code: str = "", number: str 
         raise _scan_error(exc, access) from exc
     at = now_utc().isoformat()
     already = earlier.get("state") == "present"
+    present = answer.get("state") == "present"
+    # Der Moment des Einlasses (#2691): ein zweiter Scan derselben Runde ändert ihn nicht.
+    admitted_at = (earlier.get("admitted_at") or earlier.get("updated_at") or at) if already else at
     doc = {**key, "round": round_, "name": name, "user_id": member_user_id, "state": answer.get("state"), "voting": bool(answer.get("voting")),
            "reason": answer.get("reason"), "arrived": answer.get("arrived") or "", "by": user["id"],
-           "by_name": user.get("display_name") or user.get("username") or "", "updated_at": at}
+           "by_name": user.get("display_name") or user.get("username") or "", "updated_at": at, "admitted_at": admitted_at if present else None}
     await db[COLLECTION].update_one(key, {"$set": doc, "$unset": {"undo_reason": ""}}, upsert=True)
     counts = await _remember(db, int(meeting_id), answer)
+    if present:
+        await _after_admission(db, int(meeting_id), member_id, member_user_id)
     return {"ok": True, "already": already, "admission": _admission_view(doc), "counts": counts,
             "headline": f"{'Schon anwesend' if already else 'Anwesend'}: {name}", "detail": REASON_TEXTS.get(str(answer.get("reason") or ""), "")}
 
@@ -227,7 +242,116 @@ async def undo(db, user: dict, meeting_id: int, member_id: int, reason: str) -> 
     except DolibarrError as exc:
         raise _scan_error(exc, access) from exc
     doc = {"state": answer.get("state"), "voting": bool(answer.get("voting")), "reason": answer.get("reason"), "arrived": "", "round": round_ + 1,
-           "undo_reason": text[:200], "by": user["id"], "by_name": user.get("display_name") or user.get("username") or "", "updated_at": now_utc().isoformat()}
+           "undo_reason": text[:200], "by": user["id"], "by_name": user.get("display_name") or user.get("username") or "", "updated_at": now_utc().isoformat(),
+           "admitted_at": None}
     await db[COLLECTION].update_one(key, {"$set": doc})
     counts = await _remember(db, int(meeting_id), answer)
+    await _hand_on_first(db, int(meeting_id), earlier)
     return {"ok": True, "admission": _admission_view({**earlier, **doc}), "counts": counts}
+
+
+# ---------------------------------------------------------------- Erste/r im Saal (#2691)
+
+def arrival_key(row: dict) -> tuple:
+    """Reihenfolge der Einlässe einer Versammlung: die Ankunft laut Vereinsmodul (``arrived``, Uhrzeit), dann der Moment
+    des Einlasses (``admitted_at``; ältere Einlässe ohne ihn: ``updated_at``), dann die Mitgliedsnummer - so gibt es nie
+    einen Gleichstand."""
+    return (str(row.get("arrived") or "~"), str(row.get("admitted_at") or row.get("updated_at") or ""), int(row.get("member_id") or 0))
+
+
+_ORDER_FIELDS = {"_id": 0, "member_id": 1, "arrived": 1, "admitted_at": 1, "updated_at": 1}
+
+
+async def earliest_present(db, meeting_id: int) -> dict | None:
+    """Der früheste Einlass einer Versammlung, der noch gilt - oder None."""
+    rows = await db[COLLECTION].find({"meeting_id": int(meeting_id), "state": "present"}, _ORDER_FIELDS).to_list(5000)
+    return min(rows, key=arrival_key) if rows else None
+
+
+async def claim_first(db, meeting_id: int) -> int | None:
+    """Hat die Versammlung noch keine Erste oder keinen Ersten, bekommt den Merker der früheste gültige Einlass. Die
+    Datenbank lässt je Versammlung nur einen Merker zu (eindeutiger Teil-Index): Zwei Scans zugleich ergeben nie zwei
+    Erste. Liefert die Mitgliedsnummer, wenn der Merker jetzt gesetzt wurde."""
+    meeting_id = int(meeting_id)
+    if await db[COLLECTION].find_one({"meeting_id": meeting_id, FIRST_FIELD: True}, {"_id": 1}):
+        return None
+    first = await earliest_present(db, meeting_id)
+    if not first:
+        return None
+    try:
+        result = await db[COLLECTION].update_one({"meeting_id": meeting_id, "member_id": first["member_id"], "state": "present"},
+                                                 {"$set": {FIRST_FIELD: True}})
+    except DuplicateKeyError:
+        return None  # ein Scan zugleich war schneller
+    return int(first["member_id"]) if result.modified_count else None
+
+
+def _settled_before() -> str:
+    from services.member_activity import ADMISSION_SETTLE_MINUTES
+
+    return (now_utc() - timedelta(minutes=ADMISSION_SETTLE_MINUTES)).isoformat()
+
+
+def _since(row: dict) -> str:
+    return str(row.get("admitted_at") or row.get("updated_at") or "")
+
+
+async def _hand_on_first(db, meeting_id: int, earlier: dict) -> None:
+    """Rücknahme beim Merker: Solange der Einlass noch nicht zählt (``ADMISSION_SETTLE_MINUTES``), geht der Merker an den
+    nächsten gültigen Einlass. Später bleibt er, wo er ist - der Erfolg kann schon vergeben sein, und zwei Erste gibt es nie."""
+    if not earlier.get(FIRST_FIELD) or _since(earlier) <= _settled_before():
+        return
+    try:
+        await db[COLLECTION].update_one({"meeting_id": meeting_id, "member_id": earlier["member_id"], FIRST_FIELD: True},
+                                        {"$unset": {FIRST_FIELD: ""}})
+        claimed = await claim_first(db, meeting_id)
+        if claimed:
+            await _evaluate(db, [claimed], [])
+    except Exception:  # noqa: BLE001 - der Erfolg hält die Rücknahme nie auf
+        logger.warning("[admission] first place not handed on", exc_info=True)
+
+
+async def _after_admission(db, meeting_id: int, member_id: int, member_user_id: str | None) -> None:
+    """Nach einem gültigen Einlass: den Merker vergeben, falls die Versammlung noch keinen hat, und die Erfolge der
+    Eingelassenen auswerten lassen - erst wenn der Einlass zählt. Ein Fehler hier hält den Einlass nie auf."""
+    try:
+        claimed = await claim_first(db, meeting_id)
+        await _evaluate(db, [member_id, *([claimed] if claimed and claimed != member_id else [])], [member_user_id])
+    except Exception:  # noqa: BLE001 - der Erfolg hält den Einlass nie auf
+        logger.warning("[admission] achievements not queued", exc_info=True)
+
+
+async def _evaluate(db, member_ids: list[int], user_ids: list[str | None]) -> None:
+    from services.achievement_queue import request_evaluation
+    from services.member_activity import ADMISSION_SETTLE_MINUTES, user_of_member
+
+    wanted = {user_id for user_id in user_ids if user_id}
+    for member_id in member_ids:
+        found = await user_of_member(db, member_id)
+        if found:
+            wanted.add(found)
+    if wanted:
+        await request_evaluation(sorted(wanted), "meeting_admission", sources={"club"}, delay_seconds=ADMISSION_SETTLE_MINUTES * 60 + 30)
+
+
+async def first_meetings(db, user_id: str, member_id: int | None = None) -> set[int]:
+    """Versammlungen, bei denen die Person als Erste oder Erster eingelassen wurde und es geblieben ist - über das Konto
+    (Karte gescannt) oder die Mitgliedsnummer. Ganz frische Einlässe zählen noch nicht. Versammlungen von vor #2691
+    tragen keinen Merker: Dort zählt der früheste gültige Einlass (``arrival_key``)."""
+    who: list[dict] = [{"user_id": user_id}]
+    if member_id:
+        who.append({"member_id": int(member_id)})
+    settled = _settled_before()
+    mine = await db[COLLECTION].find({"state": "present", "$or": who}, {**_ORDER_FIELDS, "meeting_id": 1, FIRST_FIELD: 1}).to_list(1000)
+    out: set[int] = set()
+    for row in mine:
+        meeting_id = int(row.get("meeting_id") or 0)
+        if not meeting_id or not _since(row) or _since(row) > settled:
+            continue
+        if row.get(FIRST_FIELD):
+            out.add(meeting_id)
+        elif not await db[COLLECTION].find_one({"meeting_id": meeting_id, FIRST_FIELD: True}, {"_id": 1}):
+            first = await earliest_present(db, meeting_id)
+            if first and int(first["member_id"]) == int(row["member_id"]):
+                out.add(meeting_id)
+    return out
