@@ -493,9 +493,12 @@ async def _request_finish_evaluation(db, tid: str, status: str) -> None:
     laut nur, was zum Turnier und zur Jahreswertung gehört; schon vergebene Erfolge kommen nie ein zweites Mal."""
     try:
         from services.achievement_queue import request_evaluation
+        from services.achievement_reason import occasion
         from services.match_notifications import _participant_user_ids
         regs = await db.tournament_registrations.find({"tournament_id": tid}, {"_id": 0, "user_id": 1, "team_id": 1}).to_list(REGISTRATION_LIMIT)
-        await request_evaluation(await _participant_user_ids(db, regs), f"tournament_{status}", announce={"tournament", "season"})
+        # Wofür (#2740): das Turnier als Anlass - ohne Platz; der kommt nur über on_tournament_completed je Person.
+        await request_evaluation(await _participant_user_ids(db, regs), f"tournament_{status}", announce={"tournament", "season"},
+                                 occasion=occasion("tournament", ref={"type": "tournament", "id": tid}))
     except Exception:
         logger.warning("[achievements] Auswertung nach Turnierabschluss %s fehlgeschlagen", log_safe(tid), exc_info=True)
 

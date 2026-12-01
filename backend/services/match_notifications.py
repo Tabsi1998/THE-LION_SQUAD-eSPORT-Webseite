@@ -112,8 +112,17 @@ async def notify_match_result_confirmed(db, match: dict, collection_name: str = 
     # Ein bestätigtes Ergebnis kann für alle Beteiligten Erfolge auslösen (#301).
     try:
         from services.achievement_queue import request_evaluation
+        # Wofür (#2740): das Turnier des Spiels als Anlass der Spiel-Zähler - mit dem Ende des Spiels für Zeit-Erfolge.
+        # Als einfacher Eintrag (Form wie services/achievement_reason.occasion) - ein Import dorthin schlösse einen Kreis
+        # über die Zähler.
+        occasion = None
+        if match.get("tournament_id"):
+            occasion = {"event": "match", "ref": {"type": "tournament", "id": str(match["tournament_id"])}}
+            when = match.get("completed_at") or match.get("updated_at")
+            if when:
+                occasion["at"] = str(when)
         # Im stillen Modus der Neuberechnung (#2340) melden sich Spiel- und Turnier-Stufen laut, Altansprüche still.
-        await request_evaluation(user_ids, "match_result", announce={"match", "tournament"})
+        await request_evaluation(user_ids, "match_result", announce={"match", "tournament"}, occasion=occasion)
     except Exception as exc:  # noqa: BLE001 - Erfolge halten kein Ergebnis auf
         logger.warning("[achievements] Ergebnis nicht zur Auswertung vorgemerkt type=%s", type(exc).__name__)
 

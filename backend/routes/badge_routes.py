@@ -79,8 +79,9 @@ async def my_achievements(user: dict = Depends(get_current_user)):
     """Der eigene Stand: Katalog mit Fortschritt, Vergaben, dazu (#619) „Als Nächstes“, die Zahl der
     geheimen Gruppen, die angehefteten Erfolge, der Schalter „Erfolge öffentlich“ und der Level-Stand."""
     db = get_db()
-    groups = await list_groups_for_user(user["id"], user)
-    awards = await list_user_awards(user["id"], user)
+    # Wofür (#2740): ``reason_text`` je erhaltener Stufe - nur hier und in der Zeremonie, nie auf fremden Profilen.
+    groups = await list_groups_for_user(user["id"], user, with_reasons=True)
+    awards = await list_user_awards(user["id"], user, with_reasons=True)
     stored = await db.users.find_one({"id": user["id"]}, {"_id": 0, "pinned_achievements": 1, "privacy_achievements_public": 1}) or {}
     from services import achievement_names, achievement_recount
     return {

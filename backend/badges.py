@@ -27,7 +27,7 @@ from achievement_catalog import (
     CONDITION_KEY_STATUS, apply_category_overrides, annotate_tier, material_color, material_name,
 )
 from services.membership_service import get_membership, is_active_member
-from services import achievement_core, achievement_reach
+from services import achievement_core, achievement_reach, achievement_reason
 from services import achievement_recount as recount
 from services.achievement_core import NEGATIVE_INCIDENTS  # umgezogen (#1420), hier weiter erreichbar
 from services.achievement_core import due_tiers, note_loud_award, quiet_scope
@@ -137,9 +137,12 @@ async def can_award_tier_to_user(user_id: str, tier: dict | None) -> bool:
 
 
 async def award_achievement(user_id: str, tier_code: str, context: dict | None = None,
-                             awarded_by: str | None = None, *, recount_id: str | None = None) -> bool:
+                             awarded_by: str | None = None, *, recount_id: str | None = None,
+                             occasion: dict | None = None) -> bool:
     """Eine Stufe vergeben. Mit ``recount_id`` (#2340) still aus der Neuberechnung: gespeichert wie jede Vergabe (XP,
-    Kronen), aber ohne Meldung und markiert - gemeldet wird sie mit der Sammel-Nachricht am Ende."""
+    Kronen), aber ohne Meldung und markiert - gemeldet wird sie mit der Sammel-Nachricht am Ende. ``occasion`` (#2740):
+    der Anlass für den Grund (``context.reason``) - ohne Angabe aus dem ``context`` älterer Auslöser (Turnier, Match,
+    Fast-Lap-Challenge)."""
     db = get_db()
     tier = await db.achievements.find_one({"code": tier_code}, {"_id": 0})
     if not tier:
@@ -152,7 +155,9 @@ async def award_achievement(user_id: str, tier_code: str, context: dict | None =
     existing = await db.user_achievements.find_one({"user_id": user_id, "tier_code": tier_code})
     if existing:
         return False
-    doc = award_doc(user_id, tier, group, context=context, awarded_by=awarded_by)
+    # Der Name des Anlasses so, wie er jetzt heißt (#2740) - erst hier, wenn wirklich vergeben wird.
+    occasion = await achievement_reason.resolve(db, occasion or achievement_reason.from_context(context))
+    doc = award_doc(user_id, tier, group, context=context, awarded_by=awarded_by, occasion=occasion)
     if recount_id:
         doc.update({"recount": True, "recount_id": recount_id})
     try:
@@ -165,9 +170,18 @@ async def award_achievement(user_id: str, tier_code: str, context: dict | None =
     return True
 
 
-def award_doc(user_id: str, tier: dict, group: dict, *, context: dict | None = None, awarded_by: str | None = None, earned_at: str | None = None) -> dict:
-    """Eine Vergabe, wie sie in ``user_achievements`` steht - für die Einzelvergabe und die Massenvergabe (E10)."""
+def award_doc(user_id: str, tier: dict, group: dict, *, context: dict | None = None, awarded_by: str | None = None,
+              earned_at: str | None = None, occasion: dict | None = None) -> dict:
+    """Eine Vergabe, wie sie in ``user_achievements`` steht - für die Einzelvergabe und die Massenvergabe (E10). Dazu
+    (#2740) einheitlich der Grund in ``context.reason`` (services/achievement_reason.py) - nur intern, ausgeliefert wird
+    daraus nur der Satz in den eigenen Ansichten."""
     annotated = annotate_tier(tier, group)
+    stamp = earned_at or now_utc().isoformat()
+    context = dict(context or {})
+    if isinstance(context.get("reason"), str):
+        # Älterer Freitext eines Auslösers („forfeit“, „late_checkin“) heißt jetzt ``cause`` - ``reason`` ist der Grund.
+        context["cause"] = context.pop("reason")
+    context["reason"] = achievement_reason.build(tier, context, occasion=occasion, at=stamp)
     return {
         "id": new_id(),
         "user_id": user_id,
@@ -176,8 +190,8 @@ def award_doc(user_id: str, tier: dict, group: dict, *, context: dict | None = N
         "level": annotated["level"],
         "material": annotated["material"],
         "rank": annotated["rank"],
-        "earned_at": earned_at or now_utc().isoformat(),
-        "context": context or {},
+        "earned_at": stamp,
+        "context": context,
         "awarded_by": awarded_by,
     }
 
@@ -278,8 +292,9 @@ def _safe_negative_group_description() -> str:
     return "Freigeschaltete geheime Fun-/Negative-Achievements. Nicht freigeschaltete bleiben verborgen."
 
 
-async def list_groups_for_user(user_id: str | None, viewer: dict | None) -> list[dict]:
-    """Public/profile catalog with secret negative/fun awards after unlock."""
+async def list_groups_for_user(user_id: str | None, viewer: dict | None, *, with_reasons: bool = False) -> list[dict]:
+    """Public/profile catalog with secret negative/fun awards after unlock. ``with_reasons`` (#2740): je erhaltener Stufe
+    ``reason_text`` - nur für die Person selbst (``/achievements/me``), nie für andere."""
     db = get_db()
     from services.permissions import is_confirmed_admin_role
 
@@ -315,6 +330,7 @@ async def list_groups_for_user(user_id: str | None, viewer: dict | None) -> list
     from services import achievement_visibility
     foreign = bool(user_id) and not (viewer and viewer.get("id") == user_id)
     known = await achievement_visibility.known_secrets(db, viewer) if foreign and not is_admin else None
+    own_reasons = with_reasons and bool(user_id) and not foreign
 
     out = []
     for g in groups:
@@ -374,6 +390,8 @@ async def list_groups_for_user(user_id: str | None, viewer: dict | None) -> list
                 "retired": achievement_reach.tier_retired(t, g, now),
                 "retired_reason": achievement_reach.retired_reason(t, g) if achievement_reach.tier_retired(t, g, now) else None,
                 **({"hint": hint} if hint else {}),
+                # Wofür (#2740): nur in der eigenen Ansicht.
+                **({"reason_text": achievement_reason.reason_text(earned_doc, t, g)} if own_reasons and earned_doc else {}),
             }
             if is_negative:
                 tier_payload.update({
@@ -402,8 +420,9 @@ async def list_groups_for_user(user_id: str | None, viewer: dict | None) -> list
     return out
 
 
-async def list_user_awards(user_id: str, viewer: dict | None) -> list[dict]:
-    """Profile/public award list. Earned negative/fun awards are visible, but secret."""
+async def list_user_awards(user_id: str, viewer: dict | None, *, with_reasons: bool = False) -> list[dict]:
+    """Profile/public award list. Earned negative/fun awards are visible, but secret. ``with_reasons`` (#2740):
+    ``reason_text`` je Vergabe - nur für die Person selbst."""
     db = get_db()
     awards = await db.user_achievements.find({"user_id": user_id}, {"_id": 0}).sort("earned_at", -1).to_list(500)
     # Namen in der Form der Person, der die Vergaben gehören („Schneekönigin“).
@@ -443,19 +462,21 @@ async def list_user_awards(user_id: str, viewer: dict | None) -> list[dict]:
             "silent": bool(a.get("silent")),
             # Nicht mehr erreichbar (#2339): bleibt bei der Person, zählt aber in keinem „x von y“.
             "retired": achievement_reach.tier_retired(t, g),
+            **({"reason_text": achievement_reason.reason_text(a, t, g)} if with_reasons and own_view else {}),
         })
     return out
 
 
 # ---------------- Auto-eval ----------------
-async def evaluate_user_progress(user_id: str, sources=None, legacy: bool = True, *, announce=None) -> int:
+async def evaluate_user_progress(user_id: str, sources=None, legacy: bool = True, *, announce=None, occasion: dict | None = None) -> int:
     """Stufen prüfen und vergeben. Mit ``sources`` (#616) werden nur die betroffenen Zähler neu gerechnet
     und nur Stufen mit diesen Schlüsseln angesehen; ohne Quelle alles. ``legacy`` aus (#678, nur mit ``sources``):
     der alte Block bleibt liegen und nur die Stufen dieser Zähler werden geladen - leicht genug für jede Meldung.
     ``announce`` (#2340): die Quellen des auslösenden Ereignisses, ohne Angabe ``sources``. Im stillen Modus der
     Neuberechnung meldet sich nur eine Stufe laut, deren Zähler zu ihnen gehört - und nur bei einer Person, die schon
     einmal voll und still ausgewertet wurde; alles andere kommt still und markiert. Eine Auswertung ohne Quelle (Sweep,
-    Nachtlauf, Profilbesuch) ist im stillen Modus ganz still und setzt diese Marke."""
+    Nachtlauf, Profilbesuch) ist im stillen Modus ganz still und setzt diese Marke. ``occasion`` (#2740,
+    services/achievement_reason.py): der Anlass - er steht im Grund jeder Stufe, deren Zähler er gespeist hat."""
     db = get_db()
     from services import achievement_counters
     light = bool(sources) and not legacy
@@ -478,7 +499,9 @@ async def evaluate_user_progress(user_id: str, sources=None, legacy: bool = True
             ck = t["condition_key"]
             context = {"auto_progress": True, "current": counters.get(ck), "target": t["progress_target"]}
             marker = await decide.marker_for(ck)
-            if await award_achievement(user_id, t["code"], context, recount_id=marker):
+            # Den Namen holt die Vergabe nur, wenn der Anlass zu dieser Stufe passt.
+            fits = occasion if achievement_reason.applies(ck, occasion) else None
+            if await award_achievement(user_id, t["code"], context, recount_id=marker, occasion=fits):
                 new_count += 1
                 if not marker:
                     note_loud_award(t["code"])
@@ -517,24 +540,33 @@ async def on_tournament_registered(user_id: str, tournament_id: str):
     andere (Spiele, Plätze, Profil, Mitgliedschaft) holt der volle Lauf nach - nächtlich oder ohne Quelle."""
     if not await _is_league_staffel(tournament_id):
         await _xp(user_id, "tournament_registered", tournament_id)
-    await evaluate_user_progress(user_id, {"registration"}, legacy=False)
+    await evaluate_user_progress(user_id, {"registration"}, legacy=False,
+                                 occasion=_tournament_occasion("registration", tournament_id))
+
+
+def _tournament_occasion(event: str, tournament_id: str | None, **extra) -> dict | None:
+    """Anlass mit Turnier (#2740) - der Name kommt bei der Vergabe, eine Liga-Staffel wird dort erkannt."""
+    if not tournament_id:
+        return None
+    return achievement_reason.occasion(event, ref={"type": "tournament", "id": tournament_id}, **extra)
 
 
 async def on_checked_in(user_id: str, tournament_id: str):
     if not await _is_league_staffel(tournament_id):
         await _xp(user_id, "checked_in", tournament_id)
-    await evaluate_user_progress(user_id, {"tournament"})
+    await evaluate_user_progress(user_id, {"tournament"}, occasion=_tournament_occasion("checkin", tournament_id))
 
 
 async def on_match_completed(winner_user_id: str, loser_user_id: str | None,
                               tournament_id: str, match_id: str):
+    occasion = _tournament_occasion("match", tournament_id, at=now_utc().isoformat())
     if winner_user_id:
         await _xp(winner_user_id, "match_played", match_id)
         await _xp(winner_user_id, "match_won", match_id)
-        await evaluate_user_progress(winner_user_id, {"match", "tournament"})
+        await evaluate_user_progress(winner_user_id, {"match", "tournament"}, occasion=occasion)
     if loser_user_id:
         await _xp(loser_user_id, "match_played", match_id)
-        await evaluate_user_progress(loser_user_id, {"match", "tournament"})
+        await evaluate_user_progress(loser_user_id, {"match", "tournament"}, occasion=occasion)
 
 
 async def on_tournament_completed(tournament_id: str, placements: list[dict]):
@@ -547,9 +579,11 @@ async def on_tournament_completed(tournament_id: str, placements: list[dict]):
             rank = p.get("rank")
             if rank in (1, 2, 3):
                 await _xp(uid, f"podium_{rank}", tournament_id)
-            await evaluate_user_progress(uid, {"tournament", "season"})
+            # Wofür (#2740): das Turnier mit dem Platz - der Platz zählt nur bei Stufen, zu denen er passt.
+            occasion = _tournament_occasion("tournament", tournament_id, rank=rank if isinstance(rank, int) else None)
+            await evaluate_user_progress(uid, {"tournament", "season"}, occasion=occasion)
             if rank == 4:
-                await award_achievement(uid, "neg_holzmedaille", {"tournament_id": tournament_id})
+                await award_achievement(uid, "neg_holzmedaille", {"tournament_id": tournament_id}, occasion=occasion)
 
 
 async def on_lap_submitted(user_id: str, challenge_id: str, track_id: str,
@@ -567,17 +601,18 @@ async def on_lap_submitted(user_id: str, challenge_id: str, track_id: str,
     await _xp(user_id, "lap_valid", f"{challenge_id}:{track_id}:{stamp}")
     if was_new_leader:
         await _xp(user_id, "pole", f"{challenge_id}:{track_id}:{stamp}")
-    await evaluate_user_progress(user_id, {"fastlap"})
+    await evaluate_user_progress(user_id, {"fastlap"},
+                                 occasion=achievement_reason.occasion("fastlap", ref={"type": "fastlap", "id": challenge_id}, at=stamp))
 
 
 async def on_team_created(user_id: str, team_id: str):
     await _xp(user_id, "team_joined", team_id)
-    await evaluate_user_progress(user_id, {"team"})
+    await evaluate_user_progress(user_id, {"team"}, occasion=achievement_reason.occasion("team_created", ref={"type": "team", "id": team_id}))
 
 
 async def on_team_joined(user_id: str, team_id: str):
     await _xp(user_id, "team_joined", team_id)
-    await evaluate_user_progress(user_id, {"team"})
+    await evaluate_user_progress(user_id, {"team"}, occasion=achievement_reason.occasion("team_joined", ref={"type": "team", "id": team_id}))
 
 
 # ---------- Phase B v4.1 — Negative incident trigger ----------
@@ -622,7 +657,8 @@ async def on_season_completed(season_id: str) -> dict:
             continue
         await _xp(uid, "season_completed", season_id)
         try:
-            awarded_total += int(await evaluate_user_progress(uid, ["season"]) or 0)
+            occasion = achievement_reason.occasion("season", ref={"type": "season", "id": season_id})
+            awarded_total += int(await evaluate_user_progress(uid, ["season"], occasion=occasion) or 0)
         except Exception:  # noqa: BLE001 - eine Person hält die anderen nicht auf
             logger.warning("season evaluation failed for %s", uid, exc_info=True)
     return {"awarded": awarded_total, "ranked": len(standings)}

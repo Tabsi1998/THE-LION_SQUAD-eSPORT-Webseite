@@ -128,14 +128,18 @@ async def state(db, user_id: str) -> dict:
     row = await db.ceremony_seen.find_one({"user_id": user_id}, {"_id": 0})
     current = await _current_level(db, user_id)
     if row is None:
-        return {"since": None, "unseen": [], "level": current, "recount_seen": []}
+        return {"since": None, "unseen": [], "reasons": {}, "level": current, "recount_seen": []}
     seen_level = level_state(row.get("level"))
     if seen_level is None or is_level_gain(current, seen_level):
         seen_level = current
         await db.ceremony_seen.update_one({"user_id": user_id}, {"$set": {"level": current, "updated_at": now_utc().isoformat()}})
+    unseen = await _unseen_codes(db, user_id, row)
+    from services.achievement_reason import texts_for_codes
     return {
         "since": row.get("since"),
-        "unseen": await _unseen_codes(db, user_id, row),
+        "unseen": unseen,
+        # Wofür (#2740): Stufen-Code → Satz, nur für die eigenen ungesehenen Vergaben.
+        "reasons": await texts_for_codes(db, user_id, unseen),
         "level": seen_level,
         # Die neuesten Kennungen zählen - sie stehen hinten.
         "recount_seen": [str(marker) for marker in row.get("recount_seen") or []][-MAX_MARKERS:],
