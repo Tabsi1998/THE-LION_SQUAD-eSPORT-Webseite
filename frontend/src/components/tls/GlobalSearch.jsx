@@ -42,26 +42,41 @@ function isMac() {
   return typeof navigator !== "undefined" && /Mac|iPhone|iPad/.test(navigator.platform || navigator.userAgent || "");
 }
 
-// Der Suchdialog (#2650): einmal geladen, bleibt er im Speicher - das zweite Öffnen zeigt ihn sofort. Nach einem Deploy
-// mit veraltetem Dateinamen lädt die Seite einmal neu (chunkReload); jeder andere Fehler gibt den nächsten Versuch frei.
+// Der Suchdialog (#2650): einmal geladen, bleibt er im Speicher - das zweite Öffnen zeigt ihn sofort. Jeder Fehler gibt
+// den nächsten Versuch frei. Nur das echte Öffnen lädt nach einem Deploy mit veraltetem Dateinamen die Seite einmal neu
+// (chunkReload) - das Vorladen beim Zeigen auf die Lupe nie: Wer gerade ein Formular ausfüllt, verlöre sonst die Eingabe.
 let dialogModule = null;
 let dialogPromise = null;
+const importDialog = () => import("@/components/tls/GlobalSearchDialog");
 
-/** Lädt den Suchdialog vorab (Zeigen auf die Lupe, Fokus) - mehrfach aufrufbar, lädt nur einmal. */
-export function loadSearchDialog() {
-  dialogPromise ||= importWithReload(() => import("@/components/tls/GlobalSearchDialog")).then((module) => {
+function track(promise) {
+  const tracked = promise.then((module) => {
     dialogModule = module;
     return module;
   }, (error) => {
-    dialogPromise = null;
+    if (dialogPromise === tracked) dialogPromise = null;
     throw error;
   });
-  return dialogPromise;
+  dialogPromise = tracked;
+  return tracked;
+}
+
+/** Lädt den Suchdialog zum Öffnen - mehrfach aufrufbar, lädt nur einmal. Scheitert ein laufendes Vorladen, folgt ein
+ *  neuer Versuch, diesmal mit dem einmaligen Neuladen nach einem Deploy. */
+export function loadSearchDialog() {
+  if (dialogPromise) return dialogPromise.catch(() => track(importWithReload(importDialog)));
+  return track(importWithReload(importDialog));
+}
+
+/** Vorladen (Zeigen auf die Lupe, Antippen, Fokus): schlichter Import ohne Neuladen, Fehler bleiben folgenlos. */
+export function preloadSearchDialog() {
+  if (!dialogPromise) track(importDialog());
+  // Bewusst still: nur Vorladen - beim Öffnen lädt der Dialog erneut und meldet sich, wenn er fehlt.
+  return dialogPromise.catch(() => null);
 }
 
 function preload() {
-  // Bewusst still: nur Vorladen - beim Öffnen lädt der Dialog erneut und schließt das Fenster, wenn er fehlt.
-  loadSearchDialog().catch(() => {});
+  void preloadSearchDialog();
 }
 
 /** Fenster der Suche: Hintergrund, Fläche, Zeile mit Suchfeld und Schließen, Inhalt, Tasten-Zeile am PC. */
