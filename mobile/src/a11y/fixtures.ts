@@ -149,6 +149,11 @@ const FIXTURES: Array<[RegExp, unknown]> = [
   [/^\/tournaments\/[^/]+$/, tournament],
   [/^\/events\/[^/]+$/, event],
   [/^\/events\/[^/]+\/dienst$/, duty],
+  // „Mein Dienst“ in Mein Bereich (#2635): zwei Events, eines neu, eines abgesagt.
+  [/^\/users\/me\/duty$/, { assignments: [], rosters: [
+    { kind: "roster", id: "x1", title: event.name, slug: "x1", url: "/events/x1/dienst", starts_at: EVENT_START, blocks: 2, unseen: true, cancelled: false, parent: "Herbst-LAN 2026 mit langem Namen" },
+    { kind: "roster", id: "x2", title: "Sommerfest am See", slug: "x2", url: "/events/x2/dienst", starts_at: null, blocks: 1, unseen: false, cancelled: true, parent: null },
+  ] }],
   [/^\/f1\/challenges\/[^/]+$/, challenge],
   [/^\/teams\/[^/]+$/, team],
   [/^\/news\/[^/]+$/, news],

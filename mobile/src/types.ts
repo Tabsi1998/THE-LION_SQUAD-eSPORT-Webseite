@@ -16,6 +16,8 @@ export type User = {
   is_tournament_staff?: boolean;
   /** Bereiche der Verwaltung (#287) - „club“ zeigt den Einlass (#845). Der Server prüft jede Antwort selbst. */
   areas?: string[];
+  /** Im Dienstplan eingeteilt (#2635): ein veröffentlichter Dienst, der noch kommt oder eben war - zeigt „Mein Dienst“. */
+  has_duty_roster?: boolean;
   membership?: Record<string, unknown> | null;
   newsletter_consent?: boolean;
   notification_preferences?: Record<string, boolean>;

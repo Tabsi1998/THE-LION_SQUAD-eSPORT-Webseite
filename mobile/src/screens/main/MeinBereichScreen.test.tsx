@@ -113,6 +113,43 @@ test("ein Tipp führt hin: Zu tun, Kachel, Gruppe und der Kopf mit dem eigenen P
   expect(navigate).toHaveBeenLastCalledWith("OwnProfile");
 });
 
+// „Mein Dienst“ (#2635, Entscheidung im Review): der Weg zum Dienst ohne Benachrichtigung - wie im Benutzermenü des Webs. Nur, wenn
+// der Server die Person als eingeteilt kennt (`has_duty_roster`), und nur mit Diensten.
+test("Mein Dienst: je Event eine Zeile mit „Neu für dich“ und „Abgesagt“ - ein Tipp öffnet den Dienst beim Event", async () => {
+  mockUser.value = { ...MEMBER, has_duty_roster: true };
+  answers({
+    "/users/me/duty": { assignments: [], rosters: [
+      { kind: "roster", id: "e-1", title: "Winterfest", slug: "winterfest", url: "/events/winterfest/dienst", starts_at: "2099-12-12T11:00:00Z", blocks: 2, unseen: true, cancelled: false, parent: "Messe" },
+      { kind: "roster", id: "e-2", title: "Sommerfest", slug: null, url: "/events/e-2/dienst", starts_at: null, blocks: 1, unseen: false, cancelled: true, parent: null },
+    ] },
+  });
+  await renderBereich();
+  const list = await screen.findByTestId("mein-dienst");
+  expect(within(list).getByText("Mein Dienst")).toBeTruthy();
+  expect(screen.getByTestId("mein-dienst-e-1-neu")).toHaveTextContent("NEU FÜR DICH");
+  expect(screen.getByTestId("mein-dienst-e-1-zeile")).toHaveTextContent(/^Nächster Dienst .+ · 2 Dienste · gehört zu Messe$/);
+  expect(screen.getByTestId("mein-dienst-e-2-abgesagt")).toHaveTextContent("ABGESAGT");
+  expect(screen.getByTestId("mein-dienst-e-2-zeile")).toHaveTextContent("Ohne Uhrzeit · 1 Dienst");
+  await fireEvent.press(screen.getByTestId("mein-dienst-e-1"));
+  expect(navigate).toHaveBeenLastCalledWith("EventDuty", { id: "winterfest" });
+  await fireEvent.press(screen.getByTestId("mein-dienst-e-2"));
+  expect(navigate).toHaveBeenLastCalledWith("EventDuty", { id: "e-2" });
+});
+
+test("Mein Dienst: ohne Einteilung keine Anfrage und kein Abschnitt; eingeteilt ohne Zeilen auch keiner", async () => {
+  await renderBereich();
+  await waitFor(() => expect(screen.getByTestId("mein-bereich-todo-rechnung")).toBeTruthy());
+  expect(mockGet.mock.calls.map(([path]) => String(path))).not.toContain("/users/me/duty");
+  expect(screen.queryByTestId("mein-dienst")).toBeNull();
+  await screen.unmount();
+
+  mockUser.value = { ...MEMBER, has_duty_roster: true };
+  answers({ "/users/me/duty": { assignments: [], rosters: [] } });
+  await renderBereich();
+  await waitFor(() => expect(mockGet.mock.calls.map(([path]) => String(path))).toContain("/users/me/duty"));
+  expect(screen.queryByTestId("mein-dienst")).toBeNull();
+});
+
 test("kein Mitglied, ohne Verein: drei Wege, kein „Verein“, keine Vereinsabfragen - und „Alles erledigt“", async () => {
   mockUser.value = { id: "u-2", username: "gastspieler", display_name: "Ein sehr langer Anzeigename, der nicht in eine Zeile passt", is_club_member: false };
   answers({ "/account/invoices": { summary: { open_count: 0 } }, "/prizes/me/open-count": { count: 0 } });

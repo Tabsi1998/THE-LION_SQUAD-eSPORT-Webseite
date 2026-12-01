@@ -1,5 +1,6 @@
 import fs from "fs";
 import path from "path";
+import { rosterLine, rosterRows, rosterTarget } from "./dutyRoster";
 import { areaColor, dayLabel, durationText, eventRange, myDays, phoneHref, rangeText, standText } from "./dutyRoster";
 
 // „Mein Dienst“ (#2635 Stufe 3): dieselbe Rechnung und dieselben Wörter wie im Web (EventDutyPage, lib/dutyRoster.js) - Wiener Zeit.
@@ -57,6 +58,24 @@ test("Tag, Stand und Zeitraum ohne „heute“ - wie im Web", () => {
     { date: "2026-12-13", kind: "event", start_at: "2026-12-13T09:00:00Z", end_at: "2026-12-13T18:00:00Z" },
   ])).toBe("Sa 12. – So 13. Dezember");
   expect(eventRange([])).toBe("");
+});
+
+test("Übersicht „Mein Dienst“: Zeilen aus /users/me/duty, Satz wie im Web, Ziel mit Slug oder Kennung", () => {
+  const now = new Date("2026-12-12T08:00:00Z");
+  const rows = rosterRows({ rosters: [
+    { id: "e-1", title: "Winterfest", slug: "winterfest", starts_at: "2026-12-12T11:00:00Z", blocks: 2, parent: "Messe" },
+    { id: "e-2", title: "", slug: null, starts_at: null, blocks: 1 },
+    { title: "ohne Kennung" },
+    null,
+  ] });
+  expect(rows.map((row) => [row.id, row.title])).toEqual([["e-1", "Winterfest"], ["e-2", "Event"]]);
+  expect(rosterLine(rows[0], now)).toBe("Nächster Dienst heute 12:00 · 2 Dienste · gehört zu Messe");
+  expect(rosterLine(rows[1], now)).toBe("Ohne Uhrzeit · 1 Dienst");
+  expect(rosterTarget(rows[0])).toBe("winterfest");
+  expect(rosterTarget(rows[1])).toBe("e-2");
+  // Älterer Server ohne `rosters` oder eine kaputte Antwort: keine Zeilen.
+  expect(rosterRows({ assignments: [] })).toEqual([]);
+  expect(rosterRows(null)).toEqual([]);
 });
 
 test("Bereichsfarbe gespeichert oder nach Reihenfolge; Telefon nur mit Ziffern und Plus", () => {

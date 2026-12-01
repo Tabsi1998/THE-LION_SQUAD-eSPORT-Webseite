@@ -5,6 +5,7 @@ import { AccessibilityInfo, Platform, Pressable, RefreshControl, ScrollView, Sty
 import Animated, { Easing, useAnimatedStyle, useSharedValue, withDelay, withTiming } from "react-native-reanimated";
 import { useAuth } from "../../auth/AuthContext";
 import { Button } from "../../components/Button";
+import { DutyRosterList, useDutyRosters } from "../../components/DutyRosterList";
 import { MediaImage } from "../../components/MediaImage";
 import { Glow, Press, StaggerIn, useReduceMotion } from "../../components/motion";
 import { Screen } from "../../components/Screen";
@@ -122,6 +123,9 @@ function EigenerBereich() {
   const offen = useMemo(() => offenJeGruppe(todo.items), [todo.items]);
   const [suche, setSuche] = useState("");
   const [refreshing, setRefreshing] = useState(false);
+  // „Mein Dienst“ (#2635): nur, wenn der Server die Person als eingeteilt kennt - Herunterziehen lädt neu.
+  const [dutyKey, setDutyKey] = useState(0);
+  const rosters = useDutyRosters(Boolean((user as { has_duty_roster?: boolean } | null)?.has_duty_roster), dutyKey);
   const scrollRef = useRef<ScrollView>(null);
   useTabScrollToTop(scrollRef);
   const { width } = useWindowDimensions();
@@ -144,6 +148,7 @@ function EigenerBereich() {
   const refresh = async () => {
     setRefreshing(true);
     await Promise.allSettled([refreshMe(), todo.reload()]);
+    setDutyKey((current) => current + 1);
     setRefreshing(false);
   };
 
@@ -181,6 +186,9 @@ function EigenerBereich() {
                 </View>
               )}
             </View>
+
+            {/* „Mein Dienst“ (#2635): wie im Benutzermenü des Webs - nur mit Diensten, ein Tipp öffnet den Dienst beim Event. */}
+            <DutyRosterList rows={rosters} titleStyle={styles.sectionTitle} onOpen={(id) => navigation?.navigate("EventDuty", { id })} />
 
             <View style={styles.section} testID="mein-bereich-schnell">
               <Muted style={styles.sectionTitle} accessibilityRole="header">Häufig gebraucht</Muted>

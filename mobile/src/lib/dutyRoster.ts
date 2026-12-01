@@ -2,8 +2,48 @@
 // (GET /events/<event>/dienst), dieselben Wörter und dieselbe Rechnung - Wiener Zeit, Pausen im Dienst, in dem sie liegen. Was die
 // Person sehen darf, entscheidet der Server: nur Eingeteilte eines veröffentlichten Plans (sonst 404), das Telefon der
 // Ansprechperson nur im eigenen Bereich. Änderungswünsche (Stufe 2) kommen später dazu - die Blöcke tragen dafür ihre Kennung.
-import { formatRange } from "./format";
+import { formatRange, formatWhen } from "./format";
 import { asInstant, dayNoon, viennaDay, viennaTime } from "./vienna";
+
+// ---------------------------------------------------------------- Übersicht „Mein Dienst“ (GET /users/me/duty → `rosters`)
+
+/** Je Event mit veröffentlichtem eigenem Dienst eine Zeile (duty_roster.my_roster_rows am Server, RosterDutyList im Web). */
+export type DutyRosterRow = {
+  id: string;
+  title: string;
+  slug?: string | null;
+  url?: string | null;
+  starts_at?: string | null;
+  ends_at?: string | null;
+  blocks?: number | null;
+  unseen?: boolean;
+  cancelled?: boolean;
+  parent?: string | null;
+};
+
+/** Die Zeilen aus der Antwort - nur brauchbare (mit Kennung); fehlt `rosters` (älterer Server), keine. */
+export function rosterRows(data: unknown): DutyRosterRow[] {
+  const rows = data && typeof data === "object" ? (data as { rosters?: unknown }).rosters : null;
+  if (!Array.isArray(rows)) return [];
+  return rows
+    .filter((row): row is DutyRosterRow => Boolean(row) && typeof row === "object" && typeof (row as DutyRosterRow).id === "string" && Boolean((row as DutyRosterRow).id))
+    .map((row) => ({ ...row, title: String(row.title || "Event") }));
+}
+
+/** Wohin die Zeile führt: „Mein Dienst“ des Events - mit Slug, sonst mit Kennung. */
+export function rosterTarget(row: DutyRosterRow): string {
+  return String(row.slug || row.id);
+}
+
+/** Die Zeile unter dem Titel wie im Web: „Nächster Dienst heute 12:00 · 2 Dienste · gehört zu Messe“. */
+export function rosterLine(row: DutyRosterRow, now: Date = new Date()): string {
+  const count = Math.max(0, Number(row.blocks) || 0);
+  return [
+    row.starts_at ? `Nächster Dienst ${formatWhen(row.starts_at, { now })}` : "Ohne Uhrzeit",
+    count === 1 ? "1 Dienst" : `${count} Dienste`,
+    row.parent ? `gehört zu ${row.parent}` : "",
+  ].filter(Boolean).join(" · ");
+}
 
 export type DutyBlock = {
   id: string;
