@@ -55,13 +55,13 @@ dazwischen fängt gewöhnliches Wachstum ab, ohne dass jede Kleinigkeit die CI r
 Baustein unbemerkt durch. Nach jedem Abspeck-Schritt werden Ist-Wert, Ziel und Grenze hier nachgezogen (die Grenze
 etwa 2–3 % über dem neuen Ist-Wert), damit Gewonnenes nicht still wieder verloren geht.
 
-| | Ist (01.12.2026, #2650; CSS 18.11.2026, #2511) | Ziel (Warnung) | Grenze (Fehler) |
+| | Ist (01.12.2026, #2650) | Ziel (Warnung) | Grenze (Fehler) |
 | --- | --- | --- | --- |
-| Start-JS gzip | 287.058 Bytes | 290.000 Bytes | 305.000 Bytes |
-| Start-CSS gzip | 58.805 Bytes | – (siehe nächste Schritte) | 60.500 Bytes |
+| Start-JS gzip | 287.683 Bytes | 290.000 Bytes | 295.000 Bytes (seit #2650, vorher 305.000) |
+| Start-CSS gzip | 60.124 Bytes | – (siehe nächste Schritte) | 60.500 Bytes |
 
 <!-- goal:startup-js-gzip 290000 -->
-<!-- budget:startup-js-gzip 305000 -->
+<!-- budget:startup-js-gzip 295000 -->
 <!-- budget:startup-css-gzip 60500 -->
 
 - Neue Admin-, Editor-, Chart-, TV- oder Display-Features werden lazy geladen.
@@ -109,7 +109,7 @@ und ausblendet (jetzt `m` mit `LazyMotion` und `domAnimation`, −12,6 KB). Das 
 
 | | vorher (main 5737260c2) | nachher |
 | --- | --- | --- |
-| Start-JS gzip (Stufe 9) | 299.136 Bytes in 47 Dateien | 287.058 Bytes in 47 Dateien |
+| Start-JS gzip (Stufe 9) | 299.136 Bytes in 47 Dateien | 287.058 Bytes in 47 Dateien (nach main 8d07ed9c0 und dem Review: 287.683 in 48) |
 
 Seit #2511 war der Start mit neuen Funktionen (Suche nach Seiten #1237 u. a.) wieder über das Ziel gewachsen. Nachgeladen:
 
