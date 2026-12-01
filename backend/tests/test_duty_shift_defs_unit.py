@@ -125,6 +125,19 @@ def test_tage_relativ_zum_event_folgen_einer_verschiebung():
         defs_mod.clean_defs([{"name": "X", "start": "08:00", "end": "09:00", "days": ["event:9"]}], days)
 
 
+def test_doppelte_stunde_im_oktober_sagt_welche_zeit_gemeint_ist():
+    """Review #2718 (L3): In der Nacht auf den 25.10. gibt es 02:00–02:59 zweimal - die Meldung sagt dazu, welche."""
+    from services import duty_roster
+
+    def line(start, end):
+        return duty_roster._shift_line({"start_at": start, "end_at": end, "kind": "break"}, {})
+
+    assert line("2026-10-25T00:00:00+00:00", "2026-10-25T00:30:00+00:00") == "So 25. Oktober · 02:00–02:30 (Sommerzeit) · Pause"
+    assert line("2026-10-25T01:00:00+00:00", "2026-10-25T01:30:00+00:00") == "So 25. Oktober · 02:00–02:30 (Winterzeit) · Pause"
+    assert line("2026-10-25T00:30:00+00:00", "2026-10-25T01:15:00+00:00") == "So 25. Oktober · 02:30 (Sommerzeit)–02:15 (Winterzeit) · Pause"
+    assert line("2026-10-24T20:00:00+00:00", "2026-10-25T04:00:00+00:00") == "Sa 24. Oktober · 22:00–05:00 · Pause", "sonst ohne Zusatz"
+
+
 def test_eigene_zeiten_je_bereich_und_gilt_hier_nicht():
     days = [_day("2026-06-13")]
     shifts = _defs(("Früh", "08:00", "13:00"), ("Spät", "13:00", "18:00"))

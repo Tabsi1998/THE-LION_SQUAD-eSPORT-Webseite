@@ -1037,7 +1037,9 @@ def _shift_line(values: dict, areas: dict[str, dict], shift_names: dict[str, str
         return ""
     where = "Pause" if values.get("kind") == "break" else (areas.get(values.get("area_id")) or {}).get("name") or "Bereich"
     shift = (shift_names or {}).get(values.get("shift_id")) if values.get("shift_id") else None
-    when = f"{shift} {format_clock(start)}–{format_clock(end)}" if shift else f"{format_clock(start)}–{format_clock(end)}"
+    # In der doppelten Stunde im Oktober mit „(Sommerzeit)“/„(Winterzeit)“ (Review #2718, L3).
+    clocks = duty_time.clock_range(start, end)
+    when = f"{shift} {clocks}" if shift else clocks
     return f"{format_date(start, relative=False)} · {when} · {where}"
 
 

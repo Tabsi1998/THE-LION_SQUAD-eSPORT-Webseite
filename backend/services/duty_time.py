@@ -171,6 +171,33 @@ def minutes(start, end) -> int:
     return int((last - first).total_seconds() // 60)
 
 
+def zone_word(moment) -> str:
+    """In der doppelten Stunde der Umstellung im Oktober (02:00–02:59 gibt es zweimal): „Sommerzeit“ bzw. „Winterzeit“ - sonst leer
+    (Review #2718, L3). Für Meldungen, damit „02:30“ eindeutig ist."""
+    value = as_utc(moment)
+    if not value:
+        return ""
+    local = value.astimezone(VIENNA)
+    other = local.replace(fold=1 - local.fold)
+    if other.utcoffset() == local.utcoffset():
+        return ""
+    return "Sommerzeit" if local.dst() else "Winterzeit"
+
+
+def clock_range(start, end) -> str:
+    """„10:00–14:00“ in Wiener Uhr; in der doppelten Stunde mit „(Sommerzeit)“/„(Winterzeit)“ - einmal, wenn beide gleich sind."""
+    first, last = as_utc(start), as_utc(end)
+    if not first or not last:
+        return ""
+    words = (zone_word(first), zone_word(last))
+    begin, finish = _vienna_clock(first), _vienna_clock(last)
+    if words[0] and words[0] == words[1]:
+        return f"{begin}–{finish} ({words[0]})"
+    begin += f" ({words[0]})" if words[0] else ""
+    finish += f" ({words[1]})" if words[1] else ""
+    return f"{begin}–{finish}"
+
+
 def wall_clocks(start, end) -> tuple[str, str]:
     """„von“ und „bis“ in Wiener Uhr für Formular und Texte."""
     first, last = as_utc(start), as_utc(end)
