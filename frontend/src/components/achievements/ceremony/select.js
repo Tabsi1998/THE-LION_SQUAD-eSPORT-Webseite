@@ -12,8 +12,8 @@ import { ROLE_COLORS } from "@/lib/categoryColors";
 // `drop` ist die Dauer des Falls in ms, aufgesetzt wird bei 60 %. Legendär rollt Banner ab, Geheim kommt aus dem Rauch.
 export const IMPACTS = Object.freeze({
   wood: { step: 1, fall: 34, squash: 0.05, rings: 1, shake: 0, flash: 0, glow: false, calm: 0.5, drop: 640 },
-  iron: { step: 2, fall: 42, squash: 0.07, rings: 1, shake: 2, flash: 0, glow: false, calm: 0.6, drop: 680 },
-  bronze: { step: 3, fall: 50, squash: 0.08, rings: 1, shake: 2, flash: 0.08, glow: true, calm: 0.7, drop: 720 },
+  iron: { step: 2, fall: 42, squash: 0.07, rings: 1, shake: 1, flash: 0, glow: false, calm: 0.6, drop: 680 },
+  bronze: { step: 3, fall: 50, squash: 0.08, rings: 2, shake: 2, flash: 0.08, glow: true, calm: 0.7, drop: 720 },
   silver: { step: 4, fall: 58, squash: 0.09, rings: 2, shake: 3, flash: 0.12, glow: true, calm: 0.8, drop: 760 },
   gold: { step: 5, fall: 66, squash: 0.1, rings: 2, shake: 4, flash: 0.18, glow: true, calm: 0.9, drop: 800 },
   platinum: { step: 6, fall: 70, squash: 0.11, rings: 3, shake: 5, flash: 0.22, glow: true, calm: 1, drop: 840 },

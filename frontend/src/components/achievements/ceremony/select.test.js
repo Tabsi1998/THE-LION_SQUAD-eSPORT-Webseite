@@ -151,6 +151,8 @@ describe("Verleihung neu (#2740)", () => {
       expect(upper.fall).toBeGreaterThan(lower.fall);
       expect(upper.squash).toBeGreaterThan(lower.squash);
       expect(upper.calm).toBeGreaterThan(lower.calm);
+      // Spürbar mehr je Stufe (Review #2740): jede rüttelt stärker als die davor.
+      expect(upper.shake).toBeGreaterThan(lower.shake);
       for (const key of ["rings", "shake", "flash", "drop"]) expect(upper[key]).toBeGreaterThanOrEqual(lower[key]);
     }
     expect(IMPACTS.diamond.rings).toBeGreaterThan(IMPACTS.wood.rings);

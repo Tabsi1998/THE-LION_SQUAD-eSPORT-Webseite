@@ -4,16 +4,23 @@
    Rütteln, Blitz) kommen als Variablen aus stages.jsx (IMPACTS in select.js). Der Text steht immer im DOM und blendet
    nur ein: ohne CSS-Animation ist er einfach da. Bei reduzierter Bewegung („Dezent“ oder System) blendet nur ein. */
 .tls-ceremony {
-  /* Kurven: kräftiges Auslaufen für Auftritte, der Fall beschleunigt wie ein echter Fall, Schwingen weich hin und her. */
+  /* Kurven: kräftiges Auslaufen für Auftritte; der Fall beschleunigt (am Boden am schnellsten) - erst ab dem Aufsetzen
+     läuft er aus (je Keyframe-Abschnitt, siehe tls-cer-drop/-slam); Schwingen weich hin und her. */
   --cer-ease: cubic-bezier(0.23, 1, 0.32, 1);
-  --cer-fall-ease: cubic-bezier(0.5, 0, 0.2, 1);
+  --cer-fall-ease: cubic-bezier(0.55, 0, 1, 0.45);
   --cer-swing-ease: cubic-bezier(0.45, 0, 0.55, 1);
-  /* Dauern der Bühne - eine Stelle für alle; die Werte je Material (Fall, Aufsetzen) setzt stages.jsx. */
+  /* Dauern der Bühne - eine Stelle für alle; die Werte je Material (Fall, Aufsetzen) setzt stages.jsx. Was ein
+     UI-Übergang ist (Einblenden, Text, Karten, Rütteln, Stange, Wappen), kommt aus den Bewegungs-Tokens. Fest bleiben nur
+     die Längen der Choreografie selbst (Wellen, Schein, Blitz, Aufschlag, Rauch, Abrollen, Ausschwingen, Glut, Flut,
+     Prisma, Vitrine): Sie sind bewusst länger als jeder UI-Übergang, wie in der abgenommenen Demo, und ein Vielfaches
+     eines Tokens wäre hier nur eine verkleidete feste Zahl. */
   --cer-in: var(--tls-motion-mid);
-  --cer-up: 460ms;
-  --cer-step: 90ms;
-  --cer-pop: 520ms;
-  --cer-shake: 420ms;
+  --cer-up: var(--tls-motion-slow);
+  --cer-step: calc(var(--tls-motion-fast) * 0.6);
+  --cer-why-at: calc(var(--tls-motion-fast) * 2);
+  --cer-points-at: var(--tls-motion-slow);
+  --cer-pop: calc(var(--tls-motion-slow) * 1.25);
+  --cer-shake: var(--tls-motion-slow);
   --cer-ring: 900ms;
   --cer-ring-step: 140ms;
   --cer-glow: 1200ms;
@@ -21,12 +28,12 @@
   --cer-slam: 1150ms;
   --cer-reveal: 1500ms;
   --cer-smoke: 1600ms;
-  --cer-rod: 300ms;
+  --cer-rod: calc(var(--tls-motion-mid) * 1.25);
   --cer-unroll: 700ms;
   --cer-unroll-at: 180ms;
-  --cer-roll-out: 220ms;
+  --cer-roll-out: var(--tls-motion-mid);
   --cer-roll-out-at: 880ms;
-  --cer-crest: 400ms;
+  --cer-crest: var(--tls-motion-slow);
   --cer-crest-at: 760ms;
   --cer-settle: 2200ms;
   --cer-settle-at: 820ms;
@@ -161,6 +168,9 @@
 /* Text: blendet ab dem Aufsetzen (--t0) gestaffelt ein. */
 .tls-ceremony__text { position: relative; display: grid; justify-items: center; gap: 0.5rem; width: 100%; max-width: 36rem; }
 .tls-ceremony__text > * { animation: tls-cer-up var(--cer-up) var(--cer-ease) both; animation-delay: calc(var(--t0, 0ms) + var(--i, 0) * var(--cer-step)); }
+/* Die Punkte bekommen ihren eigenen Takt (+420 ms wie in der Demo), die Zeile „Wofür“ kommt kurz davor. */
+.tls-ceremony__text > .tls-ceremony__why { animation-delay: calc(var(--t0, 0ms) + var(--cer-why-at)); }
+.tls-ceremony__text > .tls-ceremony__points { animation-delay: calc(var(--t0, 0ms) + var(--cer-points-at)); }
 .tls-ceremony__eyebrow { color: var(--cer-text, var(--tls-brand)); letter-spacing: 0.22em; }
 .tls-ceremony__why {
   max-width: 46ch;
@@ -299,6 +309,13 @@
 .tls-ceremony__recount-shine { position: absolute; inset: 0; overflow: hidden; pointer-events: none; border-radius: 6px; }
 .tls-ceremony__recount-sheen { position: absolute; top: 0; bottom: 0; left: 0; width: 100%; background: linear-gradient(100deg, transparent 35%, color-mix(in srgb, var(--cer-accent, var(--tls-honor)) 35%, transparent) 50%, transparent 65%); mix-blend-mode: screen; }
 
+/* Tablet und kleines Fenster: Banner schmaler und kürzer - sie bleiben neben der Medaille, nie hinter dem Text. */
+@media (min-width: 641px) and (max-width: 1024px) {
+  .tls-ceremony__banner { --cloth-h: 40vh; width: 72px; }
+  .tls-ceremony__banner--l { left: 2vw; }
+  .tls-ceremony__banner--r { right: 2vw; }
+}
+
 @media (max-width: 640px) {
   .tls-ceremony { --m: min(160px, 44vw); }
   .tls-ceremony__stage { height: clamp(11rem, 30vh, 14rem); }
@@ -315,10 +332,11 @@
   .tls-ceremony__grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.5rem; max-height: none; overflow: visible; }
 }
 
+/* Fall bis 60 % beschleunigend (am Boden am schnellsten), Stauchen und Zurückfedern laufen aus. */
 @keyframes tls-cer-drop {
-  0% { opacity: 0; transform: translateY(calc(var(--fall, 60vh) * -1)) scale(1.25); }
-  60% { opacity: 1; transform: translateY(0) scale(1); }
-  72% { opacity: 1; transform: translateY(0) scale(calc(1 + var(--sq, 0.08)), calc(1 - var(--sq, 0.08))); }
+  0% { opacity: 0; transform: translateY(calc(var(--fall, 60vh) * -1)) scale(1.25); animation-timing-function: var(--cer-fall-ease); }
+  60% { opacity: 1; transform: translateY(0) scale(1); animation-timing-function: var(--cer-ease); }
+  72% { opacity: 1; transform: translateY(0) scale(calc(1 + var(--sq, 0.08)), calc(1 - var(--sq, 0.08))); animation-timing-function: var(--cer-ease); }
   100% { opacity: 1; transform: none; }
 }
 @keyframes tls-cer-shake {
@@ -330,9 +348,11 @@
 @keyframes tls-cer-ring { 0% { opacity: 0; transform: scale(0.2); } 12% { opacity: 0.9; } 100% { opacity: 0; transform: scale(2.4); } }
 @keyframes tls-cer-glow { 0% { opacity: 0; transform: scale(0.6); } 30% { opacity: 1; transform: scale(1.05); } 100% { opacity: 0.55; transform: scale(1); } }
 @keyframes tls-cer-hitflash { 0% { opacity: 0; } 15% { opacity: var(--flash, 0.2); } 100% { opacity: 0; } }
+/* Legendär: erst wartet die Medaille (Banner rollen), dann stürzt sie beschleunigend herab und federt erst danach aus. */
 @keyframes tls-cer-slam {
-  0%, 45% { opacity: 0; transform: translateY(-40vh) scale(2); }
-  78% { opacity: 1; transform: translateY(0) scale(0.92); }
+  0% { opacity: 0; transform: translateY(-40vh) scale(2); animation-timing-function: linear; }
+  45% { opacity: 0; transform: translateY(-40vh) scale(2); animation-timing-function: var(--cer-fall-ease); }
+  78% { opacity: 1; transform: translateY(0) scale(0.92); animation-timing-function: var(--cer-ease); }
   100% { opacity: 1; transform: none; }
 }
 @keyframes tls-cer-reveal {
