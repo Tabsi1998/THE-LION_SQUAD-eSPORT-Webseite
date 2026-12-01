@@ -735,6 +735,45 @@ async def restored_dates_warning(db, season: dict, now=None) -> str | None:
     return DATES_OLD.format(what=" und ".join(what))
 
 
+# ---------------------------------------------------------------- Konto löschen und Auskunft (#2745)
+
+def export_query(user_id: str) -> dict:
+    """Die Seasons, die die Person als Leitung abgesagt bzw. deren Absage sie zurückgenommen hat."""
+    return {"$or": [{"cancelled_by": user_id}, {"cancel_history.cancelled_by": user_id}, {"cancel_history.restored_by": user_id}]}
+
+
+def export_row(user_id: str):
+    """Nur die eigenen Schritte: absagen bzw. zurücknehmen, wann und mit welchem Grund - ohne Kennungen anderer."""
+    def shape(row: dict) -> dict:
+        entries = [entry for entry in row.get("cancel_history") or [] if isinstance(entry, dict)]
+        steps = [{"action": "cancel", "at": entry.get("cancelled_at"), "reason": entry.get("cancel_reason")}
+                 for entry in [*entries, row] if entry.get("cancelled_by") == user_id]
+        steps += [{"action": "restore", "at": entry.get("restored_at"), "reason": entry.get("restore_reason")}
+                  for entry in entries if entry.get("restored_by") == user_id]
+        return {"season_id": row.get("id"), "league_id": row.get("league_id"), "name": row.get("name"),
+                "my_steps": sorted(steps, key=lambda step: str(step.get("at") or ""))}
+    return shape
+
+
+async def scrub_person(db, user_id: str) -> int:
+    """Die Season bleibt Vereinsinhalt; wer sie abgesagt bzw. die Absage zurückgenommen hat, fällt heraus (``cancelled_by``, je Eintrag in
+    ``cancel_history`` ``cancelled_by`` und ``restored_by``) - wie die übrigen Kennungen beim Löschen eines Kontos auf ``None``."""
+    done = 0
+    async for row in db.league_seasons.find(export_query(user_id), {"_id": 0, "id": 1, "cancelled_by": 1, "cancel_history": 1}):
+        update: dict = {}
+        if row.get("cancelled_by") == user_id:
+            update["cancelled_by"] = None
+        history = row.get("cancel_history") or []
+        if any(isinstance(entry, dict) and user_id in (entry.get("cancelled_by"), entry.get("restored_by")) for entry in history):
+            update["cancel_history"] = [
+                {**entry, **{key: None for key in ("cancelled_by", "restored_by") if entry.get(key) == user_id}} if isinstance(entry, dict) else entry
+                for entry in history]
+        if update:
+            await db.league_seasons.update_one({"id": row["id"]}, {"$set": update})
+            done += 1
+    return done
+
+
 # ---------------------------------------------------------------- Warnung ohne Mindestzahl (Nr. 302)
 
 async def entry_shortfall(db, season: dict) -> list[dict]:

@@ -1822,11 +1822,14 @@ async def scrub_person(db, user_id: str) -> int:
                      {"carry_over.start_right.accepted_by": user_id}, {"carry_over.fills.by": user_id},
                      {"carry_over.fills.back.start_right.accepted_by": user_id},
                      # „Übernahme neu berechnen“ (F.2, Nr. 162): wer ein Startrecht zurückgenommen hat.
-                     {"carry_over.revoked_by": user_id}]}
+                     {"carry_over.revoked_by": user_id},
+                     # Season abgesagt (#2745): der Stand davor (``before_cancel``) - wer vor der Absage entschieden hatte. Sonst käme die
+                     # Kennung mit „Absage zurücknehmen“ wieder an den Antrag.
+                     {"before_cancel.decided_by": user_id}]}
     done = 0
     async for row in db.league_applications.find(query, {"_id": 0}):
         update = {key: None for key in ("applied_by", "decided_by", "withdrawn_by") if row.get(key) == user_id}
-        for key, field in (("rule_consent", "user_id"), ("privacy_consent", "user_id"), ("assignment", "assigned_by")):
+        for key, field in (("rule_consent", "user_id"), ("privacy_consent", "user_id"), ("assignment", "assigned_by"), ("before_cancel", "decided_by")):
             if (row.get(key) or {}).get(field) == user_id:
                 update[f"{key}.{field}"] = None
         carry = row.get("carry_over") or {}
@@ -1874,7 +1877,9 @@ def export_query(user_id: str) -> dict:
     """Alle Anträge, in denen die Person steht: eingereicht, zugestimmt, zurückgezogen oder als Leitung entschieden und zugeteilt - und in der
     Solo-Liga (#1629, P2) die eigene Anmeldung als Spieler."""
     return {"$or": [{"applied_by": user_id}, {"withdrawn_by": user_id}, {"rule_consent.user_id": user_id}, {"privacy_consent.user_id": user_id},
-                    {"decided_by": user_id}, {"assignment.assigned_by": user_id}, {"history.by": user_id}, {"user_id": user_id}]}
+                    {"decided_by": user_id}, {"assignment.assigned_by": user_id}, {"history.by": user_id}, {"user_id": user_id},
+                    # Season abgesagt (#2745): die Entscheidung vor der Absage, festgehalten für „Absage zurücknehmen“.
+                    {"before_cancel.decided_by": user_id}]}
 
 
 def export_row(user_id: str):
