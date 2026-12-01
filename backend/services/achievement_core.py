@@ -84,7 +84,8 @@ SIGNAL_RULES: dict[str, dict] = {
     "calendar_used": {"per_day": 1, "server": True},
     "member_card_added": {"per_day": 1, "server": True},
     "app_open": {"per_day": 1, "live": True, "server": True},
-    "tutorial_done": {"per_day": 1},
+    # Rundgang (#2690): setzt nur der Server, wenn der Rundgang bis zum Ende durchgegangen ist (services/onboarding.py).
+    "tutorial_done": {"per_day": 1, "server": True},
     "advent_door": {"per_day": 24, "season": "advent_calendar", "server": True},
     "easter_egg": {"per_day": 50, "season": "easter_hunt"},
 }

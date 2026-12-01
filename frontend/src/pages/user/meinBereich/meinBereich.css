@@ -69,8 +69,17 @@
 }
 .tls-mb-tabs__line[data-ready="0"] { transition: none; }
 
+/* „Kurzer Rundgang?“ (#2690): Der Hinweis hebt sich leise an, sobald der Server ihn meldet; danach leuchtet sein Zeichen
+   einmal auf - ein Angebot, kein Alarm. */
+.tls-mb-tour { animation: tls-mb-in var(--tls-motion-mid) var(--tls-ease) both; }
+.tls-mb-tour__icon { animation: tls-mb-tour-glow var(--tls-motion-glow) var(--tls-ease) var(--tls-motion-mid) 1 both; }
+@keyframes tls-mb-tour-glow {
+  0%, 100% { box-shadow: 0 0 0 0 rgb(41 182 232 / 0); }
+  40% { box-shadow: 0 0 0 4px rgb(41 182 232 / 0.25); }
+}
+
 @media (prefers-reduced-motion: reduce) {
-  .tls-mb-panel, .tls-mb-dot { animation: none; }
+  .tls-mb-panel, .tls-mb-dot, .tls-mb-tour, .tls-mb-tour__icon { animation: none; }
   .tls-mb-nav__mark, .tls-mb-tabs__line, .tls-mb-nav__icon { transition: none; }
 }
 

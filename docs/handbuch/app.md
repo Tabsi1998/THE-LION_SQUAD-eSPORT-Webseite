@@ -130,6 +130,8 @@ Fünf Tabs unten: **Home**, **Events**, **Community**, **Verein**, **Profil**. O
 - **In der Turnierleitung:** Check-in vor Ort, an den Stationen „Umlegen“, „Station räumen“, „Anderes Spiel aufrufen“ und
   „Alle freien Stationen aufrufen“ sowie beim Hinweis „Turnier gleich pausieren“ – dafür die Turnierleitung im Web öffnen.
 - Lange Seiten wie Mitgliederverzeichnis, Server, Rechtliches und Kontaktformular bleiben auf der Website.
+- **Der Rundgang für neue Konten** (#2690, [Mein Bereich](mein-bereich.md#rundgang)) – die App bekommt ihn in einem eigenen
+  Paket. Bis dahin zählt der Erfolg „Rundgang“ nur über die Website.
 
 Alles andere gibt es in beiden. Die Rechte sind dieselben wie im Web: Was dein Konto nicht darf, sieht es auch in der App nicht.
 
