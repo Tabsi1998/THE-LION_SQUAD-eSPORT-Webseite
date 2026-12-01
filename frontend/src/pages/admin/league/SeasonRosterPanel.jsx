@@ -146,7 +146,7 @@ function EligibilityLine({ player, waiving, onWaiveOpen }) {
   if (row.ok && !age) return null;
   return (
     <div className="mt-1 flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1 tls-type-small" data-testid={`roster-eligibility-${player.id}`} data-state={row.state}>
-      {!row.ok && !idDecides ? <span className="font-bold text-warn">{ELIGIBILITY_LABELS[row.state] || row.state}:</span> : null}
+      {!row.ok && !idDecides ? <span className="font-bold text-warn">{ELIGIBILITY_LABELS[row.state] || "Nicht spielberechtigt"}:</span> : null}
       {!row.ok && !idDecides ? <span className="min-w-0 text-white/70 [overflow-wrap:anywhere]">{row.reason}</span> : null}
       {row.ok && age ? <span className="text-white/50">{age}</span> : null}
       {row.state === "waiting" && !waiving ? (
@@ -209,7 +209,7 @@ function TransferRequests({ rows, busy, onApprove, onReject }) {
           </summary>
           <ul className="mt-1 space-y-1 border-l border-white/10 pl-3 tls-type-small text-white/60">
             {done.map((row) => (
-              <li key={row.id} className="[overflow-wrap:anywhere]">{when(row.decided_at)} · {row.user_name}: {TRANSFER_LABELS[row.status] || row.status}{row.reason ? ` – „${row.reason}“` : ""}</li>
+              <li key={row.id} className="[overflow-wrap:anywhere]">{when(row.decided_at)} · {row.user_name}: {TRANSFER_LABELS[row.status] || "Stand unbekannt"}{row.reason ? ` – „${row.reason}“` : ""}</li>
             ))}
           </ul>
         </details>

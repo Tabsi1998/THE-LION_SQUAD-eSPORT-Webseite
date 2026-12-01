@@ -137,7 +137,7 @@ function Helpers({ tournament }) {
               <li key={row.id} className="flex min-w-0 flex-col gap-0.5 px-3 py-2 tls-type-small sm:flex-row sm:items-baseline sm:justify-between sm:gap-3" data-testid={`staffel-helper-${row.id}`}>
                 <span className="min-w-0 font-semibold text-white [overflow-wrap:anywhere]">{row.user?.display_name || row.user?.username || "Mitglied"}</span>
                 <span className="tls-type-small text-white/60">
-                  {STAFF_ROLE_LABELS[row.role] || row.role || "Helfer"} · {STAFF_SCOPE_LABELS[row.scope || "tournament"] || "Ganzes Turnier"}
+                  {STAFF_ROLE_LABELS[row.role] || (row.role ? "Unbekannte Rolle" : "Helfer")} · {STAFF_SCOPE_LABELS[row.scope || "tournament"] || "Ganzes Turnier"}
                   {row.is_active === false ? " · beendet" : ""}
                 </span>
               </li>

@@ -315,11 +315,11 @@ export default function AdminLeaguesPage() {
                       <span className="min-w-0 flex-1">
                         <span className="block font-semibold text-white">{season.name}</span>
                         <span className="block tls-type-small text-white/55">
-                          ab {formatWhen(season.start_date, { time: false })} · {season.weeks_total} Wochen · {STATUS_TEXT[season.status] || season.status}
+                          ab {formatWhen(season.start_date, { time: false })} · {season.weeks_total} Wochen · {STATUS_TEXT[season.status] || "Unbekannt"}
                         </span>
                       </span>
                       <span className={`shrink-0 rounded-sm px-2 py-0.5 tls-type-label ${season.visibility === "off" ? "bg-white/5 text-white/55" : "bg-[#29B6E8]/15 text-[#29B6E8]"}`}>
-                        {VISIBILITY_SHORT[season.visibility] || season.visibility}
+                        {VISIBILITY_SHORT[season.visibility] || "Unbekannt"}
                       </span>
                       <ChevronRight className="w-4 h-4 shrink-0 text-white/40" aria-hidden="true" />
                     </Link>

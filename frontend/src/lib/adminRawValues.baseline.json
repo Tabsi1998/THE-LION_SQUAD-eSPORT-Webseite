@@ -92,38 +92,6 @@
     "count": 1,
     "grund": "noch offen aus #1377"
   },
-  "pages/admin/league/AdminLeaguesPage.jsx": {
-    "count": 2,
-    "grund": "noch offen aus #1377"
-  },
-  "pages/admin/league/LeagueStaffSheet.jsx": {
-    "count": 1,
-    "grund": "noch offen aus #1377"
-  },
-  "pages/admin/league/SeasonApplicationsPanel.jsx": {
-    "count": 1,
-    "grund": "noch offen aus #1377"
-  },
-  "pages/admin/league/SeasonCloseTab.jsx": {
-    "count": 1,
-    "grund": "noch offen aus #1377"
-  },
-  "pages/admin/league/SeasonDeskTab.jsx": {
-    "count": 1,
-    "grund": "noch offen aus #1377"
-  },
-  "pages/admin/league/SeasonOverviewTab.jsx": {
-    "count": 1,
-    "grund": "noch offen aus #1377"
-  },
-  "pages/admin/league/SeasonRosterPanel.jsx": {
-    "count": 2,
-    "grund": "noch offen aus #1377"
-  },
-  "pages/admin/league/staffel/StaffelSettingsTab.jsx": {
-    "count": 1,
-    "grund": "noch offen aus #1377"
-  },
   "pages/admin/media/parts.jsx": {
     "count": 2,
     "grund": "noch offen aus #1377"

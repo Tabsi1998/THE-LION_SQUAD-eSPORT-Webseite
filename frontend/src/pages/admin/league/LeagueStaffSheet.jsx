@@ -13,7 +13,7 @@ import { toast } from "sonner";
 const LABELS = Object.fromEntries(LEAGUE_CAPABILITIES.map((row) => [row.key, row.label]));
 
 export function capabilityWords(keys) {
-  return (keys || []).map((key) => LABELS[key] || key).join(" · ");
+  return (keys || []).map((key) => LABELS[key] || "Unbekanntes Recht").join(" · ");
 }
 
 function CapabilityChoice({ value, onChange, idPrefix }) {

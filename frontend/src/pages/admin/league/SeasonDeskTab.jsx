@@ -146,7 +146,7 @@ export function SeasonLog({ seasonId, staffelId = "", version = 0, title = "Prot
                   <span className="text-white/65"> · {row.broadcast.audience}, {row.broadcast.scope}, {row.broadcast.recipients} Empfänger{row.broadcast.mail ? ", mit Mail" : ""}
                     {row.broadcast.state ? (
                       <span className={row.broadcast.state === "interrupted" || row.broadcast.state === "failed" ? "text-warn" : ""} data-testid={`desk-log-state-${row.id}`}>
-                        {" · "}{BROADCAST_STATE[row.broadcast.state] || row.broadcast.state}, {row.broadcast.delivered} zugestellt
+                        {" · "}{BROADCAST_STATE[row.broadcast.state] || "Stand unbekannt"}, {row.broadcast.delivered} zugestellt
                         {row.broadcast.state !== "sent" ? `, ${row.broadcast.processed} von ${row.broadcast.recipients} bearbeitet` : ""}
                       </span>
                     ) : null}
