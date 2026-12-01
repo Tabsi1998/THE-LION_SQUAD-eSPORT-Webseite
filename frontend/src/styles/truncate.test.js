@@ -89,6 +89,11 @@ const ALLOWED = [
   { file: "components/tls/tournament/TournamentLiveStreams.jsx", needle: "truncate\" title={[stream.title, stream.game_name]", why: "Vorschau: Titel des fremden Twitch-Streams, ganz im title" },
   // Stufe 2: Vorschau-Texte, die auf Team-, Liga-, Erfolge-, Partner-, Server- und Mitglieder-Seiten bleiben.
   { file: "pages/public/TeamsPage.jsx", needle: "line-clamp-2\">{t.description}", why: "Vorschau: Beschreibung des Teams in der Liste, ganz auf der Teamseite" },
+  { file: "components/tls/DocumentViewer.jsx", needle: "font-mono truncate border-t border-white/5\" data-testid=\"document-viewer-hash\"", why: "technisch: Prüfsumme des Originals" },
+  { file: "pages/user/MemberAreaPage.jsx", needle: "line-clamp-2\">{benefit.description}", why: "Vorschau: Beschreibung des Vorteils, ganz unter „Alle Vorteile“" },
+  { file: "pages/user/DocumentRows.jsx", needle: "line-clamp-2\">{d.description}", why: "Vorschau: Beschreibung des Dokuments, ganz im Dokument" },
+  { file: "pages/user/MemberNewsPage.jsx", needle: "line-clamp-2\">{n.excerpt}", why: "Vorschau: Anriss der News" },
+  { file: "pages/user/MessagesPage.jsx", needle: "truncate\">{chatPreview(item)}", why: "Vorschau: letzte Nachricht der Unterhaltung, ganz im Chat" },
   { file: "pages/public/ServersPage.jsx", needle: "line-clamp-3\">{server.description}", why: "Vorschau: Beschreibung des Servers in der Karte" },
   { file: "pages/public/PartnerDetailPage.jsx", needle: "truncate min-w-0\" title={[twitch.title", why: "Vorschau: Titel des fremden Twitch-Streams, ganz im title" },
 ];

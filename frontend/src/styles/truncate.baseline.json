@@ -3,7 +3,6 @@
   "dateien": {
     "components/tls/BallotPopup.jsx": 1,
     "components/tls/DiscordNow.jsx": 1,
-    "components/tls/DocumentViewer.jsx": 3,
     "components/tls/fastlap/FastLapDriverChooser.jsx": 2,
     "components/tls/fastlap/FastLapGuestLinkDialog.jsx": 1,
     "components/tls/fastlap/FastLapGuestsPanel.jsx": 1,
@@ -68,12 +67,6 @@
     "pages/public/EsportsOverviewPage.jsx": 2,
     "pages/public/ResultSharePage.jsx": 1,
     "pages/public/SponsorsPage.jsx": 1,
-    "pages/user/DocumentRows.jsx": 1,
-    "pages/user/MemberAreaPage.jsx": 3,
-    "pages/user/MemberNewsPage.jsx": 1,
-    "pages/user/messages/ConversationHeader.jsx": 2,
-    "pages/user/MessagesPage.jsx": 4,
-    "pages/user/YearReviewPage.jsx": 2,
     "styles/printView.css": 2
   }
 }

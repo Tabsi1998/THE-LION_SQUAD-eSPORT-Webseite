@@ -31,8 +31,8 @@ export function ConversationHeader({ user, name, canSend, hint, blockedByMe, onB
           </button>
           <ChatAvatar user={user} />
           <div className="min-w-0">
-            <div className="font-black truncate" data-testid="conversation-name">{name}</div>
-            {user?.username ? <div className="tls-type-small text-white/45 truncate">@{user.username}</div> : null}
+            <div className="font-black tls-wrap tls-wrap--name" data-testid="conversation-name">{name}</div>
+            {user?.username ? <div className="tls-type-small text-white/45 tls-wrap tls-wrap--name">@{user.username}</div> : null}
           </div>
         </div>
         <div className="flex items-center justify-end gap-2 min-w-0">

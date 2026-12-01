@@ -83,8 +83,8 @@ export function DocumentViewer({ path, title, subtitle, downloadPath, onClose, o
       <div className="bg-[#121212] border border-white/10 rounded-sm flex flex-col flex-1 min-h-0">
         <div className="flex items-center gap-2 px-3 py-2 border-b border-white/10 flex-wrap">
           <div className="min-w-0 flex-1">
-            <div className="font-bold truncate" data-testid="document-viewer-title">{title}</div>
-            {subtitle && <div className="tls-type-small text-white/45 truncate">{subtitle}</div>}
+            <div className="font-bold tls-wrap tls-wrap--title" data-testid="document-viewer-title">{title}</div>
+            {subtitle && <div className="tls-type-small text-white/45 tls-wrap">{subtitle}</div>}
           </div>
           <div className="flex items-center gap-1" data-testid="document-viewer-pages">
             <button type="button" onClick={() => go(-1)} disabled={page <= 1} aria-label="Vorherige Seite" className="p-2 text-white/70 hover:text-white disabled:opacity-30"><ChevronLeft className="w-4 h-4" /></button>

@@ -123,8 +123,8 @@ function PageBody({ page, review }) {
           <div className="tls-type-card">{review.events.count === 1 ? "Event besucht" : "Events besucht"}</div>
           <ul className="space-y-1.5">
             {(review.events.items || []).map((item) => (
-              <li key={`${item.name}-${item.date}`} className="flex items-center justify-between gap-3 border-b border-white/10 pb-1.5 tls-type-small">
-                <span className="truncate font-semibold">{item.name}</span><span className="shrink-0 text-white/50 tabular-nums">{item.date}</span>
+              <li key={`${item.name}-${item.date}`} className="flex items-baseline justify-between gap-3 border-b border-white/10 pb-1.5 tls-type-small">
+                <span className="tls-wrap tls-wrap--title font-semibold">{item.name}</span><span className="shrink-0 text-white/50 tabular-nums">{item.date}</span>
               </li>
             ))}
           </ul>
@@ -150,7 +150,7 @@ function PageBody({ page, review }) {
             {(review.achievements.top || []).map((row) => (
               <li key={row.name} className="flex items-center gap-3 tls-type-small">
                 <span className="w-3 h-3 rounded-full shrink-0" style={{ backgroundColor: row.material_color || ROLE_COLORS.honor }} aria-hidden="true" />
-                <span className="font-semibold truncate">{row.name}</span>
+                <span className="font-semibold tls-wrap">{row.name}</span>
                 {row.material_name ? <span className="text-white/45 tls-type-small shrink-0">{row.material_name}</span> : null}
               </li>
             ))}
