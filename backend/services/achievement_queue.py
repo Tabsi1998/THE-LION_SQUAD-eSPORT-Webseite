@@ -39,15 +39,16 @@ LIGHT_SOURCES = frozenset({"chat", "community", "discord", "signal"})
 # ---------------------------------------------------------------- Auswerten
 
 async def request_evaluation(user_ids, reason: str = "", sources=None, *, announce=None, delay_seconds: int | None = None,
-                             occasion: dict | None = None) -> int:
+                             occasion: dict | None = None, occasion_if_new: bool = False) -> int:
     """Betroffene vormerken. Idempotent: eine Person steht höchstens einmal in der Schlange. Mit ``sources``
     (#616) merkt sich der Eintrag, welche Zähler dran sind; ohne Quelle wird alles gerechnet. ``announce`` (#2340):
     welche Quellen dieses Ereignis im stillen Modus laut melden darf - ohne Angabe ``sources``; aus einer stillen
     Vergabe heraus (Neuberechnung) keine. ``delay_seconds`` (#2691): (auch) erst so spät auswerten - für etwas, das erst
     nach einer Frist zählt (ein Einlass nach ein paar Minuten). Wartet schon ein Eintrag oder kommt ein Ereignis dazu, bleibt
     es bei der frühen Auswertung; die späte steht in ``again_at`` und folgt danach (``process_queue``). ``occasion`` (#2740,
-    services/achievement_reason.py): der Anlass für den Grund - nur Kennungen, der letzte gewinnt („zuletzt beim Turnier“);
-    ein Eintrag ohne Anlass lässt einen vorgemerkten stehen."""
+    services/achievement_reason.py): der Anlass für den Grund - nur Kennungen. Der Eintrag sammelt die Anlässe
+    (``occasions``); nennen sie verschiedene Ereignisse, wertet er ohne Anlass aus (``pick_occasion``). Mit
+    ``occasion_if_new`` zählt der Anlass nur für einen neuen Eintrag - ein wartender behält seine."""
     db = get_db()
     later = delay_seconds is not None
     due = (now_utc() + timedelta(seconds=delay_seconds if later else EVAL_DELAY_SECONDS)).isoformat()
@@ -55,8 +56,12 @@ async def request_evaluation(user_ids, reason: str = "", sources=None, *, announ
     loud = set() if in_quiet_scope() else set(sources or ()) if announce is None else set(announce)
 
     def update_for(user_id: str | None = None) -> dict:
-        update = {"$set": {"reason": reason[:60], **({"user_id": user_id} if user_id else {}), **({"occasion": occasion} if occasion else {})},
+        update = {"$set": {"reason": reason[:60], **({"user_id": user_id} if user_id else {})},
                   "$setOnInsert": {"created_at": now_utc().isoformat()}}
+        if occasion and occasion_if_new:
+            update["$setOnInsert"]["occasions"] = [occasion]
+        elif occasion:
+            update["$addToSet"] = {"occasions": occasion}
         if later:
             update["$setOnInsert"]["due_at"] = due
             update["$max"] = {"again_at": due}
@@ -64,7 +69,7 @@ async def request_evaluation(user_ids, reason: str = "", sources=None, *, announ
             # Ein Ereignis wartet nie auf eine späte Auswertung (#2691): ein später Eintrag rückt vor, ``again_at`` bleibt.
             update["$min"] = {"due_at": due}
         if sources:
-            update["$addToSet"] = {"sources": {"$each": sorted(set(sources))}}
+            update.setdefault("$addToSet", {})["sources"] = {"$each": sorted(set(sources))}
         else:
             update["$set"]["full"] = True
         if loud:
@@ -83,7 +88,7 @@ async def request_evaluation(user_ids, reason: str = "", sources=None, *, announ
         await db.achievement_eval_queue.update_many({"user_id": {"$in": sorted(present)}}, update)
     stamp = now_utc().isoformat()
     fresh = [{"user_id": uid, "reason": reason[:60], "due_at": due, "created_at": stamp, **({"sources": sorted(set(sources))} if sources else {"full": True}),
-              **({"announce": sorted(loud)} if loud else {}), **({"again_at": due} if later else {}), **({"occasion": occasion} if occasion else {})}
+              **({"announce": sorted(loud)} if loud else {}), **({"again_at": due} if later else {}), **({"occasions": [occasion]} if occasion else {})}
              for uid in ids if uid not in present]
     if fresh:
         from pymongo.errors import BulkWriteError
@@ -115,8 +120,9 @@ async def process_queue(limit: int = BATCH) -> dict:
             sources = None if entry.get("full") or not entry.get("sources") else set(entry["sources"])
             light = bool(sources) and sources <= LIGHT_SOURCES
             # Laut im stillen Modus (#2340) nur, was ein echtes Ereignis genannt hat - Sweep und Nachläufer bleiben still.
-            # Der Anlass (#2740) nur, wenn einer vorgemerkt ist.
-            occasion = {"occasion": entry["occasion"]} if entry.get("occasion") else {}
+            # Der Anlass (#2740) nur, wenn genau einer vorgemerkt ist.
+            picked = pick_occasion(entry)
+            occasion = {"occasion": picked} if picked else {}
             awarded += await evaluate_user_progress(entry["user_id"], sources, legacy=not light, announce=tuple(entry.get("announce") or ()), **occasion)
         except Exception:  # noqa: BLE001 - eine kaputte Auswertung hält die anderen nicht auf
             logger.warning("[achievements] evaluation failed", exc_info=True)
@@ -124,6 +130,24 @@ async def process_queue(limit: int = BATCH) -> dict:
     if due:
         await db.settings.update_one({"id": STATE_ID}, {"$set": {"id": STATE_ID, "last_queue_run_at": now_utc().isoformat()}}, upsert=True)
     return {"evaluated": len(due), "awarded": awarded}
+
+
+def pick_occasion(entry: dict) -> dict | None:
+    """Der Anlass eines Eintrags (#2740): nennen alle vorgemerkten Anlässe dasselbe Ereignis (Art und Bezug), der mit dem
+    spätesten Zeitpunkt - nennen sie verschiedene, keiner. Dann weiß niemand, welcher Anlass einen Erfolg gebracht hat."""
+    found = [item for item in entry.get("occasions") or [] if isinstance(item, dict)]
+    if isinstance(entry.get("occasion"), dict):   # Einträge aus der Zeit vor der Liste
+        found.append(entry["occasion"])
+    if not found:
+        return None
+
+    def same(item: dict) -> tuple:
+        ref = item.get("ref") or {}
+        return item.get("event"), ref.get("type"), ref.get("id")
+
+    if len({same(item) for item in found}) != 1:
+        return None
+    return max(found, key=lambda item: str(item.get("at") or ""))
 
 
 async def _again_later(entry: dict) -> None:
@@ -135,7 +159,7 @@ async def _again_later(entry: dict) -> None:
         delay = max(0, int((datetime.fromisoformat(again) - now_utc()).total_seconds()) + 1)
         sources = None if entry.get("full") or not entry.get("sources") else entry["sources"]
         await request_evaluation([entry["user_id"]], str(entry.get("reason") or "again"), sources=sources,
-                                 announce=tuple(entry.get("announce") or ()), delay_seconds=delay, occasion=entry.get("occasion"))
+                                 announce=tuple(entry.get("announce") or ()), delay_seconds=delay, occasion=pick_occasion(entry))
     except Exception:  # noqa: BLE001 - dann holt es der nächste Lauf über alle nach
         logger.warning("[achievements] later evaluation not queued", exc_info=True)
 

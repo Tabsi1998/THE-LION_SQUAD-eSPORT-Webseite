@@ -115,15 +115,15 @@ async def test_no_occasion_for_recount_recheck_and_corrections(flow, monkeypatch
 
     # Abschluss nachholen: kein „zuletzt“ - es ist ein Nachtrag, kein Ereignis.
     await _request_finish_evaluation(flow.db, tournament["id"], "recheck")
-    assert "occasion" not in await flow.db.achievement_eval_queue.find_one({"user_id": paula["id"]}, {"_id": 0})
+    assert "occasions" not in await flow.db.achievement_eval_queue.find_one({"user_id": paula["id"]}, {"_id": 0})
     await flow.db.achievement_eval_queue.delete_many({})
     # Ergebnis korrigiert (force): ebenso.
     await notify_match_result_confirmed(flow.db, match, force=True)
-    assert "occasion" not in await flow.db.achievement_eval_queue.find_one({"user_id": paula["id"]}, {"_id": 0})
+    assert "occasions" not in await flow.db.achievement_eval_queue.find_one({"user_id": paula["id"]}, {"_id": 0})
     await flow.db.achievement_eval_queue.delete_many({})
     # Veröffentlichen (kein Nachtrag) nennt das Turnier weiter.
     await _request_finish_evaluation(flow.db, tournament["id"], "results_published")
-    assert (await flow.db.achievement_eval_queue.find_one({"user_id": paula["id"]}, {"_id": 0}))["occasion"]["ref"]["id"] == tournament["id"]
+    assert (await flow.db.achievement_eval_queue.find_one({"user_id": paula["id"]}, {"_id": 0}))["occasions"][0]["ref"]["id"] == tournament["id"]
 
     # Still nachgerechnet (Neuberechnung, Nachtrag): kein Anlass, auch wenn das Ereignis einen nennt.
     async def marker_for(self, key):
@@ -135,6 +135,48 @@ async def test_no_occasion_for_recount_recheck_and_corrections(flow, monkeypatch
     await badges.evaluate_user_progress(paula["id"], {"match"}, occasion=occ)
     lob = await award_of(flow, paula, "lob_1")
     assert lob["recount_id"] == "rc-1" and "ref" not in lob["context"]["reason"]
+
+
+# ------------------------------------------------------------------ Warteschlange: verschiedene Anlässe
+
+def queued_occasion(event, tournament_id, at=None):
+    return reason.occasion(event, ref={"type": "tournament", "id": tournament_id}, at=at)
+
+
+async def run_queue(monkeypatch, *, during=None) -> list:
+    """Die Warteschlange einmal abarbeiten - und mitschreiben, mit welchem Anlass ausgewertet wird."""
+    seen = []
+
+    async def evaluator(user_id, sources=None, legacy=True, *, announce=None, occasion=None):
+        seen.append(occasion)
+        if during:
+            await during(user_id)
+        return 0
+
+    monkeypatch.setattr(achievement_queue, "evaluator", lambda: evaluator)
+    await achievement_queue.process_queue()
+    return seen
+
+
+@pytest.mark.asyncio
+async def test_queue_drops_the_occasion_when_two_events_disagree(flow, monkeypatch):
+    paula = await flow.add_user(name="paula")
+    # Turnier A abgeschlossen, kurz danach ein Spiel in Turnier B: welcher Anlass einen Erfolg brachte, weiß niemand.
+    await achievement_queue.request_evaluation([paula["id"]], "tournament_completed", occasion=queued_occasion("tournament", "A"))
+    await achievement_queue.request_evaluation([paula["id"]], "match_result", occasion=queued_occasion("match", "B"))
+    assert await run_queue(monkeypatch) == [None]
+
+    # Zwei Spiele im selben Turnier: ein Anlass, der spätere Zeitpunkt.
+    await achievement_queue.request_evaluation([paula["id"]], "match_result", occasion=queued_occasion("match", "B", "2026-11-28T20:00:00+00:00"))
+    await achievement_queue.request_evaluation([paula["id"]], "match_result", occasion=queued_occasion("match", "B", "2026-11-28T21:00:00+00:00"))
+    await achievement_queue.request_evaluation([paula["id"]], "sweep")   # ohne Anlass: ändert nichts
+    assert await run_queue(monkeypatch) == [queued_occasion("match", "B", "2026-11-28T21:00:00+00:00")]
+
+    # Viele auf einmal (Massenweg) genauso.
+    max_ = await flow.add_user(name="max")
+    await achievement_queue.request_evaluation([paula["id"]], "x", occasion=queued_occasion("match", "C"))
+    await achievement_queue.request_evaluation([paula["id"], max_["id"]], "y", occasion=queued_occasion("tournament", "D"))
+    assert sorted(await run_queue(monkeypatch), key=str) == sorted([None, queued_occasion("tournament", "D")], key=str)
 
 
 # ------------------------------------------------------------------ Zähler mit Turnier
@@ -150,7 +192,7 @@ async def test_match_result_names_the_tournament_for_match_counters_only(flow):
 
     await notify_match_result_confirmed(flow.db, match)
     entry = await flow.db.achievement_eval_queue.find_one({"user_id": paula["id"]}, {"_id": 0})
-    assert entry["occasion"] == {"event": "match", "ref": {"type": "tournament", "id": tournament["id"]}, "at": "2026-11-28T22:41:00+00:00"}
+    assert entry["occasions"] == [{"event": "match", "ref": {"type": "tournament", "id": tournament["id"]}, "at": "2026-11-28T22:41:00+00:00"}]
     await drain()
 
     lob, leser = await award_of(flow, paula, "lob_1"), await award_of(flow, paula, "leser_1")
