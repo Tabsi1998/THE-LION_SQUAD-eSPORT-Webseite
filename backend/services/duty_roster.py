@@ -983,6 +983,10 @@ async def notify_event_cancelled(db, event: dict, round_no: int) -> dict:
     (``cancel_round``) und Person genau einmal. Ein Plan im Entwurf hat niemanden zu benachrichtigen."""
     # Wieder abgesagt: der Hinweis „Absage zurückgenommen“ an der Verwaltungsseite gilt nicht mehr.
     await db.duty_rosters.update_one({"event_id": event["id"]}, {"$set": {"reinstated": None}})
+    # Offene Änderungswünsche (Stufe 2) sind mit der Absage erledigt - still, „Dienst entfällt“ sagt es schon. Nimmt die Leitung die
+    # Absage zurück, öffnen sie sich nicht von selbst wieder (Review #2635).
+    await db.duty_requests.update_many({"event_id": event["id"], "open": True},
+                                       {"$set": {"status": "obsolete", "updated_at": now_utc().isoformat()}, "$unset": {"open": ""}})
     # Der Grund der Absage (falls angegeben) steht in Glocke, Push und Mail (Review #2635).
     reason = str(event.get("cancel_reason") or "").strip().rstrip(".")
     because = f" Grund: {reason}." if reason else ""

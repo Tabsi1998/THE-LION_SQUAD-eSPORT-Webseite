@@ -142,7 +142,10 @@ auf Zusage“. Den Grund sieht die andere Person nicht.
 
 Die Person (beim Tausch beide) bekommt die Entscheidung in Glocke und Push, mit der Antwort der Leitung; in „Mein Dienst“
 steht sie am Dienst. Fällt ein Dienst mit „Änderungen veröffentlichen“ weg oder geht er an eine andere Person, sind seine
-offenen Wünsche erledigt. Im Protokoll stehen nur Kennungen.
+offenen Wünsche erledigt – ebenso, wenn die andere Person beim Tausch ihr Konto löscht. Die Person bekommt dann „Dein Wunsch hat
+sich erledigt, weil sich der Plan geändert hat“, und in „Mein Dienst“ steht er als erledigt. Wird das Event abgesagt, sind alle
+offenen Wünsche erledigt (ohne eigene Nachricht – „Dienst entfällt“ sagt es schon); Zusagen und Bestätigen gehen dann nicht
+mehr, und wird die Absage zurückgenommen, öffnen sie sich nicht von selbst wieder. Im Protokoll stehen nur Kennungen.
 
 ## Erinnerungen
 

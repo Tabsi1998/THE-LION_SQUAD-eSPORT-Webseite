@@ -501,6 +501,35 @@ async def test_wunsch_erledigt_durch_kontoloeschung_der_anderen_person_meldet_si
     assert [row["title"] for row in await notes(flow, anna)] == ["Sommerfest: Dein Wunsch hat sich erledigt, weil sich der Plan geändert hat"]
 
 
+# ---------------------------------------------------------------- Review: abgesagtes Event
+
+@pytest.mark.asyncio
+async def test_absage_schliesst_offene_wuensche_und_sperrt_zusage_und_bestaetigen(flow):
+    lead, anna, ben, event, view = await setup(flow)
+    flow.act_as(anna)
+    swap_id = (await ok(await flow.post(f"{mine_url(event)}/wuensche", json={"shift_id": block_of(view, anna)["id"], "kind": "swap",
+                                                                              "swap_shift_id": block_of(view, ben)["id"]})))["requests"][0]["id"]
+    flow.act_as(ben)
+    other_id = (await ok(await flow.post(f"{mine_url(event)}/wuensche", json={"shift_id": block_of(view, ben)["id"], "kind": "other", "reason": "x"})))["requests"][0]["id"]
+    flow.act_as(lead)
+    assert (await flow.patch(f"/api/events/{event['id']}", json={"status": "cancelled"})).status_code == 200
+    rows = {row["id"]: row for row in await flow.db.duty_requests.find({}, {"_id": 0}).to_list(10)}
+    assert {rows[swap_id]["status"], rows[other_id]["status"]} == {"obsolete"} and "open" not in rows[swap_id]
+    # Auch ein Wunsch, der (etwa über einen alten Stand) noch offen ist, lässt sich weder zusagen noch bestätigen.
+    await flow.db.duty_requests.update_one({"id": swap_id}, {"$set": {"status": "partner", "open": True}})
+    await flow.db.duty_requests.update_one({"id": other_id}, {"$set": {"status": "open", "open": True}})
+    flow.act_as(ben)
+    refused = await flow.post(f"{mine_url(event)}/wuensche/{swap_id}/antwort", json={"accept": True})
+    assert refused.status_code == 409 and "abgesagt" in refused.json()["detail"]
+    flow.act_as(lead)
+    refused = await flow.post(f"{base(event)}/requests/{other_id}/approve", json={})
+    assert refused.status_code == 409 and "abgesagt" in refused.json()["detail"]
+    # Absage zurückgenommen: nichts öffnet sich von selbst wieder.
+    await flow.db.duty_requests.update_many({}, {"$set": {"status": "obsolete"}, "$unset": {"open": ""}})
+    assert (await flow.patch(f"/api/events/{event['id']}", json={"status": "scheduled"})).status_code == 200
+    assert await flow.db.duty_requests.count_documents({"open": True}) == 0
+
+
 # ---------------------------------------------------------------- Review: Pausen gehen bei „andere Zeit“ mit
 
 async def time_wish(flow, event, view, anna, start: str, end: str) -> str:

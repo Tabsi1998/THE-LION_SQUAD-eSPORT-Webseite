@@ -230,6 +230,8 @@ async def partner_answer(db, event: dict, user: dict, request_id: str, accept: b
             raise DutyError(404, GONE)
         if row.get("status") != PARTNER:
             raise DutyError(409, "Diese Anfrage ist schon beantwortet oder zurückgezogen.")
+        if accept and event.get("status") == "cancelled":
+            raise DutyError(409, "Das Event ist abgesagt – der Tausch entfällt.")
         if accept:
             # Beide Dienste müssen noch so stehen, wie sie angefragt wurden - Person und Block (Review #2635).
             other = await db.duty_shifts.find_one({"id": (row.get("wish") or {}).get("swap_shift_id")}, {"_id": 0})
@@ -271,6 +273,8 @@ async def decide(db, event: dict, me: dict, request_id: str, *, approve: bool, a
             raise DutyError(409, "Die andere Person hat dem Tausch noch nicht zugesagt.")
         if row.get("status") != OPEN:
             raise DutyError(409, "Dieser Wunsch ist schon erledigt.")
+        if approve and event.get("status") == "cancelled":
+            raise DutyError(409, "Das Event ist abgesagt – bestätigen geht nicht mehr.")
         applied = False
         result: dict = {}
         if approve and apply:
