@@ -45,11 +45,13 @@ export const NOTIFICATION_TOPICS: NotificationTopic[] = [
   { k: "news_events", l: "News & Events", d: "Neue Vereinsnews, neue Events und wichtige Ankündigungen.", requiresNewsletter: true },
   { k: "club_internal", l: "Vereinsintern", d: "Interne Events und News, die nur Mitglieder sehen.", defaultOn: true },
   { k: "helper_shifts", l: "Helferdienste", d: "Nur für Vereinsmitglieder: Aufrufe für offene Helferschichten und die Erinnerung am Vortag.", defaultOn: true, channels: ["in_app", "push", "browser", "discord"] },
+  // Dienstplan (#2635): für alle Konten, die bei einem Event eingeteilt sind - der veröffentlichte Plan und jede Änderung.
+  { k: "duty_roster", l: "Dienstplan", d: "Wenn du bei einem Event eingeteilt bist: dein Dienstplan und jede Änderung an deinen Diensten.", defaultOn: true },
 ];
 // Die Themen der Stufen-Liste in der Reihenfolge des Servers (LEVEL_TOPICS) - gilt, falls die Antwort keine nennt.
 export const LEVEL_TOPIC_KEYS = [
   "match_reminders", "tournament_updates", "prize_updates", "achievements", "billing_updates",
-  "membership_updates", "community_messages", "news_events", "club_internal", "helper_shifts",
+  "membership_updates", "community_messages", "news_events", "club_internal", "helper_shifts", "duty_roster",
 ];
 // Wie EXEMPTION_TEXTS in backend/services/quiet_hours_rules.py - falls die Antwort keine nennt.
 export const QUIET_EXCEPTIONS_FALLBACK = [

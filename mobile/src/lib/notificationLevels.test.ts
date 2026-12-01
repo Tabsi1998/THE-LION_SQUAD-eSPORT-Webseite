@@ -27,6 +27,13 @@ describe("Stufen und Themen", () => {
     expect(topics.map((topic) => topic.k)).toEqual(LEVEL_TOPIC_KEYS);
   });
 
+  test("Dienstplan (#2635): eigenes Thema für alle Konten, als letztes in der Liste - Wörter wie im Web", () => {
+    const duty = NOTIFICATION_TOPICS.find((topic) => topic.k === "duty_roster");
+    expect(duty).toEqual({ k: "duty_roster", l: "Dienstplan", d: "Wenn du bei einem Event eingeteilt bist: dein Dienstplan und jede Änderung an deinen Diensten.", defaultOn: true });
+    expect(LEVEL_TOPIC_KEYS[LEVEL_TOPIC_KEYS.length - 1]).toBe("duty_roster");
+    expect(levelTopics(["helper_shifts", "duty_roster"]).map((topic) => topic.l)).toEqual(["Helferdienste", "Dienstplan"]);
+  });
+
   test("eine Stufe setzt genau die drei Schalter je Thema - und wird danach erkannt", () => {
     for (const level of SERVER_LEVELS) {
       const prefs = levelPatch(level);
