@@ -159,10 +159,10 @@ async def _get_active_user(db, user_id: str) -> dict:
 async def search_message_users(q: str | None = None, me: dict = Depends(get_current_user)):
     """Wem schreiben (#2700, ``services/person_search.py``): öffentliche Profile und eigene Chats mit jedem Teil des
     Namens, private Profile nur mit dem exakten Benutzernamen - dann nur mit ihm, ohne Anzeigename und Bild."""
-    from services.person_search import chat_partners, findable, search_filter, shown_person
+    from services.person_search import chat_partners, findable, search_filter, search_text, shown_person
 
     db = get_db()
-    needle = (q or "").strip()
+    needle = search_text(q)
     if len(needle) < 2:
         return []
     contacts = await chat_partners(db, me["id"])

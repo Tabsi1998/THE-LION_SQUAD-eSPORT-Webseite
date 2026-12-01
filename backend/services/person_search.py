@@ -33,12 +33,17 @@ async def chat_partners(db, me_id: str) -> set[str]:
     return {user_id for user_id in received if user_id and user_id != me_id}
 
 
+def search_text(q: str | None) -> str:
+    """Das Suchwort: ohne Leerzeichen am Rand und ohne ``@`` am Anfang - „@name“ sucht wie „name“ (Runde 4)."""
+    return (q or "").strip().lstrip("@").strip()
+
+
 def search_filter(needle: str | None, contacts: set[str]) -> dict:
     """Wen die Suche findet: gelistete Profile und Kontakte mit jedem Teil von Benutzer- oder Anzeigename, alle anderen
     nur mit dem exakten Benutzernamen. Ohne Suchwort nur gelistete Profile und Kontakte."""
     listed = {"privacy_public_profile": True, "anonymized_at": None}
     known = {"id": {"$in": sorted(contacts)}}
-    text = (needle or "").strip()
+    text = search_text(needle)
     if not text:
         return {"$or": [listed, known]}
     pattern = re.escape(text)

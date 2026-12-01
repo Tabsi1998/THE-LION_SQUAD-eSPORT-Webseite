@@ -120,6 +120,30 @@ async def test_wer_mir_geschrieben_hat_sieht_mich_nicht_dadurch(flow):
     assert [row["user"]["display_name"] for row in mine] == [p["offen"]["display_name"]], "öffentlich wie bisher"
 
 
+async def search_urls(flow, p) -> dict[str, str]:
+    """Die drei Suchen mit „q=“ am Ende: Direktnachricht, Team-Einladung, Erwähnung im Turnier."""
+    tournament = await flow.create_tournament(status="live")
+    for key in ("privat", "offen", "ich"):
+        await flow.register(tournament, p[key])
+    flow.act_as(p["ich"])
+    created = await flow.post("/api/teams", json={"name": "Probe Suchrudel", "tag": "PSR"})
+    assert created.status_code == 200, created.text
+    return {"nachricht": "/api/messages/users?q=", "einladung": f"/api/teams/{created.json()['id']}/invite-candidates?q=",
+            "erwaehnung": f"/api/users/mention-search?scope=tournament&scope_id={tournament['id']}&q="}
+
+
+@pytest.mark.asyncio
+async def test_ein_at_am_anfang_zaehlt_nicht(flow):
+    """„@name“ sucht wie „name“ - überall (Runde 4)."""
+    p = await cast(flow)
+    urls = await search_urls(flow, p)
+    exact = {label: by_id((await flow.get(f"{url}%40SUCHGAMER-privat")).json()) for label, url in urls.items()}
+    assert {label: list(rows) for label, rows in exact.items()} == {label: [p["privat"]["id"]] for label in urls}
+    assert all(reduced(rows[p["privat"]["id"]], p["privat"]) for rows in exact.values())
+    partial = {label: p["offen"]["id"] in by_id((await flow.get(f"{url}%40offen")).json()) for label, url in urls.items()}
+    assert partial == {label: True for label in urls}
+
+
 @pytest.mark.asyncio
 async def test_team_einladung_private_nur_mit_exaktem_benutzernamen(flow):
     p = await cast(flow)

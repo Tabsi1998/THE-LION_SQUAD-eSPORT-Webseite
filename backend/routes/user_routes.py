@@ -372,8 +372,10 @@ async def mention_search(
     scope_id: str | None = None,
     me: dict = Depends(get_current_user),
 ):
+    from services.person_search import search_text
+
     db = get_db()
-    needle = (q or "").strip().lstrip("@")
+    needle = search_text(q)
     if len(needle) < 1:
         return []
 
