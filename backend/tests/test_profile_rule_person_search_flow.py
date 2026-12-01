@@ -145,16 +145,15 @@ async def test_ein_at_am_anfang_zaehlt_nicht(flow):
 
 
 @pytest.mark.asyncio
-async def test_die_suchen_haben_ein_limit_je_konto(flow):
-    """Höchstens 30 Suchen je Minute und Konto (Runde 4) - gegen das Durchprobieren von Benutzernamen. Zählt zwei Fenster
-    durch, damit ein Minutenwechsel mitten im Test nichts ändert."""
+async def test_die_suchen_haben_ein_limit_je_konto(flow, still_rate_limit_clock):
+    """Höchstens 30 Suchen je Minute und Konto (Runde 4) - gegen das Durchprobieren von Benutzernamen. Die Uhr der
+    Drosselung steht (``still_rate_limit_clock``) - ein Minutenwechsel mitten im Test ändert nichts."""
     p = await cast(flow)
     urls = await search_urls(flow, p)
     for label, url in urls.items():
         first = [(await flow.get(f"{url}suchgamer-{i:02d}")).status_code for i in range(30)]
         assert first == [200] * 30, label
-        more = [(await flow.get(f"{url}suchgamer-{i:02d}")).status_code for i in range(31)]
-        assert 429 in more and set(more) <= {200, 429}, (label, more)
+        assert (await flow.get(f"{url}suchgamer-30")).status_code == 429, label
 
 
 @pytest.mark.asyncio
