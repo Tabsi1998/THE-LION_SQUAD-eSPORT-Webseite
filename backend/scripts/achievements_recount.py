@@ -13,8 +13,13 @@ Ohne Schalter zeigt das Werkzeug den Stand: ob der stille Modus an ist und wie w
 - ``--neu-pruefen`` (auch ``--recheck``): nach einer Katalog-Änderung während des stillen Modus aufrufen. Alle Konten
   gelten wieder als nicht nachgerechnet und werden still neu ausgewertet - bis dahin meldet auch ein echtes Ereignis
   nichts laut, damit neue Stufen für Altansprüche nicht einzeln gemeldet werden.
+- ``--nachtrag KENNUNG``: Nachträge nach einer Reparatur von Zählern still vergeben (``begin_backfill``) - gleich nach dem
+  Ausrollen, vor dem nächsten 15-Minuten-Lauf. Läuft die Neuberechnung noch, nimmt sie die Nachträge mit; sonst beginnt
+  eine neue mit dieser Kennung; der Erfolg der Woche wird dabei einmal neu berechnet (nie geheim). Abgeschlossen wird mit
+  ``--abschliessen``: je Person EINE Glocke („Du hast X Erfolge nachträglich bekommen“), kein Push.
 
 Am Server, im Backend-Container:
+    docker compose exec backend python -m scripts.achievements_recount --nachtrag erfolge-nachtrag-1
     docker compose exec backend python -m scripts.achievements_recount --probelauf
     docker compose exec backend python -m scripts.achievements_recount --neu-pruefen
     docker compose exec backend python -m scripts.achievements_recount --abschliessen
@@ -41,6 +46,8 @@ def parse(argv: list[str]) -> argparse.Namespace:
     action.add_argument("--starten", "--start", dest="start", action="store_true", help="stillen Modus einschalten, falls er fehlt")
     action.add_argument("--neu-pruefen", "--recheck", dest="recheck", action="store_true",
                         help="nach einer Katalog-Änderung während des stillen Modus: alle Konten still neu auswerten")
+    action.add_argument("--nachtrag", "--backfill", dest="backfill", metavar="KENNUNG",
+                        help="Nachträge nach einer Reparatur still vergeben, am Ende je Person eine Glocke")
     return parser.parse_args(argv)
 
 
@@ -88,6 +95,8 @@ async def main(argv: list[str] | None = None, *, out=None) -> int:
         out.write(await recount.begin() + "\n")
     elif args.recheck:
         out.write(await recount.recheck() + "\n")
+    elif args.backfill:
+        out.write(await recount.begin_backfill(marker=str(args.backfill).strip()) + "\n")
     elif args.dry_run:
         result = await recount.dry_run(progress=progress)
         if result.get("status") != "done":

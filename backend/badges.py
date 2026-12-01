@@ -43,6 +43,16 @@ logger = logging.getLogger("tls.achievements")
 
 
 # ---------------- Seed / Migration ----------------
+# Felder, die der Code-Katalog nur manchmal trägt: steht eines nicht (mehr) im Katalog, nimmt der Seed es auch aus der
+# Datenbank - sonst bliebe etwa eine gestrichene weibliche Form („name_f“) für immer stehen.
+SEED_OPTIONAL_FIELDS = ("name_f",)
+
+
+def _seed_unset(doc: dict) -> dict:
+    gone = {field: "" for field in SEED_OPTIONAL_FIELDS if field not in doc}
+    return {"$unset": gone} if gone else {}
+
+
 async def seed_badges():
     """Seed groups + tiers; one-time wipe of legacy `badges` / `user_badges`."""
     db = get_db()
@@ -73,7 +83,8 @@ async def seed_badges():
         await db.achievement_groups.update_one(
             {"code": g["code"]},
             {"$set": {**g, "id": g["code"]},
-             "$setOnInsert": {"created_at": now_utc().isoformat(), "is_admin_created": False}},
+             "$setOnInsert": {"created_at": now_utc().isoformat(), "is_admin_created": False},
+             **_seed_unset(g)},
             upsert=True,
         )
         seeded_groups.append({"code": g["code"], **flags})
@@ -84,7 +95,8 @@ async def seed_badges():
         await db.achievements.update_one(
             {"code": t["code"]},
             {"$set": {**t, "id": t["code"]},
-             "$setOnInsert": {"created_at": now_utc().isoformat()}},
+             "$setOnInsert": {"created_at": now_utc().isoformat()},
+             **_seed_unset(t)},
             upsert=True,
         )
         seeded_tiers.append({"code": t["code"], **flags})
@@ -292,6 +304,16 @@ async def list_groups_for_user(user_id: str | None, viewer: dict | None) -> list
     # Je Gruppe (Review N5): Turnierleitung und Gastgeber die Turnierleitung, Schiedsrichter auch die Liga-Leitung.
     scopes = await achievement_reach.staff_scopes(db, subject)
     now = now_utc()
+    # Stufen-Gruppen (App-Nutzer, Überall dabei): der Fortschritt in Tagen bzw. Servern statt der Stufen-Nummer.
+    from services import achievement_stages
+    enabled_servers = await achievement_stages.servers_enabled(db) if any(t.get("condition_key") == achievement_stages.SERVER_STAGE_KEY for t in tiers) else 0
+    # Namen in der Form der Person, um deren Erfolge es geht („Schneekönigin“) - ohne Person der heutige Name.
+    from services import achievement_names
+    form = await achievement_names.form_for(db, user_id)
+    # Fremde Erfolge: Geheimes nur, wenn die ansehende Person es selbst gefunden hat.
+    from services import achievement_visibility
+    foreign = bool(user_id) and not (viewer and viewer.get("id") == user_id)
+    known = await achievement_visibility.known_secrets(db, viewer) if foreign and not is_admin else None
 
     out = []
     for g in groups:
@@ -305,7 +327,7 @@ async def list_groups_for_user(user_id: str | None, viewer: dict | None) -> list
             if not user_id or g["code"] not in earned_group_codes:
                 continue
         elif is_hidden and not is_admin:
-            if not user_id or g["code"] not in earned_group_codes:
+            if not user_id or g["code"] not in earned_group_codes or (known is not None and g["code"] not in known):
                 continue
         elif not g.get("public") and not is_admin:
             continue
@@ -325,9 +347,14 @@ async def list_groups_for_user(user_id: str | None, viewer: dict | None) -> list
             ck = t.get("condition_key")
             target = t.get("progress_target") or 0
             cur = progress.get(ck, 0) if ck else 0
+            staged = achievement_stages.tier_progress(t, progress, enabled_servers=enabled_servers)
+            if staged:
+                cur, target = staged
             earned_doc = awarded_codes.get(t["code"])
+            # „Push einschalten“ statt „29/30, Noch 1“ (App-Nutzer III) - nur für die Person selbst, solange die Stufe offen ist.
+            hint = achievement_stages.tier_hint(t, progress) if staged and not earned_doc and not foreign else None
             tier_payload = {
-                **t,
+                **achievement_names.personal(t, form),
                 **material_fields(t, g),
                 "earned": bool(earned_doc),
                 "earned_at": earned_doc["earned_at"] if earned_doc else None,
@@ -345,6 +372,7 @@ async def list_groups_for_user(user_id: str | None, viewer: dict | None) -> list
                 # Nicht mehr erreichbar (#2339): zählt nirgends mit - die Seite zeigt es an der erhaltenen Stufe.
                 "retired": achievement_reach.tier_retired(t, g, now),
                 "retired_reason": achievement_reach.retired_reason(t, g) if achievement_reach.tier_retired(t, g, now) else None,
+                **({"hint": hint} if hint else {}),
             }
             if is_negative:
                 tier_payload.update({
@@ -360,7 +388,7 @@ async def list_groups_for_user(user_id: str | None, viewer: dict | None) -> list
         earned_levels = [t["level"] for t in out_tiers if t["earned"]]
         earned_ranks = [int(t.get("rank") or 0) for t in out_tiers if t["earned"]]
         out.append({
-            **g,
+            **achievement_names.personal(g, form),
             "hidden": is_hidden,
             "retired": group_retired,
             "description": _safe_negative_group_description() if is_negative else g.get("description"),
@@ -377,6 +405,13 @@ async def list_user_awards(user_id: str, viewer: dict | None) -> list[dict]:
     """Profile/public award list. Earned negative/fun awards are visible, but secret."""
     db = get_db()
     awards = await db.user_achievements.find({"user_id": user_id}, {"_id": 0}).sort("earned_at", -1).to_list(500)
+    # Namen in der Form der Person, der die Vergaben gehören („Schneekönigin“).
+    from services import achievement_names
+    form = await achievement_names.form_for(db, user_id)
+    # Fremde Erfolge: Geheimes nur, wenn die ansehende Person es selbst gefunden hat (die Verwaltung sieht alles).
+    from services import achievement_visibility
+    own_view = bool(viewer) and viewer.get("id") == user_id
+    known = None if own_view else await achievement_visibility.known_secrets(db, viewer)
     out = []
     for a in awards:
         t = await db.achievements.find_one({"code": a["tier_code"]}, {"_id": 0})
@@ -385,14 +420,16 @@ async def list_user_awards(user_id: str, viewer: dict | None) -> list[dict]:
         g = await db.achievement_groups.find_one({"code": t["group_code"]}, {"_id": 0})
         if not g:
             continue
+        if known is not None and achievement_visibility.is_secret_group(g) and g["code"] not in known:
+            continue
         is_negative = bool(g.get("is_negative"))
         out.append({
-            **t,
+            **achievement_names.personal(t, form),
             "award_id": a.get("id"),
             "description": _safe_negative_description() if is_negative else t.get("description"),
             "condition_key": None if is_negative else t.get("condition_key"),
             "progress_target": None if is_negative else t.get("progress_target"),
-            "group_name": g["name"],
+            "group_name": achievement_names.name_for(g, form),
             "group_category": g["category"],
             "group_icon": g["icon"],
             "group_accent": g["accent_color"],

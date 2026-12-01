@@ -47,11 +47,11 @@
         "grund": "Bestand vor dem Prüftor (#1660): Animation mit fester Dauer ohne eigenes Gegenstück für „Bewegung reduzieren“. Nachrüsten steht aus."
       },
       "token-duration": {
-        "anzahl": 9,
+        "anzahl": 8,
         "grund": "Bestand vor dem Prüftor (#1660): feste Dauer aus der Zeit vor den Bewegungs-Tokens (#1070). Umstellung auf --tls-motion-* bzw. duration-fast/mid/slow steht aus."
       },
       "token-easing": {
-        "anzahl": 6,
+        "anzahl": 5,
         "grund": "Bestand vor dem Prüftor (#1660): feste Kurve aus der Zeit vor den Bewegungs-Tokens (#1070). Umstellung auf --tls-ease bzw. ease-tls steht aus."
       }
     },
@@ -99,10 +99,6 @@
       "layout-property": {
         "anzahl": 4,
         "grund": "Bestand vor dem Prüftor (#1660): animiert eine Layout-Eigenschaft (Breite, Höhe, Lage oder transition-all). Umbau auf transform/opacity steht aus, das Verhalten bleibt bis dahin gleich."
-      },
-      "reduced-motion": {
-        "anzahl": 4,
-        "grund": "Bestand vor dem Prüftor (#1660): Animation mit fester Dauer ohne eigenes Gegenstück für „Bewegung reduzieren“. Nachrüsten steht aus."
       },
       "token-duration": {
         "anzahl": 5,

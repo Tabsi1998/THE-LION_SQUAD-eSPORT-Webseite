@@ -83,6 +83,55 @@ def test_plan_maps_tiers_kinds_dates_and_closed_companies():
     assert dolibarr_sponsors.company_from_row({"id": "7", "name": "X", "array_options": {"options_sponsor_end": "1767139200"}}, kind="sponsor", sub_label=None)["contract_end"] == "2025-12-31"
 
 
+# Mitternacht in Wien als Unix-Sekunden - so liefert Dolibarrs REST-API Datums-Zusatzfelder, wenn der Server in Wiener Zeit läuft.
+VIENNA_2026_01_01 = 1767222000  # 2025-12-31 23:00 UTC
+VIENNA_2026_12_31 = 1798671600  # 2026-12-30 23:00 UTC
+
+
+def _contract(options: dict) -> tuple:
+    company = dolibarr_sponsors.company_from_row({"id": "9", "name": "Muster GmbH", "array_options": options}, kind="sponsor", sub_label="Platin")
+    return company["contract_start"], company["contract_end"]
+
+
+def test_laufzeit_von_bis_is_the_contract_and_unix_seconds_count_as_vienna_days():
+    """„Laufzeit von/bis“ am Geschäftspartner (#2694): als Text, mit Uhrzeit und als Unix-Sekunden für Mitternacht in Wien -
+    in UTC gelesen wäre der 1. Jänner der 31. Dezember. Die älteren Codes gelten weiter, „Laufzeit“ hat Vorrang."""
+    assert _contract({"options_laufzeit_von": "2026-01-01", "options_laufzeit_bis": "2026-12-31"}) == ("2026-01-01", "2026-12-31")
+    assert _contract({"options_laufzeit_von": "2026-01-01 00:00:00", "options_laufzeit_bis": "2026-12-31 00:00:00"}) == ("2026-01-01", "2026-12-31")
+    assert _contract({"options_laufzeit_von": VIENNA_2026_01_01, "options_laufzeit_bis": str(VIENNA_2026_12_31)}) == ("2026-01-01", "2026-12-31")
+    # Ein Dolibarr in UTC liefert Mitternacht UTC - auch das bleibt derselbe Tag.
+    assert _contract({"options_laufzeit_von": 1767225600, "options_laufzeit_bis": 1798675200}) == ("2026-01-01", "2026-12-31")
+    assert _contract({"options_laufzeit_von": "2026-01-01", "options_sponsor_start": "2020-01-01", "options_sponsor_end": "2030-12-31"}) == ("2026-01-01", "2030-12-31")
+    assert _contract({"options_laufzeit_von": "", "options_laufzeit_bis": None, "options_sponsor_start": "2024-01-01"}) == ("2024-01-01", None)
+    assert _contract({"options_laufzeit_von": "kein Datum", "options_laufzeit_bis": 0}) == (None, None)
+
+
+@pytest.mark.asyncio
+async def test_sync_writes_laufzeit_von_bis_as_contract_start_and_end(flow, fake):
+    """Der ganze Weg (#2694): Kategorie „Sponsoren“ mit Stufen als Unterkategorien, Laufzeit in „Laufzeit von/bis“ -
+    beim Abgleich landen Start und Ende am Sponsor, ob Dolibarr sie als Text oder als Unix-Sekunden schickt."""
+    await connect(flow)
+    sponsoren = int(fake.add_category("Sponsoren")["id"])
+    platin = int(fake.add_category("Platin", parent=sponsoren)["id"])
+    silber = int(fake.add_category("Silber", parent=sponsoren)["id"])
+    text = fake.add_thirdparty("Kappa Werkstatt", array_options={"options_laufzeit_von": "2026-01-01", "options_laufzeit_bis": "2026-12-31"})
+    unix = fake.add_thirdparty("Lambda Druck", array_options={"options_laufzeit_von": VIENNA_2026_01_01, "options_laufzeit_bis": VIENNA_2026_12_31})
+    fake.categorize(text["id"], sponsoren, platin)
+    fake.categorize(unix["id"], sponsoren, silber)
+
+    admin = await flow.add_user(role="club_admin")
+    flow.act_as(admin)
+    switched = await flow.patch("/api/admin/dolibarr/sponsors", json={"from_dolibarr": True, "sponsor_category": "Sponsoren"})
+    assert switched.status_code == 200, switched.text
+    assert switched.json()["result"]["sponsors"]["created"] == 2
+
+    rows = {row["name"]: row async for row in flow.db.sponsors.find({"source": "dolibarr"}, {"_id": 0})}
+    assert {name: (row["tier"], row["contract_start"], row["contract_end"]) for name, row in rows.items()} == {
+        "Kappa Werkstatt": ("platinum", "2026-01-01", "2026-12-31"),
+        "Lambda Druck": ("silver", "2026-01-01", "2026-12-31"),
+    }
+
+
 @pytest.mark.asyncio
 async def test_switch_reads_dolibarr_into_the_lists_locks_its_fields_and_keeps_website_fields(flow, fake):
     await connect(flow)

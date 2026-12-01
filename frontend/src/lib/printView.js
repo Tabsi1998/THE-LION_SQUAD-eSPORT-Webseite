@@ -14,6 +14,8 @@ import { formatBracketSection, stationText } from "@/lib/tournamentLabels";
 import { groupByStation, scheduleEntries } from "@/lib/scheduleView";
 import { dayIndexOf, eventDays, planItems } from "@/lib/tvDayPlan";
 import { formatClock, formatWhen } from "@/lib/datetime";
+import { dayLabel } from "@/lib/dutyRoster";
+import { viennaDay } from "@/lib/vienna";
 
 // ------------------------------------------------------------------------------------------------------- Teile, Seite
 
@@ -24,6 +26,8 @@ export const PRINT_PARTS = [
   { key: "spielplan", label: "Spielplan", scope: "tournament" },
   { key: "tagesplan", label: "Tagesplan", scope: "event" },
   { key: "liste", label: "Check-in-Liste", scope: "both", staff: true },
+  // Dienstplan (#2635, Stufe 2): nur für Turnierleitung und Vereinsverwaltung (`duty`) - der Server prüft es selbst.
+  { key: "dienstplan", label: "Dienstplan", scope: "event", duty: true },
 ];
 
 const TABLE_FORMATS = new Set(["league", "round_robin", "swiss", "groups"]);
@@ -82,25 +86,27 @@ export function titleTier(title, orientation = "portrait") {
   return "longer";
 }
 
-/** Welche Teile es gibt: je Bereich, die Liste nur mit Recht, ohne Baum kein „Turnierbaum“ (`mode` aus `tableMode`). */
-export function printParts(scope = "tournament", { staff = false, mode = "none" } = {}) {
-  return PRINT_PARTS.filter((part) => (part.scope === scope || part.scope === "both") && (!part.staff || staff) && !(part.key === "baum" && mode === "pure"));
+/** Welche Teile es gibt: je Bereich, die Liste nur mit Recht, der Dienstplan nur für die Leitung (`duty`), ohne Baum kein
+ * „Turnierbaum“ (`mode` aus `tableMode`). */
+export function printParts(scope = "tournament", { staff = false, mode = "none", duty = false } = {}) {
+  return PRINT_PARTS.filter((part) => (part.scope === scope || part.scope === "both") && (!part.staff || staff) && (!part.duty || duty)
+    && !(part.key === "baum" && mode === "pure"));
 }
 
 /**
  * Welche Teile die Adresse wählt (`?teile=baum,liste`) - nur bekannte, in Papier-Reihenfolge, ohne Dopplung. Ohne Baum
  * (`mode` „pure“) wird aus „baum“ die Tabelle: der Druck-Knopf am Turnierbaum einer Liga führt so zur Tabelle.
  */
-export function parseParts(value, scope = "tournament", { staff = false, mode = "none" } = {}) {
-  const allowed = printParts(scope, { staff, mode });
+export function parseParts(value, scope = "tournament", { staff = false, mode = "none", duty = false } = {}) {
+  const allowed = printParts(scope, { staff, mode, duty });
   const wanted = new Set(String(value || "").split(",").map((item) => item.trim().toLowerCase()).filter(Boolean));
   // „none“: bewusst alles abgewählt - dann bleibt es leer, statt wieder die Vorgabe zu zeigen.
   if (wanted.has("none")) return [];
   if (mode === "pure" && wanted.has("baum")) wanted.add("tabelle");
   const picked = allowed.filter((part) => wanted.has(part.key)).map((part) => part.key);
   if (picked.length) return picked;
-  // Ohne Auswahl: alles, was öffentlich ist - die Liste nur auf Wunsch, die Rangliste eines K.-o. auch.
-  return allowed.filter((part) => !part.staff && !(part.key === "tabelle" && mode === "none")).map((part) => part.key);
+  // Ohne Auswahl: alles, was öffentlich ist - Liste und Dienstplan nur auf Wunsch, die Rangliste eines K.-o. auch.
+  return allowed.filter((part) => !part.staff && !part.duty && !(part.key === "tabelle" && mode === "none")).map((part) => part.key);
 }
 
 /** „Stand 30.10. 19:12“ - Datum dazu, weil am Vorabend gedruckt wird. */
@@ -571,4 +577,130 @@ export function dayPlanSections(event) {
 export function dayPlanPages(event, { orientation = PRINT_DEFAULTS.listOrientation } = {}) {
   return paginate(dayPlanSections(event), { capacity: listCapacity(orientation), tableHead: DAYPLAN.tableHead, sectionHead: DAYPLAN.sectionHead, rowHeight: () => DAYPLAN.row })
     .map((page) => ({ ...page, kind: "tagesplan", orientation }));
+}
+
+// ------------------------------------------------------------------------------------------------------ Dienstplan
+
+/**
+ * Dienstplan auf Papier (#2635, Stufe 2): je Bereich (jeder Bereich auf eigenen Seiten - zum Aushängen an der Station) oder je Tag
+ * (alle Bereiche des Tages). Je Dienst eine Zeile mit Zeit, Name, den Pausen der Person darin und Platz für eine Notiz; eine Pause
+ * ohne Dienst steht für sich. Namen und lange Zeilen brechen um - die Höhe jeder Zeile wird aus der Länge gerechnet, damit nichts
+ * über den Rand läuft und nichts mit „…“ endet. Telefon nur, wenn der Server es geliefert hat (Häkchen).
+ */
+export const DUTYPLAN = { tableHead: 8, line: 4.2, pad: 3, minRow: 8, sectionPad: 4, minSection: 9, charMm: 1.95, timeCol: 32, pauseCol: 38, noteCol: 30 };
+
+function lineCount(text, widthMm) {
+  const perLine = Math.max(6, Math.floor((widthMm - 3) / DUTYPLAN.charMm));
+  return Math.max(1, String(text || "").split("\n").reduce((sum, part) => sum + Math.max(1, Math.ceil(part.length / perLine)), 0));
+}
+
+/** Breite der Namensspalte - der Rest neben Zeit, Pause und Notiz. */
+export function dutyNameWidth(orientation = PRINT_DEFAULTS.listOrientation) {
+  return sheetBody(orientation).width - DUTYPLAN.timeCol - DUTYPLAN.pauseCol - DUTYPLAN.noteCol;
+}
+
+export function dutyRowHeight(row, orientation = PRINT_DEFAULTS.listOrientation) {
+  if (!row) return DUTYPLAN.minRow;
+  const lines = Math.max(lineCount(row.name, dutyNameWidth(orientation)), lineCount(row.pause, DUTYPLAN.pauseCol), lineCount(row.time, DUTYPLAN.timeCol));
+  return Math.max(DUTYPLAN.minRow, DUTYPLAN.pad + lines * DUTYPLAN.line);
+}
+
+export function dutySectionHeight(section, orientation = PRINT_DEFAULTS.listOrientation) {
+  const text = `${section.title}${section.note ? `  ${section.note}` : ""}`;
+  return Math.max(DUTYPLAN.minSection, DUTYPLAN.sectionPad + lineCount(text, sheetBody(orientation).width) * DUTYPLAN.line);
+}
+
+function clockRange(startAt, endAt) {
+  const next = viennaDay(endAt) !== viennaDay(startAt) && formatClock(endAt) !== "00:00";
+  return `${formatClock(startAt)}–${formatClock(endAt)}${next ? " (+1)" : ""}`;
+}
+
+function areaNote(area) {
+  const spot = [area.location, area.place].filter(Boolean).join(" · ");
+  const contact = area.contact_name ? `Ansprechperson ${area.contact_name}${area.contact_phone ? `, ${area.contact_phone}` : ""}` : "";
+  return [spot, contact].filter(Boolean).join(" · ");
+}
+
+/** Die Zeilen eines Bereichs an einem Tag: Dienste mit den Pausen der Person darin, Pausen ohne Dienst für sich - nach Beginn. */
+export function dutyRows(blocks = [], areaId, date) {
+  const here = blocks.filter((block) => block.area_id === areaId && block.event_day === date);
+  const duties = here.filter((block) => block.kind !== "break");
+  const breaks = blocks.filter((block) => block.kind === "break" && block.event_day === date);
+  const used = new Set();
+  const rows = duties.map((duty) => {
+    const inside = breaks.filter((pause) => pause.user_id === duty.user_id && Date.parse(pause.start_at) >= Date.parse(duty.start_at)
+      && Date.parse(pause.start_at) < Date.parse(duty.end_at)).sort((a, b) => Date.parse(a.start_at) - Date.parse(b.start_at));
+    inside.forEach((pause) => used.add(pause.id));
+    return { id: duty.id, from: Date.parse(duty.start_at), time: clockRange(duty.start_at, duty.end_at), name: duty.name,
+      pause: inside.map((pause) => `Pause ${clockRange(pause.start_at, pause.end_at)}`).join("\n") };
+  });
+  const loose = here.filter((block) => block.kind === "break" && !used.has(block.id)).map((pause) => ({
+    id: pause.id, from: Date.parse(pause.start_at), time: clockRange(pause.start_at, pause.end_at), name: pause.name, pause: "Pause" }));
+  return [...rows, ...loose].sort((a, b) => a.from - b.from || String(a.name).localeCompare(String(b.name), "de"));
+}
+
+function dayTitle(day) {
+  return `${dayLabel(day.date)}${day.title ? ` · ${day.title}` : ""}`;
+}
+
+/** Die Gruppen des Drucks (jede beginnt auf einer neuen Seite) mit ihren Abschnitten. `group`: „bereich“ oder „tag“. Je Bereich
+ * steht Ort und Ansprechperson beim ersten Tag des Bereichs, je Tag bei jedem Bereich. */
+export function dutyGroups(data, { group = "bereich" } = {}) {
+  const areas = data?.areas || [];
+  const blocks = data?.blocks || [];
+  const known = new Set((data?.event?.days || []).map((day) => day.date));
+  const extra = [...new Set(blocks.map((block) => block.event_day))].filter((date) => date && !known.has(date)).sort();
+  const days = [...(data?.event?.days || []), ...extra.map((date) => ({ date, title: "" }))];
+  if (group === "tag") {
+    return days.map((day) => ({
+      key: `tag-${day.date}`, kicker: `Dienstplan · ${dayTitle(day)}`,
+      sections: areas.map((area) => ({ key: `${day.date}-${area.id}`, title: area.name, note: areaNote(area), rows: dutyRows(blocks, area.id, day.date) }))
+        .filter((section) => section.rows.length),
+    })).filter((entry) => entry.sections.length);
+  }
+  return areas.map((area) => {
+    const sections = days.map((day) => ({ key: `${area.id}-${day.date}`, title: dayTitle(day), note: "", rows: dutyRows(blocks, area.id, day.date) }))
+      .filter((section) => section.rows.length);
+    if (sections.length) sections[0] = { ...sections[0], note: areaNote(area) };
+    return { key: `bereich-${area.id}`, kicker: `Dienstplan · ${area.name}`, sections };
+  }).filter((entry) => entry.sections.length);
+}
+
+/** Seiten wie `paginate`, aber mit eigener Höhe je Zeile und je Abschnittskopf (beides bricht um). */
+function paginateDuty(sections, orientation) {
+  const capacity = listCapacity(orientation);
+  const pages = [];
+  let page = null;
+  let left = 0;
+  const open = () => {
+    page = { sections: [] };
+    pages.push(page);
+    left = capacity - DUTYPLAN.tableHead;
+  };
+  for (const section of sections) {
+    let current = null;
+    let seen = false;
+    for (const row of section.rows) {
+      const height = dutyRowHeight(row, orientation);
+      const head = dutySectionHeight({ ...section, title: seen ? `${section.title} (Fortsetzung)` : section.title }, orientation);
+      if (!page || left < (current ? height : head + height)) {
+        open();
+        current = null;
+      }
+      if (!current) {
+        current = { key: section.key, title: section.title, note: section.note || "", continued: seen, rows: [], headHeight: head };
+        page.sections.push(current);
+        left -= head;
+        seen = true;
+      }
+      current.rows.push({ ...row, height });
+      left -= height;
+    }
+  }
+  return pages;
+}
+
+export function dutyPrintPages(data, { orientation = PRINT_DEFAULTS.listOrientation, group = "bereich" } = {}) {
+  return dutyGroups(data, { group }).flatMap((entry) => paginateDuty(entry.sections, orientation)
+    .map((page) => ({ ...page, kind: "dienstplan", orientation, kicker: entry.kicker })));
 }

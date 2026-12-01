@@ -33,6 +33,13 @@ describe("AchievementsTile", () => {
     expect(apiMock.get).toHaveBeenCalledWith("/achievements/me/summary");
   });
 
+  it("hilft Zählen nicht mehr (App-Nutzer III ohne Push), steht der Hinweis statt der Zahl", async () => {
+    apiMock.get.mockResolvedValueOnce({ data: { ...SUMMARY, next_up: { code: "app_user_3", name: "App-Nutzer III", current: 29, target: 30, hint: "Push einschalten" } } });
+    render(<MemoryRouter><AchievementsTile /></MemoryRouter>);
+    expect(await screen.findByTestId("dashboard-achievements-next-progress")).toHaveTextContent("Push einschalten");
+    expect(screen.getByTestId("dashboard-achievements-next")).not.toHaveTextContent("29/30");
+  });
+
   it("bleibt ohne Freischaltung freundlich und ohne Antwort ein Link", async () => {
     apiMock.get.mockResolvedValueOnce({ data: { ...SUMMARY, next_up: null, last_award: null, count: 0, points: 0 } });
     render(<MemoryRouter><AchievementsTile /></MemoryRouter>);

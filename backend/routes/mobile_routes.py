@@ -975,6 +975,9 @@ async def register_mobile_push_token(body: MobilePushTokenCreate, user: dict = D
         # dieser - melden sich zwei Tokens gleichzeitig an, bleibt der spätere stehen, statt dass beide einander löschen.
         await db.mobile_push_tokens.delete_many({"installation_id": installation, "token": {"$ne": token}, "updated_at": {"$lt": now}})
     stored = await db.mobile_push_tokens.find_one({"token": token, "user_id": user["id"]}, {"_id": 0, "private_content": 1})
+    # App-Nutzer III braucht Push in der App: gleich auswerten, nicht erst beim nächsten Abgleich.
+    from services.achievement_queue import request_evaluation
+    await request_evaluation([user["id"]], "push_token", sources={"profile"})
     # Die App erfährt, ob der Server Pushes ohne Inhalt schickt (#1052) - ein alter Server antwortet ohne das Feld.
     return {"ok": True, "private_content": bool((stored or {}).get("private_content"))}
 

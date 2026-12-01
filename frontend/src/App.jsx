@@ -4,6 +4,7 @@ import { lazyPage } from "@/lib/chunkReload";
 import { SeasonProvider } from "@/seasons/SeasonContext";
 import { SeasonStage } from "@/seasons/SeasonStage";
 import { SignalSync } from "@/seasons/SignalSync";
+import { SecretFinds } from "@/seasons/secretFinds";
 import { BrowserRouter, Routes, Route, Navigate, useParams, useSearchParams } from "react-router-dom";
 import { Toaster } from "sonner";
 import { AuthProvider, useAuth } from "@/context/AuthContext";
@@ -303,6 +304,8 @@ function App() {
             <OptionalBoundary quiet><SignedInCatchUp /></OptionalBoundary>
             {/* Saison-Signale (#678): was gesammelt wurde, geht an den Server - nach dem Login auch das von vorher. */}
             <OptionalBoundary quiet><SignalSync /></OptionalBoundary>
+            {/* Geheime Erfolge (#615): Konami-Folge und besuchte Bereiche - still, zeigt nichts. */}
+            <OptionalBoundary quiet><SecretFinds /></OptionalBoundary>
             <OptionalBoundary><CeremonySlot /></OptionalBoundary>
             {/* Belohnungen der Liga (F.4, #2214): noch nicht gefeierte reiht sie still in die Zeremonie ein. */}
             <OptionalBoundary quiet><RewardWatcher /></OptionalBoundary>

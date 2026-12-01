@@ -12,6 +12,15 @@ Regeln:
 - Höchstens 500 Zeichen inklusive Zeilenumbrüchen (Grenze von Google Play).
 - Kurz und für Mitglieder verständlich: was sie in der App merken, keine Issue-Nummern, keine Technik.
 
+## 1.7.17
+
+Neu in 1.7.17:
+• Events: Teilnehmerliste mit Bild und Name, Anmeldungen und freie Plätze in einer Zeile
+• Beim Einlass siehst du, wer schon da ist und wer noch fehlt
+• Neu: „Mein Dienst“ – deine Dienste beim Event und der ganze Plan, auch unter Mein Bereich
+• Neues Benachrichtigungs-Thema „Dienstplan“
+• Zeiten rund um die Zeitumstellung wie auf der Website
+
 ## 1.7.16
 
 Neu in 1.7.16:

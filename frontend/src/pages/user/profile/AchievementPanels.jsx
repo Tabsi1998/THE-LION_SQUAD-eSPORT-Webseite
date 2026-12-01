@@ -202,11 +202,12 @@ export function NextUpPanel({ items = [] }) {
                   <div className="flex-1 h-1.5 bg-white/5 rounded-sm overflow-hidden">
                     <div className="h-full" style={{ width: `${percent}%`, backgroundColor: accent }} />
                   </div>
-                  <span className="tls-type-small text-white/45 tabular-nums">{tier.current}/{tier.target}</span>
+                  {/* Hilft Zählen allein nicht mehr (App-Nutzer III ohne Push), steht der Hinweis statt „29/30“ und „Noch 1“. */}
+                  <span className="tls-type-small text-white/45 tabular-nums" data-testid={`next-achievement-progress-${tier.code}`}>{tier.hint || `${tier.current}/${tier.target}`}</span>
                 </div>
                 <p className="mt-3 tls-type-small text-white/60 flex-1">
                   <span className="text-quiet tls-type-label block mb-0.5">So schaffst du es</span>
-                  {tier.how_to || tier.description}{tier.missing ? ` Noch ${Number(tier.missing).toLocaleString("de-DE")}.` : ""}
+                  {tier.how_to || tier.description}{tier.missing && !tier.hint ? ` Noch ${Number(tier.missing).toLocaleString("de-DE")}.` : ""}
                 </p>
                 {tier.link && (
                   <Link to={tier.link} className="mt-3 inline-flex items-center gap-1 tls-type-label hover:underline" style={{ color: accent }} data-testid={`next-achievement-link-${tier.code}`}>

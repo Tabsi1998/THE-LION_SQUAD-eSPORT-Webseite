@@ -31,7 +31,8 @@ import { isKnownStatus } from "@/lib/statusKinds";
 // der eigene Stand als Plakette. Die Liste heißt hier „Als Nächstes“ (Heute, Diese Woche, Später), darunter der Kasten
 // „Automatisch in deinen Kalender“.
 
-const CLUB_LABELS = { meeting: "Versammlung", shift: "Helferschicht" };
+// „duty“: ein eigener Dienst aus dem Dienstplan (#2635, Stufe 2).
+const CLUB_LABELS = { meeting: "Versammlung", shift: "Helferschicht", duty: "Dienst" };
 const ORIGIN_FALLBACK = "https://lionsquad.at";
 
 function storedView() {

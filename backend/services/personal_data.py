@@ -238,6 +238,10 @@ PERSONAL: dict[str, Entry] = {
                          "(dann gelöscht); die Kennung fällt auch aus jedem veröffentlichten Abbild"),
     "duty_rosters": Entry(OVERWRITTEN, ("duty_contacts",), "Plan des Vereins je Event (Bereiche, Aufgaben, Vorgaben); als "
                           "Ansprechperson fallen Kennung und Telefon aus jedem Bereich, auch aus dem veröffentlichten Abbild"),
+    # Änderungswünsche (#2635, Stufe 2): Art, Wunsch, Grund und Antwort der Leitung; beim Tausch die Kennung der anderen Person.
+    "duty_requests": Entry(OVERWRITTEN, ("duty_requests",), "eigene Wünsche samt Grund gelöscht; als Tausch-Ziel fällt die Kennung "
+                           "heraus (ein offener Tausch ist erledigt), als entscheidende Leitung ebenso. Grund und Antwort fallen 30 Tage "
+                           "nach dem Ende des Blocks weg, die Antwort auch aus der Glocke (Job ops_retention)"),
     "f1_lap_times": Entry(OVERWRITTEN, ("f1_lap_times",)),
     # Fast Lap vor Ort (#1585): Gäste ohne Konto und die Liste „Am Start / Als Nächstes“.
     "f1_guests": Entry(EXPIRES, note="Anzeigename eines Gastes ohne Konto - kein Konto, also weder Auskunft noch Löschung "
@@ -277,6 +281,9 @@ CLUB_CONTENT = frozenset({
     "event_polls",
     # Getränke-Strichliste (#2616): an/aus, Getränke mit Preis, abgeschlossen - die Striche stehen bei den Daten zur Person.
     "event_tallies",
+    # Vorlagen für Bereiche im Dienstplan (#2635, Stufe 2): Name, Beschreibung, Aufgaben, Farbe, Besetzung - nie Ansprechperson oder
+    # Telefon; nur die Kennung, wer angelegt bzw. geändert hat.
+    "duty_area_templates",
     # Bestand der Strichliste (#2655): je Lagerbuchung Strich-Kennung, Getränk, Produkt, Lager, Stand - kein Name, kein Konto.
     "event_tally_stock_moves",
     # Externe Serien (#1741): Spur, Serie, Termine, Ergebnisblätter samt Revisionen (nur die Kennung, wer geändert hat)

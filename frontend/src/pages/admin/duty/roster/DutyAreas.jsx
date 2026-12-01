@@ -2,12 +2,12 @@
 // Standort und Ort, Ansprechperson (Konto) mit freiwilligem Telefon, Farbe und Besetzung je Zeitraum (mindestens / gewünscht).
 // Das Telefon sehen nur die Eingeteilten dieses Bereichs und die Leitung - nie in Mail, Push oder öffentlich.
 import { useState } from "react";
-import { ArrowDown, ArrowUp, MapPin, Pencil, Phone, Plus, Trash2, UserRound } from "lucide-react";
+import { ArrowDown, ArrowUp, BookmarkPlus, MapPin, Pencil, Phone, Plus, Trash2, UserRound } from "lucide-react";
 import { AdminSheet } from "@/components/tls/AdminSheet";
 import { FormGrid, FormSection } from "@/components/tls/AdminForm";
 import { SelectField, TextAreaField, TextField } from "@/components/tls/FormFields";
 import { PersonPicker } from "@/components/tls/PersonPicker";
-import { AREA_COLORS, areaColor, dayLabel, dayOptions } from "@/lib/dutyRoster";
+import { AREA_COLORS, areaColor, dayLabel, dayOptions, highestStaffing, templateFromArea, templateStaffing } from "@/lib/dutyRoster";
 
 export function DutyAreas({ view, busy, onEdit, onCreate, onMove }) {
   const areas = view.roster.areas || [];
@@ -84,8 +84,13 @@ export function DutyAreas({ view, busy, onEdit, onCreate, onMove }) {
 
 const emptyStaffing = (days) => ({ key: Math.random().toString(36).slice(2), event_day: days[0]?.date || "", start: days[0]?.start || "", end: days[0]?.end || "", min: 1, want: 1 });
 
-export function DutyAreaSheet({ view, area = null, saving = false, onClose, onSave, onDelete }) {
+// Vorlagen (#2635, Stufe 2): beim Anlegen „Aus Vorlage“ (Name, Beschreibung, Aufgaben, Farbe, Standard-Besetzung je Event-Tag), beim
+// Bearbeiten „Als Vorlage speichern“ - unter einem vorhandenen Namen aktualisiert das die Vorlage. Ansprechperson, Telefon und Ort
+// gehören zum Event und kommen nie in eine Vorlage.
+export function DutyAreaSheet({ view, area = null, saving = false, templates = [], onClose, onSave, onDelete, onSaveTemplate, onDeleteTemplate }) {
   const days = view.event.days || [];
+  const [templateId, setTemplateId] = useState("");
+  const chosen = templates.find((row) => row.id === templateId) || null;
   const index = area ? (view.roster.areas || []).findIndex((row) => row.id === area.id) : (view.roster.areas || []).length;
   const [form, setForm] = useState(() => ({
     name: area?.name || "",
@@ -101,6 +106,24 @@ export function DutyAreaSheet({ view, area = null, saving = false, onClose, onSa
   const [problem, setProblem] = useState("");
   const set = (key, value) => { setForm((current) => ({ ...current, [key]: value })); setProblem(""); };
   const setRow = (key, patch) => set("staffing", form.staffing.map((row) => (row.key === key ? { ...row, ...patch } : row)));
+  const pickTemplate = (id) => {
+    setTemplateId(id);
+    const template = templates.find((row) => row.id === id);
+    if (!template) return;
+    setForm((current) => ({
+      ...current, name: template.name || "", description: template.description || "", tasks: (template.tasks || []).join("\n"),
+      color: template.color || current.color,
+      staffing: templateStaffing(template, days).map((row) => ({ ...row, key: Math.random().toString(36).slice(2) })),
+    }));
+    setProblem("");
+  };
+  const saveAsTemplate = async () => {
+    if (!form.name.trim()) return setProblem("Bitte einen Namen für den Bereich eingeben.");
+    const error = await onSaveTemplate(templateFromArea({ name: form.name, description: form.description, color: form.color,
+      tasks: form.tasks.split("\n").map((line) => line.trim()).filter(Boolean), staffing: form.staffing }));
+    if (error) setProblem(error);
+    return null;
+  };
 
   const submit = async (event) => {
     event.preventDefault();
@@ -120,11 +143,32 @@ export function DutyAreaSheet({ view, area = null, saving = false, onClose, onSa
     <AdminSheet title={area ? `Bereich ${area.name}` : "Bereich anlegen"} size="lg" onClose={onClose} onSubmit={submit} saving={saving}
       submitLabel={area ? "Speichern" : "Anlegen"} submitTestId="duty-area-save" testId="duty-area-sheet" noValidate
       footer={area ? (
-        <button type="button" onClick={() => onDelete(area)} disabled={saving} data-testid="duty-area-delete"
-          className="tls-btn tls-btn--danger inline-flex min-h-11 items-center gap-2 rounded-sm px-3 tls-type-label">
-          <Trash2 className="h-4 w-4" aria-hidden="true" /> Löschen
-        </button>
+        <>
+          <button type="button" onClick={() => onDelete(area)} disabled={saving} data-testid="duty-area-delete"
+            className="tls-btn tls-btn--danger inline-flex min-h-11 items-center gap-2 rounded-sm px-3 tls-type-label">
+            <Trash2 className="h-4 w-4" aria-hidden="true" /> Löschen
+          </button>
+          {onSaveTemplate ? (
+            <button type="button" onClick={saveAsTemplate} disabled={saving} data-testid="duty-area-save-template"
+              className="tls-btn tls-btn--quiet inline-flex min-h-11 items-center gap-2 rounded-sm px-3 tls-type-label">
+              <BookmarkPlus className="h-4 w-4" aria-hidden="true" /> Als Vorlage speichern
+            </button>
+          ) : null}
+        </>
       ) : null}>
+      {!area && templates.length ? (
+        <div className="space-y-2 rounded-sm border border-white/10 bg-[#0A0A0A] p-3" data-testid="duty-area-templates">
+          <SelectField label="Aus Vorlage" value={templateId} onChange={pickTemplate} testId="duty-area-template"
+            options={[["", "Ohne Vorlage"], ...templates.map((row) => [row.id, row.name])]}
+            hint="Füllt Name, Beschreibung, Aufgaben, Farbe und die Besetzung je Event-Tag vor – alles bleibt änderbar." />
+          {chosen && onDeleteTemplate ? (
+            <button type="button" onClick={async () => { if (await onDeleteTemplate(chosen)) setTemplateId(""); }} disabled={saving} data-testid="duty-area-template-delete"
+              className="tls-btn tls-btn--quiet inline-flex min-h-11 items-center gap-2 rounded-sm px-3 tls-type-label">
+              <Trash2 className="h-4 w-4" aria-hidden="true" /> Vorlage „{chosen.name}“ löschen
+            </button>
+          ) : null}
+        </div>
+      ) : null}
       <FormSection title="Bereich" plain>
         <TextField label="Name" value={form.name} onChange={(value) => set("name", value)} maxLength={80} required testId="duty-area-name" placeholder="Einlass" />
         <TextAreaField label="Beschreibung" value={form.description} onChange={(value) => set("description", value)} rows={3} testId="duty-area-description" />
@@ -176,6 +220,11 @@ export function DutyAreaSheet({ view, area = null, saving = false, onClose, onSa
           className="tls-btn tls-btn--quiet inline-flex min-h-11 items-center gap-2 rounded-sm px-3 tls-type-label">
           <Plus className="h-4 w-4" aria-hidden="true" /> Zeitraum hinzufügen
         </button>
+        {area && onSaveTemplate && form.staffing.length ? (
+          <p className="tls-type-small text-white/55" data-testid="duty-area-template-staffing">
+            „Als Vorlage speichern“ nimmt die höchste Besetzung: mindestens {highestStaffing(form.staffing).min}, Wunsch {highestStaffing(form.staffing).want}.
+          </p>
+        ) : null}
       </FormSection>
       {problem ? <p className="rounded-sm border border-warn/40 bg-warn/10 px-3 py-2 tls-type-small text-white" role="alert" data-testid="duty-area-problem">{problem}</p> : null}
     </AdminSheet>

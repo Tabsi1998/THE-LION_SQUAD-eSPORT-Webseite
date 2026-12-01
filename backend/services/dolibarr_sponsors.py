@@ -3,9 +3,9 @@
 In Dolibarr sind Sponsoren und Partner Geschäftspartner in einer Kategorie „Sponsor“ bzw.
 „Partner“ (Kategorie-Typ Kunde; die Namen sind einstellbar). Unterkategorien von „Sponsor“ geben die
 Stufe (Hauptsponsor, Platin, Gold, Silber, Bronze), Unterkategorien von „Partner“ die Art (Verein,
-Messe, Community …). Die Laufzeit steht in den Zusatzfeldern ``sponsor_start`` / ``sponsor_end``
-(Datum) am Geschäftspartner, wenn es sie gibt; ohne Zusatzfelder gilt ein Sponsor, solange er in
-der Kategorie steht. Die Website liest das stündlich (Job ``dolibarr_public``, wie die Vereinsdaten)
+Messe, Community …). Die Laufzeit steht in den Zusatzfeldern ``laufzeit_von`` / ``laufzeit_bis``
+(Datum) am Geschäftspartner, wenn es sie gibt – ältere Codes ``sponsor_start`` / ``sponsor_end`` gelten weiter (#2694);
+ohne Zusatzfelder gilt ein Sponsor, solange er in der Kategorie steht. Die Website liest das stündlich (Job ``dolibarr_public``, wie die Vereinsdaten)
 und auf Knopfdruck und schreibt es in ihre eigenen Listen ``sponsors`` und ``partners``: je Firma
 ein Eintrag mit ``source: "dolibarr"`` und ``dolibarr_id``. Ein von Hand angelegter Eintrag mit
 demselben Namen wird übernommen statt verdoppelt und behält sein Logo.
@@ -29,6 +29,7 @@ from datetime import date, datetime, timezone
 from models import new_id, now_utc
 from services.slug_utils import unique_slug
 from services.dolibarr_client import DolibarrClient, DolibarrError
+from services.dolibarr_policy import CLUB_TZ
 
 SETTINGS_ID = "sponsor_source"
 COLLECTION = "dolibarr_public"
@@ -42,8 +43,9 @@ TIER_BY_LABEL = {
     "platin": "platinum", "platinum": "platinum",
     "gold": "gold", "silber": "silver", "silver": "silver", "bronze": "bronze",
 }
-START_FIELDS = ("options_sponsor_start", "options_sponsoring_start")
-END_FIELDS = ("options_sponsor_end", "options_sponsoring_end")
+# Codes der Datums-Zusatzfelder am Geschäftspartner; der erste gefüllte gilt (#2694: „Laufzeit von/bis“).
+START_FIELDS = ("options_laufzeit_von", "options_sponsor_start", "options_sponsoring_start")
+END_FIELDS = ("options_laufzeit_bis", "options_sponsor_end", "options_sponsoring_end")
 # Diese Felder kommen aus Dolibarr - der Admin kann sie nicht überschreiben, solange der Schalter an ist.
 SPONSOR_LOCKED_FIELDS = ("name", "tier", "contract_start", "contract_end", "contact_email", "contact_phone")
 # „Aktiv“ schreibt der Abgleich bei Partnern jede Stunde neu (#2130) - ein Haken von Hand hielte nicht.
@@ -66,13 +68,15 @@ def _text(value) -> str:
 
 
 def _date_text(value) -> str | None:
-    """Dolibarr liefert Datums-Zusatzfelder als `YYYY-MM-DD`, `YYYY-MM-DD HH:MM:SS` oder Unix-Sekunden."""
+    """Ein Datums-Zusatzfeld als Tag. Die REST-API liefert Unix-Sekunden (``fetch_optionals`` → ``jdate``): Mitternacht in
+    der Zeitzone des Dolibarr-Servers, also als Wiener Tag lesen - in UTC würde aus dem 1. Jänner der 31. Dezember (#2694).
+    Text `YYYY-MM-DD` bzw. mit Uhrzeit gilt wie geschrieben."""
     if value in (None, "", 0, "0"):
         return None
     raw = _text(value)
     if raw.isdigit():
         try:
-            return datetime.fromtimestamp(int(raw), tz=timezone.utc).date().isoformat()
+            return datetime.fromtimestamp(int(raw), tz=timezone.utc).astimezone(CLUB_TZ).date().isoformat()
         except (OverflowError, OSError, ValueError):
             return None
     head = raw[:10]

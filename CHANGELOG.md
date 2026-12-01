@@ -1,5 +1,70 @@
 # Changelog
 
+## 1.112.0 (01.12.2026)
+
+### Neu
+
+* **benachrichtigungen:** neues Thema „Dienstplan“ (#2635)
+* **erfolge:** Erfolgsnamen in weiblicher Form wählbar – „Schneekönigin“, „Sammlerin“ (Einstellung „Erfolgsnamen“) (#2698)
+* **erfolge:** Nachträglich vergebene Erfolge kommen still mit einer Sammel-Glocke (#2698)
+* **events:** „+N weitere“ deckt die übrigen Teilnehmer gestaffelt auf (#2676)
+* **events:** „Mein Dienst“ – Eingeteilte sehen ihre Dienste und den ganzen Plan (#2635)
+* **events:** Absage und zurückgenommene Absage erreichen alle eingeteilten Helfer (#2635)
+* **events:** Änderungswünsche und Tausch im Dienstplan – die Leitung bestätigt oder lehnt ab (#2635)
+* **events:** Anmeldungen, Plätze und Warteliste stehen an einer Stelle – „6 Anmeldungen · 8 Plätze belegt · 22 frei“ (#2676)
+* **events:** Aufbau- und Abbau-Tage im Dienstplan (#2635)
+* **events:** Beim Einlass zeigt die Teilnehmerliste, wer da ist und wer noch fehlt – erst nach Beginn (#2676)
+* **events:** Dienstplan am Event – Bereiche, Einteilung mit Uhrzeit und Pausen, Prüfungen und Veröffentlichen (#2635)
+* **events:** Dienstplan drucken – je Bereich oder je Tag, Telefon nur per Häkchen (#2635)
+* **events:** Dienstplan-Änderungen gesammelt veröffentlichen – jede Person erfährt nur ihre Änderungen (#2635)
+* **events:** Eigene Dienste im Kalender – Einzeldatei mit Erinnerung und persönliches Abo (#2635)
+* **events:** Erinnerung an den eigenen Dienst am Vortag und kurz vor Beginn (#2635)
+* **events:** Pausen-Vorschlag im Dienstplan – versetzte Pausen halten die Mindestbesetzung (#2635)
+* **events:** Teilnehmerliste als Raster mit Bild und Name wie bei Turnieren, mit „+2 Begleitung“ und eigener Warteliste (#2676)
+* **events:** Vorlagen für Bereiche im Dienstplan (#2635)
+* **teilnehmer:** Gelöschte Konten stehen mit einem neutralen Symbol in Event- und Turnier-Raster (#2676)
+
+### Fehlerbehebungen
+
+* **erfolge:** „Auf dem Laufenden“ zählt erst nach eigenem Speichern der Einstellungen (#2698)
+* **erfolge:** „Gesperrt“ statt „Locked“ (#2698)
+* **erfolge:** App-Nutzer und Überall dabei zeigen Tage bzw. Server statt der Stufennummer (#2698)
+* **erfolge:** Gefundene geheime Erfolge erscheinen wie normale – kein Fragezeichen, kein Dauer-Pulsieren (#2698)
+* **erfolge:** Konami, Verlaufen, Löwenbändiger und Entdecker lassen sich finden (#2698)
+* **erfolge:** Mitgliedskarte, App-Nutzer und Kalender im Griff zählen wieder – auch rückwirkend (#2698)
+* **erfolge:** Ungefundene geheime Erfolge bleiben überall verborgen (#2698)
+* **events:** Event mit veröffentlichtem Dienstplan lässt sich nicht löschen oder archivieren (#2635)
+* **finanzen:** Auftrags- und Zahlungsstand als Schild mit deutschem Wort, „Gelöschtes Konto“ statt Kennung (#1377)
+* **profil:** Profilbilder überall nach derselben Sichtbarkeitsregel – Events, Turniere, Spielseite und Match-Chat (#2676)
+* **spiele:** Match-Chat zeigt Zuschauern Namen und Bilder nur nach den Profil-Einstellungen (#2697)
+* **sponsoren:** Laufzeit der Sponsoren kommt aus den Dolibarr-Feldern „Laufzeit von/bis“ (#2694)
+* **sponsoren:** Laufzeit-Daten aus Dolibarr rutschen nicht mehr einen Tag zurück (#2694)
+* **teams:** Öffentliche Teamseite zeigt Mitglieder mit privatem Profil ohne Namen, Bild und Profil-Link (#2697)
+* **turniere:** Turnier-Chat zeigt Profilbilder nur nach den Profil-Einstellungen (#2697)
+* **verwaltung:** Shop, Fast Lap und Liga ohne Rohwerte (#1377)
+* **verwaltung:** Zugangs-Links zeigen Rechte und Stand in Wörtern – „Ansehen und Anmelden“, „1 Aktion“ (#1377)
+* **web:** „Nach oben“ verdeckt keine offenen Dialoge mehr
+* **web:** Alte Adresse eines umbenannten Events führt nach dem Neuladen nie auf ein fremdes Event, der Begleit-Link bleibt gültig (#2709)
+* **web:** Beim schnellen Wechsel zwischen News, Events und Fast Lap erscheint nie der vorige Inhalt (#2709)
+* **web:** cross-spawn auf gepatchte Version (Sicherheitshinweis vom 01.12.) (#2714)
+* **web:** Dashboard und Profilkopf – der Name steht ganz da, nie mit „…“ (#1314)
+* **web:** Fast-Lap – Titel, Strecken und Fahrernamen ganz, auch in Bestenliste und „Neue Bestzeit!“ (#1314)
+* **web:** Lange Seitentitel sind auf jeder Breite eine Stufe kleiner und trennen nicht am eigenen Bindestrich (#1314)
+* **web:** Profil – Erfolge, Teams, Turniere, Bestzeiten und Konten ohne „…“, Kennzahlen am Handy und Tablet ohne zerrissene Wörter (#1314)
+* **web:** Turnierliste – Karte zeigt Event und Tag klein über dem ganzen Turniernamen (#1314)
+* **web:** Turnierseite – Titel zweiteilig mit Event und Tag, bricht nur an Wortgrenzen, nichts mehr mit „…“ (#1314)
+* **web:** Turnierseite und Fast-Lap – Teilen-Knopf neben dem Titel am Handy und Tablet als Symbol (#1314)
+* **web:** Umbenannte Seiten zeigen sofort die neue Adresse – ohne doppeltes Laden, Unterseite und Anker bleiben (#2709)
+
+### Schneller
+
+* **web:** Die Website startet schneller – Suchdialog und seltene Teile laden erst bei Bedarf (#2650)
+
+### Dokumentation
+
+* **handbuch:** Bilder der Serien-Verwaltung zeigen die orange Markierung (#2604)
+* **handbuch:** Events-Handbuch an die Maske angeglichen – Programm statt Turnier-Haken, Helfer und Dienstplan getrennt, Umbenennen erklärt (#2608)
+
 ## 1.111.0 (30.11.2026)
 
 ### Neu
