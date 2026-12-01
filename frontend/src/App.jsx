@@ -57,6 +57,16 @@ function SignedInCatchUp() {
   return <Suspense fallback={null}><AchievementCatchUp /></Suspense>;
 }
 
+// Rundgang (#2690) gibt es nur angemeldet: Wann er kommt und der Rundgang selbst laden erst dann - der Start bleibt, wie er
+// ist (#2650). Fällt das Laden aus, fehlt nur der Rundgang.
+const OnboardingHost = lazyPage(() => import("@/components/onboarding/OnboardingHost").then((m) => ({ default: m.OnboardingHost })), { optional: true });
+
+function SignedInOnboarding() {
+  const { user } = useAuth();
+  if (!user?.id) return null;
+  return <Suspense fallback={null}><OnboardingHost /></Suspense>;
+}
+
 function FastLapLegacyRedirect() {
   const { slug } = useParams();
   return <Navigate to={slug ? `/fastlap/${slug}` : "/fastlap"} replace />;
@@ -320,6 +330,8 @@ function App() {
             <OptionalBoundary quiet><CalendarHintHost /></OptionalBoundary>
             {/* Frage nach Browser-Benachrichtigungen (#1163): nach einer Anmeldung, nie beim ersten Besuch, nur einmal. */}
             <OptionalBoundary quiet><WebPushHost /></OptionalBoundary>
+            {/* Rundgang für neue Konten (#2690): einmal nach der ersten Anmeldung, nie zugleich mit den Hinweisen darüber. */}
+            <OptionalBoundary quiet><SignedInOnboarding /></OptionalBoundary>
             <StartSplashGate />
             <AppErrorBoundary>
             <BottomNav />

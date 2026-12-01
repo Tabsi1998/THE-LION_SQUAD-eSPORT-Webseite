@@ -1,0 +1,157 @@
+/* Rundgang für neue Konten (#2690) - lädt mit dem Rundgang, nicht mit dem Start.
+   Bewegt wird nur über transform und opacity, Dauern und Kurven aus den Tokens:
+   - Erscheinen: das Ganze blendet ein, die Karte hebt sich 8 px (mid, --tls-ease). Gehen: kurz ausblenden (fast).
+   - Schrittwechsel: der Inhalt gleitet 10 px in Laufrichtung herein; der Ring des neuen Bereichs blendet ein und zieht sich
+     dabei von 106 % auf seine Größe zusammen, danach leuchtet er einmal auf (glow). Der alte blendet aus.
+   - Am PC gleitet die Karte zum nächsten Bereich (slow, --tls-ease-move); ihre Spitze wandert mit.
+   - Fortschritt: der aktuelle Punkt wird zum Strich (scaleX), erledigte färben sich.
+   Mit „Bewegung reduzieren“ stehen --tls-motion-on auf 0 und die Dauern auf fast null (index.css): nichts gleitet. */
+
+.tls-tour {
+  position: fixed;
+  inset: 0;
+  z-index: 90;
+  pointer-events: none;
+  animation: tls-tour-fade-in var(--tls-motion-mid) var(--tls-ease) both;
+}
+.tls-tour[data-state="closing"] { animation: tls-tour-fade-out var(--tls-motion-fast) var(--tls-ease) forwards; }
+
+@keyframes tls-tour-fade-in { from { opacity: 0; } to { opacity: 1; } }
+@keyframes tls-tour-fade-out { from { opacity: 1; } to { opacity: 0; } }
+
+/* Abdunkeln: ohne Ziel die ganze Fläche, mit Ziel der Ring mit seinem Schatten - der Bereich selbst bleibt hell. */
+.tls-tour__dim {
+  position: absolute;
+  inset: 0;
+  background: rgb(5 5 5 / 0.62);
+  opacity: 0;
+  transition: opacity var(--tls-motion-mid) var(--tls-ease);
+}
+.tls-tour__dim[data-on="1"] { opacity: 1; }
+
+.tls-tour__spot { position: absolute; left: 0; top: 0; }
+.tls-tour__ring {
+  position: absolute;
+  inset: 0;
+  border-radius: 6px;
+  box-shadow: 0 0 0 2px var(--tls-cyan), 0 0 0 200vmax rgb(5 5 5 / 0.62);
+  opacity: 0;
+  transform: scale(calc(1 + 0.06 * var(--tls-motion-on)));
+  transition: opacity var(--tls-motion-mid) var(--tls-ease), transform var(--tls-motion-mid) var(--tls-ease);
+}
+.tls-tour__ring[data-on="1"] { opacity: 1; transform: none; }
+.tls-tour__ring::after {
+  content: "";
+  position: absolute;
+  inset: -4px;
+  border-radius: 10px;
+  box-shadow: 0 0 0 4px rgb(41 182 232 / 0.3), 0 0 22px 2px rgb(41 182 232 / 0.45);
+  opacity: 0;
+}
+.tls-tour__ring[data-on="1"]::after { animation: tls-tour-glow var(--tls-motion-glow) var(--tls-ease) var(--tls-motion-fast) 1 both; }
+@keyframes tls-tour-glow {
+  0% { opacity: 0; }
+  40% { opacity: 1; }
+  100% { opacity: 0.35; }
+}
+
+/* Die Karte: am Handy fest über der Leiste unten (verdeckt weder sie noch die Kopfzeile), am PC neben dem Bereich. */
+.tls-tour__place {
+  position: fixed;
+  left: 12px;
+  right: 12px;
+  bottom: calc(4rem + env(safe-area-inset-bottom, 0px) + 12px);
+  pointer-events: auto;
+}
+@media (min-width: 1024px) {
+  .tls-tour__place { left: 0; top: 0; right: auto; bottom: auto; width: 380px; }
+  .tls-tour__place[data-settled="1"] { transition: transform var(--tls-motion-slow) var(--tls-ease-move); }
+}
+
+.tls-tour__card {
+  position: relative;
+  max-height: calc(100dvh - 7rem);
+  overflow-y: auto;
+  padding: 16px;
+  border: 1px solid rgb(41 182 232 / 0.4);
+  border-radius: 4px;
+  background: #121212;
+  box-shadow: 0 18px 48px -16px rgb(0 0 0 / 0.9);
+  outline: none;
+  animation: tls-tour-rise var(--tls-motion-mid) var(--tls-ease) both;
+}
+.tls-tour[data-state="closing"] .tls-tour__card { animation: tls-tour-sink var(--tls-motion-fast) var(--tls-ease) forwards; }
+@media (min-width: 1024px) {
+  .tls-tour__card { max-height: calc(100dvh - 32px); }
+}
+@keyframes tls-tour-rise {
+  from { opacity: 0; transform: translateY(calc(8px * var(--tls-motion-on))) scale(calc(1 - 0.02 * var(--tls-motion-on))); }
+  to { opacity: 1; transform: none; }
+}
+@keyframes tls-tour-sink {
+  from { opacity: 1; transform: none; }
+  to { opacity: 0; transform: translateY(calc(4px * var(--tls-motion-on))); }
+}
+
+/* Die Spitze zeigt zum Bereich; sie wandert mit der Karte. */
+.tls-tour__caret {
+  position: absolute;
+  left: 0;
+  width: 12px;
+  height: 12px;
+  background: #121212;
+  border: 1px solid rgb(41 182 232 / 0.4);
+}
+.tls-tour__caret[data-side="top"] { top: -7px; border-right: 0; border-bottom: 0; }
+.tls-tour__caret[data-side="bottom"] { bottom: -7px; border-left: 0; border-top: 0; }
+@media (min-width: 1024px) {
+  .tls-tour__place[data-settled="1"] .tls-tour__caret { transition: transform var(--tls-motion-slow) var(--tls-ease-move); }
+}
+
+/* Der Inhalt kommt aus der Laufrichtung: „Weiter“ von rechts, „Zurück“ von links. */
+.tls-tour__body { --tls-tour-dir: 1; animation: tls-tour-step var(--tls-motion-mid) var(--tls-ease) both; }
+.tls-tour__body[data-dir="-1"] { --tls-tour-dir: -1; }
+.tls-tour__body[data-dir="0"] { animation: none; }
+@keyframes tls-tour-step {
+  from { opacity: 0; transform: translateX(calc(10px * var(--tls-tour-dir) * var(--tls-motion-on))); }
+  to { opacity: 1; transform: none; }
+}
+
+.tls-tour__icon {
+  display: inline-flex;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  width: 36px;
+  height: 36px;
+  border: 1px solid rgb(41 182 232 / 0.35);
+  border-radius: 4px;
+  background: rgb(41 182 232 / 0.08);
+  color: var(--tls-cyan);
+}
+
+.tls-tour__crumb {
+  display: inline-flex;
+  padding: 2px 8px;
+  border: 1px solid rgb(255 255 255 / 0.12);
+  border-radius: 999px;
+  background: rgb(255 255 255 / 0.04);
+}
+
+.tls-tour__dots { display: flex; gap: 10px; }
+.tls-tour__dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 999px;
+  background: rgb(255 255 255 / 0.18);
+  transition: transform var(--tls-motion-mid) var(--tls-ease), background-color var(--tls-motion-mid) var(--tls-ease);
+}
+.tls-tour__dot[data-state="done"] { background: rgb(41 182 232 / 0.55); }
+.tls-tour__dot[data-state="now"] { background: var(--tls-cyan); transform: scaleX(calc(1 + 1.5 * var(--tls-motion-on))); }
+
+@media (prefers-reduced-motion: reduce) {
+  .tls-tour, .tls-tour__card, .tls-tour__body { animation: none; }
+  .tls-tour[data-state="closing"] { opacity: 0; }
+  .tls-tour__ring[data-on="1"]::after { animation: none; opacity: 0.35; }
+  .tls-tour__place[data-settled="1"], .tls-tour__place[data-settled="1"] .tls-tour__caret, .tls-tour__ring { transition-property: opacity; }
+}

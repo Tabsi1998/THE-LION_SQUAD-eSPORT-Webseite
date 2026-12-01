@@ -3,6 +3,7 @@ import { useLocation } from "react-router-dom";
 import { AnimatePresence } from "framer-motion";
 import { useAuth } from "@/context/AuthContext";
 import { useReducedMotion } from "@/hooks/useLiveChanges";
+import { useTourOpen } from "@/lib/overlayGate";
 import { PlacementMoment } from "@/components/tls/podium/PlacementMoment";
 import { RewardMoment } from "@/components/tls/rewards/RewardMoment";
 import { SeasonMoment } from "@/components/tls/league/moment/SeasonMoment";
@@ -23,7 +24,9 @@ export function CeremonyHost({ queue = ceremonyQueue, quietPrefixes = QUIET_PREF
   const current = useSyncExternalStore(queue.subscribe, queue.getCurrent, () => null);
   const systemReduced = useReducedMotion();
   const reduced = typeof reducedOverride === "boolean" ? reducedOverride : systemReduced || user?.ceremony_mode === "subtle";
-  const quiet = quietPrefixes.some((prefix) => pathname.startsWith(prefix));
+  // Läuft der Rundgang (#2690), wartet die Zeremonie in der Schlange - danach kommt sie, etwa für den Erfolg „Rundgang“.
+  const tourOpen = useTourOpen();
+  const quiet = tourOpen || quietPrefixes.some((prefix) => pathname.startsWith(prefix));
   // Einmal je Konto (#2450): direkt vor dem Anzeigen fragt die Seite den Server noch einmal - hat ein anderes Gerät die
   // Zeremonie inzwischen geschlossen, fällt sie weg. Bis die Antwort da ist, bleibt die Bühne leer.
   const pendingCheck = Boolean(current?.check && !current.checked);

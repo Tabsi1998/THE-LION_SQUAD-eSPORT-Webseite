@@ -41,6 +41,17 @@ describe("CeremonyHost", () => {
     renderHost(queue, "/profile");
     expect(screen.getByTestId("achievement-unlock-overlay")).toHaveAttribute("data-reduced", "true");
   });
+
+  it("wartet, solange der Rundgang läuft (#2690), und kommt danach", async () => {
+    const { TOUR_OVERLAY, claimOverlay, releaseOverlay } = await import("@/lib/overlayGate");
+    const queue = createCeremonyQueue({ now: () => 1 });
+    claimOverlay(TOUR_OVERLAY);
+    renderHost(queue);
+    act(() => { queue.enqueue({ id: "tour", tiers: [tier("tutorial_1")] }); });
+    expect(screen.queryByTestId("achievement-unlock-overlay")).toBeNull();
+    act(() => releaseOverlay(TOUR_OVERLAY));
+    expect(screen.getByTestId("achievement-unlock-overlay")).toBeInTheDocument();
+  });
 });
 
 // Sieger-Moment (#1180): der Turnier-Platz läuft über denselben Host - eigene Karte, Teilen und Turnierbaum.
