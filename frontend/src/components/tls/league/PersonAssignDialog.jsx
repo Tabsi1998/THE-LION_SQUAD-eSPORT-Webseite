@@ -31,7 +31,7 @@ function PersonIds({ players = [], label, personId }) {
       <span className={`inline-flex max-w-full items-center gap-1 rounded-sm border px-1.5 py-0.5 tls-type-small ${player.ok ? "border-white/10 text-white/70" : "border-warn/40 text-warn"}`}
         data-state={player.state}>
         {player.ok ? <Check className="h-3 w-3 shrink-0 text-ok" aria-hidden="true" /> : <AlertTriangle className="h-3 w-3 shrink-0" aria-hidden="true" />}
-        <span className="truncate font-mono">{player.ok ? player.text : `keine ${label || "Spiel-ID"}`}</span>
+        <span className="min-w-0 font-mono [overflow-wrap:anywhere]">{player.ok ? player.text : `keine ${label || "Spiel-ID"}`}</span>
       </span>
       {warning ? <span className="mt-1 block tls-type-small text-warn break-words [overflow-wrap:anywhere]">{warning}</span> : null}
     </span>

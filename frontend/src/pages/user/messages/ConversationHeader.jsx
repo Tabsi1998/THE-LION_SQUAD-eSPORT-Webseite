@@ -1,8 +1,10 @@
 import { useState } from "react";
 import { ArrowLeft } from "lucide-react";
 import { resolveMediaUrl } from "@/lib/api";
+import { nameWrapClass } from "@/lib/headName";
 import { LazyImg } from "@/components/tls/LazyImg";
 import { ConversationMenu } from "./ConversationMenu";
+import { BreakableName } from "@/components/tls/BreakableName";
 
 // Kopf einer offenen Unterhaltung (#1243): am Handy Zurück, Bild, Name und das Menü mit Melden und Blockieren - wie die
 // App (DirectThreadScreen). Am PC dasselbe ohne Zurück; der Hinweis, warum nicht geschrieben werden kann, steht dort
@@ -31,8 +33,8 @@ export function ConversationHeader({ user, name, canSend, hint, blockedByMe, onB
           </button>
           <ChatAvatar user={user} />
           <div className="min-w-0">
-            <div className="font-black truncate" data-testid="conversation-name">{name}</div>
-            {user?.username ? <div className="tls-type-small text-white/45 truncate">@{user.username}</div> : null}
+            <div className={`font-black ${nameWrapClass(name)}`} data-testid="conversation-name"><BreakableName>{name}</BreakableName></div>
+            {user?.username ? <div className={`tls-type-small text-white/45 ${nameWrapClass(user.username)}`}><BreakableName>{`@${user.username}`}</BreakableName></div> : null}
           </div>
         </div>
         <div className="flex items-center justify-end gap-2 min-w-0">

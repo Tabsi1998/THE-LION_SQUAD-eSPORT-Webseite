@@ -26,7 +26,8 @@ import { ExternalMediaNotice } from "@/components/tls/ExternalMediaNotice";
 import { useApiInvalidation } from "@/hooks/useApiInvalidation";
 import { gameLabel } from "@/lib/gameLabels";
 import { seoTextPreview } from "@/lib/textPreview";
-import { headNameClass } from "@/lib/headName";
+import { headNameClass, nameWrapClass } from "@/lib/headName";
+import { BreakableName } from "@/components/tls/BreakableName";
 import { useDocumentTitle } from "@/hooks/useDocumentTitle";
 import { useSubmissionGuard } from "@/hooks/useSubmissionGuard";
 import {
@@ -1171,10 +1172,10 @@ function AccountRow({ entry }) {
       </span>
       <span className="min-w-0 flex-1">
         <span className="flex items-center gap-1.5 font-bold text-white tls-type-small">
-          <span className="tls-wrap tls-wrap--name">{entry.title}</span>
+          <span className={nameWrapClass(entry.title)}>{typeof entry.title === "string" ? <BreakableName>{entry.title}</BreakableName> : entry.title}</span>
           {entry.verified && <BadgeCheck className="w-4 h-4 text-ok shrink-0" aria-label="verifiziert" data-testid={`profile-account-${entry.key}-verified`}><title>{verifiedTitle}</title></BadgeCheck>}
         </span>
-        <span className="block tls-type-small text-white/50 [overflow-wrap:anywhere]">{entry.detail}</span>
+        <span className={`block tls-type-small text-white/50 ${nameWrapClass(String(entry.detail || ""))}`}>{typeof entry.detail === "string" ? <BreakableName>{entry.detail}</BreakableName> : entry.detail}</span>
       </span>
       {entry.url ? <ExternalLink className="w-4 h-4 text-white/40 shrink-0" aria-hidden="true" /> : <Copy className="w-4 h-4 text-white/40 shrink-0" aria-hidden="true" />}
     </>

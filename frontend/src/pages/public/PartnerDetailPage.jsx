@@ -212,7 +212,7 @@ export default function PartnerDetailPage() {
                         <div className="w-20 h-16 rounded-sm bg-[#0A0A0A] border border-white/10 flex items-center justify-center shrink-0"><Newspaper className="w-5 h-5 text-white/30" /></div>
                       )}
                       <div className="min-w-0">
-                        <div className="font-bold leading-tight line-clamp-2">{post.title}</div>
+                        <div className="font-bold leading-tight tls-wrap tls-wrap--title">{post.title}</div>
                         {formatDate(post.published_at || post.created_at) && <div className="mt-1 tls-type-small text-white/45 inline-flex items-center gap-1"><Calendar className="w-3 h-3" /> {formatDate(post.published_at || post.created_at)}</div>}
                       </div>
                     </Link>
@@ -286,7 +286,7 @@ function TwitchLiveSection({ channel, twitch, hasConsent }) {
         </div>
       )}
       <div className="px-4 py-3 flex flex-wrap items-center justify-between gap-2 tls-type-small text-white/55">
-        <span className="truncate min-w-0">{twitch.title || "Stream läuft"}{twitch.game_name ? ` · ${twitch.game_name}` : ""}</span>
+        <span className="truncate min-w-0" title={[twitch.title || "Stream läuft", twitch.game_name].filter(Boolean).join(" · ")}>{twitch.title || "Stream läuft"}{twitch.game_name ? ` · ${twitch.game_name}` : ""}</span>
         <a href={channel.url} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1 text-[#9146FF] hover:text-white tls-type-label">Bei Twitch öffnen <ExternalLink className="w-3 h-3" /></a>
       </div>
     </section>
@@ -315,8 +315,8 @@ function ChannelsCard({ channels, twitch, discord }) {
                 <ChannelIcon kind={channel.key} className="w-5 h-5" />
               </span>
               <span className="min-w-0 flex-1">
-                <span className="block font-bold tls-type-small text-white truncate">{channel.label}</span>
-                {detail.text && <span className="block tls-type-small truncate" style={{ color: detail.tone || "rgba(255,255,255,0.5)" }}>{detail.text}</span>}
+                <span className="block font-bold tls-type-small text-white tls-wrap">{channel.label}</span>
+                {detail.text && <span className="block tls-type-small tls-wrap" style={{ color: detail.tone || "rgba(255,255,255,0.5)" }}>{detail.text}</span>}
               </span>
               {channel.key === "discord" && discord?.enabled ? (
                 <span className="tls-type-label text-[#5865F2] shrink-0">Beitreten</span>
@@ -358,7 +358,7 @@ function ToolEmbed({ tool, hasConsent, onClose }) {
   return (
     <div className="mt-4 border border-brand/40 rounded-sm bg-[#0A0A0A] overflow-hidden" data-testid="partner-tool-embed">
       <div className="flex items-center justify-between gap-3 px-4 py-2 border-b border-white/10 tls-type-small">
-        <span className="font-bold text-white/80 truncate">{tool.title}</span>
+        <span className="font-bold text-white/80 tls-wrap tls-wrap--title">{tool.title}</span>
         <div className="flex items-center gap-3 shrink-0">
           <a href={tool.url} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1 text-[#29B6E8] hover:text-white tls-type-label">Direkt öffnen <ExternalLink className="w-3 h-3" /></a>
           <button type="button" onClick={onClose} aria-label="Einbettung schließen" className="text-white/50 hover:text-white"><X className="w-4 h-4" /></button>

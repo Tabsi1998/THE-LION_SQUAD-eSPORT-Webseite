@@ -30,7 +30,7 @@ function WeekPresets({ block }) {
           <li key={row.mode} className="tls-veto-preset flex min-w-0 items-center gap-3" style={{ "--tls-i": Math.min(index, 8) }} data-testid={`veto-preset-${row.mode}`}>
             {row.map_image_url ? <LazyImg src={row.map_image_url} alt="" sizes="64px" className="h-12 w-16 shrink-0 rounded-sm object-cover" /> : <span className="h-12 w-16 shrink-0 rounded-sm bg-white/5" />}
             <span className="min-w-0">
-              <span className="block truncate font-bold text-white">{row.map_name}</span>
+              <span className="block tls-wrap tls-wrap--title font-bold text-white">{row.map_name}</span>
               <span className="flex items-center gap-1 tls-type-small text-white/60"><ModeIcon src={row.mode_icon_url} size="xs" /> {row.mode_label} · Map {row.position}</span>
             </span>
           </li>
@@ -206,7 +206,7 @@ function PlannedGames({ games }) {
           {game.map_image_url ? <LazyImg src={game.map_image_url} alt="" sizes="64px" className="h-12 w-16 shrink-0 rounded-sm object-cover" /> : <span className="h-12 w-16 shrink-0 rounded-sm bg-white/5" />}
           <span className="min-w-0">
             <span className="block tls-type-label text-ok">Map {game.position}{plannedRoleLabel(game.role) ? ` · ${plannedRoleLabel(game.role)}` : ""}</span>
-            <span className="block truncate font-bold text-white">{game.map_name}</span>
+            <span className="block tls-wrap tls-wrap--title font-bold text-white">{game.map_name}</span>
             <span className="flex items-center gap-1 tls-type-small text-white/60"><ModeIcon src={game.mode_icon_url} size="xs" /> {game.mode_label}</span>
           </span>
         </li>

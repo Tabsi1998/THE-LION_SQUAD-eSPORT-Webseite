@@ -482,8 +482,8 @@ export default function TournamentLeadPage() {
               {data.recent.map((item) => (
                 <div key={item.id} className="flex items-center gap-3 rounded-sm border border-white/10 bg-[#121212] p-3">
                   <div className="min-w-0 flex-1">
-                    <div className="tls-type-small text-white/45 truncate">{item.stage_name ? `${item.stage_name} · ` : ""}{item.label}</div>
-                    <div className="tls-type-small font-bold text-white truncate">{item.result_summary || leadNames(item)}</div>
+                    <div className="tls-type-small text-white/45 tls-wrap">{item.stage_name ? `${item.stage_name} · ` : ""}{item.label}</div>
+                    <div className="tls-type-small font-bold text-white tls-wrap tls-wrap--name">{item.result_summary || leadNames(item)}</div>
                   </div>
                   {item.can_enter ? (
                     <button type="button" onClick={() => openEntry(item.id)} className="tls-btn tls-btn--quiet shrink-0 min-h-[40px] px-3 py-2 rounded-sm tls-type-label" data-testid={`lead-correct-${item.id}`}>Korrigieren</button>
@@ -614,7 +614,7 @@ function AttentionRow({ item, highlighted, busy, canEnter, conflict = false, mov
         </div>
         <div className="min-w-0 flex-1">
           <div className="tls-type-small font-bold text-white">{item.title}</div>
-          <div className="tls-type-small text-white/55 truncate">{item.label} · {item.names}</div>
+          <div className="tls-type-small text-white/55 tls-wrap tls-wrap--name">{item.label} · {item.names}</div>
           <div className={`tls-type-small ${bad ? "text-warn" : "text-quiet"}`}>{item.detail}</div>
         </div>
         {item.action === "move" ? (
@@ -667,8 +667,8 @@ function LeadRow({ item, onEnter }) {
         {item.station_text ? item.station_text.split(" · ")[0] : "ohne Station"}
       </div>
       <div className="min-w-0 flex-1">
-        <div className="tls-type-small font-bold text-white truncate">{item.stage_name ? `${item.stage_name} · ` : ""}{item.label}</div>
-        <div className="tls-type-small text-white/55 truncate">{leadNames(item)}</div>
+        <div className="tls-type-small font-bold text-white tls-wrap">{item.stage_name ? `${item.stage_name} · ` : ""}{item.label}</div>
+        <div className="tls-type-small text-white/55 tls-wrap tls-wrap--name">{leadNames(item)}</div>
         {clocked ? (
           <MatchClock size="sm" startedAt={item.started_at} durationMinutes={item.timing?.duration_minutes} pausedAt={item.paused_at} pausedSeconds={item.paused_seconds} testId={`lead-clock-${item.id}`} className="mt-1" />
         ) : null}

@@ -107,6 +107,29 @@ test("die Maps zeigen Sieger, Punkte, Aufstellungen und „Aufstellung fehlt noc
   expect(within(first).getByText("Aufstellung fehlt noch")).toBeInTheDocument();
 });
 
+// Nichts abschneiden (#1314, Review Stufe 2): ein Team- oder Spielername aus einem langen Wort trennt in engen Knöpfen
+// und Spalten mit Trennstrich (tls-wrap), statt mitten im Wort zu reißen; kurze Namen bleiben ohne Silbentrennung.
+test("lange Namen aus einem Wort trennen in Knöpfen und Spalten mit Trennstrich", () => {
+  const word = "Weltmeisterschaftsqualifikanten";
+  const league = {
+    ...PLAYED,
+    sides: [{ registration_id: "a", name: word }, { registration_id: "b", name: "Falken · Horst" }],
+    roster: [{ id: "u1", name: "Donaudampfschifffahrt" }, { id: "u2", name: "Tom" }],
+  };
+  const { unmount } = render(<LeagueGamesView league={league} />);
+  const first = screen.getByTestId("league-games-1");
+  expect(within(first).getByText(word).className).toMatch(/(^|\s)tls-wrap(\s|$)/);
+  expect(within(first).getByText(word).className).not.toContain("tls-wrap--name");
+  expect(within(first).getByText("Falken · Horst").className).toContain("tls-wrap--name");
+  unmount();
+  render(<LeagueReportForm league={league} state={{ status: "open" }} onReport={vi.fn()} />);
+  const chip = screen.getByTestId("league-game-1-lineup-u1");
+  expect(within(chip).getByText("Donaudampfschifffahrt").className).not.toContain("tls-wrap--name");
+  expect(within(screen.getByTestId("league-game-1-lineup-u2")).getByText("Tom").className).toContain("tls-wrap--name");
+  const winner = screen.getByTestId("league-game-1-winner-a");
+  expect(winner.querySelector("span").className).not.toContain("tls-wrap--name");
+});
+
 test("nachtragen: je Map die eigene Aufstellung, die erste gibt die übrigen vor", async () => {
   const onSave = vi.fn().mockResolvedValue(true);
   const league = { ...PLAYED, own_registration_id: "b", can_amend_lineup: true, amend_until: "2026-11-17T19:00:00Z",

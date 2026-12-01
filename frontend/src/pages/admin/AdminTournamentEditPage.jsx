@@ -824,7 +824,7 @@ export default function AdminTournamentEditPage() {
               <div className="mt-3 space-y-1.5">
                 {(g.participant_ids || []).map((pid) => {
                   const r = bracket?.registrations.find((x) => x.id === pid);
-                  return <div key={pid} className="tls-type-small text-white/80 truncate">{r?.display_name || "—"}</div>;
+                  return <div key={pid} className="tls-type-small text-white/80 tls-wrap tls-wrap--name">{r?.display_name || "—"}</div>;
                 })}
               </div>
             </div>

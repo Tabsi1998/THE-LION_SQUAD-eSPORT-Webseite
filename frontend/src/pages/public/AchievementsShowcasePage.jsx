@@ -3,6 +3,8 @@ import { Link } from "react-router-dom";
 import { motion } from "framer-motion";
 import { Trophy, Crown, Medal, Sparkles, Target, Flame, CircleHelp, Gem, ArrowDownWideNarrow, Layers, ChevronDown } from "lucide-react";
 import { api } from "@/lib/api";
+import { nameWrapClass } from "@/lib/headName";
+import { BreakableName } from "@/components/tls/BreakableName";
 import { problemKind } from "@/lib/loadProblem";
 import { PublicErrorState } from "@/components/tls/PublicEmptyState";
 import { PublicLayout } from "@/components/tls/PublicLayout";
@@ -367,9 +369,9 @@ export default function AchievementsShowcasePage() {
                       <Avatar entry={entry} size={9} />
                       <Link
                         to={entry.username ? `/u/${encodeURIComponent(entry.username)}` : "#"}
-                        className="flex-1 min-w-0 truncate font-semibold text-white/85 hover:text-[#29B6E8]"
+                        className={`flex-1 ${nameWrapClass(entry.display_name)} font-semibold text-white/85 hover:text-[#29B6E8]`}
                       >
-                        {entry.display_name}
+                        <BreakableName>{entry.display_name}</BreakableName>
                         {Number(entry.prestige || 0) > 0 && <span className="ml-1 text-honor" title={`Prestige ${entry.prestige}`}>{"★".repeat(Math.min(5, Number(entry.prestige)))}</span>}
                       </Link>
                       <span className="tls-type-small text-quiet tabular-nums">{byLevel ? (entry.title || `Level ${entry.level}`) : erfolge(entry.count)}</span>
@@ -460,10 +462,12 @@ function CategoryRow({ category, own, progress = null, index = 0, negativeCount 
           ? <CircleHelp className="w-4 h-4 shrink-0" style={{ color: accent }} />
           : <AchievementIcon name={category.icon || meta.icon} fallback="trophy" className="w-4 h-4 shrink-0" style={{ color: accent }} />}
         <div className="flex-1 min-w-0">
-          <div className="flex items-baseline justify-between gap-3">
-            <span className="tls-type-card truncate">{category.label}</span>
+          {/* Ein langer Name steht ganz da (#1314); passt der Stand nicht mehr daneben, rückt er rechts in die nächste Zeile,
+              statt den Namen auf ein paar Buchstaben je Zeile zu drücken. */}
+          <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-0.5">
+            <span className="tls-type-card tls-wrap tls-wrap--title">{category.label}</span>
             <span
-              className="tls-type-small font-bold tabular-nums shrink-0 inline-flex items-center gap-1.5 self-center"
+              className="ml-auto tls-type-small font-bold tabular-nums shrink-0 inline-flex items-center gap-1.5 self-center"
               style={{ color: accent }}
               title={progress ? (progress.membersOnly ? CLUB_MEMBERS_ONLY_HINT : CATEGORY_PROGRESS_HINT) : undefined}
               data-testid={`category-progress-${category.key}`}
@@ -496,7 +500,7 @@ function CategoryRow({ category, own, progress = null, index = 0, negativeCount 
             )}
           </div>
           <div className="mt-1 hidden md:flex items-center gap-2 tls-type-small text-quiet" data-testid={`category-detail-${category.key}`}>
-            <span className="truncate">{detail}</span>
+            <span className="tls-wrap">{detail}</span>
             {category.member_only && <span className="ml-auto shrink-0 text-honor/80">Mitglieder</span>}
           </div>
         </div>
@@ -586,14 +590,14 @@ function WeekTile({ week, loading }) {
         <div className="mt-2 sm:mt-3 flex items-start gap-4">
           <Badge material={award.material} level={award.level} rank={award.rank} art={award.art} icon={award.icon} size="xl" animate title={award.name} testId="week-award-badge" />
           <div className="min-w-0 flex-1">
-            <div className="tls-type-card leading-tight truncate" data-testid="week-award-name">{award.name}</div>
-            <div className="tls-type-small text-white/45 mt-0.5 truncate">{award.group_name} · <span style={{ color }}>{award.material_name}</span></div>
+            <div className="tls-type-card leading-tight tls-wrap tls-wrap--title" data-testid="week-award-name">{award.name}</div>
+            <div className="tls-type-small text-white/45 mt-0.5 tls-wrap">{award.group_name} · <span style={{ color }}>{award.material_name}</span></div>
             <div className="mt-2 tls-type-small text-white/60" data-testid="week-award-rarity">
               Nur <span className="text-white font-bold tabular-nums">{formatPercent(award.percent)}</span> haben das · {award.holders === 1 ? "eine Person" : `${award.holders} Personen`}
             </div>
             <Link to={award.user?.username ? `/u/${encodeURIComponent(award.user.username)}` : "#"} className="mt-3 inline-flex items-center gap-2 tls-type-small hover:text-[#29B6E8]" data-testid="week-award-user">
               <Avatar entry={award.user || {}} size={7} />
-              <span className="font-semibold truncate">{award.user?.display_name || "Spieler"}</span>
+              <span className={`font-semibold ${nameWrapClass(award.user?.display_name)}`}><BreakableName>{award.user?.display_name || "Spieler"}</BreakableName></span>
               {award.earned_at && <span className="text-quiet tls-type-small">{formatWhen(award.earned_at, { time: false })}</span>}
             </Link>
             {award.award_id && (
@@ -657,7 +661,7 @@ function StatCard({ icon: Icon, label, value, accent, testId }) {
       style={{ boxShadow: `inset 0 0 0 1px ${accent}12` }}
     >
       <Icon className="w-4 h-4 sm:w-5 sm:h-5 mb-1 sm:mb-2" style={{ color: accent }} />
-      <div className="tls-type-section tls-type-num truncate">{value}</div>
+      <div className="tls-type-section tls-type-num tls-wrap">{value}</div>
       <div className="tls-type-label sm:tracking-widest text-white/45 mt-0.5 sm:mt-1 leading-tight">{label}</div>
     </div>
   );
@@ -678,7 +682,7 @@ function PodiumCard({ entry, index, byLevel = false }) {
   return (
     <motion.div
       data-testid={`podium-${entry.rank}`}
-      className={`relative min-w-0 border rounded-sm bg-[#0F0F10] px-2 py-3 sm:p-5 text-center ${isFirst ? "sm:-mt-2" : ""}`}
+      className={`relative flex min-w-0 flex-col border rounded-sm bg-[#0F0F10] px-2 py-3 sm:p-5 text-center ${isFirst ? "sm:-mt-2" : ""}`}
       style={{ borderColor: style.color + "55", boxShadow: `0 0 0 1px ${style.color}18, 0 0 26px ${style.color}12` }}
       initial={{ opacity: 0, y: 22 }}
       animate={{ opacity: 1, y: 0 }}
@@ -704,15 +708,16 @@ function PodiumCard({ entry, index, byLevel = false }) {
       </div>
       <Link
         to={entry.username ? `/u/${encodeURIComponent(entry.username)}` : "#"}
-        className="block tls-type-card truncate hover:text-[#29B6E8]"
+        className="block tls-type-card tls-wrap hover:text-[#29B6E8]"
       >
         {entry.display_name}
         {Number(entry.prestige || 0) > 0 && <span className="ml-1 text-honor" title={`Prestige ${entry.prestige}`}>{"★".repeat(Math.min(5, Number(entry.prestige)))}</span>}
       </Link>
-      <div className="mt-1 sm:mt-2 tls-type-section tabular-nums" style={{ color: style.color }}>
+      {/* Der Name bricht um (#1314, in der schmalen Karte mit Trennstrich); Punkte stehen in allen drei Karten unten. */}
+      <div className="mt-auto pt-1 sm:pt-2 tls-type-section tabular-nums" style={{ color: style.color }}>
         <NumText text={byLevel ? `Level ${entry.level}` : entry.points} />
       </div>
-      <div className="tls-type-label sm:tracking-widest text-white/55 truncate">{byLevel ? (entry.title || `${entry.xp || 0} XP`) : erfolge(entry.count)}</div>
+      <div className="tls-type-label sm:tracking-widest text-white/55 tls-wrap">{byLevel ? (entry.title || `${entry.xp || 0} XP`) : erfolge(entry.count)}</div>
     </motion.div>
   );
 }

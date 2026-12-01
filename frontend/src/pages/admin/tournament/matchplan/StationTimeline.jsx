@@ -203,7 +203,7 @@ export function StationTimeline({ timeline, editable = false, canMoveItem = null
             return (
               <div key={lane.id} className="mp-lane" data-testid={`mp-lane-${lane.id}`} data-name={lane.name} data-status={lane.status || undefined}>
                 <div className="mp-lane__label">
-                  <span className="mp-lane__name" title={lane.name}>{lane.name}</span>
+                  <span className="mp-lane__name" title={lane.name} data-long={String(lane.name || "").length > 36 ? "true" : undefined}>{lane.name}</span>
                   <span className="mp-lane__meta">
                     {lane.missing ? "gibt es nicht mehr · " : lane.status === "broken" ? "defekt · " : lane.scope === "event" ? "Event · " : ""}{lane.count === 1 ? "1 Spiel" : `${lane.count} Spiele`}
                   </span>
