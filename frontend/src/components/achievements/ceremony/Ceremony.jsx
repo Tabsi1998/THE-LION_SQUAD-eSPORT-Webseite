@@ -407,10 +407,10 @@ export function Ceremony({ plan, onClose, user = null, reduced = false, autoClos
             </span>
           )}
           {isRecount && showBadge && (
-            <Link to="/u/me?tab=achievements" onClick={onClose} className="inline-flex items-center gap-2 px-3 py-1.5 rounded-sm border border-[#29B6E8]/50 text-[#29B6E8] tls-type-label hover:bg-[#29B6E8]/10" data-testid="ceremony-recount-link">Alle ansehen</Link>
+            <Link to="/u/me?tab=achievements" onClick={onClose} className="inline-flex items-center gap-2 px-3 py-1.5 rounded-sm border border-brand/50 text-brand tls-type-label hover:bg-brand/10" data-testid="ceremony-recount-link">Alle ansehen</Link>
           )}
           {plan.sequence === "first" && (
-            <Link to="/achievements" onClick={onClose} className="inline-flex items-center gap-2 px-3 py-1.5 rounded-sm border border-[#29B6E8]/50 text-[#29B6E8] tls-type-label hover:bg-[#29B6E8]/10" data-testid="ceremony-showcase-link">Zum Schaukasten</Link>
+            <Link to="/achievements" onClick={onClose} className="inline-flex items-center gap-2 px-3 py-1.5 rounded-sm border border-brand/50 text-brand tls-type-label hover:bg-brand/10" data-testid="ceremony-showcase-link">Zum Schaukasten</Link>
           )}
           {plan.sequence === "legendary" && (
             <Link to={shareTo} onClick={onClose} className="inline-flex items-center gap-2 px-3 py-1.5 rounded-sm border border-honor/60 text-honor tls-type-label hover:bg-honor/10" data-testid="ceremony-photo-mode"><Camera className="w-3.5 h-3.5" /> Fotomodus</Link>

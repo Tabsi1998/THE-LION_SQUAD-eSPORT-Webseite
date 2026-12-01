@@ -31,6 +31,7 @@
 """
 from __future__ import annotations
 
+from services.brand_colors import BRAND_INT
 import logging
 from datetime import datetime, timedelta
 
@@ -52,7 +53,7 @@ SEASON_LIMIT = 200
 MATCH_LIMIT = 2000
 SETTLED = frozenset({"completed", "forfeit", "cancelled", "archived", "bye"})
 DECIDED = frozenset({"completed", "forfeit"})
-COLOR = 0x29B6E8
+COLOR = BRAND_INT
 GOLD = 0xD4A84B
 # Ein Embed trägt höchstens 4096 Zeichen Beschreibung und 1024 je Feld - darüber fallen ganze Zeilen weg, nie ein halber Name.
 DESCRIPTION_MAX = 3900

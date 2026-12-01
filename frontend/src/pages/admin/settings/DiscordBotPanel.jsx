@@ -104,7 +104,7 @@ export function DiscordBotPanel({ canSystem = false }) {
         <div className="tls-type-small text-warn" data-testid="discord-bot-missing-roles">Im Discord fehlen diese Rollen: {data.missing_roles.join(", ")} – anlegen oder hier den Namen anpassen.</div>
       )}
       <label className="inline-flex items-center gap-2 tls-type-small">
-        <input type="checkbox" checked={draft.bot_count_messages} onChange={(e) => setDraft((d) => ({ ...d, bot_count_messages: e.target.checked }))} className="accent-[#29B6E8]" data-testid="discord-bot-count" />
+        <input type="checkbox" checked={draft.bot_count_messages} onChange={(e) => setDraft((d) => ({ ...d, bot_count_messages: e.target.checked }))} className="accent-brand" data-testid="discord-bot-count" />
         Nachrichten verknüpfter Konten zählen (nur die Zahl – für die Erfolge „Discord-Aktiv“)
       </label>
       <div className="flex flex-wrap items-center gap-2">

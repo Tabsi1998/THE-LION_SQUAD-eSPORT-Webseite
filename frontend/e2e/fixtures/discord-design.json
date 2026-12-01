@@ -713,7 +713,7 @@
     }
    ],
    "template": {
-    "color": "#29B6E8",
+    "color": "#23AAE1",
     "title": "📅 Nächste Events und Turniere",
     "url": "{site}/calendar",
     "description": "{rows}",
@@ -734,7 +734,7 @@
     }
    },
    "default": {
-    "color": "#29B6E8",
+    "color": "#23AAE1",
     "title": "📅 Nächste Events und Turniere",
     "url": "{site}/calendar",
     "description": "{rows}",
@@ -759,7 +759,7 @@
    "preview": {
     "content": null,
     "embed": {
-     "color": 2733800,
+     "color": 2337505,
      "title": "📅 Nächste Events und Turniere",
      "url": "http://e2e-origin.test/calendar",
      "fields": [

@@ -17,7 +17,7 @@ const STATE_LABEL = {
 const STATE_TONE = { followed: "border-ok/40 text-ok", ready: "border-brand/40 text-brand" };
 const BOX = "border border-white/10 bg-[#121212] rounded-sm p-5 space-y-4";
 const FIELD = "w-full bg-[#0A0A0A] border border-white/10 px-3 py-2 rounded-sm tls-type-small";
-const EMBED_COLOR = 0x29B6E8;
+const EMBED_COLOR = 0x23AAE1;
 
 export function channelLabel(row) {
   return `#${row.name}${row.category ? ` · ${row.category}` : ""}`;

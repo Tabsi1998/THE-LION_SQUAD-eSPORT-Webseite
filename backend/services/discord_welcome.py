@@ -11,6 +11,7 @@ Kennung selbst. Lässt die Person keine Direktnachrichten zu, passiert nichts we
 """
 from __future__ import annotations
 
+from services.brand_colors import BRAND_INT
 import hashlib
 
 from models import now_utc
@@ -44,7 +45,7 @@ def person_key(discord_user_id) -> str:
 def welcome_message(text: str, *, name: str = "", club: str = "THE LION SQUAD") -> dict:
     """Die Nachricht, wie sie ankommt - die Vorschau im Admin baut sie hiermit."""
     body = str(text or DEFAULT_TEXT).replace("{name}", (name or "").strip() or "du").replace("{verein}", club)
-    return {"title": f"Willkommen bei {club}!"[:256], "description": body[:4000], "color": 0x29B6E8, "url": "/", "buttons": [dict(b) for b in BUTTONS]}
+    return {"title": f"Willkommen bei {club}!"[:256], "description": body[:4000], "color": BRAND_INT, "url": "/", "buttons": [dict(b) for b in BUTTONS]}
 
 
 async def _club_name(db) -> str:

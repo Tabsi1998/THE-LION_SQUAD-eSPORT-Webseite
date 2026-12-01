@@ -24,6 +24,7 @@ kommt es voll an den Hauptserver.
 """
 from __future__ import annotations
 
+from services.brand_colors import BRAND_INT
 import hashlib
 import json
 import logging
@@ -210,7 +211,7 @@ def bracket_embed(tournament: dict, matches: list[dict], stages: list[dict], reg
     else:
         lines = [f"{done} von {len(matches)} Partien gespielt – Bracket ansehen: {link}"] if matches else [f"Noch keine Partien – Bracket ansehen: {link}"]
     stamp = format_moment(now or now_utc(), now=now)
-    return {"title": title[:256], "description": "\n".join(lines)[:4000], "color": 0xFFD700 if final else 0x29B6E8, "url": link,
+    return {"title": title[:256], "description": "\n".join(lines)[:4000], "color": 0xFFD700 if final else BRAND_INT, "url": link,
             "fields": bracket_fields(matches, stages, registrations, names, tournament=tournament), "image_url": None,
             "footer": f"{'Endstand' if final else 'Stand'}: {stamp}"}
 

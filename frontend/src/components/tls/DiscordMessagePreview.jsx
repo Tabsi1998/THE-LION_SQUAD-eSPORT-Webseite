@@ -10,7 +10,7 @@ import { asInstant, viennaDay } from "@/lib/vienna";
 // Verbindungen → Discord und im Gestaltungs-Editor.
 
 export function embedColor(color) {
-  return `#${Number(color || 0x29b6e8).toString(16).padStart(6, "0")}`;
+  return `#${Number(color || 0x23aae1).toString(16).padStart(6, "0")}`;
 }
 
 // Discords Markdown, soweit unsere Meldungen es brauchen: Escapes, fett, unterstrichen, kursiv, durchgestrichen,

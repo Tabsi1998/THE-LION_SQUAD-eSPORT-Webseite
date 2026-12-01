@@ -4,6 +4,7 @@ Website-Pfade werden volle öffentliche Adressen, ein Embed bekommt die Form, di
 werden geprüft. Die Bot-Laufzeit (services/discord_runtime.py) baut damit die Antworten auf Slash-Befehle, ohne
 discord_service zu importieren - das importiert die Laufzeit nämlich selbst.
 """
+from services.brand_colors import BRAND_INT
 import os
 from urllib.parse import urlparse
 
@@ -79,7 +80,7 @@ async def _public_link_url(value: str | None) -> str | None:
     return f"{base}/{link.lstrip('/')}" if base else None
 
 
-async def build_embed(title: str, description: str = "", *, color: int = 0x29B6E8, url: str | None = None,
+async def build_embed(title: str, description: str = "", *, color: int = BRAND_INT, url: str | None = None,
                       fields: list | None = None, image_url: str | None = None, footer: str | None = None) -> dict:
     """Das Embed, wie Discord es bekommt - auch die Vorschau im Admin baut es hiermit (#303, #583)."""
     embed = {"title": title[:256], "description": (description or "")[:4000], "color": color}

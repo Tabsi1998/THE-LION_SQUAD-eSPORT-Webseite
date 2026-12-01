@@ -19,6 +19,7 @@ bleiben ohne Vorlage (nur Titel und Link - kein Text im fremden Dienst).
 """
 from __future__ import annotations
 
+from services.brand_colors import BRAND_INT
 import logging
 from datetime import datetime, timedelta
 from zoneinfo import ZoneInfo
@@ -40,7 +41,7 @@ logger = logging.getLogger("tls.discord.announce")
 VIENNA = ZoneInfo("Europe/Vienna")
 MAX_AGE_HOURS = 24
 EVENT_PUBLIC_STATUSES = ("scheduled", "registration_open")
-NEWS_COLOR = 0x29B6E8
+NEWS_COLOR = BRAND_INT
 EVENT_COLOR = 0x00FF88
 
 
@@ -162,7 +163,7 @@ async def event_values(event: dict) -> dict:
 
 async def tournament_values(tournament: dict, status: str, game: dict | None = None) -> dict:
     """Die Werte der Vorlagen „Turnier: Ankündigung“ und „Turnier: im Thread“."""
-    spec = TOURNAMENT_STATUS.get(status) or {"label": status, "color": 0x29B6E8}
+    spec = TOURNAMENT_STATUS.get(status) or {"label": status, "color": BRAND_INT}
     format_text = tournament.get("format_label") or (str(tournament["format"]).replace("_", " ").title() if tournament.get("format") else "")
     return {"title": str(tournament.get("title") or "Turnier"), "status": spec["label"], "status_color": _hex(spec["color"]),
             "text": plain_text(tournament.get("description"), 1500), "game": str((game or {}).get("name") or ""), "format": format_text,
@@ -310,7 +311,7 @@ async def announce_due(limit: int = 50) -> dict:
 TOURNAMENT_STATUS = {
     "registration_open": {"label": "Anmeldung offen", "color": 0x00FF88},
     "check_in": {"label": "Check-in offen", "color": 0x00FF88},
-    "live": {"label": "Jetzt live", "color": 0x29B6E8},
+    "live": {"label": "Jetzt live", "color": BRAND_INT},
     "completed": {"label": "Beendet", "color": 0xFFD700},
     "results_published": {"label": "Ergebnisse veröffentlicht", "color": 0xFFD700},
 }
@@ -349,7 +350,7 @@ def tournament_buttons(tournament: dict, status: str) -> list[dict]:
 def tournament_message(tournament: dict, status: str, *, game_name: str | None = None, in_thread: bool = False) -> dict:
     """Die Turnier-Meldung je Statuswechsel - der Statuswechsel und die Vorschau bauen sie hiermit. Im Thread des
     Turniers (#572) kurz: Spiel, Format, Beschreibung und Bild stehen schon in der Ankündigung darüber."""
-    spec = TOURNAMENT_STATUS.get(status) or {"label": status, "color": 0x29B6E8}
+    spec = TOURNAMENT_STATUS.get(status) or {"label": status, "color": BRAND_INT}
     if status == "check_in" and not self_checkin_allowed(tournament):
         spec = {**spec, "label": "Check-in vor Ort"}
     if in_thread:

@@ -16,9 +16,9 @@ const DATA = {
   groups: [{ key: "public", label: "Öffentliche Kanäle" }, { key: "board", label: "Vorstand (privat)" }, { key: "dm", label: "Direktnachrichten" }],
   entries: [
     { key: "news.published", label: "News veröffentlicht", group: "public", target: "news", source: "latest", source_text: "aus der letzten News", enabled: false, dm: false,
-      embed: { title: "📰 Sommerfest", description: "Grillen am Vereinsplatz.", color: 0x29b6e8, url: "https://lionsquad.at/news/sommerfest" } },
+      embed: { title: "📰 Sommerfest", description: "Grillen am Vereinsplatz.", color: 0x23aae1, url: "https://lionsquad.at/news/sommerfest" } },
     { key: "tournament.live", label: "Turnier: jetzt live", group: "public", target: "events", source: "example", source_text: "Beispiel", enabled: true, dm: false,
-      place: "im Turnier-Thread", embed: { title: "🏆 Sommer-Cup · Jetzt live", description: "Das Turnier läuft.", color: 0x29b6e8 },
+      place: "im Turnier-Thread", embed: { title: "🏆 Sommer-Cup · Jetzt live", description: "Das Turnier läuft.", color: 0x23aae1 },
       buttons: [{ label: "Bracket ansehen", url: "https://lionsquad.at/tournaments/sommer-cup/bracket" }] },
     { key: "membership.application", label: "Neuer Mitgliedsantrag", group: "board", target: "board", source: "example", source_text: "Beispiel", enabled: true, dm: false,
       embed: { title: "📝 Neuer Mitgliedsantrag", description: "Ein neuer Antrag wartet.", color: 0xffd700 } },

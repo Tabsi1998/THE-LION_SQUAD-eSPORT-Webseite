@@ -71,7 +71,7 @@ function EmbedRow({ prefix, label, hint, entry, channels, draft, onDraft, busy, 
         )}
         <div className="flex flex-wrap items-center gap-2">
           <button type="button" onClick={() => onSave(String(current).trim())} disabled={!!busy || draft === undefined} data-testid={`${prefix}-save`}
-            className="px-3 py-1.5 bg-[#29B6E8] text-black tls-type-label rounded-sm disabled:opacity-40">Speichern</button>
+            className="px-3 py-1.5 bg-brand text-black tls-type-label rounded-sm disabled:opacity-40">Speichern</button>
           <button type="button" onClick={onRefresh} disabled={!!busy || !entry.enabled || !entry.channel_id} data-testid={`${prefix}-refresh`}
             className="px-3 py-1.5 border border-[#5865F2]/60 text-[#b8c0ff] tls-type-label rounded-sm inline-flex items-center gap-1 disabled:opacity-40">
             <RefreshCw className={`w-3 h-3 ${busy === "refresh" ? "animate-spin" : ""}`} /> Jetzt aktualisieren

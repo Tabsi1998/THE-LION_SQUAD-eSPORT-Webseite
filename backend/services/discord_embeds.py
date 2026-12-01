@@ -16,6 +16,7 @@ die Vorlage - eigene Fassung oder Standard - macht daraus die Einbettung.
 """
 from __future__ import annotations
 
+from services.brand_colors import BRAND_INT
 import hashlib
 import json
 import logging
@@ -34,7 +35,7 @@ __all__ = ["pending", "request_refresh"]
 
 logger = logging.getLogger("tls.discord.embeds")
 
-COLORS = {"ranking": 0xFFD700, "events": 0x29B6E8, "live": 0x9146FF, "achievement_week": 0xA66BFF}
+COLORS = {"ranking": 0xFFD700, "events": BRAND_INT, "live": 0x9146FF, "achievement_week": 0xA66BFF}
 # Unterserver (#628): Rangliste und nächste Termine je Server - nur mit den Spielen dieses Servers. Der Erfolg der Woche
 # gilt für den ganzen Verein und bleibt am Hauptserver. Der Zustand steht am Server-Eintrag (``discord_guilds.embeds``).
 SUB_KINDS = ("ranking", "events")

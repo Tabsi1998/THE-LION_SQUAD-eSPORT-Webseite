@@ -144,7 +144,7 @@ export function DiscordSettings({ initialTab = "messages" }) {
         <div className="flex items-center justify-between">
           <div className="font-bold uppercase">Discord-Meldungen</div>
           <label className="flex items-center gap-2 tls-type-small">
-            <input type="checkbox" checked={!!discord.enabled} disabled={saving} onChange={(e) => toggleEnabled(e.target.checked)} className="accent-[#29B6E8]" data-testid="discord-enabled" />
+            <input type="checkbox" checked={!!discord.enabled} disabled={saving} onChange={(e) => toggleEnabled(e.target.checked)} className="accent-brand" data-testid="discord-enabled" />
             <span>Versand aktiv</span>
           </label>
         </div>

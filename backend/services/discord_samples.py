@@ -14,6 +14,7 @@ Community“ und steht im Versand-Log mit ``test: True`` - zählt also nicht als
 """
 from __future__ import annotations
 
+from services.brand_colors import BRAND_INT
 from datetime import date, timedelta
 
 from database import get_db
@@ -104,7 +105,7 @@ async def sample_catalog(db=None, guild_id: str | None = None) -> list[dict]:
 
     async def add(key: str, label: str, group: str, message: dict, *, target: str, source_text: str, source: str = "example", place: str | None = None):
         # Gestaltet (#866 Teil 2): so, wie es hinausgeht - eigene Fassung oder Standard der Gestaltung.
-        embed = message.get("embed") or await build_embed(message["title"], message.get("description") or "", color=message.get("color") or 0x29B6E8,
+        embed = message.get("embed") or await build_embed(message["title"], message.get("description") or "", color=message.get("color") or BRAND_INT,
                                                           url=message.get("url"), fields=message.get("fields"), image_url=message.get("image_url"))
         entry = {"key": key, "label": label, "group": group, "target": target, "source": source, "source_text": source_text,
                  "embed": embed, "buttons": await resolve_buttons(message.get("buttons")), "dm": target == "dm", "message": message}
@@ -220,7 +221,7 @@ async def send_sample(key: str, via: str, admin: dict) -> dict:
     message = entry["message"]
     if via == "test":
         designed = {**message["embed"], "footer": {"text": TEST_FOOTER}} if message.get("embed") else None
-        result = await send_to("test", message["title"], message.get("description") or "", color=message.get("color") or 0x29B6E8, url=message.get("url"),
+        result = await send_to("test", message["title"], message.get("description") or "", color=message.get("color") or BRAND_INT, url=message.get("url"),
                                fields=message.get("fields"), image_url=message.get("image_url"), event_key=f"test.{key}", footer=TEST_FOOTER, test=True,
                                buttons=message.get("buttons"), embed=designed)
         if result.get("ok"):
@@ -246,7 +247,7 @@ async def send_sample(key: str, via: str, admin: dict) -> dict:
     if message.get("embed"):
         embed = {**message["embed"], "footer": {"text": TEST_FOOTER}}
     else:
-        embed = await build_embed(message["title"], message.get("description") or "", color=message.get("color") or 0x29B6E8, url=message.get("url"),
+        embed = await build_embed(message["title"], message.get("description") or "", color=message.get("color") or BRAND_INT, url=message.get("url"),
                                   fields=message.get("fields"), image_url=message.get("image_url"), footer=TEST_FOOTER)
     try:
         result = await bot.send_dm(discord_id, embed, buttons=entry.get("buttons") or [])

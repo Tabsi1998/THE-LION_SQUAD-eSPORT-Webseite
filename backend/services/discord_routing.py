@@ -17,6 +17,8 @@ Private Ziele kennen nur den Hauptserver.
 """
 from __future__ import annotations
 
+from services.brand_colors import BRAND_INT
+
 RULES = ("game_server_plus_crossref", "both_full", "game_server_only", "main_only")
 RULE_LABELS = {
     "game_server_plus_crossref": "Spielserver + Querverweis am Hauptserver",
@@ -93,7 +95,7 @@ def message_link(guild_id, channel_id, message_id) -> str | None:
     return f"https://discord.com/channels/{guild_id}/{channel_id}/{message_id}"
 
 
-def crossref_message(title: str, *, url: str | None, server: dict, game_name: str | None, sent: dict | None, color: int = 0x29B6E8) -> dict:
+def crossref_message(title: str, *, url: str | None, server: dict, game_name: str | None, sent: dict | None, color: int = BRAND_INT) -> dict:
     """Der Querverweis am Hauptserver: Titel, ein Satz, „Zum Server …“ und „Beitreten“ - nie der volle Inhalt (keine
     Beschreibung der Meldung, keine Felder, kein Bild). Der Nachrichtenlink öffnet nur, wer auf beiden Servern ist -
     darum immer zusätzlich die Einladung."""
