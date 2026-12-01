@@ -501,6 +501,26 @@ async def test_wunsch_erledigt_durch_kontoloeschung_der_anderen_person_meldet_si
     assert [row["title"] for row in await notes(flow, anna)] == ["Sommerfest: Dein Wunsch hat sich erledigt, weil sich der Plan geändert hat"]
 
 
+# ---------------------------------------------------------------- Review: die Antwort in der Glocke folgt der Frist
+
+@pytest.mark.asyncio
+async def test_frist_nimmt_die_antwort_auch_aus_der_glocke(flow):
+    lead, anna, _ben, event, view = await setup(flow)
+    flow.act_as(anna)
+    mine = await ok(await flow.post(f"{mine_url(event)}/wuensche", json={"shift_id": block_of(view, anna)["id"], "kind": "cannot", "reason": "Arzttermin"}))
+    flow.act_as(lead)
+    await ok(await flow.post(f"{base(event)}/requests/{mine['requests'][0]['id']}/reject", json={"answer": "Wegen deiner Diagnose leider nein"}))
+    [before] = await notes(flow, anna)
+    assert "Diagnose" in before["body"]
+    await duty_requests.purge_reasons(flow.db)
+    assert "Diagnose" in (await notes(flow, anna))[0]["body"], "vor der Frist bleibt sie"
+    await flow.db.duty_requests.update_many({}, {"$set": {"block.end_at": (now_utc() - timedelta(days=40)).isoformat()}})
+    await duty_requests.purge_reasons(flow.db)
+    [after] = await notes(flow, anna)
+    assert "Diagnose" not in after["body"] and "Antwort der Leitung" not in after["body"]
+    assert after["body"].startswith("Kann nicht · ") and after["title"] == before["title"]
+
+
 # ---------------------------------------------------------------- Review: abgesagtes Event
 
 @pytest.mark.asyncio

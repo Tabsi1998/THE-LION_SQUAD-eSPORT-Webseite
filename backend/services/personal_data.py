@@ -241,7 +241,7 @@ PERSONAL: dict[str, Entry] = {
     # Änderungswünsche (#2635, Stufe 2): Art, Wunsch, Grund und Antwort der Leitung; beim Tausch die Kennung der anderen Person.
     "duty_requests": Entry(OVERWRITTEN, ("duty_requests",), "eigene Wünsche samt Grund gelöscht; als Tausch-Ziel fällt die Kennung "
                            "heraus (ein offener Tausch ist erledigt), als entscheidende Leitung ebenso. Grund und Antwort fallen 30 Tage "
-                           "nach dem Ende des Blocks weg (Job ops_retention)"),
+                           "nach dem Ende des Blocks weg, die Antwort auch aus der Glocke (Job ops_retention)"),
     "f1_lap_times": Entry(OVERWRITTEN, ("f1_lap_times",)),
     # Fast Lap vor Ort (#1585): Gäste ohne Konto und die Liste „Am Start / Als Nächstes“.
     "f1_guests": Entry(EXPIRES, note="Anzeigename eines Gastes ohne Konto - kein Konto, also weder Auskunft noch Löschung "

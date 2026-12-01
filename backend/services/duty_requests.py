@@ -22,6 +22,7 @@ Im Protokoll stehen nur Kennungen. Begründung und Antwort werden ``REASON_KEEP_
 from __future__ import annotations
 
 import logging
+import re
 from datetime import datetime, timedelta
 
 from models import new_id, now_utc
@@ -33,6 +34,8 @@ from services.log_safe import log_safe
 logger = logging.getLogger("tls.duty_requests")
 
 KIND = "duty_request"
+# So beginnt die Antwort der Leitung in Glocke und Push - die Frist schneidet sie dort ab (``purge_reasons``).
+ANSWER_MARK = " Antwort der Leitung:"
 KINDS = {"time": "Andere Zeit", "area": "Anderer Bereich", "swap": "Tausch", "cannot": "Kann nicht", "other": "Sonstiges"}
 BREAK_KINDS = ("time", "other")
 NEEDS_REASON = ("cannot", "other")
@@ -386,7 +389,7 @@ async def _tell_decision(db, event: dict, roster: dict, row: dict, *, approve: b
     line = duty_roster._shift_line(row.get("block") or {}, areas)
     later = (" Die Änderung kommt mit dem nächsten veröffentlichten Stand des Dienstplans." if applied
              else " Die Leitung trägt die Änderung im Plan ein." if approve else "")
-    said = f" Antwort der Leitung: {answer}" if answer else ""
+    said = f"{ANSWER_MARK} {answer}" if answer else ""
     title = "Dein Wunsch ist bestätigt" if approve else "Dein Wunsch ist abgelehnt"
     await _tell(db, event, row["user_id"], title, f"{KINDS[row['kind']]} · {line}.{later}{said}",
                 f"duty-request:{row['id']}:{'approved' if approve else 'rejected'}:{row['user_id']}")
@@ -605,9 +608,15 @@ async def purge_reasons(db, now: datetime | None = None) -> int:
     stamp = (now or now_utc()).isoformat()
     closed = await db.duty_requests.update_many({"block.end_at": {"$lt": cutoff}, "open": True},
                                                 {"$set": {"status": OBSOLETE, "updated_at": stamp}, "$unset": {"open": ""}})
-    cleared = await db.duty_requests.update_many(
-        {"block.end_at": {"$lt": cutoff}, "reasons_cleared_at": None, "$or": [{"reason": {"$ne": ""}}, {"answer": {"$ne": ""}}]},
-        {"$set": {"reason": "", "answer": "", "reasons_cleared_at": stamp}})
+    due = {"block.end_at": {"$lt": cutoff}, "reasons_cleared_at": None, "$or": [{"reason": {"$ne": ""}}, {"answer": {"$ne": ""}}]}
+    answered = [row["id"] for row in await db.duty_requests.find({**due, "answer": {"$nin": ["", None]}}, {"_id": 0, "id": 1}).to_list(LIST_MAX)]
+    cleared = await db.duty_requests.update_many(due, {"$set": {"reason": "", "answer": "", "reasons_cleared_at": stamp}})
+    # Die Antwort der Leitung steht auch in der Glocke der Person - dort fällt sie mit derselben Frist weg (Review #2635). Ein schon
+    # zugestellter Push lässt sich nicht zurückholen.
+    for request_id in answered:
+        query = {"kind": KIND, "meta.dedupe_key": {"$regex": f"^duty-request:{re.escape(request_id)}:"}, "body": {"$regex": re.escape(ANSWER_MARK)}}
+        for note in await db.notifications.find(query, {"_id": 0, "id": 1, "body": 1}).to_list(20):
+            await db.notifications.update_one({"id": note["id"]}, {"$set": {"body": note["body"].split(ANSWER_MARK)[0].rstrip()}})
     return int(getattr(closed, "modified_count", 0) or 0) + int(getattr(cleared, "modified_count", 0) or 0)
 
 
