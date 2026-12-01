@@ -1,5 +1,5 @@
 import { runAtTestClock } from "@/testClock";
-import { axisFor, baseDate, blockLabel, clickWindow, dayOptions, dayWindowText, isExtraDay, coverageSentence, coverageText, crossesMidnight, dayLabel, durationText, hintCounts, lanesFor, nextDay, rangeText, resolveShift, rosterState } from "./dutyRoster";
+import { axisFor, baseDate, blockLabel, clickWindow, dayOptions, dayWindowText, isExtraDay, coverageSentence, coverageText, crossesMidnight, dayLabel, durationText, lanesFor, nextDay, rangeText, resolveShift, rosterState } from "./dutyRoster";
 
 // Dienstplan (#2635): dieselbe Zeitregel wie der Server (backend/tests/test_duty_time_unit.py) - Ende vor Beginn heißt nach
 // Mitternacht, Nachtdienst gehört in die Nacht des Tages, die Dauer kommt aus den Zeitpunkten, auch über die Zeitumstellung.
@@ -66,11 +66,10 @@ describe("Texte", () => {
     expect(coverageSentence(short)).toBe("10:00–12:00: 1 eingeteilt, mindestens 2, Wunsch 3 – fehlt");
   });
 
-  it("Stand des Plans und Zahl der Hinweise", () => {
+  it("Stand des Plans", () => {
     expect(rosterState({ roster: { published_version: null } }).label).toBe("Entwurf");
     expect(rosterState({ roster: { published_version: 2 }, pending: { has_changes: true } }).label).toBe("Änderungen offen");
     expect(rosterState({ roster: { published_version: 2 }, pending: { has_changes: false } }).label).toBe("Veröffentlicht");
-    expect(hintCounts([{ level: "warn" }, { level: "info" }, { level: "warn" }])).toEqual({ warn: 2, info: 1, all: 3 });
   });
 });
 

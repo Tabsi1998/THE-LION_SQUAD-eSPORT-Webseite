@@ -178,13 +178,16 @@ test("Aufbau-Tag: eigener Tag im Plan, ohne Event-Zeiten, Vorgaben mit Aufbau- u
   await waitFor(() => expect(apiMock.put).toHaveBeenCalledWith("/admin/events/e-1/duty/rules", expect.objectContaining({ break_minutes: 45, setup_days: 1, teardown_days: 2, version: 4 })));
 });
 
-test("Kleinigkeiten: dieselbe Zahl der Hinweise an beiden Stellen, Legende mit „Ohne Vorgabe“, „Zu viele“ nicht in Cyan", async () => {
+test("Kleinigkeiten: Reiter zählt alle Hinweise, die Tageszeile die des Tages, Legende mit „Ohne Vorgabe“, „Zu viele“ nicht in Cyan", async () => {
   const base = viewWith();
-  const info = { code: "outside", level: "info", text: "Anna Helferin: Dienst liegt außerhalb.", shift_ids: ["s-1"] };
-  apiMock.get.mockResolvedValue({ data: viewWith({ hints: [...base.hints, info] }) });
+  // Der Reiter zählt alle Hinweise, die Tageszeile nur die dieses Tages (Review #2635, dritte Runde).
+  const otherDay = { code: "outside", level: "info", text: "Anna Helferin: Dienst liegt außerhalb.", event_day: "2026-12-13", shift_ids: ["s-2"] };
+  const noDay = { code: "reinstated", level: "info", text: "Absage zurückgenommen." };
+  apiMock.get.mockResolvedValue({ data: viewWith({ hints: [...base.hints, otherDay, noDay] }) });
   renderPage();
-  expect(await screen.findByTestId("duty-tab-hinweise")).toHaveTextContent("Hinweise (2)");
-  expect(screen.getByTestId("duty-day-summary")).toHaveTextContent("2 Hinweise");
+  expect(await screen.findByTestId("duty-tab-hinweise")).toHaveTextContent("Hinweise (3)");
+  expect(screen.getByTestId("duty-day-summary")).toHaveTextContent("1 Hinweis");
+  expect(screen.getByTestId("duty-day-summary")).not.toHaveTextContent("Hinweise");
   const legend = screen.getByTestId("duty-legend");
   expect(legend).toHaveTextContent("Ohne Vorgabe");
   expect(legend.innerHTML).not.toContain("29B6E8");

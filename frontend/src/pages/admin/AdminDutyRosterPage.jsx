@@ -15,7 +15,7 @@ import { useAuth } from "@/context/AuthContext";
 import { useDocumentTitle } from "@/hooks/useDocumentTitle";
 import { api, formatRequestError } from "@/lib/api";
 import { formatClock, formatRange } from "@/lib/datetime";
-import { dayLabel, dayWindowText, hintCounts, isExtraDay, rosterState } from "@/lib/dutyRoster";
+import { dayLabel, dayWindowText, isExtraDay, rosterState } from "@/lib/dutyRoster";
 import { CoverageLegend, DutyGrid } from "@/pages/admin/duty/roster/DutyGrid";
 import { DutyDayList } from "@/pages/admin/duty/roster/DutyDayList";
 import { DutyShiftSheet } from "@/pages/admin/duty/roster/DutyShiftSheet";
@@ -56,7 +56,6 @@ export default function AdminDutyRosterPage() {
   const eventDays = days.filter((row) => !isExtraDay(row));
   const day = days.find((row) => row.date === dayDate) || eventDays[0] || days[0] || null;
   const shifts = view?.shifts || [];
-  const counts = hintCounts(view?.hints || []);
   const state = rosterState(view);
 
   // Eine Änderung: senden, mit der Antwort weiterarbeiten. 409 heißt: jemand war schneller - neu laden, damit der nächste Versuch passt.
@@ -232,7 +231,7 @@ export default function AdminDutyRosterPage() {
       <AdminTabBar tabs={tabs} active={tab} onSelect={selectTab} idBase={idBase} label="Bereiche des Dienstplans" testPrefix="duty" />
       <div role="tabpanel" id={`${idBase}-panel-${tab}`} aria-labelledby={`${idBase}-tab-${tab}`} data-testid={`duty-panel-${tab}`} className="min-w-0">
         {tab === "plan" && (
-          <PlanPanel view={view} day={day} days={days} counts={counts} flashId={flashId} onDay={setDayDate}
+          <PlanPanel view={view} day={day} days={days} flashId={flashId} onDay={setDayDate}
             onCreate={(preset) => setSheet({ type: "shift", preset })} onEdit={(shift) => setSheet({ type: "shift", shift })}
             onAreas={() => { selectTab("bereiche"); setSheet({ type: "area" }); }} />
         )}
@@ -261,7 +260,7 @@ export default function AdminDutyRosterPage() {
   );
 }
 
-function PlanPanel({ view, day, days, counts, flashId, onDay, onCreate, onEdit, onAreas }) {
+function PlanPanel({ view, day, days, flashId, onDay, onCreate, onEdit, onAreas }) {
   const areas = view.roster.areas || [];
   if (!days.length) {
     return (
@@ -285,6 +284,7 @@ function PlanPanel({ view, day, days, counts, flashId, onDay, onCreate, onEdit, 
   const dayShifts = view.shifts.filter((shift) => shift.event_day === day.date);
   const showPending = view.roster.published_version != null;
   const peopleToday = new Set(dayShifts.filter((shift) => shift.kind === "duty").map((shift) => shift.user_id)).size;
+  const dayHints = (view.hints || []).filter((hint) => hint.event_day === day.date).length;
   return (
     <div className="space-y-4">
       {days.length > 1 && (
@@ -301,8 +301,8 @@ function PlanPanel({ view, day, days, counts, flashId, onDay, onCreate, onEdit, 
       <div className="flex flex-wrap items-center justify-between gap-3">
         <p className="tls-type-small text-white/70" data-testid="duty-day-summary">
           {dayLabel(day.date)} · {dayWindowText(day)} · {peopleToday === 1 ? "1 Person" : `${peopleToday} Personen`} eingeteilt
-          {/* Dieselbe Zahl wie am Reiter „Hinweise“ (Review #2635). */}
-          {counts.all ? ` · ${counts.all === 1 ? "1 Hinweis" : `${counts.all} Hinweise`}` : ""}
+          {/* Nur die Hinweise dieses Tages - der Reiter „Hinweise“ zählt alle (Review #2635). */}
+          {dayHints ? ` · ${dayHints === 1 ? "1 Hinweis" : `${dayHints} Hinweise`}` : ""}
         </p>
         <button type="button" onClick={() => onCreate({ event_day: day.date })} data-testid="duty-add-shift"
           className="tls-btn tls-btn--primary inline-flex min-h-11 items-center gap-2 rounded-sm px-4 tls-type-label">
