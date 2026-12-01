@@ -222,7 +222,7 @@ function PlayerRow({ player, open, busy, onOpen, onClose, onApprove, waiving, on
   return (
     <li className="min-w-0 px-3 py-2" data-testid={`roster-player-${player.id}`} data-state={player.state}>
       <div className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1">
-        <span className="min-w-0 truncate font-semibold text-white">{player.name}</span>
+        <span className="tls-wrap tls-wrap--name font-semibold text-white">{player.name}</span>
         {/* Zustands-Schild (#2610): Art und Wort aus lib/statusKinds.js („id_…“); ein unbekannter Stand zeigt nie den Rohwert. */}
         <StatusChip status={`id_${player.state}`} label={STATUS_STATES[`id_${player.state}`] ? undefined : ID_STATE_LABELS[player.state]} />
         {player.state === "pending" ? <span className="tls-type-small text-white/50">wird beim ersten Aufstellen festgehalten</span> : null}

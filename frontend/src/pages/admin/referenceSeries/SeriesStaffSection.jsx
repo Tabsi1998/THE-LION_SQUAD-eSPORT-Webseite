@@ -31,7 +31,7 @@ function StaffRow({ row, seriesId, onSaved, onRemove }) {
       <div className="flex items-center gap-3 min-w-0 flex-1">
         <PersonAvatar person={row} />
         <div className="min-w-0">
-          <div className="tls-type-small font-semibold truncate">{row.name}</div>
+          <div className="tls-type-small font-semibold tls-wrap tls-wrap--name">{row.name}</div>
           <div className="tls-type-small text-white/55" data-testid={`series-staff-validity-${row.id}`}>
             {validityText(row)} · {publishText(row.publishes_directly)}
           </div>

@@ -148,7 +148,7 @@ export function SeasonPoolMinimum({ seasonId, readiness, canEdit = true, onSaved
           return (
             <li key={key || "alle"} className="grid grid-cols-[1fr_auto] items-end gap-2 rounded-sm border border-white/10 bg-[#0A0A0A] px-3 py-2" data-testid={`${testId}-row-${key || "alle"}`}>
               <div className="min-w-0 tls-type-small">
-                <div className="truncate font-semibold text-white">{row.label}</div>
+                <div className="tls-wrap font-semibold text-white">{row.label}</div>
                 <div className={`tls-type-small tabular-nums ${short ? "text-warn" : "text-white/55"}`}>{row.have} von mindestens {row.needed} {row.needed === 1 ? "Map" : "Maps"}</div>
               </div>
               {canEdit ? (

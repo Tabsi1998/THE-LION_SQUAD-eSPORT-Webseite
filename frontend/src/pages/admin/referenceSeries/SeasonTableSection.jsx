@@ -52,7 +52,7 @@ function ColumnKinds({ parsed, kinds, onKind }) {
       <ul className="mt-2 grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
         {parsed.columns.map((column, index) => (
           <li key={index} className="flex items-center gap-2 min-w-0">
-            <span className="w-24 shrink-0 truncate text-white/80" title={column.label}>{column.label}</span>
+            <span className="w-24 shrink-0 tls-wrap text-white/80">{column.label}</span>
             <select value={kinds[index]} onChange={(event) => onKind(index, event.target.value)} aria-label={`Art der Spalte ${column.label}`}
               data-testid="season-table-kind" className={SELECT_CLASS}>
               {KIND_OPTIONS.map(([value, text]) => <option key={value} value={value}>{text}</option>)}
