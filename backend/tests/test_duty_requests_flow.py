@@ -540,6 +540,21 @@ async def test_neuer_wunsch_meldet_sich_bei_der_leitung_die_veroeffentlicht_hat_
 
 
 @pytest.mark.asyncio
+async def test_keine_glocke_an_die_leitung_wenn_sie_selbst_das_tausch_ziel_ist(flow):
+    lead = await person(flow, "Lena Leitung", areas=["tournaments"])
+    ben = await person(flow, "Ben Theke")
+    event = await make_event(flow)
+    view = await published_plan(flow, event, lead, lead, ben)
+    flow.act_as(ben)
+    swap = await ok(await flow.post(f"{mine_url(event)}/wuensche", json={"shift_id": block_of(view, ben)["id"], "kind": "swap",
+                                                                          "swap_shift_id": block_of(view, lead)["id"]}))
+    flow.act_as(lead)
+    await ok(await flow.post(f"{mine_url(event)}/wuensche/{swap['requests'][0]['id']}/antwort", json={"accept": True}))
+    assert [row["title"] for row in await lead_notes(flow, lead)] == ["Sommerfest: Ben Theke fragt nach einem Tausch"], \
+        "die Leitung hat selbst zugesagt - kein „Neuer Änderungswunsch“ an sie"
+
+
+@pytest.mark.asyncio
 async def test_ohne_recht_oder_zwei_faktor_bekommt_die_leitung_nichts(flow):
     lead, anna, _ben, event, view = await setup(flow)
     await flow.db.users.update_one({"id": lead["id"]}, {"$set": {"mfa_enabled": False}})

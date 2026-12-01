@@ -118,7 +118,8 @@ async def _tell_lead(db, event: dict, roster: dict, row: dict) -> None:
     veröffentlicht hat - nur, solange sie Turnierleitung oder Vereinsverwaltung mit eingerichteter Zwei-Faktor-Anmeldung ist, und
     nie an sich selbst. Je Wunsch einmal; der Grund steht nur am Plan (entschieden, Review #2635)."""
     lead_id = roster.get("published_by")
-    if not lead_id or lead_id == row.get("user_id"):
+    # Nie an sich selbst: weder zum eigenen Wunsch noch zum Tausch, dem die Leitung selbst gerade zugesagt hat.
+    if not lead_id or lead_id in (row.get("user_id"), row.get("swap_user_id")):
         return
     from services.private_fields import private_projection
 
