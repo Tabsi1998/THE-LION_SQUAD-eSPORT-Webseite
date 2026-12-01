@@ -1,5 +1,60 @@
 # Changelog
 
+## 1.119.1 (01.12.2026)
+
+### Fehlerbehebungen
+
+* **liga:** Absage zurücknehmen stuft angenommene Anmeldungen nur herab, wenn Plätze inzwischen neu vergeben sind
+* **liga:** Nachricht beim Zurücknehmen nur an die von der Absage Betroffenen, eigener Satz bei Warteliste
+
+## 1.119.0 (01.12.2026)
+
+### Neu
+
+* **erfolge:** Legendär mit abrollenden Bannern, kürzer als bisher
+* **erfolge:** Sammel-Verleihung ab 2 Erfolgen mit „Einzeln ansehen“, bleibt offen bis zum Klick
+* **erfolge:** Verleihung jederzeit überspringen, mit Zähler
+* **erfolge:** Verleihung neu – Einschlag je Material, nach oben größer
+* **erfolge:** Zeile „Wofür“ bei jeder Verleihung
+
+### Fehlerbehebungen
+
+* **erfolge:** Legendär und Geheim besser lesbar
+
+### Dokumentation
+
+* **erfolge:** Handbuch beschreibt die neue Verleihung
+
+## 1.118.0 (01.12.2026)
+
+### Neu
+
+* **liga:** abgebrochenes Zurücknehmen lässt sich fortsetzen, ohne Überbuchung und ohne doppelte Nachrichten
+* **liga:** Absage einer Season zurücknehmen – Season, Staffeln und Anmeldungen wie vor der Absage
+
+### Fehlerbehebungen
+
+* **erfolge:** Medaillen ohne Striche am Rand wie in der Demo
+
+### Dokumentation
+
+* **hilfe:** FAQ „Season abgesagt“ nennt das Zurücknehmen der Absage
+
+## 1.117.0 (01.12.2026)
+
+### Neu
+
+* **erfolge:** Antippen einer Medaille spielt ihre Animation (#2739)
+* **erfolge:** Jede Verleihung merkt sich, wofür – Turnier, Zahl und Zeitpunkt, nur für dich sichtbar (#2740)
+* **erfolge:** Medaillen je Material – Maserung, Nieten, Patina, Glanz, Sterne, Lichtbögen, Diamant als Brillant (#2739)
+* **erfolge:** Pfad statt Stufenliste – Datum je Stufe, Verlauf und „Nächste Stufe“ mit Balken (#2739)
+
+### Fehlerbehebungen
+
+* **erfolge:** „1 Gruppe“ statt „1 Gruppen“ (#2739)
+* **erfolge:** Keine Lücke im Raster, wenn eine Karte aufgeklappt wird (#2739)
+* **profil:** Filter-Beschriftung der Erfolge mit genug Kontrast (#2739)
+
 ## 1.116.2 (01.12.2026)
 
 ### Fehlerbehebungen

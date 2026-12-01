@@ -66,16 +66,20 @@ export const MEDAL_TONES = {
   platinum: { light: "#D4F2FF", base: "#23AAE1", dark: "#0C3F57", text: "#5CC6F0" },
   diamond: { light: "#FFFFFF", base: "#B9F2FF", dark: "#3F8FB0", text: "#B9F2FF" },
   locked: { light: "#50545B", base: "#2C2F34", dark: "#18191C", text: "#70757E" },
+  // Legendär und Geheim haben (noch) keine Medaille, nur ihre Schrift (#2740): ihre Randfarbe (rim oben) liegt als Text zu
+  // knapp an 4,5 : 1 auf dem dunklen Grund, das hellere Rot und Violett mit Luft darüber.
+  legendary: { text: "#FF7A6E" },
+  hidden: { text: "#C79BFF" },
 };
 
-/** Hat das Material eine Medaille (Holz bis Diamant)? Legendär und Geheim nicht. */
+/** Hat das Material eine Medaille (Holz bis Diamant)? Legendär und Geheim nicht - sie tragen hier nur ihre Schrift. */
 export function isMedalMaterial(material) {
-  return Boolean(material && material !== "locked" && MEDAL_TONES[material]);
+  return Boolean(material && material !== "locked" && MEDAL_TONES[material]?.base);
 }
 
 /**
- * Schriftfarbe eines Materials für Namen und Etiketten - offene Stufen grau, unbekannte im Vereinsblau. Legendär und Geheim
- * schreiben in ihrer Randfarbe (Rot, Violett; beide über 4,5 : 1 auf den dunklen Karten) - wie ihr Chip bisher.
+ * Schriftfarbe eines Materials für Namen und Etiketten - offene Stufen grau, unbekannte im Vereinsblau. Jede Schrift liegt
+ * über 4,5 : 1 auf den dunklen Karten (Legendär und Geheim mit eigenem, hellerem Ton statt der Randfarbe, #2740).
  */
 export function medalTextColor(material, { earned = true } = {}) {
   if (!earned) return "rgba(255,255,255,0.6)";

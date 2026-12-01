@@ -40,7 +40,12 @@ export function CeremonyHost({ queue = ceremonyQueue, quietPrefixes = QUIET_PREF
     return () => { alive = false; };
   }, [current, pendingCheck, quiet, queue]);
   const plan = useMemo(() => (current && !pendingCheck ? planCeremony(current) : null), [current, pendingCheck]);
-  const close = useCallback(() => queue.advance(), [queue]);
+  // Weiter nur für das Paket, das gerade dran ist (Review #2740): Eine Bühne, die noch ausblendet (AnimatePresence behält
+  // ihre alten Props), darf nie das nächste Paket überspringen - es gälte sonst als gesehen, ohne je da gewesen zu sein.
+  const planId = plan?.id;
+  const close = useCallback(() => {
+    if (planId && queue.getCurrent()?.id === planId) queue.advance();
+  }, [queue, planId]);
   // Die Zurück-Taste (Browser, Handy) schließt die Zeremonie wie X, Tipp daneben oder Escape - und zählt als gesehen.
   const ceremonyOpen = Boolean(plan && !quiet && !["placement", "reward", "season"].includes(plan.sequence));
   useEffect(() => {

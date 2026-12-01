@@ -14,7 +14,7 @@ export const VISIBILITY_OPTIONS = [
 ];
 export const VISIBILITY_SHORT = { off: "Aus", admins: "Nur Liga-Leitung", members: "Nur Mitglieder", public: "Öffentlich" };
 export const SEASON_STATUS_OPTIONS = [["draft", "Entwurf"], ["active", "Läuft"], ["completed", "Beendet"], ["archived", "Archiviert"]];
-// „Abgesagt“ (#2607) steht nicht zur Wahl: Das setzt nur „Season absagen“ mit Grund und Nachricht an alle, zurück geht es nicht.
+// „Abgesagt“ (#2607) steht nicht zur Wahl: Das setzt nur „Season absagen“ mit Grund und Nachricht an alle, zurück nur „Absage zurücknehmen“ (#2745).
 export const SEASON_STATUS_TEXT = { ...Object.fromEntries(SEASON_STATUS_OPTIONS), cancelled: "Abgesagt" };
 /** Ist die Season abgesagt (#2607)? Dann wirkt sie überall wie geschlossen, bleibt aber sichtbar. */
 export const isCancelledSeason = (season) => season?.status === "cancelled";

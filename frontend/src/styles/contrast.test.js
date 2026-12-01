@@ -6,6 +6,9 @@ import path from "node:path";
 // Bedienelemente. Leiser Text nimmt die Rolle text-quiet (6,1 : 1) oder text-muted-text (9,6 : 1). Die Liste wächst mit
 // jeder Fläche, die umgestellt ist.
 const CHECKED = [
+  // Die Verleihung (#2740): Hinweistexte nicht dunkler als text-white/60 - besser die Rollen.
+  "components/achievements/ceremony/Ceremony.jsx",
+  "components/achievements/ceremony/stages.jsx",
   "components/tls/AdminLayout.jsx",
   "components/tls/BottomNav.jsx",
   "components/tls/NotificationRow.jsx",

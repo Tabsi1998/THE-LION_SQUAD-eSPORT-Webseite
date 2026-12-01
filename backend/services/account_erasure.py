@@ -628,6 +628,10 @@ async def erase_related(db, user: dict, now: str, erased_at: str | None = None) 
     freed = await erased_carried(db, user_id)
     await scrub_person(db, user_id)
     await league_start_rights.after_erasure(db, freed)
+    # Season abgesagt bzw. Absage zurückgenommen (#2745): Die Season bleibt, die Kennung der Leitung fällt heraus.
+    from services import league_season_cancel
+
+    await league_season_cancel.scrub_person(db, user_id)
     # Liga-Termine (#2194): Anträge und Termin-Historie bleiben am Spiel, die Kennung der Person fällt heraus.
     from services import league_schedule
 

@@ -11,7 +11,7 @@ import { playSceneBurst } from "@/components/achievements/scenes/sceneBurst";
 import { CeremonyHost } from "@/components/achievements/ceremony/CeremonyHost";
 import { createCeremonyQueue } from "@/components/achievements/ceremony/queue";
 import { readSoundPrefs } from "@/components/achievements/ceremony/sounds";
-import { MOTIONS, SEQUENCE_KEYS, SEQUENCES } from "@/components/achievements/ceremony/select";
+import { SEQUENCE_KEYS, SEQUENCES } from "@/components/achievements/ceremony/select";
 import { MAX_LEVEL, rankInfo } from "@/lib/loewenRang";
 
 import { ROLE_COLORS } from "@/lib/categoryColors";
@@ -32,15 +32,25 @@ export function sampleLevelUp(level) {
   return { level: to.level, previous: from.level, title: to.name, titleChanged: to.rank !== from.rank, prestige: 0, prestigeGained: false };
 }
 
-// Ein Beispielpaket für die Zeremonie-Vorschau: Material, Kategorie und Ablauf frei kombinierbar.
-export function sampleCeremony({ material, category, sequence, art, level = 10 }) {
+// Die Sammel-Verleihung der Vorschau (#2740): so viele Erfolge, quer durch die Materialien - Legendär und Geheim dabei.
+const STACK_LADDER = ["silver", "bronze", "legendary", "iron", "diamond", "wood", "hidden", "platinum", "gold"];
+export const STACK_COUNTS = [2, 3, 5, 9];
+const ROMAN = ["I", "II", "III", "IV", "V", "VI", "VII", "VIII", "IX"];
+
+// Ein Beispielpaket für die Zeremonie-Vorschau: Material, Kategorie und Ablauf frei kombinierbar. `reason` (#2740)
+// schaltet die Zeile „Wofür“ dazu - ohne sie zeigt die Bühne, wie es bei Vergaben ohne Satz aussieht.
+export function sampleCeremony({ material, category, sequence, art, level = 10, count = 3, reason = true }) {
   const rank = MATERIAL_LOOKS[material]?.rank || 5;
   const make = (i, m = material) => ({
-    code: `preview_${m}_${i}`, name: `Beispiel ${["I", "II", "III"][i]}`, description: `So sieht ${MATERIAL_LOOKS[m].name} in „${CATEGORY_LABELS[category] || category}“ aus.`,
-    material: m, material_name: MATERIAL_LOOKS[m].name, rank: MATERIAL_LOOKS[m].rank, category, icon: "trophy", art, group_name: CATEGORY_LABELS[category] || category, points: 10 * (MATERIAL_LOOKS[m].rank || rank), award_id: "vorschau", hidden: category === "hidden",
+    code: `preview_${m}_${i}`, name: `Beispiel ${ROMAN[i] || i + 1}`, description: `So sieht ${MATERIAL_LOOKS[m].name} in „${CATEGORY_LABELS[category] || category}“ aus.`,
+    material: m, material_name: MATERIAL_LOOKS[m].name, rank: MATERIAL_LOOKS[m].rank, category: m === "hidden" ? "hidden" : category, icon: "trophy", art, group_name: CATEGORY_LABELS[category] || category, points: 10 * (MATERIAL_LOOKS[m].rank || rank), award_id: "vorschau", hidden: m === "hidden" || category === "hidden",
+    ...(reason ? { reason_text: `Für ${[25, 100, 500][i % 3]} gespielte Matches – zuletzt beim Turnier „Winter Cup 2026“.` } : {}),
   });
   if (sequence === "levelup") return { tiers: [], levelUp: sampleLevelUp(level) };
-  if (sequence === "stack") return { tiers: [make(0), make(1, "silver"), make(2, "wood")] };
+  if (sequence === "stack") {
+    const ladder = [material, ...STACK_LADDER.filter((m) => m !== material)].slice(0, Math.max(2, Number(count) || 3));
+    return { tiers: ladder.map((m, i) => make(i, m)) };
+  }
   if (sequence === "diamond") return { tiers: [make(0, "diamond")] };
   if (sequence === "legendary") return { tiers: [make(0, "legendary")] };
   // Neuberechnung (#2340): neun nachgerechnete Stufen quer durch die Materialien.
@@ -110,8 +120,8 @@ export function SceneGallery({ animate = true }) {
 }
 
 /**
- * Vorschau (E8/E10): jede Zeremonie aus Material, Kategorie (Bewegung) und Sonderablauf, mit Klang an/aus und
- * „weniger Bewegung“; dazu die Abzeichen-Galerie - jedes Motiv in jedem Material, Größen, Rang-Kerben, Silhouette.
+ * Vorschau (E8/E10, #2740): jede Verleihung aus Material (Einschlag), Kategorie und Sonderablauf - auch die
+ * Sammel-Verleihung mit wählbarer Anzahl und „Einzeln ansehen“ -, mit Klang an/aus, „weniger Bewegung“ und Wofür-Zeile; dazu die Abzeichen-Galerie - jedes Motiv in jedem Material, Größen, Silhouette.
  */
 export function PreviewTab() {
   const { user } = useAuth();
@@ -128,11 +138,13 @@ export function PreviewTab() {
   const [ceremonyCategory, setCeremonyCategory] = useState("match");
   const [ceremonySequence, setCeremonySequence] = useState("single");
   const [ceremonyLevel, setCeremonyLevel] = useState("10");
+  const [ceremonyCount, setCeremonyCount] = useState("3");
+  const [ceremonyReason, setCeremonyReason] = useState(true);
   const [sound, setSound] = useState(() => !readSoundPrefs(user).muted);
   const [reduced, setReduced] = useState(() => systemReduced || user?.ceremony_mode === "subtle");
   const playCeremony = () => {
     previewQueue.clear();
-    previewQueue.enqueue({ id: `preview-${Date.now()}`, ...sampleCeremony({ material: ceremonyMaterial, category: ceremonyCategory, sequence: ceremonySequence, art: focus, level: ceremonyLevel === "prestige" ? "prestige" : Number(ceremonyLevel) }) });
+    previewQueue.enqueue({ id: `preview-${Date.now()}`, ...sampleCeremony({ material: ceremonyMaterial, category: ceremonyCategory, sequence: ceremonySequence, art: focus, level: ceremonyLevel === "prestige" ? "prestige" : Number(ceremonyLevel), count: Number(ceremonyCount), reason: ceremonyReason }) });
   };
   const everyMaterial = material === ALL;
   const look = MATERIAL_LOOKS[everyMaterial ? "gold" : material];
@@ -140,7 +152,7 @@ export function PreviewTab() {
   return (
     <div data-testid="achievement-preview-page">
       <div className="flex flex-wrap items-end justify-between gap-3">
-        <p className="tls-type-small text-white/55">{BADGE_ART_KEYS.length} Motive · {MATERIAL_ORDER.length} Materialien · Rang-Kerben, Silhouette und Bewegung · Medaille antippen spielt ihre Animation</p>
+        <p className="tls-type-small text-white/55">{BADGE_ART_KEYS.length} Motive · {MATERIAL_ORDER.length} Materialien · Silhouette und Bewegung · Medaille antippen spielt ihre Animation</p>
         <div className="flex flex-wrap items-center gap-2" data-testid="preview-controls">
           <select value={material} onChange={(e) => setMaterial(e.target.value)} aria-label="Material" data-testid="preview-material" className={SELECT}>
             {MATERIAL_ORDER.map((key) => <option key={key} value={key}>{MATERIAL_LOOKS[key].name}</option>)}
@@ -150,7 +162,7 @@ export function PreviewTab() {
             {SIZES.map((key) => <option key={key} value={key}>{key}</option>)}
           </select>
           <select value={rank} onChange={(e) => setRank(Number(e.target.value))} aria-label="Rang" data-testid="preview-rank" className={SELECT}>
-            {[0, 1, 2, 3, 4, 5, 6, 7].map((n) => <option key={n} value={n}>{n ? `Rang ${n}` : "ohne Kerben"}</option>)}
+            {[0, 1, 2, 3, 4, 5, 6, 7].map((n) => <option key={n} value={n}>{n ? `Rang ${n}` : "ohne Rang"}</option>)}
           </select>
           <Toggle on={locked} onClick={() => setLocked((v) => !v)} testId="preview-locked" color="#23AAE1">Silhouette</Toggle>
           <Toggle on={animate} onClick={() => setAnimate((v) => !v)} testId="preview-animate">{animate ? <Pause className="w-3 h-3" /> : <Play className="w-3 h-3" />} Bewegung</Toggle>
@@ -164,17 +176,23 @@ export function PreviewTab() {
           <Sparkles className="w-4 h-4 text-honor" />
           <h2 className="tls-type-section">Zeremonie abspielen</h2>
         </div>
-        <p className="tls-type-small text-white/50 mb-4">Material bestimmt Look und Klang, die Kategorie die Bewegung, der Ablauf die Sonderteile. Klang und „weniger Bewegung“ gelten nur hier in der Vorschau.</p>
+        <p className="tls-type-small text-white/60 mb-4">Das Material bestimmt Einschlag und Klang (Holz klein, Diamant groß, Legendär mit Bannern, Geheim aus dem Rauch), der Ablauf die Sonderteile. „Sammel-Verleihung“ zeigt mehrere Erfolge auf einmal, mit „Einzeln ansehen“. Klang und „weniger Bewegung“ gelten nur hier in der Vorschau.</p>
         <div className="flex flex-wrap items-center gap-2">
           <select value={ceremonyMaterial} onChange={(e) => setCeremonyMaterial(e.target.value)} aria-label="Material der Zeremonie" data-testid="ceremony-material" className={SELECT}>
             {MATERIAL_ORDER.map((key) => <option key={key} value={key}>{MATERIAL_LOOKS[key].name}</option>)}
           </select>
-          <select value={ceremonyCategory} onChange={(e) => setCeremonyCategory(e.target.value)} aria-label="Kategorie (Bewegung)" data-testid="ceremony-category" className={SELECT}>
-            {Object.keys(MOTIONS).map((key) => <option key={key} value={key}>{CATEGORY_LABELS[key] || key} · {MOTIONS[key]}</option>)}
+          <select value={ceremonyCategory} onChange={(e) => setCeremonyCategory(e.target.value)} aria-label="Kategorie" data-testid="ceremony-category" className={SELECT}>
+            {Object.keys(CATEGORY_LABELS).map((key) => <option key={key} value={key}>{CATEGORY_LABELS[key]}</option>)}
           </select>
           <select value={ceremonySequence} onChange={(e) => setCeremonySequence(e.target.value)} aria-label="Sonderablauf" data-testid="ceremony-sequence" className={SELECT}>
             {SEQUENCE_KEYS.map((key) => <option key={key} value={key}>{SEQUENCES[key].label}</option>)}
           </select>
+          {ceremonySequence === "stack" && (
+            <select value={ceremonyCount} onChange={(e) => setCeremonyCount(e.target.value)} aria-label="Anzahl der Erfolge" data-testid="ceremony-count" className={SELECT}>
+              {STACK_COUNTS.map((n) => <option key={n} value={String(n)}>{n} Erfolge</option>)}
+            </select>
+          )}
+          <Toggle on={ceremonyReason} onClick={() => setCeremonyReason((v) => !v)} testId="ceremony-reason" color={ROLE_COLORS.brand}>Wofür-Zeile</Toggle>
           {ceremonySequence === "levelup" && (
             <select value={ceremonyLevel} onChange={(e) => setCeremonyLevel(e.target.value)} aria-label="Neues Level" data-testid="ceremony-level" className={SELECT}>
               {PREVIEW_LEVELS.map((value) => {

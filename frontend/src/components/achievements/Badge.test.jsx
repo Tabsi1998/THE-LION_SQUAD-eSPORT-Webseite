@@ -22,13 +22,14 @@ afterEach(() => {
 });
 
 describe("Badge", () => {
-  it("rendert Material, Rang-Kerben und das Motiv", () => {
+  it("rendert Material und Motiv, ohne Striche am Rand (Rang nur im Namen)", () => {
     render(<Badge material="gold" rank={5} art="crossed-swords" testId="b" />);
     const svg = screen.getByTestId("b");
     expect(svg).toHaveAttribute("data-material", "gold");
     expect(svg).toHaveAttribute("data-rank", "5");
     expect(svg).toHaveAttribute("data-shape", "coin");
-    expect(svg.querySelector("[data-notches='5']").querySelectorAll("line")).toHaveLength(5);
+    // Keine Rang-Kerben mehr am Rand - Fabian: „in der Demo nicht“ (01.12.2026).
+    expect(svg.querySelector("[data-notches]")).toBeNull();
     expect(svg.querySelector("[data-motif='crossed-swords']")).not.toBeNull();
     expect(svg.querySelector("[data-texture]")).toBeNull();
     // Gold: Glanz und funkelnde Sterne (#2739).

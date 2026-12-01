@@ -8,7 +8,7 @@
  * Secret negative/fun groups appear only after a user has earned at least one
  * tier. Locked negative tiers are never sent by the API.
  *
- * Seit #618 zeigen die Zeilen das Abzeichen (Material, Rang-Kerben, Motiv; Silhouette mit Fortschrittsring).
+ * Seit #618 zeigen die Zeilen das Abzeichen (Material, Motiv; Silhouette mit Fortschrittsring).
  * Seit #619: Seltenheit je Gruppe und Stufe („4,2 % haben Diamant“), Sortierung nach Seltenheit,
  * die „?“-Karte mit dem Zähler für geheime Gruppen und die Vitrine „Für Vereinsmitglieder“;
  * im eigenen Profil Filter (Material, Status), das Anheften einzelner Stufen und „Teilen“ je Vergabe.

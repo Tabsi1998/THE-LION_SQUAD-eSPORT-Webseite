@@ -34,14 +34,15 @@ test("ein gefundener Geheimer: Geheim in Violett, kein Legendär-Schein, kein Fr
   const card = screen.getByTestId("achievement-group-snow_king");
   const chip = screen.getByTestId("achievement-level-snow_king");
   expect(chip).toHaveTextContent("Geheim");
-  expect(chip).toHaveStyle({ color: "#A855F7" });
+  // Violett in der lesbaren Schrift-Fassung (#2740), nicht die dunklere Randfarbe.
+  expect(chip).toHaveStyle({ color: "#C79BFF" });
   expect(card.className).not.toContain("tls-achievement-card-legendary");
   expect(card.querySelector(".tls-badge__question")).toBeNull();
   expect(card.querySelector("[data-scene='snow_king']")).not.toBeNull();
   expect(within(card).getByText("Schneekönig")).toBeInTheDocument();
   // Legendär bleibt Legendär.
   expect(screen.getByTestId("achievement-group-ehrenloewe").className).toContain("tls-achievement-card-legendary");
-  expect(screen.getByTestId("achievement-level-ehrenloewe")).toHaveStyle({ color: "#FF3B30" });
+  expect(screen.getByTestId("achievement-level-ehrenloewe")).toHaveStyle({ color: "#FF7A6E" });
 });
 
 test("noch nicht erreicht heißt „Gesperrt“, nicht „Locked“", () => {

@@ -1187,15 +1187,59 @@ Danach:
 - Ist **Saisonende** unter den Discord-Meldungen der Season an (2.7g), kommt eine Meldung „Season abgesagt“ in den Liga-Kanal.
 - Zweimal absagen – auch zwei Leitungen gleichzeitig – ändert nichts und schickt nichts doppelt.
 
-**Zurücknehmen geht nicht.** Für einen Neustart legst du eine neue Season an. War die abgesagte Season eine Folge-Season, gehst du zur
-Vorgänger-Season und nimmst dort **Neue Season aus …** (3.11): Die abgesagte Season hat keine Startrechte verbraucht, sie gelten neu –
-mit neuer Frist. Eine Zusage, die ein Team in der abgesagten Season schon gegeben hatte, gilt nicht weiter: Es sagt in der neuen
-Season neu zu.
+**Soll die Season doch stattfinden**, nimmst du die Absage zurück (2.9b) – Season, Staffeln und Anmeldungen bekommen ihren Stand von
+vorher. Willst du stattdessen ganz neu anfangen, ohne die alten Anmeldungen, legst du eine neue Season an. War die abgesagte Season eine
+Folge-Season, gehst du dafür zur Vorgänger-Season und nimmst dort **Neue Season aus …** (3.11): Die abgesagte Season hat keine
+Startrechte verbraucht, sie gelten neu – mit neuer Frist. Eine Zusage, die ein Team in der abgesagten Season schon gegeben hatte, gilt
+dann nicht weiter: Es sagt in der neuen Season neu zu.
 
 **Warnung, wenn zu wenige da sind:** Ist die Anmeldung zu (Fenster vorbei, ohne Fenster der Meldeschluss) und sind für den Spielplan
 einer Liga N zu wenige angenommen oder zugeteilt (weniger als 2 je Staffel – auch wenn die Summe reicht, aber eine Staffel nur 1 hat),
 steht das unter **Was fehlt noch?** im **Überblick**, und
 du bekommst einmal eine Nachricht. Die Teams hören davon nichts. Ob du startest, Staffeln zusammenlegst oder absagst, entscheidest du.
+
+### 2.9b Absage zurücknehmen
+
+Findet eine abgesagte Season doch statt – zum Beispiel mit einem späteren Start –, nimmst du die Absage mit **einem Knopf** zurück. Das
+braucht wie das Absagen die Zuständigkeit **Liga verwalten** (mit Zwei-Faktor-Anmeldung).
+
+1. **Tipp vorweg:** Stehen die neuen Termine schon fest, trag sie zuerst im Reiter **Termine** ein (das geht auch an der abgesagten
+   Season). Dann stehen sie gleich in der Nachricht an alle; sonst sagt die Nachricht „Neue Termine folgen.“
+2. Auf der Season-Seite oben **Absage zurücknehmen**.
+3. Das Blatt zeigt, was zurückkommt: der Stand der Season, jede Staffel mit ihrem Stand von vorher, wie viele Anmeldungen zurück in den
+   Eingang kommen (eingereicht, in Prüfung, Warteliste, angenommen – mit Zuteilung), wie viele von Hand abgelehnte abgelehnt bleiben,
+   wer die Nachricht bekommt und was sie zu den Terminen sagt. Darunter stehen Hinweise, wenn etwas nicht wie vorher werden kann.
+4. **Grund** eintragen (mindestens 5 Zeichen). Er steht in der Nachricht – zum Beispiel „Neuer Anlauf mit späterem Start“.
+5. **Absage zurücknehmen**.
+
+Danach:
+
+- Die Season steht wieder auf ihrem Stand von vorher (meist **Entwurf**), Grund und Datum der Absage verschwinden von Ligaseite und
+  Übersicht. Im Protokoll steht beides: die Absage und das Zurücknehmen, jeweils mit Grund.
+- Jede Staffel, die mit der Season abgesagt wurde, hat wieder ihren Stand von vorher. Eine Staffel, die du schon vorher einzeln abgesagt
+  hattest, bleibt abgesagt.
+- Jede Anmeldung, die das Absagen abgelehnt hat, ist wieder da – mit ihrem alten Stand (auch die Zuteilung). Anmeldungen, die du **von
+  Hand** abgelehnt hattest, bleiben abgelehnt. Die Teams können wie gewohnt zurückziehen.
+- Jede Teamleitung bekommt **genau eine** Nachricht „Season findet doch statt“ mit Mail (Captain und Vertreter, in einer Solo-Liga der
+  Spieler) – mit deinem Grund und den Terminen bzw. „Neue Termine folgen.“ Wer von Hand abgelehnt war, hört nichts.
+- Ist **Saisonende** unter den Discord-Meldungen an und kam dort die Meldung „Season abgesagt“, folgt einmal „Season findet doch statt“.
+- Oben steht **Absage zurückgenommen. Jetzt neue Termine setzen** mit dem Knopf **Zu den Terminen** – hattest du die neuen Termine
+  schon vorher eingetragen, steht dort nur **Termine stehen – prüf sie kurz.** Solange Start oder Ende der Anmeldung in der
+  Vergangenheit liegen, erinnert auch **Was fehlt noch?** im **Überblick** daran.
+- Alles geht wieder wie vor der Absage: Termine und Anmeldefenster ändern, Anmeldungen entscheiden, zuteilen, Staffeln anlegen und
+  starten.
+- Zweimal klicken – auch zwei Leitungen gleichzeitig – ändert nichts doppelt und schickt nichts doppelt.
+
+**Hinweise im Blatt:**
+
+- *„… hat inzwischen eine andere Folge-Season …“*: Du hast nach der Absage aus der Vorgänger-Season schon eine neue Season angelegt.
+  Die zurückgeholte Season bekommt den Vorgänger dann nicht zurück – die Startrechte gelten in der anderen Season. Die übernommenen
+  Anmeldungen kommen trotzdem zurück; prüf, welches Team in welcher Season spielt, und lösch oder sag die überzählige Season ab.
+- *„Der Stand von vor der Absage ist nicht festgehalten …“*: Bei sehr alten Daten kommt die Staffel als **Entwurf** bzw. die Anmeldung als
+  **eingereicht** zurück. Prüf sie danach von Hand.
+- *„Inzwischen ist eine andere Anmeldung offen …“*: Das Co-Team hat schon eine neue Anmeldung – die alte bleibt abgelehnt.
+
+Musst du später doch wieder absagen, geht das wie beim ersten Mal (2.9a) – alle bekommen dann wieder eine Nachricht.
 
 ### 2.10 Gestaltung: Emblem, Banner, Farbe und Gewinne
 
@@ -2545,7 +2589,10 @@ die Wertung unter **Gesamtwertung** (mit PDF), Profil und Teamseite den Platz.
 | „Bitte einen Grund angeben (mindestens 5 Zeichen) …“ | Löschen ohne Grund | Grund eintragen |
 | „Bitte einen Grund angeben (mindestens 5 Zeichen). Er steht auf der Ligaseite und in der Nachricht an alle.“ | **Season absagen** ohne Grund | Grund eintragen (2.9a) |
 | „Staffel A läuft schon – absagen geht nur vor dem Start …“ / „… hat schon Ergebnisse …“ | **Season absagen** nach dem Start | Laufende Staffeln einzeln auf **Abgesagt**; die Season schließt über den Abschluss (3.10) |
-| „Diese Season ist abgesagt. Zurücknehmen geht nicht …“ | In einer abgesagten Season etwas ändern, anmelden, zuteilen oder eine Staffel starten | Neue Season anlegen, mit Vorgänger über **Neue Season aus …** (2.9a) |
+| „Diese Season ist abgesagt. Soll sie doch stattfinden, nimmst du die Absage … zurück …“ | In einer abgesagten Season etwas ändern, anmelden, zuteilen oder eine Staffel starten | **Absage zurücknehmen** oben auf der Season-Seite (2.9b) – oder eine neue Season anlegen (2.9a) |
+| „Die Season ist abgesagt – ihre Staffeln bleiben „Abgesagt“ …“ | Stand einer Staffel einer abgesagten Season ändern | **Absage zurücknehmen** an der Season (2.9b), dann hat die Staffel ihren Stand von vorher |
+| „Diese Season ist nicht abgesagt – es gibt keine Absage zurückzunehmen.“ | **Absage zurücknehmen** an einer Season, die nicht (mehr) abgesagt ist | Nichts zu tun – die Seite neu laden |
+| „Diese Season war schon beendet oder archiviert, bevor sie abgesagt wurde …“ | **Absage zurücknehmen** einer Season, die vor der Absage beendet war | Kommt im Betrieb nicht vor – bei der Technik melden |
 | „Löschen geht nicht: … Die Season ist abgesagt und bleibt mit Grund erhalten …“ | Abgesagte Season oder ihre Liga N löschen | Sichtbarkeit **Aus**, wenn sie nicht mehr zu sehen sein soll (2.9a) |
 | „Absagen geht nur über „Season absagen“ …“ | Stand auf *Abgesagt* setzen wollen | Knopf **Season absagen** oben auf der Season-Seite (2.9a) |
 | „Diese Season ist abgesagt – aus ihr lässt sich keine neue Season anlegen …“ | **Neue Season aus …** bei einer abgesagten Season | **Neue Season aus …** bei der Vorgänger-Season (2.9a) |

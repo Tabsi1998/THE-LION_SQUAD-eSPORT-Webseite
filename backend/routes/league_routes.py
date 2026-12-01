@@ -139,6 +139,8 @@ async def admin_list_leagues(me: dict = Depends(require_any_league)):
 async def admin_season(season_id: str, me: dict = Depends(require_league(ANY, via="season_id"))):
     """Eine Season für die Verwaltung: Vorgaben, Kalender (Wochen, Sperrwochen, größte Staffel), Map-Pool mit
     Bibliothek, Liga N mit geltenden Vorgaben und ihren Staffeln."""
+    from services import league_season_cancel
+
     db = get_db()
     season = await _call(leagues.get_season(db, season_id))
     league = await _call(leagues.get_league(db, season["league_id"]))
@@ -206,6 +208,8 @@ async def admin_season(season_id: str, me: dict = Depends(require_league(ANY, vi
         "divisions": rows,
         # Hinweis bei „automatisch annehmen“ (#2348): Offene Anmeldungen von vorher nimmt die Season nicht nachträglich an - nur die Zahl, keine Teams.
         "applications_waiting": await db.league_applications.count_documents({"season_id": season_id, "status": {"$in": ["submitted", "in_review"]}}),
+        # Absage zurücknehmen (#2745): Brach ein Zurücknehmen nach der Season ab, bietet die Seite „Zurücknehmen fortsetzen“ an.
+        "restore_pending": await league_season_cancel.rest_open(db, season),
     }
 
 
@@ -528,6 +532,32 @@ async def admin_cancel_season(season_id: str, body: LeagueDelete, me: dict = Dep
     result = await _call(league_season_cancel.cancel(db, league, season, body.reason, me))
     return {"ok": True, "already": result["already"], "season": result["season"], "rejected": len(result["application_ids"]),
             "staffeln": len(result["staffel_ids"]), "notified": result["notified"]}
+
+
+@admin_router.get("/seasons/{season_id}/restore-plan")
+async def admin_season_restore_plan(season_id: str, _me: dict = Depends(require_league("manage", via="season_id"))):
+    """Absage zurücknehmen (#2745, Nr. 310): was zurückkommt - Staffeln mit Stand, Anmeldungen, wer eine Nachricht bekommt - und Hinweise."""
+    from services import league_season_cancel
+
+    db = get_db()
+    season = await _call(leagues.get_season(db, season_id))
+    league = await _call(leagues.get_league(db, season["league_id"]))
+    return await league_season_cancel.restore_plan(db, league, season)
+
+
+@admin_router.post("/seasons/{season_id}/restore")
+async def admin_restore_season(season_id: str, body: LeagueDelete, me: dict = Depends(require_league("manage", via="season_id"))):
+    """Absage zurücknehmen (#2745, Nr. 310): mit Grund, unter denselben Sperren wie das Absagen. Ein zweites Zurücknehmen antwortet mit
+    ``already``; eine nicht abgesagte Season mit 409."""
+    from services import league_season_cancel
+
+    db = get_db()
+    season = await _call(leagues.get_season(db, season_id))
+    league = await _call(leagues.get_league(db, season["league_id"]))
+    result = await _call(league_season_cancel.restore(db, league, season, body.reason, me))
+    return {"ok": True, "already": result["already"], "season": result["season"], "applications": len(result["application_ids"]),
+            "staffeln": len(result["staffel_ids"]), "notified": result["notified"], "hints": result["hints"],
+            "dates": result["dates"], "dates_set": result["dates_set"], **({"message": result["message"]} if result.get("message") else {})}
 
 
 @admin_router.get("/seasons/{season_id}/delete-plan")

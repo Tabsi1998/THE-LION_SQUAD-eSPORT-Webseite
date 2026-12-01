@@ -97,6 +97,8 @@ class FakeDb:
             "jersey_numbers", "jersey_number_requests",
             # Liga-Kader mit Spiel-ID je Season (#2108)
             "league_rosters", "league_transfers", "league_appearances", "league_rule_consents", "league_applications",
+            # Season abgesagt bzw. Absage zurückgenommen (#2745): die eigenen Schritte als Leitung
+            "league_seasons",
             # Shop (#1703)
             "shop_orders", "shop_order_items", "shop_carts", "shop_gamertag_files", "shop_print_files",
             # Dienstplan (#2635), Stufe 2 mit den Änderungswünschen, Schicht-Wünsche (#2718)

@@ -1,4 +1,4 @@
-import { MOTIONS, MOTION_KEYS, SEQUENCE_KEYS, describePackage, groupTier, levelTexts, particleBudget, particleKind, planCeremony, recountTexts, sortByRank } from "./select";
+import { IMPACTS, SEQUENCES, SEQUENCE_KEYS, STACK_MIN, counterText, describePackage, entranceOf, groupTier, impactAt, itemEyebrow, levelTexts, materialLabel, particleBudget, particleKind, planCeremony, planItem, recountTexts, sortByRank, stackTexts } from "./select";
 
 // Auswahl-Logik (E8): welcher Ablauf für welches Paket, welche Bewegung für welche Kategorie.
 
@@ -16,18 +16,16 @@ describe("planCeremony", () => {
   it("nimmt Material und Bewegung von der höchsten Stufe", () => {
     const plan = planCeremony({ tiers: [tier("a", "bronze", 3, "match"), tier("b", "gold", 5, "fastlap"), tier("c", "wood", 1, "team")] });
     expect(plan.material).toBe("gold");
-    expect(plan.motion).toBe("driveby");
+    expect(plan.entrance).toBe("impact");
     expect(plan.sequence).toBe("stack");
     expect(plan.tiers.map((t) => t.code)).toEqual(["b", "a", "c"]);
+    expect(plan.items.map((item) => [item.code, item.material, item.sequence])).toEqual([["b", "gold", "single"], ["a", "bronze", "single"], ["c", "wood", "single"]]);
     expect(plan.points).toBe(90);
-    expect(plan.autoAdvanceMs).toBe(2500);
     expect(plan.duration).toBe(3000 + 2500 * 3);
     expect(plan.sound).toEqual({ material: "gold", special: null });
   });
 
-  it("kennt elf Bewegungen und neun Abläufe (die Sammel-Zeremonie der Neuberechnung kam mit #2340)", () => {
-    expect(Object.keys(MOTIONS)).toHaveLength(11);
-    expect(MOTION_KEYS).toHaveLength(11);
+  it("kennt neun Abläufe (die Sammel-Zeremonie der Neuberechnung kam mit #2340)", () => {
     expect(SEQUENCE_KEYS).toEqual(["single", "stack", "first", "group", "category", "diamond", "legendary", "levelup", "recount"]);
   });
 
@@ -55,17 +53,18 @@ describe("planCeremony", () => {
     expect(planCeremony(null)).toBeNull();
     const mixed = planCeremony({ tiers: [tier("n", "hidden", 9, "negative", { is_negative: true }), tier("a", "iron", 2, "profile")] });
     expect(mixed.tiers.map((t) => t.code)).toEqual(["a"]);
-    expect(mixed.motion).toBe("card");
+    expect(mixed.sequence).toBe("single");
+    expect(mixed.entrance).toBe("impact");
   });
 
   it("leitet Material und Rang aus alten Leveln ab und erkennt Geheimes", () => {
     const plan = planCeremony({ tiers: [{ code: "old", name: "Alt", level: 3, category: "content", points: 60 }] });
     expect(plan.material).toBe("gold");
-    expect(plan.motion).toBe("live");
+    expect(plan.entrance).toBe("impact");
     expect(plan.hidden).toBe(false);
     const secret = planCeremony({ tiers: [tier("s", "hidden", 9, "hidden", { hidden: true, award_id: "aw-9" })] });
     expect(secret.hidden).toBe(true);
-    expect(secret.motion).toBe("smoke");
+    expect(secret.entrance).toBe("reveal");
     // Geheimes hat keine Teilen-Karte - sie verriete Namen und Hinweis an alle, die es nicht gefunden haben.
     expect(secret.shareId).toBeNull();
     expect(planCeremony({ tiers: [tier("g", "gold", 5, "match", { award_id: "aw-1" })] }).shareId).toBe("aw-1");
@@ -117,6 +116,71 @@ describe("planCeremony: Neuberechnung (#2340)", () => {
   it("spricht im Singular und Plural", () => {
     expect(recountTexts(1)).toEqual({ heading: "Du hast einen Erfolg nachträglich bekommen", sub: "Erfolge neu berechnet" });
     expect(recountTexts(7).heading).toBe("Du hast 7 Erfolge nachträglich bekommen");
+  });
+});
+
+describe("Verleihung neu (#2740)", () => {
+  it("ab zwei Erfolgen immer die Sammel-Verleihung - auch mit Legendär, Diamant, erstem Erfolg, Gruppe oder Kategorie", () => {
+    expect(STACK_MIN).toBe(2);
+    const two = [tier("l", "legendary", 8, "special"), tier("w", "wood", 1, "match", { group_code: "g" })];
+    expect(planCeremony({ tiers: [two[0]] }).sequence).toBe("legendary");
+    expect(planCeremony({ tiers: two }).sequence).toBe("stack");
+    expect(planCeremony({ tiers: [tier("d", "diamond", 7, "match"), tier("s", "silver", 4, "match")] }).sequence).toBe("stack");
+    for (const context of [{ firstEver: true }, { groupCompleted: "g" }, { categoryCompleted: "match" }]) {
+      expect(planCeremony({ tiers: two, context }).sequence).toBe("stack");
+    }
+    // Die Neuberechnung bleibt ihre eigene Sammel-Zeremonie.
+    expect(planCeremony({ tiers: two, context: { recount: true } }).sequence).toBe("recount");
+    // „Einzeln ansehen“: jeder Erfolg mit seinem eigenen Auftritt.
+    const items = planCeremony({ tiers: [...two, tier("h", "hidden", 9, "hidden", { hidden: true, award_id: "aw-h" }), tier("d", "diamond", 7, "match", { award_id: "aw-d" })] }).items;
+    expect(items.map((item) => [item.code, item.sequence, item.entrance])).toEqual([
+      ["h", "single", "reveal"], ["l", "legendary", "banners"], ["d", "diamond", "impact"], ["w", "single", "impact"],
+    ]);
+    expect(items[0].shareId).toBeNull();
+    expect(items[2].shareId).toBe("aw-d");
+    expect(items[1].sound).toEqual({ material: "legendary", special: "legendary" });
+    expect(planCeremony({ tiers: [two[0]] }).items).toEqual([]);
+  });
+
+  it("jede Stufe schlägt größer ein als die davor", () => {
+    const order = ["wood", "iron", "bronze", "silver", "gold", "platinum", "diamond"];
+    expect(Object.keys(IMPACTS)).toEqual(order);
+    for (let i = 1; i < order.length; i += 1) {
+      const [lower, upper] = [IMPACTS[order[i - 1]], IMPACTS[order[i]]];
+      expect(upper.step).toBe(lower.step + 1);
+      expect(upper.fall).toBeGreaterThan(lower.fall);
+      expect(upper.squash).toBeGreaterThan(lower.squash);
+      expect(upper.calm).toBeGreaterThan(lower.calm);
+      // Spürbar mehr je Stufe (Review #2740): jede rüttelt stärker als die davor.
+      expect(upper.shake).toBeGreaterThan(lower.shake);
+      for (const key of ["rings", "shake", "flash", "drop"]) expect(upper[key]).toBeGreaterThanOrEqual(lower[key]);
+    }
+    expect(IMPACTS.diamond.rings).toBeGreaterThan(IMPACTS.wood.rings);
+    expect(IMPACTS.diamond.shake).toBeGreaterThan(IMPACTS.wood.shake);
+    expect(impactAt("wood")).toBe(Math.round(IMPACTS.wood.drop * 0.6));
+    expect(impactAt("legendary")).toBeLessThan(impactAt("hidden"));
+    expect([entranceOf("gold"), entranceOf("legendary"), entranceOf("hidden")]).toEqual(["impact", "banners", "reveal"]);
+  });
+
+  it("Legendär ist kürzer als die 10 s davor", () => {
+    expect(SEQUENCES.legendary.duration).toBeLessThan(10000);
+    expect(planCeremony({ tiers: [tier("l", "legendary", 8, "special")] }).duration).toBe(SEQUENCES.legendary.duration);
+    expect(planItem(tier("l", "legendary", 8, "special")).duration).toBe(SEQUENCES.legendary.duration);
+  });
+
+  it("Texte: Zähler, Zeile über dem Namen, Sammel-Überschrift", () => {
+    expect(counterText(1, 5)).toBe("2 von 5");
+    expect(materialLabel(tier("g", "gold", 5, "match"))).toBe("Gold V");
+    expect(materialLabel(tier("l", "legendary", 8, "special"))).toBe("Legendär");
+    expect(itemEyebrow(tier("g", "gold", 5, "match"), "single")).toBe("Neue Stufe · Gold V");
+    expect(itemEyebrow(tier("l", "legendary", 8, "special"), "legendary")).toBe("Legendär");
+    expect(itemEyebrow(tier("h", "hidden", 9, "hidden"), "single")).toBe("Geheimnis gelüftet");
+    expect(itemEyebrow(tier("f", "wood", 1, "match"), "first")).toBe("Dein erster Erfolg");
+    const tiers = [tier("a", "gold", 5, "match"), tier("b", "wood", 1, "match")];
+    expect(stackTexts(planCeremony({ tiers }))).toEqual({ eyebrow: "Neue Erfolge", heading: "2 neue Erfolge" });
+    expect(stackTexts(planCeremony({ tiers, context: { firstEver: true } })).eyebrow).toBe("Deine ersten Erfolge");
+    expect(stackTexts(planCeremony({ tiers, context: { catchUp: true } })).eyebrow).toBe("Während du weg warst");
+    expect(stackTexts(planCeremony({ tiers: [{ ...tiers[0], group_code: "g", group_name: "Spielmacher" }, tiers[1]], context: { groupCompleted: "g" } })).eyebrow).toBe("Spielmacher vollständig");
   });
 });
 

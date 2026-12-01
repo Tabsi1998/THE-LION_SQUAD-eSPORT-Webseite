@@ -12,7 +12,7 @@
 // gelten für bestehende Staffeln erst nach „Vorgaben auf Staffeln übertragen“.
 import { useCallback, useEffect, useId, useMemo, useRef, useState } from "react";
 import { Link, useLocation, useNavigate, useParams } from "react-router-dom";
-import { ArrowLeft, Ban, CopyPlus, RefreshCw, Trash2, X } from "lucide-react";
+import { ArrowLeft, Ban, CalendarClock, CopyPlus, RefreshCw, RotateCcw, Trash2, X } from "lucide-react";
 import { api, formatApiError } from "@/lib/api";
 import { AdminLayout } from "@/components/tls/AdminLayout";
 import { AdminTabBar } from "@/components/tls/AdminTabBar";
@@ -44,6 +44,7 @@ import { SeasonCloseTab } from "./SeasonCloseTab";
 import { SeasonRewardsTab } from "./SeasonRewardsTab";
 import { SeasonSuccessorSheet } from "./SeasonSuccessorSheet";
 import { SeasonCancelSheet } from "./SeasonCancelSheet";
+import { SeasonRestoreSheet } from "./SeasonRestoreSheet";
 import { SeasonRecomputeSheet } from "./SeasonRecomputeSheet";
 import { SeasonTableLinks } from "./SeasonTablePanel";
 import { SeasonPointsFields, SeasonTableRules } from "./SeasonTableRules";
@@ -119,6 +120,9 @@ export default function AdminLeagueSeasonPage() {
   const [deleting, setDeleting] = useState(null);
   const [successorOpen, setSuccessorOpen] = useState(false);
   const [cancelOpen, setCancelOpen] = useState(false);
+  // Absage zurücknehmen (#2745): Blatt offen bzw. danach der Hinweis „Jetzt neue Termine setzen“ samt Hinweisen des Servers.
+  const [restoreOpen, setRestoreOpen] = useState(false);
+  const [restored, setRestored] = useState(null);
   const [recomputeOpen, setRecomputeOpen] = useState(false);
   const [overrideReason, setOverrideReason] = useState("");
   const [seasonModes, setSeasonModes] = useState(null);
@@ -132,6 +136,7 @@ export default function AdminLeagueSeasonPage() {
     savedRef.current = null;
     setData(null);
     setForm(null);
+    setRestored(null);
   }, [seasonId]);
 
   const load = useCallback(async (reset = []) => {
@@ -452,8 +457,17 @@ export default function AdminLeagueSeasonPage() {
                     <CopyPlus className="w-3.5 h-3.5" aria-hidden="true" /> Neue Season aus {season.name}
                   </button>
                 )}
+                {/* Absage zurücknehmen (#2745, Nr. 310): das Gegenstück - mit Vorschau, Grund und Nachricht „findet doch statt“. */}
+                {/* Brach ein Zurücknehmen ab (`restore_pending`), steht derselbe Knopf als „Zurücknehmen fortsetzen“ da. */}
+                {cancelled || data.restore_pending ? (
+                  <button type="button" onClick={() => setRestoreOpen(true)} data-testid="season-restore"
+                    className="tls-btn tls-btn--primary px-3 py-1.5 rounded-sm tls-type-label inline-flex items-center gap-1.5">
+                    <RotateCcw className="w-3.5 h-3.5" aria-hidden="true" /> {cancelled ? "Absage zurücknehmen" : "Zurücknehmen fortsetzen"}
+                  </button>
+                ) : null}
                 {/* Season absagen (#2607, Nr. 302): ein Knopf mit Grund und Nachricht an alle - nur bis zum Start. */}
-                {cancelled || ["completed", "archived"].includes(season.status) ? null : (
+                {/* Solange ein Zurücknehmen offen ist (Review #2745), erst fortsetzen - der Server sperrt das Absagen dann ebenso. */}
+                {cancelled || data.restore_pending || ["completed", "archived"].includes(season.status) ? null : (
                   <button type="button" onClick={() => setCancelOpen(true)} data-testid="season-cancel"
                     className="tls-btn tls-btn--secondary px-3 py-1.5 rounded-sm tls-type-label inline-flex items-center gap-1.5">
                     <Ban className="w-3.5 h-3.5" aria-hidden="true" /> Season absagen
@@ -471,7 +485,8 @@ export default function AdminLeagueSeasonPage() {
           {cancelled ? (
             <SeasonCancelledNotice season={season} className="mb-5" testId="season-admin-cancelled">
               <p className="mt-2 tls-type-small text-white/70" data-testid="season-admin-cancelled-next">
-                Zurücknehmen geht nicht. Für einen Neustart legst du eine neue Season an
+                Soll die Season doch stattfinden, nimmst du die Absage mit „Absage zurücknehmen“ zurück – Season, Staffeln und Anmeldungen
+                bekommen ihren Stand von vorher. Für einen Neustart ohne die alten Anmeldungen legst du eine neue Season an
                 {season.predecessor?.id ? (
                   <> – mit <Link to={`/admin/leagues/seasons/${season.predecessor.id}`} className="font-semibold text-brand underline-offset-2 hover:underline"
                     data-testid="season-admin-cancelled-predecessor">„Neue Season aus {season.predecessor.name}“</Link> gelten dessen Startrechte weiter.</>
@@ -480,6 +495,35 @@ export default function AdminLeagueSeasonPage() {
                 )}
               </p>
             </SeasonCancelledNotice>
+          ) : null}
+          {/* Nach „Absage zurücknehmen“ (#2745): der nächste Schritt - neue Termine - und was der Server dazu sagt. */}
+          {restored && !cancelled ? (
+            <div role="status" className="mb-5 rounded-sm border border-brand/40 bg-brand/5 px-4 py-3" data-testid="season-restored">
+              <div className="flex flex-wrap items-center justify-between gap-3">
+                {/* Stehen schon Termine in der Zukunft (`dates_set`), nur kurz prüfen - sonst neue setzen. */}
+                <p className="tls-type-body text-white" data-testid="season-restored-text">
+                  <strong className="font-semibold">Absage zurückgenommen.</strong>{" "}
+                  {restored.datesSet ? "Termine stehen – prüf sie kurz." : "Jetzt neue Termine setzen – Start, Anmeldefenster und Spielwochen."}
+                </p>
+                <div className="flex items-center gap-2">
+                  {tabs.some((row) => row.key === "termine") ? (
+                    <button type="button" onClick={() => go("termine")} data-testid="season-restored-dates"
+                      className="tls-btn tls-btn--primary px-3 py-1.5 rounded-sm tls-type-label inline-flex items-center gap-1.5">
+                      <CalendarClock className="w-3.5 h-3.5" aria-hidden="true" /> Zu den Terminen
+                    </button>
+                  ) : null}
+                  <button type="button" onClick={() => setRestored(null)} aria-label="Hinweis schließen" data-testid="season-restored-close"
+                    className="rounded-sm p-1.5 text-white/50 hover:text-white focus-visible:outline focus-visible:outline-1 focus-visible:outline-brand">
+                    <X className="h-4 w-4" aria-hidden="true" />
+                  </button>
+                </div>
+              </div>
+              {restored.hints?.length ? (
+                <ul className="mt-2 list-disc space-y-1 pl-5 tls-type-small text-warn" data-testid="season-restored-hints">
+                  {restored.hints.map((text) => <li key={text} className="break-words">{text}</li>)}
+                </ul>
+              ) : null}
+            </div>
           ) : null}
 
           {pendingSync > 0 ? (
@@ -519,7 +563,11 @@ export default function AdminLeagueSeasonPage() {
             <SeasonRecomputeSheet season={season} onClose={() => setRecomputeOpen(false)} onDone={() => { setRecomputeOpen(false); reload(); }} />
           ) : null}
           {cancelOpen ? (
-            <SeasonCancelSheet season={season} onClose={() => setCancelOpen(false)} onDone={() => { setCancelOpen(false); reload(); }} />
+            <SeasonCancelSheet season={season} onClose={() => setCancelOpen(false)} onDone={() => { setCancelOpen(false); setRestored(null); reload(); }} />
+          ) : null}
+          {restoreOpen ? (
+            <SeasonRestoreSheet season={season} onClose={() => setRestoreOpen(false)}
+              onDone={(answer) => { setRestoreOpen(false); setRestored({ hints: answer?.hints || [], datesSet: Boolean(answer?.dates_set) }); reload(); }} />
           ) : null}
           {successorOpen ? (
             <SeasonSuccessorSheet season={season} solo={solo} onClose={() => setSuccessorOpen(false)}
