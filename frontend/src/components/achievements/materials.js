@@ -68,7 +68,14 @@ export const MEDAL_TONES = {
   locked: { light: "#50545B", base: "#2C2F34", dark: "#18191C", text: "#70757E" },
   // Legendär und Geheim haben (noch) keine Medaille, nur ihre Schrift (#2740): ihre Randfarbe (rim oben) liegt als Text zu
   // knapp an 4,5 : 1 auf dem dunklen Grund, das hellere Rot und Violett mit Luft darüber.
-  legendary: { text: "#FF7A6E" },
+  // Angeheftete Karte (#2763) wie die Demo: der Name im Flammen-Verlauf (hell → Gold → Rot, wie `.legend-title`) und der
+  // drehende Rahmen (Glut, heißer Bogen, Lichtpunkt). Jede Flammenfarbe liegt über 4,5 : 1 auf dem Grund der Karte
+  // (materials.test.js rechnet nach).
+  legendary: {
+    text: "#FF7A6E",
+    flame: ["#FFF2B8", "#FFD27A", "#FF6B5E"],
+    ring: { base: "#E0362C", hot: "#FF5A4E", spark: "#FFC2A8" },
+  },
   hidden: { text: "#C79BFF" },
 };
 

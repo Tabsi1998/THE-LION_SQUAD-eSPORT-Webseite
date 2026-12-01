@@ -1,0 +1,128 @@
+/* Angeheftete Erfolge (#2763, PinnedMedalCard.jsx) wie in der abgenommenen Demo: Karte mit Schein in der Farbe des
+   Materials, Legendär mit eigenem Rahmen in Flammenfarbe, Glut von unten und Funkenflug. Farben nur über die
+   Variablen aus materials.js (--pin-*) und die Flächen-Tokens. Bewegt werden nur opacity und transform, nur mit .is-live
+   (sichtbar, ohne „Bewegung reduzieren“). */
+.tls-pinned {
+  position: relative;
+  border-radius: 4px;
+}
+.tls-pinned__inner {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  height: 100%;
+  padding: 10px 12px 10px 8px;
+  border: 1px solid color-mix(in srgb, var(--pin-acc) 38%, transparent);
+  border-radius: inherit;
+  background:
+    radial-gradient(120% 100% at 0% 0%, color-mix(in srgb, var(--pin-acc) 13%, transparent), transparent 62%),
+    var(--tls-surface-1);
+}
+.tls-pinned__inner > :not(.tls-pinned__fire) { position: relative; }
+.tls-pinned__text { display: grid; gap: 2px; justify-items: start; }
+
+/* Legendär: eigener Rahmen mit umlaufendem Lichtpunkt (wie .legend in der Demo), Lichtschein außen, Glut innen, größere
+   Medaille. Der Rahmen ist eine quadratische Conic-Ebene hinter der Karte (::before, 150 % breit), die sich nur über
+   transform dreht - der Rand von 1,5 px zeigt davon nur den Ausschnitt, der Lichtpunkt läuft so um die Karte. */
+.tls-pinned--legendary {
+  overflow: hidden;
+  isolation: isolate;
+  padding: 1.5px;
+  background: color-mix(in srgb, var(--pin-ring) 20%, transparent);
+  box-shadow: 0 0 50px -14px color-mix(in srgb, var(--pin-ring) 60%, transparent);
+}
+.tls-pinned--legendary::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  left: -25%;
+  top: 50%;
+  width: 150%;
+  aspect-ratio: 1;
+  margin-top: -75%;
+  background: conic-gradient(from 0deg,
+    color-mix(in srgb, var(--pin-ring) 20%, transparent) 0 60%,
+    var(--pin-ring-hot) 74%,
+    var(--pin-ring-spark) 79%,
+    color-mix(in srgb, var(--pin-ring) 20%, transparent) 92%);
+  pointer-events: none;
+}
+.tls-pinned--legendary.is-live::before { animation: tls-pinned-spin calc(var(--tls-motion-slow) * 16.667) linear infinite; }
+@keyframes tls-pinned-spin {
+  from { transform: rotate(0deg); }
+  to { transform: rotate(360deg); }
+}
+.tls-pinned--legendary .tls-pinned__inner {
+  overflow: hidden;
+  gap: 10px;
+  padding: 12px 10px 12px 6px;
+  border: 0;
+  border-radius: 3px;
+  background:
+    radial-gradient(70% 150% at 0% 50%, color-mix(in srgb, var(--pin-rim) 28%, transparent), transparent 65%),
+    linear-gradient(100deg, color-mix(in srgb, var(--pin-dark) 55%, var(--tls-surface-0)), var(--tls-surface-1) 72%);
+}
+.tls-pinned--legendary .tls-pinned__medal .tls-badge {
+  width: 64px;
+  height: 64px;
+  filter: drop-shadow(0 8px 18px color-mix(in srgb, var(--pin-rim) 45%, transparent));
+}
+/* Am Handy bleibt dem Namen Platz; ab 640 px trägt Legendär die große Medaille und mehr Luft. */
+@media (min-width: 640px) {
+  .tls-pinned--legendary .tls-pinned__inner { gap: 12px; padding: 14px 14px 14px 10px; }
+  .tls-pinned--legendary .tls-pinned__medal .tls-badge { width: 80px; height: 80px; }
+}
+/* Der Name in festem Flammen-Verlauf (wie .legend-title der Demo, ohne Bewegung) statt eines Schriftzugs „Legendär“.
+   Kein Trennen mitten im Wort („Gründungs-mitglied“) - umbrochen wird nur zwischen Wörtern, zur Not am Wortende. */
+.tls-pinned__name--legendary {
+  min-width: 0;
+  overflow-wrap: break-word;
+  -webkit-hyphens: manual;
+  hyphens: manual;
+  color: var(--pin-flame-3);
+  background: linear-gradient(100deg, var(--pin-flame-1), var(--pin-flame-2) 45%, var(--pin-flame-3));
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+}
+
+/* Glut von unten und ein paar Funken - wie das Banner der Demo, nur leiser. */
+.tls-pinned__fire {
+  position: absolute;
+  inset: auto 0 0 0;
+  height: 75%;
+  pointer-events: none;
+  opacity: 0.8;
+  background:
+    radial-gradient(45% 100% at 16% 100%, color-mix(in srgb, var(--pin-rim) 34%, transparent), transparent 70%),
+    radial-gradient(30% 70% at 52% 100%, color-mix(in srgb, var(--pin-accent) 12%, transparent), transparent 70%);
+}
+.tls-pinned__fire i {
+  position: absolute;
+  bottom: -4px;
+  width: 3px;
+  height: 3px;
+  border-radius: 50%;
+  background: var(--pin-light);
+  box-shadow: 0 0 7px var(--pin-rim);
+  opacity: 0;
+}
+.tls-pinned.is-live .tls-pinned__fire { animation: tls-pinned-glow calc(var(--tls-motion-slow) * 7) var(--tls-ease-move) infinite alternate; }
+.tls-pinned.is-live .tls-pinned__fire i { animation: tls-pinned-ember calc(var(--tls-motion-slow) * 9) linear infinite; }
+
+@keyframes tls-pinned-glow {
+  from { opacity: 0.55; }
+  to { opacity: 1; }
+}
+@keyframes tls-pinned-ember {
+  0% { opacity: 0; transform: translate(0, 0); }
+  15% { opacity: 0.9; }
+  100% { opacity: 0; transform: translate(6px, -96px); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tls-pinned--legendary.is-live::before,
+  .tls-pinned.is-live .tls-pinned__fire,
+  .tls-pinned.is-live .tls-pinned__fire i { animation: none; }
+}

@@ -9,6 +9,10 @@ const CHECKED = [
   // Die Verleihung (#2740): Hinweistexte nicht dunkler als text-white/60 - besser die Rollen.
   "components/achievements/ceremony/Ceremony.jsx",
   "components/achievements/ceremony/stages.jsx",
+  // Medaillen antippen (#2763): angeheftete Karte, Antipp-Fläche und die Dashboard-Kachel.
+  "components/achievements/MedalTap.jsx",
+  "components/achievements/PinnedMedalCard.jsx",
+  "components/tls/AchievementsTile.jsx",
   "components/tls/AdminLayout.jsx",
   "components/tls/BottomNav.jsx",
   "components/tls/NotificationRow.jsx",

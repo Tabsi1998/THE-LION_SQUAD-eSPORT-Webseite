@@ -25,6 +25,21 @@ test.each(MATERIAL_ORDER)("%s: Schrift über 4,5 : 1 auf jedem dunklen Grund", (
   for (const ground of GROUNDS) expect(contrast(color, ground)).toBeGreaterThanOrEqual(4.5);
 });
 
+test("der Flammen-Verlauf des legendären Namens (#2763) liegt überall über 4,5 : 1 - auch auf dem rötlichsten Grund der Karte", () => {
+  const mix = (a, b, share) => {
+    const ch = (hex, i) => parseInt(hex.slice(1 + i * 2, 3 + i * 2), 16);
+    return `#${[0, 1, 2].map((i) => Math.round(ch(a, i) * share + ch(b, i) * (1 - share)).toString(16).padStart(2, "0")).join("")}`;
+  };
+  // pinned-medal.css: Grund = dunkles Rot 55 % über #0A0A0A, darauf höchstens 28 % Randrot (der Schein links).
+  const base = mix("#3E0905", "#0A0A0A", 0.55);
+  const reddest = mix("#FF3B30", base, 0.28);
+  const flame = MEDAL_TONES.legendary.flame;
+  expect(flame).toHaveLength(3);
+  for (const color of flame) {
+    for (const ground of [...GROUNDS, base, reddest]) expect(contrast(color, ground)).toBeGreaterThanOrEqual(4.5);
+  }
+});
+
 test("Legendär und Geheim schreiben im eigenen, helleren Ton - und bekommen dadurch keine Medaille", () => {
   expect(medalTextColor("legendary")).toBe("#FF7A6E");
   expect(medalTextColor("hidden")).toBe("#C79BFF");

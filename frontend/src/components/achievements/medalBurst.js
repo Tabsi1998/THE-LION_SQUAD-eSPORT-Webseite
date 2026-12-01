@@ -88,8 +88,10 @@ const running = new WeakSet();
  * Gibt die Ebene zurück (oder null ohne Ebene) - Tests prüfen damit, was entstanden ist.
  * Die Verleihung (#2740) hängt die Ebene in ihre eigene Bühne (`host`), bewegt die Medaille selbst (`move: false`) und
  * wählt die Menge der Teilchen je Material (`calm`, sonst ruhig wie beim Antippen).
+ * `reach` und `more` (#2763): wie weit die Teilchen fliegen und wie viele es sind - Legendär reicht beim Antippen doppelt
+ * so weit und mit mehr Teilchen (playAchievementTap in tap.js), wie burst() in der Demo.
  */
-export function playMedalBurst(target, material, { doc = typeof document === "undefined" ? null : document, win = typeof window === "undefined" ? null : window, rng = Math.random, host = null, move = true, calm = CALM } = {}) {
+export function playMedalBurst(target, material, { doc = typeof document === "undefined" ? null : document, win = typeof window === "undefined" ? null : window, rng = Math.random, host = null, move = true, calm = CALM, reach = 1, more = 1 } = {}) {
   if (!target || !doc?.body) return null;
   const medal = target.matches?.("svg") ? target : target.querySelector?.("svg") || target;
   if (running.has(medal)) return null;
@@ -110,6 +112,10 @@ export function playMedalBurst(target, material, { doc = typeof document === "un
   layer.style.setProperty("--s", String(Math.max(0.6, Math.min(1.6, (box.width || 120) / 120))));
   layer.style.setProperty("--c", colors[1] || colors[0]);
   layer.style.setProperty("--cl", colors[0]);
+  if (reach !== 1) {
+    layer.dataset.reach = String(reach);
+    layer.style.setProperty("--reach", String(reach));
+  }
   (host || doc.body).appendChild(layer);
   running.add(medal);
 
@@ -121,10 +127,10 @@ export function playMedalBurst(target, material, { doc = typeof document === "un
   for (let i = 0; i < (choreo.waves || 0); i += 1) {
     addFx(layer, "tls-medal-burst__wave", { "--d": String(i), ...(material === "diamond" ? { "--cl": RAINBOW[i + 1] } : {}) });
   }
-  const size = 126;
+  const size = 126 * reach;
   let longest = 0;
   for (const [type, total] of choreo.parts) {
-    const n = Math.max(4, Math.round(total * calm));
+    const n = Math.max(4, Math.round(total * calm * more));
     for (let i = 0; i < n; i += 1) {
       const color = type === "coin" ? "#e3b23c" : type === "chip" && material === "wood" ? WOOD_CHIPS[i % WOOD_CHIPS.length] : colors[i % colors.length];
       longest = Math.max(longest, particle(layer, type, i, n, size, color, rng));

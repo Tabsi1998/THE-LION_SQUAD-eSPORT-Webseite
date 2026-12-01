@@ -20,7 +20,8 @@ import { ChevronDown, CircleHelp, Pin, PinOff, Share2 } from "lucide-react";
 import { AchievementIcon } from "@/components/tls/AchievementIcon";
 import { Badge } from "@/components/achievements/Badge";
 import { MATERIAL_LOOKS, MEDAL_TONES, lookFor, medalTextColor } from "@/components/achievements/materials";
-import { playMedalBurst } from "@/components/achievements/medalBurst";
+import { MedalTap } from "@/components/achievements/MedalTap";
+import { playAchievementTap, tapAward } from "@/components/achievements/tap";
 import { useReducedMotion } from "@/hooks/useLiveChanges";
 import { formatWhen } from "@/lib/datetime";
 import { motionTransition } from "@/lib/motion";
@@ -437,14 +438,16 @@ function GroupCard({ group, earnedOnly = false, filtered = false, rarity = null,
           ? { borderColor: { duration: 5.5, repeat: Infinity, ease: "easeInOut" }, layout: layoutTransition }
           : { layout: layoutTransition }}
     >
-      {/* Header — tap to expand */}
+      {/* Header — tap to expand. Die Medaille der höchsten erreichten Stufe feiert beim Antippen (#2763): sie liegt als
+          eigener Button über ihrem Platz im Kopf (ein Button im Button wäre kein gültiges HTML), der Kopf klappt dabei nicht auf. */}
+      <div className="relative">
       <button
         type="button"
         onClick={() => setOpen(v => !v)}
         className="w-full flex items-center gap-4 p-4 text-left hover:bg-white/[0.02] transition"
       >
         {hasAny
-          ? <ListBadge tier={highest} group={group} earned size="lg" animate={prestige} />
+          ? <span className="inline-flex shrink-0 w-14 h-14" aria-hidden="true" />
           : <ListBadge tier={nextLocked || group.tiers[0]} group={group} earned={false} size="lg" percent={isNegative ? 0 : Number(nextLocked?.percent || 0)} />}
         <div className="flex-1 min-w-0">
           <div className="flex items-center gap-2 flex-wrap">
@@ -502,6 +505,12 @@ function GroupCard({ group, earnedOnly = false, filtered = false, rarity = null,
           <ChevronDown className={`w-4 h-4 text-white/40 transition-transform ${open ? "rotate-180" : ""}`} />
         </div>
       </button>
+      {hasAny && (
+        <MedalTap award={tapAward(highest, group)} testId={`achievement-group-medal-${group.code}`} className="absolute left-4 top-1/2 -mt-7">
+          <ListBadge tier={highest} group={group} earned size="lg" animate={prestige} />
+        </MedalTap>
+      )}
+      </div>
 
       {/* Expandable Tier List */}
       <AnimatePresence initial={false}>
@@ -785,7 +794,7 @@ function TierPath({ group, earnedOnly = false, filtered = false, rarity = null, 
                 onClick={(event) => {
                   setSelected(i);
                   // Antippen einer erreichten Medaille: ihre kurze Animation in der Ebene über der Seite.
-                  if (tier.earned) playMedalBurst(event.currentTarget, tierMaterial(tier, group));
+                  if (tier.earned) playAchievementTap(event.currentTarget, tapAward(tier, group));
                 }}
               >
                 <span className="tls-path__medal">
@@ -838,7 +847,7 @@ function TierCompact({ tier, group, accent, isNegative = false, rarityPercent, p
   return (
     <div data-testid={`achievement-tier-${tier.code}`} className="tls-path__compact" style={{ "--tls-path-acc": color }}>
       {tier.earned ? (
-        <button type="button" className="tls-path__compact-medal tls-medal-hover" aria-label={`${tier.name} feiern`} title="Antippen" data-testid={`achievement-celebrate-${tier.code}`} onClick={(event) => playMedalBurst(event.currentTarget, tierMaterial(tier, group))}>
+        <button type="button" className="tls-path__compact-medal tls-medal-hover" aria-label={`${tier.name} feiern`} title="Antippen" data-testid={`achievement-celebrate-${tier.code}`} onClick={(event) => playAchievementTap(event.currentTarget, tapAward(tier, group))}>
           <ListBadge tier={tier} group={group} earned size={64} animate={!isNegative} />
         </button>
       ) : (
