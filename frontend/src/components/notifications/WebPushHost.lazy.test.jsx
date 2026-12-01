@@ -27,7 +27,7 @@ test("erste Frage: Kasten lädt nach und erscheint dann", async () => {
   expect(gate.requested).toBe(0);
   act(() => { window.dispatchEvent(new CustomEvent(WEB_PUSH_EVENT, { detail: { mode: "ask", reason: "own" } })); });
   expect(screen.queryByTestId("web-push-hint")).toBeNull();
-  act(() => { window.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape" })); });
+  act(() => { window.dispatchEvent(new window.KeyboardEvent("keydown", { key: "Escape" })); });
   expect(window.localStorage.getItem("tls-web-push-ask")).toBeNull();
   await act(async () => { gate.open(); });
   expect(await screen.findByTestId("web-push-hint")).toBeInTheDocument();
