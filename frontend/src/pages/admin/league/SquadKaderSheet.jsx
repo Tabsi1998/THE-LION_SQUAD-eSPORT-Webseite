@@ -7,6 +7,7 @@ import { AdminSheet } from "@/components/tls/AdminSheet";
 import { SelectField } from "@/components/tls/FormFields";
 import { SQUAD_ROLES, SQUAD_STATUS_LABELS, isLocked, roleChoices, roleOf } from "@/components/tls/league/squadRoles";
 import { toast } from "sonner";
+import { nameWrapClass } from "@/lib/headName";
 
 const STATUS_OPTIONS = Object.entries(SQUAD_STATUS_LABELS);
 
@@ -59,7 +60,7 @@ export function SquadKaderSheet({ squad, onClose, onSaved }) {
           return (
             <label key={person.id} className="flex min-h-[44px] min-w-0 cursor-pointer items-center gap-2.5 rounded-sm border border-white/10 px-3 py-2 tls-type-small has-[:checked]:border-[#29B6E8]/60 has-[:checked]:bg-[#29B6E8]/5">
               <input type="checkbox" className="accent-[#29B6E8]" checked={form.member_ids.includes(person.id)} disabled={isLocked(form, person.id)} onChange={() => toggle(person.id)} data-testid={`kader-member-${person.id}`} />
-              <span className="flex-1 tls-wrap tls-wrap--name">{person.display_name}</span>
+              <span className={`flex-1 ${nameWrapClass(person.display_name)}`}>{person.display_name}</span>
               {role ? <span className="shrink-0 tls-type-label text-brand">{role.label}</span> : null}
             </label>
           );

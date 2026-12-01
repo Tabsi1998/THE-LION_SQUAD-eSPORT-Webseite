@@ -24,6 +24,7 @@ import {
   sortedIncidents, stateSentence,
 } from "@/lib/leagueIncidents";
 import { ConflictReasonField, overrideMissing, overridePayload } from "./ConflictOverride";
+import { nameWrapClass } from "@/lib/headName";
 
 const PRIMARY = "tls-btn tls-btn--primary inline-flex min-h-11 items-center justify-center gap-2 rounded-sm px-4 py-2 tls-type-label disabled:opacity-50";
 const SECONDARY = "tls-btn tls-btn--secondary inline-flex min-h-11 items-center justify-center gap-2 rounded-sm px-4 py-2 tls-type-label disabled:opacity-50";
@@ -478,7 +479,7 @@ function ReportForm({ league, info, matchId, busy, run, onChanged, onClose }) {
             <div className="mt-2 grid grid-cols-2 gap-2 sm:grid-cols-3">
               {league.sides.map((side) => (
                 <label key={side.registration_id} className="flex min-w-0 flex-col gap-1 tls-type-small text-white/65">
-                  <span className="tls-wrap tls-wrap--name">{side.name}</span>
+                  <span className={nameWrapClass(side.name)}>{side.name}</span>
                   <input type="number" inputMode="numeric" min={0} value={form.scores[side.registration_id] ?? ""} className="input mt-auto w-full" data-testid={`incident-form-score-${side.registration_id}`}
                     onChange={(event) => set("scores", { ...form.scores, [side.registration_id]: event.target.value })} />
                 </label>

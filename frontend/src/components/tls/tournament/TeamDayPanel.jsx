@@ -6,6 +6,7 @@ import { useApiInvalidation } from "@/hooks/useApiInvalidation";
 import { useSubmissionGuard } from "@/hooks/useSubmissionGuard";
 import { lineupLabel, presenceLine, starterLabel } from "@/lib/teamDay";
 import { formatClock, formatWhen } from "@/lib/datetime";
+import { nameWrapClass } from "@/lib/headName";
 
 // Team am Spieltag (#1192) in „Dein Stand“ - nur bei Team-Turnieren. Teamleitung oder Co-Leitung wählt, wer spielt
 // (genau so viele wie Spieler je Team; die übrigen sind Ersatz, wenn erlaubt), bis zum Ende des Check-ins. Am
@@ -94,7 +95,7 @@ export function TeamDayPanel({ tournament }) {
                 ) : (
                   <span className={`w-4 h-4 inline-flex items-center justify-center ${on ? "text-[#29B6E8]" : "text-white/20"}`}>{on ? <Check className="w-4 h-4" /> : "·"}</span>
                 )}
-                <span className="flex-1 tls-wrap tls-wrap--name tls-type-small font-bold">{member.display_name}</span>
+                <span className={`flex-1 ${nameWrapClass(member.display_name)} tls-type-small font-bold`}>{member.display_name}</span>
                 <span className={`tls-type-label ${on ? "text-[#29B6E8]" : "text-white/45"}`}>{label}</span>
               </li>
             );
@@ -122,7 +123,7 @@ export function TeamDayPanel({ tournament }) {
           <ul className="mt-2 space-y-1">
             {data.members.filter((member) => counted.has(member.id)).map((member) => (
               <li key={member.id} className="flex items-center justify-between gap-3 tls-type-small" data-testid={`team-presence-${member.id}`}>
-                <span className="tls-wrap tls-wrap--name">{member.display_name}</span>
+                <span className={nameWrapClass(member.display_name)}>{member.display_name}</span>
                 <span className={`tls-type-label ${present[member.id] ? "text-[#29B6E8]" : "text-quiet"}`}>
                   {present[member.id] ? `da · ${formatClock(present[member.id])}` : "fehlt"}
                 </span>
