@@ -66,8 +66,8 @@ export const MEDAL_TONES = {
   platinum: { light: "#D4F2FF", base: "#23AAE1", dark: "#0C3F57", text: "#5CC6F0" },
   diamond: { light: "#FFFFFF", base: "#B9F2FF", dark: "#3F8FB0", text: "#B9F2FF" },
   locked: { light: "#50545B", base: "#2C2F34", dark: "#18191C", text: "#70757E" },
-  // Legendär und Geheim haben (noch) keine Medaille, nur ihre Schrift (#2740): der Rand (#FF3B30, #A855F7) liegt als Text
-  // unter 4,5 : 1 auf dem dunklen Grund, das hellere Rot und Violett darüber.
+  // Legendär und Geheim haben (noch) keine Medaille, nur ihre Schrift (#2740): ihre Randfarbe (rim oben) liegt als Text zu
+  // knapp an 4,5 : 1 auf dem dunklen Grund, das hellere Rot und Violett mit Luft darüber.
   legendary: { text: "#FF7A6E" },
   hidden: { text: "#C79BFF" },
 };
