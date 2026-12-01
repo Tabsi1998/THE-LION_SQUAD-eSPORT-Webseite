@@ -129,6 +129,10 @@ Event geht kein Wunsch.
 oder ab. Erst nach der Zusage liegt der Wunsch bei der Leitung; bis dahin steht er im Reiter „Wünsche“ unter „Tausch wartet
 auf Zusage“. Den Grund sieht die andere Person nicht.
 
+Kommt ein Wunsch bei der Leitung an (beim Tausch nach der Zusage), bekommt die Person, die den Plan zuletzt veröffentlicht hat,
+einmal die Nachricht **„Neuer Änderungswunsch“** mit Link zum Reiter „Wünsche“ – nur, solange sie Turnierleitung oder
+Vereinsverwaltung mit Zwei-Faktor ist. Den Grund nennt die Nachricht nicht, er steht am Plan.
+
 **Entscheiden** (Reiter „Wünsche“, älteste oben):
 
 - **Bestätigen und eintragen** (bei anderer Zeit, anderem Bereich und Tausch): Die Änderung steht gleich im Plan – beim Tausch

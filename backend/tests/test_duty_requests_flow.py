@@ -501,6 +501,40 @@ async def test_wunsch_erledigt_durch_kontoloeschung_der_anderen_person_meldet_si
     assert [row["title"] for row in await notes(flow, anna)] == ["Sommerfest: Dein Wunsch hat sich erledigt, weil sich der Plan geändert hat"]
 
 
+# ---------------------------------------------------------------- Entschieden (a): die veröffentlichende Leitung erfährt neue Wünsche
+
+async def lead_notes(flow, lead: dict) -> list[dict]:
+    return await flow.db.notifications.find({"user_id": lead["id"], "kind": "duty_request"}, {"_id": 0}).to_list(20)
+
+
+@pytest.mark.asyncio
+async def test_neuer_wunsch_meldet_sich_bei_der_leitung_die_veroeffentlicht_hat_einmal_und_erst_bei_ihr(flow):
+    lead, anna, ben, event, view = await setup(flow)
+    flow.act_as(anna)
+    await ok(await flow.post(f"{mine_url(event)}/wuensche", json={"shift_id": block_of(view, anna)["id"], "kind": "other", "reason": "Frage"}))
+    [note] = await lead_notes(flow, lead)
+    assert note["title"] == "Sommerfest: Neuer Änderungswunsch"
+    assert note["body"].startswith("Anna Helferin · Sonstiges · ") and "Frage" not in note["body"], "der Grund steht nur am Plan"
+    assert note["url"] == f"/admin/events/{event['id']}/dienstplan?tab=wuensche"
+    # Tausch: erst nach der Zusage kommt er bei der Leitung an.
+    flow.act_as(ben)
+    swap = await ok(await flow.post(f"{mine_url(event)}/wuensche", json={"shift_id": block_of(view, ben)["id"], "kind": "swap",
+                                                                          "swap_shift_id": block_of(view, anna)["id"]}))
+    assert len(await lead_notes(flow, lead)) == 1
+    flow.act_as(anna)
+    await ok(await flow.post(f"{mine_url(event)}/wuensche/{swap['requests'][0]['id']}/antwort", json={"accept": True}))
+    assert sorted(row["body"].split(" · ")[1] for row in await lead_notes(flow, lead)) == ["Sonstiges", "Tausch"]
+
+
+@pytest.mark.asyncio
+async def test_ohne_recht_oder_zwei_faktor_bekommt_die_leitung_nichts(flow):
+    lead, anna, _ben, event, view = await setup(flow)
+    await flow.db.users.update_one({"id": lead["id"]}, {"$set": {"mfa_enabled": False}})
+    flow.act_as(anna)
+    await ok(await flow.post(f"{mine_url(event)}/wuensche", json={"shift_id": block_of(view, anna)["id"], "kind": "other", "reason": "x"}))
+    assert await lead_notes(flow, lead) == []
+
+
 # ---------------------------------------------------------------- Review: die Antwort in der Glocke folgt der Frist
 
 @pytest.mark.asyncio

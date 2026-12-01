@@ -96,18 +96,36 @@ def _areas(roster: dict) -> dict[str, dict]:
 
 # ---------------------------------------------------------------- Benachrichtigen
 
-async def _tell(db, event: dict, user_id: str | None, title: str, body: str, key: str) -> None:
-    """Glocke und Push (nach den Einstellungen, Thema „Dienstplan“) - keine Mail. Je Schlüssel einmal."""
+async def _tell(db, event: dict, user_id: str | None, title: str, body: str, key: str, path: str | None = None) -> None:
+    """Glocke und Push (nach den Einstellungen, Thema „Dienstplan“) - keine Mail. Je Schlüssel einmal. ``path``: sonst „Mein Dienst“."""
     if not user_id or not await duty_roster._active_account(db, user_id):
         return
     from services.user_notifications import create_user_notification
 
     meta = {"category": duty_roster.CATEGORY, "event_id": event["id"], "dedupe_key": key, "unique_dedupe": True, "importance": "important"}
     try:
-        await create_user_notification(user_id, f"{event.get('name') or 'Event'}: {title}", body[:900], duty_roster.notice_path(event),
+        await create_user_notification(user_id, f"{event.get('name') or 'Event'}: {title}", body[:900], path or duty_roster.notice_path(event),
                                        kind=KIND, meta=meta)
     except Exception:
         logger.warning("Dienstplan-Wunsch: Nachricht an %s nicht angelegt", log_safe(user_id), exc_info=True)
+
+
+async def _tell_lead(db, event: dict, roster: dict, row: dict) -> None:
+    """Ein Wunsch ist bei der Leitung angekommen (beim Tausch nach der Zusage): Glocke an die Person, die den Plan zuletzt
+    veröffentlicht hat - nur, solange sie Turnierleitung oder Vereinsverwaltung mit eingerichteter Zwei-Faktor-Anmeldung ist, und
+    nie an sich selbst. Je Wunsch einmal; der Grund steht nur am Plan (entschieden, Review #2635)."""
+    lead_id = roster.get("published_by")
+    if not lead_id or lead_id == row.get("user_id"):
+        return
+    lead = await db.users.find_one({"id": lead_id, "is_active": {"$ne": False}, "is_banned": {"$ne": True}, "anonymized_at": None}, {"_id": 0})
+    from services.permissions import user_has_area
+
+    if not lead or not lead.get("mfa_enabled") or not await user_has_area(lead, "tournaments", "club", db=db):
+        return
+    who = (await _names(db, [row["user_id"]])).get(row["user_id"]) or "Jemand"
+    line = duty_roster._shift_line(row.get("block") or {}, _areas(roster))
+    await _tell(db, event, lead_id, "Neuer Änderungswunsch", f"{who} · {KINDS.get(row['kind'], 'Wunsch')} · {line}. Entscheiden unter „Wünsche“ am Dienstplan.",
+                f"duty-request:{row['id']}:lead:{lead_id}", path=f"/admin/events/{event['id']}/dienstplan?tab=wuensche")
 
 
 async def _audit(db, action: str, actor_id: str, event: dict, data: dict) -> None:
@@ -169,6 +187,9 @@ async def create(db, event: dict, user: dict, raw: dict, now: datetime | None = 
                     f"Du übernimmst {duty_roster._shift_line(block, areas)}, {who} übernimmt deinen Dienst "
                     f"{duty_roster._shift_line(partner_block, areas)}. Zusagen oder ablehnen unter „Mein Dienst“.",
                     f"duty-request:{doc['id']}:asked:{partner}")
+    else:
+        # Ohne Tausch liegt der Wunsch gleich bei der Leitung.
+        await _tell_lead(db, event, roster, doc)
     return doc["id"]
 
 
@@ -253,6 +274,8 @@ async def partner_answer(db, event: dict, user: dict, request_id: str, accept: b
     if accept:
         await _tell(db, event, row["user_id"], f"{who} sagt Ja zum Tausch", "Jetzt entscheidet die Leitung.",
                     f"duty-request:{row['id']}:partner-yes:{row['user_id']}")
+        # Erst jetzt liegt der Tausch bei der Leitung.
+        await _tell_lead(db, event, roster, row)
     else:
         await _tell(db, event, row["user_id"], f"{who} möchte nicht tauschen",
                     f"Dein Dienst bleibt: {duty_roster._shift_line(row.get('block') or {}, _areas(roster))}.",
