@@ -292,6 +292,7 @@ function PrintView({ scope }) {
                 orientation={sheet.orientation}
                 kicker={sheet.page?.kicker || partLabel(sheet.kind, mode)}
                 note={sheet.kind === "dienstplan" ? DUTY_NOTE : undefined}
+                flag={sheet.kind === "dienstplan" && duty ? (duty.draft ? "Entwurf – noch nicht veröffentlicht" : duty.pending ? "Unveröffentlichte Änderungen" : "") : ""}
                 title={name}
                 meta={meta}
                 stamp={stamp}

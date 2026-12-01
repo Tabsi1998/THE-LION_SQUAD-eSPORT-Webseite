@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { MemoryRouter, Route, Routes } from "react-router-dom";
 import { runAtTestClock } from "@/testClock";
 
@@ -78,6 +78,19 @@ test("je Tag alle Bereiche auf einer Seite und der Hinweis auf unveröffentlicht
   expect(sheets).toHaveLength(1);
   expect(sheets[0]).toHaveTextContent("Dienstplan · Sa 12. Dezember");
   expect(screen.getByTestId("print-duty-notice")).toHaveTextContent("noch nicht veröffentlicht");
+  // Das Blatt selbst trägt es - nicht nur die Werkzeugleiste, die nicht mitgedruckt wird (Review #2635).
+  expect(sheets.every((sheet) => within(sheet).queryByTestId("print-flag")?.textContent === "Unveröffentlichte Änderungen")).toBe(true);
+});
+
+test("ein Entwurf trägt „Entwurf“ auf jedem Blatt", async () => {
+  apiMock.get.mockImplementation(async (url) => {
+    if (url === "/events/winterfest") throw Object.assign(new Error("Entwurf"), { response: { status: 404 } });
+    if (url === "/admin/events/winterfest/duty/print") return { data: { ...duty(), draft: true } };
+    throw Object.assign(new Error("unerwartet"), { response: { status: 404 } });
+  });
+  renderAt("/print/events/winterfest?teile=dienstplan");
+  const sheets = await screen.findAllByTestId("print-sheet-dienstplan");
+  expect(sheets.map((sheet) => within(sheet).getByTestId("print-flag").textContent)).toEqual(["Entwurf – noch nicht veröffentlicht", "Entwurf – noch nicht veröffentlicht"]);
 });
 
 test("ohne Recht kein Dienstplan - die Seite fragt den Server gar nicht erst", async () => {

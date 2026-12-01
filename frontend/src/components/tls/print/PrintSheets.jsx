@@ -13,7 +13,8 @@ const TITLE_CLASS = { normal: "", long: "tls-print-title--long", longer: "tls-pr
 /** Ein A4-Blatt mit Kopf (Verein, Titel, Teil) und Fuß (QR-Code zur Live-Seite, Druckzeit, Seitenzahl). */
 const FOOT_NOTE = "Fällt das Netz aus, gilt dieses Blatt. Ergebnisse später in der Turnierleitung nachtragen.";
 
-export function PrintSheet({ orientation, kicker, title, meta, stamp, qrUrl, qrLabel, page, pages, children, testId, zoom = 1, note = FOOT_NOTE }) {
+// `flag`: ein Stand, den das Papier selbst tragen muss - etwa „Entwurf“ beim Dienstplan (#2635); die Werkzeugleiste wird nicht gedruckt.
+export function PrintSheet({ orientation, kicker, title, meta, stamp, qrUrl, qrLabel, page, pages, children, testId, zoom = 1, note = FOOT_NOTE, flag = "" }) {
   return (
     <div className="tls-print-frame" style={{ "--tls-print-zoom": zoom }}>
       <section
@@ -28,7 +29,10 @@ export function PrintSheet({ orientation, kicker, title, meta, stamp, qrUrl, qrL
             <div className="tls-print-kicker">THE LION SQUAD · {kicker}</div>
             <h1 className={`tls-print-title ${TITLE_CLASS[titleTier(title, orientation)]}`} data-title-tier={titleTier(title, orientation)}>{title}</h1>
           </div>
-          <div className="tls-print-meta">{meta}</div>
+          <div className="tls-print-meta">
+            {flag ? <div className="tls-print-flag" data-testid="print-flag">{flag}</div> : null}
+            {meta}
+          </div>
         </header>
         <div style={{ height: mm(sheetBody(orientation).height), flex: "none", overflow: "hidden" }} data-print-body>
           {children}
