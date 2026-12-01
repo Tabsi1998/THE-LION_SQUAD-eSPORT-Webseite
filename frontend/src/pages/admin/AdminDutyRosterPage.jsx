@@ -91,7 +91,7 @@ export default function AdminDutyRosterPage() {
   const checkNotice = checkNoticeFor(view);
 
   // Eine Änderung: senden, mit der Antwort weiterarbeiten. 409 heißt: jemand war schneller - neu laden, damit der nächste Versuch passt.
-  const run = async (request, success) => {
+  const run = async (request, success, onData) => {
     setBusy(true);
     try {
       const { data } = await request(view.roster.version);
@@ -100,6 +100,7 @@ export default function AdminDutyRosterPage() {
       setView(data);
       if (created) setFlashId(created.id);
       if (success) toast.success(success);
+      onData?.(data);
       return null;
     } catch (err) {
       const message = formatRequestError(err, "Das hat nicht geklappt.");
@@ -210,7 +211,13 @@ export default function AdminDutyRosterPage() {
     const message = action === "reject" ? "Abgelehnt – die Person ist benachrichtigt."
       : action === "apply" ? "Bestätigt und eingetragen. Mit „Änderungen veröffentlichen“ geht es an alle Betroffenen."
         : "Bestätigt – jetzt den Block ändern.";
-    const error = await run((version) => api.post(path, action === "apply" ? { ...body, version } : body), message);
+    // Passte bei „andere Zeit“ eine Pause nicht mehr in den Dienst, ist sie weggefallen - das muss die Leitung wissen (Review #2635).
+    const warnDropped = (data) => {
+      const dropped = data?.decided?.dropped || [];
+      if (!dropped.length) return;
+      toast.warning(`${dropped.length === 1 ? "Diese Pause passte" : "Diese Pausen passten"} nicht mehr in den Dienst und ${dropped.length === 1 ? "fällt" : "fallen"} weg: ${dropped.join("; ")}. Bei Bedarf neu einteilen.`);
+    };
+    const error = await run((version) => api.post(path, action === "apply" ? { ...body, version } : body), message, warnDropped);
     if (error) return error;
     if (action === "self") {
       const shift = (view?.shifts || []).find((item) => item.id === row.shift_id);

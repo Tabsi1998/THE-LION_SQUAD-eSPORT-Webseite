@@ -286,7 +286,8 @@ async def decide(db, event: dict, me: dict, request_id: str, *, approve: bool, a
     await _audit(db, "duty.request.approve" if approve else "duty.request.reject", me["id"], event,
                  {"request_id": row["id"], "shift_id": row["shift_id"], "applied": applied})
     await _tell_decision(db, event, roster, row, approve=approve, answer=answer, applied=applied, result=result)
-    return {"applied": applied}
+    # ``dropped``: Pausen, die bei „andere Zeit“ nicht mehr in den Dienst passten und weggefallen sind - für den Hinweis an die Leitung.
+    return {"applied": applied, "dropped": result.get("dropped") or []}
 
 
 async def _apply(db, event: dict, roster: dict, row: dict, me: dict, expected: int) -> dict:
@@ -300,12 +301,23 @@ async def _apply(db, event: dict, roster: dict, row: dict, me: dict, expected: i
         raise DutyError(409, CHANGED)
     wish = row.get("wish") or {}
     changes: dict[str, dict] = {}
+    dropped: list[dict] = []
     if row["kind"] == "time":
         day = duty_time.find_day(duty_roster.plan_days(event, roster), wish.get("event_day"))
         if not day:
             raise DutyError(409, CHANGED)
-        changes[own["id"]] = {"event_day": day["date"], "start_at": wish["start_at"], "end_at": wish["end_at"],
-                              "day_kind": day.get("kind") or duty_time.EVENT}
+        day_kind = day.get("kind") or duty_time.EVENT
+        changes[own["id"]] = {"event_day": day["date"], "start_at": wish["start_at"], "end_at": wish["end_at"], "day_kind": day_kind}
+        # Pausen im Dienst gehen um denselben Versatz mit (Review #2635); passt eine danach nicht mehr hinein, fällt sie weg - die
+        # Leitung erfährt es in der Antwort.
+        offset = as_utc(wish["start_at"]) - as_utc(own["start_at"])
+        new_start, new_end = as_utc(wish["start_at"]), as_utc(wish["end_at"])
+        for pause in _breaks_inside(shifts, own, row["user_id"]):
+            start, end = as_utc(pause["start_at"]) + offset, as_utc(pause["end_at"]) + offset
+            if new_start <= start and end <= new_end:
+                changes[pause["id"]] = {"event_day": day["date"], "start_at": start.isoformat(), "end_at": end.isoformat(), "day_kind": day_kind}
+            else:
+                dropped.append(pause)
     elif row["kind"] == "area":
         if wish.get("area_id") not in {area["id"] for area in roster.get("areas") or []}:
             raise DutyError(409, "Den gewünschten Bereich gibt es nicht mehr.")
@@ -327,7 +339,8 @@ async def _apply(db, event: dict, roster: dict, row: dict, me: dict, expected: i
         for pause in _breaks_inside(shifts, other, row["swap_user_id"]):
             changes[pause["id"]] = {"user_id": row["user_id"]}
     candidates = [{**by_id[shift_id], **values} for shift_id, values in changes.items()]
-    rest = [shift for shift in shifts if shift["id"] not in changes]
+    gone = {pause["id"] for pause in dropped}
+    rest = [shift for shift in shifts if shift["id"] not in changes and shift["id"] not in gone]
     for candidate in candidates:
         clash = duty_checks.conflict(candidate, rest + [other for other in candidates if other["id"] != candidate["id"]])
         if clash:
@@ -336,8 +349,16 @@ async def _apply(db, event: dict, roster: dict, row: dict, me: dict, expected: i
     await duty_roster._bump(db, roster, expected, me, stamp)
     for shift_id, values in changes.items():
         await db.duty_shifts.update_one({"id": shift_id}, {"$set": {**values, "updated_at": stamp, "updated_by": me["id"]}})
+    # Weggefallene Pausen wie „Entfernen“: veröffentlicht bleibt sie bis zum nächsten Veröffentlichen als „entfällt“ stehen.
+    for pause in dropped:
+        if pause.get("published"):
+            await db.duty_shifts.update_one({"id": pause["id"]}, {"$set": {"removed": True, "updated_at": stamp, "updated_by": me["id"]}})
+        else:
+            await db.duty_shifts.delete_one({"id": pause["id"]})
     after = {candidate["id"]: candidate for candidate in candidates}
-    return {"own": after.get(own["id"]), "other": after.get(wish.get("swap_shift_id")) if row["kind"] == "swap" else None}
+    areas = _areas(roster)
+    return {"own": after.get(own["id"]), "other": after.get(wish.get("swap_shift_id")) if row["kind"] == "swap" else None,
+            "dropped": [duty_roster._shift_line(pause, areas) for pause in sorted(dropped, key=lambda pause: pause["start_at"])]}
 
 
 def _breaks_inside(shifts: list[dict], duty: dict, user_id: str) -> list[dict]:

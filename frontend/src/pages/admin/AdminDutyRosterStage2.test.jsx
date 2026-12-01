@@ -12,7 +12,7 @@ vi.mock("@/lib/api", () => ({ api: apiMock, formatRequestError: (err, fallback) 
 vi.mock("@/components/tls/AdminLayout", () => ({ AdminLayout: ({ children }) => <div>{children}</div> }));
 vi.mock("@/context/AuthContext", () => ({ useAuth: () => ({ can: (area) => area === "club" }) }));
 vi.mock("@/components/tls/ConfirmDialog", () => ({ useConfirm: () => async () => true }));
-vi.mock("sonner", () => ({ toast: { success: vi.fn(), error: vi.fn(), info: vi.fn(), message: vi.fn() } }));
+vi.mock("sonner", () => ({ toast: { success: vi.fn(), error: vi.fn(), info: vi.fn(), message: vi.fn(), warning: vi.fn() } }));
 
 const { default: AdminDutyRosterPage } = await import("./AdminDutyRosterPage");
 
@@ -76,6 +76,17 @@ test("Reiter „Wünsche“ mit Zahl; bestätigen und eintragen schickt den gele
   await waitFor(() => expect(screen.queryByTestId("duty-decision-sheet")).toBeNull());
   expect(screen.getByTestId("duty-tab-wuensche")).toHaveTextContent(/^Wünsche$/);
   expect(screen.getByTestId("duty-requests-done")).toHaveTextContent("Bestätigt");
+});
+
+test("passt eine Pause nach „andere Zeit“ nicht mehr hinein, sagt die Seite es der Leitung", async () => {
+  const { toast } = await import("sonner");
+  serve();
+  apiMock.post.mockResolvedValue({ data: viewWith({ requests: [], requests_open: 0, decided: { applied: true, dropped: ["Sa 12. Dezember · 14:00–14:30 · Pause"] } }) });
+  renderPage("/admin/events/e-1/dienstplan?tab=wuensche");
+  fireEvent.click(await screen.findByTestId("duty-request-apply-q-1"));
+  fireEvent.click(screen.getByTestId("duty-decision-submit"));
+  await waitFor(() => expect(toast.warning).toHaveBeenCalledWith(expect.stringContaining("Sa 12. Dezember · 14:00–14:30 · Pause")));
+  expect(toast.warning.mock.calls[0][0]).toContain("passte nicht mehr in den Dienst");
 });
 
 test("ablehnen geht nur mit Antwort", async () => {

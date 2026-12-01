@@ -116,7 +116,7 @@ async def test_andere_zeit_bestaetigen_traegt_ein_und_sammelt_bis_zum_veroeffent
 
     decided = await ok(await flow.post(f"{base(event)}/requests/{request['id']}/approve",
                                        json={"version": view["roster"]["version"], "apply": True, "answer": "Passt, danke!"}))
-    assert decided["decided"] == {"applied": True} and decided["requests_open"] == 0
+    assert decided["decided"] == {"applied": True, "dropped": []} and decided["requests_open"] == 0
     moved = block_of(decided, anna)
     assert (moved["start"], moved["end"], moved["state"]) == ("13:00", "17:00", "changed"), "eingetragen, aber noch nicht gemeldet"
     assert decided["pending"]["has_changes"] is True
@@ -459,3 +459,36 @@ async def test_zusage_zum_tausch_nur_solange_beide_bloecke_stehen_und_die_nachri
     await ok(await flow.post(f"{base(event)}/requests/{request_id}/approve", json={"version": view["roster"]["version"], "apply": True}))
     told = next(row for row in await notes(flow, ben) if row["title"].endswith("Tausch bestätigt"))
     assert "Du übernimmst" in told["body"] and "12:00–16:00 · Einlass" in told["body"] and "16:00–20:00 · Bar" in told["body"]
+
+
+# ---------------------------------------------------------------- Review: Pausen gehen bei „andere Zeit“ mit
+
+async def time_wish(flow, event, view, anna, start: str, end: str) -> str:
+    flow.act_as(anna)
+    mine = await ok(await flow.post(f"{mine_url(event)}/wuensche", json={"shift_id": block_of(view, anna)["id"], "kind": "time", "start": start, "end": end}))
+    return mine["requests"][0]["id"]
+
+
+@pytest.mark.asyncio
+async def test_andere_zeit_verschiebt_die_pause_um_denselben_versatz(flow):
+    lead, anna, _ben, event, view = await setup(flow)
+    request_id = await time_wish(flow, event, view, anna, "17:00", "21:00")
+    flow.act_as(lead)
+    view = await ok(await flow.get(base(event)))
+    view = await ok(await flow.post(f"{base(event)}/requests/{request_id}/approve", json={"version": view["roster"]["version"], "apply": True}))
+    duty, pause = block_of(view, anna), block_of(view, anna, "break")
+    assert (duty["start"], duty["end"], pause["start"], pause["end"]) == ("17:00", "21:00", "19:00", "19:30")
+    assert view["decided"] == {"applied": True, "dropped": []}
+    assert not [hint for hint in view["hints"] if hint.get("user_id") == anna["id"]]
+
+
+@pytest.mark.asyncio
+async def test_pause_die_nicht_mehr_hineinpasst_faellt_weg_und_die_leitung_erfaehrt_es(flow):
+    lead, anna, _ben, event, view = await setup(flow)
+    request_id = await time_wish(flow, event, view, anna, "12:00", "14:10")
+    flow.act_as(lead)
+    view = await ok(await flow.get(base(event)))
+    view = await ok(await flow.post(f"{base(event)}/requests/{request_id}/approve", json={"version": view["roster"]["version"], "apply": True}))
+    assert [row for row in view["shifts"] if row["kind"] == "break"] == []
+    assert len(view["decided"]["dropped"]) == 1 and view["decided"]["dropped"][0].endswith("14:00–14:30 · Pause")
+    assert [row["text"] for row in view["removed"]] == view["decided"]["dropped"], "veröffentlicht: entfällt mit dem nächsten Veröffentlichen"
