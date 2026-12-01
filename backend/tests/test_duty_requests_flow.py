@@ -242,7 +242,7 @@ async def test_tausch_erst_mit_zusage_dann_bestaetigen_tauscht_dienste_und_pause
 
     flow.act_as(lead)
     view = await ok(await flow.get(base(event)))
-    assert view["requests_open"] == 1 and view["requests"][0]["preset"] == {"user_id": ben["id"]}
+    assert view["requests_open"] == 1 and view["requests"][0]["can_apply"] is True and view["requests"][0]["can_self_change"] is False
     view = await ok(await flow.post(f"{base(event)}/requests/{request_id}/approve", json={"version": view["roster"]["version"], "apply": True}))
     owners = {(row["kind"], row["area_id"]): row["user_id"] for row in view["shifts"]}
     einlass, bar = view["roster"]["areas"][0]["id"], view["roster"]["areas"][1]["id"]
@@ -416,10 +416,23 @@ async def test_tausch_ziel_inzwischen_verschoben_heisst_409_und_nichts_wird_eing
     view = await ok(await flow.patch(f"{base(event)}/shifts/{ben_block['id']}", json={"version": view["roster"]["version"], "start": "18:00", "end": "22:00"}))
     before = sorted((row["id"], row["user_id"], row["start"]) for row in view["shifts"])
     refused = await flow.post(f"{base(event)}/requests/{request_id}/approve", json={"version": view["roster"]["version"], "apply": True})
-    assert refused.status_code == 409 and refused.json()["detail"] == duty_requests.CHANGED
+    # Beim Tausch gibt es kein „selbst ändern“ (entschieden): ablehnen, dann kann die Person neu fragen.
+    assert refused.status_code == 409
+    assert refused.json()["detail"] == "Der Plan hat sich inzwischen geändert – bitte ablehnen, dann kann die Person neu fragen."
     after = await ok(await flow.get(base(event)))
     assert sorted((row["id"], row["user_id"], row["start"]) for row in after["shifts"]) == before
     assert after["requests"][0]["status"] == "open" and after["roster"]["version"] == view["roster"]["version"]
+    assert after["requests"][0]["can_self_change"] is False
+
+
+@pytest.mark.asyncio
+async def test_tausch_wird_nur_eingetragen_bestaetigt_nie_ohne(flow):
+    lead, anna, ben, event, view = await setup(flow)
+    request_id = await swap_accepted(flow, event, view, anna, ben)
+    flow.act_as(lead)
+    refused = await flow.post(f"{base(event)}/requests/{request_id}/approve", json={"answer": "Passt"})
+    assert refused.status_code == 400 and "Bestätigen und eintragen" in refused.json()["detail"]
+    assert (await ok(await flow.get(base(event))))["requests"][0]["status"] == "open"
 
 
 @pytest.mark.asyncio

@@ -140,9 +140,11 @@ Vereinsverwaltung mit Zwei-Faktor ist. Den Grund nennt die Nachricht nicht, er s
   dieselbe Zeit mit; passt eine danach nicht mehr hinein, fällt sie weg, und die Seite sagt es. Überschneidet sich etwas, sagt
   das Blatt, womit. Hat die Leitung einen der Dienste inzwischen geändert, wird nichts eingetragen („Der Plan hat sich
   inzwischen geändert“). Wie jede Änderung nach dem Veröffentlichen geht sie mit „Änderungen veröffentlichen“ an alle Betroffenen.
-- **Bestätigen, selbst ändern:** öffnet erst den Dienst, mit dem Wunsch vorbefüllt – beim Tausch beide Dienste nacheinander. Erst
-  nach dem Speichern (oder „Entfernen“) ist der Wunsch bestätigt und die Person benachrichtigt; wer das Blatt ohne Speichern
-  schließt, lässt den Wunsch offen. Für „kann nicht“ und „Sonstiges“ oder wenn die Leitung es anders lösen will.
+- **Bestätigen, selbst ändern:** öffnet erst den Dienst, mit dem Wunsch vorbefüllt. Erst nach dem Speichern (oder „Entfernen“)
+  ist der Wunsch bestätigt und die Person benachrichtigt; wer das Blatt ohne Speichern schließt, lässt den Wunsch offen. Für
+  „kann nicht“ und „Sonstiges“ oder wenn die Leitung es anders lösen will. **Nicht beim Tausch:** Ein Tausch geht nur mit
+  „Bestätigen und eintragen“, beide Dienste wechseln in einem Schritt. Hat sich einer der Dienste inzwischen geändert, bitte
+  ablehnen – dann kann die Person neu fragen.
 - **Ablehnen:** nur mit Antwort.
 
 Die Person (beim Tausch beide) bekommt die Entscheidung in Glocke und Push, mit der Antwort der Leitung; in „Mein Dienst“
@@ -230,7 +232,7 @@ hinaus. Die Leitung sieht dazu unter Hinweise **„Absage zurückgenommen“** m
 | Helfer sieht „Kein Dienst gefunden“ | Noch nicht veröffentlicht, oder die Person ist nicht eingeteilt | Veröffentlichen bzw. einteilen |
 | „Zu diesem Dienst hast du schon einen offenen Wunsch“ | Je Dienst geht nur ein offener Wunsch | Den offenen zurückziehen, dann neu wünschen |
 | „Die andere Person hat dem Tausch noch nicht zugesagt“ | Beim Tausch sagt erst die andere Person zu | Warten, bis sie zusagt |
-| „Der Plan hat sich inzwischen geändert …“ beim Eintragen | Der Dienst wurde schon geändert oder umgeteilt | „Bestätigen, selbst ändern“ |
+| „Der Plan hat sich inzwischen geändert …“ beim Eintragen | Der Dienst wurde schon geändert oder umgeteilt | „Bestätigen, selbst ändern“ – beim Tausch ablehnen, dann kann die Person neu fragen |
 | „Die Vorschläge haben sich inzwischen geändert“ | Jemand hat den Plan gleichzeitig geändert | Seite neu laden und noch einmal übernehmen |
 
 ## Häufige Fragen

@@ -229,47 +229,26 @@ export default function AdminDutyRosterPage() {
     return null;
   };
 
-  // „Bestätigen, selbst ändern“ (Review #2635, entschieden): Erst öffnet sich der Block (beim Tausch beide nacheinander), mit dem Wunsch
-  // vorbefüllt. Bestätigt und benachrichtigt wird erst nach dem Speichern - schließt die Leitung das Blatt ohne Speichern, bleibt der
-  // Wunsch offen.
+  // „Bestätigen, selbst ändern“ (Review #2635, entschieden): Erst öffnet sich der Block, mit dem Wunsch vorbefüllt. Bestätigt und
+  // benachrichtigt wird erst nach dem Speichern - schließt die Leitung das Blatt ohne Speichern, bleibt der Wunsch offen. Nie beim Tausch:
+  // der geht nur mit „Bestätigen und eintragen“ in einem Schritt.
   const startSelfChange = (row, answer) => {
+    if (row.kind === "swap") return "Einen Tausch bitte mit „Bestätigen und eintragen“ bestätigen – beide Dienste wechseln dann in einem Schritt.";
     const own = shifts.find((item) => item.id === row.shift_id);
     if (!own) return "Den Dienst gibt es nicht mehr – bitte ablehnen oder im Plan selbst einteilen.";
-    const steps = [{ shift: own, preset: row.preset || {} }];
-    if (row.kind === "swap") {
-      const other = shifts.find((item) => item.id === row.wish?.swap_shift_id);
-      if (!other) return "Den Dienst der anderen Person gibt es nicht mehr – bitte ablehnen.";
-      steps.push({ shift: other, preset: { user_id: row.user_id } });
-    }
-    openStep({ row, answer, steps, index: 0 });
+    setDayDate(own.event_day);
+    setSheet({ type: "shift", shift: own, preset: row.preset || {}, pending: { row, answer } });
     return null;
   };
-  const openStep = (pending) => {
-    const step = pending.steps[pending.index];
-    setDayDate(step.shift.event_day);
-    setSheet({ type: "shift", shift: step.shift, preset: step.preset, pending });
-  };
   const finishStep = async (pending) => {
-    if (pending.index + 1 < pending.steps.length) {
-      openStep({ ...pending, index: pending.index + 1 });
-      return;
-    }
     const error = await run(() => api.post(`${base}/requests/${encodeURIComponent(pending.row.id)}/approve`, { answer: pending.answer || null, apply: false }),
       "Bestätigt – die Person ist benachrichtigt.");
     if (error) toast.error(error);
     setSheet(null);
   };
-  const requestNote = (pending) => {
-    if (!pending) return "";
-    const { row, steps, index } = pending;
-    if (steps.length > 1) {
-      const partner = row.partner_name || "der anderen Person";
-      return index === 0
-        ? `Tausch, Block 1 von 2: der Dienst von ${row.name} geht an ${partner}. Danach öffnet sich der Dienst von ${partner}. Beide werden nach dem Speichern des zweiten Blocks benachrichtigt.`
-        : `Tausch, Block 2 von 2: der Dienst von ${partner} geht an ${row.name}. Beide werden nach dem Speichern benachrichtigt.`;
-    }
-    return `Wunsch von ${row.name}: ${row.wish_text || row.kind_label}. Die Person wird nach dem Speichern benachrichtigt.`;
-  };
+  const requestNote = (pending) => (pending
+    ? `Wunsch von ${pending.row.name}: ${pending.row.wish_text || pending.row.kind_label}. Die Person wird nach dem Speichern benachrichtigt.`
+    : "");
 
   const saveTemplate = async (payload) => {
     // Gleicher Name (ohne Groß- und Kleinschreibung) überschreibt die Vorlage - das fragt die Seite vorher (Review #2635).
@@ -408,7 +387,7 @@ export default function AdminDutyRosterPage() {
       </div>
 
       {sheet?.type === "shift" && (
-        <DutyShiftSheet key={`${sheet.shift?.id || JSON.stringify(sheet.preset || {})}-${sheet.pending?.index ?? ""}`} view={view} shift={sheet.shift}
+        <DutyShiftSheet key={`${sheet.shift?.id || JSON.stringify(sheet.preset || {})}-${sheet.pending?.row?.id ?? ""}`} view={view} shift={sheet.shift}
           preset={sheet.preset} saving={busy} note={requestNote(sheet.pending)}
           onClose={() => setSheet(null)} onSave={(payload) => saveShift(payload, sheet.shift, sheet.pending)}
           onDelete={(shift) => deleteShift(shift, sheet.pending)} onAddBreak={addBreak} />

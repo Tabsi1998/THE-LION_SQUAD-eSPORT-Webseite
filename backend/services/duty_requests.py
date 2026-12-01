@@ -54,6 +54,9 @@ LIST_MAX = 2000
 
 GONE = "Diesen Wunsch gibt es nicht (mehr)."
 CHANGED = "Der Plan hat sich inzwischen geändert – bitte selbst im Plan ändern („Bestätigen, selbst ändern“)."
+# Beim Tausch gibt es kein „selbst ändern“ (entschieden, Review #2635) - nur „Bestätigen und eintragen“ in einem Schritt.
+CHANGED_SWAP = "Der Plan hat sich inzwischen geändert – bitte ablehnen, dann kann die Person neu fragen."
+SWAP_APPLY_ONLY = "Einen Tausch bitte mit „Bestätigen und eintragen“ bestätigen – beide Dienste wechseln dann in einem Schritt."
 
 
 def _clean(value, limit: int) -> str:
@@ -304,6 +307,8 @@ async def decide(db, event: dict, me: dict, request_id: str, *, approve: bool, a
             raise DutyError(409, "Dieser Wunsch ist schon erledigt.")
         if approve and event.get("status") == "cancelled":
             raise DutyError(409, "Das Event ist abgesagt – bestätigen geht nicht mehr.")
+        if approve and not apply and row["kind"] == "swap":
+            raise DutyError(400, SWAP_APPLY_ONLY)
         applied = False
         result: dict = {}
         if approve and apply:
@@ -330,8 +335,9 @@ async def _apply(db, event: dict, roster: dict, row: dict, me: dict, expected: i
     shifts = await duty_roster.load_shifts(db, roster)
     by_id = {shift["id"]: shift for shift in shifts}
     own = by_id.get(row["shift_id"])
+    changed = CHANGED_SWAP if row["kind"] == "swap" else CHANGED
     if not own or own.get("user_id") != row["user_id"] or not _unchanged(own, row.get("block")):
-        raise DutyError(409, CHANGED)
+        raise DutyError(409, changed)
     wish = row.get("wish") or {}
     changes: dict[str, dict] = {}
     dropped: list[dict] = []
@@ -360,7 +366,7 @@ async def _apply(db, event: dict, roster: dict, row: dict, me: dict, expected: i
     elif row["kind"] == "swap":
         other = by_id.get(wish.get("swap_shift_id"))
         if not other or other.get("user_id") != row.get("swap_user_id") or not _unchanged(other, row.get("swap_block")):
-            raise DutyError(409, CHANGED)
+            raise DutyError(409, CHANGED_SWAP)
         for person in (row["user_id"], row["swap_user_id"]):
             if not await duty_roster._active_account(db, person):
                 raise DutyError(409, "Eines der beiden Konten gibt es nicht mehr.")
@@ -482,8 +488,6 @@ async def lead_rows(db, roster: dict) -> list[dict]:
             preset = _wall(wish)
         elif row["kind"] == "area":
             preset = {"area_id": wish.get("area_id")}
-        elif row["kind"] == "swap" and row.get("swap_user_id"):
-            preset = {"user_id": row["swap_user_id"]}
         return {
             "id": row["id"], "kind": row["kind"], "kind_label": KINDS.get(row["kind"], "Wunsch"), "status": row["status"],
             "status_label": STATUS_LABELS.get(row["status"], ""), "user_id": row.get("user_id"),
@@ -495,6 +499,8 @@ async def lead_rows(db, roster: dict) -> list[dict]:
             "created_at": row.get("created_at"), "decided_at": row.get("decided_at"),
             "decided_by_name": names.get(row.get("decided_by")) if row.get("decided_by") else None, "applied": bool(row.get("applied")),
             "can_apply": row["kind"] in APPLIES and row["status"] == OPEN, "preset": preset,
+            # „Bestätigen, selbst ändern“ - nie beim Tausch (entschieden): der geht nur in einem Schritt.
+            "can_self_change": row["kind"] != "swap" and row["status"] == OPEN,
         }
 
     waiting = sorted((row for row in rows if row["status"] in OPEN_STATES),

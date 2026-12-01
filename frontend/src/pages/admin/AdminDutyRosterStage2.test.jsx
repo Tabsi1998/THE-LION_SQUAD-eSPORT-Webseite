@@ -132,27 +132,18 @@ test("bestätigen, selbst ändern: erst der Block, bestätigt wird nach dem Spei
   await waitFor(() => expect(screen.queryByTestId("duty-shift-sheet")).toBeNull());
 });
 
-test("Tausch selbst ändern: beide Blöcke nacheinander, bestätigt nach dem zweiten", async () => {
+test("Tausch nur „Bestätigen und eintragen“ - kein „selbst ändern“ (entschieden)", async () => {
   const swap = { ...REQUEST, id: "q-2", kind: "swap", kind_label: "Tausch", partner_id: "u-2", partner_name: "Ben Lang", wish: { swap_shift_id: "s-2" },
-    wish_text: "Tausch mit Ben Lang", can_apply: true, preset: { user_id: "u-2" } };
+    wish_text: "Tausch mit Ben Lang", can_apply: true, can_self_change: false, preset: {} };
   serve(viewWith({ requests: [swap] }));
-  apiMock.patch.mockResolvedValue({ data: viewWith({ requests: [swap] }) });
-  apiMock.post.mockResolvedValue({ data: viewWith({ requests: [], requests_open: 0 }) });
+  apiMock.post.mockResolvedValue({ data: viewWith({ requests: [], requests_open: 0, decided: { applied: true, dropped: [] } }) });
   renderPage("/admin/events/e-1/dienstplan?tab=wuensche");
-  fireEvent.click(await screen.findByTestId("duty-request-self-q-2"));
+  const card = await screen.findByTestId("duty-request-q-2");
+  expect(within(card).queryByTestId("duty-request-self-q-2")).toBeNull();
+  expect(within(card).getByTestId("duty-request-reject-q-2")).toBeInTheDocument();
+  fireEvent.click(within(card).getByTestId("duty-request-apply-q-2"));
   fireEvent.click(screen.getByTestId("duty-decision-submit"));
-  let sheet = await screen.findByTestId("duty-shift-sheet");
-  expect(within(sheet).getByTestId("duty-shift-request-note")).toHaveTextContent("Block 1 von 2");
-  expect(within(sheet).getByTestId("duty-shift-person-selected")).toHaveTextContent("Ben Lang");
-  fireEvent.click(within(sheet).getByTestId("duty-shift-save"));
-  await waitFor(() => expect(apiMock.patch).toHaveBeenCalledWith("/admin/events/e-1/duty/shifts/s-1", expect.objectContaining({ user_id: "u-2" })));
-  sheet = await screen.findByTestId("duty-shift-sheet");
-  await waitFor(() => expect(within(sheet).getByTestId("duty-shift-request-note")).toHaveTextContent("Block 2 von 2"));
-  expect(within(sheet).getByTestId("duty-shift-person-selected")).toHaveTextContent("Anna Helferin");
-  expect(apiMock.post).not.toHaveBeenCalled();
-  fireEvent.click(within(sheet).getByTestId("duty-shift-save"));
-  await waitFor(() => expect(apiMock.patch).toHaveBeenLastCalledWith("/admin/events/e-1/duty/shifts/s-2", expect.objectContaining({ user_id: "u-1" })));
-  await waitFor(() => expect(apiMock.post).toHaveBeenCalledWith("/admin/events/e-1/duty/requests/q-2/approve", { answer: null, apply: false }));
+  await waitFor(() => expect(apiMock.post).toHaveBeenCalledWith("/admin/events/e-1/duty/requests/q-2/approve", { answer: null, apply: true, version: 7 }));
 });
 
 test("Pausen-Vorschläge: alle übernehmen schickt die Kennungen, anpassen öffnet die Pause im Formular", async () => {

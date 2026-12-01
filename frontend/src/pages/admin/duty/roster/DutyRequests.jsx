@@ -1,7 +1,8 @@
 // Dienstplan (#2635, Stufe 2): der Reiter „Wünsche“ - Änderungswünsche der Eingeteilten. Oben, was bei der Leitung liegt (älteste
 // zuerst), darunter Tausch-Anfragen, bei denen die andere Person noch zusagen muss, ganz unten das Erledigte. Entschieden wird im Blatt
 // mit Antwort: „Bestätigen und eintragen“ trägt andere Zeit, anderen Bereich oder Tausch gleich ein (gesammelt bis „Änderungen
-// veröffentlichen“), „Bestätigen, selbst ändern“ öffnet danach den Block vorbefüllt, „Ablehnen“ verlangt eine Antwort.
+// veröffentlichen“), „Bestätigen, selbst ändern“ öffnet erst den Block vorbefüllt (nie beim Tausch - der geht nur in einem Schritt),
+// „Ablehnen“ verlangt eine Antwort.
 import { useState } from "react";
 import { ArrowLeftRight, Check, MessageSquareText, PenLine, X } from "lucide-react";
 import { AdminSheet } from "@/components/tls/AdminSheet";
@@ -13,7 +14,7 @@ import { REASON_MAX, REQUEST_CHIP } from "@/lib/dutyRoster";
 export const DECISIONS = {
   apply: { title: "Bestätigen und eintragen", submit: "Bestätigen und eintragen", note: "Die Änderung steht gleich im Plan und geht mit „Änderungen veröffentlichen“ an alle Betroffenen." },
   self: { title: "Bestätigen, selbst ändern", submit: "Weiter zum Dienst",
-    note: "Danach öffnet sich der Dienst (beim Tausch beide nacheinander). Bestätigt und benachrichtigt wird erst, wenn du speicherst – schließt du ohne Speichern, bleibt der Wunsch offen." },
+    note: "Danach öffnet sich der Dienst. Bestätigt und benachrichtigt wird erst, wenn du speicherst – schließt du ohne Speichern, bleibt der Wunsch offen." },
   reject: { title: "Ablehnen", submit: "Ablehnen", note: "Die Person bekommt deine Antwort in Glocke und Push." },
 };
 
@@ -71,6 +72,8 @@ export function DutyRequests({ view, busy, onDecide }) {
 
 function RequestCard({ row, busy = false, onDecide }) {
   const decidable = row.status === "open" && Boolean(onDecide);
+  // Ein Tausch geht nur in einem Schritt („Bestätigen und eintragen“) - nie „selbst ändern“ (entschieden, Review #2635).
+  const selfChange = row.can_self_change ?? row.kind !== "swap";
   return (
     <li className="rounded-sm border border-white/10 bg-[#121212] p-4" data-testid={`duty-request-${row.id}`} data-status={row.status}>
       <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
@@ -96,10 +99,12 @@ function RequestCard({ row, busy = false, onDecide }) {
               <Check className="h-4 w-4" aria-hidden="true" /> Bestätigen und eintragen
             </button>
           ) : null}
-          <button type="button" onClick={() => onDecide(row, "self")} disabled={busy} data-testid={`duty-request-self-${row.id}`}
-            className={`tls-btn ${row.can_apply ? "tls-btn--secondary" : "tls-btn--primary"} inline-flex min-h-11 items-center gap-2 rounded-sm px-4 tls-type-label`}>
-            <PenLine className="h-4 w-4" aria-hidden="true" /> Bestätigen, selbst ändern
-          </button>
+          {selfChange ? (
+            <button type="button" onClick={() => onDecide(row, "self")} disabled={busy} data-testid={`duty-request-self-${row.id}`}
+              className={`tls-btn ${row.can_apply ? "tls-btn--secondary" : "tls-btn--primary"} inline-flex min-h-11 items-center gap-2 rounded-sm px-4 tls-type-label`}>
+              <PenLine className="h-4 w-4" aria-hidden="true" /> Bestätigen, selbst ändern
+            </button>
+          ) : null}
           <button type="button" onClick={() => onDecide(row, "reject")} disabled={busy} data-testid={`duty-request-reject-${row.id}`}
             className="tls-btn tls-btn--quiet inline-flex min-h-11 items-center gap-2 rounded-sm px-4 tls-type-label">
             <X className="h-4 w-4" aria-hidden="true" /> Ablehnen
