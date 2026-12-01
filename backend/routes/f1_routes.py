@@ -29,9 +29,7 @@ from services.fastlap_guests import (
     clean_guest_name, ensure_unique_name, find_guest, guest_participant_id, guest_payload, guests_by_id,
 )
 from services.laptime import format_lap_time, plausibility_warning, plausible_range
-from services.profile_avatars import (
-    HIDDEN_NAME_FIELDS, hidden_names, hidden_person_name, listed_accounts, stand_in_id, visible_avatars,
-)
+from services.profile_avatars import hidden_names, hidden_person_name, listed_accounts, stand_in_id, visible_avatars
 from models import (
     F1ChallengeCreate, F1ChallengeUpdate, F1TrackCreate, F1TrackUpdate,
     F1LapTimeCreate, F1LapTimeDelete, F1LapTimeUpdate,
@@ -1295,7 +1293,9 @@ async def _add_time_locked(cid: str, body: F1LapTimeCreate, me: dict):
             prev_best = ranked_before[0]["effective_ms"] if ranked_before else None
             if prev_best is None or effective < prev_best:
                 was_new_leader = True
-                u = await db.users.find_one({"id": body.user_id}, {**HIDDEN_NAME_FIELDS, "display_name": 1}) or {}
+                # Die Felder aus ``profile_avatars.HIDDEN_NAME_FIELDS`` und der Anzeigename - ausgeschrieben für den Wächter.
+                u = await db.users.find_one({"id": body.user_id}, {"_id": 0, "id": 1, "username": 1, "display_name": 1, "is_active": 1,
+                                                                   "is_banned": 1, "anonymized_at": 1}) or {}
                 tr = await db.f1_tracks.find_one({"id": body.track_id}, {"name": 1}) or {}
                 # Discord ist öffentlich (#2700): der Anzeigename nur bei gelistetem Profil, sonst ``hidden_person_name`` (der
                 # Benutzername) - wie die Bestenliste für Fremde. Erwähnt wird niemand: keine Discord-Kennung, und der Bot darf
