@@ -94,6 +94,8 @@ describe("Pfad (#2739)", () => {
     renderGroups([PLAYMAKER]);
     openGroup("matches_played");
     expect(screen.getByTestId("achievement-group-matches_played").className).toContain("md:col-span-2");
+    // Eine breite Karte rechts lässt links keine halbe Zeile leer: das Raster füllt dicht auf (Review #2739).
+    expect(screen.getByTestId("achievement-groups-grid").className).toContain("md:grid-flow-row-dense");
     const path = screen.getByTestId("achievement-path-matches_played");
     const wood = within(path).getByTestId("achievement-tier-mp_1");
     expect(wood).toHaveTextContent("Holz");

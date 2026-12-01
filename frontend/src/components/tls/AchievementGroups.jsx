@@ -241,7 +241,7 @@ export function AchievementGroupsView({
           <h2 className="tls-type-section">Die seltensten zuerst</h2>
           <span className="tls-type-label text-quiet">{groupCountLabel(ordered.length)}</span>
         </div>
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+        <div className="grid grid-cols-1 md:grid-cols-2 md:grid-flow-row-dense gap-3" data-testid="achievement-groups-grid">
           {ordered.map((g) => <GroupCard key={g.code} group={g} earnedOnly={earnedOnly} filtered={filtering} rarity={rarity} pins={pins} share={share} />)}
           {showHiddenCard && <HiddenSummaryCard hidden={hidden} />}
         </div>
@@ -279,7 +279,7 @@ export function AchievementGroupsView({
               </span>
             </div>
             {isClub && clubTeaser && <ClubShowcaseNote className="mb-4" />}
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+            <div className="grid grid-cols-1 md:grid-cols-2 md:grid-flow-row-dense gap-3" data-testid="achievement-groups-grid">
               {byCat[cat].map(g => <GroupCard key={g.code} group={g} earnedOnly={earnedOnly} filtered={filtering} rarity={rarity} pins={pins} share={share} />)}
               {cat === "hidden" && showHiddenCard && <HiddenSummaryCard hidden={hidden} />}
             </div>
@@ -322,7 +322,7 @@ export function AchievementCategoryGroups({ category, groups = [], rarity = null
   return (
     <div className="space-y-3" data-testid={`achievement-category-${category}-groups`} data-sort={sortBy}>
       {category === "club" && clubTeaser && <ClubShowcaseNote />}
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+      <div className="grid grid-cols-1 md:grid-cols-2 md:grid-flow-row-dense gap-3" data-testid="achievement-groups-grid">
         {ordered.map((group) => <GroupCard key={group.code} group={group} rarity={rarity} />)}
         {showHiddenCard && <HiddenSummaryCard hidden={hidden} />}
       </div>
