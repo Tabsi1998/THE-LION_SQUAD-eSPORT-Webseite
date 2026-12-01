@@ -1,5 +1,5 @@
 import { Ionicons } from "@expo/vector-icons";
-import { NavigationContext } from "@react-navigation/native";
+import { NavigationContext, useFocusEffect } from "@react-navigation/native";
 import React, { useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
 import { AccessibilityInfo, Platform, Pressable, RefreshControl, ScrollView, StyleSheet, TextInput, useWindowDimensions, View } from "react-native";
 import Animated, { Easing, useAnimatedStyle, useSharedValue, withDelay, withTiming } from "react-native-reanimated";
@@ -126,6 +126,16 @@ function EigenerBereich() {
   // „Mein Dienst“ (#2635): nur, wenn der Server die Person als eingeteilt kennt - Herunterziehen lädt neu.
   const [dutyKey, setDutyKey] = useState(0);
   const rosters = useDutyRosters(Boolean((user as { has_duty_roster?: boolean } | null)?.has_duty_roster), dutyKey);
+  // „Neu für dich“ stimmt nach dem Ansehen (Nachprüfung #2635): Kommt der Screen wieder nach vorne - etwa zurück aus „Mein Dienst“ -,
+  // lädt die Liste genau einmal neu. Beim ersten Zeigen lädt sie ohnehin.
+  const firstFocus = useRef(true);
+  useFocusEffect(useCallback(() => {
+    if (firstFocus.current) {
+      firstFocus.current = false;
+      return;
+    }
+    setDutyKey((current) => current + 1);
+  }, []));
   const scrollRef = useRef<ScrollView>(null);
   useTabScrollToTop(scrollRef);
   const { width } = useWindowDimensions();

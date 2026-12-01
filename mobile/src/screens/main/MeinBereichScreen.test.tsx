@@ -113,6 +113,36 @@ test("ein Tipp führt hin: Zu tun, Kachel, Gruppe und der Kopf mit dem eigenen P
   expect(navigate).toHaveBeenLastCalledWith("OwnProfile");
 });
 
+// Nachprüfung: „Neu für dich“ muss nach dem Ansehen verschwinden. Kommt Mein Bereich wieder nach vorne (zurück aus „Mein Dienst“),
+// lädt die Liste genau einmal neu - nicht beim ersten Zeigen doppelt, nicht in einer Schleife.
+test("Mein Dienst: zurück auf Mein Bereich lädt die Liste einmal je Rückkehr neu", async () => {
+  mockUser.value = { ...MEMBER, has_duty_roster: true };
+  const row = { kind: "roster", id: "e-1", title: "Winterfest", slug: "winterfest", url: "/events/winterfest/dienst", starts_at: null, blocks: 1, cancelled: false, parent: null };
+  answers({ "/users/me/duty": { rosters: [{ ...row, unseen: true }] } });
+  const listeners: Record<string, Array<() => void>> = {};
+  const focusNavigation = {
+    navigate,
+    isFocused: () => true,
+    addListener: jest.fn((name: string, listener: () => void) => {
+      (listeners[name] = listeners[name] || []).push(listener);
+      return () => { listeners[name] = (listeners[name] || []).filter((item) => item !== listener); };
+    }),
+  } as never;
+  await render(<NavigationContext.Provider value={focusNavigation}><MeinBereichScreen /></NavigationContext.Provider>);
+  expect(await screen.findByTestId("mein-dienst-e-1-neu")).toBeTruthy();
+  const dutyCalls = () => mockGet.mock.calls.filter(([path]) => path === "/users/me/duty").length;
+  expect(dutyCalls()).toBe(1);
+  answers({ "/users/me/duty": { rosters: [{ ...row, unseen: false }] } });
+  // Weg und zurück: blur, dann focus.
+  await act(async () => { (listeners.blur || []).forEach((listener) => listener()); });
+  await act(async () => { (listeners.focus || []).forEach((listener) => listener()); });
+  await waitFor(() => expect(screen.queryByTestId("mein-dienst-e-1-neu")).toBeNull());
+  expect(dutyCalls()).toBe(2);
+  // Ein zweites „focus“ ohne Weggehen lädt nicht noch einmal.
+  await act(async () => { (listeners.focus || []).forEach((listener) => listener()); });
+  expect(dutyCalls()).toBe(2);
+});
+
 // „Mein Dienst“ (#2635, Entscheidung im Review): der Weg zum Dienst ohne Benachrichtigung - wie im Benutzermenü des Webs. Nur, wenn
 // der Server die Person als eingeteilt kennt (`has_duty_roster`), und nur mit Diensten.
 test("Mein Dienst: je Event eine Zeile mit „Neu für dich“ und „Abgesagt“ - ein Tipp öffnet den Dienst beim Event", async () => {
