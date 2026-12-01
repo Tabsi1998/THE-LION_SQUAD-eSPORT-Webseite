@@ -37,6 +37,9 @@ Nichts einzurichten. Ein neues Team ist öffentlich. Name 2–60 Zeichen, Kürze
 ### 3.1 Beitreten: Link, Code, persönliche Einladung
 
 Unter **Einladen** stehen drei Wege: **Einladungs-Link** mit QR-Code, **Beitrittscode** und die Suche nach einer Person.
+Die Suche findet öffentliche Profile und Personen, mit denen ihr schon schreibt, mit jedem Teil des Namens; ein privates
+Profil nur mit dem genauen Benutzernamen (Groß- und Kleinschreibung egal) – dann steht dort nur der Benutzername (#2700).
+Dasselbe gilt für die Suche unter **Nachrichten**.
 **Neuen Link erzeugen** und **Beitrittscode erneuern** fragen nach; danach gilt der alte nicht mehr, wer schon im Team ist,
 bleibt. Link und Code sind unabhängig: Einen zu erneuern ändert den anderen nicht. In einem **privaten** Team hilft der Code
 Außenstehenden nicht, weil sie die Teamseite nicht sehen – das Blatt sagt es dort auch; es bleiben Link und persönliche Einladung. Der Code steht nie im Protokoll, dort

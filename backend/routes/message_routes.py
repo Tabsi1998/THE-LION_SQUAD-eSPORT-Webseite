@@ -1,6 +1,5 @@
 """Direct user-to-user messaging routes."""
 import logging
-import re
 from fastapi import APIRouter, Depends, HTTPException, Request
 from pydantic import BaseModel, Field
 
@@ -141,20 +140,21 @@ async def _get_active_user(db, user_id: str) -> dict:
 
 @router.get("/users")
 async def search_message_users(q: str | None = None, me: dict = Depends(get_current_user)):
+    """Wem schreiben (#2700, ``services/person_search.py``): öffentliche Profile und eigene Chats mit jedem Teil des
+    Namens, private Profile nur mit dem exakten Benutzernamen - dann nur mit ihm, ohne Anzeigename und Bild."""
+    from services.person_search import chat_partners, search_filter, shown_person
+
     db = get_db()
     needle = (q or "").strip()
     if len(needle) < 2:
         return []
-    pattern = re.escape(needle)
+    contacts = await chat_partners(db, me["id"])
     users = await db.users.find(
         {
             "id": {"$ne": me["id"]},
             "is_active": True,
             "is_banned": {"$ne": True},
-            "$or": [
-                {"username": {"$regex": pattern, "$options": "i"}},
-                {"display_name": {"$regex": pattern, "$options": "i"}},
-            ],
+            **search_filter(needle, contacts),
         },
         private_projection("email"),
     ).sort("display_name", 1).to_list(25)
@@ -167,7 +167,8 @@ async def search_message_users(q: str | None = None, me: dict = Depends(get_curr
         user["message_hint"] = hint
         user["blocked_by_me"] = bool(block and block.get("blocker_id") == me["id"])
         user["dm_privacy_label"] = DM_PRIVACY_LABELS.get(user.get("dm_privacy") or "everyone")
-    return [_public_user(user) | {
+    return [shown_person({**_public_user(user), "privacy_public_profile": user.get("privacy_public_profile"),
+                          "anonymized_at": user.get("anonymized_at")}, contacts) | {
         "can_message": user["can_message"],
         "message_hint": user["message_hint"],
         "blocked_by_me": user["blocked_by_me"],

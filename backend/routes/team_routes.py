@@ -892,29 +892,27 @@ async def invite_candidates(team_id: str, q: str | None = None, me: dict = Depen
         raise HTTPException(status_code=404, detail="Team nicht gefunden")
     if not _can_manage(team, me):
         _refuse(me, "Keine Berechtigung")
+    # Profilregel (#2700, services/person_search.py): öffentliche Profile und eigene Chats mit jedem Teil des Namens,
+    # private nur mit dem exakten Benutzernamen - dann nur mit ihm. Eingeladen wird über die Kennung.
+    from services.person_search import chat_partners, search_filter, shown_person
+
+    contacts = await chat_partners(db, me["id"])
     query = {
         "is_active": True,
         "is_banned": {"$ne": True},
         "id": {"$nin": team.get("member_ids") or []},
+        **search_filter(q, contacts),
     }
-    if q:
-        pattern = safe_regex(q)
-        query["$or"] = [
-            {"username": {"$regex": pattern, "$options": "i"}},
-            {"display_name": {"$regex": pattern, "$options": "i"}},
-        ]
     users = await db.users.find(
         query,
-        {"_id": 0, "id": 1, "username": 1, "display_name": 1, "avatar_url": 1},
+        {"_id": 0, "id": 1, "username": 1, "display_name": 1, "avatar_url": 1, "privacy_public_profile": 1, "anonymized_at": 1},
     ).sort("display_name", 1).to_list(25)
     pending = await db.team_invites.find(
         {"team_id": team_id, "status": "pending", "user_id": {"$in": [u["id"] for u in users]}},
         {"_id": 0, "user_id": 1},
     ).to_list(100)
     pending_ids = {row["user_id"] for row in pending}
-    for user in users:
-        user["has_pending_invite"] = user["id"] in pending_ids
-    return users
+    return [{**shown_person(user, contacts), "has_pending_invite": user["id"] in pending_ids} for user in users]
 
 
 @router.get("/{team_id}/mention-candidates")

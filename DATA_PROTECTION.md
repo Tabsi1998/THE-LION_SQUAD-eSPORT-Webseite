@@ -49,6 +49,11 @@
   echt, die Turnierleitung mit Zwei-Faktor mit Namen und Kennungen (Bilder nur gelistet), Discord immer in der Fassung für
   Fremde. Kontoart, Mitgliedsstatus und Anlagedatum der Konten stehen in keiner öffentlichen Antwort mehr. Der
   Zwischenspeicher der App-Startseite gilt für alle und hält nur die ungefilterte Fassung; gefiltert wird je Anfrage.
+- Personensuche (#2700; `backend/services/person_search.py`): Beim Suchen nach jemandem zum Schreiben, zum Einladen ins
+  Team oder zum Erwähnen im Turnier-Chat findet man private Profile nur mit dem exakten Benutzernamen (ohne Groß- und
+  Kleinschreibung) und sieht dann nur ihn – ohne Anzeigename, Profilbild und Vereinsstatus. Die Kontokennung steht in der
+  Antwort, weil Schreiben und Einladen sie brauchen; wer den exakten Benutzernamen kennt, erfährt dadurch nichts Neues.
+  Öffentliche Profile und Personen, mit denen schon ein Chat besteht, erscheinen wie bisher.
 - Vor-Ort-Zugang zu Turnieren (#1592): Der QR-Code auf TV und Aushang trägt einen Code hinter dem `#` – er erreicht
   keinen Server-Log, keinen Referrer und keine Statistik; die Seite entfernt ihn sofort aus der Adresse. Gespeichert wird
   nur ein Prüfwert in `tournament_onsite_access` (mit der Kennung der Leitung, die ihn zuletzt erneuert hat). Eingelöst
