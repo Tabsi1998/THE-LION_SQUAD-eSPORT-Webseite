@@ -142,7 +142,7 @@ CHOOSE_USERNAME_FIRST = "Bitte wähle zuerst deinen Benutzernamen."
 
 async def username_still_open(db, user_id: str) -> bool:
     """Ist der Name dieses Kontos noch automatisch vergeben (neues Google-Konto vor der Wahl, älteres ohne Merker)?"""
-    user = await db.users.find_one({"id": user_id}, {"_id": 0, **USERNAME_CHOICE_FIELDS})
+    user = await db.users.find_one({"id": user_id}, {"_id": 0, "id": 1, "username_chosen": 1, "auth_provider": 1})
     return bool(user) and user["id"] in await auto_named_ids(db, [user])
 
 
