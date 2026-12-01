@@ -105,7 +105,7 @@ PERSONAL: dict[str, Entry] = {
     # Im Stand der Zähler unter ``club`` seit #2691 auch die Zahl der freigegebenen Ehrungen (Geehrt) - nur die Zahl.
     "user_achievement_stats": Entry(DELETED, ("achievement_counters",)),
     # Signale: Person, Name, Tag und Anzahl. Seit #2691 je Tag der Abruf des Kalender-Links (Kalender-Stammgast) und der
-    # geöffnete Jahresrückblick (Rückblick) - nur der Tag, keine Adresse und kein Programm.
+    # geöffnete Jahresrückblick (Rückblick) - nur der Tag, auch ``first_at``/``last_at`` ohne Uhrzeit (``day_only``).
     "user_signals": Entry(DELETED, ("achievement_signals",)),
     "achievement_eval_queue": Entry(DELETED, note="interne Warteschlange für die Auswertung der Erfolge"),
     "achievement_outbox": Entry(DELETED, note="interne Warteschlange für die Meldung neuer Erfolge"),
@@ -134,7 +134,7 @@ PERSONAL: dict[str, Entry] = {
     "membership_invitations": Entry(DELETED, ("membership_invitations",)),
     "club_member_profiles": Entry(DETACHED, ("directory_profiles",)),
     "board_positions": Entry(DETACHED, ("board_positions",)),
-    # Seit #2691 mit dem Moment des Einlasses (``admitted_at``) und dem Merker ``first`` (Erste/r im Saal).
+    # Seit #2691 mit dem Moment des Einlasses (``admitted_at``) und dem Merker ``first`` samt Runde (Erste/r im Saal).
     "meeting_admissions": Entry(DETACHED, ("meeting_admissions", "meeting_admissions_recorded")),
     "dolibarr_links": Entry(OVERWRITTEN, ("dolibarr_links",)),
     # Wunschnummer (#2034): mit dem Konto sofort frei. Steht sie noch in Dolibarr, bleibt bis zum Löschen dort nur die

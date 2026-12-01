@@ -379,6 +379,20 @@ async def test_rueckmelder_zwei_abgaben_zugleich_zaehlen_einmal(flow, monkeypatc
     assert await value(me["id"], "feedback_given") == 1
 
 
+# ------------------------------------------------------------------ Datensparsamkeit und Motiv
+
+
+@pytest.mark.asyncio
+async def test_kalender_und_rueckblick_speichern_nur_den_tag(flow):
+    """Review #2691, Punkt 6: Für Kalender-Abruf und Rückblick reicht der Tag - auch ``first_at`` und ``last_at`` ohne Uhrzeit."""
+    me = await flow.add_user(name="Sparsam")
+    assert await triggers.note_calendar_day(me["id"]) is True
+    assert await triggers.note_year_review(me["id"]) is True
+    for name in ("calendar_used", "year_review_opened"):
+        doc = await flow.db[counters.SIGNALS].find_one({"user_id": me["id"], "name": name}, {"_id": 0})
+        assert doc["first_at"] == doc["last_at"] == triggers._today() and len(doc["last_at"]) == 10, name
+
+
 # ------------------------------------------------------------------ Erste/r im Saal
 
 

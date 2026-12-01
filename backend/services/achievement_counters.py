@@ -1038,7 +1038,8 @@ async def record_signal(user_id: str, name: str, count: int = 1, day: str | None
     add = min(max(1, int(count)), room)
     if add <= 0:
         return {"accepted": False, "reason": "cap", "count": int(doc.get("count") or 0), "day_count": counted, "day": day}
-    stamp = now_utc().isoformat()
+    # ``day_only`` (#2691): Für Kalender-Abruf und Rückblick reicht der Tag - auch erster und letzter Abruf ohne Uhrzeit.
+    stamp = day if rule.get("day_only") else now_utc().isoformat()
     await db[SIGNALS].update_one({"user_id": user_id, "name": name}, {"$inc": {"count": add, f"days.{day}": add}, "$set": {"last_at": stamp}, "$setOnInsert": {"user_id": user_id, "name": name, "first_at": stamp}}, upsert=True)
     return {"accepted": True, "count": int(doc.get("count") or 0) + add, "day_count": counted + add, "day": day}
 
