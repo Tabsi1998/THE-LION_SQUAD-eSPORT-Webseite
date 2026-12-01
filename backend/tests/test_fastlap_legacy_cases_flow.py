@@ -75,6 +75,8 @@ async def test_leaderboard_without_track_takes_the_first_by_order_and_writes_tim
     second = await track(flow, cid, "Monza", 1)
     first = await track(flow, cid, "Spielberg", 0)
     anna, bert = await flow.add_user(name="anna"), await flow.add_user(name="bert")
+    # Öffentliche Profile (#2700): sonst stünden sie für Gäste mit Ersatzkennung in der Tabelle.
+    await flow.db.users.update_many({"id": {"$in": [anna["id"], bert["id"]]}}, {"$set": {"privacy_public_profile": True}})
     await lap(flow, cid, second, anna, 70000)
     await lap(flow, cid, first, anna, 81234)
     await lap(flow, cid, first, bert, 83005)

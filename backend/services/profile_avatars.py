@@ -1,4 +1,4 @@
-"""Profilbilder und Personenangaben in Listen mit anderen Personen (#2676, #2697).
+"""Profilbilder und Personenangaben in Listen mit anderen Personen (#2676, #2697, #2700).
 
 Bilder (``visible_avatars``): Die eigene Person sieht ihr Bild immer. Alle anderen - Gäste, Mitglieder, die Leitung, ein
 Speziallink - sehen es nur bei einem Profil, das auf öffentlichen Listen stehen darf
@@ -21,6 +21,15 @@ Profil das nicht ohnehin zeigt:
   noch das Spiel leitet: den Namen bei gelistetem Profil (ohne Anzeigenamen den Benutzernamen) mit Bild; wer als
   Einzelanmeldung im Spiel steht, den Namen der Anmeldung ohne Bild; alle anderen ``hidden_person_name`` ohne Bild. Statt
   der Kennung eine Ersatzkennung je Spiel; eigene Nachrichten tragen die echte Kennung und ``own``.
+- Fast Lap (``routes/f1_routes._shown_driver``): Bestenliste mit Vereins-Referenz, Gesamtwertung (auch je Strecke), die
+  Warteliste „Am Start / Als Nächstes“ und die öffentlichen Ergebnis-PDFs - für alle, die die Fast Lap nicht leiten
+  (anonym, fremd, Speziallink, Admin ohne Zwei-Faktor). Ein gelistetes Profil wie bisher; alle anderen Konten unter
+  ``hidden_person_name`` ohne Bild, Benutzername und Kennung - statt ``user_id`` und ``participant_id`` eine Ersatzkennung
+  je Challenge (``fastlap:<id>``), gleich auf jeder Strecke und in der Gesamtwertung. Die eigene Zeile trägt die echte
+  Kennung und ``own``. Gäste ohne Konto stehen mit ihrem eingetragenen Namen wie bisher - wie Einzelanmeldungen bei
+  Turnieren. Die Leitung (Turnierleitung mit Zwei-Faktor, Zuteilung mit Zeit-Recht) sieht alles wie bisher, am TV
+  (``public=1``) aber dieselbe Fassung wie Fremde; Urkunden, CSV und „Meine Urkunden“ rechnen intern mit echten
+  Kennungen (``leaderboard_payload``, ``championship_payload``).
 
 Was eine Antwort sonst über eine Person zeigt, regelt sie selbst. Gerechnet wird aus den Rohdaten (Kennungen der Konten),
 bevor eine öffentliche Fassung die Kennung herausnimmt.
@@ -36,14 +45,15 @@ from services.achievement_visibility import listed_accounts_query
 
 # Präfix der Ersatzkennungen - so verwechselt sie niemand mit der Kennung eines Kontos.
 STAND_IN_PREFIX = "anon-"
-# Wie Fremde eine Person ohne gelistetes Profil sehen (#2697) - Teamseite und Matchchat lesen ``hidden_person_name``.
+# Wie Fremde eine Person ohne gelistetes Profil sehen (#2697, #2700) - Teamseite, Matchchat und Fast Lap lesen
+# ``hidden_person_name``.
 HIDDEN_PERSON_NAME = "Spieler"
 
 
 def hidden_person_name(user: dict | None) -> str:
-    """Der Name, unter dem Fremde eine Person ohne gelistetes Profil sehen - auf der Teamseite und im Matchchat, immer ohne
-    Bild, Benutzername, Kennung und Link. Die eine Stelle für die Darstellung: Soll statt „Spieler“ der Anzeigename stehen,
-    wird daraus ``return (user or {}).get("display_name") or HIDDEN_PERSON_NAME``."""
+    """Der Name, unter dem Fremde eine Person ohne gelistetes Profil sehen - auf der Teamseite, im Matchchat und bei Fast
+    Lap, immer ohne Bild, Benutzername, Kennung und Link. Die eine Stelle für die Darstellung: Soll statt „Spieler“ der
+    Anzeigename stehen, wird daraus ``return (user or {}).get("display_name") or HIDDEN_PERSON_NAME``."""
     return HIDDEN_PERSON_NAME
 
 
@@ -85,8 +95,8 @@ def _stand_in_key() -> bytes:
 
 
 def stand_in_id(scope: str, user_id: str) -> str:
-    """Ersatzkennung einer Person in einem Rahmen (``match:<id>``, ``team:<id>``): innerhalb des Rahmens stabil, zwischen
-    Rahmen verschieden, ohne das Server-Geheimnis keinem Konto zuzuordnen. Web und App gruppieren und ordnen damit, wie
-    sie es mit der Kennung täten."""
+    """Ersatzkennung einer Person in einem Rahmen (``match:<id>``, ``team:<id>``, ``fastlap:<id>``): innerhalb des Rahmens
+    stabil, zwischen Rahmen verschieden, ohne das Server-Geheimnis keinem Konto zuzuordnen. Web und App gruppieren und
+    ordnen damit, wie sie es mit der Kennung täten."""
     digest = hmac.new(_stand_in_key(), f"{scope}:{user_id}".encode("utf-8"), hashlib.sha256).hexdigest()[:24]
     return f"{STAND_IN_PREFIX}{digest}"

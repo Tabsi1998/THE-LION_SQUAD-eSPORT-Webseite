@@ -261,6 +261,13 @@ Turniere. Die **Turnierleitung** sieht **Urkunden jetzt drucken** und in der Tab
 schon, während die Challenge läuft – für Gäste genauso. Im Admin stehen oben auf der Challenge-Seite **CSV** (die Bestzeit je Fahrer und Strecke, nur für die Turnierleitung) und **PDF**
 (Rangliste, für die gewählte Strecke). Die Liste aller Challenges exportiert ihr mit **CSV**.
 
+**Fahrer mit privatem Profil (#2700):** Wer die Challenge nicht leitet, sieht in Rangliste, Vereins-Referenz,
+Gesamtwertung, „Am Start / Als Nächstes“ und den öffentlichen PDFs Fahrer mit Bild und Namen nur, wenn ihr Profil
+öffentlich ist. Fahrer mit privatem, gesperrtem, abgeschaltetem oder gelöschtem Konto stehen dort als „Spieler“ – ohne
+Bild, ohne Namen; Platz, Zeit und Versuche bleiben. Die eigene Zeile zeigt jede Person mit Namen und „Du“. Gäste ohne
+Konto stehen mit dem eingetragenen Namen wie bisher. Die Leitung der Challenge und die Turnierleitung sehen alle wie
+bisher – nur das TV zeigt immer die Fassung für das Publikum. Urkunden tragen den echten Namen.
+
 ### 3.9 Bestzeit-Moment
 
 - **Auf dem TV:** Ansicht **Fast Lap** im Baukasten unter **Admin → eSports → TV & Beamer**, oder für die Leitung in der Challenge der Knopf

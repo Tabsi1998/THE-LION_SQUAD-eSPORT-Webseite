@@ -19,7 +19,7 @@
   es unter Privatsphäre selbst ab („Freunde sehen, wo ich angemeldet bin“); mit Geburtsdatum unter 14 Jahren ist es von
   Anfang an aus. Nach der ersten Anmeldung kommt einmal ein Hinweis mit „Ausschalten“. Die Antworten tragen
   `Cache-Control: private, no-store`, die App speichert sie nicht zwischen (`backend/services/event_friends.py`).
-- Profilbilder und Personenangaben in Listen mit anderen Personen (#2676, #2697; `backend/services/profile_avatars.py`): Das
+- Profilbilder und Personenangaben in Listen mit anderen Personen (#2676, #2697, #2700; `backend/services/profile_avatars.py`): Das
   eigene Profilbild sieht jede Person immer, fremde nur bei einem Profil, das auf öffentlichen Listen stehen darf (öffentlich,
   nicht gesperrt, nicht abgeschaltet, nicht gelöscht) – bei Events, Turnieren (Anmeldungen, Baum, Turnier-Chat) und auf der
   Spielseite, auch für die Leitung. Die öffentliche Teamseite zeigt Außenstehenden Mitglieder ohne solches Profil nur mit
@@ -28,7 +28,13 @@
   nur bei gelistetem Profil (dann mit Bild) oder wenn er als Einzelanmeldung ohnehin in der Teilnehmerliste steht (dann den
   Namen der Anmeldung, ohne Bild); alle anderen stehen dort als „Spieler“ ohne Bild. Statt der Kontokennung bekommen
   Zuschauer eine Ersatzkennung je Spiel: HMAC mit einem aus `JWT_SECRET` abgeleiteten Schlüssel, ohne ihn keinem Konto
-  zuzuordnen und zwischen Spielen verschieden. Eigene Nachrichten tragen die echte Kennung.
+  zuzuordnen und zwischen Spielen verschieden. Eigene Nachrichten tragen die echte Kennung. Bei Fast Lap gilt dieselbe
+  Regel für Bestenliste, Vereins-Referenz, Gesamtwertung, die Liste „Am Start / Als Nächstes“ und die öffentlichen
+  Ergebnis-PDFs (`backend/routes/f1_routes.py`, `_shown_driver`): Wer die Fast Lap nicht leitet, sieht Fahrer ohne
+  gelistetes Profil als „Spieler“ ohne Bild, Benutzername und Kontokennung, statt der Kennung mit einer Ersatzkennung je
+  Challenge. Die eigene Zeile trägt die echte Kennung. Gäste ohne Konto stehen mit dem eingetragenen Namen wie bisher. Die
+  Leitung (Turnierleitung mit Zwei-Faktor, Helfer mit Zeit-Recht) sieht alle wie bisher; das TV fragt die Fassung für
+  Fremde ab, weil es vor Publikum steht. Urkunden, CSV-Export und „Meine Urkunden“ rechnen intern mit echten Kennungen.
 - Vor-Ort-Zugang zu Turnieren (#1592): Der QR-Code auf TV und Aushang trägt einen Code hinter dem `#` – er erreicht
   keinen Server-Log, keinen Referrer und keine Statistik; die Seite entfernt ihn sofort aus der Adresse. Gespeichert wird
   nur ein Prüfwert in `tournament_onsite_access` (mit der Kennung der Leitung, die ihn zuletzt erneuert hat). Eingelöst
