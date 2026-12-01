@@ -12,7 +12,6 @@ import { BrandingHead } from "@/components/tls/BrandingHead";
 import { ApiInvalidationBridge } from "@/components/tls/ApiInvalidationBridge";
 import { ScrollManager } from "@/components/tls/ScrollManager";
 import { ViewTransitions } from "@/components/tls/ViewTransitions";
-import { AchievementCatchUp } from "@/components/tls/AchievementCatchUp";
 import { CeremonySlot } from "@/components/achievements/ceremony/CeremonySlot";
 import { RewardWatcher } from "@/components/tls/rewards/RewardWatcher";
 import { BallotSlot } from "@/components/tls/BallotSlot";
@@ -28,7 +27,6 @@ import { RouteFallback, StartSplashGate } from "@/components/tls/RouteFallback";
 // Seitenwechsel anhalten, solange in den Einstellungen etwas nicht gespeichert werden konnte (#1048): der Hörer für
 // „Zurück“ muss vor dem des Routers stehen, deshalb wird das Modul hier früh geladen.
 import "@/lib/navigationGuard";
-import { gamePageUrl } from "@/lib/gameForm";
 import { HilfeUmleitung } from "@/hilfe/HilfeUmleitung";
 import { BEREICH, VEREIN_SEITEN } from "@/lib/meinBereich";
 
@@ -43,16 +41,19 @@ function MeRedirect() {
   return <Navigate to={`/u/${encodeURIComponent(user.username)}${query}`} replace />;
 }
 
-// Die alte Map-Seite eines Spiels (#1616) ist seit #2249 der Reiter Maps der Spielseite - Links bleiben gültig.
-function GameMapsLegacyRedirect() {
-  const { gameId } = useParams();
-  return <Navigate to={gamePageUrl(gameId, "maps")} replace />;
-}
+// Alte Adressen der Spielseite (#1616, #2218): führen auf ihren Reiter. Mit der Verwaltung nachgeladen (#2650) - der
+// Start braucht lib/gameForm sonst nur dafür.
+const GameMapsLegacyRedirect = lazyPage(() => import("@/pages/admin/games/GameLegacyRedirect").then((m) => ({ default: m.GameMapsLegacyRedirect })));
+const GameEquipmentLegacyRedirect = lazyPage(() => import("@/pages/admin/games/GameLegacyRedirect").then((m) => ({ default: m.GameEquipmentLegacyRedirect })));
 
-// Ausrüstung (#2218): die vorläufige eigene Adresse führt auf den Reiter der Spielseite.
-function GameEquipmentLegacyRedirect() {
-  const { gameId } = useParams();
-  return <Navigate to={gamePageUrl(gameId, "ausruestung")} replace />;
+// Erfolge nachholen (E8) gibt es nur angemeldet: Mit allem für die Auswahl der Zeremonie lädt es erst dann (#2650).
+// Fällt das Laden aus, fehlt nur das Nachholen (optional) - wie bei einem Absturz darin (OptionalBoundary).
+const AchievementCatchUp = lazyPage(() => import("@/components/tls/AchievementCatchUp").then((m) => ({ default: m.AchievementCatchUp })), { optional: true });
+
+function SignedInCatchUp() {
+  const { user } = useAuth();
+  if (!user?.id) return null;
+  return <Suspense fallback={null}><AchievementCatchUp /></Suspense>;
 }
 
 function FastLapLegacyRedirect() {
@@ -299,7 +300,7 @@ function App() {
             {/* Seitenwechsel mit der Übergangs-Funktion des Browsers (#1073) - nach ScrollManager, siehe dort. */}
             <ViewTransitions />
             {/* Still (#986): Erfolge-Nachholen und Saison-Signale arbeiten im Hintergrund und zeigen selbst nichts. */}
-            <OptionalBoundary quiet><AchievementCatchUp /></OptionalBoundary>
+            <OptionalBoundary quiet><SignedInCatchUp /></OptionalBoundary>
             {/* Saison-Signale (#678): was gesammelt wurde, geht an den Server - nach dem Login auch das von vorher. */}
             <OptionalBoundary quiet><SignalSync /></OptionalBoundary>
             <OptionalBoundary><CeremonySlot /></OptionalBoundary>

@@ -27,7 +27,8 @@ test("fällig: erscheint einmal, wird am Server gemerkt und führt zum Abo", asy
   expect(screen.queryByTestId("calendar-hint")).toBeNull();
   await act(async () => { expect(await offerCalendarHint()).toBe(true); });
   expect(apiMock.get).toHaveBeenCalledWith("/calendar/hint");
-  const hint = screen.getByTestId("calendar-hint");
+  // Der Kasten lädt erst beim Erscheinen nach (#2650).
+  const hint = await screen.findByTestId("calendar-hint");
   expect(hint).toHaveTextContent("Deine Termine automatisch im Kalender?");
   expect(hint.className).toContain("tls-cal-hint");
   expect(apiMock.post).toHaveBeenCalledWith("/calendar/hint");
@@ -51,7 +52,7 @@ test("wegklicken: Schließen, Nicht jetzt und Escape", async () => {
   renderHost();
   for (const close of [() => userEvent.click(screen.getByTestId("calendar-hint-close")), () => userEvent.click(screen.getByTestId("calendar-hint-later")), () => userEvent.keyboard("{Escape}")]) {
     await act(async () => { await offerCalendarHint(); });
-    expect(screen.getByTestId("calendar-hint")).toBeInTheDocument();
+    expect(await screen.findByTestId("calendar-hint")).toBeInTheDocument();
     await close();
     expect(screen.queryByTestId("calendar-hint")).toBeNull();
   }
