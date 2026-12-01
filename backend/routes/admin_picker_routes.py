@@ -36,6 +36,8 @@ PURPOSES = {
     "news_author": "Autor eines News-Beitrags",
     # Zuständige einer Liga (#2203): vergibt der Bereich Ligen.
     "league_staff": "Zuständige einer Liga",
+    # Dienstplan (#2635): Helfer und Ansprechpersonen - alle Konten, nicht nur Mitglieder.
+    "duty_roster": "Einteilung im Dienstplan",
 }
 MISSING_RIGHT = "Dafür fehlt dir das Recht: {what}."
 
@@ -79,6 +81,9 @@ async def _allowed(purpose: str, me: dict, context_id: str | None) -> bool:
         return await user_has_area(me, "content") and not needs_mfa(me)
     if purpose == "league_staff":
         return await user_has_area(me, "leagues") and not needs_mfa(me)
+    if purpose == "duty_roster":
+        # Wie der Dienstplan selbst (require_area("tournaments", "club")): Turnierleitung oder Vereinsverwaltung mit Zwei-Faktor.
+        return await user_has_area(me, "tournaments", "club") and not needs_mfa(me)
     return False
 
 

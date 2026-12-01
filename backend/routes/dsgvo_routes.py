@@ -8,7 +8,7 @@ from fastapi.responses import StreamingResponse
 
 from database import get_db
 from auth import require_super, get_current_user
-from services import account_erasure, event_companions, event_tally, league_applications, league_schedule, match_flow
+from services import account_erasure, duty_roster, event_companions, event_tally, league_applications, league_schedule, match_flow
 from services.competition_privacy import league_appearance_snapshot, registration_match_snapshot
 from models import now_utc, new_id
 
@@ -231,6 +231,9 @@ async def _user_data_sections(db, user_id: str) -> list[tuple[str, tuple]]:
         # Getränke-Strichliste (#2616): die eigenen Striche samt Zurücknehmen und der Stand „bezahlt“ - ohne Kennungen anderer.
         ("event_tally_marks", _rows(db.event_tally_marks, me, event_tally.export_mark)),
         ("event_tally_payments", _rows(db.event_tally_payments, me, event_tally.export_payment)),
+        # Dienstplan (#2635): die eigenen Dienst- und Pausenblöcke; als Ansprechperson Event, Bereich und das eigene Telefon.
+        ("duty_shifts", _rows(db.duty_shifts, me, duty_roster.export_shift)),
+        ("duty_contacts", _value(lambda: duty_roster.export_contacts(db, user_id))),
         ("f1_lap_times", _rows(db.f1_lap_times, me)),
         ("teams", _rows(db.teams, {"$or": [{"member_ids": user_id}, {"leader_id": user_id}]}, lambda row: _clean(row, "join_code"))),
         # Aufgelöste Teams (#2128, TM8), solange sie wiederherstellbar sind: das Team und die eigene Rolle darin - keine

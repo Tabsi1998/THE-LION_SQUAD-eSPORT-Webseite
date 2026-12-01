@@ -58,9 +58,11 @@ export function touchesScheduleOrPlace(patch) {
 export function savedEventMessage(saved) {
   const cancellation = saved?.cancellation;
   if (cancellation) {
+    // Dienstplan (#2635): ``duty`` kommt nur, wenn jemand veröffentlicht eingeteilt ist.
+    const helpers = cancellation.duty ? ` Dienstplan: ${plural(Number(cancellation.duty.notified) || 0, "Helfer", "Helfer")} benachrichtigt.` : "";
     return `Event abgesagt: ${plural(cancellation.registrations, "Anmeldung", "Anmeldungen")} storniert, `
       + `${plural(cancellation.notified, "Person", "Personen")} benachrichtigt, `
-      + `${plural(cancellation.orders, "Rechnungsauftrag", "Rechnungsaufträge")} storniert.`;
+      + `${plural(cancellation.orders, "Rechnungsauftrag", "Rechnungsaufträge")} storniert.${helpers}`;
   }
   if (saved?.change_notice) return `Gespeichert. ${plural(saved.change_notice.notified, "Person", "Personen")} benachrichtigt.`;
   return "Gespeichert.";

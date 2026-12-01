@@ -408,6 +408,10 @@ async def with_areas(user: dict) -> dict:
     from services.league_permissions import has_league_duty
 
     doc["has_league_staff"] = await has_league_duty(get_db(), user)
+    # Im Dienstplan eingeteilt (#2635): öffnet „Mein Dienst“ - auch für Community-Konten ohne Bereich. Der Dienst-Weg prüft selbst.
+    from services.duty_roster import has_published_duty
+
+    doc["has_duty_roster"] = await has_published_duty(get_db(), user)
     doc.pop("_areas", None)
     return doc
 

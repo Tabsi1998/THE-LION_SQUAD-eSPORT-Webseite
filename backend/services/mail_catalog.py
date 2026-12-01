@@ -42,6 +42,8 @@ CATALOG: dict[str, dict[str, str]] = {
     "event_registration": {"name": "Event: Stand der Anmeldung", "purpose": "Angemeldet, auf der Warteliste, nachgerückt, von der Leitung storniert oder als nicht erschienen eingetragen (#2127). Nur, wenn die Person Mails zu Turnier-Updates zulässt.", "recipient": "die Person der Anmeldung", "category": "tournament"},
     "event_companion_invite": {"name": "Event: Link für eine Begleitperson", "purpose": "Der persönliche Link einer Begleitperson zum Event (#2615). Nur, wenn die anmeldende Person die Mail ausdrücklich auslöst - nie von selbst.", "recipient": "die Begleitperson (eingetragene E-Mail-Adresse, ohne Konto)", "category": "tournament"},
     "event_cancelled": {"name": "Event abgesagt", "purpose": "Das Event ist abgesagt; Anmeldung und Warteliste sind storniert (#2118) – mit Grund, wenn einer angegeben ist (#2614). Nur, wenn die Person Mails zu Turnier-Updates zulässt.", "recipient": "die Angemeldeten und die Warteliste des Events (je Person einmal)", "category": "tournament"},
+    "duty_roster_published": {"name": "Dienstplan: veröffentlicht", "purpose": "Der Dienstplan eines Events ist veröffentlicht oder die Person wurde danach neu eingeteilt (#2635) – mit ihren Diensten und Pausen, nie mit einer Telefonnummer. Nur, wenn die Person Mails zum Dienstplan zulässt.", "recipient": "jede eingeteilte Person (je Fassung einmal)", "category": "tournament"},
+    "duty_roster_changed": {"name": "Dienstplan: geändert", "purpose": "Die Leitung hat Änderungen am Dienstplan veröffentlicht (#2635) – genau die Änderungen dieser Person: neu, geändert, entfällt, geänderter Bereich. Nur, wenn die Person Mails zum Dienstplan zulässt.", "recipient": "jede betroffene Person (je Fassung einmal)", "category": "tournament"},
     "tournament_staff": {"name": "Turnier: Helfer eingetragen", "purpose": "Jemand wurde als Helfer eingetragen oder hat eine neue Rolle – mit dem, was die Rolle darf, und dem Link zu „Mein Dienst“ (#1384).", "recipient": "die eingetragene Person", "category": "tournament"},
     "tournament_finished": {"name": "Turnier beendet", "purpose": "Das Turnier ist beendet – Platzierungen und Ergebnisse stehen auf der Turnierseite.", "recipient": "alle Spieler der bestätigten Anmeldungen", "category": "tournament"},
     "match_reminder": {"name": "Spiel startet jetzt", "purpose": "Die Turnierleitung hat das Spiel an der Station gestartet – mit Spiel und Station. Den Aufruf beim Reservieren gibt es im Postfach und per Push.", "recipient": "alle Spieler des Spiels (bei Teams jedes Mitglied)", "category": "match"},
@@ -103,6 +105,9 @@ SAMPLES: dict[str, str] = {
     "instant_url": "{origin}/sammel-mail/einzeln?token=beispiel",
     "items": "Anmeldung bestätigt: Mario Kart Winter Cup – Check-in ab 17:30 Uhr.",
     "next_up": "Turnierspieler II – noch 2", "bonus_hint": "Vereinsmitglieder bekommen 10 % mehr XP auf alles.",
+    # Dienstplan (#2635): je Block eine Zeile.
+    "shifts": "Sa 14. März · 10:00–14:00 · Einlass\nSa 14. März · 12:00–12:30 · Pause",
+    "changes": "Geändert: Sa 14. März · 11:00–15:00 · Einlass (vorher Sa 14. März · 10:00–14:00 · Einlass)\nBereich Einlass: Ort geändert",
 }
 
 

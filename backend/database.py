@@ -253,6 +253,15 @@ async def init_indexes():
                                             name="created_at_stock_out_open")
     await db.event_tally_marks.create_index("revoked_at", partialFilterExpression={"stock_back_open": True},
                                             name="revoked_at_stock_back_open")
+    # Dienstplan für Helfer (#2635): ein Plan je Event; Blöcke je Plan nach Beginn, je Event fürs Löschen des Events, je Person
+    # für Kontolöschung, Auskunft und Prüfung (Überschneidung), je veröffentlichter Person für „Mein Dienst“ und den Merker im Menü.
+    await db.duty_rosters.create_index("id", unique=True)
+    await db.duty_rosters.create_index("event_id", unique=True)
+    await db.duty_shifts.create_index("id", unique=True)
+    await db.duty_shifts.create_index([("roster_id", 1), ("start_at", 1)])
+    await db.duty_shifts.create_index("event_id")
+    await db.duty_shifts.create_index("user_id")
+    await db.duty_shifts.create_index([("published.user_id", 1), ("published.end_at", 1)])
     # Nachricht an alle Angemeldeten (#1372): das Protokoll je Event, neueste zuerst.
     await db.event_messages.create_index([("event_id", 1), ("created_at", -1)])
     # Hinweis der Turnierleitung (#1166): je Turnier bzw. Event die neuesten zuerst. Die Sperre gegen Doppelversand ist

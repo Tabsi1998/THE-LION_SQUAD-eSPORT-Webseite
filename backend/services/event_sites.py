@@ -500,7 +500,13 @@ async def write_places(db, event: dict, places: list[dict], *, extra: dict | Non
     result = await db.events.update_one({"id": event["id"], "site_round": event.get("site_round")}, change)
     if result.modified_count != 1:
         return None
-    return {**event, **updates, "site_round": int(event.get("site_round") or 0) + 1}
+    written = {**event, **updates, "site_round": int(event.get("site_round") or 0) + 1}
+    # Dienstplan (#2635): rückt die Zeit des Events (Standort abgesagt, Plan mit eigener Zeit, Abstimmung entschieden), steht
+    # „Dienstplan prüfen“ am Plan - wie beim Verschieben über die Maske.
+    from services import duty_roster
+
+    await duty_roster.note_schedule_change(db, event, written)
+    return written
 
 
 # Zeit und Ort des Events - ändert sich daran etwas, erfahren es die Angemeldeten.

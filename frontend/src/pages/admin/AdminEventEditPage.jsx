@@ -36,6 +36,7 @@ import { formToMinimum, minimumFormError, minimumToForm } from "@/lib/eventMinim
 import { EventCancelSheet } from "@/pages/admin/event/EventCancelSheet";
 import { EventMinimumSection } from "@/pages/admin/event/EventMinimumSection";
 import { EventParentSection } from "@/pages/admin/event/EventParentSection";
+import { EventDutySection } from "@/pages/admin/event/EventDutySection";
 import { toast } from "sonner";
 
 import { ROLE_COLORS } from "@/lib/categoryColors";
@@ -470,6 +471,12 @@ function EventForm({ event, meta, partners = [], onDone, onReload = () => {} }) 
               ? <p className="tls-type-small text-white/45" data-testid="event-external-no-seats">Externer Anmeldelink: Plätze und Warteliste führt die andere Seite.</p>
               : <TextField label="Max. Teilnehmer" type="number" min={1} value={form.max_participants} onChange={(v) => set("max_participants", v)} hint="Leer = unbegrenzt." testId="event-max-participants" />}
           </FormSection>
+          {/* Dienstplan (#2635): eigener Bereich am Event mit eigener Seite - hier nur Stand und Weg dorthin. */}
+          {!isNew && event?.id ? (
+            <FormSection title="Dienstplan" accent={ACCENT} testId="event-section-duty">
+              <EventDutySection eventId={event.id} />
+            </FormSection>
+          ) : null}
           <DistributeBox kind="event" itemId={event?.id} title={event?.name}>
             <DiscordPreview kind="event" item={usesDays ? { ...form, days: formToDays(daysForm) } : form} skip={form.discord_skip} onSkipChange={(value) => set("discord_skip", value)} />
           </DistributeBox>
