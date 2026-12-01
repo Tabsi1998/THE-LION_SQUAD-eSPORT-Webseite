@@ -226,6 +226,12 @@ test("Antworten kurz: kein Satz über 22 Wörter, höchstens drei Sätze, keine 
   expect(readFileSync(resolve(ROOT, "fragen.json"), "utf8")).not.toMatch(/ – .* – /);
 });
 
+test("Season abgesagt (#2745): die Antwort nennt auch das Zurücknehmen der Absage", () => {
+  const frage = FRAGEN.find((row) => row.id === "liga-season-abgesagt");
+  expect(frage.antwort).toContain("Nimmt die Leitung die Absage zurück, gilt deine Anmeldung wieder wie vorher");
+  expect(frage.antwort).toContain("Startrechte aus der Season davor gelten weiter");
+});
+
 test("Häufige Fragen: 8 bis 12 öffentliche, quer über die Bereiche", () => {
   const haeufig = haeufigeFragen();
   expect(haeufig.length).toBeGreaterThanOrEqual(8);
