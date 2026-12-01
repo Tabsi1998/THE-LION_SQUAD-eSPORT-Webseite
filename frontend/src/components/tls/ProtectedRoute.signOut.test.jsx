@@ -99,7 +99,10 @@ test("abgemeldet eine geschützte Seite öffnen führt wie immer zur Anmeldung m
   });
   await screen.findByTestId("start", {}, WAIT);
   // Später, weiter abgemeldet: eine andere geschützte Seite - die kennt das Abmelden nicht und will die Anmeldung.
-  act(() => navigate("/mein-bereich/rechnungen"));
+  // Der Weg ist in React Router ein Übergang - abwarten, sonst hängt er unter Last.
+  await act(async () => {
+    navigate("/mein-bereich/rechnungen");
+  });
   await screen.findByTestId("login", {}, WAIT);
   expect(path()).toBe(`/login?next=${encodeURIComponent("/mein-bereich/rechnungen")}`);
 });
