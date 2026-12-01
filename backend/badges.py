@@ -284,7 +284,7 @@ async def list_groups_for_user(user_id: str | None, viewer: dict | None) -> list
     Für alle gleich (#2736): auch Club-Admin und Superadmin sehen Geheimes erst, wenn sie es selbst gefunden haben, und
     nicht öffentliche Gruppen gar nicht. Alles zeigt nur die Verwaltung (/api/admin/achievements/...)."""
     db = get_db()
-    groups =await db.achievement_groups.find({}, {"_id": 0}).sort("sort_order", 1).to_list(500)
+    groups = await db.achievement_groups.find({}, {"_id": 0}).sort("sort_order", 1).to_list(500)
     tiers = await db.achievements.find({}, {"_id": 0}).sort("rank", 1).to_list(2000)
     awards: list = []
     progress: dict = {}
