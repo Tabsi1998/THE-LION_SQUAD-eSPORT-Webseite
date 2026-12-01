@@ -1,5 +1,5 @@
 import { Ionicons } from "@expo/vector-icons";
-import React, { useEffect, useLayoutEffect, useRef, useState } from "react";
+import React, { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { AccessibilityInfo, StyleSheet, Text, View } from "react-native";
 import Animated, { Easing, useAnimatedStyle, useSharedValue, withDelay, withTiming } from "react-native-reanimated";
 import {
@@ -8,7 +8,7 @@ import {
 } from "../lib/eventParticipants";
 import { companionNamesText } from "../lib/eventCompanions";
 import { upperDe } from "../lib/format";
-import { colors, motion, radius, roles, surfaces } from "../theme";
+import { colors, micro, motion, radius, roles, surfaces } from "../theme";
 import type { EventRegistration } from "../types";
 import { Button } from "./Button";
 import { MediaImage } from "./MediaImage";
@@ -29,6 +29,8 @@ import { YouFrame, YouTag } from "./YouFrame";
 export const PARTICIPANTS_SHOWN = 12;
 const REVEAL_STEP_MS = 35;
 const REVEAL_STEPS = 8;
+/** So viele aufgedeckte Kacheln bewegen sich - wie die Staffel der App (theme.micro.staggerMax), der Rest steht sofort. */
+export const REVEAL_MOVING = micro.staggerMax;
 const FRESH_MS = 1200;
 /** Wie lange der Vorleser-Fokus nach „+N weitere“ wartet - derselbe Wert wie beim Anker (Anker.tsx). */
 export const FOCUS_DELAY_MS = 450;
@@ -67,15 +69,18 @@ export function ParticipantSummaryLine({ summary, testID = "event-participants-s
   );
 }
 
-/** Der Balken wächst beim ersten Zeichnen auf seinen Stand und gleitet bei Änderungen nach - ein Füllstreifen ohne Kinder. */
+/**
+ * Der Balken wächst beim ersten Zeichnen auf seinen Stand und gleitet bei Änderungen nach. Bewegt wird nur `scaleX` von links
+ * (wie `.tls-participants-bar` im Web) - keine Breite, also keine Layout-Runde je Bild (Review).
+ */
 function SummaryBar({ share, testID }: { share: number; testID: string }) {
   const reduce = useReduceMotion();
   const target = Math.max(0, Math.min(1, share));
-  const width = useSharedValue(reduce ? target : 0);
+  const scale = useSharedValue(reduce ? target : 0);
   useEffect(() => {
-    width.set(reduce ? target : withTiming(target, { duration: motion.slow, easing: EASE_OUT }));
-  }, [reduce, target, width]);
-  const fill = useAnimatedStyle(() => ({ width: `${width.get() * 100}%` }));
+    scale.set(reduce ? target : withTiming(target, { duration: motion.slow, easing: EASE_OUT }));
+  }, [reduce, target, scale]);
+  const fill = useAnimatedStyle(() => ({ transform: [{ scaleX: scale.get() }] }));
   return (
     <View style={styles.track} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
       <Animated.View style={[styles.fill, fill]} testID={testID} />
@@ -105,23 +110,43 @@ function useFreshCheckIns(rows: EventRegistration[], reduce: boolean): Set<strin
   return fresh;
 }
 
-/** Das Häkchen am Bild; frisch eingecheckt setzt es sich (aus 60 % und unsichtbar) und leuchtet einmal grün. */
+/** Das Häkchen am Bild - frisch eingecheckt mit Bewegung, sonst ruhig (ohne animierten Stil). */
 function CheckBadge({ fresh, testID }: { fresh: boolean; testID: string }) {
   const reduce = useReduceMotion();
   // Beim ersten Zeichnen festgelegt - ein späteres Nachladen beginnt nichts von vorn.
   const [plays] = useState(() => fresh && !reduce);
-  const shown = useSharedValue(plays ? 0 : 1);
+  if (plays) return <FreshCheck testID={testID} />;
+  return (
+    <View style={styles.check} testID={testID}>
+      <Ionicons name="checkmark" size={12} color={colors.black} />
+    </View>
+  );
+}
+
+/** Frisch eingecheckt: das Häkchen setzt sich (aus 60 % und unsichtbar) und leuchtet einmal grün. */
+function FreshCheck({ testID }: { testID: string }) {
+  const shown = useSharedValue(0);
   useEffect(() => {
-    if (plays) shown.set(withTiming(1, { duration: motion.mid, easing: EASE_OUT }));
-  }, [plays, shown]);
+    shown.set(withTiming(1, { duration: motion.mid, easing: EASE_OUT }));
+  }, [shown]);
   const style = useAnimatedStyle(() => ({ opacity: shown.get(), transform: [{ scale: 0.6 + 0.4 * shown.get() }] }));
   return (
     <Animated.View style={[styles.check, style]} testID={testID}>
       {/* Der Schein liegt als Ring um das Häkchen (Grün auf Grün sähe man nicht) - unter dem Zeichen. */}
-      {plays ? <View pointerEvents="none" style={styles.halo}><Glow active tone="ok" peak={0.45} radius={15} /></View> : null}
+      <View pointerEvents="none" style={styles.halo}><Glow active tone="ok" peak={0.45} radius={15} /></View>
       <Ionicons name="checkmark" size={12} color={colors.black} />
     </Animated.View>
   );
+}
+
+/** Eine Kachel, die „+N weitere“ gerade aufgedeckt hat: hebt sich aus 6 Punkten und blendet ein, um `step` versetzt. */
+function Rise({ step, testID, children }: { step: number; testID: string; children: React.ReactNode }) {
+  const shown = useSharedValue(0);
+  useEffect(() => {
+    shown.set(withDelay(step * REVEAL_STEP_MS, withTiming(1, { duration: motion.mid, easing: EASE_OUT })));
+  }, [step, shown]);
+  const style = useAnimatedStyle(() => ({ opacity: shown.get(), transform: [{ translateY: (1 - shown.get()) * 6 }] }));
+  return <Animated.View style={[styles.rise, style]} testID={testID}>{children}</Animated.View>;
 }
 
 function Face({ registration, name }: { registration: EventRegistration; name: string }) {
@@ -144,7 +169,8 @@ function Face({ registration, name }: { registration: EventRegistration; name: s
   );
 }
 
-function Tile({ registration, phase, mine, fresh, reveal, focus, deviations, testPrefix }: {
+// Gemerkt (Review): „+N weitere“, ein frisches Häkchen oder Live-Nachladen zeichnen nur die Kacheln neu, die sich ändern.
+const Tile = React.memo(function Tile({ registration, phase, mine, fresh, reveal, focus, deviations, testPrefix }: {
   registration: EventRegistration;
   phase: EventParticipantPhase;
   mine: boolean;
@@ -162,13 +188,9 @@ function Tile({ registration, phase, mine, fresh, reveal, focus, deviations, tes
   const checked = showsCheckMark(registration, phase);
   const missing = deviations ? eventParticipantDeviation(registration, phase) : "";
   const meta = metaLines(registration);
-  // Beim ersten Zeichnen festgelegt: ob die Kachel aufsteigt - Live-Nachladen bewegt nichts erneut.
+  // Beim ersten Zeichnen festgelegt: ob die Kachel aufsteigt - Live-Nachladen bewegt nichts erneut. Nur diese Kacheln tragen
+  // einen animierten Stil (Rise); alle anderen sind gewöhnliche Views.
   const [plan] = useState(() => (reveal !== null && !reduce ? Math.min(reveal, REVEAL_STEPS) : null));
-  const shown = useSharedValue(plan === null ? 1 : 0);
-  useEffect(() => {
-    if (plan !== null) shown.set(withDelay(plan * REVEAL_STEP_MS, withTiming(1, { duration: motion.mid, easing: EASE_OUT })));
-  }, [plan, shown]);
-  const rise = useAnimatedStyle(() => ({ opacity: shown.get(), transform: [{ translateY: (1 - shown.get()) * 6 }] }));
   const ref = useRef<View>(null);
   useEffect(() => {
     // Der Knopf „+N weitere“ verschwindet: Der Vorleser springt zur ersten neuen Kachel statt an den Anfang. Wie im Anker
@@ -186,8 +208,7 @@ function Tile({ registration, phase, mine, fresh, reveal, focus, deviations, tes
     return () => clearTimeout(timer);
   }, [focus]);
   const speech = [name, mine ? "du" : "", checked ? "eingecheckt" : "", ...meta.map((line) => line.text), missing].filter(Boolean).join(", ");
-  return (
-    <Animated.View ref={ref} style={[styles.cell, plan !== null && rise]} accessible accessibilityLabel={speech} testID={`${testPrefix}-${registration.id}`}>
+  const tile = (
       <YouFrame active={mine} style={styles.tile}>
         <View style={styles.avatar}>
           <Face registration={registration} name={name} />
@@ -202,9 +223,13 @@ function Tile({ registration, phase, mine, fresh, reveal, focus, deviations, tes
           </View>
         ) : null}
       </YouFrame>
-    </Animated.View>
   );
-}
+  return (
+    <View ref={ref} style={styles.cell} accessible accessibilityLabel={speech} testID={`${testPrefix}-${registration.id}`}>
+      {plan !== null ? <Rise step={plan} testID={`${testPrefix}-rise-${registration.id}`}>{tile}</Rise> : tile}
+    </View>
+  );
+});
 
 /** Zwei Spalten mit Gesichtern - bis PARTICIPANTS_SHOWN sofort, der Rest hinter „+N weitere“. */
 function ParticipantGrid({ rows, phase, userId, deviations, testPrefix, testID }: {
@@ -223,7 +248,9 @@ function ParticipantGrid({ rows, phase, userId, deviations, testPrefix, testID }
   const fresh = useFreshCheckIns(rows, reduce);
   const shown = all ? rows : rows.slice(0, PARTICIPANTS_SHOWN);
   const more = rows.length - shown.length;
-  const revealStep = new Map((revealed || []).map((id, order) => [id, order]));
+  // Nur die ersten aufgedeckten Kacheln bewegen sich (Review) - bei 200 Teilnehmern stehen die übrigen sofort da, ohne
+  // animierten Stil.
+  const revealStep = useMemo(() => new Map((revealed || []).slice(0, REVEAL_MOVING).map((id, order) => [id, order])), [revealed]);
   return (
     <View style={styles.gridWrap}>
       <View style={styles.grid} testID={testID}>
@@ -299,10 +326,12 @@ const styles = StyleSheet.create({
   summaryNumber: { fontVariant: ["tabular-nums"], fontWeight: "800" },
   separator: { color: "rgba(255,255,255,0.35)" },
   track: { backgroundColor: "rgba(255,255,255,0.1)", borderRadius: 999, height: 6, overflow: "hidden" },
-  fill: { backgroundColor: roles.ok, borderRadius: 999, bottom: 0, left: 0, position: "absolute", top: 0 },
+  // Volle Breite, gestaucht über scaleX von links.
+  fill: { backgroundColor: roles.ok, borderRadius: 999, bottom: 0, left: 0, position: "absolute", right: 0, top: 0, transformOrigin: "left" },
   gridWrap: { gap: 8 },
   grid: { flexDirection: "row", flexWrap: "wrap", marginHorizontal: -4 },
   cell: { padding: 4, width: "50%" },
+  rise: { flexGrow: 1 },
   tile: {
     alignItems: "center",
     backgroundColor: surfaces.s1,

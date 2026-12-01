@@ -1,7 +1,7 @@
 import React from "react";
-import { AccessibilityInfo } from "react-native";
+import { AccessibilityInfo, StyleSheet } from "react-native";
 import { fireEvent, render, screen, waitFor, within } from "@testing-library/react-native";
-import { EventParticipants, FOCUS_DELAY_MS, PARTICIPANTS_SHOWN } from "./EventParticipants";
+import { EventParticipants, FOCUS_DELAY_MS, PARTICIPANTS_SHOWN, REVEAL_MOVING } from "./EventParticipants";
 import { eventParticipantSummary } from "../lib/eventParticipants";
 import type { EventRegistration } from "../types";
 
@@ -93,6 +93,33 @@ test("„+N weitere“ deckt den Rest auf und gibt der ersten neuen Kachel den F
   await waitFor(() => expect(focus).toHaveBeenCalledTimes(1), { timeout: FOCUS_DELAY_MS + 1000 });
   expect(focus.mock.calls[0][1]).toBe("focus");
   focus.mockRestore();
+});
+
+// Leistung (Review): Nur die ersten aufgedeckten Kacheln bewegen sich, ruhige Kacheln tragen keinen animierten Stil, und der
+// Balken wächst über scaleX statt über die Breite.
+test("„+N weitere“ bei vielen: nur die ersten aufgedeckten Kacheln steigen auf, der Rest steht sofort", async () => {
+  const active = Array.from({ length: PARTICIPANTS_SHOWN + REVEAL_MOVING + 6 }, (_, index) => guest(`p${index}`, "registered"));
+  await render(<EventParticipants summary={null} active={active} waitlist={[]} phase="before" userId={null} />);
+  await fireEvent.press(screen.getByTestId("event-participants-grid-more"));
+  const moving = active.filter((row) => screen.queryByTestId(`event-participant-rise-${row.id}`)).map((row) => row.id);
+  expect(moving).toEqual(active.slice(PARTICIPANTS_SHOWN, PARTICIPANTS_SHOWN + REVEAL_MOVING).map((row) => row.id));
+  expect(screen.getByTestId(`event-participant-p${active.length - 1}`)).toBeTruthy();
+});
+
+test("ruhige Kacheln und Häkchen ohne animierten Stil; der Balken über scaleX", async () => {
+  // eslint-disable-next-line @typescript-eslint/no-require-imports
+  const reanimated = require("react-native-reanimated");
+  const animated = jest.spyOn(reanimated, "useAnimatedStyle");
+  const event = { public_phase: { state: "live" }, max_participants: 10, registration_summary: { admission_active: true, reserved_seats: 8, checked_in_seats: 4 } };
+  const active = Array.from({ length: 8 }, (_, index) => guest(`p${index}`, index < 4 ? "checked_in" : "registered"));
+  await render(<EventParticipants summary={eventParticipantSummary(event, active)} active={active} waitlist={[]} phase="checkin" userId={null} />);
+  // Ein Aufruf: der Balken. Keiner für die acht Kacheln und die vier Häkchen.
+  expect(animated).toHaveBeenCalledTimes(1);
+  const bar = StyleSheet.flatten(screen.getByTestId("event-participants-summary-bar", { includeHiddenElements: true }).props.style);
+  expect(bar.width).toBeUndefined();
+  expect(bar.transform).toEqual([{ scaleX: 0 }]);
+  expect(bar.transformOrigin).toBe("left");
+  animated.mockRestore();
 });
 
 test("kann das Gerät den Vorleser-Fokus nicht setzen, geht es ohne weiter", async () => {
