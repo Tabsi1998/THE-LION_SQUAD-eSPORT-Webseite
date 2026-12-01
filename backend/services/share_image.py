@@ -9,6 +9,7 @@ WhatsApp-Status und Instagram-Story).
 """
 from __future__ import annotations
 
+from services.brand_colors import BRAND_HEX
 import io
 import math
 import os
@@ -22,7 +23,7 @@ from services.date_text import as_utc
 WIDE = (1200, 630)
 STORY = (1080, 1920)
 BACKGROUND = (10, 10, 10)
-CYAN = "#29B6E8"
+CYAN = BRAND_HEX
 GOLD = "#FFD700"
 VIENNA = ZoneInfo("Europe/Vienna")
 _ASSETS = os.path.join(os.path.dirname(os.path.dirname(__file__)), "assets", "fonts")

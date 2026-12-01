@@ -14,6 +14,7 @@ im Admin, statt Chats stumm zu blockieren. Entfernte Originale liegen 90 Tage in
 """
 from __future__ import annotations
 
+from services.brand_colors import BRAND_RGB
 import asyncio
 import base64
 import logging
@@ -459,7 +460,7 @@ def placeholder_png(state: str) -> bytes:
         font = ImageFont.load_default(size=30)
     except TypeError:   # ältere Pillow: nur die kleine Bitmap-Schrift
         font = ImageFont.load_default()
-    draw.rectangle((16, 16, 623, 383), outline=(41, 182, 232), width=3)
+    draw.rectangle((16, 16, 623, 383), outline=BRAND_RGB, width=3)
     box = draw.textbbox((0, 0), text, font=font)
     draw.text(((640 - (box[2] - box[0])) / 2, (400 - (box[3] - box[1])) / 2), text, fill=(235, 235, 235), font=font)
     buffer = io.BytesIO()

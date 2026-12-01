@@ -51,7 +51,7 @@ def annex_of(page: dict) -> str:
 async def test_layout_4_stays_and_the_table_comes_through_the_release(flow, tmp_path, monkeypatch):
     import pdf_service
 
-    Image.new("RGB", (1280, 720), (41, 182, 232)).save(tmp_path / IMAGE.rsplit("/", 1)[-1], format="WEBP")
+    Image.new("RGB", (1280, 720), (35, 170, 225)).save(tmp_path / IMAGE.rsplit("/", 1)[-1], format="WEBP")
     monkeypatch.setattr(pdf_service, "PUBLIC_UPLOAD_DIR", tmp_path)
     w = await make_world(flow)
     await add_library(flow, w)

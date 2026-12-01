@@ -21,7 +21,7 @@ from services import (  # noqa: E402
 SVG = "/api/static/uploads/kiwi123.svg"
 PNG = "/api/static/uploads/kiwi123.png"
 CLEAN = (b'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 40 40">'
-         b'<circle cx="20" cy="20" r="18" fill="#29B6E8"/></svg>')
+         b'<circle cx="20" cy="20" r="18" fill="#23AAE1"/></svg>')
 
 
 @pytest.fixture
@@ -30,7 +30,7 @@ def uploads(tmp_path, monkeypatch):
         monkeypatch.setattr(module, "PUBLIC_UPLOAD_DIR", tmp_path)
     (tmp_path / "kiwi123.svg").write_bytes(CLEAN)
     buffer = io.BytesIO()
-    Image.new("RGBA", (64, 64), (41, 182, 232, 255)).save(buffer, format="PNG")
+    Image.new("RGBA", (64, 64), (35, 170, 225, 255)).save(buffer, format="PNG")
     (tmp_path / "kiwi123.png").write_bytes(buffer.getvalue())
     return tmp_path
 
@@ -127,7 +127,7 @@ class FakeClient:
 
 def test_image_migration_stores_only_a_cleaned_svg(uploads):
     evil = (b'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 40 40" onload="alert(1)"><script>alert(2)</script>'
-            b'<rect width="40" height="40" fill="#29B6E8"/></svg>')
+            b'<rect width="40" height="40" fill="#23AAE1"/></svg>')
     client = FakeClient(FakeResponse(evil, "image/svg+xml"))
     url = asyncio.run(image_migrate._download_to_local("https://fremd.example/logo.svg", client))
     assert url and url.endswith(".svg")

@@ -65,7 +65,7 @@ async def test_without_own_images_the_builtin_mascot_is_used(flow, uploads):
     flow.act_as(admin)
     res = await flow.post("/api/settings/branding/favicon/universal")
     assert res.status_code == 200, res.text
-    assert res.json()["source"] == brand_favicon.BUILTIN_MASCOT and res.json()["color"] == "#29B6E8"
+    assert res.json()["source"] == brand_favicon.BUILTIN_MASCOT and res.json()["color"] == "#23AAE1"
     assert (uploads / res.json()["favicon_url"].rsplit("/", 1)[-1]).is_file()
 
 

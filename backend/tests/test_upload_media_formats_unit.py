@@ -148,7 +148,7 @@ def test_original_tiff_upload_is_converted_to_webp(monkeypatch, tmp_path):
     monkeypatch.setattr(upload_routes, "PUBLIC_UPLOAD_DIR", tmp_path)
     monkeypatch.setattr(upload_routes, "get_db", lambda: fake_db)
     source = BytesIO()
-    Image.new("RGB", (32, 18), "#29B6E8").save(source, format="TIFF")
+    Image.new("RGB", (32, 18), "#23AAE1").save(source, format="TIFF")
 
     result = asyncio.run(upload_routes._upload_original_file_impl(
         FakeUpload("scan.tif", "image/tiff", source.getvalue()),
@@ -193,7 +193,7 @@ def test_other_broken_images_keep_their_old_message_and_real_images_still_pass()
     assert image_upload.looks_like_svg(".png", "image/png", b"\x89PNG\r\n") is False
     for ext, fmt in ((".png", "PNG"), (".jpg", "JPEG"), (".webp", "WEBP")):
         source = BytesIO()
-        Image.new("RGB", (8, 8), "#29B6E8").save(source, format=fmt)
+        Image.new("RGB", (8, 8), "#23AAE1").save(source, format=fmt)
         encoded = image_upload._encode_image_bytes(source.getvalue(), "", ext, "bild" + ext)
         assert encoded["data"]
 

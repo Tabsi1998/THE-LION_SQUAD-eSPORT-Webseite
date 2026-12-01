@@ -18,7 +18,7 @@ from services import svg_logo, svg_safe  # noqa: E402
 
 NS = 'xmlns="http://www.w3.org/2000/svg"'
 XLINK = 'xmlns:xlink="http://www.w3.org/1999/xlink"'
-RECT = '<rect x="10" y="10" width="80" height="40" fill="#29B6E8"/>'
+RECT = '<rect x="10" y="10" width="80" height="40" fill="#23AAE1"/>'
 
 
 def svg(body: str, attrs: str = 'viewBox="0 0 100 60"') -> bytes:
@@ -63,7 +63,7 @@ CLEANED = {
                          f'</foreignObject>{RECT}'),
     "style mit @import": svg('<style>@import url(https://boese.example/x.css);@import "//boese.example/y.css";'
                              '@font-face{font-family:x;src:url(https://boese.example/f.woff)}'
-                             '.a{fill:#29B6E8;background:url(https://boese.example/z.png)}'
+                             '.a{fill:#23AAE1;background:url(https://boese.example/z.png)}'
                              '.b{fill:expression(alert(1));behavior:url(x.htc);-moz-binding:url(x.xml#y)}</style>'
                              '<rect class="a b" x="10" y="10" width="80" height="40"/>'),
     "eingebettetes Bild": svg('<image href="data:image/png;base64,iVBORw0KGgo=" width="10" height="10"/>'
@@ -109,12 +109,12 @@ def test_malicious_svg_is_cleaned_and_keeps_only_the_harmless_drawing(name):
 
 def test_style_block_keeps_safe_rules_and_drops_everything_else():
     text = clean_text(CLEANED["style mit @import"])
-    assert ".a{fill:#29B6E8}" in text
+    assert ".a{fill:#23AAE1}" in text
     assert ".b{" not in text  # nichts Erlaubtes übrig
 
 
 def test_internal_references_survive():
-    data = svg('<defs><linearGradient id="g1"><stop offset="0" stop-color="#29B6E8"/>'
+    data = svg('<defs><linearGradient id="g1"><stop offset="0" stop-color="#23AAE1"/>'
                '<stop offset="1" stop-color="#fff"/></linearGradient><linearGradient id="g2" xlink:href="#g1" x2="1"/>'
                '<clipPath id="c"><circle cx="50" cy="30" r="25"/></clipPath>'
                '<symbol id="s"><rect width="10" height="10"/></symbol></defs>'
@@ -183,13 +183,13 @@ HARMLESS = svg(
     '<title>Löwe</title><desc>Test-Logo</desc>'
     '<style>.cls-1{fill:url(#verlauf);}.cls-2{fill:none;stroke:#0a0a0a;stroke-width:4px}</style>'
     '<defs><linearGradient id="verlauf" x1="0" y1="0" x2="1" y2="1">'
-    '<stop offset="0" stop-color="#29B6E8"/><stop offset="1" stop-color="#FFD700" stop-opacity="0.8"/></linearGradient>'
+    '<stop offset="0" stop-color="#23AAE1"/><stop offset="1" stop-color="#FFD700" stop-opacity="0.8"/></linearGradient>'
     '<clipPath id="kreis"><circle cx="100" cy="60" r="55"/></clipPath></defs>'
     '<g transform="translate(4 2) rotate(3 100 60)">'
     '<path class="cls-1" d="M20 100 L100 10 L180 100 Z" clip-path="url(#kreis)"/>'
     '<ellipse class="cls-2" cx="100" cy="70" rx="40" ry="20"/>'
     '<polygon points="90,40 110,40 100,25" style="fill:#FF3B30;fill-opacity:.9"/>'
-    '<polyline points="30,110 60,90 90,110" fill="none" stroke="#29B6E8" stroke-width="3" stroke-linecap="round"/>'
+    '<polyline points="30,110 60,90 90,110" fill="none" stroke="#23AAE1" stroke-width="3" stroke-linecap="round"/>'
     '<line x1="10" y1="5" x2="190" y2="5" stroke="#fff" stroke-width="2"/>'
     '</g><use href="#zacke" x="0" y="0"/><defs><rect id="zacke" x="150" y="10" width="30" height="10" rx="3"/></defs>',
     attrs='width="200" height="120" viewBox="0 0 200 120"',
@@ -209,7 +209,7 @@ def test_harmless_logo_looks_the_same_after_cleaning():
 
 
 def test_trim_moves_the_viewbox_to_the_drawing():
-    data = svg('<rect x="400" y="300" width="200" height="100" fill="#29B6E8"/>', attrs='viewBox="0 0 1000 1000"')
+    data = svg('<rect x="400" y="300" width="200" height="100" fill="#23AAE1"/>', attrs='viewBox="0 0 1000 1000"')
     trimmed, png = svg_logo.prepare(data, trim=True)
     x, y, w, h = trimmed.view_box
     assert 370 < x < 400 and 270 < y < 300
@@ -407,9 +407,9 @@ def test_nginx_serves_uploaded_svg_with_the_strict_policy():
 
 def test_render_heavy_features_are_limited():
     # Strichelung fällt weg; viele Masken bzw. Beschneidungen lehnt die Prüfung ab - beides ließe das Zeichnen ausufern.
-    dashed = clean_text(svg('<circle cx="50" cy="30" r="20" stroke="#29B6E8" stroke-dasharray="0.001" '
+    dashed = clean_text(svg('<circle cx="50" cy="30" r="20" stroke="#23AAE1" stroke-dasharray="0.001" '
                             'style="stroke-dashoffset:1;stroke-width:2" fill="none"/>' + RECT))
-    assert "dash" not in dashed and 'stroke="#29B6E8"' in dashed
+    assert "dash" not in dashed and 'stroke="#23AAE1"' in dashed
     mask = '<mask id="m{}"><rect width="10" height="10" fill="#fff"/></mask>'
     masks = "".join(mask.format(i) for i in range(svg_logo.MAX_LAYERS + 1))
     assert svg_logo.MAX_LAYERS <= 8

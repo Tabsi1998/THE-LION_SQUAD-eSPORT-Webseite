@@ -72,7 +72,7 @@ async def planned(flow, event: dict, lead: dict, helpers: list[dict]) -> dict:
     """Zwei Bereiche (Einlass mit Ansprechperson und Telefon, Bar) und je Helfer ein Dienst - abwechselnd."""
     flow.act_as(lead)
     view = await add_area(flow, event, 0, "Einlass", tasks=["Bänder ausgeben", "Taschen ansehen"], place="Haupteingang",
-                          contact_user_id=lead["id"], contact_phone="+43 660 1234567", color="#29B6E8")
+                          contact_user_id=lead["id"], contact_phone="+43 660 1234567", color="#23AAE1")
     view = await add_area(flow, event, view["roster"]["version"], "Bar")
     for index, helper in enumerate(helpers):
         view = await add_shift(flow, event, view, helper, "Einlass" if index % 2 == 0 else "Bar")

@@ -81,11 +81,11 @@ def test_a_raster_motif_needs_enough_dpi_at_the_chosen_size():
 def test_a_name_goes_onto_the_base_file_and_the_sizes_must_match():
     base = shop_print_files.compose_print_file(600, 525, 150, [Layer(png=square(10), left=0, top=0, width=100,
                                                                      height=100, label="Wappen")]).payload
-    named = shop_print_files.compose_print_file(600, 525, 150, [Layer(png=square(10, (41, 182, 232, 255)), left=300,
+    named = shop_print_files.compose_print_file(600, 525, 150, [Layer(png=square(10, (35, 170, 225, 255)), left=300,
                                                                       top=300, width=100, height=50,
                                                                       label="Gamertag")], base=base)
     with Image.open(BytesIO(named.payload)) as img:
-        assert img.getpixel((50, 50))[3] == 255 and img.getpixel((350, 320)) == (41, 182, 232, 255)
+        assert img.getpixel((50, 50))[3] == 255 and img.getpixel((350, 320)) == (35, 170, 225, 255)
     with pytest.raises(ShopError, match="Grunddatei hat 600 × 525 px"):
         shop_print_files.compose_print_file(450, 450, 150, [], base=base)
     with pytest.raises(ShopError, match="Millionen Pixel"):

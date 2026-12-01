@@ -23,7 +23,7 @@ from routes import phase_fg_routes, upload_routes  # noqa: E402
 from services import account_erasure, image_upload, image_variants, media_scan, svg_logo, svg_safe  # noqa: E402
 
 LOGO = (b'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 200" onload="alert(1)">'
-        b'<script>alert(2)</script><rect x="100" y="50" width="200" height="100" fill="#29B6E8"/></svg>')
+        b'<script>alert(2)</script><rect x="100" y="50" width="200" height="100" fill="#23AAE1"/></svg>')
 BROWSER = {"Sec-Fetch-Mode": "cors", "Sec-Fetch-Site": "same-origin"}
 APP = {"User-Agent": "okhttp/4.12.0"}
 
