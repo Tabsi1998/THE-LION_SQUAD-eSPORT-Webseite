@@ -475,6 +475,12 @@ def test_der_waechter_erkennt_einen_toten_erfolg():
     # Rundgang (#2690): nur der Server, über die Route „Rundgang abgeschlossen“ - kein Client meldet ihn.
     assert found["tutorial_done"] == {"backend/services/onboarding.py"}
     assert signals_read_by("onboarding_completed") == {"tutorial_done"}
+    # Katalog G (#2691): Kalender-Stammgast und Rückblick setzt nur der Server - beim Abruf des Kalender-Links bzw. des
+    # Jahresrückblicks; App-Serie liest die App-Tage.
+    assert found["calendar_used"] == {"backend/services/achievement_triggers.py"}
+    assert found["year_review_opened"] == {"backend/services/achievement_triggers.py"}
+    assert signals_read_by("calendar_feed_days") == {"calendar_used"} and signals_read_by("year_reviews_opened") == {"year_review_opened"}
+    assert signals_read_by("app_streak_max") == {"app_open"}
 
 
 def _fake(monkeypatch, *, front: dict | None = None, back: dict | None = None) -> None:
