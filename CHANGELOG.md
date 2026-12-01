@@ -1,25 +1,22 @@
 # Changelog
 
-## [1.119.0](https://github.com/Tabsi1998/THE-LION_SQUAD-eSPORT-Webseite/compare/v1.118.0...v1.119.0) (2026-12-01)
-
+## 1.119.0 (01.12.2026)
 
 ### Neu
 
-* **erfolge:** Legendär mit abrollenden Bannern, kürzer als bisher ([92c329b](https://github.com/Tabsi1998/THE-LION_SQUAD-eSPORT-Webseite/commit/92c329b998562cdb9b2598088382c7943604850b))
-* **erfolge:** Sammel-Verleihung ab 2 Erfolgen mit „Einzeln ansehen“, bleibt offen bis zum Klick ([92c329b](https://github.com/Tabsi1998/THE-LION_SQUAD-eSPORT-Webseite/commit/92c329b998562cdb9b2598088382c7943604850b))
-* **erfolge:** Verleihung jederzeit überspringen, mit Zähler ([92c329b](https://github.com/Tabsi1998/THE-LION_SQUAD-eSPORT-Webseite/commit/92c329b998562cdb9b2598088382c7943604850b))
-* **erfolge:** Verleihung neu – Einschlag je Material, nach oben größer ([92c329b](https://github.com/Tabsi1998/THE-LION_SQUAD-eSPORT-Webseite/commit/92c329b998562cdb9b2598088382c7943604850b))
-* **erfolge:** Zeile „Wofür“ bei jeder Verleihung ([92c329b](https://github.com/Tabsi1998/THE-LION_SQUAD-eSPORT-Webseite/commit/92c329b998562cdb9b2598088382c7943604850b))
-
+* **erfolge:** Legendär mit abrollenden Bannern, kürzer als bisher
+* **erfolge:** Sammel-Verleihung ab 2 Erfolgen mit „Einzeln ansehen“, bleibt offen bis zum Klick
+* **erfolge:** Verleihung jederzeit überspringen, mit Zähler
+* **erfolge:** Verleihung neu – Einschlag je Material, nach oben größer
+* **erfolge:** Zeile „Wofür“ bei jeder Verleihung
 
 ### Fehlerbehebungen
 
-* **erfolge:** Legendär und Geheim besser lesbar ([92c329b](https://github.com/Tabsi1998/THE-LION_SQUAD-eSPORT-Webseite/commit/92c329b998562cdb9b2598088382c7943604850b))
-
+* **erfolge:** Legendär und Geheim besser lesbar
 
 ### Dokumentation
 
-* **erfolge:** Handbuch beschreibt die neue Verleihung ([92c329b](https://github.com/Tabsi1998/THE-LION_SQUAD-eSPORT-Webseite/commit/92c329b998562cdb9b2598088382c7943604850b))
+* **erfolge:** Handbuch beschreibt die neue Verleihung
 
 ## 1.118.0 (01.12.2026)
 
