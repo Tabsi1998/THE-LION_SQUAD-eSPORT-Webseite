@@ -13,6 +13,12 @@ const NAMES = [
 ];
 const START = "2026-11-14T09:00:00+01:00";
 const END = "2026-11-16T18:00:00+01:00";
+// Das Event läuft gerade (#2676, Review): begonnen, Einlass offen, Ende in der Zukunft - relativ zu jetzt, damit die Seite nie
+// zum Rückblick wird und die Prüfung die Gesichter samt Häkchen und „Fehlt noch“ sieht.
+const HOUR_MS = 60 * 60 * 1000;
+const hoursFromNow = (hours: number) => new Date(Date.now() + hours * HOUR_MS).toISOString();
+const EVENT_START = hoursFromNow(-2);
+const EVENT_END = hoursFromNow(48);
 export const LONG_TEAM = "Lions Rocket Academy Oberösterreich Nord";
 
 export const people = NAMES.map((name, index) => ({
@@ -33,11 +39,15 @@ const tournament = {
 };
 const event = {
   id: "x1", slug: "x1", title: "Vereinsabend mit sehr langer Bezeichnung im Herbst", name: "Vereinsabend mit sehr langer Bezeichnung im Herbst",
-  start_date: START, end_date: END, location: "Vereinsheim Linz-Urfahr, Halle 2", status: "upcoming", visibility: "public",
-  has_registration: true, participant_view: "public", max_participants: 30,
-  // Gesichter (#2676): acht Angemeldete mit langen Namen, einer mit Begleitung.
-  registrations: people.map((person, index) => ({ id: person.id, user_id: person.id, display_name: person.display_name, status: "registered", seat_count: index ? 1 : 3, companion_count: index ? 0 : 2 })),
-  registration_summary: { registered_count: 8, reserved_seats: 10, spots_left: 20, waitlist_count: 0 },
+  start_date: EVENT_START, end_date: EVENT_END, location: "Vereinsheim Linz-Urfahr, Halle 2", status: "live", public_phase: { state: "live", label: "Läuft" },
+  visibility: "public", has_registration: true, participant_view: "public", max_participants: 30,
+  // Gesichter (#2676): acht Angemeldete mit langen Namen, einer mit Begleitung; beim Einlass zwei da, die anderen „Fehlt noch“.
+  registrations: people.map((person, index) => ({
+    id: person.id, user_id: person.id, display_name: person.display_name, status: index < 2 ? "checked_in" : "registered",
+    seat_count: index ? 1 : 3, companion_count: index ? 0 : 2,
+  })),
+  registration_summary: { registered_count: 8, reserved_seats: 10, checked_in_seats: 4, admission_active: true, spots_left: 20, waitlist_count: 1 },
+  waitlist_registrations: [{ id: "w1", user_id: "w1", display_name: "Wartelisten-Wombat aus dem Innviertel", status: "waitlist", seat_count: 1 }],
 };
 // „Mein Dienst“ (#2635): zwei Dienste mit Pause, Aufgaben und Telefon, der ganze Plan mit langen Namen.
 const dutyArea = (id: string, name: string, mine: boolean) => ({
@@ -54,10 +64,16 @@ const duty = {
     { id: "d2", kind: "break", area_id: "a1", event_day: "2026-11-14", start_at: "2026-11-14T12:00:00+01:00", end_at: "2026-11-14T12:30:00+01:00", minutes: 30 },
   ],
   areas: [dutyArea("a1", "Einlass und Garderobe am Haupteingang", true), dutyArea("a2", "Bar", false)],
-  plan: [{ date: "2026-11-14", areas: [
-    { area_id: "a1", blocks: people.slice(0, 4).map((person, index) => ({ id: `pl${index}`, kind: "duty", start_at: "2026-11-14T10:00:00+01:00", end_at: "2026-11-14T14:00:00+01:00", name: person.name, me: index === 0 })) },
-    { area_id: "a2", blocks: people.slice(4).map((person, index) => ({ id: `pb${index}`, kind: "duty", start_at: "2026-11-14T14:00:00+01:00", end_at: "2026-11-15T01:00:00+01:00", name: person.name, me: false })) },
-  ] }],
+  // Zwei Plan-Tage (Review): die Tagesauswahl ist dann zu sehen und wird mitgeprüft.
+  plan: [
+    { date: "2026-11-14", areas: [
+      { area_id: "a1", blocks: people.slice(0, 4).map((person, index) => ({ id: `pl${index}`, kind: "duty", start_at: "2026-11-14T10:00:00+01:00", end_at: "2026-11-14T14:00:00+01:00", name: person.name, me: index === 0 })) },
+      { area_id: "a2", blocks: people.slice(4).map((person, index) => ({ id: `pb${index}`, kind: "duty", start_at: "2026-11-14T14:00:00+01:00", end_at: "2026-11-15T01:00:00+01:00", name: person.name, me: false })) },
+    ] },
+    { date: "2026-11-15", areas: [
+      { area_id: "a2", blocks: people.slice(0, 3).map((person, index) => ({ id: `pc${index}`, kind: index === 2 ? "break" : "duty", start_at: "2026-11-15T12:00:00+01:00", end_at: "2026-11-15T18:00:00+01:00", name: person.name, me: index === 0 })) },
+    ] },
+  ],
 };
 const track = { id: "tr1", name: "Autodromo Nazionale Monza", country: "Italien" };
 const challenge = {

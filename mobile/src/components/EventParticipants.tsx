@@ -136,7 +136,8 @@ function Face({ registration, name }: { registration: EventRegistration; name: s
       uri={registration.avatar_url}
       width={160}
       style={styles.face}
-      fallback={<Text style={styles.initials} maxFontSizeMultiplier={1.3}>{initials(name) || "?"}</Text>}
+      // Mit 1,5-facher Schrift (a11y-Prüfung): zwei Buchstaben in 24 Punkten passen noch in den Kreis von 48.
+      fallback={<Text style={styles.initials} maxFontSizeMultiplier={1.5}>{initials(name) || "?"}</Text>}
     />
   );
 }
@@ -184,7 +185,7 @@ function Tile({ registration, phase, mine, fresh, reveal, focus, deviations, tes
         {mine ? <YouTag style={styles.you} testID={`${testPrefix}-me-${registration.id}`} /> : null}
         {missing ? (
           <View style={styles.missing} testID={`${testPrefix}-missing-${registration.id}`}>
-            <Text style={styles.missingText} maxFontSizeMultiplier={1.4}>{upperDe(missing)}</Text>
+            <Text style={styles.missingText} maxFontSizeMultiplier={1.5}>{upperDe(missing)}</Text>
           </View>
         ) : null}
       </YouFrame>

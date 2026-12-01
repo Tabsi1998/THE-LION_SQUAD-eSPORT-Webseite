@@ -290,7 +290,8 @@ const styles = StyleSheet.create({
   planDays: { gap: 8, paddingVertical: 2 },
   chip: {
     backgroundColor: "rgba(255,255,255,0.05)", borderColor: colors.border, borderRadius: 999, borderWidth: 1, justifyContent: "center",
-    minHeight: 44, paddingHorizontal: 14,
+    // Tippfläche ab 48 Punkten (a11y-Prüfung).
+    minHeight: 48, paddingHorizontal: 14,
   },
   chipActive: { backgroundColor: "rgba(41,182,232,0.16)", borderColor: "rgba(41,182,232,0.55)" },
   chipText: { fontWeight: "800" },
