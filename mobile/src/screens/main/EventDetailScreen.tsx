@@ -26,6 +26,8 @@ import { Body, Heading, Muted, Title } from "../../components/Text";
 import { useAuth } from "../../auth/AuthContext";
 import { api, errorMessage } from "../../lib/api";
 import { CHECKIN_UNDO_MS, checkInText, registeredText, waitlistNotice } from "../../lib/eventSeats";
+import { eventParticipantPhase, eventParticipantSummary, participantLists, seatsOf } from "../../lib/eventParticipants";
+import { EventParticipants } from "../../components/EventParticipants";
 import type { ContentTarget } from "../../lib/contentLinks";
 import { openLink } from "../../lib/openLink";
 import { companionChangeHint, eventBasisLabel, eventOfferSummary, formatCents, ownEventPriceLine, quoteTotal } from "../../lib/eventPrice";
@@ -74,15 +76,6 @@ type Props = NativeStackScreenProps<TournamentStackParamList, "EventDetail">;
 type EventDetail = ClubEvent & {
   description?: string | null;
   program?: string | null;
-  registration_summary?: {
-    registered_count?: number;
-    waitlist_count?: number;
-    checked_in_count?: number;
-    companion_count?: number;
-    reserved_seats?: number;
-    spots_left?: number | null;
-    max_participants?: number | null;
-  };
   tournaments?: Tournament[];
   f1_challenges?: F1Challenge[];
   news?: NewsPost[];
@@ -200,6 +193,12 @@ export function EventDetailScreen({ navigation, route }: Props) {
   const over = event ? eventIsOver(event) : false;
   // Rückblick (#1187): nach dem letzten Event-Tag (nicht bei Absage) statt Anmeldung und „Was läuft“.
   const recap = over && event?.status !== "cancelled";
+  // Gesichter (#2676, wie im Web): solange die Anmeldung zählt (nicht nach dem Ende, nicht abgesagt). Die Kopfzeile ist die
+  // eine Stelle für die Zahlen - auch ohne öffentliche Liste; beim externen Anmeldelink gibt es keine.
+  const facePhase = eventParticipantPhase(event);
+  const faceLists = useMemo(() => participantLists(event), [event]);
+  const faceSummary = event && !event.registration_url ? eventParticipantSummary(event, faceLists.active, facePhase) : null;
+  const faces = Boolean(event?.has_registration && !recap && !cancelled && (faceSummary || faceLists.active.length || faceLists.waitlist.length));
   const rows = useMemo(() => whatsOnRows(event), [event]);
   const facts = useMemo(() => eventFacts(event, { over }), [event, over]);
   // Standorte mit Plänen oder einer Absage (#2636): oben der Ablauf, unten die Karten nur der Standorte, die stattfinden.
@@ -504,13 +503,7 @@ export function EventDetailScreen({ navigation, route }: Props) {
         {hasRegistration && !recap && !cancelled ? (
           <Card style={styles.card}>
             <Heading>{event.registration_url ? "Registrierung" : "Anmeldung"}</Heading>
-            <Muted>
-              {event.registration_summary?.reserved_seats || event.registration_summary?.registered_count || 0} reserviert
-              {event.registration_summary?.registered_count != null ? ` · ${event.registration_summary.registered_count} Anmeldungen` : ""}
-              {event.registration_summary?.companion_count ? ` · ${event.registration_summary.companion_count} Begleitp.` : ""}
-              {event.registration_summary?.max_participants ? ` · ${event.registration_summary.max_participants} Plätze` : ""}
-              {event.registration_summary?.spots_left != null ? ` · ${event.registration_summary.spots_left} frei` : ""}
-            </Muted>
+            {/* Anmeldungen, Plätze und Warteliste stehen an einer Stelle (#2676): in der Kopfzeile über „Angemeldet“ unten. */}
             <Muted>{registration.label}</Muted>
             {event.registration_opens_at || event.registration_closes_at ? (
               <Muted>
@@ -650,8 +643,10 @@ export function EventDetailScreen({ navigation, route }: Props) {
           </Card>
         ) : null}
 
-        {participants.length && (staffView || event.participant_view === "public") ? (
+        {faces || (staffView && participants.length) ? (
           <Card style={styles.card} testID="event-participants">
+            {/* Gesichter wie im Web (#2676): Kopfzeile mit den Zahlen, „Angemeldet“ und die Warteliste für sich. */}
+            {faces ? <EventParticipants summary={faceSummary} active={faceLists.active} waitlist={faceLists.waitlist} phase={facePhase} userId={user?.id} /> : null}
             {staffMessage ? <Muted style={styles.success} accessibilityLiveRegion="polite" testID="event-staff-message">{staffMessage}</Muted> : null}
             {/* Einchecken mit Rückgängig (EV14): 10 Sekunden lang, danach ändert man den Stand wie bisher. */}
             {staffView && undo ? (
@@ -661,8 +656,10 @@ export function EventDetailScreen({ navigation, route }: Props) {
                   disabled={Boolean(checkingIn)} onPress={() => { void undoCheckIn(); }} testID="event-checkin-undo-button" />
               </View>
             ) : null}
-            {staffView ? (
+            {staffView && participants.length ? (
               <>
+                {/* Verwaltung (#397): alle Stände mit Einchecken, Hinweis und interner Notiz - zum Ausklappen unter den Gesichtern.
+                    Die Zahlen stehen nur oben in der Kopfzeile (#2676). */}
                 <Pressable
                   onPress={() => setShowParticipants((current) => !current)}
                   style={styles.toggleRow}
@@ -670,30 +667,22 @@ export function EventDetailScreen({ navigation, route }: Props) {
                   accessibilityState={{ expanded: showParticipants }}
                   testID="event-participants-toggle"
                 >
-                  <View style={styles.flex}>
-                    <Heading>Teilnehmer ({participants.length})</Heading>
-                    <Muted>
-                      {event.registration_summary?.registered_count || 0} angemeldet
-                      {event.registration_summary?.checked_in_count ? ` · ${event.registration_summary.checked_in_count} eingecheckt` : ""}
-                      {event.registration_summary?.waitlist_count ? ` · ${event.registration_summary.waitlist_count} Warteliste` : ""}
-                      {event.registration_summary?.companion_count ? ` · ${event.registration_summary.companion_count} Begleitp.` : ""}
-                    </Muted>
-                  </View>
+                  <Heading style={styles.flex}>{"Anmeldungen & Einlass"}</Heading>
                   <Ionicons name={showParticipants ? "chevron-up" : "chevron-down"} color={colors.muted} size={18} />
                 </Pressable>
                 {showParticipants ? participants.map((entry) => (
-                  <View key={entry.id} style={styles.participantRow} testID={`event-participant-${entry.id}`}>
+                  <View key={entry.id} style={styles.participantRow} testID={`event-staff-row-${entry.id}`}>
                     <View style={styles.participantHead}>
                       <Body style={[styles.strong, styles.flex]}>{entry.display_name || "Teilnehmer"}</Body>
                       <StatusBadge label={formatStatus(entry.status)} status={entry.status} />
                     </View>
                     <Muted>
-                      {entry.seat_count || 1} Platz/Plätze
-                      {entry.companion_count ? ` · ${entry.companion_count} Begleitp.` : ""}
+                      {placesLabel(seatsOf(entry))}
+                      {entry.companion_count ? `, davon ${companionsLabel(entry.companion_count)}` : ""}
                       {entry.email ? ` · ${entry.email}` : ""}
                     </Muted>
                     {/* Nur in der Liste der Verwaltung (#2615): die öffentliche Liste bekommt die Namen nie vom Server. */}
-                    {entry.companions?.length ? <Muted testID={`event-participant-${entry.id}-companions`}>mit {companionNamesText(entry.companions)}</Muted> : null}
+                    {entry.companions?.length ? <Muted testID={`event-staff-row-${entry.id}-companions`}>mit {companionNamesText(entry.companions)}</Muted> : null}
                     {entry.note ? <Muted>Hinweis: {entry.note}</Muted> : null}
                     {/* Interne Notiz (EV15): die Verwaltung schreibt sie hier - leer gespeichert löscht sie. Nur, wenn der Server sie mitschickt
                         (Schlüssel da, auch leer): Der Vereinsverwaltung ohne Turnierleitung nimmt er sie weg - dann gibt es kein Feld, sonst
@@ -727,18 +716,7 @@ export function EventDetailScreen({ navigation, route }: Props) {
                   </View>
                 )) : null}
               </>
-            ) : (
-              <>
-                <Heading>Angemeldet</Heading>
-                {participants.slice(0, 12).map((entry) => (
-                  <View key={entry.id} style={styles.participantHead}>
-                    <Body style={styles.flex}>{entry.display_name || "Teilnehmer"}</Body>
-                    <Muted>{entry.seat_count || 1} Platz/Plätze</Muted>
-                  </View>
-                ))}
-                {participants.length > 12 ? <Muted>und {participants.length - 12} weitere</Muted> : null}
-              </>
-            )}
+            ) : null}
           </Card>
         ) : null}
 

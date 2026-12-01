@@ -136,11 +136,14 @@ test("eigener Betrag an der Anmeldung; die Verwaltung klappt die Teilnehmer aus 
 
   expect(screen.getByText(/Dein Kostenbeitrag: 40,00 €/)).toBeTruthy();
   expect(screen.getByText(/abmelden und neu anmelden/)).toBeTruthy();
-  expect(screen.getByText("Teilnehmer (2)")).toBeTruthy();
-  expect(screen.queryByText("Max M.")).toBeNull();
+  // Gesichter für alle (#2676): Paula unter „Angemeldet“, Max auf der Warteliste für sich; die Verwaltung klappt darunter aus.
+  expect(screen.getByTestId("event-participant-r1")).toHaveTextContent(/Paula B\./);
+  expect(screen.getByTestId("event-waitlist-r2")).toHaveTextContent(/Max M\./);
+  expect(screen.getByText("Anmeldungen & Einlass")).toBeTruthy();
+  expect(screen.queryByText("Hinweis: komme später")).toBeNull();
 
   await fireEvent.press(screen.getByTestId("event-participants-toggle"));
-  expect(screen.getByText("Max M.")).toBeTruthy();
+  expect(screen.getByTestId("event-staff-row-r2")).toHaveTextContent(/Max M\./);
   expect(screen.getByText("Hinweis: komme später")).toBeTruthy();
   expect(screen.getByText(/paula@lionsquad-test.at/)).toBeTruthy();
   expect(screen.queryByTestId("event-checkin-r2")).toBeNull();
@@ -169,6 +172,48 @@ test("ohne Rechte nur die öffentliche Liste mit Namen - kein Check-in, keine No
   expect(screen.queryByTestId("event-checkin-r1")).toBeNull();
   expect(screen.queryByTestId("event-offer")).toBeNull();
   expect(screen.getByText("Zum Event anmelden")).toBeTruthy();
+});
+
+// Teilnehmer als Gesichter (#2676): die Kopfzeile ist die eine Stelle für die Zahlen - auch ohne öffentliche Liste; die
+// Anmeldung oben nennt keine Zahlen mehr. Beim Einlass zählt sie Personen, beim externen Anmeldelink gibt es keine.
+test("Kopfzeile statt Zahlen an der Anmeldung - auch ohne öffentliche Liste", async () => {
+  mockGet.mockResolvedValue({ data: { ...EVENT, offer: null, max_participants: 30, registration_summary: { registered_count: 6, reserved_seats: 8, spots_left: 22, waitlist_count: 1 } } });
+  await render(<EventDetailScreen navigation={navigation} route={route} />);
+  await waitFor(() => expect(screen.getByTestId("event-participants-summary")).toBeTruthy());
+  expect(screen.getByTestId("event-participants-summary")).toHaveTextContent("6 Anmeldungen · 8 Plätze belegt · 22 frei · 1 auf der Warteliste");
+  expect(screen.queryByText(/reserviert/)).toBeNull();
+  expect(screen.queryByTestId("event-participants-grid")).toBeNull();
+});
+
+test("Einlass: „6 von 8 Personen da · 2 fehlen noch“, Häkchen und „Fehlt noch“, „Du“ an der eigenen Kachel", async () => {
+  mockGet.mockResolvedValue({
+    data: {
+      ...EVENT, offer: null, status: "live", public_phase: { state: "live" }, participant_view: "public",
+      own_registration: { id: "r1", status: "checked_in", seat_count: 6 },
+      registration_summary: { registered_count: 2, reserved_seats: 8, checked_in_seats: 6, admission_active: true },
+      registrations: [
+        { id: "r1", user_id: "u-1", display_name: "Paula B.", status: "checked_in", seat_count: 6, companion_count: 5 },
+        { id: "r2", user_id: "u-2", display_name: "Max M.", status: "registered", seat_count: 2, companion_count: 1, avatar_url: "/uploads/max.webp" },
+      ],
+      waitlist_registrations: [{ id: "r3", display_name: "Lea W.", status: "waitlist", seat_count: 1 }],
+    },
+  });
+  await render(<EventDetailScreen navigation={navigation} route={route} />);
+  await waitFor(() => expect(screen.getByTestId("event-participants-summary")).toBeTruthy());
+  expect(screen.getByTestId("event-participants-summary")).toHaveTextContent("6 von 8 Personen da · 2 fehlen noch");
+  expect(screen.getByTestId("event-participant-check-r1")).toBeTruthy();
+  expect(screen.getByTestId("event-participant-me-r1")).toHaveTextContent("Du");
+  expect(screen.getByTestId("event-participant-missing-r2")).toHaveTextContent("FEHLT NOCH");
+  expect(screen.getByTestId("event-participant-plus-r2")).toHaveTextContent("+1 Begleitung");
+  expect(within(screen.getByTestId("event-waitlist")).getByText("Lea W.")).toBeTruthy();
+});
+
+test("externer Anmeldelink: keine Kopfzeile, keine Zahlen", async () => {
+  mockGet.mockResolvedValue({ data: { ...EVENT, offer: null, registration_url: "https://example.org/anmelden" } });
+  await render(<EventDetailScreen navigation={navigation} route={route} />);
+  await waitFor(() => expect(screen.getByText("Extern anmelden")).toBeTruthy());
+  expect(screen.queryByTestId("event-participants-summary")).toBeNull();
+  expect(screen.queryByText(/reserviert/)).toBeNull();
 });
 
 // Mehrtägig (#884): Kopfzeile mit Zeitraum und Jetzt-Satz, Karte „Die Tage“ mit Stand je Tag.
