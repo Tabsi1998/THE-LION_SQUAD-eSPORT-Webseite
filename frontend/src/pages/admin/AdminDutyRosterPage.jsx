@@ -181,7 +181,9 @@ export default function AdminDutyRosterPage() {
       setView(data);
       setSheet(null);
       const invited = data.asked?.invited || 0;
-      toast.success(`Abfrage gesendet – ${invited === 1 ? "1 Person ist" : `${invited} Personen sind`} gefragt.`);
+      const longer = data.asked?.extended || 0;
+      toast.success(`Abfrage gesendet – ${invited === 1 ? "1 Person ist" : `${invited} Personen sind`} gefragt.`
+        + (longer ? ` ${longer === 1 ? "1 Person hat" : `${longer} Personen haben`} jetzt mehr Zeit.` : ""));
       return null;
     } catch (err) {
       return formatRequestError(err, "Die Abfrage konnte nicht gesendet werden.");

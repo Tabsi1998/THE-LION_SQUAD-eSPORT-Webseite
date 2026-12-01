@@ -55,10 +55,27 @@ def page_path(event: dict) -> str:
     return f"/events/{event.get('slug') or event['id']}/dienst/wuensche"
 
 
-def round_open(roster: dict | None, now: datetime | None = None) -> bool:
+def _until(rows: list[dict], roster: dict | None) -> datetime | None:
+    """Die Frist einer Person (Review #2718): je Person am Eintrag (``invited_until``), auf allen ihren Tagen gleich. Einträge aus der
+    Zeit davor nehmen die Frist der letzten Abfrage."""
+    stamps = [as_utc(row.get("invited_until")) for row in rows if row.get("invited_until")]
+    if stamps:
+        return max(stamp for stamp in stamps if stamp)
     current = (roster or {}).get("wish_round") or {}
-    deadline = as_utc(current.get("deadline_at"))
-    return bool(current.get("id") and not current.get("closed_at") and deadline and deadline > (now or now_utc()))
+    return as_utc(current.get("closed_at")) or as_utc(current.get("deadline_at"))
+
+
+def person_open(rows: list[dict], roster: dict | None, now: datetime | None = None) -> bool:
+    until = _until(rows, roster) if rows else None
+    return bool(until and until > (now or now_utc()))
+
+
+def _by_person(rows: list[dict]) -> dict[str, list[dict]]:
+    out: dict[str, list[dict]] = {}
+    for row in rows:
+        if row.get("user_id"):
+            out.setdefault(row["user_id"], []).append(row)
+    return out
 
 
 def _choice_label(choice, defs_names: dict[str, str]) -> str | None:
@@ -83,12 +100,19 @@ def lead_view(roster: dict, wishes: list[dict], names: dict[str, str], days: lis
     order = {day["date"]: index for index, day in enumerate(days)}
     invited = {row["user_id"] for row in wishes if row.get("user_id")}
     answered = {row["user_id"] for row in wishes if row.get("user_id") and row.get("answered_at")}
+    # Die Frist gilt je Person (Review #2718): offen ist die Abfrage, solange noch jemand antworten darf - bis zur spätesten Frist.
+    people = _by_person(wishes)
+    untils = {user_id: _until(own, roster) for user_id, own in people.items()}
+    now = now_utc()
+    open_untils = [until for until in untils.values() if until and until > now]
     rows = [{"user_id": row["user_id"], "name": names.get(row["user_id"]) or "Unbekannt", "event_day": row.get("event_day"),
              "choice": row.get("choice"), "choice_label": _choice_label(row.get("choice"), defs_names), "note": row.get("note") or "",
-             "answered_at": row.get("answered_at")} for row in wishes if row.get("user_id")]
+             "answered_at": row.get("answered_at"),
+             "until": untils[row["user_id"]].isoformat() if untils.get(row["user_id"]) else None} for row in wishes if row.get("user_id")]
     return {
-        "round": None if not current else {**{key: current.get(key) for key in ("id", "deadline_at", "mail", "created_at", "closed_at")},
-                                           "open": round_open(roster)},
+        "round": None if not current else {**{key: current.get(key) for key in ("id", "mail", "created_at", "closed_at")},
+                                           "deadline_at": max(open_untils).isoformat() if open_untils else current.get("deadline_at"),
+                                           "open": bool(open_untils), "open_people": len(open_untils)},
         "days": sorted({row["event_day"] for row in rows if row.get("event_day")}, key=lambda value: (order.get(value, 99), value)),
         "invited": len(invited), "answered": len(answered),
         "rows": sorted(rows, key=lambda row: (order.get(row["event_day"], 99), row["event_day"] or "", row["name"].casefold(), row["user_id"])),
@@ -210,28 +234,53 @@ async def ask(db, event: dict, me: dict, raw: dict, now: datetime | None = None)
         deadline = _deadline(raw.get("deadline"), days, current)
         people = await _invitees(db, event, roster, raw)
         stamp = current.isoformat()
-        fresh: set[str] = set()
+        existing: dict[str, list[dict]] = {}
+        for row in await db.duty_shift_wishes.find({"roster_id": roster["id"], "user_id": {"$in": people}}, {"_id": 0}).to_list(LIST_MAX):
+            existing.setdefault(row["user_id"], []).append(row)
+        # Je Person: neue Tage (Einladung), längere Frist („Mehr Zeit …“) oder - noch offen und ohne Antwort - eine Erinnerung.
+        # Die Frist wird nur länger; wer nicht in dieser Abfrage steht, behält Frist und Stand.
+        asked: list[str] = []
+        extended: dict[str, datetime] = {}
         for user_id in people:
+            before = existing.get(user_id) or []
+            old_until = _until(before, roster) if before else None
+            new_until = max(old_until, deadline) if old_until else deadline
+            fresh = False
             for day_date in wanted:
                 result = await db.duty_shift_wishes.update_one(
                     {"roster_id": roster["id"], "user_id": user_id, "event_day": day_date},
                     {"$setOnInsert": {"id": new_id(), "event_id": event["id"], "choice": None, "note": "", "invited_at": stamp,
                                       "invited_by": me["id"], "answered_at": None, "updated_at": stamp}},
                     upsert=True)
-                if getattr(result, "upserted_id", None) is not None:
-                    fresh.add(user_id)
+                fresh = fresh or getattr(result, "upserted_id", None) is not None
+            await db.duty_shift_wishes.update_many({"roster_id": roster["id"], "user_id": user_id},
+                                                   {"$set": {"invited_until": new_until.isoformat()}})
+            if fresh:
+                asked.append(user_id)
+            elif old_until and new_until > old_until:
+                extended[user_id] = new_until
+            elif new_until > current and not all(row.get("choice") for row in before):
+                asked.append(user_id)
         wish_round = {"id": new_id(), "deadline_at": deadline.isoformat(), "mail": bool(raw.get("mail")), "created_at": stamp,
                       "created_by": me["id"], "closed_at": None}
         await db.duty_rosters.update_one({"id": roster["id"]}, {"$set": {"wish_round": wish_round}})
     await duty_roster._audit(db, "duty.shift_wishes.ask", me, event, {"round_id": wish_round["id"], "invited": len(people),
-                                                                      "new": len(fresh), "days": wanted})
-    sent = await _notify(db, event, {**roster, "wish_round": wish_round}, people, wanted, deadline)
-    return {"invited": len(people), "new": len(fresh), **sent}
+                                                                      "asked": len(asked), "extended": len(extended), "days": wanted})
+    roster = {**roster, "wish_round": wish_round}
+    sent = await _notify(db, event, roster, asked, wanted, deadline)
+    longer = await _notify_longer(db, event, roster, extended)
+    return {"invited": len(people), "new": len([uid for uid in asked if uid not in existing]), "extended": len(extended),
+            "notified": sent["notified"] + longer, "mails": sent["mails"]}
+
+
+def _day_text(value: datetime) -> str:
+    """Die Frist ist das Ende des gewählten Tages - genannt wird der Tag selbst („Mi 9. Dezember“)."""
+    return format_date(value - timedelta(minutes=1), relative=False)
 
 
 async def _notify(db, event: dict, roster: dict, people: list[str], wanted: list[str], deadline: datetime) -> dict:
     """Glocke und Push (Thema „Dienstplan“) an jede eingeladene Person; die Mail nur, wenn die Leitung sie angehakt hat. Je Abfrage
-    und Person einmal."""
+    und Person einmal. Genannt wird die eigene Frist der Person (die längere, wenn sie schon gefragt war)."""
     from services.notification_preferences import send_user_template
     from services.user_notifications import build_public_url, create_user_notification
 
@@ -239,15 +288,15 @@ async def _notify(db, event: dict, roster: dict, people: list[str], wanted: list
     path = path_for(event)
     url = await build_public_url(path)
     day_text = ", ".join(format_date(duty_time._local(date.fromisoformat(value), (12, 0)), relative=False) for value in wanted)
-    # Die Frist ist das Ende des gewählten Tages - genannt wird der Tag selbst („bis Mi 9. Dezember“).
-    until = format_date(deadline - timedelta(minutes=1), relative=False)
-    body = f"Sag bis {until}, welche Schicht dir passt: {day_text}. Die Leitung teilt danach ein."
     notified = mails = 0
     users = {user["id"]: user for user in await duty_roster._recipients(db, people)}
+    untils = await _untils(db, roster, people)
     for user_id in people:
         user = users.get(user_id)
         if not user:
             continue
+        until = _day_text(untils.get(user_id) or deadline)
+        body = f"Sag bis {until}, welche Schicht dir passt: {day_text}. Die Leitung teilt danach ein."
         key = f"duty-wishes:{roster['id']}:{roster['wish_round']['id']}:{user_id}"
         meta = {"category": duty_roster.CATEGORY, "event_id": event["id"], "dedupe_key": key, "unique_dedupe": True, "importance": "important"}
         try:
@@ -267,13 +316,51 @@ async def _notify(db, event: dict, roster: dict, people: list[str], wanted: list
     return {"notified": notified, "mails": mails}
 
 
+async def _notify_longer(db, event: dict, roster: dict, extended: dict[str, datetime]) -> int:
+    """„Mehr Zeit für deine Schicht-Wünsche“ (Review #2718): kurz in Glocke und Push, je Person und neuer Frist einmal."""
+    from services.user_notifications import create_user_notification
+
+    name = event.get("name") or "Event"
+    notified = 0
+    active = {user["id"] for user in await duty_roster._recipients(db, extended)}
+    for user_id, until in sorted(extended.items()):
+        if user_id not in active:
+            continue
+        key = f"duty-wishes-longer:{roster['id']}:{user_id}:{until.isoformat()}"
+        meta = {"category": duty_roster.CATEGORY, "event_id": event["id"], "dedupe_key": key, "unique_dedupe": True}
+        try:
+            doc = await create_user_notification(user_id, f"{name}: Mehr Zeit für deine Schicht-Wünsche",
+                                                 f"Du kannst deine Schicht-Wünsche jetzt bis {_day_text(until)} abgeben oder ändern.",
+                                                 path_for(event), kind="duty_roster", meta=meta)
+            notified += 1 if doc else 0
+        except Exception:
+            logger.warning("Schicht-Wünsche %s: Nachricht an %s nicht angelegt", log_safe(event["id"]), log_safe(user_id), exc_info=True)
+    return notified
+
+
+async def _untils(db, roster: dict, people: list[str]) -> dict[str, datetime]:
+    rows = await db.duty_shift_wishes.find({"roster_id": roster["id"], "user_id": {"$in": list(people)}},
+                                           {"_id": 0, "user_id": 1, "invited_until": 1}).to_list(LIST_MAX)
+    out: dict[str, list[dict]] = {}
+    for row in rows:
+        out.setdefault(row["user_id"], []).append(row)
+    return {user_id: _until(own, roster) for user_id, own in out.items()}
+
+
 async def close(db, event: dict, me: dict, now: datetime | None = None) -> None:
-    """Die Abfrage vorzeitig beenden - danach lassen sich keine Wünsche mehr ändern; die abgegebenen bleiben sichtbar."""
+    """Die Abfrage vorzeitig beenden - für alle, die gerade antworten dürften; die abgegebenen Wünsche bleiben sichtbar. Wer danach
+    neu gefragt wird, bekommt seine eigene Frist (Review #2718)."""
+    current = now or now_utc()
     roster = await duty_roster.load_roster(db, event)
-    if not round_open(roster, now):
+    rows = await roster_rows(db, roster)
+    open_people = [user_id for user_id, own in _by_person(rows).items() if person_open(own, roster, current)]
+    if not open_people:
         raise DutyError(409, "Es läuft keine Abfrage.")
-    await db.duty_rosters.update_one({"id": roster["id"]}, {"$set": {"wish_round.closed_at": (now or now_utc()).isoformat()}})
-    await duty_roster._audit(db, "duty.shift_wishes.close", me, event, {"round_id": roster["wish_round"]["id"]})
+    stamp = current.isoformat()
+    await db.duty_shift_wishes.update_many({"roster_id": roster["id"], "user_id": {"$in": open_people}}, {"$set": {"invited_until": stamp}})
+    await db.duty_rosters.update_one({"id": roster["id"]}, {"$set": {"wish_round.closed_at": stamp}})
+    await duty_roster._audit(db, "duty.shift_wishes.close", me, event, {"round_id": (roster.get("wish_round") or {}).get("id"),
+                                                                       "people": len(open_people)})
 
 
 async def sources(db, event: dict, limit: int = 30) -> list[dict]:
@@ -329,14 +416,15 @@ async def helper_view(db, event: dict, user: dict | None, now: datetime | None =
         options += [{"key": ALL, "label": CHOICE_LABELS[ALL], "time": None}, {"key": CANNOT, "label": CHOICE_LABELS[CANNOT], "time": None}]
         out_days.append({"date": day["date"], "title": day.get("title") or "", "kind": day.get("kind") or "event", "options": options,
                          "choice": row.get("choice"), "note": row.get("note") or "", "answered_at": row.get("answered_at")})
-    current = roster.get("wish_round") or {}
+    until = _until(rows, roster)
     assigned = bool(roster.get("published_version") is not None and await db.duty_shifts.find_one(
         {"roster_id": roster["id"], "published.user_id": user["id"]}, {"_id": 1}))
     return {
         "event": {"id": event["id"], "name": event.get("name") or "Event", "slug": event.get("slug"),
                   "cancelled": event.get("status") == "cancelled"},
-        "deadline_at": current.get("deadline_at"), "closed_at": current.get("closed_at"),
-        "open": round_open(roster, now) and event.get("status") != "cancelled",
+        # Die eigene Frist der Person (Review #2718) - eine Abfrage an andere ändert sie nicht.
+        "deadline_at": until.isoformat() if until else None, "closed_at": None,
+        "open": person_open(rows, roster, now) and event.get("status") != "cancelled",
         "varies": varies, "note_max": NOTE_MAX, "assigned": assigned, "days": out_days,
     }
 
@@ -351,7 +439,7 @@ async def answer(db, event: dict, user: dict, answers: list[dict], now: datetime
         rows = await _own_rows(db, roster, user["id"]) if roster else []
         if not rows:
             raise DutyError(404, duty_roster.NOT_FOUND)
-        if not round_open(roster, current):
+        if not person_open(rows, roster, current):
             raise DutyError(409, CLOSED)
         by_day = {row["event_day"]: row for row in rows}
         days = duty_roster.plan_days(event, roster)
@@ -380,12 +468,12 @@ async def answer(db, event: dict, user: dict, answers: list[dict], now: datetime
 
 async def helper_banner(db, event: dict, roster: dict, user: dict, now: datetime | None = None) -> dict | None:
     """Für „Mein Dienst“: Ist die Person zu einer laufenden Abfrage eingeladen? Mit Frist und ob sie schon geantwortet hat."""
-    if not roster or not round_open(roster, now):
+    if not roster or not roster.get("id"):
         return None
     rows = await _own_rows(db, roster, user["id"])
-    if not rows:
+    if not rows or not person_open(rows, roster, now):
         return None
-    return {"deadline_at": roster["wish_round"]["deadline_at"], "answered": all(row.get("choice") for row in rows),
+    return {"deadline_at": _until(rows, roster).isoformat(), "answered": all(row.get("choice") for row in rows),
             "url": page_path(event)}
 
 
@@ -396,14 +484,15 @@ async def open_rows(db, user: dict, now: datetime | None = None) -> list[dict]:
     current = now or now_utc()
     today = current.astimezone(duty_time.VIENNA).date().isoformat()
     rows = await db.duty_shift_wishes.find({"user_id": user["id"], "event_day": {"$gte": today}},
-                                           {"_id": 0, "roster_id": 1, "event_id": 1, "choice": 1}).to_list(500)
+                                           {"_id": 0, "roster_id": 1, "event_id": 1, "choice": 1, "invited_until": 1}).to_list(500)
     if not rows:
         return []
     by_roster: dict[str, list[dict]] = {}
     for row in rows:
         by_roster.setdefault(row["roster_id"], []).append(row)
     rosters = await db.duty_rosters.find({"id": {"$in": sorted(by_roster)}}, {"_id": 0, "id": 1, "event_id": 1, "wish_round": 1}).to_list(len(by_roster))
-    open_ones = [roster for roster in rosters if round_open(roster, current)]
+    # Die eigene Frist der Person (Review #2718).
+    open_ones = [roster for roster in rosters if person_open(by_roster[roster["id"]], roster, current)]
     if not open_ones:
         return []
     events = {row["id"]: row for row in await db.events.find({"id": {"$in": [roster["event_id"] for roster in open_ones]}, "status": {"$ne": "cancelled"}},
@@ -415,7 +504,7 @@ async def open_rows(db, user: dict, now: datetime | None = None) -> list[dict]:
             continue
         own = by_roster[roster["id"]]
         out.append({"kind": "shift_wishes", "id": event["id"], "title": event.get("name") or "Event", "slug": event.get("slug"),
-                    "url": page_path(event), "deadline_at": roster["wish_round"]["deadline_at"], "days": len(own),
+                    "url": page_path(event), "deadline_at": _until(own, roster).isoformat(), "days": len(own),
                     "answered": all(row.get("choice") for row in own)})
     return sorted(out, key=lambda row: (row["deadline_at"] or "", row["title"]))
 

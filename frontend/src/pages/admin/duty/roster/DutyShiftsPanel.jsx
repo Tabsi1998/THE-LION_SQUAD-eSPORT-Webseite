@@ -290,9 +290,9 @@ export function DutyWishAskSheet({ view, saving = false, onClose, onSave }) {
           })}
         </div>
         <TextField label="Antworten bis (einschließlich)" type="date" value={form.deadline} onChange={(value) => set("deadline", value)} min={today} max={lastDay}
-          testId="duty-ask-deadline" hint="Danach lassen sich die Wünsche nicht mehr ändern." />
+          testId="duty-ask-deadline" hint="Gilt je Person. Wer schon gefragt wurde, behält seine Frist – eine spätere verlängert sie (mit kurzer Nachricht)." />
       </FormSection>
-      <FormSection title="Wer gefragt wird" plain hint="Alles lässt sich kombinieren. Wer schon gefragt wurde, behält seine Antworten.">
+      <FormSection title="Wer gefragt wird" plain hint="Alles lässt sich kombinieren. Wer schon gefragt wurde, behält seine Antworten. Nach „Abfrage beenden“ öffnet sie sich nur für die, die du hier neu fragst.">
         <label className="flex min-h-11 items-center gap-3 text-white">
           <input type="checkbox" checked={form.include_assigned} onChange={(event) => set("include_assigned", event.target.checked)} disabled={!assigned}
             className="h-5 w-5 accent-[#29B6E8]" data-testid="duty-ask-assigned" />

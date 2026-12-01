@@ -33,10 +33,10 @@ async def person(flow, name: str, *, areas=()) -> dict:
     return {**user, "areas": list(areas)}
 
 
-async def make_event(flow, name: str = "Frühjahrsmesse", days_ahead: int = 10) -> dict:
+async def make_event(flow, name: str = "Frühjahrsmesse", days_ahead: int = 10, hours: int = 12) -> dict:
     start = (now_utc() + timedelta(days=days_ahead)).replace(hour=8, minute=0, second=0, microsecond=0)
     event = {"id": new_id(), "slug": f"messe-{new_id()[:6]}", "name": name, "status": "scheduled", "visibility": "public",
-             "start_date": start.isoformat(), "end_date": (start + timedelta(hours=12)).isoformat()}
+             "start_date": start.isoformat(), "end_date": (start + timedelta(hours=hours)).isoformat()}
     await flow.db.events.insert_one(dict(event))
     return event
 
@@ -166,13 +166,13 @@ async def test_mail_nur_mit_haken_frist_und_einmal_je_abfrage(flow):
                                                                           "user_ids": [anna["id"]], "mail": True}))
     assert view["asked"]["notified"] == 1
     assert view["asked"]["mails"] in (0, 1)  # nach den Einstellungen der Person - die Vorlage selbst prüft test_mail_catalog
-    # Eine zweite Abfrage (z. B. mit neuer Frist) erinnert noch einmal - die Antworten bleiben.
+    # Eine zweite Abfrage mit derselben Frist: die Antworten bleiben; wer schon alles beantwortet hat, bekommt keine Erinnerung.
     flow.act_as(anna)
     await ok(await flow.put(f"/api/events/{event['slug']}/dienst/schicht-wuensche", json={"answers": [{"event_day": day_of(event), "choice": "all"}]}))
     flow.act_as(lead)
     view = await ok(await flow.post(f"{base(event)}/shift-wishes", json={"days": [day_of(event)], "deadline": deadline_of(event), "user_ids": [anna["id"]]}))
     assert view["asked"]["new"] == 0 and view["shift_wishes"]["answered"] == 1
-    assert await flow.db.notifications.count_documents({"user_id": anna["id"], "title": {"$regex": "Schicht-Wünsche"}}) == 2
+    assert await flow.db.notifications.count_documents({"user_id": anna["id"], "title": {"$regex": "Schicht-Wünsche"}}) == 1
     # Dienst-Übersicht und Merker im Menü auch ohne eingeteilten Dienst.
     flow.act_as(anna)
     overview = await ok(await flow.get("/api/users/me/duty"))
@@ -180,8 +180,58 @@ async def test_mail_nur_mit_haken_frist_und_einmal_je_abfrage(flow):
         ("shift_wishes", f"/events/{event['slug']}/dienst/wuensche", True)]
     assert (await ok(await flow.get("/api/users/me/duty-rosters")))["shift_wishes"][0]["id"] == event["id"]
     # Nach der Frist: keine Zeile mehr.
-    await flow.db.duty_rosters.update_one({"event_id": event["id"]}, {"$set": {"wish_round.deadline_at": (now_utc() - timedelta(minutes=1)).isoformat()}})
+    await flow.db.duty_shift_wishes.update_many({"event_id": event["id"]}, {"$set": {"invited_until": (now_utc() - timedelta(minutes=1)).isoformat()}})
     assert (await ok(await flow.get("/api/users/me/duty")))["shift_wishes"] == []
+
+
+@pytest.mark.asyncio
+async def test_frist_je_person_nur_laenger_mit_nachricht_und_beendet_bleibt_beendet(flow):
+    """Review #2718 (M1): Eine neue Abfrage ändert Frist und Stand der schon Gefragten nie still. Die Frist gilt je Person und
+    wird nur länger (das Maximum aus alter und neuer); wird sie länger, kommt einmal „Mehr Zeit …“. Eine beendete Abfrage öffnet
+    sich nur für die, die neu gefragt werden."""
+    lead = await person(flow, "Lena Leitung", areas=["tournaments"])
+    anna, ben = await person(flow, "Anna Früh"), await person(flow, "Ben Später")
+    event = await make_event(flow, hours=80)
+    await plan_with_shifts(flow, event, lead)
+    days = [day["date"] for day in duty_time.event_days(event)]
+    today = now_utc().astimezone(duty_time.VIENNA).date().isoformat()
+
+    async def deadline(helper):
+        flow.act_as(helper)
+        view = await ok(await flow.get(f"/api/events/{event['slug']}/dienst/schicht-wuensche"))
+        flow.act_as(lead)
+        return view["deadline_at"], view["open"]
+
+    async def longer(helper):
+        return await flow.db.notifications.count_documents({"user_id": helper["id"], "title": {"$regex": "Mehr Zeit"}})
+
+    await ok(await flow.post(f"{base(event)}/shift-wishes", json={"days": days[:1], "deadline": days[2], "user_ids": [anna["id"]]}))
+    anna_before = await deadline(anna)
+    # Ben mit kürzerer Frist dazu: Annas Frist bleibt, sie bekommt nichts.
+    await ok(await flow.post(f"{base(event)}/shift-wishes", json={"days": days[:1], "deadline": today, "user_ids": [ben["id"]]}))
+    assert await deadline(anna) == anna_before
+    assert await flow.db.notifications.count_documents({"user_id": anna["id"]}) == 1
+    # Kürzere Frist für Anna: es gilt die längere.
+    await ok(await flow.post(f"{base(event)}/shift-wishes", json={"days": days[:1], "deadline": days[1], "user_ids": [anna["id"]]}))
+    assert (await deadline(anna))[0] == anna_before[0]
+    # Längere Frist: „Mehr Zeit …“ genau einmal, auch wenn die Leitung dieselbe Abfrage noch einmal schickt.
+    view = await ok(await flow.post(f"{base(event)}/shift-wishes", json={"days": days[:1], "deadline": days[3], "user_ids": [anna["id"]]}))
+    assert view["asked"]["extended"] == 1
+    assert (await deadline(anna))[0] > anna_before[0]
+    await ok(await flow.post(f"{base(event)}/shift-wishes", json={"days": days[:1], "deadline": days[3], "user_ids": [anna["id"]]}))
+    assert await longer(anna) == 1 and await longer(ben) == 0
+    note = await flow.db.notifications.find_one({"user_id": anna["id"], "title": {"$regex": "Mehr Zeit"}}, {"_id": 0})
+    assert note["url"] == f"/dienst/{event['slug']}/wuensche" and "bis" in note["body"]
+
+    # Beenden schließt für alle; eine neue Einladung öffnet nur für Ben wieder.
+    await ok(await flow.post(f"{base(event)}/shift-wishes/close"))
+    assert (await deadline(anna))[1] is False and (await deadline(ben))[1] is False
+    view = await ok(await flow.post(f"{base(event)}/shift-wishes", json={"days": days[:1], "deadline": days[2], "user_ids": [ben["id"]]}))
+    assert (await deadline(ben))[1] is True and (await deadline(anna))[1] is False
+    assert view["shift_wishes"]["round"]["open"] is True, "die Abfrage läuft - für Ben"
+    flow.act_as(anna)
+    closed = await flow.put(f"/api/events/{event['slug']}/dienst/schicht-wuensche", json={"answers": [{"event_day": days[0], "choice": "all"}]})
+    assert closed.status_code == 409
 
 
 @pytest.mark.asyncio
