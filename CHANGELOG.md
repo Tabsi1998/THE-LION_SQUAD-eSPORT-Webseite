@@ -1,5 +1,23 @@
 # Changelog
 
+## [1.118.0](https://github.com/Tabsi1998/THE-LION_SQUAD-eSPORT-Webseite/compare/v1.117.0...v1.118.0) (2026-12-01)
+
+
+### Neu
+
+* **liga:** abgebrochenes Zurücknehmen lässt sich fortsetzen, ohne Überbuchung und ohne doppelte Nachrichten ([6d45a7e](https://github.com/Tabsi1998/THE-LION_SQUAD-eSPORT-Webseite/commit/6d45a7e12c3fccf6c85c776cbca93aa2934e60bc))
+* **liga:** Absage einer Season zurücknehmen – Season, Staffeln und Anmeldungen wie vor der Absage ([6d45a7e](https://github.com/Tabsi1998/THE-LION_SQUAD-eSPORT-Webseite/commit/6d45a7e12c3fccf6c85c776cbca93aa2934e60bc))
+
+
+### Fehlerbehebungen
+
+* **erfolge:** Medaillen ohne Striche am Rand wie in der Demo ([f89ec68](https://github.com/Tabsi1998/THE-LION_SQUAD-eSPORT-Webseite/commit/f89ec681c482668e32cec1d2e17f08e2fd782cfc))
+
+
+### Dokumentation
+
+* **hilfe:** FAQ „Season abgesagt“ nennt das Zurücknehmen der Absage ([6d45a7e](https://github.com/Tabsi1998/THE-LION_SQUAD-eSPORT-Webseite/commit/6d45a7e12c3fccf6c85c776cbca93aa2934e60bc))
+
 ## 1.117.0 (01.12.2026)
 
 ### Neu
