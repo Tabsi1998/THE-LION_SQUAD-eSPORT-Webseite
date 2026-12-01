@@ -140,6 +140,33 @@ describe("AchievementsShowcasePage (#619, #1229)", () => {
     expect(ticker).toHaveTextContent(/Ben\s*hat\s*Spielmacher II\s*\(Eisen\)/);
   });
 
+  it("der Erfolg der Woche feiert beim Antippen (#2763) - per Maus und Tastatur, ruhig bei „Bewegung reduzieren“", async () => {
+    const original = { matchMedia: window.matchMedia, animate: window.Element.prototype.animate };
+    const prefer = (reduce) => {
+      window.matchMedia = (query) => ({ matches: reduce && String(query).includes("reduce"), media: query, addEventListener() {}, removeEventListener() {} });
+    };
+    window.Element.prototype.animate = vi.fn(() => ({ onfinish: null, cancel() {} }));
+    prefer(false);
+    try {
+      mockApi();
+      renderPage();
+      const medal = await screen.findByTestId("week-award-medal");
+      expect(medal.tagName).toBe("BUTTON");
+      expect(medal).toHaveAccessibleName("Spielmacher II feiern");
+      fireEvent.click(medal);
+      expect(document.body.querySelector(":scope > .tls-medal-burst")).not.toBeNull();
+      document.querySelectorAll(".tls-medal-burst").forEach((layer) => layer.remove());
+      prefer(true);
+      medal.focus();
+      fireEvent.click(medal, { detail: 0 });
+      expect(document.querySelector(".tls-medal-burst")).toBeNull();
+    } finally {
+      window.matchMedia = original.matchMedia;
+      window.Element.prototype.animate = original.animate;
+      document.querySelectorAll(".tls-medal-burst").forEach((layer) => layer.remove());
+    }
+  });
+
   it("zeigt die Kategorien zugeklappt mit dem Fortschritt der Community, Geheim mit Zähler", async () => {
     mockApi();
     renderPage();
