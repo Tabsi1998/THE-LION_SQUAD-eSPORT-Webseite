@@ -148,6 +148,26 @@ test.describe("Matchplan-Seite", () => {
     await shot(page, "05-worst-case-desktop.png");
   });
 
+  // Nichts abschneiden (#1314, Review Stufe 2): der Stationsname bricht im Bahnetikett um, aber nie in die nächste Bahn -
+  // die Bahn bleibt 64 px hoch (das Ziehen rechnet mit LANE_HEIGHT), ein langer Name kommt eine Stufe kleiner.
+  test("Worst Case: ein sehr langer Stationsname läuft nicht in die nächste Bahn", async ({ page }) => {
+    await page.setViewportSize({ width: 1440, height: 900 });
+    const state = structuredClone(fixture.big);
+    const name = "Station Switch 3 im großen Saal hinten links · Switch 2";
+    state.stations = state.stations.map((station, index) => (index === 0 ? { ...station, name } : station));
+    const tid = await mockState(page, state);
+    await page.goto(`/admin/tournaments/${tid}?tab=matchplan`);
+    await expect(page.getByTestId(/^mp-lane-/)).toHaveCount(8);
+    await expect(page.getByTestId("mp-timeline")).toContainText("hinten links");
+    const spill = await page.evaluate(() => [...document.querySelectorAll('[data-testid^="mp-lane-"]')].map((lane) => {
+      const box = lane.getBoundingClientRect();
+      const parts = [...lane.querySelector(".mp-lane__label").children].map((child) => child.getBoundingClientRect());
+      const over = Math.max(Math.max(...parts.map((rect) => rect.bottom)) - box.bottom, box.top - Math.min(...parts.map((rect) => rect.top)));
+      return { name: lane.getAttribute("data-name"), over: Math.round(over), height: Math.round(box.height) };
+    }).filter((row) => row.over > 0 || row.height !== 64));
+    expect(spill).toEqual([]);
+  });
+
   test("online: keine Stationen, Fristen je Spiel", async ({ page }) => {
     await page.setViewportSize({ width: 1440, height: 900 });
     const tid = await mockState(page, fixture.online);

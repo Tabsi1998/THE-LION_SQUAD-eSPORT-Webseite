@@ -73,9 +73,11 @@
 .mp-lane { display: grid; grid-template-columns: var(--mp-label) 1fr; height: 64px; border-bottom: 1px solid rgba(255, 255, 255, 0.06); }
 .mp-lane:last-of-type { border-bottom: 0; }
 .mp-lane__label { position: sticky; left: 0; z-index: 3; display: flex; flex-direction: column; justify-content: center; gap: 2px; padding: 0 12px; min-width: 0; background: var(--tls-surface-1); border-right: 1px solid rgba(255, 255, 255, 0.08); }
-/* Der Stationsname bricht in der festen Spalte in eine zweite Zeile um (#1314) - zwei Zeilen und die Angabe darunter
-   passen in die 64 px der Bahn. */
-.mp-lane__name { font-size: 14px; font-weight: 600; line-height: 1.25; color: #fff; overflow-wrap: anywhere; }
+/* Der Stationsname bricht in der festen Spalte um (#1314), läuft aber nie in die nächste Bahn: die Bahn bleibt 64 px
+   hoch (das Ziehen rechnet mit LANE_HEIGHT), der Name steht mit 13 px, ein langer (ab 37 Zeichen, data-long) mit 12 px -
+   so passen drei Zeilen und die Angabe darunter. */
+.mp-lane__name { font-size: 13px; font-weight: 600; line-height: 1.2; color: #fff; overflow-wrap: anywhere; }
+.mp-lane__name[data-long="true"] { font-size: var(--tls-type-label-size); }
 .mp-lane__meta { font-size: 12px; color: rgba(255, 255, 255, 0.45); }
 .mp-lane[data-status="broken"] .mp-lane__meta, .mp-lane[data-status="missing"] .mp-lane__meta { color: var(--tls-warn); }
 .mp-lane[data-status="missing"] .mp-lane__name { color: var(--tls-warn); }
