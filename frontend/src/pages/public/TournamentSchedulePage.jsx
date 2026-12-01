@@ -264,7 +264,7 @@ export default function TournamentSchedulePage() {
                 <ChevronLeft className="w-5 h-5" />
               </button>
               <div className="text-center min-w-0">
-                <div className="tls-type-section truncate" data-testid="matchday-title">
+                <div className="tls-type-section tls-wrap" data-testid="matchday-title">
                   Spieltag {currentWeek.number}
                 </div>
                 <div className="mt-0.5 tls-type-small text-white/55 tabular-nums" data-testid="matchday-range">
@@ -363,10 +363,10 @@ function ScheduleCard({ entry, resolved, changed = false }) {
       data-changed={changed ? "true" : undefined}
       data-tone={tone}
       data-mine={entry.mine ? "true" : undefined}
-      className={`tls-bracket-node tls-sched-card block rounded-md border border-white/10 ${tone === "live" ? "tls-bracket-live" : ""} ${entry.mine ? "is-mine tls-you" : ""} ${changed ? "tls-changed" : ""}`}
+      className={`tls-bracket-node tls-sched-card flex flex-col rounded-md border border-white/10 ${tone === "live" ? "tls-bracket-live" : ""} ${entry.mine ? "is-mine tls-you" : ""} ${changed ? "tls-changed" : ""}`}
     >
       <div className="tls-bracket-head">
-        <span className="min-w-0 truncate tls-type-label text-white/50">{head}</span>
+        <span className="tls-wrap tls-type-label text-white/50">{head}</span>
         <span className="flex shrink-0 items-center gap-2">
           {changed && <span className="tls-new-chip" data-testid={`schedule-fresh-${match.id}`}>gerade eingetragen</span>}
           <StatusLabel entry={entry} />
@@ -387,7 +387,8 @@ function ScheduleCard({ entry, resolved, changed = false }) {
           </div>
         ))}
       </div>
-      <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 border-t border-white/5 px-2.5 py-2">
+      {/* Gleiche Kartenhöhen in einer Reihe (#1314): bricht ein Name um, bleibt die Zeile mit Termin und Station unten. */}
+      <div className="mt-auto flex flex-wrap items-center justify-between gap-x-3 gap-y-1 border-t border-white/5 px-2.5 py-2">
         <When entry={entry} resolved={resolved} />
         {entry.stationLabel && (
           <span className="inline-flex items-center gap-1 tls-type-label text-[var(--tls-brand)]" data-testid={`schedule-station-${match.id}`}>
@@ -413,7 +414,7 @@ function StationView({ entries, changedMatches, queue = null, staleSince = 0 }) 
         <section key={station.key} className="min-w-0" aria-labelledby={`station-${station.key}`} data-testid={`schedule-station-group-${station.key}`}>
           <h2 id={`station-${station.key}`} className="flex items-baseline justify-between gap-3 tls-type-section">
             <span className="flex min-w-0 items-baseline gap-2">
-              <span className="min-w-0 truncate">{station.name}</span>
+              <span className="tls-wrap">{station.name}</span>
               {station.device && <span className="shrink-0 tls-type-small font-semibold text-white/50" data-testid={`schedule-station-device-${station.name}`}>{station.device}</span>}
             </span>
             <span className="shrink-0 tls-type-small font-semibold text-white/45">{station.entries.length} {station.entries.length === 1 ? "Spiel" : "Spiele"}</span>
@@ -447,7 +448,7 @@ function StationView({ entries, changedMatches, queue = null, staleSince = 0 }) 
                     )}
                     <span className="flex min-w-0 items-center gap-2 tls-type-small text-white/45">
                       {entry.mine ? <span className="tls-you-tag" data-testid={`schedule-you-${entry.match.id}`}>{entry.mineLabel || "Du"}</span> : null}
-                      <span className="truncate">{[entry.groupLabel, entry.roundLabel].filter(Boolean).join(" · ")}</span>
+                      <span className="tls-wrap">{[entry.groupLabel, entry.roundLabel].filter(Boolean).join(" · ")}</span>
                     </span>
                   </span>
                   <StatusLabel entry={entry} compact />

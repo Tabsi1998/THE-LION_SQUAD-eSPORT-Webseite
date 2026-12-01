@@ -469,7 +469,9 @@ button.tls-bracket-row:active, .tls-bracket-head:active { transform: scale(calc(
   .tls-sched-card:hover { border-color: rgb(var(--tls-brand-rgb) / 0.45); }
 }
 .tls-sched-card:focus-visible, .tls-sched-line:focus-visible { outline: 2px solid var(--tls-brand); outline-offset: 2px; }
-.tls-sched-name { overflow-wrap: anywhere; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; line-height: 1.3; }
+/* Namen im Spielplan stehen ganz da (#1314) - Umbruch an Leerzeichen und Bindestrich, mitten im Wort nur ein Wort, das
+   allein breiter ist als seine Zeile (wie .tls-wrap--name); die Karten einer Reihe bleiben gleich hoch (Raster). */
+.tls-sched-name { min-width: 0; overflow-wrap: anywhere; line-height: 1.3; }
 .tls-sched-status {
   display: inline-flex; align-items: center; gap: 6px; font-size: var(--tls-type-label-size); font-weight: 700; letter-spacing: 0.1em;
   text-transform: uppercase; white-space: nowrap; color: var(--tls-text-muted);
