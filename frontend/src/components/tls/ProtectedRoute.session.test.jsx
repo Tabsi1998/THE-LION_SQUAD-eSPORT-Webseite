@@ -64,7 +64,7 @@ test("abmelden, neu anmelden, geschützte Seite, Sitzung läuft ab -> Anmeldung 
   apiMock.post.mockResolvedValue({ data: { id: "u-k", username: "kiesel" } });
   await act(async () => { await auth.login("a@b.c", "x"); });
   await waitFor(() => expect(auth.signOutTo).toBeNull());
-  act(() => navigate("/mein-bereich/rechnungen"));
+  await act(async () => { navigate("/mein-bereich/rechnungen"); });
   await screen.findByTestId("rechnungen");
   apiMock.get.mockRejectedValue({ response: { status: 401 } });
   await act(async () => { await auth.refresh(); });

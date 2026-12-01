@@ -42,10 +42,12 @@ function renderApp(start) {
 async function signedInOn(path) {
   apiMock.get.mockResolvedValue({ data: { id: "u-k", username: "kiesel" }, headers: {} });
   renderApp(path);
-  await screen.findByTestId(path.includes("rechnungen") ? "rechnungen" : "privat");
+  await screen.findByTestId(path.includes("rechnungen") ? "rechnungen" : "privat", {}, WAIT);
 }
 
 const path = () => screen.getByTestId("here").dataset.path;
+// Unter Last in der CI braucht der Weg mehr als die üblichen 1000 ms - gewartet wird auf das Ergebnis, nicht auf die Zeit.
+const WAIT = { timeout: 5000 };
 
 beforeEach(() => {
   apiMock.get.mockReset();
@@ -61,7 +63,7 @@ test("„Konto löschen“: erst der Weg zur Startseite, dann abmelden - es blei
     navigate("/", { replace: true });
     await auth.logout({ afterDelete: true, to: "/" });
   });
-  await screen.findByTestId("start");
+  await screen.findByTestId("start", {}, WAIT);
   expect(path()).toBe("/");
   expect(screen.queryByTestId("login")).toBeNull();
   expect(auth.user).toBeNull();
@@ -73,7 +75,7 @@ test("Abmelden über das Menü: erst abmelden, dann der Weg - die offene geschü
   await act(async () => {
     if (await auth.logout()) navigate("/");
   });
-  await screen.findByTestId("start");
+  await screen.findByTestId("start", {}, WAIT);
   expect(path()).toBe("/");
 });
 
@@ -84,7 +86,7 @@ test("neues Passwort: das Abmelden führt zur Anmeldung", async () => {
     await auth.logout({ to: "/login" });
     navigate("/login");
   });
-  await screen.findByTestId("login");
+  await screen.findByTestId("login", {}, WAIT);
   expect(path()).toBe("/login");
 });
 
@@ -95,16 +97,19 @@ test("abgemeldet eine geschützte Seite öffnen führt wie immer zur Anmeldung m
     await auth.logout();
     navigate("/");
   });
-  await screen.findByTestId("start");
+  await screen.findByTestId("start", {}, WAIT);
   // Später, weiter abgemeldet: eine andere geschützte Seite - die kennt das Abmelden nicht und will die Anmeldung.
-  act(() => navigate("/mein-bereich/rechnungen"));
-  await screen.findByTestId("login");
+  // Der Weg ist in React Router ein Übergang - abwarten, sonst hängt er unter Last.
+  await act(async () => {
+    navigate("/mein-bereich/rechnungen");
+  });
+  await screen.findByTestId("login", {}, WAIT);
   expect(path()).toBe(`/login?next=${encodeURIComponent("/mein-bereich/rechnungen")}`);
 });
 
 test("abgelaufene Sitzung ohne Abmelden: die geschützte Seite will die Anmeldung mit Rückweg", async () => {
   apiMock.get.mockRejectedValue({ response: { status: 401 } });
   renderApp("/mein-bereich/datenschutz");
-  await screen.findByTestId("login");
-  await waitFor(() => expect(path()).toBe(`/login?next=${encodeURIComponent("/mein-bereich/datenschutz")}`));
+  await screen.findByTestId("login", {}, WAIT);
+  await waitFor(() => expect(path()).toBe(`/login?next=${encodeURIComponent("/mein-bereich/datenschutz")}`), WAIT);
 });
