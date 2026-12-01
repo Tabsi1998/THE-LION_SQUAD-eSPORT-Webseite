@@ -1,11 +1,10 @@
 # Changelog
 
-## [1.116.2](https://github.com/Tabsi1998/THE-LION_SQUAD-eSPORT-Webseite/compare/v1.116.1...v1.116.2) (2026-12-01)
-
+## 1.116.2 (01.12.2026)
 
 ### Fehlerbehebungen
 
-* **erfolge:** Geheime Erfolge sieht auch die Vereinsleitung im Profil erst nach eigenem Fund – alles nur in der Verwaltung ([#2736](https://github.com/Tabsi1998/THE-LION_SQUAD-eSPORT-Webseite/issues/2736)) ([1bf7ec1](https://github.com/Tabsi1998/THE-LION_SQUAD-eSPORT-Webseite/commit/1bf7ec19eacc27c57ce730bd42dbcd47bc92cf45))
+* **erfolge:** Geheime Erfolge sieht auch die Vereinsleitung im Profil erst nach eigenem Fund – alles nur in der Verwaltung (#2736)
 
 ## 1.116.1 (01.12.2026)
 
