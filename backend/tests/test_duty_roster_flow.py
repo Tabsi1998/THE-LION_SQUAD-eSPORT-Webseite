@@ -455,10 +455,15 @@ async def test_absage_meldet_allen_eingeteilten_dienst_entfaellt_je_durchgang_ei
     async def cancelled_titles(helper):
         return [row["title"] for row in await notes(flow, helper) if "abgesagt" in row["title"]]
 
-    cancelled = await ok(await flow.patch(f"/api/events/{event['id']}", json={"status": "cancelled"}))
+    cancelled = await ok(await flow.patch(f"/api/events/{event['id']}", json={"status": "cancelled", "cancel_reason": "Halle gesperrt"}))
     assert cancelled["cancellation"]["duty"] == {"recipients": 2, "notified": 2, "mails": 2}
     for helper in (anna, ben):
         assert await cancelled_titles(helper) == ["Frühlingsfest: Dienst entfällt – Event abgesagt"]
+    # Der Grund steht in Glocke und Push (Text der Nachricht) und in der Mail (Review #2635).
+    body = next(row["body"] for row in await notes(flow, anna) if "abgesagt" in row["title"])
+    assert body.startswith("Das Event ist abgesagt. Grund: Halle gesperrt. Entfällt: ")
+    first_mail = await flow.db.mail_jobs.find_one({"template_key": "duty_roster_changed", "to": anna["email"]}, {"_id": 0, "html": 1})
+    assert "Grund: Halle gesperrt" in first_mail["html"]
     # Noch einmal „abgesagt“ speichern: derselbe Durchgang, nichts doppelt.
     assert (await flow.patch(f"/api/events/{event['id']}", json={"status": "cancelled"})).status_code == 200
     assert len(await cancelled_titles(anna)) == 1

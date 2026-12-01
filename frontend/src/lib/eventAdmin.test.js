@@ -43,6 +43,9 @@ test("Termin oder Ort geändert: nur diese Felder zählen", () => {
 test("Rückmeldung nach dem Speichern: Absage mit Zahlen, sonst schlicht", () => {
   expect(savedEventMessage({ cancellation: { registrations: 3, notified: 2, orders: 1 } }))
     .toBe("Event abgesagt: 3 Anmeldungen storniert, 2 Personen benachrichtigt, 1 Rechnungsauftrag storniert.");
+  // Dienstplan (#2635): die Zahl der benachrichtigten Helfer steht dabei.
+  expect(savedEventMessage({ cancellation: { registrations: 0, notified: 0, orders: 0, duty: { recipients: 2, notified: 2, mails: 2 } } }))
+    .toBe("Event abgesagt: 0 Anmeldungen storniert, 0 Personen benachrichtigt, 0 Rechnungsaufträge storniert. Dienstplan: 2 Helfer benachrichtigt.");
   expect(savedEventMessage({ change_notice: { notified: 1 } })).toBe("Gespeichert. 1 Person benachrichtigt.");
   expect(savedEventMessage({})).toBe("Gespeichert.");
 });

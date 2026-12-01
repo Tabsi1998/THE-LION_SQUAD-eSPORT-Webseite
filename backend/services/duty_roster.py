@@ -899,9 +899,12 @@ async def notify_event_cancelled(db, event: dict, round_no: int) -> dict:
     (``cancel_round``) und Person genau einmal. Ein Plan im Entwurf hat niemanden zu benachrichtigen."""
     # Wieder abgesagt: der Hinweis „Absage zurückgenommen“ an der Verwaltungsseite gilt nicht mehr.
     await db.duty_rosters.update_one({"event_id": event["id"]}, {"$set": {"reinstated": None}})
+    # Der Grund der Absage (falls angegeben) steht in Glocke, Push und Mail (Review #2635).
+    reason = str(event.get("cancel_reason") or "").strip().rstrip(".")
+    because = f" Grund: {reason}." if reason else ""
     sent = await _notify_everyone(db, event, key=f"duty-cancel:{{roster}}:{int(round_no or 1)}:{{user}}", title=CANCEL_TITLE,
-                                  intro="Das Event ist abgesagt.", mail_intro="Das Event ist abgesagt – deine Dienste entfallen.",
-                                  prefix="Entfällt: ")
+                                  intro=f"Das Event ist abgesagt.{because}",
+                                  mail_intro=f"Das Event ist abgesagt – deine Dienste entfallen.{because}", prefix="Entfällt: ")
     return sent or {"recipients": 0, "notified": 0, "mails": 0}
 
 
