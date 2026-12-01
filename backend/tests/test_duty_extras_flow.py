@@ -204,6 +204,26 @@ async def test_kalender_abo_laesst_interne_und_abgesagte_events_aus(flow):
     assert [item for item in items if item.get("club_kind") == "duty"] == [], "Abgesagtes nie"
 
 
+# ---------------------------------------------------------------- Schlanke Liste für die App
+
+@pytest.mark.asyncio
+async def test_eigene_dienstplaene_als_schlanke_liste(flow):
+    """``GET /api/users/me/duty-rosters`` liefert nur die Dienstpläne aus „Mein Dienst“ - die App braucht nicht die ganze Übersicht."""
+    lead = await person(flow, "Lena Leitung", areas=["tournaments"])
+    anna, ben = await person(flow, "Anna Helferin"), await person(flow, "Ben Theke")
+    event = await make_event(flow)
+    await published(flow, event, lead, anna, ben)
+    flow.act_as(anna)
+    slim = await ok(await flow.get("/api/users/me/duty-rosters"))
+    full = await ok(await flow.get("/api/users/me/duty"))
+    assert list(slim) == ["rosters"] and slim["rosters"] == full["rosters"]
+    assert [row["url"] for row in slim["rosters"]] == [f"/events/{event['slug']}/dienst"]
+    flow.act_as(await person(flow, "Niemand"))
+    assert (await ok(await flow.get("/api/users/me/duty-rosters"))) == {"rosters": []}
+    flow.act_as(None)
+    assert (await flow.get("/api/users/me/duty-rosters")).status_code == 401
+
+
 # ---------------------------------------------------------------- Druck
 
 @pytest.mark.asyncio
