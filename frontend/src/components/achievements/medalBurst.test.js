@@ -58,6 +58,31 @@ test("nur der Diamant bricht das Licht als Prisma; jedes Material hat seine Bewe
   expect(new Set(Object.values(CHOREOGRAPHY).map((step) => step.move)).size).toBeGreaterThanOrEqual(5);
 });
 
+test("die Ebene lebt so lange wie ihr längstes Teilchen - die Glut bei Bronze wird nicht abgeschnitten (Review #2739)", () => {
+  vi.useFakeTimers();
+  // Größte Zufallszahl: längste Glut (420 ms × 5,1) plus Verzögerung - länger als die Choreografie (1,3 s).
+  const layer = playMedalBurst(medal(), "bronze", { rng: () => 0.999 });
+  const longest = Math.round(420 * (1.7 + 0.999 * 1.7 + 1.7) + 0.999 * 150);
+  expect(Number(layer.dataset.lifetime)).toBeGreaterThan(longest);
+  vi.advanceTimersByTime(longest);
+  expect(layer.isConnected).toBe(true);
+  vi.advanceTimersByTime(Number(layer.dataset.lifetime) - longest + 1);
+  expect(layer.isConnected).toBe(false);
+});
+
+test("ein Doppelklick startet keine zweite Ebene derselben Medaille - danach wieder (Review #2739)", () => {
+  vi.useFakeTimers();
+  const holder = medal();
+  const first = playMedalBurst(holder, "gold");
+  expect(first).not.toBeNull();
+  expect(playMedalBurst(holder, "gold")).toBeNull();
+  expect(document.querySelectorAll(".tls-medal-burst")).toHaveLength(1);
+  // Eine andere Medaille darf gleichzeitig.
+  expect(playMedalBurst(medal(), "silver")).not.toBeNull();
+  vi.advanceTimersByTime(Number(first.dataset.lifetime) + 1);
+  expect(playMedalBurst(holder, "gold")).not.toBeNull();
+});
+
 test("bei „Bewegung reduzieren“ keine Ebene und keine Teilchen - nur ein kurzes Aufleuchten", () => {
   prefer(true);
   const holder = medal();

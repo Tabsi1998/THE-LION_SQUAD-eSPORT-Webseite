@@ -72,10 +72,16 @@ function particle(layer, type, i, n, size, color, rng) {
     { transform: streak ? `${base}translate(${distance}px, 0px) scale(1.2)` : `translate(${x}px, ${y}px) rotate(${spin * 0.6}deg) scale(1)`, opacity: 1, offset: 0.55 },
     { transform: streak ? `${base}translate(${distance * 1.3}px, 0px) scale(0.2)` : `translate(${x * 1.1}px, ${y + fall}px) rotate(${spin}deg) scale(0.3)`, opacity: 0 },
   ];
-  if (typeof el.animate !== "function") return;
-  const run = el.animate(frames, { duration, delay: rng() * MOTION.fast, easing: EASE, fill: "forwards" });
-  run.onfinish = () => el.remove();
+  const delay = rng() * MOTION.fast;
+  if (typeof el.animate === "function") {
+    const run = el.animate(frames, { duration, delay, easing: EASE, fill: "forwards" });
+    run.onfinish = () => el.remove();
+  }
+  return duration + delay;
 }
+
+// Medaillen, deren Ebene gerade läuft: ein Doppelklick startet keine zweite (Review #2739).
+const running = new WeakSet();
 
 /**
  * Die Animation einer Medaille abspielen. `target` ist das Abzeichen (das <svg>) oder ein Element, das es enthält.
@@ -84,6 +90,7 @@ function particle(layer, type, i, n, size, color, rng) {
 export function playMedalBurst(target, material, { doc = typeof document === "undefined" ? null : document, win = typeof window === "undefined" ? null : window, rng = Math.random } = {}) {
   if (!target || !doc?.body) return null;
   const medal = target.matches?.("svg") ? target : target.querySelector?.("svg") || target;
+  if (running.has(medal)) return null;
   const choreo = CHOREOGRAPHY[material] || CHOREOGRAPHY.wood;
   if (!motionAllowed(win)) {
     // Bewegung reduzieren: nur ein kurzes Aufleuchten, keine Teilchen, keine eigene Ebene.
@@ -102,7 +109,7 @@ export function playMedalBurst(target, material, { doc = typeof document === "un
   layer.style.setProperty("--c", colors[1] || colors[0]);
   layer.style.setProperty("--cl", colors[0]);
   doc.body.appendChild(layer);
-  (win?.setTimeout || setTimeout)(() => layer.remove(), choreo.length * 1000 + MOTION.slow * 2);
+  running.add(medal);
 
   medal.animate?.(MOVES[choreo.move] || MOVES.lift, { duration: choreo.length * MOTION.slow, easing: EASE });
   if (choreo.glow) addFx(layer, "tls-medal-burst__glow");
@@ -113,12 +120,17 @@ export function playMedalBurst(target, material, { doc = typeof document === "un
     addFx(layer, "tls-medal-burst__wave", { "--d": String(i), ...(material === "diamond" ? { "--cl": RAINBOW[i + 1] } : {}) });
   }
   const size = 126;
+  let longest = 0;
   for (const [type, total] of choreo.parts) {
     const n = Math.max(4, Math.round(total * CALM));
     for (let i = 0; i < n; i += 1) {
       const color = type === "coin" ? "#e3b23c" : type === "chip" && material === "wood" ? WOOD_CHIPS[i % WOOD_CHIPS.length] : colors[i % colors.length];
-      particle(layer, type, i, n, size, color, rng);
+      longest = Math.max(longest, particle(layer, type, i, n, size, color, rng));
     }
   }
+  // Die Ebene lebt so lange wie ihr längstes Teilchen (etwa die Glut bei Bronze) - nichts wird mittendrin abgeschnitten.
+  const lifetime = Math.max(choreo.length * 1000, longest) + MOTION.slow;
+  (win?.setTimeout || setTimeout)(() => { layer.remove(); running.delete(medal); }, lifetime);
+  layer.dataset.lifetime = String(Math.round(lifetime));
   return layer;
 }
