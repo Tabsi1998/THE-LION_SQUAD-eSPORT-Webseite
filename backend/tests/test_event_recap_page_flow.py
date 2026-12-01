@@ -232,29 +232,30 @@ async def test_names_of_blocked_or_deleted_accounts_are_neutral(flow, change):
 
 @pytest.mark.asyncio
 async def test_fastlap_podium_follows_the_profile_rule(flow):
-    """#2700: ohne gelistetes Profil steht ein Fahrer im Podest als „Spieler“ - außer für sich selbst und die Leitung der
-    Fast Lap, wie in der Bestenliste. Der Entwurf für die Rückblick-News wird öffentlich: dort gilt die Fassung für Fremde."""
-    from services.profile_avatars import HIDDEN_PERSON_NAME
-
+    """#2700: ohne gelistetes Profil steht ein Fahrer im Podest mit dem Benutzernamen, nie dem Anzeigenamen - außer für sich
+    selbst und die Leitung der Fast Lap, wie in der Bestenliste. Der Entwurf für die Rückblick-News wird öffentlich: dort
+    gilt die Fassung für Fremde."""
     lena, noah, mia = await seed(flow)
-    await flow.db.users.update_one({"id": lena["id"]}, {"$set": {"privacy_public_profile": False}})
+    await flow.db.users.update_one({"id": lena["id"]}, {"$set": {"privacy_public_profile": False, "display_name": "Lena Klarname"}})
     helper = await flow.add_user(role="player", name="zeitnehmer")
     await flow.db.f1_staff_assignments.insert_one({"id": new_id(), "challenge_id": "f-spa", "user_id": helper["id"], "role": "scorekeeper",
                                                    "is_active": True})
     admin_without_mfa = {**await flow.add_user(role="superadmin", name="admin-ohne-2fa"), "auth_mfa_verified": False}
     for label, viewer in (("anonym", None), ("fremd", mia), ("admin_ohne_2fa", admin_without_mfa)):
         flow.act_as(viewer)
-        podium = (await flow.get("/api/events/sommer-lan/recap")).json()["fastlaps"][0]["podium"]
-        assert [(row["rank"], row["name"]) for row in podium] == [(1, HIDDEN_PERSON_NAME), (2, "noah")], label
+        res = await flow.get("/api/events/sommer-lan/recap")
+        podium = res.json()["fastlaps"][0]["podium"]
+        assert [(row["rank"], row["name"]) for row in podium] == [(1, lena["username"]), (2, "noah")], label
+        assert "Lena Klarname" not in res.text, label
     for label, viewer in (("selbst", lena), ("leitung", await flow.add_staff()), ("helfer", helper)):
         flow.act_as(viewer)
         podium = (await flow.get("/api/events/sommer-lan/recap")).json()["fastlaps"][0]["podium"]
-        assert [(row["rank"], row["name"]) for row in podium] == [(1, "lena"), (2, "noah")], label
+        assert [(row["rank"], row["name"]) for row in podium] == [(1, "Lena Klarname"), (2, "noah")], label
 
     flow.act_as(await flow.add_staff())
     draft = await flow.post("/api/events/e-lan/recap-draft")
     assert draft.status_code == 200, draft.text
-    assert "lena" not in draft.text and HIDDEN_PERSON_NAME in draft.text and "noah" in draft.text
+    assert "Lena Klarname" not in draft.text and lena["username"] in draft.text and "noah" in draft.text
 
 
 @pytest.mark.asyncio

@@ -2,7 +2,8 @@
 
 Bestenliste, Vereins-Referenz, Gesamtwertung (auch je Strecke) und die Warteliste „Am Start / Als Nächstes“: Wer die Fast
 Lap nicht leitet (anonym, fremd, Speziallink, Admin ohne Zwei-Faktor), sieht Konten ohne gelistetes Profil ohne Bild,
-Benutzername und Kennung unter ``hidden_person_name``; statt der Kennung (``user_id``, ``participant_id``) steht eine
+Anzeigename und Kennung unter ``hidden_person_name`` - dem Benutzernamen (#2700, Entscheidung 01.12.), gesperrte Konten
+als „Spieler“; statt der Kennung (``user_id``, ``participant_id``) steht eine
 Ersatzkennung je Challenge - stabil in der Challenge, über Strecken und Gesamtwertung gleich, verschieden zwischen
 Challenges. Die eigene Zeile trägt die echte Kennung und ``own``. Gäste ohne Konto stehen mit ihrem eingetragenen Namen
 wie bisher. Die Leitung (Turnierleitung mit Zwei-Faktor, Zuteilung mit Zeit-Recht) sieht alles wie bisher - außer mit
@@ -97,6 +98,14 @@ async def world(flow, **challenge_fields) -> dict:
 
 
 HIDDEN = ("verborgen", "gesperrt", "referenz")
+# Was Fremde von ihnen lesen (#2700): den Benutzernamen - beim gesperrten Konto gar nichts, es heißt „Spieler“.
+SEEN = {"verborgen": ["username"], "referenz": ["username"], "gesperrt": []}
+
+
+def shown_name(people: dict, key: str) -> str:
+    from services.profile_avatars import HIDDEN_PERSON_NAME
+
+    return HIDDEN_PERSON_NAME if key == "gesperrt" else people[key]["username"]
 
 
 async def strangers(flow) -> dict:
@@ -118,23 +127,22 @@ def by_rank(entries: list[dict]) -> dict[int, dict]:
 
 @pytest.mark.asyncio
 async def test_bestenliste_fremde_sehen_verborgene_ohne_bild_namen_und_kennung(flow):
-    from services.profile_avatars import HIDDEN_PERSON_NAME
-
     w = await world(flow)
     people, c = w["people"], w["challenge"]
     for label, viewer in (await strangers(flow)).items():
         flow.act_as(viewer)
         data, text = await board(flow, c, c["tracks"][0])
         for key in HIDDEN:
-            assert leaks(text, people[key]) == [], f"{label}: {key} ohne Bild, Namen, Benutzername und Kennung"
+            assert leaks(text, people[key]) == SEEN[key], f"{label}: {key} nur mit Benutzername - ohne Bild, Anzeigename und Kennung"
         assert set(leaks(text, people["offen"])) == {"id", "username", "display_name", "avatar"}, f"{label}: gelistet wie bisher"
         rows = by_rank(data["entries"])
         assert len(rows) == 4, label
         # Die Rangfolge bleibt: verborgen 1., offen 2., gesperrt 3., Gast 4.
-        for rank in (1, 3):
+        for rank, key in ((1, "verborgen"), (3, "gesperrt")):
             row = rows[rank]
             assert row["user_id"].startswith("anon-") and row["participant_id"] == row["user_id"], label
-            assert (row["username"], row["display_name"], row["avatar_url"], row["own"]) == (None, HIDDEN_PERSON_NAME, None, False), label
+            # Der Benutzername im angezeigten Namen, nie als ``username`` - so baut kein Client einen Profil-Link.
+            assert (row["username"], row["display_name"], row["avatar_url"], row["own"]) == (None, shown_name(people, key), None, False), label
             assert row["time_str"] and row["attempts"] == 1, f"{label}: Zeit und Versuche wie bisher"
         assert rows[1]["user_id"] != rows[3]["user_id"], f"{label}: zwei Personen, zwei Ersatzkennungen"
         assert (rows[2]["user_id"], rows[2]["display_name"], rows[2]["avatar_url"]) == (people["offen"]["id"], people["offen"]["display_name"], face("offen")), label
@@ -143,7 +151,7 @@ async def test_bestenliste_fremde_sehen_verborgene_ohne_bild_namen_und_kennung(f
         assert rows[4]["participant_id"] == f"guest-{w['guest_id']}", label
         # Vereins-Referenz nach derselben Regel.
         reference = data["club_reference_entries"]
-        assert len(reference) == 1 and reference[0]["display_name"] == HIDDEN_PERSON_NAME and reference[0]["user_id"].startswith("anon-"), label
+        assert len(reference) == 1 and reference[0]["display_name"] == people["referenz"]["username"] and reference[0]["user_id"].startswith("anon-"), label
 
 
 @pytest.mark.asyncio
@@ -157,7 +165,7 @@ async def test_bestenliste_eigene_zeile_bleibt_erkennbar(flow):
     assert (rows[1]["user_id"], rows[1]["participant_id"], rows[1]["own"]) == (me["id"], me["id"], True), "echte Kennung und own"
     assert (rows[1]["username"], rows[1]["display_name"], rows[1]["avatar_url"]) == (me["username"], me["display_name"], face("verborgen"))
     assert rows[3]["user_id"].startswith("anon-") and rows[3]["own"] is False, "die anderen nach der Regel"
-    assert leaks(text, people["gesperrt"]) == [] and leaks(text, people["referenz"]) == []
+    assert leaks(text, people["gesperrt"]) == [] and leaks(text, people["referenz"]) == ["username"]
 
 
 @pytest.mark.asyncio
@@ -206,7 +214,7 @@ async def test_bestenliste_leitung_und_helfer_namen_wie_bisher_bilder_nach_der_r
         # Am TV (``public=1``) steht auch die Leitung vor Publikum: dieselbe Fassung wie für Fremde.
         data, text = await board(flow, c, c["tracks"][0], "&public=1")
         for key in HIDDEN:
-            assert leaks(text, people[key]) == [], f"{label} am TV: {key}"
+            assert leaks(text, people[key]) == SEEN[key], f"{label} am TV: {key}"
         assert by_rank(data["entries"])[2]["user_id"] == people["offen"]["id"], label
 
 
@@ -240,31 +248,31 @@ async def test_bestenliste_speziallink_zaehlt_wie_fremd(flow):
     res = await flow.get(f"{url}&access={token}")
     assert res.status_code == 200, res.text
     for key in HIDDEN:
-        assert leaks(res.text, people[key]) == [], key
+        assert leaks(res.text, people[key]) == SEEN[key], key
     assert by_rank(res.json()["entries"])[2]["user_id"] == people["offen"]["id"]
 
 
 @pytest.mark.asyncio
 async def test_widget_nennt_nur_gelistete_profile(flow):
     """Das Widget steht auf fremden Seiten - ohne Anmeldung, also immer die Fassung für Fremde, auch ohne Kennungen."""
-    from services.profile_avatars import HIDDEN_PERSON_NAME
-
     w = await world(flow)
     people, c = w["people"], w["challenge"]
     flow.act_as(await flow.add_staff("Probe Leitung"))
     res = await flow.get(f"/api/widgets/f1/{c['slug']}/leaderboard?track_id={c['tracks'][0]['id']}")
     assert res.status_code == 200, res.text
-    for key in HIDDEN:
-        assert leaks(res.text, people[key]) == [], key
+    for key in ("verborgen", "gesperrt"):
+        assert leaks(res.text, people[key]) == SEEN[key], key
+    assert leaks(res.text, people["referenz"]) == [], "Referenzzeiten stehen nicht im Widget"
     names = {row["rank"]: row["display_name"] for row in res.json()["entries"]}
-    assert names == {1: HIDDEN_PERSON_NAME, 2: people["offen"]["display_name"], 3: HIDDEN_PERSON_NAME}, "Gäste und Referenz fehlen wie bisher"
+    assert names == {1: shown_name(people, "verborgen"), 2: people["offen"]["display_name"], 3: shown_name(people, "gesperrt")}, \
+        "Gäste und Referenz fehlen wie bisher"
 
 
 @pytest.mark.asyncio
 async def test_discord_bestzeit_nennt_nur_gelistete_profile_und_erwaehnt_niemanden(flow, monkeypatch):
-    """Discord ist öffentlich: bei nicht gelistetem Profil „Spieler“, nie der Kontoname, nie eine Discord-Kennung."""
+    """Discord ist öffentlich: bei nicht gelistetem Profil der Benutzername (#2700), nie der Anzeigename, nie eine
+    Discord-Kennung."""
     import discord_service
-    from services.profile_avatars import HIDDEN_PERSON_NAME
 
     sent: list[dict] = []
 
@@ -286,8 +294,8 @@ async def test_discord_bestzeit_nennt_nur_gelistete_profile_und_erwaehnt_niemand
     assert len(sent) == 2, "zwei neue Bestzeiten, zwei Meldungen"
     first, second = sent
     text = repr(first)
-    assert leaks(text, hidden) == [] and "probe#0001" not in text, "kein Kontoname, kein Discord-Name"
-    assert f"**{HIDDEN_PERSON_NAME}**" in first["description"]
+    assert leaks(text, hidden) == ["username"] and "probe#0001" not in text, "kein Anzeigename, kein Discord-Name"
+    assert f"**{hidden['username']}**" in first["description"]
     assert "<@" not in text and discord_id not in text, "niemand wird erwähnt"
     assert f"**{listed['display_name']}**" in second["description"], "gelistet mit Namen wie bisher"
 
@@ -296,8 +304,6 @@ async def test_discord_bestzeit_nennt_nur_gelistete_profile_und_erwaehnt_niemand
 
 @pytest.mark.asyncio
 async def test_gesamtwertung_fremde_selbst_und_leitung(flow):
-    from services.profile_avatars import HIDDEN_PERSON_NAME
-
     w = await world(flow)
     people, c = w["people"], w["challenge"]
     viewers = {**await strangers(flow), "selbst": people["verborgen"]}
@@ -308,14 +314,14 @@ async def test_gesamtwertung_fremde_selbst_und_leitung(flow):
         data = res.json()
         own = label == "selbst"
         assert leaks(res.text, people["gesperrt"]) == [], label
-        assert (leaks(res.text, people["verborgen"]) != []) is own, label
+        assert (leaks(res.text, people["verborgen"]) != ["username"]) is own, label
         standings = by_rank(data["standings"])
         assert len(standings) == 3, f"{label}: Gäste und Referenz zählen nicht"
         first = standings[1]
         if own:
             assert (first["user_id"], first["own"], first["avatar_url"]) == (people["verborgen"]["id"], True, face("verborgen")), label
         else:
-            assert (first["username"], first["display_name"], first["avatar_url"], first["own"]) == (None, HIDDEN_PERSON_NAME, None, False), label
+            assert (first["username"], first["display_name"], first["avatar_url"], first["own"]) == (None, people["verborgen"]["username"], None, False), label
         assert (first["points"], first["wins"], first["races"]) == (50, 2, 2), f"{label}: die Wertung bleibt"
         assert standings[2]["user_id"] == people["offen"]["id"] and standings[2]["display_name"] == people["offen"]["display_name"], label
         # Je Strecke dieselben Kennungen wie in der Wertung.
@@ -347,9 +353,7 @@ async def queue_world(flow) -> dict:
 
 
 @pytest.mark.asyncio
-async def test_warteliste_fremde_sehen_verborgene_nur_als_spieler(flow):
-    from services.profile_avatars import HIDDEN_PERSON_NAME
-
+async def test_warteliste_fremde_sehen_verborgene_nur_mit_benutzername(flow):
     w = await queue_world(flow)
     people, c = w["people"], w["challenge"]
     track = c["tracks"][0]
@@ -358,8 +362,8 @@ async def test_warteliste_fremde_sehen_verborgene_nur_als_spieler(flow):
         res = await flow.get(f"/api/f1/challenges/{c['id']}/queue?track_id={track['id']}")
         assert res.status_code == 200, f"{label}: {res.text}"
         data = res.json()
-        assert leaks(res.text, people["verborgen"]) == [], label
-        assert [row["display_name"] for row in data["on_track"]] == [HIDDEN_PERSON_NAME], label
+        assert leaks(res.text, people["verborgen"]) == ["username"], label
+        assert [row["display_name"] for row in data["on_track"]] == [people["verborgen"]["username"]], label
         assert [row["display_name"] for row in data["next"]] == [people["offen"]["display_name"], GUEST_NAME], label
         assert all(set(row) == {"id", "state", "station", "display_name", "attempts_used", "position"} for row in data["on_track"] + data["next"]), label
 
@@ -373,7 +377,7 @@ async def test_warteliste_fremde_sehen_verborgene_nur_als_spieler(flow):
     assert (on_track["user_id"], on_track["display_name"]) == (people["verborgen"]["id"], people["verborgen"]["display_name"]), "die Leitung führt die Liste wie bisher"
     assert on_track["avatar_url"] is None and full.json()["next"][0]["avatar_url"] == face("offen"), "Bilder nach der Regel aus #2676"
     tv = await flow.get(f"/api/f1/challenges/{c['id']}/queue?track_id={track['id']}&public=1")
-    assert leaks(tv.text, people["verborgen"]) == [] and tv.json()["on_track"][0]["display_name"] == HIDDEN_PERSON_NAME, "am TV"
+    assert leaks(tv.text, people["verborgen"]) == ["username"] and tv.json()["on_track"][0]["display_name"] == people["verborgen"]["username"], "am TV"
 
 
 # ------------------------------------------------------------------------------------------- Interne Aufrufer: Export, Gewinne

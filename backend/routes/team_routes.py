@@ -470,11 +470,11 @@ def _with_guest(out: dict, team: dict, insider: bool) -> dict:
     return out
 
 
-def _outside_people(team: dict, listed: set[str]) -> dict:
+def _outside_people(team: dict, listed: set[str], names: dict[str, str] | None = None) -> dict:
     """Mitglieder für Fremde (#2697, Regel aus ``services/profile_avatars.py``): ein gelistetes Profil wie bisher, alle
-    anderen nur mit Rolle unter ``hidden_person_name`` - ohne Bild, Benutzername und Kennung. Statt der Kennung steht überall
-    dieselbe Ersatzkennung je Team, damit Web und App Rollen (``leader_id``, ``co_leader_ids``) und Reihenfolge weiter
-    zuordnen."""
+    anderen mit Rolle unter ``hidden_person_name`` (``names``, #2700: der Benutzername als angezeigter Name) - ohne Bild,
+    Anzeigenamen, ``username`` (also ohne Profil-Link) und Kennung. Statt der Kennung steht überall dieselbe Ersatzkennung
+    je Team, damit Web und App Rollen (``leader_id``, ``co_leader_ids``) und Reihenfolge weiter zuordnen."""
     from services.profile_avatars import hidden_person_name, stand_in_id
 
     scope = f"team:{team.get('id')}"
@@ -485,8 +485,8 @@ def _outside_people(team: dict, listed: set[str]) -> dict:
     def person(user: dict | None) -> dict | None:
         if not user or user.get("id") in listed:
             return _public_user(user)
-        return {"id": shown_id(user.get("id")), "username": None, "display_name": hidden_person_name(user), "avatar_url": None,
-                "private": True}
+        name = (names or {}).get(user.get("id")) or hidden_person_name(None)
+        return {"id": shown_id(user.get("id")), "username": None, "display_name": name, "avatar_url": None, "private": True}
 
     return {
         "members": [person(m) for m in team.get("members", [])],
@@ -497,9 +497,10 @@ def _outside_people(team: dict, listed: set[str]) -> dict:
     }
 
 
-def _team_response(team: dict, user: dict | None = None, listed: set[str] | None = None) -> dict:
+def _team_response(team: dict, user: dict | None = None, listed: set[str] | None = None,
+                   names: dict[str, str] | None = None) -> dict:
     """``listed``: die Mitglieder mit gelistetem Profil (``profile_avatars.listed_accounts``) - ohne Angabe sehen Fremde
-    niemanden mit Namen."""
+    niemanden mit Namen. ``names``: wie Fremde die übrigen sehen (``profile_avatars.hidden_names``)."""
     rights = _viewer_rights(team, user)
     can_manage = rights["can_manage"]
     is_member = _is_member(team, user)
@@ -513,7 +514,7 @@ def _team_response(team: dict, user: dict | None = None, listed: set[str] | None
             out["co_leader_ids"] = team.get("co_leader_ids", [])
             out["member_ids"] = team.get("member_ids", [])
         else:
-            out.update(_outside_people(team, listed or set()))
+            out.update(_outside_people(team, listed or set(), names))
         out["is_member"] = False
         out.update(rights)
         if rights["can_edit_team"]:
@@ -721,8 +722,9 @@ async def get_team(team_id: str, user: dict | None = Depends(get_optional_user))
         raise HTTPException(status_code=404, detail="Team nicht gefunden")
     await _hydrate_team(team)
     raw = dict(team)
-    from services.profile_avatars import listed_accounts
-    out = _team_response(team, user, await listed_accounts(db, team.get("member_ids") or []))
+    from services.profile_avatars import hidden_names, listed_accounts
+    people = [*(team.get("member_ids") or []), team.get("leader_id")]
+    out = _team_response(team, user, await listed_accounts(db, people), await hidden_names(db, people))
     await _guest_editing(db, out, raw, user)
     # Auszeichnungen (#230): Team-Banner und -Trophäen; das Team selbst sieht alles, Vereinsmitglieder dazu Internes, das
     # sie selbst sehen dürfen (#2516, dieselbe Regel wie im Profil), alle anderen nur öffentliche Turniere.

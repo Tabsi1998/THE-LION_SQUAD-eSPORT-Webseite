@@ -29,7 +29,9 @@ from services.fastlap_guests import (
     clean_guest_name, ensure_unique_name, find_guest, guest_participant_id, guest_payload, guests_by_id,
 )
 from services.laptime import format_lap_time, plausibility_warning, plausible_range
-from services.profile_avatars import hidden_person_name, listed_accounts, stand_in_id, visible_avatars
+from services.profile_avatars import (
+    HIDDEN_NAME_FIELDS, hidden_names, hidden_person_name, listed_accounts, stand_in_id, visible_avatars,
+)
 from models import (
     F1ChallengeCreate, F1ChallengeUpdate, F1TrackCreate, F1TrackUpdate,
     F1LapTimeCreate, F1LapTimeDelete, F1LapTimeUpdate,
@@ -427,17 +429,19 @@ def _best_lap_entries(times: list[dict], users: dict[str, dict], scope: str = "o
 async def _driver_view(db, challenge_id: str, user, user_ids, *, public: bool = False) -> dict:
     """Wie ``user`` die Fahrer einer Challenge sieht (#2700, Regel aus ``services/profile_avatars.py``). ``lead``: die
     Leitung der Fast Lap (Turnierleitung mit bestätigter Zwei-Faktor-Anmeldung, Zuteilung mit Zeit-Recht) - nur nicht
-    mit ``public`` (das TV steht vor Publikum). ``listed``: die Konten mit gelistetem Profil."""
+    mit ``public`` (das TV steht vor Publikum). ``listed``: die Konten mit gelistetem Profil; ``names``: wie Fremde die
+    übrigen sehen (``hidden_names``)."""
     lead = not public and await _has_f1_staff_permission(user, challenge_id, F1_RESULT_STAFF_ROLES)
     return {"scope": f"fastlap:{challenge_id}", "viewer_id": (_auth_user(user) or {}).get("id"), "lead": lead,
-            "listed": await listed_accounts(db, user_ids)}
+            "listed": await listed_accounts(db, user_ids), "names": {} if lead else await hidden_names(db, user_ids)}
 
 
 def _shown_driver(row: dict, view: dict) -> dict:
     """Eine Zeile (Bestenliste, Vereins-Referenz, Gesamtwertung, Wertung je Strecke, Warteliste) für die Person aus
-    ``view``. Ein Konto ohne gelistetes Profil steht für Fremde ohne Bild, Benutzername und Kennung unter
-    ``hidden_person_name``, statt der Kennung (``user_id``, ``participant_id``) eine Ersatzkennung je Challenge - Web, TV
-    und App ordnen damit wie bisher. Die Leitung behält Namen und Kennungen, sieht das Bild aber wie bei
+    ``view``. Ein Konto ohne gelistetes Profil steht für Fremde unter ``hidden_person_name`` (#2700: der Benutzername als
+    angezeigter Name) - ohne Bild, Anzeigenamen, ``username`` (kein Profil-Link) und Kennung; statt der Kennung
+    (``user_id``, ``participant_id``) eine Ersatzkennung je Challenge - Web, TV und App ordnen damit wie bisher. Die
+    Leitung behält Namen und Kennungen, sieht das Bild aber wie bei
     ``visible_avatars`` (#2676) nur bei gelistetem Profil. Die eigene Zeile behält alles und trägt ``own``. Gäste ohne
     Konto stehen mit ihrem eingetragenen Namen wie bisher - wie Einzelanmeldungen bei Turnieren."""
     uid = row.get("user_id")
@@ -449,8 +453,7 @@ def _shown_driver(row: dict, view: dict) -> dict:
             row["avatar_url"] = None
         return row
     if "display_name" in row:
-        # Die Zeile trägt Anzeigename und Benutzername des Kontos - mehr liest ``hidden_person_name`` nicht.
-        row["display_name"] = hidden_person_name({"display_name": row.get("display_name"), "username": row.get("username")})
+        row["display_name"] = view["names"].get(uid) or hidden_person_name(None)
     stand_in = stand_in_id(view["scope"], uid)
     row["user_id"] = stand_in
     if "participant_id" in row:
@@ -1290,10 +1293,10 @@ async def _add_time_locked(cid: str, body: F1LapTimeCreate, me: dict):
             prev_best = ranked_before[0]["effective_ms"] if ranked_before else None
             if prev_best is None or effective < prev_best:
                 was_new_leader = True
-                u = await db.users.find_one({"id": body.user_id}, {"display_name": 1, "username": 1}) or {}
+                u = await db.users.find_one({"id": body.user_id}, {**HIDDEN_NAME_FIELDS, "display_name": 1}) or {}
                 tr = await db.f1_tracks.find_one({"id": body.track_id}, {"name": 1}) or {}
-                # Discord ist öffentlich (#2700): der Name nur bei gelistetem Profil, sonst ``hidden_person_name`` - wie die
-                # Bestenliste für Fremde. Erwähnt wird niemand: die Meldung trägt keine Discord-Kennung, und der Bot darf
+                # Discord ist öffentlich (#2700): der Anzeigename nur bei gelistetem Profil, sonst ``hidden_person_name`` (der
+                # Benutzername) - wie die Bestenliste für Fremde. Erwähnt wird niemand: keine Discord-Kennung, und der Bot darf
                 # ohnehin keine Personen anpingen (``discord_runtime.allowed_mentions``).
                 listed = body.user_id in await listed_accounts(db, [body.user_id])
                 driver = (u.get("display_name") or u.get("username") or "") if listed else hidden_person_name(u)

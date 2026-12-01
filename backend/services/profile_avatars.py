@@ -12,12 +12,16 @@ Ausnahme Teamseite: Wer zum Team gehört, es leitet, als Admin mit bestätigter 
 (Freigabe Turnierleitung), sieht alle Mitglieder mit Bild, Namen und Kennung wie bisher; ebenso in Team-Chat und Co-Teams,
 die nur sie lesen.
 
-Fremde (``listed_accounts``, ``hidden_person_name``, ``stand_in_id``) - nie Benutzername oder Kennung einer Person, deren
-Profil das nicht ohnehin zeigt:
+Fremde (``listed_accounts``, ``hidden_names``, ``hidden_person_name``, ``stand_in_id``) - Grundsatz (Fabian,
+01.12.2026): Der Benutzername (Gamertag) ist immer sichtbar, auch bei privatem Profil. Bei einem Profil, das nicht auf
+öffentlichen Listen steht, bleiben verborgen: Bild, Anzeigename (kann ein echter Name sein), Profil-Link und die echte
+Kennung. Der Benutzername steht dann im Feld für den angezeigten Namen (``display_name``), nie als ``username`` - so baut
+weder Web noch App einen Link auf das Profil. Gesperrte, abgeschaltete und gelöschte Konten und Konten ohne
+Benutzername heißen „Spieler“ (``HIDDEN_PERSON_NAME``).
 
 - Teamseite (``routes/team_routes._outside_people``), für alle außer den oben Genannten (also auch für Admins ohne
-  Zwei-Faktor): ein gelistetes Profil wie bisher; alle anderen nur mit Rolle unter ``hidden_person_name``, ohne Bild,
-  Benutzername und Kennung - statt ihrer eine Ersatzkennung je Team, damit Rollen und Reihenfolge stimmen.
+  Zwei-Faktor): ein gelistetes Profil wie bisher; alle anderen mit Rolle unter ``hidden_person_name``, ohne Bild,
+  Anzeigenamen und Kennung - statt ihrer eine Ersatzkennung je Team, damit Rollen und Reihenfolge stimmen.
 - Matchchat (``routes/match_routes._spectator_authors``) für Zuschauer - wer weder spielt (auch als Mitglied einer Seite)
   noch das Spiel leitet: den Namen bei gelistetem Profil (ohne Anzeigenamen den Benutzernamen) mit Bild; wer als
   Einzelanmeldung im Spiel steht, den Namen der Anmeldung ohne Bild; alle anderen ``hidden_person_name`` ohne Bild. Statt
@@ -25,7 +29,7 @@ Profil das nicht ohnehin zeigt:
 - Fast Lap (``routes/f1_routes._shown_driver``): Bestenliste mit Vereins-Referenz, Gesamtwertung (auch je Strecke), die
   Warteliste „Am Start / Als Nächstes“ und die öffentlichen Ergebnis-PDFs - für alle, die die Fast Lap nicht leiten
   (anonym, fremd, Speziallink, Admin ohne Zwei-Faktor). Ein gelistetes Profil wie bisher; alle anderen Konten unter
-  ``hidden_person_name`` ohne Bild, Benutzername und Kennung - statt ``user_id`` und ``participant_id`` eine Ersatzkennung
+  ``hidden_person_name`` ohne Bild, Anzeigenamen und Kennung - statt ``user_id`` und ``participant_id`` eine Ersatzkennung
   je Challenge (``fastlap:<id>``), gleich auf jeder Strecke und in der Gesamtwertung. Die eigene Zeile trägt die echte
   Kennung und ``own``. Gäste ohne Konto stehen mit ihrem eingetragenen Namen wie bisher - wie Einzelanmeldungen bei
   Turnieren. Die Leitung (Turnierleitung mit Zwei-Faktor, Zuteilung mit Zeit-Recht) behält Namen und Kennungen, Bilder
@@ -50,20 +54,40 @@ from services.achievement_visibility import listed_accounts_query
 
 # Präfix der Ersatzkennungen - so verwechselt sie niemand mit der Kennung eines Kontos.
 STAND_IN_PREFIX = "anon-"
-# Wie Fremde eine Person ohne gelistetes Profil sehen (#2697, #2700) - Teamseite, Matchchat und Fast Lap lesen
-# ``hidden_person_name``.
+# Der Name, wenn es keinen Benutzernamen zu zeigen gibt (#2697, #2700): Konto gesperrt, abgeschaltet, gelöscht oder ohne
+# Benutzername.
 HIDDEN_PERSON_NAME = "Spieler"
+# Was ``hidden_person_name`` vom Konto braucht - mehr liest es nicht.
+HIDDEN_NAME_FIELDS = {"_id": 0, "id": 1, "username": 1, "is_active": 1, "is_banned": 1, "anonymized_at": 1}
+
+
+def _account_gone(user: dict) -> bool:
+    return user.get("is_active") is False or user.get("is_banned") is True or bool(user.get("anonymized_at"))
 
 
 def hidden_person_name(user: dict | None) -> str:
-    """Der Name, unter dem Fremde eine Person ohne gelistetes Profil sehen - auf der Teamseite, im Matchchat und bei Fast
-    Lap, immer ohne Bild, Benutzername, Kennung und Link. Die eine Stelle für die Darstellung: Soll statt „Spieler“ der
-    Anzeigename stehen, wird daraus ``return (user or {}).get("display_name") or HIDDEN_PERSON_NAME``."""
-    return HIDDEN_PERSON_NAME
+    """Der Name, unter dem Fremde eine Person ohne gelistetes Profil sehen - Teamseite, Matchchat, Fast Lap,
+    Jahreswertung: der Benutzername (Gamertag), nie der Anzeigename; immer ohne Bild, Kennung und Link. „Spieler“, wenn
+    es keinen Benutzernamen gibt oder das Konto gesperrt, abgeschaltet oder gelöscht ist. ``user`` braucht dafür die
+    Felder aus ``HIDDEN_NAME_FIELDS``; wer sie nicht hat, nimmt ``hidden_names``."""
+    user = user or {}
+    if _account_gone(user):
+        return HIDDEN_PERSON_NAME
+    return str(user.get("username") or "").strip() or HIDDEN_PERSON_NAME
 
 
 def _ids(user_ids: Iterable[str | None] | None) -> set[str]:
     return {str(user_id) for user_id in user_ids or () if user_id}
+
+
+async def hidden_names(db, user_ids: Iterable[str | None]) -> dict[str, str]:
+    """Kennung → ``hidden_person_name`` für alle Konten aus ``user_ids``, aus der Datenbank (mit Kontostand). Ein Konto,
+    das es nicht mehr gibt, fehlt - dafür steht ``hidden_person_name(None)``."""
+    ids = _ids(user_ids)
+    if not ids:
+        return {}
+    users = await db.users.find({"id": {"$in": sorted(ids)}}, HIDDEN_NAME_FIELDS).to_list(len(ids))
+    return {user["id"]: hidden_person_name(user) for user in users}
 
 
 async def visible_avatars(db, user_ids: Iterable[str | None], viewer: dict | None) -> dict[str, str]:

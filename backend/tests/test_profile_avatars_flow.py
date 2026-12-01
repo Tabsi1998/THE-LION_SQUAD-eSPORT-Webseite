@@ -64,6 +64,25 @@ async def test_die_regel_selbst_immer_andere_nur_gelistet(flow):
 
 
 @pytest.mark.asyncio
+async def test_verborgener_name_ist_der_benutzername(flow):
+    """#2700 (Entscheidung 01.12.): Fremde sehen bei nicht gelistetem Profil den Benutzernamen, nie den Anzeigenamen;
+    „Spieler“ nur ohne Benutzernamen und bei gesperrten, abgeschalteten oder gelöschten Konten."""
+    from services.profile_avatars import HIDDEN_PERSON_NAME, hidden_names, hidden_person_name
+
+    people = await cast(flow)
+    gone = await person(flow, "geloescht", public=False, anonymized_at="2026-11-01T00:00:00+00:00")
+    nameless = await person(flow, "namenlos", public=False, username="")
+    ids = [user["id"] for user in (*people.values(), gone, nameless)] + [None, "fehlt"]
+    assert await hidden_names(flow.db, ids) == {
+        people["offen"]["id"]: "benutzer-offen", people["zu"]["id"]: "benutzer-zu", people["gesperrt"]["id"]: HIDDEN_PERSON_NAME,
+        people["inaktiv"]["id"]: HIDDEN_PERSON_NAME, gone["id"]: HIDDEN_PERSON_NAME, nameless["id"]: HIDDEN_PERSON_NAME,
+    }
+    assert hidden_person_name(None) == HIDDEN_PERSON_NAME
+    assert hidden_person_name({"username": "  ", "display_name": "Klarname"}) == HIDDEN_PERSON_NAME, "nie der Anzeigename"
+    assert await hidden_names(flow.db, []) == {}
+
+
+@pytest.mark.asyncio
 async def test_event_eigene_kachel_mit_bild(flow):
     people = await cast(flow)
     start = now_utc() + timedelta(days=4)

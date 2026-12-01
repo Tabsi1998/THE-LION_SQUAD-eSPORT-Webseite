@@ -19,14 +19,17 @@
   es unter Privatsphäre selbst ab („Freunde sehen, wo ich angemeldet bin“); mit Geburtsdatum unter 14 Jahren ist es von
   Anfang an aus. Nach der ersten Anmeldung kommt einmal ein Hinweis mit „Ausschalten“. Die Antworten tragen
   `Cache-Control: private, no-store`, die App speichert sie nicht zwischen (`backend/services/event_friends.py`).
-- Profilbilder und Personenangaben in Listen mit anderen Personen (#2676, #2697, #2700; `backend/services/profile_avatars.py`): Das
-  eigene Profilbild sieht jede Person immer, fremde nur bei einem Profil, das auf öffentlichen Listen stehen darf (öffentlich,
-  nicht gesperrt, nicht abgeschaltet, nicht gelöscht) – bei Events, Turnieren (Anmeldungen, Baum, Turnier-Chat) und auf der
-  Spielseite, auch für die Leitung. Die öffentliche Teamseite zeigt Außenstehenden Mitglieder ohne solches Profil nur mit
-  ihrer Rolle als „Spieler“: ohne Bild, Namen, Benutzername und Kontokennung, statt der Kennung mit einer Ersatzkennung je
-  Team. Im Matchchat bekommen Zuschauer (wer weder spielt noch das Spiel leitet) nach derselben Regel den Namen des Autors
-  nur bei gelistetem Profil (dann mit Bild) oder wenn er als Einzelanmeldung ohnehin in der Teilnehmerliste steht (dann den
-  Namen der Anmeldung, ohne Bild); alle anderen stehen dort als „Spieler“ ohne Bild. Statt der Kontokennung bekommen
+- Profilbilder und Personenangaben in Listen mit anderen Personen (#2676, #2697, #2700; `backend/services/profile_avatars.py`): Der
+  Benutzername (Gamertag) ist immer sichtbar – bei Turnieren, Teams, Chats, Bestenlisten und der Jahreswertung, auch bei
+  privatem Profil (Entscheidung 01.12.2026). Bei einem Profil, das nicht auf öffentlichen Listen stehen darf (öffentlich,
+  nicht gesperrt, nicht abgeschaltet, nicht gelöscht), bleiben für andere verborgen: Profilbild, Anzeigename (kann ein
+  echter Name sein), der Link aufs Profil und die Kontokennung. Gesperrte, abgeschaltete und gelöschte Konten stehen als
+  „Spieler“ da. Das eigene Profilbild sieht jede Person immer, fremde nur bei gelistetem Profil – bei Events, Turnieren
+  (Anmeldungen, Baum, Turnier-Chat) und auf der Spielseite, auch für die Leitung. Die öffentliche Teamseite zeigt
+  Außenstehenden Mitglieder ohne solches Profil mit Rolle und Benutzername, ohne Bild, Anzeigename, Profil-Link und
+  Kontokennung, statt der Kennung mit einer Ersatzkennung je Team. Im Matchchat bekommen Zuschauer (wer weder spielt noch
+  das Spiel leitet) nach derselben Regel den Namen des Autors bei gelistetem Profil (dann mit Bild), den Namen der
+  Einzelanmeldung, wenn er ohnehin in der Teilnehmerliste steht, sonst den Benutzernamen – jeweils ohne Bild. Statt der Kontokennung bekommen
   Zuschauer eine Ersatzkennung je Spiel: HMAC mit einem aus `JWT_SECRET` abgeleiteten Schlüssel, ohne ihn keinem Konto
   zuzuordnen und zwischen Spielen verschieden. Eigene Nachrichten tragen die echte Kennung. Bei Fast Lap gilt dieselbe
   Regel für Bestenliste, Vereins-Referenz, Gesamtwertung, die Liste „Am Start / Als Nächstes“, die öffentlichen
@@ -34,9 +37,8 @@
   (`backend/routes/widget_routes.py`, nur Namen), das Fast-Lap-Podest im Event-Rückblick und im Entwurf der
   Rückblick-News (`backend/services/event_recap.py`; der Entwurf immer in der Fassung für Fremde) und die öffentliche
   Discord-Meldung „Neue Bestzeit“ (nur der Name, nie eine Discord-Kennung oder Erwähnung): Wer die Fast Lap nicht
-  leitet, sieht Fahrer ohne
-  gelistetes Profil als „Spieler“ ohne Bild, Benutzername und Kontokennung, statt der Kennung mit einer Ersatzkennung je
-  Challenge. Die eigene Zeile trägt die echte Kennung. Gäste ohne Konto stehen mit dem eingetragenen Namen wie bisher. Die
+  leitet, sieht Fahrer ohne gelistetes Profil mit dem Benutzernamen, ohne Bild, Anzeigename, Profil-Link und
+  Kontokennung, statt der Kennung mit einer Ersatzkennung je Challenge. Die eigene Zeile trägt die echte Kennung. Gäste ohne Konto stehen mit dem eingetragenen Namen wie bisher. Die
   Leitung (Turnierleitung mit Zwei-Faktor, Helfer mit Zeit-Recht) sieht Namen und Kennungen wie bisher, fremde
   Profilbilder (auch in ihrer Zeitenliste) aber nur bei gelistetem Profil; das TV fragt die Fassung für Fremde ab, weil
   es vor Publikum steht. Urkunden, CSV-Export und „Meine Urkunden“ rechnen intern mit echten Kennungen.
