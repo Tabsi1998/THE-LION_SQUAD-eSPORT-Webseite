@@ -171,10 +171,18 @@ function championSubline(champion, tournamentTitle) {
 // nur Verschieben und Deckkraft. Mit „Bewegung aus“ bzw. „Bewegung reduzieren“ steht sofort das Endbild.
 const PODIUM_AT = { 3: "0.3s", 2: "0.75s", 1: "1.2s" };
 
-/** Lange Meisternamen eine Stufe kleiner, sehr lange zwei - zusammen mit höchstens zwei Zeilen (tv.css) bleibt das Podest im Bild. */
+/**
+ * Lange Meisternamen eine Stufe kleiner, sehr lange zwei, überlange drei - so passt der Name in zwei Zeilen und das
+ * Podest bleibt im Bild, ohne dass der Name mit „…“ endet (#1314, tv.css).
+ */
 export function heroFit(name) {
   const length = String(name || "").length;
-  return length > 26 ? "tiny" : length > 14 ? "small" : undefined;
+  return length > 44 ? "micro" : length > 26 ? "tiny" : length > 14 ? "small" : undefined;
+}
+
+/** Teamname am Podest (#1314): lang eine Stufe kleiner (`.tv-t-name[data-fit="small"]`), statt nach zwei Zeilen „…“. */
+export function podiumNameFit(name) {
+  return String(name || "").length > 22 ? "small" : undefined;
 }
 
 function TvChampionPodium({ champion, places, podium, registrations, testId }) {
@@ -215,7 +223,7 @@ function TvChampionPodium({ champion, places, podium, registrations, testId }) {
                   </span>
                 ) : null}
               </div>
-              <div className="tv-league-podium__team tv-t-name" data-tv-name="1">{nameOf(place.registrationId)}</div>
+              <div className="tv-league-podium__team tv-t-name" data-tv-name="1" data-fit={podiumNameFit(nameOf(place.registrationId))}>{nameOf(place.registrationId)}</div>
               {rewards.length ? (
                 <div className="tv-league-podium__rewards tv-t-meta">
                   {rewards.map((reward) => reward.name).join(" · ")}{place.more ? ` · +${place.more}` : ""}

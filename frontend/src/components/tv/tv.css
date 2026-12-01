@@ -985,20 +985,17 @@
   animation: tv-league-podium-crown calc(var(--tls-motion-slow) * 1.6) var(--tls-ease) 1.9s both;
 }
 .tv-league-podium__photo { flex: none; width: calc(var(--tv-lp-u) * 7); height: calc(var(--tv-lp-u) * 7); font-size: var(--tv-fs-head); box-shadow: 0 0 0 3px var(--tv-gold), 0 0 30px rgb(var(--tv-league-podium-gold) / 0.45); }
-/* Der Meister höchstens in zwei Zeilen, lange Namen kleiner (data-fit) und mit Silbentrennung. */
+/* Der Meister in zwei Zeilen: lange Namen eine, zwei oder drei Stufen kleiner (data-fit, TvMoments heroFit) und mit
+   Silbentrennung - ganz da statt mit „…“ (#1314). */
 .tv-league-podium__winner .tv-champion__big {
-  display: -webkit-box;
   min-width: 0;
-  overflow: hidden;
   color: var(--tv-gold);
   font-size: min(var(--tv-fs-hero), calc(var(--tv-lp-u) * 9));
   hyphens: auto;
-  -webkit-box-orient: vertical;
-  -webkit-line-clamp: 2;
-  line-clamp: 2;
 }
 .tv-league-podium__winner .tv-champion__big[data-fit="small"] { font-size: min(calc(var(--tv-fs-hero) * 0.72), calc(var(--tv-lp-u) * 6.5)); }
 .tv-league-podium__winner .tv-champion__big[data-fit="tiny"] { font-size: min(calc(var(--tv-fs-hero) * 0.56), calc(var(--tv-lp-u) * 5)); }
+.tv-league-podium__winner .tv-champion__big[data-fit="micro"] { font-size: min(calc(var(--tv-fs-hero) * 0.44), calc(var(--tv-lp-u) * 4)); }
 .tv-league-podium__stage {
   position: relative;
   display: grid;
@@ -1014,16 +1011,13 @@
 .tv-league-podium__col[data-place="1"] .tv-league-podium__main .tls-reward { width: calc(var(--tv-lp-u) * 17) !important; height: calc(var(--tv-lp-u) * 17) !important; }
 .tv-league-podium__extras { display: flex; flex-direction: column; gap: calc(var(--tv-lp-u) * 0.5); }
 .tv-league-podium__extras .tls-reward { width: calc(var(--tv-lp-u) * 7) !important; height: calc(var(--tv-lp-u) * 7) !important; }
-/* Team und Belohnungen höchstens zwei Zeilen, mit Silbentrennung - so bleibt der Sockel darunter immer im Bild. */
+/* Team und Belohnungen mit Silbentrennung, ganz statt mit „…“ (#1314): ein langer Teamname steht eine Stufe kleiner
+   (data-fit, .tv-t-name), die Belohnungen sind schon die kleinste Stufe - der Sockel darunter bleibt im Bild. */
 .tv-league-podium__team, .tv-league-podium__rewards {
-  display: -webkit-box;
   max-width: 100%;
-  overflow: hidden;
   text-align: center;
+  overflow-wrap: anywhere;
   hyphens: auto;
-  -webkit-box-orient: vertical;
-  -webkit-line-clamp: 2;
-  line-clamp: 2;
 }
 .tv-league-podium__team { font-weight: 800; }
 .tv-league-podium__col[data-place="1"] .tv-league-podium__team { color: var(--tv-gold); }
@@ -1960,7 +1954,9 @@ td.tv-standings__num--strong { color: #ffffff; font-weight: 800; }
 .tv-queue__col { display: grid; align-content: start; gap: calc(var(--tv-u) * 0.5); min-width: 0; }
 .tv-queue__row { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 calc(var(--tv-u) * 1.2); min-width: 0; }
 .tv-queue__row > .tv-queue__name { max-width: 100%; }
-.tv-queue__name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 700; text-transform: uppercase; }
+/* Namen ganz statt „…“ (#1314): ein langer Name am Start eine Stufe kleiner (data-fit, .tv-t-name), sonst bricht er um -
+   die Leiste wächst dann um eine Zeile wie bei einer langen Station. */
+.tv-queue__name { min-width: 0; overflow-wrap: anywhere; font-weight: 700; text-transform: uppercase; }
 .tv-queue__next { display: flex; flex-wrap: wrap; gap: calc(var(--tv-u) * 0.6) calc(var(--tv-u) * 1.4); min-width: 0; }
 .tv-queue__next .tv-queue__name { max-width: 100%; }
 .tv-queue__attempt { display: inline-grid; overflow: hidden; white-space: nowrap; color: var(--tv-accent); font-variant-numeric: tabular-nums; }
