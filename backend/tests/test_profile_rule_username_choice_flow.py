@@ -229,6 +229,26 @@ async def test_anlage_durch_den_admin_sperrt_spieler_teilnehmer_und_loewe(flow):
     assert codes == {"Spieler": 409, "TEILNEHMER": 409, "loewe4321": 409, "admin": 200, "Support": 200}
 
 
+@pytest.mark.asyncio
+async def test_altkonten_max_und_max_haengen_nicht_fest(flow):
+    """Runde 5: Zwei ältere Google-Konten aus der Zeit vor dem eindeutigen Schlüssel heißen „Gleichname“ und „gleichname“.
+    Wer zuerst bestätigt, behält ihn; die andere Person bekommt 409 und wählt einfach einen anderen Namen."""
+    from database import ensure_username_indexes
+
+    await ensure_username_indexes(flow.db)
+    first = await legacy(flow, "gleich1", auth_provider="google", google_id="g-gleich1", username="Gleichname")
+    second = await legacy(flow, "gleich2", auth_provider="google", google_id="g-gleich2", username="gleichname")
+    flow.act_as(first)
+    assert (await flow.post("/api/users/me/username", json={"username": "Gleichname"})).status_code == 200
+    flow.act_as(second)
+    own = await flow.post("/api/users/me/username", json={"username": "gleichname"})
+    assert (own.status_code, own.json()["detail"]) == (409, "Benutzername bereits vergeben")
+    assert (await flow.get("/api/auth/me")).json()["username_chosen"] is False, "die Wahl ist weiter offen"
+    other = await flow.post("/api/users/me/username", json={"username": "Gleichname-Zwei"})
+    assert other.status_code == 200, other.text
+    assert (await stored(flow, second["id"]))["username"] == "Gleichname-Zwei"
+
+
 # ------------------------------------------------------------------ Gleichzeitig wählen (Runde 4)
 
 async def unchosen(flow, name: str) -> dict:
