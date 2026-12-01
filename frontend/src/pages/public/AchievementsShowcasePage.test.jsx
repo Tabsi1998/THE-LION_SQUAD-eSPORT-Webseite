@@ -248,7 +248,10 @@ describe("AchievementsShowcasePage (#619, #1229)", () => {
     fireEvent.click(screen.getByTestId("category-toggle-match"));
     await screen.findByTestId("achievement-group-matches_played");
     expect(callsTo("/achievements/groups")).toEqual([{ category: "match", mine: true }]);
-    fireEvent.click(within(screen.getByTestId("achievement-group-matches_played")).getByRole("button"));
+    // Der Kopf hat jetzt zwei Buttons (#2763): Aufklappen und die erreichte Medaille zum Feiern.
+    const group = screen.getByTestId("achievement-group-matches_played");
+    expect(within(group).getByTestId("achievement-group-medal-matches_played")).toHaveAccessibleName(/feiern$/);
+    fireEvent.click(within(group).getAllByRole("button")[0]);
     const badges = await screen.findAllByTestId("badge-matches_played_1");
     for (const badge of badges) expect(within(badge).getByRole("img")).not.toHaveAttribute("data-locked", "true");
 
