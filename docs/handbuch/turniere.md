@@ -110,7 +110,7 @@ Turniere. **Ohne 2FA** erscheint stattdessen der Hinweis **2FA einrichten**, sie
 
    <img src="../assets/turniere/planung-pruefen-bearbeiten-handy.png" alt="Turnier bearbeiten am Handy: Check-in endet liegt vor Check-in öffnet, darunter der gelbe Kasten Planung prüfen" width="300">
 6. Weiter unten, aufklappbar: **Darstellung und Regeln** (**Adresse (URL)** – sie folgt dem Titel, bis du sie selbst
-   änderst –, **Plattform**: Knöpfe aus der Liste wie im Profil – PC, PlayStation 5, Xbox Series, Switch 2 … –, mehrere
+   änderst; zum Umbenennen später siehe unten –, **Plattform**: Knöpfe aus der Liste wie im Profil – PC, PlayStation 5, Xbox Series, Switch 2 … –, mehrere
    möglich (Crossplay), dazu **Andere …** mit eigenem Text, Beschreibung, Banner, **Regeln**, Partner), **Spieloptionen** (Best of, **Setzliste**,
    Weiterkommen bzw. Spieltage auslosen, Spiel um Platz 3), **Preise**, **Streaming und externe Links** (Plattform,
    **Kanal oder Adresse**, Haken **Stream auf der Turnierseite zeigen**). Das Formular zeigt nur, was zu Format und
@@ -131,6 +131,12 @@ Ort, Tag, Partnern und den Discord-Einstellungen des Events; der Tag muss im Zei
 angelegtes Turnier holst du dort über **Bestehendes hinzufügen**, **Lösen** nimmt es wieder heraus. Im Turnier steht nur
 noch die Zeile „Gehört zu … – ändern im Event“, und der Ort kommt vom Event (ein eigener Ort nur ohne Event). Gibt es schon genug Teilnehmer, steht die Meldung „Vorschau mit n
    Spielen angelegt“ da.
+
+**Umbenennen:** Änderst du später unter **Bearbeiten** den **Titel**, baut der Server beim Speichern die **Adresse (URL)** neu aus dem
+Titel – auch wenn sie vorher von Hand gesetzt war. Die **alte Adresse leitet weiter**, auch nach mehrmaligem Umbenennen; Links aus
+Discord, Newsletter und Kalender funktionieren also weiter. Eine eigene Adresse gilt, wenn du **Adresse (URL)** im selben Speichern mit
+änderst; ist sie schon belegt, kommt eine Zahl dazu (`-2`). Bekommt später ein anderes Turnier den alten Titel, gehört ihm die alte
+Adresse. Bei Events und News ist es genauso ([Events 3.1](events.md#31-event-anlegen-und-veröffentlichen)).
 
 ### 2.2 Anmeldung öffnen
 
