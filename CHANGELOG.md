@@ -1,5 +1,33 @@
 # Changelog
 
+## [1.116.0](https://github.com/Tabsi1998/THE-LION_SQUAD-eSPORT-Webseite/compare/v1.115.0...v1.116.0) (2026-12-01)
+
+
+### Neu
+
+* **erfolge:** Abgeholt – für abgeholte Gewinne ([#2691](https://github.com/Tabsi1998/THE-LION_SQUAD-eSPORT-Webseite/issues/2691)) ([5fc8cf6](https://github.com/Tabsi1998/THE-LION_SQUAD-eSPORT-Webseite/commit/5fc8cf6c018e54ab4921b44ef235d35868e46231))
+* **erfolge:** App-Serie – LionsAPP Tag für Tag öffnen ([#2691](https://github.com/Tabsi1998/THE-LION_SQUAD-eSPORT-Webseite/issues/2691)) ([5fc8cf6](https://github.com/Tabsi1998/THE-LION_SQUAD-eSPORT-Webseite/commit/5fc8cf6c018e54ab4921b44ef235d35868e46231))
+* **erfolge:** Erste/r im Saal – als erste Person bei der Generalversammlung ([#2691](https://github.com/Tabsi1998/THE-LION_SQUAD-eSPORT-Webseite/issues/2691)) ([5fc8cf6](https://github.com/Tabsi1998/THE-LION_SQUAD-eSPORT-Webseite/commit/5fc8cf6c018e54ab4921b44ef235d35868e46231))
+* **erfolge:** Geehrt – für Ehrungen des Vereins, nur für Mitglieder sichtbar ([#2691](https://github.com/Tabsi1998/THE-LION_SQUAD-eSPORT-Webseite/issues/2691)) ([5fc8cf6](https://github.com/Tabsi1998/THE-LION_SQUAD-eSPORT-Webseite/commit/5fc8cf6c018e54ab4921b44ef235d35868e46231))
+* **erfolge:** Kalender-Stammgast – persönlicher Kalender holt die Vereinstermine ([#2691](https://github.com/Tabsi1998/THE-LION_SQUAD-eSPORT-Webseite/issues/2691)) ([5fc8cf6](https://github.com/Tabsi1998/THE-LION_SQUAD-eSPORT-Webseite/commit/5fc8cf6c018e54ab4921b44ef235d35868e46231))
+* **erfolge:** Push-Profi – Benachrichtigungen per Push eingeschaltet ([#2691](https://github.com/Tabsi1998/THE-LION_SQUAD-eSPORT-Webseite/issues/2691)) ([5fc8cf6](https://github.com/Tabsi1998/THE-LION_SQUAD-eSPORT-Webseite/commit/5fc8cf6c018e54ab4921b44ef235d35868e46231))
+* **erfolge:** Rückblick – Jahresrückblick angesehen ([#2691](https://github.com/Tabsi1998/THE-LION_SQUAD-eSPORT-Webseite/issues/2691)) ([5fc8cf6](https://github.com/Tabsi1998/THE-LION_SQUAD-eSPORT-Webseite/commit/5fc8cf6c018e54ab4921b44ef235d35868e46231))
+* **erfolge:** Rückmelder/in – für abgegebene „Wie war …?“ ([#2691](https://github.com/Tabsi1998/THE-LION_SQUAD-eSPORT-Webseite/issues/2691)) ([5fc8cf6](https://github.com/Tabsi1998/THE-LION_SQUAD-eSPORT-Webseite/commit/5fc8cf6c018e54ab4921b44ef235d35868e46231))
+* **konto:** Benutzername ist die Vorgabe für den Anmeldenamen bei Turnieren ([#2700](https://github.com/Tabsi1998/THE-LION_SQUAD-eSPORT-Webseite/issues/2700)) ([f9909ee](https://github.com/Tabsi1998/THE-LION_SQUAD-eSPORT-Webseite/commit/f9909ee28ab5a865a4338e7da7b0865b2e89d613))
+* **konto:** Google-Konten wählen ihren Gamertag beim ersten Anmelden ([#2700](https://github.com/Tabsi1998/THE-LION_SQUAD-eSPORT-Webseite/issues/2700)) ([f9909ee](https://github.com/Tabsi1998/THE-LION_SQUAD-eSPORT-Webseite/commit/f9909ee28ab5a865a4338e7da7b0865b2e89d613))
+* **profil:** Benutzername in den Grunddaten ändern – alle 30 Tage, alter Link leitet 90 Tage weiter ([#2700](https://github.com/Tabsi1998/THE-LION_SQUAD-eSPORT-Webseite/issues/2700)) ([f9909ee](https://github.com/Tabsi1998/THE-LION_SQUAD-eSPORT-Webseite/commit/f9909ee28ab5a865a4338e7da7b0865b2e89d613))
+* **profil:** Benutzername ist immer sichtbar – private Profile blenden Bild, Anzeigenamen und Profil-Link aus ([#2700](https://github.com/Tabsi1998/THE-LION_SQUAD-eSPORT-Webseite/issues/2700)) ([f9909ee](https://github.com/Tabsi1998/THE-LION_SQUAD-eSPORT-Webseite/commit/f9909ee28ab5a865a4338e7da7b0865b2e89d613))
+
+
+### Fehlerbehebungen
+
+* **chat:** Turnier-Chat und Benachrichtigungen zeigen fremden Mitspielenden nur den Benutzernamen ([#2700](https://github.com/Tabsi1998/THE-LION_SQUAD-eSPORT-Webseite/issues/2700)) ([f9909ee](https://github.com/Tabsi1998/THE-LION_SQUAD-eSPORT-Webseite/commit/f9909ee28ab5a865a4338e7da7b0865b2e89d613))
+* **erfolge:** Vereins-Erfolge erscheinen nicht mehr öffentlich im Laufband und als Erfolg der Woche ([#2691](https://github.com/Tabsi1998/THE-LION_SQUAD-eSPORT-Webseite/issues/2691)) ([5fc8cf6](https://github.com/Tabsi1998/THE-LION_SQUAD-eSPORT-Webseite/commit/5fc8cf6c018e54ab4921b44ef235d35868e46231))
+* **fastlap:** Bestenliste und Meisterschaft folgen der Profilregel ([#2700](https://github.com/Tabsi1998/THE-LION_SQUAD-eSPORT-Webseite/issues/2700)) ([f9909ee](https://github.com/Tabsi1998/THE-LION_SQUAD-eSPORT-Webseite/commit/f9909ee28ab5a865a4338e7da7b0865b2e89d613))
+* **konto:** Konto löschen gibt auch den Benutzernamen frei ([#2700](https://github.com/Tabsi1998/THE-LION_SQUAD-eSPORT-Webseite/issues/2700)) ([f9909ee](https://github.com/Tabsi1998/THE-LION_SQUAD-eSPORT-Webseite/commit/f9909ee28ab5a865a4338e7da7b0865b2e89d613))
+* **profil:** Freundes-, Block- und Einladungslisten folgen der Profilregel ([#2700](https://github.com/Tabsi1998/THE-LION_SQUAD-eSPORT-Webseite/issues/2700)) ([f9909ee](https://github.com/Tabsi1998/THE-LION_SQUAD-eSPORT-Webseite/commit/f9909ee28ab5a865a4338e7da7b0865b2e89d613))
+* **profil:** Private Profile nur über den exakten Benutzernamen auffindbar, ohne Bild ([#2700](https://github.com/Tabsi1998/THE-LION_SQUAD-eSPORT-Webseite/issues/2700)) ([f9909ee](https://github.com/Tabsi1998/THE-LION_SQUAD-eSPORT-Webseite/commit/f9909ee28ab5a865a4338e7da7b0865b2e89d613))
+
 ## 1.115.0 (01.12.2026)
 
 ### Neu
