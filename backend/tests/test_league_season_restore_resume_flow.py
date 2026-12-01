@@ -55,7 +55,8 @@ async def test_resuming_a_broken_restore_writes_the_log_exactly_once(flow, monke
     logs = await restore_logs(flow, w["season"]["id"])
     assert again["already"] is True and len(logs) == 1
     assert logs[0]["data"]["round"] == 1 and logs[0]["data"]["applications"] == [first["id"]] and logs[0]["data"]["staffeln"] == [w["tid"]]
-    assert logs[0]["actor_id"] == w["lead"]["id"] and logs[0]["data"]["reason"] == RESTORE_REASON and logs[0]["data"]["resumed_by"]
+    assert logs[0]["actor_id"] == w["lead"]["id"] and logs[0]["data"]["reason"] == RESTORE_REASON and logs[0]["data"]["resumed"] is True
+    assert logs[0]["data"]["people"] == 2
 
 
 @pytest.mark.asyncio
@@ -74,9 +75,12 @@ async def test_a_restore_broken_while_telling_is_offered_to_resume_and_tells_the
 
     assert page["restore_pending"] is True and plan["resume"] is True and plan["can_restore"] is True
     assert plan["people"] == 2, "Captain und Vertreter haben noch keine Nachricht"
-    assert await restored_notes(flow, captain) == [] and len(await restore_logs(flow, w["season"]["id"])) == 1
+    # Ohne Nachrichten kein Protokoll (N2) - es käme sonst mit „0 Personen“.
+    assert await restored_notes(flow, captain) == [] and await restore_logs(flow, w["season"]["id"]) == []
     ok(await restore(flow, w))
-    assert len(await restored_notes(flow, captain)) == 1 and len(await restore_logs(flow, w["season"]["id"])) == 1
+    logs = await restore_logs(flow, w["season"]["id"])
+    assert len(await restored_notes(flow, captain)) == 1 and len(logs) == 1
+    assert logs[0]["data"]["people"] == 2 and logs[0]["data"]["resumed"] is True
     flow.act_as(w["lead"])
     assert ok(await flow.get(season_url(w)))["restore_pending"] is False
     assert ok(await flow.get(f"{season_url(w)}/restore-plan"))["people"] == 0
@@ -104,7 +108,8 @@ async def test_a_seat_given_away_meanwhile_is_not_overbooked(flow, monkeypatch, 
     season = await flow.db.league_seasons.find_one({"id": w["season"]["id"]}, {"_id": 0})
     assert (await league_applications.seat_stats(flow.db, season))["taken"] == 1
     name = (await flow.db.league_applications.find_one({"id": w["first"]["id"]}, {"_id": 0}))["display_name"]
-    expected = league_season_cancel.SEAT_WAITLIST if waitlist else league_season_cancel.SEAT_INBOX
+    # Ohne Warteliste ein eigener Hinweis (letzte Prüfrunde): „ausgeschaltet“ statt „kein Platz“.
+    expected = league_season_cancel.SEAT_WAITLIST if waitlist else league_season_cancel.SEAT_INBOX_NO_WAITLIST
     target = "waitlist" if waitlist else "submitted"
     flow.act_as(w["lead"])
 
@@ -194,7 +199,9 @@ async def test_cancelling_is_refused_while_a_restore_is_open(flow, monkeypatch):
 # ---------------------------------------------------------------- Klein: eigene Zahl für Liegengebliebene
 
 @pytest.mark.asyncio
-async def test_the_plan_counts_left_behind_applications_apart_from_hand_rejected(flow):
+async def test_the_plan_counts_left_behind_applications_apart_from_hand_rejected(flow, monkeypatch):
+    """Liegengebliebene zählen unter ``skipped`` - und nur in ihrer Runde (vierte Prüfrunde): beim Fortsetzen dieser Runde ja, nach einer
+    erneuten Absage nicht mehr. Von Hand Abgelehntes zählt immer als ``kept_rejected``."""
     from flow_harness import new_id
 
     w = await application_world(flow, teams=2)
@@ -207,13 +214,17 @@ async def test_the_plan_counts_left_behind_applications_apart_from_hand_rejected
     for key in ("season_cancelled", "before_cancel", "decided_by", "decided_at", "decision_reason"):
         newer.pop(key, None)
     await flow.db.league_applications.insert_one(dict(newer))
+    await break_restore(flow, w, monkeypatch, "_finish")
+    flow.act_as(w["lead"])
+
+    resumed = ok(await flow.get(f"{season_url(w)}/restore-plan"))
     ok(await restore(flow, w))
     ok(await cancel(flow, w))
     flow.act_as(w["lead"])
+    again = ok(await flow.get(f"{season_url(w)}/restore-plan"))
 
-    plan = ok(await flow.get(f"{season_url(w)}/restore-plan"))
-
-    assert plan["kept_rejected"] == 1 and plan["skipped"] == 1
+    assert resumed["resume"] is True and resumed["kept_rejected"] == 1 and resumed["skipped"] == 1
+    assert again["kept_rejected"] == 1 and again["skipped"] == 0
 
 
 # ---------------------------------------------------------------- Klein: Löschen je Eintrag

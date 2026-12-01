@@ -23,9 +23,11 @@ from __future__ import annotations
 
 import logging
 from contextlib import AsyncExitStack
+from datetime import timedelta
 
 from models import new_id, now_utc
 from services import league_applications, league_participants, league_service
+from services.date_text import as_utc
 from services.league_mail import send_league_mail
 from services.league_permissions import staff_user_ids
 from services.league_scope import ONLY_LEAGUE
@@ -236,8 +238,14 @@ async def _cancel_locked(db, league: dict, season_id: str, text: str, actor: dic
         if found:
             raise LeagueProblem(found[0], 409)
         now = now_utc().isoformat()
+        # Wer zur Absage angemeldet war (Review #2745, N3): die aktiven Staffel-Anmeldungen - für die Empfänger beim Zurücknehmen und für die
+        # Plätze, die seither neu belegt wurden. Nur Kennungen von Anmeldungen, keine Person.
+        seated = sorted(row["id"] for row in await _registrations(db, [row["id"] for row in staffeln]))
+        # Die Belegung zur Absage (Review #2745, N1): Startplätze und Warteliste - das Zurücknehmen stuft netto nur herab, was darüber hinausgeht.
+        stats = await league_applications.seat_stats(db, fresh)
         change: dict = {"$set": {"status": CANCELLED, "cancel_reason": text, "cancelled_at": now, "cancelled_by": actor.get("id"),
-                                 "status_before_cancel": fresh.get("status") or "draft", "updated_at": now}}
+                                 "status_before_cancel": fresh.get("status") or "draft", "cancel_registration_ids": seated,
+                                 "cancel_seats": {"taken": stats["taken"], "waiting": stats["waiting"]}, "updated_at": now}}
         if fresh.get("predecessor_id"):
             # Startrechte (#1627): Der Vorgänger bekommt wieder eine Folge-Season - der eindeutige Index hält nur eine je Vorgänger.
             change["$set"]["cancelled_predecessor_id"] = fresh["predecessor_id"]
@@ -270,7 +278,8 @@ async def _reject_all(db, season: dict, reason: str, actor: dict) -> list[str]:
             {"id": application["id"], "status": application["status"]},
             {"$set": {"status": league_applications.REJECTED, "decided_by": actor.get("id"), "decided_at": now, "decision_reason": reason,
                       "season_cancelled": True, "before_cancel": before, "updated_at": now},
-             "$unset": {"active_key": "", "auto_accepted": "", "auto_problem": "", "season_restored": "", "restore_skipped": "", "restore_demoted": ""},
+             "$unset": {"active_key": "", "auto_accepted": "", "auto_problem": "", "season_restored": "", "restore_skipped": "", "restore_skipped_round": "",
+                        "restore_demoted": "", "restore_told": ""},
              "$push": {"history": step}})
         if not written.modified_count:
             continue
@@ -368,6 +377,7 @@ async def _tell(db, league: dict, season: dict, staffeln: list[dict]) -> int:
 
 RESTORE_NOTE_KIND = "tournament_registration"
 NOT_CANCELLED = "Diese Season ist nicht abgesagt – es gibt keine Absage zurückzunehmen."
+ALREADY_RESTORED = "Die Absage ist schon zurückgenommen – alle haben Bescheid, es gibt nichts mehr zu tun."
 RESTORE_FINISHED = "Diese Season war schon beendet oder archiviert, bevor sie abgesagt wurde – die Absage lässt sich nicht zurücknehmen."
 STAFFEL_GUESSED = "{name}: Der Stand von vor der Absage ist nicht festgehalten – sie kommt als Entwurf zurück."
 APPLICATION_GUESSED = "{name}: Der Stand von vor der Absage ist nicht festgehalten – die Anmeldung kommt als eingereicht zurück."
@@ -381,7 +391,11 @@ PREDECESSOR_TAKEN = ("{name} hat inzwischen eine andere Folge-Season ({other}). 
 SEAT_WAITLIST = "{name}: Der Startplatz ist inzwischen vergeben – die Anmeldung kommt auf die Warteliste statt „angenommen“."
 SEAT_INBOX = ("{name}: Der Startplatz ist inzwischen vergeben und auf der Warteliste ist kein Platz – die Anmeldung kommt als eingereicht in "
               "den Eingang.")
+SEAT_INBOX_NO_WAITLIST = ("{name}: Der Startplatz ist inzwischen vergeben, und die Warteliste ist ausgeschaltet – die Anmeldung kommt als "
+                          "eingereicht in den Eingang.")
 WAITLIST_FULL = "{name}: Die Warteliste ist inzwischen voll – die Anmeldung kommt als eingereicht in den Eingang."
+# Warum ein Antrag nicht mit seinem alten Stand zurückkam - am Schritt der Historie (``demoted_why``), für den Satz der Nachricht.
+WHY_SEAT, WHY_SEAT_FULL, WHY_SEAT_OFF, WHY_WAITLIST_FULL = "seat", "seat_waitlist_full", "seat_no_waitlist", "waitlist_full"
 RESUME = ("Ein früheres Zurücknehmen ist nicht ganz durchgelaufen – die Season steht schon wieder, aber noch nicht alle Staffeln bzw. "
           "Anmeldungen. „Zurücknehmen fortsetzen“ holt den Rest nach; wer schon Bescheid bekommen hat, bekommt keine zweite Nachricht.")
 RESUME_WARNING = ("Das Zurücknehmen der Absage ist nicht ganz durchgelaufen – Staffeln bzw. Anmeldungen stehen noch auf „Abgesagt“. Oben "
@@ -483,48 +497,104 @@ def _active_key(application: dict, status: str) -> str | None:
     return f"{season_id}:user:erased:{application['id']}" if status == league_applications.ACCEPTED and application.get("assignment") else None
 
 
+def _basis(season: dict) -> tuple[int, list[str] | None, str | None]:
+    """Worauf sich ein (weiteres) Zurücknehmen bezieht: ``(Runde, Anmeldungen zur Absage, Zeitpunkt der Absage)``. Abgesagt: die nächste
+    Runde und die Felder an der Season; schon zurückgenommen (Fortsetzen): die Runde des letzten Eintrags in ``cancel_history``. Die Liste der
+    Anmeldungen fehlt bei Absagen vor Review #2745 (``None``)."""
+    history = season.get("cancel_history") or []
+    if season.get("status") == CANCELLED:
+        return len(history) + 1, season.get("cancel_registration_ids"), season.get("cancelled_at")
+    entry = _last_restore(season) or {}
+    return len(history), entry.get("registration_ids"), entry.get("cancelled_at")
+
+
+def _before_cancel(registration: dict, registration_ids: list[str] | None, cutoff: str | None) -> bool:
+    """War diese Staffel-Anmeldung schon zur Absage da? Mit der Liste von der Absage genau diese; bei älteren Absagen der Zeitpunkt der
+    Anmeldung gegen den der Absage - als Zeitpunkt verglichen, nicht als Text (fehlt einer, zählt sie als alt)."""
+    if registration_ids is not None:
+        return registration["id"] in set(registration_ids)
+    created, cancelled = as_utc(registration.get("created_at")), as_utc(cutoff)
+    return not created or not cancelled or created <= cancelled
+
+
+async def _new_since_cancel(db, season: dict, round_no: int, registration_ids: list[str] | None, cutoff: str | None) -> tuple[int, int]:
+    """Was seit der Absage neu belegt wurde (Review #2745, N1): ``(Startplätze, Plätze auf der Warteliste)``. Neu belegt ist eine Staffel-
+    Anmeldung, die zur Absage nicht da war, ein angenommener Antrag ohne Zuteilung bzw. ein Antrag auf der Warteliste, der nicht aus diesem
+    Zurücknehmen stammt (die Absage hat jeden offenen Antrag abgelehnt - was jetzt offen ist und nicht zurückgeholt wurde, ist neu)."""
+    rows = await league_applications._staffeln(db, season["id"])
+    seated = await db.tournament_registrations.find(league_applications._seated_query(rows), {"_id": 0, "id": 1, "created_at": 1}).to_list(5000) \
+        if rows else []
+    new_seats = sum(1 for row in seated if not _before_cancel(row, registration_ids, cutoff))
+    fresh = {"season_id": season["id"], "season_restored": {"$ne": round_no}}
+    new_seats += await db.league_applications.count_documents({**fresh, "status": league_applications.ACCEPTED, "assignment": {"$exists": False}})
+    new_waiting = await db.league_applications.count_documents({**fresh, "status": league_applications.WAITLIST})
+    return new_seats, new_waiting
+
+
+def _latest_first(applications: list[dict]) -> list[dict]:
+    """Die zuletzt eingereichten zuerst - als Zeitpunkt verglichen, nicht als Text (Review #2745); ohne Zeitpunkt ganz hinten."""
+    from datetime import datetime, timezone
+
+    oldest = datetime.min.replace(tzinfo=timezone.utc)
+    return sorted(applications, key=lambda row: as_utc(row.get("submitted_at") or row.get("created_at")) or oldest, reverse=True)
+
+
 async def _seat_plan(db, season: dict, items: list[tuple[dict, str]]) -> dict[str, tuple[str, str | None]]:
-    """Was jeder zurückgeholte Antrag wird, ohne zu überbuchen (Review #2745): Wie bei der normalen Vergabe zählen ``application_slots`` und
-    die Warteliste (``seat_stats``, ``_waitlist_has_room``), wer zuerst eingereicht hat, zuerst. Angenommen ohne Zuteilung braucht einen freien
-    Platz - sonst Warteliste, ohne Platz dort der Eingang; ein Platz auf der Warteliste braucht Raum dort - sonst der Eingang. Mit Zuteilung
-    hält die Anmeldung in der Staffel den Platz schon. ``{antrag: (status, Hinweis)}``."""
+    """Was jeder zurückgeholte Antrag wird (Review #2745). Grundsatz: der Stand vor der Absage - auch wenn die Season damals legal über
+    ``application_slots`` bzw. dem Limit der Warteliste lag (übernommene Anträge, später gesenkte Plätze).
+
+    Netto (N1): Die Absage hält die Belegung fest (``seats_at_cancel``: Startplätze und Warteliste). Herabgestuft wird nur, was das
+    Zurückholen über ``max(Plätze, Belegung zur Absage)`` hinaus brächte - zählt die heutige Belegung samt der zurückkehrenden Anträge nicht
+    mehr als damals, bleibt alles, wie es war (Zuteilen, Abmelden und Neuanmelden in einer Lücke ändern daran nichts). Ältere Absagen ohne
+    diese Zahl zählen, was seit der Absage neu belegt wurde (``_new_since_cancel``). Die zuletzt eingereichten zuerst, übernommene
+    (``carry_over``) nie. Angenommen ohne Zuteilung rückt auf die Warteliste, ohne Platz dort in den Eingang; von der Warteliste geht es in den
+    Eingang. Mit Zuteilung hält die Anmeldung in der Staffel den Platz schon. ``{antrag: (status, Hinweis, Grund)}`` - der Grund
+    (``DEMOTED_WHY``) steht am Schritt der Historie und wählt den Satz der Nachricht."""
+    out: dict[str, tuple[str, str | None, str | None]] = {application["id"]: (status, None, None) for application, status in items}
     stats = await league_applications.seat_stats(db, season)
-    slots, taken, waiting = stats["slots"], stats["taken"], stats["waiting"]
-    out: dict[str, tuple[str, str | None]] = {}
-    ordered = sorted(items, key=lambda item: str(item[0].get("submitted_at") or item[0].get("created_at") or ""))
-    for application, status in ordered:
+    slots, limit, waitlist = stats["slots"], season.get("application_waitlist_limit"), bool(season.get("application_waitlist"))
+    accepted = [application for application, status in items if status == league_applications.ACCEPTED and not application.get("assignment")]
+    listed = [application for application, status in items if status == league_applications.WAITLIST]
+    waiting = stats["waiting"] + len(listed)
+    round_no, registration_ids, cutoff = _basis(season)
+    seats = season.get("cancel_seats") if season.get("status") == CANCELLED else (_last_restore(season) or {}).get("seats_at_cancel")
+    if isinstance(seats, dict):
+        over = max(0, stats["taken"] + len(accepted) - max(slots, int(seats.get("taken") or 0))) if slots else 0
+        waiting_cap = max(limit, int(seats.get("waiting") or 0)) if limit else None
+    else:
+        new_seats, new_waiting = await _new_since_cancel(db, season, round_no, registration_ids, cutoff)
+        over = min(max(0, stats["taken"] + len(accepted) - slots), new_seats) if slots else 0
+        waiting_cap = limit
+    for application in _latest_first([row for row in accepted if not row.get("carry_over")])[:over]:
         name = application.get("display_name") or "Anmeldung"
-        hint = None
-        if status == league_applications.ACCEPTED and not application.get("assignment"):
-            if slots and taken >= slots:
-                if league_applications._waitlist_has_room(season, {"waiting": waiting}):
-                    status, hint = league_applications.WAITLIST, SEAT_WAITLIST.format(name=name)
-                    waiting += 1
-                else:
-                    status, hint = league_applications.SUBMITTED, SEAT_INBOX.format(name=name)
-            else:
-                taken += 1
-        elif status == league_applications.WAITLIST:
-            if league_applications._waitlist_has_room(season, {"waiting": waiting}):
-                waiting += 1
-            else:
-                status, hint = league_applications.SUBMITTED, WAITLIST_FULL.format(name=name)
-        out[application["id"]] = (status, hint)
+        if waitlist and (not waiting_cap or waiting < waiting_cap):
+            out[application["id"]] = (league_applications.WAITLIST, SEAT_WAITLIST.format(name=name), WHY_SEAT)
+            waiting += 1
+        elif waitlist:
+            out[application["id"]] = (league_applications.SUBMITTED, SEAT_INBOX.format(name=name), WHY_SEAT_FULL)
+        else:
+            out[application["id"]] = (league_applications.SUBMITTED, SEAT_INBOX_NO_WAITLIST.format(name=name), WHY_SEAT_OFF)
+    over_waiting = max(0, waiting - waiting_cap) if waiting_cap and waitlist else 0
+    if not isinstance(seats, dict):
+        over_waiting = min(over_waiting, new_waiting)
+    for application in _latest_first([row for row in listed if not row.get("carry_over")])[:over_waiting]:
+        out[application["id"]] = (league_applications.SUBMITTED, WAITLIST_FULL.format(name=application.get("display_name") or "Anmeldung"),
+                                  WHY_WAITLIST_FULL)
     return out
 
 
-async def _restore_audience(db, season: dict, round_no: int, cutoff: str | None, applications: list[dict] = (),
-                            staffel_ids: list[str] = ()) -> dict[str, list[str]]:
+async def _restore_audience(db, season: dict, round_no: int, registration_ids: list[str] | None, cutoff: str | None,
+                            applications: list[dict] = (), staffel_ids: list[str] = ()) -> tuple[dict[str, list[str]], list[dict], list[dict]]:
     """Wer „Season findet doch statt“ hört: die in dieser Runde zurückgeholten Anträge (``season_restored``) und dazu ``applications``,
-    die Anmeldungen der in dieser Runde zurückgeholten Staffeln (``restored_with_season``) und dazu ``staffel_ids`` - aber nur, wer schon vor
-    der Absage (``cutoff``) angemeldet war. Wer nach einem Abbruch neu dazukam, war nie abgesagt (Review #2745)."""
+    die Anmeldungen der in dieser Runde zurückgeholten Staffeln (``restored_with_season``) und dazu ``staffel_ids`` - aber nur die, die schon
+    zur Absage da waren (``_before_cancel``). Wer nach einem Abbruch neu dazukam, war nie abgesagt (Review #2745). ``(Personen, Anträge,
+    Anmeldungen)``."""
     restored = await db.league_applications.find({"season_id": season["id"], "season_restored": round_no}, {"_id": 0}).to_list(5000)
     ids = {row["id"] for row in restored}
     rows = [*restored, *[row for row in applications if row["id"] not in ids]]
     staffeln = {row["id"] for row in await _staffeln(db, season["id"]) if row.get("restored_with_season") == round_no} | set(staffel_ids)
-    registrations = [row for row in await _registrations(db, sorted(staffeln))
-                     if not cutoff or not row.get("created_at") or str(row["created_at"]) <= cutoff]
-    return await audience(db, rows, registrations)
+    registrations = [row for row in await _registrations(db, sorted(staffeln)) if _before_cancel(row, registration_ids, cutoff)]
+    return await audience(db, rows, registrations), rows, registrations
 
 
 async def _taken_keys(db, keys: list[str]) -> set[str]:
@@ -572,26 +642,52 @@ def dates_text(season: dict, now=None) -> tuple[str, bool]:
     return (" ".join(parts), True) if parts else (DATES_FOLLOW, False)
 
 
-DEMOTED_WHERE = {"waitlist": "auf der Warteliste", "submitted": "eingereicht im Eingang der Liga-Leitung"}
+# Wo eine Anmeldung jetzt steht - für die Nachricht, wenn sie nicht ihren Stand von vor der Absage hat.
+STATE_WORDS = {"waitlist": "auf der Warteliste", "submitted": "eingereicht im Eingang der Liga-Leitung", "in_review": "in Prüfung bei der Liga-Leitung",
+               "accepted": "angenommen", "rejected": "abgelehnt", "withdrawn": "zurückgezogen"}
+# So lange gilt ein laufendes Verschicken als „in Arbeit“ (``telling_until``): Ein zweiter Klick in dieser Zeit ist kein Fortsetzen.
+TELLING_MINUTES = 2
+
+
+def _moved(name: str | None, status: str, why: str | None) -> str:
+    """Der Satz für eine Anmeldung, die nicht mit ihrem Stand von vor der Absage dasteht (``name`` ``None``: Solo, per Du). ``why``: der
+    Grund des Zurücknehmens (``WHY_*``) - ``None``, wenn sich der Stand danach geändert hat; dann nur, wo sie jetzt steht."""
+    where = STATE_WORDS.get(status, "im Eingang der Liga-Leitung")
+    whose = "deine Anmeldung" if name is None else "die Anmeldung"
+    seat = "Dein Startplatz war inzwischen vergeben" if name is None else f"Für {name} war der Startplatz inzwischen vergeben"
+    if why == WHY_SEAT:
+        return f"{seat} – {whose} steht jetzt {where}."
+    if why == WHY_SEAT_FULL:
+        return f"{seat}, und auf der Warteliste war kein Platz – {whose} steht jetzt {where}."
+    if why == WHY_SEAT_OFF:
+        return f"{seat}, und eine Warteliste gibt es nicht – {whose} steht jetzt {where}."
+    if why == WHY_WAITLIST_FULL:
+        lead = "Auf der Warteliste war inzwischen kein Platz mehr für dich" if name is None else f"Für {name} war auf der Warteliste inzwischen kein Platz mehr"
+        return f"{lead} – {whose} steht jetzt {where}."
+    return f"Deine Anmeldung steht inzwischen {where}." if name is None else f"Die Anmeldung von {name} steht inzwischen {where}."
 
 
 def restore_texts(league: dict, season: dict, names: list[str], reason: str, dates: str, *, demoted: dict | None = None) -> tuple[str, str]:
     """Die Nachricht „findet doch statt“ an eine Person: Season, Grund, für wen, die Termine (oder „Neue Termine folgen.“) und der Weg
-    zurückzuziehen. ``demoted`` (Name → Status): Wessen Startplatz inzwischen vergeben war, liest, wo die Anmeldung jetzt steht."""
+    zurückzuziehen. ``demoted`` (Name → ``(Status, Grund)``): Anmeldungen, die nicht mit ihrem Stand von vor der Absage dastehen - je ein
+    eigener Satz (``_moved``) statt „gilt wieder“."""
     title = league_applications._season_title(league, season)
     head = f"Die Liga-Leitung hat die Absage von {title} zurückgenommen – die Season findet doch statt. Grund: {sentence(reason or 'ohne Angabe')}"
     solo = league_participants.is_solo(league)
-    moved = " ".join(
-        (f"Dein Startplatz war inzwischen vergeben – deine Anmeldung steht jetzt {DEMOTED_WHERE.get(status, 'im Eingang')}." if solo else
-         f"Für {name} war der Startplatz inzwischen vergeben – die Anmeldung steht jetzt {DEMOTED_WHERE.get(status, 'im Eingang')}.")
-        for name, status in (demoted or {}).items())
-    moved = f" {moved}" if moved else ""
+    demoted = demoted or {}
     if solo:
-        return "Season findet doch statt", (f"{head} Deine Anmeldung gilt wieder mit ihrem Stand von vor der Absage.{moved} {dates} Kannst du nicht "
-                                            "mehr mitspielen, zieh deine Anmeldung auf der Ligaseite zurück oder melde dich bei der Liga-Leitung.")
-    return "Season findet doch statt", (f"{head} Betroffen: {', '.join(names)}. Die Anmeldung gilt wieder mit ihrem Stand von vor der Absage.{moved} "
-                                        f"{dates} Könnt ihr nicht mehr mitspielen, zieht die Anmeldung auf der Ligaseite zurück oder meldet euch "
-                                        "bei der Liga-Leitung.")
+        status, why = next(iter(demoted.values())) if demoted else (None, None)
+        state = _moved(None, status, why) if demoted else "Deine Anmeldung gilt wieder mit ihrem Stand von vor der Absage."
+        return "Season findet doch statt", (f"{head} {state} {dates} Kannst du nicht mehr mitspielen, zieh deine Anmeldung auf der Ligaseite "
+                                            "zurück oder melde dich bei der Liga-Leitung.")
+    kept = [name for name in names if name not in demoted]
+    parts = []
+    if kept:
+        parts.append("Die Anmeldung gilt wieder mit ihrem Stand von vor der Absage." if not demoted
+                     else f"Für {', '.join(kept)} gilt die Anmeldung wieder mit ihrem Stand von vor der Absage.")
+    parts += [_moved(name, status, why) for name, (status, why) in demoted.items()]
+    return "Season findet doch statt", (f"{head} Betroffen: {', '.join(names)}. {' '.join(parts)} {dates} Könnt ihr nicht mehr mitspielen, "
+                                        "zieht die Anmeldung auf der Ligaseite zurück oder meldet euch bei der Liga-Leitung.")
 
 
 async def restore_plan(db, league: dict, season: dict) -> dict:
@@ -629,23 +725,24 @@ async def restore_plan(db, league: dict, season: dict) -> dict:
     # Plätze und Warteliste wie bei der normalen Vergabe (Review #2745): keine Überbuchung, der Hinweis sagt, wer wohin rückt.
     seats = await _seat_plan(db, season, coming)
     for application, _status in coming:
-        status, hint = seats[application["id"]]
+        status, hint, _why = seats[application["id"]]
         by_status[status] += 1
         if hint:
             hints.append(hint)
     kept = await db.league_applications.count_documents({"season_id": season["id"], "status": league_applications.REJECTED,
                                                          "season_cancelled": {"$ne": True}, "restore_skipped": {"$exists": False}})
-    skipped = await db.league_applications.count_documents({"season_id": season["id"], "status": league_applications.REJECTED,
-                                                            "restore_skipped": {"$exists": True}})
     entry = _last_restore(season) or {}
-    round_no = len(season.get("cancel_history") or []) + (0 if resume else 1)
-    cutoff = entry.get("cancelled_at") if resume else season.get("cancelled_at")
-    people = await _restore_audience(db, season, round_no, cutoff, [row for row, _status in coming], [row["id"] for row in back])
-    if resume:
-        # Beim Fortsetzen zählen auch die schon Zurückgeholten, die noch keine Nachricht haben - wer sie hat, bekommt keine zweite.
-        keys = {_restore_key(season["id"], round_no, user_id): user_id for user_id in people}
-        told = set(await db.notifications.distinct("meta.dedupe_key", {"meta.dedupe_key": {"$in": sorted(keys)}})) if keys else set()
-        people = {keys[key]: people[keys[key]] for key in keys if key not in told}
+    round_no, registration_ids, cutoff = _basis(season)
+    # Nur die Liegengebliebenen dieser Runde (N5) - frühere Runden zählen nicht mit, auch nicht nach einer erneuten Absage.
+    skipped = await db.league_applications.count_documents({"season_id": season["id"], "status": league_applications.REJECTED,
+                                                            "restore_skipped_round": round_no})
+    _people, app_rows, regs = await _restore_audience(db, season, round_no, registration_ids, cutoff, [row for row, _status in coming],
+                                                      [row["id"] for row in back])
+    # Beim Fortsetzen zählen auch die schon Zurückgeholten ohne Nachricht - wer sie hat, steht am Antrag (``restore_told``) bzw. am Eintrag
+    # (``told_registrations``) und bekommt keine zweite (N5).
+    told_registrations = set(entry.get("told_registrations") or [])
+    people = await audience(db, [row for row in app_rows if row.get("restore_told") != round_no],
+                            [row for row in regs if row["id"] not in told_registrations])
     registrations = await _registrations(db, [row["id"] for row in back])
     predecessor = await _predecessor_state(db, season)
     hint = _predecessor_hint(predecessor)
@@ -682,41 +779,94 @@ async def restore(db, league: dict, season: dict, reason, actor: dict) -> dict:
     from services.change_events import reset_scope_cache
 
     reset_scope_cache()
-    told = await _tell_restored(db, league, result["season"])
-    result["notified"] = told or 0
     # Für den Hinweis danach (Review #2745): „Jetzt neue Termine setzen“ nur, solange keiner in der Zukunft feststeht.
     result["dates"], result["dates_set"] = dates_text(result["season"])
-    await _finish(db, league, season["id"], result, actor, told=told is not None)
+    if result["already"] and not result["staffel_ids"] and not result["application_ids"] \
+            and (_last_restore(result["season"]) or {}).get("finished_at"):
+        # Schon fertig zurückgenommen (letzte Prüfrunde): keine Nachricht und kein Push noch einmal - auch nicht an jemanden, der seine
+        # Glocke inzwischen geleert hat.
+        result["notified"] = 0
+        result["message"] = ALREADY_RESTORED
+        return result
+    told = await _tell_restored(db, league, result["season"])
+    result["notified"] = told or 0
+    await _finish(db, league, season["id"], told=told)
     return result
 
 
-async def _finish(db, league: dict, season_id: str, result: dict, actor: dict, *, told: bool) -> None:
-    """Der Abschluss eines Zurücknehmens (Review #2745): Das Protokoll ``league.season.restore`` genau einmal je Zurücknehmen - auch wenn
-    erst das Fortsetzen nach einem Abbruch hier ankommt (Merker ``logged_at`` am Eintrag, atomar belegt). ``finished_at`` erst, wenn alles
-    zurück ist und die Nachrichten durch sind - bis dahin bietet die Seite „Zurücknehmen fortsetzen“ an."""
+class _Notes:
+    """Hinweise eines Zurücknehmens (Review #2745, N2/N5): ``texts`` für Blatt und Antwort (mit Namen), ``codes`` für Eintrag und Protokoll
+    (nur Art und Kennung - kein Name, den das Löschen eines Kontos übersehen könnte). Jeder Code landet sofort am Eintrag in
+    ``cancel_history`` (unter der Sperre, als Ganzes gesetzt) - bricht der Lauf danach ab, schreibt das Fortsetzen ihn ins Protokoll."""
+
+    def __init__(self, db, season: dict):
+        self.db = db
+        self.texts: list[str] = []
+        self.at, self.match = _entry_path(season)
+        self.codes: list[dict] = list((_last_restore(season) or {}).get("notes") or [])
+
+    async def add(self, text: str, code: str, ref: str | None) -> None:
+        self.texts.append(text)
+        self.codes.append({"code": code, "id": ref})
+        await self.db.league_seasons.update_one(self.match, {"$set": {f"{self.at}.notes": self.codes}})
+
+
+def _entry_path(season: dict) -> tuple[str, dict]:
+    """Der Pfad des letzten Eintrags in ``cancel_history`` und die Bedingung, die genau ihn trifft (Zeitpunkt des Zurücknehmens)."""
+    index = len(season["cancel_history"]) - 1
+    at = f"cancel_history.{index}"
+    return at, {"id": season["id"], f"{at}.restored_at": season["cancel_history"][index]["restored_at"]}
+
+
+async def _finish(db, league: dict, season_id: str, *, told: int | None) -> None:
+    """Der Abschluss eines Zurücknehmens (Review #2745, N2). Brach das Verschicken ab (``told`` ist ``None``) oder liegt noch etwas: kein
+    Protokoll, nicht fertig - das Fortsetzen kommt wieder hierher. Sonst das Protokoll ``league.season.restore`` mit festem Schlüssel je Season
+    und Runde (Upsert - Doppelklick, Abbruch und Fortsetzen schreiben nie zwei, ein späterer Abschluss nur den neueren Stand), dann
+    ``finished_at``. Die Personenzahl zählen die Merker (``restore_told`` am Antrag, ``told_registrations`` am Eintrag) - nie ein Zähler, der
+    bei einem Abbruch zwischen Verschicken und Zählen fehlen könnte."""
+    if told is None or await _leftovers(db, season_id):
+        return
     fresh = await league_service.get_season(db, season_id)
     entry = _last_restore(fresh)
     if entry is None:
         return
-    index = len(fresh["cancel_history"]) - 1
-    at = f"cancel_history.{index}"
+    at, match = _entry_path(fresh)
+    round_no = len(fresh["cancel_history"])
+    # Brach das Verschicken hart ab (ohne Fehler, etwa ein beendeter Prozess), fehlen Merker - dann ist es nicht fertig.
+    if await _messages_open(db, fresh, round_no, entry):
+        return
     now = now_utc().isoformat()
-    claimed = await db.league_seasons.update_one({"id": season_id, f"{at}.restored_at": entry["restored_at"], f"{at}.logged_at": {"$exists": False}},
-                                                 {"$set": {f"{at}.logged_at": now}})
-    if claimed.modified_count:
-        round_no = index + 1
-        applications = await db.league_applications.distinct("id", {"season_id": season_id, "season_restored": round_no})
-        staffeln = [row["id"] for row in await _staffeln(db, season_id) if row.get("restored_with_season") == round_no]
-        await db.audit_logs.insert_one({
-            "id": new_id(), "action": "league.season.restore", "actor_id": entry.get("restored_by"), "target_id": season_id,
-            "data": {"season_id": season_id, "league_id": league["id"], "round": round_no, "reason": entry.get("restore_reason"),
-                     "status": entry.get("status_before_cancel"), "cancel_reason": entry.get("cancel_reason"), "applications": sorted(applications),
-                     "staffeln": staffeln, "people": result["notified"], "predecessor_restored": entry.get("predecessor_restored"),
-                     "hints": result["hints"], **({"resumed_by": actor.get("id")} if result["already"] else {})},
-            "created_at": now})
-    if told and not await _leftovers(db, season_id):
-        await db.league_seasons.update_one({"id": season_id, f"{at}.restored_at": entry["restored_at"], f"{at}.finished_at": {"$exists": False}},
-                                           {"$set": {f"{at}.finished_at": now}})
+    applications = await db.league_applications.distinct("id", {"season_id": season_id, "season_restored": round_no})
+    staffeln = [row["id"] for row in await _staffeln(db, season_id) if row.get("restored_with_season") == round_no]
+    people = await _told_people(db, season_id, round_no, entry)
+    await db.audit_logs.update_one(
+        {"id": f"league.season.restore:{season_id}:{round_no}"},
+        {"$setOnInsert": {"action": "league.season.restore", "actor_id": entry.get("restored_by"), "target_id": season_id, "created_at": now,
+                          "data.season_id": season_id, "data.league_id": league["id"], "data.round": round_no, "data.reason": entry.get("restore_reason"),
+                          "data.status": entry.get("status_before_cancel"), "data.cancel_reason": entry.get("cancel_reason"),
+                          "data.predecessor_restored": entry.get("predecessor_restored")},
+         "$set": {"data.applications": sorted(applications), "data.staffeln": staffeln, "data.people": people,
+                  "data.notes": entry.get("notes") or [], "data.resumed": bool(entry.get("resumed_by"))}},
+        upsert=True)
+    await db.league_seasons.update_one({**match, f"{at}.finished_at": {"$exists": False}},
+                                       {"$set": {f"{at}.finished_at": now}, "$unset": {f"{at}.telling_until": ""}})
+
+
+async def _told_people(db, season_id: str, round_no: int, entry: dict) -> int:
+    """Wie viele Personen „findet doch statt“ gehört haben - aus den Merkern dieser Runde."""
+    applications = await db.league_applications.find({"season_id": season_id, "season_restored": round_no, "restore_told": round_no},
+                                                     {"_id": 0}).to_list(5000)
+    told = entry.get("told_registrations") or []
+    registrations = await db.tournament_registrations.find({"id": {"$in": told}}, {"_id": 0}).to_list(len(told) + 1) if told else []
+    return len(await audience(db, applications, registrations))
+
+
+async def _messages_open(db, season: dict, round_no: int, entry: dict) -> bool:
+    """Fehlen noch Nachrichten dieser Runde? Über die Merker: ein zurückgeholter Antrag ohne ``restore_told`` bzw. eine betroffene
+    Staffel-Anmeldung, die nicht in ``told_registrations`` steht (Review #2745)."""
+    _people, applications, registrations = await _restore_audience(db, season, round_no, entry.get("registration_ids"), entry.get("cancelled_at"))
+    told = set(entry.get("told_registrations") or [])
+    return any(row.get("restore_told") != round_no for row in applications) or any(row["id"] not in told for row in registrations)
 
 
 async def _leftovers(db, season_id: str) -> bool:
@@ -732,7 +882,7 @@ async def _restore_locked(db, season_id: str, text: str, actor: dict, locked_ids
     if sorted(row["id"] for row in staffeln) != locked_ids:
         raise LeagueProblem(league_service.CHANGED_MEANWHILE, 409)
     already = fresh.get("status") != CANCELLED
-    hints: list[str] = []
+    hint = None
     if already:
         if _last_restore(fresh) is None:
             raise LeagueProblem(NOT_CANCELLED, 409)
@@ -744,12 +894,28 @@ async def _restore_locked(db, season_id: str, text: str, actor: dict, locked_ids
         fresh, predecessor, wrote = await _write_season_back(db, fresh, text, actor, predecessor)
         already = not wrote
         hint = _predecessor_hint(predecessor) if wrote else None
-        if hint:
-            hints.append(hint)
+    notes = _Notes(db, fresh)
+    if hint:
+        await notes.add(hint, "predecessor_taken", ((predecessor or {}).get("taken_by") or {}).get("id"))
     round_no = len(fresh.get("cancel_history") or [])
-    staffel_ids = await _restore_staffeln(db, staffeln, actor, round_no, text, hints)
-    application_ids = await _restore_applications(db, fresh, actor, round_no, text, hints)
-    return {"already": already, "season": fresh, "application_ids": application_ids, "staffel_ids": staffel_ids, "hints": hints,
+    entry = _last_restore(fresh) or {}
+    # Fehlende Nachrichten vor diesem Lauf (über die Merker) - ein abgebrochenes Verschicken, außer ein anderer Lauf verschickt gerade
+    # (``telling_until``, ein Doppelklick ist kein Abbruch).
+    telling = as_utc(entry.get("telling_until"))
+    unfinished = already and not entry.get("finished_at") and not (telling and telling > now_utc()) and await _messages_open(db, fresh, round_no, entry)
+    staffel_ids = await _restore_staffeln(db, staffeln, actor, round_no, text, notes)
+    application_ids = await _restore_applications(db, fresh, actor, round_no, text, notes)
+    # Fortgesetzt (N2) heißt: Ein früherer Lauf brach ab - hier kam noch etwas zurück, oder es fehlten Nachrichten. Ein Doppelklick ist es nicht.
+    change: dict = {}
+    if already and (staffel_ids or application_ids or unfinished):
+        change[f"{notes.at}.resumed_by"] = actor.get("id")
+    if not entry.get("finished_at"):
+        # Dieser Lauf verschickt gleich (``_tell_restored`` löscht den Merker danach) - noch unter der Sperre gesetzt, damit ein zweiter
+        # Klick ihn sicher sieht.
+        change[f"{notes.at}.telling_until"] = (now_utc() + timedelta(minutes=TELLING_MINUTES)).isoformat()
+    if change:
+        await db.league_seasons.update_one(notes.match, {"$set": change})
+    return {"already": already, "season": fresh, "application_ids": application_ids, "staffel_ids": staffel_ids, "hints": notes.texts,
             "notified": 0}
 
 
@@ -764,9 +930,14 @@ async def _write_season_back(db, fresh: dict, text: str, actor: dict, predecesso
         entry = {"cancel_reason": fresh.get("cancel_reason"), "cancelled_at": fresh.get("cancelled_at"), "cancelled_by": fresh.get("cancelled_by"),
                  "status_before_cancel": fresh.get("status_before_cancel") or "draft", "restored_at": now, "restored_by": actor.get("id"),
                  "restore_reason": text, "predecessor_id": (predecessor or {}).get("id"), "predecessor_restored": back if predecessor else None,
-                 "predecessor_taken_by": ((predecessor or {}).get("taken_by") or {}).get("id")}
+                 "predecessor_taken_by": ((predecessor or {}).get("taken_by") or {}).get("id"),
+                 # Wer zur Absage angemeldet war (N3) - für Empfänger und neu belegte Plätze; fehlt bei Absagen vor Review #2745.
+                 **({"registration_ids": fresh["cancel_registration_ids"]} if isinstance(fresh.get("cancel_registration_ids"), list) else {}),
+                 # Belegung zur Absage (N1) - fehlt bei Absagen vor dieser Fassung.
+                 **({"seats_at_cancel": fresh["cancel_seats"]} if isinstance(fresh.get("cancel_seats"), dict) else {})}
         change = {"$set": {"status": entry["status_before_cancel"], "updated_at": now, **({"predecessor_id": predecessor["id"]} if back else {})},
-                  "$unset": {"cancel_reason": "", "cancelled_at": "", "cancelled_by": "", "status_before_cancel": "", "cancelled_predecessor_id": ""},
+                  "$unset": {"cancel_reason": "", "cancelled_at": "", "cancelled_by": "", "status_before_cancel": "", "cancelled_predecessor_id": "",
+                             "cancel_registration_ids": "", "cancel_seats": ""},
                   "$push": {"cancel_history": entry}}
         try:
             written = await db.league_seasons.update_one({"id": fresh["id"], "status": CANCELLED}, change)
@@ -784,7 +955,7 @@ async def _write_season_back(db, fresh: dict, text: str, actor: dict, predecesso
     raise LeagueProblem(league_service.CHANGED_MEANWHILE, 409)  # pragma: no cover - die Schleife endet oben
 
 
-async def _restore_staffeln(db, staffeln: list[dict], actor: dict, round_no: int, text: str, hints: list[str]) -> list[str]:
+async def _restore_staffeln(db, staffeln: list[dict], actor: dict, round_no: int, text: str, notes: _Notes) -> list[str]:
     """Nur die mit der Season abgesagten Staffeln (``cancelled_with_season``) - eine vorher einzeln abgesagte bleibt abgesagt."""
     done = []
     for row in staffeln:
@@ -800,7 +971,7 @@ async def _restore_staffeln(db, staffeln: list[dict], actor: dict, round_no: int
             continue
         done.append(row["id"])
         if guessed:
-            hints.append(STAFFEL_GUESSED.format(name=_staffel_name(row)))
+            await notes.add(STAFFEL_GUESSED.format(name=_staffel_name(row)), "staffel_guessed", row["id"])
         await db.audit_logs.insert_one({
             "id": new_id(), "action": "tournament.status.change", "actor_id": actor.get("id"), "target_id": row["id"],
             "data": {"previous_status": "cancelled", "status": status, "via": "season_restore", "reason": text,
@@ -809,7 +980,7 @@ async def _restore_staffeln(db, staffeln: list[dict], actor: dict, round_no: int
     return done
 
 
-async def _restore_applications(db, season: dict, actor: dict, round_no: int, text: str, hints: list[str]) -> list[str]:
+async def _restore_applications(db, season: dict, actor: dict, round_no: int, text: str, notes: _Notes) -> list[str]:
     """Nur die beim Absagen abgelehnten Anträge (``season_cancelled``) - mit ihrem Stand davor und einem Schritt in der Historie. Von Hand
     Abgelehntes bleibt abgelehnt. Ist inzwischen ein anderer Antrag desselben Co-Teams bzw. derselben Person offen (``active_key``), bleibt
     dieser abgelehnt. Was so liegen bleibt (vergeben, Konto gelöscht), verliert ``season_cancelled`` und trägt ``restore_skipped`` - es läuft in
@@ -820,11 +991,11 @@ async def _restore_applications(db, season: dict, actor: dict, round_no: int, te
         now = now_utc().isoformat()
         written = await db.league_applications.update_one(
             {"id": application["id"], "status": league_applications.REJECTED, "season_cancelled": True},
-            {"$set": {"restore_skipped": reason, "updated_at": now}, "$unset": {"season_cancelled": "", "before_cancel": ""},
+            {"$set": {"restore_skipped": reason, "restore_skipped_round": round_no, "updated_at": now}, "$unset": {"season_cancelled": "", "before_cancel": ""},
              "$push": {"history": {"status": league_applications.REJECTED, "by": actor.get("id"), "at": now, "reason": hint,
                                    "restore_skipped": reason}}})
         if written.modified_count:
-            hints.append(hint)
+            await notes.add(hint, f"application_{reason}", application["id"])
 
     done = []
     ready: list[tuple[dict, dict, bool, str]] = []
@@ -844,7 +1015,7 @@ async def _restore_applications(db, season: dict, actor: dict, round_no: int, te
     seats = await _seat_plan(db, season, [(application, before["status"]) for application, before, _guessed, _key in ready])
     for application, before, guessed, key in ready:
         name = application.get("display_name") or "Anmeldung"
-        status, seat_hint = seats[application["id"]]
+        status, seat_hint, why = seats[application["id"]]
         now = now_utc().isoformat()
         if status == before["status"]:
             restored = {field: before[field] for field in SNAPSHOT_FIELDS if field in before}
@@ -854,8 +1025,9 @@ async def _restore_applications(db, season: dict, actor: dict, round_no: int, te
         else:
             restored = {}
         step = {"status": status, "by": actor.get("id"), "at": now, "reason": text, "season_restored": True,
-                **({"demoted_from": before["status"]} if status != before["status"] else {})}
-        unset = {"season_cancelled": "", "before_cancel": "", "restore_skipped": "", **{field: "" for field in SNAPSHOT_FIELDS if field not in restored}}
+                **({"demoted_from": before["status"], "demoted_why": why} if status != before["status"] else {})}
+        unset = {"season_cancelled": "", "before_cancel": "", "restore_skipped": "", "restore_skipped_round": "",
+                 **{field: "" for field in SNAPSHOT_FIELDS if field not in restored}}
         demoted = {"restore_demoted": before["status"]} if status != before["status"] else {}
         try:
             written = await db.league_applications.update_one(
@@ -870,9 +1042,9 @@ async def _restore_applications(db, season: dict, actor: dict, round_no: int, te
             continue
         done.append(application["id"])
         if guessed:
-            hints.append(APPLICATION_GUESSED.format(name=name))
+            await notes.add(APPLICATION_GUESSED.format(name=name), "application_guessed", application["id"])
         if seat_hint:
-            hints.append(seat_hint)
+            await notes.add(seat_hint, f"application_{status}", application["id"])
         await league_applications._audit(db, "restore", application, actor.get("id"), reason=text, via="season_restore", status=status,
                                          **({"demoted_from": before["status"]} if status != before["status"] else {}))
     return done
@@ -884,34 +1056,91 @@ async def _tell_restored(db, league: dict, season: dict) -> int:
     from services.user_notifications import create_user_notification
 
     try:
+        season = await league_service.get_season(db, season["id"])
         entry = _last_restore(season)
         if not entry:
             return 0
-        round_no = len(season.get("cancel_history") or [])
+        at, match = _entry_path(season)
+        round_no, registration_ids, cutoff = _basis(season)
         # Nur wer von der Absage betroffen war (Review #2745): Wer nach einem Abbruch neu in eine Staffel kam, hört „findet doch statt“ nicht.
-        people = await _restore_audience(db, season, round_no, entry.get("cancelled_at"))
-        demoted = {row.get("display_name") or "Anmeldung": row["status"] for row in await db.league_applications.find(
-            {"season_id": season["id"], "season_restored": round_no, "restore_demoted": {"$exists": True}}, {"_id": 0}).to_list(500)}
+        people, applications, registrations = await _restore_audience(db, season, round_no, registration_ids, cutoff)
+        # Nicht mit dem Stand von vor der Absage (N4, letzte Prüfrunde): je Person über die Kennung des Antrags, nie über den Anzeigenamen.
+        demoted: dict[str, dict[str, tuple[str, str | None]]] = {}
+        for row in applications:
+            moved = _moved_state(row)
+            if moved:
+                for user_id in await league_applications._audience(db, row):
+                    demoted.setdefault(user_id, {})[row.get("display_name") or "Anmeldung"] = moved
         dates, _dated = dates_text(season)
         page = f"/liga/{league.get('slug')}/{season.get('slug')}"
         sent = 0
         for user_id in sorted(people):
-            headline, text = restore_texts(league, season, people[user_id], entry.get("restore_reason") or "", dates,
-                                           demoted={name: demoted[name] for name in people[user_id] if name in demoted})
+            headline, text = restore_texts(league, season, people[user_id], entry.get("restore_reason") or "", dates, demoted=demoted.get(user_id))
             key = _restore_key(season["id"], round_no, user_id)
             if await create_user_notification(user_id, headline, text, url=page, kind=RESTORE_NOTE_KIND,
                                               meta={"category": "tournament_updates", "reason": "league_season_restored", "season_id": season["id"],
                                                     "dedupe_key": key, "unique_dedupe": True, "timely": True}):
                 sent += 1
             await send_league_mail(db, user_id, headline, text, page, f"{key}:mail", never_collect=True)
+        # Merker (N5): wer Bescheid hat - am Antrag (``restore_told``) bzw. für Staffel-Anmeldungen am Eintrag (nur Kennungen der Anmeldungen).
+        if applications:
+            await db.league_applications.update_many({"id": {"$in": [row["id"] for row in applications]}, "restore_told": {"$ne": round_no}},
+                                                     {"$set": {"restore_told": round_no}})
+        if registrations:
+            await _mark_told_registrations(db, season["id"], {row["id"] for row in registrations})
+        if not entry.get("finished_at"):
+            await db.league_seasons.update_one(match, {"$unset": {f"{at}.telling_until": ""}})
         return sent
     except Exception:  # noqa: BLE001 - zurückgenommen ist gespeichert; „Zurücknehmen fortsetzen“ holt fehlende Nachrichten nach (dedupe_key)
         logger.warning("[liga] Nachricht zum Zurücknehmen nicht verschickt: %s", log_safe(season.get("id")), exc_info=True)
+        try:
+            # Abgebrochen, nicht mehr „in Arbeit“: Das nächste Zurücknehmen setzt fort.
+            current = await league_service.get_season(db, season["id"])
+            if _last_restore(current) is not None:
+                at, match = _entry_path(current)
+                await db.league_seasons.update_one(match, {"$unset": {f"{at}.telling_until": ""}})
+        except Exception:  # noqa: BLE001 - dann läuft der Merker nach ``TELLING_MINUTES`` ab
+            logger.warning("[liga] Merker telling_until nicht gelöscht: %s", log_safe(season.get("id")), exc_info=True)
         return None
+
+
+def _moved_state(application: dict) -> tuple[str, str | None] | None:
+    """Steht der Antrag nicht mit seinem Stand von vor der Absage da? ``None``: doch - „gilt wieder“. Sonst ``(heutiger Status, Grund)``:
+    Herabgestuft ist er genau dann, wenn ``restore_demoted`` gesetzt ist und er heute anders steht als vor der Absage; der Grund des
+    Zurücknehmens (``demoted_why``) gilt nur, solange er noch so steht, wie das Zurücknehmen ihn hinstellte - sonst nennt die Nachricht nur
+    den heutigen Stand. Hat die Leitung ihn danach umgestellt, gilt dasselbe."""
+    steps = [step for step in application.get("history") or [] if isinstance(step, dict) and step.get("season_restored")]
+    restored_to = steps[-1].get("status") if steps else application.get("status")
+    before = application.get("restore_demoted") or restored_to
+    current = application.get("status")
+    if current == before:
+        return None
+    why = steps[-1].get("demoted_why") if steps and current == restored_to and application.get("restore_demoted") else None
+    return current, why
 
 
 def _restore_key(season_id: str, round_no: int, user_id: str) -> str:
     return f"league-season-restored:{season_id}:{round_no}:{user_id}"
+
+
+async def _mark_told_registrations(db, season_id: str, ids: set[str]) -> None:
+    """``told_registrations`` am Eintrag ergänzen - mit Bedingung auf den gelesenen Stand und neu versucht, wenn ein gleichzeitiger Lauf
+    dazwischenkam (``$addToSet`` auf ``cancel_history.<n>`` kann nicht jeder Server bzw. mongomock). So geht kein Merker verloren, und die
+    Personenzahl im Protokoll stimmt."""
+    for _attempt in range(5):
+        current = await league_service.get_season(db, season_id)
+        entry = _last_restore(current)
+        if entry is None:
+            return
+        at, match = _entry_path(current)
+        old = entry.get("told_registrations")
+        merged = sorted(set(old or []) | ids)
+        if old is not None and set(old) >= ids:
+            return
+        condition = {f"{at}.told_registrations": old} if old is not None else {f"{at}.told_registrations": {"$exists": False}}
+        if (await db.league_seasons.update_one({**match, **condition}, {"$set": {f"{at}.told_registrations": merged}})).modified_count:
+            return
+    raise RuntimeError("told_registrations: zu viele gleichzeitige Läufe")
 
 
 async def restored_dates_warning(db, season: dict, now=None) -> str | None:
@@ -941,7 +1170,8 @@ async def restored_dates_warning(db, season: dict, now=None) -> str | None:
 
 def export_query(user_id: str) -> dict:
     """Die Seasons, die die Person als Leitung abgesagt bzw. deren Absage sie zurückgenommen hat."""
-    return {"$or": [{"cancelled_by": user_id}, {"cancel_history.cancelled_by": user_id}, {"cancel_history.restored_by": user_id}]}
+    return {"$or": [{"cancelled_by": user_id}, {"cancel_history.cancelled_by": user_id}, {"cancel_history.restored_by": user_id},
+                    {"cancel_history.resumed_by": user_id}]}
 
 
 def export_row(user_id: str):
@@ -952,6 +1182,8 @@ def export_row(user_id: str):
                  for entry in [*entries, row] if entry.get("cancelled_by") == user_id]
         steps += [{"action": "restore", "at": entry.get("restored_at"), "reason": entry.get("restore_reason")}
                   for entry in entries if entry.get("restored_by") == user_id]
+        steps += [{"action": "resume", "at": entry.get("finished_at") or entry.get("restored_at"), "reason": None}
+                  for entry in entries if entry.get("resumed_by") == user_id]
         return {"season_id": row.get("id"), "league_id": row.get("league_id"), "name": row.get("name"),
                 "my_steps": sorted(steps, key=lambda step: str(step.get("at") or ""))}
     return shape
@@ -963,10 +1195,9 @@ async def scrub_person(db, user_id: str) -> int:
     Eintrag und Feld (``cancel_history.<n>.<feld>`` mit der Kennung als Bedingung): Ein gleichzeitig angehängter Eintrag geht dabei nicht
     verloren (Review #2745) - Einträge werden nur angehängt, ihre Stelle bleibt."""
     done = (await db.league_seasons.update_many({"cancelled_by": user_id}, {"$set": {"cancelled_by": None}})).modified_count
-    async for row in db.league_seasons.find({"$or": [{"cancel_history.cancelled_by": user_id}, {"cancel_history.restored_by": user_id}]},
-                                            {"_id": 0, "id": 1, "cancel_history": 1}):
+    async for row in db.league_seasons.find(export_query(user_id), {"_id": 0, "id": 1, "cancel_history": 1}):
         for index, entry in enumerate(row.get("cancel_history") or []):
-            for key in ("cancelled_by", "restored_by"):
+            for key in ("cancelled_by", "restored_by", "resumed_by"):
                 if isinstance(entry, dict) and entry.get(key) == user_id:
                     path = f"cancel_history.{index}.{key}"
                     done += (await db.league_seasons.update_one({"id": row["id"], path: user_id}, {"$set": {path: None}})).modified_count
