@@ -1,5 +1,13 @@
 # Changelog
 
+## [1.119.1](https://github.com/Tabsi1998/THE-LION_SQUAD-eSPORT-Webseite/compare/v1.119.0...v1.119.1) (2026-12-01)
+
+
+### Fehlerbehebungen
+
+* **liga:** Absage zurücknehmen stuft angenommene Anmeldungen nur herab, wenn Plätze inzwischen neu vergeben sind ([e0efbef](https://github.com/Tabsi1998/THE-LION_SQUAD-eSPORT-Webseite/commit/e0efbefd64286e9ac796c667e692a3842c4dca77))
+* **liga:** Nachricht beim Zurücknehmen nur an die von der Absage Betroffenen, eigener Satz bei Warteliste ([e0efbef](https://github.com/Tabsi1998/THE-LION_SQUAD-eSPORT-Webseite/commit/e0efbefd64286e9ac796c667e692a3842c4dca77))
+
 ## 1.119.0 (01.12.2026)
 
 ### Neu
