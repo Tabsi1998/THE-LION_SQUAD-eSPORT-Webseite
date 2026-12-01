@@ -35,8 +35,8 @@ export function TeamSchedule({ overview }) {
                 </div>
                 <div className="min-w-0 flex-1">
                   <div className="tls-type-label text-brand">Turnier</div>
-                  <div className="tls-card__title tls-type-card truncate">{row.tournament.title}</div>
-                  <div className="tls-type-small text-white/55 truncate">{upcomingLine(row)}</div>
+                  <div className="tls-card__title tls-type-card tls-wrap tls-wrap--title">{row.tournament.title}</div>
+                  <div className="tls-type-small text-white/55 tls-wrap">{upcomingLine(row)}</div>
                   <span className="mt-1.5 inline-flex px-2 py-0.5 border border-brand/40 bg-brand/10 text-brand rounded-sm tls-type-label" data-testid={`team-upcoming-status-${row.registration_id}`}>
                     {row.status_label}
                   </span>
@@ -57,8 +57,8 @@ export function TeamSchedule({ overview }) {
                   <Trophy className="w-4 h-4" />
                 </div>
                 <div className="min-w-0 flex-1">
-                  <div className={`font-bold tls-type-small truncate ${row.outcome === "loss" ? "text-white/60" : "text-white"}`}>{recentLine(row)}</div>
-                  <div className="tls-type-small text-white/45 truncate">{[row.tournament?.title, row.round_label].filter(Boolean).join(" · ")}</div>
+                  <div className={`font-bold tls-type-small tls-wrap tls-wrap--name ${row.outcome === "loss" ? "text-white/60" : "text-white"}`}>{recentLine(row)}</div>
+                  <div className="tls-type-small text-white/45 tls-wrap">{[row.tournament?.title, row.round_label].filter(Boolean).join(" · ")}</div>
                 </div>
                 <span className={`shrink-0 px-2 py-0.5 border rounded-sm tls-type-label ${OUTCOME_TONES[row.outcome] || OUTCOME_TONES.draw}`} data-testid={`team-recent-outcome-${row.match_id}`}>
                   {outcomeLabel(row)}

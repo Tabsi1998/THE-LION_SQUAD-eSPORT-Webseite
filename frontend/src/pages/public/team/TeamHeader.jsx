@@ -62,7 +62,9 @@ export function TeamFaces({ team, userId }) {
                   </span>
                   {mine ? <YouCorners /> : null}
                 </span>
-                <span className="block w-full truncate tls-type-small font-bold text-white/85">{name}</span>
+                {/* Der Name steht ganz da (#1314): in der schmalen Spalte unter dem Bild trennt ein langes Wort mit
+                    Trennstrich, statt mit „…“ zu enden. */}
+                <span className="block w-full tls-wrap tls-type-small font-bold text-white/85">{name}</span>
                 <span className={`block tls-type-label ${face.role === "player" ? "text-white/45" : "text-white/75"}`} data-testid={`team-face-role-${face.id}`}>{face.roleLabel}</span>
                 {mine ? <span className="tls-you-tag" data-testid={`team-face-you-tag-${face.id}`}>Du</span> : null}
               </Link>

@@ -189,8 +189,8 @@ export function InviteMemberPanel({ team }) {
         {candidates.map((candidate) => (
           <div key={candidate.id} className="flex items-center gap-2 border border-white/10 bg-[#0A0A0A] rounded-sm p-2">
             <div className="min-w-0 flex-1">
-              <div className="font-bold tls-type-small truncate">{candidate.display_name || candidate.username}</div>
-              <div className="tls-type-small text-quiet truncate">@{candidate.username}</div>
+              <div className="font-bold tls-type-small tls-wrap tls-wrap--name">{candidate.display_name || candidate.username}</div>
+              <div className="tls-type-small text-quiet tls-wrap tls-wrap--name">@{candidate.username}</div>
             </div>
             <button
               type="button"
@@ -255,8 +255,8 @@ export function PendingInvites({ team, load, onWithdrawn }) {
       {rows.map((invite) => (
         <div key={invite.id} className="flex items-center gap-2 border border-white/10 bg-[#0A0A0A] rounded-sm p-2" data-testid={`team-pending-invite-${invite.id}`}>
           <div className="min-w-0 flex-1">
-            <div className="font-bold tls-type-small truncate">{invite.user?.display_name || invite.user?.username || "Unbekannt"}</div>
-            <div className="tls-type-small text-quiet truncate">
+            <div className="font-bold tls-type-small tls-wrap tls-wrap--name">{invite.user?.display_name || invite.user?.username || "Unbekannt"}</div>
+            <div className="tls-type-small text-quiet tls-wrap tls-wrap--name">
               {invite.inviter ? `eingeladen von ${invite.inviter.display_name || invite.inviter.username}` : "wartet auf Antwort"}
               {invite.created_at ? ` · ${formatWhen(invite.created_at, { time: false })}` : ""}
             </div>

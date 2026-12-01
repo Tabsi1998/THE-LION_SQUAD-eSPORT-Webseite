@@ -87,6 +87,8 @@ const ALLOWED = [
   { file: "pages/public/PublicProfilePage.jsx", needle: "truncate min-w-0\" title={stream.title", why: "Vorschau: Titel des fremden Twitch-Streams, ganz im title" },
   { file: "pages/public/F1ListPage.jsx", needle: "line-clamp-2\">{c.description}", why: "Vorschau: Beschreibung der Fast Lap" },
   { file: "components/tls/tournament/TournamentLiveStreams.jsx", needle: "truncate\" title={[stream.title, stream.game_name]", why: "Vorschau: Titel des fremden Twitch-Streams, ganz im title" },
+  // Stufe 2: Vorschau-Texte, die auf Team-, Liga-, Erfolge-, Partner-, Server- und Mitglieder-Seiten bleiben.
+  { file: "pages/public/TeamsPage.jsx", needle: "line-clamp-2\">{t.description}", why: "Vorschau: Beschreibung des Teams in der Liste, ganz auf der Teamseite" },
 ];
 
 // Kürzungen im Code (JS/JSX), Review S6: Tailwind-Klassen (`truncate`, `text-ellipsis`, `line-clamp-2`), beliebige Werte
