@@ -2,10 +2,11 @@
 // Datenschutz zustimmen, einreichen. Danach zeigt die Ligaseite den Stand. Geprüft wird beim Einreichen noch einmal auf dem Server.
 // Solo-Liga (#1629, P2): Die Person meldet sich selbst an - drei Schritte ohne Auswahl, sie stimmt selbst zu, alles per Du.
 import { useCallback, useEffect, useRef, useState } from "react";
-import { Link, useNavigate, useParams } from "react-router-dom";
+import { Link, useLocation, useNavigate, useParams } from "react-router-dom";
 import { AlertTriangle, ArrowLeft, Check, ExternalLink, FileText, Info } from "lucide-react";
 import { toast } from "sonner";
 import { API, api, formatApiError } from "@/lib/api";
+import { usernameChoicePath } from "@/lib/username";
 import { PublicLayout } from "@/components/tls/PublicLayout";
 import { Breadcrumbs } from "@/components/tls/Breadcrumbs";
 import { SkeletonDetailHeader } from "@/components/tls/Skeleton";
@@ -203,6 +204,7 @@ function Summary({ row, rules, auto, solo }) {
 export default function LeagueApplyPage() {
   const { league, season } = useParams();
   const navigate = useNavigate();
+  const location = useLocation();
   const [view, setView] = useState(null);
   const [missing, setMissing] = useState(false);
   const [step, setStep] = useState(0);
@@ -244,6 +246,13 @@ export default function LeagueApplyPage() {
       toast.success(submittedToast(data?.status, solo));
       navigate(backPath);
     } catch (err) {
+      // Automatisch benannter Name (#2700): erst wählen, dann zurück hierher.
+      const choose = usernameChoicePath(err, `${location.pathname}${location.search}`);
+      if (choose) {
+        setBusy(false);
+        navigate(choose);
+        return;
+      }
       toast.error(formatApiError(err.response?.data?.detail));
       // Der Stand kann sich geändert haben (neue Fassung, Kader, Plätze): frisch laden, die Zustimmung gilt nur der Fassung, die sie gesehen hat.
       setAcceptRules(false);

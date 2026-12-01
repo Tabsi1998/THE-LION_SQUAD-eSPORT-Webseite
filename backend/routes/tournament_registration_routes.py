@@ -48,7 +48,7 @@ from models import REGISTRATION_LIMIT, RegistrationCreate, RegistrationUpdate, R
 from services import league_roster, onsite_access, team_history, tournament_event_gate, tournament_fees, tournament_guard, word_filter
 from services.query_filters import safe_regex
 from services.private_fields import private_projection
-from services.usernames import registration_name
+from services.usernames import CHOOSE_USERNAME_FIRST, registration_name, username_still_open
 from routes.tournament_common import (
     require_lead_of,
     TOURNAMENT_BUSY_DETAIL,
@@ -659,6 +659,9 @@ async def _create_self_registration(db, tid: str, tournament: dict, body: Regist
         if repaired:
             existing.update({"price_snapshot": repaired, "billing_status": existing.get("billing_status") or "pending"})
         return {**existing, "auto_bracket_update": None, "idempotent_replay": True, "order_repaired": bool(repaired)}
+    # Automatisch benannte Altkonten (#2700): anmelden erst nach der Wahl des Benutzernamens.
+    if await username_still_open(db, me["id"]):
+        raise HTTPException(status_code=409, detail=CHOOSE_USERNAME_FIRST)
     team = await _validate_registration_actor(db, tournament, body, me)
     if team:
         existing_team = await db.tournament_registrations.find_one(

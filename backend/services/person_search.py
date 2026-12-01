@@ -12,16 +12,19 @@ Erwähnung im Turnier.
   Runde 4): Wer einer privaten Person schreibt, sieht von ihr bis zu ihrer Antwort auch in der Chatliste und im Chat nur
   den Benutzernamen (``routes/message_routes.py``).
 
+- Automatisch benannte Altkonten (Name aus der Google-Anlage, noch nicht gewählt) findet niemand über den exakten Namen
+  (Entscheidung Runde 4, ``findable``) - er ist ja noch nicht der eigene.
+
 Gesperrte und abgeschaltete Konten schließen die Routen selbst aus (``is_active``, ``is_banned``).
 """
 from __future__ import annotations
 
 import re
 
-from services.usernames import any_case
+from services.usernames import any_case, auto_named_ids
 
 # Felder, die nur die Entscheidung tragen - sie verlassen den Server nicht.
-DECISION_FIELDS = ("privacy_public_profile", "anonymized_at")
+DECISION_FIELDS = ("privacy_public_profile", "anonymized_at", "username_chosen", "auth_provider")
 
 
 async def chat_partners(db, me_id: str) -> set[str]:
@@ -43,12 +46,23 @@ def search_filter(needle: str | None, contacts: set[str]) -> dict:
     return {"$or": [{"$and": [partial, listed]}, {"$and": [partial, known]}, any_case(text)]}
 
 
+def _listed(user: dict) -> bool:
+    return user.get("privacy_public_profile") is True and not user.get("anonymized_at")
+
+
+async def findable(db, users: list[dict], contacts: set[str]) -> list[dict]:
+    """Die Treffer ohne automatisch benannte Altkonten, die nur über den exakten Namen gefunden wurden (weder gelistet noch
+    Kontakt). ``users`` tragen ``usernames.USERNAME_CHOICE_FIELDS`` und die Entscheidungsfelder."""
+    exact_only = [user for user in users if not _listed(user) and user.get("id") not in contacts]
+    auto = await auto_named_ids(db, exact_only) if exact_only else set()
+    return [user for user in users if user.get("id") not in auto]
+
+
 def shown_person(user: dict, contacts: set[str]) -> dict:
     """Ein Treffer, wie die suchende Person ihn sieht - ohne die Entscheidungsfelder. Ein privates Profil, das kein
     Kontakt ist (also über den exakten Benutzernamen gefunden), nur mit dem Benutzernamen."""
-    listed = user.get("privacy_public_profile") is True and not user.get("anonymized_at")
     shown = {key: value for key, value in user.items() if key not in DECISION_FIELDS}
-    if listed or user.get("id") in contacts:
+    if _listed(user) or user.get("id") in contacts:
         return shown
     shown.pop("is_club_member", None)
     shown.update({"display_name": user.get("username"), "avatar_url": None})

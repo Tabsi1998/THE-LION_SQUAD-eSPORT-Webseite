@@ -183,6 +183,28 @@ test("Einzel ohne Startgeld (#1261): der Knopf öffnet das Blatt, erst „Verbin
   }
 });
 
+// Automatisch benannter Name (#2700): Der Server verlangt erst die Wahl - die Seite führt hin und gibt den Rückweg mit.
+test("Anmeldung mit automatisch vergebenem Namen führt zur Namenswahl", async () => {
+  const user = userEvent.setup();
+  mockApi(base);
+  apiMock.post.mockRejectedValueOnce({ response: { status: 409, data: { detail: "Bitte wähle zuerst deinen Benutzernamen." } } });
+  function Choice() {
+    const location = useLocation();
+    return <div data-testid="choice-page">{`${location.pathname}${location.search}`}</div>;
+  }
+  render(
+    <MemoryRouter initialEntries={["/tournaments/cup"]}>
+      <Routes>
+        <Route path="/tournaments/:slug" element={<TournamentDetailPage />} />
+        <Route path="/benutzername" element={<Choice />} />
+      </Routes>
+    </MemoryRouter>,
+  );
+  await user.click(await screen.findByTestId("tournament-register-btn"));
+  await user.click(await screen.findByTestId("tournament-register-submit"));
+  expect(await screen.findByTestId("choice-page")).toHaveTextContent("/benutzername?next=%2Ftournaments%2Fcup");
+});
+
 test("Abbrechen, Schließen und Escape (#1261): keine Anmeldung, der Fokus geht zurück auf den Knopf", async () => {
   const user = userEvent.setup();
   mockApi(base);

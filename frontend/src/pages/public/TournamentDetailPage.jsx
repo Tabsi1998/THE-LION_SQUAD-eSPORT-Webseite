@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { ModerationStateBadge } from "@/components/tls/ModerationStateBadge";
 import { PrintLink } from "@/components/tls/print/PrintLink";
-import { useParams, Link, useNavigate, useSearchParams } from "react-router-dom";
+import { useParams, Link, useLocation, useNavigate, useSearchParams } from "react-router-dom";
 import { api, formatApiError, resolveMediaUrl } from "@/lib/api";
 import { useAuth } from "@/context/AuthContext";
 import { useAccountGeneration } from "@/hooks/useAccountGeneration";
@@ -66,6 +66,7 @@ import { CrossplayChip, PlatformNames } from "@/components/tls/Crossplay";
 import { platformsOf } from "@/lib/platforms";
 import { titleParts } from "@/lib/tournamentTitle";
 import { pageTitleClass } from "@/lib/longTitle";
+import { usernameChoicePath } from "@/lib/username";
 
 // Eigener Stand je Turnier und Konto (#1047): ein Wechsel des Turniers oder ein echter Kontowechsel baut die Seite
 // neu auf - Chat-Entwurf und Anhänge gehen weg, späte Antworten laufen ins Leere. Das erste Laden der Anmeldung
@@ -86,6 +87,7 @@ function TournamentDetailView() {
   const [searchParams] = useSearchParams();
   const accessToken = searchParams.get("access") || "";
   const nav = useNavigate();
+  const location = useLocation();
   const { user } = useAuth();
   const [t, setT] = useState(null);
   const [regs, setRegs] = useState([]);
@@ -209,6 +211,12 @@ function TournamentDetailView() {
     setActionError("");
     const attempt = await submitOnce(task);
     if (!attempt.started || !attempt.error) return attempt.started;
+    // Automatisch benannter Name (#2700): erst wählen, dann zurück hierher.
+    const choose = usernameChoicePath(attempt.error, `${location.pathname}${location.search}`);
+    if (choose) {
+      nav(choose);
+      return false;
+    }
     const message = formatApiError(attempt.error.response?.data?.detail) || fallback;
     setActionError(message);
     toast.error(message);

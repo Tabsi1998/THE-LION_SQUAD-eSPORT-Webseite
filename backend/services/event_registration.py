@@ -217,6 +217,10 @@ async def _register(db, event: dict, me: dict, *, companion_count: int | None, n
     # Wer schon als Begleitung mit Konto dabei ist, belegte sonst zwei Plätze und hätte zwei Stimmen.
     if await event_companions.companion_of(db, event["id"], me["id"]):
         raise RegistrationError(409, COMPANION_ALREADY)
+    # Automatisch benannte Altkonten (#2700): anmelden erst nach der Wahl des Benutzernamens.
+    from services.usernames import CHOOSE_USERNAME_FIRST, username_still_open
+    if await username_still_open(db, me["id"]):
+        raise RegistrationError(409, CHOOSE_USERNAME_FIRST)
 
     # Preis (#315, #318): vor der Buchung rechnen, damit eine unbekannte Position sauber scheitert.
     offer = event.get("billing") or {}

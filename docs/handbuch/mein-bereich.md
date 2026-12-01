@@ -95,7 +95,9 @@ ein vergebener Name wird abgelehnt, ohne Unterschied zwischen Groß- und Kleinsc
 
 Ältere Google-Konten, deren Benutzername bei der Anlage aus dem Namen gebildet wurde, sehen in der **Übersicht** einmal den
 Hinweis **Benutzername wählen?** mit dem Knopf **Benutzername wählen**; das **X** schließt ihn für immer. Bis der Name
-gewählt oder bestätigt ist, stehen sie bei privatem Profil in öffentlichen Listen als „Spieler“. Wer sich mit E-Mail und
+gewählt oder bestätigt ist, stehen sie bei privatem Profil in öffentlichen Listen als „Spieler“, niemand findet sie über
+den exakten Namen (Nachricht, Team-Einladung, Erwähnung), und eine Anmeldung zu Turnier, Event oder Liga antwortet „Bitte
+wähle zuerst deinen Benutzernamen.“ – die Website führt dann zur Namenswahl und danach zurück. Wer sich mit E-Mail und
 Passwort registriert hat, hat seinen Namen schon selbst gewählt und sieht nichts davon. Die **App** kennt keine
 Google-Anmeldung und zeigt den Hinweis nicht; gewählt wird auf der Website.
 

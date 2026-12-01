@@ -425,13 +425,14 @@ async def mention_search(
         if not staff:
             # Im Turnier (#2700, services/person_search.py): private Profile nur mit dem exakten Benutzernamen und dann
             # nur mit ihm - außer eigene Chats. Im Team sehen sich die Mitglieder ohnehin, global nur öffentliche Profile.
-            from services.person_search import chat_partners, search_filter, shown_person
+            from services.person_search import chat_partners, findable, search_filter, shown_person
 
             contacts = await chat_partners(db, me["id"])
-            users = await db.users.find(
+            users = await findable(db, await db.users.find(
                 {**query, **search_filter(needle, contacts)},
-                {"_id": 0, "id": 1, "username": 1, "display_name": 1, "avatar_url": 1, "privacy_public_profile": 1, "anonymized_at": 1},
-            ).sort("username", 1).to_list(12)
+                {"_id": 0, "id": 1, "username": 1, "display_name": 1, "avatar_url": 1, "privacy_public_profile": 1, "anonymized_at": 1,
+                 "username_chosen": 1, "auth_provider": 1},
+            ).sort("username", 1).to_list(12), contacts)
             return [shown_person(user, contacts) for user in users]
     elif not staff:
         query["privacy_public_profile"] = True

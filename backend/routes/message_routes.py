@@ -159,14 +159,14 @@ async def _get_active_user(db, user_id: str) -> dict:
 async def search_message_users(q: str | None = None, me: dict = Depends(get_current_user)):
     """Wem schreiben (#2700, ``services/person_search.py``): öffentliche Profile und eigene Chats mit jedem Teil des
     Namens, private Profile nur mit dem exakten Benutzernamen - dann nur mit ihm, ohne Anzeigename und Bild."""
-    from services.person_search import chat_partners, search_filter, shown_person
+    from services.person_search import chat_partners, findable, search_filter, shown_person
 
     db = get_db()
     needle = (q or "").strip()
     if len(needle) < 2:
         return []
     contacts = await chat_partners(db, me["id"])
-    users = await db.users.find(
+    users = await findable(db, await db.users.find(
         {
             "id": {"$ne": me["id"]},
             "is_active": True,
@@ -174,7 +174,7 @@ async def search_message_users(q: str | None = None, me: dict = Depends(get_curr
             **search_filter(needle, contacts),
         },
         private_projection("email"),
-    ).sort("display_name", 1).to_list(25)
+    ).sort("display_name", 1).to_list(25), contacts)
     for user in users:
         membership = await db.memberships.find_one({"user_id": user["id"]}, {"_id": 0})
         user["is_club_member"] = bool(membership and membership.get("member_status") in ("active", "honorary"))

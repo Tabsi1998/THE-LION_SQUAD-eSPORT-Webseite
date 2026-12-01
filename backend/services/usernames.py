@@ -120,6 +120,17 @@ def username_state(user: dict | None, *, auto_named: bool | None = None) -> dict
             "username_hint": bool(auto and not required and not user.get("username_hint_closed_at"))}
 
 
+# Automatisch benannte Altkonten (Entscheidung Runde 4): anmelden erst nach der Wahl - Turnier, Event und Liga antworten
+# 409 mit diesem Satz; das Web führt dann zu /benutzername (``frontend/src/lib/username.js``).
+CHOOSE_USERNAME_FIRST = "Bitte wähle zuerst deinen Benutzernamen."
+
+
+async def username_still_open(db, user_id: str) -> bool:
+    """Ist der Name dieses Kontos noch automatisch vergeben (neues Google-Konto vor der Wahl, älteres ohne Merker)?"""
+    user = await db.users.find_one({"id": user_id}, {"_id": 0, **USERNAME_CHOICE_FIELDS})
+    return bool(user) and user["id"] in await auto_named_ids(db, [user])
+
+
 async def auto_named_ids(db, users: Iterable[dict]) -> set[str]:
     """Die Kennungen der Konten aus ``users`` (mit ``USERNAME_CHOICE_FIELDS``), deren Name noch automatisch vergeben ist -
     die offenen Fälle aus ``username_auto_named`` mit einer Abfrage auf die Einwilligungen der Google-Anlage."""
