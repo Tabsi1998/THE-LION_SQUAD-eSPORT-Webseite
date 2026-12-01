@@ -670,8 +670,9 @@ async def _create_self_registration(db, tid: str, tournament: dict, body: Regist
         elif existing_team:
             existing_team.pop("identity_key", None)
             return {**existing_team, "auto_bracket_update": None, "idempotent_replay": True}
-    # Automatisch benannte Altkonten (#2700): neu anmelden erst nach der Wahl des Benutzernamens.
-    if await username_still_open(db, me["id"]):
+    # Automatisch benannte Altkonten (#2700): eine Einzelanmeldung erst nach der Wahl des Benutzernamens - bei einer
+    # Team-Anmeldung steht das Team in der Liste, nicht der Name des Captains.
+    if not team and await username_still_open(db, me["id"]):
         raise HTTPException(status_code=409, detail=CHOOSE_USERNAME_FIRST)
     # Turnier nur mit Event-Anmeldung (#875) - auch über einen Zugangslink; das Team mit genug Leuten beim Event.
     gate = await tournament_event_gate.check(db, tournament, user=None if team else me, team=team)

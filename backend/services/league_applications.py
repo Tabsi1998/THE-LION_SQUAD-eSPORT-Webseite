@@ -493,12 +493,13 @@ async def submit(db, league: dict, season: dict, body: dict, user: dict, *, refr
     sperrt das Einreichen sie vorher (Turnier-Sperre vor Season-Sperre) und teilt zu. ``refresh_previews`` reicht die Route herein."""
     if not body.get("accept_rules") or not body.get("accept_privacy"):
         raise LeagueProblem(ACCEPT_BOTH)
-    # Automatisch benannte Altkonten (#2700): anmelden erst nach der Wahl des Benutzernamens.
-    from services.usernames import CHOOSE_USERNAME_FIRST, username_still_open
-    if await username_still_open(db, user["id"]):
-        raise LeagueProblem(CHOOSE_USERNAME_FIRST, 409)
     # Solo-Liga (#1629, P2, F4 A): Die Person meldet sich selbst an - ohne Co-Team, sie hat die Rechte des Captains selbst.
     solo = league_participants.is_solo(league)
+    # Automatisch benannte Altkonten (#2700): in der Solo-Liga erst nach der Wahl des Benutzernamens - ein Co-Team steht mit
+    # seinem eigenen Namen in der Liste, nicht mit dem des Captains.
+    from services.usernames import CHOOSE_USERNAME_FIRST, username_still_open
+    if solo and await username_still_open(db, user["id"]):
+        raise LeagueProblem(CHOOSE_USERNAME_FIRST, 409)
     team = squad = person = None
     if solo:
         if body.get("squad_id"):
