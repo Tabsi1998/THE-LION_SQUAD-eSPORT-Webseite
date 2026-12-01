@@ -100,6 +100,8 @@ kannst du ihn später in den Grunddaten, höchstens alle 30 Tage.“ Das erste W
 „Benutzername ist reserviert“): admin, administrator, leitung, turnierleitung, support, moderator, mod, staff, system,
 spieler, teilnehmer, lionsquad, tls, die Rufe an die Leitung im Matchchat (orga, organizer, referee, schiri, scorekeeper)
 und „Loewe“ mit Ziffern – den vergibt nur der Server als Vorschlag. Bestehende Konten mit solchen Namen behalten sie.
+Legt der Superadmin ein Konto an, sind „spieler“, „teilnehmer“ und „Loewe“ mit Ziffern ebenfalls gesperrt; Namen der
+Leitung darf er dort bewusst vergeben.
 
 Ältere Google-Konten, deren Benutzername bei der Anlage aus dem Namen gebildet wurde, sehen in der **Übersicht** einmal den
 Hinweis **Benutzername wählen?** mit dem Knopf **Benutzername wählen**; das **X** schließt ihn für immer. Bis der Name

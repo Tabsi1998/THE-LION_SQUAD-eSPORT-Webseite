@@ -27,7 +27,8 @@ from services.notification_preferences import (
     public_preferences_payload,
 )
 from services.query_filters import safe_regex
-from services.usernames import can_be_a_username, username_fields, username_owner_id, username_taken
+from services.usernames import (USERNAME_RESERVED, can_be_a_username, username_fields, username_owner_id, username_reserved_for_admin,
+                                username_taken)
 from services.private_fields import private_projection, strip_private
 # Die leerbaren Profilfelder (#2118): ein Blatt-Modul - auch die Kontolöschung leitet ihre Liste daraus ab.
 from services.profile_fields import USER_NULLABLE_FIELDS
@@ -464,6 +465,10 @@ async def admin_create_user(body: AdminUserCreate, me: dict = Depends(require_su
     email = str(body.email).lower().strip()
     if await username_taken(db, username) or await db.users.find_one({"email": email}, {"_id": 0, "id": 1}):
         raise HTTPException(status_code=409, detail="Benutzername oder E-Mail bereits vergeben")
+    # Reserviert (#2700, Runde 5): „Spieler“, „Teilnehmer“ und „Loewe“ mit Ziffern auch hier nicht - Namen der Leitung darf
+    # der Superadmin bewusst vergeben.
+    if username_reserved_for_admin(username):
+        raise HTTPException(status_code=409, detail=USERNAME_RESERVED)
     user_id = new_id()
     password_setup_required = True
     from services.onboarding import new_account_fields as onboarding_fields

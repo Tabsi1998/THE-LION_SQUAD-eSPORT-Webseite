@@ -217,6 +217,18 @@ async def test_bestehende_konten_mit_reserviertem_namen_bleiben(flow):
     assert (await stored(flow, old["id"]))["username"] == "support"
 
 
+@pytest.mark.asyncio
+async def test_anlage_durch_den_admin_sperrt_spieler_teilnehmer_und_loewe(flow):
+    """Runde 5: Auch der Superadmin legt kein Konto „Spieler“, „Teilnehmer“ oder „Loewe“ mit Ziffern an - so heißen
+    verborgene Personen und Vorschläge des Servers. Namen der Leitung (etwa „admin“) darf er bewusst vergeben."""
+    flow.act_as(await flow.add_user(role="superadmin", name="Probe Root"))
+    codes = {}
+    for name in ("Spieler", "TEILNEHMER", "loewe4321", "admin", "Support"):
+        res = await flow.post("/api/users", json={"username": name, "email": f"anlage-{name.lower()}@example.com", "send_invite": True})
+        codes[name] = res.status_code
+    assert codes == {"Spieler": 409, "TEILNEHMER": 409, "loewe4321": 409, "admin": 200, "Support": 200}
+
+
 # ------------------------------------------------------------------ Gleichzeitig wählen (Runde 4)
 
 async def unchosen(flow, name: str) -> dict:

@@ -123,6 +123,16 @@ def username_reserved(username: str) -> bool:
     return name in RESERVED_USERNAMES or bool(RESERVED_NEUTRAL.fullmatch(name))
 
 
+# Auch bei der Anlage durch den Superadmin gesperrt (Runde 5): So heißen verborgene Personen und die Vorschläge des Servers.
+# Namen der Leitung (admin, support, …) darf er bewusst vergeben.
+RESERVED_FOR_EVERYONE = frozenset({"spieler", "teilnehmer"})
+
+
+def username_reserved_for_admin(username: str) -> bool:
+    name = (username or "").strip().lower()
+    return name in RESERVED_FOR_EVERYONE or bool(RESERVED_NEUTRAL.fullmatch(name))
+
+
 def username_fields(username: str) -> dict:
     """Was beim Schreiben eines Namens mitgeht: der Name und sein Schlüssel ohne Groß/klein für den eindeutigen Index."""
     return {"username": username, "username_lower": username.lower()}
