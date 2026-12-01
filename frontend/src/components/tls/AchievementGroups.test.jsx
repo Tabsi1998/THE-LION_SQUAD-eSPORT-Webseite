@@ -1,13 +1,16 @@
 import { fireEvent, render, screen, within } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
-import { AchievementGroupsView, groupCountLabel, isLegendaryTier, showsAllDone, stepStart, tierMaterial } from "./AchievementGroups";
+import { AchievementGroupsView, groupCountLabel, isLegendGroup, isLegendaryTier, showsAllDone, stepStart, tierMaterial } from "./AchievementGroups";
+import { loadScene } from "@/components/achievements/scenes";
+
+beforeAll(async () => { await Promise.all([loadScene("sfaa43d"), loadScene("sbee44c")]); });
 
 // Gefundene Geheime „spackten rum“: Level 5 aus der alten Leiter machte sie rot wie Legendär, die Karte pulsierte, das
 // Fragezeichen drehte sich endlos und blieb in der Liste stehen - als wäre der Erfolg noch verborgen. Dazu stand bei
 // noch nicht erreichten Gruppen „Locked“ statt Deutsch.
 
 const SNOW_KING = {
-  code: "snow_king", name: "Schneekönig", category: "hidden", hidden: true, art: "snow-king", icon: "snowflake",
+  code: "snow_king", name: "Schneekönig", category: "hidden", hidden: true, art: "snow-king", icon: "snowflake", scene_id: "sfaa43d",
   accent_color: "#A855F7", description: "Fünfzig Schneeflocken gefangen.", earned_count: 1, tier_count: 1,
   tiers: [{ code: "snow_king_1", name: "Schneekönig I", material: "hidden", material_color: "#A855F7", level: 5, level_name: "Geheim",
     rank: 9, earned: true, earned_at: "2026-11-20T10:00:00+00:00", points: 40, description: "Gefunden.", art: "snow-king", current: 50, target: 50, percent: 100 }],
@@ -38,7 +41,7 @@ test("ein gefundener Geheimer: Geheim in Violett, kein Legendär-Schein, kein Fr
   expect(chip).toHaveStyle({ color: "#C79BFF" });
   expect(card.className).not.toContain("tls-achievement-card-legendary");
   expect(card.querySelector(".tls-badge__question")).toBeNull();
-  expect(card.querySelector("[data-scene='snow_king']")).not.toBeNull();
+  expect(card.querySelector("[data-scene='sfaa43d']")).not.toBeNull();
   expect(within(card).getByText("Schneekönig")).toBeInTheDocument();
   // Legendär bleibt Legendär.
   expect(screen.getByTestId("achievement-group-ehrenloewe").className).toContain("tls-achievement-card-legendary");
@@ -319,4 +322,45 @@ describe("reduzierte Bewegung", () => {
     render(<MemoryRouter><AchievementGroupsView groups={[]} hidden={{ total: 14, earned: 0 }} /></MemoryRouter>);
     expect(screen.getByTestId("achievement-hidden-summary")).toHaveAttribute("data-pulse", "on");
   });
+});
+
+// ---------------------------------------------------------------------------------------------------------------
+// Stufe 3 (#2741): Legendär als Banner-Karte, Siegel für Ungefundene.
+
+const CREST = { ...EHRENLOEWE, scene_id: "sbee44c", tiers: [{ ...EHRENLOEWE.tiers[0], scene_id: "sbee44c", earned_at: "2026-10-19T18:00:00+00:00" }] };
+
+test("eine erreichte legendäre Gruppe mit Wappen steht als Banner-Karte da - große Medaille, Rand in Wappenfarbe, Glut", () => {
+  expect(isLegendGroup(CREST)).toBe(true);
+  expect(isLegendGroup(EHRENLOEWE)).toBe(false);
+  expect(isLegendGroup({ ...CREST, tiers: [{ ...CREST.tiers[0], earned: false }] })).toBe(false);
+  render(<MemoryRouter><AchievementGroupsView groups={[CREST]} rarity={{ groups: { ehrenloewe: { holders: 3 } } }} /></MemoryRouter>);
+  const card = screen.getByTestId("achievement-legend-ehrenloewe");
+  expect(card).toHaveAttribute("data-scene", "sbee44c");
+  expect(card.style.getPropertyValue("--lg")).toMatch(/^#/);
+  expect(card.querySelector(".tls-legend__spin")).not.toBeNull();
+  expect(card.querySelectorAll(".tls-legend__embers i").length).toBeGreaterThan(4);
+  const medal = card.querySelector("svg.tls-badge");
+  expect(medal).toHaveAttribute("data-scene", "sbee44c");
+  expect(Number(medal.getAttribute("width"))).toBeGreaterThanOrEqual(120);
+  expect(within(card).getByRole("heading", { name: "Ehrenlöwe" })).toHaveClass("tls-legend__title");
+  expect(card).toHaveTextContent("3 Personen tragen ihn");
+  expect(card).toHaveTextContent("+250 Pkt.");
+  expect(screen.queryByTestId("achievement-group-ehrenloewe")).toBeNull();
+});
+
+test("Siegel: „???“, Tipp und Anteil - bei 0 % „Noch niemand hat ihn gefunden“", () => {
+  const hidden = { total: 15, earned: 1, sealed: [{ hint: "Schau genau hin.", found_percent: 4.2 }, { hint: "Warte auf die Nacht.", found_percent: 0 }] };
+  render(<MemoryRouter><AchievementGroupsView groups={[SNOW_KING]} hidden={hidden} /></MemoryRouter>);
+  const seals = screen.getAllByTestId("achievement-seal");
+  expect(seals).toHaveLength(2);
+  expect(seals[0]).toHaveTextContent("Schau genau hin.");
+  expect(seals[0]).toHaveTextContent("4,2 % haben ihn gefunden");
+  expect(seals[1]).toHaveTextContent("Noch niemand hat ihn gefunden");
+  expect(seals[1]).not.toHaveTextContent("0 %");
+  // Still, bis man es antippt - dann kreisen die Runen ein paar Sekunden.
+  const badge = seals[0].querySelector("svg.tls-badge");
+  expect(badge.classList.contains("tls-badge--seal")).toBe(true);
+  expect(badge.classList.contains("is-awake")).toBe(false);
+  fireEvent.click(within(seals[0]).getByTestId("achievement-seal-wake"));
+  expect(seals[0].querySelector("svg.tls-badge").classList.contains("is-awake")).toBe(true);
 });
