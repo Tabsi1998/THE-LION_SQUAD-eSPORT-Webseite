@@ -11,8 +11,8 @@ import { useConfirm } from "@/components/tls/ConfirmDialog";
 import { formatRange, formatWhen } from "@/lib/datetime";
 import { downloadBlob } from "@/lib/qrExport";
 import {
-  ITEM_TEXT_MAX, NUMBERS_MAX, TEXT_MAX, TIER_BARS, TIER_LABELS, TIER_ORDER, dirtyTabs, draftToForm, euroText, formToDraft, inPeriod,
-  includesText, reportFilename, toggleKey, upgradeTier,
+  ITEM_TEXT_MAX, NUMBERS_MAX, TEXT_MAX, TIER_BARS, TIER_LABELS, TIER_ORDER, amountError, amountProblems, dirtyTabs, draftToForm, euroText, formToDraft,
+  inPeriod, includesText, reportFilename, toggleKey, upgradeTier,
 } from "@/lib/sponsorReport";
 
 // Sponsoring-Bericht und Verlängerungsangebot je Sponsor (#2723): ein Blatt mit vier Reitern in der Reihenfolge des PDFs -
@@ -51,6 +51,15 @@ function Facts({ rows }) {
 function Empty({ children }) {
   return <p className="tls-type-small text-white/50">{children}</p>;
 }
+
+// Ein Betrag, der keiner ist, meldet sich am Feld (Review #2723) - sonst der übliche Hinweis.
+function amountHint(value, fallback, testId) {
+  const problem = amountError(value);
+  return problem ? <span role="alert" className="text-warn" data-testid={testId}>{problem}</span> : fallback;
+}
+
+// Welcher Reiter das erste falsche Betragsfeld hat - dorthin springt das Blatt beim Speichern.
+const AMOUNT_TABS = { current_amount: "eckdaten", offer_amount: "angebot", upgrade_amount: "angebot" };
 
 /** Die Leistungen einer Stufe, so wie das PDF sie zeigt: farbiger Balken, „beinhaltet …“, Bereiche mit Leistungen. */
 export function PackagePreview({ tier, row, amount, testId }) {
@@ -145,12 +154,24 @@ export function SponsorReportSheet({ sponsor, events = [], onClose }) {
     onClose();
   };
 
-  const save = async (event) => {
-    event?.preventDefault();
+  // Vor Speichern und PDF: Zeiträume in der richtigen Reihenfolge, jeder Betrag ein Betrag - nichts wird still verworfen.
+  const blocked = () => {
     if (periodWrong || offerWrong) {
       toast.error("Bitte die Zeiträume prüfen: das Ende liegt vor dem Beginn.");
-      return;
+      return true;
     }
+    const wrong = amountProblems(form);
+    if (wrong.length) {
+      setTab(AMOUNT_TABS[wrong[0]]);
+      toast.error("Bitte die Beträge prüfen: so schreiben wie 1.000 oder 1.000,50.");
+      return true;
+    }
+    return false;
+  };
+
+  const save = async (event) => {
+    event?.preventDefault();
+    if (blocked()) return;
     setBusy("save");
     try {
       const { data: payload } = await api.put(`/sponsoring/reports/${sponsor.id}`, formToDraft(form));
@@ -164,10 +185,7 @@ export function SponsorReportSheet({ sponsor, events = [], onClose }) {
 
   // Das PDF speichert den Entwurf mit - so entsteht derselbe Bericht später wieder.
   const pdf = async (mode) => {
-    if (periodWrong || offerWrong) {
-      toast.error("Bitte die Zeiträume prüfen: das Ende liegt vor dem Beginn.");
-      return;
-    }
+    if (blocked()) return;
     const preview = mode === "view" && typeof window !== "undefined" ? window.open("", "_blank") : null;
     setBusy(mode);
     try {
@@ -292,7 +310,8 @@ function ReportBody({ data, form, set, tab, setTab, dirty, excluded, keep, event
           )}
         </FormSection>
         <FormSection title="Betrag" hint={dolibarrAmount(tier) ? `Leer lassen für den Preis der Dolibarr-Leistung ${tierRow(tier)?.ref}: ${euroText(dolibarrAmount(tier))}.` : "Dolibarr liefert für diese Stufe keinen Preis. Ohne eigenen Betrag fehlt er im PDF."}>
-          <TextField label="Eigener Betrag in Euro" value={form.current_amount} onChange={(v) => set("current_amount", v)} placeholder={dolibarrAmount(tier) ? "" : "z. B. 1.000"} testId="sponsor-report-current-amount" />
+          <TextField label="Eigener Betrag in Euro" value={form.current_amount} onChange={(v) => set("current_amount", v)} placeholder={dolibarrAmount(tier) ? "" : "z. B. 1.000"} testId="sponsor-report-current-amount"
+            hint={amountHint(form.current_amount, undefined, "sponsor-report-current-amount-error")} />
         </FormSection>
         <FormSection title="Verein" hint={data.club?.source === "dolibarr" ? "Aus den Vereinsdaten in Dolibarr." : "Aus den Vereinsdaten der Website (Verein → Vereinsdaten)."}>
           <Facts rows={[
@@ -467,7 +486,7 @@ function OfferSection({ data, form, set, tierRow, prices, load, offerWrong }) {
             options={TIER_ORDER.map((key) => [key, tierRow(key)?.amount ? `${TIER_LABELS[key]} · ${euroText(tierRow(key).amount)}` : TIER_LABELS[key]])} />
           <TextField label="Eigener Preis in Euro" value={form.offer_amount} onChange={(v) => set("offer_amount", v)} testId="sponsor-report-offer-amount"
             placeholder={tierRow(offerTier)?.amount ? "" : "z. B. 1.000"}
-            hint={tierRow(offerTier)?.amount ? `Leer = ${euroText(tierRow(offerTier).amount)} aus ${tierRow(offerTier).ref}.` : "Kein Preis aus Dolibarr – leer = „Preis nach Vereinbarung“."} />
+            hint={amountHint(form.offer_amount, tierRow(offerTier)?.amount ? `Leer = ${euroText(tierRow(offerTier).amount)} aus ${tierRow(offerTier).ref}.` : "Kein Preis aus Dolibarr – leer = „Preis nach Vereinbarung“.", "sponsor-report-offer-amount-error")} />
         </FormGrid>
         <PackagePreview tier={offerTier} row={tierRow(offerTier)} amount={shownOffer} testId="sponsor-report-package" />
       </FormSection>
@@ -477,7 +496,7 @@ function OfferSection({ data, form, set, tierRow, prices, load, offerWrong }) {
           <>
             <TextField label={`Eigener Preis für ${TIER_LABELS[next]} in Euro`} value={form.upgrade_amount} onChange={(v) => set("upgrade_amount", v)} testId="sponsor-report-upgrade-amount"
               placeholder={tierRow(next)?.amount ? "" : "z. B. 1.500"}
-              hint={tierRow(next)?.amount ? `Leer = ${euroText(tierRow(next).amount)} aus ${tierRow(next).ref}.` : "Kein Preis aus Dolibarr – leer = „Preis nach Vereinbarung“."} />
+              hint={amountHint(form.upgrade_amount, tierRow(next)?.amount ? `Leer = ${euroText(tierRow(next).amount)} aus ${tierRow(next).ref}.` : "Kein Preis aus Dolibarr – leer = „Preis nach Vereinbarung“.", "sponsor-report-upgrade-amount-error")} />
             <PackagePreview tier={next} row={tierRow(next)} amount={shownUpgrade} testId="sponsor-report-upgrade-package" />
           </>
         )}

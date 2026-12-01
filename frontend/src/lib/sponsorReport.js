@@ -15,16 +15,25 @@ export const NUMBERS_MAX = 6;
 export const TEXT_MAX = 2000;
 export const ITEM_TEXT_MAX = 300;
 
-/** „1.000“, „1000“, „1.000,50“, „350,5“, „350.50“, „1.500 €“ → Zahl; leer, ungültig oder 0 → null. */
+// Beträge nur in deutscher Schreibweise (Review #2723): Punkt trennt Tausender, Komma die Cent - „1.000“, „1000“, „1.000,50“,
+// „350,5“. Alles andere ist kein Betrag und wird nie geraten: „1,000“ (Tausender auf Englisch? ein Euro?) und „350.50“ melden
+// das Feld, statt still 1 oder 35.050 zu lesen.
+const EURO_PATTERN = /^(\d+|\d{1,3}(\.\d{3})+)(,\d{1,2})?$/;
+const cleanAmount = (value) => String(value ?? "").replace(/€/g, "").replace(/\s/g, "");
+
+/** Ein Betrag in deutscher Schreibweise → Zahl; leer, keine gültige Schreibweise oder 0 → null. */
 export function parseEuro(value) {
   if (typeof value === "number") return Number.isFinite(value) && value > 0 ? Math.round(value * 100) / 100 : null;
-  let text = String(value ?? "").replace(/€/g, "").replace(/\s/g, "");
-  if (!text) return null;
-  if (text.includes(",")) text = text.replace(/\./g, "").replace(",", ".");
-  else if (/^\d{1,3}(\.\d{3})+$/.test(text)) text = text.replace(/\./g, "");
-  if (!/^\d+(\.\d+)?$/.test(text)) return null;
-  const number = Number(text);
+  const text = cleanAmount(value);
+  if (!EURO_PATTERN.test(text)) return null;
+  const number = Number(text.replace(/\./g, "").replace(",", "."));
   return number > 0 ? Math.round(number * 100) / 100 : null;
+}
+
+/** Was am Betrag nicht stimmt - leer, wenn er passt oder leer ist (leer heißt: der Preis aus Dolibarr). */
+export function amountError(value) {
+  if (typeof value === "number" || !cleanAmount(value)) return "";
+  return parseEuro(value) === null ? "Kein Betrag: bitte so schreiben wie 1.000 oder 1.000,50." : "";
 }
 
 /** Betrag fürs Eingabefeld: „1000“, „350,50“ - leer ohne Betrag. */
@@ -43,6 +52,11 @@ export function euroText(amount) {
 }
 
 const AMOUNTS = ["current_amount", "offer_amount", "upgrade_amount"];
+
+/** Die Betragsfelder, in denen etwas steht, das kein Betrag ist - dann wird weder gespeichert noch ein PDF gemacht. */
+export function amountProblems(form) {
+  return AMOUNTS.filter((key) => amountError(form?.[key]));
+}
 
 export function draftToForm(draft) {
   const form = { ...draft, excluded: [...(draft?.excluded || [])], auto_numbers: [...(draft?.auto_numbers || [])],

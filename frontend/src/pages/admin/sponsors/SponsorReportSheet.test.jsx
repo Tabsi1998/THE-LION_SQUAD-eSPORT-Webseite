@@ -170,7 +170,17 @@ test("Angebot: Stufe, eigener Preis, Upgrade auf die nächste Stufe mit Leistung
   expect(within(panel).getByTestId("sponsor-report-upgrade-package-price")).toHaveTextContent("1.500 €");
   expect(within(panel).getByTestId("sponsor-report-upgrade").closest("label")).toHaveTextContent("Platin als Upgrade vorschlagen");
 
+  // Kein Betrag („1,000“ – Tausender oder ein Euro?): Hinweis am Feld, Speichern und PDF bleiben gesperrt.
+  fireEvent.change(within(panel).getByTestId("sponsor-report-offer-amount"), { target: { value: "1,000" } });
+  expect(within(panel).getByTestId("sponsor-report-offer-amount-error")).toHaveTextContent("bitte so schreiben wie 1.000 oder 1.000,50");
+  fireEvent.click(screen.getByTestId("sponsor-report-save"));
+  fireEvent.click(screen.getByTestId("sponsor-report-download"));
+  expect(toastMock.error).toHaveBeenCalledWith("Bitte die Beträge prüfen: so schreiben wie 1.000 oder 1.000,50.");
+  expect(apiMock.put).not.toHaveBeenCalled();
+  expect(apiMock.post).not.toHaveBeenCalled();
+
   fireEvent.change(within(panel).getByTestId("sponsor-report-offer-amount"), { target: { value: "1.100" } });
+  expect(within(panel).queryByTestId("sponsor-report-offer-amount-error")).toBeNull();
   expect(within(panel).getByTestId("sponsor-report-package-price")).toHaveTextContent("1.100 €");
   // Platin hat oben nichts mehr: Hauptsponsor ohne Leistungen und ohne Preis.
   fireEvent.change(within(panel).getByTestId("sponsor-report-offer-tier"), { target: { value: "platinum" } });

@@ -1,4 +1,7 @@
-import { dirtyTabs, draftToForm, euroInput, euroText, formToDraft, inPeriod, includesText, parseEuro, reportFilename, toggleKey, upgradeTier } from "./sponsorReport";
+import {
+  amountError, amountProblems, dirtyTabs, draftToForm, euroInput, euroText, formToDraft, inPeriod, includesText, parseEuro, reportFilename, toggleKey,
+  upgradeTier,
+} from "./sponsorReport";
 
 // Sponsoring-Bericht (#2723): Beträge wie im PDF, Formular ↔ Entwurf, Auswahl, Upgrade-Stufe wie auf dem Server.
 
@@ -9,8 +12,13 @@ const DRAFT = {
 };
 
 test("Beträge: deutsche Schreibweisen hinein, wie im PDF heraus", () => {
-  expect(["1.000", "1000", "1.000,50", "350,5", "350.50", "1.500 €", " 99 "].map(parseEuro)).toEqual([1000, 1000, 1000.5, 350.5, 350.5, 1500, 99]);
+  expect(["1.000", "1000", "1.000,50", "350,5", "1.500 €", " 99 ", "12.345.678,9"].map(parseEuro)).toEqual([1000, 1000, 1000.5, 350.5, 1500, 99, 12345678.9]);
   expect(["", "0", "-5", "abc", "1,2,3", null].map(parseEuro)).toEqual([null, null, null, null, null, null]);
+  // Nie geraten (Review #2723): „1,000“ ist weder 1 noch 1.000, „350.50“ nicht 35.050 - das Feld meldet sich.
+  expect(["1,000", "350.50", "1.00", "10.0000"].map(parseEuro)).toEqual([null, null, null, null]);
+  expect(amountError("1,000")).toBe("Kein Betrag: bitte so schreiben wie 1.000 oder 1.000,50.");
+  expect([amountError(""), amountError("1.000,50"), amountError(1000)]).toEqual(["", "", ""]);
+  expect(amountProblems({ current_amount: "abc", offer_amount: "1.100", upgrade_amount: "" })).toEqual(["current_amount"]);
   expect(parseEuro(12.5)).toBe(12.5);
   expect([euroText(1000), euroText(1500.5), euroText(350), euroText(null), euroText(1234567)]).toEqual(["1.000 €", "1.500,50 €", "350 €", "", "1.234.567 €"]);
   expect([euroInput(1000), euroInput(350.5), euroInput(null)]).toEqual(["1000", "350,50", ""]);
