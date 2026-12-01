@@ -24,10 +24,12 @@ from __future__ import annotations
 import asyncio
 import contextlib
 import os
+import sys
 import uuid
 
 from httpx import ASGITransport, AsyncClient
 from mongomock_motor import AsyncMongoMockClient
+from starlette.middleware.trustedhost import TrustedHostMiddleware
 
 import flow_mongo
 
@@ -67,10 +69,31 @@ def _borrowed_environment(values: dict):
         os.environ.update(previous)
 
 
+def refuse_app_without_test_host(modules=None) -> None:
+    """Hält an, wenn ``server`` schon vor ``load_application`` geladen wurde - ohne den Testhost in der Host-Prüfung.
+
+    Ein ``import server`` in einem Test ohne Harness baut die App mit der Umgebung der Shell; die Host-Liste steht dann
+    ohne ``testserver`` fest. Ist das der erste Test eines Prozesses, bekommt jeder Ablauf-Test danach dort 400 „Invalid
+    host header“ - nur auf dem Worker, den die Verteilung gerade so trifft (PR #2702, tausend rote Tests auf gw3).
+    Hier steht dann der Grund statt tausend gleicher Fehler.
+    """
+    server = (sys.modules if modules is None else modules).get("server")
+    if server is None:
+        return
+    hosts = [host for entry in server.app.user_middleware if entry.cls is TrustedHostMiddleware
+             for host in entry.kwargs.get("allowed_hosts", ())]
+    if IMPORT_ENV["TRUSTED_HOSTS"] not in hosts:
+        raise RuntimeError(
+            "server wurde vor load_application() außerhalb der Testumgebung importiert - die Host-Prüfung kennt "
+            f"{IMPORT_ENV['TRUSTED_HOSTS']!r} nicht ({hosts}). Im Test die App über load_application() oder "
+            "make_flow() holen, nicht per 'import server'.")
+
+
 def load_application():
     """Import the application once, leaving no trace in the environment."""
     global _application
     if _application is None:
+        refuse_app_without_test_host()
         with _borrowed_environment(IMPORT_ENV):
             import database
             import server
