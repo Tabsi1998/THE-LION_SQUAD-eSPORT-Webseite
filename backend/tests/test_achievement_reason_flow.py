@@ -255,7 +255,7 @@ async def test_tournament_completion_names_the_place(flow, monkeypatch):
 
     assert tier_texts(await mine(flow, paula))["sieger_1"] == "Für Platz 1 beim Turnier „Herbst Cup“."
     texts = tier_texts(await mine(flow, max_))
-    assert texts["neg_holzmedaille"] == "Für Platz 4 beim Turnier „Herbst Cup“."
+    assert texts["neg_holzmedaille"] == "Vermerkt beim Turnier „Herbst Cup“.", "negativ: nie die Bedingung (Platz 4)"
     assert texts["sieger_1"] == "Für deinen ersten Turniersieg."
 
 

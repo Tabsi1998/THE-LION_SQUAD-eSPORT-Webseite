@@ -229,7 +229,8 @@ def test_negative_never_shows_its_description():
     incident = {"kind": "incident", "at": AT, "ref": dict(WINTER)}
     assert reason.reason_text({"context": {"reason": incident}}, NEGATIVE, NEG_GROUP) == "Vermerkt beim Turnier „Winter Cup 2026“."
     holz = {"kind": "placement", "rank": 4, "at": AT, "ref": dict(WINTER)}
-    assert reason.reason_text({"context": {"reason": holz}}, HOLZ, {"is_negative": True}) == "Für Platz 4 beim Turnier „Winter Cup 2026“."
+    # Der Platz verriete die Bedingung der Holzmedaille - Negatives nennt nur, wo es vermerkt wurde.
+    assert reason.reason_text({"context": {"reason": holz}}, HOLZ, {"is_negative": True}) == "Vermerkt beim Turnier „Winter Cup 2026“."
 
 
 # ------------------------------------------------------------------ Wächter

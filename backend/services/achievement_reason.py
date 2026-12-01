@@ -407,13 +407,14 @@ def text(reason: dict, tier: dict, group: dict | None = None) -> str | None:
     place = _place(reason.get("ref"))
     target = _int(reason.get("target")) or _int(tier.get("progress_target"))
     rank = _int(reason.get("rank"))
+    negative = bool((group or {}).get("is_negative"))
+    if kind == "incident" or negative:
+        # Negatives verrät nie seine Bedingung - weder die Beschreibung noch den Platz (Holzmedaille: Platz 4), nur wo es
+        # vermerkt wurde. Darum vor dem Platz.
+        return f"Vermerkt {place}." if place else None
     if kind == "placement" and rank and place:
         base = _base(tier, target) if target and target > 1 and tier.get("condition_key") in LABELS else None
         return f"{base.text} – zuletzt Platz {rank} {place}." if base else f"Für Platz {rank} {place}."
-    negative = bool((group or {}).get("is_negative"))
-    if kind == "incident" or negative:
-        # Negatives verrät seine Beschreibung nicht - nur wo es vermerkt wurde.
-        return f"Vermerkt {place}." if place else None
     base = _base(tier, target)
     if not base:
         return None
