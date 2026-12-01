@@ -589,7 +589,8 @@ Absage) ersetzt der Rückblick oben den Satz „Das Event ist vorbei“. Er best
 - **Zahlen** als Kacheln: Teilnehmer, Spiele, Turniere, Fast Laps, Fotos – nur Summen.
 - **Sieger** je Turnier und Fast Lap als kleines Treppchen. Es zählen nur **veröffentlichte** Ergebnisse (Turnier beendet bzw. Ergebnisse
   veröffentlicht; Fast Laps nur gültige Zeiten einer vorbeigegangenen Challenge, keine Referenzzeiten). Sichtbar ist nur, was die Person
-  auch sonst auf dem Event sehen darf. Konten, die gesperrt oder gelöscht sind, stehen als „Teilnehmer“ da.
+  auch sonst auf dem Event sehen darf. Konten, die gesperrt, abgeschaltet oder gelöscht sind, stehen wie überall als „Spieler“
+  da (#2700). Fahrer einer Fast Lap ohne öffentliches Profil stehen mit ihrem Benutzernamen da, ohne Anzeigename.
 - **Bericht:** ein verlinkter Beitrag zum Event.
 - Fehlen die Daten, steht der Satz mit den Links zu den Turnieren.
 

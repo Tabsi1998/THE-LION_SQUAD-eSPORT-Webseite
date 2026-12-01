@@ -143,7 +143,7 @@ async function mockF1Display(page) {
       }),
     });
   });
-  await page.route("**/api/f1/challenges/f1-1/leaderboard?track_id=track-1", async (route) => {
+  await page.route("**/api/f1/challenges/f1-1/leaderboard?track_id=track-1&public=1", async (route) => {
     await route.fulfill({
       contentType: "application/json",
       body: JSON.stringify({

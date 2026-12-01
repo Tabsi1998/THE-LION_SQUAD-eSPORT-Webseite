@@ -43,10 +43,13 @@ async def list_blocks(me: dict = Depends(get_current_user)):
     db = get_db()
     rows = await db.user_blocks.find({"blocker_id": me["id"]}, {"_id": 0}).sort("created_at", -1).to_list(500)
     ids = [row.get("blocked_id") for row in rows if row.get("blocked_id")]
-    users = {row["id"]: row for row in await db.users.find(
+    # Profilregel (#2700, services/person_search.py): ein privates Profil, das kein Kontakt ist, nur mit dem Benutzernamen.
+    from services.person_search import shown_contact
+
+    users = await shown_contact(db, {row["id"]: row for row in await db.users.find(
         {"id": {"$in": ids}},
-        {"_id": 0, "id": 1, "username": 1, "display_name": 1, "avatar_url": 1},
-    ).to_list(500)}
+        {"_id": 0, "id": 1, "username": 1, "display_name": 1, "avatar_url": 1, "privacy_public_profile": 1, "anonymized_at": 1},
+    ).to_list(500)}, me["id"])
     return [{**row, "user": users.get(row.get("blocked_id"))} for row in rows]
 
 
@@ -86,10 +89,13 @@ async def unblock_user(user_id: str, me: dict = Depends(get_current_user)):
 
 @router.post("/reports")
 async def report_user(body: UserReportCreate, request: Request, me: dict = Depends(get_current_user)):
+    db = get_db()
+    # Ersatzkennung aus dem Turnier-Chat (#2700): die Person hinter der gemeldeten Nachricht.
+    submitted_target = body.target_user_id
+    body.target_user_id = await report_context.real_target(db, body.target_user_id, body.details)
     if body.target_user_id == me["id"]:
         raise HTTPException(400, "Du kannst dich nicht selbst melden.")
     await enforce_rate_limit(request, "moderation:report:user", limit=8, window_seconds=86400, subject=me["id"])
-    db = get_db()
     if not await db.users.find_one({"id": body.target_user_id}, {"_id": 1}):
         raise HTTPException(404, "Benutzer nicht gefunden")
     if body.message_id and not await db.direct_messages.find_one({
@@ -117,7 +123,8 @@ async def report_user(body: UserReportCreate, request: Request, me: dict = Depen
     }
     await db.user_reports.insert_one(doc)
     doc.pop("_id", None)
-    return {"ok": True, "report": doc}
+    # Die Antwort nennt die Person so, wie die meldende Person sie kennt - eine Ersatzkennung bleibt eine.
+    return {"ok": True, "report": {**doc, "target_user_id": submitted_target}}
 
 
 # ---------------------------------------------------------------- Wortfilter (#417)

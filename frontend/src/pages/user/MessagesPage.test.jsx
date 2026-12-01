@@ -381,6 +381,19 @@ test("Namenssuche: eine verspätete Antwort für den alten Begriff ändert die T
   expect(screen.queryByTestId("messages-candidate-u-luna")).not.toBeInTheDocument();
 });
 
+// Suchgrenze (#2700): Antwortet der Server 429, steht sein Satz da - nicht „Keine passenden Benutzer gefunden“.
+test("Namenssuche: bei 429 der Hinweis des Servers statt einer leeren Liste", async () => {
+  stubTwoChats({
+    "/messages/users": () => Promise.reject({ response: { status: 429, data: { detail: "Zu viele Anfragen. Bitte warte noch 40 Sekunden." } } }),
+  });
+  const user = userEvent.setup();
+  renderAt("/messages");
+  await screen.findByTestId("conversation-item-u-pixel");
+  await user.type(screen.getByTestId("messages-search"), "pix");
+  expect(await screen.findByTestId("messages-search-limit")).toHaveTextContent("Zu viele Anfragen. Bitte warte noch 40 Sekunden.");
+  expect(screen.queryByText("Keine passenden Benutzer gefunden.")).not.toBeInTheDocument();
+});
+
 // Kopf der Unterhaltung (#1243): Melden und Blockieren stehen im Menü hinter den drei Punkten - mit denselben Rückfragen
 // und Aufrufen wie vorher die beiden Knöpfe.
 describe("Menü im Kopf der Unterhaltung", () => {

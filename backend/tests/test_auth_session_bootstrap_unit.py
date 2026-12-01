@@ -55,7 +55,9 @@ def test_authenticated_bootstrap_returns_the_user_without_refresh(monkeypatch):
 
     monkeypatch.setattr(xp, "daily_login_once", note_daily_login)
 
+    # Benutzername selbst gewählt? (#2700) - ein Konto ohne Google-Anlage: ja, ohne Datenbank.
     assert asyncio.run(me(SimpleNamespace(cookies={"refresh_token": "opaque"}), response, user)) == {
-        **user, "areas": [], "has_series_captain": False, "has_league_staff": False, "has_duty_roster": False}
+        **user, "areas": [], "has_series_captain": False, "has_league_staff": False, "has_duty_roster": False,
+        "username_chosen": True, "username_choice_required": False, "username_hint": False}
     assert "x-session-refresh" not in response.headers
     assert daily == ["user-1"]

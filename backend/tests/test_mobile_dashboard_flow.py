@@ -98,6 +98,7 @@ async def test_a_date_without_end_counts_for_the_whole_day(flow):
 async def test_the_season_row_shows_own_rank_and_the_leader(flow, monkeypatch):
     alice = await flow.add_user(name="alice")
     bob = await flow.add_user(name="bob")
+    await flow.db.users.update_one({"id": bob["id"]}, {"$set": {"privacy_public_profile": True, "display_name": "Bob Klarname"}})
     await flow.db.seasons.insert_one({
         "id": "season-2026", "slug": "jahreswertung-2026", "name": "Jahreswertung 2026",
         "status": "active", "start_date": iso(-200),
@@ -106,23 +107,32 @@ async def test_the_season_row_shows_own_rank_and_the_leader(flow, monkeypatch):
     async def fake_standings(slug_or_id):
         assert slug_or_id == "season-2026"
         return {"season": {"id": "season-2026"}, "standings": [
-            {"user_id": bob["id"], "display_name": "bob", "points": 200, "rank": 1},
-            {"user_id": alice["id"], "display_name": "alice", "points": 120, "rank": 4},
+            {"user_id": bob["id"], "username": "bob", "display_name": "Bob Klarname", "points": 200, "rank": 1},
+            {"user_id": alice["id"], "username": "alice", "display_name": "alice", "points": 120, "rank": 4},
         ]}
 
-    monkeypatch.setattr(season_routes, "season_standings", fake_standings)
+    monkeypatch.setattr(season_routes, "season_standings_payload", fake_standings)
 
     flow.act_as(alice)
     season = (await flow.get("/api/mobile/dashboard")).json()["season"]
     assert season["name"] == "Jahreswertung 2026"
     assert (season["my_rank"], season["my_points"]) == (4, 120)
-    assert season["leader"] == {"display_name": "bob", "points": 200}
+    assert season["leader"] == {"display_name": "Bob Klarname", "points": 200}
     assert season["participant_count"] == 2
 
     flow.act_as(None)
     guest = (await flow.get("/api/mobile/dashboard")).json()["season"]
     assert guest["my_rank"] is None
-    assert guest["leader"]["display_name"] == "bob"
+    assert guest["leader"]["display_name"] == "Bob Klarname"
+
+    # Profilregel (#2700): privat steht der Führende mit dem Benutzernamen da - nie mit dem Anzeigenamen. Der
+    # Zwischenspeicher gilt für alle und bleibt ungefiltert: Bob selbst sieht sich weiter mit Namen und Platz.
+    await flow.db.users.update_one({"id": bob["id"]}, {"$set": {"privacy_public_profile": False}})
+    assert (await flow.get("/api/mobile/dashboard")).json()["season"]["leader"] == {"display_name": "bob", "points": 200}
+    flow.act_as(bob)
+    own = (await flow.get("/api/mobile/dashboard")).json()["season"]
+    assert own["leader"] == {"display_name": "Bob Klarname", "points": 200} and own["my_rank"] == 1
+    assert mobile_routes._season_cache["standings"][0]["display_name"] == "Bob Klarname", "der Zwischenspeicher bleibt ungefiltert"
 
 
 @pytest.mark.asyncio

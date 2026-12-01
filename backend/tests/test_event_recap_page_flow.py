@@ -41,6 +41,8 @@ async def seed(flow, *, dates=PAST, status="scheduled"):
     lena = await flow.add_user(role="player", name="lena")
     noah = await flow.add_user(role="player", name="noah")
     mia = await flow.add_user(role="player", name="mia")
+    # Öffentliche Profile (#2700): sonst stünden sie im Fast-Lap-Podest für Fremde als „Spieler“.
+    await flow.db.users.update_many({"id": {"$in": [lena["id"], noah["id"], mia["id"]]}}, {"$set": {"privacy_public_profile": True}})
     await flow.db.events.insert_one({"id": "e-lan", "slug": "sommer-lan", "name": "Sommer-LAN", "status": status, "visibility": "public",
                                      "has_registration": True, **dates})
     await flow.db.event_registrations.insert_many([
@@ -219,13 +221,42 @@ async def test_names_of_blocked_or_deleted_accounts_are_neutral(flow, change):
     await flow.db.users.update_one({"id": lena["id"]}, {"$set": change})
     flow.act_as(None)
     recap = (await flow.get("/api/events/sommer-lan/recap")).json()
-    assert recap["winners"][0]["podium"][1] == {"rank": 2, "name": "Teilnehmer", "team": False, "path": "im Finale", "won": 0, "detail": "kein Spiel gewonnen"}, "Rang bleibt, Name neutral"
-    assert recap["fastlaps"][0]["podium"][0]["name"] == "Teilnehmer" and recap["fastlaps"][0]["podium"][0]["detail"] == "1:31.234"
+    # „Spieler“ wie überall (#2700): Teamseite, Matchchat, Fast Lap und Jahreswertung nennen solche Konten genauso.
+    assert recap["winners"][0]["podium"][1] == {"rank": 2, "name": "Spieler", "team": False, "path": "im Finale", "won": 0, "detail": "kein Spiel gewonnen"}, "Rang bleibt, Name neutral"
+    assert recap["fastlaps"][0]["podium"][0]["name"] == "Spieler" and recap["fastlaps"][0]["podium"][0]["detail"] == "1:31.234"
     assert "Lena" not in str(recap["winners"]) and "lena" not in str(recap["fastlaps"])
     # Gegenprobe: aktives Konto mit Namen.
     await flow.db.users.update_one({"id": lena["id"]}, {"$set": {"is_banned": False, "is_active": True}, "$unset": {"anonymized_at": ""}})
     recap = (await flow.get("/api/events/sommer-lan/recap")).json()
     assert recap["winners"][0]["podium"][1]["name"] == "Lena" and recap["fastlaps"][0]["podium"][0]["name"] == "lena"
+
+
+@pytest.mark.asyncio
+async def test_fastlap_podium_follows_the_profile_rule(flow):
+    """#2700: ohne gelistetes Profil steht ein Fahrer im Podest mit dem Benutzernamen, nie dem Anzeigenamen - außer für sich
+    selbst und die Leitung der Fast Lap, wie in der Bestenliste. Der Entwurf für die Rückblick-News wird öffentlich: dort
+    gilt die Fassung für Fremde."""
+    lena, noah, mia = await seed(flow)
+    await flow.db.users.update_one({"id": lena["id"]}, {"$set": {"privacy_public_profile": False, "display_name": "Lena Klarname"}})
+    helper = await flow.add_user(role="player", name="zeitnehmer")
+    await flow.db.f1_staff_assignments.insert_one({"id": new_id(), "challenge_id": "f-spa", "user_id": helper["id"], "role": "scorekeeper",
+                                                   "is_active": True})
+    admin_without_mfa = {**await flow.add_user(role="superadmin", name="admin-ohne-2fa"), "auth_mfa_verified": False}
+    for label, viewer in (("anonym", None), ("fremd", mia), ("admin_ohne_2fa", admin_without_mfa)):
+        flow.act_as(viewer)
+        res = await flow.get("/api/events/sommer-lan/recap")
+        podium = res.json()["fastlaps"][0]["podium"]
+        assert [(row["rank"], row["name"]) for row in podium] == [(1, lena["username"]), (2, "noah")], label
+        assert "Lena Klarname" not in res.text, label
+    for label, viewer in (("selbst", lena), ("leitung", await flow.add_staff()), ("helfer", helper)):
+        flow.act_as(viewer)
+        podium = (await flow.get("/api/events/sommer-lan/recap")).json()["fastlaps"][0]["podium"]
+        assert [(row["rank"], row["name"]) for row in podium] == [(1, "Lena Klarname"), (2, "noah")], label
+
+    flow.act_as(await flow.add_staff())
+    draft = await flow.post("/api/events/e-lan/recap-draft")
+    assert draft.status_code == 200, draft.text
+    assert "Lena Klarname" not in draft.text and lena["username"] in draft.text and "noah" in draft.text
 
 
 @pytest.mark.asyncio

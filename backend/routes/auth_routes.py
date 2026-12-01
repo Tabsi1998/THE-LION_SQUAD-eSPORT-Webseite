@@ -33,7 +33,8 @@ from services.notification_preferences import new_account_preferences
 from services.onboarding import new_account_fields as onboarding_fields
 from services import maintenance
 from services.private_fields import strip_private
-from services.usernames import username_from_name, username_taken
+from services.usernames import (USERNAME_RESERVED, auto_named_ids, neutral_username, username_fields, username_reserved,
+                                username_state, username_taken)
 
 router = APIRouter(prefix="/api/auth", tags=["auth"])
 logger = logging.getLogger("tls.auth")
@@ -430,6 +431,8 @@ def _public_user(user: dict) -> dict:
     )
     doc["required_privacy_policy_version"] = privacy_version
     doc["required_terms_version"] = terms_version
+    # Benutzername selbst gewählt? (#2700) - ``/auth/me`` klärt dazu den offenen Fall mit der Einwilligung aus der Anlage.
+    doc.update(username_state(doc))
     return doc
 
 
@@ -731,6 +734,8 @@ async def register(body: UserRegister, request: Request, response: Response):
         raise HTTPException(status_code=409, detail="E-Mail bereits registriert")
     if await username_taken(db, username):
         raise HTTPException(status_code=409, detail="Benutzername bereits vergeben")
+    if username_reserved(username):
+        raise HTTPException(status_code=409, detail=USERNAME_RESERVED)
     user_id = new_id()
     # Wortfilter (#417): ein gesperrtes Wort im Benutzernamen kommt gar nicht erst ins System.
     from services import word_filter
@@ -738,7 +743,9 @@ async def register(body: UserRegister, request: Request, response: Response):
     user_doc = {
         "id": user_id,
         "email": email,
-        "username": username,
+        **username_fields(username),
+        # Selbst gewählt (#2700): der Name steht bei Turnieren, Teams und Ranglisten immer da.
+        "username_chosen": True,
         **password_fields(body.password),
         "display_name": username,
         "avatar_url": None, "banner_url": None,
@@ -782,7 +789,7 @@ async def register(body: UserRegister, request: Request, response: Response):
     signup_next = safe_next_path(body.next)
     if signup_next:
         user_doc["signup_next"] = signup_next
-    await db.users.insert_one(user_doc)
+    await _insert_new_user(db, user_doc)
     await _record_registration_consents(
         db, user_id, privacy=body.accept_privacy, terms=body.accept_terms,
         newsletter=body.newsletter_consent, source="web_registration",
@@ -841,25 +848,40 @@ async def _resolve_google_identity(credential: str, client_id: str) -> dict:
 
 
 
-async def _unique_username(db, base: str) -> str:
-    cleaned = username_from_name(base)
-    candidate = cleaned
-    suffix = 0
-    while await username_taken(db, candidate):
-        suffix += 1
-        candidate = f"{cleaned}{suffix}"
-    return candidate
+async def _insert_new_user(db, user_doc: dict) -> None:
+    """Ein neues Konto schreiben. Kam eine gleichzeitige Anmeldung mit derselben E-Mail oder demselben Namen (auch in
+    anderer Schreibweise, ``username_lower``) zuvor, sagen die eindeutigen Indizes nein - 409 wie bei der Prüfung davor."""
+    try:
+        await db.users.insert_one(user_doc)
+    except DuplicateKeyError as exc:
+        user_doc.pop("_id", None)
+        pattern = (getattr(exc, "details", None) or {}).get("keyPattern") or {}
+        on_email = "email" in pattern or "index: email_" in str(exc)
+        raise HTTPException(status_code=409, detail="E-Mail bereits registriert" if on_email else "Benutzername bereits vergeben") from None
+
+
+async def _neutral_username(db) -> str:
+    """Ein freier neutraler Benutzername („Loewe1234“, #2700) - nach einigen belegten Versuchen mit mehr Ziffern."""
+    for _ in range(20):
+        candidate = neutral_username()
+        if not await username_taken(db, candidate):
+            return candidate
+    while True:
+        candidate = f"{neutral_username()}{secrets.randbelow(900) + 100}"
+        if not await username_taken(db, candidate):
+            return candidate
 
 
 async def _google_names(db, name: str | None, email: str) -> tuple[str, str | None]:
-    """Benutzername und Anzeigename für ein neues Google-Konto (#2126). Den Namen hat die Person nicht hier getippt: Ein
-    Treffer im Wortfilter weist sie nicht ab, sondern gibt ihr einen neutralen Namen, den sie im Profil ändern kann."""
+    """Benutzername und Anzeigename für ein neues Google-Konto (#2126, #2700). Der Benutzername ist immer sichtbar - darum
+    nie aus dem Klarnamen oder der E-Mail, sondern ein neutraler Vorschlag, den die Person beim ersten Anmelden wählt oder
+    bestätigt (``username_chosen``). Der Name von Google wird der Anzeigename; er steht nur bei öffentlichem Profil. Ein
+    Treffer im Wortfilter weist sie nicht ab, sondern nimmt den neutralen Namen auch als Anzeigenamen."""
     from services import word_filter
-    username = await _unique_username(db, name or email.split("@")[0])
-    verdict = await word_filter.check_text(db, f"{name or ''} {username}")
-    if verdict["action"] != "hold":
+    username = await _neutral_username(db)
+    verdict = await word_filter.check_text(db, name or "")
+    if name and verdict["action"] != "hold":
         return username, name
-    username = await _unique_username(db, "player")
     return username, username
 
 
@@ -869,7 +891,7 @@ def _google_user_doc(email: str, name: str, picture: str | None, google_id: str 
     return {
         "id": new_id(),
         "email": email,
-        "username": username,
+        **username_fields(username),
         # Random unusable password; the account signs in via Google (or via reset).
         **password_fields(secrets.token_urlsafe(32)),
         "display_name": display,
@@ -878,6 +900,8 @@ def _google_user_doc(email: str, name: str, picture: str | None, google_id: str 
         "is_club_member": False,
         "auth_provider": "google", "google_id": google_id,
         "google_email": email, "google_linked": True,
+        # Der Vorschlag ist noch nicht gewählt (#2700): beim ersten Anmelden wählen oder bestätigen.
+        "username_chosen": False,
         "discord_name": None, "discord_id": None,
         "switch_code": None, "steam_id": None, "epic_id": None,
         "psn_id": None, "xbox_id": None, "riot_id": None,
@@ -948,7 +972,7 @@ async def google_session(body: GoogleCredentialBody, request: Request, response:
             # Rundgang (#2690): neue Konten sehen ihn nach der ersten Anmeldung von selbst.
             **onboarding_fields(),
         })
-        await db.users.insert_one(user)
+        await _insert_new_user(db, user)
         await _record_registration_consents(
             db, user["id"], privacy=True, terms=True,
             newsletter=body.newsletter_consent, source="google_registration",
@@ -1056,6 +1080,8 @@ async def mobile_register(body: UserRegister, request: Request):
         raise HTTPException(status_code=409, detail="E-Mail bereits registriert")
     if await username_taken(db, username):
         raise HTTPException(status_code=409, detail="Benutzername bereits vergeben")
+    if username_reserved(username):
+        raise HTTPException(status_code=409, detail=USERNAME_RESERVED)
     user_id = new_id()
     # Wortfilter (#417, #2126): dieselbe Prüfung wie bei der Registrierung im Web.
     from services import word_filter
@@ -1063,7 +1089,9 @@ async def mobile_register(body: UserRegister, request: Request):
     user_doc = {
         "id": user_id,
         "email": email,
-        "username": username,
+        **username_fields(username),
+        # Selbst gewählt (#2700): der Name steht bei Turnieren, Teams und Ranglisten immer da.
+        "username_chosen": True,
         **password_fields(body.password),
         "display_name": username,
         "avatar_url": None, "banner_url": None,
@@ -1105,7 +1133,7 @@ async def mobile_register(body: UserRegister, request: Request):
         "created_at": now_utc().isoformat(),
         "updated_at": now_utc().isoformat(),
     }
-    await db.users.insert_one(user_doc)
+    await _insert_new_user(db, user_doc)
     await _record_registration_consents(
         db, user_doc["id"], privacy=body.accept_privacy, terms=body.accept_terms,
         newsletter=body.newsletter_consent, source="mobile_registration",
@@ -1206,6 +1234,8 @@ async def me(request: Request, response: Response, user: dict | None = Depends(g
         response.headers["X-Session-Refresh"] = "required"
     if user is not None:
         user = await with_areas(user)
+        # Benutzername selbst gewählt? (#2700) - mit dem offenen Fall (Google-Konto, später mit Passwort) aus der Einwilligung.
+        user.update(username_state(user, auto_named=user["id"] in await auto_named_ids(get_db(), [user])))
         # XP (#617): ein Tag mit Anmeldung - einmal je Tag, der Rest ist ein Blick in den Speicher.
         try:
             from services import xp

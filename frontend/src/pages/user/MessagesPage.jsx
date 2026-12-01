@@ -3,6 +3,7 @@ import { Link, useNavigate, useParams } from "react-router-dom";
 import { Gamepad2, MessageSquare, Search, Send, Trophy, User, Users } from "lucide-react";
 import { toast } from "sonner";
 import { api, formatRequestError } from "@/lib/api";
+import { searchLimitHint } from "@/lib/searchLimit";
 import { nameWrapClass } from "@/lib/headName";
 import { useAuth } from "@/context/AuthContext";
 import { PublicLayout } from "@/components/tls/PublicLayout";
@@ -53,6 +54,8 @@ export default function MessagesPage() {
   const [hint, setHint] = useState("");
   const [query, setQuery] = useState("");
   const [candidates, setCandidates] = useState([]);
+  // Suchgrenze (#2700): bei 429 der Satz des Servers statt „nichts gefunden“.
+  const [searchHint, setSearchHint] = useState("");
   const [text, setText] = useState("");
   const [sending, setSending] = useState(false);
   const [stickersOpen, setStickersOpen] = useState(false);
@@ -160,9 +163,15 @@ export default function MessagesPage() {
     const timer = setTimeout(async () => {
       try {
         const { data } = await api.get(`/messages/users?q=${encodeURIComponent(needle)}`);
-        if (current) setCandidates(data || []);
-      } catch {
-        if (current) setCandidates([]);
+        if (current) {
+          setCandidates(data || []);
+          setSearchHint("");
+        }
+      } catch (err) {
+        if (current) {
+          setCandidates([]);
+          setSearchHint(searchLimitHint(err));
+        }
       }
     }, 220);
     return () => {
@@ -309,7 +318,8 @@ export default function MessagesPage() {
                       {!candidate.can_message ? <div className="mt-1 tls-type-small text-quiet">{candidate.message_hint}</div> : null}
                     </button>
                   ))}
-                  {candidates.length === 0 ? <div className="p-3 tls-type-small text-quiet">Keine passenden Benutzer gefunden.</div> : null}
+                  {candidates.length === 0 && searchHint ? <div role="status" data-testid="messages-search-limit" className="p-3 tls-type-small text-warn">{searchHint}</div> : null}
+                  {candidates.length === 0 && !searchHint ? <div className="p-3 tls-type-small text-quiet">Keine passenden Benutzer gefunden.</div> : null}
                 </div>
               ) : (
                 <>

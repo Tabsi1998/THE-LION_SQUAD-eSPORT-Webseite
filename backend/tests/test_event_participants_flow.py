@@ -68,7 +68,8 @@ async def test_board_sees_participants_without_money_and_only_tournament_staff_m
     view = (await flow.get(f"/api/events/{event['slug']}")).json()
     assert view["participant_view"] == "staff" and view["can_check_in"] is False
     [entry] = view["registrations"]
-    assert entry["display_name"] == "Paula B." and entry["status"] == "registered" and entry["companion_count"] == 1
+    # Die Anmeldung trägt den Benutzernamen (#2700), nie den Anzeigenamen „Paula B.“.
+    assert entry["display_name"] == paula["username"] and entry["status"] == "registered" and entry["companion_count"] == 1
     assert entry["note"] == "komme später" and entry["email"] == paula["email"]
     assert "price" not in entry, "der Vorstand sieht die Teilnehmer, aber kein Geld"
     denied = await flow.client.patch(f"/api/events/{event['id']}/registrations/{entry['id']}", json={"status": "checked_in"})
@@ -103,5 +104,6 @@ async def test_public_list_stays_names_only(flow):
     view = (await flow.get(f"/api/events/{event['slug']}")).json()
     assert view["participant_view"] == "public" and view["can_check_in"] is False
     [entry] = view["registrations"]
-    assert entry["display_name"] == "Gast G." and entry["seat_count"] == 1
+    assert entry["display_name"] == gast["username"] and entry["seat_count"] == 1, "der Benutzername (#2700), nie der Anzeigename"
+    assert "Gast G." not in str(view["registrations"])
     assert "note" not in entry and "email" not in entry and "price" not in entry

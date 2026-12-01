@@ -214,16 +214,18 @@ async def context(db, kind: str, now: datetime | None = None, *, games: set[str]
 
     origin = (frontend_url() or "https://lionsquad.at").rstrip("/")
     if kind == "ranking":
-        from services.season_service import _active_season, aggregate_leaderboard
+        from services.season_service import _active_season, aggregate_leaderboard, shown_standings
 
         season = await _active_season(db)
         if not season:
             return ranking_context(None, [], origin)
+        # Discord ist öffentlich (#2700): immer die Fassung für Fremde - ohne gelistetes Profil der Benutzername.
         if games is None:
-            return ranking_context(season, await aggregate_leaderboard(season_id=season["id"], limit=10), origin)
+            rows = await aggregate_leaderboard(season_id=season["id"], limit=10)
+            return ranking_context(season, await shown_standings(db, season["id"], rows, None, public=True), origin)
         tournaments, fastlaps = await _game_sources(db, games)
         rows = await aggregate_leaderboard(season_id=season["id"], limit=10, source_ids=sorted(tournaments | fastlaps)) if tournaments or fastlaps else []
-        return ranking_context(season, rows, origin, scope)
+        return ranking_context(season, await shown_standings(db, season["id"], rows, None, public=True), origin, scope)
     if kind == "events":
         from services.calendar_items import collect
 

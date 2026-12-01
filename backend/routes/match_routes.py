@@ -7,7 +7,7 @@ from pymongo import ReturnDocument
 from fastapi import APIRouter, HTTPException, Depends, Request
 from database import get_db
 from services.chat_attachments import register_chat_access
-from services.profile_avatars import hidden_person_name, listed_accounts, stand_in_id, visible_avatars
+from services.profile_avatars import hidden_names, hidden_person_name, listed_accounts, stand_in_id, visible_avatars
 from services import league_permissions
 from services.league_permissions import READ
 from services import checkin_rules
@@ -105,13 +105,14 @@ from services.result_hold import ensure_no_hold, hold_result, undo_result
 from services.match_proofs import claim_proof, visible_proofs
 from services.schedule_proposal_time import refuse_expired_proposal, refuse_past_proposal
 from services.date_text import to_utc_iso, from_input, as_utc
+# Die Leitung rufen (``@leitung`` usw.) - als Benutzernamen reserviert (#2700).
+from services.usernames import STAFF_MENTION_HANDLES
 
 router = APIRouter(prefix="/api/matches", tags=["matches"])
 logger = logging.getLogger("tls.match")
 # Turnierleitung über alle Turniere; Helfer nur über ihren Einsatz (has_tournament_staff_permission).
 STAFF_ROLES = {"tournament_admin", "club_admin", "superadmin"}
 MENTION_RE = re.compile(r"@([A-Za-z0-9_.-]{2,32})")
-STAFF_MENTION_HANDLES = {"leitung", "turnierleitung", "orga", "organizer", "staff", "admin", "referee", "schiri", "scorekeeper"}
 USER_PUBLIC_PROJECTION = {
     "_id": 0,
     "id": 1,
@@ -1476,15 +1477,17 @@ async def _spectator_authors(db, match: dict, users: dict[str, dict]) -> dict[st
     """Was Zuschauer vom Autor einer Nachricht sehen (#2697) - nie Benutzername-Feld oder Kennung, dieselbe Regel wie auf
     der Teamseite: Bei gelistetem Profil Anzeigename (ohne ihn den Benutzernamen) und Bild. Wer als Einzelanmeldung in
     diesem Spiel steht, mit dem Namen, den die Spielseite ohnehin zeigt, ohne Bild. Alle anderen - auch Mitglieder einer
-    Team-Anmeldung und die Leitung - unter ``hidden_person_name`` ohne Bild."""
+    Team-Anmeldung und die Leitung - unter ``hidden_person_name`` (#2700: der Benutzername) ohne Bild."""
     from routes.tournament_common import _team_entry
 
     listed = await listed_accounts(db, users)
+    names = await hidden_names(db, users)
     solo: dict[str, str] = {}
     for reg in await _registrations_for_match(match):
         user_id = reg.get("user_id")
         if user_id and not _team_entry(reg):
-            name = reg.get("display_name") or reg.get("ingame_name") or (users.get(user_id) or {}).get("display_name")
+            # Ohne Namen in der Anmeldung nie der Anzeigename des Kontos (#2700) - dann der Benutzername.
+            name = reg.get("display_name") or reg.get("ingame_name") or names.get(user_id)
             if name:
                 solo.setdefault(user_id, name)
     shown = {}
@@ -1495,7 +1498,7 @@ async def _spectator_authors(db, match: dict, users: dict[str, dict]) -> dict[st
         elif user_id in solo:
             shown[user_id] = {"display_name": solo[user_id], "avatar_url": None}
         else:
-            shown[user_id] = {"display_name": hidden_person_name(author), "avatar_url": None}
+            shown[user_id] = {"display_name": names.get(user_id) or hidden_person_name(None), "avatar_url": None}
     return shown
 
 

@@ -703,3 +703,42 @@ async def aggregate_leaderboard(
         if len(out) >= limit:
             break
     return out
+
+
+# Konto-Felder, die keine öffentliche Antwort der Jahreswertung trägt (#2700) - sie stehen nur in der internen Fassung.
+INTERNAL_STANDING_FIELDS = ("created_at", "user_type", "is_club_member")
+
+
+async def shown_standings(db, season_id: str, rows: list[dict], viewer: dict | None, *, public: bool = False) -> list[dict]:
+    """Die Jahreswertung, wie ``viewer`` sie sehen darf (#2700, Regel aus ``services/profile_avatars.py``) - aus der
+    ungefilterten Fassung (``aggregate_leaderboard`` oder die Ersatzrechnung der Saisonseite), als neue Zeilen.
+
+    Ohne gelistetes Profil: der Benutzername im angezeigten Namen (``hidden_person_name``); kein Bild, kein Anzeigename,
+    kein ``username`` (also kein Profil-Link) und statt der Kennung (``id``, ``user_id``) eine Ersatzkennung je Saison
+    (``season:<id>``). Die eigene Zeile bleibt echt und trägt ``own``. Die Leitung mit bestätigter Zwei-Faktor-Anmeldung
+    (Bereich Turnierleitung, der die Saisons verwaltet) behält Namen und Kennungen; Bilder sieht auch sie nur bei
+    gelistetem Profil (#2676). ``public`` (Discord): immer die Fassung für Fremde. Konto-Felder aus
+    ``INTERNAL_STANDING_FIELDS`` fallen für alle weg. Interne Aufrufer (Abschluss, Gewinne, ``season_ranks``,
+    Jahresrückblick) nehmen die ungefilterte Fassung."""
+    from services.permissions import is_confirmed_tournament_lead
+    from services.profile_avatars import hidden_names, hidden_person_name, listed_accounts, stand_in_id
+
+    lead = not public and is_confirmed_tournament_lead(viewer)
+    viewer_id = (viewer or {}).get("id")
+    ids = [row.get("user_id") or row.get("id") for row in rows]
+    listed = await listed_accounts(db, ids)
+    names = {} if lead else await hidden_names(db, ids)
+    shown = []
+    for source in rows:
+        row = {key: value for key, value in source.items() if key not in INTERNAL_STANDING_FIELDS}
+        uid = row.get("user_id") or row.get("id")
+        row["own"] = bool(uid and uid == viewer_id)
+        if uid and not row["own"] and uid not in listed:
+            row["avatar_url"] = None
+            if not lead:
+                stand_in = stand_in_id(f"season:{season_id}", uid)
+                row.update({key: stand_in for key in ("id", "user_id") if key in row})
+                row["username"] = None
+                row["display_name"] = names.get(uid) or hidden_person_name(None)
+        shown.append(row)
+    return shown

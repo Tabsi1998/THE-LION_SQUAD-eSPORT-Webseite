@@ -42,6 +42,8 @@ async def setup(flow, status="live", **challenge_extra):
                                             **challenge_extra})
     await flow.db.f1_tracks.insert_one({"id": tid, "challenge_id": cid, "name": "Teststrecke"})
     driver = await flow.add_user(name="fahrerin")
+    # Öffentliches Profil (#2700): sonst stünde sie für Gäste ohne Namen und mit Ersatzkennung in Tabelle und Liste.
+    await flow.db.users.update_one({"id": driver["id"]}, {"$set": {"privacy_public_profile": True}})
     helper = await flow.add_user(name="zeitnehmer")
     await flow.db.f1_staff_assignments.insert_one({"id": new_id(), "challenge_id": cid, "user_id": helper["id"],
                                                    "role": "scorekeeper", "is_active": True})

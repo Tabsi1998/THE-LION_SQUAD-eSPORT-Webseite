@@ -175,11 +175,34 @@ test("Einzel ohne Startgeld (#1261): der Knopf öffnet das Blatt, erst „Verbin
     const submit = screen.getByTestId("tournament-register-submit");
     expect(submit).toHaveTextContent("Verbindlich anmelden");
     await user.click(submit);
-    await waitFor(() => expect(apiMock.post).toHaveBeenCalledWith("/tournaments/t1/register", expect.objectContaining({ accept_rules: true, accept_privacy: true, accept_costs: false, selected_positions: [] }), expect.anything()));
+    // Vorgabe ist der Benutzername (#2700), nicht der Anzeigename „Paula“.
+    await waitFor(() => expect(apiMock.post).toHaveBeenCalledWith("/tournaments/t1/register", expect.objectContaining({ accept_rules: true, accept_privacy: true, accept_costs: false, selected_positions: [], ingame_name: "paula" }), expect.anything()));
     await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
   } finally {
     vi.useRealTimers();
   }
+});
+
+// Automatisch benannter Name (#2700): Der Server verlangt erst die Wahl - die Seite führt hin und gibt den Rückweg mit.
+test("Anmeldung mit automatisch vergebenem Namen führt zur Namenswahl", async () => {
+  const user = userEvent.setup();
+  mockApi(base);
+  apiMock.post.mockRejectedValueOnce({ response: { status: 409, data: { detail: "Bitte wähle zuerst deinen Benutzernamen." } } });
+  function Choice() {
+    const location = useLocation();
+    return <div data-testid="choice-page">{`${location.pathname}${location.search}`}</div>;
+  }
+  render(
+    <MemoryRouter initialEntries={["/tournaments/cup"]}>
+      <Routes>
+        <Route path="/tournaments/:slug" element={<TournamentDetailPage />} />
+        <Route path="/benutzername" element={<Choice />} />
+      </Routes>
+    </MemoryRouter>,
+  );
+  await user.click(await screen.findByTestId("tournament-register-btn"));
+  await user.click(await screen.findByTestId("tournament-register-submit"));
+  expect(await screen.findByTestId("choice-page")).toHaveTextContent("/benutzername?next=%2Ftournaments%2Fcup");
 });
 
 test("Abbrechen, Schließen und Escape (#1261): keine Anmeldung, der Fokus geht zurück auf den Knopf", async () => {

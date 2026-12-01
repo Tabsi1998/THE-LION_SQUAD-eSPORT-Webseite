@@ -2,6 +2,7 @@ import { Link, useOutletContext } from "react-router-dom";
 import { ArrowRight, CheckCircle2, KeyRound, Hash, MapPin, Receipt, Trash2 } from "lucide-react";
 import { StaggerIn, Glow } from "@/components/tls/motion";
 import { OnboardingHint } from "@/components/onboarding/OnboardingHint";
+import { UsernameHint } from "@/components/tls/UsernameHint";
 import { schnellwege } from "@/lib/meinBereichSeiten";
 import { BereichListe } from "./BereichNav";
 import { BereichSeite } from "./BereichSeite";
@@ -36,6 +37,9 @@ export default function UebersichtSeite() {
   return (
     <BereichSeite title="Mein Bereich" docTitle="Übersicht" intro="Alles, was dich betrifft – an einem Ort." back={false} testId="mein-bereich-start">
       <div className="lg:hidden mb-6"><Identitaet user={user} /></div>
+
+      {/* „Benutzername wählen?“ (#2700): nur für ältere Konten mit automatisch vergebenem Namen - einmal, schließbar. */}
+      <UsernameHint />
 
       {/* „Kurzer Rundgang?“ (#2690): nur für ältere Konten, die ihn nie gesehen haben - angeboten, nicht aufgedrängt. */}
       <OnboardingHint />

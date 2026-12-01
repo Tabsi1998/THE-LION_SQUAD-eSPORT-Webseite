@@ -8,7 +8,7 @@ from pydantic import BaseModel
 from typing import Optional, List, Literal
 
 from database import get_db
-from auth import require_admin
+from auth import get_optional_user, require_admin
 from services.slug_utils import apply_slug_history, find_by_slug_or_history, slug_source_for_update, unique_slug
 from services.competition_read import load_competition_read_model, observe_structure_read
 from services.competition_standings import standings_for_structure
@@ -57,17 +57,19 @@ async def list_seasons():
 
 
 @season_router.get("/active/featured")
-async def featured_season():
-    """Returns the most relevant active season + top 5 standings for public widgets."""
+async def featured_season(user: dict | None = Depends(get_optional_user)):
+    """Returns the most relevant active season + top 5 standings for public widgets - nach der Profilregel (#2700)."""
+    from services.season_service import shown_standings
+
     db = get_db()
     # Nur die aktive (#2123, ER11): ohne aktive Jahreswertung zeigt die Startseite keine - nie einen Entwurf.
     s = await db.seasons.find_one({"status": "active"}, {"_id": 0},
                                     sort=[("start_date", -1), ("created_at", -1)])
     if not s:
         return {"season": None, "standings": []}
-    # Reuse standings logic (season_standings defined below in this module)
-    lb = await season_standings(s.get("slug") or s["id"])
-    return {"season": lb["season"], "standings": (lb.get("standings") or [])[:5]}
+    # Reuse standings logic (season_standings_payload defined below in this module)
+    lb = await season_standings_payload(s["id"])
+    return {"season": lb["season"], "standings": await shown_standings(db, s["id"], (lb.get("standings") or [])[:5], user)}
 
 
 @season_router.get("/{slug_or_id}")
@@ -341,8 +343,19 @@ async def _resolve_season_sources(s: dict) -> tuple[list[str], list[str]]:
 
 
 @season_router.get("/{slug_or_id}/standings")
-async def season_standings(slug_or_id: str):
-    """Aggregate standings over all season point sources."""
+async def season_standings(slug_or_id: str, user: dict | None = Depends(get_optional_user)):
+    """Die Jahreswertung, wie ``user`` sie sehen darf (#2700, ``season_service.shown_standings``)."""
+    from services.season_service import shown_standings
+
+    payload = await season_standings_payload(slug_or_id)
+    if not isinstance(payload, dict):
+        return payload  # alter Slug: weiter zur neuen Adresse
+    return {**payload, "standings": await shown_standings(get_db(), payload["season"]["id"], payload["standings"], user)}
+
+
+async def season_standings_payload(slug_or_id: str):
+    """Aggregate standings over all season point sources - ungefiltert mit echten Kennungen, für interne Aufrufer (App-
+    Startseite, Abgleich); öffentlich nur über ``season_standings``."""
     db = get_db()
     s, was_old_slug = await find_by_slug_or_history(db.seasons, slug_or_id, {"_id": 0})
     if not s:

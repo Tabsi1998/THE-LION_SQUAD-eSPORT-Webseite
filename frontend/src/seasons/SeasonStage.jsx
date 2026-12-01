@@ -14,7 +14,7 @@ import "./seasons.css";
 // für alle) und Corners über dem Inhalt, nie klickbar, unter Dialogen. Toasts einmal je Tag. Nur die
 // Module aktiver Saisonen werden geladen; im Adminbereich und auf dem Display bleibt die Bühne leer.
 
-export const QUIET_PATHS = ["/admin", "/display", "/print", "/setup", "/consent"];
+export const QUIET_PATHS = ["/admin", "/display", "/print", "/setup", "/consent", "/benutzername"];
 
 /**
  * Bleibt die Bühne auf dieser Seite leer? Verwaltung, Display und Druck - und alle stillen Seiten (Klasse „quiet“), seit

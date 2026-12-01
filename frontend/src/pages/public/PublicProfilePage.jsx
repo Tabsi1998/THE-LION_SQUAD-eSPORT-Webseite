@@ -373,6 +373,11 @@ export default function PublicProfilePage() {
     if (!quiet) setLoading(true);
     try {
       const { data } = await api.get(`/users/public/${encodeURIComponent(username)}`, asOthers ? { params: { view_as: "public" } } : undefined);
+      // Geänderter Benutzername (#2700): Der alte Link führt 90 Tage hierher - die Adresse zeigt dann den neuen Namen.
+      if (data?.username && data.username.toLowerCase() !== String(username || "").toLowerCase()) {
+        nav(`/u/${encodeURIComponent(data.username)}${window.location.search}`, { replace: true });
+        return;
+      }
       setProfile(data);
       api.get("/streams/live").then(({ data: streams }) => setLiveStreams(Array.isArray(streams) ? streams : [])).catch(() => { if (!quiet) setLiveStreams([]); });
       if (data?.id) {
@@ -383,7 +388,7 @@ export default function PublicProfilePage() {
       }
     } catch { if (!quiet) setProfile(null); }
     setLoading(false);
-  }, [asOthers, username]);
+  }, [asOthers, nav, username]);
   useEffect(() => { load(); }, [load]);
   const reload = useCallback(() => load({ quiet: true }), [load]);
   useApiInvalidation(reload, ["users", "achievements", "tournaments", "f1", "teams"]);

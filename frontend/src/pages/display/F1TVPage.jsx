@@ -154,8 +154,10 @@ function FastLapTv() {
   const activeTrack = challenge?.tracks?.length ? challenge.tracks[activeTrackIdx % challenge.tracks.length] : null;
   const fetchLB = useCallback(async () => {
     if (!activeTrack) return;
+    // Das TV steht vor Publikum (#2700): `public=1` liefert die Fassung für Fremde, auch wenn die Leitung angemeldet ist -
+    // Fahrer ohne gelistetes Profil ohne Bild und Namen.
     try {
-      const { data } = await api.get(`/f1/challenges/${id}/leaderboard?track_id=${activeTrack.id}`);
+      const { data } = await api.get(`/f1/challenges/${id}/leaderboard?track_id=${activeTrack.id}&public=1`);
       setBoard(data);
       setBoardError(null);
       setLastUpdated(Date.now());
@@ -163,7 +165,7 @@ function FastLapTv() {
       setBoardError(error);
     }
     try {
-      const { data } = await api.get(`/f1/challenges/${id}/queue?track_id=${activeTrack.id}`);
+      const { data } = await api.get(`/f1/challenges/${id}/queue?track_id=${activeTrack.id}&public=1`);
       setLineUp(data);
     } catch {
       // Ohne Liste zeigt das TV einfach die Rangliste.

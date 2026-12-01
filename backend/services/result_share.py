@@ -56,8 +56,12 @@ async def own_registrations(db, tournament: dict, user: dict) -> tuple[list[dict
 
 async def share_payload(db, tournament_ref: str, username: str) -> dict | None:
     """Das Ergebnis als Daten - None, wenn es das nicht gibt oder es nicht öffentlich geteilt werden darf."""
-    user = await db.users.find_one({"username": username}, {"_id": 0, "id": 1, "username": 1, "display_name": 1, "avatar_url": 1,
-                                                          "privacy_public_profile": 1, "is_active": 1, "is_banned": 1})
+    # Ein geteilter Link mit einem in den letzten 90 Tagen geänderten Namen führt weiter (#2700).
+    from services.usernames import username_owner_id
+
+    owner_id = await username_owner_id(db, username)
+    user = await db.users.find_one({"id": owner_id}, {"_id": 0, "id": 1, "username": 1, "display_name": 1, "avatar_url": 1,
+                                                      "privacy_public_profile": 1, "is_active": 1, "is_banned": 1}) if owner_id else None
     if not user or not user.get("privacy_public_profile") or user.get("is_active") is False or user.get("is_banned"):
         return None
     tournament = await _tournament(db, tournament_ref)

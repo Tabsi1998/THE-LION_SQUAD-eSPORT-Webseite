@@ -323,12 +323,15 @@ async def _fastlap_recap_podium(db, challenge: dict) -> list[dict]:
     """Podest im Rückblick-Bericht - dieselbe Rechnung wie die Rückblick-Seite (#1584, services/event_recap.py): mit
     einer Strecke die schnellsten gültigen Zeiten, mit mehreren die Wertung über alle Strecken."""
     from services.event_recap import fastlap_podium, fastlap_summaries, load_users
+    from services.profile_avatars import hidden_names, listed_accounts
 
     summary = (await fastlap_summaries(db, [challenge])).get(challenge["id"])
     if not summary or not summary["tracks"]:
         return []
     users = await load_users(db, summary["drivers"])
-    result = fastlap_podium(summary, users)
+    # Der Entwurf wird eine öffentliche News (#2700): Namen nur bei gelistetem Profil, wie die Bestenliste für Fremde.
+    listed = await listed_accounts(db, summary["drivers"])
+    result = fastlap_podium(summary, users, listed, await hidden_names(db, set(summary["drivers"]) - listed))
     suffix = f" auf {result['track']}" if result.get("track") else ""
     return [{"rank": row["rank"], "name": row["name"], "detail": f"{row['detail']}{suffix}" if row.get("detail") else ""}
             for row in result["podium"]]

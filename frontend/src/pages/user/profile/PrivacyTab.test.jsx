@@ -66,6 +66,17 @@ describe("PrivacyTab – Erfolge öffentlich", () => {
   });
 });
 
+describe("PrivacyTab – Öffentliches Profil (#2700)", () => {
+  // Wörtlich wie von Fabian freigegeben (01.12.) - privat oder öffentlich, der Satz steht immer beim Schalter.
+  const NOTE = "Dein Benutzername erscheint immer bei Turnieren, Teams, Chats und Ranglisten. Profilbild, Anzeigename und dein Profil sehen andere nur, wenn dein Profil öffentlich ist.";
+
+  it.each([true, false])("sagt beim Schalter, dass der Benutzername immer zu sehen ist (öffentlich: %s)", (open) => {
+    renderTab({ privacy_public_profile: open });
+    const note = screen.getByText(NOTE);
+    expect(note.closest("div.flex")).toContainElement(screen.getByTestId("profile-privacy"));
+  });
+});
+
 describe("PrivacyTab – Direktnachrichten (#2126)", () => {
   it("sagt ehrlich, dass die Moderation trotzdem schreiben kann", () => {
     renderTab();

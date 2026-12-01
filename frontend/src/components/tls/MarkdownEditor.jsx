@@ -554,10 +554,11 @@ export const MarkdownEditor = forwardRef(function MarkdownEditor({
         // Textfeld des Editors selbst, die Hülle ist ohne eigene Bedeutung (#937).
         <div ref={visualEditorWrapRef} className="relative" role="presentation" onKeyDown={handleVisualKeyDown} onKeyUp={handleVisualKeyUp} onMouseUp={() => refreshVisualMention()}>
           <EditorContent editor={editor} />
-          {!!visualMention && (mentionSearch.loading || mentionSearch.items.length > 0) && (
+          {!!visualMention && (mentionSearch.loading || mentionSearch.items.length > 0 || !!mentionSearch.hint) && (
             <MentionSuggestionList
               items={mentionSearch.items}
               loading={mentionSearch.loading}
+              hint={mentionSearch.hint}
               activeIndex={visualMentionIndex}
               onPick={insertVisualMention}
               className="absolute"

@@ -76,3 +76,22 @@ test("390 px: Anmelden → Blatt → Verbindlich anmelden", async ({ page }) => 
   await expect(sheet).toHaveCount(0);
   expect(submissions).toBe(1);
 });
+
+// Automatisch vergebener Benutzername (#2700): Der Server verlangt erst die Wahl - die Seite führt hin, mit Rückweg.
+test("Anmeldung mit automatisch vergebenem Namen führt zur Namenswahl", async ({ page }) => {
+  await page.route("**/api/settings/public", (route) => route.fulfill({ contentType: "application/json", body: JSON.stringify({ club_name: "THE LION SQUAD" }) }));
+  await page.route("**/api/sponsors**", (route) => route.fulfill({ contentType: "application/json", body: "[]" }));
+  await page.route("**/api/auth/me", (route) => route.fulfill({ contentType: "application/json", body: JSON.stringify({ ...user, username: "Alt_Probe", username_chosen: false, username_hint: true }) }));
+  await page.route("**/api/tournaments/probe-cup", (route) => route.fulfill({ contentType: "application/json", body: JSON.stringify(tournament) }));
+  await page.route("**/api/tournaments/tournament-1/registrations", (route) => route.fulfill({ contentType: "application/json", body: "[]" }));
+  await page.route("**/api/teams/my", (route) => route.fulfill({ contentType: "application/json", body: "[]" }));
+  await page.route("**/api/tournaments/tournament-1/register", (route) => route.fulfill({
+    status: 409, contentType: "application/json", body: JSON.stringify({ detail: "Bitte wähle zuerst deinen Benutzernamen." }) }));
+
+  await page.goto("/tournaments/probe-cup");
+  await acceptCookies(page);
+  await page.getByTestId("tournament-register-btn").click();
+  await page.getByTestId("tournament-register-submit").click();
+  await expect(page).toHaveURL(/\/benutzername\?next=%2Ftournaments%2Fprobe-cup$/);
+  await expect(page.getByTestId("username-choice-input")).toHaveValue("Alt_Probe");
+});

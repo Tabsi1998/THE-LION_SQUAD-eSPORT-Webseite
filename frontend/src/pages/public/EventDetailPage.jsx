@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useParams, Link, useLocation, useNavigate, useSearchParams } from "react-router-dom";
 import { api, formatRequestError, resolveMediaUrl } from "@/lib/api";
+import { usernameChoicePath } from "@/lib/username";
 import { PublicLayout } from "@/components/tls/PublicLayout";
 import { PrintLink } from "@/components/tls/print/PrintLink";
 import { PublicLoadingState } from "@/components/tls/PublicLoadingState";
@@ -733,6 +734,8 @@ function EventRegistrationPanel({ event, user, accessToken = "", onChanged, open
   const participants = participantLists(event);
   const { submitting: saving, submitOnce } = useSubmissionGuard();
   const confirm = useConfirm();
+  const navigate = useNavigate();
+  const location = useLocation();
   const [actionError, setActionError] = useState("");
   const own = event.own_registration;
   const activeOwn = own && !["cancelled", "no_show"].includes(own.status);
@@ -789,6 +792,12 @@ function EventRegistrationPanel({ event, user, accessToken = "", onChanged, open
       void offerFriendsHint();
     });
     if (attempt.started && attempt.error) {
+      // Automatisch benannter Name (#2700): erst wählen, dann zurück hierher.
+      const choose = usernameChoicePath(attempt.error, `${location.pathname}${location.search}`);
+      if (choose) {
+        navigate(choose);
+        return;
+      }
       const message = formatRequestError(attempt.error, "Anmeldung konnte nicht gespeichert werden.");
       setActionError(message);
       toast.error(message);

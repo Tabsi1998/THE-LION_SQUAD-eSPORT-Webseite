@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from "react";
 import { Copy, RefreshCw, Search, Share2, UserPlus, X } from "lucide-react";
 import { toast } from "sonner";
 import { api, formatRequestError } from "@/lib/api";
+import { searchLimitHint } from "@/lib/searchLimit";
 import { SideSheet } from "@/components/tls/SideSheet";
 import { BrandedQRCode } from "@/components/tls/BrandedQRCode";
 import { AuthFormAlert } from "@/components/tls/AuthFormFields";
@@ -203,7 +204,10 @@ export function InviteMemberPanel({ team }) {
           </div>
         ))}
         {search.status === "empty" && <div className="tls-type-small text-quiet">Keine passenden Benutzer gefunden.</div>}
-        {search.status === "error" && <LoadNotice testId="team-invite-search-error" message="Die Suche hat nicht geklappt." onRetry={search.reload} />}
+        {/* Suchgrenze (#2700): bei 429 der Satz des Servers, wie lange es dauert - sonst der allgemeine Hinweis. */}
+        {search.status === "error" && (searchLimitHint(search.error)
+          ? <div role="status" data-testid="team-invite-search-limit" className="tls-type-small text-warn">{searchLimitHint(search.error)}</div>
+          : <LoadNotice testId="team-invite-search-error" message="Die Suche hat nicht geklappt." onRetry={search.reload} />)}
         {inviteError && <AuthFormAlert id="team-invite-error">{inviteError}</AuthFormAlert>}
       </div>
       <PendingInvites team={team} load={pending} onWithdrawn={(invite) => search.mutate((rows) => (rows || []).map((row) => (

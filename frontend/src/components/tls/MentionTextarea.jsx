@@ -1,6 +1,7 @@
 import { useEffect, useId, useRef, useState } from "react";
 import { AtSign } from "lucide-react";
 import { api, resolveMediaUrl } from "@/lib/api";
+import { searchLimitHint } from "@/lib/searchLimit";
 
 export function mentionTriggerAt(value, caret) {
   const before = String(value || "").slice(0, caret ?? 0);
@@ -17,11 +18,14 @@ export function mentionTriggerAt(value, caret) {
 export function useMentionSearch(query, { scope, scopeId } = {}) {
   const [items, setItems] = useState([]);
   const [loading, setLoading] = useState(false);
+  // Suchgrenze (#2700): bei 429 der Satz des Servers statt einer leeren Liste.
+  const [hint, setHint] = useState("");
 
   useEffect(() => {
     const needle = String(query || "").trim();
     if (needle.length < 1) {
       setItems([]);
+      setHint("");
       setLoading(false);
       return undefined;
     }
@@ -32,8 +36,10 @@ export function useMentionSearch(query, { scope, scopeId } = {}) {
           params: { q: needle, scope, scope_id: scopeId },
         });
         setItems(Array.isArray(data) ? data : []);
-      } catch {
+        setHint("");
+      } catch (error) {
         setItems([]);
+        setHint(searchLimitHint(error));
       } finally {
         setLoading(false);
       }
@@ -41,7 +47,7 @@ export function useMentionSearch(query, { scope, scopeId } = {}) {
     return () => clearTimeout(timer);
   }, [query, scope, scopeId]);
 
-  return { items, loading };
+  return { items, loading, hint };
 }
 
 function userLabel(user) {
@@ -55,8 +61,16 @@ export function mentionOptionId(listId, index) {
 
 // Die Vorschläge (#937): der Fokus bleibt im Textfeld (Pfeile wählen, Enter oder Tab übernehmen, Escape schließt) - die
 // Liste ist nur per Programm fokussierbar und meldet über aria-activedescendant, welcher Vorschlag gerade gewählt ist.
-export function MentionSuggestionList({ id, items, activeIndex = 0, onPick, loading = false, className = "", style }) {
-  if (!loading && (!items || items.length === 0)) return null;
+export function MentionSuggestionList({ id, items, activeIndex = 0, onPick, loading = false, hint = "", className = "", style }) {
+  if (!loading && (!items || items.length === 0)) {
+    if (!hint) return null;
+    return (
+      <div id={id} role="status" data-testid="mention-search-limit" style={style}
+        className={`z-40 w-full max-w-sm rounded-sm border border-brand/40 bg-[#121212] px-3 py-2 tls-type-small text-warn shadow-2xl shadow-black/50 ${className}`}>
+        {hint}
+      </div>
+    );
+  }
   return (
     <div
       id={id}
@@ -149,7 +163,7 @@ export function MentionTextarea({
   const [trigger, setTrigger] = useState(null);
   const [menuPosition, setMenuPosition] = useState({ left: 0, top: 0 });
   const [activeIndex, setActiveIndex] = useState(0);
-  const { items, loading } = useMentionSearch(trigger?.query || "", { scope, scopeId });
+  const { items, loading, hint } = useMentionSearch(trigger?.query || "", { scope, scopeId });
   const listId = useId();
   // Eine Taste, die die Vorschläge bedient hat (Pfeile, Enter, Tab, Escape), darf beim Loslassen nicht neu suchen - sonst
   // sprang die Wahl auf den ersten Vorschlag zurück und Escape öffnete die Liste gleich wieder (#937).
@@ -184,6 +198,8 @@ export function MentionTextarea({
 
   const open = !!trigger && (loading || items.length > 0);
   const activeOption = open && !loading && items[activeIndex] ? mentionOptionId(listId, activeIndex) : undefined;
+  // Suchgrenze (#2700): statt keiner Liste der Hinweis, wie lange es dauert.
+  const limited = !!trigger && !open && !!hint;
 
   return (
     <div className={`relative ${className}`}>
@@ -232,11 +248,12 @@ export function MentionTextarea({
         aria-activedescendant={activeOption}
         {...props}
       />
-      {open && (
+      {(open || limited) && (
         <MentionSuggestionList
           id={listId}
           items={items}
           loading={loading}
+          hint={hint}
           activeIndex={activeIndex}
           onPick={insertMention}
           className="absolute"

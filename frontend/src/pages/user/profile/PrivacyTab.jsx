@@ -5,6 +5,9 @@ import { AutosaveStatus, SwitchRow } from "./SwitchRow";
 import { BlockierteBenutzer } from "../PrivacyAccountPage";
 import { QUICK_VISIBILITY, VISIBILITY_LEVELS, fieldLevel, groupLevel, visibilityGroupsFor } from "./visibility";
 
+// Was auch ohne öffentliches Profil zu sehen ist (#2700) - wörtlich so freigegeben, auch im Handbuch.
+const PUBLIC_PROFILE_NOTE = "Dein Benutzername erscheint immer bei Turnieren, Teams, Chats und Ranglisten. Profilbild, Anzeigename und dein Profil sehen andere nur, wenn dein Profil öffentlich ist.";
+
 // Privatsphäre in drei Karten (#257): öffentliches Profil, Direktnachrichten
 // und die Sichtbarkeit der Felder in Gruppen mit Schnellwahl. Newsletter und
 // Benachrichtigungen haben ihren eigenen Reiter. Alles hier speichert von
@@ -20,9 +23,11 @@ export function PrivacyTab({ form, set, setVisibility, setVisibilityGroup, autos
         <AutosaveStatus status={autosave.status} message={autosave.message} onRetry={autosave.retry} />
       </div>
 
+      {/* Benutzername immer sichtbar (#2700, Text von Fabian freigegeben am 01.12.) - steht immer da, auch bei öffentlichem Profil. */}
       <SwitchRow
         label="Öffentliches Profil"
         description="Wenn aktiv, sind Avatar, Bio, Achievements, Stats und die freigegebenen Felder für andere sichtbar. Wenn aus, sieht niemand dein Profil."
+        hint={PUBLIC_PROFILE_NOTE}
         checked={publicProfile}
         onCheckedChange={(checked) => set("privacy_public_profile", checked)}
         testId="profile-privacy"

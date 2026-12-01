@@ -429,6 +429,12 @@ Die Karte jeder Saison hat **Bearbeiten**, **Öffentliche Seite**, bei der aktiv
 öffentliche Seite (`/seasons/<slug>`) zeigt **Rangliste**, **Top Teilnehmer**, „So funktioniert diese Jahreswertung“ und erklärt
 Platzierung, Teilnehmerfeld, Boni und Schutz.
 
+**Wer mit privatem Profil in der Rangliste steht (#2700):** Der Benutzername steht immer da – auf der Seite, auf der Startseite, in
+der App und in der Discord-Rangliste. Profilbild, Anzeigename und den Link zum Profil sehen andere nur bei einem öffentlichen
+Profil; gesperrte, abgeschaltete und gelöschte Konten stehen als „Spieler“ da. Platz und Punkte bleiben. Die eigene Zeile zeigt
+jede Person mit Namen und „Du“. Die Turnierleitung mit Zwei-Faktor sieht alle mit Namen, Profilbilder aber ebenfalls nur bei
+öffentlichem Profil. Saisonabschluss, Erfolge und Gewinne rechnen weiter mit allen Konten.
+
 ### 3.6 Wie Punkte entstehen
 
 Für die Jahreswertung gilt: **Basispunkte × Gewicht × Teilnehmerfaktor + Bonus**.

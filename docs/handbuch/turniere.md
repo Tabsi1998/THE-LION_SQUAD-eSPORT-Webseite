@@ -368,7 +368,9 @@ neuer Rechnung. Alles Weitere steht in [Abrechnung](../ABRECHNUNG.md).
 
 - **Teilnehmer hinzufügen** (bei Teams: **Team hinzufügen**): Konto in der Personensuche wählen, oder ohne Konto als
   manueller Gast mit **Anzeigename**; dazu **Status** und **Setzplatz**. Ein Hinweis erscheint, wenn die Person nicht
-  beim Event angemeldet ist, obwohl das Turnier es verlangt – eintragen geht trotzdem.
+  beim Event angemeldet ist, obwohl das Turnier es verlangt – eintragen geht trotzdem. Ohne eingetragenen Namen steht
+  eine Person mit ihrem **Benutzernamen** in der Teilnehmerliste, nie mit dem Anzeigenamen (#2700); das gilt auch, wenn sie
+  sich selbst anmeldet (Website, App, Event „Mitspielen“, Discord). Wer einen anderen Namen einträgt, macht ihn öffentlich.
 - Suche („Name, Discord, E-Mail oder Team suchen“) und Filter nach Status, mit Zähler und den Zahlen je Status.
 - Je Zeile: die **Status-Auswahl** (nur für die Turnierleitung): Ausstehend, Bestätigt, Abgelehnt, Warteliste,
   Eingecheckt, Nicht erschienen. Beim Ablehnen fragt die Seite nach einem freiwilligen Grund; die Person bekommt eine

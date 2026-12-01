@@ -6,8 +6,9 @@ import secrets
 import re
 from datetime import datetime, timezone, timedelta
 from urllib.parse import urlparse
-from fastapi import APIRouter, HTTPException, Depends, Header, Query
+from fastapi import APIRouter, HTTPException, Depends, Header, Query, Request
 from pydantic import BaseModel, Field
+from pymongo.errors import DuplicateKeyError
 from database import get_db
 from auth import get_current_user, get_optional_user, require_super, hash_token, require_area
 from email_service import send_template
@@ -27,7 +28,8 @@ from services.notification_preferences import (
     public_preferences_payload,
 )
 from services.query_filters import safe_regex
-from services.usernames import any_case, can_be_a_username, username_taken
+from services.usernames import (USERNAME_RESERVED, can_be_a_username, username_fields, username_owner_id, username_reserved_for_admin,
+                                username_taken)
 from services.private_fields import private_projection, strip_private
 # Die leerbaren Profilfelder (#2118): ein Blatt-Modul - auch die Kontolöschung leitet ihre Liste daraus ab.
 from services.profile_fields import USER_NULLABLE_FIELDS
@@ -367,15 +369,21 @@ async def list_users(q: str | None = None, role: str | None = None,
 
 @router.get("/mention-search")
 async def mention_search(
+    request: Request,
     q: str | None = None,
     scope: str | None = None,
     scope_id: str | None = None,
     me: dict = Depends(get_current_user),
 ):
+    from services.person_search import SEARCH_LIMIT_WIDE, SEARCH_WINDOW_SECONDS, search_text
+    from services.rate_limit import enforce_rate_limit
+
     db = get_db()
-    needle = (q or "").strip().lstrip("@")
+    needle = search_text(q)
     if len(needle) < 1:
         return []
+    # Erwähnungen (Runde 5): die höhere Grenze - beim Tippen kommen viele Suchen zusammen.
+    await enforce_rate_limit(request, "users:mention_search", SEARCH_LIMIT_WIDE, SEARCH_WINDOW_SECONDS, subject=me["id"])
 
     query: dict = {"is_active": True, "is_banned": {"$ne": True}}
     scope_key = (scope or "").strip().lower()
@@ -422,6 +430,18 @@ async def mention_search(
         if not staff and me["id"] not in tournament_user_ids:
             raise HTTPException(status_code=403, detail="Keine Berechtigung")
         query["id"] = {"$in": list(tournament_user_ids)}
+        if not staff:
+            # Im Turnier (#2700, services/person_search.py): private Profile nur mit dem exakten Benutzernamen und dann
+            # nur mit ihm - außer eigene Chats. Im Team sehen sich die Mitglieder ohnehin, global nur öffentliche Profile.
+            from services.person_search import contacts_of, findable, search_filter, shown_person
+
+            contacts = await contacts_of(db, me["id"])
+            users = await findable(db, await db.users.find(
+                {**query, **search_filter(needle, contacts)},
+                {"_id": 0, "id": 1, "username": 1, "display_name": 1, "avatar_url": 1, "privacy_public_profile": 1, "anonymized_at": 1,
+                 "username_chosen": 1, "auth_provider": 1},
+            ).sort("username", 1).to_list(12), contacts)
+            return [shown_person(user, contacts) for user in users]
     elif not staff:
         query["privacy_public_profile"] = True
 
@@ -446,12 +466,16 @@ async def admin_create_user(body: AdminUserCreate, me: dict = Depends(require_su
     email = str(body.email).lower().strip()
     if await username_taken(db, username) or await db.users.find_one({"email": email}, {"_id": 0, "id": 1}):
         raise HTTPException(status_code=409, detail="Benutzername oder E-Mail bereits vergeben")
+    # Reserviert (#2700, Runde 5): „Spieler“, „Teilnehmer“ und „Loewe“ mit Ziffern auch hier nicht - Namen der Leitung darf
+    # der Superadmin bewusst vergeben.
+    if username_reserved_for_admin(username):
+        raise HTTPException(status_code=409, detail=USERNAME_RESERVED)
     user_id = new_id()
     password_setup_required = True
     from services.onboarding import new_account_fields as onboarding_fields
     doc = {
         "id": user_id,
-        "username": username,
+        **username_fields(username),
         "email": email,
         "password_hash": "!pending_invite",
         "display_name": body.display_name or username,
@@ -478,7 +502,10 @@ async def admin_create_user(body: AdminUserCreate, me: dict = Depends(require_su
         "updated_at": now_utc().isoformat(),
         "created_by": me["id"],
     }
-    await db.users.insert_one(doc)
+    try:
+        await db.users.insert_one(doc)
+    except DuplicateKeyError:
+        raise HTTPException(status_code=409, detail="Benutzername oder E-Mail bereits vergeben") from None
     await db.audit_logs.insert_one({
         "id": new_id(),
         "action": "user.create",
@@ -640,8 +667,9 @@ async def get_public_profile(username: str, view_as: str | None = None, viewer: 
         raise HTTPException(status_code=404, detail="Spieler nicht gefunden")
     db = get_db()
     # Exakt zuerst, dann jede Schreibweise (#2126): auch bei alten Doppelten („Max“, „max“) bleibt jedes Profil erreichbar.
-    u = await db.users.find_one({"username": username}, private_projection("email")) \
-        or await db.users.find_one(any_case(username), private_projection("email"), sort=[("created_at", 1)])
+    # Ein in den letzten 90 Tagen geänderter Name führt zum neuen (#2700) - die Seite stellt dann die Adresse um.
+    owner_id = await username_owner_id(db, username)
+    u = await db.users.find_one({"id": owner_id}, private_projection("email")) if owner_id else None
     if not u or u.get("is_active") is False or u.get("is_banned") is True:
         raise HTTPException(status_code=404, detail="Spieler nicht gefunden")
     # „So sehen dich andere“ (#1149): das eigene Profil so, wie es jemand ohne Anmeldung sieht - nur was die
