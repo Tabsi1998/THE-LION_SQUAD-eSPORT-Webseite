@@ -66,6 +66,9 @@ export default function F1DetailPage() {
   });
   // Umbenannt (#2709): nach dem Tausch der Adresse lädt die Seite weiter mit dem angefragten Slug - kein zweites Laden.
   const { requestSlug, accepts } = useSlugAlias(slug);
+  // Überholte Antworten (schon auf eine andere Challenge gewechselt) bleiben liegen.
+  const latestRequest = useRef(requestSlug);
+  useEffect(() => { latestRequest.current = requestSlug; }, [requestSlug]);
   const [loadedFor, setLoadedFor] = useState(null);
   useCanonicalSlugRedirect(slug, challenge?.slug, "/fastlap", "", { loadedFor, id: challenge?.id });
 
@@ -73,7 +76,7 @@ export default function F1DetailPage() {
     const accessConfig = { params: accessToken ? { access: accessToken } : undefined };
     const { data } = await api.get(`/f1/challenges/${requestSlug}`, accessConfig);
     // Der Alias lieferte eine andere Challenge (alter Slug neu vergeben): verwerfen, die Seite lädt über die Adresse.
-    if (!accepts(data)) return;
+    if (latestRequest.current !== requestSlug || !accepts(data)) return;
     setChallenge(data);
     setLoadedFor(requestSlug);
     setActiveTrack((current) => {

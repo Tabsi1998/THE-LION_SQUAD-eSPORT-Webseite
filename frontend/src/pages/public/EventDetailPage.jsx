@@ -176,6 +176,9 @@ export default function EventDetailPage() {
   // Umbenannt (#2709): nach dem Tausch der Adresse lädt die Seite weiter mit dem angefragten Slug - kein zweites Laden,
   // und das gemerkte Token eines Begleit-Links gilt weiter.
   const { requestSlug, accepts } = useSlugAlias(slug);
+  // Überholte Antworten (schon auf ein anderes Event gewechselt) bleiben liegen.
+  const latestRequest = useRef(requestSlug);
+  useEffect(() => { latestRequest.current = requestSlug; }, [requestSlug]);
   const location = useLocation();
   const [searchParams, setSearchParams] = useSearchParams();
   // Ein Begleit-Link (#2615) nimmt sein Token nach dem Laden aus der Adresse - die Seite hält es für diesen Tab, gemerkt
@@ -207,7 +210,7 @@ export default function EventDetailPage() {
   const load = useCallback(() => {
     return api.get(`/events/${requestSlug}`, { params: accessToken ? { access: accessToken } : undefined }).then(({ data }) => {
       // Der Alias lieferte ein anderes Event (alter Slug neu vergeben): verwerfen, das gemerkte Token bleibt unberührt.
-      if (!accepts(data)) return;
+      if (latestRequest.current !== requestSlug || !accepts(data)) return;
       setE(data);
       setLoadedFor(requestSlug);
       setError(null);
@@ -216,6 +219,7 @@ export default function EventDetailPage() {
       if (data?.companion_access && accessToken) hideAccessFromAddress(key, accessToken);
       else if (!data?.companion_access) forgetAccess(key);
     }).catch((err) => {
+      if (latestRequest.current !== requestSlug) return;
       setError(err.response?.status === 403 ? "Dieses Event ist nicht öffentlich zugänglich." : "Event nicht gefunden.");
     });
   }, [requestSlug, accepts, accessToken]);

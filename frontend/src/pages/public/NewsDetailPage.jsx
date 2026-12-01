@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import { toast } from "sonner";
 import { api } from "@/lib/api";
@@ -143,6 +143,9 @@ export default function NewsDetailPage() {
   const { slug } = useParams();
   // Umbenannt (#2709): nach dem Tausch der Adresse lädt die Seite weiter mit dem angefragten Slug - kein zweites Laden.
   const { requestSlug, accepts } = useSlugAlias(slug);
+  // Überholte Antworten (schon auf eine andere News gewechselt) bleiben liegen.
+  const latestRequest = useRef(requestSlug);
+  useEffect(() => { latestRequest.current = requestSlug; }, [requestSlug]);
   const [post, setPost] = useState(null);
   const [loadedFor, setLoadedFor] = useState(null);
   const [more, setMore] = useState([]);
@@ -160,7 +163,7 @@ export default function NewsDetailPage() {
   const load = useCallback(() => {
     api.get(`/news/${requestSlug}`).then(({ data }) => {
       // Der Alias lieferte ein anderes Objekt (alter Slug neu vergeben): verwerfen, die Seite lädt über die Adresse.
-      if (!accepts(data)) return;
+      if (latestRequest.current !== requestSlug || !accepts(data)) return;
       setPost(data);
       setLoadedFor(requestSlug);
       setError(null);
@@ -168,6 +171,7 @@ export default function NewsDetailPage() {
       // Bewusst still: nur die Lesemarke.
       if (user?.id) api.post(`/news/${data?.slug || requestSlug}/read`, null, { skipInvalidation: true }).catch(() => {});
     }).catch((e) => {
+      if (latestRequest.current !== requestSlug) return;
       const status = e.response?.status;
       const detail = e.response?.data?.detail;
       // Nur in der App (#1532): kein Inhalt auf der Website, aber ein Weg dorthin.
