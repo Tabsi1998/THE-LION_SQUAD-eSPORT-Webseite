@@ -283,6 +283,23 @@ async def _match_items(db, me: dict, tournaments: dict[str, dict], registration_
     return items, latest_messages
 
 
+async def _tournament_preview_authors(db, me: dict, tournament_items: list[dict]) -> dict[tuple[str, str], dict]:
+    """(Turnier, Kennung) → Autor der letzten Nachricht, wie ``me`` ihn im Turnier-Chat sieht."""
+    from services.profile_avatars import shown_authors
+    from services.tournament_permissions import leads_tournament
+
+    out: dict[tuple[str, str], dict] = {}
+    for item in tournament_items:
+        author_id = (item.get("_latest") or {}).get("user_id")
+        if not author_id:
+            continue
+        tid = item["target_id"]
+        shown = await shown_authors(db, f"tournament:{tid}", [author_id], me, lead=await leads_tournament(me, tid))
+        if author_id in shown:
+            out[(tid, author_id)] = shown[author_id]
+    return out
+
+
 async def build_chat_list(db, me: dict, now: datetime | None = None) -> dict:
     now = now or now_utc()
     marks = await _read_marks(db, me["id"])
@@ -313,9 +330,17 @@ async def build_chat_list(db, me: dict, now: datetime | None = None) -> dict:
             {"id": {"$in": sorted(author_ids)}}, {"_id": 0, "id": 1, "username": 1, "display_name": 1},
         ).to_list(1000)})
 
+    # Turnier-Chat nach der Profilregel (#2700, services/profile_avatars.shown_authors): wie im Chat selbst - ohne Leitung
+    # eine Person ohne gelistetes Profil mit dem Benutzernamen und einer Ersatzkennung. Team- und Match-Chat wie bisher.
+    tournament_authors = await _tournament_preview_authors(db, me, tournament_items)
+
     items = list(direct)
     for item in [*team_items, *tournament_items, *match_items]:
-        item["last_message"] = _preview(item.pop("_latest"), authors)
+        latest = item.pop("_latest")
+        item["last_message"] = _preview(latest, authors)
+        shown = tournament_authors.get((item["target_id"], (latest or {}).get("user_id"))) if item["kind"] == "tournament" else None
+        if shown and item["last_message"]:
+            item["last_message"].update({"author": shown["display_name"], "author_id": shown["id"]})
         items.append(item)
     for item in items:
         item["key"] = chat_key(item["kind"], item["target_id"])

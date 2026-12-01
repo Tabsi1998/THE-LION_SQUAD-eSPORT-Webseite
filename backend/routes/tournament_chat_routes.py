@@ -117,6 +117,9 @@ async def _notify_tournament_mentions(db, tournament: dict, sender: dict, messag
     ).to_list(100)
     allowed_ids = await _tournament_chat_user_ids(db, tournament["id"])
     notified_ids: set[str] = set()
+    # Profilregel (#2700): der Name, den alle im Chat sehen - ohne gelistetes Profil der Benutzername.
+    from services.profile_avatars import public_label
+    sender_name = await public_label(db, sender)
     for member in candidates:
         if member.get("id") == sender.get("id"):
             continue
@@ -125,7 +128,7 @@ async def _notify_tournament_mentions(db, tournament: dict, sender: dict, messag
         await create_user_notification(
             member["id"],
             title=f"Erwähnung im Turnier-Chat: {tournament.get('title')}",
-            body=f"{_user_label(sender)} hat dich erwähnt: {(message.get('message') or '')[:140]}",
+            body=f"{sender_name} hat dich erwähnt: {(message.get('message') or '')[:140]}",
             url=f"/tournaments/{tournament.get('slug') or tournament['id']}",
             kind="tournament_chat_mention",
             meta={"tournament_id": tournament["id"], "message_id": message["id"]},
@@ -142,11 +145,13 @@ async def _notify_tournament_chat_message(db, tournament: dict, sender: dict, me
     if not recipient_ids:
         return
     title = tournament.get("title") or "Turnier"
+    from services.profile_avatars import public_label
+    sender_name = await public_label(db, sender)
     for recipient_id in recipient_ids:
         await create_user_notification(
             recipient_id,
             title=f"Neue Turniernachricht: {title}",
-            body=f"{_user_label(sender)}: {chat_message_preview(message, 140)}",
+            body=f"{sender_name}: {chat_message_preview(message, 140)}",
             url=f"/tournaments/{tournament.get('slug') or tournament['id']}/chat",
             kind="tournament_chat_message",
             meta={"tournament_id": tournament["id"], "message_id": message["id"]},
@@ -167,22 +172,18 @@ async def list_tournament_chat(tid: str, me: dict = Depends(get_current_user)):
     messages.reverse()
     messages = [word_filter.public_moderation(m) for m in messages if word_filter.visible_to(m, me["id"])]
     user_ids = list({m.get("user_id") for m in messages if m.get("user_id")})
-    users = {u["id"]: u for u in await db.users.find(
-        {"id": {"$in": user_ids}},
-        {"_id": 0, "id": 1, "username": 1, "display_name": 1},
-    ).to_list(200)}
-    # Bilder nach der gemeinsamen Regel (#2697, services/profile_avatars.py): das eigene immer, sonst nur bei gelistetem
-    # Profil - auch für die Leitung. Den Chat lesen nur Teilnehmende und Leitung; Benutzername und Kennung bleiben.
-    from services.profile_avatars import visible_avatars
-    avatars = await visible_avatars(db, user_ids, me)
+    # Profilregel (#2700, services/profile_avatars.shown_authors): Wer das Turnier nicht leitet, sieht eine Person ohne
+    # gelistetes Profil mit dem Benutzernamen, ohne Bild und mit einer Ersatzkennung je Turnier; die eigenen Nachrichten
+    # echt (``own``). Bilder nach der gemeinsamen Regel (#2697) - auch für die Leitung.
+    from services.profile_avatars import shown_authors
+    from services.tournament_permissions import leads_tournament
+    authors = await shown_authors(db, f"tournament:{tid}", user_ids, me, lead=await leads_tournament(me, tid))
     for message in messages:
-        author = users.get(message.get("user_id")) or {}
-        message["author"] = {
-            "id": author.get("id"),
-            "username": author.get("username"),
-            "display_name": author.get("display_name") or author.get("username") or "Benutzer",
-            "avatar_url": avatars.get(author.get("id") or ""),
-        }
+        author_id = message.get("user_id")
+        author = authors.get(author_id or "") or {"id": None, "username": None, "display_name": "Benutzer", "avatar_url": None}
+        message["author"] = author
+        message["user_id"] = author["id"]
+        message["own"] = bool(author_id and author_id == me["id"])
     return messages
 
 
@@ -240,4 +241,5 @@ async def post_tournament_chat(tid: str, body: TournamentChatCreate, me: dict = 
         "display_name": me.get("display_name") or me.get("username"),
         "avatar_url": me.get("avatar_url"),
     }
+    doc["own"] = True
     return doc

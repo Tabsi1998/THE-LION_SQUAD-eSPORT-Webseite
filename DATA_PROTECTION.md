@@ -40,7 +40,10 @@
   das Spiel leitet) nach derselben Regel den Namen des Autors bei gelistetem Profil (dann mit Bild), den Namen der
   Einzelanmeldung, wenn er ohnehin in der Teilnehmerliste steht, sonst den Benutzernamen – jeweils ohne Bild. Statt der Kontokennung bekommen
   Zuschauer eine Ersatzkennung je Spiel: HMAC mit einem aus `JWT_SECRET` abgeleiteten Schlüssel, ohne ihn keinem Konto
-  zuzuordnen und zwischen Spielen verschieden. Eigene Nachrichten tragen die echte Kennung. Bei Fast Lap gilt dieselbe
+  zuzuordnen und zwischen Spielen verschieden. Eigene Nachrichten tragen die echte Kennung. Im Turnier-Chat sehen alle, die
+  das Turnier nicht leiten, Autoren ohne gelistetes Profil mit dem Benutzernamen, ohne Anzeigename und Bild und mit einer
+  Ersatzkennung je Turnier; ebenso in der Liste der Chats und in den Benachrichtigungen „Neue Turniernachricht“ und
+  „Erwähnung“. Eine Meldung aus der App mit der Ersatzkennung findet über die gemeldete Nachricht die Person. Bei Fast Lap gilt dieselbe
   Regel für Bestenliste, Vereins-Referenz, Gesamtwertung, die Liste „Am Start / Als Nächstes“, die öffentlichen
   Ergebnis-PDFs (`backend/routes/f1_routes.py`, `_shown_driver`), das Widget für fremde Seiten
   (`backend/routes/widget_routes.py`, nur Namen), das Fast-Lap-Podest im Event-Rückblick und im Entwurf der

@@ -27,6 +27,12 @@ selbst gewählt ist (``usernames.username_auto_named``: Google-Anlage), damit ni
   noch das Spiel leitet: den Namen bei gelistetem Profil (ohne Anzeigenamen den Benutzernamen) mit Bild; wer als
   Einzelanmeldung im Spiel steht, den Namen der Anmeldung ohne Bild; alle anderen ``hidden_person_name`` ohne Bild. Statt
   der Kennung eine Ersatzkennung je Spiel; eigene Nachrichten tragen die echte Kennung und ``own``.
+- Turnier-Chat (``routes/tournament_chat_routes``, ``shown_authors``, Runde 5): für alle, die das Turnier nicht leiten,
+  ein gelistetes Profil wie bisher, alle anderen unter ``hidden_person_name`` ohne Bild, ``username`` und Kennung - statt
+  ihrer eine Ersatzkennung je Turnier (``tournament:<id>``); eigene Nachrichten echt mit ``own``. Ebenso die Vorschau in
+  der Liste der Chats (``routes/chat_routes``) und die Benachrichtigungen „Neue Turniernachricht“ und „Erwähnung“
+  (``public_label``). Eine Meldung aus der App mit der Ersatzkennung findet über die gemeldete Nachricht die Person
+  (``report_context.real_target``).
 - Fast Lap (``routes/f1_routes._shown_driver``): Bestenliste mit Vereins-Referenz, Gesamtwertung (auch je Strecke), die
   Warteliste „Am Start / Als Nächstes“ und die öffentlichen Ergebnis-PDFs - für alle, die die Fast Lap nicht leiten
   (anonym, fremd, Speziallink, Admin ohne Zwei-Faktor). Ein gelistetes Profil wie bisher; alle anderen Konten unter
@@ -145,3 +151,39 @@ def stand_in_id(scope: str, user_id: str) -> str:
     ordnen damit, wie sie es mit der Kennung täten."""
     digest = hmac.new(_stand_in_key(), f"{scope}:{user_id}".encode("utf-8"), hashlib.sha256).hexdigest()[:24]
     return f"{STAND_IN_PREFIX}{digest}"
+
+
+async def shown_authors(db, scope: str, user_ids: Iterable[str | None], viewer: dict | None, *, lead: bool) -> dict[str, dict]:
+    """Kennung → Autor eines Gruppenchats, wie ``viewer`` ihn sieht (Turnier-Chat, #2700 Runde 5): Wer leitet (``lead``),
+    sieht alle wie bisher, jede Person sich selbst ebenso; sonst ein gelistetes Profil wie bisher und alle anderen unter
+    ``hidden_person_name`` - ohne Bild, ohne ``username`` und mit einer Ersatzkennung je ``scope`` (``tournament:<id>``)."""
+    ids = _ids(user_ids)
+    if not ids:
+        return {}
+    users = {user["id"]: user for user in await db.users.find(
+        {"id": {"$in": sorted(ids)}}, {"_id": 0, "id": 1, "username": 1, "display_name": 1}).to_list(len(ids))}
+    avatars = await visible_avatars(db, ids, viewer)
+    own = (viewer or {}).get("id")
+    open_ids = set(ids) if lead else await listed_accounts(db, ids) | ({own} & ids)
+    names = await hidden_names(db, ids - open_ids)
+    out = {}
+    for uid in ids:
+        user = users.get(uid) or {}
+        if uid in open_ids:
+            out[uid] = {"id": uid, "username": user.get("username"), "avatar_url": avatars.get(uid),
+                        "display_name": user.get("display_name") or user.get("username") or "Benutzer"}
+        else:
+            out[uid] = {"id": stand_in_id(scope, uid), "username": None, "avatar_url": None,
+                        "display_name": names.get(uid) or HIDDEN_PERSON_NAME}
+    return out
+
+
+async def public_label(db, user: dict | None) -> str:
+    """Der Name einer Person für alle, die sie nicht kennen (Benachrichtigungen an eine Gruppe, #2700 Runde 5): bei
+    gelistetem Profil der Anzeigename (sonst der Benutzername), sonst ``hidden_person_name``."""
+    user_id = (user or {}).get("id")
+    if not user_id:
+        return HIDDEN_PERSON_NAME
+    if user_id in await listed_accounts(db, [user_id]):
+        return (user or {}).get("display_name") or (user or {}).get("username") or HIDDEN_PERSON_NAME
+    return (await hidden_names(db, [user_id])).get(user_id) or HIDDEN_PERSON_NAME

@@ -89,10 +89,12 @@ async def unblock_user(user_id: str, me: dict = Depends(get_current_user)):
 
 @router.post("/reports")
 async def report_user(body: UserReportCreate, request: Request, me: dict = Depends(get_current_user)):
+    db = get_db()
+    # Ersatzkennung aus dem Turnier-Chat (#2700): die Person hinter der gemeldeten Nachricht.
+    body.target_user_id = await report_context.real_target(db, body.target_user_id, body.details)
     if body.target_user_id == me["id"]:
         raise HTTPException(400, "Du kannst dich nicht selbst melden.")
     await enforce_rate_limit(request, "moderation:report:user", limit=8, window_seconds=86400, subject=me["id"])
-    db = get_db()
     if not await db.users.find_one({"id": body.target_user_id}, {"_id": 1}):
         raise HTTPException(404, "Benutzer nicht gefunden")
     if body.message_id and not await db.direct_messages.find_one({

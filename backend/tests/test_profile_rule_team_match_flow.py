@@ -410,7 +410,9 @@ async def test_turnierchat_bilder_nach_der_regel(flow):
         flow.act_as(viewer)
         res = await flow.get(f"/api/tournaments/{tournament['id']}/chat")
         assert res.status_code == 200, f"{label}: {res.text}"
-        authors = {row["author"]["id"]: row["author"] for row in res.json()}
-        assert authors[listed["id"]]["avatar_url"] == face("chat-offen"), label
-        assert authors[hidden["id"]]["avatar_url"] == (face("chat-verborgen") if sees_hidden else None), label
-        assert authors[hidden["id"]]["username"] == hidden["username"], f"{label}: Teilnehmende sehen Benutzernamen wie bisher"
+        authors = {row["message"]: row["author"] for row in res.json()}
+        shown_hidden = authors[f"Probe von {hidden['username']}"]
+        assert authors[f"Probe von {listed['username']}"]["avatar_url"] == face("chat-offen"), label
+        assert shown_hidden["avatar_url"] == (face("chat-verborgen") if sees_hidden else None), label
+        # Der Benutzername steht immer da - für Fremde seit Runde 5 im angezeigten Namen (test_profile_rule_tournament_chat_flow).
+        assert hidden["username"] in (shown_hidden["username"], shown_hidden["display_name"]), label
