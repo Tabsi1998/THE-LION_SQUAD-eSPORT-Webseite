@@ -3,7 +3,7 @@ import { Crown, Lock } from "lucide-react";
 import { resolveMediaUrl } from "@/lib/api";
 import { MascotBadge } from "@/components/tls/Logo";
 import { bandBackground, teamColorHex, TEAM_COLORS } from "@/lib/teamColors";
-import { initials, orderedFaces } from "@/lib/teamPage";
+import { initials, orderedFaces, ROLE_SHORT_LABELS } from "@/lib/teamPage";
 import { GuestBadge } from "@/components/tls/league/GuestBadge";
 
 // Wappen-Kopf der Team-Seite (#1347, Design-Idee 34): oben ein Band in der Team-Farbe als dunkler Verlauf mit
@@ -54,7 +54,7 @@ export function TeamFaces({ team, userId }) {
           const name = face.display_name || face.username || "Spieler";
           const mine = Boolean(userId && face.id === userId);
           return (
-            <li key={face.id} className="shrink-0 min-w-[68px] max-w-[6rem] text-center" data-testid={`team-face-${face.id}`}>
+            <li key={face.id} className="tls-face shrink-0 text-center" data-testid={`team-face-${face.id}`}>
               <Link to={face.username ? `/u/${encodeURIComponent(face.username)}` : "#"} className="group flex w-full flex-col items-center gap-1.5" aria-label={`${name}, ${face.roleLabel}${mine ? " (du)" : ""}`}>
                 <span className="relative inline-flex">
                   <span className="w-14 h-14 rounded-full overflow-hidden flex items-center justify-center tls-type-small font-black text-white ring-1 ring-white/15 group-hover:ring-[#29B6E8]/60 transition" style={face.avatar_url ? undefined : { backgroundColor: faceTone(name) }}>
@@ -62,11 +62,19 @@ export function TeamFaces({ team, userId }) {
                   </span>
                   {mine ? <YouCorners /> : null}
                 </span>
-                {/* Name und Rolle stehen ganz da (#1314) und bleiben in ihrer Spalte - vorher liefen lange Namen und
-                    „Teamleitung“ in die Nachbarn. Die Spalte wächst mit dem Inhalt von 68 bis 96 px, ein langer Name kommt
-                    eine Stufe kleiner (12 px wie im Turnierbaum), ein langes Wort trennt mit Trennstrich statt „…“. */}
+                {/* Name und Rolle stehen ganz da (#1314) und bleiben in ihrer Spalte (.tls-face, index.css) - vorher liefen
+                    lange Namen und „Teamleitung“ in die Nachbarn. Ein langer Name kommt eine Stufe kleiner (12 px wie im
+                    Turnierbaum) und trennt ein langes Wort mit Trennstrich; die Rolle steht in einer Zeile, in einer
+                    schmalen Spalte als „Leitung“. */}
                 <span className={`block w-full tls-wrap ${name.length > 12 ? "text-[length:var(--tls-type-label-size)] leading-tight" : "tls-type-small"} font-bold text-white/85`}>{name}</span>
-                <span className={`block w-full tls-wrap tls-type-label ${face.role === "player" ? "text-white/45" : "text-white/75"}`} data-testid={`team-face-role-${face.id}`}>{face.roleLabel}</span>
+                <span className={`tls-face__role block tls-type-label ${face.role === "player" ? "text-white/45" : "text-white/75"}`} title={face.roleLabel} data-testid={`team-face-role-${face.id}`}>
+                  {ROLE_SHORT_LABELS[face.role] ? (
+                    <>
+                      <span className="tls-face__role-long">{face.roleLabel}</span>
+                      <span className="tls-face__role-short">{ROLE_SHORT_LABELS[face.role]}</span>
+                    </>
+                  ) : face.roleLabel}
+                </span>
                 {mine ? <span className="tls-you-tag" data-testid={`team-face-you-tag-${face.id}`}>Du</span> : null}
               </Link>
             </li>

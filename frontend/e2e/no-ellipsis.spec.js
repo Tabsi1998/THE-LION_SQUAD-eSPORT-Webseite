@@ -191,6 +191,34 @@ function loneTiles(testIds) {
   return found;
 }
 
+/** Elemente (`selector`), die in mehr als einer Zeile stehen - etwa eine Rolle, die nie getrennt werden darf. */
+function multiLine(selector) {
+  return [...document.querySelectorAll(selector)].filter((el) => el.getClientRects().length).filter((el) => {
+    const range = document.createRange();
+    range.selectNodeContents(el);
+    const tops = [];
+    for (const rect of range.getClientRects()) if (rect.width > 0.5 && !tops.some((top) => Math.abs(top - rect.top) < 3)) tops.push(rect.top);
+    return tops.length > 1;
+  }).map((el) => `${el.getAttribute("data-testid") || el.tagName}: ${el.textContent.trim()}`);
+}
+
+/**
+ * Wischleiste (`selector`, Review Stufe 2): läuft sie über den Rand, ist das erste angeschnittene Bild deutlich zu sehen
+ * (30 bis 85 %) - als Hinweis zum Wischen, nicht nur ein Streifen und nicht so, dass der Rand genau zwischen zwei Bildern liegt.
+ */
+function weakPeek([selector, item]) {
+  const strip = document.querySelector(selector);
+  if (!strip || strip.scrollWidth <= strip.clientWidth + 1) return [];
+  const edge = strip.getBoundingClientRect().right;
+  for (const face of strip.querySelectorAll(item)) {
+    const rect = face.getBoundingClientRect();
+    if (rect.right <= edge) continue;
+    const shown = Math.max(0, edge - rect.left) / rect.width;
+    return shown >= 0.3 && shown <= 0.85 ? [] : [`${selector}: das angeschnittene Bild ist zu ${Math.round(shown * 100)} % zu sehen`];
+  }
+  return [];
+}
+
 /** Karten (`selector`), die nebeneinander in einer Reihe stehen, aber verschieden hoch sind - Raster ohne gleiche Höhe. */
 function unevenRows(selector) {
   const cards = [...document.querySelectorAll(selector)].filter((card) => card.getClientRects().length);
@@ -270,6 +298,10 @@ test.describe("Nichts Wichtiges mit „…“", () => {
         for (const selector of item.rows || []) {
           expect.soft(await page.evaluate(unevenRows, selector), `${item.path} bei ${width} px: Karten einer Reihe gleich hoch`).toEqual([]);
         }
+        for (const selector of item.singleLine || []) {
+          expect.soft(await page.evaluate(multiLine, selector), `${item.path} bei ${width} px: in einer Zeile`).toEqual([]);
+        }
+        if (item.peek) expect.soft(await page.evaluate(weakPeek, item.peek), `${item.path} bei ${width} px: Wisch-Hinweis`).toEqual([]);
         const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
         expect.soft(overflow, `${item.path} bei ${width} px: kein Querlauf`).toBeLessThanOrEqual(1);
       }

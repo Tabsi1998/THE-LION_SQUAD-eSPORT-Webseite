@@ -47,6 +47,8 @@ export function inviteTokenFrom(search) {
 
 // Wappen-Kopf (#1347): Rollen in Alltagsworten unter den Gesichtern.
 export const ROLE_LABELS = { captain: "Teamleitung", co_captain: "Co-Leitung", player: "Mitglied" };
+// Kurzform in der Gesichterleiste der Teamseite, wenn die Spalte für den ganzen Begriff zu schmal ist (#1314).
+export const ROLE_SHORT_LABELS = { captain: "Leitung" };
 
 /** Die Rolle eines Mitglieds: Teamleitung, Co-Leitung oder Mitglied. */
 export function memberRole(team, member) {

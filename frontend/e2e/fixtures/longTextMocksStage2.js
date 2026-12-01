@@ -218,7 +218,11 @@ const PAGES_STAGE2 = [
   { key: "schedule", path: `/tournaments/${BRACKET_TOURNAMENT.slug}/matches`, user: null, ready: `schedule-match-${FIRST_MATCH.id}`, rows: ['[data-testid^="schedule-match-"]'] },
   { key: "match", path: "/matches/m-long", user: null, ready: "match-headline" },
   { key: "teams", path: "/teams", user: null, ready: "team-card-NBW" },
-  { key: "team", path: `/teams/${TEAM.id}`, user: null, ready: "team-header" },
+  // Review: Rollen nie getrennt („TEAMLEI-TUNG“), das nächste Gesicht deutlich angeschnitten (Wisch-Hinweis).
+  {
+    key: "team", path: `/teams/${TEAM.id}`, user: null, ready: "team-header",
+    singleLine: ['[data-testid^="team-face-role-"]'], peek: ['[data-testid="team-faces"]', "li > a > span:first-child"],
+  },
   { key: "achievements", path: "/achievements", user: null, ready: "week-award-name" },
   { key: "members", path: "/members", user: null, ready: "member-card-weltmeister" },
   // 1024 und 1279 px (Review): bis xl stand der Name neben dem Rahmen in gut 90 px.
