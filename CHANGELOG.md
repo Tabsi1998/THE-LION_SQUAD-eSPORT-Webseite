@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.116.2 (01.12.2026)
+
+### Fehlerbehebungen
+
+* **erfolge:** Geheime Erfolge sieht auch die Vereinsleitung im Profil erst nach eigenem Fund – alles nur in der Verwaltung (#2736)
+
 ## 1.116.1 (01.12.2026)
 
 ### Fehlerbehebungen
