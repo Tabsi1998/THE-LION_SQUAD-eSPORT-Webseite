@@ -2,6 +2,7 @@
 Anträge, der Altweg über das Protokoll, Texte und öffentliche Ansichten. Über die echten Routen, nur erfundene Namen.
 """
 import pathlib
+import re
 import sys
 
 import pytest
@@ -244,7 +245,60 @@ async def test_the_restore_answer_says_whether_dates_are_set(flow):
     assert answer["dates_set"] is True and "Start: " in answer["dates"]
 
 
-# ---------------------------------------------------------------- 4. Altweg über das Protokoll (P5)
+# ---------------------------------------------------------------- 7. Öffentliche Ansichten ohne Reste der Absage (P9)
+
+# Bilder, PDF, Kalender und Ausfuhren tragen keinen JSON-Inhalt der Season - und rendern teuer.
+BINARY = re.compile(r"(image|share|pdf|png|svg|/og|ics|calendar|export|print|card|download|file|banner|avatar|logo|sitemap|feed|qr)", re.I)
+LEFTOVERS = ("cancel_history", "restore_reason", "restored_by", "cancelled_by", "before_cancel", "status_before_cancel",
+             "cancelled_predecessor_id", "restored_with_season", "season_restored", "restore_skipped", "cancelled_with_season")
+
+
+@pytest.mark.asyncio
+async def test_no_public_or_app_view_shows_what_the_cancel_and_restore_left_behind(flow):
+    """Jede GET-Route außerhalb der Verwaltung - Ligaseite, Staffel, Turnier, TV, Archiv, App - als Gast, als Captain und als Mitglied: Keine
+    Antwort nennt ``cancel_history`` oder die Felder, die Absage und Zurücknehmen an Season, Staffel und Antrag hinterlassen."""
+    import asyncio
+
+    from route_inventory import app_routes
+    from test_league_season_restore_flow import mixed_world
+
+    w = await mixed_world(flow)
+    ok(await cancel(flow, w))
+    # Ein Rest bleibt absichtlich liegen: Ein Antrag, der beim Zurücknehmen abgelehnt bleibt, trägt ``restore_skipped``.
+    ok(await restore(flow, w))
+    side = w["teams"][0]
+    values = {"slug_or_id": [w["tid"]], "tid": [w["tid"]], "tournament": [w["tid"]], "tournament_id": [w["tid"]], "league_slug": [w["league"]["slug"]],
+              "slug": [w["league"]["slug"]], "season_slug": [w["season"]["slug"]], "sid": [w["season"]["id"]], "team_id": [side["team"]["id"]],
+              "squad_id": [side["squad"]["id"]], "team_ref": [side["squad"]["id"]], "staffel_ref": ["A", w["tid"]], "user_id": [side["captain"]["id"]],
+              "username": [side["captain"]["username"]]}
+    member = await flow.add_user(name="Mitglied ohne Team")
+    found: dict[str, list[str]] = {}
+    checked = 0
+    for method, path in app_routes():
+        names = re.findall(r"\{([^}:]+)", path)
+        if method != "GET" or path.startswith("/api/admin") or any(name not in values for name in names) or BINARY.search(path):
+            continue
+        urls = [path]
+        for name in names:
+            urls = [re.sub(r"\{" + name + r"(:[^}]*)?\}", value, url) for url in urls for value in values[name]]
+        for person in (None, side["captain"], member):
+            flow.act_as(person)
+            for url in urls:
+                try:
+                    response = await asyncio.wait_for(flow.get(url), timeout=20)
+                except Exception:  # noqa: BLE001 - ein Fehler (oder Hängen) einer fremden Route ist hier kein Fund
+                    continue
+                checked += 1
+                # Als Feld (``"key":``) - der Grund einer Nachricht wie ``league_season_restored`` ist kein Rest.
+                leaked = [key for key in LEFTOVERS if f'"{key}":' in response.text.replace('": ', '":')]
+                if leaked:
+                    found.setdefault(url, []).extend(leaked)
+    assert checked > 100, checked
+    assert found == {}, found
+    # Gegenprobe: Die Verwaltung zeigt ``cancel_history`` - dieselbe Suche findet es dort.
+    flow.act_as(w["lead"])
+    admin = await flow.get(season_url(w))
+    assert '"cancel_history":' in admin.text.replace('": ', '":')
 
 async def forget_snapshots(flow, season_id: str) -> None:
     """Wie eine Absage vor #2745: ohne festgehaltenen Stand an Antrag und Staffel."""

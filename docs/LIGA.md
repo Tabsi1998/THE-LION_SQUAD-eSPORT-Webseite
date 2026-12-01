@@ -3976,6 +3976,22 @@ neue Termine. Logik in `services/league_season_cancel.py` (`restore_plan`, `rest
 - **Nicht zurück:** die Warnung „Zu wenige für den Spielplan“ (`league-season-shortfall:<season>:<user>`) - sie kam schon einmal je
   Season; „Was fehlt noch?“ zeigt sie weiter. Fristen von Startrechten laufen nach ihrem gespeicherten Datum weiter.
 - **App:** unverändert, sie liest den Stand der Season wie bisher.
+- **Abgebrochenes Zurücknehmen** (Review #2745): Steht die Season schon wieder, aber noch Staffeln mit `cancelled_with_season` bzw. Anträge
+  mit `season_cancelled` (`rest_open`), sagt die Vorschau `resume: true`, `can_restore: true` und den Hinweis `RESUME`; die Season-Seite
+  (`restore_pending` in `GET …/seasons/{id}`) zeigt den Knopf als „Zurücknehmen fortsetzen“, „Was fehlt noch?“ warnt mit
+  `restore_unfinished`. Fortsetzen holt nur den Rest, Nachrichten gehen nicht doppelt.
+- **Liegengebliebene Anträge:** Bleibt ein Antrag abgelehnt (Schlüssel vergeben, Konto gelöscht), verliert er `season_cancelled` und
+  `before_cancel` und trägt `restore_skipped` (`taken` bzw. `erased`) samt Schritt in der Historie - er läuft in keinem späteren Durchgang
+  wieder mit und bekommt keine Nachricht.
+- **Altweg ohne festgehaltenen Stand:** Es zählt der Protokolleintrag genau dieser Absage (der erste ab ihrem Schritt in der Historie) und nur
+  echte Entscheidungen, nie Schritte einer früheren Absage oder eines Zurücknehmens. Entscheidungsfelder (`decided_*`) bekommen nur
+  „angenommen“ und „Warteliste“, der Zeitpunkt kommt aus der Historie (auf Millisekunden ungenau). `auto_problem` kommt zurück, wenn das
+  Protokoll der Absage es trägt (seit #2745); bei älteren Absagen ist es nicht mehr da.
+- **Konto löschen und Auskunft:** `before_cancel.decided_by` am Antrag sowie `cancelled_by` und `cancel_history[].cancelled_by`/`restored_by`
+  an der Season fallen beim Löschen heraus (`league_applications.scrub_person`, `league_season_cancel.scrub_person`); in der Auskunft
+  stehen die Anträge auch über `before_cancel.decided_by` und unter `league_season_cancels` die eigenen Schritte mit Zeit und Grund.
+- **Öffentlich:** Keine Route außerhalb der Verwaltung zeigt `cancel_history` oder die Restfelder (`restored_with_season`,
+  `season_restored`, `restore_skipped`) - ein Test fragt jede GET-Route als Gast, Captain und Mitglied ab.
 
 **Migration:** keine. Ältere Absagen (vor #2745) tragen `before_cancel` und `status_before_cancel` an Antrag und Staffel nicht; das
 Zurücknehmen liest den Stand dann aus Protokoll und Historie.
