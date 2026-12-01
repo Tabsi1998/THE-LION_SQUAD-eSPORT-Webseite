@@ -269,6 +269,9 @@ NOTIFICATION_KIND_CATEGORY = {
     "helper_reminder": "helper_shifts",
     # Dienstplan (#2635): „Dein Dienstplan“, „Dein Dienst hat sich geändert“, „Dein Dienst entfällt“ - eigenes Thema für alle Konten.
     "duty_roster": "duty_roster",
+    # Stufe 2: Antworten auf Änderungswünsche und Tausch-Anfragen, Erinnerungen am Vortag und kurz vor Beginn.
+    "duty_request": "duty_roster",
+    "duty_reminder": "duty_roster",
     "membership_update": "membership_updates",
     "invoice_ready": "billing_updates",
     # Benachrichtigungs-Zentrum (#1662): jede Art, die der Code erzeugt, hat ein Thema (Wächter
@@ -312,7 +315,7 @@ _IMPORTANT = {
     "tournament_staff", "tournament_progress", "tournament_bracket", "tournament_pause", "tournament_heat_rebuild",
     "access_link_invite", "league_broadcast", "direct_message", "match_chat_mention", "team_chat_mention",
     "tournament_chat_mention", "team_invite", "prize_status", "prize_pending", "f1_prize", "f1_prize_reminder",
-    "helper_call", "helper_reminder", "duty_roster", "ballot_open", "event_poll_reminder", "invoice_ready", "membership_invited", "rights_change",
+    "helper_call", "helper_reminder", "duty_roster", "duty_request", "duty_reminder", "ballot_open", "event_poll_reminder", "invoice_ready", "membership_invited", "rights_change",
     "membership_decision", "moderation",
 }
 NOTIFICATION_KIND_IMPORTANCE: dict[str, str] = {

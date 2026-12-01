@@ -275,6 +275,30 @@ async def _safe_helper_reminders():
         _log_task_failure("helper_reminders", exc)
 
 
+async def _safe_duty_reminders_day():
+    """Dienstplan (#2635, Stufe 2): am Vortag erinnern - je Person und Event eine Nachricht mit den Diensten des nächsten Tages."""
+    try:
+        from database import get_db
+        from services.duty_reminders import send_day_before
+        res = await send_day_before(get_db())
+        if res.get("sent"):
+            logger.info(f"[scheduler] duty_reminders_day {res}")
+    except Exception as exc:
+        _log_task_failure("duty_reminders_day", exc)
+
+
+async def _safe_duty_reminders_soon():
+    """Dienstplan (#2635, Stufe 2): kurz vor Beginn erinnern - je Dienst einmal, nicht wer direkt davor schon Dienst hat."""
+    try:
+        from database import get_db
+        from services.duty_reminders import send_soon
+        res = await send_soon(get_db())
+        if res.get("sent"):
+            logger.info(f"[scheduler] duty_reminders_soon {res}")
+    except Exception as exc:
+        _log_task_failure("duty_reminders_soon", exc)
+
+
 async def _safe_year_review_notices():
     """Jahresrückblick (#1195): im Zeitraum einmal je Person und Jahr „Dein Jahr ist da“ - nur mit Aktivität."""
     try:
@@ -1017,6 +1041,11 @@ async def _safe_ops_retention():
         finished = await complete_print_file_erasures(get_db())
         if finished:
             logger.info(f"[scheduler] print_files erased={finished}")
+        # Dienstplan (#2635, Stufe 2): Begründungen und Antworten zu Änderungswünschen 30 Tage nach dem Ende des Blocks.
+        from services.duty_requests import purge_reasons
+        cleared = await purge_reasons(get_db())
+        if cleared:
+            logger.info(f"[scheduler] duty_request_reasons cleared={cleared}")
     except Exception as exc:
         _log_task_failure("ops_retention", exc)
 
@@ -1508,6 +1537,11 @@ def start_scheduler() -> AsyncIOScheduler:
                   id="feedback_requests", max_instances=1, coalesce=True)
     sched.add_job(_single_replica("helper_reminders", _safe_helper_reminders, lease_seconds=900.0), CronTrigger(hour=17, minute=0, timezone="Europe/Vienna"),
                   id="helper_reminders", max_instances=1, coalesce=True)
+    # Dienstplan (#2635, Stufe 2): am Vortag um 17 Uhr Wiener Zeit und alle fünf Minuten für „kurz vor Beginn“.
+    sched.add_job(_single_replica("duty_reminders_day", _safe_duty_reminders_day, lease_seconds=900.0),
+                  CronTrigger(hour=17, minute=0, timezone="Europe/Vienna"), id="duty_reminders_day", max_instances=1, coalesce=True)
+    sched.add_job(_single_replica("duty_reminders_soon", _safe_duty_reminders_soon, lease_seconds=240.0), IntervalTrigger(minutes=5),
+                  id="duty_reminders_soon", max_instances=1, coalesce=True)
     sched.add_job(_single_replica("year_review_notices", _safe_year_review_notices, lease_seconds=900.0), CronTrigger(hour=10, minute=15, timezone="Europe/Vienna"),
                   id="year_review_notices", max_instances=1, coalesce=True)
     # Jobs zu festen Uhrzeiten holen einen Lauf in der Schreibpause nach, statt ihn bis morgen auszulassen (#1009).
