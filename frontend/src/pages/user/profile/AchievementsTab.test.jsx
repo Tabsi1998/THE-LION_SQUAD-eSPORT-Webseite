@@ -173,7 +173,8 @@ describe("AchievementsTab (#619)", () => {
     expect(locked).toHaveAttribute("title", expect.stringContaining("So schaffst du es"));
     fireEvent.click(within(screen.getByTestId("achievement-group-matches_played")).getAllByRole("button")[0]);
     fireEvent.click(screen.getByTestId("achievement-filter-status-earned"));
-    expect(screen.getByTestId("achievement-filter-count")).toHaveTextContent("1 Gruppen");
+    expect(screen.getByTestId("achievement-filter-count")).toHaveTextContent("1 Gruppe");
+    expect(screen.getByTestId("achievement-filter-count")).not.toHaveTextContent("1 Gruppen");
     expect(screen.queryByTestId("achievement-group-lap_hunter")).toBeNull();
     fireEvent.click(within(screen.getByTestId("achievement-group-matches_played")).getAllByRole("button")[0]);
     expect(await screen.findByTestId("achievement-tier-matches_played_1")).toBeInTheDocument();

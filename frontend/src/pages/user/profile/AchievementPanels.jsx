@@ -7,7 +7,7 @@ import { api, formatRequestError } from "@/lib/api";
 import { useConfirm } from "@/components/tls/ConfirmDialog";
 import { AchievementIcon } from "@/components/tls/AchievementIcon";
 import { Badge } from "@/components/achievements/Badge";
-import { CATEGORY_META, STATUS_FILTERS, categoryProgressSummary, formatPercent } from "@/components/tls/AchievementGroups";
+import { CATEGORY_META, STATUS_FILTERS, categoryProgressSummary, formatPercent, groupCountLabel } from "@/components/tls/AchievementGroups";
 import { AccountLevelProgress } from "@/components/tls/AccountLevel";
 import { formatWhen } from "@/lib/datetime";
 
@@ -401,7 +401,7 @@ export function AchievementFilters({ filters, onChange, resultCount }) {
         {MATERIAL_OPTIONS.map(([value, label]) => <option key={value} value={value}>{label}</option>)}
       </select>
       {typeof resultCount === "number" && (
-        <span className="tls-type-label text-quiet tabular-nums" data-testid="achievement-filter-count">{resultCount} Gruppen</span>
+        <span className="tls-type-label text-quiet tabular-nums" data-testid="achievement-filter-count">{groupCountLabel(resultCount)}</span>
       )}
       {(filters.material || (filters.status && filters.status !== "all")) && (
         <button type="button" onClick={() => onChange({ status: "all", material: "" })} className="tls-type-label text-white/60 hover:text-white" data-testid="achievement-filter-reset">

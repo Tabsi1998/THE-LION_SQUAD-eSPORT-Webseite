@@ -1,6 +1,6 @@
 import { render, screen, within } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
-import { AchievementGroupsView, isLegendaryTier } from "./AchievementGroups";
+import { AchievementGroupsView, groupCountLabel, isLegendaryTier } from "./AchievementGroups";
 
 // Gefundene Geheime „spackten rum“: Level 5 aus der alten Leiter machte sie rot wie Legendär, die Karte pulsierte, das
 // Fragezeichen drehte sich endlos und blieb in der Liste stehen - als wäre der Erfolg noch verborgen. Dazu stand bei
@@ -49,6 +49,15 @@ test("noch nicht erreicht heißt „Gesperrt“, nicht „Locked“", () => {
   expect(screen.getByTestId("achievement-locked-member_card")).toHaveTextContent("Gesperrt");
   expect(screen.queryByText("Locked")).toBeNull();
   expect(screen.getByTestId("achievement-group-member_card")).toHaveTextContent("0/1");
+});
+
+test("eine Gruppe heißt „1 Gruppe“, nicht „1 Gruppen“ (#2739)", () => {
+  renderGroups([MEMBER_CARD]);
+  const section = screen.getByTestId("achievement-category-club");
+  expect(section).toHaveTextContent("1 Gruppe");
+  expect(section).not.toHaveTextContent("1 Gruppen");
+  expect(groupCountLabel(0)).toBe("0 Gruppen");
+  expect(groupCountLabel(2)).toBe("2 Gruppen");
 });
 
 test("Legendär nur mit dem Material Legendär - Geheim und alte Stufen ohne Material richtig", () => {

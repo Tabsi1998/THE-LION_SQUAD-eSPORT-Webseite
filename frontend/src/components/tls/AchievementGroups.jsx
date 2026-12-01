@@ -49,6 +49,12 @@ export const CATEGORY_META = {
   negative:   { label: "Geheim / Fun", icon: "alert-triangle", accent: "#FF3B30", order: 10 },
 };
 
+/** „1 Gruppe“, „2 Gruppen“ (#2739) - die Einzahl steht nie mehr als „1 Gruppen“ da. */
+export function groupCountLabel(count) {
+  const n = Number(count || 0);
+  return `${n} ${n === 1 ? "Gruppe" : "Gruppen"}`;
+}
+
 // „4,2 %“ - deutsche Schreibweise, höchstens eine Nachkommastelle, kleine Werte bleiben lesbar.
 export function formatPercent(value) {
   const n = Number(value || 0);
@@ -225,7 +231,7 @@ export function AchievementGroupsView({
       <div className="space-y-4" data-testid="achievement-groups" data-sort="rarity">
         <div className="flex items-baseline justify-between">
           <h2 className="tls-type-section">Die seltensten zuerst</h2>
-          <span className="tls-type-label text-quiet">{ordered.length} Gruppen</span>
+          <span className="tls-type-label text-quiet">{groupCountLabel(ordered.length)}</span>
         </div>
         <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
           {ordered.map((g) => <GroupCard key={g.code} group={g} earnedOnly={earnedOnly} rarity={rarity} pins={pins} share={share} />)}
@@ -261,7 +267,7 @@ export function AchievementGroupsView({
                 )}
               </div>
               <span className="tls-type-label text-quiet">
-                {byCat[cat].length} Gruppen{cat === "hidden" && hidden ? ` · ${hidden.earned} von ${hidden.total} gefunden` : ""}
+                {groupCountLabel(byCat[cat].length)}{cat === "hidden" && hidden ? ` · ${hidden.earned} von ${hidden.total} gefunden` : ""}
               </span>
             </div>
             {isClub && clubTeaser && <ClubShowcaseNote className="mb-4" />}
