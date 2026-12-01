@@ -32,6 +32,9 @@ export const HINT_LABELS = {
   vacated: "Frei geworden",
   day_changed: "Tag geändert",
   reinstated: "Absage zurückgenommen",
+  // Schichten (#2718)
+  shift_moved: "Schicht geändert",
+  wish_cannot: "Schicht-Wunsch: kann nicht",
 };
 
 // Dieselben Grenzen wie am Server (backend/services/duty_checks.py, RULE_LIMITS).

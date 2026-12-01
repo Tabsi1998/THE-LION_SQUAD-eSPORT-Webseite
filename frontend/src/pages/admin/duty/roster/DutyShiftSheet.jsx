@@ -8,6 +8,7 @@ import { FormGrid } from "@/components/tls/AdminForm";
 import { SelectField, TextField } from "@/components/tls/FormFields";
 import { PersonPicker } from "@/components/tls/PersonPicker";
 import { HINT_LABELS, dayLabel, dayOptions, dayWindowText, durationText, isExtraDay, rangeText, resolveShift } from "@/lib/dutyRoster";
+import { cellClock, cellFor } from "@/lib/dutyShifts";
 import { formatClock } from "@/lib/datetime";
 
 const KINDS = [["duty", "Dienst"], ["break", "Pause"]];
@@ -28,22 +29,45 @@ export function DutyShiftSheet({ view, shift = null, preset = {}, saving = false
       event_day: preset.event_day || shift?.event_day || days[0]?.date || "",
       start: preset.start || shift?.start || days[0]?.start || "",
       end: preset.end || shift?.end || "",
+      // Schicht (#2718): Kennung oder "" für eine freie Uhrzeit. Ein Wunsch mit eigener Zeit („selbst ändern“) ist immer frei.
+      shift_id: preset.start || preset.end ? "" : (preset.shift_id ?? shift?.shift_id ?? ""),
     };
   });
   const [problem, setProblem] = useState("");
   const set = (key, value) => { setForm((current) => ({ ...current, [key]: value })); setProblem(""); };
   const day = days.find((row) => row.date === form.event_day);
-  const resolved = useMemo(() => (day && form.start && form.end ? resolveShift(day, form.start, form.end) : null), [day, form.start, form.end]);
+  // Die Schichten, die in diesem Bereich an diesem Tag gelten - mit ihren Zeiten dort.
+  const shiftOptions = form.kind === "duty" ? (view.roster.shift_defs || []).map((def) => ({ def, cell: cellFor(view, form.area_id, form.event_day, def.id) }))
+    .filter((row) => row.cell) : [];
+  const chosenCell = form.shift_id ? cellFor(view, form.area_id, form.event_day, form.shift_id) : null;
+  const shiftGone = Boolean(form.shift_id) && !chosenCell;
+  const start = chosenCell ? chosenCell.start : form.start;
+  const end = chosenCell ? chosenCell.end : form.end;
+  const resolved = useMemo(() => (day && start && end ? resolveShift(day, start, end) : null), [day, start, end]);
   const hints = shift ? (view.hints || []).filter((hint) => (hint.shift_ids || []).includes(shift.id)) : [];
+  // Zurück auf „Freie Uhrzeit“: die Zeiten der Schicht stehen dann vorbefüllt in Von und Bis.
+  const pickShift = (value) => {
+    if (!value && chosenCell) {
+      setForm((current) => ({ ...current, shift_id: "", start: chosenCell.start, end: chosenCell.end }));
+      setProblem("");
+      return;
+    }
+    set("shift_id", value);
+  };
 
   const submit = async (event) => {
     event.preventDefault();
     if (!form.person?.id) return setProblem("Bitte eine Person wählen.");
     if (!form.area_id) return setProblem("Bitte einen Bereich wählen.");
+    if (shiftGone) return setProblem("Diese Schicht gilt hier an diesem Tag nicht – bitte eine andere Schicht oder eine freie Uhrzeit wählen.");
     if (!resolved || resolved.error) return setProblem(resolved?.error || "Bitte Beginn und Ende angeben.");
-    const payload = { user_id: form.person.id, area_id: form.area_id, kind: form.kind, event_day: form.event_day, start: form.start, end: form.end };
+    const payload = chosenCell && form.kind === "duty"
+      ? { user_id: form.person.id, area_id: form.area_id, kind: form.kind, event_day: form.event_day, shift_id: form.shift_id }
+      // Uhrzeit von Hand: der Server macht daraus eine freie Zeit (auch aus einem Block, der vorher eine Schicht hatte).
+      : { user_id: form.person.id, area_id: form.area_id, kind: form.kind, event_day: form.event_day, start: form.start, end: form.end };
     const error = await onSave(payload);
     if (error) setProblem(error);
+    return null;
   };
 
   const title = shift ? (shift.kind === "break" ? "Pause ändern" : "Dienst ändern") : form.kind === "break" ? "Pause einteilen" : "Dienst einteilen";
@@ -81,11 +105,20 @@ export function DutyShiftSheet({ view, shift = null, preset = {}, saving = false
         <SelectField label="Bereich" value={form.area_id} onChange={(value) => set("area_id", value)} options={areas.map((area) => [area.id, area.name])} testId="duty-shift-area" />
         <SelectField label="Tag" value={form.event_day} onChange={(value) => set("event_day", value)} options={dayOptions(days)} testId="duty-shift-day" />
       </FormGrid>
-      <FormGrid>
-        <TextField label="Von" type="time" step={grid * 60} value={form.start} onChange={(value) => set("start", value)} testId="duty-shift-start" />
-        <TextField label="Bis" type="time" step={grid * 60} value={form.end} onChange={(value) => set("end", value)} testId="duty-shift-end"
-          hint="Früher als „Von“ heißt: nach Mitternacht." />
-      </FormGrid>
+      {shiftOptions.length || form.shift_id ? (
+        <SelectField label="Schicht" value={form.shift_id} testId="duty-shift-def"
+          onChange={pickShift}
+          options={[["", "Freie Uhrzeit"], ...shiftOptions.map(({ def, cell }) => [def.id, `${def.name} · ${cellClock(cell)}`]),
+            ...(shiftGone ? [[form.shift_id, "Schicht gilt hier nicht"]] : [])]}
+          hint={chosenCell ? "Beginn und Ende kommen aus der Schicht – ändert sie sich, zieht der Dienst mit." : "Oder eine Schicht wählen – dann zieht der Dienst mit, wenn sich die Schicht ändert."} />
+      ) : null}
+      {chosenCell ? null : (
+        <FormGrid>
+          <TextField label="Von" type="time" step={grid * 60} value={form.start} onChange={(value) => set("start", value)} testId="duty-shift-start" />
+          <TextField label="Bis" type="time" step={grid * 60} value={form.end} onChange={(value) => set("end", value)} testId="duty-shift-end"
+            hint="Früher als „Von“ heißt: nach Mitternacht." />
+        </FormGrid>
+      )}
       {day ? (
         <p className="tls-type-small text-white/55" data-testid="duty-shift-day-window">
           {isExtraDay(day)

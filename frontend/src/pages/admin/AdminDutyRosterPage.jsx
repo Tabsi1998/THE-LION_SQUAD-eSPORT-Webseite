@@ -4,9 +4,11 @@
 // zeigt vorher die Hinweise und wer was bekommt; danach sammeln sich Änderungen, bis „Änderungen veröffentlichen“.
 // Stufe 2: Reiter „Wünsche“ (Änderungswünsche bestätigen oder ablehnen), Pausen-Vorschläge unter „Hinweise“, Vorlagen beim Anlegen
 // eines Bereichs und „Drucken“ (Druckansicht je Bereich bzw. Tag).
+// Schichten (#2718): Reiter „Schichten“ (Früh, Spät, Nacht … und die Schicht-Wünsche der Helfer); im Plan ein Umschalter zwischen
+// Schicht-Raster (Bereich × Schicht, mehrere Personen in einem Schritt) und Uhrzeit-Raster (`?ansicht=`).
 import { useCallback, useEffect, useId, useMemo, useState } from "react";
 import { Link, useParams, useSearchParams } from "react-router-dom";
-import { ArrowLeft, CalendarClock, Plus, Printer, Send } from "lucide-react";
+import { ArrowLeft, CalendarClock, Clock, LayoutGrid, Plus, Printer, Send } from "lucide-react";
 import { toast } from "sonner";
 import { AdminLayout } from "@/components/tls/AdminLayout";
 import { AdminTabBar } from "@/components/tls/AdminTabBar";
@@ -24,8 +26,12 @@ import { DutyShiftSheet } from "@/pages/admin/duty/roster/DutyShiftSheet";
 import { DutyAreaSheet, DutyAreas } from "@/pages/admin/duty/roster/DutyAreas";
 import { BreakSuggestions, DutyPublishSheet, DutyRules, HintList } from "@/pages/admin/duty/roster/DutyPanels";
 import { DutyDecisionSheet, DutyRequests } from "@/pages/admin/duty/roster/DutyRequests";
+import { DutyShiftGrid } from "@/pages/admin/duty/roster/DutyShiftGrid";
+import { DutyShiftCellSheet } from "@/pages/admin/duty/roster/DutyShiftCellSheet";
+import { DutyShiftDefsSheet, DutyShiftsPanel, DutyWishAskSheet } from "@/pages/admin/duty/roster/DutyShiftsPanel";
+import { PLAN_MODES, planMode } from "@/lib/dutyShifts";
 
-const TABS = ["plan", "wuensche", "bereiche", "hinweise", "vorgaben"];
+const TABS = ["plan", "wuensche", "bereiche", "schichten", "hinweise", "vorgaben"];
 
 const STATE_CHIP = { draft: "waiting", published: "free", pending: "problem" };
 
@@ -58,6 +64,8 @@ export default function AdminDutyRosterPage() {
   const [sheet, setSheet] = useState(null);
   const [busy, setBusy] = useState(false);
   const [flashId, setFlashId] = useState("");
+  // Mehrere auf einmal Eingeteilte (#2718) leuchten gestaffelt auf.
+  const [flashIds, setFlashIds] = useState([]);
   const [dayDate, setDayDate] = useState("");
   const { can } = useAuth();
   const confirm = useConfirm();
@@ -65,6 +73,7 @@ export default function AdminDutyRosterPage() {
   const tab = TABS.includes(params.get("tab")) ? params.get("tab") : "plan";
   const [templates, setTemplates] = useState([]);
   const selectTab = (key) => setParams((current) => { const next = new URLSearchParams(current); next.set("tab", key); return next; }, { replace: true });
+  const selectMode = (key) => setParams((current) => { const next = new URLSearchParams(current); next.set("ansicht", key); return next; }, { replace: true });
 
   const load = useCallback(async () => {
     try {
@@ -143,9 +152,56 @@ export default function AdminDutyRosterPage() {
   };
   const saveArea = async (payload, area) => {
     const error = await run((version) => (area ? api.patch(`${base}/areas/${area.id}`, { ...payload, version }) : api.post(`${base}/areas`, { ...payload, version })),
-      area ? "Bereich gespeichert." : "Bereich angelegt.");
+      area ? "Bereich gespeichert." : "Bereich angelegt.", tellRetimed);
     if (!error) setSheet(null);
     return error;
+  };
+  // Schichten (#2718): neue Zeiten ziehen eingeteilte Dienste mit - das sagt die Seite, und welche Pausen nicht mehr passten.
+  function tellRetimed(data) {
+    const moved = data?.retimed?.moved || 0;
+    const dropped = data?.retimed?.dropped || [];
+    if (moved) toast.info(`${moved === 1 ? "1 Dienst ist" : `${moved} Dienste sind`} mit den neuen Schicht-Zeiten mitgezogen. Mit „Änderungen veröffentlichen“ erfahren es die Eingeteilten.`);
+    if (dropped.length) toast.warning(`${dropped.length === 1 ? "Diese Pause passte" : "Diese Pausen passten"} nicht mehr in den Dienst und ${dropped.length === 1 ? "fällt" : "fallen"} weg: ${dropped.join("; ")}.`);
+  }
+  const saveDefs = async (shifts) => {
+    const error = await run((version) => api.put(`${base}/shift-defs`, { version, shifts }), "Schichten gespeichert.", tellRetimed);
+    if (!error) setSheet(null);
+    return error;
+  };
+  const saveCell = async (blocks) => {
+    const error = await run((version) => api.post(`${base}/shifts/bulk`, { version, blocks }),
+      blocks.length === 1 ? "1 Person eingeteilt." : `${blocks.length} Personen eingeteilt.`, (data) => setFlashIds(data.created || []));
+    if (!error) setSheet(null);
+    return error;
+  };
+  const askWishes = async (payload) => {
+    setBusy(true);
+    try {
+      const { data } = await api.post(`${base}/shift-wishes`, payload);
+      setView(data);
+      setSheet(null);
+      const invited = data.asked?.invited || 0;
+      toast.success(`Abfrage gesendet – ${invited === 1 ? "1 Person ist" : `${invited} Personen sind`} gefragt.`);
+      return null;
+    } catch (err) {
+      return formatRequestError(err, "Die Abfrage konnte nicht gesendet werden.");
+    } finally {
+      setBusy(false);
+    }
+  };
+  const closeWishes = async () => {
+    if (!await confirm({ title: "Abfrage beenden?", description: "Danach lassen sich die Schicht-Wünsche nicht mehr ändern. Die abgegebenen bleiben sichtbar.",
+      confirmLabel: "Beenden", cancelLabel: "Zurück" })) return;
+    setBusy(true);
+    try {
+      const { data } = await api.post(`${base}/shift-wishes/close`);
+      setView(data);
+      toast.success("Abfrage beendet.");
+    } catch (err) {
+      toast.error(formatRequestError(err, "Das hat nicht geklappt."));
+    } finally {
+      setBusy(false);
+    }
   };
   const deleteArea = async (area) => {
     if (!await confirm({ title: `Bereich ${area.name} löschen?`, description: "Geht nur, wenn dort niemand mehr eingeteilt ist.", confirmLabel: "Löschen", cancelLabel: "Zurück", tone: "danger" })) return;
@@ -285,6 +341,7 @@ export default function AdminDutyRosterPage() {
     // Wünsche (Stufe 2): die Zahl nennt, was bei der Leitung liegt.
     { key: "wuensche", label: view?.requests_open ? `Wünsche (${view.requests_open})` : "Wünsche" },
     { key: "bereiche", label: `Bereiche (${view?.roster?.areas?.length || 0})` },
+    { key: "schichten", label: view?.roster?.shift_defs?.length ? `Schichten (${view.roster.shift_defs.length})` : "Schichten" },
     { key: "hinweise", label: view?.hints?.length ? `Hinweise (${view.hints.length})` : "Hinweise" },
     { key: "vorgaben", label: "Vorgaben" },
   ], [view]);
@@ -331,7 +388,7 @@ export default function AdminDutyRosterPage() {
         {/* Am Handy oben Veröffentlichen über die ganze Breite, darunter Drucken; ab Tablet nebeneinander. */}
         <div className="flex w-full flex-col-reverse gap-2 sm:w-auto sm:flex-row sm:items-center">
           {/* Druck (Stufe 2): je Bereich bzw. Tag - die Druckansicht prüft das Recht am Server selbst. */}
-          <Link to={`/print/events/${encodeURIComponent(event.slug || event.id)}?teile=dienstplan`} data-testid="duty-print"
+          <Link to={`/print/events/${encodeURIComponent(event.slug || event.id)}?teile=dienstplan${(view.roster.shift_defs || []).length ? "&dienst=schicht" : ""}`} data-testid="duty-print"
             className="tls-btn tls-btn--secondary inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-sm px-4 tls-type-label sm:w-auto">
             <Printer className="h-4 w-4" aria-hidden="true" /> Drucken
           </Link>
@@ -364,9 +421,15 @@ export default function AdminDutyRosterPage() {
       <AdminTabBar tabs={tabs} active={tab} onSelect={selectTab} idBase={idBase} label="Bereiche des Dienstplans" testPrefix="duty" />
       <div role="tabpanel" id={`${idBase}-panel-${tab}`} aria-labelledby={`${idBase}-tab-${tab}`} data-testid={`duty-panel-${tab}`} className="min-w-0">
         {tab === "plan" && (
-          <PlanPanel view={view} day={day} days={days} flashId={flashId} onDay={setDayDate}
+          <PlanPanel view={view} day={day} days={days} flashId={flashId} flashIds={flashIds} onDay={setDayDate}
+            mode={planMode(params.get("ansicht"), view)} onMode={selectMode}
             onCreate={(preset) => setSheet({ type: "shift", preset })} onEdit={(shift) => setSheet({ type: "shift", shift })}
-            onAreas={() => { selectTab("bereiche"); setSheet({ type: "area" }); }} />
+            onCell={(target) => setSheet({ type: "cell", ...target })}
+            onAreas={() => { selectTab("bereiche"); setSheet({ type: "area" }); }} onShifts={() => selectTab("schichten")} />
+        )}
+        {tab === "schichten" && (
+          <DutyShiftsPanel view={view} busy={busy} onEditDefs={() => setSheet({ type: "defs" })} onAskWishes={() => setSheet({ type: "ask" })}
+            onCloseWishes={closeWishes} />
         )}
         {tab === "wuensche" && (
           <DutyRequests view={view} busy={busy} onDecide={(row, action) => setSheet({ type: "decide", row, action })} />
@@ -401,11 +464,36 @@ export default function AdminDutyRosterPage() {
           onSubmit={(answer) => decide(sheet.row, sheet.action, answer)} />
       )}
       {sheet?.type === "publish" && <DutyPublishSheet view={view} saving={busy} onClose={() => setSheet(null)} onPublish={publish} />}
+      {sheet?.type === "cell" && (
+        <DutyShiftCellSheet key={`${sheet.area.id}-${sheet.shift.id}-${day?.date}`} view={view} day={day} area={sheet.area} shift={sheet.shift}
+          cell={sheet.cell} saving={busy} onClose={() => setSheet(null)} onSave={saveCell} />
+      )}
+      {sheet?.type === "defs" && <DutyShiftDefsSheet view={view} saving={busy} onClose={() => setSheet(null)} onSave={saveDefs} />}
+      {sheet?.type === "ask" && <DutyWishAskSheet view={view} saving={busy} onClose={() => setSheet(null)} onSave={askWishes} />}
     </AdminLayout>
   );
 }
 
-function PlanPanel({ view, day, days, flashId, onDay, onCreate, onEdit, onAreas }) {
+/** Der Umschalter im Plan (#2718): Schicht-Raster oder Uhrzeit-Raster - eine Gruppe von zwei Knöpfen, der gewählte ist gedrückt. */
+function ModeSwitch({ mode, onMode }) {
+  const icons = { schichten: LayoutGrid, uhrzeit: Clock };
+  return (
+    <div className="inline-flex rounded-sm border border-white/10 p-0.5" role="group" aria-label="Ansicht des Plans" data-testid="duty-mode">
+      {PLAN_MODES.map((option) => {
+        const Icon = icons[option.key];
+        const on = mode === option.key;
+        return (
+          <button key={option.key} type="button" aria-pressed={on} onClick={() => onMode(option.key)} data-testid={`duty-mode-${option.key}`}
+            className={`inline-flex min-h-10 items-center gap-1.5 rounded-sm px-3 tls-type-label transition-colors duration-fast ease-tls ${on ? "bg-white/10 text-white" : "text-white/55 hover:text-white"}`}>
+            <Icon className="h-4 w-4" aria-hidden="true" /> {option.label}
+          </button>
+        );
+      })}
+    </div>
+  );
+}
+
+function PlanPanel({ view, day, days, flashId, flashIds = [], mode = "uhrzeit", onMode, onDay, onCreate, onEdit, onCell, onAreas, onShifts }) {
   const areas = view.roster.areas || [];
   if (!days.length) {
     return (
@@ -449,20 +537,39 @@ function PlanPanel({ view, day, days, flashId, onDay, onCreate, onEdit, onAreas 
           {/* Nur die Hinweise dieses Tages - der Reiter „Hinweise“ zählt alle (Review #2635). */}
           {dayHints ? ` · ${dayHints === 1 ? "1 Hinweis" : `${dayHints} Hinweise`}` : ""}
         </p>
-        <button type="button" onClick={() => onCreate({ event_day: day.date })} data-testid="duty-add-shift"
-          className="tls-btn tls-btn--primary inline-flex min-h-11 items-center gap-2 rounded-sm px-4 tls-type-label">
-          <Plus className="h-4 w-4" aria-hidden="true" /> Einteilen
-        </button>
+        <div className="flex flex-wrap items-center gap-2">
+          <ModeSwitch mode={mode} onMode={onMode} />
+          {/* Freie Uhrzeit geht in beiden Ansichten - im Schicht-Raster ist „Einteilen“ an jeder Zelle. */}
+          <button type="button" onClick={() => onCreate({ event_day: day.date })} data-testid="duty-add-shift"
+            className={`tls-btn ${mode === "schichten" ? "tls-btn--secondary" : "tls-btn--primary"} inline-flex min-h-11 items-center gap-2 rounded-sm px-4 tls-type-label`}>
+            <Plus className="h-4 w-4" aria-hidden="true" /> {mode === "schichten" ? "Freie Uhrzeit" : "Einteilen"}
+          </button>
+        </div>
       </div>
       {/* Vor dem ersten Veröffentlichen ist alles Entwurf - „noch nicht veröffentlicht“ zählt erst danach als Änderung. */}
       <CoverageLegend showPending={showPending} />
-      <div className="hidden md:block">
-        <DutyGrid day={{ ...day, label: dayLabel(day.date) }} areas={areas} shifts={view.shifts} coverage={view.coverage} showPending={showPending}
-          gridMinutes={view.roster.rules?.grid_minutes || 15} flashId={flashId} onCreate={onCreate} onEdit={onEdit} />
-      </div>
-      <div className="md:hidden">
-        <DutyDayList day={day} areas={areas} shifts={view.shifts} coverage={view.coverage} showPending={showPending} flashId={flashId} onCreate={onCreate} onEdit={onEdit} />
-      </div>
+      {mode === "schichten" ? (
+        <>
+          <DutyShiftGrid view={view} day={{ ...day, label: dayLabel(day.date) }} flashIds={flashIds} showPending={showPending}
+            onCell={onCell} onEdit={onEdit} onTimeView={() => onMode("uhrzeit")} />
+          {!(view.roster.shift_defs || []).length ? (
+            <button type="button" onClick={onShifts} data-testid="duty-to-shifts"
+              className="tls-btn tls-btn--primary inline-flex min-h-11 items-center gap-2 rounded-sm px-4 tls-type-label">
+              <Plus className="h-4 w-4" aria-hidden="true" /> Schichten anlegen
+            </button>
+          ) : null}
+        </>
+      ) : (
+        <>
+          <div className="hidden md:block">
+            <DutyGrid day={{ ...day, label: dayLabel(day.date) }} areas={areas} shifts={view.shifts} coverage={view.coverage} showPending={showPending}
+              gridMinutes={view.roster.rules?.grid_minutes || 15} flashId={flashId} onCreate={onCreate} onEdit={onEdit} />
+          </div>
+          <div className="md:hidden">
+            <DutyDayList day={day} areas={areas} shifts={view.shifts} coverage={view.coverage} showPending={showPending} flashId={flashId} onCreate={onCreate} onEdit={onEdit} />
+          </div>
+        </>
+      )}
       {view.removed?.length ? (
         <section className="rounded-sm border border-white/10 bg-[#121212] px-4 py-3" data-testid="duty-removed">
           <h2 className="tls-type-label text-white/70">Entfernt, noch nicht gemeldet</h2>

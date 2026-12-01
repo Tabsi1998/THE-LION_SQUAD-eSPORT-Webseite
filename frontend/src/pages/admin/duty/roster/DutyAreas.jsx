@@ -8,6 +8,7 @@ import { FormGrid, FormSection } from "@/components/tls/AdminForm";
 import { SelectField, TextAreaField, TextField } from "@/components/tls/FormFields";
 import { PersonPicker } from "@/components/tls/PersonPicker";
 import { AREA_COLORS, areaColor, dayLabel, dayOptions, highestStaffing, templateFromArea, templateStaffing } from "@/lib/dutyRoster";
+import { staffingFromShifts } from "@/lib/dutyShifts";
 
 export function DutyAreas({ view, busy, onEdit, onCreate, onMove }) {
   const areas = view.roster.areas || [];
@@ -89,6 +90,7 @@ const emptyStaffing = (days) => ({ key: Math.random().toString(36).slice(2), eve
 // gehören zum Event und kommen nie in eine Vorlage.
 export function DutyAreaSheet({ view, area = null, saving = false, templates = [], onClose, onSave, onDelete, onSaveTemplate, onDeleteTemplate }) {
   const days = view.event.days || [];
+  const defs = view.roster.shift_defs || [];
   const [templateId, setTemplateId] = useState("");
   const chosen = templates.find((row) => row.id === templateId) || null;
   const index = area ? (view.roster.areas || []).findIndex((row) => row.id === area.id) : (view.roster.areas || []).length;
@@ -102,6 +104,12 @@ export function DutyAreaSheet({ view, area = null, saving = false, templates = [
     contact_phone: area?.contact_phone || "",
     color: area?.color || AREA_COLORS[index % AREA_COLORS.length],
     staffing: (area?.staffing || []).map((row) => ({ ...row, key: row.id })),
+    // Schichten (#2718): je Schicht „wie die Schicht“, eigene Zeiten oder „gilt hier nicht“.
+    overrides: Object.fromEntries(defs.map((def) => {
+      const own = (area?.shift_overrides || []).find((row) => row.shift_id === def.id);
+      return [def.id, own?.off ? { mode: "off", start: def.start, end: def.end }
+        : own ? { mode: "own", start: own.start, end: own.end } : { mode: "same", start: def.start, end: def.end }];
+    })),
   }));
   const [problem, setProblem] = useState("");
   const set = (key, value) => { setForm((current) => ({ ...current, [key]: value })); setProblem(""); };
@@ -135,6 +143,12 @@ export function DutyAreaSheet({ view, area = null, saving = false, templates = [
       staffing: form.staffing.map((row) => ({ id: row.id || null, event_day: row.event_day, start: row.start, end: row.end,
         min: Number(row.min) || 0, want: Math.max(Number(row.want) || 0, Number(row.min) || 0) })),
     };
+    if (defs.length) {
+      const own = defs.filter((def) => form.overrides[def.id]?.mode === "own" && (!form.overrides[def.id].start || !form.overrides[def.id].end));
+      if (own.length) return setProblem(`„${own[0].name}“: Bitte Beginn und Ende der eigenen Zeit angeben.`);
+      payload.shift_overrides = defs.filter((def) => form.overrides[def.id]?.mode !== "same").map((def) => (form.overrides[def.id].mode === "off"
+        ? { shift_id: def.id, off: true } : { shift_id: def.id, start: form.overrides[def.id].start, end: form.overrides[def.id].end }));
+    }
     const error = await onSave(payload);
     if (error) setProblem(error);
   };
@@ -197,8 +211,40 @@ export function DutyAreaSheet({ view, area = null, saving = false, templates = [
         <TextField label="Telefon (freiwillig)" type="tel" value={form.contact_phone} onChange={(value) => set("contact_phone", value)} maxLength={40} testId="duty-area-phone"
           hint="Sehen nur die Eingeteilten dieses Bereichs und die Leitung – nie in Mail, Push oder öffentlich." />
       </FormSection>
+      {defs.length ? (
+        <FormSection title="Schichten in diesem Bereich" plain hint="Zum Beispiel ist die Bar länger offen. Ändern sich die Zeiten, ziehen eingeteilte Dienste mit.">
+          <ul className="space-y-3" data-testid="duty-area-overrides">
+            {defs.map((def) => {
+              const row = form.overrides[def.id];
+              const setOverride = (patch) => set("overrides", { ...form.overrides, [def.id]: { ...row, ...patch } });
+              return (
+                <li key={def.id} className="rounded-sm border border-white/10 p-3" data-testid={`duty-area-override-${def.id}`}>
+                  <div className="grid gap-3 sm:grid-cols-[minmax(0,1.4fr)_repeat(2,minmax(0,1fr))] sm:items-end">
+                    <SelectField label={`${def.name} (${def.start}–${def.end})`} value={row.mode} onChange={(value) => setOverride({ mode: value })}
+                      testId={`duty-area-override-mode-${def.id}`}
+                      options={[["same", "Wie die Schicht"], ["own", "Eigene Zeiten"], ["off", "Gilt hier nicht"]]} />
+                    {row.mode === "own" ? (
+                      <>
+                        <TextField label="Von" type="time" value={row.start} onChange={(value) => setOverride({ start: value })} testId={`duty-area-override-start-${def.id}`} />
+                        <TextField label="Bis" type="time" value={row.end} onChange={(value) => setOverride({ end: value })} testId={`duty-area-override-end-${def.id}`} />
+                      </>
+                    ) : null}
+                  </div>
+                </li>
+              );
+            })}
+          </ul>
+        </FormSection>
+      ) : null}
       <FormSection title="Besetzung" plain hint="Je Zeitraum: so viele Personen braucht der Bereich mindestens – und so viele wären gut.">
         {form.staffing.length === 0 ? <p className="tls-type-small text-white/50">Ohne Vorgabe zeigt der Plan nur, wer da ist.</p> : null}
+        {area && staffingFromShifts(view, area.id, form.staffing).length ? (
+          <button type="button" data-testid="duty-staffing-from-shifts"
+            onClick={() => set("staffing", [...form.staffing, ...staffingFromShifts(view, area.id, form.staffing).map((row) => ({ ...row, key: Math.random().toString(36).slice(2) }))])}
+            className="tls-btn tls-btn--secondary inline-flex min-h-11 items-center gap-2 rounded-sm px-3 tls-type-label">
+            <Plus className="h-4 w-4" aria-hidden="true" /> Je Schicht einen Zeitraum
+          </button>
+        ) : null}
         <ul className="space-y-3">
           {form.staffing.map((row, position) => (
             <li key={row.key} className="rounded-sm border border-white/10 p-3" data-testid={`duty-staffing-${position}`}>
