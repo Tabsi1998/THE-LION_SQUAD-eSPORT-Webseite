@@ -1097,7 +1097,8 @@ async def list_former_sponsors():
 
 
 @router.get("/sponsors/admin")
-async def admin_list_sponsors(me: dict = Depends(require_area("content"))):
+async def admin_list_sponsors(me: dict = Depends(require_area("content", "finance"))):
+    # Lesen auch für Finanzen (#2723): die Kassa öffnet von hier den Sponsoring-Bericht. Ändern bleibt bei Inhalte.
     db = get_db()
     sp = await db.sponsors.find({}, {"_id": 0}).to_list(500)
     for s in sp:

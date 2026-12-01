@@ -1,4 +1,5 @@
-"""Sponsoring-Bericht und Verlängerungsangebot je Sponsor (#2723) - Verwaltung → Sponsoren, Bereich Inhalte (mit Zwei-Faktor).
+"""Sponsoring-Bericht und Verlängerungsangebot je Sponsor (#2723) - Verwaltung → Sponsoren, Bereich Inhalte oder Finanzen (je mit
+Zwei-Faktor, Entscheidung vom 01.12.2026): Die Kassa macht den Bericht mit, die Sponsoren pflegt weiter die Redaktion.
 
 Die Verwaltung liest Vorgaben, Leistungsnachweis, eigene Ergänzungen, Zahlen und Preise in einem Abruf, passt an und lädt das
 PDF herunter; der Vorstand schickt es selbst. Gespeichert wird je Sponsor ein Entwurf (``sponsor_reports``) und eine Liste
@@ -124,20 +125,20 @@ async def _save(db, sid: str, draft: dict, me: dict, **extra) -> None:
 
 
 @router.get("/{sid}")
-async def report_view(sid: str, refresh_prices: bool = False, me: dict = Depends(require_area("content"))):
+async def report_view(sid: str, refresh_prices: bool = False, me: dict = Depends(require_area("content", "finance"))):
     db = get_db()
     return await _view(db, await _sponsor(db, sid), force_prices=refresh_prices)
 
 
 @router.post("/{sid}/preview")
-async def report_preview(sid: str, body: DraftBody, me: dict = Depends(require_area("content"))):
+async def report_preview(sid: str, body: DraftBody, me: dict = Depends(require_area("content", "finance"))):
     """Wie der Bericht mit diesen Angaben aussähe - ohne zu speichern (etwa nach einem anderen Zeitraum)."""
     db = get_db()
     return await _view(db, await _sponsor(db, sid), _clean(body.model_dump()))
 
 
 @router.put("/{sid}")
-async def report_save(sid: str, body: DraftBody, me: dict = Depends(require_area("content"))):
+async def report_save(sid: str, body: DraftBody, me: dict = Depends(require_area("content", "finance"))):
     db = get_db()
     sponsor = await _sponsor(db, sid)
     draft = _clean(body.model_dump())
@@ -147,7 +148,7 @@ async def report_save(sid: str, body: DraftBody, me: dict = Depends(require_area
 
 
 @router.post("/{sid}/pdf")
-async def report_pdf(sid: str, body: DraftBody, request: Request, me: dict = Depends(require_area("content"))):
+async def report_pdf(sid: str, body: DraftBody, request: Request, me: dict = Depends(require_area("content", "finance"))):
     """Das PDF mit genau diesen Angaben. Der Entwurf wird dabei gespeichert - so entsteht derselbe Bericht später wieder.
     „Letztes PDF“ steht erst, wenn das PDF wirklich entstanden ist."""
     import pdf_service
@@ -182,7 +183,7 @@ async def _check_event(db, event_id: str | None) -> str | None:
 
 
 @router.post("/{sid}/items")
-async def add_item(sid: str, body: ItemBody, me: dict = Depends(require_area("content"))):
+async def add_item(sid: str, body: ItemBody, me: dict = Depends(require_area("content", "finance"))):
     """Eine eigene Ergänzung - was die Website nicht weiß (Rollup auf der Messe, Story am 12.05.). Bleibt für spätere Berichte."""
     db = get_db()
     await _sponsor(db, sid)
@@ -199,7 +200,7 @@ async def add_item(sid: str, body: ItemBody, me: dict = Depends(require_area("co
 
 
 @router.patch("/{sid}/items/{item_id}")
-async def update_item(sid: str, item_id: str, body: ItemBody, me: dict = Depends(require_area("content"))):
+async def update_item(sid: str, item_id: str, body: ItemBody, me: dict = Depends(require_area("content", "finance"))):
     db = get_db()
     if not await db[sponsor_report.ITEMS].find_one({"id": item_id, "sponsor_id": sid}, {"_id": 0, "id": 1}):
         raise HTTPException(404, "Ergänzung nicht gefunden.")
@@ -213,7 +214,7 @@ async def update_item(sid: str, item_id: str, body: ItemBody, me: dict = Depends
 
 
 @router.delete("/{sid}/items/{item_id}")
-async def delete_item(sid: str, item_id: str, me: dict = Depends(require_area("content"))):
+async def delete_item(sid: str, item_id: str, me: dict = Depends(require_area("content", "finance"))):
     db = get_db()
     removed = await db[sponsor_report.ITEMS].delete_one({"id": item_id, "sponsor_id": sid})
     if not removed.deleted_count:

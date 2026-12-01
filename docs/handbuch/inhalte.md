@@ -365,8 +365,9 @@ es selbst. Das Blatt hat vier Reiter in der Reihenfolge des PDFs; ein Punkt am R
 
 **Entwurf speichern** hält alles je Sponsor fest; **PDF herunterladen** und **PDF ansehen** speichern den Entwurf mit, damit derselbe
 Bericht später wieder entsteht. Dateiname `Sponsoring-<Sponsor>-<Jahr>.pdf`, das Jahr ist das der nächsten Laufzeit. Das PDF
-trägt die Ansprechperson und den Betrag – es ist für den Sponsor, nicht für die Öffentlichkeit. Die Rechte sind dieselben wie bei
-den Sponsoren (Bereich Inhalte, Zwei-Faktor); das Protokoll nennt nur, wer wann gespeichert oder ein PDF erstellt hat. Wird ein
+trägt die Ansprechperson und den Betrag – es ist für den Sponsor, nicht für die Öffentlichkeit. Den Bericht macht, wer den Bereich
+**Inhalte** oder **Finanzen** hat (je mit Zwei-Faktor). Mit Finanzen allein siehst du die Sponsoren nur lesend: Anlegen, Bearbeiten,
+„Sponsor werden“ und die Dolibarr-Anbindung bleiben bei Inhalte. Das Protokoll nennt nur, wer wann gespeichert oder ein PDF erstellt hat. Wird ein
 Sponsor gelöscht, gehen Entwurf und Ergänzungen mit. Preise und Vereinsdaten aus Dolibarr: [Dolibarr](../DOLIBARR.md).
 
 ### 3.7 Partner

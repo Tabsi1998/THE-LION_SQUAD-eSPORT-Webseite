@@ -16,6 +16,9 @@ vi.mock("@/components/tls/GermanDateField", () => ({
 }));
 vi.mock("@/hooks/useApiInvalidation", () => ({ useApiInvalidation: () => {} }));
 vi.mock("sonner", () => ({ toast: toastMock }));
+// Ohne Anmeldung im Test (null) gilt die volle Pflege wie bisher; mit Finanzen allein nur lesen und berichten (#2723).
+const authState = { value: null };
+vi.mock("@/context/AuthContext", () => ({ useOptionalAuth: () => authState.value }));
 
 const AdminSponsorsPage = (await import("./AdminSponsorsPage")).default;
 
@@ -41,6 +44,21 @@ beforeEach(() => {
   apiMock.patch.mockReset();
   toastMock.success.mockReset();
   toastMock.error.mockReset();
+  authState.value = null;
+});
+
+// Rechte (#2723, Entscheidung vom 01.12.2026): Finanzen sieht die Sponsoren nur lesend und öffnet „Bericht & Verlängerung“.
+test("Finanzen allein: kein Anlegen, kein Bearbeiten, aber der Bericht", async () => {
+  authState.value = { user: { id: "u-kassa", role: "player", areas: ["finance"], mfa_enabled: true, auth_mfa_verified: true } };
+  apiMock.get.mockReset();
+  mockApi(SOURCE_ON);
+  render(<MemoryRouter><AdminSponsorsPage /></MemoryRouter>);
+  expect(await screen.findByTestId("sponsor-read-only")).toHaveTextContent("die Sponsoren selbst pflegt die Redaktion");
+  expect(screen.getByTestId("sponsor-report-s1")).toBeInTheDocument();
+  expect(screen.queryByTestId("sponsor-new-btn")).toBeNull();
+  expect(screen.queryByTestId("sponsor-archive-s1")).toBeNull();
+  expect(screen.queryByTestId("dolibarr-source")).toBeNull();
+  expect(apiMock.get.mock.calls.some(([url]) => String(url).startsWith("/events"))).toBe(false);
 });
 
 // Seit #510 liegt der Schalter unter Dolibarr → Funktionen: aus = ein Satz mit dem Weg, an = Stand und „Jetzt nachlesen“.

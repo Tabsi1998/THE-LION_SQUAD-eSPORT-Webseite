@@ -132,6 +132,27 @@ async def test_only_content_editors_with_two_factor(flow):
 
 
 @pytest.mark.asyncio
+async def test_finance_may_make_the_report_but_not_edit_sponsors(flow):
+    """Entscheidung zu #2723: Bericht mit Bereich Inhalte oder Finanzen, je mit Zwei-Faktor. Die Kassa liest die Sponsorenliste,
+    um den Bericht zu öffnen - ändern bleibt bei Inhalte."""
+    await seed(flow)
+    kassa = await flow.add_user(role="player", name="kassa")
+    kassa["areas"] = ["finance"]
+    await flow.db.users.update_one({"id": kassa["id"]}, {"$set": {"areas": ["finance"]}})
+    flow.act_as(kassa)
+    view = await flow.get("/api/sponsoring/reports/s-gold")
+    assert view.status_code == 200, view.text
+    assert (await flow.post("/api/sponsoring/reports/s-gold/items", json={"day": "2026-05-12", "text": "Story"})).status_code == 200
+    assert (await flow.post("/api/sponsoring/reports/s-gold/pdf", json=view.json()["draft"])).status_code == 200
+    assert (await flow.get("/api/sponsors/admin")).status_code == 200
+    assert (await flow.patch("/api/sponsors/s-gold", json={"description": "x"})).status_code == 403
+    assert (await flow.put("/api/sponsoring/offer/admin", json={"intro": "x"})).status_code == 403
+    flow.act_as({**kassa, "auth_mfa_verified": False})
+    assert (await flow.get("/api/sponsoring/reports/s-gold")).status_code == 403
+    assert (await flow.get("/api/sponsors/admin")).status_code == 403
+
+
+@pytest.mark.asyncio
 async def test_proof_counts_only_what_happened_in_the_period(flow, fake):
     await connect(flow)
     await seed(flow, fake)
