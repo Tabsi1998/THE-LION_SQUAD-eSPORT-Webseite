@@ -185,6 +185,17 @@ async def test_mail_nur_mit_haken_frist_und_einmal_je_abfrage(flow):
 
 
 @pytest.mark.asyncio
+async def test_wuensche_fallen_genau_30_tage_nach_dem_tag_weg(flow):
+    """Review #2718 (L2): wie in DATA_PROTECTION.md - 30 Tage nach dem Tag (nach seinem Ende in Wien), nicht einen Tag später."""
+    await flow.db.duty_shift_wishes.insert_one({"id": new_id(), "roster_id": "r", "event_id": "e", "user_id": "u", "event_day": "2026-03-01",
+                                                "choice": "all", "note": "Notiz"})
+    vienna = duty_time.VIENNA
+    from datetime import datetime
+    assert await duty_shift_wishes.purge(flow.db, now=datetime(2026, 3, 31, 23, 30, tzinfo=vienna)) == 0, "am 30. Tag danach noch da"
+    assert await duty_shift_wishes.purge(flow.db, now=datetime(2026, 4, 1, 0, 30, tzinfo=vienna)) == 1, "danach weg"
+
+
+@pytest.mark.asyncio
 async def test_frist_je_person_nur_laenger_mit_nachricht_und_beendet_bleibt_beendet(flow):
     """Review #2718 (M1): Eine neue Abfrage ändert Frist und Stand der schon Gefragten nie still. Die Frist gilt je Person und
     wird nur länger (das Maximum aus alter und neuer); wird sie länger, kommt einmal „Mehr Zeit …“. Eine beendete Abfrage öffnet

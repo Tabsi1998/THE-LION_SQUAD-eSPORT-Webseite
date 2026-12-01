@@ -21,7 +21,7 @@ Im Protokoll stehen nur Kennungen und Zahlen.
 from __future__ import annotations
 
 import logging
-from datetime import date, datetime, timedelta, timezone
+from datetime import date, datetime, timedelta
 
 from models import new_id, now_utc
 from services import duty_roster, duty_shift_defs, duty_time
@@ -525,7 +525,9 @@ async def export_rows(db, user_id: str) -> list[dict]:
 
 
 async def purge(db, now: datetime | None = None) -> int:
-    """Frist (``DATA_PROTECTION.md``): ``REASON_KEEP_DAYS`` Tage nach dem Tag fallen Wunsch und Notiz ganz weg."""
-    cutoff = ((now or now_utc()).astimezone(timezone.utc) - timedelta(days=REASON_KEEP_DAYS + 1)).astimezone(duty_time.VIENNA).date()
+    """Frist (``DATA_PROTECTION.md``): ``REASON_KEEP_DAYS`` Tage nach dem Tag fallen Wunsch und Notiz ganz weg - gezählt ab dem Ende
+    des Tages in Wien: Ein Wunsch für den 1. März geht ab dem 1. April (Review #2718, L2)."""
+    today = (now or now_utc()).astimezone(duty_time.VIENNA).date()
+    cutoff = today - timedelta(days=REASON_KEEP_DAYS)
     result = await db.duty_shift_wishes.delete_many({"event_day": {"$lt": cutoff.isoformat()}})
     return int(getattr(result, "deleted_count", 0) or 0)
