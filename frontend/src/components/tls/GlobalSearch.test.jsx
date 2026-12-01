@@ -9,7 +9,12 @@ import { addRecentSearch, clearRecentSearches, loadRecentSearches } from "@/lib/
 const apiMock = { get: vi.fn() };
 vi.mock("@/lib/api", () => ({ api: apiMock, resolveMediaUrl: (value) => value || "" }));
 
-const { GlobalSearch, groupResults, isTyping, opensSearch } = await import("./GlobalSearch");
+const { GlobalSearch, isTyping, loadSearchDialog, opensSearch } = await import("./GlobalSearch");
+const { groupResults } = await import("./GlobalSearchDialog");
+
+// Der Dialog lädt erst beim ersten Öffnen (#2650) - hier vorab, wie nach dem Zeigen auf die Lupe: Er steht sofort.
+// Den Platzhalter davor prüft GlobalSearch.lazy.test.jsx.
+beforeAll(() => loadSearchDialog());
 
 // Treffer-Wörter stehen in eigenen Elementen (fett) - gesucht wird darum über den ganzen Text eines Treffers.
 function queryOption(text) {

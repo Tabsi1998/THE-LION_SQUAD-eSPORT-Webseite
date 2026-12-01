@@ -12,7 +12,7 @@ import { ChannelIcon, channelColor } from "@/components/tls/ChannelIcon";
 import { api, resolveMediaUrl } from "@/lib/api";
 import { useApiInvalidation } from "@/hooks/useApiInvalidation";
 import { useDocumentTitle } from "@/hooks/useDocumentTitle";
-import { useCanonicalSlugRedirect } from "@/hooks/useCanonicalSlugRedirect";
+import { useCanonicalSlugRedirect, useRequestSlug } from "@/hooks/useCanonicalSlugRedirect";
 import { seoTextPreview } from "@/lib/textPreview";
 import { formatWhen } from "@/lib/datetime";
 import { asInstant } from "@/lib/vienna";
@@ -56,7 +56,10 @@ export function channelDetail(channel, twitch, discord) {
 }
 
 export default function PartnerDetailPage() {
-  const { slug } = useParams();
+  const { slug: routeSlug } = useParams();
+  // Umbenannt (#2709): nach dem Tausch der Adresse lädt die Seite weiter mit dem angefragten Slug - kein zweites Laden.
+  const slug = useRequestSlug(routeSlug);
+  const [loadedFor, setLoadedFor] = useState(null);
   const [partner, setPartner] = useState(null);
   const [state, setState] = useState("loading");
   const [openTool, setOpenTool] = useState(null);
@@ -66,6 +69,7 @@ export default function PartnerDetailPage() {
     try {
       const { data } = await api.get(`/partners/${encodeURIComponent(slug)}`);
       setPartner(data);
+      setLoadedFor(slug);
       setState("ready");
     } catch {
       setPartner(null);
@@ -74,7 +78,7 @@ export default function PartnerDetailPage() {
   }, [slug]);
   useEffect(() => { load(); }, [load]);
   useApiInvalidation(load, ["partners", "news"]);
-  useCanonicalSlugRedirect(slug, partner?.slug, "/partners");
+  useCanonicalSlugRedirect(routeSlug, partner?.slug, "/partners", "", { loadedFor, id: partner?.id });
   useDocumentTitle(partner?.name || "Partner", seoTextPreview(partner?.description, "Partner von THE LION SQUAD eSports."), { image: partner?.logo_url });
 
   if (state === "loading") {

@@ -59,3 +59,27 @@ describe("TournamentBracketPage", () => {
     await waitFor(() => expect(live.options?.tournamentId).toBe("t1"));
   });
 });
+
+// Umbenannt (#2709): die alte Adresse tauscht auf die neue - Unterseite bleibt, geladen wird nicht noch einmal.
+describe("TournamentBracketPage nach dem Umbenennen", () => {
+  it("tauscht /tournaments/<alt>/bracket gegen die neue Adresse ohne zweites Laden", async () => {
+    const { api } = await import("@/lib/api");
+    const { useLocation } = await import("react-router-dom");
+    function Where() {
+      const location = useLocation();
+      return <div data-testid="where">{location.pathname}</div>;
+    }
+    api.get.mockClear();
+    render(
+      <MemoryRouter initialEntries={["/tournaments/cup-vorjahr/bracket"]}>
+        <Where />
+        <Routes><Route path="/tournaments/:slug/bracket" element={<TournamentBracketPage />} /></Routes>
+      </MemoryRouter>,
+    );
+    await waitFor(() => expect(screen.getByTestId("where")).toHaveTextContent("/tournaments/cup/bracket"));
+    await act(async () => {});
+    const calls = api.get.mock.calls.map(([url]) => url);
+    expect(calls.filter((url) => url === "/tournaments/cup-vorjahr")).toHaveLength(1);
+    expect(calls).not.toContain("/tournaments/cup");
+  });
+});

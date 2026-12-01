@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { Suspense, useEffect, useMemo, useRef, useState } from "react";
 import { numberItems } from "@/lib/clubNumbers";
 import { Link } from "react-router-dom";
 import { api } from "@/lib/api";
@@ -12,12 +12,10 @@ import { PhaseBadge } from "@/components/tls/PhaseBadge";
 import { Reveal } from "@/components/tls/Reveal";
 import { MascotBadge } from "@/components/tls/Logo";
 import { LazyImg } from "@/components/tls/LazyImg";
-import { SeasonPassWidget } from "@/components/tls/SeasonPassWidget";
 import { HomeTodayStrip } from "@/components/tls/HomeTodayStrip";
 import { HomeLeaguePromo } from "@/components/tls/HomeLeaguePromo";
 import { SponsorTicker } from "@/components/tls/SponsorTicker";
-import { LiveStreamSlider } from "@/components/tls/LiveStreamSlider";
-import { TwitchClips } from "@/components/tls/TwitchClips";
+import { lazyPage } from "@/lib/chunkReload";
 import { useApiInvalidation } from "@/hooks/useApiInvalidation";
 import { useDocumentTitle } from "@/hooks/useDocumentTitle";
 import { useChangedKeys, useCountdown } from "@/hooks/useLiveChanges";
@@ -39,6 +37,12 @@ import { childSummary, nestUnderEvents } from "@/lib/eventGroups";
 import { LoadState, LoadStaleNotice } from "@/components/tls/LoadState";
 import { useLoad } from "@/hooks/useLoad";
 import { When } from "@/components/tls/When";
+
+// Live-Streams, Clips und Jahreswertung (#2650): Sie holen ihre Daten selbst und stehen erst da, wenn es welche gibt - bis
+// dahin ist an ihrer Stelle nichts. Darum laden sie mit der Startseite nach statt im Start; lädt einer nicht, fehlt nur er.
+const LiveStreamSlider = lazyPage(() => import("@/components/tls/LiveStreamSlider").then((m) => ({ default: m.LiveStreamSlider })), { optional: true });
+const TwitchClips = lazyPage(() => import("@/components/tls/TwitchClips").then((m) => ({ default: m.TwitchClips })), { optional: true });
+const SeasonPassWidget = lazyPage(() => import("@/components/tls/SeasonPassWidget").then((m) => ({ default: m.SeasonPassWidget })), { optional: true });
 
 const HOME_DESCRIPTION = "THE LION SQUAD eSports ist ein Gaming und eSports Verein aus Tirol mit Community, Turnieren, Fast-Lap-Challenges, Events, Mitgliedschaft und Vereinsleben.";
 
@@ -143,8 +147,8 @@ export default function HomePage() {
 
       <ClubNumbers numbers={state?.club_numbers} shown={state?.club_numbers_shown} />
       {/* Discord (#581): online und im Voice - nur Zahlen, nur bei eingeschaltetem Server-Widget. */}
-      <LiveStreamSlider />
-      <TwitchClips />
+      <Suspense fallback={null}><LiveStreamSlider /></Suspense>
+      <Suspense fallback={null}><TwitchClips /></Suspense>
       {/* Sponsoren groß (#968). Die Partner stehen als kleineres Band im Footer direkt unter den Sponsoren. */}
       <SponsorTicker placement="home" spotlight />
 
@@ -195,7 +199,7 @@ export default function HomePage() {
       )}
 
       {/* Jahreswertung widget */}
-      <SeasonPassWidget />
+      <Suspense fallback={null}><SeasonPassWidget /></Suspense>
 
       {newsItems.length > 0 && (
         <Reveal as="section" className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-16" data-testid="home-news">

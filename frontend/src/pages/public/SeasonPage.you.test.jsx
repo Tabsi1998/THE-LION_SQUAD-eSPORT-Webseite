@@ -9,7 +9,7 @@ vi.mock("@/lib/api", () => ({ api: apiMock, resolveMediaUrl: (value) => value ||
 vi.mock("@/components/tls/PublicLayout", () => ({ PublicLayout: ({ children }) => <div>{children}</div> }));
 vi.mock("@/hooks/useDocumentTitle", () => ({ useDocumentTitle: () => {} }));
 vi.mock("@/hooks/useApiInvalidation", () => ({ useApiInvalidation: () => {} }));
-vi.mock("@/hooks/useCanonicalSlugRedirect", () => ({ useCanonicalSlugRedirect: () => {} }));
+vi.mock("@/hooks/useCanonicalSlugRedirect", () => ({ useCanonicalSlugRedirect: () => {}, useRequestSlug: (slug) => slug }));
 let authState = { user: null };
 vi.mock("@/context/AuthContext", () => ({ useAuth: () => authState }));
 

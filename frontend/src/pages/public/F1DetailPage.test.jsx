@@ -14,7 +14,7 @@ vi.mock("@/components/tls/StreamEmbed", () => ({ StreamEmbed: () => null }));
 vi.mock("@/hooks/useDocumentTitle", () => ({ useDocumentTitle: () => {} }));
 vi.mock("@/hooks/useApiInvalidation", () => ({ useApiInvalidation: () => {} }));
 vi.mock("@/hooks/useLiveRefresh", () => ({ useLiveRefresh: () => {} }));
-vi.mock("@/hooks/useCanonicalSlugRedirect", () => ({ useCanonicalSlugRedirect: () => {} }));
+vi.mock("@/hooks/useCanonicalSlugRedirect", () => { const accepts = () => true; return { useCanonicalSlugRedirect: () => {}, useRequestSlug: (slug) => slug, useSlugAlias: (slug) => ({ requestSlug: slug, aliasId: null, accepts }) }; });
 vi.mock("@/hooks/useLapBoardMotion", () => ({ useLapBoardMotion: () => ({ best: null, chips: new Map(), fresh: new Set(), fromMs: new Map() }) }));
 let authState = { user: null, isTournamentLead: false };
 vi.mock("@/context/AuthContext", () => ({ useAuth: () => authState }));

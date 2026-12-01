@@ -71,6 +71,13 @@ Turnierleitung. Die Turnierleitung allein darf keine News, Galerie, Sponsoren od
 2. **Titel**, **Adresse (Link)** (entsteht aus dem Titel, z. B. `/news/herbst-lan-2026`), **Kurzbeschreibung** (steht in der
    Liste, in Suchmaschinen und beim Teilen), **Inhalt**. Formatiert wird mit den Knöpfen über dem Text; Karten für Turniere,
    Events und Fast Laps setzt ihr unter **Personen und Verknüpfungen** mit **Einbetten** hinein.
+
+   **Umbenennen:** Ändert ihr den **Titel** eines gespeicherten Beitrags, baut der Server beim Speichern die **Adresse (Link)** neu aus
+   dem Titel – auch wenn sie vorher von Hand gesetzt war. Die **alte Adresse leitet weiter**, auch nach mehrmaligem Umbenennen; Links
+   aus Newsletter und Discord funktionieren also weiter. Die Link-Vorschau (WhatsApp, Suchmaschinen) nennt bei öffentlichen,
+   veröffentlichten Beiträgen auf der Website gleich die neue Adresse („Nur App“ nicht). Eine eigene Adresse: im selben Speichern auch
+   **Adresse (Link)** ändern – die eingetragene gilt; ist sie belegt, hängt der Server eine Zahl an (`-2`). Bekommt später ein anderer
+   Beitrag den alten Titel, gehört ihm die alte Adresse. Bei Events und Turnieren ist es genauso ([Events 3.1](events.md#31-event-anlegen-und-veröffentlichen)).
 3. **Bild** (oben und beim Teilen). Optional **Video (YouTube-Link)**: erscheint oben als Player, statt des Bilds, und erst
    nach Zustimmung zu externen Medien.
 4. **Kategorie**: Verein, Turniere, Events, Community, Sponsoren, Mitglieder, Teams, Ankündigung, Rückblick, Wartung.

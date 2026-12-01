@@ -6,7 +6,7 @@ import { PublicLayout } from "@/components/tls/PublicLayout";
 import { PublicLoadingState } from "@/components/tls/PublicLoadingState";
 import { StatusBadge } from "@/components/tls/StatusBadge";
 import { useApiInvalidation } from "@/hooks/useApiInvalidation";
-import { useCanonicalSlugRedirect } from "@/hooks/useCanonicalSlugRedirect";
+import { useCanonicalSlugRedirect, useRequestSlug } from "@/hooks/useCanonicalSlugRedirect";
 import { useDocumentTitle } from "@/hooks/useDocumentTitle";
 import { seoTextPreview } from "@/lib/textPreview";
 import { Award, BarChart3, CalendarDays, CheckCircle2, CircleGauge, Flag, Medal, MessageCircle, ShieldCheck, Star, Timer, Trophy, Users, Zap } from "lucide-react";
@@ -67,7 +67,10 @@ const TONE = {
 };
 
 export default function SeasonPage() {
-  const { slug } = useParams();
+  const { slug: routeSlug } = useParams();
+  // Umbenannt (#2709): nach dem Tausch der Adresse lädt die Seite weiter mit dem angefragten Slug - kein zweites Laden.
+  const slug = useRequestSlug(routeSlug);
+  const [loadedFor, setLoadedFor] = useState(null);
   const { user } = useAuth();
   // Ecken-Klammern (#1316): deine Zeile der Gesamtwertung trägt Winkel, Fläche und „Du“ (am Podest nur „Du“).
   const isMine = (row) => Boolean(user?.id) && row.user_id === user.id;
@@ -78,10 +81,11 @@ export default function SeasonPage() {
     image: season?.banner_url,
     canonical: season?.slug ? `${window.location.origin}/seasons/${season.slug}` : undefined,
   });
-  useCanonicalSlugRedirect(slug, season?.slug, "/seasons");
+  useCanonicalSlugRedirect(routeSlug, season?.slug, "/seasons", "", { loadedFor, id: season?.id });
   const load = useCallback(async () => {
     const { data: st } = await api.get(`/seasons/${slug}/standings`);
     setData(st);
+    setLoadedFor(slug);
   }, [slug]);
   useEffect(() => { load(); }, [load]);
   useApiInvalidation(load, ["seasons", "tournaments", "f1", "users"]);

@@ -14,7 +14,7 @@ import pytest_asyncio
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[1]))
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
 
-from flow_harness import make_flow  # noqa: E402
+from flow_harness import load_application, make_flow  # noqa: E402
 from league_match_world import ids, world as league_world  # noqa: E402
 from match_proof_world import user  # noqa: E402
 from services import league_procedures, match_proofs  # noqa: E402
@@ -420,7 +420,9 @@ async def test_many_matches_with_procedures_cost_one_decision_per_staffel(flow, 
 
 
 def test_the_guard_reads_every_json_variant_and_sits_outside_any_compression():
-    import server
+    # Die App über das Harness, nie per ``import server``: Ist das der erste Test im Prozess, entstünde die App mit der
+    # Umgebung der Shell, ohne den Testhost - jeder Ablauf-Test danach im Prozess bekäme 400 „Invalid host header“.
+    _database, server, _current_user, _optional_user = load_application()
     from services.procedure_response_guard import SELF_GUARDED_PATHS, is_json
 
     assert all(is_json(kind) for kind in ("application/json", "application/json; charset=utf-8", "application/problem+json", "APPLICATION/VND.API+JSON"))
