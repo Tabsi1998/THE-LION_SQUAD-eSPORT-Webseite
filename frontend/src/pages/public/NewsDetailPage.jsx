@@ -17,7 +17,7 @@ import { StoreButton } from "@/components/tls/StoreButton";
 import { getCachedBranding, onBrandingUpdated } from "@/lib/brandingEvents";
 import { footerButtons } from "@/lib/siteFooter";
 import { useApiInvalidation } from "@/hooks/useApiInvalidation";
-import { useCanonicalSlugRedirect } from "@/hooks/useCanonicalSlugRedirect";
+import { useCanonicalSlugRedirect, useRequestSlug } from "@/hooks/useCanonicalSlugRedirect";
 import { useDocumentTitle } from "@/hooks/useDocumentTitle";
 import { seoTextPreview } from "@/lib/textPreview";
 import { Pin, ArrowLeft, ArrowRight, Calendar, Trophy, Users, Flag, Clock, Link2, Share2, MessageCircle, Newspaper, User, Smartphone } from "lucide-react";
@@ -141,7 +141,10 @@ function AppOnlyStores() {
 
 export default function NewsDetailPage() {
   const { slug } = useParams();
+  // Umbenannt (#2709): nach dem Tausch der Adresse lädt die Seite weiter mit dem angefragten Slug - kein zweites Laden.
+  const requestSlug = useRequestSlug(slug);
   const [post, setPost] = useState(null);
+  const [loadedFor, setLoadedFor] = useState(null);
   const [more, setMore] = useState([]);
   const [error, setError] = useState(null);
   const seoDescription = seoTextPreview(post?.excerpt || post?.content, "News von THE LION SQUAD eSports aus Tirol.");
@@ -150,17 +153,18 @@ export default function NewsDetailPage() {
     type: "article",
     canonical: post?.slug ? `${window.location.origin}/news/${post.slug}` : undefined,
   });
-  useCanonicalSlugRedirect(slug, post?.slug, "/news");
+  useCanonicalSlugRedirect(slug, post?.slug, "/news", "", { loadedFor });
 
   // Ohne Anmeldeprovider (Tests, Einbettung) gibt es keinen Leser - und keinen Marker.
   const user = useOptionalAuth()?.user || null;
   const load = useCallback(() => {
-    api.get(`/news/${slug}`).then(({ data }) => {
+    api.get(`/news/${requestSlug}`).then(({ data }) => {
       setPost(data);
+      setLoadedFor(requestSlug);
       setError(null);
       // Gelesen-Marker (#616): nur mit Anmeldung, nur die Zahl - still im Hintergrund.
       // Bewusst still: nur die Lesemarke.
-      if (user?.id) api.post(`/news/${slug}/read`, null, { skipInvalidation: true }).catch(() => {});
+      if (user?.id) api.post(`/news/${data?.slug || requestSlug}/read`, null, { skipInvalidation: true }).catch(() => {});
     }).catch((e) => {
       const status = e.response?.status;
       const detail = e.response?.data?.detail;
@@ -171,7 +175,7 @@ export default function NewsDetailPage() {
       else setError({ title: status === 403 ? "Dieser Beitrag ist nicht öffentlich." : "Nicht gefunden." });
     });
     api.get("/news?limit=6").then(({ data }) => setMore(Array.isArray(data) ? data : data?.items || [])).catch(() => setMore([]));
-  }, [slug, user?.id]);
+  }, [requestSlug, user?.id]);
 
   useEffect(() => {
     load();

@@ -12,7 +12,7 @@ vi.mock("@/context/AuthContext", () => ({ useAuth: () => ({ user: authUser }) })
 vi.mock("sonner", () => ({ toast: { success: vi.fn(), error: vi.fn() } }));
 const liveCalls = [];
 vi.mock("@/hooks/useLiveRefresh", () => ({ useLiveRefresh: (load, resources, options) => { liveCalls.push({ resources, options }); } }));
-vi.mock("@/hooks/useCanonicalSlugRedirect", () => ({ useCanonicalSlugRedirect: () => {} }));
+vi.mock("@/hooks/useCanonicalSlugRedirect", () => ({ useCanonicalSlugRedirect: () => {}, useRequestSlug: (slug) => slug }));
 vi.mock("@/hooks/useDocumentTitle", () => ({ useDocumentTitle: () => {} }));
 vi.mock("@/components/tls/ConfirmDialog", () => ({ useConfirm: () => async () => true }));
 vi.mock("@/components/tls/PublicLayout", () => ({ PublicLayout: ({ children }) => <div>{children}</div> }));

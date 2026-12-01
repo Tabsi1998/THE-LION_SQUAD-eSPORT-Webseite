@@ -14,7 +14,7 @@ vi.mock("@/lib/api", () => ({ api: apiMock, resolveMediaUrl: (v) => v || "" }));
 vi.mock("@/components/tls/PublicLayout", () => ({ PublicLayout: ({ children }) => <div>{children}</div> }));
 vi.mock("@/hooks/useApiInvalidation", () => ({ useApiInvalidation: () => {} }));
 vi.mock("@/hooks/useDocumentTitle", () => ({ useDocumentTitle: () => {} }));
-vi.mock("@/hooks/useCanonicalSlugRedirect", () => ({ useCanonicalSlugRedirect: () => {} }));
+vi.mock("@/hooks/useCanonicalSlugRedirect", () => ({ useCanonicalSlugRedirect: () => {}, useRequestSlug: (slug) => slug }));
 vi.mock("sonner", () => ({ toast: toastMock }));
 
 const { default: NewsDetailPage, stripLeadingTitle, readingMinutes, splitAfterFirstParagraph, previewText } = await import("./NewsDetailPage");

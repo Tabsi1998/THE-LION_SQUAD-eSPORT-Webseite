@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import { useParams, Link, useNavigate, useSearchParams } from "react-router-dom";
+import { useParams, Link, useLocation, useNavigate, useSearchParams } from "react-router-dom";
 import { api, formatRequestError, resolveMediaUrl } from "@/lib/api";
 import { PublicLayout } from "@/components/tls/PublicLayout";
 import { PrintLink } from "@/components/tls/print/PrintLink";
@@ -38,7 +38,7 @@ import { companionNamesText, companionRowsError, companionsPayload } from "@/lib
 import { forgetAccess, hideAccessFromAddress, storedAccess } from "@/lib/eventAccess";
 import { useApiInvalidation } from "@/hooks/useApiInvalidation";
 import { prefersReducedMotion } from "@/hooks/useLiveChanges";
-import { useCanonicalSlugRedirect } from "@/hooks/useCanonicalSlugRedirect";
+import { useCanonicalSlugRedirect, useRequestSlug } from "@/hooks/useCanonicalSlugRedirect";
 import { useDocumentTitle } from "@/hooks/useDocumentTitle";
 import { useSubmissionGuard } from "@/hooks/useSubmissionGuard";
 import { renderMarkdownLite } from "@/lib/markdownLite";
@@ -173,11 +173,16 @@ function SectionTitle({ icon: Icon, accent = "#9F7AEA", children }) {
 
 export default function EventDetailPage() {
   const { slug } = useParams();
+  // Umbenannt (#2709): nach dem Tausch der Adresse lädt die Seite weiter mit dem angefragten Slug - kein zweites Laden,
+  // und das gemerkte Token eines Begleit-Links gilt weiter.
+  const requestSlug = useRequestSlug(slug);
+  const location = useLocation();
   const [searchParams, setSearchParams] = useSearchParams();
   // Ein Begleit-Link (#2615) nimmt sein Token nach dem Laden aus der Adresse - die Seite hält es für diesen Tab.
-  const accessToken = searchParams.get("access") || storedAccess(slug);
+  const accessToken = searchParams.get("access") || storedAccess(requestSlug);
   const { user } = useAuth();
   const [e, setE] = useState(null);
+  const [loadedFor, setLoadedFor] = useState(null);
   const [error, setError] = useState(null);
   // „Anmelden“ im Fakten-Kasten öffnet das Formular unter „Dein Event“ und springt dorthin.
   const [registerOpen, setRegisterOpen] = useState(false);
@@ -196,18 +201,19 @@ export default function EventDetailPage() {
     type: "event",
     canonical: e?.slug ? `${window.location.origin}/events/${e.slug}` : undefined,
   });
-  useCanonicalSlugRedirect(slug, e?.slug, "/events");
+  useCanonicalSlugRedirect(slug, e?.slug, "/events", "", { loadedFor });
 
   const load = useCallback(() => {
-    return api.get(`/events/${slug}`, { params: accessToken ? { access: accessToken } : undefined }).then(({ data }) => {
+    return api.get(`/events/${requestSlug}`, { params: accessToken ? { access: accessToken } : undefined }).then(({ data }) => {
       setE(data);
+      setLoadedFor(requestSlug);
       setError(null);
-      if (data?.companion_access && accessToken) hideAccessFromAddress(slug, accessToken);
-      else if (!data?.companion_access) forgetAccess(slug);
+      if (data?.companion_access && accessToken) hideAccessFromAddress(requestSlug, accessToken);
+      else if (!data?.companion_access) forgetAccess(requestSlug);
     }).catch((err) => {
       setError(err.response?.status === 403 ? "Dieses Event ist nicht öffentlich zugänglich." : "Event nicht gefunden.");
     });
-  }, [slug, accessToken]);
+  }, [requestSlug, accessToken]);
 
   useEffect(() => {
     load();
@@ -215,7 +221,7 @@ export default function EventDetailPage() {
 
   useApiInvalidation(load, ["events", "tournaments", "f1", "gallery", "news"]);
   // Hinweis der Turnierleitung an das ganze Event (#1166) - die eines einzelnen Turniers stehen auf dessen Seite.
-  const notices = useNotices(slug ? `/events/${encodeURIComponent(slug)}/notices${accessToken ? `?access=${encodeURIComponent(accessToken)}` : ""}` : null);
+  const notices = useNotices(requestSlug ? `/events/${encodeURIComponent(requestSlug)}/notices${accessToken ? `?access=${encodeURIComponent(accessToken)}` : ""}` : null);
   const eventNotices = notices.filter((item) => item.target === "event");
 
   // Aus der News (#1266): ?anmelden=1 öffnet das Anmeldeformular unter „Dein Event“ und springt dorthin - wie der
@@ -249,7 +255,8 @@ export default function EventDetailPage() {
       if (key === "overview") next.delete("tab");
       else next.set("tab", key);
       return next;
-    }, { replace: true });
+      // Der gemerkte Lade-Slug (#2709) bleibt im Verlaufseintrag - sonst lädt der Reiterwechsel die Seite neu.
+    }, { replace: true, state: location.state });
   };
   const finishPlayAlong = () => {
     setPlayAlong(false);
