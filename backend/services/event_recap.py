@@ -13,7 +13,8 @@
   eingecheckt, nicht Warteliste, nicht „nicht erschienen“), Turnier-Anmeldung (selbst oder in dem Team, in dem sie
   damals stand - ``services/event_roster.py``, nie das heutige Team) oder eine gefahrene Zeit. Dazu der eigene Platz
   je Turnier und die beste Runde je Fast Lap.
-- Namen gesperrter, deaktivierter oder gelöschter Konten stehen neutral als „Teilnehmer“ da; Ergebnis und Rang bleiben.
+- Namen gesperrter, deaktivierter oder gelöschter Konten stehen neutral als „Spieler“ da (#2700, wie überall); Ergebnis
+  und Rang bleiben.
 - Fast-Lap-Podest nach der Profilregel (#2700, ``fastlap_named``): Fahrer ohne gelistetes Profil unter
   ``hidden_person_name``, außer für sie selbst und die Leitung der Fast Lap - wie die Bestenliste.
 - Alle Turniere und Fast Laps eines Events werden mit je einer Abfrage geladen (``$in``), nicht einzeln.
@@ -28,7 +29,7 @@ from services.competition_read import CompetitionReadModel, observe_structure_re
 from services.competition_standings import games_won_text, place_paths, standings_for_structure
 from services.event_roster import registration_players
 from services.fastlap_standings import championship_totals, effective_ms, official_query
-from services.profile_avatars import hidden_person_name, listed_accounts
+from services.profile_avatars import HIDDEN_PERSON_NAME, hidden_person_name, listed_accounts
 from services.visibility import lead_can_see, user_can_see
 from services.date_text import as_utc
 
@@ -99,7 +100,8 @@ def challenge_over(challenge: dict, now: datetime) -> bool:
 
 # ---------------------------------------------------------------- Namen
 
-NEUTRAL_NAME = "Teilnehmer"
+# Gesperrte, abgeschaltete und gelöschte Konten heißen überall „Spieler“ (#2700) - wie in ``services/profile_avatars.py``.
+NEUTRAL_NAME = HIDDEN_PERSON_NAME
 USER_FIELDS = {"_id": 0, "id": 1, "username": 1, "display_name": 1, "is_active": 1, "is_banned": 1, "anonymized_at": 1}
 
 

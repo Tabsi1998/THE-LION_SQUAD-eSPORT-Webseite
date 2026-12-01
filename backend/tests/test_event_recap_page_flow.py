@@ -221,8 +221,9 @@ async def test_names_of_blocked_or_deleted_accounts_are_neutral(flow, change):
     await flow.db.users.update_one({"id": lena["id"]}, {"$set": change})
     flow.act_as(None)
     recap = (await flow.get("/api/events/sommer-lan/recap")).json()
-    assert recap["winners"][0]["podium"][1] == {"rank": 2, "name": "Teilnehmer", "team": False, "path": "im Finale", "won": 0, "detail": "kein Spiel gewonnen"}, "Rang bleibt, Name neutral"
-    assert recap["fastlaps"][0]["podium"][0]["name"] == "Teilnehmer" and recap["fastlaps"][0]["podium"][0]["detail"] == "1:31.234"
+    # „Spieler“ wie überall (#2700): Teamseite, Matchchat, Fast Lap und Jahreswertung nennen solche Konten genauso.
+    assert recap["winners"][0]["podium"][1] == {"rank": 2, "name": "Spieler", "team": False, "path": "im Finale", "won": 0, "detail": "kein Spiel gewonnen"}, "Rang bleibt, Name neutral"
+    assert recap["fastlaps"][0]["podium"][0]["name"] == "Spieler" and recap["fastlaps"][0]["podium"][0]["detail"] == "1:31.234"
     assert "Lena" not in str(recap["winners"]) and "lena" not in str(recap["fastlaps"])
     # Gegenprobe: aktives Konto mit Namen.
     await flow.db.users.update_one({"id": lena["id"]}, {"$set": {"is_banned": False, "is_active": True}, "$unset": {"anonymized_at": ""}})
