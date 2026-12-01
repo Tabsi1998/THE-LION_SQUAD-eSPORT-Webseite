@@ -639,7 +639,7 @@ function TierDetail({ tier, group, label, rarityPercent, pins, share }) {
   const hasRarity = rarityPercent !== undefined && rarityPercent !== null;
   const color = tier.earned ? tierTone(tier) : "rgba(255,255,255,0.2)";
   return (
-    <div className="tls-path__detail" style={{ "--tls-path-acc": color }} data-testid={`achievement-detail-${tier.code}`} aria-live="polite">
+    <div className="tls-path__detail" style={{ "--tls-path-acc": color }} data-testid={`achievement-detail-${tier.code}`}>
       <div className="min-w-0">
         <div className="flex flex-wrap items-baseline gap-x-2.5 gap-y-1">
           <span className="tls-type-label" style={{ color: medalTextColor(tier.material, { earned: tier.earned }) }}>{label}</span>
@@ -769,7 +769,7 @@ function TierPath({ group, earnedOnly = false, filtered = false, rarity = null, 
                 type="button"
                 className="tls-path__node tls-medal-hover"
                 style={{ "--i": i }}
-                aria-pressed={index === i}
+                aria-current={index === i ? "step" : undefined}
                 aria-label={`${label}, ${tier.name}${measurable(tier) ? `, ab ${number(tier.target)}` : ""}${tier.earned ? (tier.earned_at ? `, erreicht ${fullDay(tier.earned_at)}` : ", erreicht, Datum unbekannt") : ", offen"}`}
                 data-testid={`achievement-tier-${tier.code}`}
                 data-earned={tier.earned ? "true" : "false"}
@@ -790,15 +790,18 @@ function TierPath({ group, earnedOnly = false, filtered = false, rarity = null, 
           })}
         </div>
       </div>
-      <TierDetail
-        key={current.code}
-        tier={current}
-        group={group}
-        label={levelLabel(current.level, group, current)}
-        rarityPercent={rarity?.tiers?.[current.code]}
-        pins={pins}
-        share={share}
-      />
+      {/* Der Live-Bereich bleibt stehen, nur sein Inhalt wechselt - so liest ein Screenreader die neue Stufe vor. */}
+      <div aria-live="polite" data-testid={`achievement-detail-live-${group.code}`}>
+        <TierDetail
+          key={current.code}
+          tier={current}
+          group={group}
+          label={levelLabel(current.level, group, current)}
+          rarityPercent={rarity?.tiers?.[current.code]}
+          pins={pins}
+          share={share}
+        />
+      </div>
       {history.length > 0 && (
         <div className="tls-path__history" data-testid={`achievement-history-${group.code}`}>
           <span className="tls-type-label text-quiet">Verlauf</span>

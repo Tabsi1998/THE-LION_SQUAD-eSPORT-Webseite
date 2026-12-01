@@ -131,7 +131,7 @@ describe("Pfad (#2739)", () => {
     const onShare = vi.fn();
     render(<MemoryRouter><AchievementGroupsView groups={[PLAYMAKER]} rarity={{ tiers: { mp_2: 12.5, mp_4: 2 } }} pins={{ codes: [], max: 6, onToggle }} share={{ ids: { mp_1: "aw1", mp_2: "aw2" }, onShare }} /></MemoryRouter>);
     openGroup("matches_played");
-    expect(screen.getByTestId("achievement-tier-mp_2")).toHaveAttribute("aria-pressed", "true");
+    expect(screen.getByTestId("achievement-tier-mp_2")).toHaveAttribute("aria-current", "step");
     const detail = screen.getByTestId("achievement-detail-mp_2");
     expect(detail).toHaveTextContent("Spielmacher II");
     expect(detail).toHaveTextContent("+10 Pkt.");
@@ -144,7 +144,7 @@ describe("Pfad (#2739)", () => {
 
     // Eine offene Stufe: kein Anheften, kein Teilen, „Noch offen“ und was noch fehlt.
     fireEvent.click(screen.getByTestId("achievement-tier-mp_4"));
-    expect(screen.getByTestId("achievement-tier-mp_4")).toHaveAttribute("aria-pressed", "true");
+    expect(screen.getByTestId("achievement-tier-mp_4")).toHaveAttribute("aria-current", "step");
     expect(screen.getByTestId("achievement-detail-mp_4")).toHaveTextContent("Noch 140.");
     expect(screen.getByTestId("achievement-date-mp_4")).toHaveTextContent("Noch offen");
     expect(screen.queryByTestId("achievement-pin-mp_4")).toBeNull();
@@ -231,6 +231,21 @@ describe("Pfad (#2739)", () => {
     expect(screen.getByTestId("achievement-tier-mp_1")).toHaveAttribute("aria-label", "Holz, Spielmacher I, ab 5, erreicht, Datum unbekannt");
     expect(screen.getByTestId("achievement-tier-mp_2")).toHaveAttribute("aria-label", "Eisen, Spielmacher II, ab 25, erreicht Sa 31. Oktober 2026");
     expect(screen.getByTestId("achievement-tier-mp_3").getAttribute("aria-label")).toMatch(/, offen$/);
+  });
+
+  test("die gewählte Stufe ist aria-current=step; der Live-Bereich bleibt beim Wechsel derselbe (Review #2739)", () => {
+    renderGroups([PLAYMAKER]);
+    openGroup("matches_played");
+    const live = screen.getByTestId("achievement-detail-live-matches_played");
+    expect(live).toHaveAttribute("aria-live", "polite");
+    expect(screen.getByTestId("achievement-detail-mp_2")).not.toHaveAttribute("aria-live");
+    expect(screen.getByTestId("achievement-tier-mp_1")).not.toHaveAttribute("aria-current");
+    expect(screen.getByTestId("achievement-tier-mp_1")).not.toHaveAttribute("aria-pressed");
+    fireEvent.click(screen.getByTestId("achievement-tier-mp_3"));
+    expect(screen.getByTestId("achievement-tier-mp_3")).toHaveAttribute("aria-current", "step");
+    expect(screen.getByTestId("achievement-tier-mp_2")).not.toHaveAttribute("aria-current");
+    expect(screen.getByTestId("achievement-detail-live-matches_played")).toBe(live);
+    expect(within(live).getByTestId("achievement-detail-mp_3")).toBeInTheDocument();
   });
 
   test("eine Stufe und Geheim / Fun bleiben kompakt - ohne Pfad", () => {

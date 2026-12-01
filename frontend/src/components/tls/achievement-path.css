@@ -74,7 +74,7 @@
   animation: tls-path-node-in var(--tls-motion-slow) var(--tls-ease) calc(var(--i, 0) * var(--tls-stagger-step, 50ms)) both;
 }
 .tls-path__node:focus-visible { outline: 2px solid var(--tls-brand, #23AAE1); outline-offset: 2px; }
-.tls-path__node[aria-pressed="true"]::after {
+.tls-path__node[aria-current="step"]::after {
   content: "";
   position: absolute;
   bottom: 0;
