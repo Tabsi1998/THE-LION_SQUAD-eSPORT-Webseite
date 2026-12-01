@@ -231,11 +231,14 @@ def test_google_names_become_valid_usernames():
 
 
 @pytest.mark.asyncio
-async def test_google_login_finds_a_free_name_in_any_spelling(flow):
-    from routes.auth_routes import _unique_username
+async def test_google_login_finds_a_free_name_in_any_spelling(flow, monkeypatch):
+    # Seit #2700 ein neutraler Vorschlag („Loewe1234“) statt des Klarnamens - vergeben zählt auch in anderer Schreibweise.
+    from routes import auth_routes
 
-    await player(flow, "Paula_Pixel")
-    assert await _unique_username(flow.db, "paula pixel") == "paula_pixel1"
+    await player(flow, "Loewe1234")
+    names = iter(["loewe1234", "Loewe5678"])
+    monkeypatch.setattr(auth_routes, "neutral_username", lambda: next(names))
+    assert await auth_routes._neutral_username(flow.db) == "Loewe5678"
 
 
 def test_profile_links_are_encoded_only_where_needed():
@@ -320,10 +323,17 @@ async def test_app_registration_uses_the_word_filter(flow, monkeypatch):
 async def test_google_name_with_a_blocked_word_gets_a_neutral_name(flow):
     from routes.auth_routes import _google_names
 
+    import re
+
     await block_word(flow)
-    assert await _google_names(flow.db, "Paula Pixel", "p@verein-beispiel.at") == ("Paula_Pixel", "Paula Pixel")
-    assert await _google_names(flow.db, "Schimpfwort Meier", "p@verein-beispiel.at") == ("player", "player")
-    assert await _google_names(flow.db, None, "schimpfwort@verein-beispiel.at") == ("player", "player")
+    # Der Benutzername ist immer neutral (#2700) - nie aus Klarname oder E-Mail; der Name von Google wird der Anzeigename.
+    username, display = await _google_names(flow.db, "Paula Pixel", "p@verein-beispiel.at")
+    assert re.fullmatch(r"Loewe\d{4}", username) and display == "Paula Pixel"
+    # Ein gesperrtes Wort im Namen: auch als Anzeigename der neutrale Name.
+    username, display = await _google_names(flow.db, "Schimpfwort Meier", "p@verein-beispiel.at")
+    assert re.fullmatch(r"Loewe\d{4}", username) and display == username
+    username, display = await _google_names(flow.db, None, "schimpfwort@verein-beispiel.at")
+    assert re.fullmatch(r"Loewe\d{4}", username) and display == username and "schimpfwort" not in username.lower()
 
 
 # ---------------------------------------------------------------- Review: Vollständigkeit nur für sich selbst
