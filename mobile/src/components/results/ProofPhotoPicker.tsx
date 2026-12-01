@@ -83,7 +83,7 @@ export function ProofPhotoPicker({ matchId, value, onChange, testID = "proof-pho
 
 const styles = StyleSheet.create({
   busy: { alignItems: "center", backgroundColor: "rgba(0,0,0,0.5)", bottom: 0, justifyContent: "center", left: 0, position: "absolute", right: 0, top: 0 },
-  button: { alignItems: "center", borderColor: "rgba(41,182,232,0.5)", borderRadius: 8, borderWidth: 1, flexDirection: "row", gap: 6, minHeight: 44, paddingHorizontal: 12 },
+  button: { alignItems: "center", borderColor: "rgba(35,170,225,0.5)", borderRadius: 8, borderWidth: 1, flexDirection: "row", gap: 6, minHeight: 44, paddingHorizontal: 12 },
   buttonText: { color: colors.cyan, fontWeight: "900" },
   error: { color: colors.live, fontWeight: "800" },
   flex: { flex: 1, minWidth: 0 },

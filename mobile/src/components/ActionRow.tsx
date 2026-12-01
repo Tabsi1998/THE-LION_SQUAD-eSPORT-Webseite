@@ -79,8 +79,8 @@ export function ActionRow({
 const styles = StyleSheet.create({
   tile: {
     alignItems: "center",
-    backgroundColor: "rgba(41, 182, 232, 0.1)",
-    borderColor: "rgba(41, 182, 232, 0.28)",
+    backgroundColor: "rgba(35, 170, 225, 0.1)",
+    borderColor: "rgba(35, 170, 225, 0.28)",
     borderRadius: radius.lg,
     borderWidth: 1,
     flexBasis: "23%",
@@ -98,8 +98,8 @@ const styles = StyleSheet.create({
   },
   row: {
     alignItems: "center",
-    backgroundColor: "rgba(41, 182, 232, 0.08)",
-    borderColor: "rgba(41, 182, 232, 0.24)",
+    backgroundColor: "rgba(35, 170, 225, 0.08)",
+    borderColor: "rgba(35, 170, 225, 0.24)",
     borderRadius: radius.lg,
     borderWidth: 1,
     flexDirection: "row",
@@ -109,7 +109,7 @@ const styles = StyleSheet.create({
   },
   rowIcon: {
     alignItems: "center",
-    backgroundColor: "rgba(41, 182, 232, 0.12)",
+    backgroundColor: "rgba(35, 170, 225, 0.12)",
     borderRadius: radius.lg,
     height: 36,
     justifyContent: "center",

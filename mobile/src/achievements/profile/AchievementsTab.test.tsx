@@ -33,7 +33,7 @@ const AWARDS = [
 
 const DATA: AchievementsMe = {
   groups: [
-    { code: "matches_played", name: "Spielmacher", category: "match", icon: "swords", accent_color: "#29B6E8", description: "Sammle Matches.", tiers: [
+    { code: "matches_played", name: "Spielmacher", category: "match", icon: "swords", accent_color: "#23AAE1", description: "Sammle Matches.", tiers: [
       tier("matches_played_1", 1, "Spielmacher I", { earned: true, earned_at: "2026-09-20T10:00:00Z", current: 10, percent: 100 }),
       tier("matches_played_2", 2, "Spielmacher II", { earned: true, earned_at: "2026-09-25T10:00:00Z", material: "iron", material_name: "Eisen", current: 25, target: 25, percent: 100 }),
       tier("matches_played_3", 3, "Spielmacher III", { material: "bronze", material_name: "Bronze", current: 60, target: 75, percent: 80 }),
@@ -42,7 +42,7 @@ const DATA: AchievementsMe = {
   ],
   awards: AWARDS,
   next_up: [
-    { code: "matches_played_3", name: "Spielmacher III", group_name: "Spielmacher", group_accent: "#29B6E8", material: "bronze", material_name: "Bronze", points: 15, percent: 80, current: 60, target: 75, missing: 15, how_to: "Spiel Matches in Turnieren.", link: "/tournaments" },
+    { code: "matches_played_3", name: "Spielmacher III", group_name: "Spielmacher", group_accent: "#23AAE1", material: "bronze", material_name: "Bronze", points: 15, percent: 80, current: 60, target: 75, missing: 15, how_to: "Spiel Matches in Turnieren.", link: "/tournaments" },
     { code: "chat_1", name: "Plaudertasche", group_name: "Chat", material: "wood", points: 5, percent: 40, current: 4, target: 10, missing: 6, how_to: "Schreib im Chat.", link: "/community" },
   ],
   hidden: { total: 13, earned: 1 },

@@ -19,5 +19,5 @@ test("je Staffel ein Paket für die Zeremonie, Überschrift nach Anzahl", () => 
 
 test("Farbe der Vorlage", () => {
   expect(metalColor("gold")).toBe("#FFD700");
-  expect(metalColor("unbekannt")).toBe("#29B6E8");
+  expect(metalColor("unbekannt")).toBe("#23AAE1");
 });

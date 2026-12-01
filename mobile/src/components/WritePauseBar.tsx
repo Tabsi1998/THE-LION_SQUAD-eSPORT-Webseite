@@ -51,8 +51,8 @@ export function WritePauseBar() {
 const styles = StyleSheet.create({
   bar: {
     alignItems: "center",
-    backgroundColor: "rgba(41, 182, 232, 0.1)",
-    borderBottomColor: "rgba(41, 182, 232, 0.35)",
+    backgroundColor: "rgba(35, 170, 225, 0.1)",
+    borderBottomColor: "rgba(35, 170, 225, 0.35)",
     borderBottomWidth: 1,
     flexDirection: "row",
     gap: 8,

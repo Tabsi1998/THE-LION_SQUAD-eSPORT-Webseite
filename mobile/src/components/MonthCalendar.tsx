@@ -219,7 +219,7 @@ const styles = StyleSheet.create({
     paddingTop: 4,
   },
   cellSelected: {
-    backgroundColor: "rgba(41,182,232,0.15)",
+    backgroundColor: "rgba(35,170,225,0.15)",
     borderColor: colors.cyan,
   },
   dayText: {

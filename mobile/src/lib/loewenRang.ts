@@ -40,7 +40,7 @@ export type FrameVariant = keyof typeof FRAME_SIZES;
 export const PROFILE_WIDE = 285;
 export const WIDE_SCREEN = 640;
 export const TOP_OVERHANG = 0.15;
-const CYAN = "#29B6E8";
+const CYAN = "#23AAE1";
 const GOLD = "#FFD700";
 
 function clampLevel(level: unknown): number {

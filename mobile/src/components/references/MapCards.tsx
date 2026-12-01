@@ -16,7 +16,7 @@ import { surfaces } from "../../theme";
 export function MapImage({ uri, children, style, dim = false }: { uri?: string | null; children?: React.ReactNode; style?: StyleProp<ViewStyle>; dim?: boolean }) {
   const fallback = (
     <View style={styles.fallback}>
-      <Ionicons name="map-outline" size={20} color="rgba(41,182,232,0.35)" />
+      <Ionicons name="map-outline" size={20} color="rgba(35,170,225,0.35)" />
     </View>
   );
   return (

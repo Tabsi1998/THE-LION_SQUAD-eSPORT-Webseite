@@ -19,7 +19,7 @@ test("Laufzeit nie unter der eingestellten Zeit, länger bei langem Text; Farben
   expect(tickerDurationMs("kurz", 3)).toBe(8000);
   expect(toneColor("live")).toBe("#FF3B30");
   expect(toneColor("warning")).toBe("#FFD700");
-  expect(toneColor(undefined)).toBe("#29B6E8");
+  expect(toneColor(undefined)).toBe("#23AAE1");
 });
 
 test("Wegwischen bleibt im Gerätespeicher, höchstens 40 Einträge", async () => {

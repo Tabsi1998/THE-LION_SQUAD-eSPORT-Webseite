@@ -11,12 +11,12 @@ export type CategoryMeta = { label: string; icon: IoniconName; accent: string; o
 
 /** Wie `CATEGORY_META` im Web; die Ionicons sind die nächstliegenden zu den Lucide-Symbolen dort. */
 export const CATEGORY_META: Record<string, CategoryMeta> = {
-  match: { label: "Spielen", icon: "game-controller", accent: "#29B6E8", order: 1 },
+  match: { label: "Spielen", icon: "game-controller", accent: "#23AAE1", order: 1 },
   tournament: { label: "Turnier", icon: "trophy", accent: "#FFD700", order: 2 },
   fastlap: { label: "Fast Lap", icon: "flag", accent: "#A855F7", order: 3 },
-  season: { label: "Saison", icon: "calendar", accent: "#29B6E8", order: 3.5 },
+  season: { label: "Saison", icon: "calendar", accent: "#23AAE1", order: 3.5 },
   team: { label: "Team", icon: "people", accent: "#00FF88", order: 4 },
-  community: { label: "Community", icon: "chatbubbles", accent: "#29B6E8", order: 5 },
+  community: { label: "Community", icon: "chatbubbles", accent: "#23AAE1", order: 5 },
   content: { label: "Streaming & Creator", icon: "radio", accent: "#9146FF", order: 6 },
   creator: { label: "Streaming & Creator", icon: "radio", accent: "#9146FF", order: 6 },
   progression: { label: "Profil & Konto", icon: "person", accent: "#00FF88", order: 7 },

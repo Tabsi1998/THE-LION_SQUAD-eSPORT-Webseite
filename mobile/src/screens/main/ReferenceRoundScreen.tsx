@@ -353,7 +353,7 @@ const styles = StyleSheet.create({
   list: { gap: 2 },
   empty: { color: ink.muted, paddingVertical: 14 },
   row: { alignItems: "center", borderLeftColor: "transparent", borderLeftWidth: 3, borderRadius: 6, flexDirection: "row", gap: 10, minHeight: 56, paddingHorizontal: 8, paddingVertical: 8 },
-  rowOwn: { backgroundColor: "rgba(41,182,232,0.06)", borderLeftColor: colors.cyan },
+  rowOwn: { backgroundColor: "rgba(35,170,225,0.06)", borderLeftColor: colors.cyan },
   rowOut: { opacity: 0.6 },
   pos: { alignItems: "center", borderRadius: 6, height: 30, justifyContent: "center", width: 30 },
   posText: { color: ink.text, fontSize: 15, fontVariant: ["tabular-nums"], fontWeight: "800" },

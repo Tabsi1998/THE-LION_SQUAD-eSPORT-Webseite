@@ -73,7 +73,7 @@ export function ProblemReportCard({ matchId, until, busy = false, initialCategor
 
 const styles = StyleSheet.create({
   chip: { borderColor: "rgba(255,255,255,0.15)", borderRadius: 16, borderWidth: 1, justifyContent: "center", minHeight: 38, paddingHorizontal: 12 },
-  chipOn: { backgroundColor: "rgba(41,182,232,0.16)", borderColor: colors.cyan },
+  chipOn: { backgroundColor: "rgba(35,170,225,0.16)", borderColor: colors.cyan },
   chipText: { fontWeight: "900" },
   chipTextOn: { color: colors.cyan },
   chips: { flexDirection: "row", flexWrap: "wrap", gap: 8 },

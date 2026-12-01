@@ -36,5 +36,5 @@ test("Motiv, Material und Kerben folgen denselben Regeln wie im Web", () => {
   expect(materialName({ material: "wood" })).toBe("Holz");
   expect(materialName({ level: 3 })).toBe("Gold");
   expect(materialName({ material_name: "Sonder" })).toBe("Sonder");
-  expect(materialColor({ material: "platinum" })).toBe("#29B6E8");
+  expect(materialColor({ material: "platinum" })).toBe("#23AAE1");
 });

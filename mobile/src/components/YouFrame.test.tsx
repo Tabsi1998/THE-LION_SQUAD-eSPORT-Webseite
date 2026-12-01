@@ -59,8 +59,8 @@ test("ruhig: keine Bewegung, kein Schein - und dieselben Maße wie im Web", () =
   const source = read("components/YouFrame.tsx");
   expect(source).not.toMatch(/Animated|animation|transition|shadow|elevation|withTiming|withSpring/);
   expect(YOU_CORNER).toEqual({ len: 11, width: 2, out: 5 });
-  expect(YOU_FILL).toBe("rgba(41,182,232,0.08)");
-  expect(roles.brand.toUpperCase()).toBe("#29B6E8");
+  expect(YOU_FILL).toBe("rgba(35,170,225,0.08)");
+  expect(roles.brand.toUpperCase()).toBe("#23AAE1");
   // Dieselben Werte stehen im Web (styles/system.css).
   const web = fs.readFileSync(path.resolve(SRC, "../../frontend/src/styles/system.css"), "utf8");
   expect(web).toMatch(/--tls-corner-len: 11px;/);

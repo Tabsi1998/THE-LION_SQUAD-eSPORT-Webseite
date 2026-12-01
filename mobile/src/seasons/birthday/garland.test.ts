@@ -5,7 +5,7 @@ import { EDGE_GARLAND, PENNANT_FLUTTER, edgePennants, edgeString, pennantAngle, 
 // derselbe Fingerabdruck): von Rand zu Rand, beim Antippen eine Welle von links nach rechts in einer Sekunde.
 
 /** Fingerabdruck der Web-Rechnung (cardGarland.js) für dieselben Eingaben. */
-const GARLAND_PARITY = 2695102931;
+const GARLAND_PARITY = 1167538072;
 
 test("je Karte eine eigene Kette, die Begrüßungskarte behält ihre", () => {
   expect(edgePennants(360, 2027)).toEqual(edgePennants(360, 2027, "edge"));

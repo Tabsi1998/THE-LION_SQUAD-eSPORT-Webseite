@@ -183,7 +183,7 @@ const styles = StyleSheet.create({
   },
   avatar: {
     alignItems: "center",
-    backgroundColor: "rgba(41,182,232,0.14)",
+    backgroundColor: "rgba(35,170,225,0.14)",
     borderRadius: radius.lg,
     height: 42,
     justifyContent: "center",

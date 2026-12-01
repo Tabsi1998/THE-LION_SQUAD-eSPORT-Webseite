@@ -28,7 +28,7 @@ import { colors, radius, roles, surfaces } from "../../theme";
 
 type Props = NativeStackScreenProps<AppStackParamList, "LeagueApply">;
 
-const SWITCH_COLORS = { trackColor: { false: "rgba(255,255,255,0.16)", true: "rgba(41,182,232,0.45)" } };
+const SWITCH_COLORS = { trackColor: { false: "rgba(255,255,255,0.16)", true: "rgba(35,170,225,0.45)" } };
 
 function Stepper({ step }: { step: number }) {
   return (
@@ -345,7 +345,7 @@ const styles = StyleSheet.create({
   stepLabelNow: { color: colors.white },
   list: { gap: 10 },
   choice: { alignItems: "flex-start", backgroundColor: surfaces.base, borderColor: colors.border, borderRadius: radius.sm, borderWidth: 1, flexDirection: "row", gap: 12, minHeight: 56, padding: 12 },
-  choiceOn: { backgroundColor: "rgba(41,182,232,0.1)", borderColor: "rgba(41,182,232,0.7)" },
+  choiceOn: { backgroundColor: "rgba(35,170,225,0.1)", borderColor: "rgba(35,170,225,0.7)" },
   choiceOff: { opacity: 0.7 },
   choiceText: { flex: 1, minWidth: 0 },
   badge: { borderColor: roles.quiet, borderRadius: radius.sm, borderWidth: 1, color: roles.quiet, fontSize: 11, fontWeight: "900", paddingHorizontal: 7, paddingVertical: 3 },
@@ -355,7 +355,7 @@ const styles = StyleSheet.create({
   box: { backgroundColor: surfaces.base, borderColor: colors.border, borderRadius: radius.sm, borderWidth: 1, gap: 6, padding: 12 },
   warnBox: { borderColor: "rgba(255,159,67,0.4)" },
   okBox: { borderColor: "rgba(31,208,142,0.4)" },
-  infoBox: { borderColor: "rgba(41,182,232,0.3)" },
+  infoBox: { borderColor: "rgba(35,170,225,0.3)" },
   line: { alignItems: "flex-start", flexDirection: "row", gap: 8 },
   flex: { flex: 1, minWidth: 0 },
   row: { flexDirection: "row", flexWrap: "wrap", gap: 8 },

@@ -17,7 +17,7 @@ test("Satz der Text-Karte: lange Sätze am Wortende mit „…“ gekürzt", () 
 });
 
 test("Fläche je Kategorie: dunkle Fassung, sonst Grau", () => {
-  expect(newsCategoryColorDark("tournaments")).toBe("#1A7AA3");
+  expect(newsCategoryColorDark("tournaments")).toBe("#1C6D94");
   expect(newsCategoryColorDark("events")).toBe("#7655CC");
   expect(newsCategoryColorDark("members")).toBe("#85690A");
   expect(newsCategoryColorDark("sonstiges")).toBe("#3A3A44");

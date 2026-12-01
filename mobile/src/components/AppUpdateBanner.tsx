@@ -99,7 +99,7 @@ const styles = StyleSheet.create({
   badgeTextRelease: { color: "#00FF88" },
   banner: {
     backgroundColor: colors.surface,
-    borderColor: "rgba(41,182,232,0.5)",
+    borderColor: "rgba(35,170,225,0.5)",
     borderRadius: radius.lg,
     borderWidth: 1,
     elevation: 10,

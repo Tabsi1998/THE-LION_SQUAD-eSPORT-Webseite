@@ -514,7 +514,7 @@ const styles = StyleSheet.create({
     borderColor: "rgba(255, 59, 48, 0.5)",
   },
   info: {
-    borderColor: "rgba(41, 182, 232, 0.4)",
+    borderColor: "rgba(35, 170, 225, 0.4)",
   },
   rowBetween: {
     alignItems: "center",

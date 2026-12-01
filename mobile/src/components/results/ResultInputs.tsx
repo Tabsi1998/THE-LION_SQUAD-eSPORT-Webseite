@@ -170,7 +170,7 @@ export function PointsInput({ entry, state, onChange }: InputProps) {
 
 const styles = StyleSheet.create({
   box: { backgroundColor: colors.black, borderColor: colors.border, borderRadius: 8, borderWidth: 1, gap: 8, padding: 10 },
-  boxOn: { backgroundColor: "rgba(41,182,232,0.06)", borderColor: "rgba(41,182,232,0.4)" },
+  boxOn: { backgroundColor: "rgba(35,170,225,0.06)", borderColor: "rgba(35,170,225,0.4)" },
   chip: { borderColor: "rgba(255,255,255,0.15)", borderRadius: 16, borderWidth: 1, minHeight: 34, justifyContent: "center", paddingHorizontal: 12 },
   chipOn: { backgroundColor: "rgba(255,59,48,0.15)", borderColor: "rgba(255,59,48,0.6)" },
   chipText: { fontSize: 12, fontWeight: "800" },
@@ -182,7 +182,7 @@ const styles = StyleSheet.create({
   flex: { flex: 1, minWidth: 0 },
   game: { alignItems: "center", backgroundColor: "rgba(255,255,255,0.05)", borderColor: colors.border, borderRadius: 8, borderWidth: 1, flex: 1, justifyContent: "center", minHeight: 46, paddingHorizontal: 8 },
   gameLabel: { fontWeight: "800", width: 62 },
-  gameOn: { backgroundColor: "rgba(41,182,232,0.16)", borderColor: "rgba(41,182,232,0.6)" },
+  gameOn: { backgroundColor: "rgba(35,170,225,0.16)", borderColor: "rgba(35,170,225,0.6)" },
   gameRow: { alignItems: "center", flexDirection: "row", gap: 8 },
   gameText: { fontWeight: "900" },
   name: { fontWeight: "900" },
@@ -193,7 +193,7 @@ const styles = StyleSheet.create({
   placeText: { color: colors.black, fontWeight: "900" },
   row: { alignItems: "center", flexDirection: "row", gap: 10 },
   stack: { gap: 10 },
-  stepButton: { alignItems: "center", borderColor: "rgba(41,182,232,0.5)", borderRadius: 8, borderWidth: 1, height: 46, justifyContent: "center", width: 46 },
+  stepButton: { alignItems: "center", borderColor: "rgba(35,170,225,0.5)", borderRadius: 8, borderWidth: 1, height: 46, justifyContent: "center", width: 46 },
   stepValue: { fontVariant: ["tabular-nums"], minWidth: 40, textAlign: "center" },
   stepper: { alignItems: "center", flexDirection: "row", gap: 8 },
 });

@@ -102,7 +102,7 @@ export function Toggle({ label, detail, value, onValueChange, first = false, tes
         <Body style={profileStyles.strong}>{label}</Body>
         <Muted>{detail}</Muted>
       </View>
-      <Switch value={value} onValueChange={(next) => { switchFeedback(); onValueChange(next); }} accessibilityLabel={label} trackColor={{ false: "rgba(255,255,255,0.16)", true: "rgba(41,182,232,0.45)" }} thumbColor={value ? colors.cyan : colors.muted} />
+      <Switch value={value} onValueChange={(next) => { switchFeedback(); onValueChange(next); }} accessibilityLabel={label} trackColor={{ false: "rgba(255,255,255,0.16)", true: "rgba(35,170,225,0.45)" }} thumbColor={value ? colors.cyan : colors.muted} />
     </View>
   );
 }
@@ -115,7 +115,7 @@ export function MatrixToggle({ label, value, disabled, onValueChange }: { label:
         value={value}
         disabled={disabled}
         onValueChange={(next) => { switchFeedback(); onValueChange(next); }}
-        trackColor={{ false: "rgba(255,255,255,0.16)", true: "rgba(41,182,232,0.45)" }}
+        trackColor={{ false: "rgba(255,255,255,0.16)", true: "rgba(35,170,225,0.45)" }}
         thumbColor={value ? colors.cyan : colors.muted}
       />
     </View>
@@ -309,8 +309,8 @@ export const profileStyles = StyleSheet.create({
     paddingVertical: 4,
   },
   pillCyan: {
-    backgroundColor: "rgba(41, 182, 232, 0.14)",
-    borderColor: "rgba(41, 182, 232, 0.35)",
+    backgroundColor: "rgba(35, 170, 225, 0.14)",
+    borderColor: "rgba(35, 170, 225, 0.35)",
   },
   pillGold: {
     backgroundColor: "rgba(255, 215, 0, 0.12)",
@@ -365,8 +365,8 @@ export const profileStyles = StyleSheet.create({
     paddingVertical: 8,
   },
   tabActive: {
-    backgroundColor: "rgba(41, 182, 232, 0.16)",
-    borderColor: "rgba(41, 182, 232, 0.42)",
+    backgroundColor: "rgba(35, 170, 225, 0.16)",
+    borderColor: "rgba(35, 170, 225, 0.42)",
   },
   tabText: {
     flexShrink: 1,
@@ -488,8 +488,8 @@ export const profileStyles = StyleSheet.create({
     paddingVertical: 7,
   },
   matrixToggleActive: {
-    backgroundColor: "rgba(41,182,232,0.12)",
-    borderColor: "rgba(41,182,232,0.42)",
+    backgroundColor: "rgba(35,170,225,0.12)",
+    borderColor: "rgba(35,170,225,0.42)",
   },
   matrixToggleDisabled: {
     opacity: 0.45,
@@ -515,8 +515,8 @@ export const profileStyles = StyleSheet.create({
     paddingVertical: 7,
   },
   optionActive: {
-    backgroundColor: "rgba(41,182,232,0.16)",
-    borderColor: "rgba(41,182,232,0.42)",
+    backgroundColor: "rgba(35,170,225,0.16)",
+    borderColor: "rgba(35,170,225,0.42)",
   },
   optionText: {
     fontWeight: "900",
@@ -525,7 +525,7 @@ export const profileStyles = StyleSheet.create({
     color: colors.cyan,
   },
   smallAction: {
-    borderColor: "rgba(41,182,232,0.38)",
+    borderColor: "rgba(35,170,225,0.38)",
     borderRadius: radius.lg,
     borderWidth: 1,
     paddingHorizontal: 9,
@@ -554,8 +554,8 @@ export const profileStyles = StyleSheet.create({
     width: 46,
   },
   referenceIconTournament: {
-    backgroundColor: "rgba(41, 182, 232, 0.14)",
-    borderColor: "rgba(41, 182, 232, 0.38)",
+    backgroundColor: "rgba(35, 170, 225, 0.14)",
+    borderColor: "rgba(35, 170, 225, 0.38)",
   },
   referenceIconFastlap: {
     backgroundColor: "rgba(240, 180, 41, 0.14)",

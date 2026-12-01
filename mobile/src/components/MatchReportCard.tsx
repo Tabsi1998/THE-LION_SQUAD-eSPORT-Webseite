@@ -165,7 +165,7 @@ const styles = StyleSheet.create({
     flexWrap: "wrap",
     gap: 8,
   },
-  sentence: { backgroundColor: "rgba(41,182,232,0.1)", borderColor: "rgba(41,182,232,0.35)", borderRadius: 8, borderWidth: 1, padding: 12 },
+  sentence: { backgroundColor: "rgba(35,170,225,0.1)", borderColor: "rgba(35,170,225,0.35)", borderRadius: 8, borderWidth: 1, padding: 12 },
   sentenceEmpty: { backgroundColor: "rgba(255,255,255,0.04)", borderColor: colors.border },
   stack: {
     gap: 10,
@@ -185,8 +185,8 @@ const styles = StyleSheet.create({
     borderColor: "rgba(255,59,48,0.45)",
   },
   stateWaiting: {
-    backgroundColor: "rgba(41,182,232,0.1)",
-    borderColor: "rgba(41,182,232,0.35)",
+    backgroundColor: "rgba(35,170,225,0.1)",
+    borderColor: "rgba(35,170,225,0.35)",
   },
   strong: {
     fontWeight: "900",

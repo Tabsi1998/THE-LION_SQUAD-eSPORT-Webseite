@@ -21,10 +21,10 @@ import { breatheStyle, crownStyle, liftStyle } from "./motion";
 // selbst hebt sich die Karte sanft an und leuchtet kurz auf (gold: Topf steht, Cyan: ein Name wurde gezogen) - die Karte
 // wird dafür mit dem Schlüssel des Moments neu eingehängt, die Zeilen kommen gestaffelt (SpringIn).
 
-const ARRIVE_GLOW = "rgba(41,182,232,0.22)";
+const ARRIVE_GLOW = "rgba(35,170,225,0.22)";
 const RESULT_GLOW = "rgba(255,255,255,0.08)";
 const READY_GLOW = "rgba(255,215,0,0.16)";
-const DRAW_GLOW = "rgba(41,182,232,0.16)";
+const DRAW_GLOW = "rgba(35,170,225,0.16)";
 
 const FONT_SCALE = 1.3;
 
@@ -260,7 +260,7 @@ const styles = StyleSheet.create({
   result: { color: roles.quiet, fontSize: 14, fontVariant: ["tabular-nums"], fontWeight: "900", minWidth: 22, textAlign: "right" },
   resultWinner: { color: roles.brand },
   resultQualified: { color: roles.brand },
-  cut: { borderTopColor: "rgba(41,182,232,0.45)", borderTopWidth: 1, height: LINE_H, justifyContent: "center", paddingHorizontal: 10 },
+  cut: { borderTopColor: "rgba(35,170,225,0.45)", borderTopWidth: 1, height: LINE_H, justifyContent: "center", paddingHorizontal: 10 },
   cutText: { color: roles.brand, fontSize: 11, fontWeight: "800" },
   lineText: { color: roles.muted, fontSize: 11, height: LINE_H, lineHeight: LINE_H, paddingHorizontal: 10 },
   quietLine: { color: roles.quiet, fontStyle: "italic" },

@@ -309,7 +309,7 @@ export function MemberMeetingsScreen({ confirmVote = defaultConfirmVote, askCale
 const styles = StyleSheet.create({
   content: { padding: 16, paddingBottom: 40, gap: 12 },
   card: { gap: 8 },
-  open: { borderColor: "rgba(41,182,232,0.6)" },
+  open: { borderColor: "rgba(35,170,225,0.6)" },
   upcoming: { borderColor: "rgba(255,215,0,0.45)" },
   sectionTitle: { marginTop: 8 },
   eyebrow: { fontSize: 10, letterSpacing: 2, textTransform: "uppercase", color: colors.gold },

@@ -236,7 +236,7 @@ const styles = StyleSheet.create({
   detailText: { color: ink.second, fontSize: 13 },
   lineup: { flexDirection: "row", flexWrap: "wrap", gap: 6 },
   person: { backgroundColor: surfaces.s2, borderColor: "rgba(255,255,255,0.12)", borderRadius: 999, borderWidth: 1, paddingHorizontal: 9, paddingVertical: 3 },
-  personMe: { backgroundColor: "rgba(41,182,232,0.12)", borderColor: colors.cyan },
+  personMe: { backgroundColor: "rgba(35,170,225,0.12)", borderColor: colors.cyan },
   personName: { color: ink.soft, fontSize: 13, fontWeight: "500", lineHeight: 18 },
   personNameMe: { color: ink.text, fontWeight: "700" },
   action: { alignSelf: "flex-start" },

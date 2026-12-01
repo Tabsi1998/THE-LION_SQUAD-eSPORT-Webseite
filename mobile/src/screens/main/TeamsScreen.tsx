@@ -315,7 +315,7 @@ const styles = StyleSheet.create({
     gap: 10,
   },
   logoImage: {
-    borderColor: "rgba(41,182,232,0.35)",
+    borderColor: "rgba(35,170,225,0.35)",
     borderRadius: radius.lg,
     borderWidth: 1,
     height: 48,
@@ -348,8 +348,8 @@ const styles = StyleSheet.create({
     width: 40,
   },
   pill: {
-    backgroundColor: "rgba(41,182,232,0.12)",
-    borderColor: "rgba(41,182,232,0.28)",
+    backgroundColor: "rgba(35,170,225,0.12)",
+    borderColor: "rgba(35,170,225,0.28)",
     borderRadius: radius.lg,
     borderWidth: 1,
     paddingHorizontal: 8,

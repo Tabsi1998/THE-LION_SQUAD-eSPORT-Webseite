@@ -23,7 +23,7 @@ export type LinkedAccount = {
 export const PLATFORM_COLORS: Record<string, string> = {
   discord: "#5865F2", twitch: "#9146FF", steam: "#66C0F4", youtube: "#FF0000", tiktok: "#69C9D0", x: "#FFFFFF",
   battlenet: "#148EFF", riot: "#D13639", xbox: "#107C10", epic: "#C8C8C8", instagram: "#E4405F",
-  psn: "#0070D1", nintendo: "#E60012", ea: "#FF4747", website: "#29B6E8",
+  psn: "#0070D1", nintendo: "#E60012", ea: "#FF4747", website: "#23AAE1",
   faceit: "#FF5500", startgg: "#3F80FF", roblox: "#FFFFFF", osu: "#FF66AA", lichess: "#BABABA", github: "#FFFFFF", kick: "#53FC18", reddit: "#FF4500", spotify: "#1DB954",
   threads: "#FFFFFF", facebook: "#1877F2", linkedin: "#0A66C2", snapchat: "#FFFC00", pinterest: "#E60023", telegram: "#26A5E4", wargaming: "#D4A017", bungie: "#3B82F6",
   mastodon: "#6364FF", bluesky: "#0085FF",

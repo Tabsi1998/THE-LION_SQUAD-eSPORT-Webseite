@@ -64,8 +64,8 @@ const styles = StyleSheet.create({
     paddingHorizontal: 12,
   },
   chipActive: {
-    backgroundColor: "rgba(41,182,232,0.16)",
-    borderColor: "rgba(41,182,232,0.55)",
+    backgroundColor: "rgba(35,170,225,0.16)",
+    borderColor: "rgba(35,170,225,0.55)",
   },
   chipText: {
     fontWeight: "900",
@@ -82,7 +82,7 @@ const styles = StyleSheet.create({
   },
   step: {
     alignItems: "center",
-    borderColor: "rgba(41,182,232,0.45)",
+    borderColor: "rgba(35,170,225,0.45)",
     borderRadius: 999,
     borderWidth: 1,
     height: 44,

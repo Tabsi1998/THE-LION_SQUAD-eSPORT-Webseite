@@ -108,7 +108,7 @@ export function PasskeyInvite() {
 
 const styles = StyleSheet.create({
   backdrop: { alignItems: "center", backgroundColor: "rgba(0,0,0,0.6)", flex: 1, justifyContent: "center", padding: 20 },
-  card: { backgroundColor: colors.card, borderColor: "rgba(41,182,232,0.35)", borderRadius: radius.lg, borderWidth: 1, gap: 12, maxWidth: 420, padding: 20, width: "100%" },
+  card: { backgroundColor: colors.card, borderColor: "rgba(35,170,225,0.35)", borderRadius: radius.lg, borderWidth: 1, gap: 12, maxWidth: 420, padding: 20, width: "100%" },
   error: { color: colors.live, fontWeight: "700" },
   hint: { color: colors.muted },
   later: { alignItems: "center", paddingVertical: 6 },

@@ -437,8 +437,8 @@ const styles = StyleSheet.create({
     textTransform: "uppercase",
   },
   again: {
-    backgroundColor: "rgba(41, 182, 232, 0.1)",
-    borderColor: "rgba(41, 182, 232, 0.4)",
+    backgroundColor: "rgba(35, 170, 225, 0.1)",
+    borderColor: "rgba(35, 170, 225, 0.4)",
     borderRadius: radius.lg,
     borderWidth: 1,
     color: colors.white,

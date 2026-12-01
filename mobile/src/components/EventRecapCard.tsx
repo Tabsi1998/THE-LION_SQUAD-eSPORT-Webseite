@@ -132,7 +132,7 @@ const styles = StyleSheet.create({
   titleRow: { flexDirection: "row", alignItems: "center", gap: 8 },
   strong: { fontWeight: "700", color: colors.white },
   flex: { flex: 1 },
-  mine: { gap: 6, padding: 12, borderRadius: radius.sm, borderWidth: 1, borderColor: "rgba(41,182,232,0.4)", backgroundColor: "rgba(41,182,232,0.06)" },
+  mine: { gap: 6, padding: 12, borderRadius: radius.sm, borderWidth: 1, borderColor: "rgba(35,170,225,0.4)", backgroundColor: "rgba(35,170,225,0.06)" },
   mineTitle: { color: colors.cyan, textTransform: "uppercase" },
   tiles: { flexDirection: "row", flexWrap: "wrap", gap: 8 },
   tile: { minWidth: 90, flexGrow: 1, paddingVertical: 10, paddingHorizontal: 12, borderRadius: radius.sm, backgroundColor: "rgba(255,255,255,0.05)" },

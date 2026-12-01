@@ -388,8 +388,8 @@ const styles = StyleSheet.create({
   },
   bubbleOwn: {
     alignSelf: "flex-end",
-    backgroundColor: "rgba(41, 182, 232, 0.18)",
-    borderColor: "rgba(41, 182, 232, 0.4)",
+    backgroundColor: "rgba(35, 170, 225, 0.18)",
+    borderColor: "rgba(35, 170, 225, 0.4)",
   },
   bubbleGrouped: {
     marginTop: -6,

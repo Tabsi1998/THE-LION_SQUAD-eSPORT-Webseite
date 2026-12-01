@@ -34,7 +34,7 @@ const ease = Easing.bezier(motion.ease[0], motion.ease[1], motion.ease[2], motio
 
 const TONE_COLORS: Record<StationTone, { text: string; border: string; background: string }> = {
   running: { text: roles.live, border: "rgba(255,59,48,0.4)", background: "rgba(255,59,48,0.1)" },
-  called: { text: roles.brand, border: "rgba(41,182,232,0.5)", background: "rgba(41,182,232,0.1)" },
+  called: { text: roles.brand, border: "rgba(35,170,225,0.5)", background: "rgba(35,170,225,0.1)" },
   broken: { text: roles.warn, border: "rgba(255,159,67,0.5)", background: "rgba(255,159,67,0.1)" },
   free: { text: roles.ok, border: "rgba(31,208,142,0.4)", background: "rgba(31,208,142,0.1)" },
   other: { text: "rgba(255,255,255,0.7)", border: "rgba(255,255,255,0.25)", background: "rgba(255,255,255,0.05)" },
@@ -238,7 +238,7 @@ const styles = StyleSheet.create({
   lineRow: { alignItems: "flex-start", columnGap: 6, flexDirection: "row", marginTop: 4 },
   name: { color: "#FFFFFF", flexShrink: 1, fontSize: 14, fontWeight: "900", letterSpacing: 0.5, textTransform: "uppercase" },
   next: { backgroundColor: "rgba(255,255,255,0.02)", borderColor: "rgba(255,255,255,0.1)", borderRadius: radius.sm, borderWidth: 1, marginTop: 12, padding: 10 },
-  nextCalled: { backgroundColor: "rgba(41,182,232,0.05)", borderColor: "rgba(41,182,232,0.4)" },
+  nextCalled: { backgroundColor: "rgba(35,170,225,0.05)", borderColor: "rgba(35,170,225,0.4)" },
   quiet: { color: "rgba(255,255,255,0.45)", fontSize: 12, marginTop: 8 },
   tile: { backgroundColor: surfaces.s1, borderColor: "rgba(255,255,255,0.1)", borderRadius: radius.md, borderWidth: 1, padding: 12 },
   tileBroken: { borderColor: "rgba(255,159,67,0.4)" },

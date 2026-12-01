@@ -27,7 +27,7 @@ import { colors, kindColors, radius, roles } from "../../theme";
 type KindFilter = CalendarKind | "all";
 
 const TONES: Record<BadgeTone, { color: string; backgroundColor: string }> = {
-  mine: { color: roles.brand, backgroundColor: "rgba(41,182,232,0.12)" },
+  mine: { color: roles.brand, backgroundColor: "rgba(35,170,225,0.12)" },
   wait: { color: roles.warn, backgroundColor: "rgba(255,159,67,0.14)" },
   done: { color: roles.ok, backgroundColor: "rgba(31,208,142,0.14)" },
   club: { color: roles.honor, backgroundColor: "rgba(255,215,0,0.12)" },

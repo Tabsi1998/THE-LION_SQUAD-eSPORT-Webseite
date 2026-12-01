@@ -140,19 +140,19 @@ export function BallotPopupOverlay() {
 
 const styles = StyleSheet.create({
   backdrop: { alignItems: "center", backgroundColor: "rgba(0,0,0,0.7)", flex: 1, justifyContent: "center", padding: 16 },
-  sheet: { backgroundColor: "#0F1012", borderColor: "rgba(41,182,232,0.4)", borderRadius: radius.md, borderWidth: 1, gap: 10, maxWidth: 520, padding: 18, width: "100%" },
+  sheet: { backgroundColor: "#0F1012", borderColor: "rgba(35,170,225,0.4)", borderRadius: radius.md, borderWidth: 1, gap: 10, maxWidth: 520, padding: 18, width: "100%" },
   eyebrow: { color: colors.cyan, fontSize: 11, fontWeight: "800", letterSpacing: 1.2, textTransform: "uppercase" },
   secret: { backgroundColor: "rgba(255,215,0,0.1)", borderColor: "rgba(255,215,0,0.4)", borderRadius: radius.lg, borderWidth: 1, padding: 10 },
   right: { gap: 6 },
   rightLabel: { fontSize: 11, fontWeight: "800", letterSpacing: 1, textTransform: "uppercase" },
   options: { flexDirection: "row", flexWrap: "wrap", gap: 8 },
   option: { borderColor: "rgba(255,255,255,0.18)", borderRadius: radius.lg, borderWidth: 1, minHeight: 44, justifyContent: "center", paddingHorizontal: 16 },
-  optionSelected: { backgroundColor: "rgba(41,182,232,0.15)", borderColor: colors.cyan },
+  optionSelected: { backgroundColor: "rgba(35,170,225,0.15)", borderColor: colors.cyan },
   optionText: { color: "rgba(255,255,255,0.85)", fontWeight: "700" },
   optionTextSelected: { color: colors.cyan },
   actions: { flexDirection: "row", flexWrap: "wrap", gap: 8, justifyContent: "flex-end" },
   band: {
-    alignItems: "center", alignSelf: "center", backgroundColor: "rgba(15,16,18,0.95)", borderColor: "rgba(41,182,232,0.5)", borderRadius: 999, borderWidth: 1,
+    alignItems: "center", alignSelf: "center", backgroundColor: "rgba(15,16,18,0.95)", borderColor: "rgba(35,170,225,0.5)", borderRadius: 999, borderWidth: 1,
     bottom: 96, flexDirection: "row", gap: 8, maxWidth: "92%", paddingHorizontal: 14, paddingVertical: 8, position: "absolute",
   },
   bandText: { color: colors.cyan, flexShrink: 1, fontWeight: "800" },

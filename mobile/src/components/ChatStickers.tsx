@@ -202,8 +202,8 @@ const styles = StyleSheet.create({
     paddingVertical: 6,
   },
   packChipActive: {
-    backgroundColor: "rgba(41, 182, 232, 0.14)",
-    borderColor: "rgba(41, 182, 232, 0.6)",
+    backgroundColor: "rgba(35, 170, 225, 0.14)",
+    borderColor: "rgba(35, 170, 225, 0.6)",
   },
   packLabel: {
     color: colors.muted,

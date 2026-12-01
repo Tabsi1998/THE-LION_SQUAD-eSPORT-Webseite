@@ -211,7 +211,7 @@ const styles = StyleSheet.create({
     gap: 8,
   },
   unread: {
-    borderColor: "rgba(41,182,232,0.5)",
+    borderColor: "rgba(35,170,225,0.5)",
   },
   noteHead: {
     alignItems: "center",

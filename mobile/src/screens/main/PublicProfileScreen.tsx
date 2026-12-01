@@ -398,7 +398,7 @@ export function ProfileView({ username, navigation, own, header, scrollRef }: { 
         value={asOthers}
         onValueChange={setAsOthers}
         accessibilityLabel="So sehen dich andere"
-        trackColor={{ false: "rgba(255,255,255,0.16)", true: "rgba(41,182,232,0.45)" }}
+        trackColor={{ false: "rgba(255,255,255,0.16)", true: "rgba(35,170,225,0.45)" }}
         thumbColor={asOthers ? colors.cyan : colors.muted}
         testID="profile-as-others-switch"
       />
@@ -956,8 +956,8 @@ const styles = StyleSheet.create({
   },
   linkIcon: {
     alignItems: "center",
-    backgroundColor: "rgba(41,182,232,0.12)",
-    borderColor: "rgba(41,182,232,0.3)",
+    backgroundColor: "rgba(35,170,225,0.12)",
+    borderColor: "rgba(35,170,225,0.3)",
     borderRadius: radius.lg,
     borderWidth: 1,
     height: 36,
@@ -986,8 +986,8 @@ const styles = StyleSheet.create({
     paddingVertical: 4,
   },
   pillCyan: {
-    backgroundColor: "rgba(41,182,232,0.14)",
-    borderColor: "rgba(41,182,232,0.35)",
+    backgroundColor: "rgba(35,170,225,0.14)",
+    borderColor: "rgba(35,170,225,0.35)",
   },
   pillGold: {
     backgroundColor: "rgba(255,215,0,0.12)",

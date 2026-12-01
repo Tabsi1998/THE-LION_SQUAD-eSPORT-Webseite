@@ -286,7 +286,7 @@ const styles = StyleSheet.create({
   devices: { gap: 6 },
   chips: { flexDirection: "row", flexWrap: "wrap", gap: 8 },
   chip: { borderColor: colors.border, borderRadius: radius.sm, borderWidth: 1, justifyContent: "center", minHeight: 40, paddingHorizontal: 12, paddingVertical: 8 },
-  chipOn: { backgroundColor: "rgba(41,182,232,0.14)", borderColor: colors.cyan },
+  chipOn: { backgroundColor: "rgba(35,170,225,0.14)", borderColor: colors.cyan },
   chipText: { fontSize: 14 },
   chipTextOn: { color: colors.white, fontWeight: "800" },
   initials: {

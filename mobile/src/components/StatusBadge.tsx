@@ -165,7 +165,7 @@ function normalizeStatusText(value: string) {
 
 const toneStyles: Record<StatusTone, { badge: ViewStyle; text: { color: string } }> = {
   cyan: {
-    badge: { backgroundColor: "rgba(41, 182, 232, 0.12)", borderColor: "rgba(41, 182, 232, 0.3)" },
+    badge: { backgroundColor: "rgba(35, 170, 225, 0.12)", borderColor: "rgba(35, 170, 225, 0.3)" },
     text: { color: colors.cyan },
   },
   danger: {

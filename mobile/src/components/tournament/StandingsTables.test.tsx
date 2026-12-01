@@ -63,13 +63,13 @@ test("Nachladen ohne Änderung innerhalb der sechs Sekunden: die Markierung geht
   const style = () => StyleSheet.flatten(screen.getByTestId("standings-row-all-1").props.style).backgroundColor;
   const { rerender } = await render(<StandingsTables tables={standingsTables(ROWS, "round_robin", null)} empty="leer" />);
   await rerender(<StandingsTables tables={standingsTables(NEXT, "round_robin", null)} empty="leer" />);
-  expect(style()).toBe("rgba(41,182,232,0.18)");
+  expect(style()).toBe("rgba(35,170,225,0.18)");
   await act(async () => { jest.advanceTimersByTime(3000); });
   // Live-Nachladen nach 3 s, derselbe Stand in neuen Objekten.
   await rerender(<StandingsTables tables={standingsTables(NEXT.map((row) => ({ ...row })), "round_robin", null)} empty="leer" />);
-  expect(style()).toBe("rgba(41,182,232,0.18)");
+  expect(style()).toBe("rgba(35,170,225,0.18)");
   await act(async () => { jest.advanceTimersByTime(3000); });
-  expect(style()).not.toBe("rgba(41,182,232,0.18)");
+  expect(style()).not.toBe("rgba(35,170,225,0.18)");
 });
 
 test("aushängen räumt den Timer weg", async () => {
@@ -92,6 +92,6 @@ test("Bewegung reduzieren: kein Aufleuchten, die geänderte Zeile ist ruhig mark
   const { rerender } = await render(<StandingsTables tables={standingsTables(ROWS, "round_robin", null)} empty="leer" />);
   await rerender(<StandingsTables tables={standingsTables(NEXT, "round_robin", null)} empty="leer" />);
   expect(screen.queryByTestId("standings-changed-a")).toBeNull();
-  expect(StyleSheet.flatten(screen.getByTestId("standings-row-all-1").props.style).backgroundColor).toBe("rgba(41,182,232,0.18)");
-  expect(StyleSheet.flatten(screen.getByTestId("standings-row-all-2").props.style).backgroundColor).not.toBe("rgba(41,182,232,0.18)");
+  expect(StyleSheet.flatten(screen.getByTestId("standings-row-all-1").props.style).backgroundColor).toBe("rgba(35,170,225,0.18)");
+  expect(StyleSheet.flatten(screen.getByTestId("standings-row-all-2").props.style).backgroundColor).not.toBe("rgba(35,170,225,0.18)");
 });

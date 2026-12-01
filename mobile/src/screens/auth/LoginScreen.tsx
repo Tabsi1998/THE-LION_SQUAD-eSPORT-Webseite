@@ -222,7 +222,7 @@ export function LoginScreen({ navigation }: Props) {
               <Switch
                 value={remember}
                 onValueChange={setRemember}
-                trackColor={{ false: "rgba(255,255,255,0.16)", true: "rgba(41,182,232,0.45)" }}
+                trackColor={{ false: "rgba(255,255,255,0.16)", true: "rgba(35,170,225,0.45)" }}
                 thumbColor={remember ? colors.cyan : colors.muted}
               />
               <Pressable onPress={() => setRemember((value) => !value)} style={styles.rememberText}>

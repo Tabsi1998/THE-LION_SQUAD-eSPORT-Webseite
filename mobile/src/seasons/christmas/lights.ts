@@ -16,7 +16,7 @@ export const GLOW = 7;
 /** Die Kopfzeile trägt die Kette in ihren untersten 16 Punkten - in der App die Begrüßungskarte im Dashboard. */
 export const HEADER_BAND = 16;
 /** Farben: Vereinsblau, warmes Weiß, Gold, ein Hauch Rot, kaltes Weiß. */
-export const COLORS = { blue: "#29B6E8", warm: "#ffd9a0", gold: "#ffc857", red: "#e8453c", white: "#eef7ff" } as const;
+export const COLORS = { blue: "#23AAE1", warm: "#ffd9a0", gold: "#ffc857", red: "#e8453c", white: "#eef7ff" } as const;
 export type BulbColor = keyof typeof COLORS;
 /** Wie oft welche Farbe vorkommt - das Blau des Vereins führt, warmes Weiß trägt, Gold und Rot setzen Akzente. */
 const PALETTE: BulbColor[] = ["blue", "warm", "blue", "gold", "warm", "blue", "red", "warm", "white"];

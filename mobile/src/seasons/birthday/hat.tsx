@@ -41,9 +41,9 @@ export function BirthdayHatArt({ size = 24, years = null }: { size?: number; yea
       </Defs>
       <Path d="M20 7 L34.5 45 Q20 50 5.5 45 Z" fill={`url(#${ids}-gold)`} />
       <G clipPath={`url(#${ids}-cone)`}>
-        <Polyline points="2,41 6,37.4 10,41 14,37.4 18,41 22,37.4 26,41 30,37.4 34,41 38,37.4" fill="none" stroke="#29B6E8" strokeWidth={2.4} strokeLinejoin="round" />
+        <Polyline points="2,41 6,37.4 10,41 14,37.4 18,41 22,37.4 26,41 30,37.4 34,41 38,37.4" fill="none" stroke="#23AAE1" strokeWidth={2.4} strokeLinejoin="round" />
         <Circle cx={14.5} cy={19} r={1.3} fill="#ffffff" />
-        <Circle cx={25.5} cy={23} r={1.2} fill="#29B6E8" />
+        <Circle cx={25.5} cy={23} r={1.2} fill="#23AAE1" />
         <Circle cx={11} cy={31} r={1.1} fill="#ffffff" />
         <Circle cx={29} cy={32.5} r={1.1} fill="#ffffff" />
         {!number ? <Path d="M20 22 l1.6 3.4 3.7 0.4 -2.8 2.5 0.8 3.6 -3.3 -1.9 -3.3 1.9 0.8 -3.6 -2.8 -2.5 3.7 -0.4 Z" fill="#ffffff" /> : null}
@@ -52,10 +52,10 @@ export function BirthdayHatArt({ size = 24, years = null }: { size?: number; yea
         <SvgText x={20} y={number.length > 1 ? 33 : 34} textAnchor="middle" fontSize={number.length > 1 ? 10.5 : 13} fontWeight="900"
           fill="#0b2233" stroke="#fff6e0" strokeWidth={1.3} testID="birthday-hat-number">{number}</SvgText>
       ) : null}
-      <Path d="M5.5 45 Q20 50 34.5 45" stroke="#29B6E8" strokeWidth={2.4} fill="none" strokeLinecap="round" />
+      <Path d="M5.5 45 Q20 50 34.5 45" stroke="#23AAE1" strokeWidth={2.4} fill="none" strokeLinecap="round" />
       <Circle cx={20} cy={6.5} r={4.7} fill="#f7f4ee" />
       <Circle cx={18.6} cy={5} r={1.5} fill="#ffffff" />
-      <Path d="M15.6 3 l-1.8 -1.8 M20 1.2 v-1.4 M24.4 3 l1.8 -1.8" stroke="#29B6E8" strokeWidth={1.2} strokeLinecap="round" />
+      <Path d="M15.6 3 l-1.8 -1.8 M20 1.2 v-1.4 M24.4 3 l1.8 -1.8" stroke="#23AAE1" strokeWidth={1.2} strokeLinecap="round" />
     </Svg>
   );
 }

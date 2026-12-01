@@ -28,7 +28,7 @@ const TONES: Record<number, AwardTone> = {
   3: { color: "#E0A06A", label: "Bronze" },
 };
 
-export function awardTone(award: Pick<Award, "rank"> | null | undefined, fallback = "#29B6E8"): AwardTone {
+export function awardTone(award: Pick<Award, "rank"> | null | undefined, fallback = "#23AAE1"): AwardTone {
   return TONES[Number(award?.rank)] || { color: fallback, label: "" };
 }
 

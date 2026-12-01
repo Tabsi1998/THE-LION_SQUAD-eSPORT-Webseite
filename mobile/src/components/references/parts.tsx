@@ -94,7 +94,7 @@ export function FilterChip({ label, selected, onPress, testID }: { label: string
 const TILE_TONES: Record<PathTile["tone"], { fg: string; border: string; bg: string }> = {
   up: { fg: roles.ok, border: "rgba(31,208,142,0.38)", bg: surfaces.s2 },
   honor: { fg: roles.honor, border: "rgba(255,215,0,0.38)", bg: surfaces.s2 },
-  current: { fg: colors.cyan, border: "rgba(41,182,232,0.45)", bg: "rgba(41,182,232,0.08)" },
+  current: { fg: colors.cyan, border: "rgba(35,170,225,0.45)", bg: "rgba(35,170,225,0.08)" },
   plain: { fg: ink.muted, border: "rgba(255,255,255,0.1)", bg: surfaces.s2 },
 };
 
@@ -194,7 +194,7 @@ const styles = StyleSheet.create({
   sectionLabel: { color: ink.muted, fontSize: 11, fontWeight: "800", letterSpacing: 2.4, textTransform: "uppercase" },
   // 40 hoch plus je 4 Punkte hitSlop = 48; kurze Namen wie „R1“ brauchen dazu eine Mindestbreite (#2449, Feinschliff).
   chip: { alignItems: "center", borderColor: "rgba(255,255,255,0.14)", borderRadius: 999, borderWidth: 1, justifyContent: "center", minHeight: 40, minWidth: 48, paddingHorizontal: 14 },
-  chipOn: { backgroundColor: "rgba(41,182,232,0.14)", borderColor: colors.cyan },
+  chipOn: { backgroundColor: "rgba(35,170,225,0.14)", borderColor: colors.cyan },
   chipText: { color: ink.second, fontSize: 14, fontWeight: "600" },
   chipTextOn: { color: ink.text, fontWeight: "700" },
   pressed: { opacity: 0.72 },

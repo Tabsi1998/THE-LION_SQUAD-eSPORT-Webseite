@@ -491,7 +491,7 @@ const styles = StyleSheet.create({
   treffer: { alignItems: "flex-start", borderBottomColor: colors.border, borderBottomWidth: 1, flexDirection: "row", gap: 12, minHeight: 56, paddingVertical: 12 },
   trefferMeta: { alignItems: "center", columnGap: 8, flexDirection: "row", flexWrap: "wrap", rowGap: 4 },
   trefferBereich: {
-    backgroundColor: "rgba(41,182,232,0.08)", borderColor: "rgba(41,182,232,0.3)", borderRadius: radius.sm, borderWidth: 1, color: colors.cyan,
+    backgroundColor: "rgba(35,170,225,0.08)", borderColor: "rgba(35,170,225,0.3)", borderRadius: radius.sm, borderWidth: 1, color: colors.cyan,
     fontSize: 10, fontWeight: "900", letterSpacing: 1.2, paddingHorizontal: 6, paddingVertical: 1, textTransform: "uppercase",
   },
   trefferArt: { fontSize: 11, letterSpacing: 1.2, textTransform: "uppercase" },
@@ -506,7 +506,7 @@ const styles = StyleSheet.create({
   chipTextAktiv: { color: "#04141B" },
   bereichListe: { backgroundColor: surfaces.s1, borderColor: colors.border, borderRadius: radius.sm, borderWidth: 1, paddingHorizontal: 12 },
   bereichKopf: { minHeight: 64 },
-  bereichIcon: { alignItems: "center", backgroundColor: "rgba(41,182,232,0.1)", borderRadius: radius.sm, height: 40, justifyContent: "center", width: 40 },
+  bereichIcon: { alignItems: "center", backgroundColor: "rgba(35,170,225,0.1)", borderRadius: radius.sm, height: 40, justifyContent: "center", width: 40 },
   bereichIconLeer: { backgroundColor: "rgba(255,255,255,0.04)" },
   bereichTitel: { fontWeight: "900", textTransform: "uppercase" },
   leerText: { color: colors.muted },

@@ -17,7 +17,7 @@ export type Shape = keyof typeof SHAPES;
 export const SHAPE_NAMES = Object.keys(SHAPES) as Shape[];
 export const SHAPE_WEIGHTS: Record<Shape, number> = { square: 4, strip: 3, dot: 2, scrap: 2 };
 /** Vorder- und Rückseite: Vereinsfarben zuerst, dann bunt. */
-export const COLORS: Array<[string, string]> = [["#29B6E8", "#1c86ab"], ["#FFD700", "#c9a800"], ["#ff4fa3", "#c23a7c"], ["#3ddc84", "#2aa863"], ["#ff8a3d", "#c9682b"], ["#a66bff", "#7f4fd1"], ["#ff4d4d", "#c43a3a"], ["#f5f5f5", "#bdbdbd"]];
+export const COLORS: Array<[string, string]> = [["#23AAE1", "#1e789c"], ["#FFD700", "#c9a800"], ["#ff4fa3", "#c23a7c"], ["#3ddc84", "#2aa863"], ["#ff8a3d", "#c9682b"], ["#a66bff", "#7f4fd1"], ["#ff4d4d", "#c43a3a"], ["#f5f5f5", "#bdbdbd"]];
 /** Nur Vereinsfarben (Vereinsgeburtstag #751): Blau, Gold, Weiß. */
 export const CLUB_PALETTE = [0, 1, 7];
 

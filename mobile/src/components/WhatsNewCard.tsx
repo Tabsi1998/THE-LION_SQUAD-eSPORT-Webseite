@@ -52,7 +52,7 @@ const styles = StyleSheet.create({
   },
   card: {
     backgroundColor: colors.surface,
-    borderColor: "rgba(41,182,232,0.45)",
+    borderColor: "rgba(35,170,225,0.45)",
     borderRadius: radius.lg,
     borderWidth: 1,
     maxHeight: "80%",

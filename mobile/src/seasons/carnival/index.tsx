@@ -199,7 +199,7 @@ export function PartyHatArt({ size = 24 }: { size?: number }) {
       <Defs>
         <ClipPath id={clip}><Path d="M20 6 L35 45 Q20 50 5 45 Z" /></ClipPath>
       </Defs>
-      <Path d="M20 6 L35 45 Q20 50 5 45 Z" fill="#29B6E8" />
+      <Path d="M20 6 L35 45 Q20 50 5 45 Z" fill="#23AAE1" />
       <G clipPath={`url(#${clip})`}>
         <Path d="M2 30 L38 14 M2 42 L38 26 M2 54 L38 38" stroke="#FFD700" strokeWidth={4.2} />
         <Circle cx={17} cy={23} r={1.6} fill="#ff4fa3" />
@@ -261,7 +261,7 @@ export function PartyHatWidget({ season }: { season: ActiveSeason; screen: strin
 }
 
 export type AppStreamer = { side: "left" | "right"; offset: number; length: number; curl: number; turns: number; colors: [string, string]; sway: number; delay: number };
-const PALETTE: Array<[string, string]> = [["#29B6E8", "#7fd6f5"], ["#FFD700", "#ffe866"], ["#ff4fa3", "#ff9ccb"], ["#3ddc84", "#8ff0bb"], ["#a66bff", "#cbb0ff"], ["#ff8a3d", "#ffbb8a"]];
+const PALETTE: Array<[string, string]> = [["#23AAE1", "#76cdf1"], ["#FFD700", "#ffe866"], ["#ff4fa3", "#ff9ccb"], ["#3ddc84", "#8ff0bb"], ["#a66bff", "#cbb0ff"], ["#ff8a3d", "#ffbb8a"]];
 /** So breit ist eine Luftschlange in der App: sie bleibt im Rand neben den Karten (18 Punkte). */
 export const STREAMER_BOX = 14;
 

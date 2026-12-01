@@ -266,7 +266,7 @@ const styles = StyleSheet.create({
   list: { gap: 8 },
   row: { alignItems: "center", backgroundColor: colors.surface, borderColor: colors.border, borderRadius: radius.lg, borderWidth: 1, flexDirection: "row", gap: 10, minHeight: 48, paddingHorizontal: 12, paddingVertical: 10 },
   rowChoice: { minHeight: 56 },
-  rowChosen: { backgroundColor: "rgba(41,182,232,0.1)", borderColor: colors.cyan },
+  rowChosen: { backgroundColor: "rgba(35,170,225,0.1)", borderColor: colors.cyan },
   when: { alignItems: "center", width: 52 },
   day: { color: colors.gold, fontSize: 10, fontWeight: "900" },
   time: { fontWeight: "800" },

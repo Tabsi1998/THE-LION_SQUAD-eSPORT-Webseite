@@ -303,7 +303,7 @@ const styles = StyleSheet.create({
     minHeight: 48,
     padding: 11,
   },
-  teamChoiceActive: { backgroundColor: "rgba(41,182,232,0.13)", borderColor: "rgba(41,182,232,0.5)" },
+  teamChoiceActive: { backgroundColor: "rgba(35,170,225,0.13)", borderColor: "rgba(35,170,225,0.5)" },
   radio: { borderColor: colors.border, borderRadius: 8, borderWidth: 2, height: 16, width: 16 },
   radioActive: { backgroundColor: colors.cyan, borderColor: colors.cyan },
   feeBox: {

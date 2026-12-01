@@ -475,7 +475,7 @@ const styles = StyleSheet.create({
   partnerSeasonEyebrow: { color: colors.muted, fontSize: 11 },
   partnerSeasonTitle: { color: colors.white, fontSize: 14, fontWeight: "700" },
   partnerSeasonMeta: { color: colors.muted, fontSize: 12 },
-  partnerRunning: { backgroundColor: "rgba(41,182,232,0.14)", borderRadius: 4, color: colors.cyan, fontSize: 10, fontWeight: "800", overflow: "hidden", paddingHorizontal: 6, paddingVertical: 1, textTransform: "uppercase" },
+  partnerRunning: { backgroundColor: "rgba(35,170,225,0.14)", borderRadius: 4, color: colors.cyan, fontSize: 10, fontWeight: "800", overflow: "hidden", paddingHorizontal: 6, paddingVertical: 1, textTransform: "uppercase" },
   channelRow: {
     flexDirection: "row",
     flexWrap: "wrap",
@@ -502,8 +502,8 @@ const styles = StyleSheet.create({
     justifyContent: "space-between",
   },
   badge: {
-    backgroundColor: "rgba(41, 182, 232, 0.12)",
-    borderColor: "rgba(41, 182, 232, 0.3)",
+    backgroundColor: "rgba(35, 170, 225, 0.12)",
+    borderColor: "rgba(35, 170, 225, 0.3)",
     borderRadius: radius.lg,
     borderWidth: 1,
     paddingHorizontal: 8,

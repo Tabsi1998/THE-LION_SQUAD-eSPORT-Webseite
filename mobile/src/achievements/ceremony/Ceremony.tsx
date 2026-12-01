@@ -463,7 +463,7 @@ const styles = StyleSheet.create({
   stackIndex: { color: "rgba(255,255,255,0.5)", fontSize: 11, fontWeight: "700", letterSpacing: 1.5 },
   pill: { flexDirection: "row", alignItems: "center", gap: 6, paddingHorizontal: 12, paddingVertical: 7, borderRadius: radius.sm, borderWidth: 1 },
   pillText: { fontSize: 12, fontWeight: "900", letterSpacing: 1.4, textTransform: "uppercase" },
-  linkPill: { borderColor: "rgba(41,182,232,0.5)" },
+  linkPill: { borderColor: "rgba(35,170,225,0.5)" },
   sharePill: { borderColor: "rgba(255,215,0,0.6)" },
   banner: { position: "absolute", top: 0, left: 0, right: 0, zIndex: 5, paddingVertical: 10, alignItems: "center", backgroundColor: "#9A140C", shadowColor: "#FF3B30", shadowOpacity: 0.35, shadowRadius: 18, elevation: 8 },
   bannerText: { color: "#FFE8E5", fontWeight: "900", letterSpacing: 5, textTransform: "uppercase" },

@@ -248,7 +248,7 @@ const styles = StyleSheet.create({
   },
   playerAvatar: {
     alignItems: "center",
-    backgroundColor: "rgba(41,182,232,0.14)",
+    backgroundColor: "rgba(35,170,225,0.14)",
     height: "100%",
     justifyContent: "center",
     width: "100%",
