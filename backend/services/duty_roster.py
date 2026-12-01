@@ -376,7 +376,7 @@ async def admin_view(db, event: dict) -> dict:
                     "state": "new" if not shift.get("published") else "changed" if is_pending(shift) else "published",
                     "hints": marks.get(shift["id"], [])}
                    for shift in shifts],
-        "removed": [{"id": shift["id"], "name": "Gelöschtes Konto" if shift.get("vacated") else names.get((shift.get("published") or {}).get("user_id")) or "Unbekannt",
+        "removed": [{"id": shift["id"], "name": names.get((shift.get("published") or {}).get("user_id")) or "Gelöschtes Konto",
                      "text": _shift_line((shift.get("published") or {}), {area["id"]: area for area in _areas_by_id_list(roster)})}
                     for shift in all_shifts if shift.get("removed")],
         "people": sorted(people.values(), key=lambda person: person["name"].casefold()),
@@ -1146,12 +1146,15 @@ async def scrub_person(db, user_id: str) -> None:
     - Steht sie nur noch im Abbild (danach umgeteilt), fällt die Kennung dort heraus.
     - Als Ansprechperson fällt die Kennung samt Telefon aus jedem Bereich, auch aus dem veröffentlichten Abbild."""
     now = now_utc().isoformat()
-    for shift in await db.duty_shifts.find({"user_id": user_id}, {"_id": 0, "id": 1, "published": 1}).to_list(SHIFT_MAX * 10):
+    for shift in await db.duty_shifts.find({"user_id": user_id}, {"_id": 0, "id": 1, "published": 1, "removed": 1}).to_list(SHIFT_MAX * 10):
         before = shift.get("published")
         if not before:
             await db.duty_shifts.delete_one({"id": shift["id"]})
         elif before.get("user_id") == user_id:
-            await db.duty_shifts.update_one({"id": shift["id"]}, {"$set": {"user_id": None, "removed": True, "vacated": True, "seen_at": None,
+            # „Frei geworden“ nur für einen veröffentlichten Dienst, der noch gilt - eine Pause oder ein schon entfernter Block ist
+            # keine Lücke, die jemand füllen muss (Review #2635).
+            vacated = not shift.get("removed") and before.get("kind", "duty") == "duty"
+            await db.duty_shifts.update_one({"id": shift["id"]}, {"$set": {"user_id": None, "removed": True, "vacated": vacated, "seen_at": None,
                                                                            "published.user_id": None, "updated_at": now}})
         else:
             await db.duty_shifts.update_one({"id": shift["id"]}, {"$set": {"user_id": None, "removed": True, "updated_at": now}})

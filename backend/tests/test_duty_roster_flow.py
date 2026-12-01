@@ -747,3 +747,26 @@ async def test_absage_zurueckgenommen_ohne_veroeffentlichten_plan_meldet_nichts(
     await ok(await flow.patch(f"/api/events/{event['id']}", json={"status": "cancelled"}))
     reopened = await ok(await flow.patch(f"/api/events/{event['id']}", json={"status": "scheduled"}))
     assert "duty_reinstated" not in reopened and await notes(flow, anna) == []
+
+
+@pytest.mark.asyncio
+async def test_kontoloeschung_frei_geworden_nur_fuer_veroeffentlichte_dienste_die_noch_gelten(flow):
+    lead = await person(flow, "Leitung", areas=["tournaments"])
+    anna = await person(flow, "Anna Helferin")
+    event = await make_event(flow)
+    view = await planned(flow, event, lead, [anna])
+    view = await add_shift(flow, event, view, anna, "Einlass", "14:00", "14:30", kind="break")
+    view = await add_shift(flow, event, view, anna, "Bar", "17:00", "18:00")
+    view = await ok(await flow.post(f"{base(event)}/publish", json={"version": view["roster"]["version"]}))
+    # Den späten Dienst hat die Leitung schon entfernt (noch nicht gemeldet) - er ist keine neue Lücke.
+    late = next(row for row in view["shifts"] if row["start"] == "17:00")
+    await ok(await flow.delete(f"{base(event)}/shifts/{late['id']}", params={"version": view["roster"]["version"]}))
+    flow.act_as(anna)
+    assert (await flow.post("/api/dsgvo/anonymize-me")).status_code == 200
+    flow.act_as(lead)
+    view = await ok(await flow.get(base(event)))
+    vacated = [hint["text"] for hint in view["hints"] if hint["code"] == "vacated"]
+    assert len(vacated) == 1 and "12:00–16:00 · Einlass" in vacated[0], vacated
+    assert await flow.db.duty_shifts.count_documents({"event_id": event["id"], "vacated": True}) == 1
+    # Die schon entfernten Blöcke stehen weiter unter „Entfernt, noch nicht gemeldet“ - ohne Namen.
+    assert sorted(row["name"] for row in view["removed"]) == ["Gelöschtes Konto", "Gelöschtes Konto", "Gelöschtes Konto"]
