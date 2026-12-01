@@ -267,8 +267,9 @@ wenn das Profil öffentlich ist. Fahrer mit privatem Profil stehen dort mit dem 
 Anzeigename, ohne Link; gesperrte, abgeschaltete und gelöschte Konten als „Spieler“. Platz, Zeit und Versuche bleiben.
 Die eigene Zeile zeigt jede Person mit Namen und „Du“. Gäste ohne
 Konto stehen mit dem eingetragenen Namen wie bisher. Die Leitung der Challenge und die Turnierleitung sehen alle mit
-Namen, Profilbilder aber wie bei Events und Turnieren nur bei öffentlichem Profil – und das TV zeigt immer die Fassung
-für das Publikum. Urkunden tragen den echten Namen.
+Namen, Profilbilder aber wie bei Events und Turnieren nur bei öffentlichem Profil. Das TV und die Ergebnis-PDFs
+(Bestenliste, Gesamtwertung) zeigen immer die Fassung für das Publikum, auch wenn die Leitung sie öffnet. Den echten Namen
+tragen nur der CSV-Export und die Urkunden.
 
 ### 3.9 Bestzeit-Moment
 

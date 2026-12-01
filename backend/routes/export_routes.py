@@ -462,8 +462,9 @@ async def pdf_f1_lb(slug_or_id: str, track_id: Optional[str] = None, access: Opt
     c = await _get_visible_challenge(slug_or_id, user, access=access)
     if not await _result_export_allowed(c, user):
         raise HTTPException(status_code=403, detail="Ergebnis-PDF ist erst nach Challenge-Ende öffentlich.")
-    # Dieselbe Fassung wie die Bestenliste auf der Seite (#2700): Fremde lesen Fahrer ohne gelistetes Profil nicht mit Namen.
-    lb = await f1_lb(c["id"], track_id, access, user)
+    # Ein Ergebnis-PDF wird weitergegeben und ausgehängt (#2700): immer die öffentliche Fassung, auch für die Leitung - wie
+    # das TV. Echte Namen gibt es nur in CSV und Urkunden.
+    lb = await f1_lb(c["id"], track_id, access, user, public=True)
     sponsors = await _pdf_sponsors(db)
     branding = await _pdf_branding(db)
     file_id = _pdf_filename_part(c.get("slug"), c.get("id"), slug_or_id, fallback="f1")
@@ -546,8 +547,8 @@ async def pdf_f1_championship(slug_or_id: str, access: Optional[str] = None, use
     c = await _get_visible_challenge(slug_or_id, user, access=access)
     if not await _result_export_allowed(c, user):
         raise HTTPException(status_code=403, detail="Ergebnis-PDF ist erst nach Challenge-Ende öffentlich.")
-    # Dieselbe Fassung wie die Gesamtwertung auf der Seite (#2700).
-    cs = await f1_champ(c["id"], access, user)
+    # Immer die öffentliche Fassung, auch für die Leitung (#2700) - wie das Ergebnis-PDF der Bestenliste.
+    cs = await f1_champ(c["id"], access, user, public=True)
     # Reuse standings PDF shape
     rows = [{"rank": r["rank"], "display_name": r["display_name"],
              "won": r.get("wins", 0), "lost": (r.get("races", 0) - r.get("wins", 0)),

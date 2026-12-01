@@ -1185,11 +1185,13 @@ async def leaderboard_payload(cid: str, track_id: str | None = None, access: str
 
 
 @router.get("/challenges/{cid}/championship")
-async def championship_standings(cid: str, access: str | None = None, user=Depends(get_optional_user)):
-    """Gesamtwertung, wie ``user`` sie sehen darf (#2700, ``_shown_driver``): Wertung und Ergebnisse je Strecke."""
+async def championship_standings(cid: str, access: str | None = None, user=Depends(get_optional_user), public: bool = False):
+    """Gesamtwertung, wie ``user`` sie sehen darf (#2700, ``_shown_driver``): Wertung und Ergebnisse je Strecke.
+    ``public``: auch für die Leitung die Fassung für Fremde (Ergebnis-PDF)."""
     payload = await championship_payload(cid, access, user)
     results = [result for entry in payload["per_track"].values() for result in entry["results"]]
-    view = await _driver_view(get_db(), payload["challenge"]["id"], user, [row.get("user_id") for row in payload["standings"]])
+    view = await _driver_view(get_db(), payload["challenge"]["id"], user, [row.get("user_id") for row in payload["standings"]],
+                              public=public)
     for row in [*payload["standings"], *results]:
         _shown_driver(row, view)
     return payload

@@ -428,6 +428,15 @@ async def test_ergebnis_pdf_fuer_fremde_nach_der_regel_urkunden_mit_echten_namen
     assert res.status_code == 200, res.text
     assert {item["row"]["display_name"] for item in seen["certificates"]} >= {people["verborgen"]["display_name"], people["gesperrt"]["display_name"]}
 
+    # Die Ergebnis-PDFs sind immer die öffentliche Fassung (#2700) - auch für die Leitung, wie das TV.
+    for url, key in ((f"/api/exports/f1/{c['slug']}/leaderboard.pdf?track_id={track['id']}", "board"),
+                     (f"/api/exports/f1/{c['slug']}/championship.pdf", "championship")):
+        seen.pop(key)
+        assert (await flow.get(url)).status_code == 200, url
+        names = {row["display_name"] for row in seen[key]}
+        assert people["verborgen"]["display_name"] not in names and people["verborgen"]["username"] in names, f"Leitung, {key}"
+        assert people["gesperrt"]["display_name"] not in names and people["offen"]["display_name"] in names, f"Leitung, {key}"
+
 
 @pytest.mark.asyncio
 async def test_csv_export_der_leitung_mit_echten_namen(flow):

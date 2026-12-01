@@ -40,8 +40,10 @@
   leitet, sieht Fahrer ohne gelistetes Profil mit dem Benutzernamen, ohne Bild, Anzeigename, Profil-Link und
   Kontokennung, statt der Kennung mit einer Ersatzkennung je Challenge. Die eigene Zeile trägt die echte Kennung. Gäste ohne Konto stehen mit dem eingetragenen Namen wie bisher. Die
   Leitung (Turnierleitung mit Zwei-Faktor, Helfer mit Zeit-Recht) sieht Namen und Kennungen wie bisher, fremde
-  Profilbilder (auch in ihrer Zeitenliste) aber nur bei gelistetem Profil; das TV fragt die Fassung für Fremde ab, weil
-  es vor Publikum steht. Urkunden, CSV-Export und „Meine Urkunden“ rechnen intern mit echten Kennungen.
+  Profilbilder (auch in ihrer Zeitenliste) aber nur bei gelistetem Profil. Das TV und die Ergebnis-PDFs (Bestenliste,
+  Gesamtwertung) sind immer die Fassung für Fremde, auch für die Leitung – sie stehen vor Publikum oder werden
+  weitergegeben. Echte Namen gibt es nur im CSV-Export und auf Urkunden; „Meine Urkunden“ rechnet intern mit echten
+  Kennungen.
 - Vor-Ort-Zugang zu Turnieren (#1592): Der QR-Code auf TV und Aushang trägt einen Code hinter dem `#` – er erreicht
   keinen Server-Log, keinen Referrer und keine Statistik; die Seite entfernt ihn sofort aus der Adresse. Gespeichert wird
   nur ein Prüfwert in `tournament_onsite_access` (mit der Kennung der Leitung, die ihn zuletzt erneuert hat). Eingelöst

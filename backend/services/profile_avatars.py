@@ -33,8 +33,9 @@ Benutzername heißen „Spieler“ (``HIDDEN_PERSON_NAME``).
   je Challenge (``fastlap:<id>``), gleich auf jeder Strecke und in der Gesamtwertung. Die eigene Zeile trägt die echte
   Kennung und ``own``. Gäste ohne Konto stehen mit ihrem eingetragenen Namen wie bisher - wie Einzelanmeldungen bei
   Turnieren. Die Leitung (Turnierleitung mit Zwei-Faktor, Zuteilung mit Zeit-Recht) behält Namen und Kennungen, Bilder
-  nach der Regel oben; am TV (``public=1``) bekommt sie dieselbe Fassung wie Fremde. Urkunden, CSV und „Meine Urkunden“
-  rechnen intern mit echten Kennungen (``leaderboard_payload``, ``championship_payload``). Das Widget für fremde Seiten
+  nach der Regel oben; am TV und in den Ergebnis-PDFs (``public=1`` bzw. ``public=True``) bekommt sie dieselbe Fassung
+  wie Fremde. Urkunden, CSV und „Meine Urkunden“ rechnen intern mit echten Kennungen (``leaderboard_payload``,
+  ``championship_payload``). Das Widget für fremde Seiten
   (``routes/widget_routes.widget_f1``) nennt nur Namen - bei gelistetem Profil, sonst ``hidden_person_name``; ebenso die
   öffentliche Discord-Meldung „Neue Bestzeit“ (``routes/f1_routes._add_time_locked``), ohne Discord-Kennung. Das
   Fast-Lap-Podest im Event-Rückblick (``services/event_recap.fastlap_named``) folgt der Bestenliste; der Entwurf der
