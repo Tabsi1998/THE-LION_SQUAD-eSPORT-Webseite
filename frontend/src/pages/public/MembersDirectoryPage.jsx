@@ -90,11 +90,11 @@ export default function MembersDirectoryPage() {
                 key={m.slug}
                 to={`/members/${m.slug}`}
                 data-testid={`member-card-${m.slug}`}
-                className="group relative block min-h-[30rem] sm:min-h-[33rem] overflow-visible min-w-0"
+                className="group relative flex flex-col min-h-[30rem] sm:min-h-[33rem] overflow-visible min-w-0"
               >
                 <div className="absolute inset-x-4 top-10 bottom-20 bg-[radial-gradient(circle_at_50%_18%,rgba(255,215,0,0.16),rgba(41,182,232,0.08)_35%,rgba(10,10,10,0)_72%)] opacity-90 group-hover:opacity-100 transition" />
                 <div className="absolute inset-x-8 bottom-[5.4rem] h-10 bg-black/45 blur-2xl rounded-full" />
-                <div className="relative h-[24rem] sm:h-[27rem] overflow-hidden rounded-sm border border-white/10 bg-[#111]">
+                <div className="relative h-[24rem] sm:h-[27rem] shrink-0 overflow-hidden rounded-sm border border-white/10 bg-[#111]">
                   {m.photo_url ? (
                     <LazyImg
                       src={m.photo_url}
@@ -108,7 +108,9 @@ export default function MembersDirectoryPage() {
                     </div>
                   )}
                 </div>
-                <div className="relative z-20 -mt-14 mx-3 bg-gradient-to-t from-black via-black/90 to-black/55 px-4 py-4 shadow-[0_-18px_38px_rgba(0,0,0,0.55)]">
+                {/* Der Kasten zieht über die ganze Höhe der Karte, „Profil ansehen“ steht unten - in einer Reihe gleich hoch, auch wenn
+                    Spiele und Plattformen ganz dastehen (#1314). */}
+                <div className="relative z-20 -mt-14 mx-3 flex flex-1 flex-col bg-gradient-to-t from-black via-black/90 to-black/55 px-4 py-4 shadow-[0_-18px_38px_rgba(0,0,0,0.55)]">
                   <div className="flex items-start justify-between gap-3">
                     <div className="min-w-0">
                       <div className={`tls-type-section text-white group-hover:text-honor leading-tight ${nameWrapClass(memberGamertag(m))}`}>
@@ -144,7 +146,7 @@ export default function MembersDirectoryPage() {
                       )}
                     </div>
                   </div>
-                  <div className="mt-4 inline-flex items-center gap-2 tls-type-label text-white/45 group-hover:text-honor transition">
+                  <div className="mt-auto pt-4 inline-flex self-start items-center gap-2 tls-type-label text-white/45 group-hover:text-honor transition">
                     Profil ansehen <ArrowRight className="w-3.5 h-3.5" />
                   </div>
                 </div>

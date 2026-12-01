@@ -224,7 +224,11 @@ const PAGES_STAGE2 = [
     singleLine: ['[data-testid^="team-face-role-"]'], peek: ['[data-testid="team-faces"]', "li > a > span:first-child"],
   },
   { key: "achievements", path: "/achievements", user: null, ready: "week-award-name" },
-  { key: "members", path: "/members", user: null, ready: "member-card-weltmeister" },
+  // Review: der Kasten unter dem Bild ist in einer Reihe gleich hoch, „Profil ansehen“ steht unten.
+  {
+    key: "members", path: "/members", user: null, ready: "member-card-weltmeister",
+    rows: ['[data-testid^="member-card-"]:not([data-testid^="member-card-initials"]) > div:last-child'],
+  },
   // 1024 und 1279 px (Review): bis xl stand der Name neben dem Rahmen in gut 90 px.
   { key: "players", path: "/players", user: null, ready: "player-card-weltmeister", extraWidths: [[1024, 900], [1279, 900]] },
   { key: "partner", path: `/partners/${PARTNER.slug}`, user: null, ready: "partner-page" },
