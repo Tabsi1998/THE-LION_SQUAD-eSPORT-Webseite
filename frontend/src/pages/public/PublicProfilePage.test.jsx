@@ -317,6 +317,7 @@ describe("Lieblingserfolge und „Zuletzt“ antippen (#2763)", () => {
 
   test("Antippen spielt die Animation über der Karte - Legendär reicht doppelt so weit, auch per Tastatur", async () => {
     renderPage();
+    // Angeheftet und „Zuletzt“ tragen dieselbe Medaille - beide feiern.
     const pinnedGold = await screen.findByTestId("profile-pinned-matches_played_5-medal");
     expect(pinnedGold).toHaveAccessibleName("Spielmacher V feiern");
     fireEvent.click(pinnedGold);
@@ -329,6 +330,16 @@ describe("Lieblingserfolge und „Zuletzt“ antippen (#2763)", () => {
     const layer = document.body.querySelector(":scope > .tls-medal-burst[data-material='legendary']");
     expect(layer).not.toBeNull();
     expect(layer.dataset.reach).toBe("2");
+  });
+
+  test("auch „Zuletzt“ feiert; bei „Bewegung reduzieren“ nur ein Aufleuchten", async () => {
+    renderPage();
+    const recent = await screen.findByTestId("profile-recent-matches_played_5-medal");
+    expect(recent.tagName).toBe("BUTTON");
+    prefer(true);
+    fireEvent.click(recent);
+    expect(document.querySelector(".tls-medal-burst")).toBeNull();
+    expect(window.Element.prototype.animate.mock.calls.some(([frames]) => frames?.[1]?.filter === "brightness(1.6)")).toBe(true);
   });
 });
 

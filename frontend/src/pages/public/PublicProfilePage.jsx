@@ -12,6 +12,7 @@ import { AchievementGroupsView } from "@/components/tls/AchievementGroups";
 import { PublicSeasonFinds } from "@/components/tls/PublicSeasonFinds";
 import { AchievementIcon } from "@/components/tls/AchievementIcon";
 import { Badge } from "@/components/achievements/Badge";
+import { MedalTap } from "@/components/achievements/MedalTap";
 import { PinnedMedalCard } from "@/components/achievements/PinnedMedalCard";
 import { categoryProgress } from "@/pages/user/profile/AchievementPanels";
 import { StatusBadge } from "@/components/tls/StatusBadge";
@@ -800,8 +801,10 @@ export default function PublicProfilePage() {
                   <SectionTitle icon={Medal} color="#23AAE1" kicker="Zuletzt" title="Erfolge" action={badges.length > 6 ? { label: "Alle ansehen", onClick: () => setTab("badges") } : null} />
                   <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-2" data-testid="profile-recent-awards">
                     {badges.slice(0, 6).map((a) => (
-                      <div key={a.code} className="flex items-center gap-3 p-3 border border-white/10 rounded-sm bg-[#121212]" style={{ boxShadow: `inset 2px 0 0 ${a.material_color || a.level_color}` }}>
-                        <Badge material={a.material} level={a.level} rank={a.rank} art={a.art} icon={a.icon || a.group_icon} size="md" title={a.name} />
+                      <div key={a.code} className="flex items-center gap-3 px-3 py-2 border border-white/10 rounded-sm bg-[#121212]" style={{ boxShadow: `inset 2px 0 0 ${a.material_color || a.level_color}` }} data-testid={`profile-recent-${a.code}`}>
+                        <MedalTap award={a} testId={`profile-recent-${a.code}-medal`}>
+                          <Badge material={a.material} level={a.level} rank={a.rank} art={a.art} icon={a.icon || a.group_icon} size="md" title={a.name} />
+                        </MedalTap>
                         <div className="min-w-0 flex-1">
                           <div className="tls-type-small font-bold" style={{ color: a.level_color }}>{a.level_name}</div>
                           <div className="font-semibold tls-wrap tls-type-small">{a.name}</div>
