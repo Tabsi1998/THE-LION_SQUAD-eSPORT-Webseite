@@ -20,13 +20,19 @@ const CalendarHintCard = lazyPage(
 // Weg zum Abo folgt; beim Erscheinen merkt ihn der Server, damit er nur einmal kommt. Oben rechts bleiben die Meldungen.
 export function CalendarHintHost() {
   const [open, setOpen] = useState(false);
-  const close = useCallback(() => setOpen(false), []);
+  // Sichtbar erst, wenn der nachgeladene Kasten steht (#2650): erst dann merkt ihn der Server und nimmt Escape ihn weg.
+  const [shown, setShown] = useState(false);
+  const close = useCallback(() => {
+    setOpen(false);
+    setShown(false);
+  }, []);
+  const onShown = useCallback(() => {
+    setShown(true);
+    void markCalendarHintSeen();
+  }, []);
 
   useEffect(() => {
-    const show = () => {
-      setOpen(true);
-      void markCalendarHintSeen();
-    };
+    const show = () => setOpen(true);
     window.addEventListener(CALENDAR_HINT_EVENT, show);
     return () => window.removeEventListener(CALENDAR_HINT_EVENT, show);
   }, []);
@@ -39,16 +45,16 @@ export function CalendarHintHost() {
   }, [open]);
 
   useEffect(() => {
-    if (!open) return undefined;
-    const onKey = (ev) => { if (ev.key === "Escape") setOpen(false); };
+    if (!open || !shown) return undefined;
+    const onKey = (ev) => { if (ev.key === "Escape") close(); };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [open]);
+  }, [open, shown, close]);
 
   if (!open) return null;
   return (
     <Suspense fallback={null}>
-      <CalendarHintCard onClose={close} />
+      <CalendarHintCard onClose={close} onShown={onShown} />
     </Suspense>
   );
 }

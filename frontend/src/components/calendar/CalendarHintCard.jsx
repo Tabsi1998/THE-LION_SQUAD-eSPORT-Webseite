@@ -1,9 +1,14 @@
+import { useEffect } from "react";
 import { Link } from "react-router-dom";
 import { CalendarPlus, X } from "lucide-react";
 import { MY_CALENDAR_PATH, SUBSCRIBE_ANCHOR } from "@/lib/myCalendar";
 
-/** Der Kasten des Abo-Hinweises (#1788) - lädt erst, wenn er erscheint (#2650); Zustand und Tasten hält CalendarHintHost. */
-export function CalendarHintCard({ onClose }) {
+/** Der Kasten des Abo-Hinweises (#1788) - lädt erst, wenn er erscheint (#2650); Zustand und Tasten hält CalendarHintHost.
+ *  `onShown`: der Kasten steht jetzt wirklich da (der Host merkt ihn dann am Server). */
+export function CalendarHintCard({ onClose, onShown }) {
+  useEffect(() => {
+    onShown?.();
+  }, [onShown]);
   return (
     <section
       aria-labelledby="calendar-hint-title"
