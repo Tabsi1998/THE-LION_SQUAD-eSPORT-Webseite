@@ -664,3 +664,28 @@ async def test_verschoben_dienst_liegt_jetzt_auf_aufbau_tag_bis_die_leitung_ihn_
     # „Geprüft“ bestätigt den Rest.
     view = await ok(await flow.post(f"{base(event)}/schedule-checked", json={"version": view["roster"]["version"]}))
     assert [hint for hint in view["hints"] if hint["code"] == "day_changed"] == []
+
+
+@pytest.mark.asyncio
+async def test_zusatztage_reduzieren_geht_nicht_solange_dort_dienste_liegen(flow):
+    lead = await person(flow, "Leitung", areas=["tournaments"])
+    anna, ben = await person(flow, "Anna Helferin"), await person(flow, "Ben Helfer")
+    event = await make_event(flow)
+    view = await planned(flow, event, lead, [])
+    view = await ok(await flow.put(f"{base(event)}/rules", json={"version": view["roster"]["version"], "setup_days": 2, "teardown_days": 1}))
+    days = view["event"]["days"]
+    near_setup, teardown = days[1]["date"], days[-1]["date"]
+    area = view["roster"]["areas"][0]["id"]
+    for user, day, start, end, kind in ((anna, near_setup, "10:00", "14:00", "duty"), (anna, teardown, "09:00", "13:00", "duty"),
+                                        (ben, teardown, "09:00", "13:00", "duty"), (ben, teardown, "11:00", "11:30", "break")):
+        view = await ok(await flow.post(f"{base(event)}/shifts", json={"version": view["roster"]["version"], "user_id": user["id"], "area_id": area,
+                                                                       "kind": kind, "event_day": day, "start": start, "end": end}))
+    blocked = await flow.put(f"{base(event)}/rules", json={"version": view["roster"]["version"], "teardown_days": 0})
+    assert blocked.status_code == 409
+    assert blocked.json()["detail"] == ("Auf den wegfallenden Tagen liegen noch 2 Dienste und 1 Pause. Erst dort entfernen oder auf einen "
+                                        "anderen Tag legen.")
+    # Der leere, frühere Aufbau-Tag darf weg - der Tag direkt vor dem Event bleibt.
+    view = await ok(await flow.put(f"{base(event)}/rules", json={"version": view["roster"]["version"], "setup_days": 1}))
+    assert [day["kind"] for day in view["event"]["days"]] == ["setup", "event", "teardown"]
+    assert (await flow.put(f"{base(event)}/rules", json={"version": view["roster"]["version"], "setup_days": 0})).json()["detail"] == (
+        "Auf den wegfallenden Tagen liegt noch 1 Dienst. Erst dort entfernen oder auf einen anderen Tag legen.")

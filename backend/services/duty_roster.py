@@ -472,8 +472,32 @@ async def update_rules(db, event: dict, raw: dict, expected, me: dict) -> None:
         roster = await load_roster(db, event)
         expected = _check_version(roster, expected)
         merged = {**duty_checks.rules_of(roster), **rules}
+        await _guard_dropped_days(db, event, roster, merged)
         await _bump(db, roster, expected, me, now_utc().isoformat(), {"rules": merged})
     await _audit(db, "duty.rules.update", me, event, {"keys": sorted(rules)})
+
+
+async def _guard_dropped_days(db, event: dict, roster: dict, merged: dict) -> None:
+    """Weniger Aufbau- oder Abbau-Tage, obwohl dort noch Blöcke liegen: 409 mit der Zahl - sonst stünden sie auf einem Tag, den
+    der Plan nicht mehr hat (Review #2635)."""
+    if not roster.get("id"):
+        return
+    before = {day["date"] for day in plan_days(event, roster)}
+    after = {day["date"] for day in duty_time.plan_days(event, merged["setup_days"], merged["teardown_days"])}
+    dropped = sorted(before - after)
+    if not dropped:
+        return
+    rows = await db.duty_shifts.find({"roster_id": roster["id"], "event_day": {"$in": dropped}, "removed": {"$ne": True}},
+                                     {"_id": 0, "kind": 1}).to_list(SHIFT_MAX + 50)
+    if not rows:
+        return
+    duties = sum(1 for row in rows if row.get("kind", "duty") == "duty")
+    breaks = len(rows) - duties
+    parts = [f"{duties} {'Dienst' if duties == 1 else 'Dienste'}"] if duties else []
+    parts += [f"{breaks} {'Pause' if breaks == 1 else 'Pausen'}"] if breaks else []
+    verb = "liegt" if len(rows) == 1 else "liegen"
+    raise DutyError(409, f"Auf den wegfallenden Tagen {verb} noch {' und '.join(parts)}. Erst dort entfernen oder auf einen anderen "
+                         "Tag legen.")
 
 
 async def create_area(db, event: dict, raw: dict, expected, me: dict) -> str:

@@ -25,7 +25,8 @@ werden.
    11 Stunden Ruhe zwischen zwei Tagen, Raster 15 Minuten. Alles je Event einstellbar.
 4. **Aufbau und Abbau** (ebenfalls unter „Vorgaben“): bis zu drei **Aufbau-Tage** vor und drei **Abbau-Tage** nach dem
    Event. Sie stehen im Plan als eigene Tage „Aufbau“ bzw. „Abbau“. Dort gibt es keine Event-Zeiten und darum auch kein
-   „außerhalb der Event-Zeiten“; Pausen und Ruhezeit zählen dort wie an jedem Tag.
+   „außerhalb der Event-Zeiten“; Pausen und Ruhezeit zählen dort wie an jedem Tag. Weniger Tage gehen erst, wenn auf den
+   wegfallenden Tagen keine Dienste und Pausen mehr liegen – sonst nennt die Meldung, wie viele es noch sind.
 
 Das Telefon der Ansprechperson sehen nur die Eingeteilten **dieses** Bereichs und die Leitung. Es steht nie in einer Mail,
 einem Push oder öffentlich.
