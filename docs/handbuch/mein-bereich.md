@@ -66,6 +66,22 @@ Vereins. Seit #1244 trägt jede offene Rechnung auch die Angaben für eine Über
 Fehlt beides, hat der Verein den Code ausgeschaltet oder das Vereinskonto ist gerade nicht lesbar – dann gilt
 „Bezahlen“ oder die Bankverbindung auf dem PDF. Einstellung und Gründe: [Abrechnung](../ABRECHNUNG.md#zahlungs-qr-code-bei-rechnungen-1244).
 
+### Datenschutz: Öffentliches Profil
+
+Unter **Datenschutz → Sichtbarkeit** steht ganz oben der Schalter **Öffentliches Profil**. Unter seiner Beschreibung steht
+seit #2700 dieser Satz (von Fabian freigegeben am 01.12.2026):
+
+> Dein Benutzername erscheint immer bei Turnieren, Teams, Chats und Ranglisten. Profilbild, Anzeigename und dein Profil
+> sehen andere nur, wenn dein Profil öffentlich ist.
+
+So rechnet auch der Server: Bei einem Profil, das nicht öffentlich ist (oder gesperrt, abgeschaltet, gelöscht), stehen in
+Teamseite, Matchchat, Fast-Lap-Bestenliste und Jahreswertung der Benutzername, aber kein Profilbild, kein Anzeigename und
+kein Link aufs Profil. Gesperrte, abgeschaltete und gelöschte Konten heißen dort „Spieler“. Siehe
+[Datenschutz](../../DATA_PROTECTION.md), [Teams](teams.md), [Fast Lap](fastlap.md) und [Erfolge](erfolge.md) (Jahreswertung).
+
+In der **App** steht derselbe Schalter unter **Mein Bereich → Datenschutz → Öffentliches Profil**, dort mit der kurzen
+Beschreibung „Profil ist in der Community-Suche sichtbar.“ – der Satz oben steht in der App noch nicht.
+
 ### Rundgang
 
 Eine kurze Führung in sechs Schritten (#2690): **Profil** (Bild und Name), **Events**, **Turniere**, **Erfolge**, die
