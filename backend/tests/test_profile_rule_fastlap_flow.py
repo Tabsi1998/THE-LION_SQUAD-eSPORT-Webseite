@@ -244,6 +244,22 @@ async def test_bestenliste_speziallink_zaehlt_wie_fremd(flow):
     assert by_rank(res.json()["entries"])[2]["user_id"] == people["offen"]["id"]
 
 
+@pytest.mark.asyncio
+async def test_widget_nennt_nur_gelistete_profile(flow):
+    """Das Widget steht auf fremden Seiten - ohne Anmeldung, also immer die Fassung für Fremde, auch ohne Kennungen."""
+    from services.profile_avatars import HIDDEN_PERSON_NAME
+
+    w = await world(flow)
+    people, c = w["people"], w["challenge"]
+    flow.act_as(await flow.add_staff("Probe Leitung"))
+    res = await flow.get(f"/api/widgets/f1/{c['slug']}/leaderboard?track_id={c['tracks'][0]['id']}")
+    assert res.status_code == 200, res.text
+    for key in HIDDEN:
+        assert leaks(res.text, people[key]) == [], key
+    names = {row["rank"]: row["display_name"] for row in res.json()["entries"]}
+    assert names == {1: HIDDEN_PERSON_NAME, 2: people["offen"]["display_name"], 3: HIDDEN_PERSON_NAME}, "Gäste und Referenz fehlen wie bisher"
+
+
 # ---------------------------------------------------------------------------------------------------------- Gesamtwertung
 
 @pytest.mark.asyncio

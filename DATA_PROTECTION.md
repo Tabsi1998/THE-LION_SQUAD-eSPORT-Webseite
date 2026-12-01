@@ -29,8 +29,9 @@
   Namen der Anmeldung, ohne Bild); alle anderen stehen dort als „Spieler“ ohne Bild. Statt der Kontokennung bekommen
   Zuschauer eine Ersatzkennung je Spiel: HMAC mit einem aus `JWT_SECRET` abgeleiteten Schlüssel, ohne ihn keinem Konto
   zuzuordnen und zwischen Spielen verschieden. Eigene Nachrichten tragen die echte Kennung. Bei Fast Lap gilt dieselbe
-  Regel für Bestenliste, Vereins-Referenz, Gesamtwertung, die Liste „Am Start / Als Nächstes“ und die öffentlichen
-  Ergebnis-PDFs (`backend/routes/f1_routes.py`, `_shown_driver`): Wer die Fast Lap nicht leitet, sieht Fahrer ohne
+  Regel für Bestenliste, Vereins-Referenz, Gesamtwertung, die Liste „Am Start / Als Nächstes“, die öffentlichen
+  Ergebnis-PDFs (`backend/routes/f1_routes.py`, `_shown_driver`) und das Widget für fremde Seiten
+  (`backend/routes/widget_routes.py`, nur Namen): Wer die Fast Lap nicht leitet, sieht Fahrer ohne
   gelistetes Profil als „Spieler“ ohne Bild, Benutzername und Kontokennung, statt der Kennung mit einer Ersatzkennung je
   Challenge. Die eigene Zeile trägt die echte Kennung. Gäste ohne Konto stehen mit dem eingetragenen Namen wie bisher. Die
   Leitung (Turnierleitung mit Zwei-Faktor, Helfer mit Zeit-Recht) sieht Namen und Kennungen wie bisher, fremde
