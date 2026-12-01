@@ -240,8 +240,8 @@ function GemMedal({ id, locked, art, icon, progress }) {
         </g>
         {/* Das Motiv sitzt im Stein: dunkel unterlegt, darüber hell */}
         <g className="tls-badge__motif" data-gem-motif>
-          <MedalMotif art={art} icon={icon} color="#0b3a4c" x={37} y={34} size={26} strokeWidth={9} opacity={0.85} />
-          <MedalMotif art={art} icon={icon} color="#ffffff" x={37} y={34} size={26} strokeWidth={3.8} />
+          <MedalMotif art={art} icon={icon} color="#0b3a4c" x={35} y={32} size={30} strokeWidth={9} opacity={0.85} />
+          <MedalMotif art={art} icon={icon} color="#ffffff" x={35} y={32} size={30} strokeWidth={3.8} />
         </g>
         <g data-glints>
           <Glint x={92} y={14} r={7} step={0} />
