@@ -41,20 +41,6 @@
         "grund": "Bestand vor dem Prüftor (#1660): Saison-Deko mit eigenen, langen Endlos-Läufen; feste Kurve aus der Zeit vor den Bewegungs-Tokens (#1070). Umstellung auf --tls-ease bzw. ease-tls steht aus."
       }
     },
-    "src/components/achievements/badge.css": {
-      "reduced-motion": {
-        "anzahl": 1,
-        "grund": "Bestand vor dem Prüftor (#1660): Animation mit fester Dauer ohne eigenes Gegenstück für „Bewegung reduzieren“. Nachrüsten steht aus."
-      },
-      "token-duration": {
-        "anzahl": 8,
-        "grund": "Bestand vor dem Prüftor (#1660): feste Dauer aus der Zeit vor den Bewegungs-Tokens (#1070). Umstellung auf --tls-motion-* bzw. duration-fast/mid/slow steht aus."
-      },
-      "token-easing": {
-        "anzahl": 5,
-        "grund": "Bestand vor dem Prüftor (#1660): feste Kurve aus der Zeit vor den Bewegungs-Tokens (#1070). Umstellung auf --tls-ease bzw. ease-tls steht aus."
-      }
-    },
     "src/components/achievements/ceremony/Ceremony.jsx": {
       "token-duration": {
         "anzahl": 7,
