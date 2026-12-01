@@ -4,6 +4,7 @@ import { Check, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 import { api, formatApiError } from "@/lib/api";
 import { Badge } from "@/components/achievements/Badge";
+import { MedalTap } from "@/components/achievements/MedalTap";
 import { isExternalUrl, previewText } from "@/lib/notifications";
 import { formatAgo } from "@/lib/datetime";
 import { When } from "@/components/tls/When";
@@ -59,13 +60,32 @@ function ConfirmResultButton({ bundle, onDone, testId }) {
 // `leading` (#1205): ein Symbol für das Thema vor dem Titel - Glocke und Postfach geben es mit.
 export function NotificationRow({ bundle, onOpen, onDelete, compact = false, testIdPrefix = "notification-row", pending = false, leading = null, day = null }) {
   const badge = notificationBadge(bundle);
+  const handleOpen = () => onOpen?.(bundle);
+  const target = bundle.target;
+  // Die ganze Zeile öffnet die Meldung - über einen Link, der die Fläche überspannt (after:inset-0). So kann die Medaille
+  // eines Erfolgs-Pakets als eigener Button darüber liegen und beim Antippen feiern (#2763); ein Button im Link wäre kein
+  // gültiges HTML. Der Titel ist der Name des Links, Vorschau und Zeit stehen daneben.
+  const overlay = "after:absolute after:inset-0 after:content-[''] focus-visible:outline-none focus-visible:after:outline focus-visible:after:outline-2 focus-visible:after:-outline-offset-2 focus-visible:after:outline-brand";
+  let title;
+  if (target && isExternalUrl(target)) {
+    title = <a href={target} onClick={handleOpen} className={overlay}>{bundle.title}</a>;
+  } else if (target) {
+    title = <Link to={target} onClick={handleOpen} className={overlay}>{bundle.title}</Link>;
+  } else {
+    title = <button type="button" onClick={handleOpen} className={`text-left ${overlay}`}>{bundle.title}</button>;
+  }
   const content = (
     <div className="flex items-start gap-2 min-w-0">
       {!bundle.read ? <span className="mt-1.5 w-2 h-2 rounded-full bg-brand shrink-0" aria-hidden="true" /> : null}
       {leading}
-      {badge ? <Badge material={badge.material} level={badge.level} rank={badge.rank} art={badge.art} icon={badge.icon} size={compact ? "xs" : "sm"} className="shrink-0" title={badge.name} testId={`${testIdPrefix}-badge-${bundle.id}`} /> : null}
+      {/* 24 bzw. 32 px Medaille, Tippfläche 44 px: der Rand nach innen gleicht das aus, das Layout bleibt stehen. */}
+      {badge ? (
+        <MedalTap award={badge} testId={`${testIdPrefix}-medal-${bundle.id}`} className={`relative z-[1] shrink-0 ${compact ? "-m-2.5" : "-m-1.5"}`}>
+          <Badge material={badge.material} level={badge.level} rank={badge.rank} art={badge.art} icon={badge.icon} size={compact ? "xs" : "sm"} title={badge.name} testId={`${testIdPrefix}-badge-${bundle.id}`} />
+        </MedalTap>
+      ) : null}
       <div className="min-w-0 flex-1">
-        <div className="tls-wrap font-bold tls-type-small text-white">{bundle.title}</div>
+        <div className="tls-wrap font-bold tls-type-small text-white">{title}</div>
         {bundle.body ? (
           <div className="mt-0.5 tls-type-small text-white/55 truncate" data-testid={`${testIdPrefix}-preview-${bundle.id}`}>{previewText(bundle.body)}</div>
         ) : null}
@@ -77,20 +97,10 @@ export function NotificationRow({ bundle, onOpen, onDelete, compact = false, tes
       </div>
     </div>
   );
-  const className = `block flex-1 min-w-0 ${compact ? "px-3 py-2" : "px-4 py-3"} text-left transition ${bundle.read ? "hover:bg-white/[0.03]" : "bg-brand/5 hover:bg-brand/10"}`;
-  const handleOpen = () => onOpen?.(bundle);
-  const target = bundle.target;
-  let link;
-  if (target && isExternalUrl(target)) {
-    link = <a href={target} onClick={handleOpen} className={className}>{content}</a>;
-  } else if (target) {
-    link = <Link to={target} onClick={handleOpen} className={className}>{content}</Link>;
-  } else {
-    link = <button type="button" onClick={handleOpen} className={`w-full ${className}`}>{content}</button>;
-  }
+  const className = `relative block flex-1 min-w-0 ${compact ? "px-3 py-2" : "px-4 py-3"} text-left transition ${bundle.read ? "hover:bg-white/[0.03]" : "bg-brand/5 hover:bg-brand/10"}`;
   return (
     <div data-testid={`${testIdPrefix}-${bundle.id}`} aria-busy={pending || undefined} data-pending={pending ? "true" : undefined} className={`group border-b border-white/5 flex items-stretch transition-opacity ${pending ? "opacity-60" : ""}`}>
-      {link}
+      <div className={className}>{content}</div>
       <ConfirmResultButton bundle={bundle} onDone={onOpen} testId={`${testIdPrefix}-confirm-${bundle.id}`} />
       {onDelete ? (
         <button
