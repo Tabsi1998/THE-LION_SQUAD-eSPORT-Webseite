@@ -477,3 +477,35 @@ async def test_absage_ohne_veroeffentlichten_plan_meldet_nichts(flow):
     await planned(flow, event, lead, [anna])
     assert (await flow.patch(f"/api/events/{event['id']}", json={"status": "cancelled"})).status_code == 200
     assert await notes(flow, anna) == []
+
+
+# ---------------------------------------------------------------- Verschoben über Standorte (Review #2635, Punkt 3)
+
+@pytest.mark.asyncio
+async def test_standort_abgesagt_verschiebt_die_zeit_und_meldet_dienstplan_pruefen(flow):
+    from datetime import datetime
+
+    from services.duty_time import VIENNA
+
+    await flow.db.mutation_locks.create_index("resource", unique=True)
+    lead = await flow.add_user(role="tournament_admin", name="Leitung")
+    anna = await person(flow, "Anna Helferin")
+    day = (now_utc() + timedelta(days=40)).astimezone(VIENNA).date()
+
+    def at(hour, *, next_day=False):
+        when = day + timedelta(days=1) if next_day else day
+        return datetime(when.year, when.month, when.day, hour, 0, tzinfo=VIENNA).isoformat()
+
+    flow.act_as(lead)
+    created = await flow.post("/api/events", json={
+        "name": "Silvester", "status": "scheduled", "visibility": "public", "start_date": at(14), "end_date": at(2, next_day=True),
+        "locations": [{"key": "rodeln", "name": "Rodeln", "city": "Telfs", "start_date": at(14), "end_date": at(17)},
+                      {"key": "party", "name": "Party", "city": "Telfs", "start_date": at(19), "end_date": at(2, next_day=True)}]})
+    event = await ok(created)
+    view = await add_area(flow, event, 0, "Bar")
+    view = await add_shift(flow, event, view, anna, "Bar", "19:00", "23:00")
+    assert view["roster"]["schedule_changed_at"] is None
+    done = await flow.post(f"/api/admin/events/{event['id']}/sites/action", json={"action": "cancel_site", "location_key": "rodeln", "reason": "Sturm"})
+    assert done.status_code == 200, done.text
+    view = await ok(await flow.get(base(event)))
+    assert view["roster"]["schedule_changed_at"], "die Zeit rückte über den Standort - „Dienstplan prüfen“"

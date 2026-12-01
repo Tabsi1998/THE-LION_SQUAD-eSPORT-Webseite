@@ -982,12 +982,19 @@ async def overview(db, now: datetime | None = None, limit: int = 120) -> list[di
 
 # ---------------------------------------------------------------- Rund ums Event
 
-async def note_schedule_change(db, before: dict, after: dict) -> bool:
-    """Das Event wurde verschoben (Termin oder Tage): Hinweis „Dienstplan prüfen“ an der Verwaltungsseite - kein Block verschiebt
-    sich von selbst."""
-    from services.event_changes import SCHEDULE_FIELDS
+def schedule_moved(before: dict, after: dict) -> bool:
+    """Haben sich Beginn, Ende oder die Tage des Events geändert? Zeitpunkte nach dem Moment verglichen - eine andere Schreibweise
+    derselben Uhrzeit ist keine Verschiebung."""
+    if any(as_utc(before.get(field)) != as_utc(after.get(field)) for field in ("start_date", "end_date")):
+        return True
+    return (before.get("days") or None) != (after.get("days") or None)
 
-    if not any(before.get(field) != after.get(field) for field in SCHEDULE_FIELDS):
+
+async def note_schedule_change(db, before: dict, after: dict) -> bool:
+    """Das Event wurde verschoben - über die Maske, über Standorte, Pläne mit eigener Zeit oder eine entschiedene Abstimmung: Hinweis
+    „Dienstplan prüfen“ an der Verwaltungsseite. Kein Block verschiebt sich von selbst. Gerufen an den Stellen, die ``start_date``
+    und ``end_date`` schreiben (PATCH des Events, ``event_sites.write_places``)."""
+    if not schedule_moved(before, after):
         return False
     result = await db.duty_rosters.update_one({"event_id": after["id"]}, {"$set": {"schedule_changed_at": now_utc().isoformat()}})
     return bool(result.matched_count)
