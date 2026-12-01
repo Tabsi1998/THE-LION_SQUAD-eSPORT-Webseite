@@ -1,6 +1,7 @@
 """Geheime Erfolge bleiben geheim: Codes, Namen und Hinweise ungefundener geheimer Erfolge stehen in keiner Antwort an
 Personen, die sie nicht gefunden haben - anonym und angemeldet, auf der Erfolge-Seite, im Profil, in der Spielerliste und
-auf Teilen-Seiten. Wer einen gefunden hat, sieht ihn; die Verwaltung alle. Gezählt wird offen („x von y gefunden“)."""
+auf Teilen-Seiten. Wer einen gefunden hat, sieht ihn - auch Admins nur so (#2736); alle zeigt nur die Verwaltung.
+Gezählt wird offen („x von y gefunden“)."""
 import pathlib
 import sys
 from datetime import timedelta
@@ -90,11 +91,12 @@ async def test_wer_ihn_gefunden_hat_sieht_ihn(flow):
     overview = (await flow.get("/api/achievements/overview")).json()
     assert "lion_tamer" in overview["rarity"]["groups"] and "lion_tamer_1" in overview["rarity"]["tiers"]
     assert any(row["tier_code"] == "lion_tamer_1" for row in overview["recent"])
-    # Die Verwaltung sieht alles.
+    # Admins sehen auf Erfolge-Seite und Profil nur ihre eigenen Funde (#2736) - alles zeigt nur die Verwaltung.
     flow.act_as(await flow.add_user(role="superadmin", name="Verwaltung"))
     overview = (await flow.get("/api/achievements/overview")).json()
-    assert "konami" in overview["rarity"]["groups"]
-    assert "lion_tamer" in {g["code"] for g in (await flow.get(f"/api/achievements/user/{found['id']}")).json()["groups"]}
+    assert "konami" not in overview["rarity"]["groups"]
+    assert "lion_tamer" not in {g["code"] for g in (await flow.get(f"/api/achievements/user/{found['id']}")).json()["groups"]}
+    assert {"konami", "lion_tamer"} <= {g["code"] for g in (await flow.get("/api/admin/achievements/groups")).json()}
 
 
 @pytest.mark.asyncio

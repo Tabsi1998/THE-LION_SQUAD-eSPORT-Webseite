@@ -279,15 +279,12 @@ def _safe_negative_group_description() -> str:
 
 
 async def list_groups_for_user(user_id: str | None, viewer: dict | None) -> list[dict]:
-    """Public/profile catalog with secret negative/fun awards after unlock."""
+    """Public/profile catalog with secret negative/fun awards after unlock.
+
+    Für alle gleich (#2736): auch Club-Admin und Superadmin sehen Geheimes erst, wenn sie es selbst gefunden haben, und
+    nicht öffentliche Gruppen gar nicht. Alles zeigt nur die Verwaltung (/api/admin/achievements/...)."""
     db = get_db()
-    from services.permissions import is_confirmed_admin_role
-
-    # Geheime und nicht öffentliche Gruppen zeigt der Katalog Club-Admin und Superadmin - mit bestätigter
-    # Zwei-Faktor-Anmeldung (#1469).
-    is_admin = is_confirmed_admin_role(viewer, ("club_admin", "superadmin"))
-
-    groups = await db.achievement_groups.find({}, {"_id": 0}).sort("sort_order", 1).to_list(500)
+    groups =await db.achievement_groups.find({}, {"_id": 0}).sort("sort_order", 1).to_list(500)
     tiers = await db.achievements.find({}, {"_id": 0}).sort("rank", 1).to_list(2000)
     awards: list = []
     progress: dict = {}
@@ -314,12 +311,12 @@ async def list_groups_for_user(user_id: str | None, viewer: dict | None) -> list
     # Fremde Erfolge: Geheimes nur, wenn die ansehende Person es selbst gefunden hat.
     from services import achievement_visibility
     foreign = bool(user_id) and not (viewer and viewer.get("id") == user_id)
-    known = await achievement_visibility.known_secrets(db, viewer) if foreign and not is_admin else None
+    known = await achievement_visibility.known_secrets(db, viewer) if foreign else None
 
     out = []
     for g in groups:
         is_negative = bool(g.get("is_negative"))
-        # Geheime Gruppen (#611) tauchen wie negative erst nach der ersten Freischaltung auf - Admins sehen alles.
+        # Geheime Gruppen (#611) tauchen wie negative erst nach der ersten Freischaltung auf - auch für Admins (#2736).
         is_hidden = bool(g.get("hidden")) and not is_negative
         # Nicht mehr erreichbar (#2339): nur wer etwas davon hat, sieht die Gruppe - und dann nur das Erhaltene.
         group_retired = achievement_reach.is_retired(g, now)
@@ -327,15 +324,15 @@ async def list_groups_for_user(user_id: str | None, viewer: dict | None) -> list
         if is_negative:
             if not user_id or g["code"] not in earned_group_codes:
                 continue
-        elif is_hidden and not is_admin:
+        elif is_hidden:
             if not user_id or g["code"] not in earned_group_codes or (known is not None and g["code"] not in known):
                 continue
-        elif not g.get("public") and not is_admin:
+        elif not g.get("public"):
             continue
         if only_earned and (not user_id or g["code"] not in earned_group_codes):
             continue
         gtiers = [t for t in tiers if t.get("group_code") == g["code"]]
-        if is_negative or (is_hidden and not is_admin) or only_earned:
+        if is_negative or is_hidden or only_earned:
             gtiers = [t for t in gtiers if t["code"] in awarded_codes]
         elif gtiers:
             # Eine einzelne Stufe kann nicht mehr erreichbar sein - auch sie sieht nur, wer sie hat.
@@ -409,7 +406,7 @@ async def list_user_awards(user_id: str, viewer: dict | None) -> list[dict]:
     # Namen in der Form der Person, der die Vergaben gehören („Schneekönigin“).
     from services import achievement_names
     form = await achievement_names.form_for(db, user_id)
-    # Fremde Erfolge: Geheimes nur, wenn die ansehende Person es selbst gefunden hat (die Verwaltung sieht alles).
+    # Fremde Erfolge: Geheimes nur, wenn die ansehende Person es selbst gefunden hat - auch Admins (#2736).
     from services import achievement_visibility
     own_view = bool(viewer) and viewer.get("id") == user_id
     known = None if own_view else await achievement_visibility.known_secrets(db, viewer)

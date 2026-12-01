@@ -109,7 +109,9 @@ async def test_geheime_gruppe_erst_nach_freischaltung(flow):
     flow.act_as(user)
     assert "secret_konami" not in {g["code"] for g in (await flow.get("/api/achievements/me")).json()["groups"]}
     flow.act_as(admin)
-    assert "secret_konami" in {g["code"] for g in (await flow.get("/api/achievements/me")).json()["groups"]}, "Admins sehen alles"
+    # Auch Admins sehen Geheimes erst nach dem eigenen Fund (#2736) - alles zeigt nur die Verwaltung.
+    assert "secret_konami" not in {g["code"] for g in (await flow.get("/api/achievements/me")).json()["groups"]}
+    assert "secret_konami" in {g["code"] for g in (await flow.get("/api/admin/achievements/groups")).json()}
     assert await badges.award_achievement(user["id"], "secret_konami_1")
     flow.act_as(user)
     mine = next(g for g in (await flow.get("/api/achievements/me")).json()["groups"] if g["code"] == "secret_konami")
