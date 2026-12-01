@@ -12,7 +12,6 @@ import { BrandingHead } from "@/components/tls/BrandingHead";
 import { ApiInvalidationBridge } from "@/components/tls/ApiInvalidationBridge";
 import { ScrollManager } from "@/components/tls/ScrollManager";
 import { ViewTransitions } from "@/components/tls/ViewTransitions";
-import { AchievementCatchUp } from "@/components/tls/AchievementCatchUp";
 import { CeremonySlot } from "@/components/achievements/ceremony/CeremonySlot";
 import { RewardWatcher } from "@/components/tls/rewards/RewardWatcher";
 import { BallotSlot } from "@/components/tls/BallotSlot";
@@ -46,6 +45,16 @@ function MeRedirect() {
 // Start braucht lib/gameForm sonst nur dafür.
 const GameMapsLegacyRedirect = lazyPage(() => import("@/pages/admin/games/GameLegacyRedirect").then((m) => ({ default: m.GameMapsLegacyRedirect })));
 const GameEquipmentLegacyRedirect = lazyPage(() => import("@/pages/admin/games/GameLegacyRedirect").then((m) => ({ default: m.GameEquipmentLegacyRedirect })));
+
+// Erfolge nachholen (E8) gibt es nur angemeldet: Mit allem für die Auswahl der Zeremonie lädt es erst dann (#2650).
+// Fällt das Laden aus, fehlt nur das Nachholen (optional) - wie bei einem Absturz darin (OptionalBoundary).
+const AchievementCatchUp = lazyPage(() => import("@/components/tls/AchievementCatchUp").then((m) => ({ default: m.AchievementCatchUp })), { optional: true });
+
+function SignedInCatchUp() {
+  const { user } = useAuth();
+  if (!user?.id) return null;
+  return <Suspense fallback={null}><AchievementCatchUp /></Suspense>;
+}
 
 function FastLapLegacyRedirect() {
   const { slug } = useParams();
@@ -279,7 +288,7 @@ function App() {
             {/* Seitenwechsel mit der Übergangs-Funktion des Browsers (#1073) - nach ScrollManager, siehe dort. */}
             <ViewTransitions />
             {/* Still (#986): Erfolge-Nachholen und Saison-Signale arbeiten im Hintergrund und zeigen selbst nichts. */}
-            <OptionalBoundary quiet><AchievementCatchUp /></OptionalBoundary>
+            <OptionalBoundary quiet><SignedInCatchUp /></OptionalBoundary>
             {/* Saison-Signale (#678): was gesammelt wurde, geht an den Server - nach dem Login auch das von vorher. */}
             <OptionalBoundary quiet><SignalSync /></OptionalBoundary>
             <OptionalBoundary><CeremonySlot /></OptionalBoundary>
