@@ -333,7 +333,7 @@ def reinstated_hint(recipients: int, when: str) -> dict:
     stamp = as_utc(when)
     at = f" ({format_date(stamp, relative=False)} · {format_clock(stamp)})" if stamp else ""
     return _hint("reinstated", INFO, f"Absage zurückgenommen{at}: {who} „Event findet doch statt – dein Dienst gilt wieder“ "
-                                     "bekommen. Der Hinweis geht mit dem nächsten Veröffentlichen.")
+                                     "bekommen. Mit „Geprüft“ ist der Hinweis erledigt.", recipients=recipients)
 
 
 def shift_hint_codes(hints: list[dict]) -> dict[str, list[str]]:

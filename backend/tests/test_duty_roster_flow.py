@@ -842,3 +842,20 @@ async def test_gilt_wieder_nicht_fuer_ein_vergangenes_event(flow):
     reopened = await ok(await flow.patch(f"/api/events/{event['id']}", json={"status": "scheduled"}))
     assert "duty_reinstated" not in reopened
     assert not [row for row in await notes(flow, anna) if "doch statt" in row["title"]]
+
+
+@pytest.mark.asyncio
+async def test_geprueft_erledigt_auch_den_hinweis_absage_zurueckgenommen(flow):
+    lead = await person(flow, "Leitung", areas=["tournaments"])
+    anna = await person(flow, "Anna Helferin")
+    event = await make_event(flow)
+    view = await planned(flow, event, lead, [anna])
+    await ok(await flow.post(f"{base(event)}/publish", json={"version": view["roster"]["version"]}))
+    await ok(await flow.patch(f"/api/events/{event['id']}", json={"status": "cancelled", "cancel_reason": "Sturm"}))
+    await ok(await flow.patch(f"/api/events/{event['id']}", json={"status": "scheduled"}))
+    view = await ok(await flow.get(base(event)))
+    hint = next(hint for hint in view["hints"] if hint["code"] == "reinstated")
+    # Ohne Änderung am Plan gibt es nichts zu veröffentlichen - „Geprüft“ erledigt den Hinweis.
+    assert hint["recipients"] == 1 and view["pending"]["has_changes"] is False and view["roster"]["schedule_changed_at"] is None
+    view = await ok(await flow.post(f"{base(event)}/schedule-checked", json={"version": view["roster"]["version"]}))
+    assert not any(hint["code"] == "reinstated" for hint in view["hints"])

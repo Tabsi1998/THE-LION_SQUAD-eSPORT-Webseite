@@ -658,7 +658,9 @@ async def mark_schedule_checked(db, event: dict, expected, me: dict) -> None:
         expected = _check_version(roster, expected)
         if not roster.get("id"):
             return
-        await _bump(db, roster, expected, me, now_utc().isoformat(), {"schedule_changed_at": None})
+        # „Geprüft“ erledigt auch den Hinweis „Absage zurückgenommen“ (Review #2635) - ohne Änderung am Plan gäbe es sonst
+        # nichts zu veröffentlichen, und er bliebe stehen.
+        await _bump(db, roster, expected, me, now_utc().isoformat(), {"schedule_changed_at": None, "reinstated": None})
         # „Geprüft“ bestätigt auch die Dienste, deren Tag sich durchs Verschieben geändert hat (Review #2635).
         kinds = {day["date"]: day.get("kind") or duty_time.EVENT for day in plan_days(event, roster)}
         for day_date, kind in kinds.items():

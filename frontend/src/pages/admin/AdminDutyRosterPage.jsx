@@ -24,6 +24,27 @@ import { DutyPublishSheet, DutyRules, HintList } from "@/pages/admin/duty/roster
 
 const STATE_CHIP = { draft: "waiting", published: "free", pending: "problem" };
 
+/**
+ * Was „Geprüft“ bestätigt (Review #2635): verschoben, Dienste auf einem anderen Tag (mit Zahl) und „Absage zurückgenommen“ - der
+ * Knopf steht da, sobald eines davon offen ist. `null`, wenn nichts zu prüfen ist.
+ */
+function checkNoticeFor(view) {
+  const hints = view?.hints || [];
+  const moved = Boolean(view?.roster?.schedule_changed_at);
+  const otherDay = hints.filter((hint) => hint.code === "day_changed").length;
+  const reinstated = hints.find((hint) => hint.code === "reinstated");
+  if (!moved && !otherDay && !reinstated) return null;
+  const parts = [];
+  if (moved) parts.push("Die Dienste bleiben, wo sie sind. Was jetzt außerhalb liegt, steht unter Hinweise.");
+  if (otherDay) parts.push(`${otherDay === 1 ? "1 Dienst liegt" : `${otherDay} Dienste liegen`} jetzt auf einem anderen Tag.`);
+  if (reinstated) {
+    const count = Number(reinstated.recipients) || 0;
+    parts.push(`${count === 1 ? "1 Eingeteilte Person hat" : `${count} Eingeteilte haben`} „Event findet doch statt – dein Dienst gilt wieder“ bekommen.`);
+  }
+  const title = moved || otherDay ? "Das Event wurde verschoben – Dienstplan prüfen." : "Absage zurückgenommen – Dienstplan prüfen.";
+  return { title, text: parts.join(" ") };
+}
+
 export default function AdminDutyRosterPage() {
   const { id } = useParams();
   const [params, setParams] = useSearchParams();
@@ -57,6 +78,7 @@ export default function AdminDutyRosterPage() {
   const day = days.find((row) => row.date === dayDate) || eventDays[0] || days[0] || null;
   const shifts = view?.shifts || [];
   const state = rosterState(view);
+  const checkNotice = checkNoticeFor(view);
 
   // Eine Änderung: senden, mit der Antwort weiterarbeiten. 409 heißt: jemand war schneller - neu laden, damit der nächste Versuch passt.
   const run = async (request, success) => {
@@ -209,12 +231,12 @@ export default function AdminDutyRosterPage() {
         </button>
       </header>
 
-      {view.roster.schedule_changed_at ? (
+      {checkNotice ? (
         <div className="mb-5 flex flex-wrap items-center justify-between gap-3 rounded-sm border border-warn/40 bg-warn/10 px-4 py-3" role="status" data-testid="duty-schedule-changed">
           <p className="flex min-w-0 items-start gap-2 text-white">
             <CalendarClock className="mt-0.5 h-5 w-5 shrink-0 text-warn" aria-hidden="true" />
-            <span><span className="font-semibold">Das Event wurde verschoben – Dienstplan prüfen.</span>{" "}
-              <span className="text-white/75">Die Dienste bleiben, wo sie sind. Was jetzt außerhalb liegt, steht unter Hinweise.</span></span>
+            <span><span className="font-semibold">{checkNotice.title}</span>{" "}
+              <span className="text-white/75">{checkNotice.text}</span></span>
           </p>
           <button type="button" onClick={scheduleChecked} disabled={busy} data-testid="duty-schedule-checked"
             className="tls-btn tls-btn--secondary inline-flex min-h-11 items-center rounded-sm px-4 tls-type-label">Geprüft</button>

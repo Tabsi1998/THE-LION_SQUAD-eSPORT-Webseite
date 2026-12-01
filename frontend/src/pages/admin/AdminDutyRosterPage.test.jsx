@@ -192,3 +192,24 @@ test("Kleinigkeiten: Reiter zählt alle Hinweise, die Tageszeile die des Tages, 
   expect(legend).toHaveTextContent("Ohne Vorgabe");
   expect(legend.innerHTML).not.toContain("29B6E8");
 });
+
+test("Geprüft auch für „Absage zurückgenommen“ allein; das Banner nennt, wie viele Dienste auf einem anderen Tag liegen", async () => {
+  const reinstated = { code: "reinstated", level: "info", text: "Absage zurückgenommen: 2 Eingeteilte haben … bekommen.", recipients: 2 };
+  apiMock.get.mockResolvedValue({ data: viewWith({ hints: [...viewWith().hints, reinstated] }) });
+  apiMock.post.mockResolvedValue({ data: viewWith() });
+  const { unmount } = renderPage();
+  const banner = await screen.findByTestId("duty-schedule-changed");
+  expect(banner).toHaveTextContent("Absage zurückgenommen – Dienstplan prüfen.");
+  expect(banner).toHaveTextContent("2 Eingeteilte haben „Event findet doch statt – dein Dienst gilt wieder“ bekommen.");
+  fireEvent.click(screen.getByTestId("duty-schedule-checked"));
+  await waitFor(() => expect(apiMock.post).toHaveBeenCalledWith("/admin/events/e-1/duty/schedule-checked", { version: 4 }));
+  unmount();
+
+  const moved = (id) => ({ code: "day_changed", level: "warn", text: `Dienst ${id} liegt jetzt auf einem Aufbau-Tag.`, event_day: DAY.date, shift_ids: [id] });
+  apiMock.get.mockResolvedValue({ data: viewWith({ roster: { ...viewWith().roster, schedule_changed_at: "2026-11-27T10:00:00Z" },
+    hints: [moved("s-1"), moved("s-2"), moved("s-3")] }) });
+  renderPage();
+  const again = await screen.findByTestId("duty-schedule-changed");
+  expect(again).toHaveTextContent("Das Event wurde verschoben – Dienstplan prüfen.");
+  expect(again).toHaveTextContent("3 Dienste liegen jetzt auf einem anderen Tag.");
+});

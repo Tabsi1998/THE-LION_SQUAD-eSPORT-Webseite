@@ -83,8 +83,9 @@ anderes den Dienstplan geändert“, und die Seite lädt neu.
 
 Ändern sich Termin oder Tage des Events, steht am Plan **„Das Event wurde verschoben – Dienstplan prüfen“**. Die Dienste
 bleiben, wo sie sind; was jetzt außerhalb liegt, zeigt die Hinweisliste. Liegt ein Dienst danach auf einem anderen
-Tag als beim Einteilen (der alte Event-Tag ist jetzt der Aufbau-Tag), steht **„Tag geändert“** dabei – bis der Dienst
-wieder gespeichert ist oder die Leitung „Geprüft“ sagt. Nach dem Prüfen: „Geprüft“. Wird das Event gelöscht, geht ein
+Tag als beim Einteilen (der alte Event-Tag ist jetzt der Aufbau-Tag), steht **„Tag geändert“** dabei und oben die Zahl
+(„3 Dienste liegen jetzt auf einem anderen Tag“) – bis der Dienst wieder gespeichert ist oder die Leitung „Geprüft“ sagt.
+Nach dem Prüfen: „Geprüft“. Wird das Event gelöscht, geht ein
 Plan im Entwurf mit; mit veröffentlichtem Plan lässt es sich nicht löschen – und vor seinem Ende auch nicht archivieren,
 solange es nicht abgesagt ist.
 
@@ -94,8 +95,8 @@ Alle veröffentlicht Eingeteilten bekommen **„Dienst entfällt – Event abges
 Wird die Absage zurückgenommen – das Event steht wieder auf geplant, Anmeldung, Check-in, läuft oder pausiert, auch über
 den Umweg Entwurf – und ist es noch nicht vorbei, bekommen sie **„Event findet doch statt – dein Dienst gilt wieder“** mit
 ihren Zeiten, per Glocke, Push und Mail, je Absage einmal. Wird ein abgesagtes Event auf „beendet“ gesetzt, geht nichts
-hinaus. Die Leitung sieht dazu unter Hinweise **„Absage zurückgenommen“** mit der Zahl der Benachrichtigten – bis
-zum nächsten Veröffentlichen.
+hinaus. Die Leitung sieht dazu unter Hinweise **„Absage zurückgenommen“** mit der Zahl der Benachrichtigten und oben
+**„Absage zurückgenommen – Dienstplan prüfen“** mit dem Knopf „Geprüft“ – bis „Geprüft“ oder zum nächsten Veröffentlichen.
 
 ## „Mein Dienst“ für Helfer
 
