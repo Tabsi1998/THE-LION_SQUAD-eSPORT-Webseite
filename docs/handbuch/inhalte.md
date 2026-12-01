@@ -921,7 +921,7 @@ Zuerst den **Kalender** der Saison anlegen (etwa mit **Termine einfügen**), dam
 <td><img src="../assets/serien/serien-saisontabelle-handy.png" alt="Eine Runde mit Abweichungen am Handy" width="220"></td>
 </tr>
 <tr>
-<td><img src="../assets/serien/serien-saisontabelle-klaeren.png" alt="Drei markierte Zellen zum Klären mit Vorschlägen und Punkte laut Veranstalter" width="560"></td>
+<td><img src="../assets/serien/serien-saisontabelle-klaeren.png" alt="Drei orange markierte Zellen zum Klären mit Vorschlägen und Punkte laut Veranstalter" width="560"></td>
 <td><img src="../assets/serien/serien-saisontabelle-abgleich-handy.png" alt="Abgleich mit Gesamt am Handy: eine Abweichung, eine erklärt durch Anpassungen" width="220"></td>
 </tr>
 </table>
@@ -964,12 +964,12 @@ das Bild wird nicht gespeichert.
 
 <table>
 <tr>
-<td><img src="../assets/serien/serien-saisontabelle-bild-unsicher.png" alt="Aus dem Bild unsicher: je Zeile die markierten Zellen mit dem, was sonst gelesen wurde, und Passt so" width="560"></td>
+<td><img src="../assets/serien/serien-saisontabelle-bild-unsicher.png" alt="Aus dem Bild unsicher: je Zeile die orange markierten Zellen mit dem, was sonst gelesen wurde, und Passt so" width="560"></td>
 <td><img src="../assets/serien/serien-saisontabelle-bild-team-handy.png" alt="Team-Tabelle am Handy: Runde, Team und Punkte, Vergleich mit der eigenen Rechnung" width="220"></td>
 </tr>
 </table>
 
-<img src="../assets/serien/serien-saisontabelle-bild-team.png" alt="Team-Tabelle erkannt: Teamwertung laut Veranstalter nach Runde 3, eine markierte Zeile, Vergleich laut Bild und eigene Rechnung" width="560">
+<img src="../assets/serien/serien-saisontabelle-bild-team.png" alt="Team-Tabelle erkannt: Teamwertung laut Veranstalter nach Runde 3, zwei orange markierte Zeilen, Vergleich laut Bild und eigene Rechnung" width="560">
 
 **Seite Team-Liga:** Bei einer Spur vom Typ Team-Liga zeigt dieselbe Adresse statt der Gesamtwertung die Liga aus
 Sicht der eigenen Teams (Liste **Eigene Teams** der Saison; spielen mehrere, steht im Spielplan, welches gespielt
@@ -1410,7 +1410,7 @@ einem gewerteten Termin **Ergebnis ändern**. Das öffnet das Blatt des Termins.
   **Alle Namen bestätigen:** Stehen vorbelegte Namen oder Teams orange da (etwa **wie in Saison …**), bestätigt der Knopf
   über der Liste sie alle auf einmal – andere orange Felder bleiben orange. Danach steht da, wie viele bestätigt sind, mit
   **Rückgängig**.
-  <img src="../assets/serien/serien-ergebnis-namen-bestaetigen.png" alt="Ergebnisblatt nach Bild auslesen: Leiste „3 Namen bzw. Teams aus dem Bild vorbelegt, aber zum Prüfen markiert“ mit dem Knopf „Alle Namen bestätigen (3)“" width="560"> Kennt eine andere Saison derselben Spur den Namen oder das Team,
+  <img src="../assets/serien/serien-ergebnis-namen-bestaetigen.png" alt="Ergebnisblatt nach Bild auslesen: Leiste „3 Namen bzw. Teams aus dem Bild vorbelegt, aber orange“ mit dem Knopf „Alle Namen bestätigen (3)“, darunter orange markierte Namen und Teams" width="560"> Kennt eine andere Saison derselben Spur den Namen oder das Team,
   steht es so vorbelegt da – orange, mit **wie in Saison …**; beim Übernehmen entsteht der Teilnehmer in dieser Saison
   (ein bestätigter Alias ordnet ihn gleich derselben Person zu). Steht im Bild eine andere Startnummer als beim
   Teilnehmer, zeigt die Zeile die aus dem Bild (orange, **bisher …**). **Korrekturen lernen:** Ändert der Vorstand einen
@@ -1480,12 +1480,12 @@ einem gewerteten Termin **Ergebnis ändern**. Das öffnet das Blatt des Termins.
 
 <table>
 <tr>
-<td><img src="../assets/serien/serien-ergebnis-bild.png" alt="Ergebnis-Blatt nach Bild auslesen: Übersicht Aus dem Bild gelesen mit Strecke, schnellster Rennrunde und Fahrer des Tages, darunter markierte Felder mit dem Gelesenen und Passt so" width="420"></td>
+<td><img src="../assets/serien/serien-ergebnis-bild.png" alt="Ergebnis-Blatt nach Bild auslesen: Übersicht Aus dem Bild gelesen mit Strecke, schnellster Rennrunde und Fahrer des Tages, darunter orange markierte Felder mit dem Gelesenen und Passt so" width="420"></td>
 <td><img src="../assets/serien/serien-ergebnis-bild-handy.png" alt="Dasselbe am Handy mit vergrößertem Bild zum Vergleichen" width="200"></td>
 <td><img src="../assets/serien/serien-spur-vorlage-bild.png" alt="Spur bearbeiten mit dem Feld Vorlage für Ergebnis-Bilder" width="200"></td>
 </tr>
 <tr>
-<td><img src="../assets/serien/serien-bild-wie-in-saison.png" alt="Markierte Zeilen aus dem Bild: Name und Team mit dem Hinweis wie in Saison 1/2025, eine Startnummer mit bisher 15" width="200"></td>
+<td><img src="../assets/serien/serien-bild-wie-in-saison.png" alt="Orange markierte Zeilen aus dem Bild: Name und Team mit dem Hinweis wie in Saison 1/2025, eine Startnummer mit bisher 15" width="200"></td>
 <td><img src="../assets/serien/serien-bild-gelernt.png" alt="Teilnehmer bearbeiten am Handy: unter der Zuordnung Aus Bildern gelernt mit zwei Schreibweisen zum Entfernen" width="200"></td>
 <td></td>
 </tr>
