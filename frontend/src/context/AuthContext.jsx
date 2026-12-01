@@ -15,17 +15,24 @@ import { toast } from "sonner";
 const AuthContext = createContext(null);
 
 export function AuthProvider({ children }) {
-  const [user, setUser] = useState(undefined);
+  // Konto und `signOutTo` - wohin nach einem gewollten Abmelden (#2390): Die Navigation dorthin ist in React Router ein
+  // Übergang und kommt nach dem leeren Konto an. Die geschützte Seite, die gerade offen war, schickt sonst zur Anmeldung
+  // statt dorthin (ProtectedRoute). Gilt bis zur nächsten Anmeldung.
+  // Beides in einem Zustand: Ein Konto setzt das Ziel im selben Schritt zurück. Früher tat das ein Effekt nach dem
+  // Zeichnen - lief er erst nach einem schnellen Abmelden (unter Last), löschte er dessen frisches Ziel wieder.
+  const [session, setSession] = useState({ user: undefined, signOutTo: null });
+  const { user, signOutTo } = session;
+  const setUser = useCallback((next) => {
+    setSession((current) => {
+      const nextUser = typeof next === "function" ? next(current.user) : next;
+      const nextSignOutTo = nextUser ? null : current.signOutTo;
+      if (nextUser === current.user && nextSignOutTo === current.signOutTo) return current;
+      return { user: nextUser, signOutTo: nextSignOutTo };
+    });
+  }, []);
   const [error, setError] = useState(null);
   const [googleProcessing, setGoogleProcessing] = useState(false);
   const [mfaTicket, setMfaTicket] = useState("");
-  // Wohin nach einem gewollten Abmelden (#2390): Die Navigation dorthin ist in React Router ein Übergang und kommt
-  // nach dem leeren Konto an. Die geschützte Seite, die gerade offen war, schickt sonst zur Anmeldung statt dorthin
-  // (ProtectedRoute). Gilt bis zur nächsten Anmeldung.
-  const [signOutTo, setSignOutTo] = useState(null);
-  useEffect(() => {
-    if (user) setSignOutTo(null);
-  }, [user]);
 
   const fetchMe = useCallback(async () => {
     try {
@@ -38,7 +45,7 @@ export function AuthProvider({ children }) {
     } catch {
       setUser(null);
     }
-  }, []);
+  }, [setUser]);
 
   useEffect(() => {
     sessionStorage.removeItem("tls.mfa.ticket");
@@ -80,7 +87,7 @@ export function AuthProvider({ children }) {
     } finally {
       setGoogleProcessing(false);
     }
-  }, []);
+  }, [setUser]);
 
   const googleLink = useCallback(async (credential) => {
     setGoogleProcessing(true);
@@ -167,10 +174,9 @@ export function AuthProvider({ children }) {
   // Was das Konto auf diesem Gerät hinterlässt.
   const clearDevice = (to) => {
     setMfaTicket("");
-    // Im selben Durchgang wie das leere Konto - die offene geschützte Seite sieht beides zugleich.
+    // In einem Zustand mit dem leeren Konto - die offene geschützte Seite sieht beides zugleich.
     // Nur Pfade auf dieser Website - nie eine fremde Adresse, auch wenn `to` einmal aus einer URL käme.
-    setSignOutTo(safeNextPath(to, "/"));
-    setUser(null);
+    setSession({ user: null, signOutTo: safeNextPath(to, "/") });
     gemeinsamKonto(null);
     // Die letzten Suchen (#1145) und die gespeicherte Mitgliedskarte (#1256) gehen mit dem Konto.
     clearRecentSearches();
