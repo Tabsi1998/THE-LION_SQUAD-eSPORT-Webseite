@@ -121,7 +121,7 @@ export default function ContactPage() {
     <PublicLayout>
       <section className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-12">
         <Breadcrumbs items={[{ label: "Start", to: "/" }, { label: "Kontakt" }]} className="mb-6" />
-        <span className="tls-type-label text-[#29B6E8]">Kontakt</span>
+        <span className="tls-type-label text-brand">Kontakt</span>
         <h1 className="mt-2 tls-type-title"><ShortCaps>Sag Hallo</ShortCaps></h1>
         <p className="mt-4 text-white/70 max-w-2xl">
           Egal ob Mitgliedschaft, Turnier-Anfrage, Sponsoring oder einfach nur Hallo — schreib uns. Wir antworten schnell.
@@ -135,8 +135,8 @@ export default function ContactPage() {
             <p className="mt-1 tls-type-small text-white/60">Schnellster Weg zu uns.</p>
           </a>
           {contactEmail ? (
-            <a href={`mailto:${contactEmail}`} data-testid="contact-email-link" className="border border-white/10 hover:border-[#29B6E8]/60 rounded-sm bg-[#121212] p-5 transition group">
-              <Mail className="w-6 h-6 text-[#29B6E8] mb-3" />
+            <a href={`mailto:${contactEmail}`} data-testid="contact-email-link" className="border border-white/10 hover:border-brand/60 rounded-sm bg-[#121212] p-5 transition group">
+              <Mail className="w-6 h-6 text-brand mb-3" />
               <h3 className="tls-type-card">E-Mail direkt</h3>
               <p className="mt-1 tls-type-small text-white/60 group-hover:text-white/80 break-all transition">{contactEmail}</p>
             </a>
@@ -158,7 +158,7 @@ export default function ContactPage() {
               </div>
               <h2 className="tls-type-section">Nachricht gesendet</h2>
               <p className="mt-2 text-white/70">Eine Bestätigungsmail ist unterwegs. Wir melden uns so bald wie möglich.</p>
-              <button type="button" onClick={() => { setDone(false); setFieldErrors({}); setSubmitError(""); setForm((current) => ({ ...current, subject: "", message: "", accept_privacy: false })); }} className="mt-5 tls-type-label text-[#29B6E8] hover:underline">Weitere Nachricht senden</button>
+              <button type="button" onClick={() => { setDone(false); setFieldErrors({}); setSubmitError(""); setForm((current) => ({ ...current, subject: "", message: "", accept_privacy: false })); }} className="mt-5 tls-type-label text-brand hover:underline">Weitere Nachricht senden</button>
             </div>
           ) : (
             <form onSubmit={submit} className="space-y-4" noValidate>
@@ -193,8 +193,8 @@ export default function ContactPage() {
                 </div>
               )}
               <label className="flex items-start gap-2 tls-type-small text-white/70">
-                <input id="contact-privacy" type="checkbox" required checked={form.accept_privacy} onChange={(e) => updateField("accept_privacy", e.target.checked)} data-testid="contact-privacy" aria-invalid={!!fieldErrors.accept_privacy} aria-describedby={fieldErrors.accept_privacy ? "contact-privacy-error" : undefined} className="mt-1 accent-[#29B6E8]" />
-                <span>Ich habe die <Link to="/privacy" className="text-[#29B6E8] hover:underline">Datenschutzhinweise</Link> gelesen und stimme der Speicherung meiner Angaben zur Bearbeitung der Anfrage zu.{fieldErrors.accept_privacy && <span id="contact-privacy-error" role="alert" className="block mt-1 tls-type-small text-warn">{fieldErrors.accept_privacy}</span>}</span>
+                <input id="contact-privacy" type="checkbox" required checked={form.accept_privacy} onChange={(e) => updateField("accept_privacy", e.target.checked)} data-testid="contact-privacy" aria-invalid={!!fieldErrors.accept_privacy} aria-describedby={fieldErrors.accept_privacy ? "contact-privacy-error" : undefined} className="mt-1 accent-brand" />
+                <span>Ich habe die <Link to="/privacy" className="text-brand hover:underline">Datenschutzhinweise</Link> gelesen und stimme der Speicherung meiner Angaben zur Bearbeitung der Anfrage zu.{fieldErrors.accept_privacy && <span id="contact-privacy-error" role="alert" className="block mt-1 tls-type-small text-warn">{fieldErrors.accept_privacy}</span>}</span>
               </label>
               <SpamGuardFields guard={guard} idPrefix="contact" />
               {submitError && <AuthFormAlert id="contact-submit-error">{submitError}</AuthFormAlert>}
@@ -207,11 +207,11 @@ export default function ContactPage() {
 
         <div className="mt-10 border border-white/10 rounded-sm bg-[#121212] p-6">
           <div className="flex items-start gap-4">
-            <MapPin className="w-5 h-5 text-[#29B6E8] mt-1 shrink-0" />
+            <MapPin className="w-5 h-5 text-brand mt-1 shrink-0" />
             <div>
               <h3 className="tls-type-card">{nameWithSubtitle(branding?.club_name || "THE LION SQUAD", branding?.tagline || "eSports")}</h3>
               <p className="mt-2 tls-type-small text-white/65">Offiziell eingetragener Verein, Österreich.</p>
-              <p className="mt-1 tls-type-small text-white/50">Vereinsdaten und ZVR-Nummer findest du im <Link to="/imprint" className="text-[#29B6E8] hover:underline">Impressum</Link>.</p>
+              <p className="mt-1 tls-type-small text-white/50">Vereinsdaten und ZVR-Nummer findest du im <Link to="/imprint" className="text-brand hover:underline">Impressum</Link>.</p>
             </div>
           </div>
         </div>

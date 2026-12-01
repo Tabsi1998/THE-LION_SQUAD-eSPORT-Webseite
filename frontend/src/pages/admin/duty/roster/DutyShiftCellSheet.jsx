@@ -70,8 +70,8 @@ export function DutyShiftCellSheet({ view, day, area, shift, cell, saving = fals
                 <li key={row.user_id}>
                   <button type="button" onClick={() => toggle({ id: row.user_id, name: row.name })} aria-pressed={on}
                     data-testid={`duty-cell-wish-${row.user_id}`} data-fit={row.fit}
-                    className={`flex min-h-11 w-full items-start gap-2 rounded-sm border px-3 py-2 text-left transition-[background-color,border-color] duration-fast ease-tls ${on ? "border-[#29B6E8] bg-[#29B6E8]/10" : "border-white/10 hover:bg-white/[0.04]"}`}>
-                    <span className={`mt-0.5 inline-flex h-4 w-4 shrink-0 items-center justify-center rounded-sm border ${on ? "border-[#29B6E8] bg-[#29B6E8] text-black" : "border-white/40"}`} aria-hidden="true">
+                    className={`flex min-h-11 w-full items-start gap-2 rounded-sm border px-3 py-2 text-left transition-[background-color,border-color] duration-fast ease-tls ${on ? "border-brand bg-brand/10" : "border-white/10 hover:bg-white/[0.04]"}`}>
+                    <span className={`mt-0.5 inline-flex h-4 w-4 shrink-0 items-center justify-center rounded-sm border ${on ? "border-brand bg-brand text-black" : "border-white/40"}`} aria-hidden="true">
                       {on ? <Check className="h-3 w-3" /> : null}
                     </span>
                     <span className="min-w-0 flex-1">

@@ -42,7 +42,7 @@ function TodayCard({ item, index }) {
       <Link
         to={seriesAddress(lineage, series)}
         style={{ "--tls-run-i": Math.min(index, 8) }}
-        className="tls-run-card flex min-h-11 items-center gap-3 p-3 md:p-3.5 bg-surface-1 border border-brand/40 rounded-[10px] text-white no-underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#29B6E8]"
+        className="tls-run-card flex min-h-11 items-center gap-3 p-3 md:p-3.5 bg-surface-1 border border-brand/40 rounded-[10px] text-white no-underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-brand"
         data-testid={`home-today-item-${lineage.slug}-${series.season_slug}`}
       >
         {/* #2014: das Logo der Saison bzw. Spur steht vor dem Spiel-Logo - wie bei „Läuft gerade“. */}

@@ -142,7 +142,7 @@ export default function GalleryAlbumPage() {
     <PublicLayout>
       <div className="max-w-2xl mx-auto px-6 py-20 text-center">
         <h1 className="tls-type-title">{error}</h1>
-        <Link to="/galerie" className="mt-6 inline-flex items-center gap-2 text-[#29B6E8]"><ArrowLeft className="w-4 h-4" /> Zurück</Link>
+        <Link to="/galerie" className="mt-6 inline-flex items-center gap-2 text-brand"><ArrowLeft className="w-4 h-4" /> Zurück</Link>
       </div>
     </PublicLayout>
   );
@@ -160,7 +160,7 @@ export default function GalleryAlbumPage() {
           className="mb-3"
         />
         <div className="flex items-center justify-between gap-3">
-          <Link to="/galerie" data-testid="album-back" className="inline-flex items-center gap-2 tls-type-label text-white/50 hover:text-[#29B6E8]">
+          <Link to="/galerie" data-testid="album-back" className="inline-flex items-center gap-2 tls-type-label text-white/50 hover:text-brand">
             <ArrowLeft className="w-3.5 h-3.5" /> Alle Alben
           </Link>
           {/* Teilen (#1154): Mitglieder-Alben öffnen sich nur für Mitglieder. */}

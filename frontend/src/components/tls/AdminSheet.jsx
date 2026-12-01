@@ -16,7 +16,7 @@ const WIDTHS = {
   xl: "sm:max-w-[56rem]",
 };
 
-export function AdminSheet({ title, eyebrow, accent = "#29B6E8", size = "md", onClose, onSubmit, saving = false, submitLabel = "Speichern", savingLabel = "Speichere …", submitTestId, cancelLabel = "Abbrechen", footer, testId = "admin-sheet", noValidate = false, submitDisabled = false, children }) {
+export function AdminSheet({ title, eyebrow, accent = "#23AAE1", size = "md", onClose, onSubmit, saving = false, submitLabel = "Speichern", savingLabel = "Speichere …", submitTestId, cancelLabel = "Abbrechen", footer, testId = "admin-sheet", noValidate = false, submitDisabled = false, children }) {
   // Tastatur (#2412): Fokus aufs Blatt, Tab bleibt darin, Escape schließt, der Rest der Seite ist solange gesperrt
   // (`inert`), danach steht der Fokus wieder dort, wo er vorher war.
   const panelRef = useModalBehavior(true, () => onClose?.(), { focusContainer: true });

@@ -24,14 +24,14 @@ test.describe("Oberfläche, Paket 3: Knöpfe und Schritt-Anzeige", () => {
     await page.goto("/");
     const button = page.getByTestId("nav-register");
     await expect(button).toHaveClass(/tls-btn--primary/);
-    await expect(button).not.toHaveClass(/bg-\[#29B6E8\]/);
+    await expect(button).not.toHaveClass(/(?:^|\s)bg-(?:brand|\[#23AAE1\])(?:\s|$)/);
     const look = () => button.evaluate((node) => ({ color: getComputedStyle(node).backgroundColor, position: getComputedStyle(node).backgroundPosition }));
     const rest = await look();
-    expect(rest.color).toBe("rgb(41, 182, 232)");
+    expect(rest.color).toBe("rgb(35, 170, 225)");
     expect(rest.position).toBe("150% 0px");
     await button.hover();
     await expect.poll(async () => (await look()).position).toBe("-50% 0px");
-    expect((await look()).color).toBe("rgb(30, 149, 194)");
+    expect((await look()).color).toBe("rgb(33, 134, 178)");
     if (SHOTS) await page.screenshot({ path: `${SHOTS}/knopf-hover-1440.png`, clip: { x: 1100, y: 0, width: 340, height: 80 } });
   });
 
@@ -65,7 +65,7 @@ test.describe("Oberfläche, Paket 3: Knöpfe und Schritt-Anzeige", () => {
     await page.waitForTimeout(300);
     expect(await button.evaluate((node) => getComputedStyle(node).backgroundPosition)).toBe("150% 0px");
     // Die Farbe wechselt weiter - das ist keine Bewegung.
-    expect(await button.evaluate((node) => getComputedStyle(node).backgroundColor)).toBe("rgb(30, 149, 194)");
+    expect(await button.evaluate((node) => getComputedStyle(node).backgroundColor)).toBe("rgb(33, 134, 178)");
   });
 
   // LionsAPP-Download (#1084): der Store-Knopf steht mit Play-Link im Streifen „Dabei sein“; beim Drüberfahren läuft

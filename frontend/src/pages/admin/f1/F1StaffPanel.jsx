@@ -67,7 +67,7 @@ export function F1StaffPanel({ challengeId, staff, staffError = "", onChanged })
 
   return (
     <div className="mb-6 border border-white/10 bg-[#121212] rounded-sm p-5" data-testid="f1-staff-panel">
-      <div className="tls-type-label text-[#29B6E8]">Fast-Lap-Helfer</div>
+      <div className="tls-type-label text-brand">Fast-Lap-Helfer</div>
       <div className="mt-4 grid lg:grid-cols-3 gap-5">
         <form onSubmit={add} className="space-y-3">
           <PersonPicker purpose="fastlap" contextId={challengeId} value={person} onChange={setPerson} label="Person" testId="f1-staff-person" />
@@ -81,7 +81,7 @@ export function F1StaffPanel({ challengeId, staff, staffError = "", onChanged })
             <div className="tls-type-label text-white/60 mb-1.5">Notiz</div>
             <input value={form.notes} onChange={(e) => set("notes", e.target.value)} className="w-full bg-[#0A0A0A] border border-white/10 px-3 py-2 rounded-sm text-sm" placeholder="z.B. Beamer-Station Samstag" />
           </label>
-          <button disabled={saving} data-testid="f1-staff-add" className="w-full px-4 py-2 bg-[#29B6E8] text-black font-bold uppercase tracking-wider rounded-sm tls-type-small disabled:opacity-50">Hinzufügen</button>
+          <button disabled={saving} data-testid="f1-staff-add" className="w-full px-4 py-2 bg-brand text-black font-bold uppercase tracking-wider rounded-sm tls-type-small disabled:opacity-50">Hinzufügen</button>
         </form>
         <div className="lg:col-span-2 border border-white/10 rounded-sm overflow-hidden">
           {staffError ? (

@@ -248,7 +248,7 @@ export function SponsorReportSheet({ sponsor, onClose }) {
       <button type="button" onClick={() => pdf("view")} disabled={!form || Boolean(busy)} data-testid="sponsor-report-view" className="hidden sm:inline-flex items-center gap-2 px-4 py-2.5 border border-white/15 text-white/80 hover:text-white hover:border-white/30 tls-type-label rounded-sm transition disabled:opacity-50">
         <Eye className="w-3.5 h-3.5" aria-hidden="true" /> {busy === "view" ? "Erstelle …" : "PDF ansehen"}
       </button>
-      <button type="button" onClick={() => pdf("download")} disabled={!form || Boolean(busy)} data-testid="sponsor-report-download" aria-label="PDF herunterladen" className="inline-flex items-center gap-2 px-3 sm:px-4 py-2.5 border border-[#29B6E8]/50 text-[#29B6E8] hover:bg-[#29B6E8]/10 tls-type-label rounded-sm transition disabled:opacity-50">
+      <button type="button" onClick={() => pdf("download")} disabled={!form || Boolean(busy)} data-testid="sponsor-report-download" aria-label="PDF herunterladen" className="inline-flex items-center gap-2 px-3 sm:px-4 py-2.5 border border-brand/50 text-brand hover:bg-brand/10 tls-type-label rounded-sm transition disabled:opacity-50">
         <Download className="w-3.5 h-3.5" aria-hidden="true" />
         {busy === "download" ? "Erstelle …" : <><span className="sm:hidden">PDF</span><span className="hidden sm:inline">PDF herunterladen</span></>}
       </button>
@@ -385,7 +385,7 @@ function ReportBody({ data, form, set, tab, setTab, dirty, excluded, keep, item,
             </div>
           ))}
           {form.numbers.length < NUMBERS_MAX && (
-            <button type="button" onClick={() => set("numbers", [...form.numbers, { value: "", label: "" }])} data-testid="sponsor-report-number-add" className="inline-flex items-center gap-1.5 tls-type-label text-[#29B6E8] hover:text-white">
+            <button type="button" onClick={() => set("numbers", [...form.numbers, { value: "", label: "" }])} data-testid="sponsor-report-number-add" className="inline-flex items-center gap-1.5 tls-type-label text-brand hover:text-white">
               <Plus className="w-3.5 h-3.5" aria-hidden="true" /> Zahl
             </button>
           )}
@@ -422,7 +422,7 @@ function ItemsSection({ data, form, excluded, keep, item, setItem, saveItem, rem
         </div>
         <TextField label="Was war?" value={item.text} maxLength={ITEM_TEXT_MAX} onChange={(v) => setItem((current) => ({ ...current, text: v }))} placeholder="Rollup am Eingang" testId="sponsor-report-item-text" />
         <div className="flex flex-wrap items-center gap-3">
-          <button type="button" onClick={saveItem} disabled={busy === "item"} data-testid="sponsor-report-item-save" className="inline-flex items-center gap-1.5 px-4 py-2 bg-[#29B6E8] text-black tls-type-label rounded-sm hover:opacity-90 disabled:opacity-50">
+          <button type="button" onClick={saveItem} disabled={busy === "item"} data-testid="sponsor-report-item-save" className="inline-flex items-center gap-1.5 px-4 py-2 bg-brand text-black tls-type-label rounded-sm hover:opacity-90 disabled:opacity-50">
             <Plus className="w-3.5 h-3.5" aria-hidden="true" /> {item.id ? "Ergänzung ändern" : "Ergänzung hinzufügen"}
           </button>
           {item.id && <button type="button" onClick={() => setItem(EMPTY_ITEM)} className="tls-type-label text-white/60 hover:text-white">Abbrechen</button>}
@@ -435,12 +435,12 @@ function ItemsSection({ data, form, excluded, keep, item, setItem, saveItem, rem
             const key = `item:${row.id}`;
             return (
               <li key={row.id} className="flex items-start gap-3 px-3 py-2.5" data-testid={`sponsor-report-item-${row.id}`}>
-                <input type="checkbox" checked={inside && !excluded.has(key)} disabled={!inside} onChange={(e) => keep(key, e.target.checked)} aria-label={`„${row.text}“ im PDF`} className="mt-1 shrink-0 accent-[#29B6E8]" data-testid={`sponsor-report-keep-${key}`} />
+                <input type="checkbox" checked={inside && !excluded.has(key)} disabled={!inside} onChange={(e) => keep(key, e.target.checked)} aria-label={`„${row.text}“ im PDF`} className="mt-1 shrink-0 accent-brand" data-testid={`sponsor-report-keep-${key}`} />
                 <div className={`min-w-0 flex-1 tls-type-small ${inside ? "text-white/85" : "text-white/45"}`}>
                   <div className="tls-wrap">{row.event_name ? <span className="font-bold">{row.event_name} · </span> : null}{row.text}</div>
                   <div className="text-white/50">{day(row.day)}{inside ? "" : " · außerhalb des Zeitraums"}</div>
                 </div>
-                <button type="button" onClick={() => setItem({ id: row.id, day: row.day, event_id: row.event_id || "", text: row.text })} aria-label={`„${row.text}“ bearbeiten`} className="p-1.5 text-white/50 hover:text-[#29B6E8]">
+                <button type="button" onClick={() => setItem({ id: row.id, day: row.day, event_id: row.event_id || "", text: row.text })} aria-label={`„${row.text}“ bearbeiten`} className="p-1.5 text-white/50 hover:text-brand">
                   <Pencil className="w-4 h-4" aria-hidden="true" />
                 </button>
                 <button type="button" onClick={() => removeItem(row)} aria-label={`„${row.text}“ löschen`} className="p-1.5 text-white/50 hover:text-live" data-testid={`sponsor-report-item-delete-${row.id}`}>
@@ -479,7 +479,7 @@ function OfferSection({ data, form, set, tierRow, prices, load, offerWrong }) {
       <div className="flex flex-wrap items-center justify-between gap-3 tls-type-small text-white/60" data-testid="sponsor-report-prices">
         <span>{priceState}</span>
         {prices.connected && (
-          <button type="button" onClick={refresh} disabled={refreshing} data-testid="sponsor-report-prices-refresh" className="inline-flex items-center gap-1.5 tls-type-label text-[#29B6E8] hover:text-white disabled:opacity-50">
+          <button type="button" onClick={refresh} disabled={refreshing} data-testid="sponsor-report-prices-refresh" className="inline-flex items-center gap-1.5 tls-type-label text-brand hover:text-white disabled:opacity-50">
             <RefreshCw className="w-3.5 h-3.5" aria-hidden="true" /> Preise neu lesen
           </button>
         )}

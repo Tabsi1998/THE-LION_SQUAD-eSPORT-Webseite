@@ -25,7 +25,7 @@ export function TeamSquads({ team, userId, canManage = false, enabled = false })
     <section data-testid="team-squads">
       <div className="mb-4 flex flex-wrap items-end justify-between gap-3">
         <h2 className="tls-type-section flex items-center gap-2">
-          <Shield className="w-5 h-5 text-[#29B6E8]" aria-hidden="true" /> Co-Teams
+          <Shield className="w-5 h-5 text-brand" aria-hidden="true" /> Co-Teams
         </h2>
         {canManage || holdsRole ? (
           <Link to={`/teams?team=${encodeURIComponent(teamId)}`} data-testid="team-squads-manage"

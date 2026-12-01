@@ -226,14 +226,14 @@ export default function AdminGamePage() {
 
   return (
     <AdminLayout>
-      <Link to="/admin/games" data-testid="game-page-back" className="inline-flex items-center gap-1.5 tls-type-label text-white/50 hover:text-[#29B6E8]">
+      <Link to="/admin/games" data-testid="game-page-back" className="inline-flex items-center gap-1.5 tls-type-label text-white/50 hover:text-brand">
         <ArrowLeft className="w-3.5 h-3.5" aria-hidden="true" /> Spiele
       </Link>
       {missing ? <p className="mt-6 text-white/60" data-testid="game-page-missing">{missing}</p> : null}
       {game ? (
         <>
           <div className="mt-3 mb-5 min-w-0">
-            <span className="tls-type-label text-[#29B6E8]">Spiele</span>
+            <span className="tls-type-label text-brand">Spiele</span>
             <h1 className="tls-type-title mt-1 [overflow-wrap:anywhere]" data-testid="game-page-title">{gameLabel(game)}</h1>
             <p className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 tls-type-small text-white/55">
               <span>{gameKindLabel(game.kind)}</span>

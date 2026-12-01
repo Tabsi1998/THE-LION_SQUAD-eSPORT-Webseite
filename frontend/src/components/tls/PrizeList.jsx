@@ -102,5 +102,5 @@ function placeStyle(place) {
   if (place === 1) return { bg: "bg-honor/5", border: "border-honor/40", text: "text-honor", Icon: Trophy };
   if (place === 2) return { bg: "bg-white/5", border: "border-white/25", text: "text-white", Icon: Medal };
   if (place === 3) return { bg: "bg-[#CD7F32]/5", border: "border-[#CD7F32]/40", text: "text-[#CD7F32]", Icon: Award };
-  return { bg: "bg-[#29B6E8]/5", border: "border-[#29B6E8]/25", text: "text-[#29B6E8]", Icon: Star };
+  return { bg: "bg-brand/5", border: "border-brand/25", text: "text-brand", Icon: Star };
 }

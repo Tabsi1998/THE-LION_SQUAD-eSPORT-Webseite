@@ -340,7 +340,7 @@ export default function AdminF1EditPage() {
     <AdminLayout>
       <div className="flex items-center justify-between flex-wrap gap-3 mb-6">
         <div>
-          <Link to="/admin/f1" className="tls-type-label text-[#29B6E8] hover:text-white">← Fast-Lap-Challenges</Link>
+          <Link to="/admin/f1" className="tls-type-label text-brand hover:text-white">← Fast-Lap-Challenges</Link>
           <h1 className="tls-type-title mt-1">{challenge.title}</h1>
           <div className="mt-2 flex items-center gap-3"><StatusBadge status={challenge.status} /></div>
         </div>
@@ -355,13 +355,13 @@ export default function AdminF1EditPage() {
               <div className="mt-1 tls-type-small text-quiet">Live schaltet sich selbst, den Rest setzt ihr von Hand.</div>
             </div>
           )}
-          <Link target="_blank" to={`/display/f1/${challenge.id}`} data-testid="f1-tv-admin-link" className="inline-flex items-center gap-2 px-4 py-2 border border-[#29B6E8] text-[#29B6E8] rounded-sm tls-type-label hover:bg-[#29B6E8]/10">
+          <Link target="_blank" to={`/display/f1/${challenge.id}`} data-testid="f1-tv-admin-link" className="inline-flex items-center gap-2 px-4 py-2 border border-brand text-brand rounded-sm tls-type-label hover:bg-brand/10">
             <Tv className="w-4 h-4" /> TV-Ansicht
           </Link>
-          <Link target="_blank" to={`/fastlap/${challenge.slug || challenge.id}`} className="px-4 py-2 border border-white/20 text-white rounded-sm tls-type-label hover:border-[#29B6E8]/60">Öffentliche Seite</Link>
+          <Link target="_blank" to={`/fastlap/${challenge.slug || challenge.id}`} className="px-4 py-2 border border-white/20 text-white rounded-sm tls-type-label hover:border-brand/60">Öffentliche Seite</Link>
           {/* Der Export gehört der Turnierleitung (#2130) - ein Helfer bekäme nur eine rohe 403. */}
-          {isTournamentLead && <a href={`${API}/f1/challenges/${challenge.id}/export.csv`} data-testid="f1-export-csv" className="px-4 py-2 border border-white/20 text-white/80 tls-type-label rounded-sm hover:border-[#29B6E8]/40" target="_blank" rel="noreferrer">CSV</a>}
-          <a href={`${API}/exports/f1/${challenge.id}/leaderboard.pdf${activeTrack ? `?track_id=${activeTrack}` : ""}`} className="px-4 py-2 border border-white/20 text-white/80 tls-type-label rounded-sm hover:border-[#29B6E8]/40" target="_blank" rel="noreferrer">PDF</a>
+          {isTournamentLead && <a href={`${API}/f1/challenges/${challenge.id}/export.csv`} data-testid="f1-export-csv" className="px-4 py-2 border border-white/20 text-white/80 tls-type-label rounded-sm hover:border-brand/40" target="_blank" rel="noreferrer">CSV</a>}
+          <a href={`${API}/exports/f1/${challenge.id}/leaderboard.pdf${activeTrack ? `?track_id=${activeTrack}` : ""}`} className="px-4 py-2 border border-white/20 text-white/80 tls-type-label rounded-sm hover:border-brand/40" target="_blank" rel="noreferrer">PDF</a>
           {isTournamentLead && challenge.status === "draft" && (
             <button type="button" onClick={deleteChallenge} data-testid="f1-delete-challenge" className="inline-flex items-center gap-2 px-4 py-2 border border-live/40 text-live tls-type-label rounded-sm hover:bg-live/10">
               <Trash2 className="w-3.5 h-3.5" /> Entwurf löschen
@@ -376,12 +376,12 @@ export default function AdminF1EditPage() {
         </div>
       )}
       {!locked && OPEN_STATUSES.has(challenge.status) && challenge.public_phase?.state === "completed" && (
-        <div data-testid="f1-end-reached" className="mb-5 border border-[#29B6E8]/30 bg-[#29B6E8]/5 rounded-sm p-3 tls-type-small text-white/80">
+        <div data-testid="f1-end-reached" className="mb-5 border border-brand/30 bg-brand/5 rounded-sm p-3 tls-type-small text-white/80">
           Die Zeit ist um. Bitte die Zeiten prüfen und die Ergebnisse veröffentlichen - erst dann entstehen die Saisonpunkte. „Beendet“ legt nur die Gewinne an.
         </div>
       )}
       {challenge.status === "completed" && (
-        <div data-testid="f1-completed-hint" className="mb-5 border border-[#29B6E8]/30 bg-[#29B6E8]/5 rounded-sm p-3 tls-type-small text-white/80">
+        <div data-testid="f1-completed-hint" className="mb-5 border border-brand/30 bg-brand/5 rounded-sm p-3 tls-type-small text-white/80">
           Beendet: Die Gewinne sind angelegt, Saisonpunkte gibt es noch keine. Die entstehen mit „Ergebnisse veröffentlicht“; archivieren geht erst danach.
         </div>
       )}
@@ -417,20 +417,20 @@ export default function AdminF1EditPage() {
           <h2 className="tls-type-section mb-3">Strecken</h2>
           <div className="space-y-2">
             {tracks.map((tr) => (
-              <div key={tr.id} className={`flex items-center justify-between gap-2 border rounded-sm p-2 ${activeTrack === tr.id ? "border-[#29B6E8] bg-[#29B6E8]/5" : "border-white/10"}`}>
+              <div key={tr.id} className={`flex items-center justify-between gap-2 border rounded-sm p-2 ${activeTrack === tr.id ? "border-brand bg-brand/5" : "border-white/10"}`}>
                 <button onClick={() => setActiveTrack(tr.id)} data-testid={`f1-track-${tr.id}`} className="flex items-center gap-2 flex-1 text-left">
                   {tr.image_url && <img src={resolveMediaUrl(tr.image_url)} className="w-10 h-7 object-cover rounded-sm" alt="" />}
                   <div className="min-w-0"><div className="tls-type-small font-bold truncate">{tr.name}</div><div className="tls-type-small text-white/50">{tr.country}</div></div>
                 </button>
-                {isTournamentLead && <button onClick={() => setEditTrack({ ...tr, target_time: formatLapTime(tr.target_time_ms), min_time: formatLapTime(tr.min_plausible_ms), max_time: formatLapTime(tr.max_plausible_ms) })} className="p-1 text-white/40 hover:text-[#29B6E8]" title="Strecke bearbeiten"><Pencil className="w-3.5 h-3.5" /></button>}
+                {isTournamentLead && <button onClick={() => setEditTrack({ ...tr, target_time: formatLapTime(tr.target_time_ms), min_time: formatLapTime(tr.min_plausible_ms), max_time: formatLapTime(tr.max_plausible_ms) })} className="p-1 text-white/40 hover:text-brand" title="Strecke bearbeiten"><Pencil className="w-3.5 h-3.5" /></button>}
                 {isTournamentLead && <button onClick={() => delTrack(tr.id)} className="p-1 text-white/40 hover:text-live" title="Strecke löschen"><Trash2 className="w-3.5 h-3.5" /></button>}
               </div>
             ))}
           </div>
           {isTournamentLead && editTrack && (
-            <form onSubmit={saveTrack} className="mt-4 space-y-2 border border-[#29B6E8]/25 bg-[#29B6E8]/5 rounded-sm p-3">
+            <form onSubmit={saveTrack} className="mt-4 space-y-2 border border-brand/25 bg-brand/5 rounded-sm p-3">
               <div className="flex items-center justify-between">
-                <div className="tls-type-label text-[#29B6E8]">Strecke bearbeiten</div>
+                <div className="tls-type-label text-brand">Strecke bearbeiten</div>
                 <button type="button" onClick={() => setEditTrack(null)} className="text-white/40 hover:text-white"><XIcon className="w-3.5 h-3.5" /></button>
               </div>
               <input placeholder="Name" value={editTrack.name || ""} onChange={(e) => setEditTrackField("name", e.target.value)} required data-testid="f1-edit-track-name" className="w-full bg-[#0A0A0A] border border-white/10 px-3 py-2 rounded-sm text-sm" />
@@ -442,7 +442,7 @@ export default function AdminF1EditPage() {
                 <input placeholder="Plausibel bis (Standard 10:00)" value={editTrack.max_time || ""} onChange={(e) => setEditTrackField("max_time", e.target.value)} data-testid="f1-edit-track-max" title="Langsamere Zeiten brauchen beim Eintragen eine Bestätigung." className="w-full bg-[#0A0A0A] border border-white/10 px-3 py-2 rounded-sm text-sm" />
               </div>
               <input type="number" placeholder="Reihenfolge" value={editTrack.order_index ?? 0} onChange={(e) => setEditTrackField("order_index", e.target.value)} data-testid="f1-edit-track-order" className="w-full bg-[#0A0A0A] border border-white/10 px-3 py-2 rounded-sm text-sm" />
-              <button data-testid="f1-edit-track-save" className="w-full px-3 py-2 bg-[#29B6E8] text-black tls-type-label rounded-sm hover:bg-[#1E95C2]">
+              <button data-testid="f1-edit-track-save" className="w-full px-3 py-2 bg-brand text-black tls-type-label rounded-sm hover:bg-[#2186B2]">
                 Strecke speichern
               </button>
             </form>
@@ -457,7 +457,7 @@ export default function AdminF1EditPage() {
               <input placeholder="Plausibel ab (Standard 0:20)" value={newTrack.min_time} onChange={(e) => setNewTrackField("min_time", e.target.value)} data-testid="f1-new-track-min" title="Schnellere Zeiten brauchen beim Eintragen eine Bestätigung." className="w-full bg-[#0A0A0A] border border-white/10 px-3 py-2 rounded-sm text-sm" />
               <input placeholder="Plausibel bis (Standard 10:00)" value={newTrack.max_time} onChange={(e) => setNewTrackField("max_time", e.target.value)} data-testid="f1-new-track-max" title="Langsamere Zeiten brauchen beim Eintragen eine Bestätigung." className="w-full bg-[#0A0A0A] border border-white/10 px-3 py-2 rounded-sm text-sm" />
             </div>
-            <button data-testid="f1-add-track-btn" className="w-full px-3 py-2 bg-[#29B6E8] text-black tls-type-label rounded-sm hover:bg-[#1E95C2] inline-flex items-center justify-center gap-2">
+            <button data-testid="f1-add-track-btn" className="w-full px-3 py-2 bg-brand text-black tls-type-label rounded-sm hover:bg-[#2186B2] inline-flex items-center justify-center gap-2">
               <Plus className="w-3.5 h-3.5" /> Hinzufügen
             </button>
           </form>}
@@ -506,17 +506,17 @@ export default function AdminF1EditPage() {
                     />
                   </div>
                 )}
-                <button data-testid="f1-add-time-submit" className="px-4 py-2 bg-[#29B6E8] text-black font-bold uppercase tracking-wider rounded-sm tls-type-small hover:bg-[#1E95C2]">Eintragen</button>
+                <button data-testid="f1-add-time-submit" className="px-4 py-2 bg-brand text-black font-bold uppercase tracking-wider rounded-sm tls-type-small hover:bg-[#2186B2]">Eintragen</button>
               </form>
               <div className="space-y-1">
                 {times.map((t) => (
-                  <div key={t.id} className={`flex items-center justify-between px-3 py-2 border rounded-sm hover:border-[#29B6E8]/40 ${t.is_invalid ? "border-warn/30 bg-warn/5" : "border-white/5"}`}>
+                  <div key={t.id} className={`flex items-center justify-between px-3 py-2 border rounded-sm hover:border-brand/40 ${t.is_invalid ? "border-warn/30 bg-warn/5" : "border-white/5"}`}>
                     <div className="flex items-center gap-3 min-w-0">
                       <span className="text-white/50 tls-type-small w-6">#{t.attempt_number}</span>
                       <span className="text-white tls-type-small truncate">{t.user?.display_name || t.user?.username}</span>
                       {t.user?.is_guest && <span className="tls-type-label text-quiet border border-white/20 rounded-sm px-1">Gast</span>}
                       {t.user?.is_guest && isTournamentLead && (
-                        <button type="button" onClick={() => setLinkGuest({ id: t.guest_id, name: t.user?.display_name || "Gast" })} data-testid={`f1-link-guest-${t.id}`} title="Mit Konto verknüpfen" aria-label={`${t.user?.display_name || "Gast"} mit Konto verknüpfen`} className="p-1 text-white/40 hover:text-[#29B6E8]">
+                        <button type="button" onClick={() => setLinkGuest({ id: t.guest_id, name: t.user?.display_name || "Gast" })} data-testid={`f1-link-guest-${t.id}`} title="Mit Konto verknüpfen" aria-label={`${t.user?.display_name || "Gast"} mit Konto verknüpfen`} className="p-1 text-white/40 hover:text-brand">
                           <Link2 className="w-3.5 h-3.5" />
                         </button>
                       )}
@@ -526,7 +526,7 @@ export default function AdminF1EditPage() {
                       {(t.score_scope || "official") === "club_reference" && <span className="text-honor border border-honor/30 bg-honor/10 px-2 py-1 tls-type-label rounded-sm">Referenz</span>}
                       {t.penalty_seconds > 0 && <span className="text-warn tls-type-small">+{t.penalty_seconds}s</span>}
                       {t.is_invalid && <span className="text-warn tls-type-label">Ungültig</span>}
-                      {safeHttpUrl(t.proof_url) && <a href={safeHttpUrl(t.proof_url)} target="_blank" rel="noreferrer" className="tls-type-label text-[#29B6E8] hover:underline">Nachweis</a>}
+                      {safeHttpUrl(t.proof_url) && <a href={safeHttpUrl(t.proof_url)} target="_blank" rel="noreferrer" className="tls-type-label text-brand hover:underline">Nachweis</a>}
                       <button
                         onClick={() => setEditTime({
                           ...t,
@@ -535,7 +535,7 @@ export default function AdminF1EditPage() {
                         })}
                         data-testid={`f1-edit-time-${t.id}`}
                         aria-label={`Zeit von ${t.user?.display_name || t.user?.username || "Fahrer"} bearbeiten`}
-                        className="p-1 text-white/40 hover:text-[#29B6E8]"
+                        className="p-1 text-white/40 hover:text-brand"
                       >
                         <Pencil className="w-3.5 h-3.5" />
                       </button>
@@ -612,11 +612,11 @@ export default function AdminF1EditPage() {
               />
             </label>
             <label className="flex items-center gap-2 tls-type-small">
-              <input type="checkbox" checked={!!editTime.is_invalid} onChange={(e) => setEditTime({ ...editTime, is_invalid: e.target.checked })} data-testid="f1-edit-time-invalid" className="accent-[#29B6E8]" />
+              <input type="checkbox" checked={!!editTime.is_invalid} onChange={(e) => setEditTime({ ...editTime, is_invalid: e.target.checked })} data-testid="f1-edit-time-invalid" className="accent-brand" />
               <span>Als ungültig markieren (zählt nicht für Rangliste)</span>
             </label>
             <div className="flex gap-2 pt-2">
-              <button onClick={saveEdit} data-testid="f1-edit-time-save" className="flex-1 px-4 py-2 bg-[#29B6E8] text-black font-bold uppercase tracking-wider rounded-sm">Speichern</button>
+              <button onClick={saveEdit} data-testid="f1-edit-time-save" className="flex-1 px-4 py-2 bg-brand text-black font-bold uppercase tracking-wider rounded-sm">Speichern</button>
               <button onClick={() => setEditTime(null)} className="px-4 py-2 border border-white/20 text-white font-bold uppercase tracking-wider rounded-sm">Abbrechen</button>
             </div>
           </div>

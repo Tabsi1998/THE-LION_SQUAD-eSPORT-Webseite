@@ -135,7 +135,7 @@ describe("Gold nur für Wappen und „Meister“ (Fabian 23.11.)", () => {
   const css = readFileSync(path.join(process.cwd(), "src/components/tls/league/leagueBadge.css"), "utf8");
 
   it("der Beiname bleibt in seiner normalen Farbe, auch beim Meister", () => {
-    expect(css).toMatch(/\.tls-lbadge__nick \{[^}]*color: var\(--tls-brand, #29B6E8\)/);
+    expect(css).toMatch(/\.tls-lbadge__nick \{[^}]*color: var\(--tls-brand, #23AAE1\)/);
     expect(css).not.toMatch(/data-metal="gold"\][^{]*\.tls-lbadge__nick/);
     expect(css).not.toMatch(/\.tls-lbadge__nick \{[^}]*--tls-lbadge-rgb/);
     expect(css).toMatch(/\.tls-lbadge__champion \{[^}]*color: var\(--tls-honor\)/);

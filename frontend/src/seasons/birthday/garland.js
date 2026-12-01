@@ -4,7 +4,7 @@
 // Zahl der Wimpel und Farbfolge kommen aus Jahr und Seite. Reine Rechnung.
 import { seasonRng } from "../rng";
 
-export const PENNANT_COLORS = ["#29B6E8", "#FFD700", "#f7f4ee"];
+export const PENNANT_COLORS = ["#23AAE1", "#FFD700", "#f7f4ee"];
 /** Probiert von tief nach flach - so tief wie möglich, aber nie über Inhalt. */
 export const SAGS = [36, 28, 20, 13];
 export const MAX_SPAN = 260;

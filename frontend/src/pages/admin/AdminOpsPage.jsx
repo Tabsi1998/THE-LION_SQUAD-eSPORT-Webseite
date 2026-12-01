@@ -215,7 +215,7 @@ export default function AdminOpsPage() {
     <AdminLayout>
       <div className="flex flex-wrap items-end justify-between gap-4 mb-6">
         <div>
-          <span className="tls-type-label text-[#29B6E8]">System</span>
+          <span className="tls-type-label text-brand">System</span>
           <h1 className="tls-type-title mt-1" data-testid="ops-title"><ShortCaps>Betrieb & Logs</ShortCaps></h1>
           <p className="tls-type-body text-white/55 mt-2 max-w-2xl">
             Alles, was der Betrieb meldet, an einem Ort: Fehler aus Server, Website und App, Auto-Checks, Alarme, App-Logs, E-Mail-Versand,
@@ -225,7 +225,7 @@ export default function AdminOpsPage() {
         <button
           type="button"
           onClick={load}
-          className="inline-flex min-h-[44px] items-center gap-2 border border-white/10 bg-[#121212] px-3 py-2 rounded-sm tls-type-label hover:border-[#29B6E8]/50"
+          className="inline-flex min-h-[44px] items-center gap-2 border border-white/10 bg-[#121212] px-3 py-2 rounded-sm tls-type-label hover:border-brand/50"
         >
           <RefreshCw className={`w-4 h-4 ${loading ? "animate-spin" : ""}`} /> Aktualisieren
         </button>
@@ -250,7 +250,7 @@ export default function AdminOpsPage() {
             key={item.key}
             type="button"
             onClick={() => setTab(item.key)}
-            className={`min-h-[44px] px-3 py-2 rounded-sm tls-type-label border ${tab === item.key ? "border-[#29B6E8] text-[#29B6E8] bg-[#29B6E8]/10" : "border-white/10 text-white/60 hover:border-white/30"}`}
+            className={`min-h-[44px] px-3 py-2 rounded-sm tls-type-label border ${tab === item.key ? "border-brand text-brand bg-brand/10" : "border-white/10 text-white/60 hover:border-white/30"}`}
           >
             {item.label}
           </button>
@@ -294,7 +294,7 @@ export default function AdminOpsPage() {
             <input value={searchDraft} onChange={(event) => setSearchDraft(event.target.value)} data-testid="ops-errors-search" aria-label="Suche"
               placeholder="Fehlerart, Seite, Stelle oder Kennung" maxLength={80}
               className="min-h-[44px] flex-1 min-w-0 bg-[#0A0A0A] border border-white/10 px-3 py-2 rounded-sm text-sm" />
-            <button type="submit" className="min-h-[44px] px-4 border border-white/10 rounded-sm tls-type-label hover:border-[#29B6E8]/50">Suchen</button>
+            <button type="submit" className="min-h-[44px] px-4 border border-white/10 rounded-sm tls-type-label hover:border-brand/50">Suchen</button>
           </form>
           {/* Mehrfachauswahl (#2447): offene Gruppen ankreuzen, dann „Ausgewählte als gelöst“. */}
           {openErrors.length ? (
@@ -372,7 +372,7 @@ export default function AdminOpsPage() {
                   <div className="flex shrink-0 items-start gap-2 px-4 pb-4 md:pt-4 md:pl-0">
                     {resolved ? (
                       <button type="button" onClick={() => setResolved(row, false)} data-testid={`ops-error-reopen-${row.fingerprint}`}
-                        className="inline-flex min-h-[44px] w-full md:w-auto items-center justify-center gap-2 border border-white/10 px-3 rounded-sm tls-type-label hover:border-[#29B6E8]/50">
+                        className="inline-flex min-h-[44px] w-full md:w-auto items-center justify-center gap-2 border border-white/10 px-3 rounded-sm tls-type-label hover:border-brand/50">
                         <RotateCcw className="w-4 h-4" /> Wieder öffnen
                       </button>
                     ) : (
@@ -417,7 +417,7 @@ export default function AdminOpsPage() {
                   <tr key={`${row.method} ${row.route}`} className={`border-b border-white/5 ${row.upload ? "text-white/50" : ""}`} data-testid={`ops-slow-${row.method}-${row.route}`}>
                     <td className="p-3 font-mono tls-type-small">
                       <span className="text-white/40 mr-2">{row.method}</span>{row.route}
-                      {row.upload ? <span className="ml-2 rounded-sm border border-[#29B6E8]/40 px-1.5 py-0.5 font-sans tls-type-label text-[#29B6E8]">Upload</span> : null}
+                      {row.upload ? <span className="ml-2 rounded-sm border border-brand/40 px-1.5 py-0.5 font-sans tls-type-label text-brand">Upload</span> : null}
                     </td>
                     <td className="p-3 text-right">{row.count}</td>
                     <td className="p-3 text-right">{row.avg_ms}</td>
@@ -497,7 +497,7 @@ function VitalsTab({ vitals, loading }) {
             {!loading && !routes.length ? (
               <tr>
                 <td colSpan={2 + VITAL_COLUMNS.length} className="p-6 text-center text-white/50">
-                  <span className="inline-flex items-center gap-2"><Activity className="w-4 h-4 text-[#29B6E8]" /> Noch keine Messwerte – sie kommen von echten Besuchern, anonym, am Ende jedes Besuchs.</span>
+                  <span className="inline-flex items-center gap-2"><Activity className="w-4 h-4 text-brand" /> Noch keine Messwerte – sie kommen von echten Besuchern, anonym, am Ende jedes Besuchs.</span>
                 </td>
               </tr>
             ) : null}
@@ -526,7 +526,7 @@ function ChecksTab({ checks, loading, running, onRun }) {
           disabled={running}
           data-testid="ops-checks-run"
           aria-busy={running}
-          className="inline-flex min-h-[44px] items-center gap-2 border border-[#29B6E8]/40 bg-[#29B6E8]/10 text-[#29B6E8] px-3 py-2 rounded-sm tls-type-label disabled:opacity-50"
+          className="inline-flex min-h-[44px] items-center gap-2 border border-brand/40 bg-brand/10 text-brand px-3 py-2 rounded-sm tls-type-label disabled:opacity-50"
         >
           <PlayCircle className={`w-4 h-4 ${running ? "animate-pulse" : ""}`} /> {running ? "Prüfe …" : "Jetzt neu prüfen"}
         </button>

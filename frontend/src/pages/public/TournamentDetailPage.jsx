@@ -419,10 +419,10 @@ function TournamentDetailView() {
           <NoticeBanner items={notices} className="mb-5 max-w-3xl" />
           <div className="flex flex-wrap items-center gap-2 mb-4">
             <PhaseBadge phase={t.public_phase} status={t.status} size="lg" />
-            <span className="tls-type-label text-[#29B6E8] border border-[#29B6E8]/30 rounded-sm px-2 py-1">{formatTournamentDisplay(t)}</span>
+            <span className="tls-type-label text-brand border border-brand/30 rounded-sm px-2 py-1">{formatTournamentDisplay(t)}</span>
             {t.game && <span className="text-white/60 tls-type-small">· {gameLabel(t.game)}</span>}
             {(t.partners || []).map((p) => (
-              <Link key={p.id} to={`/partners/${p.slug || p.id}`} data-testid={`tournament-partner-${p.slug || p.id}`} className="inline-flex items-center gap-1.5 tls-type-small font-bold text-[#29B6E8] border border-[#29B6E8]/30 rounded-sm px-2 py-1 hover:bg-[#29B6E8]/10">
+              <Link key={p.id} to={`/partners/${p.slug || p.id}`} data-testid={`tournament-partner-${p.slug || p.id}`} className="inline-flex items-center gap-1.5 tls-type-small font-bold text-brand border border-brand/30 rounded-sm px-2 py-1 hover:bg-brand/10">
                 <Handshake className="w-3 h-3" /> mit {p.name}
               </Link>
             ))}
@@ -460,7 +460,7 @@ function TournamentDetailView() {
             registration.canRegister
               ? "border-ok/30 bg-ok/5 text-ok"
               : registration.state === "scheduled"
-                ? "border-[#29B6E8]/30 bg-[#29B6E8]/5 text-[#29B6E8]"
+                ? "border-brand/30 bg-brand/5 text-brand"
                 : "border-white/10 bg-[#121212] text-white/60"
           }`} data-testid="tournament-registration-state">
             <div className="tls-type-label">{registration.label}</div>
@@ -468,7 +468,7 @@ function TournamentDetailView() {
             {!nextStep && !t.registration_open_from && !t.registration_open_until && <div className="mt-1 text-white/55">Status wird vom Admin gesteuert.</div>}
             {clubMemberBlocked && <div className="mt-1 text-honor/75">Dieses Turnier ist für externe Teilnehmer vorgesehen. Vereinsmitglieder können sich hier nicht selbst anmelden.</div>}
             {eventGate && !myReg && (
-              <div className="mt-1 text-[#29B6E8]/90" data-testid="tournament-event-gate">
+              <div className="mt-1 text-brand/90" data-testid="tournament-event-gate">
                 {isTeamTournament
                   ? `Anmeldung nur mit Event-Anmeldung: Mindestens ${eventGate.team_need} Spieler deines Teams müssen beim Event „${eventGate.event.name}“ angemeldet sein.`
                   : eventGate.registered
@@ -496,9 +496,9 @@ function TournamentDetailView() {
           <div className="mt-8 flex flex-wrap items-center gap-x-5 gap-y-3" data-testid="tournament-actions">
             {primaryAction}
             <div className="flex flex-wrap items-center gap-4 tls-type-label">
-              {primaryKey !== "bracket" && hasBracketTree(t) && <Link to={subPage("bracket")} data-testid="tournament-bracket-link" className="tls-hit text-white/70 hover:text-[#29B6E8]">Turnierbaum</Link>}
-              {primaryKey !== "schedule" && <Link to={subPage("matches")} data-testid="tournament-schedule-link" className="tls-hit text-white/70 hover:text-[#29B6E8]">Spielplan</Link>}
-              {primaryKey !== "standings" && <Link to={subPage("standings")} data-testid="tournament-standings-link" className="tls-hit text-white/70 hover:text-[#29B6E8]">Rangliste</Link>}
+              {primaryKey !== "bracket" && hasBracketTree(t) && <Link to={subPage("bracket")} data-testid="tournament-bracket-link" className="tls-hit text-white/70 hover:text-brand">Turnierbaum</Link>}
+              {primaryKey !== "schedule" && <Link to={subPage("matches")} data-testid="tournament-schedule-link" className="tls-hit text-white/70 hover:text-brand">Spielplan</Link>}
+              {primaryKey !== "standings" && <Link to={subPage("standings")} data-testid="tournament-standings-link" className="tls-hit text-white/70 hover:text-brand">Rangliste</Link>}
               {t.stream_link && <a href={t.stream_link} target="_blank" rel="noreferrer" data-testid="tournament-stream-link" className="inline-flex items-center gap-1 text-live hover:text-white"><Radio className="w-3.5 h-3.5" /> Stream</a>}
               {/* Turnierleitung am Handy (#1156): die Live-Werkzeuge - Ergebnisse, was fehlt, Streitfälle. */}
               {t.can_manage_results && <Link to={`/tournaments/${t.slug || t.id}/leitung`} data-testid="tournament-result-entry-link" className="inline-flex items-center gap-1 text-brand hover:text-white"><ExternalLink className="w-3.5 h-3.5" /> Turnierleitung</Link>}
@@ -525,7 +525,7 @@ function TournamentDetailView() {
           <FriendsAtEvent user={user} path={`/tournaments/${t.slug || t.id}/friends`} scope="tournament" over={tournamentIsOver(t)} accessToken={accessToken} />
           {t.rules && (
             <section>
-              <h2 className="tls-type-section mb-3 flex items-center gap-2"><Zap className="w-4 h-4 text-[#29B6E8]" /> Regeln</h2>
+              <h2 className="tls-type-section mb-3 flex items-center gap-2"><Zap className="w-4 h-4 text-brand" /> Regeln</h2>
               <div className="prose-cms border border-white/10 rounded-sm p-5 bg-[#121212]" dangerouslySetInnerHTML={{ __html: renderMarkdownLite(stripHeadingEmoji(t.rules)) }} />
             </section>
           )}
@@ -555,7 +555,7 @@ function TournamentDetailView() {
           )}
           {!!t.related_f1_challenges?.length && (
             <section>
-              <h2 className="tls-type-section mb-3 flex items-center gap-2"><Flag className="w-4 h-4 text-[#29B6E8]" /> Fast-Lap Challenges beim Event</h2>
+              <h2 className="tls-type-section mb-3 flex items-center gap-2"><Flag className="w-4 h-4 text-brand" /> Fast-Lap Challenges beim Event</h2>
               <div className="grid sm:grid-cols-2 gap-3">
                 {t.related_f1_challenges.map((c) => (
                   <Link key={c.id} to={`/fastlap/${c.slug || c.id}`} className="tls-card border border-white/10 rounded-sm bg-[#121212] p-4">
@@ -673,12 +673,12 @@ function TournamentChat({ tournament, user }) {
   return (
     <section data-testid="tournament-chat">
       <h2 className="tls-type-section mb-3 flex items-center gap-2">
-        <MessageSquare className="w-4 h-4 text-[#29B6E8]" /> Turnier-Chat
+        <MessageSquare className="w-4 h-4 text-brand" /> Turnier-Chat
       </h2>
       <div className="border border-white/10 rounded-sm bg-[#121212] overflow-hidden">
         {!user ? (
           <div className="p-5 tls-type-small text-white/55">
-            <Link to={`/login?next=/tournaments/${tournament.slug || tournament.id}`} className="text-[#29B6E8] font-bold hover:text-white">Melde dich an</Link>, um den Chat als Teilnehmer zu nutzen.
+            <Link to={`/login?next=/tournaments/${tournament.slug || tournament.id}`} className="text-brand font-bold hover:text-white">Melde dich an</Link>, um den Chat als Teilnehmer zu nutzen.
           </div>
         ) : blocked ? (
           <div className="p-5 tls-type-small text-white/45">{blocked}</div>
@@ -689,9 +689,9 @@ function TournamentChat({ tournament, user }) {
                 const mine = message.user_id === user.id;
                 return (
                   <div key={message.id} className={`flex ${mine ? "justify-end" : "justify-start"}`}>
-                    <div className={`max-w-[85%] border rounded-sm px-3 py-2 ${mine ? "border-[#29B6E8]/40 bg-[#29B6E8]/10" : "border-white/10 bg-[#0A0A0A]"}`}>
+                    <div className={`max-w-[85%] border rounded-sm px-3 py-2 ${mine ? "border-brand/40 bg-brand/10" : "border-white/10 bg-[#0A0A0A]"}`}>
                       <div className="flex items-center gap-2 tls-type-small text-quiet">
-                        <span className={mine ? "text-[#29B6E8]" : "text-white/55"}>{message.author?.display_name || message.author?.username || "Benutzer"}</span>
+                        <span className={mine ? "text-brand" : "text-white/55"}>{message.author?.display_name || message.author?.username || "Benutzer"}</span>
                         {message.created_at && <span><When value={message.created_at} /></span>}
                       </div>
                       {message.message && <div className="mt-1 whitespace-pre-wrap break-words tls-type-small text-white/85"><MentionText text={message.message} /></div>}
@@ -724,7 +724,7 @@ function TournamentChat({ tournament, user }) {
                 maxLength={1000}
                 placeholder="Spielcode, Lobbycode oder Absprache schreiben..."
                 className="flex-1 min-w-0"
-                textareaClassName="h-10 max-h-28 w-full resize-none bg-[#0A0A0A] border border-white/10 px-3 py-2 rounded-sm tls-type-small focus:outline-none focus:border-[#29B6E8]"
+                textareaClassName="h-10 max-h-28 w-full resize-none bg-[#0A0A0A] border border-white/10 px-3 py-2 rounded-sm tls-type-small focus:outline-none focus:border-brand"
               />
               <button disabled={loading || !attachments.canSend(text)} className="tls-btn tls-btn--primary inline-flex items-center gap-2 px-4 py-2 rounded-sm tls-type-label disabled:opacity-45">
                 <Send className="w-3.5 h-3.5" /> Senden

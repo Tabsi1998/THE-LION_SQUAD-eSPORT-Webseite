@@ -11,7 +11,7 @@ const RHYTHMS = [
 ];
 const WEEKDAYS = ["Montag", "Dienstag", "Mittwoch", "Donnerstag", "Freitag", "Samstag", "Sonntag"];
 const CLOCK = /^([01]\d|2[0-3]):[0-5]\d$/;
-const field = "w-full min-h-11 bg-[#050505] border border-white/15 rounded-sm px-3 text-white focus:outline-none focus:border-[#29B6E8]";
+const field = "w-full min-h-11 bg-[#050505] border border-white/15 rounded-sm px-3 text-white focus:outline-none focus:border-brand";
 
 export function DigestSection() {
   const [draft, setDraft] = useState(null);
@@ -53,8 +53,8 @@ export function DigestSection() {
   return (
     <div className="grid gap-4 lg:grid-cols-[minmax(0,26rem)_minmax(0,1fr)] items-start" data-testid="digest-settings">
       <div className="space-y-4">
-        <div className="border border-[#29B6E8]/25 bg-[#29B6E8]/5 rounded-sm p-4 tls-type-small text-white/70">
-          <div className="font-bold uppercase text-[#29B6E8] mb-1">Sammel-Mail</div>
+        <div className="border border-brand/25 bg-brand/5 rounded-sm p-4 tls-type-small text-white/70">
+          <div className="font-bold uppercase text-brand mb-1">Sammel-Mail</div>
           <p>Jede Person wählt in ihren Einstellungen, ob optionale Mails sofort, täglich oder wöchentlich kommen. Hier steht, was gilt, solange sie nichts wählt, und wann die Sammel-Mail hinausgeht. Pflicht-Mails und Dringendes (Spiel in 10 Minuten, Check-in schließt, Ergebnis bestätigen) kommen immer sofort.</p>
         </div>
         {error ? <div className="border border-warn/40 bg-warn/10 text-warn rounded-sm p-4 tls-type-small" role="alert" data-testid="digest-settings-error">{error}</div> : null}
@@ -65,8 +65,8 @@ export function DigestSection() {
               <legend className="tls-type-small font-bold mb-2">Vorgabe für alle ohne eigene Wahl</legend>
               <div className="grid gap-2">
                 {RHYTHMS.map((rhythm) => (
-                  <label key={rhythm.key} className={`flex items-start gap-3 p-3 border rounded-sm cursor-pointer ${draft.default_rhythm === rhythm.key ? "border-[#29B6E8]/60 bg-[#29B6E8]/5" : "border-white/10"}`}>
-                    <input type="radio" name="digest-default" value={rhythm.key} checked={draft.default_rhythm === rhythm.key} onChange={() => update({ default_rhythm: rhythm.key })} className="mt-1 accent-[#29B6E8]" data-testid={`digest-default-${rhythm.key}`} />
+                  <label key={rhythm.key} className={`flex items-start gap-3 p-3 border rounded-sm cursor-pointer ${draft.default_rhythm === rhythm.key ? "border-brand/60 bg-brand/5" : "border-white/10"}`}>
+                    <input type="radio" name="digest-default" value={rhythm.key} checked={draft.default_rhythm === rhythm.key} onChange={() => update({ default_rhythm: rhythm.key })} className="mt-1 accent-brand" data-testid={`digest-default-${rhythm.key}`} />
                     <span><span className="font-bold text-white block">{rhythm.label}</span><span className="tls-type-small text-white/50">{rhythm.hint}</span></span>
                   </label>
                 ))}

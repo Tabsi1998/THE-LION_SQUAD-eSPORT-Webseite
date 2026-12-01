@@ -14,8 +14,8 @@ import {
 import { toast } from "sonner";
 import { useReportDirty } from "./useReportDirty";
 
-const CHIP = "inline-flex max-w-full cursor-pointer select-none items-center gap-2 rounded-sm border px-3 py-1.5 tls-type-small focus-within:outline focus-within:outline-1 focus-within:outline-[#29B6E8]";
-const ON = "border-[#29B6E8]/70 bg-[#29B6E8]/10 text-white";
+const CHIP = "inline-flex max-w-full cursor-pointer select-none items-center gap-2 rounded-sm border px-3 py-1.5 tls-type-small focus-within:outline focus-within:outline-1 focus-within:outline-brand";
+const ON = "border-brand/70 bg-brand/10 text-white";
 const OFF = "border-white/10 bg-[#0A0A0A] text-white/70 hover:border-white/25";
 
 function fitsSummary(classCount, weaponCount) {
@@ -44,7 +44,7 @@ function WeaponPicker({ classes, weapons, value, classValue, onChange, onClassCh
               const on = classValue.includes(klass.key);
               return (
                 <label key={klass.key} className={`${CHIP} ${on ? ON : OFF}`}>
-                  <input type="checkbox" checked={on} onChange={() => onClassChange(toggle(classValue, klass.key))} className="accent-[#29B6E8]" />
+                  <input type="checkbox" checked={on} onChange={() => onClassChange(toggle(classValue, klass.key))} className="accent-brand" />
                   <SubcategoryIcon src={klass.icon_url} className="h-4 w-4" />
                   <span className="break-words">{klass.label}</span>
                 </label>
@@ -57,7 +57,7 @@ function WeaponPicker({ classes, weapons, value, classValue, onChange, onClassCh
         {classes.length ? <p className="tls-type-small text-white/60">Einzelne Waffen</p> : null}
         {weapons.length > 8 ? (
           <input type="search" value={search} onChange={(event) => setSearch(event.target.value)} placeholder="Waffe suchen"
-            aria-label="Waffe suchen" className="w-full rounded-sm border border-white/15 bg-[#0A0A0A] px-3 py-2 text-sm text-white placeholder:text-white/45 focus-visible:outline focus-visible:outline-1 focus-visible:outline-[#29B6E8]" />
+            aria-label="Waffe suchen" className="w-full rounded-sm border border-white/15 bg-[#0A0A0A] px-3 py-2 text-sm text-white placeholder:text-white/45 focus-visible:outline focus-visible:outline-1 focus-visible:outline-brand" />
         ) : null}
         {weapons.length ? (
           <div className="flex max-h-56 flex-wrap gap-2 overflow-y-auto pr-1">
@@ -66,7 +66,7 @@ function WeaponPicker({ classes, weapons, value, classValue, onChange, onClassCh
               const viaClass = !on && weapon.subcategory && classValue.includes(weapon.subcategory);
               return (
                 <label key={weapon.id} className={`${CHIP} ${on || viaClass ? ON : OFF}`}>
-                  <input type="checkbox" checked={on || viaClass} disabled={viaClass} onChange={() => onChange(toggle(value, weapon.id))} className="accent-[#29B6E8]" />
+                  <input type="checkbox" checked={on || viaClass} disabled={viaClass} onChange={() => onChange(toggle(value, weapon.id))} className="accent-brand" />
                   <span className="break-words">
                     {weapon.name}{statusOf(weapon) !== "active" ? ` (${statusOf(weapon) === "inactive" ? "inaktiv" : "archiviert"})` : ""}
                     {viaClass ? <span className="text-white/50"> · über Klasse</span> : null}

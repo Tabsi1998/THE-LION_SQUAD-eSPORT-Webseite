@@ -109,7 +109,7 @@ export function RecountPanel() {
       hint="Nach Korrekturen an den Erfolgen werden Ansprüche still nachvergeben – gespeichert wie immer, aber ohne Postfach, Push und Discord. Zum Schluss bekommt jede Person eine Sammel-Nachricht. Echte Ereignisse melden weiter wie gewohnt."
       actions={(
         <>
-          <button type="button" onClick={startDryRun} disabled={busy || dry.running} data-testid="ach-recount-dry-run" className={`${BUTTON} border-[#29B6E8]/50 text-[#29B6E8]`}>
+          <button type="button" onClick={startDryRun} disabled={busy || dry.running} data-testid="ach-recount-dry-run" className={`${BUTTON} border-brand/50 text-brand`}>
             <Play className="w-3.5 h-3.5" /> Probelauf
           </button>
           <button type="button" onClick={finish} disabled={!canFinish} data-testid="ach-recount-finish" className={`${BUTTON} border-honor/50 text-honor`}>

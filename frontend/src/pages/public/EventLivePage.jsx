@@ -219,7 +219,7 @@ export function EventLiveBoard({ event, accessToken = "" }) {
 function MatchCard({ match, stationMap, featured = false }) {
   const station = stationLabel(match, stationMap);
   return (
-    <Link to={match.publicUrl} className={`block rounded-sm border bg-[#121212] p-4 transition hover:border-[#29B6E8]/50 ${featured ? "border-[#29B6E8]/35" : "border-white/10"}`}>
+    <Link to={match.publicUrl} className={`block rounded-sm border bg-[#121212] p-4 transition hover:border-brand/50 ${featured ? "border-brand/35" : "border-white/10"}`}>
       <div className="flex items-start justify-between gap-3">
         <div className="min-w-0">
           <div className="flex flex-wrap items-center gap-2 tls-type-small text-quiet">
@@ -228,7 +228,7 @@ function MatchCard({ match, stationMap, featured = false }) {
           </div>
           <h2 className="mt-2 tls-type-section leading-tight break-words">{match.labels.join(" vs. ") || "Teilnehmer offen"}</h2>
         </div>
-        <span className="shrink-0 rounded-sm border border-[#29B6E8]/35 px-2 py-1 tls-type-label text-[#29B6E8]">{matchScheduleStatusText(match)}</span>
+        <span className="shrink-0 rounded-sm border border-brand/35 px-2 py-1 tls-type-label text-brand">{matchScheduleStatusText(match)}</span>
       </div>
       <div className="mt-4 flex flex-wrap gap-3 tls-type-small text-white/55">
         <span className="inline-flex items-center gap-1.5"><CalendarClock className="w-3.5 h-3.5" /><When value={match.scheduled_at} fallback="Termin offen" /></span>
@@ -241,7 +241,7 @@ function MatchCard({ match, stationMap, featured = false }) {
 
 function ResultRow({ match }) {
   return (
-    <Link to={match.publicUrl} className="block border border-white/10 bg-black/20 rounded-sm p-3 hover:border-[#29B6E8]/40 transition">
+    <Link to={match.publicUrl} className="block border border-white/10 bg-black/20 rounded-sm p-3 hover:border-brand/40 transition">
       <div className="flex items-start justify-between gap-3">
         <div className="min-w-0">
           <div className="tls-wrap tls-type-small text-quiet">{match.tournament?.title || "Turnier"}</div>
@@ -260,8 +260,8 @@ function ActivityRow({ item, accessToken }) {
   const href = isFastLap ? `/fastlap/${item.slug || item.id}` : `/tournaments/${item.slug || item.id}`;
   const suffix = item.access_link && accessToken ? `?access=${encodeURIComponent(accessToken)}` : "";
   return (
-    <Link to={`${href}${suffix}`} className="flex items-center gap-3 border border-white/10 bg-black/20 rounded-sm p-3 hover:border-[#29B6E8]/40 transition min-w-0">
-      <div className={`w-10 h-10 rounded-sm border flex items-center justify-center shrink-0 ${isFastLap ? "" : "border-[#29B6E8]/35 text-[#29B6E8]"}`} style={isFastLap ? { color: KIND_COLORS.fastlap, borderColor: `${KIND_COLORS.fastlap}59` } : undefined}>
+    <Link to={`${href}${suffix}`} className="flex items-center gap-3 border border-white/10 bg-black/20 rounded-sm p-3 hover:border-brand/40 transition min-w-0">
+      <div className={`w-10 h-10 rounded-sm border flex items-center justify-center shrink-0 ${isFastLap ? "" : "border-brand/35 text-brand"}`} style={isFastLap ? { color: KIND_COLORS.fastlap, borderColor: `${KIND_COLORS.fastlap}59` } : undefined}>
         <Icon className="w-5 h-5" />
       </div>
       <div className="min-w-0">
@@ -294,7 +294,7 @@ function LivePanel({ icon: Icon, title, count, children }) {
     <section className="border border-white/10 bg-[#0F0F0F] rounded-sm p-4 min-w-0">
       <div className="flex items-center justify-between gap-3 mb-4">
         <h2 className="tls-type-section inline-flex items-center gap-2">
-          <Icon className="w-5 h-5 text-[#29B6E8]" /> {title}
+          <Icon className="w-5 h-5 text-brand" /> {title}
         </h2>
         <span className="tls-type-card tls-type-num text-white/45">{count}</span>
       </div>
@@ -304,7 +304,7 @@ function LivePanel({ icon: Icon, title, count, children }) {
 }
 
 function LiveStat({ icon: Icon, label, value, tone }) {
-  const color = tone === "green" ? "text-ok" : tone === "white" ? "text-white" : "text-[#29B6E8]";
+  const color = tone === "green" ? "text-ok" : tone === "white" ? "text-white" : "text-brand";
   return (
     <div className="border border-white/10 bg-[#121212] rounded-sm p-4">
       <div className="flex items-center justify-between gap-3">

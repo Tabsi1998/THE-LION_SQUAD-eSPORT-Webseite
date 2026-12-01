@@ -77,7 +77,7 @@ export function SeasonSwitch({ seasonKey, label, className = "mb-6" }) {
         <span className="tls-type-label text-white/45">Erscheint auf</span>
         {(state.supported_channels || ["web", "app"]).map((channel) => (
           <label key={channel} className="inline-flex items-center gap-2">
-            <input type="checkbox" checked={channels.includes(channel)} disabled={busy} onChange={() => toggleChannel(channel)} className="accent-[#29B6E8]" data-testid={`season-switch-channel-${channel}`} />
+            <input type="checkbox" checked={channels.includes(channel)} disabled={busy} onChange={() => toggleChannel(channel)} className="accent-brand" data-testid={`season-switch-channel-${channel}`} />
             {CHANNEL_LABELS[channel] || channel}
           </label>
         ))}

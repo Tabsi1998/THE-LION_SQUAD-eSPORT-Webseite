@@ -140,10 +140,10 @@ export default function AdminNewsPage() {
     <AdminLayout>
       <div className="flex items-center justify-between mb-6 flex-wrap gap-3">
         <div>
-          <span className="tls-type-label text-[#29B6E8]">VEREINS-CMS</span>
+          <span className="tls-type-label text-brand">VEREINS-CMS</span>
           <h1 className="tls-type-title mt-1"><ShortCaps>News</ShortCaps></h1>
         </div>
-        <Link to="/admin/news/new" data-testid="news-new" className="inline-flex items-center gap-2 px-4 py-2 bg-[#29B6E8] text-black tls-type-label rounded-sm hover:bg-[#1E95C2] transition">
+        <Link to="/admin/news/new" data-testid="news-new" className="inline-flex items-center gap-2 px-4 py-2 bg-brand text-black tls-type-label rounded-sm hover:bg-[#2186B2] transition">
           <Plus className="w-3.5 h-3.5" /> Neuer Beitrag
         </Link>
       </div>
@@ -158,7 +158,7 @@ export default function AdminNewsPage() {
                 onChange={(e) => setQuery(e.target.value)}
                 placeholder="Titel, Kurzbeschreibung oder Kategorie suchen"
                 data-testid="news-admin-search"
-                className="w-full rounded-sm border border-white/10 bg-[#0A0A0A] py-2 pl-9 pr-3 text-sm focus:border-[#29B6E8] focus:outline-none"
+                className="w-full rounded-sm border border-white/10 bg-[#0A0A0A] py-2 pl-9 pr-3 text-sm focus:border-brand focus:outline-none"
               />
             </label>
             <select value={statusFilter} onChange={(e) => setStatusFilter(e.target.value)} data-testid="news-admin-status-filter" className="rounded-sm border border-white/10 bg-[#0A0A0A] px-3 py-2 text-sm">
@@ -180,7 +180,7 @@ export default function AdminNewsPage() {
               type="button"
               onClick={() => exportNewsCsv(newsCsvRows(filteredList))}
               disabled={filteredList.length === 0}
-              className="inline-flex items-center justify-center gap-2 rounded-sm border border-white/15 px-3 py-2 tls-type-label text-white/65 hover:border-[#29B6E8]/45 hover:text-white disabled:opacity-40"
+              className="inline-flex items-center justify-center gap-2 rounded-sm border border-white/15 px-3 py-2 tls-type-label text-white/65 hover:border-brand/45 hover:text-white disabled:opacity-40"
             >
               <Download className="h-3.5 w-3.5" /> CSV
             </button>
@@ -228,14 +228,14 @@ export default function AdminNewsPage() {
                         </div>
                       )}
                     </td>
-                    <td className="px-4 py-3 tls-type-label text-[#29B6E8]">{newsCategoryLabel(n.category)}</td>
+                    <td className="px-4 py-3 tls-type-label text-brand">{newsCategoryLabel(n.category)}</td>
                     <td className="px-4 py-3 tls-type-small text-white/65">
                       <div data-testid={`news-visibility-${n.id}`}>{newsVisibilityLabel(n.visibility)}</div>
                       {/* Kanal (#1532): ein Schild nur, wenn der Beitrag nicht auf Website und App erscheint. */}
                       {channel && (
                         <span
                           data-testid={`news-channel-${n.id}`}
-                          className={`mt-1 inline-flex items-center gap-1 rounded-sm border px-1.5 py-0.5 tls-type-label whitespace-nowrap ${channel.key === "app" ? "border-[#29B6E8]/40 bg-[#29B6E8]/10 text-[#29B6E8]" : "border-white/20 bg-white/5 text-white/70"}`}
+                          className={`mt-1 inline-flex items-center gap-1 rounded-sm border px-1.5 py-0.5 tls-type-label whitespace-nowrap ${channel.key === "app" ? "border-brand/40 bg-brand/10 text-brand" : "border-white/20 bg-white/5 text-white/70"}`}
                         >
                           {channel.key === "app" ? <Smartphone className="w-3 h-3" aria-hidden="true" /> : <Globe className="w-3 h-3" aria-hidden="true" />}
                           {channel.label}
@@ -248,7 +248,7 @@ export default function AdminNewsPage() {
                     </td>
                     <td className="px-4 py-3 tls-type-small text-white/55">{formatWhen(n.published_at || n.created_at, { time: false })}</td>
                     <td className="px-4 py-3 text-center space-x-2 whitespace-nowrap">
-                      <Link to={`/admin/news/${n.id}`} data-testid={`news-edit-${n.id}`} className="inline-flex tls-type-label px-3 py-1 rounded-sm border border-[#29B6E8]/40 text-[#29B6E8] hover:bg-[#29B6E8]/10">Bearbeiten</Link>
+                      <Link to={`/admin/news/${n.id}`} data-testid={`news-edit-${n.id}`} className="inline-flex tls-type-label px-3 py-1 rounded-sm border border-brand/40 text-brand hover:bg-brand/10">Bearbeiten</Link>
                       {n.slug && (
                         <Link to={`/news/${n.slug}`} target="_blank" rel="noreferrer" data-testid={`news-view-${n.id}`} className="inline-flex tls-type-label px-3 py-1 rounded-sm border border-white/15 text-white/65 hover:text-white hover:border-white/35">
                           {state.key === "published" ? "Ansehen" : "Vorschau"}

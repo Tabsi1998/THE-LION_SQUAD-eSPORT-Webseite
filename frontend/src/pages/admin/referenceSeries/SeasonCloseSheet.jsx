@@ -87,7 +87,7 @@ function EntryRow({ entry }) {
   const people = solo ? [] : (entry.members || []).map((member) => member.name);
   return (
     <li className="flex items-start gap-3 border border-white/10 bg-[#0A0A0A] rounded-sm px-3 py-2.5" data-testid={`season-close-entry-${entry.key}`}>
-      <Icon className="w-4 h-4 mt-0.5 shrink-0 text-[#29B6E8]" aria-hidden="true" />
+      <Icon className="w-4 h-4 mt-0.5 shrink-0 text-brand" aria-hidden="true" />
       <span className="min-w-0 flex-1">
         <span className="flex flex-wrap items-baseline gap-x-2">
           <span className="font-bold text-white break-words [overflow-wrap:anywhere]">{entryName(entry)}</span>

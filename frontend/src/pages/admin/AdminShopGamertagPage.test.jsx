@@ -22,7 +22,7 @@ const RULES = {
   font: "rajdhani-700", height_mode: "cap", text_height_in: 0.5, min_text_height_in: 0.4, max_width_in: 3.5, dpi: 300,
   align: "center", placement: "front_left", min_length: 2, max_length: 16, allowed_chars: " -._ÄÖÜßäöü", block_flagged: true,
   colors: [
-    { key: "vereinsblau", label: "Vereinsblau", hex: "#29B6E8", garment_colors: [] },
+    { key: "vereinsblau", label: "Vereinsblau", hex: "#23AAE1", garment_colors: [] },
     { key: "reinweiss", label: "Weiß", hex: "#FFFFFF", garment_colors: ["Schwarz"] },
   ],
   default_color: "vereinsblau",
@@ -45,7 +45,7 @@ function preview(overrides = {}) {
   return {
     text: "Testname", image: "data:image/png;base64,iVBORw0KGgo=", sha256: SHA, warnings: [],
     meta: {
-      width_px: 1050, height_px: 296, dpi: 300, scaled: false, notice: null, anchor_y_in: 0.493, color_hex: "#29B6E8",
+      width_px: 1050, height_px: 296, dpi: 300, scaled: false, notice: null, anchor_y_in: 0.493, color_hex: "#23AAE1",
       measures: { text_height: "0,5 Zoll (1,3 cm)", text_width: "3,16 Zoll (8 cm)", max_width: "3,5 Zoll (8,9 cm)", canvas: "3,5 Zoll (8,9 cm) × 0,99 Zoll (2,5 cm)" },
     },
     ...overrides,
@@ -107,7 +107,7 @@ test("zeigt den Hinweis bei Verkleinerung und die Begründung bei Ablehnung", as
 test("eine Testdatei liefert die Adresse für Printful - der Grund ist optional", async () => {
   apiMock.post.mockImplementation(async (url) => {
     if (url.endsWith("/preview")) return { data: preview() };
-    return { data: { ...view({ test_files: [{ sha256: SHA, sha256_short: SHA.slice(0, 12), color_hex: "#29B6E8", width_px: 1050, height_px: 296, dpi: 300, scaled: false,
+    return { data: { ...view({ test_files: [{ sha256: SHA, sha256_short: SHA.slice(0, 12), color_hex: "#23AAE1", width_px: 1050, height_px: 296, dpi: 300, scaled: false,
       last_used_at: "2026-10-27T09:00:00+00:00", public_path: `/api/shop/print-files/${"x".repeat(43)}/gamertag-9c1e0a21b7d4e5f6.png`, public_url: null,
       measures: { text_height: "0,5 Zoll (1,3 cm)" } }] }), created: true, changed: [] } };
   });

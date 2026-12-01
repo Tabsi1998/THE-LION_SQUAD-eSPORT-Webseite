@@ -67,7 +67,7 @@ export function DutyDayList({ day, areas, shifts, coverage, flashId = "", showPe
 function Row({ shift, flash, showPending, onEdit, pause = false }) {
   return (
     <Glow as="button" type="button" active={flash} onClick={() => onEdit(shift)} data-testid={`duty-row-${shift.id}`} data-kind={shift.kind}
-      className={`flex min-h-11 w-full items-center gap-3 rounded-sm px-2 py-2 text-left hover:bg-white/[0.04] focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#29B6E8] ${pause ? "pl-6" : ""}`}>
+      className={`flex min-h-11 w-full items-center gap-3 rounded-sm px-2 py-2 text-left hover:bg-white/[0.04] focus-visible:outline focus-visible:outline-2 focus-visible:outline-brand ${pause ? "pl-6" : ""}`}>
       <span className={`w-28 shrink-0 tls-type-small tabular-nums ${pause ? "text-white/55" : "font-semibold text-white"}`}>
         {rangeText(shift.start_at, shift.end_at)}
       </span>

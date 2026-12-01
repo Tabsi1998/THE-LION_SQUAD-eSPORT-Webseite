@@ -63,7 +63,7 @@ function WeatherSwitch({ season, busy, onSeasonSave, onPreview }) {
     <div className="pt-3 border-t border-white/5 space-y-2" data-testid="season-weather">
       <div className="flex flex-wrap items-center gap-x-5 gap-y-2 tls-type-small">
         <label className="flex items-center gap-2 tls-type-small">
-          <input type="checkbox" checked={!!season.enabled} disabled={busy} onChange={(e) => onSeasonSave({ enabled: e.target.checked }, e.target.checked ? "Wetter an." : "Wetter aus.")} className="accent-[#29B6E8]" data-testid="season-weather-enabled" />
+          <input type="checkbox" checked={!!season.enabled} disabled={busy} onChange={(e) => onSeasonSave({ enabled: e.target.checked }, e.target.checked ? "Wetter an." : "Wetter aus.")} className="accent-brand" data-testid="season-weather-enabled" />
           <span>Wetter zeigen</span>
         </label>
         <label className="flex items-center gap-2">
@@ -80,7 +80,7 @@ function WeatherSwitch({ season, busy, onSeasonSave, onPreview }) {
                 const current = season.channels || [];
                 const next = e.target.checked ? [...current, value] : current.filter((channel) => channel !== value);
                 onSeasonSave({ channels: next }, next.length ? `Wetter: ${next.map((channel) => WEATHER_CHANNELS[channel]).join(" und ")}.` : "Das Wetter läuft nirgends – schalte Website oder App ein.");
-              }} className="accent-[#29B6E8]" data-testid={`season-weather-channel-${value}`} />
+              }} className="accent-brand" data-testid={`season-weather-channel-${value}`} />
               <span>{label}</span>
             </label>
           ))}
@@ -110,7 +110,7 @@ export function SeasonsWeatherCard({ weather, location, busy, onSave, onRefresh,
     <div className="border border-white/10 bg-[#121212] rounded-sm p-5 space-y-3" data-testid="seasons-weather">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div className="min-w-0">
-          <div className="font-bold uppercase inline-flex items-center gap-2"><CloudSun className="w-4 h-4 text-[#29B6E8]" /> Wetter am Vereinsort</div>
+          <div className="font-bold uppercase inline-flex items-center gap-2"><CloudSun className="w-4 h-4 text-brand" /> Wetter am Vereinsort</div>
           <p className="mt-1 tls-type-small text-white/50 max-w-2xl">
             Der Server holt alle zehn Minuten das Wetter für den Vereinsort (Open-Meteo, ohne Schlüssel). Die Deko nimmt daraus den Wind für Netz und Fäden,
             Regen und Schnee, wenn es wirklich regnet oder schneit (im Winter wird Regen zu Schnee), und die Nacht ab dem echten Sonnenuntergang. Fällt der Dienst aus, gilt der letzte Stand oder die Vorgabe.
@@ -125,7 +125,7 @@ export function SeasonsWeatherCard({ weather, location, busy, onSave, onRefresh,
             {weather?.error ? ` · letzter Fehler: ${weather.error}` : ""}
           </div>
         </div>
-        <button type="button" onClick={onRefresh} disabled={busy} className="inline-flex items-center gap-2 px-3 py-1.5 border border-white/20 tls-type-label rounded-sm hover:border-[#29B6E8] transition disabled:opacity-50" data-testid="seasons-weather-refresh">
+        <button type="button" onClick={onRefresh} disabled={busy} className="inline-flex items-center gap-2 px-3 py-1.5 border border-white/20 tls-type-label rounded-sm hover:border-brand transition disabled:opacity-50" data-testid="seasons-weather-refresh">
           <RefreshCw className="w-3.5 h-3.5" /> Jetzt abrufen
         </button>
       </div>
@@ -149,7 +149,7 @@ export function SeasonsWeatherCard({ weather, location, busy, onSave, onRefresh,
           Ort
           <input value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} maxLength={60} className="w-40 bg-[#0A0A0A] border border-white/15 rounded-sm px-2 py-1 text-sm text-white" data-testid="seasons-location-name" />
         </label>
-        <button type="submit" disabled={busy || !valid || !changed} className="inline-flex items-center gap-2 px-3 py-1.5 bg-[#29B6E8] text-black tls-type-label rounded-sm disabled:opacity-50" data-testid="seasons-location-save">
+        <button type="submit" disabled={busy || !valid || !changed} className="inline-flex items-center gap-2 px-3 py-1.5 bg-brand text-black tls-type-label rounded-sm disabled:opacity-50" data-testid="seasons-location-save">
           <MapPin className="w-3.5 h-3.5" /> Ort speichern
         </button>
         {!valid && <span className="tls-type-small text-warn">Breite −90 bis 90, Länge −180 bis 180.</span>}

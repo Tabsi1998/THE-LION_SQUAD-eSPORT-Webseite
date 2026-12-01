@@ -32,7 +32,7 @@ export const CARD_STREAMER = {
 };
 
 /** Die Farben der Luftschlangen am Rand: Vereinsblau, Gold, Pink, Grün, Violett, Orange - Band und Glanzstreifen. */
-export const STREAMER_COLORS = [["#29B6E8", "#7fd6f5"], ["#FFD700", "#ffe866"], ["#ff4fa3", "#ff9ccb"], ["#3ddc84", "#8ff0bb"], ["#a66bff", "#cbb0ff"], ["#ff8a3d", "#ffbb8a"]];
+export const STREAMER_COLORS = [["#23AAE1", "#76cdf1"], ["#FFD700", "#ffe866"], ["#ff4fa3", "#ff9ccb"], ["#3ddc84", "#8ff0bb"], ["#a66bff", "#cbb0ff"], ["#ff8a3d", "#ffbb8a"]];
 
 const round = (value, digits = 1) => Math.round(value * 10 ** digits) / 10 ** digits;
 const between = (rng, [lo, hi]) => lo + rng() * (hi - lo);

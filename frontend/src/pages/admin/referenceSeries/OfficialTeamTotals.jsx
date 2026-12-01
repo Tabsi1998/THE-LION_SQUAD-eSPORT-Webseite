@@ -94,7 +94,7 @@ export function OfficialTeamTotals({ totals, teams = [], onChange, initialRows =
   return (
     <section className="border border-white/10 rounded-sm bg-[#0A0A0A] p-3 space-y-2" data-testid="result-team-totals">
       <div className="flex items-center justify-between gap-2 flex-wrap">
-        <h3 className="tls-type-label text-[#29B6E8]">Teamwertung laut Veranstalter{rows.length ? ` · ${rows.length}` : ""}</h3>
+        <h3 className="tls-type-label text-brand">Teamwertung laut Veranstalter{rows.length ? ` · ${rows.length}` : ""}</h3>
         <div className="flex flex-wrap items-center gap-2">
           {imageBase && <ResultImageButton image={image} pasteHint={false} testId="result-team-totals-image" fileTestId="result-team-totals-image-file" />}
           <button type="button" onClick={() => setPasting((value) => !value)} aria-expanded={pasting} data-testid="result-team-totals-paste-toggle" className={BUTTON}>

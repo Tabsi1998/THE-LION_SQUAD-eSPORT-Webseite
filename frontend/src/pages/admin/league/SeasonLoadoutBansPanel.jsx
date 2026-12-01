@@ -23,8 +23,8 @@ import {
 import { formatWhen } from "@/lib/datetime";
 import { toast } from "sonner";
 
-const CHIP = "inline-flex max-w-full items-center gap-1.5 rounded-sm border px-2 py-0.5 tls-type-small cursor-pointer select-none focus-within:outline focus-within:outline-1 focus-within:outline-[#29B6E8]";
-const ON = "border-[#29B6E8]/70 bg-[#29B6E8]/10 text-white";
+const CHIP = "inline-flex max-w-full items-center gap-1.5 rounded-sm border px-2 py-0.5 tls-type-small cursor-pointer select-none focus-within:outline focus-within:outline-1 focus-within:outline-brand";
+const ON = "border-brand/70 bg-brand/10 text-white";
 const OFF = "border-white/10 bg-[#0A0A0A] text-white/70 hover:border-white/25";
 
 function ModePicker({ modes, value, onChange, label }) {
@@ -36,12 +36,12 @@ function ModePicker({ modes, value, onChange, label }) {
     <div className="flex flex-wrap items-center gap-1.5" role="group" aria-label={label}>
       <span className="tls-type-small text-white/55">Gilt in</span>
       <label className={`${CHIP} ${value.length ? OFF : ON}`}>
-        <input type="checkbox" checked={!value.length} onChange={() => onChange([])} className="accent-[#29B6E8]" />
+        <input type="checkbox" checked={!value.length} onChange={() => onChange([])} className="accent-brand" />
         allen Modi
       </label>
       {offered.map((mode) => (
         <label key={mode.mode} className={`${CHIP} ${value.includes(mode.mode) ? ON : OFF}`}>
-          <input type="checkbox" checked={value.includes(mode.mode)} onChange={() => toggle(mode.mode)} className="accent-[#29B6E8]" />
+          <input type="checkbox" checked={value.includes(mode.mode)} onChange={() => toggle(mode.mode)} className="accent-brand" />
           <span className="break-words">{mode.label}{mode.status && mode.status !== "active" ? " (inaktiv)" : ""}</span>
         </label>
       ))}
@@ -82,7 +82,7 @@ function VersionCompare({ seasonId, versions }) {
   };
   return (
     <details className="rounded-sm border border-white/10 bg-[#0A0A0A] p-3" data-testid="season-bans-compare">
-      <summary className="cursor-pointer select-none rounded-sm tls-type-label text-white/70 hover:text-white focus-visible:outline focus-visible:outline-1 focus-visible:outline-[#29B6E8]">
+      <summary className="cursor-pointer select-none rounded-sm tls-type-label text-white/70 hover:text-white focus-visible:outline focus-visible:outline-1 focus-visible:outline-brand">
         Versionen vergleichen
       </summary>
       <div className="mt-3 space-y-3">
@@ -97,7 +97,7 @@ function VersionCompare({ seasonId, versions }) {
         {error ? <p className="tls-type-small text-warn" role="alert">{error}</p> : null}
         {diff ? (diff.same ? <p className="tls-type-small text-white/60" data-testid="season-bans-compare-same">Beide Versionen sperren dasselbe.</p> : (
           <ul className="space-y-1 tls-type-small break-words" data-testid="season-bans-compare-result" aria-live="polite">
-            {diff.added.map((row) => <li key={`a-${row.kind}-${row.item_id || row.subcategory}`} className="text-[#29B6E8]">Neu gesperrt: {line(row)}</li>)}
+            {diff.added.map((row) => <li key={`a-${row.kind}-${row.item_id || row.subcategory}`} className="text-brand">Neu gesperrt: {line(row)}</li>)}
             {diff.changed.map((row) => <li key={`c-${row.kind}-${row.item_id || row.subcategory}`} className="text-white/85">Geändert: {line(row)} <span className="text-white/50">(vorher {line(row.before)})</span></li>)}
             {diff.removed.map((row) => <li key={`r-${row.kind}-${row.item_id || row.subcategory}`} className="text-warn">Wieder erlaubt: {line(row)}</li>)}
           </ul>
@@ -205,7 +205,7 @@ function WeaponAttachments({ weapon, attachments, categories, rows, row, keptIds
             <FoldButton open={open} onToggle={() => fold.toggle(key, single)} controls={bodyId} testId={`season-bans-slot-toggle-${weapon.id}-${slot.key}`}
               className="w-full py-1">
               <SubcategoryIcon src={slot.icon_url} className="h-4 w-4" />
-              <span className="min-w-0 break-words tls-type-label text-[#29B6E8]" data-testid="season-bans-slot-label">
+              <span className="min-w-0 break-words tls-type-label text-brand" data-testid="season-bans-slot-label">
                 {slot.label || NO_SUBCATEGORY}
               </span>
               <span className="tls-type-small tabular-nums text-white/50">
@@ -246,12 +246,12 @@ function ClassHead({ sub, count, shown, banned, filtering, row, modes, open, onT
       <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1.5">
         <FoldButton open={open} onToggle={onToggle} controls={controls} testId={`${testId}-fold`} className="flex-1 py-0.5">
           <SubcategoryIcon src={sub.icon_url} />
-          <span className="min-w-0 break-words tls-type-label text-[#29B6E8]">{sub.label}</span>
+          <span className="min-w-0 break-words tls-type-label text-brand">{sub.label}</span>
           <span className="tls-type-small font-semibold tabular-nums text-white/50" data-testid={`${testId}-count`}>
             {amountText(shown, count, "Eintrag", "Einträge", filtering)}<BannedNote count={banned} />
           </span>
         </FoldButton>
-        <label className={`inline-flex cursor-pointer select-none items-center gap-2 rounded-sm border px-2.5 py-1 tls-type-small font-semibold focus-within:outline focus-within:outline-1 focus-within:outline-[#29B6E8] ${on ? "border-warn/60 bg-warn/10 text-warn" : "border-white/15 bg-[#0A0A0A] text-white/75 hover:border-white/30"}`}>
+        <label className={`inline-flex cursor-pointer select-none items-center gap-2 rounded-sm border px-2.5 py-1 tls-type-small font-semibold focus-within:outline focus-within:outline-1 focus-within:outline-brand ${on ? "border-warn/60 bg-warn/10 text-warn" : "border-white/15 bg-[#0A0A0A] text-white/75 hover:border-white/30"}`}>
           <input type="checkbox" checked={on} onChange={() => onChange(on ? null : { modes: [] })} className="accent-[#FF9F0A]"
             aria-label={`Ganze Klasse ${sub.label} sperren`} data-testid={`${testId}-toggle`} />
           Ganze Klasse sperren
@@ -310,7 +310,7 @@ function ItemLine({ item, role, row, classBan, attachmentRow, attachments, kept,
           {row && !viaClass && modes.length ? <ModePicker modes={modes} value={row.modes} onChange={(value) => onItem({ modes: value })} label={`Modi für ${item.name}`} /> : null}
           {role === "weapon" ? (
             <button type="button" onClick={onToggleOpen} aria-expanded={open} aria-controls={boxId} data-testid={`season-bans-open-${item.id}`}
-              className="inline-flex items-center gap-1 rounded-sm tls-type-label text-[#29B6E8] hover:text-white focus-visible:outline focus-visible:outline-1 focus-visible:outline-[#29B6E8]">
+              className="inline-flex items-center gap-1 rounded-sm tls-type-label text-brand hover:text-white focus-visible:outline focus-visible:outline-1 focus-visible:outline-brand">
               <ChevronDown className={`h-3.5 w-3.5 transition-transform duration-fast ${open ? "rotate-180" : ""}`} aria-hidden="true" />
               {countText(attachments.length, "Aufsatz", "Aufsätze")}{attachmentCount ? ` · ${attachmentCount} gesperrt` : ""}
             </button>
@@ -492,7 +492,7 @@ export function SeasonLoadoutBansPanel({ seasonId, canEdit, onSaved, testId = "s
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div className="min-w-0">
           <h2 id={`${testId}-title`} className="flex items-center gap-2 tls-type-section">
-            <Ban className="h-4 w-4 text-[#29B6E8]" aria-hidden="true" /> Sperrliste
+            <Ban className="h-4 w-4 text-brand" aria-hidden="true" /> Sperrliste
           </h2>
           <p className="mt-1 tls-type-small text-white/65" data-testid={`${testId}-head`}>
             {list ? `Version ${list.version} · ${countText(list.entries.length, "Zeile", "Zeilen")}` : "Noch keine – alles ist erlaubt."}
@@ -500,7 +500,7 @@ export function SeasonLoadoutBansPanel({ seasonId, canEdit, onSaved, testId = "s
           </p>
         </div>
         {data.game ? (
-          <Link to={gamePageUrl(data.game.id, "ausruestung")} className="tls-type-label text-white/60 hover:text-[#29B6E8]" data-testid={`${testId}-library`}>
+          <Link to={gamePageUrl(data.game.id, "ausruestung")} className="tls-type-label text-white/60 hover:text-brand" data-testid={`${testId}-library`}>
             Bibliothek pflegen
           </Link>
         ) : null}
@@ -532,10 +532,10 @@ export function SeasonLoadoutBansPanel({ seasonId, canEdit, onSaved, testId = "s
               <Search className="pointer-events-none absolute left-2.5 top-1/2 h-4 w-4 -translate-y-1/2 text-white/45" aria-hidden="true" />
               <input type="search" value={search} onChange={(event) => setSearch(event.target.value)} placeholder="Name suchen" aria-label="In der Bibliothek suchen"
                 data-testid={`${testId}-search`}
-                className="w-full rounded-sm border border-white/15 bg-[#0A0A0A] py-2 pl-8 pr-3 text-sm text-white placeholder:text-white/45 focus-visible:outline focus-visible:outline-1 focus-visible:outline-[#29B6E8]" />
+                className="w-full rounded-sm border border-white/15 bg-[#0A0A0A] py-2 pl-8 pr-3 text-sm text-white placeholder:text-white/45 focus-visible:outline focus-visible:outline-1 focus-visible:outline-brand" />
             </label>
             <label className="inline-flex items-center gap-2 tls-type-small text-white/70">
-              <input type="checkbox" checked={onlyBanned} onChange={(event) => setOnlyBanned(event.target.checked)} className="accent-[#29B6E8]" data-testid={`${testId}-only-banned`} />
+              <input type="checkbox" checked={onlyBanned} onChange={(event) => setOnlyBanned(event.target.checked)} className="accent-brand" data-testid={`${testId}-only-banned`} />
               Nur gesperrte ({bannedCount})
             </label>
             <FoldAll onAll={foldAll} testId={testId} />
@@ -543,7 +543,7 @@ export function SeasonLoadoutBansPanel({ seasonId, canEdit, onSaved, testId = "s
           <div className="tls-swipe flex gap-2 pb-1" role="group" aria-label="Kategorie wählen">
             {[{ key: "", label: "Alle" }, ...categories].map((category) => (
               <button key={category.key || "alle"} type="button" onClick={() => setOnly(category.key)} aria-pressed={only === category.key}
-                className={`shrink-0 rounded-sm border px-2.5 py-1 tls-type-small focus-visible:outline focus-visible:outline-1 focus-visible:outline-[#29B6E8] ${only === category.key ? ON : OFF}`}>
+                className={`shrink-0 rounded-sm border px-2.5 py-1 tls-type-small focus-visible:outline focus-visible:outline-1 focus-visible:outline-brand ${only === category.key ? ON : OFF}`}>
                 {category.label}
               </button>
             ))}

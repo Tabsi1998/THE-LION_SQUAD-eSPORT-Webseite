@@ -9,7 +9,7 @@ import { EDGE_GARLAND, PENNANT_FLUTTER, edgePennants, edgeString, pennantAngle, 
 // birthday.css folgen denselben Stützstellen, die App rechnet mit derselben Rechnung (Fingerabdruck auf beiden Seiten).
 
 /** Fingerabdruck dieser Rechnung - derselbe steht in mobile/src/seasons/birthday/garland.test.ts. */
-const GARLAND_PARITY = 2695102931;
+const GARLAND_PARITY = 1167538072;
 
 test("Wimpel über die ganze Breite, im Band, Vereinsfarben im Wechsel; je Jahr und Karte fest", () => {
   const pennants = edgePennants(420, 2027, "card:2");

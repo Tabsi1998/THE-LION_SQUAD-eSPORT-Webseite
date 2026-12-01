@@ -25,7 +25,7 @@ export default function WhatsNewPage({ data = whatsNew }) {
     <PublicLayout>
       <article className="max-w-3xl mx-auto px-4 sm:px-6 lg:px-8 py-12">
         <Breadcrumbs items={[{ label: "Start", to: "/" }, { label: "Neu" }]} />
-        <p className="mt-4 tls-type-label text-[#29B6E8]">Website</p>
+        <p className="mt-4 tls-type-label text-brand">Website</p>
         <h1 className="tls-type-title mt-2"><ShortCaps>Neu auf der Website</ShortCaps></h1>
         <p className="mt-3 text-white/60 max-w-2xl">Die letzten Neuerungen, je in einem Satz.</p>
         {items.length > 0 ? (
@@ -40,7 +40,7 @@ export default function WhatsNewPage({ data = whatsNew }) {
                   {item.link && (
                     <>
                       {" "}
-                      <Link to={item.link} className="inline-flex items-center gap-1 text-[#29B6E8] hover:underline whitespace-nowrap">
+                      <Link to={item.link} className="inline-flex items-center gap-1 text-brand hover:underline whitespace-nowrap">
                         Ansehen <ArrowRight className="w-3.5 h-3.5" aria-hidden="true" />
                       </Link>
                     </>

@@ -143,7 +143,7 @@ export function DistributeBox({ kind, itemId, title = "", visibility = "", appOn
   return (
     <section className="border border-white/10 bg-[#121212] rounded-sm" data-testid="distribute-box">
       <button type="button" onClick={() => setOpen((value) => !value)} aria-expanded={open} data-testid="distribute-toggle" className="w-full flex items-center justify-between gap-3 px-4 py-3 text-left">
-        <span className="tls-type-label text-[#29B6E8]">Verteilen</span>
+        <span className="tls-type-label text-brand">Verteilen</span>
         <ChevronDown className={`w-4 h-4 text-white/50 transition ${open ? "rotate-180" : ""}`} />
       </button>
       {open && (

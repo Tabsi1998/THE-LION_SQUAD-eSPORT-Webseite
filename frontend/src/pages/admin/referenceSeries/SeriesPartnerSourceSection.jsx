@@ -123,7 +123,7 @@ function PreviewItem({ item, picked, onToggle }) {
       <span className="w-5 shrink-0 pt-0.5">
         {selectable && (
           <input type="checkbox" checked={picked} onChange={() => onToggle(item.ref)} data-testid="partner-item-pick"
-            aria-label={`${item.name} übernehmen`} style={{ accentColor: "#29B6E8" }} className="h-4 w-4" />
+            aria-label={`${item.name} übernehmen`} style={{ accentColor: "#23AAE1" }} className="h-4 w-4" />
         )}
       </span>
       <div className="min-w-0 flex-1 space-y-1">
@@ -219,7 +219,7 @@ export function SeriesPartnerSourceSection({ series, onChanged }) {
     <section className="border border-white/10 rounded-sm bg-[#121212] p-4" aria-labelledby="series-partner-source-heading" data-testid="series-partner-source">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div className="min-w-0">
-          <h2 id="series-partner-source-heading" className="tls-type-label text-[#29B6E8]">Partner-Plattform</h2>
+          <h2 id="series-partner-source-heading" className="tls-type-label text-brand">Partner-Plattform</h2>
           <p className="mt-1 tls-type-body text-white/60">Turniertage mit Runden, Lobbys und Punkten von der Plattform des Partners holen – als Entwurf, veröffentlicht wird nichts.</p>
         </div>
         {source && !editing && (

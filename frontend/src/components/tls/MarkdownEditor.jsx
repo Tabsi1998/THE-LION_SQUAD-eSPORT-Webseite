@@ -177,8 +177,8 @@ function ToolButton({ active, label, onClick, icon: Icon, disabled = false }) {
       disabled={disabled}
       className={`w-9 h-9 shrink-0 inline-flex items-center justify-center rounded-sm border transition ${
         active
-          ? "border-[#29B6E8] bg-[#29B6E8]/15 text-[#29B6E8]"
-          : "border-white/10 text-white/65 hover:text-white hover:border-[#29B6E8]/60"
+          ? "border-brand bg-brand/15 text-brand"
+          : "border-white/10 text-white/65 hover:text-white hover:border-brand/60"
       } disabled:opacity-35 disabled:pointer-events-none`}
     >
       <Icon className="w-4 h-4" />
@@ -193,7 +193,7 @@ function MediaThumb({ item, onSelect }) {
     <button
       type="button"
       onClick={() => onSelect(item)}
-      className="group text-left border border-white/10 bg-[#0A0A0A] rounded-sm overflow-hidden hover:border-[#29B6E8]/70 transition"
+      className="group text-left border border-white/10 bg-[#0A0A0A] rounded-sm overflow-hidden hover:border-brand/70 transition"
       title={item.filename}
     >
       <div className="aspect-square">
@@ -533,7 +533,7 @@ export const MarkdownEditor = forwardRef(function MarkdownEditor({
                 key={key}
                 type="button"
                 onClick={() => setMode(key)}
-                className={`px-3 py-2 tls-type-label inline-flex items-center justify-center gap-1.5 ${mode === key ? "bg-[#29B6E8] text-black" : "text-white/55 hover:text-white"}`}
+                className={`px-3 py-2 tls-type-label inline-flex items-center justify-center gap-1.5 ${mode === key ? "bg-brand text-black" : "text-white/55 hover:text-white"}`}
               >
                 <Icon className="w-3 h-3" /> {label}
               </button>

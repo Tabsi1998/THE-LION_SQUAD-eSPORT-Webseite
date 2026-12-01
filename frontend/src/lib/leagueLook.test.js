@@ -13,7 +13,7 @@ import {
 
 test("Kontrast wie WCAG: Weiß auf Schwarz 21 : 1, die Vereinsfarbe auf dem Seitengrund lesbar", () => {
   expect(contrastRatio("#FFFFFF", "#000000")).toBeCloseTo(21, 0);
-  expect(contrastRatio("#29B6E8", "#0A0A0A")).toBeGreaterThan(4.5);
+  expect(contrastRatio("#23AAE1", "#0A0A0A")).toBeGreaterThan(4.5);
 });
 
 test("Akzentfarbe: leer ist erlaubt (Vereinsfarbe), zu dunkel oder kein Farbwert nicht", () => {

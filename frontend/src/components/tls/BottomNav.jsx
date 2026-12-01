@@ -98,12 +98,12 @@ export function BottomNav() {
               aria-current={active ? "page" : undefined}
               data-testid={`bottom-nav-${item.key}`}
               className={`relative flex flex-col items-center justify-center flex-1 gap-1 min-h-[44px] transition-colors ${
-                active ? "text-[#29B6E8]" : "text-quiet hover:text-white/80"
+                active ? "text-brand" : "text-quiet hover:text-white/80"
               }`}
             >
               {/* Aktiv-Indikator oben */}
               {active && (
-                <span className="absolute top-0 left-1/2 -translate-x-1/2 w-8 h-0.5 bg-[#29B6E8] rounded-b-sm" />
+                <span className="absolute top-0 left-1/2 -translate-x-1/2 w-8 h-0.5 bg-brand rounded-b-sm" />
               )}
               <span className="relative">
                 <item.icon
@@ -118,7 +118,7 @@ export function BottomNav() {
               </span>
               <span
                 className={`tls-type-label leading-none ${
-                  active ? "text-[#29B6E8]" : ""
+                  active ? "text-brand" : ""
                 }`}
               >
                 {item.label}

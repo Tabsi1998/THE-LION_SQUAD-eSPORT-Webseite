@@ -47,7 +47,7 @@ export function PoolVersionCompare({ baseUrl, version, testId = "pool-compare" }
   const rows = compareRows(diff);
   return (
     <details className="group rounded-sm border border-white/10 bg-[#121212] p-4" data-testid={testId}>
-      <summary className="cursor-pointer select-none tls-type-label text-white/70 hover:text-white focus-visible:outline focus-visible:outline-1 focus-visible:outline-[#29B6E8] rounded-sm">
+      <summary className="cursor-pointer select-none tls-type-label text-white/70 hover:text-white focus-visible:outline focus-visible:outline-1 focus-visible:outline-brand rounded-sm">
         Versionen vergleichen
       </summary>
       <div className="mt-3 space-y-3">
@@ -69,7 +69,7 @@ export function PoolVersionCompare({ baseUrl, version, testId = "pool-compare" }
                     <span className="font-semibold text-white">{row.label}</span>
                     <span className="tls-type-small text-white/55">{row.statusText}{row.kept ? ` · ${row.kept} geblieben` : ""}</span>
                   </div>
-                  {row.added.length ? <div className="tls-type-small text-[#29B6E8]">Hinzu: {row.added.join(", ")}</div> : null}
+                  {row.added.length ? <div className="tls-type-small text-brand">Hinzu: {row.added.join(", ")}</div> : null}
                   {row.removed.length ? <div className="tls-type-small text-warn">Weg: {row.removed.join(", ")}</div> : null}
                 </li>
               ))}

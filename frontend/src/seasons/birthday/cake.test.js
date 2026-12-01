@@ -6,7 +6,7 @@ import { GARLAND_PAD, PENNANT_COLORS, garlandPlan, garlandSpan, pennants, probeP
 // Jahre, je Jahr etwas anders und innerhalb des Jahres gleich; die App rechnet dieselbe Torte (gleicher Fingerabdruck in
 // mobile/src/seasons/birthday/cake.test.ts). Die Wimpel hängen am Faden, je Seite und Jahr anders.
 
-const CAKE_PARITY = 1925493762;
+const CAKE_PARITY = 4224318259;
 
 test("die Jahre als Zahlkerzen (#856): eine Ziffer je Kerze; ohne Jahre eine „1“", () => {
   for (const [years, text] of [[1, "1"], [7, "7"], [12, "12"], [13, "13"], [105, "105"]]) {

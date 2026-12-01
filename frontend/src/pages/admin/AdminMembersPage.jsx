@@ -206,7 +206,7 @@ export default function AdminMembersPage() {
 
       <div className="flex flex-wrap items-center gap-x-4 gap-y-2 mb-5 tls-type-small">
         {openApplications !== null && (
-          <Link to="/admin/membership-applications" data-testid="members-open-applications" className="font-bold uppercase tracking-wider text-[#29B6E8] hover:underline">Offene Bewerbungen ({openApplications})</Link>
+          <Link to="/admin/membership-applications" data-testid="members-open-applications" className="font-bold uppercase tracking-wider text-brand hover:underline">Offene Bewerbungen ({openApplications})</Link>
         )}
         {meta.export_available === false ? (
           <span className="text-white/50" data-testid="members-export-dolibarr">Die Mitgliederliste führt Dolibarr – den Export gibt es dort.</span>
@@ -281,7 +281,7 @@ function StatusPill({ status }) {
   const colors = {
     active: "bg-honor/15 text-honor border-honor/40",
     honorary: "bg-[#9F7AEA]/15 text-[#C4A0FF] border-[#9F7AEA]/40",
-    pending: "bg-[#29B6E8]/15 text-[#29B6E8] border-[#29B6E8]/40",
+    pending: "bg-brand/15 text-brand border-brand/40",
     inactive: "bg-white/5 text-white/50 border-white/15",
     former: "bg-white/5 text-white/40 border-white/10",
     blocked: "bg-warn/15 text-warn border-warn/40",
@@ -349,7 +349,7 @@ function EditModal({ entry, meta, onClose, onSave }) {
   return (
     <AdminSheet title="Mitgliedschaft bearbeiten" eyebrow={`${u.display_name || u.username} · @${u.username}`} accent={ROLE_COLORS.honor} onClose={onClose} onSubmit={submit} saving={saving} submitTestId="edit-save" testId="member-sheet">
       {led && (
-        <div className="border border-[#29B6E8]/30 bg-[#29B6E8]/10 rounded-sm p-3 tls-type-small text-white/75" data-testid="edit-led-by-dolibarr">
+        <div className="border border-brand/30 bg-brand/10 rounded-sm p-3 tls-type-small text-white/75" data-testid="edit-led-by-dolibarr">
           Diese Mitgliedschaft führt <strong>Dolibarr</strong>: Status, Mitgliedsart, Nummer und Beginn kommen von dort und lassen sich hier nicht ändern. Aufgabe und Notiz bleiben hier.
         </div>
       )}

@@ -94,7 +94,7 @@ export function ErrorPage({ code = "404", detail = "", title = "", primary }) {
                     <RefreshCw className="w-4 h-4" aria-hidden="true" /> Nochmal versuchen
                   </button>
                 ) : null}
-                <Link to="/" data-testid="error-home-btn" className={def.code === "404" ? "tls-btn tls-btn--primary inline-flex min-h-11 items-center gap-2 px-5 py-2.5 rounded-sm tls-type-small font-bold uppercase tracking-wider" : "tls-hit inline-flex items-center gap-2 tls-type-small font-semibold text-[#29B6E8] hover:text-white"}>
+                <Link to="/" data-testid="error-home-btn" className={def.code === "404" ? "tls-btn tls-btn--primary inline-flex min-h-11 items-center gap-2 px-5 py-2.5 rounded-sm tls-type-small font-bold uppercase tracking-wider" : "tls-hit inline-flex items-center gap-2 tls-type-small font-semibold text-brand hover:text-white"}>
                   <Home className="w-4 h-4" aria-hidden="true" /> Zur Startseite
                 </Link>
                 <button type="button" onClick={goBack} data-testid="error-back-btn" className="tls-hit inline-flex items-center gap-2 tls-type-small font-semibold text-white/60 hover:text-white">
@@ -123,7 +123,7 @@ export function ErrorPage({ code = "404", detail = "", title = "", primary }) {
                 <Link
                   key={item.to}
                   to={item.to}
-                  className="min-h-[70px] rounded-sm border border-white/10 bg-white/[0.04] px-3 py-3 flex flex-col items-center justify-center gap-2 tls-type-label text-white/70 hover:border-[#29B6E8]/50 hover:text-[#29B6E8] transition"
+                  className="min-h-[70px] rounded-sm border border-white/10 bg-white/[0.04] px-3 py-3 flex flex-col items-center justify-center gap-2 tls-type-label text-white/70 hover:border-brand/50 hover:text-brand transition"
                 >
                   <Icon className="w-4 h-4" />
                   <span>{item.label}</span>
@@ -155,7 +155,7 @@ export function ForbiddenPage() {
     const detail = (
       <>
         Die Verwaltung ist für Vereinsdienste. Du möchtest mithelfen?{" "}
-        <Link to="/contact" data-testid="error-contact-link" className="font-semibold text-[#29B6E8] hover:text-white underline underline-offset-2">Schreib uns.</Link>
+        <Link to="/contact" data-testid="error-contact-link" className="font-semibold text-brand hover:text-white underline underline-offset-2">Schreib uns.</Link>
       </>
     );
     const primary = (

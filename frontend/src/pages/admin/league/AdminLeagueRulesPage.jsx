@@ -26,8 +26,8 @@ import { ROLE_COLORS } from "@/lib/categoryColors";
 const QUIET = "tls-btn tls-btn--quiet inline-flex items-center gap-1.5 rounded-sm px-3 py-1.5 tls-type-label disabled:opacity-50";
 const PRIMARY = "tls-btn tls-btn--primary inline-flex items-center gap-1.5 rounded-sm px-4 py-2 tls-type-label disabled:opacity-50";
 const REASON_MIN = 5;
-const ICON_BUTTON = "p-1.5 text-white/60 hover:text-[#29B6E8] focus-visible:outline focus-visible:outline-1 focus-visible:outline-[#29B6E8] rounded-sm disabled:opacity-30";
-const SUMMARY = "tls-hit flex min-h-[40px] cursor-pointer list-none items-center gap-2 tls-type-label text-[#29B6E8] [&::-webkit-details-marker]:hidden";
+const ICON_BUTTON = "p-1.5 text-white/60 hover:text-brand focus-visible:outline focus-visible:outline-1 focus-visible:outline-brand rounded-sm disabled:opacity-30";
+const SUMMARY = "tls-hit flex min-h-[40px] cursor-pointer list-none items-center gap-2 tls-type-label text-brand [&::-webkit-details-marker]:hidden";
 
 /** Wo eine Variable ohne Wert ist: Bei einer Fassung der Liga zählt jede Season, die sie einfriert - auch wenn die Seite „(je Season)“ zeigt. */
 const whereEmpty = (leagueWide) => (leagueWide ? "in einer Season dieser Liga" : "in dieser Season");
@@ -156,7 +156,7 @@ function VariablePalette({ variables, onInsert }) {
       <summary className={`${SUMMARY} px-3`}>Variable einfügen <span className="font-normal normal-case tracking-normal text-white/50">- mit dem Wert von heute</span></summary>
       <div className="border-t border-white/10 p-3">
         <input type="search" value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Suchen: Name, Bezeichnung oder Wert" aria-label="Variablen durchsuchen"
-          className="mb-3 w-full rounded-sm border border-white/10 bg-[#121212] px-3 py-2 text-sm text-white placeholder:text-white/35 focus:border-[#29B6E8] focus:outline-none" data-testid="rules-variables-search" />
+          className="mb-3 w-full rounded-sm border border-white/10 bg-[#121212] px-3 py-2 text-sm text-white placeholder:text-white/35 focus:border-brand focus:outline-none" data-testid="rules-variables-search" />
         {groups.length ? groups.map((group) => (
           <div key={group.name} className="mb-3 last:mb-0">
             <p className="mb-1.5 tls-type-small font-bold text-white/50">{group.name}</p>
@@ -164,10 +164,10 @@ function VariablePalette({ variables, onInsert }) {
               {group.rows.map((row) => (
                 <li key={row.name}>
                   <button type="button" onClick={() => onInsert(row.token)} title={row.hint || row.label} data-testid={`rules-var-${row.name}`}
-                    className="tls-hit flex w-full min-w-0 flex-col items-start rounded-sm border border-white/10 px-2.5 py-1.5 text-left hover:border-[#29B6E8]/60 focus-visible:outline focus-visible:outline-1 focus-visible:outline-[#29B6E8]">
+                    className="tls-hit flex w-full min-w-0 flex-col items-start rounded-sm border border-white/10 px-2.5 py-1.5 text-left hover:border-brand/60 focus-visible:outline focus-visible:outline-1 focus-visible:outline-brand">
                     <span className="tls-type-small text-white">{row.label}</span>
                     <span className="font-mono tls-type-small text-white/45">{row.token}</span>
-                    <span className={`break-words tls-type-small ${row.value == null ? "text-warn" : "text-[#29B6E8]"}`}>{variableValueText(row)}</span>
+                    <span className={`break-words tls-type-small ${row.value == null ? "text-warn" : "text-brand"}`}>{variableValueText(row)}</span>
                   </button>
                 </li>
               ))}
@@ -391,7 +391,7 @@ export default function AdminLeagueRulesPage() {
   const canPublish = publish.change_reason.trim().length >= REASON_MIN && publish.valid_from && !busy && (!emptyVars.length || publish.confirm_empty);
   return (
     <AdminLayout>
-      <Link to={back} data-testid="rules-back" className="inline-flex items-center gap-1.5 tls-type-small font-bold text-white/50 hover:text-[#29B6E8]">
+      <Link to={back} data-testid="rules-back" className="inline-flex items-center gap-1.5 tls-type-small font-bold text-white/50 hover:text-brand">
         <ArrowLeft className="h-3.5 w-3.5" aria-hidden="true" /> {view?.season ? view.season.name : seasonId ? "Season" : "Liga"}
       </Link>
       {error ? <p role="alert" className="mt-6 tls-type-small text-warn">{error}</p> : null}

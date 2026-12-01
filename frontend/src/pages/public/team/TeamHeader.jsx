@@ -58,7 +58,7 @@ export function TeamFaces({ team, userId }) {
             <li key={face.id} className="tls-face shrink-0 text-center" data-testid={`team-face-${face.id}`}>
               <Link to={face.username ? `/u/${encodeURIComponent(face.username)}` : "#"} className="group flex w-full flex-col items-center gap-1.5" aria-label={`${name}, ${face.roleLabel}${mine ? " (du)" : ""}`}>
                 <span className="relative inline-flex">
-                  <span className="w-14 h-14 rounded-full overflow-hidden flex items-center justify-center tls-type-small font-black text-white ring-1 ring-white/15 group-hover:ring-[#29B6E8]/60 transition" style={face.avatar_url ? undefined : { backgroundColor: faceTone(name) }}>
+                  <span className="w-14 h-14 rounded-full overflow-hidden flex items-center justify-center tls-type-small font-black text-white ring-1 ring-white/15 group-hover:ring-brand/60 transition" style={face.avatar_url ? undefined : { backgroundColor: faceTone(name) }}>
                     {face.avatar_url ? <img src={resolveMediaUrl(face.avatar_url)} alt="" loading="lazy" className="w-full h-full object-cover" /> : initials(name)}
                   </span>
                   {mine ? <YouCorners /> : null}
@@ -92,7 +92,7 @@ export function TeamHeader({ team, header, levelInfo, userId, actions = null, ch
   return (
     <section className="border-b border-white/10 pb-6" data-testid="team-header" data-color={header?.color || team.color || "cyan"}>
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-6">
-        <Link to="/teams" className="tls-type-label text-[#29B6E8] hover:text-white">← Teams</Link>
+        <Link to="/teams" className="tls-type-label text-brand hover:text-white">← Teams</Link>
         {/* Mit eigenem Banner hat das Band dasselbe Format wie der Zuschnitt beim Hochladen (3:1), sonst schneidet object-cover
             oben und unten weg. Ohne Banner bleibt der flache Farbstreifen. */}
         <div className={`relative mt-3 ${team.banner_url ? "aspect-[3/1] w-full" : "h-[120px] md:h-[140px] lg:h-[160px]"} rounded-sm overflow-hidden border border-white/10`} style={{ background: bandBackground(hex) }} data-testid="team-band" data-banner={team.banner_url ? "true" : undefined}>

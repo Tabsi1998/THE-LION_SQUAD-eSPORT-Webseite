@@ -68,7 +68,7 @@ export function ProposalTimesEditor({ values, onChange, errors = [], hints = [],
       })}
       {values.length < MAX_PROPOSAL_TIMES && (
         <button type="button" onClick={add} disabled={disabled} data-testid={`${testId}-weiter`}
-          className="tls-btn min-h-11 w-full inline-flex items-center justify-center gap-1.5 rounded-sm border border-dashed border-white/20 px-3 tls-type-small font-bold text-[#29B6E8] hover:border-[#29B6E8]/60 hover:text-white disabled:opacity-50">
+          className="tls-btn min-h-11 w-full inline-flex items-center justify-center gap-1.5 rounded-sm border border-dashed border-white/20 px-3 tls-type-small font-bold text-brand hover:border-brand/60 hover:text-white disabled:opacity-50">
           <Plus className="w-3.5 h-3.5" aria-hidden="true" /> weiteren Termin
         </button>
       )}

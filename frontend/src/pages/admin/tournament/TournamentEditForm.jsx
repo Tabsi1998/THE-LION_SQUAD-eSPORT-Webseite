@@ -402,7 +402,7 @@ export function TournamentEditForm({ tournament, stages = [], onSaved, onRebuild
             {(f.event_mode !== "local" || f.auto_start_enabled) && <CheckField label="Start-/Endzeit darf Turnier automatisch live/beendet schalten" hint={f.event_mode === "local" ? "Vor Ort startet die Turnierleitung selbst – besser ausschalten." : undefined} checked={f.auto_start_enabled} onChange={(v)=>set("auto_start_enabled",v)} testId="tr-edit-auto-start" />}
             <CheckField label="Vereinsmitglieder von der Selbstanmeldung ausschließen, z.B. wenn wir das Turnier für externe Teilnehmer veranstalten" checked={f.block_club_member_registration} onChange={(v)=>set("block_club_member_registration",v)} accent={ROLE_COLORS.honor} />
             {/* Turnier nur mit Event-Anmeldung (#875): nur sinnvoll, wenn das Turnier zu einem Event gehört. */}
-            {f.event_id && <CheckField label="Anmeldung nur mit Event-Anmeldung – wer nicht beim Event angemeldet ist, kann sich nicht anmelden (Teams: so viele Spieler wie die Teamgröße)" checked={f.requires_event_registration} onChange={(v)=>set("requires_event_registration",v)} accent="#29B6E8" testId="tr-edit-event-gate" />}
+            {f.event_id && <CheckField label="Anmeldung nur mit Event-Anmeldung – wer nicht beim Event angemeldet ist, kann sich nicht anmelden (Teams: so viele Spieler wie die Teamgröße)" checked={f.requires_event_registration} onChange={(v)=>set("requires_event_registration",v)} accent="#23AAE1" testId="tr-edit-event-gate" />}
           </FormSection>
         )}
       >
@@ -439,8 +439,8 @@ export function TournamentEditForm({ tournament, stages = [], onSaved, onRebuild
           {/* Antwortfrist einer Staffel (#2106, F3): kommt aus der Season und steht rechts unter „Aus der Season“. */}
           {/* Spielwochen nur online und hybrid (#2111, T1) - vor Ort plant der Stationsplaner Runden an einem Tag. */}
           {show && rules.matchdays && (
-            <div className="border border-[#29B6E8]/20 bg-[#29B6E8]/5 rounded-sm p-4 space-y-3" data-testid="tr-edit-matchdays">
-              <div className="tls-type-label text-[#29B6E8]">Spielwochen</div>
+            <div className="border border-brand/20 bg-brand/5 rounded-sm p-4 space-y-3" data-testid="tr-edit-matchdays">
+              <div className="tls-type-label text-brand">Spielwochen</div>
               <p className="tls-type-small text-white/55">
                 Ein Spieltag ist ein Zeitraum, kein Zeitpunkt. Beide Seiten dürfen darin Termine vorschlagen;
                 was die Gegenseite annimmt, gilt. Schlägt nur die Heimseite vor, gilt ihre Zeit. Wählt niemand,
@@ -525,8 +525,8 @@ export function TournamentEditForm({ tournament, stages = [], onSaved, onRebuild
             )}
           </FormSection>
           {CUSTOM_BRACKET_FORMATS.has(f.format) && (
-            <div className="border border-[#29B6E8]/20 bg-[#29B6E8]/5 rounded-sm p-4 space-y-3">
-              <div className="tls-type-label text-[#29B6E8]">Freier Turnierbaum</div>
+            <div className="border border-brand/20 bg-brand/5 rounded-sm p-4 space-y-3">
+              <div className="tls-type-label text-brand">Freier Turnierbaum</div>
               <FormGrid cols={3}>
                 {f.format === "ffa_custom_bracket" && <TextField label="Spielgröße" type="number" value={structure.match_size} onChange={(v)=>setStructureField("match_size", v)} testId="tr-edit-stage-size"
                   hint={presets.runSize ? <span data-testid="tr-edit-stage-size-source">vom Spiel: {presets.runSize} je Lauf {runWhere}</span> : null} />}
@@ -714,7 +714,7 @@ export function EmptyBracketNotice({ tournament }) {
     <div className="text-center py-14 px-6 space-y-2">
       <div className="text-white/60 tls-type-num">{title}</div>
       <p className="text-quiet tls-type-small max-w-lg mx-auto">{detail}</p>
-      {action && <p className="text-[#29B6E8]/70 tls-type-small">{action}</p>}
+      {action && <p className="text-brand/70 tls-type-small">{action}</p>}
     </div>
   );
 }
@@ -730,7 +730,7 @@ function RulePresetPicker({ form, onApply }) {
             key={preset.key}
             type="button"
             onClick={() => onApply(preset)}
-            className={`px-3 py-2 border rounded-sm tls-type-label ${activeKey === preset.key ? "border-[#29B6E8] bg-[#29B6E8]/10 text-[#29B6E8]" : "border-white/10 text-white/60 hover:text-white"}`}
+            className={`px-3 py-2 border rounded-sm tls-type-label ${activeKey === preset.key ? "border-brand bg-brand/10 text-brand" : "border-white/10 text-white/60 hover:text-white"}`}
           >
             {preset.label}
           </button>
@@ -772,10 +772,10 @@ function SeasonWeightField({ value, onChange }) {
 export function ActionGroup({ title, count, testId, children }) {
   return (
     <details className="group" data-testid={testId}>
-      <summary className="cursor-pointer list-none inline-flex items-center gap-2 rounded-sm border border-white/10 bg-[#121212] px-3 py-2 tls-type-label text-white/60 hover:border-[#29B6E8]/50 hover:text-white">
+      <summary className="cursor-pointer list-none inline-flex items-center gap-2 rounded-sm border border-white/10 bg-[#121212] px-3 py-2 tls-type-label text-white/60 hover:border-brand/50 hover:text-white">
         {title}
         <span className="text-white/35 tabular-nums">{count}</span>
-        <span className="text-[#29B6E8] transition-transform group-open:rotate-90">→</span>
+        <span className="text-brand transition-transform group-open:rotate-90">→</span>
       </summary>
       <div className="mt-2 flex flex-wrap gap-2 rounded-sm border border-white/10 bg-[#0A0A0A] p-3">{children}</div>
     </details>

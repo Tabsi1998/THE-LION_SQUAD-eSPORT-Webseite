@@ -88,12 +88,12 @@ export default function AdminUsersPage() {
     <AdminLayout>
       <div className="flex items-end justify-between gap-4 flex-wrap mb-6">
         <div>
-          <span className="tls-type-label text-[#29B6E8]">Mitglieder</span>
+          <span className="tls-type-label text-brand">Mitglieder</span>
           <h1 className="tls-type-title mt-1"><ShortCaps>Alle Benutzer</ShortCaps></h1>
           <p className="mt-2 max-w-2xl tls-type-small text-white/55">Die Liste ist zum Lesen. „Bearbeiten“ öffnet das Konto: {isSuperAdmin ? "Rolle und Freigaben ändern sich erst mit „Speichern“ und einer Rückfrage." : "Rolle und Bereiche stehen dort als Text; Spieler-Konten sperrst du mit Grund."}</p>
         </div>
         {isSuperAdmin && (
-          <button onClick={() => setCreating(true)} data-testid="user-create-open" className="inline-flex items-center gap-2 px-4 py-2 bg-[#29B6E8] text-black rounded-sm tls-type-label">
+          <button onClick={() => setCreating(true)} data-testid="user-create-open" className="inline-flex items-center gap-2 px-4 py-2 bg-brand text-black rounded-sm tls-type-label">
             <Plus className="w-3.5 h-3.5" /> Benutzer anlegen
           </button>
         )}
@@ -103,7 +103,7 @@ export default function AdminUsersPage() {
 
       <details className="mb-5 border border-white/10 bg-[#121212] rounded-sm group" data-testid="roles-info">
         <summary className="cursor-pointer list-none px-4 py-3 flex items-center justify-between gap-3">
-          <span className="tls-type-label text-[#29B6E8]">Was die Rollen dürfen</span>
+          <span className="tls-type-label text-brand">Was die Rollen dürfen</span>
           <ChevronDown className="w-4 h-4 text-white/50 transition group-open:rotate-180" />
         </summary>
         <div className="px-4 pb-4">
@@ -126,7 +126,7 @@ export default function AdminUsersPage() {
                         </ul>
                       ) : null}
                     </div>
-                    <div className="tls-type-section tls-type-num text-[#29B6E8]">{count}</div>
+                    <div className="tls-type-section tls-type-num text-brand">{count}</div>
                   </div>
                 </div>
               );
@@ -159,7 +159,7 @@ export default function AdminUsersPage() {
                 <td className="px-4 py-3" data-testid={`user-role-${u.username}`}>{roleLabel(u.role || "player")}</td>
                 <td className="px-4 py-3">
                   <div className="flex flex-wrap gap-1" data-testid={`user-areas-${u.username}`}>
-                    {areaBadges(u).map((area) => <span key={area.key} className="tls-type-label px-2 py-0.5 rounded-sm border border-[#29B6E8]/30 text-[#29B6E8]">{area.label}</span>)}
+                    {areaBadges(u).map((area) => <span key={area.key} className="tls-type-label px-2 py-0.5 rounded-sm border border-brand/30 text-brand">{area.label}</span>)}
                     {!areaBadges(u).length && <span className="tls-type-small text-quiet">–</span>}
                   </div>
                 </td>
@@ -167,7 +167,7 @@ export default function AdminUsersPage() {
                   {statusText(u) ? <span className={u.is_banned ? "text-warn font-bold" : "text-quiet"}>{statusText(u)}</span> : <span className="text-white/35">–</span>}
                 </td>
                 <td className="px-4 py-3 text-right">
-                  <button type="button" onClick={() => setEditingId(u.id)} data-testid={`user-edit-${u.username}`} className="inline-flex items-center gap-1.5 px-3 py-1.5 border border-white/15 text-white/80 hover:border-[#29B6E8]/50 hover:text-white rounded-sm tls-type-label">
+                  <button type="button" onClick={() => setEditingId(u.id)} data-testid={`user-edit-${u.username}`} className="inline-flex items-center gap-1.5 px-3 py-1.5 border border-white/15 text-white/80 hover:border-brand/50 hover:text-white rounded-sm tls-type-label">
                     <Pencil className="w-3 h-3" /> Bearbeiten
                   </button>
                 </td>
@@ -191,7 +191,7 @@ export default function AdminUsersPage() {
             </div>
             {(areaBadges(u).length > 0 || statusText(u)) && (
               <div className="mt-2 flex flex-wrap gap-1">
-                {areaBadges(u).map((area) => <span key={area.key} className="tls-type-label px-2 py-0.5 rounded-sm border border-[#29B6E8]/30 text-[#29B6E8]">{area.label}</span>)}
+                {areaBadges(u).map((area) => <span key={area.key} className="tls-type-label px-2 py-0.5 rounded-sm border border-brand/30 text-brand">{area.label}</span>)}
                 {statusText(u) && <span className={`tls-type-label px-2 py-0.5 rounded-sm border ${u.is_banned ? "border-warn/40 text-warn" : "border-quiet/40 text-quiet"}`}>{statusText(u)}</span>}
               </div>
             )}
@@ -311,9 +311,9 @@ function UserSheet({ target, me, isSuperAdmin, canClub, onClose, onChanged }) {
             <dt className="text-white/45">Stand</dt><dd>{target.is_banned ? "gesperrt" : target.password_setup_required ? "Zugangs-Mail offen – Passwort noch nicht gesetzt" : "aktiv"}</dd>
           </dl>
           {invitation ? (
-            <p className="tls-type-small text-white/60" data-testid="user-sheet-invitation">{invitation} <Link to="/admin/membership-applications" className="text-[#29B6E8] hover:underline">Bewerbungen</Link></p>
+            <p className="tls-type-small text-white/60" data-testid="user-sheet-invitation">{invitation} <Link to="/admin/membership-applications" className="text-brand hover:underline">Bewerbungen</Link></p>
           ) : !target.is_club_member ? (
-            <p className="tls-type-small text-white/45" data-testid="user-sheet-invitation">Zum Mitgliedsantrag einladen: auf <Link to="/admin/membership-applications" className="text-[#29B6E8] hover:underline">Bewerbungen</Link>.</p>
+            <p className="tls-type-small text-white/45" data-testid="user-sheet-invitation">Zum Mitgliedsantrag einladen: auf <Link to="/admin/membership-applications" className="text-brand hover:underline">Bewerbungen</Link>.</p>
           ) : null}
         </section>
 
@@ -329,7 +329,7 @@ function UserSheet({ target, me, isSuperAdmin, canClub, onClose, onChanged }) {
                     const fromRole = (ROLE_AREAS[role] || []).includes(area);
                     return (
                       <label key={area} className={`flex items-start gap-2 tls-type-small border border-white/10 rounded-sm px-3 py-2 ${fromRole ? "opacity-60" : ""}`} title={AREA_HINTS[area]}>
-                        <input type="checkbox" className="mt-0.5 accent-[#29B6E8]" checked={fromRole || grants.includes(area)} disabled={fromRole} onChange={() => toggleGrant(area)} data-testid={`user-sheet-area-${area}`} />
+                        <input type="checkbox" className="mt-0.5 accent-brand" checked={fromRole || grants.includes(area)} disabled={fromRole} onChange={() => toggleGrant(area)} data-testid={`user-sheet-area-${area}`} />
                         <span><span className="font-semibold">{AREA_LABELS[area]}</span>{fromRole && <span className="block tls-type-small text-white/45">schon in der Rolle</span>}</span>
                       </label>
                     );
@@ -427,7 +427,7 @@ function RightsHistorySection({ target }) {
         state.items.length ? (
           <ul className="mt-3 space-y-2" data-testid="user-sheet-history-list">
             {state.items.map((row) => (
-              <li key={row.id} className="border-l-2 border-[#29B6E8]/40 pl-3 tls-type-small">
+              <li key={row.id} className="border-l-2 border-brand/40 pl-3 tls-type-small">
                 <div className="break-words">{rightsHistoryLine(row)}</div>
                 <div className="tls-type-small text-white/45">{day(row.at)}{row.actor ? ` · von ${row.actor}` : ""}</div>
               </li>
@@ -487,7 +487,7 @@ function ProfileResetSection({ target, name, onChanged }) {
       <div className="grid sm:grid-cols-2 gap-2">
         {PROFILE_RESET_FIELDS.map(([key, label, hint]) => (
           <label key={key} className="flex items-start gap-2 tls-type-small border border-white/10 rounded-sm px-3 py-2">
-            <input type="checkbox" className="mt-0.5 accent-[#29B6E8]" checked={fields.includes(key)} onChange={() => toggle(key)} data-testid={`user-sheet-reset-${key}`} />
+            <input type="checkbox" className="mt-0.5 accent-brand" checked={fields.includes(key)} onChange={() => toggle(key)} data-testid={`user-sheet-reset-${key}`} />
             <span><span className="font-semibold">{label}</span>{hint && <span className="block tls-type-small text-white/45">{hint}</span>}</span>
           </label>
         ))}
@@ -623,7 +623,7 @@ function CreateUserModal({ onClose, onSaved, onCreated }) {
       <TextField label="Anzeigename" value={form.display_name} onChange={(v) => set("display_name", v)} testId="create-user-display" />
       <TextField label="E-Mail" type="email" value={form.email} onChange={(v) => set("email", v)} required testId="create-user-email" />
       <SelectField label="Geschlecht" value={form.gender || ""} onChange={(v) => set("gender", v)} options={[["", "Keine Angabe"], ["male", "Männlich"], ["female", "Weiblich"], ["diverse", "Divers"]]} testId="create-user-gender" />
-      <div className="border border-[#29B6E8]/25 bg-[#29B6E8]/5 p-3 rounded-sm tls-type-small text-white/70">
+      <div className="border border-brand/25 bg-brand/5 p-3 rounded-sm tls-type-small text-white/70">
         Die Person bekommt per E-Mail einen einmaligen Link und setzt ihr Passwort selbst.
       </div>
       <SelectField label="Rolle" value={form.role} onChange={(v) => set("role", v)} options={ROLE_OPTIONS.map((r) => [r, roleLabel(r)])} testId="create-user-role" />

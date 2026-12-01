@@ -270,7 +270,7 @@ export default function AdminStationsPage() {
 
   return (
     <AdminLayout>
-      <span className="tls-type-label text-[#29B6E8]">Event-Einrichtung</span>
+      <span className="tls-type-label text-brand">Event-Einrichtung</span>
       <h1 className="tls-type-title mt-1 mb-6"><ShortCaps>Stationen</ShortCaps></h1>
       {pageError && (
         <div className="mb-4 border border-warn/30 bg-warn/10 text-warn px-4 py-3 rounded-sm tls-type-small">
@@ -305,7 +305,7 @@ export default function AdminStationsPage() {
             target="_blank"
             rel="noreferrer"
             aria-disabled={disabled}
-            className={`px-4 py-2 border border-white/20 text-white/80 tls-type-label rounded-sm inline-flex items-center justify-center gap-2 ${disabled ? "pointer-events-none opacity-40" : "hover:border-[#29B6E8]/50 hover:text-[#29B6E8]"}`}
+            className={`px-4 py-2 border border-white/20 text-white/80 tls-type-label rounded-sm inline-flex items-center justify-center gap-2 ${disabled ? "pointer-events-none opacity-40" : "hover:border-brand/50 hover:text-brand"}`}
           >
             PDF Hochformat
           </a>
@@ -314,20 +314,20 @@ export default function AdminStationsPage() {
             target="_blank"
             rel="noreferrer"
             aria-disabled={disabled}
-            className={`px-4 py-2 border border-[#29B6E8]/40 text-[#29B6E8] tls-type-label rounded-sm inline-flex items-center justify-center gap-2 ${disabled ? "pointer-events-none opacity-40" : "hover:bg-[#29B6E8]/10"}`}
+            className={`px-4 py-2 border border-brand/40 text-brand tls-type-label rounded-sm inline-flex items-center justify-center gap-2 ${disabled ? "pointer-events-none opacity-40" : "hover:bg-brand/10"}`}
           >
             PDF Querformat
           </a>
         </div>
           );
         })()}
-        <button type="button" onClick={autoAssign} disabled={!list.length || !unassignedMatches.length} data-testid="stations-plan-schedule" className="px-4 py-2 border border-[#29B6E8]/50 text-[#29B6E8] font-bold uppercase tracking-wider rounded-sm inline-flex items-center justify-center gap-2 disabled:opacity-40">
+        <button type="button" onClick={autoAssign} disabled={!list.length || !unassignedMatches.length} data-testid="stations-plan-schedule" className="px-4 py-2 border border-brand/50 text-brand font-bold uppercase tracking-wider rounded-sm inline-flex items-center justify-center gap-2 disabled:opacity-40">
           <Wand2 className="w-4 h-4" /> Zeitplan füllen
         </button>
       </div>
 
       {leadUrl ? (
-        <div className="mb-6 flex flex-col gap-3 rounded-sm border border-[#29B6E8]/30 bg-[#29B6E8]/5 p-4 sm:flex-row sm:items-center sm:justify-between" data-testid="stations-lead-link">
+        <div className="mb-6 flex flex-col gap-3 rounded-sm border border-brand/30 bg-brand/5 p-4 sm:flex-row sm:items-center sm:justify-between" data-testid="stations-lead-link">
           <p className="tls-type-body text-white/70">Aufrufen, Starten, Freigeben, Defekt und Umlegen stehen am Turniertag in der <span className="font-bold text-white">Turnierleitung</span> – am Handy und am PC.</p>
           <Link to={leadUrl} className="tls-btn tls-btn--primary inline-flex min-h-[44px] shrink-0 items-center justify-center gap-2 rounded-sm px-4 py-2 tls-type-label">
             <ExternalLink className="h-4 w-4" aria-hidden="true" /> Stationen live bedienen
@@ -360,7 +360,7 @@ export default function AdminStationsPage() {
               {DEVICES.map(([v, l]) => <option key={v} value={v}>{l}</option>)}
             </select>
             <input placeholder="Hinweis (öffentlich sichtbar, optional)" value={form.notes} onChange={(e) => setForm({ ...form, notes: e.target.value })} data-testid="station-notes" className="w-full bg-[#0A0A0A] border border-white/10 px-3 py-2 rounded-sm text-sm" />
-            <button data-testid="station-submit" className="w-full px-4 py-2 bg-[#29B6E8] text-black font-bold uppercase tracking-wider rounded-sm inline-flex items-center justify-center gap-2"><Plus className="w-4 h-4" /> Anlegen</button>
+            <button data-testid="station-submit" className="w-full px-4 py-2 bg-brand text-black font-bold uppercase tracking-wider rounded-sm inline-flex items-center justify-center gap-2"><Plus className="w-4 h-4" /> Anlegen</button>
           </form>}
 
           {isTournamentLead && <div className="border border-white/10 rounded-sm bg-[#121212] p-5 space-y-3">
@@ -373,7 +373,7 @@ export default function AdminStationsPage() {
               {DEVICES.map(([v, l]) => <option key={v} value={v}>{l}</option>)}
             </select>
             <input placeholder="Hinweis für alle Stationen (öffentlich sichtbar)" value={bulk.notes} onChange={(e) => setBulk({ ...bulk, notes: e.target.value })} className="w-full bg-[#0A0A0A] border border-white/10 px-3 py-2 rounded-sm text-sm" />
-            <button type="button" onClick={createBulk} disabled={!activeTid} className="w-full px-4 py-2 border border-[#29B6E8]/50 text-[#29B6E8] font-bold uppercase tracking-wider rounded-sm inline-flex items-center justify-center gap-2 disabled:opacity-40">
+            <button type="button" onClick={createBulk} disabled={!activeTid} className="w-full px-4 py-2 border border-brand/50 text-brand font-bold uppercase tracking-wider rounded-sm inline-flex items-center justify-center gap-2 disabled:opacity-40">
               <Plus className="w-4 h-4" /> Mehrere anlegen
             </button>
           </div>}
@@ -384,7 +384,7 @@ export default function AdminStationsPage() {
             </div>
             <div className="space-y-1.5 max-h-[360px] overflow-y-auto">
               {unassignedMatches.map((m) => (
-                <div key={m.id} data-testid={`match-unassigned-${m.id}`} className="p-2 border border-white/10 rounded-sm tls-type-small bg-[#0A0A0A] hover:border-[#29B6E8]/40">
+                <div key={m.id} data-testid={`match-unassigned-${m.id}`} className="p-2 border border-white/10 rounded-sm tls-type-small bg-[#0A0A0A] hover:border-brand/40">
                   <div className="text-quiet tls-type-label">{detailOfMatch(m)}</div>
                   <div className={`text-white font-semibold mt-0.5 ${nameWrapClass(nameOfMatch(m))}`}><BreakableName>{nameOfMatch(m)}</BreakableName></div>
                   <div className="mt-1 text-white/40">{m.scheduled_at ? formatDateTime(m.scheduled_at) : "Keine feste Zeit"}{m.planned_minutes ? ` · ${m.planned_minutes} Min.` : ""}</div>
@@ -418,12 +418,12 @@ export default function AdminStationsPage() {
               <div key={s.id} className={`border rounded-sm bg-[#121212] p-4 ${s.status === "busy" ? "border-live/30" : "border-white/10"}`}>
                 <div className="flex items-start justify-between gap-2">
                   <div>
-                    <div className="tls-type-label text-[#29B6E8]">{formatDeviceType(s.device_type)}</div>
+                    <div className="tls-type-label text-brand">{formatDeviceType(s.device_type)}</div>
                     <div className="tls-type-card">{s.name}</div>
                   </div>
                   {isTournamentLead && (
                     <div className="flex shrink-0 gap-1">
-                      <button type="button" onClick={() => setEditing(s)} aria-label={`${s.name} bearbeiten`} data-testid={`station-edit-${s.id}`} className="p-2 text-white/50 hover:text-[#29B6E8]"><Pencil className="w-4 h-4" /></button>
+                      <button type="button" onClick={() => setEditing(s)} aria-label={`${s.name} bearbeiten`} data-testid={`station-edit-${s.id}`} className="p-2 text-white/50 hover:text-brand"><Pencil className="w-4 h-4" /></button>
                       <button type="button" onClick={() => del(s.id)} aria-label={`${s.name} löschen`} className="p-2 text-white/40 hover:text-live"><Trash2 className="w-4 h-4" /></button>
                     </div>
                   )}
@@ -440,17 +440,17 @@ export default function AdminStationsPage() {
                     Spiel lässt sich umlegen. */}
                 {isTournamentLead && s.current_match_id ? (
                   <p className="mt-2 tls-type-small text-white/55" data-testid={`station-broken-hint-${s.id}`}>
-                    Station hält ein Spiel – {leadUrl ? <Link to={leadUrl} className="text-[#29B6E8] underline-offset-2 hover:underline">in der Turnierleitung als defekt melden</Link> : "in der Turnierleitung als defekt melden"}.
+                    Station hält ein Spiel – {leadUrl ? <Link to={leadUrl} className="text-brand underline-offset-2 hover:underline">in der Turnierleitung als defekt melden</Link> : "in der Turnierleitung als defekt melden"}.
                   </p>
                 ) : null}
                 {/* Current match */}
                 {s.current_match_id ? (
-                  <div className="mt-3 p-2 border border-[#29B6E8]/30 bg-[#29B6E8]/5 rounded-sm">
-                    <div className="tls-type-label text-[#29B6E8]">{s.status === "reserved" ? "Reserviert" : "Aktuell"}</div>
+                  <div className="mt-3 p-2 border border-brand/30 bg-brand/5 rounded-sm">
+                    <div className="tls-type-label text-brand">{s.status === "reserved" ? "Reserviert" : "Aktuell"}</div>
                     <div className={`tls-type-small text-white ${nameWrapClass(currentMatch ? nameOfMatch(currentMatch) : "")}`}><BreakableName>{currentMatch ? nameOfMatch(currentMatch) : "Spiel wird geladen oder ist nicht mehr vorhanden"}</BreakableName></div>
                     {currentMatch?.scheduled_at && <div className="mt-1 tls-type-small text-white/45">{formatDateTime(currentMatch.scheduled_at)}</div>}
                     {currentMatch ? (
-                      <button type="button" onClick={() => setResultFor(currentMatch.id)} className="mt-3 w-full px-3 py-2 bg-[#29B6E8] text-black rounded-sm tls-type-label" data-testid={`station-result-${s.id}`}>Ergebnis eintragen</button>
+                      <button type="button" onClick={() => setResultFor(currentMatch.id)} className="mt-3 w-full px-3 py-2 bg-brand text-black rounded-sm tls-type-label" data-testid={`station-result-${s.id}`}>Ergebnis eintragen</button>
                     ) : null}
                   </div>
                 ) : null}

@@ -28,7 +28,7 @@ function tier(code, rank, name, extra = {}) {
 }
 
 const GROUPS = [
-  { code: "matches_played", name: "Spielmacher", category: "match", icon: "swords", accent_color: "#29B6E8", description: "Sammle Matches.", public: true, tier_count: 3, earned_count: 2,
+  { code: "matches_played", name: "Spielmacher", category: "match", icon: "swords", accent_color: "#23AAE1", description: "Sammle Matches.", public: true, tier_count: 3, earned_count: 2,
     tiers: [
       tier("matches_played_1", 1, "Spielmacher I", { earned: true, earned_at: "2026-09-20T10:00:00Z", current: 10, target: 10, percent: 100 }),
       tier("matches_played_2", 2, "Spielmacher II", { earned: true, earned_at: "2026-09-25T10:00:00Z", material: "iron", material_name: "Eisen", current: 25, target: 25, percent: 100 }),
@@ -43,7 +43,7 @@ const AWARDS = [
 ];
 const DATA = {
   groups: GROUPS, awards: AWARDS,
-  next_up: [{ code: "matches_played_3", name: "Spielmacher III", group_code: "matches_played", group_name: "Spielmacher", group_accent: "#29B6E8", category: "match", icon: "swords", material: "bronze", material_name: "Bronze", material_color: "#CD7F32", points: 20, percent: 80, current: 60, target: 75, missing: 15, how_to: "Spiel Matches in Turnieren.", link: "/tournaments", member_only: false }],
+  next_up: [{ code: "matches_played_3", name: "Spielmacher III", group_code: "matches_played", group_name: "Spielmacher", group_accent: "#23AAE1", category: "match", icon: "swords", material: "bronze", material_name: "Bronze", material_color: "#CD7F32", points: 20, percent: 80, current: 60, target: 75, missing: 15, how_to: "Spiel Matches in Turnieren.", link: "/tournaments", member_only: false }],
   hidden: { total: 13, earned: 1 },
   pinned: [AWARDS[1]], pinned_codes: ["matches_played_2"],
   privacy_achievements_public: true,

@@ -40,11 +40,11 @@ export default function JoinMembershipPage() {
         <div className="relative max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-12 md:py-20 grid gap-8 md:grid-cols-2 md:gap-x-12 items-center">
           <div className="min-w-0">
             {fromMembers && (
-              <div className="mb-6 border border-[#29B6E8]/40 bg-[#29B6E8]/10 rounded-sm p-4 tls-type-small text-white/80" data-testid="join-from-members">
+              <div className="mb-6 border border-brand/40 bg-brand/10 rounded-sm p-4 tls-type-small text-white/80" data-testid="join-from-members">
                 Der Mitgliederbereich ist Vereinsmitgliedern vorbehalten. Sobald deine Mitgliedschaft bestätigt ist, findest du ihn rechts oben im Menü.
               </div>
             )}
-            <span className="tls-type-label text-[#29B6E8]">Mitglied werden</span>
+            <span className="tls-type-label text-brand">Mitglied werden</span>
             <h1 className="mt-3 tls-type-hero leading-[1.05]">Werde Teil<br />des Rudels</h1>
             <p className="mt-6 text-white/70 max-w-xl tls-type-body">
               THE LION SQUAD ist ein offiziell eingetragener österreichischer eSports-Verein. Eine Community, die zusammenhält — online wie offline. Werde offizielles Vereinsmitglied und sei Teil von etwas Größerem.
@@ -112,8 +112,8 @@ export default function JoinMembershipPage() {
             <li>• Fairplay und Respekt gegenüber jedem im Verein</li>
             <li>• Zusammenhalt — keiner bleibt allein</li>
             <li>• Aktive Teilnahme an Events und der Community</li>
-            <li>• Einhaltung der Vereinsregeln und <Link to="/board#statuten" className="text-[#29B6E8] hover:underline">Statuten</Link></li>
-            <li>• Den Mitgliedsbeitrag (siehe <a href="#beitrag" className="text-[#29B6E8] hover:underline">Beitrag</a>)</li>
+            <li>• Einhaltung der Vereinsregeln und <Link to="/board#statuten" className="text-brand hover:underline">Statuten</Link></li>
+            <li>• Den Mitgliedsbeitrag (siehe <a href="#beitrag" className="text-brand hover:underline">Beitrag</a>)</li>
             <li>• Lust auf Gaming, Spaß und echten Teamgeist</li>
           </ul>
         </section>

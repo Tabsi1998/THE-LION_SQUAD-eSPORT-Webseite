@@ -24,7 +24,7 @@ import { ShortCaps } from "@/components/tls/ShortCaps";
 
 import { ROLE_COLORS } from "@/lib/categoryColors";
 const TABS = [
-  { key: "pending",  label: "Offen",      color: "#29B6E8" },
+  { key: "pending",  label: "Offen",      color: "#23AAE1" },
   { key: "approved", label: "Aufgenommen", color: ROLE_COLORS.ok },
   { key: "rejected", label: "Abgelehnt",  color: ROLE_COLORS.quiet },
   // Anträge über Dolibarr (#328): zurückgezogen oder beim Senden hängen geblieben.
@@ -122,9 +122,9 @@ export default function AdminMembershipApplicationsPage() {
 
   const actions = (a, state, idPrefix = "app") => (
     <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
-      <button type="button" onClick={() => setSelected(a)} className="text-[#29B6E8] hover:underline tls-type-small inline-flex items-center gap-1"><Eye className="w-3 h-3" /> Ansehen</button>
+      <button type="button" onClick={() => setSelected(a)} className="text-brand hover:underline tls-type-small inline-flex items-center gap-1"><Eye className="w-3 h-3" /> Ansehen</button>
       {a.coupled && a.dolibarr?.member_url && (
-        <a href={a.dolibarr.member_url} target="_blank" rel="noreferrer" data-testid={`${idPrefix}-dolibarr-${a.id}`} className="text-[#29B6E8] hover:underline tls-type-small inline-flex items-center gap-1"><ExternalLink className="w-3 h-3" /> In Dolibarr öffnen</a>
+        <a href={a.dolibarr.member_url} target="_blank" rel="noreferrer" data-testid={`${idPrefix}-dolibarr-${a.id}`} className="text-brand hover:underline tls-type-small inline-flex items-center gap-1"><ExternalLink className="w-3 h-3" /> In Dolibarr öffnen</a>
       )}
       {state.decide && <>
         <button type="button" onClick={() => decide(a, "approve")} data-testid={`${idPrefix}-approve-${a.id}`} className="text-ok hover:underline tls-type-small inline-flex items-center gap-1"><Check className="w-3 h-3" /> Annehmen</button>
@@ -142,7 +142,7 @@ export default function AdminMembershipApplicationsPage() {
           <span className="tls-type-label text-honor">Mitglieder</span>
           <h1 className="tls-type-title mt-1 flex items-center gap-3"><Inbox className="w-6 h-6" /> <ShortCaps>Bewerbungen</ShortCaps></h1>
         </div>
-        <button type="button" onClick={() => setInviting(true)} data-testid="apps-invite-open" className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-4 py-2.5 bg-[#29B6E8] text-black rounded-sm tls-type-label">
+        <button type="button" onClick={() => setInviting(true)} data-testid="apps-invite-open" className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-4 py-2.5 bg-brand text-black rounded-sm tls-type-label">
           <Plus className="w-3.5 h-3.5" /> Zum Antrag einladen
         </button>
       </div>
@@ -232,7 +232,7 @@ export default function AdminMembershipApplicationsPage() {
               <StateBadge state={selectedState} />
               <p className="mt-1 tls-type-small text-white/70">{selectedState.next}</p>
               {selected.coupled && selected.dolibarr?.member_ref ? <p className="mt-1 tls-type-small text-white/50">Mitglied Nr. {selected.dolibarr.member_ref}</p> : null}
-              {selected.coupled && selected.dolibarr?.member_url && <a href={selected.dolibarr.member_url} target="_blank" rel="noreferrer" className="mt-2 inline-flex items-center gap-1 tls-type-small text-[#29B6E8] underline"><ExternalLink className="w-3 h-3" /> In Dolibarr öffnen</a>}
+              {selected.coupled && selected.dolibarr?.member_url && <a href={selected.dolibarr.member_url} target="_blank" rel="noreferrer" className="mt-2 inline-flex items-center gap-1 tls-type-small text-brand underline"><ExternalLink className="w-3 h-3" /> In Dolibarr öffnen</a>}
             </div>
             <div>
               <div className="tls-type-label text-white/60">Motivation</div>
@@ -280,7 +280,7 @@ function InviteSheet({ onClose, onInvited }) {
   };
 
   return (
-    <AdminSheet title="Zum Antrag einladen" eyebrow="Bewerbungen" accent="#29B6E8" onClose={onClose} onSubmit={submit} saving={saving} submitLabel="Einladen" savingLabel="Lade ein …" submitTestId="apps-invite-save" testId="apps-invite-sheet">
+    <AdminSheet title="Zum Antrag einladen" eyebrow="Bewerbungen" accent="#23AAE1" onClose={onClose} onSubmit={submit} saving={saving} submitLabel="Einladen" savingLabel="Lade ein …" submitTestId="apps-invite-save" testId="apps-invite-sheet">
       <p className="tls-type-body text-white/60">Die Person bekommt einen Hinweis auf der Website und in der App (und eine Mail, wenn sie Mitgliedschafts-Mails zulässt) und füllt den Antrag direkt aus. Gesucht werden nur Konten ohne Mitgliedschaft.</p>
       <PersonPicker purpose="invite" value={person} onChange={setPerson} label="Konto" placeholder="Name tippen …" testId="apps-invite-person" emptyText="Kein Konto ohne Mitgliedschaft mit diesem Namen." />
       {already && <p className="border border-warn/40 bg-warn/5 rounded-sm p-3 tls-type-small text-white/80" data-testid="apps-invite-already">{already}</p>}

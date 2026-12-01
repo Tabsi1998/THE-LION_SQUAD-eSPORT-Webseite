@@ -194,7 +194,7 @@ export function GameMark({ game, code = false, className = "w-5 h-5", codeClass 
         ? <img src={resolveMediaUrl(game.logo_url)} alt="" className={`w-full h-full object-contain ${padded ? "p-1" : ""}`} />
         : hasGame
           ? <span aria-hidden="true" className={`font-black text-white leading-none ${codeClass}`}>{gameCode(game)}</span>
-          : <Trophy className={`${iconClass} text-[#29B6E8]`} />}
+          : <Trophy className={`${iconClass} text-brand`} />}
     </span>
   );
 }
@@ -219,7 +219,7 @@ export function AvatarStack({ members, className = "", max = 6 }) {
           {member.avatar_url ? <img src={resolveMediaUrl(member.avatar_url)} alt="" className="w-full h-full object-cover" /> : <span className="tls-type-small font-black text-white/60">{(member.display_name || "?").slice(0, 1).toUpperCase()}</span>}
         </span>
       ))}
-      {rest > 0 && <span className="-ml-2 w-8 h-8 rounded-full border-2 border-[#0F0F0F] bg-[#29B6E8]/20 text-[#29B6E8] tls-type-small font-black flex items-center justify-center">+{rest}</span>}
+      {rest > 0 && <span className="-ml-2 w-8 h-8 rounded-full border-2 border-[#0F0F0F] bg-brand/20 text-brand tls-type-small font-black flex items-center justify-center">+{rest}</span>}
     </div>
   );
 }
@@ -293,14 +293,14 @@ export function PlayerChip({ member }) {
     </>
   );
   const className = "inline-flex items-center gap-1.5 max-w-full border border-white/10 bg-black/30 text-white/80 rounded-full pl-0.5 pr-2.5 py-0.5 tls-type-small font-semibold";
-  if (member.profile_url) return <Link to={member.profile_url} className={`${className} hover:border-[#29B6E8]/60 hover:text-[#29B6E8]`}>{content}</Link>;
+  if (member.profile_url) return <Link to={member.profile_url} className={`${className} hover:border-brand/60 hover:text-brand`}>{content}</Link>;
   return <span className={className}>{content}</span>;
 }
 
 export function RefButton({ href, label, compact = false }) {
   if (!href) return null;
   return (
-    <a href={href} target="_blank" rel="noreferrer" className={`inline-flex items-center justify-center gap-1.5 border border-white/10 hover:border-[#29B6E8]/50 rounded-sm tls-type-label text-white/70 hover:text-[#29B6E8] ${compact ? "px-2.5 py-1.5" : "px-3 py-2"}`}>
+    <a href={href} target="_blank" rel="noreferrer" className={`inline-flex items-center justify-center gap-1.5 border border-white/10 hover:border-brand/50 rounded-sm tls-type-label text-white/70 hover:text-brand ${compact ? "px-2.5 py-1.5" : "px-3 py-2"}`}>
       {label} <ExternalLink className="w-3 h-3" />
     </a>
   );

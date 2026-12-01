@@ -27,7 +27,7 @@ export function FactsBox({ rows = [], children = null, className = "", testId = 
               {row.hybrid ? <dd className="tls-type-small text-white/60">auch online</dd> : null}
               {row.route ? (
                 <dd className="mt-1">
-                  <a href={row.route} target="_blank" rel="noreferrer" className="tls-hit inline-flex items-center gap-1 tls-type-small font-bold text-[#29B6E8] hover:underline underline-offset-4" data-testid={`${testId}-route`}>
+                  <a href={row.route} target="_blank" rel="noreferrer" className="tls-hit inline-flex items-center gap-1 tls-type-small font-bold text-brand hover:underline underline-offset-4" data-testid={`${testId}-route`}>
                     <Navigation className="w-3.5 h-3.5" aria-hidden="true" /> Route planen
                   </a>
                 </dd>

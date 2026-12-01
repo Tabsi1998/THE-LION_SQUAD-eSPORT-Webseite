@@ -68,11 +68,11 @@ export function XpTab({ board = false }) {
           <div className="space-y-6">
             <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
               <Stat label="Level" value={view.level} hint={view.title} testId="xp-level" />
-              <Stat label="XP" value={Number(view.xp || 0).toLocaleString("de-DE")} hint={`nächstes Level ab ${Number(view.next_level_xp || 0).toLocaleString("de-DE")}`} accent="#29B6E8" testId="xp-total" />
+              <Stat label="XP" value={Number(view.xp || 0).toLocaleString("de-DE")} hint={`nächstes Level ab ${Number(view.next_level_xp || 0).toLocaleString("de-DE")}`} accent="#23AAE1" testId="xp-total" />
               <Stat label="Prestige" value={"★".repeat(view.prestige || 0) || "–"} hint={view.prestige_available ? "Prestige möglich" : `${view.prestige || 0} Stern${view.prestige === 1 ? "" : "e"}`} accent={ROLE_COLORS.honor} testId="xp-prestige" />
               <Stat label="Login-Serie" value={view.login_streak || 0} hint="Tage in Folge" accent={ROLE_COLORS.ok} />
             </div>
-            <Panel title={`Tagesdeckel heute (${caps.day})`} icon={Gauge} accent="#29B6E8" hint="Wie oft eine Quelle heute schon XP gebracht hat – volle Deckel bringen bis Mitternacht nichts mehr." testId="xp-caps">
+            <Panel title={`Tagesdeckel heute (${caps.day})`} icon={Gauge} accent="#23AAE1" hint="Wie oft eine Quelle heute schon XP gebracht hat – volle Deckel bringen bis Mitternacht nichts mehr." testId="xp-caps">
               <div className="tls-swipe pb-0">
                 <table className="w-full tls-type-small min-w-[480px]">
                   <thead className="tls-type-label text-white/45">
@@ -85,7 +85,7 @@ export function XpTab({ board = false }) {
                         <td className="py-2 pr-3 text-right tabular-nums">{row.xp}</td>
                         <td className="py-2 pr-3 w-1/3">
                           {row.cap ? (
-                            <span className="block h-2 bg-white/5 rounded-sm overflow-hidden"><span className="block h-full" style={{ width: `${Math.min(100, Math.round((row.used / row.cap) * 100))}%`, backgroundColor: row.full ? ROLE_COLORS.warn : "#29B6E8" }} /></span>
+                            <span className="block h-2 bg-white/5 rounded-sm overflow-hidden"><span className="block h-full" style={{ width: `${Math.min(100, Math.round((row.used / row.cap) * 100))}%`, backgroundColor: row.full ? ROLE_COLORS.warn : "#23AAE1" }} /></span>
                           ) : <span className="text-white/35">ohne Deckel</span>}
                         </td>
                         <td className={`py-2 text-right tabular-nums ${row.full ? "text-warn font-bold" : ""}`}>{row.cap ? `${row.used} / ${row.cap}${row.full ? " · voll" : ""}` : row.used}</td>

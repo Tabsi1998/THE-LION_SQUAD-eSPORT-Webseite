@@ -69,10 +69,10 @@ export function OnsiteAccessPanel({ tournamentId }) {
   if (!state) return null;
   const stateText = state.enabled ? (state.open_now ? "An – gilt gerade" : "An – gilt im Zeitfenster") : "Aus";
   return (
-    <section className="border border-[#29B6E8]/25 bg-[#29B6E8]/5 rounded-sm p-4" data-testid="onsite-access-panel">
+    <section className="border border-brand/25 bg-brand/5 rounded-sm p-4" data-testid="onsite-access-panel">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div className="min-w-0">
-          <h3 className="inline-flex items-center gap-2 tls-type-card"><QrCode className="w-4 h-4 text-[#29B6E8]" /> Vor-Ort-Anmeldung über QR</h3>
+          <h3 className="inline-flex items-center gap-2 tls-type-card"><QrCode className="w-4 h-4 text-brand" /> Vor-Ort-Anmeldung über QR</h3>
           <p className="mt-1 max-w-2xl tls-type-body text-white/65">
             Auch Nicht-Mitglieder (z. B. Begleitpersonen) melden sich über den QR-Code am TV oder am Aushang an. Danach sehen sie
             dieses Turnier – sonst nichts aus dem Mitgliederbereich.
@@ -102,7 +102,7 @@ export function OnsiteAccessPanel({ tournamentId }) {
 export function OnsiteMark({ via }) {
   if (via !== "onsite") return null;
   return (
-    <span className="ml-2 inline-flex items-center gap-1 border border-[#29B6E8]/40 text-[#29B6E8] rounded-sm px-1.5 py-0.5 tls-type-label align-middle" title="Über den QR-Code vor Ort angemeldet" data-testid="onsite-mark">
+    <span className="ml-2 inline-flex items-center gap-1 border border-brand/40 text-brand rounded-sm px-1.5 py-0.5 tls-type-label align-middle" title="Über den QR-Code vor Ort angemeldet" data-testid="onsite-mark">
       <QrCode className="w-3 h-3" aria-hidden="true" /> Vor Ort
     </span>
   );

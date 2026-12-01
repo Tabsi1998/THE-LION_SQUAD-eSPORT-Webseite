@@ -35,7 +35,7 @@ export function applicationState(app, formatDay = (value) => value) {
 }
 
 export const STATE_TONE_CLASS = {
-  open: "border-[#29B6E8]/45 text-[#29B6E8]",
+  open: "border-brand/45 text-brand",
   wait: "border-quiet/45 text-quiet",
   done: "border-ok/40 text-ok",
   stop: "border-white/20 text-white/55",

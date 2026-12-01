@@ -115,7 +115,7 @@ export default function EventDutyWishesPage() {
               <StatusChip kind="done" label={view.event.cancelled ? "Event abgesagt" : "Frist vorbei"} testId="duty-wishes-deadline" />
             )}
             {view.assigned ? (
-              <Link to={`/events/${encodeURIComponent(view.event.slug || view.event.id)}/dienst`} className="inline-flex min-h-11 items-center gap-1 tls-type-label text-[#29B6E8] hover:underline">
+              <Link to={`/events/${encodeURIComponent(view.event.slug || view.event.id)}/dienst`} className="inline-flex min-h-11 items-center gap-1 tls-type-label text-brand hover:underline">
                 Mein Dienst <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
               </Link>
             ) : null}
@@ -170,9 +170,9 @@ function DayCard({ day, value, open, glow, onChange }) {
             <button key={option.key} type="button" role="radio" aria-checked={on} disabled={!open}
               onClick={() => onChange({ choice: on ? "" : option.key })} data-testid={`duty-wishes-option-${day.date}-${option.key}`}
               className={`flex min-h-12 items-center gap-3 rounded-sm border px-3 py-2 text-left transition-[background-color,border-color] duration-fast ease-tls disabled:cursor-default ${on
-                ? cannot ? "border-warn bg-warn/15" : "border-[#29B6E8] bg-[#29B6E8]/10"
+                ? cannot ? "border-warn bg-warn/15" : "border-brand bg-brand/10"
                 : "border-white/10 hover:bg-white/[0.04]"}`}>
-              <span className={`inline-flex h-5 w-5 shrink-0 items-center justify-center rounded-full border ${on ? cannot ? "border-warn bg-warn text-black" : "border-[#29B6E8] bg-[#29B6E8] text-black" : "border-white/40"}`} aria-hidden="true">
+              <span className={`inline-flex h-5 w-5 shrink-0 items-center justify-center rounded-full border ${on ? cannot ? "border-warn bg-warn text-black" : "border-brand bg-brand text-black" : "border-white/40"}`} aria-hidden="true">
                 {on ? (cannot ? <AlertTriangle className="h-3 w-3" /> : <Check className="h-3 w-3" />) : null}
               </span>
               <span className="min-w-0 flex-1">
@@ -187,7 +187,7 @@ function DayCard({ day, value, open, glow, onChange }) {
         <span className="tls-type-label text-white/60">Notiz an die Leitung (freiwillig)</span>
         <textarea value={value.note} onChange={(event) => onChange({ note: event.target.value.slice(0, WISH_NOTE_MAX) })} disabled={!open} rows={2}
           maxLength={WISH_NOTE_MAX} placeholder="Zum Beispiel: erst ab 9 Uhr da" data-testid={`duty-wishes-note-${day.date}`}
-          className="mt-1.5 w-full rounded-sm border border-white/10 bg-[#0A0A0A] px-3 py-2 text-white placeholder:text-white/30 focus:border-[#29B6E8] focus:outline-none disabled:opacity-60" />
+          className="mt-1.5 w-full rounded-sm border border-white/10 bg-[#0A0A0A] px-3 py-2 text-white placeholder:text-white/30 focus:border-brand focus:outline-none disabled:opacity-60" />
         <span className="mt-1 block text-right tls-type-small tabular-nums text-white/45">{value.note.length}/{WISH_NOTE_MAX}</span>
       </label>
     </Glow>

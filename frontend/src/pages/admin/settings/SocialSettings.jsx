@@ -17,21 +17,21 @@ export function SocialsTab({ brand, setSocialLink, addSocialLink, removeSocialLi
       <div className="border border-white/10 bg-[#121212] rounded-sm p-5 space-y-4">
         <div className="flex items-start justify-between gap-3">
           <div>
-            <span className="tls-type-label text-[#29B6E8]">Footer & SEO</span>
+            <span className="tls-type-label text-brand">Footer & SEO</span>
             <h2 className="tls-type-section mt-1">Social Links</h2>
             <p className="tls-type-body text-white/55 mt-2 max-w-2xl">
               Diese Liste steuert die Icons im Footer und die Social-Erkennung für Suchmaschinen. Nur aktive Links mit URL werden ausgespielt.
             </p>
           </div>
-          <button type="button" onClick={addSocialLink} className="inline-flex items-center gap-2 px-4 py-2 border border-[#29B6E8]/45 text-[#29B6E8] rounded-sm tls-type-label">
+          <button type="button" onClick={addSocialLink} className="inline-flex items-center gap-2 px-4 py-2 border border-brand/45 text-brand rounded-sm tls-type-label">
             <Plus className="w-3.5 h-3.5" /> Link
           </button>
         </div>
         {/* Kanäle aus Dolibarr (#326 Teil 4): die öffentlichen Kanäle des Vereins aus dem Vereinsmodul */}
-        <div className={`border rounded-sm p-4 space-y-1 ${brand.channels_from_dolibarr ? "border-[#29B6E8]/40 bg-[#29B6E8]/5" : "border-white/10"}`} data-testid="socials-dolibarr">
+        <div className={`border rounded-sm p-4 space-y-1 ${brand.channels_from_dolibarr ? "border-brand/40 bg-brand/5" : "border-white/10"}`} data-testid="socials-dolibarr">
           <div className="flex flex-wrap items-center justify-between gap-2 tls-type-small text-white/80 font-bold">
             <span data-testid="socials-dolibarr-title">{brand.channels_from_dolibarr ? "Kanäle kommen aus Dolibarr" : "Kanäle von Hand"}</span>
-            <Link to="/admin/dolibarr?tab=features" className="tls-type-small text-[#29B6E8] hover:underline font-bold" data-testid="socials-dolibarr-features">Schalter: Dolibarr → Funktionen →</Link>
+            <Link to="/admin/dolibarr?tab=features" className="tls-type-small text-brand hover:underline font-bold" data-testid="socials-dolibarr-features">Schalter: Dolibarr → Funktionen →</Link>
           </div>
           <p className="tls-type-small text-white/50">Footer und Suchmaschinen nehmen dann die öffentlichen Kanäle des Vereins aus dem Vereinsmodul (Einrichtung → Vereine → Kanäle und Konten), in dessen Reihenfolge – stündlich nachgelesen. Stehen dort keine, gilt die Liste unten; sie bleibt auch der Rückfall.</p>
         </div>
@@ -42,7 +42,7 @@ export function SocialsTab({ brand, setSocialLink, addSocialLink, removeSocialLi
               <BrandField label="Label" value={social.label || ""} onChange={(v) => setSocialLink(index, "label", v)} testId={`brand-social-label-${index}`} />
               <BrandField label="URL" value={social.url || ""} onChange={(v) => setSocialLink(index, "url", v)} testId={`brand-social-url-${index}`} placeholder="https://..." />
               <label className="inline-flex items-center gap-2 tls-type-small h-10">
-                <input type="checkbox" checked={social.enabled !== false} onChange={(e) => setSocialLink(index, "enabled", e.target.checked)} className="accent-[#29B6E8]" />
+                <input type="checkbox" checked={social.enabled !== false} onChange={(e) => setSocialLink(index, "enabled", e.target.checked)} className="accent-brand" />
                 Aktiv
               </label>
               <button type="button" onClick={() => removeSocialLink(index)} className="h-10 px-3 border border-live/35 text-live rounded-sm inline-flex items-center justify-center">
@@ -52,7 +52,7 @@ export function SocialsTab({ brand, setSocialLink, addSocialLink, removeSocialLi
           ))}
           {!(brand.social_links || []).length && <div className="tls-type-small text-quiet border border-dashed border-white/10 rounded-sm p-4">Noch keine Social Links gepflegt.</div>}
         </div>
-        <button onClick={saveBrand} disabled={saving} data-testid="socials-save" className="px-5 py-2 bg-[#29B6E8] text-black font-bold uppercase tracking-wider rounded-sm disabled:opacity-50">{saving ? "Speichere..." : "Socials speichern"}</button>
+        <button onClick={saveBrand} disabled={saving} data-testid="socials-save" className="px-5 py-2 bg-brand text-black font-bold uppercase tracking-wider rounded-sm disabled:opacity-50">{saving ? "Speichere..." : "Socials speichern"}</button>
       </div>
     </div>
   );

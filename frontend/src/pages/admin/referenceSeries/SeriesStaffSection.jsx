@@ -113,7 +113,7 @@ export function SeriesStaffSection({ series }) {
 
   return (
     <section className="border border-white/10 rounded-sm bg-[#121212] p-4" aria-labelledby="series-staff-heading" data-testid="series-staff">
-      <h2 id="series-staff-heading" className="tls-type-label text-[#29B6E8]">Captains</h2>
+      <h2 id="series-staff-heading" className="tls-type-label text-brand">Captains</h2>
       <p className="mt-1 tls-type-small text-white/60" data-testid="series-staff-mode">{publishModeSentence(series.publish_mode)}</p>
       {failed && <p className="mt-3 tls-type-small text-white/60" data-testid="series-staff-error">{failed}</p>}
       {rows && rows.length === 0 && <p className="mt-3 tls-type-small text-white/50" data-testid="series-staff-empty">Noch kein Captain. Ergebnisse trägt bis dahin der Vorstand ein.</p>}

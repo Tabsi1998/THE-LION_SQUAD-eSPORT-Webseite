@@ -32,10 +32,10 @@ function TeamRow({ team }) {
     <>
       <div className="flex flex-wrap items-center gap-3">
         <div className="w-10 h-10 bg-[#0A0A0A] border border-white/10 rounded-sm overflow-hidden flex items-center justify-center shrink-0">
-          {team.logo_url ? <img src={resolveMediaUrl(team.logo_url)} alt="" className="w-full h-full object-cover" /> : <span className="tls-type-small font-black text-[#29B6E8]">{team.tag}</span>}
+          {team.logo_url ? <img src={resolveMediaUrl(team.logo_url)} alt="" className="w-full h-full object-cover" /> : <span className="tls-type-small font-black text-brand">{team.tag}</span>}
         </div>
         <div className="min-w-0 flex-1 basis-48">
-          <div className="font-bold [overflow-wrap:anywhere]">{team.name} <span className="tls-type-small text-[#29B6E8]">[{team.tag}]</span></div>
+          <div className="font-bold [overflow-wrap:anywhere]">{team.name} <span className="tls-type-small text-brand">[{team.tag}]</span></div>
           <div className="tls-type-small text-white/50 [overflow-wrap:anywhere]">
             {team.leader_gone
               ? <span className="inline-flex items-center gap-1 text-warn font-bold" data-testid={`admin-team-orphan-${team.id}`}><UserX className="w-3 h-3" aria-hidden="true" /> Ohne aktive Teamleitung</span>
@@ -60,7 +60,7 @@ function TeamRow({ team }) {
       </div>
     );
   }
-  return <Link to={`/teams/${team.id}`} data-testid={`admin-team-${team.id}`} className="tls-card block border border-white/10 bg-[#121212] rounded-sm p-3 hover:border-[#29B6E8]/40">{body}</Link>;
+  return <Link to={`/teams/${team.id}`} data-testid={`admin-team-${team.id}`} className="tls-card block border border-white/10 bg-[#121212] rounded-sm p-3 hover:border-brand/40">{body}</Link>;
 }
 
 export default function AdminTeamsPage() {
@@ -99,7 +99,7 @@ export default function AdminTeamsPage() {
 
   return (
     <AdminLayout>
-      <span className="tls-type-label text-[#29B6E8]">eSports</span>
+      <span className="tls-type-label text-brand">eSports</span>
       <h1 className="tls-type-title mt-1"><ShortCaps>Teams</ShortCaps></h1>
       <p className="mt-2 text-white/55 tls-type-body max-w-2xl">
         Alle Teams, auch private. Mitglieder, Rollen und Leitung verwaltest du auf der Teamseite – ein Klick auf die Zeile führt dorthin.
@@ -114,7 +114,7 @@ export default function AdminTeamsPage() {
             aria-selected={tab === entry.key}
             onClick={() => { setTab(entry.key); setPage(0); }}
             data-testid={`admin-teams-tab-${entry.key}`}
-            className={`min-h-11 px-3 py-1.5 tls-type-label rounded-sm border ${tab === entry.key ? "bg-[#29B6E8] text-black border-[#29B6E8]" : "border-white/10 text-white/60 hover:text-white hover:border-white/20"}`}
+            className={`min-h-11 px-3 py-1.5 tls-type-label rounded-sm border ${tab === entry.key ? "bg-brand text-black border-brand" : "border-white/10 text-white/60 hover:text-white hover:border-white/20"}`}
           >
             {entry.label}
           </button>
@@ -174,7 +174,7 @@ export default function AdminTeamsPage() {
           <div className="flex items-center gap-2 tls-type-label text-warn"><KeyRound className="w-4 h-4" aria-hidden="true" /> Beitrittscodes</div>
           <p className="tls-type-body text-white/65">Gibt allen Teams auf einmal einen neuen Beitrittscode – zum Beispiel nach einer Bereinigung. Einzelne Teams erneuern ihren Code selbst unter „Einladen“.</p>
           <label className="flex items-center gap-3 min-h-11 cursor-pointer tls-type-small font-bold">
-            <input type="checkbox" checked={renewLinks} onChange={(event) => setRenewLinks(event.target.checked)} data-testid="admin-teams-renew-links" className="accent-[#29B6E8]" />
+            <input type="checkbox" checked={renewLinks} onChange={(event) => setRenewLinks(event.target.checked)} data-testid="admin-teams-renew-links" className="accent-brand" />
             Einladungs-Links mit erneuern
           </label>
           {renewError ? <AuthFormAlert id="admin-teams-renew-error">{renewError}</AuthFormAlert> : null}

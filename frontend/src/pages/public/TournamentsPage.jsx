@@ -26,14 +26,14 @@ const MODES = [
 
 /** Ein Chip der zweiten Filterzeile: weich und rund, aktiv gefüllt (Cyan, „Nur meine“ in Gold wie bei den Events). */
 function Chip({ testId, active, tone = "brand", onClick, children }) {
-  const on = tone === "honor" ? "bg-honor text-black" : "bg-[#29B6E8] text-black";
+  const on = tone === "honor" ? "bg-honor text-black" : "bg-brand text-black";
   return (
     <button
       type="button"
       onClick={onClick}
       aria-pressed={active}
       data-testid={testId}
-      className={`shrink-0 whitespace-nowrap rounded-full px-3.5 py-1.5 tls-type-small font-bold transition-colors duration-200 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#29B6E8] ${
+      className={`shrink-0 whitespace-nowrap rounded-full px-3.5 py-1.5 tls-type-small font-bold transition-colors duration-200 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand ${
         active ? on : "bg-white/[0.05] text-white/65 hover:bg-white/[0.09] hover:text-white"
       }`}
     >
@@ -171,7 +171,7 @@ export default function TournamentsPage() {
     <PublicLayout>
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12 md:py-16">
         <div className="mb-10">
-          <span className="tls-type-label text-[#29B6E8]">Turniere</span>
+          <span className="tls-type-label text-brand">Turniere</span>
           <h1 className="mt-2 tls-type-title"><ShortCaps>Alle Turniere</ShortCaps></h1>
           <p className="mt-3 text-white/60 max-w-xl">Online und vor Ort. Einzelspieler, Teams und Mehrspieler. Vom kleinen Pokal bis zur Saison-Liga.</p>
         </div>
@@ -186,8 +186,8 @@ export default function TournamentsPage() {
               aria-pressed={statusFilter === f.v}
               className={`shrink-0 px-4 py-2 tls-type-label rounded-sm border transition ${
                 statusFilter === f.v
-                  ? "bg-[#29B6E8] text-black border-[#29B6E8]"
-                  : "bg-transparent text-white/70 border-white/10 hover:border-[#29B6E8]/40"
+                  ? "bg-brand text-black border-brand"
+                  : "bg-transparent text-white/70 border-white/10 hover:border-brand/40"
               }`}
             >
               {f.label}

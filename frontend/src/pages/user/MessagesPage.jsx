@@ -277,7 +277,7 @@ export default function MessagesPage() {
           <aside className={`${showList ? "flex" : "hidden md:flex"} flex-col min-h-0 h-[calc(100dvh-7rem)] md:h-auto border border-white/10 bg-[#121212] rounded-sm overflow-hidden`}>
             <div className="px-4 py-3 border-b border-white/10">
               <div className="flex items-center gap-2">
-                <MessageSquare className="w-4 h-4 text-[#29B6E8]" />
+                <MessageSquare className="w-4 h-4 text-brand" />
                 <h1 className="tls-type-title"><ShortCaps>Chats</ShortCaps></h1>
               </div>
               <div className="relative mt-3">
@@ -302,7 +302,7 @@ export default function MessagesPage() {
                       type="button"
                       onClick={() => open(candidate.id)}
                       data-testid={`messages-candidate-${candidate.id}`}
-                      className="w-full text-left border border-white/10 hover:border-[#29B6E8]/45 bg-[#0A0A0A] rounded-sm p-3 transition"
+                      className="w-full text-left border border-white/10 hover:border-brand/45 bg-[#0A0A0A] rounded-sm p-3 transition"
                     >
                       <div className={`font-bold tls-type-small ${nameWrapClass(candidate.display_name || candidate.username)}`}><BreakableName>{candidate.display_name || candidate.username}</BreakableName></div>
                       <div className={`tls-type-small text-quiet ${nameWrapClass(candidate.username)}`}><BreakableName>{`@${candidate.username}`}</BreakableName></div>
@@ -319,13 +319,13 @@ export default function MessagesPage() {
                     const unread = Number(item.unread_count || 0);
                     const body = (
                       <>
-                        <span className={`mt-0.5 shrink-0 inline-flex h-9 w-9 items-center justify-center rounded-sm ${item.kind === "tournament" ? "bg-brand/10 text-brand" : "bg-[#29B6E8]/10 text-[#29B6E8]"}`}>
+                        <span className={`mt-0.5 shrink-0 inline-flex h-9 w-9 items-center justify-center rounded-sm ${item.kind === "tournament" ? "bg-brand/10 text-brand" : "bg-brand/10 text-brand"}`}>
                           <Icon className="w-4 h-4" />
                         </span>
                         <span className="min-w-0 flex-1">
                           <span className="flex items-baseline justify-between gap-2">
                             <span className={`font-bold tls-type-small ${nameWrapClass(item.title)} ${unread ? "text-white" : "text-white/85"}`}><BreakableName>{item.title}</BreakableName></span>
-                            <span className={`shrink-0 tls-type-small ${unread ? "text-[#29B6E8]" : "text-quiet"}`}>{chatTime(item.updated_at)}</span>
+                            <span className={`shrink-0 tls-type-small ${unread ? "text-brand" : "text-quiet"}`}>{chatTime(item.updated_at)}</span>
                           </span>
                           <span className="flex items-center justify-between gap-2">
                             <span data-preview="" className="tls-type-small text-white/45 truncate">{chatPreview(item)}</span>
@@ -334,7 +334,7 @@ export default function MessagesPage() {
                         </span>
                       </>
                     );
-                    const className = `w-full text-left px-4 py-3 border-b border-white/5 transition flex items-start gap-3 ${current ? "bg-[#29B6E8]/10" : "hover:bg-white/[0.03]"}`;
+                    const className = `w-full text-left px-4 py-3 border-b border-white/5 transition flex items-start gap-3 ${current ? "bg-brand/10" : "hover:bg-white/[0.03]"}`;
                     return item.kind === "direct" ? (
                       <button key={item.key} type="button" onClick={() => open(item.target_id)} aria-current={current ? "true" : undefined} data-testid={`conversation-item-${item.target_id}`} className={className}>
                         {body}

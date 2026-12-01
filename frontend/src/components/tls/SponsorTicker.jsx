@@ -67,7 +67,7 @@ export function SponsorTicker({ className = "", compact = false, placement = "ho
   const shellClass = compact
     ? "bg-transparent"
     : spotlight
-      ? "border-y border-[#29B6E8]/15 bg-black"
+      ? "border-y border-brand/15 bg-black"
       : "border-y border-white/5 bg-[#070707]";
   return (
     <section className={`relative max-w-full overflow-hidden ${shellClass} ${className}`} aria-label={compact ? "Sponsoren" : undefined} data-testid="sponsor-ticker">
@@ -79,17 +79,17 @@ export function SponsorTicker({ className = "", compact = false, placement = "ho
       {mainBanner ? (
         <div className="max-w-5xl mx-auto px-4 pt-7 pb-1" data-testid="sponsor-main-banner">
           <div className="pb-2 text-center">
-            <span className="tls-type-label text-[#29B6E8]/70">Hauptsponsor</span>
+            <span className="tls-type-label text-brand/70">Hauptsponsor</span>
           </div>
           <a href={mainBanner.link || undefined} target={mainBanner.link ? "_blank" : undefined} rel="noreferrer" aria-label={mainBanner.name}
-            className="block rounded-sm overflow-hidden border border-[#29B6E8]/20 hover:border-[#29B6E8]/50 transition">
+            className="block rounded-sm overflow-hidden border border-brand/20 hover:border-brand/50 transition">
             <img src={resolveMediaUrl(mainBanner.banner_url)} alt={mainBanner.name} loading="lazy" className="block w-full h-auto max-h-60 object-contain bg-[#071114]" />
           </a>
         </div>
       ) : null}
       {spotlight && items.length > 0 && (
         <div className={`max-w-7xl mx-auto px-4 ${mainBanner ? "pt-5" : "pt-6"} pb-0 text-center`} data-testid="sponsor-ticker-title">
-          <span className="tls-type-label text-[#29B6E8]/80">Sponsoren</span>
+          <span className="tls-type-label text-brand/80">Sponsoren</span>
         </div>
       )}
       {compact && heading && items.length > 0 ? <div className={BAND_HEADING_CLASS} data-testid="sponsor-ticker-heading">{heading}</div> : null}

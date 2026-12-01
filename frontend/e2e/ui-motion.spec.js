@@ -185,7 +185,7 @@ test.describe("Oberfläche, Welle 1: Kopfleiste, Menü, Seitenwechsel, Social-Lo
     expect((await look()).transform).toBe("none");
     await card.hover();
     await page.waitForTimeout(450);
-    expect(await look()).toEqual({ transform: "matrix(1, 0, 0, 1, 0, -5)", border: "rgba(41, 182, 232, 0.55)" });
+    expect(await look()).toEqual({ transform: "matrix(1, 0, 0, 1, 0, -5)", border: "rgba(35, 170, 225, 0.55)" });
     if (SHOTS) {
       const box = await card.boundingBox();
       await page.screenshot({ path: `${SHOTS}/karte-hover-1440.png`, clip: { x: Math.max(0, box.x - 24), y: Math.max(0, box.y - 24), width: Math.min(1440, box.width + 48), height: box.height + 60 } });
@@ -197,13 +197,13 @@ test.describe("Oberfläche, Welle 1: Kopfleiste, Menü, Seitenwechsel, Social-Lo
     await page.evaluate(() => { document.documentElement.dataset.seasonIntensity = "normal"; });
     await card.hover();
     await page.waitForTimeout(450);
-    expect(await look()).toEqual({ transform: "matrix(1, 0, 0, 1, 0, -5)", border: "rgba(41, 182, 232, 0.55)" });
+    expect(await look()).toEqual({ transform: "matrix(1, 0, 0, 1, 0, -5)", border: "rgba(35, 170, 225, 0.55)" });
     await page.mouse.move(2, 2);
     await page.waitForTimeout(450);
     await page.evaluate(() => { document.documentElement.dataset.seasonStillCards = ""; });
     await card.hover();
     await page.waitForTimeout(450);
-    expect(await look()).toEqual({ transform: "none", border: "rgba(41, 182, 232, 0.55)" });
+    expect(await look()).toEqual({ transform: "none", border: "rgba(35, 170, 225, 0.55)" });
   });
 
   test("Einblenden auf Listen (#1074): das Raster blendet seine Karten nacheinander ein", async ({ page }) => {
@@ -214,7 +214,7 @@ test.describe("Oberfläche, Welle 1: Kopfleiste, Menü, Seitenwechsel, Social-Lo
       start_date: "2026-11-14T10:00:00+01:00", max_participants: 16, participant_count: 4 + index, banner_url: "/api/static/uploads/public/cup.svg",
     }));
     await page.route("**/api/tournaments?**", (route) => route.fulfill({ contentType: "application/json", body: JSON.stringify(list) }));
-    await page.route("**/api/static/uploads/public/cup.svg", (route) => route.fulfill({ contentType: "image/svg+xml", body: '<svg xmlns="http://www.w3.org/2000/svg" width="160" height="90"><rect width="160" height="90" fill="#29B6E8"/></svg>' }));
+    await page.route("**/api/static/uploads/public/cup.svg", (route) => route.fulfill({ contentType: "image/svg+xml", body: '<svg xmlns="http://www.w3.org/2000/svg" width="160" height="90"><rect width="160" height="90" fill="#23AAE1"/></svg>' }));
     await page.goto("/tournaments");
     const grid = page.locator(".tls-reveal-grid").first();
     await expect(grid).toHaveAttribute("data-reveal", /hidden|shown/);

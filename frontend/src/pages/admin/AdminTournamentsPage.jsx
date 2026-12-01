@@ -182,11 +182,11 @@ function TournamentList() {
       {/* Kopf (#2463): Er bricht als Ganzes um - der Knopf rutscht unter die Überschrift, statt „Turniere“ mitten im Wort zu teilen. */}
       <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-3 mb-8" data-testid="admin-tournaments-head">
         <div className="min-w-0">
-          <span className="tls-type-label text-[#29B6E8]">Turniere</span>
+          <span className="tls-type-label text-brand">Turniere</span>
           <h1 className="tls-type-title [overflow-wrap:normal]"><ShortCaps>Turniere</ShortCaps></h1>
         </div>
         {isTournamentLead && (
-          <Link to="/admin/tournaments/new" data-testid="admin-new-tournament" className="inline-flex items-center gap-2 px-5 py-2.5 bg-[#29B6E8] text-black font-bold uppercase tracking-wider rounded-sm hover:bg-[#1E95C2] transition">
+          <Link to="/admin/tournaments/new" data-testid="admin-new-tournament" className="inline-flex items-center gap-2 px-5 py-2.5 bg-brand text-black font-bold uppercase tracking-wider rounded-sm hover:bg-[#2186B2] transition">
             <Plus className="w-4 h-4" /> Neues Turnier
           </Link>
         )}
@@ -198,7 +198,7 @@ function TournamentList() {
               value={query}
             onChange={(event) => updateFilterParams({ q: event.target.value })}
             data-testid="admin-tournament-search"
-            className="w-full rounded-sm border border-white/10 bg-[#0A0A0A] py-2.5 pl-10 pr-3 text-sm text-white placeholder:text-white/35 focus:border-[#29B6E8]/60 focus:outline-none"
+            className="w-full rounded-sm border border-white/10 bg-[#0A0A0A] py-2.5 pl-10 pr-3 text-sm text-white placeholder:text-white/35 focus:border-brand/60 focus:outline-none"
             placeholder="Turnier, Spiel, Format, Adresse oder Plattform suchen"
           />
         </label>
@@ -206,7 +206,7 @@ function TournamentList() {
           value={statusFilter}
           onChange={(event) => updateFilterParams({ status: event.target.value })}
           data-testid="admin-tournament-status-filter"
-          className="w-full rounded-sm border border-white/10 bg-[#0A0A0A] px-3 py-2.5 text-sm text-white focus:border-[#29B6E8]/60 focus:outline-none"
+          className="w-full rounded-sm border border-white/10 bg-[#0A0A0A] px-3 py-2.5 text-sm text-white focus:border-brand/60 focus:outline-none"
         >
           <option value="">Alle außer Archiv ({list.length - (statusCounts.archived || 0)})</option>
           {TOURNAMENT_STATUS_OPTIONS.map(([value, label]) => <option key={value} value={value}>{label} ({statusCounts[value] || 0})</option>)}
@@ -218,7 +218,7 @@ function TournamentList() {
           type="button"
           onClick={exportCsv}
           disabled={filteredList.length === 0}
-          className="inline-flex items-center justify-center gap-2 rounded-sm border border-white/15 px-3 py-2 tls-type-label text-white/65 hover:border-[#29B6E8]/45 hover:text-white disabled:opacity-40"
+          className="inline-flex items-center justify-center gap-2 rounded-sm border border-white/15 px-3 py-2 tls-type-label text-white/65 hover:border-brand/45 hover:text-white disabled:opacity-40"
         >
           <Download className="h-3.5 w-3.5" /> CSV
         </button>
@@ -234,7 +234,7 @@ function TournamentList() {
             <li key={t.id} data-testid={`admin-tr-${t.slug}`} className="rounded-sm border border-white/10 bg-[#121212] p-4">
               <div className="flex items-start gap-3">
                 <div className="min-w-0 flex-1">
-                  <Link to={`/admin/tournaments/${t.id}`} className="font-semibold [overflow-wrap:anywhere] hover:text-[#29B6E8]">{t.title}</Link>
+                  <Link to={`/admin/tournaments/${t.id}`} className="font-semibold [overflow-wrap:anywhere] hover:text-brand">{t.title}</Link>
                   <div className="mt-1 tls-type-small text-white/55">{[gameLabel(t.game), formatTournamentDisplay(t)].filter(Boolean).join(" · ") || "—"}</div>
                 </div>
                 <div className="shrink-0 text-right" data-testid={`admin-tr-participants-${t.slug}`}>
@@ -279,7 +279,7 @@ function TournamentList() {
             {filteredList.map((t) => (
               <tr key={t.id} data-testid={`admin-tr-${t.slug}`}>
                 <td className="px-3 py-3">
-                  <Link to={`/admin/tournaments/${t.id}`} className="font-semibold [overflow-wrap:anywhere] hover:text-[#29B6E8]">{t.title}</Link>
+                  <Link to={`/admin/tournaments/${t.id}`} className="font-semibold [overflow-wrap:anywhere] hover:text-brand">{t.title}</Link>
                   <div className="mt-1 xl:hidden"><RulePills tournament={t} compact /></div>
                 </td>
                 <td className="px-3 py-3 text-white/70">{gameLabel(t.game) || "—"}</td>
@@ -336,7 +336,7 @@ const ACTION_ICON = "h-4 w-4 shrink-0";
 function RowActions({ tournament: t, isTournamentLead, onStatus, onDelete }) {
   return (
     <>
-      <Link to={`/admin/tournaments/${t.id}?tab=participants`} title="Teilnehmer" aria-label={`Teilnehmer: ${t.title}`} className={`${ACTION_CLASS} hover:text-[#29B6E8]`}>
+      <Link to={`/admin/tournaments/${t.id}?tab=participants`} title="Teilnehmer" aria-label={`Teilnehmer: ${t.title}`} className={`${ACTION_CLASS} hover:text-brand`}>
         <Users className={ACTION_ICON} aria-hidden="true" />
       </Link>
       {isTournamentLead && t.status === "draft" ? (
@@ -380,7 +380,7 @@ function RulePills({ tournament, compact = false }) {
 
 function RulePill({ label, tone = "default" }) {
   const cls = tone === "cyan"
-    ? "border-[#29B6E8]/35 bg-[#29B6E8]/10 text-[#29B6E8]"
+    ? "border-brand/35 bg-brand/10 text-brand"
     : tone === "gold"
       ? "border-white/35 bg-white/10 text-white"
       : tone === "purple"

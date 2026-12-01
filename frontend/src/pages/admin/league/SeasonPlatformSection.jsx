@@ -75,7 +75,7 @@ export function SeasonPlatformSection({ seasonId, form, set, id, version }) {
           hint="Ein Spiel-ID-Feld mit Auswahl. Die Spieler tragen den Wert im Profil ein." testId="season-platform-field" />
       )}
       {offerSuggestion ? (
-        <div className={`${BOX} border-[#29B6E8]/30 bg-[#29B6E8]/5 text-white/80 flex flex-wrap items-center gap-x-3 gap-y-2`} data-testid="season-platform-suggestion">
+        <div className={`${BOX} border-brand/30 bg-brand/5 text-white/80 flex flex-wrap items-center gap-x-3 gap-y-2`} data-testid="season-platform-suggestion">
           <span className="min-w-0 flex-1">Vorschlag: „{suggested.label}“ – am Spiel als Plattform gekennzeichnet.</span>
           <button type="button" onClick={() => chooseField(suggested.key)} data-testid="season-platform-suggestion-take"
             className="tls-btn tls-btn--secondary min-h-[44px] px-3 py-2 rounded-sm tls-type-label">Übernehmen</button>

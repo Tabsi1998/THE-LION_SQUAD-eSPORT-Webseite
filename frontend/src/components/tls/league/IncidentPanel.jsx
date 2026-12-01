@@ -31,7 +31,7 @@ const PRIMARY = "tls-btn tls-btn--primary inline-flex min-h-11 items-center just
 const SECONDARY = "tls-btn tls-btn--secondary inline-flex min-h-11 items-center justify-center gap-2 rounded-sm px-4 py-2 tls-type-label disabled:opacity-50";
 const QUIET = "tls-btn tls-btn--quiet inline-flex min-h-11 items-center justify-center gap-2 rounded-sm px-3 py-2 tls-type-label disabled:opacity-50";
 const LEGEND = "tls-type-label text-white/60";
-const TONES = { proposed: "border-warn/45", in_review: "border-warn/55", agreed: "border-ok/40", decided: "border-[#29B6E8]/40", withdrawn: "border-white/10", closed: "border-white/10" };
+const TONES = { proposed: "border-warn/45", in_review: "border-warn/55", agreed: "border-ok/40", decided: "border-brand/40", withdrawn: "border-white/10", closed: "border-white/10" };
 
 /**
  * Öffentlich (auch für Gäste): nur, dass eine Map in Klärung ist oder nicht zählt - nie der Vorfall selbst. Höchstens ein Element
@@ -389,7 +389,7 @@ function IncidentCard({ league, info, incident, matchId, busy, run, onChanged, o
         <button type="button" disabled={busy} onClick={withdraw} className={`${QUIET} mt-3`} data-testid={`incident-withdraw-${incident.id}`}><Undo2 className="h-4 w-4" aria-hidden="true" /> Zurückziehen</button>
       ) : null}
       {incident.decision ? (
-        <div className="mt-3 rounded-sm border border-[#29B6E8]/30 bg-[#29B6E8]/5 px-3 py-2 tls-type-small text-white/85" data-testid={`incident-decided-${incident.id}`}>
+        <div className="mt-3 rounded-sm border border-brand/30 bg-brand/5 px-3 py-2 tls-type-small text-white/85" data-testid={`incident-decided-${incident.id}`}>
           <p className="[overflow-wrap:anywhere]"><span className="text-white/55">Begründung: </span>{incident.decision.reason}</p>
           <p className="mt-1 tls-type-small text-white/65" data-testid={`incident-settled-${incident.id}`}>{settleSentence(incident.decision)}{incident.decision.settle_reason ? ` ${incident.decision.settle_reason}` : ""}</p>
         </div>
@@ -402,7 +402,7 @@ function IncidentCard({ league, info, incident, matchId, busy, run, onChanged, o
       {incident.voided ? (
         <p className="mt-2 tls-type-small text-white/60" data-testid={`incident-voided-${incident.id}`}>Die erste Austragung{scoreText(incident.voided.score, league.sides) ? ` (Stand ${scoreText(incident.voided.score, league.sides)})` : ""} zählt nicht – die Map wird nur einmal gewertet.</p>
       ) : null}
-      {incident.procedure ? <p className="mt-2 tls-type-small font-bold text-[#29B6E8]" data-testid={`incident-procedure-${incident.id}`}>Dazu läuft ein Verfahren.</p> : null}
+      {incident.procedure ? <p className="mt-2 tls-type-small font-bold text-brand" data-testid={`incident-procedure-${incident.id}`}>Dazu läuft ein Verfahren.</p> : null}
       {incident.between_maps ? null : <IncidentProofs incident={incident} league={league} matchId={matchId} />}
       {incident.can_decide ? <DecisionForm league={league} info={info} incident={incident} matchId={matchId} busy={busy} run={run} onChanged={onChanged} /> : null}
       {incident.can_settle ? <SettleForm key={incident.decision?.settled_at || "offen"} league={league} info={info} incident={incident} matchId={matchId} busy={busy} run={run} onChanged={onChanged} /> : null}
@@ -413,8 +413,8 @@ function IncidentCard({ league, info, incident, matchId, busy, run, onChanged, o
 
 function Choice({ name, value, checked, onChange, label, help, testId }) {
   return (
-    <label className={`flex min-h-11 cursor-pointer items-start gap-2 rounded-sm border px-3 py-2 tls-type-small ${checked ? "border-[#29B6E8]/60 bg-[#29B6E8]/10 text-white" : "border-white/10 text-white/80"}`}>
-      <input type="radio" name={name} value={value} className="mt-1 accent-[#29B6E8]" checked={checked} onChange={onChange} data-testid={testId} />
+    <label className={`flex min-h-11 cursor-pointer items-start gap-2 rounded-sm border px-3 py-2 tls-type-small ${checked ? "border-brand/60 bg-brand/10 text-white" : "border-white/10 text-white/80"}`}>
+      <input type="radio" name={name} value={value} className="mt-1 accent-brand" checked={checked} onChange={onChange} data-testid={testId} />
       <span className="min-w-0 font-bold">{label}{help ? <span className="block tls-type-small font-normal text-white/55">{help}</span> : null}</span>
     </label>
   );
@@ -445,7 +445,7 @@ function ReportForm({ league, info, matchId, busy, run, onChanged, onClose }) {
   };
   const quota = quotaHint(info, ownId, form.position, form.kind);
   return (
-    <form onSubmit={submit} className="tls-incident-open mt-4 space-y-5 rounded-sm border border-[#29B6E8]/35 bg-[#0A0A0A] p-4" data-testid="incident-form" noValidate>
+    <form onSubmit={submit} className="tls-incident-open mt-4 space-y-5 rounded-sm border border-brand/35 bg-[#0A0A0A] p-4" data-testid="incident-form" noValidate>
       <fieldset>
         <legend className={LEGEND}>1 · Um welche Map geht es?</legend>
         <div className="mt-2 flex flex-wrap gap-2">
@@ -556,7 +556,7 @@ export function IncidentPanel({ league, matchId, busy, run, onChanged }) {
     <section id="vorfaelle" className="mt-6 scroll-mt-24 rounded-sm border border-white/10 bg-[#121212] p-5" data-testid="incident-panel">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div className="min-w-0">
-          <div className="flex items-center gap-1 tls-type-label text-[#29B6E8]">
+          <div className="flex items-center gap-1 tls-type-label text-brand">
             Vorfälle · Regelwerk § 9
             <HelpLink thema="liga-captains" schritt="vorfall-melden" className="-my-2" />
           </div>

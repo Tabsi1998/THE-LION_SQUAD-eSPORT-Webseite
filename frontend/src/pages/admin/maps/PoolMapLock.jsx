@@ -52,7 +52,7 @@ export function PoolMapLock({ endpoint, pool, onDone, testId = "pool-lock" }) {
 
   return (
     <details className="group rounded-sm border border-white/10 bg-[#121212] p-4" data-testid={testId}>
-      <summary className="cursor-pointer select-none tls-type-small font-bold text-white/70 hover:text-white focus-visible:outline focus-visible:outline-1 focus-visible:outline-[#29B6E8] rounded-sm">
+      <summary className="cursor-pointer select-none tls-type-small font-bold text-white/70 hover:text-white focus-visible:outline focus-visible:outline-1 focus-visible:outline-brand rounded-sm">
         Map aus dem Pool nehmen
       </summary>
       <div className="mt-3 space-y-3">

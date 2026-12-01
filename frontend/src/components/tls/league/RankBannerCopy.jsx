@@ -58,7 +58,7 @@ export function TeamRankBanners({ rows, testId = "team-rank-banners" }) {
   return (
     <section className="border border-white/10 bg-[#121212] rounded-sm p-4 space-y-3" data-testid={testId} aria-labelledby={`${testId}-title`}>
       <div>
-        <h2 id={`${testId}-title`} className="tls-type-label text-[#29B6E8]">Rankingbanner</h2>
+        <h2 id={`${testId}-title`} className="tls-type-label text-brand">Rankingbanner</h2>
         <p className="mt-1 tls-type-small text-white/55">Platz und Bilanz als Bild mit festem Link – für Discord oder den Stream. Es aktualisiert sich von selbst.</p>
       </div>
       <ul className="space-y-4">

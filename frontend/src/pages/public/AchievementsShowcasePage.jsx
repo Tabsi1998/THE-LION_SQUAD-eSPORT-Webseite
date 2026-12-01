@@ -190,7 +190,7 @@ export default function AchievementsShowcasePage() {
               animate={{ opacity: 1, y: 0 }}
               transition={{ duration: 0.5 }}
             >
-              <div className="flex items-center gap-2 tls-type-label text-[#29B6E8]">
+              <div className="flex items-center gap-2 tls-type-label text-brand">
                 <Sparkles className="w-4 h-4" /> Ruhmeshalle
               </div>
               <h1 className="tls-type-title mt-2 sm:mt-3 leading-none">
@@ -206,7 +206,7 @@ export default function AchievementsShowcasePage() {
 
           <div className="mt-6 sm:mt-8 grid grid-cols-2 sm:grid-cols-4 gap-2 sm:gap-3" data-testid="achievements-stats">
             <StatCard icon={Trophy} label="Erfolge" value={stats.tierCount} accent={ROLE_COLORS.honor} />
-            <StatCard icon={Target} label="Punkte zu holen" value={stats.pointsTotal} accent="#29B6E8" />
+            <StatCard icon={Target} label="Punkte zu holen" value={stats.pointsTotal} accent="#23AAE1" />
             <StatCard icon={Flame} label="Kategorien" value={stats.categoryCount} accent={ROLE_COLORS.ok} />
             {mine ? (
               <StatCard icon={Crown} label="Deine Punkte" value={mine.points || 0} accent="#A855F7" testId="my-points" />
@@ -220,7 +220,7 @@ export default function AchievementsShowcasePage() {
           {mine && (
             <div className="mt-4 tls-type-small text-white/60" data-testid="my-achievement-summary">
               Du hast bereits <span className="text-honor font-bold">{mine.count || 0}</span> Erfolge
-              freigeschaltet · <Link to="/u/me?tab=achievements" className="text-[#29B6E8] hover:underline">Meine Erfolge ansehen</Link>
+              freigeschaltet · <Link to="/u/me?tab=achievements" className="text-brand hover:underline">Meine Erfolge ansehen</Link>
             </div>
           )}
         </div>
@@ -369,7 +369,7 @@ export default function AchievementsShowcasePage() {
                       <Avatar entry={entry} size={9} />
                       <Link
                         to={entry.username ? `/u/${encodeURIComponent(entry.username)}` : "#"}
-                        className={`flex-1 ${nameWrapClass(entry.display_name)} font-semibold text-white/85 hover:text-[#29B6E8]`}
+                        className={`flex-1 ${nameWrapClass(entry.display_name)} font-semibold text-white/85 hover:text-brand`}
                       >
                         <BreakableName>{entry.display_name}</BreakableName>
                         {Number(entry.prestige || 0) > 0 && <span className="ml-1 text-honor" title={`Prestige ${entry.prestige}`}>{"★".repeat(Math.min(5, Number(entry.prestige)))}</span>}
@@ -408,7 +408,7 @@ export default function AchievementsShowcasePage() {
 // am PC die ganze Breite, darunter die Gruppen.
 function CategoryRow({ category, own, progress = null, index = 0, negativeCount = 0, hidden, open, onToggle, children }) {
   const meta = CATEGORY_META[category.key] || {};
-  const accent = category.accent || meta.accent || "#29B6E8";
+  const accent = category.accent || meta.accent || "#23AAE1";
   const isHidden = category.key === "hidden";
   const isNegative = category.key === "negative";
   const total = Number(category.tiers || 0);
@@ -557,7 +557,7 @@ function Toggle({ value, onChange, options, testId }) {
             type="button"
             onClick={() => onChange(option.key)}
             aria-pressed={active}
-            className={`inline-flex items-center gap-1.5 px-2.5 py-1.5 whitespace-nowrap tls-type-label transition ${active ? "bg-[#29B6E8]/15 text-[#29B6E8]" : "text-white/55 hover:text-white"}`}
+            className={`inline-flex items-center gap-1.5 px-2.5 py-1.5 whitespace-nowrap tls-type-label transition ${active ? "bg-brand/15 text-brand" : "text-white/55 hover:text-white"}`}
             data-testid={`${testId}-${option.key}`}
           >
             {Icon && <Icon className="w-3 h-3" />}
@@ -595,7 +595,7 @@ function WeekTile({ week, loading }) {
             <div className="mt-2 tls-type-small text-white/60" data-testid="week-award-rarity">
               Nur <span className="text-white font-bold tabular-nums">{formatPercent(award.percent)}</span> haben das · {award.holders === 1 ? "eine Person" : `${award.holders} Personen`}
             </div>
-            <Link to={award.user?.username ? `/u/${encodeURIComponent(award.user.username)}` : "#"} className="mt-3 inline-flex items-center gap-2 tls-type-small hover:text-[#29B6E8]" data-testid="week-award-user">
+            <Link to={award.user?.username ? `/u/${encodeURIComponent(award.user.username)}` : "#"} className="mt-3 inline-flex items-center gap-2 tls-type-small hover:text-brand" data-testid="week-award-user">
               <Avatar entry={award.user || {}} size={7} />
               <span className={`font-semibold ${nameWrapClass(award.user?.display_name)}`}><BreakableName>{award.user?.display_name || "Spieler"}</BreakableName></span>
               {award.earned_at && <span className="text-quiet tls-type-small">{formatWhen(award.earned_at, { time: false })}</span>}
@@ -632,7 +632,7 @@ function UnlockTicker({ items }) {
       aria-hidden={duplicate ? "true" : undefined}
       className="inline-flex items-center gap-2 px-5 tls-type-small whitespace-nowrap hover:text-white"
     >
-      <span className="w-1.5 h-1.5 rounded-full shrink-0" style={{ backgroundColor: item.material_color || "#29B6E8", boxShadow: `0 0 6px ${item.material_color || "#29B6E8"}` }} aria-hidden="true" />
+      <span className="w-1.5 h-1.5 rounded-full shrink-0" style={{ backgroundColor: item.material_color || "#23AAE1", boxShadow: `0 0 6px ${item.material_color || "#23AAE1"}` }} aria-hidden="true" />
       <span className="font-semibold text-white/85">{item.user?.display_name || "Spieler"}</span>
       <span className="text-white/45">hat</span>
       <span className="font-bold" style={{ color: item.material_color || ROLE_COLORS.honor }}>{item.name}</span>
@@ -708,7 +708,7 @@ function PodiumCard({ entry, index, byLevel = false }) {
       </div>
       <Link
         to={entry.username ? `/u/${encodeURIComponent(entry.username)}` : "#"}
-        className="block tls-type-card tls-wrap hover:text-[#29B6E8]"
+        className="block tls-type-card tls-wrap hover:text-brand"
       >
         {entry.display_name}
         {Number(entry.prestige || 0) > 0 && <span className="ml-1 text-honor" title={`Prestige ${entry.prestige}`}>{"★".repeat(Math.min(5, Number(entry.prestige)))}</span>}

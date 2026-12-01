@@ -52,7 +52,7 @@ test("docs/category-colors.json nennt genau die Werte der Website (Rollen, Fläc
 describe("Farb-Rollen (#1305)", () => {
   test("die Rollen und ihre Werte, wie Fabian sie gewählt hat", () => {
     expect(ROLE_COLORS).toEqual({
-      brand: "#29B6E8", live: "#FF3B30", warn: "#FF9F43", ok: "#1FD08E", honor: "#FFD700", event: "#9F7AEA",
+      brand: "#23AAE1", live: "#FF3B30", warn: "#FF9F43", ok: "#1FD08E", honor: "#FFD700", event: "#9F7AEA",
       muted: "#B4B4BD", quiet: "#8E8E99", silver: "#C9CED6", bronze: "#D08A4E",
     });
     expect(SURFACE_COLORS).toEqual({ base: "#0A0A0A", 1: "#121214", 2: "#18181C", 3: "#1F1F24" });
@@ -121,7 +121,7 @@ describe("Farben je Art (#1151, #1305)", () => {
   });
 
   test("die dunklen Fassungen tragen weiße Schrift (Kopf der Datums-Kachel, #1318) - in Web und App gleich", () => {
-    expect(KIND_COLORS_DARK).toEqual({ event: "#7655CC", tournament: "#1A7AA3", fastlap: "#0E7F73", club: "#85690A" });
+    expect(KIND_COLORS_DARK).toEqual({ event: "#7655CC", tournament: "#1C6D94", fastlap: "#0E7F73", club: "#85690A" });
     const block = appBlock("kindColorsDark");
     for (const [kind, color] of Object.entries(KIND_COLORS_DARK)) {
       expect(block).toContain(`${kind}: "${color}",`);
@@ -152,23 +152,28 @@ test("Ecken: der Grundwert des Webs (--radius) gilt in der App für Karten, Knö
   for (const key of ["sm", "md", "lg"]) expect(block).toContain(`${key}: ${px},`);
 });
 
+/** Token der Vereinsfarbe mit Deckkraft als rgba() mit den Kanälen aus styles/system.css. */
+const brandRgba = (value) => value.replace(/rgb\(var\(--tls-brand-rgb\) \/ ([\d.]+)\)/, (_, alpha) =>
+  `rgba(${system.match(/--tls-brand-rgb: (\d+) (\d+) (\d+);/).slice(1).join(", ")}, ${alpha})`);
+
 test("die vier Knöpfe: Rahmen und Schrift wie tls-btn im Web", () => {
   const block = appBlock("buttonColors");
   const lineOf = (variant) => block.split("\n").find((line) => line.trim().startsWith(`${variant}:`)) || "";
   expect(cssRule(".tls-btn--primary")).toContain("background-color: var(--tls-cyan)");
-  expect(lineOf("primary")).toContain('background: "#29B6E8"');
+  expect(lineOf("primary")).toContain('background: "#23AAE1"');
   expect(lineOf("primary")).toContain('text: "#04141B"');
   expect(cssRule(".tls-btn--primary")).toContain("color: #04141B");
   const frames = { secondary: ".tls-btn--secondary", quiet: ".tls-btn--quiet", danger: ".tls-btn--danger" };
   for (const [variant, selector] of Object.entries(frames)) {
     const rule = cssRule(selector);
-    const border = rule.match(/border: 1px solid (rgba\([^)]*\))/)[1];
+    // Die Vereinsfarbe steht im Web als Token (#2729): rgb(var(--tls-brand-rgb) / a) ist in der App rgba(35, 170, 225, a).
+    const border = brandRgba(rule.match(/border: 1px solid (rgba\([^)]*\)|rgb\(var\(--tls-brand-rgb\) \/ [\d.]+\))/)[1]);
     expect(lineOf(variant)).toContain(`border: "${border}"`);
     expect(rule).toContain("background-color: transparent");
     expect(lineOf(variant)).toContain('background: "transparent"');
   }
   expect(cssRule(".tls-btn--secondary")).toContain("color: var(--tls-cyan)");
-  expect(lineOf("secondary")).toContain('text: "#29B6E8"');
+  expect(lineOf("secondary")).toContain('text: "#23AAE1"');
   expect(cssRule(".tls-btn--quiet")).toContain("color: rgba(255, 255, 255, 0.72)");
   expect(lineOf("quiet")).toContain('text: "rgba(255, 255, 255, 0.72)"');
   expect(cssRule(".tls-btn--danger")).toContain("color: #FF6B6B");

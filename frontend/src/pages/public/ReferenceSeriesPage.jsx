@@ -138,7 +138,7 @@ export default function ReferenceSeriesPage() {
             <div className={logo ? "flex flex-col sm:flex-row sm:items-center gap-4 sm:gap-6" : ""}>
               <SeriesLogo src={logo} size="lg" testId="series-page-logo" />
               <div className="min-w-0">
-                <p className="tls-type-label text-[#29B6E8]">{eyebrow || "Serie"}</p>
+                <p className="tls-type-label text-brand">{eyebrow || "Serie"}</p>
                 <h1 className="tls-type-title mt-2">{title}</h1>
               </div>
             </div>

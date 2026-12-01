@@ -27,9 +27,9 @@ async function copyLink(slug, id) {
 function Step({ slug, schritt, active }) {
   return (
     <li id={schritt.id} data-testid={`help-step-${schritt.id}`} data-active={active ? "true" : undefined}
-      className={`scroll-mt-24 border-t border-white/10 py-6 transition-colors ${active ? "bg-[#29B6E8]/[0.06] -mx-3 px-3 rounded-sm" : ""}`}>
+      className={`scroll-mt-24 border-t border-white/10 py-6 transition-colors ${active ? "bg-brand/[0.06] -mx-3 px-3 rounded-sm" : ""}`}>
       <div className="flex items-start gap-3">
-        <span className="mt-0.5 inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-sm bg-[#29B6E8] tls-type-card text-black" aria-hidden="true">
+        <span className="mt-0.5 inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-sm bg-brand tls-type-card text-black" aria-hidden="true">
           {schritt.nummer}
         </span>
         <div className="min-w-0 flex-1">
@@ -39,18 +39,18 @@ function Step({ slug, schritt, active }) {
             </h3>
             <button type="button" onClick={() => copyLink(slug, schritt.id)} data-testid={`help-copy-${schritt.id}`}
               aria-label={`Link zu „${schritt.titel}“ kopieren`} title="Link kopieren"
-              className="-mr-2 -mt-1.5 inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-sm text-white/45 hover:bg-white/5 hover:text-[#29B6E8]">
+              className="-mr-2 -mt-1.5 inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-sm text-white/45 hover:bg-white/5 hover:text-brand">
               <Link2 className="h-4 w-4" aria-hidden="true" />
             </button>
           </div>
           <p className="mt-1 tls-type-body leading-relaxed text-white/85">{schritt.text}</p>
           {schritt.hinweis ? (
-            <p className="mt-3 flex items-start gap-2 rounded-sm border border-[#29B6E8]/25 bg-[#29B6E8]/[0.06] px-3 py-2 tls-type-small text-white/80" data-testid={`help-hint-${schritt.id}`}>
-              <Info className="mt-0.5 h-4 w-4 shrink-0 text-[#29B6E8]" aria-hidden="true" /> <span>{schritt.hinweis}</span>
+            <p className="mt-3 flex items-start gap-2 rounded-sm border border-brand/25 bg-brand/[0.06] px-3 py-2 tls-type-small text-white/80" data-testid={`help-hint-${schritt.id}`}>
+              <Info className="mt-0.5 h-4 w-4 shrink-0 text-brand" aria-hidden="true" /> <span>{schritt.hinweis}</span>
             </p>
           ) : null}
           {schritt.link ? (
-            <Link to={schritt.link.to} className="mt-3 inline-flex min-h-[44px] items-center gap-1 tls-type-small font-semibold text-[#29B6E8] hover:underline">
+            <Link to={schritt.link.to} className="mt-3 inline-flex min-h-[44px] items-center gap-1 tls-type-small font-semibold text-brand hover:underline">
               {schritt.link.label} <ArrowRight className="h-4 w-4" aria-hidden="true" />
             </Link>
           ) : null}
@@ -87,7 +87,7 @@ export default function HelpTopicPage() {
           <Breadcrumbs items={[{ label: "Start", to: "/" }, { label: "FAQ", to: FAQ_PFAD }]} />
           <h1 className="tls-type-title mt-4"><ShortCaps>Anleitung nicht gefunden</ShortCaps></h1>
           <p className="mt-3 text-white/70">Diese Anleitung gibt es nicht. Alle Fragen und Anleitungen findest du in der FAQ.</p>
-          <Link to={FAQ_PFAD} className="mt-5 inline-flex min-h-[44px] items-center gap-1 font-semibold text-[#29B6E8] hover:underline">
+          <Link to={FAQ_PFAD} className="mt-5 inline-flex min-h-[44px] items-center gap-1 font-semibold text-brand hover:underline">
             <ArrowLeft className="h-4 w-4" aria-hidden="true" /> Zur FAQ
           </Link>
         </article>
@@ -101,7 +101,7 @@ export default function HelpTopicPage() {
     <PublicLayout>
       <article className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-10 md:py-12" data-testid="help-topic">
         <Breadcrumbs items={[{ label: "Start", to: "/" }, { label: "FAQ", to: FAQ_PFAD }, { label: thema.titel }]} />
-        <p className="mt-4 tls-type-label text-[#29B6E8]">{faqBereich(thema.bereich)?.titel || "Anleitung"} · {thema.zielgruppe}</p>
+        <p className="mt-4 tls-type-label text-brand">{faqBereich(thema.bereich)?.titel || "Anleitung"} · {thema.zielgruppe}</p>
         <h1 className="tls-type-title mt-2 [overflow-wrap:anywhere]">{thema.titel}</h1>
         <p className="mt-3 text-white/70 max-w-2xl">{thema.kurz}</p>
 
@@ -110,11 +110,11 @@ export default function HelpTopicPage() {
           <ol className="mt-3 grid gap-x-6 gap-y-3 sm:grid-cols-2">
             {thema.abschnitte.map((abschnitt) => (
               <li key={abschnitt.id} className="min-w-0">
-                <a href={`#${abschnitt.id}`} className="font-semibold text-white hover:text-[#29B6E8]">{abschnitt.titel}</a>
+                <a href={`#${abschnitt.id}`} className="font-semibold text-white hover:text-brand">{abschnitt.titel}</a>
                 <ol className="mt-1 space-y-0.5">
                   {abschnitt.schritte.map((schritt) => (
                     <li key={schritt.id}>
-                      <a href={`#${schritt.id}`} className="flex min-h-[44px] items-center tls-type-small text-white/60 hover:text-[#29B6E8] sm:inline-block sm:min-h-0 sm:py-0.5">
+                      <a href={`#${schritt.id}`} className="flex min-h-[44px] items-center tls-type-small text-white/60 hover:text-brand sm:inline-block sm:min-h-0 sm:py-0.5">
                         {steps.find((row) => row.id === schritt.id)?.nummer}. {schritt.titel}
                       </a>
                     </li>
@@ -146,7 +146,7 @@ export default function HelpTopicPage() {
               </li>
             ))}
           </ul>
-          <Link to={FAQ_PFAD} className="mt-4 inline-flex min-h-[44px] items-center gap-1 tls-type-small font-semibold text-[#29B6E8] hover:underline">
+          <Link to={FAQ_PFAD} className="mt-4 inline-flex min-h-[44px] items-center gap-1 tls-type-small font-semibold text-brand hover:underline">
             <ArrowLeft className="h-4 w-4" aria-hidden="true" /> Alle Fragen und Suche
           </Link>
         </section>

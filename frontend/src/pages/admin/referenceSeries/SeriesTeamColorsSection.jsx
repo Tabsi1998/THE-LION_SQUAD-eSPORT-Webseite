@@ -64,7 +64,7 @@ export function SeriesTeamColorsSection({ series }) {
     <section className="border border-white/10 rounded-sm bg-[#121212] p-4" aria-labelledby="series-colors-heading" data-testid="series-team-colors">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
-          <h2 id="series-colors-heading" className="tls-type-label text-[#29B6E8]">Teamfarben</h2>
+          <h2 id="series-colors-heading" className="tls-type-label text-brand">Teamfarben</h2>
           <p className="mt-1 tls-type-body text-white/60">Startnummer und Team in der Ergebnistabelle je Runde – wie in den Grafiken des Veranstalters. Leer heißt neutral.</p>
         </div>
         {open.length > 0 && (
@@ -114,7 +114,7 @@ export function SeriesTeamColorsSection({ series }) {
             className="tls-btn tls-btn--primary px-4 py-2 rounded-sm tls-type-label disabled:opacity-50">
             Teamfarben speichern
           </button>
-          {invalid && <span className="tls-type-small text-warn">Farbe als #rrggbb, etwa #29b6e8.</span>}
+          {invalid && <span className="tls-type-small text-warn">Farbe als #rrggbb, etwa #23aae1.</span>}
         </div>
       )}
     </section>

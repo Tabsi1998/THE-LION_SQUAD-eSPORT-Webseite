@@ -52,7 +52,7 @@ export function maxStars(launch) {
 }
 
 /** Farben: Vereinsblau, Gold, Silber, Weiß - dazu Rot, Grün und Violett für Akzente; die Glut am Ende ist orange. */
-export const COLORS = { blue: "#29B6E8", gold: "#ffc857", silver: "#dfe7ee", white: "#ffffff", red: "#e8453c", green: "#4fd18b", violet: "#a678f0" };
+export const COLORS = { blue: "#23AAE1", gold: "#ffc857", silver: "#dfe7ee", white: "#ffffff", red: "#e8453c", green: "#4fd18b", violet: "#a678f0" };
 export const EMBER = "#ff8a3c";
 
 /** Entfernung 0 (nah) bis 1 (fern): Größe, Helligkeit und - für den Klang - die Verzögerung des Knalls. */

@@ -24,11 +24,11 @@ import { canUseArea } from "@/lib/permissions";
 import { ROLE_COLORS } from "@/lib/categoryColors";
 const TIERS = ["main", "platinum", "gold", "silver", "bronze"];
 const TIER_LABELS = { main: "Hauptsponsor", platinum: "Platin", gold: "Gold", silver: "Silber", bronze: "Bronze" };
-const TIER_COLORS = { main: "text-[#29B6E8]", platinum: "text-[#E5E4E2]", gold: "text-honor", silver: "text-white/80", bronze: "text-[#CD7F32]" };
+const TIER_COLORS = { main: "text-brand", platinum: "text-[#E5E4E2]", gold: "text-honor", silver: "text-white/80", bronze: "text-[#CD7F32]" };
 const STATUS_LABELS = { active: "Aktiv", planned: "Geplant", expired: "Abgelaufen", inactive: "Archiviert" };
 const STATUS_CLASSES = {
   active: "bg-ok/10 text-ok",
-  planned: "bg-[#29B6E8]/10 text-[#29B6E8]",
+  planned: "bg-brand/10 text-brand",
   expired: "bg-white/10 text-white/60",
   inactive: "bg-white/5 text-quiet",
 };
@@ -111,18 +111,18 @@ export default function AdminSponsorsPage() {
     <AdminLayout>
       <div className="flex items-start justify-between gap-4 mb-6 flex-wrap">
         <div>
-          <span className="tls-type-label text-[#29B6E8]">Verein</span>
+          <span className="tls-type-label text-brand">Verein</span>
           <h1 className="tls-type-title mt-1"><ShortCaps>Sponsoren</ShortCaps></h1>
           <p className="mt-2 text-white/60 tls-type-body max-w-xl">
             Die Stufe bestimmt Größe und Reihenfolge. Die Laufzeit und „Öffentlich zeigen“ entscheiden, ob ein Sponsor zu sehen ist, die Haken, wo.
           </p>
           <p className="mt-2 text-white/60 tls-type-body max-w-xl" data-testid="sponsor-vs-partner">
-            Sponsoren unterstützen den Verein mit Geld oder Sachleistungen. Befreundete Vereine und Veranstalter stehen unter <Link to="/admin/partners" className="text-[#29B6E8] underline-offset-2 hover:underline">Partner</Link>.
+            Sponsoren unterstützen den Verein mit Geld oder Sachleistungen. Befreundete Vereine und Veranstalter stehen unter <Link to="/admin/partners" className="text-brand underline-offset-2 hover:underline">Partner</Link>.
           </p>
         </div>
         {canEdit && (
           <div className="flex gap-2">
-            <button onClick={() => setCreating(true)} data-testid="sponsor-new-btn" className="px-5 py-2.5 bg-[#29B6E8] text-black font-bold uppercase tracking-wider rounded-sm inline-flex items-center gap-2"><Plus className="w-4 h-4" /> Neuer Sponsor</button>
+            <button onClick={() => setCreating(true)} data-testid="sponsor-new-btn" className="px-5 py-2.5 bg-brand text-black font-bold uppercase tracking-wider rounded-sm inline-flex items-center gap-2"><Plus className="w-4 h-4" /> Neuer Sponsor</button>
           </div>
         )}
       </div>
@@ -147,7 +147,7 @@ export default function AdminSponsorsPage() {
                 {shownLogo(s) ? (
                   <img src={resolveMediaUrl(shownLogo(s))} alt={s.name} className="w-14 h-14 object-contain rounded-sm bg-black/20 p-1" />
                 ) : (
-                  <div className="w-14 h-14 rounded-sm bg-[#29B6E8]/10 border border-[#29B6E8]/30 flex items-center justify-center tls-type-num text-[#29B6E8]">
+                  <div className="w-14 h-14 rounded-sm bg-brand/10 border border-brand/30 flex items-center justify-center tls-type-num text-brand">
                     {s.name.slice(0, 2).toUpperCase()}
                   </div>
                 )}
@@ -158,22 +158,22 @@ export default function AdminSponsorsPage() {
                     <span className={`tls-type-label px-1.5 py-0.5 rounded-sm ${STATUS_CLASSES[effectiveSponsorStatus(s)] || STATUS_CLASSES.inactive}`}>
                       {STATUS_LABELS[effectiveSponsorStatus(s)] || effectiveSponsorStatus(s)}
                     </span>
-                    {s.show_on_home && <span className="tls-type-label px-1.5 py-0.5 bg-[#29B6E8]/15 text-[#29B6E8] rounded-sm">Startseite</span>}
+                    {s.show_on_home && <span className="tls-type-label px-1.5 py-0.5 bg-brand/15 text-brand rounded-sm">Startseite</span>}
                     {s.show_on_footer && <span className="tls-type-label px-1.5 py-0.5 bg-white/10 text-white/70 rounded-sm">Fußzeile</span>}
                     {s.show_on_events && <span className="tls-type-label px-1.5 py-0.5 border border-event/40 text-event rounded-sm">Events</span>}
                     {s.show_on_tv && <span className="tls-type-label px-1.5 py-0.5 bg-[#9F7AEA]/15 text-[#BFA6FF] rounded-sm">TV</span>}
-                    {s.show_on_pdf && <span className="tls-type-label px-1.5 py-0.5 bg-[#29B6E8]/15 text-[#8EE6FF] rounded-sm">PDF</span>}
+                    {s.show_on_pdf && <span className="tls-type-label px-1.5 py-0.5 bg-brand/15 text-[#84DEFC] rounded-sm">PDF</span>}
                     {s.show_in_emails && <span className="tls-type-label px-1.5 py-0.5 bg-[#18C29C]/15 text-[#18C29C] rounded-sm">E-Mail</span>}
-                    {s.source === "dolibarr" && <span className="tls-type-label px-1.5 py-0.5 bg-[#29B6E8]/15 text-[#29B6E8] rounded-sm" data-testid={`sponsor-dolibarr-${s.id}`}>Dolibarr</span>}
-                    {imageSourceText(s.dolibarr_image_summary) && <span className="tls-type-label px-1.5 py-0.5 bg-[#29B6E8]/10 text-[#8EE6FF] rounded-sm" title={imageSourceText(s.dolibarr_image_summary)} data-testid={`sponsor-images-${s.id}`}>Bilder: Dolibarr</span>}
+                    {s.source === "dolibarr" && <span className="tls-type-label px-1.5 py-0.5 bg-brand/15 text-brand rounded-sm" data-testid={`sponsor-dolibarr-${s.id}`}>Dolibarr</span>}
+                    {imageSourceText(s.dolibarr_image_summary) && <span className="tls-type-label px-1.5 py-0.5 bg-brand/10 text-[#84DEFC] rounded-sm" title={imageSourceText(s.dolibarr_image_summary)} data-testid={`sponsor-images-${s.id}`}>Bilder: Dolibarr</span>}
                   </div>
                 </div>
               </div>
               {canEdit && (
                 <div className="flex gap-1 shrink-0">
-                  <button onClick={() => setEditing(s)} className="p-1.5 text-white/40 hover:text-[#29B6E8]"><Pencil className="w-4 h-4" /></button>
+                  <button onClick={() => setEditing(s)} className="p-1.5 text-white/40 hover:text-brand"><Pencil className="w-4 h-4" /></button>
                   {s.is_active === false ? (
-                    <button onClick={() => setArchived(s, false)} title="Zurückholen" aria-label="Sponsor zurückholen" data-testid={`sponsor-restore-${s.id}`} className="p-1.5 text-white/40 hover:text-[#29B6E8]"><ArchiveRestore className="w-4 h-4" /></button>
+                    <button onClick={() => setArchived(s, false)} title="Zurückholen" aria-label="Sponsor zurückholen" data-testid={`sponsor-restore-${s.id}`} className="p-1.5 text-white/40 hover:text-brand"><ArchiveRestore className="w-4 h-4" /></button>
                   ) : (
                     <button onClick={() => setArchived(s, true)} title="Archivieren" aria-label="Sponsor archivieren" data-testid={`sponsor-archive-${s.id}`} className="p-1.5 text-white/40 hover:text-brand"><Archive className="w-4 h-4" /></button>
                   )}
@@ -190,9 +190,9 @@ export default function AdminSponsorsPage() {
               </div>
             )}
             {s.description && <p className="mt-3 tls-type-body text-white/60 line-clamp-2">{s.description}</p>}
-            {s.link && <a href={s.link} target="_blank" rel="noreferrer" className="mt-3 block tls-type-small text-[#29B6E8] hover:underline truncate" title={s.link}>{s.link}</a>}
+            {s.link && <a href={s.link} target="_blank" rel="noreferrer" className="mt-3 block tls-type-small text-brand hover:underline truncate" title={s.link}>{s.link}</a>}
             <div className="mt-auto pt-4">
-              <button type="button" onClick={() => setReporting(s)} data-testid={`sponsor-report-${s.id}`} className="inline-flex items-center gap-2 px-3 py-2 border border-white/15 text-white/80 hover:text-white hover:border-[#29B6E8]/60 tls-type-label rounded-sm transition">
+              <button type="button" onClick={() => setReporting(s)} data-testid={`sponsor-report-${s.id}`} className="inline-flex items-center gap-2 px-3 py-2 border border-white/15 text-white/80 hover:text-white hover:border-brand/60 tls-type-label rounded-sm transition">
                 <FileText className="w-3.5 h-3.5" aria-hidden="true" /> Bericht & Verlängerung
               </button>
             </div>
@@ -284,7 +284,7 @@ function SponsorForm({ sponsor, events = [], locked = new Set(), onClose, onSave
   return (
     <AdminSheet title={sponsor ? "Sponsor bearbeiten" : "Neuer Sponsor"} eyebrow="Verein" size="lg" onClose={onClose} onSubmit={save} saving={saving} submitTestId="sponsor-save" testId="sponsor-sheet">
       {locked.size > 0 && (
-        <p className="tls-type-small text-[#29B6E8] border border-[#29B6E8]/30 bg-[#29B6E8]/5 rounded-sm px-3 py-2" data-testid="sponsor-locked-hint">
+        <p className="tls-type-small text-brand border border-brand/30 bg-brand/5 rounded-sm px-3 py-2" data-testid="sponsor-locked-hint">
           Dieser Sponsor kommt aus Dolibarr: Name, Stufe, Laufzeit, E-Mail und Telefon werden dort gepflegt. Link, Platzierungen, Reihenfolge, Ansprechpartner und Texte bleiben hier. Logo und Banner kommen ab Vereinsmodul 1.9 aus Dolibarr; das Logo hier gilt nur, wo Dolibarr keines liefert.
         </p>
       )}
@@ -320,7 +320,7 @@ function SponsorForm({ sponsor, events = [], locked = new Set(), onClose, onSave
 
       <FormSection title="Sichtbarkeit" hint="Die Haken gelten sofort. „Vorgabe der Stufe“ setzt sie auf einen Schlag.">
         <div className="flex justify-end">
-          <button type="button" onClick={() => applyTierDefaults()} className="px-3 py-1.5 border border-[#29B6E8]/40 text-[#29B6E8] tls-type-label rounded-sm hover:bg-[#29B6E8]/10">
+          <button type="button" onClick={() => applyTierDefaults()} className="px-3 py-1.5 border border-brand/40 text-brand tls-type-label rounded-sm hover:bg-brand/10">
             Vorgabe der Stufe
           </button>
         </div>
@@ -339,7 +339,7 @@ function SponsorForm({ sponsor, events = [], locked = new Set(), onClose, onSave
             <div className="flex flex-wrap gap-x-5 gap-y-2 tls-type-small">
               {[["all", "Bei allen Events"], ["selected", "Bei ausgewählten Events"]].map(([value, label]) => (
                 <label key={value} className="inline-flex items-center gap-2 cursor-pointer">
-                  <input type="radio" name="sponsor-event-scope" value={value} checked={eventScope === value} onChange={() => setEventScope(value)} data-testid={`sponsor-event-scope-${value}`} className="accent-[#29B6E8]" />
+                  <input type="radio" name="sponsor-event-scope" value={value} checked={eventScope === value} onChange={() => setEventScope(value)} data-testid={`sponsor-event-scope-${value}`} className="accent-brand" />
                   {label}
                 </label>
               ))}

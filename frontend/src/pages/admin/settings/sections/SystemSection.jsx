@@ -9,7 +9,7 @@ export function SystemSection({ systemStatus, load }) {
   return (
     <div className="space-y-4">
       <div className="flex flex-wrap gap-2 items-center">
-        <button onClick={load} data-testid="system-refresh" className="px-4 py-2 bg-[#29B6E8] text-black font-bold uppercase tracking-wider rounded-sm inline-flex items-center gap-2"><RefreshCw className="w-3.5 h-3.5" /> Aktualisieren</button>
+        <button onClick={load} data-testid="system-refresh" className="px-4 py-2 bg-brand text-black font-bold uppercase tracking-wider rounded-sm inline-flex items-center gap-2"><RefreshCw className="w-3.5 h-3.5" /> Aktualisieren</button>
         <span className="tls-type-small text-white/50">Live-Status für Versand, Uploads, Scheduler und Mail-Warteschlange.</span>
       </div>
       <div className="grid md:grid-cols-2 xl:grid-cols-3 gap-4">

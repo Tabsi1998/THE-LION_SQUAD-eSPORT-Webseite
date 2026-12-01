@@ -28,7 +28,7 @@ export function MultiSelect({ options = [], value = [], onChange, testId = "ms" 
             onClick={() => toggle(o.value)}
             className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-sm border tls-type-label transition ${
               on
-                ? "border-[#29B6E8] bg-[#29B6E8]/15 text-[#29B6E8]"
+                ? "border-brand bg-brand/15 text-brand"
                 : "border-white/10 text-white/60 hover:border-white/30 hover:text-white"
             }`}
           >

@@ -4,7 +4,7 @@ import { ChevronDown, ChevronsDownUp, ChevronsUpDown } from "lucide-react";
 // `aria-expanded`; der Pfeil dreht sich, der Inhalt steigt beim Aufklappen leise ein (`tls-reveal`: Deckkraft und 4 px, 150 ms).
 // Mit „Bewegung reduzieren“ stehen beide sofort (index.css). Zustand: hooks/useFold.
 
-const FOCUS = "focus-visible:outline focus-visible:outline-1 focus-visible:outline-[#29B6E8]";
+const FOCUS = "focus-visible:outline focus-visible:outline-1 focus-visible:outline-brand";
 const ALL_BUTTON = `tls-btn tls-btn--quiet inline-flex items-center gap-1.5 rounded-sm px-2.5 py-2 tls-type-label ${FOCUS}`;
 
 export function FoldButton({ open, onToggle, controls, testId, className = "", children }) {

@@ -71,7 +71,7 @@ export default function DigestInstantPage() {
         {status === "error" ? (
           <div className="mt-6"><AuthFormAlert id="digest-instant-error">{message}</AuthFormAlert></div>
         ) : null}
-        <div className="mt-6 tls-type-small text-center"><Link to="/" className="text-white/50 hover:text-[#29B6E8]">Zur Startseite</Link></div>
+        <div className="mt-6 tls-type-small text-center"><Link to="/" className="text-white/50 hover:text-brand">Zur Startseite</Link></div>
       </div>
     </div>
   );

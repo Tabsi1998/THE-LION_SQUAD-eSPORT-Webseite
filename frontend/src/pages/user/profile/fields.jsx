@@ -42,7 +42,7 @@ export function Input({ value, onChange, placeholder, testId, type = "text", req
       data-testid={testId}
       required={required}
       aria-invalid={invalid || undefined}
-      className={`w-full bg-[#0A0A0A] border ${invalid ? "border-warn/60" : "border-white/10"} focus:border-[#29B6E8] px-3 py-2 rounded-sm text-white`}
+      className={`w-full bg-[#0A0A0A] border ${invalid ? "border-warn/60" : "border-white/10"} focus:border-brand px-3 py-2 rounded-sm text-white`}
     />
   );
 }

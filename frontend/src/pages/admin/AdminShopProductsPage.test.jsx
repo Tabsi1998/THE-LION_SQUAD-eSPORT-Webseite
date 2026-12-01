@@ -712,7 +712,7 @@ function jerseyView(overrides = {}) {
       font: "rajdhani-700", font_metrics: { "rajdhani-700": { name: 1.5, number: 1.02, band_name: 1, band_number: 1 }, [SPORT]: METRICS },
       limits: { min_text_height_cm: 0.25, min_width_cm: 1.27, min_outline_cm: 0.05, max_outline_cm: 2 } },
     fonts: [{ key: "rajdhani-700", label: "Rajdhani Bold" }, { key: SPORT, label: "Saira Condensed Black – Sport- und Blockschrift für Trikots" }],
-    name_inks: [{ key: "vereinsblau", label: "Vereinsblau", hex: "#29B6E8" }, { key: "reinweiss", label: "Weiß", hex: "#FFFFFF" }],
+    name_inks: [{ key: "vereinsblau", label: "Vereinsblau", hex: "#23AAE1" }, { key: "reinweiss", label: "Weiß", hex: "#FFFFFF" }],
     print_sets: [JERSEY_BACK],
     labels: { ...LABELS, kinds: { ...LABELS.kinds, text: "Fester Text (in der Grunddatei, etwa der Vereinsname)" } },
   };
@@ -820,7 +820,7 @@ function alloverView() {
     { index: 0, kind: "motif", source: { design_key: "ruecken-weiss", variant, version: 1 }, image_path: "/api/shop/print-files/k9/ruecken-weiss-v1.png", aspect: 1,
       surface: { variant, source: "background", luminance: 0.01, text } },
     { index: 1, kind: "gamertag", surface: { variant, source: "background", luminance: 0.01, text },
-      ink: { key: variant === "dark" ? "vereinsblau" : "tiefschwarz", label: variant === "dark" ? "Vereinsblau" : "Schwarz", hex: "#29B6E8" } },
+      ink: { key: variant === "dark" ? "vereinsblau" : "tiefschwarz", label: variant === "dark" ? "Vereinsblau" : "Schwarz", hex: "#23AAE1" } },
   ] });
   return view({
     placements: [{ key: "back", label: "Rückseite", mode: "upload", printful_placement: "back", included: true, motifs_hidden: false,
@@ -932,7 +932,7 @@ test("ein neues Motiv kommt vor die Namen - wie der Server sortiert (Review #214
 });
 
 test("die Farbe des Namens ist je Ebene fest wählbar, Vorgabe automatisch (#2141)", async () => {
-  const inks = [{ key: "vereinsblau", label: "Vereinsblau", hex: "#29B6E8" }, { key: "reinweiss", label: "Weiß", hex: "#FFFFFF" }];
+  const inks = [{ key: "vereinsblau", label: "Vereinsblau", hex: "#23AAE1" }, { key: "reinweiss", label: "Weiß", hex: "#FFFFFF" }];
   const data = view({ extra: { name_inks: inks } });
   apiMock.get.mockResolvedValue({ data });
   apiMock.put.mockResolvedValue({ data });

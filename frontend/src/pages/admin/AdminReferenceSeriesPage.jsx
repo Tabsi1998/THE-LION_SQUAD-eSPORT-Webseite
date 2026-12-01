@@ -81,7 +81,7 @@ export default function AdminReferenceSeriesPage() {
     <AdminLayout>
       <div className="flex items-start justify-between gap-4 mb-6 flex-wrap">
         <div>
-          <span className="tls-type-label text-[#29B6E8]">Verein</span>
+          <span className="tls-type-label text-brand">Verein</span>
           <h1 className="tls-type-title mt-1"><ShortCaps>Serien</ShortCaps></h1>
           <p className="mt-2 text-white/60 tls-type-body max-w-xl">Externe Wettbewerbe über eine ganze Saison: Turnierserien, Rennligen und Team-Ligen. Eine Spur ist die Klammer, darunter je Saison und Stufe eine Serie mit eigenen Regeln.</p>
         </div>
@@ -104,7 +104,7 @@ export default function AdminReferenceSeriesPage() {
             <div className="flex items-start justify-between gap-3 flex-wrap">
               <div className="min-w-0">
                 <div className="flex items-center gap-2 tls-type-small text-white/45 font-bold flex-wrap">
-                  <span className="text-[#29B6E8]">{KIND_LABELS[lineage.kind] || lineage.kind}</span>
+                  <span className="text-brand">{KIND_LABELS[lineage.kind] || lineage.kind}</span>
                   {lineage.label && <span>{lineage.label}</span>}
                   {lineage.organizer && <span>{lineage.organizer}</span>}
                   {gameName(lineage.game_id) && <span>{gameName(lineage.game_id)}</span>}
@@ -120,9 +120,9 @@ export default function AdminReferenceSeriesPage() {
                 <button type="button" onClick={() => setEditingSeries({ lineage, series: null })} data-testid={`series-new-${lineage.id}`} className="tls-btn tls-btn--secondary px-3 py-1.5 rounded-sm tls-type-label inline-flex items-center gap-1.5">
                   <Plus className="w-3.5 h-3.5" /> Saison
                 </button>
-                <button type="button" onClick={() => setEditingLineage(lineage)} aria-label="Spur bearbeiten" title="Spur bearbeiten" data-testid={`lineage-edit-${lineage.id}`} className="p-1.5 text-white/40 hover:text-[#29B6E8]"><Pencil className="w-4 h-4" /></button>
+                <button type="button" onClick={() => setEditingLineage(lineage)} aria-label="Spur bearbeiten" title="Spur bearbeiten" data-testid={`lineage-edit-${lineage.id}`} className="p-1.5 text-white/40 hover:text-brand"><Pencil className="w-4 h-4" /></button>
                 {lineage.is_archived ? (
-                  <button type="button" onClick={() => act(`/reference-series/admin/lineages/${lineage.id}/restore`, "Spur zurückgeholt.")} aria-label="Spur zurückholen" title="Zurückholen" data-testid={`lineage-restore-${lineage.id}`} className="p-1.5 text-white/40 hover:text-[#29B6E8]"><ArchiveRestore className="w-4 h-4" /></button>
+                  <button type="button" onClick={() => act(`/reference-series/admin/lineages/${lineage.id}/restore`, "Spur zurückgeholt.")} aria-label="Spur zurückholen" title="Zurückholen" data-testid={`lineage-restore-${lineage.id}`} className="p-1.5 text-white/40 hover:text-brand"><ArchiveRestore className="w-4 h-4" /></button>
                 ) : (
                   <button type="button" onClick={() => archiveLineage(lineage)} aria-label="Spur archivieren" title="Archivieren" data-testid={`lineage-archive-${lineage.id}`} className="p-1.5 text-white/40 hover:text-brand"><Archive className="w-4 h-4" /></button>
                 )}
@@ -132,19 +132,19 @@ export default function AdminReferenceSeriesPage() {
               {lineage.series.map((series) => (
                 <li key={series.id} className="py-2 flex items-center justify-between gap-3" data-testid={`series-row-${series.id}`}>
                   <div className="min-w-0">
-                    <Link to={`/admin/reference-series/${series.id}`} className="font-bold text-white hover:text-[#29B6E8]">{seasonLabel(series)}</Link>
+                    <Link to={`/admin/reference-series/${series.id}`} className="font-bold text-white hover:text-brand">{seasonLabel(series)}</Link>
                     {series.title && <span className="ml-2 tls-type-small text-white/55">{series.title}</span>}
                     <div className="mt-0.5 flex items-center gap-2 tls-type-label text-white/45 flex-wrap">
                       <span className={STATUS_TONE[series.status] || ""}>{STATUS_LABELS[series.status] || series.status}</span>
                       <span>{PUBLISH_LABELS[series.publish_mode] || series.publish_mode}</span>
                       <span>Regeln v{series.rules_version || 1}</span>
-                      {series.visibility && series.visibility !== "public" && <span className="text-[#29B6E8]">{VISIBILITY_LABELS[series.visibility] || series.visibility}</span>}
+                      {series.visibility && series.visibility !== "public" && <span className="text-brand">{VISIBILITY_LABELS[series.visibility] || series.visibility}</span>}
                     </div>
                   </div>
                   <div className="flex items-center gap-1 shrink-0">
-                    <button type="button" onClick={() => setEditingSeries({ lineage, series })} aria-label="Saison bearbeiten" title="Saison bearbeiten" data-testid={`series-edit-${series.id}`} className="p-1.5 text-white/40 hover:text-[#29B6E8]"><Pencil className="w-4 h-4" /></button>
+                    <button type="button" onClick={() => setEditingSeries({ lineage, series })} aria-label="Saison bearbeiten" title="Saison bearbeiten" data-testid={`series-edit-${series.id}`} className="p-1.5 text-white/40 hover:text-brand"><Pencil className="w-4 h-4" /></button>
                     {series.status === "archived" ? (
-                      <button type="button" onClick={() => act(`/reference-series/admin/series/${series.id}/restore`, "Saison zurückgeholt.")} aria-label="Saison zurückholen" title="Zurückholen" data-testid={`series-restore-${series.id}`} className="p-1.5 text-white/40 hover:text-[#29B6E8]"><ArchiveRestore className="w-4 h-4" /></button>
+                      <button type="button" onClick={() => act(`/reference-series/admin/series/${series.id}/restore`, "Saison zurückgeholt.")} aria-label="Saison zurückholen" title="Zurückholen" data-testid={`series-restore-${series.id}`} className="p-1.5 text-white/40 hover:text-brand"><ArchiveRestore className="w-4 h-4" /></button>
                     ) : (
                       <button type="button" onClick={() => archiveSeries(series)} aria-label="Saison archivieren" title="Archivieren" data-testid={`series-archive-${series.id}`} className="p-1.5 text-white/40 hover:text-brand"><Archive className="w-4 h-4" /></button>
                     )}

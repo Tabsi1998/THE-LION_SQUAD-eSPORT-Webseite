@@ -9,7 +9,7 @@ import { exitLabel, lineRuns, seasonLabelLines, seasonLine } from "@/lib/leagueB
 import { useFirstSight } from "@/components/tls/league/LeagueBadge";
 import "./leagueBadge.css";
 
-const COLORS = ["#29B6E8", "#E5E7EB", "#B8ECFF", "#9CA3AF"];
+const COLORS = ["#23AAE1", "#E5E7EB", "#ADE5FD", "#9CA3AF"];
 const DASHES = [undefined, "6 4", "2 4", "10 4 2 4"];
 const EXIT_COLOR = "#6B7280";
 const GUTTER = 58;
@@ -169,13 +169,13 @@ export function LeagueSeasonLine({ rows, byTeam = false, playing = [], testId = 
   return (
     <section data-testid={testId} aria-labelledby={`${testId}-title`}>
       <h2 id={`${testId}-title`} className="mb-4 flex items-center gap-2 tls-type-section">
-        <TrendingUp className="h-5 w-5 text-[#29B6E8]" aria-hidden="true" /> Saisonverlauf
+        <TrendingUp className="h-5 w-5 text-brand" aria-hidden="true" /> Saisonverlauf
       </h2>
       <div ref={ref} className="tls-season-line" data-play={state}>
         {/* Per Tastatur erreichbar: Ist die Linie breiter als die Fläche, scrollen die Pfeiltasten seitlich. */}
         {/* eslint-disable-next-line jsx-a11y/no-noninteractive-tabindex -- eine scrollbare Fläche muss per Tastatur erreichbar sein (axe: scrollable-region-focusable) */}
         <div ref={boxRef} role="region" aria-label="Saisonverlauf, seitlich scrollbar" tabIndex={0}
-          className="tls-swipe rounded-sm focus:outline-none focus-visible:ring-2 focus-visible:ring-[#29B6E8]">
+          className="tls-swipe rounded-sm focus:outline-none focus-visible:ring-2 focus-visible:ring-brand">
           <svg ref={svgRef} viewBox={`0 0 ${width} ${height}`} width={width} height={height} className="tls-season-line__svg" role="img"
             aria-label={`Saisonverlauf: ${summary({ ...line, series }, byTeam)}${moreText ? `. ${moreText}` : ""}`} data-testid={`${testId}-svg`}
             data-step={step}>

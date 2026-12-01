@@ -48,16 +48,16 @@ function FrageEintrag({ frage, offen, onToggle, anker = true, bereich = "", eben
     <li id={anker ? `frage-${frage.id}` : undefined} className="scroll-mt-24 border-b border-white/10 last:border-b-0" data-testid={`faq-frage-${frage.id}${suffix}`}>
       <Kopf className="m-0">
         <button type="button" aria-expanded={offen} aria-controls={panelId} onClick={onToggle} data-testid={`faq-frage-knopf-${frage.id}${suffix}`}
-          className="group flex w-full min-h-[52px] items-center justify-between gap-3 py-3 text-left tls-type-body font-semibold text-white hover:text-[#29B6E8] focus-visible:text-[#29B6E8]">
+          className="group flex w-full min-h-[52px] items-center justify-between gap-3 py-3 text-left tls-type-body font-semibold text-white hover:text-brand focus-visible:text-brand">
           <span className="min-w-0 [overflow-wrap:anywhere]">{frage.frage}</span>
-          <ChevronDown aria-hidden="true" className={`h-5 w-5 shrink-0 text-white/45 transition-transform duration-200 motion-reduce:transition-none group-hover:text-[#29B6E8] ${offen ? "rotate-180" : ""}`} />
+          <ChevronDown aria-hidden="true" className={`h-5 w-5 shrink-0 text-white/45 transition-transform duration-200 motion-reduce:transition-none group-hover:text-brand ${offen ? "rotate-180" : ""}`} />
         </button>
       </Kopf>
       <div id={panelId} hidden={!offen} style={zuStil(offen)} className="tls-reveal pb-4 pr-8" data-testid={panelId}>
         <p className="tls-type-body leading-relaxed text-white/80">{frage.antwort}</p>
         <div className="mt-1 flex flex-wrap items-center gap-x-4">
           {frage.link ? (
-            <Link to={frage.link.to} className="inline-flex min-h-[44px] items-center gap-1 tls-type-small font-semibold text-[#29B6E8] hover:underline">
+            <Link to={frage.link.to} className="inline-flex min-h-[44px] items-center gap-1 tls-type-small font-semibold text-brand hover:underline">
               {frage.link.label} <ArrowRight className="h-4 w-4" aria-hidden="true" />
             </Link>
           ) : null}
@@ -78,14 +78,14 @@ function Treffer({ treffer }) {
         <span className="min-w-0 flex-1">
           <span className="flex flex-wrap items-center gap-x-2 gap-y-1">
             {bereich ? (
-              <span className="rounded-sm border border-[#29B6E8]/30 bg-[#29B6E8]/[0.08] px-1.5 py-0.5 tls-type-label text-[#29B6E8]" data-testid="faq-treffer-bereich">{bereich}</span>
+              <span className="rounded-sm border border-brand/30 bg-brand/[0.08] px-1.5 py-0.5 tls-type-label text-brand" data-testid="faq-treffer-bereich">{bereich}</span>
             ) : null}
             <span className="tls-type-label text-white/45">{art}</span>
           </span>
           <span className="mt-1 block font-semibold text-white [overflow-wrap:anywhere]">{treffer.titel}</span>
           <span className="block tls-type-small text-white/55 line-clamp-2">{treffer.text}</span>
         </span>
-        <ArrowRight className="mt-1 h-4 w-4 shrink-0 text-[#29B6E8]" aria-hidden="true" />
+        <ArrowRight className="mt-1 h-4 w-4 shrink-0 text-brand" aria-hidden="true" />
       </Link>
     </li>
   );
@@ -96,7 +96,7 @@ function BereichZeile({ bereich, inhalt, offen, onToggle, offeneFragen, onFrage 
   const panelId = `faq-bereich-inhalt-${bereich.id}`;
   const kopf = (
     <>
-      <span className={`inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-sm ${inhalt.leer ? "bg-white/[0.04] text-white/35" : "bg-[#29B6E8]/10 text-[#29B6E8]"}`} aria-hidden="true">
+      <span className={`inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-sm ${inhalt.leer ? "bg-white/[0.04] text-white/35" : "bg-brand/10 text-brand"}`} aria-hidden="true">
         <Icon className="h-5 w-5" />
       </span>
       <span className="min-w-0 flex-1">
@@ -126,7 +126,7 @@ function BereichZeile({ bereich, inhalt, offen, onToggle, offeneFragen, onFrage 
           className="group flex w-full min-h-[64px] items-center gap-3 px-3 py-3 text-left transition-colors hover:bg-white/[0.03]">
           {kopf}
           <span className="hidden shrink-0 tls-type-small text-white/45 sm:block">{zaehler}</span>
-          <ChevronDown aria-hidden="true" className={`h-5 w-5 shrink-0 text-white/45 transition-transform duration-200 motion-reduce:transition-none group-hover:text-[#29B6E8] ${offen ? "rotate-180" : ""}`} />
+          <ChevronDown aria-hidden="true" className={`h-5 w-5 shrink-0 text-white/45 transition-transform duration-200 motion-reduce:transition-none group-hover:text-brand ${offen ? "rotate-180" : ""}`} />
         </button>
       </h3>
       <div id={panelId} hidden={!offen} style={zuStil(offen)} className="tls-reveal px-3 pb-4 sm:pl-16" data-testid={`faq-bereich-inhalt-${bereich.id}`}>
@@ -139,13 +139,13 @@ function BereichZeile({ bereich, inhalt, offen, onToggle, offeneFragen, onFrage 
               return (
                 <li key={`${thema.slug}-${abschnitt?.id || ""}`}>
                   <Link to={to} data-testid={`faq-anleitung-${bereich.id}-${thema.slug}${abschnitt ? `-${abschnitt.id}` : ""}`}
-                    className="flex min-h-[48px] items-center gap-3 rounded-sm border border-white/10 bg-[#0F0F10] px-3 py-2 hover:border-[#29B6E8]/50">
+                    className="flex min-h-[48px] items-center gap-3 rounded-sm border border-white/10 bg-[#0F0F10] px-3 py-2 hover:border-brand/50">
                     <span className="min-w-0 flex-1">
-                      <span className="block tls-type-label text-[#29B6E8]">Anleitung · {thema.zielgruppe}</span>
+                      <span className="block tls-type-label text-brand">Anleitung · {thema.zielgruppe}</span>
                       <span className="block font-semibold text-white [overflow-wrap:anywhere]">{abschnitt ? `${thema.titel}: ${abschnitt.titel}` : thema.titel}</span>
                     </span>
                     <span className="shrink-0 tls-type-small text-white/50">{mehrzahl(schritte, "Schritt", "Schritte")}</span>
-                    <ArrowRight className="h-4 w-4 shrink-0 text-[#29B6E8]" aria-hidden="true" />
+                    <ArrowRight className="h-4 w-4 shrink-0 text-brand" aria-hidden="true" />
                   </Link>
                 </li>
               );
@@ -225,7 +225,7 @@ export default function FaqPage() {
     <PublicLayout>
       <article className="mx-auto max-w-4xl px-4 py-10 sm:px-6 md:py-12 lg:px-8" data-testid="faq-page">
         <Breadcrumbs items={[{ label: "Start", to: "/" }, { label: "FAQ" }]} />
-        <p className="mt-4 tls-type-label text-[#29B6E8]">FAQ</p>
+        <p className="mt-4 tls-type-label text-brand">FAQ</p>
         <h1 className="mt-2 tls-type-title"><ShortCaps>So geht&apos;s</ShortCaps></h1>
         <p className="mt-3 max-w-2xl text-white/70">Kurze Antworten und Anleitungen mit Bildern. Jeder Schritt hat einen eigenen Link, den du weiterschicken kannst.</p>
 
@@ -235,7 +235,7 @@ export default function FaqPage() {
             <Search className="pointer-events-none absolute left-3 top-1/2 h-5 w-5 -translate-y-1/2 text-white/45" aria-hidden="true" />
             <input id="faq-search" type="search" value={query} onChange={(event) => setParam("q", event.target.value)} data-testid="faq-search"
               placeholder="Frage oder Stichwort, z. B. Check-in"
-              className="w-full min-h-[48px] rounded-sm border border-white/15 bg-[#0F0F10] pl-10 pr-12 text-base text-white placeholder:text-white/40 focus:border-[#29B6E8] focus:outline-none" />
+              className="w-full min-h-[48px] rounded-sm border border-white/15 bg-[#0F0F10] pl-10 pr-12 text-base text-white placeholder:text-white/40 focus:border-brand focus:outline-none" />
             {query ? (
               <button type="button" onClick={() => setParam("q", "")} aria-label="Suche leeren" data-testid="faq-search-clear"
                 className="absolute right-0.5 top-1/2 inline-flex h-11 w-11 -translate-y-1/2 items-center justify-center text-white/55 hover:text-white">
@@ -283,7 +283,7 @@ export default function FaqPage() {
               return (
                 <button key={row.id || "alle"} type="button" aria-pressed={aktiv} onClick={() => setParam("rolle", row.id)} data-testid={`faq-rolle-${row.id || "alle"}`}
                   className={`min-h-[44px] rounded-full border px-3 tls-type-label sm:px-4 transition-colors motion-reduce:transition-none ${
-                    aktiv ? "border-[#29B6E8] bg-[#29B6E8] text-black" : "border-white/15 text-white/70 hover:border-white/35 hover:text-white"}`}>
+                    aktiv ? "border-brand bg-brand text-black" : "border-white/15 text-white/70 hover:border-white/35 hover:text-white"}`}>
                   {row.label}
                 </button>
               );
@@ -300,7 +300,7 @@ export default function FaqPage() {
         </section>
 
         <p className="mt-10 tls-type-small text-white/55">
-          Nicht gefunden, was du suchst? <Link to="/contact" className="text-[#29B6E8] underline underline-offset-2">Schreib uns</Link>.
+          Nicht gefunden, was du suchst? <Link to="/contact" className="text-brand underline underline-offset-2">Schreib uns</Link>.
         </p>
       </article>
     </PublicLayout>

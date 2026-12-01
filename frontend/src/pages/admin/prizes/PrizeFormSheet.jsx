@@ -117,7 +117,7 @@ export function PrizeFormSheet({ prize, onClose, onSaved }) {
           : "Leer lassen: 90 Tage ab „Bereit“. Ein Datum gilt bis zum Ende dieses Tages."}
       />
       {editing && prize.pickup_deadline_custom && deadline && ["pending", "ready"].includes(prize.status) && (
-        <button type="button" onClick={() => setDeadline("")} data-testid="prize-form-deadline-reset" className="tls-type-label text-[#29B6E8] hover:underline">
+        <button type="button" onClick={() => setDeadline("")} data-testid="prize-form-deadline-reset" className="tls-type-label text-brand hover:underline">
           Frist zurück auf 90 Tage ab „Bereit“
         </button>
       )}

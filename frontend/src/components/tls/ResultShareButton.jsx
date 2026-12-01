@@ -36,7 +36,7 @@ export function ResultShareButton({ tournamentId, options: given = null, showPag
     return (
       <p className="tls-type-small text-white/55" data-testid={`${testId}-hint`}>
         {options.text}
-        {options.reason === "private_profile" ? <> <Link to="/mein-bereich/datenschutz" className="text-[#29B6E8] hover:underline">Zur Sichtbarkeit</Link></> : null}
+        {options.reason === "private_profile" ? <> <Link to="/mein-bereich/datenschutz" className="text-brand hover:underline">Zur Sichtbarkeit</Link></> : null}
       </p>
     );
   }
@@ -68,7 +68,7 @@ export function ResultShareButton({ tournamentId, options: given = null, showPag
           </button>
         </>
       )}
-      {showPage ? <Link to={options.path} className="tls-type-label text-[#29B6E8] hover:text-white" data-testid={`${testId}-page`}>Vorschau</Link> : null}
+      {showPage ? <Link to={options.path} className="tls-type-label text-brand hover:text-white" data-testid={`${testId}-page`}>Vorschau</Link> : null}
     </div>
   );
 }

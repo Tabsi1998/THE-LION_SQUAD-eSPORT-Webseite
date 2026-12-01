@@ -46,12 +46,12 @@ export function DolibarrSourceBlock({ source, onChange, onSynced, kind = "sponso
     return (
       <p className="mb-4 tls-type-small text-white/45" data-testid="dolibarr-source-off">
         {kind === "partners" ? "Partner" : "Sponsoren"} aus Dolibarr übernehmen? Der Schalter liegt unter{" "}
-        <Link to="/admin/dolibarr?tab=features" className="text-[#29B6E8] hover:underline" data-testid="dolibarr-source-features">Dolibarr → Funktionen</Link>.
+        <Link to="/admin/dolibarr?tab=features" className="text-brand hover:underline" data-testid="dolibarr-source-features">Dolibarr → Funktionen</Link>.
       </p>
     );
   }
   return (
-    <div className="mb-6 border border-[#29B6E8]/40 bg-[#29B6E8]/5 rounded-sm p-4 space-y-2" data-testid="dolibarr-source">
+    <div className="mb-6 border border-brand/40 bg-brand/5 rounded-sm p-4 space-y-2" data-testid="dolibarr-source">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="tls-type-small text-white/80 font-bold">{kind === "partners" ? "Partner" : "Sponsoren"} kommen aus Dolibarr (Kategorie „{category}“)</div>
         <button type="button" onClick={refresh} disabled={busy} data-testid="dolibarr-source-refresh" className="px-3 py-1 border border-white/20 text-white/80 rounded-sm tls-type-label disabled:opacity-40">Jetzt nachlesen</button>
@@ -63,7 +63,7 @@ export function DolibarrSourceBlock({ source, onChange, onSynced, kind = "sponso
           <span className="text-quiet">Noch nichts aus Dolibarr gelesen – „Jetzt nachlesen“ oder auf den stündlichen Abgleich warten.</span>
         )}
         {source.error && <span className="text-warn">Letzter Abgleich fehlgeschlagen ({source.error_text || source.error}) – alter Stand bleibt.</span>}
-        <span className="text-white/45">Schalter und Kategorien: <Link to="/admin/dolibarr?tab=features" className="text-[#29B6E8] hover:underline" data-testid="dolibarr-source-features">Dolibarr → Funktionen</Link>.</span>
+        <span className="text-white/45">Schalter und Kategorien: <Link to="/admin/dolibarr?tab=features" className="text-brand hover:underline" data-testid="dolibarr-source-features">Dolibarr → Funktionen</Link>.</span>
       </div>
     </div>
   );

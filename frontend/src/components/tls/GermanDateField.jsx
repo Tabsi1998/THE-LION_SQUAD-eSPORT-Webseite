@@ -113,7 +113,7 @@ export function GermanDateField({
     triggerRef.current?.focus();
   };
 
-  const selectCls = "bg-[#0A0A0A] border border-white/10 rounded-sm px-2 py-1.5 tls-type-small font-bold text-white focus:outline-none focus:border-[#29B6E8] cursor-pointer";
+  const selectCls = "bg-[#0A0A0A] border border-white/10 rounded-sm px-2 py-1.5 tls-type-small font-bold text-white focus:outline-none focus:border-brand cursor-pointer";
   const describedBy = [hint ? `${id}-hint` : null, description ? `${id}-description` : null, error ? `${id}-error` : null].filter(Boolean).join(" ") || undefined;
   const showClear = Boolean(value) && !disabled;
 
@@ -143,7 +143,7 @@ export function GermanDateField({
               aria-labelledby={label ? `${id}-label ${id}-value` : undefined}
               aria-describedby={describedBy}
               className={`w-full bg-[#0A0A0A] border pl-3 py-2.5 rounded-sm text-left flex items-center justify-between gap-2 transition focus:outline-none disabled:opacity-50 disabled:cursor-not-allowed ${showClear ? "pr-14" : "pr-3"} ${
-                error ? "border-warn focus:border-warn" : "border-white/10 focus:border-[#29B6E8] hover:border-white/25"
+                error ? "border-warn focus:border-warn" : "border-white/10 focus:border-brand hover:border-white/25"
               }`}
             >
               <span id={`${id}-value`} className={value ? "text-white" : "text-muted-text"}>
@@ -170,7 +170,7 @@ export function GermanDateField({
               type="button"
               onClick={() => monthShift(-1)}
               aria-label="Vorheriger Monat"
-              className="w-8 h-8 inline-flex items-center justify-center border border-white/10 rounded-sm text-white/55 hover:text-white hover:border-[#29B6E8]/50 transition"
+              className="w-8 h-8 inline-flex items-center justify-center border border-white/10 rounded-sm text-white/55 hover:text-white hover:border-brand/50 transition"
             >
               <ChevronLeft className="w-4 h-4" />
             </button>
@@ -198,7 +198,7 @@ export function GermanDateField({
               type="button"
               onClick={() => monthShift(1)}
               aria-label="Nächster Monat"
-              className="w-8 h-8 inline-flex items-center justify-center border border-white/10 rounded-sm text-white/55 hover:text-white hover:border-[#29B6E8]/50 transition"
+              className="w-8 h-8 inline-flex items-center justify-center border border-white/10 rounded-sm text-white/55 hover:text-white hover:border-brand/50 transition"
             >
               <ChevronRight className="w-4 h-4" />
             </button>
@@ -230,10 +230,10 @@ export function GermanDateField({
                     data-testid={testId ? `${testId}-day-${day}` : undefined}
                     className={`h-9 rounded-sm tls-type-small tabular-nums transition ${
                       isSelected
-                        ? "bg-[#29B6E8] text-black font-black"
+                        ? "bg-brand text-black font-black"
                         : isFuture
                           ? "text-white/15 cursor-not-allowed"
-                          : `text-white/80 hover:bg-[#29B6E8]/15 hover:text-white ${isToday ? "border border-[#29B6E8]/50 text-[#29B6E8]" : ""}`
+                          : `text-white/80 hover:bg-brand/15 hover:text-white ${isToday ? "border border-brand/50 text-brand" : ""}`
                     }`}
                   >
                     {day}

@@ -6,7 +6,7 @@ const { test, expect } = require("@playwright/test");
 // dem Ende. Kein seitliches Überlaufen bei 390 px.
 
 const SHOTS = process.env.SHOT_DIR || "";
-const COLORS = ["#29B6E8", "#9F7AEA", "#FFD700"];
+const COLORS = ["#23AAE1", "#9F7AEA", "#FFD700"];
 
 function banner(index) {
   const color = COLORS[index % COLORS.length];

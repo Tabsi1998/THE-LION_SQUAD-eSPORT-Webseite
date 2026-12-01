@@ -176,7 +176,7 @@ export function ResultWindow({ entry, league = null, onClose, onSaved, testId = 
       >
         <div className="sticky top-0 z-10 flex items-start justify-between gap-3 border-b border-white/10 bg-[#0F0F10] px-4 py-3">
           <div className="min-w-0">
-            <div className="tls-type-label text-[#29B6E8] truncate">{meta}</div>
+            <div className="tls-type-label text-brand truncate">{meta}</div>
             <h2 className="tls-type-section">{correcting ? "Ergebnis korrigieren" : "Ergebnis eintragen"}</h2>
           </div>
           <button type="button" onClick={onClose} aria-label="Schließen" className="shrink-0 p-2 text-white/50 hover:text-white" data-testid={`${testId}-close`}>
@@ -188,7 +188,7 @@ export function ResultWindow({ entry, league = null, onClose, onSaved, testId = 
           {entry.kind !== "duel" && entry.ranking_mode !== "time" ? (
             <div className="grid grid-cols-2 gap-1 rounded-sm border border-white/10 bg-white/5 p-1" role="group" aria-label="Eingabe bei Läufen" data-testid="result-heat-mode">
               {HEAT_MODES.map(([mode, label]) => (
-                <button key={mode} type="button" aria-pressed={heatMode === mode} onClick={() => chooseHeatMode(mode)} className={`min-h-[40px] rounded-sm tls-type-label ${heatMode === mode ? "bg-[#29B6E8] text-black" : "text-white/60"}`} data-testid={`result-heat-mode-${mode}`}>
+                <button key={mode} type="button" aria-pressed={heatMode === mode} onClick={() => chooseHeatMode(mode)} className={`min-h-[40px] rounded-sm tls-type-label ${heatMode === mode ? "bg-brand text-black" : "text-white/60"}`} data-testid={`result-heat-mode-${mode}`}>
                   {mode === "order" ? "Reihenfolge antippen" : `${label} eintragen`}
                 </button>
               ))}
@@ -199,7 +199,7 @@ export function ResultWindow({ entry, league = null, onClose, onSaved, testId = 
             <div className="grid grid-cols-2 gap-1 rounded-sm border border-white/10 bg-white/5 p-1" role="group" aria-label="Eingabe bei Liga-Spielen" data-testid="result-maps-mode">
               {[[false, "Mit Maps"], [true, "Ohne Maps"]].map(([skip, label]) => (
                 <button key={label} type="button" aria-pressed={skipMaps === skip} onClick={() => { setSkipMaps(skip); setError(""); }}
-                  className={`min-h-[40px] rounded-sm tls-type-label ${skipMaps === skip ? "bg-[#29B6E8] text-black" : "text-white/60"}`}
+                  className={`min-h-[40px] rounded-sm tls-type-label ${skipMaps === skip ? "bg-brand text-black" : "text-white/60"}`}
                   data-testid={`result-maps-${skip ? "off" : "on"}`}>
                   {label}
                 </button>
@@ -255,7 +255,7 @@ export function ResultWindow({ entry, league = null, onClose, onSaved, testId = 
             </label>
           ) : null}
 
-          <p className={`rounded-sm border px-3 py-2 tls-type-small font-bold ${sentence ? "border-[#29B6E8]/35 bg-[#29B6E8]/10 text-[#BFE9F8]" : "border-white/10 bg-white/5 text-white/45"}`} data-testid="result-sentence" aria-live="polite">
+          <p className={`rounded-sm border px-3 py-2 tls-type-small font-bold ${sentence ? "border-brand/35 bg-brand/10 text-[#B5E2F5]" : "border-white/10 bg-white/5 text-white/45"}`} data-testid="result-sentence" aria-live="polite">
             {sentence ? `${correcting ? "Neu: " : ""}${sentence}` : outcome.error || "Noch kein Ergebnis gewählt."}
           </p>
           {offerCorrection ? (

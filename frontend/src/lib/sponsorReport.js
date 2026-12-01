@@ -9,7 +9,7 @@ export const TIER_BARS = {
   silver: ["#A9A9A9", "#E6E6E6"],
   gold: ["#C39410", "#FFD84A"],
   platinum: ["#BCD4E2", "#EAF2F8"],
-  main: ["#10688A", "#29B6E8"],
+  main: ["#125B7B", "#23AAE1"],
 };
 export const NUMBERS_MAX = 6;
 export const TEXT_MAX = 2000;

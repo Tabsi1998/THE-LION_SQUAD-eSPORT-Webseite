@@ -88,7 +88,7 @@ export function PlatformAppCard({ app, brand, setBrandField, onClearSecret, onSa
         <div className="font-bold tls-type-small">{app.label}</div>
         <div className="flex items-center gap-2">
           <span className={`tls-type-label ${appStateClass(app, isReady)}`} data-testid={`platform-link-${app.key}-state`}>{appStateLabel(app, isReady)}</span>
-          <button type="button" onClick={runCheck} disabled={checking} data-testid={`platform-check-${app.key}`} className="px-3 py-1 border border-white/20 text-white/80 rounded-sm tls-type-label hover:border-[#29B6E8]/60 hover:text-[#29B6E8] disabled:opacity-40">
+          <button type="button" onClick={runCheck} disabled={checking} data-testid={`platform-check-${app.key}`} className="px-3 py-1 border border-white/20 text-white/80 rounded-sm tls-type-label hover:border-brand/60 hover:text-brand disabled:opacity-40">
             {checking ? "Prüfe …" : "prüfen"}
           </button>
         </div>
@@ -97,7 +97,7 @@ export function PlatformAppCard({ app, brand, setBrandField, onClearSecret, onSa
       {!showFields ? (
         <p className="tls-type-small text-white/55" data-testid={`platform-app-${app.key}-elsewhere`}>{fieldsNote || "Client ID und Secret stehen weiter unten auf dieser Seite."}</p>
       ) : app.tab && !onSave ? (
-        <p className="tls-type-small text-white/55">Client ID und Secret stehen auf der Seite <Link to={app.tab} className="text-[#29B6E8] hover:text-white">{app.tabLabel}</Link>.</p>
+        <p className="tls-type-small text-white/55">Client ID und Secret stehen auf der Seite <Link to={app.tab} className="text-brand hover:text-white">{app.tabLabel}</Link>.</p>
       ) : (
         <div className="grid md:grid-cols-2 gap-3">
           {app.idField && (
@@ -116,11 +116,11 @@ export function PlatformAppCard({ app, brand, setBrandField, onClearSecret, onSa
       )}
       <div className="tls-type-small text-white/45 flex flex-wrap gap-x-2">
         <span>Rückrufadresse:</span>
-        <code className="text-[#29B6E8] break-all">{origin}/api/platform-links/{app.key}/callback</code>
+        <code className="text-brand break-all">{origin}/api/platform-links/{app.key}/callback</code>
       </div>
       <CheckResult platform={app.key} result={result} />
       {onSave && showFields && (
-        <button type="button" onClick={onSave} disabled={saving} data-testid={`platform-app-save-${app.key}`} className="px-5 py-2 bg-[#29B6E8] text-black tls-type-label rounded-sm disabled:opacity-50">{saving ? "Speichere..." : "Speichern"}</button>
+        <button type="button" onClick={onSave} disabled={saving} data-testid={`platform-app-save-${app.key}`} className="px-5 py-2 bg-brand text-black tls-type-label rounded-sm disabled:opacity-50">{saving ? "Speichere..." : "Speichern"}</button>
       )}
       {showGuide && <SetupGuide guideKey={app.guideKey} open={guideOpen} />}
     </div>
@@ -135,8 +135,8 @@ export function PlatformLinkOverview({ brand }) {
     <div className="border border-white/10 bg-[#121212] rounded-sm p-5 space-y-4" data-testid="platform-link-overview">
       <div className="flex items-start justify-between gap-4">
         <div>
-          <div className="tls-type-label inline-flex items-center gap-2"><Link2 className="w-4 h-4 text-[#29B6E8]" /> Konten verknüpfen</div>
-          <p className="tls-type-small text-white/50 mt-1">Mitglieder melden sich im Profil einmal bei der Plattform an – der Eintrag wird befüllt und als „verifiziert“ markiert. Client ID, Secret, Rückrufadresse, „prüfen“ und die Anleitung stehen je Plattform auf ihrer Seite unter <Link to="/admin/integrations/discord" className="text-[#29B6E8] hover:text-white">Admin → Verbindungen</Link>. PlayStation, Nintendo und EA bieten keine Anmeldung für Websites, Instagram nur für Business-Konten über eine geprüfte Meta-App.</p>
+          <div className="tls-type-label inline-flex items-center gap-2"><Link2 className="w-4 h-4 text-brand" /> Konten verknüpfen</div>
+          <p className="tls-type-small text-white/50 mt-1">Mitglieder melden sich im Profil einmal bei der Plattform an – der Eintrag wird befüllt und als „verifiziert“ markiert. Client ID, Secret, Rückrufadresse, „prüfen“ und die Anleitung stehen je Plattform auf ihrer Seite unter <Link to="/admin/integrations/discord" className="text-brand hover:text-white">Admin → Verbindungen</Link>. PlayStation, Nintendo und EA bieten keine Anmeldung für Websites, Instagram nur für Business-Konten über eine geprüfte Meta-App.</p>
         </div>
         <div className="tls-type-label text-right shrink-0" data-testid="platform-link-ready-count">
           <span className="text-ok">{readyCount}</span><span className="text-white/40"> / {PLATFORM_APPS.length} bereit</span>
@@ -146,7 +146,7 @@ export function PlatformLinkOverview({ brand }) {
         {PLATFORM_APPS.map((app) => {
           const ready = appReady(app, brand);
           return (
-            <Link key={app.key} to={`/admin/integrations/${app.key}`} data-testid={`platform-link-open-${app.key}`} className="flex items-center justify-between gap-3 border border-white/10 bg-[#0A0A0A] rounded-sm px-3 py-2 hover:border-[#29B6E8]/60 transition">
+            <Link key={app.key} to={`/admin/integrations/${app.key}`} data-testid={`platform-link-open-${app.key}`} className="flex items-center justify-between gap-3 border border-white/10 bg-[#0A0A0A] rounded-sm px-3 py-2 hover:border-brand/60 transition">
               <span className="font-bold tls-type-small">{app.label}</span>
               <span className="inline-flex items-center gap-2">
                 <span className={`tls-type-label ${appStateClass(app, ready)}`} data-testid={`platform-link-${app.key}-state`}>{appStateLabel(app, ready)}</span>

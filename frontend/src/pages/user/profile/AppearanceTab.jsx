@@ -19,7 +19,7 @@ function Choice({ options, value, onChange, testId }) {
           onClick={() => onChange(key)}
           aria-pressed={value === key}
           data-testid={`${testId}-${key}`}
-          className={`min-h-11 px-4 py-2 rounded-sm border tls-type-label transition ${value === key ? "border-[#29B6E8]/60 bg-[#29B6E8]/15 text-[#29B6E8]" : "border-white/10 bg-[#121212] text-white/60 hover:text-white hover:border-white/25"}`}
+          className={`min-h-11 px-4 py-2 rounded-sm border tls-type-label transition ${value === key ? "border-brand/60 bg-brand/15 text-brand" : "border-white/10 bg-[#121212] text-white/60 hover:text-white hover:border-white/25"}`}
         >
           {label}
         </button>

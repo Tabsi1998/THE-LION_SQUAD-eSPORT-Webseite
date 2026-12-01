@@ -41,7 +41,7 @@ export function UploadEventsPanel({ events, loading, onRefresh }) {
     <div className="mt-4 border border-white/10 bg-[#0A0A0A] rounded-sm p-4" data-testid="upload-events-panel">
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <div>
-          <div className="inline-flex items-center gap-2 tls-type-label text-[#29B6E8]">
+          <div className="inline-flex items-center gap-2 tls-type-label text-brand">
             <Activity className="h-4 w-4" /> Upload-Protokoll
           </div>
           <p className="mt-1 tls-type-small text-white/45">Letzte Medien-Uploads, auch die fehlgeschlagenen.</p>

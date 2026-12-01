@@ -55,7 +55,7 @@ function png(width, height, color) {
   header.set([8, 2, 0, 0, 0], 8);
   return Buffer.concat([Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]), chunk("IHDR", header), chunk("IDAT", zlib.deflateSync(Buffer.concat(rows))), chunk("IEND", Buffer.alloc(0))]);
 }
-const PICTURE = png(160, 90, [41, 182, 232]);
+const PICTURE = png(160, 90, [35, 170, 225]);
 const SMALL = png(160, 90, [126, 226, 168]);
 const ICON = png(32, 32, [255, 159, 10]);
 

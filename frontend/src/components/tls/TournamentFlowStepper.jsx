@@ -95,7 +95,7 @@ export function TournamentFlowStepper({ tournament, registrations = [], matchesV
       className="mb-5 rounded-lg border border-white/10 bg-gradient-to-br from-[#0E0E0E] to-[#0A0A0A] p-4"
     >
       <div className="flex items-center gap-2 mb-4">
-        <span className="tls-type-label text-[#29B6E8]">{staffel ? "Liga-Ablauf" : "Turnier-Ablauf"}</span>
+        <span className="tls-type-label text-brand">{staffel ? "Liga-Ablauf" : "Turnier-Ablauf"}</span>
         <span className="h-px flex-1 bg-white/10" />
       </div>
       <div className={stack ? "flex flex-col gap-1 sm:flex-row sm:items-stretch tls-swipe tls-swipe--room pb-1" : "flex items-stretch gap-1 tls-swipe tls-swipe--room pb-1"}>
@@ -106,9 +106,9 @@ export function TournamentFlowStepper({ tournament, registrations = [], matchesV
           const state = isCurrent ? "current" : isDone ? "done" : "todo";
           const ring =
             state === "current"
-              ? "border-brand text-brand shadow-[0_0_18px_rgba(41,182,232,0.35)]"
+              ? "border-brand text-brand shadow-[0_0_18px_rgba(35,170,225,0.35)]"
               : state === "done"
-              ? "border-[#29B6E8] bg-[#29B6E8] text-black"
+              ? "border-brand bg-brand text-black"
               : "border-white/15 text-white/40";
           return (
             <div key={step.id} className={stack ? "flex items-center flex-1 min-w-0 sm:min-w-[120px]" : "flex items-center flex-1 min-w-[120px]"}>
@@ -138,7 +138,7 @@ export function TournamentFlowStepper({ tournament, registrations = [], matchesV
               {i < steps.length - 1 && (
                 <span
                   className={`h-0.5 w-full max-w-[40px] -mt-6 rounded transition-colors duration-300 ${stack ? "hidden sm:block" : ""} ${
-                    isDone ? "bg-[#29B6E8]" : "bg-white/10"
+                    isDone ? "bg-brand" : "bg-white/10"
                   }`}
                 />
               )}

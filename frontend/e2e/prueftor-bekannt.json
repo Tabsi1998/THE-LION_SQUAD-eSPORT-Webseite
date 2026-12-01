@@ -10,7 +10,7 @@
     {
       "seite": "*",
       "art": "kontrast",
-      "ziel": "color-contrast: [Fuß] .md\\:justify-end > .hover\\:text-\\[\\#29B6E8\\].transition[type=\"button\"]",
+      "ziel": "color-contrast: [Fuß] .md\\:justify-end > .hover\\:text-brand.transition[type=\"button\"]",
       "grund": "Bestand vor dem Prüftor (#1660): Rahmen der Seite (Fuß mit text-white/40) unter WCAG AA. Anpassung ändert jede Seite sichtbar und braucht Fabians Freigabe; bis dahin bekannt."
     },
     {
@@ -70,7 +70,7 @@
     {
       "seite": "Benachrichtigungen einstellen",
       "art": "kontrast",
-      "ziel": "color-contrast: [Fuß] .md\\:justify-end > .hover\\:text-\\[\\#29B6E8\\][type=\"button\"]",
+      "ziel": "color-contrast: [Fuß] .md\\:justify-end > .hover\\:text-brand[type=\"button\"]",
       "grund": "Bestand vor dem Prüftor (#1660): derselbe Fuß-Knopf wie im Eintrag für alle Seiten - seit den Reitern der Benachrichtigungen (#1662) schreibt axe den Selektor hier ohne .transition. Anpassung ändert jede Seite sichtbar und braucht Fabians Freigabe; bis dahin bekannt."
     },
     {
@@ -118,7 +118,7 @@
     {
       "seite": "Mitglied werden",
       "art": "a11y",
-      "ziel": "link-in-text-block: [Inhalt] .hover\\:underline.text-\\[\\#29B6E8\\][href$=\"#beitrag\"]",
+      "ziel": "link-in-text-block: [Inhalt] .hover\\:underline.text-brand[href$=\"#beitrag\"]",
       "grund": "Bestand vor dem Prüftor (#1660): axe meldet „link-in-text-block“. Behebung ändert die Seite sichtbar und braucht Fabians Freigabe; bis dahin bekannt."
     },
     {

@@ -122,7 +122,7 @@ function applyBranding(data) {
   const name = data.club_name || "THE LION SQUAD";
   const siteTitle = data.site_title || DEFAULT_TITLE;
   const description = data.site_description || "Gaming und eSports Verein aus Tirol mit Community, Turnieren, Fast-Lap-Challenges, Events, Mitgliedschaft und Vereinsleben.";
-  const themeColor = data.primary_color || "#29B6E8";
+  const themeColor = data.primary_color || "#23AAE1";
   const image = resolveMediaUrl(rasterLogoUrl(data.share_banner_url || data.logo_url || data.logo_light_url || data.logo_dark_url || data.mascot_url || DEFAULT_SHARE_IMAGE));
   const origin = data.domain || (typeof window !== "undefined" ? window.location.origin : "");
 

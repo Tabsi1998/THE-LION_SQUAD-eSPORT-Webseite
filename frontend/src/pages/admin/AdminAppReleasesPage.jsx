@@ -168,14 +168,14 @@ export default function AdminAppReleasesPage() {
     <AdminLayout>
       <div className="flex flex-wrap items-end justify-between gap-4 mb-6">
         <div>
-          <span className="tls-type-label text-[#29B6E8]">LionsAPP</span>
+          <span className="tls-type-label text-brand">LionsAPP</span>
           <h1 className="tls-type-title mt-1"><ShortCaps>App-Versionen</ShortCaps></h1>
           <p className="tls-type-body text-white/55 mt-2 max-w-2xl">
             Die App fragt hier nach und lädt das aktuelle Release mit ihrer Anmeldung – ohne GitHub am Handy.
             Das Release-Skript legt die APK nach dem Veröffentlichen selbst ab; von Hand geht es unten.
           </p>
         </div>
-        <button type="button" onClick={load} className="inline-flex items-center gap-2 border border-white/10 bg-[#121212] px-3 py-2 rounded-sm tls-type-label hover:border-[#29B6E8]/50">
+        <button type="button" onClick={load} className="inline-flex items-center gap-2 border border-white/10 bg-[#121212] px-3 py-2 rounded-sm tls-type-label hover:border-brand/50">
           <RefreshCw className={`w-4 h-4 ${loading ? "animate-spin" : ""}`} /> Aktualisieren
         </button>
       </div>
@@ -201,8 +201,8 @@ export default function AdminAppReleasesPage() {
       {github ? (
         <div className="mb-6 rounded-sm border border-white/10 bg-[#121212] px-4 py-4 tls-type-small space-y-3" data-testid="app-release-github">
           <div className="flex flex-wrap items-center justify-between gap-3">
-            <div className="font-bold inline-flex items-center gap-2"><Github className="w-4 h-4 text-[#29B6E8]" /> GitHub-Releases von selbst übernehmen</div>
-            <button type="button" onClick={syncGithub} disabled={syncing || !github.github_token_configured} data-testid="app-release-github-sync" className="inline-flex items-center gap-2 px-3 py-1.5 bg-[#29B6E8] text-black rounded-sm tls-type-label disabled:opacity-40">
+            <div className="font-bold inline-flex items-center gap-2"><Github className="w-4 h-4 text-brand" /> GitHub-Releases von selbst übernehmen</div>
+            <button type="button" onClick={syncGithub} disabled={syncing || !github.github_token_configured} data-testid="app-release-github-sync" className="inline-flex items-center gap-2 px-3 py-1.5 bg-brand text-black rounded-sm tls-type-label disabled:opacity-40">
               <RefreshCw className={`w-3.5 h-3.5 ${syncing ? "animate-spin" : ""}`} /> {syncing ? "Gleicht ab …" : "Jetzt abgleichen"}
             </button>
           </div>
@@ -227,16 +227,16 @@ export default function AdminAppReleasesPage() {
             </label>
           </div>
           <div className="flex flex-wrap items-center gap-4">
-            <button type="button" onClick={saveGithubForm} data-testid="app-release-github-save" className="px-3 py-1.5 border border-white/15 rounded-sm tls-type-label hover:border-[#29B6E8]/60">Speichern</button>
+            <button type="button" onClick={saveGithubForm} data-testid="app-release-github-save" className="px-3 py-1.5 border border-white/15 rounded-sm tls-type-label hover:border-brand/60">Speichern</button>
             {github.github_token_configured ? (
               <button type="button" onClick={() => saveGithub({ clear_github_token: true }, "Token entfernt – der Abgleich stoppt.")} data-testid="app-release-github-clear" className="tls-type-label text-live">Token entfernen</button>
             ) : null}
             <label className="flex items-center gap-2 cursor-pointer">
-              <input type="checkbox" checked={github.github_sync_enabled} onChange={(e) => saveGithub({ github_sync_enabled: e.target.checked }, e.target.checked ? "Abgleich alle 10 Minuten ist an." : "Abgleich ist aus – nur noch „Jetzt abgleichen“.")} data-testid="app-release-github-enabled" className="accent-[#29B6E8]" />
+              <input type="checkbox" checked={github.github_sync_enabled} onChange={(e) => saveGithub({ github_sync_enabled: e.target.checked }, e.target.checked ? "Abgleich alle 10 Minuten ist an." : "Abgleich ist aus – nur noch „Jetzt abgleichen“.")} data-testid="app-release-github-enabled" className="accent-brand" />
               <span>alle {github.sync_interval_minutes || 10} Minuten abgleichen</span>
             </label>
             <label className="flex items-center gap-2 cursor-pointer">
-              <input type="checkbox" checked={github.github_rollout_betas} onChange={(e) => saveGithub({ github_rollout_betas: e.target.checked }, e.target.checked ? "Betas werden gleich ausgerollt." : "Betas landen nur in der Liste – aktuell wird erst ein Release.")} data-testid="app-release-github-betas" className="accent-[#29B6E8]" />
+              <input type="checkbox" checked={github.github_rollout_betas} onChange={(e) => saveGithub({ github_rollout_betas: e.target.checked }, e.target.checked ? "Betas werden gleich ausgerollt." : "Betas landen nur in der Liste – aktuell wird erst ein Release.")} data-testid="app-release-github-betas" className="accent-brand" />
               <span>Betas (Pre-Releases) gleich ausrollen</span>
             </label>
           </div>
@@ -273,27 +273,27 @@ export default function AdminAppReleasesPage() {
                   {row.is_current ? (
                     <span className="inline-flex items-center gap-1 tls-type-label text-ok"><CheckCircle2 className="w-3 h-3" /> aktuell</span>
                   ) : (
-                    <button type="button" onClick={() => patch(row, { is_current: true }, `Build ${row.build} ist jetzt das aktuelle Release.`)} className="tls-type-label text-white/50 hover:text-[#29B6E8]">
+                    <button type="button" onClick={() => patch(row, { is_current: true }, `Build ${row.build} ist jetzt das aktuelle Release.`)} className="tls-type-label text-white/50 hover:text-brand">
                       als aktuell setzen
                     </button>
                   )}
                 </td>
                 <td className="p-3 text-right whitespace-nowrap">
-                  <button type="button" onClick={() => setMinBuild(row)} className="tls-type-label text-white/60 hover:text-[#29B6E8] mr-3">Pflicht</button>
-                  <a href={`/api/mobile/app-download/${row.build}`} className="inline-flex items-center gap-1 tls-type-label text-white/60 hover:text-[#29B6E8] mr-3"><Download className="w-3 h-3" /> APK</a>
+                  <button type="button" onClick={() => setMinBuild(row)} className="tls-type-label text-white/60 hover:text-brand mr-3">Pflicht</button>
+                  <a href={`/api/mobile/app-download/${row.build}`} className="inline-flex items-center gap-1 tls-type-label text-white/60 hover:text-brand mr-3"><Download className="w-3 h-3" /> APK</a>
                   <button type="button" onClick={() => remove(row)} className="inline-flex items-center gap-1 tls-type-label text-live"><Trash2 className="w-3 h-3" /> Löschen</button>
                 </td>
               </tr>
             ))}
             {!loading && !rows.length ? (
-              <tr><td colSpan={8} className="p-6 text-center text-white/50"><span className="inline-flex items-center gap-2"><Smartphone className="w-4 h-4 text-[#29B6E8]" /> Noch kein Release am Server. Das nächste Release-Skript legt eines ab, oder du lädst unten eine APK hoch.</span></td></tr>
+              <tr><td colSpan={8} className="p-6 text-center text-white/50"><span className="inline-flex items-center gap-2"><Smartphone className="w-4 h-4 text-brand" /> Noch kein Release am Server. Das nächste Release-Skript legt eines ab, oder du lädst unten eine APK hoch.</span></td></tr>
             ) : null}
           </tbody>
         </table>
       </div>
 
       <form onSubmit={upload} className="border border-white/10 bg-[#121212] rounded-sm p-5 space-y-3 max-w-2xl" data-testid="app-release-form">
-        <div className="font-bold uppercase inline-flex items-center gap-2"><Upload className="w-4 h-4 text-[#29B6E8]" /> APK von Hand hochladen</div>
+        <div className="font-bold uppercase inline-flex items-center gap-2"><Upload className="w-4 h-4 text-brand" /> APK von Hand hochladen</div>
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
           <label className="block">
             <div className="tls-type-label text-white/60 mb-1.5">Version</div>
@@ -314,7 +314,7 @@ export default function AdminAppReleasesPage() {
             <input type="number" min="0" value={form.min_build} onChange={(e) => setForm((f) => ({ ...f, min_build: e.target.value }))} className="w-full bg-[#0A0A0A] border border-white/10 px-3 py-2 rounded-sm text-sm font-mono" />
           </label>
           <label className="flex items-center gap-2 tls-type-small">
-            <input type="checkbox" checked={form.set_current} onChange={(e) => setForm((f) => ({ ...f, set_current: e.target.checked }))} className="accent-[#29B6E8]" />
+            <input type="checkbox" checked={form.set_current} onChange={(e) => setForm((f) => ({ ...f, set_current: e.target.checked }))} className="accent-brand" />
             <span>Als aktuelles Release setzen</span>
           </label>
         </div>
@@ -322,7 +322,7 @@ export default function AdminAppReleasesPage() {
           <div className="tls-type-label text-white/60 mb-1.5">APK</div>
           <input type="file" accept=".apk,application/vnd.android.package-archive" onChange={(e) => setForm((f) => ({ ...f, file: e.target.files?.[0] || null }))} data-testid="app-release-file" className="block w-full text-sm text-white/70" />
         </label>
-        <button type="submit" disabled={busy} data-testid="app-release-submit" className="px-5 py-2 bg-[#29B6E8] text-black font-bold uppercase tracking-wider rounded-sm disabled:opacity-50">{busy ? "Lädt hoch …" : "Hochladen"}</button>
+        <button type="submit" disabled={busy} data-testid="app-release-submit" className="px-5 py-2 bg-brand text-black font-bold uppercase tracking-wider rounded-sm disabled:opacity-50">{busy ? "Lädt hoch …" : "Hochladen"}</button>
       </form>
     </AdminLayout>
   );

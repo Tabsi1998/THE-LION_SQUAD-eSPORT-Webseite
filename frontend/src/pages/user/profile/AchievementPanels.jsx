@@ -40,7 +40,7 @@ export function AchievementStatsRow({ insights, profileScore, hidden }) {
       <AchievementStat icon={Medal} label="Freigeschaltet" value={`${insights.earned.length}/${insights.total}`} color={ROLE_COLORS.honor} />
       <AchievementStat icon={Sparkles} label="Punkte" value={insights.points.toLocaleString("de-DE")} color="#A855F7" />
       <AchievementStat icon={Target} label="Geheim gefunden" value={hidden ? `${hidden.earned}/${hidden.total}` : "–"} color="#c084fc" testId="achievement-stat-hidden" />
-      <AchievementStat icon={User} label="Profilpflege" value={`${profileScore}%`} color="#29B6E8" />
+      <AchievementStat icon={User} label="Profilpflege" value={`${profileScore}%`} color="#23AAE1" />
     </div>
   );
 }
@@ -158,7 +158,7 @@ export function PrestigePanel({ level, onLevelChange }) {
 }
 
 function MaterialChip({ tier }) {
-  const color = tier.material_color || tier.level_color || "#29B6E8";
+  const color = tier.material_color || tier.level_color || "#23AAE1";
   return (
     <span className="tls-type-small font-bold px-1.5 py-0.5 rounded-sm border" style={{ color, borderColor: `${color}66`, backgroundColor: `${color}12` }}>
       {tier.material_name || tier.level_name}
@@ -180,7 +180,7 @@ export function NextUpPanel({ items = [] }) {
       {items.length ? (
         <div className="grid md:grid-cols-3 gap-3">
           {items.slice(0, 3).map((tier) => {
-            const accent = tier.group_accent || "#29B6E8";
+            const accent = tier.group_accent || "#23AAE1";
             const percent = Math.max(0, Math.min(100, Number(tier.percent || 0)));
             return (
               <div key={tier.code} className="border border-white/10 bg-[#0A0A0A] rounded-sm p-4 flex flex-col" data-testid={`next-achievement-${tier.code}`}>
@@ -331,7 +331,7 @@ export function CategoryShowcase({ progress = null, active = null, onPick }) {
     <div className="border border-white/10 bg-[#121212] rounded-sm p-5" data-testid="achievement-showcase">
       <div className="flex items-center justify-between gap-3 mb-4">
         <div>
-          <div className="tls-type-label text-[#29B6E8]">Vitrinen</div>
+          <div className="tls-type-label text-brand">Vitrinen</div>
           <h3 className="tls-type-card mt-1">Je Kategorie</h3>
         </div>
         {active && (
@@ -383,7 +383,7 @@ export function AchievementFilters({ filters, onChange, resultCount }) {
               onClick={() => onChange({ ...filters, status: key })}
               aria-pressed={active}
               data-testid={`achievement-filter-status-${key}`}
-              className={`px-2.5 py-1.5 tls-type-label transition ${active ? "bg-[#29B6E8]/15 text-[#29B6E8]" : "text-white/55 hover:text-white"}`}
+              className={`px-2.5 py-1.5 tls-type-label transition ${active ? "bg-brand/15 text-brand" : "text-white/55 hover:text-white"}`}
             >
               {label}
             </button>

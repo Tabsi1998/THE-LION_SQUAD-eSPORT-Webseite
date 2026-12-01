@@ -29,7 +29,7 @@ export default function AdminEmailTemplatesPage() {
 
   return (
     <AdminLayout>
-      <span className="tls-type-label text-[#29B6E8]">System</span>
+      <span className="tls-type-label text-brand">System</span>
       <h1 className="tls-type-title mt-1 flex items-center gap-3" data-testid="email-templates-title"><Mail className="w-6 h-6" /> <ShortCaps>E-Mail-Vorlagen</ShortCaps></h1>
       <p className="mt-2 text-white/55 tls-type-body max-w-3xl">
         Jede Mail, die die Website verschickt – mit Zweck, Empfänger und den Variablen, die in den Text dürfen. Ändere Betreff und Text, sieh die Vorschau mit
@@ -53,7 +53,7 @@ export default function AdminEmailTemplatesPage() {
                     <div className="tls-type-small text-quiet mt-0.5">Empfänger: {row.recipient}{row.vars?.length ? ` · Variablen: ${row.vars.map((v) => `{{${v}}}`).join(", ")}` : ""}</div>
                   </div>
                   {row.editable ? (
-                    <button type="button" onClick={() => setEditing(row)} data-testid={`tpl-edit-${row.key}`} className="tls-type-label text-[#29B6E8] hover:text-white">Bearbeiten</button>
+                    <button type="button" onClick={() => setEditing(row)} data-testid={`tpl-edit-${row.key}`} className="tls-type-label text-brand hover:text-white">Bearbeiten</button>
                   ) : <span className="tls-type-small text-quiet">fester Text</span>}
                 </div>
               ))}
@@ -208,7 +208,7 @@ function TemplateEditor({ template, onClose, onSaved }) {
               </label>
               {template.vars?.length ? (
                 <div className="tls-type-small text-white/50">Variablen: {template.vars.map((v) => (
-                  <button key={v} type="button" onClick={() => setForm((f) => ({ ...f, html: `${f.html}{{${v}}}` }))} data-testid={`tpl-var-${v}`} className="inline-block mr-1 mb-1 px-1.5 py-0.5 border border-white/15 rounded-sm font-mono tls-type-small hover:border-[#29B6E8]">{`{{${v}}}`}</button>
+                  <button key={v} type="button" onClick={() => setForm((f) => ({ ...f, html: `${f.html}{{${v}}}` }))} data-testid={`tpl-var-${v}`} className="inline-block mr-1 mb-1 px-1.5 py-0.5 border border-white/15 rounded-sm font-mono tls-type-small hover:border-brand">{`{{${v}}}`}</button>
                 ))}</div>
               ) : null}
             </div>
@@ -216,7 +216,7 @@ function TemplateEditor({ template, onClose, onSaved }) {
           <div>
             <div className="flex items-center justify-between mb-1.5">
               <div className="tls-type-label text-white/60">Vorschau mit Beispieldaten</div>
-              <button type="button" onClick={() => loadPreview(draft())} data-testid="tpl-preview" className="inline-flex items-center gap-1 tls-type-small text-[#29B6E8] hover:text-white"><Eye className="w-3.5 h-3.5" /> aktualisieren</button>
+              <button type="button" onClick={() => loadPreview(draft())} data-testid="tpl-preview" className="inline-flex items-center gap-1 tls-type-small text-brand hover:text-white"><Eye className="w-3.5 h-3.5" /> aktualisieren</button>
             </div>
             <div className="border border-white/10 rounded-sm bg-white">
               <div className="px-3 py-2 border-b border-black/10 tls-type-small text-black font-bold" data-testid="tpl-preview-subject">{preview?.subject || "–"}</div>
@@ -227,7 +227,7 @@ function TemplateEditor({ template, onClose, onSaved }) {
         <div className="flex flex-wrap justify-between gap-2 pt-4 mt-4 border-t border-white/10">
           <button type="button" onClick={reset} disabled={!!busy || !template.custom} data-testid="tpl-reset" className="inline-flex items-center gap-1 px-3 py-2 tls-type-label text-white/60 hover:text-live disabled:opacity-40"><RotateCcw className="w-3.5 h-3.5" /> Auf Standard zurücksetzen</button>
           <div className="flex gap-2">
-            <button type="button" onClick={sendTest} disabled={!!busy || form === null} data-testid="tpl-test" className="inline-flex items-center gap-1 px-4 py-2 border border-[#29B6E8] text-[#29B6E8] tls-type-label rounded-sm disabled:opacity-50"><Send className="w-3.5 h-3.5" /> Testmail an mich</button>
+            <button type="button" onClick={sendTest} disabled={!!busy || form === null} data-testid="tpl-test" className="inline-flex items-center gap-1 px-4 py-2 border border-brand text-brand tls-type-label rounded-sm disabled:opacity-50"><Send className="w-3.5 h-3.5" /> Testmail an mich</button>
             <button type="button" onClick={save} disabled={!!busy || form === null} data-testid="tpl-save" className="inline-flex items-center gap-1 px-5 py-2 bg-brand text-black tls-type-label rounded-sm disabled:opacity-50"><Save className="w-3.5 h-3.5" /> {busy === "save" ? "Speichere …" : "Speichern"}</button>
           </div>
         </div>

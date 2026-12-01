@@ -12,7 +12,7 @@ import { clarificationNote } from "@/lib/resultShare";
 // private Gegner ohne Namen (Weg) bzw. gar nicht (Bilanz).
 
 const STEP_TONE = {
-  win: { dot: "border-[#29B6E8]", result: "text-[#29B6E8]", word: "Sieg" },
+  win: { dot: "border-brand", result: "text-brand", word: "Sieg" },
   loss: { dot: "border-white/30", result: "text-white/45", word: "Niederlage" },
   draw: { dot: "border-white/70", result: "text-white", word: "Unentschieden" },
   placed: { dot: "border-white/70", result: "text-white", word: "" },
@@ -86,7 +86,7 @@ export function ReferenceWithPath({ item, username, own = false, publicView = fa
         type="button"
         onClick={toggle}
         aria-expanded={open}
-        className="mt-1 inline-flex items-center gap-1 tls-type-label text-[#29B6E8] hover:text-white"
+        className="mt-1 inline-flex items-center gap-1 tls-type-label text-brand hover:text-white"
         data-testid={`reference-path-toggle-${item.id}`}
       >
         <ChevronDown className={`w-3.5 h-3.5 transition-transform ${open ? "rotate-180" : ""}`} /> {open ? "Weg ausblenden" : own ? "Dein Weg" : "Weg ansehen"}
@@ -139,7 +139,7 @@ export function RecordCard({ username, publicView = false }) {
   if (!rows.length) return null;
   return (
     <section className="border border-white/10 rounded-sm bg-[#121212] p-4" data-testid="profile-record">
-      <div className="flex items-center gap-2 tls-type-label text-[#29B6E8]"><Swords className="w-3.5 h-3.5" /> Bilanz gegen</div>
+      <div className="flex items-center gap-2 tls-type-label text-brand"><Swords className="w-3.5 h-3.5" /> Bilanz gegen</div>
       <ul className="mt-3 space-y-3">
         {rows.map((row) => {
           const games = Math.max(1, row.games || row.wins + row.losses + (row.draws || 0));
@@ -149,14 +149,14 @@ export function RecordCard({ username, publicView = false }) {
             <li key={row.key} className="grid grid-cols-[2rem_minmax(0,1fr)_auto] gap-3 items-center" aria-label={recordLabel(row)} data-testid={`profile-record-${row.key}`}>
               <span className={`tls-type-small w-8 h-8 ${row.kind === "team" ? "rounded-sm" : "rounded-full"} border border-white/15 bg-white/5 flex items-center justify-center font-bold text-white/70`}>{row.tag ? String(row.tag).slice(0, 3).toUpperCase() : initials(row.name)}</span>
               <div className="min-w-0">
-                {to ? <Link to={to} className="hover:text-[#29B6E8]">{name}</Link> : name}
+                {to ? <Link to={to} className="hover:text-brand">{name}</Link> : name}
                 <div className="mt-1 h-1.5 rounded-full overflow-hidden flex bg-white/15" aria-hidden="true">
                   <span className="bg-white/90" style={{ width: `${(row.wins / games) * 100}%` }} />
                   <span className="bg-white/40" style={{ width: `${((row.draws || 0) / games) * 100}%` }} />
                 </div>
               </div>
               <span className="tls-type-small tls-type-num" aria-hidden="true">
-                <span className="text-[#29B6E8]">{row.wins}</span><span className="text-white/35"> : </span><span className="text-white/45">{row.losses}</span>
+                <span className="text-brand">{row.wins}</span><span className="text-white/35"> : </span><span className="text-white/45">{row.losses}</span>
               </span>
             </li>
           );

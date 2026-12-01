@@ -159,7 +159,7 @@ export function flattenAchievementTiers(data) {
       group_code: group.code,
       group_name: group.name,
       group_category: group.category,
-      group_accent: group.accent_color || "#29B6E8",
+      group_accent: group.accent_color || "#23AAE1",
     }))
   );
 }

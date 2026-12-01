@@ -24,7 +24,7 @@ import { ACTIVE_STAFFEL_REGISTRATION, STAFFEL_RUNNING_STATUSES, STAFFEL_STATUS_W
 
 const DONE = new Set(["completed", "forfeit"]);
 const CARD = "min-w-0 rounded-sm border border-white/10 bg-[#121212] p-4";
-const EYEBROW = "tls-type-label text-[#29B6E8]";
+const EYEBROW = "tls-type-label text-brand";
 const LABEL = "tls-type-label text-white/60";
 const SUBTLE = "tls-type-body text-white/60";
 
@@ -104,7 +104,7 @@ function StatusCard({ tournament, onStatus, onReload, primaryRef }) {
             <label className="block">
               <span className={`mb-1 block ${LABEL}`}>Status ändern</span>
               <select value={tournament.status} onChange={(event) => onStatus(event.target.value)} data-testid="staffel-status-select"
-                className="min-h-[44px] w-full rounded-sm border border-white/10 bg-[#0A0A0A] px-3 text-sm text-white focus:border-[#29B6E8]/60 focus:outline-none">
+                className="min-h-[44px] w-full rounded-sm border border-white/10 bg-[#0A0A0A] px-3 text-sm text-white focus:border-brand/60 focus:outline-none">
                 {options.map((value) => <option key={value} value={value}>{STAFFEL_STATUS_WORDS[value] || staffelStandText(tournament)}</option>)}
               </select>
             </label>
@@ -204,21 +204,21 @@ function Ways({ tournament }) {
                 <span className={`inline-flex min-w-[1.75rem] justify-center rounded-full px-2 py-0.5 tls-type-small tls-type-num ${count.total ? "bg-warn/15 text-warn" : "bg-white/5 text-white/60"}`}
                   data-testid="staffel-desk-total">{count.total}</span>
               ) : null}
-              <ArrowRight className="h-4 w-4 text-[#29B6E8]" aria-hidden="true" />
+              <ArrowRight className="h-4 w-4 text-brand" aria-hidden="true" />
             </span>
           </Link>
         </li>
         <li>
           <Link to={seasonPath} className={row} data-testid="staffel-season-open">
             <span className="min-w-0 [overflow-wrap:anywhere]">Season öffnen <span className={sub}>Vorgaben, Anmeldung, Strafen</span></span>
-            <ArrowRight className="h-4 w-4 shrink-0 text-[#29B6E8]" aria-hidden="true" />
+            <ArrowRight className="h-4 w-4 shrink-0 text-brand" aria-hidden="true" />
           </Link>
         </li>
         {links.public_path ? (
           <li>
             <Link to={links.public_path} target="_blank" className={row} data-testid="staffel-public-open">
               <span className="min-w-0">Ligaseite <span className={sub}>so sehen es die Teams</span></span>
-              <ExternalLink className="h-4 w-4 shrink-0 text-[#29B6E8]" aria-hidden="true" />
+              <ExternalLink className="h-4 w-4 shrink-0 text-brand" aria-hidden="true" />
             </Link>
           </li>
         ) : null}

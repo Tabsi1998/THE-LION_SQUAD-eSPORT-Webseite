@@ -163,7 +163,7 @@ function ResultRow({ row, index, autoPlace, organizerMode, qualifying = false, d
             title={organizerMode ? "Punkte laut Veranstalter" : "Leer: nach Schlüssel. Eingetragen: laut Veranstalter (wird geprüft)."}
             onChange={(event) => onChange({ points: event.target.value })} data-testid="result-row-points" {...invalidProps(invalid, "points")} {...mark("points").props} className={`${SMALL_INPUT} text-right tabular-nums ${mark("points").className} ${invalid?.points ? INVALID : ""}`} />
         )}
-        <button type="button" className={`${ICON_BUTTON} ${open ? "text-[#29B6E8]" : ""}`} onClick={() => setOpen((value) => !value)} aria-expanded={open} aria-label={`Mehr zu Zeile ${number}`} title={raceDetails ? "Marken, Strafpunkte, Startnummer, Startplatz, Zeit, Abstand" : "Marken, Strafpunkte, Gesamt laut Veranstalter"} data-testid="result-row-more">
+        <button type="button" className={`${ICON_BUTTON} ${open ? "text-brand" : ""}`} onClick={() => setOpen((value) => !value)} aria-expanded={open} aria-label={`Mehr zu Zeile ${number}`} title={raceDetails ? "Marken, Strafpunkte, Startnummer, Startplatz, Zeit, Abstand" : "Marken, Strafpunkte, Gesamt laut Veranstalter"} data-testid="result-row-more">
           <SlidersHorizontal className="w-4 h-4" />
         </button>
         <button type="button" className={ICON_BUTTON} onClick={onRemove} aria-label={`Zeile ${number} entfernen`} title="Entfernen" data-testid="result-row-remove">
@@ -179,7 +179,7 @@ function ResultRow({ row, index, autoPlace, organizerMode, qualifying = false, d
             if (!open && !active) return null;
             return (
               <button key={mark} type="button" aria-pressed={active} onClick={() => toggleMark(mark)} data-testid={`result-row-mark-${mark}`}
-                className={`px-2 py-1 rounded-sm border tls-type-label transition-colors active:scale-[0.97] ${active ? "border-[#29B6E8] bg-[#29B6E8]/15 text-[#29B6E8]" : "border-white/10 text-white/50 hover:text-white"}`}>
+                className={`px-2 py-1 rounded-sm border tls-type-label transition-colors active:scale-[0.97] ${active ? "border-brand bg-brand/15 text-brand" : "border-white/10 text-white/50 hover:text-white"}`}>
                 {label}
               </button>
             );
@@ -206,7 +206,7 @@ function ResultRow({ row, index, autoPlace, organizerMode, qualifying = false, d
             <input inputMode="decimal" value={row.official_total} onChange={(event) => onChange({ official_total: event.target.value })} data-testid="result-row-total" {...invalidProps(invalid, "official_total")} className={`${SMALL_INPUT} ${invalid?.official_total ? INVALID : ""}`} /></label>
           {!organizerMode && (
             <label className="flex items-end gap-2 pb-2 tls-type-small text-white/70">
-              <input type="checkbox" checked={row.override} onChange={(event) => onChange({ override: event.target.checked })} data-testid="result-row-override" className="accent-[#29B6E8]" />
+              <input type="checkbox" checked={row.override} onChange={(event) => onChange({ override: event.target.checked })} data-testid="result-row-override" className="accent-brand" />
               Punkte zählen statt Schlüssel
             </label>
           )}
@@ -301,7 +301,7 @@ function OfficialTable({ rows, onPaste, onClear }) {
   return (
     <section className="space-y-2" data-testid="result-table">
       <div className="flex items-center justify-between gap-2">
-        <h3 className="tls-type-label text-[#29B6E8]">Tabelle laut Veranstalter</h3>
+        <h3 className="tls-type-label text-brand">Tabelle laut Veranstalter</h3>
         {rows.length > 0 && <button type="button" onClick={onClear} data-testid="result-table-clear" className="tls-btn tls-btn--quiet px-2.5 py-1.5 rounded-sm tls-type-label">Leeren</button>}
       </div>
       {rows.length > 0 ? (
@@ -339,8 +339,8 @@ function PendingDraft({ draft, participants, busy, onApprove, onDiscard }) {
   const names = Object.fromEntries((participants || []).map((person) => [person.id, person.name]));
   const rows = draft.rows || [];
   return (
-    <div className="border border-[#29B6E8]/40 bg-[#29B6E8]/5 rounded-sm p-3 space-y-2" data-testid="result-pending">
-      <div className="tls-type-small font-bold text-[#29B6E8]">Entwurf daneben wartet auf Freigabe</div>
+    <div className="border border-brand/40 bg-brand/5 rounded-sm p-3 space-y-2" data-testid="result-pending">
+      <div className="tls-type-small font-bold text-brand">Entwurf daneben wartet auf Freigabe</div>
       <p className="tls-type-small text-white/60">Das veröffentlichte Ergebnis bleibt sichtbar, bis du den Entwurf freigibst.</p>
       {rows.length > 0 && (
         <ol className="tls-type-small text-white/80 space-y-0.5" data-testid="result-pending-rows">
@@ -711,8 +711,8 @@ export function ResultEntrySheet({ series, round, onClose, onSaved }) {
           )}
 
           {mine && (
-            <div className="border border-[#29B6E8]/40 bg-[#29B6E8]/5 rounded-sm p-3 tls-type-small text-white/80 space-y-2" data-testid="result-mine">
-              <div className="tls-type-small font-bold text-[#29B6E8]">Deine nicht gespeicherten Änderungen</div>
+            <div className="border border-brand/40 bg-brand/5 rounded-sm p-3 tls-type-small text-white/80 space-y-2" data-testid="result-mine">
+              <div className="tls-type-small font-bold text-brand">Deine nicht gespeicherten Änderungen</div>
               <p className="tls-type-small text-white/60">Das Blatt zeigt jetzt den aktuellen Stand. Deine Eingaben sind nicht gespeichert – übernimm sie bewusst oder verwirf sie.</p>
               <div className="tls-type-small text-white/70" data-testid="result-mine-summary">{mineSummary(mine)}</div>
               <div className="flex flex-wrap gap-2">
@@ -723,7 +723,7 @@ export function ResultEntrySheet({ series, round, onClose, onSaved }) {
           )}
 
           {toPendingDraft && (
-            <p className="border border-[#29B6E8]/30 bg-[#29B6E8]/5 rounded-sm px-3 py-2 tls-type-body text-white/75" data-testid="result-pending-note">
+            <p className="border border-brand/30 bg-brand/5 rounded-sm px-3 py-2 tls-type-body text-white/75" data-testid="result-pending-note">
               Das Ergebnis ist schon veröffentlicht. Deine Änderung wird ein Entwurf daneben – sichtbar wird sie, wenn der Vorstand sie freigibt.
             </p>
           )}
@@ -752,7 +752,7 @@ export function ResultEntrySheet({ series, round, onClose, onSaved }) {
           {(!teamLeague || form.rows.length > 0) && (
             <section className="space-y-2" data-testid="result-rows-section">
               <div className="flex items-center justify-between gap-2 flex-wrap">
-                <h3 className="tls-type-label text-[#29B6E8]">Ergebnisliste{filledRows ? ` · ${filledRows}` : ""}</h3>
+                <h3 className="tls-type-label text-brand">Ergebnisliste{filledRows ? ` · ${filledRows}` : ""}</h3>
                 <div className="flex flex-wrap items-center gap-2">
                   <button type="button" onClick={() => setPasting((value) => !value)} aria-expanded={pasting} data-testid="result-paste-toggle" className="tls-btn tls-btn--quiet px-3 py-1.5 rounded-sm tls-type-label inline-flex items-center gap-1.5">
                     <ClipboardList className="w-3.5 h-3.5" /> Liste einfügen

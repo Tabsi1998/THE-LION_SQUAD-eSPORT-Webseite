@@ -198,7 +198,7 @@ export default function AdminF1NewPage() {
 
         <FormSection title="Preise (strukturiert)" accent={ROLE_COLORS.honor} hint="Wird bei Ergebnisveröffentlichung als Gewinnabholung angelegt.">
           <div className="flex justify-end">
-            <button type="button" onClick={() => set("prize_places", [...(form.prize_places || []), { place: (form.prize_places?.length || 0) + 1, label: "", value: "" }])} data-testid="f1-new-prize-add" className="tls-type-label text-[#29B6E8] hover:text-white">+ Platz hinzufügen</button>
+            <button type="button" onClick={() => set("prize_places", [...(form.prize_places || []), { place: (form.prize_places?.length || 0) + 1, label: "", value: "" }])} data-testid="f1-new-prize-add" className="tls-type-label text-brand hover:text-white">+ Platz hinzufügen</button>
           </div>
           {(form.prize_places || []).map((p, i) => (
             <div key={i} className="grid grid-cols-12 gap-2">
@@ -221,8 +221,8 @@ function FastLapSeasonWeightField({ value, onChange }) {
   const normalized = String(value ?? "1");
   const isPreset = F1_SEASON_WEIGHT_OPTIONS.some(([optionValue]) => optionValue === normalized);
   return (
-    <label className="block border border-[#29B6E8]/20 bg-[#29B6E8]/5 rounded-sm p-4">
-      <div className="tls-type-label text-[#29B6E8] mb-1.5">Jahreswertung</div>
+    <label className="block border border-brand/20 bg-brand/5 rounded-sm p-4">
+      <div className="tls-type-label text-brand mb-1.5">Jahreswertung</div>
       <div className="grid sm:grid-cols-[1fr_120px] gap-2">
         <select value={isPreset ? normalized : "__custom"} onChange={(e) => onChange(e.target.value === "__custom" ? value : e.target.value)} className={INPUT_CLASS}>
           {F1_SEASON_WEIGHT_OPTIONS.map(([v, l]) => <option key={v} value={v}>{l}</option>)}

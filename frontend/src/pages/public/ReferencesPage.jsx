@@ -141,7 +141,7 @@ export function ReferenceDetailPage() {
         {cover && <img src={resolveMediaUrl(cover)} alt="" className="absolute inset-0 w-full h-full object-cover opacity-25" />}
         <div className="absolute inset-0 bg-gradient-to-t from-[#0A0A0A] via-[#0A0A0A]/85 to-[#0A0A0A]/40" />
         <div className="relative max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12 md:py-16">
-          <Link to="/references" className="tls-type-label text-[#29B6E8] hover:text-white">← Erfolge &amp; Referenzen</Link>
+          <Link to="/references" className="tls-type-label text-brand hover:text-white">← Erfolge &amp; Referenzen</Link>
           <div className="mt-6 grid md:grid-cols-[auto_minmax(0,1fr)] gap-6 md:gap-10 items-start">
             <PlacementBadge placement={bestPlacement(item)} medal={medal} size="xl" />
             <div className="min-w-0">
@@ -167,7 +167,7 @@ export function ReferenceDetailPage() {
         <div className="grid xl:grid-cols-[minmax(0,1fr)_20rem] gap-8 items-start">
           <div className="min-w-0 space-y-8">
             <div data-testid="reference-detail-entries">
-              <SectionTitle icon={Users} accent="#29B6E8" eyebrow={entries.length === 1 ? "Unser Eintrag" : "Unsere Einträge"} title={entries.length === 1 ? entryTitle(entries[0]) : "Team und Einzelstarter"} />
+              <SectionTitle icon={Users} accent="#23AAE1" eyebrow={entries.length === 1 ? "Unser Eintrag" : "Unsere Einträge"} title={entries.length === 1 ? entryTitle(entries[0]) : "Team und Einzelstarter"} />
               <div className="mt-5 grid gap-3">
                 {entries.map((entry) => <EntryRow key={entry.id} entry={entry} large />)}
               </div>
@@ -206,7 +206,7 @@ function MetaList({ item }) {
     ["Partner", (item.partners || []).length ? (
       <span className="flex flex-wrap justify-end gap-2">
         {item.partners.map((partner) => (
-          <Link key={partner.id} to={`/partners/${partner.slug || partner.id}`} data-testid={`reference-detail-partner-${partner.slug || partner.id}`} className="text-[#29B6E8] hover:text-white">{partner.name}</Link>
+          <Link key={partner.id} to={`/partners/${partner.slug || partner.id}`} data-testid={`reference-detail-partner-${partner.slug || partner.id}`} className="text-brand hover:text-white">{partner.name}</Link>
         ))}
       </span>
     ) : ""],

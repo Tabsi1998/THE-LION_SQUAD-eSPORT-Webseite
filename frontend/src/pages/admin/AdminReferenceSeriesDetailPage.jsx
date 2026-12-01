@@ -52,7 +52,7 @@ function RulesSummary({ series }) {
   const bonuses = bonusRulesLabel(rules);
   return (
     <div className="border border-white/10 rounded-sm bg-[#121212] p-4 tls-type-small text-white/70 space-y-1" data-testid="series-detail-rules">
-      <div className="tls-type-label text-[#29B6E8]">Regeln · Version {series.rules_version || 1}</div>
+      <div className="tls-type-label text-brand">Regeln · Version {series.rules_version || 1}</div>
       <div>{points}</div>
       {days && <div data-testid="series-detail-days">{days}</div>}
       {doubleUpLabel(rules) && <div data-testid="series-detail-double-up">Double Up: {doubleUpLabel(rules)}</div>}
@@ -122,7 +122,7 @@ export default function AdminReferenceSeriesDetailPage() {
   const current = preview?.current;
   return (
     <AdminLayout>
-      <Link to={board ? "/admin/reference-series" : "/admin/dienst"} data-testid="series-detail-back" className="inline-flex items-center gap-1.5 tls-type-label text-white/50 hover:text-[#29B6E8]">
+      <Link to={board ? "/admin/reference-series" : "/admin/dienst"} data-testid="series-detail-back" className="inline-flex items-center gap-1.5 tls-type-label text-white/50 hover:text-brand">
         <ArrowLeft className="w-3.5 h-3.5" /> {board ? "Serien" : "Mein Dienst"}
       </Link>
       {missing && <div className="mt-6 text-white/60" data-testid="series-detail-missing">{missing}</div>}
@@ -130,7 +130,7 @@ export default function AdminReferenceSeriesDetailPage() {
         <>
           <div className="mt-3 mb-6 flex items-start justify-between gap-4 flex-wrap">
             <div className="min-w-0">
-              <div className="flex items-center gap-2 tls-type-label text-[#29B6E8] flex-wrap" data-testid="series-detail-lineage">
+              <div className="flex items-center gap-2 tls-type-label text-brand flex-wrap" data-testid="series-detail-lineage">
                 <span>{lineage.title}</span>
                 <span className="text-white/45 tracking-widest">{KIND_LABELS[lineage.kind] || lineage.kind}</span>
               </div>
@@ -139,7 +139,7 @@ export default function AdminReferenceSeriesDetailPage() {
               {cancelledText(series) && <p className="mt-1 tls-type-small text-quiet" data-testid="series-detail-cancelled">{cancelledText(series)}</p>}
               {board && current && (
                 <p className="mt-2 tls-type-small text-white/70" data-testid="series-detail-reference">
-                  Referenz: <span className="text-white font-semibold tabular-nums">{referenceLine(current)}</span> · <Link to={`/references/${current.id}`} className="text-[#29B6E8] hover:text-white underline-offset-2 hover:underline">ansehen</Link>
+                  Referenz: <span className="text-white font-semibold tabular-nums">{referenceLine(current)}</span> · <Link to={`/references/${current.id}`} className="text-brand hover:text-white underline-offset-2 hover:underline">ansehen</Link>
                 </p>
               )}
             </div>
@@ -158,7 +158,7 @@ export default function AdminReferenceSeriesDetailPage() {
             </div>}
           </div>
           {!board && (
-            <p className="mb-4 border border-[#29B6E8]/30 bg-[#29B6E8]/5 rounded-sm px-4 py-3 tls-type-small text-white/75" data-testid="series-detail-captain">
+            <p className="mb-4 border border-brand/30 bg-brand/5 rounded-sm px-4 py-3 tls-type-small text-white/75" data-testid="series-detail-captain">
               Du bist Captain dieser Saison{dayLabel(access.valid_until) ? ` bis ${dayLabel(access.valid_until)}` : ""} · {publishText(access.can_publish)}.
             </p>
           )}

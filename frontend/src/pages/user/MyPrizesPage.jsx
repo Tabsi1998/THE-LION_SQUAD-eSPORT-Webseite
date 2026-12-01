@@ -11,7 +11,7 @@ import { asInstant } from "@/lib/vienna";
 import { ROLE_COLORS } from "@/lib/categoryColors";
 const STATUS = {
   pending: { label: "Wird vorbereitet", color: "text-quiet", icon: Clock },
-  ready: { label: "Bereit zur Abholung", color: "text-[#29B6E8]", icon: Gift },
+  ready: { label: "Bereit zur Abholung", color: "text-brand", icon: Gift },
   picked_up: { label: "Abgeholt", color: "text-ok", icon: CheckCircle2 },
   expired: { label: "Verfallen", color: "text-quiet", icon: XCircle },
 };
@@ -98,7 +98,7 @@ function PrizesView({ data, onRetry }) {
       {(items.length > 0 || certificates.length > 0) && (
         <div className="grid grid-cols-2 md:grid-cols-4 gap-3 mb-8">
           <PrizeStat icon={Gift} label="Offen" value={open.length} color={ROLE_COLORS.honor} />
-          <PrizeStat icon={MapPin} label="Abholbereit" value={ready.length} color="#29B6E8" />
+          <PrizeStat icon={MapPin} label="Abholbereit" value={ready.length} color="#23AAE1" />
           <PrizeStat icon={CheckCircle2} label="Abgeholt" value={closed.filter((p) => p.status === "picked_up").length} color={ROLE_COLORS.ok} />
           <PrizeStat icon={Award} label="Urkunden" value={certificates.length} color="#A855F7" />
         </div>
@@ -113,7 +113,7 @@ function PrizesView({ data, onRetry }) {
 
       {open.length > 0 && (
         <section className="mb-10">
-          <h2 className="tls-type-section text-[#29B6E8] mb-4">Offene Gewinne</h2>
+          <h2 className="tls-type-section text-brand mb-4">Offene Gewinne</h2>
           <div className="grid sm:grid-cols-2 gap-4">{open.map((p) => <PrizeCard key={p.id} p={p} highlight />)}</div>
         </section>
       )}
@@ -180,10 +180,10 @@ function PrizeCard({ p, highlight }) {
   const due = daysUntil(p.pickup_deadline);
   const urgent = p.status === "ready" && due !== null && due <= 14;
   return (
-    <div data-testid={`my-prize-${p.id}`} className={`border rounded-sm p-5 ${highlight ? "border-[#29B6E8]/40 bg-gradient-to-br from-[#29B6E8]/5 to-transparent" : "border-white/10 bg-[#121212]"}`}>
+    <div data-testid={`my-prize-${p.id}`} className={`border rounded-sm p-5 ${highlight ? "border-brand/40 bg-gradient-to-br from-brand/5 to-transparent" : "border-white/10 bg-[#121212]"}`}>
       <div className="flex items-start justify-between mb-3">
         <div className="min-w-0">
-          <div className="tls-type-label text-[#29B6E8] flex items-center gap-2">
+          <div className="tls-type-label text-brand flex items-center gap-2">
             {/* Verlosung (#641): ein Gewinn aus dem Adventkalender hat keinen Platz. */}
             {p.source_type === "season" ? <><Gift className="w-3.5 h-3.5" /> {p.place_label || "Verlosung"}</> : <><Trophy className="w-3.5 h-3.5" /> Platz #{p.place}</>}
           </div>
@@ -199,14 +199,14 @@ function PrizeCard({ p, highlight }) {
         </span>
       </div>
       {(p.source_url || p.tournament_slug) && (
-        <Link to={p.source_url || `/tournaments/${p.tournament_slug}`} className="tls-type-small text-white/70 hover:text-[#29B6E8] block mb-2">
+        <Link to={p.source_url || `/tournaments/${p.tournament_slug}`} className="tls-type-small text-white/70 hover:text-brand block mb-2">
           {p.fastlap_challenge_title || p.tournament_title}{p.source_type === "season" && p.season_source_label ? ` · ${p.season_source_label}` : ""}
         </Link>
       )}
-      {p.fastlap_source_label && <div className="tls-type-small text-[#29B6E8] mb-2">{p.fastlap_source_label}</div>}
+      {p.fastlap_source_label && <div className="tls-type-small text-brand mb-2">{p.fastlap_source_label}</div>}
       {p.prize_value && <div className="tls-type-small text-quiet">{p.prize_value}</div>}
       {p.status === "ready" && (
-        <div className="mt-3 tls-type-small text-[#29B6E8] flex items-center gap-1.5 border border-[#29B6E8]/20 bg-[#29B6E8]/5 rounded-sm px-3 py-2">
+        <div className="mt-3 tls-type-small text-brand flex items-center gap-1.5 border border-brand/20 bg-brand/5 rounded-sm px-3 py-2">
           <MapPin className="w-3 h-3" /> Hol dir deinen Preis beim nächsten Vereinsabend!
         </div>
       )}

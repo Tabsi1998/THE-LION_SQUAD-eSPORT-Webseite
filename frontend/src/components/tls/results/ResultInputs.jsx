@@ -109,7 +109,7 @@ export function BestOfInput({ entry, state, onTap, onChange, showFlags = true })
                   disabled={off}
                   aria-pressed={active}
                   onClick={() => onTap(index, side.registration_id)}
-                  className={`min-h-[44px] rounded-sm border px-2 tls-type-label truncate transition ${active ? "border-[#29B6E8]/70 bg-[#29B6E8]/15 text-[#29B6E8]" : "border-white/10 bg-white/5 text-white/70 hover:border-[#29B6E8]/45"}`}
+                  className={`min-h-[44px] rounded-sm border px-2 tls-type-label truncate transition ${active ? "border-brand/70 bg-brand/15 text-brand" : "border-white/10 bg-white/5 text-white/70 hover:border-brand/45"}`}
                   data-testid={`result-game-${index + 1}-${side.registration_id}`}
                 >
                   {active ? <Check className="inline w-3.5 h-3.5 mr-1 -mt-0.5" /> : null}{side.name}
@@ -140,7 +140,7 @@ export function WinnerInput({ entry, state, onChange, showFlags = true }) {
         {(entry.participants || []).map((side) => {
           const active = state.winner === side.registration_id;
           return (
-            <button key={side.registration_id} type="button" aria-pressed={active} onClick={() => onChange({ ...state, winner: side.registration_id })} className={`min-h-[48px] rounded-sm border px-3 tls-type-small font-bold uppercase tracking-wider transition ${active ? "border-[#29B6E8]/70 bg-[#29B6E8]/15 text-[#29B6E8]" : "border-white/10 bg-white/5 text-white/70"}`} data-testid={`result-winner-${side.registration_id}`}>
+            <button key={side.registration_id} type="button" aria-pressed={active} onClick={() => onChange({ ...state, winner: side.registration_id })} className={`min-h-[48px] rounded-sm border px-3 tls-type-small font-bold uppercase tracking-wider transition ${active ? "border-brand/70 bg-brand/15 text-brand" : "border-white/10 bg-white/5 text-white/70"}`} data-testid={`result-winner-${side.registration_id}`}>
               {side.name}
             </button>
           );
@@ -169,9 +169,9 @@ export function OrderInput({ entry, state, onChange, showFlags = true }) {
         const place = order.indexOf(side.registration_id) + 1;
         const flag = state.flags[side.registration_id];
         return (
-          <div key={side.registration_id} className={`rounded-sm border p-2 ${place ? "border-[#29B6E8]/40 bg-[#29B6E8]/5" : "border-white/10 bg-[#0A0A0A]"}`}>
+          <div key={side.registration_id} className={`rounded-sm border p-2 ${place ? "border-brand/40 bg-brand/5" : "border-white/10 bg-[#0A0A0A]"}`}>
             <button type="button" onClick={() => tap(side.registration_id)} disabled={Boolean(flag)} className="w-full min-h-[44px] flex items-center gap-3 text-left disabled:opacity-60" data-testid={`result-order-${side.registration_id}`}>
-              <span className={`inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full tls-type-card tls-type-num ${place === 1 ? "bg-honor text-black" : place ? "bg-[#29B6E8] text-black" : "bg-white/10 text-white/40"}`}>{flag ? "–" : place || ""}</span>
+              <span className={`inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full tls-type-card tls-type-num ${place === 1 ? "bg-honor text-black" : place ? "bg-brand text-black" : "bg-white/10 text-white/40"}`}>{flag ? "–" : place || ""}</span>
               <span className="min-w-0 flex-1 font-bold truncate">{side.name}</span>
               {flag ? <span className="tls-type-label text-quiet">{FLAG_LABELS[flag]}</span> : null}
             </button>

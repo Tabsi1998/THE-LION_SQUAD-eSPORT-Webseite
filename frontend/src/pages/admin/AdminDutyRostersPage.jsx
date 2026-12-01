@@ -68,7 +68,7 @@ export default function AdminDutyRostersPage() {
                   <p className="border-b border-white/10 bg-[#0F0F10] px-4 py-2 tls-type-label text-white/50" data-testid="duty-rosters-past">Vergangen</p>
                 ) : null}
                 <Link to={`/admin/events/${encodeURIComponent(row.id)}/dienstplan`} data-testid={`duty-rosters-row-${row.id}`}
-                  className="flex min-h-11 flex-col gap-2 px-4 py-3 hover:bg-white/[0.03] focus-visible:outline focus-visible:outline-1 focus-visible:outline-[#29B6E8] sm:flex-row sm:items-center sm:justify-between">
+                  className="flex min-h-11 flex-col gap-2 px-4 py-3 hover:bg-white/[0.03] focus-visible:outline focus-visible:outline-1 focus-visible:outline-brand sm:flex-row sm:items-center sm:justify-between">
                   <span className="min-w-0">
                     <span className="block font-semibold text-white tls-wrap">{row.name}</span>
                     <span className="block tls-type-small text-white/55">
@@ -81,7 +81,7 @@ export default function AdminDutyRostersPage() {
                   <span className="flex shrink-0 flex-wrap items-center gap-3">
                     {/* Änderungswünsche (Stufe 2), die bei der Leitung liegen. */}
                     {row.roster?.requests_open ? (
-                      <span className="inline-flex items-center gap-1 tls-type-small text-[#29B6E8]" data-testid={`duty-rosters-requests-${row.id}`}>
+                      <span className="inline-flex items-center gap-1 tls-type-small text-brand" data-testid={`duty-rosters-requests-${row.id}`}>
                         <MessageSquareText className="h-4 w-4" aria-hidden="true" />
                         {row.roster.requests_open === 1 ? "1 Wunsch offen" : `${row.roster.requests_open} Wünsche offen`}
                       </span>
@@ -90,7 +90,7 @@ export default function AdminDutyRostersPage() {
                       <span className="inline-flex items-center gap-1 tls-type-small text-warn"><CalendarClock className="h-4 w-4" aria-hidden="true" /> verschoben</span>
                     ) : null}
                     <StatusChip kind={chip.kind} label={chip.label} />
-                    <ArrowRight className="h-4 w-4 text-[#29B6E8]" aria-hidden="true" />
+                    <ArrowRight className="h-4 w-4 text-brand" aria-hidden="true" />
                   </span>
                 </Link>
               </li>

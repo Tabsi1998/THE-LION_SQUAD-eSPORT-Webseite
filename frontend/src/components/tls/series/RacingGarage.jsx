@@ -65,7 +65,7 @@ function Duel({ duel, rows, publicKeys }) {
             <span className={`min-w-0 tls-type-small leading-snug [overflow-wrap:anywhere] ${a.named ? "text-white" : "text-white/70"}`}>{a.name}</span>
             <span className="tls-type-section tls-type-num text-white">
               <span aria-hidden="true">
-                <span className="text-[#29B6E8]">{duel.a.ahead}</span>
+                <span className="text-brand">{duel.a.ahead}</span>
                 <span className="text-white/35 px-1">:</span>
                 <span>{duel.b.ahead}</span>
               </span>
@@ -200,7 +200,7 @@ export const RacingDriverDetail = forwardRef(function RacingDriverDetail({ row, 
         // `relative`: die Texte für Screenreader (sr-only, absolut) bleiben in der Scroll-Fläche - sonst schieben sie bei vielen
         // Läufen (#1930) am Handy die ganze Seite seitlich hinaus.
         // eslint-disable-next-line jsx-a11y/no-noninteractive-tabindex -- eine scrollbare Fläche muss per Tastatur erreichbar sein (axe: scrollable-region-focusable)
-        <div role="region" aria-label="Punkte je Rennen" tabIndex={0} className="relative mt-4 -mx-1 px-1 pb-1 tls-swipe focus:outline-none focus-visible:ring-2 focus-visible:ring-[#29B6E8] rounded">
+        <div role="region" aria-label="Punkte je Rennen" tabIndex={0} className="relative mt-4 -mx-1 px-1 pb-1 tls-swipe focus:outline-none focus-visible:ring-2 focus-visible:ring-brand rounded">
           <ol className="tls-racing-races">
             {season.perRace.map((item, index) => {
               const metal = item.cell?.medal ? METALS[item.cell.medal] : null;

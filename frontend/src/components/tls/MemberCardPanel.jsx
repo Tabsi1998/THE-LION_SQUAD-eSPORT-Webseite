@@ -109,7 +109,7 @@ export function MemberCardPanel() {
         <div className="flex flex-col items-center md:items-start gap-3 text-center md:text-left">
           {offline ? (
             <div className="border border-white/10 rounded-sm bg-[#121212] p-4 tls-type-small text-white/70 max-w-sm" data-testid="member-card-offline">
-              <div className="inline-flex items-center gap-2 font-bold text-white"><WifiOff className="w-4 h-4 text-[#29B6E8]" /> Ohne Netz</div>
+              <div className="inline-flex items-center gap-2 font-bold text-white"><WifiOff className="w-4 h-4 text-brand" /> Ohne Netz</div>
               <p className="mt-1">{standLine(offline)}. Der Prüfcode braucht Netz – er erscheint wieder, sobald du online bist.</p>
             </div>
           ) : (

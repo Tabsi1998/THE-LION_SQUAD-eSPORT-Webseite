@@ -127,7 +127,7 @@ export function FinalCalculator({ standings, rules, progress }) {
       </div>
       <div className="mt-3 flex flex-col sm:flex-row sm:items-center gap-2 sm:gap-3">
         <label htmlFor={selectId} className="tls-type-small text-white/60">Spieler</label>
-        <select id={selectId} value={row.key} onChange={(event) => setKey(event.target.value)} className="min-h-[40px] bg-black/40 border border-white/15 rounded-md px-3 text-sm text-white focus:outline-none focus-visible:ring-2 focus-visible:ring-[#29B6E8]" data-testid="series-final-calc-select">
+        <select id={selectId} value={row.key} onChange={(event) => setKey(event.target.value)} className="min-h-[40px] bg-black/40 border border-white/15 rounded-md px-3 text-sm text-white focus:outline-none focus-visible:ring-2 focus-visible:ring-brand" data-testid="series-final-calc-select">
           {rows.map((item) => <option key={item.key} value={item.key}>{`${item.rank}. ${nameOf(item)}`}</option>)}
         </select>
       </div>

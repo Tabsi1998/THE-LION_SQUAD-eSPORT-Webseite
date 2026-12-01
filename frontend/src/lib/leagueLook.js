@@ -33,7 +33,7 @@ export function contrastRatio(first, second) {
 export function accentProblem(color) {
   const text = String(color || "").trim();
   if (!text) return "";
-  if (!channels(text)) return "Bitte einen Farbwert wie #29B6E8 angeben.";
+  if (!channels(text)) return "Bitte einen Farbwert wie #23AAE1 angeben.";
   const ratio = contrastRatio(text, PAGE_BACKGROUND);
   if (ratio >= MIN_CONTRAST) return "";
   return `Auf dem dunklen Grund zu schwach (Kontrast ${ratio.toFixed(1).replace(".", ",")} : 1, nötig 4,5 : 1) – bitte heller wählen.`;

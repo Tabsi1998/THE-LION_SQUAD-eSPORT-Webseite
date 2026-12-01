@@ -85,7 +85,7 @@ export default function AdminIntegrationPage() {
     return (
       <AdminLayout>
         <div className="border border-dashed border-white/15 rounded-sm p-10 text-center text-white/50" data-testid="integration-missing">
-          Diese Verbindung gibt es nicht. <Link to="/admin/setup" className="text-[#29B6E8] hover:text-white">Zur Einrichtung</Link>
+          Diese Verbindung gibt es nicht. <Link to="/admin/setup" className="text-brand hover:text-white">Zur Einrichtung</Link>
         </div>
       </AdminLayout>
     );
@@ -95,7 +95,7 @@ export default function AdminIntegrationPage() {
     <AdminLayout>
       <div className="flex flex-wrap items-end justify-between gap-4 mb-6">
         <div>
-          <span className="tls-type-label text-[#29B6E8]">Verbindungen</span>
+          <span className="tls-type-label text-brand">Verbindungen</span>
           <h1 className="tls-type-title mt-1 flex flex-wrap items-center gap-3" data-testid="integration-title">
             {integration.label} <SetupStatusChip status={status} />
           </h1>
@@ -110,7 +110,7 @@ export default function AdminIntegrationPage() {
         {platformOff && (
           <div data-testid="integration-disabled-hint" className="border border-warn/40 bg-warn/5 rounded-sm p-4 tls-type-small">
             <strong className="text-warn">Für Mitglieder abgeschaltet.</strong> {integration.label} erscheint nirgends – im Profil, im öffentlichen Profil, in der App und in der Datenschutzerklärung nicht.
-            Wieder anbieten: Haken setzen unter <Link to="/admin/integrations" className="text-[#29B6E8] hover:underline">Alle Verbindungen → Plattformen für Mitglieder</Link>.
+            Wieder anbieten: Haken setzen unter <Link to="/admin/integrations" className="text-brand hover:underline">Alle Verbindungen → Plattformen für Mitglieder</Link>.
           </div>
         )}
         {app && (

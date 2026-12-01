@@ -25,8 +25,8 @@ import { EquipmentItemSheet } from "./EquipmentItemSheet";
 import { EquipmentSubcategoriesSheet } from "./EquipmentSubcategoriesSheet";
 import { toast } from "sonner";
 
-const ICON_BUTTON = "p-1.5 rounded-sm text-white/60 hover:text-[#29B6E8] disabled:opacity-30 disabled:hover:text-white/60 focus-visible:outline focus-visible:outline-1 focus-visible:outline-[#29B6E8]";
-const CHIP = "inline-flex items-center gap-1.5 rounded-sm border px-2.5 py-1 tls-type-small focus-visible:outline focus-visible:outline-1 focus-visible:outline-[#29B6E8]";
+const ICON_BUTTON = "p-1.5 rounded-sm text-white/60 hover:text-brand disabled:opacity-30 disabled:hover:text-white/60 focus-visible:outline focus-visible:outline-1 focus-visible:outline-brand";
+const CHIP = "inline-flex items-center gap-1.5 rounded-sm border px-2.5 py-1 tls-type-small focus-visible:outline focus-visible:outline-1 focus-visible:outline-brand";
 const SMALL_BUTTON = "tls-btn tls-btn--quiet inline-flex items-center gap-1.5 rounded-sm px-2.5 py-1 tls-type-label disabled:opacity-50";
 const THUMB_SIZES = "96px";
 
@@ -61,7 +61,7 @@ function WithoutWeaponNotice({ rows, weapons, classes, onAssign }) {
   const toggle = (setter) => (id) => setter((list) => (list.includes(id) ? list.filter((key) => key !== id) : [...list, id]));
   const chip = (key, label, checked, onToggle, testId) => (
     <label key={key} className="inline-flex max-w-full cursor-pointer items-center gap-2 rounded-sm border border-white/15 bg-[#0A0A0A] px-2.5 py-1 tls-type-small text-white/80">
-      <input type="checkbox" checked={checked} onChange={onToggle} className="accent-[#29B6E8]" data-testid={testId} />
+      <input type="checkbox" checked={checked} onChange={onToggle} className="accent-brand" data-testid={testId} />
       <span className="break-words">{label}</span>
     </label>
   );
@@ -72,7 +72,7 @@ function WithoutWeaponNotice({ rows, weapons, classes, onAssign }) {
       {weapons.length || classes.length ? (
         <button type="button" onClick={() => setOpen((value) => !value)} aria-expanded={open} aria-controls="equipment-assign-choice"
           data-testid="equipment-assign-open"
-          className="flex w-fit items-center gap-1.5 rounded-sm tls-type-label text-[#29B6E8] hover:text-white focus-visible:outline focus-visible:outline-1 focus-visible:outline-[#29B6E8]">
+          className="flex w-fit items-center gap-1.5 rounded-sm tls-type-label text-brand hover:text-white focus-visible:outline focus-visible:outline-1 focus-visible:outline-brand">
           <ChevronDown className={`h-3.5 w-3.5 transition-transform duration-fast ${open ? "rotate-180" : ""}`} aria-hidden="true" />
           Waffen wählen{picked ? ` · ${picked} gewählt` : ""}
         </button>
@@ -85,7 +85,7 @@ function WithoutWeaponNotice({ rows, weapons, classes, onAssign }) {
               <Search className="pointer-events-none absolute left-2.5 top-1/2 h-4 w-4 -translate-y-1/2 text-white/45" aria-hidden="true" />
               <input type="search" value={search} onChange={(event) => setSearch(event.target.value)} placeholder="Waffe oder Klasse suchen"
                 aria-label="Waffe oder Klasse suchen" data-testid="equipment-assign-search"
-                className="w-full rounded-sm border border-white/15 bg-[#0A0A0A] py-1.5 pl-8 pr-3 text-sm text-white placeholder:text-white/45 focus-visible:outline focus-visible:outline-1 focus-visible:outline-[#29B6E8]" />
+                className="w-full rounded-sm border border-white/15 bg-[#0A0A0A] py-1.5 pl-8 pr-3 text-sm text-white placeholder:text-white/45 focus-visible:outline focus-visible:outline-1 focus-visible:outline-brand" />
             </label>
           ) : null}
           {shownClasses.length ? (
@@ -114,11 +114,11 @@ function WithoutWeaponNotice({ rows, weapons, classes, onAssign }) {
 function ItemRow({ item, role, weaponNames, classNames, selecting, selected, onSelect, onEdit, onStatus, onDelete }) {
   const status = statusOf(item);
   return (
-    <li className={`flex items-start gap-3 rounded-sm border p-2.5 ${selected ? "border-[#29B6E8]/60 bg-[#29B6E8]/5" : "border-white/10 bg-[#121212]"} ${status === "archived" ? "opacity-60" : ""}`}
+    <li className={`flex items-start gap-3 rounded-sm border p-2.5 ${selected ? "border-brand/60 bg-brand/5" : "border-white/10 bg-[#121212]"} ${status === "archived" ? "opacity-60" : ""}`}
       data-testid={`equipment-row-${item.id}`}>
       {selecting ? (
         <input type="checkbox" checked={selected} onChange={() => onSelect(item)} aria-label={`${item.name} auswählen`}
-          className="mt-1 h-4 w-4 shrink-0 accent-[#29B6E8]" data-testid={`equipment-select-${item.id}`} />
+          className="mt-1 h-4 w-4 shrink-0 accent-brand" data-testid={`equipment-select-${item.id}`} />
       ) : null}
       <EquipmentThumb src={item.image_url} sizes={THUMB_SIZES} className="w-20 shrink-0 sm:w-24" />
       <div className="min-w-0 flex-1">
@@ -147,7 +147,7 @@ function ItemRow({ item, role, weaponNames, classNames, selecting, selected, onS
           aria-label={status === "archived" ? `${item.name} zurückholen` : `${item.name} archivieren`} data-testid={`equipment-archive-${item.id}`}>
           {status === "archived" ? <ArchiveRestore className="h-4 w-4" /> : <Archive className="h-4 w-4" />}
         </button>
-        <button type="button" className={ICON_BUTTON.replace("hover:text-[#29B6E8]", "hover:text-live")} onClick={() => onDelete(item)} disabled={item.in_lists > 0}
+        <button type="button" className={ICON_BUTTON.replace("hover:text-brand", "hover:text-live")} onClick={() => onDelete(item)} disabled={item.in_lists > 0}
           title={item.in_lists > 0 ? "Steht auf einer gespeicherten Sperrliste – archivieren statt löschen" : "Löschen"}
           aria-label={`${item.name} löschen`} data-testid={`equipment-delete-${item.id}`}>
           <Trash2 className="h-4 w-4" />
@@ -168,11 +168,11 @@ function SubGroup({ id, sub, rows, total, open, onToggle, onAdd, full, searching
     <div className="rounded-sm border border-white/10 bg-[#0D0D0D]" data-testid={`equipment-sub-${sub ? sub.key : "ohne"}`}>
       <div className="flex flex-wrap items-center gap-2 px-2.5 py-2">
         {selecting && rows.length ? (
-          <input type="checkbox" checked={allSelected} onChange={() => onSelectAll(rows)} aria-label={`Alle in ${label} auswählen`} className="h-4 w-4 accent-[#29B6E8]" />
+          <input type="checkbox" checked={allSelected} onChange={() => onSelectAll(rows)} aria-label={`Alle in ${label} auswählen`} className="h-4 w-4 accent-brand" />
         ) : null}
         <FoldButton open={open} onToggle={onToggle} controls={id} testId={`equipment-sub-toggle-${sub ? sub.key : "ohne"}`} className="flex-1">
           <SubcategoryIcon src={sub?.icon_url} />
-          <span className={`min-w-0 break-words tls-type-label ${sub ? "text-[#29B6E8]" : "text-white/60"}`}>{label}</span>
+          <span className={`min-w-0 break-words tls-type-label ${sub ? "text-brand" : "text-white/60"}`}>{label}</span>
           <span className="shrink-0 tls-type-small tabular-nums text-white/50" data-testid="equipment-sub-count">
             {searching && rows.length !== total ? `${rows.length} von ${total}` : total}
           </span>
@@ -210,7 +210,7 @@ function MoveBar({ selected, categories, onMove, onCancel }) {
         <label className="flex min-w-0 flex-1 basis-56 items-center gap-2 tls-type-small text-white/70">
           <span className="shrink-0">Nach</span>
           <select value={target} onChange={(event) => setTarget(event.target.value)} aria-label="Ziel-Unterkategorie" data-testid="equipment-move-target"
-            className="min-w-0 flex-1 rounded-sm border border-white/15 bg-[#0A0A0A] px-2 py-1.5 text-sm text-white focus-visible:outline focus-visible:outline-1 focus-visible:outline-[#29B6E8]">
+            className="min-w-0 flex-1 rounded-sm border border-white/15 bg-[#0A0A0A] px-2 py-1.5 text-sm text-white focus-visible:outline focus-visible:outline-1 focus-visible:outline-brand">
             <option value="">{NO_SUBCATEGORY}</option>
             {subs.map((sub) => <option key={sub.key} value={sub.key}>{sub.label}</option>)}
           </select>
@@ -354,29 +354,29 @@ export function EquipmentLibrary({ gameId, onDirtyChange }) {
               <Search className="pointer-events-none absolute left-2.5 top-1/2 h-4 w-4 -translate-y-1/2 text-white/45" aria-hidden="true" />
               <input type="search" value={search} onChange={(event) => setSearch(event.target.value)} placeholder="Name suchen" aria-label="Ausrüstung suchen"
                 data-testid="equipment-search"
-                className="w-full rounded-sm border border-white/15 bg-[#0A0A0A] py-2 pl-8 pr-3 text-sm text-white placeholder:text-white/45 focus-visible:outline focus-visible:outline-1 focus-visible:outline-[#29B6E8]" />
+                className="w-full rounded-sm border border-white/15 bg-[#0A0A0A] py-2 pl-8 pr-3 text-sm text-white placeholder:text-white/45 focus-visible:outline focus-visible:outline-1 focus-visible:outline-brand" />
             </label>
             {archivedCount ? (
               <label className="inline-flex items-center gap-2 tls-type-small text-white/70">
-                <input type="checkbox" checked={showArchived} onChange={(event) => setShowArchived(event.target.checked)} className="accent-[#29B6E8]" data-testid="equipment-show-archived" />
+                <input type="checkbox" checked={showArchived} onChange={(event) => setShowArchived(event.target.checked)} className="accent-brand" data-testid="equipment-show-archived" />
                 Archivierte zeigen ({archivedCount})
               </label>
             ) : null}
             <button type="button" onClick={() => (selecting ? stopSelecting() : setSelecting(true))} aria-pressed={selecting} data-testid="equipment-select-mode"
-              className={`tls-btn tls-btn--quiet inline-flex items-center gap-2 rounded-sm px-3 py-2 tls-type-label ${selecting ? "text-[#29B6E8]" : ""}`}>
+              className={`tls-btn tls-btn--quiet inline-flex items-center gap-2 rounded-sm px-3 py-2 tls-type-label ${selecting ? "text-brand" : ""}`}>
               <ListChecks className="h-3.5 w-3.5" aria-hidden="true" /> {selecting ? "Auswahl beenden" : "Auswählen"}
             </button>
             <FoldAll onAll={fold.setAll} testId="equipment" />
           </div>
           <div className="tls-swipe mt-3 flex gap-2 pb-1" role="group" aria-label="Kategorie wählen" data-testid="equipment-filter">
             <button type="button" onClick={() => setOnly("")} aria-pressed={!only}
-              className={`${CHIP} shrink-0 ${!only ? "border-[#29B6E8]/70 bg-[#29B6E8]/10 text-white" : "border-white/10 bg-[#0A0A0A] text-white/70"}`}>
+              className={`${CHIP} shrink-0 ${!only ? "border-brand/70 bg-brand/10 text-white" : "border-white/10 bg-[#0A0A0A] text-white/70"}`}>
               Alle <span className="tabular-nums text-white/50">{items.length}</span>
             </button>
             {categories.map((category) => (
               <button key={category.key} type="button" onClick={() => setOnly(only === category.key ? "" : category.key)} aria-pressed={only === category.key}
                 data-testid={`equipment-filter-${category.key}`}
-                className={`${CHIP} shrink-0 ${only === category.key ? "border-[#29B6E8]/70 bg-[#29B6E8]/10 text-white" : "border-white/10 bg-[#0A0A0A] text-white/70"}`}>
+                className={`${CHIP} shrink-0 ${only === category.key ? "border-brand/70 bg-brand/10 text-white" : "border-white/10 bg-[#0A0A0A] text-white/70"}`}>
                 {category.label} <span className="tabular-nums text-white/50">{category.count}</span>
               </button>
             ))}

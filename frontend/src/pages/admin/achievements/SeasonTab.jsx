@@ -102,12 +102,12 @@ export function SeasonTab() {
           <Panel
             title={preview.finished ? "Saisonabschluss" : "Vorschau: wenn die Saison jetzt endet"}
             icon={CalendarCheck}
-            accent="#29B6E8"
+            accent="#23AAE1"
             hint={preview.finished
               ? "Die Saison ist abgeschlossen. Ein erneuter Abschluss schreibt die Rangliste neu und vergibt, was noch fehlt – doppelt wird nichts."
               : "Die Saison läuft noch. Abgeschlossen wird sie in der Jahreswertung mit dem Knopf „Abschließen“ – dabei werden genau diese Erfolge vergeben."}
             actions={preview.finished ? (
-              <button type="button" onClick={awardSeason} disabled={busy} data-testid="season-award" className="px-3 py-1.5 bg-[#29B6E8] text-black tls-type-label rounded-sm disabled:opacity-40">Abschluss vergeben</button>
+              <button type="button" onClick={awardSeason} disabled={busy} data-testid="season-award" className="px-3 py-1.5 bg-brand text-black tls-type-label rounded-sm disabled:opacity-40">Abschluss vergeben</button>
             ) : (
               <Link to="/admin/seasons" className="px-3 py-1.5 border border-white/20 text-white/70 tls-type-label rounded-sm hover:text-white" data-testid="season-to-ranking">Zur Jahreswertung</Link>
             )}

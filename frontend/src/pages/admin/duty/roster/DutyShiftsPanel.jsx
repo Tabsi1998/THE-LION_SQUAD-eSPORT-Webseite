@@ -235,7 +235,7 @@ export function DutyShiftDefsSheet({ view, saving = false, onClose, onSave }) {
                       const on = !row.days || row.days.includes(day.key);
                       return (
                         <button key={day.date} type="button" aria-pressed={on} onClick={() => toggleDay(row, day.key)} data-testid={`duty-def-day-${position}-${day.date}`}
-                          className={`inline-flex min-h-11 items-center rounded-sm border px-3 tls-type-small transition-[background-color,border-color] duration-fast ease-tls ${on ? "border-[#29B6E8]/60 bg-[#29B6E8]/10 text-white" : "border-white/10 text-white/55 hover:text-white"}`}>
+                          className={`inline-flex min-h-11 items-center rounded-sm border px-3 tls-type-small transition-[background-color,border-color] duration-fast ease-tls ${on ? "border-brand/60 bg-brand/10 text-white" : "border-white/10 text-white/55 hover:text-white"}`}>
                           {dayLabel(day.date)}{isExtraDay(day) ? ` · ${day.title}` : ""}
                         </button>
                       );
@@ -312,7 +312,7 @@ export function DutyWishAskSheet({ view, saving = false, onClose, onSave }) {
             const on = form.days.includes(day.date);
             return (
               <button key={day.date} type="button" aria-pressed={on} onClick={() => toggleDay(day.date)} data-testid={`duty-ask-day-${day.date}`}
-                className={`inline-flex min-h-11 items-center rounded-sm border px-3 tls-type-small transition-[background-color,border-color] duration-fast ease-tls ${on ? "border-[#29B6E8]/60 bg-[#29B6E8]/10 text-white" : "border-white/10 text-white/55 hover:text-white"}`}>
+                className={`inline-flex min-h-11 items-center rounded-sm border px-3 tls-type-small transition-[background-color,border-color] duration-fast ease-tls ${on ? "border-brand/60 bg-brand/10 text-white" : "border-white/10 text-white/55 hover:text-white"}`}>
                 {dayLabel(day.date)}{day.title ? ` · ${day.title}` : ""}
               </button>
             );
@@ -324,7 +324,7 @@ export function DutyWishAskSheet({ view, saving = false, onClose, onSave }) {
       <FormSection title="Wer gefragt wird" plain hint="Alles lässt sich kombinieren. Wer schon gefragt wurde, behält seine Antworten. Nach „Abfrage beenden“ öffnet sie sich nur für die, die du hier neu fragst.">
         <label className="flex min-h-11 items-center gap-3 text-white">
           <input type="checkbox" checked={form.include_assigned} onChange={(event) => set("include_assigned", event.target.checked)} disabled={!assigned}
-            className="h-5 w-5 accent-[#29B6E8]" data-testid="duty-ask-assigned" />
+            className="h-5 w-5 accent-brand" data-testid="duty-ask-assigned" />
           <span>Alle bisher Eingeteilten ({assigned})</span>
         </label>
         {sources.length ? (
@@ -349,7 +349,7 @@ export function DutyWishAskSheet({ view, saving = false, onClose, onSave }) {
         <p className="flex items-start gap-2 tls-type-small text-white/70"><Inbox className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
           Glocke und Push gehen an alle Gefragten – nach ihren Einstellungen zum Thema „Dienstplan“.</p>
         <label className="flex min-h-11 items-center gap-3 text-white">
-          <input type="checkbox" checked={form.mail} onChange={(event) => set("mail", event.target.checked)} className="h-5 w-5 accent-[#29B6E8]" data-testid="duty-ask-mail" />
+          <input type="checkbox" checked={form.mail} onChange={(event) => set("mail", event.target.checked)} className="h-5 w-5 accent-brand" data-testid="duty-ask-mail" />
           <span>Auch per Mail</span>
         </label>
       </FormSection>

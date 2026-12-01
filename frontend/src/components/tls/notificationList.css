@@ -12,8 +12,8 @@
     border-color var(--tls-motion-fast) var(--tls-ease), background-color var(--tls-motion-fast) var(--tls-ease);
 }
 .tls-note-chip:active { transform: scale(0.97); }
-.tls-note-chip[data-active="true"] { border-color: rgba(41, 182, 232, 0.6); background-color: rgba(41, 182, 232, 0.12); color: #fff; }
-.tls-note-chip[data-active="true"] .tls-note-chip__count { color: #29b6e8; }
+.tls-note-chip[data-active="true"] { border-color: rgb(var(--tls-brand-rgb) / 0.6); background-color: rgb(var(--tls-brand-rgb) / 0.12); color: #fff; }
+.tls-note-chip[data-active="true"] .tls-note-chip__count { color: var(--tls-brand); }
 .tls-note-chip__count { color: rgba(255, 255, 255, 0.4); font-variant-numeric: tabular-nums; }
 @media (hover: hover) and (pointer: fine) {
   .tls-note-chip:hover { color: #fff; border-color: rgba(255, 255, 255, 0.28); }

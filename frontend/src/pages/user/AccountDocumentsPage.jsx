@@ -36,7 +36,7 @@ export default function AccountDocumentsPage() {
       <section className="min-w-0">
         <p className="text-white/60 max-w-2xl">
           Bestätigungen und Schreiben aus der Vereinsakte – nur für dich. Die Vereinsdokumente für alle (Statuten, Protokolle) stehen unter{" "}
-          <Link to="/mein-bereich/verein/dokumente" className="text-[#29B6E8] hover:underline">Verein → Vereinsdokumente</Link>.
+          <Link to="/mein-bereich/verein/dokumente" className="text-brand hover:underline">Verein → Vereinsdokumente</Link>.
         </p>
 
         {!state ? (

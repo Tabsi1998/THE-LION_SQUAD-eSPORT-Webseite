@@ -28,7 +28,7 @@ function fakeImage(name, requested) {
   const width = requested && requested < ow ? requested : ow;
   const height = Math.round((oh * width) / ow);
   const head = `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}" viewBox="0 0 ${width} ${height}">`
-    + `<rect width="${width}" height="${height}" fill="#29B6E8"/>`;
+    + `<rect width="${width}" height="${height}" fill="#23AAE1"/>`;
   const weight = Math.round((width * height) / 8);
   const padding = Math.max(0, weight - head.length - 16);
   return `${head}<!--${"x".repeat(padding)}--></svg>`;

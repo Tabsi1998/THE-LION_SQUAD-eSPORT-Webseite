@@ -42,7 +42,7 @@ export function SeasonLateExtension({ seasonId, extension, onSaved }) {
   };
 
   return (
-    <div className="space-y-2 border-l-2 border-[#29B6E8]/40 pl-3" data-testid="season-late-extension" role="presentation" onKeyDown={onKeyDown}>
+    <div className="space-y-2 border-l-2 border-brand/40 pl-3" data-testid="season-late-extension" role="presentation" onKeyDown={onKeyDown}>
       {extension?.until ? (
         <p className="tls-type-small text-white/70" data-testid="season-late-extension-current">
           Verlängert bis {formatWhen(extension.until)}. Grund: {extension.reason}

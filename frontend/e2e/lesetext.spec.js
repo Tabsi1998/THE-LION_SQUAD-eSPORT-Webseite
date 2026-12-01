@@ -21,7 +21,7 @@ const PHOTO = "/api/static/lesetext-foto.svg";
 const SYMBOL = "/api/static/lesetext-symbol.svg";
 const TROPHY = "/api/static/lesetext-pokal.svg";
 const ICON = `<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10" fill="#FFD700"/></svg>`;
-const SVG = `<svg xmlns="http://www.w3.org/2000/svg" width="1600" height="900" viewBox="0 0 1600 900"><rect width="1600" height="900" fill="#1F1F24"/><circle cx="800" cy="450" r="260" fill="#29B6E8" opacity="0.5"/></svg>`;
+const SVG = `<svg xmlns="http://www.w3.org/2000/svg" width="1600" height="900" viewBox="0 0 1600 900"><rect width="1600" height="900" fill="#1F1F24"/><circle cx="800" cy="450" r="260" fill="#23AAE1" opacity="0.5"/></svg>`;
 
 const CONTENT = [
   "Was für ein Abend in Wörgl! Zwölf Stationen liefen ab dem Nachmittag durch, und bis kurz vor Mitternacht war an jedem Platz etwas los. Wer zwischendurch eine Pause brauchte, fand sie im Chill-Bereich mit Sofas, Tee und dem großen Bildschirm, auf dem die Finalrunden liefen. 🎮",
@@ -240,7 +240,7 @@ test.describe("Lesetext (#1308)", () => {
         expect(heading.family).toMatch(/Outfit/);
       }
       expect(facts.listStyle, "Liste mit Strich").toContain("–");
-      expect(facts.markerColor, "Strich in Cyan").toBe("rgb(41, 182, 232)");
+      expect(facts.markerColor, "Strich in Cyan").toBe("rgb(35, 170, 225)");
       expect(facts.quote).toEqual({ border: "rgb(255, 215, 0)", style: "italic", width: "3px" });
       expect(facts.inlineLink.line, "Link im Text nicht nur an der Farbe erkennbar").toBe("underline");
       await expect(page.locator("[data-testid='news-article'] .prose-cms")).toContainText("Pause brauchte");

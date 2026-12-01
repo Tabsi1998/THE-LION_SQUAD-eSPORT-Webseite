@@ -80,7 +80,7 @@ export function TournamentCard({ tournament, index = 0 }) {
           {/* Zustands-Schild (#1306): bricht nie um; auf der Grafik mit dunkler Unterlage, der Countdown daneben. */}
           <PhaseBadge phase={t.public_phase} status={t.status} onMedia className="sm:max-w-[68%]" />
           {formatLabel && formatLabel !== "—" ? (
-            <span className="max-w-full sm:max-w-[48%] tls-type-label text-[#29B6E8] bg-black/55 border border-[#29B6E8]/40 px-2 py-1 rounded-sm leading-tight break-words" data-testid="tournament-card-format">
+            <span className="max-w-full sm:max-w-[48%] tls-type-label text-brand bg-black/55 border border-brand/40 px-2 py-1 rounded-sm leading-tight break-words" data-testid="tournament-card-format">
               {formatLabel}
             </span>
           ) : null}
@@ -90,7 +90,7 @@ export function TournamentCard({ tournament, index = 0 }) {
         {line.length ? (
           <div className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1 mb-2" data-testid="tournament-card-game">
             {t.game?.short_name && (
-              <span className="tls-type-small font-bold text-[#29B6E8]">
+              <span className="tls-type-small font-bold text-brand">
                 {t.game.short_name}
               </span>
             )}
@@ -133,7 +133,7 @@ export function TournamentCard({ tournament, index = 0 }) {
         ) : null}
         {/* Ein Knopf statt „Turnierdetails … Ansehen“ (#833). */}
         <div className="mt-4 flex items-center justify-end gap-3 border-t border-white/10 pt-3">
-          <span className="inline-flex items-center gap-1.5 tls-type-label text-[#29B6E8]" data-testid="tournament-card-action">
+          <span className="inline-flex items-center gap-1.5 tls-type-label text-brand" data-testid="tournament-card-action">
             {cardAction(t, registration)} <ArrowRight className="tls-card__arrow w-3 h-3" />
           </span>
         </div>

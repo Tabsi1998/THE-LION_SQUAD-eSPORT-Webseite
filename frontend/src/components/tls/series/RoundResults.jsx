@@ -68,7 +68,7 @@ export function RoundHead({ page, lineageSlug, seasonSlug }) {
         <SeriesLogo src={seriesLogo(page.lineage, page.series)} size="sm" testId="round-logo" />
         {round.country_code && <span className="tls-round-flag flex shrink-0"><CountryFlag code={round.country_code} size="xl" /></span>}
         <div className="flex flex-col min-w-0">
-          <span className="hidden sm:block tls-type-label text-[#29B6E8] tabular-nums" data-testid="round-eyebrow">{roundEyebrow(round)}</span>
+          <span className="hidden sm:block tls-type-label text-brand tabular-nums" data-testid="round-eyebrow">{roundEyebrow(round)}</span>
           <h1 className="tls-type-title leading-none sm:mt-1 [overflow-wrap:anywhere]">{heading}</h1>
           {sub && <span className="hidden sm:block mt-1 tls-type-small text-white/65">{sub}</span>}
           {/* Am Handy eine Zeile unter dem Namen: Kürzel, Tag und Strecke. */}
@@ -94,7 +94,7 @@ export function RoundSummary({ cards, playKey }) {
         <li key={card.key} className="tls-round-fact" data-key={card.key} data-tone={TONES[card.key]} data-testid={`round-fact-${card.key}`}>
           <span className="tls-round-fact__label">{card.label}</span>
           <span className="tls-round-fact__value" style={card.named ? undefined : teamStyle({ team_color: card.color })}>
-            {card.named && card.profile ? <Link to={`/members/${card.profile}`} className="hover:text-[#29B6E8]">{card.value}</Link> : card.value}
+            {card.named && card.profile ? <Link to={`/members/${card.profile}`} className="hover:text-brand">{card.value}</Link> : card.value}
           </span>
           {(card.count || card.sub) && (
             <span className="tls-round-fact__sub">
@@ -174,7 +174,7 @@ function Badge({ badge, short = false, glow, index }) {
 function DriverName({ row }) {
   const name = nameOf(row);
   if (row.club_member && row.profile_slug && !row.name_hidden) {
-    return <Link to={`/members/${row.profile_slug}`} className="hover:text-[#29B6E8] focus-visible:text-[#29B6E8]">{name}</Link>;
+    return <Link to={`/members/${row.profile_slug}`} className="hover:text-brand focus-visible:text-brand">{name}</Link>;
   }
   return <span className={row.name_hidden ? "text-white/45 italic font-medium" : undefined}>{name}</span>;
 }
@@ -203,7 +203,7 @@ export function ResultTable({ session, playKey }) {
   const right = new Set(["points"]);
   return (
     // eslint-disable-next-line jsx-a11y/no-noninteractive-tabindex -- eine scrollbare Fläche muss per Tastatur erreichbar sein (axe: scrollable-region-focusable)
-    <div className="tls-round-table tls-swipe hidden md:block focus:outline-none focus-visible:ring-2 focus-visible:ring-[#29B6E8]" role="region" aria-label={`Ergebnis ${session.label}`} tabIndex={0} data-testid="round-table">
+    <div className="tls-round-table tls-swipe hidden md:block focus:outline-none focus-visible:ring-2 focus-visible:ring-brand" role="region" aria-label={`Ergebnis ${session.label}`} tabIndex={0} data-testid="round-table">
       <table className="tls-type-small">
         <thead>
           <tr>

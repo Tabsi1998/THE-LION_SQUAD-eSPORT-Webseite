@@ -112,7 +112,7 @@ export default function AdminAdmissionPage() {
     <AdminLayout>
       <div className="max-w-3xl space-y-5" data-testid="admission-page">
         <div>
-          <h1 className="tls-type-title flex items-center gap-3"><ScanLine className="w-7 h-7 text-[#29B6E8]" /> <ShortCaps>Einlass (Versammlung)</ShortCaps></h1>
+          <h1 className="tls-type-title flex items-center gap-3"><ScanLine className="w-7 h-7 text-brand" /> <ShortCaps>Einlass (Versammlung)</ShortCaps></h1>
           <p className="tls-type-body text-white/55 mt-1">
             Generalversammlung: Mitgliedskarte am Eingang scannen – die Anwesenheit steht sofort in Dolibarr, mit Stimmrecht und Beschlussfähigkeit.
             Einlassen darf, wer am Tag im Vorstand ist.
@@ -148,7 +148,7 @@ export default function AdminAdmissionPage() {
                   className="mt-1 block w-48 bg-[#0A0A0A] border border-white/10 px-3 py-2 rounded-sm text-sm font-normal normal-case tracking-normal text-white" />
               </label>
               <button type="submit" disabled={busy || !number.trim()} data-testid="admission-number-submit"
-                className="px-4 py-2 border border-[#29B6E8]/50 text-[#29B6E8] rounded-sm tls-type-label disabled:opacity-40">
+                className="px-4 py-2 border border-brand/50 text-brand rounded-sm tls-type-label disabled:opacity-40">
                 Einlassen
               </button>
             </form>

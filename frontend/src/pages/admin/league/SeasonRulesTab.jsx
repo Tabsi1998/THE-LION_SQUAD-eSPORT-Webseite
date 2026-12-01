@@ -26,7 +26,7 @@ export function SeasonRulesTab({ seasonId, season, canSeason, canRules, rulesVie
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div className="min-w-0 space-y-1 tls-type-small" data-testid="season-rules-state">
             {current ? (
-              <p className="text-white/85"><FileText className="mr-1.5 inline h-4 w-4 align-[-3px] text-[#29B6E8]" aria-hidden="true" />Gültig: <strong className="text-white">{versionLine(current)}</strong></p>
+              <p className="text-white/85"><FileText className="mr-1.5 inline h-4 w-4 align-[-3px] text-brand" aria-hidden="true" />Gültig: <strong className="text-white">{versionLine(current)}</strong></p>
             ) : null}
             {rulesView?.draft ? <p className="text-white/70">Ein Entwurf ist in Arbeit – er gilt erst, wenn du ihn freigibst.</p> : null}
             {/* Fehlt das Regelwerk, sagt das der Kasten darunter; hier nur, was sonst noch freigegeben werden muss. */}

@@ -10,7 +10,7 @@ const LINEUP_OPTIONS = [["series", "Teilnehmerliste einmal je Spiel"], ["per_map
 function Toggle({ label, hint, checked, onChange, testId }) {
   return (
     <label className="flex min-h-[44px] items-start gap-2 tls-type-small text-white/80">
-      <input type="checkbox" checked={Boolean(checked)} onChange={(event) => onChange(event.target.checked)} className="mt-1 accent-[#29B6E8]" data-testid={testId} />
+      <input type="checkbox" checked={Boolean(checked)} onChange={(event) => onChange(event.target.checked)} className="mt-1 accent-brand" data-testid={testId} />
       <span className="min-w-0">
         <span className="block">{label}</span>
         {hint ? <span className="block tls-type-small text-white/50">{hint}</span> : null}

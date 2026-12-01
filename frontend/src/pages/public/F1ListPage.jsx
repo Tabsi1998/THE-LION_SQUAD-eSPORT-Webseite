@@ -46,7 +46,7 @@ export default function F1ListPage() {
         <LazyImg src="https://images.unsplash.com/photo-1771440571270-e27b63085a48" priority className="absolute inset-0 w-full h-full object-cover opacity-20" alt="" sizes="100vw" />
         <div className="absolute inset-0 bg-gradient-to-b from-[#0A0A0A]/70 to-[#0A0A0A]" />
         <div className="relative max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-16">
-          <span className="tls-type-label text-[#29B6E8]">Fast Lap Challenge</span>
+          <span className="tls-type-label text-brand">Fast Lap Challenge</span>
           <h1 className="mt-2 tls-type-hero">Speed. Rhythmus. Beste Runde.</h1>
           <p className="mt-4 text-white/70 max-w-2xl">Zeitfahren mit Live-Ranglisten, mehreren Strecken und Gesamtwertung.</p>
         </div>
@@ -81,7 +81,7 @@ function FastLapCard({ challenge: c }) {
           {c.banner_url ? (
             <LazyImg src={c.banner_url} alt="" sizes="8rem" className="w-full h-full object-cover tls-card__media" />
           ) : (
-            <Flag className="w-8 h-8 text-[#29B6E8]/35" />
+            <Flag className="w-8 h-8 text-brand/35" />
           )}
         </div>
         <div className="flex-1 min-w-0">
@@ -98,17 +98,17 @@ function FastLapCard({ challenge: c }) {
           <h2 className="tls-card__title tls-type-section break-words">{c.title}</h2>
           {c.description && <p className="mt-1 tls-type-body text-white/60 line-clamp-2">{c.description}</p>}
           <div className="mt-3 flex flex-wrap gap-5 tls-type-small text-white/60">
-            <span className="inline-flex items-center gap-1.5"><Flag className="w-3.5 h-3.5 text-[#29B6E8]" /> {c.track_count || 0} Strecken</span>
-            <span className="inline-flex items-center gap-1.5"><Users className="w-3.5 h-3.5 text-[#29B6E8]" /> {c.participant_count || 0} Fahrer</span>
+            <span className="inline-flex items-center gap-1.5"><Flag className="w-3.5 h-3.5 text-brand" /> {c.track_count || 0} Strecken</span>
+            <span className="inline-flex items-center gap-1.5"><Users className="w-3.5 h-3.5 text-brand" /> {c.participant_count || 0} Fahrer</span>
             {(c.club_reference_count || 0) > 0 && c.allow_club_reference_times !== false && c.show_club_reference_times !== false && (
               <span className="inline-flex items-center gap-1.5"><Flag className="w-3.5 h-3.5 text-honor" /> {c.club_reference_count} Referenzen</span>
             )}
             {platformsOf(c).length > 0 && (
               <span className="inline-flex min-w-0 items-center gap-1.5 break-words" data-testid={`f1-card-platform-${c.slug || c.id}`}>
-                <Gamepad2 className="w-3.5 h-3.5 shrink-0 text-[#29B6E8]" /> <PlatformNames platforms={platformsOf(c)} />
+                <Gamepad2 className="w-3.5 h-3.5 shrink-0 text-brand" /> <PlatformNames platforms={platformsOf(c)} />
               </span>
             )}
-            {c.start_date && <span className="inline-flex items-center gap-1.5"><Clock className="w-3.5 h-3.5 text-[#29B6E8]" /> Start {formatDate(c.start_date)}</span>}
+            {c.start_date && <span className="inline-flex items-center gap-1.5"><Clock className="w-3.5 h-3.5 text-brand" /> Start {formatDate(c.start_date)}</span>}
           </div>
         </div>
         <ChevronRight className="tls-card__arrow w-6 h-6 shrink-0 text-white/30" />

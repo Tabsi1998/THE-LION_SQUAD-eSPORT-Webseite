@@ -55,7 +55,7 @@ export function BereichReiter({ items, active, onSelect, label, testIdPrefix = "
               onClick={() => { if (!current) onSelect(item.k); }}
               aria-current={current ? "page" : undefined}
               data-testid={`${testIdPrefix}${item.k}`}
-              className={`shrink-0 inline-flex min-h-11 items-center gap-2 px-3 py-2 tls-type-label transition-colors duration-fast ease-tls ${current ? "text-[#29B6E8]" : "text-white/55 hover:text-white"}`}
+              className={`shrink-0 inline-flex min-h-11 items-center gap-2 px-3 py-2 tls-type-label transition-colors duration-fast ease-tls ${current ? "text-brand" : "text-white/55 hover:text-white"}`}
             >
               {item.icon ? <item.icon className="w-3.5 h-3.5" aria-hidden="true" /> : null} {item.label}
             </button>

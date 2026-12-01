@@ -238,7 +238,7 @@ export default function AdminDolibarrPage() {
     <AdminLayout>
       <div className="flex flex-wrap items-end justify-between gap-4 mb-6">
         <div>
-          <span className="tls-type-label text-[#29B6E8]">Mitglieder</span>
+          <span className="tls-type-label text-brand">Mitglieder</span>
           <h1 className="tls-type-title mt-1"><ShortCaps>Dolibarr</ShortCaps></h1>
           <p className="tls-type-body text-white/55 mt-2 max-w-2xl">
             Dolibarr mit dem Vereinsmodul führt Mitgliedschaft, Beiträge und Vereinsfunktionen – die Website übernimmt den Stand für
@@ -246,7 +246,7 @@ export default function AdminDolibarrPage() {
           </p>
         </div>
         <button type="button" onClick={() => syncNow(false)} disabled={!!busy || status?.mode === "off"} data-testid="dolibarr-sync"
-          className="px-4 py-2 border border-[#29B6E8]/50 text-[#29B6E8] tls-type-label rounded-sm inline-flex items-center gap-2 disabled:opacity-40">
+          className="px-4 py-2 border border-brand/50 text-brand tls-type-label rounded-sm inline-flex items-center gap-2 disabled:opacity-40">
           <RefreshCw className={`w-3.5 h-3.5 ${busy === "sync" ? "animate-spin" : ""}`} /> Jetzt abgleichen
         </button>
       </div>
@@ -261,7 +261,7 @@ export default function AdminDolibarrPage() {
       <div className="flex flex-wrap gap-2 mb-5" role="tablist">
         {tabs.map((entry) => (
           <button key={entry.key} type="button" role="tab" aria-selected={tab === entry.key} onClick={() => setTab(entry.key)} data-testid={`dolibarr-tab-${entry.key}`}
-            className={`px-4 py-2 tls-type-label rounded-sm border ${tab === entry.key ? "border-[#29B6E8] text-[#29B6E8] bg-[#29B6E8]/10" : "border-white/10 text-white/60 hover:text-white"}`}>
+            className={`px-4 py-2 tls-type-label rounded-sm border ${tab === entry.key ? "border-brand text-brand bg-brand/10" : "border-white/10 text-white/60 hover:text-white"}`}>
             {entry.label}
           </button>
         ))}
@@ -272,7 +272,7 @@ export default function AdminDolibarrPage() {
           {/* Wunsch des Betreibers: an einer Stelle sehen, welche Dolibarr-Funktion an ist und wo ihr Schalter liegt. */}
           <div className="lg:col-span-2">
             <Panel title="Dolibarr auf der Website – was läuft, was fehlt, wo es steht">
-              <p className="tls-type-small text-white/45 mb-2">Je Funktion: ob sie an ist und was sie braucht. Ein- und ausgeschaltet wird alles im Reiter <button type="button" onClick={() => setTab("features")} className="text-[#29B6E8] hover:underline">Funktionen</button>.</p>
+              <p className="tls-type-small text-white/45 mb-2">Je Funktion: ob sie an ist und was sie braucht. Ein- und ausgeschaltet wird alles im Reiter <button type="button" onClick={() => setTab("features")} className="text-brand hover:underline">Funktionen</button>.</p>
               {(status?.features || []).length === 0 ? <Empty text="Noch kein Stand geladen." /> : (
                 <ul className="divide-y divide-white/5" data-testid="dolibarr-features">
                   {status.features.map((feature) => (
@@ -286,7 +286,7 @@ export default function AdminDolibarrPage() {
                         {feature.hint ? <span> · {feature.hint}</span> : null}
                       </span>
                       {feature.where && (
-                        <Link to={feature.where} className="tls-type-label text-[#29B6E8] hover:text-white whitespace-nowrap shrink-0" data-testid={`dolibarr-feature-${feature.key}-where`}>
+                        <Link to={feature.where} className="tls-type-label text-brand hover:text-white whitespace-nowrap shrink-0" data-testid={`dolibarr-feature-${feature.key}-where`}>
                           {feature.where_label} →
                         </Link>
                       )}
@@ -350,7 +350,7 @@ export default function AdminDolibarrPage() {
           <Panel title="Vorschau der Umstellung">
             <p className="tls-type-small text-white/45 mb-3">Trockenlauf: liest alle Mitglieder aus Dolibarr und sucht zu jedem Konto mit bestätigter E-Mail das Mitglied. Schreibt nichts.</p>
             <button type="button" onClick={loadPreview} disabled={!!busy || status?.mode === "off"} data-testid="dolibarr-preview-run"
-              className="px-4 py-2 bg-[#29B6E8] text-black tls-type-label rounded-sm inline-flex items-center gap-2 disabled:opacity-40">
+              className="px-4 py-2 bg-brand text-black tls-type-label rounded-sm inline-flex items-center gap-2 disabled:opacity-40">
               <PlayCircle className="w-4 h-4" /> {busy === "preview" ? "Lese …" : "Vorschau erstellen"}
             </button>
             {preview && (
@@ -390,7 +390,7 @@ export default function AdminDolibarrPage() {
                                 <option key={entry.member_id} value={entry.member_id}>{entry.name} · Nr. {entry.ref}{entry.ended ? " (beendet)" : ""}</option>
                               ))}
                             </select>
-                            <button type="button" onClick={() => confirmManual(row)} disabled={!!busy || !manualChoice[row.user_id]} className="px-3 py-1.5 border border-[#29B6E8]/50 text-[#29B6E8] tls-type-label rounded-sm disabled:opacity-40">Zuordnen</button>
+                            <button type="button" onClick={() => confirmManual(row)} disabled={!!busy || !manualChoice[row.user_id]} className="px-3 py-1.5 border border-brand/50 text-brand tls-type-label rounded-sm disabled:opacity-40">Zuordnen</button>
                           </div>
                         )}
                       </div>
@@ -453,7 +453,7 @@ export default function AdminDolibarrPage() {
                 const checked = (policyMap[code] || []).includes("club");
                 return (
                   <label key={code} className="flex items-center gap-3 tls-type-small" data-testid={`dolibarr-policy-${code}`}>
-                    <input type="checkbox" checked={checked} disabled={!isSuperAdmin} className="accent-[#29B6E8]"
+                    <input type="checkbox" checked={checked} disabled={!isSuperAdmin} className="accent-brand"
                       onChange={(e) => { policyDirtyRef.current = true; setPolicyPreview(null); setPolicyMap((current) => ({ ...current, [code]: e.target.checked ? ["club"] : [] })); }} />
                     <span className="font-mono tls-type-small text-white/50 w-44 tls-wrap">{code}</span>
                     <span>{info?.label || code}{info ? <span className="text-white/40"> ({info.holders})</span> : null}</span>
@@ -466,7 +466,7 @@ export default function AdminDolibarrPage() {
           {isSuperAdmin ? (
             <div className="mt-4 flex flex-wrap gap-2">
               <button type="button" onClick={previewPolicy} disabled={!!busy} data-testid="dolibarr-policy-preview" className="px-4 py-2 border border-white/20 text-white/80 tls-type-label rounded-sm disabled:opacity-40">Wer bekäme was?</button>
-              <button type="button" onClick={approvePolicy} disabled={!!busy || !policyPreview} data-testid="dolibarr-policy-approve" className="px-4 py-2 bg-[#29B6E8] text-black tls-type-label rounded-sm inline-flex items-center gap-2 disabled:opacity-40">
+              <button type="button" onClick={approvePolicy} disabled={!!busy || !policyPreview} data-testid="dolibarr-policy-approve" className="px-4 py-2 bg-brand text-black tls-type-label rounded-sm inline-flex items-center gap-2 disabled:opacity-40">
                 <ShieldCheck className="w-4 h-4" /> Freigeben
               </button>
             </div>
@@ -520,7 +520,7 @@ export default function AdminDolibarrPage() {
               <p className="tls-type-small text-quiet">Der Schlüssel wird verschlüsselt gespeichert und nie wieder angezeigt.</p>
               <div className="flex flex-wrap gap-2">
                 <button type="button" disabled={!!busy} data-testid="dolibarr-save" onClick={saveConnection}
-                  className="px-5 py-2 bg-[#29B6E8] text-black tls-type-label rounded-sm disabled:opacity-40">Speichern</button>
+                  className="px-5 py-2 bg-brand text-black tls-type-label rounded-sm disabled:opacity-40">Speichern</button>
                 <button type="button" disabled={!!busy || !status?.api_key_configured} onClick={testConnection} data-testid="dolibarr-test" className="px-4 py-2 border border-white/20 text-white/80 tls-type-label rounded-sm disabled:opacity-40">Verbindung testen</button>
                 {status?.api_key_configured && (
                   <button type="button" disabled={!!busy} onClick={() => removeKey("read")} data-testid="dolibarr-key-remove" className="px-4 py-2 border border-live/40 text-live tls-type-label rounded-sm hover:bg-live/10 disabled:opacity-40">Schlüssel entfernen</button>
@@ -537,12 +537,12 @@ export default function AdminDolibarrPage() {
             <Panel title="Schreibzugriff für Rechnungen">
               <div className="space-y-3 tls-type-small" data-testid="dolibarr-write">
                 <p className="tls-type-small text-white/55">Rechnungen und Geschäftspartner legt die Website mit dem Website-Benutzer an, sobald der Haken gesetzt ist und der Modus auf „Live“ steht. Ohne Haken schreibt sie nichts – Rechnungsaufträge bleiben in der Finanzübersicht stehen, nichts geht verloren. Ein eigener Schlüssel für einen zweiten Benutzer ist möglich, aber nicht nötig.</p>
-                <p className="tls-type-small text-white/60">Ein- und ausgeschaltet wird der Schreibzugriff unter <button type="button" onClick={() => setTab("features")} className="text-[#29B6E8] hover:underline" data-testid="dolibarr-write-to-features">Funktionen</button>; hier stehen die Rechte des Website-Benutzers und der optionale zweite Schlüssel.</p>
+                <p className="tls-type-small text-white/60">Ein- und ausgeschaltet wird der Schreibzugriff unter <button type="button" onClick={() => setTab("features")} className="text-brand hover:underline" data-testid="dolibarr-write-to-features">Funktionen</button>; hier stehen die Rechte des Website-Benutzers und der optionale zweite Schlüssel.</p>
                 {/* Rechnungsangaben (#1358): Zahlungsziel, Zahlungsart, Bankkonto, Sprache der PDFs, Steuersätze und „gleich freigeben“
                     pflegt der Kassier selbst - an einer Stelle, in der Finanzübersicht. */}
                 <div className="border border-white/10 rounded-sm p-3 tls-type-small text-white/65" data-testid="dolibarr-invoice-details-pointer">
                   Zahlungsziel, Zahlungsart, Bankkonto, Sprache der PDFs, „Steuersätze geprüft“ und „Rechnungen gleich freigeben“ pflegt der Kassier unter{" "}
-                  <Link to="/admin/finance?tab=rechnungsangaben" className="text-[#29B6E8] hover:underline">Finanzübersicht → Rechnungsangaben</Link>
+                  <Link to="/admin/finance?tab=rechnungsangaben" className="text-brand hover:underline">Finanzübersicht → Rechnungsangaben</Link>
                   {status?.invoice_terms ? <> – Stand: <span className={status.invoice_terms.complete ? "text-ok" : "text-warn"}>{status.invoice_terms.complete ? "vollständig" : "unvollständig, Belege bleiben Entwurf"}</span></> : null}.
                 </div>
                 <details className="tls-type-small text-white/55 border border-white/10 rounded-sm p-3">
@@ -558,7 +558,7 @@ export default function AdminDolibarrPage() {
                   <div className="mt-2 space-y-2">
                     <Field label={`API-Schlüssel des Schreib-Benutzers${status?.write_api_key_configured ? " (gespeichert – leer lassen, um ihn zu behalten)" : ""}`} value={writeKey} onChange={setWriteKey} type="password" testId="dolibarr-write-key" />
                     <button type="button" disabled={!!busy || !writeKey} data-testid="dolibarr-write-save" onClick={() => saveSettings({ write_api_key: writeKey }, "Schreib-Schlüssel gespeichert.").then(() => setWriteKey(""))}
-                      className="px-4 py-2 bg-[#29B6E8] text-black tls-type-label rounded-sm disabled:opacity-40">Schlüssel speichern</button>
+                      className="px-4 py-2 bg-brand text-black tls-type-label rounded-sm disabled:opacity-40">Schlüssel speichern</button>
                     {status?.write_api_key_configured && (
                       <button type="button" disabled={!!busy} onClick={() => removeKey("write")} data-testid="dolibarr-write-key-remove" className="ml-2 px-4 py-2 border border-live/40 text-live tls-type-label rounded-sm hover:bg-live/10 disabled:opacity-40">Schlüssel entfernen</button>
                     )}
@@ -570,7 +570,7 @@ export default function AdminDolibarrPage() {
               <div className="space-y-2">
                 {Object.keys(MODE_LABELS).map((mode) => (
                   <div key={mode} className="flex items-start gap-3 tls-type-small">
-                    <input type="radio" id={`dolibarr-mode-${mode}`} name="dolibarr-mode" checked={status?.mode === mode} disabled={!!busy} onChange={() => saveSettings({ mode }, `Modus: ${MODE_LABELS[mode]}.`)} className="mt-1 accent-[#29B6E8]" data-testid={`dolibarr-mode-${mode}`} />
+                    <input type="radio" id={`dolibarr-mode-${mode}`} name="dolibarr-mode" checked={status?.mode === mode} disabled={!!busy} onChange={() => saveSettings({ mode }, `Modus: ${MODE_LABELS[mode]}.`)} className="mt-1 accent-brand" data-testid={`dolibarr-mode-${mode}`} />
                     <div>
                       <label htmlFor={`dolibarr-mode-${mode}`} className="font-bold">{MODE_LABELS[mode]}</label>
                       <div className="tls-type-small text-white/45">{MODE_HINTS[mode]}</div>
@@ -578,7 +578,7 @@ export default function AdminDolibarrPage() {
                   </div>
                 ))}
               </div>
-              <p className="mt-4 tls-type-small text-white/45">Zuordnung per E-Mail, Mitgliederverzeichnis, Feldzuordnung und Beitrittsanträge: Reiter <button type="button" onClick={() => setTab("features")} className="text-[#29B6E8] hover:underline">Funktionen</button>.</p>
+              <p className="mt-4 tls-type-small text-white/45">Zuordnung per E-Mail, Mitgliederverzeichnis, Feldzuordnung und Beitrittsanträge: Reiter <button type="button" onClick={() => setTab("features")} className="text-brand hover:underline">Funktionen</button>.</p>
             </Panel>
             <Panel title="Signierter Webhook">
               <div className="space-y-3" data-testid="dolibarr-signed-webhook">
@@ -598,7 +598,7 @@ export default function AdminDolibarrPage() {
                 <p className="tls-type-small text-quiet">Das Geheimnis wird verschlüsselt gespeichert und nie wieder angezeigt.</p>
                 <div className="flex flex-wrap gap-2">
                   <button type="button" disabled={!!busy || !signedKeyId.trim() || (!signedSecret && !status?.signed_webhook?.secret_stored) || (!signedSecret && signedKeyId.trim() === (status?.signed_webhook?.key_id || ""))} onClick={saveSignedWebhook} data-testid="dolibarr-signed-save"
-                    className="px-4 py-2 bg-[#29B6E8] text-black tls-type-label rounded-sm disabled:opacity-40">Speichern</button>
+                    className="px-4 py-2 bg-brand text-black tls-type-label rounded-sm disabled:opacity-40">Speichern</button>
                   {(status?.signed_webhook?.secret_stored || status?.signed_webhook?.key_id) && (
                     <button type="button" disabled={!!busy} onClick={removeSignedWebhook} data-testid="dolibarr-signed-remove" className="px-4 py-2 border border-live/40 text-live tls-type-label rounded-sm hover:bg-live/10 disabled:opacity-40">Entfernen</button>
                   )}
@@ -606,7 +606,7 @@ export default function AdminDolibarrPage() {
               </div>
             </Panel>
             <Panel title="Alter Webhook-Weg (Token in der Adresse)">
-              <p className="tls-type-small text-white/45 mb-3">Bleibt nur bis zur Umstellung auf den signierten Webhook; abschalten unter <button type="button" onClick={() => setTab("features")} className="text-[#29B6E8] hover:underline">Funktionen</button>. {status?.webhook_configured ? "Ein Token ist eingerichtet." : "Noch kein Token."}</p>
+              <p className="tls-type-small text-white/45 mb-3">Bleibt nur bis zur Umstellung auf den signierten Webhook; abschalten unter <button type="button" onClick={() => setTab("features")} className="text-brand hover:underline">Funktionen</button>. {status?.webhook_configured ? "Ein Token ist eingerichtet." : "Noch kein Token."}</p>
               <button type="button" onClick={newWebhook} disabled={!!busy} data-testid="dolibarr-webhook-new" className="px-4 py-2 border border-white/20 text-white/80 tls-type-label rounded-sm disabled:opacity-40">Neue Adresse erzeugen</button>
               {webhookPath && <div className="mt-3 tls-type-small font-mono break-all border border-brand/30 rounded-sm p-2" data-testid="dolibarr-webhook-path">{window.location.origin}{webhookPath}</div>}
             </Panel>

@@ -21,7 +21,7 @@ import {
 
 const BUTTON = "tls-btn inline-flex min-h-11 items-center gap-1.5 rounded-sm px-4 py-2 tls-type-label disabled:opacity-50";
 const SMALL = "tls-btn tls-btn--quiet inline-flex min-h-9 items-center gap-1.5 rounded-sm px-3 py-1.5 tls-type-label";
-const SELECT = "min-h-11 w-full rounded-sm border border-white/15 bg-[#0A0A0A] px-3 tls-type-small text-white focus-visible:outline focus-visible:outline-1 focus-visible:outline-[#29B6E8]";
+const SELECT = "min-h-11 w-full rounded-sm border border-white/15 bg-[#0A0A0A] px-3 tls-type-small text-white focus-visible:outline focus-visible:outline-1 focus-visible:outline-brand";
 
 /** Der Zustand des Formulars aus der Antwort des Servers. */
 export function rewardsToForm(body) {
@@ -159,7 +159,7 @@ function StaffelState({ row }) {
     <li className="tls-type-small" data-testid={`rewards-staffel-${row.tournament_id}`}>
       <span className="flex flex-wrap items-baseline justify-between gap-2">
         <span className="font-semibold text-white">Staffel {row.staffel}</span>
-        <span className={row.closed && row.awards && !row.suspended ? "text-[#29B6E8]" : "text-white/55"}>{text}</span>
+        <span className={row.closed && row.awards && !row.suspended ? "text-brand" : "text-white/55"}>{text}</span>
       </span>
       {/* Nr. 167: ohne gemeldete Aufstellung ging die Spieler-Belohnung an den Kader. */}
       {row.closed && !row.suspended && row.roster_fallback?.length ? (
@@ -225,7 +225,7 @@ export function SeasonRewardsTab({ seasonId }) {
           <legend className="tls-type-label text-white/60">Spieler-Belohnungen gehen an</legend>
           <div className="mt-1 grid gap-2 sm:grid-cols-2">
             {PLAYER_BASIS.map((row) => (
-              <label key={row.key} aria-label={row.label} className={`flex cursor-pointer items-start gap-3 rounded-sm border p-3 ${form.reward_players === row.key ? "border-[#29B6E8]/60 bg-[#29B6E8]/5" : "border-white/10"}`}>
+              <label key={row.key} aria-label={row.label} className={`flex cursor-pointer items-start gap-3 rounded-sm border p-3 ${form.reward_players === row.key ? "border-brand/60 bg-brand/5" : "border-white/10"}`}>
                 <input type="radio" name="reward-players" value={row.key} checked={form.reward_players === row.key} disabled={readOnly}
                   onChange={() => setForm((current) => ({ ...current, reward_players: row.key }))} className="mt-1 h-4 w-4 accent-[var(--tls-cyan)]"
                   data-testid={`season-rewards-basis-${row.key}`} />

@@ -25,7 +25,7 @@ export function WhatsNewLink({ data = whatsNew, className = "" }) {
       {/* Der Punkt sitzt hochgestellt an der Ecke und nimmt keine Breite - die Zeile am Handy bleibt einreihig. */}
       {dot && (
         <>
-          <span className="absolute -top-0.5 -right-2 w-1.5 h-1.5 rounded-full bg-[#29B6E8]" aria-hidden="true" data-testid="footer-whatsnew-dot" />
+          <span className="absolute -top-0.5 -right-2 w-1.5 h-1.5 rounded-full bg-brand" aria-hidden="true" data-testid="footer-whatsnew-dot" />
           <span className="sr-only">(neue Einträge)</span>
         </>
       )}

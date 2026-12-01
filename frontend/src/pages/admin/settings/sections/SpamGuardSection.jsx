@@ -199,7 +199,7 @@ export function SpamGuardSection() {
             <p className="tls-type-small text-white/50 mt-1">Aus heißt: nur die Limits wirken. Vorgabe: an.</p>
           </div>
           <button type="button" role="switch" aria-checked={!!draft.enabled} aria-labelledby="spam-guard-enabled-label" onClick={() => setField("enabled")(!draft.enabled)} data-testid="spam-guard-enabled"
-            className={`relative w-12 h-6 rounded-full shrink-0 transition-colors ${draft.enabled ? "bg-[#29B6E8]" : "bg-white/15"}`}>
+            className={`relative w-12 h-6 rounded-full shrink-0 transition-colors ${draft.enabled ? "bg-brand" : "bg-white/15"}`}>
             <span className={`absolute top-0.5 left-0.5 w-5 h-5 rounded-full bg-white transition-transform ${draft.enabled ? "translate-x-6" : ""}`} />
           </button>
         </div>
@@ -239,7 +239,7 @@ export function SpamGuardSection() {
         </label>
         <ReasonField value={reason} onChange={setReason} testId="spam-guard-reason" />
         <button type="button" onClick={save} disabled={saving || !dirty} data-testid="spam-guard-save"
-          className="px-4 py-2 bg-[#29B6E8] text-black tls-type-label rounded-sm disabled:opacity-50">Spamschutz speichern</button>
+          className="px-4 py-2 bg-brand text-black tls-type-label rounded-sm disabled:opacity-50">Spamschutz speichern</button>
       </div>
 
       <div className="border border-white/10 bg-[#121212] rounded-sm p-5 space-y-4" data-testid="spam-guard-turnstile">
@@ -255,7 +255,7 @@ export function SpamGuardSection() {
           <span className="tls-type-small" id="turnstile-enabled-label">Turnstile an</span>
           <button type="button" role="switch" aria-checked={!!turnstileDraft.enabled} aria-labelledby="turnstile-enabled-label" data-testid="turnstile-enabled"
             onClick={() => setTurnstileDraft((current) => ({ ...current, enabled: !current.enabled }))}
-            className={`relative w-12 h-6 rounded-full shrink-0 transition-colors ${turnstileDraft.enabled ? "bg-[#29B6E8]" : "bg-white/15"}`}>
+            className={`relative w-12 h-6 rounded-full shrink-0 transition-colors ${turnstileDraft.enabled ? "bg-brand" : "bg-white/15"}`}>
             <span className={`absolute top-0.5 left-0.5 w-5 h-5 rounded-full bg-white transition-transform ${turnstileDraft.enabled ? "translate-x-6" : ""}`} />
           </button>
         </div>
@@ -305,7 +305,7 @@ export function SpamGuardSection() {
         <ReasonField value={turnstileReason} onChange={setTurnstileReason} testId="turnstile-reason" />
         <div className="flex flex-wrap gap-2">
           <button type="button" onClick={saveTurnstile} disabled={saving} data-testid="turnstile-save"
-            className="px-4 py-2 bg-[#29B6E8] text-black tls-type-label rounded-sm disabled:opacity-50">Turnstile speichern</button>
+            className="px-4 py-2 bg-brand text-black tls-type-label rounded-sm disabled:opacity-50">Turnstile speichern</button>
           <button type="button" onClick={testTurnstile} disabled={saving || secretState !== "ok"} data-testid="turnstile-test"
             className="px-4 py-2 border border-white/15 tls-type-label rounded-sm disabled:opacity-50">Testen</button>
           {secretState !== "missing" && (

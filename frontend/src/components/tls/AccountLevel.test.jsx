@@ -13,7 +13,7 @@ test("der Titel ist der Name des Löwen-Rangs", () => {
 
 test("nur Cyan und Gold", () => {
   const colors = new Set(Array.from({ length: 60 }, (_, i) => accountLevelTier(i + 1).color));
-  expect([...colors].sort()).toEqual(["#29B6E8", "#FFD700"]);
+  expect([...colors].sort()).toEqual(["#23AAE1", "#FFD700"]);
   expect(accountLevelFrameClass(1)).toContain("tls-account-frame");
   expect(accountLevelFrameClass(30)).toContain("tls-account-frame-elite");
 });

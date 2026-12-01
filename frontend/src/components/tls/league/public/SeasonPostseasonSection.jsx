@@ -97,7 +97,7 @@ function RelegationPairs({ row }) {
         return (
           <li key={pair.pair} className="rounded-md border border-white/10 bg-[var(--tls-surface-1)]" data-testid={`league-relegation-pair-${row.tournament_id}-${pair.pair}`}>
             {pair.match_id
-              ? <Link to={`/matches/${pair.match_id}`} className="block divide-y divide-white/5 rounded-md focus:outline-none focus-visible:ring-2 focus-visible:ring-[#29B6E8]" aria-label={`${pair.upper.display_name} gegen ${pair.lower.display_name}: ${state}`}>{body}</Link>
+              ? <Link to={`/matches/${pair.match_id}`} className="block divide-y divide-white/5 rounded-md focus:outline-none focus-visible:ring-2 focus-visible:ring-brand" aria-label={`${pair.upper.display_name} gegen ${pair.lower.display_name}: ${state}`}>{body}</Link>
               : <div className="divide-y divide-white/5">{body}</div>}
           </li>
         );

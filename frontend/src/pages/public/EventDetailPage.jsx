@@ -490,7 +490,7 @@ function EventOverview({ e, user, over, accessToken, hasConsent, onChanged, regi
       {/* 2. Was läuft beim Event: jedes Turnier und jede Fast Lap mit Tag, Uhrzeit, Spielart und dem eigenen Stand. */}
       {!recap && !!rows.length && (
         <section data-section="whatson" data-testid="event-whatson">
-          <SectionTitle icon={Trophy} accent="#29B6E8">Was läuft beim Event</SectionTitle>
+          <SectionTitle icon={Trophy} accent="#23AAE1">Was läuft beim Event</SectionTitle>
           <ul className="space-y-2">
             {rows.map((row) => <WhatsOnRow key={`${row.kind}-${row.id}`} row={row} accessToken={accessToken} />)}
           </ul>
@@ -517,9 +517,9 @@ function EventOverview({ e, user, over, accessToken, hasConsent, onChanged, regi
           14 Tage nach dem Event „Fotos folgen in den nächsten Tagen“. Die Verwaltung sieht leere Alben mit Hinweis. */}
       {(!!e.albums?.length || photosComing) && (
         <section data-section="photos" data-testid="event-gallery">
-          <SectionTitle icon={ImageIcon} accent="#29B6E8">Fotos</SectionTitle>
+          <SectionTitle icon={ImageIcon} accent="#23AAE1">Fotos</SectionTitle>
           {photosComing && (
-            <div className="mb-4 border border-[#29B6E8]/30 bg-[#29B6E8]/5 rounded-sm px-4 py-3 tls-type-small text-white/80" data-testid="event-photos-coming">
+            <div className="mb-4 border border-brand/30 bg-brand/5 rounded-sm px-4 py-3 tls-type-small text-white/80" data-testid="event-photos-coming">
               Fotos folgen in den nächsten Tagen.
             </div>
           )}
@@ -544,7 +544,7 @@ function EventOverview({ e, user, over, accessToken, hasConsent, onChanged, regi
       {/* 5. News zum Event. */}
       {!!e.news?.length && (
         <section data-section="news" data-testid="event-news">
-          <SectionTitle icon={Newspaper} accent="#29B6E8">News zum Event</SectionTitle>
+          <SectionTitle icon={Newspaper} accent="#23AAE1">News zum Event</SectionTitle>
           <div className="grid sm:grid-cols-2 gap-4">
             {e.news.map((n) => (
               <Link key={n.id} to={`/news/${n.slug}`} className="tls-card border border-white/10 rounded-sm bg-[#121212] p-4">
@@ -629,7 +629,7 @@ function EventOverview({ e, user, over, accessToken, hasConsent, onChanged, regi
           <div className="flex flex-wrap gap-x-6 gap-y-2 tls-type-small text-white/65" data-testid="event-contact">
             {e.contact && <span className="inline-flex min-w-0 items-center gap-2"><Mail className="w-4 h-4 text-[#9F7AEA] shrink-0" /><span className="min-w-0 break-all">{e.contact}</span></span>}
             {organizerName && (e.organizer_url ? (
-              <a href={e.organizer_url} target="_blank" rel="noreferrer" className="inline-flex items-center gap-2 text-[#29B6E8] hover:underline">
+              <a href={e.organizer_url} target="_blank" rel="noreferrer" className="inline-flex items-center gap-2 text-brand hover:underline">
                 <ExternalLink className="w-4 h-4" /> {organizerName}
               </a>
             ) : <span className="inline-flex items-center gap-2">Veranstalter: {organizerName}</span>)}
@@ -642,11 +642,11 @@ function EventOverview({ e, user, over, accessToken, hasConsent, onChanged, regi
         <section className="space-y-8" data-section="sponsors" data-testid="event-sponsors">
           {!!(e.partners || []).length && (
             <div data-testid="event-partners">
-              <SectionTitle icon={Handshake} accent="#29B6E8">Gemeinsam mit</SectionTitle>
+              <SectionTitle icon={Handshake} accent="#23AAE1">Gemeinsam mit</SectionTitle>
               <div className="flex flex-wrap gap-3">
                 {e.partners.map((p) => (
-                  <Link key={p.id} to={`/partners/${p.slug || p.id}`} data-testid={`event-partner-${p.slug || p.id}`} className="inline-flex items-center gap-3 border border-white/10 bg-[#101010] rounded-sm px-3 py-2 hover:border-[#29B6E8]/60 transition">
-                    {p.logo_url ? <img src={resolveMediaUrl(p.logo_url)} alt="" className="h-8 w-8 object-contain" /> : <Handshake className="h-5 w-5 text-[#29B6E8]" />}
+                  <Link key={p.id} to={`/partners/${p.slug || p.id}`} data-testid={`event-partner-${p.slug || p.id}`} className="inline-flex items-center gap-3 border border-white/10 bg-[#101010] rounded-sm px-3 py-2 hover:border-brand/60 transition">
+                    {p.logo_url ? <img src={resolveMediaUrl(p.logo_url)} alt="" className="h-8 w-8 object-contain" /> : <Handshake className="h-5 w-5 text-brand" />}
                     <span className="tls-type-small font-bold">{p.name}</span>
                   </Link>
                 ))}
@@ -685,7 +685,7 @@ function WhatsOnRow({ row, accessToken }) {
           {row.dayLabel ? <span className="block tls-type-label text-[#9F7AEA]" data-testid="embed-event-day">{row.dayLabel}</span> : null}
           <span className="block tls-type-small tls-type-num text-white/85">{row.timeLabel || "–"}</span>
         </span>
-        <Icon className={`w-4 h-4 shrink-0 ${row.kind === "fastlap" ? "text-[#2DD4BF]" : "text-[#29B6E8]"}`} aria-hidden="true" />
+        <Icon className={`w-4 h-4 shrink-0 ${row.kind === "fastlap" ? "text-[#2DD4BF]" : "text-brand"}`} aria-hidden="true" />
         <span className="min-w-0 flex-1">
           <span className="tls-card__title block tls-type-card leading-tight break-words">{row.title}</span>
           {/* Ecken-Klammern (#1316): deine Karte trägt Winkel, Fläche und „Du“. */}

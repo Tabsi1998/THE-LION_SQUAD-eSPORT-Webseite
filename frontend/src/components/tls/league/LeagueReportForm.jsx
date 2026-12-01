@@ -39,7 +39,7 @@ import { BreakableName } from "@/components/tls/BreakableName";
 // Die Gegenseite bestätigt mit einem Tipp und stellt dabei ihre eigene Aufstellung je Map auf.
 
 const chip = (active) => `inline-flex min-h-[40px] max-w-full items-center gap-1.5 rounded-sm border px-3 py-1.5 tls-type-small ${
-  active ? "border-[#29B6E8] bg-[#29B6E8]/15 text-white" : "border-white/15 bg-[#0A0A0A] text-white/70 hover:border-white/35"}`;
+  active ? "border-brand bg-brand/15 text-white" : "border-white/15 bg-[#0A0A0A] text-white/70 hover:border-white/35"}`;
 
 /** Teilnehmerliste einmal je Spiel (#2204): alle ankreuzen, die mindestens eine Map gespielt haben - nach oben offen. */
 export function ParticipantsPicker({ roster = [], value = [], league, onChange, label = "Wer hat gespielt?", testId = "league-participants" }) {
@@ -193,7 +193,7 @@ export function GameEditor({ game, league, onChange, index, staff = false, games
   const set = (patch) => onChange({ ...game, ...patch });
   return (
     <fieldset className="min-w-0 space-y-3 rounded-sm border border-white/10 bg-[#0A0A0A] p-3 sm:p-4" data-testid={`league-game-${game.position}`}>
-      <legend className="inline-flex items-center gap-1.5 px-1 tls-type-label text-[#29B6E8]">
+      <legend className="inline-flex items-center gap-1.5 px-1 tls-type-label text-brand">
         {/* Modus-Symbol (#2266) aus dem Pool - ohne Bild das neutrale Symbol. */}
         {game.mode && fixedMode ? <ModeIcon src={modeIcon(league.pool, game.mode)} size="xs" testId={`league-game-${game.position}-mode-icon`} /> : null}
         Map {game.position}{game.mode && fixedMode ? ` · ${modeLabel(league.pool, game.mode)}` : ""}
@@ -228,13 +228,13 @@ export function GameEditor({ game, league, onChange, index, staff = false, games
             return (
               <button key={item.map_id} type="button" aria-pressed={active} disabled={Boolean(earlier)} onClick={() => set({ map_id: item.map_id })}
                 title={earlier ? `Lief schon als Map ${earlier.position}` : undefined}
-                className={`group relative min-w-0 overflow-hidden rounded-sm border text-left disabled:cursor-not-allowed disabled:opacity-35 ${active ? "border-[#29B6E8] ring-1 ring-[#29B6E8]" : "border-white/10 hover:border-white/30"}`}
+                className={`group relative min-w-0 overflow-hidden rounded-sm border text-left disabled:cursor-not-allowed disabled:opacity-35 ${active ? "border-brand ring-1 ring-brand" : "border-white/10 hover:border-white/30"}`}
                 data-testid={`league-game-${game.position}-map-${item.map_id}`}>
                 {item.image_url ? (
                   <LazyImg src={item.image_url} alt="" sizes="(min-width: 640px) 180px, 45vw" className={`h-16 w-full object-cover ${active ? "" : "opacity-70"}`} />
                 ) : <span className="block h-16 bg-white/5" />}
                 <span className="block tls-wrap tls-wrap--title px-2 py-1.5 tls-type-small font-bold text-white">{item.name}</span>
-                {active && <Check className="absolute right-1.5 top-1.5 h-4 w-4 rounded-full bg-[#29B6E8] p-0.5 text-black" aria-hidden="true" />}
+                {active && <Check className="absolute right-1.5 top-1.5 h-4 w-4 rounded-full bg-brand p-0.5 text-black" aria-hidden="true" />}
               </button>
             );
           })}
@@ -381,9 +381,9 @@ export function LeagueReportForm({ league, state = null, busy = false, readOnly 
 
   return (
     <div className="space-y-4" data-testid="match-report" data-league="true">
-      <div className="tls-type-label text-[#29B6E8] flex items-center gap-2"><ClipboardCheck className="w-3.5 h-3.5" /> Ergebnis melden · Best of {league.best_of}</div>
+      <div className="tls-type-label text-brand flex items-center gap-2"><ClipboardCheck className="w-3.5 h-3.5" /> Ergebnis melden · Best of {league.best_of}</div>
       {status !== "open" && status !== "agreed" && (
-        <div className={`rounded-sm border px-4 py-3 tls-type-small ${status === "confirm" ? "border-warn/40 bg-warn/10 text-white" : "border-[#29B6E8]/35 bg-[#29B6E8]/10 text-[#BFE9F8]"}`} data-testid="match-report-state" data-status={status}>
+        <div className={`rounded-sm border px-4 py-3 tls-type-small ${status === "confirm" ? "border-warn/40 bg-warn/10 text-white" : "border-brand/35 bg-brand/10 text-[#B5E2F5]"}`} data-testid="match-report-state" data-status={status}>
           <p className="font-bold">{REPORT_STATE_TEXT[status]}</p>
           {status === "confirm" && <ConfirmWithLineup league={league} state={state} busy={busy} readOnly={readOnly || state?.can_confirm === false} onReport={onReport} onWrongResult={onWrongResult} />}
           {status !== "confirm" && (league.own_games || []).length > 0 && <div className="mt-2"><GamesSummary games={league.own_games} league={league} /></div>}
@@ -402,7 +402,7 @@ export function LeagueReportForm({ league, state = null, busy = false, readOnly 
           {league.pool && autoLineup(league) ? <SoloLineupNote /> : null}
           {series && league.pool && !autoLineup(league) ? <ParticipantsPicker roster={league.roster} value={list} league={league} onChange={setList} /> : null}
           <input value={note} onChange={(event) => setNote(event.target.value)} maxLength={1000} className="input" placeholder="Notiz für die Turnierleitung (freiwillig)" data-testid="match-report-note" />
-          <p className={`rounded-sm border px-3 py-2 tls-type-small font-bold ${sentence && !problem ? "border-[#29B6E8]/35 bg-[#29B6E8]/10 text-[#BFE9F8]" : "border-white/10 bg-white/5 text-white/45"}`} data-testid="match-report-sentence" aria-live="polite">
+          <p className={`rounded-sm border px-3 py-2 tls-type-small font-bold ${sentence && !problem ? "border-brand/35 bg-brand/10 text-[#B5E2F5]" : "border-white/10 bg-white/5 text-white/45"}`} data-testid="match-report-sentence" aria-live="polite">
             {problem || sentence}
           </p>
           {error && <p className="tls-type-small text-warn" role="alert" data-testid="match-report-error">{error}</p>}

@@ -184,7 +184,7 @@ export function ParticipantRemovalActions({ tournament, registration, onDone, co
                   maxLength={300}
                   onChange={(event) => setReason(event.target.value)}
                   placeholder="freiwillig, steht in der Nachricht an die Person"
-                  className="w-full rounded-sm border border-white/10 bg-[#0A0A0A] px-3 py-2 text-sm text-white placeholder:text-white/35 focus:border-[#29B6E8]/60 focus:outline-none"
+                  className="w-full rounded-sm border border-white/10 bg-[#0A0A0A] px-3 py-2 text-sm text-white placeholder:text-white/35 focus:border-brand/60 focus:outline-none"
                 />
               </label>
               <div className="flex flex-wrap justify-end gap-2">

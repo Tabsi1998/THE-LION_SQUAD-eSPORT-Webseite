@@ -55,7 +55,7 @@ function syntheticPng() {
     const row = Buffer.alloc(1 + width * 3);
     for (let x = 0; x < width; x += 1) {
       const left = x < width / 2;
-      row.set(left ? [41, 182, 232] : [24, 24, 28], 1 + x * 3);
+      row.set(left ? [35, 170, 225] : [24, 24, 28], 1 + x * 3);
     }
     rows.push(row);
   }

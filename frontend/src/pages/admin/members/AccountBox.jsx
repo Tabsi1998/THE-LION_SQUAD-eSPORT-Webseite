@@ -79,18 +79,18 @@ export function AccountBox({ form, set, profile, profiles = [] }) {
 
   const initials = String(account?.display_name || account?.username || "?").slice(0, 2).toUpperCase();
   return (
-    <div className="border border-[#29B6E8]/25 bg-[#29B6E8]/5 rounded-sm p-3 space-y-2" data-testid="club-member-account">
-      <div className="tls-type-label text-[#29B6E8] inline-flex items-center gap-1.5"><Link2 className="w-3.5 h-3.5" /> Konto</div>
+    <div className="border border-brand/25 bg-brand/5 rounded-sm p-3 space-y-2" data-testid="club-member-account">
+      <div className="tls-type-label text-brand inline-flex items-center gap-1.5"><Link2 className="w-3.5 h-3.5" /> Konto</div>
       {form.user_id && account ? (
         <div className="flex flex-wrap items-center gap-3">
-          <span className="w-10 h-10 shrink-0 rounded-sm border border-white/15 bg-[#0A0A0A] overflow-hidden inline-flex items-center justify-center tls-type-small font-black text-[#29B6E8]">
+          <span className="w-10 h-10 shrink-0 rounded-sm border border-white/15 bg-[#0A0A0A] overflow-hidden inline-flex items-center justify-center tls-type-small font-black text-brand">
             {account.avatar_url ? <img src={resolveMediaUrl(account.avatar_url)} alt="" className="w-full h-full object-cover" /> : initials}
           </span>
           <div className="min-w-0 flex-1 tls-type-small">
             <div className="font-bold text-white truncate" data-testid="club-member-account-name">{account.display_name || account.username}</div>
             <div className="tls-type-small text-white/50 truncate">@{account.username}{account.email ? ` · ${account.email}` : ""}</div>
           </div>
-          <Link to={`/u/${encodeURIComponent(account.username)}`} target="_blank" data-testid="club-member-account-profile" className="inline-flex items-center gap-1 tls-type-label text-[#29B6E8] hover:text-white">
+          <Link to={`/u/${encodeURIComponent(account.username)}`} target="_blank" data-testid="club-member-account-profile" className="inline-flex items-center gap-1 tls-type-label text-brand hover:text-white">
             <ExternalLink className="w-3.5 h-3.5" /> Spielerprofil
           </Link>
           <button type="button" onClick={takeOver} data-testid="club-member-account-takeover" className="inline-flex items-center gap-1 px-2.5 py-1.5 border border-white/15 rounded-sm tls-type-label text-white/70 hover:text-white">
@@ -109,7 +109,7 @@ export function AccountBox({ form, set, profile, profiles = [] }) {
           <label className="relative block">
             <Search className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-white/35" />
             <input value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Konto suchen: Name, E-Mail oder Benutzername" data-testid="club-member-account-search"
-              className="w-full bg-[#0A0A0A] border border-white/10 focus:border-[#29B6E8] pl-9 pr-3 py-2 rounded-sm text-sm text-white" />
+              className="w-full bg-[#0A0A0A] border border-white/10 focus:border-brand pl-9 pr-3 py-2 rounded-sm text-sm text-white" />
           </label>
           {searching ? <p className="tls-type-small text-quiet">Suche …</p> : null}
           {results.length > 0 ? (
@@ -123,7 +123,7 @@ export function AccountBox({ form, set, profile, profiles = [] }) {
                       <div className="tls-type-small text-white/50 truncate">@{user.username}{user.email ? ` · ${user.email}` : ""}{other ? ` · hat schon das Profil „${other.display_name}“` : ""}</div>
                     </div>
                     <button type="button" disabled={Boolean(other)} onClick={() => link(user)} data-testid={`club-member-account-link-${user.username}`}
-                      className="px-2.5 py-1.5 border border-[#29B6E8]/50 rounded-sm tls-type-label text-[#29B6E8] hover:bg-[#29B6E8]/10 disabled:opacity-40">Verknüpfen</button>
+                      className="px-2.5 py-1.5 border border-brand/50 rounded-sm tls-type-label text-brand hover:bg-brand/10 disabled:opacity-40">Verknüpfen</button>
                   </li>
                 );
               })}

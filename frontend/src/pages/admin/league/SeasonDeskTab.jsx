@@ -84,7 +84,7 @@ function DeskGroup({ group, now }) {
       <div className="mb-2 flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
         <h3 id={`desk-group-${group.key}`} className="flex items-center gap-2 tls-type-card tls-type-num">
           {group.label}
-          <Glow trigger={count} className="inline-flex min-w-[1.75rem] justify-center rounded-full bg-[#29B6E8]/15 px-2 py-0.5 tls-type-small font-bold text-[#29B6E8]">
+          <Glow trigger={count} className="inline-flex min-w-[1.75rem] justify-center rounded-full bg-brand/15 px-2 py-0.5 tls-type-small font-bold text-brand">
             <CountUp value={count} data-testid={`desk-group-count-${group.key}`} />
           </Glow>
         </h3>
@@ -154,7 +154,7 @@ export function SeasonLog({ seasonId, staffelId = "", version = 0, title = "Prot
                 ) : null}
                 {row.staffel && !staffelId ? <span className="text-white/60"> · {row.staffel}</span> : null}
                 {/* Tippfläche 44 px, ohne die Zeile höher zu machen (negativer Rand gleicht die Höhe aus). */}
-                {row.match_id ? <> · <Link to={`/matches/${row.match_id}`} className="-my-3 inline-flex min-h-[44px] items-center px-1 text-[#29B6E8] hover:underline" data-testid={`desk-log-match-${row.id}`}>Spiel</Link></> : null}
+                {row.match_id ? <> · <Link to={`/matches/${row.match_id}`} className="-my-3 inline-flex min-h-[44px] items-center px-1 text-brand hover:underline" data-testid={`desk-log-match-${row.id}`}>Spiel</Link></> : null}
               </span>
               <span className="shrink-0 tls-type-small text-white/60 [overflow-wrap:anywhere]">{row.actor}</span>
             </li>
@@ -179,9 +179,9 @@ export function SeasonLog({ seasonId, staffelId = "", version = 0, title = "Prot
 /** Der Filter „nur diese Staffel“ - sichtbar, mit dem Weg zurück zu allen Staffeln. */
 function StaffelFilter({ label, hidden, onClear }) {
   return (
-    <div className="flex flex-col gap-2 rounded-sm border border-[#29B6E8]/30 bg-[#29B6E8]/5 p-3 sm:flex-row sm:items-center sm:justify-between" data-testid="desk-staffel-filter">
+    <div className="flex flex-col gap-2 rounded-sm border border-brand/30 bg-brand/5 p-3 sm:flex-row sm:items-center sm:justify-between" data-testid="desk-staffel-filter">
       <p className="flex min-w-0 items-start gap-2 tls-type-small text-white/85">
-        <Filter className="mt-0.5 h-4 w-4 shrink-0 text-[#29B6E8]" aria-hidden="true" />
+        <Filter className="mt-0.5 h-4 w-4 shrink-0 text-brand" aria-hidden="true" />
         <span className="min-w-0 [overflow-wrap:anywhere]">
           Nur <strong className="font-semibold text-white" data-testid="desk-staffel-filter-label">{label}</strong>
           {hidden ? <span className="block tls-type-small text-white/60" data-testid="desk-staffel-filter-hidden">{hidden === 1 ? "1 Aufgabe der ganzen Season ist ausgeblendet." : `${hidden} Aufgaben der ganzen Season sind ausgeblendet.`}</span> : null}
@@ -239,7 +239,7 @@ export function SeasonDeskTab({ seasonId, divisions = [] }) {
     <div className="space-y-8" data-testid="season-desk">
       <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
         <div className="min-w-0">
-          <span className="tls-type-label text-[#29B6E8]">Leitstand</span>
+          <span className="tls-type-label text-brand">Leitstand</span>
           <h2 className="mt-1 tls-type-section tls-type-num">
             {data ? <CountUp value={shown} data-testid="desk-total" /> : "…"} {shown === 1 ? "offene Aufgabe" : "offene Aufgaben"}
           </h2>
@@ -257,7 +257,7 @@ export function SeasonDeskTab({ seasonId, divisions = [] }) {
               const count = row.key === "mine" ? mine : total;
               return (
                 <button key={row.key} type="button" role="radio" aria-checked={selected} onClick={() => setFilter(row.key)} data-testid={`desk-filter-${row.key}`}
-                  className={`tls-press inline-flex min-h-11 items-center gap-1.5 rounded-sm px-3 tls-type-label transition-colors focus-visible:outline focus-visible:outline-1 focus-visible:outline-[#29B6E8] ${selected ? "bg-[#29B6E8] text-black" : "text-white/60 hover:text-white"}`}>
+                  className={`tls-press inline-flex min-h-11 items-center gap-1.5 rounded-sm px-3 tls-type-label transition-colors focus-visible:outline focus-visible:outline-1 focus-visible:outline-brand ${selected ? "bg-brand text-black" : "text-white/60 hover:text-white"}`}>
                   {row.label}{count != null ? <span className="tabular-nums opacity-80">{count}</span> : null}
                 </button>
               );

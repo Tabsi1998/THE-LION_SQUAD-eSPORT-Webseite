@@ -82,7 +82,7 @@ export function AppLogsTab() {
       <div className="flex justify-end">
         <button
           onClick={load}
-          className="inline-flex items-center gap-2 border border-white/10 bg-[#121212] px-3 py-2 rounded-sm tls-type-label hover:border-[#29B6E8]/50"
+          className="inline-flex items-center gap-2 border border-white/10 bg-[#121212] px-3 py-2 rounded-sm tls-type-label hover:border-brand/50"
         >
           <RefreshCw className={`w-4 h-4 ${loading ? "animate-spin" : ""}`} /> Aktualisieren
         </button>
@@ -138,17 +138,17 @@ export function AppLogsTab() {
                 onClick={() => setExpanded(isExpanded ? null : log.id)}
                 className="w-full text-left p-4 flex flex-col md:flex-row md:items-start gap-3"
               >
-                <Bug className="w-5 h-5 text-[#29B6E8] shrink-0 mt-0.5" />
+                <Bug className="w-5 h-5 text-brand shrink-0 mt-0.5" />
                 <div className="min-w-0 flex-1">
                   <div className="flex flex-wrap items-center gap-2 mb-2">
                     <span className={`tls-type-label border px-2 py-1 rounded-sm ${badgeClass(log.level)}`}>{log.level || "info"}</span>
                     <span className="tls-type-label border border-white/10 px-2 py-1 rounded-sm text-white/50">{log.status || "open"}</span>
                     <span className="tls-type-label border border-white/10 px-2 py-1 rounded-sm text-white/50">{log.priority || "low"}</span>
                     {Number(log.repeat_count || 0) > 1 && (
-                      <span className="tls-type-label border border-[#29B6E8]/30 px-2 py-1 rounded-sm text-[#29B6E8]">x{log.repeat_count}</span>
+                      <span className="tls-type-label border border-brand/30 px-2 py-1 rounded-sm text-brand">x{log.repeat_count}</span>
                     )}
                     <span className="tls-type-small text-quiet">{formatTime(log.received_at || log.created_at)}</span>
-                    <span className="tls-type-small text-[#29B6E8]">{log.display_name || log.username || log.user_id?.slice(0, 8) || "Unbekannt"}</span>
+                    <span className="tls-type-small text-brand">{log.display_name || log.username || log.user_id?.slice(0, 8) || "Unbekannt"}</span>
                   </div>
                   <p className="tls-type-body font-semibold text-white break-words">{log.message}</p>
                   <p className="tls-type-small text-white/45 mt-1">
@@ -176,7 +176,7 @@ export function AppLogsTab() {
                     className="w-full min-h-20 bg-[#0A0A0A] border border-white/10 px-3 py-2 rounded-sm text-sm"
                   />
                   <div className="flex flex-wrap gap-2">
-                    <button onClick={() => patchLog(log, { status: "resolved" })} className="inline-flex items-center gap-2 bg-[#29B6E8] text-black px-3 py-2 rounded-sm tls-type-label">
+                    <button onClick={() => patchLog(log, { status: "resolved" })} className="inline-flex items-center gap-2 bg-brand text-black px-3 py-2 rounded-sm tls-type-label">
                       <CheckCircle2 className="w-4 h-4" /> Erledigt
                     </button>
                     <button onClick={() => patchLog(log, { status: "open" })} className="border border-white/10 px-3 py-2 rounded-sm tls-type-label text-white/70">

@@ -112,7 +112,7 @@ export function EventProgramPanel({ eventId, program, failed, reload, onEmbed })
                 </div>
                 <div className="flex items-center gap-3 tls-type-label">
                   {onEmbed && (
-                    <button type="button" onClick={() => onEmbed(kind, item)} className="text-[#29B6E8] hover:text-white">Ins Programm</button>
+                    <button type="button" onClick={() => onEmbed(kind, item)} className="text-brand hover:text-white">Ins Programm</button>
                   )}
                   <button type="button" onClick={() => remove(kind, item)} data-testid={`event-program-remove-${item.id}`} className="inline-flex items-center gap-1 text-white/55 hover:text-white">
                     <Unlink className="w-3 h-3" aria-hidden="true" /> Lösen

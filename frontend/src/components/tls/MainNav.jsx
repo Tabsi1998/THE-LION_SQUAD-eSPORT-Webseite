@@ -275,7 +275,7 @@ function NavDropdown({ item, isClubMember, signedIn, badge = 0 }) {
     onClick: onTriggerClick,
     onKeyDown: onTriggerKeyDown,
     className: `tls-nav-link px-4 lg:px-1.5 min-[1440px]:px-4 py-2 tls-type-label lg:tracking-wide min-[1440px]:tracking-wider transition rounded-sm inline-flex items-center gap-1.5 lg:gap-1 min-[1440px]:gap-1.5 ${
-      isActive ? "text-[#29B6E8]" : "text-white/70 hover:text-white"
+      isActive ? "text-brand" : "text-white/70 hover:text-white"
     }`,
   };
   const triggerContent = (
@@ -311,7 +311,7 @@ function NavDropdown({ item, isClubMember, signedIn, badge = 0 }) {
                 data-testid={`nav-sub-${navTestId(c.label)}`}
                 className={({ isActive }) =>
                   `block px-4 py-2 tls-type-small transition ${
-                    isActive ? "text-[#29B6E8] bg-[#29B6E8]/5" : "text-white/80 hover:text-[#29B6E8] hover:bg-white/5 focus-visible:text-[#29B6E8] focus-visible:bg-white/5"
+                    isActive ? "text-brand bg-brand/5" : "text-white/80 hover:text-brand hover:bg-white/5 focus-visible:text-brand focus-visible:bg-white/5"
                   }`
                 }
               >
@@ -337,7 +337,7 @@ function MobileAccordion({ item, isClubMember, signedIn, onClose }) {
         data-testid={`mobile-nav-${item.label.toLowerCase()}`}
         className={({ isActive }) =>
           `block px-3 py-2.5 tls-type-label rounded-sm ${
-            isActive ? "text-[#29B6E8] bg-[#29B6E8]/10" : "text-white/80"
+            isActive ? "text-brand bg-brand/10" : "text-white/80"
           }`
         }
       >
@@ -368,7 +368,7 @@ function MobileAccordion({ item, isClubMember, signedIn, onClose }) {
               data-testid={`mobile-nav-sub-${navTestId(c.label)}`}
               className={({ isActive }) =>
                 `block px-3 py-2 tls-type-label transition ${
-                  isActive ? "text-[#29B6E8]" : "text-white/65 hover:text-[#29B6E8]"
+                  isActive ? "text-brand" : "text-white/65 hover:text-brand"
                 }`
               }
             >
@@ -486,7 +486,7 @@ export function MainNav({ isClubMember = false, signedIn = false, badges = {} })
             data-testid={`nav-${item.label.toLowerCase()}`}
             className={({ isActive }) =>
               `tls-nav-link px-4 lg:px-1.5 min-[1440px]:px-4 py-2 tls-type-label lg:tracking-wide min-[1440px]:tracking-wider transition rounded-sm ${
-                isActive ? "text-[#29B6E8]" : "text-white/70 hover:text-white"
+                isActive ? "text-brand" : "text-white/70 hover:text-white"
               }`
             }
           >

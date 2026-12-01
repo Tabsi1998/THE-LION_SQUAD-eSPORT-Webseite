@@ -277,11 +277,11 @@ export function CatalogTab({ board = false }) {
                       {hidden && <span className="inline-flex items-center gap-1 text-[#A855F7]" title="Name und Stufen erscheinen erst nach der Freischaltung" data-testid={`group-hidden-${g.code}`}><EyeOff className="w-3 h-3" /> versteckt</span>}
                       {g.is_special && <span className="text-honor">Sonder</span>}
                       {g.is_negative && <span className="text-warn">Negativ</span>}
-                      {g.is_admin_created && <span className="text-[#29B6E8]">Eigen</span>}
+                      {g.is_admin_created && <span className="text-brand">Eigen</span>}
                       {g.staff_only && <span className="text-white/45" title="Sieht nur die Leitung - und wer sie schon hat">nur Leitung</span>}
                       <RetiredChip doc={g} testId={`group-retired-${g.code}`} />
                       <button type="button" onClick={() => togglePublic(g)} data-testid={`group-public-${g.code}`} className={`font-bold ${g.public ? "text-ok" : "text-white/40"}`}>{g.public ? "Öffentlich" : "Intern"}</button>
-                      <button type="button" onClick={() => setEditingGroup(g)} data-testid={`group-edit-${g.code}`} className="text-[#29B6E8] hover:underline tls-type-small">Bearbeiten</button>
+                      <button type="button" onClick={() => setEditingGroup(g)} data-testid={`group-edit-${g.code}`} className="text-brand hover:underline tls-type-small">Bearbeiten</button>
                       {g.is_admin_created && <button type="button" onClick={() => deleteGroup(g)} className="text-live hover:underline tls-type-small">Löschen</button>}
                     </div>
                   </div>
@@ -321,7 +321,7 @@ export function CatalogTab({ board = false }) {
                                   </td>
                                   <td className="px-3 py-2 text-right tabular-nums">+{t.points}</td>
                                   <td className="px-3 py-2 text-right whitespace-nowrap">
-                                    <button type="button" onClick={() => setEditingTier({ tier: t, group: g })} data-testid={`tier-edit-${t.code}`} className="text-[#29B6E8] hover:underline mr-3 tls-type-small">Bearbeiten</button>
+                                    <button type="button" onClick={() => setEditingTier({ tier: t, group: g })} data-testid={`tier-edit-${t.code}`} className="text-brand hover:underline mr-3 tls-type-small">Bearbeiten</button>
                                     <button type="button" onClick={() => deleteTier(t)} className="text-live hover:underline tls-type-small">Löschen</button>
                                   </td>
                                 </tr>
@@ -344,7 +344,7 @@ export function CatalogTab({ board = false }) {
       ))}
       {!sections.length && <p className="tls-type-small text-quiet">Keine Gruppe passt zur Suche.</p>}
 
-      <Panel title="Katalog einspielen" icon={Upload} accent="#29B6E8" hint="Eine Exportdatei (JSON) übernehmen: erst wird der zusammengeführte Stand geprüft, bei Fehlern wird nichts geschrieben. Gelöscht wird nie etwas." testId="catalog-import">
+      <Panel title="Katalog einspielen" icon={Upload} accent="#23AAE1" hint="Eine Exportdatei (JSON) übernehmen: erst wird der zusammengeführte Stand geprüft, bei Fehlern wird nichts geschrieben. Gelöscht wird nie etwas." testId="catalog-import">
         <BoardOnly board={board} what="Einspielen">
           <ImportBox onApplied={load} />
         </BoardOnly>
@@ -373,7 +373,7 @@ function CheckReport({ report, groupsByCode, onJump, onClose }) {
             <li key={`${f.code}-${f.group || ""}-${f.tier || ""}-${i}`} className="py-2 flex items-start gap-3 tls-type-small" data-testid={`finding-${f.level}`}>
               <span className={`mt-0.5 shrink-0 tls-type-label ${f.level === "error" ? "text-warn" : "text-brand"}`}>{f.level === "error" ? "Fehler" : "Hinweis"}</span>
               <span className="flex-1 text-white/75">{f.message}</span>
-              {f.group && groupsByCode[f.group] && <button type="button" onClick={() => onJump(f.group)} className="shrink-0 text-[#29B6E8] hover:underline">zur Gruppe</button>}
+              {f.group && groupsByCode[f.group] && <button type="button" onClick={() => onJump(f.group)} className="shrink-0 text-brand hover:underline">zur Gruppe</button>}
             </li>
           ))}
         </ul>
@@ -434,7 +434,7 @@ function ImportBox({ onApplied }) {
             </ul>
           )}
           {payload && result.check.ok && !result.applied && (
-            <button type="button" onClick={() => send(payload, false)} disabled={busy} data-testid="catalog-import-apply" className="px-3 py-1.5 bg-[#29B6E8] text-black tls-type-label rounded-sm disabled:opacity-40">
+            <button type="button" onClick={() => send(payload, false)} disabled={busy} data-testid="catalog-import-apply" className="px-3 py-1.5 bg-brand text-black tls-type-label rounded-sm disabled:opacity-40">
               {busy ? "Spiele ein …" : "Jetzt einspielen"}
             </button>
           )}

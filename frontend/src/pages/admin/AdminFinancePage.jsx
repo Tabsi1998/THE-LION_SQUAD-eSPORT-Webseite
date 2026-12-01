@@ -193,7 +193,7 @@ export default function AdminFinancePage() {
       <div className="mt-5 flex gap-1 border-b border-white/10" role="tablist" data-testid="finance-tabs">
         {FINANCE_TABS.map(([key, label]) => (
           <button key={key} type="button" role="tab" aria-selected={tab === key} onClick={() => selectTab(key)} data-testid={`finance-tab-${key}`}
-            className={`px-4 py-2 tls-type-label border-b-2 transition ${tab === key ? "border-[#29B6E8] text-[#29B6E8]" : "border-transparent text-white/50 hover:text-white"}`}>
+            className={`px-4 py-2 tls-type-label border-b-2 transition ${tab === key ? "border-brand text-brand" : "border-transparent text-white/50 hover:text-white"}`}>
             {label}
           </button>
         ))}
@@ -208,7 +208,7 @@ export default function AdminFinancePage() {
         <>
           <div className="mt-6 grid gap-3 sm:grid-cols-2 lg:grid-cols-5" data-testid="finance-summary">
             <Stat label="Wartet auf Voraussetzungen" value={waiting} tone={waiting ? "text-quiet" : "text-white"} />
-            <Stat label="Wartet auf Freigabe" value={status.held?.count || 0} tone="text-[#29B6E8]" />
+            <Stat label="Wartet auf Freigabe" value={status.held?.count || 0} tone="text-brand" />
             <Stat label="Bereit für Dolibarr" value={status.ready?.count || 0} tone="text-ok" />
             <Stat label="Gescheitert" value={status.failed?.count || 0} tone={status.failed?.count ? "text-warn" : "text-white"} />
             <Stat label="Prüffälle offen" value={data.cases_open || 0} tone={data.cases_open ? "text-warn" : "text-white"} testId="finance-cases-count" />
@@ -247,7 +247,7 @@ export default function AdminFinancePage() {
                 </label>
               )}
               {data.dolibarr?.write_capable && !data.dolibarr?.terms_complete && (
-                <div className="mt-1 tls-type-small text-warn" data-testid="finance-terms-hint">Rechnungskonditionen (Zahlungsziel, Zahlungsart, Bankkonto) fehlen noch – Belege bleiben Entwurf. <button type="button" onClick={() => selectTab("rechnungsangaben")} className="text-[#29B6E8] hover:underline" data-testid="finance-terms-hint-link">Unter Rechnungsangaben eintragen</button>.</div>
+                <div className="mt-1 tls-type-small text-warn" data-testid="finance-terms-hint">Rechnungskonditionen (Zahlungsziel, Zahlungsart, Bankkonto) fehlen noch – Belege bleiben Entwurf. <button type="button" onClick={() => selectTab("rechnungsangaben")} className="text-brand hover:underline" data-testid="finance-terms-hint-link">Unter Rechnungsangaben eintragen</button>.</div>
               )}
             </div>
           </div>
@@ -314,7 +314,7 @@ export default function AdminFinancePage() {
                 <div className="flex gap-1" role="group" aria-label="Welche Prüffälle">
                   {[["open", `Offen · ${data.cases_open || 0}`], ["resolved", `Erledigt · ${data.cases_resolved || 0}`]].map(([key, label]) => (
                     <button key={key} type="button" aria-pressed={caseView === key} onClick={() => setCaseView(key)} data-testid={`finance-cases-${key}`}
-                      className={`px-3 py-1.5 border rounded-sm tls-type-label ${caseView === key ? "border-[#29B6E8] text-[#29B6E8] bg-[#29B6E8]/10" : "border-white/15 text-white/55 hover:text-white"}`}>
+                      className={`px-3 py-1.5 border rounded-sm tls-type-label ${caseView === key ? "border-brand text-brand bg-brand/10" : "border-white/15 text-white/55 hover:text-white"}`}>
                       {label}
                     </button>
                   ))}
@@ -332,7 +332,7 @@ export default function AdminFinancePage() {
                         <div className="mt-1 tls-type-small text-white/70">{item.todo}</div>
                         <CaseFacts item={item} />
                       </div>
-                      <button type="button" onClick={() => openDetail(item.order_id)} className="tls-type-label text-[#29B6E8] hover:underline">Auftrag ansehen</button>
+                      <button type="button" onClick={() => openDetail(item.order_id)} className="tls-type-label text-brand hover:underline">Auftrag ansehen</button>
                     </div>
                     <div className="mt-3 flex flex-wrap items-center gap-2">
                       <input value={caseReason[item.id] || ""} onChange={(ev) => setCaseReason((c) => ({ ...c, [item.id]: ev.target.value }))} placeholder="Grund, z. B. „Gutschrift GA2026-0003 angelegt, 20 € am 24.09. überwiesen“" className="flex-1 min-w-[min(16rem,100%)] bg-[#0A0A0A] border border-white/10 px-2 py-1.5 rounded-sm text-xs" aria-label="Grund für die Erledigung" data-testid={`finance-case-reason-${item.id}`} />
@@ -362,7 +362,7 @@ export default function AdminFinancePage() {
                 {data.open.map((row) => (
                   <tr key={row.id} data-testid={`finance-order-${row.id}`}>
                     <td className="px-4 py-3">
-                      {row.source?.slug ? <Link to={row.source.kind === "tournament" ? `/tournaments/${row.source.slug}` : `/events/${row.source.slug}`} className="text-white hover:text-[#29B6E8]">{row.source.name}</Link> : sourceName(row)}
+                      {row.source?.slug ? <Link to={row.source.kind === "tournament" ? `/tournaments/${row.source.slug}` : `/events/${row.source.slug}`} className="text-white hover:text-brand">{row.source.name}</Link> : sourceName(row)}
                       <div className="tls-type-small text-quiet">{formatWhen(row.created_at)}</div>
                       {Array.isArray(row.invoice_text) && (
                         <InvoiceTextEditor row={row} busy={busy} onSave={(text) => run(`text-${row.id}`, () => api.put(`/admin/finance/orders/${row.id}/text`, { extra_text: text }), "Rechnungstext gespeichert.")} />
@@ -377,7 +377,7 @@ export default function AdminFinancePage() {
                     <td className="px-4 py-3 text-right">
                       {row.status === "held" && (
                         <div className="flex flex-col items-end gap-1.5">
-                          <button type="button" disabled={!!busy} onClick={() => run(row.id, () => api.post(`/admin/finance/orders/${row.id}/release`), "Auftrag freigegeben.")} className="px-3 py-1.5 border border-[#29B6E8]/50 text-[#29B6E8] rounded-sm tls-type-label disabled:opacity-40" data-testid={`finance-release-${row.id}`}>
+                          <button type="button" disabled={!!busy} onClick={() => run(row.id, () => api.post(`/admin/finance/orders/${row.id}/release`), "Auftrag freigegeben.")} className="px-3 py-1.5 border border-brand/50 text-brand rounded-sm tls-type-label disabled:opacity-40" data-testid={`finance-release-${row.id}`}>
                             Freigeben
                           </button>
                           {!!row.removed_invoices?.length && (
@@ -386,7 +386,7 @@ export default function AdminFinancePage() {
                               <button type="button" disabled={!!busy} onClick={() => run(row.id, () => api.post(`/admin/finance/orders/${row.id}/dismiss`), "Keine neue Rechnung – Auftrag beendet.")} className="tls-type-label text-white/60 hover:text-white disabled:opacity-40" data-testid={`finance-dismiss-${row.id}`}>
                                 Keine neue Rechnung
                               </button>
-                              <button type="button" onClick={() => openDetail(row.id)} className="tls-type-label text-[#29B6E8] hover:underline" data-testid={`finance-detail-${row.id}`}>Details</button>
+                              <button type="button" onClick={() => openDetail(row.id)} className="tls-type-label text-brand hover:underline" data-testid={`finance-detail-${row.id}`}>Details</button>
                             </>
                           )}
                         </div>
@@ -400,7 +400,7 @@ export default function AdminFinancePage() {
                         <div className="flex flex-col items-end gap-1.5" data-testid={`finance-assign-${row.id}`}>
                           <div className="flex items-center gap-1.5">
                             <input value={thirdpartyInput[row.id] || ""} onChange={(ev) => setThirdpartyInput((current) => ({ ...current, [row.id]: ev.target.value }))} inputMode="numeric" placeholder="Nr. in Dolibarr" className="w-28 bg-[#0A0A0A] border border-white/10 px-2 py-1.5 rounded-sm text-xs" aria-label="Geschäftspartner-Nummer" />
-                            <button type="button" disabled={!!busy || !/^\d+$/.test(thirdpartyInput[row.id] || "")} onClick={() => run(row.id, () => api.post(`/admin/finance/orders/${row.id}/thirdparty`, { thirdparty_id: Number(thirdpartyInput[row.id]) }), "Geschäftspartner zugeordnet.")} className="px-3 py-1.5 border border-[#29B6E8]/50 text-[#29B6E8] rounded-sm tls-type-label disabled:opacity-40">
+                            <button type="button" disabled={!!busy || !/^\d+$/.test(thirdpartyInput[row.id] || "")} onClick={() => run(row.id, () => api.post(`/admin/finance/orders/${row.id}/thirdparty`, { thirdparty_id: Number(thirdpartyInput[row.id]) }), "Geschäftspartner zugeordnet.")} className="px-3 py-1.5 border border-brand/50 text-brand rounded-sm tls-type-label disabled:opacity-40">
                               Zuordnen
                             </button>
                           </div>
@@ -471,7 +471,7 @@ export default function AdminFinancePage() {
                           </td>
                           <td className="px-4 py-3 text-right">
                             <div className="flex flex-col items-end gap-1.5">
-                              <button type="button" onClick={() => openDetail(row.id)} className="tls-type-label text-[#29B6E8] hover:underline" data-testid={`finance-detail-${row.id}`}>Details</button>
+                              <button type="button" onClick={() => openDetail(row.id)} className="tls-type-label text-brand hover:underline" data-testid={`finance-detail-${row.id}`}>Details</button>
                               {row.dolibarr_url && (
                                 <a href={row.dolibarr_url} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 tls-type-label text-white/60 hover:text-white" data-testid={`finance-dolibarr-${row.id}`}>
                                   In Dolibarr <ExternalLink className="w-3 h-3" aria-hidden="true" />
@@ -543,7 +543,7 @@ function ResolvedCases({ data, onOpen }) {
               <div className="mt-1 tls-type-small text-white/70">Erledigt {formatWhen(item.resolved_at)} von {item.resolved_by_name}{item.resolution ? `: ${item.resolution}` : ""}</div>
               <CaseFacts item={item} />
             </div>
-            <button type="button" onClick={() => onOpen(item.order_id)} className="tls-type-label text-[#29B6E8] hover:underline">Auftrag ansehen</button>
+            <button type="button" onClick={() => onOpen(item.order_id)} className="tls-type-label text-brand hover:underline">Auftrag ansehen</button>
           </div>
         </div>
       ))}
@@ -577,10 +577,10 @@ function OrderDetail({ detail, busy, paymentLabels, onClose, onResync, onRefund 
   const canRefund = order.status === "invoiced" && (sums.refundable_cents || 0) > 0;
   const refundOk = amountCents != null && amountCents > 0 && amountCents <= (sums.refundable_cents || 0) && refund.reason.trim().length >= 3 && /^\d{4}-\d{2}-\d{2}$/.test(refund.paid_on);
   return (
-    <div className="mt-8 border border-[#29B6E8]/40 rounded-sm bg-[#121212] p-5" data-testid="finance-detail">
+    <div className="mt-8 border border-brand/40 rounded-sm bg-[#121212] p-5" data-testid="finance-detail">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
-          <div className="tls-type-label text-[#29B6E8]">Auftrag</div>
+          <div className="tls-type-label text-brand">Auftrag</div>
           <h2 className="tls-type-section mt-1 break-words">{sourceName(order)} · {personName(order)}</h2>
           <div className="tls-type-small text-white/50 mt-1">
             {order.invoice_ref ? `Beleg ${order.invoice_ref} · ` : ""}{capitalize(paymentLabels[order.payment_state] || order.status_label)}
@@ -671,7 +671,7 @@ function InvoiceTextEditor({ row, busy, onSave }) {
           <pre key={index} className="whitespace-pre-wrap font-sans text-white/70 border border-white/10 rounded-sm px-2 py-1.5 bg-black/20" data-testid={`finance-text-line-${row.id}-${index}`}>{line}</pre>
         ))}
         <textarea value={text} onChange={(ev) => setText(ev.target.value)} rows={2} maxLength={500} placeholder="Zusatz für die Rechnung, z. B. „inkl. Essen und Getränke“ oder „Tisch 4 reserviert“" className="w-full bg-[#0A0A0A] border border-white/10 px-2 py-1.5 rounded-sm text-xs" aria-label="Zusatztext für die Rechnung" />
-        <button type="button" disabled={!!busy || text.trim() === (row.extra_text || "")} onClick={() => onSave(text)} className="px-3 py-1.5 border border-[#29B6E8]/50 text-[#29B6E8] rounded-sm tls-type-label disabled:opacity-40" data-testid={`finance-text-save-${row.id}`}>
+        <button type="button" disabled={!!busy || text.trim() === (row.extra_text || "")} onClick={() => onSave(text)} className="px-3 py-1.5 border border-brand/50 text-brand rounded-sm tls-type-label disabled:opacity-40" data-testid={`finance-text-save-${row.id}`}>
           Zusatz speichern
         </button>
       </div>

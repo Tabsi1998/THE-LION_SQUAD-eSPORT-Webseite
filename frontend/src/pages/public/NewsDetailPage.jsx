@@ -113,7 +113,7 @@ function PreviewBand({ preview, postId }) {
     <div role="status" data-testid="news-preview-band" data-state={preview.state} className="mb-6 flex flex-wrap items-center gap-x-4 gap-y-2 rounded-sm border border-warn/50 bg-warn/10 px-4 py-3 tls-type-small">
       <span className="font-black uppercase tracking-wider text-warn">{preview.state === "app_only" ? "Nur in der App" : "Noch nicht öffentlich"}</span>
       <span className="min-w-0 flex-1 text-white/80">{previewText(preview)}</span>
-      {postId && <Link to={`/admin/news/${encodeURIComponent(postId)}`} className="tls-type-label text-[#29B6E8] hover:underline">Im Editor öffnen</Link>}
+      {postId && <Link to={`/admin/news/${encodeURIComponent(postId)}`} className="tls-type-label text-brand hover:underline">Im Editor öffnen</Link>}
     </div>
   );
 }
@@ -195,7 +195,7 @@ export default function NewsDetailPage() {
         <h1 className="tls-type-title">{error.title}</h1>
         {error.text && <p className="mt-3 text-white/65">{error.text}</p>}
         {error.appOnly && <AppOnlyStores />}
-        <Link to="/news" className={`${error.appOnly ? "mt-8" : "mt-6"} inline-flex items-center gap-2 text-[#29B6E8]`}><ArrowLeft className="w-4 h-4" /> {error.text ? "Zu den aktuellen News" : "Zurück zu News"}</Link>
+        <Link to="/news" className={`${error.appOnly ? "mt-8" : "mt-6"} inline-flex items-center gap-2 text-brand`}><ArrowLeft className="w-4 h-4" /> {error.text ? "Zu den aktuellen News" : "Zurück zu News"}</Link>
       </div>
     </PublicLayout>
   );
@@ -211,7 +211,7 @@ export default function NewsDetailPage() {
   const linked = [
     ...(post.linked_events || []).map((e) => ({ key: `e-${e.id}`, to: `/events/${e.slug}`, icon: Calendar, color: "#9F7AEA", title: e.name, sub: e.start_date ? formatDate(e.start_date) : "" })),
     ...(post.linked_tournaments || []).map((t) => ({ key: `t-${t.id}`, to: `/tournaments/${t.slug}`, icon: Trophy, color: ROLE_COLORS.brand, title: t.title, sub: "Turnier" })),
-    ...(post.linked_f1_challenges || []).map((c) => ({ key: `c-${c.id}`, to: `/fastlap/${c.slug || c.id}`, icon: Flag, color: "#29B6E8", title: c.title, sub: c.start_date ? formatDate(c.start_date) : "Fast Lap" })),
+    ...(post.linked_f1_challenges || []).map((c) => ({ key: `c-${c.id}`, to: `/fastlap/${c.slug || c.id}`, icon: Flag, color: "#23AAE1", title: c.title, sub: c.start_date ? formatDate(c.start_date) : "Fast Lap" })),
     ...(post.linked_teams || []).map((t) => ({ key: `team-${t.id}`, to: "/teams", icon: Users, color: "#10B981", title: t.name, sub: "Team" })),
   ];
   const shareUrl = typeof window !== "undefined" ? `${window.location.origin}/news/${post.slug}` : "";
@@ -237,14 +237,14 @@ export default function NewsDetailPage() {
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 md:py-12">
         {post.preview && <PreviewBand preview={post.preview} postId={post.id} />}
         <Breadcrumbs items={[{ label: "Start", to: "/" }, { label: "News", to: "/news" }, { label: post.title }]} className="mb-4" />
-        <Link to="/news" data-testid="news-back" className="inline-flex items-center gap-2 tls-type-label text-white/50 hover:text-[#29B6E8]">
+        <Link to="/news" data-testid="news-back" className="inline-flex items-center gap-2 tls-type-label text-white/50 hover:text-brand">
           <ArrowLeft className="w-3.5 h-3.5" /> Alle News
         </Link>
 
         <div className="mt-6 grid gap-10 lg:grid-cols-[minmax(0,1fr)_20rem] xl:grid-cols-[minmax(0,1fr)_24rem] 2xl:gap-16 items-start" data-testid="news-layout">
           <article className="min-w-0" data-testid="news-article">
             <div className="flex flex-wrap items-center gap-3 tls-type-label">
-              <span className="text-[#29B6E8]">{newsCategoryLabel(post.category)}</span>
+              <span className="text-brand">{newsCategoryLabel(post.category)}</span>
               {post.pinned && <span className="inline-flex items-center gap-1 text-white"><Pin className="w-3 h-3" /> Angepinnt</span>}
               <span className="text-quiet lg:hidden ml-auto">{formatDate(post.published_at || post.created_at)}</span>
             </div>
@@ -271,10 +271,10 @@ export default function NewsDetailPage() {
             <div className="border border-white/10 bg-[#121212] rounded-sm p-4 space-y-3" data-testid="news-meta">
               <div className="tls-type-label text-white/45">Zum Beitrag</div>
               <div className="grid gap-2 tls-type-small">
-                <div className="flex items-center gap-2 text-white/75"><Calendar className="w-4 h-4 text-[#29B6E8] shrink-0" /> {formatDate(post.published_at || post.created_at)}</div>
-                {post.author_name && <div className="flex items-center gap-2 text-white/75"><User className="w-4 h-4 text-[#29B6E8] shrink-0" /> Von <strong className="text-white">{post.author_name}</strong></div>}
-                <div className="flex items-center gap-2 text-white/75"><Clock className="w-4 h-4 text-[#29B6E8] shrink-0" /> {readingMinutes(content)} Min. Lesezeit</div>
-                <div className="flex items-center gap-2 text-white/75"><Newspaper className="w-4 h-4 text-[#29B6E8] shrink-0" /> {newsCategoryLabel(post.category)}</div>
+                <div className="flex items-center gap-2 text-white/75"><Calendar className="w-4 h-4 text-brand shrink-0" /> {formatDate(post.published_at || post.created_at)}</div>
+                {post.author_name && <div className="flex items-center gap-2 text-white/75"><User className="w-4 h-4 text-brand shrink-0" /> Von <strong className="text-white">{post.author_name}</strong></div>}
+                <div className="flex items-center gap-2 text-white/75"><Clock className="w-4 h-4 text-brand shrink-0" /> {readingMinutes(content)} Min. Lesezeit</div>
+                <div className="flex items-center gap-2 text-white/75"><Newspaper className="w-4 h-4 text-brand shrink-0" /> {newsCategoryLabel(post.category)}</div>
               </div>
               <div className="flex flex-wrap gap-2 pt-1" data-testid="news-share">
                 <button type="button" onClick={copyLink} data-testid="news-share-copy" className="tls-btn tls-btn--quiet inline-flex items-center gap-1.5 px-3 py-1.5 rounded-sm tls-type-label"><Link2 className="w-3.5 h-3.5" /> Link kopieren</button>
@@ -305,7 +305,7 @@ export default function NewsDetailPage() {
                 <div className="tls-type-label text-white/45 mb-3">Markierte Personen</div>
                 <div className="grid gap-2">
                   {post.mentioned_users.map((user) => (
-                    <Link key={user.id} to={`/u/${encodeURIComponent(user.username)}`} className="inline-flex items-center gap-3 border border-white/10 hover:border-[#29B6E8]/50 bg-[#0A0A0A] rounded-sm px-3 py-2 transition">
+                    <Link key={user.id} to={`/u/${encodeURIComponent(user.username)}`} className="inline-flex items-center gap-3 border border-white/10 hover:border-brand/50 bg-[#0A0A0A] rounded-sm px-3 py-2 transition">
                       <span className="w-9 h-9 rounded-sm bg-[#121212] border border-white/10 overflow-hidden flex items-center justify-center shrink-0">
                         {user.avatar_url ? <SizedImage src={user.avatar_url} size={36} alt="" className="w-full h-full" /> : <Users className="w-4 h-4 text-white/35" />}
                       </span>
@@ -323,16 +323,16 @@ export default function NewsDetailPage() {
               <div className="border border-white/10 bg-[#121212] rounded-sm p-4" data-testid="news-more">
                 <div className="flex items-center justify-between gap-3 mb-3">
                   <div className="tls-type-label text-white/45">Weitere News</div>
-                  <Link to="/news" className="tls-type-label text-[#29B6E8] hover:text-white inline-flex items-center gap-1">Alle <ArrowRight className="w-3 h-3" /></Link>
+                  <Link to="/news" className="tls-type-label text-brand hover:text-white inline-flex items-center gap-1">Alle <ArrowRight className="w-3 h-3" /></Link>
                 </div>
                 <div className="grid gap-2">
                   {others.map((item) => (
-                    <Link key={item.id || item.slug} to={`/news/${item.slug}`} data-testid={`news-more-${item.slug}`} className="flex items-center gap-3 border border-white/10 hover:border-[#29B6E8]/50 rounded-sm p-2 transition group">
+                    <Link key={item.id || item.slug} to={`/news/${item.slug}`} data-testid={`news-more-${item.slug}`} className="flex items-center gap-3 border border-white/10 hover:border-brand/50 rounded-sm p-2 transition group">
                       <span className="w-16 h-12 shrink-0 rounded-sm overflow-hidden bg-[#0A0A0A] border border-white/10 flex items-center justify-center">
                         {item.banner_url ? <SizedImage src={item.banner_url} width={64} height={48} alt="" className="w-full h-full" /> : <NewsTextCard news={item} size="thumb" />}
                       </span>
                       <span className="min-w-0">
-                        <span className="tls-wrap block tls-type-small font-bold leading-snug group-hover:text-[#29B6E8] transition">{item.title}</span>
+                        <span className="tls-wrap block tls-type-small font-bold leading-snug group-hover:text-brand transition">{item.title}</span>
                         <span className="block tls-type-small text-white/45 mt-0.5">{formatDate(item.published_at || item.created_at)}</span>
                       </span>
                     </Link>

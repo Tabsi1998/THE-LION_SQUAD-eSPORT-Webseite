@@ -14,7 +14,7 @@ import { missingSuggestions, subcategoriesPayload, subcategoriesProblem } from "
 import { toast } from "sonner";
 import { useReportDirty } from "./useReportDirty";
 
-const ICON_BUTTON = "p-1.5 rounded-sm text-white/60 hover:text-[#29B6E8] disabled:opacity-30 disabled:hover:text-white/60 focus-visible:outline focus-visible:outline-1 focus-visible:outline-[#29B6E8]";
+const ICON_BUTTON = "p-1.5 rounded-sm text-white/60 hover:text-brand disabled:opacity-30 disabled:hover:text-white/60 focus-visible:outline focus-visible:outline-1 focus-visible:outline-brand";
 const ROLE_EXAMPLES = { weapon: "etwa Sturmgewehr, Schrotflinte, Pistole", attachment: "etwa Mündung, Optik, Magazin", item: "etwa nach Einsatzzweck" };
 
 export function EquipmentSubcategoriesSheet({ game, category, counts = {}, suggested = [], limit = 30, onClose, onSaved, onDirtyChange }) {
@@ -60,7 +60,7 @@ export function EquipmentSubcategoriesSheet({ game, category, counts = {}, sugge
         Klasse sperren – auch Einträge, die später dazukommen. {category.role === "weapon" ? "Aufsätze lassen sich ganzen Waffenklassen zuordnen." : ""}
       </p>
       {missing.length ? (
-        <div className="flex flex-wrap items-center gap-2 rounded-sm border border-[#29B6E8]/30 bg-[#29B6E8]/5 px-3 py-2" data-testid="equipment-subcategories-suggestion">
+        <div className="flex flex-wrap items-center gap-2 rounded-sm border border-brand/30 bg-brand/5 px-3 py-2" data-testid="equipment-subcategories-suggestion">
           <p className="min-w-0 flex-1 basis-56 tls-type-small text-white/75">
             Vorschlag: {missing.join(", ")}. Passe Namen danach an oder entferne, was das Spiel nicht hat.
           </p>
@@ -80,16 +80,16 @@ export function EquipmentSubcategoriesSheet({ game, category, counts = {}, sugge
                 <div className="flex flex-wrap items-center gap-2 sm:flex-nowrap">
                   <button type="button" onClick={() => setIconOpen(iconOpen === index ? null : index)} aria-expanded={iconOpen === index}
                     aria-label={`Symbol für ${name}`} title="Symbol (optional)"
-                    className="grid h-9 w-9 shrink-0 place-items-center rounded-sm border border-white/15 bg-[#121212] text-white/50 hover:border-[#29B6E8]/60 hover:text-[#29B6E8] focus-visible:outline focus-visible:outline-1 focus-visible:outline-[#29B6E8]">
+                    className="grid h-9 w-9 shrink-0 place-items-center rounded-sm border border-white/15 bg-[#121212] text-white/50 hover:border-brand/60 hover:text-brand focus-visible:outline focus-visible:outline-1 focus-visible:outline-brand">
                     {row.icon_url ? <SubcategoryIcon src={row.icon_url} className="h-6 w-6" /> : <ImagePlus className="h-4 w-4" aria-hidden="true" />}
                   </button>
                   <input value={row.label} maxLength={40} onChange={(event) => set(index, { label: event.target.value })} aria-label={`Name der Unterkategorie ${index + 1}`}
-                    className="min-w-0 flex-1 basis-40 rounded-sm border border-white/15 bg-[#121212] px-2.5 py-1.5 text-sm text-white focus-visible:outline focus-visible:outline-1 focus-visible:outline-[#29B6E8]" />
+                    className="min-w-0 flex-1 basis-40 rounded-sm border border-white/15 bg-[#121212] px-2.5 py-1.5 text-sm text-white focus-visible:outline focus-visible:outline-1 focus-visible:outline-brand" />
                   <span className="w-20 shrink-0 text-right tls-type-small tabular-nums text-white/55">{count ? `${count} Eintr.` : "leer"}</span>
                   <span className="flex shrink-0 items-center">
                     <button type="button" className={ICON_BUTTON} onClick={() => move(index, -1)} disabled={index === 0} aria-label={`${name} nach oben`}><ArrowUp className="h-4 w-4" /></button>
                     <button type="button" className={ICON_BUTTON} onClick={() => move(index, 1)} disabled={index === rows.length - 1} aria-label={`${name} nach unten`}><ArrowDown className="h-4 w-4" /></button>
-                    <button type="button" className={ICON_BUTTON.replace("hover:text-[#29B6E8]", "hover:text-live")} disabled={count > 0}
+                    <button type="button" className={ICON_BUTTON.replace("hover:text-brand", "hover:text-live")} disabled={count > 0}
                       onClick={() => { setIconOpen(null); setRows((list) => list.filter((_, position) => position !== index)); }}
                       title={count > 0 ? "Hat noch Einträge – erst verschieben." : "Entfernen"} aria-label={`${name} entfernen`}>
                       <Trash2 className="h-4 w-4" />

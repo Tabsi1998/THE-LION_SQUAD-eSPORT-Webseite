@@ -10,7 +10,7 @@
   top: 0;
   width: 100%;
   border-radius: 2px;
-  background: rgb(41 182 232 / 0.1);
+  background: rgb(var(--tls-brand-rgb) / 0.1);
   box-shadow: inset 2px 0 0 var(--tls-cyan);
   pointer-events: none;
   transform: translateY(var(--tls-mb-y, 0px));
@@ -74,8 +74,8 @@
 .tls-mb-tour { animation: tls-mb-in var(--tls-motion-mid) var(--tls-ease) both; }
 .tls-mb-tour__icon { animation: tls-mb-tour-glow var(--tls-motion-glow) var(--tls-ease) var(--tls-motion-mid) 1 both; }
 @keyframes tls-mb-tour-glow {
-  0%, 100% { box-shadow: 0 0 0 0 rgb(41 182 232 / 0); }
-  40% { box-shadow: 0 0 0 4px rgb(41 182 232 / 0.25); }
+  0%, 100% { box-shadow: 0 0 0 0 rgb(var(--tls-brand-rgb) / 0); }
+  40% { box-shadow: 0 0 0 4px rgb(var(--tls-brand-rgb) / 0.25); }
 }
 
 @media (prefers-reduced-motion: reduce) {

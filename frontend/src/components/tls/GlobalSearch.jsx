@@ -89,7 +89,7 @@ export function SearchFrame({ panelRef, onClose, input, shortcut, busy = false, 
       <div className="absolute inset-0 cursor-default" aria-hidden="true" onClick={onClose} data-testid="global-search-backdrop" />
       <div ref={panelRef} className="relative mx-auto flex max-h-[calc(100dvh-2rem)] w-full max-w-2xl flex-col overflow-hidden rounded-sm border border-white/10 bg-[#0A0A0A] shadow-2xl shadow-black/80">
         <div className="flex items-center gap-3 border-b border-white/10 px-4 py-3">
-          <Search className="h-4 w-4 text-[#29B6E8]" aria-hidden="true" />
+          <Search className="h-4 w-4 text-brand" aria-hidden="true" />
           {input}
           <button type="button" onClick={onClose} className="p-2 text-white/50 transition hover:text-white" aria-label="Schließen" data-testid="global-search-close">
             <X className="h-4 w-4" />
@@ -116,7 +116,7 @@ export function SearchIdle({ recent, onPick, onForget, onClear, onNavigate }) {
         <section className="mb-3" data-testid="global-search-recent">
           <div className="mb-2 flex items-center justify-between">
             <span className="tls-type-label text-quiet">Letzte Suchen</span>
-            <button type="button" onClick={onClear} className="tls-type-small font-bold text-[#29B6E8] hover:underline" data-testid="global-search-recent-clear">Alle löschen</button>
+            <button type="button" onClick={onClear} className="tls-type-small font-bold text-brand hover:underline" data-testid="global-search-recent-clear">Alle löschen</button>
           </div>
           <div className="space-y-1">
             {recent.map((entry) => (
@@ -138,7 +138,7 @@ export function SearchIdle({ recent, onPick, onForget, onClear, onNavigate }) {
             key={to}
             to={to}
             onClick={onNavigate}
-            className="flex min-h-20 flex-col items-center justify-center gap-2 rounded-sm border border-white/10 bg-white/[0.03] px-3 py-4 text-center tls-type-label text-white/70 transition hover:border-[#29B6E8]/45 hover:text-[#29B6E8]"
+            className="flex min-h-20 flex-col items-center justify-center gap-2 rounded-sm border border-white/10 bg-white/[0.03] px-3 py-4 text-center tls-type-label text-white/70 transition hover:border-brand/45 hover:text-brand"
           >
             <Icon className="h-4 w-4" />
             {label}
@@ -267,7 +267,7 @@ export function GlobalSearch() {
         onPointerEnter={preload}
         onPointerDown={preload}
         onFocus={preload}
-        className="tls-hit inline-flex h-10 w-10 items-center justify-center rounded-sm border border-white/10 text-white/70 transition hover:border-[#29B6E8]/50 hover:text-[#29B6E8] hover:bg-[#29B6E8]/10"
+        className="tls-hit inline-flex h-10 w-10 items-center justify-center rounded-sm border border-white/10 text-white/70 transition hover:border-brand/50 hover:text-brand hover:bg-brand/10"
         aria-label="Suche öffnen"
         aria-keyshortcuts="Control+K Meta+K /"
         title={`Suche (${shortcut} oder /)`}

@@ -18,7 +18,7 @@ export const SHAPE_WEIGHTS = { square: 4, strip: 3, dot: 2, scrap: 2 };
 
 /** Vereinsfarben zuerst (Cyan, Gold), dann bunt - je Farbe Vorder- und etwas dunklere Rückseite. */
 export const COLORS = [
-  ["#29B6E8", "#1c86ab"], ["#FFD700", "#c9a800"], ["#ff4fa3", "#c23a7c"], ["#3ddc84", "#2aa863"],
+  ["#23AAE1", "#1e789c"], ["#FFD700", "#c9a800"], ["#ff4fa3", "#c23a7c"], ["#3ddc84", "#2aa863"],
   ["#ff8a3d", "#c9682b"], ["#a66bff", "#7f4fd1"], ["#ff4d4d", "#c43a3a"], ["#f5f5f5", "#bdbdbd"],
 ];
 /** Nur Vereinsfarben (Vereinsgeburtstag #751): Blau, Gold, Weiß. */

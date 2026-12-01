@@ -150,7 +150,7 @@ export default function CalendarPage() {
               to={to}
               aria-current={scope === key ? "page" : undefined}
               data-testid={`calendar-scope-${key}`}
-              className={`-mb-px px-3 py-2 tls-type-label border-b-2 transition-colors ${scope === key ? "border-[#29B6E8] text-[#29B6E8]" : "border-transparent text-white/55 hover:text-white"}`}
+              className={`-mb-px px-3 py-2 tls-type-label border-b-2 transition-colors ${scope === key ? "border-brand text-brand" : "border-transparent text-white/55 hover:text-white"}`}
             >
               {label}
             </Link>

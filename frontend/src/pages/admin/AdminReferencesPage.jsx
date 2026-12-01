@@ -288,14 +288,14 @@ export default function AdminReferencesPage() {
     <AdminLayout>
       <div className="flex items-start justify-between gap-4 mb-6 flex-wrap">
         <div>
-          <span className="tls-type-label text-[#29B6E8]">Verein</span>
+          <span className="tls-type-label text-brand">Verein</span>
           <h1 className="tls-type-title mt-1"><ShortCaps>Referenzen</ShortCaps></h1>
           <p className="mt-2 text-white/60 tls-type-body max-w-xl">Turnierteilnahmen des Vereins: je Teilnahme ein Team oder mehrere Einzelstarter mit eigener Platzierung. Plattform, Format, Liga und Saison sind Felder – nicht mehr Teil des Titels.</p>
-          <p className="mt-3 border border-[#29B6E8]/30 bg-[#29B6E8]/5 rounded-sm px-4 py-3 tls-type-body text-white/75 max-w-xl" data-testid="reference-hint">
-            Einzelne Turniere und Cups hier – Ligen und Saisons unter <Link to="/admin/reference-series" className="text-[#29B6E8] font-semibold underline-offset-2 hover:underline">Serien</Link>, deren Referenz entsteht beim Abschluss automatisch.
+          <p className="mt-3 border border-brand/30 bg-brand/5 rounded-sm px-4 py-3 tls-type-body text-white/75 max-w-xl" data-testid="reference-hint">
+            Einzelne Turniere und Cups hier – Ligen und Saisons unter <Link to="/admin/reference-series" className="text-brand font-semibold underline-offset-2 hover:underline">Serien</Link>, deren Referenz entsteht beim Abschluss automatisch.
           </p>
         </div>
-        <button onClick={() => setEditing({})} data-testid="reference-new" className="px-5 py-2.5 bg-[#29B6E8] text-black font-bold uppercase tracking-wider rounded-sm inline-flex items-center gap-2">
+        <button onClick={() => setEditing({})} data-testid="reference-new" className="px-5 py-2.5 bg-brand text-black font-bold uppercase tracking-wider rounded-sm inline-flex items-center gap-2">
           <Plus className="w-4 h-4" /> Neue Referenz
         </button>
       </div>
@@ -318,7 +318,7 @@ export default function AdminReferencesPage() {
           <div className="grid grid-cols-1 sm:grid-cols-3 lg:grid-cols-[minmax(16rem,1fr)_14rem_8rem_11rem] gap-2">
             <label className="relative block sm:col-span-3 lg:col-span-1">
               <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-white/35" aria-hidden="true" />
-              <input value={filters.query} onChange={(e) => setFilter("query", e.target.value)} placeholder="Turnier, Veranstalter, Team oder Name suchen" aria-label="Referenzen suchen" data-testid="reference-search" className="w-full rounded-sm border border-white/10 bg-[#0A0A0A] py-2 pl-9 pr-3 text-sm focus:border-[#29B6E8] focus:outline-none" />
+              <input value={filters.query} onChange={(e) => setFilter("query", e.target.value)} placeholder="Turnier, Veranstalter, Team oder Name suchen" aria-label="Referenzen suchen" data-testid="reference-search" className="w-full rounded-sm border border-white/10 bg-[#0A0A0A] py-2 pl-9 pr-3 text-sm focus:border-brand focus:outline-none" />
             </label>
             <select value={filters.game} onChange={(e) => setFilter("game", e.target.value)} aria-label="Nach Spiel filtern" data-testid="reference-filter-game" className="min-w-0 rounded-sm border border-white/10 bg-[#0A0A0A] px-3 py-2 text-sm">
               <option value="">Alle Spiele</option>
@@ -344,10 +344,10 @@ export default function AdminReferencesPage() {
               <div className="min-w-0">
                 <div className="flex items-center gap-2 tls-type-small text-white/45 font-bold flex-wrap">
                   <span>{item.game_name || item.game?.display_name || item.game?.name || "Spiel offen"}</span>
-                  <span className={(item.status || "completed") === "active" ? "text-ok" : (item.status || "completed") === "planned" ? "text-[#29B6E8]" : "text-white/45"}>{statusLabel[item.status || "completed"]}</span>
+                  <span className={(item.status || "completed") === "active" ? "text-ok" : (item.status || "completed") === "planned" ? "text-brand" : "text-white/45"}>{statusLabel[item.status || "completed"]}</span>
                   {item.medal && <span className="text-honor">{medalLabel[item.medal]}</span>}
                   <span>{formatDate(item.start_date)}</span>
-                  {item.visibility !== "public" && <span className="text-[#29B6E8]">{visibilityLabel[item.visibility] || item.visibility}</span>}
+                  {item.visibility !== "public" && <span className="text-brand">{visibilityLabel[item.visibility] || item.visibility}</span>}
                   {item.is_active === false && <span className="text-quiet">Archiviert</span>}
                 </div>
                 <h2 className="mt-1 tls-type-section leading-tight">{item.display_title || item.title}</h2>
@@ -362,7 +362,7 @@ export default function AdminReferencesPage() {
                 <ul className="mt-2 space-y-1 tls-type-small text-white/65">
                   {(item.entries || []).map((entry) => (
                     <li key={entry.id} className="flex items-center gap-2">
-                      {entry.kind === "solo" ? <User className="w-3.5 h-3.5 text-[#29B6E8] shrink-0" /> : <Users className="w-3.5 h-3.5 text-[#29B6E8] shrink-0" />}
+                      {entry.kind === "solo" ? <User className="w-3.5 h-3.5 text-brand shrink-0" /> : <Users className="w-3.5 h-3.5 text-brand shrink-0" />}
                       <span>{entrySummary(entry)}</span>
                       {entry.medal && <Medal className={`w-3.5 h-3.5 ${entry.medal === "gold" ? "text-honor" : entry.medal === "silver" ? "text-white/80" : "text-[#CD7F32]"}`} />}
                     </li>
@@ -378,9 +378,9 @@ export default function AdminReferencesPage() {
                 )}
               </div>
               <div className="flex gap-1 shrink-0">
-                <button onClick={() => setEditing(item)} data-testid={`reference-edit-${item.id}`} className="p-1.5 text-white/40 hover:text-[#29B6E8]"><Pencil className="w-4 h-4" /></button>
+                <button onClick={() => setEditing(item)} data-testid={`reference-edit-${item.id}`} className="p-1.5 text-white/40 hover:text-brand"><Pencil className="w-4 h-4" /></button>
                 {item.is_active === false ? (
-                  <button onClick={() => setArchived(item, false)} title="Zurückholen" aria-label="Referenz zurückholen" data-testid={`reference-restore-${item.id}`} className="p-1.5 text-white/40 hover:text-[#29B6E8]"><ArchiveRestore className="w-4 h-4" /></button>
+                  <button onClick={() => setArchived(item, false)} title="Zurückholen" aria-label="Referenz zurückholen" data-testid={`reference-restore-${item.id}`} className="p-1.5 text-white/40 hover:text-brand"><ArchiveRestore className="w-4 h-4" /></button>
                 ) : (
                   <button onClick={() => setArchived(item, true)} title="Archivieren" aria-label="Referenz archivieren" data-testid={`reference-archive-${item.id}`} className="p-1.5 text-white/40 hover:text-brand"><Archive className="w-4 h-4" /></button>
                 )}
@@ -407,7 +407,7 @@ export default function AdminReferencesPage() {
 }
 
 function Stat({ label, value, tone }) {
-  const color = tone === "gold" ? "text-honor" : tone === "bronze" ? "text-[#CD7F32]" : "text-[#29B6E8]";
+  const color = tone === "gold" ? "text-honor" : tone === "bronze" ? "text-[#CD7F32]" : "text-brand";
   return (
     <div className="border border-white/10 rounded-sm bg-[#121212] p-4">
       <div className="tls-type-label text-white/45">{label}</div>
@@ -421,14 +421,14 @@ function SeasonBadge({ item, lineages }) {
   const season = seasonOf(item, lineages);
   if (!season) return null;
   return (
-    <Link to={`/admin/reference-series/${season.seriesId}`} data-testid={`reference-season-${item.id}`} className="inline-flex items-center gap-1 px-2 py-0.5 border border-[#29B6E8]/30 bg-[#29B6E8]/10 hover:bg-[#29B6E8]/20 rounded-sm tls-type-label text-[#29B6E8]">
+    <Link to={`/admin/reference-series/${season.seriesId}`} data-testid={`reference-season-${item.id}`} className="inline-flex items-center gap-1 px-2 py-0.5 border border-brand/30 bg-brand/10 hover:bg-brand/20 rounded-sm tls-type-label text-brand">
       <Flag className="w-3 h-3" aria-hidden="true" /> aus Saison {season.label}
     </Link>
   );
 }
 
 function Chip({ children, muted = false }) {
-  return <span className={`px-2 py-0.5 border rounded-sm tls-type-label ${muted ? "border-white/10 text-quiet" : "border-[#29B6E8]/30 bg-[#29B6E8]/10 text-[#29B6E8]"}`}>{children}</span>;
+  return <span className={`px-2 py-0.5 border rounded-sm tls-type-label ${muted ? "border-white/10 text-quiet" : "border-brand/30 bg-brand/10 text-brand"}`}>{children}</span>;
 }
 
 function helpersToForm(helpers) {
@@ -497,7 +497,7 @@ function ReferenceHelperAdmin({ helpers, onSaved }) {
 
   return (
     <details className="mb-6 border border-white/10 bg-[#121212] rounded-sm">
-      <summary className="cursor-pointer px-4 py-3 tls-type-label text-white/75 hover:text-[#29B6E8]">
+      <summary className="cursor-pointer px-4 py-3 tls-type-label text-white/75 hover:text-brand">
         Vorschlagslisten verwalten
       </summary>
       <div className="border-t border-white/10 p-4 space-y-4">
@@ -515,7 +515,7 @@ function ReferenceHelperAdmin({ helpers, onSaved }) {
           <HelperTextArea label="Bezeichnungen der Platzierung" value={form.placement_labels} onChange={(v) => set("placement_labels", v)} />
           <HelperTextArea label="Orte" value={form.locations} onChange={(v) => set("locations", v)} />
         </div>
-        <button type="button" onClick={save} disabled={saving} className="inline-flex items-center gap-2 px-4 py-2 bg-[#29B6E8] text-black font-bold uppercase tracking-wider rounded-sm disabled:opacity-50">
+        <button type="button" onClick={save} disabled={saving} className="inline-flex items-center gap-2 px-4 py-2 bg-brand text-black font-bold uppercase tracking-wider rounded-sm disabled:opacity-50">
           <Save className="w-4 h-4" /> {saving ? "Speichere..." : "Vorschläge speichern"}
         </button>
       </div>
@@ -617,7 +617,7 @@ function ReferenceCheckAdmin({ items, onEdit }) {
 
   return (
     <details className="mb-6 border border-white/10 bg-[#121212] rounded-sm" data-testid="reference-checks">
-      <summary className="cursor-pointer px-4 py-3 tls-type-label text-white/75 hover:text-[#29B6E8]">
+      <summary className="cursor-pointer px-4 py-3 tls-type-label text-white/75 hover:text-brand">
         Auffälligkeiten <span className={findings.length ? "text-warn" : "text-white/40"} data-testid="reference-checks-count">({findings.length})</span>
       </summary>
       <div className="border-t border-white/10 p-4 space-y-4">
@@ -632,7 +632,7 @@ function ReferenceCheckAdmin({ items, onEdit }) {
                 <div className="font-semibold tls-type-small">{item.title || "Ohne Titel"}{item.start_date && <span className="ml-2 tls-type-small text-white/45">{formatDate(item.start_date)}</span>}</div>
                 <FieldWarnings messages={(item.warnings || []).map((warning) => warning.message)} />
               </div>
-              <button type="button" onClick={() => onEdit(item.id)} data-testid={`reference-check-edit-${item.id}`} className="p-1.5 text-white/40 hover:text-[#29B6E8] shrink-0" aria-label="Referenz bearbeiten"><Pencil className="w-4 h-4" /></button>
+              <button type="button" onClick={() => onEdit(item.id)} data-testid={`reference-check-edit-${item.id}`} className="p-1.5 text-white/40 hover:text-brand shrink-0" aria-label="Referenz bearbeiten"><Pencil className="w-4 h-4" /></button>
             </li>
           ))}
         </ul>
@@ -640,7 +640,7 @@ function ReferenceCheckAdmin({ items, onEdit }) {
           <TextField label="Längste Dauer (Tage)" type="number" min="1" max="3650" value={form.max_duration_days} onChange={(v) => setForm((current) => ({ ...current, max_duration_days: v }))} hint="Liegt das Ende weiter nach dem Start, kommt ein Hinweis." testId="reference-checks-days" />
           <CheckField label="Abgeschlossen, aber Ende in der Zukunft melden" checked={form.warn_future_end} onChange={(v) => setForm((current) => ({ ...current, warn_future_end: v }))} testId="reference-checks-future" className="self-center md:col-span-2" />
         </FormGrid>
-        <button type="button" onClick={save} disabled={saving} data-testid="reference-checks-save" className="inline-flex items-center gap-2 px-4 py-2 bg-[#29B6E8] text-black font-bold uppercase tracking-wider rounded-sm disabled:opacity-50">
+        <button type="button" onClick={save} disabled={saving} data-testid="reference-checks-save" className="inline-flex items-center gap-2 px-4 py-2 bg-brand text-black font-bold uppercase tracking-wider rounded-sm disabled:opacity-50">
           <Save className="w-4 h-4" /> {saving ? "Speichere..." : "Prüfung speichern"}
         </button>
       </div>
@@ -650,7 +650,7 @@ function ReferenceCheckAdmin({ items, onEdit }) {
 
 function RefLink({ href, label }) {
   if (!href) return null;
-  return <a href={href} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 tls-type-label text-[#29B6E8] hover:underline">{label}<ExternalLink className="w-3 h-3" /></a>;
+  return <a href={href} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 tls-type-label text-brand hover:underline">{label}<ExternalLink className="w-3 h-3" /></a>;
 }
 
 function formToPayload(form) {
@@ -804,14 +804,14 @@ function ReferenceForm({ reference, games, memberProfiles, partners = [], lineag
   return (
     <AdminSheet title={isNew ? "Neue Referenz" : "Referenz bearbeiten"} eyebrow="Verein" size="xl" onClose={onClose} onSubmit={save} saving={saving} submitTestId="reference-save" testId="reference-sheet">
       {season?.seasonEnd && (
-        <p className="border border-[#29B6E8]/30 bg-[#29B6E8]/5 rounded-sm px-3 py-2 tls-type-body text-white/75" data-testid="reference-season-end">
-          Referenz des Saisonabschlusses: Ihr Endplatz wird in der Saison gepflegt – <Link to={`/admin/reference-series/${season.seriesId}`} className="text-[#29B6E8] font-semibold underline-offset-2 hover:underline">zur Saison</Link>, dort „Saison abschließen“.
+        <p className="border border-brand/30 bg-brand/5 rounded-sm px-3 py-2 tls-type-body text-white/75" data-testid="reference-season-end">
+          Referenz des Saisonabschlusses: Ihr Endplatz wird in der Saison gepflegt – <Link to={`/admin/reference-series/${season.seriesId}`} className="text-brand font-semibold underline-offset-2 hover:underline">zur Saison</Link>, dort „Saison abschließen“.
         </p>
       )}
 
       <FormSection title="Turnier" hint="Für ein Tagesturnier reicht, was hier steht. Veranstalter, Liga, Format und mehr unter „Weitere Angaben“.">
         {last && (
-          <button type="button" onClick={() => setForm((current) => likeLastTime(current, last))} data-testid="reference-like-last" className="w-full sm:w-auto inline-flex items-center gap-2 px-3 py-2 border border-[#29B6E8]/45 rounded-sm text-left tls-type-small font-bold text-[#29B6E8] hover:bg-[#29B6E8]/10">
+          <button type="button" onClick={() => setForm((current) => likeLastTime(current, last))} data-testid="reference-like-last" className="w-full sm:w-auto inline-flex items-center gap-2 px-3 py-2 border border-brand/45 rounded-sm text-left tls-type-small font-bold text-brand hover:bg-brand/10">
             <History className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
             <span className="min-w-0"><span className="uppercase tracking-wider">Wie letztes Mal</span> <span className="font-normal text-white/55 normal-case tracking-normal">– Spiel, Veranstalter und Team von „{last.display_title || last.title}“</span></span>
           </button>
@@ -841,8 +841,8 @@ function ReferenceForm({ reference, games, memberProfiles, partners = [], lineag
           />
         ))}
         <div className="flex flex-wrap gap-2">
-          <button type="button" onClick={() => addEntry("team")} data-testid="reference-add-team" className="inline-flex items-center gap-2 px-3 py-2 border border-[#29B6E8]/45 rounded-sm tls-type-label text-[#29B6E8] hover:bg-[#29B6E8]/10"><Users className="w-3.5 h-3.5" /> Team hinzufügen</button>
-          <button type="button" onClick={() => addEntry("solo")} data-testid="reference-add-solo" className="inline-flex items-center gap-2 px-3 py-2 border border-[#29B6E8]/45 rounded-sm tls-type-label text-[#29B6E8] hover:bg-[#29B6E8]/10"><User className="w-3.5 h-3.5" /> Einzelstarter hinzufügen</button>
+          <button type="button" onClick={() => addEntry("team")} data-testid="reference-add-team" className="inline-flex items-center gap-2 px-3 py-2 border border-brand/45 rounded-sm tls-type-label text-brand hover:bg-brand/10"><Users className="w-3.5 h-3.5" /> Team hinzufügen</button>
+          <button type="button" onClick={() => addEntry("solo")} data-testid="reference-add-solo" className="inline-flex items-center gap-2 px-3 py-2 border border-brand/45 rounded-sm tls-type-label text-brand hover:bg-brand/10"><User className="w-3.5 h-3.5" /> Einzelstarter hinzufügen</button>
         </div>
       </FormSection>
 
@@ -871,7 +871,7 @@ function ReferenceForm({ reference, games, memberProfiles, partners = [], lineag
                   type="button"
                   onClick={() => togglePlatform(platform.key)}
                   data-testid={`reference-platform-${platform.key}`}
-                  className={`px-2.5 py-1 border rounded-sm tls-type-label ${form.platforms.includes(platform.key) ? "border-[#29B6E8] bg-[#29B6E8]/15 text-[#29B6E8]" : "border-white/10 bg-[#121212] text-white/60 hover:border-white/30"}`}
+                  className={`px-2.5 py-1 border rounded-sm tls-type-label ${form.platforms.includes(platform.key) ? "border-brand bg-brand/15 text-brand" : "border-white/10 bg-[#121212] text-white/60 hover:border-white/30"}`}
                 >
                   {platform.label}
                 </button>
@@ -883,7 +883,7 @@ function ReferenceForm({ reference, games, memberProfiles, partners = [], lineag
                 onBlur={addPlatform}
                 placeholder="Weitere …"
                 data-testid="reference-platform-input"
-                className="bg-[#0A0A0A] border border-white/10 focus:border-[#29B6E8] px-2.5 py-1 rounded-sm tls-type-small text-white focus:outline-none w-28"
+                className="bg-[#0A0A0A] border border-white/10 focus:border-brand px-2.5 py-1 rounded-sm tls-type-small text-white focus:outline-none w-28"
               />
             </div>
           </FieldLabel>
@@ -948,7 +948,7 @@ function QuickEntry({ entry, index, profiles, suggestions, onChange, onRemove, w
   return (
     <div className="border border-white/10 bg-[#0A0A0A] rounded-sm p-4 space-y-3" data-testid={`reference-entry-${index}`}>
       <div className="flex items-start justify-between gap-3">
-        <div className="flex items-center gap-2 tls-type-label text-[#29B6E8]">
+        <div className="flex items-center gap-2 tls-type-label text-brand">
           {isSolo ? <User className="w-3.5 h-3.5" /> : <Users className="w-3.5 h-3.5" />} Eintrag {index + 1} · {isSolo ? "Einzelstarter" : "Team"}
         </div>
         <button type="button" onClick={onRemove} aria-label="Eintrag entfernen" data-testid={`reference-entry-${index}-remove`} className="p-1 text-white/40 hover:text-live"><Trash2 className="w-4 h-4" /></button>
@@ -1005,12 +1005,12 @@ function MemberPicker({ profiles, selectedIds, frozenMembers, onToggle, single =
           <div className="tls-type-label text-white/60">Vereinsspieler</div>
           <div className="tls-type-small text-white/45 mt-1">{single ? "Eine Person." : "Mehrfachauswahl."} Namen werden beim Speichern eingefroren, damit alte Referenzen erhalten bleiben.</div>
         </div>
-        <div className="tls-type-small text-[#29B6E8] font-bold">{selected.size} ausgewählt</div>
+        <div className="tls-type-small text-brand font-bold">{selected.size} ausgewählt</div>
       </div>
       <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-2 max-h-48 overflow-y-auto pr-1">
         {sorted.map((profile) => (
-          <label key={profile.id} className={`flex items-center gap-2 border rounded-sm px-3 py-2 tls-type-small cursor-pointer ${selected.has(profile.id) ? "border-[#29B6E8]/60 bg-[#29B6E8]/10 text-white" : "border-white/10 bg-[#0A0A0A] text-white/65 hover:border-white/25"}`}>
-            <input type={single ? "radio" : "checkbox"} checked={selected.has(profile.id)} onChange={() => onToggle(profile.id)} onClick={single && selected.has(profile.id) ? () => onToggle(profile.id) : undefined} data-testid={`${testIdPrefix}-member-${profile.id}`} className="accent-[#29B6E8]" />
+          <label key={profile.id} className={`flex items-center gap-2 border rounded-sm px-3 py-2 tls-type-small cursor-pointer ${selected.has(profile.id) ? "border-brand/60 bg-brand/10 text-white" : "border-white/10 bg-[#0A0A0A] text-white/65 hover:border-white/25"}`}>
+            <input type={single ? "radio" : "checkbox"} checked={selected.has(profile.id)} onChange={() => onToggle(profile.id)} onClick={single && selected.has(profile.id) ? () => onToggle(profile.id) : undefined} data-testid={`${testIdPrefix}-member-${profile.id}`} className="accent-brand" />
             <span className="min-w-0">
               <span className="block tls-wrap font-semibold">{memberName(profile)}</span>
               {profile.is_active === false && <span className="block tls-type-label text-quiet">inaktiv</span>}

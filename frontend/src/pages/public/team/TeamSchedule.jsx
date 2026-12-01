@@ -9,7 +9,7 @@ import { BreakableName } from "@/components/tls/BreakableName";
 // grau - Rot heißt auf der Seite nur „läuft gerade“.
 
 const OUTCOME_TONES = {
-  win: "border-[#29B6E8]/45 bg-[#29B6E8]/10 text-[#7FDBFF]",
+  win: "border-brand/45 bg-brand/10 text-[#75D2FC]",
   draw: "border-white/20 bg-white/[0.06] text-white/75",
   loss: "border-white/10 bg-white/[0.03] text-white/45",
 };
@@ -23,7 +23,7 @@ export function TeamSchedule({ overview }) {
     <div className="space-y-8" data-testid="team-schedule">
       {upcoming.length > 0 && (
         <section data-testid="team-upcoming">
-          <h2 className="tls-type-section mb-4 flex items-center gap-2"><CalendarClock className="w-5 h-5 text-[#29B6E8]" /> Angemeldet für</h2>
+          <h2 className="tls-type-section mb-4 flex items-center gap-2"><CalendarClock className="w-5 h-5 text-brand" /> Angemeldet für</h2>
           <div className="grid gap-3">
             {upcoming.map((row) => (
               <Link
@@ -51,7 +51,7 @@ export function TeamSchedule({ overview }) {
       )}
       {recent.length > 0 && (
         <section data-testid="team-recent">
-          <h2 className="tls-type-section mb-4 flex items-center gap-2"><Swords className="w-5 h-5 text-[#29B6E8]" /> Letzte Spiele</h2>
+          <h2 className="tls-type-section mb-4 flex items-center gap-2"><Swords className="w-5 h-5 text-brand" /> Letzte Spiele</h2>
           <div className="border border-white/10 bg-[#121212] rounded-sm divide-y divide-white/5">
             {recent.map((row) => (
               <Link key={row.match_id} to={`/matches/${row.match_id}`} data-testid={`team-recent-${row.match_id}`} className="flex items-center gap-3 px-3 sm:px-4 py-3 hover:bg-white/[0.03] transition">

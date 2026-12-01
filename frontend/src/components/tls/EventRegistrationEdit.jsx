@@ -83,7 +83,7 @@ export function EventRegistrationEdit({ event, own, onSaved }) {
   if (!open) {
     return (
       <button type="button" onClick={start} data-testid="event-edit-link"
-        className="tls-hit mt-2 inline-flex items-center gap-1.5 tls-type-small font-bold text-white/55 underline-offset-4 hover:text-[#29B6E8] hover:underline">
+        className="tls-hit mt-2 inline-flex items-center gap-1.5 tls-type-small font-bold text-white/55 underline-offset-4 hover:text-brand hover:underline">
         <Pencil className="w-3.5 h-3.5" /> Anmeldung ändern
       </button>
     );

@@ -28,7 +28,7 @@ function labelContent(label, required) {
 function borderClass(error) {
   return error
     ? "border-warn focus:border-warn"
-    : "border-white/10 focus:border-[#29B6E8]";
+    : "border-white/10 focus:border-brand";
 }
 
 export function AuthTextField({
@@ -113,7 +113,7 @@ export function AuthPasswordField({
           onClick={onToggle}
           aria-label={show ? "Passwort verbergen" : "Passwort anzeigen"}
           aria-controls={id}
-          className="absolute right-3 top-1/2 -translate-y-1/2 text-white/45 hover:text-[#29B6E8] transition"
+          className="absolute right-3 top-1/2 -translate-y-1/2 text-white/45 hover:text-brand transition"
         >
           {show ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
         </button>
@@ -173,7 +173,7 @@ export function AuthCheckboxField({ id, checked, onChange, required = false, err
           aria-invalid={!!error}
           aria-describedby={ids.describedBy}
           data-testid={testId}
-          className="mt-1 accent-[#29B6E8]"
+          className="mt-1 accent-brand"
         />
         <span className="min-w-0">
           {children}
@@ -189,7 +189,7 @@ export function AuthFormAlert({ id, tone = "error", children }) {
   const cls = tone === "success"
     ? "text-white/75 bg-ok/10 border-ok/30"
     : tone === "info"
-      ? "text-white/75 bg-[#29B6E8]/10 border-[#29B6E8]/30"
+      ? "text-white/75 bg-brand/10 border-brand/30"
     : "text-warn bg-warn/10 border-warn/35";
 
   return (

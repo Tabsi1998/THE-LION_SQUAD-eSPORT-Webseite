@@ -16,7 +16,7 @@ const TONES = {
   2: { border: "border-[#C0C0C0]/60", text: "text-[#E6E6E6]", glow: "from-[#C0C0C0]/20", label: "Silber" },
   3: { border: "border-[#CD7F32]/60", text: "text-[#E0A06A]", glow: "from-[#CD7F32]/20", label: "Bronze" },
 };
-const DEFAULT_TONE = { border: "border-[#29B6E8]/35", text: "text-[#29B6E8]", glow: "from-[#29B6E8]/15", label: "" };
+const DEFAULT_TONE = { border: "border-brand/35", text: "text-brand", glow: "from-brand/15", label: "" };
 
 export function awardTone(award) {
   return TONES[Number(award?.rank)] || DEFAULT_TONE;

@@ -226,7 +226,7 @@ export default function MemberAreaPage() {
                         <Link key={event.id} to={vereinPfad("helfen")} data-testid={`member-area-helping-event-${event.id}`} className="group flex items-center gap-4">
                           <DateTile day={event.day} />
                           <span className="min-w-0">
-                            <span className="block font-bold text-white break-words group-hover:text-[#29B6E8] transition">{event.label}</span>
+                            <span className="block font-bold text-white break-words group-hover:text-brand transition">{event.label}</span>
                             <span className="block tls-type-small text-white/55">{helperLine(event)}</span>
                           </span>
                         </Link>
@@ -239,12 +239,12 @@ export default function MemberAreaPage() {
                   <AreaSection id="news" title="Interne News" icon={Bell} testId="member-area-news" more={{ to: vereinPfad("news"), label: "Alle" }}>
                     <div className="space-y-3">
                       {internalNews.map((post) => (
-                        <Link key={post.id} to={`/news/${post.slug}`} className="group block border-l-2 border-white/15 pl-3 hover:border-[#29B6E8] transition">
+                        <Link key={post.id} to={`/news/${post.slug}`} className="group block border-l-2 border-white/15 pl-3 hover:border-brand transition">
                           <div className="tls-type-label text-white/45">
                             {formatWhen(post.published_at || post.created_at, { time: false })}
-                            {isRecent(post.published_at || post.created_at) ? <span className="ml-2 font-bold text-[#29B6E8]" data-testid={`member-area-news-new-${post.id}`}>neu</span> : null}
+                            {isRecent(post.published_at || post.created_at) ? <span className="ml-2 font-bold text-brand" data-testid={`member-area-news-new-${post.id}`}>neu</span> : null}
                           </div>
-                          <div className="font-bold text-white mt-0.5 break-words group-hover:text-[#29B6E8] transition">{post.title}</div>
+                          <div className="font-bold text-white mt-0.5 break-words group-hover:text-brand transition">{post.title}</div>
                         </Link>
                       ))}
                     </div>
@@ -260,7 +260,7 @@ export default function MemberAreaPage() {
                           <div className="flex-1 min-w-0">
                             <div className="font-bold tls-type-small text-white tls-wrap tls-wrap--title">{doc.title}</div>
                             <div className="tls-type-small text-white/45 tls-wrap">
-                              {isRecent(doc.created_at) ? <span className="mr-2 font-bold text-[#29B6E8]">neu</span> : null}
+                              {isRecent(doc.created_at) ? <span className="mr-2 font-bold text-brand">neu</span> : null}
                               {doc.original_filename}
                             </div>
                           </div>
@@ -388,7 +388,7 @@ function AreaSection({ id, title, icon: Icon, more, testId, children }) {
           <Icon className="w-4 h-4 shrink-0 text-white/55" aria-hidden="true" /> {title}
         </h2>
         {more ? (
-          <Link to={more.to} data-testid={testId ? `${testId}-more` : undefined} className="shrink-0 tls-type-label text-[#29B6E8] hover:underline">
+          <Link to={more.to} data-testid={testId ? `${testId}-more` : undefined} className="shrink-0 tls-type-label text-brand hover:underline">
             {more.label} →
           </Link>
         ) : null}
@@ -428,7 +428,7 @@ function MeetingCard({ meeting, busy, onAnswer }) {
         <DateTile day={meeting.day} />
         <div className="min-w-0 flex-1">
           {meta ? <div className="tls-type-label text-white/45">{meta}</div> : null}
-          <Link to={vereinPfad("versammlungen")} className="mt-0.5 block font-bold text-white break-words hover:text-[#29B6E8] transition">{meeting.title}</Link>
+          <Link to={vereinPfad("versammlungen")} className="mt-0.5 block font-bold text-white break-words hover:text-brand transition">{meeting.title}</Link>
           {meeting.place ? <div className="mt-0.5 inline-flex items-center gap-1 tls-type-small text-white/50"><MapPin className="w-3 h-3" aria-hidden="true" /> {meeting.place}</div> : null}
         </div>
       </div>
@@ -464,10 +464,10 @@ export function BirthdayNote() {
   if (!birthday) return null;
   const years = Number(birthday.data?.years);
   return (
-    <div data-testid="member-area-birthday" className="mt-6 border border-[#29B6E8]/40 bg-[#29B6E8]/5 rounded-sm p-5 flex flex-col sm:flex-row sm:items-center gap-4">
-      <Cake className="w-7 h-7 text-[#29B6E8] shrink-0" aria-hidden="true" />
+    <div data-testid="member-area-birthday" className="mt-6 border border-brand/40 bg-brand/5 rounded-sm p-5 flex flex-col sm:flex-row sm:items-center gap-4">
+      <Cake className="w-7 h-7 text-brand shrink-0" aria-hidden="true" />
       <div className="flex-1 min-w-0">
-        <div className="tls-type-label text-[#29B6E8]">Vereinsgeburtstag</div>
+        <div className="tls-type-label text-brand">Vereinsgeburtstag</div>
         <p className="mt-1 tls-type-body text-white/80">{years > 0 ? `Heute vor ${years} ${years === 1 ? "Jahr" : "Jahren"} wurde der Verein gegründet.` : "Heute hat der Verein Geburtstag."} Als Mitglied bekommst du dazu einen Jahres-Sticker für den Chat – jedes Jahr einen anderen.</p>
       </div>
       <StickerClaim testId="member-area-birthday-sticker" />

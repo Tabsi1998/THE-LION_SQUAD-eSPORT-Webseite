@@ -27,8 +27,8 @@ export function UploadProgressPanel({ progress, className = "" }) {
     <div className={`border border-white/10 bg-[#0A0A0A] rounded-sm p-4 shadow-sm shadow-black/30 ${className}`} data-testid="upload-progress">
       <div className="flex items-start justify-between gap-4">
         <div className="min-w-0">
-          <div className="flex items-center gap-2 tls-type-label text-[#29B6E8]">
-            <Icon className={`h-4 w-4 ${done && !hasFailures ? "text-ok" : hasFailures ? "text-warn" : "text-[#29B6E8]"}`} />
+          <div className="flex items-center gap-2 tls-type-label text-brand">
+            <Icon className={`h-4 w-4 ${done && !hasFailures ? "text-ok" : hasFailures ? "text-warn" : "text-brand"}`} />
             Upload
           </div>
           <div className="tls-wrap mt-2 tls-type-card text-white">
@@ -45,7 +45,7 @@ export function UploadProgressPanel({ progress, className = "" }) {
       </div>
 
       <div className="mt-4 h-2 overflow-hidden rounded-sm bg-white/10">
-        <div className={`h-full transition-all duration-300 ${hasFailures ? "bg-warn" : "bg-[#29B6E8]"}`} style={{ width: `${overallPercent}%` }} />
+        <div className={`h-full transition-all duration-300 ${hasFailures ? "bg-warn" : "bg-brand"}`} style={{ width: `${overallPercent}%` }} />
       </div>
 
       <div className="mt-3 grid gap-2 tls-type-small text-white/55 sm:grid-cols-4">

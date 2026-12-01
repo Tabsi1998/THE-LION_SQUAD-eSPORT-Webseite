@@ -51,7 +51,7 @@ function StaffelCard({ staffel, canSwap, onSwap, active }) {
             </span>
             {canSwap && !team.done ? (
               <button type="button" onClick={() => onSwap(team)} aria-pressed={active === team.squad_id} aria-label={`${team.display_name} tauschen`}
-                className={`tls-btn tls-btn--quiet inline-flex min-h-[40px] min-w-[40px] shrink-0 items-center justify-center rounded-sm ${active === team.squad_id ? "text-[#29B6E8]" : ""}`}
+                className={`tls-btn tls-btn--quiet inline-flex min-h-[40px] min-w-[40px] shrink-0 items-center justify-center rounded-sm ${active === team.squad_id ? "text-brand" : ""}`}
                 data-testid={`draw-swap-open-${team.squad_id}`}>
                 <ArrowLeftRight className="h-4 w-4" aria-hidden="true" />
               </button>

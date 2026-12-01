@@ -93,7 +93,7 @@ function ProceduresInbox({ seasonId }) {
                         {item.state === "open" ? (item.assignee ? `Übernommen von ${item.assignee.name}` : "Noch nicht übernommen") : `Entschieden ${item.resolved_at ? formatWhen(item.resolved_at) : ""}`}
                         {item.state === "open" && deadline ? <span className={`ml-2 tabular-nums ${TONE[deadlineTone(deadline, now)]}`}>· {item.target_at ? "Zielfrist" : "Stellungnahme"} {remainingText(deadline, now)}</span> : null}
                       </span>
-                      <Link to={`/matches/${item.match_id}#verfahren-${item.id}`} className="inline-flex min-h-11 items-center font-bold uppercase tracking-wider text-[#29B6E8] hover:underline" data-testid={`season-procedure-open-${item.id}`}>Zum Spiel</Link>
+                      <Link to={`/matches/${item.match_id}#verfahren-${item.id}`} className="inline-flex min-h-11 items-center font-bold uppercase tracking-wider text-brand hover:underline" data-testid={`season-procedure-open-${item.id}`}>Zum Spiel</Link>
                     </div>
                   )}
                 </li>
@@ -176,7 +176,7 @@ function ProtestSettings({ seasonId, canEdit }) {
               </label>
               {row.fixed ? <span className="row-start-1 col-start-2 tls-type-label text-quiet sm:col-start-3 sm:mt-5">fest</span> : (
                 <button type="button" onClick={() => set("protest_reasons", form.protest_reasons.filter((_, at) => at !== index))} aria-label={`Grund ${index + 1} entfernen`}
-                  className="row-start-1 col-start-2 flex min-h-11 min-w-11 items-center justify-center rounded-sm text-white/50 hover:text-live focus-visible:outline focus-visible:outline-1 focus-visible:outline-[#29B6E8] sm:col-start-3 sm:mt-5" data-testid={`protest-reason-remove-${index}`}>
+                  className="row-start-1 col-start-2 flex min-h-11 min-w-11 items-center justify-center rounded-sm text-white/50 hover:text-live focus-visible:outline focus-visible:outline-1 focus-visible:outline-brand sm:col-start-3 sm:mt-5" data-testid={`protest-reason-remove-${index}`}>
                   <Trash2 className="h-4 w-4" aria-hidden="true" />
                 </button>
               )}

@@ -22,12 +22,12 @@ export function LeagueRulesNote({ rules, testId = "league-rules-note", className
     <div className={`rounded-sm border px-4 py-3 tls-type-small ${state === "open" ? "border-warn/40 bg-warn/5" : "border-white/10 bg-[#121212]"} ${className}`}
       data-testid={testId} data-consent={state || "none"}>
       <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
-        <Link to={rules.url} className="inline-flex items-center gap-1.5 font-bold text-white hover:text-[#29B6E8]" data-testid={`${testId}-link`}>
-          <ScrollText className="h-4 w-4 text-[#29B6E8]" aria-hidden="true" /> Regelwerk
+        <Link to={rules.url} className="inline-flex items-center gap-1.5 font-bold text-white hover:text-brand" data-testid={`${testId}-link`}>
+          <ScrollText className="h-4 w-4 text-brand" aria-hidden="true" /> Regelwerk
         </Link>
         <span className="text-white/65" data-testid={`${testId}-version`}>{rules.label}{rules.valid_from ? ` · gültig ab ${dayLabel(rules.valid_from)}` : ""}</span>
         {pdfHref ? (
-          <a href={pdfHref} target="_blank" rel="noopener noreferrer" className="tls-hit inline-flex items-center gap-1 tls-type-label text-white/60 hover:text-[#29B6E8]" data-testid={`${testId}-pdf`}>
+          <a href={pdfHref} target="_blank" rel="noopener noreferrer" className="tls-hit inline-flex items-center gap-1 tls-type-label text-white/60 hover:text-brand" data-testid={`${testId}-pdf`}>
             <FileText className="h-3.5 w-3.5" aria-hidden="true" /> PDF
           </a>
         ) : null}

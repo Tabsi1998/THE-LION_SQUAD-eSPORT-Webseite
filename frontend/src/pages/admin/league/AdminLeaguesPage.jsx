@@ -25,8 +25,8 @@ import { ShortCaps } from "@/components/tls/ShortCaps";
 import { KIND_FIXED_HINT, PARTICIPANT_OPTIONS, SOLO, TEAM, gameAllowsSolo, isSoloLeague, participantKind, participantLabel } from "@/lib/leagueParticipants";
 
 const STATUS_TEXT = SEASON_STATUS_TEXT;
-const ICON_BUTTON = "p-1.5 text-white/50 hover:text-[#29B6E8] focus-visible:outline focus-visible:outline-1 focus-visible:outline-[#29B6E8] rounded-sm";
-const ICON_DANGER = ICON_BUTTON.replace("hover:text-[#29B6E8]", "hover:text-live");
+const ICON_BUTTON = "p-1.5 text-white/50 hover:text-brand focus-visible:outline focus-visible:outline-1 focus-visible:outline-brand rounded-sm";
+const ICON_DANGER = ICON_BUTTON.replace("hover:text-brand", "hover:text-live");
 const STEPS = [
   "Liga je Spiel anlegen – mit Co-Teams oder Spielern",
   "Season mit Beginn anlegen, dann Vorgaben, Sperrzeiten, Map-Pool, Regeltext und Sichtbarkeit festlegen",
@@ -246,7 +246,7 @@ export default function AdminLeaguesPage() {
         <ol className="mb-8 grid gap-x-6 gap-y-2 tls-type-small text-white/70 sm:grid-cols-2" data-testid="league-steps" aria-label="So entsteht eine Liga">
           {STEPS.map((step, index) => (
             <li key={step} className="flex gap-3">
-              <span className="mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full border border-[#29B6E8]/50 tls-type-small tls-type-num text-[#29B6E8]">{index + 1}</span>
+              <span className="mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full border border-brand/50 tls-type-small tls-type-num text-brand">{index + 1}</span>
               <span className="min-w-0">{step}</span>
             </li>
           ))}
@@ -254,7 +254,7 @@ export default function AdminLeaguesPage() {
       ) : null}
 
       {error ? <p className="tls-type-small text-warn" role="alert" data-testid="league-error">{error}</p> : null}
-      {data && canCreate && !games.length ? <p className="mb-4 tls-type-small text-white/60">Zuerst ein Spiel anlegen – unter <Link to="/admin/games" className="text-[#29B6E8] hover:underline">Spiele</Link>.</p> : null}
+      {data && canCreate && !games.length ? <p className="mb-4 tls-type-small text-white/60">Zuerst ein Spiel anlegen – unter <Link to="/admin/games" className="text-brand hover:underline">Spiele</Link>.</p> : null}
       {data && !leagues.length ? (
         <p className="border border-dashed border-white/15 rounded-sm px-4 py-6 tls-type-body text-white/60" data-testid="league-empty">
           Noch keine Liga. Lege eine je Spiel an – etwa die CoD-Liga – und darin die erste Season.
@@ -263,7 +263,7 @@ export default function AdminLeaguesPage() {
 
       <div className="space-y-6">
         {leagues.map((league) => (
-          <section key={league.id} id={leagueAnchorId(league.id)} tabIndex={-1} className="scroll-mt-24 border border-white/10 rounded-sm bg-[#121212] focus:outline-none focus-visible:ring-1 focus-visible:ring-[#29B6E8]" data-testid={`league-${league.slug}`} aria-label={league.name}>
+          <section key={league.id} id={leagueAnchorId(league.id)} tabIndex={-1} className="scroll-mt-24 border border-white/10 rounded-sm bg-[#121212] focus:outline-none focus-visible:ring-1 focus-visible:ring-brand" data-testid={`league-${league.slug}`} aria-label={league.name}>
             <header className="flex flex-wrap items-center justify-between gap-3 border-b border-white/10 px-4 py-3" style={accentStyle(league.accent_color)}>
               <LeagueEmblem src={league.emblem_url} size={40} testId={`league-emblem-${league.slug}`} />
               <div className="min-w-0 flex-1">
@@ -311,14 +311,14 @@ export default function AdminLeaguesPage() {
                 {league.seasons.map((season) => (
                   <li key={season.id}>
                     <Link to={`/admin/leagues/seasons/${season.id}`} data-testid={`season-link-${season.slug}`}
-                      className="flex items-center gap-3 px-4 py-3 hover:bg-white/[0.03] focus-visible:outline focus-visible:outline-1 focus-visible:outline-[#29B6E8]">
+                      className="flex items-center gap-3 px-4 py-3 hover:bg-white/[0.03] focus-visible:outline focus-visible:outline-1 focus-visible:outline-brand">
                       <span className="min-w-0 flex-1">
                         <span className="block font-semibold text-white">{season.name}</span>
                         <span className="block tls-type-small text-white/55">
                           ab {formatWhen(season.start_date, { time: false })} · {season.weeks_total} Wochen · {STATUS_TEXT[season.status] || "Unbekannt"}
                         </span>
                       </span>
-                      <span className={`shrink-0 rounded-sm px-2 py-0.5 tls-type-label ${season.visibility === "off" ? "bg-white/5 text-white/55" : "bg-[#29B6E8]/15 text-[#29B6E8]"}`}>
+                      <span className={`shrink-0 rounded-sm px-2 py-0.5 tls-type-label ${season.visibility === "off" ? "bg-white/5 text-white/55" : "bg-brand/15 text-brand"}`}>
                         {VISIBILITY_SHORT[season.visibility] || "Unbekannt"}
                       </span>
                       <ChevronRight className="w-4 h-4 shrink-0 text-white/40" aria-hidden="true" />

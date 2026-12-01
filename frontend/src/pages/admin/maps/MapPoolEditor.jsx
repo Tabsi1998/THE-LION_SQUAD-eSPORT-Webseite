@@ -36,7 +36,7 @@ const ORIGIN_TEXT = { tournament: "Pool des Turniers", stage: "eigener Pool der 
 // Wo Modi wieder aktiviert werden (#2249): auf der Spielseite im Reiter Modi - als Link, wo der Editor zur Bibliothek führen darf.
 function ModesPlace({ game, libraryLink }) {
   if (!libraryLink) return <>auf der Spielseite im Reiter Modi</>;
-  return <>auf der <Link to={gamePageUrl(game.id, "modi")} className="text-[#29B6E8] hover:text-white underline-offset-2 hover:underline" data-testid="pool-modes-link">Spielseite im Reiter Modi</Link></>;
+  return <>auf der <Link to={gamePageUrl(game.id, "modi")} className="text-brand hover:text-white underline-offset-2 hover:underline" data-testid="pool-modes-link">Spielseite im Reiter Modi</Link></>;
 }
 
 /** Die Modi einer Auswahl, die Maps haben - als Schlüssel. */
@@ -61,7 +61,7 @@ function Thumb({ item }) {
       {item.image_url ? (
         <LazyImg src={item.image_url} alt="" sizes="48px" widths={[160]} className="absolute inset-0 h-full w-full object-cover" />
       ) : (
-        <span className="absolute inset-0 flex items-center justify-center text-[#29B6E8]/40"><MapIcon className="w-3.5 h-3.5" /></span>
+        <span className="absolute inset-0 flex items-center justify-center text-brand/40"><MapIcon className="w-3.5 h-3.5" /></span>
       )}
     </span>
   );
@@ -95,10 +95,10 @@ function ModeGroup({ mode, label, icon, iconChanged = false, library, selected, 
             const on = position >= 0;
             return (
               <li key={item.id} data-testid={`${testId}-map-${keyOf(mode) || "alle"}-${item.id}`} data-map-id={item.id}
-                className={`tls-map-pick flex items-center gap-2 rounded-sm border px-2 py-1.5 ${on ? "border-[#29B6E8]/50 bg-[#29B6E8]/[0.07]" : "border-transparent"}`}>
-                <span className={`w-5 text-right tls-type-small font-bold tabular-nums ${on ? "text-[#29B6E8]" : "text-transparent"}`} aria-hidden="true">{on ? position + 1 : "–"}</span>
+                className={`tls-map-pick flex items-center gap-2 rounded-sm border px-2 py-1.5 ${on ? "border-brand/50 bg-brand/[0.07]" : "border-transparent"}`}>
+                <span className={`w-5 text-right tls-type-small font-bold tabular-nums ${on ? "text-brand" : "text-transparent"}`} aria-hidden="true">{on ? position + 1 : "–"}</span>
                 <label className="flex min-w-0 flex-1 cursor-pointer items-center gap-2 tls-type-small text-white/85">
-                  <input type="checkbox" checked={on} disabled={disabled} onChange={() => onToggle(mode, item.id)} aria-label={`${item.name} in ${name}`} className="accent-[#29B6E8]" />
+                  <input type="checkbox" checked={on} disabled={disabled} onChange={() => onToggle(mode, item.id)} aria-label={`${item.name} in ${name}`} className="accent-brand" />
                   <Thumb item={item} />
                   <span className="tls-wrap tls-wrap--title">{item.name}</span>
                   {mapStatusOf(item) === "inactive" ? (
@@ -108,11 +108,11 @@ function ModeGroup({ mode, label, icon, iconChanged = false, library, selected, 
                 {on ? (
                   <span className="flex shrink-0 items-center">
                     <button type="button" disabled={disabled || position === 0} onClick={() => onMove(mode, item.id, -1)} aria-label={`${item.name} in ${name} nach oben`}
-                      className="p-1.5 text-white/50 hover:text-[#29B6E8] disabled:opacity-25 disabled:hover:text-white/50 focus-visible:outline focus-visible:outline-1 focus-visible:outline-[#29B6E8] rounded-sm">
+                      className="p-1.5 text-white/50 hover:text-brand disabled:opacity-25 disabled:hover:text-white/50 focus-visible:outline focus-visible:outline-1 focus-visible:outline-brand rounded-sm">
                       <ArrowUp className="w-3.5 h-3.5" aria-hidden="true" />
                     </button>
                     <button type="button" disabled={disabled || position === selected.length - 1} onClick={() => onMove(mode, item.id, 1)} aria-label={`${item.name} in ${name} nach unten`}
-                      className="p-1.5 text-white/50 hover:text-[#29B6E8] disabled:opacity-25 disabled:hover:text-white/50 focus-visible:outline focus-visible:outline-1 focus-visible:outline-[#29B6E8] rounded-sm">
+                      className="p-1.5 text-white/50 hover:text-brand disabled:opacity-25 disabled:hover:text-white/50 focus-visible:outline focus-visible:outline-1 focus-visible:outline-brand rounded-sm">
                       <ArrowDown className="w-3.5 h-3.5" aria-hidden="true" />
                     </button>
                   </span>
@@ -212,7 +212,7 @@ export function MapPoolEditor({ title, hint = "", game, library = [], entry = nu
     <section className="border border-white/10 rounded-sm bg-[#121212] p-4 space-y-3" aria-label={title} data-testid={testId}>
       <div className="flex flex-wrap items-start justify-between gap-2">
         <div className="min-w-0">
-          <h3 className="tls-type-label text-[#29B6E8]">{title}</h3>
+          <h3 className="tls-type-label text-brand">{title}</h3>
           {hint ? <p className="mt-0.5 tls-type-small text-white/50">{hint}</p> : null}
         </div>
         <div className="text-right tls-type-small text-white/55 tabular-nums" data-testid={`${testId}-status`}>
@@ -226,7 +226,7 @@ export function MapPoolEditor({ title, hint = "", game, library = [], entry = nu
       ) : library.length === 0 ? (
         <p className="tls-type-small text-white/55" data-testid={`${testId}-no-maps`}>
           Für {game.name} gibt es noch keine aktiven Maps.
-          {libraryLink ? <> <Link to={gamePageUrl(game.id, "maps")} className="text-[#29B6E8] hover:text-white underline-offset-2 hover:underline">Maps anlegen</Link></> : null}
+          {libraryLink ? <> <Link to={gamePageUrl(game.id, "maps")} className="text-brand hover:text-white underline-offset-2 hover:underline">Maps anlegen</Link></> : null}
         </p>
       ) : null}
 
@@ -258,7 +258,7 @@ export function MapPoolEditor({ title, hint = "", game, library = [], entry = nu
       {game && withoutMode.length ? (
         <p role="status" className="rounded-sm border border-white/15 bg-white/[0.03] px-3 py-2 tls-type-small text-white/70" data-testid={`${testId}-without-mode`}>
           {withoutMode.length === 1 ? "1 Map hat" : `${withoutMode.length} Maps haben`} noch keinen Modus und {withoutMode.length === 1 ? "steht" : "stehen"} hier nicht zur Wahl.
-          {libraryLink ? <> <Link to={gamePageUrl(game.id, "maps")} className="text-[#29B6E8] hover:text-white underline-offset-2 hover:underline">Zuordnen</Link></> : " Zuordnen auf der Spielseite im Reiter Maps."}
+          {libraryLink ? <> <Link to={gamePageUrl(game.id, "maps")} className="text-brand hover:text-white underline-offset-2 hover:underline">Zuordnen</Link></> : " Zuordnen auf der Spielseite im Reiter Maps."}
         </p>
       ) : null}
 
@@ -272,7 +272,7 @@ export function MapPoolEditor({ title, hint = "", game, library = [], entry = nu
             </button>
             {sources.length ? (
               <select value="" disabled={disabled || noModeLeft} onChange={(event) => copyFrom(event.target.value)} data-testid={`${testId}-copy`} aria-label="Pool übernehmen von"
-                className="bg-[#0A0A0A] border border-white/10 focus:border-[#29B6E8] px-2 py-1.5 rounded-sm text-xs text-white focus:outline-none">
+                className="bg-[#0A0A0A] border border-white/10 focus:border-brand px-2 py-1.5 rounded-sm text-xs text-white focus:outline-none">
                 <option value="">Übernehmen von …</option>
                 {sources.map((source) => <option key={source.key} value={source.key}>{source.label}</option>)}
               </select>
@@ -292,8 +292,8 @@ export function MapPoolEditor({ title, hint = "", game, library = [], entry = nu
                   const on = picked.includes(key);
                   const maps = (rawSelection[key] || []).length;
                   return (
-                    <label key={key} className={`inline-flex min-h-[44px] cursor-pointer select-none items-center gap-2 rounded-sm border px-3 py-1.5 tls-type-small focus-within:outline focus-within:outline-1 focus-within:outline-[#29B6E8] ${on ? "border-[#29B6E8]/70 bg-[#29B6E8]/10 text-white" : "border-white/10 bg-[#0A0A0A] text-white/65"}`}>
-                      <input type="checkbox" checked={on} disabled={disabled} onChange={() => togglePicked(key)} className="accent-[#29B6E8]" data-testid={`${testId}-pick-${key}`} />
+                    <label key={key} className={`inline-flex min-h-[44px] cursor-pointer select-none items-center gap-2 rounded-sm border px-3 py-1.5 tls-type-small focus-within:outline focus-within:outline-1 focus-within:outline-brand ${on ? "border-brand/70 bg-brand/10 text-white" : "border-white/10 bg-[#0A0A0A] text-white/65"}`}>
+                      <input type="checkbox" checked={on} disabled={disabled} onChange={() => togglePicked(key)} className="accent-brand" data-testid={`${testId}-pick-${key}`} />
                       <ModeIcon src={icon} size="xs" testId={`${testId}-pick-${key}-icon`} />
                       {renderModeLabel ? renderModeLabel(mode, label || mode) : (label || mode)}
                       {on ? <span className={`tls-type-small tabular-nums ${maps ? "text-white/55" : "text-warn"}`}>{maps ? `${maps} ${maps === 1 ? "Map" : "Maps"}` : "noch keine Map"}</span> : null}

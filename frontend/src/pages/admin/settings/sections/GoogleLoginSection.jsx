@@ -5,8 +5,8 @@ import { GOOGLE_SWITCHES } from "../shared";
 export function GoogleLoginSection({ authConfig, setAuthConfig, savingAuth, testingGoogle, saveAuth, testGoogleConfig, authSwitches }) {
   return (
     <div className="max-w-2xl space-y-4" data-testid="auth-settings">
-      <div className="border border-[#29B6E8]/25 bg-[#29B6E8]/5 rounded-sm p-4 tls-type-small text-white/70">
-        <div className="font-bold uppercase text-[#29B6E8] mb-1">Google</div>
+      <div className="border border-brand/25 bg-brand/5 rounded-sm p-4 tls-type-small text-white/70">
+        <div className="font-bold uppercase text-brand mb-1">Google</div>
         <p>Anmeldung und Registrierung mit Google über ein Google-Cloud-Projekt des Vereins; ein Client Secret ist für die Anmeldung nicht erforderlich. Die YouTube-Verknüpfung hat ihre eigene Seite unter Verbindungen → YouTube; wer sich überhaupt registrieren darf, steht unter System → Zugang.</p>
       </div>
       <SetupGuide guideKey="google_login" />
@@ -27,10 +27,10 @@ export function GoogleLoginSection({ authConfig, setAuthConfig, savingAuth, test
           placeholder="123456789-abcdef.apps.googleusercontent.com"
           autoComplete="off"
           data-testid="auth-google-client-id"
-          className="w-full bg-[#0A0A0A] border border-white/10 rounded-sm px-3 py-2.5 text-sm font-mono focus:border-[#29B6E8] outline-none"
+          className="w-full bg-[#0A0A0A] border border-white/10 rounded-sm px-3 py-2.5 text-sm font-mono focus:border-brand outline-none"
         />
         <div className="flex flex-wrap gap-2">
-          <button type="button" disabled={savingAuth} onClick={() => saveAuth(authConfig)} className="px-4 py-2 bg-[#29B6E8] text-black tls-type-label rounded-sm disabled:opacity-50" data-testid="auth-google-save">
+          <button type="button" disabled={savingAuth} onClick={() => saveAuth(authConfig)} className="px-4 py-2 bg-brand text-black tls-type-label rounded-sm disabled:opacity-50" data-testid="auth-google-save">
             Client ID speichern
           </button>
           <button type="button" disabled={testingGoogle || !authConfig.google_configured} onClick={testGoogleConfig} className="px-4 py-2 border border-white/15 tls-type-label rounded-sm disabled:opacity-40" data-testid="auth-google-test">

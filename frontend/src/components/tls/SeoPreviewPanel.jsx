@@ -76,7 +76,7 @@ export function SeoPreviewPanel({ path, fallback = {}, className = "" }) {
     <section className={`border border-white/10 bg-[#0A0A0A] rounded-sm p-4 space-y-4 ${className}`}>
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <div className="tls-type-label text-[#29B6E8]">So erscheint der Beitrag</div>
+          <div className="tls-type-label text-brand">So erscheint der Beitrag</div>
           <div className="mt-1 tls-type-small text-white/45">Bei Google und beim Teilen – mit Link und ob Suchmaschinen ihn finden dürfen.</div>
         </div>
         <span className="rounded-sm border border-white/10 px-2 py-1 tls-type-label text-white/45">
@@ -87,7 +87,7 @@ export function SeoPreviewPanel({ path, fallback = {}, className = "" }) {
       <div className="grid gap-4 lg:grid-cols-[1.1fr_0.9fr]">
         <div className="rounded-sm border border-white/10 bg-white p-4 text-[#202124]">
           <div className="flex items-center gap-2 tls-type-small text-[#4d5156]">
-            <Search className="h-3.5 w-3.5 text-[#29B6E8]" />
+            <Search className="h-3.5 w-3.5 text-brand" />
             <span className="truncate">{hostLabel(urlLabel)}</span>
           </div>
           <div className="mt-1 truncate tls-type-small text-[#3c4043]">{urlLabel}</div>
@@ -107,7 +107,7 @@ export function SeoPreviewPanel({ path, fallback = {}, className = "" }) {
           </div>
           <div className="space-y-1 p-3">
             <div className="flex items-center gap-1.5 tls-type-label text-quiet">
-              <Share2 className="h-3 w-3 text-[#29B6E8]" />
+              <Share2 className="h-3 w-3 text-brand" />
               Beim Teilen
             </div>
             <div className="line-clamp-2 tls-type-small font-bold text-white">{title}</div>
@@ -118,7 +118,7 @@ export function SeoPreviewPanel({ path, fallback = {}, className = "" }) {
 
       <div className="grid gap-2 tls-type-small text-white/50 sm:grid-cols-2">
         <div className="flex min-w-0 items-center gap-2 rounded-sm border border-white/10 bg-[#121212] px-3 py-2">
-          <Link2 className="h-3.5 w-3.5 shrink-0 text-[#29B6E8]" />
+          <Link2 className="h-3.5 w-3.5 shrink-0 text-brand" />
           <span className="truncate">{canonical || "Der Link steht nach dem ersten Speichern fest."}</span>
         </div>
         <div className="rounded-sm border border-white/10 bg-[#121212] px-3 py-2">

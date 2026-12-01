@@ -16,10 +16,10 @@ export const CATEGORY_LABELS = {
 };
 
 const CATEGORY_COLORS = {
-  statutes: ROLE_COLORS.honor, minutes: "#9F7AEA", form: "#29B6E8",
-  regulations: ROLE_COLORS.quiet, guideline: "#10B981", download: "#29B6E8",
+  statutes: ROLE_COLORS.honor, minutes: "#9F7AEA", form: "#23AAE1",
+  regulations: ROLE_COLORS.quiet, guideline: "#10B981", download: "#23AAE1",
   media_kit: ROLE_COLORS.brand, presentation: "#9F7AEA", template: "#10B981", other: "#6B7280",
-  resolution: "#9F7AEA", audit_report: ROLE_COLORS.quiet, account: "#10B981", payout: "#10B981", letter: "#29B6E8", ballot: ROLE_COLORS.honor,
+  resolution: "#9F7AEA", audit_report: ROLE_COLORS.quiet, account: "#10B981", payout: "#10B981", letter: "#23AAE1", ballot: ROLE_COLORS.honor,
 };
 
 function fmtSize(bytes) {
@@ -41,7 +41,7 @@ export function DocumentGroup({ label, docs, onView }) {
 }
 
 export function DocumentRow({ d, onView }) {
-  const c = CATEGORY_COLORS[d.category] || "#29B6E8";
+  const c = CATEGORY_COLORS[d.category] || "#23AAE1";
   const isPdf = /pdf$/i.test(d.mime || "") || /\.pdf$/i.test(d.original_filename || "");
   return (
     <div data-testid={`doc-row-${d.id}`} className="border border-white/10 hover:border-white/25 rounded-sm bg-[#121212] p-4 flex flex-col sm:flex-row sm:items-center gap-4 transition">

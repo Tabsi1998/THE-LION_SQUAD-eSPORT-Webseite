@@ -102,7 +102,7 @@ export function PartyHatArt({ size = 24 }) {
       <defs>
         <clipPath id={cone}><path d="M20 6 L35 45 Q20 50 5 45 Z" /></clipPath>
       </defs>
-      <path d="M20 6 L35 45 Q20 50 5 45 Z" fill="#29B6E8" />
+      <path d="M20 6 L35 45 Q20 50 5 45 Z" fill="#23AAE1" />
       <g clipPath={`url(#${cone})`}>
         <path d="M2 30 L38 14 M2 42 L38 26 M2 54 L38 38" stroke="#FFD700" strokeWidth="4.2" />
         <circle cx="17" cy="23" r="1.6" fill="#ff4fa3" />

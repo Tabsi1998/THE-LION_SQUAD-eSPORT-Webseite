@@ -170,9 +170,9 @@ export function InviteMemberPanel({ team }) {
   };
 
   return (
-    <section className="border border-[#29B6E8]/25 bg-[#29B6E8]/5 rounded-sm p-4 space-y-3" data-testid="team-invite-members">
+    <section className="border border-brand/25 bg-brand/5 rounded-sm p-4 space-y-3" data-testid="team-invite-members">
       <div>
-        <div className="tls-type-label text-[#29B6E8]">Persönlich einladen</div>
+        <div className="tls-type-label text-brand">Persönlich einladen</div>
         <p className="mt-1 tls-type-small text-white/45">Benutzer suchen – die Einladung landet bei ihnen in der Glocke.</p>
       </div>
       <div className="relative">

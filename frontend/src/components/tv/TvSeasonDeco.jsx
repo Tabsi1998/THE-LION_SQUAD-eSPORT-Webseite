@@ -9,7 +9,7 @@ import { useTv } from "./TvScreen";
 
 const TRACK = { snow: "fall", confetti: "fall", petals: "fall", sparks: "rise", bats: "fly", stars: "stay", candles: "stay" };
 const COLORS = {
-  confetti: ["#29b6e8", "#ffd700", "#ff5fa2", "#00ff88", "#ffffff"],
+  confetti: ["#23aae1", "#ffd700", "#ff5fa2", "#00ff88", "#ffffff"],
   petals: ["#ffc6dd", "#fff3a6", "#c8f5c0", "#d8c8ff"],
 };
 

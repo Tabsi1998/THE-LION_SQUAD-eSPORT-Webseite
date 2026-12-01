@@ -6,7 +6,7 @@ export function ExternalMediaNotice({
   service = "Externes Medium",
   reason = "Dieses externe Medium wird erst nach deiner Zustimmung geladen.",
   url = "",
-  accent = "#29B6E8",
+  accent = "#23AAE1",
   compact = false,
   testId,
 }) {

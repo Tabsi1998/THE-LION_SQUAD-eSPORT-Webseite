@@ -31,7 +31,7 @@ export default function AdminFeedbackPage() {
   const summary = data?.summary;
   return (
     <AdminLayout>
-      <span className="tls-type-label text-[#29B6E8]">eSports</span>
+      <span className="tls-type-label text-brand">eSports</span>
       <h1 className="tls-type-title mt-1"><ShortCaps>Rückmeldungen</ShortCaps></h1>
       <p className="mt-2 mb-5 tls-type-body text-white/60 max-w-2xl">Was Teilnehmende nach Turnieren und Events sagen, ohne Namen. Unter {data?.min_for_details ?? 3} Antworten steht nur die Zahl: Bei zwei Leuten wüsste man sonst, wer was geschrieben hat.</p>
 
@@ -51,7 +51,7 @@ export default function AdminFeedbackPage() {
           <div className="flex gap-1 mb-4" role="group" aria-label="Art">
             {KIND_FILTERS.map(([value, label]) => (
               <button key={value} type="button" aria-pressed={kind === value} onClick={() => { setKind(value); setOpen(""); }} data-testid={`feedback-filter-${value || "all"}`}
-                className={`px-3 py-2 border rounded-sm tls-type-label ${kind === value ? "border-[#29B6E8] text-[#29B6E8] bg-[#29B6E8]/10" : "border-white/15 text-white/55 hover:text-white"}`}>
+                className={`px-3 py-2 border rounded-sm tls-type-label ${kind === value ? "border-brand text-brand bg-brand/10" : "border-white/15 text-white/55 hover:text-white"}`}>
                 {label}
               </button>
             ))}
@@ -80,7 +80,7 @@ export default function AdminFeedbackPage() {
                           ? <div className="inline-flex items-center gap-1 font-black text-honor" data-testid={`feedback-average-${item.target_id}`}>{averageLabel(item.average)} <Star className="w-4 h-4 fill-honor" aria-hidden="true" /></div>
                           : <div className="tls-type-small text-quiet" data-testid={`feedback-few-${item.target_id}`}>zu wenige</div>}
                         {item.details && (
-                          <button type="button" aria-expanded={expanded} onClick={() => setOpen(expanded ? "" : key)} data-testid={`feedback-open-${item.target_id}`} className="tls-type-label text-[#29B6E8] hover:underline">
+                          <button type="button" aria-expanded={expanded} onClick={() => setOpen(expanded ? "" : key)} data-testid={`feedback-open-${item.target_id}`} className="tls-type-label text-brand hover:underline">
                             {expanded ? "Zuklappen" : "Auswertung"}
                           </button>
                         )}

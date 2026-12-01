@@ -394,8 +394,8 @@ export default function TournamentLeadPage() {
 
         <div className="mt-6 flex flex-wrap items-center gap-x-1 border-b border-white/10" role="tablist" aria-label="Turnierleitung" data-testid="lead-tabs">
           {[...(queue ? [["cockpit", "Cockpit", Gauge]] : []), ["attention", <><span className={compactTabs ? "hidden sm:inline" : ""}>Braucht </span>Aufmerksamkeit ({cases})</>, AlertTriangle], ...(canCheckIn ? [["checkin", "Check-in", UserCheck]] : []), ...(queue ? [["stations", "Stationen", MonitorPlay]] : []), ["results", "Ergebnisse", ClipboardCheck], ...(canNotice ? [["notice", "Hinweis", Megaphone]] : [])].map(([key, label, Icon]) => (
-            <button key={key} type="button" role="tab" aria-selected={activeTab === key} onClick={() => setTab(key)} className={`inline-flex min-h-[44px] shrink-0 items-center gap-1.5 sm:gap-2 whitespace-nowrap border-b-2 px-2 sm:px-3 tls-type-small font-bold uppercase tracking-wider ${activeTab === key ? "border-[#29B6E8] text-white" : "border-transparent text-white/50"}`} data-testid={`lead-tab-${key}`}>
-              <Icon className={`${compactTabs ? "hidden sm:block" : ""} w-4 h-4 shrink-0 ${key === "attention" && cases ? "text-warn" : "text-[#29B6E8]"}`} />
+            <button key={key} type="button" role="tab" aria-selected={activeTab === key} onClick={() => setTab(key)} className={`inline-flex min-h-[44px] shrink-0 items-center gap-1.5 sm:gap-2 whitespace-nowrap border-b-2 px-2 sm:px-3 tls-type-small font-bold uppercase tracking-wider ${activeTab === key ? "border-brand text-white" : "border-transparent text-white/50"}`} data-testid={`lead-tab-${key}`}>
+              <Icon className={`${compactTabs ? "hidden sm:block" : ""} w-4 h-4 shrink-0 ${key === "attention" && cases ? "text-warn" : "text-brand"}`} />
               {/* Ein Textblock (Review N8): sonst setzt der Flex-Abstand zwischen „Braucht “ und „Aufmerksamkeit“ eine zweite Lücke. */}
               <span data-testid={`lead-tab-label-${key}`}>{label}</span>
             </button>
@@ -462,7 +462,7 @@ export default function TournamentLeadPage() {
         {activeTab === "results" ? (<>
         <div className="mt-4 grid grid-cols-3 gap-1 rounded-sm border border-white/10 bg-white/5 p-1" role="group" aria-label="Filter" data-testid="lead-filters">
           {FILTERS.map(([key, label, count]) => (
-            <button key={key} type="button" aria-pressed={filter === key} onClick={() => setFilter(key)} className={`min-h-[40px] rounded-sm tls-type-label ${filter === key ? "bg-[#29B6E8] text-black" : "text-white/60"}`} data-testid={`lead-filter-${key}`}>
+            <button key={key} type="button" aria-pressed={filter === key} onClick={() => setFilter(key)} className={`min-h-[40px] rounded-sm tls-type-label ${filter === key ? "bg-brand text-black" : "text-white/60"}`} data-testid={`lead-filter-${key}`}>
               {label} ({data?.counts?.[count] ?? 0})
             </button>
           ))}
@@ -609,7 +609,7 @@ function AttentionRow({ item, highlighted, busy, canEnter, conflict = false, mov
   return (
     <div id={`fall-${item.id}`} tabIndex={-1} className={`outline-none rounded-sm border bg-[#121212] p-3 ${highlighted ? "border-brand/70 ring-2 ring-brand/40" : bad ? "border-warn/45" : "border-white/15"}`} data-testid={`lead-case-${item.id}`}>
       <div className="flex items-center gap-3">
-        <div className={`flex h-12 w-14 shrink-0 items-center justify-center rounded-sm border text-center tls-type-label leading-tight ${bad ? "border-warn/50 text-warn" : "border-[#29B6E8]/40 text-[#29B6E8]"}`}>
+        <div className={`flex h-12 w-14 shrink-0 items-center justify-center rounded-sm border text-center tls-type-label leading-tight ${bad ? "border-warn/50 text-warn" : "border-brand/40 text-brand"}`}>
           {item.station_text ? item.station_text.split(" · ")[0] : "ohne Station"}
         </div>
         <div className="min-w-0 flex-1">
@@ -663,7 +663,7 @@ function LeadRow({ item, onEnter }) {
   const held = item.hold;
   return (
     <div className={`flex items-center gap-3 rounded-sm border p-3 ${missing ? "border-warn/45 bg-warn/5" : "border-white/10 bg-[#121212]"}`} data-testid={`lead-row-${item.id}`} data-missing={missing ? "true" : "false"}>
-      <div className={`flex h-12 w-14 shrink-0 flex-col items-center justify-center rounded-sm border text-center tls-type-label leading-tight ${item.station_text ? "border-[#29B6E8]/40 text-[#29B6E8]" : "border-white/10 text-quiet"}`}>
+      <div className={`flex h-12 w-14 shrink-0 flex-col items-center justify-center rounded-sm border text-center tls-type-label leading-tight ${item.station_text ? "border-brand/40 text-brand" : "border-white/10 text-quiet"}`}>
         {item.station_text ? item.station_text.split(" · ")[0] : "ohne Station"}
       </div>
       <div className="min-w-0 flex-1">
@@ -680,7 +680,7 @@ function LeadRow({ item, onEnter }) {
         ) : null}
       </div>
       {held ? (
-        <span className="shrink-0 tls-type-small font-bold text-[#29B6E8]" data-testid={`lead-held-${item.id}`}>{held.mine ? "gespeichert" : `${held.actor_name} trägt ein`}</span>
+        <span className="shrink-0 tls-type-small font-bold text-brand" data-testid={`lead-held-${item.id}`}>{held.mine ? "gespeichert" : `${held.actor_name} trägt ein`}</span>
       ) : item.can_enter ? (
         <button type="button" onClick={onEnter} className="tls-btn tls-btn--primary shrink-0 min-h-[44px] px-4 py-2 rounded-sm tls-type-label" data-testid={`lead-enter-${item.id}`}>Eintragen</button>
       ) : item.conflict ? (

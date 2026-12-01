@@ -291,7 +291,7 @@ function SoloRoster({ data, label, lines, busy, open, setOpen, onApprove, error 
         </ul>
       ) : null}
       <p className="mb-4 inline-flex items-center gap-2 tls-type-small text-white/70" data-testid="season-roster-counts">
-        <IdCard className="h-4 w-4 text-[#29B6E8]" aria-hidden="true" /> {countsLine(data.counts)}
+        <IdCard className="h-4 w-4 text-brand" aria-hidden="true" /> {countsLine(data.counts)}
       </p>
       {!groups.length ? <p className="tls-type-small text-white/50" data-testid="season-roster-empty">Noch kein Spieler zugeteilt.</p> : null}
       <div className="space-y-4">
@@ -440,7 +440,7 @@ export function SeasonRosterPanel({ seasonId }) {
             </button>
           </form>
           <p className="inline-flex items-center gap-2 tls-type-small text-white/70" data-testid="season-roster-counts">
-            <IdCard className="h-4 w-4 text-[#29B6E8]" aria-hidden="true" /> {countsLine(data.counts)}
+            <IdCard className="h-4 w-4 text-brand" aria-hidden="true" /> {countsLine(data.counts)}
           </p>
           {!data.squads.length ? <p className="tls-type-small text-white/50">Noch kein Co-Team zugeteilt.</p> : null}
           {data.squads.map((squad) => (

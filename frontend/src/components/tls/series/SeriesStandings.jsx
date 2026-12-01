@@ -44,7 +44,7 @@ function Name({ row }) {
   return (
     <span className="flex items-center gap-2 min-w-0">
       {row.club_member && row.profile_slug ? (
-        <Link to={`/members/${row.profile_slug}`} className="tls-standing-name text-white font-semibold hover:text-[#29B6E8] focus-visible:text-[#29B6E8]">{name}</Link>
+        <Link to={`/members/${row.profile_slug}`} className="tls-standing-name text-white font-semibold hover:text-brand focus-visible:text-brand">{name}</Link>
       ) : (
         <span className={`tls-standing-name ${row.name_hidden ? "text-white/40 italic" : "text-white font-medium"}`}>{name}</span>
       )}
@@ -165,7 +165,7 @@ function DesktopTable({ rows, columns, groups, topN, cutAfter, label, view }) {
   const span = columns.length + 3 + (extraColumn ? 1 : 0);
   return (
     // eslint-disable-next-line jsx-a11y/no-noninteractive-tabindex -- eine scrollbare Fläche muss per Tastatur erreichbar sein (axe: scrollable-region-focusable)
-    <div role="region" aria-label={label} tabIndex={0} className="tls-standings hidden md:block border border-white/10 rounded-md bg-[var(--tls-surface-1)] tls-swipe pb-0 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#29B6E8]" data-testid="series-table">
+    <div role="region" aria-label={label} tabIndex={0} className="tls-standings hidden md:block border border-white/10 rounded-md bg-[var(--tls-surface-1)] tls-swipe pb-0 focus:outline-none focus-visible:ring-2 focus-visible:ring-brand" data-testid="series-table">
       <table className="w-full tls-type-small tabular-nums">
         {groups ? <WeekendHead groups={groups} columns={columns} label={label} extraColumn={extraColumn} roundHref={view.roundHref} /> : (
         <thead className="tls-type-label text-white/50">
@@ -257,7 +257,7 @@ function MobileCards({ rows, allCount, columns, topN, expanded, onExpand, view }
         ))}
       </ol>
       {!expanded && shown.length < allCount && (
-        <button type="button" onClick={onExpand} className="mt-3 w-full min-h-[44px] border border-white/15 rounded-md tls-type-small font-semibold text-white/80 hover:border-[#29B6E8]/60 hover:text-white" data-testid="series-expand">
+        <button type="button" onClick={onExpand} className="mt-3 w-full min-h-[44px] border border-white/15 rounded-md tls-type-small font-semibold text-white/80 hover:border-brand/60 hover:text-white" data-testid="series-expand">
           Ganze Tabelle zeigen ({allCount})
         </button>
       )}
@@ -308,7 +308,7 @@ export function SeriesStandings({
             type="button"
             aria-pressed={clubOnly}
             onClick={() => setClubOnly((value) => !value)}
-            className={`min-h-[36px] px-3 rounded-md border tls-type-label transition-colors ${clubOnly ? "border-[#29B6E8]/70 bg-[#29B6E8]/10 text-[#29B6E8]" : "border-white/15 text-white/65 hover:text-white hover:border-white/30"}`}
+            className={`min-h-[36px] px-3 rounded-md border tls-type-label transition-colors ${clubOnly ? "border-brand/70 bg-brand/10 text-brand" : "border-white/15 text-white/65 hover:text-white hover:border-white/30"}`}
             data-testid="series-filter-club"
           >
             {filterLabel}

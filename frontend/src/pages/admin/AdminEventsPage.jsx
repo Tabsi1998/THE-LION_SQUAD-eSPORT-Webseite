@@ -278,7 +278,7 @@ export default function AdminEventsPage() {
               <div className="mt-3 flex flex-wrap gap-2">
                 {eventIsOver(e) && <RecapButton event={e} busy={creatingRecapId === e.id} onClick={() => createRecapDraft(e)} testPrefix="event-card-recap" />}
                 {e.has_registration && !e.registration_url && (
-                  <button type="button" onClick={() => navigate(`/events/${e.slug || e.id}/leitung`)} data-testid={`event-card-registrations-${e.id}`} className="tls-type-label px-3 py-2 rounded-sm border border-[#29B6E8]/40 text-[#29B6E8] inline-flex items-center gap-1">
+                  <button type="button" onClick={() => navigate(`/events/${e.slug || e.id}/leitung`)} data-testid={`event-card-registrations-${e.id}`} className="tls-type-label px-3 py-2 rounded-sm border border-brand/40 text-brand inline-flex items-center gap-1">
                     <UserCheck className="w-3 h-3" /> Anmeldungen
                   </button>
                 )}
@@ -333,7 +333,7 @@ export default function AdminEventsPage() {
                       {/* Rückblick (#1373): erst wenn das Event vorbei ist - dann als erster Knopf. */}
                       {eventIsOver(e) && <RecapButton event={e} busy={creatingRecapId === e.id} onClick={() => createRecapDraft(e)} />}
                       {e.has_registration && !e.registration_url && (
-                        <button onClick={() => navigate(`/events/${e.slug || e.id}/leitung`)} data-testid={`event-registrations-${e.id}`} className="tls-type-label px-3 py-1 rounded-sm border border-[#29B6E8]/40 text-[#29B6E8] hover:bg-[#29B6E8]/10 inline-flex items-center gap-1">
+                        <button onClick={() => navigate(`/events/${e.slug || e.id}/leitung`)} data-testid={`event-registrations-${e.id}`} className="tls-type-label px-3 py-1 rounded-sm border border-brand/40 text-brand hover:bg-brand/10 inline-flex items-center gap-1">
                           <UserCheck className="w-3 h-3" /> Anm.
                         </button>
                       )}

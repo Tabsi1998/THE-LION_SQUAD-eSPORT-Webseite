@@ -109,7 +109,7 @@ export function PersonPicker({ purpose, contextId = null, value = null, onChange
     return (
       <div className="min-w-0" data-testid={testId}>
         {label && <div className="tls-type-label text-white/60 mb-1.5">{label}</div>}
-        <div className="flex items-center gap-3 border border-[#29B6E8]/30 bg-[#29B6E8]/5 rounded-sm px-3 py-2" data-testid={`${testId}-selected`}>
+        <div className="flex items-center gap-3 border border-brand/30 bg-brand/5 rounded-sm px-3 py-2" data-testid={`${testId}-selected`}>
           <PersonAvatar person={value} />
           <div className="min-w-0 flex-1">
             <div className="tls-type-small font-semibold tls-wrap">{value.name}</div>

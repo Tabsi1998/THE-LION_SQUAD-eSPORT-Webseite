@@ -16,7 +16,7 @@ function rankColor(rank) {
   if (rank === 1) return "text-honor";
   if (rank === 2) return "text-white/80";
   if (rank === 3) return "text-[#CD7F32]";
-  return "text-[#29B6E8]";
+  return "text-brand";
 }
 
 function formatPoints(value) {
@@ -60,7 +60,7 @@ const POINT_SOURCES = [
 
 const TONE = {
   gold: "border-honor/35 bg-honor/10 text-honor",
-  blue: "border-[#29B6E8]/35 bg-[#29B6E8]/10 text-[#29B6E8]",
+  blue: "border-brand/35 bg-brand/10 text-brand",
   green: "border-ok/35 bg-ok/10 text-ok",
   violet: "border-[#A855F7]/35 bg-[#A855F7]/10 text-[#A855F7]",
   white: "border-white/15 bg-white/[0.04] text-white/70",
@@ -110,7 +110,7 @@ export default function SeasonPage() {
         <div className="relative max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-14">
           <div className="grid lg:grid-cols-[minmax(0,1fr)_22rem] gap-8 items-end">
             <div>
-              <span className="tls-type-label text-[#29B6E8]">{s.kind === "circuit" ? "Lions Circuit" : "TLS Jahreswertung"}</span>
+              <span className="tls-type-label text-brand">{s.kind === "circuit" ? "Lions Circuit" : "TLS Jahreswertung"}</span>
               <h1 className="mt-2 tls-type-title leading-tight">{s.name}</h1>
               {s.description && <p className="mt-3 text-white/70 max-w-2xl">{s.description}</p>}
               <div className="mt-6 flex flex-wrap gap-2">
@@ -131,11 +131,11 @@ export default function SeasonPage() {
         <section className="mb-8">
           <div className="flex items-end justify-between gap-3 flex-wrap mb-4">
             <div>
-              <div className="tls-type-label text-[#29B6E8]">Übersicht</div>
+              <div className="tls-type-label text-brand">Übersicht</div>
               <h2 className="mt-1 tls-type-section">So funktioniert diese Jahreswertung</h2>
             </div>
             <div className="inline-flex items-center gap-2 tls-type-small text-white/50 border border-white/10 bg-[#101010] rounded-sm px-3 py-2">
-              <CircleGauge className="w-4 h-4 text-[#29B6E8]" />
+              <CircleGauge className="w-4 h-4 text-brand" />
               Alle gewerteten Turniere, Fast Laps und Events
             </div>
           </div>
@@ -184,7 +184,7 @@ export default function SeasonPage() {
                       <div className="tls-type-label text-quiet">{formatPoints(r.profile_points || r.achievement_points || 0)} Profil</div>
                     </td>
                     <td className="px-4 py-3 text-right text-white/70">{r.wins}</td>
-                    <td className="px-4 py-3 text-right tls-type-card tls-type-num text-[#29B6E8]">{formatPoints(r.points)}</td>
+                    <td className="px-4 py-3 text-right tls-type-card tls-type-num text-brand">{formatPoints(r.points)}</td>
                   </tr>
                 ))}
                 {standings.length === 0 && <tr><td colSpan="7" className="text-center py-10 text-white/40">Noch keine Ergebnisse</td></tr>}
@@ -199,7 +199,7 @@ export default function SeasonPage() {
                 <div className="min-w-0">
                   <PlayerIdentity row={r} mine={isMine(r)} />
                 </div>
-                <div className="text-right tls-type-section tls-type-num text-[#29B6E8]">{formatPoints(r.points)}</div>
+                <div className="text-right tls-type-section tls-type-num text-brand">{formatPoints(r.points)}</div>
                 <div className="col-span-2 col-start-2 pl-[52px] pt-1" data-testid={`season-item-facts-${r.user_id}`}>
                   {/* Geschütztes Leerzeichen: die Zahl bleibt bei ihrem Wort („3 Siege“ bricht nicht zwischen 3 und Siege). */}
                   <div className="tls-type-label text-quiet">{r.events_count}{"\u00a0"}Wertungen · {r.wins}{"\u00a0"}Siege</div>
@@ -213,7 +213,7 @@ export default function SeasonPage() {
         <section className="mt-8">
           <div className="flex items-end justify-between gap-3 flex-wrap mb-4">
             <div>
-              <div className="tls-type-label text-[#29B6E8]">Punkte</div>
+              <div className="tls-type-label text-brand">Punkte</div>
               <h2 className="mt-1 tls-type-section">Wie du Punkte sammelst</h2>
             </div>
             <div className="tls-type-small text-white/45">Jahreswertungspunkte und Profilpunkte bleiben getrennt nachvollziehbar.</div>
@@ -235,7 +235,7 @@ export default function SeasonPage() {
 function StatCard({ icon: Icon, label, value }) {
   return (
     <div className="border border-white/10 bg-black/35 rounded-sm p-4">
-      <Icon className="w-4 h-4 text-[#29B6E8]" />
+      <Icon className="w-4 h-4 text-brand" />
       <div className="mt-2 tls-type-title tls-type-num">{value}</div>
       <div className="tls-type-label text-white/45">{label}</div>
     </div>
@@ -284,7 +284,7 @@ function SourceBreakdown({ row }) {
       {items.map((item) => (
         <span key={item.source_type} className="inline-flex items-center gap-1 rounded-sm border border-white/10 bg-black/25 px-2 py-1 tls-type-label text-white/60">
           <span className="text-white/80">{item.label}</span>
-          <span className="tls-type-num text-[#29B6E8]">{formatPoints(item.total_points)}</span>
+          <span className="tls-type-num text-brand">{formatPoints(item.total_points)}</span>
         </span>
       ))}
       {row.dropped_events > 0 && (

@@ -110,13 +110,13 @@ export function YoutubeSettings() {
           <input value={url} onChange={(e) => setChannelUrl(e.target.value)} placeholder={data.branding_url ? `Standard: ${data.branding_url}` : "https://www.youtube.com/@Vereinskanal"} data-testid="youtube-feed-channel" className="w-full bg-[#0A0A0A] border border-white/10 px-3 py-2 rounded-sm text-sm" />
           <p className="mt-1 tls-type-small text-quiet">Leer = die YouTube-Adresse aus Einstellungen → Branding. Ein Handle (@…) wird beim ersten Abruf einmal zur Kanal-ID aufgelöst.</p>
         </div>
-        <button type="button" onClick={() => save({ channel_url: url.trim() }, "Kanal gespeichert.")} disabled={!!busy || channelUrl === null} data-testid="youtube-feed-channel-save" className="px-3 py-2 bg-[#29B6E8] text-black tls-type-label rounded-sm disabled:opacity-40">Speichern</button>
+        <button type="button" onClick={() => save({ channel_url: url.trim() }, "Kanal gespeichert.")} disabled={!!busy || channelUrl === null} data-testid="youtube-feed-channel-save" className="px-3 py-2 bg-brand text-black tls-type-label rounded-sm disabled:opacity-40">Speichern</button>
       </div>
       <div className="border border-white/5 rounded-sm divide-y divide-white/5 tls-type-small" data-testid="youtube-feed-status">
         <div className="flex flex-wrap justify-between gap-2 px-3 py-2"><span className="text-white/45">Kanal</span><span data-testid="youtube-feed-channel-id">{data.channel_id ? `${data.channel_id} (${effective || "–"})` : effective ? `${effective} – Kanal-ID kommt beim ersten Abruf` : "keine YouTube-Adresse hinterlegt"}</span></div>
         <div className="flex flex-wrap justify-between gap-2 px-3 py-2"><span className="text-white/45">Letzter Abruf</span><span data-testid="youtube-feed-last-run">{whenText(data.last_run_at)}</span></div>
         <div className="flex flex-wrap justify-between gap-2 px-3 py-2"><span className="text-white/45">Letztes Video</span>
-          <span data-testid="youtube-feed-last-video">{data.last_video?.title ? <a href={data.last_video.url} target="_blank" rel="noreferrer" className="text-[#29B6E8] hover:underline">{data.last_video.title}</a> : "–"}</span>
+          <span data-testid="youtube-feed-last-video">{data.last_video?.title ? <a href={data.last_video.url} target="_blank" rel="noreferrer" className="text-brand hover:underline">{data.last_video.title}</a> : "–"}</span>
         </div>
         <div className="flex flex-wrap justify-between gap-2 px-3 py-2"><span className="text-white/45">Gemerkt / als News angelegt</span><span data-testid="youtube-feed-counts">{data.videos_seen || 0} / {data.news_created || 0}</span></div>
         {data.last_error && <div className="px-3 py-2 text-warn break-words" data-testid="youtube-feed-last-error">{data.last_error}</div>}

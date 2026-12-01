@@ -28,7 +28,7 @@ test("Grenzen: 4/5, 54/55, 60 und außerhalb", () => {
 
 test("Farben nur Cyan und Gold", () => {
   const colors = new Set(Array.from({ length: 60 }, (_, i) => rankInfo(i + 1).color));
-  expect([...colors].sort()).toEqual(["#29B6E8", "#FFD700"]);
+  expect([...colors].sort()).toEqual(["#23AAE1", "#FFD700"]);
 });
 
 test("Ausrichtung: der gemessene Ring liegt genau auf dem Foto", () => {

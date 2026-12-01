@@ -56,7 +56,7 @@ export function EventParentSection({ value = NONE, onChange, currentId = "", sav
           <div className="relative">
             <Search className="absolute left-2.5 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-white/35" aria-hidden="true" />
             <input value={query} onChange={(ev) => setQuery(ev.target.value)} placeholder="Event suchen" aria-label="Haupt-Event suchen" data-testid="event-parent-search"
-              className="w-full bg-[#121212] border border-white/10 pl-8 pr-2 py-2 rounded-sm tls-type-small focus:outline-none focus:border-[#29B6E8]" />
+              className="w-full bg-[#121212] border border-white/10 pl-8 pr-2 py-2 rounded-sm tls-type-small focus:outline-none focus:border-brand" />
           </div>
         )}
         <div className="max-h-56 overflow-y-auto space-y-1" role="radiogroup" aria-label="Gehört zu Event">
@@ -75,7 +75,7 @@ export function EventParentSection({ value = NONE, onChange, currentId = "", sav
 function ParentChoice({ id, label, start, status, checked, onChange }) {
   return (
     <label className="flex items-center gap-2 tls-type-small hover:bg-white/5 px-2 py-1.5 rounded-sm cursor-pointer min-w-0" data-testid={`event-parent-option-${id || "none"}`}>
-      <input type="radio" name="event-parent" checked={checked} onChange={() => onChange(id)} className="accent-[#29B6E8] shrink-0" />
+      <input type="radio" name="event-parent" checked={checked} onChange={() => onChange(id)} className="accent-brand shrink-0" />
       <span className="min-w-0 flex-1 tls-wrap">{label}</span>
       {start ? <span className="shrink-0 text-white/45"><When value={start} time={false} relative={false} /></span> : null}
       {status === "draft" ? <span className="shrink-0 rounded-sm border border-white/15 px-1.5 tls-type-label text-white/50">Entwurf</span> : null}

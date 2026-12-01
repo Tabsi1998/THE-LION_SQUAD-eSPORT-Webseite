@@ -76,10 +76,10 @@ export function FastLapQueuePanel({ challenge, track, queue, guests, onGuestCrea
         )}
       </div>
 
-      <div className="tls-type-label text-[#29B6E8] mb-1.5">Am Start</div>
+      <div className="tls-type-label text-brand mb-1.5">Am Start</div>
       <div className="space-y-1.5 mb-4" data-testid="fl-queue-ontrack">
         {onTrack.map((row) => (
-          <motion.div key={row.id} {...layout} className="border border-[#29B6E8]/35 bg-[#29B6E8]/[0.07] rounded-sm px-3 py-2" data-testid={`fl-queue-row-${row.id}`}>
+          <motion.div key={row.id} {...layout} className="border border-brand/35 bg-brand/[0.07] rounded-sm px-3 py-2" data-testid={`fl-queue-row-${row.id}`}>
             <Row row={row} max={max}>
               <button type="button" disabled={busy} onClick={() => next(row)} title="Fertig - nächster Fahrer an diese Station" aria-label={`${row.display_name} fertig, nächster Fahrer`} data-testid={`fl-queue-next-${row.id}`} className="tls-btn tls-btn--secondary inline-flex items-center gap-1 px-2 py-1 rounded-sm tls-type-label disabled:opacity-40">
                 <SkipForward className="w-3.5 h-3.5" /> Nächster
@@ -98,7 +98,7 @@ export function FastLapQueuePanel({ challenge, track, queue, guests, onGuestCrea
             <Row row={row} max={max}>
               <span className="sr-only">Platz {index + 1}</span>
               {index > 0 && <button type="button" disabled={busy} onClick={() => run(() => api.post(`/f1/queue/${row.id}/up`), "Ließ sich nicht verschieben.")} aria-label={`${row.display_name} nach oben`} className="p-1.5 text-white/50 hover:text-white disabled:opacity-40"><ArrowUp className="w-4 h-4" /></button>}
-              <button type="button" disabled={busy} onClick={() => run(() => api.post(`/f1/queue/${row.id}/start`, { station: station.trim() || null }), "Ließ sich nicht starten.")} aria-label={`${row.display_name} starten`} className="p-1.5 text-white/50 hover:text-[#29B6E8] disabled:opacity-40"><Play className="w-4 h-4" /></button>
+              <button type="button" disabled={busy} onClick={() => run(() => api.post(`/f1/queue/${row.id}/start`, { station: station.trim() || null }), "Ließ sich nicht starten.")} aria-label={`${row.display_name} starten`} className="p-1.5 text-white/50 hover:text-brand disabled:opacity-40"><Play className="w-4 h-4" /></button>
               <button type="button" disabled={busy} onClick={() => run(() => api.delete(`/f1/queue/${row.id}`), "Ließ sich nicht entfernen.")} aria-label={`${row.display_name} aus der Liste nehmen`} className="p-1.5 text-white/50 hover:text-live disabled:opacity-40"><X className="w-4 h-4" /></button>
             </Row>
           </motion.li>

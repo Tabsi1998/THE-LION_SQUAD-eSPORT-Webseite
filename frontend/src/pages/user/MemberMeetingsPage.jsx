@@ -61,7 +61,7 @@ function MeetingCard({ meeting, busy, onRespond, onMotion, askCalendar = false, 
       </div>
 
       {meeting.access ? (
-        <a href={meeting.access} target="_blank" rel="noreferrer" data-testid={`meeting-${id}-access`} className="mt-3 inline-flex items-center gap-1.5 tls-type-small text-[#29B6E8] hover:underline">
+        <a href={meeting.access} target="_blank" rel="noreferrer" data-testid={`meeting-${id}-access`} className="mt-3 inline-flex items-center gap-1.5 tls-type-small text-brand hover:underline">
           <Video className="w-4 h-4" /> Online teilnehmen
         </a>
       ) : null}
@@ -94,7 +94,7 @@ function MeetingCard({ meeting, busy, onRespond, onMotion, askCalendar = false, 
 
       {calendarItem ? (
         askCalendar ? (
-          <div className="mt-4 border border-[#29B6E8]/40 bg-[#29B6E8]/5 rounded-sm p-3 flex flex-wrap items-center gap-3" data-testid={`meeting-${id}-calendar-ask`}>
+          <div className="mt-4 border border-brand/40 bg-brand/5 rounded-sm p-3 flex flex-wrap items-center gap-3" data-testid={`meeting-${id}-calendar-ask`}>
             <span className="tls-type-small text-white/85 font-bold">Im Kalender eintragen?</span>
             <AddToCalendar item={calendarItem} testId={`meeting-${id}-calendar`} />
             <button type="button" onClick={onAskDone} className="tls-type-small text-white/55 hover:text-white underline-offset-4 hover:underline" data-testid={`meeting-${id}-calendar-ask-no`}>Nein danke</button>
@@ -146,14 +146,14 @@ function BallotCard({ ballot, busy, onVote }) {
   const id = ballot.id;
   const open = ballot.status === "open";
   return (
-    <div className={`border rounded-sm bg-[#121212] p-5 ${open ? "border-[#29B6E8]/50" : "border-white/10"}`} data-testid={`ballot-${id}`}>
+    <div className={`border rounded-sm bg-[#121212] p-5 ${open ? "border-brand/50" : "border-white/10"}`} data-testid={`ballot-${id}`}>
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
-          <div className="tls-type-label text-[#29B6E8]">{ballot.kind_label} · {ballot.meeting}{ballot.item ? ` · TOP ${ballot.item}` : ""}</div>
+          <div className="tls-type-label text-brand">{ballot.kind_label} · {ballot.meeting}{ballot.item ? ` · TOP ${ballot.item}` : ""}</div>
           <h3 className="tls-type-card mt-1">{ballot.question}</h3>
           <div className="mt-1 tls-type-small text-white/55">{formatDay(ballot.day)}{ballot.closes ? ` · offen bis ${ballot.closes} Uhr` : ""}</div>
         </div>
-        <span className={`inline-flex items-center px-2 py-0.5 rounded-sm border tls-type-label ${open ? "border-[#29B6E8]/50 text-[#29B6E8]" : "border-white/15 text-white/50"}`} data-testid={`ballot-${id}-status`}>
+        <span className={`inline-flex items-center px-2 py-0.5 rounded-sm border tls-type-label ${open ? "border-brand/50 text-brand" : "border-white/15 text-white/50"}`} data-testid={`ballot-${id}-status`}>
           {ballot.status_label}
         </span>
       </div>
@@ -183,7 +183,7 @@ function BallotCard({ ballot, busy, onVote }) {
                     onClick={() => onVote(ballot, right, option)}
                     disabled={busy === `vote-${id}`}
                     data-testid={`ballot-${id}-vote-${right.right_id}-${option.code}`}
-                    className="px-3 py-1.5 rounded-sm border border-[#29B6E8]/50 text-[#29B6E8] tls-type-label hover:bg-[#29B6E8]/10 disabled:opacity-50"
+                    className="px-3 py-1.5 rounded-sm border border-brand/50 text-brand tls-type-label hover:bg-brand/10 disabled:opacity-50"
                   >
                     {option.label}
                   </button>
@@ -300,7 +300,7 @@ export default function MemberMeetingsPage() {
 
         {view && view.available ? (
           <>
-            <h2 className="mt-8 tls-type-section inline-flex items-center gap-2"><Vote className="w-4 h-4 text-[#29B6E8]" /> Abstimmungen</h2>
+            <h2 className="mt-8 tls-type-section inline-flex items-center gap-2"><Vote className="w-4 h-4 text-brand" /> Abstimmungen</h2>
             {view.ballots_reason ? <p className="mt-2 tls-type-body text-white/60" data-testid="ballots-reason">{view.ballots_text}</p> : null}
             {!view.ballots_reason && !ballots.length ? <p className="mt-2 tls-type-small text-white/45" data-testid="ballots-empty">Derzeit keine Abstimmung freigegeben.</p> : null}
             <div className="mt-3 space-y-4">

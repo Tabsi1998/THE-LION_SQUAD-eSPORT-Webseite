@@ -153,10 +153,10 @@ export default function ImageScanTab() {
             <NumberField label="Aufbewahrung entfernter Originale (Tage)" value={form.retention_days} onChange={(v) => set("retention_days", v)} testId="image-scan-retention" min={1} max={3650} />
           </div>
           <label className="flex items-start gap-2 tls-type-small text-white/75">
-            <input type="checkbox" checked={form.strike_on_block} onChange={(e) => set("strike_on_block", e.target.checked)} data-testid="image-scan-strike" className="mt-1 accent-[#29B6E8]" />
+            <input type="checkbox" checked={form.strike_on_block} onChange={(e) => set("strike_on_block", e.target.checked)} data-testid="image-scan-strike" className="mt-1 accent-brand" />
             <span>Ein entferntes Bild zählt als Treffer für die Verwarnungsstufen (Personen → Historie).</span>
           </label>
-          <button type="button" onClick={save} disabled={saving} data-testid="image-scan-save" className="px-5 py-2 bg-[#29B6E8] text-black tls-type-label rounded-sm disabled:opacity-50">{saving ? "Speichere..." : "Speichern"}</button>
+          <button type="button" onClick={save} disabled={saving} data-testid="image-scan-save" className="px-5 py-2 bg-brand text-black tls-type-label rounded-sm disabled:opacity-50">{saving ? "Speichere..." : "Speichern"}</button>
         </div>
       )}
 
@@ -164,7 +164,7 @@ export default function ImageScanTab() {
         <div className="flex flex-wrap items-center gap-2 mb-3">
           <div className="font-bold uppercase mr-2">Warteschlange</div>
           {FILTERS.map(([key, label]) => (
-            <button key={key} type="button" onClick={() => setFilter(key)} data-testid={`image-scan-filter-${key}`} className={`px-3 py-1.5 border rounded-sm tls-type-label transition ${filter === key ? "border-[#29B6E8] text-[#29B6E8] bg-[#29B6E8]/10" : "border-white/15 text-white/60 hover:text-white"}`}>{label}</button>
+            <button key={key} type="button" onClick={() => setFilter(key)} data-testid={`image-scan-filter-${key}`} className={`px-3 py-1.5 border rounded-sm tls-type-label transition ${filter === key ? "border-brand text-brand bg-brand/10" : "border-white/15 text-white/60 hover:text-white"}`}>{label}</button>
           ))}
         </div>
         <div className="grid gap-3" data-testid="image-scan-queue">

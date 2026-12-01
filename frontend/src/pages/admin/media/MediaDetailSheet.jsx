@@ -49,7 +49,7 @@ export function MediaDetailSheet({ item, onClose, onCopy, onRotateLeft, onRotate
           <div className="flex flex-col items-center gap-3 text-white/50 py-12">
             <FileText className="w-16 h-16" />
             <span className="tls-type-label font-mono">.{item.ext || "file"}</span>
-            <a href={fullUrl} target="_blank" rel="noreferrer" className="text-[#29B6E8] underline tls-type-small inline-flex items-center gap-1">
+            <a href={fullUrl} target="_blank" rel="noreferrer" className="text-brand underline tls-type-small inline-flex items-center gap-1">
               <ExternalLink className="w-3 h-3" /> Datei öffnen
             </a>
           </div>

@@ -32,9 +32,9 @@ export const SOCIAL_ICONS = {
   pinterest: { color: "#E60023", hoverClass: "hover:border-[#E60023] hover:text-[#E60023]", Icon: Pin },
   vimeo: { color: "#1AB7EA", hoverClass: "hover:border-[#1AB7EA] hover:text-[#1AB7EA]", Icon: Video },
   spotify: { color: "#1DB954", hoverClass: "hover:border-[#1DB954] hover:text-[#1DB954]", Icon: Music },
-  website: { color: "#29B6E8", hoverClass: "hover:border-[#29B6E8] hover:text-[#29B6E8]", Icon: Globe },
-  email: { color: "#29B6E8", hoverClass: "hover:border-[#29B6E8] hover:text-[#29B6E8]", Icon: Mail },
-  custom: { color: "#29B6E8", hoverClass: "hover:border-[#29B6E8] hover:text-[#29B6E8]", Icon: Link2, path: "M10.59 13.41a1.996 1.996 0 010-2.82l3.59-3.59a2 2 0 112.83 2.83l-1.24 1.24h2.67l.69-.69a4 4 0 00-5.66-5.66l-3.59 3.59a4 4 0 000 5.66 1 1 0 001.41-1.41zM13.41 10.59a1.996 1.996 0 010 2.82l-3.59 3.59a2 2 0 11-2.83-2.83l1.24-1.24H5.56l-.69.69a4 4 0 005.66 5.66l3.59-3.59a4 4 0 000-5.66 1 1 0 00-1.41 1.41z" },
+  website: { color: "#23AAE1", hoverClass: "hover:border-brand hover:text-brand", Icon: Globe },
+  email: { color: "#23AAE1", hoverClass: "hover:border-brand hover:text-brand", Icon: Mail },
+  custom: { color: "#23AAE1", hoverClass: "hover:border-brand hover:text-brand", Icon: Link2, path: "M10.59 13.41a1.996 1.996 0 010-2.82l3.59-3.59a2 2 0 112.83 2.83l-1.24 1.24h2.67l.69-.69a4 4 0 00-5.66-5.66l-3.59 3.59a4 4 0 000 5.66 1 1 0 001.41-1.41zM13.41 10.59a1.996 1.996 0 010 2.82l-3.59 3.59a2 2 0 11-2.83-2.83l1.24-1.24H5.56l-.69.69a4 4 0 005.66 5.66l3.59-3.59a4 4 0 000-5.66 1 1 0 00-1.41 1.41z" },
 };
 
 // Die Auswahl unter Einstellungen → Socials, in der Reihenfolge, wie Vereine sie brauchen. Der Betreiber

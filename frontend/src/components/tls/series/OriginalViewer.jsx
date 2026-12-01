@@ -115,7 +115,7 @@ export function OriginalViewer({ items, start = 0, title = "", onClose }) {
       <footer className="relative z-10 flex flex-col gap-3 px-4 pt-2 pb-[max(14px,env(safe-area-inset-bottom))] sm:px-6">
         <p className="sr-only" aria-live="polite" data-testid="original-viewer-status">{`Bild ${index + 1} von ${count}: ${labelOf(item)}`}</p>
         {source && (
-          <a href={source} target="_blank" rel="noopener noreferrer nofollow" className="inline-flex items-center gap-1.5 self-center tls-type-small text-[#29B6E8] underline-offset-4 hover:underline" data-testid="original-viewer-source">
+          <a href={source} target="_blank" rel="noopener noreferrer nofollow" className="inline-flex items-center gap-1.5 self-center tls-type-small text-brand underline-offset-4 hover:underline" data-testid="original-viewer-source">
             Quelle beim Veranstalter <ExternalLink className="h-3 w-3" aria-hidden="true" />
           </a>
         )}

@@ -52,7 +52,7 @@ export function EditionPreview({ form, games }) {
   const parent = games.find((game) => game.id === form.parent_game_id);
   if (!parent || form.kind !== "edition" || !form.name) return null;
   return (
-    <div className="rounded-sm border border-[#29B6E8]/20 bg-[#29B6E8]/5 p-3 tls-type-small text-white/60" data-testid="game-edition-preview">
+    <div className="rounded-sm border border-brand/20 bg-brand/5 p-3 tls-type-small text-white/60" data-testid="game-edition-preview">
       Anzeige in Turnieren und Profilen: <span className="font-bold text-white">{gameLabel({ ...form, parent_game: parent })}</span>
     </div>
   );

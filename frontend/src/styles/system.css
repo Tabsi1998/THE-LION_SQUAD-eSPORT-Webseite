@@ -16,7 +16,7 @@
    pole, fastest   Pink und Violett nur für Pole und schnellste Runde (Rennserien)
    veto-b  Orange  nur Team B im Map-Veto (Team A ist brand) */
 :root {
-  --tls-brand-rgb: 41 182 232;
+  --tls-brand-rgb: 35 170 225;
   --tls-brand: rgb(var(--tls-brand-rgb));
   --tls-live-rgb: 255 59 48;
   --tls-live: rgb(var(--tls-live-rgb));

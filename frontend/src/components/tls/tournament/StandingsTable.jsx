@@ -130,7 +130,7 @@ export function StandingsTable({ rows, kind = "league", changed, registerRow, ce
     // im Kopf haben seit der Schrift-Treppe (#1302) 12 px: die Punkte-Spalte rückt am Handy 4 px näher an den Rand, damit
     // ein Name wie „Grenzlandfalken“ bei 320 px weiter in eine Zeile passt (#2498).
     // eslint-disable-next-line jsx-a11y/no-noninteractive-tabindex -- eine scrollbare Fläche muss per Tastatur erreichbar sein (axe: scrollable-region-focusable)
-    <div role="region" aria-label={label} tabIndex={0} className="tls-standings border border-white/10 rounded-md bg-[var(--tls-surface-1)] tls-swipe pb-0 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#29B6E8]">
+    <div role="region" aria-label={label} tabIndex={0} className="tls-standings border border-white/10 rounded-md bg-[var(--tls-surface-1)] tls-swipe pb-0 focus:outline-none focus-visible:ring-2 focus-visible:ring-brand">
       <table className="w-full tls-type-small tabular-nums" aria-label={label}>
         <thead className="tls-type-label text-white/50">
           <tr className="border-b border-white/10">

@@ -411,7 +411,7 @@ export function NotificationsTab({
                 <p className="tls-type-small text-white/45 mt-1" data-testid="notification-digest-default">Vorgabe des Vereins: {defaultOption.label}.</p>
               ) : null}
               {ownRhythm && defaultOption ? (
-                <button type="button" onClick={() => set("mail_digest", null)} className="tls-hit mt-2 min-h-11 tls-type-small font-bold text-[#29B6E8] hover:underline" data-testid="notification-digest-use-default">
+                <button type="button" onClick={() => set("mail_digest", null)} className="tls-hit mt-2 min-h-11 tls-type-small font-bold text-brand hover:underline" data-testid="notification-digest-use-default">
                   Vorgabe des Vereins nutzen ({defaultOption.label})
                 </button>
               ) : null}

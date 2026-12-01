@@ -43,11 +43,11 @@
   --tv-panel: rgba(10, 10, 10, 0.82);
   --tv-card: #101010;
   --tv-bar: rgba(10, 10, 10, 0.9);
-  --tv-accent: #29b6e8;
+  --tv-accent: var(--tls-brand);
   --tv-gold: var(--tls-honor);
   --tv-green: var(--tls-ok);
   --tv-red: var(--tls-warn);
-  --tv-accent-soft: rgba(41, 182, 232, 0.12);
+  --tv-accent-soft: rgb(var(--tls-brand-rgb) / 0.12);
   --tv-green-soft: rgb(var(--tls-ok-rgb) / 0.06);
   --tv-gold-soft: rgb(var(--tls-honor-rgb) / 0.08);
   --tv-red-soft: rgb(var(--tls-warn-rgb) / 0.1);
@@ -78,7 +78,7 @@
   --tv-panel: #000000;
   --tv-card: #000000;
   --tv-bar: #000000;
-  --tv-accent: #6edcff;
+  --tv-accent: #65d3fb;
   --tv-gold: #ffe66b;
   --tv-red: color-mix(in srgb, var(--tls-warn) 70%, #ffffff);
   --tv-warn: color-mix(in srgb, var(--tls-warn) 70%, #ffffff);
@@ -688,7 +688,7 @@
 .tv-row--gold { background: var(--tv-gold-soft); box-shadow: inset calc(var(--tv-u) * 0.35) 0 0 var(--tv-gold); }
 .tv-row--gold .tv-row__name, .tv-row--gold .tv-row__score { color: var(--tv-gold); font-weight: 700; }
 /* Landen (#1117): der Platz leuchtet kurz auf, der Name gleitet hinein. */
-.tv-row--land::after { content: ""; position: absolute; inset: 0; pointer-events: none; background: rgba(41, 182, 232, 0.45); animation: tv-land calc(var(--tls-motion-slow) * 2.4) var(--tls-ease) forwards; }
+.tv-row--land::after { content: ""; position: absolute; inset: 0; pointer-events: none; background: rgb(var(--tls-brand-rgb) / 0.45); animation: tv-land calc(var(--tls-motion-slow) * 2.4) var(--tls-ease) forwards; }
 .tv-row--land .tv-row__name { animation: tv-slide-in 0.55s var(--tls-ease) both; }
 @keyframes tv-land { from { opacity: 1; } to { opacity: 0; } }
 @keyframes tv-slide-in { from { opacity: 0; transform: translateX(calc(var(--tv-u) * -1.2)); } }
@@ -760,7 +760,7 @@
   transition: stroke-dashoffset 0.76s var(--tls-ease);
 }
 .tv-gold-path[data-drawn="1"] { stroke-dashoffset: 0; }
-.tv-trail { fill: none; stroke: #c8f1ff; stroke-width: 5px; stroke-linecap: round; filter: drop-shadow(0 0 5px rgba(41, 182, 232, 1)); }
+.tv-trail { fill: none; stroke: #bdebfd; stroke-width: 5px; stroke-linecap: round; filter: drop-shadow(0 0 5px rgb(var(--tls-brand-rgb) / 1)); }
 .tv-trail--drop { stroke: rgb(var(--tls-quiet-rgb)); filter: drop-shadow(0 0 5px rgb(255 255 255 / 0.35)); }
 .tv-drop-line { fill: none; stroke: rgb(255 255 255 / 0.5); stroke-width: 3px; stroke-dasharray: 9 9; opacity: 0; transition: opacity 0.4s; }
 .tv-rider { position: absolute; left: 0; top: 0; z-index: 3; pointer-events: none; will-change: transform, opacity; }
@@ -777,7 +777,7 @@
   background: linear-gradient(135deg, #1d4f63, #0b2530);
   color: #ffffff;
   font-weight: 700;
-  box-shadow: 0 0 0 2px var(--tv-accent), 0 0 calc(var(--tv-u) * 2.2) calc(var(--tv-u) * 0.6) rgba(41, 182, 232, 0.65);
+  box-shadow: 0 0 0 2px var(--tv-accent), 0 0 calc(var(--tv-u) * 2.2) calc(var(--tv-u) * 0.6) rgb(var(--tls-brand-rgb) / 0.65);
 }
 .tv-rider__face img { width: 100%; height: 100%; object-fit: cover; }
 .tv-rider--drop .tv-rider__face { box-shadow: 0 0 0 2px var(--tv-live), 0 0 calc(var(--tv-u) * 1.6) calc(var(--tv-u) * 0.3) rgb(var(--tls-live-rgb, 255 59 48) / 0.5); }

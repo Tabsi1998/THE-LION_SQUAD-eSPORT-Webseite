@@ -76,7 +76,7 @@ export function SeasonReadinessPanel({ readiness, visibility = "off", overrideRe
       hint="Prüfung vor der Veröffentlichung. Probleme (orange) halten das Veröffentlichen auf, Warnungen nicht. Jeder Punkt führt dorthin, wo du ihn erledigst.">
       <div className="flex flex-wrap items-center justify-between gap-3">
         {result ? (
-          <p className={`inline-flex items-center gap-2 tls-type-small font-semibold ${result.ok ? "text-[#29B6E8]" : "text-warn"}`} data-testid={`${testId}-state`} role="status">
+          <p className={`inline-flex items-center gap-2 tls-type-small font-semibold ${result.ok ? "text-brand" : "text-warn"}`} data-testid={`${testId}-state`} role="status">
             {result.ok ? <CheckCircle2 className="w-4 h-4" aria-hidden="true" /> : <ClipboardCheck className="w-4 h-4" aria-hidden="true" />}
             {result.ok ? "Bereit zur Veröffentlichung" : `${result.problems.length === 1 ? "1 Problem" : `${result.problems.length} Probleme`} vor der Veröffentlichung`}
             {result.warnings.length ? <span className="font-normal text-white/55">· {result.warnings.length === 1 ? "1 Warnung" : `${result.warnings.length} Warnungen`}</span> : null}

@@ -82,7 +82,7 @@ export function SocialsEditor({ socials, onChange }) {
         </div>
       ))}
       {!socials.length && <div className="tls-type-small text-quiet border border-dashed border-white/10 rounded-sm p-4">Noch keine Socials – mit „Social“ kommt die erste Zeile.</div>}
-      <button type="button" onClick={() => onChange([...socials, emptySocial()])} className="inline-flex items-center gap-2 px-4 py-2 border border-[#29B6E8]/45 text-[#29B6E8] rounded-sm tls-type-label" data-testid="partner-social-add">
+      <button type="button" onClick={() => onChange([...socials, emptySocial()])} className="inline-flex items-center gap-2 px-4 py-2 border border-brand/45 text-brand rounded-sm tls-type-label" data-testid="partner-social-add">
         <Plus className="w-3.5 h-3.5" /> Social
       </button>
     </div>
@@ -129,14 +129,14 @@ export default function AdminPartnersPage() {
     <AdminLayout>
       <div className="flex items-start justify-between gap-4 mb-6 flex-wrap">
         <div>
-          <span className="tls-type-label text-[#29B6E8]">Verein</span>
+          <span className="tls-type-label text-brand">Verein</span>
           <h1 className="tls-type-title mt-1"><ShortCaps>Partner</ShortCaps></h1>
           <p className="mt-2 text-white/60 tls-type-body max-w-xl">Befreundete Vereine, Veranstalter und Communitys. Jeder Partner hat eine eigene Seite mit Kanälen, Twitch-Live, Discord, Tools und gemeinsamen News.</p>
           <p className="mt-2 text-white/60 tls-type-body max-w-xl" data-testid="partner-vs-sponsor">
-            Partner arbeiten mit uns zusammen und zahlen nichts dafür. Wer den Verein mit Geld oder Sachleistungen unterstützt, steht unter <Link to="/admin/sponsors" className="text-[#29B6E8] underline-offset-2 hover:underline">Sponsoren</Link>.
+            Partner arbeiten mit uns zusammen und zahlen nichts dafür. Wer den Verein mit Geld oder Sachleistungen unterstützt, steht unter <Link to="/admin/sponsors" className="text-brand underline-offset-2 hover:underline">Sponsoren</Link>.
           </p>
         </div>
-        <button onClick={() => setEditing(emptyPartner)} data-testid="partner-new" className="px-5 py-2.5 bg-[#29B6E8] text-black font-bold uppercase tracking-wider rounded-sm inline-flex items-center gap-2">
+        <button onClick={() => setEditing(emptyPartner)} data-testid="partner-new" className="px-5 py-2.5 bg-brand text-black font-bold uppercase tracking-wider rounded-sm inline-flex items-center gap-2">
           <Plus className="w-4 h-4" /> Neuer Partner
         </button>
       </div>
@@ -151,22 +151,22 @@ export default function AdminPartnersPage() {
                 {shownLogo(p) ? (
                   <img src={resolveMediaUrl(shownLogo(p))} alt={p.name} className="w-14 h-14 object-contain rounded-sm bg-black/20 p-1" />
                 ) : (
-                  <div className="w-14 h-14 rounded-sm bg-[#29B6E8]/10 border border-[#29B6E8]/30 flex items-center justify-center text-[#29B6E8]">
+                  <div className="w-14 h-14 rounded-sm bg-brand/10 border border-brand/30 flex items-center justify-center text-brand">
                     <Handshake className="w-6 h-6" />
                   </div>
                 )}
                 <div className="min-w-0">
-                  <div className="tls-type-label text-[#29B6E8]">{p.kind || "Partner"}</div>
+                  <div className="tls-type-label text-brand">{p.kind || "Partner"}</div>
                   <div className="tls-type-card tls-wrap">{p.name}</div>
                   {p.is_active === false && <div className="tls-type-label text-quiet">Archiviert</div>}
-                  {p.source === "dolibarr" && <div className="tls-type-label text-[#29B6E8]/80" data-testid={`partner-dolibarr-${p.id}`}>Aus Dolibarr</div>}
+                  {p.source === "dolibarr" && <div className="tls-type-label text-brand/80" data-testid={`partner-dolibarr-${p.id}`}>Aus Dolibarr</div>}
                 </div>
               </div>
               <div className="flex gap-1 shrink-0">
-                <button onClick={() => setEditing(p)} className="p-1.5 text-white/40 hover:text-[#29B6E8]"><Pencil className="w-4 h-4" /></button>
+                <button onClick={() => setEditing(p)} className="p-1.5 text-white/40 hover:text-brand"><Pencil className="w-4 h-4" /></button>
                 {/* Einen Partner aus Dolibarr blendet der Abgleich ein und aus - dort wird er auch archiviert. */}
                 {!dolibarrKeepsEntry(dolibarrSource, p) && (p.is_active === false ? (
-                  <button onClick={() => setArchived(p, false)} title="Zurückholen" aria-label="Partner zurückholen" data-testid={`partner-restore-${p.id}`} className="p-1.5 text-white/40 hover:text-[#29B6E8]"><ArchiveRestore className="w-4 h-4" /></button>
+                  <button onClick={() => setArchived(p, false)} title="Zurückholen" aria-label="Partner zurückholen" data-testid={`partner-restore-${p.id}`} className="p-1.5 text-white/40 hover:text-brand"><ArchiveRestore className="w-4 h-4" /></button>
                 ) : (
                   <button onClick={() => setArchived(p, true)} title="Archivieren" aria-label="Partner archivieren" data-testid={`partner-archive-${p.id}`} className="p-1.5 text-white/40 hover:text-brand"><Archive className="w-4 h-4" /></button>
                 ))}
@@ -176,7 +176,7 @@ export default function AdminPartnersPage() {
             {p.description && <p className="mt-3 tls-type-body text-white/60 line-clamp-2">{p.description}</p>}
             <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-1 tls-type-small">
               {p.slug && (
-                <a href={`/partners/${p.slug}`} target="_blank" rel="noreferrer" data-testid={`partner-page-${p.id}`} className="inline-flex items-center gap-1 tls-type-label text-[#29B6E8] hover:text-white">
+                <a href={`/partners/${p.slug}`} target="_blank" rel="noreferrer" data-testid={`partner-page-${p.id}`} className="inline-flex items-center gap-1 tls-type-label text-brand hover:text-white">
                   Seite ansehen <ExternalLink className="w-3 h-3" />
                 </a>
               )}
@@ -219,7 +219,7 @@ function PartnerForm({ partner, locked = new Set(), onClose, onSaved }) {
   return (
     <AdminSheet title={isNew ? "Neuer Partner" : "Partner bearbeiten"} eyebrow="Verein" onClose={onClose} onSubmit={save} saving={saving} submitTestId="partner-save" testId="partner-sheet">
       {locked.size > 0 && (
-        <p className="tls-type-small text-[#29B6E8] border border-[#29B6E8]/30 bg-[#29B6E8]/5 rounded-sm px-3 py-2" data-testid="partner-locked-hint">
+        <p className="tls-type-small text-brand border border-brand/30 bg-brand/5 rounded-sm px-3 py-2" data-testid="partner-locked-hint">
           {locked.has("is_active")
             ? "Dieser Partner kommt aus Dolibarr: Name, Art und „Öffentlich zeigen“ werden dort gepflegt. Inaktiv wird er, wenn die Firma in Dolibarr geschlossen oder aus der Kategorie genommen wird. Alles andere bleibt hier."
             : "Dieser Partner kam aus Dolibarr und steht dort nicht mehr in der Kategorie: Name und Art bleiben gesperrt, „Öffentlich zeigen“ pflegt ihr jetzt hier."}
@@ -288,7 +288,7 @@ function ToolsEditor({ tools, onChange }) {
           <CheckField label="Auf der Partnerseite einbetten" checked={tool.embed} onChange={(v) => update(index, { embed: v })} testId={`partner-tool-embed-${index}`} hint="Bleibt der Rahmen leer, lässt die Seite das Einbetten nicht zu – dann bleibt der Link." />
         </div>
       ))}
-      <button type="button" onClick={() => onChange([...tools, emptyTool()])} data-testid="partner-tool-add" className="inline-flex items-center gap-2 px-3 py-2 border border-white/15 rounded-sm tls-type-label text-white/70 hover:text-[#29B6E8] hover:border-[#29B6E8]/60">
+      <button type="button" onClick={() => onChange([...tools, emptyTool()])} data-testid="partner-tool-add" className="inline-flex items-center gap-2 px-3 py-2 border border-white/15 rounded-sm tls-type-label text-white/70 hover:text-brand hover:border-brand/60">
         <Plus className="w-3.5 h-3.5" /> Tool oder Projekt hinzufügen
       </button>
     </div>

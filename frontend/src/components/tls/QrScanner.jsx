@@ -104,7 +104,7 @@ export function QrScanner({ onCode, paused = false }) {
     <div className="relative overflow-hidden rounded-sm border border-white/10 bg-black aspect-square sm:aspect-video" data-testid="qr-scanner">
       <video ref={videoRef} className="w-full h-full object-cover" muted playsInline aria-label="Kamerabild zum Scannen der Mitgliedskarte" />
       {state === "running" ? (
-        <div className="pointer-events-none absolute inset-[18%] border-2 border-[#29B6E8]/70 rounded-sm" aria-hidden="true" />
+        <div className="pointer-events-none absolute inset-[18%] border-2 border-brand/70 rounded-sm" aria-hidden="true" />
       ) : (
         <div className="absolute inset-0 grid place-items-center p-6 text-center tls-type-small text-white/70" data-testid="qr-scanner-state">{STATE_TEXTS[state]}</div>
       )}

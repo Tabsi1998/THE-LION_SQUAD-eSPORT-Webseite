@@ -76,7 +76,7 @@ function bulkText(data, link) {
     .filter(Boolean).join(" · ");
 }
 
-const LINK_TONE = { member: "text-[#29B6E8]", guest: "text-white/75", external: "text-white/45" };
+const LINK_TONE = { member: "text-brand", guest: "text-white/75", external: "text-white/45" };
 const ACTION_CLASS = "tls-btn px-3 py-1.5 rounded-sm tls-type-label inline-flex items-center gap-1.5 disabled:opacity-50";
 
 function AddNamesSheet({ series, onClose, onSaved }) {
@@ -118,7 +118,7 @@ function FilterBar({ filter, onFilter, query, onQuery }) {
           const on = filter === key;
           return (
             <button key={key} type="button" aria-pressed={on} onClick={() => onFilter(key)} data-testid={`participants-filter-${key}`}
-              className={`min-h-[36px] px-2 sm:px-3 py-1.5 border rounded-sm tls-type-label sm:tracking-wider transition-colors ${on ? "border-[#29B6E8]/60 bg-[#29B6E8]/10 text-[#29B6E8]" : "border-white/15 text-white/60 hover:text-white hover:border-white/30"}`}>
+              className={`min-h-[36px] px-2 sm:px-3 py-1.5 border rounded-sm tls-type-label sm:tracking-wider transition-colors ${on ? "border-brand/60 bg-brand/10 text-brand" : "border-white/15 text-white/60 hover:text-white hover:border-white/30"}`}>
               {label}
             </button>
           );
@@ -128,7 +128,7 @@ function FilterBar({ filter, onFilter, query, onQuery }) {
         <span className="sr-only">Teilnehmer suchen</span>
         <Search className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-white/40" />
         <input type="search" value={query} onChange={(event) => onQuery(event.target.value)} placeholder="Name, Nummer, Team …" data-testid="participants-search"
-          className="w-full bg-[#0A0A0A] border border-white/10 focus:border-[#29B6E8] pl-8 pr-3 py-2 rounded-sm text-sm text-white placeholder:text-white/35 focus:outline-none" />
+          className="w-full bg-[#0A0A0A] border border-white/10 focus:border-brand pl-8 pr-3 py-2 rounded-sm text-sm text-white placeholder:text-white/35 focus:outline-none" />
       </label>
     </div>
   );
@@ -225,7 +225,7 @@ export function SeriesParticipantsSection({ series }) {
     <section className="border border-white/10 rounded-sm bg-[#121212] p-4" data-testid="series-participants">
       <div className="flex items-start justify-between gap-3 flex-wrap">
         <div className="min-w-0">
-          <div className="tls-type-label text-[#29B6E8]">Teilnehmer</div>
+          <div className="tls-type-label text-brand">Teilnehmer</div>
           <div className="mt-1 tls-type-label text-white/45" data-testid="series-participants-counts">
             {countsText(counts)}
           </div>
@@ -241,7 +241,7 @@ export function SeriesParticipantsSection({ series }) {
         </div>
       </div>
       <p className="mt-3 max-w-[75ch] tls-type-small text-white/55 leading-relaxed" data-testid="series-participants-hint">
-        <strong className="text-[#29B6E8]">Mitglied</strong> zählt für Verein und Profil. <strong className="text-white/80">Gast</strong> fährt für ein Vereinsteam, ist aber kein Mitglied.
+        <strong className="text-brand">Mitglied</strong> zählt für Verein und Profil. <strong className="text-white/80">Gast</strong> fährt für ein Vereinsteam, ist aber kein Mitglied.
         {" "}<strong className="text-white/80">Extern</strong> sind alle anderen. {ALIAS_HINT}
       </p>
 
@@ -250,7 +250,7 @@ export function SeriesParticipantsSection({ series }) {
       {data.participants.length > 0 && (
         <div className="mt-3 flex min-h-[40px] flex-wrap items-center gap-x-3 gap-y-2 border-b border-white/10 pb-2" data-testid="participants-bulk">
           <label className="inline-flex items-center gap-2 tls-type-small text-white/60">
-            <input type="checkbox" checked={allChosen} onChange={toggleAll} disabled={!visible.length} data-testid="participants-select-all" className="w-4 h-4" style={{ accentColor: "#29B6E8" }}
+            <input type="checkbox" checked={allChosen} onChange={toggleAll} disabled={!visible.length} data-testid="participants-select-all" className="w-4 h-4" style={{ accentColor: "#23AAE1" }}
               ref={(element) => { if (element) element.indeterminate = chosen.length > 0 && !allChosen; }} />
             Alle {visible.length} auswählen
           </label>
@@ -285,9 +285,9 @@ export function SeriesParticipantsSection({ series }) {
           const details = rowDetails(row);
           const on = selected.has(row.id);
           return (
-            <li key={row.id} className={`py-1.5 flex items-center gap-3 transition-colors ${on ? "bg-[#29B6E8]/[0.05]" : ""}`} data-testid={`participant-${row.id}`}>
+            <li key={row.id} className={`py-1.5 flex items-center gap-3 transition-colors ${on ? "bg-brand/[0.05]" : ""}`} data-testid={`participant-${row.id}`}>
               <label className="flex min-h-[40px] min-w-0 flex-1 cursor-pointer items-center gap-3">
-                <input type="checkbox" checked={on} onChange={() => toggle(row.id)} aria-label={`${row.name} auswählen`} data-testid={`participant-select-${row.id}`} className="w-4 h-4 shrink-0" style={{ accentColor: "#29B6E8" }} />
+                <input type="checkbox" checked={on} onChange={() => toggle(row.id)} aria-label={`${row.name} auswählen`} data-testid={`participant-select-${row.id}`} className="w-4 h-4 shrink-0" style={{ accentColor: "#23AAE1" }} />
                 <span className="min-w-0 flex-1 sm:flex sm:items-center sm:justify-between sm:gap-3">
                   <span className="block min-w-0">
                     <span className="font-bold text-white break-words">{row.name}</span>

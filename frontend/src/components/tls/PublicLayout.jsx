@@ -155,7 +155,7 @@ export function PublicLayout({ children }) {
                   to="/login"
                   data-testid="nav-login"
                   title="Anmelden"
-                  className="tls-hit hidden md:inline-flex items-center px-3 py-2 lg:h-10 lg:w-10 lg:justify-center lg:p-0 lg:border lg:border-white/10 lg:rounded-sm min-[1440px]:h-auto min-[1440px]:w-auto min-[1440px]:justify-start min-[1440px]:px-3 min-[1440px]:py-2 min-[1440px]:border-0 min-[1440px]:rounded-none tls-type-label whitespace-nowrap text-white/80 hover:text-[#29B6E8] lg:hover:border-[#29B6E8]/50 lg:hover:bg-[#29B6E8]/10 min-[1440px]:hover:bg-transparent transition"
+                  className="tls-hit hidden md:inline-flex items-center px-3 py-2 lg:h-10 lg:w-10 lg:justify-center lg:p-0 lg:border lg:border-white/10 lg:rounded-sm min-[1440px]:h-auto min-[1440px]:w-auto min-[1440px]:justify-start min-[1440px]:px-3 min-[1440px]:py-2 min-[1440px]:border-0 min-[1440px]:rounded-none tls-type-label whitespace-nowrap text-white/80 hover:text-brand lg:hover:border-brand/50 lg:hover:bg-brand/10 min-[1440px]:hover:bg-transparent transition"
                 >
                   <UserRound aria-hidden="true" className="hidden lg:block min-[1440px]:hidden w-4 h-4" />
                   <span className="lg:sr-only min-[1440px]:not-sr-only">Anmelden</span>
@@ -197,17 +197,17 @@ export function PublicLayout({ children }) {
               <MobileNav isClubMember={isClubMember} signedIn={Boolean(user)} onClose={closeMobile} />
               <div className="border-t border-white/10 mt-3 pt-3 space-y-0.5">
                 {user && isAdmin && adminNeedsSecondFactor && (
-                  <Link to={mfaSetupPath("/admin")} onClick={closeMobile} data-testid="nav-mfa-setup-mobile" className="block px-3 py-2 tls-type-label text-[#29B6E8]">
+                  <Link to={mfaSetupPath("/admin")} onClick={closeMobile} data-testid="nav-mfa-setup-mobile" className="block px-3 py-2 tls-type-label text-brand">
                     <ShieldCheck className="w-3.5 h-3.5 inline mr-1.5" /> 2FA einrichten
                   </Link>
                 )}
                 {user && isAdmin && !adminNeedsSecondFactor && (
-                  <Link to="/admin" onClick={closeMobile} className="block px-3 py-2 tls-type-label text-[#29B6E8]">
+                  <Link to="/admin" onClick={closeMobile} className="block px-3 py-2 tls-type-label text-brand">
                     <Shield className="w-3.5 h-3.5 inline mr-1.5" /> Admin
                   </Link>
                 )}
                 {showsDutyEntry(user) && (
-                  <Link to="/admin" onClick={closeMobile} data-testid="nav-duty-mobile" className="block px-3 py-2 tls-type-label text-[#29B6E8]">
+                  <Link to="/admin" onClick={closeMobile} data-testid="nav-duty-mobile" className="block px-3 py-2 tls-type-label text-brand">
                     <ClipboardList className="w-3.5 h-3.5 inline mr-1.5" /> Mein Dienst
                   </Link>
                 )}
@@ -239,7 +239,7 @@ export function PublicLayout({ children }) {
                 ) : (
                   <>
                     <Link to="/login" onClick={closeMobile} className="block px-3 py-2 tls-type-label text-white/80">Anmelden</Link>
-                    <Link to="/register" onClick={closeMobile} className="block px-3 py-2 tls-type-label text-[#29B6E8]">Registrieren</Link>
+                    <Link to="/register" onClick={closeMobile} className="block px-3 py-2 tls-type-label text-brand">Registrieren</Link>
                   </>
                 )}
               </div>
@@ -285,7 +285,7 @@ export function PublicLayout({ children }) {
               bricht um, statt den Satz zu einer Wortsäule zu drücken. */}
           <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-5 flex flex-col lg:flex-row lg:items-center justify-between gap-4 min-w-0">
             <div className="min-w-0 lg:flex-1 lg:min-w-[18rem]" data-testid="footer-cta-text">
-              <div className="tls-type-label text-[#29B6E8]">Dabei sein</div>
+              <div className="tls-type-label text-brand">Dabei sein</div>
               <div className="mt-1 tls-type-small text-white/65">Auf Discord ist das Rudel jeden Tag da — mit der LionsAPP hast du Termine, Turniere und Chat am Handy.</div>
             </div>
             {/* Knopfleiste (#425): Discord als offizieller Knopf; die LionsAPP als eigene Store-Knöpfe (#1084) für Google
@@ -332,7 +332,7 @@ export function PublicLayout({ children }) {
             {footerColumns(branding, { isMember: isClubMember }).map((column) => (
               // „Mitmachen“ steht am Handy allein in seiner Zeile: über die ganze Breite, Links in zwei Spalten (#2295) - kürzer statt länger.
               <nav key={column.key} aria-label={column.title} data-testid={`footer-column-${column.key}`} className={column.key === "join" ? "min-w-0 col-span-2 md:col-span-1" : "min-w-0"}>
-                <div className="tls-type-label text-[#29B6E8]">{column.title}</div>
+                <div className="tls-type-label text-brand">{column.title}</div>
                 <ul className={column.key === "join" ? "mt-4 grid grid-cols-2 md:grid-cols-1 gap-x-8 gap-y-2 tls-type-small text-white/65" : "mt-4 space-y-2 tls-type-small text-white/65"}>
                   {column.links.map((link) => (
                     <li key={link.label}>
@@ -379,14 +379,14 @@ export function PublicLayout({ children }) {
               )}
             </span>
             <div className="flex flex-wrap items-center justify-center md:justify-end gap-x-2.5 gap-y-2 md:gap-4">
-              <Link to="/imprint" className="hover:text-[#29B6E8] transition" data-testid="footer-imprint">Impressum</Link>
-              <Link to="/privacy" className="hover:text-[#29B6E8] transition" data-testid="footer-privacy">Datenschutz</Link>
-              <Link to="/terms" className="hover:text-[#29B6E8] transition">Nutzungsbedingungen</Link>
+              <Link to="/imprint" className="hover:text-brand transition" data-testid="footer-imprint">Impressum</Link>
+              <Link to="/privacy" className="hover:text-brand transition" data-testid="footer-privacy">Datenschutz</Link>
+              <Link to="/terms" className="hover:text-brand transition">Nutzungsbedingungen</Link>
               {/* Statusseite (#1657): ob Website und Server gerade laufen. Heller als die Nachbarn, damit der Kontrast WCAG AA
                   erfüllt (die übrigen Links stehen als Bestand in e2e/prueftor-bekannt.json). */}
-              <Link to="/status" className="text-white/60 hover:text-[#29B6E8] transition" data-testid="footer-status">Status</Link>
-              <button type="button" onClick={openCookieSettings} className="hover:text-[#29B6E8] transition">Cookies</button>
-              <WhatsNewLink className="hover:text-[#29B6E8] transition" />
+              <Link to="/status" className="text-white/60 hover:text-brand transition" data-testid="footer-status">Status</Link>
+              <button type="button" onClick={openCookieSettings} className="hover:text-brand transition">Cookies</button>
+              <WhatsNewLink className="hover:text-brand transition" />
               {/* Der Deko-Schalter (#634) steht hier nur für Gäste; Angemeldete stellen ihn unter Einstellungen →
                   Darstellung ein (#1146) - die Wahl gilt fürs Konto, auch in der App. Bis 1023 px steht er im Handy-Menü
                   (#1239), hier erst ab 1024 px. */}
@@ -399,7 +399,7 @@ export function PublicLayout({ children }) {
         <button
           type="button"
           onClick={scrollToTop}
-          className="tls-scroll-top fixed bottom-[calc(4rem+env(safe-area-inset-bottom,0px)+8px)] lg:bottom-5 right-4 z-50 inline-flex h-11 w-11 items-center justify-center rounded-sm border border-[#29B6E8]/45 bg-[#0A0A0A]/90 text-[#29B6E8] shadow-[0_0_18px_rgba(41,182,232,0.22)] backdrop-blur transition hover:bg-[#29B6E8] hover:text-black"
+          className="tls-scroll-top fixed bottom-[calc(4rem+env(safe-area-inset-bottom,0px)+8px)] lg:bottom-5 right-4 z-50 inline-flex h-11 w-11 items-center justify-center rounded-sm border border-brand/45 bg-[#0A0A0A]/90 text-brand shadow-[0_0_18px_rgba(35,170,225,0.22)] backdrop-blur transition hover:bg-brand hover:text-black"
           aria-label="Nach oben"
           title="Nach oben"
           data-testid="scroll-top-btn"

@@ -94,7 +94,7 @@ export default function CurrentSeasonRedirect() {
     <PublicLayout>
       <section className="border-b border-white/10 bg-grid-dense">
         <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-14">
-          <span className="tls-type-label text-[#29B6E8]">TLS Jahreswertung</span>
+          <span className="tls-type-label text-brand">TLS Jahreswertung</span>
           <h1 className="mt-2 tls-type-title leading-tight" data-testid="season-current-title">{latest ? finalTitle(latest) : "Jahreswertung"}</h1>
           {next?.start_date && (
             <p className="mt-4 text-white/75" data-testid="season-next">Die nächste Wertung beginnt am {formatWhen(next.start_date, { time: false, relative: false })}.</p>
@@ -131,8 +131,8 @@ export default function CurrentSeasonRedirect() {
         )}
 
         {canSetUp && (
-          <div className="border border-dashed border-[#29B6E8]/40 bg-[#29B6E8]/5 rounded-sm p-5" data-testid="season-admin-guide">
-            <div className="flex items-center gap-2 tls-type-label text-[#29B6E8]"><Settings className="w-3.5 h-3.5" /> Für die Turnierleitung</div>
+          <div className="border border-dashed border-brand/40 bg-brand/5 rounded-sm p-5" data-testid="season-admin-guide">
+            <div className="flex items-center gap-2 tls-type-label text-brand"><Settings className="w-3.5 h-3.5" /> Für die Turnierleitung</div>
             <p className="mt-2 tls-type-body text-white/75">Gerade läuft keine Saison. Lege in der Verwaltung eine Saison an und setze sie auf aktiv – dann öffnet diese Seite automatisch Rangliste, Punkte und Top-Spieler.</p>
             <Link to={canOpenAdmin ? "/admin/seasons" : mfaSetupPath("/admin/seasons")} className="tls-btn tls-btn--secondary mt-4 inline-flex items-center gap-2 px-4 py-2 rounded-sm tls-type-label">
               {canOpenAdmin ? "Zu den Saisons" : "2FA einrichten"} <ArrowRight className="w-3.5 h-3.5" />
@@ -173,22 +173,22 @@ function FinalRow({ row }) {
 
 function SeasonTile({ season }) {
   return (
-    <Link to={`/seasons/${season.slug || season.id}`} className="tls-card group border border-white/10 hover:border-[#29B6E8]/50 rounded-sm bg-[#121212] overflow-hidden transition">
+    <Link to={`/seasons/${season.slug || season.id}`} className="tls-card group border border-white/10 hover:border-brand/50 rounded-sm bg-[#121212] overflow-hidden transition">
       <div className="aspect-video bg-[#0A0A0A] overflow-hidden">
         {season.banner_url ? (
           <img src={resolveMediaUrl(season.banner_url)} alt="" className="w-full h-full object-cover opacity-80 group-hover:opacity-100 transition" />
         ) : (
-          <div className="w-full h-full flex items-center justify-center bg-gradient-to-br from-[#29B6E8]/15 to-black">
-            <Trophy className="w-10 h-10 text-[#29B6E8]/35" />
+          <div className="w-full h-full flex items-center justify-center bg-gradient-to-br from-brand/15 to-black">
+            <Trophy className="w-10 h-10 text-brand/35" />
           </div>
         )}
       </div>
       <div className="p-5">
         <div className="flex items-center justify-between gap-3">
           <StatusBadge status={season.status} />
-          <ArrowRight className="w-4 h-4 text-white/35 group-hover:text-[#29B6E8]" />
+          <ArrowRight className="w-4 h-4 text-white/35 group-hover:text-brand" />
         </div>
-        <h3 className="mt-3 tls-type-card group-hover:text-[#29B6E8] transition">{season.name}</h3>
+        <h3 className="mt-3 tls-type-card group-hover:text-brand transition">{season.name}</h3>
         {(season.start_date || season.end_date) && (
           <div className="mt-2 inline-flex items-center gap-2 tls-type-small text-white/45">
             <CalendarDays className="w-3.5 h-3.5" />

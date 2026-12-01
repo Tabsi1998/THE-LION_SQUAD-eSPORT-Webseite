@@ -17,7 +17,7 @@ export function ChatStickerButton({ open, onToggle, disabled = false, testId = "
       aria-expanded={Boolean(open)}
       title="Sticker"
       data-testid={testId}
-      className={`inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-sm border hover:border-[#29B6E8]/50 hover:text-[#29B6E8] focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#29B6E8] disabled:opacity-40 ${open ? "border-[#29B6E8]/60 text-[#29B6E8]" : "border-white/10 text-white/60"}`}
+      className={`inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-sm border hover:border-brand/50 hover:text-brand focus-visible:outline focus-visible:outline-2 focus-visible:outline-brand disabled:opacity-40 ${open ? "border-brand/60 text-brand" : "border-white/10 text-white/60"}`}
     >
       <StickerIcon className="h-4 w-4" />
     </button>
@@ -76,14 +76,14 @@ export function ChatStickerPicker({ open, onClose, onPick, disabled = false }) {
             placeholder="Sticker suchen, z. B. Pokal"
             data-testid="chat-sticker-search"
             // Am Handy 16 px (#1243): kleiner zoomt iOS beim Antippen hinein - im Vollbild-Chat besonders störend.
-            className="h-9 w-full rounded-sm border border-white/10 bg-[#121212] pl-8 pr-3 text-base md:text-sm focus:border-[#29B6E8] focus:outline-none"
+            className="h-9 w-full rounded-sm border border-white/10 bg-[#121212] pl-8 pr-3 text-base md:text-sm focus:border-brand focus:outline-none"
           />
         </label>
         <button
           type="button"
           onClick={onClose}
           aria-label="Sticker schließen"
-          className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-sm text-white/50 hover:text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#29B6E8]"
+          className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-sm text-white/50 hover:text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-brand"
         >
           <X className="h-4 w-4" />
         </button>
@@ -100,7 +100,7 @@ export function ChatStickerPicker({ open, onClose, onPick, disabled = false }) {
                 role="tab"
                 aria-selected={selected}
                 onClick={() => setActivePackId(pack.id)}
-                className={`shrink-0 whitespace-nowrap rounded-sm border px-2.5 py-1 tls-type-label ${selected ? "border-[#29B6E8]/60 bg-[#29B6E8]/10 text-[#29B6E8]" : "border-white/10 text-white/55 hover:text-white"}`}
+                className={`shrink-0 whitespace-nowrap rounded-sm border px-2.5 py-1 tls-type-label ${selected ? "border-brand/60 bg-brand/10 text-brand" : "border-white/10 text-white/55 hover:text-white"}`}
               >
                 {pack.name}
               </button>
@@ -119,7 +119,7 @@ export function ChatStickerPicker({ open, onClose, onPick, disabled = false }) {
               onClick={() => onPick(sticker)}
               aria-label={`Sticker ${sticker.name} senden`}
               title={sticker.name}
-              className="flex aspect-square items-center justify-center rounded-sm p-1 hover:bg-white/5 focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#29B6E8] disabled:opacity-40"
+              className="flex aspect-square items-center justify-center rounded-sm p-1 hover:bg-white/5 focus-visible:outline focus-visible:outline-2 focus-visible:outline-brand disabled:opacity-40"
             >
               <img src={stickerSrc(sticker.url)} alt="" loading="lazy" className="h-full w-full object-contain" />
             </button>
@@ -129,7 +129,7 @@ export function ChatStickerPicker({ open, onClose, onPick, disabled = false }) {
 
       {packs === null && !failed && (
         <div className="flex justify-center py-6" aria-label="Sticker werden geladen">
-          <Loader2 className="h-4 w-4 animate-spin text-[#29B6E8]" />
+          <Loader2 className="h-4 w-4 animate-spin text-brand" />
         </div>
       )}
       {failed && <p role="alert" className="py-4 text-center tls-type-small text-warn">Sticker konnten nicht geladen werden.</p>}

@@ -53,7 +53,7 @@ export default function OnsiteAccessPage() {
   return (
     <PublicLayout>
       <section className="max-w-md mx-auto px-4 sm:px-6 py-16 text-center" aria-live="polite">
-        <QrCode className="w-10 h-10 mx-auto text-[#29B6E8]" aria-hidden="true" />
+        <QrCode className="w-10 h-10 mx-auto text-brand" aria-hidden="true" />
         {problem ? (
           <div data-testid="onsite-access-invalid">
             <h1 className="mt-4 tls-type-title"><ShortCaps>Code gilt nicht</ShortCaps></h1>

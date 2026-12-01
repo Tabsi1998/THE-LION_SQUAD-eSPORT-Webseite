@@ -14,7 +14,7 @@ import "./rewards.css";
 // Gold, Silber und Bronze genau wie der Pokal der Vitrine, dazu Lionsquad-Blau für alle übrigen Plätze.
 export const REWARD_METALS = {
   ...METALS,
-  lion: { label: "Lionsquad", light: "#B8ECFF", base: "#29B6E8", dark: "#0E5C7A" },
+  lion: { label: "Lionsquad", light: "#ADE5FD", base: "#23AAE1", dark: "#0F4F6C" },
 };
 
 // xs: die Embleme neben dem Namen (#2425) - nur das Zeichen, keine Beschriftung.

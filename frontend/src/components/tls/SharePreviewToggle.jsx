@@ -22,7 +22,7 @@ export function SharePreviewToggle({ visibility, checked, onChange, appOnly = fa
       <div className="tls-type-small font-bold text-white/60 inline-flex items-center gap-2"><Share2 className="w-3.5 h-3.5" /> Vorschau beim Teilen (WhatsApp, Discord …)</div>
       {selectable && (
         <label className="flex items-center gap-2 tls-type-small" htmlFor="share-preview-toggle">
-          <input id="share-preview-toggle" type="checkbox" checked={!!checked} onChange={(e) => onChange(e.target.checked)} data-testid="share-preview-toggle" className="accent-[#29B6E8]" />
+          <input id="share-preview-toggle" type="checkbox" checked={!!checked} onChange={(e) => onChange(e.target.checked)} data-testid="share-preview-toggle" className="accent-brand" />
           <span>Beim Teilen Titel und Bild zeigen</span>
         </label>
       )}

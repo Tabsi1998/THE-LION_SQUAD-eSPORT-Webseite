@@ -86,7 +86,7 @@ export default function LeagueIndexPage() {
                     {/* Regelwerk (#2269): leicht auffindbar, direkt aus der Liga-Übersicht. */}
                     {season.rules_url ? (
                       <Link to={season.rules_url} data-testid={`league-index-rules-${season.slug}`}
-                        className="tls-hit mt-1.5 inline-flex min-h-[36px] items-center gap-1.5 px-1 tls-type-label text-white/60 hover:text-[#29B6E8]">
+                        className="tls-hit mt-1.5 inline-flex min-h-[36px] items-center gap-1.5 px-1 tls-type-label text-white/60 hover:text-brand">
                         <ScrollText className="h-3.5 w-3.5" aria-hidden="true" /> Regeln
                       </Link>
                     ) : null}

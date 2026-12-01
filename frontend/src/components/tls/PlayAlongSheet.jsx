@@ -17,9 +17,9 @@ import { KIND_COLORS } from "@/lib/categoryColors";
 // (dieselben Regeln, voll → Warteliste); danach steht je Eintrag, was passiert ist. „Nein danke“ beendet ohne Rückfrage.
 
 const RESULT_TONE = {
-  registered: "text-[#29B6E8]",
-  pending: "text-[#29B6E8]",
-  already: "text-[#29B6E8]",
+  registered: "text-brand",
+  pending: "text-brand",
+  already: "text-brand",
   waitlist: "text-quiet",
   error: "text-warn",
 };
@@ -27,7 +27,7 @@ const RESULT_TONE = {
 function ResultIcon({ state }) {
   if (state === "error") return <AlertTriangle className="w-4 h-4 shrink-0 text-warn" aria-hidden="true" />;
   if (state === "waitlist") return <Clock className="w-4 h-4 shrink-0 text-quiet" aria-hidden="true" />;
-  return <CheckCircle className="w-4 h-4 shrink-0 text-[#29B6E8]" aria-hidden="true" />;
+  return <CheckCircle className="w-4 h-4 shrink-0 text-brand" aria-hidden="true" />;
 }
 
 function When({ row }) {
@@ -45,8 +45,8 @@ function EntryRow({ row, checked, onToggle }) {
   if (row.selectable) {
     return (
       <li>
-        <label htmlFor={inputId} className={`flex min-h-12 cursor-pointer items-center gap-3 rounded-sm border px-3 py-2.5 transition ${checked ? "border-[#29B6E8] bg-[#29B6E8]/10" : "border-white/10 bg-[#121212] hover:border-white/25"}`} data-testid={`play-along-row-${row.id}`}>
-          <input id={inputId} type="checkbox" checked={checked} onChange={(ev) => onToggle(row.id, ev.target.checked)} className="h-5 w-5 shrink-0 accent-[#29B6E8]" data-testid={`play-along-check-${row.id}`} />
+        <label htmlFor={inputId} className={`flex min-h-12 cursor-pointer items-center gap-3 rounded-sm border px-3 py-2.5 transition ${checked ? "border-brand bg-brand/10" : "border-white/10 bg-[#121212] hover:border-white/25"}`} data-testid={`play-along-row-${row.id}`}>
+          <input id={inputId} type="checkbox" checked={checked} onChange={(ev) => onToggle(row.id, ev.target.checked)} className="h-5 w-5 shrink-0 accent-brand" data-testid={`play-along-check-${row.id}`} />
           <When row={row} />
           <span className="min-w-0 flex-1">
             <span className="block font-bold leading-tight break-words">{row.title}</span>
@@ -63,7 +63,7 @@ function EntryRow({ row, checked, onToggle }) {
       <span className="min-w-0 flex-1">
         <span className="block font-bold leading-tight break-words">{row.title}</span>
         <span className="block tls-type-small text-white/60 break-words">{row.line}</span>
-        <span className={`mt-0.5 block tls-type-small ${row.my_status ? "text-[#29B6E8] font-bold" : "text-white/70"}`} data-testid={`play-along-note-${row.id}`}>{row.reason}</span>
+        <span className={`mt-0.5 block tls-type-small ${row.my_status ? "text-brand font-bold" : "text-white/70"}`} data-testid={`play-along-note-${row.id}`}>{row.reason}</span>
       </span>
       {row.captain ? (
         <Link to={row.path} className="tls-btn tls-btn--secondary inline-flex min-h-11 shrink-0 items-center px-3 tls-type-label rounded-sm" data-testid={`play-along-team-${row.id}`}>Team anmelden</Link>
@@ -210,12 +210,12 @@ export function PlayAlongSheet({ event, from = "", userId = null, onClose }) {
                     </div>
                   ) : null}
                   <label className="flex min-h-11 items-start gap-3 tls-type-small text-white/80">
-                    <input type="checkbox" checked={acceptRules} onChange={(ev) => setAcceptRules(ev.target.checked)} className="mt-0.5 h-5 w-5 shrink-0 accent-[#29B6E8]" data-testid="play-along-rules" />
+                    <input type="checkbox" checked={acceptRules} onChange={(ev) => setAcceptRules(ev.target.checked)} className="mt-0.5 h-5 w-5 shrink-0 accent-brand" data-testid="play-along-rules" />
                     <span>Ich akzeptiere die Regeln der gewählten Turniere und den <Link to="/privacy" className="underline hover:text-white">Datenschutz</Link>.</span>
                   </label>
                   {needsCosts ? (
                     <label className="flex min-h-11 items-start gap-3 tls-type-small text-white/80">
-                      <input type="checkbox" checked={acceptCosts} onChange={(ev) => setAcceptCosts(ev.target.checked)} className="mt-0.5 h-5 w-5 shrink-0 accent-[#29B6E8]" data-testid="play-along-costs" />
+                      <input type="checkbox" checked={acceptCosts} onChange={(ev) => setAcceptCosts(ev.target.checked)} className="mt-0.5 h-5 w-5 shrink-0 accent-brand" data-testid="play-along-costs" />
                       <span>Ich übernehme die Startgelder (Rechnung an mich).</span>
                     </label>
                   ) : null}

@@ -457,7 +457,7 @@ App `cardDeco.tsx`):
   aus. Nie unter einem Knopf oder in einer Zeile mit Knopf (#1295).
 - Ostern: keine Eier an Karten, solange die Eiersuche läuft; am Karfreitag rührt sich nichts.
 - Parität: dieselbe Rechnung in Web und App, Fingerabdrücke `3121181676` (Kette), `277106003` (Ei), `1678939084`
-  (Luftschlange), `2695102931` (Wimpel). Die Keyframes im Web folgen denselben Stützstellen (die Vitest-Tests lesen das
+  (Luftschlange), `1167538072` (Wimpel). Die Keyframes im Web folgen denselben Stützstellen (die Vitest-Tests lesen das
   CSS), die App legt weiche Zwischenpunkte dazwischen (`frames.ts`) und bewegt nur Ansichten mit der Mitte auf dem
   Drehpunkt (Abschnitt 12).
 - Tests: Web `cardDeco.test.js`, `cardDecoReactions.test.jsx`, `e2e/season-card-reactions.spec.js`; App

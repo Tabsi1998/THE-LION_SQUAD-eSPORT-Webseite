@@ -20,7 +20,7 @@ export const FRAME_WIDTHS = [160, 320, 640];
 export const FRAME_SIZES = { profile: 285, card: 150, list: 92, mini: 64 };
 export const PROFILE_SMALL = 220;
 export const TOP_OVERHANG = 0.15;
-const CYAN = "#29B6E8";
+const CYAN = "#23AAE1";
 const GOLD = ROLE_COLORS.honor;
 
 function clampLevel(level) {

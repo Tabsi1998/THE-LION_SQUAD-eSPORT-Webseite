@@ -106,9 +106,9 @@ export function SeasonSuccessorSheet({ season, onClose, onCreated, solo = false 
       {data ? (
         <div className="space-y-5">
           {data.successor ? (
-            <p className="rounded-sm border border-[#29B6E8]/40 bg-[#29B6E8]/5 p-3 tls-type-small text-white/85" data-testid="successor-exists">
+            <p className="rounded-sm border border-brand/40 bg-brand/5 p-3 tls-type-small text-white/85" data-testid="successor-exists">
               Aus dieser Season gibt es schon{" "}
-              <Link to={`/admin/leagues/seasons/${data.successor.id}`} className="font-semibold text-[#29B6E8] hover:underline">{data.successor.name}</Link>.
+              <Link to={`/admin/leagues/seasons/${data.successor.id}`} className="font-semibold text-brand hover:underline">{data.successor.name}</Link>.
             </p>
           ) : null}
           {data.problems.length ? (
