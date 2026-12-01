@@ -53,8 +53,9 @@ export function DutyGrid({ day, areas, shifts, coverage, gridMinutes = 15, flash
 
   return (
     // Eigener Rahmen in beide Richtungen (Review #2635): Bei vielen Bereichen scrollt das Raster senkrecht in sich, die Stundenzeile
-    // bleibt oben und die Namen links stehen - `sticky` wirkt nur in dem Rahmen, der scrollt.
-    <div className="tls-swipe max-h-[min(72vh,56rem)] overflow-y-auto overscroll-contain rounded-sm border border-white/10 bg-[#0F0F10]"
+    // bleibt oben und die Namen links stehen - `sticky` wirkt nur in dem Rahmen, der scrollt. Senkrecht ohne `overscroll-contain`:
+    // Am Ende des Rasters (oder wenn es nichts zu scrollen hat) scrollt das Mausrad die Seite weiter; seitlich hält `tls-swipe`.
+    <div className="tls-swipe max-h-[min(72vh,56rem)] overflow-y-auto rounded-sm border border-white/10 bg-[#0F0F10]"
       data-testid="duty-grid" role="region" aria-label={`Raster für ${day.label}`}>
       <div className="relative" style={{ width: LABEL_WIDTH + totalWidth }}>
         <div className="sticky top-0 z-20 flex border-b border-white/10 bg-[#0F0F10]">

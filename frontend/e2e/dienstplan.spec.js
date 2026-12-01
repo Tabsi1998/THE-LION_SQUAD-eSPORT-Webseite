@@ -339,3 +339,17 @@ test("Absage: „Mein Dienst“ zeigt, dass die Dienste entfallen", async ({ pag
   expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBeLessThanOrEqual(1);
   await shot(page, "absage-mein-dienst-390");
 });
+
+// Review #2635, dritte Runde: Das Mausrad bleibt nicht im Raster hängen - am Ende des Rasters scrollt die Seite weiter.
+test("Mausrad: am Ende des Rasters scrollt die Seite weiter", async ({ page }) => {
+  const grid = await manyAreas(page);
+  await page.setViewportSize({ width: 1440, height: 700 });
+  await grid.evaluate((node) => { node.scrollTop = node.scrollHeight; });
+  await expect.poll(() => grid.evaluate((node) => node.scrollHeight - node.clientHeight - node.scrollTop)).toBeLessThanOrEqual(1);
+  const box = await grid.boundingBox();
+  await page.mouse.move(box.x + box.width / 2, Math.max(box.y + 60, 120));
+  const before = await page.evaluate(() => window.scrollY);
+  expect(await page.evaluate(() => document.documentElement.scrollHeight - window.innerHeight)).toBeGreaterThan(before + 50);
+  await page.mouse.wheel(0, 300);
+  await expect.poll(() => page.evaluate(() => window.scrollY)).toBeGreaterThan(before);
+});
