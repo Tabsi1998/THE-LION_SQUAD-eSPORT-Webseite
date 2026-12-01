@@ -1,4 +1,3 @@
-import { useState } from "react";
 import { Link } from "react-router-dom";
 import { toast } from "sonner";
 import { api, formatRequestError } from "@/lib/api";
@@ -6,7 +5,6 @@ import { formatDate } from "@/lib/datetime";
 import { usernameProblem } from "@/lib/username";
 import { usePrompt } from "@/components/tls/ConfirmDialog";
 import { useSubmissionGuard } from "@/hooks/useSubmissionGuard";
-import { FieldError } from "./fields";
 
 // Benutzername ändern (#2700, Entscheidung Fabian Runde 4): in den Grunddaten, höchstens alle 30 Tage (der Server prüft es,
 // PUT /users/me/username). Der alte Profil-Link führt 90 Tage zum neuen Namen, so lange bekommt den alten niemand sonst.
@@ -25,14 +23,20 @@ export function usernameLockedUntil(changedAt, now = new Date()) {
 export function UsernameField({ user, onChanged }) {
   const prompt = usePrompt();
   const { submitting, submitOnce } = useSubmissionGuard();
-  const [error, setError] = useState("");
   const current = user?.username || "";
   if (!current) return null;
   const lockedUntil = usernameLockedUntil(user.username_changed_at);
   const mustChoose = user.username_chosen === false;
 
+  // Der Server antwortet, solange der Dialog offen ist (`submit`): Sagt er nein (vergeben, reserviert, Wortfilter), bleiben
+  // Eingabe und Dialog, seine Meldung steht unter dem Feld.
+  const save = async (value) => {
+    const attempt = await submitOnce(() => api.put("/users/me/username", { username: value.trim() }));
+    if (!attempt.started) return "Der Benutzername wird gerade gespeichert.";
+    return attempt.error ? formatRequestError(attempt.error, "Der Benutzername konnte nicht geändert werden.") : "";
+  };
+
   const change = async () => {
-    setError("");
     const wanted = await prompt({
       title: "Benutzernamen ändern",
       label: "Neuer Benutzername",
@@ -42,17 +46,18 @@ export function UsernameField({ user, onChanged }) {
       required: true,
       confirmLabel: "Ändern",
       validate: (value) => (value.trim() === current ? "Das ist schon dein Benutzername." : usernameProblem(value) || ""),
+      submit: save,
     });
     if (!wanted) return;
-    const attempt = await submitOnce(() => api.put("/users/me/username", { username: wanted.trim() }));
-    if (!attempt.started) return;
-    if (attempt.error) {
-      setError(formatRequestError(attempt.error, "Der Benutzername konnte nicht geändert werden."));
-      return;
-    }
     await onChanged?.();
     toast.success("Dein Benutzername ist geändert.");
   };
+
+  const hint = mustChoose
+    ? "Noch automatisch vergeben – wähle deinen Benutzernamen selbst. Er steht bei Turnieren, Teams, Chats und Ranglisten."
+    : lockedUntil
+      ? `Steht bei Turnieren, Teams, Chats und Ranglisten – für alle sichtbar. Wieder änderbar ab ${formatDate(lockedUntil, { relative: false })}.`
+      : `Steht bei Turnieren, Teams, Chats und Ranglisten – für alle sichtbar. Ändern geht höchstens alle ${USERNAME_CHANGE_DAYS} Tage.`;
 
   return (
     <div role="group" aria-labelledby="profile-username-title" data-testid="profile-username">
@@ -69,12 +74,7 @@ export function UsernameField({ user, onChanged }) {
           </button>
         )}
       </div>
-      <p className="tls-type-small text-white/45 mt-1.5" data-testid="profile-username-hint">
-        {lockedUntil
-          ? `Steht bei Turnieren, Teams, Chats und Ranglisten. Wieder änderbar ab ${formatDate(lockedUntil, { relative: false })}.`
-          : `Steht bei Turnieren, Teams, Chats und Ranglisten. Ändern geht höchstens alle ${USERNAME_CHANGE_DAYS} Tage.`}
-      </p>
-      <FieldError message={error} testId="profile-username-error" />
+      <p className="tls-type-small text-white/45 mt-1.5" data-testid="profile-username-hint">{hint}</p>
     </div>
   );
 }

@@ -52,22 +52,25 @@ test("Grunddaten: Benutzername ändern mit Rückfrage, danach 30 Tage gesperrt",
   await expect(page.getByTestId("profile-username-current")).toHaveText("morgenfalke");
   await expect(page.getByTestId("profile-username-hint")).toContainText("höchstens alle 30 Tage");
 
-  // Reserviert: der Hinweis des Servers steht am Feld, nichts ändert sich.
+  // Reserviert: das Nein des Servers steht im Dialog, die Eingabe bleibt; ein anderer Name geht im selben Dialog.
   await page.getByTestId("profile-username-change").click();
   const input = page.getByTestId("confirm-dialog-input");
   await expect(page.getByTestId("confirm-dialog")).toContainText("Dein alter Profil-Link führt 90 Tage zum neuen Namen");
   await input.fill("Support");
   await page.getByTestId("confirm-dialog-confirm").click();
-  await expect(page.getByTestId("profile-username-error")).toHaveText("Benutzername ist reserviert");
+  await expect(page.getByTestId("confirm-dialog-problem")).toHaveText("Benutzername ist reserviert");
+  await expect(input).toHaveValue("Support");
 
-  await page.getByTestId("profile-username-change").click();
-  await page.getByTestId("confirm-dialog-input").fill("Abendfalke");
+  await input.fill("Abendfalke");
   await page.getByTestId("confirm-dialog-confirm").click();
+  await expect(page.getByTestId("confirm-dialog")).toHaveCount(0);
   await expect(page.getByTestId("profile-username-current")).toHaveText("Abendfalke");
   await expect(page.getByTestId("profile-username-change")).toBeDisabled();
   await expect(page.getByTestId("profile-username-hint")).toContainText("Wieder änderbar ab");
   expect(server.changes).toEqual(["Support", "Abendfalke"]);
   await expect(field).toBeVisible();
+  // Der Satz beim Anzeigenamen passt zum Benutzernamen (Runde 5).
+  await expect(page.getByTestId("profile-display-name-hint")).toContainText("bei Leuten, mit denen du Kontakt hast");
 });
 
 test("der alte Profil-Link führt zum neuen Namen", async ({ page }) => {

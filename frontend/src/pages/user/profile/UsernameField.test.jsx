@@ -45,17 +45,26 @@ test("Ändern fragt nach dem neuen Namen und speichert ihn", async () => {
   await waitFor(() => expect(onChanged).toHaveBeenCalled());
 });
 
-test("Fehler des Servers stehen am Feld", async () => {
-  apiMock.put.mockImplementation(async () => {
+test("ein Nein des Servers steht im Dialog, die Eingabe bleibt", async () => {
+  apiMock.put.mockImplementationOnce(async () => {
     throw Object.assign(new Error("409"), { response: { status: 409, data: { detail: "Benutzername ist reserviert" } } });
   });
-  renderField({ id: "u1", username: "Morgenfalke", username_chosen: true });
+  apiMock.put.mockResolvedValueOnce({ data: { username: "Supporter" } });
+  const onChanged = renderField({ id: "u1", username: "Morgenfalke", username_chosen: true });
   await userEvent.click(screen.getByTestId("profile-username-change"));
   const input = await screen.findByTestId("confirm-dialog-input");
   await userEvent.clear(input);
   await userEvent.type(input, "Support");
   await userEvent.click(screen.getByTestId("confirm-dialog-confirm"));
-  expect(await screen.findByTestId("profile-username-error")).toHaveTextContent("Benutzername ist reserviert");
+  expect(await screen.findByTestId("confirm-dialog-problem")).toHaveTextContent("Benutzername ist reserviert");
+  expect(screen.getByTestId("confirm-dialog-input")).toHaveValue("Support");
+  expect(onChanged).not.toHaveBeenCalled();
+
+  await userEvent.type(screen.getByTestId("confirm-dialog-input"), "er");
+  await userEvent.click(screen.getByTestId("confirm-dialog-confirm"));
+  await waitFor(() => expect(screen.queryByTestId("confirm-dialog")).toBeNull());
+  expect(apiMock.put).toHaveBeenLastCalledWith("/users/me/username", { username: "Supporter" });
+  await waitFor(() => expect(onChanged).toHaveBeenCalled());
 });
 
 test("innerhalb von 30 Tagen nach der letzten Änderung ist der Knopf aus", () => {
@@ -71,4 +80,7 @@ test("ein automatisch vergebener Name wird zuerst gewählt", () => {
   renderField({ id: "u1", username: "Loewe4711", username_chosen: false });
   expect(screen.queryByTestId("profile-username-change")).toBeNull();
   expect(screen.getByTestId("profile-username-choose")).toHaveAttribute("href", "/benutzername?next=%2Fmein-bereich%2Fprofil");
+  // Der passende Hinweis statt des 30-Tage-Satzes (Runde 5).
+  expect(screen.getByTestId("profile-username-hint")).toHaveTextContent("Noch automatisch vergeben");
+  expect(screen.getByTestId("profile-username-hint")).not.toHaveTextContent("30 Tage");
 });
