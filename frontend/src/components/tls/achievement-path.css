@@ -189,6 +189,20 @@
   background: rgb(255 255 255 / 0.02);
 }
 .tls-path__compact-medal { display: inline-grid; place-items: center; flex: none; }
+button.tls-path__compact-medal {
+  min-width: 44px;
+  min-height: 44px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: none;
+  cursor: pointer;
+  transition: transform var(--tls-motion-mid) var(--tls-ease);
+}
+button.tls-path__compact-medal:focus-visible { outline: 2px solid var(--tls-brand, #23AAE1); outline-offset: 3px; }
+@media (hover: hover) and (pointer: fine) {
+  button.tls-path__compact-medal:hover { transform: translateY(-3px); }
+}
 .tls-path__compact-medal .tls-badge { width: 56px; height: 56px; }
 @media (min-width: 640px) {
   .tls-path__compact-medal .tls-badge { width: 64px; height: 64px; }
@@ -206,5 +220,6 @@
   .tls-path__detail > * { animation: none; }
   .tls-path__meter > i,
   .tls-path__fill,
-  .tls-path__medal { transition: none; }
+  .tls-path__medal,
+  button.tls-path__compact-medal { transition: none; }
 }

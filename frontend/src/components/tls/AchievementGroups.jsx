@@ -20,6 +20,7 @@ import { ChevronDown, CircleHelp, Pin, PinOff, Share2 } from "lucide-react";
 import { AchievementIcon } from "@/components/tls/AchievementIcon";
 import { Badge } from "@/components/achievements/Badge";
 import { MATERIAL_LOOKS, MEDAL_TONES, medalTextColor } from "@/components/achievements/materials";
+import { playMedalBurst } from "@/components/achievements/medalBurst";
 import { useReducedMotion } from "@/hooks/useLiveChanges";
 import { formatWhen } from "@/lib/datetime";
 import { motionTransition } from "@/lib/motion";
@@ -755,7 +756,11 @@ function TierPath({ group, earnedOnly = false, rarity = null, pins = null, share
                 aria-label={`${label}, ${tier.name}${measurable(tier) ? `, ab ${number(tier.target)}` : ""}${tier.earned ? `, erreicht ${tier.earned_at ? fullDay(tier.earned_at) : ""}` : ", offen"}`}
                 data-testid={`achievement-tier-${tier.code}`}
                 data-earned={tier.earned ? "true" : "false"}
-                onClick={() => setSelected(i)}
+                onClick={(event) => {
+                  setSelected(i);
+                  // Antippen einer erreichten Medaille: ihre kurze Animation in der Ebene über der Seite.
+                  if (tier.earned) playMedalBurst(event.currentTarget, tier.material);
+                }}
               >
                 <span className="tls-path__medal">
                   <ListBadge tier={tier} group={group} earned={tier.earned} size={80} animate={tier.earned} percent={i === state.nextIndex ? Math.max(1, Math.round(state.frac * 100)) : 0} />
@@ -803,9 +808,15 @@ function TierCompact({ tier, group, accent, isNegative = false, rarityPercent, p
   const color = tier.earned ? tierTone(tier) : "rgba(255,255,255,0.12)";
   return (
     <div data-testid={`achievement-tier-${tier.code}`} className="tls-path__compact" style={{ "--tls-path-acc": color }}>
-      <span className="tls-path__compact-medal">
-        <ListBadge tier={tier} group={group} earned={tier.earned} size={64} animate={tier.earned && !isNegative} percent={Number(tier.percent || 0)} />
-      </span>
+      {tier.earned ? (
+        <button type="button" className="tls-path__compact-medal tls-medal-hover" aria-label={`${tier.name} feiern`} title="Antippen" data-testid={`achievement-celebrate-${tier.code}`} onClick={(event) => playMedalBurst(event.currentTarget, tier.material)}>
+          <ListBadge tier={tier} group={group} earned size={64} animate={!isNegative} />
+        </button>
+      ) : (
+        <span className="tls-path__compact-medal">
+          <ListBadge tier={tier} group={group} earned={false} size={64} percent={Number(tier.percent || 0)} />
+        </span>
+      )}
       <div className="flex-1 min-w-0">
         <div className="flex items-center gap-2 flex-wrap">
           <span className="tls-type-label" style={{ color: isNegative ? tierColor(tier) : medalTextColor(tier.material, { earned: tier.earned }) }}>{label}</span>

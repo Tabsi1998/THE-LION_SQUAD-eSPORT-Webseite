@@ -163,6 +163,26 @@ describe("Pfad (#2739)", () => {
     expect(screen.queryByTestId("achievement-tier-mp_3")).toBeNull();
   });
 
+  test("Antippen einer erreichten Medaille spielt ihre Animation über der Seite - offene Stufen nicht", () => {
+    const animate = window.Element.prototype.animate;
+    window.Element.prototype.animate = vi.fn(() => ({ onfinish: null }));
+    try {
+      renderGroups([PLAYMAKER]);
+      openGroup("matches_played");
+      fireEvent.click(screen.getByTestId("achievement-tier-mp_4"));
+      expect(document.querySelector(".tls-medal-burst")).toBeNull();
+      fireEvent.click(screen.getByTestId("achievement-tier-mp_1"));
+      const layer = document.querySelector("body > .tls-medal-burst");
+      expect(layer).not.toBeNull();
+      expect(layer.dataset.material).toBe("wood");
+      // Per Tastatur erreichbar: die Medaille sitzt in einem Knopf.
+      expect(screen.getByTestId("achievement-tier-mp_1").tagName).toBe("BUTTON");
+      layer.remove();
+    } finally {
+      window.Element.prototype.animate = animate;
+    }
+  });
+
   test("eine Stufe und Geheim / Fun bleiben kompakt - ohne Pfad", () => {
     const fun = { code: "rage_quit", name: "Wutausbruch", category: "negative", is_negative: true, accent_color: "#FF3B30", description: "Geheim.", earned_count: 2, tier_count: 2,
       tiers: [pathTier("rq_1", 1, "hidden", { earned: true, earned_at: "2026-11-01T10:00:00+00:00", level: 5, level_name: "Geheim" }), pathTier("rq_2", 2, "hidden", { earned: true, earned_at: "2026-11-02T10:00:00+00:00", level: 5, level_name: "Geheim" })] };
