@@ -352,6 +352,10 @@ async def admin_view(db, event: dict) -> dict:
     every_area = {area["id"]: area for area in _areas_by_id_list(roster)}
     hints = [*(duty_checks.vacated_hint(_shift_line(shift.get("published") or {}, every_area), shift.get("published", {}).get("event_day"))
                for shift in all_shifts if shift.get("vacated")), *hints]
+    # Absage zurückgenommen (Review #2635): Die Eingeteilten haben „Dienst gilt wieder“ bekommen - bis zum nächsten Veröffentlichen.
+    reinstated = roster.get("reinstated") or {}
+    if reinstated.get("at") and event.get("status") != "cancelled":
+        hints.append(duty_checks.reinstated_hint(int(reinstated.get("recipients") or 0), reinstated["at"]))
     marks = duty_checks.shift_hint_codes(hints)
     first_publish = roster.get("published_version") is None
     pending = outgoing(all_shifts, roster)
@@ -761,6 +765,7 @@ async def publish(db, event: dict, expected, me: dict) -> dict:
         stored = await _bump(db, roster, expected, me, now, {
             "status": "published", "published_version": expected + 1, "published_at": now, "published_by": me["id"],
             "published_areas": [_area_snapshot(area) for area in roster.get("areas") or []],
+            "reinstated": None,  # Der Hinweis „Absage zurückgenommen“ ist mit dem nächsten Veröffentlichen erledigt.
         })
         for shift in shifts:
             if shift.get("removed"):
@@ -841,17 +846,19 @@ async def _notify(db, event: dict, roster: dict, version: int, messages: dict[st
 
 
 CANCEL_TITLE = "Dienst entfällt – Event abgesagt"
+REINSTATED_TITLE = "Event findet doch statt – dein Dienst gilt wieder"
 
 
-async def notify_event_cancelled(db, event: dict, round_no: int) -> dict:
-    """Das Event ist abgesagt: alle veröffentlicht Eingeteilten erfahren, dass ihre Dienste entfallen - je Absage-Durchgang
-    (``cancel_round``) und Person genau einmal. Ein Plan im Entwurf hat niemanden zu benachrichtigen."""
+async def _notify_everyone(db, event: dict, *, key: str, title: str, intro: str, mail_intro: str, prefix: str) -> dict | None:
+    """Eine Nachricht samt Mail an alle veröffentlicht Eingeteilten mit ihren veröffentlichten Blöcken - für Absage und
+    zurückgenommene Absage. ``key`` (mit ``{roster}`` und ``{user}``) macht sie je Durchgang und Person einmalig. ``None``, wenn
+    es keinen veröffentlichten Plan gibt."""
     from services.notification_preferences import send_user_template
     from services.user_notifications import build_public_url, create_user_notification
 
     roster = await db.duty_rosters.find_one({"event_id": event["id"]}, {"_id": 0})
     if not roster or roster.get("published_version") is None:
-        return {"recipients": 0, "notified": 0, "mails": 0}
+        return None
     rows = await db.duty_shifts.find({"roster_id": roster["id"], "published.user_id": {"$ne": None}}, {"_id": 0, "published": 1}).to_list(SHIFT_MAX + 50)
     areas = {area["id"]: area for area in roster.get("published_areas") or []}
     blocks: dict[str, list[dict]] = {}
@@ -867,24 +874,49 @@ async def notify_event_cancelled(db, event: dict, round_no: int) -> dict:
         user = users.get(user_id)
         if not user:
             continue
-        lines = [f"Entfällt: {_shift_line(block, areas)}" for block in own]
-        key = f"duty-cancel:{roster['id']}:{int(round_no or 1)}:{user_id}"
-        meta = {"category": CATEGORY, "event_id": event["id"], "dedupe_key": key, "unique_dedupe": True, "importance": "important",
+        lines = [f"{prefix}{_shift_line(block, areas)}" for block in own]
+        dedupe = key.format(roster=roster["id"], user=user_id)
+        meta = {"category": CATEGORY, "event_id": event["id"], "dedupe_key": dedupe, "unique_dedupe": True, "importance": "important",
                 "timely": True, "starts_at": own[0].get("start_at")}
         try:
-            doc = await create_user_notification(user_id, f"{name}: {CANCEL_TITLE}", ("Das Event ist abgesagt. " + "; ".join(lines))[:900], path,
+            doc = await create_user_notification(user_id, f"{name}: {title}", (f"{intro} " + "; ".join(lines))[:900], path,
                                                  kind="duty_roster", meta=meta)
             notified += 1 if doc else 0
         except Exception:
-            logger.warning("Dienstplan %s: Absage an %s nicht angelegt", log_safe(event["id"]), log_safe(user_id), exc_info=True)
+            logger.warning("Dienstplan %s: Nachricht an %s nicht angelegt", log_safe(event["id"]), log_safe(user_id), exc_info=True)
         try:
-            result = await send_user_template(user, TEMPLATE_CHANGED, CATEGORY, never_collect=True, dedupe_key=key,
+            result = await send_user_template(user, TEMPLATE_CHANGED, CATEGORY, never_collect=True, dedupe_key=dedupe,
                                               display_name=user.get("display_name") or user.get("username") or "", event_name=name, url=url,
-                                              changes="\n".join(["Das Event ist abgesagt – deine Dienste entfallen.", *lines]))
+                                              changes="\n".join([mail_intro, *lines]))
             mails += 1 if result.get("ok") and not result.get("skipped") else 0
         except Exception:
-            logger.warning("Dienstplan %s: Absage-Mail an %s nicht eingereiht", log_safe(event["id"]), log_safe(user_id), exc_info=True)
+            logger.warning("Dienstplan %s: Mail an %s nicht eingereiht", log_safe(event["id"]), log_safe(user_id), exc_info=True)
     return {"recipients": len(blocks), "notified": notified, "mails": mails}
+
+
+async def notify_event_cancelled(db, event: dict, round_no: int) -> dict:
+    """Das Event ist abgesagt: alle veröffentlicht Eingeteilten erfahren, dass ihre Dienste entfallen - je Absage-Durchgang
+    (``cancel_round``) und Person genau einmal. Ein Plan im Entwurf hat niemanden zu benachrichtigen."""
+    # Wieder abgesagt: der Hinweis „Absage zurückgenommen“ an der Verwaltungsseite gilt nicht mehr.
+    await db.duty_rosters.update_one({"event_id": event["id"]}, {"$set": {"reinstated": None}})
+    sent = await _notify_everyone(db, event, key=f"duty-cancel:{{roster}}:{int(round_no or 1)}:{{user}}", title=CANCEL_TITLE,
+                                  intro="Das Event ist abgesagt.", mail_intro="Das Event ist abgesagt – deine Dienste entfallen.",
+                                  prefix="Entfällt: ")
+    return sent or {"recipients": 0, "notified": 0, "mails": 0}
+
+
+async def notify_event_reinstated(db, event: dict, round_no: int) -> dict:
+    """Die Absage ist zurückgenommen (Review #2635, entschieden): alle veröffentlicht Eingeteilten erfahren „Event findet doch
+    statt – dein Dienst gilt wieder“ mit ihren Zeiten, je Durchgang (``cancel_round`` der zurückgenommenen Absage) und Person
+    einmal. Die Leitung sieht dazu einen Hinweis am Plan - bis zum nächsten Veröffentlichen oder einer neuen Absage."""
+    sent = await _notify_everyone(db, event, key=f"duty-reinstated:{{roster}}:{int(round_no or 1)}:{{user}}", title=REINSTATED_TITLE,
+                                  intro="Das Event findet doch statt – deine Dienste gelten wieder:",
+                                  mail_intro="Das Event findet doch statt – deine Dienste gelten wieder:", prefix="")
+    if not sent or not sent["recipients"]:
+        return {"recipients": 0, "notified": 0, "mails": 0}
+    await db.duty_rosters.update_one({"event_id": event["id"]}, {"$set": {"reinstated": {
+        "at": now_utc().isoformat(), "round": int(round_no or 1), "recipients": sent["recipients"]}}})
+    return sent
 
 
 # ---------------------------------------------------------------- „Mein Dienst“ (Eingeteilte)

@@ -327,6 +327,15 @@ def vacated_hint(line: str, event_day: str | None) -> dict:
                                             "veröffentlichen“ verschwindet der Block"), event_day=event_day)
 
 
+def reinstated_hint(recipients: int, when: str) -> dict:
+    """Die Absage ist zurückgenommen: die Eingeteilten haben „Event findet doch statt – dein Dienst gilt wieder“ bekommen."""
+    who = "1 Eingeteilte Person hat" if recipients == 1 else f"{recipients} Eingeteilte haben"
+    stamp = as_utc(when)
+    at = f" ({format_date(stamp, relative=False)} · {format_clock(stamp)})" if stamp else ""
+    return _hint("reinstated", INFO, f"Absage zurückgenommen{at}: {who} „Event findet doch statt – dein Dienst gilt wieder“ "
+                                     "bekommen. Der Hinweis geht mit dem nächsten Veröffentlichen.")
+
+
 def shift_hint_codes(hints: list[dict]) -> dict[str, list[str]]:
     """Je Dienst die Hinweise - fürs Raster (kleiner Punkt am Block)."""
     out: dict[str, list[str]] = {}

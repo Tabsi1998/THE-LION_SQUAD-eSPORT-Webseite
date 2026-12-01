@@ -467,6 +467,9 @@ async def test_absage_meldet_allen_eingeteilten_dienst_entfaellt_je_durchgang_ei
     assert (await flow.patch(f"/api/events/{event['id']}", json={"status": "cancelled"})).status_code == 200
     assert len(await cancelled_titles(anna)) == 2
     mails = await flow.db.mail_jobs.find({"template_key": "duty_roster_changed", "to": anna["email"]}, {"_id": 0, "html": 1}).to_list(5)
+    # Dazwischen die Mail „findet doch statt“ der zurückgenommenen Absage.
+    assert sum("findet doch statt" in mail["html"] for mail in mails) == 1
+    mails = [mail for mail in mails if "findet doch statt" not in mail["html"]]
     assert len(mails) == 2 and all("abgesagt" in mail["html"] and "660" not in mail["html"] and f"/dienst/{event['slug']}" in mail["html"] for mail in mails)
     flow.act_as(anna)
     assert (await ok(await flow.get(f"/api/events/{event['slug']}/dienst")))["event"]["cancelled"] is True
@@ -690,3 +693,57 @@ async def test_zusatztage_reduzieren_geht_nicht_solange_dort_dienste_liegen(flow
     assert [day["kind"] for day in view["event"]["days"]] == ["setup", "event", "teardown"]
     assert (await flow.put(f"{base(event)}/rules", json={"version": view["roster"]["version"], "setup_days": 0})).json()["detail"] == (
         "Auf den wegfallenden Tagen liegt noch 1 Dienst. Erst dort entfernen oder auf einen anderen Tag legen.")
+
+
+@pytest.mark.asyncio
+async def test_absage_zurueckgenommen_dienst_gilt_wieder_je_durchgang_einmal_mit_hinweis_fuer_die_leitung(flow):
+    lead = await person(flow, "Leitung", areas=["tournaments"])
+    anna, ben = await person(flow, "Anna Helferin"), await person(flow, "Ben Helfer")
+    event = await make_event(flow)
+    view = await planned(flow, event, lead, [anna, ben])
+    await ok(await flow.post(f"{base(event)}/publish", json={"version": view["roster"]["version"]}))
+    url = f"/api/events/{event['id']}"
+
+    async def back_titles(helper):
+        return [row for row in await notes(flow, helper) if "doch statt" in row["title"]]
+
+    await ok(await flow.patch(url, json={"status": "cancelled", "cancel_reason": "Halle gesperrt"}))
+    assert await back_titles(anna) == []
+    reopened = await ok(await flow.patch(url, json={"status": "scheduled"}))
+    assert reopened["duty_reinstated"]["recipients"] == 2
+    for helper in (anna, ben):
+        rows = await back_titles(helper)
+        assert [row["title"] for row in rows] == ["Frühlingsfest: Event findet doch statt – dein Dienst gilt wieder"]
+        assert "12:00–16:00" in rows[0]["body"] and rows[0]["url"] == f"/dienst/{event['slug']}"
+        assert rows[0]["meta"]["starts_at"] and "+43" not in rows[0]["body"]
+    mails = await flow.db.mail_jobs.find({"template_key": "duty_roster_changed", "to": anna["email"]}, {"_id": 0, "html": 1}).to_list(10)
+    assert sum("findet doch statt" in mail["html"] for mail in mails) == 1
+    # Die Leitung sieht, dass die Eingeteilten „gilt wieder“ bekommen haben.
+    view = await ok(await flow.get(base(event)))
+    hint = next(hint for hint in view["hints"] if hint["code"] == "reinstated")
+    assert "2 Eingeteilte" in hint["text"] and hint["level"] == "info"
+    # Noch einmal speichern: derselbe Durchgang, nichts doppelt.
+    await ok(await flow.patch(url, json={"status": "scheduled"}))
+    assert len(await back_titles(anna)) == 1
+    # Wieder abgesagt: der Hinweis geht; zurückgenommen: ein neuer Durchgang, eine neue Nachricht.
+    await ok(await flow.patch(url, json={"status": "cancelled", "cancel_reason": "doch nicht"}))
+    assert not any(hint["code"] == "reinstated" for hint in (await ok(await flow.get(base(event))))["hints"])
+    await ok(await flow.patch(url, json={"status": "registration_open"}))
+    assert len(await back_titles(anna)) == 2
+    # Mit dem nächsten Veröffentlichen ist der Hinweis erledigt.
+    view = await ok(await flow.get(base(event)))
+    shift = next(row for row in view["shifts"] if row["user_id"] == anna["id"])
+    view = await ok(await flow.patch(f"{base(event)}/shifts/{shift['id']}", json={"version": view["roster"]["version"], "start": "12:30"}))
+    view = await ok(await flow.post(f"{base(event)}/publish", json={"version": view["roster"]["version"]}))
+    assert not any(hint["code"] == "reinstated" for hint in view["hints"])
+
+
+@pytest.mark.asyncio
+async def test_absage_zurueckgenommen_ohne_veroeffentlichten_plan_meldet_nichts(flow):
+    lead = await person(flow, "Leitung", areas=["tournaments"])
+    anna = await person(flow, "Anna Helferin")
+    event = await make_event(flow)
+    await planned(flow, event, lead, [anna])
+    await ok(await flow.patch(f"/api/events/{event['id']}", json={"status": "cancelled"}))
+    reopened = await ok(await flow.patch(f"/api/events/{event['id']}", json={"status": "scheduled"}))
+    assert "duty_reinstated" not in reopened and await notes(flow, anna) == []

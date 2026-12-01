@@ -87,6 +87,13 @@ Tag als beim Einteilen (der alte Event-Tag ist jetzt der Aufbau-Tag), steht **�
 wieder gespeichert ist oder die Leitung „Geprüft“ sagt. Nach dem Prüfen: „Geprüft“. Wird das Event gelöscht, geht ein
 Plan im Entwurf mit; mit veröffentlichtem Plan lässt es sich nicht löschen.
 
+## Wenn das Event abgesagt wird
+
+Alle veröffentlicht Eingeteilten bekommen **„Dienst entfällt – Event abgesagt“** mit ihren Diensten (je Absage einmal).
+Wird die Absage zurückgenommen (Status wieder geplant oder Anmeldung offen), bekommen sie **„Event findet doch statt – dein
+Dienst gilt wieder“** mit ihren Zeiten, per Glocke, Push und Mail. Die Leitung sieht dazu unter Hinweise **„Absage
+zurückgenommen“** mit der Zahl der Benachrichtigten – bis zum nächsten Veröffentlichen.
+
 ## „Mein Dienst“ für Helfer
 
 - Nachricht und Mail führen über `/dienst/<event>` auf „Mein Dienst“ (`/events/<event>/dienst`); die App öffnet dafür bis

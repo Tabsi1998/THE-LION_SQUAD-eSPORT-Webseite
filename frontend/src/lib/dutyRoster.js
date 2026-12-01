@@ -31,6 +31,7 @@ export const HINT_LABELS = {
   understaffed: "Unter Mindestbesetzung",
   vacated: "Frei geworden",
   day_changed: "Tag geändert",
+  reinstated: "Absage zurückgenommen",
 };
 
 // Dieselben Grenzen wie am Server (backend/services/duty_checks.py, RULE_LIMITS).

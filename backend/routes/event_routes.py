@@ -1466,6 +1466,8 @@ async def update_event(event_id: str, body: EventUpdate, me: dict = Depends(requ
         cancellation = await event_changes.cancel_event(db, event, me)
     elif event and notify_registrants and event.get("status") not in {"draft", "archived", "cancelled"}:
         change_notice = await event_changes.announce_change(db, existing, event, me)
+    # Dienstplan (#2635): Absage zurückgenommen - die Eingeteilten erfahren, dass ihr Dienst wieder gilt.
+    reinstated = await event_changes.reinstate_event(db, existing, event) if event else None
     if event and event.get("status") not in {"draft", "archived", "cancelled"} and not event.get("newsletter_sent_at"):
         result = await enqueue_newsletter_for_item("event", event)
         if result.get("reason") not in {"internal_visibility", "not_announced"}:
@@ -1485,6 +1487,8 @@ async def update_event(event_id: str, body: EventUpdate, me: dict = Depends(requ
             event["cancellation"] = cancellation
         if change_notice is not None:
             event["change_notice"] = change_notice
+        if reinstated:
+            event["duty_reinstated"] = reinstated
         # Dienstplan (#2635): verschoben heißt „Dienstplan prüfen“ an der Verwaltungsseite - kein Block verschiebt sich von selbst.
         await duty_roster.note_schedule_change(db, existing, event)
         # Verschoben (#2127, EV4): Turniere und Fast Laps bleiben auf ihrem Tag - das Speichern sagt, was jetzt danebenliegt.

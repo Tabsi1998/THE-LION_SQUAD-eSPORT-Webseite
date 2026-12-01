@@ -241,6 +241,25 @@ async def cancel_event(db, event: dict, me: dict) -> dict:
     return result
 
 
+REINSTATED_STATUSES_EXCLUDED = {"cancelled", "archived", "draft"}
+
+
+async def reinstate_event(db, before: dict, after: dict) -> dict | None:
+    """Absage zurückgenommen (Review #2635, entschieden): Steht ein abgesagtes Event wieder auf geplant, erfahren alle veröffentlicht
+    Eingeteilten „Event findet doch statt – dein Dienst gilt wieder“ - je Durchgang einmal. ``None``, wenn es nichts zu melden gab;
+    ein Fehler dort hält das Speichern nicht auf."""
+    if before.get("status") != "cancelled" or after.get("status") in REINSTATED_STATUSES_EXCLUDED:
+        return None
+    from services import duty_roster
+
+    try:
+        duty = await duty_roster.notify_event_reinstated(db, after, int(before.get("cancel_round") or 1))
+    except Exception:
+        logger.warning("Event %s: Dienstplan „gilt wieder“ nicht verschickt", log_safe(after["id"]), exc_info=True)
+        return None
+    return duty if duty.get("recipients") else None
+
+
 def schedule_or_place_changed(before: dict, after: dict) -> bool:
     return any(before.get(field) != after.get(field) for field in (*SCHEDULE_FIELDS, *PLACE_FIELDS))
 
