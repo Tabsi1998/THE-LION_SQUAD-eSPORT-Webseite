@@ -1,6 +1,6 @@
 import { Check } from "lucide-react";
 import { BrandedQRCode } from "@/components/tls/BrandedQRCode";
-import { CHECKIN, DAYPLAN, SCHEDULE, SHEET, STANDINGS, TREE, cardHeight, scheduleRowHeight, sheetBody, titleTier, treeColumnCapacity, treeColumns } from "@/lib/printView";
+import { CHECKIN, DAYPLAN, DUTYPLAN, SCHEDULE, SHEET, STANDINGS, TREE, cardHeight, scheduleRowHeight, sheetBody, titleTier, treeColumnCapacity, treeColumns } from "@/lib/printView";
 import "@/styles/printView.css";
 
 // Druckansicht (#1283): die Blätter. Jede Höhe kommt aus lib/printView (Millimeter) - Karten und Zeilen sind genau so
@@ -11,7 +11,9 @@ const TITLE_CLASS = { normal: "", long: "tls-print-title--long", longer: "tls-pr
 
 
 /** Ein A4-Blatt mit Kopf (Verein, Titel, Teil) und Fuß (QR-Code zur Live-Seite, Druckzeit, Seitenzahl). */
-export function PrintSheet({ orientation, kicker, title, meta, stamp, qrUrl, qrLabel, page, pages, children, testId, zoom = 1 }) {
+const FOOT_NOTE = "Fällt das Netz aus, gilt dieses Blatt. Ergebnisse später in der Turnierleitung nachtragen.";
+
+export function PrintSheet({ orientation, kicker, title, meta, stamp, qrUrl, qrLabel, page, pages, children, testId, zoom = 1, note = FOOT_NOTE }) {
   return (
     <div className="tls-print-frame" style={{ "--tls-print-zoom": zoom }}>
       <section
@@ -40,7 +42,7 @@ export function PrintSheet({ orientation, kicker, title, meta, stamp, qrUrl, qrL
           <div className="tls-print-foot__text">
             <div>{qrLabel}</div>
             {qrUrl ? <div className="tls-print-foot__url">{qrUrl.replace(/^https?:\/\//, "")}</div> : null}
-            <div className="tls-print-muted">Fällt das Netz aus, gilt dieses Blatt. Ergebnisse später in der Turnierleitung nachtragen.</div>
+            <div className="tls-print-muted">{note}</div>
           </div>
           <div className="tls-print-foot__stamp">
             <strong data-testid="print-stamp">{stamp}</strong>
@@ -235,6 +237,42 @@ export function CheckinBody({ page, extraLabel = "Begleitung" }) {
               <td><div className="tls-print-ellipsis font-bold">{row.name}{row.detail ? <span className="tls-print-muted font-normal"> · {row.detail}</span> : null}</div></td>
               <td>{row.seed}</td>
               <td>{row.extra || (extraLabel === "Begleitung" ? "" : <span className="tls-print-line" />)}</td>
+              <td><span className="tls-print-line" /></td>
+            </tr>
+          )),
+        ])}
+      </tbody>
+    </table>
+  );
+}
+
+/** Dienstplan (#2635, Stufe 2): je Abschnitt (Bereich bzw. Tag) Zeit, Name, Pausen und eine Linie für Notizen. Alles bricht um -
+ * Zeilen und Köpfe sind so hoch, wie lib/printView sie aus der Länge gerechnet hat. */
+export function DutyPlanBody({ page }) {
+  const wrap = { whiteSpace: "pre-line", overflowWrap: "anywhere", verticalAlign: "top", paddingTop: "1.5mm" };
+  return (
+    <table className="tls-print-table">
+      <colgroup>
+        <col style={{ width: mm(DUTYPLAN.timeCol) }} />
+        <col />
+        <col style={{ width: mm(DUTYPLAN.pauseCol) }} />
+        <col style={{ width: mm(DUTYPLAN.noteCol) }} />
+      </colgroup>
+      <thead>
+        <tr style={{ height: mm(DUTYPLAN.tableHead) }}><th>Zeit</th><th>Name</th><th>Pause</th><th>Notiz</th></tr>
+      </thead>
+      <tbody>
+        {page.sections.map((section) => [
+          <tr key={`${section.key}-head`} className="tls-print-section" style={{ height: mm(section.headHeight) }}>
+            <td colSpan={4} style={{ whiteSpace: "normal", overflowWrap: "anywhere", verticalAlign: "bottom" }}>
+              {section.title}{section.continued ? " (Fortsetzung)" : ""}{section.note ? <span>{section.note}</span> : null}
+            </td>
+          </tr>,
+          ...section.rows.map((row) => (
+            <tr key={row.id} style={{ height: mm(row.height) }} data-testid="print-duty-row">
+              <td className="font-bold tabular-nums" style={wrap}>{row.time}</td>
+              <td className="font-bold" style={wrap}>{row.name}</td>
+              <td className="tabular-nums" style={wrap}>{row.pause}</td>
               <td><span className="tls-print-line" /></td>
             </tr>
           )),
