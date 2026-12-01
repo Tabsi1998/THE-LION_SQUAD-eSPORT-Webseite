@@ -12,7 +12,8 @@
   --tls-badge-step: var(--tls-motion-mid);
 }
 .tls-badge--medal.tls-badge--locked { opacity: 1; }
-.tls-badge--diamond.tls-badge--earned { filter: drop-shadow(0 2px 6px rgba(63, 143, 176, 0.45)); }
+/* Der Schein des Diamanten: ein fester Schatten statt eines bewegten Blur-Filters im SVG (Review #2739). */
+.tls-badge--diamond.tls-badge--earned { filter: drop-shadow(0 1px 5px rgba(185, 242, 255, 0.4)); }
 .tls-badge__sheen { opacity: 0; }
 .tls-badge__sheen[data-sheen="slow"] { --tls-badge-sheen-t: calc(var(--tls-motion-mid) * 33); }
 .tls-badge__sheen[data-sheen="gold"] { --tls-badge-sheen-t: calc(var(--tls-motion-mid) * 17.5); }
@@ -31,10 +32,15 @@
 .tls-badge--animate .tls-badge__rivet { animation: tls-badge-rivet calc(var(--tls-motion-mid) * 17) var(--tls-ease-move) calc(var(--i, 0) * var(--tls-motion-mid) * 2) infinite; }
 .tls-badge--animate .tls-badge__orbit { animation: tls-badge-orbit calc(var(--tls-motion-mid) * 25) linear infinite; }
 .tls-badge--animate .tls-badge__orbit--slow { animation: tls-badge-orbit-back calc(var(--tls-motion-mid) * 58) linear infinite; }
-.tls-badge--animate .tls-badge__prism { animation: tls-badge-prism calc(var(--tls-motion-mid) * 25) linear infinite; }
 .tls-badge--animate .tls-badge__prism--turned { animation: tls-badge-prism-turned calc(var(--tls-motion-mid) * 25) linear infinite; }
-.tls-badge--animate .tls-badge__facet { animation: tls-badge-facet calc(var(--tls-motion-mid) * 13) var(--tls-ease-move) calc(var(--i, 0) * var(--tls-motion-mid) * 1.2) infinite; }
-.tls-badge--animate .tls-badge__gem-glow { animation: tls-badge-gem-glow calc(var(--tls-motion-mid) * 11) var(--tls-ease-move) infinite; }
+.tls-badge--animate .tls-badge__facet { animation: tls-badge-facet calc(var(--tls-motion-mid) * 13) var(--tls-ease-move) calc(var(--i, 0) * var(--tls-motion-mid) * 4.3) infinite; }
+
+/* Unter 64 px bewegt sich nur der Glanz: Sterne und Nieten stehen still, Bögen, Prisma und Facetten ruhen. */
+.tls-badge--small.tls-badge--animate .tls-badge__glint { animation: none; opacity: 0.85; }
+.tls-badge--small.tls-badge--animate .tls-badge__rivet,
+.tls-badge--small.tls-badge--animate .tls-badge__orbit,
+.tls-badge--small.tls-badge--animate .tls-badge__prism--turned,
+.tls-badge--small.tls-badge--animate .tls-badge__facet { animation: none; }
 
 /* Holz wackelt leicht, wenn der Zeiger darüber fährt - auf dem Abzeichen selbst oder auf seinem Knopf im Pfad. */
 @media (hover: hover) and (pointer: fine) {
@@ -56,21 +62,13 @@
 }
 @keyframes tls-badge-orbit { to { transform: rotate(360deg); } }
 @keyframes tls-badge-orbit-back { to { transform: rotate(-360deg); } }
-@keyframes tls-badge-prism {
-  0%, 100% { opacity: 0.5; }
-  50% { opacity: 0; }
-}
 @keyframes tls-badge-prism-turned {
   0%, 100% { opacity: 0; }
-  50% { opacity: 0.5; }
+  50% { opacity: 0.3; }
 }
 @keyframes tls-badge-facet {
   0%, 100% { opacity: 0; }
   50% { opacity: 0.55; }
-}
-@keyframes tls-badge-gem-glow {
-  0%, 100% { opacity: 0.35; }
-  50% { opacity: 0.8; }
 }
 @keyframes tls-badge-wobble {
   30% { transform: rotate(-6deg); }
@@ -95,10 +93,8 @@
   .tls-badge--animate .tls-badge__rivet,
   .tls-badge--animate .tls-badge__orbit,
   .tls-badge--animate .tls-badge__orbit--slow,
-  .tls-badge--animate .tls-badge__prism,
   .tls-badge--animate .tls-badge__prism--turned,
   .tls-badge--animate .tls-badge__facet,
-  .tls-badge--animate .tls-badge__gem-glow,
   .tls-badge--animate .tls-badge__flames,
   .tls-badge--wood.tls-badge--earned:hover .tls-badge__body,
   .tls-medal-hover:hover .tls-badge--wood.tls-badge--earned .tls-badge__body { animation: none !important; }

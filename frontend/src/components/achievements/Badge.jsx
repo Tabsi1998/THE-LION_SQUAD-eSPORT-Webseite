@@ -89,6 +89,8 @@ export function Badge({
     "tls-badge",
     `tls-badge--${look.key}`,
     medal ? "tls-badge--medal" : "",
+    // Unter 64 px bewegt sich nur der Glanz (Review #2739) - viele kleine Medaillen auf einer Seite bleiben flüssig.
+    medal && px < 64 ? "tls-badge--small" : "",
     locked ? "tls-badge--locked" : "tls-badge--earned",
     moving ? "tls-badge--animate" : "",
     className,

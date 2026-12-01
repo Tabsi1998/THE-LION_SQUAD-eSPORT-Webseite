@@ -81,7 +81,10 @@ describe("Badge", () => {
     expect(svg.querySelector("[data-notches]")).toBeNull();
     expect(svg.querySelector("[data-facets]").querySelectorAll(":scope > polygon").length).toBeGreaterThanOrEqual(12);
     expect(svg.querySelectorAll(".tls-badge__prism")).toHaveLength(2);
-    expect(svg.querySelectorAll(".tls-badge__facet")).toHaveLength(12);
+    // Facettenblitze in drei Gruppen, kein Blur-Filter für den Schein (Review #2739).
+    expect(svg.querySelectorAll(".tls-badge__facet")).toHaveLength(3);
+    expect([...svg.querySelectorAll(".tls-badge__facet")].reduce((sum, group) => sum + group.querySelectorAll("polygon").length, 0)).toBe(12);
+    expect(svg.querySelector("filter")).toBeNull();
     expect(svg.querySelector("[data-gem-motif] [data-motif='stopwatch']")).not.toBeNull();
     expect(svg).toHaveAttribute("data-rank", "7");
 
@@ -118,6 +121,19 @@ describe("Badge", () => {
       expect(container.querySelectorAll(".tls-badge__facet").length > 0, String(size)).toBe(!small);
       unmount();
     }
+  });
+
+  it("unter 64 px bewegt sich nur der Glanz - die Klasse fehlt ab 64 px und bei Legendär (Review #2739)", () => {
+    for (const [size, small] of [["xs", true], ["sm", true], ["md", true], ["lg", true], [63, true], [64, false], ["xl", false]]) {
+      const { container, unmount } = render(<Badge material="diamond" art="crown" size={size} />);
+      expect(container.querySelector("svg").classList.contains("tls-badge--small"), String(size)).toBe(small);
+      unmount();
+    }
+    const { container } = render(<Badge material="legendary" art="honor-lion" size="sm" />);
+    expect(container.querySelector("svg").classList.contains("tls-badge--small")).toBe(false);
+    // Ein Diamant hat höchstens drei funkelnde Sterne.
+    const gem = render(<Badge material="diamond" art="crown" size="xl" />);
+    expect(gem.container.querySelectorAll(".tls-badge__glint")).toHaveLength(3);
   });
 
   it("leitet das Material aus dem alten Level ab und zeichnet die Lichtbögen bei Platin", () => {

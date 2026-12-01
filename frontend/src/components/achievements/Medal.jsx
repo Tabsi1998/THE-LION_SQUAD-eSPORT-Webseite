@@ -34,6 +34,8 @@ const GEM_HUES_TURNED = GEM_HUES.map((_, i) => GEM_HUES[(i + 3) % GEM_HUES.lengt
 // Die Tafel in der Mitte: der Umriss des Steins, um (50|44) auf 56 % verkleinert. Darauf sitzt die Gravur.
 export const GEM_TABLE = "25.4,38.4 38.8,26.1 61.2,26.1 74.6,38.4 50,72";
 export const GEM_ENGRAVING = "#0b3a4c";
+// Jede Gruppe mischt Krone und Pavillon, damit es über den ganzen Stein verteilt blitzt.
+const GEM_FLASH_GROUPS = [[0, 3, 7, 10], [1, 5, 8, 11], [2, 4, 6, 9]];
 const GEM_LOCKED = ["#34383e", "#2a2d32", "#3a3e45", "#2c2f34", "#363a40", "#25282c", "#30343a", "#222428", "#2e3136", "#383c42", "#272a2f", "#1f2125"];
 
 const RIVET_ANGLES = [0, 45, 90, 135, 180, 225, 270, 315];
@@ -222,21 +224,25 @@ function GemMedal({ id, locked, art, icon, progress, small = false }) {
       <defs>
         <SheenGradient id={id} />
         <clipPath id={`${id}-gem`}><polygon points={GEM_OUTLINE} /></clipPath>
-        <filter id={`${id}-soft`} x="-30%" y="-30%" width="160%" height="160%"><feGaussianBlur stdDeviation="3" /></filter>
       </defs>
-      <polygon className="tls-badge__gem-glow" points={GEM_OUTLINE} fill="#b9f2ff" opacity="0.35" filter={`url(#${id}-soft)`} />
+      {/* Der Schein kommt als fester drop-shadow aus badge.css - kein Blur-Filter, der in jedem Bild neu rechnet (Review #2739). */}
       <g className="tls-badge__body" data-shape="gem" data-facets>
         {GEM_FACETS.map((points, i) => <polygon key={points} points={points} fill={GEM_SHADES[i]} />)}
         {/* Ab 64 px: Prisma und Facettenblitze. Kleiner würden sie nur hinter dem Motiv flimmern. */}
         {!small && (
           <>
-            <g className="tls-badge__prism" style={{ mixBlendMode: "color" }} opacity="0.5">
+            <g className="tls-badge__prism" opacity="0.3">
               {GEM_FACETS.map((points, i) => <polygon key={points} points={points} fill={GEM_HUES[i]} />)}
             </g>
-            <g className="tls-badge__prism tls-badge__prism--turned" style={{ mixBlendMode: "color" }} opacity="0.5">
+            <g className="tls-badge__prism tls-badge__prism--turned" opacity="0.3">
               {GEM_FACETS.map((points, i) => <polygon key={points} points={points} fill={GEM_HUES_TURNED[i]} />)}
             </g>
-            {GEM_FACETS.map((points, i) => <polygon key={points} className="tls-badge__facet" style={{ "--i": i }} points={points} fill="#fff" />)}
+            {/* Facettenblitze in drei Gruppen statt zwölf einzelner Animationen (Review #2739). */}
+            {GEM_FLASH_GROUPS.map((group, g) => (
+              <g key={g} className="tls-badge__facet" style={{ "--i": g }} fill="#fff">
+                {group.map((i) => <polygon key={i} points={GEM_FACETS[i]} />)}
+              </g>
+            ))}
           </>
         )}
         <line x1="6" y1="34" x2="94" y2="34" stroke="#fff" strokeOpacity="0.9" strokeWidth="1" />
@@ -259,8 +265,6 @@ function GemMedal({ id, locked, art, icon, progress, small = false }) {
           <Glint x={92} y={14} r={7} step={0} />
           <Glint x={8} y={18} r={5} step={1} />
           <Glint x={78} y={70} r={5} step={2} />
-          <Glint x={24} y={78} r={4} step={3} />
-          <Glint x={50} y={6} r={4} step={4} />
         </g>
       </g>
     </>
