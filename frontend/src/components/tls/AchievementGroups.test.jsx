@@ -37,7 +37,7 @@ test("ein gefundener Geheimer: Geheim in Violett, kein Legendär-Schein, kein Fr
   expect(chip).toHaveStyle({ color: "#A855F7" });
   expect(card.className).not.toContain("tls-achievement-card-legendary");
   expect(card.querySelector(".tls-badge__question")).toBeNull();
-  expect(card.querySelector("[data-motif='snow-king']")).not.toBeNull();
+  expect(card.querySelector("[data-scene='snow_king']")).not.toBeNull();
   expect(within(card).getByText("Schneekönig")).toBeInTheDocument();
   // Legendär bleibt Legendär.
   expect(screen.getByTestId("achievement-group-ehrenloewe").className).toContain("tls-achievement-card-legendary");

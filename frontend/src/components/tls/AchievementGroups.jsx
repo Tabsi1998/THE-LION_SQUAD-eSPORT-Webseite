@@ -20,7 +20,7 @@ import { ChevronDown, CircleHelp, Pin, PinOff, Share2 } from "lucide-react";
 import { AchievementIcon } from "@/components/tls/AchievementIcon";
 import { Badge } from "@/components/achievements/Badge";
 import { MATERIAL_LOOKS, MEDAL_TONES, lookFor, medalTextColor } from "@/components/achievements/materials";
-import { playMedalBurst } from "@/components/achievements/medalBurst";
+import { playAchievementBurst } from "@/components/achievements/scenes/sceneBurst";
 import { useReducedMotion } from "@/hooks/useLiveChanges";
 import { formatWhen } from "@/lib/datetime";
 import { motionTransition } from "@/lib/motion";
@@ -106,9 +106,19 @@ function ListBadge({ tier, group, earned = true, size = "md", animate = false, p
         special={group?.is_special || group?.category === "special"}
         negative={Boolean(group?.is_negative)}
         title={tier?.name}
+        scene={group?.code}
+        year={viennaYear(tier?.earned_at)}
       />
     </span>
   );
+}
+
+/** Das Jahr einer Vergabe nach Wiener Uhr („Silvester dabei“ zeigt das neue Jahr im Band, #2741). */
+export function viennaYear(value) {
+  if (!value) return undefined;
+  const when = new Date(value);
+  if (Number.isNaN(when.getTime())) return undefined;
+  return new Intl.DateTimeFormat("de-AT", { timeZone: "Europe/Vienna", year: "numeric" }).format(when);
 }
 
 const SPECIAL_ACCENTS = [
@@ -336,34 +346,66 @@ function HiddenSummaryCard({ hidden }) {
   const total = Number(hidden?.total || 0);
   const earned = Number(hidden?.earned || 0);
   const remaining = Math.max(total - earned, 0);
+  // Siegel (#2741): je ungefundenem Geheimen nur Tipp und Finder-Anteil vom Server - nie Name, Code oder Beschreibung.
+  const sealed = Array.isArray(hidden?.sealed) ? hidden.sealed : [];
   // Reduzierte Bewegung: der Rand pulsiert nicht und die Karte hebt sich nicht.
   const reduced = useReducedMotion();
   return (
     <motion.div
       data-testid="achievement-hidden-summary"
       data-pulse={reduced ? "off" : "on"}
-      className="border border-dashed border-[#A855F7]/40 rounded-sm bg-[#0F0A16] p-4 flex items-center gap-4"
-      whileHover={reduced ? undefined : { y: -3 }}
+      className={`border border-dashed border-[#A855F7]/40 rounded-sm bg-[#0F0A16] p-4 ${sealed.length ? "md:col-span-2" : ""}`}
+      whileHover={reduced || sealed.length ? undefined : { y: -3 }}
       animate={reduced ? undefined : { borderColor: ["rgba(168,85,247,0.25)", "rgba(168,85,247,0.6)", "rgba(168,85,247,0.25)"] }}
       transition={reduced ? undefined : { duration: 6, repeat: Infinity, ease: "easeInOut" }}
     >
-      <div className="w-12 h-12 rounded-sm flex items-center justify-center border border-[#A855F7]/40 bg-[#A855F7]/10 shrink-0">
-        <CircleHelp className="w-6 h-6 text-[#c084fc]" />
-      </div>
-      <div className="flex-1 min-w-0">
-        <div className="flex items-center gap-2 flex-wrap">
-          <div className="tls-type-card">Geheim</div>
-          <span className="tls-type-label px-1.5 py-0.5 rounded-sm border border-[#A855F7]/50 text-[#c084fc]" data-testid="achievement-hidden-count">
-            {earned} von {total} gefunden
-          </span>
+      <div className="flex items-center gap-4">
+        <div className="w-12 h-12 rounded-sm flex items-center justify-center border border-[#A855F7]/40 bg-[#A855F7]/10 shrink-0">
+          <CircleHelp className="w-6 h-6 text-[#c084fc]" />
         </div>
-        <div className="mt-1 tls-type-small text-white/55">
-          {remaining === 0
-            ? "Alle gefunden. Du kennst jede Ecke dieser Seite."
-            : `${remaining === total ? "Sie zeigen sich erst, wenn du sie gefunden hast" : `${remaining} warten noch`} – zu ungewöhnlichen Zeiten, an ungewöhnlichen Orten, mit ungewöhnlichen Zahlen.`}
+        <div className="flex-1 min-w-0">
+          <div className="flex items-center gap-2 flex-wrap">
+            <div className="tls-type-card">Geheim</div>
+            <span className="tls-type-label px-1.5 py-0.5 rounded-sm border border-[#A855F7]/50 text-[#c084fc]" data-testid="achievement-hidden-count">
+              {earned} von {total} gefunden
+            </span>
+          </div>
+          <div className="mt-1 tls-type-small text-white/60">
+            {remaining === 0
+              ? "Alle gefunden. Du kennst jede Ecke dieser Seite."
+              : `${remaining === total ? "Sie zeigen sich erst, wenn du sie gefunden hast" : `${remaining} warten noch`} – zu ungewöhnlichen Zeiten, an ungewöhnlichen Orten, mit ungewöhnlichen Zahlen.`}
+          </div>
         </div>
       </div>
+      {sealed.length > 0 && (
+        <ul className="mt-4 grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-2" data-testid="achievement-seals" aria-label="Noch nicht gefundene geheime Erfolge">
+          {sealed.map((seal, index) => <SealTile key={`${index}-${seal.hint || ""}`} seal={seal} />)}
+        </ul>
+      )}
     </motion.div>
+  );
+}
+
+// Ein Siegel (#2741): „???“ statt eines Namens, darunter der Tipp und wie viele ihn schon gefunden haben.
+function SealTile({ seal }) {
+  return (
+    <li className="flex items-start gap-3 rounded-sm border border-[#A855F7]/20 bg-black/25 p-3 min-w-0" data-testid="achievement-seal">
+      <span className="shrink-0">
+        <Badge material="hidden" earned={false} size={64} animate title="Geheimer Erfolg, noch nicht gefunden" />
+      </span>
+      <div className="min-w-0 flex-1">
+        <div className="tls-type-card tracking-[0.3em] text-[#d9c2ff]" aria-hidden="true">???</div>
+        <span className="sr-only">Geheimer Erfolg</span>
+        {seal.hint && (
+          <p className="mt-1 tls-type-small text-white/80 tls-wrap" data-testid="achievement-seal-hint">
+            <span className="sr-only">Tipp: </span>{seal.hint}
+          </p>
+        )}
+        <p className="mt-1 tls-type-small text-white/60 tabular-nums" data-testid="achievement-seal-rarity">
+          {formatPercent(seal.found_percent)} haben ihn gefunden
+        </p>
+      </div>
+    </li>
   );
 }
 
@@ -785,7 +827,7 @@ function TierPath({ group, earnedOnly = false, filtered = false, rarity = null, 
                 onClick={(event) => {
                   setSelected(i);
                   // Antippen einer erreichten Medaille: ihre kurze Animation in der Ebene über der Seite.
-                  if (tier.earned) playMedalBurst(event.currentTarget, tierMaterial(tier, group));
+                  if (tier.earned) playAchievementBurst(event.currentTarget, tierMaterial(tier, group), group.code);
                 }}
               >
                 <span className="tls-path__medal">
@@ -838,7 +880,7 @@ function TierCompact({ tier, group, accent, isNegative = false, rarityPercent, p
   return (
     <div data-testid={`achievement-tier-${tier.code}`} className="tls-path__compact" style={{ "--tls-path-acc": color }}>
       {tier.earned ? (
-        <button type="button" className="tls-path__compact-medal tls-medal-hover" aria-label={`${tier.name} feiern`} title="Antippen" data-testid={`achievement-celebrate-${tier.code}`} onClick={(event) => playMedalBurst(event.currentTarget, tierMaterial(tier, group))}>
+        <button type="button" className="tls-path__compact-medal tls-medal-hover" aria-label={`${tier.name} feiern`} title="Antippen" data-testid={`achievement-celebrate-${tier.code}`} onClick={(event) => playAchievementBurst(event.currentTarget, tierMaterial(tier, group), group.code)}>
           <ListBadge tier={tier} group={group} earned size={64} animate={!isNegative} />
         </button>
       ) : (
