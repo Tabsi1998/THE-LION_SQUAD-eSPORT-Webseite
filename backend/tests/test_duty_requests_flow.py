@@ -461,6 +461,46 @@ async def test_zusage_zum_tausch_nur_solange_beide_bloecke_stehen_und_die_nachri
     assert "Du übernimmst" in told["body"] and "12:00–16:00 · Einlass" in told["body"] and "16:00–20:00 · Bar" in told["body"]
 
 
+# ---------------------------------------------------------------- Review: erledigt, weil sich der Plan geändert hat
+
+@pytest.mark.asyncio
+async def test_wunsch_erledigt_durch_anderen_tausch_meldet_sich_und_steht_sichtbar_da(flow):
+    lead = await person(flow, "Lena Leitung", areas=["tournaments"])
+    anna, ben, carla = await person(flow, "Anna Helferin"), await person(flow, "Ben Theke"), await person(flow, "Carla Kassa")
+    event = await make_event(flow)
+    flow.act_as(lead)
+    view = await ok(await flow.post(f"{base(event)}/areas", json={"version": 0, "name": "Einlass"}))
+    view = await shift(flow, event, view, anna, "Einlass", "08:00", "10:00")
+    view = await shift(flow, event, view, ben, "Einlass", "16:00", "20:00")
+    view = await shift(flow, event, view, carla, "Einlass", "10:00", "12:00")
+    view = await ok(await flow.post(f"{base(event)}/publish", json={"version": view["roster"]["version"]}))
+    flow.act_as(carla)
+    carla_request = (await ok(await flow.post(f"{mine_url(event)}/wuensche", json={"shift_id": block_of(view, carla)["id"], "kind": "swap",
+                                                                                     "swap_shift_id": block_of(view, ben)["id"]})))["requests"][0]["id"]
+    request_id = await swap_accepted(flow, event, view, anna, ben)
+    flow.act_as(lead)
+    view = await ok(await flow.get(base(event)))
+    view = await ok(await flow.post(f"{base(event)}/requests/{request_id}/approve", json={"version": view["roster"]["version"], "apply": True}))
+    await ok(await flow.post(f"{base(event)}/publish", json={"version": view["roster"]["version"]}))
+    told = [row["title"] for row in await notes(flow, carla)]
+    assert told == ["Sommerfest: Dein Wunsch hat sich erledigt, weil sich der Plan geändert hat"]
+    flow.act_as(carla)
+    mine = await ok(await flow.get(mine_url(event)))
+    row = next(row for row in mine["requests"] if row["id"] == carla_request)
+    assert (row["status"], row["open"], row["status_label"]) == ("obsolete", False, "Erledigt – der Plan hat sich geändert")
+
+
+@pytest.mark.asyncio
+async def test_wunsch_erledigt_durch_kontoloeschung_der_anderen_person_meldet_sich(flow):
+    _lead, anna, ben, event, view = await setup(flow)
+    flow.act_as(anna)
+    await ok(await flow.post(f"{mine_url(event)}/wuensche", json={"shift_id": block_of(view, anna)["id"], "kind": "swap",
+                                                                   "swap_shift_id": block_of(view, ben)["id"]}))
+    flow.act_as(ben)
+    assert (await flow.post("/api/dsgvo/anonymize-me")).status_code == 200
+    assert [row["title"] for row in await notes(flow, anna)] == ["Sommerfest: Dein Wunsch hat sich erledigt, weil sich der Plan geändert hat"]
+
+
 # ---------------------------------------------------------------- Review: Pausen gehen bei „andere Zeit“ mit
 
 async def time_wish(flow, event, view, anna, start: str, end: str) -> str:

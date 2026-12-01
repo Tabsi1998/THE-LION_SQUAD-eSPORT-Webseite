@@ -42,7 +42,7 @@ PARTNER, OPEN, APPROVED, REJECTED, WITHDRAWN, DECLINED, OBSOLETE = (
 OPEN_STATES = (PARTNER, OPEN)
 STATUS_LABELS = {
     PARTNER: "Wartet auf Zusage", OPEN: "Bei der Leitung", APPROVED: "Bestätigt", REJECTED: "Abgelehnt",
-    WITHDRAWN: "Zurückgezogen", DECLINED: "Tausch abgelehnt", OBSOLETE: "Erledigt",
+    WITHDRAWN: "Zurückgezogen", DECLINED: "Tausch abgelehnt", OBSOLETE: "Erledigt – der Plan hat sich geändert",
 }
 REASON_MAX = 500
 ANSWER_MAX = 500
@@ -482,12 +482,13 @@ async def open_counts(db, roster_ids: list[str]) -> dict[str, int]:
 
 
 async def helper_view(db, roster: dict, user: dict) -> dict:
-    """Für „Mein Dienst“: die eigenen Wünsche (ohne erledigte, deren Block weg ist) und die Tausch-Anfragen an die Person."""
+    """Für „Mein Dienst“: die eigenen Wünsche - auch die, die sich durch eine Änderung am Plan erledigt haben (Review #2635) - und die
+    Tausch-Anfragen an die Person."""
     rows = await db.duty_requests.find({"roster_id": roster["id"], "$or": [{"user_id": user["id"]}, {"swap_user_id": user["id"]}]},
                                        {"_id": 0}).to_list(LIST_MAX)
     names = await _names(db, {row.get("user_id") for row in rows} | {row.get("swap_user_id") for row in rows})
     areas = _areas(roster)
-    mine = sorted((row for row in rows if row.get("user_id") == user["id"] and row.get("status") != OBSOLETE),
+    mine = sorted((row for row in rows if row.get("user_id") == user["id"]),
                   key=lambda row: (row.get("created_at") or "", row["id"]), reverse=True)
     incoming = sorted((row for row in rows if row.get("swap_user_id") == user["id"] and row.get("status") == PARTNER),
                       key=lambda row: (row.get("created_at") or "", row["id"]))
@@ -541,20 +542,43 @@ async def publish(db, event: dict, expected, me: dict) -> dict:
     gegangenen Blöcken erledigt."""
     sent = await duty_roster.publish(db, event, expected, me)
     gone = sent.pop("gone_shift_ids", [])
-    await close_for_shifts(db, sent.pop("roster_id"), gone)
+    await close_for_shifts(db, sent.pop("roster_id"), gone, event=event)
     return sent
 
 
 # ---------------------------------------------------------------- Rund um Plan und Konto
 
-async def close_for_shifts(db, roster_id: str, shift_ids: list[str]) -> int:
-    """Blöcke sind mit „Änderungen veröffentlichen“ weggefallen: ihre offenen Wünsche (auch als Tausch-Ziel) sind erledigt."""
+OBSOLETE_TITLE = "Dein Wunsch hat sich erledigt, weil sich der Plan geändert hat"
+
+
+async def _close_obsolete(db, query: dict, *, events: dict[str, dict] | None = None, tell: bool = True) -> int:
+    """Offene Wünsche, die sich durch eine Änderung am Plan erledigt haben: ``obsolete`` - und die Person erfährt es (Review #2635),
+    außer ``tell`` ist aus (Absage: die Nachricht „Dienst entfällt“ sagt es schon)."""
+    rows = await db.duty_requests.find({**query, "open": True}, {"_id": 0}).to_list(LIST_MAX)
+    closed = 0
+    for row in rows:
+        result = await db.duty_requests.update_one({"id": row["id"], "open": True},
+                                                   {"$set": {"status": OBSOLETE, "updated_at": now_utc().isoformat()}, "$unset": {"open": ""}})
+        if not int(getattr(result, "modified_count", 0) or 0):
+            continue
+        closed += 1
+        event = (events or {}).get(row["event_id"]) or await db.events.find_one({"id": row["event_id"]}, {"_id": 0, "id": 1, "name": 1, "slug": 1})
+        if not tell or not event:
+            continue
+        roster = await db.duty_rosters.find_one({"id": row["roster_id"]}, {"_id": 0}) or {}
+        line = duty_roster._shift_line(row.get("block") or {}, _areas(roster))
+        await _tell(db, event, row.get("user_id"), OBSOLETE_TITLE, f"{KINDS.get(row['kind'], 'Wunsch')} · {line}.",
+                    f"duty-request:{row['id']}:obsolete:{row.get('user_id')}")
+    return closed
+
+
+async def close_for_shifts(db, roster_id: str, shift_ids: list[str], *, event: dict | None = None) -> int:
+    """Blöcke sind mit „Änderungen veröffentlichen“ weggefallen oder an eine andere Person gegangen: ihre offenen Wünsche (auch als
+    Tausch-Ziel) sind erledigt - die Person bekommt eine Nachricht."""
     if not shift_ids:
         return 0
-    result = await db.duty_requests.update_many(
-        {"roster_id": roster_id, "open": True, "$or": [{"shift_id": {"$in": shift_ids}}, {"wish.swap_shift_id": {"$in": shift_ids}}]},
-        {"$set": {"status": OBSOLETE, "updated_at": now_utc().isoformat()}, "$unset": {"open": ""}})
-    return int(getattr(result, "modified_count", 0) or 0)
+    return await _close_obsolete(db, {"roster_id": roster_id, "$or": [{"shift_id": {"$in": shift_ids}}, {"wish.swap_shift_id": {"$in": shift_ids}}]},
+                                 events={event["id"]: event} if event else None)
 
 
 async def forget_event(db, event_id: str) -> None:
@@ -564,9 +588,8 @@ async def forget_event(db, event_id: str) -> None:
 async def scrub_person(db, user_id: str) -> None:
     """Kontolöschung: eigene Wünsche gehen samt Begründung; als Tausch-Ziel fällt die Kennung heraus, ein offener Tausch ist erledigt."""
     await db.duty_requests.delete_many({"user_id": user_id})
-    stamp = now_utc().isoformat()
-    await db.duty_requests.update_many({"swap_user_id": user_id, "open": True},
-                                       {"$set": {"status": OBSOLETE, "updated_at": stamp}, "$unset": {"open": ""}})
+    # Die anfragende Person erfährt, dass sich ihr Tausch erledigt hat (Review #2635).
+    await _close_obsolete(db, {"swap_user_id": user_id})
     await db.duty_requests.update_many({"swap_user_id": user_id}, {"$set": {"swap_user_id": None}})
     await db.duty_requests.update_many({"decided_by": user_id}, {"$set": {"decided_by": None}})
 
