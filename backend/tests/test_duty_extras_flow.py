@@ -157,7 +157,7 @@ async def test_kalender_einzeldatei_und_abo_ohne_fremde_namen_und_telefon(flow):
     assert f"UID:club-duty-{own['id']}@lionsquad.at" in text and "SUMMARY:Dienst: Einlass · Herbstfest" in text
     assert "TRIGGER:-PT60M" in text and "Pause 14:00–14:30" in text and "LOCATION:Haupteingang" in text
     assert f"/events/{event['slug']}/dienst" in text
-    for secret in ("Ben", "Lena", "660"):
+    for secret in ("Ben", "Lena", "1234567"):
         assert secret not in text, secret
     assert (await flow.get(f"/api/calendar/duty/{pause['id']}.ics")).status_code == 404, "eine Pause ist kein eigener Termin"
     other = next(row for row in view["shifts"] if row["user_id"] == ben["id"])
@@ -170,7 +170,7 @@ async def test_kalender_einzeldatei_und_abo_ohne_fremde_namen_und_telefon(flow):
     path = (await ok(await flow.post("/api/calendar/personal")))["path"]
     flow.act_as(None)
     feed = (await flow.get(path)).text.replace("\r\n ", "")
-    assert f"UID:club-duty-{own['id']}@lionsquad.at" in feed and "Ben" not in feed and "660" not in feed
+    assert f"UID:club-duty-{own['id']}@lionsquad.at" in feed and "Ben" not in feed and "1234567" not in feed
     flow.act_as(anna)
     mine = await ok(await flow.get("/api/calendar/me"))
     duty = [item for item in mine["items"] if item.get("club_kind") == "duty"]
@@ -236,7 +236,8 @@ async def test_druck_mit_namen_telefon_nur_per_haekchen_und_nur_fuer_die_leitung
     plain = await ok(await flow.get(f"{base(event)}/print"))
     assert (plain["draft"], plain["pending"], plain["phone"]) == (False, False, False)
     assert plain["areas"][0]["contact_name"] == "Lena Leitung" and plain["areas"][0]["contact_phone"] is None
-    assert "660" not in str(plain)
+    # Genau das Telefon suchen - „660“ allein kommt auch in zufälligen Kennungen und Zeitstempeln vor.
+    assert "1234567" not in str(plain)
     assert sorted((row["name"], row["kind"]) for row in plain["blocks"]) == [
         ("Anna Helferin", "break"), ("Anna Helferin", "duty"), ("Ben Theke", "duty")]
     with_phone = await ok(await flow.get(f"{base(event)}/print", params={"phone": "true"}))

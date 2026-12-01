@@ -117,7 +117,10 @@ async def _tell_lead(db, event: dict, roster: dict, row: dict) -> None:
     lead_id = roster.get("published_by")
     if not lead_id or lead_id == row.get("user_id"):
         return
-    lead = await db.users.find_one({"id": lead_id, "is_active": {"$ne": False}, "is_banned": {"$ne": True}, "anonymized_at": None}, {"_id": 0})
+    from services.private_fields import private_projection
+
+    lead = await db.users.find_one({"id": lead_id, "is_active": {"$ne": False}, "is_banned": {"$ne": True}, "anonymized_at": None},
+                                   private_projection())
     from services.permissions import user_has_area
 
     if not lead or not lead.get("mfa_enabled") or not await user_has_area(lead, "tournaments", "club", db=db):
