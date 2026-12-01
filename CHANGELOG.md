@@ -1,5 +1,20 @@
 # Changelog
 
+## 1.117.0 (01.12.2026)
+
+### Neu
+
+* **erfolge:** Antippen einer Medaille spielt ihre Animation (#2739)
+* **erfolge:** Jede Verleihung merkt sich, wofür – Turnier, Zahl und Zeitpunkt, nur für dich sichtbar (#2740)
+* **erfolge:** Medaillen je Material – Maserung, Nieten, Patina, Glanz, Sterne, Lichtbögen, Diamant als Brillant (#2739)
+* **erfolge:** Pfad statt Stufenliste – Datum je Stufe, Verlauf und „Nächste Stufe“ mit Balken (#2739)
+
+### Fehlerbehebungen
+
+* **erfolge:** „1 Gruppe“ statt „1 Gruppen“ (#2739)
+* **erfolge:** Keine Lücke im Raster, wenn eine Karte aufgeklappt wird (#2739)
+* **profil:** Filter-Beschriftung der Erfolge mit genug Kontrast (#2739)
+
 ## 1.116.2 (01.12.2026)
 
 ### Fehlerbehebungen
