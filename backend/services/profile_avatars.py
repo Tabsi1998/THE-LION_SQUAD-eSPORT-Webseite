@@ -32,7 +32,9 @@ Profil das nicht ohnehin zeigt:
   nach der Regel oben; am TV (``public=1``) bekommt sie dieselbe Fassung wie Fremde. Urkunden, CSV und „Meine Urkunden“
   rechnen intern mit echten Kennungen (``leaderboard_payload``, ``championship_payload``). Das Widget für fremde Seiten
   (``routes/widget_routes.widget_f1``) nennt nur Namen - bei gelistetem Profil, sonst ``hidden_person_name``; ebenso die
-  öffentliche Discord-Meldung „Neue Bestzeit“ (``routes/f1_routes._add_time_locked``), ohne Discord-Kennung.
+  öffentliche Discord-Meldung „Neue Bestzeit“ (``routes/f1_routes._add_time_locked``), ohne Discord-Kennung. Das
+  Fast-Lap-Podest im Event-Rückblick (``services/event_recap.fastlap_named``) folgt der Bestenliste; der Entwurf der
+  Rückblick-News (``routes/event_routes._fastlap_recap_podium``) wird öffentlich und nennt nur gelistete Profile.
 
 Was eine Antwort sonst über eine Person zeigt, regelt sie selbst. Gerechnet wird aus den Rohdaten (Kennungen der Konten),
 bevor eine öffentliche Fassung die Kennung herausnimmt.

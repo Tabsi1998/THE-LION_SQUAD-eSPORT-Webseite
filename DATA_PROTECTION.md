@@ -31,8 +31,10 @@
   zuzuordnen und zwischen Spielen verschieden. Eigene Nachrichten tragen die echte Kennung. Bei Fast Lap gilt dieselbe
   Regel für Bestenliste, Vereins-Referenz, Gesamtwertung, die Liste „Am Start / Als Nächstes“, die öffentlichen
   Ergebnis-PDFs (`backend/routes/f1_routes.py`, `_shown_driver`), das Widget für fremde Seiten
-  (`backend/routes/widget_routes.py`, nur Namen) und die öffentliche Discord-Meldung „Neue Bestzeit“ (nur der Name, nie
-  eine Discord-Kennung oder Erwähnung): Wer die Fast Lap nicht leitet, sieht Fahrer ohne
+  (`backend/routes/widget_routes.py`, nur Namen), das Fast-Lap-Podest im Event-Rückblick und im Entwurf der
+  Rückblick-News (`backend/services/event_recap.py`; der Entwurf immer in der Fassung für Fremde) und die öffentliche
+  Discord-Meldung „Neue Bestzeit“ (nur der Name, nie eine Discord-Kennung oder Erwähnung): Wer die Fast Lap nicht
+  leitet, sieht Fahrer ohne
   gelistetes Profil als „Spieler“ ohne Bild, Benutzername und Kontokennung, statt der Kennung mit einer Ersatzkennung je
   Challenge. Die eigene Zeile trägt die echte Kennung. Gäste ohne Konto stehen mit dem eingetragenen Namen wie bisher. Die
   Leitung (Turnierleitung mit Zwei-Faktor, Helfer mit Zeit-Recht) sieht Namen und Kennungen wie bisher, fremde
