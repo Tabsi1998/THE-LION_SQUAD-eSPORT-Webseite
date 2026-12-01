@@ -155,8 +155,12 @@ async def award_achievement(user_id: str, tier_code: str, context: dict | None =
     existing = await db.user_achievements.find_one({"user_id": user_id, "tier_code": tier_code})
     if existing:
         return False
-    # Der Name des Anlasses so, wie er jetzt heißt (#2740) - erst hier, wenn wirklich vergeben wird.
-    occasion = await achievement_reason.resolve(db, occasion or achievement_reason.from_context(context))
+    # Der Name des Anlasses so, wie er jetzt heißt (#2740) - erst hier, wenn wirklich vergeben wird. Von Hand verliehen
+    # nutzt der Grund keinen Anlass: dann auch keine Abfrage.
+    if (context or {}).get("manual"):
+        occasion = None
+    else:
+        occasion = await achievement_reason.resolve(db, occasion or achievement_reason.from_context(context))
     doc = award_doc(user_id, tier, group, context=context, awarded_by=awarded_by, occasion=occasion)
     if recount_id:
         doc.update({"recount": True, "recount_id": recount_id})

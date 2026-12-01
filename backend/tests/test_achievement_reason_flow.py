@@ -313,6 +313,31 @@ async def test_admin_negative_list_shows_no_reason(flow):
     assert "Winter Cup" not in str(rows) and "reason" not in str(rows)
 
 
+@pytest.mark.asyncio
+async def test_manual_incident_with_match_looks_nothing_up(flow, monkeypatch):
+    """Von Hand verliehen (Vorfall mit ``match_id``): der Grund nutzt keinen Anlass - also auch keine Abfrage danach."""
+    admin = await flow.add_user(role="superadmin", name="chef")
+    paula, max_ = await flow.add_user(name="paula"), await flow.add_user(name="max")
+    match = await solo_match(flow, await flow.create_tournament(title="Winter Cup 2026", status="live"), paula, max_)
+    calls = []
+    real = reason.resolve
+
+    async def counting(db, occ):
+        calls.append(occ)
+        return await real(db, occ)
+
+    monkeypatch.setattr(reason, "resolve", counting)
+    flow.act_as(admin)
+    res = await flow.post("/api/admin/achievements/trigger-incident",
+                          json={"user_id": paula["id"], "incident_type": "dispute_open", "note": "Runde 3", "match_id": match["id"]})
+    assert res.status_code == 200, res.text
+    assert calls == []
+    assert (await award_of(flow, paula, "neg_dispute"))["context"]["reason"]["kind"] == "manual"
+    # Ein Vorfall über den Auslöser (nicht von Hand) holt den Namen weiter.
+    await badges.on_dispute_opened(max_["id"], match_id=match["id"])
+    assert len(calls) == 1
+
+
 # ------------------------------------------------------------------ Alte Vergaben
 
 @pytest.mark.asyncio
