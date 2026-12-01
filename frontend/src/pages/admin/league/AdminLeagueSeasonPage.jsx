@@ -499,8 +499,10 @@ export default function AdminLeagueSeasonPage() {
           {restored && !cancelled ? (
             <div role="status" className="mb-5 rounded-sm border border-brand/40 bg-brand/5 px-4 py-3" data-testid="season-restored">
               <div className="flex flex-wrap items-center justify-between gap-3">
-                <p className="tls-type-body text-white">
-                  <strong className="font-semibold">Absage zurückgenommen.</strong> Jetzt neue Termine setzen – Start, Anmeldefenster und Spielwochen.
+                {/* Stehen schon Termine in der Zukunft (`dates_set`), nur kurz prüfen - sonst neue setzen. */}
+                <p className="tls-type-body text-white" data-testid="season-restored-text">
+                  <strong className="font-semibold">Absage zurückgenommen.</strong>{" "}
+                  {restored.datesSet ? "Termine stehen – prüf sie kurz." : "Jetzt neue Termine setzen – Start, Anmeldefenster und Spielwochen."}
                 </p>
                 <div className="flex items-center gap-2">
                   {tabs.some((row) => row.key === "termine") ? (
@@ -564,7 +566,7 @@ export default function AdminLeagueSeasonPage() {
           ) : null}
           {restoreOpen ? (
             <SeasonRestoreSheet season={season} onClose={() => setRestoreOpen(false)}
-              onDone={(answer) => { setRestoreOpen(false); setRestored({ hints: answer?.hints || [] }); reload(); }} />
+              onDone={(answer) => { setRestoreOpen(false); setRestored({ hints: answer?.hints || [], datesSet: Boolean(answer?.dates_set) }); reload(); }} />
           ) : null}
           {successorOpen ? (
             <SeasonSuccessorSheet season={season} solo={solo} onClose={() => setSuccessorOpen(false)}

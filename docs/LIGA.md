@@ -3919,7 +3919,7 @@ neue Termine. Logik in `services/league_season_cancel.py` (`restore_plan`, `rest
 | Route | Wer | Zweck |
 | --- | --- | --- |
 | `GET /api/admin/leagues/seasons/{id}/restore-plan` | `manage` | Was zurückkommt: `can_restore`, `cancelled`, `restored` (schon zurückgenommen), `problems`, `kind`, `status` (Stand der Season danach), `cancel_reason`, `cancelled_at`, `staffeln` (`[{id, name, status, guessed}]`), `applications` mit `applications_by_status`, `kept_rejected` (von Hand abgelehnt, bleibt), `registrations`, `people`, `teams`, `predecessor` (`{id, name, restored, taken_by}`), `dates` und `dates_set` (was die Nachricht zu Terminen sagt), `hints`. Liest nur |
-| `POST /api/admin/leagues/seasons/{id}/restore` `{reason}` | `manage` | Zurücknehmen. Grund mindestens fünf Zeichen (422). Antwort `{ok, already, season, applications, staffeln, notified, hints}` |
+| `POST /api/admin/leagues/seasons/{id}/restore` `{reason}` | `manage` | Zurücknehmen. Grund mindestens fünf Zeichen (422). Antwort `{ok, already, season, applications, staffeln, notified, hints, dates, dates_set}` |
 
 - **Recht:** wie beim Absagen „Liga verwalten“ mit bestätigter Zwei-Faktor-Anmeldung (`require_league("manage")`), sonst 403.
 - **Wann:** nur eine abgesagte Season (sonst 409 „Diese Season ist nicht abgesagt …“, `NOT_CANCELLED`). War sie vor der Absage schon
@@ -3968,7 +3968,8 @@ neue Termine. Logik in `services/league_season_cancel.py` (`restore_plan`, `rest
   ändern, entscheiden, zuteilen, Liga N und Staffel anlegen, Staffel starten. Eine **zweite Absage** ist eine neue Absage: neue Nachrichten
   (`…:<n>` am Schlüssel), neue Discord-Meldung.
 - **Neue Termine:** Nach dem Zurücknehmen steht oben „Absage zurückgenommen. Jetzt neue Termine setzen“ mit „Zu den Terminen“ und den
-  Hinweisen des Servers. Solange Start oder Ende der Anmeldung in der Vergangenheit liegen und keine Staffel begonnen hat, meldet „Was
+  Hinweisen des Servers - steht schon ein Termin in der Zukunft fest (`dates_set` der Antwort), nur „Termine stehen – prüf sie kurz.“
+  Der Grund steht in beiden Nachrichten (Absage und Zurücknehmen) als Satz: Endet er ohne Satzzeichen, kommt ein Punkt dazu (`sentence`). Solange Start oder Ende der Anmeldung in der Vergangenheit liegen und keine Staffel begonnen hat, meldet „Was
   fehlt noch?“ die Warnung `restored_dates` (`restored_dates_warning`).
 - **Anzeige:** Ligaseite, Übersicht und Teilen-Karte zeigen wieder den normalen Stand (die Absage-Felder sind weg). `cancel_history` ist nie
   öffentlich und geht nicht in eine Folge-Season (`league_successor.NOT_COPIED`).

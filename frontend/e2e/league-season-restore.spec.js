@@ -89,7 +89,9 @@ for (const kind of ["team", "solo"]) {
         await page.route("**/api/admin/leagues/seasons/s2/restore", (route) => {
           sent = route.request().postDataJSON();
           state = w.restoredPage;
-          return json({ ok: true, already: false, season: w.restored, applications: w.plan.applications, staffeln: 1, notified: w.plan.people, hints: w.plan.hints })(route);
+          // Solo: Die Leitung hat die neuen Termine vorher gesetzt (`dates_set`) - der Hinweis sagt dann nur „prüf sie kurz“.
+          return json({ ok: true, already: false, season: w.restored, applications: w.plan.applications, staffeln: 1, notified: w.plan.people, hints: w.plan.hints,
+            dates: kind === "solo" ? "Start: Sa 9. Jänner." : "Neue Termine folgen.", dates_set: kind === "solo" })(route);
         });
 
         await page.goto("/admin/leagues/seasons/s2");
@@ -122,7 +124,8 @@ for (const kind of ["team", "solo"]) {
         await expect.poll(() => sent && sent.reason).toBe(RESTORE_REASON);
 
         const notice = page.getByTestId("season-restored");
-        await expect(notice).toContainText("Absage zurückgenommen. Jetzt neue Termine setzen");
+        await expect(notice.getByTestId("season-restored-text")).toHaveText(kind === "solo" ? "Absage zurückgenommen. Termine stehen – prüf sie kurz."
+          : "Absage zurückgenommen. Jetzt neue Termine setzen – Start, Anmeldefenster und Spielwochen.");
         if (kind === "team") await expect(notice.getByTestId("season-restored-hints")).toContainText("Season 3");
         await expect(page.getByTestId("season-admin-cancelled")).toHaveCount(0);
         await expect(page.getByTestId("season-restore")).toHaveCount(0);

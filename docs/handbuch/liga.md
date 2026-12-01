@@ -1223,8 +1223,9 @@ Danach:
 - Jede Teamleitung bekommt **genau eine** Nachricht „Season findet doch statt“ mit Mail (Captain und Vertreter, in einer Solo-Liga der
   Spieler) – mit deinem Grund und den Terminen bzw. „Neue Termine folgen.“ Wer von Hand abgelehnt war, hört nichts.
 - Ist **Saisonende** unter den Discord-Meldungen an und kam dort die Meldung „Season abgesagt“, folgt einmal „Season findet doch statt“.
-- Oben steht **Absage zurückgenommen. Jetzt neue Termine setzen** mit dem Knopf **Zu den Terminen**. Solange Start oder Ende der
-  Anmeldung in der Vergangenheit liegen, erinnert auch **Was fehlt noch?** im **Überblick** daran.
+- Oben steht **Absage zurückgenommen. Jetzt neue Termine setzen** mit dem Knopf **Zu den Terminen** – hattest du die neuen Termine
+  schon vorher eingetragen, steht dort nur **Termine stehen – prüf sie kurz.** Solange Start oder Ende der Anmeldung in der
+  Vergangenheit liegen, erinnert auch **Was fehlt noch?** im **Überblick** daran.
 - Alles geht wieder wie vor der Absage: Termine und Anmeldefenster ändern, Anmeldungen entscheiden, zuteilen, Staffeln anlegen und
   starten.
 - Zweimal klicken – auch zwei Leitungen gleichzeitig – ändert nichts doppelt und schickt nichts doppelt.

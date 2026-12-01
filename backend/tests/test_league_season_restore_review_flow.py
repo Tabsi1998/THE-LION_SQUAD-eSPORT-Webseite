@@ -201,6 +201,49 @@ async def test_an_application_of_an_erased_account_stays_rejected_and_hears_noth
     assert again["history"] == row["history"] and again["status"] == "rejected"
 
 
+# ---------------------------------------------------------------- 5. Texte: Punkt nach dem Grund, Hinweis zu den Terminen
+
+def test_a_reason_without_punctuation_gets_a_full_stop():
+    assert league_season_cancel.sentence("Zu wenige Anmeldungen") == "Zu wenige Anmeldungen."
+    assert league_season_cancel.sentence("Zu wenige Anmeldungen.") == "Zu wenige Anmeldungen."
+    assert league_season_cancel.sentence("Doch genug Teams!") == "Doch genug Teams!"
+    assert league_season_cancel.sentence("Halle „gesperrt“") == "Halle „gesperrt“."
+    assert league_season_cancel.sentence("Er sagte „Nein.“") == "Er sagte „Nein.“"
+
+
+@pytest.mark.asyncio
+async def test_cancel_and_restore_messages_end_the_reason_with_a_full_stop(flow):
+    w = await application_world(flow, teams=1)
+    await submitted(flow, w, w["teams"][0])
+    captain = w["teams"][0]["captain"]
+    flow.act_as(w["lead"])
+    ok(await flow.post(f"{season_url(w)}/cancel", json={"reason": "Zu wenige Anmeldungen"}))
+
+    answer = ok(await restore(flow, w, reason="Neuer Anlauf im Jänner"))
+
+    cancelled = await flow.db.notifications.find_one({"user_id": captain["id"], "meta.reason": "league_season_cancelled"}, {"_id": 0})
+    assert "Grund: Zu wenige Anmeldungen. Betroffen:" in cancelled["body"]
+    body = (await restored_notes(flow, captain))[0]["body"]
+    assert "Grund: Neuer Anlauf im Jänner. Betroffen:" in body
+    assert answer["dates"] in body, "die Antwort nennt dieselben Termine wie die Nachricht"
+
+
+@pytest.mark.asyncio
+async def test_the_restore_answer_says_whether_dates_are_set(flow):
+    from datetime import timedelta
+
+    w = await application_world(flow, teams=1)
+    ok(await cancel(flow, w))
+    await flow.db.league_seasons.update_one({"id": w["season"]["id"]}, {"$set": {"start_date": (now_utc() - timedelta(days=3)).isoformat(),
+                                                                                  "application_closes_at": (now_utc() - timedelta(days=4)).isoformat()}})
+    assert ok(await restore(flow, w))["dates_set"] is False
+
+    ok(await cancel(flow, w))
+    await flow.db.league_seasons.update_one({"id": w["season"]["id"]}, {"$set": {"start_date": (now_utc() + timedelta(days=30)).isoformat()}})
+    answer = ok(await restore(flow, w))
+    assert answer["dates_set"] is True and "Start: " in answer["dates"]
+
+
 # ---------------------------------------------------------------- 4. Altweg über das Protokoll (P5)
 
 async def forget_snapshots(flow, season_id: str) -> None:

@@ -299,12 +299,26 @@ async def _cancel_staffeln(db, staffeln: list[dict], actor: dict) -> list[str]:
     return done
 
 
+SENTENCE_END = ".!?…"
+CLOSING = "“”\"'»)"
+
+
+def sentence(text: str) -> str:
+    """Der Grund als Satz in der Nachricht (Review #2745): Endet er nicht mit einem Satzzeichen, kommt ein Punkt dazu - auch hinter einem
+    schließenden Anführungszeichen nur, wenn davor keines steht."""
+    text = str(text or "").strip()
+    core = text.rstrip(CLOSING)
+    if not text or (core and core[-1] in SENTENCE_END):
+        return text
+    return f"{text}."
+
+
 def texts(league: dict, season: dict, names: list[str], *, carried: bool = False) -> tuple[str, str]:
     """Die Nachricht an eine Person: Season, Grund, für wen. Kein Versprechen, dass die Absage zurückkommt - nimmt die Leitung sie zurück
     (#2745), kommt dazu eine eigene Nachricht. ``carried``: Die Person ist für ein aus dem Vorgänger übernommenes Co-Team zuständig - nur
     dann der Satz zu den Startrechten."""
     title = league_applications._season_title(league, season)
-    reason = season.get("cancel_reason") or ""
+    reason = sentence(season.get("cancel_reason") or "ohne Angabe")
     if league_participants.is_solo(league):
         return "Season abgesagt", f"Die Liga-Leitung hat {title} abgesagt. Grund: {reason} Deine Anmeldung ist damit beendet."
     who = ", ".join(names)
@@ -505,7 +519,7 @@ def restore_texts(league: dict, season: dict, names: list[str], reason: str, dat
     """Die Nachricht „findet doch statt“ an eine Person: Season, Grund, für wen, die Termine (oder „Neue Termine folgen.“) und der Weg
     zurückzuziehen."""
     title = league_applications._season_title(league, season)
-    head = f"Die Liga-Leitung hat die Absage von {title} zurückgenommen – die Season findet doch statt. Grund: {reason}"
+    head = f"Die Liga-Leitung hat die Absage von {title} zurückgenommen – die Season findet doch statt. Grund: {sentence(reason or 'ohne Angabe')}"
     if league_participants.is_solo(league):
         return "Season findet doch statt", (f"{head} Deine Anmeldung gilt wieder mit ihrem Stand von vor der Absage. {dates} Kannst du nicht "
                                             "mehr mitspielen, zieh deine Anmeldung auf der Ligaseite zurück oder melde dich bei der Liga-Leitung.")
@@ -588,6 +602,8 @@ async def restore(db, league: dict, season: dict, reason, actor: dict) -> dict:
 
     reset_scope_cache()
     result["notified"] = await _tell_restored(db, league, result["season"])
+    # Für den Hinweis danach (Review #2745): „Jetzt neue Termine setzen“ nur, solange keiner in der Zukunft feststeht.
+    result["dates"], result["dates_set"] = dates_text(result["season"])
     if not result["already"]:
         entry = result["season"]["cancel_history"][-1]
         await db.audit_logs.insert_one({
