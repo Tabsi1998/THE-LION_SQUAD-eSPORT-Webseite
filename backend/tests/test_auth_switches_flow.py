@@ -83,7 +83,7 @@ async def account(flow, *, password: bool) -> dict:
 
 
 def registration() -> dict:
-    name = f"loewe{new_id()[:6]}"
+    name = f"rudel{new_id()[:6]}"  # nie „loewe“ + Ziffern: der Name ist reserviert (#2700)
     return {"username": name, "email": f"{name}@example.com", "password": PASSWORD, "display_name": name,
             "accept_privacy": True, "accept_terms": True, **form_fields("register")}
 

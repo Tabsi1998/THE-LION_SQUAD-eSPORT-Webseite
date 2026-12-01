@@ -204,22 +204,25 @@ async def test_public_profile_achievements_stay_public(flow):
 
 
 @pytest.mark.asyncio
-async def test_hidden_achievement_groups_show_to_admins_only_with_the_second_factor(flow):
+async def test_hidden_achievement_groups_show_only_in_the_admin_area_with_the_second_factor(flow):
     admin = await flow.add_user(role="club_admin", name="clubadmin")
     await flow.db.achievement_groups.insert_many([
         {"code": "geheim-kiste", "name": "Geheime Kiste", "hidden": True, "public": True, "sort_order": 1, "category": "community"},
         {"code": "offen-start", "name": "Erste Schritte", "public": True, "sort_order": 2, "category": "community"},
     ])
 
-    async def codes():
-        response = await flow.get("/api/achievements/groups")
+    async def codes(url="/api/achievements/groups"):
+        response = await flow.get(url)
         assert response.status_code == 200
         return {group["code"] for group in response.json()}
 
+    # Der öffentliche Katalog zeigt Geheimes niemandem, auch Admins nicht (#2736) - alles zeigt nur die Verwaltung.
     flow.act_as(admin)
-    assert await codes() == {"geheim-kiste", "offen-start"}
+    assert await codes() == {"offen-start"}
+    assert await codes("/api/admin/achievements/groups") == {"geheim-kiste", "offen-start"}
     flow.act_as(without_second_factor(admin))
     assert await codes() == {"offen-start"}
+    assert (await flow.get("/api/admin/achievements/groups")).status_code == 403
     flow.act_as(None)
     assert await codes() == {"offen-start"}
 
