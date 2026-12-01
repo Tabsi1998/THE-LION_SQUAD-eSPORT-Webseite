@@ -1,0 +1,73 @@
+import { fireEvent, render, screen, within } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { MemoryRouter } from "react-router-dom";
+import { PinnedPanel } from "./AchievementPanels";
+
+// Panel „Angeheftet“ im eigenen Profil (#2763): dieselbe Karte wie im öffentlichen Profil, die Medaille feiert beim
+// Antippen, Ziehen zum Sortieren löst nichts aus, Lösen geht weiter.
+
+vi.mock("@/lib/api", () => ({ api: { get: vi.fn(), post: vi.fn() }, formatRequestError: (e, f) => f }));
+vi.mock("sonner", () => ({ toast: { success: vi.fn(), error: vi.fn() } }));
+
+const original = { matchMedia: window.matchMedia, animate: window.Element.prototype.animate };
+const PINNED = [
+  { code: "matches_played_5", name: "Spielmacher V", group_code: "matches_played", material: "gold", material_name: "Gold", rank: 5, earned_at: "2026-09-20T10:00:00Z" },
+  { code: "club_founder", name: "Gründungsmitglied", group_code: "club_founder", material: "legendary", material_name: "Legendär", rank: 8, earned_at: "2026-03-01T10:00:00Z" },
+];
+
+function prefer(reduce) {
+  window.matchMedia = (query) => ({ matches: reduce && String(query).includes("reduce"), media: query, addEventListener() {}, removeEventListener() {} });
+}
+
+function renderPanel(onChange = vi.fn()) {
+  render(<MemoryRouter><PinnedPanel pinned={PINNED} codes={PINNED.map((a) => a.code)} onChange={onChange} /></MemoryRouter>);
+  return onChange;
+}
+
+beforeEach(() => {
+  window.Element.prototype.animate = vi.fn(() => ({ onfinish: null, cancel() {} }));
+  prefer(false);
+});
+
+afterEach(() => {
+  window.matchMedia = original.matchMedia;
+  window.Element.prototype.animate = original.animate;
+  document.querySelectorAll(".tls-medal-burst").forEach((layer) => layer.remove());
+});
+
+test("die Karte zeigt Stufe, Name und Datum; Legendär hebt sich ab", () => {
+  renderPanel();
+  const gold = screen.getByTestId("pinned-award-matches_played_5");
+  expect(within(gold).getByTestId("pinned-award-matches_played_5-stage")).toHaveTextContent("Gold V");
+  expect(within(gold).getByTestId("pinned-award-matches_played_5-date")).toHaveTextContent("2026");
+  expect(screen.getByTestId("pinned-award-club_founder")).toHaveClass("tls-pinned--legendary");
+});
+
+test("Antippen der Medaille feiert sie, per Maus und per Tastatur", async () => {
+  const user = userEvent.setup();
+  renderPanel();
+  await user.click(screen.getByRole("button", { name: "Spielmacher V feiern" }));
+  expect(document.querySelectorAll(".tls-medal-burst")).toHaveLength(1);
+  screen.getByRole("button", { name: "Gründungsmitglied feiern" }).focus();
+  await user.keyboard("{Enter}");
+  expect(document.querySelector(".tls-medal-burst[data-material='legendary']")).not.toBeNull();
+});
+
+test("Ziehen zum Sortieren löst keine Animation aus", () => {
+  renderPanel();
+  const medal = screen.getByTestId("pinned-award-matches_played_5-medal");
+  fireEvent.pointerDown(medal, { clientX: 40, clientY: 40 });
+  fireEvent.pointerMove(medal, { clientX: 40, clientY: 120 });
+  fireEvent.click(medal, { clientX: 40, clientY: 120, detail: 1 });
+  expect(document.querySelector(".tls-medal-burst")).toBeNull();
+});
+
+test("bei „Bewegung reduzieren“ nur ein Aufleuchten; Lösen geht weiter", () => {
+  prefer(true);
+  const onChange = renderPanel();
+  fireEvent.click(screen.getByTestId("pinned-award-matches_played_5-medal"));
+  expect(document.querySelector(".tls-medal-burst")).toBeNull();
+  expect(window.Element.prototype.animate).toHaveBeenCalled();
+  fireEvent.click(screen.getByTestId("pinned-remove-matches_played_5"));
+  expect(onChange).toHaveBeenCalledWith(["club_founder"]);
+});
