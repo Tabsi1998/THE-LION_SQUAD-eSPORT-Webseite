@@ -50,7 +50,7 @@ import { offerFriendsHint } from "@/lib/friendsHint";
 import { offerWebPush, registrationKey, rememberWebPushRegistration } from "@/lib/webPush";
 import { WebPushOffHint } from "@/components/notifications/WebPushOffHint";
 import { offerCalendarHint } from "@/lib/calendarHint";
-import { useCanonicalSlugRedirect } from "@/hooks/useCanonicalSlugRedirect";
+import { useCanonicalSlugRedirect, useRequestSlug } from "@/hooks/useCanonicalSlugRedirect";
 import { useDocumentTitle } from "@/hooks/useDocumentTitle";
 import { useConfirm } from "@/components/tls/ConfirmDialog";
 import { GameDiscordTile } from "@/components/tls/DiscordServerTile";
@@ -72,13 +72,17 @@ import { pageTitleClass } from "@/lib/longTitle";
 // zählt nicht als Wechsel.
 export default function TournamentDetailPage() {
   const { slug } = useParams();
+  // Umbenannt (#2709): der Tausch auf die neue Adresse ist kein Wechsel des Turniers - die Seite bleibt stehen.
+  const requestSlug = useRequestSlug(slug);
   const { user } = useAuth();
   const accountGeneration = useAccountGeneration(user?.id);
-  return <TournamentDetailView key={`${slug}:${accountGeneration}`} />;
+  return <TournamentDetailView key={`${requestSlug}:${accountGeneration}`} />;
 }
 
 function TournamentDetailView() {
+  // `slug` steht in der Adresse (Links, Rückweg nach der Anmeldung), mit `requestSlug` lädt die Seite (#2709).
   const { slug } = useParams();
+  const requestSlug = useRequestSlug(slug);
   const [searchParams] = useSearchParams();
   const accessToken = searchParams.get("access") || "";
   const nav = useNavigate();
@@ -98,13 +102,14 @@ function TournamentDetailView() {
     image: t?.banner_url,
     canonical: t?.slug ? `${window.location.origin}/tournaments/${t.slug}` : undefined,
   });
-  useCanonicalSlugRedirect(slug, t?.slug, "/tournaments");
+  // Liefert der Alias ein anderes Turnier (alter Slug neu vergeben), fällt er weg - die Seite baut sich über die Adresse neu auf.
+  useCanonicalSlugRedirect(slug, t?.slug, "/tournaments", "", { id: t?.id });
   // Liga-Staffel (#2110): Brotkrumen über die Ligaseite statt „Turniere“ - dort sind Staffeln ausgefiltert.
   const trail = useLeagueTrail(t);
 
   const load = useCallback(async () => {
     const accessConfig = { params: accessToken ? { access: accessToken } : undefined };
-    const { data } = await api.get(`/tournaments/${slug}`, accessConfig);
+    const { data } = await api.get(`/tournaments/${requestSlug}`, accessConfig);
     if (data?.onsite_view) {
       // Vor-Ort-Zugang (#1592): nur die schlanke Ansicht - Teilnehmerliste, Baum und Tabelle gibt es erst nach der
       // Anmeldung. Die eigenen Teams braucht die Team-Anmeldung.
@@ -137,12 +142,12 @@ function TournamentDetailView() {
     const teamIds = new Set(teams.map((team) => team.id));
     setMyReg(user ? r.find((x) => x.user_id === user.id || x.is_mine || (x.team_id && teamIds.has(x.team_id))) || null : null);
     // Erst wenn die Anmeldung geklärt ist (user undefined = lädt noch), darf ?anmelden=1 handeln.
-    if (user !== undefined) setLoadedFor(`${slug}:${user?.id || "guest"}`);
-  }, [slug, user, accessToken]);
+    if (user !== undefined) setLoadedFor(`${requestSlug}:${user?.id || "guest"}`);
+  }, [requestSlug, user, accessToken]);
 
   // Ohne Turnier eine Meldung statt ewig „Lade Turnier“ (#1939): 404, 403 oder ohne Netz. Die Meldung gehört zu genau
   // diesem Abruf (Turnier, Konto, Zugang) - solange die Anmeldung noch lädt, bleibt das Skelett.
-  const loadKey = `${slug}:${user === undefined ? "pending" : user?.id || "guest"}:${accessToken}`;
+  const loadKey = `${requestSlug}:${user === undefined ? "pending" : user?.id || "guest"}:${accessToken}`;
   const [loadProblem, setLoadProblem] = useState(null);
   const refresh = useCallback(async () => {
     try {
@@ -167,7 +172,7 @@ function TournamentDetailView() {
   const wantsSignup = searchParams.get("anmelden") === "1";
   const signupHandled = useRef(false);
   useEffect(() => {
-    if (!wantsSignup || signupHandled.current || !t || !loadedFor.startsWith(`${slug}:`)) return;
+    if (!wantsSignup || signupHandled.current || !t || !loadedFor.startsWith(`${requestSlug}:`)) return;
     signupHandled.current = true;
     if (myReg || t.onsite_view) return;
     const needsForm = (t.team_mode || "solo") !== "solo" || t.offer || (t.game?.effective_player_id_fields || t.game?.player_id_fields || []).length;
@@ -180,7 +185,7 @@ function TournamentDetailView() {
       button?.scrollIntoView?.({ behavior: prefersReducedMotion() ? "auto" : "smooth", block: "center" });
       button?.focus?.({ preventScroll: true });
     });
-  }, [wantsSignup, t, loadedFor, slug, myReg, user]);
+  }, [wantsSignup, t, loadedFor, requestSlug, myReg, user]);
 
   // Nur Änderungen dieses Turniers (#1801) - bis es geladen ist, jede.
   useLiveRefresh(refresh, ["tournaments"], { fallbackMs: 10000, tournamentId: t?.id });

@@ -14,7 +14,7 @@ vi.mock("@/lib/api", () => ({ api: apiMock, resolveMediaUrl: (v) => v || "" }));
 vi.mock("@/components/tls/PublicLayout", () => ({ PublicLayout: ({ children }) => <div>{children}</div> }));
 vi.mock("@/hooks/useApiInvalidation", () => ({ useApiInvalidation: () => {} }));
 vi.mock("@/hooks/useDocumentTitle", () => ({ useDocumentTitle: () => {} }));
-vi.mock("@/hooks/useCanonicalSlugRedirect", () => ({ useCanonicalSlugRedirect: () => {} }));
+vi.mock("@/hooks/useCanonicalSlugRedirect", () => { const accepts = () => true; return { useCanonicalSlugRedirect: () => {}, useRequestSlug: (slug) => slug, useSlugAlias: (slug) => ({ requestSlug: slug, aliasId: null, accepts }) }; });
 vi.mock("sonner", () => ({ toast: toastMock }));
 
 const { default: NewsDetailPage, stripLeadingTitle, readingMinutes, splitAfterFirstParagraph, previewText } = await import("./NewsDetailPage");
@@ -183,4 +183,32 @@ test("„nur App“ ohne Store-Link: der Hinweis bleibt, statt Knopf ein ruhiger
 
 test("previewText: nur App (#1532)", () => {
   expect(previewText({ state: "app_only" })).toBe("Erscheint nur in der LionsAPP – Besucher der Website sehen statt des Beitrags einen Hinweis auf die App.");
+});
+
+// Überholte Antwort (#2709): kommt die Antwort der vorigen News erst nach dem Wechsel, bleibt sie liegen.
+test("Wechsel während die vorige News noch lädt: deren späte Antwort überschreibt die neue nicht", async () => {
+  const { useNavigate } = await import("react-router-dom");
+  let releaseFirst;
+  const SMASH = { ...POST, id: "n2", slug: "smash-anmeldung", title: "Anmeldung für das Smash-Turnier ist geöffnet", content: "Text Smash." };
+  apiMock.get.mockImplementation(async (url) => {
+    if (url === "/news/mario-kart-abgesagt") return new Promise((resolve) => { releaseFirst = () => resolve({ data: POST }); });
+    if (url === "/news/smash-anmeldung") return { data: SMASH };
+    if (url.startsWith("/news?")) return { data: LIST };
+    throw new Error(`unbekannt: ${url}`);
+  });
+  function Jump() {
+    const navigate = useNavigate();
+    return <button type="button" onClick={() => navigate("/news/smash-anmeldung")}>zur Smash-News</button>;
+  }
+  render(
+    <MemoryRouter initialEntries={["/news/mario-kart-abgesagt"]}>
+      <Jump />
+      <Routes><Route path="/news/:slug" element={<NewsDetailPage />} /></Routes>
+    </MemoryRouter>
+  );
+  fireEvent.click(screen.getByRole("button", { name: "zur Smash-News" }));
+  expect(await screen.findByRole("heading", { level: 1 })).toHaveTextContent("Smash-Turnier");
+  releaseFirst();
+  await new Promise((resolve) => setTimeout(resolve, 20));
+  expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent("Smash-Turnier");
 });
