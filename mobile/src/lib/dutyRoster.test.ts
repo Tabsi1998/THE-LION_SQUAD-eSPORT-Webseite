@@ -1,3 +1,5 @@
+import fs from "fs";
+import path from "path";
 import { areaColor, dayLabel, durationText, eventRange, myDays, phoneHref, rangeText, standText } from "./dutyRoster";
 
 // „Mein Dienst“ (#2635 Stufe 3): dieselbe Rechnung und dieselben Wörter wie im Web (EventDutyPage, lib/dutyRoster.js) - Wiener Zeit.
@@ -26,7 +28,21 @@ test("Zeiten in Wien: „12:00–16:00“, über Mitternacht mit dem Tag am Ende
   expect(durationText(240)).toBe("4 Std.");
   expect(durationText(270)).toBe("4 Std. 30 Min.");
   expect(durationText(30)).toBe("30 Min.");
-  expect(durationText(null)).toBe("0 Min.");
+});
+
+// Review: Dauer wie im Web (formatDuration) - ohne Dauer „0 Sek.“, ab einem Tag mit Tagen. Die gemeinsamen Fälle aus
+// docs/duration-cases.json, soweit sie ganze Minuten sind (der Dienstplan rechnet in Minuten).
+test("Dauer nach den gemeinsamen Fällen von Web und App", () => {
+  const { cases } = JSON.parse(fs.readFileSync(path.resolve(__dirname, "../../../docs/duration-cases.json"), "utf8")) as {
+    cases: Array<{ ms: number; round?: string; expected: string; note: string }>;
+  };
+  const whole = cases.filter((item) => !item.round && item.ms >= 0 && item.ms % 60000 === 0);
+  expect(whole.length).toBeGreaterThanOrEqual(8);
+  for (const item of whole) expect([item.note, durationText(item.ms / 60000)]).toEqual([item.note, item.expected]);
+  expect(durationText(0)).toBe("0 Sek.");
+  expect(durationText(null)).toBe("0 Sek.");
+  expect(durationText(1500)).toBe("1 Tag 1 Std.");
+  expect(durationText(2880)).toBe("2 Tage");
 });
 
 test("Tag, Stand und Zeitraum ohne „heute“ - wie im Web", () => {

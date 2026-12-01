@@ -8,7 +8,7 @@ import { Card } from "../../components/Card";
 import { ErrorState, PartialLoadNotice, SkeletonList } from "../../components/ListState";
 import { Glow, StaggerIn } from "../../components/motion";
 import { Screen } from "../../components/Screen";
-import { Body, Heading, Muted, Title } from "../../components/Text";
+import { Body, Heading, Muted } from "../../components/Text";
 import { YouCorners, YouFill } from "../../components/YouFrame";
 import { api } from "../../lib/api";
 import { InvalidIdError, idSegment } from "../../lib/apiIds";
@@ -61,7 +61,7 @@ export function EventDutyScreen({ navigation, route }: Props) {
   if (guest) {
     return (
       <Screen>
-        <ErrorState title="Mein Dienst" detail="Melde dich an, dann siehst du hier deine Dienste beim Event."
+        <ErrorState title="Erst anmelden" detail="Melde dich an, dann siehst du hier deine Dienste beim Event."
           action={{ label: "Anmelden", onPress: () => openSignIn(), testID: "event-duty-sign-in" }} testID="event-duty-guest" />
       </Screen>
     );
@@ -101,8 +101,8 @@ export function EventDutyScreen({ navigation, route }: Props) {
         refreshControl={<RefreshControl refreshing={refreshing} onRefresh={() => { void refresh(); }} tintColor={colors.cyan} />}>
         {stale && problem ? <PartialLoadNotice problem={problem} onRetry={() => { void reload(); }} testID="event-duty-stale" /> : null}
         <View style={styles.header}>
-          <Title testID="event-duty-title">Mein Dienst</Title>
-          {/* Die Event-Seite nur, wenn die Person sie sehen darf (der Server schickt dann `url`) - sonst nur der Name. */}
+          {/* „Mein Dienst“ steht in der Kopfzeile des Stapels - hier oben gleich das Event (Review: nicht doppelt). Die Event-Seite
+              nur, wenn die Person sie sehen darf (der Server schickt dann `url`) - sonst nur der Name. */}
           {openEvent ? (
             <Pressable onPress={openEvent} accessibilityRole="link" accessibilityHint="Öffnet die Event-Seite" testID="event-duty-event">
               <Body style={[styles.eventName, styles.link]}>{eventName}</Body>

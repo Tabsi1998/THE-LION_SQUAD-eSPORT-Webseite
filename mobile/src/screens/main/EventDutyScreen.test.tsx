@@ -76,6 +76,9 @@ test("die eigenen Dienste mit Pause, Aufgaben, Ort - das Telefon nur im eigenen 
   expect(bar).toHaveTextContent(/Ansprechperson: Max Theke/);
   expect(within(bar).queryByTestId("event-duty-phone")).toBeNull();
   expect(screen.getByTestId("event-duty-stand")).toHaveTextContent("Stand vom Fr 27. November · 19:00");
+  // „Mein Dienst“ steht nur in der Kopfzeile des Stapels, nicht noch einmal auf der Seite (Review).
+  expect(screen.queryByText("Mein Dienst")).toBeNull();
+  expect(screen.getByTestId("event-duty-event")).toHaveTextContent("Winterfest");
   expect(screen.queryByTestId("event-duty-cancelled")).toBeNull();
   call.mockRestore();
 });

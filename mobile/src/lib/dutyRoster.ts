@@ -100,13 +100,20 @@ export function rangeText(startAt: string, endAt: string): string {
   return `${clock(startAt)}–${clock(endAt)}${tail}`;
 }
 
-/** Eine Dauer in Worten wie überall: „4 Std.“, „4 Std. 30 Min.“, „30 Min.“. */
+/**
+ * Eine Dauer in Worten wie im Web (durationText → formatDuration, docs/duration-cases.json): höchstens zwei Einheiten, die größte
+ * zuerst - „4 Std.“, „4 Std. 30 Min.“, „30 Min.“, ab einem Tag „1 Tag 2 Std.“; ohne Dauer „0 Sek.“ (Review).
+ */
 export function durationText(minutes?: number | null): string {
   const total = Math.max(0, Math.round(Number(minutes) || 0));
-  const hours = Math.floor(total / 60);
+  const days = Math.floor(total / 1440);
+  const hours = Math.floor((total % 1440) / 60);
   const rest = total % 60;
+  const dayWord = (count: number) => `${count} ${count === 1 ? "Tag" : "Tage"}`;
+  if (days) return hours ? `${dayWord(days)} ${hours} Std.` : dayWord(days);
   if (hours) return rest ? `${hours} Std. ${rest} Min.` : `${hours} Std.`;
-  return `${rest} Min.`;
+  if (rest) return `${rest} Min.`;
+  return "0 Sek.";
 }
 
 /** „Stand vom Fr 27. November · 19:00“ - ohne „heute“, wie im Web. */
