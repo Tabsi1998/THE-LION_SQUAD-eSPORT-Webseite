@@ -800,3 +800,45 @@ async def test_vergangenes_event_mit_veroeffentlichtem_plan_laesst_sich_archivie
     view = await planned(flow, event, lead, [anna])
     await ok(await flow.post(f"{base(event)}/publish", json={"version": view["roster"]["version"]}))
     await ok(await flow.patch(f"/api/events/{event['id']}", json={"status": "archived"}))
+
+
+# ---------------------------------------------------------------- Nacharbeit (Review #2635)
+
+@pytest.mark.asyncio
+async def test_gilt_wieder_nur_bei_geplantem_status_und_auch_ueber_den_entwurf(flow):
+    lead = await person(flow, "Leitung", areas=["tournaments"])
+    anna = await person(flow, "Anna Helferin")
+    event = await make_event(flow)
+    view = await planned(flow, event, lead, [anna])
+    await ok(await flow.post(f"{base(event)}/publish", json={"version": view["roster"]["version"]}))
+    url = f"/api/events/{event['id']}"
+
+    async def back():
+        return len([row for row in await notes(flow, anna) if "doch statt" in row["title"]])
+
+    # Abgesagt -> Entwurf: noch nichts; -> geplant: die offene Absage wird beantwortet, genau einmal.
+    await ok(await flow.patch(url, json={"status": "cancelled", "cancel_reason": "Halle gesperrt"}))
+    drafted = await ok(await flow.patch(url, json={"status": "draft"}))
+    assert "duty_reinstated" not in drafted and await back() == 0
+    reopened = await ok(await flow.patch(url, json={"status": "scheduled"}))
+    assert reopened["duty_reinstated"]["recipients"] == 1 and await back() == 1
+    await ok(await flow.patch(url, json={"status": "draft"}))
+    await ok(await flow.patch(url, json={"status": "registration_open"}))
+    assert await back() == 1, "ohne neue Absage keine neue Nachricht"
+    # Abgesagt -> beendet: nichts.
+    await ok(await flow.patch(url, json={"status": "cancelled", "cancel_reason": "doch nicht"}))
+    finished = await ok(await flow.patch(url, json={"status": "completed"}))
+    assert "duty_reinstated" not in finished and await back() == 1
+
+
+@pytest.mark.asyncio
+async def test_gilt_wieder_nicht_fuer_ein_vergangenes_event(flow):
+    lead = await person(flow, "Leitung", areas=["tournaments"])
+    anna = await person(flow, "Anna Helferin")
+    event = await make_event(flow, days_ahead=-3)
+    view = await planned(flow, event, lead, [anna])
+    await ok(await flow.post(f"{base(event)}/publish", json={"version": view["roster"]["version"]}))
+    await ok(await flow.patch(f"/api/events/{event['id']}", json={"status": "cancelled", "cancel_reason": "Sturm"}))
+    reopened = await ok(await flow.patch(f"/api/events/{event['id']}", json={"status": "scheduled"}))
+    assert "duty_reinstated" not in reopened
+    assert not [row for row in await notes(flow, anna) if "doch statt" in row["title"]]

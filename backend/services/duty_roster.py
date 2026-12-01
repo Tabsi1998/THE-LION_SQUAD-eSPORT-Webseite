@@ -905,20 +905,33 @@ async def notify_event_cancelled(db, event: dict, round_no: int) -> dict:
     sent = await _notify_everyone(db, event, key=f"duty-cancel:{{roster}}:{int(round_no or 1)}:{{user}}", title=CANCEL_TITLE,
                                   intro=f"Das Event ist abgesagt.{because}",
                                   mail_intro=f"Das Event ist abgesagt – deine Dienste entfallen.{because}", prefix="Entfällt: ")
+    if sent and sent["recipients"]:
+        # Die offene Absage-Runde: Sie wird beantwortet („gilt wieder“), sobald das Event wieder geplant ist - auch über den
+        # Umweg Entwurf (Review #2635).
+        await db.duty_rosters.update_one({"event_id": event["id"]}, {"$set": {"cancel_open_round": int(round_no or 1)}})
     return sent or {"recipients": 0, "notified": 0, "mails": 0}
 
 
-async def notify_event_reinstated(db, event: dict, round_no: int) -> dict:
-    """Die Absage ist zurückgenommen (Review #2635, entschieden): alle veröffentlicht Eingeteilten erfahren „Event findet doch
-    statt – dein Dienst gilt wieder“ mit ihren Zeiten, je Durchgang (``cancel_round`` der zurückgenommenen Absage) und Person
-    einmal. Die Leitung sieht dazu einen Hinweis am Plan - bis zum nächsten Veröffentlichen oder einer neuen Absage."""
-    sent = await _notify_everyone(db, event, key=f"duty-reinstated:{{roster}}:{int(round_no or 1)}:{{user}}", title=REINSTATED_TITLE,
+async def notify_event_reinstated(db, event: dict) -> dict:
+    """Die Absage ist zurückgenommen (Review #2635, entschieden): Ist eine Absage-Runde offen (die Eingeteilten haben „entfällt“
+    bekommen), erfahren alle veröffentlicht Eingeteilten „Event findet doch statt – dein Dienst gilt wieder“ mit ihren Zeiten -
+    je Runde genau einmal: Wer die offene Runde zuerst schließt, schickt. Die Leitung sieht dazu einen Hinweis am Plan, bis
+    „Geprüft“, zum nächsten Veröffentlichen oder einer neuen Absage. Ob der Status ein geplanter ist, prüft ``event_changes``."""
+    nothing = {"recipients": 0, "notified": 0, "mails": 0}
+    roster = await db.duty_rosters.find_one({"event_id": event["id"]}, {"_id": 0, "id": 1, "cancel_open_round": 1})
+    round_no = (roster or {}).get("cancel_open_round")
+    if not round_no:
+        return nothing
+    claimed = await db.duty_rosters.update_one({"id": roster["id"], "cancel_open_round": round_no}, {"$set": {"cancel_open_round": None}})
+    if claimed.modified_count != 1:
+        return nothing
+    sent = await _notify_everyone(db, event, key=f"duty-reinstated:{{roster}}:{int(round_no)}:{{user}}", title=REINSTATED_TITLE,
                                   intro="Das Event findet doch statt – deine Dienste gelten wieder:",
                                   mail_intro="Das Event findet doch statt – deine Dienste gelten wieder:", prefix="")
     if not sent or not sent["recipients"]:
-        return {"recipients": 0, "notified": 0, "mails": 0}
-    await db.duty_rosters.update_one({"event_id": event["id"]}, {"$set": {"reinstated": {
-        "at": now_utc().isoformat(), "round": int(round_no or 1), "recipients": sent["recipients"]}}})
+        return nothing
+    await db.duty_rosters.update_one({"id": roster["id"]}, {"$set": {"reinstated": {
+        "at": now_utc().isoformat(), "round": int(round_no), "recipients": sent["recipients"]}}})
     return sent
 
 

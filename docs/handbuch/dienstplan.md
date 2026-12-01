@@ -91,9 +91,11 @@ solange es nicht abgesagt ist.
 ## Wenn das Event abgesagt wird
 
 Alle veröffentlicht Eingeteilten bekommen **„Dienst entfällt – Event abgesagt“** mit ihren Diensten (je Absage einmal).
-Wird die Absage zurückgenommen (Status wieder geplant oder Anmeldung offen), bekommen sie **„Event findet doch statt – dein
-Dienst gilt wieder“** mit ihren Zeiten, per Glocke, Push und Mail. Die Leitung sieht dazu unter Hinweise **„Absage
-zurückgenommen“** mit der Zahl der Benachrichtigten – bis zum nächsten Veröffentlichen.
+Wird die Absage zurückgenommen – das Event steht wieder auf geplant, Anmeldung, Check-in, läuft oder pausiert, auch über
+den Umweg Entwurf – und ist es noch nicht vorbei, bekommen sie **„Event findet doch statt – dein Dienst gilt wieder“** mit
+ihren Zeiten, per Glocke, Push und Mail, je Absage einmal. Wird ein abgesagtes Event auf „beendet“ gesetzt, geht nichts
+hinaus. Die Leitung sieht dazu unter Hinweise **„Absage zurückgenommen“** mit der Zahl der Benachrichtigten – bis
+zum nächsten Veröffentlichen.
 
 ## „Mein Dienst“ für Helfer
 
