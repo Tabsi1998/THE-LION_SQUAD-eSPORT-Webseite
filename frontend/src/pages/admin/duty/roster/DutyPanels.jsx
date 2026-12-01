@@ -1,11 +1,62 @@
 // Dienstplan (#2635): Hinweisliste, Vorgaben je Event und das Blatt „Veröffentlichen“. Hinweise sperren nie - gesperrt ist nur die
 // Überschneidung bei einer Person, und die lässt der Server gar nicht erst zu.
 import { useState } from "react";
-import { AlertTriangle, ArrowRight, Info, Send } from "lucide-react";
+import { AlertTriangle, ArrowRight, Coffee, Info, Send } from "lucide-react";
 import { AdminSheet } from "@/components/tls/AdminSheet";
 import { FormGrid } from "@/components/tls/AdminForm";
 import { SelectField, TextField } from "@/components/tls/FormFields";
-import { GRID_CHOICES, HINT_LABELS, RULE_FIELDS, durationText } from "@/lib/dutyRoster";
+import { GRID_CHOICES, HINT_LABELS, RULE_FIELDS, dayLabel, durationText } from "@/lib/dutyRoster";
+
+/**
+ * Pausen-Vorschläge (#2635, Stufe 2): für Dienste über der Vorgabe ohne genug Pause - versetzt, damit jeder Bereich seine
+ * Mindestbesetzung hält. Nur ein Vorschlag: „Übernehmen“ (einzeln oder alle) trägt die Pause ein, „Anpassen“ öffnet sie im Formular
+ * zum Verschieben. Hält kein Zeitpunkt die Mindestbesetzung, steht die Warnung dabei.
+ */
+export function BreakSuggestions({ rows = [], busy = false, onApply, onAdjust }) {
+  if (!rows.length) return null;
+  return (
+    <section aria-labelledby="duty-breaks-heading" className="rounded-sm border border-white/10 bg-[#121212]" data-testid="duty-break-suggestions">
+      <div className="flex flex-wrap items-start justify-between gap-3 border-b border-white/10 px-4 py-3">
+        <div className="min-w-0">
+          <h2 id="duty-breaks-heading" className="font-bold text-white">Pausen-Vorschläge ({rows.length})</h2>
+          <p className="tls-type-small text-white/60">Versetzt, damit jeder Bereich besetzt bleibt. Eingetragen wird erst, wenn du übernimmst.</p>
+        </div>
+        {rows.length > 1 ? (
+          <button type="button" onClick={() => onApply(rows.map((row) => row.id))} disabled={busy} data-testid="duty-breaks-apply-all"
+            className="tls-btn tls-btn--primary inline-flex min-h-11 items-center gap-2 rounded-sm px-4 tls-type-label">
+            <Coffee className="h-4 w-4" aria-hidden="true" /> Alle übernehmen
+          </button>
+        ) : null}
+      </div>
+      <ul className="divide-y divide-white/5">
+        {rows.map((row) => (
+          <li key={row.id} className="flex flex-col gap-3 px-4 py-3 sm:flex-row sm:items-start" data-testid="duty-break-suggestion" data-staffing-ok={row.staffing_ok ? "true" : "false"}>
+            <div className="flex min-w-0 flex-1 items-start gap-3">
+              <Coffee className={`mt-0.5 h-4 w-4 shrink-0 ${row.staffing_ok ? "text-quiet" : "text-warn"}`} aria-hidden="true" />
+              <div className="min-w-0 flex-1">
+                <p className="tabular-nums text-white tls-wrap">
+                  <span className="font-semibold">{row.name}</span> · Pause {dayLabel(row.event_day)} · {row.start}–{row.end} · {row.area_name}
+                </p>
+                <p className="tls-type-small text-white/60 tls-wrap">{row.reason}</p>
+                {row.warning ? <p className="tls-type-small text-warn tls-wrap">{row.warning}</p> : null}
+              </div>
+            </div>
+            {/* Am Handy unter dem Text, ab Tablet daneben - der Text behält so seine Breite. */}
+            <div className="flex flex-wrap gap-2 pl-7 sm:shrink-0 sm:pl-0">
+              <button type="button" onClick={() => onAdjust(row)} disabled={busy} className="tls-btn tls-btn--quiet inline-flex min-h-11 items-center rounded-sm px-3 tls-type-label">
+                Anpassen
+              </button>
+              <button type="button" onClick={() => onApply([row.id])} disabled={busy} data-testid={`duty-break-apply-${row.user_id}`}
+                className="tls-btn tls-btn--secondary inline-flex min-h-11 items-center rounded-sm px-3 tls-type-label">
+                Übernehmen
+              </button>
+            </div>
+          </li>
+        ))}
+      </ul>
+    </section>
+  );
+}
 
 export function HintList({ hints, onOpen, testId = "duty-hints", compact = false }) {
   if (!hints.length) {
