@@ -9,8 +9,8 @@ weiter, auch aus Mails, Benachrichtigungen und der App.
 
 | Gruppe | Adresse | Was dort steht |
 | --- | --- | --- |
-| Übersicht | `/mein-bereich` | **Zu tun** als große Knöpfe, **Häufig gebraucht**, am Handy die Liste aller Gruppen |
-| Profil | `/mein-bereich/profil` | Reiter Grunddaten (Anzeigename, Bild, Banner, Bio), Gaming & Spiel-IDs, Socials; Knopf **So sehen andere mich** |
+| Übersicht | `/mein-bereich` | **Zu tun** als große Knöpfe, **Häufig gebraucht**, am Handy die Liste aller Gruppen; für ältere Konten einmal der Hinweis **Kurzer Rundgang?** ([Rundgang](#rundgang)) |
+| Profil | `/mein-bereich/profil` | Reiter Grunddaten (Anzeigename, Bild, Banner, Bio, **Rundgang wiederholen**), Gaming & Spiel-IDs, Socials; Knopf **So sehen andere mich** |
 | Mitgliedschaft | `/mein-bereich/mitgliedschaft` | Status, Ausweis, Beitrag, Wunschnummer, **Meine Daten** (Anschrift und Telefon ändern), Austritt; ohne Mitgliedschaft der Weg zum Antrag |
 | Rechnungen & Unterlagen | `/mein-bereich/rechnungen` | Reiter Rechnungen, Unterlagen, Gewinne, Strafen |
 | Verein | `/mein-bereich/verein` | Nur für Mitglieder: nächste Versammlung, Helferdienste, interne News, Dokumente, Vorteile; Unterseiten `…/verein/versammlungen`, `helfen`, `dokumente`, `news`, `vorteile` |
@@ -66,6 +66,36 @@ Vereins. Seit #1244 trägt jede offene Rechnung auch die Angaben für eine Über
 Fehlt beides, hat der Verein den Code ausgeschaltet oder das Vereinskonto ist gerade nicht lesbar – dann gilt
 „Bezahlen“ oder die Bankverbindung auf dem PDF. Einstellung und Gründe: [Abrechnung](../ABRECHNUNG.md#zahlungs-qr-code-bei-rechnungen-1244).
 
+### Rundgang
+
+Eine kurze Führung in sechs Schritten (#2690): **Profil** (Bild und Name), **Events**, **Turniere**, **Erfolge**, die
+**LionsAPP** und **Benachrichtigungen**. Je Schritt ein Satz, der Weg dorthin („So kommst du hin: Mein Bereich › Profil
+› Grunddaten“) und – wo es den Bereich auf dem Bildschirm gibt – ein Ring um ihn: am PC in der Kopfzeile, am Handy in der
+Leiste unten bzw. am Menü. Die Karte steht am PC neben dem Bereich, am Handy über der unteren Leiste; sie verdeckt weder
+die Leiste noch die Kopfzeile. Oben steht der Fortschritt („2 von 6“).
+
+| Wer | Was passiert |
+| --- | --- |
+| Neues Konto (angelegt seit dem Rundgang: Registrierung im Web, mit Google, in der App, Einladung der Verwaltung) | Der Rundgang kommt **einmal von selbst** nach der ersten Anmeldung im Web – nicht in der Verwaltung, auf Anmelde- oder Einwilligungsseiten. Der Server merkt sich am Konto, dass er erschienen ist; auf einem anderen Gerät kommt er nicht wieder. |
+| Älteres Konto | Er wird **nicht aufgedrängt**. In Mein Bereich → Übersicht steht einmal der Hinweis **Kurzer Rundgang?** mit **Rundgang starten**; das Kreuz schließt ihn für immer. |
+| Alle | **Mein Bereich → Profil → Grunddaten → Rundgang wiederholen** startet ihn jederzeit. |
+
+Bedienen: **Weiter**, **Zurück**, **Überspringen**; mit der Tastatur auch die Pfeiltasten, **Escape** überspringt. Der
+Fokus bleibt im Rundgang, der Rest der Seite ist solange gesperrt. Mit „Bewegung reduzieren“ gleitet nichts.
+
+**Erfolg „Rundgang“:** zählt nur, wer bis **Fertig** geht – dann setzt der Server den Erfolg, einmal (ein wiederholter
+Rundgang zählt nicht noch einmal). Überspringen gibt keinen Erfolg. Siehe [Erfolge](erfolge.md).
+
+**Nie zwei Fenster zugleich:** Der Rundgang wartet, bis die Cookie-Wahl getroffen ist und keine Erfolgs-Zeremonie, kein
+Abo-Hinweis, keine Frage nach Browser-Benachrichtigungen und kein anderes Fenster offen ist. Solange er läuft, warten
+diese – eine Zeremonie (etwa für den Erfolg „Rundgang“) kommt direkt danach.
+
+**Datenschutz:** Am Konto stehen vier Merker – von selbst zeigen, erschienen am, abgeschlossen am, Hinweis geschlossen
+am. Sie stehen in **Daten herunterladen** unter `user` und verschwinden mit **Konto löschen**.
+
+**App:** Die LionsAPP bekommt den Rundgang in einem eigenen Paket. Ein dort abgeschlossener Rundgang soll dieselben Merker
+setzen, damit er im Web nicht noch einmal von selbst kommt.
+
 ### Begriffe
 
 - **Konto löschen** heißt überall so (vorher „Konto anonymisieren“). Was passiert, steht auf der Karte: persönliche
@@ -110,6 +140,7 @@ alten Adressen weiter. Umgestellt wird zusammen mit der App (Mein Bereich in der
 | „Verein“ fehlt in der Seitenleiste | Das Konto ist kein Vereinsmitglied (oder noch nicht zugeordnet). | Unter Mitgliedschaft steht der Weg zum Antrag; die Zuordnung macht der Vorstand. |
 | Ein alter Link landet in der Übersicht | Die Adresse ist unbekannt (Tippfehler). | Gruppe in der Seitenleiste wählen; fehlt eine Weiterleitung, im Issue melden. |
 | „Zu tun“ zeigt nichts, obwohl eine Rechnung offen ist | Die Mitgliederverwaltung antwortet gerade nicht. | Rechnungen & Unterlagen zeigt den letzten Stand mit Hinweis; später neu laden. |
+| Der Rundgang kommt nicht von selbst | Das Konto ist älter als der Rundgang, er ist schon einmal erschienen, oder es steht gerade ein anderes Fenster (Cookie-Wahl, Zeremonie, Hinweis). | Unter Profil → Grunddaten **Rundgang wiederholen**; ältere Konten sehen den Hinweis in der Übersicht. |
 | Bei einer offenen Rechnung fehlen QR-Code und „Kopieren“ | Der Verein hat den Zahlungs-QR-Code aus, das Konto ist nicht lesbar oder die Mitgliederverwaltung antwortet gerade nicht. | „Bezahlen“ oder die Bankverbindung auf dem PDF nutzen; der Kassier sieht den Grund unter Finanzübersicht → Rechnungsangaben. |
 
 ## Häufige Fragen
@@ -117,6 +148,8 @@ alten Adressen weiter. Umgestellt wird zusammen mit der App (Mein Bereich in der
 **Wo stelle ich die Saison-Deko ein?** Konto & Sicherheit → Darstellung.
 
 **Wo finde ich mein Kalender-Abo?** Konto & Sicherheit → Kalender-Abo.
+
+**Wie sehe ich den Rundgang noch einmal?** Profil → Grunddaten → **Rundgang wiederholen**.
 
 **Wo sehe ich, wie andere mein Profil sehen?** Profil → Knopf **So sehen andere mich**, oder im Benutzermenü auf den
 eigenen Namen.
