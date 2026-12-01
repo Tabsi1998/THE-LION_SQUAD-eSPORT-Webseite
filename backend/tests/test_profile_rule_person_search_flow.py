@@ -16,7 +16,7 @@ import pytest_asyncio
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[1]))
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
 
-from flow_harness import make_flow, new_id  # noqa: E402
+from flow_harness import make_flow  # noqa: E402
 
 
 @pytest_asyncio.fixture
