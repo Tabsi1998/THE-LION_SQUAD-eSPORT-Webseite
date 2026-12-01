@@ -125,8 +125,9 @@ export function EventDetailScreen({ navigation, route }: Props) {
   // Kosten (#396): wählbare Positionen und der Kostenhaken - wie beim Startgeld am Turnier.
   const [selectedPositions, setSelectedPositions] = useState<string[]>([]);
   const [acceptCosts, setAcceptCosts] = useState(false);
-  // Teilnehmer (#397): für die Verwaltung ausklappbar; wer gerade eingecheckt wird.
-  const [showParticipants, setShowParticipants] = useState(false);
+  // Teilnehmer (#397): für die Verwaltung ausklappbar; wer gerade eingecheckt wird. `null`: wie vorgegeben - beim Einlass
+  // aufgeklappt, sonst zu (Review #2676); ein Tipp auf die Zeile entscheidet danach selbst.
+  const [showParticipants, setShowParticipants] = useState<boolean | null>(null);
   const [checkingIn, setCheckingIn] = useState("");
   // Was der Server zur eigenen Anmeldung entschied (EV7) und was die Verwaltung gerade tat (EV14, EV15).
   const [message, setMessage] = useState("");
@@ -168,7 +169,7 @@ export function EventDetailScreen({ navigation, route }: Props) {
     setSkipped([]);
     setSelectedPositions([]);
     setAcceptCosts(false);
-    setShowParticipants(false);
+    setShowParticipants(null);
     setMessage("");
     setStaffMessage("");
     setUndo(null);
@@ -190,6 +191,10 @@ export function EventDetailScreen({ navigation, route }: Props) {
   const currency = offer?.currency || "EUR";
   const participants = event?.registrations || [];
   const staffView = event?.participant_view === "staff";
+  // Einlass (Entscheidung im Review, #2676): Läuft er (`admission_active`) und darf die Person einchecken, steht „Anmeldungen &
+  // Einlass“ oben über den Gesichtern und ist aufgeklappt - dort wird gerade gearbeitet. Sonst eingeklappt darunter.
+  const admissionDesk = staffView && Boolean(event?.can_check_in) && event?.registration_summary?.admission_active === true && participants.length > 0;
+  const staffExpanded = showParticipants ?? admissionDesk;
   const over = event ? eventIsOver(event) : false;
   // Rückblick (#1187): nach dem letzten Event-Tag (nicht bei Absage) statt Anmeldung und „Was läuft“.
   const recap = over && event?.status !== "cancelled";
@@ -396,6 +401,80 @@ export function EventDetailScreen({ navigation, route }: Props) {
       </Screen>
     );
   }
+
+  // Einchecken mit Rückgängig (EV14): 10 Sekunden lang, danach ändert man den Stand wie bisher. „Rückgängig“ steht an der Zeile,
+  // die man gerade eingecheckt hat (Review #2676) - nur bei zugeklappter Liste oben als Leiste.
+  const undoBar = (inline: boolean) => (undo ? (
+    <View style={[styles.undoBar, inline && styles.undoInline]} testID="event-checkin-undo">
+      <Body style={styles.flex} accessibilityLiveRegion="polite">{checkInText(undo.name, "checked_in")}</Body>
+      <Button compact variant="secondary" icon="arrow-undo" arrow={false} label="Rückgängig" accessibilityLabel={`Check-in von ${undo.name || "der Person"} zurücknehmen`}
+        disabled={Boolean(checkingIn)} onPress={() => { void undoCheckIn(); }} testID="event-checkin-undo-button" />
+    </View>
+  ) : null);
+  // Verwaltung (#397): alle Stände mit Einchecken, Hinweis und interner Notiz. Die Zahlen stehen nur in der Kopfzeile (#2676).
+  const undoAtRow = Boolean(staffExpanded && undo && participants.some((entry) => entry.id === undo.id));
+  const staffList = staffView && participants.length ? (
+    <View style={styles.staffList} testID="event-staff-list">
+      {staffMessage ? <Muted style={styles.success} accessibilityLiveRegion="polite" testID="event-staff-message">{staffMessage}</Muted> : null}
+      {undoAtRow ? null : undoBar(false)}
+      <Pressable
+        onPress={() => setShowParticipants(!staffExpanded)}
+        style={styles.toggleRow}
+        accessibilityRole="button"
+        accessibilityState={{ expanded: staffExpanded }}
+        testID="event-participants-toggle"
+      >
+        <Heading style={styles.flex}>{"Anmeldungen & Einlass"}</Heading>
+        <Ionicons name={staffExpanded ? "chevron-up" : "chevron-down"} color={colors.muted} size={18} />
+      </Pressable>
+      {staffExpanded ? participants.map((entry) => (
+        <View key={entry.id} style={styles.participantRow} testID={`event-staff-row-${entry.id}`}>
+          <View style={styles.participantHead}>
+            <Body style={[styles.strong, styles.flex]}>{entry.display_name || "Teilnehmer"}</Body>
+            <StatusBadge label={formatStatus(entry.status)} status={entry.status} />
+          </View>
+          <Muted>
+            {placesLabel(seatsOf(entry))}
+            {entry.companion_count ? `, davon ${companionsLabel(entry.companion_count)}` : ""}
+            {entry.email ? ` · ${entry.email}` : ""}
+          </Muted>
+          {/* Nur in der Liste der Verwaltung (#2615): die öffentliche Liste bekommt die Namen nie vom Server. */}
+          {entry.companions?.length ? <Muted testID={`event-staff-row-${entry.id}-companions`}>mit {companionNamesText(entry.companions)}</Muted> : null}
+          {entry.note ? <Muted>Hinweis: {entry.note}</Muted> : null}
+          {/* Interne Notiz (EV15): die Verwaltung schreibt sie hier - leer gespeichert löscht sie. Nur, wenn der Server sie mitschickt
+              (Schlüssel da, auch leer): Der Vereinsverwaltung ohne Turnierleitung nimmt er sie weg - dann gibt es kein Feld, sonst
+              überschriebe Speichern eine Notiz, die man nicht sieht. */}
+          {entry.id && Object.prototype.hasOwnProperty.call(entry, "internal_note") ? (
+            <>
+              <FormInput
+                label="Interne Notiz"
+                value={noteDrafts[entry.id] ?? entry.internal_note ?? ""}
+                multiline
+                maxLength={500}
+                autoCapitalize="sentences"
+                onChangeText={(text) => setNoteDrafts((current) => ({ ...current, [entry.id as string]: text }))}
+                testID={`event-internal-note-${entry.id}`}
+              />
+              {entry.id in noteDrafts && noteDrafts[entry.id].trim() !== String(entry.internal_note || "").trim() ? (
+                <Button compact variant="secondary" arrow={false} label={checkingIn === entry.id ? "Speichert ..." : "Notiz speichern"} disabled={Boolean(checkingIn)}
+                  onPress={() => { void saveNote(entry); }} testID={`event-internal-note-save-${entry.id}`} />
+              ) : null}
+            </>
+          ) : entry.internal_note ? <Muted>Intern: {entry.internal_note}</Muted> : null}
+          {event.can_check_in && entry.status === "registered" && entry.id && undo?.id !== entry.id ? (
+            <Button
+              label={checkingIn === entry.id ? "Wird eingecheckt ..." : "Einchecken"}
+              variant="secondary"
+              onPress={() => checkIn(entry)}
+              disabled={Boolean(checkingIn)}
+              testID={`event-checkin-${entry.id}`}
+            />
+          ) : null}
+          {undoAtRow && undo?.id === entry.id ? undoBar(true) : null}
+        </View>
+      )) : null}
+    </View>
+  ) : null;
 
   return (
     <Screen padded={false}>
@@ -645,78 +724,11 @@ export function EventDetailScreen({ navigation, route }: Props) {
 
         {faces || (staffView && participants.length) ? (
           <Card style={styles.card} testID="event-participants">
+            {/* Beim Einlass oben: die Liste, an der gerade gearbeitet wird (Review #2676). */}
+            {admissionDesk ? staffList : null}
             {/* Gesichter wie im Web (#2676): Kopfzeile mit den Zahlen, „Angemeldet“ und die Warteliste für sich. */}
             {faces ? <EventParticipants summary={faceSummary} active={faceLists.active} waitlist={faceLists.waitlist} phase={facePhase} userId={user?.id} /> : null}
-            {staffMessage ? <Muted style={styles.success} accessibilityLiveRegion="polite" testID="event-staff-message">{staffMessage}</Muted> : null}
-            {/* Einchecken mit Rückgängig (EV14): 10 Sekunden lang, danach ändert man den Stand wie bisher. */}
-            {staffView && undo ? (
-              <View style={styles.undoBar} testID="event-checkin-undo">
-                <Body style={styles.flex} accessibilityLiveRegion="polite">{checkInText(undo.name, "checked_in")}</Body>
-                <Button compact variant="secondary" icon="arrow-undo" arrow={false} label="Rückgängig" accessibilityLabel={`Check-in von ${undo.name || "der Person"} zurücknehmen`}
-                  disabled={Boolean(checkingIn)} onPress={() => { void undoCheckIn(); }} testID="event-checkin-undo-button" />
-              </View>
-            ) : null}
-            {staffView && participants.length ? (
-              <>
-                {/* Verwaltung (#397): alle Stände mit Einchecken, Hinweis und interner Notiz - zum Ausklappen unter den Gesichtern.
-                    Die Zahlen stehen nur oben in der Kopfzeile (#2676). */}
-                <Pressable
-                  onPress={() => setShowParticipants((current) => !current)}
-                  style={styles.toggleRow}
-                  accessibilityRole="button"
-                  accessibilityState={{ expanded: showParticipants }}
-                  testID="event-participants-toggle"
-                >
-                  <Heading style={styles.flex}>{"Anmeldungen & Einlass"}</Heading>
-                  <Ionicons name={showParticipants ? "chevron-up" : "chevron-down"} color={colors.muted} size={18} />
-                </Pressable>
-                {showParticipants ? participants.map((entry) => (
-                  <View key={entry.id} style={styles.participantRow} testID={`event-staff-row-${entry.id}`}>
-                    <View style={styles.participantHead}>
-                      <Body style={[styles.strong, styles.flex]}>{entry.display_name || "Teilnehmer"}</Body>
-                      <StatusBadge label={formatStatus(entry.status)} status={entry.status} />
-                    </View>
-                    <Muted>
-                      {placesLabel(seatsOf(entry))}
-                      {entry.companion_count ? `, davon ${companionsLabel(entry.companion_count)}` : ""}
-                      {entry.email ? ` · ${entry.email}` : ""}
-                    </Muted>
-                    {/* Nur in der Liste der Verwaltung (#2615): die öffentliche Liste bekommt die Namen nie vom Server. */}
-                    {entry.companions?.length ? <Muted testID={`event-staff-row-${entry.id}-companions`}>mit {companionNamesText(entry.companions)}</Muted> : null}
-                    {entry.note ? <Muted>Hinweis: {entry.note}</Muted> : null}
-                    {/* Interne Notiz (EV15): die Verwaltung schreibt sie hier - leer gespeichert löscht sie. Nur, wenn der Server sie mitschickt
-                        (Schlüssel da, auch leer): Der Vereinsverwaltung ohne Turnierleitung nimmt er sie weg - dann gibt es kein Feld, sonst
-                        überschriebe Speichern eine Notiz, die man nicht sieht. */}
-                    {entry.id && Object.prototype.hasOwnProperty.call(entry, "internal_note") ? (
-                      <>
-                        <FormInput
-                          label="Interne Notiz"
-                          value={noteDrafts[entry.id] ?? entry.internal_note ?? ""}
-                          multiline
-                          maxLength={500}
-                          autoCapitalize="sentences"
-                          onChangeText={(text) => setNoteDrafts((current) => ({ ...current, [entry.id as string]: text }))}
-                          testID={`event-internal-note-${entry.id}`}
-                        />
-                        {entry.id in noteDrafts && noteDrafts[entry.id].trim() !== String(entry.internal_note || "").trim() ? (
-                          <Button compact variant="secondary" arrow={false} label={checkingIn === entry.id ? "Speichert ..." : "Notiz speichern"} disabled={Boolean(checkingIn)}
-                            onPress={() => { void saveNote(entry); }} testID={`event-internal-note-save-${entry.id}`} />
-                        ) : null}
-                      </>
-                    ) : entry.internal_note ? <Muted>Intern: {entry.internal_note}</Muted> : null}
-                    {event.can_check_in && entry.status === "registered" && entry.id ? (
-                      <Button
-                        label={checkingIn === entry.id ? "Wird eingecheckt ..." : "Einchecken"}
-                        variant="secondary"
-                        onPress={() => checkIn(entry)}
-                        disabled={Boolean(checkingIn)}
-                        testID={`event-checkin-${entry.id}`}
-                      />
-                    ) : null}
-                  </View>
-                )) : null}
-              </>
-            ) : null}
+            {admissionDesk ? null : staffList}
           </Card>
         ) : null}
 
@@ -964,6 +976,8 @@ function openSponsor(sponsor: { url?: string | null; link?: string | null }) {
 }
 
 const styles = StyleSheet.create({
+  staffList: { gap: 10 },
+  undoInline: { marginTop: 4 },
   undoBar: { alignItems: "center", backgroundColor: "rgba(41,182,232,0.1)", borderColor: "rgba(41,182,232,0.35)", borderRadius: 2, borderWidth: 1, flexDirection: "row", flexWrap: "wrap", gap: 10, padding: 10 },
   content: {
     gap: 16,

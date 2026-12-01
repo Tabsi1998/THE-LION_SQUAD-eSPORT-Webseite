@@ -494,6 +494,68 @@ test("EV14: Einchecken zeigt 10 Sekunden „Rückgängig“ - das setzt den Stan
   jest.useRealTimers();
 });
 
+// Einlass (Entscheidung im Review, #2676): Läuft der Einlass und darf die Person einchecken, steht „Anmeldungen & Einlass“ oben über
+// den Gesichtern und ist aufgeklappt; „Rückgängig“ steht an der Zeile, die man gerade eingecheckt hat. Sonst zu, unter den Gesichtern.
+function testIdsIn(node: unknown, out: string[] = []): string[] {
+  const element = node as { props?: { testID?: string }; children?: unknown[] } | string | null;
+  if (!element || typeof element === "string") return out;
+  if (element.props?.testID) out.push(element.props.testID);
+  (element.children || []).forEach((child) => testIdsIn(child, out));
+  return out;
+}
+
+const ADMISSION = {
+  ...EVENT,
+  offer: null,
+  status: "live",
+  public_phase: { state: "live", label: "Läuft" },
+  registration_summary: { registered_count: 2, reserved_seats: 3, checked_in_seats: 1, admission_active: true },
+  registrations: [
+    { id: "r1", display_name: "Paula B.", status: "checked_in", seat_count: 1 },
+    { id: "r2", display_name: "Max M.", status: "registered", seat_count: 2, companion_count: 1 },
+  ],
+  participant_view: "staff",
+  can_check_in: true,
+};
+
+test("Einlass: die Liste steht oben und ist offen - „Rückgängig“ direkt an der eingecheckten Zeile", async () => {
+  mockGet.mockResolvedValue({ data: ADMISSION });
+  await render(<EventDetailScreen navigation={navigation} route={route} />);
+  await waitFor(() => expect(screen.getByTestId("event-staff-list")).toBeTruthy());
+  expect(screen.getByTestId("event-participants-toggle").props.accessibilityState).toMatchObject({ expanded: true });
+  // Ohne Tippen offen: die Zeilen mit „Einchecken“ sind gleich da.
+  expect(screen.getByTestId("event-staff-row-r2")).toBeTruthy();
+  const ids = testIdsIn(screen.getByTestId("event-participants"));
+  expect(ids.indexOf("event-staff-list")).toBeLessThan(ids.indexOf("event-participants-faces"));
+  mockGet.mockResolvedValue({ data: { ...ADMISSION, registrations: [ADMISSION.registrations[0], { ...ADMISSION.registrations[1], status: "checked_in" }] } });
+  await fireEvent.press(screen.getByTestId("event-checkin-r2"));
+  await waitFor(() => expect(within(screen.getByTestId("event-staff-row-r2")).getByTestId("event-checkin-undo")).toHaveTextContent(/Max M\. ist da\./));
+  expect(within(screen.getByTestId("event-staff-row-r2")).getByTestId("event-checkin-undo-button")).toBeTruthy();
+  // Nur einmal - keine zweite Leiste oben.
+  expect(screen.getAllByTestId("event-checkin-undo")).toHaveLength(1);
+  // Zuklappen bleibt möglich.
+  await fireEvent.press(screen.getByTestId("event-participants-toggle"));
+  expect(screen.queryByTestId("event-staff-row-r2")).toBeNull();
+});
+
+test("ohne Einlass (oder ohne Recht zum Einchecken): die Liste bleibt zu, unter den Gesichtern", async () => {
+  mockGet.mockResolvedValue({ data: { ...ADMISSION, registration_summary: { ...ADMISSION.registration_summary, admission_active: false } } });
+  await render(<EventDetailScreen navigation={navigation} route={route} />);
+  await waitFor(() => expect(screen.getByTestId("event-staff-list")).toBeTruthy());
+  expect(screen.queryByTestId("event-staff-row-r2")).toBeNull();
+  let ids = testIdsIn(screen.getByTestId("event-participants"));
+  expect(ids.indexOf("event-staff-list")).toBeGreaterThan(ids.indexOf("event-participants-faces"));
+  await screen.unmount();
+
+  // Vorstand ohne Turnierleitung: sieht die Liste, darf aber nicht einchecken - auch beim Einlass zu und unten.
+  mockGet.mockResolvedValue({ data: { ...ADMISSION, can_check_in: false } });
+  await render(<EventDetailScreen navigation={navigation} route={route} />);
+  await waitFor(() => expect(screen.getByTestId("event-staff-list")).toBeTruthy());
+  expect(screen.queryByTestId("event-staff-row-r2")).toBeNull();
+  ids = testIdsIn(screen.getByTestId("event-participants"));
+  expect(ids.indexOf("event-staff-list")).toBeGreaterThan(ids.indexOf("event-participants-faces"));
+});
+
 test("EV15: interne Notiz bearbeiten - leer gespeichert löscht sie", async () => {
   const data = {
     ...EVENT,
