@@ -11,7 +11,10 @@ const apiMock = { get: vi.fn(), post: vi.fn(), patch: vi.fn(), delete: vi.fn(), 
 vi.mock("@/lib/api", () => ({ api: apiMock, formatRequestError: (err, fallback) => err?.response?.data?.detail || fallback, resolveMediaUrl: (url) => url }));
 vi.mock("@/components/tls/AdminLayout", () => ({ AdminLayout: ({ children }) => <div>{children}</div> }));
 vi.mock("@/context/AuthContext", () => ({ useAuth: () => ({ can: (area) => area === "club" }) }));
-vi.mock("@/components/tls/ConfirmDialog", () => ({ useConfirm: () => async () => true }));
+// Nachfragen: gemerkt und mit der Antwort aus `confirmAnswer` beantwortet.
+const confirmCalls = [];
+const confirmAnswer = { value: true };
+vi.mock("@/components/tls/ConfirmDialog", () => ({ useConfirm: () => async (options) => { confirmCalls.push(options); return confirmAnswer.value; } }));
 vi.mock("sonner", () => ({ toast: { success: vi.fn(), error: vi.fn(), info: vi.fn(), message: vi.fn(), warning: vi.fn() } }));
 
 const { default: AdminDutyRosterPage } = await import("./AdminDutyRosterPage");
@@ -198,6 +201,21 @@ test("Vorlage beim Anlegen füllt das Blatt vor; „Als Vorlage speichern“ ohn
   fireEvent.click(within(screen.getByTestId("duty-area-sheet")).getByTestId("duty-area-save-template"));
   await waitFor(() => expect(apiMock.post).toHaveBeenCalledWith("/admin/duty-templates", {
     name: "Einlass", description: "Bänder", tasks: ["Bänder ausgeben"], color: "#4FD1C5", min: 2, want: 3 }));
+});
+
+test("eine Vorlage unter vorhandenem Namen ersetzt erst nach Nachfrage", async () => {
+  serve(viewWith(), [{ id: "t-1", name: "einlass", description: "", tasks: [], color: null, min: 1, want: 1 }]);
+  apiMock.post.mockResolvedValue({ data: { id: "t-1", updated: true, templates: [] } });
+  confirmCalls.length = 0;
+  confirmAnswer.value = false;
+  renderPage("/admin/events/e-1/dienstplan?tab=bereiche");
+  fireEvent.click(await screen.findByTestId("duty-area-edit-a-1"));
+  fireEvent.click(within(screen.getByTestId("duty-area-sheet")).getByTestId("duty-area-save-template"));
+  await waitFor(() => expect(confirmCalls.map((call) => call.title)).toEqual(["Vorlage „einlass“ ersetzen?"]));
+  expect(apiMock.post).not.toHaveBeenCalled();
+  confirmAnswer.value = true;
+  fireEvent.click(within(screen.getByTestId("duty-area-sheet")).getByTestId("duty-area-save-template"));
+  await waitFor(() => expect(apiMock.post).toHaveBeenCalledWith("/admin/duty-templates", expect.objectContaining({ name: "Einlass" })));
 });
 
 test("Drucken führt in die Druckansicht mit dem Dienstplan", async () => {

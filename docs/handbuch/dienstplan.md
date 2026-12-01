@@ -44,7 +44,8 @@ einem Push oder öffentlich – im Druck nur, wenn das Häkchen „Telefon der A
   „Besetzung“. Ansprechperson, Telefon, Standort und Zeiten gehören zum Event und kommen nie hinein.
 - **Aus Vorlage anlegen:** „Bereich anlegen“ → „Aus Vorlage“. Das Blatt ist dann vorbefüllt, mit einem Zeitraum je Event-Tag
   über die Zeiten des Tages (Aufbau- und Abbau-Tage haben keine Zeiten und bleiben leer). Alles bleibt änderbar.
-- Vorlagen gelten für alle Events. Wer unter einem vorhandenen Namen speichert, **aktualisiert** diese Vorlage. Löschen geht
+- Vorlagen gelten für alle Events. Wer unter einem vorhandenen Namen speichert, **ersetzt** diese Vorlage – die Seite fragt
+  vorher nach („Vorlage ersetzen?“). Löschen geht
   im Blatt „Bereich anlegen“, sobald die Vorlage gewählt ist; schon angelegte Bereiche bleiben, wie sie sind.
 
 ## Einteilen

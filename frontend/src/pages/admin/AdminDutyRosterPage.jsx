@@ -272,6 +272,12 @@ export default function AdminDutyRosterPage() {
   };
 
   const saveTemplate = async (payload) => {
+    // Gleicher Name (ohne Groß- und Kleinschreibung) überschreibt die Vorlage - das fragt die Seite vorher (Review #2635).
+    const key = (name) => String(name || "").trim().replace(/\s+/g, " ").toLocaleLowerCase("de");
+    const existing = templates.find((row) => key(row.name) === key(payload.name));
+    if (existing && !await confirm({ title: `Vorlage „${existing.name}“ ersetzen?`,
+      description: "Die vorhandene Vorlage wird mit diesem Bereich überschrieben. Schon angelegte Bereiche bleiben, wie sie sind.",
+      confirmLabel: "Ersetzen", cancelLabel: "Zurück" })) return null;
     try {
       const { data } = await api.post("/admin/duty-templates", payload);
       setTemplates(data.templates || []);
