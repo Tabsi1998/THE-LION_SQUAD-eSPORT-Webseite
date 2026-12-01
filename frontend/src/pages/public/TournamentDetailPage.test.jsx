@@ -175,7 +175,8 @@ test("Einzel ohne Startgeld (#1261): der Knopf öffnet das Blatt, erst „Verbin
     const submit = screen.getByTestId("tournament-register-submit");
     expect(submit).toHaveTextContent("Verbindlich anmelden");
     await user.click(submit);
-    await waitFor(() => expect(apiMock.post).toHaveBeenCalledWith("/tournaments/t1/register", expect.objectContaining({ accept_rules: true, accept_privacy: true, accept_costs: false, selected_positions: [] }), expect.anything()));
+    // Vorgabe ist der Benutzername (#2700), nicht der Anzeigename „Paula“.
+    await waitFor(() => expect(apiMock.post).toHaveBeenCalledWith("/tournaments/t1/register", expect.objectContaining({ accept_rules: true, accept_privacy: true, accept_costs: false, selected_positions: [], ingame_name: "paula" }), expect.anything()));
     await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
   } finally {
     vi.useRealTimers();

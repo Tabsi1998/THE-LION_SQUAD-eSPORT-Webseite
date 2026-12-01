@@ -702,7 +702,8 @@ async def _create_self_registration(db, tid: str, tournament: dict, body: Regist
         "user_id": me["id"],
         "team_id": team.get("id") if team else None,
         "status": "approved",  # auto-approve by default; admin can flip to manual flow
-        "ingame_name": body.ingame_name or (team.get("name") if team else None) or me.get("display_name") or me.get("username"),
+        # Ohne eigenen Namen der Benutzername (#2700) - nie der Anzeigename, der ein echter Name sein kann.
+        "ingame_name": body.ingame_name or (team.get("name") if team else None) or me.get("username") or me.get("display_name"),
         "discord": body.discord or me.get("discord_name"),
         "platform_id": body.platform_id,
         "player_ids": player_ids,
@@ -710,7 +711,9 @@ async def _create_self_registration(db, tid: str, tournament: dict, body: Regist
         "accepted_rules": body.accept_rules,
         "accepted_privacy": body.accept_privacy,
         "seed": None,
-        "display_name": (f"[{team.get('tag')}] {team.get('name')}" if team and team.get("tag") else (team.get("name") if team else None)) or me.get("display_name") or me.get("username"),
+        # Der öffentliche Name einer Einzelanmeldung (#2700): der Benutzername, der ohnehin überall steht - nie der Anzeigename.
+        "display_name": (f"[{team.get('tag')}] {team.get('name')}" if team and team.get("tag") else (team.get("name") if team else None))
+        or me.get("username") or me.get("display_name"),
         "registration_type": "team" if team else "solo",
         "registered_by": me["id"],
         "registered_via": via,
@@ -1039,7 +1042,8 @@ async def admin_create_registration(tid: str, body: RegistrationAdminCreate,
         (payload.get("display_name") or "").strip()
         or (payload.get("ingame_name") or "").strip()
         or (f"[{team.get('tag')}] {team.get('name')}" if team and team.get("tag") else (team or {}).get("name") or "")
-        or ((user or {}).get("display_name") or (user or {}).get("username") or "").strip()
+        # Ohne eingetragenen Namen der Benutzername (#2700) - nie der Anzeigename des Kontos.
+        or ((user or {}).get("username") or (user or {}).get("display_name") or "").strip()
     )
     if not display_name:
         raise HTTPException(status_code=400, detail="Bitte ein Konto wählen oder einen Anzeigenamen eintragen.")

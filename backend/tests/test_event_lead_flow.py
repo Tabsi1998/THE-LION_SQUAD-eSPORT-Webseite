@@ -31,6 +31,9 @@ async def flow():
 
 async def person(flow, name, *, role="player", **fields):
     user = await flow.add_user(role=role, name=name)
+    # Eine Anmeldung trägt den Benutzernamen (#2700) - hier gleich dem Anzeigenamen, damit die Liste wie bisher lesbar bleibt.
+    if "display_name" in fields:
+        fields.setdefault("username", fields["display_name"])
     fields = {"email": f"{name}@lionsquad-test.at", **fields}
     await flow.db.users.update_one({"id": user["id"]}, {"$set": fields})
     user.update(fields)

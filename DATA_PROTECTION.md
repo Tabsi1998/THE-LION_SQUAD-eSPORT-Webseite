@@ -24,7 +24,10 @@
   privatem Profil (Entscheidung 01.12.2026). Bei einem Profil, das nicht auf öffentlichen Listen stehen darf (öffentlich,
   nicht gesperrt, nicht abgeschaltet, nicht gelöscht), bleiben für andere verborgen: Profilbild, Anzeigename (kann ein
   echter Name sein), der Link aufs Profil und die Kontokennung. Gesperrte, abgeschaltete und gelöschte Konten stehen als
-  „Spieler“ da. Das eigene Profilbild sieht jede Person immer, fremde nur bei gelistetem Profil – bei Events, Turnieren
+  „Spieler“ da. Der Name einer Anmeldung (Turnier-Einzelanmeldung über Website, App, Event „Mitspielen“ und Discord,
+  Event-Anmeldung, Solo-Liga) ist von sich aus der Benutzername, nie der Anzeigename; wer selbst einen anderen Namen
+  einträgt (die Leitung beim Eintragen, die Person als Spielnamen), macht diesen öffentlich. Bestehende Anmeldungen behalten
+  ihren Namen. Das eigene Profilbild sieht jede Person immer, fremde nur bei gelistetem Profil – bei Events, Turnieren
   (Anmeldungen, Baum, Turnier-Chat) und auf der Spielseite, auch für die Leitung. Die öffentliche Teamseite zeigt
   Außenstehenden Mitglieder ohne solches Profil mit Rolle und Benutzername, ohne Bild, Anzeigename, Profil-Link und
   Kontokennung, statt der Kennung mit einer Ersatzkennung je Team. Im Matchchat bekommen Zuschauer (wer weder spielt noch

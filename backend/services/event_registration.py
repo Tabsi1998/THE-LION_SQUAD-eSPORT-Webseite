@@ -235,7 +235,8 @@ async def _register(db, event: dict, me: dict, *, companion_count: int | None, n
     doc = {
         "event_id": event["id"],
         "user_id": me["id"],
-        "display_name": me.get("display_name") or me.get("username"),
+        # Der öffentliche Name der Anmeldung (#2700): der Benutzername - nie der Anzeigename, der ein echter Name sein kann.
+        "display_name": me.get("username") or me.get("display_name"),
         "email": me.get("email"),
         "status": status,
         "companion_count": companions,

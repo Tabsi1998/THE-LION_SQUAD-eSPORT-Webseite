@@ -558,7 +558,8 @@ async def _write_person(db, league: dict, season: dict, version: dict, person: d
     user_id = person["id"]
     doc = {
         "id": application_id, "league_id": league["id"], "season_id": season["id"], "user_id": user_id, "team_id": None, "squad_id": None,
-        "team_name": None, "squad_name": None, "display_name": league_roster.person_name(person),
+        # Der öffentliche Name in Staffel und Tabelle (#2700): der Benutzername - nie der Anzeigename.
+        "team_name": None, "squad_name": None, "display_name": person.get("username") or league_roster.person_name(person),
         "status": SUBMITTED, "active_key": _person_key(season, user_id), "applied_by": user_id, "submitted_at": now,
         "privacy_consent": {"text": privacy_text_for(season, person, solo=True), "user_id": user_id, "at": now},
         "history": [{"status": SUBMITTED, "by": user_id, "at": now}], "created_at": now, "updated_at": now,

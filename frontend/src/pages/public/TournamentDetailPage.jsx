@@ -220,7 +220,8 @@ function TournamentDetailView() {
     await runAction(async () => {
       const { data: created } = await api.post(`/tournaments/${t.id}/register`, {
         team_id: teamId,
-        ingame_name: user.display_name || user.username,
+        // Vorgabe ist der Benutzername (#2700) - der Anzeigename kann ein echter Name sein und stünde sonst öffentlich da.
+        ingame_name: user.username || user.display_name,
         discord: user.discord_name,
         player_ids: playerIds,
         accept_rules: true, accept_privacy: true,
