@@ -6,8 +6,11 @@ und Hundert Prozent offen. Dieser Test hält fest:
 2. Jedes Signal hat einen Sender: ein echter Aufruf ``recordSignal(NAME …)`` in Website (``frontend/src``) oder App
    (``mobile/src``) - oder, bei Signalen, die nur der Server setzt (``server``), ein Aufruf ``record_signal(…, NAME …)`` im
    Backend. Der Name muss das Argument des Aufrufs sein (als Text oder als Konstante mit Text - in derselben Datei oder
-   importiert), Kommentare zählen nicht, eine bloße Erwähnung neben einem fremden Aufruf auch nicht. Im Backend muss die
-   Funktion mit dem Aufruf selbst aufgerufen werden (oder eine Route sein). Statisch per Codesuche, Tests zählen nicht.
+   importiert), Kommentare zählen nicht, eine bloße Erwähnung neben einem fremden Aufruf auch nicht. Die Funktion mit dem
+   Aufruf muss jemand benutzen: auf der Website die innerste benannte Funktion (über die Einrückung) - aufgerufen, als
+   Rückruf übergeben oder als Komponente gezeigt, in derselben Datei oder über einen Import; im Backend aufgerufen über
+   den Import ihres Moduls (eine gleichnamige Funktion woanders zählt nicht) oder eine Route. Statisch per Codesuche,
+   Tests zählen nicht.
 3. Jeder Zähler einer erreichbaren Stufe liest nur Signale mit Sender (auch über andere Zähler, ``REGISTRY["…"]``).
 
 Ein Signal ohne Sender ist nur erlaubt, wenn jede Gruppe, die es liest, nicht mehr erreichbar ist (``DEAD_ALLOWED``).
@@ -87,13 +90,13 @@ def strip_js_comments(text: str) -> str:
 
 _JS_CALL = re.compile(r"""(?<!function )(?<![\w$])(?:[\w$]+\.)?recordSignal\(\s*(?:(["'`])([^"'`]*)\1|([A-Za-z_$][\w$]*))""")
 _JS_CONST = re.compile(r"""(?:export\s+)?const\s+([A-Za-z_$][\w$]*)\s*(?::\s*[\w<>\[\] |]+)?=\s*(["'])([^"']*)\2""")
-_JS_IMPORT = re.compile(r"""import\s*\{([^}]*)\}\s*from\s*["']([^"']+)["']""")
+_JS_IMPORT = re.compile(r"""import\s*(?:type\s+)?(?:[A-Za-z_$][\w$]*\s*,\s*)?\{([^}]*)\}\s*from\s*["']([^"']+)["']""")
 _JS_EXTENSIONS = ("", ".js", ".jsx", ".ts", ".tsx", "/index.js", "/index.jsx", "/index.ts", "/index.tsx")
 
 
 def _resolve_module(clients: dict[str, str], current: str, spec: str) -> str | None:
     if spec.startswith("@/"):
-        base = "frontend/src/" + spec[2:]
+        base = "/".join(current.split("/")[:2]) + "/" + spec[2:]  # frontend/src/… bzw. mobile/src/…
     elif spec.startswith("."):
         base = posixpath.normpath(posixpath.join(posixpath.dirname(current), spec))
     else:
@@ -118,11 +121,90 @@ def _js_constant(clients: dict[str, str], rel: str, ident: str, depth: int = 0) 
     return None
 
 
+# Benannte Funktionen am Zeilenanfang: ``function name(``, ``const name = (…) =>``, ``const name = useCallback(…``,
+# ``const name = function``. Die Zeilen sind formatiert (Prettier/ESLint) - der Körper steht tiefer eingerückt.
+_JS_FUNCTION = re.compile(r"""^\s*(?:export\s+(?:default\s+)?)?(?:async\s+)?function\s*\*?\s*([A-Za-z_$][\w$]*)\s*\(""")
+_JS_ASSIGNED = re.compile(r"""^\s*(?:export\s+)?(?:const|let|var)\s+([A-Za-z_$][\w$]*)\s*(?::[^=]+)?=\s*"""
+                          r"""(?:(?:React\.)?use(?:Callback|Memo)\(\s*)?(?:async\s+)?(?:function\b|\([^)]*\)\s*(?::[^=]+)?=>|[A-Za-z_$][\w$]*\s*=>)""")
+_JS_DEFAULT_IMPORT = re.compile(r"""import\s+([A-Za-z_$][\w$]*)\s*(?:,\s*\{[^}]*\})?\s*from\s*["']([^"']+)["']""")
+_JS_DYNAMIC_IMPORT = re.compile(r"""import\(\s*["']([^"']+)["']\s*\)""")
+_JS_REEXPORT = re.compile(r"""export\s*\{([^}]*)\}\s*from\s*["']([^"']+)["']""")
+
+
+def _defined_name(line: str) -> str | None:
+    match = _JS_FUNCTION.match(line) or _JS_ASSIGNED.match(line)
+    return match.group(1) if match else None
+
+
+def _indent(line: str) -> int:
+    return len(line) - len(line.lstrip())
+
+
+def enclosing_function(code: str, position: int) -> str | None:
+    """Die innerste benannte Funktion um eine Stelle - über die Einrückung: nach oben die erste weniger tief eingerückte
+    Zeile, die eine Funktion benennt. ``None``: oberste Ebene oder nur namenlose Rückrufe bis ganz außen."""
+    lines = code.split("\n")
+    index = code.count("\n", 0, position)
+    own = _defined_name(lines[index])
+    if own and lines[index].find(own) < position - (code.rfind("\n", 0, position) + 1):
+        return own  # const f = () => recordSignal(X);
+    threshold = _indent(lines[index])
+    for line in reversed(lines[:index]):
+        if not line.strip() or _indent(line) >= threshold:
+            continue
+        name = _defined_name(line)
+        if name:
+            return name
+        threshold = _indent(line)
+        if threshold == 0:
+            return None
+    return None
+
+
+def _uses(code: str, name: str) -> int:
+    return len(re.findall(r"(?<![\w$.])" + re.escape(name) + r"(?![\w$])", code))
+
+
+def is_referenced(clients: dict[str, str], rel: str, name: str) -> bool:
+    """Wird die Funktion irgendwo benutzt - aufgerufen, als Rückruf übergeben, als Komponente gezeigt? In derselben Datei
+    außer der Definition, sonst über einen Import aus dieser Datei (benannt, ``default``, ``import()``, weitergereicht)."""
+    code = strip_js_comments(clients[rel])
+    if _uses(code, name) > 1:
+        return True
+    default = re.search(r"export\s+default\s+(?:async\s+)?(?:function\s*\*?\s*)?" + re.escape(name) + r"\b", code)
+    if not default and not re.search(r"export\s+(?:async\s+)?(?:function\s*\*?\s*|const\s+|let\s+|var\s+)" + re.escape(name) + r"\b", code):
+        return False
+    for other, text in clients.items():
+        if other == rel or name not in text and not default:
+            continue
+        other_code = strip_js_comments(text)
+        for pattern, needs_use in ((_JS_IMPORT, True), (_JS_REEXPORT, False)):
+            for names, spec in pattern.findall(other_code):
+                if _resolve_module(clients, other, spec) != rel:
+                    continue
+                for part in names.split(","):
+                    pieces = [piece.strip() for piece in part.strip().split(" as ")]
+                    if pieces[0] == name and (not needs_use or _uses(other_code, pieces[-1]) > 1):
+                        return True
+        if default:
+            for alias, spec in _JS_DEFAULT_IMPORT.findall(other_code):
+                if _resolve_module(clients, other, spec) == rel and _uses(other_code, alias) > 1:
+                    return True
+            if any(_resolve_module(clients, other, spec) == rel for spec in _JS_DYNAMIC_IMPORT.findall(other_code)):
+                return True
+    return False
+
+
 def client_signals(clients: dict[str, str]) -> dict[str, set[str]]:
-    """Stelle → Signale, die dort tatsächlich gemeldet werden."""
+    """Stelle → Signale, die dort tatsächlich gemeldet werden - nur in Funktionen, die jemand benutzt."""
     out: dict[str, set[str]] = {}
     for rel, text in clients.items():
-        for _quote, literal, ident in _JS_CALL.findall(strip_js_comments(text)):
+        code = strip_js_comments(text)
+        for match in _JS_CALL.finditer(code):
+            _quote, literal, ident = match.groups()
+            owner = enclosing_function(code, match.start())
+            if owner and not is_referenced(clients, rel, owner):
+                continue
             name = literal if not ident else _js_constant(clients, rel, ident)
             if name:
                 out.setdefault(rel, set()).add(name)
@@ -166,14 +248,73 @@ def _is_route(func: ast.AST) -> bool:
 
 
 def _calls_in(node: ast.AST, wanted: set[str], owner: str | None = None):
-    """(aufgerufener Name, aufrufende Funktion) für jeden Aufruf eines gesuchten Namens."""
+    """(Aufruf, aufrufende Funktion) für jeden Aufruf eines gesuchten Namens."""
     for child in ast.iter_child_nodes(node):
         if isinstance(child, (ast.FunctionDef, ast.AsyncFunctionDef)):
             yield from _calls_in(child, wanted, child.name)
             continue
         if isinstance(child, ast.Call) and _call_name(child) in wanted:
-            yield _call_name(child), owner
+            yield child, owner
         yield from _calls_in(child, wanted, owner)
+
+
+def _module_of(rel: str) -> str:
+    """``services/achievement_triggers.py`` → ``services.achievement_triggers``."""
+    dotted = rel[:-3].replace("/", ".")
+    return dotted[: -len(".__init__")] if dotted.endswith(".__init__") else dotted
+
+
+def _dotted(node: ast.AST) -> str | None:
+    if isinstance(node, ast.Name):
+        return node.id
+    if isinstance(node, ast.Attribute):
+        base = _dotted(node.value)
+        return f"{base}.{node.attr}" if base else None
+    return None
+
+
+def _bindings(tree: ast.Module, rel: str) -> tuple[dict[str, str], dict[str, str]]:
+    """Was die Importe einer Datei binden, auch innerhalb von Funktionen: Name → ``modul.name`` (``from m import name``)
+    und Name → Modul (``import m``, ``import m as x``, ``from paket import modul``)."""
+    names: dict[str, str] = {}
+    modules: dict[str, str] = {}
+    package = _module_of(rel).rsplit(".", 1)[0] if "/" in rel else ""
+    for node in ast.walk(tree):
+        if isinstance(node, ast.Import):
+            for alias in node.names:
+                if alias.asname:
+                    modules[alias.asname] = alias.name
+                else:
+                    modules[alias.name] = alias.name
+        elif isinstance(node, ast.ImportFrom):
+            base = node.module or ""
+            if node.level:
+                parts = package.split(".") if package else []
+                parts = parts[: len(parts) - (node.level - 1)] if node.level > 1 else parts
+                base = ".".join(parts + ([base] if base else []))
+            for alias in node.names:
+                bound = alias.asname or alias.name
+                names[bound] = f"{base}.{alias.name}"
+                modules[bound] = f"{base}.{alias.name}"
+    return names, modules
+
+
+def _call_targets(call: ast.Call, names: dict[str, str], modules: dict[str, str], own_module: str) -> str | None:
+    """``modul.funktion``, die ein Aufruf trifft - über die Importe der Datei aufgelöst. Ein bloßer Name ohne Import ist
+    eine Funktion derselben Datei; ``self.x``/``cls.x`` auch."""
+    func = call.func
+    if isinstance(func, ast.Name):
+        return names.get(func.id) or f"{own_module}.{func.id}"
+    if isinstance(func, ast.Attribute):
+        base = _dotted(func.value)
+        if base in {"self", "cls"}:
+            return f"{own_module}.{func.attr}"
+        if base:
+            head, _, rest = base.partition(".")
+            if head in modules:
+                return ".".join(filter(None, [modules[head], rest, func.attr]))
+            return f"{base}.{func.attr}"
+    return None
 
 
 def server_signals(server: dict[str, str]) -> dict[str, set[str]]:
@@ -194,19 +335,24 @@ def server_signals(server: dict[str, str]) -> dict[str, set[str]]:
             if isinstance(func, (ast.FunctionDef, ast.AsyncFunctionDef)):
                 found += [(rel, func, node) for node in ast.walk(func) if isinstance(node, ast.Call) and _call_name(node) == "record_signal"]
     wanted = {func.name for _rel, func, _call in found}
-    # Wer ruft diese Funktionen auf - je Datei, mit der aufrufenden Funktion (Selbstaufrufe zählen nicht).
-    callers: dict[str, list[tuple[str, str | None]]] = {}
-    pattern = re.compile(r"\b(?:" + "|".join(map(re.escape, sorted(wanted))) + r")\s*\(") if wanted else None
+    # Wer ruft diese Funktionen auf - über die Importe aufgelöst (``modul.funktion``), mit der aufrufenden Funktion:
+    # Selbstaufrufe zählen nicht, eine gleichnamige Funktion eines anderen Moduls auch nicht.
+    callers: dict[str, list[str | None]] = {}
+    pattern = re.compile(r"\b(?:" + "|".join(map(re.escape, sorted(wanted))) + r")\b") if wanted else None
     for rel, text in server.items():
         if pattern and pattern.search(text):
-            for name, owner in _calls_in(tree(rel), wanted):
-                callers.setdefault(name, []).append((rel, owner))
+            names, modules = _bindings(tree(rel), rel)
+            # Auch unter anderem Namen importiert (``from m import note as merken``).
+            local = wanted | {alias for alias, target in names.items() if target.rsplit(".", 1)[-1] in wanted}
+            for call, owner in _calls_in(tree(rel), local):
+                target = _call_targets(call, names, modules, _module_of(rel))
+                if target:
+                    callers.setdefault(target, []).append(owner)
 
     def is_called(rel: str, func: ast.AST) -> bool:
         if _is_route(func):
             return True
-        private = func.name.startswith("_")
-        return any(owner != func.name and (where == rel or not private) for where, owner in callers.get(func.name, []))
+        return any(owner != func.name for owner in callers.get(f"{_module_of(rel)}.{func.name}", []))
 
     def resolve(rel: str, node: ast.AST | None) -> str | None:
         if isinstance(node, ast.Constant) and isinstance(node.value, str):
@@ -245,7 +391,7 @@ def senders() -> dict[str, set[str]]:
 
 
 def _senders() -> dict[str, set[str]]:
-    clients ={f"frontend/src/{rel}": text for rel, text in _sources(ROOT / "frontend" / "src", ("*.js", "*.jsx")).items()}
+    clients = {f"frontend/src/{rel}": text for rel, text in _sources(ROOT / "frontend" / "src", ("*.js", "*.jsx")).items()}
     clients.update({f"mobile/src/{rel}": text for rel, text in _sources(ROOT / "mobile" / "src", ("*.ts", "*.tsx")).items()})
     server = {rel: text for rel, text in _sources(BACKEND, ("*.py",)).items() if rel not in NOT_SENDERS}
     found: dict[str, set[str]] = {name: set() for name in counters.SIGNAL_RULES}
@@ -380,3 +526,53 @@ def test_eine_route_ist_aufgerufen(monkeypatch):
     route = 'from services.achievement_triggers import CALENDAR_SIGNAL\n\n@router.get("/feed")\nasync def feed(user):\n    await counters.record_signal(user, CALENDAR_SIGNAL, 1, trusted=True)\n'
     _fake(monkeypatch, back={"routes/feed.py": route, "services/achievement_triggers.py": 'CALENDAR_SIGNAL = "calendar_used"\n'})
     assert senders()["calendar_used"] == {"backend/routes/feed.py"}
+
+
+HELPER = 'X = "member_card_added"\n\n\nasync def note(uid):\n    await counters.record_signal(uid, X, 1, trusted=True)\n'
+
+
+@pytest.mark.parametrize("caller", [
+    pytest.param("async def irgendwas(x):\n    await other_module.note(x)\n", id="anderes Modul über Attribut"),
+    pytest.param("from services.b import note\n\n\nasync def irgendwas(x):\n    await note(x)\n", id="gleichnamig aus anderem Modul"),
+    pytest.param("async def note(x):\n    return x\n\n\nasync def irgendwas(x):\n    await note(x)\n", id="eigene gleichnamige Funktion"),
+])
+def test_ein_gleichnamiger_aufruf_aus_einem_anderen_modul_zaehlt_nicht(monkeypatch, caller):
+    _fake(monkeypatch, back={"services/a.py": HELPER, "routes/c.py": caller, "services/b.py": "async def note(x):\n    return x\n"})
+    assert senders()["member_card_added"] == set()
+
+
+@pytest.mark.parametrize("caller", [
+    pytest.param("from services import a\n\n\nasync def karte(user):\n    await a.note(user)\n", id="from paket import modul"),
+    pytest.param("import services.a as karten\n\n\nasync def karte(user):\n    await karten.note(user)\n", id="import modul as name"),
+    pytest.param("async def karte(user):\n    from services.a import note as merken\n    await merken(user)\n", id="Import in der Funktion"),
+    pytest.param("from .a import note\n\n\nasync def karte(user):\n    await note(user)\n", id="relativer Import"),
+])
+def test_ein_aufruf_ueber_den_import_zaehlt(monkeypatch, caller):
+    where = "services/c.py"
+    _fake(monkeypatch, back={"services/a.py": HELPER, where: caller})
+    assert senders()["member_card_added"] == {"backend/services/a.py"}
+
+
+def test_ein_website_helfer_ohne_aufrufer_sendet_nichts(monkeypatch):
+    helper = 'export function countLogoClick() {\n  recordSignal("logo_clicks", { onceIf: false });\n}\n'
+    _fake(monkeypatch, front={"seasons/secretFinds.js": helper})
+    assert senders()["logo_clicks"] == set(), "eine exportierte Funktion, die niemand importiert und benutzt"
+    _fake(monkeypatch, front={"seasons/secretFinds.js": helper, "components/Logo.jsx": 'import { countLogoClick } from "@/seasons/secretFinds";\n'})
+    assert senders()["logo_clicks"] == set(), "nur importiert, nie benutzt"
+
+
+@pytest.mark.parametrize("files", [
+    pytest.param({"seasons/secretFinds.js": 'export function countLogoClick() {\n  recordSignal("logo_clicks", { onceIf: false });\n}\n',
+                  "components/Logo.jsx": 'import { countLogoClick } from "@/seasons/secretFinds";\n\nexport function Logo() {\n  return <a onClick={countLogoClick}>Logo</a>;\n}\n'},
+                 id="importiert und als Rückruf übergeben"),
+    pytest.param({"seasons/keys.js": 'export function Keys() {\n  useEffect(() => {\n    const onKey = (event) => {\n      if (event) {\n        recordSignal("logo_clicks");\n      }\n    };\n'
+                                     '    window.addEventListener("keydown", onKey);\n  }, []);\n  return null;\n}\n',
+                  "App.jsx": 'import { Keys } from "./seasons/keys";\n\nexport default function App() {\n  return <Keys />;\n}\n'},
+                 id="Rückruf in derselben Datei"),
+    pytest.param({"seasons/Lion.jsx": 'export default function Lion() {\n  return <button onClick={() => {\n    recordSignal("logo_clicks");\n  }} />;\n}\n',
+                  "App.jsx": 'const Lion = lazy(() => import("./seasons/Lion"));\n'},
+                 id="Seite per import()"),
+])
+def test_ein_benutzter_website_helfer_sendet(monkeypatch, files):
+    _fake(monkeypatch, front=files)
+    assert len(senders()["logo_clicks"]) == 1
