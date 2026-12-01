@@ -583,7 +583,7 @@ function OrderDetail({ detail, busy, paymentLabels, onClose, onResync, onRefund 
           <div className="tls-type-label text-[#29B6E8]">Auftrag</div>
           <h2 className="tls-type-section mt-1 break-words">{sourceName(order)} · {personName(order)}</h2>
           <div className="tls-type-small text-white/50 mt-1">
-            {order.invoice_ref ? `Beleg ${order.invoice_ref} · ` : ""}{paymentLabels[order.payment_state] || order.status_label}
+            {order.invoice_ref ? `Beleg ${order.invoice_ref} · ` : ""}{capitalize(paymentLabels[order.payment_state] || order.status_label)}
             {registration ? ` · Anmeldung ${registration.status_label || statusWord(registration.status)}${registration.seat_count ? `, ${registration.seat_count} Personen` : ""}` : ""}
           </div>
           <CloseInfo order={order} />

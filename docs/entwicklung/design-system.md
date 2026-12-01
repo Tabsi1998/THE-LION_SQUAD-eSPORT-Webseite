@@ -137,6 +137,9 @@ Ein Baustein für jeden Zustand: `components/tls/StatusChip.jsx`. `StatusBadge` 
 - **Finanzen** (#1377): Rechnungsaufträge (`billing_…`) und Zahlungsstand aus Dolibarr (`payment_…`) stehen als Schild
   mit dem Wort vom Server (`labels`, `payment_label`); die Tabelle gibt Art und Rückfall-Wort. Was die
   Finanzverwaltung klären muss (Zuordnung prüfen, gescheitert, überfällig), ist `problem`.
+- **Zugangs-Links** (#1377): Der Stand eines Speziallinks oder Zugangslinks (`access_…`) ist eine Eigenschaft – ein
+  gültiger Link steht ruhig grau mit Haken (`joined` in der Spielart `quiet`), nie Cyan, denn Cyan heißt „du“.
+  Deaktiviert ist `cancelled`, abgelaufen und „Limit erreicht“ sind `done`.
 - **Aussehen** in `styles/system.css` (`.tls-status-chip[data-kind]`): Outfit 600, 12,5 px (`--tls-chip-size`),
   groß 14 px (`size="lg"`), Symbol 13 px, normal geschrieben, bricht nie um. Auf Bildern `onMedia`: Unterlage
   `--tls-chip-underlay` (94 % des Grunds, „media“ in der JSON-Datei) unter Schild und Countdown – auch auf einem weißen
