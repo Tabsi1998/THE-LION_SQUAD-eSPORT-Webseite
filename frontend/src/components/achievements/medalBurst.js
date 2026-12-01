@@ -43,7 +43,7 @@ function colorsFor(material) {
   if (material === "diamond") return RAINBOW;
   if (material === "gold") return GOLD_SPARKS;
   const tone = MEDAL_TONES[material];
-  if (tone) return [tone.light, tone.base, "#ffffff"];
+  if (tone?.base) return [tone.light, tone.base, "#ffffff"];
   const look = MATERIAL_LOOKS[material] || MATERIAL_LOOKS.gold;
   return [look.light, look.rim, "#ffffff"];
 }
