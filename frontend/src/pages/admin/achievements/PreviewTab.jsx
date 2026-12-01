@@ -72,7 +72,7 @@ const SELECT = "bg-[#0A0A0A] border border-white/15 rounded-sm px-2 py-1.5 tls-t
 
 /**
  * Vorschau (E8/E10): jede Zeremonie aus Material, Kategorie (Bewegung) und Sonderablauf, mit Klang an/aus und
- * „weniger Bewegung“; dazu die Abzeichen-Galerie - jedes Motiv in jedem Material, Größen, Rang-Kerben, Silhouette.
+ * „weniger Bewegung“; dazu die Abzeichen-Galerie - jedes Motiv in jedem Material, Größen, Silhouette.
  */
 export function PreviewTab() {
   const { user } = useAuth();
@@ -103,7 +103,7 @@ export function PreviewTab() {
   return (
     <div data-testid="achievement-preview-page">
       <div className="flex flex-wrap items-end justify-between gap-3">
-        <p className="tls-type-small text-white/55">{BADGE_ART_KEYS.length} Motive · {MATERIAL_ORDER.length} Materialien · Rang-Kerben, Silhouette und Bewegung · Medaille antippen spielt ihre Animation</p>
+        <p className="tls-type-small text-white/55">{BADGE_ART_KEYS.length} Motive · {MATERIAL_ORDER.length} Materialien · Silhouette und Bewegung · Medaille antippen spielt ihre Animation</p>
         <div className="flex flex-wrap items-center gap-2" data-testid="preview-controls">
           <select value={material} onChange={(e) => setMaterial(e.target.value)} aria-label="Material" data-testid="preview-material" className={SELECT}>
             {MATERIAL_ORDER.map((key) => <option key={key} value={key}>{MATERIAL_LOOKS[key].name}</option>)}
@@ -113,7 +113,7 @@ export function PreviewTab() {
             {SIZES.map((key) => <option key={key} value={key}>{key}</option>)}
           </select>
           <select value={rank} onChange={(e) => setRank(Number(e.target.value))} aria-label="Rang" data-testid="preview-rank" className={SELECT}>
-            {[0, 1, 2, 3, 4, 5, 6, 7].map((n) => <option key={n} value={n}>{n ? `Rang ${n}` : "ohne Kerben"}</option>)}
+            {[0, 1, 2, 3, 4, 5, 6, 7].map((n) => <option key={n} value={n}>{n ? `Rang ${n}` : "ohne Rang"}</option>)}
           </select>
           <Toggle on={locked} onClick={() => setLocked((v) => !v)} testId="preview-locked" color="#23AAE1">Silhouette</Toggle>
           <Toggle on={animate} onClick={() => setAnimate((v) => !v)} testId="preview-animate">{animate ? <Pause className="w-3 h-3" /> : <Play className="w-3 h-3" />} Bewegung</Toggle>

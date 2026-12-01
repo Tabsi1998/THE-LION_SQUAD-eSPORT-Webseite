@@ -1,14 +1,14 @@
 import { useId, useRef } from "react";
 import { Motif, hasMotif } from "./badgeArt";
 import { isMedalMaterial, lookFor, rankNotches } from "./materials";
-import { MedalArt, Notches } from "./Medal";
+import { MedalArt } from "./Medal";
 import { useInView } from "./useInView";
 import { AchievementIcon } from "@/components/tls/AchievementIcon";
 import { useReducedMotion } from "@/hooks/useLiveChanges";
 import "./badge.css";
 
 // Erfolge II (E8, #618): das Abzeichen. Ein rundes Emblem in einem der neun Materialien, das Motiv der
-// Gruppe als Relief in der Fläche, der Rand mit Rang-Kerben (1–7), Legendär mit Löwenkopf im Rand,
+// Gruppe als Relief in der Fläche, der Rand ohne Kerben (Rang nur im Namen), Legendär mit Löwenkopf im Rand,
 // Geheim violett mit Schleier (das Fragezeichen nur in der Zeremonie). Nicht erreichte Stufen: Silhouette mit Fortschrittsring.
 // Seit „Erfolge neu, Stufe 1“ (#2739) sind Holz bis Diamant Medaillen mit eigenen Details je Material (Medal.jsx), der
 // Diamant ein Brillant ohne runden Rahmen; Legendär und Geheim behalten bis Stufe 3 die Ebenen unten (ClassicArt).
@@ -113,14 +113,14 @@ export function Badge({
       style={{ "--badge-rim": look.rim, "--badge-glow": look.glow, "--badge-light": look.light }}
     >
       {medal
-        ? <MedalArt id={id} material={look.key} locked={locked} notches={notches} art={motifKey} icon={icon || art} progress={progress} small={px <= 56} />
-        : <ClassicArt id={id} look={look} locked={locked} notches={notches} motifKey={motifKey} icon={icon} art={art} progress={progress} />}
+        ? <MedalArt id={id} material={look.key} locked={locked} art={motifKey} icon={icon || art} progress={progress} small={px <= 56} />
+        : <ClassicArt id={id} look={look} locked={locked} motifKey={motifKey} icon={icon} art={art} progress={progress} />}
     </svg>
   );
 }
 
 // Legendär und Geheim (E8, #618) - bleiben bis „Erfolge neu, Stufe 3“ (#2739) so, wie sie sind.
-function ClassicArt({ id, look, locked, notches, motifKey, icon, art, progress }) {
+function ClassicArt({ id, look, locked, motifKey, icon, art, progress }) {
   const inkColor = locked ? "rgba(255,255,255,0.28)" : look.ink;
   return (
     <>
@@ -182,8 +182,7 @@ function ClassicArt({ id, look, locked, notches, motifKey, icon, art, progress }
       {/* Geheim: ein gefundener Erfolg trägt nie ein Fragezeichen - weder in Listen noch im Erfolg der Woche, sonst sah er
           aus, als wäre er noch verborgen. In der Verleihung kommt er aus dem Rauch (ceremony/stages.jsx). */}
 
-      {/* Rang-Kerben und Wappen */}
-      <Notches count={notches} color={locked ? "rgba(255,255,255,0.22)" : look.ink} />
+      {/* Wappen */}
       {!locked && look.key === "legendary" && <LionCrest color={look.dark} accent={look.accent || look.light} />}
 
       {/* Fortschrittsring auf der Silhouette */}
