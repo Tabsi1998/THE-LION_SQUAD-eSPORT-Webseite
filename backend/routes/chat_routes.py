@@ -129,10 +129,15 @@ async def _direct_items(db, me: dict) -> list[dict]:
             thread["unread"] += 1
     if not threads:
         return []
+    from services.person_search import chat_partners, shown_person
+
     users = {me["id"]: me}
-    users.update({u["id"]: u for u in await db.users.find(
+    # Profilregel (#2700, services/person_search.py): ein privates Profil, das einem nie geschrieben hat, nur mit dem
+    # Benutzernamen - ohne Anzeigename und Bild.
+    contacts = await chat_partners(db, me["id"])
+    users.update({u["id"]: shown_person(u, contacts) for u in await db.users.find(
         {"id": {"$in": list(threads)}, "is_active": {"$ne": False}},
-        {"_id": 0, "id": 1, "username": 1, "display_name": 1, "avatar_url": 1},
+        {"_id": 0, "id": 1, "username": 1, "display_name": 1, "avatar_url": 1, "privacy_public_profile": 1, "anonymized_at": 1},
     ).to_list(600)})
     items = []
     for other_id, thread in threads.items():

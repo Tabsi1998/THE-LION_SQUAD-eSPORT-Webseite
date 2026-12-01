@@ -62,7 +62,8 @@
   Team oder zum Erwähnen im Turnier-Chat findet man private Profile nur mit dem exakten Benutzernamen (ohne Groß- und
   Kleinschreibung) und sieht dann nur ihn – ohne Anzeigename, Profilbild und Vereinsstatus. Die Kontokennung steht in der
   Antwort, weil Schreiben und Einladen sie brauchen; wer den exakten Benutzernamen kennt, erfährt dadurch nichts Neues.
-  Öffentliche Profile und Personen, mit denen schon ein Chat besteht, erscheinen wie bisher.
+  Öffentliche Profile und Personen, die einem selbst schon geschrieben haben, erscheinen wie bisher. Wer einer privaten
+  Person schreibt, sieht von ihr auch in der Chatliste und im Chat nur den Benutzernamen, bis sie antwortet.
 - Vor-Ort-Zugang zu Turnieren (#1592): Der QR-Code auf TV und Aushang trägt einen Code hinter dem `#` – er erreicht
   keinen Server-Log, keinen Referrer und keine Statistik; die Seite entfernt ihn sofort aus der Adresse. Gespeichert wird
   nur ein Prüfwert in `tournament_onsite_access` (mit der Kennung der Leitung, die ihn zuletzt erneuert hat). Eingelöst

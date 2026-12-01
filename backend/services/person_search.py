@@ -8,7 +8,9 @@ Erwähnung im Turnier.
   Bild und ``is_club_member``. Die Kennung bleibt in der Antwort: Nachricht schreiben und Einladen brauchen sie, und wer
   den exakten Benutzernamen kennt, erfährt über die Kennung nichts Neues - eine Ersatzkennung würde die Aktion nur
   umständlich machen.
-- Eigene Kontakte - mit wem schon ein Chat besteht - findet und sieht man wie bisher, wie in der Liste der Chats.
+- Kontakte findet und sieht man wie bisher. Kontakt ist nur, wer einem selbst schon geschrieben hat (Entscheidung
+  Runde 4): Wer einer privaten Person schreibt, sieht von ihr bis zu ihrer Antwort auch in der Chatliste und im Chat nur
+  den Benutzernamen (``routes/message_routes.py``).
 
 Gesperrte und abgeschaltete Konten schließen die Routen selbst aus (``is_active``, ``is_banned``).
 """
@@ -23,10 +25,9 @@ DECISION_FIELDS = ("privacy_public_profile", "anonymized_at")
 
 
 async def chat_partners(db, me_id: str) -> set[str]:
-    """Mit wem ``me_id`` schon einen Chat hat (gesendet oder bekommen) - dieselben Personen wie in der Liste der Chats."""
-    sent = await db.direct_messages.distinct("recipient_id", {"sender_id": me_id})
+    """Wer ``me_id`` schon selbst geschrieben hat: Nur empfangene Nachrichten machen eine Person zum Kontakt, eigene nicht."""
     received = await db.direct_messages.distinct("sender_id", {"recipient_id": me_id})
-    return {user_id for user_id in [*sent, *received] if user_id and user_id != me_id}
+    return {user_id for user_id in received if user_id and user_id != me_id}
 
 
 def search_filter(needle: str | None, contacts: set[str]) -> dict:

@@ -3,7 +3,8 @@
 Direktnachricht (``/api/messages/users``), Team-Einladung (``/api/teams/{id}/invite-candidates``) und die Erwähnung im
 Turnier (``/api/users/mention-search``): Private Profile findet man nur mit dem exakten Benutzernamen (ohne Groß- und
 Kleinschreibung) und sieht dann nur ihn - ohne Anzeigename, Bild und ``is_club_member``. Schreiben und Einladen gehen
-weiter über die Kennung. Öffentliche Profile und eigene Chats wie bisher.
+weiter über die Kennung. Öffentliche Profile und Kontakte wie bisher - Kontakt ist nur, wer einem selbst geschrieben
+hat; das gilt auch für die Chatliste und den Chat.
 
 Listen werden nie nach ihrer Reihenfolge verglichen (auch echtes MongoDB). Alle Namen sind erfunden, Bilder nur Pfade.
 """
@@ -73,13 +74,50 @@ async def test_direktnachricht_private_nur_mit_exaktem_benutzernamen(flow):
     assert p["privat"]["display_name"] not in res.text and face("privat") not in res.text
     assert found[p["privat"]["id"]]["can_message"] is True
 
-    # Schreiben geht über die Kennung - danach ist es ein eigener Chat und steht wie bisher da.
+    # Schreiben geht über die Kennung. Kontakt ist aber nur, wer einem selbst geschrieben hat (Entscheidung Runde 4):
+    # solange die andere Seite nicht antwortet, bleibt es in Suche, Chatliste und Chat beim Benutzernamen.
     sent = await flow.post(f"/api/messages/direct/{p['privat']['id']}", json={"message": "Probe Hallo"})
     assert sent.status_code == 200, sent.text
+    assert reduced(sent.json()["recipient"], p["privat"]), sent.json()["recipient"]
+    assert p["privat"]["id"] not in by_id((await flow.get("/api/messages/users?q=privat")).json()), "kein Kontakt: nicht mit einem Teil"
+    assert reduced(by_id((await flow.get("/api/messages/users?q=suchgamer-privat")).json())[p["privat"]["id"]], p["privat"])
+    chats = await flow.get("/api/messages/conversations")
+    assert [reduced(row["user"], p["privat"]) for row in chats.json()] == [True], chats.text
+    assert reduced(chats.json()[0]["latest_message"]["recipient"], p["privat"])
+    thread = await flow.get(f"/api/messages/direct/{p['privat']['id']}")
+    assert reduced(thread.json()["user"], p["privat"]), thread.json()["user"]
+    overview = await flow.get("/api/chats")
+    direct = [item for item in overview.json()["items"] if item["kind"] == "direct"]
+    assert [(item["title"], item["image"]) for item in direct] == [(p["privat"]["username"], None)], direct
+    for res in (chats, thread, overview):
+        assert p["privat"]["display_name"] not in res.text and face("privat") not in res.text
+
+    # Hat die Person zurückgeschrieben, ist sie ein Kontakt und steht wie bisher da.
+    flow.act_as(p["privat"])
+    reply = await flow.post(f"/api/messages/direct/{p['ich']['id']}", json={"message": "Probe Antwort"})
+    assert reply.status_code == 200, reply.text
+    flow.act_as(p["ich"])
     contact = by_id((await flow.get("/api/messages/users?q=privat")).json())[p["privat"]["id"]]
-    assert (contact["display_name"], contact["avatar_url"]) == (p["privat"]["display_name"], face("privat")), "eigener Chat wie bisher"
+    assert (contact["display_name"], contact["avatar_url"]) == (p["privat"]["display_name"], face("privat")), "Kontakt wie bisher"
     chats = (await flow.get("/api/messages/conversations")).json()
-    assert {row["user"]["display_name"] for row in chats} == {p["privat"]["display_name"]}, "die Liste der Chats wie bisher"
+    assert {(row["user"]["display_name"], row["user"]["avatar_url"]) for row in chats} == {(p["privat"]["display_name"], face("privat"))}
+    thread = (await flow.get(f"/api/messages/direct/{p['privat']['id']}")).json()
+    assert thread["user"]["display_name"] == p["privat"]["display_name"]
+
+
+@pytest.mark.asyncio
+async def test_wer_mir_geschrieben_hat_sieht_mich_nicht_dadurch(flow):
+    """Kontakt gilt nur in eine Richtung: Wer einer privaten Person schreibt, macht sich selbst für sie sichtbar,
+    nicht sie für sich."""
+    p = await cast(flow)
+    flow.act_as(p["privat"])
+    assert (await flow.post(f"/api/messages/direct/{p['offen']['id']}", json={"message": "Probe Hallo"})).status_code == 200
+    flow.act_as(p["offen"])
+    chats = (await flow.get("/api/messages/conversations")).json()
+    assert [row["user"]["display_name"] for row in chats] == [p["privat"]["display_name"]], "privat hat mir geschrieben"
+    flow.act_as(p["privat"])
+    mine = (await flow.get("/api/messages/conversations")).json()
+    assert [row["user"]["display_name"] for row in mine] == [p["offen"]["display_name"]], "öffentlich wie bisher"
 
 
 @pytest.mark.asyncio
