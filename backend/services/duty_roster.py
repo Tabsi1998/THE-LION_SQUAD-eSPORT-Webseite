@@ -1129,6 +1129,20 @@ async def delete_block_reason(db, event: dict) -> str | None:
             "Eingeteilten, dass ihr Dienst entfällt – und danach archivieren statt löschen.")
 
 
+async def archive_block_reason(db, event: dict, now: datetime | None = None) -> str | None:
+    """Archivieren wie Löschen (Review #2635): Ein Event, das noch bevorsteht oder läuft, mit veröffentlichtem Plan ließe die
+    Eingeteilten ohne Nachricht zurück. Abgesagt (sie wissen Bescheid) oder vorbei darf es ins Archiv."""
+    if event.get("status") == "cancelled":
+        return None
+    end = as_utc(event.get("end_date")) or as_utc(event.get("start_date"))
+    if end is not None and end < (now or now_utc()):
+        return None
+    if not await delete_block_reason(db, event):
+        return None
+    return ("Für dieses Event gibt es einen veröffentlichten Dienstplan, und es ist noch nicht vorbei. Bitte das Event zuerst "
+            "absagen – dann erfahren alle Eingeteilten, dass ihr Dienst entfällt – und danach archivieren.")
+
+
 async def forget_event(db, event_id: str) -> None:
     """Das Event wird gelöscht: Plan und Blöcke gehen mit."""
     await db.duty_shifts.delete_many({"event_id": event_id})

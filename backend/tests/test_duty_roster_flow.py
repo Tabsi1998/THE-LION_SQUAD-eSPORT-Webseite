@@ -775,3 +775,28 @@ async def test_kontoloeschung_frei_geworden_nur_fuer_veroeffentlichte_dienste_di
     assert await flow.db.duty_shifts.count_documents({"event_id": event["id"], "vacated": True}) == 1
     # Die schon entfernten Blöcke stehen weiter unter „Entfernt, noch nicht gemeldet“ - ohne Namen.
     assert sorted(row["name"] for row in view["removed"]) == ["Gelöschtes Konto", "Gelöschtes Konto", "Gelöschtes Konto"]
+
+
+@pytest.mark.asyncio
+async def test_kuenftiges_event_mit_veroeffentlichtem_plan_laesst_sich_nicht_archivieren(flow):
+    lead = await person(flow, "Leitung", areas=["tournaments"], role="tournament_admin")
+    anna = await person(flow, "Anna Helferin")
+    event = await make_event(flow)
+    view = await planned(flow, event, lead, [anna])
+    await ok(await flow.post(f"{base(event)}/publish", json={"version": view["roster"]["version"]}))
+    blocked = await flow.patch(f"/api/events/{event['id']}", json={"status": "archived"})
+    assert blocked.status_code == 409 and "veröffentlichten Dienstplan" in blocked.json()["detail"]
+    assert (await flow.db.events.find_one({"id": event["id"]}))["status"] == "scheduled"
+    # Erst absagen (die Eingeteilten erfahren „entfällt“), dann archivieren.
+    await ok(await flow.patch(f"/api/events/{event['id']}", json={"status": "cancelled"}))
+    await ok(await flow.patch(f"/api/events/{event['id']}", json={"status": "archived"}))
+
+
+@pytest.mark.asyncio
+async def test_vergangenes_event_mit_veroeffentlichtem_plan_laesst_sich_archivieren(flow):
+    lead = await person(flow, "Leitung", areas=["tournaments"], role="tournament_admin")
+    anna = await person(flow, "Anna Helferin")
+    event = await make_event(flow, days_ahead=-3)
+    view = await planned(flow, event, lead, [anna])
+    await ok(await flow.post(f"{base(event)}/publish", json={"version": view["roster"]["version"]}))
+    await ok(await flow.patch(f"/api/events/{event['id']}", json={"status": "archived"}))

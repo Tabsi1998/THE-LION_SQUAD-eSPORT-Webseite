@@ -1406,6 +1406,11 @@ async def update_event(event_id: str, body: EventUpdate, me: dict = Depends(requ
     if "min_registrations" in updates:
         updates["min_registrations"] = event_minimum.normalize(updates["min_registrations"])
     merged = {**existing, **updates}
+    # Dienstplan (#2635): Ein künftiges Event mit veröffentlichtem Plan wandert nicht still ins Archiv - erst absagen.
+    if updates.get("status") == "archived" and existing.get("status") != "archived":
+        archive_blocked = await duty_roster.archive_block_reason(db, {**merged, "status": existing.get("status")})
+        if archive_blocked:
+            raise HTTPException(409, archive_blocked)
     reason = None
     if cancelling and existing.get("status") != "cancelled":
         # Mindestanzahl (#2614): mit ihr ist der Grund Pflicht - geprüft, bevor irgendetwas gespeichert ist.

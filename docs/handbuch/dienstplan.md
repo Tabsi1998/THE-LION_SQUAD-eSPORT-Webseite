@@ -85,7 +85,8 @@ anderes den Dienstplan geändert“, und die Seite lädt neu.
 bleiben, wo sie sind; was jetzt außerhalb liegt, zeigt die Hinweisliste. Liegt ein Dienst danach auf einem anderen
 Tag als beim Einteilen (der alte Event-Tag ist jetzt der Aufbau-Tag), steht **„Tag geändert“** dabei – bis der Dienst
 wieder gespeichert ist oder die Leitung „Geprüft“ sagt. Nach dem Prüfen: „Geprüft“. Wird das Event gelöscht, geht ein
-Plan im Entwurf mit; mit veröffentlichtem Plan lässt es sich nicht löschen.
+Plan im Entwurf mit; mit veröffentlichtem Plan lässt es sich nicht löschen – und vor seinem Ende auch nicht archivieren,
+solange es nicht abgesagt ist.
 
 ## Wenn das Event abgesagt wird
 
