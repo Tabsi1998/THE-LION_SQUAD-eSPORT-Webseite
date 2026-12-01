@@ -1,6 +1,17 @@
-import { busyAt, cellStaffing, planMode, shiftsOfDay, staffingFromShifts, wishFit, wishRoundText, wishWord } from "./dutyShifts";
+import { busyAt, cellStaffing, dayOfKey, keyLabel, planMode, presentKeys, shiftsOfDay, staffingFromShifts, wishFit, wishRoundText, wishWord } from "./dutyShifts";
 import { dutyPrintPages, dutyShiftGroups } from "./printView";
-import { defaultDeadline } from "@/pages/admin/duty/roster/DutyShiftsPanel";
+import { daysText, defaultDeadline } from "@/pages/admin/duty/roster/DutyShiftsPanel";
+
+test("Tage einer Schicht relativ zum Event (Review #2718): nach dem heutigen Plan benannt, ein fehlender Tag als solcher", () => {
+  const days = [{ date: "2026-12-11", key: "setup:1", title: "Aufbau" }, { date: "2026-12-12", key: "event:1", title: "" }, { date: "2026-12-13", key: "event:2", title: "" }];
+  expect(dayOfKey(days, "event:2").date).toBe("2026-12-13");
+  expect(dayOfKey(days, "2026-12-12").key).toBe("event:1");
+  expect([keyLabel("event:3"), keyLabel("setup:2"), keyLabel("teardown:1")]).toEqual(["Event-Tag 3", "Aufbau-Tag 2 vor dem Event", "Abbau-Tag 1 nach dem Event"]);
+  expect(daysText({ days: ["setup:1", "event:3"] }, days)).toBe("Fr 11. Dezember (Aufbau), Event-Tag 3 (gibt es nicht mehr)");
+  expect(daysText({ days: null }, days)).toBe("Alle Tage");
+  expect(presentKeys({ days: ["event:3", "event:2", "2026-12-12"] }, days)).toEqual(["event:2", "event:1"]);
+  expect(presentKeys({ days: null }, days)).toBeNull();
+});
 
 // Schichten im Dienstplan (#2718): Ansicht, Zellen, Wünsche, Überschneidung vor dem Senden, Besetzung je Schicht und der Druck mit
 // Schicht-Spalten. Dieselben Wörter wie der Server (backend/services/duty_shift_defs.py, duty_shift_wishes.py).

@@ -382,7 +382,7 @@ async def admin_view(db, event: dict) -> dict:
     # Ein veröffentlichter Dienst, dessen Konto gelöscht wurde (Review #2635): die Lücke steht im Plan, die Leitung bekommt einen Hinweis.
     every_area = {area["id"]: area for area in _areas_by_id_list(roster)}
     hints = [*(duty_checks.vacated_hint(_shift_line(shift.get("published") or {}, every_area), shift.get("published", {}).get("event_day"))
-               for shift in all_shifts if shift.get("vacated")), *hints, *_moved_hints(shifts, shift_names)]
+               for shift in all_shifts if shift.get("vacated")), *_day_gone_hints(defs, days), *hints, *_moved_hints(shifts, shift_names)]
     # Absage zurückgenommen (Review #2635): Die Eingeteilten haben „Dienst gilt wieder“ bekommen - bis zum nächsten Veröffentlichen.
     reinstated = roster.get("reinstated") or {}
     if reinstated.get("at") and event.get("status") != "cancelled":
@@ -450,6 +450,24 @@ def _day_free_rows(days: list[dict], defs: list[dict], shifts: list[dict], names
         if free:
             rows.append({"user_id": user_id, "event_day": day_date, "name": names.get(user_id) or "Unbekannt", **free})
     return sorted(rows, key=lambda row: (row["event_day"] or "", row["name"].casefold(), row["user_id"]))
+
+
+def _day_gone_hints(defs: list[dict], days: list[dict]) -> list[dict]:
+    """Eine Schicht hängt an Tagen relativ zum Event (#2718, Review M2). Gibt es einen davon nicht mehr (weniger Event-, Aufbau- oder
+    Abbau-Tage), sagt das ein Hinweis - gilt sie an gar keinem Tag mehr, mit der Bitte, die Tage neu zu wählen."""
+    lost = duty_shift_defs.lost_days(defs, days)
+    hints = []
+    for defn in defs:
+        missing = lost.get(defn["id"])
+        if not missing:
+            continue
+        if len(missing) == len(defn.get("days") or []):
+            text = f"Schicht „{defn['name']}“ gilt an keinem Tag mehr – Tage neu wählen."
+        else:
+            words = ", ".join(duty_shift_defs.key_label(key) for key in missing)
+            text = f"Schicht „{defn['name']}“: {words} gibt es nicht mehr – die Schicht gilt nur noch an den übrigen Tagen."
+        hints.append({"code": "shift_day_gone", "level": duty_checks.WARN, "text": text, "shift_def_id": defn["id"]})
+    return hints
 
 
 def _moved_hints(shifts: list[dict], shift_names: dict[str, str]) -> list[dict]:

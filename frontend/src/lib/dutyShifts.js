@@ -100,6 +100,28 @@ export function staffingFromShifts(view, areaId, existing = []) {
     .map((cell) => ({ event_day: cell.event_day, start: cell.start, end: cell.end, min: 1, want: 1 }));
 }
 
+// ------------------------------------------------------------------ Tage einer Schicht (Review #2718: relativ zum Event)
+
+const KEY_WORDS = { event: "Event-Tag", setup: "Aufbau-Tag", teardown: "Abbau-Tag" };
+const KEY_TAILS = { event: "", setup: " vor dem Event", teardown: " nach dem Event" };
+
+/** Der Plan-Tag zu einem Tag der Schicht - „event:2“ (so speichert der Server) oder ein Datum aus einer frühen Fassung. */
+export function dayOfKey(days = [], key) {
+  return days.find((day) => day.key === key || day.date === key) || null;
+}
+
+/** „Event-Tag 2“, „Aufbau-Tag 1 vor dem Event“ - für einen Tag, den es im Plan nicht mehr gibt. */
+export function keyLabel(key) {
+  const [kind, number] = String(key || "").split(":");
+  return KEY_WORDS[kind] ? `${KEY_WORDS[kind]} ${number}${KEY_TAILS[kind]}` : String(key || "");
+}
+
+/** Die Tage einer Schicht, die es im Plan gibt, als Kennung (`null`: alle Tage) - so steht sie im Formular. */
+export function presentKeys(def, days = []) {
+  if (!def?.days) return null;
+  return [...new Set(def.days.map((key) => dayOfKey(days, key)?.key).filter(Boolean))];
+}
+
 /** Eine leere Schicht fürs Formular. */
 export function emptyShiftDef() {
   return { key: Math.random().toString(36).slice(2), id: null, name: "", start: "", end: "", days: null };

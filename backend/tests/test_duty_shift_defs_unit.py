@@ -33,8 +33,9 @@ def test_schichten_pruefen_namen_eindeutig_und_tage_aus_dem_plan():
     days = [_day("2026-06-13"), _day("2026-06-14")]
     rows = defs_mod.clean_defs([{"name": " Früh ", "start": "08:00", "end": "13:00"},
                                 {"name": "Spät", "start": "13:00", "end": "18:00", "days": ["2026-06-14"]}], days)
+    # Gespeichert wird der Tag relativ zum Event (Review #2718): der zweite Event-Tag.
     assert [(row["name"], row["start"], row["end"], row["days"]) for row in rows] == [
-        ("Früh", "08:00", "13:00", None), ("Spät", "13:00", "18:00", ["2026-06-14"])]
+        ("Früh", "08:00", "13:00", None), ("Spät", "13:00", "18:00", ["event:2"])]
     # Alle Tage gewählt heißt „an allen Tagen“ - so zieht die Schicht mit, wenn Aufbau-Tage dazukommen.
     assert defs_mod.clean_defs([{"name": "Früh", "start": "08:00", "end": "13:00", "days": ["2026-06-14", "2026-06-13"]}], days)[0]["days"] is None
     # Die Kennung bleibt bei vorhandenen Schichten, neue bekommen eine eigene.
@@ -101,6 +102,27 @@ def test_aufbau_tag_ohne_event_zeiten_und_tage_der_schicht():
     assert defs_mod.cell_span(days, shifts, {"id": "a"}, "2026-06-13", shifts[0]["id"]) is None, "nur am gewählten Tag"
     assert defs_mod.cell_span(days, shifts, {"id": "a"}, "2026-06-14", shifts[1]["id"]) is not None, "„alle Tage“ heißt auch Abbau"
     assert [row["name"] for row in defs_mod.day_defs(days, shifts, "2026-06-12")] == ["Aufbau", "Früh"]
+
+
+def test_tage_relativ_zum_event_folgen_einer_verschiebung():
+    """Review #2718 (M2): Gespeichert wird „Event-Tag 2“ bzw. „Aufbau-Tag 1 vor dem Event“, nicht das Datum - verschiebt sich das
+    Event, gilt die Schicht an den neuen Tagen. Fällt ein Tag weg, sagt ``lost_days`` welcher."""
+    event = {"id": "e1", "start_date": "2026-06-12T08:00:00+00:00", "end_date": "2026-06-13T20:00:00+00:00"}
+    days = duty_time.plan_days(event, 1, 1)
+    assert [day["key"] for day in days] == ["setup:1", "event:1", "event:2", "teardown:1"]
+    rows = defs_mod.clean_defs([{"name": "Aufbau", "start": "09:00", "end": "17:00", "days": ["2026-06-11"]},
+                                {"name": "Früh", "start": "08:00", "end": "13:00", "days": ["event:2"]}], days)
+    assert [row["days"] for row in rows] == [["setup:1"], ["event:2"]]
+    moved = duty_time.plan_days({**event, "start_date": "2026-06-19T08:00:00+00:00", "end_date": "2026-06-20T20:00:00+00:00"}, 1, 1)
+    assert [row["name"] for row in defs_mod.day_defs(moved, rows, "2026-06-18")] == ["Aufbau"]
+    assert [row["name"] for row in defs_mod.day_defs(moved, rows, "2026-06-20")] == ["Früh"]
+    assert defs_mod.cell_span(moved, rows, {"id": "a"}, "2026-06-13", rows[1]["id"]) is None, "das alte Datum gilt nicht mehr"
+    # Ein Tag weniger und ohne Aufbau: „Event-Tag 2“ und „Aufbau-Tag 1“ gibt es nicht mehr.
+    shorter = duty_time.plan_days({**event, "end_date": "2026-06-12T20:00:00+00:00"}, 0, 0)
+    assert defs_mod.lost_days(rows, shorter) == {rows[0]["id"]: ["setup:1"], rows[1]["id"]: ["event:2"]}
+    assert defs_mod.key_label("event:2") == "Event-Tag 2" and defs_mod.key_label("setup:1") == "Aufbau-Tag 1 vor dem Event"
+    with pytest.raises(defs_mod.DefError):
+        defs_mod.clean_defs([{"name": "X", "start": "08:00", "end": "09:00", "days": ["event:9"]}], days)
 
 
 def test_eigene_zeiten_je_bereich_und_gilt_hier_nicht():

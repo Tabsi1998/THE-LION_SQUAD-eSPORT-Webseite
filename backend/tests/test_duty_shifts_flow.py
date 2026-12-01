@@ -16,6 +16,7 @@ sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
 from flow_harness import make_flow, new_id  # noqa: E402
 from models import now_utc  # noqa: E402
 from services import duty_time  # noqa: E402
+from services.date_text import as_utc  # noqa: E402
 
 
 @pytest_asyncio.fixture
@@ -285,6 +286,42 @@ async def test_nachtschicht_ueber_mitternacht_und_aufbau_tag(flow):
     # Die Vorgaben speichern lässt die Schichten stehen.
     view = await ok(await flow.put(f"{base(event)}/rules", json={"version": view["roster"]["version"], "rest_minutes": 600}))
     assert sorted(row["name"] for row in view["roster"]["shift_defs"]) == ["Aufbau", "Nacht"]
+
+
+@pytest.mark.asyncio
+async def test_event_verschoben_schichten_ziehen_mit_dienst_mit_schicht_auf_neuen_tag(flow):
+    """Review #2718 (M2): Schicht-Tage sind relativ zum Event. Nach einer Verschiebung gelten sie an den neuen Tagen, ein Dienst
+    lässt sich mit seiner Schicht auf den neuen Tag legen; fällt ein Event-Tag weg, sagt ein eigener Hinweis, welche Schicht
+    keinen Tag mehr hat."""
+    lead = await person(flow, "Lena Leitung", areas=["tournaments"])
+    anna = await person(flow, "Anna Verschoben")
+    event = await make_event(flow)
+    await flow.db.events.update_one({"id": event["id"]}, {"$set": {"end_date": (now_utc() + timedelta(days=11)).replace(
+        hour=20, minute=0, second=0, microsecond=0).isoformat()}})
+    event = await flow.db.events.find_one({"id": event["id"]}, {"_id": 0})
+    first, second = [day["date"] for day in duty_time.event_days(event)]
+    view = await setup_plan(flow, event, lead, shifts=[{"name": "Früh", "start": "10:00", "end": "14:00", "days": [second]},
+                                                       {"name": "Spät", "start": "14:00", "end": "18:00"}])
+    assert next(row for row in view["roster"]["shift_defs"] if row["name"] == "Früh")["days"] == ["event:2"]
+    view = await bulk(flow, event, view, [anna], "Einlass", "Früh", day=second)
+    block = view["shifts"][0]
+    # Eine Woche später.
+    later = {field: (as_utc(event[field]) + timedelta(days=7)).isoformat() for field in ("start_date", "end_date")}
+    await flow.db.events.update_one({"id": event["id"]}, {"$set": later})
+    view = await ok(await flow.get(base(event)))
+    new_first, new_second = [day["date"] for day in view["event"]["days"]]
+    assert {cell["event_day"] for cell in view["shift_cells"] if cell["shift_id"] == shift_id(view, "Früh")} == {new_second}
+    # Den Dienst mit seiner Schicht auf den neuen Tag legen - ohne freie Uhrzeit.
+    view = await ok(await flow.patch(f"{base(event)}/shifts/{block['id']}", json={"version": view["roster"]["version"], "event_day": new_second}))
+    moved = view["shifts"][0]
+    assert (moved["event_day"], moved["shift_id"], moved["start"], moved["end"]) == (new_second, shift_id(view, "Früh"), "10:00", "14:00")
+    # Das Event wird eintägig: „Früh“ (nur Event-Tag 2) gilt an keinem Tag mehr.
+    await flow.db.duty_shifts.delete_many({"event_id": event["id"]})
+    await flow.db.events.update_one({"id": event["id"]}, {"$set": {"end_date": (as_utc(later["start_date"]) + timedelta(hours=12)).isoformat()}})
+    view = await ok(await flow.get(base(event)))
+    gone = [hint for hint in view["hints"] if hint["code"] == "shift_day_gone"]
+    assert [hint["text"] for hint in gone] == ["Schicht „Früh“ gilt an keinem Tag mehr – Tage neu wählen."]
+    assert new_first == view["event"]["days"][0]["date"]
 
 
 @pytest.mark.asyncio

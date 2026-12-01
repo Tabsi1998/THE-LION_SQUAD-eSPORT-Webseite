@@ -103,7 +103,11 @@ export function DutyShiftSheet({ view, shift = null, preset = {}, saving = false
       </fieldset>
       <FormGrid>
         <SelectField label="Bereich" value={form.area_id} onChange={(value) => set("area_id", value)} options={areas.map((area) => [area.id, area.name])} testId="duty-shift-area" />
-        <SelectField label="Tag" value={form.event_day} onChange={(value) => set("event_day", value)} options={dayOptions(days)} testId="duty-shift-day" />
+        {/* Liegt der Dienst auf einem Tag, den das Event nach einer Verschiebung nicht mehr hat, steht dieser Tag als eigene Wahl da -
+            so lässt sich der neue Tag wirklich auswählen (Review #2718); die Schicht geht mit. */}
+        <SelectField label="Tag" value={form.event_day} onChange={(value) => set("event_day", value)} testId="duty-shift-day"
+          options={[...(form.event_day && !days.some((row) => row.date === form.event_day) ? [[form.event_day, `${dayLabel(form.event_day)} · nicht mehr im Plan`]] : []),
+            ...dayOptions(days)]} />
       </FormGrid>
       {shiftOptions.length || form.shift_id ? (
         <SelectField label="Schicht" value={form.shift_id} testId="duty-shift-def"

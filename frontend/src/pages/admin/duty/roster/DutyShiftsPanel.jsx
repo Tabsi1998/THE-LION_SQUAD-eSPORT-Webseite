@@ -12,7 +12,7 @@ import { StatusChip } from "@/components/tls/StatusChip";
 import { api, formatRequestError } from "@/lib/api";
 import { formatWhen } from "@/lib/datetime";
 import { dayLabel, isExtraDay } from "@/lib/dutyRoster";
-import { defsFromSet, emptyShiftDef, wishRoundText } from "@/lib/dutyShifts";
+import { dayOfKey, defsFromSet, emptyShiftDef, keyLabel, presentKeys, wishRoundText } from "@/lib/dutyShifts";
 
 /** Die vorgeschlagene Frist: drei Tage vor dem ersten Event-Tag - nicht vor heute und nicht nach dem letzten Tag des Plans. */
 export function defaultDeadline(firstDay, lastDay, today) {
@@ -28,10 +28,14 @@ export function deadlineText(value) {
   return Number.isFinite(at) ? formatWhen(at - 60000, { time: false, relative: false }) : "";
 }
 
-function daysText(def, days) {
+/** Die Tage einer Schicht als Text - gespeichert relativ zum Event (#2718), gezeigt mit dem Datum von heute. Einen Tag, den es nicht
+ * mehr gibt, nennt der Text als solchen. */
+export function daysText(def, days) {
   if (!def.days) return "Alle Tage";
-  const titles = Object.fromEntries(days.map((day) => [day.date, day.title]));
-  return def.days.map((date) => `${dayLabel(date)}${titles[date] ? ` (${titles[date]})` : ""}`).join(", ");
+  return def.days.map((key) => {
+    const day = dayOfKey(days, key);
+    return day ? `${dayLabel(day.date)}${day.title ? ` (${day.title})` : ""}` : `${keyLabel(key)} (gibt es nicht mehr)`;
+  }).join(", ");
 }
 
 export function DutyShiftsPanel({ view, busy, onEditDefs, onAskWishes, onCloseWishes }) {
@@ -137,7 +141,8 @@ function WishTable({ view }) {
 /** Die Schichten bearbeiten - Name, von–bis (Ende vor Beginn heißt nach Mitternacht) und an welchen Tagen. */
 export function DutyShiftDefsSheet({ view, saving = false, onClose, onSave }) {
   const days = view.event.days || [];
-  const [rows, setRows] = useState(() => (view.roster.shift_defs || []).map((def) => ({ ...def, key: def.id })));
+  // Tage relativ zum Event (#2718): im Formular nur die, die es im Plan gibt - fehlt einer, wählt die Leitung neu.
+  const [rows, setRows] = useState(() => (view.roster.shift_defs || []).map((def) => ({ ...def, key: def.id, days: presentKeys(def, days) })));
   const [sets, setSets] = useState([]);
   const [setName, setSetName] = useState("");
   const [problem, setProblem] = useState("");
@@ -146,9 +151,9 @@ export function DutyShiftDefsSheet({ view, saving = false, onClose, onSave }) {
     api.get("/admin/duty-shift-sets").then(({ data }) => setSets(data?.sets || []), () => setSets([]));
   }, []);
   const set = (key, patch) => { setRows((current) => current.map((row) => (row.key === key ? { ...row, ...patch } : row))); setProblem(""); };
-  const toggleDay = (row, date) => {
-    const current = row.days || days.map((day) => day.date);
-    const next = current.includes(date) ? current.filter((value) => value !== date) : [...current, date];
+  const toggleDay = (row, dayKey) => {
+    const current = row.days || days.map((day) => day.key);
+    const next = current.includes(dayKey) ? current.filter((value) => value !== dayKey) : [...current, dayKey];
     set(row.key, { days: next.length === days.length ? null : next });
   };
   const fromSet = (id) => {
@@ -204,9 +209,9 @@ export function DutyShiftDefsSheet({ view, saving = false, onClose, onSave }) {
                   <legend className="mb-1.5 tls-type-label text-white/60">Tage {row.days ? "" : "· alle"}</legend>
                   <div className="flex flex-wrap gap-2">
                     {days.map((day) => {
-                      const on = !row.days || row.days.includes(day.date);
+                      const on = !row.days || row.days.includes(day.key);
                       return (
-                        <button key={day.date} type="button" aria-pressed={on} onClick={() => toggleDay(row, day.date)} data-testid={`duty-def-day-${position}-${day.date}`}
+                        <button key={day.date} type="button" aria-pressed={on} onClick={() => toggleDay(row, day.key)} data-testid={`duty-def-day-${position}-${day.date}`}
                           className={`inline-flex min-h-11 items-center rounded-sm border px-3 tls-type-small transition-[background-color,border-color] duration-fast ease-tls ${on ? "border-[#29B6E8]/60 bg-[#29B6E8]/10 text-white" : "border-white/10 text-white/55 hover:text-white"}`}>
                           {dayLabel(day.date)}{isExtraDay(day) ? ` · ${day.title}` : ""}
                         </button>

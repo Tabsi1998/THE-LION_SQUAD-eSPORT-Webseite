@@ -35,6 +35,7 @@ export const HINT_LABELS = {
   // Schichten (#2718)
   shift_moved: "Schicht geändert",
   wish_cannot: "Schicht-Wunsch: kann nicht",
+  shift_day_gone: "Schicht ohne Tag",
 };
 
 // Dieselben Grenzen wie am Server (backend/services/duty_checks.py, RULE_LIMITS).

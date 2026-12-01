@@ -4,7 +4,9 @@ Gespeichert am Plan unter ``rules.shifts`` (Liste, höchstens ``DEFS_MAX``):
 
 - ``id``, ``name`` (eindeutig im Event, ohne Groß- und Kleinschreibung), ``start``/``end`` als Wiener Uhrzeit (HH:MM; ein Ende vor
   oder gleich dem Beginn heißt „nach Mitternacht“ wie überall im Dienstplan), ``days``: ``None`` heißt an allen Tagen des Plans -
-  auch an Aufbau- und Abbau-Tagen -, sonst die Liste der Tage (``YYYY-MM-DD``).
+  auch an Aufbau- und Abbau-Tagen -, sonst die Liste der Tage **relativ zum Event** (Review #2718): ``event:<n>``, ``setup:<k>``
+  (k Tage vor dem ersten Event-Tag), ``teardown:<k>`` (k Tage nach dem letzten). Verschiebt sich das Event, gilt die Schicht an den
+  neuen Tagen; fällt ein Tag weg, sagt ``lost_days`` welcher (Hinweis „Schicht ohne Tag“ am Plan).
 - Je Bereich ``shift_overrides`` (Liste): ``{"shift_id", "start", "end"}`` eigene Zeiten oder ``{"shift_id", "off": true}`` „gilt
   hier nicht“.
 
@@ -18,7 +20,6 @@ nicht berührt, ist der Rest frei - „ab 13:00 frei“, „bis 13:00 frei“.
 """
 from __future__ import annotations
 
-import re
 from datetime import datetime
 
 from models import new_id
@@ -30,7 +31,6 @@ NAME_MAX = 40
 OVERRIDES_MAX = DEFS_MAX
 # Mindestens so lang muss ein freies Stück sein, damit es „frei“ heißt.
 FREE_MIN_MINUTES = 30
-_DATE = re.compile(r"^\d{4}-\d{2}-\d{2}$")
 
 
 class DefError(ValueError):
@@ -69,7 +69,8 @@ def clean_defs(raw_list, days: list[dict], previous: list[dict] | None = None) -
     if len(raw_list) > DEFS_MAX:
         raise DefError(f"Höchstens {DEFS_MAX} Schichten je Event.")
     known = {row.get("id") for row in previous or []}
-    plan_dates = {day["date"] for day in days}
+    keys = day_keys(days)
+    order = {key: index for index, key in enumerate(keys.values())}
     seen: set[str] = set()
     rows: list[dict] = []
     for position, raw in enumerate(raw_list, start=1):
@@ -91,18 +92,18 @@ def clean_defs(raw_list, days: list[dict], previous: list[dict] | None = None) -
         else:
             if not isinstance(chosen, list):
                 raise DefError(f"{label}: Die Tage müssen eine Liste sein.")
-            wanted = sorted({str(value).strip() for value in chosen if str(value or "").strip()})
+            # Ein Tag als Datum (aus dem Plan) oder schon relativ („event:2“) - gespeichert wird relativ (Review #2718).
+            wanted = {keys.get(str(value).strip(), str(value).strip()) for value in chosen if str(value or "").strip()}
             if not wanted:
                 raise DefError(f"{label}: Bitte mindestens einen Tag wählen.")
-            unknown = [value for value in wanted if not _DATE.match(value) or value not in plan_dates]
-            if unknown:
+            if any(value not in order for value in wanted):
                 raise DefError(f"{label}: Diesen Tag gibt es im Plan nicht.")
             # Alle Tage gewählt heißt „an allen Tagen“ - so wandert die Schicht mit, wenn Aufbau- oder Abbau-Tage dazukommen.
-            day_list = None if set(wanted) == plan_dates else wanted
+            day_list = None if wanted == set(order) else sorted(wanted, key=lambda value: order[value])
         row_id = raw.get("id") if raw.get("id") in known else new_id()
         row = {"id": row_id, "name": name, "start": start, "end": end, "days": day_list}
         for day in days:
-            if applies(row, day["date"]):
+            if applies(row, day["date"], days):
                 _check_span(day, start, end, label)
         rows.append(row)
     return rows
@@ -145,15 +146,63 @@ def clean_overrides(raw_list, defs: list[dict], days: list[dict]) -> list[dict]:
         if (start, end) == (defn["start"], defn["end"]):
             continue  # wie die Schicht selbst - kein eigener Eintrag
         for day in days:
-            if applies(defn, day["date"]):
+            if applies(defn, day["date"], days):
                 _check_span(day, start, end, label)
         out[defn["id"]] = {"shift_id": defn["id"], "start": start, "end": end}
     return [out[row["id"]] for row in defs if row["id"] in out]
 
 
-def applies(defn: dict, date: str) -> bool:
-    days = defn.get("days")
-    return days is None or date in days
+def day_keys(days: list[dict]) -> dict[str, str]:
+    """Datum → Tag relativ zum Event (``event:<n>``, ``setup:<k>`` vor dem ersten, ``teardown:<k>`` nach dem letzten Event-Tag) - aus
+    ``key`` der Plan-Tage (``duty_time.plan_days``) oder aus Art und Lage gerechnet."""
+    out: dict[str, str] = {}
+    event_dates = [day["date"] for day in days if (day.get("kind") or duty_time.EVENT) == duty_time.EVENT]
+    first = datetime.fromisoformat(event_dates[0]).date() if event_dates else None
+    last = datetime.fromisoformat(event_dates[-1]).date() if event_dates else None
+    for day in days:
+        if day.get("key"):
+            out[day["date"]] = day["key"]
+            continue
+        kind = day.get("kind") or duty_time.EVENT
+        current = datetime.fromisoformat(day["date"]).date()
+        if kind == duty_time.SETUP and first:
+            out[day["date"]] = f"{duty_time.SETUP}:{(first - current).days}"
+        elif kind == duty_time.TEARDOWN and last:
+            out[day["date"]] = f"{duty_time.TEARDOWN}:{(current - last).days}"
+        else:
+            out[day["date"]] = f"{duty_time.EVENT}:{event_dates.index(day['date']) + 1}"
+    return out
+
+
+def applies(defn: dict, date: str, days: list[dict] | None = None) -> bool:
+    """Gilt die Schicht an diesem Tag? ``None``: an allen Tagen. Sonst über den Tag relativ zum Event - feste Daten (frühe Fassung
+    dieser Schichten) gelten nur an genau diesem Datum."""
+    chosen = defn.get("days")
+    if chosen is None:
+        return True
+    if date in chosen:
+        return True
+    return bool(days) and day_keys(days).get(date) in chosen
+
+
+KEY_WORDS = {duty_time.EVENT: "Event-Tag {n}", duty_time.SETUP: "Aufbau-Tag {n} vor dem Event", duty_time.TEARDOWN: "Abbau-Tag {n} nach dem Event"}
+
+
+def key_label(key: str) -> str:
+    """„Event-Tag 2“, „Aufbau-Tag 1 vor dem Event“ - für Hinweise zu Tagen, die es nicht mehr gibt."""
+    kind, _, number = str(key).partition(":")
+    return KEY_WORDS[kind].format(n=number) if kind in KEY_WORDS and number.isdigit() else str(key)
+
+
+def lost_days(defs: list[dict], days: list[dict]) -> dict[str, list[str]]:
+    """Je Schicht die gewählten Tage, die es im Plan nicht (mehr) gibt - etwa nach einem kürzeren Event (Review #2718)."""
+    present = set(day_keys(days).values()) | {day["date"] for day in days}
+    out: dict[str, list[str]] = {}
+    for defn in defs:
+        missing = [value for value in defn.get("days") or [] if value not in present]
+        if missing:
+            out[defn["id"]] = missing
+    return out
 
 
 def override_for(area: dict | None, shift_id: str) -> dict | None:
@@ -174,7 +223,7 @@ def cell_span(days: list[dict], defs: list[dict], area: dict | None, date: str, 
     """Die Zeitpunkte (UTC) einer Zelle - ``None``, wenn es Tag, Schicht oder Bereich so nicht gibt."""
     defn = def_by_id(defs, shift_id)
     day = duty_time.find_day(days, date)
-    if not defn or not day or not area or not applies(defn, date):
+    if not defn or not day or not area or not applies(defn, date, days):
         return None
     clocks = cell_clocks(defn, area)
     if not clocks:
@@ -192,7 +241,7 @@ def day_defs(days: list[dict], defs: list[dict], date: str) -> list[dict]:
         return []
     out = []
     for defn in defs:
-        if not applies(defn, date):
+        if not applies(defn, date, days):
             continue
         try:
             start, end = duty_time.resolve(day, defn["start"], defn["end"])
@@ -213,7 +262,7 @@ def cells(days: list[dict], defs: list[dict], areas: list[dict], shifts: list[di
     out: list[dict] = []
     for day in days:
         for defn in defs:
-            if not applies(defn, day["date"]):
+            if not applies(defn, day["date"], days):
                 continue
             for area in areas:
                 clocks = cell_clocks(defn, area)
