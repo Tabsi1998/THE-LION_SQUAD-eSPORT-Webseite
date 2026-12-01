@@ -31,7 +31,7 @@ async def flow():
 def test_katalog_kennt_die_weiblichen_formen_auch_je_stufe():
     groups = catalog.GROUP_BY_CODE
     tiers = catalog.TIER_BY_CODE
-    assert groups["snow_king"]["name_f"] == "Schneekönigin" and tiers["snow_king_1"]["name_f"] == "Schneekönigin I"
+    assert groups["snow_king"]["name_f"] == "Schneekönigin" and tiers["snow_king_1"]["name_f"] == "Schneekönigin"
     assert tiers["achievements_unlocked_7"]["name_f"] == "Sammlerin VII"
     assert tiers["app_user_3"]["name_f"] == "App-Nutzerin III"
     assert tiers["meetings_2"]["name_f"] == "Versammlungsbesucherin II"
@@ -73,7 +73,7 @@ def test_jeder_name_wie_eine_person_hat_eine_weibliche_form_oder_steht_bewusst_o
 async def test_seed_setzt_und_entfernt_die_weibliche_form_wie_im_katalog(flow):
     db = flow.db
     assert (await db.achievement_groups.find_one({"code": "snow_king"}))["name_f"] == "Schneekönigin"
-    assert (await db.achievements.find_one({"code": "snow_king_1"}))["name_f"] == "Schneekönigin I"
+    assert (await db.achievements.find_one({"code": "snow_king_1"}))["name_f"] == "Schneekönigin"
     # Eine Form, die der Katalog nicht (mehr) kennt, und eine fehlende - der nächste Start bringt beides in Ordnung.
     await db.achievement_groups.update_one({"code": "win_streak"}, {"$set": {"name_f": "Alte Form"}})
     await db.achievements.update_one({"code": "win_streak_1"}, {"$set": {"name_f": "Alte Form I"}})
@@ -81,7 +81,7 @@ async def test_seed_setzt_und_entfernt_die_weibliche_form_wie_im_katalog(flow):
     await badges.seed_badges()
     assert "name_f" not in await db.achievement_groups.find_one({"code": "win_streak"}, {"_id": 0})
     assert "name_f" not in await db.achievements.find_one({"code": "win_streak_1"}, {"_id": 0})
-    assert (await db.achievements.find_one({"code": "snow_king_1"}))["name_f"] == "Schneekönigin I"
+    assert (await db.achievements.find_one({"code": "snow_king_1"}))["name_f"] == "Schneekönigin"
 
 
 @pytest.mark.asyncio
@@ -161,10 +161,10 @@ async def test_eigene_und_oeffentliche_erfolge_in_der_form_der_person(flow):
     me = await queen(flow)
     flow.act_as(me)
     mine = (await flow.get("/api/achievements/me")).json()
-    assert names_in(mine["groups"], "snow_king") == ("Schneekönigin", ["Schneekönigin I"])
+    assert names_in(mine["groups"], "snow_king") == ("Schneekönigin", ["Schneekönigin"])
     assert names_in(mine["groups"], "achievements_unlocked")[1][0] == "Sammlerin I", "auch noch nicht erreichte Stufen"
     award = next(a for a in mine["awards"] if a["code"] == "snow_king_1")
-    assert award["name"] == "Schneekönigin I" and award["group_name"] == "Schneekönigin"
+    assert award["name"] == "Schneekönigin" and award["group_name"] == "Schneekönigin"
     assert "name_f" not in award
     # Jemand anderes sieht ihr Profil - mit ihrer Form, ohne ihre Einstellung. Geheimes nur, wer es selbst gefunden hat.
     other = await flow.add_user(name="Besucher")
@@ -177,7 +177,7 @@ async def test_eigene_und_oeffentliche_erfolge_in_der_form_der_person(flow):
     assert FIELD not in profile.text
     await badges.award_achievement(other["id"], "snow_king_1")
     res = await flow.get(f"/api/achievements/user/{me['id']}")
-    assert names_in(res.json()["groups"], "snow_king") == ("Schneekönigin", ["Schneekönigin I"])
+    assert names_in(res.json()["groups"], "snow_king") == ("Schneekönigin", ["Schneekönigin"])
     # Der allgemeine Katalog ohne Person bleibt beim heutigen Namen - auch für sie selbst ohne „mine“.
     flow.act_as(me)
     catalog_groups = (await flow.get("/api/achievements/groups", params={"category": "profile"})).json()
@@ -197,7 +197,7 @@ async def test_laufband_teilen_und_benachrichtigung_in_der_form_der_person(flow)
     shared = (await flow.get(f"/api/achievements/award/{award_id}")).json()
     assert shared["name"] == "Siegerin I" and FIELD not in shared["user"]
     queued = await flow.db.achievement_outbox.find_one({"user_id": me["id"], "tier_code": "snow_king_1"}, {"_id": 0})
-    assert queued["tier_name"] == "Schneekönigin I" and queued["group_name"] == "Schneekönigin"
+    assert queued["tier_name"] == "Schneekönigin" and queued["group_name"] == "Schneekönigin"
 
 
 @pytest.mark.asyncio
@@ -206,7 +206,7 @@ async def test_ohne_eigene_wahl_der_heutige_name_und_einmal_die_frage(flow):
     await flow.db.users.update_one({"id": me["id"]}, {"$unset": {FIELD: ""}})
     flow.act_as(me)
     mine = (await flow.get("/api/achievements/me")).json()
-    assert names_in(mine["groups"], "snow_king") == ("Schneekönig", ["Schneekönig I"]), "niemand wird ungefragt umbenannt"
+    assert names_in(mine["groups"], "snow_king") == ("Schneekönig", ["Schneekönig"]), "niemand wird ungefragt umbenannt"
     assert mine["name_form_hint"] is True
     # Fremde erfahren weder die Frage noch das Geschlecht.
     other = await flow.add_user(name="Besucher")
@@ -224,7 +224,7 @@ async def test_ohne_eigene_wahl_der_heutige_name_und_einmal_die_frage(flow):
     # „Ja“: ab jetzt die weibliche Form.
     assert (await flow.patch("/api/users/me", json={FIELD: "female"})).status_code == 200
     mine = (await flow.get("/api/achievements/me")).json()
-    assert mine["name_form_hint"] is False and names_in(mine["groups"], "snow_king") == ("Schneekönigin", ["Schneekönigin I"])
+    assert mine["name_form_hint"] is False and names_in(mine["groups"], "snow_king") == ("Schneekönigin", ["Schneekönigin"])
     for wrong in ("auto", "irgendwas"):
         assert (await flow.patch("/api/users/me", json={FIELD: wrong})).status_code == 422
     # Ein Mann mit weiblicher Form - die Einstellung gilt, nicht das Geschlecht.

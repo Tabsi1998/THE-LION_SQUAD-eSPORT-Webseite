@@ -835,7 +835,7 @@ for _tier in ACHIEVEMENT_TIERS:
     if _tier["code"] in SPECIAL_TIER_POLISH:
         _tier["name"], _tier["description"] = SPECIAL_TIER_POLISH[_tier["code"]]
 
-# Negative/fun awards are secret, but should still feel rewarding once earned.
+# Negative/fun awards are secret. Seit #2741 (Fabian, 01.12.2026) bringen sie keine Punkte: 0 Pkt., wie in der Demo.
 for _group in ACHIEVEMENT_GROUPS:
     if _group.get("is_negative"):
         _group["public"] = False
@@ -845,8 +845,7 @@ for _tier in ACHIEVEMENT_TIERS:
         _tier["manual_only"] = True
         _tier["condition_key"] = None
         _tier["progress_target"] = None
-        if int(_tier.get("points") or 0) <= 0:
-            _tier["points"] = 5
+        _tier["points"] = 0
 
 
 ACHIEVEMENT_GROUPS_V43 = [
@@ -1006,8 +1005,9 @@ def _add_generated_tiers():
         ("neg_setup_jenga", "Setup-Jenga", "Ein Kabel und alles wurde spannend.", "cable"),
     ]
     for idx, (code, name, desc, icon) in enumerate(negative_specs, start=1):
+        # Geheime Patzer bringen wie alle Negativ-Stufen keine Punkte (#2741).
         ACHIEVEMENT_TIERS.append(_t(code, "neg_secret_fun", 1, name, desc,
-                                    points=7, icon=icon, manual_only=True))
+                                    points=0, icon=icon, manual_only=True))
 
 
 _add_generated_tiers()

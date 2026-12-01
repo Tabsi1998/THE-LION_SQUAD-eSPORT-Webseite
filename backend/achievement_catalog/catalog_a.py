@@ -2,7 +2,8 @@
 
 Jede Gruppe hat einen Bedingungsschlüssel (Zähler aus services/achievement_counters.py oder aus dem alten
 Block), Ziele je Stufe von links nach rechts, ein Symbol (Lucide-Name), ein Abzeichen-Motiv für E8 und eine
-Zeile „So schaffst du es“ für „Als Nächstes“ (E9). Stufenname = Gruppenname plus römische Zahl; das Material
+Zeile „So schaffst du es“ für „Als Nächstes“ (E9). Stufenname = Gruppenname plus römische Zahl (bei nur einer Stufe der
+Gruppenname allein, #2741); das Material
 steht im Abzeichen. Alte Gruppen, die hier aufgehen, stehen in ``REPLACED`` (Abbildung für die Migration) und
 ``REDEFINED`` (gleicher Code, neue Leiter).
 """
@@ -36,7 +37,8 @@ SINGULAR_UNITS = {" Tage": " Tag", " Jahre": " Jahr"}
 def _group(code: str, name: str, category: str, description: str, how_to: str, icon: str, art: str, key: str | None, targets: list[int],
            step: str, *, sort_order: int, unit: str = "", staff_only: bool = False, catalog: str = "A",
            steps: list[str] | None = None, materials: list[str] | None = None, manual: bool = False,
-           singular: str | None = None, retired: str | None = None, role_only: bool = False) -> tuple[dict, list[dict]]:
+           singular: str | None = None, retired: str | None = None, role_only: bool = False,
+           hint: str | None = None) -> tuple[dict, list[dict]]:
     """Eine Gruppe samt Stufen. ``step`` ist der Satz je Stufe mit ``{n}`` für das Ziel **samt** ``unit`` („{n} im Vorstand.“
     wird „90 Tage im Vorstand.“ - die Einheit gehört nicht noch einmal in den Satz, #864); ``steps`` ersetzt ihn durch einen
     eigenen Satz je Stufe, ``materials`` die Leiter (z. B. eine einzelne Silber-Stufe). ``manual`` heißt: nur von Hand
@@ -54,11 +56,16 @@ def _group(code: str, name: str, category: str, description: str, how_to: str, i
     }
     if retired:
         group.update({"retired": True, "retired_reason": retired})
+    if hint:
+        # Tipp für Ungefundene (#2741): steht beim Siegel eines geheimen Erfolgs - ohne Namen, Code und Beschreibung.
+        group["hint"] = hint
     tiers = []
     for index, (material, target) in enumerate(zip(materials, targets)):
         shown = SINGULAR_UNITS.get(unit, unit) if target == 1 else unit
         text = steps[index] if steps else (singular if singular and target == 1 else step).format(n=f"{target}{shown}")
-        tiers.append(tier(f"{code}_{index + 1}", code, material, f"{name} {ROMAN[index]}", text, condition_key=None if manual else key,
+        # Eine Gruppe mit nur einer Stufe (#2741): die Stufe heißt wie die Gruppe - „Konami“, nicht „Konami I“.
+        tier_name = name if len(targets) == 1 else f"{name} {ROMAN[index]}"
+        tiers.append(tier(f"{code}_{index + 1}", code, material, tier_name, text, condition_key=None if manual else key,
                           progress_target=target, icon=icon, art=art, how_to=how_to, manual_only=manual))
     return group, tiers
 
