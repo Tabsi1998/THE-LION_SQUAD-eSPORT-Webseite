@@ -199,3 +199,21 @@ async def test_aufraeumen_auskunft_und_loeschung(flow):
     await dsgvo_routes._anonymize_user_data(flow.db, other["id"], other["id"], "user.self_anonymize")
     row = await stored(flow, other["id"])
     assert "username_history" not in row and "username_changed_at" not in row
+    assert "username_lower" not in row and row["username"].startswith("deleted_"), "kein Schlüssel des alten Namens bleibt"
+
+
+@pytest.mark.asyncio
+async def test_nach_der_loeschung_sind_die_namen_frei(flow):
+    """Konto löschen (Runde 5): Der aktuelle Name und die abgelegten sind danach sofort für andere frei - auch gegen den
+    eindeutigen Index auf ``username_lower``."""
+    from database import ensure_username_indexes
+    from routes import dsgvo_routes
+
+    await ensure_username_indexes(flow.db)
+    gone = await person(flow, "geht")
+    assert (await change(flow, gone, "Neuname-geht")).status_code == 200
+    await dsgvo_routes._anonymize_user_data(flow.db, gone["id"], gone["id"], "user.self_anonymize")
+    first, second = await person(flow, "nimmt1"), await person(flow, "nimmt2")
+    taken = {"aktuell": (await change(flow, first, "NEUNAME-GEHT")).status_code,
+             "abgelegt": (await change(flow, second, "Altname-Geht")).status_code}
+    assert taken == {"aktuell": 200, "abgelegt": 200}

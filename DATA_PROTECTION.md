@@ -72,8 +72,8 @@
   Tage. Der frühere Name steht 90 Tage am Konto (`username_history`: Name, geändert am, gesperrt bis) – so lange führt der
   alte Profil-Link eines öffentlichen Profils weiter und niemand sonst bekommt den Namen. Danach nimmt der tägliche Job
   `ops_retention` den Eintrag heraus. Das Protokoll trägt nur die Kennung, keinen Namen. Die Liste steht in der
-  Datenauskunft und verschwindet mit der Löschung des Kontos. Alte Turnier- und Event-Anmeldungen behalten den Namen von
-  damals.
+  Datenauskunft und verschwindet mit der Löschung des Kontos; danach sind der Name und die abgelegten Namen sofort frei
+  (auch der Schlüssel `username_lower` geht). Alte Turnier- und Event-Anmeldungen behalten den Namen von damals.
 - Vor-Ort-Zugang zu Turnieren (#1592): Der QR-Code auf TV und Aushang trägt einen Code hinter dem `#` – er erreicht
   keinen Server-Log, keinen Referrer und keine Statistik; die Seite entfernt ihn sofort aus der Adresse. Gespeichert wird
   nur ein Prüfwert in `tournament_onsite_access` (mit der Kennung der Leitung, die ihn zuletzt erneuert hat). Eingelöst
