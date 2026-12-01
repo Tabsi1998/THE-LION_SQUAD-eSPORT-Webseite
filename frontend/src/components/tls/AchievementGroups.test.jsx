@@ -1,6 +1,6 @@
 import { fireEvent, render, screen, within } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
-import { AchievementGroupsView, groupCountLabel, isLegendaryTier, showsAllDone } from "./AchievementGroups";
+import { AchievementGroupsView, groupCountLabel, isLegendaryTier, showsAllDone, stepStart } from "./AchievementGroups";
 
 // Gefundene Geheime „spackten rum“: Level 5 aus der alten Leiter machte sie rot wie Legendär, die Karte pulsierte, das
 // Fragezeichen drehte sich endlos und blieb in der Liste stehen - als wäre der Erfolg noch verborgen. Dazu stand bei
@@ -210,6 +210,18 @@ describe("Pfad (#2739)", () => {
       expect(within(screen.getByTestId("achievement-path-matches_played")).getByTestId("badge-mp_3").querySelector("[data-progress]"), JSON.stringify(extra)).toBeNull();
       unmount();
     }
+  });
+
+  test("Stufen mit eigenem Zähler (Tage, Server): der Balken beginnt bei null, aria-valuemin liegt nie über dem Wert (Review #2739)", () => {
+    const tiers = PLAYMAKER.tiers.map((tier) => (tier.code === "mp_3" ? { ...tier, current: 10 } : tier));
+    renderGroups([{ ...PLAYMAKER, tiers }]);
+    openGroup("matches_played");
+    const meter = within(screen.getByTestId("achievement-next-matches_played")).getByRole("progressbar");
+    expect(meter).toHaveAttribute("aria-valuemin", "0");
+    expect(meter).toHaveAttribute("aria-valuenow", "10");
+    expect(Number(meter.style.getPropertyValue("--tls-path-p"))).toBeCloseTo(10 / 75, 5);
+    expect(stepStart(tiers[1], tiers[2])).toBe(0);
+    expect(stepStart(PLAYMAKER.tiers[1], PLAYMAKER.tiers[2])).toBe(25);
   });
 
   test("eine Stufe und Geheim / Fun bleiben kompakt - ohne Pfad", () => {

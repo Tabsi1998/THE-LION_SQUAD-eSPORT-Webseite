@@ -548,14 +548,21 @@ const number = (value) => Number(value || 0).toLocaleString("de-DE");
 
 /**
  * Wie weit der Weg zur nächsten Stufe ist (0–1): ab der Schwelle der letzten erreichten Stufe gerechnet, wie in der
- * Demo. Stufen-Gruppen mit eigenem Zähler je Stufe (Tage, Server) zählen ab null.
+ * Demo. Stufen-Gruppen mit eigenem Zähler je Stufe (Tage, Server) zählen ab null. `stepStart` ist dieser Anfang - der Balken
+ * nimmt ihn als aria-valuemin, damit er nie über dem aktuellen Wert liegt.
  */
+export function stepStart(previous, next) {
+  const target = Number(next?.target || 0);
+  const current = Number(next?.current || 0);
+  const before = Number(previous?.target || 0);
+  return previous && before < target && current >= before ? before : 0;
+}
+
 export function stepFraction(previous, next) {
   if (!next || !measurable(next)) return 0;
   const target = Number(next.target);
-  const current = Number(next.current || 0);
-  const from = previous && Number(previous.target || 0) < target && current >= Number(previous.target || 0) ? Number(previous.target || 0) : 0;
-  return Math.max(0, Math.min(1, (current - from) / (target - from)));
+  const from = stepStart(previous, next);
+  return Math.max(0, Math.min(1, (Number(next.current || 0) - from) / (target - from)));
 }
 
 /** Stand des Pfads: erreichte Stufen, die nächste offene, Füllung der Linie (0–1) und die vorgewählte Stufe. */
@@ -682,7 +689,7 @@ function NextStep({ group, tiers, state, filtered = false }) {
     );
   }
   const label = levelLabel(next.level, group, next);
-  const from = last >= 0 && Number(tiers[last]?.target || 0) < Number(next.target || 0) ? Number(tiers[last].target || 0) : 0;
+  const from = stepStart(last >= 0 ? tiers[last] : null, next);
   return (
     <div className="tls-path__next" data-testid={`achievement-next-${group.code}`}>
       <div className="tls-path__next-line">
