@@ -133,17 +133,19 @@ jobs:
 
   backend:
     # Jede Testdatei läuft in genau einem Teil; verteilt wird nach gemessener Dauer (backend/tests/shard_plan.py).
-    name: Backend-Tests (${{ matrix.shard }}/4)
+    name: Backend-Tests (${{ matrix.shard }}/5)
     needs: changes
     if: needs.changes.outputs.backend == 'true'
     runs-on: ubuntu-24.04
     # Vier statt drei Teile (26.11.2026): main brauchte je Teil schon 8 bis 12,5 Minuten, ein langsamer Runner riss die
-    # 15 Minuten. Die Grenze bleibt, damit ein hängender Test nicht länger kostet.
+    # 15 Minuten. Fünf Teile und frische Messwerte (01.12.2026): Mit veralteten Messwerten bekam Teil 3 2300 s Tests,
+    # Teil 2 nur 1270 s; Teil 3 riss die 15 Minuten (#2759). Ausgeglichen sind es je Teil rund 1550 s, etwa 10 Minuten.
+    # Die Grenze bleibt, damit ein hängender Test nicht länger kostet.
     timeout-minutes: 15
     strategy:
       fail-fast: false
       matrix:
-        shard: [1, 2, 3, 4]
+        shard: [1, 2, 3, 4, 5]
     env:
       APP_ENV: test
       MONGO_URL: mongodb://127.0.0.1:27017
@@ -155,7 +157,7 @@ jobs:
       # Zweiter Leser (#2018): das Modell wie im Image (backend/Dockerfile), die Tests mit ihm laufen immer.
       RESULT_IMAGE_SECOND_READER_MODEL: /tmp/ocr-models/PP-OCRv6_rec_small.onnx
       REQUIRE_SECOND_READER: "1"
-      TEST_SHARD: ${{ matrix.shard }}/4
+      TEST_SHARD: ${{ matrix.shard }}/5
       TEST_SHARD_REPORT: test-results/backend-shard-${{ matrix.shard }}.json
       # Ohne Punkt am Anfang: upload-artifact lässt versteckte Dateien weg.
       COVERAGE_FILE: test-results/backend-coverage-${{ matrix.shard }}
