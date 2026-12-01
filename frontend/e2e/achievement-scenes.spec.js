@@ -10,8 +10,13 @@ const { test, expect } = require("@playwright/test");
 //   Finder-Anteil - ohne Namen. axe (WCAG 2.1 A/AA) und Kontrast bei 390 und 1440 px.
 // Mit E2E_SHOTS_DIR legt der Test die Bilder zum Abnehmen dort ab, sonst hängen sie am Bericht. Alles erfunden.
 
-const SECRET = ["konami", "lost", "witching_hour", "lucky_seven", "palindrome", "echo", "night_shift", "explorer", "lion_tamer", "full_moon", "leap_day", "snow_king", "first_egg", "sprinter", "night_owl"];
-const LEGEND = ["ehrenloewe", "hall_of_fame", "iron_lion", "sponsor_friend", "streamer_verified", "founding_member", "pioneer", "beta_tester", "lan_founder", "season_mvp", "grand_slam", "completionist", "gamers_heaven", "new_year", "advent_all", "halloween", "egg_king", "year_champion"];
+// Neutrale Kennungen (scene_id) - die Codes liest nur der Test aus sceneCodes.json.
+const CODES = require("../src/components/achievements/scenes/sceneCodes.json");
+const SECRET = Object.values(CODES.secret);
+const LEGEND = Object.values(CODES.legendary);
+const SNOW = CODES.secret.snow_king;
+const GHOST = CODES.secret.witching_hour;
+const HONOR = CODES.legendary.ehrenloewe;
 const SHOTS = process.env.E2E_SHOTS_DIR || "";
 
 async function keep(testInfo, name, body) {
@@ -66,10 +71,10 @@ const SEALED = [
 const ME_ACHIEVEMENTS = {
   level: { level: 9, title: "Jäger", prestige: 0, points: 900, next_level_points: 1000, progress: 40 },
   groups: [
-    { code: "snow_king", name: "Schneekönig", category: "hidden", hidden: true, art: "snow-king", icon: "snowflake", description: "Fünfzig Schneeflocken gefangen.", tier_count: 1, earned_count: 1,
-      tiers: [tier("snow_king_1", "snow_king", "hidden", { name: "Schneekönig", art: "snow-king", reason_text: "Für deine fünfzigste Schneeflocke." })] },
-    { code: "ehrenloewe", name: "Ehrenlöwe", category: "special", art: "honor-lion", icon: "crown", is_special: true, description: "Die höchste Ehrung des Vereins.", tier_count: 1, earned_count: 1,
-      tiers: [tier("ehrenloewe_1", "ehrenloewe", "legendary", { name: "Ehrenlöwe", art: "honor-lion", manual_only: true })] },
+    { code: "snow_king", name: "Schneekönig", category: "hidden", hidden: true, art: "snow-king", icon: "snowflake", scene_id: SNOW, description: "Fünfzig Schneeflocken gefangen.", tier_count: 1, earned_count: 1,
+      tiers: [tier("snow_king_1", "snow_king", "hidden", { name: "Schneekönig", art: "snow-king", scene_id: SNOW, reason_text: "Für deine fünfzigste Schneeflocke." })] },
+    { code: "ehrenloewe", name: "Ehrenlöwe", category: "special", art: "honor-lion", icon: "crown", is_special: true, scene_id: HONOR, description: "Die höchste Ehrung des Vereins.", tier_count: 1, earned_count: 1,
+      tiers: [tier("ehrenloewe_1", "ehrenloewe", "legendary", { name: "Ehrenlöwe", art: "honor-lion", scene_id: HONOR, manual_only: true, reason_text: "Für herausragenden Einsatz im Verein." })] },
   ],
   awards: [],
   pinned_codes: [],
@@ -92,6 +97,9 @@ async function mockProfile(page) {
     if (url === "/users/public/sternfahrer") return json(PROFILE);
     if (url === "/achievements/me") return json(ME_ACHIEVEMENTS);
     if (url === `/achievements/user/${ME.id}`) return json({ groups: ME_ACHIEVEMENTS.groups, awards: [], hidden: ME_ACHIEVEMENTS.hidden });
+    // Fremdes Profil (#2741): nur „x von y gefunden“ - der Server schickt keine Siegel.
+    if (url === "/users/public/nachbarin") return json({ ...PROFILE, id: "u-nachbarin", username: "nachbarin", display_name: "Nachbarin", relationship: { status: "none" } });
+    if (url === "/achievements/user/u-nachbarin") return json({ groups: ME_ACHIEVEMENTS.groups, awards: [], pinned: [], hidden: { total: 15, earned: 4 }, achievements_hidden: false });
     if (url === "/achievements/me/ceremony") return json({ seen_until: "2099-01-01T00:00:00Z", seen_codes: [] });
     if (url === "/users/me/profile-completeness") return json({ score: 80, missing: [] });
     if (url === "/users/me/level") return json({ level: 9, title: "Jäger", prestige: 0 });
@@ -118,6 +126,7 @@ test.describe("Szenen und Wappen (#2741)", () => {
     await page.setViewportSize({ width: 1440, height: 1100 });
     await mockAdmin(page);
     await page.goto("/admin/achievements/preview");
+    await page.getByTestId("preview-scenes-open").click();
     await expect(page.getByTestId("preview-scenes")).toBeVisible();
     for (const code of SECRET) await expect(page.getByTestId(`preview-scene-${code}`).locator("svg")).toHaveAttribute("data-scene", code);
     for (const code of LEGEND) await expect(page.getByTestId(`preview-crest-${code}`).locator("svg")).toHaveAttribute("data-scene", code);
@@ -129,14 +138,14 @@ test.describe("Szenen und Wappen (#2741)", () => {
     await keep(testInfo, "siegel-ungefunden.png", await page.getByTestId("preview-seal").screenshot());
 
     // Antippen: Geheim und Legendär - die Ebene hängt an <body>, liegt fest über der Seite, Legendär doppelt so weit.
-    await page.getByTestId("preview-scene-witching_hour").click();
-    const secret = page.locator(".tls-scene-burst[data-scene='witching_hour']");
+    await page.getByTestId(`preview-scene-${GHOST}`).click();
+    const secret = page.locator(`.tls-scene-burst[data-scene='${GHOST}']`);
     await expect(secret).toHaveCount(1);
     expect(await secret.evaluate((node) => [node.parentElement === document.body, getComputedStyle(node).position])).toEqual([true, "fixed"]);
     await page.waitForTimeout(400);
     await keep(testInfo, "antippen-geisterstunde.png", await page.screenshot());
-    await page.getByTestId("preview-crest-ehrenloewe").click();
-    const legend = page.locator(".tls-scene-burst[data-scene='ehrenloewe']");
+    await page.getByTestId(`preview-crest-${HONOR}`).click();
+    const legend = page.locator(`.tls-scene-burst[data-scene='${HONOR}']`);
     await expect(legend).toHaveAttribute("data-kind", "legendary");
     expect(await legend.locator(".tls-scene-burst__fx").evaluate((node) => node.style.getPropertyValue("--k"))).toBe("2");
     await page.waitForTimeout(400);
@@ -144,15 +153,45 @@ test.describe("Szenen und Wappen (#2741)", () => {
     await expect(legend).toHaveCount(0, { timeout: 8000 });
   });
 
+  test("Verleihung Legendär: das eigene Wappen auf beiden Bannern", async ({ page }, testInfo) => {
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await mockAdmin(page);
+    await page.goto("/admin/achievements/preview");
+    await page.getByTestId("ceremony-material").selectOption("legendary");
+    await page.getByTestId("ceremony-play").click();
+    await expect(page.getByTestId("achievement-unlock-overlay")).toBeVisible();
+    const crests = page.getByTestId("ceremony-crest");
+    await expect(crests).toHaveCount(2);
+    await expect(crests.first()).toHaveAttribute("data-scene", HONOR);
+    await expect(crests.first().locator("svg[data-crest-emblem]")).toBeVisible();
+    await expect(page.getByTestId("ceremony-badge")).toHaveAttribute("data-scene", HONOR);
+    await page.waitForTimeout(1800);
+    await keep(testInfo, "verleihung-legendaer-wappen.png", await page.screenshot());
+    await page.keyboard.press("Escape");
+  });
+
+  test("fremdes Profil: nur „x von 15 geheimen gefunden“, keine Siegel und keine Tipps", async ({ page }, testInfo) => {
+    await page.setViewportSize({ width: 1440, height: 1000 });
+    await mockProfile(page);
+    await page.goto("/u/nachbarin?tab=achievements");
+    const count = page.getByTestId("profile-hidden-found");
+    await expect(count).toHaveText("4 von 15 geheimen gefunden");
+    await expect(page.getByTestId("achievement-seal")).toHaveCount(0);
+    for (const seal of SEALED) await expect(page.getByText(seal.hint)).toHaveCount(0);
+    await count.scrollIntoViewIfNeeded();
+    await keep(testInfo, "fremdes-profil-nur-anzahl.png", await page.screenshot());
+  });
+
   test("bei „Bewegung reduzieren“ entsteht beim Antippen keine Ebene und keine Szene bewegt sich", async ({ page }) => {
     await page.emulateMedia({ reducedMotion: "reduce" });
     await mockAdmin(page);
     await page.goto("/admin/achievements/preview");
-    const tile = page.getByTestId("preview-scene-konami");
-    await expect(tile.locator("svg")).toHaveAttribute("data-scene", "konami");
+    await page.getByTestId("preview-scenes-open").click();
+    const tile = page.getByTestId(`preview-scene-${SECRET[0]}`);
+    await expect(tile.locator("svg")).toHaveAttribute("data-scene", SECRET[0]);
     await expect(tile.locator("svg")).not.toHaveClass(/tls-badge--animate/);
     await tile.click();
-    await page.getByTestId("preview-crest-year_champion").click();
+    await page.getByTestId(`preview-crest-${LEGEND.at(-1)}`).click();
     await page.waitForTimeout(300);
     await expect(page.locator(".tls-scene-burst")).toHaveCount(0);
   });
@@ -168,13 +207,18 @@ test.describe("Szenen und Wappen (#2741)", () => {
       await expect(summary.getByTestId("achievement-seal")).toHaveCount(SEALED.length);
       for (const seal of SEALED) await expect(summary.getByText(seal.hint)).toBeVisible();
       await expect(summary.getByText("4,2 % haben ihn gefunden")).toBeVisible();
-      await expect(summary.getByText("0 % haben ihn gefunden")).toBeVisible();
+      await expect(summary.getByText("Noch niemand hat ihn gefunden")).toBeVisible();
       await expect(summary.getByText("???")).toHaveCount(SEALED.length);
       await expect(summary.locator("svg[data-shape='seal']")).toHaveCount(SEALED.length);
       await expect(summary.locator("svg[data-scene]")).toHaveCount(0);
-      // Gefunden: Szene und Wappen in den Karten.
-      await expect(page.locator("svg[data-scene='snow_king']").first()).toBeVisible();
-      await expect(page.locator("svg[data-scene='ehrenloewe']").first()).toBeVisible();
+      // Gefunden: Szene in der Karte, Legendär als Banner-Karte mit großer Medaille.
+      await expect(page.locator(`svg[data-scene='${SNOW}']`).first()).toBeVisible();
+      const legend = page.getByTestId("achievement-legend-ehrenloewe");
+      await expect(legend).toBeVisible();
+      await expect(legend.locator(`svg[data-scene='${HONOR}']`)).toBeVisible();
+      await legend.scrollIntoViewIfNeeded();
+      await page.waitForTimeout(800);
+      await keep(testInfo, `legendaer-banner-${width}.png`, await legend.screenshot());
       await summary.scrollIntoViewIfNeeded();
       await page.waitForTimeout(600);
       await keep(testInfo, `profil-${width}.png`, await page.screenshot({ fullPage: true }));
@@ -183,7 +227,7 @@ test.describe("Szenen und Wappen (#2741)", () => {
       // Antippen einer gefundenen Szene in der Karte: die Ebene liegt über der Seite, nicht in der Karte.
       await page.getByTestId("achievement-group-snow_king").locator("button").first().click();
       await page.getByTestId("achievement-celebrate-snow_king_1").click();
-      const layer = page.locator(".tls-scene-burst[data-scene='snow_king']");
+      const layer = page.locator(`.tls-scene-burst[data-scene='${SNOW}']`);
       await expect(layer).toHaveCount(1);
       expect(await layer.evaluate((node) => node.parentElement === document.body)).toBe(true);
     });

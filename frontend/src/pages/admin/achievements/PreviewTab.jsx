@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { Gem, Pause, Play, Sparkles, Volume2, VolumeX } from "lucide-react";
 import { useAuth } from "@/context/AuthContext";
 import { useReducedMotion } from "@/hooks/useLiveChanges";
@@ -6,8 +6,9 @@ import { Badge } from "@/components/achievements/Badge";
 import { BADGE_ART_KEYS } from "@/components/achievements/badgeArt";
 import { MATERIAL_LOOKS, MATERIAL_ORDER, medalTextColor } from "@/components/achievements/materials";
 import { playMedalBurst } from "@/components/achievements/medalBurst";
-import { scenesOf } from "@/components/achievements/scenes";
-import { playSceneBurst } from "@/components/achievements/scenes/sceneBurst";
+import { loadScenesOf } from "@/components/achievements/scenes";
+import { playSceneTap } from "@/components/achievements/scenes/sceneBurst";
+import { api } from "@/lib/api";
 import { CeremonyHost } from "@/components/achievements/ceremony/CeremonyHost";
 import { createCeremonyQueue } from "@/components/achievements/ceremony/queue";
 import { readSoundPrefs } from "@/components/achievements/ceremony/sounds";
@@ -39,12 +40,16 @@ const ROMAN = ["I", "II", "III", "IV", "V", "VI", "VII", "VIII", "IX"];
 
 // Ein Beispielpaket für die Zeremonie-Vorschau: Material, Kategorie und Ablauf frei kombinierbar. `reason` (#2740)
 // schaltet die Zeile „Wofür“ dazu - ohne sie zeigt die Bühne, wie es bei Vergaben ohne Satz aussieht.
+const PREVIEW_SCENES = { legendary: "sbee44c", hidden: "sfaa43d" };
+
 export function sampleCeremony({ material, category, sequence, art, level = 10, count = 3, reason = true }) {
   const rank = MATERIAL_LOOKS[material]?.rank || 5;
   const make = (i, m = material) => ({
     code: `preview_${m}_${i}`, name: `Beispiel ${ROMAN[i] || i + 1}`, description: `So sieht ${MATERIAL_LOOKS[m].name} in „${CATEGORY_LABELS[category] || category}“ aus.`,
     material: m, material_name: MATERIAL_LOOKS[m].name, rank: MATERIAL_LOOKS[m].rank, category: m === "hidden" ? "hidden" : category, icon: "trophy", art, group_name: CATEGORY_LABELS[category] || category, points: 10 * (MATERIAL_LOOKS[m].rank || rank), award_id: "vorschau", hidden: m === "hidden" || category === "hidden",
     ...(reason ? { reason_text: `Für ${[25, 100, 500][i % 3]} gespielte Matches – zuletzt beim Turnier „Winter Cup 2026“.` } : {}),
+    // Stufe 3 (#2741): Legendär mit Wappen, Geheim mit Szene - über die neutrale Kennung (Ehrenlöwe, Schneeszene).
+    ...(PREVIEW_SCENES[m] ? { scene_id: PREVIEW_SCENES[m], band_year: "2026", earned_at: "2027-01-01T00:00:30+01:00" } : {}),
   });
   if (sequence === "levelup") return { tiers: [], levelUp: sampleLevelUp(level) };
   if (sequence === "stack") {
@@ -76,7 +81,36 @@ const SELECT = "bg-[#0A0A0A] border border-white/15 rounded-sm px-2 py-1.5 tls-t
  * Szenen und Wappen zum Abnehmen (#2741): jede geheime Szene, das Siegel für Ungefundene und jedes legendäre Wappen -
  * antippen spielt die eigene Szene in der Ebene über der Seite. Die Verwaltung sieht alles, auch Ungefundenes.
  */
-export function SceneGallery({ animate = true }) {
+export function SceneGallery({ animate = true, initiallyOpen = false }) {
+  // Erst auf Wunsch: 33 Szenen mit allen Ebenen sind viel für eine Seite, die meist für etwas anderes offen ist.
+  const [open, setOpen] = useState(initiallyOpen);
+  const [scenes, setScenes] = useState({ secret: [], legendary: [] });
+  const [names, setNames] = useState({});
+  useEffect(() => {
+    if (!open) return undefined;
+    let live = true;
+    Promise.all([loadScenesOf("secret"), loadScenesOf("legendary")]).then(([secret, legendary]) => { if (live) setScenes({ secret, legendary }); });
+    // Die Namen kommen aus der Verwaltung (sie sieht alles) - im Code der Szenen stehen sie bewusst nicht.
+    api.get("/admin/achievements/groups").then((res) => {
+      if (!live || !Array.isArray(res?.data)) return;
+      setNames(Object.fromEntries(res.data.filter((g) => g.scene_id).map((g) => [g.scene_id, g.name])));
+    // Bewusst still: ohne Namen steht an der Kachel nur die Art der Szene - die Vorschau bleibt bedienbar.
+    }).catch(() => {});
+    return () => { live = false; };
+  }, [open]);
+  if (!open) {
+    return (
+      <section className="mt-8 border border-white/10 rounded-sm bg-[#121212] p-5 flex flex-wrap items-center justify-between gap-3" data-testid="preview-scenes-closed">
+        <div>
+          <h2 className="tls-type-section">Szenen und Wappen</h2>
+          <p className="tls-type-small text-white/60 mt-1">Jede geheime Szene, das Siegel für Ungefundene und jedes legendäre Wappen - zum Abnehmen.</p>
+        </div>
+        <button type="button" onClick={() => setOpen(true)} aria-expanded="false" data-testid="preview-scenes-open" className="inline-flex items-center gap-1.5 px-3 py-1.5 border border-honor/60 text-honor tls-type-label rounded-sm hover:bg-honor/10">
+          <Play className="w-3 h-3" /> Szenen und Wappen zeigen
+        </button>
+      </section>
+    );
+  }
   const rows = [
     { kind: "secret", title: "Geheime Szenen", material: "hidden", testId: "preview-scenes", tile: "preview-scene" },
     { kind: "legendary", title: "Legendäre Wappen", material: "legendary", testId: "preview-crests", tile: "preview-crest" },
@@ -84,31 +118,34 @@ export function SceneGallery({ animate = true }) {
   return (
     <>
       {rows.map((row) => {
-        const scenes = scenesOf(row.kind);
+        const list = scenes[row.kind];
         return (
-          <section key={row.kind} className="mt-8 border border-white/10 rounded-sm bg-[#121212] p-5" data-testid={row.testId}>
+          <section key={row.kind} className="mt-8 border border-white/10 rounded-sm bg-[#121212] p-5" data-testid={row.testId} data-count={list.length}>
             <div className="flex items-baseline justify-between gap-3 mb-4 flex-wrap">
               <h2 className="tls-type-section" style={{ color: medalTextColor(row.material) }}>{row.title}</h2>
-              <span className="tls-type-label text-quiet">{scenes.length}{row.kind === "secret" ? " · dazu das Siegel" : ""} · antippen spielt die Szene</span>
+              <span className="tls-type-label text-quiet">{list.length}{row.kind === "secret" ? " · dazu das Siegel" : ""} · antippen spielt die Szene</span>
             </div>
             <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6 gap-3">
-              {scenes.map((scene) => (
-                <button
-                  key={scene.code}
-                  type="button"
-                  onClick={(event) => playSceneBurst(event.currentTarget, scene.code)}
-                  aria-label={`${scene.code} antippen`}
-                  data-testid={`${row.tile}-${scene.code}`}
-                  className="tls-medal-hover flex flex-col items-center gap-2 border border-white/10 rounded-sm bg-[#0F0F10] p-3 hover:border-white/25"
-                >
-                  <Badge material={row.material} art={scene.art} scene={scene.code} size="xl" animate={animate} />
-                  <span className="tls-type-label text-white/60 break-all">{scene.code}</span>
-                </button>
-              ))}
+              {list.map((scene) => {
+                const name = names[scene.id] || (row.kind === "secret" ? "Geheime Szene" : "Legendäres Wappen");
+                return (
+                  <button
+                    key={scene.id}
+                    type="button"
+                    onClick={(event) => playSceneTap(event.currentTarget, scene.id)}
+                    aria-label={`${name} antippen`}
+                    data-testid={`${row.tile}-${scene.id}`}
+                    className="tls-medal-hover flex flex-col items-center gap-2 border border-white/10 rounded-sm bg-[#0F0F10] p-3 hover:border-white/25"
+                  >
+                    <Badge material={row.material} scene={scene.id} size="xl" animate={animate} title={name} year={row.kind === "legendary" ? "2026" : undefined} awardYear="2027" />
+                    <span className="tls-type-label text-white/70 text-center">{name}</span>
+                  </button>
+                );
+              })}
               {row.kind === "secret" && (
-                <div className="flex flex-col items-center gap-2 border border-dashed border-[#A855F7]/40 rounded-sm bg-[#0F0A16] p-3" data-testid="preview-seal">
-                  <Badge material="hidden" earned={false} size="xl" animate={animate} title="Siegel für Ungefundene" />
-                  <span className="tls-type-label text-white/60">Siegel · ???</span>
+                <div className="flex flex-col items-center gap-2 border border-dashed border-[#A855F7]/40 rounded-sm bg-[#0F0A16] p-3 tls-seal-wake" data-testid="preview-seal">
+                  <Badge material="hidden" earned={false} size="xl" title="Siegel für Ungefundene" />
+                  <span className="tls-type-label text-white/70">Siegel · ???</span>
                 </div>
               )}
             </div>
