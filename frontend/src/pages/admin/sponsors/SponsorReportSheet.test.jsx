@@ -11,7 +11,8 @@ vi.mock("@/lib/api", () => ({ api: apiMock, formatApiError: (detail) => (typeof 
 vi.mock("sonner", () => ({ toast: toastMock }));
 vi.mock("@/lib/qrExport", () => ({ downloadBlob: (...args) => downloadMock(...args) }));
 vi.mock("@/components/tls/ConfirmDialog", () => ({ useConfirm: () => async () => true }));
-vi.mock("@/components/tls/GermanDateField", () => ({
+vi.mock("@/components/tls/GermanDateField", async (importOriginal) => ({
+  ...(await importOriginal()),
   GermanDateField: ({ label, value, onChange, testId, error }) => (
     <label>{label}<input data-testid={testId} value={value || ""} onChange={(e) => onChange(e.target.value)} />{error ? <span role="alert">{error}</span> : null}</label>
   ),
@@ -75,6 +76,8 @@ test("Eckdaten aus Sponsor und Dolibarr, Vorgabe-Hinweis, Betrag aus SPO-GOLD", 
   expect(apiMock.get).toHaveBeenCalledWith("/sponsoring/reports/s-gold", undefined);
   const panel = screen.getByRole("tabpanel", { name: "Eckdaten" });
   expect(panel).toHaveTextContent("Gold");
+  // Laufzeit mit Jahr, in der Form der Datumsfelder (Wiener „Jänner“).
+  expect(panel).toHaveTextContent("1. Jänner 2026 – 31. Dezember 2026");
   expect(panel).toHaveTextContent("Erika Beispiel");
   expect(panel).toHaveTextContent("Stufe, Laufzeit und Kontakt kommen aus Dolibarr.");
   expect(panel).toHaveTextContent("Leer lassen für den Preis der Dolibarr-Leistung SPO-GOLD: 1.000 €.");
@@ -160,7 +163,7 @@ test("Anderer Zeitraum zählt neu (ohne zu speichern); Ende vor Beginn sperrt Sp
   fireEvent.click(screen.getByTestId("sponsor-report-tab-eckdaten"));
   expect(screen.queryByTestId("sponsor-report-since")).toBeNull();
   fireEvent.change(screen.getByTestId("sponsor-report-period-start"), { target: { value: "2025-06-01" } });
-  expect(await screen.findByTestId("sponsor-report-since")).toHaveTextContent("Gezählt wird ab Do 1. Jänner – davor gab es den Sponsor noch nicht.");
+  expect(await screen.findByTestId("sponsor-report-since")).toHaveTextContent("Gezählt wird ab 1. Jänner 2026 – davor gab es den Sponsor noch nicht.");
   fireEvent.change(screen.getByTestId("sponsor-report-period-start"), { target: { value: "2026-06-20" } });
   fireEvent.change(screen.getByTestId("sponsor-report-period-end"), { target: { value: "2026-01-01" } });
   expect(screen.getByRole("alert")).toHaveTextContent("Das Ende liegt vor dem Beginn.");

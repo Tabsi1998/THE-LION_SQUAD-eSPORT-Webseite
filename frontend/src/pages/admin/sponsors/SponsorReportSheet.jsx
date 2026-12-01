@@ -6,9 +6,9 @@ import { AdminSheet } from "@/components/tls/AdminSheet";
 import { AdminTabBar } from "@/components/tls/AdminTabBar";
 import { FormGrid, FormSection } from "@/components/tls/AdminForm";
 import { CheckField, SelectField, TextAreaField, TextField } from "@/components/tls/FormFields";
-import { GermanDateField } from "@/components/tls/GermanDateField";
+import { GermanDateField, formatGermanDate } from "@/components/tls/GermanDateField";
 import { useConfirm } from "@/components/tls/ConfirmDialog";
-import { formatRange, formatWhen } from "@/lib/datetime";
+import { formatWhen } from "@/lib/datetime";
 import { downloadBlob } from "@/lib/qrExport";
 import {
   ITEM_TEXT_MAX, NUMBERS_MAX, TEXT_MAX, TIER_BARS, TIER_LABELS, TIER_ORDER, amountError, amountProblems, dirtyTabs, draftToForm, euroText, formToDraft,
@@ -28,10 +28,11 @@ const TABS = [
 const EMPTY_ITEM = { id: null, day: "", event_id: "", text: "" };
 const day = (value) => (value ? formatWhen(String(value).slice(0, 10), { time: false, relative: false }) : "");
 
+// Eine Laufzeit immer mit Jahr und in derselben Form wie die Datumsfelder darunter („1. Jänner 2026“, Review #2723).
 function termText(start, end) {
-  if (start && end) return formatRange(start, end);
-  if (start) return `ab ${day(start)}`;
-  if (end) return `bis ${day(end)}`;
+  if (start && end) return `${formatGermanDate(start)} – ${formatGermanDate(end)}`;
+  if (start) return `ab ${formatGermanDate(start)}`;
+  if (end) return `bis ${formatGermanDate(end)}`;
   return "nicht eingetragen";
 }
 
@@ -306,7 +307,7 @@ function ReportBody({ data, form, set, tab, setTab, dirty, excluded, keep, item,
               error={periodWrong ? "Das Ende liegt vor dem Beginn." : undefined} />
           </FormGrid>
           {proof.since && form.period_start && form.period_start < proof.since && (
-            <p className="tls-type-small text-white/60" data-testid="sponsor-report-since">Gezählt wird ab {day(proof.since)} – davor gab es den Sponsor noch nicht.</p>
+            <p className="tls-type-small text-white/60" data-testid="sponsor-report-since">Gezählt wird ab {formatGermanDate(proof.since)} – davor gab es den Sponsor noch nicht.</p>
           )}
         </FormSection>
         <FormSection title="Betrag" hint={dolibarrAmount(tier) ? `Leer lassen für den Preis der Dolibarr-Leistung ${tierRow(tier)?.ref}: ${euroText(dolibarrAmount(tier))}.` : "Dolibarr liefert für diese Stufe keinen Preis. Ohne eigenen Betrag fehlt er im PDF."}>
