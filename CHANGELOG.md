@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.119.1 (01.12.2026)
+
+### Fehlerbehebungen
+
+* **liga:** Absage zurücknehmen stuft angenommene Anmeldungen nur herab, wenn Plätze inzwischen neu vergeben sind
+* **liga:** Nachricht beim Zurücknehmen nur an die von der Absage Betroffenen, eigener Satz bei Warteliste
+
 ## 1.119.0 (01.12.2026)
 
 ### Neu
