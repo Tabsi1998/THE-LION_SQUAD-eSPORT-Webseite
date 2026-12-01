@@ -1,0 +1,294 @@
+"""Schichten im Dienstplan (#2718): Früh, Spät, Nacht je Event, je Bereich anpassbar - reine Rechnung ohne Datenbank.
+
+Gespeichert am Plan unter ``rules.shifts`` (Liste, höchstens ``DEFS_MAX``):
+
+- ``id``, ``name`` (eindeutig im Event, ohne Groß- und Kleinschreibung), ``start``/``end`` als Wiener Uhrzeit (HH:MM; ein Ende vor
+  oder gleich dem Beginn heißt „nach Mitternacht“ wie überall im Dienstplan), ``days``: ``None`` heißt an allen Tagen des Plans -
+  auch an Aufbau- und Abbau-Tagen -, sonst die Liste der Tage (``YYYY-MM-DD``).
+- Je Bereich ``shift_overrides`` (Liste): ``{"shift_id", "start", "end"}`` eigene Zeiten oder ``{"shift_id", "off": true}`` „gilt
+  hier nicht“.
+
+Eine Zelle des Schicht-Rasters ist Bereich × Schicht an einem Tag. Ihre Zeitpunkte rechnet ``duty_time.resolve`` aus Tag und Uhrzeit
+- dieselbe Regel wie beim freien Einteilen (Nacht eines Tages über Mitternacht, Zeitumstellung). Ein Block mit ``shift_id`` trägt
+diese Zeitpunkte als ``start_at``/``end_at`` in UTC; alles, was mit Blöcken rechnet (Prüfungen, Pausen-Vorschlag, Erinnerungen,
+Kalender, Druck, Wünsche), bleibt so unverändert.
+
+„Halber Tag frei“ (``day_free``): Hat eine Person an einem Tag mit mindestens zwei Schichten Dienst, aber mindestens eine Schicht
+nicht berührt, ist der Rest frei - „ab 13:00 frei“, „bis 13:00 frei“.
+"""
+from __future__ import annotations
+
+import re
+from datetime import datetime
+
+from models import new_id
+from services import duty_checks, duty_time
+from services.date_text import as_utc, format_clock, format_date
+
+DEFS_MAX = 12
+NAME_MAX = 40
+OVERRIDES_MAX = DEFS_MAX
+# Mindestens so lang muss ein freies Stück sein, damit es „frei“ heißt.
+FREE_MIN_MINUTES = 30
+_DATE = re.compile(r"^\d{4}-\d{2}-\d{2}$")
+
+
+class DefError(ValueError):
+    """Ein Satz für das Formular - der Plan macht daraus 400."""
+
+
+def _clean_name(value) -> str:
+    return " ".join(str(value or "").split())[:NAME_MAX]
+
+
+def _key(name: str) -> str:
+    return " ".join(str(name or "").split()).casefold()
+
+
+def defs_of(roster: dict | None) -> list[dict]:
+    """Die Schichten des Plans - ohne gespeicherte Schichten eine leere Liste (Altbestand)."""
+    rows = ((roster or {}).get("rules") or {}).get("shifts") or []
+    return [row for row in rows if isinstance(row, dict) and row.get("id")]
+
+
+def def_by_id(defs: list[dict], shift_id) -> dict | None:
+    return next((row for row in defs if row.get("id") == shift_id), None)
+
+
+def _clock(value, label: str, what: str) -> str:
+    try:
+        return duty_time.clock_text(duty_time.clock(value, what))
+    except duty_time.TimeError as exc:
+        raise DefError(f"{label}: {exc}") from None
+
+
+def clean_defs(raw_list, days: list[dict], previous: list[dict] | None = None) -> list[dict]:
+    """Die Schichten aus dem Formular: Name, Beginn, Ende, Tage - geprüft gegen die Tage des Plans und die Zeitumstellung."""
+    if not isinstance(raw_list, list):
+        raise DefError("Die Schichten müssen eine Liste sein.")
+    if len(raw_list) > DEFS_MAX:
+        raise DefError(f"Höchstens {DEFS_MAX} Schichten je Event.")
+    known = {row.get("id") for row in previous or []}
+    plan_dates = {day["date"] for day in days}
+    seen: set[str] = set()
+    rows: list[dict] = []
+    for position, raw in enumerate(raw_list, start=1):
+        raw = raw if isinstance(raw, dict) else {}
+        name = _clean_name(raw.get("name"))
+        label = f"„{name}“" if name else f"Schicht {position}"
+        if not name:
+            raise DefError(f"Schicht {position}: Bitte einen Namen eingeben (z. B. Früh).")
+        if _key(name) in seen:
+            raise DefError(f"Den Namen {label} gibt es zweimal – jede Schicht braucht einen eigenen Namen.")
+        seen.add(_key(name))
+        start = _clock(raw.get("start"), label, "Der Beginn")
+        end = _clock(raw.get("end"), label, "Das Ende")
+        if start == end:
+            raise DefError(f"{label}: Beginn und Ende sind gleich.")
+        chosen = raw.get("days")
+        if chosen is None:
+            day_list = None
+        else:
+            if not isinstance(chosen, list):
+                raise DefError(f"{label}: Die Tage müssen eine Liste sein.")
+            wanted = sorted({str(value).strip() for value in chosen if str(value or "").strip()})
+            if not wanted:
+                raise DefError(f"{label}: Bitte mindestens einen Tag wählen.")
+            unknown = [value for value in wanted if not _DATE.match(value) or value not in plan_dates]
+            if unknown:
+                raise DefError(f"{label}: Diesen Tag gibt es im Plan nicht.")
+            # Alle Tage gewählt heißt „an allen Tagen“ - so wandert die Schicht mit, wenn Aufbau- oder Abbau-Tage dazukommen.
+            day_list = None if set(wanted) == plan_dates else wanted
+        row_id = raw.get("id") if raw.get("id") in known else new_id()
+        row = {"id": row_id, "name": name, "start": start, "end": end, "days": day_list}
+        for day in days:
+            if applies(row, day["date"]):
+                _check_span(day, start, end, label)
+        rows.append(row)
+    return rows
+
+
+def _check_span(day: dict, start: str, end: str, label: str) -> None:
+    try:
+        duty_time.resolve(day, start, end)
+    except duty_time.TimeError as exc:
+        raise DefError(f"{label} am {format_date(as_utc(day.get('start_at')) or _noon(day['date']), relative=False)}: {exc}") from None
+
+
+def _noon(date_text: str) -> datetime:
+    return duty_time._local(datetime.fromisoformat(date_text).date(), (12, 0))
+
+
+def clean_overrides(raw_list, defs: list[dict], days: list[dict]) -> list[dict]:
+    """Eigene Zeiten bzw. „gilt hier nicht“ eines Bereichs - nur für Schichten, die es gibt; je Schicht höchstens ein Eintrag."""
+    if raw_list is None:
+        return []
+    if not isinstance(raw_list, list):
+        raise DefError("Die Schicht-Zeiten des Bereichs müssen eine Liste sein.")
+    if len(raw_list) > OVERRIDES_MAX:
+        raise DefError(f"Höchstens {OVERRIDES_MAX} eigene Schicht-Zeiten je Bereich.")
+    by_id = {row["id"]: row for row in defs}
+    out: dict[str, dict] = {}
+    for raw in raw_list:
+        raw = raw if isinstance(raw, dict) else {}
+        defn = by_id.get(raw.get("shift_id"))
+        if not defn:
+            raise DefError("Diese Schicht gibt es nicht (mehr).")
+        label = f"„{defn['name']}“"
+        if raw.get("off"):
+            out[defn["id"]] = {"shift_id": defn["id"], "off": True}
+            continue
+        start = _clock(raw.get("start"), label, "Der Beginn")
+        end = _clock(raw.get("end"), label, "Das Ende")
+        if start == end:
+            raise DefError(f"{label}: Beginn und Ende sind gleich.")
+        if (start, end) == (defn["start"], defn["end"]):
+            continue  # wie die Schicht selbst - kein eigener Eintrag
+        for day in days:
+            if applies(defn, day["date"]):
+                _check_span(day, start, end, label)
+        out[defn["id"]] = {"shift_id": defn["id"], "start": start, "end": end}
+    return [out[row["id"]] for row in defs if row["id"] in out]
+
+
+def applies(defn: dict, date: str) -> bool:
+    days = defn.get("days")
+    return days is None or date in days
+
+
+def override_for(area: dict | None, shift_id: str) -> dict | None:
+    return next((row for row in (area or {}).get("shift_overrides") or [] if row.get("shift_id") == shift_id), None)
+
+
+def cell_clocks(defn: dict, area: dict | None) -> tuple[str, str] | None:
+    """Beginn und Ende der Schicht in diesem Bereich - ``None``, wenn sie dort nicht gilt."""
+    own = override_for(area, defn["id"])
+    if own and own.get("off"):
+        return None
+    if own and own.get("start") and own.get("end"):
+        return own["start"], own["end"]
+    return defn["start"], defn["end"]
+
+
+def cell_span(days: list[dict], defs: list[dict], area: dict | None, date: str, shift_id) -> tuple[datetime, datetime] | None:
+    """Die Zeitpunkte (UTC) einer Zelle - ``None``, wenn es Tag, Schicht oder Bereich so nicht gibt."""
+    defn = def_by_id(defs, shift_id)
+    day = duty_time.find_day(days, date)
+    if not defn or not day or not area or not applies(defn, date):
+        return None
+    clocks = cell_clocks(defn, area)
+    if not clocks:
+        return None
+    try:
+        return duty_time.resolve(day, *clocks)
+    except duty_time.TimeError:
+        return None
+
+
+def day_defs(days: list[dict], defs: list[dict], date: str) -> list[dict]:
+    """Die Schichten eines Tages mit ihren Zeiten (ohne Bereich) - in der Reihenfolge der Liste."""
+    day = duty_time.find_day(days, date)
+    if not day:
+        return []
+    out = []
+    for defn in defs:
+        if not applies(defn, date):
+            continue
+        try:
+            start, end = duty_time.resolve(day, defn["start"], defn["end"])
+        except duty_time.TimeError:
+            continue
+        out.append({**defn, "start_at": start, "end_at": end})
+    return out
+
+
+def _range_text(start: datetime, end: datetime) -> str:
+    return f"{format_clock(start)}–{format_clock(end)}"
+
+
+def cells(days: list[dict], defs: list[dict], areas: list[dict], shifts: list[dict], covered: dict | None = None) -> list[dict]:
+    """Das Schicht-Raster: je Tag, Schicht und Bereich eine Zelle mit Zeit, Eingeteilten und Besetzung. ``shifts`` ohne entfernte
+    Blöcke. Mindest- und Wunschbesetzung kommen aus der Besetzung des Bereichs (``staffing``) - das Höchste, was in die Zeit der
+    Schicht fällt. ``gaps``: Stücke darin, in denen die Mindestbesetzung fehlt (etwa wegen einer Pause)."""
+    out: list[dict] = []
+    for day in days:
+        for defn in defs:
+            if not applies(defn, day["date"]):
+                continue
+            for area in areas:
+                clocks = cell_clocks(defn, area)
+                if not clocks:
+                    continue
+                try:
+                    start, end = duty_time.resolve(day, *clocks)
+                except duty_time.TimeError:
+                    continue
+                span = (start, end)
+                here = [shift for shift in shifts if shift.get("shift_id") == defn["id"] and shift.get("area_id") == area["id"]
+                        and shift.get("event_day") == day["date"] and shift.get("kind", "duty") == "duty"]
+                windows = [row for row in area.get("staffing") or [] if row.get("event_day") == day["date"]
+                           and duty_checks._span(row) and duty_checks.overlaps(duty_checks._span(row), span)]
+                need = max((int(row.get("min") or 0) for row in windows), default=0)
+                want = max((int(row.get("want") or 0) for row in windows), default=0)
+                users = sorted({shift.get("user_id") for shift in here if shift.get("user_id")})
+                count = len(users)
+                state = "free" if not windows else "short" if count < need else "over" if want and count > want else (
+                    "partial" if count < want else "ok")
+                gaps = []
+                for segment in ((covered or {}).get(area["id"]) or {}).get(day["date"]) or []:
+                    seg = (as_utc(segment["start_at"]), as_utc(segment["end_at"]))
+                    if segment.get("state") == "short" and seg[0] and seg[1] and duty_checks.overlaps(seg, span):
+                        gaps.append({"start_at": max(seg[0], start).isoformat(), "end_at": min(seg[1], end).isoformat(),
+                                     "count": segment["count"], "min": segment["min"]})
+                out.append({
+                    "event_day": day["date"], "shift_id": defn["id"], "area_id": area["id"], "start": clocks[0], "end": clocks[1],
+                    "start_at": start.isoformat(), "end_at": end.isoformat(), "minutes": duty_time.minutes(start, end),
+                    "overridden": clocks != (defn["start"], defn["end"]),
+                    "block_ids": [shift["id"] for shift in sorted(here, key=lambda row: (row.get("start_at") or "", row["id"]))],
+                    "user_ids": users, "count": count, "min": need, "want": max(want, need), "state": state,
+                    # Nur wenn die Zelle selbst passt, sagt eine Lücke darin etwas Neues (z. B. eine Pause).
+                    "gaps": gaps if state != "short" else [],
+                })
+    return out
+
+
+def day_free(days: list[dict], defs: list[dict], date: str, duties: list[dict]) -> dict | None:
+    """„Halber Tag frei“: An einem Tag mit mindestens zwei Schichten hat die Person Dienst, aber mindestens eine Schicht nicht
+    berührt. ``duties``: ihre Dienste dieses Tages (ohne Pausen). Antwort: ``text`` („ab 13:00 frei“) und die freien Schichten."""
+    spans = day_defs(days, defs, date)
+    own = [duty_checks._span(row) for row in duties if duty_checks._span(row)]
+    if len(spans) < 2 or not own:
+        return None
+    untouched = [row for row in spans if not any(duty_checks.overlaps((row["start_at"], row["end_at"]), span) for span in own)]
+    if not untouched:
+        return None
+    low = min(row["start_at"] for row in spans)
+    high = max(row["end_at"] for row in spans)
+    free = [part for part in duty_checks._subtract([(low, high)], own)
+            if (part[1] - part[0]).total_seconds() >= FREE_MIN_MINUTES * 60]
+    if not free:
+        return None
+    parts = []
+    for start, end in free:
+        if start <= low and end < high:
+            parts.append(f"bis {format_clock(end)} frei")
+        elif end >= high and start > low:
+            parts.append(f"ab {format_clock(start)} frei")
+        else:
+            parts.append(f"{_range_text(start, end)} frei")
+    return {"text": " und ".join(parts), "free_shifts": [row["name"] for row in untouched]}
+
+
+def snapshot(defs: list[dict]) -> list[dict]:
+    """Das Abbild der Schichten beim Veröffentlichen - für die Namen in „Mein Dienst“ und den Nachrichten."""
+    return [{key: row.get(key) for key in ("id", "name", "start", "end", "days")} for row in defs]
+
+
+def names(roster: dict | None, *, published: bool = False) -> dict[str, str]:
+    """Kennung → Name der Schicht. ``published``: aus dem veröffentlichten Abbild (sonst die aktuellen), mit den aktuellen als
+    Rückfall für Schichten, die erst danach dazukamen."""
+    current = {row["id"]: row.get("name") or "Schicht" for row in defs_of(roster)}
+    if not published:
+        return current
+    stored = {row["id"]: row.get("name") or "Schicht" for row in (roster or {}).get("published_shift_defs") or [] if row.get("id")}
+    return {**current, **stored}

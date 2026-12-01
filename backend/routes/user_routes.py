@@ -1077,9 +1077,11 @@ async def get_my_duty(desks: bool = Query(False), me: dict = Depends(get_current
 @router.get("/me/duty-rosters")
 async def get_my_duty_rosters(me: dict = Depends(get_current_user)):
     """Nur die Dienstpläne aus „Mein Dienst“ (#2635): je Event mit veröffentlichtem eigenem Dienst eine Zeile - dieselbe wie unter
-    ``rosters`` in ``/me/duty``. Für die App, die nicht die ganze Übersicht braucht."""
+    ``rosters`` in ``/me/duty``. Für die App, die nicht die ganze Übersicht braucht. ``shift_wishes`` (#2718): laufende Abfragen
+    der Schicht-Wünsche, zu denen die Person eingeladen ist - eine eigene Liste, damit die Zeilen von ``rosters`` bleiben, wie sie sind."""
     from services.duty_roster import my_roster_rows
-    return {"rosters": await my_roster_rows(get_db(), me)}
+    from services.duty_shift_wishes import open_rows
+    return {"rosters": await my_roster_rows(get_db(), me), "shift_wishes": await open_rows(get_db(), me)}
 
 
 @router.get("/me/level")

@@ -23,6 +23,12 @@ Bereich) und der Leitung (Bereiche ``tournaments`` oder ``club``). Öffentlich i
 Stufe 2: Änderungswünsche (``services/duty_requests.py``, in ``admin_view`` und ``my_view``), Pausen-Vorschläge
 (``services/duty_breaks.py``, übernommen mit ``apply_break_suggestions``), Vorlagen (``services/duty_templates.py``), Erinnerungen
 (``services/duty_reminders.py``), Kalender (``services/club_calendar.py``, ``duty_items``) und Druck (``print_view``).
+
+Schichten (#2718): ``rules.shifts`` und je Bereich ``shift_overrides`` (Rechnung in ``services/duty_shift_defs.py``). Ein Block kann
+``shift_id`` tragen - Beginn und Ende stehen trotzdem in UTC am Block. Ändert die Leitung die Zeiten einer Schicht, ziehen die
+Blöcke mit (``_retime``): gesammelt bis „Änderungen veröffentlichen“, mit Hinweis „Schicht geändert“. ``save_shifts`` legt mehrere
+Blöcke in einem Schritt an (Schicht-Raster, Mehrfachauswahl) - alles oder nichts. Das Abbild der Schichten beim Veröffentlichen
+steht in ``published_shift_defs``. Schicht-Wünsche der Helfer: ``services/duty_shift_wishes.py``.
 """
 from __future__ import annotations
 
@@ -33,7 +39,7 @@ from datetime import datetime, timedelta, timezone
 from pymongo.errors import DuplicateKeyError
 
 from models import new_id, now_utc
-from services import duty_checks, duty_time
+from services import duty_checks, duty_shift_defs, duty_time
 from services.date_text import as_utc, format_clock, format_date
 from services.log_safe import log_safe
 from services.mutation_lock import MutationLockBusy, mutation_lock
@@ -115,7 +121,12 @@ async def load_shifts(db, roster: dict) -> list[dict]:
 
 
 def _snapshot(shift: dict) -> dict:
-    return {field: shift.get(field) for field in SHIFT_FIELDS}
+    """Das Abbild eines Blocks für den Änderungsvergleich. Die Schicht (#2718) steht nur darin, wenn der Block eine hat - so bleibt
+    das Abbild der Blöcke ohne Schicht genau wie vorher, und nichts gilt still als geändert."""
+    out = {field: shift.get(field) for field in SHIFT_FIELDS}
+    if shift.get("shift_id"):
+        out["shift_id"] = shift["shift_id"]
+    return out
 
 
 def _area_snapshot(area: dict) -> dict:
@@ -186,9 +197,16 @@ def _staffing(raw_list, days: list[dict], previous: list[dict] | None = None) ->
     return sorted(rows, key=lambda row: (row["start_at"], row["id"]))
 
 
-async def _area_fields(db, event: dict, raw: dict, days: list[dict], previous: dict | None = None) -> dict:
+async def _area_fields(db, event: dict, raw: dict, days: list[dict], previous: dict | None = None, *,
+                       defs: list[dict] | None = None) -> dict:
     """Ein Bereich aus dem Formular - nur die genannten Felder; Fehler als Satz."""
     out: dict = {}
+    if "shift_overrides" in raw:
+        # Eigene Schicht-Zeiten oder „gilt hier nicht“ (#2718) - nur für Schichten, die es im Plan gibt.
+        try:
+            out["shift_overrides"] = duty_shift_defs.clean_overrides(raw.get("shift_overrides"), defs or [], days)
+        except duty_shift_defs.DefError as exc:
+            raise DutyError(400, str(exc)) from None
     if "name" in raw or previous is None:
         name = _clean_text(raw.get("name"), NAME_MAX)
         if not name:
@@ -307,6 +325,9 @@ def has_pending(roster: dict, shifts: list[dict]) -> bool:
         return False
     if any(is_pending(shift) for shift in shifts):
         return True
+    # Umbenannte Schichten (#2718) - ohne Schichten auf beiden Seiten nichts (Altbestand hat kein Abbild).
+    if (duty_shift_defs.snapshot(duty_shift_defs.defs_of(roster)) or None) != (roster.get("published_shift_defs") or None):
+        return True
     return [_area_snapshot(area) for area in roster.get("areas") or []] != (roster.get("published_areas") or [])
 
 
@@ -318,12 +339,13 @@ def outgoing(shifts: list[dict], roster: dict) -> dict[str, dict]:
     first_publish = roster.get("published_version") is None
     had_before = {(shift.get("published") or {}).get("user_id") for shift in shifts if shift.get("published")}
     users = {shift.get("user_id") for shift in current} if first_publish else _affected_users(shifts, roster)
+    shift_names = duty_shift_defs.names(roster)
     out: dict[str, dict] = {}
     for user_id in sorted(user for user in users if user):
         own_now = [shift for shift in current if shift.get("user_id") == user_id]
         if first_publish or user_id not in had_before:
             if own_now:
-                out[user_id] = {"kind": "new", "lines": [_shift_line(shift, areas_now) for shift in own_now]}
+                out[user_id] = {"kind": "new", "lines": [_shift_line(shift, areas_now, shift_names) for shift in own_now]}
             continue
         lines = _changes_for(user_id, shifts, roster)
         if lines:
@@ -345,8 +367,14 @@ async def admin_view(db, event: dict) -> dict:
     shifts = [shift for shift in all_shifts if not shift.get("removed")]
     rules = duty_checks.rules_of(roster)
     areas = roster.get("areas") or []
+    defs = duty_shift_defs.defs_of(roster)
+    shift_names = duty_shift_defs.names(roster)
+    # Schicht-Wünsche der Helfer (#2718) - beim Einteilen sichtbar, nie eine Sperre.
+    from services import duty_shift_wishes
+
+    wishes = await duty_shift_wishes.roster_rows(db, roster)
     user_ids = {shift.get("user_id") for shift in all_shifts} | {(shift.get("published") or {}).get("user_id") for shift in all_shifts}
-    user_ids |= {area.get("contact_user_id") for area in areas}
+    user_ids |= {area.get("contact_user_id") for area in areas} | {row.get("user_id") for row in wishes}
     people = await _people(db, user_ids)
     names = {uid: person["name"] for uid, person in people.items()}
     covered = duty_checks.coverage(areas, shifts, days)
@@ -355,7 +383,8 @@ async def admin_view(db, event: dict) -> dict:
     # Ein veröffentlichter Dienst, dessen Konto gelöscht wurde (Review #2635): die Lücke steht im Plan, die Leitung bekommt einen Hinweis.
     every_area = {area["id"]: area for area in _areas_by_id_list(roster)}
     hints = [*(duty_checks.vacated_hint(_shift_line(shift.get("published") or {}, every_area), shift.get("published", {}).get("event_day"))
-               for shift in all_shifts if shift.get("vacated")), *hints]
+               for shift in all_shifts if shift.get("vacated")),
+             *_wish_hints(shifts, wishes, names, every_area, shift_names), *hints, *_moved_hints(shifts, shift_names)]
     # Absage zurückgenommen (Review #2635): Die Eingeteilten haben „Dienst gilt wieder“ bekommen - bis zum nächsten Veröffentlichen.
     reinstated = roster.get("reinstated") or {}
     if reinstated.get("at") and event.get("status") != "cancelled":
@@ -373,8 +402,10 @@ async def admin_view(db, event: dict) -> dict:
             "id": roster.get("id"), "status": roster.get("status") or "draft", "version": int(roster.get("version") or 0),
             "published_version": roster.get("published_version"), "published_at": roster.get("published_at"),
             "rules": rules, "schedule_changed_at": roster.get("schedule_changed_at"),
-            "areas": [{**area, "contact_name": names.get(area.get("contact_user_id")) if area.get("contact_user_id") else None}
+            "areas": [{**area, "shift_overrides": area.get("shift_overrides") or [],
+                       "contact_name": names.get(area.get("contact_user_id")) if area.get("contact_user_id") else None}
                       for area in areas],
+            "shift_defs": defs,
         },
         "shifts": [{**{key: shift.get(key) for key in ("id", "user_id", "area_id", "kind", "event_day", "start_at", "end_at", "seen_at")},
                     "start": duty_time.wall_clocks(shift.get("start_at"), shift.get("end_at"))[0],
@@ -382,8 +413,15 @@ async def admin_view(db, event: dict) -> dict:
                     "minutes": duty_time.minutes(shift.get("start_at"), shift.get("end_at")),
                     "name": names.get(shift.get("user_id")) or "Unbekannt",
                     "state": "new" if not shift.get("published") else "changed" if is_pending(shift) else "published",
+                    # Schicht (#2718): Kennung und Name; ``shift_moved``: ist mit einer geänderten Schicht mitgezogen.
+                    "shift_id": shift.get("shift_id"), "shift_name": shift_names.get(shift.get("shift_id")) if shift.get("shift_id") else None,
+                    "shift_moved": bool(shift.get("shift_moved")),
                     "hints": marks.get(shift["id"], [])}
                    for shift in shifts],
+        # Schicht-Raster (#2718): je Tag, Schicht und Bereich eine Zelle; „halber Tag frei“ je Person und Tag; die Schicht-Wünsche.
+        "shift_cells": duty_shift_defs.cells(days, defs, areas, shifts, covered),
+        "day_free": _day_free_rows(days, defs, shifts, names),
+        "shift_wishes": duty_shift_wishes.lead_view(roster, wishes, names, days),
         "removed": [{"id": shift["id"], "name": names.get((shift.get("published") or {}).get("user_id")) or "Gelöschtes Konto",
                      "text": _shift_line((shift.get("published") or {}), {area["id"]: area for area in _areas_by_id_list(roster)})}
                     for shift in all_shifts if shift.get("removed")],
@@ -399,6 +437,60 @@ async def admin_view(db, event: dict) -> dict:
         },
         "break_suggestions": suggestions,
     }
+
+
+def _day_free_rows(days: list[dict], defs: list[dict], shifts: list[dict], names: dict[str, str]) -> list[dict]:
+    """„Halber Tag frei“ (#2718) je Person und Tag - nur, wo es Schichten gibt."""
+    if len(defs) < 2:
+        return []
+    per: dict[tuple[str, str], list[dict]] = {}
+    for shift in shifts:
+        if shift.get("kind", "duty") == "duty" and shift.get("user_id"):
+            per.setdefault((shift["user_id"], shift.get("event_day")), []).append(shift)
+    rows = []
+    for (user_id, day_date), own in per.items():
+        free = duty_shift_defs.day_free(days, defs, day_date, own)
+        if free:
+            rows.append({"user_id": user_id, "event_day": day_date, "name": names.get(user_id) or "Unbekannt", **free})
+    return sorted(rows, key=lambda row: (row["event_day"] or "", row["name"].casefold(), row["user_id"]))
+
+
+def _moved_hints(shifts: list[dict], shift_names: dict[str, str]) -> list[dict]:
+    """Eine Schicht hat neue Zeiten bekommen (#2718): je Schicht ein Hinweis mit der Zahl der mitgezogenen Dienste - wie „Tag
+    geändert“, bis „Änderungen veröffentlichen“ oder der Dienst neu gespeichert wird."""
+    moved: dict[str, list[dict]] = {}
+    for shift in shifts:
+        if shift.get("shift_moved") and shift.get("kind", "duty") == "duty":
+            moved.setdefault(shift.get("shift_id") or "", []).append(shift)
+    hints = []
+    for shift_id, rows in sorted(moved.items(), key=lambda item: (shift_names.get(item[0]) or "").casefold()):
+        count = len(rows)
+        what = "1 Dienst zieht" if count == 1 else f"{count} Dienste ziehen"
+        hints.append({"code": "shift_moved", "level": duty_checks.INFO, "shift_ids": sorted(row["id"] for row in rows),
+                      "event_day": min(row.get("event_day") or "" for row in rows),
+                      "text": f"Schicht „{shift_names.get(shift_id) or 'Schicht'}“ hat neue Zeiten: {what} mit. Mit „Änderungen "
+                              "veröffentlichen“ erfahren es die Eingeteilten."})
+    return hints
+
+
+def _wish_hints(shifts: list[dict], wishes: list[dict], names: dict[str, str], areas: dict[str, dict],
+                shift_names: dict[str, str]) -> list[dict]:
+    """Eingeteilt an einem Tag, für den die Person „kann nicht“ gesagt hat (#2718) - ein Hinweis, nie eine Sperre."""
+    cannot = {(row.get("user_id"), row.get("event_day")) for row in wishes if row.get("choice") == "cannot"}
+    per: dict[tuple[str, str], list[dict]] = {}
+    for shift in shifts:
+        key = (shift.get("user_id"), shift.get("event_day"))
+        if shift.get("kind", "duty") == "duty" and key in cannot:
+            per.setdefault(key, []).append(shift)
+    hints = []
+    for (user_id, day_date), rows in per.items():
+        rows = sorted(rows, key=lambda row: row.get("start_at") or "")
+        lines = "; ".join(_shift_line(row, areas, shift_names) for row in rows)
+        hints.append({"code": "wish_cannot", "level": duty_checks.WARN, "user_id": user_id, "event_day": day_date,
+                      "shift_ids": [row["id"] for row in rows],
+                      "text": f"{names.get(user_id) or 'Jemand'} hat bei den Schicht-Wünschen für diesen Tag „kann nicht“ angegeben – "
+                              f"eingeteilt: {lines}."})
+    return sorted(hints, key=lambda hint: (hint["event_day"] or "", hint["text"].casefold()))
 
 
 def _areas_by_id_list(roster: dict) -> list[dict]:
@@ -486,7 +578,9 @@ async def update_rules(db, event: dict, raw: dict, expected, me: dict) -> None:
         expected = _check_version(roster, expected)
         merged = {**duty_checks.rules_of(roster), **rules}
         await _guard_dropped_days(db, event, roster, merged)
-        await _bump(db, roster, expected, me, now_utc().isoformat(), {"rules": merged})
+        # Die Schichten (#2718) stehen auch unter ``rules`` - sie bleiben, wie sie sind.
+        stored = {**merged, "shifts": duty_shift_defs.defs_of(roster)} if duty_shift_defs.defs_of(roster) else merged
+        await _bump(db, roster, expected, me, now_utc().isoformat(), {"rules": stored})
     await _audit(db, "duty.rules.update", me, event, {"keys": sorted(rules)})
 
 
@@ -520,7 +614,8 @@ async def create_area(db, event: dict, raw: dict, expected, me: dict) -> str:
         areas = list(roster.get("areas") or [])
         if len(areas) >= AREA_MAX:
             raise DutyError(400, f"Höchstens {AREA_MAX} Bereiche je Event.")
-        fields = await _area_fields(db, event, {**raw, "staffing": raw.get("staffing") or []}, plan_days(event, roster))
+        fields = await _area_fields(db, event, {**raw, "staffing": raw.get("staffing") or []}, plan_days(event, roster),
+                                    defs=duty_shift_defs.defs_of(roster))
         area = {"id": new_id(), "description": "", "tasks": [], "location_key": None, "place": "", "contact_user_id": None,
                 "contact_phone": None, "color": None, "staffing": [], **fields}
         await _bump(db, roster, expected, me, now_utc().isoformat(), {"areas": [*areas, area]})
@@ -536,10 +631,23 @@ async def update_area(db, event: dict, area_id: str, raw: dict, expected, me: di
         index = next((i for i, area in enumerate(areas) if area.get("id") == area_id), None)
         if index is None:
             raise DutyError(404, "Diesen Bereich gibt es nicht (mehr).")
-        fields = await _area_fields(db, event, raw, plan_days(event, roster), areas[index])
+        fields = await _area_fields(db, event, raw, plan_days(event, roster), areas[index], defs=duty_shift_defs.defs_of(roster))
         areas[index] = {**areas[index], **fields}
-        await _bump(db, roster, expected, me, now_utc().isoformat(), {"areas": areas})
-    await _audit(db, "duty.area.update", me, event, {"area_id": area_id, "fields": sorted(fields)})
+        changes: dict = {}
+        dropped: list[dict] = []
+        blocks: list[dict] = []
+        if "shift_overrides" in fields:
+            # Eigene Schicht-Zeiten des Bereichs (#2718): die Blöcke dort ziehen mit wie bei der Schicht selbst.
+            blocks = await load_shifts(db, roster)
+            changes, dropped = _retime(event, roster, duty_shift_defs.defs_of(roster), areas, blocks,
+                                       mark=roster.get("published_version") is not None)
+        now = now_utc().isoformat()
+        await _bump(db, roster, expected, me, now, {"areas": areas})
+        await _write_retime(db, changes, dropped, me, now)
+    await _audit(db, "duty.area.update", me, event, {"area_id": area_id, "fields": sorted(fields), "moved": len(changes)})
+    by_id = {area["id"]: area for area in areas}
+    return {"moved": sum(1 for block in blocks if block["id"] in changes and block.get("kind", "duty") == "duty"),
+            "dropped": [_shift_line(pause, by_id) for pause in sorted(dropped, key=lambda pause: pause["start_at"])]}
 
 
 async def move_area(db, event: dict, area_id: str, direction: int, expected, me: dict) -> None:
@@ -589,19 +697,42 @@ async def _shift_values(db, event: dict, roster: dict, raw: dict, current: dict 
     day = duty_time.find_day(days, merged.get("event_day"))
     if not day:
         raise DutyError(400, "Diesen Tag gibt es im Event nicht.")
-    if current is not None:
-        # Was die Änderung nicht nennt, bleibt: dieselbe Wanduhr (auch an einem anderen Tag).
-        start_clock, end_clock = duty_time.wall_clocks(current.get("start_at"), current.get("end_at"))
-        merged.setdefault("start", start_clock)
-        merged.setdefault("end", end_clock)
-    try:
-        start, end = duty_time.resolve(day, merged.get("start"), merged.get("end"))
-    except duty_time.TimeError as exc:
-        raise DutyError(400, str(exc)) from None
+    # Schicht (#2718): Mit ``shift_id`` kommen Beginn und Ende aus der Schicht in diesem Bereich an diesem Tag. Eine Uhrzeit von
+    # Hand ohne Schicht macht den Block zur freien Zeit; ohne beides bleibt die Schicht des Blocks (auch in einem anderen Bereich).
+    if "shift_id" in raw:
+        shift_id = raw.get("shift_id") or None
+    elif current is not None and (raw.get("start") is not None or raw.get("end") is not None):
+        shift_id = None
+    else:
+        shift_id = (current or {}).get("shift_id") or None
+    if kind == "break":
+        shift_id = None
+    if shift_id:
+        defs = duty_shift_defs.defs_of(roster)
+        area = next((area for area in roster.get("areas") or [] if area.get("id") == merged["area_id"]), None)
+        span = duty_shift_defs.cell_span(days, defs, area, day["date"], shift_id)
+        if not span:
+            defn = duty_shift_defs.def_by_id(defs, shift_id)
+            if not defn:
+                raise DutyError(400, "Diese Schicht gibt es nicht (mehr).")
+            raise DutyError(400, f"Die Schicht „{defn['name']}“ gilt in {area.get('name') if area else 'diesem Bereich'} an diesem Tag "
+                                 "nicht – bitte eine andere Schicht oder eine freie Uhrzeit wählen.")
+        start, end = span
+    else:
+        if current is not None:
+            # Was die Änderung nicht nennt, bleibt: dieselbe Wanduhr (auch an einem anderen Tag).
+            start_clock, end_clock = duty_time.wall_clocks(current.get("start_at"), current.get("end_at"))
+            merged.setdefault("start", start_clock)
+            merged.setdefault("end", end_clock)
+        try:
+            start, end = duty_time.resolve(day, merged.get("start"), merged.get("end"))
+        except duty_time.TimeError as exc:
+            raise DutyError(400, str(exc)) from None
     # ``day_kind``: die Art des Tages beim Einteilen (Event-, Aufbau- oder Abbau-Tag). Wird das Event verschoben und der Tag ist
     # danach ein anderer, meldet die Prüfung das, bis die Leitung den Block wieder speichert oder „Geprüft“ sagt (Review #2635).
     return {"user_id": merged["user_id"], "area_id": merged["area_id"], "kind": kind, "event_day": day["date"],
-            "start_at": start.isoformat(), "end_at": end.isoformat(), "day_kind": day.get("kind") or duty_time.EVENT}
+            "start_at": start.isoformat(), "end_at": end.isoformat(), "day_kind": day.get("kind") or duty_time.EVENT,
+            "shift_id": shift_id}
 
 
 def _overlap_text(other: dict, names: dict[str, str]) -> str:
@@ -633,15 +764,161 @@ async def save_shift(db, event: dict, raw: dict, expected, me: dict, shift_id: s
         now = now_utc().isoformat()
         stored = await _bump(db, roster, expected, me, now)
         if current:
-            await db.duty_shifts.update_one({"id": shift_id}, {"$set": {**values, "updated_at": now, "updated_by": me["id"]}})
+            # Neu gespeichert ist auch „Schicht geändert“ (#2718) erledigt - die Leitung hat den Dienst angesehen.
+            await db.duty_shifts.update_one({"id": shift_id}, {"$set": {**values, "shift_moved": None, "updated_at": now, "updated_by": me["id"]}})
         else:
             shift_id = new_id()
-            await db.duty_shifts.insert_one({"id": shift_id, "event_id": event["id"], "roster_id": stored["id"], **values,
-                                             "published": None, "published_at": None, "removed": False, "seen_at": None,
-                                             "created_at": now, "created_by": me["id"], "updated_at": now, "updated_by": me["id"]})
+            await db.duty_shifts.insert_one(_new_block(shift_id, event, stored, values, me, now))
     await _audit(db, "duty.shift.update" if current else "duty.shift.create", me, event,
                  {"shift_id": shift_id, "user_id": values["user_id"], "area_id": values["area_id"], "kind": values["kind"]})
     return shift_id
+
+
+def _new_block(block_id: str, event: dict, roster: dict, values: dict, me: dict, now: str) -> dict:
+    return {"id": block_id, "event_id": event["id"], "roster_id": roster["id"], **values, "published": None, "published_at": None,
+            "removed": False, "seen_at": None, "created_at": now, "created_by": me["id"], "updated_at": now, "updated_by": me["id"]}
+
+
+BULK_MAX = 50
+
+
+async def save_shifts(db, event: dict, rows: list[dict], expected, me: dict) -> list[str]:
+    """Mehrere Blöcke in einem Schritt (#2718, Schicht-Raster mit Mehrfachauswahl): jeder wie beim einzelnen Einteilen geprüft -
+    mit Schicht (``shift_id``) oder freier Uhrzeit. Überschneidet sich einer mit einem anderen Block derselben Person (auch innerhalb
+    dieser Auswahl), wird nichts angelegt (409); alles andere sind Hinweise. Alles in einer Fassung."""
+    wanted = [row for row in rows or [] if isinstance(row, dict)]
+    if not wanted:
+        raise DutyError(400, "Bitte mindestens eine Person wählen.")
+    if len(wanted) > BULK_MAX:
+        raise DutyError(400, f"Höchstens {BULK_MAX} auf einmal.")
+    async with _Locked(db, event):
+        roster = await load_roster(db, event)
+        expected = _check_version(roster, expected)
+        shifts = await load_shifts(db, roster)
+        live = [shift for shift in shifts if not shift.get("removed")]
+        if len(live) + len(wanted) > SHIFT_MAX:
+            raise DutyError(400, f"Höchstens {SHIFT_MAX} Blöcke je Dienstplan.")
+        built: list[dict] = []
+        for index, raw in enumerate(wanted):
+            values = await _shift_values(db, event, roster, {key: value for key, value in raw.items() if key != "id"}, None)
+            candidate = {**values, "id": f"neu-{index}"}
+            other = duty_checks.conflict(candidate, live + built)
+            if other:
+                names = {uid: person["name"] for uid, person in (await _people(db, [other.get("user_id")])).items()}
+                raise DutyError(409, _overlap_text(other, names) + " Es wurde niemand eingeteilt.")
+            built.append(candidate)
+        now = now_utc().isoformat()
+        stored = await _bump(db, roster, expected, me, now)
+        docs = [_new_block(new_id(), event, stored, {key: value for key, value in row.items() if key != "id"}, me, now) for row in built]
+        try:
+            await db.duty_shifts.insert_many([dict(doc) for doc in docs])
+        except Exception:
+            # Nichts halb angelegt: was schon drin ist, geht wieder.
+            await db.duty_shifts.delete_many({"id": {"$in": [doc["id"] for doc in docs]}})
+            raise
+    await _audit(db, "duty.shift.bulk_create", me, event, {"shift_ids": [doc["id"] for doc in docs], "count": len(docs)})
+    return [doc["id"] for doc in docs]
+
+
+# ---------------------------------------------------------------- Schichten (#2718)
+
+def _retime(event: dict, roster: dict, defs: list[dict], areas: list[dict], shifts: list[dict], *, mark: bool) -> tuple[dict, list[dict]]:
+    """Was die neuen Schichten bzw. Bereiche mit den Blöcken machen: Blöcke mit Schicht ziehen auf die neuen Zeiten, Pausen darin
+    um denselben Versatz mit (passt eine nicht mehr, fällt sie weg). Gilt eine Schicht für einen Block nicht mehr (gelöscht, Tag
+    abgewählt, „gilt hier nicht“), kommt 409 mit der Zahl - nichts ändert sich still. Überschneidet sich danach etwas bei einer
+    Person, ebenso. Antwort: Änderungen je Block und die weggefallenen Pausen."""
+    days = plan_days(event, roster)
+    live = [shift for shift in shifts if not shift.get("removed")]
+    by_area = {area["id"]: area for area in areas}
+    names = {row["id"]: row["name"] for row in duty_shift_defs.defs_of(roster)} | {row["id"]: row["name"] for row in defs}
+    lost: dict[tuple[str, str], int] = {}
+    changes: dict[str, dict] = {}
+    dropped: list[dict] = []
+    for block in live:
+        if not block.get("shift_id") or block.get("kind", "duty") != "duty":
+            continue
+        span = duty_shift_defs.cell_span(days, defs, by_area.get(block.get("area_id")), block.get("event_day"), block["shift_id"])
+        if span is None:
+            key = (names.get(block["shift_id"]) or "Schicht", (by_area.get(block.get("area_id")) or {}).get("name") or "Bereich")
+            lost[key] = lost.get(key, 0) + 1
+            continue
+        start, end = span
+        old_start, old_end = as_utc(block.get("start_at")), as_utc(block.get("end_at"))
+        if (start, end) == (old_start, old_end):
+            continue
+        change = {"start_at": start.isoformat(), "end_at": end.isoformat()}
+        if mark and block.get("published"):
+            change["shift_moved"] = {"from_start_at": block.get("start_at"), "from_end_at": block.get("end_at")}
+        changes[block["id"]] = change
+        offset = start - old_start
+        for pause in _pauses_in(live, block):
+            moved_start, moved_end = as_utc(pause["start_at"]) + offset, as_utc(pause["end_at"]) + offset
+            if start <= moved_start and moved_end <= end:
+                changes[pause["id"]] = {"start_at": moved_start.isoformat(), "end_at": moved_end.isoformat()}
+            else:
+                dropped.append(pause)
+    if lost:
+        parts = [f"„{shift}“ in {area}: {count} {'Dienst' if count == 1 else 'Dienste'}" for (shift, area), count in sorted(lost.items())]
+        raise DutyError(409, "Dort sind noch Dienste mit dieser Schicht eingeteilt – " + "; ".join(parts)
+                        + ". Erst die Dienste entfernen oder auf eine freie Uhrzeit stellen.")
+    gone = {pause["id"] for pause in dropped}
+    candidates = [{**block, **changes[block["id"]]} for block in live if block["id"] in changes]
+    rest = [block for block in live if block["id"] not in changes and block["id"] not in gone]
+    for candidate in candidates:
+        clash = duty_checks.conflict(candidate, rest + [other for other in candidates if other["id"] != candidate["id"]])
+        if clash:
+            raise DutyError(409, "Mit den neuen Zeiten hätte eine Person zwei Dienste gleichzeitig ("
+                                 f"{_shift_line(candidate, by_area, names)} und {_shift_line(clash, by_area, names)}). Bitte zuerst einen "
+                                 "der beiden ändern.")
+    return changes, dropped
+
+
+def _pauses_in(shifts: list[dict], duty: dict) -> list[dict]:
+    span = duty_checks._span(duty)
+    if not span:
+        return []
+    return [row for row in shifts if row.get("kind") == "break" and not row.get("removed") and row.get("user_id") == duty.get("user_id")
+            and row.get("area_id") == duty.get("area_id") and duty_checks._span(row)
+            and span[0] <= duty_checks._span(row)[0] and duty_checks._span(row)[1] <= span[1]]
+
+
+async def _write_retime(db, changes: dict, dropped: list[dict], me: dict, now: str) -> None:
+    for block_id, values in changes.items():
+        await db.duty_shifts.update_one({"id": block_id}, {"$set": {**values, "updated_at": now, "updated_by": me["id"]}})
+    # Weggefallene Pausen wie „Entfernen“: veröffentlicht bleibt sie bis zum nächsten Veröffentlichen als „entfällt“ stehen.
+    for pause in dropped:
+        if pause.get("published"):
+            await db.duty_shifts.update_one({"id": pause["id"]}, {"$set": {"removed": True, "updated_at": now, "updated_by": me["id"]}})
+        else:
+            await db.duty_shifts.delete_one({"id": pause["id"]})
+
+
+async def save_shift_defs(db, event: dict, raw_list, expected, me: dict) -> dict:
+    """Die Schichten des Events speichern (#2718) - die ganze Liste. Geänderte Zeiten ziehen die Blöcke mit; gelöschte Schichten
+    nehmen ihre eigenen Zeiten in den Bereichen mit. Antwort: wie viele Blöcke mitgezogen sind und welche Pausen wegfielen."""
+    async with _Locked(db, event):
+        roster = await load_roster(db, event)
+        expected = _check_version(roster, expected)
+        days = plan_days(event, roster)
+        if not days:
+            raise DutyError(409, "Das Event hat noch keinen Termin – erst Beginn und Ende des Events eintragen.")
+        try:
+            defs = duty_shift_defs.clean_defs(raw_list, days, duty_shift_defs.defs_of(roster))
+        except duty_shift_defs.DefError as exc:
+            raise DutyError(400, str(exc)) from None
+        kept = {row["id"] for row in defs}
+        areas = [{**area, "shift_overrides": [row for row in area.get("shift_overrides") or [] if row.get("shift_id") in kept]}
+                 if area.get("shift_overrides") else area for area in roster.get("areas") or []]
+        shifts = await load_shifts(db, roster)
+        changes, dropped = _retime(event, roster, defs, areas, shifts, mark=roster.get("published_version") is not None)
+        now = now_utc().isoformat()
+        rules = {**(roster.get("rules") or {}), **duty_checks.rules_of(roster), "shifts": defs}
+        await _bump(db, roster, expected, me, now, {"rules": rules, "areas": areas})
+        await _write_retime(db, changes, dropped, me, now)
+    await _audit(db, "duty.shift_defs.update", me, event, {"count": len(defs), "moved": len(changes)})
+    areas_by_id = {area["id"]: area for area in areas}
+    return {"moved": sum(1 for block in shifts if block["id"] in changes and block.get("kind", "duty") == "duty"),
+            "dropped": [_shift_line(pause, areas_by_id) for pause in sorted(dropped, key=lambda pause: pause["start_at"])]}
 
 
 async def delete_shift(db, event: dict, shift_id: str, expected, me: dict) -> None:
@@ -726,7 +1003,11 @@ async def print_view(db, event: dict, *, phone: bool = False) -> dict:
                    "contact_phone": (area.get("contact_phone") or None) if phone else None} for area in areas],
         "blocks": [{"id": shift["id"], "area_id": shift.get("area_id"), "user_id": shift.get("user_id"), "kind": shift.get("kind") or "duty",
                     "name": names.get(shift.get("user_id")) or "Unbekannt", "event_day": shift.get("event_day"),
-                    "start_at": shift.get("start_at"), "end_at": shift.get("end_at")} for shift in shifts],
+                    "start_at": shift.get("start_at"), "end_at": shift.get("end_at"), "shift_id": shift.get("shift_id")} for shift in shifts],
+        # Druck mit Schicht-Spalten (#2718): die Schichten und je Tag, Schicht und Bereich die Zeit der Zelle.
+        "shift_defs": [{key: row.get(key) for key in ("id", "name", "start", "end")} for row in duty_shift_defs.defs_of(roster)],
+        "shift_cells": [{key: cell[key] for key in ("event_day", "shift_id", "area_id", "start", "end", "start_at", "end_at", "overridden")}
+                        for cell in duty_shift_defs.cells(days, duty_shift_defs.defs_of(roster), areas, shifts)],
     }
 
 
@@ -749,13 +1030,16 @@ async def mark_schedule_checked(db, event: dict, expected, me: dict) -> None:
 
 # ---------------------------------------------------------------- Veröffentlichen
 
-def _shift_line(values: dict, areas: dict[str, dict]) -> str:
-    """„Sa 14. März · 10:00–14:00 · Einlass“ bzw. „… · Pause“ - ohne Telefon, ohne fremde Namen."""
+def _shift_line(values: dict, areas: dict[str, dict], shift_names: dict[str, str] | None = None) -> str:
+    """„Sa 14. März · 10:00–14:00 · Einlass“ bzw. „… · Pause“ - ohne Telefon, ohne fremde Namen. Mit Schicht (#2718):
+    „Sa 14. März · Früh 08:00–13:00 · Einlass“."""
     start, end = as_utc(values.get("start_at")), as_utc(values.get("end_at"))
     if not start or not end:
         return ""
     where = "Pause" if values.get("kind") == "break" else (areas.get(values.get("area_id")) or {}).get("name") or "Bereich"
-    return f"{format_date(start, relative=False)} · {format_clock(start)}–{format_clock(end)} · {where}"
+    shift = (shift_names or {}).get(values.get("shift_id")) if values.get("shift_id") else None
+    when = f"{shift} {format_clock(start)}–{format_clock(end)}" if shift else f"{format_clock(start)}–{format_clock(end)}"
+    return f"{format_date(start, relative=False)} · {when} · {where}"
 
 
 def _affected_users(shifts: list[dict], roster: dict) -> set[str]:
@@ -797,17 +1081,21 @@ def _changes_for(user_id: str, shifts: list[dict], roster: dict) -> list[str]:
     areas = {area["id"]: area for area in _areas_by_id_list(roster)}
     published_areas = {area["id"]: area for area in roster.get("published_areas") or []}
     current_areas = {area["id"]: area for area in roster.get("areas") or []}
+    # Schichten (#2718): der neue Stand mit den aktuellen Namen, der alte mit denen beim letzten Veröffentlichen.
+    names_now = duty_shift_defs.names(roster)
+    names_before = duty_shift_defs.names(roster, published=True)
     rows: list[tuple[str, str]] = []
     for shift in shifts:
         before = shift.get("published")
         mine_now = not shift.get("removed") and shift.get("user_id") == user_id
         mine_before = bool(before) and before.get("user_id") == user_id
         if mine_now and not mine_before:
-            rows.append((shift["start_at"], f"Neu: {_shift_line(shift, current_areas)}"))
+            rows.append((shift["start_at"], f"Neu: {_shift_line(shift, current_areas, names_now)}"))
         elif mine_before and not mine_now:
-            rows.append((before["start_at"], f"Entfällt: {_shift_line(before, published_areas or areas)}"))
+            rows.append((before["start_at"], f"Entfällt: {_shift_line(before, published_areas or areas, names_before)}"))
         elif mine_now and before != _snapshot(shift):
-            rows.append((shift["start_at"], f"Geändert: {_shift_line(shift, current_areas)} (vorher {_shift_line(before, published_areas or areas)})"))
+            rows.append((shift["start_at"], f"Geändert: {_shift_line(shift, current_areas, names_now)} "
+                                            f"(vorher {_shift_line(before, published_areas or areas, names_before)})"))
     changed = _changed_areas(roster)
     mine_areas = sorted({shift.get("area_id") for shift in shifts if not shift.get("removed") and shift.get("user_id") == user_id
                          and shift.get("kind", "duty") == "duty"} & set(changed))
@@ -845,13 +1133,18 @@ async def publish(db, event: dict, expected, me: dict) -> dict:
         stored = await _bump(db, roster, expected, me, now, {
             "status": "published", "published_version": expected + 1, "published_at": now, "published_by": me["id"],
             "published_areas": [_area_snapshot(area) for area in roster.get("areas") or []],
+            # Die Namen der Schichten (#2718), wie die Eingeteilten sie in „Mein Dienst“ sehen.
+            "published_shift_defs": duty_shift_defs.snapshot(duty_shift_defs.defs_of(roster)) or None,
             "reinstated": None,  # Der Hinweis „Absage zurückgenommen“ ist mit dem nächsten Veröffentlichen erledigt.
         })
         for shift in shifts:
             if shift.get("removed"):
                 await db.duty_shifts.delete_one({"id": shift["id"]})
             elif shift.get("published") != _snapshot(shift):
-                await db.duty_shifts.update_one({"id": shift["id"]}, {"$set": {"published": _snapshot(shift), "published_at": now}})
+                await db.duty_shifts.update_one({"id": shift["id"]}, {"$set": {"published": _snapshot(shift), "published_at": now,
+                                                                               "shift_moved": None}})
+        # Der Hinweis „Schicht geändert“ (#2718) ist mit dem Veröffentlichen erledigt.
+        await db.duty_shifts.update_many({"roster_id": roster["id"], "shift_moved": {"$ne": None}}, {"$set": {"shift_moved": None}})
     # Weggefallene oder an eine andere Person gegangene Blöcke (Stufe 2): ``duty_requests.publish`` schließt ihre offenen
     # Änderungswünsche - die Person erfährt „entfällt“ ohnehin.
     gone = [shift["id"] for shift in shifts if shift.get("removed")
@@ -957,7 +1250,7 @@ async def _notify_everyone(db, event: dict, *, key: str, title: str, intro: str,
         user = users.get(user_id)
         if not user:
             continue
-        lines = [f"{prefix}{_shift_line(block, areas)}" for block in own]
+        lines = [f"{prefix}{_shift_line(block, areas, duty_shift_defs.names(roster, published=True))}" for block in own]
         dedupe = key.format(roster=roster["id"], user=user_id)
         meta = {"category": CATEGORY, "event_id": event["id"], "dedupe_key": dedupe, "unique_dedupe": True, "importance": "important",
                 "timely": True, "starts_at": own[0].get("start_at")}
@@ -1055,11 +1348,16 @@ async def my_view(db, event: dict, user: dict | None, now: datetime | None = Non
                 # Telefon (Bauplan): nur, wer in diesem Bereich eingeteilt ist - sonst nie.
                 "contact_phone": (area.get("contact_phone") or None) if own else None, "mine": own}
 
+    # Schichten (#2718): Namen und Zeiten wie beim letzten Veröffentlichen.
+    published_defs = roster.get("published_shift_defs") or duty_shift_defs.defs_of(roster)
+    shift_names = duty_shift_defs.names(roster, published=True)
+
     def block(row: dict) -> dict:
         start, end = duty_time.wall_clocks(row.get("start_at"), row.get("end_at"))
         return {"id": row["id"], "kind": row.get("kind") or "duty", "area_id": row.get("area_id"), "event_day": row.get("event_day"),
                 "start_at": row.get("start_at"), "end_at": row.get("end_at"), "start": start, "end": end,
-                "minutes": duty_time.minutes(row.get("start_at"), row.get("end_at"))}
+                "minutes": duty_time.minutes(row.get("start_at"), row.get("end_at")),
+                "shift_id": row.get("shift_id"), "shift_name": shift_names.get(row.get("shift_id")) if row.get("shift_id") else None}
 
     plan = []
     for day in days + [{"date": d} for d in sorted({row.get("event_day") for row in published} - {day["date"] for day in days})]:
@@ -1082,6 +1380,19 @@ async def my_view(db, event: dict, user: dict | None, now: datetime | None = Non
     # Stufe 2: Wünsche gehen nur zu Bereichen, die es im Plan noch gibt. Eigene Wünsche und Tausch-Anfragen hängt
     # ``duty_requests.my_view`` an.
     current_area_ids = {area["id"] for area in roster.get("areas") or []}
+    # „Halber Tag frei“ (#2718): je eigenem Tag mit Schichten, an dem eine Schicht frei bleibt - „ab 13:00 frei“.
+    own_days: dict[str, list[dict]] = {}
+    for row in mine:
+        if row.get("kind", "duty") == "duty":
+            own_days.setdefault(row.get("event_day"), []).append(row)
+    free_days = {}
+    if len(published_defs) >= 2:
+        for day_date, rows_today in own_days.items():
+            free = duty_shift_defs.day_free(days, published_defs, day_date, rows_today)
+            if free:
+                free_days[day_date] = free
+    from services import duty_shift_wishes
+
     return {
         "event": {"id": event["id"], "name": event.get("name") or "Event", "slug": event.get("slug"), "status": event.get("status"),
                   "cancelled": event.get("status") == "cancelled", "url": f"/events/{event.get('slug') or event['id']}" if visible else None,
@@ -1091,6 +1402,9 @@ async def my_view(db, event: dict, user: dict | None, now: datetime | None = Non
         "mine": [block(row) for row in sorted(mine, key=lambda row: row.get("start_at") or "")],
         "areas": [{**area_view(area), "wishable": area["id"] in current_area_ids} for area in areas.values()],
         "plan": plan,
+        "day_free": free_days,
+        # Eine offene Abfrage der Schicht-Wünsche an die Person (#2718) - „Mein Dienst“ führt dorthin.
+        "shift_wishes": await duty_shift_wishes.helper_banner(db, event, roster, user, now=now),
     }
 
 
@@ -1136,7 +1450,12 @@ async def has_published_duty(db, user: dict | None, now: datetime | None = None)
     if not user or not user.get("id"):
         return False
     cutoff = ((now or now_utc()) - timedelta(hours=LISTED_AFTER_HOURS)).astimezone(timezone.utc).isoformat()
-    return bool(await db.duty_shifts.find_one({"published.user_id": user["id"], "published.end_at": {"$gte": cutoff}}, {"_id": 1}))
+    if await db.duty_shifts.find_one({"published.user_id": user["id"], "published.end_at": {"$gte": cutoff}}, {"_id": 1}):
+        return True
+    # Zu Schicht-Wünschen eingeladen (#2718): „Dienst“ führt dann zur Abfrage - auch ohne eingeteilten Dienst.
+    from services import duty_shift_wishes
+
+    return bool(await duty_shift_wishes.open_rows(db, user, now))
 
 
 # ---------------------------------------------------------------- Überblick (Leitung)
@@ -1249,10 +1568,11 @@ async def archive_block_reason(db, event: dict, now: datetime | None = None) -> 
 
 
 async def forget_event(db, event_id: str) -> None:
-    """Das Event wird gelöscht: Plan, Blöcke und Änderungswünsche gehen mit."""
+    """Das Event wird gelöscht: Plan, Blöcke, Änderungs- und Schicht-Wünsche gehen mit."""
     await db.duty_shifts.delete_many({"event_id": event_id})
     await db.duty_rosters.delete_many({"event_id": event_id})
     await db.duty_requests.delete_many({"event_id": event_id})
+    await db.duty_shift_wishes.delete_many({"event_id": event_id})
 
 
 # ---------------------------------------------------------------- Datenschutz
@@ -1309,5 +1629,5 @@ async def export_contacts(db, user_id: str) -> list[dict]:
 
 def export_shift(row: dict) -> dict:
     """Auskunft: der eigene Block - ohne Kennungen anderer Personen."""
-    return {key: row.get(key) for key in ("id", "event_id", "area_id", "kind", "event_day", "start_at", "end_at", "removed",
+    return {key: row.get(key) for key in ("id", "event_id", "area_id", "kind", "event_day", "start_at", "end_at", "shift_id", "removed",
                                           "published_at", "seen_at", "created_at", "updated_at")}
