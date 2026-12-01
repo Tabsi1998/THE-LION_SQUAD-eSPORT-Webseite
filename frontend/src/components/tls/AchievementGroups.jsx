@@ -242,7 +242,7 @@ export function AchievementGroupsView({
           <span className="tls-type-label text-quiet">{groupCountLabel(ordered.length)}</span>
         </div>
         <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-          {ordered.map((g) => <GroupCard key={g.code} group={g} earnedOnly={earnedOnly} rarity={rarity} pins={pins} share={share} />)}
+          {ordered.map((g) => <GroupCard key={g.code} group={g} earnedOnly={earnedOnly} filtered={filtering} rarity={rarity} pins={pins} share={share} />)}
           {showHiddenCard && <HiddenSummaryCard hidden={hidden} />}
         </div>
       </div>
@@ -280,7 +280,7 @@ export function AchievementGroupsView({
             </div>
             {isClub && clubTeaser && <ClubShowcaseNote className="mb-4" />}
             <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-              {byCat[cat].map(g => <GroupCard key={g.code} group={g} earnedOnly={earnedOnly} rarity={rarity} pins={pins} share={share} />)}
+              {byCat[cat].map(g => <GroupCard key={g.code} group={g} earnedOnly={earnedOnly} filtered={filtering} rarity={rarity} pins={pins} share={share} />)}
               {cat === "hidden" && showHiddenCard && <HiddenSummaryCard hidden={hidden} />}
             </div>
           </section>
@@ -394,7 +394,7 @@ function RetiredReason({ reason, id, testId }) {
   );
 }
 
-function GroupCard({ group, earnedOnly = false, rarity = null, pins = null, share = null }) {
+function GroupCard({ group, earnedOnly = false, filtered = false, rarity = null, pins = null, share = null }) {
   const [open, setOpen] = useState(false);
   // Nach Rang, dann Level (#2739): Bronze und Silber teilen sich ein altes Level - oben steht die höhere Stufe.
   const byRank = (a, b) => (Number(a.rank || 0) - Number(b.rank || 0)) || (Number(a.level || 0) - Number(b.level || 0));
@@ -515,7 +515,7 @@ function GroupCard({ group, earnedOnly = false, rarity = null, pins = null, shar
           >
             <div className={`border-t border-white/5 ${usesPath ? "py-4" : "px-4 py-3 space-y-2"}`} data-testid={`achievement-group-${group.code}-tiers`}>
               {usesPath
-                ? <TierPath group={group} earnedOnly={earnedOnly} rarity={rarity} pins={pins} share={!group.member_only ? share : null} />
+                ? <TierPath group={group} earnedOnly={earnedOnly} filtered={filtered} rarity={rarity} pins={pins} share={!group.member_only ? share : null} />
                 : group.tiers.map((t) => <TierCompact key={t.code} tier={t} group={group} accent={accent} isNegative={isNegative} rarityPercent={!isNegative ? rarity?.tiers?.[t.code] : undefined} pins={!isNegative ? pins : null} share={!isNegative && !group.member_only ? share : null} />)}
             </div>
           </motion.div>
@@ -660,11 +660,21 @@ function TierDetail({ tier, group, label, rarityPercent, pins, share }) {
   );
 }
 
-function NextStep({ group, tiers, state }) {
+/**
+ * „Alle N Stufen geschafft“ stimmt nur, wenn wirklich alle Stufen der Gruppe da sind (Review #2739): nicht bei geheimen
+ * oder nicht mehr erreichbaren Gruppen (der Server schickt dort nur Erhaltenes), nicht bei Gruppen der Leitung (wer sie
+ * nicht ganz sieht, bekommt nur Erhaltenes) und nicht, solange ein Filter Stufen ausblendet.
+ */
+export function showsAllDone(group, tiers, { filtered = false } = {}) {
+  if (filtered || group?.hidden || group?.retired || group?.staff_only) return false;
+  return tiers.length > 0 && tiers.every((tier) => tier.earned);
+}
+
+function NextStep({ group, tiers, state, filtered = false }) {
   const { next, last, frac } = state;
   if (!next) {
     const top = tiers[tiers.length - 1];
-    if (!tiers.every((tier) => tier.earned)) return null;
+    if (!showsAllDone(group, tiers, { filtered })) return null;
     return (
       <div className="tls-path__done tls-type-small text-white/70" data-testid={`achievement-path-done-${group.code}`}>
         Alle {tiers.length} Stufen geschafft – <b style={{ color: medalTextColor(top.material) }}>{levelLabel(top.level, group, top)}</b>.
@@ -704,7 +714,7 @@ function NextStep({ group, tiers, state }) {
   );
 }
 
-function TierPath({ group, earnedOnly = false, rarity = null, pins = null, share = null }) {
+function TierPath({ group, earnedOnly = false, filtered = false, rarity = null, pins = null, share = null }) {
   const tiers = group.tiers;
   const state = pathState(tiers);
   const [selected, setSelected] = useState(state.selected);
@@ -732,7 +742,7 @@ function TierPath({ group, earnedOnly = false, rarity = null, pins = null, share
 
   return (
     <div className="tls-path" data-testid={`achievement-path-${group.code}`}>
-      {!earnedOnly && <NextStep group={group} tiers={tiers} state={state} />}
+      {!earnedOnly && <NextStep group={group} tiers={tiers} state={state} filtered={filtered} />}
       <div className="tls-path__scroll" ref={scroller} data-testid={`achievement-path-scroll-${group.code}`}>
         <div className="tls-path__track" style={{ "--tls-path-n": tiers.length }}>
           <span className="tls-path__line" aria-hidden="true" />

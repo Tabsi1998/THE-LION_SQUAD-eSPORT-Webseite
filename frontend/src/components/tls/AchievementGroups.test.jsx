@@ -1,6 +1,6 @@
 import { fireEvent, render, screen, within } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
-import { AchievementGroupsView, groupCountLabel, isLegendaryTier } from "./AchievementGroups";
+import { AchievementGroupsView, groupCountLabel, isLegendaryTier, showsAllDone } from "./AchievementGroups";
 
 // Gefundene Geheime „spackten rum“: Level 5 aus der alten Leiter machte sie rot wie Legendär, die Karte pulsierte, das
 // Fragezeichen drehte sich endlos und blieb in der Liste stehen - als wäre der Erfolg noch verborgen. Dazu stand bei
@@ -181,6 +181,23 @@ describe("Pfad (#2739)", () => {
     } finally {
       window.Element.prototype.animate = animate;
     }
+  });
+
+  test("„Alle … geschafft“ nur, wenn wirklich alle Stufen da sind - nicht bei Geheim, nicht mehr erreichbar, Leitung oder Filter (Review #2739)", () => {
+    const all = PLAYMAKER.tiers.map((tier) => ({ ...tier, earned: true, earned_at: "2026-11-01T10:00:00+00:00" }));
+    for (const extra of [{ hidden: true }, { retired: true }, { staff_only: true }]) {
+      const { unmount } = renderGroups([{ ...PLAYMAKER, ...extra, tiers: all }]);
+      openGroup("matches_played");
+      expect(screen.queryByTestId("achievement-path-done-matches_played"), JSON.stringify(extra)).toBeNull();
+      unmount();
+    }
+    // Filter „Erreicht“: übrig bleiben nur die erreichten Stufen - das ist nicht „alle geschafft“.
+    render(<MemoryRouter><AchievementGroupsView groups={[PLAYMAKER]} filters={{ status: "earned" }} /></MemoryRouter>);
+    openGroup("matches_played");
+    expect(screen.getByTestId("achievement-path-matches_played")).toBeInTheDocument();
+    expect(screen.queryByTestId("achievement-path-done-matches_played")).toBeNull();
+    expect(showsAllDone(PLAYMAKER, all)).toBe(true);
+    expect(showsAllDone(PLAYMAKER, all, { filtered: true })).toBe(false);
   });
 
   test("eine Stufe und Geheim / Fun bleiben kompakt - ohne Pfad", () => {
