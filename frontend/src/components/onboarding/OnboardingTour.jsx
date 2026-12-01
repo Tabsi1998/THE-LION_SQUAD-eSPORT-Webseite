@@ -29,6 +29,7 @@ const DESKTOP = "(min-width: 1024px)";
 const EDGE = 16;
 const GAP = 14;
 const RING_PAD = 6;
+const RING_EDGE = 2;
 
 const clamp = (value, low, high) => Math.min(Math.max(value, low), Math.max(low, high));
 
@@ -61,6 +62,16 @@ function useFreeToShow(active) {
   return Boolean(hasChoice && !ceremony && !overlayBusy(TOUR_OVERLAY) && noModal);
 }
 
+/** Der Ring um einen Bereich - mit etwas Luft, aber nie über den Rand des Fensters hinaus (Review N4): Er zeichnet seinen
+ *  Strich `RING_EDGE` px außen herum, so bleibt er auch an Kopfzeile und unterer Leiste ganz zu sehen. */
+function ringBox(rect, width, height) {
+  const left = Math.max(RING_EDGE, rect.left - RING_PAD);
+  const top = Math.max(RING_EDGE, rect.top - RING_PAD);
+  const right = Math.min(width - RING_EDGE, rect.right + RING_PAD);
+  const bottom = Math.min(height - RING_EDGE, rect.bottom + RING_PAD);
+  return { x: Math.round(left), y: Math.round(top), w: Math.round(Math.max(0, right - left)), h: Math.round(Math.max(0, bottom - top)) };
+}
+
 function sameLayout(a, b) {
   return JSON.stringify(a) === JSON.stringify(b);
 }
@@ -72,7 +83,7 @@ function computeLayout(step, card) {
   const desktop = isDesktop();
   const target = findTarget(step);
   const rect = target?.getBoundingClientRect() || null;
-  const ring = rect ? { x: Math.round(rect.left - RING_PAD), y: Math.round(rect.top - RING_PAD), w: Math.round(rect.width + RING_PAD * 2), h: Math.round(rect.height + RING_PAD * 2) } : null;
+  const ring = rect ? ringBox(rect, width, height) : null;
   const cardWidth = card?.offsetWidth || 380;
   const cardHeight = card?.offsetHeight || 240;
   let place = null;

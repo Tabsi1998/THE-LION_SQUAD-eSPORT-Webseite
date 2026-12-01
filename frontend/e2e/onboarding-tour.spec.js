@@ -88,6 +88,22 @@ async function boxOf(locator) {
   return box;
 }
 
+// Wie weit liegt der Ring neben dem Bereich? Erwartet: 6 px Luft rundum, am Fensterrand 2 px davor begrenzt (Review N4).
+// Größte Abweichung einer Kante in px; dazu, ob der Ring ganz im Fenster liegt.
+function ringOffset(page, selector) {
+  return page.evaluate((sel) => {
+    const ring = document.querySelector('[data-testid="onboarding-ring"]').getBoundingClientRect();
+    const target = document.querySelector(sel).getBoundingClientRect();
+    const [vw, vh] = [window.innerWidth, window.innerHeight];
+    const want = {
+      left: Math.max(2, target.left - 6), top: Math.max(2, target.top - 6),
+      right: Math.min(vw - 2, target.right + 6), bottom: Math.min(vh - 2, target.bottom + 6),
+    };
+    const off = Math.max(...["left", "top", "right", "bottom"].map((edge) => Math.abs(ring[edge] - want[edge])));
+    return { off, inside: ring.left >= 2 && ring.top >= 2 && ring.right <= vw - 2 && ring.bottom <= vh - 2 };
+  }, selector);
+}
+
 for (const [width, height] of [[390, 844], [1440, 900]]) {
   test.describe(`${width} px`, () => {
     test.skip(({ isMobile }) => Boolean(isMobile), "die Breiten stehen hier ausdrücklich");
@@ -107,8 +123,11 @@ for (const [width, height] of [[390, 844], [1440, 900]]) {
       const ring = page.getByTestId("onboarding-ring");
       await expect(ring).toBeVisible();
       const target = page.getByTestId(phone ? "bottom-nav-profile" : "nav-user");
-      const [ringBox, targetBox] = [await boxOf(ring), await boxOf(target)];
-      expect(Math.abs(ringBox.x + ringBox.width / 2 - (targetBox.x + targetBox.width / 2))).toBeLessThan(4);
+      const targetBox = await boxOf(target);
+      // Er sitzt auf dem Bereich und bleibt ganz im Fenster - auch die Leiste unten liegt am Rand (Review N4).
+      const placed = await ringOffset(page, phone ? '[data-testid="bottom-nav-profile"]' : '[data-testid="nav-user"]');
+      expect(placed.off).toBeLessThanOrEqual(1);
+      expect(placed.inside).toBe(true);
       // Die Karte verdeckt die Leiste unten nicht (Handy) und bleibt im Fenster.
       const cardBox = await boxOf(card);
       expect(cardBox.x).toBeGreaterThanOrEqual(0);
@@ -196,12 +215,8 @@ for (const [width, height] of [[390, 844], [1440, 900]]) {
       await page.mouse.wheel(0, 600);
       await page.waitForTimeout(600);
       expect(await page.evaluate(() => window.scrollY)).toBe(0);
-      const offset = await page.evaluate((selector) => {
-        const ring = document.querySelector('[data-testid="onboarding-ring"]').getBoundingClientRect();
-        const target = document.querySelector(selector).getBoundingClientRect();
-        return Math.max(Math.abs(ring.left + ring.width / 2 - (target.left + target.width / 2)), Math.abs(ring.top + ring.height / 2 - (target.top + target.height / 2)));
-      }, phone ? '[data-testid="bottom-nav-profile"]' : '[data-testid="nav-user"]');
-      expect(offset).toBeLessThanOrEqual(1);
+      const placed = await ringOffset(page, phone ? '[data-testid="bottom-nav-profile"]' : '[data-testid="nav-user"]');
+      expect(placed.off).toBeLessThanOrEqual(1);
       // Nach dem Rundgang scrollt die Seite wieder.
       await page.getByTestId("onboarding-skip").click();
       await expect(page.getByTestId("onboarding-card")).toHaveCount(0);

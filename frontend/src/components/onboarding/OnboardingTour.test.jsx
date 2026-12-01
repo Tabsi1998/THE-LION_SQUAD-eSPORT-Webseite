@@ -182,6 +182,26 @@ test("die Seite steht still, solange der Rundgang offen ist - und eine Kopfzeile
   expect(document.documentElement).not.toHaveAttribute("data-tour-open");
 });
 
+test("der Ring bleibt im Fenster, auch wenn der Bereich am Rand liegt (Review N4)", async () => {
+  const target = document.createElement("button");
+  target.setAttribute("data-testid", "nav-user");
+  target.setAttribute("data-probe", "");
+  // jsdom: 1024 × 768 - der Bereich stößt oben und rechts an den Rand.
+  target.getBoundingClientRect = () => ({ left: 940, top: 0, right: 1024, bottom: 40, width: 84, height: 40, x: 940, y: 0, toJSON: () => ({}) });
+  document.body.appendChild(target);
+  await openTour();
+  const spot = screen.getByTestId("onboarding-ring").parentElement;
+  const [x, y] = spot.style.transform.match(/-?\d+(?:\.\d+)?px/g).map((value) => Number.parseFloat(value));
+  const w = Number.parseFloat(spot.style.width);
+  const h = Number.parseFloat(spot.style.height);
+  // Der Ring zeichnet 2 px außen herum - so bleibt er ganz zu sehen.
+  expect(x).toBeGreaterThanOrEqual(2);
+  expect(y).toBeGreaterThanOrEqual(2);
+  expect(x + w).toBeLessThanOrEqual(1024 - 2);
+  expect(y + h).toBeLessThanOrEqual(768 - 2);
+  expect(w).toBeGreaterThan(80);
+});
+
 test("ein sichtbarer Bereich leuchtet auf - ohne Ziel steht nur die Karte", async () => {
   const target = document.createElement("button");
   target.setAttribute("data-testid", "nav-user");
