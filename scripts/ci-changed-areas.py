@@ -66,6 +66,9 @@ BACKEND_READS = {
     "frontend/Dockerfile", "frontend/.dockerignore", "frontend/csp-connect-origins.sh",  # test_csp_connect_origins
     "mobile/src/notifications/channels.ts",  # test_push_channels_unit.py
     ".env.example",  # test_runtime_security_unit.py: jede Web-Push-Einstellung erreicht das Backend
+    # Nachgestellte Server-Stände im Browser-Test, gegen den Server geprüft (#2635): test_duty_checks_unit.py,
+    # test_notification_levels_unit.py.
+    "frontend/e2e/dienstplan.spec.js", "frontend/e2e/hilfe/daten.js",
 }
 # Vitest-Tests des Webs lesen aus App und Backend:
 WEB_UNIT_READS = {
