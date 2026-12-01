@@ -20,6 +20,7 @@ nicht berührt, ist der Rest frei - „ab 13:00 frei“, „bis 13:00 frei“.
 """
 from __future__ import annotations
 
+import re
 from datetime import datetime
 
 from models import new_id
@@ -96,10 +97,13 @@ def clean_defs(raw_list, days: list[dict], previous: list[dict] | None = None) -
             wanted = {keys.get(str(value).strip(), str(value).strip()) for value in chosen if str(value or "").strip()}
             if not wanted:
                 raise DefError(f"{label}: Bitte mindestens einen Tag wählen.")
-            if any(value not in order for value in wanted):
+            # Ein Tag relativ zum Event, den es gerade nicht gibt (Event kürzer, weniger Aufbau-Tage), bleibt stehen - eine solche
+            # Schicht hält das Speichern der anderen nie auf (Review #2718, N2); der Hinweis „Schicht ohne Tag“ nennt ihn. Nur ein
+            # Datum, das nicht im Plan liegt, oder Unsinn lehnt der Plan ab.
+            if any(value not in order and not _relative_key(value) for value in wanted):
                 raise DefError(f"{label}: Diesen Tag gibt es im Plan nicht.")
             # Alle Tage gewählt heißt „an allen Tagen“ - so wandert die Schicht mit, wenn Aufbau- oder Abbau-Tage dazukommen.
-            day_list = None if wanted == set(order) else sorted(wanted, key=lambda value: order[value])
+            day_list = None if wanted == set(order) else sorted(wanted, key=lambda value: (order.get(value, len(order)), value))
         row_id = raw.get("id") if raw.get("id") in known else new_id()
         row = {"id": row_id, "name": name, "start": start, "end": end, "days": day_list}
         for day in days:
@@ -183,6 +187,17 @@ def applies(defn: dict, date: str, days: list[dict] | None = None) -> bool:
     if date in chosen:
         return True
     return bool(days) and day_keys(days).get(date) in chosen
+
+
+_RELATIVE = re.compile(r"^(event|setup|teardown):([1-9]\d?)$")
+
+
+def _relative_key(value: str) -> bool:
+    """„event:n“ (n bis 99) oder „setup:k“/„teardown:k“ (k bis 3) - ein Tag relativ zum Event, auch wenn es ihn gerade nicht gibt."""
+    match = _RELATIVE.match(str(value or ""))
+    if not match:
+        return False
+    return match.group(1) == duty_time.EVENT or int(match.group(2)) <= duty_time.EXTRA_DAYS_MAX
 
 
 KEY_WORDS = {duty_time.EVENT: "Event-Tag {n}", duty_time.SETUP: "Aufbau-Tag {n} vor dem Event", duty_time.TEARDOWN: "Abbau-Tag {n} nach dem Event"}

@@ -121,8 +121,13 @@ def test_tage_relativ_zum_event_folgen_einer_verschiebung():
     shorter = duty_time.plan_days({**event, "end_date": "2026-06-12T20:00:00+00:00"}, 0, 0)
     assert defs_mod.lost_days(rows, shorter) == {rows[0]["id"]: ["setup:1"], rows[1]["id"]: ["event:2"]}
     assert defs_mod.key_label("event:2") == "Event-Tag 2" and defs_mod.key_label("setup:1") == "Aufbau-Tag 1 vor dem Event"
-    with pytest.raises(defs_mod.DefError):
-        defs_mod.clean_defs([{"name": "X", "start": "08:00", "end": "09:00", "days": ["event:9"]}], days)
+    # Eine Schicht mit einem Tag, den es gerade nicht gibt, hält das Speichern nicht auf (Review #2718, N2): der Tag bleibt
+    # (kommt er zurück, gilt sie wieder), der Hinweis „Schicht ohne Tag“ nennt ihn. Nur Unsinn wird abgelehnt.
+    kept = defs_mod.clean_defs([{"name": "X", "start": "08:00", "end": "09:00", "days": ["event:9", "event:1"]}], days)
+    assert kept[0]["days"] == ["event:1", "event:9"] and defs_mod.lost_days(kept, days) == {kept[0]["id"]: ["event:9"]}
+    for wrong in (["quatsch"], ["event:x"], ["setup:4"], ["2031-01-01"]):
+        with pytest.raises(defs_mod.DefError):
+            defs_mod.clean_defs([{"name": "X", "start": "08:00", "end": "09:00", "days": wrong}], days)
 
 
 def test_doppelte_stunde_im_oktober_sagt_welche_zeit_gemeint_ist():

@@ -3,7 +3,7 @@
 // lassen sich übernehmen und speichern. Ändern sich die Zeiten einer Schicht, ziehen die eingeteilten Dienste mit - gemeldet wird mit
 // „Änderungen veröffentlichen“.
 import { useEffect, useState } from "react";
-import { BookmarkPlus, CalendarCheck, Inbox, Pencil, Plus, Send, Trash2 } from "lucide-react";
+import { AlertTriangle, BookmarkPlus, CalendarCheck, Inbox, Pencil, Plus, Send, Trash2 } from "lucide-react";
 import { AdminSheet } from "@/components/tls/AdminSheet";
 import { FormGrid, FormSection } from "@/components/tls/AdminForm";
 import { SelectField, TextField } from "@/components/tls/FormFields";
@@ -145,8 +145,14 @@ function WishTable({ view }) {
 /** Die Schichten bearbeiten - Name, von–bis (Ende vor Beginn heißt nach Mitternacht) und an welchen Tagen. */
 export function DutyShiftDefsSheet({ view, saving = false, onClose, onSave }) {
   const days = view.event.days || [];
-  // Tage relativ zum Event (#2718): im Formular nur die, die es im Plan gibt - fehlt einer, wählt die Leitung neu.
-  const [rows, setRows] = useState(() => (view.roster.shift_defs || []).map((def) => ({ ...def, key: def.id, days: presentKeys(def, days) })));
+  // Tage relativ zum Event (#2718): im Formular nur die, die es im Plan gibt. Fehlt einer (`lost`), stehen die Tage trotzdem zur
+  // Wahl; solange die Leitung sie nicht anfasst (`touched`), geht die Schicht unverändert zurück - eine kaputte Schicht hält das
+  // Speichern der anderen nie auf (Review #2718, N2).
+  const [rows, setRows] = useState(() => (view.roster.shift_defs || []).map((def) => {
+    const present = presentKeys(def, days);
+    return { ...def, key: def.id, days: present, stored: def.days, touched: false,
+      lost: def.days ? def.days.filter((value) => !dayOfKey(days, value)) : [] };
+  }));
   const [sets, setSets] = useState([]);
   const [setName, setSetName] = useState("");
   const [problem, setProblem] = useState("");
@@ -158,7 +164,12 @@ export function DutyShiftDefsSheet({ view, saving = false, onClose, onSave }) {
   const toggleDay = (row, dayKey) => {
     const current = row.days || days.map((day) => day.key);
     const next = current.includes(dayKey) ? current.filter((value) => value !== dayKey) : [...current, dayKey];
-    set(row.key, { days: next.length === days.length ? null : next });
+    set(row.key, { days: next.length === days.length ? null : next, touched: true });
+  };
+  // Was gespeichert wird: Mit nur einem Tag im Plan heißt jede Wahl „alle Tage“; unberührt bleibt die Schicht, wie sie war.
+  const daysToSend = (row) => {
+    if (days.length <= 1) return null;
+    return row.touched ? row.days : (row.stored ?? null);
   };
   const fromSet = (id) => {
     const chosen = sets.find((row) => row.id === id);
@@ -183,7 +194,9 @@ export function DutyShiftDefsSheet({ view, saving = false, onClose, onSave }) {
     event.preventDefault();
     const empty = rows.find((row) => !row.name.trim() || !row.start || !row.end);
     if (empty) return setProblem("Jede Schicht braucht Name, Beginn und Ende.");
-    const error = await onSave(rows.map((row) => ({ id: row.id || null, name: row.name.trim(), start: row.start, end: row.end, days: row.days })));
+    const noDay = rows.find((row) => Array.isArray(daysToSend(row)) && !daysToSend(row).length);
+    if (noDay) return setProblem(`„${noDay.name.trim()}“: Bitte mindestens einen Tag wählen.`);
+    const error = await onSave(rows.map((row) => ({ id: row.id || null, name: row.name.trim(), start: row.start, end: row.end, days: daysToSend(row) })));
     if (error) setProblem(error);
     return null;
   };
@@ -208,9 +221,15 @@ export function DutyShiftDefsSheet({ view, saving = false, onClose, onSave }) {
                   <Trash2 className="h-4 w-4" aria-hidden="true" />
                 </button>
               </div>
-              {days.length > 1 ? (
+              {row.lost?.length && !row.touched ? (
+                <p className="flex items-start gap-1.5 tls-type-small text-white" role="status" data-testid={`duty-def-lost-${position}`}>
+                  <AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0 text-warn" aria-hidden="true" />
+                  {row.lost.map(keyLabel).join(", ")} gibt es nicht mehr – {days.length > 1 ? "Tage neu wählen oder so lassen." : "mit „Speichern“ gilt die Schicht am Tag des Plans."}
+                </p>
+              ) : null}
+              {days.length > 1 || row.lost?.length ? (
                 <fieldset className="min-w-0">
-                  <legend className="mb-1.5 tls-type-label text-white/60">Tage {row.days ? "" : "· alle"}</legend>
+                  <legend className="mb-1.5 tls-type-label text-white/60">Tage {row.days && days.length > 1 ? "" : "· alle"}</legend>
                   <div className="flex flex-wrap gap-2">
                     {days.map((day) => {
                       const on = !row.days || row.days.includes(day.key);

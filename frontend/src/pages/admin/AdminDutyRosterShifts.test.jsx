@@ -181,6 +181,45 @@ test("„Schicht-Wünsche abfragen“: Tage, Frist, bisher Eingeteilte und einze
   await waitFor(() => expect(screen.queryByTestId("duty-ask-sheet")).toBeNull());
 });
 
+test("eine Schicht ohne Tag hält das Speichern nicht auf: ein Tag im Plan heißt alle Tage, sonst bleibt sie unberührt", async () => {
+  // Review #2718 (N2): Der Plan hat nur noch einen Tag, „Früh“ hing am zweiten.
+  const broken = { ...viewWith().roster, shift_defs: [{ ...EARLY, days: ["event:2"] }, LATE] };
+  serve(viewWith({ roster: broken, event: { ...viewWith().event, days: [{ ...DAY, key: "event:1" }] } }));
+  apiMock.put.mockResolvedValue({ data: viewWith() });
+  renderPage("/admin/events/e-1/dienstplan?tab=schichten");
+  expect(await screen.findByTestId("duty-def-sd-1")).toHaveTextContent("Event-Tag 2 (gibt es nicht mehr)");
+  fireEvent.click(screen.getByTestId("duty-defs-edit"));
+  const sheet = screen.getByTestId("duty-defs-sheet");
+  expect(within(sheet).getByTestId("duty-def-lost-0")).toHaveTextContent("Event-Tag 2 gibt es nicht mehr");
+  expect(within(sheet).getByTestId(`duty-def-day-0-${DAY.date}`)).toBeInTheDocument();
+  fireEvent.change(within(sheet).getByTestId("duty-def-end-1"), { target: { value: "19:00" } });
+  fireEvent.click(within(sheet).getByTestId("duty-defs-save"));
+  await waitFor(() => expect(apiMock.put).toHaveBeenCalledWith("/admin/events/e-1/duty/shift-defs", { version: 7, shifts: [
+    { id: "sd-1", name: "Früh", start: "10:00", end: "14:00", days: null }, { id: "sd-2", name: "Spät", start: "14:00", end: "19:00", days: null }] }));
+});
+
+test("mehrere Tage: eine Schicht mit fehlendem Tag bleibt unberührt, bis die Leitung ihre Tage wählt", async () => {
+  const second = { ...DAY, date: "2026-12-13", key: "event:2" };
+  const days = [{ ...DAY, key: "event:1" }, second];
+  const broken = { ...viewWith().roster, shift_defs: [{ ...EARLY, days: ["event:3"] }, LATE] };
+  serve(viewWith({ roster: broken, event: { ...viewWith().event, days } }));
+  apiMock.put.mockResolvedValue({ data: viewWith({ roster: broken, event: { ...viewWith().event, days } }) });
+  renderPage("/admin/events/e-1/dienstplan?tab=schichten");
+  fireEvent.click(await screen.findByTestId("duty-defs-edit"));
+  const sheet = screen.getByTestId("duty-defs-sheet");
+  fireEvent.change(within(sheet).getByTestId("duty-def-end-1"), { target: { value: "19:00" } });
+  fireEvent.click(within(sheet).getByTestId("duty-defs-save"));
+  await waitFor(() => expect(apiMock.put).toHaveBeenLastCalledWith("/admin/events/e-1/duty/shift-defs", { version: 7, shifts: [
+    { id: "sd-1", name: "Früh", start: "10:00", end: "14:00", days: ["event:3"] }, { id: "sd-2", name: "Spät", start: "14:00", end: "19:00", days: null }] }));
+  // Tage gewählt: dann gilt die Wahl; keiner gewählt sagt das Blatt selbst.
+  fireEvent.click(screen.getByTestId("duty-defs-edit"));
+  const again = screen.getByTestId("duty-defs-sheet");
+  fireEvent.click(within(again).getByTestId("duty-def-day-0-2026-12-13"));
+  fireEvent.click(within(again).getByTestId("duty-defs-save"));
+  await waitFor(() => expect(apiMock.put).toHaveBeenLastCalledWith("/admin/events/e-1/duty/shift-defs", { version: 7, shifts: [
+    { id: "sd-1", name: "Früh", start: "10:00", end: "14:00", days: ["event:2"] }, { id: "sd-2", name: "Spät", start: "14:00", end: "18:00", days: null }] }));
+});
+
 test("Besetzung je Schicht am Bereich: je Schicht Mindest- und Wunschzahl, gespeichert als Zeitraum mit genau ihren Zeiten", async () => {
   const view = viewWith();
   view.roster.areas[0].staffing = [{ id: "w-1", event_day: DAY.date, start: "10:00", end: "14:00", min: 2, want: 3 },
