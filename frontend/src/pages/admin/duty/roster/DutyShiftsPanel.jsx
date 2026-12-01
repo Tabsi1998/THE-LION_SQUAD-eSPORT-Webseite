@@ -11,8 +11,12 @@ import { PersonPicker } from "@/components/tls/PersonPicker";
 import { StatusChip } from "@/components/tls/StatusChip";
 import { api, formatRequestError } from "@/lib/api";
 import { formatWhen } from "@/lib/datetime";
+import { viennaDay } from "@/lib/vienna";
 import { dayLabel, isExtraDay } from "@/lib/dutyRoster";
 import { dayOfKey, defsFromSet, emptyShiftDef, keyLabel, presentKeys, wishRoundText } from "@/lib/dutyShifts";
+
+/** Höchstens so viele Personen je Abfrage - wie am Server (services/duty_shift_wishes.py, INVITE_MAX). */
+export const ASK_MAX = 300;
 
 /** Die vorgeschlagene Frist: drei Tage vor dem ersten Event-Tag - nicht vor heute und nicht nach dem letzten Tag des Plans. */
 export function defaultDeadline(firstDay, lastDay, today) {
@@ -254,7 +258,8 @@ export function DutyWishAskSheet({ view, saving = false, onClose, onSave }) {
   const assigned = new Set((view.shifts || []).filter((shift) => shift.kind === "duty").map((shift) => shift.user_id)).size;
   const eventDays = days.filter((day) => !isExtraDay(day));
   const lastDay = days[days.length - 1]?.date || "";
-  const today = new Date().toISOString().slice(0, 10);
+  // Der Wiener Tag (Review #2718) - kurz nach Mitternacht in Wien ist in UTC noch gestern.
+  const today = viennaDay(Date.now());
   const [form, setForm] = useState(() => ({
     days: (eventDays.length ? eventDays : days).map((day) => day.date),
     deadline: defaultDeadline(eventDays[0]?.date || days[0]?.date || "", lastDay, today),
@@ -333,6 +338,13 @@ export function DutyWishAskSheet({ view, saving = false, onClose, onSave }) {
         <CalendarCheck className="h-4 w-4 shrink-0" aria-hidden="true" />
         Bis zu {total === 1 ? "1 Person" : `${total} Personen`} (doppelte zählen einmal) · {form.days.length === 1 ? "1 Tag" : `${form.days.length} Tage`}
       </p>
+      {/* Der Server nimmt höchstens 300 Personen je Abfrage - die Seite sagt es vorher (Review #2718). Doppelte zählen dort einmal,
+          darum nur eine Warnung und keine Sperre. */}
+      {total > ASK_MAX ? (
+        <p className="rounded-sm border border-warn/40 bg-warn/10 px-3 py-2 tls-type-small text-white" role="status" data-testid="duty-ask-limit">
+          Höchstens {ASK_MAX} Personen je Abfrage. Gibt es keine Doppelten, lehnt der Server ab – dann in zwei Abfragen aufteilen.
+        </p>
+      ) : null}
       {problem ? <p className="rounded-sm border border-warn/40 bg-warn/10 px-3 py-2 tls-type-small text-white" role="alert" data-testid="duty-ask-problem">{problem}</p> : null}
     </AdminSheet>
   );
