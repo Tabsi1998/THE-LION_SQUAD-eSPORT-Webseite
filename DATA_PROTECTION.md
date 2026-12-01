@@ -24,7 +24,13 @@
   privatem Profil (Entscheidung 01.12.2026). Bei einem Profil, das nicht auf öffentlichen Listen stehen darf (öffentlich,
   nicht gesperrt, nicht abgeschaltet, nicht gelöscht), bleiben für andere verborgen: Profilbild, Anzeigename (kann ein
   echter Name sein), der Link aufs Profil und die Kontokennung. Gesperrte, abgeschaltete und gelöschte Konten stehen als
-  „Spieler“ da. Der Name einer Anmeldung (Turnier-Einzelanmeldung über Website, App, Event „Mitspielen“ und Discord,
+  „Spieler“ da. Damit der Benutzername nie ungewollt der Klarname ist, wählt ihn jede Person selbst
+  (`backend/services/usernames.py`, Merker `username_chosen`): Neue Google-Konten bekommen einen neutralen Vorschlag
+  („Loewe1234“, nie aus dem Namen bei Google) und wählen oder bestätigen ihn beim ersten Anmelden. Ältere Google-Konten,
+  deren Name bei der Anlage aus dem Namen bei Google gebildet wurde, erkennt der Server ohne Migration (Anmeldeweg Google,
+  nach einem später gesetzten Passwort über die Einwilligung aus der Google-Anlage); solange sie ihren Namen nicht gewählt
+  oder bestätigt haben und das Profil privat ist, stehen sie öffentlich als „Spieler“ da und sehen in Mein Bereich einmal
+  „Benutzername wählen?“. Der Name einer Anmeldung (Turnier-Einzelanmeldung über Website, App, Event „Mitspielen“ und Discord,
   Event-Anmeldung, Solo-Liga) ist von sich aus der Benutzername, nie der Anzeigename; wer selbst einen anderen Namen
   einträgt (die Leitung beim Eintragen, die Person als Spielnamen), macht diesen öffentlich. Bestehende Anmeldungen behalten
   ihren Namen. Das eigene Profilbild sieht jede Person immer, fremde nur bei gelistetem Profil – bei Events, Turnieren

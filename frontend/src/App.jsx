@@ -166,6 +166,7 @@ const MessagesPage = lazyPage(() => import("@/pages/user/MessagesPage"));
 const NotificationsPage = lazyPage(() => import("@/pages/user/NotificationsPage"));
 const MatchHubPage = lazyPage(() => import("@/pages/user/MatchHubPage"));
 const ConsentPage = lazyPage(() => import("@/pages/user/ConsentPage"));
+const UsernamePage = lazyPage(() => import("@/pages/user/UsernamePage"));
 // „Mein Bereich“ (#2059): ein Rahmen, jede Gruppe ein eigener Teil.
 const MeinBereichLayout = lazyPage(() => import("@/pages/user/meinBereich/MeinBereichLayout"));
 // Alte Adressen (/profile?tab=…, /members/*, /account/*, /my/*, /privacy-account) - die Zuordnung lädt erst bei Bedarf.
@@ -454,6 +455,7 @@ function App() {
           <Route path="/hub/matches/:id" element={<ProtectedRoute><MatchHubPage /></ProtectedRoute>} />
           <Route path="/privacy-account" element={<MeinBereichUmleitung />} />
           <Route path="/consent" element={<ProtectedRoute><ConsentPage /></ProtectedRoute>} />
+          <Route path="/benutzername" element={<ProtectedRoute><UsernamePage /></ProtectedRoute>} />
 
           {/* Alte Adressen des Mitgliederbereichs und des Kontos (#364, #1255, #296) - seit #2059 in „Mein Bereich“. */}
           <Route path="/members/area" element={<MeinBereichUmleitung />} />

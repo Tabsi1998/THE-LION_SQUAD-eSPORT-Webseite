@@ -84,8 +84,10 @@ export function GoogleAuthButton({
               toast.success(`Google verknüpft${result.data?.google_email ? `: ${result.data.google_email}` : ""}.`);
             } else {
               toast.success(result.data?._created ? "Willkommen im Rudel! Konto erstellt." : "Erfolgreich angemeldet.");
-              // Dieselbe Prüfregel wie Login, Registrieren und Mail-Link (#1225).
-              navigate(safeNextPath(returnPath));
+              // Dieselbe Prüfregel wie Login, Registrieren und Mail-Link (#1225). Ein neues Google-Konto wählt vorher seinen
+              // Benutzernamen (#2700) - er steht überall öffentlich, der Vorschlag ist neutral.
+              const target = safeNextPath(returnPath);
+              navigate(result.data?.username_choice_required ? `/benutzername?next=${encodeURIComponent(target)}` : target);
             }
             onSuccess?.(result.data);
           },

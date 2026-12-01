@@ -14,7 +14,7 @@ import { BallotChoice, normalizeBallotList } from "@/components/tls/ballot/Ballo
 // ein Band am unteren Rand, bis abgestimmt ist oder die Abstimmung schließt. Geheime Wahlen laufen auf Papier im Saal -
 // dafür gibt es nur den Hinweis. Im Admin und auf Anzeige-Seiten bleibt es still, wie bei den Zeremonien.
 
-const QUIET_PREFIXES = ["/admin", "/display", "/print", "/setup", "/consent"];
+const QUIET_PREFIXES = ["/admin", "/display", "/print", "/setup", "/consent", "/benutzername"];
 
 /**
  * Die Antwort des Servers in eine sichere Form (#986): nur echte Listen, nur Abstimmungen mit Kennung, Antworten mit

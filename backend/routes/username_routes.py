@@ -1,0 +1,72 @@
+"""Den eigenen Benutzernamen wählen (#2700, Entscheidung Fabian 01.12.2026) - Regeln in ``services/usernames.py``.
+
+- ``POST /api/users/me/username``: wählen oder den Vorschlag bestätigen. Das geht nur, solange der Name automatisch vergeben
+  ist (neues Google-Konto mit „Loewe1234“ oder älteres Google-Konto mit dem Namen aus der Anlage) - danach steht er fest,
+  wie bei jedem anderen Konto. Setzt ``username_chosen``; ab dann steht die Person öffentlich mit ihm da statt als
+  „Spieler“.
+- ``POST /api/users/me/username/hint/close``: der Hinweis „Benutzername wählen?“ in Mein Bereich ist weggeklickt.
+
+Nur für die angemeldete Person selbst.
+"""
+from __future__ import annotations
+
+from fastapi import APIRouter, Depends, HTTPException, Request
+from pydantic import BaseModel, Field
+
+from auth import get_current_user
+from database import get_db
+from models import now_utc, new_id
+from services.rate_limit import enforce_rate_limit
+from services.usernames import any_case, auto_named_ids, username_problem, username_state
+
+router = APIRouter(prefix="/api/users/me/username", tags=["users"])
+
+ALREADY_CHOSEN = "Dein Benutzername steht schon fest."
+TAKEN = "Benutzername bereits vergeben"
+
+
+class UsernameChoice(BaseModel):
+    username: str = Field(min_length=1, max_length=64)
+
+
+async def _state(db, me: dict) -> dict:
+    user = await db.users.find_one({"id": me["id"]}, {"_id": 0, "id": 1, "username": 1, "username_chosen": 1, "auth_provider": 1,
+                                                       "username_hint_closed_at": 1})
+    if not user:
+        raise HTTPException(404, "Konto nicht gefunden")
+    return {**user, **username_state(user, auto_named=user["id"] in await auto_named_ids(db, [user]))}
+
+
+@router.post("")
+async def choose_username(body: UsernameChoice, request: Request, me: dict = Depends(get_current_user)):
+    """Wählen oder bestätigen. Derselbe Name (auch nur anders geschrieben) bestätigt; ein anderer muss frei sein und der
+    Regel und dem Wortfilter genügen wie bei der Registrierung."""
+    await enforce_rate_limit(request, "username_choice", 20, 300, subject=me["id"])
+    db = get_db()
+    current = await _state(db, me)
+    if current["username_chosen"]:
+        raise HTTPException(409, ALREADY_CHOSEN)
+    wanted = body.username.strip()
+    problem = username_problem(wanted)
+    if problem:
+        raise HTTPException(400, f"Benutzername: {problem}")
+    if wanted.lower() != str(current.get("username") or "").lower():
+        if await db.users.find_one({**any_case(wanted), "id": {"$ne": me["id"]}}, {"_id": 0, "id": 1}):
+            raise HTTPException(409, TAKEN)
+        # Wortfilter (#417): dieselbe Prüfung wie bei der Registrierung - ein gesperrtes Wort kommt nicht ins System.
+        from services import word_filter
+        await word_filter.screen_field(db, wanted, kind="username", user_id=me["id"], ref_id=me["id"])
+    now = now_utc().isoformat()
+    await db.users.update_one({"id": me["id"]}, {"$set": {"username": wanted, "username_chosen": True, "updated_at": now}})
+    await db.audit_logs.insert_one({"id": new_id(), "action": "user.username.choose", "actor_id": me["id"], "target_id": me["id"],
+                                    "data": {"changed": wanted != current.get("username")}, "created_at": now})
+    return {"username": wanted, **username_state({"username_chosen": True})}
+
+
+@router.post("/hint/close")
+async def close_username_hint(request: Request, me: dict = Depends(get_current_user)):
+    await enforce_rate_limit(request, "username_hint", 20, 60, subject=me["id"])
+    db = get_db()
+    await db.users.update_one({"id": me["id"]}, {"$set": {"username_hint_closed_at": now_utc().isoformat()}})
+    current = await _state(db, me)
+    return {key: current[key] for key in ("username_chosen", "username_choice_required", "username_hint")}

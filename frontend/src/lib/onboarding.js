@@ -10,7 +10,7 @@ export const ONBOARDING_START_EVENT = "tls:onboarding-start";
 
 // Hier erscheint er nicht von selbst: Verwaltung, Anzeigen, Druck, Einrichtung, Einwilligung und die Seiten rund um
 // die Anmeldung - dort hat die Person gerade etwas anderes zu tun.
-const QUIET_PREFIXES = ["/admin", "/display", "/print", "/setup", "/consent", "/login", "/register", "/forgot-password",
+const QUIET_PREFIXES = ["/admin", "/display", "/print", "/setup", "/consent", "/benutzername", "/login", "/register", "/forgot-password",
   "/reset-password", "/verify-email", "/karte/pruefen", "/newsletter/abbestellen", "/sammel-mail"];
 
 export function onboardingQuiet(pathname = "") {

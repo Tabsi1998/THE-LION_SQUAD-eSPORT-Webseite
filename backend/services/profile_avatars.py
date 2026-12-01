@@ -17,7 +17,8 @@ Fremde (``listed_accounts``, ``hidden_names``, ``hidden_person_name``, ``stand_i
 öffentlichen Listen steht, bleiben verborgen: Bild, Anzeigename (kann ein echter Name sein), Profil-Link und die echte
 Kennung. Der Benutzername steht dann im Feld für den angezeigten Namen (``display_name``), nie als ``username`` - so baut
 weder Web noch App einen Link auf das Profil. Gesperrte, abgeschaltete und gelöschte Konten und Konten ohne
-Benutzername heißen „Spieler“ (``HIDDEN_PERSON_NAME``).
+Benutzername heißen „Spieler“ (``HIDDEN_PERSON_NAME``) - ebenso Konten, deren Name noch automatisch vergeben und nicht
+selbst gewählt ist (``usernames.username_auto_named``: Google-Anlage), damit nie ungewollt ein Klarname dasteht.
 
 - Teamseite (``routes/team_routes._outside_people``), für alle außer den oben Genannten (also auch für Admins ohne
   Zwei-Faktor): ein gelistetes Profil wie bisher; alle anderen mit Rolle unter ``hidden_person_name``, ohne Bild,
@@ -63,21 +64,27 @@ STAND_IN_PREFIX = "anon-"
 # Der Name, wenn es keinen Benutzernamen zu zeigen gibt (#2697, #2700): Konto gesperrt, abgeschaltet, gelöscht oder ohne
 # Benutzername.
 HIDDEN_PERSON_NAME = "Spieler"
-# Was ``hidden_person_name`` vom Konto braucht - mehr liest es nicht.
-HIDDEN_NAME_FIELDS = {"_id": 0, "id": 1, "username": 1, "is_active": 1, "is_banned": 1, "anonymized_at": 1}
+# Was ``hidden_person_name`` vom Konto braucht - mehr liest es nicht (mit ``usernames.USERNAME_CHOICE_FIELDS``).
+HIDDEN_NAME_FIELDS = {"_id": 0, "id": 1, "username": 1, "is_active": 1, "is_banned": 1, "anonymized_at": 1,
+                      "username_chosen": 1, "auth_provider": 1}
 
 
 def _account_gone(user: dict) -> bool:
     return user.get("is_active") is False or user.get("is_banned") is True or bool(user.get("anonymized_at"))
 
 
-def hidden_person_name(user: dict | None) -> str:
+def hidden_person_name(user: dict | None, *, auto_named: bool | None = None) -> str:
     """Der Name, unter dem Fremde eine Person ohne gelistetes Profil sehen - Teamseite, Matchchat, Fast Lap,
     Jahreswertung: der Benutzername (Gamertag), nie der Anzeigename; immer ohne Bild, Kennung und Link. „Spieler“, wenn
-    es keinen Benutzernamen gibt oder das Konto gesperrt, abgeschaltet oder gelöscht ist. ``user`` braucht dafür die
-    Felder aus ``HIDDEN_NAME_FIELDS``; wer sie nicht hat, nimmt ``hidden_names``."""
+    es keinen Benutzernamen gibt, das Konto gesperrt, abgeschaltet oder gelöscht ist oder der Name noch automatisch
+    vergeben und nicht selbst gewählt ist (#2700, ``usernames.username_auto_named``; ``auto_named`` sagt es von außen).
+    ``user`` braucht dafür die Felder aus ``HIDDEN_NAME_FIELDS``; wer sie nicht hat, nimmt ``hidden_names``."""
+    from services.usernames import username_auto_named
+
     user = user or {}
     if _account_gone(user):
+        return HIDDEN_PERSON_NAME
+    if (auto_named if auto_named is not None else username_auto_named(user) is True):
         return HIDDEN_PERSON_NAME
     return str(user.get("username") or "").strip() or HIDDEN_PERSON_NAME
 
@@ -89,11 +96,14 @@ def _ids(user_ids: Iterable[str | None] | None) -> set[str]:
 async def hidden_names(db, user_ids: Iterable[str | None]) -> dict[str, str]:
     """Kennung → ``hidden_person_name`` für alle Konten aus ``user_ids``, aus der Datenbank (mit Kontostand). Ein Konto,
     das es nicht mehr gibt, fehlt - dafür steht ``hidden_person_name(None)``."""
+    from services.usernames import auto_named_ids
+
     ids = _ids(user_ids)
     if not ids:
         return {}
     users = await db.users.find({"id": {"$in": sorted(ids)}}, HIDDEN_NAME_FIELDS).to_list(len(ids))
-    return {user["id"]: hidden_person_name(user) for user in users}
+    auto = await auto_named_ids(db, users)
+    return {user["id"]: hidden_person_name(user, auto_named=user["id"] in auto) for user in users}
 
 
 async def visible_avatars(db, user_ids: Iterable[str | None], viewer: dict | None) -> dict[str, str]:

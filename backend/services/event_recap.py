@@ -29,7 +29,7 @@ from services.competition_read import CompetitionReadModel, observe_structure_re
 from services.competition_standings import games_won_text, place_paths, standings_for_structure
 from services.event_roster import registration_players
 from services.fastlap_standings import championship_totals, effective_ms, official_query
-from services.profile_avatars import HIDDEN_PERSON_NAME, hidden_person_name, listed_accounts
+from services.profile_avatars import HIDDEN_PERSON_NAME, hidden_names, hidden_person_name, listed_accounts
 from services.visibility import lead_can_see, user_can_see
 from services.date_text import as_utc
 
@@ -266,25 +266,26 @@ async def fastlap_summaries(db, challenges: list[dict]) -> dict[str, dict]:
     return out
 
 
-def driver_name(user_id: str, users: dict[str, dict], named: set[str] | None) -> str:
+def driver_name(user_id: str, users: dict[str, dict], named: set[str] | None, hidden: dict[str, str] | None = None) -> str:
     """Name eines Fahrers im Podest (#2700, Regel aus ``services/profile_avatars.py``): gesperrt oder gelöscht neutral;
-    sonst mit Namen nur, wer in ``named`` steht (gelistetes Profil, die eigene Person) - ``None`` heißt alle (Leitung)."""
+    sonst mit Namen nur, wer in ``named`` steht (gelistetes Profil, die eigene Person) - ``None`` heißt alle (Leitung).
+    Die übrigen unter ``hidden`` (``profile_avatars.hidden_names``: der Benutzername oder „Spieler“)."""
     user = users.get(user_id)
     if user and not account_gone(user) and named is not None and user_id not in named:
-        return hidden_person_name(user)
+        return (hidden or {}).get(user_id) or hidden_person_name(user)
     return person_name(user)
 
 
-def fastlap_podium(summary: dict, users: dict[str, dict], named: set[str] | None = None) -> dict:
-    """Podest: mit einer Strecke die schnellsten Zeiten, mit mehreren die Wertung über alle Strecken. ``named``: wessen
-    Name stehen darf (``driver_name``)."""
+def fastlap_podium(summary: dict, users: dict[str, dict], named: set[str] | None = None, hidden: dict[str, str] | None = None) -> dict:
+    """Podest: mit einer Strecke die schnellsten Zeiten, mit mehreren die Wertung über alle Strecken. ``named`` und
+    ``hidden``: wessen Name stehen darf und wie die übrigen heißen (``driver_name``)."""
     tracks = summary["tracks"]
     if len(tracks) == 1:
         results = summary["per_track"][tracks[0]["id"]]["results"][:PODIUM_SIZE]
-        podium = [{"rank": row["rank"], "name": driver_name(row["user_id"], users, named), "time_ms": row["time_ms"],
+        podium = [{"rank": row["rank"], "name": driver_name(row["user_id"], users, named, hidden), "time_ms": row["time_ms"],
                    "detail": lap_label(row["time_ms"])} for row in results]
         return {"podium": podium, "track": tracks[0].get("name"), "tracks": 1}
-    podium = [{"rank": row["rank"], "name": driver_name(row["user_id"], users, named), "time_ms": None,
+    podium = [{"rank": row["rank"], "name": driver_name(row["user_id"], users, named, hidden), "time_ms": None,
                "detail": f"{row['points']} {'Punkt' if row['points'] == 1 else 'Punkte'}"} for row in summary["standings"][:PODIUM_SIZE]]
     return {"podium": podium, "track": None, "tracks": len(tracks)}
 
@@ -398,8 +399,9 @@ async def build(db, event: dict, user: dict | None, now: datetime | None = None,
         summary = summaries[challenge["id"]]
         people |= summary["drivers"]
         named = await fastlap_named(db, challenge["id"], user, _fastlap_podium_user_ids(summary))
+        hidden = {} if named is None else await hidden_names(db, _fastlap_podium_user_ids(summary) - named)
         fastlaps.append({"kind": "fastlap", "id": challenge["id"], "slug": challenge.get("slug"), "title": challenge.get("title") or "Fast Lap",
-                         **fastlap_podium(summary, users, named)})
+                         **fastlap_podium(summary, users, named, hidden)})
 
     payload = {
         "available": True,

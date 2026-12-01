@@ -49,6 +49,10 @@ export function ProtectedRoute({ children, requireArea = null, requireAdmin = fa
   if (user.consent_required && loc.pathname !== "/consent") {
     return <Navigate to="/consent" replace />;
   }
+  // Neues Google-Konto (#2700): erst den Benutzernamen wählen oder bestätigen - er steht überall öffentlich.
+  if (user.username_choice_required && loc.pathname !== "/benutzername" && loc.pathname !== "/consent") {
+    return <Navigate to={`/benutzername?next=${encodeURIComponent(`${loc.pathname}${loc.search}${loc.hash}`)}`} replace />;
+  }
   if (entrance || requireDuty) {
     const home = adminHome(user);
     if (home === "none") return <Navigate to="/403" replace state={{ noDuty: true, from: loc.pathname }} />;

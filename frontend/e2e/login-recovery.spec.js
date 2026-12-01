@@ -127,3 +127,43 @@ test("Google login hands MFA to the already mounted login page without browser s
   await expect(page.getByTestId("login-mfa-code")).toBeVisible();
   expect(await page.evaluate(() => sessionStorage.getItem("tls.mfa.ticket"))).toBeNull();
 });
+
+test("new Google account chooses its username before it goes on (#2700)", async ({ page }) => {
+  await page.addInitScript(() => {
+    let callback;
+    window.google = { accounts: { id: {
+      initialize(options) { callback = options.callback; },
+      renderButton(element) {
+        const button = document.createElement("button");
+        button.type = "button";
+        button.textContent = "Test Google login";
+        button.onclick = () => callback({ credential: "test-google-credential" });
+        element.appendChild(button);
+      },
+    } } };
+  });
+  await page.route("**/api/settings/public", (route) => route.fulfill({
+    contentType: "application/json", body: JSON.stringify({ google_configured: true, google_login_enabled: true, google_client_id: "test-client" }),
+  }));
+  const created = { id: "u-neu", username: "Loewe4711", display_name: "Probe Klarname", role: "player", _created: true,
+    username_chosen: false, username_choice_required: true, username_hint: false };
+  await page.route("**/api/auth/google/session", (route) => route.fulfill({ contentType: "application/json", body: JSON.stringify(created) }));
+  let chosen = null;
+  await page.route("**/api/users/me/username", async (route) => {
+    chosen = route.request().postDataJSON();
+    await route.fulfill({ contentType: "application/json", body: JSON.stringify({ username: chosen.username, username_chosen: true }) });
+  });
+  await page.goto("/login");
+  await dismissCookies(page);
+  await page.route("**/api/auth/me", (route) => route.fulfill({ contentType: "application/json", body: JSON.stringify(
+    chosen ? { ...created, username: chosen.username, username_chosen: true, username_choice_required: false } : created) }));
+  await page.getByRole("button", { name: "Test Google login" }).click();
+  await expect(page).toHaveURL(/\/benutzername\?next=/);
+  const input = page.getByTestId("username-choice-input");
+  await expect(input).toHaveValue("Loewe4711");
+  await expect(page.getByTestId("username-choice")).toContainText("für alle sichtbar");
+  await input.fill("Nachtfalke");
+  await page.getByTestId("username-choice-submit").click();
+  await expect(page).not.toHaveURL(/\/benutzername/);
+  expect(chosen).toEqual({ username: "Nachtfalke" });
+});

@@ -33,7 +33,7 @@ from services.notification_preferences import new_account_preferences
 from services.onboarding import new_account_fields as onboarding_fields
 from services import maintenance
 from services.private_fields import strip_private
-from services.usernames import username_from_name, username_taken
+from services.usernames import auto_named_ids, neutral_username, username_state, username_taken
 
 router = APIRouter(prefix="/api/auth", tags=["auth"])
 logger = logging.getLogger("tls.auth")
@@ -430,6 +430,8 @@ def _public_user(user: dict) -> dict:
     )
     doc["required_privacy_policy_version"] = privacy_version
     doc["required_terms_version"] = terms_version
+    # Benutzername selbst gewählt? (#2700) - ``/auth/me`` klärt dazu den offenen Fall mit der Einwilligung aus der Anlage.
+    doc.update(username_state(doc))
     return doc
 
 
@@ -739,6 +741,8 @@ async def register(body: UserRegister, request: Request, response: Response):
         "id": user_id,
         "email": email,
         "username": username,
+        # Selbst gewählt (#2700): der Name steht bei Turnieren, Teams und Ranglisten immer da.
+        "username_chosen": True,
         **password_fields(body.password),
         "display_name": username,
         "avatar_url": None, "banner_url": None,
@@ -841,25 +845,28 @@ async def _resolve_google_identity(credential: str, client_id: str) -> dict:
 
 
 
-async def _unique_username(db, base: str) -> str:
-    cleaned = username_from_name(base)
-    candidate = cleaned
-    suffix = 0
-    while await username_taken(db, candidate):
-        suffix += 1
-        candidate = f"{cleaned}{suffix}"
-    return candidate
+async def _neutral_username(db) -> str:
+    """Ein freier neutraler Benutzername („Loewe1234“, #2700) - nach einigen belegten Versuchen mit mehr Ziffern."""
+    for _ in range(20):
+        candidate = neutral_username()
+        if not await username_taken(db, candidate):
+            return candidate
+    while True:
+        candidate = f"{neutral_username()}{secrets.randbelow(900) + 100}"
+        if not await username_taken(db, candidate):
+            return candidate
 
 
 async def _google_names(db, name: str | None, email: str) -> tuple[str, str | None]:
-    """Benutzername und Anzeigename für ein neues Google-Konto (#2126). Den Namen hat die Person nicht hier getippt: Ein
-    Treffer im Wortfilter weist sie nicht ab, sondern gibt ihr einen neutralen Namen, den sie im Profil ändern kann."""
+    """Benutzername und Anzeigename für ein neues Google-Konto (#2126, #2700). Der Benutzername ist immer sichtbar - darum
+    nie aus dem Klarnamen oder der E-Mail, sondern ein neutraler Vorschlag, den die Person beim ersten Anmelden wählt oder
+    bestätigt (``username_chosen``). Der Name von Google wird der Anzeigename; er steht nur bei öffentlichem Profil. Ein
+    Treffer im Wortfilter weist sie nicht ab, sondern nimmt den neutralen Namen auch als Anzeigenamen."""
     from services import word_filter
-    username = await _unique_username(db, name or email.split("@")[0])
-    verdict = await word_filter.check_text(db, f"{name or ''} {username}")
-    if verdict["action"] != "hold":
+    username = await _neutral_username(db)
+    verdict = await word_filter.check_text(db, name or "")
+    if name and verdict["action"] != "hold":
         return username, name
-    username = await _unique_username(db, "player")
     return username, username
 
 
@@ -878,6 +885,8 @@ def _google_user_doc(email: str, name: str, picture: str | None, google_id: str 
         "is_club_member": False,
         "auth_provider": "google", "google_id": google_id,
         "google_email": email, "google_linked": True,
+        # Der Vorschlag ist noch nicht gewählt (#2700): beim ersten Anmelden wählen oder bestätigen.
+        "username_chosen": False,
         "discord_name": None, "discord_id": None,
         "switch_code": None, "steam_id": None, "epic_id": None,
         "psn_id": None, "xbox_id": None, "riot_id": None,
@@ -1064,6 +1073,8 @@ async def mobile_register(body: UserRegister, request: Request):
         "id": user_id,
         "email": email,
         "username": username,
+        # Selbst gewählt (#2700): der Name steht bei Turnieren, Teams und Ranglisten immer da.
+        "username_chosen": True,
         **password_fields(body.password),
         "display_name": username,
         "avatar_url": None, "banner_url": None,
@@ -1206,6 +1217,8 @@ async def me(request: Request, response: Response, user: dict | None = Depends(g
         response.headers["X-Session-Refresh"] = "required"
     if user is not None:
         user = await with_areas(user)
+        # Benutzername selbst gewählt? (#2700) - mit dem offenen Fall (Google-Konto, später mit Passwort) aus der Einwilligung.
+        user.update(username_state(user, auto_named=user["id"] in await auto_named_ids(get_db(), [user])))
         # XP (#617): ein Tag mit Anmeldung - einmal je Tag, der Rest ist ein Blick in den Speicher.
         try:
             from services import xp

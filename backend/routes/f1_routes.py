@@ -1293,15 +1293,14 @@ async def _add_time_locked(cid: str, body: F1LapTimeCreate, me: dict):
             prev_best = ranked_before[0]["effective_ms"] if ranked_before else None
             if prev_best is None or effective < prev_best:
                 was_new_leader = True
-                # Die Felder aus ``profile_avatars.HIDDEN_NAME_FIELDS`` und der Anzeigename - ausgeschrieben für den Wächter.
-                u = await db.users.find_one({"id": body.user_id}, {"_id": 0, "id": 1, "username": 1, "display_name": 1, "is_active": 1,
-                                                                   "is_banned": 1, "anonymized_at": 1}) or {}
+                u = await db.users.find_one({"id": body.user_id}, {"_id": 0, "id": 1, "username": 1, "display_name": 1}) or {}
                 tr = await db.f1_tracks.find_one({"id": body.track_id}, {"name": 1}) or {}
-                # Discord ist öffentlich (#2700): der Anzeigename nur bei gelistetem Profil, sonst ``hidden_person_name`` (der
-                # Benutzername) - wie die Bestenliste für Fremde. Erwähnt wird niemand: keine Discord-Kennung, und der Bot darf
-                # ohnehin keine Personen anpingen (``discord_runtime.allowed_mentions``).
+                # Discord ist öffentlich (#2700): der Anzeigename nur bei gelistetem Profil, sonst ``hidden_names`` (der
+                # Benutzername, „Spieler“ bei automatisch vergebenem Namen) - wie die Bestenliste für Fremde. Erwähnt wird
+                # niemand: keine Discord-Kennung, und der Bot darf ohnehin keine Personen anpingen (``discord_runtime.allowed_mentions``).
                 listed = body.user_id in await listed_accounts(db, [body.user_id])
-                driver = (u.get("display_name") or u.get("username") or "") if listed else hidden_person_name(u)
+                driver = (u.get("display_name") or u.get("username") or "") if listed \
+                    else (await hidden_names(db, [body.user_id])).get(body.user_id) or hidden_person_name(None)
                 # Dieselbe Meldung wie in der Vorschau unter Verbindungen → Discord (#583).
                 from services.discord_announcements import fast_lap_message
                 message = fast_lap_message({**c, "id": cid}, driver=driver, track=tr.get("name") or "",

@@ -82,6 +82,20 @@ kein Link aufs Profil. Gesperrte, abgeschaltete und gelöschte Konten heißen do
 In der **App** steht derselbe Schalter unter **Mein Bereich → Datenschutz → Öffentliches Profil**, dort mit der kurzen
 Beschreibung „Profil ist in der Community-Suche sichtbar.“ – der Satz oben steht in der App noch nicht.
 
+### Benutzername wählen
+
+Weil der Benutzername überall steht, wählt ihn jede Person selbst (#2700). Wer sich **mit Google** neu anmeldet, bekommt
+einen neutralen Vorschlag wie „Loewe1234“ – nie den Namen aus dem Google-Konto – und landet nach dem ersten Anmelden auf
+der Seite **Dein Benutzername** (`/benutzername`): Namen ändern oder mit **Übernehmen und weiter** bestätigen, erst dann geht
+es weiter. Es gilt dieselbe Regel wie beim Registrieren (3 bis 32 Zeichen, Buchstaben ohne Umlaute, Ziffern, `_ . -`);
+ein vergebener Name wird abgelehnt, ohne Unterschied zwischen Groß- und Kleinschreibung. Danach steht der Name fest.
+
+Ältere Google-Konten, deren Benutzername bei der Anlage aus dem Namen gebildet wurde, sehen in der **Übersicht** einmal den
+Hinweis **Benutzername wählen?** mit dem Knopf **Benutzername wählen**; das **X** schließt ihn für immer. Bis der Name
+gewählt oder bestätigt ist, stehen sie bei privatem Profil in öffentlichen Listen als „Spieler“. Wer sich mit E-Mail und
+Passwort registriert hat, hat seinen Namen schon selbst gewählt und sieht nichts davon. Die **App** kennt keine
+Google-Anmeldung und zeigt den Hinweis nicht; gewählt wird auf der Website.
+
 ### Rundgang
 
 Eine kurze Führung in sechs Schritten (#2690): **Profil** (Bild und Name), **Events**, **Turniere**, **Erfolge**, die
