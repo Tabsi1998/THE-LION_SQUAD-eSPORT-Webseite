@@ -60,6 +60,7 @@ export function loadSearchDialog() {
 }
 
 function preload() {
+  // Bewusst still: nur Vorladen - beim Öffnen lädt der Dialog erneut und schließt das Fenster, wenn er fehlt.
   loadSearchDialog().catch(() => {});
 }
 
