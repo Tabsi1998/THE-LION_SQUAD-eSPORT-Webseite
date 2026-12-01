@@ -1,5 +1,5 @@
 import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
-import { MemoryRouter, Route, Routes } from "react-router-dom";
+import { MemoryRouter, Route, Routes, useLocation } from "react-router-dom";
 import { runAtTestClock } from "@/testClock";
 
 // Feste Uhr (#1307): die Datums-Texte lassen das laufende Jahr weg und sagen „heute“/„morgen“.
@@ -82,6 +82,23 @@ test("ältere Namen mit Sonderzeichen (#2126): Abruf kodiert, das Profil öffnet
     </MemoryRouter>
   );
   expect(await screen.findByTestId("profile-identity")).toHaveTextContent("@alte schule/1");
+});
+
+// Geänderter Benutzername (#2700): Der Server führt den alten Namen 90 Tage zum Profil - die Seite stellt die Adresse um.
+test("alter Profil-Link führt zum neuen Namen", async () => {
+  mockApi();
+  const original = apiMock.get.getMockImplementation();
+  apiMock.get.mockImplementation(async (url) => (url === "/users/public/altpaula" ? { data: PROFILE } : original(url)));
+  function Where() {
+    return <div data-testid="where">{useLocation().pathname}</div>;
+  }
+  render(
+    <MemoryRouter initialEntries={["/u/altpaula"]}>
+      <Routes><Route path="/u/:username" element={<><Where /><PublicProfilePage /></>} /></Routes>
+    </MemoryRouter>
+  );
+  await waitFor(() => expect(screen.getByTestId("where")).toHaveTextContent("/u/paula"));
+  expect(await screen.findByRole("heading", { level: 1 })).toHaveTextContent("Paula B.");
 });
 
 test("Kopf mit Banner, Pillen, verknüpftem Konto und Zahlen; fünf Reiter; Highlights nur vom Podest; Twitch offline als Kanal-Karte", async () => {

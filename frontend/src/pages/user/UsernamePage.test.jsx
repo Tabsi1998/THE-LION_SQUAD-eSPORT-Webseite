@@ -36,6 +36,9 @@ test("vorausgefüllt mit dem Vorschlag - übernehmen bestätigt ihn und führt w
   renderAt(`/benutzername?next=${encodeURIComponent("/turniere/herbst")}`);
   expect(screen.getByTestId("username-choice-input")).toHaveValue("Loewe4711");
   expect(screen.getByTestId("username-choice")).toHaveTextContent("für alle sichtbar, auch wenn dein Profil privat ist");
+  // Ändern geht später (Runde 4): kein „Danach steht er fest“ mehr.
+  expect(screen.getByTestId("username-choice")).toHaveTextContent("Ändern kannst du ihn später in den Grunddaten, höchstens alle 30 Tage.");
+  expect(screen.getByTestId("username-choice")).not.toHaveTextContent("steht er fest");
   await userEvent.click(screen.getByTestId("username-choice-submit"));
   expect(apiMock.post).toHaveBeenCalledWith("/users/me/username", { username: "Loewe4711" });
   expect(await screen.findByTestId("ziel")).toBeInTheDocument();

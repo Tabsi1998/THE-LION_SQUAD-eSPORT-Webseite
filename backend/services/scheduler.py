@@ -1053,6 +1053,15 @@ async def _safe_ops_retention():
             logger.info(f"[scheduler] duty_request_reasons cleared={cleared}")
     except Exception as exc:
         _log_task_failure("ops_retention_duty_reasons", exc)
+    # Geänderte Benutzernamen (#2700): der alte Name nach 90 Tagen weg vom Konto - eigene Frist, eigener Schritt.
+    try:
+        from database import get_db
+        from services.usernames import purge_username_history
+        released = await purge_username_history(get_db())
+        if released:
+            logger.info(f"[scheduler] username_history released={released}")
+    except Exception as exc:
+        _log_task_failure("ops_retention_username_history", exc)
     # Schicht-Wünsche (#2718): Wunsch und Notiz 30 Tage nach dem Tag - eigene Frist, eigener Schritt.
     try:
         from database import get_db

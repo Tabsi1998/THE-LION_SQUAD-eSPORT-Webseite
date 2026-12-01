@@ -32,8 +32,14 @@ RECORD_MIN_GAMES = 2
 
 
 async def owner_by_username(db, username: str) -> dict | None:
-    user = await db.users.find_one({"username": username}, {"_id": 0, "id": 1, "username": 1, "display_name": 1, "privacy_public_profile": 1,
-                                                          "is_active": 1, "is_banned": 1, "privacy_members_see_internal": 1})
+    # Wie das Profil (#2700): auch ein in den letzten 90 Tagen geänderter Name führt zur Person.
+    from services.usernames import username_owner_id
+
+    owner_id = await username_owner_id(db, username)
+    if not owner_id:
+        return None
+    user = await db.users.find_one({"id": owner_id}, {"_id": 0, "id": 1, "username": 1, "display_name": 1, "privacy_public_profile": 1,
+                                                      "is_active": 1, "is_banned": 1, "privacy_members_see_internal": 1})
     if not user or user.get("is_active") is False or user.get("is_banned"):
         return None
     return user

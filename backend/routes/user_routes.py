@@ -27,7 +27,7 @@ from services.notification_preferences import (
     public_preferences_payload,
 )
 from services.query_filters import safe_regex
-from services.usernames import any_case, can_be_a_username, username_fields, username_taken
+from services.usernames import can_be_a_username, username_fields, username_owner_id, username_taken
 from services.private_fields import private_projection, strip_private
 # Die leerbaren Profilfelder (#2118): ein Blatt-Modul - auch die Kontolöschung leitet ihre Liste daraus ab.
 from services.profile_fields import USER_NULLABLE_FIELDS
@@ -657,8 +657,9 @@ async def get_public_profile(username: str, view_as: str | None = None, viewer: 
         raise HTTPException(status_code=404, detail="Spieler nicht gefunden")
     db = get_db()
     # Exakt zuerst, dann jede Schreibweise (#2126): auch bei alten Doppelten („Max“, „max“) bleibt jedes Profil erreichbar.
-    u = await db.users.find_one({"username": username}, private_projection("email")) \
-        or await db.users.find_one(any_case(username), private_projection("email"), sort=[("created_at", 1)])
+    # Ein in den letzten 90 Tagen geänderter Name führt zum neuen (#2700) - die Seite stellt dann die Adresse um.
+    owner_id = await username_owner_id(db, username)
+    u = await db.users.find_one({"id": owner_id}, private_projection("email")) if owner_id else None
     if not u or u.get("is_active") is False or u.get("is_banned") is True:
         raise HTTPException(status_code=404, detail="Spieler nicht gefunden")
     # „So sehen dich andere“ (#1149): das eigene Profil so, wie es jemand ohne Anmeldung sieht - nur was die

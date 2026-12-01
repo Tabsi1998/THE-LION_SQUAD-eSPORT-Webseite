@@ -91,7 +91,8 @@ Weil der Benutzername überall steht, wählt ihn jede Person selbst (#2700). Wer
 einen neutralen Vorschlag wie „Loewe1234“ – nie den Namen aus dem Google-Konto – und landet nach dem ersten Anmelden auf
 der Seite **Dein Benutzername** (`/benutzername`): Namen ändern oder mit **Übernehmen und weiter** bestätigen, erst dann geht
 es weiter. Es gilt dieselbe Regel wie beim Registrieren (3 bis 32 Zeichen, Buchstaben ohne Umlaute, Ziffern, `_ . -`);
-ein vergebener Name wird abgelehnt, ohne Unterschied zwischen Groß- und Kleinschreibung. Danach steht der Name fest.
+ein vergebener Name wird abgelehnt, ohne Unterschied zwischen Groß- und Kleinschreibung. Auf der Seite steht dazu: „Ändern
+kannst du ihn später in den Grunddaten, höchstens alle 30 Tage.“ Das erste Wählen zählt nicht als Änderung.
 
 **Reservierte Namen** gibt es bei Registrierung, Wahl und Änderung nicht (ohne Unterschied der Schreibweise, Antwort
 „Benutzername ist reserviert“): admin, administrator, leitung, turnierleitung, support, moderator, mod, staff, system,
@@ -105,6 +106,24 @@ den exakten Namen (Nachricht, Team-Einladung, Erwähnung), und eine Anmeldung zu
 wähle zuerst deinen Benutzernamen.“ – die Website führt dann zur Namenswahl und danach zurück. Wer sich mit E-Mail und
 Passwort registriert hat, hat seinen Namen schon selbst gewählt und sieht nichts davon. Die **App** kennt keine
 Google-Anmeldung und zeigt den Hinweis nicht; gewählt wird auf der Website.
+
+### Benutzername ändern
+
+**Mein Bereich → Profil → Grunddaten → Benutzername → Ändern** (Entscheidung Fabian, #2700): Ein Fenster fragt nach dem
+neuen Namen und sagt, was passiert. Es gelten dieselben Regeln wie beim Wählen (Regel, vergeben, reserviert, Wortfilter).
+
+| Was | Wie |
+| --- | --- |
+| Wie oft | Höchstens alle **30 Tage**. Bis dahin ist der Knopf aus, darunter steht „Wieder änderbar ab …“. Nur die Schreibweise zu ändern zählt auch. |
+| Alter Profil-Link | `/u/alter-name` führt **90 Tage** zum neuen Namen (auch in Link-Vorschauen), aber nur bei öffentlichem Profil – wie das Profil selbst. |
+| Alter Name | 90 Tage für alle anderen gesperrt („Benutzername bereits vergeben“). Die Person selbst kann ihn in dieser Zeit zurückholen. Danach ist er frei. |
+| Alte Anmeldungen | Turnier- und Event-Anmeldungen behalten den Namen von damals. |
+| Erwähnungen | `@alter-name` in alten Nachrichten führt 90 Tage zum Profil; danach zu niemandem bzw. zu einer Person, die den Namen später wählt. |
+| Protokoll | Nur „Benutzername geändert“ mit der Kennung, ohne Namen. |
+| Datenschutz | Die früheren Namen stehen in **Daten herunterladen** (`user.username_history`) und verschwinden mit **Konto löschen**; der tägliche Aufräum-Job nimmt sie nach 90 Tagen heraus. |
+
+Ein automatisch vergebener Name (älteres Google-Konto) wird zuerst gewählt: Statt **Ändern** steht dort **Benutzername
+wählen**. Die **App** hat das Ändern nicht; es geht auf der Website.
 
 ### Rundgang
 

@@ -11,7 +11,7 @@ import { toast } from "sonner";
 // Benutzername wählen (#2700, Entscheidung 01.12.2026): Der Benutzername steht bei Turnieren, Teams, Chats und Ranglisten
 // immer da. Neue Google-Konten kommen nach dem ersten Anmelden hierher (ProtectedRoute, GoogleAuthButton), ältere mit
 // automatisch vergebenem Namen über den Hinweis in Mein Bereich. Vorausgefüllt ist der Vorschlag des Servers - übernehmen
-// bestätigt ihn. Danach steht der Name fest (POST /users/me/username).
+// bestätigt ihn (POST /users/me/username). Ändern geht später in den Grunddaten, höchstens alle 30 Tage (PUT, BasicTab).
 export default function UsernamePage() {
   const { user, refresh } = useAuth();
   const navigate = useNavigate();
@@ -50,7 +50,7 @@ export default function UsernamePage() {
           <h1 className="tls-type-title mt-2"><ShortCaps>Dein Benutzername</ShortCaps></h1>
           <p className="mt-3 tls-type-body text-white/60">
             Dein Benutzername steht bei Turnieren, Teams, Chats und Ranglisten – für alle sichtbar, auch wenn dein Profil privat ist.
-            Wir haben dir einen neutralen Namen vorgeschlagen: Ändere ihn oder übernimm ihn so. Danach steht er fest.
+            Wir haben dir einen neutralen Namen vorgeschlagen: Ändere ihn oder übernimm ihn so. Ändern kannst du ihn später in den Grunddaten, höchstens alle 30 Tage.
           </p>
           <form onSubmit={submit} className="mt-6 space-y-4" noValidate>
             <label className="block">

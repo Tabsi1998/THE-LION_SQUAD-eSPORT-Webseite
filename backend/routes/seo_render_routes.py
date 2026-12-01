@@ -20,8 +20,11 @@ from services.slug_utils import find_by_slug_or_history
 from services.svg_logo import raster_url
 from services.visibility import user_can_see
 from services.private_fields import private_projection
-from services.usernames import any_case, can_be_a_username, profile_path
+from services.usernames import can_be_a_username, profile_path, username_owner_id
 from services.date_text import as_utc
+
+# Ein Community-Profil, das Link-Vorschau und Weiterleitung kennen dürfen - wie ``/api/users/public``.
+VISIBLE_PROFILE = {"privacy_public_profile": True, "is_active": True, "is_banned": {"$ne": True}}
 
 router = APIRouter(prefix="/api/seo", tags=["seo"])
 
@@ -125,6 +128,15 @@ async def resolve_slug_redirect(raw_path: str, request: Request) -> str | None:
     first = parts[0].lower()
     slug = unquote(parts[1])
     suffix = "/" + "/".join(parts[2:]) if len(parts) > 2 else ""
+
+    # Geänderter Benutzername (#2700): Der alte Profil-Link führt 90 Tage zum neuen - nur bei öffentlichem Profil.
+    if first in {"u", "players"} and can_be_a_username(slug):
+        owner_id = await username_owner_id(db, slug, VISIBLE_PROFILE)
+        owner = await db.users.find_one({"id": owner_id}, {"_id": 0, "username": 1}) if owner_id else None
+        current = str((owner or {}).get("username") or "")
+        if current and current.lower() != slug.lower():
+            return f"{origin}{profile_path(current)}{suffix}"
+        return None
 
     if first == "seasons" and slug == "current":
         season = await db.seasons.find_one({"status": "active", "slug": {"$exists": True}}, {"_id": 0}, sort=[("start_date", -1)])
@@ -746,9 +758,9 @@ async def member_profile_meta(db, slug: str, base: dict, origin: str) -> dict:
 async def user_profile_meta(db, username: str, base: dict, origin: str) -> dict:
     if not can_be_a_username(username):
         raise HTTPException(404, "SEO-Vorschau nicht gefunden.")
-    visible = {"privacy_public_profile": True, "is_active": True, "is_banned": {"$ne": True}}
-    user = await db.users.find_one({"username": username, **visible}, private_projection("email")) \
-        or await db.users.find_one({**any_case(username), **visible}, private_projection("email"), sort=[("created_at", 1)])
+    # Wie das Profil selbst (#2700, ``usernames.username_owner_id``): ein in den letzten 90 Tagen geänderter Name führt weiter.
+    owner_id = await username_owner_id(db, username, VISIBLE_PROFILE)
+    user = await db.users.find_one({"id": owner_id}, private_projection("email")) if owner_id else None
     if not user:
         raise HTTPException(404, "SEO-Vorschau nicht gefunden.")
     label = user.get("display_name") or user.get("username")

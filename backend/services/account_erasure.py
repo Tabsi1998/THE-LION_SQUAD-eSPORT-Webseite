@@ -114,6 +114,8 @@ EXTRA_PERSONAL_USER_FIELDS = (
     "privacy_reviewed_at", "data_exported_at",
     # Auf dem Laufenden: wann die Person ihre Benachrichtigungen selbst gespeichert hat.
     "notification_prefs_saved_at",
+    # Geänderter Benutzername (#2700): frühere Namen samt Sperrfrist und wann zuletzt geändert.
+    "username_history", "username_changed_at",
 )
 
 

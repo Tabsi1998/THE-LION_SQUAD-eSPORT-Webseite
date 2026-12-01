@@ -2,18 +2,24 @@
 
 Die Regel gilt beim Anlegen. Ältere Konten behalten ihren Namen, auch mit Leerzeichen oder nur in der Schreibweise
 verschieden („Max“ und „max“): Die Anmeldung läuft über die E-Mail, Profile findet die exakte Schreibweise zuerst und
-danach jede andere. Nichts wird umbenannt.
+danach jede andere. Nichts wird von selbst umbenannt.
 
 Eindeutig ohne Groß/klein (#2700): Jeder Name, der seither geschrieben wird (Registrierung, Google-Anlage, Einladung,
-Wahl), trägt ``username_lower`` mit eindeutigem, lückenhaftem Index (``database.ensure_username_indexes``). Ältere Konten
-haben das Feld nicht und stehen nicht im Index - ein Doppelter aus der Zeit davor verhindert ihn so nicht, und es braucht
-keine Migration. Ihre Namen ändern sich nicht von selbst; ``username_taken`` prüft sie vorher. Zwei gleichzeitige neue
-Namen fängt der Index: ``DuplicateKeyError`` heißt „vergeben“.
+Wahl, Ändern), trägt ``username_lower`` mit eindeutigem, lückenhaftem Index (``database.ensure_username_indexes``). Ältere
+Konten haben das Feld nicht und stehen nicht im Index - ein Doppelter aus der Zeit davor verhindert ihn so nicht, und es
+braucht keine Migration. Ihre Namen ändern sich nicht von selbst; ``username_taken`` prüft sie vorher. Zwei gleichzeitige
+neue Namen fängt der Index: ``DuplicateKeyError`` heißt „vergeben“.
+
+Ändern (#2700, Entscheidung Fabian Runde 4): höchstens alle 30 Tage (``username_changed_at``). Der alte Name steht 90 Tage
+in ``username_history`` (Name, Schlüssel, geändert am, gesperrt bis): So lange führt der alte Profil-Link weiter
+(``username_owner_id``) und niemand sonst bekommt ihn (``username_taken``). Danach nimmt der tägliche Job den Eintrag
+heraus (``purge_username_history``).
 """
 import re
 import secrets
 import unicodedata
 from collections.abc import Iterable
+from datetime import datetime, timedelta, timezone
 from urllib.parse import quote
 
 USERNAME_PATTERN = re.compile(r"(?=.*[A-Za-z0-9])[A-Za-z0-9_.-]{3,32}")
@@ -35,8 +41,71 @@ def any_case(username: str) -> dict:
     return {"username": {"$regex": f"^{re.escape(username)}$", "$options": "i"}}
 
 
-async def username_taken(db, username: str) -> bool:
-    return bool(await db.users.find_one(any_case(username), {"_id": 0, "id": 1}))
+USERNAME_CHANGE_DAYS = 30
+USERNAME_HOLD_DAYS = 90
+
+
+def _now() -> datetime:
+    return datetime.now(timezone.utc)
+
+
+def held_name(username: str, now: str | None = None) -> dict:
+    """Konten, die ``username`` in den letzten 90 Tagen abgelegt haben (``username_history``, noch nicht abgelaufen)."""
+    return {"username_history": {"$elemMatch": {"username_lower": username.lower(), "until": {"$gt": now or _now().isoformat()}}}}
+
+
+async def username_taken(db, username: str, *, except_id: str | None = None) -> bool:
+    """Vergeben: ein Konto trägt den Namen (jede Schreibweise) oder hat ihn in den letzten 90 Tagen abgelegt."""
+    query: dict = {"$or": [any_case(username), held_name(username)]}
+    if except_id:
+        query["id"] = {"$ne": except_id}
+    return bool(await db.users.find_one(query, {"_id": 0, "id": 1}))
+
+
+async def username_owner_id(db, username: str, extra: dict | None = None) -> str | None:
+    """Wem ein Profil-Link (``/u/<name>``) gehört: exakt, dann in jeder Schreibweise (das älteste Konto zuerst), dann ein in
+    den letzten 90 Tagen abgelegter Name - der alte Link führt so zum neuen. ``extra`` grenzt ein (etwa nur gelistete)."""
+    extra = extra or {}
+    row = (await db.users.find_one({"username": username, **extra}, {"_id": 0, "id": 1})
+           or await db.users.find_one({**any_case(username), **extra}, {"_id": 0, "id": 1}, sort=[("created_at", 1)])
+           or await db.users.find_one({**held_name(username), **extra}, {"_id": 0, "id": 1}))
+    return row["id"] if row else None
+
+
+def change_blocked_until(user: dict, now: datetime | None = None) -> datetime | None:
+    """Bis wann der Name nach der letzten Änderung fest ist - None, wenn er sich jetzt ändern lässt."""
+    changed = user.get("username_changed_at")
+    if not changed:
+        return None
+    try:
+        until = datetime.fromisoformat(str(changed)) + timedelta(days=USERNAME_CHANGE_DAYS)
+    except ValueError:
+        return None
+    if until.tzinfo is None:
+        until = until.replace(tzinfo=timezone.utc)
+    return until if until > (now or _now()) else None
+
+
+def history_after_change(user: dict, new_name: str, now: datetime) -> list[dict]:
+    """Die Namensliste nach einem Wechsel: abgelaufene Einträge und der neue Name (holt jemand den eigenen alten Namen
+    zurück) fallen heraus, der bisherige kommt dazu - außer es ändert sich nur die Schreibweise."""
+    now_iso = now.isoformat()
+    old = str(user.get("username") or "")
+    kept = [entry for entry in user.get("username_history") or []
+            if str(entry.get("until") or "") > now_iso and entry.get("username_lower") != new_name.lower()]
+    if old and old.lower() != new_name.lower():
+        kept.append({"username": old, "username_lower": old.lower(), "changed_at": now_iso,
+                     "until": (now + timedelta(days=USERNAME_HOLD_DAYS)).isoformat()})
+    return kept
+
+
+async def purge_username_history(db, now: datetime | None = None) -> int:
+    """Für den täglichen Job: abgelaufene Einträge aus ``username_history`` nehmen. Die Abfragen übergehen sie ohnehin;
+    weg sind sie, damit nach 90 Tagen nichts mehr vom alten Namen am Konto steht."""
+    now_iso = (now or _now()).isoformat()
+    result = await db.users.update_many({"username_history.until": {"$lte": now_iso}},
+                                        {"$pull": {"username_history": {"until": {"$lte": now_iso}}}})
+    return result.modified_count
 
 
 # Reservierte Namen (#2700, Entscheidung Runde 4): Sie gibt es bei Registrierung, Wahl und Ändern nicht - ohne Unterschied

@@ -6,6 +6,7 @@ import { COUNTRY_OPTIONS, isCountryCode } from "@/lib/countries";
 import { ACHIEVEMENT_NAME_FORM_OPTIONS, GENDER_OPTIONS } from "./constants";
 import { Field, Input, Row, Section } from "./fields";
 import { PROFILE_LIMITS } from "./form";
+import { UsernameField } from "./UsernameField";
 
 // Grunddaten (#258): ein Name statt zwei (der Nickname stand doppelt zum
 // Anzeigenamen und wurde nirgends gelesen), Land als Auswahl statt Freitext,
@@ -14,13 +15,15 @@ import { PROFILE_LIMITS } from "./form";
 const selectClass = "w-full bg-[#0A0A0A] border border-white/10 px-3 py-2 rounded-sm text-white";
 
 // Speichern von selbst (#1048): Textfelder mit `set` (nach der Tipp-Pause oder beim Verlassen), Auswahl, Datum und Bilder
-// mit `setNow` (sofort). Ungültiges hat seinen Hinweis am Feld (`errors`) und wird nicht gespeichert.
-export function BasicTab({ form, set, setNow = set, errors = {} }) {
+// mit `setNow` (sofort). Ungültiges hat seinen Hinweis am Feld (`errors`) und wird nicht gespeichert. Der Benutzername
+// (#2700) speichert nicht von selbst, sondern über „Ändern“ mit Rückfrage (`UsernameField`) - dafür `user` und `refresh`.
+export function BasicTab({ form, set, setNow = set, errors = {}, user = null, refresh }) {
   const rawCountry = form.country || "";
   const country = isCountryCode(rawCountry) ? rawCountry.toUpperCase() : rawCountry;
   const unknownCountry = country && !isCountryCode(country);
   return (
     <Section>
+      {user ? <UsernameField user={user} onChanged={refresh} /> : null}
       <Field label="Anzeigename" error={errors.display_name} errorTestId="profile-display-name-error">
         <Input value={form.display_name} onChange={(v) => set("display_name", v)} testId="profile-display-name" required invalid={!!errors.display_name} />
         <p className="tls-type-small text-white/45 mt-1.5">So heißt du überall: im Profil, in Teams, Turnieren und Ranglisten.</p>
