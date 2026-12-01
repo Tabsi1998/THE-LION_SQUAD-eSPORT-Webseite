@@ -99,7 +99,9 @@ function PrintView({ scope }) {
   const scheduleOrder = params.get("plan") === "station" ? "station" : PRINT_DEFAULTS.scheduleOrder;
   const wantsList = parts.includes("liste");
   const wantsDuty = parts.includes("dienstplan");
-  const dutyGroup = params.get("dienst") === "tag" ? "tag" : "bereich";
+  // Je Bereich, je Tag oder - wenn das Event Schichten hat (#2718) - je Tag mit Schicht-Spalten.
+  const dutyGroup = ["tag", "schicht"].includes(params.get("dienst")) && (params.get("dienst") !== "schicht" || !duty || (duty.shift_defs || []).length)
+    ? params.get("dienst") : "bereich";
   const dutyPhone = params.get("telefon") === "1";
 
   const subject = useMemo(() => data?.subject || (data && duty ? { ...duty.event, title: null } : null), [data, duty]);
@@ -254,7 +256,8 @@ function PrintView({ scope }) {
             ) : null}
             {wantsDuty && dutyLead ? (
               <>
-                <Choice legend="Dienstplan" name="dienst" value={dutyGroup} options={[["bereich", "Je Bereich"], ["tag", "Je Tag"]]} onChange={(value) => update({ dienst: value })} />
+                <Choice legend="Dienstplan" name="dienst" value={dutyGroup} onChange={(value) => update({ dienst: value })}
+                  options={[["bereich", "Je Bereich"], ["tag", "Je Tag"], ...((duty?.shift_defs || []).length ? [["schicht", "Schicht-Spalten"]] : [])]} />
                 <label className="inline-flex min-h-11 items-center gap-2 text-sm text-white/85 cursor-pointer">
                   <input type="checkbox" checked={dutyPhone} onChange={(event) => update({ telefon: event.target.checked ? "1" : "" })} data-testid="print-duty-phone"
                     className="h-4 w-4 accent-[var(--tls-cyan)]" />
