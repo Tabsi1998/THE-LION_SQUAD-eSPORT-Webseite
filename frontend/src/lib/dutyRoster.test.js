@@ -1,5 +1,5 @@
 import { runAtTestClock } from "@/testClock";
-import { axisFor, baseDate, coverageSentence, coverageText, crossesMidnight, dayLabel, durationText, hintCounts, lanesFor, nextDay, rangeText, resolveShift, rosterState } from "./dutyRoster";
+import { axisFor, baseDate, blockLabel, coverageSentence, coverageText, crossesMidnight, dayLabel, durationText, hintCounts, lanesFor, nextDay, rangeText, resolveShift, rosterState } from "./dutyRoster";
 
 // Dienstplan (#2635): dieselbe Zeitregel wie der Server (backend/tests/test_duty_time_unit.py) - Ende vor Beginn heißt nach
 // Mitternacht, Nachtdienst gehört in die Nacht des Tages, die Dauer kommt aus den Zeitpunkten, auch über die Zeitumstellung.
@@ -91,5 +91,27 @@ describe("Raster", () => {
     expect(new Date(axis.start).toISOString()).toBe("2026-06-13T07:00:00.000Z");
     expect(new Date(axis.end).toISOString()).toBe("2026-06-13T21:00:00.000Z");
     expect(axisFor({ date: "2026-06-13" }, [])).toBeNull();
+  });
+});
+
+describe("kurze Blöcke (Review #2635)", () => {
+  const block = (minutes, kind = "duty") => ({ kind, start_at: "2026-06-13T10:00:00Z", end_at: new Date(Date.parse("2026-06-13T10:00:00Z") + minutes * 60000).toISOString() });
+  // 1,6 px je Minute wie im Raster.
+  const width = (minutes) => minutes * 1.6;
+
+  it("zeigt die ganze Zeit, nur den Beginn, ein Symbol oder nichts - nie ein halbes Wort", () => {
+    expect(blockLabel(block(240), width(240))).toEqual({ kind: "full", text: "12:00–16:00" });
+    expect(blockLabel(block(60), width(60))).toEqual({ kind: "start", text: "12:00" });
+    expect(blockLabel(block(30), width(30))).toEqual({ kind: "icon" });
+    expect(blockLabel(block(10), width(10))).toEqual({ kind: "none" });
+    expect(blockLabel(block(45, "break"), width(45))).toEqual({ kind: "full", text: "Pause" });
+    expect(blockLabel(block(30, "break"), width(30))).toEqual({ kind: "icon" });
+  });
+
+  it("was als Text kommt, passt immer in die Breite", () => {
+    for (let minutes = 5; minutes <= 600; minutes += 5) {
+      const shown = blockLabel(block(minutes), width(minutes));
+      if (shown.text) expect(shown.text.length * 7.8 + 14).toBeLessThanOrEqual(width(minutes));
+    }
   });
 });

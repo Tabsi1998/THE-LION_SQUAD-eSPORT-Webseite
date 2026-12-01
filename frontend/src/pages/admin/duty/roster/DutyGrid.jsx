@@ -2,10 +2,10 @@
 // Wunsch, passt, zu viele - Wort und Zahl im Abschnitt, Farbe nie allein), darunter je Person eine Zeile mit ihren Diensten und
 // Pausen. Ein Klick in die freie Zeile „Einteilen“ legt an dieser Uhrzeit an; ein Block öffnet ihn. Das Raster wischt waagrecht in
 // seinem eigenen Rahmen (`tls-swipe`), die Spalte mit den Namen bleibt stehen. Am Handy steht statt des Rasters die Tagesliste.
-import { AlertTriangle, Plus } from "lucide-react";
+import { Clock, Coffee, Plus } from "lucide-react";
 import { Glow } from "@/components/tls/motion/Glow";
 import { formatClock } from "@/lib/datetime";
-import { COVERAGE, areaColor, axisFor, coverageSentence, coverageText, durationText, lanesFor, rangeText } from "@/lib/dutyRoster";
+import { COVERAGE, areaColor, axisFor, blockLabel, coverageSentence, coverageText, durationText, lanesFor, rangeText } from "@/lib/dutyRoster";
 
 const PX_PER_MINUTE = 1.6;
 const LABEL_WIDTH = 184;
@@ -140,15 +140,21 @@ function ShiftBlock({ shift, color, axis, flash, showPending, onEdit }) {
   const fill = pause
     ? { backgroundImage: "repeating-linear-gradient(135deg, rgb(255 255 255 / 0.18) 0 4px, transparent 4px 9px)", borderColor: color }
     : { backgroundColor: `${color}33`, borderColor: color };
+  // Kurze Blöcke (Review #2635): nie ein halbes Wort - je nach Breite die ganze Zeit, nur der Beginn, ein Symbol oder nichts. Der
+  // ganze Text steht immer im `aria-label` und im Tooltip, und ein Tippen öffnet den Block mit allen Angaben.
+  const shown = blockLabel(shift, size);
+  const Icon = pause ? Coffee : Clock;
   // Die Lage steht an der Hülle; der Knopf darin leuchtet nach dem Speichern einmal auf (`Glow`, ohne Bewegung bei „reduzieren“).
   return (
     <div className={`absolute ${pause ? "top-3 z-[2] h-6" : "top-1.5 h-9"}`} style={{ left, width: size }}>
       <Glow as="button" type="button" active={flash} tone="brand" onClick={() => onEdit(shift)} aria-label={label} title={label}
-        data-testid={`duty-block-${shift.id}`} data-kind={shift.kind} data-state={shift.state}
-        className={`flex h-full w-full items-center gap-1 overflow-hidden whitespace-nowrap rounded-sm border px-1.5 text-left tls-type-small tabular-nums transition-[transform,box-shadow] duration-fast ease-tls hover:-translate-y-px hover:shadow-[0_4px_12px_rgb(0_0_0_/_0.45)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#29B6E8] ${pause ? "bg-[#0F0F10] text-white/85" : "text-white"} ${showPending && shift.state !== "published" ? "border-dashed" : ""}`}
+        data-testid={`duty-block-${shift.id}`} data-kind={shift.kind} data-state={shift.state} data-label={shown.kind}
+        className={`flex h-full w-full items-center justify-start whitespace-nowrap rounded-sm border px-1.5 text-left tls-type-small tabular-nums transition-[transform,box-shadow] duration-fast ease-tls hover:-translate-y-px hover:shadow-[0_4px_12px_rgb(0_0_0_/_0.45)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#29B6E8] ${pause ? "bg-[#0F0F10] text-white/85" : "text-white"} ${showPending && shift.state !== "published" ? "border-dashed" : ""} ${shown.kind === "none" ? "px-0" : ""}`}
         style={fill}>
-        {shift.hints?.length ? <AlertTriangle className="h-3.5 w-3.5 shrink-0 text-warn" aria-hidden="true" /> : null}
-        <span>{pause ? "Pause" : rangeText(shift.start_at, shift.end_at)}</span>
+        {shown.kind === "icon" ? <Icon className="h-3.5 w-3.5 shrink-0" aria-hidden="true" /> : null}
+        {shown.text ? <span>{shown.text}</span> : null}
+        {/* Hinweis als Punkt in der Ecke - braucht keinen Platz im Block. */}
+        {shift.hints?.length ? <span className="absolute -right-1 -top-1 h-2.5 w-2.5 rounded-full bg-warn ring-2 ring-[#0F0F10]" aria-hidden="true" data-testid={`duty-block-hint-${shift.id}`} /> : null}
       </Glow>
     </div>
   );

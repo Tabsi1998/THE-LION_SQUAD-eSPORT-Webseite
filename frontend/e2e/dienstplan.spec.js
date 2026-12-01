@@ -276,3 +276,14 @@ test("viele Bereiche: die Stundenzeile bleibt beim Scrollen im Raster stehen", a
   await expect(header).toBeInViewport();
   await shot(page, "raster-viele-bereiche-gescrollt-1440");
 });
+
+// Punkt 6: Kurze Blöcke zeigen nur, was ganz passt (Beginn, Symbol oder nichts) - der volle Text steht im aria-label und im Tooltip.
+test("kurze Blöcke: nie angeschnittener Text, Hinweis als Punkt", async ({ page }) => {
+  await manyAreas(page);
+  await expect(page.getByTestId("duty-block-s-kurz-60")).toHaveText("11:00");
+  await expect(page.getByTestId("duty-block-s-kurz-30")).toHaveAttribute("data-label", "icon");
+  await expect(page.getByTestId("duty-block-s-kurz-10")).toHaveAttribute("data-label", "none");
+  await expect(page.getByTestId("duty-block-s-kurz-10")).toHaveAttribute("aria-label", /15:00–15:10, 10 Min\./);
+  await expect(page.getByTestId("duty-block-hint-s-kurz-30")).toBeVisible();
+  await shot(page, "kurze-bloecke-1440");
+});

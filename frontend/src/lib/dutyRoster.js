@@ -99,6 +99,27 @@ export function rangeText(startAt, endAt) {
   return `${formatClock(startAt)}–${formatClock(endAt)}${tail}`;
 }
 
+// Platz je Zeichen in der kleinen Schrift mit gleich breiten Ziffern, Innenabstand des Blocks und Platz für ein Symbol - großzügig
+// gerechnet, damit nie etwas angeschnitten wird.
+const CHAR_PX = 7.8;
+const PAD_PX = 14;
+const ICON_PX = 26;
+
+/** Was in einen Block im Raster passt (Review #2635): die ganze Zeit, nur der Beginn, ein Symbol oder nichts - nie ein halbes Wort.
+ * `kind`: full, start, icon, none; `text` nur bei full und start. */
+export function blockLabel(shift, widthPx) {
+  const fits = (text) => text.length * CHAR_PX + PAD_PX <= widthPx;
+  if (shift?.kind === "break") {
+    if (fits("Pause")) return { kind: "full", text: "Pause" };
+    return { kind: widthPx >= ICON_PX ? "icon" : "none" };
+  }
+  const full = rangeText(shift.start_at, shift.end_at);
+  if (fits(full)) return { kind: "full", text: full };
+  const start = formatClock(shift.start_at);
+  if (fits(start)) return { kind: "start", text: start };
+  return { kind: widthPx >= ICON_PX ? "icon" : "none" };
+}
+
 /** Die Farbe eines Bereichs - gespeichert oder nach Reihenfolge aus der Liste. */
 export function areaColor(area, index = 0) {
   return area?.color || AREA_COLORS[index % AREA_COLORS.length];
