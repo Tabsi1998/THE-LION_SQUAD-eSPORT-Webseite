@@ -209,9 +209,10 @@ hinaus. Die Leitung sieht dazu unter Hinweise **„Absage zurückgenommen“** m
 
 ## „Mein Dienst“ für Helfer
 
-- Nachricht und Mail führen über `/dienst/<event>` auf „Mein Dienst“ (`/events/<event>/dienst`); die App öffnet dafür bis
-  zu ihrer eigenen Ansicht die Glocke mit dem vollen Text. Dazu steht im Benutzermenü „Mein Dienst“ – auch für Konten
-  ohne Bereich in der Verwaltung – mit „Neu für dich“, solange die Person den Stand noch nicht angesehen hat.
+- Nachricht und Mail führen über `/dienst/<event>` auf „Mein Dienst“ (`/events/<event>/dienst`). In der App öffnen Glocke und
+  Push „Mein Dienst“ direkt; Mail-Links auf `/dienst/…` öffnen die Website. Dazu steht „Mein Dienst“ im Benutzermenü – in der
+  App unter Mein Bereich – auch für Konten ohne Bereich in der Verwaltung, mit „Neu für dich“, solange die Person den Stand
+  noch nicht angesehen hat.
 - Oben die eigenen Dienste je Tag: Uhrzeit, Dauer, Bereich, Ort, Aufgaben, Pausen, Ansprechperson und – nur im eigenen
   Bereich – ihr Telefon zum Antippen.
 - Darunter der ganze Plan: je Bereich, wer wann da ist, die eigene Zeile hervorgehoben. Keine Telefonnummern.
@@ -242,5 +243,5 @@ veröffentlichen“ drückt – dann genau eine Nachricht je betroffener Person.
 **Wie lange bleibt der Grund eines Wunsches?** Grund und Antwort fallen 30 Tage nach dem Ende des Dienstes weg; ein bis dahin
 offener Wunsch ist dann erledigt.
 
-**Was kommt noch?** „Mein Dienst“ in der App (Stufe 3), „geleistet“ mit Übergabe ins Vereinsmodul und die TV-Ansicht „Wer ist
-wo“ (Stufe 4).
+**Was kommt noch?** „Geleistet“ mit Übergabe ins Vereinsmodul und die TV-Ansicht „Wer ist wo“ (Stufe 4). „Mein Dienst“ gibt es
+auch in der App.

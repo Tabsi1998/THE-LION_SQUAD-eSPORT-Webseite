@@ -881,10 +881,9 @@ def duty_path(event: dict) -> str:
 
 
 def notice_path(event: dict) -> str:
-    """Der Link in Glocke, Push und Mail: ``/dienst/<event>``. Die Website leitet ihn auf „Mein Dienst“ weiter. Die App (bis Stufe 3)
-    kennt ihn nicht und öffnet darum die Glocke mit dem vollen Text - ``/events/<event>/dienst`` öffnete dort die Event-Seite, die
-    Community-Helfern bei vereinsinternen Events verschlossen ist; ``/events/`` ist ein App Link, darum auch nicht in der Mail
-    (Review #2635). Stufe 3 bildet beide Adressen auf „Mein Dienst“ ab."""
+    """Der Link in Glocke, Push und Mail: ``/dienst/<event>``. Die Website leitet ihn auf „Mein Dienst“ weiter; die App (seit Stufe 3)
+    öffnet für ``/dienst/<event>`` und ``/events/<event>/dienst`` ihren Screen „Mein Dienst“. ``/events/`` ist ein App Link, darum steht
+    er nicht in der Mail – dort öffnet ``/dienst/…`` die Website."""
     return f"/dienst/{event.get('slug') or event['id']}"
 
 
