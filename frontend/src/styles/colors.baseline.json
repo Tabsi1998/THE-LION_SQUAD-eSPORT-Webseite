@@ -7,14 +7,6 @@
         "red": 1
       }
     },
-    "components/achievements/ceremony/ceremony.css": {
-      "grund": "Sammel-Optik der Erfolge und Level-Rahmen (Stufen Gold bis Legendär, Konfetti, Kronen) - bewusst ausgenommen.",
-      "zahlen": {
-        "gold": 6,
-        "red": 2,
-        "neon": 4
-      }
-    },
     "components/achievements/ceremony/particles.js": {
       "grund": "Sammel-Optik der Erfolge und Level-Rahmen (Stufen Gold bis Legendär, Konfetti, Kronen) - bewusst ausgenommen.",
       "zahlen": {

@@ -119,11 +119,16 @@ Reiter **Übersicht** (Admin → Content → Erfolge):
 
 Ein einmal freigeschalteter Erfolg bleibt, auch wenn ein Ergebnis später korrigiert wird.
 
-Was die Person erlebt: Beim Freischalten feiert eine **Zeremonie** das Abzeichen (Look und Klang nach Material, Bewegung nach
-Kategorie); jede Person stellt unter **Mein Bereich → Benachrichtigungen**, Kasten **Zeremonien**, ein, ob sie mit Klang und voller Bewegung gefeiert wird oder dezent (siehe
+Was die Person erlebt: Beim Freischalten feiert eine **Verleihung** (Zeremonie) den Erfolg. Die Medaille schlägt ein – je Material
+mit eigenem Einschlag und Klang, von Holz klein bis Diamant groß; bei **Legendär** rollen zwei Banner mit dem Vereinswappen ab, ein
+**geheimer** Erfolg kommt aus dem Rauch. Darunter stehen Stufe, Name und eine Zeile, **wofür** es den Erfolg gab (nur für die Person
+selbst; fehlt der Satz, entfällt die Zeile). Kommen **zwei oder mehr** Erfolge auf einmal, zeigt eine **Sammel-Verleihung** alle
+Medaillen gemeinsam; sie bleibt offen, bis man klickt. **Einzeln ansehen** spielt jeden Erfolg für sich ab, mit Zähler („2 von 5“).
+**Überspringen** bzw. **Alle überspringen** geht immer. Jede Person stellt unter **Mein Bereich → Benachrichtigungen**, Kasten
+**Zeremonien**, ein, ob sie mit Klang und voller Bewegung gefeiert wird oder dezent – dann blendet alles nur ruhig ein (siehe
 [Mails und Benachrichtigungen](mails.md)). Jede Zeremonie kommt **einmal je Konto**, nicht einmal je Gerät: Wer sie in der App, am
-PC oder im Handy-Browser schließt (X, Tipp daneben, Escape, Zurück-Taste oder sie läuft zu Ende), bekommt sie auf den anderen Geräten
-nicht mehr. Dazu kommt eine Meldung im Thema **Erfolge** (In-App, Push, Discord; **nie** per Mail).
+PC oder im Handy-Browser schließt (Fertig, Überspringen, Tipp daneben, Escape, Zurück-Taste oder sie läuft zu Ende), bekommt sie auf
+den anderen Geräten nicht mehr. Dazu kommt eine Meldung im Thema **Erfolge** (In-App, Push, Discord; **nie** per Mail).
 Montags gibt es auf Wunsch den **Wochenrückblick** per Mail. Jeder Erfolg lässt sich teilen: Er hat eine eigene Seite
 (`/achievements/a/<id>`).
 
@@ -506,8 +511,9 @@ in der Zeile.
 **Negativ & Vorfälle:** Fun-Erfolge für kleine Missgeschicke, bis zur Freischaltung geheim, danach im Profil sichtbar. Von Hand eingetragene stehen außerdem unter **Strafen** bzw. **Meine Strafen**; dort liest die Person die Notiz, die du beim Eintragen schreibst. Notizen aus der Einzel- und Massenvergabe bleiben intern; was von selbst kommt (Dispute geöffnet, spät eingecheckt), ist keine Strafe. **Vorfall
 eintragen**: Person, Vorfall aus der Liste, optional eine Notiz. Darunter steht, wer welchen Fun-Erfolg hat; **Entfernen** verlangt einen Grund.
 
-**Vorschau:** Jede **Zeremonie** aus Material, Kategorie (Bewegung) und Sonderablauf (einzelner Erfolg, mehrere, Diamant, Legendär, Level-Aufstieg …)
-abspielen, mit Klang an/aus und „Weniger Bewegung“; dazu die **Galerie** aller Motive in jedem Material, Größen, Rang-Kerben und Silhouette.
+**Vorschau:** Jede **Verleihung** aus Material (Einschlag und Klang), Kategorie und Sonderablauf (einzelner Erfolg, Sammel-Verleihung
+mit 2 bis 9 Erfolgen und **Einzeln ansehen**, Diamant, Legendär, Level-Aufstieg …) abspielen, mit Klang an/aus, „Weniger Bewegung“
+und **Wofür-Zeile** an/aus (so sieht eine Vergabe ohne Satz aus); dazu die **Galerie** aller Motive in jedem Material, Größen, Rang-Kerben und Silhouette.
 Es wird nichts vergeben.
 
 **Statistik:** **Freischaltungen je Woche** (letzte zwölf Wochen, ohne Fun-Erfolge), **Die Besten** (Erfolgspunkte, nur öffentliche Profile)
@@ -618,7 +624,7 @@ Sammler, Hundert Prozent, nicht mehr Erreichbares) macht das von selbst, solange
 | Saison-Erfolge fehlen nach dem Abschluss | Die Saison war nicht „Abgeschlossen“, oder die Erfolge sind schon vergeben | Reiter **Saison** → **Abschluss vergeben** (holt Fehlendes nach) |
 | Jahresrückblick: „Der Start liegt zwischen Oktober und Dezember …“ | Datum außerhalb des erlaubten Zeitraums | Start in Okt–Dez, Ende in Jän–Mär, als Tag.Monat |
 | Jemand sieht keinen Jahresrückblick | Die Person war im Jahr nicht aktiv, oder der Zeitraum läuft nicht | Zeitraum prüfen; **Vorschau** zeigt den eigenen |
-| Die Erfolge-Seite zeigt bei „Geheim“ nur eine Karte mit Fragezeichen | Geheime Gruppen erscheinen erst nach dem Fund; die Karte zählt „x von y gefunden“ | Gewollt. Ein gefundener Geheimer zeigt sein Motiv in Violett, nie ein Fragezeichen; in der Zeremonie dreht sich das Fragezeichen einmal weg. Mit „Bewegung reduzieren“ im System dreht und pulsiert nichts |
+| Die Erfolge-Seite zeigt bei „Geheim“ nur eine Karte mit Fragezeichen | Geheime Gruppen erscheinen erst nach dem Fund; die Karte zählt „x von y gefunden“ | Gewollt. Ein gefundener Geheimer zeigt sein Motiv in Violett, nie ein Fragezeichen; in der Verleihung kommt er aus dem Rauch. Mit „Bewegung reduzieren“ im System blendet er nur ein, nichts dreht oder pulsiert |
 | Ein geheimer Erfolg fehlt im fremden Profil, im Laufband oder in der Spielerliste | Geheimes sieht nur, wer es selbst gefunden hat (3.1) | Gewollt; gezählt wird er trotzdem |
 | App-Nutzer, Mitgliedskarte oder Kalender im Griff stehen auf 0 | Früher zählte das nur ein Signal, das niemand schickte | Jetzt zählt der Server selbst, auch rückwirkend; die Person öffnet einmal App, Karte bzw. lässt den Kalender abrufen, oder Übersicht → **Alle jetzt auswerten** |
 | Level springt nach einer Korrektur | XP-Korrektur oder Prestige-Reset | Protokoll unter **Vergeben** ansehen |

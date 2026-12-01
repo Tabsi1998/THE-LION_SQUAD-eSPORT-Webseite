@@ -82,23 +82,98 @@ test.describe("Abzeichen-Kunst", () => {
     await expect(overlay).toBeHidden();
   });
 
-  test("Verein (#864): die Fahne hängt mittig hinter der Medaille", async ({ page }, testInfo) => {
+  // Verleihung neu (#2740): Einschlag je Material, Sammel-Verleihung ab zwei mit „Einzeln ansehen“ und Zähler,
+  // Überspringen, Legendär mit Bannern unter der Kopfzeile - am PC und am Handy ohne Abschneiden.
+  test("Verleihung neu (#2740): Sammel-Verleihung, Einzeln ansehen, Überspringen, Legendär-Banner", async ({ page }, testInfo) => {
     await mockAdminSession(page);
     await page.goto("/admin/achievements/preview");
     await expect(page.getByTestId("achievement-preview-page")).toBeVisible();
-    await page.getByTestId("ceremony-material").selectOption("gold");
-    await page.getByTestId("ceremony-category").selectOption("club");
-    await page.getByTestId("ceremony-play").click();
     const overlay = page.getByTestId("achievement-unlock-overlay");
-    await expect(overlay).toBeVisible();
-    const flag = overlay.getByTestId("ceremony-flag");
-    await expect(flag).toBeVisible();
-    await page.waitForTimeout(1500);   // der Schwung der Fahne ist vorbei
-    const flagBox = await flag.boundingBox();
-    const badgeBox = await overlay.locator("svg.tls-badge").first().boundingBox();
-    expect(Math.abs((flagBox.x + flagBox.width / 2) - (badgeBox.x + badgeBox.width / 2))).toBeLessThan(4);
-    expect(flagBox.y).toBeLessThan(badgeBox.y);
-    await testInfo.attach("ceremony-club.png", { body: await page.screenshot(), contentType: "image/png" });
+
+    await page.getByTestId("ceremony-material").selectOption("gold");
+    await page.getByTestId("ceremony-play").click();
+    await expect(overlay).toHaveAttribute("data-entrance", "impact");
+    // Der Text steht sofort, auch wenn die Medaille noch fällt.
+    await expect(page.getByTestId("ceremony-why")).toBeAttached();
+    await expect(page.getByTestId("ceremony-continue")).toBeFocused();
+    await page.waitForTimeout(1600);
+    await expect(page.getByTestId("ceremony-why")).toBeVisible();
+    await testInfo.attach("verleihung-gold.png", { body: await page.screenshot(), contentType: "image/png" });
+    await page.getByTestId("achievement-unlock-close").click();
+    await expect(overlay).toBeHidden();
+
+    await page.getByTestId("ceremony-sequence").selectOption("stack");
+    await page.getByTestId("ceremony-count").selectOption("3");
+    await page.getByTestId("ceremony-play").click();
+    await expect(overlay).toHaveAttribute("data-mode", "overview");
+    await expect(page.getByTestId("ceremony-grid").locator("li")).toHaveCount(3);
+    await page.waitForTimeout(900);
+    await testInfo.attach("verleihung-sammel-3.png", { body: await page.screenshot(), contentType: "image/png" });
+    await page.getByTestId("ceremony-one-by-one").click();
+    await expect(page.getByTestId("ceremony-counter")).toHaveText("1 von 3");
+    await expect(page.getByTestId("achievement-unlock-close")).toHaveText("Alle überspringen");
+    await page.getByTestId("ceremony-continue").click();
+    await expect(page.getByTestId("ceremony-counter")).toHaveText("2 von 3");
+    await page.getByTestId("achievement-unlock-close").click();
+    await expect(overlay).toBeHidden();
+
+    await page.getByTestId("ceremony-sequence").selectOption("single");
+    await page.getByTestId("ceremony-material").selectOption("legendary");
+    await page.getByTestId("ceremony-play").click();
+    await expect(overlay).toHaveAttribute("data-entrance", "banners");
+    await page.waitForTimeout(1800);   // Stangen da, Tücher abgerollt, Wappen eingeblendet
+    const top = await page.getByTestId("ceremony-topbar").boundingBox();
+    for (const side of ["l", "r"]) {
+      const banner = await page.getByTestId(`ceremony-banner-${side}`).boundingBox();
+      expect(banner.y).toBeGreaterThanOrEqual(top.y + top.height);
+    }
+    await expect(page.getByTestId("ceremony-crest").first()).toBeVisible();
+    await testInfo.attach("verleihung-legendaer.png", { body: await page.screenshot(), contentType: "image/png" });
+    await page.keyboard.press("Escape");
+    await expect(overlay).toBeHidden();
+  });
+
+  test("Verleihung neu (#2740): am Handy (390 px) schneidet nichts ab - auch nicht neun Erfolge", async ({ page }, testInfo) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await mockAdminSession(page);
+    await page.goto("/admin/achievements/preview");
+    await expect(page.getByTestId("achievement-preview-page")).toBeVisible();
+    const overlay = page.getByTestId("achievement-unlock-overlay");
+    const noSideways = () => page.evaluate(() => {
+      const card = document.querySelector(".tls-ceremony__card");
+      return card.scrollWidth <= card.clientWidth + 1;
+    });
+    await page.getByTestId("ceremony-material").selectOption("legendary");
+    await page.getByTestId("ceremony-play").click();
+    await page.waitForTimeout(1800);
+    for (const id of ["ceremony-sub", "ceremony-heading", "ceremony-why", "ceremony-points", "ceremony-continue"]) {
+      const box = await page.getByTestId(id).boundingBox();
+      expect(box.x).toBeGreaterThanOrEqual(0);
+      expect(box.x + box.width).toBeLessThanOrEqual(390);
+    }
+    expect(await noSideways()).toBe(true);
+    await testInfo.attach("verleihung-legendaer-390.png", { body: await page.screenshot(), contentType: "image/png" });
+    await page.keyboard.press("Escape");
+    await expect(overlay).toBeHidden();
+
+    await page.getByTestId("ceremony-sequence").selectOption("stack");
+    await page.getByTestId("ceremony-count").selectOption("9");
+    await page.getByTestId("ceremony-play").click();
+    await expect(page.getByTestId("ceremony-grid").locator("li")).toHaveCount(9);
+    expect(await noSideways()).toBe(true);
+    // Die Aktionsleiste klebt unten: „Einzeln ansehen“ und „Fertig“ ohne Scrollen sichtbar und nicht verdeckt.
+    await page.waitForTimeout(900);
+    const onTop = async (id) => {
+      await expect(page.getByTestId(id)).toBeInViewport({ ratio: 1 });
+      const box = await page.getByTestId(id).boundingBox();
+      return page.evaluate(([x, y]) => document.elementFromPoint(x, y)?.closest("[data-testid]")?.getAttribute("data-testid"), [box.x + box.width / 2, box.y + box.height / 2]);
+    };
+    for (const id of ["ceremony-one-by-one", "ceremony-continue"]) expect(await onTop(id)).toBe(id);
+    // Die letzte Karte erreicht man durch Scrollen der Bühne - die Leiste bleibt dabei stehen.
+    await page.getByTestId("ceremony-grid").locator("li").last().scrollIntoViewIfNeeded();
+    await expect(page.getByTestId("ceremony-grid").locator("li").last()).toBeInViewport();
+    expect(await onTop("ceremony-continue")).toBe("ceremony-continue");
+    await testInfo.attach("verleihung-sammel-9-390.png", { body: await page.screenshot(), contentType: "image/png" });
   });
 
   test("Neuberechnung (#2340): eine Sammel-Zeremonie mit allen Abzeichen - am PC, auf dem Handy und reduziert", async ({ page }, testInfo) => {

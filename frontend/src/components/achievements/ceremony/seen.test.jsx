@@ -46,7 +46,7 @@ describe("Stand vom Server", () => {
     apiMock.get.mockResolvedValue({ data: serverState() });
 
     const first = await seen.ceremonyState("anna");
-    expect(first).toEqual({ unseen: ["a"], level: { level: 5, title: "", prestige: 0 }, recountSeen: [] });
+    expect(first).toEqual({ unseen: ["a"], level: { level: 5, title: "", prestige: 0 }, recountSeen: [], reasons: {} });
     expect(apiMock.post).toHaveBeenCalledTimes(1);
     expect(apiMock.post).toHaveBeenCalledWith("/achievements/me/ceremony/import", {
       seen_until: "2026-11-01T10:00:00.000Z", level: { level: 7, title: "Jäger", prestige: 0 }, recount_markers: ["2340"],
@@ -83,7 +83,18 @@ describe("Stand vom Server", () => {
     apiMock.get.mockResolvedValue({ data: serverState({ unseen: ["a", "b"] }) });
     seen.markSeen("anna", { codes: ["a"], level: { level: 6, title: "Rudel", prestige: 0 }, recountMarker: "2340" });
     expect(seenCalls()).toEqual([{ codes: ["a"], level: { level: 6, title: "Rudel", prestige: 0 }, recount_marker: "2340" }]);
-    expect(await seen.ceremonyState("anna")).toEqual({ unseen: ["b"], level: { level: 6, title: "Rudel", prestige: 0 }, recountSeen: ["2340"] });
+    expect(await seen.ceremonyState("anna")).toEqual({ unseen: ["b"], level: { level: 6, title: "Rudel", prestige: 0 }, recountSeen: ["2340"], reasons: {} });
+  });
+
+  it("Wofür (#2740): die Prüfung bringt den Satz vom Server mit - einen eigenen behält die Stufe, fehlt er, bleibt die Zeile weg", async () => {
+    localStorage.setItem(seen.importedKey("anna"), "x");
+    apiMock.get.mockResolvedValue({ data: serverState({ unseen: ["a", "b", "c"], reasons: { a: "Für 25 gespielte Matches.", b: "Vom Server" } }) });
+    const check = seen.serverCheck("anna");
+    const own = { ...tier("b"), reason_text: "Eigener Satz" };
+    const { tiers } = await check({ tiers: [tier("a"), own, tier("c")], context: {} });
+    expect(tiers.map((t) => t.reason_text)).toEqual(["Für 25 gespielte Matches.", "Eigener Satz", undefined]);
+    expect(seen.withReasons([tier("x")], {})).toEqual([tier("x")]);
+    expect(seen.withReasons([tier("x")], { x: "   " })).toEqual([tier("x")]);
   });
 
   it("die Prüfung vor dem Anzeigen nimmt heraus, was ein anderes Gerät schon geschlossen hat", async () => {

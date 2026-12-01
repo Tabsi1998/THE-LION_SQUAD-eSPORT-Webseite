@@ -180,7 +180,7 @@ function ClassicArt({ id, look, locked, motifKey, icon, art, progress }) {
         </g>
       )}
       {/* Geheim: ein gefundener Erfolg trägt nie ein Fragezeichen - weder in Listen noch im Erfolg der Woche, sonst sah er
-          aus, als wäre er noch verborgen. Das „?“ dreht sich nur einmal in der Zeremonie weg (ceremony/motions.jsx, Smoke). */}
+          aus, als wäre er noch verborgen. In der Verleihung kommt er aus dem Rauch (ceremony/stages.jsx). */}
 
       {/* Wappen */}
       {!locked && look.key === "legendary" && <LionCrest color={look.dark} accent={look.accent || look.light} />}
