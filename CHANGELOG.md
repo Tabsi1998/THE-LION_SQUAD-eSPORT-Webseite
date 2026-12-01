@@ -1,15 +1,14 @@
 # Changelog
 
-## [1.116.1](https://github.com/Tabsi1998/THE-LION_SQUAD-eSPORT-Webseite/compare/v1.116.0...v1.116.1) (2026-12-01)
-
+## 1.116.1 (01.12.2026)
 
 ### Fehlerbehebungen
 
-* **app:** Vereinsfarbe [#23](https://github.com/Tabsi1998/THE-LION_SQUAD-eSPORT-Webseite/issues/23)AAE1 in der LionsAPP ([#2729](https://github.com/Tabsi1998/THE-LION_SQUAD-eSPORT-Webseite/issues/2729)) ([c71d094](https://github.com/Tabsi1998/THE-LION_SQUAD-eSPORT-Webseite/commit/c71d094649f0fd94db80e795c910952f2e1a4469))
-* **discord:** Vereinsfarbe [#23](https://github.com/Tabsi1998/THE-LION_SQUAD-eSPORT-Webseite/issues/23)AAE1 in Discord-Nachrichten, Erfolgen und Abzeichen ([#2729](https://github.com/Tabsi1998/THE-LION_SQUAD-eSPORT-Webseite/issues/2729)) ([c71d094](https://github.com/Tabsi1998/THE-LION_SQUAD-eSPORT-Webseite/commit/c71d094649f0fd94db80e795c910952f2e1a4469))
-* **mails:** Vereinsfarbe [#23](https://github.com/Tabsi1998/THE-LION_SQUAD-eSPORT-Webseite/issues/23)AAE1 in Mails, PDFs, Share-Bildern und Favicon ([#2729](https://github.com/Tabsi1998/THE-LION_SQUAD-eSPORT-Webseite/issues/2729)) ([c71d094](https://github.com/Tabsi1998/THE-LION_SQUAD-eSPORT-Webseite/commit/c71d094649f0fd94db80e795c910952f2e1a4469))
-* **web:** Hoher Kontrast trifft wieder alle Texte in Vereinsfarbe ([#2729](https://github.com/Tabsi1998/THE-LION_SQUAD-eSPORT-Webseite/issues/2729)) ([c71d094](https://github.com/Tabsi1998/THE-LION_SQUAD-eSPORT-Webseite/commit/c71d094649f0fd94db80e795c910952f2e1a4469))
-* **web:** Vereinsfarbe [#23](https://github.com/Tabsi1998/THE-LION_SQUAD-eSPORT-Webseite/issues/23)AAE1 laut Logo auf der ganzen Website statt [#29](https://github.com/Tabsi1998/THE-LION_SQUAD-eSPORT-Webseite/issues/29)B6E8 ([#2729](https://github.com/Tabsi1998/THE-LION_SQUAD-eSPORT-Webseite/issues/2729)) ([c71d094](https://github.com/Tabsi1998/THE-LION_SQUAD-eSPORT-Webseite/commit/c71d094649f0fd94db80e795c910952f2e1a4469))
+* **app:** Vereinsfarbe [#23](https://github.com/Tabsi1998/THE-LION_SQUAD-eSPORT-Webseite/issues/23)AAE1 in der LionsAPP (#2729)
+* **discord:** Vereinsfarbe [#23](https://github.com/Tabsi1998/THE-LION_SQUAD-eSPORT-Webseite/issues/23)AAE1 in Discord-Nachrichten, Erfolgen und Abzeichen (#2729)
+* **mails:** Vereinsfarbe [#23](https://github.com/Tabsi1998/THE-LION_SQUAD-eSPORT-Webseite/issues/23)AAE1 in Mails, PDFs, Share-Bildern und Favicon (#2729)
+* **web:** Hoher Kontrast trifft wieder alle Texte in Vereinsfarbe (#2729)
+* **web:** Vereinsfarbe [#23](https://github.com/Tabsi1998/THE-LION_SQUAD-eSPORT-Webseite/issues/23)AAE1 laut Logo auf der ganzen Website statt [#29](https://github.com/Tabsi1998/THE-LION_SQUAD-eSPORT-Webseite/issues/29)B6E8 (#2729)
 
 ## 1.116.0 (01.12.2026)
 
