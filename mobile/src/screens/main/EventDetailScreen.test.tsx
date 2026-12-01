@@ -538,8 +538,38 @@ test("Einlass: die Liste steht oben und ist offen - „Rückgängig“ direkt an
   expect(screen.queryByTestId("event-staff-row-r2")).toBeNull();
 });
 
+// Nachprüfung: `admission_active` wird erst mit dem ersten Eingelassenen wahr. Der Einlass-Tisch hängt deshalb am Zustand des
+// Events (Check-in, läuft, Tagespause, Pause) - beim ERSTEN Check-in springt nichts, nichts wird neu gebaut.
+test("erster Check-in: die Liste bleibt oben, „Rückgängig“ an der Zeile, das Notizfeld bleibt dasselbe", async () => {
+  const before = {
+    ...ADMISSION,
+    registration_summary: { registered_count: 2, reserved_seats: 3, checked_in_seats: 0, admission_active: false },
+    registrations: [{ ...ADMISSION.registrations[0], status: "registered", internal_note: "" }, { ...ADMISSION.registrations[1], internal_note: "" }],
+  };
+  mockGet.mockResolvedValue({ data: before });
+  await render(<EventDetailScreen navigation={navigation} route={route} />);
+  await waitFor(() => expect(screen.getByTestId("event-staff-row-r1")).toBeTruthy());
+  let ids = testIdsIn(screen.getByTestId("event-participants"));
+  expect(ids.indexOf("event-staff-list")).toBeLessThan(ids.indexOf("event-participants-faces"));
+  const list = screen.getByTestId("event-staff-list");
+  const note = screen.getByTestId("event-internal-note-r2");
+  mockGet.mockResolvedValue({ data: {
+    ...before,
+    registration_summary: { ...before.registration_summary, checked_in_seats: 1, admission_active: true },
+    registrations: [{ ...before.registrations[0], status: "checked_in" }, before.registrations[1]],
+  } });
+  await fireEvent.press(screen.getByTestId("event-checkin-r1"));
+  await waitFor(() => expect(within(screen.getByTestId("event-staff-row-r1")).getByTestId("event-checkin-undo")).toHaveTextContent(/Paula B\. ist da\./));
+  ids = testIdsIn(screen.getByTestId("event-participants"));
+  expect(ids.indexOf("event-staff-list")).toBeLessThan(ids.indexOf("event-participants-faces"));
+  // Dieselben Elemente wie vorher - kein Neuaufbau.
+  expect(screen.getByTestId("event-staff-list")).toBe(list);
+  expect(screen.getByTestId("event-internal-note-r2")).toBe(note);
+});
+
 test("ohne Einlass (oder ohne Recht zum Einchecken): die Liste bleibt zu, unter den Gesichtern", async () => {
-  mockGet.mockResolvedValue({ data: { ...ADMISSION, registration_summary: { ...ADMISSION.registration_summary, admission_active: false } } });
+  // Anmeldung offen, noch kein Check-in: kein Einlass-Tisch.
+  mockGet.mockResolvedValue({ data: { ...ADMISSION, status: "registration_open", public_phase: { state: "registration_open", label: "Anmeldung offen" } } });
   await render(<EventDetailScreen navigation={navigation} route={route} />);
   await waitFor(() => expect(screen.getByTestId("event-staff-list")).toBeTruthy());
   expect(screen.queryByTestId("event-staff-row-r2")).toBeNull();

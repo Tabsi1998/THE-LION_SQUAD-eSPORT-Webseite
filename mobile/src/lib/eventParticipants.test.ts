@@ -1,6 +1,6 @@
 import type { EventRegistration } from "../types";
 import {
-  companionsLine, eventParticipantDeviation, eventParticipantPhase, eventParticipantSummary, initials, participantLists,
+  admissionDesk, companionsLine, eventParticipantDeviation, eventParticipantPhase, eventParticipantSummary, initials, participantLists,
   showsCheckMark, summaryLine, summarySpeech,
 } from "./eventParticipants";
 
@@ -74,6 +74,20 @@ test("Einlass: „6 von 8 Personen da · 2 fehlen noch“ samt Begleitung, „al
     .toBe("3 von 4 Personen da · 1 fehlt noch");
   // Die Warteliste zählt auch beim Einlass mit.
   expect(summaryLine(eventParticipantSummary({ ...live, registration_summary: { ...live.registration_summary, waitlist_count: 1 } }, []))).toBe("6 von 8 Personen da · 2 fehlen noch · 1 auf der Warteliste");
+});
+
+test("Einlass-Tisch: Check-in, läuft, Tagespause, Pause - und nur mit dem Recht zum Einchecken; nicht an `admission_active`", () => {
+  for (const state of ["check_in", "live", "day_break", "paused"]) {
+    expect([state, admissionDesk({ public_phase: { state }, can_check_in: true })]).toEqual([state, true]);
+    // Noch niemand eingelassen: der Tisch steht trotzdem (sonst spränge die Liste beim ersten Check-in).
+    expect(admissionDesk({ public_phase: { state }, can_check_in: true, registration_summary: { admission_active: false } })).toBe(true);
+  }
+  for (const state of ["registration_open", "announced", "completed", "cancelled"]) {
+    expect([state, admissionDesk({ public_phase: { state }, can_check_in: true })]).toEqual([state, false]);
+  }
+  expect(admissionDesk({ public_phase: { state: "live" }, can_check_in: false })).toBe(false);
+  expect(admissionDesk({ status: "live", can_check_in: true })).toBe(true);
+  expect(admissionDesk(null)).toBe(false);
 });
 
 test("Häkchen und „Fehlt noch“: nur beim Einlass, nur unter den Angemeldeten", () => {

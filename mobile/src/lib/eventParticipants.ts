@@ -60,6 +60,19 @@ export function participantLists(event?: ParticipantEvent | null): { active: Eve
   };
 }
 
+/** Zustände, in denen eingelassen wird - wie ADMISSION_STATES am Server (services/event_registration.py). */
+export const ADMISSION_STATES = new Set(["check_in", "live", "day_break", "paused"]);
+
+/**
+ * Der Einlass-Tisch der Leitung (Review #2676): Das Event ist im Check-in, läuft, macht Tagespause oder ist pausiert - und die
+ * Person darf einchecken. Anders als `admission_active` hängt das nicht am ersten Eingelassenen: Sonst spränge die Liste beim
+ * ersten Check-in nach oben, und „Rückgängig“ und ein offenes Notizfeld gingen verloren.
+ */
+export function admissionDesk(event?: (ParticipantEvent & { can_check_in?: boolean | null }) | null): boolean {
+  const state = String(event?.public_phase?.state || event?.event_phase?.state || event?.status || "");
+  return Boolean(event?.can_check_in) && ADMISSION_STATES.has(state);
+}
+
 /**
  * „before“ (Anmeldung), „checkin“ (Einlass) oder „after“. Einlass ist, wenn der Server es sagt
  * (`admission_active`: begonnen bzw. Check-in und schon jemand eingelassen) - ein Event ohne Einlass bleibt bei den Anmeldungen.

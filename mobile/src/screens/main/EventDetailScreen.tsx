@@ -26,7 +26,7 @@ import { Body, Heading, Muted, Title } from "../../components/Text";
 import { useAuth } from "../../auth/AuthContext";
 import { api, errorMessage } from "../../lib/api";
 import { CHECKIN_UNDO_MS, checkInText, registeredText, waitlistNotice } from "../../lib/eventSeats";
-import { eventParticipantPhase, eventParticipantSummary, participantLists, seatsOf } from "../../lib/eventParticipants";
+import { admissionDesk, eventParticipantPhase, eventParticipantSummary, participantLists, seatsOf } from "../../lib/eventParticipants";
 import { EventParticipants } from "../../components/EventParticipants";
 import type { ContentTarget } from "../../lib/contentLinks";
 import { openLink } from "../../lib/openLink";
@@ -191,10 +191,11 @@ export function EventDetailScreen({ navigation, route }: Props) {
   const currency = offer?.currency || "EUR";
   const participants = event?.registrations || [];
   const staffView = event?.participant_view === "staff";
-  // Einlass (Entscheidung im Review, #2676): Läuft er (`admission_active`) und darf die Person einchecken, steht „Anmeldungen &
-  // Einlass“ oben über den Gesichtern und ist aufgeklappt - dort wird gerade gearbeitet. Sonst eingeklappt darunter.
-  const admissionDesk = staffView && Boolean(event?.can_check_in) && event?.registration_summary?.admission_active === true && participants.length > 0;
-  const staffExpanded = showParticipants ?? admissionDesk;
+  // Einlass (Entscheidung im Review, #2676): Ist das Event im Check-in oder läuft es und darf die Person einchecken, steht
+  // „Anmeldungen & Einlass“ oben über den Gesichtern und ist aufgeklappt - dort wird gerade gearbeitet. Sonst eingeklappt darunter.
+  // Nicht an `admission_active` geknüpft: das wird erst mit dem ersten Eingelassenen wahr, die Liste spränge dabei (Nachprüfung).
+  const atDesk = staffView && admissionDesk(event) && participants.length > 0;
+  const staffExpanded = showParticipants ?? atDesk;
   const over = event ? eventIsOver(event) : false;
   // Rückblick (#1187): nach dem letzten Event-Tag (nicht bei Absage) statt Anmeldung und „Was läuft“.
   const recap = over && event?.status !== "cancelled";
@@ -724,11 +725,12 @@ export function EventDetailScreen({ navigation, route }: Props) {
 
         {faces || (staffView && participants.length) ? (
           <Card style={styles.card} testID="event-participants">
-            {/* Beim Einlass oben: die Liste, an der gerade gearbeitet wird (Review #2676). */}
-            {admissionDesk ? staffList : null}
-            {/* Gesichter wie im Web (#2676): Kopfzeile mit den Zahlen, „Angemeldet“ und die Warteliste für sich. */}
-            {faces ? <EventParticipants summary={faceSummary} active={faceLists.active} waitlist={faceLists.waitlist} phase={facePhase} userId={user?.id} /> : null}
-            {admissionDesk ? null : staffList}
+            {/* Beim Einlass oben die Liste, an der gerade gearbeitet wird (Review #2676), sonst unter den Gesichtern (Kopfzeile mit den
+                Zahlen, „Angemeldet“ und die Warteliste für sich). Beide mit fester Kennung in derselben Liste: Wechselt die Reihenfolge,
+                verschiebt React sie nur - nichts wird neu gebaut, Eingaben und „Rückgängig“ bleiben. */}
+            {(atDesk ? ["staff", "faces"] : ["faces", "staff"]).map((part) => (part === "staff"
+              ? (staffList ? <React.Fragment key="staff">{staffList}</React.Fragment> : null)
+              : (faces ? <EventParticipants key="faces" summary={faceSummary} active={faceLists.active} waitlist={faceLists.waitlist} phase={facePhase} userId={user?.id} /> : null)))}
           </Card>
         ) : null}
 
