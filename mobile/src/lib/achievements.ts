@@ -110,15 +110,6 @@ const ICONS: Record<string, IoniconName> = {
   "users-round": "people-circle",
   "users-x": "people",
   zap: "flash",
-  // Katalog G (#2691): Rückmelder, Abgeholt, App-Serie, Push-Profi, Geehrt, Erste/r im Saal, Kalender-Stammgast, Rückblick.
-  "thumbs-up": "thumbs-up",
-  gift: "gift",
-  smartphone: "phone-portrait",
-  "radio-tower": "radio",
-  award: "ribbon",
-  "door-open": "enter",
-  "calendar-clock": "calendar",
-  "rotate-ccw": "refresh",
 };
 
 const CATEGORY_ICONS: Record<string, IoniconName> = {
