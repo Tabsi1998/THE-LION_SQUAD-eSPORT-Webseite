@@ -318,6 +318,17 @@
 
 @media (max-width: 640px) {
   .tls-ceremony { --m: min(160px, 44vw); }
+  .tls-ceremony__card { scroll-padding-bottom: 6rem; }
+  /* Die Aktionsleiste klebt unten - auch bei neun Erfolgen sind „Einzeln ansehen“ und „Fertig“ ohne Scrollen da. */
+  .tls-ceremony__actions {
+    position: sticky;
+    bottom: 0;
+    z-index: 2;
+    width: calc(100% + 32px);
+    margin: 0 -16px calc(-20px - env(safe-area-inset-bottom, 0px));
+    padding: 1.5rem 16px calc(16px + env(safe-area-inset-bottom, 0px));
+    background: linear-gradient(to top, color-mix(in srgb, var(--tls-black) 97%, transparent) 65%, transparent);
+  }
   .tls-ceremony__stage { height: clamp(11rem, 30vh, 14rem); }
   .tls-ceremony__stage--ascent { height: 14rem; }
   .tls-ceremony__stage--recount { height: auto; }

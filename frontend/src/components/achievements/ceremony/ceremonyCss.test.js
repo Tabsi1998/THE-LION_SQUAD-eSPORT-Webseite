@@ -44,6 +44,14 @@ test("die Punkte kommen im eigenen Takt (+420 ms), die Zeile „Wofür“ kurz d
   expect(css).toMatch(/\.tls-ceremony__text > \.tls-ceremony__why \{ animation-delay: calc\(var\(--t0, 0ms\) \+ var\(--cer-why-at\)\); \}/);
 });
 
+test("am Handy klebt die Aktionsleiste unten, mit dunklem Verlauf dahinter", () => {
+  const mobile = block("@media (max-width: 640px)");
+  const actions = mobile.slice(mobile.indexOf(".tls-ceremony__actions"));
+  expect(actions).toMatch(/position: sticky;/);
+  expect(actions).toMatch(/bottom: 0;/);
+  expect(actions).toMatch(/background: linear-gradient\(to top/);
+});
+
 test("zwischen 641 und 1024 px sind die Banner schmaler und kürzer", () => {
   const tablet = block("@media (min-width: 641px) and (max-width: 1024px)");
   expect(tablet).toMatch(/--cloth-h: 40vh/);

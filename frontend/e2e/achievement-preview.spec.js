@@ -161,11 +161,18 @@ test.describe("Abzeichen-Kunst", () => {
     await page.getByTestId("ceremony-play").click();
     await expect(page.getByTestId("ceremony-grid").locator("li")).toHaveCount(9);
     expect(await noSideways()).toBe(true);
-    // Die letzte Karte und „Fertig“ erreicht man durch Scrollen der Bühne.
-    await page.getByTestId("ceremony-continue").scrollIntoViewIfNeeded();
-    await expect(page.getByTestId("ceremony-continue")).toBeInViewport();
+    // Die Aktionsleiste klebt unten: „Einzeln ansehen“ und „Fertig“ ohne Scrollen sichtbar und nicht verdeckt.
+    await page.waitForTimeout(900);
+    const onTop = async (id) => {
+      await expect(page.getByTestId(id)).toBeInViewport({ ratio: 1 });
+      const box = await page.getByTestId(id).boundingBox();
+      return page.evaluate(([x, y]) => document.elementFromPoint(x, y)?.closest("[data-testid]")?.getAttribute("data-testid"), [box.x + box.width / 2, box.y + box.height / 2]);
+    };
+    for (const id of ["ceremony-one-by-one", "ceremony-continue"]) expect(await onTop(id)).toBe(id);
+    // Die letzte Karte erreicht man durch Scrollen der Bühne - die Leiste bleibt dabei stehen.
     await page.getByTestId("ceremony-grid").locator("li").last().scrollIntoViewIfNeeded();
     await expect(page.getByTestId("ceremony-grid").locator("li").last()).toBeInViewport();
+    expect(await onTop("ceremony-continue")).toBe("ceremony-continue");
     await testInfo.attach("verleihung-sammel-9-390.png", { body: await page.screenshot(), contentType: "image/png" });
   });
 
