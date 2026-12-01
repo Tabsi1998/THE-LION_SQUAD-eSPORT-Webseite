@@ -119,7 +119,7 @@ neuen Namen und sagt, was passiert. Es gelten dieselben Regeln wie beim Wählen 
 
 | Was | Wie |
 | --- | --- |
-| Wie oft | Höchstens alle **30 Tage**. Bis dahin ist der Knopf aus, darunter steht „Wieder änderbar ab …“. Nur die Schreibweise zu ändern zählt auch. |
+| Wie oft | Höchstens alle **30 Tage**. Bis dahin ist der Knopf aus, darunter steht „Wieder änderbar ab …“. Nur die Schreibweise des eigenen Namens zu ändern zählt nicht dafür (der Server erlaubt sie auch in der Frist). |
 | Alter Profil-Link | `/u/alter-name` führt **90 Tage** zum neuen Namen (auch in Link-Vorschauen), aber nur bei öffentlichem Profil – wie das Profil selbst. |
 | Alter Name | 90 Tage für alle anderen gesperrt („Benutzername bereits vergeben“). Die Person selbst kann ihn in dieser Zeit zurückholen. Danach ist er frei. |
 | Alte Anmeldungen | Turnier- und Event-Anmeldungen behalten den Namen von damals. |

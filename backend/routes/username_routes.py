@@ -86,8 +86,8 @@ async def choose_username(body: UsernameChoice, request: Request, me: dict = Dep
 @router.put("")
 async def change_username(body: UsernameChoice, request: Request, me: dict = Depends(get_current_user)):
     """Ändern (Entscheidung Fabian, Runde 4): höchstens alle 30 Tage, dieselben Regeln wie beim Wählen. Nur die
-    Schreibweise zu ändern geht auch (zählt als Änderung, sperrt aber keinen Namen). Den eigenen, noch gesperrten alten
-    Namen zurückzuholen geht."""
+    Schreibweise zu ändern geht jederzeit (Runde 5): Es zählt nicht für die 30 Tage und sperrt keinen Namen. Den eigenen,
+    noch gesperrten alten Namen zurückzuholen geht."""
     await enforce_rate_limit(request, "username_change", 20, 300, subject=me["id"])
     db = get_db()
     current = await _state(db, me)
@@ -101,12 +101,14 @@ async def change_username(body: UsernameChoice, request: Request, me: dict = Dep
     if problem:
         raise HTTPException(400, f"Benutzername: {problem}")
     now = now_utc()
-    blocked = change_blocked_until(current, now)
+    # Nur die Schreibweise (Runde 5): derselbe Name - das zählt nicht für die 30 Tage und geht auch in der Sperrfrist.
+    case_only = wanted.lower() == old.lower()
+    blocked = None if case_only else change_blocked_until(current, now)
     if blocked:
         from services.date_text import format_date
         raise HTTPException(409, f"Den Benutzernamen kannst du höchstens alle {USERNAME_CHANGE_DAYS} Tage ändern – wieder ab "
                                  f"{format_date(blocked, relative=False)}.")
-    if wanted.lower() != old.lower():
+    if not case_only:
         if username_reserved(wanted):
             raise HTTPException(409, USERNAME_RESERVED)
         if await username_taken(db, wanted, except_id=me["id"]):
@@ -114,14 +116,16 @@ async def change_username(body: UsernameChoice, request: Request, me: dict = Dep
         from services import word_filter
         await word_filter.screen_field(db, wanted, kind="username", user_id=me["id"], ref_id=me["id"])
     now_iso = now.isoformat()
-    # Gleichzeitig: nur vom gelesenen Namen aus und nur, wenn seit der letzten Änderung 30 Tage um sind.
+    # Gleichzeitig: nur vom gelesenen Namen aus und - bei einem neuen Namen - nur, wenn seit der letzten Änderung 30 Tage um sind.
     since = (now - timedelta(days=USERNAME_CHANGE_DAYS)).isoformat()
-    still = {"id": me["id"], "username": old,
-             "$or": [{"username_changed_at": {"$exists": False}}, {"username_changed_at": None}, {"username_changed_at": {"$lte": since}}]}
+    still: dict = {"id": me["id"], "username": old}
+    changes: dict = {**username_fields(wanted), "username_chosen": True, "updated_at": now_iso,
+                     "username_history": history_after_change(current, wanted, now)}
+    if not case_only:
+        still["$or"] = [{"username_changed_at": {"$exists": False}}, {"username_changed_at": None}, {"username_changed_at": {"$lte": since}}]
+        changes["username_changed_at"] = now_iso
     try:
-        result = await db.users.update_one(still, {"$set": {
-            **username_fields(wanted), "username_chosen": True, "username_changed_at": now_iso,
-            "username_history": history_after_change(current, wanted, now), "updated_at": now_iso}})
+        result = await db.users.update_one(still, {"$set": changes})
     except DuplicateKeyError:
         raise HTTPException(409, TAKEN) from None
     if not result.matched_count:
@@ -130,7 +134,7 @@ async def change_username(body: UsernameChoice, request: Request, me: dict = Dep
                                     "data": {}, "created_at": now_iso})
     from services.change_events import publish_user_change
     await publish_user_change([me["id"]], "users")
-    return {"username": wanted, "username_changed_at": now_iso}
+    return {"username": wanted, "username_changed_at": changes.get("username_changed_at") or current.get("username_changed_at")}
 
 
 @router.post("/hint/close")

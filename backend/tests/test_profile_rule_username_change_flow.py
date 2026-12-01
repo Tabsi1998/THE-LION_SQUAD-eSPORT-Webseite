@@ -97,6 +97,13 @@ async def test_regeln_wie_bei_der_wahl(flow):
     assert only_case.status_code == 200, "nur die Schreibweise ändern geht"
     row = await stored(flow, user["id"])
     assert row["username"] == "AltName-Regeln" and not row.get("username_history"), "derselbe Name - nichts zu sperren"
+    # Runde 5: Nur die Schreibweise zählt nicht für die 30 Tage - weder beim Ändern noch danach.
+    assert not row.get("username_changed_at")
+    assert (await change(flow, user, "Neuname-regeln")).status_code == 200, "gleich danach ein neuer Name"
+    locked_case = await change(flow, user, "NEUNAME-regeln")
+    assert locked_case.status_code == 200, "auch in der Sperrfrist darf sich die Schreibweise ändern"
+    row = await stored(flow, user["id"])
+    assert row["username"] == "NEUNAME-regeln" and [entry["username"] for entry in row["username_history"]] == ["AltName-Regeln"]
 
 
 @pytest.mark.asyncio

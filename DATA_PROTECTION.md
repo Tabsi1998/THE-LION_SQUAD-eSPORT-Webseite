@@ -73,7 +73,7 @@
   gewählt oder bestätigt haben. Höchstens 30 Suchen je Minute und Konto beim Schreiben und Einladen; Erwähnungen und
   die Turnierleitung haben eine höhere Grenze (120). Ist sie erreicht, sagt die Seite, wie lange es dauert.
 - Benutzername ändern (#2700; `backend/routes/username_routes.py`, `backend/services/usernames.py`): höchstens alle 30
-  Tage. Der frühere Name steht 90 Tage am Konto (`username_history`: Name, geändert am, gesperrt bis) – so lange führt der
+  Tage; nur die Schreibweise zu ändern zählt nicht dafür. Der frühere Name steht 90 Tage am Konto (`username_history`: Name, geändert am, gesperrt bis) – so lange führt der
   alte Profil-Link eines öffentlichen Profils weiter und niemand sonst bekommt den Namen. Danach nimmt der tägliche Job
   `ops_retention` den Eintrag heraus. Das Protokoll trägt nur die Kennung, keinen Namen. Die Liste steht in der
   Datenauskunft und verschwindet mit der Löschung des Kontos; danach sind der Name und die abgelegten Namen sofort frei
