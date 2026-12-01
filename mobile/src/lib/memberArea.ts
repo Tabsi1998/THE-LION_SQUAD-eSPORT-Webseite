@@ -187,7 +187,8 @@ export function feeAmount(fee: PublicFee): string {
 /** „Stand 07.10.2026 – …“ nur, wenn die Mitgliederverwaltung gerade nicht antwortet. */
 export function feesStandLine(fees: PublicFees): string {
   if (!fees?.available || !fees.stale || !fees.as_of) return "";
-  return `Stand ${formatDay(String(fees.as_of).slice(0, 10))} – die Mitgliederverwaltung antwortet gerade nicht.`;
+  // Der ganze Zeitpunkt, nicht seine ersten zehn Zeichen: Die sind der Tag in UTC - nach 22/23 Uhr in Wien schon gestern (#2684).
+  return `Stand ${formatDay(String(fees.as_of))} – die Mitgliederverwaltung antwortet gerade nicht.`;
 }
 
 // ---------------------------------------------------------------- Karte oben und Zahlen an den Kacheln (#1336, #1257)

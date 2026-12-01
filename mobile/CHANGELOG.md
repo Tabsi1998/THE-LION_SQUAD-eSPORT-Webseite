@@ -1,5 +1,9 @@
 # Changelog
 
+## Unveröffentlicht
+
+- Mobile: Zeiten rechnen wie Website und Server – in der doppelten Stunde Ende Oktober gilt die erste 02:30; „Stand“ der Mitgliedsbeiträge nennt den Wiener Tag. (#2684)
+
 ## 1.7.16 - 2026-11-30
 
 - Mobile: Events: Abstimmungen am Event – abstimmen, Stimme ändern, Ergebnis nach Einstellung; nach Fristende verschwinden die Antwortknöpfe. (#2612)
