@@ -7,7 +7,7 @@ import { AdminSheet } from "@/components/tls/AdminSheet";
 import { FormGrid, FormSection } from "@/components/tls/AdminForm";
 import { SelectField, TextAreaField, TextField } from "@/components/tls/FormFields";
 import { PersonPicker } from "@/components/tls/PersonPicker";
-import { AREA_COLORS, areaColor, dayLabel, dayOptions, templateFromArea, templateStaffing } from "@/lib/dutyRoster";
+import { AREA_COLORS, areaColor, dayLabel, dayOptions, highestStaffing, templateFromArea, templateStaffing } from "@/lib/dutyRoster";
 
 export function DutyAreas({ view, busy, onEdit, onCreate, onMove }) {
   const areas = view.roster.areas || [];
@@ -220,6 +220,11 @@ export function DutyAreaSheet({ view, area = null, saving = false, templates = [
           className="tls-btn tls-btn--quiet inline-flex min-h-11 items-center gap-2 rounded-sm px-3 tls-type-label">
           <Plus className="h-4 w-4" aria-hidden="true" /> Zeitraum hinzufügen
         </button>
+        {area && onSaveTemplate && form.staffing.length ? (
+          <p className="tls-type-small text-white/55" data-testid="duty-area-template-staffing">
+            „Als Vorlage speichern“ nimmt die höchste Besetzung: mindestens {highestStaffing(form.staffing).min}, Wunsch {highestStaffing(form.staffing).want}.
+          </p>
+        ) : null}
       </FormSection>
       {problem ? <p className="rounded-sm border border-warn/40 bg-warn/10 px-3 py-2 tls-type-small text-white" role="alert" data-testid="duty-area-problem">{problem}</p> : null}
     </AdminSheet>

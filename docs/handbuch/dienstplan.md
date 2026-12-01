@@ -40,8 +40,8 @@ einem Push oder öffentlich – im Druck nur, wenn das Häkchen „Telefon der A
 ### Vorlagen für Bereiche
 
 - **Als Vorlage speichern:** einen Bereich öffnen → „Als Vorlage speichern“. In die Vorlage kommen Name, Beschreibung,
-  Aufgaben, Farbe und die Standard-Besetzung (mindestens / gewünscht, aus dem ersten Zeitraum). Ansprechperson, Telefon,
-  Standort und Zeiten gehören zum Event und kommen nie hinein.
+  Aufgaben, Farbe und die Standard-Besetzung (mindestens / gewünscht) – die höchste der Zeiträume; das Blatt nennt sie unter
+  „Besetzung“. Ansprechperson, Telefon, Standort und Zeiten gehören zum Event und kommen nie hinein.
 - **Aus Vorlage anlegen:** „Bereich anlegen“ → „Aus Vorlage“. Das Blatt ist dann vorbefüllt, mit einem Zeitraum je Event-Tag
   über die Zeiten des Tages (Aufbau- und Abbau-Tage haben keine Zeiten und bleiben leer). Alles bleibt änderbar.
 - Vorlagen gelten für alle Events. Wer unter einem vorhandenen Namen speichert, **aktualisiert** diese Vorlage. Löschen geht

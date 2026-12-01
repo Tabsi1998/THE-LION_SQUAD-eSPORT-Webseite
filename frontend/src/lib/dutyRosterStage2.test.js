@@ -48,10 +48,11 @@ describe("Wünsche", () => {
 });
 
 describe("Vorlagen", () => {
-  it("nimmt Name, Beschreibung, Aufgaben, Farbe und die Besetzung des ersten Zeitraums - nie Ansprechperson oder Telefon", () => {
+  it("nimmt Name, Beschreibung, Aufgaben, Farbe und die höchste Besetzung der Zeiträume - nie Ansprechperson oder Telefon", () => {
     const template = templateFromArea({ name: " Einlass ", description: "Bänder", tasks: ["A"], color: "#4FD1C5", contact_user_id: "u-1", contact_phone: "+43",
-      staffing: [{ min: 2, want: 1 }, { min: 5, want: 6 }] });
-    expect(template).toEqual({ name: "Einlass", description: "Bänder", tasks: ["A"], color: "#4FD1C5", min: 2, want: 2 });
+      staffing: [{ min: 2, want: 1 }, { min: 5, want: 6 }, { min: 3, want: 9 }] });
+    expect(template).toEqual({ name: "Einlass", description: "Bänder", tasks: ["A"], color: "#4FD1C5", min: 5, want: 9 });
+    expect(templateFromArea({ name: "Bar", staffing: [] })).toMatchObject({ min: 0, want: 0 });
   });
 
   it("füllt je Event-Tag einen Zeitraum - Aufbau-Tage ohne Zeiten bleiben leer, ohne Besetzung nichts", () => {

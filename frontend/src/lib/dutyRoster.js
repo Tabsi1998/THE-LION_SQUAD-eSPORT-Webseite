@@ -268,13 +268,18 @@ export function swapOptions(plan = [], { now = Date.now() } = {}) {
 
 // ------------------------------------------------------------------------------------------------ Stufe 2: Vorlagen
 
-/** Ein Bereich als Vorlage: Name, Beschreibung, Aufgaben, Farbe und die Standard-Besetzung aus dem ersten Zeitraum - nie
+/** Die höchste Besetzung eines Bereichs über alle Zeiträume - so viel nimmt eine Vorlage als Standard (Review #2635). */
+export function highestStaffing(staffing = []) {
+  const need = Math.max(0, ...staffing.map((row) => Number(row.min) || 0));
+  const want = Math.max(need, ...staffing.map((row) => Number(row.want) || 0));
+  return { min: need, want };
+}
+
+/** Ein Bereich als Vorlage: Name, Beschreibung, Aufgaben, Farbe und als Standard-Besetzung die höchste der Zeiträume - nie
  * Ansprechperson, Telefon, Standort oder Zeiten. */
 export function templateFromArea(area) {
-  const first = (area?.staffing || [])[0] || {};
-  const need = Math.max(0, Number(first.min) || 0);
   return { name: String(area?.name || "").trim(), description: area?.description || "", tasks: area?.tasks || [], color: area?.color || null,
-    min: need, want: Math.max(Number(first.want) || 0, need) };
+    ...highestStaffing(area?.staffing || []) };
 }
 
 /** Die Besetzung aus einer Vorlage: je Event-Tag ein Zeitraum über die Zeiten des Tages - nur, wenn die Vorlage eine nennt. Aufbau-

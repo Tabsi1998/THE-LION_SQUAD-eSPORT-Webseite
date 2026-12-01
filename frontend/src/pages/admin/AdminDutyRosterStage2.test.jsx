@@ -193,6 +193,8 @@ test("Vorlage beim Anlegen füllt das Blatt vor; „Als Vorlage speichern“ ohn
   fireEvent.click(within(sheet).getByTestId("duty-area-sheet-cancel"));
 
   fireEvent.click(screen.getByTestId("duty-area-edit-a-1"));
+  // Das Blatt sagt, welche Besetzung in die Vorlage kommt: die höchste der Zeiträume (Review #2635).
+  expect(within(screen.getByTestId("duty-area-sheet")).getByTestId("duty-area-template-staffing")).toHaveTextContent("höchste Besetzung: mindestens 2, Wunsch 3");
   fireEvent.click(within(screen.getByTestId("duty-area-sheet")).getByTestId("duty-area-save-template"));
   await waitFor(() => expect(apiMock.post).toHaveBeenCalledWith("/admin/duty-templates", {
     name: "Einlass", description: "Bänder", tasks: ["Bänder ausgeben"], color: "#4FD1C5", min: 2, want: 3 }));
