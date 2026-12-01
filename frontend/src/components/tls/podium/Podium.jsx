@@ -96,7 +96,8 @@ export function Podium({ rows, registrations = [], className = "" }) {
               )}
               {place.rows.length ? place.rows.map((row) => {
                 const reg = regMap.get(row.registration_id) || {};
-                const src = resolveMediaUrl(reg.team?.logo_url || reg.user?.avatar_url || "");
+                // Bild am Konto (Leitung, eigene Zeile) oder an der Zeile (alle anderen) - beides nach derselben Regel (#2676).
+                const src = resolveMediaUrl(reg.team?.logo_url || reg.user?.avatar_url || reg.avatar_url || "");
                 return (
                   <div key={row.registration_id} className="tls-podium__entry" data-podium-entry="" data-mine={row.is_mine ? "true" : undefined}>
                     <Avatar name={row.display_name} src={src} />

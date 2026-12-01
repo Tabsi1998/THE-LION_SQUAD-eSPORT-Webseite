@@ -16,8 +16,18 @@ function companionsOf(registration) {
   return Math.max(0, Number(registration?.companion_count) || 0);
 }
 
-function seatsOf(registration) {
+/** Plätze einer Anmeldung: die Person und ihre Begleitung - mindestens einer. */
+export function seatsOf(registration) {
   return Math.max(1, Number(registration?.seat_count) || 1 + companionsOf(registration));
+}
+
+/**
+ * Die Zusatzzeile unter dem Namen in der Teilnehmerliste (#2676): „+1 Begleitung“, „+2 Begleitung“ - ohne Begleitung
+ * leer. Ältere Antworten ohne Zahl der Begleitpersonen rechnen aus den Plätzen.
+ */
+export function companionsLine(registration) {
+  const extra = Math.max(companionsOf(registration), seatsOf(registration) - 1);
+  return extra ? `+${extra} Begleitung` : "";
 }
 
 /** „, davon 1 Begleitperson“ - ohne Begleitung leer. */
@@ -59,9 +69,4 @@ export function participantLists(event) {
     active: rows.filter((row) => !row.status || row.status === "registered" || row.status === "checked_in"),
     waitlist: [...rows.filter((row) => row.status === "waitlist"), ...(event?.waitlist_registrations || [])],
   };
-}
-
-/** Plätze einer Anmeldung in der Teilnehmerliste: „1 Platz“, „2 Plätze“. */
-export function seatsLabel(registration) {
-  return placesText(seatsOf(registration));
 }

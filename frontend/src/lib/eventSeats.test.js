@@ -1,4 +1,4 @@
-import { countText, ownSeatsSentence, participantLists, placesText, seatsLabel, waitlistNotice } from "@/lib/eventSeats";
+import { companionsLine, countText, ownSeatsSentence, participantLists, placesText, seatsOf, waitlistNotice } from "@/lib/eventSeats";
 
 // Einzahl und Mehrzahl (#1223): 1, 2 und 3 Plätze mit und ohne Begleitung - kein „Platz/Plätze“, kein „davon 0“.
 
@@ -8,8 +8,19 @@ test("Plätze und Zähler in Einzahl und Mehrzahl", () => {
   expect(placesText(0)).toBe("1 Platz");
   expect(countText(1, "Anmeldung", "Anmeldungen")).toBe("1 Anmeldung");
   expect(countText(4, "Anmeldung", "Anmeldungen")).toBe("4 Anmeldungen");
-  expect(seatsLabel({ seat_count: 3 })).toBe("3 Plätze");
-  expect(seatsLabel({ companion_count: 1 })).toBe("2 Plätze");
+  expect(seatsOf({ seat_count: 3 })).toBe(3);
+  expect(seatsOf({ companion_count: 1 })).toBe(2);
+  expect(seatsOf({})).toBe(1);
+});
+
+// Teilnehmer als Gesichter (#2676): „+2 Begleitung“ unter dem Namen - ohne Begleitung nichts, ältere Antworten aus den Plätzen.
+test("Zusatzzeile der Begleitung", () => {
+  expect(companionsLine({ companion_count: 0, seat_count: 1 })).toBe("");
+  expect(companionsLine({ companion_count: 1, seat_count: 2 })).toBe("+1 Begleitung");
+  expect(companionsLine({ companion_count: 2, seat_count: 3 })).toBe("+2 Begleitung");
+  expect(companionsLine({ seat_count: 3 })).toBe("+2 Begleitung");
+  expect(companionsLine({ companion_count: "x" })).toBe("");
+  expect(companionsLine(null)).toBe("");
 });
 
 test("eigene Anmeldung: reserviert mit und ohne Begleitung", () => {
