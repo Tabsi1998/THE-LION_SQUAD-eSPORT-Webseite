@@ -55,7 +55,7 @@ async def login(flow, email: str, password: str):
 
 
 def registration(password: str) -> dict:
-    name = f"loewe{new_id()[:6]}"
+    name = f"rudel{new_id()[:6]}"  # nie „loewe“ + Ziffern: der Name ist reserviert (#2700)
     return {
         "username": name, "email": f"{name}@example.com", "password": password,
         "accept_privacy": True, "accept_terms": True,

@@ -25,7 +25,6 @@ from models import now_utc
 from services import achievement_names as names
 from services import achievement_reach as reach
 from services.date_text import as_utc
-from services.permissions import is_confirmed_admin_role
 
 logger = logging.getLogger("tls.achievements.visibility")
 VIENNA = ZoneInfo("Europe/Vienna")
@@ -296,9 +295,9 @@ async def hidden_summary(db, user_id: str | None) -> dict:
 
 # ------------------------------------------------------------------ Geheimes bleibt geheim
 # Codes, Namen und Hinweise ungefundener geheimer Erfolge stehen in keiner Antwort an Personen, die sie nicht gefunden
-# haben - angemeldet oder nicht (Fabian). Wer einen gefunden hat, sieht ihn überall; die Verwaltung (Club-Admin,
-# Superadmin mit bestätigter Zwei-Faktor-Anmeldung) alle. Gezählt wird weiter offen („x von y gefunden“).
-SECRET_STAFF_ROLES = ("club_admin", "superadmin")
+# haben - angemeldet oder nicht (Fabian). Wer einen gefunden hat, sieht ihn überall. Das gilt auch für Club-Admin und
+# Superadmin (#2736): alle zeigt nur die Verwaltung über ihre eigenen Routen (/api/admin/achievements/...), nie Profil,
+# Erfolge-Seite oder Spielerliste. Gezählt wird weiter offen („x von y gefunden“).
 
 
 def is_secret_group(group: dict | None) -> bool:
@@ -315,9 +314,8 @@ async def secret_codes(db) -> tuple[set[str], dict[str, str]]:
 
 
 async def known_secrets(db, viewer: dict | None) -> set[str] | None:
-    """Welche geheimen Gruppen diese Person sehen darf: die selbst gefundenen. ``None`` heißt alle (Verwaltung)."""
-    if is_confirmed_admin_role(viewer, SECRET_STAFF_ROLES):
-        return None
+    """Welche geheimen Gruppen diese Person sehen darf: die selbst gefundenen - für jede Rolle gleich (#2736). Nie ``None``
+    (das hieße in ``hides_secret``: alle); die eigene Ansicht übergibt ``None`` selbst, wo alles der Person gehört."""
     if not viewer or not viewer.get("id"):
         return set()
     return set(await db.user_achievements.distinct("group_code", {"user_id": viewer["id"]}))
