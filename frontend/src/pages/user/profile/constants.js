@@ -98,6 +98,13 @@ export const GENDER_OPTIONS = [
   ["diverse", "Divers"],
 ];
 
+// Erfolgsnamen („Schneekönig“/„Schneekönigin“): ohne eigene Wahl die heutige (männliche) Form - niemand wird ungefragt
+// umbenannt.
+export const ACHIEVEMENT_NAME_FORM_OPTIONS = [
+  ["male", "Männliche Form"],
+  ["female", "Weibliche Form"],
+];
+
 export const EMAIL_PREFERENCES = [
   // Spiele & Aufrufe (#1204): gleicher Name wie am Server und in der Stufen-Liste.
   { k: "match_reminders", l: "Spiele & Aufrufe", d: "Aufruf zum Spiel, Spielstart, Erinnerungen, Check-in, Veto und Ergebnisse deiner Spiele.", defaultOn: true },

@@ -1,4 +1,4 @@
-import { render, screen } from "@testing-library/react";
+import { fireEvent, render, screen } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
 
 // 403 (#292): die Seite nennt den fehlenden Bereich und wer ihn vergibt.
@@ -6,12 +6,26 @@ import { MemoryRouter } from "react-router-dom";
 vi.mock("@/components/tls/PublicLayout", () => ({ PublicLayout: ({ children }) => <div>{children}</div> }));
 const authState = { current: null };
 vi.mock("@/context/AuthContext", () => ({ useOptionalAuth: () => authState.current }));
+const noteLostLion = vi.fn();
+vi.mock("@/seasons/secretFinds", () => ({ noteLostLion: (...args) => noteLostLion(...args) }));
 
 beforeEach(() => {
   authState.current = null;
+  noteLostLion.mockClear();
 });
 
 const { ForbiddenPage, NotFoundPage, ServerErrorPage } = await import("./ErrorPages");
+
+// Verlaufen (geheimer Erfolg, #615): der Löwe auf der 404-Seite meldet sich - auf 403 und 500 nicht.
+test("auf der 404-Seite zählt ein Klick auf den Löwen, auf anderen Fehlerseiten nicht", () => {
+  const { unmount } = render(<MemoryRouter initialEntries={["/gibt-es-nicht"]}><NotFoundPage /></MemoryRouter>);
+  fireEvent.click(screen.getByTestId("lion-art-search"));
+  expect(noteLostLion).toHaveBeenCalledTimes(1);
+  unmount();
+  render(<MemoryRouter><ServerErrorPage /></MemoryRouter>);
+  fireEvent.click(screen.getByTestId("error-lion"));
+  expect(noteLostLion).toHaveBeenCalledTimes(1);
+});
 
 test("Fehler melden nennt den Pfad ohne Kennungen", () => {
   render(<MemoryRouter initialEntries={["/karte/pruefen/abc123"]}><NotFoundPage /></MemoryRouter>);

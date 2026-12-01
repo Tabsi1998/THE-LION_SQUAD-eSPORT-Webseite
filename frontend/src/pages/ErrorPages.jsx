@@ -1,5 +1,6 @@
-import { useEffect } from "react";
+import { useEffect, useRef } from "react";
 import { Link, useLocation } from "react-router-dom";
+import { noteLostLion } from "@/seasons/secretFinds";
 import { adminHome, areaList } from "@/lib/permissions";
 import { reportablePath } from "@/lib/reportPath";
 import { useOptionalAuth } from "@/context/AuthContext";
@@ -55,6 +56,16 @@ export function ErrorPage({ code = "404", detail = "", title = "", primary }) {
     };
   }, [def.code, def.title]);
 
+  // Verlaufen (geheimer Erfolg, #615): auf der 404-Seite den Löwen anklicken. Bewusst kein Knopf - das Geheimnis soll
+  // sich nicht ankündigen; der Klick hängt still am Bild.
+  const lion = useRef(null);
+  useEffect(() => {
+    const node = lion.current;
+    if (def.code !== "404" || !node) return undefined;
+    node.addEventListener("click", noteLostLion);
+    return () => node.removeEventListener("click", noteLostLion);
+  }, [def.code]);
+
   const goBack = () => {
     if (Number(window.history.state?.idx || 0) > 0) window.history.back();
     else window.location.assign("/");
@@ -65,7 +76,9 @@ export function ErrorPage({ code = "404", detail = "", title = "", primary }) {
       <div className="min-h-[70vh] flex items-center justify-center px-4 py-16">
         <section className="max-w-3xl w-full" aria-labelledby={`error-heading-${def.code}`}>
           <div className="flex flex-col items-center gap-6 text-center lg:flex-row lg:items-center lg:gap-10 lg:text-left">
-            <LionArt art={def.art} className={`shrink-0 text-white/90 ${LION_ART_SIZE}`} />
+            <span ref={lion} className="inline-flex shrink-0" data-testid="error-lion">
+              <LionArt art={def.art} className={`shrink-0 text-white/90 ${LION_ART_SIZE}`} />
+            </span>
             <div className="min-w-0">
               <h1 id={`error-heading-${def.code}`} className="tls-type-title mb-3" data-testid={`error-title-${def.code}`}>
                 {def.title}

@@ -282,8 +282,11 @@ def wire(runner, client, tree, view: dict, db) -> None:
             await interaction.response.send_message("Dein Discord-Konto ist nicht mit der Website verknüpft – Profil → Socials → „Mit Discord verknüpfen“.", ephemeral=True)
             return
         awards = await db.user_achievements.find({"user_id": user_id}, {"_id": 0, "tier_code": 1, "earned_at": 1}).sort("earned_at", -1).to_list(200)
-        tiers = {t["code"]: t async for t in db.achievements.find({"code": {"$in": [a["tier_code"] for a in awards]}}, {"_id": 0, "code": 1, "name": 1, "points": 1})}
-        named = [{"name": tiers.get(a["tier_code"], {}).get("name") or a["tier_code"]} for a in awards]
+        tiers = {t["code"]: t async for t in db.achievements.find({"code": {"$in": [a["tier_code"] for a in awards]}}, {"_id": 0, "code": 1, "name": 1, "name_f": 1, "points": 1})}
+        # Die Namen in der Form der Person („Schneekönigin“).
+        from services import achievement_names
+        form = await achievement_names.form_for(db, user_id)
+        named = [{"name": achievement_names.name_for(tiers.get(a["tier_code"]), form) or a["tier_code"]} for a in awards]
         points = sum(int(tiers.get(a["tier_code"], {}).get("points") or 0) for a in awards)
         await interaction.response.send_message(achievements_text(named, points), ephemeral=True)
 
