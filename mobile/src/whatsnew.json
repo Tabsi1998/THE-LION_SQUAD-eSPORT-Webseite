@@ -1,21 +1,14 @@
 {
-  "version": "1.7.16",
-  "build": 110,
-  "date": "2026-11-30",
+  "version": "1.7.17",
+  "build": 111,
+  "date": "2026-12-01",
   "items": [
-    "Events: Abstimmungen am Event – abstimmen, Stimme ändern, Ergebnis nach Einstellung; nach Fristende verschwinden die Antwortknöpfe.",
-    "Events: Mindestanzahl bis zur Frist im Fakten-Kasten; abgesagtes Event mit Grund oben, ohne Anmeldung und Abstimmungen.",
-    "Events: Begleitpersonen mit Namen, persönlicher Link für die Begleitung (kopieren, teilen, per Mail), „Anmeldung ändern“ bis zur Frist.",
-    "Events: Ablauf mit Plänen je Standort, Abstimmung beim Standort und „Wo bist du dabei?“ bei Anmeldung und „Anmeldung ändern“.",
-    "Events: Getränke-Strichliste auf der Event-Seite – Striche setzen, Summe mit offen/bezahlt, eigene zurücknehmen, Getränkebilder.",
-    "Events: Strichliste zeigt „Nur noch X“ und einen Stempel „Ausverkauft“.",
-    "Erinnerung an Event-Abstimmungen heißt „Abstimmung“ und öffnet die Event-Seite.",
-    "Offene Rechnungen: Empfänger, IBAN, BIC, Betrag und Verwendungszweck zum Kopieren, QR-Code für die Banking-App auf einem zweiten Gerät.",
-    "Lesetext wie im Web: Zwischentitel ohne Emoji, Listen mit Strich, Zitate mit Goldstrich, nummerierte Listen zählen fortlaufend.",
-    "Suche findet Seiten und Antworten mit eigenen Überschriften.",
-    "Schalter „Vibration“ unter Einstellungen › Darstellung – gilt für jede Vibration der App.",
-    "Turnier-Tabelle mit Pfeilen – geänderte Zeilen leuchten, verschobene gleiten an ihren Platz.",
-    "Sieger-Moment: Platz 1 bis 3 bekommt nach dem Turnier seine Karte in Gold, Silber oder Bronze.",
-    "Enthält alles aus 1.7.15 (nicht einzeln veröffentlicht): Saisonende-Moment, Startrechte, Liga-Anmeldung mit Co-Team, Liga-Spieltag, Mein Bereich mit Suche."
+    "Zeiten rechnen wie Website und Server – in der doppelten Stunde Ende Oktober gilt die erste 02:30; „Stand“ der Mitgliedsbeiträge nennt den Wiener Tag.",
+    "Events: Teilnehmerliste mit Bild und Name in zwei Spalten, „+2 Begleitung“, „Du“ und eigener Warteliste; Anmeldungen, Plätze und Warteliste stehen in einer Kopfzeile, beim Einlass „6 von 8 Personen da“ mit Häkchen und „Fehlt noch“.",
+    "Events: Beim Einlass steht „Anmeldungen & Einlass“ für die Turnierleitung oben und aufgeklappt; „Rückgängig“ steht direkt an der eingecheckten Zeile, der Vorleser sagt „… ist da.“ an.",
+    "Events: „Anmeldungen & Einlass“ ab 31 Anmeldungen mit Suche nach Namen.",
+    "„Mein Dienst“ am Event: deine Dienste mit Uhrzeit, Bereich, Ort, Aufgaben, Pause und Ansprechperson (Telefon im eigenen Bereich), dazu der ganze Plan; bei einer Absage ein Hinweis oben. Push und Glocke zum Dienstplan sowie Links auf /events/…/dienst öffnen die Seite in der App; Mail-Links auf /dienst/… öffnen die Website.",
+    "„Mein Dienst“ in Mein Bereich: je Event mit eigenem Dienst eine Zeile mit dem nächsten Dienst, „Neu für dich“ und „Abgesagt“ – ein Tipp öffnet den Dienst, auch ohne Benachrichtigung.",
+    "Benachrichtigungen: neues Thema „Dienstplan“ in den Stufen und Einstellungen; die Glocke nennt die Art „Dienstplan“."
   ]
 }
