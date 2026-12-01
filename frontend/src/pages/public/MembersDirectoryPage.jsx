@@ -12,6 +12,7 @@ import { useApiInvalidation } from "@/hooks/useApiInvalidation";
 import { useDocumentTitle } from "@/hooks/useDocumentTitle";
 import { Crown, Gamepad2, Monitor, ArrowRight, Users as UsersIcon } from "lucide-react";
 import { ShortCaps } from "@/components/tls/ShortCaps";
+import { BreakableName } from "@/components/tls/BreakableName";
 
 function memberGamertag(member) {
   return member.gamertag || member.linked_account?.username || member.display_name;
@@ -114,10 +115,10 @@ export default function MembersDirectoryPage() {
                   <div className="flex items-start justify-between gap-3">
                     <div className="min-w-0">
                       <div className={`tls-type-section text-white group-hover:text-honor leading-tight ${nameWrapClass(memberGamertag(m))}`}>
-                        {memberGamertag(m)}
+                        <BreakableName>{memberGamertag(m)}</BreakableName>
                       </div>
                       {memberRealName(m) && (
-                        <div className={`mt-1 tls-type-small font-semibold text-white/55 ${nameWrapClass(memberRealName(m))}`}>{memberRealName(m)}</div>
+                        <div className={`mt-1 tls-type-small font-semibold text-white/55 ${nameWrapClass(memberRealName(m))}`}><BreakableName>{memberRealName(m)}</BreakableName></div>
                       )}
                     </div>
                     <Crown className="w-4 h-4 mt-1 text-honor shrink-0" />

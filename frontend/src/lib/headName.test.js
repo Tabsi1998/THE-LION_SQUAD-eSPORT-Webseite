@@ -26,7 +26,8 @@ test("Namen in Karten: ohne Silbentrennung, ein Wort ab 13 Zeichen mit Trennstri
   expect(nameWrapClass("Aleksandra Wiśniewska-Kowalczyk")).toBe("tls-wrap tls-wrap--name");
   expect(nameWrapClass("Weltmeisterschaftsqualifikant")).toBe("tls-wrap");
   expect(nameWrapClass("3:1 gegen Weltmeisterschaftsqualifikant")).toBe("tls-wrap");
-  expect(nameWrapClass("xX_Nebelwolf_Xx.Rudel")).toBe("tls-wrap");
+  // Nach _ . @ bricht <BreakableName> ohnehin um - die Teile sind kurz, also keine Silbentrennung.
+  expect(nameWrapClass("xX_Nebelwolf_Xx.Rudel")).toBe("tls-wrap tls-wrap--name");
   expect(nameWrapClass("")).toBe("tls-wrap tls-wrap--name");
   expect(nameWrapClass(null)).toBe("tls-wrap tls-wrap--name");
 });

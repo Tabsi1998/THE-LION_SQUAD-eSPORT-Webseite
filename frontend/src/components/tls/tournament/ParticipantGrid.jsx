@@ -8,6 +8,7 @@ import { motionAllowed } from "@/lib/motion";
 import { initials } from "@/lib/slotSource";
 import { youLabel } from "@/lib/youLabel";
 import { nameWrapClass } from "@/lib/headName";
+import { BreakableName } from "@/components/tls/BreakableName";
 import {
   participantDeviation, participantPhase, participantSummary, participantSummaryText, showsCheckMark,
 } from "@/lib/participantGrid";
@@ -218,7 +219,7 @@ export function ParticipantGrid({
                 <Face registration={registration} name={name} team={isTeamEntry} />
                 {checked ? <CheckBadge key={fresh.has(registration.id) ? "fresh" : "still"} fresh={fresh.has(registration.id)} testId={`participant-check-${registration.id}`} /> : null}
               </span>
-              <span className={`tls-participant__name ${nameWrapClass(name)}`}>{name}</span>
+              <span className={`tls-participant__name ${nameWrapClass(name)}`}><BreakableName>{name}</BreakableName></span>
               {registration.team ? (
                 <span className="tls-participant__meta tls-type-small tls-wrap">
                   [{registration.team.tag || registration.team.name}]{Number(registration.team.member_count) > 0 ? ` · ${registration.team.member_count} Spieler` : ""}

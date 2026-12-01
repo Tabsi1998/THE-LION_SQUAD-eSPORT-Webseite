@@ -27,6 +27,7 @@ import { StationAgenda } from "./tournament/matchplan/MatchPlanParts";
 import "./tournament/matchplan/matchplan.css";
 import { ShortCaps } from "@/components/tls/ShortCaps";
 import { nameWrapClass } from "@/lib/headName";
+import { BreakableName } from "@/components/tls/BreakableName";
 
 const DEVICES = [
   ["switch", "Switch"], ["switch2", "Switch 2"], ["pc", "PC"], ["ps5", "PS5"], ["xbox", "Xbox"],
@@ -385,7 +386,7 @@ export default function AdminStationsPage() {
               {unassignedMatches.map((m) => (
                 <div key={m.id} data-testid={`match-unassigned-${m.id}`} className="p-2 border border-white/10 rounded-sm tls-type-small bg-[#0A0A0A] hover:border-[#29B6E8]/40">
                   <div className="text-quiet tls-type-label">{detailOfMatch(m)}</div>
-                  <div className={`text-white font-semibold mt-0.5 ${nameWrapClass(nameOfMatch(m))}`}>{nameOfMatch(m)}</div>
+                  <div className={`text-white font-semibold mt-0.5 ${nameWrapClass(nameOfMatch(m))}`}><BreakableName>{nameOfMatch(m)}</BreakableName></div>
                   <div className="mt-1 text-white/40">{m.scheduled_at ? formatDateTime(m.scheduled_at) : "Keine feste Zeit"}{m.planned_minutes ? ` · ${m.planned_minutes} Min.` : ""}</div>
                 </div>
               ))}
@@ -399,7 +400,7 @@ export default function AdminStationsPage() {
               {plannedQueue.map((m) => (
                 <div key={m.id} className="p-2 border border-white/10 rounded-sm tls-type-small bg-[#0A0A0A]">
                   <div className="text-quiet tls-type-label">{detailOfMatch(m)}</div>
-                  <div className={`text-white font-semibold mt-0.5 ${nameWrapClass(nameOfMatch(m))}`}>{nameOfMatch(m)}</div>
+                  <div className={`text-white font-semibold mt-0.5 ${nameWrapClass(nameOfMatch(m))}`}><BreakableName>{nameOfMatch(m)}</BreakableName></div>
                   <div className="mt-1 text-white/40">Station {stationName(m.station_id, list)}{m.scheduled_at ? ` · ${formatDateTime(m.scheduled_at)}` : ""}</div>
                 </div>
               ))}
@@ -446,7 +447,7 @@ export default function AdminStationsPage() {
                 {s.current_match_id ? (
                   <div className="mt-3 p-2 border border-[#29B6E8]/30 bg-[#29B6E8]/5 rounded-sm">
                     <div className="tls-type-label text-[#29B6E8]">{s.status === "reserved" ? "Reserviert" : "Aktuell"}</div>
-                    <div className={`tls-type-small text-white ${nameWrapClass(currentMatch ? nameOfMatch(currentMatch) : "")}`}>{currentMatch ? nameOfMatch(currentMatch) : "Spiel wird geladen oder ist nicht mehr vorhanden"}</div>
+                    <div className={`tls-type-small text-white ${nameWrapClass(currentMatch ? nameOfMatch(currentMatch) : "")}`}><BreakableName>{currentMatch ? nameOfMatch(currentMatch) : "Spiel wird geladen oder ist nicht mehr vorhanden"}</BreakableName></div>
                     {currentMatch?.scheduled_at && <div className="mt-1 tls-type-small text-white/45">{formatDateTime(currentMatch.scheduled_at)}</div>}
                     {currentMatch ? (
                       <button type="button" onClick={() => setResultFor(currentMatch.id)} className="mt-3 w-full px-3 py-2 bg-[#29B6E8] text-black rounded-sm tls-type-label" data-testid={`station-result-${s.id}`}>Ergebnis eintragen</button>

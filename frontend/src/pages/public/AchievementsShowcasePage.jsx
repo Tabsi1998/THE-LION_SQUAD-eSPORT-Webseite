@@ -4,6 +4,7 @@ import { motion } from "framer-motion";
 import { Trophy, Crown, Medal, Sparkles, Target, Flame, CircleHelp, Gem, ArrowDownWideNarrow, Layers, ChevronDown } from "lucide-react";
 import { api } from "@/lib/api";
 import { nameWrapClass } from "@/lib/headName";
+import { BreakableName } from "@/components/tls/BreakableName";
 import { problemKind } from "@/lib/loadProblem";
 import { PublicErrorState } from "@/components/tls/PublicEmptyState";
 import { PublicLayout } from "@/components/tls/PublicLayout";
@@ -370,7 +371,7 @@ export default function AchievementsShowcasePage() {
                         to={entry.username ? `/u/${encodeURIComponent(entry.username)}` : "#"}
                         className={`flex-1 ${nameWrapClass(entry.display_name)} font-semibold text-white/85 hover:text-[#29B6E8]`}
                       >
-                        {entry.display_name}
+                        <BreakableName>{entry.display_name}</BreakableName>
                         {Number(entry.prestige || 0) > 0 && <span className="ml-1 text-honor" title={`Prestige ${entry.prestige}`}>{"★".repeat(Math.min(5, Number(entry.prestige)))}</span>}
                       </Link>
                       <span className="tls-type-small text-quiet tabular-nums">{byLevel ? (entry.title || `Level ${entry.level}`) : erfolge(entry.count)}</span>
@@ -596,7 +597,7 @@ function WeekTile({ week, loading }) {
             </div>
             <Link to={award.user?.username ? `/u/${encodeURIComponent(award.user.username)}` : "#"} className="mt-3 inline-flex items-center gap-2 tls-type-small hover:text-[#29B6E8]" data-testid="week-award-user">
               <Avatar entry={award.user || {}} size={7} />
-              <span className={`font-semibold ${nameWrapClass(award.user?.display_name)}`}>{award.user?.display_name || "Spieler"}</span>
+              <span className={`font-semibold ${nameWrapClass(award.user?.display_name)}`}><BreakableName>{award.user?.display_name || "Spieler"}</BreakableName></span>
               {award.earned_at && <span className="text-quiet tls-type-small">{formatWhen(award.earned_at, { time: false })}</span>}
             </Link>
             {award.award_id && (

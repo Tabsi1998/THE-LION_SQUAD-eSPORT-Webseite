@@ -3,6 +3,7 @@ import { api, formatApiError } from "@/lib/api";
 import { toast } from "sonner";
 import { Sparkles, X } from "lucide-react";
 import { nameWrapClass } from "@/lib/headName";
+import { BreakableName } from "@/components/tls/BreakableName";
 
 // Teamfarben der Saison (#1950): je Team eine Farbe für Startnummer und Teamname in der Ergebnistabelle je Runde, wie in
 // den Grafiken des Veranstalters. Nur für den Vorstand und nur bei einer Rennliga. Leer heißt neutral. Liest jemand ein
@@ -86,7 +87,7 @@ export function SeriesTeamColorsSection({ series }) {
                 <input type="color" value={color || NEUTRAL} onChange={(event) => set(item.team, event.target.value)}
                   aria-label={`Farbe für ${item.team}`} className="h-8 w-9 shrink-0 cursor-pointer rounded-sm border border-white/15 bg-transparent p-0.5" data-testid="series-colors-picker" />
                 <span className="min-w-0 flex-1">
-                  <span className={`block ${nameWrapClass(item.team)} tls-type-small font-semibold italic`} style={{ color: color || NEUTRAL }}>{item.team}</span>
+                  <span className={`block ${nameWrapClass(item.team)} tls-type-small font-semibold italic`} style={{ color: color || NEUTRAL }}><BreakableName>{item.team}</BreakableName></span>
                   {item.own && <span className="tls-standing-me mt-0.5">Verein</span>}
                 </span>
                 <input value={value} onChange={(event) => set(item.team, event.target.value)} placeholder="neutral" maxLength={7} spellCheck={false}

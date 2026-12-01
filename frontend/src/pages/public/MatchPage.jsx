@@ -54,6 +54,7 @@ import { noteOwnMatches } from "@/lib/liveQueue";
 import { GuestBadge } from "@/components/tls/league/GuestBadge";
 import { teamLeadsWord } from "@/lib/words";
 import { When } from "@/components/tls/When";
+import { BreakableName } from "@/components/tls/BreakableName";
 
 const DECISION_TOASTS = {
   accept: "Termin bestätigt.",
@@ -835,8 +836,8 @@ function ResultSide({ participant, match, score, isWinner }) {
   return (
     <div className={`flex min-w-0 flex-col border rounded-sm bg-[#0A0A0A] p-4 ${isWinner ? "border-[#29B6E8]/70 shadow-[0_0_18px_rgba(41,182,232,0.18)]" : "border-white/10"}`}>
       {/* Namen und Team brechen um, nie „…“ (#1314); der Stand steht unten, auf beiden Seiten auf gleicher Höhe. */}
-      <div className={`tls-type-card ${nameWrapClass(slotName(participant?.display_name, participant, match))}`}>{slotName(participant?.display_name, participant, match)}</div>
-      {participant?.team && <div className={`mt-1 tls-type-small text-[#29B6E8] ${nameWrapClass(participant.team.name)}`}>[{participant.team.tag}] {participant.team.name}</div>}
+      <div className={`tls-type-card ${nameWrapClass(slotName(participant?.display_name, participant, match))}`}><BreakableName>{slotName(participant?.display_name, participant, match)}</BreakableName></div>
+      {participant?.team && <div className={`mt-1 tls-type-small text-[#29B6E8] ${nameWrapClass(participant.team.name)}`}>[{participant.team.tag}] <BreakableName>{participant.team.name}</BreakableName></div>}
       {/* Gastteam (#1665): „Gast · Verein/Schule“ - der Name bricht um, statt abgeschnitten zu werden. */}
       {participant?.guest_badge ? <div className="mt-2"><GuestBadge badge={participant.guest_badge} testId={`match-guest-${participant.registration_id}`} /></div> : null}
       <div className={`mt-auto pt-3 tls-type-hero tls-type-num ${isWinner ? "text-[#29B6E8]" : "text-white/75"}`}>{score ?? 0}</div>
@@ -884,8 +885,8 @@ function HeatSide({ participant, match, result, mode }) {
   return (
     <div className={`border rounded-sm bg-[#0A0A0A] p-4 ${place === 1 ? "border-[#29B6E8]/70 shadow-[0_0_18px_rgba(41,182,232,0.18)]" : "border-white/10"}`} data-testid="match-heat-side" data-place={place || ""}>
       <div className={`tls-type-title tls-type-num ${place === 1 ? "text-[#29B6E8]" : place ? "text-white/80" : "text-white/35"}`} data-testid="match-heat-place">{place ? `Platz ${place}` : "–"}</div>
-      <div className={`mt-2 tls-type-card ${nameWrapClass(slotName(participant?.display_name, participant, match))}`}>{slotName(participant?.display_name, participant, match)}</div>
-      {participant?.team && <div className={`mt-1 tls-type-small text-[#29B6E8] ${nameWrapClass(participant.team.name)}`}>[{participant.team.tag}] {participant.team.name}</div>}
+      <div className={`mt-2 tls-type-card ${nameWrapClass(slotName(participant?.display_name, participant, match))}`}><BreakableName>{slotName(participant?.display_name, participant, match)}</BreakableName></div>
+      {participant?.team && <div className={`mt-1 tls-type-small text-[#29B6E8] ${nameWrapClass(participant.team.name)}`}>[{participant.team.tag}] <BreakableName>{participant.team.name}</BreakableName></div>}
       <div className="mt-1 tls-type-small text-white/50" data-testid="match-heat-detail">{[detail, participant?.slot ? `Startplatz ${participant.slot}` : ""].filter(Boolean).join(" · ")}</div>
     </div>
   );

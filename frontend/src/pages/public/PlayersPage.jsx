@@ -15,6 +15,7 @@ import { useAuth } from "@/context/AuthContext";
 import { useLoad } from "@/hooks/useLoad";
 import { LoadState } from "@/components/tls/LoadState";
 import { ShortCaps } from "@/components/tls/ShortCaps";
+import { BreakableName } from "@/components/tls/BreakableName";
 
 const PAGE_SIZE = 48;
 
@@ -154,10 +155,10 @@ function PlayerGrid({ players, memberUsernames, crowns }) {
               </div>
               <div className="flex-1 min-w-0 md:w-full xl:w-auto">
                 <div className="tls-card__title tls-type-card text-white flex items-baseline gap-1.5">
-                  <span className={nameWrapClass(p.display_name || p.username)}>{p.display_name || p.username}</span>
+                  <span className={nameWrapClass(p.display_name || p.username)}><BreakableName>{p.display_name || p.username}</BreakableName></span>
                   {isMember && <Crown className="w-3 h-3 text-honor shrink-0" />}
                 </div>
-                <div className={`tls-type-small text-white/45 ${nameWrapClass(p.username)}`}>@{p.username}</div>
+                <div className={`tls-type-small text-white/45 ${nameWrapClass(p.username)}`}><BreakableName>{`@${p.username}`}</BreakableName></div>
               </div>
             </div>
             {/* Phase C: Top Achievement chip + count */}

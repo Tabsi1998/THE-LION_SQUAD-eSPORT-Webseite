@@ -18,6 +18,7 @@ import { ConversationHeader } from "./messages/ConversationHeader";
 import { useChatFullscreen } from "./messages/useChatFullscreen";
 import { mergeMessages } from "./messages/messageGroups";
 import { ShortCaps } from "@/components/tls/ShortCaps";
+import { BreakableName } from "@/components/tls/BreakableName";
 
 // Chats (#1148, vorher „Nachrichten“, #254): links alle Unterhaltungen - Direktnachrichten, Team-, Turnier- und
 // Match-Chats - das Neueste oben, mit der Zahl der Ungelesenen; rechts die Direktnachricht in fester Höhe mit eigener
@@ -303,8 +304,8 @@ export default function MessagesPage() {
                       data-testid={`messages-candidate-${candidate.id}`}
                       className="w-full text-left border border-white/10 hover:border-[#29B6E8]/45 bg-[#0A0A0A] rounded-sm p-3 transition"
                     >
-                      <div className={`font-bold tls-type-small ${nameWrapClass(candidate.display_name || candidate.username)}`}>{candidate.display_name || candidate.username}</div>
-                      <div className="tls-type-small text-quiet tls-wrap tls-wrap--name">@{candidate.username}</div>
+                      <div className={`font-bold tls-type-small ${nameWrapClass(candidate.display_name || candidate.username)}`}><BreakableName>{candidate.display_name || candidate.username}</BreakableName></div>
+                      <div className={`tls-type-small text-quiet ${nameWrapClass(candidate.username)}`}><BreakableName>{`@${candidate.username}`}</BreakableName></div>
                       {!candidate.can_message ? <div className="mt-1 tls-type-small text-quiet">{candidate.message_hint}</div> : null}
                     </button>
                   ))}
@@ -323,7 +324,7 @@ export default function MessagesPage() {
                         </span>
                         <span className="min-w-0 flex-1">
                           <span className="flex items-baseline justify-between gap-2">
-                            <span className={`font-bold tls-type-small ${nameWrapClass(item.title)} ${unread ? "text-white" : "text-white/85"}`}>{item.title}</span>
+                            <span className={`font-bold tls-type-small ${nameWrapClass(item.title)} ${unread ? "text-white" : "text-white/85"}`}><BreakableName>{item.title}</BreakableName></span>
                             <span className={`shrink-0 tls-type-small ${unread ? "text-[#29B6E8]" : "text-quiet"}`}>{chatTime(item.updated_at)}</span>
                           </span>
                           <span className="flex items-center justify-between gap-2">

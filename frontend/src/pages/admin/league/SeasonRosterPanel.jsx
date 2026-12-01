@@ -12,6 +12,7 @@ import { ELIGIBILITY_LABELS, TRANSFER_LABELS, ageLabel, hasSeasonRules, rulesLin
 import { formatWhen } from "@/lib/datetime";
 import { SquadKaderSheet } from "./SquadKaderSheet";
 import { nameWrapClass } from "@/lib/headName";
+import { BreakableName } from "@/components/tls/BreakableName";
 
 // Kader und Spiel-IDs einer Season (docs/LIGA.md, #2108): je Co-Team die Spieler mit der ID, die in der Season gilt.
 // Ändert jemand die ID im Profil, gilt weiter die festgehaltene, bis die Liga-Leitung die neue freigibt (mit Grund,
@@ -223,7 +224,7 @@ function PlayerRow({ player, open, busy, onOpen, onClose, onApprove, waiving, on
   return (
     <li className="min-w-0 px-3 py-2" data-testid={`roster-player-${player.id}`} data-state={player.state}>
       <div className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1">
-        <span className={`${nameWrapClass(player.name)} font-semibold text-white`}>{player.name}</span>
+        <span className={`${nameWrapClass(player.name)} font-semibold text-white`}><BreakableName>{player.name}</BreakableName></span>
         {/* Zustands-Schild (#2610): Art und Wort aus lib/statusKinds.js („id_…“); ein unbekannter Stand zeigt nie den Rohwert. */}
         <StatusChip status={`id_${player.state}`} label={STATUS_STATES[`id_${player.state}`] ? undefined : ID_STATE_LABELS[player.state]} />
         {player.state === "pending" ? <span className="tls-type-small text-white/50">wird beim ersten Aufstellen festgehalten</span> : null}

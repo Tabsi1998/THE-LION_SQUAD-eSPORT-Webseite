@@ -69,8 +69,9 @@ function brokenWords(testId) {
  * sie allein in die Zeile der Seite (Breite minus 2 × 16 px Rand) passen würden - etwa ein Name in einer zu schmalen
  * Spalte („Papadopoulo/s-“) oder „TURNIER/E“ in einer zu schmalen Kachel. Erlaubt: Umbruch nach Bindestrich, Strich
  * oder Schrägstrich und die deutsche Silbentrennung mit Trennstrich (`hyphens: auto` ab zehn Buchstaben, `tls-wrap`).
- * Spielernamen mit Unterstrich („xX_Nebelwolf_Xx.Rudel“) sind kein Wort aus dem Wörterbuch und dürfen überall
- * umbrechen (Regel `.tls-wrap` in index.css). Unsichtbare und nur für Vorlesehilfen gedachte Texte (1 px) zählen nicht.
+ * Spielernamen mit Unterstrich („xX_Nebelwolf_Xx.Rudel“) sind kein Wort aus dem Wörterbuch - sie dürfen direkt nach
+ * `_`, `.`, `-` und `@` umbrechen (<BreakableName>), nicht mitten im Teil. Unsichtbare und nur für Vorlesehilfen
+ * gedachte Texte (1 px) zählen nicht.
  *
  * Review (Stufe 2): Trennen heißt Trennstrich. Passt ein Wort ab zehn Buchstaben auch getrennt nicht in seine Spalte
  * (jede Silbe breiter als der Platz, „Weltmeister-schafts…“ in 73 px), bricht der Browser es per `overflow-wrap:
@@ -126,6 +127,21 @@ function brokenTexts(root) {
     clone.remove();
     return overflows;
   };
+  /** Das Zeichen vor jedem Zeilenwechsel im Wort - so steht fest, wo es umgebrochen ist. */
+  const lineBreaks = (node, start, text) => {
+    const chars = [];
+    let previous = null;
+    for (let index = 0; index < text.length; index += 1) {
+      const range = document.createRange();
+      range.setStart(node, start + index);
+      range.setEnd(node, start + index + 1);
+      const rect = [...range.getClientRects()].find((box) => box.width > 0.5);
+      if (!rect) continue;
+      if (previous !== null && Math.abs(rect.top - previous) >= 3) chars.push(text[index - 1]);
+      previous = rect.top;
+    }
+    return chars;
+  };
   const walker = document.createTreeWalker(scope, window.NodeFilter.SHOW_TEXT);
   for (let node = walker.nextNode(); node; node = walker.nextNode()) {
     const parent = node.parentElement;
@@ -145,7 +161,9 @@ function brokenTexts(root) {
       if (tops.length < 2) continue;
       const total = rects.reduce((sum, rect) => sum + rect.width, 0);
       if (total > limit) continue;
-      if (match[0].includes("_")) continue;
+      // Benutzernamen (Review Stufe 2): ein Umbruch direkt nach `_`, `.`, `-` oder `@` ist erlaubt (<BreakableName>
+      // setzt dort <wbr>) - bricht das Wort sonst irgendwo, zählt es, auch mit Unterstrich („xX_Nebelwolf_Xx.Rud / el“).
+      if (lineBreaks(node, match.index, match[0]).every((char) => "_.-@".includes(char))) continue;
       const word = match[0].replace(/[-/–—]$/, "");
       if (hyphenates && word.length >= 10 && (!canHyphenate || !forcedBreak(node, match.index, word.length))) continue;
       found.add(`${parent.closest("[data-testid]")?.getAttribute("data-testid") || parent.tagName}: ${match[0]}`);

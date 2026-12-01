@@ -237,8 +237,10 @@ Beschreibungen, fremde Stream-Titel) und technischen Werten (Hash, Token, Pfad, 
 - **Daten** kürzer statt abgeschnitten: die Form aus #1307 (siehe unten).
 - **Namen in Karten und Zeilen:** `nameWrapClass` (`lib/headName.js`) – `tls-wrap tls-wrap--name`, solange kein Wort
   13 Zeichen erreicht; mit so einem Wort („Weltmeisterschaftsqualifikant“) `tls-wrap`, damit es in einer schmalen Spalte
-  mit Trennstrich bricht statt mitten im Wort. In sehr schmalen Spalten (Spielerkarte neben dem Rahmen, Turnierbaum,
-  Gesichter der Teamseite) gleich `tls-wrap`.
+  mit Trennstrich bricht statt mitten im Wort. In sehr schmalen Spalten (Turnierbaum, Gesichter der Teamseite) gleich
+  `tls-wrap`. Dazu `<BreakableName>` (`lib/breakableName.js`): Umbruchstellen nach `_`, `.`, `-` und `@` als `<wbr>`
+  (kein unsichtbares Zeichen im Text) – „xX_Nebelwolf_Xx.“ / „Rudel“ statt „…Xx.Rud“ / „el“; die Teile zählen für
+  `nameWrapClass` als Wörter.
 - **Gleiche Höhen:** Karten in einer Reihe (Raster) bleiben gleich hoch; was unten steht (Termin und Station im
   Spielplan, Stand auf der Spielseite, Punkte im Podest der Erfolge), sitzt mit `mt-auto` unten, auch wenn ein Name
   umbricht. Zwei Eingabefelder nebeneinander stehen auf gleicher Höhe (Beschriftung `flex flex-col`, Feld `mt-auto`).

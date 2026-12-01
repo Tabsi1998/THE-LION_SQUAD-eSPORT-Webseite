@@ -5,6 +5,7 @@ import { MascotBadge } from "@/components/tls/Logo";
 import { bandBackground, teamColorHex, TEAM_COLORS } from "@/lib/teamColors";
 import { initials, orderedFaces, ROLE_SHORT_LABELS } from "@/lib/teamPage";
 import { GuestBadge } from "@/components/tls/league/GuestBadge";
+import { BreakableName } from "@/components/tls/BreakableName";
 
 // Wappen-Kopf der Team-Seite (#1347, Design-Idee 34): oben ein Band in der Team-Farbe als dunkler Verlauf mit
 // Löwen-Anschnitt, mittig das Team-Logo, darunter Name, Kürzel, Spiel und Level in einer Zeile. Die Mitglieder stehen
@@ -66,7 +67,7 @@ export function TeamFaces({ team, userId }) {
                     lange Namen und „Teamleitung“ in die Nachbarn. Ein langer Name kommt eine Stufe kleiner (12 px wie im
                     Turnierbaum) und trennt ein langes Wort mit Trennstrich; die Rolle steht in einer Zeile, in einer
                     schmalen Spalte als „Leitung“. */}
-                <span className={`block w-full tls-wrap ${name.length > 12 ? "text-[length:var(--tls-type-label-size)] leading-tight" : "tls-type-small"} font-bold text-white/85`}>{name}</span>
+                <span className={`block w-full tls-wrap ${name.length > 12 ? "text-[length:var(--tls-type-label-size)] leading-tight" : "tls-type-small"} font-bold text-white/85`}><BreakableName>{name}</BreakableName></span>
                 <span className={`tls-face__role block tls-type-label ${face.role === "player" ? "text-white/45" : "text-white/75"}`} title={face.roleLabel} data-testid={`team-face-role-${face.id}`}>
                   {ROLE_SHORT_LABELS[face.role] ? (
                     <>

@@ -2,6 +2,7 @@ import { Link } from "react-router-dom";
 import { CalendarClock, ChevronRight, Swords, Trophy } from "lucide-react";
 import { nameWrapClass } from "@/lib/headName";
 import { outcomeLabel, recentLine, upcomingLine } from "@/lib/teamPage";
+import { BreakableName } from "@/components/tls/BreakableName";
 
 // Team-Seite (#1191): „Angemeldet für“ (kommende Team-Turniere mit Tag und Stand) und „Letzte Spiele“ (mit Sieg oder
 // Niederlage) aus den Team-Anmeldungen. Farben nach „Jede Farbe hat eine Aufgabe“: Sieg hell mit Cyan, Niederlage
@@ -58,7 +59,7 @@ export function TeamSchedule({ overview }) {
                   <Trophy className="w-4 h-4" />
                 </div>
                 <div className="min-w-0 flex-1">
-                  <div className={`font-bold tls-type-small ${nameWrapClass(recentLine(row))} ${row.outcome === "loss" ? "text-white/60" : "text-white"}`}>{recentLine(row)}</div>
+                  <div className={`font-bold tls-type-small ${nameWrapClass(recentLine(row))} ${row.outcome === "loss" ? "text-white/60" : "text-white"}`}><BreakableName>{recentLine(row)}</BreakableName></div>
                   <div className="tls-type-small text-white/45 tls-wrap">{[row.tournament?.title, row.round_label].filter(Boolean).join(" · ")}</div>
                 </div>
                 <span className={`shrink-0 px-2 py-0.5 border rounded-sm tls-type-label ${OUTCOME_TONES[row.outcome] || OUTCOME_TONES.draw}`} data-testid={`team-recent-outcome-${row.match_id}`}>
