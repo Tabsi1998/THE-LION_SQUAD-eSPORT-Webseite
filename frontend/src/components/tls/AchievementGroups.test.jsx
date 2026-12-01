@@ -202,6 +202,16 @@ describe("Pfad (#2739)", () => {
     expect(showsAllDone(PLAYMAKER, all, { filtered: true })).toBe(false);
   });
 
+  test("eine manuelle oder geplante nächste Stufe bekommt keinen Fortschrittsbogen - auch keinen 1-%-Splitter (Review #2739)", () => {
+    for (const extra of [{ manual_only: true }, { condition_status: "planned" }, { target: 0, current: 0 }]) {
+      const tiers = PLAYMAKER.tiers.map((tier) => (tier.code === "mp_3" ? { ...tier, ...extra } : tier));
+      const { unmount } = renderGroups([{ ...PLAYMAKER, tiers }]);
+      openGroup("matches_played");
+      expect(within(screen.getByTestId("achievement-path-matches_played")).getByTestId("badge-mp_3").querySelector("[data-progress]"), JSON.stringify(extra)).toBeNull();
+      unmount();
+    }
+  });
+
   test("eine Stufe und Geheim / Fun bleiben kompakt - ohne Pfad", () => {
     const fun = { code: "rage_quit", name: "Wutausbruch", category: "negative", is_negative: true, accent_color: "#FF3B30", description: "Geheim.", earned_count: 2, tier_count: 2,
       tiers: [pathTier("rq_1", 1, "hidden", { earned: true, earned_at: "2026-11-01T10:00:00+00:00", level: 5, level_name: "Geheim" }), pathTier("rq_2", 2, "hidden", { earned: true, earned_at: "2026-11-02T10:00:00+00:00", level: 5, level_name: "Geheim" })] };

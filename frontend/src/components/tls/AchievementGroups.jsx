@@ -773,7 +773,7 @@ function TierPath({ group, earnedOnly = false, filtered = false, rarity = null, 
                 }}
               >
                 <span className="tls-path__medal">
-                  <ListBadge tier={tier} group={group} earned={tier.earned} size={80} animate={tier.earned} percent={i === state.nextIndex ? Math.max(1, Math.round(state.frac * 100)) : 0} />
+                  <ListBadge tier={tier} group={group} earned={tier.earned} size={80} animate={tier.earned} percent={i === state.nextIndex && measurable(tier) ? Math.max(1, Math.round(state.frac * 100)) : 0} />
                 </span>
                 <span className="tls-path__mat tls-type-label" style={{ color: medalTextColor(tier.material, { earned: tier.earned }) }}>{label}</span>
                 {measurable(tier) && <span className="tls-path__at tabular-nums">{number(tier.target)}</span>}
