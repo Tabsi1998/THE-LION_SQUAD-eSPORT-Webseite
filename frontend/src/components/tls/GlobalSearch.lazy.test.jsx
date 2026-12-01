@@ -21,9 +21,6 @@ vi.mock("./GlobalSearchDialog", async (importOriginal) => {
 
 const { GlobalSearch } = await import("./GlobalSearch");
 
-function renderSearch() {
-  return render(<MemoryRouter><GlobalSearch /></MemoryRouter>);
-}
 
 test("erstes Öffnen: Platzhalter mit Ruhe-Ansicht, Escape schließt ihn; geladen steht der Fokus im Suchfeld", async () => {
   window.localStorage.setItem("tls-recent-searches", JSON.stringify(["rock"]));
