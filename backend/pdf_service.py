@@ -18,7 +18,7 @@ from reportlab.graphics import renderPDF
 from reportlab.graphics.barcode import qr
 from reportlab.graphics.shapes import Drawing
 from reportlab.platypus import (
-    Flowable, HRFlowable, Image as PlatypusImage, KeepTogether, SimpleDocTemplate, Paragraph, Spacer, Table, TableStyle,
+    CondPageBreak, Flowable, HRFlowable, Image as PlatypusImage, KeepTogether, SimpleDocTemplate, Paragraph, Spacer, Table, TableStyle,
 )
 from PIL import Image
 
@@ -1918,12 +1918,14 @@ REPORT_BAND_INK = colors.HexColor("#050709")
 
 
 class _TierBar(Flowable):
-    """Der Balken über einem Paket: Verlauf in der Farbe der Stufe, ihr Name in der Mitte."""
+    """Der Balken über einem Paket: Verlauf in der Farbe der Stufe, ihr Name in der Mitte. Bricht das Paket über eine Seite um,
+    steht der Balken oben auf der nächsten Seite noch einmal - dann mit „Fortsetzung“."""
 
     def __init__(self, label: str, style: tuple, height: float = 0.95 * cm):
         super().__init__()
         self.label, self.style, self.height = label, style, height
         self.width = 0
+        self.drawn = 0
 
     def wrap(self, avail_width, avail_height):
         self.width = avail_width
@@ -1940,7 +1942,9 @@ class _TierBar(Flowable):
         canvas.restoreState()
         canvas.setFillColor(text_color)
         canvas.setFont("Helvetica-Bold", 11)
-        canvas.drawCentredString(self.width / 2, self.height / 2 - 4, self.label.upper())
+        label = self.label.upper() + (" · FORTSETZUNG" if self.drawn else "")
+        canvas.drawCentredString(self.width / 2, self.height / 2 - 4, label)
+        self.drawn += 1
 
 
 class _PriceFlag(Flowable):
@@ -2046,30 +2050,46 @@ def _report_table(head: list[str], rows: list[list[str]], widths: list[float], s
 
 def _report_package(package: dict, styles: dict, width: float) -> list:
     """Ein Paket wie in der Vorlage: Balken, Kasten mit „Leistungen:“, „beinhaltet alle Leistungen aus …“, Bereiche mit ihren
-    Leistungen und das Preisfähnchen."""
+    Leistungen und das Preisfähnchen.
+
+    Eine Tabelle mit einer Zeile je Absatz statt einer großen Zelle: So bricht ein langes Paket (bis zu 40 Leistungen) über
+    die Seite um, statt das PDF mit „LayoutError“ abstürzen zu lassen. Der Balken ist die Kopfzeile und steht auf der
+    Folgeseite wieder oben; der Rahmen schließt sich auf jeder Seite."""
     style = SPONSOR_TIER_STYLES.get(package.get("tier")) or SPONSOR_TIER_STYLES["main"]
-    inner: list = []
+    border = colors.HexColor(style[2])
+    # (Absatz, Abstand darüber). Auch eine Leistung hat etwas Luft nach oben: Bricht das Paket vor ihr um, steht sie auf der
+    # Folgeseite gleich unter dem Rahmen.
+    rows: list = []
     if package.get("includes") or package.get("groups"):
-        inner.append(Paragraph("Leistungen:", styles["leistungen"]))
+        rows.append((Paragraph("Leistungen:", styles["leistungen"]), 11))
     if package.get("includes"):
-        inner.append(Paragraph(f"({_report_text(package['includes'])})", styles["includes"]))
+        rows.append((Paragraph(f"({_report_text(package['includes'])})", styles["includes"]), 0))
     for group in package.get("groups") or []:
         if group.get("group"):
-            inner.append(Paragraph(_report_text(group["group"]) + ":", styles["group"], bulletText="•"))
-            inner.extend(Paragraph(_report_text(item), styles["sub"], bulletText="–") for item in group.get("items") or [])
+            rows.append((Paragraph(_report_text(group["group"]) + ":", styles["group"], bulletText="•"), 6))
+            rows.extend((Paragraph(_report_text(item), styles["sub"], bulletText="–"), 3) for item in group.get("items") or [])
         else:
-            inner.extend(Paragraph(_report_text(item), styles["bullet"], bulletText="•") for item in group.get("items") or [])
-    inner.append(Spacer(1, 8))
-    inner.append(_PriceFlag(_normalize_pdf_text(package.get("amount_text")), colors.HexColor(style[3]), style[5]))
+            rows.extend((Paragraph(_report_text(item), styles["bullet"], bulletText="•"), 3) for item in group.get("items") or [])
+    price = [_PriceFlag(_normalize_pdf_text(package.get("amount_text")), colors.HexColor(style[3]), style[5])]
     if package.get("vat"):
-        inner.append(Paragraph(f"inkl. {str(package['vat']).rstrip('0').rstrip('.').replace('.', ',')} % USt.", styles["vat"]))
-    box = Table([[inner]], colWidths=[width])
-    box.setStyle(TableStyle([
-        ("BOX", (0, 0), (-1, -1), 2.6, colors.HexColor(style[2])),
-        ("LEFTPADDING", (0, 0), (-1, -1), 13), ("RIGHTPADDING", (0, 0), (-1, -1), 13),
-        ("TOPPADDING", (0, 0), (-1, -1), 11), ("BOTTOMPADDING", (0, 0), (-1, -1), 11),
-    ]))
-    return [KeepTogether([_TierBar(package.get("label") or "", style), Spacer(1, 5), box])]
+        price.append(Paragraph(f"inkl. {str(package['vat']).rstrip('0').rstrip('.').replace('.', ',')} % USt.", styles["vat"]))
+    rows.append((price, 10 if rows else 11))
+    data = [[[_TierBar(package.get("label") or "", style), Spacer(1, 5)]]] + [[content] for content, _gap in rows]
+    commands = [
+        ("LEFTPADDING", (0, 0), (-1, 0), 0), ("RIGHTPADDING", (0, 0), (-1, 0), 0),
+        ("TOPPADDING", (0, 0), (-1, 0), 0), ("BOTTOMPADDING", (0, 0), (-1, 0), 0),
+        ("LEFTPADDING", (0, 1), (-1, -1), 13), ("RIGHTPADDING", (0, 1), (-1, -1), 13),
+        ("BOTTOMPADDING", (0, 1), (-1, -1), 0), ("BOTTOMPADDING", (0, -1), (-1, -1), 11),
+        ("VALIGN", (0, 0), (-1, -1), "TOP"),
+        ("BOX", (0, 1), (-1, -1), 2.6, border),
+        # Umbruch: unten auf der Seite schließt sich der Rahmen.
+        ("LINEBELOW", (0, "splitlast"), (-1, "splitlast"), 2.6, border),
+    ]
+    commands += [("TOPPADDING", (0, index), (-1, index), gap) for index, (_content, gap) in enumerate(rows, start=1)]
+    table = Table(data, colWidths=[width], repeatRows=1)
+    table.setStyle(TableStyle(commands))
+    # Balken und die ersten Zeilen beginnen gemeinsam - nie ein Balken allein unten auf der Seite.
+    return [CondPageBreak(4.5 * cm), table]
 
 
 def _report_numbers(numbers: list[dict], styles: dict, width: float) -> list:

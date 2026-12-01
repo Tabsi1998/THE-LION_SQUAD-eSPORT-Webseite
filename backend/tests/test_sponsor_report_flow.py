@@ -281,6 +281,38 @@ async def test_pdf_holds_the_key_facts_and_saves_the_draft(flow, fake):
 
 
 @pytest.mark.asyncio
+async def test_long_package_breaks_over_pages_and_last_pdf_only_after_success(flow, fake, monkeypatch):
+    """40 zweizeilige Leistungen in einem Paket: der Kasten bricht über Seiten um, statt das PDF abstürzen zu lassen (Review
+    #2723, LayoutError). Scheitert das PDF trotzdem, steht kein „letztes PDF“ im Entwurf."""
+    import pdf_service
+
+    await connect(flow)
+    await seed(flow, fake)
+    await editor(flow)
+    long_benefits = [{"label": f"Leistung {i:02d} mit einer langen Beschreibung, die sicher in zwei Zeilen umbricht, weil sie Logo, Link und Rollup nennt",
+                      "group": f"Bereich {i // 3}", "tiers": ["platinum"]} for i in range(40)]
+    await flow.db.settings.update_one({"id": "sponsoring_offer"}, {"$set": {"benefits": long_benefits}})
+    draft = (await flow.get("/api/sponsoring/reports/s-gold")).json()["draft"]
+    reply = await flow.post("/api/sponsoring/reports/s-gold/pdf", json={**draft, "offer_tier": "platinum"})
+    assert reply.status_code == 200, reply.text[:300]
+    text = pdf_text(reply.content)
+    assert all(f"Leistung {i:02d} mit einer langen" in text for i in range(40))
+    assert text.count("PLATIN") >= 2  # der Balken steht auf der Folgeseite noch einmal
+
+    def broken(*args, **kwargs):
+        raise RuntimeError("Layout kaputt")
+
+    await flow.db.sponsor_reports.delete_many({})
+    await flow.db.audit_logs.delete_many({})
+    monkeypatch.setattr(pdf_service, "pdf_sponsor_report", broken)
+    failed = await flow.post("/api/sponsoring/reports/s-gold/pdf", json=draft)
+    assert failed.status_code == 500 and "PDF" in failed.json()["detail"]
+    stored = await flow.db.sponsor_reports.find_one({"sponsor_id": "s-gold"}, {"_id": 0})
+    assert stored and not stored.get("last_pdf_at")
+    assert not await flow.db.audit_logs.find_one({"action": "sponsor_report.pdf"})
+
+
+@pytest.mark.asyncio
 async def test_sponsor_without_term_and_bad_periods(flow):
     await seed(flow)
     await editor(flow)

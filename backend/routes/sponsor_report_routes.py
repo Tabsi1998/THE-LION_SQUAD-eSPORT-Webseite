@@ -7,6 +7,7 @@ eigener Ergänzungen (``sponsor_report_items``). Das Protokoll nennt nur Kennung
 """
 from __future__ import annotations
 
+import logging
 from typing import Optional
 
 from fastapi import APIRouter, Depends, HTTPException, Request
@@ -21,6 +22,7 @@ from services import sponsor_images, sponsor_report
 from services.rate_limit import enforce_rate_limit
 
 router = APIRouter(prefix="/api/sponsoring/reports", tags=["sponsoring"])
+logger = logging.getLogger("tls.sponsor_report")
 
 DAY_PATTERN = r"^\d{4}-\d{2}-\d{2}$"
 
@@ -145,17 +147,23 @@ async def report_save(sid: str, body: DraftBody, me: dict = Depends(require_area
 
 @router.post("/{sid}/pdf")
 async def report_pdf(sid: str, body: DraftBody, request: Request, me: dict = Depends(require_area("content"))):
-    """Das PDF mit genau diesen Angaben. Der Entwurf wird dabei gespeichert - so entsteht derselbe Bericht später wieder."""
-    from pdf_service import pdf_sponsor_report
+    """Das PDF mit genau diesen Angaben. Der Entwurf wird dabei gespeichert - so entsteht derselbe Bericht später wieder.
+    „Letztes PDF“ steht erst, wenn das PDF wirklich entstanden ist."""
+    import pdf_service
     from routes.export_routes import _pdf_branding
 
     await enforce_rate_limit(request, "sponsor_report:pdf", limit=60, window_seconds=3600, subject=me["id"])
     db = get_db()
     sponsor = await _sponsor(db, sid)
     draft = _clean(body.model_dump())
-    await _save(db, sid, draft, me, last_pdf_at=now_utc().isoformat())
+    await _save(db, sid, draft, me)
     view = await _view(db, sponsor, draft)
-    data = pdf_sponsor_report(view["document"], pdf_branding=await _pdf_branding(db))
+    try:
+        data = pdf_service.pdf_sponsor_report(view["document"], pdf_branding=await _pdf_branding(db))
+    except Exception as exc:  # ein PDF, das nicht entsteht, ist ein Fehler - der Entwurf bleibt gespeichert
+        logger.exception("[sponsor-report] PDF für %s nicht erstellt: %s", sid, type(exc).__name__)
+        raise HTTPException(500, "Das PDF ließ sich nicht erstellen. Der Entwurf ist gespeichert.") from exc
+    await db[sponsor_report.REPORTS].update_one({"sponsor_id": sid}, {"$set": {"last_pdf_at": now_utc().isoformat()}})
     await _log(db, me, "sponsor_report.pdf", sid)
     name = view["document"]["filename"]
     return Response(content=data, media_type="application/pdf",
