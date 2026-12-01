@@ -1,8 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import { BellRing, CheckCircle2, Megaphone, Share, Trophy, X } from "lucide-react";
 import { toast } from "sonner";
 import { useOptionalAuth } from "@/context/AuthContext";
-import { StaggerIn } from "@/components/tls/motion";
 import { CALENDAR_HINT_CLOSED_EVENT, CALENDAR_HINT_EVENT } from "@/lib/calendarHint";
 import { WEB_PUSH_EVENT, askState, enableWebPush, markVisit, offerWebPush, rememberAsk, syncWebPush } from "@/lib/webPush";
 
@@ -11,17 +9,21 @@ import { WEB_PUSH_EVENT, askState, enableWebPush, markVisit, offerWebPush, remem
 // Erklärung „Sollen wir dich rufen, wenn du dran bist?“ mit Aufruf, Check-in und Ergebnis; erst „Ja, rufen“ ruft die Frage
 // des Browsers auf - nie ohne Klick. „Später“ fragt frühestens bei der nächsten Anmeldung wieder. Steht gerade der
 // Abo-Hinweis da, wartet die Frage, bis er zu ist. Am iPhone ohne Home-Bildschirm steht statt der Frage einmal, wie es geht.
-// Bewegung: der Kasten steigt auf, die Glocke schwingt einmal, die drei Zeilen staffeln - mit „Bewegung reduzieren“ nichts
-// davon (index.css, .tls-push-hint; StaggerIn).
-export const WEB_PUSH_TITLE = "Sollen wir dich rufen, wenn du dran bist?";
-export const WEB_PUSH_LINES = [
-  { icon: Megaphone, title: "Aufruf", text: "Du bist dran, dein Match geht los." },
-  { icon: CheckCircle2, title: "Check-in", text: "Der Check-in ist offen." },
-  { icon: Trophy, title: "Ergebnis", text: "Dein Ergebnis steht fest." },
-];
+// Der Kasten selbst (WebPushHint) lädt erst, wenn die Frage kommt (#2650); einmal geladen, steht er beim nächsten Mal sofort.
+let hintModule = null;
+let hintPromise = null;
 
-/** Die Zeile über der Frage, je nach Anlass (#1208). */
-export const WEB_PUSH_EYEBROW = { own: "Nach deiner Anmeldung", team: "Dein Team ist angemeldet" };
+/** Lädt den Kasten der Frage - mehrfach aufrufbar, lädt nur einmal; nach einem Fehler versucht der nächste Aufruf es neu. */
+export function loadWebPushHint() {
+  hintPromise ||= import("@/components/notifications/WebPushHint").then((module) => {
+    hintModule = module;
+    return module;
+  }, (error) => {
+    hintPromise = null;
+    throw error;
+  });
+  return hintPromise;
+}
 
 export function WebPushHost() {
   const auth = useOptionalAuth();
@@ -29,6 +31,7 @@ export function WebPushHost() {
   const [request, setRequest] = useState(null);
   const [calendarOpen, setCalendarOpen] = useState(false);
   const [busy, setBusy] = useState(false);
+  const [Hint, setHint] = useState(() => hintModule?.WebPushHint || null);
   const firstVisit = useRef(null);
 
   if (firstVisit.current === null) firstVisit.current = markVisit();
@@ -60,6 +63,18 @@ export function WebPushHost() {
   const open = Boolean(request && user && !calendarOpen);
   const mode = request?.mode;
 
+  // Die Frage kommt: den Kasten holen. Lädt er nicht (Netz weg, veraltet nach einem Deploy), bleibt es still - die Frage
+  // steht beim nächsten Anlass wieder an.
+  const hintReady = Boolean(Hint);
+  useEffect(() => {
+    if (!request || hintReady) return undefined;
+    let alive = true;
+    loadWebPushHint().then((module) => {
+      if (alive) setHint(() => module.WebPushHint);
+    }, () => null);
+    return () => { alive = false; };
+  }, [request, hintReady]);
+
   // „Später“ (oder Schließen): erst die nächste Anmeldung fragt wieder (#1208). Den Hinweis fürs iPhone gibt es nur einmal.
   const decline = useCallback(() => {
     rememberAsk(mode === "ios-hint" ? "ios-seen" : "later");
@@ -67,11 +82,11 @@ export function WebPushHost() {
   }, [mode]);
 
   useEffect(() => {
-    if (!open) return undefined;
+    if (!open || !hintReady) return undefined;
     const onKey = (ev) => { if (ev.key === "Escape") decline(); };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [open, decline]);
+  }, [open, hintReady, decline]);
 
   async function allow() {
     setBusy(true);
@@ -87,62 +102,7 @@ export function WebPushHost() {
     }
   }
 
-  if (!open) return null;
-  const ios = request.mode === "ios-hint";
-  return (
-    <section
-      aria-labelledby="web-push-hint-title"
-      data-testid="web-push-hint"
-      className="tls-push-hint fixed z-[70] left-4 right-4 bottom-20 lg:bottom-6 lg:left-auto lg:right-6 lg:w-[380px] border border-[#29B6E8]/40 bg-[#121212]/95 backdrop-blur rounded-sm p-4 shadow-[0_12px_32px_-12px_rgba(0,0,0,0.8)]"
-    >
-      <button type="button" onClick={decline} aria-label={ios ? "Hinweis schließen" : "Später"} data-testid="web-push-hint-close" className="absolute top-1 right-1 w-11 h-11 inline-flex items-center justify-center text-white/45 hover:text-white rounded-sm">
-        <X className="w-4 h-4" />
-      </button>
-      <div className="flex items-start gap-3 pr-9">
-        <span className="tls-push-hint__icon mt-0.5 shrink-0 text-[#29B6E8]" aria-hidden="true">
-          {ios ? <Share className="w-5 h-5" /> : <BellRing className="w-5 h-5" />}
-        </span>
-        <div className="min-w-0 flex-1">
-          {ios ? (
-            <>
-              <h2 id="web-push-hint-title" className="tls-type-small font-bold">Aufrufe auch aufs iPhone?</h2>
-              <p className="mt-1 tls-type-small text-white/60">
-                Tippe in Safari auf <strong className="text-white/80">Teilen</strong> und dann auf <strong className="text-white/80">„Zum Home-Bildschirm“</strong>.
-                Öffne die Website von dort – dann kann sie dir Aufrufe, Check-in und Turnier-Meldungen schicken.
-              </p>
-              <div className="mt-3 flex flex-wrap gap-2 tls-type-small">
-                <button type="button" onClick={decline} data-testid="web-push-hint-ok" className="tls-btn tls-btn--quiet min-h-[44px] px-4 py-2 rounded-sm font-bold uppercase tracking-wider">
-                  Verstanden
-                </button>
-              </div>
-            </>
-          ) : (
-            <>
-              <p className="tls-type-label text-brand" data-testid="web-push-hint-eyebrow">{WEB_PUSH_EYEBROW[request.reason] || WEB_PUSH_EYEBROW.own}</p>
-              <h2 id="web-push-hint-title" className="mt-0.5 tls-type-small font-bold">{WEB_PUSH_TITLE}</h2>
-              <StaggerIn as="ul" className="mt-2 space-y-1.5 tls-type-small" data-testid="web-push-hint-lines">
-                {WEB_PUSH_LINES.map(({ icon: Icon, title, text }) => (
-                  <li key={title} className="flex items-center gap-2 text-white/70" data-testid={`web-push-hint-line-${title}`}>
-                    <Icon className="w-4 h-4 shrink-0 text-brand" aria-hidden="true" />
-                    <span><strong className="text-white">{title}:</strong> {text}</span>
-                  </li>
-                ))}
-              </StaggerIn>
-              <p className="mt-2 tls-type-small text-white/50">
-                Bei „Ja“ fragt dein Browser einmal nach der Erlaubnis. Was genau kommt, stellst du unter Einstellungen → Benachrichtigungen ein.
-              </p>
-              <div className="mt-3 flex flex-wrap gap-2 tls-type-small">
-                <button type="button" onClick={allow} disabled={busy} data-testid="web-push-hint-allow" className="tls-btn tls-btn--primary min-h-[44px] px-4 py-2 rounded-sm font-bold uppercase tracking-wider disabled:opacity-60">
-                  {busy ? "Einen Moment …" : "Ja, rufen"}
-                </button>
-                <button type="button" onClick={decline} disabled={busy} data-testid="web-push-hint-later" className="tls-btn tls-btn--quiet min-h-[44px] px-4 py-2 rounded-sm font-bold uppercase tracking-wider">
-                  Später
-                </button>
-              </div>
-            </>
-          )}
-        </div>
-      </div>
-    </section>
-  );
+  // Sichtbar erst mit geladenem Kasten - bis dahin nimmt auch Escape nichts weg.
+  if (!open || !Hint) return null;
+  return <Hint ios={request.mode === "ios-hint"} reason={request.reason} busy={busy} onAllow={allow} onDecline={decline} />;
 }

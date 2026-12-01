@@ -15,11 +15,15 @@ vi.mock("@/lib/webPush", async (importOriginal) => {
 });
 vi.mock("@/lib/api", () => ({ api: { get: vi.fn(async () => ({ data: { enabled: false } })), post: vi.fn() } }));
 
-const { WEB_PUSH_EYEBROW, WEB_PUSH_TITLE, WebPushHost } = await import("./WebPushHost");
+const { WebPushHost, loadWebPushHint } = await import("./WebPushHost");
+const { WEB_PUSH_EYEBROW, WEB_PUSH_TITLE } = await import("./WebPushHint");
 const { WEB_PUSH_EVENT } = await import("@/lib/webPush");
 const { CALENDAR_HINT_CLOSED_EVENT, CALENDAR_HINT_EVENT } = await import("@/lib/calendarHint");
 
 const CONFIG = { enabled: true, public_key: "BQQ" };
+// Der Kasten lädt erst mit der ersten Frage (#2650) - hier vorab, damit er wie beim zweiten Mal sofort steht.
+beforeAll(() => loadWebPushHint());
+
 const ask = (mode = "ask", reason = "own") => act(() => { window.dispatchEvent(new CustomEvent(WEB_PUSH_EVENT, { detail: { mode, config: CONFIG, reason } })); });
 
 beforeEach(() => {

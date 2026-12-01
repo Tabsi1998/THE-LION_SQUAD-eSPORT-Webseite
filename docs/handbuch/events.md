@@ -42,7 +42,9 @@ Mal senden nur Redaktion und System.
 | **Komme nur zu …** | Bei der Anmeldung einzelne Standorte abwählen; Zählung je Standort für die Leitung | Event-Seite, Anmeldung |
 | **Abstimmungen** | Angemeldete stimmen ab, etwa Rodelbahn A/B/C oder Garage/Garten; Frist und Ergebnis einstellbar | Formular, Abschnitt „Abstimmungen“ |
 | **Getränke-Strichliste** | Getränke aus Dolibarr, Striche am Handy oder am Terminal, Summen und „bezahlt“ vor Ort | Formular, Abschnitt „Getränke-Strichliste“ |
-| **Event als Klammer** | Turniere und Fast Laps gehören zum Event und stehen in seiner Karte | Formular, Kasten „Programm und eSports-Inhalte“ |
+| **Event als Klammer** | Turniere und Fast Laps gehören zum Event und stehen in seiner Karte | Formular, Kasten „Programm“ → „+ Turnier in diesem Event“ (3.4) |
+| **Umbenennen** | Neuer Name → neue Adresse, die alte leitet weiter | Formular, Kasten „Das Event“ (3.1) |
+| **Helfer** | Turnier-Helfer (Rechte), Dienstplan am Event (Einteilung mit Uhrzeit), alte Schichten aus Dolibarr – drei getrennte Dinge | 3.16 |
 | **Unter-Event** | Ein vereinsinternes Event hängt an einem öffentlichen, etwa die LAN nach der Messe; „Dazu gehört“ nur für alle, die es sehen dürfen (3.15) | Formular, Kasten „Gehört zu Event“ |
 | **Anmeldung** | Plätze, Begleitpersonen, Warteliste, Frist, optional Kosten | Formular, Kasten „Anmeldung“ |
 | **Begleitpersonen mit Namen** | Wer mitkommt, steht mit Namen in der Anmeldung; persönlicher Link zum Event, Stimme bei Abstimmungen | Event-Seite, Kasten „Dein Event“ (3.5) |
@@ -67,7 +69,8 @@ Mal senden nur Redaktion und System.
 2. **Zeiten und Ort:** Start, Ende und Einlass setzen, den Ort eintragen. Geht das Event über mehrere Tage oder Orte, die
    Schalter dafür nutzen (3.2, 3.3).
 3. **Bild und Text:** Kopfbild, Beschreibung, bis zu sechs Highlights und die Liste „Mitbringen“ (3.1).
-4. **Turniere dazuhängen:** Im Kasten **Programm und eSports-Inhalte** die Turniere und Fast Laps haken, die zum Event gehören (3.4).
+4. **Turniere dazuhängen:** Das Event einmal speichern, dann im Kasten **Programm** unter „Turniere und Fast Laps“ **+ Turnier in
+   diesem Event** bzw. **+ Fast Lap** tippen oder unter **Bestehendes hinzufügen …** ein vorhandenes wählen (3.4).
 5. **Anmeldung festlegen:** Haken **Registrierung/Anmeldung für dieses Event anzeigen**, Frist, Plätze, Begleitpersonen (3.5).
 6. **Sichtbarkeit und Status:** rechts **Sichtbarkeit** wählen und den Status von **Entwurf** auf **Angekündigt** stellen (3.1).
 7. **Speichern** und die öffentliche Seite ansehen: **/events/<name>**. Beim Veröffentlichen geht der Newsletter von selbst hinaus
@@ -80,10 +83,21 @@ Mal senden nur Redaktion und System.
 
 ### 3.1 Event anlegen und veröffentlichen
 
-**Admin → eSports → Events → Neues Event.** Die Seite hat links die Kästen, rechts „Veröffentlichung“, „Zeiten und Plätze“ und
-„Verteilen“.
+**Admin → eSports → Events → Neues Event.** Die Seite hat links die Kästen (**Das Event**, **Gehört zu Event**, **Fakten-Kasten und
+Highlights**, **Ort und Veranstalter**, **Anmeldung**, **Abstimmungen**, **Getränke-Strichliste**, **Programm**, **Live-Stream
+(optional)**, **Darstellung und Sponsoren**, **Rückmeldungen**), rechts **Veröffentlichung**, **Zeiten und Plätze**, **Dienstplan**,
+**Verteilen**, die Vorschau beim Teilen und die Speziallinks. Abstimmungen, Strichliste, Dienstplan, Speziallinks, Rückmeldungen und
+die Turniere im Programm gibt es erst, wenn das Event gespeichert ist. Beim Anlegen heißt die Auswahl rechts **Veröffentlichung** statt **Status**.
 
 - **Das Event:** **Name**, **Slug**, **Beschreibung** (Markdown; HTML wird nicht roh gezeigt), **Kopfbild (Banner)**.
+  Beim Anlegen entsteht der Slug aus dem Namen.
+- **Umbenennen:** Ändert ihr den **Namen** eines gespeicherten Events, baut der Server beim Speichern den **Slug** neu aus dem Namen –
+  auch wenn er vorher von Hand gesetzt war. Die **alte Adresse leitet weiter**: Links aus Newsletter, Discord, Kalender und Suchmaschinen
+  führen auf das umbenannte Event, auch nach mehrmaligem Umbenennen; zurück auf einen alten Namen gibt keine Schleife. Die Link-Vorschau
+  (WhatsApp, Suchmaschinen) nennt bei öffentlichen, veröffentlichten Events gleich die neue Adresse. Eine eigene Adresse: im selben
+  Speichern auch den **Slug** ändern – der eingetragene gilt. Ist er schon von einem anderen Event belegt, hängt der Server eine Zahl an
+  (`-2`). Bekommt später ein anderes Event den alten Namen, gehört ihm die alte Adresse, und die Weiterleitung endet dort. Bei News
+  ([Inhalte 3.1](inhalte.md#31-news-schreiben)) und Turnieren ([Turniere](turniere.md)) ist es genauso.
   Beginnt die Beschreibung mit dem Titel, warnt das Formular, denn der Titel steht auf der Seite schon groß im Kopf – am besten
   die erste Zeile löschen. Gespeichert wird trotzdem.
 - **Kopfbild zeigen als:** **Automatisch erkennen**, **Foto – füllt das Banner** oder **Logo – klein auf einer Fläche**. Bei Fotos
@@ -105,11 +119,14 @@ Mal senden nur Redaktion und System.
 - **Austragung** (rechts unter „Zeiten und Plätze“): **Vor Ort**, **Online** oder **Hybrid (vor Ort und online)**. Bei Online
   fehlen Einlass, Ort, Adresse und Karte – es gibt sie dort nicht.
 - **Darstellung und Sponsoren:** **Teilnehmer öffentlich anzeigen**, **Event von uns** (nur dann zeigt
-  das Event Sponsoren), **Sponsoren beim Event anzeigen** und die Auswahl der Event-Sponsoren (es erscheinen nur Sponsoren mit
-  Haken „Events“; leer heißt: alle Event-Sponsoren). Dazu die Partner, die auf der Partnerseite unter „Gemeinsam“ stehen.
+  das Event Sponsoren) und **Sponsoren beim Event anzeigen**. Eine eigene Sponsorenauswahl hat das Event nicht: Welche Sponsoren bei
+  welchem Event erscheinen, legt die Redaktion beim Sponsor fest – Haken **Events**, dann **Bei allen Events** oder **Bei ausgewählten
+  Events** ([Inhalte 3.6](inhalte.md#36-sponsoren-und-sponsor-werden)). Der Kasten **Event-Sponsoren** zeigt nur, wer gerade erscheint.
+  Hat ein älteres Event noch eine eigene Auswahl, steht dort der Haken **Alte eigene Auswahl dieses Events aufheben – dann gilt, was
+  beim Sponsor steht**. Dazu die Partner, die auf der Partnerseite unter „Gemeinsam“ stehen.
 - **Vorschau beim Teilen:** Bei „Nur registrierte Community“ und „Nur Vereinsmitglieder“ erlaubt der Haken **Beim Teilen Titel und
   Bild zeigen**, dass WhatsApp & Co. mehr als eine neutrale Karte zeigen. Bei „Nur intern“ gibt es immer nur die neutrale Karte.
-- **Live-Stream (optional):** Plattform und Adresse.
+- **Live-Stream (optional):** Haken **Live Stream hinterlegt**, dann **Plattform** und **Stream URL / Channel**.
 - **Absagen:** Status **Abgesagt** und speichern. Es öffnet sich das Blatt **Event absagen**: Es nennt die Zahl der Anmeldungen (samt
   Warteliste) und hat das Feld **Grund**. Der Grund ist freiwillig; nur bei einem Event mit **Mindestanzahl** (3.5) ist er Pflicht
   (mindestens 5 Zeichen). Steht ein Grund da, kommt er in die Benachrichtigung, die Mail und oben auf die Event-Seite; ohne Grund
@@ -250,11 +267,18 @@ weiter: Die Pläne ersetzen dort die Ortsfelder, und es wird umgeschaltet statt 
 
 ### 3.4 Event als Klammer: Turniere und Fast Laps
 
-Ein Event ist die Klammer um seine Turniere und Fast Laps. Zugeordnet wird an zwei Stellen, beide führen zum selben Ergebnis:
+Ein Event ist die Klammer um seine Turniere und Fast Laps. Zugeordnet wird **nur im Event**, im Kasten **Programm** (sobald das
+Event gespeichert ist). Haken für Turniere gibt es dort nicht:
 
-- im Event: Kasten **Programm und eSports-Inhalte** → **Verknüpfte eSports-Inhalte**, Haken bei **Turniere** und **Fast-Lap
-  Challenges**. **Ins Programm** setzt dazu eine Karte in den Text des Programms.
-- im Turnier bzw. in der Fast-Lap-Challenge im Feld **Event** (siehe [Turniere](turniere.md), [Fast Lap](fastlap.md)).
+- **Programm / Tagesablauf:** der Text des Programms (Markdown, zum Beispiel „17:00 Einlass“), dazu Karten für Turniere und Fast Laps.
+- **Turniere und Fast Laps:** die Liste von allem, was zum Event gehört, je mit Tag. **Ins Programm** setzt die Karte in den Text des
+  Programms, **Lösen** (mit Rückfrage) nimmt es aus dem Event – Turnier bzw. Fast Lap bleiben bestehen. Liegt eines nicht im Zeitraum
+  des Events, steht **Liegt außerhalb des Events – Tag prüfen** dabei.
+- **+ Turnier in diesem Event** bzw. **+ Fast Lap** legt neu an; das Neue übernimmt Ort, Tag, Partner und Discord-Einstellungen vom
+  Event, und der Tag muss im Event liegen.
+- **Bestehendes hinzufügen …** hängt ein vorhandenes Turnier oder eine Fast Lap an. Ein Turnier gehört zu höchstens einem Event.
+- Im Turnier bzw. in der Fast Lap selbst lässt sich das Event nicht wählen: Dort steht nur „Gehört zu … – ändern im Event“ (siehe
+  [Turniere](turniere.md), [Fast Lap](fastlap.md)). Der Server lehnt eine Änderung des Events von dort ab.
 
 Was die Besucher davon sehen:
 
@@ -895,6 +919,23 @@ Regeln, die der Server prüft:
 
 Ein Event ohne Unter-Events sieht aus wie vorher. In der App folgt der Kasten in einem eigenen App-Paket.
 
+### 3.16 Helfer: Turnier-Helfer, Dienstplan und Dolibarr-Schichten
+
+„Helfer“ meint drei verschiedene Dinge. Sie hängen nicht voneinander ab: Wer im Dienstplan steht, bekommt dadurch keine Rechte im
+Turnier, und wer Turnier-Helfer ist, steht dadurch in keinem Dienstplan.
+
+| Was | Wofür | Wo | Mehr dazu |
+| --- | --- | --- | --- |
+| **Turnier-Helfer** | **Rechte**: Die Person darf in einem Turnier oder einer Fast Lap mithelfen (Check-in, Ergebnisse, Stationen, je nach Rolle) – ohne Uhrzeit | Turnier öffnen → Reiter **Helfer**; bei der Fast Lap der Kasten **Fast-Lap-Helfer** | [Admin 3.7](admin.md#37-helfer-moderation--und-mein-dienst), [Helfer am Turniertag](helfer.md) |
+| **Dienstplan am Event** | **Einteilung**: wer wann in welchem Bereich ist, mit Uhrzeit und Pausen; die Eingeteilten sehen ihren Dienst unter **Mein Dienst** | Event bearbeiten → rechts Kasten **Dienstplan** → **Dienstplan öffnen**; alle Pläne unter Admin → eSports → **Dienstpläne** | [Dienstplan für Helfer](dienstplan.md) |
+| **Helferdienste aus Dolibarr** | Der alte Weg: Schichten und Plätze legt der Verein in Dolibarr an, Mitglieder fragen unter **Mein Bereich → Verein → Helfen** an | Dolibarr | [Verein 3.8](verein.md#38-helferdienste) |
+
+- **Für neue Events** teilt ihr Helfer im **Dienstplan** ein. Er ersetzt künftig den Helfer-Aufruf über Dolibarr.
+- **Dolibarr-Schichten** gelten nur noch für ältere Events und für Veranstaltungen, die es nur in Dolibarr gibt.
+- Der Kasten **Dienstplan** im Event zeigt nur den Stand („Noch kein Plan …“ bzw. Stand, Bereiche und Personen) und den Weg zur eigenen
+  Seite des Plans. Wird das Event verschoben, steht dort **Verschoben – Dienstplan prüfen**. Alles Weitere steht im Kapitel
+  [Dienstplan für Helfer](dienstplan.md).
+
 ---
 
 ## 4. Wenn etwas nicht klappt
@@ -904,6 +945,9 @@ Ein Event ohne Unter-Events sieht aus wie vorher. In der App folgt der Kasten in
 | Das Event ist nicht zu sehen | Es steht noch auf **Entwurf**, oder die **Sichtbarkeit** schließt die Person aus | Status auf **Angekündigt**, Sichtbarkeit prüfen; für Einzelne einen Speziallink geben |
 | „Dieses Event ist nicht öffentlich zugänglich“ | Die Person darf das Event nicht sehen (Community, Mitglieder, intern) | Sichtbarkeit ändern oder Speziallink |
 | Kasten „Dazu gehört“ fehlt auf der Messe-Seite | Die Person darf das Unter-Event nicht sehen, oder es ist ein **Entwurf** bzw. **abgesagt** | Status des Unter-Events prüfen; Nicht-Mitgliedern einen Speziallink des Unter-Events geben (3.15) |
+| „Zu welchem Event das gehört, änderst du im Event unter „Programm““ | Im Turnier bzw. in der Fast Lap (oder über die Schnittstelle) wurde ein anderes Event gewählt | Im Event unter **Programm** hinzufügen oder lösen (3.4) |
+| „Welche Sponsoren beim Event erscheinen, legt die Redaktion beim Sponsor fest“ | Am Event wurde eine eigene Sponsorenauswahl geschickt (etwa über die Schnittstelle) | Beim Sponsor unter **Events** auswählen ([Inhalte 3.6](inhalte.md#36-sponsoren-und-sponsor-werden)) |
+| Alter Link auf das Event zeigt ein anderes Event | Das Event wurde umbenannt, und ein neues Event hat später den alten Namen bekommen | Gewollt: Die Adresse gehört dem, das sie gerade trägt. Den neuen Link weitergeben (3.1) |
 | „… lassen sich nicht verschachteln“ beim Speichern | Das gewählte Haupt-Event gehört selbst schon zu einem anderen, oder dieses Event hat eigene Unter-Events | Nur eine Ebene: das oberste Event wählen (3.15) |
 | Kein Anmelden-Knopf | Haken Anmeldung aus, Frist noch nicht offen oder schon vorbei, Entwurf, oder es gibt einen externen Anmeldelink | Haken, **Anmeldung öffnet** und **schließt** prüfen |
 | „Die Anmeldung ist aktuell nicht offen“ | Außerhalb der Frist | Fristen im Kasten Anmeldung ändern |
@@ -1001,7 +1045,13 @@ Nein. Mit dem Haken Anmeldung und den Fristen rechnet die Seite aus, ob die Anme
 Ja. Es steht dann einzeln in der Liste.
 
 **Kann ein Turnier in mehreren Events stehen?**
-Nein, ein Turnier hat ein Event.
+Nein, ein Turnier hat ein Event. Zugeordnet wird im Event unter **Programm** (3.4).
+
+**Was passiert mit dem Link, wenn wir das Event umbenennen?**
+Die Adresse folgt dem neuen Namen, die alte leitet weiter (3.1).
+
+**Wo teile ich Helfer für das Event ein?**
+Im **Dienstplan** am Event. Der Reiter **Helfer** im Turnier vergibt nur Rechte im Turnier (3.16).
 
 **Rückt die Warteliste von selbst nach?**
 Nein, weil Plätze etwas kosten können. Die Seite **Anmeldungen & Einlass** zeigt **1 Platz frei**; ihr tippt bei der Person auf **Nachrücken**,
