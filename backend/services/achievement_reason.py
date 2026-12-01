@@ -35,27 +35,116 @@ MAX_NOTE = 200
 # Ab wie viel über dem Ziel kein Ort mehr (``far_beyond``).
 FAR_BEYOND_MIN = 2
 
-# Zähler → (Einzahl, Mehrzahl) für „Für 500 gespielte Matches“. Ohne Eintrag gilt die Beschreibung der Stufe („6000 Minuten
-# gesendet.“) - die Liste wächst mit den Sätzen, die Fabian freigibt.
+# Zähler → (beim ersten Mal, Mehrzahl): „Für deinen ersten Turniersieg“, „Für 500 gespielte Matches“. Ohne Eintrag gilt die
+# Beschreibung der Stufe als eigener Satz („6000 Minuten gesendet.“). Jeder Zähler, der einen Anlass bekommen kann, steht
+# hier (Wächter-Test), dazu die, deren Beschreibung bei 1 holpert („1 Siege zu Null“).
 LABELS: dict[str, tuple[str, str]] = {
-    "matches_played": ("gespieltes Match", "gespielte Matches"),
-    "matches_won": ("gewonnenes Match", "gewonnene Matches"),
-    "match_streak_max": ("Sieg in Folge", "Siege in Folge"),
-    "tournaments_registered": ("gespieltes Turnier", "gespielte Turniere"),
-    "tournaments_won": ("Turniersieg", "Turniersiege"),
-    "podium_finishes": ("Podestplatz", "Podestplätze"),
-    "top8_finishes": ("Top-8-Platzierung", "Top-8-Platzierungen"),
-    "tournaments_completed_no_forfeit": ("durchgezogenes Turnier", "durchgezogene Turniere"),
-    "matches_after_23": ("Match ab 23 Uhr", "Matches ab 23 Uhr"),
-    "matches_before_9": ("Match vor 9 Uhr", "Matches vor 9 Uhr"),
-    "weekend_matches": ("Match am Wochenende", "Matches am Wochenende"),
-    "fastlap_valid_count": ("gültige Runde", "gültige Runden"),
-    "distinct_tracks": ("Strecke", "verschiedene Strecken"),
-    "pole_count": ("Pole Position", "Pole Positions"),
-    "events_attended": ("besuchtes Event", "besuchte Events"),
-    "season_points_total": ("Saisonpunkt", "Saisonpunkte"),
-    "meetings_attended": ("Generalversammlung", "Generalversammlungen"),
-    "teams_founded": ("gegründetes Team", "gegründete Teams"),
+    # Spielen
+    "matches_played": ("dein erstes gespieltes Match", "gespielte Matches"),
+    "matches_won": ("deinen ersten Sieg", "gewonnene Matches"),
+    "match_streak_max": ("deinen ersten Sieg", "Siege in Folge"),
+    "matches_after_23": ("dein erstes Match ab 23 Uhr", "Matches ab 23 Uhr"),
+    "matches_before_9": ("dein erstes Match vor 9 Uhr", "Matches vor 9 Uhr"),
+    "weekend_matches": ("dein erstes Match am Wochenende", "Matches am Wochenende"),
+    "witching_hour_matches": ("dein erstes Match zwischen 0:00 und 0:15 Uhr", "Matches zwischen 0:00 und 0:15 Uhr"),
+    "night_shift_nights": ("deine erste Nacht mit fünf Matches nach 22 Uhr", "Nächte mit fünf Matches nach 22 Uhr"),
+    "clean_sheets": ("deinen ersten Sieg zu null", "Siege zu null"),
+    "comebacks": ("dein erstes Comeback", "Comebacks"),
+    "deciders_won": ("deine erste gewonnene Entscheidungskarte", "gewonnene Entscheidungskarten"),
+    "full_distance_series": ("deine erste Serie über die volle Distanz", "Serien über die volle Distanz"),
+    "bracket_resets_won": ("deinen ersten gewonnenen Bracket Reset", "gewonnene Bracket Resets"),
+    "upsets": ("deinen ersten Sieg gegen besser Gesetzte", "Siege gegen besser Gesetzte"),
+    "same_opponent_max": ("dein erstes Match gegen denselben Gegner", "Matches gegen denselben Gegner"),
+    "distinct_maps": ("deine erste Karte", "verschiedene Karten"),
+    "matches_ready_on_time": ("dein erstes pünktliches Match", "pünktliche Matches"),
+    "results_reported_accepted": ("dein erstes gemeldetes Ergebnis", "gemeldete Ergebnisse"),
+    "dispute_free_streak": ("dein erstes Match ohne Dispute", "Matches in Folge ohne Dispute"),
+    "streamed_matches": ("dein erstes Match im Rampenlicht", "Matches im Rampenlicht"),
+    "commendations_given": ("dein erstes gegebenes GG", "gegebene GGs"),
+    "commendations_received": ("dein erstes erhaltenes GG", "erhaltene GGs"),
+    "team_match_wins": ("deinen ersten Team-Sieg", "Team-Siege"),
+    "disputes_resolved_as_staff": ("deinen ersten entschiedenen Dispute", "entschiedene Disputes"),
+    "win_rate_qualified": ("deine erste Siegquote", "% Siegquote bei mindestens 30 Matches"),
+    "match_months_streak_max": ("deinen ersten Monat mit Matches", "Monate in Folge mit Matches"),
+    "distinct_game_wins_one_season": ("deinen ersten Sieg in einer Saison", "Siege in verschiedenen Spielen in einer Saison"),
+    # Turniere
+    "tournaments_registered": ("dein erstes gespieltes Turnier", "gespielte Turniere"),
+    "tournaments_won": ("deinen ersten Turniersieg", "Turniersiege"),
+    "tournaments_won_undefeated": ("deinen ersten ungeschlagenen Turniersieg", "ungeschlagene Turniersiege"),
+    "podium_finishes": ("deinen ersten Podestplatz", "Podestplätze"),
+    "top8_finishes": ("deine erste Top-8-Platzierung", "Top-8-Platzierungen"),
+    "finals_played": ("dein erstes Finale", "gespielte Finals"),
+    "lower_bracket_top4": ("deinen ersten Lower-Bracket-Lauf in die Top 4", "Lower-Bracket-Läufe in die Top 4"),
+    "group_stage_firsts": ("deinen ersten Gruppensieg", "Gruppensiege"),
+    "tournaments_completed": ("dein erstes abgeschlossenes Turnier", "abgeschlossene Turniere"),
+    "tournaments_completed_no_forfeit": ("dein erstes durchgezogenes Turnier", "durchgezogene Turniere"),
+    "team_tournaments_played": ("dein erstes Teamturnier", "Teamturniere"),
+    "tournaments_staffed_completed": ("dein erstes geleitetes Turnier", "geleitete Turniere"),
+    "prizes_received": ("deinen ersten Preis", "Preise"),
+    "rank_4_count": ("deinen ersten vierten Platz", "vierte Plätze"),
+    "distinct_games_registered": ("dein erstes Spiel", "verschiedene Spiele"),
+    "distinct_formats": ("dein erstes Format", "verschiedene Formate"),
+    "first_checkins": ("deinen ersten Check-in als Erste:r", "Check-ins als Erste:r"),
+    "checkin_streak": ("deinen ersten Check-in", "Check-ins in Folge"),
+    "fast_registrations": ("deine erste schnelle Anmeldung", "schnelle Anmeldungen"),
+    "own_tournament_streams": ("dein erstes live gestreamtes Turnier", "live gestreamte Turniere"),
+    # Fast Lap
+    "fastlap_valid_count": ("deine erste gültige Runde", "gültige Runden"),
+    "distinct_tracks": ("deine erste Strecke", "verschiedene Strecken"),
+    "pole_count": ("deine erste Pole Position", "Pole Positions"),
+    "pb_improvements": ("deine erste verbesserte Bestzeit", "verbesserte Bestzeiten"),
+    "sub_target_laps": ("deine erste Runde unter der Zielzeit", "Runden unter der Zielzeit"),
+    "track_records_held": ("deinen ersten Streckenrekord", "Streckenrekorde"),
+    "consistent_sessions": ("deine erste konstant gefahrene Strecke", "konstant gefahrene Strecken"),
+    "championship_top3": ("deine erste Top-3-Platzierung in einer Championship", "Top-3-Platzierungen in Championships"),
+    "grand_prix_entries": ("deine erste Grand-Prix-Anmeldung", "Grand-Prix-Anmeldungen"),
+    "palindrome_laps": ("deine erste Palindrom-Runde", "Palindrom-Runden"),
+    # Saison
+    "season_points_total": ("deinen ersten Saisonpunkt", "Saisonpunkte"),
+    "season_wins": ("deinen ersten Saisonsieg", "Saisonsiege"),
+    "season_top10_finishes": ("deine erste Top-10-Platzierung in einer Saison", "Top-10-Platzierungen in Saisons"),
+    "season_climbs_10": ("deinen ersten Aufstieg um zehn Plätze", "Aufstiege um zehn Plätze"),
+    "season_openers_played": ("deinen ersten gespielten Saisonstart", "gespielte Saisonstarts"),
+    "seasons_active": ("deine erste aktive Saison", "aktive Saisons"),
+    "seasons_fully_played": ("deine erste komplett gespielte Saison", "komplett gespielte Saisons"),
+    # Teams
+    "teams_founded": ("dein erstes gegründetes Team", "gegründete Teams"),
+    "team_invites_accepted": ("deine erste angenommene Einladung", "angenommene Einladungen"),
+    # Verein und Community - Beschreibungen, die bei 1 holpern
+    "events_attended": ("dein erstes besuchtes Event", "besuchte Events"),
+    "club_events_attended": ("dein erstes internes Event", "interne Events"),
+    "events_hosted_completed": ("dein erstes ausgerichtetes Event", "ausgerichtete Events"),
+    "meetings_attended": ("deine erste Generalversammlung", "Generalversammlungen"),
+    "meetings_first_admitted": ("deinen ersten Einlass als Erste:r bei einer Generalversammlung",
+                                "Generalversammlungen, bei denen du zuerst eingelassen wurdest"),
+    "member_documents_opened": ("dein erstes gelesenes Vereinsdokument", "gelesene Vereinsdokumente"),
+    "external_podiums": ("deinen ersten Podestplatz bei einem externen Wettbewerb", "Podestplätze bei externen Wettbewerben"),
+    "external_seasons": ("deine erste zu Ende gespielte externe Saison", "zu Ende gespielte externe Saisons"),
+    "community_messages_sent": ("deine erste Nachricht in offenen Chats", "Nachrichten in offenen Chats"),
+    "discord_messages": ("deine erste Nachricht auf Discord", "Nachrichten auf Discord"),
+    "friends_count": ("deine erste Freundschaft", "Freundschaften"),
+    "gallery_uploads_approved": ("dein erstes Foto in der Galerie", "Fotos in der Galerie"),
+    "reports_actioned": ("deine erste Meldung mit Folgen", "Meldungen mit Folgen"),
+    "stickers_collected": ("deinen ersten Sticker", "verschiedene Sticker"),
+    "distinct_platforms": ("deine erste Plattform im Profil", "Plattformen im Profil"),
+    "birthday_logins": ("deinen ersten Geburtstag bei uns", "Geburtstage bei uns"),
+    "prestige_stars": ("deinen ersten Prestige-Stern", "Prestige-Sterne"),
+    "twitch_live_sessions": ("deine erste Live-Session", "Live-Sessions"),
+    "clips_synced": ("deinen ersten Clip", "Clips"),
+    "easter_eggs_found": ("dein erstes Osterei", "gefundene Ostereier"),
+    "snowflakes_clicked": ("deine erste Schneeflocke", "gefangene Schneeflocken"),
+    "leap_day_logins": ("deinen ersten Besuch an einem Schalttag", "Besuche an Schalttagen"),
+    "logo_clicks": ("deinen ersten Klick auf das Logo", "Klicks auf das Logo"),
+}
+# Einmalige Erfolge, deren Beschreibung oder Anleitung als „Wofür“ nicht taugt (Befehlston, Beispiel, abgeschnitten).
+SENTENCES: dict[str, str] = {
+    "echo_results": "Für drei Matches in Folge mit demselben Endstand",
+    "full_moon_wins": "Für einen Sieg bei Vollmond",
+    "lucky_seven_days": "Für sieben Siege an einem Siebten",
+    "konami_found": "Für den Konami-Code auf der Website",
+    "lost_404": "Für den Löwen auf einer Seite, die es nicht gibt",
+    "explorer_done": "Für einen Besuch in allen Bereichen der Website",
+    "profile_completed_fast": "Für ein vollständiges Profil binnen zehn Minuten nach der Registrierung",
 }
 
 # Anlass → die Zähler, die er speist. Spiel, Fast Lap und Saison über die Quellen der Zähler (dieselbe Zuordnung wie im
@@ -95,12 +184,14 @@ TIME_RULES = {
 SHOW_TIME = frozenset({"matches_after_23", "matches_before_9", "witching_hour_matches", "night_shift_nights"})
 
 # Wie der Anlass im Satz heißt - mit Name und ohne.
-REF_PHRASES: dict[str, tuple[str, str]] = {
-    "tournament": ("beim Turnier „{name}“", "bei einem Turnier"),
-    "league": ("in der Liga-Staffel „{name}“", "in der Vereinsliga"),
-    "fastlap": ("bei der Fast-Lap-Challenge „{name}“", "bei einer Fast-Lap-Challenge"),
-    "season": ("in der Saison „{name}“", "in der Saison"),
-    "team": ("mit dem Team „{name}“", "mit deinem Team"),
+REF_PHRASES: dict[str, tuple[str, str | None]] = {
+    "tournament": ("beim Turnier {name}", "bei einem Turnier"),
+    "league": ("in der Liga-Staffel {name}", "in der Vereinsliga"),
+    "fastlap": ("bei der Fast-Lap-Challenge {name}", "bei einer Fast-Lap-Challenge"),
+    "season": ("in der Saison {name}", "in der Saison"),
+    # Nur der Name („Für dein erstes gegründetes Team: „Lions““). Ohne Namen kein Ort - „mit deinem Team“ hinter „Für dein
+    # erstes gegründetes Team“ wäre ein halber Satz.
+    "team": ("{name}", None),
     "match": ("bei einem Match", "bei einem Match"),
 }
 # Beschreibungen, die nichts sagen („Gefunden.“) - dann der erste Satz von „So geht's“.
@@ -255,24 +346,49 @@ def _first_sentence(text: str) -> str:
     return text
 
 
-def _base(tier: dict, target: int | None) -> str | None:
-    """„Für 500 gespielte Matches“ - oder die Beschreibung der Stufe ohne Punkt, sonst „So geht's“."""
-    label = LABELS.get(tier.get("condition_key") or "")
+class _Base(tuple):
+    """Der Kern des Satzes: Text, ob er ein „Für …“ ist (sonst ein eigener Satz aus der Beschreibung) und ob es das erste
+    Mal ist („Für deinen ersten Turniersieg“ - dann ohne „zuletzt“)."""
+
+    text = property(lambda self: self[0])
+    labelled = property(lambda self: self[1])
+    first = property(lambda self: self[2])
+
+
+def _base(tier: dict, target: int | None) -> _Base | None:
+    """„Für 500 gespielte Matches“, „Für deinen ersten Turniersieg“ - oder die Beschreibung der Stufe ohne Punkt, bei einer
+    nichtssagenden Beschreibung der erste Satz von „So geht's“."""
+    key = tier.get("condition_key") or ""
+    label = LABELS.get(key)
     if label and target:
-        return f"Für {_number(target)} {label[0] if target == 1 else label[1]}"
+        return _Base((f"Für {label[0]}", True, True) if target == 1 else (f"Für {_number(target)} {label[1]}", True, False))
+    if key in SENTENCES:
+        return _Base((SENTENCES[key], True, True))
     description = " ".join(str(tier.get("description") or "").split())
     if len(description) < GENERIC_BELOW:
         description = _first_sentence(tier.get("how_to") or "") or description
-    return description.rstrip(" .") or None
+    description = description.rstrip(" .")
+    return _Base((description, False, False)) if description else None
+
+
+def quoted(value: str) -> str:
+    """In „…“ - steht darin schon „ oder “, in ‚…‘; steht auch ‚ oder ‘ darin, ohne Zeichen."""
+    value = str(value)
+    if not any(mark in value for mark in "„“\""):
+        return f"„{value}“"
+    if not any(mark in value for mark in "‚‘"):
+        return f"‚{value}‘"
+    return value
 
 
 def _place(ref: dict | None) -> str | None:
-    if not ref or not ref.get("type"):
+    """„beim Turnier „X““ - ein Team nur mit Namen (ohne bliebe nur ein halber Satz)."""
+    if not ref or not ref.get("type") or ref["type"] not in REF_PHRASES:
         return None
-    with_name, without = REF_PHRASES.get(ref["type"], ("", ""))
-    if not with_name:
-        return None
-    return with_name.format(name=ref["name"]) if ref.get("name") and "{name}" in with_name else without
+    with_name, without = REF_PHRASES[ref["type"]]
+    if ref.get("name") and "{name}" in with_name:
+        return with_name.format(name=quoted(ref["name"]))
+    return without
 
 
 def _clock(value: str | None) -> str | None:
@@ -286,14 +402,14 @@ def text(reason: dict, tier: dict, group: dict | None = None) -> str | None:
     """Der Satz zu einem gespeicherten Grund."""
     kind = reason.get("kind")
     if kind == "manual":
-        note = str(reason.get("note") or "").strip()
-        return f"Verliehen von der Vereinsleitung – „{note}“." if note else MANUAL_TEXT
+        note = str(reason.get("note") or "").strip().rstrip(" .")
+        return f"Verliehen von der Vereinsleitung – {quoted(note)}." if note else MANUAL_TEXT
     place = _place(reason.get("ref"))
     target = _int(reason.get("target")) or _int(tier.get("progress_target"))
     rank = _int(reason.get("rank"))
     if kind == "placement" and rank and place:
-        base = _base(tier, target) if target and target > 1 and (tier.get("condition_key") in LABELS) else None
-        return f"{base} – zuletzt Platz {rank} {place}." if base else f"Für Platz {rank} {place}."
+        base = _base(tier, target) if target and target > 1 and tier.get("condition_key") in LABELS else None
+        return f"{base.text} – zuletzt Platz {rank} {place}." if base else f"Für Platz {rank} {place}."
     negative = bool((group or {}).get("is_negative"))
     if kind == "incident" or negative:
         # Negatives verrät seine Beschreibung nicht - nur wo es vermerkt wurde.
@@ -301,10 +417,22 @@ def text(reason: dict, tier: dict, group: dict | None = None) -> str | None:
     base = _base(tier, target)
     if not base:
         return None
-    if place:
-        clock = _clock((reason.get("detail") or {}).get("time"))
-        return f"{base} – zuletzt{f' um {clock} Uhr' if clock else ''} {place}."
-    return f"{base}."
+    if not place:
+        return f"{base.text}."
+    clock = _clock((reason.get("detail") or {}).get("time"))
+    when = f" um {clock} Uhr" if clock else ""
+    if (reason.get("ref") or {}).get("type") == "team":
+        if not base.labelled:
+            return f"{base.text}. Erreicht mit dem Team {place}."
+        return f"{base.text}: {place}." if base.first else f"{base.text} – zuletzt {place}."
+    if not base.labelled:
+        # Ein eigener Satz aus der Beschreibung: der Ort als zweiter, neutraler Satz („Level 5 erreicht“ ohne Doppelung).
+        if base.text.endswith(" erreicht"):
+            return f"{base.text}{when} {place}."
+        return f"{base.text}. Erreicht{when} {place}."
+    if base.first:
+        return f"{base.text}{f' –{when}' if when else ''} {place}."
+    return f"{base.text} – zuletzt{when} {place}."
 
 
 def reason_text(award: dict, tier: dict, group: dict | None = None) -> str | None:

@@ -226,7 +226,7 @@ async def test_match_result_names_the_tournament_for_match_counters_only(flow):
     # Umbenannt nach der Vergabe: es bleibt der Name von damals.
     await flow.db.tournaments.update_one({"id": tournament["id"]}, {"$set": {"title": "Neuer Name"}})
     texts = tier_texts(await mine(flow, paula))
-    assert texts["lob_1"] == "1-mal GG gegeben – zuletzt beim Turnier „Winter Cup 2026“."
+    assert texts["lob_1"] == "Für dein erstes gegebenes GG beim Turnier „Winter Cup 2026“."
     assert texts["leser_1"] == "1 News gelesen."
 
 
@@ -256,7 +256,7 @@ async def test_tournament_completion_names_the_place(flow, monkeypatch):
     assert tier_texts(await mine(flow, paula))["sieger_1"] == "Für Platz 1 beim Turnier „Herbst Cup“."
     texts = tier_texts(await mine(flow, max_))
     assert texts["neg_holzmedaille"] == "Für Platz 4 beim Turnier „Herbst Cup“."
-    assert texts["sieger_1"] == "Für 1 Turniersieg."
+    assert texts["sieger_1"] == "Für deinen ersten Turniersieg."
 
 
 # ------------------------------------------------------------------ Verwaltung
@@ -327,7 +327,7 @@ async def test_reason_only_in_own_views(flow):
     await flow.db.match_commendations.insert_one({"id": "lob-1", "from_user_id": paula["id"], "to_user_id": max_["id"], "match_id": "m-1"})
     await badges.evaluate_user_progress(paula["id"], {"match"}, occasion=occasion)
     award = await award_of(flow, paula, "lob_1")
-    expected = "1-mal GG gegeben – zuletzt beim Turnier „Winter Cup 2026“."
+    expected = "Für dein erstes gegebenes GG beim Turnier „Winter Cup 2026“."
 
     # Die eigene Zeremonie: zu jeder ungesehenen Stufe der Satz.
     flow.act_as(paula)

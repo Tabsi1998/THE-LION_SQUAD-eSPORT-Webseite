@@ -123,14 +123,47 @@ def test_text_counter_without_label_uses_the_description():
     assert reason.text(counted(MINUTES, 6000), MINUTES) == "6000 Minuten gesendet."
     league = {"type": "league", "id": "t-9", "name": "Liga Season 1 · Staffel A"}
     stored = {"kind": "counter", "key": "twitch_stream_minutes", "target": 6000, "at": AT, "ref": league}
-    assert reason.text(stored, MINUTES) == "6000 Minuten gesendet – zuletzt in der Liga-Staffel „Liga Season 1 · Staffel A“."
+    # Ein eigener Satz aus der Beschreibung: der Ort als zweiter, neutraler Satz - keine „– zuletzt“-Verknüpfung.
+    assert reason.text(stored, MINUTES) == "6000 Minuten gesendet. Erreicht in der Liga-Staffel „Liga Season 1 · Staffel A“."
 
 
 def test_text_large_numbers_and_singular():
     big = {**MATCHES, "progress_target": 2500}
     assert reason.text(counted(big, 2500), big) == "Für 2.500 gespielte Matches."
     first = {**MATCHES, "progress_target": 1}
-    assert reason.text(counted(first, 1), first) == "Für 1 gespieltes Match."
+    assert reason.text(counted(first, 1), first) == "Für dein erstes gespieltes Match."
+    # Das erste Mal mit Ort: ohne „zuletzt“.
+    assert reason.text(counted(first, 1, match_at(AT)), first) == "Für dein erstes gespieltes Match beim Turnier „Winter Cup 2026“."
+    assert reason.text(counted(CHAMPION, 1), CHAMPION) == "Für deinen ersten Turniersieg."
+    tracks = {"code": "tracks_1", "condition_key": "distinct_tracks", "progress_target": 1, "description": "1 verschiedene Strecken."}
+    assert reason.text(counted(tracks, 1), tracks) == "Für deine erste Strecke."
+    clean = {"code": "clean_1", "condition_key": "clean_sheets", "progress_target": 1, "description": "1 Siege zu Null."}
+    assert reason.text(counted(clean, 1), clean) == "Für deinen ersten Sieg zu null."
+
+
+def test_text_team_only_with_its_name():
+    founded = {"code": "founder_1", "condition_key": "teams_founded", "progress_target": 1, "description": "1 Team gegründet."}
+    named = {"kind": "counter", "target": 1, "ref": {"type": "team", "id": "x", "name": "Lions"}}
+    assert reason.text(named, founded) == "Für dein erstes gegründetes Team: „Lions“."
+    assert reason.text({"kind": "counter", "target": 1, "ref": {"type": "team", "id": "x"}}, founded) == "Für dein erstes gegründetes Team."
+    five = {**founded, "progress_target": 5}
+    assert reason.text({**named, "target": 5}, five) == "Für 5 gegründete Teams – zuletzt „Lions“."
+
+
+def test_text_quotes_and_notes():
+    tricky = {"kind": "counter", "target": 500, "ref": {"type": "tournament", "id": "t", "name": "Nacht „Cup“"}}
+    assert reason.text(tricky, MATCHES) == "Für 500 gespielte Matches – zuletzt beim Turnier ‚Nacht „Cup“‘."
+    both = {**tricky, "ref": {"type": "tournament", "id": "t", "name": "„A“ und ‚B‘"}}
+    assert reason.text(both, MATCHES) == "Für 500 gespielte Matches – zuletzt beim Turnier „A“ und ‚B‘."
+    assert reason.text({"kind": "manual", "note": "Runde 3 verpasst."}, NEGATIVE) == "Verliehen von der Vereinsleitung – „Runde 3 verpasst“."
+    assert reason.text({"kind": "manual", "note": "Runde „3“ verpasst."}, NEGATIVE) == "Verliehen von der Vereinsleitung – ‚Runde „3“ verpasst‘."
+
+
+def test_text_fixed_sentences_for_odd_descriptions():
+    moon = {"code": "full_moon_1", "condition_key": "full_moon_wins", "progress_target": 1, "description": "Gefunden.",
+            "how_to": "Ein Match gewinnen, während der Mond voll ist (die Phase wird berechnet)."}
+    assert reason.text(counted(moon, 1), moon) == "Für einen Sieg bei Vollmond."
+    assert reason.text(counted(moon, 1, match_at(AT)), moon) == "Für einen Sieg bei Vollmond beim Turnier „Winter Cup 2026“."
 
 
 def test_text_placement():
@@ -142,11 +175,14 @@ def test_text_placement():
 
 def test_text_time():
     late = counted(NIGHT, 1, match_at("2026-11-28T22:41:00+00:00"))   # 23:41 in Wien
-    assert reason.text(late, NIGHT) == "Für 1 Match ab 23 Uhr – zuletzt um 23:41 Uhr beim Turnier „Winter Cup 2026“."
-    shift = {"code": "night_shift_1", "group_code": "night_shift", "condition_key": "night_shift_nights", "progress_target": 1,
-             "description": "1 Nachtschicht."}
-    deep = counted(shift, 1, match_at("2026-11-29T02:12:00+00:00"))   # 3:12 in Wien
-    assert reason.text(deep, shift) == "1 Nachtschicht – zuletzt um 3:12 Uhr beim Turnier „Winter Cup 2026“."
+    assert reason.text(late, NIGHT) == "Für dein erstes Match ab 23 Uhr – um 23:41 Uhr beim Turnier „Winter Cup 2026“."
+    shift = {"code": "night_shift_1", "group_code": "night_shift", "condition_key": "night_shift_nights", "progress_target": 3,
+             "description": "3 Nachtschichten."}
+    deep = counted(shift, 3, match_at("2026-11-29T02:12:00+00:00"))   # 3:12 in Wien
+    assert reason.text(deep, shift) == "Für 3 Nächte mit fünf Matches nach 22 Uhr – zuletzt um 3:12 Uhr beim Turnier „Winter Cup 2026“."
+    owl = {"code": "x", "condition_key": "witching_hour_matches_unbekannt", "progress_target": 1, "description": "Eine Geisterstunde erlebt."}
+    stored = {"kind": "counter", "target": 1, "ref": dict(WINTER), "detail": {"time": "00:07"}}
+    assert reason.text(stored, owl) == "Eine Geisterstunde erlebt. Erreicht um 0:07 Uhr beim Turnier „Winter Cup 2026“."
 
 
 def test_text_manual():
@@ -161,7 +197,10 @@ def test_text_without_name_and_without_anything():
 
 
 def test_generic_description_falls_back_to_the_first_sentence_of_how_to():
-    assert reason.text(counted(SNOW, 50), SNOW) == "Im Winter fünfzig Schneeflocken anklicken."
+    # Im Katalog verhindert test_catalog_sentences_read_well das (Befehlston) - der Rückfall bleibt für neue Stufen.
+    unknown = {**SNOW, "condition_key": "neuer_zaehler"}
+    assert reason.text(counted(unknown, 50), unknown) == "Im Winter fünfzig Schneeflocken anklicken."
+    assert reason.text(counted(SNOW, 50), SNOW) == "Für 50 gefangene Schneeflocken."
 
 
 # ------------------------------------------------------------------ Gespeichert oder alt
@@ -205,3 +244,38 @@ def test_every_named_key_exists():
     assert reason.keys_for("match") == achievement_recount.loud_keys({"match"})
     assert "matches_played" in reason.keys_for("match") and "twitch_stream_minutes" not in reason.keys_for("match")
     assert reason.keys_for("unbekannt") == frozenset()
+
+
+def test_catalog_sentences_read_well():
+    """Jede Stufe des Katalogs: jeder Zähler mit möglichem Anlass hat einen „Für …“-Satz, kein Satz kommt aus der
+    Anleitung (Befehlston), keiner holpert bei 1 („1 Siege“) oder doppelt in der Zeichensetzung."""
+    import achievement_catalog as catalog
+
+    reachable = set()
+    for event in ("match", "fastlap", "season", *reason.EVENT_KEYS):
+        reachable |= reason.keys_for(event)
+    assert reachable <= set(reason.LABELS) | set(reason.SENTENCES), sorted(reachable - set(reason.LABELS) - set(reason.SENTENCES))
+    groups = {g["code"]: g for g in catalog.ACHIEVEMENT_GROUPS}
+    ref = dict(WINTER)
+    bad = []
+    for tier in catalog.ACHIEVEMENT_TIERS:
+        key = tier.get("condition_key")
+        group = groups.get(tier.get("group_code"), {})
+        if key and key not in reason.LABELS and key not in reason.SENTENCES and not group.get("is_negative"):
+            description = " ".join(str(tier.get("description") or "").split())
+            if len(description) < reason.GENERIC_BELOW:
+                bad.append(f"{tier['code']}: Satz käme aus der Anleitung")
+            first_word = description.split(" ")[1:2]
+            if tier.get("progress_target") == 1 and description.startswith("1 ") and first_word and first_word[0].endswith(("e", "en", "n", "s")) \
+                    and first_word[0] not in ONE_OK:
+                bad.append(f"{tier['code']}: {description}")
+        for stored in ({"kind": "counter", "target": tier.get("progress_target")},
+                       {"kind": "counter", "target": tier.get("progress_target"), "ref": ref, "detail": {"time": "00:07"}}):
+            sentence = reason.text(stored, tier, group)
+            if sentence and any(mark in sentence for mark in ("..", ". –", "!.", "?.", " .", "“.“", "„„")):
+                bad.append(f"{tier['code']}: {sentence}")
+    assert not bad, "\n".join(bad)
+
+
+# Einzahl-Wörter nach „1 “, die auf -e/-en/-n/-s enden und trotzdem stimmen.
+ONE_OK = {"Kategorie", "Ehrung", "Rückmeldung", "geheimen", "Jahresrückblick", "Gewinn"}
