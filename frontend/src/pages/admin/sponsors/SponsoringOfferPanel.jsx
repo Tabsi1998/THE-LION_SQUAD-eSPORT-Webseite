@@ -16,7 +16,7 @@ export function offerToForm(data) {
     numbers: (data?.numbers || []).map((row) => ({ value: row.value || "", label: row.label || "" })),
     auto_numbers: [...(data?.auto_numbers || [])],
     tiers: [...(data?.tiers || ["gold", "silver", "bronze"])],
-    benefits: (data?.benefits || []).map((row) => ({ label: row.label || "", tiers: [...(row.tiers || [])] })),
+    benefits: (data?.benefits || []).map((row) => ({ label: row.label || "", group: row.group || "", tiers: [...(row.tiers || [])] })),
   };
 }
 
@@ -26,7 +26,10 @@ export function formToOffer(form) {
     numbers: form.numbers.map((row) => ({ value: row.value.trim(), label: row.label.trim() })).filter((row) => row.value && row.label),
     auto_numbers: form.auto_numbers,
     tiers: form.tiers,
-    benefits: form.benefits.map((row) => ({ label: row.label.trim(), tiers: row.tiers.filter((tier) => form.tiers.includes(tier)) })).filter((row) => row.label),
+    // Bereich (#2723) nur, wenn einer eingetragen ist - er gliedert die Leistungen im Sponsoring-Bericht.
+    benefits: form.benefits
+      .map((row) => ({ label: row.label.trim(), tiers: row.tiers.filter((tier) => form.tiers.includes(tier)), ...(row.group?.trim() ? { group: row.group.trim() } : {}) }))
+      .filter((row) => row.label),
   };
 }
 
@@ -135,10 +138,12 @@ export function SponsoringOfferPanel() {
 
         <div>
           <div className="tls-type-label text-white/65">Was jede Stufe bekommt</div>
+          <p className="tls-type-small text-white/45 mt-1">Dieselben Leistungen stehen im Sponsoring-Bericht je Sponsor. Der Bereich (etwa „Website“, „Social Media“) gliedert sie dort; hat eine Stufe alle Leistungen der Stufe darunter, steht dort „beinhaltet alle Leistungen aus …“.</p>
           {form.benefits.map((row, index) => (
             <div key={index} className="mt-2 border border-white/10 rounded-sm p-2 space-y-2" data-testid={`sponsoring-benefit-${index}`}>
-              <div className="flex gap-2">
-                <input value={row.label} onChange={(e) => setRow("benefits", index, { label: e.target.value })} maxLength={120} placeholder="Logo auf TV und Beamer bei jeder LAN" aria-label="Leistung" className="flex-1 bg-[#0A0A0A] border border-white/10 px-2 py-1.5 rounded-sm" />
+              <div className="grid grid-cols-[minmax(0,1fr)_auto] sm:grid-cols-[10rem_minmax(0,1fr)_auto] gap-2">
+                <input value={row.group} onChange={(e) => setRow("benefits", index, { group: e.target.value })} maxLength={40} placeholder="Bereich, z. B. Website" aria-label="Bereich" data-testid={`sponsoring-benefit-group-${index}`} className="col-span-2 sm:col-span-1 min-w-0 bg-[#0A0A0A] border border-white/10 px-2 py-1.5 rounded-sm" />
+                <input value={row.label} onChange={(e) => setRow("benefits", index, { label: e.target.value })} maxLength={120} placeholder="Logo auf TV und Beamer bei jeder LAN" aria-label="Leistung" data-testid={`sponsoring-benefit-label-${index}`} className="min-w-0 bg-[#0A0A0A] border border-white/10 px-2 py-1.5 rounded-sm" />
                 <button type="button" onClick={() => removeRow("benefits", index)} aria-label="Leistung entfernen" className="p-1.5 border border-white/10 rounded-sm text-white/60"><Trash2 className="w-3.5 h-3.5" /></button>
               </div>
               <div className="flex flex-wrap gap-x-4 gap-y-1 tls-type-small">
@@ -151,7 +156,7 @@ export function SponsoringOfferPanel() {
               </div>
             </div>
           ))}
-          <button type="button" onClick={() => set("benefits", [...form.benefits, { label: "", tiers: [...form.tiers] }])} data-testid="sponsoring-benefit-add" className="mt-2 inline-flex items-center gap-1 tls-type-label text-[#29B6E8]"><Plus className="w-3.5 h-3.5" /> Leistung</button>
+          <button type="button" onClick={() => set("benefits", [...form.benefits, { label: "", group: form.benefits.at(-1)?.group || "", tiers: [...form.tiers] }])} data-testid="sponsoring-benefit-add" className="mt-2 inline-flex items-center gap-1 tls-type-label text-[#29B6E8]"><Plus className="w-3.5 h-3.5" /> Leistung</button>
         </div>
 
         <div>

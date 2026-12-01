@@ -25,7 +25,7 @@ test("lädt, ändert und speichert: gezählte Zahl dazu, neue Leistung nur für 
   expect(screen.getByTestId("sponsoring-offer-panel")).toHaveTextContent("im Discord (214)");
   fireEvent.click(screen.getByTestId("sponsoring-auto-discord"));
   fireEvent.click(screen.getByTestId("sponsoring-benefit-add"));
-  fireEvent.change(screen.getByTestId("sponsoring-benefit-1").querySelector("input"), { target: { value: "Logo auf TV und Beamer" } });
+  fireEvent.change(screen.getByTestId("sponsoring-benefit-label-1"), { target: { value: "Logo auf TV und Beamer" } });
   fireEvent.click(screen.getByRole("checkbox", { name: "Logo auf TV und Beamer: Silber" }));
   fireEvent.click(screen.getByRole("checkbox", { name: "Logo auf TV und Beamer: Bronze" }));
   fireEvent.click(screen.getByTestId("sponsoring-save"));
@@ -34,6 +34,25 @@ test("lädt, ändert und speichert: gezählte Zahl dazu, neue Leistung nur für 
   expect(url).toBe("/sponsoring/offer/admin");
   expect(payload.auto_numbers).toEqual(["members", "discord"]);
   expect(payload.benefits).toEqual([{ label: "Logo im Laufband", tiers: ["gold", "silver", "bronze"] }, { label: "Logo auf TV und Beamer", tiers: ["gold"] }]);
+});
+
+// Bereich je Leistung (#2723): gliedert den Sponsoring-Bericht; eine neue Leistung übernimmt den Bereich der letzten.
+test("Bereich je Leistung: gespeichert, wenn eingetragen; neue Zeile übernimmt den letzten Bereich", async () => {
+  apiMock.get.mockResolvedValue({ data: { ...ADMIN, benefits: [{ label: "Logo im Laufband", group: "Website", tiers: ["gold"] }] } });
+  apiMock.put.mockReset();
+  apiMock.put.mockResolvedValue({ data: ADMIN });
+  render(<MemoryRouter><SponsoringOfferPanel /></MemoryRouter>);
+  expect(await screen.findByTestId("sponsoring-benefit-group-0")).toHaveValue("Website");
+  fireEvent.click(screen.getByTestId("sponsoring-benefit-add"));
+  expect(screen.getByTestId("sponsoring-benefit-group-1")).toHaveValue("Website");
+  fireEvent.change(screen.getByTestId("sponsoring-benefit-group-1"), { target: { value: " Social Media " } });
+  fireEvent.change(screen.getByTestId("sponsoring-benefit-label-1"), { target: { value: "Story im Monat" } });
+  fireEvent.click(screen.getByTestId("sponsoring-save"));
+  await waitFor(() => expect(apiMock.put).toHaveBeenCalledTimes(1));
+  expect(apiMock.put.mock.calls[0][1].benefits).toEqual([
+    { label: "Logo im Laufband", group: "Website", tiers: ["gold"] },
+    { label: "Story im Monat", group: "Social Media", tiers: ["gold", "silver", "bronze"] },
+  ]);
 });
 
 test("Formular-Umwandlung: unvollständige Zahlen und leere Leistungen fallen weg", () => {

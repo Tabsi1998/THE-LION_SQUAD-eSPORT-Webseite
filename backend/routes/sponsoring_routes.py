@@ -35,7 +35,8 @@ AUTO_NUMBERS = {
 }
 PDF_MAX_BYTES = 15 * 1024 * 1024
 NUMBERS_MAX = 4
-BENEFITS_MAX = 12
+# Die Paketbeschreibung hat rund 30 Leistungen über vier Stufen; dieselbe Liste trägt den Sponsoring-Bericht (#2723).
+BENEFITS_MAX = 40
 
 
 class OfferNumber(BaseModel):
@@ -46,6 +47,9 @@ class OfferNumber(BaseModel):
 class OfferBenefit(BaseModel):
     label: str = Field(..., min_length=1, max_length=120)
     tiers: list[str] = Field(default_factory=list)
+    # Bereich (#2723), etwa „Website“ oder „Social Media“: gliedert die Leistungen im Sponsoring-Bericht wie in der
+    # Paketbeschreibung. Leer = ohne Überschrift.
+    group: str = Field("", max_length=40)
 
 
 class OfferBody(BaseModel):
@@ -62,7 +66,11 @@ def _clean(body: dict) -> dict:
     for row in body.get("benefits") or []:
         label = str(row.get("label") or "").strip()[:120]
         if label:
-            benefits.append({"label": label, "tiers": [tier for tier in tiers if tier in set(row.get("tiers") or [])]})
+            benefit = {"label": label, "tiers": [tier for tier in tiers if tier in set(row.get("tiers") or [])]}
+            group = str(row.get("group") or "").strip()[:40]
+            if group:
+                benefit["group"] = group
+            benefits.append(benefit)
     numbers = []
     for row in body.get("numbers") or []:
         value, label = str(row.get("value") or "").strip()[:12], str(row.get("label") or "").strip()[:40]
