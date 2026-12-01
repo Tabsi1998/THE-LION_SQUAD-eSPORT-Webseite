@@ -10,7 +10,7 @@ import { SkeletonDetailHeader, SkeletonTable } from "@/components/tls/Skeleton";
 import { useLiveRefresh } from "@/hooks/useLiveRefresh";
 import { useChangedKeys, useFlipRows } from "@/hooks/useLiveChanges";
 import { standingSignature } from "@/lib/liveChanges";
-import { useCanonicalSlugRedirect } from "@/hooks/useCanonicalSlugRedirect";
+import { useCanonicalSlugRedirect, useRequestSlug } from "@/hooks/useCanonicalSlugRedirect";
 import { useDocumentTitle } from "@/hooks/useDocumentTitle";
 import { seoTextPreview } from "@/lib/textPreview";
 import { Award, FileDown } from "lucide-react";
@@ -24,7 +24,10 @@ import { ShortCaps } from "@/components/tls/ShortCaps";
 const PUBLIC_RESULT_STATUSES = new Set(["completed", "results_published", "archived"]);
 
 export default function TournamentStandingsPage() {
-  const { slug } = useParams();
+  const { slug: routeSlug } = useParams();
+  // Umbenannt (#2709): nach dem Tausch der Adresse lädt die Seite weiter mit dem angefragten Slug - kein zweites Laden.
+  const slug = useRequestSlug(routeSlug);
+  const [loadedFor, setLoadedFor] = useState(null);
   const [searchParams] = useSearchParams();
   const accessToken = searchParams.get("access") || "";
   const [t, setT] = useState(null);
@@ -35,12 +38,13 @@ export default function TournamentStandingsPage() {
     image: t?.banner_url,
     canonical: t?.slug ? `${window.location.origin}/tournaments/${t.slug}/standings` : undefined,
   });
-  useCanonicalSlugRedirect(slug, t?.slug, "/tournaments", "/standings");
+  useCanonicalSlugRedirect(routeSlug, t?.slug, "/tournaments", "/standings", { loadedFor, id: t?.id });
 
   const load = useCallback(async () => {
     const accessConfig = { params: accessToken ? { access: accessToken } : undefined };
     const { data: tr } = await api.get(`/tournaments/${slug}`, accessConfig);
     setT(tr);
+    setLoadedFor(slug);
     const { data } = await api.get(`/tournaments/${tr.id}/standings`, accessConfig);
     setRows(data);
   }, [slug, accessToken]);

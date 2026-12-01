@@ -13,12 +13,15 @@ import { MemberReferences } from "@/components/tls/references/MemberReferences";
 import { api } from "@/lib/api";
 import { seoTextPreview } from "@/lib/textPreview";
 import { headNameClass } from "@/lib/headName";
-import { useCanonicalSlugRedirect } from "@/hooks/useCanonicalSlugRedirect";
+import { useCanonicalSlugRedirect, useRequestSlug } from "@/hooks/useCanonicalSlugRedirect";
 import { useDocumentTitle } from "@/hooks/useDocumentTitle";
 import { ShortCaps } from "@/components/tls/ShortCaps";
 
 export default function MemberProfilePage() {
-  const { slug } = useParams();
+  const { slug: routeSlug } = useParams();
+  // Umbenannt (#2709): nach dem Tausch der Adresse lädt die Seite weiter mit dem angefragten Slug - kein zweites Laden.
+  const slug = useRequestSlug(routeSlug);
+  const [loadedFor, setLoadedFor] = useState(null);
   const [profile, setProfile] = useState(null);
   const [loading, setLoading] = useState(true);
   const seoDescription = seoTextPreview(profile?.bio, "Vereinsmitglied bei THE LION SQUAD eSports aus Tirol.");
@@ -27,12 +30,12 @@ export default function MemberProfilePage() {
     type: "profile",
     canonical: profile?.slug ? `${window.location.origin}/members/${profile.slug}` : undefined,
   });
-  useCanonicalSlugRedirect(slug, profile?.slug, "/members");
+  useCanonicalSlugRedirect(routeSlug, profile?.slug, "/members", "", { loadedFor, id: profile?.id });
 
   useEffect(() => {
     setLoading(true);
     api.get(`/membership/profiles/${slug}`)
-      .then(({ data }) => setProfile(data))
+      .then(({ data }) => { setProfile(data); setLoadedFor(slug); })
       .catch(() => setProfile(null))
       .finally(() => setLoading(false));
   }, [slug]);
