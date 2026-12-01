@@ -1,4 +1,6 @@
+import { Compass } from "lucide-react";
 import { ImageUpload } from "@/components/tls/ImageUpload";
+import { startOnboarding } from "@/lib/onboarding";
 import { GermanDateField } from "@/components/tls/GermanDateField";
 import { COUNTRY_OPTIONS, isCountryCode } from "@/lib/countries";
 import { ACHIEVEMENT_NAME_FORM_OPTIONS, GENDER_OPTIONS } from "./constants";
@@ -59,6 +61,14 @@ export function BasicTab({ form, set, setNow = set, errors = {} }) {
         <Field label="Avatar" group><ImageUpload value={form.avatar_url} onChange={(v) => setNow("avatar_url", v)} testId="profile-avatar" variant="square" crop="round" allowLibrary /></Field>
         <Field label="Banner" group><ImageUpload value={form.banner_url} onChange={(v) => setNow("banner_url", v)} testId="profile-banner" variant="wide" crop="banner" allowLibrary /></Field>
       </Row>
+      {/* Rundgang (#2690): jederzeit noch einmal - auch, wer ihn übersprungen hat. Kein Feld, nur ein Knopf. */}
+      <div role="group" aria-labelledby="profile-tour-title" className="border-t border-white/10 pt-5" data-testid="profile-tour">
+        <div id="profile-tour-title" className="tls-type-label text-white/60">Rundgang</div>
+        <p className="mt-1.5 tls-type-small text-white/60">Noch einmal sehen, wo du Profil, Events, Turniere, Erfolge, die App und deine Benachrichtigungen findest.</p>
+        <button type="button" onClick={() => startOnboarding()} data-testid="profile-tour-start" className="tls-btn tls-btn--secondary mt-3 inline-flex min-h-11 items-center gap-2 rounded-sm px-4 py-2 tls-type-label">
+          <Compass className="h-4 w-4" aria-hidden="true" /> Rundgang wiederholen
+        </button>
+      </div>
     </Section>
   );
 }
