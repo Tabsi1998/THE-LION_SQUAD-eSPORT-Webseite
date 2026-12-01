@@ -289,6 +289,28 @@ async def test_nachtschicht_ueber_mitternacht_und_aufbau_tag(flow):
 
 
 @pytest.mark.asyncio
+async def test_schicht_zurueck_auf_alte_zeit_ist_keine_aenderung_mehr(flow):
+    """Review #2718 (L1): Zieht eine Schicht hin und wieder zurück, steht der Plan wie veröffentlicht - kein „Schicht geändert“,
+    nichts zu veröffentlichen."""
+    lead = await person(flow, "Lena Leitung", areas=["tournaments"])
+    anna = await person(flow, "Anna Früh")
+    event = await make_event(flow)
+    view = await setup_plan(flow, event, lead)
+    view = await bulk(flow, event, view, [anna], "Einlass", "Früh")
+    view = await ok(await flow.post(f"{base(event)}/publish", json={"version": view["roster"]["version"]}))
+    early, late = shift_id(view, "Früh"), shift_id(view, "Spät")
+    spaet = {"id": late, "name": "Spät", "start": "14:00", "end": "18:00"}
+    view = await ok(await flow.put(f"{base(event)}/shift-defs", json={"version": view["roster"]["version"], "shifts": [
+        {"id": early, "name": "Früh", "start": "09:00", "end": "13:00"}, spaet]}))
+    assert [hint["code"] for hint in view["hints"] if hint["code"] == "shift_moved"] == ["shift_moved"]
+    view = await ok(await flow.put(f"{base(event)}/shift-defs", json={"version": view["roster"]["version"], "shifts": [
+        {"id": early, "name": "Früh", "start": "10:00", "end": "14:00"}, spaet]}))
+    assert not [hint for hint in view["hints"] if hint["code"] == "shift_moved"]
+    assert [row["shift_moved"] for row in view["shifts"]] == [False]
+    assert view["pending"]["has_changes"] is False
+
+
+@pytest.mark.asyncio
 async def test_event_verschoben_schichten_ziehen_mit_dienst_mit_schicht_auf_neuen_tag(flow):
     """Review #2718 (M2): Schicht-Tage sind relativ zum Event. Nach einer Verschiebung gelten sie an den neuen Tagen, ein Dienst
     lässt sich mit seiner Schicht auf den neuen Tag legen; fällt ein Event-Tag weg, sagt ein eigener Hinweis, welche Schicht

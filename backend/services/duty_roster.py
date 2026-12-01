@@ -413,7 +413,7 @@ async def admin_view(db, event: dict) -> dict:
                     "state": "new" if not shift.get("published") else "changed" if is_pending(shift) else "published",
                     # Schicht (#2718): Kennung und Name; ``shift_moved``: ist mit einer geänderten Schicht mitgezogen.
                     "shift_id": shift.get("shift_id"), "shift_name": shift_names.get(shift.get("shift_id")) if shift.get("shift_id") else None,
-                    "shift_moved": bool(shift.get("shift_moved")),
+                    "shift_moved": bool(shift.get("shift_moved")) and is_pending(shift),
                     "hints": marks.get(shift["id"], [])}
                    for shift in shifts],
         # Schicht-Raster (#2718): je Tag, Schicht und Bereich eine Zelle; „halber Tag frei“ je Person und Tag.
@@ -475,7 +475,8 @@ def _moved_hints(shifts: list[dict], shift_names: dict[str, str]) -> list[dict]:
     geändert“, bis „Änderungen veröffentlichen“ oder der Dienst neu gespeichert wird."""
     moved: dict[str, list[dict]] = {}
     for shift in shifts:
-        if shift.get("shift_moved") and shift.get("kind", "duty") == "duty":
+        # Nur, solange der Dienst vom veröffentlichten Stand abweicht (Review #2718, L1).
+        if shift.get("shift_moved") and shift.get("kind", "duty") == "duty" and is_pending(shift):
             moved.setdefault(shift.get("shift_id") or "", []).append(shift)
     hints = []
     for shift_id, rows in sorted(moved.items(), key=lambda item: (shift_names.get(item[0]) or "").casefold()):
@@ -843,7 +844,10 @@ def _retime(event: dict, roster: dict, defs: list[dict], areas: list[dict], shif
             continue
         change = {"start_at": start.isoformat(), "end_at": end.isoformat()}
         if mark and block.get("published"):
-            change["shift_moved"] = {"from_start_at": block.get("start_at"), "from_end_at": block.get("end_at")}
+            # Wieder genau wie veröffentlicht (Review #2718, L1): dann ist auch „Schicht geändert“ erledigt.
+            published = block["published"]
+            back = (as_utc(published.get("start_at")), as_utc(published.get("end_at"))) == (start, end)
+            change["shift_moved"] = None if back else {"from_start_at": block.get("start_at"), "from_end_at": block.get("end_at")}
         changes[block["id"]] = change
         offset = start - old_start
         for pause in _pauses_in(live, block):
