@@ -350,7 +350,10 @@ es selbst. Das Blatt hat vier Reiter in der Reihenfolge des PDFs; ein Punkt am R
 - **Leistungen:** was die Website im Zeitraum bis heute weiß, nach den heutigen Haken des Sponsors – Sponsorenseite und LionsAPP,
   Startseite, Fußzeile, E-Mails (nur die ersten drei Sponsoren mit Logo), **Event-Seiten mit Logo** (gezählt wird die Seite des
   Events auf der Website, mit derselben Regel wie dort – was vor Ort hing, ist eine eigene Ergänzung), **Turniere**, deren PDFs das Logo tragen (nur, wenn der Sponsor unter den ersten sechs im Fuß
-  steht), **„präsentiert von“** je Runde und Sponsor-Moment bzw. Laufband am TV. Gezählte Aufrufe, gedruckte PDFs oder wie lange
+  steht), **„präsentiert von“** je Runde und Sponsor-Moment bzw. Laufband am TV. Events und Turniere zählen wie die Vereinszahlen:
+  nur öffentliche und erst, wenn sie begonnen haben (eine Seite nur für Mitglieder sieht kein Kunde des Sponsors). Ohne Logo steht
+  ein Sponsor nur auf der Sponsorenseite und in den PDFs (mit Namen) – Startseite, Fußzeile, Event-Seiten und TV zeigen nur Logos, also
+  stehen sie dann nicht im Bericht. Gezählte Aufrufe, gedruckte PDFs oder wie lange
   die TV-Ansicht lief, hält niemand fest – das steht deshalb nicht im Bericht (Reichweite folgt mit #1955). Haken weg = fehlt im PDF.
   **Eigene Ergänzungen** (Datum, auf Wunsch ein Event, Text – etwa „Rollup bei der Frühjahrsmesse“) bleiben beim Sponsor und
   stehen in jedem Bericht, in dessen Zeitraum ihr Datum fällt.

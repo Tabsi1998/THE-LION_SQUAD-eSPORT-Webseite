@@ -23,8 +23,8 @@ import re
 from datetime import date, datetime, timedelta, timezone
 
 from models import now_utc
-from services import sponsor_utils
-from services.date_text import format_official_date, vienna_day
+from services import sponsor_images, sponsor_utils
+from services.date_text import as_utc, format_official_date, vienna_day
 
 REPORTS = "sponsor_reports"
 ITEMS = "sponsor_report_items"
@@ -54,9 +54,28 @@ _UMLAUTS = str.maketrans({"ä": "ae", "ö": "oe", "ü": "ue", "Ä": "Ae", "Ö": 
 
 # ---------------------------------------------------------------- Tage, Beträge, Texte
 
+def now_moment() -> datetime:
+    """Jetzt (UTC) - eigene Funktion, damit Tests die Uhr stellen können."""
+    return now_utc()
+
+
 def today() -> date:
-    """Der heutige Wiener Tag - eigene Funktion, damit Tests die Uhr stellen können."""
-    return vienna_day(now_utc()) or datetime.now(timezone.utc).date()
+    """Der heutige Wiener Tag."""
+    return vienna_day(now_moment()) or datetime.now(timezone.utc).date()
+
+
+# Was als Event bzw. Turnier zählt - für den Leistungsnachweis und die Vereinszahlen von „Sponsor werden“ gleich (Review
+# #2723): nur öffentliche Events (eine Seite nur für Mitglieder sieht kein Kunde des Sponsors, und die Vereinszahlen stehen
+# öffentlich), öffentliche Turniere ohne Liga-Staffeln (docs/LIGA.md, Abschnitt 7), nie Entwürfe oder Abgesagtes - und erst,
+# wenn es begonnen hat.
+COUNTED_EVENTS = {"status": {"$nin": ["draft", "cancelled"]}, "visibility": {"$in": [None, "public"]}}
+COUNTED_TOURNAMENTS = {"status": {"$nin": ["draft", "cancelled"]}, "is_public": {"$ne": False}, "league_context": None}
+
+
+def started(value, now: datetime) -> bool:
+    """Hat es begonnen? Verglichen als Zeitpunkt - ein Text mit Wiener Zone („…T11:30+01:00“) sortiert anders als UTC."""
+    moment = as_utc(value)
+    return bool(moment) and moment <= now
 
 
 def parse_day(value) -> date | None:
@@ -349,8 +368,6 @@ def _shows_at_event(sponsor: dict, event: dict) -> bool:
 
 def _mail_flag(row: dict) -> bool:
     """Wie ``email_service._email_sponsor_block``: Haken „E-Mails“ (ohne gesetzten Haken die Vorgabe der Stufe) und ein Logo."""
-    from services import sponsor_images
-
     return sponsor_utils.shows(row, "show_in_emails") and bool(sponsor_images.pick(row, "logo", "light")[0])
 
 
@@ -370,12 +387,14 @@ async def placements(db, sponsor: dict, now: date) -> list[dict]:
     if sponsor.get("is_active") is False:
         return []
     flags = sponsor_utils.effective_placements(sponsor)
+    # Startseite, Fußzeile, Event-Seiten und TV zeigen einen Sponsor nur mit Logo; Sponsorenseite und PDFs dann den Namen.
+    on_screen = has_logo(sponsor)
+    mark = "Logo" if on_screen else "Namen"
     lines = [{"key": "web:sponsors", "group": "web",
-              "text": "Sponsorenseite der Website" + (" mit Logo und Link" if sponsor.get("link") else " mit Logo")
-                      + " und in der LionsAPP unter „Sponsoren“"}]
-    if flags["show_on_home"]:
+              "text": f"Sponsorenseite der Website mit {mark}" + (" und Link" if sponsor.get("link") else "") + " und in der LionsAPP unter „Sponsoren“"}]
+    if flags["show_on_home"] and on_screen:
         lines.append({"key": "web:home", "group": "web", "text": "Logo auf der Startseite der Website"})
-    if flags["show_on_footer"]:
+    if flags["show_on_footer"] and on_screen:
         lines.append({"key": "web:footer", "group": "web", "text": "Logo in der Fußzeile jeder Seite der Website"})
     if _mail_flag(sponsor):
         rank = await _rank(db, sponsor, {"is_active": {"$ne": False}}, lambda row: (row.get("order_index") or 0, row.get("name") or ""), _mail_flag)
@@ -387,15 +406,21 @@ async def placements(db, sponsor: dict, now: date) -> list[dict]:
         rank = await _rank(db, sponsor, {"is_active": {"$ne": False}, "show_on_pdf": {"$ne": False}}, sponsor_utils.tier_sort_key,
                            lambda row: sponsor_utils.shows(row, "show_on_pdf") and (row.get("id") == sponsor.get("id") or _contract_running(row, now)))
         if rank is not None and rank < PDF_FOOTER_SLOTS:
+            word = "Logo" if sponsor_images.pick(sponsor, "logo", "light")[0] else "Name"
             lines.append({"key": "pdf", "group": "pdf",
-                          "text": "Logo im Fuß der Turnier-PDFs: Teilnehmer- und Check-in-Listen, Spielpläne, Ranglisten, Urkunden und Aushänge"})
-    if flags["show_on_tv"]:
+                          "text": f"{word} im Fuß der Turnier-PDFs: Teilnehmer- und Check-in-Listen, Spielpläne, Ranglisten, Urkunden und Aushänge"})
+    if flags["show_on_tv"] and on_screen:
         tv = tv_display.merge(await db.settings.find_one({"id": tv_display.SETTINGS_ID}, {"_id": 0}) or {})
         if tv.get("sponsor_moment"):
             lines.append({"key": "tv:moment", "group": "tv", "text": "Logo im Sponsor-Moment auf TV und Beamer, wenn bei Turnieren und Events die TV-Ansicht läuft"})
         if tv.get("sponsor_ticker"):
             lines.append({"key": "tv:ticker", "group": "tv", "text": "Logo im Laufband der TV-Ansicht"})
     return lines
+
+
+def has_logo(sponsor: dict) -> bool:
+    """Hat der Sponsor ein Logo für Website, App und TV (dunkler Grund, sonst helle Fassung oder Upload)?"""
+    return bool(sponsor_images.pick(sponsor, "logo", "dark")[0])
 
 
 def _contract_running(sponsor: dict, now: date) -> bool:
@@ -408,12 +433,14 @@ async def proof(db, sponsor: dict, start: date, end: date, now: date) -> dict:
     from services import tv_display
 
     until = min(end, now)
+    moment = now_moment()
+    on_screen = has_logo(sponsor)
     events = []
-    query = {"status": {"$nin": ["draft", "cancelled"]}, "visibility": {"$ne": "internal"}}
-    async for row in db.events.find(query, {"_id": 0, "id": 1, "name": 1, "start_date": 1, "end_date": 1, "owned_by_club": 1,
-                                            "show_sponsors": 1, "sponsor_ids": 1}):
+    async for row in db.events.find(COUNTED_EVENTS, {"_id": 0, "id": 1, "name": 1, "start_date": 1, "end_date": 1, "owned_by_club": 1,
+                                                     "show_sponsors": 1, "sponsor_ids": 1}):
         day = vienna_day(row.get("start_date"))
-        if _in_range(day, start, until) and _shows_at_event(sponsor, row):
+        # Die Event-Seite zeigt Sponsoren nur mit Logo.
+        if on_screen and _in_range(day, start, until) and started(row.get("start_date"), moment) and _shows_at_event(sponsor, row):
             events.append({"key": f"event:{row['id']}", "id": row["id"], "name": str(row.get("name") or "Event").strip(), "day": day.isoformat()})
     events.sort(key=lambda row: (row["day"], row["name"]))
 
@@ -422,24 +449,24 @@ async def proof(db, sponsor: dict, start: date, end: date, now: date) -> dict:
     tournaments = []
     if on_pdf:
         # Turniere zählen nur über ihre PDFs - ob die TV-Ansicht lief, weiß die Website nicht. Wie die Vereinszahlen
-        # (sponsoring_routes.counted_numbers): öffentliche Turniere ohne Liga-Staffeln.
-        async for row in db.tournaments.find({"status": {"$nin": ["draft", "cancelled"]}, "is_public": {"$ne": False}, "league_context": None,
-                                              "visibility": {"$ne": "internal"}},
-                                             {"_id": 0, "id": 1, "title": 1, "start_date": 1, "created_at": 1}):
-            day = vienna_day(row.get("start_date") or row.get("created_at"))
-            if _in_range(day, start, until):
+        # (``COUNTED_TOURNAMENTS``): öffentliche Turniere ohne Liga-Staffeln, die begonnen haben.
+        async for row in db.tournaments.find(COUNTED_TOURNAMENTS, {"_id": 0, "id": 1, "title": 1, "start_date": 1, "created_at": 1}):
+            when = row.get("start_date") or row.get("created_at")
+            day = vienna_day(when)
+            if _in_range(day, start, until) and started(when, moment):
                 tournaments.append({"key": f"tournament:{row['id']}", "id": row["id"], "name": str(row.get("title") or "Turnier").strip(), "day": day.isoformat()})
         tournaments.sort(key=lambda row: (row["day"], row["name"]))
 
     rounds = []
     tv = tv_display.merge(await db.settings.find_one({"id": tv_display.SETTINGS_ID}, {"_id": 0}) or {})
-    if tv.get("sponsor_presented") and sponsor.get("id"):
+    if tv.get("sponsor_presented") and sponsor.get("id") and on_screen:
         async for row in db.tournaments.find({"round_sponsors.sponsor_id": sponsor["id"], "status": {"$nin": ["draft", "cancelled"]}},
                                              {"_id": 0, "id": 1, "title": 1, "start_date": 1, "created_at": 1, "league_context": 1, "round_sponsors": 1}):
-            day = vienna_day(row.get("start_date") or row.get("created_at"))
+            when = row.get("start_date") or row.get("created_at")
+            day = vienna_day(when)
             numbers = sorted({int(item.get("round") or 0) for item in row.get("round_sponsors") or []
                               if isinstance(item, dict) and item.get("sponsor_id") == sponsor["id"] and int(item.get("round") or 0) > 0})
-            if not numbers or not _in_range(day, start, until):
+            if not numbers or not _in_range(day, start, until) or not started(when, moment):
                 continue
             word = ("Spielwoche", "Spielwochen") if row.get("league_context") else ("Runde", "Runden")
             listed = str(numbers[0]) if len(numbers) == 1 else ", ".join(str(n) for n in numbers[:-1]) + f" und {numbers[-1]}"

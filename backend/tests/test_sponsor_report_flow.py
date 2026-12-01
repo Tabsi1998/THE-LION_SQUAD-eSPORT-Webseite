@@ -7,7 +7,8 @@ Firmen und Personen sind erfunden.
 """
 import pathlib
 import sys
-from datetime import date
+from datetime import date, datetime, timedelta, timezone
+from zoneinfo import ZoneInfo
 
 import fitz
 import pytest
@@ -36,7 +37,8 @@ BENEFITS = [
 
 @pytest_asyncio.fixture
 async def flow(monkeypatch):
-    monkeypatch.setattr(sponsor_report, "today", lambda: TODAY)
+    # 25.09.2026, 12:00 in Wien - „heute“ und „hat schon begonnen“ für den Bericht.
+    monkeypatch.setattr(sponsor_report, "now_moment", lambda: datetime(2026, 9, 25, 10, 0, tzinfo=timezone.utc))
     instance, shutdown = make_flow()
     try:
         yield instance
@@ -68,7 +70,7 @@ async def seed(flow, fake=None):
         {"id": "s-gold", "name": "Musterbau GmbH", "tier": "gold", "is_active": True, "contract_start": "2026-01-01", "contract_end": "2026-12-31",
          "contact_name": "Erika Beispiel", "contact_email": "erika@musterbau.test", "link": "https://musterbau.test", "show_on_home": True,
          "show_on_footer": True, "show_on_events": True, "event_ids": [], "show_on_tv": True, "show_on_pdf": True, "show_in_emails": True,
-         "internal_notes": "nur intern"},
+         "internal_notes": "nur intern", "logo_url": "/api/static/uploads/musterbau-logo.png"},
         {"id": "s-bronze", "name": "Bäckerei Probe", "tier": "bronze", "is_active": True, "show_on_events": False, "show_on_pdf": False},
         {"id": "s-other", "name": "Andere AG", "tier": "silver", "is_active": True, "show_on_events": True},
     ])
@@ -150,9 +152,8 @@ async def test_proof_counts_only_what_happened_in_the_period(flow, fake):
     assert [row["key"] for row in proof["tournaments"]] == ["tournament:t1", "tournament:t4"]
     assert [row["text"] for row in proof["rounds"]] == ["Smash Night: Runden 1 und 2 „präsentiert von“ auf TV und Beamer"]
     keys = [row["key"] for row in proof["placements"]]
-    assert keys == ["web:sponsors", "web:home", "web:footer", "pdf", "tv:moment"]
-    # Kein Logo: in Mails erscheint der Sponsor nicht - also steht es auch nicht im Bericht.
-    assert "web:emails" not in keys
+    assert keys == ["web:sponsors", "web:home", "web:footer", "web:emails", "pdf", "tv:moment"]
+    assert proof["placements"][0]["text"] == "Sponsorenseite der Website mit Logo und Link und in der LionsAPP unter „Sponsoren“"
 
     # Ein anderer Zeitraum (Vorschau, ohne zu speichern): nur noch das Sommerfest.
     preview = await flow.post("/api/sponsoring/reports/s-gold/preview", json={**draft, "period_start": "2026-06-20"})
@@ -349,7 +350,7 @@ async def test_period_starts_when_the_sponsor_started(flow):
     await seed(flow)
     await editor(flow)
     await flow.db.sponsors.insert_one({"id": "s-new", "name": "Neu GmbH", "tier": "silver", "is_active": True, "show_on_events": True,
-                                       "event_ids": [], "created_at": "2026-03-01T10:00:00+00:00"})
+                                       "event_ids": [], "created_at": "2026-03-01T10:00:00+00:00", "logo_url": "/api/static/uploads/neu.png"})
     fresh = (await flow.get("/api/sponsoring/reports/s-new")).json()
     assert (fresh["draft"]["period_start"], fresh["draft"]["period_end"]) == ("2026-03-01", "2026-09-25")
     # Die Herbst-LAN 2025 lag vor dem Sponsor - bisher stand sie im Bericht.
@@ -378,10 +379,10 @@ async def test_sponsor_from_dolibarr_without_flags_uses_tier_defaults_everywhere
 
     await seed(flow)
     await editor(flow)
-    stub = {"is_active": True, "order_index": 0, "event_ids": [], "logo_url": None, "source": "dolibarr", "contract_start": "2026-01-01",
-            "contract_end": RUNNING_UNTIL}
-    await flow.db.sponsors.insert_many([{"id": "s-doli", "name": "Doli Platin GmbH", "tier": "platinum", "dolibarr_id": 77, **stub},
-                                        {"id": "s-main", "name": "Doli Haupt AG", "tier": "main", "dolibarr_id": 78, **stub}])
+    stub = {"is_active": True, "order_index": 0, "event_ids": [], "source": "dolibarr", "contract_start": "2026-01-01", "contract_end": RUNNING_UNTIL}
+    await flow.db.sponsors.insert_many([
+        {"id": "s-doli", "name": "Doli Platin GmbH", "tier": "platinum", "dolibarr_id": 77, "logo_url": "/api/static/uploads/doli-platin.png", **stub},
+        {"id": "s-main", "name": "Doli Haupt AG", "tier": "main", "dolibarr_id": 78, "logo_url": "/api/static/uploads/doli-haupt.png", **stub}])
     keys = [row["key"] for row in (await flow.get("/api/sponsoring/reports/s-doli")).json()["proof"]["placements"]]
     assert keys == ["web:sponsors", "web:footer", "tv:moment"]
     flow.act_as(None)
@@ -390,6 +391,42 @@ async def test_sponsor_from_dolibarr_without_flags_uses_tier_defaults_everywhere
     # Turnier-PDFs: der Hauptsponsor ohne Haken steht drin (Vorgabe der Stufe), Platin nicht.
     names = [row["name"] for row in await _pdf_sponsors(flow.db)]
     assert "Doli Haupt AG" in names and "Doli Platin GmbH" not in names
+
+
+@pytest.mark.asyncio
+async def test_counting_matches_the_club_numbers_and_logo_wording_is_honest(flow):
+    """Nachweis und Vereinszahlen zählen gleich: öffentliche Events (eine Seite nur für Mitglieder sieht kein Kunde des
+    Sponsors, und „Events im letzten Jahr“ steht öffentlich unter „Sponsor werden“), und erst, wenn das Event begonnen hat -
+    als Zeitpunkt, nicht als Text verglichen. Ohne Logo steht nirgends „Logo“: Startseite, Fußzeile, Event-Seiten und TV
+    zeigen einen Sponsor nur mit Logo, die Sponsorenseite und die PDFs dann den Namen."""
+    from routes.sponsoring_routes import counted_numbers
+
+    await seed(flow)
+    await editor(flow)
+    await flow.db.events.insert_many([
+        {"id": "m1", "slug": "m1", "name": "Mitglieder-Abend", "start_date": "2026-02-01T18:00:00+01:00", "status": "completed", "visibility": "members"},
+        {"id": "m2", "slug": "m2", "name": "Heute Abend", "start_date": "2026-09-25T20:00:00+02:00", "status": "scheduled", "visibility": "public"},
+        {"id": "m3", "slug": "m3", "name": "Heute früh", "start_date": "2026-09-25T11:30:00+02:00", "status": "live", "visibility": "public"},
+    ])
+    keys = [row["key"] for row in (await flow.get("/api/sponsoring/reports/s-gold")).json()["proof"]["events"]]
+    assert keys == ["event:e1", "event:e6", "event:m3"]
+
+    # Vereinszahlen: ein Event, das vor einer halben Stunde begonnen hat, zählt - auch mit Wiener Zeitzone im Text.
+    before = (await counted_numbers(flow.db))["events_year"]
+    started = (datetime.now(timezone.utc) - timedelta(minutes=30)).astimezone(ZoneInfo("Europe/Vienna")).isoformat()
+    later = (datetime.now(timezone.utc) + timedelta(hours=2)).astimezone(ZoneInfo("Europe/Vienna")).isoformat()
+    await flow.db.events.insert_many([{"id": "n1", "slug": "n1", "name": "Läuft", "start_date": started, "status": "live", "visibility": "public"},
+                                      {"id": "n2", "slug": "n2", "name": "Kommt", "start_date": later, "status": "scheduled", "visibility": "public"}])
+    assert (await counted_numbers(flow.db))["events_year"] == before + 1
+
+    # Ohne Logo: nur die Sponsorenseite (mit Namen) und die Turnier-PDFs (Name im Fuß).
+    await flow.db.sponsors.update_one({"id": "s-gold"}, {"$set": {"logo_url": None}})
+    view = (await flow.get("/api/sponsoring/reports/s-gold")).json()
+    assert [(row["key"], row["text"].split(":")[0]) for row in view["proof"]["placements"]] == [
+        ("web:sponsors", "Sponsorenseite der Website mit Namen und Link und in der LionsAPP unter „Sponsoren“"),
+        ("pdf", "Name im Fuß der Turnier-PDFs"),
+    ]
+    assert view["proof"]["events"] == [] and view["proof"]["rounds"] == []
 
 
 @pytest.mark.asyncio

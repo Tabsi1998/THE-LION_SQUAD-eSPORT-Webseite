@@ -87,25 +87,27 @@ async def _stored(db) -> dict:
 
 
 async def counted_numbers(db) -> dict[str, int]:
-    """Was die Website selbst zählt - nur Öffentliches, nichts Geschätztes."""
+    """Was die Website selbst zählt - nur Öffentliches, nichts Geschätztes. Events und Turniere zählen wie im Sponsoring-
+    Bericht (``sponsor_report.COUNTED_EVENTS``/``COUNTED_TOURNAMENTS``): öffentlich, ohne Liga-Staffeln (docs/LIGA.md,
+    Abschnitt 7), in den letzten zwölf Monaten und erst, wenn sie begonnen haben - als Zeitpunkt verglichen, nicht als Text."""
     from services import discord_guilds
+    from services.date_text import as_utc
+    from services.sponsor_report import COUNTED_EVENTS, COUNTED_TOURNAMENTS
 
     now = now_utc()
-    since, until = (now - timedelta(days=365)).isoformat()[:10], now.isoformat()
+    since = now - timedelta(days=365)
     main = await db[discord_guilds.COLLECTION].find_one({"role": "main"}, {"_id": 0, "channel_list": 0})
     server = await discord_guilds.public_server(db, main) if main else {"available": False}
 
     def in_last_year(value) -> bool:
-        text = value.isoformat() if hasattr(value, "isoformat") else str(value or "")
-        return bool(text) and since <= text <= until
+        moment = as_utc(value)
+        return bool(moment) and since <= moment <= now
 
     events = 0
-    async for row in db.events.find({"status": {"$nin": ["draft", "cancelled"]}, "visibility": {"$in": [None, "public"]}}, {"_id": 0, "start_date": 1}):
+    async for row in db.events.find(COUNTED_EVENTS, {"_id": 0, "start_date": 1}):
         events += in_last_year(row.get("start_date"))
     tournaments = 0
-    # Liga-Staffeln zählen nicht als Turniere (docs/LIGA.md, Abschnitt 7).
-    async for row in db.tournaments.find({"status": {"$nin": ["draft", "cancelled"]}, "is_public": {"$ne": False}, "league_context": None},
-                                         {"_id": 0, "start_date": 1, "created_at": 1}):
+    async for row in db.tournaments.find(COUNTED_TOURNAMENTS, {"_id": 0, "start_date": 1, "created_at": 1}):
         tournaments += in_last_year(row.get("start_date") or row.get("created_at"))
     return {
         "members": await db.memberships.count_documents({"member_status": {"$in": ["active", "honorary"]}}),
