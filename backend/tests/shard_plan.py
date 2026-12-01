@@ -2,7 +2,9 @@
 
 Die CI lässt die Suite in mehreren Teilen gleichzeitig laufen (``TEST_SHARD=2/3``). Jede Testdatei bleibt ganz in
 einem Teil; verteilt wird nach der gemessenen Dauer je Datei (``shard-durations.json``), die längsten zuerst auf den
-Teil mit der wenigsten Arbeit. Neue Dateien ohne Messwert zählen mit der mittleren Dauer je Test. Jeder Teil rechnet
+Teil mit der wenigsten Arbeit. Neue Dateien ohne Messwert zählen mit der mittleren Dauer je Test ihrer Art (Ablauf
+oder Unit). Die Messwerte veralten, wenn Tests wachsen: läuft ein Teil deutlich länger als die anderen, mit
+``scripts/test-shards.py durations`` aus den JUnit-Berichten eines grünen main-Laufs auffrischen. Jeder Teil rechnet
 denselben Plan aus derselben Sammlung, so läuft jede Datei in genau einem Teil; ``scripts/check-test-shards.py``
 prüft das nach dem Lauf anhand der Berichte, die hier geschrieben werden (``TEST_SHARD_REPORT``).
 
@@ -29,27 +31,46 @@ def parse_shard(value: str) -> tuple[int, int]:
     return int(match.group(1)), int(match.group(2))
 
 
+def kind_of(name: str) -> str:
+    return "flow" if name.endswith("_flow.py") else "other"
+
+
+def estimates(counts: dict[str, int], durations: dict[str, float]) -> dict[str, float]:
+    """Sekunden je Datei: gemessen, sonst Testzahl mal mittlere Dauer je Test ihrer Art."""
+    known = [name for name in counts if isinstance(durations.get(name), (int, float))]
+
+    def average(names: list[str]) -> float | None:
+        tests = sum(counts[name] for name in names)
+        return sum(durations[name] for name in names) / tests if tests else None
+
+    # Neue Dateien ohne Messwert: mittlere Dauer je Test ihrer Art. Ablauf-Tests (*_flow.py) starten die App und
+    # brauchen je Test ein Vielfaches eines Unit-Tests; mit dem Gesamtmittel landeten neue Abläufe zu billig im Plan.
+    overall = average(known) or 1.0
+    per_kind = {
+        kind: average([name for name in known if kind_of(name) == kind]) or overall
+        for kind in ("flow", "other")
+    }
+
+    return {
+        name: (
+            float(durations[name])
+            if name in known
+            else counts[name] * per_kind[kind_of(name)]
+        )
+        for name in counts
+    }
+
+
 def plan(
     counts: dict[str, int], total: int, durations: dict[str, float]
 ) -> list[list[str]]:
     """Dateien (mit ihrer Testzahl) auf ``total`` Teile verteilen, die längsten zuerst auf den freiesten Teil."""
-    known = [name for name in counts if isinstance(durations.get(name), (int, float))]
-    known_tests = sum(counts[name] for name in known)
-    per_test = (
-        sum(durations[name] for name in known) / known_tests if known_tests else 1.0
-    )
-
-    def estimate(name: str) -> float:
-        value = durations.get(name)
-        return (
-            float(value) if isinstance(value, (int, float)) else counts[name] * per_test
-        )
-
+    estimate = estimates(counts, durations)
     loads = [0.0] * total
     shards: list[list[str]] = [[] for _ in range(total)]
-    for name in sorted(counts, key=lambda name: (-estimate(name), name)):
+    for name in sorted(counts, key=lambda name: (-estimate[name], name)):
         target = min(range(total), key=lambda index: (loads[index], index))
-        loads[target] += estimate(name)
+        loads[target] += estimate[name]
         shards[target].append(name)
     return shards
 
