@@ -12,9 +12,10 @@ import { imageSourceText, shownLogo } from "@/lib/sponsorImages";
 import { ImageUpload } from "@/components/tls/ImageUpload";
 import { useConfirm } from "@/components/tls/ConfirmDialog";
 import { SponsoringOfferPanel } from "@/pages/admin/sponsors/SponsoringOfferPanel";
+import { SponsorReportSheet } from "@/pages/admin/sponsors/SponsorReportSheet";
 import { useApiInvalidation } from "@/hooks/useApiInvalidation";
 import { toast } from "sonner";
-import { Archive, ArchiveRestore, Plus, Trash2, Pencil } from "lucide-react";
+import { Archive, ArchiveRestore, FileText, Plus, Trash2, Pencil } from "lucide-react";
 import { ShortCaps } from "@/components/tls/ShortCaps";
 import { formatWhen } from "@/lib/datetime";
 
@@ -68,6 +69,8 @@ export default function AdminSponsorsPage() {
   const [events, setEvents] = useState([]);
   const [editing, setEditing] = useState(null);
   const [creating, setCreating] = useState(false);
+  // Bericht & Verlängerung (#2723): je Sponsor ein eigenes Blatt.
+  const [reporting, setReporting] = useState(null);
   const confirm = useConfirm();
   // Sponsoren aus Dolibarr (#405): Schalter, Stand und welche Felder Dolibarr führt.
   const [dolibarrSource, setDolibarrSource] = useDolibarrSource();
@@ -124,7 +127,7 @@ export default function AdminSponsorsPage() {
 
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
         {list.map((s) => (
-          <div key={s.id} className={`border border-white/10 rounded-sm bg-[#121212] p-5 ${s.is_active === false ? "opacity-70" : ""}`} data-testid={`sponsor-card-${s.id}`}>
+          <div key={s.id} className={`flex flex-col border border-white/10 rounded-sm bg-[#121212] p-5 ${s.is_active === false ? "opacity-70" : ""}`} data-testid={`sponsor-card-${s.id}`}>
             <div className="flex items-start justify-between gap-2">
               <div className="flex items-center gap-3 min-w-0">
                 {shownLogo(s) ? (
@@ -172,6 +175,11 @@ export default function AdminSponsorsPage() {
             )}
             {s.description && <p className="mt-3 tls-type-body text-white/60 line-clamp-2">{s.description}</p>}
             {s.link && <a href={s.link} target="_blank" rel="noreferrer" className="mt-3 block tls-type-small text-[#29B6E8] hover:underline truncate" title={s.link}>{s.link}</a>}
+            <div className="mt-auto pt-4">
+              <button type="button" onClick={() => setReporting(s)} data-testid={`sponsor-report-${s.id}`} className="inline-flex items-center gap-2 px-3 py-2 border border-white/15 text-white/80 hover:text-white hover:border-[#29B6E8]/60 tls-type-label rounded-sm transition">
+                <FileText className="w-3.5 h-3.5" aria-hidden="true" /> Bericht & Verlängerung
+              </button>
+            </div>
           </div>
         ))}
         {list.length === 0 && <div className="col-span-full text-center py-16 text-white/40 font-display tracking-widest">NOCH KEINE SPONSOREN</div>}
@@ -186,6 +194,7 @@ export default function AdminSponsorsPage() {
           onSaved={() => { setEditing(null); setCreating(false); load(); }}
         />
       )}
+      {reporting && <SponsorReportSheet sponsor={reporting} events={events} onClose={() => setReporting(null)} />}
     </AdminLayout>
   );
 }

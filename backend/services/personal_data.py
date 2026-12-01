@@ -285,6 +285,9 @@ CLUB_CONTENT = frozenset({
     # Vorlagen für Bereiche im Dienstplan (#2635, Stufe 2): Name, Beschreibung, Aufgaben, Farbe, Besetzung - nie Ansprechperson oder
     # Telefon; nur die Kennung, wer angelegt bzw. geändert hat.
     "duty_area_templates",
+    # Sponsoring-Bericht (#2723): je Sponsor ein Entwurf (Zeitraum, Auswahl, Beträge, persönlicher Text) und eigene Ergänzungen
+    # (Tag, Event, Text) - Firmendaten wie beim Sponsor selbst; an der Person hängt nur die Kennung, wer angelegt bzw. geändert hat.
+    "sponsor_reports", "sponsor_report_items",
     # Bestand der Strichliste (#2655): je Lagerbuchung Strich-Kennung, Getränk, Produkt, Lager, Stand - kein Name, kein Konto.
     "event_tally_stock_moves",
     # Externe Serien (#1741): Spur, Serie, Termine, Ergebnisblätter samt Revisionen (nur die Kennung, wer geändert hat)

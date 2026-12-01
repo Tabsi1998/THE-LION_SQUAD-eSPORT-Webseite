@@ -46,7 +46,8 @@ aus der Website über Dolibarr schreibt, gibt es nicht.
 Vereinsdaten und Vorstand, Ehrungen, Sponsoren, Dokumente und Statuten, Belege, Versammlungen und
 Abstimmungen. Der Abgleich läuft alle 10 Minuten für das Geänderte und einmal am Tag für alles; ein
 signierter Webhook stößt ihn sofort an, offene Einträge arbeitet ein Job alle 30 Sekunden ab. Vereinsdaten
-und Sponsoren holt ein eigener Job stündlich.
+und Sponsoren holt ein eigener Job stündlich, die Preise der Sponsoring-Leistungen `SPO-…` der
+Sponsoring-Bericht beim Öffnen (höchstens stündlich, #2723).
 
 **Schreiben (Website → Dolibarr):** Jeder schreibende Aufruf geht mit dem Schreib-Schlüssel (sonst dem
 Lese-Schlüssel des Website-Benutzers) und **ohne automatische Wiederholung im Aufruf selbst**. Wo
@@ -691,6 +692,33 @@ Seitenverhältnis, nichts wird abgeschnitten.
   „Bilder: Dolibarr“ und ein Satz im Formular sagen, welche Fassungen da sind. Euer hochgeladenes Logo
   bleibt gespeichert und springt ein, wo Dolibarr nichts liefert.
 - Ältere Module (vor 1.9.0) fragt die Website nicht; dort bleibt alles wie bisher.
+
+## Sponsoring-Bericht: Preise aus den Leistungen `SPO-…` (#2723)
+
+Der Bericht mit Verlängerungsangebot je Sponsor (*Inhalte → Sponsoren → Bericht & Verlängerung*, Handbuch
+[Inhalte](handbuch/inhalte.md)) nimmt **Betrag** und **Preise** aus den Dolibarr-Leistungen (Produkte vom Typ
+Dienstleistung) mit diesen Referenzen:
+
+| Stufe | Referenz |
+| --- | --- |
+| Bronze | `SPO-BRONZE` |
+| Silber | `SPO-SILBER` |
+| Gold | `SPO-GOLD` |
+| Platin | `SPO-PLATIN` |
+| Hauptsponsor | `SPO-INDIVIDUELL` (ohne Preis = „Preis nach Vereinbarung“) |
+
+- **Welcher Preis:** der Verkaufspreis inklusive Steuer (`price_ttc`, sonst `price`); mit Steuersatz über 0 steht
+  „inkl. … % USt.“ unter dem Preis. Leistungen, die nicht mehr im Verkauf sind, zählen nicht.
+- **Wann:** beim Öffnen des Berichts, höchstens stündlich, und auf Knopfdruck („Preise neu lesen“). Der letzte
+  Stand liegt in `dolibarr_public` (`sponsor_prices`). Antwortet Dolibarr nicht, gilt dieser Stand; ohne
+  Anbindung oder ohne Stand trägt die Verwaltung einen eigenen Betrag ein. Ein eigener Betrag geht immer vor.
+- **Laufzeit und Stufe** kommen wie oben aus `laufzeit_von` / `laufzeit_bis` und der Unterkategorie. Die nächste
+  Laufzeit schlägt der Bericht als Tag nach dem Ende bis ein Jahr später vor.
+- **Vereinsdaten** im PDF (Name, Anschrift, ZVR, Kontakt) kommen aus dem Stand von `/vereine/organization`
+  (siehe „Vereinsdaten und Vorstand aus Dolibarr“), ohne Stand aus den Vereinsdaten der Website. Was fehlt,
+  bleibt leer.
+- Die Website **schreibt nichts** nach Dolibarr und verschickt nichts: Das PDF lädt der Vorstand herunter und
+  schickt es selbst. Rechnungen für die Verlängerung legt ihr wie bisher in Dolibarr an.
 
 ## Wunschnummer als ergänzendes Attribut (#2034)
 

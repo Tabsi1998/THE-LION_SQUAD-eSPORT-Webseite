@@ -1182,6 +1182,9 @@ async def delete_sponsor(sid: str, me: dict = Depends(require_area("content"))):
         raise HTTPException(409, dolibarr_sponsors.DELETE_BLOCKED.format(what="Dieser Sponsor"))
     _refuse_if_used("Dieser Sponsor", await _sponsor_uses(db, sid))
     await db.sponsors.delete_one({"id": sid})
+    # Sponsoring-Bericht (#2723): Entwurf und eigene Ergänzungen gehören zum Sponsor und gehen mit.
+    await db.sponsor_reports.delete_many({"sponsor_id": sid})
+    await db.sponsor_report_items.delete_many({"sponsor_id": sid})
     await _log_content(db, me, "sponsor.delete", sid, current)
     return {"ok": True}
 

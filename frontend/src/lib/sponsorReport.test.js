@@ -1,0 +1,53 @@
+import { dirtyTabs, draftToForm, euroInput, euroText, formToDraft, inPeriod, includesText, parseEuro, reportFilename, toggleKey, upgradeTier } from "./sponsorReport";
+
+// Sponsoring-Bericht (#2723): Beträge wie im PDF, Formular ↔ Entwurf, Auswahl, Upgrade-Stufe wie auf dem Server.
+
+const DRAFT = {
+  period_start: "2026-01-01", period_end: "2026-12-31", excluded: ["event:e1"], auto_numbers: ["members"], numbers: [{ value: "2.400", label: "Besuche" }],
+  current_amount: null, offer_tier: "gold", offer_amount: 1000.5, offer_start: "2027-01-01", offer_end: "2027-12-31", upgrade: true, upgrade_amount: null,
+  personal_text: "Danke!",
+};
+
+test("Beträge: deutsche Schreibweisen hinein, wie im PDF heraus", () => {
+  expect(["1.000", "1000", "1.000,50", "350,5", "350.50", "1.500 €", " 99 "].map(parseEuro)).toEqual([1000, 1000, 1000.5, 350.5, 350.5, 1500, 99]);
+  expect(["", "0", "-5", "abc", "1,2,3", null].map(parseEuro)).toEqual([null, null, null, null, null, null]);
+  expect(parseEuro(12.5)).toBe(12.5);
+  expect([euroText(1000), euroText(1500.5), euroText(350), euroText(null), euroText(1234567)]).toEqual(["1.000 €", "1.500,50 €", "350 €", "", "1.234.567 €"]);
+  expect([euroInput(1000), euroInput(350.5), euroInput(null)]).toEqual(["1000", "350,50", ""]);
+});
+
+test("Formular und Entwurf: hin und zurück gleich, leere Tage als null, halbe Zahlen fallen weg", () => {
+  const form = draftToForm(DRAFT);
+  expect(form.offer_amount).toBe("1000,50");
+  expect(formToDraft(form)).toEqual(DRAFT);
+  const changed = formToDraft({ ...form, period_start: "", numbers: [...form.numbers, { value: "5", label: "" }], current_amount: "1.200" });
+  expect(changed.period_start).toBeNull();
+  expect(changed.numbers).toEqual([{ value: "2.400", label: "Besuche" }]);
+  expect(changed.current_amount).toBe(1200);
+});
+
+test("Punkt am Reiter: nur dort, wo sich etwas geändert hat", () => {
+  const form = draftToForm(DRAFT);
+  expect(dirtyTabs(form, DRAFT)).toEqual({ eckdaten: false, leistungen: false, zahlen: false, angebot: false });
+  expect(dirtyTabs({ ...form, excluded: [], personal_text: "Hallo" }, DRAFT)).toEqual({ eckdaten: false, leistungen: true, zahlen: false, angebot: true });
+  // „1.000,50“ ist derselbe Betrag wie 1000.5 - kein Punkt.
+  expect(dirtyTabs({ ...form, offer_amount: "1.000,50" }, DRAFT).angebot).toBe(false);
+});
+
+test("Auswahl, Zeitraum, nächsthöhere Stufe, „beinhaltet“, Dateiname", () => {
+  expect(toggleKey(["a"], "a", true)).toEqual([]);
+  expect(toggleKey([], "a", false)).toEqual(["a"]);
+  expect(toggleKey(["a"], "a", false)).toEqual(["a"]);
+  expect([inPeriod("2026-05-12", "2026-01-01", "2026-12-31"), inPeriod("2025-12-31", "2026-01-01", "2026-12-31"), inPeriod("2026-05-12", "", "2026-12-31")]).toEqual([true, false, false]);
+  const tiers = [{ key: "silver", benefits: { count: 2 } }, { key: "gold", benefits: { count: 0 }, amount: null }, { key: "platinum", benefits: { count: 0 }, amount: 1500 }];
+  expect(upgradeTier("bronze", tiers)).toBe("silver");
+  expect(upgradeTier("silver", tiers)).toBe("platinum");
+  expect(upgradeTier("platinum", tiers)).toBeNull();
+  expect(upgradeTier("unbekannt", tiers)).toBeNull();
+  expect([includesText(["Bronze"]), includesText(["Bronze", "Silber", "Gold"]), includesText([])]).toEqual([
+    "beinhaltet alle Leistungen aus Bronze", "beinhaltet alle Leistungen aus Bronze, Silber & Gold", "",
+  ]);
+  expect(reportFilename({ "x-report-filename": "Sponsoring-A-2027.pdf" })).toBe("Sponsoring-A-2027.pdf");
+  expect(reportFilename({ "content-disposition": 'attachment; filename="Sponsoring-B-2027.pdf"' })).toBe("Sponsoring-B-2027.pdf");
+  expect(reportFilename({}, "x.pdf")).toBe("x.pdf");
+});

@@ -312,6 +312,10 @@ async def init_indexes():
     await db.news_posts.create_index("slug", unique=True)
     await db.news_posts.create_index("slug_history")
     await db.sponsors.create_index("id", unique=True)
+    # Sponsoring-Bericht (#2723): ein Entwurf je Sponsor, eigene Ergänzungen je Sponsor nach Tag.
+    await db.sponsor_reports.create_index("sponsor_id", unique=True)
+    await db.sponsor_report_items.create_index("id", unique=True)
+    await db.sponsor_report_items.create_index([("sponsor_id", 1), ("day", 1)])
     await db.partners.create_index("id", unique=True)
     await db.references.create_index("id", unique=True)
     await db.references.create_index("game_id")
