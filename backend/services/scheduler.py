@@ -1041,13 +1041,18 @@ async def _safe_ops_retention():
         finished = await complete_print_file_erasures(get_db())
         if finished:
             logger.info(f"[scheduler] print_files erased={finished}")
-        # Dienstplan (#2635, Stufe 2): Begründungen und Antworten zu Änderungswünschen 30 Tage nach dem Ende des Blocks.
+    except Exception as exc:
+        _log_task_failure("ops_retention", exc)
+    # Dienstplan (#2635, Stufe 2): Begründungen und Antworten zu Änderungswünschen 30 Tage nach dem Ende des Blocks - eine Frist aus
+    # DATA_PROTECTION.md, darum unabhängig von den Schritten oben (Review #2635).
+    try:
+        from database import get_db
         from services.duty_requests import purge_reasons
         cleared = await purge_reasons(get_db())
         if cleared:
             logger.info(f"[scheduler] duty_request_reasons cleared={cleared}")
     except Exception as exc:
-        _log_task_failure("ops_retention", exc)
+        _log_task_failure("ops_retention_duty_reasons", exc)
 
 
 async def _safe_media_scan_purge():
