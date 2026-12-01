@@ -510,10 +510,66 @@ async def test_ruecknahme_gleich_danach_gibt_den_platz_weiter_spaeter_nicht(flow
     assert (await flow.post(f"/api/admin/admission/{GV}/scan", json={"code": code})).status_code == 200
     await settle(flow)
     assert await flagged(flow) == [14] and await value(people["paula"]["id"], "meetings_first_admitted") == 0
-    # Später zurückgenommen (Dora hat ihn vielleicht schon): Der Merker bleibt, niemand wird zweite Erste.
+
+
+@pytest.mark.asyncio
+async def test_ruecknahme_nach_dem_erfolg_behaelt_den_merker_und_die_wiederkehr_zaehlt_nicht(flow, fake):
+    """Review #2691, Punkt 4: Hat der Merker schon einen Erfolg gebracht, bleibt er an der zurückgenommenen Runde - niemand
+    wird zweite Erste, und wer wiederkommt, ist nicht wieder Erste. Ohne Erfolg geht er weiter, auch nach fünf Minuten."""
+    people = await assembly(flow, fake)
+    paula = people["paula"]
+    code = await card_code(flow, paula)
     flow.act_as(people["otto"])
-    assert (await flow.post(f"/api/admin/admission/{GV}/undo", json={"member_id": 14, "reason": "ging wieder"})).status_code == 200
-    assert await flagged(flow) == [14] and await value(people["paula"]["id"], "meetings_first_admitted") == 0
+    await flow.post(f"/api/admin/admission/{GV}/scan", json={"code": code})
+    await flow.post(f"/api/admin/admission/{GV}/scan", json={"number": "14"})
+    await settle(flow)
+    await badges.evaluate_user_progress(paula["id"], {"club"})
+    assert await earned(flow, paula["id"], "first_in_hall") == ["first_in_hall_1"]
+    flow.act_as(people["otto"])
+    assert (await flow.post(f"/api/admin/admission/{GV}/undo", json={"member_id": 12, "reason": "ging wieder"})).status_code == 200
+    assert await flagged(flow) == [12], "der Erfolg ist vergeben - kein zweiter Erster"
+    code = await card_code(flow, paula)
+    flow.act_as(people["otto"])
+    assert (await flow.post(f"/api/admin/admission/{GV}/scan", json={"code": code})).status_code == 200
+    await settle(flow)
+    assert await value(paula["id"], "meetings_first_admitted") == 0, "nach der Wiederkehr nicht wieder Erste"
+    assert await dolibarr_admission.first_meetings(flow.db, "niemand", 14) == set()
+
+
+@pytest.mark.asyncio
+async def test_ruecknahme_nach_fuenf_minuten_ohne_erfolg_gibt_den_platz_weiter(flow, fake):
+    """Die Lücke zwischen „zählt“ (5 Minuten) und der späten Auswertung: Ohne vergebenen Erfolg wandert der Merker weiter."""
+    people = await assembly(flow, fake)
+    code = await card_code(flow, people["paula"])
+    flow.act_as(people["otto"])
+    await flow.post(f"/api/admin/admission/{GV}/scan", json={"code": code})
+    await flow.post(f"/api/admin/admission/{GV}/scan", json={"number": "14"})
+    await settle(flow)
+    assert (await flow.post(f"/api/admin/admission/{GV}/undo", json={"member_id": 12, "reason": "falscher Ausweis"})).status_code == 200
+    assert await flagged(flow) == [14]
+    assert await value(people["paula"]["id"], "meetings_first_admitted") == 0
+
+
+@pytest.mark.asyncio
+async def test_versammlung_von_vorher_nur_mit_stabiler_ankunft(flow):
+    """Nachtrag alter Versammlungen (ohne Merker): die früheste Ankunft laut Vereinsmodul. Ohne Ankunft oder bei
+    Gleichstand niemand - ein zweiter Scan (``updated_at``) entscheidet nie."""
+    paula = await flow.add_user(name="Paula")
+    old = "2026-03-14T17:55:00+00:00"
+    later_scan = "2026-03-14T18:30:00+00:00"
+    await flow.db.meeting_admissions.insert_many([
+        # Versammlung 1: Paula kam um 18:50, die andere um 18:55 - Paula wurde später noch einmal gescannt.
+        {"meeting_id": 1, "member_id": 40, "user_id": paula["id"], "state": "present", "arrived": "18:50", "updated_at": later_scan},
+        {"meeting_id": 1, "member_id": 41, "user_id": None, "state": "present", "arrived": "18:55", "updated_at": old},
+        # Versammlung 2: eine Ankunft fehlt - die Reihenfolge ist nicht sicher.
+        {"meeting_id": 2, "member_id": 40, "user_id": paula["id"], "state": "present", "arrived": "", "updated_at": "2026-03-14T17:00:00+00:00"},
+        {"meeting_id": 2, "member_id": 41, "user_id": None, "state": "present", "arrived": "18:55", "updated_at": old},
+        # Versammlung 3: Gleichstand in der Minute.
+        {"meeting_id": 3, "member_id": 40, "user_id": paula["id"], "state": "present", "arrived": "18:50", "updated_at": old},
+        {"meeting_id": 3, "member_id": 41, "user_id": None, "state": "present", "arrived": "18:50", "updated_at": old},
+    ])
+    assert await dolibarr_admission.first_meetings(flow.db, paula["id"], 40) == {1}
+    assert await dolibarr_admission.first_meetings(flow.db, "niemand", 41) == set()
 
 
 @pytest.mark.asyncio

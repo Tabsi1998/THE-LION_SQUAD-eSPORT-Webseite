@@ -251,27 +251,39 @@ async def undo(db, user: dict, meeting_id: int, member_id: int, reason: str) -> 
 
 
 # ---------------------------------------------------------------- Erste/r im Saal (#2691)
+# Regeln: Der Merker ``first`` sitzt am frühesten gültigen Einlass einer Versammlung, je Versammlung höchstens einer
+# (eindeutiger Teil-Index). Er gilt nur für die Einlass-Runde, in der er gesetzt wurde (``first_round``): Wer nach einer
+# Rücknahme wieder eingelassen wird, ist nicht wieder Erste oder Erster. Bei einer Rücknahme wandert der Merker zum
+# nächsten gültigen Einlass, solange er noch keinen Erfolg gebracht hat; danach bleibt die Versammlung ohne Erste.
+
+FIRST_ROUND = "first_round"
+FIRST_TIER_PREFIX = "first_in_hall_"
+
 
 def arrival_key(row: dict) -> tuple:
     """Reihenfolge der Einlässe einer Versammlung: die Ankunft laut Vereinsmodul (``arrived``, Uhrzeit), dann der Moment
-    des Einlasses (``admitted_at``; ältere Einlässe ohne ihn: ``updated_at``), dann die Mitgliedsnummer - so gibt es nie
-    einen Gleichstand."""
-    return (str(row.get("arrived") or "~"), str(row.get("admitted_at") or row.get("updated_at") or ""), int(row.get("member_id") or 0))
+    des Einlasses (``admitted_at``), dann die Mitgliedsnummer. ``updated_at`` zählt nie - ein zweiter Scan schiebt ihn
+    weiter. Ohne beides steht ein Einlass hinten."""
+    return (str(row.get("arrived") or "~"), str(row.get("admitted_at") or "~"), int(row.get("member_id") or 0))
 
 
-_ORDER_FIELDS = {"_id": 0, "member_id": 1, "arrived": 1, "admitted_at": 1, "updated_at": 1}
+_ORDER_FIELDS = {"_id": 0, "member_id": 1, "arrived": 1, "admitted_at": 1, "updated_at": 1, "round": 1, "user_id": 1}
+
+
+async def _present(db, meeting_id: int) -> list[dict]:
+    return await db[COLLECTION].find({"meeting_id": int(meeting_id), "state": "present"}, _ORDER_FIELDS).to_list(5000)
 
 
 async def earliest_present(db, meeting_id: int) -> dict | None:
     """Der früheste Einlass einer Versammlung, der noch gilt - oder None."""
-    rows = await db[COLLECTION].find({"meeting_id": int(meeting_id), "state": "present"}, _ORDER_FIELDS).to_list(5000)
+    rows = await _present(db, meeting_id)
     return min(rows, key=arrival_key) if rows else None
 
 
 async def claim_first(db, meeting_id: int) -> int | None:
-    """Hat die Versammlung noch keine Erste oder keinen Ersten, bekommt den Merker der früheste gültige Einlass. Die
-    Datenbank lässt je Versammlung nur einen Merker zu (eindeutiger Teil-Index): Zwei Scans zugleich ergeben nie zwei
-    Erste. Liefert die Mitgliedsnummer, wenn der Merker jetzt gesetzt wurde."""
+    """Hat die Versammlung noch keine Erste oder keinen Ersten, bekommt den Merker der früheste gültige Einlass - für seine
+    Einlass-Runde. Die Datenbank lässt je Versammlung nur einen Merker zu (eindeutiger Teil-Index): Zwei Scans zugleich
+    ergeben nie zwei Erste. Liefert die Mitgliedsnummer, wenn der Merker jetzt gesetzt wurde."""
     meeting_id = int(meeting_id)
     if await db[COLLECTION].find_one({"meeting_id": meeting_id, FIRST_FIELD: True}, {"_id": 1}):
         return None
@@ -279,8 +291,9 @@ async def claim_first(db, meeting_id: int) -> int | None:
     if not first:
         return None
     try:
-        result = await db[COLLECTION].update_one({"meeting_id": meeting_id, "member_id": first["member_id"], "state": "present"},
-                                                 {"$set": {FIRST_FIELD: True}})
+        result = await db[COLLECTION].update_one(
+            {"meeting_id": meeting_id, "member_id": first["member_id"], "state": "present", "round": first.get("round")},
+            {"$set": {FIRST_FIELD: True, FIRST_ROUND: int(first.get("round") or 0)}})
     except DuplicateKeyError:
         return None  # ein Scan zugleich war schneller
     return int(first["member_id"]) if result.modified_count else None
@@ -296,14 +309,29 @@ def _since(row: dict) -> str:
     return str(row.get("admitted_at") or row.get("updated_at") or "")
 
 
+async def _first_brought_award(db, row: dict) -> bool:
+    """Hat der Merker schon einen Erfolg gebracht - eine Stufe „Erste/r im Saal“ seit diesem Einlass? Ohne Konto nie."""
+    from services.member_activity import user_of_member
+
+    user_id = row.get("user_id") or await user_of_member(db, row.get("member_id"))
+    since = str(row.get("admitted_at") or "")
+    if not user_id or not since:
+        return False
+    return bool(await db.user_achievements.find_one(
+        {"user_id": user_id, "tier_code": {"$regex": f"^{FIRST_TIER_PREFIX}"}, "earned_at": {"$gte": since}}, {"_id": 1}))
+
+
 async def _hand_on_first(db, meeting_id: int, earlier: dict) -> None:
-    """Rücknahme beim Merker: Solange der Einlass noch nicht zählt (``ADMISSION_SETTLE_MINUTES``), geht der Merker an den
-    nächsten gültigen Einlass. Später bleibt er, wo er ist - der Erfolg kann schon vergeben sein, und zwei Erste gibt es nie."""
-    if not earlier.get(FIRST_FIELD) or _since(earlier) <= _settled_before():
+    """Rücknahme beim Merker: Hat er noch keinen Erfolg gebracht (die Vergabe richtet sich nach dem Merker zum Zeitpunkt
+    der Auswertung), geht er an den nächsten gültigen Einlass. Sonst bleibt er an der zurückgenommenen Runde - die zählt
+    nicht mehr, auch nicht nach einem neuen Einlass, und zwei Erste gibt es nie."""
+    if not earlier.get(FIRST_FIELD):
         return
     try:
+        if await _first_brought_award(db, earlier):
+            return
         await db[COLLECTION].update_one({"meeting_id": meeting_id, "member_id": earlier["member_id"], FIRST_FIELD: True},
-                                        {"$unset": {FIRST_FIELD: ""}})
+                                        {"$unset": {FIRST_FIELD: "", FIRST_ROUND: ""}})
         claimed = await claim_first(db, meeting_id)
         if claimed:
             await _evaluate(db, [claimed], [])
@@ -334,24 +362,36 @@ async def _evaluate(db, member_ids: list[int], user_ids: list[str | None]) -> No
         await request_evaluation(sorted(wanted), "meeting_admission", sources={"club"}, delay_seconds=ADMISSION_SETTLE_MINUTES * 60 + 30)
 
 
+def _legacy_first(rows: list[dict]) -> int | None:
+    """Versammlungen von vor #2691 (ohne Merker): dieselbe Regel wie live, aber nur mit stabiler Ankunft. Fehlt sie bei
+    einem gültigen Einlass oder teilen sich zwei die früheste, ist die Reihenfolge nicht sicher - dann niemand."""
+    if not rows or any(not row.get("arrived") for row in rows):
+        return None
+    ordered = sorted(rows, key=lambda row: str(row["arrived"]))
+    if len(ordered) > 1 and str(ordered[0]["arrived"]) == str(ordered[1]["arrived"]):
+        return None
+    return int(ordered[0]["member_id"])
+
+
 async def first_meetings(db, user_id: str, member_id: int | None = None) -> set[int]:
     """Versammlungen, bei denen die Person als Erste oder Erster eingelassen wurde und es geblieben ist - über das Konto
-    (Karte gescannt) oder die Mitgliedsnummer. Ganz frische Einlässe zählen noch nicht. Versammlungen von vor #2691
-    tragen keinen Merker: Dort zählt der früheste gültige Einlass (``arrival_key``)."""
+    (Karte gescannt) oder die Mitgliedsnummer, nur in der Einlass-Runde mit dem Merker. Ganz frische Einlässe zählen noch
+    nicht. Versammlungen von vor #2691 tragen keinen Merker: dort ``_legacy_first``."""
     who: list[dict] = [{"user_id": user_id}]
     if member_id:
         who.append({"member_id": int(member_id)})
     settled = _settled_before()
-    mine = await db[COLLECTION].find({"state": "present", "$or": who}, {**_ORDER_FIELDS, "meeting_id": 1, FIRST_FIELD: 1}).to_list(1000)
+    mine = await db[COLLECTION].find({"state": "present", "$or": who},
+                                     {**_ORDER_FIELDS, "meeting_id": 1, FIRST_FIELD: 1, FIRST_ROUND: 1}).to_list(1000)
     out: set[int] = set()
     for row in mine:
         meeting_id = int(row.get("meeting_id") or 0)
         if not meeting_id or not _since(row) or _since(row) > settled:
             continue
         if row.get(FIRST_FIELD):
-            out.add(meeting_id)
+            if FIRST_ROUND in row and int(row.get(FIRST_ROUND) or 0) == int(row.get("round") or 0):
+                out.add(meeting_id)
         elif not await db[COLLECTION].find_one({"meeting_id": meeting_id, FIRST_FIELD: True}, {"_id": 1}):
-            first = await earliest_present(db, meeting_id)
-            if first and int(first["member_id"]) == int(row["member_id"]):
+            if _legacy_first(await _present(db, meeting_id)) == int(row["member_id"]):
                 out.add(meeting_id)
     return out
