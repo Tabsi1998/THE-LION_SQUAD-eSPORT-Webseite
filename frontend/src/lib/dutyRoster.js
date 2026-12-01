@@ -29,6 +29,7 @@ export const HINT_LABELS = {
   rest: "Ruhezeit",
   outside: "Außerhalb der Event-Zeiten",
   understaffed: "Unter Mindestbesetzung",
+  vacated: "Frei geworden",
 };
 
 // Dieselben Grenzen wie am Server (backend/services/duty_checks.py, RULE_LIMITS).

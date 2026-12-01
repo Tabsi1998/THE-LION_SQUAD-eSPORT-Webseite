@@ -572,3 +572,46 @@ async def test_telefon_nur_ueber_dienst_nicht_ueber_pause_und_entfaellt_mit_begi
     await ok(await flow.post(f"{base(event)}/publish", json={"version": view["roster"]["version"]}))
     gone = next(row for row in await notes(flow, ben) if row["title"].endswith("Dein Dienst entfällt"))
     assert gone["meta"]["starts_at"] == ben_shift["start_at"] and gone["meta"]["timely"] is True
+
+
+@pytest.mark.asyncio
+async def test_kontoloeschung_laesst_keine_stille_luecke_und_keine_kennung(flow):
+    """Review #2635: Ein veröffentlichter Dienst wird zur Lücke mit Hinweis; ein umgeteilter Block meldet der vorigen Person „Entfällt“;
+    im Abbild bleibt keine Kennung; die Auskunft nennt auch das veröffentlichte Abbild."""
+    lead = await person(flow, "Leitung", areas=["tournaments"])
+    ben, anna, carla, dora = (await person(flow, "Ben Helfer"), await person(flow, "Anna Helferin"), await person(flow, "Carla Weg"),
+                              await person(flow, "Dora Neu"))
+    event = await make_event(flow)
+    flow.act_as(lead)
+    view = await add_area(flow, event, 0, "Einlass", contact_user_id=carla["id"], contact_phone="+43 660 5555555")
+    view = await add_shift(flow, event, view, ben, "Einlass", "12:00", "14:00")
+    view = await add_shift(flow, event, view, carla, "Einlass", "14:00", "16:00")
+    view = await add_shift(flow, event, view, dora, "Einlass", "16:00", "18:00")
+    view = await ok(await flow.post(f"{base(event)}/publish", json={"version": view["roster"]["version"]}))
+    ben_shift = next(shift for shift in view["shifts"] if shift["user_id"] == ben["id"])
+    dora_shift = next(shift for shift in view["shifts"] if shift["user_id"] == dora["id"])
+    # Ben → Anna (noch nicht gemeldet), Dora → Carla (noch nicht gemeldet).
+    view = await ok(await flow.patch(f"{base(event)}/shifts/{ben_shift['id']}", json={"version": view["roster"]["version"], "user_id": anna["id"]}))
+    view = await ok(await flow.patch(f"{base(event)}/shifts/{dora_shift['id']}", json={"version": view["roster"]["version"], "user_id": carla["id"]}))
+    # Die Auskunft nennt auch das veröffentlichte Abbild der Bereiche.
+    await flow.db.duty_rosters.update_one({"event_id": event["id"]}, {"$set": {"areas.0.contact_user_id": None, "areas.0.contact_phone": None}})
+    flow.act_as(carla)
+    export = (await flow.get("/api/dsgvo/export-my-data")).json()
+    assert export["duty_contacts"] == [{"event_id": event["id"], "area": "Einlass", "contact_phone": "+43 660 5555555"}]
+    for gone in (anna, carla):
+        flow.act_as(gone)
+        assert (await flow.post("/api/dsgvo/anonymize-me")).status_code == 200
+    rows = await flow.db.duty_shifts.find({"event_id": event["id"]}, {"_id": 0}).to_list(10)
+    assert all(carla["id"] not in str(row) and anna["id"] not in str(row) for row in rows), "keine Kennung mehr - auch nicht im Abbild"
+
+    flow.act_as(lead)
+    view = await ok(await flow.get(base(event)))
+    assert any(hint["code"] == "vacated" for hint in view["hints"]), "die Leitung sieht die frei gewordene Lücke"
+    pending = {row["name"]: row["kind"] for row in view["pending"]["people"]}
+    assert pending == {"Ben Helfer": "removed", "Dora Neu": "removed"}, "Ben und Dora erfahren beim Veröffentlichen, dass ihr Dienst entfällt"
+    assert "Gelöschtes Konto" in [row["name"] for row in view["removed"]]
+    flow.act_as(ben)
+    assert (await ok(await flow.get(f"/api/events/{event['slug']}/dienst")))["mine"], "bis zum Veröffentlichen gilt Bens Stand"
+    flow.act_as(lead)
+    await ok(await flow.post(f"{base(event)}/publish", json={"version": view["roster"]["version"]}))
+    assert await flow.db.duty_shifts.count_documents({"event_id": event["id"]}) == 0

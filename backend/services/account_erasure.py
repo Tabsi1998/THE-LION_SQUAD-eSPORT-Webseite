@@ -64,8 +64,6 @@ PURGED = (
     "mail_digest_items", "mail_digest_runs",
     # Seit #2612: die eigenen Stimmen bei Abstimmungen am Event - das Ergebnis zählt danach ohne sie.
     "event_poll_votes",
-    # Seit #2635: die eigenen Dienst- und Pausenblöcke im Dienstplan - der Bereich zeigt danach eine Lücke.
-    "duty_shifts",
 )
 # Angaben zur Person, die in den Daten des Adminprotokolls stehen können (#1029). Der Vorgang bleibt, die Angaben nicht.
 AUDIT_PERSONAL_KEYS = ("display_name", "username", "real_name", "first_name", "last_name", "nickname", "email", "phone", "address",
@@ -644,7 +642,8 @@ async def erase_related(db, user: dict, now: str, erased_at: str | None = None) 
     from services import event_tally
 
     await event_tally.scrub_person(db, user_id, now)
-    # Dienstplan (#2635): als Ansprechperson fallen Kennung und Telefon aus den Bereichen; die Blöcke gehen über PURGED.
+    # Dienstplan (#2635): Die Kennung fällt aus jedem Block und Abbild - ein veröffentlichter Dienst bleibt als Lücke mit Hinweis für die
+    # Leitung stehen, bis sie die Änderungen veröffentlicht; als Ansprechperson fallen Kennung und Telefon aus den Bereichen.
     from services import duty_roster
 
     await duty_roster.scrub_person(db, user_id)

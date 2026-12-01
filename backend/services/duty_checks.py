@@ -311,6 +311,12 @@ def evaluate(*, days: list[dict], rules: dict, areas: list[dict], shifts: list[d
     return sorted(hints, key=lambda hint: (level_order.get(hint["level"], 2), order.get(hint.get("event_day"), 99), hint["text"].casefold()))
 
 
+def vacated_hint(line: str, event_day: str | None) -> dict:
+    """Ein veröffentlichter Dienst ist frei geworden, weil das Konto gelöscht wurde - die Lücke braucht jemanden."""
+    return _hint("vacated", WARN, _sentence(f"Frei geworden (Konto gelöscht): {line} – bitte neu besetzen, mit „Änderungen "
+                                            "veröffentlichen“ verschwindet der Block"), event_day=event_day)
+
+
 def shift_hint_codes(hints: list[dict]) -> dict[str, list[str]]:
     """Je Dienst die Hinweise - fürs Raster (kleiner Punkt am Block)."""
     out: dict[str, list[str]] = {}

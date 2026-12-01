@@ -348,6 +348,10 @@ async def admin_view(db, event: dict) -> dict:
     covered = duty_checks.coverage(areas, shifts, days)
     tournaments = await _tournament_windows(db, event, {shift.get("user_id") for shift in shifts if shift.get("user_id")})
     hints = duty_checks.evaluate(days=days, rules=rules, areas=areas, shifts=shifts, names=names, tournaments=tournaments, covered=covered)
+    # Ein veröffentlichter Dienst, dessen Konto gelöscht wurde (Review #2635): die Lücke steht im Plan, die Leitung bekommt einen Hinweis.
+    every_area = {area["id"]: area for area in _areas_by_id_list(roster)}
+    hints = [*(duty_checks.vacated_hint(_shift_line(shift.get("published") or {}, every_area), shift.get("published", {}).get("event_day"))
+               for shift in all_shifts if shift.get("vacated")), *hints]
     marks = duty_checks.shift_hint_codes(hints)
     first_publish = roster.get("published_version") is None
     pending = outgoing(all_shifts, roster)
@@ -368,7 +372,7 @@ async def admin_view(db, event: dict) -> dict:
                     "state": "new" if not shift.get("published") else "changed" if is_pending(shift) else "published",
                     "hints": marks.get(shift["id"], [])}
                    for shift in shifts],
-        "removed": [{"id": shift["id"], "name": names.get((shift.get("published") or {}).get("user_id")) or "Unbekannt",
+        "removed": [{"id": shift["id"], "name": "Gelöschtes Konto" if shift.get("vacated") else names.get((shift.get("published") or {}).get("user_id")) or "Unbekannt",
                      "text": _shift_line((shift.get("published") or {}), {area["id"]: area for area in _areas_by_id_list(roster)})}
                     for shift in all_shifts if shift.get("removed")],
         "people": sorted(people.values(), key=lambda person: person["name"].casefold()),
@@ -861,8 +865,9 @@ async def my_view(db, event: dict, user: dict | None, now: datetime | None = Non
     if not roster or roster.get("published_version") is None:
         raise DutyError(404, NOT_FOUND)
     rows = await db.duty_shifts.find({"roster_id": roster["id"], "published": {"$ne": None}}, {"_id": 0}).to_list(SHIFT_MAX + 50)
+    # Ohne Kennung (Konto gelöscht, Review #2635) steht ein Block nicht mehr im Plan der Helfer.
     published = [{**row["published"], "id": row["id"], "seen_at": row.get("seen_at"), "published_at": row.get("published_at")}
-                 for row in rows if row.get("published")]
+                 for row in rows if row.get("published") and row["published"].get("user_id")]
     mine = [row for row in published if row.get("user_id") == user["id"]]
     if not mine:
         raise DutyError(404, NOT_FOUND)
@@ -1046,8 +1051,27 @@ async def forget_event(db, event_id: str) -> None:
 # ---------------------------------------------------------------- Datenschutz
 
 async def scrub_person(db, user_id: str) -> None:
-    """Kontolöschung: Die eigenen Blöcke gehen (``account_erasure.PURGED``); als Ansprechperson fällt die Kennung samt Telefon aus
-    jedem Bereich - auch aus dem veröffentlichten Abbild."""
+    """Kontolöschung (Review #2635): Die Kennung der Person verschwindet aus jedem Block und jedem Abbild, ohne dass der veröffentlichte
+    Plan still eine Lücke bekommt.
+
+    - Nie veröffentlichte Blöcke der Person gehen.
+    - War der Block mit ihr veröffentlicht, bleibt er ohne Kennung als „frei geworden“ (``vacated``) stehen - die Leitung sieht die
+      Lücke und einen Hinweis; mit „Änderungen veröffentlichen“ verschwindet er.
+    - War er mit jemand anderem veröffentlicht und erst danach auf sie umgeteilt, gilt er als entfernt: die andere Person erfährt
+      beim Veröffentlichen „Entfällt“.
+    - Steht sie nur noch im Abbild (danach umgeteilt), fällt die Kennung dort heraus.
+    - Als Ansprechperson fällt die Kennung samt Telefon aus jedem Bereich, auch aus dem veröffentlichten Abbild."""
+    now = now_utc().isoformat()
+    for shift in await db.duty_shifts.find({"user_id": user_id}, {"_id": 0, "id": 1, "published": 1}).to_list(SHIFT_MAX * 10):
+        before = shift.get("published")
+        if not before:
+            await db.duty_shifts.delete_one({"id": shift["id"]})
+        elif before.get("user_id") == user_id:
+            await db.duty_shifts.update_one({"id": shift["id"]}, {"$set": {"user_id": None, "removed": True, "vacated": True, "seen_at": None,
+                                                                           "published.user_id": None, "updated_at": now}})
+        else:
+            await db.duty_shifts.update_one({"id": shift["id"]}, {"$set": {"user_id": None, "removed": True, "updated_at": now}})
+    await db.duty_shifts.update_many({"published.user_id": user_id}, {"$set": {"published.user_id": None}})
     async for roster in db.duty_rosters.find({"$or": [{"areas.contact_user_id": user_id}, {"published_areas.contact_user_id": user_id}]},
                                              {"_id": 0, "id": 1, "areas": 1, "published_areas": 1}):
         def clean(areas):
@@ -1062,11 +1086,14 @@ async def scrub_person(db, user_id: str) -> None:
 
 async def export_contacts(db, user_id: str) -> list[dict]:
     """Auskunft: wo die Person Ansprechperson ist - Event, Bereich und das eigene Telefon, keine anderen Personen."""
-    out = []
-    for roster in await db.duty_rosters.find({"areas.contact_user_id": user_id}, {"_id": 0, "event_id": 1, "areas": 1}).to_list(500):
-        for area in roster.get("areas") or []:
-            if area.get("contact_user_id") == user_id:
-                out.append({"event_id": roster["event_id"], "area": area.get("name"), "contact_phone": area.get("contact_phone")})
+    out: list[dict] = []
+    query = {"$or": [{"areas.contact_user_id": user_id}, {"published_areas.contact_user_id": user_id}]}
+    for roster in await db.duty_rosters.find(query, {"_id": 0, "event_id": 1, "areas": 1, "published_areas": 1}).to_list(500):
+        # Aktueller Stand und veröffentlichtes Abbild - je Bereich und Telefon einmal (Review #2635).
+        for area in (roster.get("areas") or []) + (roster.get("published_areas") or []):
+            row = {"event_id": roster["event_id"], "area": area.get("name"), "contact_phone": area.get("contact_phone")}
+            if area.get("contact_user_id") == user_id and row not in out:
+                out.append(row)
     return out
 
 
