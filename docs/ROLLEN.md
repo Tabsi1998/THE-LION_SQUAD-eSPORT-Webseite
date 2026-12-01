@@ -483,9 +483,12 @@ Benachrichtigungen ab. Es hängt nicht am Newsletter.
   erreichbar – auch nicht für Club-Admins.
 - Auch wo der Server noch nach der Rolle fragt (#1469), reicht die Admin-Rolle allein nicht mehr: fremde Teams
   verwalten, private Teams sehen, News-Entwürfe (Liste, Beitrag, Suche), Erfolge und Saison-Fundstücke privater
-  Profile, geheime Erfolgs-Gruppen, die Verein-Kategorie fremder Profile, Admin-Medien
+  Profile, die Verein-Kategorie fremder Profile, Admin-Medien
   und das Upload-Protokoll sowie die Live-Aktualisierungen für die Verwaltung gehen nur mit bestätigter
   Zwei-Faktor-Anmeldung. Ohne gilt, was jede angemeldete Person sieht. Moderation bleibt ohne Zwei-Faktor.
+- Geheime und interne Erfolgs-Gruppen (#2736) zeigt nur die Verwaltung unter Verwaltung → Erfolge. Im Profil (eigenem
+  wie fremdem), auf der Erfolge-Seite, in der Spielerliste und in der App sehen auch Club-Admin und Superadmin
+  Geheimes erst, wenn sie es selbst gefunden haben – wie jedes Mitglied.
 - Inhalte „Nur intern“ und „Nur Mitglieder“ öffnet ein Adminbereich (Rolle, Freigabe, Vorstandsposten, Dolibarr)
   nur mit bestätigter Zwei-Faktor-Anmeldung; als Mitglied sieht man Mitglieder-Inhalte weiter ohne. Dasselbe gilt
   für Profilfelder mit der Stufe „Nur Admins“ (Moderation ausgenommen). Meldungen an Empfänger hängen nicht davon ab.
