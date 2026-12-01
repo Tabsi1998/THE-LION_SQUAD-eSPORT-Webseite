@@ -5,12 +5,14 @@
 - ``POST /api/users/me/onboarding/hint/close``: der Hinweis „Kurzer Rundgang?“ ist weggeklickt.
 - ``POST /api/users/me/onboarding/complete``: bis zum Ende durchgegangen. Beim ersten Mal setzt der Server das Signal für
   den Erfolg „Rundgang“ und wertet gleich aus (``newly_awarded``, damit die Seite feiern kann). Überspringen ruft das nie.
+  Nur nach ``seen`` und frühestens ``MIN_TOUR_SECONDS`` danach (sonst 409).
 
 Alles nur für die angemeldete Person selbst - fremde Konten gibt es hier nicht.
 """
 from __future__ import annotations
 
 import logging
+from typing import Annotated
 
 from fastapi import APIRouter, Depends, HTTPException, Request
 from pydantic import BaseModel, Field
@@ -26,8 +28,9 @@ logger = logging.getLogger("tls.onboarding")
 
 
 class FinishBody(BaseModel):
-    # Die Schritte, die die Seite gezeigt hat - fertig ist der Rundgang erst mit allen.
-    steps: list[str] = Field(min_length=1, max_length=20)
+    # Die Schritte, die die Seite gezeigt hat - fertig ist der Rundgang erst mit allen. Höchstens zwölf kurze Einträge,
+    # nur bekannte Schlüssel zählen (Review N1).
+    steps: list[Annotated[str, Field(max_length=onboarding.MAX_STEP_LENGTH)]] = Field(min_length=1, max_length=onboarding.MAX_STEP_ENTRIES)
 
 
 @router.get("")
@@ -53,6 +56,9 @@ async def onboarding_complete(body: FinishBody, request: Request, me: dict = Dep
     if not onboarding.all_steps_seen(body.steps):
         raise HTTPException(400, "Der Rundgang ist noch nicht zu Ende.")
     db = get_db()
+    # Erst nach dem Erscheinen und nicht gleich danach (Review N1) - ein Aufruf ohne Rundgang zählt nicht.
+    if not onboarding.ready_to_finish(await onboarding.load(db, me["id"])):
+        raise HTTPException(409, "Der Rundgang ist noch nicht zu Ende.")
     first = await onboarding.finish_tour(db, me["id"])
     newly = 0
     if first:

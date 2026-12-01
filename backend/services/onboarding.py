@@ -19,12 +19,20 @@ Alle vier gehen mit dem Konto (``services/account_erasure.py``) und stehen in de
 """
 from __future__ import annotations
 
+from datetime import datetime
+
 from models import now_utc
 
 TOUR_SIGNAL = "tutorial_done"
 # Die Schritte des Rundgangs, wie die Website sie zeigt (components/onboarding/steps.js). Fertig ist er erst, wenn jeder
-# davon gezeigt wurde.
+# davon gezeigt wurde. Mehr Einträge oder längere nimmt die Route nicht an (MAX_STEP_ENTRIES, MAX_STEP_LENGTH); unbekannte
+# Schlüssel zählen nicht.
 STEPS = ("profile", "events", "tournaments", "achievements", "app", "notifications")
+MAX_STEP_ENTRIES = 12
+MAX_STEP_LENGTH = 40
+# Leicht gehärtet (Review N1): Abgeschlossen werden kann erst, wenn der Rundgang erschienen ist (``seen``) - und frühestens
+# so viele Sekunden danach. Niemand liest sechs Schritte schneller; ein direkter Aufruf ohne Rundgang zählt so nicht.
+MIN_TOUR_SECONDS = 3
 
 AUTO_FIELD = "onboarding_auto"
 SEEN_FIELD = "onboarding_seen_at"
@@ -77,7 +85,24 @@ async def close_hint(db, user_id: str) -> dict:
 
 
 def all_steps_seen(steps) -> bool:
+    """Alle Schritte gezeigt? Nur bekannte Schlüssel zählen - Zusätzliches ändert nichts."""
     return set(STEPS) <= {str(step) for step in steps or ()}
+
+
+def _stamp(value) -> datetime | None:
+    try:
+        return datetime.fromisoformat(str(value)) if value else None
+    except ValueError:
+        return None
+
+
+def ready_to_finish(user: dict | None, now: datetime | None = None) -> bool:
+    """Darf der Rundgang jetzt als abgeschlossen gelten? Nur, wenn er erschienen ist und seitdem ``MIN_TOUR_SECONDS``
+    vergangen sind."""
+    seen = _stamp((user or {}).get(SEEN_FIELD))
+    if seen is None or seen.tzinfo is None:
+        return False
+    return ((now or now_utc()) - seen).total_seconds() >= MIN_TOUR_SECONDS
 
 
 async def finish_tour(db, user_id: str) -> bool:

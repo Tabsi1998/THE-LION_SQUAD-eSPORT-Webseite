@@ -4,6 +4,7 @@ das Signal nicht selbst melden. Alle Daten sind erfunden."""
 import asyncio
 import pathlib
 import sys
+from datetime import timedelta
 from unittest.mock import AsyncMock
 
 import pytest
@@ -12,6 +13,7 @@ import pytest_asyncio
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
 
 from flow_harness import make_flow  # noqa: E402
+from models import now_utc  # noqa: E402
 from spam_forms import form_fields  # noqa: E402
 import achievement_catalog as catalog  # noqa: E402
 import badges  # noqa: E402
@@ -51,6 +53,19 @@ async def new_account(flow, name: str) -> dict:
     user = await flow.add_user(name=name)
     await flow.db.users.update_one({"id": user["id"]}, {"$set": onboarding.new_account_fields()})
     return {**user, **onboarding.new_account_fields()}
+
+
+async def shown_a_while_ago(flow, user_id: str, seconds: int = 30) -> None:
+    """Der Rundgang ist vor einer Weile erschienen (``seen``) - so wie nach dem Durchklicken der sechs Schritte."""
+    stamp = (now_utc() - timedelta(seconds=seconds)).isoformat()
+    await flow.db.users.update_one({"id": user_id}, {"$set": {onboarding.SEEN_FIELD: stamp}})
+
+
+async def finish(flow, user: dict, steps=None):
+    """Wie die Website: erschienen, eine Weile gelesen, dann „Fertig“."""
+    await shown_a_while_ago(flow, user["id"])
+    flow.act_as(user)
+    return await flow.post("/api/users/me/onboarding/complete", json={"steps": steps or ALL_STEPS})
 
 
 def test_view_unterscheidet_neue_und_alte_konten():
@@ -99,7 +114,7 @@ async def test_alte_konten_bekommen_nur_den_hinweis(flow):
     again = await flow.post("/api/users/me/onboarding/hint/close")
     assert again.json()["hint_closed_at"] == stamp, "der erste Zeitpunkt bleibt"
     # Wiederholen geht trotzdem - und auch ein älteres Konto bekommt den Erfolg, wenn es bis zum Ende geht.
-    done = await flow.post("/api/users/me/onboarding/complete", json={"steps": ALL_STEPS})
+    done = await finish(flow, old)
     assert done.status_code == 200 and done.json()["first"] is True
     assert len(await tour_awards(flow, old["id"])) == 1
 
@@ -124,6 +139,45 @@ async def test_gesehen_merkt_der_server_und_ueberspringen_gibt_keinen_erfolg(flo
 
 
 @pytest.mark.asyncio
+async def test_abschluss_nur_nach_dem_erscheinen_und_nicht_sofort(flow):
+    """Review N1: Ein direkter Aufruf ohne Rundgang zählt nicht - erst nach „gesehen“ und frühestens drei Sekunden danach."""
+    person = await new_account(flow, "abkuerzerin")
+    flow.act_as(person)
+    without = await flow.post("/api/users/me/onboarding/complete", json={"steps": ALL_STEPS})
+    assert without.status_code == 409
+    assert without.json()["detail"] == "Der Rundgang ist noch nicht zu Ende."
+    assert (await flow.post("/api/users/me/onboarding/seen")).status_code == 200
+    rushed = await flow.post("/api/users/me/onboarding/complete", json={"steps": ALL_STEPS})
+    assert rushed.status_code == 409
+    assert await tour_signal(flow, person["id"]) is None
+    assert await tour_awards(flow, person["id"]) == []
+    stored = await flow.db.users.find_one({"id": person["id"]}, {"_id": 0, onboarding.COMPLETED_FIELD: 1})
+    assert onboarding.COMPLETED_FIELD not in stored
+    await shown_a_while_ago(flow, person["id"], seconds=onboarding.MIN_TOUR_SECONDS + 1)
+    done = await flow.post("/api/users/me/onboarding/complete", json={"steps": ALL_STEPS})
+    assert done.status_code == 200 and done.json()["first"] is True
+
+
+@pytest.mark.asyncio
+async def test_schritte_begrenzt_und_nur_bekannte_zaehlen(flow):
+    person = await new_account(flow, "schrittzaehler")
+    await shown_a_while_ago(flow, person["id"])
+    flow.act_as(person)
+    too_many = await flow.post("/api/users/me/onboarding/complete", json={"steps": ALL_STEPS + ["x"] * 7})
+    assert too_many.status_code == 422
+    too_long = await flow.post("/api/users/me/onboarding/complete", json={"steps": ALL_STEPS[:-1] + ["y" * 41]})
+    assert too_long.status_code == 422
+    only_unknown = await flow.post("/api/users/me/onboarding/complete", json={"steps": ["profile"] * 6 + ["egal"] * 6})
+    assert only_unknown.status_code == 400
+    assert await tour_signal(flow, person["id"]) is None
+    # Bekannte plus ein paar unbekannte (höchstens zwölf, je höchstens 40 Zeichen): die bekannten zählen.
+    extra = await flow.post("/api/users/me/onboarding/complete", json={"steps": ALL_STEPS + ["spaeter-neu", "x" * 40]})
+    assert extra.status_code == 200 and extra.json()["first"] is True
+    assert onboarding.ready_to_finish({}) is False
+    assert onboarding.ready_to_finish({onboarding.SEEN_FIELD: "kaputt"}) is False
+
+
+@pytest.mark.asyncio
 async def test_abschluss_braucht_alle_schritte(flow):
     person = await new_account(flow, "halbweg")
     flow.act_as(person)
@@ -136,12 +190,11 @@ async def test_abschluss_braucht_alle_schritte(flow):
 @pytest.mark.asyncio
 async def test_abschluss_setzt_das_signal_genau_einmal(flow):
     person = await new_account(flow, "kompassträger")
-    flow.act_as(person)
-    done = await flow.post("/api/users/me/onboarding/complete", json={"steps": ALL_STEPS})
+    done = await finish(flow, person)
     assert done.status_code == 200, done.text
     body = done.json()
     assert body["completed"] is True and body["first"] is True and body["newly_awarded"] >= 1
-    assert body["completed_at"] and body["seen_at"], "fertig heißt auch gesehen"
+    assert body["completed_at"] and body["seen_at"]
     assert body["auto"] is False and body["hint"] is False
     signal = await tour_signal(flow, person["id"])
     assert signal["count"] == 1
@@ -191,7 +244,7 @@ async def test_fremde_konten_bleiben_unberuehrt(flow):
     bernd = await new_account(flow, "bernd-probe")
     flow.act_as(anna)
     assert (await flow.post("/api/users/me/onboarding/seen")).status_code == 200
-    assert (await flow.post("/api/users/me/onboarding/complete", json={"steps": ALL_STEPS})).status_code == 200
+    assert (await finish(flow, anna)).status_code == 200
     stored = await flow.db.users.find_one({"id": bernd["id"]}, {"_id": 0, **{field: 1 for field in onboarding.FIELDS}})
     assert stored == {"onboarding_auto": True}
     assert await tour_signal(flow, bernd["id"]) is None
@@ -223,8 +276,7 @@ async def test_auskunft_und_loeschung(flow):
     from services import account_erasure
 
     person = await new_account(flow, "datenprobe")
-    flow.act_as(person)
-    assert (await flow.post("/api/users/me/onboarding/complete", json={"steps": ALL_STEPS})).status_code == 200
+    assert (await finish(flow, person)).status_code == 200
     assert (await flow.post("/api/users/me/onboarding/hint/close")).status_code == 200
     export = await _user_data_export(flow.db, person["id"])
     assert set(onboarding.FIELDS) <= set(export["user"])
