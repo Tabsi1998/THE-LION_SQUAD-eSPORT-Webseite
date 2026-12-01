@@ -79,6 +79,12 @@ function DutyNoticeRedirect() {
   return <Navigate to={`/events/${encodeURIComponent(slug)}/dienst`} replace />;
 }
 
+// Schicht-Wünsche (#2718): Glocke, Push und Mail nennen /dienst/<event>/wuensche - die Website führt auf die Abfrage.
+function DutyWishesRedirect() {
+  const { slug } = useParams();
+  return <Navigate to={`/events/${encodeURIComponent(slug)}/dienst/wuensche`} replace />;
+}
+
 function GalleryLegacyRedirect() {
   const { slug } = useParams();
   return <Navigate to={slug ? `/galerie/${slug}` : "/galerie"} replace />;
@@ -129,6 +135,7 @@ const EventsPage = lazyPage(() => import("@/pages/public/EventsPage"));
 const EventLeadPage = lazyPage(() => import("@/pages/public/EventLeadPage"));
 // „Mein Dienst“ am Event (#2635): eigene Dienste und der ganze veröffentlichte Plan - nur für Eingeteilte (der Server prüft).
 const EventDutyPage = lazyPage(() => import("@/pages/public/EventDutyPage"));
+const EventDutyWishesPage = lazyPage(() => import("@/pages/public/EventDutyWishesPage"));
 const CalendarPage = lazyPage(() => import("@/pages/public/CalendarPage"));
 const AdventCalendarPage = lazyPage(() => import("@/pages/public/AdventCalendarPage"));
 const EventDetailPage = lazyPage(() => import("@/pages/public/EventDetailPage"));
@@ -392,7 +399,9 @@ function App() {
           <Route path="/events/:slug/live" element={<EventLivePage />} />
           <Route path="/events/:slug/leitung" element={<EventLeadPage />} />
           <Route path="/events/:slug/dienst" element={<ProtectedRoute><EventDutyPage /></ProtectedRoute>} />
+          <Route path="/events/:slug/dienst/wuensche" element={<ProtectedRoute><EventDutyWishesPage /></ProtectedRoute>} />
           <Route path="/dienst/:slug" element={<DutyNoticeRedirect />} />
+          <Route path="/dienst/:slug/wuensche" element={<DutyWishesRedirect />} />
           <Route path="/calendar" element={<CalendarPage />} />
           {/* „Mein Kalender“ (#1788): nur die eigenen Termine, auch ohne Abo - der Reiter neben „Alle“. */}
           <Route path="/calendar/mine" element={<CalendarPage />} />

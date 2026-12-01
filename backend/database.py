@@ -276,6 +276,16 @@ async def init_indexes():
                                         name="duty_requests_one_open")
     await db.duty_area_templates.create_index("id", unique=True)
     await db.duty_area_templates.create_index("name_key", unique=True)
+    # Schichten (#2718): Schicht-Sätze mit eindeutigem Namen; Schicht-Wünsche je Plan, Person und Tag genau einer (auch wer eingeladen
+    # ist), je Person (Kontolöschung, Auskunft, Dienst-Übersicht), je Event (Löschen des Events) und nach Tag (Frist).
+    await db.duty_shift_templates.create_index("id", unique=True)
+    await db.duty_shift_templates.create_index("name_key", unique=True)
+    await db.duty_shift_wishes.create_index("id", unique=True)
+    await db.duty_shift_wishes.create_index([("roster_id", 1), ("user_id", 1), ("event_day", 1)], unique=True)
+    await db.duty_shift_wishes.create_index([("user_id", 1), ("event_day", 1)])
+    await db.duty_shift_wishes.create_index("event_id")
+    await db.duty_shift_wishes.create_index("event_day")
+    await db.duty_shift_wishes.create_index("invited_by")
     # Nachricht an alle Angemeldeten (#1372): das Protokoll je Event, neueste zuerst.
     await db.event_messages.create_index([("event_id", 1), ("created_at", -1)])
     # Hinweis der Turnierleitung (#1166): je Turnier bzw. Event die neuesten zuerst. Die Sperre gegen Doppelversand ist

@@ -1053,6 +1053,15 @@ async def _safe_ops_retention():
             logger.info(f"[scheduler] duty_request_reasons cleared={cleared}")
     except Exception as exc:
         _log_task_failure("ops_retention_duty_reasons", exc)
+    # Schicht-Wünsche (#2718): Wunsch und Notiz 30 Tage nach dem Tag - eigene Frist, eigener Schritt.
+    try:
+        from database import get_db
+        from services.duty_shift_wishes import purge as purge_shift_wishes
+        removed = await purge_shift_wishes(get_db())
+        if removed:
+            logger.info(f"[scheduler] duty_shift_wishes removed={removed}")
+    except Exception as exc:
+        _log_task_failure("ops_retention_duty_shift_wishes", exc)
 
 
 async def _safe_media_scan_purge():

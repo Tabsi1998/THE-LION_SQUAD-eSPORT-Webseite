@@ -104,18 +104,21 @@ EXTRA_DAYS_MAX = 3
 
 def plan_days(event: dict | None, setup_days: int = 0, teardown_days: int = 0) -> list[dict]:
     """Die Tage des Dienstplans: die Tage des Events (``kind: event``) und davor bzw. danach bis zu drei Aufbau- und Abbau-Tage
-    (``kind: setup``/``teardown``, Titel „Aufbau“/„Abbau“) - ohne Event-Zeiten; dort gilt „außerhalb der Event-Zeiten“ nicht."""
-    days = [{**day, "kind": EVENT} for day in event_days(event)]
+    (``kind: setup``/``teardown``, Titel „Aufbau“/„Abbau“) - ohne Event-Zeiten; dort gilt „außerhalb der Event-Zeiten“ nicht.
+
+    ``key`` (#2718): der Tag relativ zum Event - ``event:<n>`` (n-ter Event-Tag), ``setup:<k>`` (k Tage vor dem ersten Event-Tag),
+    ``teardown:<k>`` (k Tage nach dem letzten). Daran hängen die Tage einer Schicht, damit sie einer Verschiebung folgen."""
+    days = [{**day, "kind": EVENT, "key": f"{EVENT}:{index}"} for index, day in enumerate(event_days(event), start=1)]
     if not days:
         return []
     first, last = date.fromisoformat(days[0]["date"]), date.fromisoformat(days[-1]["date"])
     setup = min(max(0, int(setup_days or 0)), EXTRA_DAYS_MAX)
     teardown = min(max(0, int(teardown_days or 0)), EXTRA_DAYS_MAX)
     extra = {"start": None, "end": None, "start_at": None, "end_at": None, "door_at": None}
-    before = [{**extra, "date": (first - ONE_DAY * offset).isoformat(), "title": EXTRA_LABELS[SETUP], "kind": SETUP}
+    before = [{**extra, "date": (first - ONE_DAY * offset).isoformat(), "title": EXTRA_LABELS[SETUP], "kind": SETUP, "key": f"{SETUP}:{offset}"}
               for offset in range(setup, 0, -1)]
-    after = [{**extra, "date": (last + ONE_DAY * offset).isoformat(), "title": EXTRA_LABELS[TEARDOWN], "kind": TEARDOWN}
-             for offset in range(1, teardown + 1)]
+    after = [{**extra, "date": (last + ONE_DAY * offset).isoformat(), "title": EXTRA_LABELS[TEARDOWN], "kind": TEARDOWN,
+              "key": f"{TEARDOWN}:{offset}"} for offset in range(1, teardown + 1)]
     return before + days + after
 
 
@@ -166,6 +169,33 @@ def minutes(start, end) -> int:
     if not first or not last:
         return 0
     return int((last - first).total_seconds() // 60)
+
+
+def zone_word(moment) -> str:
+    """In der doppelten Stunde der Umstellung im Oktober (02:00–02:59 gibt es zweimal): „Sommerzeit“ bzw. „Winterzeit“ - sonst leer
+    (Review #2718, L3). Für Meldungen, damit „02:30“ eindeutig ist."""
+    value = as_utc(moment)
+    if not value:
+        return ""
+    local = value.astimezone(VIENNA)
+    other = local.replace(fold=1 - local.fold)
+    if other.utcoffset() == local.utcoffset():
+        return ""
+    return "Sommerzeit" if local.dst() else "Winterzeit"
+
+
+def clock_range(start, end) -> str:
+    """„10:00–14:00“ in Wiener Uhr; in der doppelten Stunde mit „(Sommerzeit)“/„(Winterzeit)“ - einmal, wenn beide gleich sind."""
+    first, last = as_utc(start), as_utc(end)
+    if not first or not last:
+        return ""
+    words = (zone_word(first), zone_word(last))
+    begin, finish = _vienna_clock(first), _vienna_clock(last)
+    if words[0] and words[0] == words[1]:
+        return f"{begin}–{finish} ({words[0]})"
+    begin += f" ({words[0]})" if words[0] else ""
+    finish += f" ({words[1]})" if words[1] else ""
+    return f"{begin}–{finish}"
 
 
 def wall_clocks(start, end) -> tuple[str, str]:

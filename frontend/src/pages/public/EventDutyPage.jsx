@@ -6,7 +6,7 @@
 // der Leitung; Tausch-Anfragen an die Person stehen ganz oben zum Zusagen oder Ablehnen.
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { Link, useParams } from "react-router-dom";
-import { ArrowLeftRight, Coffee, ListChecks, MapPin, MessageSquarePlus, Phone, UserRound } from "lucide-react";
+import { ArrowLeftRight, ArrowRight, Coffee, ListChecks, MapPin, MessageSquarePlus, Phone, Sun, UserRound } from "lucide-react";
 import { toast } from "sonner";
 import { PublicLayout } from "@/components/tls/PublicLayout";
 import { Breadcrumbs } from "@/components/tls/Breadcrumbs";
@@ -31,6 +31,12 @@ export function dutyCalendarItem(block, area = {}, event = {}) {
     start: block.start_at, end: block.end_at, location: where || null, detail: "Dienst – alles weitere unter „Mein Dienst“",
     url: typeof window !== "undefined" ? `${window.location.origin}${path}` : path, icsPath: `/api/calendar/duty/${encodeURIComponent(block.id)}.ics`,
   };
+}
+
+/** Die Frist der Schicht-Wünsche (#2718) - das Ende des gewählten Tages, darum der Tag davor um 23:59: „Fr 13. März“. */
+export function wishDeadline(value) {
+  const at = Date.parse(value);
+  return Number.isFinite(at) ? formatWhen(at - 60000, { time: false, relative: false }) : "";
 }
 
 /** Die eigenen Blöcke je Tag: Dienste mit den Pausen, die in ihnen liegen; Pausen ohne Dienst stehen für sich. */
@@ -161,6 +167,22 @@ export default function EventDutyPage() {
           ) : null}
         </header>
 
+        {/* Schicht-Wünsche (#2718): Die Leitung fragt, welche Schicht passt - bis zur Frist änderbar. */}
+        {data.shift_wishes && !event.cancelled ? (
+          <Link to={data.shift_wishes.url} data-testid="event-duty-wishes"
+            className="mb-10 flex flex-wrap items-center justify-between gap-3 rounded-sm border border-[#29B6E8]/40 bg-[#29B6E8]/[0.06] px-4 py-3 hover:bg-[#29B6E8]/10 focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#29B6E8]">
+            <span className="min-w-0">
+              <span className="block font-semibold text-white">{data.shift_wishes.answered ? "Deine Schicht-Wünsche sind abgegeben" : "Welche Schicht passt dir?"}</span>
+              <span className="block tls-type-small text-white/70">
+                {data.shift_wishes.answered ? "Ändern geht bis " : "Die Leitung fragt – sag es bis "}{wishDeadline(data.shift_wishes.deadline_at)}.
+              </span>
+            </span>
+            <span className="inline-flex shrink-0 items-center gap-1 tls-type-label text-[#29B6E8]">
+              {data.shift_wishes.answered ? "Ansehen" : "Wünsche abgeben"} <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
+            </span>
+          </Link>
+        ) : null}
+
         {(data.incoming || []).length ? (
           <section aria-labelledby="duty-incoming-heading" className="mb-10" data-testid="event-duty-incoming">
             <h2 id="duty-incoming-heading" className="tls-type-section mb-4">Tausch-Anfragen</h2>
@@ -195,7 +217,15 @@ export default function EventDutyPage() {
           <div className="space-y-8">
             {days.map((day, dayIndex) => (
               <div key={day.date}>
-                <h3 className="tls-type-label mb-3 text-white/60">{dayLabel(day.date)}{dayTitles[day.date] ? ` · ${dayTitles[day.date]}` : ""}</h3>
+                <h3 className="tls-type-label mb-3 flex flex-wrap items-center gap-x-3 gap-y-1 text-white/60">
+                  <span>{dayLabel(day.date)}{dayTitles[day.date] ? ` · ${dayTitles[day.date]}` : ""}</span>
+                  {/* „Halber Tag frei“ (#2718): nur ein Teil der Schichten - der Rest ist frei. */}
+                  {data.day_free?.[day.date] ? (
+                    <span className="inline-flex items-center gap-1.5 rounded-sm border border-ok/40 bg-ok/10 px-2 py-0.5 normal-case tracking-normal text-white" data-testid={`event-duty-free-${day.date}`}>
+                      <Sun className="h-3.5 w-3.5 text-ok" aria-hidden="true" /> Halber Tag frei · {data.day_free[day.date].text}
+                    </span>
+                  ) : null}
+                </h3>
                 <StaggerIn as="ul" className="space-y-3">
                   {day.blocks.map((block, index) => (
                     <li key={block.id}>
@@ -271,7 +301,10 @@ function DutyCard({ block, area = {}, glow = false, cancelled = false, event = {
     <Glow as="article" active={glow} className={`block rounded-sm border border-white/10 bg-[#121212] p-4 sm:p-5 ${cancelled ? "opacity-75" : ""}`}
       data-testid={`event-duty-block-${block.id}`} data-cancelled={cancelled ? "true" : undefined}>
       <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
-        <p className={`text-2xl font-bold tabular-nums text-white sm:text-3xl ${cancelled ? "line-through decoration-white/50" : ""}`}>{rangeText(block.start_at, block.end_at)}</p>
+        {/* Schicht (#2718): „Früh · 08:00–13:00“ - der Name so, wie die Leitung ihn vergeben hat. */}
+        <p className={`text-2xl font-bold tabular-nums text-white sm:text-3xl tls-wrap ${cancelled ? "line-through decoration-white/50" : ""}`} data-testid={`event-duty-time-${block.id}`}>
+          {block.shift_name ? <span className="text-white/70">{block.shift_name} · </span> : null}{rangeText(block.start_at, block.end_at)}
+        </p>
         <p className={`tls-type-small ${cancelled ? "font-semibold text-warn" : "text-white/55"}`}>{cancelled ? "Entfällt" : durationText(block.minutes)}</p>
       </div>
       <p className="mt-2 flex items-center gap-2 text-lg font-semibold text-white">
