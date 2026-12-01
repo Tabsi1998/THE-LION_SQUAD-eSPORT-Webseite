@@ -16,14 +16,19 @@ export function DutyShiftSheet({ view, shift = null, preset = {}, saving = false
   const days = view.event.days || [];
   const areas = view.roster.areas || [];
   const grid = view.roster.rules?.grid_minutes || 15;
-  const [form, setForm] = useState(() => ({
-    person: shift ? { id: shift.user_id, name: shift.name } : preset.user_id ? { id: preset.user_id, name: view.people.find((p) => p.id === preset.user_id)?.name || "" } : null,
-    kind: shift?.kind || preset.kind || "duty",
-    area_id: shift?.area_id || preset.area_id || areas[0]?.id || "",
-    event_day: shift?.event_day || preset.event_day || days[0]?.date || "",
-    start: shift?.start || preset.start || days[0]?.start || "",
-    end: shift?.end || preset.end || "",
-  }));
+  // `preset` füllt vor - auch bei einem vorhandenen Block (Stufe 2: „Bestätigen, selbst ändern“ übernimmt den Wunsch ins Formular).
+  const [form, setForm] = useState(() => {
+    const personId = preset.user_id || shift?.user_id;
+    const personName = personId === shift?.user_id ? shift?.name : view.people.find((p) => p.id === personId)?.name;
+    return {
+      person: personId ? { id: personId, name: personName || "" } : null,
+      kind: preset.kind || shift?.kind || "duty",
+      area_id: preset.area_id || shift?.area_id || areas[0]?.id || "",
+      event_day: preset.event_day || shift?.event_day || days[0]?.date || "",
+      start: preset.start || shift?.start || days[0]?.start || "",
+      end: preset.end || shift?.end || "",
+    };
+  });
   const [problem, setProblem] = useState("");
   const set = (key, value) => { setForm((current) => ({ ...current, [key]: value })); setProblem(""); };
   const day = days.find((row) => row.date === form.event_day);

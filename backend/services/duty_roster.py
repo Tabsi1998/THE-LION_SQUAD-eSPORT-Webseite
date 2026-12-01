@@ -19,6 +19,10 @@ schreibt mehrere Dokumente - ebenfalls unter dieser Sperre; jede Person bekommt 
 
 Sichtbar ist der Plan nur den Eingeteilten (ganzer veröffentlichter Plan mit Namen, Telefon der Ansprechperson nur im eigenen
 Bereich) und der Leitung (Bereiche ``tournaments`` oder ``club``). Öffentlich ist nichts davon. Im Protokoll stehen nur Kennungen.
+
+Stufe 2: Änderungswünsche (``services/duty_requests.py``, in ``admin_view`` und ``my_view``), Pausen-Vorschläge
+(``services/duty_breaks.py``, übernommen mit ``apply_break_suggestions``), Vorlagen (``services/duty_templates.py``), Erinnerungen
+(``services/duty_reminders.py``), Kalender (``services/club_calendar.py``, ``duty_items``) und Druck (``print_view``).
 """
 from __future__ import annotations
 
@@ -359,6 +363,10 @@ async def admin_view(db, event: dict) -> dict:
     marks = duty_checks.shift_hint_codes(hints)
     first_publish = roster.get("published_version") is None
     pending = outgoing(all_shifts, roster)
+    # Stufe 2: Pausen-Vorschläge, die die Mindestbesetzung halten. Die Änderungswünsche hängt ``duty_requests.admin_view`` an.
+    from services import duty_breaks
+
+    suggestions = duty_breaks.suggest(days=days, rules=rules, areas=areas, shifts=shifts, names=names)
     return {
         "event": {**_event_head(event, days), "parent_event": await _parent(db, event)},
         "roster": {
@@ -389,6 +397,7 @@ async def admin_view(db, event: dict) -> dict:
             "people": [{"user_id": uid, "name": names.get(uid) or "Unbekannt", **message}
                        for uid, message in sorted(pending.items(), key=lambda item: (names.get(item[0]) or "").casefold())],
         },
+        "break_suggestions": suggestions,
     }
 
 
@@ -652,6 +661,75 @@ async def delete_shift(db, event: dict, shift_id: str, expected, me: dict) -> No
     await _audit(db, "duty.shift.delete", me, event, {"shift_id": shift_id, "user_id": shift.get("user_id")})
 
 
+async def apply_break_suggestions(db, event: dict, ids: list[str], expected, me: dict) -> int:
+    """Pausen-Vorschläge übernehmen (Stufe 2): unter der Sperre neu gerechnet, übernommen wird nur, was dann noch genau so
+    vorgeschlagen ist - sonst 409. Alles in einer Fassung."""
+    from services import duty_breaks
+
+    wanted = [str(item) for item in ids or [] if item]
+    if not wanted:
+        raise DutyError(400, "Bitte mindestens einen Vorschlag wählen.")
+    async with _Locked(db, event):
+        roster = await load_roster(db, event)
+        expected = _check_version(roster, expected)
+        shifts = await load_shifts(db, roster)
+        live = [shift for shift in shifts if not shift.get("removed")]
+        names = {uid: person["name"] for uid, person in (await _people(db, {s.get("user_id") for s in live})).items()}
+        suggestions = {row["id"]: row for row in duty_breaks.suggest(days=plan_days(event, roster), rules=duty_checks.rules_of(roster),
+                                                                     areas=roster.get("areas") or [], shifts=live, names=names)}
+        missing = [item for item in wanted if item not in suggestions]
+        if missing:
+            raise DutyError(409, "Die Vorschläge haben sich inzwischen geändert – bitte neu laden und noch einmal wählen.")
+        if len(live) + len(wanted) > SHIFT_MAX:
+            raise DutyError(400, f"Höchstens {SHIFT_MAX} Blöcke je Dienstplan.")
+        day_kinds = {day["date"]: day.get("kind") or duty_time.EVENT for day in plan_days(event, roster)}
+        rows = []
+        for item in dict.fromkeys(wanted):
+            row = suggestions[item]
+            candidate = {"id": item, "user_id": row["user_id"], "area_id": row["area_id"], "kind": "break", "event_day": row["event_day"],
+                         "start_at": row["start_at"], "end_at": row["end_at"]}
+            if duty_checks.conflict(candidate, live + rows):
+                raise DutyError(409, "Die Vorschläge haben sich inzwischen geändert – bitte neu laden und noch einmal wählen.")
+            rows.append(candidate)
+        now = now_utc().isoformat()
+        stored = await _bump(db, roster, expected, me, now)
+        for row in rows:
+            await db.duty_shifts.insert_one({**row, "id": new_id(), "event_id": event["id"], "roster_id": stored["id"],
+                                             "day_kind": day_kinds.get(row["event_day"], duty_time.EVENT), "published": None, "published_at": None,
+                                             "removed": False, "seen_at": None, "created_at": now, "created_by": me["id"], "updated_at": now,
+                                             "updated_by": me["id"]})
+    await _audit(db, "duty.breaks.apply", me, event, {"count": len(rows)})
+    return len(rows)
+
+
+async def print_view(db, event: dict, *, phone: bool = False) -> dict:
+    """Druck je Bereich bzw. Tag (Stufe 2) für die Leitung: der aktuelle Stand mit Namen (ohne entfernte Blöcke), das Telefon der
+    Ansprechperson nur mit ``phone``. ``pending``/``draft``: der Ausdruck weicht vom veröffentlichten Stand ab."""
+    roster = await load_roster(db, event)
+    days = plan_days(event, roster)
+    all_shifts = await load_shifts(db, roster)
+    shifts = [shift for shift in all_shifts if not shift.get("removed")]
+    areas = roster.get("areas") or []
+    people = await _people(db, {s.get("user_id") for s in shifts} | {a.get("contact_user_id") for a in areas})
+    names = {uid: person["name"] for uid, person in people.items()}
+    head = _event_head(event, days)
+    places = {place["key"]: place["name"] for place in head["locations"]}
+    return {
+        "event": {key: head[key] for key in ("id", "name", "slug", "status", "days", "start_date", "end_date")},
+        "draft": roster.get("published_version") is None,
+        "pending": has_pending(roster, all_shifts),
+        "published_at": roster.get("published_at"),
+        "phone": bool(phone),
+        "areas": [{"id": area["id"], "name": area.get("name") or "Bereich", "color": area.get("color"), "place": area.get("place") or "",
+                   "location": places.get(area.get("location_key")) or None,
+                   "contact_name": names.get(area.get("contact_user_id")) if area.get("contact_user_id") else None,
+                   "contact_phone": (area.get("contact_phone") or None) if phone else None} for area in areas],
+        "blocks": [{"id": shift["id"], "area_id": shift.get("area_id"), "user_id": shift.get("user_id"), "kind": shift.get("kind") or "duty",
+                    "name": names.get(shift.get("user_id")) or "Unbekannt", "event_day": shift.get("event_day"),
+                    "start_at": shift.get("start_at"), "end_at": shift.get("end_at")} for shift in shifts],
+    }
+
+
 async def mark_schedule_checked(db, event: dict, expected, me: dict) -> None:
     async with _Locked(db, event):
         roster = await load_roster(db, event)
@@ -774,6 +852,10 @@ async def publish(db, event: dict, expected, me: dict) -> dict:
                 await db.duty_shifts.delete_one({"id": shift["id"]})
             elif shift.get("published") != _snapshot(shift):
                 await db.duty_shifts.update_one({"id": shift["id"]}, {"$set": {"published": _snapshot(shift), "published_at": now}})
+    # Weggefallene oder an eine andere Person gegangene Blöcke (Stufe 2): ``duty_requests.publish`` schließt ihre offenen
+    # Änderungswünsche - die Person erfährt „entfällt“ ohnehin.
+    gone = [shift["id"] for shift in shifts if shift.get("removed")
+            or (shift.get("published") and shift["published"].get("user_id") != shift.get("user_id"))]
     version = stored["version"]
     starts: dict[str, str] = {}
     for shift in sorted(current, key=lambda row: row.get("start_at") or ""):
@@ -787,7 +869,7 @@ async def publish(db, event: dict, expected, me: dict) -> dict:
     sent = await _notify(db, event, stored, version, messages, starts=starts)
     await _audit(db, "duty.publish", me, event, {"roster_id": stored["id"], "version": version, "first": first,
                                                  "recipients": len(messages), **sent})
-    return {"version": version, "first": first, "recipients": len(messages), **sent}
+    return {"version": version, "first": first, "recipients": len(messages), **sent, "roster_id": stored["id"], "gone_shift_ids": gone}
 
 
 TITLES = {"new": "Dein Dienstplan", "changed": "Dein Dienst hat sich geändert", "removed": "Dein Dienst entfällt"}
@@ -994,6 +1076,9 @@ async def my_view(db, event: dict, user: dict | None, now: datetime | None = Non
     from services.visibility import lead_can_see
 
     visible = event.get("status") != "draft" and await lead_can_see(user, event.get("visibility") or "public")
+    # Stufe 2: Wünsche gehen nur zu Bereichen, die es im Plan noch gibt. Eigene Wünsche und Tausch-Anfragen hängt
+    # ``duty_requests.my_view`` an.
+    current_area_ids = {area["id"] for area in roster.get("areas") or []}
     return {
         "event": {"id": event["id"], "name": event.get("name") or "Event", "slug": event.get("slug"), "status": event.get("status"),
                   "cancelled": event.get("status") == "cancelled", "url": f"/events/{event.get('slug') or event['id']}" if visible else None,
@@ -1001,7 +1086,7 @@ async def my_view(db, event: dict, user: dict | None, now: datetime | None = Non
         "published_at": roster.get("published_at"),
         "first_seen": bool(unseen),
         "mine": [block(row) for row in sorted(mine, key=lambda row: row.get("start_at") or "")],
-        "areas": [area_view(area) for area in areas.values()],
+        "areas": [{**area_view(area), "wishable": area["id"] in current_area_ids} for area in areas.values()],
         "plan": plan,
     }
 
@@ -1106,6 +1191,8 @@ async def overview(db, now: datetime | None = None, limit: int = OVERVIEW_PAGE) 
                 "blocks": len([shift for shift in live if shift.get("kind", "duty") == "duty"]),
                 "pending": has_pending(roster, own),
                 "published_at": roster.get("published_at"), "schedule_changed": bool(roster.get("schedule_changed_at")),
+                # Stufe 2: ``duty_requests.overview`` zählt daran die offenen Änderungswünsche.
+                "id": roster["id"], "requests_open": 0,
             },
             "past": _overview_key(event | {"name": event.get("name") or "Event"}, current)[0] == 2,
         })
@@ -1159,9 +1246,10 @@ async def archive_block_reason(db, event: dict, now: datetime | None = None) -> 
 
 
 async def forget_event(db, event_id: str) -> None:
-    """Das Event wird gelöscht: Plan und Blöcke gehen mit."""
+    """Das Event wird gelöscht: Plan, Blöcke und Änderungswünsche gehen mit."""
     await db.duty_shifts.delete_many({"event_id": event_id})
     await db.duty_rosters.delete_many({"event_id": event_id})
+    await db.duty_requests.delete_many({"event_id": event_id})
 
 
 # ---------------------------------------------------------------- Datenschutz

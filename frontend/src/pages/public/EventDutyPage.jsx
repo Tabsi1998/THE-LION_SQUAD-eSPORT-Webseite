@@ -2,19 +2,36 @@
 // und antwortet allen anderen 404, auch bei vereinsinternen Events und Unter-Events). Oben die eigenen Dienste: Uhrzeit, Bereich, Ort,
 // Aufgaben, Pause, Ansprechperson - das Telefon nur im eigenen Bereich. Darunter der ganze Plan: wer wann wo ist, mit Namen.
 // Am Handy zuerst gedacht; die eigenen Karten steigen beim ersten Öffnen gestaffelt auf, neu Veröffentlichtes leuchtet einmal.
+// Stufe 2: je Dienst „In den Kalender“ (Datei vom Server mit Erinnerung) und „Änderung wünschen“ samt Stand des Wunsches und Antwort
+// der Leitung; Tausch-Anfragen an die Person stehen ganz oben zum Zusagen oder Ablehnen.
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { Link, useParams } from "react-router-dom";
-import { Coffee, ListChecks, MapPin, Phone, UserRound } from "lucide-react";
+import { ArrowLeftRight, Coffee, ListChecks, MapPin, MessageSquarePlus, Phone, UserRound } from "lucide-react";
+import { toast } from "sonner";
 import { PublicLayout } from "@/components/tls/PublicLayout";
 import { Breadcrumbs } from "@/components/tls/Breadcrumbs";
 import { StatusChip } from "@/components/tls/StatusChip";
+import { AddToCalendar } from "@/components/tls/AddToCalendar";
 import { SkeletonDetailHeader, SkeletonLines } from "@/components/tls/Skeleton";
 import { Glow } from "@/components/tls/motion/Glow";
 import { StaggerIn } from "@/components/tls/motion/StaggerIn";
 import { useDocumentTitle } from "@/hooks/useDocumentTitle";
-import { api } from "@/lib/api";
+import { api, formatRequestError } from "@/lib/api";
 import { formatRange, formatWhen } from "@/lib/datetime";
-import { areaColor, dayLabel, durationText, rangeText } from "@/lib/dutyRoster";
+import { REQUEST_CHIP, areaColor, dayLabel, durationText, rangeText, requestFor, requestable, swapOptions } from "@/lib/dutyRoster";
+import { DutyRequestSheet } from "@/pages/public/duty/DutyRequestSheet";
+
+/** Ein eigener Dienst als Termin für „In den Kalender“ - Titel wie am Server (services/club_calendar.py, duty_item), ohne fremde
+ * Namen und ohne Telefon; die Datei kommt vom Server und trägt die Erinnerung eine Stunde vorher. */
+export function dutyCalendarItem(block, area = {}, event = {}) {
+  const where = [area.location, area.place].filter(Boolean).join(" · ");
+  const path = `/events/${event.slug || event.id}/dienst`;
+  return {
+    id: `duty-${block.id}`, kind: "club", title: `Dienst: ${area.name || "Bereich"} · ${event.name || "Event"}`,
+    start: block.start_at, end: block.end_at, location: where || null, detail: "Dienst – alles weitere unter „Mein Dienst“",
+    url: typeof window !== "undefined" ? `${window.location.origin}${path}` : path, icsPath: `/api/calendar/duty/${encodeURIComponent(block.id)}.ics`,
+  };
+}
 
 /** Die eigenen Blöcke je Tag: Dienste mit den Pausen, die in ihnen liegen; Pausen ohne Dienst stehen für sich. */
 export function myDays(mine = []) {
@@ -60,6 +77,37 @@ export default function EventDutyPage() {
   const days = useMemo(() => myDays(data?.mine || []), [data]);
   const plan = data?.plan || [];
   const shownPlan = plan.find((row) => row.date === planDay) || plan[0] || null;
+  const [asking, setAsking] = useState(null);
+  const [busy, setBusy] = useState(false);
+
+  // Wunsch abgeben, zurückziehen, beim Tausch zusagen oder ablehnen: der Server antwortet mit „Mein Dienst“ neu.
+  const send = async (path, body, success) => {
+    setBusy(true);
+    try {
+      const { data: view } = await api.post(`/events/${encodeURIComponent(slug)}/dienst/${path}`, body);
+      setData(view);
+      if (success) toast.success(success);
+      return null;
+    } catch (err) {
+      return formatRequestError(err, "Das hat nicht geklappt.");
+    } finally {
+      setBusy(false);
+    }
+  };
+  const submitRequest = async (payload) => {
+    const error = await send("wuensche", payload, payload.kind === "swap" ? "Anfrage verschickt – jetzt sagt die andere Person zu oder ab." : "Wunsch abgegeben – die Leitung meldet sich.");
+    if (!error) setAsking(null);
+    return error;
+  };
+  const withdraw = async (request) => {
+    const error = await send(`wuensche/${encodeURIComponent(request.id)}/zurueckziehen`, {}, "Wunsch zurückgezogen.");
+    if (error) toast.error(error);
+  };
+  const answer = async (request, accept) => {
+    const error = await send(`wuensche/${encodeURIComponent(request.id)}/antwort`, { accept },
+      accept ? "Zugesagt – jetzt entscheidet die Leitung." : "Abgelehnt – dein Dienst bleibt.");
+    if (error) toast.error(error);
+  };
 
   if (missing) {
     return (
@@ -113,6 +161,35 @@ export default function EventDutyPage() {
           ) : null}
         </header>
 
+        {(data.incoming || []).length ? (
+          <section aria-labelledby="duty-incoming-heading" className="mb-10" data-testid="event-duty-incoming">
+            <h2 id="duty-incoming-heading" className="tls-type-section mb-4">Tausch-Anfragen</h2>
+            <ul className="space-y-3">
+              {data.incoming.map((row) => (
+                <li key={row.id}>
+                  <Glow as="article" active className="block rounded-sm border border-[#29B6E8]/40 bg-[#29B6E8]/[0.06] p-4 sm:p-5" data-testid={`event-duty-incoming-${row.id}`}>
+                    <p className="flex items-center gap-2 font-semibold text-white">
+                      <ArrowLeftRight className="h-4 w-4 shrink-0 text-[#29B6E8]" aria-hidden="true" />
+                      <span className="tls-wrap">{row.from_name} fragt nach einem Tausch</span>
+                    </p>
+                    <dl className="mt-3 grid gap-2 text-white/85 sm:grid-cols-2">
+                      <div className="min-w-0"><dt className="tls-type-label text-white/55">Du übernimmst</dt><dd className="tabular-nums tls-wrap">{row.take_line}</dd></div>
+                      <div className="min-w-0"><dt className="tls-type-label text-white/55">{row.from_name} übernimmt deinen Dienst</dt><dd className="tabular-nums tls-wrap">{row.give_line}</dd></div>
+                    </dl>
+                    <p className="mt-3 tls-type-small text-white/55">Sagst du zu, entscheidet danach die Leitung. Bis dahin bleibt alles, wie es ist.</p>
+                    <div className="mt-4 flex flex-wrap gap-2">
+                      <button type="button" onClick={() => answer(row, true)} disabled={busy} data-testid={`event-duty-incoming-yes-${row.id}`}
+                        className="tls-btn tls-btn--primary inline-flex min-h-11 items-center rounded-sm px-4 tls-type-label">Zusagen</button>
+                      <button type="button" onClick={() => answer(row, false)} disabled={busy} data-testid={`event-duty-incoming-no-${row.id}`}
+                        className="tls-btn tls-btn--quiet inline-flex min-h-11 items-center rounded-sm px-4 tls-type-label">Ablehnen</button>
+                    </div>
+                  </Glow>
+                </li>
+              ))}
+            </ul>
+          </section>
+        ) : null}
+
         <section aria-labelledby="duty-mine-heading" className="mb-12">
           <h2 id="duty-mine-heading" className="tls-type-section mb-4">Deine Dienste</h2>
           <div className="space-y-8">
@@ -122,8 +199,9 @@ export default function EventDutyPage() {
                 <StaggerIn as="ul" className="space-y-3">
                   {day.blocks.map((block, index) => (
                     <li key={block.id}>
-                      <DutyCard block={block} area={areas[block.area_id]} cancelled={event.cancelled}
-                        glow={!event.cancelled && data.first_seen && dayIndex === 0 && index === 0} />
+                      <DutyCard block={block} area={areas[block.area_id]} cancelled={event.cancelled} event={event}
+                        glow={!event.cancelled && data.first_seen && dayIndex === 0 && index === 0}
+                        requests={data.requests || []} busy={busy} onAsk={setAsking} onWithdraw={withdraw} />
                     </li>
                   ))}
                 </StaggerIn>
@@ -131,6 +209,11 @@ export default function EventDutyPage() {
             ))}
           </div>
         </section>
+        {asking ? (
+          <DutyRequestSheet block={asking} area={areas[asking.area_id]} areas={data.areas || []} days={event.days || []} saving={busy}
+            swaps={asking.kind === "break" ? [] : swapOptions(plan)} areaNames={Object.fromEntries((data.areas || []).map((area) => [area.id, area.name]))}
+            onClose={() => setAsking(null)} onSubmit={submitRequest} />
+        ) : null}
 
         {plan.length ? (
           <section aria-labelledby="duty-plan-heading">
@@ -178,9 +261,12 @@ export default function EventDutyPage() {
   );
 }
 
-function DutyCard({ block, area = {}, glow = false, cancelled = false }) {
+function DutyCard({ block, area = {}, glow = false, cancelled = false, event = {}, requests = [], busy = false, onAsk, onWithdraw }) {
   const pauseOnly = block.kind === "break";
   const where = [area.location, area.place].filter(Boolean).join(" · ");
+  const request = requestFor(block.id, requests);
+  const canAsk = requestable(block, { cancelled }) && !request?.open && Boolean(onAsk);
+  const calendar = !pauseOnly && !cancelled && requestable(block) ? dutyCalendarItem(block, area, event) : null;
   return (
     <Glow as="article" active={glow} className={`block rounded-sm border border-white/10 bg-[#121212] p-4 sm:p-5 ${cancelled ? "opacity-75" : ""}`}
       data-testid={`event-duty-block-${block.id}`} data-cancelled={cancelled ? "true" : undefined}>
@@ -220,16 +306,69 @@ function DutyCard({ block, area = {}, glow = false, cancelled = false }) {
             </p>
           ) : null}
           {block.breaks?.length ? (
-            <ul className="space-y-1">
-              {block.breaks.map((pause) => (
-                <li key={pause.id} className="inline-flex items-center gap-2 rounded-sm border border-white/10 bg-white/5 px-2.5 py-1 tls-type-small tabular-nums text-white/80">
-                  <Coffee className="h-4 w-4" aria-hidden="true" /> Pause {rangeText(pause.start_at, pause.end_at)}
-                </li>
-              ))}
+            <ul className="space-y-2">
+              {block.breaks.map((pause) => {
+                const pauseRequest = requestFor(pause.id, requests);
+                const askPause = requestable(pause, { cancelled }) && !pauseRequest?.open && Boolean(onAsk);
+                return (
+                  <li key={pause.id} className="space-y-1">
+                    <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
+                      <span className="inline-flex items-center gap-2 rounded-sm border border-white/10 bg-white/5 px-2.5 py-1 tls-type-small tabular-nums text-white/80">
+                        <Coffee className="h-4 w-4" aria-hidden="true" /> Pause {rangeText(pause.start_at, pause.end_at)}
+                      </span>
+                      {/* Stufe 2: eine Pause im Dienst kann eine andere Zeit bekommen - der Wunsch geht an die Leitung. */}
+                      {askPause ? (
+                        <button type="button" onClick={() => onAsk(pause)} disabled={busy} data-testid={`event-duty-ask-${pause.id}`}
+                          className="tls-btn tls-btn--quiet inline-flex min-h-11 items-center rounded-sm px-3 tls-type-small">Andere Zeit wünschen</button>
+                      ) : null}
+                    </div>
+                    {pauseRequest ? <RequestState request={pauseRequest} busy={busy} onWithdraw={onWithdraw} /> : null}
+                  </li>
+                );
+              })}
             </ul>
           ) : null}
         </div>
       )}
+      {request ? <RequestState request={request} busy={busy} onWithdraw={onWithdraw} /> : null}
+      {calendar || canAsk ? (
+        <div className="mt-4 flex flex-wrap gap-2 border-t border-white/10 pt-4" data-testid={`event-duty-actions-${block.id}`}>
+          {calendar ? <AddToCalendar item={calendar} testId={`event-duty-calendar-${block.id}`} /> : null}
+          {canAsk ? (
+            <button type="button" onClick={() => onAsk(block)} disabled={busy} data-testid={`event-duty-ask-${block.id}`}
+              className="tls-btn tls-btn--quiet inline-flex min-h-11 items-center gap-2 rounded-sm px-4 tls-type-label">
+              <MessageSquarePlus className="h-4 w-4" aria-hidden="true" /> Änderung wünschen
+            </button>
+          ) : null}
+        </div>
+      ) : null}
     </Glow>
+  );
+}
+
+/** Der Wunsch zu einem Block: Stand, was gewünscht ist, Antwort der Leitung - offen mit „Zurückziehen“. */
+function RequestState({ request, busy, onWithdraw }) {
+  const waiting = request.status === "partner" ? `Wartet auf die Zusage von ${request.partner_name || "der anderen Person"}.` : "";
+  return (
+    <div className="mt-4 rounded-sm border border-white/10 bg-white/[0.03] px-3 py-3" data-testid={`event-duty-request-${request.id}`} data-status={request.status}>
+      <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+        <StatusChip kind={REQUEST_CHIP[request.status] || "waiting"} label={`Wunsch: ${request.status_label}`} />
+        <span className="tls-type-small text-white/60">{request.kind_label}</span>
+      </div>
+      {request.wish_text ? <p className="mt-2 tls-type-small tabular-nums text-white/85 tls-wrap">{request.wish_text}</p> : null}
+      {waiting ? <p className="mt-1 tls-type-small text-white/60">{waiting}</p> : null}
+      {request.answer ? (
+        <p className="mt-2 tls-type-small text-white/85 tls-wrap" data-testid={`event-duty-request-answer-${request.id}`}>
+          <span className="font-semibold">Antwort der Leitung:</span> {request.answer}
+        </p>
+      ) : null}
+      {request.status === "approved" && request.applied && !request.in_plan ? (
+        <p className="mt-1 tls-type-small text-white/60">Eingetragen – du siehst es hier, sobald die Leitung die Änderungen veröffentlicht.</p>
+      ) : null}
+      {request.open ? (
+        <button type="button" onClick={() => onWithdraw(request)} disabled={busy} data-testid={`event-duty-withdraw-${request.id}`}
+          className="tls-btn tls-btn--quiet mt-2 inline-flex min-h-11 items-center rounded-sm px-3 tls-type-label">Zurückziehen</button>
+      ) : null}
+    </div>
   );
 }

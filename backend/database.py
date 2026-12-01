@@ -262,6 +262,20 @@ async def init_indexes():
     await db.duty_shifts.create_index("event_id")
     await db.duty_shifts.create_index("user_id")
     await db.duty_shifts.create_index([("published.user_id", 1), ("published.end_at", 1)])
+    # Stufe 2: Erinnerungen suchen veröffentlichte Dienste nach Beginn. Änderungswünsche je Plan (Eingang der Leitung), je Event (Löschen
+    # des Events), je Person und Tausch-Ziel (Kontolöschung, Auskunft, „Mein Dienst“), nach Ende des Blocks (Frist für Begründungen) -
+    # und höchstens ein offener je Block und Person. Vorlagen für Bereiche: der Name ist eindeutig.
+    await db.duty_shifts.create_index("published.start_at")
+    await db.duty_requests.create_index("id", unique=True)
+    await db.duty_requests.create_index([("roster_id", 1), ("status", 1)])
+    await db.duty_requests.create_index("event_id")
+    await db.duty_requests.create_index("user_id")
+    await db.duty_requests.create_index("swap_user_id")
+    await db.duty_requests.create_index("block.end_at")
+    await db.duty_requests.create_index([("shift_id", 1), ("user_id", 1)], unique=True, partialFilterExpression={"open": True},
+                                        name="duty_requests_one_open")
+    await db.duty_area_templates.create_index("id", unique=True)
+    await db.duty_area_templates.create_index("name_key", unique=True)
     # Nachricht an alle Angemeldeten (#1372): das Protokoll je Event, neueste zuerst.
     await db.event_messages.create_index([("event_id", 1), ("created_at", -1)])
     # Hinweis der Turnierleitung (#1166): je Turnier bzw. Event die neuesten zuerst. Die Sperre gegen Doppelversand ist

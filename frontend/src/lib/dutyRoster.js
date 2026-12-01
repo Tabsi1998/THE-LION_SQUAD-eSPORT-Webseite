@@ -217,3 +217,71 @@ export function rosterState(view) {
   if (view?.pending?.has_changes) return { key: "pending", label: "Änderungen offen" };
   return { key: "published", label: "Veröffentlicht" };
 }
+
+// ------------------------------------------------------------------------------------------------ Stufe 2: Wünsche
+
+/** Was sich Eingeteilte wünschen können (#2635, Stufe 2) - dieselben Arten wie am Server (services/duty_requests.py, KINDS). Zu einer
+ * Pause gehen nur andere Zeit und Sonstiges; bei „kann nicht“ und „Sonstiges“ braucht es einen Grund. */
+export const REQUEST_KINDS = [
+  { key: "time", label: "Andere Zeit", hint: "Tag und Uhrzeit, die dir passen.", breaks: true },
+  { key: "area", label: "Anderer Bereich", hint: "Gleiche Zeit, anderer Bereich." },
+  { key: "swap", label: "Tausch mit Person", hint: "Die andere Person sagt zuerst zu, dann entscheidet die Leitung." },
+  { key: "cannot", label: "Kann nicht", hint: "Die Leitung sucht dann eine Lösung.", reason: true },
+  { key: "other", label: "Sonstiges", hint: "Schreib kurz dazu, worum es geht.", breaks: true, reason: true },
+];
+export const REASON_MAX = 500;
+
+/** Die Arten, die zu diesem Block passen. */
+export function requestKindsFor(block) {
+  return REQUEST_KINDS.filter((kind) => block?.kind !== "break" || kind.breaks);
+}
+
+/** Der Stand eines Wunsches als Plakette (StatusChip `kind`): offen wartet, bestätigt mit Haken, abgelehnt ein Problem, sonst erledigt. */
+export const REQUEST_CHIP = { partner: "waiting", open: "waiting", approved: "joined", rejected: "problem", withdrawn: "done", declined: "problem", obsolete: "done" };
+
+/** Kann zu diesem Block noch ein Wunsch abgegeben werden? Nur vor seinem Ende und nicht bei einem abgesagten Event. */
+export function requestable(block, { now = Date.now(), cancelled = false } = {}) {
+  if (!block || cancelled) return false;
+  const end = Date.parse(block.end_at);
+  return Number.isFinite(end) && end > now;
+}
+
+/** Der offene Wunsch zu einem Block - oder, wenn keiner offen ist, der zuletzt entschiedene (für die Antwort der Leitung). */
+export function requestFor(blockId, requests = []) {
+  const own = requests.filter((row) => row.shift_id === blockId);
+  return own.find((row) => row.open) || own[0] || null;
+}
+
+/** Wogegen getauscht werden kann: veröffentlichte Dienste anderer Personen, die noch nicht vorbei sind - aus dem ganzen Plan. */
+export function swapOptions(plan = [], { now = Date.now() } = {}) {
+  const out = [];
+  for (const day of plan) {
+    for (const entry of day.areas || []) {
+      for (const block of entry.blocks || []) {
+        if (block.me || block.kind === "break" || !(Date.parse(block.end_at) > now)) continue;
+        out.push({ id: block.id, name: block.name, area_id: entry.area_id, start_at: block.start_at, end_at: block.end_at, event_day: day.date });
+      }
+    }
+  }
+  return out.sort((a, b) => Date.parse(a.start_at) - Date.parse(b.start_at) || String(a.name).localeCompare(String(b.name), "de"));
+}
+
+// ------------------------------------------------------------------------------------------------ Stufe 2: Vorlagen
+
+/** Ein Bereich als Vorlage: Name, Beschreibung, Aufgaben, Farbe und die Standard-Besetzung aus dem ersten Zeitraum - nie
+ * Ansprechperson, Telefon, Standort oder Zeiten. */
+export function templateFromArea(area) {
+  const first = (area?.staffing || [])[0] || {};
+  const need = Math.max(0, Number(first.min) || 0);
+  return { name: String(area?.name || "").trim(), description: area?.description || "", tasks: area?.tasks || [], color: area?.color || null,
+    min: need, want: Math.max(Number(first.want) || 0, need) };
+}
+
+/** Die Besetzung aus einer Vorlage: je Event-Tag ein Zeitraum über die Zeiten des Tages - nur, wenn die Vorlage eine nennt. Aufbau-
+ * und Abbau-Tage haben keine Zeiten und bleiben leer. */
+export function templateStaffing(template, days = []) {
+  if (!template || !(Number(template.min) || Number(template.want))) return [];
+  return days.filter((day) => !isExtraDay(day) && day.start && day.end).map((day) => ({
+    event_day: day.date, start: day.start, end: day.end, min: Number(template.min) || 0, want: Math.max(Number(template.want) || 0, Number(template.min) || 0),
+  }));
+}

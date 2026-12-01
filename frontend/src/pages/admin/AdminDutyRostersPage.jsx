@@ -3,7 +3,7 @@
 // Vorstand, der die Event-Verwaltung nicht hat. Unter-Events stehen mit dem Event, zu dem sie gehören.
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
-import { ArrowRight, CalendarClock } from "lucide-react";
+import { ArrowRight, CalendarClock, MessageSquareText } from "lucide-react";
 import { AdminLayout } from "@/components/tls/AdminLayout";
 import { StatusChip } from "@/components/tls/StatusChip";
 import { useDocumentTitle } from "@/hooks/useDocumentTitle";
@@ -79,6 +79,13 @@ export default function AdminDutyRostersPage() {
                     <span className="block tls-type-small text-white/45">{rosterLine(row.roster)}</span>
                   </span>
                   <span className="flex shrink-0 flex-wrap items-center gap-3">
+                    {/* Änderungswünsche (Stufe 2), die bei der Leitung liegen. */}
+                    {row.roster?.requests_open ? (
+                      <span className="inline-flex items-center gap-1 tls-type-small text-[#29B6E8]" data-testid={`duty-rosters-requests-${row.id}`}>
+                        <MessageSquareText className="h-4 w-4" aria-hidden="true" />
+                        {row.roster.requests_open === 1 ? "1 Wunsch offen" : `${row.roster.requests_open} Wünsche offen`}
+                      </span>
+                    ) : null}
                     {row.roster?.schedule_changed ? (
                       <span className="inline-flex items-center gap-1 tls-type-small text-warn"><CalendarClock className="h-4 w-4" aria-hidden="true" /> verschoben</span>
                     ) : null}

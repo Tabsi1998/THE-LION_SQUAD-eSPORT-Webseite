@@ -16,6 +16,9 @@ def test_all_takes_every_harness_file_and_the_area_is_a_part_of_it():
     assert "backend/tests/test_tournament_many_registrations_flow.py" in everything
     # Dienstplan (#2635): läuft in der CI auch gegen echtes MongoDB.
     assert "backend/tests/test_duty_roster_flow.py" in area
+    # Stufe 2: Wünsche (ein offener je Block unter eindeutigem Teilindex), Erinnerungen, Vorlagen, Kalender, Druck.
+    for name in ("test_duty_requests_flow.py", "test_duty_reminders_flow.py", "test_duty_extras_flow.py"):
+        assert f"backend/tests/{name}" in area
     assert all(script.USES_HARNESS.search((script.ROOT / path).read_text(encoding="utf-8")) for path in everything)
 
 
