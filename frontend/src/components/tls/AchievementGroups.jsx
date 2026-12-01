@@ -407,7 +407,7 @@ function GroupCard({ group, earnedOnly = false, rarity = null, pins = null, shar
           : <ListBadge tier={nextLocked || group.tiers[0]} group={group} earned={false} size="lg" percent={isNegative ? 0 : Number(nextLocked?.percent || 0)} />}
         <div className="flex-1 min-w-0">
           <div className="flex items-center gap-2 flex-wrap">
-            <div className="tls-type-card truncate">{group.name}</div>
+            <div className="tls-type-card tls-wrap tls-wrap--title">{group.name}</div>
             {hasAny && (
               <span
                 className="tls-type-label px-1.5 py-0.5 rounded-sm border"
@@ -433,7 +433,7 @@ function GroupCard({ group, earnedOnly = false, rarity = null, pins = null, shar
               </>
             )}
           </div>
-          <div className="mt-1 tls-type-small text-white/55 line-clamp-1">{group.description}</div>
+          <div className="mt-1 tls-type-small text-white/55 tls-wrap">{group.description}</div>
           {rare?.top && (
             <div className="mt-1 tls-type-small text-quiet tabular-nums" data-testid={`achievement-rarity-${group.code}`}>
               <span style={{ color: accent }}>{formatPercent(rare.top.percent)}</span> haben {rare.top.material_name || "die höchste Stufe"}
@@ -508,7 +508,7 @@ function TierRow({ tier, group, accent, isNegative = false, rarityPercent, pins 
           <span className="tls-type-label" style={{ color: lvl.color }}>
             {isNegative ? "Geheim" : label}
           </span>
-          <span className={`tls-type-small font-semibold truncate ${tier.earned ? "text-white" : "text-white/55"}`}>{tier.name}</span>
+          <span className={`tls-type-small font-semibold tls-wrap ${tier.earned ? "text-white" : "text-white/55"}`}>{tier.name}</span>
           {tier.member_only && (
             <span className="tls-type-label px-1.5 py-0.5 rounded-sm border border-honor/35 text-honor/85">
               Verein

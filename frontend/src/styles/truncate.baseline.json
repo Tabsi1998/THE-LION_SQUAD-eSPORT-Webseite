@@ -1,8 +1,6 @@
 {
   "beschreibung": "Grundlinie für styles/truncate.test.js (#1314, Teil 2): wie viele Kürzungen mit „…“ je Datei außerhalb von Teil 1 noch stehen - im Code truncate, text-ellipsis, line-clamp-N, line-clamp-[n], [-webkit-line-clamp:n], textOverflow/WebkitLineClamp im style und die Verwendung der Kürz-Klassen aus dem CSS (.tls-standing-name …), im CSS text-overflow: ellipsis und -webkit-line-clamp. Titel, Namen, Daten, Rollen und Zustände brechen um (tls-wrap); was hier steht, ist der Rest für die nächsten Stufen. Nur senken, nie erhöhen; neue Dateien kommen nicht dazu.",
   "dateien": {
-    "components/achievements/ceremony/Ceremony.jsx": 2,
-    "components/tls/AchievementGroups.jsx": 3,
     "components/tls/BallotPopup.jsx": 1,
     "components/tls/DiscordNow.jsx": 1,
     "components/tls/DocumentViewer.jsx": 3,
@@ -64,7 +62,6 @@
     "pages/admin/tournament/StaffPanel.jsx": 1,
     "pages/display/F1TVPage.jsx": 2,
     "pages/print/PrintPage.jsx": 1,
-    "pages/public/AchievementsShowcasePage.jsx": 9,
     "pages/public/CommunityPage.jsx": 3,
     "pages/public/CurrentSeasonRedirect.jsx": 1,
     "pages/public/EasterHuntPage.jsx": 2,
