@@ -8,6 +8,10 @@ Seit Stufe 2 können Eingeteilte **Änderungen wünschen** (auch einen Tausch), 
 sich als **Vorlage** speichern, Helfer bekommen **Erinnerungen** und ihre Dienste **im Kalender**, und der Plan lässt sich
 **drucken** – je Bereich oder je Tag.
 
+Mit **Schichten** (#2718) plant die Leitung Früh, Spät oder Nacht: Im **Schicht-Raster** klickt sie in eine Zelle
+(Bereich × Schicht) und teilt mehrere Personen in einem Schritt ein. Wer nur eine Schicht hat, hat den **halben Tag frei**.
+Vorher kann sie **Schicht-Wünsche abfragen** – Helfer sagen je Tag, was ihnen passt.
+
 ## Überblick
 
 | Was | Wo | Wer |
@@ -17,6 +21,8 @@ sich als **Vorlage** speichern, Helfer bekommen **Erinnerungen** und ihre Dienst
 | Eigener Dienst | `/events/<event>/dienst`, verlinkt aus „Mein Dienst“ im Benutzermenü; Nachricht und Mail nennen `/dienst/<event>`, das dorthin führt | nur Eingeteilte |
 | Änderungswünsche | am Plan: Reiter **Wünsche** (die Zahl nennt die offenen); im Überblick „2 Wünsche offen“ | Turnierleitung oder Vereinsverwaltung, mit Zwei-Faktor |
 | Druck | am Plan: **Drucken** (`/print/events/<event>?teile=dienstplan`) | ebenso |
+| Schichten und Schicht-Wünsche | am Plan: Reiter **Schichten**; im Reiter „Plan“ der Umschalter **Schichten · Uhrzeit** | Turnierleitung oder Vereinsverwaltung, mit Zwei-Faktor |
+| Eigene Schicht-Wünsche | `/events/<event>/dienst/wuensche`, verlinkt aus „Mein Dienst“ und der Dienst-Übersicht; Nachricht und Mail nennen `/dienst/<event>/wuensche` | nur Gefragte |
 
 Eingeteilt werden kann **jedes Konto** – Mitglieder und Community. Wer kein Konto hat, kann in Stufe 1 nicht eingeteilt
 werden.
@@ -64,6 +70,89 @@ einem Push oder öffentlich – im Druck nur, wenn das Häkchen „Telefon der A
 
 Farben der Besetzung (immer mit Wort und Zahl): **Lücke** (unter der Mindestbesetzung), **Unter Wunsch**, **Passt**,
 **Zu viele**.
+
+## Schichten
+
+Schichten sparen bei vielen Helfern das Eintippen von Uhrzeiten: Die Leitung legt Früh, Spät, Nacht … einmal an und teilt
+danach nur noch Personen in Zellen ein.
+
+**Anlegen** (Reiter „Schichten“ → „Schichten anlegen“ bzw. „Schichten bearbeiten“):
+
+- Je Schicht Name, „von–bis“ und die Tage. Ohne Wahl gilt sie **an allen Tagen** des Plans, auch an Aufbau- und Abbau-Tagen
+  – kommt ein Tag dazu, gilt sie dort ebenso. Ein Ende früher als der Beginn heißt „nach Mitternacht“ (Nacht 22:00–06:00).
+- Gewählte Tage merkt sich der Plan **relativ zum Event** („Event-Tag 2“, „Aufbau-Tag 1 vor dem Event“). Wird das Event
+  verschoben, gilt die Schicht an den neuen Tagen; ein Dienst lässt sich mit seiner Schicht auf den neuen Tag legen (im
+  Formular steht der alte Tag dann als „nicht mehr im Plan“). Fällt ein gewählter Tag weg (weniger Event-, Aufbau- oder
+  Abbau-Tage), sagt der Hinweis **„Schicht ohne Tag“** welcher – gilt die Schicht an keinem Tag mehr: „Tage neu wählen“.
+  Im Formular steht das an der Schicht, die Tage stehen dann immer zur Wahl. Eine solche Schicht hält das Speichern der
+  anderen nicht auf: Unberührt bleibt sie, wie sie war; hat der Plan nur einen Tag, gilt sie mit „Speichern“ dort.
+- Ein Dienst mit Schicht, der nach einer Verschiebung auf einem Tag liegt, den der Plan nicht mehr hat, zieht bei neuen
+  Schicht-Zeiten nicht mit und sperrt nichts; der Hinweis sagt: Dienst öffnen und einen Tag im Plan wählen – die Schicht geht mit.
+- **Aus Schicht-Satz:** ein gespeicherter Satz wie „Früh/Spät“ füllt die Liste. **Als Satz speichern** legt die Schichten
+  (ohne Tage) für das nächste Event ab; ein vorhandener Name wird aktualisiert. Schicht-Sätze gelten für alle Events.
+- Eine Zeit, die es in der Nacht der Zeitumstellung nicht gibt (29.03. 02:30–03:00), lehnt der Plan mit Satz ab.
+
+**Je Bereich anders** (Bereich öffnen → „Schichten in diesem Bereich“): „Wie die Schicht“, **eigene Zeiten** (die Bar ist
+länger offen) oder **gilt hier nicht**.
+
+**Besetzung je Schicht** (Bereich öffnen, sobald es Schichten gibt): je Tag und Schicht „Mindestens“ und „Wunsch“; leer heißt
+ohne Vorgabe. Gespeichert wird je Schicht ein Zeitraum der Besetzung mit genau ihren Zeiten in diesem Bereich – ändern sich die
+eigenen Zeiten im selben Formular, gehen die Zahlen mit. Zeiten außerhalb der Schichten (etwa ein Ansturm beim Einlass) stehen
+darunter unter „Weitere Zeiträume“. Die Zelle im Schicht-Raster nimmt nur Zeiträume, die die Schicht **überwiegend** abdecken.
+Ändern sich die Zeiten einer Schicht (Reiter „Schichten“) oder die eigenen Zeiten des Bereichs, ziehen diese Zeiträume mit –
+die Seite sagt, wie viele.
+
+**Zeiten ändern:** Ändert die Leitung die Zeiten einer Schicht (oder die eigenen Zeiten eines Bereichs), **ziehen die
+eingeteilten Dienste mit**, Pausen darin um denselben Versatz; passt eine Pause nicht mehr, fällt sie weg (die Seite sagt
+welche). Nach dem Veröffentlichen steht der Hinweis „Schicht geändert“, und „Änderungen veröffentlichen“ meldet jeder
+Person ihre neue Zeit – in der doppelten Stunde im Oktober mit „(Sommerzeit)“ bzw. „(Winterzeit)“. Wird die Zeit wieder
+zurückgestellt, ist der Hinweis weg und nichts zu melden. Gesperrt ist:
+
+- eine Schicht löschen, einen Tag abwählen oder „gilt hier nicht“ setzen, solange dort noch Dienste mit dieser Schicht liegen
+  – die Meldung nennt Schicht, Bereich und Zahl;
+- neue Zeiten, mit denen eine Person zwei Dienste gleichzeitig hätte.
+
+### Schicht-Raster
+
+Im Reiter „Plan“ schaltet **Schichten · Uhrzeit** zwischen Schicht-Raster und Uhrzeit-Raster um (die Wahl steht in der
+Adresse). Hat das Event Schichten, öffnet das Schicht-Raster zuerst.
+
+- **Am PC** eine Tabelle: Bereiche untereinander, Schichten nebeneinander. Jede Zelle zeigt die Besetzung wie das
+  Uhrzeit-Raster (etwa „1 von 2 fehlt“), bei eigenen Zeiten des Bereichs die Zeit, und die Eingeteilten. „Gilt hier nicht“
+  steht in Zellen ohne diese Schicht. Fehlt kurz jemand (etwa wegen einer Pause), steht „Kurz unterbesetzt“ dabei.
+- **Am Handy** eine Tagesliste nach Schichten: je Schicht die Bereiche mit Besetzung, Namen und „Einteilen“.
+- **Einteilen:** „Einteilen“ in der Zelle öffnet ein Blatt. Oben die Schicht-Wünsche dieses Tages zum Antippen (passt
+  zuerst, „kann nicht“ zuletzt), darunter die Personensuche – mehrere nacheinander wählen. „3 Personen einteilen“ legt alle
+  in einem Schritt an. Hat jemand zur selben Zeit schon Dienst, steht der Grund dabei und Einteilen geht erst ohne diese
+  Person; der Plan legt dann **niemanden** an.
+- Ein Name öffnet den Dienst wie im Uhrzeit-Raster. Dort lässt sich die Schicht wechseln oder **freie Uhrzeit** wählen –
+  dann zieht der Dienst bei Schicht-Änderungen nicht mehr mit. Dienste mit freier Uhrzeit stehen im Uhrzeit-Raster;
+  das Schicht-Raster nennt ihre Zahl.
+- **Halber Tag frei:** Wer an einem Tag mit mehreren Schichten nur einen Teil hat, trägt am Namen „ab 13:00 frei“ (bzw.
+  „bis 13:00 frei“); unter dem Raster steht die Liste „Halber Tag frei“. Helfer sehen dasselbe in „Mein Dienst“.
+
+### Schicht-Wünsche
+
+Freiwillig und nur eine Hilfe – **die Leitung entscheidet**, ein Wunsch sperrt nie.
+
+1. Reiter „Schichten“ → **Schicht-Wünsche abfragen**: Tage wählen, Frist (bis einschließlich) und wer gefragt wird –
+   **alle bisher Eingeteilten**, **alle aus einem früheren Dienstplan** und/oder **einzelne Personen** (Personensuche,
+   mehrere nacheinander). Alles lässt sich kombinieren; jede Person zählt einmal, höchstens 300 je Abfrage (das Blatt warnt
+   vorher).
+2. Die Gefragten bekommen eine Nachricht in Glocke und Push (Thema „Dienstplan“, nach ihren Einstellungen), mit Haken
+   „Auch per Mail“ zusätzlich eine Mail. Sie öffnen ihre Abfrage und tippen je Tag eine Schicht, **ganzer Tag** oder
+   **kann nicht**, dazu eine Notiz bis 200 Zeichen. Bis zur Frist lässt sich alles ändern.
+3. Am Raster steht an jedem Namen der Wunsch: Häkchen bei „passt“, „wünscht Spät“, „kann nicht“ in Orange. Wer trotz
+   „kann nicht“ eingeteilt ist, steht zusätzlich unter **Hinweise** („Schicht-Wunsch: kann nicht“).
+4. Im Reiter „Schichten“ stehen Stand („Läuft bis …, 4 von 6 haben geantwortet“) und alle Antworten je Tag mit Notiz.
+   **Abfrage beenden** schließt sie vor der Frist für alle; **Noch einmal abfragen** fragt weitere Tage und Personen oder
+   erinnert die, die noch nicht geantwortet haben (vorhandene Antworten bleiben).
+
+Die **Frist gilt je Person** und wird nur länger: Wer in einer neuen Abfrage steht, bekommt die spätere der beiden Fristen –
+wird sie länger, kommt einmal „Mehr Zeit für deine Schicht-Wünsche“. Wer nicht in der neuen Abfrage steht, behält Frist und
+Stand. Nach „Abfrage beenden“ öffnet eine neue Abfrage nur für die, die darin stehen.
+
+Wünsche und Notizen sieht nur die Leitung. 30 Tage nach dem Tag werden sie ganz gelöscht.
 
 ## Prüfungen
 
@@ -186,6 +275,9 @@ mehr, und wird die Absage zurückgenommen, öffnen sie sich nicht von selbst wie
   Tag.
 - **Je Tag:** alle Bereiche eines Tages.
 - Je Dienst Zeit, Name, die Pausen der Person darin und eine Linie für Notizen. Lange Namen brechen um, nichts wird abgeschnitten.
+- **Schicht-Spalten** (nur mit Schichten; „Drucken“ öffnet dann diese Wahl): je Tag eine Tabelle Bereich × Schicht, in jeder
+  Zelle die Namen untereinander, bei eigenen Zeiten des Bereichs die Zeit darüber, „—“ wo die Schicht nicht gilt. Dienste mit
+  freier Uhrzeit stehen in der Spalte „Freie Uhrzeit“ mit Zeit.
 - **Telefon der Ansprechpersonen** nur mit dem Häkchen.
 - Gedruckt wird der Stand der Verwaltung. Ist der Plan noch nicht veröffentlicht oder hat er unveröffentlichte Änderungen, sagt
   ein Hinweis das oben. Der QR-Code führt Eingeteilte zu „Mein Dienst“.
@@ -216,7 +308,10 @@ hinaus. Die Leitung sieht dazu unter Hinweise **„Absage zurückgenommen“** m
   App unter Mein Bereich – auch für Konten ohne Bereich in der Verwaltung, mit „Neu für dich“, solange die Person den Stand
   noch nicht angesehen hat.
 - Oben die eigenen Dienste je Tag: Uhrzeit, Dauer, Bereich, Ort, Aufgaben, Pausen, Ansprechperson und – nur im eigenen
-  Bereich – ihr Telefon zum Antippen.
+  Bereich – ihr Telefon zum Antippen. Mit Schicht steht ihr Name vor der Zeit („Frühschicht · 08:00–13:00“), und am Tag
+  „Halber Tag frei · ab 13:00 frei“, wenn die Person nur einen Teil der Schichten hat.
+- Läuft eine Abfrage der Schicht-Wünsche, führt oben ein Kasten dorthin („Welche Schicht passt dir?“). Gefragte ohne Dienst
+  finden die Abfrage in der Dienst-Übersicht und über die Nachricht.
 - Darunter der ganze Plan: je Bereich, wer wann da ist, die eigene Zeile hervorgehoben. Keine Telefonnummern.
 - Das gilt auch bei vereinsinternen Events und Unter-Events: Der Dienst ist sichtbar, die Event-Seite bleibt, wie sie ist.
 
@@ -234,6 +329,11 @@ hinaus. Die Leitung sieht dazu unter Hinweise **„Absage zurückgenommen“** m
 | „Die andere Person hat dem Tausch noch nicht zugesagt“ | Beim Tausch sagt erst die andere Person zu | Warten, bis sie zusagt |
 | „Der Plan hat sich inzwischen geändert …“ beim Eintragen | Der Dienst wurde schon geändert oder umgeteilt | „Bestätigen, selbst ändern“ – beim Tausch ablehnen, dann kann die Person neu fragen |
 | „Die Vorschläge haben sich inzwischen geändert“ | Jemand hat den Plan gleichzeitig geändert | Seite neu laden und noch einmal übernehmen |
+| „Dort sind noch Dienste mit dieser Schicht eingeteilt …“ | Schicht gelöscht, Tag abgewählt oder „gilt hier nicht“, obwohl dort Dienste liegen | Dienste entfernen oder auf freie Uhrzeit stellen, dann ändern |
+| „Mit den neuen Zeiten hätte eine Person zwei Dienste gleichzeitig“ | Die neuen Schicht-Zeiten überschneiden einen anderen Dienst | Erst einen der beiden Dienste ändern |
+| Einteilen im Schicht-Raster: „Es wurde niemand eingeteilt“ | Eine gewählte Person hat zur selben Zeit schon Dienst | Diese Person aus der Auswahl nehmen, dann noch einmal |
+| Helfer sieht „Keine Abfrage gefunden“ | Die Person wurde nicht gefragt | „Schicht-Wünsche abfragen“ mit ihr (einzelne Person) |
+| „Die Frist für die Schicht-Wünsche ist vorbei“ | Frist abgelaufen oder Abfrage beendet | Noch einmal abfragen oder direkt mit der Person reden |
 
 ## Häufige Fragen
 

@@ -560,6 +560,19 @@ def tpl_duty_roster_changed(display_name: str, event_name: str, changes: str = "
     return f"Dienst geändert: {event_name}", _wrap("Dein Dienst hat sich geändert", body, "Mein Dienst öffnen" if url else None, url or None)
 
 
+# Schicht-Wünsche (#2718): Die Leitung fragt ab, welche Schicht passt - nur mit Haken der Leitung und nach den Einstellungen der Person.
+@mail_template
+def tpl_duty_shift_wishes(display_name: str, event_name: str, days: str = "", deadline: str = "", url: str = "") -> tuple[str, str]:
+    body = (
+        f"<p>Hallo {display_name or 'Löwe'},</p>"
+        f"<p>für <strong>{event_name}</strong> plant die Leitung die Schichten. Sag ihr, welche dir passt"
+        + (f" – {days}" if days else "") + ".</p>"
+        + (f"<p>Bitte bis <strong>{deadline}</strong>.</p>" if deadline else "")
+        + "<p>Je Tag tippst du eine Schicht, „ganzer Tag“ oder „kann nicht“. Die Leitung entscheidet danach und teilt ein.</p>"
+    )
+    return f"Schicht-Wünsche: {event_name}", _wrap("Welche Schicht passt dir?", body, "Wünsche abgeben" if url else None, url or None)
+
+
 @mail_template
 def tpl_tournament_cancelled(display_name: str, tournament_title: str, reason: str = "", url: str = "") -> tuple[str, str]:
     body = (
@@ -815,6 +828,7 @@ async def render_named(template_key: str, **kwargs) -> Optional[tuple[str, str]]
         "tournament_cancelled": tpl_tournament_cancelled,
         "duty_roster_published": tpl_duty_roster_published,
         "duty_roster_changed": tpl_duty_roster_changed,
+        "duty_shift_wishes": tpl_duty_shift_wishes,
     }
     fn = templates.get(template_key)
     if not fn:

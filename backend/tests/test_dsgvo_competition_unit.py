@@ -99,8 +99,8 @@ class FakeDb:
             "league_rosters", "league_transfers", "league_appearances", "league_rule_consents", "league_applications",
             # Shop (#1703)
             "shop_orders", "shop_order_items", "shop_carts", "shop_gamertag_files", "shop_print_files",
-            # Dienstplan (#2635), Stufe 2 mit den Änderungswünschen
-            "duty_shifts", "duty_rosters", "duty_requests",
+            # Dienstplan (#2635), Stufe 2 mit den Änderungswünschen, Schicht-Wünsche (#2718)
+            "duty_shifts", "duty_rosters", "duty_requests", "duty_shift_wishes",
         ):
             setattr(self, name, FakeCollection())
 

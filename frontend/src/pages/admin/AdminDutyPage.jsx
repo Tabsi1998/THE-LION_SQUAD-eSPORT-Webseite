@@ -9,7 +9,7 @@ import { AdminLayout } from "@/components/tls/AdminLayout";
 import { useLiveRefresh } from "@/hooks/useLiveRefresh";
 import { DutyList, ModerationDuty } from "@/pages/admin/duty/DutyList";
 import { SeriesDutyList } from "@/pages/admin/duty/SeriesDutyList";
-import { RosterDutyList } from "@/pages/admin/duty/RosterDutyList";
+import { RosterDutyList, WishDutyList } from "@/pages/admin/duty/RosterDutyList";
 import { DutyAttention, hasDutyAttention } from "@/pages/admin/duty/DutyAttention";
 import { useAuth } from "@/context/AuthContext";
 import { hasLeagueStaff, mfaSetupPath, needsSecondFactor } from "@/lib/permissions";
@@ -38,9 +38,11 @@ export default function AdminDutyPage() {
   const desks = data?.league_desks || [];
   // Dienstplan (#2635): je Event mit veröffentlichtem eigenem Dienst - auch für Community-Konten ohne Bereich.
   const rosters = data?.rosters || [];
+  // Schicht-Wünsche (#2718): laufende Abfragen - auch für Gefragte ohne eingeteilten Dienst.
+  const wishes = data?.shift_wishes || [];
   const leagueDuty = hasLeagueStaff(user);
   const nothing = data && !data.moderation && assignments.length === 0 && leadToday.length === 0 && series.length === 0 && !leagueDuty
-    && !hasDutyAttention(data) && rosters.length === 0;
+    && !hasDutyAttention(data) && rosters.length === 0 && wishes.length === 0;
 
   return (
     <AdminLayout>
@@ -89,10 +91,13 @@ export default function AdminDutyPage() {
         </section>
       )}
 
-      {rosters.length > 0 && (
+      {(rosters.length > 0 || wishes.length > 0) && (
         <section className="mb-8" aria-labelledby="duty-rosters-heading">
           <h2 id="duty-rosters-heading" className="tls-type-section mb-3">Dienstpläne</h2>
-          <RosterDutyList rows={rosters} />
+          <div className="space-y-2">
+            {wishes.length ? <WishDutyList rows={wishes} /> : null}
+            {rosters.length ? <RosterDutyList rows={rosters} /> : null}
+          </div>
         </section>
       )}
 
@@ -103,7 +108,7 @@ export default function AdminDutyPage() {
         </section>
       )}
 
-      {data && (assignments.length > 0 || (!data.moderation && series.length === 0 && !leagueDuty && rosters.length === 0)) && (
+      {data && (assignments.length > 0 || (!data.moderation && series.length === 0 && !leagueDuty && rosters.length === 0 && wishes.length === 0)) && (
         <section className="mb-8" aria-labelledby="duty-assignments-heading">
           <h2 id="duty-assignments-heading" className="tls-type-section mb-3">Deine Einsätze</h2>
           {assignments.length > 0 ? (

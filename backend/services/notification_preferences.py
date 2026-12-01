@@ -145,6 +145,8 @@ TEMPLATE_CATEGORY = {
     # Dienstplan (#2635): veröffentlicht bzw. geändert - je Person genau ihre Dienste.
     "duty_roster_published": "duty_roster",
     "duty_roster_changed": "duty_roster",
+    # Schicht-Wünsche abfragen (#2718) - nur, wenn die Leitung die Mail angehakt hat.
+    "duty_shift_wishes": "duty_roster",
     "match_reminder": "match_reminders",
     "match_lead_10m": "match_reminders",
     "score_reported": "match_reminders",

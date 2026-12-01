@@ -701,6 +701,71 @@ function paginateDuty(sections, orientation) {
 }
 
 export function dutyPrintPages(data, { orientation = PRINT_DEFAULTS.listOrientation, group = "bereich" } = {}) {
+  if (group === "schicht") return dutyShiftPages(data, { orientation });
   return dutyGroups(data, { group }).flatMap((entry) => paginateDuty(entry.sections, orientation)
     .map((page) => ({ ...page, kind: "dienstplan", orientation, kicker: entry.kicker })));
+}
+
+// ------------------------------------------------------------------------------------------------ Schicht-Spalten (#2718)
+
+/** Breite der Spalte „Bereich“ im Druck mit Schicht-Spalten (mm). */
+export const DUTY_SHIFT_AREA_COL = 34;
+
+/** Je Tag eine Tabelle Bereich × Schicht (#2718): in jeder Zelle die Namen der Eingeteilten (einer je Zeile), bei eigenen Zeiten des
+ * Bereichs die Zeit darüber; „—“, wo die Schicht nicht gilt. Dienste mit freier Uhrzeit stehen in einer letzten Spalte „Freie Uhrzeit“ mit
+ * Zeit. Ohne Schichten im Plan leer - dann bleibt der Druck je Bereich oder je Tag. */
+export function dutyShiftGroups(data) {
+  const defs = data?.shift_defs || [];
+  const cells = data?.shift_cells || [];
+  if (!defs.length || !cells.length) return [];
+  const areas = data?.areas || [];
+  const blocks = (data?.blocks || []).filter((block) => block.kind !== "break");
+  const days = data?.event?.days || [];
+  return days.map((day) => {
+    const columns = defs.filter((def) => cells.some((cell) => cell.event_day === day.date && cell.shift_id === def.id));
+    const loose = blocks.filter((block) => block.event_day === day.date && !block.shift_id);
+    if (!columns.length && !loose.length) return null;
+    const rows = areas.map((area) => {
+      const values = columns.map((def) => {
+        const cell = cells.find((row) => row.event_day === day.date && row.shift_id === def.id && row.area_id === area.id);
+        if (!cell) return "—";
+        const names = blocks.filter((block) => block.event_day === day.date && block.area_id === area.id && block.shift_id === def.id)
+          .map((block) => block.name).sort((a, b) => String(a).localeCompare(String(b), "de"));
+        return [cell.overridden ? `${cell.start}–${cell.end}` : "", ...names].filter(Boolean).join("\n");
+      });
+      const other = loose.filter((block) => block.area_id === area.id).sort((a, b) => Date.parse(a.start_at) - Date.parse(b.start_at))
+        .map((block) => `${clockRange(block.start_at, block.end_at)} ${block.name}`);
+      return { id: area.id, area: area.name, cells: loose.length ? [...values, other.join("\n")] : values };
+    }).filter((row) => row.cells.some((value) => value && value !== "—"));
+    if (!rows.length) return null;
+    const heads = [...columns.map((def) => `${def.name}\n${def.start}–${def.end}`), ...(loose.length ? ["Freie Uhrzeit"] : [])];
+    return { key: `schicht-${day.date}`, kicker: `Dienstplan · ${dayTitle(day)}`, heads, rows };
+  }).filter(Boolean);
+}
+
+function dutyShiftRowHeight(row, columnWidth) {
+  const lines = Math.max(lineCount(row.area, DUTY_SHIFT_AREA_COL), ...row.cells.map((value) => lineCount(value, columnWidth)));
+  return Math.max(DUTYPLAN.minRow, DUTYPLAN.pad + lines * DUTYPLAN.line);
+}
+
+export function dutyShiftPages(data, { orientation = PRINT_DEFAULTS.listOrientation } = {}) {
+  const capacity = listCapacity(orientation);
+  return dutyShiftGroups(data).flatMap((group) => {
+    const columnWidth = (sheetBody(orientation).width - DUTY_SHIFT_AREA_COL) / Math.max(1, group.heads.length);
+    const headHeight = Math.max(DUTYPLAN.tableHead, DUTYPLAN.pad + Math.max(...group.heads.map((head) => lineCount(head, columnWidth))) * DUTYPLAN.line);
+    const pages = [];
+    let page = null;
+    let left = 0;
+    for (const row of group.rows) {
+      const height = dutyShiftRowHeight(row, columnWidth);
+      if (!page || left < height) {
+        page = { kind: "dienstplan", orientation, kicker: group.kicker, shiftHeads: group.heads, headHeight, rows: [], sections: [] };
+        pages.push(page);
+        left = capacity - headHeight;
+      }
+      page.rows.push({ ...row, height });
+      left -= height;
+    }
+    return pages;
+  });
 }
