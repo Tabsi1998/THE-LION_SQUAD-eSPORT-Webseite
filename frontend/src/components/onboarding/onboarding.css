@@ -93,7 +93,9 @@
   to { opacity: 0; transform: translateY(calc(4px * var(--tls-motion-on))); }
 }
 
-/* Die Spitze zeigt zum Bereich; sie wandert mit der Karte. */
+/* Die Spitze zeigt zum Bereich und wandert mit der Karte. Sie liegt neben der Karte (in .tls-tour__place), nicht in ihr -
+   die Karte scrollt bei wenig Höhe und schnitte sie ab (Review M2). Sie liegt über dem Rand der Karte und deckt ihn an der
+   Stelle ab; sie blendet erst ein, wenn die Karte sich fast gehoben hat. */
 .tls-tour__caret {
   position: absolute;
   left: 0;
@@ -101,6 +103,7 @@
   height: 12px;
   background: #121212;
   border: 1px solid rgb(41 182 232 / 0.4);
+  animation: tls-tour-fade-in var(--tls-motion-mid) var(--tls-ease) var(--tls-motion-fast) both;
 }
 .tls-tour__caret[data-side="top"] { top: -7px; border-right: 0; border-bottom: 0; }
 .tls-tour__caret[data-side="bottom"] { bottom: -7px; border-left: 0; border-top: 0; }
@@ -150,7 +153,7 @@
 .tls-tour__dot[data-state="now"] { background: var(--tls-cyan); transform: scaleX(calc(1 + 1.5 * var(--tls-motion-on))); }
 
 @media (prefers-reduced-motion: reduce) {
-  .tls-tour, .tls-tour__card, .tls-tour__body { animation: none; }
+  .tls-tour, .tls-tour__card, .tls-tour__body, .tls-tour__caret { animation: none; }
   .tls-tour[data-state="closing"] { opacity: 0; }
   .tls-tour__ring[data-on="1"]::after { animation: none; opacity: 0.35; }
   .tls-tour__place[data-settled="1"], .tls-tour__place[data-settled="1"] .tls-tour__caret, .tls-tour__ring { transition-property: opacity; }

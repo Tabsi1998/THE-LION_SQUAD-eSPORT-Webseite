@@ -299,7 +299,6 @@ export function OnboardingTour({ onClose }) {
           className="tls-tour__card"
           data-testid="onboarding-card"
         >
-          {caret ? <span className="tls-tour__caret" data-side={caret.side} style={{ transform: `translateX(${caret.x - 6}px) rotate(45deg)` }} aria-hidden="true" /> : null}
           <div className="flex items-center justify-between gap-3">
             <span className="tls-type-label text-brand">Rundgang</span>
             <span className="tls-type-small text-white/55 tabular-nums" data-testid="onboarding-progress">{index + 1} von {TOUR_STEPS.length}</span>
@@ -347,6 +346,8 @@ export function OnboardingTour({ onClose }) {
           </div>
           <p className="sr-only" aria-live="polite" data-testid="onboarding-announce">{announce}</p>
         </section>
+        {/* Die Spitze neben der Karte, nicht in ihr: Die Karte scrollt bei wenig Höhe und schnitte sie sonst ab (Review M2). */}
+        {caret ? <span className="tls-tour__caret" data-side={caret.side} style={{ transform: `translateX(${caret.x - 6}px) rotate(45deg)` }} aria-hidden="true" /> : null}
       </div>
     </div>
   );

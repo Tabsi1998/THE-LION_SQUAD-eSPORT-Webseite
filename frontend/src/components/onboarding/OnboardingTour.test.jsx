@@ -166,6 +166,13 @@ test("ein sichtbarer Bereich leuchtet auf - ohne Ziel steht nur die Karte", asyn
   await openTour();
   expect(screen.getByTestId("onboarding-ring")).toBeInTheDocument();
   expect(screen.getByTestId("onboarding-tour").querySelector(".tls-tour__dim")).toHaveAttribute("data-on", "0");
+  // Die Spitze zeigt zum Bereich - sie liegt neben der Karte, nicht in ihr: Die Karte scrollt (overflow) und schnitte sie
+  // sonst ab (Review M2).
+  const caret = document.querySelector(".tls-tour__caret");
+  expect(caret).not.toBeNull();
+  expect(caret.dataset.side).toBe("top");
+  expect(screen.getByTestId("onboarding-card").contains(caret)).toBe(false);
+  expect(caret.parentElement.classList.contains("tls-tour__place")).toBe(true);
   await userEvent.click(screen.getByTestId("onboarding-next"));
   expect(screen.queryByTestId("onboarding-ring")).toBeNull();
   expect(screen.getByTestId("onboarding-tour").querySelector(".tls-tour__dim")).toHaveAttribute("data-on", "1");

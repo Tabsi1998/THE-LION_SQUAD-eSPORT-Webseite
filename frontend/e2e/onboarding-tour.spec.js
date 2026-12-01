@@ -169,6 +169,24 @@ for (const [width, height] of [[390, 844], [1440, 900]]) {
       expect(server.calls.map((call) => call.path)).not.toContain("/users/me/onboarding/complete");
     });
 
+    test("die Spitze der Karte zeigt sichtbar zum Bereich (Review M2)", async ({ page }) => {
+      await mockServer(page, newAccount());
+      await page.goto("/dashboard");
+      await expect(page.getByTestId("onboarding-card")).toBeVisible();
+      await page.waitForTimeout(700);
+      const tip = await page.evaluate(() => {
+        const caret = document.querySelector(".tls-tour__caret");
+        if (!caret) return null;
+        const box = caret.getBoundingClientRect();
+        const y = caret.dataset.side === "top" ? box.top + 3 : box.bottom - 3;
+        const hit = document.elementFromPoint(box.left + box.width / 2, y);
+        return { side: caret.dataset.side, hit: Boolean(hit?.classList.contains("tls-tour__caret")) };
+      });
+      // Am Handy liegt das Profil unten (Spitze nach unten), am PC oben im Kopf (Spitze nach oben).
+      expect(tip).toEqual({ side: phone ? "bottom" : "top", hit: true });
+      await shot(page, `${width}-spitze`);
+    });
+
     test("Tastatur: Tab bleibt im Rundgang, Escape überspringt", async ({ page }) => {
       const server = await mockServer(page, newAccount());
       await page.goto("/dashboard");
