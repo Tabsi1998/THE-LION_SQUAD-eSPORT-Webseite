@@ -86,7 +86,7 @@ async def test_catalog_covers_every_event_and_uses_latest_real_data(flow):
     assert by_key["news.published"]["enabled"] is False and by_key["tournament.live"]["enabled"] is True
     assert by_key["notify.direct_message"]["dm"] is True and "Öffne die Website" in by_key["notify.direct_message"]["embed"]["description"]
     assert "Hey, hast du" not in by_key["notify.direct_message"]["embed"]["description"], "fremde Nachrichtentexte nie"
-    assert "Paula" in by_key["notify.achievement"]["embed"]["title"] and by_key["notify.achievement"]["embed"]["color"] != 0x29B6E8
+    assert "Paula" in by_key["notify.achievement"]["embed"]["title"] and by_key["notify.achievement"]["embed"]["color"] != 0x23AAE1
     assert "message" not in by_key["news.published"], "Rohdaten bleiben im Server"
 
     await flow.db.news_posts.insert_one({"id": "n1", "slug": "sommerfest", "title": "Sommerfest", "excerpt": "Grillen!", "published": True,

@@ -45,7 +45,7 @@ function AwardOptions({ value, onChange, testPrefix }) {
         <input type="datetime-local" max={nowLocal()} value={value.when} onChange={(e) => set("when", e.target.value)} data-testid={`${testPrefix}-date`} className={`${INPUT_CLASS} mt-1`} />
       </label>
       <CheckField label="Ohne Zeremonie – zählt, wird aber nicht gefeiert" checked={value.silent} onChange={(v) => set("silent", v)} testId={`${testPrefix}-silent`} accent={ROLE_COLORS.honor} />
-      <CheckField label="Benachrichtigung schicken (Postfach, Push, Discord)" checked={value.notify} onChange={(v) => set("notify", v)} testId={`${testPrefix}-notify`} accent="#29B6E8" />
+      <CheckField label="Benachrichtigung schicken (Postfach, Push, Discord)" checked={value.notify} onChange={(v) => set("notify", v)} testId={`${testPrefix}-notify`} accent="#23AAE1" />
     </div>
   );
 }
@@ -227,7 +227,7 @@ function BulkAward({ catalog, board, onDone }) {
   };
 
   return (
-    <Panel title="Massenvergabe" icon={Users} accent="#29B6E8" hint="Bis zu 500 Personen auf einmal – aus einer Liste (CSV) oder nach Turnier, Event, Team, Mitgliedschaft oder Rolle. Erst die Vorschau, dann vergeben." testId="award-bulk">
+    <Panel title="Massenvergabe" icon={Users} accent="#23AAE1" hint="Bis zu 500 Personen auf einmal – aus einer Liste (CSV) oder nach Turnier, Event, Team, Mitgliedschaft oder Rolle. Erst die Vorschau, dann vergeben." testId="award-bulk">
       <BoardOnly board={board} what="Massenvergaben">
         <div className="grid lg:grid-cols-2 gap-6">
           <div className="space-y-3">
@@ -248,7 +248,7 @@ function BulkAward({ catalog, board, onDone }) {
           </div>
           <div className="space-y-3">
             <AwardOptions value={options} onChange={setOptions} testPrefix="bulk" />
-            <button type="button" onClick={runPreview} disabled={busy || !tierCode || !hasSource} data-testid="bulk-preview" className="w-full px-4 py-2.5 border border-[#29B6E8]/60 text-[#29B6E8] tls-type-label rounded-sm inline-flex items-center justify-center gap-2 disabled:opacity-40">
+            <button type="button" onClick={runPreview} disabled={busy || !tierCode || !hasSource} data-testid="bulk-preview" className="w-full px-4 py-2.5 border border-brand/60 text-brand tls-type-label rounded-sm inline-flex items-center justify-center gap-2 disabled:opacity-40">
               <ListChecks className="w-4 h-4" /> Vorschau
             </button>
             {preview && (
@@ -268,7 +268,7 @@ function BulkAward({ catalog, board, onDone }) {
                     </li>
                   ))}
                 </ul>
-                <button type="button" onClick={run} disabled={busy || !preview.would_award} data-testid="bulk-submit" className="w-full px-4 py-2.5 bg-[#29B6E8] text-black tls-type-label rounded-sm disabled:opacity-40">
+                <button type="button" onClick={run} disabled={busy || !preview.would_award} data-testid="bulk-submit" className="w-full px-4 py-2.5 bg-brand text-black tls-type-label rounded-sm disabled:opacity-40">
                   {busy ? "Vergebe …" : `An ${preview.would_award} Person${preview.would_award === 1 ? "" : "en"} vergeben`}
                 </button>
               </div>

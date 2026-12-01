@@ -315,7 +315,7 @@ export default function AdminGameServersPage() {
     <AdminLayout>
       <div className="flex flex-col xl:flex-row xl:items-start xl:justify-between gap-4 mb-6">
         <div className="min-w-0">
-          <span className="tls-type-label text-[#29B6E8]">eSports</span>
+          <span className="tls-type-label text-brand">eSports</span>
           <h1 className="tls-type-title mt-1 break-words"><ShortCaps>Game-Server</ShortCaps></h1>
           <p className="mt-2 text-white/60 tls-type-body max-w-2xl">
             Server pflegen und festlegen, wer sie sieht. Status und Spielerzahl holt sich die Website automatisch vom Server.
@@ -327,10 +327,10 @@ export default function AdminGameServersPage() {
               Demo-Startliste
             </button>
           ) : null}
-          <button onClick={syncAll} disabled={syncing === "all"} data-testid="server-sync-all" className="w-full sm:w-auto px-4 py-2.5 border border-[#29B6E8]/50 text-[#29B6E8] rounded-sm font-bold uppercase tracking-wider inline-flex items-center justify-center gap-2 disabled:opacity-50">
+          <button onClick={syncAll} disabled={syncing === "all"} data-testid="server-sync-all" className="w-full sm:w-auto px-4 py-2.5 border border-brand/50 text-brand rounded-sm font-bold uppercase tracking-wider inline-flex items-center justify-center gap-2 disabled:opacity-50">
             <RefreshCw className={`w-4 h-4 ${syncing === "all" ? "animate-spin" : ""}`} /> Alle aktualisieren
           </button>
-          <button onClick={startCreate} className="w-full sm:w-auto px-5 py-2.5 bg-[#29B6E8] text-black rounded-sm font-bold uppercase tracking-wider inline-flex items-center justify-center gap-2">
+          <button onClick={startCreate} className="w-full sm:w-auto px-5 py-2.5 bg-brand text-black rounded-sm font-bold uppercase tracking-wider inline-flex items-center justify-center gap-2">
             <Plus className="w-4 h-4" /> Server anlegen
           </button>
         </div>
@@ -346,7 +346,7 @@ export default function AdminGameServersPage() {
       <AmpPanelCard />
 
       {(creating || editing) && (
-        <form onSubmit={save} className="mb-8 border border-[#29B6E8]/25 bg-[#101416] rounded-sm p-4 sm:p-5">
+        <form onSubmit={save} className="mb-8 border border-brand/25 bg-[#101416] rounded-sm p-4 sm:p-5">
           <div className="flex items-start justify-between gap-3 mb-5">
             <div className="min-w-0">
               <div className="tls-type-card">{editing ? "Server bearbeiten" : "Neuer Server"}</div>
@@ -375,7 +375,7 @@ export default function AdminGameServersPage() {
                     key={key}
                     type="button"
                     onClick={() => set("status", key === "maintenance" ? "maintenance" : key === "planned" ? "planned" : "offline")}
-                    className={`px-2 py-2 tls-type-label rounded-sm ${operatingMode(form.status) === key ? "bg-[#29B6E8] text-black" : "text-white/55 hover:text-white"}`}
+                    className={`px-2 py-2 tls-type-label rounded-sm ${operatingMode(form.status) === key ? "bg-brand text-black" : "text-white/55 hover:text-white"}`}
                   >
                     {label}
                   </button>
@@ -406,11 +406,11 @@ export default function AdminGameServersPage() {
               <GameServerIcon server={{ ...form, game: games.find((game) => game.id === form.game_id) }} />
               <div className="flex-1 min-w-0 space-y-2">
                 <label className="flex items-center gap-2 tls-type-small text-white/80">
-                  <input type="checkbox" checked={form.show_game_icon !== false} onChange={(event) => set("show_game_icon", event.target.checked)} className="accent-[#29B6E8]" />
+                  <input type="checkbox" checked={form.show_game_icon !== false} onChange={(event) => set("show_game_icon", event.target.checked)} className="accent-brand" />
                   Spiel-/Server-Icon anzeigen
                 </label>
                 <p className="tls-type-small text-white/55">Das Logo des ausgewählten Spiels wird automatisch übernommen. Ein eigenes Server-Icon hat Vorrang. Ohne Bild erscheint das Server-Symbol.</p>
-                <Link to="/admin/games" className="tls-type-small text-[#29B6E8] underline">Spiele und Logos verwalten</Link>
+                <Link to="/admin/games" className="tls-type-small text-brand underline">Spiele und Logos verwalten</Link>
               </div>
               <div className="w-full sm:w-72" data-testid="server-icon-upload">
                 <ImageUpload value={form.server_icon_url} onChange={(value) => set("server_icon_url", value || "")} label="Eigenes Server-Icon (optional)" testId="server-icon" variant="square"
@@ -455,7 +455,7 @@ export default function AdminGameServersPage() {
                         key={value}
                         type="button"
                         onClick={() => set("status", value)}
-                        className={`px-2 py-2 tls-type-label rounded-sm ${form.status === value ? "bg-[#29B6E8] text-black" : "text-white/55 hover:text-white"}`}
+                        className={`px-2 py-2 tls-type-label rounded-sm ${form.status === value ? "bg-brand text-black" : "text-white/55 hover:text-white"}`}
                       >
                         {statusLabels[value]}
                       </button>
@@ -486,14 +486,14 @@ export default function AdminGameServersPage() {
               <textarea value={form.description} onChange={(e) => set("description", e.target.value)} rows={3} className="mt-1 w-full bg-[#0A0A0A] border border-white/10 rounded-sm px-3 py-2 text-sm" />
             </label>
             <label className="flex items-center gap-2 mt-6 tls-type-small text-white/75">
-              <input type="checkbox" checked={form.is_active} onChange={(e) => set("is_active", e.target.checked)} className="accent-[#29B6E8]" />
+              <input type="checkbox" checked={form.is_active} onChange={(e) => set("is_active", e.target.checked)} className="accent-brand" />
               Server aktiv anzeigen
             </label>
           </div>
 
-          <section className="mt-5 border border-[#29B6E8]/25 rounded-sm p-4 space-y-4" aria-label="Modding-Einstellungen">
+          <section className="mt-5 border border-brand/25 rounded-sm p-4 space-y-4" aria-label="Modding-Einstellungen">
             <label className="flex items-center gap-2 tls-type-small font-bold">
-              <input type="checkbox" checked={!!form.modding_enabled} onChange={(event) => set("modding_enabled", event.target.checked)} className="accent-[#29B6E8]" />
+              <input type="checkbox" checked={!!form.modding_enabled} onChange={(event) => set("modding_enabled", event.target.checked)} className="accent-brand" />
               Modded / Mods & Einrichtung anzeigen
             </label>
             <p className="tls-type-small text-white/55">Optional für jedes Spiel. Ausgeschaltete Angaben bleiben gespeichert, werden aber nicht an die öffentliche Serverliste ausgegeben. Aktive Links folgen der Sichtbarkeit des Servers; das Download-Ziel benötigt bei privaten Dateien einen eigenen Zugriffsschutz.</p>
@@ -505,7 +505,7 @@ export default function AdminGameServersPage() {
               {form.mod_resources.map((item, index) => (
                 <div key={index} className="border border-white/15 rounded-sm p-3 space-y-3" data-testid="mod-resource-row">
                   <div className="flex items-center justify-between gap-3">
-                    <label className="flex items-center gap-2 tls-type-small font-bold"><input type="checkbox" checked={!!item.enabled} onChange={(event) => setResource(index, "enabled", event.target.checked)} className="accent-[#29B6E8]" />Link {index + 1} anzeigen</label>
+                    <label className="flex items-center gap-2 tls-type-small font-bold"><input type="checkbox" checked={!!item.enabled} onChange={(event) => setResource(index, "enabled", event.target.checked)} className="accent-brand" />Link {index + 1} anzeigen</label>
                     <button type="button" onClick={() => set("mod_resources", form.mod_resources.filter((_item, position) => index !== position))} className="min-h-11 px-3 tls-type-small text-live" aria-label={`Link ${index + 1} entfernen`}>Entfernen</button>
                   </div>
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
@@ -516,13 +516,13 @@ export default function AdminGameServersPage() {
                   </div>
                 </div>
               ))}
-              <button type="button" disabled={form.mod_resources.length >= 8} onClick={() => set("mod_resources", [...form.mod_resources, { kind: "modloader", enabled: false, label: "", version: "", url: "" }])} className="min-h-11 px-4 py-2 border border-[#29B6E8]/45 rounded-sm tls-type-small text-[#29B6E8] disabled:opacity-40">Link hinzufügen</button>
+              <button type="button" disabled={form.mod_resources.length >= 8} onClick={() => set("mod_resources", [...form.mod_resources, { kind: "modloader", enabled: false, label: "", version: "", url: "" }])} className="min-h-11 px-4 py-2 border border-brand/45 rounded-sm tls-type-small text-brand disabled:opacity-40">Link hinzufügen</button>
               <p className="tls-type-small text-white/45">Bis zu acht Links: Modloader, Modpaket, Konfiguration oder Anleitung. Nur HTTPS; keine Zugangsdaten im Link. Dateien werden nicht automatisch heruntergeladen oder installiert.</p>
             </fieldset>
           </section>
 
           <div className="mt-5 flex flex-col sm:flex-row gap-2">
-            <button disabled={saving} className="w-full sm:w-auto px-5 py-2.5 bg-[#29B6E8] text-black rounded-sm font-bold uppercase tracking-wider disabled:opacity-50">
+            <button disabled={saving} className="w-full sm:w-auto px-5 py-2.5 bg-brand text-black rounded-sm font-bold uppercase tracking-wider disabled:opacity-50">
               {saving ? "Speichere…" : "Speichern"}
             </button>
             <button type="button" onClick={closeForm} className="w-full sm:w-auto px-5 py-2.5 border border-white/15 text-white/70 rounded-sm font-bold uppercase tracking-wider">
@@ -537,7 +537,7 @@ export default function AdminGameServersPage() {
           <article key={server.id} className="border border-white/10 bg-[#121212] rounded-sm p-4 sm:p-5 min-w-0">
             <div className="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-4">
               <div className="min-w-0 w-full">
-                <div className="tls-type-small text-[#29B6E8] font-bold">{server.game?.short_name || server.game?.name || server.game_name || "Server"}</div>
+                <div className="tls-type-small text-brand font-bold">{server.game?.short_name || server.game?.name || server.game_name || "Server"}</div>
                 <h2 className="tls-type-section break-words leading-tight">{server.name}</h2>
                 <div className="mt-2 flex gap-1 flex-wrap">
                   <Badge label={statusLabels[server.status] || server.status} tone={server.status === "online" ? "green" : server.status === "maintenance" ? "warn" : "muted"} />
@@ -548,9 +548,9 @@ export default function AdminGameServersPage() {
                 </div>
               </div>
               <div className="grid grid-cols-4 sm:flex gap-1 shrink-0 w-full sm:w-auto">
-                <button onClick={() => syncOne(server)} disabled={syncing === server.id || server.sync_provider === "manual"} title="Live-Daten jetzt abrufen" className="min-h-10 inline-flex items-center justify-center p-2 border border-white/10 sm:border-transparent rounded-sm text-white/45 hover:text-[#29B6E8] disabled:opacity-30"><RefreshCw className={`w-4 h-4 ${syncing === server.id ? "animate-spin" : ""}`} /></button>
+                <button onClick={() => syncOne(server)} disabled={syncing === server.id || server.sync_provider === "manual"} title="Live-Daten jetzt abrufen" className="min-h-10 inline-flex items-center justify-center p-2 border border-white/10 sm:border-transparent rounded-sm text-white/45 hover:text-brand disabled:opacity-30"><RefreshCw className={`w-4 h-4 ${syncing === server.id ? "animate-spin" : ""}`} /></button>
                 <button onClick={() => diagnose(server)} disabled={syncing === `${server.id}:diagnose`} title="Verbindung testen" className="min-h-10 inline-flex items-center justify-center p-2 border border-white/10 sm:border-transparent rounded-sm text-white/45 hover:text-brand disabled:opacity-30"><Network className={`w-4 h-4 ${syncing === `${server.id}:diagnose` ? "animate-pulse" : ""}`} /></button>
-                <button onClick={() => startEdit(server)} title="Bearbeiten" className="min-h-10 inline-flex items-center justify-center p-2 border border-white/10 sm:border-transparent rounded-sm text-white/45 hover:text-[#29B6E8]"><Pencil className="w-4 h-4" /></button>
+                <button onClick={() => startEdit(server)} title="Bearbeiten" className="min-h-10 inline-flex items-center justify-center p-2 border border-white/10 sm:border-transparent rounded-sm text-white/45 hover:text-brand"><Pencil className="w-4 h-4" /></button>
                 <button onClick={() => remove(server)} title="Löschen" className="min-h-10 inline-flex items-center justify-center p-2 border border-white/10 sm:border-transparent rounded-sm text-white/45 hover:text-live"><Trash2 className="w-4 h-4" /></button>
               </div>
             </div>
@@ -567,7 +567,7 @@ export default function AdminGameServersPage() {
                   type="button"
                   disabled={syncing === `${server.id}:mode`}
                   onClick={() => setServerMode(server, mode)}
-                  className={`px-2 sm:px-3 py-2 sm:py-1.5 border rounded-sm tls-type-label disabled:opacity-50 ${operatingMode(server.status) === mode ? "border-[#29B6E8] text-[#29B6E8] bg-[#29B6E8]/10" : "border-white/10 text-white/50 hover:text-white"}`}
+                  className={`px-2 sm:px-3 py-2 sm:py-1.5 border rounded-sm tls-type-label disabled:opacity-50 ${operatingMode(server.status) === mode ? "border-brand text-brand bg-brand/10" : "border-white/10 text-white/50 hover:text-white"}`}
                 >
                   {label}
                 </button>
@@ -608,7 +608,7 @@ function DiagnosticsPanel({ data }) {
 }
 
 function Stat({ label, value, tone }) {
-  const color = tone === "green" ? "text-ok" : tone === "gold" ? "text-honor" : tone === "quiet" ? "text-quiet" : "text-[#29B6E8]";
+  const color = tone === "green" ? "text-ok" : tone === "gold" ? "text-honor" : tone === "quiet" ? "text-quiet" : "text-brand";
   return (
     <div className="border border-white/10 bg-[#121212] rounded-sm p-3 sm:p-4 min-w-0">
       <div className="tls-type-label text-white/45 break-words">{label}</div>
@@ -629,7 +629,7 @@ function Field({ label, value, onChange, type = "text", placeholder = "", requir
 function Badge({ label, tone }) {
   const classes = {
     green: "bg-ok/10 text-ok",
-    cyan: "bg-[#29B6E8]/10 text-[#29B6E8]",
+    cyan: "bg-brand/10 text-brand",
     gold: "bg-honor/10 text-honor",
     warn: "bg-warn/10 text-warn",
     red: "bg-warn/10 text-warn",

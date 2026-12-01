@@ -10,7 +10,7 @@ export function ArchivedPartnersNote({ count, onRemove, testId }) {
   return (
     <p className="mt-2 tls-type-small text-white/55" data-testid={testId}>
       {count === 1 ? "1 archivierter Partner bleibt verknüpft und ist öffentlich nicht zu sehen, bis er zurückgeholt wird." : `${count} archivierte Partner bleiben verknüpft und sind öffentlich nicht zu sehen, bis sie zurückgeholt werden.`}{" "}
-      <button type="button" onClick={onRemove} data-testid={`${testId}-remove`} className="font-bold text-[#29B6E8] hover:text-white underline-offset-2 hover:underline">Verknüpfung lösen</button>
+      <button type="button" onClick={onRemove} data-testid={`${testId}-remove`} className="font-bold text-brand hover:text-white underline-offset-2 hover:underline">Verknüpfung lösen</button>
     </p>
   );
 }
@@ -30,7 +30,7 @@ export function PartnerPicker({ partners, value = [], onChange, testPrefix = "pa
             label={partner.name}
             checked={selected.includes(partner.id)}
             onChange={(checked) => onChange(checked ? [...selected, partner.id] : selected.filter((id) => id !== partner.id))}
-            accent="#29B6E8"
+            accent="#23AAE1"
             testId={`${testPrefix}-${partner.id}`}
           />
         ))}

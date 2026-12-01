@@ -86,7 +86,7 @@ function BeforeStartTools({ tournament, matches, onReload, children }) {
   };
   return (
     <section className="space-y-3 rounded-sm border border-white/10 bg-[#121212] p-4" aria-labelledby="staffel-preview-title" data-testid="staffel-preview-tools">
-      <h3 id="staffel-preview-title" className="tls-type-label text-[#29B6E8]">Vorschau</h3>
+      <h3 id="staffel-preview-title" className="tls-type-label text-brand">Vorschau</h3>
       <p className="tls-type-small text-white/70">
         {preview ? `Die Vorschau hat ${preview} Spiele.` : "Noch keine Vorschau – sie entsteht mit den zugeteilten Teams."} Spielwochen, Fristen und Termine stehen mit „Liga starten“ fest.
       </p>
@@ -138,7 +138,7 @@ export function StaffelScheduleTab({ tournament, registrations = [], matches = [
           <h2 className="tls-type-section">Spielplan</h2>
           <p className="mt-1 tls-type-small text-white/60">
             Wochentag, Uhrzeit und Sperrwochen gibt die Season vor.{" "}
-            <Link to={seasonAnchorUrl(tournament.league_context?.season_id, "termine")} className="inline-flex min-h-[44px] items-center gap-1 font-bold text-[#29B6E8] hover:text-white"
+            <Link to={seasonAnchorUrl(tournament.league_context?.season_id, "termine")} className="inline-flex min-h-[44px] items-center gap-1 font-bold text-brand hover:text-white"
               data-testid="staffel-season-dates">
               Termine der Season <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
             </Link>

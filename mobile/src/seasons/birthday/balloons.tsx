@@ -9,7 +9,7 @@ import { mulberry32 } from "../rng";
 // kleine Welle Ballons, die langsam am Rand aufsteigt, und alle paar Minuten ein Konfetti-Schub oben. Nur ganz außen am
 // Rand (die Karten haben dort ihren Innenabstand), nichts fängt Berührungen ab; im Hintergrund und ohne Bewegung nichts.
 
-export const BALLOON_COLORS: Array<[string, string]> = [["#29B6E8", "#bfeaf9"], ["#FFD700", "#fff6c2"], ["#f7f4ee", "#ffffff"], ["#ff4fa3", "#ffc2e0"]];
+export const BALLOON_COLORS: Array<[string, string]> = [["#23AAE1", "#b5e3f6"], ["#FFD700", "#fff6c2"], ["#f7f4ee", "#ffffff"], ["#ff4fa3", "#ffc2e0"]];
 
 export type AppBalloon = { id: number; x: number; size: number; duration: number; delay: number; sway: number; color: number };
 

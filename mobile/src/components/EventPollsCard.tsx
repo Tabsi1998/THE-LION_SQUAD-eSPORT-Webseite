@@ -281,7 +281,7 @@ const styles = StyleSheet.create({
   choose: { gap: 8 },
   options: { flexDirection: "row", flexWrap: "wrap", gap: 8 },
   option: { alignItems: "center", borderColor: "rgba(255,255,255,0.18)", borderRadius: radius.lg, borderWidth: 1, flexDirection: "row", gap: 6, justifyContent: "center", minHeight: 44, paddingHorizontal: 14 },
-  optionChosen: { backgroundColor: "rgba(41,182,232,0.15)", borderColor: colors.cyan },
+  optionChosen: { backgroundColor: "rgba(35,170,225,0.15)", borderColor: colors.cyan },
   optionText: { color: "rgba(255,255,255,0.85)", fontWeight: "700" },
   optionTextChosen: { color: colors.cyan },
   dim: { opacity: 0.5 },

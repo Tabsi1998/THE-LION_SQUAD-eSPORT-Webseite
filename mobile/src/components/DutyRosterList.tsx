@@ -80,7 +80,7 @@ const styles = StyleSheet.create({
     alignItems: "center", backgroundColor: colors.surface, borderColor: colors.border, borderRadius: radius.lg, borderWidth: 1,
     flexDirection: "row", gap: 12, minHeight: 64, paddingHorizontal: 14, paddingVertical: 12, width: "100%",
   },
-  rowUnseen: { borderColor: "rgba(41,182,232,0.4)" },
+  rowUnseen: { borderColor: "rgba(35,170,225,0.4)" },
   icon: {
     alignItems: "center", backgroundColor: colors.black, borderColor: colors.border, borderRadius: radius.lg, borderWidth: 1, height: 40,
     justifyContent: "center", width: 40,
@@ -89,7 +89,7 @@ const styles = StyleSheet.create({
   title: { fontWeight: "800" },
   chips: { flexDirection: "row", flexWrap: "wrap", gap: 6 },
   chip: { borderRadius: 3, paddingHorizontal: 6, paddingVertical: 1 },
-  chipBrand: { backgroundColor: "rgba(41,182,232,0.12)" },
+  chipBrand: { backgroundColor: "rgba(35,170,225,0.12)" },
   chipQuiet: { backgroundColor: "rgba(255,255,255,0.06)" },
   chipText: { fontSize: 11, fontWeight: "800", letterSpacing: 0.6 },
 });

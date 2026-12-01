@@ -20,7 +20,7 @@ import { checkInWindow, placeLine, rulesSummary, waitlistLead } from "@/lib/regi
 function Fact({ icon: Icon, label, testId, children }) {
   return (
     <div className="flex min-w-0 items-start gap-2.5">
-      <Icon className="mt-0.5 h-4 w-4 shrink-0 text-[#29B6E8]" aria-hidden="true" />
+      <Icon className="mt-0.5 h-4 w-4 shrink-0 text-brand" aria-hidden="true" />
       <div className="min-w-0">
         <dt className="tls-type-label text-white/50">{label}</dt>
         <dd className="mt-0.5 tls-type-small text-white break-words" data-testid={testId}>{children}</dd>
@@ -94,7 +94,7 @@ export function RegistrationSheet({ tournament, user, myTeams = [], loading, err
           <div className="min-w-0">
             {/* Griff am Handy: zeigt, dass es ein Blatt ist. */}
             <div className="mx-auto mb-3 h-1 w-10 rounded-full bg-white/20 sm:hidden" aria-hidden="true" />
-            <div className="tls-type-small font-bold text-[#29B6E8]">{needsTeam ? "Team-Anmeldung" : "Anmeldung"}</div>
+            <div className="tls-type-small font-bold text-brand">{needsTeam ? "Team-Anmeldung" : "Anmeldung"}</div>
             <h2 id={titleId} className="mt-0.5 tls-type-section leading-tight break-words">{tournament.title}</h2>
             <p className="mt-1 tls-type-body text-white/60">{lead}</p>
           </div>
@@ -125,7 +125,7 @@ export function RegistrationSheet({ tournament, user, myTeams = [], loading, err
                     type="button"
                     onClick={() => setRulesOpen((open) => !open)}
                     aria-expanded={rulesOpen}
-                    className="tls-hit mt-1 inline-flex items-center gap-1 tls-type-label text-[#29B6E8] hover:text-white"
+                    className="tls-hit mt-1 inline-flex items-center gap-1 tls-type-label text-brand hover:text-white"
                     data-testid="register-sheet-rules-all"
                   >
                     {rulesOpen ? "Regeln ausblenden" : "Alle Regeln"}
@@ -173,7 +173,7 @@ export function RegistrationSheet({ tournament, user, myTeams = [], loading, err
                   <div className="space-y-1">
                     {offer.positions.filter((position) => position.optional).map((position) => (
                       <label key={position.key} className="flex min-h-11 items-center gap-2 tls-type-small">
-                        <input type="checkbox" checked={selectedPositions.includes(position.key)} onChange={(e) => setSelectedPositions((current) => (e.target.checked ? [...current, position.key] : current.filter((key) => key !== position.key)))} className="h-5 w-5 shrink-0 accent-[#29B6E8]" data-testid={`tournament-offer-option-${position.key}`} />
+                        <input type="checkbox" checked={selectedPositions.includes(position.key)} onChange={(e) => setSelectedPositions((current) => (e.target.checked ? [...current, position.key] : current.filter((key) => key !== position.key)))} className="h-5 w-5 shrink-0 accent-brand" data-testid={`tournament-offer-option-${position.key}`} />
                         <span>{position.label} <span className="text-white/50">{formatCents(position.amount_cents, offer.currency)} {position.basis === "per_person" ? "je Spieler" : position.basis === "per_team" ? "je Team" : "je Anmeldung"}</span></span>
                       </label>
                     ))}
@@ -189,7 +189,7 @@ export function RegistrationSheet({ tournament, user, myTeams = [], loading, err
                   <div className="tls-type-small text-white/45">Gezählt wird der Roster bei der Freigabe – fehlen noch Spieler, gilt die Teamgröße.</div>
                 )}
                 <label className="flex items-start gap-2 tls-type-small">
-                  <input type="checkbox" checked={acceptCosts} onChange={(e) => setAcceptCosts(e.target.checked)} className="mt-0.5 h-5 w-5 shrink-0 accent-[#29B6E8]" data-testid="tournament-accept-costs" />
+                  <input type="checkbox" checked={acceptCosts} onChange={(e) => setAcceptCosts(e.target.checked)} className="mt-0.5 h-5 w-5 shrink-0 accent-brand" data-testid="tournament-accept-costs" />
                   <span>{needsTeam ? "Ich übernehme das Startgeld für das Team (Rechnung an mich)." : "Ich übernehme das Startgeld (Rechnung an mich)."}<br /><span className="tls-type-small text-white/45">Bezahlt wird erst mit der verbindlichen Teilnahme; die Rechnung kommt in dein Konto unter „Meine Rechnungen“.</span></span>
                 </label>
               </div>

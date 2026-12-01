@@ -4,7 +4,7 @@ import { ExternalLink } from "lucide-react";
 // Hinweis „Daten von …“ der Serienseite (#1964): Holt die Saison ihre Turniertage von der Plattform eines Partners,
 // nennt der Kopf die Quelle - verlinkt zur Partnerseite (#1934), ohne gewählten Partner zur Plattform selbst.
 
-const LINK = "text-white/75 underline underline-offset-4 decoration-white/25 hover:text-[#29B6E8] hover:decoration-[#29B6E8] transition-colors";
+const LINK = "text-white/75 underline underline-offset-4 decoration-white/25 hover:text-brand hover:decoration-brand transition-colors";
 
 export function SeriesDataSource({ source }) {
   if (!source || !(source.partner?.name || source.provider)) return null;

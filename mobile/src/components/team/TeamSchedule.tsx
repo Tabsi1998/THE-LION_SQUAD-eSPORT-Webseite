@@ -89,8 +89,8 @@ const styles = StyleSheet.create({
   statusText: { color: colors.gold, fontSize: 10, fontWeight: "900" },
   outcomePill: { borderRadius: radius.lg, borderWidth: 1, paddingHorizontal: 6, paddingVertical: 2 },
   outcomeText: { color: colors.muted, fontSize: 10, fontWeight: "900" },
-  winText: { color: "#7FDBFF" },
-  win: { backgroundColor: "rgba(41,182,232,0.1)", borderColor: "rgba(41,182,232,0.45)" },
+  winText: { color: "#75D2FC" },
+  win: { backgroundColor: "rgba(35,170,225,0.1)", borderColor: "rgba(35,170,225,0.45)" },
   loss: { backgroundColor: "rgba(255,255,255,0.03)", borderColor: colors.border },
   neutral: { backgroundColor: "rgba(255,255,255,0.06)", borderColor: "rgba(255,255,255,0.2)" },
 });

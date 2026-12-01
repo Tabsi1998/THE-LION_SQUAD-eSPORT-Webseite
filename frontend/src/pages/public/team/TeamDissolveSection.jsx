@@ -50,7 +50,7 @@ export function TeamDissolveSection({ team, onDissolved }) {
           <ul className="mt-1 space-y-1">
             {blocked.map((row) => (
               <li key={row.registration_id}>
-                <Link to={`/tournaments/${row.slug || row.tournament_id}`} className="text-[#29B6E8] hover:underline">{row.title}</Link> – {row.reason}
+                <Link to={`/tournaments/${row.slug || row.tournament_id}`} className="text-brand hover:underline">{row.title}</Link> – {row.reason}
               </li>
             ))}
           </ul>

@@ -69,8 +69,8 @@ const styles = StyleSheet.create({
     paddingVertical: 8,
   },
   tabActive: {
-    backgroundColor: "rgba(41,182,232,0.16)",
-    borderColor: "rgba(41,182,232,0.42)",
+    backgroundColor: "rgba(35,170,225,0.16)",
+    borderColor: "rgba(35,170,225,0.42)",
   },
   tabText: {
     fontWeight: "900",

@@ -79,7 +79,7 @@ function ColumnItem({ column, rounds, roundId, picked, onPick, onRound, people =
       <span className="w-5 shrink-0 pt-2">
         {selectable && (
           <input type="checkbox" checked={picked} onChange={() => onPick(column.index)} data-testid="season-table-pick"
-            aria-label={`Spalte ${column.label} übernehmen`} style={{ accentColor: "#29B6E8" }} className="h-4 w-4" />
+            aria-label={`Spalte ${column.label} übernehmen`} style={{ accentColor: "#23AAE1" }} className="h-4 w-4" />
         )}
       </span>
       <div className="min-w-0 flex-1 space-y-1.5">
@@ -224,7 +224,7 @@ function originalsUrl(series, round) {
 function PendingOriginal({ target, onDrop, testId }) {
   return (
     <p className="flex flex-wrap items-center gap-x-2 gap-y-1 tls-type-small text-white/60" data-testid={testId}>
-      <ImagePlus className="w-3.5 h-3.5 text-[#29B6E8]" aria-hidden="true" />
+      <ImagePlus className="w-3.5 h-3.5 text-brand" aria-hidden="true" />
       <span className="min-w-0">Das Bild hängt beim Übernehmen als Original „Tabelle“ an {target ? roundOption(target) : "der Runde"}.</span>
       <button type="button" onClick={onDrop} data-testid={`${testId}-drop`}
         className="tls-btn tls-btn--quiet px-2 py-1 rounded-sm tls-type-label inline-flex items-center gap-1">
@@ -287,7 +287,7 @@ function TeamTotalsPanel({ series, result, file = null, onClose, onChanged }) {
   const removed = rows.filter((row) => row.state === "removed").length;
   const kept = rows.filter((row) => row.state === "kept").length;
   return (
-    <section className="border border-[#29B6E8]/30 bg-[#29B6E8]/5 rounded-sm p-3 space-y-3" data-testid="season-table-team-totals">
+    <section className="border border-brand/30 bg-brand/5 rounded-sm p-3 space-y-3" data-testid="season-table-team-totals">
       <div className="flex items-start justify-between gap-2">
         <div className="min-w-0">
           <h3 className="tls-type-small font-bold text-white">Team-Tabelle erkannt – Teamwertung laut Veranstalter</h3>
@@ -312,7 +312,7 @@ function TeamTotalsPanel({ series, result, file = null, onClose, onChanged }) {
             ["replace", "Ersetzen", "Teams, die im Bild fehlen, werden entfernt."]].map(([value, label, hint]) => (
             <label key={value} className="flex items-start gap-2 tls-type-small text-white/80">
               <input type="radio" name={`team-mode-${series.id}`} value={value} checked={mode === value} onChange={() => setMode(value)}
-                data-testid={`season-table-team-mode-${value}`} style={{ accentColor: "#29B6E8" }} className="mt-1 shrink-0" />
+                data-testid={`season-table-team-mode-${value}`} style={{ accentColor: "#23AAE1" }} className="mt-1 shrink-0" />
               <span>{label}<span className="block tls-type-small text-white/45">{hint}</span></span>
             </label>
           ))}
@@ -375,7 +375,7 @@ function rankText(item) {
   return `${item.table_rank} → ${item.rank || "–"}`;
 }
 
-const TOTAL_TONES = { ok: "text-white/60", explained: "text-[#29B6E8]", differs: "text-warn", no_total: "text-white/45" };
+const TOTAL_TONES = { ok: "text-white/60", explained: "text-brand", differs: "text-warn", no_total: "text-white/45" };
 
 function TotalsTable({ totals, error, people = "Fahrer" }) {
   const [onlyIssues, setOnlyIssues] = useState(true);
@@ -415,7 +415,7 @@ function TotalsTable({ totals, error, people = "Fahrer" }) {
               {shown.map((item) => (
                 <tr key={item.row} data-testid="season-table-total" data-state={item.state} className="align-top">
                   <td className="py-1.5 pr-3 text-white break-words [overflow-wrap:anywhere]">
-                    {item.name}{item.is_new && <span className="ml-1.5 tls-type-label text-[#29B6E8]">neu</span>}
+                    {item.name}{item.is_new && <span className="ml-1.5 tls-type-label text-brand">neu</span>}
                     {/* Am Handy steht der Hinweis unter dem Namen statt in einer eigenen Spalte. */}
                     <span className={`block sm:hidden tls-type-small ${TOTAL_TONES[item.state] || "text-white/60"}`}>{totalText(item)}</span>
                   </td>
@@ -572,7 +572,7 @@ export function SeasonTableSection({ series, onChanged }) {
     <section className="border border-white/10 rounded-sm bg-[#121212] p-4" aria-labelledby="season-table-heading" data-testid="season-table">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div className="min-w-0">
-          <h2 id="season-table-heading" className="tls-type-label text-[#29B6E8]">Saisontabelle einlesen</h2>
+          <h2 id="season-table-heading" className="tls-type-label text-brand">Saisontabelle einlesen</h2>
           <p className="mt-1 tls-type-body text-white/60">Vergangene Runden in einem Schritt nachtragen: die Gesamttabelle des Veranstalters einfügen – je Runde entsteht ein Entwurf, veröffentlicht wird nichts.</p>
         </div>
         <button type="button" onClick={() => setOpen((value) => !value)} aria-expanded={open} data-testid="season-table-toggle"
@@ -593,7 +593,7 @@ export function SeasonTableSection({ series, onChanged }) {
             {POINT_MODES.map(([value, label]) => (
               <label key={value} className="flex items-start gap-2 tls-type-small text-white/80">
                 <input type="radio" name={`season-points-${series.id}`} value={value} checked={(byOrganizer ? "organizer" : points) === value}
-                  onChange={() => setPoints(value)} data-testid={`season-table-points-${value}`} style={{ accentColor: "#29B6E8" }} className="mt-1 shrink-0" />
+                  onChange={() => setPoints(value)} data-testid={`season-table-points-${value}`} style={{ accentColor: "#23AAE1" }} className="mt-1 shrink-0" />
                 <span>{label}
                   <span className="block tls-type-small text-white/45">
                     {value === "scheme" ? "Über das Punkteschema der Runde; nicht Eindeutiges wird orange." : "Ohne Rückrechnung, etwa wenn Boni schon im Wert stecken (21 = 18 + 3 Bingo) – mit Hinweis, wenn ein Wert nicht im Schema liegt."}

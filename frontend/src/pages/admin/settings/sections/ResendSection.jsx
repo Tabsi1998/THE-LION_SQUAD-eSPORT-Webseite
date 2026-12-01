@@ -18,7 +18,7 @@ export function ResendSection({ email, setEmail, testEmail, setTestEmail, saving
           <AlertTriangle className="w-5 h-5 text-warn shrink-0 mt-0.5" />
           <div className="tls-type-small">
             <div className="font-bold text-warn tls-type-small">Kein Resend API Key hinterlegt</div>
-            <p className="text-white/70 mt-1">Alle E-Mails (Anmeldungen, Passwort-Reset, Check-in-Erinnerungen, Spiel-Nachrichten) werden aktuell übersprungen. Hole dir einen kostenlosen Key auf <a href="https://resend.com/api-keys" target="_blank" rel="noreferrer" className="text-[#29B6E8] hover:underline">resend.com/api-keys</a> und trage ihn unten ein.</p>
+            <p className="text-white/70 mt-1">Alle E-Mails (Anmeldungen, Passwort-Reset, Check-in-Erinnerungen, Spiel-Nachrichten) werden aktuell übersprungen. Hole dir einen kostenlosen Key auf <a href="https://resend.com/api-keys" target="_blank" rel="noreferrer" className="text-brand hover:underline">resend.com/api-keys</a> und trage ihn unten ein.</p>
           </div>
         </div>
       )}
@@ -26,7 +26,7 @@ export function ResendSection({ email, setEmail, testEmail, setTestEmail, saving
         <div className="flex items-center justify-between">
           <div className="font-bold uppercase">Resend API</div>
           <label className="flex items-center gap-2 tls-type-small">
-            <input type="checkbox" checked={email.enabled} onChange={(e) => setEmail({ ...email, enabled: e.target.checked })} className="accent-[#29B6E8]" data-testid="email-enabled" />
+            <input type="checkbox" checked={email.enabled} onChange={(e) => setEmail({ ...email, enabled: e.target.checked })} className="accent-brand" data-testid="email-enabled" />
             <span>Versand aktiv</span>
           </label>
         </div>
@@ -52,14 +52,14 @@ export function ResendSection({ email, setEmail, testEmail, setTestEmail, saving
           <p className="tls-type-small text-quiet mt-1">Wohin Antworten auf eine Mail gehen. Leer = Absender-E-Mail.</p>
         </div>
         <p className="tls-type-small text-white/55" data-testid="email-shared-hint">Absender, „Antworten an“ und „Versand aktiv“ gelten für Resend und SMTP gemeinsam – unter SMTP ist es dieselbe Einstellung.</p>
-        <button onClick={saveEmail} disabled={savingEmail} data-testid="email-save" className="px-5 py-2 bg-[#29B6E8] text-black font-bold uppercase tracking-wider rounded-sm disabled:opacity-50">{savingEmail ? "Speichere..." : "Speichern"}</button>
+        <button onClick={saveEmail} disabled={savingEmail} data-testid="email-save" className="px-5 py-2 bg-brand text-black font-bold uppercase tracking-wider rounded-sm disabled:opacity-50">{savingEmail ? "Speichere..." : "Speichern"}</button>
       </div>
 
       <div className="border border-white/10 bg-[#121212] rounded-sm p-5 space-y-3">
         <div className="font-bold uppercase">Testmail senden</div>
         <div className="flex flex-col sm:flex-row gap-2">
           <input type="email" placeholder="test@example.com" value={testEmail} onChange={(e) => setTestEmail(e.target.value)} data-testid="email-test-to" className="flex-1 bg-[#0A0A0A] border border-white/10 px-3 py-2 rounded-sm text-sm" />
-          <button onClick={sendTest} data-testid="email-test-send" className="px-4 py-2 border border-[#29B6E8] text-[#29B6E8] font-bold uppercase tracking-wider rounded-sm inline-flex items-center justify-center gap-2"><Send className="w-3.5 h-3.5" /> Senden</button>
+          <button onClick={sendTest} data-testid="email-test-send" className="px-4 py-2 border border-brand text-brand font-bold uppercase tracking-wider rounded-sm inline-flex items-center justify-center gap-2"><Send className="w-3.5 h-3.5" /> Senden</button>
         </div>
       </div>
     </div>

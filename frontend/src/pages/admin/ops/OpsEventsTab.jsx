@@ -57,9 +57,9 @@ export function EventRow({ row, onResend, resending = false, onAck, acking = fal
   const settled = Boolean(stateLine);
   return (
     <article tabIndex={-1} data-ops-row={`${row.source}:${row.id}`} aria-label={`${row.source_label}: ${row.title}`}
-      className={`rounded-sm border bg-[#121212] p-4 transition-opacity focus:outline-none focus-visible:ring-2 focus-visible:ring-[#29B6E8] ${settled ? "border-white/5 opacity-75" : "border-white/10"}`} data-testid={`ops-event-${row.source}`}>
+      className={`rounded-sm border bg-[#121212] p-4 transition-opacity focus:outline-none focus-visible:ring-2 focus-visible:ring-brand ${settled ? "border-white/5 opacity-75" : "border-white/10"}`} data-testid={`ops-event-${row.source}`}>
       <div className="flex flex-col gap-3 md:flex-row md:items-start">
-        <Icon className="mt-0.5 h-5 w-5 shrink-0 text-[#29B6E8]" />
+        <Icon className="mt-0.5 h-5 w-5 shrink-0 text-brand" />
         <div className="min-w-0 flex-1">
           <div className="mb-2 flex flex-wrap items-center gap-2">
             <span className={`rounded-sm border px-2 py-1 tls-type-label ${severityClass(row.severity)}`}>
@@ -91,12 +91,12 @@ export function EventRow({ row, onResend, resending = false, onAck, acking = fal
           {/* Fehlgeschlagene Discord-Meldung (#2112): noch einmal an dasselbe Ziel. */}
           {row.resendable && onResend && (
             <button type="button" onClick={() => onResend(row)} disabled={resending} data-testid={`ops-event-resend-${row.id}`}
-              className={`${ROW_BUTTON} border-[#29B6E8]/40 text-[#29B6E8] hover:bg-[#29B6E8]/10`}>
+              className={`${ROW_BUTTON} border-brand/40 text-brand hover:bg-brand/10`}>
               <Send className="h-3.5 w-3.5" /> {resending ? "Sende …" : "Erneut senden"}
             </button>
           )}
           {row.href && (
-            <Link to={row.href} className={`${ROW_BUTTON} shrink-0 border-white/10 text-white/55 hover:border-[#29B6E8]/50 hover:text-[#29B6E8]`}>
+            <Link to={row.href} className={`${ROW_BUTTON} shrink-0 border-white/10 text-white/55 hover:border-brand/50 hover:text-brand`}>
               <ExternalLink className="h-3.5 w-3.5" /> Öffnen
             </Link>
           )}
@@ -113,7 +113,7 @@ export function LoadError({ onRetry, testId }) {
       <AlertTriangle className="mx-auto h-6 w-6 text-warn" />
       <div className="mt-2 tls-type-small font-bold text-white">Die Einträge ließen sich nicht laden.</div>
       <p className="mt-1 tls-type-small text-white/50">Ob etwas offen ist, steht erst nach dem Laden fest.</p>
-      <button type="button" onClick={onRetry} className="mt-3 inline-flex min-h-[44px] items-center gap-2 rounded-sm border border-white/15 px-4 tls-type-label hover:border-[#29B6E8]/50">
+      <button type="button" onClick={onRetry} className="mt-3 inline-flex min-h-[44px] items-center gap-2 rounded-sm border border-white/15 px-4 tls-type-label hover:border-brand/50">
         <RefreshCw className="h-4 w-4" /> Erneut laden
       </button>
     </div>
@@ -284,7 +284,7 @@ export function OpsEventsTab() {
   const selectedLabel = source === "all" ? "Alle Quellen" : selected[0]?.label || source;
   // „Alle quittieren“ (Review #2447, M2): genau die gezeigten offenen Einträge - Suche, Schwere, Server, Zeitraum gelten.
   const shownOpen = rows.filter((row) => row.ackable && row.ack_id);
-  const toggleClass = (active) => `inline-flex min-h-[44px] items-center gap-2 rounded-sm border px-3 tls-type-label ${active ? "border-[#29B6E8] bg-[#29B6E8]/10 text-[#29B6E8]" : "border-white/10 bg-[#121212] text-white/60 hover:border-white/30"}`;
+  const toggleClass = (active) => `inline-flex min-h-[44px] items-center gap-2 rounded-sm border px-3 tls-type-label ${active ? "border-brand bg-brand/10 text-brand" : "border-white/10 bg-[#121212] text-white/60 hover:border-white/30"}`;
 
   return (
     <div className="space-y-4" data-testid="ops-events">
@@ -296,7 +296,7 @@ export function OpsEventsTab() {
               type="button"
               onClick={() => setSource(item.key)}
               data-testid={`ops-events-source-${item.key}`}
-              className={`inline-flex min-h-[44px] items-center gap-1.5 rounded-sm px-3 py-1.5 tls-type-label ${source === item.key ? "bg-[#29B6E8] text-black" : "text-white/55 hover:text-white"}`}
+              className={`inline-flex min-h-[44px] items-center gap-1.5 rounded-sm px-3 py-1.5 tls-type-label ${source === item.key ? "bg-brand text-black" : "text-white/55 hover:text-white"}`}
             >
               {item.label}
               {Number(item.problems || 0) > 0 && <span className={`rounded-sm px-1 ${source === item.key ? "bg-black/20" : "bg-warn/15 text-warn"}`}>{item.problems}</span>}
@@ -329,7 +329,7 @@ export function OpsEventsTab() {
             className="min-h-[44px] w-full rounded-sm border border-white/10 bg-[#0A0A0A] py-2 pl-9 pr-3 text-sm text-white" />
         </label>
         <button type="button" onClick={exportCsv} disabled={exporting || !rows.length} data-testid="ops-events-export"
-          className="inline-flex min-h-[44px] items-center gap-2 rounded-sm border border-white/10 bg-[#121212] px-3 py-2 tls-type-label hover:border-[#29B6E8]/50 disabled:opacity-40">
+          className="inline-flex min-h-[44px] items-center gap-2 rounded-sm border border-white/10 bg-[#121212] px-3 py-2 tls-type-label hover:border-brand/50 disabled:opacity-40">
           <Download className="h-4 w-4" /> Als CSV
         </button>
       </div>
@@ -355,7 +355,7 @@ export function OpsEventsTab() {
         <div className="flex flex-wrap gap-2" data-testid="ops-events-audit-quick">
           {AUDIT_QUICK.map(([value, label]) => (
             <button key={label} type="button" onClick={() => setQ(value)}
-              className={`min-h-[44px] rounded-sm border px-3 py-1.5 tls-type-label ${q === value ? "border-[#29B6E8] bg-[#29B6E8]/10 text-[#29B6E8]" : "border-white/10 text-white/55 hover:text-white"}`}>
+              className={`min-h-[44px] rounded-sm border px-3 py-1.5 tls-type-label ${q === value ? "border-brand bg-brand/10 text-brand" : "border-white/10 text-white/55 hover:text-white"}`}>
               {label}
             </button>
           ))}

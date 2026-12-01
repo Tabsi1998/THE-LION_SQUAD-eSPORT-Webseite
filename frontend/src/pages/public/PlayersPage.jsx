@@ -51,7 +51,7 @@ export default function PlayersPage() {
   return (
     <PublicLayout>
       <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12">
-        <span className="tls-type-label text-[#29B6E8]">COMMUNITY</span>
+        <span className="tls-type-label text-brand">COMMUNITY</span>
         <h1 className="tls-type-title mt-2"><ShortCaps>Spieler</ShortCaps></h1>
         <p className="mt-3 text-white/60 max-w-2xl">
           Alle Spieler der TLS Community. Klick auf ein Profil, um Statistiken, Auszeichnungen und Spiel-Historie zu sehen.
@@ -66,7 +66,7 @@ export default function PlayersPage() {
 
         <div className="mt-8 flex flex-col md:flex-row gap-3 md:items-center md:justify-between">
           <div className="flex gap-2">
-            <button onClick={() => setTab("all")} data-testid="players-tab-all" className={`px-4 py-2 tls-type-label rounded-sm transition ${tab === "all" ? "bg-[#29B6E8] text-black" : "border border-white/10 text-white/60 hover:text-white"}`}>Alle</button>
+            <button onClick={() => setTab("all")} data-testid="players-tab-all" className={`px-4 py-2 tls-type-label rounded-sm transition ${tab === "all" ? "bg-brand text-black" : "border border-white/10 text-white/60 hover:text-white"}`}>Alle</button>
             <button onClick={() => setTab("members")} data-testid="players-tab-members" className={`px-4 py-2 tls-type-label rounded-sm transition ${tab === "members" ? "bg-honor text-black" : "border border-white/10 text-white/60 hover:text-white"}`}>Vereinsmitglieder</button>
           </div>
           <div className="relative w-full md:w-72">
@@ -76,7 +76,7 @@ export default function PlayersPage() {
               onChange={(e) => { setQ(e.target.value); setPage(1); }}
               placeholder="Spieler suchen…"
               data-testid="players-search"
-              className="w-full bg-[#0A0A0A] border border-white/10 focus:border-[#29B6E8] pl-9 pr-3 py-2 rounded-sm text-sm"
+              className="w-full bg-[#0A0A0A] border border-white/10 focus:border-brand pl-9 pr-3 py-2 rounded-sm text-sm"
             />
           </div>
         </div>

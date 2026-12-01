@@ -73,7 +73,7 @@ function Breadcrumbs({ tournament }) {
   const seasonPath = links.season_admin_path || seasonAnchorUrl(tournament.league_context?.season_id);
   // Die Liga als eigene Stufe (Paket D, #2262): der Server schickt ihre Kennung mit, der Weg führt an ihre Stelle der Liga-Übersicht.
   const leagueId = links.league_id || tournament.league_context?.league_id;
-  const crumb = "inline-flex min-h-[44px] items-center hover:text-[#29B6E8] [overflow-wrap:anywhere]";
+  const crumb = "inline-flex min-h-[44px] items-center hover:text-brand [overflow-wrap:anywhere]";
   return (
     <nav aria-label="Brotkrumen" data-testid="staffel-breadcrumbs">
       <ol className="flex min-w-0 flex-wrap items-center gap-x-1.5 tls-type-small font-bold text-white/60">

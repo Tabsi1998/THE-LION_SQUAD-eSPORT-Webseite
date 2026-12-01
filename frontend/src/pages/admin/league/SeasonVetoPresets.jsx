@@ -15,7 +15,7 @@ import {
 import { formatWhen } from "@/lib/datetime";
 
 // „10.11.2026, 19:30“ - ohne Sekunden.
-const FIELD = "min-h-11 w-full rounded-sm border bg-[#121212] px-2 py-1 tls-type-small text-white focus:border-[#29B6E8] focus:outline-none disabled:opacity-50";
+const FIELD = "min-h-11 w-full rounded-sm border bg-[#121212] px-2 py-1 tls-type-small text-white focus:border-brand focus:outline-none disabled:opacity-50";
 
 function WeekRow({ row, modes, form, problems, changed, onChange }) {
   const dates = weekDates(row);
@@ -25,7 +25,7 @@ function WeekRow({ row, modes, form, problems, changed, onChange }) {
   const kept = row.started ? "Veto begonnen" : row.past ? "vorbei" : "";
   // Eine Map, die den Pool verlassen hat, bleibt als solche stehen - nicht still verworfen, bis die Leitung neu wählt (Review).
   const stale = modes.some((mode) => presetStale(form, row.week, mode));
-  const tone = open || stale ? "border-warn/40 bg-warn/5" : changed ? "border-[#29B6E8]/50 bg-[#29B6E8]/5" : "border-white/10 bg-[#0A0A0A]";
+  const tone = open || stale ? "border-warn/40 bg-warn/5" : changed ? "border-brand/50 bg-brand/5" : "border-white/10 bg-[#0A0A0A]";
   return (
     <li className={`rounded-sm border px-3 py-2 ${tone}`} data-testid={`veto-preset-week-${row.week}`} data-missing={open ? "true" : "false"}
       data-changed={changed ? "true" : "false"} data-kept={kept ? "true" : "false"} data-stale={stale ? "true" : "false"}>
@@ -37,7 +37,7 @@ function WeekRow({ row, modes, form, problems, changed, onChange }) {
             {dates || "ohne Kalenderwoche"}
             {open ? <span className="ml-2 font-bold text-warn" data-testid={`veto-preset-week-${row.week}-missing`}>fehlt</span> : null}
             {stale ? <span className="ml-2 font-bold text-warn" data-testid={`veto-preset-week-${row.week}-stale`}>nicht mehr im Pool</span> : null}
-            {changed ? <span className="ml-2 font-bold text-[#29B6E8]" data-testid={`veto-preset-week-${row.week}-changed`}>geändert</span> : null}
+            {changed ? <span className="ml-2 font-bold text-brand" data-testid={`veto-preset-week-${row.week}-changed`}>geändert</span> : null}
           </div>
           {kept ? <div className="tls-type-small text-white/45" data-testid={`veto-preset-week-${row.week}-kept`}>{kept}</div> : null}
         </div>

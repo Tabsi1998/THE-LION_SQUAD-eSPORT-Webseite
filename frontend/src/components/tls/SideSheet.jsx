@@ -37,7 +37,7 @@ export function SideSheet({ title, eyebrow, onClose, footer = null, testId = "si
       >
         <div className="flex items-start justify-between gap-3 border-b border-white/10 px-4 py-4 md:px-6">
           <div className="min-w-0">
-            {eyebrow ? <div className="tls-type-label text-[#29B6E8]">{eyebrow}</div> : null}
+            {eyebrow ? <div className="tls-type-label text-brand">{eyebrow}</div> : null}
             <h2 className="tls-type-section break-words">{title}</h2>
           </div>
           <button type="button" onClick={onClose} aria-label="Schließen" data-testid={`${testId}-close`} className="shrink-0 p-2 text-white/50 hover:text-white transition">

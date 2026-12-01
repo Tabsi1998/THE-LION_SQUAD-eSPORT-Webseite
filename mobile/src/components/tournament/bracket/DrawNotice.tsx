@@ -139,7 +139,7 @@ const styles = StyleSheet.create({
   statusInstant: { color: roles.brand },
   assigned: {
     backgroundColor: surfaces.s2,
-    borderColor: "rgba(41,182,232,0.45)",
+    borderColor: "rgba(35,170,225,0.45)",
     borderRadius: radius.lg,
     borderWidth: 1,
     paddingHorizontal: 12,

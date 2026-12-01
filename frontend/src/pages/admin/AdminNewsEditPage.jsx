@@ -66,7 +66,7 @@ export default function AdminNewsEditPage() {
       <AdminLayout>
         <div className="border border-dashed border-white/15 rounded-sm p-12 text-center text-white/50" data-testid="news-missing">
           <div className="font-bold text-white">Beitrag nicht gefunden</div>
-          <p className="mt-2 tls-type-small">Vielleicht wurde er gelöscht. <Link to="/admin/news" className="text-[#29B6E8] hover:underline">Zurück zur Liste</Link></p>
+          <p className="mt-2 tls-type-small">Vielleicht wurde er gelöscht. <Link to="/admin/news" className="text-brand hover:underline">Zurück zur Liste</Link></p>
         </div>
       </AdminLayout>
     );
@@ -327,7 +327,7 @@ function NewsForm({ post, meta, onDone, onReload }) {
       testId="news-form"
       headerExtra={!isNew && post.slug ? (
         // Vorschau (#2122 NW2): die echte Seite - mit Band „Noch nicht öffentlich“, solange Besucher sie nicht sehen.
-        <Link to={`/news/${post.slug}`} target="_blank" rel="noreferrer" data-testid="news-preview-link" className="inline-flex items-center gap-1.5 tls-type-label text-white/60 hover:text-[#29B6E8] transition">
+        <Link to={`/news/${post.slug}`} target="_blank" rel="noreferrer" data-testid="news-preview-link" className="inline-flex items-center gap-1.5 tls-type-label text-white/60 hover:text-brand transition">
           Vorschau ansehen <ExternalLink className="w-3.5 h-3.5" />
         </Link>
       ) : undefined}
@@ -416,13 +416,13 @@ function NewsForm({ post, meta, onDone, onReload }) {
                 onChange={(e) => setUserQuery(e.target.value)}
                 placeholder="Name oder Benutzername suchen"
                 data-testid="news-mention-search"
-                className="w-full bg-[#121212] border border-white/10 pl-9 pr-3 py-2 rounded-sm text-sm focus:outline-none focus:border-[#29B6E8]"
+                className="w-full bg-[#121212] border border-white/10 pl-9 pr-3 py-2 rounded-sm text-sm focus:outline-none focus:border-brand"
               />
             </div>
             {selectedUsers.length > 0 && (
               <div className="flex flex-wrap gap-2">
                 {selectedUsers.map((user) => (
-                  <span key={user.id} className="inline-flex items-center gap-1.5 px-2 py-1 border border-[#29B6E8]/30 text-[#29B6E8] rounded-sm tls-type-small">
+                  <span key={user.id} className="inline-flex items-center gap-1.5 px-2 py-1 border border-brand/30 text-brand rounded-sm tls-type-small">
                     <AtSign className="w-3 h-3" /> {userLabel(user)}
                     <button type="button" onClick={() => removeMention(user.id)} className="text-white/45 hover:text-live" aria-label={`${userLabel(user)} entfernen`}>
                       <X className="w-3 h-3" />
@@ -438,9 +438,9 @@ function NewsForm({ post, meta, onDone, onReload }) {
                     key={user.id}
                     type="button"
                     onClick={() => insertMention(user)}
-                    className="min-w-0 flex items-center gap-2 border border-white/10 hover:border-[#29B6E8]/50 rounded-sm px-3 py-2 text-left tls-type-small"
+                    className="min-w-0 flex items-center gap-2 border border-white/10 hover:border-brand/50 rounded-sm px-3 py-2 text-left tls-type-small"
                   >
-                    <AtSign className="w-4 h-4 text-[#29B6E8] shrink-0" />
+                    <AtSign className="w-4 h-4 text-brand shrink-0" />
                     <span className="min-w-0">
                       <span className="block tls-wrap text-white">{userLabel(user)}</span>
                       <span className="block tls-wrap tls-type-small text-quiet">@{user.username}</span>
@@ -505,8 +505,8 @@ export function PublishChoice({ mode, initialMode, onChange, withdrawInstead = f
         const [label, hint] = PUBLISH_CHOICES[key](initialMode, withdrawInstead, appOnly);
         const active = mode === key;
         return (
-          <label key={key} className={`flex items-start gap-3 rounded-sm border px-3 py-2.5 cursor-pointer transition-colors duration-150 ${active ? "border-[#29B6E8]/60 bg-[#29B6E8]/[0.07]" : "border-white/10 hover:border-white/25"}`}>
-            <input type="radio" name="news-publish-mode" value={key} checked={active} onChange={() => onChange(key)} className="mt-1 accent-[#29B6E8]" data-testid={`news-publish-${key}`} />
+          <label key={key} className={`flex items-start gap-3 rounded-sm border px-3 py-2.5 cursor-pointer transition-colors duration-150 ${active ? "border-brand/60 bg-brand/[0.07]" : "border-white/10 hover:border-white/25"}`}>
+            <input type="radio" name="news-publish-mode" value={key} checked={active} onChange={() => onChange(key)} className="mt-1 accent-brand" data-testid={`news-publish-${key}`} />
             <span className="min-w-0 block tls-type-small font-semibold text-white">
               {label}
               <span className="block tls-type-small font-normal text-white/50">{hint}</span>
@@ -554,7 +554,7 @@ function MultiSelect({ options, valueKey, labelKey, selected, onChange, icon: Ic
         <div className="relative">
           <Search className="absolute left-2.5 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-white/35" aria-hidden="true" />
           <input value={query} onChange={(e) => setQuery(e.target.value)} placeholder={searchLabel} aria-label={searchLabel} data-testid={testId ? `${testId}-search` : undefined}
-            className="w-full bg-[#121212] border border-white/10 pl-8 pr-2 py-1.5 rounded-sm text-xs focus:outline-none focus:border-[#29B6E8]" />
+            className="w-full bg-[#121212] border border-white/10 pl-8 pr-2 py-1.5 rounded-sm text-xs focus:outline-none focus:border-brand" />
         </div>
       )}
       <div className="max-h-40 overflow-y-auto space-y-1">
@@ -562,13 +562,13 @@ function MultiSelect({ options, valueKey, labelKey, selected, onChange, icon: Ic
       {rows.map((o) => (
         <div key={o[valueKey]} className="flex items-center gap-2 tls-type-small hover:bg-white/5 px-2 py-1 rounded-sm">
           <label className="flex items-center gap-2 min-w-0 flex-1 cursor-pointer">
-            <input type="checkbox" checked={selected.includes(o[valueKey])} onChange={() => toggle(o[valueKey])} className="accent-[#29B6E8]" />
-            {Icon && <Icon className="w-3 h-3 text-[#29B6E8] shrink-0" />}
+            <input type="checkbox" checked={selected.includes(o[valueKey])} onChange={() => toggle(o[valueKey])} className="accent-brand" />
+            {Icon && <Icon className="w-3 h-3 text-brand shrink-0" />}
             <span className="tls-wrap">{o[labelKey]}</span>
             {o.status === "draft" && <span className="shrink-0 rounded-sm border border-white/15 px-1.5 tls-type-label text-white/50" title="Besucher sehen die Karte erst, wenn es veröffentlicht ist.">Entwurf</span>}
           </label>
           {onEmbed && (
-            <button type="button" onClick={() => onEmbed(o)} className="shrink-0 tls-type-label text-[#29B6E8] hover:text-white">
+            <button type="button" onClick={() => onEmbed(o)} className="shrink-0 tls-type-label text-brand hover:text-white">
               Einbetten
             </button>
           )}

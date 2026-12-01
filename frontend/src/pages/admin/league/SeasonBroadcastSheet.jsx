@@ -168,9 +168,9 @@ export function SeasonBroadcastSheet({ seasonId, divisions = [], onClose, onSent
             const selected = audience === row.key;
             return (
               <label key={row.key} data-testid={`broadcast-audience-${row.key}`}
-                className={`tls-press tls-press--flat flex min-h-11 cursor-pointer flex-col gap-0.5 rounded-sm border p-3 transition-colors ${selected ? "border-[#29B6E8] bg-[#29B6E8]/10" : "border-white/10 hover:border-white/25"}`}>
+                className={`tls-press tls-press--flat flex min-h-11 cursor-pointer flex-col gap-0.5 rounded-sm border p-3 transition-colors ${selected ? "border-brand bg-brand/10" : "border-white/10 hover:border-white/25"}`}>
                 <span className="flex items-center gap-2 tls-type-small font-bold text-white">
-                  <input type="radio" name="broadcast-audience" value={row.key} checked={selected} onChange={() => setAudience(row.key)} className="accent-[#29B6E8]" />
+                  <input type="radio" name="broadcast-audience" value={row.key} checked={selected} onChange={() => setAudience(row.key)} className="accent-brand" />
                   {row.label}
                 </span>
                 <span className="tls-type-small text-white/55">{row.hint}</span>
@@ -193,18 +193,18 @@ export function SeasonBroadcastSheet({ seasonId, divisions = [], onClose, onSent
       <TextAreaField label="Nachricht" value={text} onChange={(value) => setText(value.slice(0, BROADCAST_LIMITS.textMax))} rows={6} testId="broadcast-text" disabled={locked}
         hint={`${text.trim().length} / ${BROADCAST_LIMITS.textMax} Zeichen`} />
       <label className="flex min-h-11 cursor-pointer items-start gap-3 tls-type-small text-white/80" data-testid="broadcast-mail">
-        <input type="checkbox" checked={mail} onChange={(event) => setMail(event.target.checked)} disabled={locked} className="mt-1 accent-[#29B6E8]" />
+        <input type="checkbox" checked={mail} onChange={(event) => setMail(event.target.checked)} disabled={locked} className="mt-1 accent-brand" />
         <span>Auch per Mail<span className="block tls-type-small text-white/50">Glocke, Push und Mail folgen bei jeder Person der Einstellung „Turnier-Updates“. Wer sie per Mail abgeschaltet hat, bekommt keine Mail.</span></span>
       </label>
       {progress ? (
-        <div className={`rounded-sm border p-3 tls-type-small ${stale ? "border-warn/40 bg-warn/5" : "border-[#29B6E8]/30 bg-[#29B6E8]/5"}`} role="status" aria-live="polite"
+        <div className={`rounded-sm border p-3 tls-type-small ${stale ? "border-warn/40 bg-warn/5" : "border-brand/30 bg-brand/5"}`} role="status" aria-live="polite"
           data-testid="broadcast-progress" data-stale={stale ? "true" : "false"}>
           <div className="flex items-baseline justify-between gap-2">
             <span className="font-bold text-white">{stale ? "Versand hängt" : "Wird verschickt …"}</span>
             <span className="tabular-nums text-white/70">{progress.processed || 0} von {progress.recipients || 0}</span>
           </div>
           <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-white/10">
-            <div className={`h-full rounded-full ${stale ? "bg-warn" : "bg-[#29B6E8]"} transition-[width] duration-300 ease-out motion-reduce:transition-none`}
+            <div className={`h-full rounded-full ${stale ? "bg-warn" : "bg-brand"} transition-[width] duration-300 ease-out motion-reduce:transition-none`}
               style={{ width: `${progress.recipients ? Math.round(((progress.processed || 0) / progress.recipients) * 100) : 0}%` }} />
           </div>
           {stale ? (

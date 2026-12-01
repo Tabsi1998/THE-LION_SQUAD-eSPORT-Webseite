@@ -160,7 +160,7 @@ function ShiftBlock({ shift, color, axis, flash, showPending, onEdit }) {
     <div className={`absolute ${pause ? "top-3 z-[2] h-6" : "top-1.5 h-9"}`} style={{ left, width: size }}>
       <Glow as="button" type="button" active={flash} tone="brand" onClick={() => onEdit(shift)} aria-label={label} title={label}
         data-testid={`duty-block-${shift.id}`} data-kind={shift.kind} data-state={shift.state} data-label={shown.kind}
-        className={`flex h-full w-full items-center justify-start whitespace-nowrap rounded-sm border px-1.5 text-left tls-type-small tabular-nums transition-[transform,box-shadow] duration-fast ease-tls hover:-translate-y-px hover:shadow-[0_4px_12px_rgb(0_0_0_/_0.45)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#29B6E8] ${pause ? "bg-[#0F0F10] text-white/85" : "text-white"} ${showPending && shift.state !== "published" ? "border-dashed" : ""} ${shown.kind === "none" ? "px-0" : ""}`}
+        className={`flex h-full w-full items-center justify-start whitespace-nowrap rounded-sm border px-1.5 text-left tls-type-small tabular-nums transition-[transform,box-shadow] duration-fast ease-tls hover:-translate-y-px hover:shadow-[0_4px_12px_rgb(0_0_0_/_0.45)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-brand ${pause ? "bg-[#0F0F10] text-white/85" : "text-white"} ${showPending && shift.state !== "published" ? "border-dashed" : ""} ${shown.kind === "none" ? "px-0" : ""}`}
         style={fill}>
         {shown.kind === "icon" ? <Icon className="h-3.5 w-3.5 shrink-0" aria-hidden="true" /> : null}
         {shown.text ? <span>{shown.text}</span> : null}

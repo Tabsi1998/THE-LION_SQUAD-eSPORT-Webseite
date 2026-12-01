@@ -111,7 +111,7 @@ export function OpsAlertsPanel() {
               Je Schlüssel (eine Prüfung, eine Fehlergruppe, ein Job) meldet die Website höchstens einmal je Sperrfrist.
             </p>
           </div>
-          <button type="button" onClick={sendTest} disabled={!!busy} data-testid="ops-alert-test" className="inline-flex items-center gap-2 border border-[#29B6E8] text-[#29B6E8] px-3 py-2 rounded-sm tls-type-label disabled:opacity-50">
+          <button type="button" onClick={sendTest} disabled={!!busy} data-testid="ops-alert-test" className="inline-flex items-center gap-2 border border-brand text-brand px-3 py-2 rounded-sm tls-type-label disabled:opacity-50">
             <Send className="w-3.5 h-3.5" /> {busy === "test" ? "Sende …" : "Testalarm"}
           </button>
         </div>
@@ -128,7 +128,7 @@ export function OpsAlertsPanel() {
                 </td>
                 <td className="text-center"><input type="checkbox" checked={!!form.rules[kind.key]?.discord} onChange={(e) => setRule(kind.key, "discord", e.target.checked)} data-testid={`ops-alert-${kind.key}-discord`} className="accent-[#5865F2]" /></td>
                 <td className="text-center">
-                  <input type="checkbox" checked={!!form.rules[kind.key]?.email} disabled={kind.email_allowed === false} onChange={(e) => setRule(kind.key, "email", e.target.checked)} data-testid={`ops-alert-${kind.key}-email`} className="accent-[#29B6E8] disabled:opacity-40" title={kind.email_allowed === false ? "Nicht per Mail – der Mailversand ist ja selbst betroffen." : ""} />
+                  <input type="checkbox" checked={!!form.rules[kind.key]?.email} disabled={kind.email_allowed === false} onChange={(e) => setRule(kind.key, "email", e.target.checked)} data-testid={`ops-alert-${kind.key}-email`} className="accent-brand disabled:opacity-40" title={kind.email_allowed === false ? "Nicht per Mail – der Mailversand ist ja selbst betroffen." : ""} />
                 </td>
               </tr>
             ))}
@@ -183,7 +183,7 @@ export function OpsAlertsPanel() {
           ) : null}
         </div>
         <p className="tls-type-small text-quiet mt-2">App-Logs, Tempo-Messungen und Upload-Ereignisse räumt die Datenbank selbst nach ihrer festen Frist.</p>
-        <button type="button" onClick={save} disabled={!!busy} data-testid="ops-alert-save" className="mt-3 px-5 py-2 bg-[#29B6E8] text-black tls-type-label rounded-sm disabled:opacity-50">{busy === "save" ? "Speichere …" : "Alarme speichern"}</button>
+        <button type="button" onClick={save} disabled={!!busy} data-testid="ops-alert-save" className="mt-3 px-5 py-2 bg-brand text-black tls-type-label rounded-sm disabled:opacity-50">{busy === "save" ? "Speichere …" : "Alarme speichern"}</button>
       </div>
 
       <div className="border border-white/10 bg-[#121212] rounded-sm p-4" data-testid="ops-alert-recent">

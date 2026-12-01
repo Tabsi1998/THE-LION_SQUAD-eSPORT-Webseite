@@ -468,7 +468,7 @@ function MatchPageView() {
             vor dem Spiel der Termin, danach „Beendet“ mit dem Ergebnis. */}
         <div className="flex items-start justify-between gap-4 flex-wrap">
           <div className="min-w-0 flex-1">
-            <div className="flex items-center gap-2 tls-type-label text-[#29B6E8]">
+            <div className="flex items-center gap-2 tls-type-label text-brand">
               {/* Liga-Spiel (#2107): das Emblem der Season bzw. Liga klein vor dem Spieltag. */}
               {trail?.emblemUrl ? <LeagueEmblem src={trail.emblemUrl} size={24} testId="match-league-emblem" /> : null}
               {data.matchday_label}
@@ -479,7 +479,7 @@ function MatchPageView() {
               {data.tournament && (
                 <>
                   <span aria-hidden="true" className="text-white/25">·</span>
-                  <Link to={`/tournaments/${data.tournament.slug || data.tournament.id}`} className="tls-hit hover:text-[#29B6E8]">{data.tournament.title}</Link>
+                  <Link to={`/tournaments/${data.tournament.slug || data.tournament.id}`} className="tls-hit hover:text-brand">{data.tournament.title}</Link>
                 </>
               )}
             </div>
@@ -492,7 +492,7 @@ function MatchPageView() {
                 {match.scheduled_at && <span className="tls-type-small text-white/65" data-testid="match-when"><When value={match.scheduled_at} /></span>}
               </div>
               <div className="mt-2 font-black text-white" data-testid="match-outcome">{finishedMatchText(participants, match)}</div>
-              {station && <div className="mt-1 tls-type-label text-[#29B6E8]" data-testid="match-station">{station}</div>}
+              {station && <div className="mt-1 tls-type-label text-brand" data-testid="match-station">{station}</div>}
             </div>
           ) : (
             <div className="border border-white/10 bg-[#121212] rounded-sm px-4 py-3 w-full sm:w-auto sm:min-w-[16rem]" data-testid="match-schedule">
@@ -504,7 +504,7 @@ function MatchPageView() {
                 {resultModeLabels[data.result_entry_mode] && <Pill>{resultModeLabels[data.result_entry_mode]}</Pill>}
                 {scheduleModeLabels[data.schedule_mode] && <Pill>{scheduleModeLabels[data.schedule_mode]}</Pill>}
               </div>
-              {station && <div className="mt-2 tls-type-label text-[#29B6E8]" data-testid="match-station">{station}</div>}
+              {station && <div className="mt-2 tls-type-label text-brand" data-testid="match-station">{station}</div>}
             </div>
           )}
         </div>
@@ -531,11 +531,11 @@ function MatchPageView() {
 
         {actionError && <div className="mt-5"><AuthFormAlert id="match-action-error">{actionError}</AuthFormAlert></div>}
 
-        <div className="mt-8 border border-[#29B6E8]/35 bg-[#0F1D23] rounded-sm p-5" data-testid="match-result-card">
+        <div className="mt-8 border border-brand/35 bg-[#0F1D23] rounded-sm p-5" data-testid="match-result-card">
           <div className="flex items-start justify-between gap-4 flex-wrap">
             <div>
               <div className="flex items-center gap-2">
-                <h2 className="tls-type-section flex items-center gap-2"><Trophy className="w-5 h-5 text-[#29B6E8]" /> Ergebnis</h2>
+                <h2 className="tls-type-section flex items-center gap-2"><Trophy className="w-5 h-5 text-brand" /> Ergebnis</h2>
                 {!over ? <HelpLink thema={data.league ? "liga-captains" : "turniere"} schritt="ergebnis-melden" /> : null}
               </div>
               {!over && <p className="mt-1 tls-type-small text-white/55">Der Matchstand aktualisiert sich automatisch.</p>}
@@ -545,7 +545,7 @@ function MatchPageView() {
               {user && isV2 ? <CommendButton matchId={id} completed={String(match.status) === "completed"} /> : null}
               {/* Nach dem Ende (#1221) aktualisiert sich nichts mehr - der Hinweis fällt weg. */}
               {!over && (
-                <div className="inline-flex items-center gap-2 rounded-sm border border-[#29B6E8]/25 bg-[#29B6E8]/10 px-3 py-1.5 tls-type-label text-[#29B6E8]" data-testid="match-live-refresh">
+                <div className="inline-flex items-center gap-2 rounded-sm border border-brand/25 bg-brand/10 px-3 py-1.5 tls-type-label text-brand" data-testid="match-live-refresh">
                   <RefreshCw className="w-3.5 h-3.5" /> Live
                 </div>
               )}
@@ -603,8 +603,8 @@ function MatchPageView() {
 
           {/* Nur Turnierleitung (#1157): Spieler sehen keinen Melde-Knopf, sondern wer das Ergebnis einträgt. */}
           {showStaffEnters ? (
-            <div className="mt-5 flex items-start gap-3 rounded-sm border border-[#29B6E8]/30 bg-[#29B6E8]/5 px-4 py-3" data-testid="match-staff-enters">
-              <Flag className="mt-0.5 w-4 h-4 shrink-0 text-[#29B6E8]" />
+            <div className="mt-5 flex items-start gap-3 rounded-sm border border-brand/30 bg-brand/5 px-4 py-3" data-testid="match-staff-enters">
+              <Flag className="mt-0.5 w-4 h-4 shrink-0 text-brand" />
               <div>
                 <p className="tls-type-small font-bold text-white">Das Ergebnis trägt die Turnierleitung ein.</p>
                 <p className="mt-0.5 tls-type-small text-white/55">Du musst nichts melden. Sobald es drin ist, bekommst du eine Benachrichtigung.</p>
@@ -691,7 +691,7 @@ function MatchPageView() {
               {/* Liga-Staffel (E.1, #1625): beide nicht erschienen werten oder das Spiel neu ansetzen. */}
               {data.league && canStaffSubmit ? <DoubleNoShowAction match={match} conflict={data.conflict} onDone={() => load()} /> : null}
               {canStaffSubmit && data.result_entry?.hold ? (
-                <p className="tls-type-small text-[#29B6E8]" data-testid="match-staff-result-held">{data.result_entry.hold.mine ? "Gespeichert – in wenigen Sekunden geht es raus." : `${data.result_entry.hold.actor_name} trägt gerade das Ergebnis ein.`}</p>
+                <p className="tls-type-small text-brand" data-testid="match-staff-result-held">{data.result_entry.hold.mine ? "Gespeichert – in wenigen Sekunden geht es raus." : `${data.result_entry.hold.actor_name} trägt gerade das Ergebnis ein.`}</p>
               ) : null}
 
               {canDispute && (
@@ -726,7 +726,7 @@ function MatchPageView() {
             {!over && (
             <div className="border border-white/10 bg-[#121212] rounded-sm p-5" data-testid="match-scheduling">
               <div className="flex items-center gap-2">
-                <h2 className="tls-type-section flex items-center gap-2"><CalendarClock className="w-5 h-5 text-[#29B6E8]" /> Terminabstimmung</h2>
+                <h2 className="tls-type-section flex items-center gap-2"><CalendarClock className="w-5 h-5 text-brand" /> Terminabstimmung</h2>
                 {data.league ? <HelpLink thema="liga-captains" schritt="termin-vorschlagen" /> : null}
               </div>
               {canProposeSchedule ? (
@@ -745,7 +745,7 @@ function MatchPageView() {
                   <button disabled={busy} data-testid="match-proposal-send" className="tls-btn tls-btn--primary min-h-11 w-full sm:w-auto px-4 py-2 rounded-sm tls-type-label disabled:opacity-50">{proposeButtonLabel(proposalTimes.length)}</button>
                 </form>
               ) : showFixedScheduleNotice ? (
-                <p className="mt-3 tls-type-body text-white/55">Termin und Station werden durch die Turnierleitung festgelegt. Rückfragen bitte im Matchchat mit <button type="button" onClick={addStaffMention} className="text-[#29B6E8] font-bold hover:text-white">@leitung</button> markieren.</p>
+                <p className="mt-3 tls-type-body text-white/55">Termin und Station werden durch die Turnierleitung festgelegt. Rückfragen bitte im Matchchat mit <button type="button" onClick={addStaffMention} className="text-brand font-bold hover:text-white">@leitung</button> markieren.</p>
               ) : data.schedule_block?.fixed ? null : (
                 <p className="mt-3 tls-type-body text-white/50">Termine können Teilnehmer, {teamLeadsWord(Boolean(data.league))} und Turnierleitung vorschlagen, sofern die Terminabstimmung aktiv ist.</p>
               )}
@@ -765,8 +765,8 @@ function MatchPageView() {
                 festgehaltene). Zugeklappt, weil lang. */}
             {data.league?.allowed_equipment ? (
               <details className="group border border-white/10 bg-[#121212] rounded-sm p-5" data-testid="match-allowed-equipment">
-                <summary className="flex cursor-pointer list-none items-center justify-between gap-3 rounded-sm focus-visible:outline focus-visible:outline-1 focus-visible:outline-[#29B6E8]">
-                  <span className="tls-type-card flex items-center gap-2"><ShieldCheck className="w-5 h-5 text-[#29B6E8]" aria-hidden="true" /> Erlaubte Ausrüstung</span>
+                <summary className="flex cursor-pointer list-none items-center justify-between gap-3 rounded-sm focus-visible:outline focus-visible:outline-1 focus-visible:outline-brand">
+                  <span className="tls-type-card flex items-center gap-2"><ShieldCheck className="w-5 h-5 text-brand" aria-hidden="true" /> Erlaubte Ausrüstung</span>
                   <ChevronDown className="h-4 w-4 shrink-0 text-white/60 transition-transform duration-fast group-open:rotate-180" aria-hidden="true" />
                 </summary>
                 <AllowedEquipmentView data={data.league.allowed_equipment} hideTitle className="mt-4" testId="match-allowed-equipment-view" />
@@ -776,11 +776,11 @@ function MatchPageView() {
 
           {showChat && (
           <aside className="border border-white/10 bg-[#121212] rounded-sm p-5 h-fit" data-testid="match-chat">
-            <h2 className="tls-type-section flex items-center gap-2"><MessageSquare className="w-5 h-5 text-[#29B6E8]" /> Matchchat</h2>
+            <h2 className="tls-type-section flex items-center gap-2"><MessageSquare className="w-5 h-5 text-brand" /> Matchchat</h2>
             <div className="mt-4 space-y-3 max-h-[28rem] overflow-y-auto pr-1">
               {chat.map((m) => (
                 <div key={m.id} className="border border-white/10 bg-[#0A0A0A] rounded-sm p-3">
-                  <div className="tls-type-small text-[#29B6E8] font-bold">{m.author?.display_name || m.author?.username || "Benutzer"}</div>
+                  <div className="tls-type-small text-brand font-bold">{m.author?.display_name || m.author?.username || "Benutzer"}</div>
                   {m.message && <div className="mt-1 tls-type-small text-white/75 whitespace-pre-wrap">{m.message}</div>}
                   <ModerationStateBadge moderation={m.moderation} />
                   <ChatMessageAttachments attachments={m.attachments} />
@@ -834,13 +834,13 @@ function Pill({ children }) {
 
 function ResultSide({ participant, match, score, isWinner }) {
   return (
-    <div className={`flex min-w-0 flex-col border rounded-sm bg-[#0A0A0A] p-4 ${isWinner ? "border-[#29B6E8]/70 shadow-[0_0_18px_rgba(41,182,232,0.18)]" : "border-white/10"}`}>
+    <div className={`flex min-w-0 flex-col border rounded-sm bg-[#0A0A0A] p-4 ${isWinner ? "border-brand/70 shadow-[0_0_18px_rgba(35,170,225,0.18)]" : "border-white/10"}`}>
       {/* Namen und Team brechen um, nie „…“ (#1314); der Stand steht unten, auf beiden Seiten auf gleicher Höhe. */}
       <div className={`tls-type-card ${nameWrapClass(slotName(participant?.display_name, participant, match))}`}><BreakableName>{slotName(participant?.display_name, participant, match)}</BreakableName></div>
-      {participant?.team && <div className={`mt-1 tls-type-small text-[#29B6E8] ${nameWrapClass(participant.team.name)}`}>[{participant.team.tag}] <BreakableName>{participant.team.name}</BreakableName></div>}
+      {participant?.team && <div className={`mt-1 tls-type-small text-brand ${nameWrapClass(participant.team.name)}`}>[{participant.team.tag}] <BreakableName>{participant.team.name}</BreakableName></div>}
       {/* Gastteam (#1665): „Gast · Verein/Schule“ - der Name bricht um, statt abgeschnitten zu werden. */}
       {participant?.guest_badge ? <div className="mt-2"><GuestBadge badge={participant.guest_badge} testId={`match-guest-${participant.registration_id}`} /></div> : null}
-      <div className={`mt-auto pt-3 tls-type-hero tls-type-num ${isWinner ? "text-[#29B6E8]" : "text-white/75"}`}>{score ?? 0}</div>
+      <div className={`mt-auto pt-3 tls-type-hero tls-type-num ${isWinner ? "text-brand" : "text-white/75"}`}>{score ?? 0}</div>
     </div>
   );
 }
@@ -883,10 +883,10 @@ function HeatSide({ participant, match, result, mode }) {
   const place = Number(result?.rank || 0);
   const detail = heatResultDetail(result, mode);
   return (
-    <div className={`border rounded-sm bg-[#0A0A0A] p-4 ${place === 1 ? "border-[#29B6E8]/70 shadow-[0_0_18px_rgba(41,182,232,0.18)]" : "border-white/10"}`} data-testid="match-heat-side" data-place={place || ""}>
-      <div className={`tls-type-title tls-type-num ${place === 1 ? "text-[#29B6E8]" : place ? "text-white/80" : "text-white/35"}`} data-testid="match-heat-place">{place ? `Platz ${place}` : "–"}</div>
+    <div className={`border rounded-sm bg-[#0A0A0A] p-4 ${place === 1 ? "border-brand/70 shadow-[0_0_18px_rgba(35,170,225,0.18)]" : "border-white/10"}`} data-testid="match-heat-side" data-place={place || ""}>
+      <div className={`tls-type-title tls-type-num ${place === 1 ? "text-brand" : place ? "text-white/80" : "text-white/35"}`} data-testid="match-heat-place">{place ? `Platz ${place}` : "–"}</div>
       <div className={`mt-2 tls-type-card ${nameWrapClass(slotName(participant?.display_name, participant, match))}`}><BreakableName>{slotName(participant?.display_name, participant, match)}</BreakableName></div>
-      {participant?.team && <div className={`mt-1 tls-type-small text-[#29B6E8] ${nameWrapClass(participant.team.name)}`}>[{participant.team.tag}] <BreakableName>{participant.team.name}</BreakableName></div>}
+      {participant?.team && <div className={`mt-1 tls-type-small text-brand ${nameWrapClass(participant.team.name)}`}>[{participant.team.tag}] <BreakableName>{participant.team.name}</BreakableName></div>}
       <div className="mt-1 tls-type-small text-white/50" data-testid="match-heat-detail">{[detail, participant?.slot ? `Startplatz ${participant.slot}` : ""].filter(Boolean).join(" · ")}</div>
     </div>
   );

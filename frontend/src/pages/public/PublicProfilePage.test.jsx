@@ -262,7 +262,7 @@ function mockApiWithAchievements(achievements) {
 
 test("Angeheftete stehen zuerst in der Uebersicht, der Reiter zeigt Kategorie-Balken und geheime Funde", async () => {
   const groups = [
-    { code: "matches_played", name: "Spielmacher", category: "match", icon: "swords", accent_color: "#29B6E8", description: "", tier_count: 2, earned_count: 1,
+    { code: "matches_played", name: "Spielmacher", category: "match", icon: "swords", accent_color: "#23AAE1", description: "", tier_count: 2, earned_count: 1,
       tiers: [
         { code: "matches_played_1", rank: 1, level: 1, name: "Spielmacher I", description: "", points: 5, material: "wood", material_name: "Holz", material_color: "#A0703C", earned: true, earned_at: "2026-09-20T10:00:00Z" },
         { code: "matches_played_2", rank: 2, level: 1, name: "Spielmacher II", description: "", points: 10, material: "iron", material_name: "Eisen", material_color: "#9AA0A6", earned: false, current: 3, target: 25, percent: 12 },
@@ -375,7 +375,7 @@ test("?tab=achievements öffnet die Erfolge - auch die alten Links von /profile"
       </MemoryRouter>
     );
     expect(await screen.findByTestId("profile-own-achievements")).toBeInTheDocument();
-    expect(screen.getByTestId("profile-tab-badges").className).toMatch(/text-\[#29B6E8\]/);
+    expect(screen.getByTestId("profile-tab-badges").className).toMatch(/(?:^|\s)text-brand(?:\s|$)/);
   } finally {
     authState.user = null;
   }
@@ -460,7 +460,7 @@ test("ein Reiter aus der Adresse, den andere nicht sehen, fällt auf die Übersi
     </MemoryRouter>
   );
   await screen.findByRole("heading", { level: 1 });
-  expect(screen.getByTestId("profile-tab-overview").className).toMatch(/text-\[#29B6E8\]/);
+  expect(screen.getByTestId("profile-tab-overview").className).toMatch(/(?:^|\s)text-brand(?:\s|$)/);
   expect(screen.queryByTestId("profile-teams-empty")).toBeNull();
 });
 

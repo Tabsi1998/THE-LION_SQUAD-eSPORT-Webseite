@@ -61,7 +61,7 @@ export function NotificationRow({ bundle, onOpen, onDelete, compact = false, tes
   const badge = notificationBadge(bundle);
   const content = (
     <div className="flex items-start gap-2 min-w-0">
-      {!bundle.read ? <span className="mt-1.5 w-2 h-2 rounded-full bg-[#29B6E8] shrink-0" aria-hidden="true" /> : null}
+      {!bundle.read ? <span className="mt-1.5 w-2 h-2 rounded-full bg-brand shrink-0" aria-hidden="true" /> : null}
       {leading}
       {badge ? <Badge material={badge.material} level={badge.level} rank={badge.rank} art={badge.art} icon={badge.icon} size={compact ? "xs" : "sm"} className="shrink-0" title={badge.name} testId={`${testIdPrefix}-badge-${bundle.id}`} /> : null}
       <div className="min-w-0 flex-1">
@@ -77,7 +77,7 @@ export function NotificationRow({ bundle, onOpen, onDelete, compact = false, tes
       </div>
     </div>
   );
-  const className = `block flex-1 min-w-0 ${compact ? "px-3 py-2" : "px-4 py-3"} text-left transition ${bundle.read ? "hover:bg-white/[0.03]" : "bg-[#29B6E8]/5 hover:bg-[#29B6E8]/10"}`;
+  const className = `block flex-1 min-w-0 ${compact ? "px-3 py-2" : "px-4 py-3"} text-left transition ${bundle.read ? "hover:bg-white/[0.03]" : "bg-brand/5 hover:bg-brand/10"}`;
   const handleOpen = () => onOpen?.(bundle);
   const target = bundle.target;
   let link;

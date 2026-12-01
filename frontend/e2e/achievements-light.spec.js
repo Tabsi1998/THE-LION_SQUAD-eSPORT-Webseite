@@ -8,8 +8,8 @@ const { routeFakeUploads } = require("./fixtures/fakeUploads");
 
 const VIEWPORT = { width: 390, height: 844 };
 const CATEGORIES = [
-  ["match", "Spielen", "swords", "#29B6E8", 20, 104], ["tournament", "Turnier", "trophy", "#FFD700", 20, 102], ["fastlap", "Fast Lap", "flag", "#A855F7", 9, 53],
-  ["season", "Saison", "calendar-days", "#29B6E8", 7, 37], ["team", "Team", "users", "#00FF88", 10, 46], ["community", "Community", "messages-square", "#29B6E8", 21, 97],
+  ["match", "Spielen", "swords", "#23AAE1", 20, 104], ["tournament", "Turnier", "trophy", "#FFD700", 20, 102], ["fastlap", "Fast Lap", "flag", "#A855F7", 9, 53],
+  ["season", "Saison", "calendar-days", "#23AAE1", 7, 37], ["team", "Team", "users", "#00FF88", 10, 46], ["community", "Community", "messages-square", "#23AAE1", 21, 97],
   ["creator", "Streaming & Creator", "radio", "#9146FF", 10, 44], ["profile", "Profil & Konto", "user-round", "#00FF88", 15, 53], ["club", "Verein", "crown", "#FFD700", 12, 52],
   ["special", "Besonders", "sparkles", "#FF3B30", 16, 16], ["hidden", "Geheim", "eye-off", "#A855F7", 14, 14],
 ].map(([key, label, icon, accent, groups, tiers], index) => ({
@@ -18,7 +18,7 @@ const CATEGORIES = [
 
 function groupsOf(category, count) {
   return Array.from({ length: count }, (_, index) => ({
-    code: `${category}_${index}`, name: `Gruppe ${index + 1}`, category, icon: "trophy", art: "trophy", accent_color: "#29B6E8", description: "Beschreibung der Gruppe.", public: true,
+    code: `${category}_${index}`, name: `Gruppe ${index + 1}`, category, icon: "trophy", art: "trophy", accent_color: "#23AAE1", description: "Beschreibung der Gruppe.", public: true,
     tier_count: 5, earned_count: 0,
     tiers: Array.from({ length: 5 }, (__, rank) => ({ code: `${category}_${index}_${rank}`, rank: rank + 1, level: Math.min(4, rank + 1), name: `Stufe ${rank + 1}`, description: "Schaffe etwas.", points: 10 * (rank + 1),
       material: "wood", material_name: "Holz", material_color: "#A0703C", earned: false, current: 0, target: 10, percent: 0, manual_only: false, member_only: false })),

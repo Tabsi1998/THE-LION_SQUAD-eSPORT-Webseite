@@ -242,7 +242,7 @@ export default function EventLeadPage() {
         <Breadcrumbs items={[{ label: "Events", to: "/events" }, { label: event.name || "Event", to: `/events/${event.slug || slug}` }, { label: "Anmeldungen & Einlass" }]} className="mb-4" />
         <div className="flex flex-wrap items-end justify-between gap-3">
           <div className="min-w-0">
-            <div className="tls-type-label text-[#29B6E8]">Anmeldungen & Einlass</div>
+            <div className="tls-type-label text-brand">Anmeldungen & Einlass</div>
             <h1 className="mt-1 tls-type-title [overflow-wrap:anywhere]">{event.name || "…"}</h1>
             {event.start_date ? <div className="mt-1 tls-type-small text-white/50"><When value={event.start_date} /></div> : null}
           </div>
@@ -275,14 +275,14 @@ export default function EventLeadPage() {
               {event.max_participants ? <div>{counts.expected_seats} von {event.max_participants} Plätzen vergeben</div> : null}
             </div>
           </div>
-          <label className="mt-3 flex items-center gap-2 rounded-sm border border-white/15 bg-[#121212] px-3 focus-within:border-[#29B6E8]">
+          <label className="mt-3 flex items-center gap-2 rounded-sm border border-white/15 bg-[#121212] px-3 focus-within:border-brand">
             <Search className="w-4 h-4 shrink-0 text-white/40" aria-hidden="true" />
             <span className="sr-only">Name suchen</span>
             <input ref={searchRef} type="search" value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Name suchen …" autoComplete="off" className="min-h-[48px] w-full bg-transparent text-base text-white outline-none placeholder:text-white/35" data-testid="event-lead-search" />
           </label>
           <div className="mt-3 grid grid-cols-4 gap-1 rounded-sm border border-white/10 bg-white/5 p-1" role="group" aria-label="Filter" data-testid="event-lead-filters">
             {LEAD_FILTERS.map(([key, label]) => (
-              <button key={key} type="button" aria-pressed={filter === key} onClick={() => setFilter(key)} className={`min-h-[40px] rounded-sm px-1 tls-type-label ${filter === key ? "bg-[#29B6E8] text-black" : "text-white/60"}`} data-testid={`event-lead-filter-${key}`}>
+              <button key={key} type="button" aria-pressed={filter === key} onClick={() => setFilter(key)} className={`min-h-[40px] rounded-sm px-1 tls-type-label ${filter === key ? "bg-brand text-black" : "text-white/60"}`} data-testid={`event-lead-filter-${key}`}>
                 {label} ({counts[key] ?? 0})
               </button>
             ))}
@@ -348,7 +348,7 @@ function RegistrationRow({ row, busy, selected, showStatus, undoable, onSelect, 
   const here = row.status === "checked_in";
   const sub = [row.walk_in ? "An der Tür" : "", companionsText(row), row.has_note ? "Notiz" : "", showStatus ? STATUS_LABELS[row.status] || row.status : ""].filter(Boolean).join(" · ");
   return (
-    <div className={`flex items-center gap-3 rounded-sm border p-3 ${selected ? "border-[#29B6E8]/60 bg-[#29B6E8]/5" : "border-white/10 bg-[#121212]"}`} data-testid={`event-lead-row-${row.id}`} data-status={row.status}>
+    <div className={`flex items-center gap-3 rounded-sm border p-3 ${selected ? "border-brand/60 bg-brand/5" : "border-white/10 bg-[#121212]"}`} data-testid={`event-lead-row-${row.id}`} data-status={row.status}>
       <button type="button" onClick={onSelect} aria-expanded={selected} className="min-w-0 flex-1 text-left" data-testid={`event-lead-name-${row.id}`}>
         <span className="flex items-center gap-2">
           {here ? <Check className="w-4 h-4 shrink-0 text-[color:var(--tls-success)]" aria-label="da" /> : null}
@@ -510,7 +510,7 @@ function Details({ row, event, busy, onChange, onStatus, onRename, onDelete, onR
 function UndoBar({ undo, onUndo }) {
   return (
     <div className="fixed inset-x-0 bottom-0 z-40 px-4 pb-4 pointer-events-none print:hidden" data-testid="event-lead-undo-bar">
-      <div className="pointer-events-auto mx-auto flex max-w-xl items-center gap-3 rounded-lg border border-[#29B6E8]/40 bg-[#0F1D23] px-4 py-3 shadow-2xl shadow-black/60" role="status" aria-live="polite">
+      <div className="pointer-events-auto mx-auto flex max-w-xl items-center gap-3 rounded-lg border border-brand/40 bg-[#0F1D23] px-4 py-3 shadow-2xl shadow-black/60" role="status" aria-live="polite">
         <div className="tls-wrap flex-1 tls-type-small text-white/85">{undo.sentence}</div>
         <button type="button" onClick={onUndo} className="tls-btn tls-btn--secondary shrink-0 inline-flex min-h-[44px] items-center gap-2 px-3 py-2 rounded-sm tls-type-label" data-testid="event-lead-undo-last">
           <Undo2 className="w-4 h-4" /> Rückgängig
@@ -552,7 +552,7 @@ function MessageDialog({ event, recipients, onClose, onSent }) {
       <div className="w-full max-w-lg rounded-t-lg sm:rounded-sm border border-white/10 bg-[#121212] p-5">
         <div className="flex items-start justify-between gap-3">
           <div>
-            <div className="tls-type-label text-[#29B6E8]">Nachricht an alle Angemeldeten</div>
+            <div className="tls-type-label text-brand">Nachricht an alle Angemeldeten</div>
             <h2 id="event-lead-message-title" className="mt-1 tls-type-section [overflow-wrap:anywhere]">{event.name}</h2>
           </div>
           <button type="button" onClick={onClose} aria-label="Schließen" className="tls-btn tls-btn--quiet shrink-0 p-2 rounded-sm"><X className="w-4 h-4" /></button>
@@ -569,7 +569,7 @@ function MessageDialog({ event, recipients, onClose, onSent }) {
               <textarea value={text} onChange={(e) => setText(e.target.value.slice(0, MESSAGE_MAX))} rows={4} className="mt-1 block w-full rounded-sm border border-white/10 bg-[#0A0A0A] p-3 text-sm normal-case tracking-normal text-white" data-testid="event-lead-message-text" />
             </label>
             <div className="mt-1 text-right tls-type-small text-quiet">{text.length} / {MESSAGE_MAX}</div>
-            <p className="mt-2 flex items-start gap-2 tls-type-small text-white/70" data-testid="event-lead-message-preview"><Users className="mt-0.5 w-4 h-4 shrink-0 text-[#29B6E8]" /> {messagePreview(recipients)}</p>
+            <p className="mt-2 flex items-start gap-2 tls-type-small text-white/70" data-testid="event-lead-message-preview"><Users className="mt-0.5 w-4 h-4 shrink-0 text-brand" /> {messagePreview(recipients)}</p>
             <div className="mt-5 flex justify-end gap-2">
               <button type="button" onClick={onClose} className="tls-btn tls-btn--quiet min-h-[44px] px-4 py-2 rounded-sm tls-type-label">Abbrechen</button>
               <button type="button" disabled={!trimmed || !recipients} onClick={() => setStep("confirm")} className="tls-btn tls-btn--primary min-h-[44px] px-4 py-2 rounded-sm tls-type-label" data-testid="event-lead-message-next">Weiter</button>
@@ -578,7 +578,7 @@ function MessageDialog({ event, recipients, onClose, onSent }) {
         ) : (
           <>
             <p className="mt-4 tls-type-small text-white/80" data-testid="event-lead-message-confirm">Wirklich an <strong>{recipients} {recipients === 1 ? "Person" : "Personen"}</strong> senden? Das lässt sich nicht zurückholen.</p>
-            <blockquote className="mt-3 whitespace-pre-line border-l-2 border-[#29B6E8] pl-3 tls-type-small text-white/70 [overflow-wrap:anywhere]">{trimmed}</blockquote>
+            <blockquote className="mt-3 whitespace-pre-line border-l-2 border-brand pl-3 tls-type-small text-white/70 [overflow-wrap:anywhere]">{trimmed}</blockquote>
             <div className="mt-5 flex justify-end gap-2">
               <button type="button" disabled={sending} onClick={() => setStep("write")} className="tls-btn tls-btn--quiet min-h-[44px] px-4 py-2 rounded-sm tls-type-label">Zurück</button>
               <button type="button" disabled={sending} onClick={send} className="tls-btn tls-btn--primary min-h-[44px] px-4 py-2 rounded-sm tls-type-label" data-testid="event-lead-message-send">{sending ? "Wird gesendet …" : `An ${recipients} senden`}</button>
@@ -628,7 +628,7 @@ function WalkInDialog({ event, rows, onClose, onAdded }) {
       <form onSubmit={submit} className="w-full max-w-lg rounded-t-lg sm:rounded-sm border border-white/10 bg-[#121212] p-5">
         <div className="flex items-start justify-between gap-3">
           <div>
-            <div className="tls-type-small font-bold text-[#29B6E8]">Person an der Tür hinzufügen</div>
+            <div className="tls-type-small font-bold text-brand">Person an der Tür hinzufügen</div>
             <h2 id="event-lead-walkin-title" className="mt-1 tls-type-section [overflow-wrap:anywhere]">{event.name}</h2>
           </div>
           <button type="button" onClick={onClose} aria-label="Schließen" className="tls-btn tls-btn--quiet shrink-0 p-2 rounded-sm"><X className="w-4 h-4" /></button>

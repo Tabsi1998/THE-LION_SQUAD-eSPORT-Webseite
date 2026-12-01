@@ -38,7 +38,7 @@ function ManualField({ platform, value, onChange, note = "", error = "" }) {
     <div>
       <label className="block">
         <div className="flex items-center gap-2 tls-type-label text-white/60 mb-1.5">
-          <Icon className="w-3.5 h-3.5 text-[#29B6E8]" aria-hidden="true" /> {platform.l}
+          <Icon className="w-3.5 h-3.5 text-brand" aria-hidden="true" /> {platform.l}
         </div>
         <input
           value={value ?? ""}
@@ -47,13 +47,13 @@ function ManualField({ platform, value, onChange, note = "", error = "" }) {
           placeholder={platform.placeholder}
           data-testid={testId}
           aria-invalid={error ? true : undefined}
-          className={`w-full bg-[#0A0A0A] border ${error ? "border-warn/60" : "border-white/10"} focus:border-[#29B6E8] px-3 py-2 rounded-sm text-white`}
+          className={`w-full bg-[#0A0A0A] border ${error ? "border-warn/60" : "border-white/10"} focus:border-brand px-3 py-2 rounded-sm text-white`}
         />
       </label>
       <FieldError message={error} testId={`${testId}-error`} />
       <div className="mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-1">
         {preview ? (
-          <a href={preview} target="_blank" rel="noopener noreferrer" data-testid={`${testId}-preview`} className="inline-flex items-center gap-1 tls-type-small text-white/45 hover:text-[#29B6E8] break-all">
+          <a href={preview} target="_blank" rel="noopener noreferrer" data-testid={`${testId}-preview`} className="inline-flex items-center gap-1 tls-type-small text-white/45 hover:text-brand break-all">
             <ExternalLink className="w-3 h-3 shrink-0" aria-hidden="true" /> {preview}
           </a>
         ) : null}
@@ -101,13 +101,13 @@ function LinkRow({ platformKey, link, available, form, set, onLink, onUnlink, in
             onBlur={(e) => set(field, normalizeSocialInput(field, e.target.value))}
             placeholder={byKey[field]?.placeholder}
             data-testid={testId}
-            className="mt-1.5 w-full max-w-sm bg-[#121212] border border-white/10 focus:border-[#29B6E8] px-3 py-1.5 rounded-sm text-sm text-white"
+            className="mt-1.5 w-full max-w-sm bg-[#121212] border border-white/10 focus:border-brand px-3 py-1.5 rounded-sm text-sm text-white"
           />
         ) : null}
       </div>
       <div className="flex items-center gap-2 shrink-0">
         {link && link.url && (
-          <a href={link.url} target="_blank" rel="noopener noreferrer" data-testid={`${testId}-official`} title={`Bei ${label} öffnen`} className="inline-flex items-center gap-1 tls-type-small text-[#29B6E8] hover:text-white">
+          <a href={link.url} target="_blank" rel="noopener noreferrer" data-testid={`${testId}-official`} title={`Bei ${label} öffnen`} className="inline-flex items-center gap-1 tls-type-small text-brand hover:text-white">
             <ExternalLink className="w-3.5 h-3.5" aria-hidden="true" /> öffnen
           </a>
         )}
@@ -123,7 +123,7 @@ function LinkRow({ platformKey, link, available, form, set, onLink, onUnlink, in
             placeholder={input.placeholder || input.label}
             aria-label={`${label}: ${input.label}`}
             data-testid={`${testId}-input`}
-            className="w-44 bg-[#121212] border border-white/10 focus:border-[#29B6E8] px-2.5 py-1.5 rounded-sm text-xs text-white"
+            className="w-44 bg-[#121212] border border-white/10 focus:border-brand px-2.5 py-1.5 rounded-sm text-xs text-white"
           />
         )}
         {!link && available && (
@@ -155,11 +155,11 @@ export function SocialsTab({ form, set, setNow = set, errors = {}, links = null,
   const discordLinked = Boolean(linkForField(linkedRows, "discord_name"));
   return (
     <Section>
-      <div className="border border-[#29B6E8]/25 bg-[#29B6E8]/5 rounded-sm p-3 tls-type-small text-white/65" data-testid="profile-links-hint">
+      <div className="border border-brand/25 bg-brand/5 rounded-sm p-3 tls-type-small text-white/65" data-testid="profile-links-hint">
         <strong className="text-white">Konto verknüpfen statt tippen:</strong> Einmal bei der Plattform anmelden – der Name kommt von dort und trägt „verifiziert“, sichtbar für alle, die dein Profil sehen dürfen.
         {" "}Die Plattform liefert nur, was hier steht: {Object.values(delivers).map((p) => p.delivers).filter(Boolean).join("; ") || "Kennung und Nutzername"}.
         {" "}<Lock className="inline w-3 h-3 align-[-2px] text-white/45" aria-hidden="true" /> Wer welches Konto sieht, regelst du unter{" "}
-        <Link to="/mein-bereich/datenschutz" className="text-[#29B6E8] hover:underline" data-testid="profile-links-privacy">Datenschutz → Sichtbarkeit</Link> – das gilt auch für verknüpfte Namen.
+        <Link to="/mein-bereich/datenschutz" className="text-brand hover:underline" data-testid="profile-links-privacy">Datenschutz → Sichtbarkeit</Link> – das gilt auch für verknüpfte Namen.
       </div>
 
       <div className="space-y-2" data-testid="profile-link-rows">

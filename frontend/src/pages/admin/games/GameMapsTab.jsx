@@ -21,7 +21,7 @@ import { MapStatusActions } from "../maps/MapStatusActions";
 import { MapImportSheet } from "../maps/MapImportSheet";
 import { toast } from "sonner";
 
-const ICON_BUTTON = "p-1.5 text-white/50 hover:text-[#29B6E8] disabled:opacity-25 disabled:hover:text-white/50 focus-visible:outline focus-visible:outline-1 focus-visible:outline-[#29B6E8] rounded-sm";
+const ICON_BUTTON = "p-1.5 text-white/50 hover:text-brand disabled:opacity-25 disabled:hover:text-white/50 focus-visible:outline focus-visible:outline-1 focus-visible:outline-brand rounded-sm";
 const STATE_TEXT = { active: "Aktiv", inactive: "Inaktiv", archived: "Archiviert" };
 const STATE_CLASS = { active: "text-ok", inactive: "text-warn", archived: "text-white/50" };
 
@@ -65,7 +65,7 @@ function WithoutModeNotice({ game, maps, onAssign }) {
         {offered.map(({ mode, label, status }) => (
           <label key={mode} className="inline-flex items-center gap-2 px-2.5 py-1 rounded-sm border border-white/15 bg-[#0A0A0A] tls-type-small text-white/80 cursor-pointer">
             <input type="checkbox" checked={chosen.includes(mode)} onChange={() => setOff((list) => (list.includes(mode) ? list.filter((key) => key !== mode) : [...list, mode]))}
-              className="accent-[#29B6E8]" data-testid={`game-maps-assign-${mode}`} />
+              className="accent-brand" data-testid={`game-maps-assign-${mode}`} />
             {label}{status === "inactive" ? " (inaktiv)" : ""}
           </label>
         ))}
@@ -124,8 +124,8 @@ function MapSheet({ game, item, onClose, onSaved }) {
                 {choices.map(({ mode, label }) => {
                   const on = form.modes.includes(mode);
                   return (
-                    <label key={mode} className={`inline-flex items-center gap-2 px-3 py-1.5 rounded-sm border tls-type-small cursor-pointer select-none focus-within:outline focus-within:outline-1 focus-within:outline-[#29B6E8] ${on ? "border-[#29B6E8]/70 bg-[#29B6E8]/10 text-white" : "border-white/10 bg-[#0A0A0A] text-white/65 hover:border-white/25"}`}>
-                      <input type="checkbox" checked={on} onChange={() => toggleMode(mode)} className="accent-[#29B6E8]" />
+                    <label key={mode} className={`inline-flex items-center gap-2 px-3 py-1.5 rounded-sm border tls-type-small cursor-pointer select-none focus-within:outline focus-within:outline-1 focus-within:outline-brand ${on ? "border-brand/70 bg-brand/10 text-white" : "border-white/10 bg-[#0A0A0A] text-white/65 hover:border-white/25"}`}>
+                      <input type="checkbox" checked={on} onChange={() => toggleMode(mode)} className="accent-brand" />
                       {label}
                     </label>
                   );
@@ -303,7 +303,7 @@ export function GameMapsTab({ gameId, reloadKey = 0, onOpenModes }) {
         <div className="flex flex-wrap items-center gap-2">
           {archivedCount ? (
             <label className="inline-flex items-center gap-2 tls-type-small text-white/65">
-              <input type="checkbox" checked={showArchived} onChange={(event) => setShowArchived(event.target.checked)} className="accent-[#29B6E8]" data-testid="game-maps-show-archived" />
+              <input type="checkbox" checked={showArchived} onChange={(event) => setShowArchived(event.target.checked)} className="accent-brand" data-testid="game-maps-show-archived" />
               Archivierte zeigen ({archivedCount})
             </label>
           ) : null}
@@ -320,7 +320,7 @@ export function GameMapsTab({ gameId, reloadKey = 0, onOpenModes }) {
       {!game.modes.length ? (
         <p className="rounded-sm border border-white/10 bg-[#121212] px-4 py-3 tls-type-small text-white/60" data-testid="game-maps-no-modes">
           Das Spiel hat keine Modi – jede Map gilt dann für jeden Pool.{" "}
-          <button type="button" onClick={onOpenModes} className="text-[#29B6E8] underline-offset-2 hover:underline focus-visible:outline focus-visible:outline-1 focus-visible:outline-[#29B6E8] rounded-sm">Modi anlegen</button>
+          <button type="button" onClick={onOpenModes} className="text-brand underline-offset-2 hover:underline focus-visible:outline focus-visible:outline-1 focus-visible:outline-brand rounded-sm">Modi anlegen</button>
         </p>
       ) : null}
       {withoutMode.length ? <WithoutModeNotice game={game} maps={withoutMode} onAssign={assignModes} /> : null}
@@ -371,7 +371,7 @@ export function GameMapsTab({ gameId, reloadKey = 0, onOpenModes }) {
                         <td key={mode.mode} className="px-2 py-2 text-center">
                           <input type="checkbox" checked={on} disabled={locked || waiting} onChange={() => toggle(item, mode)}
                             aria-label={`${item.name} in ${mode.label} freigeben`} data-testid={`game-map-mode-${item.slug}-${mode.mode}`}
-                            className="h-4 w-4 accent-[#29B6E8] cursor-pointer disabled:cursor-not-allowed" />
+                            className="h-4 w-4 accent-brand cursor-pointer disabled:cursor-not-allowed" />
                         </td>
                       );
                     })}
@@ -386,7 +386,7 @@ export function GameMapsTab({ gameId, reloadKey = 0, onOpenModes }) {
                         <button type="button" className={ICON_BUTTON} onClick={() => setEditing(item)} aria-label={`${item.name} bearbeiten`} data-testid={`game-map-edit-${item.slug}`}><Pencil className="w-4 h-4" aria-hidden="true" /></button>
                         {/* Zustand (#2207): deaktivieren, aktivieren, archivieren - mit Rückfrage, die betroffene Seasons nennt. */}
                         <MapStatusActions gameId={gameId} item={item} onChanged={load} />
-                        <button type="button" className={ICON_BUTTON.replace("hover:text-[#29B6E8]", "hover:text-live")} onClick={() => remove(item)} disabled={item.in_pools > 0}
+                        <button type="button" className={ICON_BUTTON.replace("hover:text-brand", "hover:text-live")} onClick={() => remove(item)} disabled={item.in_pools > 0}
                           title={item.in_pools > 0 ? "Steht in einem gespeicherten Pool – archivieren statt löschen" : "Löschen"}
                           aria-label={`${item.name} löschen`} data-testid={`game-map-delete-${item.slug}`}><Trash2 className="w-4 h-4" aria-hidden="true" /></button>
                       </div>
@@ -400,7 +400,7 @@ export function GameMapsTab({ gameId, reloadKey = 0, onOpenModes }) {
       )}
       {maps.some((item) => item.status !== "archived") ? (
         <details className="group rounded-sm border border-white/10 bg-[#121212] p-4" data-testid="game-default-pool-box">
-          <summary className="cursor-pointer select-none tls-type-label text-white/70 hover:text-white focus-visible:outline focus-visible:outline-1 focus-visible:outline-[#29B6E8] rounded-sm">
+          <summary className="cursor-pointer select-none tls-type-label text-white/70 hover:text-white focus-visible:outline focus-visible:outline-1 focus-visible:outline-brand rounded-sm">
             Standard-Pool {data.default_pool ? `· Version ${data.default_pool.version}` : "· noch keiner"}
           </summary>
           <div className="mt-3">

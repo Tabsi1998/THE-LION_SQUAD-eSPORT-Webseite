@@ -63,7 +63,7 @@ export function FileCleanupsPanel({ onChanged }) {
           onClick={retry}
           disabled={busy}
           data-testid="ops-file-cleanups-retry"
-          className="inline-flex items-center gap-2 border border-[#29B6E8]/40 bg-[#29B6E8]/10 text-[#29B6E8] px-3 py-2 rounded-sm tls-type-label disabled:opacity-50"
+          className="inline-flex items-center gap-2 border border-brand/40 bg-brand/10 text-brand px-3 py-2 rounded-sm tls-type-label disabled:opacity-50"
         >
           <RotateCcw className={`w-4 h-4 ${busy ? "animate-spin" : ""}`} /> Erneut versuchen
         </button>

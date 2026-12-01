@@ -134,7 +134,7 @@ export default function F1DetailPage() {
         <div className="absolute inset-0 bg-gradient-to-b from-[#0A0A0A]/70 to-[#0A0A0A]" />
         <div className="relative max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-14">
           <Breadcrumbs items={[{ label: "Start", to: "/" }, { label: "eSports", to: "/esports" }, { label: "Fast Lap", to: "/fastlap" }, { label: challenge.title }]} className="mb-3" />
-          <Link to="/fastlap" className="tls-type-label text-[#29B6E8] hover:text-white">← Fast Lap Challenges</Link>
+          <Link to="/fastlap" className="tls-type-label text-brand hover:text-white">← Fast Lap Challenges</Link>
           <div className="mt-2 flex flex-wrap items-center gap-3 mb-3">
             <PhaseBadge phase={challenge.public_phase} status={challenge.status} size="lg" />
             {challenge.is_championship && <span className="tls-type-label text-honor border border-honor/40 px-2 py-1 rounded-sm">Meisterschaft</span>}
@@ -205,14 +205,14 @@ export default function F1DetailPage() {
             <button
               data-testid="f1-tab-track"
               onClick={() => setTab("track")}
-              className={`px-4 py-2 tls-type-label rounded-sm border transition ${tab === "track" ? "bg-[#29B6E8] text-black border-[#29B6E8]" : "text-white/70 border-white/10 hover:border-[#29B6E8]/40"}`}
+              className={`px-4 py-2 tls-type-label rounded-sm border transition ${tab === "track" ? "bg-brand text-black border-brand" : "text-white/70 border-white/10 hover:border-brand/40"}`}
             >
               Strecken-Rangliste
             </button>
             <button
               data-testid="f1-tab-championship"
               onClick={() => setTab("championship")}
-              className={`px-4 py-2 tls-type-label rounded-sm border transition ${tab === "championship" ? "bg-[#29B6E8] text-black border-[#29B6E8]" : "text-white/70 border-white/10 hover:border-[#29B6E8]/40"}`}
+              className={`px-4 py-2 tls-type-label rounded-sm border transition ${tab === "championship" ? "bg-brand text-black border-brand" : "text-white/70 border-white/10 hover:border-brand/40"}`}
             >
               Gesamtwertung
             </button>
@@ -230,7 +230,7 @@ export default function F1DetailPage() {
                     data-testid={`f1-track-${tr.id}`}
                     onClick={() => setActiveTrack(tr.id)}
                     className={`w-full text-left p-3 border rounded-sm transition flex items-center gap-3 ${
-                      activeTrack === tr.id ? "border-[#29B6E8] bg-[#29B6E8]/10" : "border-white/10 hover:border-[#29B6E8]/40"
+                      activeTrack === tr.id ? "border-brand bg-brand/10" : "border-white/10 hover:border-brand/40"
                     }`}
                   >
                     {/* Das Streckenbild behält seine Breite, wenn ein langer Name umbricht (#1314). */}
@@ -300,8 +300,8 @@ export default function F1DetailPage() {
                       // Ecken-Klammern (#1316): deine Zeit trägt Winkel, Fläche und „Du“.
                       const own = Boolean(user?.id) && (e.user_id === user.id || key === user.id);
                       return (
-                      <tr key={key} data-flip-key={key} data-testid={`f1-row-${e.rank}`} data-mine={own ? "true" : undefined} className={`tls-lap-row ${e.rank <= 3 ? `tls-lap-row--p${e.rank} bg-[#29B6E8]/5` : ""} ${record ? "tls-lap-row--record" : fresh ? "tls-lap-row--fresh" : ""}${own ? " tls-you tls-you--inset" : ""}`}>
-                        <td className={`px-4 py-3 tls-type-num ${e.rank === 1 ? "text-honor" : e.rank === 2 ? "text-white/80" : e.rank === 3 ? "text-[#CD7F32]" : "text-[#29B6E8]"}`}><span data-rank-digit className="inline-block">{e.rank}</span></td>
+                      <tr key={key} data-flip-key={key} data-testid={`f1-row-${e.rank}`} data-mine={own ? "true" : undefined} className={`tls-lap-row ${e.rank <= 3 ? `tls-lap-row--p${e.rank} bg-brand/5` : ""} ${record ? "tls-lap-row--record" : fresh ? "tls-lap-row--fresh" : ""}${own ? " tls-you tls-you--inset" : ""}`}>
+                        <td className={`px-4 py-3 tls-type-num ${e.rank === 1 ? "text-honor" : e.rank === 2 ? "text-white/80" : e.rank === 3 ? "text-[#CD7F32]" : "text-brand"}`}><span data-rank-digit className="inline-block">{e.rank}</span></td>
                         <td className="px-3 sm:px-4 py-3">
                           {/* Lange Namen (break-ui, #1314): der Name nimmt die ganze Spalte und bricht an Wortgrenzen um;
                               „Du“ und „Gast“ rutschen bei wenig Platz unter den Namen - nie mitten im Wort, nie „…“. */}
@@ -383,7 +383,7 @@ export default function F1DetailPage() {
               <tbody className="divide-y divide-white/5">
                 {championship.standings.map((s) => (
                   <tr key={s.user_id} data-testid={`f1-championship-row-${s.user_id}`} data-mine={user?.id && s.user_id === user.id ? "true" : undefined} className={`${s.rank <= 3 ? "bg-honor/5" : ""}${user?.id && s.user_id === user.id ? " tls-you tls-you--inset" : ""}`}>
-                    <td className={`px-4 py-3 tls-type-num ${s.rank === 1 ? "text-honor" : s.rank === 2 ? "text-white/80" : s.rank === 3 ? "text-[#CD7F32]" : "text-[#29B6E8]"}`}>{s.rank}</td>
+                    <td className={`px-4 py-3 tls-type-num ${s.rank === 1 ? "text-honor" : s.rank === 2 ? "text-white/80" : s.rank === 3 ? "text-[#CD7F32]" : "text-brand"}`}>{s.rank}</td>
                     <td className="px-4 py-3 text-white">
                       <span className="flex items-center gap-2 min-w-0">
                         <span className="min-w-0 break-words">{s.display_name}</span>
@@ -392,7 +392,7 @@ export default function F1DetailPage() {
                     </td>
                     <td className="px-4 py-3 text-right">{s.wins}</td>
                     <td className="px-4 py-3 text-right">{s.races}</td>
-                    <td className="px-4 py-3 text-right tls-type-card tls-type-num text-[#29B6E8]">{s.points}</td>
+                    <td className="px-4 py-3 text-right tls-type-card tls-type-num text-brand">{s.points}</td>
                     {showResultPdf && isLead && (
                       <td className="px-4 py-3 text-right">
                         {s.rank <= 4 ? (
@@ -435,7 +435,7 @@ function FastLapConditions({ challenge }) {
   if (!rows.length) return null;
   return (
     <section data-testid="f1-conditions" className="border border-white/10 rounded-sm bg-[#121212] p-4 sm:p-5">
-      <h2 className="tls-type-section mb-3 flex items-center gap-2"><Flag className="w-4 h-4 text-[#29B6E8]" /> Bedingungen</h2>
+      <h2 className="tls-type-section mb-3 flex items-center gap-2"><Flag className="w-4 h-4 text-brand" /> Bedingungen</h2>
       <dl className="grid grid-cols-2 md:grid-cols-3 xl:grid-cols-5 gap-x-4 gap-y-3">
         {rows.map(([key, label, value]) => (
           <div key={key} className="min-w-0">
@@ -640,11 +640,11 @@ function InlineFastLapTimeEntry({ challenge, trackId, currentUser, onSaved }) {
   }
 
   return (
-    <div className="mb-5 border border-[#29B6E8]/25 bg-[#29B6E8]/5 rounded-sm p-4">
+    <div className="mb-5 border border-brand/25 bg-brand/5 rounded-sm p-4">
       <form onSubmit={submit}>
         <div className="flex items-center justify-between gap-3 mb-3">
           <div>
-            <div className="tls-type-label text-[#29B6E8]">Zeit erfassen</div>
+            <div className="tls-type-label text-brand">Zeit erfassen</div>
             <div className="tls-type-small text-white/45 mt-1">Direkt für Zeitnehmer, Schiedsrichter und Organisation.</div>
           </div>
           {/* Am Simulator (#1585): Ziffernblock, Gäste und „Am Start / Als Nächstes“ stehen in der Verwaltung. */}
@@ -694,7 +694,7 @@ function InlineFastLapTimeEntry({ challenge, trackId, currentUser, onSaved }) {
                   <span>#{time.attempt_number || "-"}</span>
                   {(time.score_scope || "official") === "club_reference" && <span className="text-honor">Referenz</span>}
                   {time.penalty_seconds > 0 && <span className="text-warn">+{time.penalty_seconds}s</span>}
-                  {safeHttpUrl(time.proof_url) && <a href={safeHttpUrl(time.proof_url)} target="_blank" rel="noreferrer" className="text-[#29B6E8] hover:underline">Nachweis</a>}
+                  {safeHttpUrl(time.proof_url) && <a href={safeHttpUrl(time.proof_url)} target="_blank" rel="noreferrer" className="text-brand hover:underline">Nachweis</a>}
                 </div>
               </div>
               <div className="flex items-center gap-2 shrink-0">

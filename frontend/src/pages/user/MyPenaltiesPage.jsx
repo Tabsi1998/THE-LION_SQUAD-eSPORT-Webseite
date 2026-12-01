@@ -91,7 +91,7 @@ function PenaltyCard({ p }) {
           </div>
           <div className="mt-1 tls-type-small text-white/80">
             {p.context_url ? (
-              <Link to={p.context_url} className="hover:text-[#29B6E8] inline-flex items-center gap-1">
+              <Link to={p.context_url} className="hover:text-brand inline-flex items-center gap-1">
                 {p.context_title}
                 {p.context_subtitle && <span className="text-white/50">· {p.context_subtitle}</span>}
                 <ArrowRight className="w-3 h-3" />
@@ -121,7 +121,7 @@ function PenaltyCard({ p }) {
           </div>
 
           {/* Rückfrage statt eigenem Einspruch (#2130): der Betreff nennt nur die Sache, keine Person. */}
-          <Link to={penaltyContactLink(p)} data-testid={`penalty-question-${p.ref_id}`} className="mt-3 inline-flex items-center gap-1.5 tls-type-label text-[#29B6E8] hover:text-white">
+          <Link to={penaltyContactLink(p)} data-testid={`penalty-question-${p.ref_id}`} className="mt-3 inline-flex items-center gap-1.5 tls-type-label text-brand hover:text-white">
             <MessageCircleQuestion className="w-3.5 h-3.5" aria-hidden="true" /> Rückfrage stellen
           </Link>
         </div>

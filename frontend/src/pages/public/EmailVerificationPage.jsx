@@ -82,7 +82,7 @@ export default function EmailVerificationPage() {
             {next !== DEFAULT_RETURN_PATH ? "Anmelden und weiter" : "Zum Anmelden"}
           </Link>
         ) : (
-          <div className="mt-6 tls-type-small text-center"><Link to={`/login${nextQuery(next)}`} className="text-white/50 hover:text-[#29B6E8]">Zum Anmelden</Link></div>
+          <div className="mt-6 tls-type-small text-center"><Link to={`/login${nextQuery(next)}`} className="text-white/50 hover:text-brand">Zum Anmelden</Link></div>
         )}
       </div>
     </div>

@@ -126,7 +126,7 @@ export function ChatAttachButton({ onFiles, disabled = false, testId = "chat-att
         aria-label="Bild oder Video anhängen"
         title="Bild oder Video anhängen"
         data-testid={testId}
-        className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-sm border border-white/10 text-white/60 hover:border-[#29B6E8]/50 hover:text-[#29B6E8] focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#29B6E8] disabled:opacity-40"
+        className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-sm border border-white/10 text-white/60 hover:border-brand/50 hover:text-brand focus-visible:outline focus-visible:outline-2 focus-visible:outline-brand disabled:opacity-40"
       >
         <Paperclip className="h-4 w-4" />
       </button>
@@ -166,7 +166,7 @@ export function ChatAttachmentDrafts({ drafts, onRemove }) {
             )}
             {draft.status === "uploading" && (
               <div className="absolute inset-0 flex items-center justify-center bg-black/60" aria-label="Wird hochgeladen">
-                <Loader2 className="h-4 w-4 animate-spin text-[#29B6E8]" />
+                <Loader2 className="h-4 w-4 animate-spin text-brand" />
               </div>
             )}
             <button

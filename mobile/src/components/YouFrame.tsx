@@ -18,9 +18,9 @@ import { roles } from "../theme";
 /** Die Maße aus dem Web (--tls-corner-len, --tls-corner-width, --tls-corner-out). */
 export const YOU_CORNER = { len: 11, width: 2, out: 5 } as const;
 /** Die Fläche: die Markenfarbe zu 8 % (--tls-you-fill). */
-export const YOU_FILL = "rgba(41,182,232,0.08)";
+export const YOU_FILL = "rgba(35,170,225,0.08)";
 /** Das Etikett: Markenfarbe auf derselben Farbe zu 12 % (.tls-you-tag). */
-export const YOU_TAG_BACKGROUND = "rgba(41,182,232,0.12)";
+export const YOU_TAG_BACKGROUND = "rgba(35,170,225,0.12)";
 
 /** Die leichte Fläche - als erstes Kind einer Stelle: über ihrem eigenen Hintergrund, unter ihrem Inhalt. Fläche und Winkel
  * sind reine Flächen ohne Text: Der Vorleser übergeht sie, „du“ sagt das Etikett bzw. der Vorlesetext der Stelle. */

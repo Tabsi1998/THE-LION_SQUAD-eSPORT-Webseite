@@ -52,7 +52,7 @@ function GuildChannels({ guild, onSave, busy }) {
       <p className="tls-type-small text-quiet">Vorstand, Betrieb, Test und Mitglieder gibt es nur am Hauptserver – hier kommt nie etwas Privates an.</p>
       {changed && (
         <button type="button" onClick={() => onSave(Object.fromEntries(SUB_TARGETS.map((target) => [target.key, draft[target.key] || ""])))} disabled={busy}
-          data-testid={`discord-guild-${guild.guild_id}-channels-save`} className="px-3 py-1.5 bg-[#29B6E8] text-black tls-type-label rounded-sm disabled:opacity-40">
+          data-testid={`discord-guild-${guild.guild_id}-channels-save`} className="px-3 py-1.5 bg-brand text-black tls-type-label rounded-sm disabled:opacity-40">
           Kanäle speichern
         </button>
       )}
@@ -69,7 +69,7 @@ function GuildGames({ guild }) {
       {games.length ? games.map((game, index) => (
         <span key={game.id}>
           {index ? ", " : ""}
-          <Link to={gamePageUrl(game.id)} className="text-white/75 hover:text-[#29B6E8]">{game.name}</Link>
+          <Link to={gamePageUrl(game.id)} className="text-white/75 hover:text-brand">{game.name}</Link>
           {game.inherited ? <span className="text-white/35"> (vom Hauptspiel)</span> : null}
         </span>
       )) : (
@@ -290,7 +290,7 @@ export function DiscordGuildsPanel() {
                       aria-label={`Notiz zu ${guild.name}`} data-testid={`discord-guild-${guild.guild_id}-note`} className="flex-1 min-w-0 bg-[#0A0A0A] border border-white/10 px-2 py-1.5 rounded-sm" />
                     {note !== (guild.note || "") && (
                       <button type="button" onClick={() => patch(guild, { note }, "Notiz gespeichert.")} disabled={!!busy} data-testid={`discord-guild-${guild.guild_id}-note-save`}
-                        className="px-2 py-1 bg-[#29B6E8] text-black tls-type-label rounded-sm disabled:opacity-40">Speichern</button>
+                        className="px-2 py-1 bg-brand text-black tls-type-label rounded-sm disabled:opacity-40">Speichern</button>
                     )}
                   </div>
                 </div>

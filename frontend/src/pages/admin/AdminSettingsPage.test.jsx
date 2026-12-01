@@ -213,7 +213,7 @@ test("Branding: „Aus Logo und Akzentfarbe erzeugen“ ruft den Server, überni
     if (path.startsWith("/settings/branding")) return Promise.resolve({ data: { club_name: "THE LION SQUAD", favicon_url: "/api/static/uploads/m.png", mascot_url: "/api/static/uploads/m.png" } });
     return Promise.resolve(responseFor(path));
   });
-  apiMock.post.mockResolvedValue({ data: { favicon_url: "/api/static/uploads/neu.png", source: "/api/static/uploads/m.png", color: "#29B6E8" } });
+  apiMock.post.mockResolvedValue({ data: { favicon_url: "/api/static/uploads/neu.png", source: "/api/static/uploads/m.png", color: "#23AAE1" } });
   const user = userEvent.setup();
   render(
     <ConfirmDialogProvider>

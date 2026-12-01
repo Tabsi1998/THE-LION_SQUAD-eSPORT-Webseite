@@ -172,7 +172,7 @@ export function NotificationBell() {
         onClick={() => setOpen((value) => !value)}
         data-testid="notification-bell"
         className={`tls-hit relative w-10 h-10 inline-flex items-center justify-center border rounded-sm transition ${
-          unread ? "border-[#29B6E8]/50 text-[#29B6E8] bg-[#29B6E8]/10" : "border-white/10 text-white/70 hover:text-white hover:border-white/25"
+          unread ? "border-brand/50 text-brand bg-brand/10" : "border-white/10 text-white/70 hover:text-white hover:border-white/25"
         }`}
         aria-label="Benachrichtigungen"
         aria-expanded={open}
@@ -212,7 +212,7 @@ export function NotificationBell() {
               </div>
               <div className="flex items-center gap-1 shrink-0">
                 {unread > 0 && (
-                  <button type="button" onClick={markAllRead} data-testid="notification-mark-all-read" className="inline-flex items-center gap-1 px-2 py-1.5 tls-type-label text-white/55 hover:text-[#29B6E8]" title="Alle als gelesen markieren">
+                  <button type="button" onClick={markAllRead} data-testid="notification-mark-all-read" className="inline-flex items-center gap-1 px-2 py-1.5 tls-type-label text-white/55 hover:text-brand" title="Alle als gelesen markieren">
                     <Check className="w-3.5 h-3.5" /> Alle gelesen
                   </button>
                 )}
@@ -234,7 +234,7 @@ export function NotificationBell() {
                   type="button"
                   onClick={() => setTab(key)}
                   className={`px-2 py-2 rounded-sm tls-type-label transition ${
-                    tab === key ? "bg-[#29B6E8] text-black" : "border border-white/10 text-white/55 hover:text-white"
+                    tab === key ? "bg-brand text-black" : "border border-white/10 text-white/55 hover:text-white"
                   }`}
                 >
                   {label}
@@ -267,7 +267,7 @@ export function NotificationBell() {
               )}
             </div>
             <div className="shrink-0 border-t border-white/10 px-4 py-2 text-right">
-              <Link to="/notifications" onClick={() => setOpen(false)} data-testid="notification-show-all" className="tls-type-label text-[#29B6E8] hover:underline">
+              <Link to="/notifications" onClick={() => setOpen(false)} data-testid="notification-show-all" className="tls-type-label text-brand hover:underline">
                 Alle anzeigen
               </Link>
             </div>

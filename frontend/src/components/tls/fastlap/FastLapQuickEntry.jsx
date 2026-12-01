@@ -123,11 +123,11 @@ export function FastLapQuickEntry({ challenge, track, times, guests, onGuestCrea
   const status = useMemo(() => {
     if (!driver) return { text: "Fahrer wählen", tone: "text-white/45" };
     if (!allowed) return { text: attemptLabel(used, max), tone: "text-warn" };
-    return { text: attemptLabel(used, max), tone: "text-[#29B6E8]" };
+    return { text: attemptLabel(used, max), tone: "text-brand" };
   }, [driver, allowed, used, max]);
 
   return (
-    <section className="min-w-0 border border-[#29B6E8]/25 bg-[#0d1418] rounded-sm p-4 sm:p-5" data-testid="fl-quick" aria-label="Schnelleingabe">
+    <section className="min-w-0 border border-brand/25 bg-[#0d1418] rounded-sm p-4 sm:p-5" data-testid="fl-quick" aria-label="Schnelleingabe">
       {/* Am Handy (#1941): die Überschrift ohne Trennstrich, das Abzeichen in einer Zeile - ist es zu eng, rückt es darunter. */}
       <div className="flex flex-wrap items-start justify-between gap-x-3 gap-y-2 mb-4">
         <div className="min-w-0">
@@ -162,7 +162,7 @@ export function FastLapQuickEntry({ challenge, track, times, guests, onGuestCrea
             placeholder="1:24,587"
             data-testid="fl-quick-time"
             aria-describedby="fl-quick-preview"
-            className={`w-full bg-black border rounded-sm px-4 py-3 tls-type-title tls-type-num text-center focus:outline-none ${correcting ? "border-warn/60" : "border-white/15 focus:border-[#29B6E8]"}`}
+            className={`w-full bg-black border rounded-sm px-4 py-3 tls-type-title tls-type-num text-center focus:outline-none ${correcting ? "border-warn/60" : "border-white/15 focus:border-brand"}`}
           />
         </label>
         <div id="fl-quick-preview" className={`mt-1 min-h-[1.25rem] text-center tls-type-small tabular-nums ${preview.text && !preview.ok ? "text-warn" : "text-white/55"}`} aria-live="polite">

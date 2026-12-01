@@ -22,7 +22,7 @@ export function LeagueMomentHint({ rows, canReplay = false, testId = "league-mom
   return (
     <section data-testid={testId} aria-labelledby={`${testId}-title`}>
       <h2 id={`${testId}-title`} className="mb-4 flex items-center gap-2 tls-type-section">
-        <Flag className="h-5 w-5 text-[#29B6E8]" aria-hidden="true" /> Saisonende
+        <Flag className="h-5 w-5 text-brand" aria-hidden="true" /> Saisonende
       </h2>
       <ul className="grid gap-2">
         {list.map((row, index) => {
@@ -38,7 +38,7 @@ export function LeagueMomentHint({ rows, canReplay = false, testId = "league-mom
                 <p className="mt-0.5 font-semibold text-white [overflow-wrap:anywhere]">{row.texts.summary || row.texts.line}</p>
                 <p className="mt-0.5 tls-type-small text-white/60 [overflow-wrap:anywhere]">
                   {row.title}
-                  {row.url ? <> · <Link to={row.url} className="underline-offset-2 hover:text-[#29B6E8] hover:underline">Endstand</Link></> : null}
+                  {row.url ? <> · <Link to={row.url} className="underline-offset-2 hover:text-brand hover:underline">Endstand</Link></> : null}
                 </p>
               </div>
               {canReplay ? (

@@ -10,7 +10,7 @@ import { pickupLabel, stampText } from "./form";
 const STATUS = {
   open: { label: "Teilnahme läuft", tone: "border-[#5fd38d]/50 text-[#5fd38d]" },
   closed: { label: "Teilnahme vorbei – noch nicht gezogen", tone: "border-[#e9c46a]/60 text-[#e9c46a]" },
-  drawn: { label: "Gezogen", tone: "border-[#29B6E8]/60 text-[#29B6E8]" },
+  drawn: { label: "Gezogen", tone: "border-brand/60 text-brand" },
 };
 const AUDIENCE = { all: "alle mit Konto", members: "nur Vereinsmitglieder" };
 
@@ -82,7 +82,7 @@ export function RafflePanel({ day, raffle, isOpen, busy = false, onDraw, onRedra
             </li>
           ))}
           <li>
-            <Link to="/admin/prizes?source=season" className="tls-type-small font-bold text-[#29B6E8] hover:underline" data-testid={`advent-raffle-prizes-${day}`}>Übergabe unter „Gewinne“ verwalten</Link>
+            <Link to="/admin/prizes?source=season" className="tls-type-small font-bold text-brand hover:underline" data-testid={`advent-raffle-prizes-${day}`}>Übergabe unter „Gewinne“ verwalten</Link>
           </li>
         </ol>
       )}

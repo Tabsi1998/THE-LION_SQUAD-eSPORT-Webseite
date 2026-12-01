@@ -6,7 +6,7 @@ import { useConfirm } from "@/components/tls/ConfirmDialog";
 import { mapStatusOf } from "@/lib/mapPools";
 import { toast } from "sonner";
 
-const ICON_BUTTON = "p-1.5 text-white/50 hover:text-[#29B6E8] disabled:opacity-25 disabled:hover:text-white/50 focus-visible:outline focus-visible:outline-1 focus-visible:outline-[#29B6E8] rounded-sm";
+const ICON_BUTTON = "p-1.5 text-white/50 hover:text-brand disabled:opacity-25 disabled:hover:text-white/50 focus-visible:outline focus-visible:outline-1 focus-visible:outline-brand rounded-sm";
 const DONE = { active: "Map aktiviert.", inactive: "Map deaktiviert.", archived: "Map archiviert." };
 const WHAT = {
   inactive: "Inaktiv heißt: in keinen neuen Pool wählbar. Wo sie schon steht, bleibt sie gültig.",

@@ -7,7 +7,7 @@ import {
   MODE_RULES_TEXT_MAX, MODE_SETTINGS_MAX, SETTING_GROUP_MAX, SETTING_LABEL_MAX, SETTING_TEXT_MAX, SETTING_UNITS, emptySetting, moveRow,
 } from "@/lib/modeSettings";
 
-const ICON_BUTTON = "p-2 text-white/45 hover:text-[#29B6E8] disabled:opacity-30 disabled:cursor-not-allowed focus-visible:outline focus-visible:outline-1 focus-visible:outline-[#29B6E8] rounded-sm";
+const ICON_BUTTON = "p-2 text-white/45 hover:text-brand disabled:opacity-30 disabled:cursor-not-allowed focus-visible:outline focus-visible:outline-1 focus-visible:outline-brand rounded-sm";
 const VALUE_HINTS = { seconds: "Sekunden oder 1:30", minutes: "z. B. 5", points: "z. B. 250" };
 const DIFF_WORDS = { changed: "weicht vom Spiel ab", added: "nur in der Season" };
 
@@ -60,7 +60,7 @@ export function ModeSettingsEditor({ value, onChange, diff = {}, testPrefix = "m
                         aria-label={`Einstellung ${index + 1} nach unten`} data-testid={`${testPrefix}-down-${index}`}>
                         <ArrowDown className="h-4 w-4" aria-hidden="true" />
                       </button>
-                      <button type="button" className={ICON_BUTTON.replace("hover:text-[#29B6E8]", "hover:text-live")} onClick={() => setRows(rows.filter((_, at) => at !== index))}
+                      <button type="button" className={ICON_BUTTON.replace("hover:text-brand", "hover:text-live")} onClick={() => setRows(rows.filter((_, at) => at !== index))}
                         aria-label={`Einstellung ${index + 1} entfernen`} data-testid={`${testPrefix}-remove-${index}`}>
                         <Trash2 className="h-4 w-4" aria-hidden="true" />
                       </button>

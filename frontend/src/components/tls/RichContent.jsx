@@ -46,7 +46,7 @@ function embedMeta(kind, item) {
   if (kind === "tournament") {
     return { icon: Trophy, accent: "text-brand", border: "hover:border-brand/60", to: `/tournaments/${item.slug || item.id}`, title: item.title, label: "Turnier" };
   }
-  return { icon: Flag, accent: "text-[#29B6E8]", border: "hover:border-[#29B6E8]/60", to: `/fastlap/${item.slug || item.id}`, title: item.title, label: "Fast Lap" };
+  return { icon: Flag, accent: "text-brand", border: "hover:border-brand/60", to: `/fastlap/${item.slug || item.id}`, title: item.title, label: "Fast Lap" };
 }
 
 // Lesetext (#1308): Ein Emoji am Anfang eines Zwischentitels fällt beim Anzeigen weg (lib/headingEmoji.js) - überall,
@@ -76,7 +76,7 @@ function EmbedCard({ embed }) {
         <div className={`tls-type-label inline-flex items-center gap-1.5 ${meta.accent}`}>
           <Icon className="w-3 h-3" /> {meta.label}
         </div>
-        <div className="mt-1 tls-type-card leading-tight group-hover:text-[#29B6E8] transition">{meta.title}</div>
+        <div className="mt-1 tls-type-card leading-tight group-hover:text-brand transition">{meta.title}</div>
         <div className="mt-2 flex flex-wrap gap-2 items-center">
           {(item.public_phase || item.status) && <PhaseBadge phase={item.public_phase} status={item.status} />}
           {item.start_date && <span className="tls-type-small text-white/50">{formatWhen(item.start_date, { time: false })}</span>}

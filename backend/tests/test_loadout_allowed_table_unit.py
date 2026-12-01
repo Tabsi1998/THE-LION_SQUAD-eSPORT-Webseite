@@ -198,7 +198,7 @@ def test_pdf_and_backend_agree_on_head_and_line_break():
 # ---------------------------------------------------------------- PDF
 
 def test_the_pdf_draws_a_small_image_lines_per_slot_and_spans_class_rows(tmp_path, monkeypatch):
-    Image.new("RGB", (1600, 900), (41, 182, 232)).save(tmp_path / "falke-50.png")
+    Image.new("RGB", (1600, 900), (35, 170, 225)).save(tmp_path / "falke-50.png")
     monkeypatch.setattr(pdf_service, "PUBLIC_UPLOAD_DIR", tmp_path)
     doc = {"entries": [at_falke("Optik A", "Optik B", "Optik C", "Lauf A", "Lauf B", "Mündung A")]}
     data = loadout_bans.allowed_block(GEAR, gear_items(), doc, SEASON)

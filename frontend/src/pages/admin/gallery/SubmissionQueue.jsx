@@ -73,7 +73,7 @@ export function SubmissionQueue() {
   return (
     <section className="mb-8 rounded-sm border border-white/10 bg-[#121212] p-4" data-testid="gallery-submissions">
       <div className="flex items-center gap-2">
-        <Inbox className="w-4 h-4 text-[#29B6E8]" />
+        <Inbox className="w-4 h-4 text-brand" />
         <h2 className="tls-type-section">Eingesandte Fotos</h2>
         <span className="tls-type-label text-quiet">{rows.length ? `${rows.length} warten auf Freigabe` : "nichts offen"}</span>
       </div>

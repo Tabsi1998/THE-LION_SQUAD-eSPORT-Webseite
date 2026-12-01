@@ -169,20 +169,20 @@ export default function AdminMobilePushPage() {
     <AdminLayout>
       <div className="flex flex-wrap items-end justify-between gap-4 mb-6">
         <div>
-          <span className="tls-type-label text-[#29B6E8]">System</span>
+          <span className="tls-type-label text-brand">System</span>
           <h1 className="tls-type-title mt-1"><ShortCaps>Push-Tests</ShortCaps></h1>
         </div>
         <div className="flex flex-wrap gap-2">
           <button
             onClick={checkAllReceipts}
             disabled={busy}
-            className="inline-flex items-center gap-2 border border-white/10 bg-[#121212] px-3 py-2 rounded-sm tls-type-label hover:border-[#29B6E8]/50 disabled:opacity-50"
+            className="inline-flex items-center gap-2 border border-white/10 bg-[#121212] px-3 py-2 rounded-sm tls-type-label hover:border-brand/50 disabled:opacity-50"
           >
             <BellRing className="w-4 h-4" /> Zustellung für alle prüfen
           </button>
           <button
             onClick={() => { loadUsers(); loadStatus(); }}
-            className="inline-flex items-center gap-2 border border-white/10 bg-[#121212] px-3 py-2 rounded-sm tls-type-label hover:border-[#29B6E8]/50"
+            className="inline-flex items-center gap-2 border border-white/10 bg-[#121212] px-3 py-2 rounded-sm tls-type-label hover:border-brand/50"
           >
             <RefreshCw className={`w-4 h-4 ${loading ? "animate-spin" : ""}`} /> Aktualisieren
           </button>
@@ -209,10 +209,10 @@ export default function AdminMobilePushPage() {
                 type="button"
                 data-testid={`push-user-${user.id}`}
                 onClick={() => setSelected(user.id)}
-                className={`w-full p-4 text-left hover:bg-white/5 ${selected === user.id ? "bg-[#29B6E8]/10" : ""}`}
+                className={`w-full p-4 text-left hover:bg-white/5 ${selected === user.id ? "bg-brand/10" : ""}`}
               >
                 <div className="flex items-start gap-3">
-                  <Smartphone className={`w-5 h-5 mt-0.5 ${user.has_enabled_token ? "text-[#29B6E8]" : "text-white/25"}`} />
+                  <Smartphone className={`w-5 h-5 mt-0.5 ${user.has_enabled_token ? "text-brand" : "text-white/25"}`} />
                   <div className="min-w-0 flex-1">
                     <div className="font-bold tls-wrap">{userLabel(user)}</div>
                     <div className="tls-type-small text-white/45 tls-wrap">
@@ -242,7 +242,7 @@ export default function AdminMobilePushPage() {
                 <h2 className="tls-type-section">{userLabel(selectedUser)}</h2>
                 <p className="tls-type-small text-white/45">{selectedUser?.email || selectedUser?.id || "Kein Benutzer ausgewählt"}</p>
               </div>
-              <span className={`inline-flex items-center gap-2 border px-3 py-2 rounded-sm tls-type-label ${status?.has_enabled_token ? "border-[#29B6E8]/40 text-[#29B6E8]" : "border-warn/40 text-warn"}`}>
+              <span className={`inline-flex items-center gap-2 border px-3 py-2 rounded-sm tls-type-label ${status?.has_enabled_token ? "border-brand/40 text-brand" : "border-warn/40 text-warn"}`}>
                 <CheckCircle2 className="w-4 h-4" /> {status?.enabled_count || 0} aktiv
               </span>
             </div>
@@ -269,7 +269,7 @@ export default function AdminMobilePushPage() {
               <button
                 onClick={sendTest}
                 disabled={!selected || busy}
-                className="inline-flex items-center gap-2 bg-[#29B6E8] text-black px-4 py-2 rounded-sm tls-type-label disabled:opacity-50"
+                className="inline-flex items-center gap-2 bg-brand text-black px-4 py-2 rounded-sm tls-type-label disabled:opacity-50"
               >
                 <Send className="w-4 h-4" /> Test senden
               </button>
@@ -366,7 +366,7 @@ export default function AdminMobilePushPage() {
                     aria-expanded={showOld}
                     aria-controls="push-old-devices-list"
                     data-testid="push-old-devices-toggle"
-                    className="inline-flex items-center gap-2 -mx-1 px-1 py-1 rounded-sm tls-type-label text-white/60 hover:text-white/85 focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#29B6E8]"
+                    className="inline-flex items-center gap-2 -mx-1 px-1 py-1 rounded-sm tls-type-label text-white/60 hover:text-white/85 focus-visible:outline focus-visible:outline-2 focus-visible:outline-brand"
                   >
                     <ChevronDown className={`w-4 h-4 transition-transform duration-200 ease-out motion-reduce:transition-none ${showOld ? "rotate-180" : ""}`} />
                     Alte Geräte ({oldCount})

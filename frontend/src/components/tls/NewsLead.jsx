@@ -47,7 +47,7 @@ export function NewsLead({ news, testId, headingLevel = 2, priority = false, eye
           {news.title}
         </Heading>
         {news.excerpt && <p className="mt-4 text-white/70 tls-type-body leading-relaxed line-clamp-3">{news.excerpt}</p>}
-        <span className="mt-6 inline-flex items-center gap-2 tls-type-label text-[#29B6E8]">
+        <span className="mt-6 inline-flex items-center gap-2 tls-type-label text-brand">
           Weiterlesen <ArrowRight className="tls-card__arrow w-3.5 h-3.5" />
         </span>
       </div>

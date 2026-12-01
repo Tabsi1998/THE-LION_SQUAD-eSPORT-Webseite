@@ -31,7 +31,7 @@ export default function PartnersPage() {
   return (
     <PublicLayout>
       <section className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-16">
-        <span className="tls-type-label text-[#29B6E8]">COMMUNITY</span>
+        <span className="tls-type-label text-brand">COMMUNITY</span>
         <h1 className="mt-3 tls-type-title"><ShortCaps>Partner</ShortCaps></h1>
         <p className="mt-4 text-white/70 max-w-2xl">
           Befreundete Vereine, Veranstalter und Communitys, mit denen wir zusammenarbeiten.
@@ -48,11 +48,11 @@ export default function PartnersPage() {
             </span>
           </Link>
           <Link to="/contact" className="tls-card group rounded-sm border border-white/10 bg-[#101010] p-4">
-            <div className="flex items-center gap-2 tls-type-label text-[#29B6E8]">
+            <div className="flex items-center gap-2 tls-type-label text-brand">
               <Handshake className="h-3.5 w-3.5" /> Kooperation
             </div>
             <p className="mt-2 tls-type-body text-white/55">Kontakt für gemeinsame Events, Community-Projekte und langfristige Partnerschaften.</p>
-            <span className="mt-3 inline-flex items-center gap-1.5 tls-type-label text-quiet group-hover:text-[#29B6E8]">
+            <span className="mt-3 inline-flex items-center gap-1.5 tls-type-label text-quiet group-hover:text-brand">
               Kontakt aufnehmen <ArrowRight className="h-3 w-3" />
             </span>
           </Link>
@@ -76,11 +76,11 @@ export default function PartnersPage() {
                     {p.logo_url ? (
                       <SmartLogo src={resolveMediaUrl(p.logo_url)} alt={p.name} className="max-h-44 max-w-[80%] w-auto h-auto" />
                     ) : (
-                      <Handshake className="w-14 h-14 text-[#29B6E8]" />
+                      <Handshake className="w-14 h-14 text-brand" />
                     )}
                   </Link>
                   <div className="p-7 md:p-10 flex flex-col justify-center min-w-0">
-                    <div className="tls-type-label text-[#29B6E8]">{p.kind || "Partner"}{since ? <span className="text-white/40"> · seit {since}</span> : null}</div>
+                    <div className="tls-type-label text-brand">{p.kind || "Partner"}{since ? <span className="text-white/40"> · seit {since}</span> : null}</div>
                     <h3 className="mt-2 tls-type-section leading-tight break-words">
                       <Link to={target} data-testid={`partner-open-${p.slug || p.id}`} className="tls-card__title">{p.name}</Link>
                     </h3>
@@ -95,7 +95,7 @@ export default function PartnersPage() {
                       </div>
                     )}
                     <div className="mt-6 flex flex-wrap items-center gap-4">
-                      <Link to={target} className="inline-flex items-center gap-1 tls-type-label text-[#29B6E8] hover:underline">
+                      <Link to={target} className="inline-flex items-center gap-1 tls-type-label text-brand hover:underline">
                         Partnerseite <ArrowRight className="w-3 h-3" />
                       </Link>
                       {p.link && (

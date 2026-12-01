@@ -22,8 +22,8 @@ def white_mark(width=300, height=120) -> bytes:
 def test_colour_parsing_falls_back_to_the_club_blue():
     assert brand_favicon.hex_to_rgb("#FF0000") == (255, 0, 0)
     assert brand_favicon.hex_to_rgb("0f0") == (0, 255, 0)
-    assert brand_favicon.hex_to_rgb("") == (41, 182, 232)
-    assert brand_favicon.hex_to_rgb("#zzzzzz") == (41, 182, 232)
+    assert brand_favicon.hex_to_rgb("") == (35, 170, 225)
+    assert brand_favicon.hex_to_rgb("#zzzzzz") == (35, 170, 225)
 
 
 def test_source_prefers_the_white_variants_and_falls_back_to_the_builtin_mascot():

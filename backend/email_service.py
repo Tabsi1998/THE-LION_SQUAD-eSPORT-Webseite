@@ -1,5 +1,6 @@
 """Email service using Resend. Reads API key from settings DB document (fallback .env).
 Logs all sends to the email_logs collection. Silent failure if no key configured."""
+from services.brand_colors import BRAND_HEX
 import os
 import asyncio
 import functools
@@ -90,7 +91,7 @@ async def send_mail(to: str, subject: str, html: str, template_key: str = "custo
 
 
 # ---------- HTML Templates ----------
-BRAND_CYAN = "#29B6E8"
+BRAND_CYAN = BRAND_HEX
 
 
 async def _site_base_url() -> str:
@@ -728,7 +729,7 @@ def _wrap(title: str, body_html: str, cta_label: Optional[str] = None, cta_url: 
 <tr><td align="center">
   <table width="600" cellpadding="0" cellspacing="0" style="max-width:600px;background:#ffffff;border:1px solid #d8dee6;border-radius:6px">
     <tr><td style="padding:28px 32px 16px;border-bottom:1px solid #edf0f3">
-      <div style="font-size:13px;font-weight:700;color:#167da3">THE LION SQUAD eSports</div>
+      <div style="font-size:13px;font-weight:700;color:#186f94">THE LION SQUAD eSports</div>
       <div style="margin-top:10px;font-size:24px;font-weight:700;color:#111827;line-height:1.25">{title}</div>
     </td></tr>
     <tr><td style="padding:26px 32px 30px;color:#273447;font-size:15px;line-height:1.65">

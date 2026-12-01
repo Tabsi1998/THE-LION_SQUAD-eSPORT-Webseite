@@ -11,7 +11,7 @@ export const TOP = { cx: 60, y: 40, rx: 28, ry: 5, height: 22 };
 export const BOTTOM = { cx: 60, y: 62, rx: 42, ry: 7, height: 30 };
 /** Wo die Zuckerplatte mit dem Maskottchen sitzt (Mitte, Halbmesser). */
 export const PLATE = { cx: 60, cy: 78, r: 12 };
-export const CLUB = { cyan: "#29B6E8", gold: "#FFD700", white: "#f7f4ee" };
+export const CLUB = { cyan: "#23AAE1", gold: "#FFD700", white: "#f7f4ee" };
 
 const round = (value, digits = 2) => Math.round(value * 10 ** digits) / 10 ** digits;
 

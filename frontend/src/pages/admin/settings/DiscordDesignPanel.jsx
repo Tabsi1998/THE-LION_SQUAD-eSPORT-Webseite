@@ -202,7 +202,7 @@ export function DiscordDesignPanel({ initialKind = "stream_live" }) {
           <div className="flex gap-2" role="tablist" aria-label="Bearbeiten als">
             {[["form", "Formular"], ["json", "JSON"]].map(([key, label]) => (
               <button key={key} type="button" role="tab" aria-selected={mode === key} onClick={() => setMode(key)} data-testid={`discord-design-mode-${key}`}
-                className={`px-3 py-1.5 rounded-sm border tls-type-label inline-flex items-center gap-1.5 ${mode === key ? "border-[#29B6E8] text-[#29B6E8]" : "border-white/10 text-white/60"}`}>
+                className={`px-3 py-1.5 rounded-sm border tls-type-label inline-flex items-center gap-1.5 ${mode === key ? "border-brand text-brand" : "border-white/10 text-white/60"}`}>
                 {key === "json" && <Braces className="w-3.5 h-3.5" />} {label}
               </button>
             ))}
@@ -221,7 +221,7 @@ export function DiscordDesignPanel({ initialKind = "stream_live" }) {
               <div className="grid sm:grid-cols-[8rem_minmax(0,1fr)] gap-3 items-end">
                 <label className="block">
                   <div className={LABEL}>Farbe</div>
-                  <input type="color" value={colorHex(draft.color) || "#29b6e8"} onChange={(event) => change("color", event.target.value)} data-testid="discord-design-color"
+                  <input type="color" value={colorHex(draft.color) || "#23aae1"} onChange={(event) => change("color", event.target.value)} data-testid="discord-design-color"
                     className="h-9 w-full bg-transparent border border-white/10 rounded-sm" aria-label="Farbe wählen" />
                 </label>
                 <TextField label="Farbe als Code oder Platzhalter" path="color" draft={draft} onChange={change} onFocus={(path) => { focusRef.current = path; }} placeholder="#9146FF" />
@@ -349,7 +349,7 @@ export function DiscordDesignPanel({ initialKind = "stream_live" }) {
             <div className="flex gap-1" role="tablist" aria-label="Daten der Vorschau">
               {[["sample", "Beispieldaten"], ["live", "Echte Daten"]].map(([key, label]) => (
                 <button key={key} type="button" role="tab" aria-selected={dataMode === key} onClick={() => setDataMode(key)} data-testid={`discord-design-data-${key}`}
-                  className={`px-2 py-1 rounded-sm border tls-type-label ${dataMode === key ? "border-[#29B6E8] text-[#29B6E8]" : "border-white/10 text-white/50"}`}>{label}</button>
+                  className={`px-2 py-1 rounded-sm border tls-type-label ${dataMode === key ? "border-brand text-brand" : "border-white/10 text-white/50"}`}>{label}</button>
               ))}
             </div>
           </div>

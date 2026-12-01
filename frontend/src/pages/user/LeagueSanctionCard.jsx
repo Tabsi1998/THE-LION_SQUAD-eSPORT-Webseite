@@ -55,7 +55,7 @@ export function LeagueSanctionCard({ p, onChanged }) {
           </div>
           <div className="mt-2 tls-type-small text-white/80">
             {p.context_url ? (
-              <Link to={p.context_url} className="inline-flex min-h-11 items-center gap-1 hover:text-[#29B6E8]">{p.context_title} <ArrowRight className="h-3 w-3" aria-hidden="true" /></Link>
+              <Link to={p.context_url} className="inline-flex min-h-11 items-center gap-1 hover:text-brand">{p.context_title} <ArrowRight className="h-3 w-3" aria-hidden="true" /></Link>
             ) : p.context_title}
           </div>
           <dl className="mt-1 grid gap-x-6 gap-y-1 tls-type-small sm:grid-cols-[auto_1fr]">
@@ -67,7 +67,7 @@ export function LeagueSanctionCard({ p, onChanged }) {
               <><dt className="text-white/50">Aufgehoben</dt><dd className="min-w-0 break-words text-white/80" data-testid={`sanction-revoked-${sanction.id}`}>{formatWhen(sanction.revoked_at)}: {sanction.revoke_reason}</dd></>
             ) : null}
           </dl>
-          {sanction.match_id ? <Link to={`/matches/${sanction.match_id}`} className="mt-1 inline-flex min-h-11 items-center tls-type-label text-[#29B6E8] hover:underline">Zum Spiel</Link> : null}
+          {sanction.match_id ? <Link to={`/matches/${sanction.match_id}`} className="mt-1 inline-flex min-h-11 items-center tls-type-label text-brand hover:underline">Zum Spiel</Link> : null}
 
           {sanction.appeal ? (
             <div className="mt-3 rounded-sm border border-warn/30 p-3" data-testid={`sanction-appeal-${sanction.id}`}>

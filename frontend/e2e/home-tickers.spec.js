@@ -27,7 +27,7 @@ function tiny(color) {
 }
 const LOGOS = {
   raika: wordmark("RAIKA", "#FFD700"),
-  energie: wordmark("ENERGIE", "#29B6E8"),
+  energie: wordmark("ENERGIE", "#23AAE1"),
   print: wordmark("PRINT", "#9F7AEA"),
   heaven: wordmark("HEAVEN", "#00FF88"),
   vereinb: emblem("#FF8C42"),

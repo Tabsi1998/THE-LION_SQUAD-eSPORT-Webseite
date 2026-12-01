@@ -95,7 +95,7 @@ function ShiftCalendar({ event, shift, ask, onAskDone }) {
   const testId = `shift-${shift.id}-calendar`;
   if (!ask) return <AddToCalendar item={item} testId={testId} />;
   return (
-    <div className="basis-full border border-[#29B6E8]/40 bg-[#29B6E8]/5 rounded-sm p-3 flex flex-wrap items-center gap-3" data-testid={`shift-${shift.id}-calendar-ask`}>
+    <div className="basis-full border border-brand/40 bg-brand/5 rounded-sm p-3 flex flex-wrap items-center gap-3" data-testid={`shift-${shift.id}-calendar-ask`}>
       <span className="tls-type-small text-white/85 font-bold">Im Kalender eintragen?</span>
       <AddToCalendar item={item} testId={testId} />
       <button type="button" onClick={onAskDone} className="tls-type-small text-white/55 hover:text-white underline-offset-4 hover:underline" data-testid={`shift-${shift.id}-calendar-ask-no`}>Nein danke</button>

@@ -58,9 +58,9 @@ function StaffelLinks({ staffel, kind }) {
         {staffel.matches.decided} von {staffel.matches.total} {staffel.matches.total === 1 ? "Spiel" : "Spielen"} entschieden
         {staffel.closed ? " · Endstand steht" : ""}
       </span>
-      <Link to={`/admin/leagues/staffeln/${staffel.tournament_id}`} className="inline-flex min-h-11 items-center text-[#29B6E8] hover:underline">Staffel verwalten</Link>
+      <Link to={`/admin/leagues/staffeln/${staffel.tournament_id}`} className="inline-flex min-h-11 items-center text-brand hover:underline">Staffel verwalten</Link>
       {staffel.slug ? (
-        <Link to={`/tournaments/${staffel.slug}/bracket`} className="inline-flex min-h-11 items-center gap-1 text-[#29B6E8] hover:underline">
+        <Link to={`/tournaments/${staffel.slug}/bracket`} className="inline-flex min-h-11 items-center gap-1 text-brand hover:underline">
           <GitBranch className="h-3.5 w-3.5" aria-hidden="true" /> {kind === "relegation" ? "Paarungen ansehen" : "Baum ansehen"}
         </Link>
       ) : null}
@@ -136,7 +136,7 @@ function Playoffs({ row, data, onSheet }) {
           <div className="space-y-2">
             <h5 className={HEAD}>{part.staffel ? "Setzliste" : "Vorschau der Setzliste"}</h5>
             <SeedList seeds={part.seeds} testId={`postseason-seeds-${id}`} />
-            {lot ? <p className="flex items-start gap-2 tls-type-small text-white/70" data-testid={`postseason-lot-${id}`}><Shuffle className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[#29B6E8]" aria-hidden="true" /> <span>{lot}</span></p> : null}
+            {lot ? <p className="flex items-start gap-2 tls-type-small text-white/70" data-testid={`postseason-lot-${id}`}><Shuffle className="mt-0.5 h-3.5 w-3.5 shrink-0 text-brand" aria-hidden="true" /> <span>{lot}</span></p> : null}
           </div>
           <div className="space-y-2">
             <h5 className={HEAD}>Erste Runde</h5>
@@ -227,7 +227,7 @@ function Relegation({ row, data, onSheet }) {
           ))}
         </ul>
       ) : null}
-      {lot ? <p className="flex items-start gap-2 tls-type-small text-white/70"><Shuffle className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[#29B6E8]" aria-hidden="true" /> <span>{lot}</span></p> : null}
+      {lot ? <p className="flex items-start gap-2 tls-type-small text-white/70"><Shuffle className="mt-0.5 h-3.5 w-3.5 shrink-0 text-brand" aria-hidden="true" /> <span>{lot}</span></p> : null}
       {[...(part.veto_notes || []), ...(part.staffel?.veto_notes || [])].map((note) => <Note key={note} testId={`postseason-relegation-veto-note-${id}`}>{note}</Note>)}
       {part.start_day ? (
         <p className="tls-type-small text-white/75" data-testid={`postseason-relegation-week-${id}`}>
@@ -287,7 +287,7 @@ function CreateSheet({ sheet, seasonId, superadmin, onClose, onDone }) {
           {playoffs ? <li>Die Setzliste lässt sich nur vor dem ersten gespielten Spiel neu berechnen.</li> : <li>Das Team der oberen Liga hat Heimrecht. Das Ergebnis gilt für Auf- und Abstieg der nächsten Season.</li>}
           <li>Der Endstand der regulären Staffeln bleibt, wie er ist.</li>
         </ul>
-        {lot ? <p className="flex items-start gap-2 rounded-sm border border-[#29B6E8]/40 bg-[#29B6E8]/5 px-3 py-2 text-white" data-testid="postseason-create-lot"><Shuffle className="mt-0.5 h-4 w-4 shrink-0 text-[#29B6E8]" aria-hidden="true" /> <span>{lot}. Das Los fällt einmal und steht im Protokoll.</span></p> : null}
+        {lot ? <p className="flex items-start gap-2 rounded-sm border border-brand/40 bg-brand/5 px-3 py-2 text-white" data-testid="postseason-create-lot"><Shuffle className="mt-0.5 h-4 w-4 shrink-0 text-brand" aria-hidden="true" /> <span>{lot}. Das Los fällt einmal und steht im Protokoll.</span></p> : null}
       </div>
       {override ? <div className="mt-4"><ConflictReasonField value={conflictReason} onChange={setConflictReason} testId="postseason-conflict-reason" /></div> : null}
     </AdminSheet>

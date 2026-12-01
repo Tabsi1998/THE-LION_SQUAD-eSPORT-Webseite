@@ -12,7 +12,7 @@ export type CrestMetal = "cyan" | "gold" | "calm";
 export type CrestTier = "top" | "mid" | "base";
 
 export const CREST_METALS: Record<CrestMetal, { light: string; base: string; dark: string }> = {
-  cyan: { light: "#B8ECFF", base: "#29B6E8", dark: "#0E5C7A" },
+  cyan: { light: "#ADE5FD", base: "#23AAE1", dark: "#0F4F6C" },
   gold: { light: "#FFF2A8", base: "#FFD700", dark: "#8A6A12" },
   calm: { light: "#D5DDE7", base: "#94A3B8", dark: "#475569" },
 };

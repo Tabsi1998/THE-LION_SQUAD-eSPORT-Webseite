@@ -85,7 +85,7 @@ export default function EsportsOverviewPage() {
         <div className="absolute inset-0 bg-gradient-to-b from-[#0A0A0A]/55 via-[#0A0A0A]/80 to-[#0A0A0A]" />
         <div className="relative mx-auto grid max-w-7xl gap-8 px-4 py-16 sm:px-6 md:grid-cols-[minmax(0,1fr)_360px] md:py-20 lg:px-8">
           <div className="max-w-3xl self-end">
-            <span className="tls-type-label text-[#29B6E8]">THE LION SQUAD</span>
+            <span className="tls-type-label text-brand">THE LION SQUAD</span>
             <h1 className="mt-3 tls-type-title leading-none"><ShortCaps>eSports</ShortCaps></h1>
             <p className="mt-5 max-w-2xl tls-type-body leading-relaxed text-white/70">
               {league ? "Turniere, Liga, Fast-Lap-Challenges und Jahreswertung an einem Ort." : "Turniere, Fast-Lap-Challenges und Jahreswertung an einem Ort."} Alles, was aktiv ist oder als Nächstes kommt, findest du hier.
@@ -170,7 +170,7 @@ function activitySort(a, b) {
 function StatCard({ icon: Icon, label, value }) {
   return (
     <div className="rounded-sm border border-white/10 bg-[#0A0A0A]/75 p-4 backdrop-blur">
-      <Icon className="h-5 w-5 text-[#29B6E8]" />
+      <Icon className="h-5 w-5 text-brand" />
       <div className="mt-3 tls-type-title tls-type-num text-white">{value}</div>
       <div className="mt-1 tls-type-label text-white/45">{label}</div>
     </div>
@@ -201,8 +201,8 @@ function HubLink({ to, icon: Icon, title, text, badge = "", testId }) {
   return (
     <Link to={to} className="tls-card group rounded-sm border border-white/10 bg-[#121212] p-5" data-testid={testId}>
       <div className="flex items-start justify-between gap-4">
-        <Icon className="h-6 w-6 text-[#29B6E8]" />
-        <ArrowRight className="h-4 w-4 text-white/25 transition group-hover:text-[#29B6E8] group-hover:translate-x-0.5" />
+        <Icon className="h-6 w-6 text-brand" />
+        <ArrowRight className="h-4 w-4 text-white/25 transition group-hover:text-brand group-hover:translate-x-0.5" />
       </div>
       <h2 className="mt-5 tls-type-section text-white">{title}</h2>
       <p className="mt-2 tls-type-body leading-relaxed text-white/55">{text}</p>
@@ -215,10 +215,10 @@ function SectionHeader({ eyebrow, title, action }) {
   return (
     <div className="mb-5 flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
       <div>
-        <div className="tls-type-label text-[#29B6E8]">{eyebrow}</div>
+        <div className="tls-type-label text-brand">{eyebrow}</div>
         <h2 className="mt-1 tls-type-section">{title}</h2>
       </div>
-      {action && <Link to={action.to} className="tls-type-label text-white/50 hover:text-[#29B6E8]">{action.label}</Link>}
+      {action && <Link to={action.to} className="tls-type-label text-white/50 hover:text-brand">{action.label}</Link>}
     </div>
   );
 }
@@ -255,17 +255,17 @@ function CompactList({ title, items, empty, action }) {
               {item.banner_url || item.game?.cover_url ? (
                 <LazyImg src={item.banner_url || item.game?.cover_url} alt="" sizes="5rem" className="h-full w-full object-cover opacity-70 transition group-hover:scale-105" />
               ) : item.kind === "fastlap" ? (
-                <Flag className="h-6 w-6 text-[#29B6E8]/45" />
+                <Flag className="h-6 w-6 text-brand/45" />
               ) : (
                 <Trophy className="h-6 w-6 text-honor/45" />
               )}
             </div>
             <div className="min-w-0 flex-1">
-              <div className="tls-type-label text-[#29B6E8]">{item.label}</div>
-              <div className="mt-1 truncate font-semibold text-white group-hover:text-[#29B6E8]">{item.title}</div>
+              <div className="tls-type-label text-brand">{item.label}</div>
+              <div className="mt-1 truncate font-semibold text-white group-hover:text-brand">{item.title}</div>
               <ActivityMeta item={item} compact />
             </div>
-            <ArrowRight className="h-4 w-4 shrink-0 text-white/25 group-hover:text-[#29B6E8]" />
+            <ArrowRight className="h-4 w-4 shrink-0 text-white/25 group-hover:text-brand" />
           </Link>
         )) : (
           <div className="p-6 tls-type-small text-white/45">{empty}</div>
@@ -279,15 +279,15 @@ function ActivityMeta({ item, compact = false }) {
   const classes = compact ? "mt-1 gap-3 tls-type-small" : "mt-4 gap-4 tls-type-small";
   return (
     <div className={`flex flex-wrap items-center ${classes} text-white/55`}>
-      {item.start_date && <span className="inline-flex items-center gap-1.5"><CalendarDays className="h-3.5 w-3.5 text-[#29B6E8]" /><When value={item.start_date} /></span>}
+      {item.start_date && <span className="inline-flex items-center gap-1.5"><CalendarDays className="h-3.5 w-3.5 text-brand" /><When value={item.start_date} /></span>}
       {item.kind === "fastlap" ? (
         <>
-          <span className="inline-flex items-center gap-1.5"><Flag className="h-3.5 w-3.5 text-[#29B6E8]" />{item.track_count || 0} Strecken</span>
-          <span className="inline-flex items-center gap-1.5"><Users className="h-3.5 w-3.5 text-[#29B6E8]" />{item.participant_count || 0} Fahrer</span>
+          <span className="inline-flex items-center gap-1.5"><Flag className="h-3.5 w-3.5 text-brand" />{item.track_count || 0} Strecken</span>
+          <span className="inline-flex items-center gap-1.5"><Users className="h-3.5 w-3.5 text-brand" />{item.participant_count || 0} Fahrer</span>
         </>
       ) : (
         <>
-          <span className="inline-flex items-center gap-1.5"><Users className="h-3.5 w-3.5 text-[#29B6E8]" />{item.participant_count || 0}/{item.max_participants || "-"}</span>
+          <span className="inline-flex items-center gap-1.5"><Users className="h-3.5 w-3.5 text-brand" />{item.participant_count || 0}/{item.max_participants || "-"}</span>
           {item.prize_pool && <span className="inline-flex items-center gap-1.5 text-honor"><Trophy className="h-3.5 w-3.5" />Preise</span>}
         </>
       )}

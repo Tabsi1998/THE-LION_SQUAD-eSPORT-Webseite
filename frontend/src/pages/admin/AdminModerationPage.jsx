@@ -41,11 +41,11 @@ export default function AdminModerationPage() {
   };
   return (
     <AdminLayout>
-      <span className="tls-type-label text-[#29B6E8]">Sicherheit</span>
+      <span className="tls-type-label text-brand">Sicherheit</span>
       <h1 className="tls-type-title mt-1 mb-6"><ShortCaps>Moderation</ShortCaps></h1>
       <div className="flex flex-wrap gap-1 border-b border-white/10 mb-6">
         {TABS.map(([key, label]) => (
-          <button key={key} type="button" role="tab" aria-selected={tab === key} onClick={() => setTab(key)} data-testid={`moderation-tab-${key}`} className={`px-4 py-2 tls-type-label border-b-2 transition ${tab === key ? "border-[#29B6E8] text-[#29B6E8]" : "border-transparent text-white/50 hover:text-white"}`}>{label}</button>
+          <button key={key} type="button" role="tab" aria-selected={tab === key} onClick={() => setTab(key)} data-testid={`moderation-tab-${key}`} className={`px-4 py-2 tls-type-label border-b-2 transition ${tab === key ? "border-brand text-brand" : "border-transparent text-white/50 hover:text-white"}`}>{label}</button>
         ))}
       </div>
       {tab === "reports" && <ReportsTab onOpenPerson={openPerson} />}
@@ -111,13 +111,13 @@ function PeopleTab({ initialPerson = null }) {
       <div className="border border-white/10 bg-[#121212] rounded-sm p-3">
         <div className="flex items-center justify-between gap-2 mb-2">
           <div className="tls-type-label text-white/60">{countWord(people.length, "Person", "Personen")}</div>
-          <a href="/api/moderation/people/export.csv" data-testid="people-export" className="inline-flex items-center gap-1 tls-type-label text-[#29B6E8] hover:text-white"><Download className="w-3 h-3" /> CSV</a>
+          <a href="/api/moderation/people/export.csv" data-testid="people-export" className="inline-flex items-center gap-1 tls-type-label text-brand hover:text-white"><Download className="w-3 h-3" /> CSV</a>
         </div>
         {people.length === 0 ? <div className="tls-type-small text-quiet py-6 text-center">Noch keine Treffer oder Maßnahmen.</div> : (
           <ul className="divide-y divide-white/5">
             {people.map((row) => (
               <li key={row.user_id}>
-                <button type="button" onClick={() => setSelected(row.user_id)} data-testid={`people-row-${row.user.username}`} className={`w-full text-left py-2 px-2 rounded-sm ${selected === row.user_id ? "bg-[#29B6E8]/10" : "hover:bg-white/[0.03]"}`}>
+                <button type="button" onClick={() => setSelected(row.user_id)} data-testid={`people-row-${row.user.username}`} className={`w-full text-left py-2 px-2 rounded-sm ${selected === row.user_id ? "bg-brand/10" : "hover:bg-white/[0.03]"}`}>
                   <div className="flex items-center justify-between gap-2">
                     <span className="font-bold tls-type-small tls-wrap">{row.user.display_name || row.user.username}</span>
                     {row.open_appeal && <span className="tls-type-label text-warn">Einspruch</span>}
@@ -281,14 +281,14 @@ function LevelsTab() {
           ))}
         </div>
         {settings.levels.length < 5 && (
-          <button type="button" onClick={() => setSettings((c) => ({ ...c, levels: [...c.levels, { strikes: (Number(c.levels[c.levels.length - 1]?.strikes) || 0) + 1, action: "warning", chat_hours: 24 }] }))} data-testid="levels-add" className="mt-3 inline-flex items-center gap-1 tls-type-label text-[#29B6E8] hover:text-white"><Plus className="w-3 h-3" /> Stufe hinzufügen</button>
+          <button type="button" onClick={() => setSettings((c) => ({ ...c, levels: [...c.levels, { strikes: (Number(c.levels[c.levels.length - 1]?.strikes) || 0) + 1, action: "warning", chat_hours: 24 }] }))} data-testid="levels-add" className="mt-3 inline-flex items-center gap-1 tls-type-label text-brand hover:text-white"><Plus className="w-3 h-3" /> Stufe hinzufügen</button>
         )}
         <div className="mt-4 flex flex-wrap items-center gap-2 tls-type-small">
           <span className="text-white/50">Treffer verfallen nach</span>
           <input type="number" min="1" max="60" value={settings.strike_ttl_months} onChange={(e) => setSettings((c) => ({ ...c, strike_ttl_months: e.target.value }))} aria-label="Verfall in Monaten" data-testid="levels-ttl" className="w-20 bg-black/40 border border-white/10 px-2 py-2 rounded-sm" />
           <span className="text-white/50">Monaten</span>
         </div>
-        <button type="button" onClick={save} disabled={busy} data-testid="levels-save" className="mt-4 px-5 py-2 bg-[#29B6E8] text-black tls-type-label rounded-sm disabled:opacity-50">{busy ? "Speichere…" : "Stufen speichern"}</button>
+        <button type="button" onClick={save} disabled={busy} data-testid="levels-save" className="mt-4 px-5 py-2 bg-brand text-black tls-type-label rounded-sm disabled:opacity-50">{busy ? "Speichere…" : "Stufen speichern"}</button>
       </div>
     </div>
   );
@@ -330,7 +330,7 @@ function ItemsTab() {
     <>
       <div className="flex flex-wrap gap-2 mb-5">
         {[["", "Offen"], ["pending", "Wartet"], ["flagged", "Markiert"], ["released", "Freigegeben"], ["rejected", "Zurückgewiesen"], ["noted", "Gesehen"]].map(([key, label]) => (
-          <button key={key} type="button" onClick={() => setState(key)} data-testid={`items-filter-${key || "open"}`} className={`px-3 py-2 border rounded-sm tls-type-label ${state === key ? "border-[#29B6E8] text-[#29B6E8]" : "border-white/10 text-white/55"}`}>{label}</button>
+          <button key={key} type="button" onClick={() => setState(key)} data-testid={`items-filter-${key || "open"}`} className={`px-3 py-2 border rounded-sm tls-type-label ${state === key ? "border-brand text-brand" : "border-white/10 text-white/55"}`}>{label}</button>
         ))}
       </div>
       <div className="space-y-3">
@@ -432,9 +432,9 @@ function WordFilterTab() {
 
   return (
     <div className="space-y-6">
-      <div className={`border rounded-sm p-4 ${view.enabled ? "border-[#29B6E8]/40 bg-[#29B6E8]/5" : "border-white/10 bg-[#0A0A0A]"}`} data-testid="word-filter-settings">
+      <div className={`border rounded-sm p-4 ${view.enabled ? "border-brand/40 bg-brand/5" : "border-white/10 bg-[#0A0A0A]"}`} data-testid="word-filter-settings">
         <label className="flex items-center gap-2 tls-type-small font-bold text-white/80">
-          <input type="checkbox" checked={!!view.enabled} disabled={busy} onChange={(e) => run(() => api.put("/moderation/word-filter", { enabled: e.target.checked }), e.target.checked ? "Wortfilter eingeschaltet." : "Wortfilter ausgeschaltet.")} data-testid="word-filter-enabled" className="accent-[#29B6E8]" />
+          <input type="checkbox" checked={!!view.enabled} disabled={busy} onChange={(e) => run(() => api.put("/moderation/word-filter", { enabled: e.target.checked }), e.target.checked ? "Wortfilter eingeschaltet." : "Wortfilter ausgeschaltet.")} data-testid="word-filter-enabled" className="accent-brand" />
           Wortfilter einschalten
         </label>
         <p className="mt-2 tls-type-small text-white/50">Geprüft wird beim Senden in Direktnachrichten, Team-, Turnier- und Match-Chat sowie bei Profil-Bio, Anzeigename, Teamname und Benutzername. „Zurückhalten“: die Nachricht sieht nur der Absender („wird geprüft“), bis ihr freigebt oder zurückweist – zurückgewiesen zählt als Treffer; bei Namen und Bio wird die Änderung abgewiesen. „Nur markieren“: geht durch, steht aber in den Funden. Groß/Klein, Umlaute, Leetspeak (sch31ße) und Trennzeichen (s.c.h.e.i.ß.e) werden mitgeprüft; kurze Wörter nur als ganzes Wort.</p>
@@ -443,7 +443,7 @@ function WordFilterTab() {
 
       <form onSubmit={add} className="border border-white/10 bg-[#121212] rounded-sm p-4 grid sm:grid-cols-[1fr_auto_1fr_auto] gap-2 items-end" data-testid="word-filter-form">
         <label className="block tls-type-label text-white/65">Wort oder Wendung
-          <input value={term} onChange={(e) => setTerm(e.target.value)} maxLength={60} data-testid="word-filter-term" className="mt-1 w-full bg-[#0A0A0A] border border-white/10 focus:border-[#29B6E8] px-3 py-2 rounded-sm text-white text-sm font-normal normal-case tracking-normal focus:outline-none" />
+          <input value={term} onChange={(e) => setTerm(e.target.value)} maxLength={60} data-testid="word-filter-term" className="mt-1 w-full bg-[#0A0A0A] border border-white/10 focus:border-brand px-3 py-2 rounded-sm text-white text-sm font-normal normal-case tracking-normal focus:outline-none" />
         </label>
         <label className="block tls-type-label text-white/65">Wirkung
           <select value={action} onChange={(e) => setAction(e.target.value)} data-testid="word-filter-action" className="mt-1 bg-[#0A0A0A] border border-white/10 px-3 py-2 rounded-sm text-white text-sm font-normal normal-case tracking-normal">
@@ -452,9 +452,9 @@ function WordFilterTab() {
           </select>
         </label>
         <label className="block tls-type-label text-white/65">Notiz (optional)
-          <input value={note} onChange={(e) => setNote(e.target.value)} maxLength={200} data-testid="word-filter-note" className="mt-1 w-full bg-[#0A0A0A] border border-white/10 focus:border-[#29B6E8] px-3 py-2 rounded-sm text-white text-sm font-normal normal-case tracking-normal focus:outline-none" />
+          <input value={note} onChange={(e) => setNote(e.target.value)} maxLength={200} data-testid="word-filter-note" className="mt-1 w-full bg-[#0A0A0A] border border-white/10 focus:border-brand px-3 py-2 rounded-sm text-white text-sm font-normal normal-case tracking-normal focus:outline-none" />
         </label>
-        <button type="submit" disabled={busy || !term.trim()} data-testid="word-filter-add" className="px-4 py-2 bg-[#29B6E8] text-black tls-type-label rounded-sm inline-flex items-center gap-1 disabled:opacity-50"><Plus className="w-3.5 h-3.5" /> Eintragen</button>
+        <button type="submit" disabled={busy || !term.trim()} data-testid="word-filter-add" className="px-4 py-2 bg-brand text-black tls-type-label rounded-sm inline-flex items-center gap-1 disabled:opacity-50"><Plus className="w-3.5 h-3.5" /> Eintragen</button>
       </form>
 
       <div className="border border-white/10 bg-[#121212] rounded-sm overflow-hidden">
@@ -487,9 +487,9 @@ function WordFilterTab() {
           <button type="button" onClick={exportList} data-testid="word-filter-export" className="px-3 py-2 border border-white/15 text-white/80 rounded-sm tls-type-label inline-flex items-center gap-1"><Download className="w-3.5 h-3.5" /> Export (JSON)</button>
           <span className="tls-type-small text-white/45">Für ein Backup oder den zweiten Verein.</span>
         </div>
-        <textarea value={importText} onChange={(e) => setImportText(e.target.value)} rows={4} placeholder='{"entries": [{"term": "…", "action": "hold"}]}' data-testid="word-filter-import-text" className="w-full bg-[#0A0A0A] border border-white/10 px-3 py-2 rounded-sm text-white text-xs font-mono focus:outline-none focus:border-[#29B6E8]" />
+        <textarea value={importText} onChange={(e) => setImportText(e.target.value)} rows={4} placeholder='{"entries": [{"term": "…", "action": "hold"}]}' data-testid="word-filter-import-text" className="w-full bg-[#0A0A0A] border border-white/10 px-3 py-2 rounded-sm text-white text-xs font-mono focus:outline-none focus:border-brand" />
         <div className="flex flex-wrap gap-2">
-          <button type="button" disabled={busy || !importText.trim()} onClick={() => importList(false)} data-testid="word-filter-import" className="px-3 py-2 border border-[#29B6E8]/40 text-[#29B6E8] rounded-sm tls-type-label inline-flex items-center gap-1 disabled:opacity-50"><Upload className="w-3.5 h-3.5" /> Einträge übernehmen</button>
+          <button type="button" disabled={busy || !importText.trim()} onClick={() => importList(false)} data-testid="word-filter-import" className="px-3 py-2 border border-brand/40 text-brand rounded-sm tls-type-label inline-flex items-center gap-1 disabled:opacity-50"><Upload className="w-3.5 h-3.5" /> Einträge übernehmen</button>
           <button type="button" disabled={busy || !importText.trim()} onClick={() => { if (window.confirm("Die ganze Liste durch den Import ersetzen?")) importList(true); }} data-testid="word-filter-import-replace" className="px-3 py-2 border border-live/40 text-live rounded-sm tls-type-label disabled:opacity-50">Liste ersetzen</button>
         </div>
       </div>

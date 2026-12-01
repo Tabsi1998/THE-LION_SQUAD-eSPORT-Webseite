@@ -44,7 +44,7 @@ function SectionHead({ section }) {
   if (!section.label) return null;
   return (
     <div className="mb-2.5 flex flex-wrap items-center gap-x-2.5 gap-y-1" data-testid="loadout-ban-section-head">
-      <h4 className="flex min-w-0 items-center gap-2 tls-type-label text-[#29B6E8]">
+      <h4 className="flex min-w-0 items-center gap-2 tls-type-label text-brand">
         <SubcategoryIcon src={section.icon_url} />
         <span className="break-words">{section.label}</span>
       </h4>
@@ -80,7 +80,7 @@ export function LoadoutBansView({ list, title = "Sperrliste", className = "mt-14
     <section className={className} {...(hideTitle ? { "aria-label": title } : { "aria-labelledby": headingId })} data-testid={testId}>
       {hideTitle ? null : (
         <h2 id={headingId} className="flex items-center gap-2 tls-type-section">
-          <Ban className="h-4 w-4 text-[#29B6E8]" aria-hidden="true" />{title}
+          <Ban className="h-4 w-4 text-brand" aria-hidden="true" />{title}
         </h2>
       )}
       <p className={`${hideTitle ? "" : "mt-1 "}tls-type-small text-white/60`}>Gesperrt ist nur, was hier steht – alles andere ist erlaubt.</p>

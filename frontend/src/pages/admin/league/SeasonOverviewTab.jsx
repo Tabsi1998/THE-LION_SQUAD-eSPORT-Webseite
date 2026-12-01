@@ -14,10 +14,10 @@ const STATUS_TEXT = SEASON_STATUS_TEXT;
 
 function PhaseDot({ state }) {
   if (state === "done") {
-    return <span className="relative z-10 flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-[#29B6E8] text-black"><Check className="h-3.5 w-3.5" aria-hidden="true" /></span>;
+    return <span className="relative z-10 flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-brand text-black"><Check className="h-3.5 w-3.5" aria-hidden="true" /></span>;
   }
   if (state === "current") {
-    return <span className="relative z-10 flex h-6 w-6 shrink-0 items-center justify-center rounded-full border-2 border-[#29B6E8] bg-[#0A0A0A]"><span className="h-2 w-2 rounded-full bg-[#29B6E8]" /></span>;
+    return <span className="relative z-10 flex h-6 w-6 shrink-0 items-center justify-center rounded-full border-2 border-brand bg-[#0A0A0A]"><span className="h-2 w-2 rounded-full bg-brand" /></span>;
   }
   if (state === "skipped") {
     return <span className="relative z-10 flex h-6 w-6 shrink-0 items-center justify-center rounded-full border border-dashed border-white/25 bg-[#0A0A0A] text-white/35"><Minus className="h-3 w-3" aria-hidden="true" /></span>;
@@ -32,7 +32,7 @@ export function SeasonPhaseBar({ season, calendar, divisions, now }) {
   const steps = seasonPhases({ season, calendar, divisions, now });
   return (
     <section className="rounded-sm border border-white/10 bg-[#121212] p-4 md:p-5" aria-labelledby="season-phases-title" data-testid="season-phases">
-      <h2 id="season-phases-title" className="mb-4 tls-type-label text-[#29B6E8]">Ablauf der Season</h2>
+      <h2 id="season-phases-title" className="mb-4 tls-type-label text-brand">Ablauf der Season</h2>
       <ol className="grid gap-3 md:grid-cols-5 md:gap-0">
         {steps.map((step, index) => {
           const last = index === steps.length - 1;
@@ -41,13 +41,13 @@ export function SeasonPhaseBar({ season, calendar, divisions, now }) {
             <li key={step.key} className="relative flex gap-3 md:block md:pr-4" data-testid={`season-phase-${step.key}`} data-state={step.state}
               aria-current={current ? "step" : undefined}>
               {!last ? (
-                <span aria-hidden="true" className={`absolute left-[11px] top-7 -bottom-3 w-px md:left-7 md:right-1 md:top-[11px] md:bottom-auto md:h-px md:w-auto ${step.state === "done" ? "bg-[#29B6E8]/60" : "bg-white/10"}`} />
+                <span aria-hidden="true" className={`absolute left-[11px] top-7 -bottom-3 w-px md:left-7 md:right-1 md:top-[11px] md:bottom-auto md:h-px md:w-auto ${step.state === "done" ? "bg-brand/60" : "bg-white/10"}`} />
               ) : null}
               <PhaseDot state={step.state} />
               <div className="min-w-0 pb-1 md:mt-2.5">
                 <div className={`flex flex-wrap items-center gap-x-2 tls-type-label ${current ? "text-white" : step.state === "upcoming" ? "text-white/55" : "text-white/70"}`}>
                   {step.label}
-                  {current ? <span className="rounded-sm bg-[#29B6E8]/15 px-1.5 py-0.5 tls-type-small text-[#29B6E8]">Jetzt</span> : <span className="sr-only">({STATE_TEXT[step.state]})</span>}
+                  {current ? <span className="rounded-sm bg-brand/15 px-1.5 py-0.5 tls-type-small text-brand">Jetzt</span> : <span className="sr-only">({STATE_TEXT[step.state]})</span>}
                 </div>
                 {step.when ? <div className="mt-0.5 tls-type-small tabular-nums text-white/60">{step.when}</div> : null}
                 <div className={`mt-0.5 tls-type-small ${current ? "text-white/75" : "text-quiet"}`}>{step.note}</div>
@@ -122,7 +122,7 @@ export function SeasonOverviewTab({ data, form, set, setForm, saved, canSeason, 
               {/* Startseite (#2324): Vorgabe an. Wer die Season sieht, sagt weiter die Sichtbarkeit. */}
               <label className="flex min-h-[44px] items-start gap-2 tls-type-small text-white/80">
                 <input type="checkbox" checked={Boolean(form.promote_on_home)} onChange={(event) => set("promote_on_home", event.target.checked)}
-                  className="mt-1 accent-[#29B6E8]" data-testid="season-form-promote-home" />
+                  className="mt-1 accent-brand" data-testid="season-form-promote-home" />
                 <span className="min-w-0">
                   Auf der Startseite bewerben
                   <span className="block tls-type-small text-white/50">In „Nächste Termine“ und, solange die Anmeldung offen ist, als Hinweis mit „Mit Co-Team anmelden“ oben auf der Startseite. Nur für alle, die die Season sehen dürfen.</span>

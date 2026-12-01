@@ -56,7 +56,7 @@ export function BereichSeitenleiste({ gruppen, aktiv, offen = {} }) {
                 aria-current={current ? "page" : undefined}
                 aria-label={count ? `${item.label}, ${offenText(count)}` : undefined}
                 data-testid={`mein-bereich-nav-${item.key}`}
-                className={`tls-mb-nav__item flex min-h-11 items-center gap-3 rounded-sm px-3 py-2 tls-type-small font-semibold ${current ? "text-[#29B6E8]" : "text-white/70 hover:text-white"}`}
+                className={`tls-mb-nav__item flex min-h-11 items-center gap-3 rounded-sm px-3 py-2 tls-type-small font-semibold ${current ? "text-brand" : "text-white/70 hover:text-white"}`}
               >
                 <item.icon className="tls-mb-nav__icon w-4 h-4 shrink-0" aria-hidden="true" />
                 <span className="tls-wrap min-w-0 flex-1">{item.label}</span>
@@ -85,7 +85,7 @@ export function BereichListe({ gruppen, offen = {}, testId = "mein-bereich-liste
               aria-label={count ? `${item.label}, ${offenText(count)}` : undefined}
               className="tls-card group flex min-h-16 items-center gap-3 rounded-sm border border-white/10 bg-[#121212] px-4 py-3"
             >
-              <span className="w-10 h-10 shrink-0 rounded-sm border border-white/10 bg-[#0A0A0A] inline-flex items-center justify-center text-[#29B6E8]">
+              <span className="w-10 h-10 shrink-0 rounded-sm border border-white/10 bg-[#0A0A0A] inline-flex items-center justify-center text-brand">
                 <item.icon className="w-4 h-4" aria-hidden="true" />
               </span>
               <span className="min-w-0 flex-1">

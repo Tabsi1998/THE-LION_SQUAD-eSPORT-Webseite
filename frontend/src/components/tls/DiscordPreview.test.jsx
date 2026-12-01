@@ -12,7 +12,7 @@ const { DiscordPreview, embedColor } = await import("./DiscordPreview");
 beforeEach(() => vi.clearAllMocks());
 
 test("die Farbe des Embeds wird zu einer CSS-Farbe", () => {
-  expect(embedColor(0x29b6e8)).toBe("#29b6e8");
+  expect(embedColor(0x23aae1)).toBe("#23aae1");
   expect(embedColor(255)).toBe("#0000ff");
 });
 

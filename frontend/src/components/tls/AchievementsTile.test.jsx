@@ -11,7 +11,7 @@ const { AchievementsTile } = await import("./AchievementsTile");
 
 const SUMMARY = {
   level: { level: 12, xp: 4000, next_level_xp: 4600, progress: 30, title: "Rudel", prestige: 2 },
-  next_up: { code: "matches_played_3", name: "Spielmacher III", current: 60, target: 75, group_accent: "#29B6E8" },
+  next_up: { code: "matches_played_3", name: "Spielmacher III", current: 60, target: 75, group_accent: "#23AAE1" },
   last_award: { code: "matches_played_2", name: "Spielmacher II", material_name: "Eisen", material_color: "#9AA0A6", icon: "swords" },
   count: 2, points: 15, hidden: { total: 13, earned: 0 },
 };

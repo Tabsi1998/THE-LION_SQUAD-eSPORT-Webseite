@@ -71,7 +71,7 @@ export function PrivacyTab({ form, set, setVisibility, setVisibilityGroup, autos
 
       <div className="border border-white/10 rounded-sm p-5 bg-[#0A0A0A]">
         <div className="flex items-start gap-3 mb-4">
-          <MessageSquare className="w-5 h-5 text-[#29B6E8] mt-1 shrink-0" />
+          <MessageSquare className="w-5 h-5 text-brand mt-1 shrink-0" />
           <div>
             <h3 className="tls-type-card mb-1">Direktnachrichten</h3>
             <p className="tls-type-small text-white/50">Lege fest, wer dir private Nachrichten über die Webseite senden darf. Die Moderation erreicht dich immer, etwa um eine Meldung zu klären.</p>
@@ -90,7 +90,7 @@ export function PrivacyTab({ form, set, setVisibility, setVisibilityGroup, autos
 
       <div className="border border-white/10 rounded-sm p-5 bg-[#0A0A0A]">
         <div className="flex items-start gap-3 mb-4">
-          <ShieldCheck className="w-5 h-5 text-[#29B6E8] mt-1 shrink-0" />
+          <ShieldCheck className="w-5 h-5 text-brand mt-1 shrink-0" />
           <div>
             <h3 className="tls-type-card mb-1">Sichtbarkeit der Felder</h3>
             <p className="tls-type-small text-white/50">Je Gruppe eine Schnellwahl für alle Felder; darunter lässt sich jedes Feld einzeln anders stellen.</p>
@@ -130,7 +130,7 @@ export function PrivacyTab({ form, set, setVisibility, setVisibilityGroup, autos
                           title={level.d}
                           onClick={() => setVisibilityGroup(group, level.k)}
                           data-testid={`profile-vis-group-${group.k}-${level.k}`}
-                          className={`min-h-11 px-3 rounded-sm border tls-type-label transition ${active ? "border-[#29B6E8]/55 bg-[#29B6E8]/10 text-[#29B6E8]" : "border-white/10 text-white/55 hover:text-white hover:border-white/25"}`}
+                          className={`min-h-11 px-3 rounded-sm border tls-type-label transition ${active ? "border-brand/55 bg-brand/10 text-brand" : "border-white/10 text-white/55 hover:text-white hover:border-white/25"}`}
                         >
                           {level.l}
                         </button>

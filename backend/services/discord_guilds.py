@@ -24,6 +24,7 @@ er sofort (``note_membership``) - daraus zählt der Erfolg „Überall dabei“ 
 """
 from __future__ import annotations
 
+from services.brand_colors import BRAND_INT
 from models import new_id, now_utc
 from services.discord_guild_store import COLLECTION, GAME_FIELDS, _usable, guild_for_game
 
@@ -338,7 +339,7 @@ async def send_test(db, guild_id: str, *, confirmed: bool = False) -> dict:
         return {"ok": False, "reason": "channel_missing", "error": "Dieser Server hat keinen Systemkanal (Discord → Servereinstellungen → Übersicht → Systemnachrichten-Kanal)."}
     log = _new_log("test.guild", title, "guild", test=True)
     log["guild_id"] = row["guild_id"]
-    return await _send_embed(channel_id, title=title, description=text, color=0x29B6E8, url=None, fields=None, image_url=None, log=log)
+    return await _send_embed(channel_id, title=title, description=text, color=BRAND_INT, url=None, fields=None, image_url=None, log=log)
 
 
 

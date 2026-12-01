@@ -181,7 +181,7 @@ for (const width of [390, 768, 1440, 2560]) {
       }
 
       // Verweise sind Cyan, Gold nur am Strich unter dem aktiven Eintrag.
-      await expect.poll(() => page.getByTestId("member-area-board-more").evaluate((element) => getComputedStyle(element).color)).toBe("rgb(41, 182, 232)");
+      await expect.poll(() => page.getByTestId("member-area-board-more").evaluate((element) => getComputedStyle(element).color)).toBe("rgb(35, 170, 225)");
 
       const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
       expect(overflow).toBeLessThanOrEqual(0);

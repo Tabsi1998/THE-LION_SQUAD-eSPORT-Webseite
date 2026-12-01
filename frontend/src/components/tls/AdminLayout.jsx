@@ -543,7 +543,7 @@ export function AdminLayout({ children }) {
               autoCapitalize="none"
               spellCheck={false}
               placeholder="Admin suchen..."
-              className="w-full h-10 rounded-sm border border-white/10 bg-black/30 pl-9 pr-9 text-sm text-white placeholder:text-quiet outline-none focus:border-[#29B6E8]/70"
+              className="w-full h-10 rounded-sm border border-white/10 bg-black/30 pl-9 pr-9 text-sm text-white placeholder:text-quiet outline-none focus:border-brand/70"
               data-testid="admin-nav-search"
             />
             {navQuery && (
@@ -623,7 +623,7 @@ export function AdminLayout({ children }) {
                   <span className="tls-wrap">{group.label}</span>
                   <span className="flex items-center gap-1.5 shrink-0">
                     {!open && <span className="tabular-nums tracking-normal text-quiet">{group.items.length}</span>}
-                    {group.label === activeGroup && !open && <span className="w-1.5 h-1.5 rounded-full bg-[#29B6E8]" />}
+                    {group.label === activeGroup && !open && <span className="w-1.5 h-1.5 rounded-full bg-brand" />}
                     <ChevronDown className={`w-3 h-3 transition-transform ${open ? "" : "-rotate-90"}`} />
                   </span>
                 </button>
@@ -639,7 +639,7 @@ export function AdminLayout({ children }) {
                         className={({ isActive }) =>
                           `flex items-center gap-3 px-3 py-2.5 scroll-my-3 rounded-sm tls-type-small font-semibold transition-all ${
                             isActive
-                              ? "bg-[#29B6E8]/15 text-[#29B6E8] border-l-2 border-[#29B6E8]"
+                              ? "bg-brand/15 text-brand border-l-2 border-brand"
                               : "text-white/70 hover:text-white hover:bg-white/5"
                           }`
                         }
@@ -663,7 +663,7 @@ export function AdminLayout({ children }) {
               <button
                 type="button"
                 onClick={() => setNavQuery("")}
-                className="mt-3 rounded-sm border border-[#29B6E8]/40 px-3 py-2 tls-type-label text-[#29B6E8] hover:bg-[#29B6E8]/10"
+                className="mt-3 rounded-sm border border-brand/40 px-3 py-2 tls-type-label text-brand hover:bg-brand/10"
               >
                 Suche leeren
               </button>
@@ -675,14 +675,14 @@ export function AdminLayout({ children }) {
           <Link
             to="/"
             data-testid="admin-exit-link"
-            className="flex items-center gap-2 px-3 py-2 tls-type-label text-white/60 hover:text-[#29B6E8]"
+            className="flex items-center gap-2 px-3 py-2 tls-type-label text-white/60 hover:text-brand"
           >
             <ExternalLink className="w-3.5 h-3.5" /> Public Seite
           </Link>
           <div className="px-3 pt-2 flex items-center justify-between">
             <div className="tls-type-small min-w-0">
               <div className="text-white font-semibold tls-wrap max-w-[130px]">{user?.display_name || user?.username}</div>
-              <div className="tls-type-label text-[#29B6E8]">{roleLabel(user?.role)}</div>
+              <div className="tls-type-label text-brand">{roleLabel(user?.role)}</div>
             </div>
             <button
               onClick={async () => { if (await logout()) nav("/"); }}
@@ -695,7 +695,7 @@ export function AdminLayout({ children }) {
             </button>
           </div>
         </div>
-        <style>{`.admin-scroll::-webkit-scrollbar{width:4px}.admin-scroll::-webkit-scrollbar-track{background:transparent}.admin-scroll::-webkit-scrollbar-thumb{background:rgba(255,255,255,0.08);border-radius:3px}.admin-scroll::-webkit-scrollbar-thumb:hover{background:rgba(41,182,232,0.4)}`}</style>
+        <style>{`.admin-scroll::-webkit-scrollbar{width:4px}.admin-scroll::-webkit-scrollbar-track{background:transparent}.admin-scroll::-webkit-scrollbar-thumb{background:rgba(255,255,255,0.08);border-radius:3px}.admin-scroll::-webkit-scrollbar-thumb:hover{background:rgba(35,170,225,0.4)}`}</style>
       </aside>
 
       {/* Mobile overlay: der Klick daneben ist nur eine Maus-Abkürzung - Escape und „Admin-Menü schließen“ sind der Weg für

@@ -161,9 +161,9 @@ export function ClubMemberProfilesAdminContent() {
                       <p className="tls-type-small text-quiet truncate">@{profile.linked_account.username}</p>
                     )}
                     {/* Verzeichnis per Opt-in (#410): vom Mitglied selbst angelegt, ggf. gesperrt */}
-                    {profile.source === "member" && <p className="mt-1 tls-type-label text-[#29B6E8]" data-testid={`club-member-self-${profile.id}`}>vom Mitglied eingetragen</p>}
+                    {profile.source === "member" && <p className="mt-1 tls-type-label text-brand" data-testid={`club-member-self-${profile.id}`}>vom Mitglied eingetragen</p>}
                     {/* Mitgliederverzeichnis aus der Einwilligung (#410 Nachtrag): vom Abgleich angelegt, Widerruf nimmt offline */}
-                    {profile.source === "dolibarr" && <p className="mt-1 tls-type-label text-[#29B6E8]" data-testid={`club-member-dolibarr-${profile.id}`}>aus der Dolibarr-Einwilligung{profile.consent?.moment ? ` (${formatWhen(profile.consent.moment, { time: false })})` : ""}</p>}
+                    {profile.source === "dolibarr" && <p className="mt-1 tls-type-label text-brand" data-testid={`club-member-dolibarr-${profile.id}`}>aus der Dolibarr-Einwilligung{profile.consent?.moment ? ` (${formatWhen(profile.consent.moment, { time: false })})` : ""}</p>}
                     {/* Mitgliedsnummer aus Dolibarr (#504): darüber findet der Abgleich die Karte wieder - ohne Konto heißt: Konto noch nicht verknüpft */}
                     {profile.dolibarr_member_id && <p className="tls-type-small text-quiet" data-testid={`club-member-number-${profile.id}`}>Mitglied Nr. {profile.dolibarr_member_id}{!profile.user_id ? " · ohne Konto" : ""}</p>}
                     {profile.deactivated_reason === "consent_withdrawn" && <p className="tls-type-small font-bold text-warn" data-testid={`club-member-withdrawn-${profile.id}`}>Einwilligung widerrufen – offline</p>}
@@ -178,7 +178,7 @@ export function ClubMemberProfilesAdminContent() {
                   <Link to={`/members/${profile.slug}`} target="_blank" className="px-3 py-2 border border-white/10 text-white/65 rounded-sm tls-type-label inline-flex items-center gap-2 hover:text-white">
                     <Eye className="w-3.5 h-3.5" /> Öffnen
                   </Link>
-                  <button onClick={() => setEditing({ profile, form: toForm(profile) })} className="px-3 py-2 border border-[#29B6E8]/40 text-[#29B6E8] rounded-sm tls-type-label inline-flex items-center gap-2 hover:bg-[#29B6E8]/10">
+                  <button onClick={() => setEditing({ profile, form: toForm(profile) })} className="px-3 py-2 border border-brand/40 text-brand rounded-sm tls-type-label inline-flex items-center gap-2 hover:bg-brand/10">
                     <Edit3 className="w-3.5 h-3.5" /> Bearbeiten
                   </button>
                   <button onClick={() => remove(profile)} className="ml-auto px-3 py-2 border border-live/35 text-live rounded-sm tls-type-label hover:bg-live/10">
@@ -275,7 +275,7 @@ function ProfileModal({ entry, profiles = [], onClose, onSaved }) {
         </div>
         {/* Profil aus Dolibarr (#496): was dort gepflegt ist, setzt der Abgleich hier wieder - der Vorstand soll das sehen, bevor er tippt. */}
         {entry.profile?.dolibarr_profile_at && (
-          <div className="border border-[#29B6E8]/30 bg-[#29B6E8]/5 px-3 py-2 tls-type-small text-white/60 rounded-sm" data-testid="club-member-dolibarr-hint">
+          <div className="border border-brand/30 bg-brand/5 px-3 py-2 tls-type-small text-white/60 rounded-sm" data-testid="club-member-dolibarr-hint">
             Die zugeordneten Felder des Website-Profils (Dolibarr → Verbindung → Feldzuordnung) und das Foto kommen aus Dolibarr (Mitgliedskarte → Verein → Website-Profil; Stand {formatWhen(entry.profile.dolibarr_profile_at)}).
             Was dort gepflegt ist, setzt der nächste Abgleich hier wieder; leere Felder in Dolibarr lassen deine Eingaben stehen. Vor- und Nachname sowie Realname bleiben deine Sache.
           </div>

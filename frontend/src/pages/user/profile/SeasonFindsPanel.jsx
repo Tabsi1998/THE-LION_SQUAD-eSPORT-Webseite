@@ -120,7 +120,7 @@ export function SeasonFindsPanel() {
     <div className="border border-white/10 bg-[#121212] rounded-sm p-5" data-testid="season-finds">
       <div className="flex items-start justify-between gap-3 mb-4">
         <div className="min-w-0">
-          <div className="tls-type-label text-[#29B6E8]">Saison-Fundstücke</div>
+          <div className="tls-type-label text-brand">Saison-Fundstücke</div>
           <h3 className="tls-type-card mt-1">Was du über das Jahr gesammelt hast</h3>
         </div>
         <div className="text-right shrink-0">

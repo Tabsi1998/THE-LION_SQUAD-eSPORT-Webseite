@@ -189,7 +189,7 @@ const styles = StyleSheet.create({
   moveText: { fontSize: 11, fontVariant: ["tabular-nums"], fontWeight: "900" },
   moveUp: { color: roles.brand },
   moveDown: { color: roles.quiet },
-  changedStill: { backgroundColor: "rgba(41,182,232,0.18)" },
+  changedStill: { backgroundColor: "rgba(35,170,225,0.18)" },
   lifted: { zIndex: 1 },
   first: { color: roles.honor },
   name: { flex: 1 },

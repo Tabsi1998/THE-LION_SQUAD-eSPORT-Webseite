@@ -12,6 +12,7 @@ wie bisher die aktuelle Runde als Text.
 """
 from __future__ import annotations
 
+from services.brand_colors import BRAND_RGB
 import hashlib
 import io
 import json
@@ -36,9 +37,9 @@ SECTION_LABEL_H = 34
 ROUND_LABEL_H = 24
 MAX_ROUND_MATCHES = 32
 MIN_WIDTH = 640
-COLORS = {"bg": (10, 10, 10), "card": (24, 24, 24), "card_done": (20, 20, 20), "border": (56, 56, 56), "live": (41, 182, 232),
+COLORS = {"bg": (10, 10, 10), "card": (24, 24, 24), "card_done": (20, 20, 20), "border": (56, 56, 56), "live": BRAND_RGB,
           "text": (236, 236, 236), "dim": (128, 128, 128), "gold": (255, 215, 0), "line": (74, 74, 74), "title": (255, 255, 255),
-          "section": (41, 182, 232), "final": (255, 215, 0), "warn": WARN_RGB}
+          "section": BRAND_RGB, "final": (255, 215, 0), "warn": WARN_RGB}
 
 
 def names_of(registrations: list[dict]) -> dict[str, str]:

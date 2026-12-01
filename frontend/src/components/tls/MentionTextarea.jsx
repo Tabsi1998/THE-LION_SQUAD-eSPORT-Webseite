@@ -66,7 +66,7 @@ export function MentionSuggestionList({ id, items, activeIndex = 0, onPick, load
     if (!hint) return null;
     return (
       <div id={id} role="status" data-testid="mention-search-limit" style={style}
-        className={`z-40 w-full max-w-sm rounded-sm border border-[#29B6E8]/40 bg-[#121212] px-3 py-2 tls-type-small text-warn shadow-2xl shadow-black/50 ${className}`}>
+        className={`z-40 w-full max-w-sm rounded-sm border border-brand/40 bg-[#121212] px-3 py-2 tls-type-small text-warn shadow-2xl shadow-black/50 ${className}`}>
         {hint}
       </div>
     );
@@ -74,7 +74,7 @@ export function MentionSuggestionList({ id, items, activeIndex = 0, onPick, load
   return (
     <div
       id={id}
-      className={`z-40 w-full max-w-sm overflow-hidden rounded-sm border border-[#29B6E8]/40 bg-[#121212] shadow-2xl shadow-black/50 ${className}`}
+      className={`z-40 w-full max-w-sm overflow-hidden rounded-sm border border-brand/40 bg-[#121212] shadow-2xl shadow-black/50 ${className}`}
       style={style}
       onMouseDown={(event) => event.preventDefault()}
       role="listbox"
@@ -90,12 +90,12 @@ export function MentionSuggestionList({ id, items, activeIndex = 0, onPick, load
           tabIndex={-1}
           onClick={() => onPick(user)}
           className={`flex w-full items-center gap-2 px-3 py-2 text-left tls-type-small transition ${
-            index === activeIndex ? "bg-[#29B6E8]/15 text-white" : "text-white/75 hover:bg-white/5"
+            index === activeIndex ? "bg-brand/15 text-white" : "text-white/75 hover:bg-white/5"
           }`}
           role="option"
           aria-selected={index === activeIndex}
         >
-          <span className="flex h-7 w-7 shrink-0 items-center justify-center overflow-hidden rounded-sm border border-white/10 bg-[#0A0A0A] tls-type-label text-[#29B6E8]">
+          <span className="flex h-7 w-7 shrink-0 items-center justify-center overflow-hidden rounded-sm border border-white/10 bg-[#0A0A0A] tls-type-label text-brand">
             {user.avatar_url ? (
               <img src={resolveMediaUrl(user.avatar_url)} alt="" className="h-full w-full object-cover" />
             ) : (

@@ -78,7 +78,7 @@ export function BoardPage() {
     <PublicLayout>
       <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-12">
         <Breadcrumbs items={[{ label: "Start", to: "/" }, { label: "Verein", to: "/about" }, { label: "Vorstand" }]} className="mb-6" />
-        <span className="tls-type-label text-[#29B6E8]">Organisation</span>
+        <span className="tls-type-label text-brand">Organisation</span>
         <h1 className="mt-2 tls-type-title"><ShortCaps>Vorstand</ShortCaps></h1>
         <p className="mt-4 text-white/70 max-w-2xl">
           Das Team hinter THE LION SQUAD — eSports. Ehrenamtlich, leidenschaftlich, mit klarem Fokus auf Community und Fairplay.
@@ -154,7 +154,7 @@ function StatutesBox({ statutes }) {
           {current ? (
             <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3" data-testid="board-statutes-current">
               <div className="flex items-start gap-3 min-w-0">
-                <FileText className="w-5 h-5 text-[#29B6E8] shrink-0 mt-0.5" aria-hidden="true" />
+                <FileText className="w-5 h-5 text-brand shrink-0 mt-0.5" aria-hidden="true" />
                 <div className="min-w-0">
                   <div className="tls-type-small text-white font-bold break-words">{fromDocuments ? current.title : `Geltende Fassung: Fassung ${current.version}`}</div>
                   <div className="tls-type-small text-white/50">
@@ -176,7 +176,7 @@ function StatutesBox({ statutes }) {
               {others.map((v) => (
                 <li key={v.id} className="flex flex-wrap items-center gap-x-2">
                   <span>{statuteLine(v)}</span>
-                  <a href={`${API}/board/statutes/${v.id}/pdf`} target="_blank" rel="noreferrer" data-testid={`board-statutes-pdf-${v.id}`} className="text-[#29B6E8] hover:underline">PDF</a>
+                  <a href={`${API}/board/statutes/${v.id}/pdf`} target="_blank" rel="noreferrer" data-testid={`board-statutes-pdf-${v.id}`} className="text-brand hover:underline">PDF</a>
                 </li>
               ))}
             </ul>

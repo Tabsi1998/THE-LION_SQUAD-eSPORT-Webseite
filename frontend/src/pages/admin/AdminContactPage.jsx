@@ -10,7 +10,7 @@ import { formatWhen } from "@/lib/datetime";
 import { ShortCaps } from "@/components/tls/ShortCaps";
 
 const STATUS_LABEL = {
-  new: { l: "Neu", c: "text-[#29B6E8] bg-[#29B6E8]/10 border-[#29B6E8]/30" },
+  new: { l: "Neu", c: "text-brand bg-brand/10 border-brand/30" },
   in_progress: { l: "In Bearbeitung", c: "text-brand bg-brand/10 border-brand/30" },
   answered: { l: "Beantwortet", c: "text-ok bg-ok/10 border-ok/30" },
   closed: { l: "Geschlossen", c: "text-white/50 bg-white/5 border-white/10" },
@@ -246,7 +246,7 @@ export default function AdminContactPage() {
       ? [...assignees, { id: active.assigned_to, name: active.assigned_to_name || "Nicht mehr in der Vereinsverwaltung" }] : assignees;
     return (
       <AdminLayout>
-        <button onClick={() => setActive(null)} className="inline-flex items-center gap-2 tls-type-label text-white/50 hover:text-[#29B6E8] mb-4">
+        <button onClick={() => setActive(null)} className="inline-flex items-center gap-2 tls-type-label text-white/50 hover:text-brand mb-4">
           <ArrowLeft className="w-3.5 h-3.5" /> Inbox
         </button>
         <div className="grid lg:grid-cols-3 gap-6">
@@ -257,7 +257,7 @@ export default function AdminContactPage() {
             </div>
             <h1 className="tls-type-title mb-3 break-words">{active.subject}</h1>
             <div className="tls-type-small text-white/60 mb-4 break-words">
-              <strong>{active.name}</strong> &lt;<a href={`mailto:${active.email}`} className="text-[#29B6E8] hover:underline">{active.email}</a>&gt; · {formatWhen(active.created_at)}
+              <strong>{active.name}</strong> &lt;<a href={`mailto:${active.email}`} className="text-brand hover:underline">{active.email}</a>&gt; · {formatWhen(active.created_at)}
             </div>
             <div className="border-t border-white/10 pt-4">
               <pre className="whitespace-pre-wrap break-words tls-type-body text-white/85 font-sans leading-relaxed">{active.message}</pre>
@@ -271,7 +271,7 @@ export default function AdminContactPage() {
                   onChange={(e) => setReply({ text: e.target.value, request_id: newRequestId() })}
                   className="w-full bg-[#0A0A0A] border border-white/10 px-3 py-2 rounded-sm text-sm" />
                 <button type="button" onClick={sendReply} disabled={sending || reply.text.trim().length < 2} data-testid="contact-reply-send"
-                  className="mt-2 inline-flex items-center gap-2 px-4 py-2.5 bg-[#29B6E8] text-black tls-type-label rounded-sm hover:bg-[#1E95C2] disabled:opacity-50">
+                  className="mt-2 inline-flex items-center gap-2 px-4 py-2.5 bg-brand text-black tls-type-label rounded-sm hover:bg-[#2186B2] disabled:opacity-50">
                   <Send className="w-3.5 h-3.5" /> {sending ? "Wird gesendet …" : "Antwort senden"}
                 </button>
               </div>
@@ -327,7 +327,7 @@ export default function AdminContactPage() {
 
   return (
     <AdminLayout>
-      <span className="tls-type-label text-[#29B6E8]">Verein</span>
+      <span className="tls-type-label text-brand">Verein</span>
       <h1 className="tls-type-title mt-1 mb-4"><ShortCaps>Kontakt-Inbox</ShortCaps></h1>
       <SpamCounter stats={spamStats} />
       {suspicious > 0 && view !== "spam" && (
@@ -353,7 +353,7 @@ export default function AdminContactPage() {
         <div className="flex gap-1" role="group" aria-label="Ansicht">
           {VIEWS.map(([key, label]) => (
             <button key={key} type="button" aria-pressed={view === key} onClick={() => { setView(key); setPage(1); }} data-testid={`contact-view-${key}`}
-              className={`px-3 py-2 border rounded-sm tls-type-label ${view === key ? "border-[#29B6E8] text-[#29B6E8] bg-[#29B6E8]/10" : "border-white/15 text-white/55 hover:text-white"}`}>
+              className={`px-3 py-2 border rounded-sm tls-type-label ${view === key ? "border-brand text-brand bg-brand/10" : "border-white/15 text-white/55 hover:text-white"}`}>
               {label}
             </button>
           ))}
@@ -397,7 +397,7 @@ export default function AdminContactPage() {
                   <tr key={m.id} onClick={() => openMessage(m)} data-testid={`contact-row-${m.id}`} className="cursor-pointer hover:bg-white/5">
                     <td className="px-4 py-3 text-white/50 tls-type-small whitespace-nowrap">{formatWhen(m.created_at, { time: false })}</td>
                     <td className="px-4 py-3"><div className="text-white/85">{m.name}</div><div className="tls-type-small text-quiet">{m.email}</div></td>
-                    <td className="px-4 py-3 tls-type-small text-[#29B6E8]" data-testid={`contact-topic-${m.id}`}>{topics[m.topic] || m.topic}</td>
+                    <td className="px-4 py-3 tls-type-small text-brand" data-testid={`contact-topic-${m.id}`}>{topics[m.topic] || m.topic}</td>
                     <td className="px-4 py-3"><div className="font-semibold tls-wrap max-w-md">{m.subject}</div></td>
                     <td className="px-4 py-3 tls-type-small text-white/60">{m.assigned_to_name || "–"}</td>
                     <td className="px-4 py-3"><span className={`inline-flex tls-type-label px-2 py-1 rounded-sm border ${s.c}`}>{s.l}</span></td>
@@ -420,8 +420,8 @@ export default function AdminContactPage() {
         )}
       </div>
 
-      <div className="mt-6 border border-[#29B6E8]/20 bg-[#29B6E8]/5 rounded-sm p-4 flex items-start gap-3">
-        <AlertCircle className="w-5 h-5 text-[#29B6E8] shrink-0 mt-0.5" />
+      <div className="mt-6 border border-brand/20 bg-brand/5 rounded-sm p-4 flex items-start gap-3">
+        <AlertCircle className="w-5 h-5 text-brand shrink-0 mt-0.5" />
         <div className="tls-type-small text-white/80" data-testid="contact-note-hint">
           <strong>Hinweis:</strong> Jede Nachricht löst automatisch eine Bestätigungsmail an den Absender und eine Benachrichtigung an die Vereins-E-Mail aus (über die Mail-Warteschlange). Ausnahme: Nachrichten, die der Spamschutz als „Spam“ markiert – sie stehen unter dem Filter „Spam“, und „Kein Spam“ holt die Mails nach. Sicher erkannte Bots werden gar nicht gespeichert, nur gezählt.
           {inbox?.retention && <> Erledigte Anfragen werden {inbox.retention.done_days} Tage nach dem letzten Statuswechsel gelöscht, Spam nach {inbox.retention.spam_days} Tagen – einstellbar unter Betrieb → Alarme.</>}

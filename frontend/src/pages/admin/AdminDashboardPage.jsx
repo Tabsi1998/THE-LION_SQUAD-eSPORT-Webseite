@@ -98,14 +98,14 @@ export default function AdminDashboardPage() {
   // Mitgliedsanträge, Gewinne, Push-Fehler, Logs - steht in den offenen
   // Aufgaben und stand hier bisher ein zweites Mal.
   const kpis = [
-    { label: "Spieler", value: data?.player_count, icon: UsersIcon, color: "#29B6E8" },
+    { label: "Spieler", value: data?.player_count, icon: UsersIcon, color: "#23AAE1" },
     // Die Kachel führt zur Teamverwaltung (#2128, TM7) - sofern die Person sie öffnen darf.
-    { label: "Teams", value: data?.team_count, icon: UsersIcon, color: "#29B6E8", to: may("/admin/teams") ? "/admin/teams" : null },
+    { label: "Teams", value: data?.team_count, icon: UsersIcon, color: "#23AAE1", to: may("/admin/teams") ? "/admin/teams" : null },
     { label: "Aktive Turniere", value: data?.active_tournaments, icon: Trophy, color: ROLE_COLORS.live },
     { label: "Anmeldung offen", value: data?.registration_open, icon: GamepadIcon, color: ROLE_COLORS.ok },
     { label: "Spiele heute", value: data?.today_matches, icon: Radio, color: ROLE_COLORS.brand },
-    { label: "Fast Lap Live", value: data?.active_f1, icon: Flag, color: "#29B6E8" },
-    { label: "Events Gesamt", value: data?.total_events, icon: CalendarDays, color: "#29B6E8" },
+    { label: "Fast Lap Live", value: data?.active_f1, icon: Flag, color: "#23AAE1" },
+    { label: "Events Gesamt", value: data?.total_events, icon: CalendarDays, color: "#23AAE1" },
   ].filter((kpi) => !data || kpi.value !== undefined);
   const pushErrors = Number(data?.mobile_push?.ticket_errors || 0) + Number(data?.mobile_push?.receipt_errors || 0);
   const pendingApplications = Number(data?.membership_applications?.pending || 0);
@@ -228,7 +228,7 @@ export default function AdminDashboardPage() {
       detail: `${pendingPrizes} offen, ${readyPrizes} abholbereit`,
       to: pendingPrizes > 0 ? "/admin/prizes?status=pending" : readyPrizes > 0 ? "/admin/prizes?status=ready" : "/admin/prizes",
       icon: Award,
-      tone: pendingPrizes > 0 ? ROLE_COLORS.brand : readyPrizes > 0 ? "#29B6E8" : ROLE_COLORS.ok,
+      tone: pendingPrizes > 0 ? ROLE_COLORS.brand : readyPrizes > 0 ? "#23AAE1" : ROLE_COLORS.ok,
     },
     {
       label: "Push-Monitoring",
@@ -266,35 +266,35 @@ export default function AdminDashboardPage() {
       detail: "Banner, Track-Bilder und ungenutzte Dateien prüfen",
       to: "/admin/media",
       icon: ImageIcon,
-      tone: "#29B6E8",
+      tone: "#23AAE1",
     },
     {
       label: "Audit & Rollen",
       detail: "Rollenwechsel, Staff-Zuweisungen und Adminaktionen",
       to: "/admin/ops?tab=events&source=audit",
       icon: ShieldCheck,
-      tone: "#29B6E8",
+      tone: "#23AAE1",
     },
     {
       label: "Systemstatus",
       detail: "Mail-Warteschlange, Uploads, Scheduler und Integrationen",
       to: "/admin/settings/status",
       icon: Activity,
-      tone: "#29B6E8",
+      tone: "#23AAE1",
     },
     {
       label: "Mail-Warteschlange",
       detail: "Fehler, Newsletter und Versandjobs prüfen",
       to: "/admin/settings/mail-queue",
       icon: Mail,
-      tone: "#29B6E8",
+      tone: "#23AAE1",
     },
     {
       label: "SEO & Analytics",
       detail: "Domain, IndexNow und Tracking-IDs prüfen",
       to: "/admin/settings/seo",
       icon: Search,
-      tone: "#29B6E8",
+      tone: "#23AAE1",
     },
   ];
   const taskIsActive = (item) => {
@@ -347,17 +347,17 @@ export default function AdminDashboardPage() {
     <AdminLayout>
       <div className="mb-8 flex items-end justify-between gap-4">
         <div>
-          <span className="tls-type-label text-[#29B6E8]">Control Room</span>
+          <span className="tls-type-label text-brand">Control Room</span>
           <h1 className="tls-type-title mt-1" data-testid="admin-dashboard-heading"><ShortCaps>Kommando&shy;zentrale</ShortCaps></h1>
         </div>
         <button
           type="button"
           onClick={load}
           data-testid="dashboard-refresh"
-          className="inline-flex items-center gap-2 rounded-sm border border-white/10 px-3 py-2 tls-type-label text-white/55 hover:border-[#29B6E8]/50 hover:text-white transition"
+          className="inline-flex items-center gap-2 rounded-sm border border-white/10 px-3 py-2 tls-type-label text-white/55 hover:border-brand/50 hover:text-white transition"
           title="Live-Zahlen aktualisieren"
         >
-          <RefreshCw className="w-3.5 h-3.5 text-[#29B6E8]" />
+          <RefreshCw className="w-3.5 h-3.5 text-brand" />
           {refreshedAt ? formatClock(refreshedAt) : "Aktualisieren"}
         </button>
       </div>
@@ -375,7 +375,7 @@ export default function AdminDashboardPage() {
         <section className="mb-6" data-testid="dashboard-duty" aria-labelledby="dashboard-duty-heading">
           <div className="mb-3 flex items-center justify-between gap-3">
             <h2 id="dashboard-duty-heading" className="tls-type-section">Deine Einsätze</h2>
-            <Link to="/admin/dienst" className="tls-type-label text-[#29B6E8] hover:text-white">Mein Dienst</Link>
+            <Link to="/admin/dienst" className="tls-type-label text-brand hover:text-white">Mein Dienst</Link>
           </div>
           <DutyList rows={dutyRows} testId="dashboard-duty-list" />
         </section>
@@ -385,10 +385,10 @@ export default function AdminDashboardPage() {
       {liveChips.length > 0 && (
       <div className="mb-6 grid grid-cols-2 sm:grid-cols-3 xl:grid-cols-6 gap-3" data-testid="dashboard-live-status">
         {liveChips.map((c) => (
-          <Link key={c.label} to={c.to} className="border border-white/10 bg-[#121212] rounded-sm p-3 hover:border-[#29B6E8]/40 transition group">
+          <Link key={c.label} to={c.to} className="border border-white/10 bg-[#121212] rounded-sm p-3 hover:border-brand/40 transition group">
             <div className="flex items-center justify-between gap-2">
               <span className="inline-flex items-center gap-2 tls-type-label text-white/55">
-                <c.icon className="w-3.5 h-3.5 text-white/45 group-hover:text-[#29B6E8] transition" />{c.label}
+                <c.icon className="w-3.5 h-3.5 text-white/45 group-hover:text-brand transition" />{c.label}
               </span>
               <StatusDot ok={c.ok} />
             </div>
@@ -399,12 +399,12 @@ export default function AdminDashboardPage() {
       )}
 
       {canSystem && setupStatus && (!setupStatus.completed || (setupStatus.health_score || 0) < 100) && (
-        <Link to="/setup" data-testid="dashboard-setup-cta" className="block mb-6 border border-[#29B6E8]/40 bg-gradient-to-r from-[#29B6E8]/10 to-transparent rounded-sm p-4 hover:border-[#29B6E8] transition group">
+        <Link to="/setup" data-testid="dashboard-setup-cta" className="block mb-6 border border-brand/40 bg-gradient-to-r from-brand/10 to-transparent rounded-sm p-4 hover:border-brand transition group">
           <div className="flex items-center justify-between gap-4">
             <div className="flex items-center gap-3">
-              <Sparkles className="w-5 h-5 text-[#29B6E8] shrink-0" />
+              <Sparkles className="w-5 h-5 text-brand shrink-0" />
               <div>
-                <div className="tls-type-label text-[#29B6E8]">Plattform-Setup {setupStatus.health_score ?? 0}%</div>
+                <div className="tls-type-label text-brand">Plattform-Setup {setupStatus.health_score ?? 0}%</div>
                 <div className="tls-type-card mt-0.5">
                   {setupStatus.completed ? "Setup prüfen — es fehlen noch sinnvolle Konfigurationspunkte" : "Setup-Wizard ausführen — Branding, SMTP & Admin-Passwort in 4 Schritten"}
                 </div>
@@ -415,7 +415,7 @@ export default function AdminDashboardPage() {
                 )}
               </div>
             </div>
-            <div className="text-[#29B6E8] tls-type-section group-hover:translate-x-1 transition-transform">→</div>
+            <div className="text-brand tls-type-section group-hover:translate-x-1 transition-transform">→</div>
           </div>
         </Link>
       )}
@@ -423,7 +423,7 @@ export default function AdminDashboardPage() {
       <div className="mb-6 border border-white/10 rounded-sm bg-[#121212] p-5" data-testid="dashboard-tasks">
         <div className="flex items-center justify-between gap-4 mb-4">
           <div>
-            <div className="tls-type-label text-[#29B6E8]">Tageszentrale</div>
+            <div className="tls-type-label text-brand">Tageszentrale</div>
             <h2 className="tls-type-section mt-1">
               Offene Aufgaben{activeTaskItems.length > 0 ? ` · ${activeTaskItems.length}` : ""}
             </h2>
@@ -433,10 +433,10 @@ export default function AdminDashboardPage() {
         {activeTaskItems.length > 0 ? (
           <div className="grid md:grid-cols-2 xl:grid-cols-4 gap-3">
             {activeTaskItems.map((item) => (
-              <Link key={item.key || item.label} to={item.to} className="border border-white/10 bg-[#0A0A0A] rounded-sm p-4 hover:border-[#29B6E8]/50 transition group" data-testid={`dashboard-task-${item.key || item.label}`}>
+              <Link key={item.key || item.label} to={item.to} className="border border-white/10 bg-[#0A0A0A] rounded-sm p-4 hover:border-brand/50 transition group" data-testid={`dashboard-task-${item.key || item.label}`}>
                 <div className="flex items-center justify-between gap-3">
                   <item.icon className="w-4 h-4" style={{ color: item.tone }} />
-                  <span className="text-[#29B6E8] group-hover:translate-x-0.5 transition-transform">→</span>
+                  <span className="text-brand group-hover:translate-x-0.5 transition-transform">→</span>
                 </div>
                 <div className="mt-3 tls-type-label text-white">{item.label}</div>
                 <div className="mt-1 tls-type-small text-white/45 leading-relaxed">{item.detail}</div>
@@ -459,11 +459,11 @@ export default function AdminDashboardPage() {
               {today.map((item, index) => (
                 <li key={`${item.kind}-${item.url}-${index}`} className="py-2 flex items-center gap-3 tls-type-small">
                   <span className="w-12 shrink-0 font-mono text-white/60 tabular-nums">{item.at ? formatClock(item.at) : "–"}</span>
-                  <span className="shrink-0 tls-type-label" style={{ color: item.kind === "event" ? "#9F7AEA" : item.kind === "check_in" ? ROLE_COLORS.ok : "#29B6E8" }}>
+                  <span className="shrink-0 tls-type-label" style={{ color: item.kind === "event" ? "#9F7AEA" : item.kind === "check_in" ? ROLE_COLORS.ok : "#23AAE1" }}>
                     {item.kind === "event" ? "Event" : item.kind === "check_in" ? "Check-in" : "Match"}
                   </span>
                   {may(item.url) ? (
-                    <Link to={item.url} className="min-w-0 flex-1 tls-wrap text-white hover:text-[#29B6E8]">{item.title}</Link>
+                    <Link to={item.url} className="min-w-0 flex-1 tls-wrap text-white hover:text-brand">{item.title}</Link>
                   ) : (
                     <span className="min-w-0 flex-1 tls-wrap text-white">{item.title}</span>
                   )}
@@ -479,14 +479,14 @@ export default function AdminDashboardPage() {
         {secondaryTaskItems.length > 0 && (
           <details className="mt-4 border-t border-white/10 pt-4 group">
             <summary className="cursor-pointer list-none tls-type-label text-white/45 hover:text-white inline-flex items-center gap-2">
-              Weitere Werkzeuge <span className="text-[#29B6E8] group-open:rotate-90 transition-transform">→</span>
+              Weitere Werkzeuge <span className="text-brand group-open:rotate-90 transition-transform">→</span>
             </summary>
             <div className="mt-3 flex flex-wrap gap-2">
               {secondaryTaskItems.map((item) => (
                 <Link
                   key={item.label}
                   to={item.to}
-                  className="inline-flex items-center gap-2 rounded-sm border border-white/10 bg-[#0A0A0A] px-3 py-2 tls-type-label text-white/55 hover:border-[#29B6E8]/50 hover:text-white"
+                  className="inline-flex items-center gap-2 rounded-sm border border-white/10 bg-[#0A0A0A] px-3 py-2 tls-type-label text-white/55 hover:border-brand/50 hover:text-white"
                 >
                   <item.icon className="w-3.5 h-3.5" style={{ color: item.tone }} />
                   {item.label}
@@ -507,8 +507,8 @@ export default function AdminDashboardPage() {
                 to={action.to}
                 data-testid={action.testId}
                 className={action.primary
-                  ? "px-4 py-3 border border-[#29B6E8]/40 text-[#29B6E8] tls-type-label rounded-sm hover:bg-[#29B6E8]/10"
-                  : "px-4 py-3 border border-white/10 text-white tls-type-label rounded-sm hover:border-[#29B6E8]/40"}
+                  ? "px-4 py-3 border border-brand/40 text-brand tls-type-label rounded-sm hover:bg-brand/10"
+                  : "px-4 py-3 border border-white/10 text-white tls-type-label rounded-sm hover:border-brand/40"}
               >
                 {action.label}
               </Link>
@@ -531,7 +531,7 @@ export default function AdminDashboardPage() {
                 <div className="mt-3 tls-type-title tls-type-num text-white">{k.value ?? "—"}</div>
               </>
             );
-            const look = "border border-white/10 rounded-sm bg-[#121212] p-4 hover:border-[#29B6E8]/40 transition";
+            const look = "border border-white/10 rounded-sm bg-[#121212] p-4 hover:border-brand/40 transition";
             return k.to
               ? <Link key={k.label} to={k.to} data-testid={`kpi-${k.label}`} className={`block ${look}`}>{tile}</Link>
               : <div key={k.label} data-testid={`kpi-${k.label}`} className={look}>{tile}</div>;
@@ -544,7 +544,7 @@ export default function AdminDashboardPage() {
       <div className="mt-8 border border-white/10 rounded-sm bg-[#121212] p-5" data-testid="dashboard-growth-widget">
         <div className="flex flex-wrap items-end justify-between gap-4 mb-4">
           <div>
-            <div className="tls-type-label text-[#29B6E8] inline-flex items-center gap-2">
+            <div className="tls-type-label text-brand inline-flex items-center gap-2">
               <TrendingUp className="w-3.5 h-3.5" /> Wachstum · letzte 30 Tage
             </div>
             <h2 className="tls-type-section mt-1">Logins, Konten & Vereinsmitglieder</h2>
@@ -553,7 +553,7 @@ export default function AdminDashboardPage() {
           <div className="grid grid-cols-2 gap-4 w-full sm:w-auto sm:flex sm:gap-5 sm:text-right">
             <div>
               <div className="tls-type-label text-white/45">Logins</div>
-              <div className="tls-type-section tls-type-num text-[#29B6E8]">{totalLogins30d}</div>
+              <div className="tls-type-section tls-type-num text-brand">{totalLogins30d}</div>
             </div>
             <div>
               <div className="tls-type-label text-white/45">Neue Konten</div>
@@ -574,8 +574,8 @@ export default function AdminDashboardPage() {
             <ComposedChart data={growthData} margin={{ top: 4, right: 4, bottom: 0, left: -18 }}>
               <defs>
                 <linearGradient id="growthLogins" x1="0" y1="0" x2="0" y2="1">
-                  <stop offset="0%" stopColor="#29B6E8" stopOpacity={0.35} />
-                  <stop offset="100%" stopColor="#29B6E8" stopOpacity={0.02} />
+                  <stop offset="0%" stopColor="#23AAE1" stopOpacity={0.35} />
+                  <stop offset="100%" stopColor="#23AAE1" stopOpacity={0.02} />
                 </linearGradient>
                 <linearGradient id="growthUsers" x1="0" y1="0" x2="0" y2="1">
                   <stop offset="0%" stopColor={ROLE_COLORS.ok} stopOpacity={0.3} />
@@ -585,20 +585,20 @@ export default function AdminDashboardPage() {
               <CartesianGrid stroke="rgba(255,255,255,0.06)" vertical={false} />
               <XAxis dataKey="label" tick={{ fill: "rgba(255,255,255,0.4)", fontSize: 12 }} tickLine={false} axisLine={{ stroke: "rgba(255,255,255,0.1)" }} interval="preserveStartEnd" minTickGap={26} />
               <YAxis yAxisId="left" allowDecimals={false} tick={{ fill: "rgba(255,255,255,0.4)", fontSize: 12 }} tickLine={false} axisLine={false} />
-              <YAxis yAxisId="right" orientation="right" allowDecimals={false} tick={{ fill: "rgba(41,182,232,0.55)", fontSize: 12 }} tickLine={false} axisLine={false} width={40} domain={["auto", "auto"]} />
+              <YAxis yAxisId="right" orientation="right" allowDecimals={false} tick={{ fill: "rgba(35,170,225,0.55)", fontSize: 12 }} tickLine={false} axisLine={false} width={40} domain={["auto", "auto"]} />
               <Tooltip
                 contentStyle={{ background: "#0A0A0A", border: "1px solid rgba(255,255,255,0.14)", borderRadius: 4, fontSize: 12 }}
                 labelStyle={{ color: "rgba(255,255,255,0.6)", fontWeight: 700 }}
                 formatter={(value, name) => [value, name === "logins" ? "Logins" : name === "new_users" ? "Neue Konten" : "Konten gesamt"]}
               />
-              <Area yAxisId="left" type="monotone" dataKey="logins" name="logins" stroke="#29B6E8" strokeWidth={2} fill="url(#growthLogins)" />
+              <Area yAxisId="left" type="monotone" dataKey="logins" name="logins" stroke="#23AAE1" strokeWidth={2} fill="url(#growthLogins)" />
               <Area yAxisId="left" type="monotone" dataKey="new_users" name="new_users" stroke={ROLE_COLORS.ok} strokeWidth={1.5} fill="url(#growthUsers)" />
               <Line yAxisId="right" type="monotone" dataKey="total_users" name="total_users" stroke={ROLE_COLORS.brand} strokeWidth={2} dot={false} />
             </ComposedChart>
           </ResponsiveContainer>
         </div>
         <div className="mt-3 flex flex-wrap gap-4 tls-type-label">
-          <span className="inline-flex items-center gap-1.5 text-white/55"><span className="w-2.5 h-2.5 rounded-full bg-[#29B6E8]" /> Logins / Tag</span>
+          <span className="inline-flex items-center gap-1.5 text-white/55"><span className="w-2.5 h-2.5 rounded-full bg-brand" /> Logins / Tag</span>
           <span className="inline-flex items-center gap-1.5 text-white/55"><span className="w-2.5 h-2.5 rounded-full bg-ok" /> Neue Konten / Tag</span>
           <span className="inline-flex items-center gap-1.5 text-white/55"><span className="w-2.5 h-2.5 rounded-full bg-brand" /> Konten gesamt</span>
         </div>
@@ -609,17 +609,17 @@ export default function AdminDashboardPage() {
       <div className="mt-8 border border-white/10 rounded-sm bg-[#121212] p-5" data-testid="dashboard-settings-hub">
         <div className="flex items-center justify-between gap-4 mb-4">
           <div>
-            <div className="tls-type-label text-[#29B6E8]">Einstellungen-Zentrale</div>
+            <div className="tls-type-label text-brand">Einstellungen-Zentrale</div>
             <h2 className="tls-type-section mt-1">Alles konfigurieren</h2>
           </div>
-          {may("/admin/integrations") && <Link to="/admin/integrations" className="tls-type-label text-[#29B6E8] hover:text-white">Alle Einstellungen</Link>}
+          {may("/admin/integrations") && <Link to="/admin/integrations" className="tls-type-label text-brand hover:text-white">Alle Einstellungen</Link>}
         </div>
         <div className="grid grid-cols-2 md:grid-cols-3 xl:grid-cols-4 gap-3">
           {settingsHub.map((s) => (
-            <Link key={s.label} to={s.to} data-testid={`settings-hub-${s.label}`} className="border border-white/10 bg-[#0A0A0A] rounded-sm p-4 hover:border-[#29B6E8]/50 transition group">
+            <Link key={s.label} to={s.to} data-testid={`settings-hub-${s.label}`} className="border border-white/10 bg-[#0A0A0A] rounded-sm p-4 hover:border-brand/50 transition group">
               <div className="flex items-center justify-between gap-2">
-                <s.icon className="w-4 h-4 text-[#29B6E8]" />
-                {s.ok !== undefined ? <StatusDot ok={s.ok} /> : <span className="text-[#29B6E8] opacity-0 group-hover:opacity-100 transition">→</span>}
+                <s.icon className="w-4 h-4 text-brand" />
+                {s.ok !== undefined ? <StatusDot ok={s.ok} /> : <span className="text-brand opacity-0 group-hover:opacity-100 transition">→</span>}
               </div>
               <div className="mt-3 tls-type-label text-white hyphens-auto [overflow-wrap:anywhere]">{s.label}</div>
               <div className="mt-1 tls-type-small text-white/45 leading-relaxed tls-wrap">{s.detail}</div>
@@ -634,7 +634,7 @@ export default function AdminDashboardPage() {
       <div className="mt-8 border border-white/10 rounded-sm bg-[#121212] p-5" data-testid="dashboard-audit-log">
         <div className="mb-3 flex items-center justify-between gap-3">
           <h2 className="tls-type-section flex items-center gap-2"><ShieldCheck className="w-4 h-4" /> Letzte Adminaktionen</h2>
-          {may("/admin/ops") && <Link to="/admin/ops?tab=events" className="tls-type-label text-[#29B6E8] hover:text-white">Alle Logs</Link>}
+          {may("/admin/ops") && <Link to="/admin/ops?tab=events" className="tls-type-label text-brand hover:text-white">Alle Logs</Link>}
         </div>
         <div className="space-y-2 tls-type-small">
           {(data?.recent_audit_logs || []).slice(0, 8).map((l, i) => (

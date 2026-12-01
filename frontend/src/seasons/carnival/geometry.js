@@ -9,7 +9,7 @@ import { seasonRng } from "../rng";
  */
 export function streamerPlan(year, route = "/") {
   const rng = seasonRng({ season: "carnival", year, route }, "streamers");
-  const palette = [["#29B6E8", "#7fd6f5"], ["#FFD700", "#ffe866"], ["#ff4fa3", "#ff9ccb"], ["#3ddc84", "#8ff0bb"], ["#a66bff", "#cbb0ff"], ["#ff8a3d", "#ffbb8a"]];
+  const palette = [["#23AAE1", "#76cdf1"], ["#FFD700", "#ffe866"], ["#ff4fa3", "#ff9ccb"], ["#3ddc84", "#8ff0bb"], ["#a66bff", "#cbb0ff"], ["#ff8a3d", "#ffbb8a"]];
   const make = (side) => Array.from({ length: 1 + Math.floor(rng() * 2) }, (_, index) => ({
     side,
     index,

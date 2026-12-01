@@ -230,7 +230,7 @@ const styles = StyleSheet.create({
   inputWrap: {
     alignItems: "center",
     backgroundColor: colors.surface,
-    borderColor: "rgba(41,182,232,0.45)",
+    borderColor: "rgba(35,170,225,0.45)",
     borderRadius: 22,
     borderWidth: 1,
     flex: 1,
@@ -302,7 +302,7 @@ const styles = StyleSheet.create({
   },
   resultIcon: {
     alignItems: "center",
-    backgroundColor: "rgba(41,182,232,0.1)",
+    backgroundColor: "rgba(35,170,225,0.1)",
     borderRadius: radius.lg,
     height: 38,
     justifyContent: "center",

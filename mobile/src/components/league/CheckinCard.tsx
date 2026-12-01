@@ -163,7 +163,7 @@ export function CheckinCard({ block, matchId, busy, run, onChanged }: { block: C
   const vetoRunning = block.state === "veto";
   const other = otherSide(block);
   const own = ownSide(block);
-  const tone = TONES[String(block.state)] || "rgba(41,182,232,0.4)";
+  const tone = TONES[String(block.state)] || "rgba(35,170,225,0.4)";
   return (
     <View style={[styles.panel, { borderColor: tone }]} testID="checkin-panel">
       <View style={styles.headRow}>
@@ -249,11 +249,11 @@ const styles = StyleSheet.create({
   warnNote: { backgroundColor: "rgba(255,159,67,0.1)", borderColor: "rgba(255,159,67,0.45)" },
   quietNote: { backgroundColor: "rgba(255,255,255,0.03)", borderColor: colors.border },
   box: { borderRadius: radius.lg, borderWidth: 1, gap: 10, padding: 12 },
-  ownBox: { backgroundColor: surfaces.base, borderColor: "rgba(41,182,232,0.3)" },
+  ownBox: { backgroundColor: surfaces.base, borderColor: "rgba(35,170,225,0.3)" },
   startBox: { backgroundColor: "rgba(31,208,142,0.05)", borderColor: "rgba(31,208,142,0.4)" },
   roster: { gap: 6 },
   person: { alignItems: "flex-start", borderColor: colors.border, borderRadius: radius.lg, borderWidth: 1, flexDirection: "row", gap: 10, minHeight: 44, paddingHorizontal: 10, paddingVertical: 9 },
-  personOn: { backgroundColor: "rgba(41,182,232,0.1)", borderColor: "rgba(41,182,232,0.6)" },
+  personOn: { backgroundColor: "rgba(35,170,225,0.1)", borderColor: "rgba(35,170,225,0.6)" },
   personBlocked: { borderColor: "rgba(255,255,255,0.05)" },
   blockedName: { color: roles.quiet },
   blockedText: { color: roles.warn, fontSize: 12 },

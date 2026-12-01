@@ -13,7 +13,7 @@ export function SeoSection({ brand, savingBrand, submittingIndexNow, indexNowRes
       <SetupGuide guideKey="search_console" />
       <div className="border border-white/10 bg-[#121212] rounded-sm p-5 space-y-5">
         <div>
-          <span className="tls-type-label text-[#29B6E8]">Indexierung</span>
+          <span className="tls-type-label text-brand">Indexierung</span>
           <h2 className="tls-type-section mt-1">SEO & Analytics</h2>
           <p className="tls-type-body text-white/55 mt-2 max-w-2xl">
             Analytics, Google Search Console, Bing Webmaster Tools und IndexNow liegen hier gebündelt. Social-Share-Bilder kommen automatisch aus dem jeweiligen Seitenbild oder aus Logo/Maskottchen.
@@ -59,12 +59,12 @@ export function SeoSection({ brand, savingBrand, submittingIndexNow, indexNowRes
               </div>
             )}
           </div>
-          <button type="button" onClick={submitIndexNow} disabled={!brand.indexnow_key || submittingIndexNow} className="inline-flex items-center justify-center gap-2 px-4 py-2 border border-[#29B6E8]/45 text-[#29B6E8] rounded-sm tls-type-label disabled:opacity-40">
+          <button type="button" onClick={submitIndexNow} disabled={!brand.indexnow_key || submittingIndexNow} className="inline-flex items-center justify-center gap-2 px-4 py-2 border border-brand/45 text-brand rounded-sm tls-type-label disabled:opacity-40">
             {submittingIndexNow ? <RefreshCw className="w-3.5 h-3.5 animate-spin" /> : <Send className="w-3.5 h-3.5" />}
             {submittingIndexNow ? "Sende..." : "IndexNow senden"}
           </button>
         </div>
-        <button onClick={saveBrand} disabled={imageUploadBusy || savingBrand} data-testid="seo-save" className="px-5 py-2 bg-[#29B6E8] text-black font-bold uppercase tracking-wider rounded-sm disabled:opacity-50">{savingBrand ? "Speichere..." : "SEO & Analytics speichern"}</button>
+        <button onClick={saveBrand} disabled={imageUploadBusy || savingBrand} data-testid="seo-save" className="px-5 py-2 bg-brand text-black font-bold uppercase tracking-wider rounded-sm disabled:opacity-50">{savingBrand ? "Speichere..." : "SEO & Analytics speichern"}</button>
       </div>
     </div>
   );

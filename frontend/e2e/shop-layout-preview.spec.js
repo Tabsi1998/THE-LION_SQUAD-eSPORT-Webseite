@@ -75,7 +75,7 @@ const VIEW = {
 const SURFACE = { variant: "dark", source: "background", luminance: 0.01, text: "Fassung: dunkel (aus Hintergrund)" };
 const ALLOVER = {
   ...VIEW,
-  name_inks: [{ key: "vereinsblau", label: "Vereinsblau", hex: "#29B6E8" }, { key: "reinweiss", label: "Weiß", hex: "#FFFFFF" }],
+  name_inks: [{ key: "vereinsblau", label: "Vereinsblau", hex: "#23AAE1" }, { key: "reinweiss", label: "Weiß", hex: "#FFFFFF" }],
   labels: { ...LABELS, modes: { layout: "Motiv und Position", upload: "Fertige Druckdatei als Hintergrund" },
     mode_hints: { layout: "Die Website erzeugt die Druckdatei.", upload: "Für Allover (etwa ein Trikot): je Farbe eine fertige Datei der ganzen Fläche als Hintergrund." },
     surfaces: { garment: "wie Printful-Farbe", light: "hell", dark: "dunkel" }, layer_variants: { auto: "automatisch", light: "hell", dark: "dunkel" } },
@@ -88,7 +88,7 @@ const ALLOVER = {
       file: { id: `c-${color}`, version: 3, warnings: [] }, background: { id: `bg-${color}`, version: 2 },
       plan: { layers: [
         { index: 0, kind: "motif", source: { design_key: "loewe", variant: "dark", version: 1 }, image_path: "/api/shop/print-files/k1/loewe-v1.png", aspect: 1, surface: SURFACE },
-        { index: 1, kind: "gamertag", surface: SURFACE, ink: { key: "vereinsblau", label: "Vereinsblau", hex: "#29B6E8" } },
+        { index: 1, kind: "gamertag", surface: SURFACE, ink: { key: "vereinsblau", label: "Vereinsblau", hex: "#23AAE1" } },
       ] } })) }],
 };
 

@@ -21,7 +21,7 @@ import { colors, surfaces } from "../../../theme";
 // mit „Bewegung reduzieren“ steht alles sofort da.
 
 const OUTCOME_LOOK: Record<string, { border: string; bg: string; fg: string }> = {
-  win: { border: "rgba(41,182,232,0.55)", bg: "rgba(41,182,232,0.06)", fg: colors.cyan },
+  win: { border: "rgba(35,170,225,0.55)", bg: "rgba(35,170,225,0.06)", fg: colors.cyan },
   draw: { border: "rgba(255,255,255,0.22)", bg: surfaces.s1, fg: ink.soft },
   loss: { border: "rgba(255,255,255,0.1)", bg: surfaces.s1, fg: ink.muted },
 };
@@ -227,7 +227,7 @@ export function LeagueTable({ page }: { page: SeasonPage }) {
 }
 
 const CELL_LOOK: Record<string, { bg: string; fg: string; text: string; word: string }> = {
-  played: { bg: "rgba(41,182,232,0.18)", fg: colors.cyan, text: "✓", word: "gespielt" },
+  played: { bg: "rgba(35,170,225,0.18)", fg: colors.cyan, text: "✓", word: "gespielt" },
   bench: { bg: "rgba(255,255,255,0.08)", fg: ink.second, text: "E", word: "Ersatz" },
   "": { bg: "transparent", fg: ink.quiet, text: "–", word: "nicht dabei" },
 };
@@ -330,7 +330,7 @@ const styles = StyleSheet.create({
   ownTeam: { color: colors.cyan, fontSize: 15, fontWeight: "700" },
   score: { alignItems: "center", flexDirection: "row", gap: 6 },
   letter: { backgroundColor: surfaces.s2, borderRadius: 4, color: ink.muted, fontSize: 11, fontWeight: "800", overflow: "hidden", paddingHorizontal: 6, paddingVertical: 1 },
-  letterWin: { backgroundColor: "rgba(41,182,232,0.16)", color: colors.cyan },
+  letterWin: { backgroundColor: "rgba(35,170,225,0.16)", color: colors.cyan },
   scoreText: { color: ink.text, fontSize: 20, fontVariant: ["tabular-nums"], fontWeight: "800" },
   block: { gap: 8 },
   blockDivided: { borderTopColor: ink.line, borderTopWidth: 1, paddingTop: 10 },
@@ -371,7 +371,7 @@ const styles = StyleSheet.create({
   tableHead: { flexDirection: "row", gap: 10, paddingHorizontal: 8, paddingVertical: 6 },
   headText: { color: ink.quiet, fontSize: 11, fontWeight: "700", letterSpacing: 1, textTransform: "uppercase" },
   tableRow: { alignItems: "center", borderLeftColor: "transparent", borderLeftWidth: 3, borderRadius: 6, flexDirection: "row", gap: 10, paddingHorizontal: 8, paddingVertical: 10 },
-  tableRowClub: { backgroundColor: "rgba(41,182,232,0.08)", borderLeftColor: colors.cyan },
+  tableRowClub: { backgroundColor: "rgba(35,170,225,0.08)", borderLeftColor: colors.cyan },
   pos: { color: ink.muted, fontSize: 17, fontVariant: ["tabular-nums"], fontWeight: "800", width: 28 },
   name: { color: ink.text, fontSize: 15, fontWeight: "500" },
   nameClub: { fontWeight: "800" },
@@ -386,7 +386,7 @@ const styles = StyleSheet.create({
   player: { alignItems: "center", borderBottomColor: ink.rowLine, borderBottomWidth: 1, flexDirection: "row", gap: 10, paddingVertical: 10 },
   playerTop: { alignItems: "center", flexDirection: "row", gap: 6 },
   playerName: { color: ink.text, flexShrink: 1, fontSize: 15, fontWeight: "700" },
-  memberChip: { borderColor: "rgba(41,182,232,0.45)", borderRadius: 4, borderWidth: 1, color: colors.cyan, fontSize: 10, fontWeight: "800", overflow: "hidden", paddingHorizontal: 5, textTransform: "uppercase" },
+  memberChip: { borderColor: "rgba(35,170,225,0.45)", borderRadius: 4, borderWidth: 1, color: colors.cyan, fontSize: 10, fontWeight: "800", overflow: "hidden", paddingHorizontal: 5, textTransform: "uppercase" },
   cells: { flexDirection: "row", flexWrap: "wrap", gap: 3, marginTop: 6 },
   cell: { alignItems: "center", borderRadius: 3, height: 18, justifyContent: "center", width: 18 },
   cellText: { fontSize: 10, fontWeight: "800" },

@@ -105,7 +105,7 @@ export function ConversationMenu({ name, blockedByMe, onReport, onToggleBlock })
         aria-label={label}
         title={label}
         data-testid="conversation-menu"
-        className={`tls-hit tls-chat-menu-trigger inline-flex h-9 w-9 items-center justify-center rounded-sm border transition-[color,background-color,border-color,transform] duration-fast ease-tls ${open ? "border-[#29B6E8]/50 bg-[#29B6E8]/10 text-[#29B6E8]" : "border-transparent text-white/70 hover:text-white hover:border-white/10"}`}
+        className={`tls-hit tls-chat-menu-trigger inline-flex h-9 w-9 items-center justify-center rounded-sm border transition-[color,background-color,border-color,transform] duration-fast ease-tls ${open ? "border-brand/50 bg-brand/10 text-brand" : "border-transparent text-white/70 hover:text-white hover:border-white/10"}`}
       >
         <MoreVertical className="w-5 h-5" aria-hidden="true" />
       </button>

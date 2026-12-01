@@ -5,7 +5,7 @@ import { useReducedMotion } from "@/hooks/useLiveChanges";
 import { FRAME_SIZES, PROFILE_SMALL, frameFit, frameLayout, framePadding, frameSources, rankInfo, ringOf } from "@/lib/loewenRang";
 import { ASCENT_TIMING, burstDelay } from "@/lib/loewenAufstieg";
 
-const TLS_BLUE = "#29B6E8";
+const TLS_BLUE = "#23AAE1";
 const MAX_PRESTIGE = 5;
 // Signatur des Rangs (#1455): Partikel-Canvas nur im Profilkopf, erst bei Bedarf geladen.
 const LoewenRangSignature = lazyPage(() => import("./LoewenRangSignature"));
@@ -70,7 +70,7 @@ const CROWN_STYLES = {
   bronze: { from: "#F0B27A", to: "#8C5A2B", stroke: "#5C3A18", gem: "#FFDCB0", glow: "rgba(205,127,50,0.9)" },
   silver: { from: "#FFFFFF", to: "#97A6B5", stroke: "#5F6E7D", gem: "#EAF3FB", glow: "rgba(221,229,238,0.95)" },
   gold: { from: "#FFE97A", to: "#C9A100", stroke: "#8A6D00", gem: "#FFF7CE", glow: "rgba(255,215,0,1)" },
-  onyx: { from: "#2A333D", to: "#05070A", stroke: TLS_BLUE, gem: TLS_BLUE, glow: "rgba(41,182,232,1)" },
+  onyx: { from: "#2A333D", to: "#05070A", stroke: TLS_BLUE, gem: TLS_BLUE, glow: "rgba(35,170,225,1)" },
 };
 
 /** Ältere Antworten kennen die Onyx-Krone noch als „obsidian“ - der Name gehört heute Rang 10 (#1458). */

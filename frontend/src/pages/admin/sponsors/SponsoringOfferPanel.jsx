@@ -94,7 +94,7 @@ export function SponsoringOfferPanel() {
     <details className="mb-6 border border-white/10 bg-[#121212] rounded-sm p-4" data-testid="sponsoring-offer-panel">
       <summary className="cursor-pointer select-none">
         <span className="font-bold uppercase">Sponsor werden</span>
-        <span className="block tls-type-small text-white/50 mt-1">Was Interessierte auf der Sponsoren-Seite sehen: Zahlen, was jede Stufe bekommt, „Unterlagen anfordern“ und die Mappe. Leer: die kleine Karte zum Kontaktformular. <Link to="/sponsors#sponsor-werden" target="_blank" className="text-[#29B6E8] hover:text-white">Ansehen</Link></span>
+        <span className="block tls-type-small text-white/50 mt-1">Was Interessierte auf der Sponsoren-Seite sehen: Zahlen, was jede Stufe bekommt, „Unterlagen anfordern“ und die Mappe. Leer: die kleine Karte zum Kontaktformular. <Link to="/sponsors#sponsor-werden" target="_blank" className="text-brand hover:text-white">Ansehen</Link></span>
       </summary>
       <div className="mt-4 space-y-5 tls-type-small">
         <label className="block">
@@ -108,7 +108,7 @@ export function SponsoringOfferPanel() {
           <div className="mt-1 flex flex-wrap gap-x-5 gap-y-1">
             {Object.entries(data.auto_labels || {}).map(([key, label]) => (
               <label key={key} className="inline-flex items-center gap-2">
-                <input type="checkbox" checked={form.auto_numbers.includes(key)} onChange={() => set("auto_numbers", toggle(form.auto_numbers, key))} data-testid={`sponsoring-auto-${key}`} className="accent-[#29B6E8]" />
+                <input type="checkbox" checked={form.auto_numbers.includes(key)} onChange={() => set("auto_numbers", toggle(form.auto_numbers, key))} data-testid={`sponsoring-auto-${key}`} className="accent-brand" />
                 {label} <span className="text-white/45">({data.counted?.[key] ?? 0})</span>
               </label>
             ))}
@@ -121,7 +121,7 @@ export function SponsoringOfferPanel() {
               <button type="button" onClick={() => removeRow("numbers", index)} aria-label="Zahl entfernen" className="p-1.5 border border-white/10 rounded-sm text-white/60"><Trash2 className="w-3.5 h-3.5" /></button>
             </div>
           ))}
-          {form.numbers.length < 4 && <button type="button" onClick={() => set("numbers", [...form.numbers, { value: "", label: "" }])} data-testid="sponsoring-number-add" className="mt-2 inline-flex items-center gap-1 tls-type-label text-[#29B6E8]"><Plus className="w-3.5 h-3.5" /> Zahl</button>}
+          {form.numbers.length < 4 && <button type="button" onClick={() => set("numbers", [...form.numbers, { value: "", label: "" }])} data-testid="sponsoring-number-add" className="mt-2 inline-flex items-center gap-1 tls-type-label text-brand"><Plus className="w-3.5 h-3.5" /> Zahl</button>}
         </div>
 
         <div>
@@ -129,7 +129,7 @@ export function SponsoringOfferPanel() {
           <div className="mt-1 flex flex-wrap gap-x-5 gap-y-1">
             {tiers.map((tier) => (
               <label key={tier} className="inline-flex items-center gap-2">
-                <input type="checkbox" checked={form.tiers.includes(tier)} onChange={() => set("tiers", toggle(form.tiers, tier))} data-testid={`sponsoring-tier-${tier}`} className="accent-[#29B6E8]" />
+                <input type="checkbox" checked={form.tiers.includes(tier)} onChange={() => set("tiers", toggle(form.tiers, tier))} data-testid={`sponsoring-tier-${tier}`} className="accent-brand" />
                 {TIER_LABELS[tier] || tier}
               </label>
             ))}
@@ -149,14 +149,14 @@ export function SponsoringOfferPanel() {
               <div className="flex flex-wrap gap-x-4 gap-y-1 tls-type-small">
                 {form.tiers.map((tier) => (
                   <label key={tier} className="inline-flex items-center gap-1.5">
-                    <input type="checkbox" checked={row.tiers.includes(tier)} onChange={() => setRow("benefits", index, { tiers: toggle(row.tiers, tier) })} className="accent-[#29B6E8]" aria-label={`${row.label || "Leistung"}: ${TIER_LABELS[tier] || tier}`} />
+                    <input type="checkbox" checked={row.tiers.includes(tier)} onChange={() => setRow("benefits", index, { tiers: toggle(row.tiers, tier) })} className="accent-brand" aria-label={`${row.label || "Leistung"}: ${TIER_LABELS[tier] || tier}`} />
                     {TIER_LABELS[tier] || tier}
                   </label>
                 ))}
               </div>
             </div>
           ))}
-          <button type="button" onClick={() => set("benefits", [...form.benefits, { label: "", group: form.benefits.at(-1)?.group || "", tiers: [...form.tiers] }])} data-testid="sponsoring-benefit-add" className="mt-2 inline-flex items-center gap-1 tls-type-label text-[#29B6E8]"><Plus className="w-3.5 h-3.5" /> Leistung</button>
+          <button type="button" onClick={() => set("benefits", [...form.benefits, { label: "", group: form.benefits.at(-1)?.group || "", tiers: [...form.tiers] }])} data-testid="sponsoring-benefit-add" className="mt-2 inline-flex items-center gap-1 tls-type-label text-brand"><Plus className="w-3.5 h-3.5" /> Leistung</button>
         </div>
 
         <div>
@@ -167,13 +167,13 @@ export function SponsoringOfferPanel() {
               <button type="button" onClick={removePdf} disabled={busy} className="text-live hover:underline">Entfernen</button>
             </div>
           ) : null}
-          <label className="mt-2 inline-flex items-center gap-2 tls-type-label text-[#29B6E8] cursor-pointer">
+          <label className="mt-2 inline-flex items-center gap-2 tls-type-label text-brand cursor-pointer">
             <Upload className="w-3.5 h-3.5" /> {data.pdf_key ? "Neue Mappe hochladen" : "Mappe hochladen"}
             <input type="file" accept="application/pdf" className="sr-only" onChange={(e) => uploadPdf(e.target.files?.[0])} data-testid="sponsoring-pdf-input" />
           </label>
         </div>
 
-        <button type="button" onClick={save} disabled={busy} data-testid="sponsoring-save" className="px-5 py-2 bg-[#29B6E8] text-black tls-type-label rounded-sm disabled:opacity-50">Speichern</button>
+        <button type="button" onClick={save} disabled={busy} data-testid="sponsoring-save" className="px-5 py-2 bg-brand text-black tls-type-label rounded-sm disabled:opacity-50">Speichern</button>
       </div>
     </details>
   );

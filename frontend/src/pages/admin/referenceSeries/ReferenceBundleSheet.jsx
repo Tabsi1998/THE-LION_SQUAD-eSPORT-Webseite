@@ -120,7 +120,7 @@ function GroupCard({ group, onDone }) {
     <section className="border border-white/10 rounded-sm bg-[#121212] p-4 space-y-4" aria-labelledby={`bundle-title-${group.key}`} data-testid="bundle-group">
       <div className="min-w-0">
         <div className="flex items-center gap-x-2 gap-y-1 tls-type-label text-white/45 flex-wrap">
-          {meta.map((part, index) => <span key={part} className={index === 0 ? (fresh ? "text-[#29B6E8]" : "text-ok") : ""}>{part}</span>)}
+          {meta.map((part, index) => <span key={part} className={index === 0 ? (fresh ? "text-brand" : "text-ok") : ""}>{part}</span>)}
         </div>
         <h3 id={`bundle-title-${group.key}`} className="mt-1 tls-type-card leading-tight break-words [overflow-wrap:anywhere]" data-testid="bundle-lineage-title">
           {fresh ? (title || "Neue Spur") : lineage.title}
@@ -215,10 +215,10 @@ function VisibilityKept({ items }) {
     <ul className="mt-2 space-y-1.5" data-testid="bundle-visibility-kept">
       {items.map((entry) => (
         <li key={entry.reference_id} className="flex items-start gap-2 tls-type-small text-white/70" data-testid={`bundle-visibility-kept-${entry.reference_id}`}>
-          <Info className="w-3.5 h-3.5 mt-[3px] shrink-0 text-[#29B6E8]" aria-hidden="true" />
+          <Info className="w-3.5 h-3.5 mt-[3px] shrink-0 text-brand" aria-hidden="true" />
           <span className="min-w-0 break-words [overflow-wrap:anywhere]">
             <span className="font-bold text-white">{entry.title}:</span> {entry.text}{" "}
-            <Link to={`/admin/references?edit=${encodeURIComponent(entry.reference_id)}`} className="inline-flex items-center gap-1 font-bold text-[#29B6E8] hover:underline underline-offset-2" data-testid={`bundle-visibility-edit-${entry.reference_id}`}>
+            <Link to={`/admin/references?edit=${encodeURIComponent(entry.reference_id)}`} className="inline-flex items-center gap-1 font-bold text-brand hover:underline underline-offset-2" data-testid={`bundle-visibility-edit-${entry.reference_id}`}>
               <Pencil className="w-3 h-3" aria-hidden="true" /> Referenz bearbeiten
             </Link>
           </span>

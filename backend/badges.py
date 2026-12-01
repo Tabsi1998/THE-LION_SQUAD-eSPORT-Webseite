@@ -14,6 +14,7 @@ Public/profile listing rules:
   - Within a public group, all tiers are listed; locked tiers are returned with
     a `locked=True` flag plus current/target progress so the UI can grey them out.
 """
+from services.brand_colors import BRAND_HEX, brand_or_default
 import logging
 from contextlib import nullcontext
 
@@ -241,7 +242,7 @@ def _user_can_see_badge(group: dict, user: dict | None) -> bool:
 
 # ---------------- Group-aware listing ----------------
 def _color_for_level(level: int) -> str:
-    return {1: "#CD7F32", 2: "#C0C0C0", 3: "#FFD700", 4: "#29B6E8", 5: "#FF3B30"}.get(level, "#CD7F32")
+    return {1: "#CD7F32", 2: "#C0C0C0", 3: "#FFD700", 4: BRAND_HEX, 5: "#FF3B30"}.get(level, "#CD7F32")
 
 
 def _level_name(level: int, group: dict | None = None) -> str:
@@ -432,7 +433,7 @@ async def list_user_awards(user_id: str, viewer: dict | None) -> list[dict]:
             "group_name": achievement_names.name_for(g, form),
             "group_category": g["category"],
             "group_icon": g["icon"],
-            "group_accent": g["accent_color"],
+            "group_accent": brand_or_default(g["accent_color"], None),
             "is_negative": is_negative,
             "secret": is_negative,
             "member_only": bool(t.get("member_only")),

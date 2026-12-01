@@ -100,7 +100,7 @@ export function EventBannerFields({ url, style, focusX, focusY, onChange }) {
           <div className="tls-type-small text-white/55 mb-1">Fokuspunkt: ins Bild klicken – dieser Punkt bleibt beim Zuschneiden sichtbar ({focusX} % / {focusY} %).</div>
           <button type="button" onClick={pick} className="relative block w-full max-w-md overflow-hidden rounded-sm cursor-crosshair" data-testid="event-banner-focus" aria-label="Fokuspunkt setzen">
             <img src={resolveMediaUrl(url)} alt="" className="block w-full h-auto" />
-            <span className="absolute w-4 h-4 -ml-2 -mt-2 rounded-full border-2 border-white bg-[#29B6E8]/70 pointer-events-none" style={{ left: `${focusX}%`, top: `${focusY}%` }} />
+            <span className="absolute w-4 h-4 -ml-2 -mt-2 rounded-full border-2 border-white bg-brand/70 pointer-events-none" style={{ left: `${focusX}%`, top: `${focusY}%` }} />
           </button>
         </div>
       ) : null}

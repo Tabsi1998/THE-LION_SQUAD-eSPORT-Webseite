@@ -34,7 +34,7 @@ export function LineupMark({ info }) {
           {info.substitutes?.length ? <span> · Ersatz: {names(info.substitutes)}</span> : null}
         </>
       ) : <span>Keine Aufstellung – ganzes Team</span>}
-      {info.total ? <span className="text-[#29B6E8]"> · {info.present} von {info.total} da</span> : null}
+      {info.total ? <span className="text-brand"> · {info.present} von {info.total} da</span> : null}
     </div>
   );
 }

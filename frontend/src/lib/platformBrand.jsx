@@ -39,8 +39,8 @@ export function platformMeta(link) {
   if (platform === "kick") return { key: "kick", label: "Kick", color: "#53FC18" };
   if (platform === "reddit") return { key: "reddit", label: "Reddit", color: "#FF4500" };
   if (platform === "spotify") return { key: "spotify", label: "Spotify", color: "#1DB954" };
-  if (platform.includes("website") || platform.includes("web")) return { key: "website", label: "Website", color: "#29B6E8" };
-  return { key: "website", label: link.label || "Link", color: "#29B6E8" };
+  if (platform.includes("website") || platform.includes("web")) return { key: "website", label: "Website", color: "#23AAE1" };
+  return { key: "website", label: link.label || "Link", color: "#23AAE1" };
 }
 
 export function PlatformIcon({ kind, className = "w-4 h-4" }) {
@@ -112,7 +112,7 @@ export const BRAND_BUTTONS = {
 };
 
 export function brandButtonStyle(key) {
-  const brand = BRAND_BUTTONS[key] || { bg: "#29B6E8", fg: "#000000" };
+  const brand = BRAND_BUTTONS[key] || { bg: "#23AAE1", fg: "#000000" };
   return { backgroundColor: brand.bg, color: brand.fg, borderColor: brand.border || brand.bg };
 }
 

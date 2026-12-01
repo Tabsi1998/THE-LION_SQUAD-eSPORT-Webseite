@@ -128,7 +128,7 @@ async def render_digest(items: list[dict], display_name: str, base: str, instant
         rows = []
         for item in groups[label]:
             title = html_value(item.get("subject") or "Neuigkeit")
-            link = f'<a href="{html_value(item["url"])}" style="color:#167da3;font-weight:700;text-decoration:none">{title}</a>' \
+            link = f'<a href="{html_value(item["url"])}" style="color:#186f94;font-weight:700;text-decoration:none">{title}</a>' \
                 if item.get("url", "").startswith(("http://", "https://")) else f"<strong>{title}</strong>"
             preview = f'<br><span style="color:#5b6573">{html_value(item["preview"])}</span>' if item.get("preview") else ""
             rows.append(f'<li style="margin:0 0 10px">{link}{preview}</li>')

@@ -15,7 +15,7 @@ import { ProofPhotoPicker } from "@/components/tls/results/ProofPhotoPicker";
 // Pflichtangaben, dann die Nachweise über den Baustein `ProofList`. Turniere bleiben beim Formular wie bisher.
 
 const CHIP = "min-h-[40px] rounded-full border px-3 tls-type-label transition motion-reduce:transition-none";
-const CHIP_ON = "border-[#29B6E8]/70 bg-[#29B6E8]/15 text-[#29B6E8]";
+const CHIP_ON = "border-brand/70 bg-brand/15 text-brand";
 const CHIP_OFF = "border-white/10 bg-white/5 text-white/65 hover:border-white/25";
 const STEPS = ["Art", "Grund", "Nachweise"];
 
@@ -26,8 +26,8 @@ function Steps({ current }) {
         const state = index < current ? "done" : index === current ? "current" : "upcoming";
         return (
           <li key={label} aria-current={state === "current" ? "step" : undefined} data-state={state}
-            className={`flex items-center gap-1.5 transition-colors motion-reduce:transition-none ${state === "upcoming" ? "text-white/35" : state === "done" ? "text-white/60" : "text-[#29B6E8]"}`}>
-            <span className={`flex h-5 w-5 items-center justify-center rounded-full border tls-type-small ${state === "current" ? "border-[#29B6E8]/70 bg-[#29B6E8]/15" : "border-white/15"}`}>
+            className={`flex items-center gap-1.5 transition-colors motion-reduce:transition-none ${state === "upcoming" ? "text-white/35" : state === "done" ? "text-white/60" : "text-brand"}`}>
+            <span className={`flex h-5 w-5 items-center justify-center rounded-full border tls-type-small ${state === "current" ? "border-brand/70 bg-brand/15" : "border-white/15"}`}>
               {state === "done" ? <Check className="h-3 w-3" aria-hidden="true" /> : index + 1}
             </span>
             {label}
@@ -195,7 +195,7 @@ export function ProblemReportForm({ matchId, until = null, busy = false, initial
             type="button"
             aria-pressed={category === key}
             onClick={() => setCategory(key)}
-            className={`min-h-[40px] rounded-full border px-3 tls-type-label transition ${category === key ? "border-[#29B6E8]/70 bg-[#29B6E8]/15 text-[#29B6E8]" : "border-white/10 bg-white/5 text-white/65 hover:border-white/25"}`}
+            className={`min-h-[40px] rounded-full border px-3 tls-type-label transition ${category === key ? "border-brand/70 bg-brand/15 text-brand" : "border-white/10 bg-white/5 text-white/65 hover:border-white/25"}`}
             data-testid={`match-dispute-reason-${key}`}
           >
             {label}

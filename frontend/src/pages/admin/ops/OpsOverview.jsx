@@ -46,9 +46,9 @@ export function OpsOverview({ onOpenSource }) {
           return (
             <button key={item.key} type="button" onClick={() => onOpenSource(item.key, problemCount > 0 ? { state: "open" } : {})} data-testid={`ops-overview-source-${item.key}`}
               aria-label={`${item.label}: ${problemCount > 0 ? `${problemCount} auffällig – offene Einträge zeigen` : "nichts offen – Ereignisse zeigen"}`}
-              className={`min-h-[44px] min-w-0 rounded-sm border p-4 text-left transition hover:border-[#29B6E8]/55 ${problemCount > 0 ? "border-warn/35 bg-warn/5" : "border-white/10 bg-[#121212]"}`}>
+              className={`min-h-[44px] min-w-0 rounded-sm border p-4 text-left transition hover:border-brand/55 ${problemCount > 0 ? "border-warn/35 bg-warn/5" : "border-white/10 bg-[#121212]"}`}>
               <div className="flex min-h-[26px] items-start justify-between gap-2">
-                <Icon className="h-5 w-5 shrink-0 text-[#29B6E8]" />
+                <Icon className="h-5 w-5 shrink-0 text-brand" />
                 {problemCount > 0 ? (
                   <span className="rounded-sm border border-warn/35 bg-warn/10 px-2 py-1 tls-type-label text-warn tabular-nums">{problemCount} auffällig</span>
                 ) : (
@@ -77,7 +77,7 @@ export function OpsOverview({ onOpenSource }) {
           {problems.map((row) => <EventRow key={`${row.source}-${row.id}-${row.time}`} row={row} onAck={ack} acking={acking === row.id} />)}
           {openTotal > problems.length && problems.length > 0 && (
             <button type="button" onClick={() => onOpenSource("all", { state: "open" })} data-testid="ops-overview-more"
-              className="inline-flex min-h-[44px] w-full items-center justify-center rounded-sm border border-white/10 bg-[#121212] px-3 tls-type-label text-white/60 hover:border-[#29B6E8]/50 hover:text-[#29B6E8]">
+              className="inline-flex min-h-[44px] w-full items-center justify-center rounded-sm border border-white/10 bg-[#121212] px-3 tls-type-label text-white/60 hover:border-brand/50 hover:text-brand">
               Alle {openTotal} offenen ansehen
             </button>
           )}

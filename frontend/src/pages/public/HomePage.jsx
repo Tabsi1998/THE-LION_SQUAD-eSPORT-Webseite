@@ -109,16 +109,16 @@ export default function HomePage() {
         <div aria-hidden="true" className="tls-hero-grain" data-testid="home-hero-grain" />
         <div className="absolute inset-0 pointer-events-none">
           {/* Animierter Hintergrund statt externem Bild */}
-          <div className="absolute inset-0 bg-gradient-to-br from-[#29B6E8]/5 via-transparent to-[#9F7AEA]/5" />
-          <div className="absolute inset-0 bg-[radial-gradient(ellipse_80%_50%_at_50%_-20%,rgba(41,182,232,0.12),transparent)]" />
+          <div className="absolute inset-0 bg-gradient-to-br from-brand/5 via-transparent to-[#9F7AEA]/5" />
+          <div className="absolute inset-0 bg-[radial-gradient(ellipse_80%_50%_at_50%_-20%,rgba(35,170,225,0.12),transparent)]" />
           <div className="absolute inset-0 bg-gradient-to-b from-[#0A0A0A]/40 via-[#0A0A0A]/70 to-[#0A0A0A]" />
         </div>
         <div className="relative max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-20 md:py-28">
           <div className="grid lg:grid-cols-12 gap-8 items-center min-w-0">
             <div className="lg:col-span-7 min-w-0 tls-hero-enter">
-              <div className="inline-flex items-center gap-2 px-3 py-1.5 bg-[#29B6E8]/10 border border-[#29B6E8]/30 rounded-sm mb-6" data-testid="hero-tag">
-                <span className="w-2 h-2 rounded-full bg-[#29B6E8] animate-pulse" />
-                <span className="tls-type-label text-[#29B6E8]">THE LION SQUAD · eSPORTS</span>
+              <div className="inline-flex items-center gap-2 px-3 py-1.5 bg-brand/10 border border-brand/30 rounded-sm mb-6" data-testid="hero-tag">
+                <span className="w-2 h-2 rounded-full bg-brand animate-pulse" />
+                <span className="tls-type-label text-brand">THE LION SQUAD · eSPORTS</span>
               </div>
               <h1 className="tls-type-hero leading-[0.95] text-white break-words" data-testid="hero-title">
                 {hero.title}{hero.highlight && <><br /><span className="tls-gradient-text">{hero.highlight}</span></>}
@@ -135,7 +135,7 @@ export default function HomePage() {
                 <div aria-hidden="true" className="tls-hero-drift absolute -inset-20 pointer-events-none" data-testid="home-hero-drift">
                   <div ref={glowRef} className="absolute inset-0 opacity-20 tls-hero-glow" data-testid="home-hero-glow" />
                 </div>
-                <MascotBadge sizes="(min-width: 768px) 320px, 256px" className="relative w-64 h-64 md:w-80 md:h-80 drop-shadow-[0_0_40px_rgba(41,182,232,0.3)]" />
+                <MascotBadge sizes="(min-width: 768px) 320px, 256px" className="relative w-64 h-64 md:w-80 md:h-80 drop-shadow-[0_0_40px_rgba(35,170,225,0.3)]" />
               </div>
             </div>
           </div>
@@ -203,7 +203,7 @@ export default function HomePage() {
 
       {newsItems.length > 0 && (
         <Reveal as="section" className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-16" data-testid="home-news">
-          <SectionHeader icon={Newspaper} accent="#29B6E8" title="Aktuelle News" actionLabel="Alle News" actionTo="/news" />
+          <SectionHeader icon={Newspaper} accent="#23AAE1" title="Aktuelle News" actionLabel="Alle News" actionTo="/news" />
           {/* Drei Spalten (#832): die große Karte links über zwei Zeilen, die kleinen rechts übereinander - ohne Lücke. */}
           <div className="grid lg:grid-cols-3 gap-5 mt-8" data-testid="home-news-grid">
             {newsItems.map((n, idx) => (
@@ -432,8 +432,8 @@ function NextUp({ items }) {
       <div className="flex items-center justify-between gap-3 min-w-0">
         <div className="tls-type-label text-brand">Nächste Termine</div>
         <div className="shrink-0 flex items-center gap-3">
-          <Link to="/calendar" data-testid="home-calendar-link" className="tls-type-label text-quiet hover:text-[#29B6E8]">Kalender</Link>
-          <Link to="/events" className="tls-type-label text-quiet hover:text-[#29B6E8]">Alle Events</Link>
+          <Link to="/calendar" data-testid="home-calendar-link" className="tls-type-label text-quiet hover:text-brand">Kalender</Link>
+          <Link to="/events" className="tls-type-label text-quiet hover:text-brand">Alle Events</Link>
         </div>
       </div>
       {target && countdown && (
@@ -456,7 +456,7 @@ function NextUp({ items }) {
               to={item.url}
               data-testid={`home-next-${item.kind}-${item.slug || item.id}`}
               data-changed={isChanged ? "true" : undefined}
-              className={`flex flex-col sm:flex-row sm:items-center gap-3 border border-white/10 hover:border-[#29B6E8]/50 hover:bg-white/[0.03] focus-visible:border-[#29B6E8]/50 rounded-sm p-3 bg-black/20 transition duration-300 min-w-0 ${isChanged ? "tls-changed" : ""}`}
+              className={`flex flex-col sm:flex-row sm:items-center gap-3 border border-white/10 hover:border-brand/50 hover:bg-white/[0.03] focus-visible:border-brand/50 rounded-sm p-3 bg-black/20 transition duration-300 min-w-0 ${isChanged ? "tls-changed" : ""}`}
             >
               <div className="flex items-center gap-3 min-w-0 w-full">
                 <KindIcon kind={item.kind} accent={item.accent_color} />
@@ -549,7 +549,7 @@ function NewsCard({ news, featured = false, index = 0, count = 1 }) {
         <div className={`${media} relative bg-[#0A0A0A] overflow-hidden`}><NewsTextCard news={news} size={featured ? "lg" : "md"} /></div>
       )}
       <div className={`p-4 ${tall ? "" : "flex-1"}`}>
-        <div className="flex items-center gap-1.5 tls-type-label text-[#29B6E8]">
+        <div className="flex items-center gap-1.5 tls-type-label text-brand">
           {newsCategoryLabel(news.category)}
           {news.pinned && <Pin className="w-3 h-3 text-white" aria-label="Angepinnt" />}
         </div>
@@ -583,7 +583,7 @@ function SectionHeader({ icon: Icon, accent, title, actionLabel, actionTo }) {
         </div>
       </div>
       {actionTo && (
-        <Link to={actionTo} className="group/more inline-flex items-center gap-2 tls-type-label text-white/60 hover:text-[#29B6E8] transition">
+        <Link to={actionTo} className="group/more inline-flex items-center gap-2 tls-type-label text-white/60 hover:text-brand transition">
           {actionLabel} <ArrowRight className="w-3 h-3 transition-transform duration-300 group-hover/more:translate-x-0.5" />
         </Link>
       )}

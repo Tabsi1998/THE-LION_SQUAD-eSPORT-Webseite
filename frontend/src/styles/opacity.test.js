@@ -45,8 +45,8 @@ test("die Skala kommt aus der Tailwind-Einstellung (0 bis 100 in Fünferschritte
 });
 
 test("Gegenprobe: Werte außerhalb der Skala schlagen an, Skala, [0.xx] und Zeilenhöhe nicht", () => {
-  expect(offScale('className="border border-white/8 bg-[#29B6E8]/12 hover:text-white/42 opacity-32"'))
-    .toEqual(["border-white/8", "bg-[#29B6E8]/12", "hover:text-white/42", "opacity-32"]);
+  expect(offScale('className="border border-white/8 bg-[#23AAE1]/12 hover:text-white/42 opacity-32"'))
+    .toEqual(["border-white/8", "bg-[#23AAE1]/12", "hover:text-white/42", "opacity-32"]);
   expect(offScale("from-[#FFD700]/12 via-[#0A0A0A]/78 border-t-white/44 md:bg-honor/96 backdrop-opacity-12")).toEqual(["from-[#FFD700]/12", "via-[#0A0A0A]/78", "border-t-white/44", "md:bg-honor/96", "backdrop-opacity-12"]);
   expect(offScale('className="border-white/10 bg-[#0A0A0A]/[0.96] text-white/45 opacity-30 bg-live/15 text-sm/6 w-1/2 aspect-[16/8]"')).toEqual([]);
 });

@@ -91,7 +91,7 @@ export function FeedbackDialog({ target, onClose, onDone }) {
                 <div className="flex flex-wrap gap-2">
                   {tags.map((tag) => (
                     <button key={tag} type="button" aria-pressed={chosen.includes(tag)} onClick={() => toggleTag(tag)} data-testid={`feedback-tag-${tag}`}
-                      className={`h-8 rounded-full border tls-type-small font-bold transition ${chosen.includes(tag) ? "border-[#29B6E8] text-[#29B6E8] bg-[#29B6E8]/10" : "border-white/15 text-white/70 hover:text-white"}`}>
+                      className={`h-8 rounded-full border tls-type-small font-bold transition ${chosen.includes(tag) ? "border-brand text-brand bg-brand/10" : "border-white/15 text-white/70 hover:text-white"}`}>
                       <span className="mx-3">{tag}</span>
                     </button>
                   ))}
@@ -108,7 +108,7 @@ export function FeedbackDialog({ target, onClose, onDone }) {
             <button type="button" onClick={() => send(false)} disabled={!stars || submitting || !prompt} data-testid="feedback-submit"
               className="tls-btn tls-btn--primary w-full px-4 py-3 rounded-sm tls-type-label disabled:opacity-45">Abschicken</button>
             <button type="button" onClick={() => send(true)} disabled={submitting || !prompt} data-testid="feedback-decline"
-              className="block mx-auto tls-type-label text-[#29B6E8] hover:text-white disabled:opacity-45">Lieber nicht</button>
+              className="block mx-auto tls-type-label text-brand hover:text-white disabled:opacity-45">Lieber nicht</button>
           </div>
         )}
       </div>

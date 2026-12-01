@@ -70,7 +70,7 @@ def test_the_image_is_a_real_png_with_the_winner_in_gold():
     gold = sum(1 for pixel in pixels(image.convert("RGB")) if pixel[0] > 240 and 200 < pixel[1] < 225 and pixel[2] < 40)
     assert gold > 50, "Sieger und Titel des Endstands in Gold"
     live = bracket_image.render({"title": "Sommer-Cup"}, four_player_bracket(), STAGES, REGS)
-    cyan = sum(1 for pixel in pixels(Image.open(io.BytesIO(live)).convert("RGB")) if pixel[0] < 60 and 170 < pixel[1] < 195 and pixel[2] > 220)
+    cyan = sum(1 for pixel in pixels(Image.open(io.BytesIO(live)).convert("RGB")) if pixel[0] < 55 and 160 < pixel[1] < 185 and pixel[2] > 210)
     assert cyan > 50, "die laufende Partie hat einen cyanen Rahmen"
 
 

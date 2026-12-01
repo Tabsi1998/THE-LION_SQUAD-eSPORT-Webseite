@@ -136,7 +136,7 @@ function Cell({ view, day, area, shift, cells, wishes, byId, flash, showPending,
                 <Glow as="button" type="button" active={flash.has(block.id)} delay={index * 60} onClick={() => onEdit(block)}
                   data-testid={tid(`name-${block.id}`)} data-wish={fit || undefined}
                   aria-label={`${block.name}${wish ? `, ${wishWord(wish)}` : ""}${pending ? ", noch nicht veröffentlicht" : ""} – Dienst öffnen`}
-                  className={`flex min-h-11 w-full items-start gap-2 rounded-sm border px-2 py-1.5 text-left transition-colors duration-fast ease-tls hover:bg-white/[0.05] focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#29B6E8] ${pending ? "border-dashed border-white/35" : "border-white/10"}`}>
+                  className={`flex min-h-11 w-full items-start gap-2 rounded-sm border px-2 py-1.5 text-left transition-colors duration-fast ease-tls hover:bg-white/[0.05] focus-visible:outline focus-visible:outline-2 focus-visible:outline-brand ${pending ? "border-dashed border-white/35" : "border-white/10"}`}>
                   <WishMark fit={fit} />
                   <span className="min-w-0 flex-1">
                     <span className="block tls-type-small font-semibold text-white tls-wrap">{block.name}</span>

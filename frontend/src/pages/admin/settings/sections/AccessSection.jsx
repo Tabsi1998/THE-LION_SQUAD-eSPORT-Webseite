@@ -75,7 +75,7 @@ function AccessLimitsCard({ authConfig, savingAuth, saveAuth }) {
         </div>
       </div>
       <div className="flex flex-wrap gap-2">
-        <button type="button" disabled={savingAuth || invalid} onClick={() => saveAuth({ ...authConfig, ...draft })} className="px-4 py-2 bg-[#29B6E8] text-black tls-type-label rounded-sm disabled:opacity-50" data-testid="access-limits-save">
+        <button type="button" disabled={savingAuth || invalid} onClick={() => saveAuth({ ...authConfig, ...draft })} className="px-4 py-2 bg-brand text-black tls-type-label rounded-sm disabled:opacity-50" data-testid="access-limits-save">
           Grenzen speichern
         </button>
         <button type="button" disabled={savingAuth || numbersInvalid || (!draft.event_limits_from && !draft.event_limits_until)} onClick={() => saveAuth({ ...authConfig, ...draft, event_limits_from: "", event_limits_until: "" })} className="px-4 py-2 border border-white/15 tls-type-label rounded-sm disabled:opacity-40" data-testid="access-event-clear">
@@ -89,8 +89,8 @@ function AccessLimitsCard({ authConfig, savingAuth, saveAuth }) {
 export function AccessSection({ authSwitches, authConfig, savingAuth, saveAuth }) {
   return (
     <div className="max-w-2xl space-y-4" data-testid="access-settings">
-      <div className="border border-[#29B6E8]/25 bg-[#29B6E8]/5 rounded-sm p-4 tls-type-small text-white/70">
-        <div className="font-bold uppercase text-[#29B6E8] mb-1">Zugang</div>
+      <div className="border border-brand/25 bg-brand/5 rounded-sm p-4 tls-type-small text-white/70">
+        <div className="font-bold uppercase text-brand mb-1">Zugang</div>
         <p>Wer sich auf Website und App anmelden und registrieren darf. Passkeys und die Zwei-Faktor-Anmeldung sind immer möglich; die Anmeldung mit Google hat ihre eigene Seite unter Verbindungen → Google.</p>
       </div>
       {authSwitches(ACCESS_SWITCHES)}

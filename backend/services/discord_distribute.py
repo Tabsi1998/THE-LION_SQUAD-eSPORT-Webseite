@@ -11,6 +11,7 @@ Knopf „Senden“, im Admin als Liste „geht an …“ vor dem zweiten Klick.
 """
 from __future__ import annotations
 
+from services.brand_colors import BRAND_INT
 from models import new_id, now_utc
 from services.private_fields import private_projection
 
@@ -22,7 +23,7 @@ EVENT_KEY = "staff.distribute"
 DEFAULT_TITLE = "Mitteilung"
 MAX_TEXT = 1800
 MAX_TITLE = 120
-COLOR = 0x29B6E8
+COLOR = BRAND_INT
 NOT_STAFF = "Nur für Turnierleitung und Vorstand – mit einem Discord-Konto, das mit der Website verknüpft ist (`/verknuepfen`)."
 
 

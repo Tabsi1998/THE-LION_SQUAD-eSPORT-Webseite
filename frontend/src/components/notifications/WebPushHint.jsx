@@ -20,13 +20,13 @@ export function WebPushHint({ ios, reason, busy, onAllow, onDecline }) {
     <section
       aria-labelledby="web-push-hint-title"
       data-testid="web-push-hint"
-      className="tls-push-hint fixed z-[70] left-4 right-4 bottom-20 lg:bottom-6 lg:left-auto lg:right-6 lg:w-[380px] border border-[#29B6E8]/40 bg-[#121212]/95 backdrop-blur rounded-sm p-4 shadow-[0_12px_32px_-12px_rgba(0,0,0,0.8)]"
+      className="tls-push-hint fixed z-[70] left-4 right-4 bottom-20 lg:bottom-6 lg:left-auto lg:right-6 lg:w-[380px] border border-brand/40 bg-[#121212]/95 backdrop-blur rounded-sm p-4 shadow-[0_12px_32px_-12px_rgba(0,0,0,0.8)]"
     >
       <button type="button" onClick={onDecline} aria-label={ios ? "Hinweis schließen" : "Später"} data-testid="web-push-hint-close" className="absolute top-1 right-1 w-11 h-11 inline-flex items-center justify-center text-white/45 hover:text-white rounded-sm">
         <X className="w-4 h-4" />
       </button>
       <div className="flex items-start gap-3 pr-9">
-        <span className="tls-push-hint__icon mt-0.5 shrink-0 text-[#29B6E8]" aria-hidden="true">
+        <span className="tls-push-hint__icon mt-0.5 shrink-0 text-brand" aria-hidden="true">
           {ios ? <Share className="w-5 h-5" /> : <BellRing className="w-5 h-5" />}
         </span>
         <div className="min-w-0 flex-1">

@@ -137,7 +137,7 @@ export function SquadEligibilityPanel({ teamId, squad }) {
   const consentOpen = seasons.some((season) => rulesConsentState(season.rules_doc) === "open");
   return (
     <details className="group mt-3 rounded-sm border border-white/10 bg-white/[0.02]" data-testid={`squad-eligibility-${squad.id}`} open={blocked > 0 || consentOpen}>
-      <summary className="tls-hit flex min-h-[44px] cursor-pointer list-none items-center gap-2 px-3 py-2 tls-type-label text-[#29B6E8] [&::-webkit-details-marker]:hidden">
+      <summary className="tls-hit flex min-h-[44px] cursor-pointer list-none items-center gap-2 px-3 py-2 tls-type-label text-brand [&::-webkit-details-marker]:hidden">
         <ShieldCheck className="h-4 w-4 shrink-0" aria-hidden="true" />
         <span className="min-w-0 flex-1">
           Spielberechtigung{blocked ? ` · ${blocked} ${blocked === 1 ? "Person darf" : "Personen dürfen"} nicht spielen` : ""}

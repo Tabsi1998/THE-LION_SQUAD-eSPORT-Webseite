@@ -14,6 +14,7 @@ die eine gewählte Rolle (``allowed_mentions`` beim Senden).
 """
 from __future__ import annotations
 
+from services.brand_colors import BRAND_HEX, BRAND_INT, is_legacy_brand
 import copy
 import re
 from datetime import datetime
@@ -131,7 +132,7 @@ KINDS: dict[str, dict] = {
             "state": ("Stand der Anmeldung, z. B. Anmeldung offen", "text", "Anmeldung offen"),
         },
         "default": {
-            "color": "#29B6E8",
+            "color": BRAND_HEX,
             "title": "📅 Nächste Events und Turniere",
             "url": "{site}/calendar",
             "description": "{rows}",
@@ -215,7 +216,7 @@ KINDS.update({
             "audience": AUDIENCE,
         },
         "default": {
-            "color": "#29B6E8",
+            "color": BRAND_HEX,
             "author": {"name": "{club} · News", "url": "{site}/news", "icon_url": "{logo}"},
             "title": "📰 {title}",
             "url": "{link}",
@@ -293,8 +294,8 @@ KINDS.update({
         },
     },
 })
-FALLBACK_COLORS = {"stream_live": 0x9146FF, "stream_ended": 0x4E5058, "live": 0x9146FF, "events": 0x29B6E8, "ranking": 0xFFD700, "achievement_week": 0xA66BFF,
-                   "news": 0x29B6E8, "event": 0x00FF88, "tournament": 0x29B6E8, "tournament_thread": 0x29B6E8}
+FALLBACK_COLORS = {"stream_live": 0x9146FF, "stream_ended": 0x4E5058, "live": 0x9146FF, "events": BRAND_INT, "ranking": 0xFFD700, "achievement_week": 0xA66BFF,
+                   "news": BRAND_INT, "event": 0x00FF88, "tournament": BRAND_INT, "tournament_thread": BRAND_INT}
 
 
 # ---------------------------------------------------------------- Platzhalter
@@ -407,6 +408,9 @@ def public_url(value: str) -> str | None:
 
 
 def parse_color(value, fallback: int) -> int:
+    # Eine gespeicherte Vorlage mit dem alten Standard bekommt die Vereinsfarbe (#2729, services/brand_colors.py).
+    if is_legacy_brand(value):
+        return BRAND_INT
     if isinstance(value, int) and 0 <= value <= 0xFFFFFF:
         return value
     match = COLOR_RE.match(str(value or "").strip())
@@ -444,7 +448,7 @@ def render(kind: str, template: dict, values: dict, rows: list[dict] | None = No
             values["rows"] = "\n".join(line for line in lines if line) or empty
 
     embed: dict = {"color": parse_color(fill(template.get("color"), values, kinds, escape=False) if isinstance(template.get("color"), str) else template.get("color"),
-                                        FALLBACK_COLORS.get(kind, 0x29B6E8))}
+                                        FALLBACK_COLORS.get(kind, BRAND_INT))}
     title = tidy(fill(template.get("title"), values, kinds, escape=False))[:LIMITS["title"]]
     if title:
         embed["title"] = title

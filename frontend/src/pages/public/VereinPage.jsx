@@ -42,8 +42,8 @@ function newsDate(post) {
 function SectionHead({ icon: Icon, title, to, label = "Alle", testId }) {
   return (
     <div className="flex items-end justify-between gap-3 mb-4 min-w-0">
-      <h2 className="min-w-0 tls-type-section inline-flex items-center gap-2"><Icon className="w-5 h-5 shrink-0 text-[#29B6E8]" /> {title}</h2>
-      {to ? <Link to={to} data-testid={testId} className="shrink-0 tls-type-label text-[#29B6E8] hover:underline inline-flex items-center gap-1">{label} <ArrowRight className="w-3.5 h-3.5" /></Link> : null}
+      <h2 className="min-w-0 tls-type-section inline-flex items-center gap-2"><Icon className="w-5 h-5 shrink-0 text-brand" /> {title}</h2>
+      {to ? <Link to={to} data-testid={testId} className="shrink-0 tls-type-label text-brand hover:underline inline-flex items-center gap-1">{label} <ArrowRight className="w-3.5 h-3.5" /></Link> : null}
     </div>
   );
 }
@@ -88,7 +88,7 @@ export default function VereinPage() {
     <PublicLayout>
       <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10 md:py-12 space-y-10" data-testid="verein-page">
         <header>
-          <span className="tls-type-label text-[#29B6E8]">THE LION SQUAD</span>
+          <span className="tls-type-label text-brand">THE LION SQUAD</span>
           <h1 className="mt-2 tls-type-title"><ShortCaps>Verein</ShortCaps></h1>
         </header>
 
@@ -106,7 +106,7 @@ export default function VereinPage() {
                   <Link key={tile.key} to={tile.to} data-testid={`verein-tile-${tile.key}`} aria-label={note ? `${tile.label}, ${note}` : undefined} className="relative min-h-20 flex flex-col items-center justify-center gap-1.5 rounded-sm border border-honor/30 bg-honor/[0.04] px-2 py-3 tls-type-small font-bold text-white/85 hover:border-honor/70 transition">
                     <tile.icon className="w-5 h-5 text-honor" aria-hidden="true" />
                     {tile.label}
-                    {note ? <span className="tls-type-label text-[#29B6E8]" data-testid={`verein-tile-${tile.key}-note`}>{note}</span> : null}
+                    {note ? <span className="tls-type-label text-brand" data-testid={`verein-tile-${tile.key}-note`}>{note}</span> : null}
                   </Link>
                 );
               })}
@@ -126,13 +126,13 @@ export default function VereinPage() {
             <Link to="/mein-bereich/verein" data-testid="verein-member-area-link" className="tls-btn tls-btn--secondary mt-4 inline-flex min-h-11 items-center gap-1 px-4 py-2 rounded-sm tls-type-label">Mein Bereich · Verein <ArrowRight className="w-3.5 h-3.5" aria-hidden="true" /></Link>
           </div>
         ) : (
-          <div className="border border-[#29B6E8]/40 bg-[#29B6E8]/[0.05] rounded-sm p-5 md:p-6 max-w-3xl" data-testid="verein-join">
-            <span className="tls-type-label text-[#29B6E8]">Mitglied werden</span>
+          <div className="border border-brand/40 bg-brand/[0.05] rounded-sm p-5 md:p-6 max-w-3xl" data-testid="verein-join">
+            <span className="tls-type-label text-brand">Mitglied werden</span>
             <h2 className="mt-1 tls-type-section">Mehr vom Verein</h2>
             <ul className="mt-3 divide-y divide-white/10">
               {JOIN_REASONS.map((reason) => (
                 <li key={reason.title} className="flex items-center gap-3 py-3">
-                  <span className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-sm bg-[#29B6E8]/10 text-[#29B6E8]"><reason.icon className="w-4 h-4" /></span>
+                  <span className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-sm bg-brand/10 text-brand"><reason.icon className="w-4 h-4" /></span>
                   <span><span className="block font-bold">{reason.title}</span><span className="block tls-type-small text-white/55">{reason.detail}</span></span>
                 </li>
               ))}
@@ -149,7 +149,7 @@ export default function VereinPage() {
               {publicNews.length ? (
                 <div className="space-y-2">
                   {publicNews.map((post) => (
-                    <Link key={post.id} to={`/news/${post.slug || post.id}`} className="flex items-center gap-3 border border-white/10 bg-[#121212] rounded-sm p-3 hover:border-[#29B6E8]/45 transition">
+                    <Link key={post.id} to={`/news/${post.slug || post.id}`} className="flex items-center gap-3 border border-white/10 bg-[#121212] rounded-sm p-3 hover:border-brand/45 transition">
                       <span className="min-w-0 flex-1">
                         <span className="tls-wrap block tls-type-label">{post.title}</span>
                         <span className="block tls-type-small text-white/45">{newsDate(post)}</span>
@@ -167,7 +167,7 @@ export default function VereinPage() {
                 // Der Album-Titel steht unter dem Bild und darf umbrechen (#1314) - auf dem Bild endete er mit „…“.
                 <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
                   {albums.map((album) => (
-                    <Link key={album.id} to={`/galerie/${album.slug}`} className="group min-w-0 rounded-sm overflow-hidden border border-white/10 bg-[#0A0A0A] hover:border-[#29B6E8]/45 transition" data-testid={`verein-album-${album.id}`}>
+                    <Link key={album.id} to={`/galerie/${album.slug}`} className="group min-w-0 rounded-sm overflow-hidden border border-white/10 bg-[#0A0A0A] hover:border-brand/45 transition" data-testid={`verein-album-${album.id}`}>
                       <span className="block aspect-video overflow-hidden">
                         {album.cover_url ? <img src={resolveMediaUrl(album.cover_url)} alt="" loading="lazy" className="w-full h-full object-cover group-hover:scale-105 transition" /> : <span className="flex h-full items-center justify-center"><ImageIcon className="w-6 h-6 text-white/15" /></span>}
                       </span>
@@ -183,10 +183,10 @@ export default function VereinPage() {
               <div className="border border-white/10 bg-[#121212] rounded-sm p-4 tls-type-small text-white/65 space-y-2">
                 <p>Wer wir sind, wofür wir stehen und wer im Vorstand für dich da ist.</p>
                 <div className="flex flex-wrap gap-3 tls-type-label">
-                  <Link to="/board" className="text-[#29B6E8] hover:underline">Vorstand</Link>
-                  <Link to="/about#werte" className="text-[#29B6E8] hover:underline">Werte &amp; Ziele</Link>
-                  <Link to="/members" className="text-[#29B6E8] hover:underline">Vereinsmitglieder</Link>
-                  <Link to="/contact" className="text-[#29B6E8] hover:underline">Kontakt</Link>
+                  <Link to="/board" className="text-brand hover:underline">Vorstand</Link>
+                  <Link to="/about#werte" className="text-brand hover:underline">Werte &amp; Ziele</Link>
+                  <Link to="/members" className="text-brand hover:underline">Vereinsmitglieder</Link>
+                  <Link to="/contact" className="text-brand hover:underline">Kontakt</Link>
                 </div>
               </div>
             </section>
@@ -196,7 +196,7 @@ export default function VereinPage() {
               {references.length ? (
                 <div className="space-y-2">
                   {references.map((ref) => (
-                    <Link key={ref.id} to={referenceHref(ref)} data-testid={`verein-reference-${ref.id}`} className="flex items-center gap-3 border border-white/10 bg-[#121212] rounded-sm p-3 hover:border-[#29B6E8]/45 transition">
+                    <Link key={ref.id} to={referenceHref(ref)} data-testid={`verein-reference-${ref.id}`} className="flex items-center gap-3 border border-white/10 bg-[#121212] rounded-sm p-3 hover:border-brand/45 transition">
                       <span className="tls-wrap flex-1 font-bold tls-type-small">{ref.title || ref.name}</span>
                       <ChevronRight className="w-4 h-4 text-white/35 shrink-0" />
                     </Link>
@@ -211,8 +211,8 @@ export default function VereinPage() {
           <SponsorTicker compact placement="footer" heading="Sponsoren" />
           <PartnerTicker />
           <div className="flex flex-wrap gap-4 tls-type-label">
-            <Link to="/sponsors" className="text-[#29B6E8] hover:underline">Alle Sponsoren</Link>
-            <Link to="/partners" className="text-[#29B6E8] hover:underline">Alle Partner</Link>
+            <Link to="/sponsors" className="text-brand hover:underline">Alle Sponsoren</Link>
+            <Link to="/partners" className="text-brand hover:underline">Alle Partner</Link>
           </div>
         </section>
       </section>

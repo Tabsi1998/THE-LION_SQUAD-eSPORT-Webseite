@@ -31,9 +31,9 @@ function tier(code, rank, name, extra = {}) {
 }
 
 const GROUPS = [
-  { code: "matches_played", name: "Spielmacher", category: "match", icon: "swords", accent_color: "#29B6E8", description: "Sammle Matches.", public: true, tier_count: 2, earned_count: 0,
+  { code: "matches_played", name: "Spielmacher", category: "match", icon: "swords", accent_color: "#23AAE1", description: "Sammle Matches.", public: true, tier_count: 2, earned_count: 0,
     tiers: [tier("matches_played_1", 1, "Spielmacher I"), tier("matches_played_2", 2, "Spielmacher II", { material: "iron", material_name: "Eisen" })] },
-  { code: "match_rookie", name: "Neuling", category: "match", icon: "swords", accent_color: "#29B6E8", description: "Erstes Match.", public: true, tier_count: 1, earned_count: 0,
+  { code: "match_rookie", name: "Neuling", category: "match", icon: "swords", accent_color: "#23AAE1", description: "Erstes Match.", public: true, tier_count: 1, earned_count: 0,
     tiers: [tier("match_rookie_1", 1, "Neuling I")] },
   { code: "lap_hunter", name: "Rundenjäger", category: "fastlap", icon: "flag", accent_color: "#A855F7", description: "Fahr Runden.", public: true, tier_count: 1, earned_count: 0,
     tiers: [tier("lap_hunter_1", 1, "Rundenjäger I")] },
@@ -43,7 +43,7 @@ const GROUPS = [
 
 const OVERVIEW = {
   categories: [
-    { key: "match", label: "Spielen", order: 1, icon: "swords", accent: "#29B6E8", member_only: false, hidden: false, groups: 2, tiers: 3, points: 20, awards: 3, holders: 2, community_percent: 37.5, link: "/tournaments" },
+    { key: "match", label: "Spielen", order: 1, icon: "swords", accent: "#23AAE1", member_only: false, hidden: false, groups: 2, tiers: 3, points: 20, awards: 3, holders: 2, community_percent: 37.5, link: "/tournaments" },
     { key: "fastlap", label: "Fast Lap", order: 3, icon: "flag", accent: "#A855F7", member_only: false, hidden: false, groups: 1, tiers: 1, points: 5, awards: 0, holders: 0, community_percent: 0, link: "/fastlap" },
     { key: "club", label: "Verein", order: 9, icon: "crown", accent: "#FFD700", member_only: true, hidden: false, groups: 1, tiers: 1, points: 5, awards: 1, holders: 1, community_percent: 50, link: "/events" },
     { key: "hidden", label: "Geheim", order: 11, icon: "eye-off", accent: "#A855F7", member_only: false, hidden: true, groups: 13, tiers: 13, points: 130, awards: 0, holders: 0, community_percent: 0, link: "/achievements" },

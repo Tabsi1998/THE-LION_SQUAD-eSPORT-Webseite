@@ -91,11 +91,11 @@ export default function AdminF1Page() {
     <AdminLayout>
       <div className="flex items-center justify-between mb-8">
         <div>
-          <span className="tls-type-label text-[#29B6E8]">eSports</span>
+          <span className="tls-type-label text-brand">eSports</span>
           <h1 className="tls-type-title"><ShortCaps>Fast Lap</ShortCaps></h1>
         </div>
         {isTournamentLead && (
-          <Link to="/admin/f1/new" data-testid="admin-f1-new-btn" className="inline-flex items-center gap-2 px-5 py-2.5 bg-[#29B6E8] text-black font-bold uppercase tracking-wider rounded-sm hover:bg-[#1E95C2]">
+          <Link to="/admin/f1/new" data-testid="admin-f1-new-btn" className="inline-flex items-center gap-2 px-5 py-2.5 bg-brand text-black font-bold uppercase tracking-wider rounded-sm hover:bg-[#2186B2]">
             <Plus className="w-4 h-4" /> Neue Challenge
           </Link>
         )}
@@ -110,7 +110,7 @@ export default function AdminF1Page() {
                 onChange={(event) => updateFilterParams({ q: event.target.value })}
                 placeholder="Challenge, Slug oder Beschreibung suchen"
                 data-testid="f1-admin-search"
-                className="w-full rounded-sm border border-white/10 bg-[#0A0A0A] py-2 pl-9 pr-3 text-sm focus:border-[#29B6E8] focus:outline-none"
+                className="w-full rounded-sm border border-white/10 bg-[#0A0A0A] py-2 pl-9 pr-3 text-sm focus:border-brand focus:outline-none"
               />
             </label>
             <select value={statusFilter} onChange={(event) => updateFilterParams({ status: event.target.value })} data-testid="f1-admin-status-filter" className="rounded-sm border border-white/10 bg-[#0A0A0A] px-3 py-2 text-sm">
@@ -123,7 +123,7 @@ export default function AdminF1Page() {
               type="button"
               onClick={exportCsv}
               disabled={filteredList.length === 0}
-              className="inline-flex items-center justify-center gap-2 rounded-sm border border-white/15 px-3 py-2 tls-type-label text-white/65 hover:border-[#29B6E8]/45 hover:text-white disabled:opacity-40"
+              className="inline-flex items-center justify-center gap-2 rounded-sm border border-white/15 px-3 py-2 tls-type-label text-white/65 hover:border-brand/45 hover:text-white disabled:opacity-40"
             >
               <Download className="h-3.5 w-3.5" /> CSV
             </button>
@@ -133,9 +133,9 @@ export default function AdminF1Page() {
       )}
       <div className="space-y-3">
         {filteredList.map((c) => (
-          <Link key={c.id} to={`/admin/f1/${c.id}`} data-testid={`admin-f1-row-${c.slug}`} className="block border border-white/10 hover:border-[#29B6E8]/60 rounded-sm p-5 bg-[#121212] transition">
+          <Link key={c.id} to={`/admin/f1/${c.id}`} data-testid={`admin-f1-row-${c.slug}`} className="block border border-white/10 hover:border-brand/60 rounded-sm p-5 bg-[#121212] transition">
             <div className="flex items-center gap-4">
-              <Flag className="w-6 h-6 text-[#29B6E8]" />
+              <Flag className="w-6 h-6 text-brand" />
               <div className="flex-1 min-w-0">
                 <div className="flex items-center gap-2"><StatusBadge status={c.status} /></div>
                 <h3 className="tls-type-card">{c.title}</h3>

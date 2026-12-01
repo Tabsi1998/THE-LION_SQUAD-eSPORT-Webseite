@@ -101,7 +101,7 @@ export function SeasonRecomputeSheet({ season, onClose, onDone }) {
                 {data.changes.map((change) => (
                   <li key={`${change.kind}-${change.squad_id}`} className="flex flex-wrap items-baseline gap-x-3 gap-y-1 px-3 py-2" data-testid={`recompute-change-${change.squad_id}`}>
                     <span className="min-w-0 font-semibold text-white [overflow-wrap:anywhere]">{change.display_name}</span>
-                    <span className={`tls-type-label ${change.kind === "revoked" ? "text-warn" : "text-[#29B6E8]"}`}>{KIND_TEXT[change.kind]}</span>
+                    <span className={`tls-type-label ${change.kind === "revoked" ? "text-warn" : "text-brand"}`}>{KIND_TEXT[change.kind]}</span>
                     <span className="tls-type-small text-white/60">{changeLine(change)}</span>
                   </li>
                 ))}

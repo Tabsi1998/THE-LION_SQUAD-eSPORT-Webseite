@@ -45,8 +45,8 @@ export default function UsernamePage() {
   return (
     <PublicLayout>
       <main className="max-w-2xl mx-auto px-4 py-16">
-        <div className="border border-[#29B6E8]/25 bg-[#121212] rounded-sm p-6 md:p-8" data-testid="username-choice">
-          <span className="tls-type-label text-[#29B6E8]">Benutzername</span>
+        <div className="border border-brand/25 bg-[#121212] rounded-sm p-6 md:p-8" data-testid="username-choice">
+          <span className="tls-type-label text-brand">Benutzername</span>
           <h1 className="tls-type-title mt-2"><ShortCaps>Dein Benutzername</ShortCaps></h1>
           <p className="mt-3 tls-type-body text-white/60">
             Dein Benutzername steht bei Turnieren, Teams, Chats und Ranglisten – für alle sichtbar, auch wenn dein Profil privat ist.

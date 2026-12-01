@@ -19,7 +19,7 @@ export function YearReviewBanner() {
   return (
     <section
       className="mb-8 border border-brand/40 rounded-sm p-5 flex flex-wrap items-center gap-4 bg-[#08090B]"
-      style={{ backgroundImage: "radial-gradient(120% 140% at 100% 0%, rgba(255,215,0,0.18), transparent 60%), radial-gradient(120% 140% at 0% 100%, rgba(41,182,232,0.14), transparent 60%)" }}
+      style={{ backgroundImage: "radial-gradient(120% 140% at 100% 0%, rgba(255,215,0,0.18), transparent 60%), radial-gradient(120% 140% at 0% 100%, rgba(35,170,225,0.14), transparent 60%)" }}
       data-testid="year-review-banner"
     >
       <span className="w-11 h-11 rounded-sm border border-brand/40 bg-brand/10 text-brand inline-flex items-center justify-center shrink-0"><Sparkles className="w-5 h-5" /></span>

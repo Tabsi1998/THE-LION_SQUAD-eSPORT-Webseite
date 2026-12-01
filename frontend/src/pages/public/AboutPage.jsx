@@ -77,10 +77,10 @@ export default function AboutPage() {
     <PublicLayout>
       {/* Kopf: eigener Titel und das Vereinsfoto */}
       <section className="relative overflow-hidden border-b border-white/10" data-testid="about-hero">
-        <div className="absolute inset-0 bg-[radial-gradient(circle_at_70%_30%,rgba(41,182,232,0.18),transparent_55%)]" />
+        <div className="absolute inset-0 bg-[radial-gradient(circle_at_70%_30%,rgba(35,170,225,0.18),transparent_55%)]" />
         <div className={`relative max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-14 md:py-20 grid gap-8 items-center ${photo ? "lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]" : ""}`}>
           <div className="min-w-0">
-            <span className="tls-type-label text-[#29B6E8]">{texts.hero_eyebrow || "Über uns"}</span>
+            <span className="tls-type-label text-brand">{texts.hero_eyebrow || "Über uns"}</span>
             <h1 className="mt-3 tls-type-title leading-[0.95] whitespace-pre-line break-words" data-testid="about-title">{heroTitle(texts, organization)}</h1>
             <Paragraphs text={texts.hero_text} className="mt-6 tls-lead" />
             <BirthdayLine />
@@ -88,7 +88,7 @@ export default function AboutPage() {
               <ul className="mt-8 flex flex-wrap gap-2" data-testid="about-facts">
                 {facts.map((fact) => (
                   <li key={fact.key} data-testid={`about-fact-${fact.key}`} className="inline-flex items-center gap-2 border border-white/10 bg-black/40 rounded-sm px-3 py-1.5 tls-type-small text-white/75">
-                    <Landmark className="w-3.5 h-3.5 text-[#29B6E8]" /> {fact.label}
+                    <Landmark className="w-3.5 h-3.5 text-brand" /> {fact.label}
                   </li>
                 ))}
               </ul>
@@ -116,7 +116,7 @@ export default function AboutPage() {
       {(values.length > 0 || goals.length > 0 || texts.values_title) && (
         <section id="werte" className="scroll-mt-24 border-t border-white/10" data-testid="about-values">
           <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-16">
-            <span className="tls-type-label text-[#29B6E8]">Werte &amp; Ziele</span>
+            <span className="tls-type-label text-brand">Werte &amp; Ziele</span>
             {texts.values_title ? <h2 className="mt-3 tls-type-section">{texts.values_title}</h2> : null}
             <Paragraphs text={texts.values_text} className="mt-5 tls-type-body text-white/80" />
             {values.length > 0 && (
@@ -125,17 +125,17 @@ export default function AboutPage() {
                   <div key={`${value.title}-${index}`} className="tls-reveal-item border border-white/10 rounded-sm bg-[#121212] p-5" data-testid={`about-value-${index}`}>
                     <div className="tls-type-card break-words">{value.title}</div>
                     {value.text ? <p className="mt-2 tls-type-body text-white/75 leading-relaxed">{value.text}</p> : null}
-                    {value.example ? <p className="mt-3 border-l-2 border-[#29B6E8]/50 pl-3 tls-type-small text-white/60"><span className="text-white/45">Zum Beispiel: </span>{value.example}</p> : null}
+                    {value.example ? <p className="mt-3 border-l-2 border-brand/50 pl-3 tls-type-small text-white/60"><span className="text-white/45">Zum Beispiel: </span>{value.example}</p> : null}
                   </div>
                 ))}
               </Reveal>
             )}
             {goals.length > 0 && (
               <div className="mt-10" data-testid="about-goals">
-                <h3 className="tls-type-card flex items-center gap-2"><Target className="w-5 h-5 text-[#29B6E8]" /> Unsere Ziele</h3>
+                <h3 className="tls-type-card flex items-center gap-2"><Target className="w-5 h-5 text-brand" /> Unsere Ziele</h3>
                 <ul className="mt-4 space-y-2.5 max-w-3xl">
                   {goals.map((goal, index) => (
-                    <li key={index} className="flex gap-3 text-white/80"><span className="mt-2 h-1.5 w-1.5 shrink-0 rounded-full bg-[#29B6E8]" /><Paragraphs text={goal} className="" /></li>
+                    <li key={index} className="flex gap-3 text-white/80"><span className="mt-2 h-1.5 w-1.5 shrink-0 rounded-full bg-brand" /><Paragraphs text={goal} className="" /></li>
                   ))}
                 </ul>
               </div>
@@ -147,7 +147,7 @@ export default function AboutPage() {
       {/* Was wir spielen: das Spiele-Regal */}
       <section className="border-t border-white/10 bg-[#0F0F0F]">
         <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-16">
-          <span className="tls-type-label text-[#29B6E8]">WAS WIR SPIELEN</span>
+          <span className="tls-type-label text-brand">WAS WIR SPIELEN</span>
           <h2 className="mt-3 tls-type-section">{texts.games_title}</h2>
           <Paragraphs text={texts.games_text} className="mt-4 tls-type-body text-white/80" />
           {games.length > 0 && (
@@ -163,10 +163,10 @@ export default function AboutPage() {
         <section className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-16" data-testid="about-board">
           <div className="flex items-end justify-between gap-4 flex-wrap">
             <div>
-              <span className="tls-type-label text-[#29B6E8]">ANSPRECHPARTNER</span>
+              <span className="tls-type-label text-brand">ANSPRECHPARTNER</span>
               <h2 className="mt-3 tls-type-section">Wer hinter dem Rudel steht</h2>
             </div>
-            <Link to="/board" className="inline-flex items-center gap-2 tls-type-label text-[#29B6E8] hover:text-white transition">Ganzer Vorstand <ArrowRight className="w-3 h-3" /></Link>
+            <Link to="/board" className="inline-flex items-center gap-2 tls-type-label text-brand hover:text-white transition">Ganzer Vorstand <ArrowRight className="w-3 h-3" /></Link>
           </div>
           {/* Kleine Porträts aus einem Guss (#1332): rund, freigestellt auf dem Vereins-Hintergrund, sonst Duoton; die Rolle
               steht ganz da (keine „…“), der Spielername klein darunter. */}
@@ -184,13 +184,13 @@ export default function AboutPage() {
       <section className={`max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-16 ${board.length > 0 ? "border-t border-white/10" : ""}`}>
         <div className="grid md:grid-cols-3 gap-5">
           <div className="md:col-span-2">
-            <span className="tls-type-label text-[#29B6E8]">AUCH OFFLINE</span>
+            <span className="tls-type-label text-brand">AUCH OFFLINE</span>
             <h2 className="mt-3 tls-type-section">{texts.offline_title}</h2>
             <Paragraphs text={texts.offline_text} className="mt-5 tls-type-body text-white/80" />
           </div>
           {(texts.offline_items || []).length > 0 && (
             <div className="border border-white/10 rounded-sm bg-[#121212] p-6 self-center" data-testid="about-offline-items">
-              <Mountain className="w-7 h-7 text-[#29B6E8] mb-3" />
+              <Mountain className="w-7 h-7 text-brand mb-3" />
               <h3 className="tls-type-card">Off-Game Aktivitäten</h3>
               <ul className="mt-3 space-y-1.5 tls-type-small text-white/70">
                 {(texts.offline_items || []).map((item) => <li key={item}>• {item}</li>)}
@@ -201,15 +201,15 @@ export default function AboutPage() {
         {offlineEvents.length > 0 && (
           <div className="mt-10" data-testid="about-offline-events">
             <div className="flex items-end justify-between gap-4 flex-wrap">
-              <div className="tls-type-small font-bold flex items-center gap-2 text-[#29B6E8]"><CalendarDays className="w-3.5 h-3.5" /> So sah das zuletzt aus</div>
-              <Link to="/events" className="inline-flex items-center gap-2 tls-type-label text-white/60 hover:text-[#29B6E8] transition">Alle Events <ArrowRight className="w-3 h-3" /></Link>
+              <div className="tls-type-small font-bold flex items-center gap-2 text-brand"><CalendarDays className="w-3.5 h-3.5" /> So sah das zuletzt aus</div>
+              <Link to="/events" className="inline-flex items-center gap-2 tls-type-label text-white/60 hover:text-brand transition">Alle Events <ArrowRight className="w-3 h-3" /></Link>
             </div>
             <Reveal className="tls-reveal-grid mt-5 grid grid-cols-2 md:grid-cols-3 gap-3">
               {offlineEvents.map((event) => (
                 <Link key={event.id} to={`/events/${event.slug || event.id}`} data-testid={`about-offline-event-${event.id}`} className="tls-card tls-reveal-item group relative overflow-hidden rounded-sm border border-white/10 bg-[#111] aspect-[16/10]">
                   <LazyImg src={event.banner_url} alt="" sizes="(min-width: 1152px) 355px, (min-width: 768px) 33vw, 50vw" className="absolute inset-0 w-full h-full object-cover opacity-80 group-hover:opacity-100 group-hover:scale-[1.02] transition duration-500" />
                   <span className="absolute inset-x-0 bottom-0 p-3 bg-gradient-to-t from-black/90 to-transparent">
-                    <span className="block tls-type-label text-[#29B6E8]">{formatDate(event.start_date)}</span>
+                    <span className="block tls-type-label text-brand">{formatDate(event.start_date)}</span>
                     <span className="block tls-type-small font-black leading-tight break-words">{event.name}</span>
                   </span>
                 </Link>
@@ -279,7 +279,7 @@ export function Timeline({ entries }) {
   return (
     <section className="border-t border-white/10" data-testid="about-timeline">
       <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-16">
-        <span className="tls-type-label text-[#29B6E8]">Unsere Geschichte</span>
+        <span className="tls-type-label text-brand">Unsere Geschichte</span>
         <h2 className="mt-3 tls-type-section">So sind wir gewachsen</h2>
         <ol className="tls-timeline mt-10">
           {list.map((entry, index) => (
@@ -288,7 +288,7 @@ export function Timeline({ entries }) {
               <div className="tls-timeline__card border border-white/10 rounded-sm bg-[#121212] overflow-hidden">
                 {entry.image_url ? <LazyImg src={entry.image_url} alt="" sizes="(min-width: 1024px) 516px, calc(100vw - 64px)" className="w-full h-36 sm:h-44 object-cover" /> : null}
                 <div className="p-4">
-                  <span className="inline-flex rounded-sm bg-[#29B6E8]/15 px-2 py-0.5 tls-type-small tls-type-num text-[#29B6E8]">{entry.year}</span>
+                  <span className="inline-flex rounded-sm bg-brand/15 px-2 py-0.5 tls-type-small tls-type-num text-brand">{entry.year}</span>
                   <div className="mt-2 tls-type-card leading-tight break-words">{entry.title}</div>
                   {entry.text ? <p className="mt-1 tls-type-body text-white/65">{entry.text}</p> : null}
                 </div>
@@ -320,7 +320,7 @@ function ClubNumbers({ numbers, shown, trophies }) {
           <div data-testid="about-trophies">
             <div className="flex items-end justify-between gap-3 tls-type-label text-white/60">
               <span>Zuletzt auf dem Podest</span>
-              <Link to="/references" className="tls-type-small font-semibold text-[#29B6E8] hover:text-white inline-flex items-center gap-1">Alle Erfolge <ArrowRight className="w-3 h-3" /></Link>
+              <Link to="/references" className="tls-type-small font-semibold text-brand hover:text-white inline-flex items-center gap-1">Alle Erfolge <ArrowRight className="w-3 h-3" /></Link>
             </div>
             <div className="mt-4"><TrophyShelf items={trophies} compact testId="about-trophy" /></div>
           </div>

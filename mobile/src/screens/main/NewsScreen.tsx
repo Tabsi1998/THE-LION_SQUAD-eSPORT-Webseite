@@ -353,8 +353,8 @@ const styles = StyleSheet.create({
     paddingVertical: 3,
   },
   badgeCategory: {
-    backgroundColor: "rgba(41, 182, 232, 0.1)",
-    borderColor: "rgba(41, 182, 232, 0.28)",
+    backgroundColor: "rgba(35, 170, 225, 0.1)",
+    borderColor: "rgba(35, 170, 225, 0.28)",
     borderRadius: radius.lg,
     borderWidth: 1,
     color: colors.cyan,

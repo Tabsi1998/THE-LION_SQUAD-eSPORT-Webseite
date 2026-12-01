@@ -8,8 +8,8 @@ const path = require("path");
 
 const WIDTHS = [390, 1440];
 const CATEGORIES = [
-  ["match", "Spielen", "swords", "#29B6E8", 20], ["tournament", "Turnier", "trophy", "#FFD700", 20], ["fastlap", "Fast Lap", "flag", "#A855F7", 8],
-  ["season", "Saison", "calendar-days", "#29B6E8", 7], ["team", "Team", "users", "#00FF88", 10], ["community", "Community", "messages-square", "#29B6E8", 20],
+  ["match", "Spielen", "swords", "#23AAE1", 20], ["tournament", "Turnier", "trophy", "#FFD700", 20], ["fastlap", "Fast Lap", "flag", "#A855F7", 8],
+  ["season", "Saison", "calendar-days", "#23AAE1", 7], ["team", "Team", "users", "#00FF88", 10], ["community", "Community", "messages-square", "#23AAE1", 20],
   ["creator", "Streaming & Creator", "radio", "#9146FF", 10], ["profile", "Profil & Konto", "user-round", "#00FF88", 15], ["club", "Verein", "crown", "#FFD700", 11],
   ["special", "Besonders", "sparkles", "#FF3B30", 13], ["hidden", "Geheim", "eye-off", "#A855F7", 14],
 ].map(([key, label, icon, accent, groups], index) => ({

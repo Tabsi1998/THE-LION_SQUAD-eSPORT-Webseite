@@ -129,7 +129,7 @@ test.describe("Abnahme: Unterkategorien und erlaubte Ausrüstung gegen den echte
     expect(Object.keys(subs)).toEqual(expect.arrayContaining(["Sturmgewehr", "Schrotflinte"]));
 
     // Waffen mit Bild: zwei ohne Unterkategorie (werden verschoben), eine Schrotflinte; ein Aufsatz für die ganze Klasse Sturmgewehr.
-    const rifleA = await ok(page, "POST", base, { category: weapons.key, name: RIFLE_A, image_url: await upload(page, "sturm-a", [41, 182, 232]) });
+    const rifleA = await ok(page, "POST", base, { category: weapons.key, name: RIFLE_A, image_url: await upload(page, "sturm-a", [35, 170, 225]) });
     const rifleB = await ok(page, "POST", base, { category: weapons.key, name: RIFLE_B, image_url: await upload(page, "sturm-b", [0, 210, 106]) });
     await ok(page, "POST", base, { category: weapons.key, subcategory: subs.Schrotflinte, name: SHOTGUN, image_url: await upload(page, "flinte", [255, 159, 10]) });
     const sight = await ok(page, "POST", base, { category: attachments.key, name: SIGHT, weapon_class_ids: [subs.Sturmgewehr] });

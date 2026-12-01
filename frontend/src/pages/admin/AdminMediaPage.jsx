@@ -429,7 +429,7 @@ export default function AdminMediaPage() {
             checked={includeUserUploads}
             onChange={(e) => setIncludeUserUploads(e.target.checked)}
             data-testid="media-include-users"
-            className="accent-[#29B6E8]"
+            className="accent-brand"
           />
           Uploads von Mitgliedern
         </label>
@@ -506,7 +506,7 @@ export default function AdminMediaPage() {
         <details className="mt-4 border border-white/10 bg-[#0A0A0A] rounded-sm p-4 group">
           <summary className="cursor-pointer list-none flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
             <div>
-              <div className="tls-type-label text-[#29B6E8]">Medienpflege</div>
+              <div className="tls-type-label text-brand">Medienpflege</div>
               <p className="mt-1 tls-type-small text-white/45">Bereiche und das Einsortieren alter Uploads – nur bei Bedarf einblenden.</p>
             </div>
             <span className="tls-type-label text-white/45 group-open:text-white">Einblenden</span>
@@ -516,7 +516,7 @@ export default function AdminMediaPage() {
               onClick={auditScopes}
               disabled={auditingScopes}
               data-testid="media-scope-audit"
-              className="px-3 py-2 border border-white/10 hover:border-[#29B6E8]/60 hover:text-[#29B6E8] rounded-sm tls-type-label inline-flex items-center gap-2 disabled:opacity-50"
+              className="px-3 py-2 border border-white/10 hover:border-brand/60 hover:text-brand rounded-sm tls-type-label inline-flex items-center gap-2 disabled:opacity-50"
             >
               {auditingScopes ? "Prüfe..." : "Zuordnung prüfen"}
             </button>
@@ -535,7 +535,7 @@ export default function AdminMediaPage() {
                 key={scope}
                 type="button"
                 onClick={() => setScopeFilter(scope)}
-                className={`border rounded-sm px-2.5 py-1.5 ${scopeFilter === scope ? "border-[#29B6E8] text-[#29B6E8] bg-[#29B6E8]/10" : "border-white/10 hover:border-white/25"}`}
+                className={`border rounded-sm px-2.5 py-1.5 ${scopeFilter === scope ? "border-brand text-brand bg-brand/10" : "border-white/10 hover:border-white/25"}`}
               >
                 {MEDIA_SCOPE_LABELS[scope] || scope}: {count}
               </button>
@@ -548,7 +548,7 @@ export default function AdminMediaPage() {
         <details className="mt-4 border border-white/10 bg-[#121212] rounded-sm p-4 group" data-testid="media-quality-checklist">
           <summary className="cursor-pointer list-none flex flex-col gap-2 md:flex-row md:items-start md:justify-between">
             <div>
-              <div className="tls-type-label text-[#29B6E8]">Medien-Prüfung</div>
+              <div className="tls-type-label text-brand">Medien-Prüfung</div>
               <p className="mt-1 max-w-3xl tls-type-small text-white/50">
                 Zeigt, wo bei den Medien etwas nicht stimmt. Bildbeschreibungen pflegt ihr dort, wo das Bild steht – es kann in News, Event, Galerie oder beim Sponsor etwas anderes bedeuten.
               </p>
@@ -568,7 +568,7 @@ export default function AdminMediaPage() {
                   type="button"
                   disabled={!clickable}
                   onClick={() => check.filter && setScopeFilter(check.filter)}
-                  className={`rounded-sm border bg-[#0A0A0A] p-3 text-left transition ${clickable ? "hover:border-[#29B6E8]/60" : ""}`}
+                  className={`rounded-sm border bg-[#0A0A0A] p-3 text-left transition ${clickable ? "hover:border-brand/60" : ""}`}
                   style={{ borderColor: ok ? "rgba(255,255,255,0.1)" : `${color}66` }}
                 >
                   <div className="flex items-center justify-between gap-3">

@@ -47,7 +47,7 @@ export default function AdminSettingsPage() {
   const [queueSearch, setQueueSearch] = useState("");
   const queueSearchRef = useRef("");
   const [brand, setBrand] = useState({
-    club_name: "", tagline: "", site_title: "THE LION SQUAD - eSPORTS", site_description: "", primary_color: "#29B6E8",
+    club_name: "", tagline: "", site_title: "THE LION SQUAD - eSPORTS", site_description: "", primary_color: "#23AAE1",
     logo_url: "", logo_light_url: "", logo_dark_url: "", share_banner_url: "", mascot_url: "", qr_logo_url: "",
     favicon_url: "", favicon_light_url: "", favicon_dark_url: "", contact_email: "", domain: "", timezone: "Europe/Vienna",
     legal_name: "", legal_form: "eingetragener Verein nach österreichischem Vereinsrecht", zvr_number: "",
@@ -550,7 +550,7 @@ export default function AdminSettingsPage() {
       {rows.map(([key, label, hint]) => (
         <label key={key} className="flex items-start justify-between gap-4 p-5 cursor-pointer group" data-testid={`auth-toggle-${key}`}>
           <div>
-            <div className="tls-type-label group-hover:text-[#29B6E8] transition">{label}</div>
+            <div className="tls-type-label group-hover:text-brand transition">{label}</div>
             <p className="tls-type-small text-white/50 mt-1">{hint}</p>
           </div>
           <button
@@ -560,7 +560,7 @@ export default function AdminSettingsPage() {
             disabled={savingAuth || (key.startsWith("google_") && !authConfig.google_configured)}
             onClick={() => toggleAuth(key)}
             data-testid={`auth-switch-${key}`}
-            className={`relative w-12 h-6 rounded-full shrink-0 transition-colors disabled:opacity-50 ${authConfig[key] ? "bg-[#29B6E8]" : "bg-white/15"}`}
+            className={`relative w-12 h-6 rounded-full shrink-0 transition-colors disabled:opacity-50 ${authConfig[key] ? "bg-brand" : "bg-white/15"}`}
           >
             <span className={`absolute top-0.5 left-0.5 w-5 h-5 rounded-full bg-white transition-transform ${authConfig[key] ? "translate-x-6" : ""}`} />
           </button>
@@ -571,7 +571,7 @@ export default function AdminSettingsPage() {
 
   return (
     <AdminLayout>
-      <span className="tls-type-label text-[#29B6E8]" data-testid="settings-eyebrow">{sectionMeta.group}</span>
+      <span className="tls-type-label text-brand" data-testid="settings-eyebrow">{sectionMeta.group}</span>
       <h1 className="tls-type-title mt-1 mb-6" data-testid="settings-title">{sectionMeta.label}</h1>
 
       {tab === "auth" && section === "google" && <GoogleLoginSection authConfig={authConfig} setAuthConfig={setAuthConfig} savingAuth={savingAuth} testingGoogle={testingGoogle} saveAuth={saveAuth} testGoogleConfig={testGoogleConfig} authSwitches={authSwitches} />}

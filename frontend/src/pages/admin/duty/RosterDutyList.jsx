@@ -11,7 +11,7 @@ export function WishDutyList({ rows }) {
     <ul className="space-y-2" data-testid="duty-wishes-mine">
       {rows.map((row) => (
         <li key={row.id} data-testid={`duty-wishes-${row.id}`}
-          className={`rounded-sm border bg-[#121212] p-4 md:flex md:items-center md:gap-4 ${row.answered ? "border-white/10" : "border-[#29B6E8]/40"}`}>
+          className={`rounded-sm border bg-[#121212] p-4 md:flex md:items-center md:gap-4 ${row.answered ? "border-white/10" : "border-brand/40"}`}>
           <div className="min-w-0 flex-1">
             <div className="flex flex-wrap items-center gap-2">
               <ListChecks className="h-4 w-4 shrink-0 text-white/45" aria-hidden="true" />
@@ -37,7 +37,7 @@ export function RosterDutyList({ rows }) {
     <ul className="space-y-2" data-testid="duty-rosters-mine">
       {rows.map((row) => (
         <li key={row.id} data-testid={`duty-roster-${row.id}`}
-          className={`rounded-sm border bg-[#121212] p-4 md:flex md:items-center md:gap-4 ${row.unseen ? "border-[#29B6E8]/40" : "border-white/10"}`}>
+          className={`rounded-sm border bg-[#121212] p-4 md:flex md:items-center md:gap-4 ${row.unseen ? "border-brand/40" : "border-white/10"}`}>
           <div className="min-w-0 flex-1">
             <div className="flex flex-wrap items-center gap-2">
               <CalendarClock className="h-4 w-4 shrink-0 text-white/45" aria-hidden="true" />

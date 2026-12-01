@@ -130,7 +130,7 @@ export function StaffelParticipantsTab({ tournament, registrations, matches, lin
       {/* Solo-Liga (#1629, P2): Spieler melden sich selbst an - derselbe Eingang, Zuteilen ist der zweite Weg. */}
       <p className="flex flex-wrap items-center gap-x-2 gap-y-1 tls-type-small text-white/60" data-testid="staffel-entry-hint">
         {solo ? SOLO_ASSIGN_HINT : "Anmeldungen und Warteliste stehen im Eingang der Season."}
-        <Link to={seasonAnchorUrl(seasonId, "anmeldungen")} className="inline-flex min-h-[44px] items-center gap-1 font-bold text-[#29B6E8] hover:text-white" data-testid="staffel-entry-link">
+        <Link to={seasonAnchorUrl(seasonId, "anmeldungen")} className="inline-flex min-h-[44px] items-center gap-1 font-bold text-brand hover:text-white" data-testid="staffel-entry-link">
           Zum Eingang <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
         </Link>
       </p>
@@ -140,7 +140,7 @@ export function StaffelParticipantsTab({ tournament, registrations, matches, lin
           <span className="sr-only">{words.search}</span>
           <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-white/60" aria-hidden="true" />
           <input value={query} onChange={(event) => setQuery(event.target.value)} data-testid="staffel-reg-search" placeholder={words.search}
-            className="min-h-[44px] w-full rounded-sm border border-white/10 bg-[#0A0A0A] pl-10 pr-3 text-base text-white placeholder:text-white/55 focus:border-[#29B6E8]/60 focus:outline-none md:text-sm" />
+            className="min-h-[44px] w-full rounded-sm border border-white/10 bg-[#0A0A0A] pl-10 pr-3 text-base text-white placeholder:text-white/55 focus:border-brand/60 focus:outline-none md:text-sm" />
         </label>
       ) : null}
 

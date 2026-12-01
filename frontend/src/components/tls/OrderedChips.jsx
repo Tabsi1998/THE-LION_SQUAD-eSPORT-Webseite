@@ -9,9 +9,9 @@ export function OrderedChips({ legend, labels, keys, value, onChange, hint, test
         {keys.map((key) => {
           const position = value.indexOf(key);
           return (
-            <label key={key} className={`inline-flex min-h-[40px] items-center gap-2 rounded-sm border px-3 py-1.5 tls-type-small cursor-pointer select-none focus-within:outline focus-within:outline-1 focus-within:outline-[#29B6E8] ${position >= 0 ? "border-[#29B6E8]/70 bg-[#29B6E8]/10 text-white" : "border-white/10 bg-[#0A0A0A] text-white/65"}`}>
-              <input type="checkbox" checked={position >= 0} onChange={() => toggle(key)} className="accent-[#29B6E8]" data-testid={`${testPrefix}-${key}`} />
-              {position >= 0 ? <span className="font-bold tabular-nums text-[#29B6E8]">{position + 1}.</span> : null}
+            <label key={key} className={`inline-flex min-h-[40px] items-center gap-2 rounded-sm border px-3 py-1.5 tls-type-small cursor-pointer select-none focus-within:outline focus-within:outline-1 focus-within:outline-brand ${position >= 0 ? "border-brand/70 bg-brand/10 text-white" : "border-white/10 bg-[#0A0A0A] text-white/65"}`}>
+              <input type="checkbox" checked={position >= 0} onChange={() => toggle(key)} className="accent-brand" data-testid={`${testPrefix}-${key}`} />
+              {position >= 0 ? <span className="font-bold tabular-nums text-brand">{position + 1}.</span> : null}
               {labels[key]}
             </label>
           );

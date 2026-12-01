@@ -64,7 +64,7 @@ function TechnicalDetails({ error, report, canSeeLogs }) {
           </button>
           {copied ? <span className="tls-type-small text-white/60" role="status" data-testid="page-error-copied">{copied}</span> : null}
           {canSeeLogs && report?.id ? (
-            <Link to={`/admin/ops?tab=errors&q=${encodeURIComponent(report.id)}`} className="tls-type-small text-[#29B6E8] hover:underline" data-testid="page-error-log-link">
+            <Link to={`/admin/ops?tab=errors&q=${encodeURIComponent(report.id)}`} className="tls-type-small text-brand hover:underline" data-testid="page-error-log-link">
               Unter „Betrieb &amp; Logs“ ansehen
             </Link>
           ) : null}

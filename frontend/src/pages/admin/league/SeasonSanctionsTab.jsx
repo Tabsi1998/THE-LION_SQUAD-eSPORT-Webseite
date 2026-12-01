@@ -37,7 +37,7 @@ function ProofLinks({ proofs, count, testId }) {
       <span className="text-white/50">Nachweise:</span>
       {proofs.map((proof, index) => (
         <a key={proof.id} href={proof.type === "link" ? proof.link : chatAttachmentSrc(proof.url)} target="_blank" rel="noopener noreferrer nofollow"
-          className="inline-flex min-h-11 items-center gap-1 text-[#29B6E8] hover:underline">
+          className="inline-flex min-h-11 items-center gap-1 text-brand hover:underline">
           {proof.type === "link" ? "Video-Link" : proof.type === "file" ? "MOSS-Datei" : "Bild"} {index + 1}
           <ExternalLink className="h-3 w-3" aria-hidden="true" /><span className="sr-only">(öffnet in neuem Tab)</span>
         </a>
@@ -148,7 +148,7 @@ function SanctionForm({ seasonId, data, onDone, onCancel }) {
               <input type="checkbox" checked={form.proof_ids.includes(proof.id)} data-testid={`sanction-proof-${proof.id}`}
                 onChange={(event) => set("proof_ids", event.target.checked ? [...form.proof_ids, proof.id] : form.proof_ids.filter((id) => id !== proof.id))} />
               <span>{proof.type === "link" ? "Video-Link" : proof.type === "file" ? "MOSS-Datei" : "Bild"} {index + 1} · {formatWhen(proof.created_at)}</span>
-              <a href={proof.type === "link" ? proof.link : chatAttachmentSrc(proof.url)} target="_blank" rel="noopener noreferrer nofollow" className="text-[#29B6E8] hover:underline">ansehen</a>
+              <a href={proof.type === "link" ? proof.link : chatAttachmentSrc(proof.url)} target="_blank" rel="noopener noreferrer nofollow" className="text-brand hover:underline">ansehen</a>
             </label>
           )) : <p className="tls-type-small text-white/50">Zu diesem Spiel liegen keine Nachweise vor, die du sehen darfst. Sie kommen über Meldung, Vorfall oder Protest am Spiel dazu.</p>}
           <p className="tls-type-small text-white/45">Angehängte Nachweise bleiben, solange die Strafe läuft oder ein Einspruch offen ist.</p>
@@ -284,7 +284,7 @@ function SanctionCard({ item, superadmin, seasonId, onChanged }) {
         ) : null}
       </dl>
       <div className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1">
-        {item.match_id ? <Link to={`/matches/${item.match_id}`} className="inline-flex min-h-11 items-center tls-type-label text-[#29B6E8] hover:underline" data-testid={`sanction-match-${item.id}`}>Zum Spiel</Link> : null}
+        {item.match_id ? <Link to={`/matches/${item.match_id}`} className="inline-flex min-h-11 items-center tls-type-label text-brand hover:underline" data-testid={`sanction-match-${item.id}`}>Zum Spiel</Link> : null}
         <ProofLinks proofs={item.proofs || []} count={item.proof_count || 0} testId={`sanction-proofs-${item.id}`} />
       </div>
 

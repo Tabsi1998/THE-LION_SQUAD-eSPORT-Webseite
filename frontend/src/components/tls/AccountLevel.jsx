@@ -5,7 +5,7 @@ import { rankInfo } from "@/lib/loewenRang";
 
 // Löwen-Rang (#1452): der Titel ist der Rang-Name, wie im Backend und am Rahmen. Farben nur Cyan (Rang 1–5) und Gold
 // (ab Rang 6); `key` wählt die bestehenden Karten- und Leuchtklassen, Rang 12 bekommt den Puls.
-const BORDER = { rookie: "border-[#29B6E8]/40", pro: "border-[#29B6E8]/70", elite: "border-honor/70", legendary: "border-honor/80" };
+const BORDER = { rookie: "border-brand/40", pro: "border-brand/70", elite: "border-honor/70", legendary: "border-honor/80" };
 
 export function accountLevelTier(level) {
   const info = rankInfo(level);

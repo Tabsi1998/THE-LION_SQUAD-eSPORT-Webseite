@@ -21,9 +21,9 @@ export function NewsletterSection() {
 
   return (
     <div className="max-w-4xl space-y-4">
-      <div className="border border-[#29B6E8]/25 bg-[#29B6E8]/5 rounded-sm p-4 tls-type-small text-white/70" data-testid="newsletter-intro">
-        <div className="font-bold uppercase text-[#29B6E8] mb-1">Newsletter-Verlauf</div>
-        <p>News und Events gehen beim Veröffentlichen von selbst an alle mit Newsletter-Zustimmung. Senden und ein zweites Mal senden geht im Kasten „Verteilen“ im <Link to="/admin/news" className="text-[#29B6E8] hover:underline">News-</Link> und <Link to="/admin/events" className="text-[#29B6E8] hover:underline">Event-Editor</Link>. Hier steht, was wann hinausging.</p>
+      <div className="border border-brand/25 bg-brand/5 rounded-sm p-4 tls-type-small text-white/70" data-testid="newsletter-intro">
+        <div className="font-bold uppercase text-brand mb-1">Newsletter-Verlauf</div>
+        <p>News und Events gehen beim Veröffentlichen von selbst an alle mit Newsletter-Zustimmung. Senden und ein zweites Mal senden geht im Kasten „Verteilen“ im <Link to="/admin/news" className="text-brand hover:underline">News-</Link> und <Link to="/admin/events" className="text-brand hover:underline">Event-Editor</Link>. Hier steht, was wann hinausging.</p>
       </div>
       {error && <div className="border border-warn/40 bg-warn/10 rounded-sm p-4 tls-type-small" data-testid="newsletter-history-error">{error}</div>}
       {items === null && !error && <div className="tls-type-small text-white/45" role="status">Lade Verlauf …</div>}
@@ -32,7 +32,7 @@ export function NewsletterSection() {
           {items.map((row) => (
             <li key={`${row.kind}-${row.id}`} className="px-4 py-3 flex flex-wrap items-center gap-x-4 gap-y-1 tls-type-small" data-testid={`newsletter-history-${row.id}`}>
               <span className="tls-type-label px-2 py-0.5 rounded-sm border border-white/15 text-white/60">{KIND_LABELS[row.kind] || "Beitrag"}</span>
-              <Link to={row.kind === "event" ? `/admin/events/${row.id}` : `/admin/news/${row.id}`} className="font-semibold hover:text-[#29B6E8] min-w-0 break-words">{row.title || "Ohne Titel"}</Link>
+              <Link to={row.kind === "event" ? `/admin/events/${row.id}` : `/admin/news/${row.id}`} className="font-semibold hover:text-brand min-w-0 break-words">{row.title || "Ohne Titel"}</Link>
               <span className="text-white/55">{formatWhen(row.sent_at)} · an {row.sent_count === 1 ? "1 Person" : `${row.sent_count} Personen`}</span>
               <span className="text-white/45 tls-type-small">{VISIBILITY_LABELS[row.visibility] || "Öffentlich"}{row.sent_by ? ` · von Hand: ${row.sent_by}` : " · beim Veröffentlichen"}</span>
             </li>

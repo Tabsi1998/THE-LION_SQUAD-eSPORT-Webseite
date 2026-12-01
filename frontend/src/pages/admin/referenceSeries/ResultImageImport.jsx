@@ -129,7 +129,7 @@ export function ResultImageSummary({ image, rows, raceOcr = null }) {
   const [large, setLarge] = useState(false);
   if (image.busy) {
     return (
-      <div className="flex items-center gap-3 border border-[#29B6E8]/30 bg-[#29B6E8]/5 rounded-sm p-3" data-testid="result-image-reading" role="status" aria-live="polite">
+      <div className="flex items-center gap-3 border border-brand/30 bg-brand/5 rounded-sm p-3" data-testid="result-image-reading" role="status" aria-live="polite">
         <Picture src={image.picture} reading />
         <p className="tls-type-small text-white/75">Bild wird gelesen – das dauert ein paar Sekunden.</p>
       </div>
@@ -140,7 +140,7 @@ export function ResultImageSummary({ image, rows, raceOcr = null }) {
   const open = openImageItems({ rows, raceOcr });
   const header = imageHeader(result);
   return (
-    <section className={`border rounded-sm p-3 space-y-3 ${open ? "border-warn/40 bg-warn/[0.06]" : "border-[#29B6E8]/30 bg-[#29B6E8]/5"}`} data-testid="result-image-summary" aria-live="polite">
+    <section className={`border rounded-sm p-3 space-y-3 ${open ? "border-warn/40 bg-warn/[0.06]" : "border-brand/30 bg-brand/5"}`} data-testid="result-image-summary" aria-live="polite">
       <div className="flex items-start gap-3">
         {!large && (
           <button type="button" onClick={() => setLarge(true)} disabled={!image.picture} aria-label="Bild groß zeigen" className="group relative shrink-0 rounded-sm transition active:scale-[0.97] disabled:cursor-default" data-testid="result-image-enlarge">
@@ -150,7 +150,7 @@ export function ResultImageSummary({ image, rows, raceOcr = null }) {
         )}
         <div className="min-w-0 flex-1 space-y-1.5">
           <div className="flex items-start justify-between gap-2">
-            <h3 className="tls-type-label text-[#29B6E8]">Aus dem Bild gelesen</h3>
+            <h3 className="tls-type-label text-brand">Aus dem Bild gelesen</h3>
             <button type="button" onClick={image.dismiss} aria-label="Übersicht schließen" data-testid="result-image-dismiss" className="-m-1 p-1 rounded-sm text-white/45 hover:text-white transition active:scale-[0.97]"><X className="w-4 h-4" /></button>
           </div>
           <p className="tls-type-small text-white/80 tabular-nums" data-testid="result-image-counts">
@@ -215,7 +215,7 @@ export function ResultImageRowNote({ row, onConfirm, testId = "result-row-ocr" }
 export function ConfirmNamesBar({ count, confirmed = 0, onConfirm, onUndo, what = "Namen bzw. Teams", testId = "result-confirm-names" }) {
   if (confirmed) {
     return (
-      <div className="flex flex-wrap items-center gap-2 border border-[#29B6E8]/30 bg-[#29B6E8]/5 rounded-sm px-3 py-2 tls-type-small text-white/75" role="status" data-testid={`${testId}-done`}>
+      <div className="flex flex-wrap items-center gap-2 border border-brand/30 bg-brand/5 rounded-sm px-3 py-2 tls-type-small text-white/75" role="status" data-testid={`${testId}-done`}>
         <span className="flex-1 min-w-[12rem] tabular-nums">{confirmed} {what} aus dem Bild bestätigt.</span>
         <button type="button" onClick={onUndo} data-testid={`${testId}-undo`}
           className="tls-btn tls-btn--quiet px-2.5 py-1.5 rounded-sm tls-type-label inline-flex items-center gap-1">

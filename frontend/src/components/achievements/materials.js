@@ -31,7 +31,7 @@ export const MATERIAL_LOOKS = {
   },
   platinum: {
     name: "Platin", rank: 6,
-    base: "#1F6E88", light: "#8FE2FF", dark: "#0C2F3C", rim: "#29B6E8", ink: "#E6F9FF", glow: "#29B6E8",
+    base: "#20617A", light: "#85DAFC", dark: "#0B2530", rim: "#23AAE1", ink: "#E6F9FF", glow: "#23AAE1",
     texture: "ice", motion: "crystals",
   },
   diamond: {

@@ -293,7 +293,7 @@ export function AlbumPhotos({ album, onBack }) {
 
   return (
     <AdminLayout>
-      <button onClick={onBack} className="inline-flex items-center gap-2 tls-type-label text-white/50 hover:text-[#29B6E8] mb-4">
+      <button onClick={onBack} className="inline-flex items-center gap-2 tls-type-label text-white/50 hover:text-brand mb-4">
         <ArrowLeft className="w-3.5 h-3.5" /> Alben
       </button>
       <div className="flex items-center justify-between flex-wrap gap-3 mb-6">
@@ -308,7 +308,7 @@ export function AlbumPhotos({ album, onBack }) {
           <button type="button" onClick={() => setLinkOpen(true)} data-testid="gallery-video-link" className="inline-flex items-center gap-2 px-4 py-2 border border-[#9F7AEA]/40 text-[#C4B5FD] tls-type-label rounded-sm hover:bg-[#9F7AEA]/10">
             <LinkIcon className="w-3.5 h-3.5" /> Video-Link
           </button>
-          <label className={`inline-flex items-center gap-2 px-4 py-2 bg-[#29B6E8] text-black tls-type-label rounded-sm cursor-pointer ${uploading ? "opacity-50" : ""}`} data-testid="media-bulk-upload">
+          <label className={`inline-flex items-center gap-2 px-4 py-2 bg-brand text-black tls-type-label rounded-sm cursor-pointer ${uploading ? "opacity-50" : ""}`} data-testid="media-bulk-upload">
             <Upload className="w-3.5 h-3.5" /> {uploading ? "Lade hoch…" : "Medien hochladen"}
             <input type="file" accept={MEDIA_ACCEPT} multiple disabled={uploading} className="hidden" onChange={(e) => { onPickMedia(e.target.files); e.target.value = ""; }} />
           </label>
@@ -319,7 +319,7 @@ export function AlbumPhotos({ album, onBack }) {
       <div className="mb-6 border border-white/10 bg-[#101010] rounded-sm p-4">
         <div className="flex items-start justify-between gap-3 flex-wrap">
           <div>
-            <div className="inline-flex items-center gap-2 tls-type-label text-[#29B6E8]">
+            <div className="inline-flex items-center gap-2 tls-type-label text-brand">
               <Layers className="w-3.5 h-3.5" /> Album-Abschnitte
             </div>
             <div className="mt-2 flex flex-wrap gap-2">
@@ -329,7 +329,7 @@ export function AlbumPhotos({ album, onBack }) {
                 <div key={section.id} className="inline-flex items-center gap-2 rounded-sm border border-white/10 bg-black/20 px-2.5 py-1.5">
                   <span className="tls-type-label text-white">{section.title}</span>
                   <span className="tls-type-small text-quiet">#{section.order_index || 0}</span>
-                  <button type="button" onClick={() => setEditingSection(section)} className="text-white/45 hover:text-[#29B6E8]" aria-label={`${section.title} bearbeiten`}>
+                  <button type="button" onClick={() => setEditingSection(section)} className="text-white/45 hover:text-brand" aria-label={`${section.title} bearbeiten`}>
                     <Pencil className="w-3 h-3" />
                   </button>
                   <button type="button" onClick={() => deleteSection(section)} className="text-white/45 hover:text-live" aria-label={`${section.title} löschen`}>
@@ -389,11 +389,11 @@ export function AlbumPhotos({ album, onBack }) {
               ) : (
                 <div className="grid grid-cols-3 sm:grid-cols-4 md:grid-cols-5 lg:grid-cols-6 gap-2">
                   {group.items.map((p) => (
-                    <div key={p.id} className={`relative group aspect-square bg-[#0A0A0A] border ${checked.includes(p.id) ? "border-[#29B6E8] ring-2 ring-[#29B6E8]/30" : "border-white/10"}`}>
+                    <div key={p.id} className={`relative group aspect-square bg-[#0A0A0A] border ${checked.includes(p.id) ? "border-brand ring-2 ring-brand/30" : "border-white/10"}`}>
                       <GalleryAdminThumb item={p} />
                       <MediaBadge item={p} />
                       <label className="absolute left-0 top-0 z-[1] flex h-9 w-9 cursor-pointer items-center justify-center">
-                        <input type="checkbox" checked={checked.includes(p.id)} onChange={() => toggleChecked(p.id)} aria-label={`${p.caption || "Medium"} auswählen`} data-testid={`gallery-photo-check-${p.id}`} className="h-5 w-5 accent-[#29B6E8]" />
+                        <input type="checkbox" checked={checked.includes(p.id)} onChange={() => toggleChecked(p.id)} aria-label={`${p.caption || "Medium"} auswählen`} data-testid={`gallery-photo-check-${p.id}`} className="h-5 w-5 accent-brand" />
                       </label>
                       <select
                         value={sectionValue(p.section_id)}
@@ -449,12 +449,12 @@ export function AlbumPhotos({ album, onBack }) {
                       type="button"
                       onClick={() => toggleMedia(item)}
                       aria-pressed={active}
-                      className={`aspect-square border bg-[#0A0A0A] rounded-sm overflow-hidden relative ${active ? "border-[#29B6E8] ring-2 ring-[#29B6E8]/30" : "border-white/10 hover:border-[#29B6E8]/60"}`}
+                      className={`aspect-square border bg-[#0A0A0A] rounded-sm overflow-hidden relative ${active ? "border-brand ring-2 ring-brand/30" : "border-white/10 hover:border-brand/60"}`}
                       title={item.filename}
                     >
                       <GalleryAdminThumb item={item} />
                       <MediaBadge item={item} />
-                      {active && <span className="absolute top-1 right-1 bg-[#29B6E8] text-black tls-type-small font-black px-1.5 py-0.5 rounded-sm">OK</span>}
+                      {active && <span className="absolute top-1 right-1 bg-brand text-black tls-type-small font-black px-1.5 py-0.5 rounded-sm">OK</span>}
                     </button>
                   );
                 })}
@@ -463,7 +463,7 @@ export function AlbumPhotos({ album, onBack }) {
             <MediaLibraryMore library={media} testId="gallery-media" />
             <div className="mt-5 flex justify-end gap-2 border-t border-white/10 pt-4">
               <button type="button" onClick={() => setMediaOpen(false)} className="px-4 py-2 border border-white/10 text-white/60 rounded-sm tls-type-label">Abbrechen</button>
-              <button type="button" onClick={addSelectedMedia} disabled={!selectedMedia.length} data-testid="photo-media-add" className="px-5 py-2 bg-[#29B6E8] text-black rounded-sm tls-type-label disabled:opacity-50">Auswahl hinzufügen</button>
+              <button type="button" onClick={addSelectedMedia} disabled={!selectedMedia.length} data-testid="photo-media-add" className="px-5 py-2 bg-brand text-black rounded-sm tls-type-label disabled:opacity-50">Auswahl hinzufügen</button>
             </div>
           </div>
         </div>

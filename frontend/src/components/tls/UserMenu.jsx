@@ -18,7 +18,7 @@ function Avatar({ user }) {
   const label = user?.display_name || user?.username || "";
   const initials = (label || "TL").slice(0, 2).toUpperCase();
   return (
-    <span className="w-7 h-7 shrink-0 rounded-sm border border-white/15 bg-[#121212] overflow-hidden inline-flex items-center justify-center tls-type-small font-black text-[#29B6E8]">
+    <span className="w-7 h-7 shrink-0 rounded-sm border border-white/15 bg-[#121212] overflow-hidden inline-flex items-center justify-center tls-type-small font-black text-brand">
       {/* Im Kopf jeder Seite (#1227): die 160er Fassung statt des Originals - das waren oft über 1000 Pixel für 28. */}
       {url && !failed ? <LazyImg src={url} widths={[160]} sizes="28px" loading="eager" alt="" className="w-full h-full object-cover" onError={() => setFailed(true)} /> : <span>{initials}</span>}
     </span>
@@ -29,7 +29,7 @@ function Avatar({ user }) {
 // Abmelden kamen vorher als Zusatz zu `text-white/80` - und blieben im Browser weiß.
 const itemBase = "flex items-center gap-2.5 px-3 py-2.5 tls-type-label transition";
 const itemClass = `${itemBase} text-white/80 hover:bg-white/5 hover:text-white`;
-const adminClass = `${itemBase} text-[#29B6E8] hover:bg-[#29B6E8]/10`;
+const adminClass = `${itemBase} text-brand hover:bg-brand/10`;
 const logoutClass = `${itemBase} w-full text-left text-quiet hover:bg-quiet/10 border-t border-white/10`;
 
 export function UserMenu() {
@@ -76,7 +76,7 @@ export function UserMenu() {
         aria-haspopup="menu"
         aria-expanded={open}
         aria-label={`Benutzermenü ${name}`}
-        className={`inline-flex items-center gap-2 pl-1.5 pr-2.5 py-1.5 tls-type-label border rounded-sm transition ${open ? "border-[#29B6E8]/50 text-[#29B6E8] bg-[#29B6E8]/10" : "border-white/10 text-white/80 hover:border-[#29B6E8]/40 hover:text-[#29B6E8]"}`}
+        className={`inline-flex items-center gap-2 pl-1.5 pr-2.5 py-1.5 tls-type-label border rounded-sm transition ${open ? "border-brand/50 text-brand bg-brand/10" : "border-white/10 text-white/80 hover:border-brand/40 hover:text-brand"}`}
       >
         <Avatar user={user} />
         {/* Im Kopf bleibt der eigene Name einzeilig (#1314: die Kopfzeile behält ihre Höhe) - ganz steht er im title, im

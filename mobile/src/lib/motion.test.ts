@@ -19,8 +19,8 @@ test("Mikro-Werte, Farben fürs Aufleuchten und Puls-Varianten wie im Web", () =
   const web = fs.readFileSync(path.join(__dirname, "../../../frontend/src/lib/motion.js"), "utf8");
   expect(MICRO).toEqual({ count: 900, countStagger: 25, stagger: 50, staggerMax: 12, glow: 840 });
   expect(web).toContain(`MICRO = Object.freeze({ count: ${MICRO.count}, countStagger: ${MICRO.countStagger}, stagger: ${MICRO.stagger}, staggerMax: ${MICRO.staggerMax}, glow: ${MICRO.glow} })`);
-  expect(glowTones).toEqual({ brand: "#29B6E8", honor: "#FFD700", ok: "#1FD08E", pole: "#E879F9", fastest: "#C084FC" });
-  expect(pulseTones).toEqual({ honor: "#FFD700", brand: "#29B6E8", live: "#FF3B30", ok: "#1FD08E" });
+  expect(glowTones).toEqual({ brand: "#23AAE1", honor: "#FFD700", ok: "#1FD08E", pole: "#E879F9", fastest: "#C084FC" });
+  expect(pulseTones).toEqual({ honor: "#FFD700", brand: "#23AAE1", live: "#FF3B30", ok: "#1FD08E" });
   const system = fs.readFileSync(path.join(__dirname, "../../../frontend/src/styles/system.css"), "utf8");
   expect(system).toContain("--tls-pole-rgb: 232 121 249;");
   expect(system).toContain("--tls-fastest-rgb: 192 132 252;");

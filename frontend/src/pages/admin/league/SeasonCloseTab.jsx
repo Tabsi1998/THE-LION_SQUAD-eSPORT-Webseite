@@ -79,14 +79,14 @@ function Hints({ row }) {
       {row.hints.map((hint) => (
         <li key={hint.code} className="rounded-sm border border-white/10 p-3" data-testid={`close-hint-${row.tournament_id}-${hint.code}`}>
           <p className="flex items-start gap-2 tls-type-small font-semibold text-white">
-            <CircleAlert className="mt-0.5 h-4 w-4 shrink-0 text-[#29B6E8]" aria-hidden="true" />
+            <CircleAlert className="mt-0.5 h-4 w-4 shrink-0 text-brand" aria-hidden="true" />
             <span>{hint.label}</span>
           </p>
           <p className="mt-1 tls-type-small text-white/65">{hint.text}</p>
           <ul className="mt-2 space-y-1">
             {hint.items.map((item, index) => (
               <li key={`${item.url}-${index}`} className="tls-type-small">
-                <Link to={item.url} className="inline-flex min-h-11 min-w-0 items-center break-words text-[#29B6E8] hover:underline">{item.text}</Link>
+                <Link to={item.url} className="inline-flex min-h-11 min-w-0 items-center break-words text-brand hover:underline">{item.text}</Link>
               </li>
             ))}
           </ul>
@@ -121,7 +121,7 @@ function Checklist({ row, canResults, superadmin, onDecide }) {
                 <li key={`${item.url}-${index}`} className="flex flex-wrap items-center gap-x-3 gap-y-1 tls-type-small">
                   {blocker.code === CROSS_TIE || TIE_BLOCKERS[blocker.code]
                     ? <span className="min-w-0 break-words text-white/85">{item.text}</span>
-                    : <Link to={item.url} className="inline-flex min-h-11 min-w-0 items-center break-words text-[#29B6E8] hover:underline">{item.text}</Link>}
+                    : <Link to={item.url} className="inline-flex min-h-11 min-w-0 items-center break-words text-brand hover:underline">{item.text}</Link>}
                   {untilText(item) ? <span className="tls-type-small tabular-nums text-white/55">{untilText(item)}</span> : null}
                 </li>
               ))}
@@ -133,7 +133,7 @@ function Checklist({ row, canResults, superadmin, onDecide }) {
               {!row.can_decide ? (
                 <p className="tls-type-small text-white/65">
                   In dieser Season entscheidet die Leitung keinen Gleichstand. Nimm im Reiter{" "}
-                  <Link to="#punkte" className="text-[#29B6E8] hover:underline">Tabelle</Link> „Entscheid der Leitung“ als letztes Kriterium auf und übertrage die Vorgaben.
+                  <Link to="#punkte" className="text-brand hover:underline">Tabelle</Link> „Entscheid der Leitung“ als letztes Kriterium auf und übertrage die Vorgaben.
                 </p>
               ) : !canResults ? (
                 <p className="tls-type-small text-white/65">Den Entscheid trifft, wer in dieser Liga „Ergebnisse korrigieren“ darf.</p>
@@ -303,7 +303,7 @@ function StaffelCard({ row, data, canResults, onSheet }) {
 
       {row.closed ? (
         <div className="mt-3 space-y-1 tls-type-small text-white/75" data-testid={`close-final-${row.tournament_id}`}>
-          <p className="flex items-start gap-2"><Lock className="mt-0.5 h-4 w-4 shrink-0 text-[#29B6E8]" aria-hidden="true" />
+          <p className="flex items-start gap-2"><Lock className="mt-0.5 h-4 w-4 shrink-0 text-brand" aria-hidden="true" />
             <span>Abgeschlossen am {finalMoment(row.final.closed_at)} von {row.final.closed_by_name} · Fassung {row.final.version}
               {row.final.rules_label ? ` · Regelwerk ${row.final.rules_label}` : ""}</span></p>
           {row.final.champion ? (
@@ -313,8 +313,8 @@ function StaffelCard({ row, data, canResults, onSheet }) {
           {/* Belohnungen (F.4, #2214): mit dem Abschluss vergeben - Einzelheiten im Reiter „Belohnungen“. */}
           {row.rewards ? (
             <p className="flex items-center gap-2 tls-type-small text-white/70" data-testid={`close-rewards-${row.tournament_id}`}>
-              <Gift className="h-3.5 w-3.5 shrink-0 text-[#29B6E8]" aria-hidden="true" />
-              {row.rewards === 1 ? "1 Belohnung vergeben" : `${row.rewards} Belohnungen vergeben`} · <Link to="#belohnungen" className="text-[#29B6E8] hover:underline">Belohnungen</Link>
+              <Gift className="h-3.5 w-3.5 shrink-0 text-brand" aria-hidden="true" />
+              {row.rewards === 1 ? "1 Belohnung vergeben" : `${row.rewards} Belohnungen vergeben`} · <Link to="#belohnungen" className="text-brand hover:underline">Belohnungen</Link>
             </p>
           ) : null}
           {row.rewards && row.rewards_roster_fallback?.length ? (
@@ -417,7 +417,7 @@ export function SeasonCloseTab({ seasonId, canResults = false, canMatches = fals
       <p className="mt-4 tls-type-small text-white/45">
         Auf- und Abstieg ergeben sich aus dem Endstand (Zonen je Liga im Reiter „Ligen und Staffeln“). Ist alles abgeschlossen, legt „Neue Season aus …“ oben die nächste Season an.
         {" "}Sollen Auf- und Absteiger eine Nachricht bekommen, sobald der Endstand feststeht, oder die Teams ihren Platz erst zusagen:{" "}
-        <Link to="#startrechte" className="text-[#29B6E8] hover:underline" data-testid="season-close-start-rights">Startrechte</Link> im Reiter „Anmeldung und Kader“.
+        <Link to="#startrechte" className="text-brand hover:underline" data-testid="season-close-start-rights">Startrechte</Link> im Reiter „Anmeldung und Kader“.
       </p>
       {sheet?.kind === "close" ? <CloseSheet row={sheet.row} superadmin={data.superadmin} onClose={() => setSheet(null)} onDone={done} /> : null}
       {sheet?.kind === "reopen" ? <ReopenSheet row={sheet.row} superadmin={data.superadmin} successor={data.successor} onClose={() => setSheet(null)} onDone={done} /> : null}

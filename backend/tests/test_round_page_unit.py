@@ -16,7 +16,7 @@ def test_session_keys_are_readable_and_ascii():
 
 def test_colors_are_six_digit_hex_only():
     assert clean_hex("#FACC15") == "#facc15"
-    assert clean_hex(" #29b6e8 ") == "#29b6e8"
+    assert clean_hex(" #23aae1 ") == "#23aae1"
     for bad in ("facc15", "#fff", "#12345g", "", None, "#1234567"):
         assert clean_hex(bad) is None
     assert team_color_map({"team_colors": {"Probe  Löwen": "#FACC15", "Kaputt": "rot", "": "#000000"}}) == {

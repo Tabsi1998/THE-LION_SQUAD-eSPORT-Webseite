@@ -149,10 +149,10 @@ export default function AdminWidgetsPage() {
 
   return (
     <AdminLayout>
-      <span className="tls-type-label text-[#29B6E8]">Content</span>
+      <span className="tls-type-label text-brand">Content</span>
       <h1 className="tls-type-title mt-1 mb-6"><ShortCaps>Downloads & QR</ShortCaps></h1>
       <div className="mb-5 flex flex-wrap gap-2">
-        <button type="button" onClick={() => setMode("embed")} className={`px-4 py-2 rounded-sm tls-type-label ${mode === "embed" ? "bg-[#29B6E8] text-black" : "border border-white/10 text-white/60 hover:text-white"}`}>Display-Links</button>
+        <button type="button" onClick={() => setMode("embed")} className={`px-4 py-2 rounded-sm tls-type-label ${mode === "embed" ? "bg-brand text-black" : "border border-white/10 text-white/60 hover:text-white"}`}>Display-Links</button>
         <button type="button" onClick={() => setMode("qr")} className={`inline-flex items-center gap-2 px-4 py-2 rounded-sm tls-type-label ${mode === "qr" ? "bg-brand text-black" : "border border-white/10 text-white/60 hover:text-white"}`}><QrCode className="w-3.5 h-3.5" /> Vor-Ort QR</button>
       </div>
 
@@ -170,7 +170,7 @@ export default function AdminWidgetsPage() {
             <textarea readOnly value={iframe} rows={5} data-testid="widget-iframe" className="w-full bg-[#0A0A0A] border border-white/10 px-3 py-2 rounded-sm text-xs font-mono"/>
           </div>
           <div className="flex gap-2">
-            <button onClick={copy} disabled={!iframe} data-testid="widget-copy" className="px-4 py-2 bg-[#29B6E8] text-black font-bold uppercase tracking-wider rounded-sm inline-flex items-center gap-2 disabled:opacity-40"><Copy className="w-3.5 h-3.5"/> Kopieren</button>
+            <button onClick={copy} disabled={!iframe} data-testid="widget-copy" className="px-4 py-2 bg-brand text-black font-bold uppercase tracking-wider rounded-sm inline-flex items-center gap-2 disabled:opacity-40"><Copy className="w-3.5 h-3.5"/> Kopieren</button>
             {url && <a href={url} target="_blank" rel="noreferrer" className="px-4 py-2 border border-white/20 text-white font-bold uppercase tracking-wider rounded-sm inline-flex items-center gap-2"><Eye className="w-3.5 h-3.5"/> Vorschau</a>}
           </div>
         </div>
@@ -339,7 +339,7 @@ function QrCard({ item }) {
           <BrandedQRCode value={item.url} size={116} />
         </div>
         <div className="min-w-0 flex-1">
-          <div className="inline-flex items-center gap-2 tls-type-label text-[#29B6E8] print:text-black">
+          <div className="inline-flex items-center gap-2 tls-type-label text-brand print:text-black">
             <Icon className="w-3.5 h-3.5" /> {item.label}
           </div>
           <div className="mt-2 tls-type-card leading-tight break-words">{item.description}</div>

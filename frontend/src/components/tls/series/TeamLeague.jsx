@@ -321,7 +321,7 @@ function OwnMatch({ round, match, showTeam, withScore }) {
       <div className="flex items-start justify-between gap-3">
         {opponent ? (
           <p className="mt-2 tls-type-body leading-snug text-white font-semibold break-words [overflow-wrap:anywhere]">
-            {showTeam && match?.team && <span className="text-[#29B6E8]" data-testid="team-league-own-team">{match.team} </span>}
+            {showTeam && match?.team && <span className="text-brand" data-testid="team-league-own-team">{match.team} </span>}
             <span className="text-white/45 font-normal">gegen </span>{opponent}
             {side && <span className="ml-2 align-middle tls-type-label text-white/45">{side}</span>}
           </p>
@@ -393,7 +393,7 @@ function PlayerName({ player }) {
   return (
     <span className="flex items-center gap-2 min-w-0">
       {player.club_member && player.profile_slug && !player.name_hidden ? (
-        <Link to={`/members/${player.profile_slug}`} className="tls-standing-name text-white font-semibold hover:text-[#29B6E8] focus-visible:text-[#29B6E8]">{name}</Link>
+        <Link to={`/members/${player.profile_slug}`} className="tls-standing-name text-white font-semibold hover:text-brand focus-visible:text-brand">{name}</Link>
       ) : (
         <span className={`tls-standing-name ${player.name_hidden ? "text-white/40 italic" : "text-white font-medium"}`}>{name}</span>
       )}
@@ -403,7 +403,7 @@ function PlayerName({ player }) {
 }
 
 function RoundCell({ state }) {
-  if (state === "played") return <><Check className="inline h-3.5 w-3.5 text-[#29B6E8]" strokeWidth={3} aria-hidden="true" /><span className="sr-only">gespielt</span></>;
+  if (state === "played") return <><Check className="inline h-3.5 w-3.5 text-brand" strokeWidth={3} aria-hidden="true" /><span className="sr-only">gespielt</span></>;
   if (state === "bench") return <><span className="tls-tl-bench" aria-hidden="true">E</span><span className="sr-only">Ersatz</span></>;
   return <><span className="text-white/20" aria-hidden="true">–</span><span className="sr-only">nicht dabei</span></>;
 }
@@ -444,7 +444,7 @@ function Lineup({ lineup, rounds, ownTeams }) {
         <p className="mt-3 tls-type-small text-white/55">Noch kein Kader und keine Aufstellung eingetragen.</p>
       ) : (
         // eslint-disable-next-line jsx-a11y/no-noninteractive-tabindex -- eine scrollbare Fläche muss per Tastatur erreichbar sein (axe: scrollable-region-focusable)
-        <div role="region" aria-label="Kader" tabIndex={0} className="tls-standings mt-4 border border-white/10 rounded-md bg-[var(--tls-surface-1)] tls-swipe pb-0 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#29B6E8]">
+        <div role="region" aria-label="Kader" tabIndex={0} className="tls-standings mt-4 border border-white/10 rounded-md bg-[var(--tls-surface-1)] tls-swipe pb-0 focus:outline-none focus-visible:ring-2 focus-visible:ring-brand">
           <table className="w-full tls-type-small tabular-nums">
             <thead className="tls-type-label text-white/50">
               <tr className="border-b border-white/10">
@@ -493,7 +493,7 @@ function LeaguePath({ path, lineageSlug, tierOrder }) {
               <span className="block tls-type-small text-white/65 tabular-nums">
                 <span className={metal ? metal.text : undefined}>{pathRankLabel(season)}</span>
                 {season.points != null && <span> · {formatNumber(season.points)} Pkt</span>}
-                {season.status === "active" && <span className="ml-2 tls-type-label text-[#29B6E8]">läuft</span>}
+                {season.status === "active" && <span className="ml-2 tls-type-label text-brand">läuft</span>}
                 {notes[index] && <span className={`ml-2 tls-type-label ${SEASON_NOTE_TONES[notes[index]] || "text-zinc-400"}`} data-testid="team-league-season-note">{notes[index]}</span>}
               </span>
             </>

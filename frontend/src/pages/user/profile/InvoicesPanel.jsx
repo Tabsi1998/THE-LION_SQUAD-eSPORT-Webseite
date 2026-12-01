@@ -24,7 +24,7 @@ import { amountLine, dueLine, filterInvoices, invoiceLine, isOpenInvoice, outage
 const INVOICE_QUESTION = `/contact?topic=invoice&subject=${encodeURIComponent("Frage zu meiner Rechnung")}`;
 
 const TONE_CLASSES = {
-  info: "border-[#29B6E8]/50 text-[#29B6E8]",
+  info: "border-brand/50 text-brand",
   warn: "border-warn/60 text-warn",
   ok: "border-ok/40 text-ok",
   muted: "border-white/15 text-white/50",
@@ -117,7 +117,7 @@ export function InvoicesPanel() {
           )}
           <p className="mt-8 tls-type-small text-quiet" data-testid="invoices-help">
             Rechnungen kommen aus der Mitgliederverwaltung des Vereins. Stimmt etwas nicht?{" "}
-            <Link to={INVOICE_QUESTION} className="text-[#29B6E8] hover:underline" data-testid="invoices-contact">Schreib dem Kassier</Link>.
+            <Link to={INVOICE_QUESTION} className="text-brand hover:underline" data-testid="invoices-contact">Schreib dem Kassier</Link>.
           </p>
         </>
       )}

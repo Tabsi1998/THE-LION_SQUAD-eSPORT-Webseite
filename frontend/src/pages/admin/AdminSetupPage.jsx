@@ -45,7 +45,7 @@ export default function AdminSetupPage() {
 
   return (
     <AdminLayout>
-      <span className="tls-type-label text-[#29B6E8]">System</span>
+      <span className="tls-type-label text-brand">System</span>
       <h1 className="tls-type-title mt-1"><ShortCaps>Einrichtung &amp; FAQ</ShortCaps></h1>
       <p className="tls-type-body text-white/55 mt-2 max-w-3xl">
         Fragen und Antworten für den Admin: je Frage die Antwort, der Weg genau an die Stelle und – wo es eine gibt – die Anleitung Schritt für Schritt.
@@ -61,7 +61,7 @@ export default function AdminSetupPage() {
         <label className="relative block mb-4">
           <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-white/35" />
           <input value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Frage suchen – z. B. Webhook, Rechnung, Sponsor, Turnier …" data-testid="setup-faq-search"
-            className="w-full bg-[#0A0A0A] border border-white/10 rounded-sm pl-9 pr-3 py-2.5 text-sm focus:border-[#29B6E8] outline-none" />
+            className="w-full bg-[#0A0A0A] border border-white/10 rounded-sm pl-9 pr-3 py-2.5 text-sm focus:border-brand outline-none" />
         </label>
         <div className="tls-type-small text-quiet mb-4" data-testid="setup-faq-count">{shown} von {total} Fragen{query ? ` zu „${query}“` : ""}</div>
         {!topics.length && <div className="border border-dashed border-white/15 rounded-sm p-6 tls-type-small text-white/50" data-testid="setup-faq-empty">Keine Frage passt – anders formulieren oder unten im Menü suchen.</div>}
@@ -81,7 +81,7 @@ export default function AdminSetupPage() {
                       </summary>
                       <div className="px-4 pb-4 space-y-3">
                         <p className="tls-type-small text-white/70">{question.a}</p>
-                        <Link to={question.to} data-testid={`setup-faq-link-${question.key}`} className="inline-block tls-type-label text-[#29B6E8] hover:text-white">{question.label} →</Link>
+                        <Link to={question.to} data-testid={`setup-faq-link-${question.key}`} className="inline-block tls-type-label text-brand hover:text-white">{question.label} →</Link>
                         {question.guide && <SetupGuide guideKey={question.guide} status={status} open={status?.state === "missing"} />}
                       </div>
                     </details>

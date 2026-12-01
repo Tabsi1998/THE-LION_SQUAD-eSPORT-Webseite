@@ -163,7 +163,7 @@ async def _notify_contact(db, doc: dict, *, claim_board_hint: bool = False) -> N
         "<p>Falls dein Anliegen dringend ist, findest du uns auch auf Discord.</p>"
         "<hr style='border:0;border-top:1px solid #1F2937;margin:20px 0;'/>"
         "<p style='color:#6B7280;font-size:12px'>Deine Nachricht (Kopie):</p>"
-        "<blockquote style='margin:8px 0;padding:8px 12px;border-left:3px solid #29B6E8;color:#9CA3AF;font-size:13px'>{{message}}</blockquote>",
+        "<blockquote style='margin:8px 0;padding:8px 12px;border-left:3px solid #23AAE1;color:#9CA3AF;font-size:13px'>{{message}}</blockquote>",
     )
     user_subj, user_html = await render_template(
         "contact_auto_reply",
@@ -186,7 +186,7 @@ async def _notify_contact(db, doc: dict, *, claim_board_hint: bool = False) -> N
             "Neue Nachricht: {{topic}}",
             "<p><strong>Name:</strong> {{name}}<br/><strong>E-Mail:</strong> {{email}}<br/><strong>Thema:</strong> {{topic}}</p>"
             "<p><strong>Betreff:</strong> {{subject}}</p>"
-            "<blockquote style='margin:8px 0;padding:8px 12px;border-left:3px solid #29B6E8;color:#D1D5DB'>{{message}}</blockquote>"
+            "<blockquote style='margin:8px 0;padding:8px 12px;border-left:3px solid #23AAE1;color:#D1D5DB'>{{message}}</blockquote>"
             "<p style='color:#6B7280;font-size:12px'>ID: {{id}}</p>",
         ), {"topic": topic_label, "name": name, "email": email, "subject": subject, "message": message, "id": doc["id"]}, as_html=True)
         await mail_outbox.enqueue_mail(
@@ -361,7 +361,7 @@ async def _send_reply(doc: dict, reply: dict) -> None:
             "<div>{{reply}}</div>"
             "<hr style='border:0;border-top:1px solid #1F2937;margin:20px 0;'/>"
             "<p style='color:#6B7280;font-size:12px'>Deine Nachricht:</p>"
-            "<blockquote style='margin:8px 0;padding:8px 12px;border-left:3px solid #29B6E8;color:#9CA3AF;font-size:13px'>{{message}}</blockquote>",
+            "<blockquote style='margin:8px 0;padding:8px 12px;border-left:3px solid #23AAE1;color:#9CA3AF;font-size:13px'>{{message}}</blockquote>",
         ),
     )
     await mail_outbox.enqueue_mail(to=doc["email"], subject=subject, html=html, template_key="contact_reply", meta={"contact_id": doc["id"]},

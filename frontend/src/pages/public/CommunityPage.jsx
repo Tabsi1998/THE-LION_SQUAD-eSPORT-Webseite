@@ -61,7 +61,7 @@ export default function CommunityPage() {
   return (
     <PublicLayout>
       <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12">
-        <span className="tls-type-label text-[#29B6E8]">Community</span>
+        <span className="tls-type-label text-brand">Community</span>
         <h1 className="mt-2 tls-type-title">Konten, Teams & Verein</h1>
         <p className="mt-4 text-white/60 max-w-3xl" data-testid="community-explainer">
           <span className="text-white">Community-Konten</span> hat jeder mit Website-Konto und öffentlichem Profil. <span className="text-white">Vereinsmitglieder</span> sind die eingetragenen Mitglieder laut Mitgliederverwaltung – im Verzeichnis stehen die, die das wollen.
@@ -70,7 +70,7 @@ export default function CommunityPage() {
         <div className="mt-8 grid sm:grid-cols-2 lg:grid-cols-4 gap-3">
           {stats.map((s) => (
             <div key={s.label} className="border border-white/10 bg-[#121212] rounded-sm p-4">
-              <s.icon className="w-5 h-5 text-[#29B6E8]" />
+              <s.icon className="w-5 h-5 text-brand" />
               <div className="mt-3 tls-type-section">{loading ? "-" : s.value}</div>
               <div className="tls-type-label text-white/45">{s.label}</div>
             </div>
@@ -143,18 +143,18 @@ export default function CommunityPage() {
 
 function CommunityPaths() {
   const paths = [
-    { to: "/players", label: "Spieler", text: "Profile, Level und sichtbare Achievement-Signale.", icon: Users, color: "#29B6E8" },
+    { to: "/players", label: "Spieler", text: "Profile, Level und sichtbare Achievement-Signale.", icon: Users, color: "#23AAE1" },
     { to: "/teams", label: "Teams", text: "Teams, Co-Teams und gemeinsame Teamseiten.", icon: Shield, color: ROLE_COLORS.ok },
     { to: "/servers", label: "Server", text: "Aktive Community- und Vereinsserver.", icon: Server, color: "#9F7AEA" },
     { to: "/members", label: "Mitglieder", text: "Offizielle Vereinsprofile und Rollen.", icon: Crown, color: ROLE_COLORS.honor },
     { to: "/references", label: "Referenzen", text: "Turnier-, Event- und Community-Historie.", icon: Trophy, color: ROLE_COLORS.honor },
-    { to: "/achievements", label: "Erfolge", text: "Erfolg der Woche, Bestenliste und alle Erfolge mit Seltenheit.", icon: Medal, color: "#29B6E8" },
+    { to: "/achievements", label: "Erfolge", text: "Erfolg der Woche, Bestenliste und alle Erfolge mit Seltenheit.", icon: Medal, color: "#23AAE1" },
   ];
   return (
     <section className="mt-10 rounded-sm border border-white/10 bg-[#0D0D0D] p-4 md:p-5">
       <div className="flex flex-col gap-2 md:flex-row md:items-end md:justify-between">
         <div>
-          <div className="tls-type-label text-[#29B6E8]">Community-Welt</div>
+          <div className="tls-type-label text-brand">Community-Welt</div>
           <h2 className="mt-2 tls-type-section">Alles verbunden</h2>
         </div>
         <p className="max-w-xl tls-type-body text-white/55">
@@ -180,7 +180,7 @@ function CommunityPaths() {
 }
 
 function CommunityBlock({ title, text, to, cta, items, accent = "cyan", icon: Icon = Gamepad2 }) {
-  const color = accent === "gold" ? ROLE_COLORS.honor : accent === "green" ? ROLE_COLORS.ok : "#29B6E8";
+  const color = accent === "gold" ? ROLE_COLORS.honor : accent === "green" ? ROLE_COLORS.ok : "#23AAE1";
   return (
     <section className="tls-reveal-item border border-white/10 bg-[#121212] rounded-sm p-5">
       <div className="flex items-start justify-between gap-4">

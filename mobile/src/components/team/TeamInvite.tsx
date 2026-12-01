@@ -151,7 +151,7 @@ export function TeamJoinInvite({ teamId, token, signedIn, onSignIn, onJoined }: 
 
 const styles = StyleSheet.create({
   card: { gap: 12 },
-  inviteCard: { borderColor: "rgba(41,182,232,0.4)" },
+  inviteCard: { borderColor: "rgba(35,170,225,0.4)" },
   row: { alignItems: "center", flexDirection: "row", gap: 12 },
   qrPlaceholder: { backgroundColor: "rgba(255,255,255,0.06)", borderRadius: radius.lg, height: 112, width: 112 },
   text: { flex: 1, gap: 4 },

@@ -13,10 +13,10 @@ export default function AdminTournamentGuidePage() {
     <AdminLayout>
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
-          <h1 className="tls-type-title inline-flex items-center gap-3"><BookOpen className="w-7 h-7 text-[#29B6E8]" /> <ShortCaps>Turnier-Leitfaden</ShortCaps></h1>
+          <h1 className="tls-type-title inline-flex items-center gap-3"><BookOpen className="w-7 h-7 text-brand" /> <ShortCaps>Turnier-Leitfaden</ShortCaps></h1>
           <p className="mt-2 tls-type-body text-white/60 max-w-2xl">Welches Turnier man wie einstellt – aus den Regelwerken der großen Anbieter, übersetzt auf die Felder hier. Erst der Ablauf, der für jedes Spiel gilt, dann die Turnierform, dann das Format.</p>
         </div>
-        <Link to="/admin/tournaments/new" className="inline-flex items-center gap-2 px-4 py-2 bg-[#29B6E8] text-black tls-type-label rounded-sm" data-testid="guide-new-tournament">Turnier anlegen</Link>
+        <Link to="/admin/tournaments/new" className="inline-flex items-center gap-2 px-4 py-2 bg-brand text-black tls-type-label rounded-sm" data-testid="guide-new-tournament">Turnier anlegen</Link>
       </div>
 
       <nav className="mt-6 flex flex-wrap gap-2 tls-type-label" aria-label="Leitfaden">
@@ -26,18 +26,18 @@ export default function AdminTournamentGuidePage() {
       </nav>
 
       <section id="ablauf" className="mt-8 scroll-mt-24" data-testid="guide-steps">
-        <h2 className="tls-type-section inline-flex items-center gap-2"><ListChecks className="w-5 h-5 text-[#29B6E8]" /> 1 · Der Ablauf, unabhängig vom Spiel</h2>
+        <h2 className="tls-type-section inline-flex items-center gap-2"><ListChecks className="w-5 h-5 text-brand" /> 1 · Der Ablauf, unabhängig vom Spiel</h2>
         <ol className="mt-4 space-y-3">
           {GUIDE_STEPS.map((step, index) => (
             <li key={step.key} className="border border-white/10 rounded-sm bg-[#121212] p-4" data-testid={`guide-step-${step.key}`}>
               <div className="flex items-start gap-3">
-                <span className="w-7 h-7 shrink-0 rounded-sm bg-[#29B6E8]/15 text-[#29B6E8] tls-type-num inline-flex items-center justify-center">{index + 1}</span>
+                <span className="w-7 h-7 shrink-0 rounded-sm bg-brand/15 text-brand tls-type-num inline-flex items-center justify-center">{index + 1}</span>
                 <div className="min-w-0">
                   <div className="font-bold text-white">{step.title}</div>
                   <p className="mt-1 tls-type-small text-white/65">{step.why}</p>
                   <p className="mt-1 tls-type-small text-white/85"><span className="text-white/45">So einstellen: </span>{step.how}</p>
                   <div className="mt-2 flex flex-wrap gap-1.5">
-                    {step.fields.map((field) => <span key={field} className="px-2 py-0.5 border border-[#29B6E8]/30 text-[#29B6E8] rounded-sm tls-type-label">{field}</span>)}
+                    {step.fields.map((field) => <span key={field} className="px-2 py-0.5 border border-brand/30 text-brand rounded-sm tls-type-label">{field}</span>)}
                   </div>
                 </div>
               </div>
@@ -73,7 +73,7 @@ export default function AdminTournamentGuidePage() {
                     {/* Schritt 2 (#368): der Weg vom Leitfaden ins Formular - Format, Teamgröße,
                         Best-of und Spielregel-Vorgabe gesetzt, alles bleibt änderbar. */}
                     {kind.preset && (
-                      <Link to={presetLink(kind.key)} className="inline-flex items-center gap-1 px-3 py-1.5 border border-[#29B6E8]/50 text-[#29B6E8] hover:bg-[#29B6E8]/10 rounded-sm tls-type-label whitespace-nowrap" data-testid={`guide-preset-${kind.key}`}>
+                      <Link to={presetLink(kind.key)} className="inline-flex items-center gap-1 px-3 py-1.5 border border-brand/50 text-brand hover:bg-brand/10 rounded-sm tls-type-label whitespace-nowrap" data-testid={`guide-preset-${kind.key}`}>
                         Voreinstellung übernehmen
                       </Link>
                     )}

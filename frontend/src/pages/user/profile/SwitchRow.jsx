@@ -6,7 +6,7 @@
 export function SwitchRow({ label, description, hint, checked, onCheckedChange, disabled = false, testId }) {
   return (
     <div
-      className={`flex items-start justify-between gap-4 p-4 border rounded-sm bg-[#0A0A0A] ${checked && !disabled ? "border-[#29B6E8]/45" : "border-white/10"} ${disabled ? "opacity-50" : ""}`}
+      className={`flex items-start justify-between gap-4 p-4 border rounded-sm bg-[#0A0A0A] ${checked && !disabled ? "border-brand/45" : "border-white/10"} ${disabled ? "opacity-50" : ""}`}
     >
       <div className="min-w-0">
         <div className="font-bold text-white">{label}</div>
@@ -30,7 +30,7 @@ export function ProfileSwitch({ label, checked, onCheckedChange, disabled = fals
       onClick={() => onCheckedChange(!on)}
       data-testid={testId}
       data-state={on ? "checked" : "unchecked"}
-      className={`group tls-hit relative inline-flex h-6 w-11 shrink-0 items-center rounded-full border-2 border-transparent transition-colors duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#29B6E8] disabled:cursor-not-allowed ${on ? "bg-[#29B6E8]" : "bg-white/20"} ${className}`}
+      className={`group tls-hit relative inline-flex h-6 w-11 shrink-0 items-center rounded-full border-2 border-transparent transition-colors duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand disabled:cursor-not-allowed ${on ? "bg-brand" : "bg-white/20"} ${className}`}
     >
       {/* Kurzes Nachgeben beim Drücken (#1204): der Knopf dehnt sich zur Gegenseite, wie ein Finger, der ihn schiebt. */}
       <span

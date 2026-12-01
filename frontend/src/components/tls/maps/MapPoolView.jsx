@@ -46,13 +46,13 @@ export function MapPoolView({ pool, title = "Map-Pool", hint = "", headingId = "
   const showModes = groups.length > 1 || groups[0].mode;
   return (
     <section className={className} aria-labelledby={headingId} data-testid={testId}>
-      <h2 id={headingId} className={headingClass}>{Icon ? <Icon className="w-4 h-4 text-[#29B6E8]" aria-hidden="true" /> : null}{title}</h2>
+      <h2 id={headingId} className={headingClass}>{Icon ? <Icon className="w-4 h-4 text-brand" aria-hidden="true" /> : null}{title}</h2>
       {hint ? <p className="mt-1 tls-type-body text-white/55">{hint}</p> : null}
       <div className="mt-4 space-y-6">
         {groups.map((group) => (
           <div key={group.mode || "alle"} data-testid="map-pool-mode">
             {showModes ? (
-              <h3 className="mb-2 flex items-center gap-2 tls-type-label text-[#29B6E8]">
+              <h3 className="mb-2 flex items-center gap-2 tls-type-label text-brand">
                 {/* Modus-Symbol (#2266) aus dem Snapshot des Pools - ohne Bild das neutrale Symbol. */}
                 {group.mode ? <ModeIcon src={group.icon_url} size="sm" testId="map-pool-mode-icon" /> : null}
                 {group.label || group.mode}

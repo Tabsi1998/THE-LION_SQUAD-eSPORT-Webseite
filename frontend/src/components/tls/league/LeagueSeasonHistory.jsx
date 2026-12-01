@@ -24,7 +24,7 @@ export function LeagueSeasonHistory({ rows, showTeam = false, testId = "league-s
   return (
     <section data-testid={testId} aria-labelledby={`${testId}-title`}>
       <h2 id={`${testId}-title`} className="mb-4 flex items-center gap-2 tls-type-section">
-        <Layers className="h-5 w-5 text-[#29B6E8]" aria-hidden="true" /> Seasons
+        <Layers className="h-5 w-5 text-brand" aria-hidden="true" /> Seasons
       </h2>
       <ul className="divide-y divide-white/5 rounded-sm border border-white/10 bg-[#121212]">
         {rows.map((row, index) => (
@@ -33,7 +33,7 @@ export function LeagueSeasonHistory({ rows, showTeam = false, testId = "league-s
             <div className="min-w-0 flex-1 basis-56">
               <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
                 <p className="min-w-0 font-semibold text-white [overflow-wrap:anywhere]">
-                  {row.url ? <Link to={row.url} className="hover:text-[#29B6E8]">{row.league_name} · {row.season_name}</Link> : `${row.league_name} · ${row.season_name}`}
+                  {row.url ? <Link to={row.url} className="hover:text-brand">{row.league_name} · {row.season_name}</Link> : `${row.league_name} · ${row.season_name}`}
                 </p>
                 {/* Vereinsintern (#2521): eine Season, die Gäste nicht sehen - nur im Spielerprofil, der Server setzt `internal`. */}
                 {row.internal ? <InternalTag testId={`${testId}-${row.season_id}-internal`} /> : null}

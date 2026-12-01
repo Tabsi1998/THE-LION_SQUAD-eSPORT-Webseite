@@ -155,7 +155,7 @@ function Row({ p, onTakeBack }) {
         </div>
         <div className="min-w-0">
           {p.user_username ? (
-            <Link to={`/u/${encodeURIComponent(p.user_username)}`} className="font-bold hover:text-[#29B6E8] tls-wrap block">
+            <Link to={`/u/${encodeURIComponent(p.user_username)}`} className="font-bold hover:text-brand tls-wrap block">
               {p.user_display_name || p.user_username}
             </Link>
           ) : (
@@ -179,7 +179,7 @@ function Row({ p, onTakeBack }) {
         <div>von {p.issued_by_name}</div>
         <div className="mt-2 flex flex-wrap md:justify-end gap-2">
           {p.admin_url && (
-            <Link to={p.admin_url} data-testid={`pen-open-${p.ref_id}`} className="inline-flex items-center gap-1 px-2 py-1 border border-white/15 rounded-sm tls-type-label text-white/70 hover:text-[#29B6E8] hover:border-[#29B6E8]/50">
+            <Link to={p.admin_url} data-testid={`pen-open-${p.ref_id}`} className="inline-flex items-center gap-1 px-2 py-1 border border-white/15 rounded-sm tls-type-label text-white/70 hover:text-brand hover:border-brand/50">
               <ExternalLink className="w-3 h-3" aria-hidden="true" /> Öffnen
             </Link>
           )}

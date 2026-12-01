@@ -22,8 +22,8 @@ function CapabilityChoice({ value, onChange, idPrefix }) {
     <fieldset className="grid gap-2 sm:grid-cols-2" data-testid={`${idPrefix}-capabilities`}>
       <legend className="mb-2 tls-type-label text-white/60">Zuständig für</legend>
       {LEAGUE_CAPABILITIES.map((row) => (
-        <label key={row.key} className="flex min-h-[44px] cursor-pointer items-start gap-2.5 rounded-sm border border-white/10 px-3 py-2 tls-type-small has-[:checked]:border-[#29B6E8]/60 has-[:checked]:bg-[#29B6E8]/5 has-[:focus-visible]:outline has-[:focus-visible]:outline-1 has-[:focus-visible]:outline-[#29B6E8]">
-          <input type="checkbox" className="mt-0.5 accent-[#29B6E8]" checked={value.includes(row.key)} onChange={() => toggle(row.key)} data-testid={`${idPrefix}-${row.key}`} />
+        <label key={row.key} className="flex min-h-[44px] cursor-pointer items-start gap-2.5 rounded-sm border border-white/10 px-3 py-2 tls-type-small has-[:checked]:border-brand/60 has-[:checked]:bg-brand/5 has-[:focus-visible]:outline has-[:focus-visible]:outline-1 has-[:focus-visible]:outline-brand">
+          <input type="checkbox" className="mt-0.5 accent-brand" checked={value.includes(row.key)} onChange={() => toggle(row.key)} data-testid={`${idPrefix}-${row.key}`} />
           <span className="min-w-0 font-semibold text-white">
             {row.label}
             <span className="block tls-type-small font-normal leading-snug text-white/55">{row.hint}</span>
@@ -59,7 +59,7 @@ function StaffRow({ row, canGrant, busy, onSave, onRemove }) {
               Ändern
             </button>
             <button type="button" onClick={() => onRemove(row)} disabled={busy} aria-label={`${row.display_name} entfernen`}
-              className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-sm text-white/50 hover:text-live focus-visible:outline focus-visible:outline-1 focus-visible:outline-[#29B6E8]" data-testid={`league-staff-remove-${row.user_id}`}>
+              className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-sm text-white/50 hover:text-live focus-visible:outline focus-visible:outline-1 focus-visible:outline-brand" data-testid={`league-staff-remove-${row.user_id}`}>
               <Trash2 className="h-4 w-4" aria-hidden="true" />
             </button>
           </div>

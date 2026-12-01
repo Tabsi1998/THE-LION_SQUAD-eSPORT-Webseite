@@ -23,7 +23,7 @@ function SectionHead({ section }) {
   const note = modesNote(section);
   return (
     <div className="mb-2.5 flex flex-wrap items-center gap-x-2.5 gap-y-1" data-testid="allowed-section-head">
-      <h4 className="flex min-w-0 items-center gap-2 tls-type-label text-[#29B6E8]">
+      <h4 className="flex min-w-0 items-center gap-2 tls-type-label text-brand">
         <SubcategoryIcon src={section.icon_url} />
         <span className="break-words">{section.label}</span>
       </h4>
@@ -66,11 +66,11 @@ function WeaponTile({ entry, section, open, panelId, onToggle }) {
   return (
     <li className="min-w-0" data-testid="allowed-entry">
       <button type="button" onClick={onToggle} aria-expanded={open} aria-controls={panelId} data-testid="allowed-weapon-toggle"
-        className="group block w-full rounded-sm text-left focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#29B6E8]">
-        <EquipmentThumb src={entry.image_url} className={`transition-shadow duration-fast ${open ? "ring-1 ring-[#29B6E8]/70" : "group-hover:ring-1 group-hover:ring-white/25"}`} />
+        className="group block w-full rounded-sm text-left focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand">
+        <EquipmentThumb src={entry.image_url} className={`transition-shadow duration-fast ${open ? "ring-1 ring-brand/70" : "group-hover:ring-1 group-hover:ring-white/25"}`} />
         <span className="mt-1.5 block tls-type-small font-semibold leading-snug text-white break-words">{entry.name}</span>
         <Notes entry={entry} section={section} />
-        <span className={`mt-1 inline-flex items-center gap-1 tls-type-small font-semibold tabular-nums transition-colors duration-fast ${open ? "text-[#29B6E8]" : "text-white/60 group-hover:text-white"}`}
+        <span className={`mt-1 inline-flex items-center gap-1 tls-type-small font-semibold tabular-nums transition-colors duration-fast ${open ? "text-brand" : "text-white/60 group-hover:text-white"}`}
           data-testid="allowed-weapon-summary">
           {attachmentsSummary(entry.attachments)}
           <ChevronDown className={`h-3.5 w-3.5 transition-transform duration-fast ${open ? "rotate-180" : ""}`} aria-hidden="true" />
@@ -84,7 +84,7 @@ function AttachmentsPanel({ entry, id }) {
   const { banned = [] } = entry.attachments || {};
   const groups = (entry.attachments?.groups || []).filter((group) => group.entries?.length);
   return (
-    <li id={id} className="col-span-full min-w-0 rounded-sm border border-[#29B6E8]/30 bg-[#0A0A0A] p-3 sm:p-4" data-testid="allowed-attachments"
+    <li id={id} className="col-span-full min-w-0 rounded-sm border border-brand/30 bg-[#0A0A0A] p-3 sm:p-4" data-testid="allowed-attachments"
       aria-label={`Aufsätze für ${entry.name}`}>
       <p className="tls-type-small font-bold text-white/60">Erlaubte Aufsätze für <span className="text-white">{entry.name}</span></p>
       {/* „Gesperrt: …“ ganz oben, vor den Slots (Fabian, 05.11., #2305) - das will man zuerst wissen. */}
@@ -102,7 +102,7 @@ function AttachmentsPanel({ entry, id }) {
         {groups.map((group) => (
           <div key={group.label || "ohne"} data-testid="allowed-slot">
             {group.label ? (
-              <p className="mb-2 flex flex-wrap items-center gap-x-2 gap-y-0.5 tls-type-label text-[#29B6E8]">
+              <p className="mb-2 flex flex-wrap items-center gap-x-2 gap-y-0.5 tls-type-label text-brand">
                 <SubcategoryIcon src={group.icon_url} className="h-4 w-4" />
                 <span className="break-words">{group.label}</span>
                 {modesNote(group) ? <span className="font-semibold normal-case tracking-normal text-warn">{modesNote(group)}</span> : null}
@@ -159,7 +159,7 @@ export function AllowedEquipmentView({ data, title = "Erlaubte Ausrüstung", cla
     <section className={className} {...(hideTitle ? { "aria-label": title } : { "aria-labelledby": headingId })} data-testid={testId}>
       {hideTitle ? null : (
         <h2 id={headingId} className="flex items-center gap-2 tls-type-section">
-          <ShieldCheck className="h-5 w-5 text-[#29B6E8]" aria-hidden="true" />{title}
+          <ShieldCheck className="h-5 w-5 text-brand" aria-hidden="true" />{title}
         </h2>
       )}
       <p className={`${hideTitle ? "" : "mt-1 "}max-w-2xl tls-type-small text-white/60`} data-testid={`${testId}-intro`}>

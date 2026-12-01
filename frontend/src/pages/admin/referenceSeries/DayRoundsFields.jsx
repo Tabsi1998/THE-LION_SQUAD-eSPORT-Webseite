@@ -11,7 +11,7 @@ const SMALL_INPUT = `${INPUT_CLASS} !py-1.5 tls-type-small`;
 const LABEL = "tls-type-label text-white/45";
 const INVALID = "!border-warn/80";
 const CHIP = "px-2 py-1 rounded-sm border tls-type-label transition-colors active:scale-[0.97]";
-const CHIP_ON = "border-[#29B6E8] bg-[#29B6E8]/15 text-[#29B6E8]";
+const CHIP_ON = "border-brand bg-brand/15 text-brand";
 const CHIP_OFF = "border-white/10 text-white/50 hover:text-white";
 
 function setRound(row, index, values) {
@@ -120,7 +120,7 @@ export function BonusChips({ row, bonuses, open, number, onChange }) {
 export function DoubleUpToggle({ value, onChange }) {
   return (
     <label className="flex items-center gap-2 tls-type-small text-white/75" data-testid="result-double-up">
-      <input type="checkbox" checked={value} onChange={(event) => onChange(event.target.checked)} data-testid="result-double-up-toggle" className="accent-[#29B6E8]" />
+      <input type="checkbox" checked={value} onChange={(event) => onChange(event.target.checked)} data-testid="result-double-up-toggle" className="accent-brand" />
       <span><span className="font-bold text-white/90">Double Up</span> – Zweierteams, beide bekommen denselben Platz und dieselben Punkte</span>
     </label>
   );

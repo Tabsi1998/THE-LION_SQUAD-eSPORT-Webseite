@@ -19,7 +19,7 @@ export function HelpLink({ thema, schritt, className = "" }) {
   return (
     <Link to={target.to} target="_blank" rel="noopener" data-testid={`help-link-${schritt}`}
       aria-label={`Hilfe: ${target.label} (neuer Tab)`} title={`Hilfe: ${target.label}`}
-      className={`inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-white/50 transition hover:bg-[#29B6E8]/10 hover:text-[#29B6E8] focus-visible:text-[#29B6E8] relative before:absolute before:-inset-1.5 before:content-[''] ${className}`}>
+      className={`inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-white/50 transition hover:bg-brand/10 hover:text-brand focus-visible:text-brand relative before:absolute before:-inset-1.5 before:content-[''] ${className}`}>
       <CircleHelp className="h-[18px] w-[18px]" aria-hidden="true" />
     </Link>
   );

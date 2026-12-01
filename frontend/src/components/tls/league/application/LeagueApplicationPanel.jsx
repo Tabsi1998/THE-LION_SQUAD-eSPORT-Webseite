@@ -60,7 +60,7 @@ function OwnSquadRow({ row, onWithdraw, onChanged }) {
         {/* Offene Punkte (#2313): Die Anmeldung läuft, gesperrt wird erst beim Check-in - bis dahin bleibt sichtbar, was fehlt.
             Der Kasten sagt zuerst, dass die Anmeldung zählt (#2322); die Folge beim Spiel steht im Satz vom Server. */}
         {application && (row.shortfall || row.warnings?.length) ? (
-          <div className="mt-2 rounded-sm border border-[#29B6E8]/30 bg-[#29B6E8]/5 p-2 tls-type-small text-white/80" data-testid={`league-application-open-${row.squad_id}`}>
+          <div className="mt-2 rounded-sm border border-brand/30 bg-brand/5 p-2 tls-type-small text-white/80" data-testid={`league-application-open-${row.squad_id}`}>
             <p className="font-semibold text-white/90">Die Anmeldung zählt – fehlende Angaben halten euch nicht aus der Liga.</p>
             {row.shortfall ? <p className="mt-1 [overflow-wrap:anywhere]">{row.shortfall}</p> : null}
             {row.warnings?.length ? <ul className="mt-1 space-y-0.5 tls-type-small text-white/70">{row.warnings.map((text) => <li key={text} className="[overflow-wrap:anywhere]">{text}</li>)}</ul> : null}

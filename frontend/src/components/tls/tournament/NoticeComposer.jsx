@@ -182,7 +182,7 @@ export function NoticeComposer({ slug, tournament, stations = [] }) {
           maxLength={NOTICE_MAX}
           rows={2}
           placeholder="z. B. Pause bis 14:30"
-          className="mt-2 w-full resize-none rounded-sm border border-white/15 bg-black/40 px-3 py-2 text-base text-white placeholder:text-white/30 focus:border-[#29B6E8] focus:outline-none"
+          className="mt-2 w-full resize-none rounded-sm border border-white/15 bg-black/40 px-3 py-2 text-base text-white placeholder:text-white/30 focus:border-brand focus:outline-none"
           data-testid="notice-text-input"
         />
         <div className={`mt-1 text-right tls-type-small tabular-nums ${length > NOTICE_MAX - 20 ? "text-warn" : "text-quiet"}`} data-testid="notice-count">{length}/{NOTICE_MAX}</div>
@@ -193,7 +193,7 @@ export function NoticeComposer({ slug, tournament, stations = [] }) {
             {[["tournament", "Dieses Turnier"], ["event", "Ganzes Event"]].map(([key, label]) => {
               const disabled = key === "event" && (!hasEvent || !canEvent);
               return (
-                <button key={key} type="button" disabled={disabled} aria-pressed={target === key} onClick={() => setTarget(key)} className={`min-h-[40px] rounded-sm tls-type-label disabled:opacity-40 ${target === key ? "bg-[#29B6E8] text-black" : "text-white/60"}`} data-testid={`notice-target-${key}`}>
+                <button key={key} type="button" disabled={disabled} aria-pressed={target === key} onClick={() => setTarget(key)} className={`min-h-[40px] rounded-sm tls-type-label disabled:opacity-40 ${target === key ? "bg-brand text-black" : "text-white/60"}`} data-testid={`notice-target-${key}`}>
                   {label}
                 </button>
               );
@@ -213,7 +213,7 @@ export function NoticeComposer({ slug, tournament, stations = [] }) {
           <legend className="tls-type-label text-white/50">Steht für</legend>
           <div className="mt-2 grid grid-cols-5 gap-1 rounded-sm border border-white/10 bg-white/5 p-1" role="group">
             {NOTICE_DURATIONS.map(([minutes, label]) => (
-              <button key={minutes} type="button" aria-pressed={duration === minutes} onClick={() => setDuration(minutes)} className={`min-h-[40px] rounded-sm tls-type-small font-bold tabular-nums ${duration === minutes ? "bg-[#29B6E8] text-black" : "text-white/60"}`} data-testid={`notice-duration-${minutes}`}>
+              <button key={minutes} type="button" aria-pressed={duration === minutes} onClick={() => setDuration(minutes)} className={`min-h-[40px] rounded-sm tls-type-small font-bold tabular-nums ${duration === minutes ? "bg-brand text-black" : "text-white/60"}`} data-testid={`notice-duration-${minutes}`}>
                 {label}
               </button>
             ))}
@@ -221,8 +221,8 @@ export function NoticeComposer({ slug, tournament, stations = [] }) {
         </fieldset>
 
         <label className="mt-4 flex min-h-[44px] cursor-pointer items-center gap-3 tls-type-small text-white/85">
-          <input type="checkbox" checked={tv} onChange={(event) => setTv(event.target.checked)} className="h-5 w-5 accent-[#29B6E8]" data-testid="notice-tv" />
-          <MonitorPlay className="h-4 w-4 text-[#29B6E8]" aria-hidden="true" /> Auch am TV zeigen
+          <input type="checkbox" checked={tv} onChange={(event) => setTv(event.target.checked)} className="h-5 w-5 accent-brand" data-testid="notice-tv" />
+          <MonitorPlay className="h-4 w-4 text-brand" aria-hidden="true" /> Auch am TV zeigen
         </label>
         {canPause ? (
           <label className="flex min-h-[44px] cursor-pointer items-center gap-3 tls-type-small text-white/85" data-testid="notice-pause-row">

@@ -21,7 +21,7 @@ const statusClasses = {
   online: "border-ok/40 bg-ok/10 text-ok",
   offline: "border-white/15 bg-white/5 text-white/45",
   maintenance: "border-warn/40 bg-warn/10 text-warn",
-  planned: "border-[#29B6E8]/40 bg-[#29B6E8]/10 text-[#29B6E8]",
+  planned: "border-brand/40 bg-brand/10 text-brand",
 };
 
 function gameName(server) {
@@ -97,7 +97,7 @@ export default function ServersPage() {
   return (
     <PublicLayout>
       <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-14">
-        <span className="tls-type-label text-[#29B6E8]">Community</span>
+        <span className="tls-type-label text-brand">Community</span>
         <h1 className="mt-3 pb-2 tls-type-title leading-[0.95]"><ShortCaps>Server</ShortCaps></h1>
         <p className="mt-4 max-w-3xl text-white/65">
           Unsere Community- und Vereinsserver. Öffentliche Server sind direkt sichtbar, Community-Server nach dem Anmelden und Vereinsserver nur für aktive Vereinsmitglieder.
@@ -111,9 +111,9 @@ export default function ServersPage() {
         </div>
 
         {!user && (
-          <div className="mt-6 border border-[#29B6E8]/25 bg-[#29B6E8]/10 rounded-sm p-4 tls-type-small text-white/70 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+          <div className="mt-6 border border-brand/25 bg-brand/10 rounded-sm p-4 tls-type-small text-white/70 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
             <div className="flex items-start gap-3">
-              <Lock className="w-4 h-4 text-[#29B6E8] mt-0.5 shrink-0" />
+              <Lock className="w-4 h-4 text-brand mt-0.5 shrink-0" />
               <span>Nach dem Anmelden siehst du zusätzlich Server, die nur für registrierte Community-Konten freigegeben sind.</span>
             </div>
             <Link to="/login?next=/servers" className="tls-btn tls-btn--secondary inline-flex justify-center px-4 py-2 tls-type-label rounded-sm">
@@ -143,7 +143,7 @@ export default function ServersPage() {
 }
 
 function Stat({ label, value, icon: Icon, tone }) {
-  const color = tone === "green" ? "text-ok" : tone === "gold" ? "text-honor" : "text-[#29B6E8]";
+  const color = tone === "green" ? "text-ok" : tone === "gold" ? "text-honor" : "text-brand";
   return (
     <div className="border border-white/10 bg-[#121212] rounded-sm p-4">
       <div className="flex items-center justify-between gap-2">
@@ -243,7 +243,7 @@ function ServerCard({ server }) {
 
   return (
     <article className={`group relative overflow-hidden border rounded-sm bg-[#101010] min-h-[19rem] flex flex-col transition ${status === "maintenance" ? "border-warn/45" : "border-white/10 hover:border-white/20"}`}>
-      <div className={`h-1 ${status === "online" ? "bg-ok" : status === "maintenance" ? "bg-warn" : status === "planned" ? "bg-[#29B6E8]" : "bg-white/10"}`} />
+      <div className={`h-1 ${status === "online" ? "bg-ok" : status === "maintenance" ? "bg-warn" : status === "planned" ? "bg-brand" : "bg-white/10"}`} />
       {status === "maintenance" && <MaintenanceTape text={maintenanceBandText} />}
 
       <div className="p-5 flex flex-col grow">
@@ -251,7 +251,7 @@ function ServerCard({ server }) {
           <div className="flex items-start gap-3 min-w-0">
             <GameServerIcon server={server} />
             <div className="min-w-0 max-w-full pt-0.5">
-              <div className="flex items-center gap-2 tls-type-label text-[#29B6E8] min-w-0">
+              <div className="flex items-center gap-2 tls-type-label text-brand min-w-0">
                 <Gamepad2 className="w-3 h-3 shrink-0" />
                 <span className="tls-wrap">{gameName(server)}</span>
               </div>
@@ -265,8 +265,8 @@ function ServerCard({ server }) {
 
         {server.description && <p className="mt-4 tls-type-body leading-relaxed text-white/60 line-clamp-3">{server.description}</p>}
         {server.modding_enabled && (
-          <div className="mt-4 border border-[#29B6E8]/25 bg-[#29B6E8]/5 rounded-sm p-3" data-testid="server-mod-resources">
-            <span className="tls-type-label text-[#29B6E8]">Modded</span>
+          <div className="mt-4 border border-brand/25 bg-brand/5 rounded-sm p-3" data-testid="server-mod-resources">
+            <span className="tls-type-label text-brand">Modded</span>
             {(modResources.length > 0 || server.modding_notes) && (
               <details className="mt-2">
                 <summary className="cursor-pointer py-2 tls-type-small font-bold text-white/80">Mods & Einrichtung{modResources.length ? ` (${modResources.length})` : ""}</summary>
@@ -274,9 +274,9 @@ function ServerCard({ server }) {
                 <ul className="mt-3 space-y-2">
                   {modResources.map((item, index) => (
                     <li key={index}>
-                      <a href={safeResourceUrl(item.url)} target="_blank" rel="noopener noreferrer" className="flex min-h-11 items-center justify-between gap-3 border border-white/15 rounded-sm px-3 py-2 tls-type-small hover:border-[#29B6E8]/60">
-                        <span className="min-w-0 break-words"><span className="block tls-type-label text-[#29B6E8]">{serverResourceLabels[item.kind] || "Download"}</span>{item.label || serverResourceLabels[item.kind] || "Download"}{item.version && <span className="block tls-type-small text-white/55">Version: {item.version}</span>}</span>
-                        <ExternalLink aria-label="Öffnet in neuem Tab" className="w-4 h-4 shrink-0 text-[#29B6E8]" />
+                      <a href={safeResourceUrl(item.url)} target="_blank" rel="noopener noreferrer" className="flex min-h-11 items-center justify-between gap-3 border border-white/15 rounded-sm px-3 py-2 tls-type-small hover:border-brand/60">
+                        <span className="min-w-0 break-words"><span className="block tls-type-label text-brand">{serverResourceLabels[item.kind] || "Download"}</span>{item.label || serverResourceLabels[item.kind] || "Download"}{item.version && <span className="block tls-type-small text-white/55">Version: {item.version}</span>}</span>
+                        <ExternalLink aria-label="Öffnet in neuem Tab" className="w-4 h-4 shrink-0 text-brand" />
                       </a>
                     </li>
                   ))}
@@ -311,7 +311,7 @@ function ServerCard({ server }) {
               <span>{pct}%</span>
             </div>
             <div className="mt-2 h-1.5 bg-white/10 rounded-sm overflow-hidden">
-              <div className={`h-full ${status === "online" ? "bg-ok" : "bg-[#29B6E8]"}`} style={{ width: `${pct}%` }} />
+              <div className={`h-full ${status === "online" ? "bg-ok" : "bg-brand"}`} style={{ width: `${pct}%` }} />
             </div>
           </div>
         )}
@@ -324,9 +324,9 @@ function ServerCard({ server }) {
 
         <div className="mt-auto pt-5 space-y-2">
           {server.address && (
-            <button type="button" onClick={copyAddress} className="w-full text-left font-mono tls-type-small border border-white/10 bg-black/30 rounded-sm px-3 py-2 text-white/75 break-all hover:border-[#29B6E8]/50 hover:text-white transition inline-flex items-center justify-between gap-3">
+            <button type="button" onClick={copyAddress} className="w-full text-left font-mono tls-type-small border border-white/10 bg-black/30 rounded-sm px-3 py-2 text-white/75 break-all hover:border-brand/50 hover:text-white transition inline-flex items-center justify-between gap-3">
               <span>{server.address}</span>
-              <Clipboard className="w-3.5 h-3.5 shrink-0 text-[#29B6E8]" />
+              <Clipboard className="w-3.5 h-3.5 shrink-0 text-brand" />
             </button>
           )}
           {server.password_hint && <div className="tls-type-small text-brand/80">{server.password_hint}</div>}

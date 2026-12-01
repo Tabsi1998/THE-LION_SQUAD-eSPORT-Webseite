@@ -18,7 +18,7 @@ function rule(selector, source = css) {
 test("die fünf Arten haben je ihren Stil, Fokus ist für alle sichtbar, Hover nur mit Maus", () => {
   expect(rule(".tls-btn--primary")).toMatch(/background-color: var\(--tls-cyan\)/);
   expect(rule(".tls-btn--primary")).toMatch(/background-image: linear-gradient/);
-  expect(rule(".tls-btn--secondary")).toMatch(/border: 1px solid rgba\(41, 182, 232/);
+  expect(rule(".tls-btn--secondary")).toMatch(/border: 1px solid rgb\(var\(--tls-brand-rgb\) \/ 0\.55\)/);
   expect(rule(".tls-btn--quiet")).toMatch(/border: 1px solid rgba\(255, 255, 255/);
   expect(rule(".tls-btn--danger")).toMatch(/border: 1px solid rgba\(255, 59, 48/);
   expect(rule(".tls-btn--honor")).toMatch(/background-color: var\(--tls-gold\)/);

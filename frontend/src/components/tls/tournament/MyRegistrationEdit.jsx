@@ -104,7 +104,7 @@ export function MyRegistrationEdit({ tournament, registration, onSaved }) {
   if (!details?.can_edit) return null;
   return (
     <>
-      <button type="button" onClick={() => setOpen(true)} data-testid="my-registration-edit" className="tls-hit inline-flex items-center gap-1.5 tls-type-label text-white/60 hover:text-[#29B6E8]">
+      <button type="button" onClick={() => setOpen(true)} data-testid="my-registration-edit" className="tls-hit inline-flex items-center gap-1.5 tls-type-label text-white/60 hover:text-brand">
         <Pencil className="w-3.5 h-3.5" /> Angaben ändern
       </button>
       {open && (

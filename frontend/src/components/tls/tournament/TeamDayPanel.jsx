@@ -75,8 +75,8 @@ export function TeamDayPanel({ tournament }) {
     <div className="mt-4 border-t border-white/10 pt-4 space-y-5" data-testid="team-day">
       <section data-testid="team-lineup">
         <div className="flex items-center justify-between gap-3">
-          <div className="tls-type-label flex items-center gap-2"><Users className="w-4 h-4 text-[#29B6E8]" /> Wer spielt heute?</div>
-          <span className={`tls-type-small font-bold ${valid ? "text-[#29B6E8]" : "text-white/55"}`} data-testid="team-lineup-count">{chosen.length} von {size}</span>
+          <div className="tls-type-label flex items-center gap-2"><Users className="w-4 h-4 text-brand" /> Wer spielt heute?</div>
+          <span className={`tls-type-small font-bold ${valid ? "text-brand" : "text-white/55"}`} data-testid="team-lineup-count">{chosen.length} von {size}</span>
         </div>
         <ul className="mt-2 divide-y divide-white/5 border border-white/10 rounded-sm bg-black/20">
           {data.members.map((member) => {
@@ -91,13 +91,13 @@ export function TeamDayPanel({ tournament }) {
                     onChange={() => toggle(member.id)}
                     aria-label={`${member.display_name} spielt`}
                     data-testid={`team-lineup-toggle-${member.id}`}
-                    className="w-4 h-4 accent-[#29B6E8]"
+                    className="w-4 h-4 accent-brand"
                   />
                 ) : (
-                  <span className={`w-4 h-4 inline-flex items-center justify-center ${on ? "text-[#29B6E8]" : "text-white/20"}`}>{on ? <Check className="w-4 h-4" /> : "·"}</span>
+                  <span className={`w-4 h-4 inline-flex items-center justify-center ${on ? "text-brand" : "text-white/20"}`}>{on ? <Check className="w-4 h-4" /> : "·"}</span>
                 )}
                 <span className={`flex-1 ${nameWrapClass(member.display_name)} tls-type-small font-bold`}><BreakableName>{member.display_name}</BreakableName></span>
-                <span className={`tls-type-label ${on ? "text-[#29B6E8]" : "text-white/45"}`}>{label}</span>
+                <span className={`tls-type-label ${on ? "text-brand" : "text-white/45"}`}>{label}</span>
               </li>
             );
           })}
@@ -115,17 +115,17 @@ export function TeamDayPanel({ tournament }) {
       {pres.enabled ? (
         <section data-testid="team-presence">
           <div className="flex items-center justify-between gap-3">
-            <div className="tls-type-label flex items-center gap-2"><UserCheck className="w-4 h-4 text-[#29B6E8]" /> Wer ist da?</div>
-            <span className="tls-type-small font-bold text-[#29B6E8]" data-testid="team-presence-count">{presenceLine(pres)}</span>
+            <div className="tls-type-label flex items-center gap-2"><UserCheck className="w-4 h-4 text-brand" /> Wer ist da?</div>
+            <span className="tls-type-small font-bold text-brand" data-testid="team-presence-count">{presenceLine(pres)}</span>
           </div>
           <div className="mt-2 h-1.5 bg-white/10 rounded-full overflow-hidden">
-            <div className="h-full bg-[#29B6E8] rounded-full" style={{ width: `${pres.total ? Math.round((pres.count / pres.total) * 100) : 0}%` }} />
+            <div className="h-full bg-brand rounded-full" style={{ width: `${pres.total ? Math.round((pres.count / pres.total) * 100) : 0}%` }} />
           </div>
           <ul className="mt-2 space-y-1">
             {data.members.filter((member) => counted.has(member.id)).map((member) => (
               <li key={member.id} className="flex items-center justify-between gap-3 tls-type-small" data-testid={`team-presence-${member.id}`}>
                 <span className={nameWrapClass(member.display_name)}><BreakableName>{member.display_name}</BreakableName></span>
-                <span className={`tls-type-label ${present[member.id] ? "text-[#29B6E8]" : "text-quiet"}`}>
+                <span className={`tls-type-label ${present[member.id] ? "text-brand" : "text-quiet"}`}>
                   {present[member.id] ? `da · ${formatClock(present[member.id])}` : "fehlt"}
                 </span>
               </li>

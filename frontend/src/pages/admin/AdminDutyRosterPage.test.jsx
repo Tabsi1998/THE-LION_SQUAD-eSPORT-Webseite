@@ -191,7 +191,7 @@ test("Kleinigkeiten: Reiter zählt alle Hinweise, die Tageszeile die des Tages, 
   expect(screen.getByTestId("duty-day-summary")).not.toHaveTextContent("Hinweise");
   const legend = screen.getByTestId("duty-legend");
   expect(legend).toHaveTextContent("Ohne Vorgabe");
-  expect(legend.innerHTML).not.toContain("29B6E8");
+  expect(legend.innerHTML).not.toMatch(/23AAE1|(?:bg|border)-brand\b/i);
 });
 
 test("Geprüft auch für „Absage zurückgenommen“ allein; das Banner nennt, wie viele Dienste auf einem anderen Tag liegen", async () => {

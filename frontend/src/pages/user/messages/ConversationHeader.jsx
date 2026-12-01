@@ -16,7 +16,7 @@ function ChatAvatar({ user }) {
   const label = user?.display_name || user?.username || "";
   const initials = (label || "?").slice(0, 2).toUpperCase();
   return (
-    <span className="w-9 h-9 shrink-0 rounded-sm border border-white/15 bg-[#0A0A0A] overflow-hidden inline-flex items-center justify-center tls-type-small font-black text-[#29B6E8]" aria-hidden="true" data-testid="conversation-avatar">
+    <span className="w-9 h-9 shrink-0 rounded-sm border border-white/15 bg-[#0A0A0A] overflow-hidden inline-flex items-center justify-center tls-type-small font-black text-brand" aria-hidden="true" data-testid="conversation-avatar">
       {url && !failed ? <LazyImg src={url} widths={[160]} sizes="36px" loading="eager" alt="" className="w-full h-full object-cover" onError={() => setFailed(true)} /> : <span>{initials}</span>}
     </span>
   );

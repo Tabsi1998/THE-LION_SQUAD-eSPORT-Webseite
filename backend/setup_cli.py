@@ -6,6 +6,7 @@ Usage:
     # or locally:
     cd /app/backend && python setup_cli.py
 """
+from services.brand_colors import BRAND_HEX
 import asyncio
 import getpass
 import sys
@@ -127,7 +128,7 @@ async def main():
     tagline = ask("Tagline / Untertitel", "eSports Verein")
     domain = ask("Öffentliche Domain", "lionsquad.at")
     timezone_str = ask("Zeitzone", "Europe/Vienna")
-    primary_color = ask("Akzentfarbe (HEX)", "#29B6E8")
+    primary_color = ask("Akzentfarbe (HEX)", BRAND_HEX)
 
     print(f"\n{BOLD}[2/6]{RESET} Superadmin Account")
     admin_email = ask("Admin E-Mail", os.environ.get("ADMIN_EMAIL", "admin@lionsquad.at"))

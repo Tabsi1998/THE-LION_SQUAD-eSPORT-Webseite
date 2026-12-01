@@ -294,7 +294,7 @@ const styles = StyleSheet.create({
     // Tippfläche ab 48 Punkten (a11y-Prüfung).
     minHeight: 48, paddingHorizontal: 14,
   },
-  chipActive: { backgroundColor: "rgba(41,182,232,0.16)", borderColor: "rgba(41,182,232,0.55)" },
+  chipActive: { backgroundColor: "rgba(35,170,225,0.16)", borderColor: "rgba(35,170,225,0.55)" },
   chipText: { fontWeight: "800" },
   chipTextActive: { color: colors.cyan },
   planArea: { overflow: "hidden", paddingHorizontal: 0, paddingVertical: 0 },

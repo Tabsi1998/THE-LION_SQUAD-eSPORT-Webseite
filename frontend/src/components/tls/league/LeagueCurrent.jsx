@@ -20,7 +20,7 @@ function Row({ row, index, nameOf, testId }) {
       <LeagueBadge badge={row.badge} size="card" label={false} decorative index={index} testId={`${id}-badge`} />
       <div className="min-w-0">
         <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
-          <span className="tls-type-label text-[#29B6E8] [overflow-wrap:anywhere]" data-testid={`${id}-label`}>
+          <span className="tls-type-label text-brand [overflow-wrap:anywhere]" data-testid={`${id}-label`}>
             {row.staffel_label || [label, row.staffel ? `Staffel ${row.staffel}` : ""].filter(Boolean).join(" · ")}
           </span>
           {row.internal ? <InternalTag testId={`${id}-internal`} /> : null}
@@ -57,7 +57,7 @@ export function LeagueCurrent({ rows, title = "Aktuelle Ligen", nameOf = (row) =
   return (
     <section data-testid={testId} aria-labelledby={`${testId}-title`}>
       <h2 id={`${testId}-title`} className="mb-4 flex items-center gap-2 tls-type-section">
-        <ListOrdered className="h-5 w-5 text-[#29B6E8]" aria-hidden="true" /> {title}
+        <ListOrdered className="h-5 w-5 text-brand" aria-hidden="true" /> {title}
       </h2>
       <div className="tls-league-now">
         {rows.map((row, index) => <Row key={row.registration_id} row={row} index={index} nameOf={nameOf} testId={testId} />)}

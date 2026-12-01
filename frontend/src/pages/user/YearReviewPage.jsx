@@ -20,13 +20,13 @@ function Big({ children, className = "" }) {
 }
 
 function Eyebrow({ children, tone = "gold" }) {
-  return <div className={`tls-type-label ${tone === "gold" ? "text-honor" : "text-[#29B6E8]"}`}>{children}</div>;
+  return <div className={`tls-type-label ${tone === "gold" ? "text-honor" : "text-brand"}`}>{children}</div>;
 }
 
 function Tile({ value, label }) {
   return (
     <div className="border border-white/10 bg-white/[0.04] rounded-sm px-3 py-2.5 min-w-0">
-      <div className="tls-type-section tls-type-num text-[#29B6E8]">{value}</div>
+      <div className="tls-type-section tls-type-num text-brand">{value}</div>
       <div className="tls-type-small text-white/60 font-semibold leading-tight break-words">{label}</div>
     </div>
   );
@@ -134,7 +134,7 @@ function PageBody({ page, review }) {
       return (
         <div className="flex flex-col gap-4">
           <Eyebrow tone="cyan">Fast Lap</Eyebrow>
-          <Big className="text-[#29B6E8] tabular-nums">{review.fastlap.best.time}</Big>
+          <Big className="text-brand tabular-nums">{review.fastlap.best.time}</Big>
           <div className="tls-type-card">Deine Bestzeit</div>
           <p className="text-white/70 tls-type-small">{fastlapText(review)}</p>
           {review.fastlap.count > 1 ? <p className="text-white/50 tls-type-small">{countWord(review.fastlap.count, "Strecke", "Strecken")} gefahren</p> : null}
@@ -225,7 +225,7 @@ export default function YearReviewPage() {
             aria-roledescription="Rückblick"
             aria-label={`Seite ${index + 1} von ${pages.length}`}
             className="relative overflow-hidden rounded-sm border border-white/10 min-h-[560px] md:min-h-[620px] flex flex-col bg-[#08090B] outline-none"
-            style={{ backgroundImage: "radial-gradient(120% 70% at 80% 0%, rgba(255,215,0,0.22), transparent 55%), radial-gradient(120% 70% at 0% 100%, rgba(41,182,232,0.22), transparent 55%)" }}
+            style={{ backgroundImage: "radial-gradient(120% 70% at 80% 0%, rgba(255,215,0,0.22), transparent 55%), radial-gradient(120% 70% at 0% 100%, rgba(35,170,225,0.22), transparent 55%)" }}
             data-testid="year-review"
             data-animate={animate ? "on" : "off"}
           >
@@ -237,7 +237,7 @@ export default function YearReviewPage() {
               ))}
             </div>
             <div className="flex items-center gap-2.5 px-4 pt-3">
-              <span className="w-8 h-8 rounded-full border border-white/20 bg-[#29B6E8]/20 flex items-center justify-center tls-type-small font-bold">{(review.user?.display_name || "?").slice(0, 2).toUpperCase()}</span>
+              <span className="w-8 h-8 rounded-full border border-white/20 bg-brand/20 flex items-center justify-center tls-type-small font-bold">{(review.user?.display_name || "?").slice(0, 2).toUpperCase()}</span>
               <span className="font-bold tls-type-small flex-1">Dein {review.year}{review.preview ? " · Vorschau" : ""}</span>
               <Link to="/dashboard" aria-label="Rückblick schließen" className="p-1.5 text-white/70 hover:text-white" data-testid="year-review-close"><X className="w-5 h-5" /></Link>
             </div>

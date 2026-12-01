@@ -193,10 +193,10 @@ const styles = StyleSheet.create({
   strong: { fontWeight: "900" },
   pressed: { opacity: 0.72 },
   pillars: { flexDirection: "row", flexWrap: "wrap", gap: 8 },
-  pillar: { backgroundColor: "rgba(41,182,232,0.1)", borderColor: "rgba(41,182,232,0.35)", borderRadius: 14, borderWidth: 1, paddingHorizontal: 10, paddingVertical: 4 },
+  pillar: { backgroundColor: "rgba(35,170,225,0.1)", borderColor: "rgba(35,170,225,0.35)", borderRadius: 14, borderWidth: 1, paddingHorizontal: 10, paddingVertical: 4 },
   pillarText: { color: colors.cyan, fontWeight: "800" },
   contact: { alignItems: "center", borderColor: colors.border, borderRadius: radius.lg, borderWidth: 1, flexDirection: "row", gap: 12, padding: 10 },
-  contactIcon: { alignItems: "center", backgroundColor: "rgba(41,182,232,0.1)", borderRadius: radius.lg, height: 36, justifyContent: "center", width: 36 },
+  contactIcon: { alignItems: "center", backgroundColor: "rgba(35,170,225,0.1)", borderRadius: radius.lg, height: 36, justifyContent: "center", width: 36 },
   join: { borderColor: "rgba(255,215,0,0.35)" },
   webRow: { alignItems: "center", borderTopColor: colors.border, borderTopWidth: 1, flexDirection: "row", gap: 12, minHeight: 48, paddingTop: 8 },
 });

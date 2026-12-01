@@ -23,6 +23,7 @@ Alle Maße und Regeln sind Einstellungen der Finanzen (``settings`` mit ``id = "
 """
 from __future__ import annotations
 
+from services.brand_colors import BRAND_HEX, brand_or_default
 import asyncio
 import base64
 import hashlib
@@ -98,7 +99,7 @@ DEFAULT_RULES: dict[str, Any] = {
     "allowed_chars": "ÄÖÜäöüß _-.",
     "block_flagged": True,
     "colors": [
-        {"key": "vereinsblau", "label": "Vereinsblau", "hex": "#29B6E8", "garment_colors": []},
+        {"key": "vereinsblau", "label": "Vereinsblau", "hex": BRAND_HEX, "garment_colors": []},
         {"key": "reinweiss", "label": "Weiß", "hex": "#FFFFFF", "garment_colors": []},
         {"key": "tiefschwarz", "label": "Schwarz", "hex": "#000000", "garment_colors": []},
     ],
@@ -168,7 +169,7 @@ def _colors(value: Any) -> list[dict]:
         if not HEX.match(hex_value):
             raise ShopError(f"Farbe „{label}“: Farbwert als #RRGGBB.")
         keys.add(key)
-        out.append({"key": key, "label": label, "hex": hex_value.upper(),
+        out.append({"key": key, "label": label, "hex": brand_or_default(hex_value.upper()),
                     "garment_colors": shop_designs.clean_colors(raw.get("garment_colors"))})
     return out
 

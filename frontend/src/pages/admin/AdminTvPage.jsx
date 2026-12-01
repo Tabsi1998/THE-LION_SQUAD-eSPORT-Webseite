@@ -89,8 +89,8 @@ export default function AdminTvPage() {
 
   return (
     <AdminLayout>
-      <span className="tls-type-label text-[#29B6E8]">eSports</span>
-      <h1 className="tls-type-title mt-1 flex items-center gap-3"><Tv className="w-7 h-7 text-[#29B6E8]" /> <ShortCaps>TV &amp; Beamer</ShortCaps></h1>
+      <span className="tls-type-label text-brand">eSports</span>
+      <h1 className="tls-type-title mt-1 flex items-center gap-3"><Tv className="w-7 h-7 text-brand" /> <ShortCaps>TV &amp; Beamer</ShortCaps></h1>
       <p className="tls-type-body text-white/55 mt-2 max-w-3xl">
         Eine Stelle für alle Bildschirme: Turnierbaum, Station, Aufrufe, Event und Fast Lap am Fernseher oder Beamer. Die Grundwerte gelten überall und kommen ohne Neuladen am TV an.
         Ein einzelner Bildschirm darf abweichen – das steht dann in seinem Link. Was nur ein Turnier betrifft („Pause bis“, welcher Sponsor eine Runde präsentiert), stellst du beim Turnier ein.
@@ -106,7 +106,7 @@ export default function AdminTvPage() {
             <button type="button" onClick={reset} disabled={busy || !payload} className="inline-flex items-center gap-2 px-3 py-2 border border-white/15 text-white/70 rounded-sm tls-type-label hover:text-white disabled:opacity-40" data-testid="tv-defaults-reset">
               <RotateCcw className="w-3.5 h-3.5" /> Auf Standard
             </button>
-            <button type="button" onClick={save} disabled={busy || !dirty} className="inline-flex items-center gap-2 px-4 py-2 bg-[#29B6E8] text-black rounded-sm tls-type-label disabled:opacity-40" data-testid="tv-defaults-save">
+            <button type="button" onClick={save} disabled={busy || !dirty} className="inline-flex items-center gap-2 px-4 py-2 bg-brand text-black rounded-sm tls-type-label disabled:opacity-40" data-testid="tv-defaults-save">
               <Save className="w-3.5 h-3.5" /> Speichern
             </button>
           </div>
@@ -115,7 +115,7 @@ export default function AdminTvPage() {
         <div className="mt-4 space-y-5">
           {TV_GROUPS.map((group) => (
             <div key={group.key} data-testid={`tv-group-${group.key}`}>
-              <h3 className="tls-type-label text-[#29B6E8]">{group.label}</h3>
+              <h3 className="tls-type-label text-brand">{group.label}</h3>
               <p className="mt-1 tls-type-small text-white/45 max-w-3xl">{group.hint}</p>
               <div className="mt-3 grid gap-3 md:grid-cols-2">
                 {TV_FIELDS.filter((field) => field.group === group.key).map((field) => (
@@ -179,7 +179,7 @@ export function PlaylistEditor({ value, onChange, disabled = false, testPrefix =
       {rows.map((row, index) => (
         <div key={row.slide} className={`flex flex-wrap items-center gap-2 rounded-sm border px-2 py-1.5 ${row.on ? "border-white/15" : "border-white/5 opacity-60"}`} data-testid={`${testPrefix}-${row.slide}`}>
           <label className="inline-flex items-center gap-2 tls-type-small min-w-[9rem]">
-            <input type="checkbox" checked={row.on} disabled={disabled || (row.on && onCount <= 1)} className="accent-[#29B6E8]" data-testid={`${testPrefix}-on-${row.slide}`}
+            <input type="checkbox" checked={row.on} disabled={disabled || (row.on && onCount <= 1)} className="accent-brand" data-testid={`${testPrefix}-on-${row.slide}`}
               onChange={(event) => emit(rows.map((entry) => (entry.slide === row.slide ? { ...entry, on: event.target.checked } : entry)))} />
             {SLIDE_LABELS[row.slide]}
           </label>
@@ -218,7 +218,7 @@ function SettingField({ field, value, defaultValue, onChange, disabled }) {
       <div className="mt-3">
         {field.type === "bool" ? (
           <label className="inline-flex items-center gap-2 tls-type-small">
-            <input type="checkbox" checked={!!value} disabled={disabled} onChange={(event) => onChange(event.target.checked)} className="accent-[#29B6E8]" data-testid={`tv-input-${field.key}`} />
+            <input type="checkbox" checked={!!value} disabled={disabled} onChange={(event) => onChange(event.target.checked)} className="accent-brand" data-testid={`tv-input-${field.key}`} />
             <span>{value ? "An" : "Aus"}</span>
           </label>
         ) : field.type === "int" ? (
@@ -229,7 +229,7 @@ function SettingField({ field, value, defaultValue, onChange, disabled }) {
           <div className="flex flex-wrap gap-2" role="radiogroup" aria-label={field.label}>
             {field.options.map(([optionValue, optionLabel]) => (
               <button key={String(optionValue)} type="button" role="radio" aria-checked={value === optionValue} disabled={disabled} onClick={() => onChange(optionValue)}
-                className={`px-3 py-1.5 rounded-sm border tls-type-label ${value === optionValue ? "border-[#29B6E8] bg-[#29B6E8]/15 text-[#29B6E8]" : "border-white/15 text-white/60 hover:text-white"}`}
+                className={`px-3 py-1.5 rounded-sm border tls-type-label ${value === optionValue ? "border-brand bg-brand/15 text-brand" : "border-white/15 text-white/60 hover:text-white"}`}
                 data-testid={`tv-input-${field.key}-${optionValue}`}>
                 {optionLabel}
               </button>
@@ -405,7 +405,7 @@ function LinkBuilder({ defaults }) {
   }[view];
   return (
     <section className="mt-6 border border-white/10 bg-[#121212] rounded-sm p-5" data-testid="tv-link-builder">
-      <h2 className="tls-type-section inline-flex items-center gap-2"><Monitor className="w-5 h-5 text-[#29B6E8]" /> Link für einen Bildschirm</h2>
+      <h2 className="tls-type-section inline-flex items-center gap-2"><Monitor className="w-5 h-5 text-brand" /> Link für einen Bildschirm</h2>
       <p className="mt-1 tls-type-small text-white/50 max-w-3xl">
         Ansicht wählen, nur die Abweichungen für diesen Bildschirm einstellen, Link kopieren oder den QR-Code am TV-Gerät scannen.
         Alles andere kommt aus den Grundwerten. Ändert sich eine Abweichung, den neuen Link am TV öffnen.
@@ -416,7 +416,7 @@ function LinkBuilder({ defaults }) {
           <div className="flex flex-wrap gap-2" role="radiogroup" aria-label="Ansicht">
             {TV_VIEWS.map((entry) => (
               <button key={entry.key} type="button" role="radio" aria-checked={view === entry.key} onClick={() => { setView(entry.key); setTargetId(""); setStationId(""); }}
-                className={`px-3 py-1.5 rounded-sm border tls-type-label ${view === entry.key ? "border-[#29B6E8] bg-[#29B6E8]/15 text-[#29B6E8]" : "border-white/15 text-white/60 hover:text-white"}`}
+                className={`px-3 py-1.5 rounded-sm border tls-type-label ${view === entry.key ? "border-brand bg-brand/15 text-brand" : "border-white/15 text-white/60 hover:text-white"}`}
                 data-testid={`tv-view-${entry.key}`}>
                 {entry.label}
               </button>
@@ -482,7 +482,7 @@ function LinkBuilder({ defaults }) {
               <div className="bg-white p-2 rounded-sm"><BrandedQRCode value={link} size={200} /></div>
               <code className="w-full break-all tls-type-small text-white/70 bg-black/40 border border-white/10 rounded-sm p-2" data-testid="tv-link">{link}</code>
               <div className="flex flex-wrap justify-center gap-2">
-                <button type="button" onClick={copy} className="inline-flex items-center gap-2 px-4 py-2 bg-[#29B6E8] text-black rounded-sm tls-type-label" data-testid="tv-link-copy"><Copy className="w-3.5 h-3.5" /> Link kopieren</button>
+                <button type="button" onClick={copy} className="inline-flex items-center gap-2 px-4 py-2 bg-brand text-black rounded-sm tls-type-label" data-testid="tv-link-copy"><Copy className="w-3.5 h-3.5" /> Link kopieren</button>
                 <a href={link} target="_blank" rel="noreferrer" className="inline-flex items-center gap-2 px-4 py-2 border border-white/15 text-white/80 rounded-sm tls-type-label hover:text-white" data-testid="tv-link-open"><ExternalLink className="w-3.5 h-3.5" /> Öffnen</a>
               </div>
               {Object.keys(usedOverrides).length ? (

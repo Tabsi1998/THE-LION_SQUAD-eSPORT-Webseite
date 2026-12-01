@@ -70,7 +70,7 @@ export function createSignatureEngine({ back, front, fx, k, edge, layout, dpr = 
   const bctx = back?.getContext?.("2d") || null;
   const fctx = front?.getContext?.("2d") || null;
   const flames = {
-    cyan: sprite([[0, "rgba(225,250,255,0.9)"], [0.35, "rgba(41,182,232,0.7)"], [1, "rgba(0,0,0,0)"]]),
+    cyan: sprite([[0, "rgba(225,250,255,0.9)"], [0.35, "rgba(35,170,225,0.7)"], [1, "rgba(0,0,0,0)"]]),
     fire: sprite([[0, "rgba(255,240,190,0.95)"], [0.3, "rgba(255,140,20,0.75)"], [1, "rgba(0,0,0,0)"]]),
   };
   const upper = edge.filter(([, v]) => v < 0.62);
@@ -318,7 +318,7 @@ export function createSignatureEngine({ back, front, fx, k, edge, layout, dpr = 
         lightning(true);
         schedule(0.14, () => lightning(true));
         for (let i = 0; i < 160 * n; i++) emitFlame("cyan");
-        ring("41,182,232", 340);
+        ring("35,170,225", 340);
         jolt();
         break;
       default:
@@ -670,7 +670,7 @@ export function createSignatureEngine({ back, front, fx, k, edge, layout, dpr = 
         f.scale(g.sc, g.sc);
         const gr = f.createLinearGradient(0, -9, 0, 9);
         gr.addColorStop(0, p.cyan ? `rgba(160,235,255,${q})` : `rgba(255,240,170,${q})`);
-        gr.addColorStop(1, p.cyan ? `rgba(41,182,232,${0.3 * q})` : `rgba(212,165,20,${0.3 * q})`);
+        gr.addColorStop(1, p.cyan ? `rgba(35,170,225,${0.3 * q})` : `rgba(212,165,20,${0.3 * q})`);
         f.fillStyle = gr;
         f.beginPath();
         f.ellipse(0, 0, 2.8, 9, 0, 0, TAU);
@@ -708,7 +708,7 @@ export function createSignatureEngine({ back, front, fx, k, edge, layout, dpr = 
     drawn += bolts.length;
     for (const b of bolts) {
       const q = b.life / b.max;
-      for (const [lw, col] of [[b.w * 5, `rgba(41,182,232,${0.25 * q})`], [b.w * 2, `rgba(140,225,255,${0.7 * q})`], [b.w * 0.7, `rgba(255,255,255,${q})`]]) {
+      for (const [lw, col] of [[b.w * 5, `rgba(35,170,225,${0.25 * q})`], [b.w * 2, `rgba(140,225,255,${0.7 * q})`], [b.w * 0.7, `rgba(255,255,255,${q})`]]) {
         f.strokeStyle = col;
         f.lineWidth = lw;
         f.beginPath();

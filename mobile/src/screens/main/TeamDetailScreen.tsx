@@ -957,8 +957,8 @@ const styles = StyleSheet.create({
     paddingVertical: 7,
   },
   optionActive: {
-    backgroundColor: "rgba(41,182,232,0.16)",
-    borderColor: "rgba(41,182,232,0.38)",
+    backgroundColor: "rgba(35,170,225,0.16)",
+    borderColor: "rgba(35,170,225,0.38)",
   },
   optionTextActive: {
     color: colors.cyan,
@@ -983,8 +983,8 @@ const styles = StyleSheet.create({
     paddingVertical: 6,
   },
   memberChipActive: {
-    backgroundColor: "rgba(41,182,232,0.16)",
-    borderColor: "rgba(41,182,232,0.38)",
+    backgroundColor: "rgba(35,170,225,0.16)",
+    borderColor: "rgba(35,170,225,0.38)",
   },
   pill: {
     backgroundColor: "rgba(255,255,255,0.06)",
@@ -995,8 +995,8 @@ const styles = StyleSheet.create({
     paddingVertical: 4,
   },
   pillCyan: {
-    backgroundColor: "rgba(41,182,232,0.14)",
-    borderColor: "rgba(41,182,232,0.35)",
+    backgroundColor: "rgba(35,170,225,0.14)",
+    borderColor: "rgba(35,170,225,0.35)",
   },
   pillGold: {
     backgroundColor: "rgba(255,215,0,0.12)",

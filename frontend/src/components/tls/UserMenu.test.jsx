@@ -71,7 +71,7 @@ test("Mitglieder sehen „Verein“ in „Mein Bereich“, Admins den Adminberei
   expect(screen.getByTestId("nav-admin")).toHaveAttribute("href", "/admin");
   // Blau und Grau ohne das weisse `text-white/80` daneben (#431) - sonst bleibt alles weiss. Abmelden ist ruhig
   // (Farb-Rollen #1305: Rot nur für „läuft gerade“ und Löschen).
-  expect(screen.getByTestId("nav-admin").className).toMatch(/text-\[#29B6E8\]/);
+  expect(screen.getByTestId("nav-admin").className).toMatch(/(?:^|\s)text-brand(?:\s|$)/);
   expect(screen.getByTestId("nav-logout").className).toMatch(/text-quiet/);
   expect(screen.getByTestId("nav-logout").className).not.toMatch(/text-white/);
 });

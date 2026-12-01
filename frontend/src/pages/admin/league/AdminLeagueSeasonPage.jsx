@@ -417,7 +417,7 @@ export default function AdminLeagueSeasonPage() {
 
   return (
     <AdminLayout>
-      <Link to="/admin/leagues" data-testid="season-back" className="inline-flex items-center gap-1.5 tls-type-label text-white/50 hover:text-[#29B6E8]">
+      <Link to="/admin/leagues" data-testid="season-back" className="inline-flex items-center gap-1.5 tls-type-label text-white/50 hover:text-brand">
         <ArrowLeft className="w-3.5 h-3.5" aria-hidden="true" /> Liga
       </Link>
       {error ? <p className="mt-6 tls-type-small text-warn" role="alert" data-testid="season-error">{error}</p> : null}
@@ -492,9 +492,9 @@ export default function AdminLeagueSeasonPage() {
           {syncRows?.from === "oben" ? (
             <div className="mb-5 rounded-sm border border-white/10 bg-[#121212] p-4" data-testid="season-sync-top">
               <div className="mb-2 flex items-center justify-between gap-3">
-                <span className="tls-type-label text-[#29B6E8]">Übertragen</span>
+                <span className="tls-type-label text-brand">Übertragen</span>
                 <button type="button" onClick={() => setSyncRows(null)} aria-label="Ergebnis schließen" data-testid="season-sync-top-close"
-                  className="rounded-sm p-1.5 text-white/50 hover:text-white focus-visible:outline focus-visible:outline-1 focus-visible:outline-[#29B6E8]">
+                  className="rounded-sm p-1.5 text-white/50 hover:text-white focus-visible:outline focus-visible:outline-1 focus-visible:outline-brand">
                   <X className="h-4 w-4" aria-hidden="true" />
                 </button>
               </div>

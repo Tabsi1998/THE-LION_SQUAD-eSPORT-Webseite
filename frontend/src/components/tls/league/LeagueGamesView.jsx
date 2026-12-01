@@ -27,7 +27,7 @@ export function LeagueGamesView({ league }) {
   const series = isSeries(league);
   return (
     <div className="mt-5 space-y-3" data-testid="league-games">
-      <h3 className="tls-type-label text-[#29B6E8]">Maps</h3>
+      <h3 className="tls-type-label text-brand">Maps</h3>
       <ol className="grid gap-3 md:grid-cols-2">
         {games.map((game) => (
           <li key={game.position} className="min-w-0 overflow-hidden rounded-sm border border-white/10 bg-[#0A0A0A]" data-testid={`league-games-${game.position}`}>
@@ -119,7 +119,7 @@ export function LeagueLobbyIds({ league }) {
   const label = league.id_label || "Spiel-ID";
   return (
     <details className="group mt-5 rounded-sm border border-white/10 bg-[#0A0A0A]" data-testid="league-lobby-ids">
-      <summary className="tls-hit flex min-h-[44px] cursor-pointer list-none items-center gap-2 px-4 py-2 tls-type-label text-[#29B6E8] [&::-webkit-details-marker]:hidden">
+      <summary className="tls-hit flex min-h-[44px] cursor-pointer list-none items-center gap-2 px-4 py-2 tls-type-label text-brand [&::-webkit-details-marker]:hidden">
         <IdCard className="h-4 w-4 shrink-0" aria-hidden="true" />
         <span className="min-w-0 flex-1">{label} für die Lobby</span>
         <ChevronDown className="h-4 w-4 shrink-0 transition-transform duration-fast ease-tls group-open:rotate-180" aria-hidden="true" />
@@ -314,7 +314,7 @@ function StaffParticipantsAmend({ league, busy = false, onSave }) {
       <div role="group" aria-label="Seite" className="grid grid-cols-2 gap-2">
         {sides.map((row) => (
           <button key={row.registration_id} type="button" aria-pressed={side === row.registration_id} onClick={() => pick(row.registration_id)}
-            className={`min-h-[44px] min-w-0 rounded-sm border px-3 py-2 tls-type-small font-bold ${side === row.registration_id ? "border-[#29B6E8] bg-[#29B6E8]/15 text-white" : "border-white/15 text-white/70"}`}
+            className={`min-h-[44px] min-w-0 rounded-sm border px-3 py-2 tls-type-small font-bold ${side === row.registration_id ? "border-brand bg-brand/15 text-white" : "border-white/15 text-white/70"}`}
             data-testid={`league-staff-amend-side-${row.registration_id}`}>
             <span className={`block ${nameWrapClass(row.name)}`}><BreakableName>{row.name}</BreakableName>{(league.lineups_missing || []).includes(row.registration_id) ? " · fehlt" : ""}</span>
           </button>
@@ -383,7 +383,7 @@ function MapStaffLineupAmend({ league, busy = false, onSave }) {
       <div role="group" aria-label="Seite" className="grid grid-cols-2 gap-2">
         {sides.map((row) => (
           <button key={row.registration_id} type="button" aria-pressed={side === row.registration_id} onClick={() => pick(row.registration_id)}
-            className={`min-h-[44px] min-w-0 rounded-sm border px-3 py-2 tls-type-small font-bold ${side === row.registration_id ? "border-[#29B6E8] bg-[#29B6E8]/15 text-white" : "border-white/15 text-white/70"}`}
+            className={`min-h-[44px] min-w-0 rounded-sm border px-3 py-2 tls-type-small font-bold ${side === row.registration_id ? "border-brand bg-brand/15 text-white" : "border-white/15 text-white/70"}`}
             data-testid={`league-staff-amend-side-${row.registration_id}`}>
             <span className={`block ${nameWrapClass(row.name)}`}><BreakableName>{row.name}</BreakableName>{(league.lineups_missing || []).includes(row.registration_id) ? " · fehlt" : ""}</span>
           </button>

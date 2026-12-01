@@ -13,7 +13,7 @@ import "./referenceSeries.css";
 // auf ihr Profil.
 
 const CHIP = "min-h-[36px] px-3 rounded-md border tls-type-label transition-colors whitespace-nowrap active:scale-[0.97]";
-const CHIP_ON = "border-[#29B6E8]/70 bg-[#29B6E8]/10 text-[#29B6E8]";
+const CHIP_ON = "border-brand/70 bg-brand/10 text-brand";
 const CHIP_OFF = "border-white/15 text-white/65 hover:text-white hover:border-white/30";
 
 /** Punkte einer Runde mit Platzfarbe. Den Platz aus den Punkten ableiten (`infer`) geht nur bei Einzelspielern - im
@@ -72,7 +72,7 @@ function DayTableView({ table, count, scheme, bonuses, onOpen }) {
   return (
     <>
       {/* eslint-disable-next-line jsx-a11y/no-noninteractive-tabindex -- eine scrollbare Fläche muss per Tastatur erreichbar sein (axe: scrollable-region-focusable) */}
-      <div role="region" aria-label="Tagesansicht" tabIndex={0} className="tls-standings hidden md:block mt-4 border border-white/10 rounded-md bg-[var(--tls-surface-1)] tls-swipe pb-0 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#29B6E8]" data-testid="series-day-table">
+      <div role="region" aria-label="Tagesansicht" tabIndex={0} className="tls-standings hidden md:block mt-4 border border-white/10 rounded-md bg-[var(--tls-surface-1)] tls-swipe pb-0 focus:outline-none focus-visible:ring-2 focus-visible:ring-brand" data-testid="series-day-table">
         <table className="w-full tls-type-small tabular-nums">
           <thead className="tls-type-label text-white/50">
             <tr className="border-b border-white/10">
@@ -176,20 +176,20 @@ function PlayerDetail({ rows, row, days, scheme, bonuses, topN, onPick, detailRe
       <div className="flex flex-col sm:flex-row sm:items-center gap-2 sm:gap-3">
         <h3 id={`${selectId}-title`} className="tls-type-card">Spieler-Detail</h3>
         <label htmlFor={selectId} className="sr-only">Spieler</label>
-        <select id={selectId} value={row.key} onChange={(event) => onPick(event.target.value)} className="min-h-[40px] sm:ml-auto bg-black/40 border border-white/15 rounded-md px-3 text-sm text-white focus:outline-none focus-visible:ring-2 focus-visible:ring-[#29B6E8]" data-testid="series-player-select">
+        <select id={selectId} value={row.key} onChange={(event) => onPick(event.target.value)} className="min-h-[40px] sm:ml-auto bg-black/40 border border-white/15 rounded-md px-3 text-sm text-white focus:outline-none focus-visible:ring-2 focus-visible:ring-brand" data-testid="series-player-select">
           {named.map((item) => <option key={item.key} value={item.key}>{`${item.rank}. ${nameOf(item)}`}</option>)}
         </select>
       </div>
       <div className="tls-day-detail__head mt-3 flex flex-wrap items-baseline gap-x-5 gap-y-1" key={row.key}>
         <span className="text-white font-semibold tls-type-body">
-          {row.club_member && row.profile_slug ? <Link to={`/members/${row.profile_slug}`} className="hover:text-[#29B6E8]">{nameOf(row)}</Link> : nameOf(row)}
+          {row.club_member && row.profile_slug ? <Link to={`/members/${row.profile_slug}`} className="hover:text-brand">{nameOf(row)}</Link> : nameOf(row)}
         </span>
         <span className="tls-type-small text-white/70 tabular-nums" data-testid="series-player-summary">
           Platz {row.rank} · {formatNumber(row.points)} Saisonpunkte{row.bonus_points ? ` (davon ${formatNumber(row.bonus_points)} Sonderbonus)` : ""} · {summary.played} {summary.played === 1 ? "Turniertag" : "Turniertage"} · {summary.wins} {summary.wins === 1 ? "Sieg" : "Siege"} · {`${summary.topN(topN)}×\u00a0Top\u00a0${topN}`}
         </span>
       </div>
       {/* eslint-disable-next-line jsx-a11y/no-noninteractive-tabindex -- eine scrollbare Fläche muss per Tastatur erreichbar sein (axe: scrollable-region-focusable) */}
-      <div role="region" aria-label={`Turniertage von ${nameOf(row)}`} tabIndex={0} className="relative mt-3 tls-swipe pb-0 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#29B6E8] rounded-sm">
+      <div role="region" aria-label={`Turniertage von ${nameOf(row)}`} tabIndex={0} className="relative mt-3 tls-swipe pb-0 focus:outline-none focus-visible:ring-2 focus-visible:ring-brand rounded-sm">
         <table className="w-full tls-type-small tabular-nums">
           <thead className="tls-type-label text-white/50">
             <tr className="border-b border-white/10">

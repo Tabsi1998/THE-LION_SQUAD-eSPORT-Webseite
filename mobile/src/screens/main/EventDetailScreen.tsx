@@ -1064,8 +1064,8 @@ const styles = StyleSheet.create({
     fontWeight: "800",
   },
   pill: {
-    backgroundColor: "rgba(41, 182, 232, 0.12)",
-    borderColor: "rgba(41, 182, 232, 0.3)",
+    backgroundColor: "rgba(35, 170, 225, 0.12)",
+    borderColor: "rgba(35, 170, 225, 0.3)",
     borderRadius: radius.lg,
     borderWidth: 1,
     paddingHorizontal: 8,

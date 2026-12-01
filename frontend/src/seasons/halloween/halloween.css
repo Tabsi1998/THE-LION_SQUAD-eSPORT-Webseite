@@ -127,7 +127,7 @@
 .tls-pumpkin--slow { animation-duration: 3.8s; }
 .tls-pumpkin__face { animation: tls-face-glow 2.6s ease-in-out infinite; }
 .tls-lantern { display: inline-flex; align-items: center; justify-content: center; width: 2.75rem; height: 2.75rem; border-radius: 0.25rem; background: transparent; border: 0; padding: 0; cursor: pointer; }
-.tls-lantern:focus-visible { outline: 2px solid #29B6E8; outline-offset: 2px; }
+.tls-lantern:focus-visible { outline: 2px solid var(--tls-brand); outline-offset: 2px; }
 .tls-lantern__lid { transform-origin: 40% 100%; }
 .tls-lantern--open .tls-lantern__lid { animation: tls-lid-lift 1.6s ease-in-out 1; }
 .tls-lantern__bat { opacity: 0; transform-origin: center; }
@@ -155,7 +155,7 @@
    aus der Variante. Jeder Klick beendet ihn (Scare.jsx), spaetestens nach 1,8 s ist er weg. */
 @keyframes tls-scare-dim { 0% { background: rgba(0, 0, 0, 0); } 25%, 85% { background: rgba(0, 0, 0, 0.78); } 100% { background: rgba(0, 0, 0, 0); } }
 @keyframes tls-scare-flicker { 0% { background: rgba(0, 0, 0, 0); } 20% { background: rgba(0, 0, 0, 0.82); } 40% { background: rgba(0, 0, 0, 0.5); } 60%, 85% { background: rgba(0, 0, 0, 0.82); } 100% { background: rgba(0, 0, 0, 0); } }
-@keyframes tls-scare-pulse { 0%, 100% { box-shadow: inset 0 0 0 0 rgba(41, 182, 232, 0); } 30% { box-shadow: inset 0 0 160px 40px rgba(41, 182, 232, 0.35); } 70% { box-shadow: inset 0 0 90px 20px rgba(41, 182, 232, 0.2); } }
+@keyframes tls-scare-pulse { 0%, 100% { box-shadow: inset 0 0 0 0 rgb(var(--tls-brand-rgb) / 0); } 30% { box-shadow: inset 0 0 160px 40px rgb(var(--tls-brand-rgb) / 0.35); } 70% { box-shadow: inset 0 0 90px 20px rgb(var(--tls-brand-rgb) / 0.2); } }
 @keyframes tls-scare-shake { 0%, 100% { transform: translate(0, 0); } 15% { transform: translate(-9px, 4px); } 30% { transform: translate(8px, -5px); } 45% { transform: translate(-6px, 6px); } 60% { transform: translate(5px, -3px); } 80% { transform: translate(-3px, 2px); } }
 @keyframes tls-scare-rise { 0% { transform: translateY(110vh) scale(0.7); opacity: 0.4; } 60% { transform: translateY(-4vh) scale(1.05); opacity: 1; } 100% { transform: translateY(0) scale(1); opacity: 1; } }
 @keyframes tls-scare-drop { 0% { transform: translateY(-120vh); } 70% { transform: translateY(3vh); } 100% { transform: translateY(0); } }
@@ -185,11 +185,11 @@
 .tls-scare__bat--2 { transform: translate(10%, 30%) rotate(14deg); }
 .tls-scare__shadow { display: block; width: 46vw; height: 70vh; border-radius: 48% 52% 40% 60% / 60% 40% 60% 40%; background: radial-gradient(ellipse at 50% 30%, rgba(0, 0, 0, 0.98), rgba(0, 0, 0, 0.75) 55%, rgba(0, 0, 0, 0) 75%); filter: blur(6px); }
 .tls-scare-note { position: fixed; left: 50%; bottom: 1.5rem; transform: translateX(-50%); z-index: 101; display: inline-flex; align-items: center; gap: 0.75rem; padding: 0.5rem 0.9rem; border: 1px solid rgba(170, 225, 240, 0.35); border-radius: 0.25rem; background: rgba(10, 10, 10, 0.94); color: #dfe9ee; font-size: 12px; letter-spacing: 0.04em; }
-.tls-scare-note button { border: 0; background: transparent; color: #29B6E8; font-weight: 700; text-transform: uppercase; font-size: var(--tls-type-label-size); letter-spacing: 0.12em; cursor: pointer; }
+.tls-scare-note button { border: 0; background: transparent; color: var(--tls-brand); font-weight: 700; text-transform: uppercase; font-size: var(--tls-type-label-size); letter-spacing: 0.12em; cursor: pointer; }
 .tls-scare-note button:hover { text-decoration: underline; }
 .tls-season-scare { display: inline-flex; align-items: center; justify-content: center; width: 2rem; height: 2rem; margin-left: 0.15rem; border: 0; border-radius: 0.25rem; background: transparent; color: rgba(255, 255, 255, 0.55); cursor: pointer; transition: color 0.15s ease-out, background 0.15s ease-out; }
-.tls-season-scare:hover { color: var(--season-accent, #29B6E8); background: rgba(255, 255, 255, 0.06); }
-.tls-season-scare:focus-visible { outline: 2px solid var(--season-accent, #29B6E8); outline-offset: 2px; }
+.tls-season-scare:hover { color: var(--season-accent, var(--tls-brand)); background: rgba(255, 255, 255, 0.06); }
+.tls-season-scare:focus-visible { outline: 2px solid var(--season-accent, var(--tls-brand)); outline-offset: 2px; }
 .tls-season-scare--off { color: rgba(255, 255, 255, 0.3); }
 @media (prefers-reduced-motion: reduce) {
   .tls-scare { display: none; }

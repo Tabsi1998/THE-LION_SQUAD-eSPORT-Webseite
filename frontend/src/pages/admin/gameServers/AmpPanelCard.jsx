@@ -97,7 +97,7 @@ export function AmpPanelCard() {
     <section className="mb-6 border border-white/10 bg-[#121212] rounded-sm" data-testid="amp-panel-card">
       <button type="button" onClick={() => setOpen((value) => !value)} aria-expanded={open} data-testid="amp-panel-toggle" className="w-full flex items-center justify-between gap-3 px-4 py-3 text-left">
         <span className="inline-flex items-center gap-2 min-w-0">
-          <Server className="w-4 h-4 shrink-0 text-[#29B6E8]" />
+          <Server className="w-4 h-4 shrink-0 text-brand" />
           <span className="tls-type-label text-white/70">AMP-Panel</span>
           <span className="tls-type-small text-white/45 tls-wrap">für Server mit Live-Daten vom AMP-Panel</span>
         </span>
@@ -124,12 +124,12 @@ export function AmpPanelCard() {
               </p>
             )}
             <label className="flex items-center gap-2 tls-type-small self-end pb-2">
-              <input type="checkbox" checked={form.enabled} onChange={(e) => set("enabled", e.target.checked)} className="accent-[#29B6E8]" data-testid="amp-enabled" />
+              <input type="checkbox" checked={form.enabled} onChange={(e) => set("enabled", e.target.checked)} className="accent-brand" data-testid="amp-enabled" />
               Panel abfragen
             </label>
           </div>
           <div className="flex flex-wrap gap-2">
-            <button type="submit" disabled={!!busy} data-testid="amp-save" className="px-5 py-2 bg-[#29B6E8] text-black tls-type-label rounded-sm disabled:opacity-40">Speichern</button>
+            <button type="submit" disabled={!!busy} data-testid="amp-save" className="px-5 py-2 bg-brand text-black tls-type-label rounded-sm disabled:opacity-40">Speichern</button>
             <button type="button" disabled={!!busy || !configured} onClick={runTest} data-testid="amp-test" className="px-4 py-2 border border-white/20 text-white/80 tls-type-label rounded-sm disabled:opacity-40">Verbindung testen</button>
             {configured && (
               <button type="button" disabled={!!busy} onClick={clearPassword} data-testid="amp-clear-password" className="px-4 py-2 border border-live/40 text-live tls-type-label rounded-sm hover:bg-live/10 disabled:opacity-40">Passwort entfernen</button>
@@ -153,7 +153,7 @@ function AmpField({ label, value, onChange, type = "text", placeholder = "", tes
     <label className="block min-w-0">
       <div className="tls-type-label text-white/60 mb-1.5">{label}</div>
       <input type={type} value={value} onChange={(e) => onChange(e.target.value)} placeholder={placeholder} autoComplete={autoComplete} data-testid={testId}
-        className="w-full bg-[#0A0A0A] border border-white/10 px-3 py-2 rounded-sm text-sm focus:border-[#29B6E8] focus:outline-none" />
+        className="w-full bg-[#0A0A0A] border border-white/10 px-3 py-2 rounded-sm text-sm focus:border-brand focus:outline-none" />
     </label>
   );
 }

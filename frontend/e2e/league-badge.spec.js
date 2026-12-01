@@ -156,7 +156,7 @@ test.describe("Liga-Abzeichen und Aktuelle Ligen", () => {
         nick: getComputedStyle(node.querySelector(".tls-lbadge__nick")).color,
         champion: getComputedStyle(node.querySelector(".tls-lbadge__champion")).color,
       }));
-      expect(colors).toEqual({ nick: "rgb(41, 182, 232)", champion: "rgb(255, 215, 0)" });
+      expect(colors).toEqual({ nick: "rgb(35, 170, 225)", champion: "rgb(255, 215, 0)" });
       await noSideScroll(page);
       if (width !== 320) await shot(gallery, `liga-abzeichen-${width}`);
     });

@@ -26,6 +26,7 @@ Mitglieder-Kanal kommt nichts an (kein Rückfall). „Intern“ und versteckte T
 """
 from __future__ import annotations
 
+from services.brand_colors import BRAND_INT
 import logging
 
 from models import new_id, now_utc
@@ -148,15 +149,15 @@ async def _send(message: dict, tournament: dict, thread_id: str | None = None, g
 
     if members:
         # Mitglieder-Turnier (#910): der private Kanal am Hauptserver; der Schalter je Meldung galt schon in ``deliver``.
-        return await send_to("members", message["title"], message.get("description") or "", color=message.get("color") or 0x29B6E8,
+        return await send_to("members", message["title"], message.get("description") or "", color=message.get("color") or BRAND_INT,
                              url=message.get("url"), fields=message.get("fields"), image_url=message.get("image_url"), event_key=message["event_key"],
                              thread_id=thread_id, buttons=message.get("buttons"), embed=message.get("embed"), content=message.get("content"))
     if crossref_of:
         # Querverweis (#627): Titel, ein Satz, Knöpfe - nie der volle Inhalt; der Schalter galt schon für die volle Meldung.
-        return await send_to(EVENTS[message["event_key"]]["target"], message["title"], message.get("description") or "", color=message.get("color") or 0x29B6E8,
+        return await send_to(EVENTS[message["event_key"]]["target"], message["title"], message.get("description") or "", color=message.get("color") or BRAND_INT,
                              url=message.get("url"), event_key=message["event_key"], footer=message.get("footer"), buttons=message.get("buttons"),
                              thread_id=thread_id, crossref_of=crossref_of)
-    return await send_event(message["event_key"], message["title"], message.get("description") or "", item=tournament, color=message.get("color") or 0x29B6E8,
+    return await send_event(message["event_key"], message["title"], message.get("description") or "", item=tournament, color=message.get("color") or BRAND_INT,
                             url=message.get("url"), fields=message.get("fields"), image_url=message.get("image_url"), thread_id=thread_id,
                             buttons=message.get("buttons"), guild_id=guild_id, route=False, embed=message.get("embed"), content=message.get("content"))
 
@@ -216,7 +217,7 @@ async def deliver(db, tournament: dict, message: dict, *, in_thread: dict | None
         main = await _deliver_on(db, tournament, message, in_thread)
     elif main_kind == "crossref":
         ref = discord_routing.crossref_message(message["title"], url=message.get("url"), server=plan["game"], game_name=plan["game_name"],
-                                               sent=sent, color=message.get("color") or 0x29B6E8)
+                                               sent=sent, color=message.get("color") or BRAND_INT)
         main = await _deliver_on(db, tournament, {**ref, "event_key": event_key}, None, None, crossref_of=game_guild)
     primary = sent if sent.get("ok") or not (main and main_kind == "full" and main.get("ok")) else main
     return {**primary, "routing": plan["rule"], "game_guild_id": game_guild, "main": main}

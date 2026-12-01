@@ -14,7 +14,7 @@ const LEVEL_NAMES = { 1: "Bronze", 2: "Silber", 3: "Gold", 4: "Platin", 5: "Lege
 // Erfolge II (#611): Material statt Level - Holz bis Diamant, dazu Legendär und Geheim.
 export const MATERIALS = {
   wood: ["Holz", "#A0703C"], iron: ["Eisen", "#9AA0A6"], bronze: ["Bronze", "#CD7F32"], silver: ["Silber", "#C0C0C0"],
-  gold: ["Gold", "#FFD700"], platinum: ["Platin", "#29B6E8"], diamond: ["Diamant", "#B9F2FF"], legendary: ["Legendär", "#FF3B30"], hidden: ["Geheim", "#A855F7"],
+  gold: ["Gold", "#FFD700"], platinum: ["Platin", "#23AAE1"], diamond: ["Diamant", "#B9F2FF"], legendary: ["Legendär", "#FF3B30"], hidden: ["Geheim", "#A855F7"],
 };
 export const LADDER = ["wood", "iron", "bronze", "silver", "gold", "platinum", "diamond"];
 
@@ -162,7 +162,7 @@ export function Stat({ label, value, hint, accent = ROLE_COLORS.honor, testId })
 /** Datei wählen - ein eigener Knopf statt des Browser-Felds (das spricht sonst die Sprache des Browsers). */
 export function FilePick({ label = "Datei wählen", accept, onFile, testId }) {
   return (
-    <label className="inline-flex items-center gap-2 px-3 py-1.5 border border-white/20 text-white/70 hover:text-white tls-type-label rounded-sm cursor-pointer focus-within:ring-1 focus-within:ring-[#29B6E8]">
+    <label className="inline-flex items-center gap-2 px-3 py-1.5 border border-white/20 text-white/70 hover:text-white tls-type-label rounded-sm cursor-pointer focus-within:ring-1 focus-within:ring-brand">
       {label}
       <input type="file" accept={accept} onChange={(e) => { onFile(e.target.files?.[0]); e.target.value = ""; }} data-testid={testId} className="sr-only" />
     </label>
@@ -170,7 +170,7 @@ export function FilePick({ label = "Datei wählen", accept, onFile, testId }) {
 }
 
 /** Waagrechte Balken mit Beschriftung - für Verteilungen und Anteile. */
-export function Bars({ rows, accent = "#29B6E8", testId, unit = "" }) {
+export function Bars({ rows, accent = "#23AAE1", testId, unit = "" }) {
   const max = Math.max(1, ...rows.map((row) => row.value || 0));
   return (
     <div className="space-y-1.5" data-testid={testId}>

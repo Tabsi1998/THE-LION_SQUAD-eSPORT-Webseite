@@ -32,12 +32,12 @@ test("Module lassen Suchmuster und Logo-Platte frei; die Platte bleibt unter 24 
 });
 
 test("die Druckdatei trägt Rahmen, drei Suchmuster, die Platte und das Logo", () => {
-  const model = qrModel({ value: "https://lionsquad.at", size: 1024, accent: "#29B6E8" });
+  const model = qrModel({ value: "https://lionsquad.at", size: 1024, accent: "#23AAE1" });
   const svg = qrSvgMarkup(model, { logoHref: "data:image/png;base64,AAAA", title: "Herbst-Cup" });
   expect(svg.startsWith('<svg xmlns="http://www.w3.org/2000/svg"')).toBe(true);
   expect(svg).toContain('width="1024" height="1024"');
   expect(svg).toContain("<title>Herbst-Cup</title>");
-  expect((svg.match(/fill="#29B6E8"/g) || []).length).toBe(6); // 3 Suchmuster × Rahmen + Kern
+  expect((svg.match(/fill="#23AAE1"/g) || []).length).toBe(6); // 3 Suchmuster × Rahmen + Kern
   expect(svg).toContain('<image href="data:image/png;base64,AAAA"');
   expect(qrSvgMarkup(model)).not.toContain("<image");
   expect(qrFileName("Herbst-Cup: Anmeldung & Check-in", "png")).toBe("herbst-cup-anmeldung-check-in.png");

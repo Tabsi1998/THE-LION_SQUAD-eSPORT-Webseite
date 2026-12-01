@@ -47,7 +47,7 @@ export default function AdminDutyPage() {
   return (
     <AdminLayout>
       <div className="mb-6">
-        <span className="tls-type-label text-[#29B6E8]">Deine Arbeit</span>
+        <span className="tls-type-label text-brand">Deine Arbeit</span>
         <h1 className="tls-type-title mt-1" data-testid="duty-heading"><ShortCaps>Mein Dienst</ShortCaps></h1>
       </div>
 
@@ -74,14 +74,14 @@ export default function AdminDutyPage() {
             {desks.map((row) => (
               <li key={row.season_id}>
                 <Link to={row.url} data-testid={`duty-desk-${row.season_id}`}
-                  className="flex min-h-11 items-center justify-between gap-3 px-4 py-3 hover:bg-white/[0.03] focus-visible:outline focus-visible:outline-1 focus-visible:outline-[#29B6E8]">
+                  className="flex min-h-11 items-center justify-between gap-3 px-4 py-3 hover:bg-white/[0.03] focus-visible:outline focus-visible:outline-1 focus-visible:outline-brand">
                   <span className="min-w-0">
                     <span className="block font-semibold text-white [overflow-wrap:anywhere]">{row.league_name} · {row.season_name}</span>
                     <span className="block tls-type-small text-white/55">
                       {row.total ? `${row.mine === 1 ? "1 Aufgabe" : `${row.mine} Aufgaben`} für dich, ${row.total} offen in der Season` : "Alles erledigt"}
                     </span>
                   </span>
-                  <span className="inline-flex shrink-0 items-center gap-1 tls-type-label text-[#29B6E8]">
+                  <span className="inline-flex shrink-0 items-center gap-1 tls-type-label text-brand">
                     Leitstand <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
                   </span>
                 </Link>
@@ -145,7 +145,7 @@ export default function AdminDutyPage() {
             <ul className="divide-y divide-white/5 rounded-sm border border-white/10 bg-[#121212]">
               {leagues.map((league) => (
                 <li key={league.id}>
-                  <Link to="/admin/leagues" className="block px-4 py-3 hover:bg-white/[0.03] focus-visible:outline focus-visible:outline-1 focus-visible:outline-[#29B6E8]" data-testid={`duty-league-${league.id}`}>
+                  <Link to="/admin/leagues" className="block px-4 py-3 hover:bg-white/[0.03] focus-visible:outline focus-visible:outline-1 focus-visible:outline-brand" data-testid={`duty-league-${league.id}`}>
                     <span className="block font-semibold text-white break-words">{league.name}</span>
                     <span className="block tls-type-small text-white/55">{capabilityWords(league.capabilities)}</span>
                   </Link>

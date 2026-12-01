@@ -55,7 +55,7 @@ function StandingsScope({ scope, rows, final, profile = null }) {
           <tbody>
             {rows.map((row, index) => (
               <tr key={row.participant_id || row.team || index} data-testid="preview-standing-row"
-                className={`border-t align-top ${index === lastInside ? "border-b-2 border-b-[#29B6E8]/60" : ""} ${row.is_club_member ? "bg-[#29B6E8]/[0.06]" : ""} border-white/5`}>
+                className={`border-t align-top ${index === lastInside ? "border-b-2 border-b-brand/60" : ""} ${row.is_club_member ? "bg-brand/[0.06]" : ""} border-white/5`}>
                 <td className="py-1.5 px-2 font-bold">{row.rank ?? "–"}</td>
                 <td className="py-1.5 px-1 tls-type-small"><Move change={row.rank_change} /></td>
                 <td className="py-1.5 px-2 min-w-0">
@@ -71,7 +71,7 @@ function StandingsScope({ scope, rows, final, profile = null }) {
           </tbody>
         </table>
       </div>
-      {topN && lastInside >= 0 && <div className="mt-1 tls-type-small text-[#29B6E8]">Linie: Finalgrenze (die besten {topN})</div>}
+      {topN && lastInside >= 0 && <div className="mt-1 tls-type-small text-brand">Linie: Finalgrenze (die besten {topN})</div>}
     </div>
   );
 }
@@ -106,7 +106,7 @@ function UnknownNames({ items, board }) {
             <span className="font-bold text-white">{item.name}</span>
             <span className="ml-1.5 tls-type-label text-warn">neu</span>
             {board && item.alias && (
-              <span className="block tls-type-small text-[#29B6E8]" data-testid="preview-unknown-alias">Bekannter Alias{item.alias.label ? `: ${item.alias.label}` : ""} – wird gleich zugeordnet</span>
+              <span className="block tls-type-small text-brand" data-testid="preview-unknown-alias">Bekannter Alias{item.alias.label ? `: ${item.alias.label}` : ""} – wird gleich zugeordnet</span>
             )}
             {board && !item.alias && item.suggestions?.length > 0 && (
               <span className="block tls-type-small text-white/55" data-testid="preview-unknown-suggestions">
@@ -131,14 +131,14 @@ export function ResultPreview({ preview, general, board, profile = null }) {
       <ProblemList items={warnings} level="warning" testId="preview-warnings" />
       {club.length > 0 && (
         <div className="flex items-start gap-2 tls-type-small text-white/75" data-testid="preview-club">
-          <Sparkles className="w-4 h-4 mt-0.5 text-[#29B6E8] shrink-0" />
+          <Sparkles className="w-4 h-4 mt-0.5 text-brand shrink-0" />
           <span>Vereinsleute erkannt: {club.map((member) => member.profile_name && member.profile_name !== member.name ? `${member.name} (${member.profile_name})` : member.name).join(", ")}</span>
         </div>
       )}
       <UnknownNames items={preview.unknown_names || []} board={board} />
       {scopes.length > 0 && (
         <div className="space-y-3">
-          <div className="tls-type-label text-[#29B6E8]">
+          <div className="tls-type-label text-brand">
             Stand nach diesem Termin{preview.standings?.round_seq ? ` (${kindShows(profile, "day_rounds", false) ? kindWord(profile, "round_one", "Runde") : "Runde"} ${preview.standings.round_seq})` : ""}
           </div>
           {preview.latest && <p className="tls-type-small text-white/50">Danach sind schon weitere Termine gewertet – auch deren Stand rechnet die Website neu.</p>}

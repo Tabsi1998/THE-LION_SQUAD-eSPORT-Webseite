@@ -44,7 +44,7 @@ async function mockSettings(page) {
   await page.route("**/api/settings/discord/samples", (r) => r.fulfill(json({
     groups: [{ key: "public", label: "Öffentliche Kanäle" }],
     entries: [{ key: "news.published", label: "News veröffentlicht", group: "public", target: "news", source: "example", source_text: "Beispiel", enabled: true, dm: false,
-      embed: { title: "📰 Sommerfest am Vereinsplatz", description: "Grillen und Turniere.", color: 0x29b6e8, url: "https://lionsquad.at/news/sommerfest" } }],
+      embed: { title: "📰 Sommerfest am Vereinsplatz", description: "Grillen und Turniere.", color: 0x23aae1, url: "https://lionsquad.at/news/sommerfest" } }],
     test_channel: { configured: false, channel_name: null }, dm: { linked: false },
   })));
 }

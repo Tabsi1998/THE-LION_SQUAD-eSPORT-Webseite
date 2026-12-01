@@ -78,7 +78,7 @@ function RequestCard({ row, busy = false, onDecide }) {
     <li className="rounded-sm border border-white/10 bg-[#121212] p-4" data-testid={`duty-request-${row.id}`} data-status={row.status}>
       <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
         <p className="flex min-w-0 items-start gap-2 font-semibold text-white">
-          {row.kind === "swap" ? <ArrowLeftRight className="mt-1 h-4 w-4 shrink-0 text-[#29B6E8]" aria-hidden="true" /> : <MessageSquareText className="mt-1 h-4 w-4 shrink-0 text-[#29B6E8]" aria-hidden="true" />}
+          {row.kind === "swap" ? <ArrowLeftRight className="mt-1 h-4 w-4 shrink-0 text-brand" aria-hidden="true" /> : <MessageSquareText className="mt-1 h-4 w-4 shrink-0 text-brand" aria-hidden="true" />}
           <span className="tls-wrap">{row.name} · {row.kind_label}</span>
         </p>
         <span className="tls-type-small text-white/45">{formatWhen(row.created_at)}</span>

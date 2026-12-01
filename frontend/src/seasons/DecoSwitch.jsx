@@ -24,7 +24,7 @@ export function DecoSwitch({ className = "inline-flex" }) {
           onClick={() => setPreference(value)}
           aria-pressed={preference === value}
           data-testid={`season-deco-${value}`}
-          className={`px-1.5 py-0.5 rounded-sm transition ${preference === value ? "bg-white/10 text-white" : "hover:text-[#29B6E8]"}`}
+          className={`px-1.5 py-0.5 rounded-sm transition ${preference === value ? "bg-white/10 text-white" : "hover:text-brand"}`}
         >
           {label}
         </button>
@@ -52,7 +52,7 @@ export function MenuDecoSwitch() {
             onClick={() => setPreference(value)}
             aria-pressed={preference === value}
             data-testid={`menu-deco-${value}`}
-            className={`min-h-10 px-3 tls-type-label transition ${preference === value ? "bg-[#29B6E8] text-[#04141B]" : "text-white/60 hover:text-white"}`}
+            className={`min-h-10 px-3 tls-type-label transition ${preference === value ? "bg-brand text-[#04141B]" : "text-white/60 hover:text-white"}`}
           >
             {label}
           </button>

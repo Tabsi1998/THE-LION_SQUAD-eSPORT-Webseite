@@ -29,7 +29,7 @@ export function SeriesPartnersField({ partners = [], value, onChange, inherited 
                 label={partner.name}
                 checked={checked}
                 onChange={(next) => onChange(togglePartner(value, partner.id, next))}
-                accent="#29B6E8"
+                accent="#23AAE1"
                 testId={`${testPrefix}-${partner.id}`}
                 className="flex-1 min-w-[10rem]"
               />
@@ -39,7 +39,7 @@ export function SeriesPartnersField({ partners = [], value, onChange, inherited 
                   onChange={(event) => onChange(setPartnerRole(value, partner.id, event.target.value))}
                   aria-label={`Rolle von ${partner.name}`}
                   data-testid={`${testPrefix}-${partner.id}-role`}
-                  className="h-10 bg-[#121212] border border-white/15 rounded-sm px-2 text-sm text-white focus:border-[#29B6E8] outline-none"
+                  className="h-10 bg-[#121212] border border-white/15 rounded-sm px-2 text-sm text-white focus:border-brand outline-none"
                 >
                   {PARTNER_ROLE_OPTIONS.map(([key, label]) => <option key={key} value={key}>{label}</option>)}
                 </select>

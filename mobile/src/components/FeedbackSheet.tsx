@@ -155,7 +155,7 @@ const styles = StyleSheet.create({
   label: { color: colors.white, fontWeight: "800" },
   chips: { flexDirection: "row", flexWrap: "wrap", gap: 8 },
   chip: { borderColor: "rgba(255,255,255,0.15)", borderRadius: 16, borderWidth: 1, paddingHorizontal: 12, paddingVertical: 6 },
-  chipOn: { backgroundColor: "rgba(41,182,232,0.12)", borderColor: colors.cyan },
+  chipOn: { backgroundColor: "rgba(35,170,225,0.12)", borderColor: colors.cyan },
   chipText: { fontWeight: "800" },
   chipTextOn: { color: colors.cyan },
   input: { backgroundColor: colors.black, borderColor: colors.border, borderRadius: radius.lg, borderWidth: 1, color: colors.white, minHeight: 72, padding: 10, textAlignVertical: "top" },

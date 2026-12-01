@@ -72,7 +72,7 @@ function Identitaet({ user }) {
   const url = user?.avatar_url && !failed ? resolveMediaUrl(user.avatar_url) : "";
   return (
     <div className="flex items-center gap-3 min-w-0" data-testid="mein-bereich-identity">
-      <span className="w-11 h-11 shrink-0 rounded-sm border border-white/15 bg-[#121212] overflow-hidden inline-flex items-center justify-center tls-type-small font-black text-[#29B6E8]">
+      <span className="w-11 h-11 shrink-0 rounded-sm border border-white/15 bg-[#121212] overflow-hidden inline-flex items-center justify-center tls-type-small font-black text-brand">
         {url ? <LazyImg src={url} widths={[160]} sizes="44px" alt="" className="w-full h-full object-cover" onError={() => setFailed(true)} /> : (name || "TL").slice(0, 2).toUpperCase()}
       </span>
       <span className="min-w-0">
@@ -129,7 +129,7 @@ export default function MeinBereichLayout() {
     <PublicLayout>
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 md:py-12 lg:grid lg:grid-cols-[15rem_minmax(0,1fr)] lg:gap-10 lg:items-start" data-testid="mein-bereich" data-gruppe={aktiv || ""}>
         <aside className="hidden lg:block lg:sticky lg:top-24 space-y-5" data-testid="mein-bereich-aside">
-          <Link to={BEREICH} data-route-plain="" className="block rounded-sm focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#29B6E8]">
+          <Link to={BEREICH} data-route-plain="" className="block rounded-sm focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-brand">
             <span className="sr-only">Mein Bereich: </span>
             <Identitaet user={user} />
           </Link>

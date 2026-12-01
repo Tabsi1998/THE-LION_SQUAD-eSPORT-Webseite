@@ -6,8 +6,8 @@ import { classify, quietSmallText, rewriteTokens, transformCss, transformSource 
 const run = (code, file = "src/pages/public/X.jsx") => transformSource(code, { file });
 
 test("kurzes GROSSES Etikett unter 12 px wird tls-type-label; Größe, Stärke, Sperrung und GROSS fallen weg", () => {
-  const { code } = run('const a = <span className="text-[10px] font-bold uppercase tracking-[0.3em] text-[#29B6E8]">Kalender</span>;');
-  assert.equal(code, 'const a = <span className="tls-type-label text-[#29B6E8]">Kalender</span>;');
+  const { code } = run('const a = <span className="text-[10px] font-bold uppercase tracking-[0.3em] text-[#23AAE1]">Kalender</span>;');
+  assert.equal(code, 'const a = <span className="tls-type-label text-[#23AAE1]">Kalender</span>;');
 });
 
 test("kleiner Text ohne GROSS wird tls-type-small (14 px), text-xs auch", () => {

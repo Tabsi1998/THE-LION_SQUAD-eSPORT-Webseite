@@ -31,7 +31,7 @@ const MAPS = [
   { id: "glut", slug: "glutsenke", name: "Glutsenke mit einem sehr langen Kartennamen", image_url: image("glut"), modes: ["stellung"], status: "inactive", in_pools: 1, order: 3 },
   { id: "kupfer", slug: "kupfermine", name: "Kupfermine", image_url: null, modes: [], status: "active", in_pools: 0, order: 4 },
 ];
-const COLORS = { hafen: ["#0E3B52", "#29B6E8"], nebel: ["#2A2F3A", "#8EA1FF"], glut: ["#3A1A10", "#FF8A3D"] };
+const COLORS = { hafen: ["#0E3B52", "#23AAE1"], nebel: ["#2A2F3A", "#8EA1FF"], glut: ["#3A1A10", "#FF8A3D"] };
 
 function svg(name) {
   const [from, to] = COLORS[name] || ["#1A1A1A", "#555555"];

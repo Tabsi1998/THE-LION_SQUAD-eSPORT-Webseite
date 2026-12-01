@@ -267,7 +267,7 @@ async def test_rules_are_settings_with_reason_and_protocol(flow):
     assert bad.status_code == 400 and "Mindesthöhe" in bad.json()["detail"]
 
     colors = [{"key": "reinweiss", "label": "Weiß", "hex": "#ffffff", "garment_colors": ["Schwarz"]},
-              {"key": "vereinsblau", "label": "Vereinsblau", "hex": "#29B6E8", "garment_colors": ["Schwarz", "Weiß"]}]
+              {"key": "vereinsblau", "label": "Vereinsblau", "hex": "#23AAE1", "garment_colors": ["Schwarz", "Weiß"]}]
     saved = await flow.put(f"{BASE}/rules", json={"colors": colors, "reason": "Farben je Shirt"})
     assert saved.status_code == 200 and saved.json()["rules"]["colors"][0]["hex"] == "#FFFFFF"
 

@@ -175,6 +175,6 @@ const styles = StyleSheet.create({
   filterCount: { color: "rgba(255,255,255,0.45)", fontSize: 11, fontWeight: "800", textTransform: "uppercase", letterSpacing: 1 },
   reset: { color: colors.cyan, fontSize: 11, fontWeight: "900", textTransform: "uppercase", letterSpacing: 1 },
   filterEmpty: { color: colors.muted, textAlign: "center", paddingVertical: 16 },
-  showcaseLink: { flexDirection: "row", alignItems: "center", gap: 10, borderWidth: 1, borderColor: "rgba(41,182,232,0.3)", backgroundColor: "rgba(41,182,232,0.06)", borderRadius: 2, paddingHorizontal: 12, paddingVertical: 12 },
+  showcaseLink: { flexDirection: "row", alignItems: "center", gap: 10, borderWidth: 1, borderColor: "rgba(35,170,225,0.3)", backgroundColor: "rgba(35,170,225,0.06)", borderRadius: 2, paddingHorizontal: 12, paddingVertical: 12 },
   showcaseText: { color: "rgba(255,255,255,0.8)", fontSize: 13, flex: 1 },
 });

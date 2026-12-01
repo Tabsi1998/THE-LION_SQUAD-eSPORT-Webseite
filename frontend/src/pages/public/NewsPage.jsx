@@ -80,7 +80,7 @@ export default function NewsPage() {
   return (
     <PublicLayout>
       <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12">
-        <span className="tls-type-label text-[#29B6E8]">VEREINS-NEWS</span>
+        <span className="tls-type-label text-brand">VEREINS-NEWS</span>
         <h1 className="mt-2 tls-type-title">News & Ankündigungen</h1>
         <p className="mt-3 text-white/60 max-w-2xl">
           Alles was im Rudel passiert — von Turnier-Recaps über Eventankündigungen bis zu Vereinsthemen.
@@ -160,7 +160,7 @@ function NewsCard({ n }) {
         {n.excerpt && <p className="mt-2 tls-type-body text-white/65 line-clamp-3 flex-1">{n.excerpt}</p>}
         <div className="mt-4 flex items-center justify-between gap-3 border-t border-white/10 pt-3">
           <span className="tls-type-label text-quiet">Beitrag</span>
-          <span className="inline-flex items-center gap-1.5 tls-type-label text-[#29B6E8]">
+          <span className="inline-flex items-center gap-1.5 tls-type-label text-brand">
             Weiterlesen <ArrowRight className="tls-card__arrow w-3 h-3" />
           </span>
         </div>

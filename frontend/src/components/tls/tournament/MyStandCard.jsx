@@ -80,7 +80,7 @@ export function MyStandCard({ tournament: t, registration: myReg, team = null, i
         {canCheckIn && myReg.status === "approved" && checkinOpen ? (
           <button type="button" onClick={onCheckin} disabled={busy} data-testid="tournament-checkin-btn" className="tls-btn tls-btn--primary px-5 py-2.5 tls-type-label rounded-sm disabled:opacity-50">Jetzt einchecken</button>
         ) : null}
-        {scheduleTo ? <Link to={scheduleTo} className="tls-type-label text-[#29B6E8] hover:text-white">Zum Spielplan</Link> : null}
+        {scheduleTo ? <Link to={scheduleTo} className="tls-type-label text-brand hover:text-white">Zum Spielplan</Link> : null}
         {detailsEdit}
         {canUnregister ? (
           <button type="button" onClick={onUnregister} disabled={busy} data-testid="tournament-unregister-btn" className="ml-auto tls-type-small text-white/45 hover:text-live underline underline-offset-2 disabled:opacity-50">Vom Turnier abmelden</button>

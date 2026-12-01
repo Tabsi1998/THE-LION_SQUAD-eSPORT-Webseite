@@ -81,7 +81,7 @@ export function LateEntrySheet({ item, onClose, onDone }) {
               <ul className="divide-y divide-white/5 rounded-sm border border-white/10 bg-[#0A0A0A]" data-testid="late-entry-pairings">
                 {pairings.map((row) => (
                   <li key={`${row.matchday}-${row.opponent_id}`} className="grid gap-x-3 gap-y-1 px-3 py-2 sm:grid-cols-[7rem_1fr_auto] sm:items-baseline" data-testid={`late-entry-pairing-${row.matchday}`}>
-                    <span className="tls-type-label text-[#29B6E8]">Woche {row.week}</span>
+                    <span className="tls-type-label text-brand">Woche {row.week}</span>
                     <span className="min-w-0 [overflow-wrap:anywhere]">
                       <span className="font-semibold text-white">{row.home_name}</span> <span className="text-white/50">gegen</span> <span className="font-semibold text-white">{row.away_name}</span>
                       <span className="block tls-type-small text-white/55">{KIND_TEXT[row.kind] || ""}{row.reason ? ` – ${row.reason}` : ""}</span>

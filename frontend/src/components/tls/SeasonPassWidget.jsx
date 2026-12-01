@@ -47,7 +47,7 @@ export function SeasonPassWidget() {
     <section data-testid="season-pass-widget" className="relative overflow-hidden border-y border-white/10 bg-[#0A0A0A]">
       <div className="absolute inset-0 pointer-events-none">
         <div className="absolute -top-20 -left-20 w-96 h-96 rounded-full bg-honor blur-[140px] opacity-10" />
-        <div className="absolute -bottom-20 -right-20 w-96 h-96 rounded-full bg-[#29B6E8] blur-[140px] opacity-10" />
+        <div className="absolute -bottom-20 -right-20 w-96 h-96 rounded-full bg-brand blur-[140px] opacity-10" />
       </div>
       <div className="relative max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-14 md:py-20">
         <div className="grid lg:grid-cols-12 gap-8 items-center">
@@ -90,7 +90,7 @@ export function SeasonPassWidget() {
           {/* Right: spotlight + mini-table */}
           <div className="lg:col-span-7 grid grid-cols-1 sm:grid-cols-5 gap-4 items-stretch">
             {/* Spotlight Card */}
-            <div className="sm:col-span-3 relative border border-honor/30 bg-gradient-to-br from-honor/5 via-transparent to-[#29B6E8]/5 rounded-sm p-6 min-h-[220px] flex flex-col justify-between overflow-hidden">
+            <div className="sm:col-span-3 relative border border-honor/30 bg-gradient-to-br from-honor/5 via-transparent to-brand/5 rounded-sm p-6 min-h-[220px] flex flex-col justify-between overflow-hidden">
               <div className="absolute -top-6 -right-6 opacity-5">
                 <Trophy className="w-40 h-40 text-honor" />
               </div>
@@ -105,7 +105,7 @@ export function SeasonPassWidget() {
                     <div className="mt-4 flex items-end gap-4">
                       <div>
                         <div className="tls-type-label text-quiet">Punkte</div>
-                        <div className="tls-type-hero tls-type-num text-[#29B6E8]">{spotlight.points}</div>
+                        <div className="tls-type-hero tls-type-num text-brand">{spotlight.points}</div>
                       </div>
                       <div className="pb-2">
                         <div className="tls-type-label text-quiet">Erfolge / Wertungen</div>
@@ -131,10 +131,10 @@ export function SeasonPassWidget() {
                   className={`flex items-center justify-between px-3 py-2 border rounded-sm tls-type-small ${r.rank === 1 ? "border-honor/40 bg-honor/5" : r.rank <= 3 ? "border-white/20 bg-white/5" : "border-white/10 bg-[#121212]"}`}
                 >
                   <div className="flex items-center gap-3 min-w-0">
-                    <span className={`tls-type-num w-6 ${r.rank === 1 ? "text-honor" : r.rank === 2 ? "text-white/80" : r.rank === 3 ? "text-[#CD7F32]" : "text-[#29B6E8]"}`}>{r.rank}</span>
+                    <span className={`tls-type-num w-6 ${r.rank === 1 ? "text-honor" : r.rank === 2 ? "text-white/80" : r.rank === 3 ? "text-[#CD7F32]" : "text-brand"}`}>{r.rank}</span>
                     <span className="tls-wrap text-white/90">{r.display_name}</span>
                   </div>
-                  <span className="tls-type-num text-[#29B6E8]">{r.points}</span>
+                  <span className="tls-type-num text-brand">{r.points}</span>
                 </div>
               ))}
               {standings.length === 0 && (

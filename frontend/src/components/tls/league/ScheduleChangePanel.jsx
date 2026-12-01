@@ -66,8 +66,8 @@ function DateReasonForm({ testId, title, hint, submitLabel, busy, onSubmit, init
     if (done) setReason("");
   };
   return (
-    <form onSubmit={submit} className="mt-4 rounded-sm border border-[#29B6E8]/30 bg-[#0F1D23] p-4" data-testid={testId} noValidate>
-      <h4 className="tls-type-label text-[#29B6E8]">{title}</h4>
+    <form onSubmit={submit} className="mt-4 rounded-sm border border-brand/30 bg-[#0F1D23] p-4" data-testid={testId} noValidate>
+      <h4 className="tls-type-label text-brand">{title}</h4>
       {hint ? <p className="mt-1 tls-type-small text-white/60">{hint}</p> : null}
       <div className="mt-3 grid gap-3 md:grid-cols-[minmax(0,14rem)_minmax(0,1fr)_auto] md:items-end">
         <label className="block tls-type-small text-white/60">
@@ -121,7 +121,7 @@ export function ScheduleChangePanel({ block, matchId, busy, run, onChanged, onAs
     <section className="mt-6 border-t border-white/10 pt-5" data-testid="schedule-change">
       <div className="flex items-center gap-2">
         <h3 className="tls-type-card flex items-center gap-2">
-          <CalendarClock className="w-4 h-4 text-[#29B6E8]" aria-hidden="true" /> Termin und Verschiebung
+          <CalendarClock className="w-4 h-4 text-brand" aria-hidden="true" /> Termin und Verschiebung
         </h3>
         <HelpLink thema="liga-captains" schritt="verschieben" />
       </div>

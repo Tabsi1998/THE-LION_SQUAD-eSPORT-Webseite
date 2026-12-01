@@ -304,7 +304,7 @@ function StageCard({ tournamentId, stage, matches, regById, stations = [], canMa
     <div className="border border-white/10 bg-[#121212] rounded-sm overflow-hidden">
       <div className="p-5 border-b border-white/10 flex flex-wrap items-start justify-between gap-4">
         <div>
-          <div className="tls-type-label text-[#29B6E8]">Phase #{stage.number || "—"}</div>
+          <div className="tls-type-label text-brand">Phase #{stage.number || "—"}</div>
           <h2 className="tls-type-section mt-1">{stage.name}</h2>
           <div className="mt-2 flex flex-wrap gap-2 tls-type-small text-white/50">
             <span>{formatMatchType(stage.match_type)}</span>
@@ -322,8 +322,8 @@ function StageCard({ tournamentId, stage, matches, regById, stations = [], canMa
         </div>
         {canManageStructure && (
           <div className="flex flex-wrap gap-2">
-            {showPreviewButton && <button type="button" onClick={() => generate({ preview: true })} disabled={!config.canGenerate} data-testid={`stage-preview-${stage.id}`} className="px-3 py-2 border border-[#29B6E8]/50 text-[#29B6E8] rounded-sm tls-type-label disabled:opacity-40">Vorschau</button>}
-            {showGenerateButton && <button type="button" onClick={() => generate({ preview: false })} disabled={!config.canGenerate} data-testid={`stage-generate-${stage.id}`} className="px-3 py-2 bg-[#29B6E8] text-black rounded-sm tls-type-label disabled:opacity-40">Mit Teilnehmern generieren</button>}
+            {showPreviewButton && <button type="button" onClick={() => generate({ preview: true })} disabled={!config.canGenerate} data-testid={`stage-preview-${stage.id}`} className="px-3 py-2 border border-brand/50 text-brand rounded-sm tls-type-label disabled:opacity-40">Vorschau</button>}
+            {showGenerateButton && <button type="button" onClick={() => generate({ preview: false })} disabled={!config.canGenerate} data-testid={`stage-generate-${stage.id}`} className="px-3 py-2 bg-brand text-black rounded-sm tls-type-label disabled:opacity-40">Mit Teilnehmern generieren</button>}
           </div>
         )}
       </div>
@@ -338,7 +338,7 @@ function StageCard({ tournamentId, stage, matches, regById, stations = [], canMa
             <button
               type="button"
               onClick={() => setActiveSection("all")}
-              className={`px-3 py-2 rounded-sm border tls-type-label ${activeSection === "all" ? "border-[#29B6E8] bg-[#29B6E8]/10 text-[#29B6E8]" : "border-white/10 text-white/55 hover:text-white"}`}
+              className={`px-3 py-2 rounded-sm border tls-type-label ${activeSection === "all" ? "border-brand bg-brand/10 text-brand" : "border-white/10 text-white/55 hover:text-white"}`}
             >
               Alle <span className="ml-1 text-white/40">{sortedMatches.length}</span>
             </button>
@@ -347,7 +347,7 @@ function StageCard({ tournamentId, stage, matches, regById, stations = [], canMa
                 key={tab.key}
                 type="button"
                 onClick={() => setActiveSection(tab.key)}
-                className={`px-3 py-2 rounded-sm border tls-type-label ${activeSection === tab.key ? "border-[#29B6E8] bg-[#29B6E8]/10 text-[#29B6E8]" : "border-white/10 text-white/55 hover:text-white"}`}
+                className={`px-3 py-2 rounded-sm border tls-type-label ${activeSection === tab.key ? "border-brand bg-brand/10 text-brand" : "border-white/10 text-white/55 hover:text-white"}`}
               >
                 {tab.label} <span className="ml-1 text-white/40">{tab.count}</span>
               </button>
@@ -394,15 +394,15 @@ function MatchV2Card({ match, regById, stations = [], canRecordResults = false, 
           <div className="font-bold uppercase">{match.match_key}</div>
           <div className="mt-1 tls-type-label text-white/45">
             {match.scheduled_at ? formatDateTime(match.scheduled_at) : "Termin offen"}
-            {stationDisplay(match, stations) ? <span className="text-[#29B6E8]"> - Station {stationDisplay(match, stations)}</span> : null}
+            {stationDisplay(match, stations) ? <span className="text-brand"> - Station {stationDisplay(match, stations)}</span> : null}
           </div>
-          <a href={`/matches/${match.id}`} target="_blank" rel="noreferrer" className="mt-1 inline-flex tls-type-label text-[#29B6E8] hover:underline">Öffentliche Matchseite</a>
+          <a href={`/matches/${match.id}`} target="_blank" rel="noreferrer" className="mt-1 inline-flex tls-type-label text-brand hover:underline">Öffentliche Matchseite</a>
         </div>
         <StatusBadge status={match.status || "pending"} />
       </div>
       <div className="mt-3 grid sm:grid-cols-2 gap-2">
         {(match.slots || []).map((slot) => (
-          <div key={slot.slot} className={`px-3 py-2 rounded-sm border tls-type-small ${slot.status === "filled" ? "border-[#29B6E8]/30 bg-[#29B6E8]/5" : "border-white/10 bg-[#121212]"}`}>
+          <div key={slot.slot} className={`px-3 py-2 rounded-sm border tls-type-small ${slot.status === "filled" ? "border-brand/30 bg-brand/5" : "border-white/10 bg-[#121212]"}`}>
             <span className="text-white/40 mr-2">#{slot.slot}</span>{slot.registration_id ? labelFor(slot.registration_id) : (slot.source?.draw ? sourceLabel(slot.source) : slot.source?.raw) || "Offen"}
           </div>
         ))}
@@ -419,7 +419,7 @@ function MatchV2Card({ match, regById, stations = [], canRecordResults = false, 
       )}
       {canRecordResults && filledSlots.length > 1 && (
         <div className="mt-4 border-t border-white/10 pt-3 flex flex-wrap items-center gap-3">
-          <button type="button" onClick={() => setResultOpen(true)} className="px-3 py-2 border border-[#29B6E8]/50 text-[#29B6E8] rounded-sm tls-type-label" data-testid={`matchplan-result-${match.id}`}>
+          <button type="button" onClick={() => setResultOpen(true)} className="px-3 py-2 border border-brand/50 text-brand rounded-sm tls-type-label" data-testid={`matchplan-result-${match.id}`}>
             {(match.results || []).length ? "Ergebnis korrigieren" : "Ergebnis eintragen"}
           </button>
         </div>

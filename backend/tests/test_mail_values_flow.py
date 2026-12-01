@@ -225,7 +225,7 @@ SAFE_BLOCKS = [
     ("station", "match_lead_10m", {"tournament_title": "Cup", "opponent": NAME, "when": "18:00", "url": "https://lionsquad.example/m", "station": "Station 3"},
      "<p>Station: <strong>Station 3</strong></p>"),
     ("zitat", "direct_message", {"display_name": NAME, "sender_name": NAME, "preview": NAME, "url": "https://lionsquad.example/m"},
-     f'<p style="border-left:3px solid #29B6E8;padding-left:12px;color:#374151">{SHOWN}</p>'),
+     f'<p style="border-left:3px solid #23AAE1;padding-left:12px;color:#374151">{SHOWN}</p>'),
     ("grund", "registration_rejected", {"tournament_title": "Cup", "reason": NAME}, f"<p><em>Grund: {SHOWN}</em></p>"),
     ("rechnung", "invoice_ready", {"display_name": NAME, "source": NAME, "amount": "40,00 €", "due_on": "17.10.2026"},
      f"deine Rechnung zu <strong>{SHOWN}</strong> ist da: <strong>40,00 €</strong>, zahlbar bis <strong>17.10.2026</strong>."),

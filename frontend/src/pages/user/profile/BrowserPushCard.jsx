@@ -76,7 +76,7 @@ export function BrowserPushCard({ user, config, onChanged }) {
   return (
     <div ref={cardRef} id={BROWSER_PUSH_ANCHOR} className="border border-white/10 rounded-sm p-4 bg-[#0A0A0A] scroll-mt-24" data-testid="profile-browser-push" data-status={status}>
       <div className="flex flex-wrap sm:flex-nowrap items-start gap-3">
-        <BellRing className={`w-5 h-5 mt-0.5 shrink-0 ${status === "subscribed" ? "text-[#29B6E8]" : "text-white/40"}`} aria-hidden="true" />
+        <BellRing className={`w-5 h-5 mt-0.5 shrink-0 ${status === "subscribed" ? "text-brand" : "text-white/40"}`} aria-hidden="true" />
         <div className="min-w-0 flex-1 basis-[220px]">
           <div className="font-bold text-white">Dieser Browser</div>
           <p className="tls-type-small text-white/60 mt-1" data-testid="profile-browser-push-text">{status === "loading" ? "Wird geprüft …" : TEXT[status]}</p>

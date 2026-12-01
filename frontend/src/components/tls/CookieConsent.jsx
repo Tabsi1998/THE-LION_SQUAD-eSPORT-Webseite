@@ -132,14 +132,14 @@ export function CookieConsentProvider({ children }) {
             role="dialog"
             aria-modal="false"
             aria-labelledby="cookie-sheet-title"
-            className={`pointer-events-auto w-full sm:max-w-[720px] ${details ? "max-h-[70vh]" : "max-h-[33vh]"} overflow-y-auto border border-[#29B6E8]/40 bg-[#050505] rounded-sm shadow-2xl shadow-black/60 p-4 sm:p-5`}
+            className={`pointer-events-auto w-full sm:max-w-[720px] ${details ? "max-h-[70vh]" : "max-h-[33vh]"} overflow-y-auto border border-brand/40 bg-[#050505] rounded-sm shadow-2xl shadow-black/60 p-4 sm:p-5`}
             data-details={details ? "true" : "false"}
           >
             <div className="flex items-start justify-between gap-3">
               <div className="min-w-0">
                 <h2 id="cookie-sheet-title" className="tls-type-section">Cookies und eingebettete Inhalte</h2>
                 <p className="mt-1 tls-type-body text-white/70">
-                  Nötiges ist immer an. Karten, Videos und Statistik nur, wenn du willst. Mehr in der <Link to="/privacy" className="text-[#29B6E8] underline underline-offset-2 hover:text-white">Datenschutzerklärung</Link>.
+                  Nötiges ist immer an. Karten, Videos und Statistik nur, wenn du willst. Mehr in der <Link to="/privacy" className="text-brand underline underline-offset-2 hover:text-white">Datenschutzerklärung</Link>.
                 </p>
               </div>
               {stored && (
@@ -201,7 +201,7 @@ function ConsentRow({ title, text, checked, locked = false, onChange }) {
         aria-label={locked ? `${title} – immer an` : `${title} erlauben`}
         disabled={locked}
         onClick={() => onChange?.(!checked)}
-        className={`relative w-12 h-7 rounded-full border transition shrink-0 ${checked ? "bg-[#29B6E8] border-[#29B6E8]" : "bg-white/20 border-white/20"} ${locked ? "opacity-80 cursor-not-allowed" : "hover:border-white/50"}`}
+        className={`relative w-12 h-7 rounded-full border transition shrink-0 ${checked ? "bg-brand border-brand" : "bg-white/20 border-white/20"} ${locked ? "opacity-80 cursor-not-allowed" : "hover:border-white/50"}`}
       >
         <span className={`absolute top-1 h-5 w-5 rounded-full bg-white transition-all ${checked ? "left-6" : "left-1"}`} />
       </button>

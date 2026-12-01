@@ -81,7 +81,7 @@ export function DutyShiftSheet({ view, shift = null, preset = {}, saving = false
         </button>
       ) : null}>
       {note ? (
-        <p className="rounded-sm border border-[#29B6E8]/40 bg-[#29B6E8]/10 px-3 py-2 tls-type-small text-white tls-wrap" role="status" data-testid="duty-shift-request-note">
+        <p className="rounded-sm border border-brand/40 bg-brand/10 px-3 py-2 tls-type-small text-white tls-wrap" role="status" data-testid="duty-shift-request-note">
           {note}
         </p>
       ) : null}

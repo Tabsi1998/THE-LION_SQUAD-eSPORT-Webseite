@@ -169,7 +169,7 @@ export function DiscordTargets() {
                 )}
                 <div className="flex flex-wrap items-center gap-2">
                   <button type="button" onClick={() => saveTarget(target)} disabled={!!busy || drafts[target] === undefined} data-testid={`discord-target-${target}-save`}
-                    className="px-3 py-1.5 bg-[#29B6E8] text-black tls-type-label rounded-sm disabled:opacity-40">Speichern</button>
+                    className="px-3 py-1.5 bg-brand text-black tls-type-label rounded-sm disabled:opacity-40">Speichern</button>
                   <button type="button" onClick={() => testTarget(target)} disabled={!!busy} data-testid={`discord-target-${target}-test`}
                     className="px-3 py-1.5 border border-[#5865F2]/60 text-[#b8c0ff] tls-type-label rounded-sm inline-flex items-center gap-1 disabled:opacity-40">
                     <Send className="w-3 h-3" /> Test
@@ -198,7 +198,7 @@ export function DiscordTargets() {
           {(data.events || []).map((event) => (
             <div key={event.key} className="space-y-1" data-testid={`discord-event-${event.key}`}>
               <label className="flex items-center gap-2 tls-type-small">
-                <input type="checkbox" checked={!!event.enabled} disabled={!!busy} onChange={(e) => toggleEvent(event.key, e.target.checked)} className="accent-[#29B6E8]" />
+                <input type="checkbox" checked={!!event.enabled} disabled={!!busy} onChange={(e) => toggleEvent(event.key, e.target.checked)} className="accent-brand" />
                 <span>{event.label}</span>
                 <span className="tls-type-label text-quiet">{status[event.target]?.label || event.target}</span>
               </label>
@@ -214,7 +214,7 @@ export function DiscordTargets() {
                   <div className="tls-type-small text-white/45" data-testid={`discord-routing-preview-${event.key}`}>{event.routing_preview}</div>
                   <label className="flex items-center gap-2 tls-type-small text-white/70">
                     <input type="checkbox" checked={!!event.ping} disabled={!!busy || !event.enabled} onChange={(e) => setPing(event.key, e.target.checked)}
-                      data-testid={`discord-ping-${event.key}`} className="accent-[#29B6E8]" />
+                      data-testid={`discord-ping-${event.key}`} className="accent-brand" />
                     <span>Spiel-Rolle anpingen</span>
                   </label>
                 </div>

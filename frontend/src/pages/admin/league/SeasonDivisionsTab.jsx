@@ -22,8 +22,8 @@ import { toast } from "sonner";
 
 // Eine Staffel der Season-Seite als Turnier für Liga-Stand und „was fehlt“ (#2453) - die Season kennt die Seite selbst.
 const asStaffel = (staffel, season) => ({ ...staffel, id: staffel.tournament_id, league_context: { season_id: season?.id, staffel: staffel.staffel } });
-const ICON_BUTTON = "p-1.5 text-white/50 hover:text-[#29B6E8] focus-visible:outline focus-visible:outline-1 focus-visible:outline-[#29B6E8] rounded-sm";
-const ICON_DANGER = ICON_BUTTON.replace("hover:text-[#29B6E8]", "hover:text-live");
+const ICON_BUTTON = "p-1.5 text-white/50 hover:text-brand focus-visible:outline focus-visible:outline-1 focus-visible:outline-brand rounded-sm";
+const ICON_DANGER = ICON_BUTTON.replace("hover:text-brand", "hover:text-live");
 // Nr. 231: Sobald eine Staffel der Season abgeschlossen ist, stehen ihre Ligen fest - Auf- und Abstieg rechnen mit ihnen.
 export const DIVISIONS_LOCKED_HINT = "Gesperrt: In dieser Season ist schon eine Staffel abgeschlossen. Eine Liga anlegen, archivieren oder löschen geht erst, wenn alle abgeschlossenen Staffeln im Reiter „Abschluss“ wieder geöffnet sind.";
 // Staffeln stehen fest (#2404): In einer Liga mit Playoffs oder Relegation rechnet beides mit den Staffeln vom ersten Abschluss.
@@ -289,7 +289,7 @@ export function SeasonDivisionsTab({ data, form, set, canSeason, formProps, staf
                     <span className="ml-auto inline-flex flex-wrap items-center gap-x-3 gap-y-1">
                       {/* Staffel-Seite der Liga-Verwaltung (#2262): dort teilst du die Co-Teams zu und bedienst die Staffel. */}
                       <Link to={staffelAdminUrl(staffel.tournament_id)} data-testid={`staffel-open-${division.level}-${staffel.staffel}`}
-                        className="inline-flex min-h-[44px] items-center gap-1 tls-type-label text-[#29B6E8] hover:text-white">
+                        className="inline-flex min-h-[44px] items-center gap-1 tls-type-label text-brand hover:text-white">
                         Staffel öffnen <ArrowRight className="w-3.5 h-3.5" aria-hidden="true" />
                       </Link>
                       {/* Staffel löschen (#2106) nur vor dem Start - die Sperre prüft der Server. */}

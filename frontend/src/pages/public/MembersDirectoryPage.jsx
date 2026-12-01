@@ -93,7 +93,7 @@ export default function MembersDirectoryPage() {
                 data-testid={`member-card-${m.slug}`}
                 className="group relative flex flex-col min-h-[30rem] sm:min-h-[33rem] overflow-visible min-w-0"
               >
-                <div className="absolute inset-x-4 top-10 bottom-20 bg-[radial-gradient(circle_at_50%_18%,rgba(255,215,0,0.16),rgba(41,182,232,0.08)_35%,rgba(10,10,10,0)_72%)] opacity-90 group-hover:opacity-100 transition" />
+                <div className="absolute inset-x-4 top-10 bottom-20 bg-[radial-gradient(circle_at_50%_18%,rgba(255,215,0,0.16),rgba(35,170,225,0.08)_35%,rgba(10,10,10,0)_72%)] opacity-90 group-hover:opacity-100 transition" />
                 <div className="absolute inset-x-8 bottom-[5.4rem] h-10 bg-black/45 blur-2xl rounded-full" />
                 <div className="relative h-[24rem] sm:h-[27rem] shrink-0 overflow-hidden rounded-sm border border-white/10 bg-[#111]">
                   {m.photo_url ? (
@@ -129,19 +129,19 @@ export default function MembersDirectoryPage() {
                   <div className="mt-4 space-y-2">
                     {!!m.games?.length && (
                       <div className="flex items-start gap-2 tls-type-small text-white/55">
-                        <Gamepad2 className="w-3.5 h-3.5 mt-0.5 text-[#29B6E8]" />
+                        <Gamepad2 className="w-3.5 h-3.5 mt-0.5 text-brand" />
                         <span className="tls-wrap">{m.games.join(", ")}</span>
                       </div>
                     )}
                     {!!m.platforms?.length && (
                       <div className="flex items-start gap-2 tls-type-small text-white/55">
-                        <Monitor className="w-3.5 h-3.5 mt-0.5 text-[#29B6E8]" />
+                        <Monitor className="w-3.5 h-3.5 mt-0.5 text-brand" />
                         <span className="tls-wrap">{m.platforms.join(", ")}</span>
                       </div>
                     )}
                     <div className="flex items-center justify-between gap-2 pt-1">
                       {m.linked_account?.achievement_level && (
-                        <div className="tls-type-label text-[#29B6E8]">
+                        <div className="tls-type-label text-brand">
                           Konto-Level {m.linked_account.achievement_level.level}
                         </div>
                       )}

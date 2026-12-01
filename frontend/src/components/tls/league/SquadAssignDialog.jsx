@@ -182,16 +182,16 @@ export function SquadAssignDialog({ tournament, onAssigned, triggerClassName = "
                       aria-label="Team suchen"
                       placeholder="Team suchen"
                       data-testid="squad-assign-search"
-                      className="mb-1 w-full rounded-sm border border-white/10 bg-[#0A0A0A] px-3 py-2 text-sm text-white placeholder:text-white/35 focus:border-[#29B6E8]/60 focus:outline-none"
+                      className="mb-1 w-full rounded-sm border border-white/10 bg-[#0A0A0A] px-3 py-2 text-sm text-white placeholder:text-white/35 focus:border-brand/60 focus:outline-none"
                     />
                   ) : null}
                   {shownTeams.map((row) => {
                     const free = row.squads.filter((entry) => entry.problems.length === 0).length;
                     return (
                       <label key={row.id} aria-label={row.name} className="flex min-w-0 cursor-pointer items-center gap-3 rounded-sm border border-white/10 bg-[#0A0A0A] p-3 hover:border-white/25">
-                        <input type="radio" name="squad-assign-team" value={row.id} checked={teamId === row.id} onChange={() => pickTeam(row.id)} className="accent-[#29B6E8]" data-testid={`squad-assign-team-${row.id}`} />
+                        <input type="radio" name="squad-assign-team" value={row.id} checked={teamId === row.id} onChange={() => pickTeam(row.id)} className="accent-brand" data-testid={`squad-assign-team-${row.id}`} />
                         <span className="min-w-0 flex-1">
-                          <span className={`block ${nameWrapClass(row.name)} font-bold text-white`}><BreakableName>{row.name}</BreakableName>{row.tag ? <span className="ml-2 tls-type-small text-[#29B6E8]">[{row.tag}]</span> : null}</span>
+                          <span className={`block ${nameWrapClass(row.name)} font-bold text-white`}><BreakableName>{row.name}</BreakableName>{row.tag ? <span className="ml-2 tls-type-small text-brand">[{row.tag}]</span> : null}</span>
                           <span className="block tls-type-small text-white/50">
                             {row.in_staffel ? "hat schon ein Co-Team in dieser Staffel" : `${row.squads.length} ${row.squads.length === 1 ? "Co-Team" : "Co-Teams"}, ${free} zuteilbar`}
                           </span>
@@ -212,7 +212,7 @@ export function SquadAssignDialog({ tournament, onAssigned, triggerClassName = "
                     const blocked = row.problems.length > 0;
                     return (
                       <label key={row.id} className={`flex min-w-0 items-start gap-3 rounded-sm border bg-[#0A0A0A] p-3 ${blocked ? "border-white/5 opacity-70" : "cursor-pointer border-white/10 hover:border-white/25"}`}>
-                        <input type="radio" name="squad-assign-squad" value={row.id} disabled={blocked} checked={squadId === row.id} onChange={() => { setSquadId(row.id); setDeviation(""); setError(""); }} className="mt-1 accent-[#29B6E8]" data-testid={`squad-assign-squad-${row.id}`} />
+                        <input type="radio" name="squad-assign-squad" value={row.id} disabled={blocked} checked={squadId === row.id} onChange={() => { setSquadId(row.id); setDeviation(""); setError(""); }} className="mt-1 accent-brand" data-testid={`squad-assign-squad-${row.id}`} />
                         <span className="min-w-0 flex-1">
                           <span className="block font-bold text-white break-words [overflow-wrap:anywhere]">{row.display_name}</span>
                           <span className="block tls-type-small text-white/55">{row.member_count} im Kader · {rolesLine(row)}</span>
@@ -245,7 +245,7 @@ export function SquadAssignDialog({ tournament, onAssigned, triggerClassName = "
                   <textarea value={deviation} onChange={(event) => setDeviation(event.target.value)} rows={2} maxLength={500}
                     placeholder="z. B. Absprache mit dem Team, Liga 1 ist voll" data-testid="squad-assign-deviation"
                     aria-describedby={`squad-assign-rule-${squad.id}`}
-                    className="w-full rounded-sm border border-white/10 bg-[#0A0A0A] px-3 py-2 text-sm text-white placeholder:text-white/35 focus:border-[#29B6E8]/60 focus:outline-none" />
+                    className="w-full rounded-sm border border-white/10 bg-[#0A0A0A] px-3 py-2 text-sm text-white placeholder:text-white/35 focus:border-brand/60 focus:outline-none" />
                   <span className="mt-1 block tls-type-small text-white/45">Mindestens {DEVIATION_MIN} Zeichen. Der Grund steht an der Zuteilung und im Protokoll.</span>
                 </label>
               ) : null}

@@ -26,7 +26,7 @@ test("Karte: Name, Plattform, seit, Link; Steam-ID wird zu „Steam-Profil“", 
 
 test("Helfer: Farbe je Plattform, verifiziert nur aus der Serverliste, ohne Konten keine Karte", async () => {
   expect(platformColor("twitch")).toBe("#9146FF");
-  expect(platformColor("unbekannt")).toBe("#29B6E8");
+  expect(platformColor("unbekannt")).toBe("#23AAE1");
   expect(isVerified(["twitch"], "Twitch")).toBe(true);
   expect(isVerified(null, "twitch")).toBe(false);
   expect(accountTitle({ platform: "twitch", display_name: "", handle: "paula_racing" })).toBe("paula_racing");

@@ -26,7 +26,7 @@ function RoundNotes({ round, profile = null }) {
   if (round.kind !== "final" && round.counts !== false && !round.original_club_day && !round.status_note) return null;
   return (
     <div className="mt-0.5 flex flex-wrap items-center gap-x-2 gap-y-1 tls-type-small text-white/45">
-      {round.kind === "final" && <span className="uppercase tracking-widest font-bold text-[#29B6E8]">Finale</span>}
+      {round.kind === "final" && <span className="uppercase tracking-widest font-bold text-brand">Finale</span>}
       {round.counts === false && <span data-testid="round-no-score">{noScoreText(round, profile) || "zählt nicht zur Wertung"}</span>}
       {round.original_club_day && <span data-testid="round-original">ursprünglich {dayLabel(round.original_club_day)}</span>}
       {round.status_note && <span>– {round.status_note}</span>}
@@ -157,7 +157,7 @@ export function SeriesCalendarSection({ series }) {
     <section className="border border-white/10 rounded-sm bg-[#121212] p-4" data-testid="series-calendar" aria-labelledby="series-calendar-title">
       <div className="flex items-start justify-between gap-3 flex-wrap">
         <div className="min-w-0">
-          <h2 id="series-calendar-title" className="tls-type-label text-[#29B6E8]">Kalender</h2>
+          <h2 id="series-calendar-title" className="tls-type-label text-brand">Kalender</h2>
           {/* „N von M“ auch bei 0 (#2024): mit geplanter Zahl steht der Zähler schon im leeren Kalender. */}
           {(allRounds.length > 0 || planned) && (
             <div className="mt-1 flex flex-wrap gap-x-3 gap-y-1 tls-type-small text-white/55" data-testid="series-calendar-counts">

@@ -904,8 +904,8 @@ const styles = StyleSheet.create({
   },
   chatBubbleOwn: {
     alignSelf: "flex-end",
-    backgroundColor: "rgba(41,182,232,0.14)",
-    borderColor: "rgba(41,182,232,0.35)",
+    backgroundColor: "rgba(35,170,225,0.14)",
+    borderColor: "rgba(35,170,225,0.35)",
   },
   chatComposer: {
     gap: 10,
@@ -982,8 +982,8 @@ const styles = StyleSheet.create({
   },
   reportHint: {
     alignItems: "center",
-    backgroundColor: "rgba(41,182,232,0.06)",
-    borderColor: "rgba(41,182,232,0.32)",
+    backgroundColor: "rgba(35,170,225,0.06)",
+    borderColor: "rgba(35,170,225,0.32)",
     borderRadius: radius.lg,
     borderWidth: 1,
     flexDirection: "row",
@@ -992,8 +992,8 @@ const styles = StyleSheet.create({
   },
   staffEnters: {
     alignItems: "center",
-    backgroundColor: "rgba(41,182,232,0.06)",
-    borderColor: "rgba(41,182,232,0.32)",
+    backgroundColor: "rgba(35,170,225,0.06)",
+    borderColor: "rgba(35,170,225,0.32)",
     borderRadius: 8,
     borderWidth: 1,
     flexDirection: "row",
@@ -1037,8 +1037,8 @@ const styles = StyleSheet.create({
     gap: 8,
   },
   mentionChip: {
-    backgroundColor: "rgba(41,182,232,0.08)",
-    borderColor: "rgba(41,182,232,0.35)",
+    backgroundColor: "rgba(35,170,225,0.08)",
+    borderColor: "rgba(35,170,225,0.35)",
     borderRadius: radius.lg,
     borderWidth: 1,
     paddingHorizontal: 10,
@@ -1076,8 +1076,8 @@ const styles = StyleSheet.create({
     paddingVertical: 5,
   },
   pillCyan: {
-    backgroundColor: "rgba(41,182,232,0.14)",
-    borderColor: "rgba(41,182,232,0.32)",
+    backgroundColor: "rgba(35,170,225,0.14)",
+    borderColor: "rgba(35,170,225,0.32)",
   },
   pillGold: {
     backgroundColor: "rgba(240,180,41,0.13)",
@@ -1102,8 +1102,8 @@ const styles = StyleSheet.create({
   },
   slot: {
     alignItems: "center",
-    backgroundColor: "rgba(41,182,232,0.12)",
-    borderColor: "rgba(41,182,232,0.3)",
+    backgroundColor: "rgba(35,170,225,0.12)",
+    borderColor: "rgba(35,170,225,0.3)",
     borderRadius: radius.lg,
     borderWidth: 1,
     height: 38,
@@ -1138,8 +1138,8 @@ const styles = StyleSheet.create({
     paddingVertical: 6,
   },
   toggleChipCyan: {
-    backgroundColor: "rgba(41,182,232,0.16)",
-    borderColor: "rgba(41,182,232,0.4)",
+    backgroundColor: "rgba(35,170,225,0.16)",
+    borderColor: "rgba(35,170,225,0.4)",
   },
   toggleChipDanger: {
     backgroundColor: "rgba(255,59,48,0.16)",

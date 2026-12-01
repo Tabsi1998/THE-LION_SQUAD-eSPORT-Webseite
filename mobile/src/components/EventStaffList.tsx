@@ -201,7 +201,7 @@ const styles = StyleSheet.create({
   flex: { flex: 1, gap: 2, minWidth: 0 },
   success: { color: colors.success, fontWeight: "900" },
   undoBar: {
-    alignItems: "center", backgroundColor: "rgba(41,182,232,0.1)", borderColor: "rgba(41,182,232,0.35)", borderRadius: 2, borderWidth: 1,
+    alignItems: "center", backgroundColor: "rgba(35,170,225,0.1)", borderColor: "rgba(35,170,225,0.35)", borderRadius: 2, borderWidth: 1,
     flexDirection: "row", flexWrap: "wrap", gap: 10, padding: 10,
   },
   undoInline: { marginTop: 4 },

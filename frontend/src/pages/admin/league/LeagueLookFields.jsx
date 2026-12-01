@@ -12,8 +12,8 @@ import { LeagueEmblem } from "@/components/tls/league/public/LeagueLook";
 import { DEFAULT_FOCUS, accentProblem, accentStyle, bannerFocus, contrastRatio, PAGE_BACKGROUND } from "@/lib/leagueLook";
 import "@/components/tls/league/public/league.css";
 
-const CLUB_COLOR = "#29B6E8";
-const ICON_DANGER = "p-1.5 text-white/50 hover:text-live focus-visible:outline focus-visible:outline-1 focus-visible:outline-[#29B6E8] rounded-sm";
+const CLUB_COLOR = "#23AAE1";
+const ICON_DANGER = "p-1.5 text-white/50 hover:text-live focus-visible:outline focus-visible:outline-1 focus-visible:outline-brand rounded-sm";
 
 /** Emblem: quadratisch über den Logo-Upload (SVG wird bereinigt, PNG/WebP neu kodiert); Vorschau groß und klein. Die Logo-Route steht nur
  *  den Rollen mit Admin-Medien offen, alle anderen laden ein eigenes Bild über den Bild-Upload hoch - ohne SVG (#2230). */
@@ -76,7 +76,7 @@ export function BannerField({ url, focus, onChange, inherited = null, inheritedL
             <img src={resolveMediaUrl(url)} alt="" className="block h-auto w-full" />
             {TARGETS.map(([key, , , x, y]) => (
               <span key={key} aria-hidden="true" data-active={target === key ? "true" : "false"}
-                className={`pointer-events-none absolute -ml-2 -mt-2 h-4 w-4 rounded-full border-2 ${target === key ? "border-white bg-[#29B6E8]/70" : "border-white/50 bg-white/10"}`}
+                className={`pointer-events-none absolute -ml-2 -mt-2 h-4 w-4 rounded-full border-2 ${target === key ? "border-white bg-brand/70" : "border-white/50 bg-white/10"}`}
                 style={{ left: `${current[x]}%`, top: `${current[y]}%` }} />
             ))}
           </button>

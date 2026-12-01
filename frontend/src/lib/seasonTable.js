@@ -15,7 +15,7 @@ export const POINT_MODES = [
 ];
 
 export const SEASON_STATES = {
-  new: { label: "Neu", tone: "border-[#29B6E8]/50 text-[#29B6E8]" },
+  new: { label: "Neu", tone: "border-brand/50 text-brand" },
   changed: { label: "Abweichungen", tone: "border-warn/50 text-warn" },
   same: { label: "Schon übernommen", tone: "border-ok/40 text-ok" },
   unclear: { label: "Zum Klären", tone: "border-warn/60 text-warn" },

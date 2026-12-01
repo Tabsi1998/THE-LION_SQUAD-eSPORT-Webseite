@@ -11,7 +11,7 @@ import { MESSAGE_TOO_SHORT, MIN_PASSWORD_LENGTH, PASSWORD_RULE_HINT, passwordLen
 // deshalb führt der Weg direkt zur Anmeldung. Kein eigenes <form>, weil das
 // Profil schon in einem Formular steckt. Die Regeln kommen aus dem Passwortvertrag (#1033).
 
-const inputClass = "w-full bg-[#0A0A0A] border border-white/10 focus:border-[#29B6E8] px-3 py-2 rounded-sm text-white";
+const inputClass = "w-full bg-[#0A0A0A] border border-white/10 focus:border-brand px-3 py-2 rounded-sm text-white";
 
 export function PasswordPanel({ googleOnly = false }) {
   const auth = useAuth();
@@ -63,7 +63,7 @@ export function PasswordPanel({ googleOnly = false }) {
   return (
     <div className="border border-white/10 rounded-sm p-5 bg-[#0A0A0A]" data-testid="profile-password-panel">
       <div className="flex items-start gap-3 mb-4">
-        <KeyRound className="w-5 h-5 text-[#29B6E8] mt-1 shrink-0" />
+        <KeyRound className="w-5 h-5 text-brand mt-1 shrink-0" />
         <div>
           <h3 className="tls-type-card mb-1">Passwort ändern</h3>
           <p className="tls-type-small text-white/50">

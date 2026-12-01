@@ -22,7 +22,7 @@ from flow_harness import make_flow  # noqa: E402
 import badges  # noqa: E402
 from services import achievement_queue, achievement_recount as recount  # noqa: E402
 
-LOOK = {"icon": "trophy", "accent_color": "#29B6E8"}
+LOOK = {"icon": "trophy", "accent_color": "#23AAE1"}
 GROUPS = [
     {"code": "leser", "id": "leser", "name": "Leseratte", "category": "community", "public": True, "is_negative": False, "sort_order": 1, **LOOK},
     {"code": "sicher", "id": "sicher", "name": "Abgesichert", "category": "profile", "public": True, "is_negative": False, "sort_order": 2, **LOOK},

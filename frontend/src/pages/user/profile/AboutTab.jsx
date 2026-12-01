@@ -27,10 +27,10 @@ export function AboutTab() {
       <section className="border border-white/10 rounded-sm bg-[#0A0A0A] p-5">
         <h2 className="tls-type-section">Rechtliches</h2>
         <ul className="mt-3 grid gap-2 sm:grid-cols-2 tls-type-small">
-          <li><Link to="/privacy" className="text-[#29B6E8] hover:underline" data-testid="settings-privacy-policy">Datenschutz</Link></li>
-          <li><Link to="/imprint" className="text-[#29B6E8] hover:underline" data-testid="settings-imprint">Impressum</Link></li>
-          <li><Link to="/terms" className="text-[#29B6E8] hover:underline">Nutzungsbedingungen</Link></li>
-          <li><button type="button" onClick={openCookieSettings} className="text-[#29B6E8] hover:underline">Cookie-Einstellungen</button></li>
+          <li><Link to="/privacy" className="text-brand hover:underline" data-testid="settings-privacy-policy">Datenschutz</Link></li>
+          <li><Link to="/imprint" className="text-brand hover:underline" data-testid="settings-imprint">Impressum</Link></li>
+          <li><Link to="/terms" className="text-brand hover:underline">Nutzungsbedingungen</Link></li>
+          <li><button type="button" onClick={openCookieSettings} className="text-brand hover:underline">Cookie-Einstellungen</button></li>
         </ul>
       </section>
     </div>

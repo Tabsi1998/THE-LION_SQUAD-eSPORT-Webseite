@@ -6,11 +6,11 @@ import { MARK_LABELS } from "@/lib/referenceResults";
 // ist nur, was nichts Vorhandenes ersetzt: ein Blatt mit Abweichungen hakt der Vorstand selbst an.
 
 export const PARTNER_STATES = {
-  new: { label: "Neu", tone: "border-[#29B6E8]/50 text-[#29B6E8]" },
+  new: { label: "Neu", tone: "border-brand/50 text-brand" },
   changed: { label: "Abweichungen", tone: "border-warn/50 text-warn" },
   same: { label: "Übernommen", tone: "border-ok/40 text-ok" },
-  new_round: { label: "Neuer Termin", tone: "border-[#29B6E8]/50 text-[#29B6E8]" },
-  link: { label: "Termin verknüpfen", tone: "border-[#29B6E8]/50 text-[#29B6E8]" },
+  new_round: { label: "Neuer Termin", tone: "border-brand/50 text-brand" },
+  link: { label: "Termin verknüpfen", tone: "border-brand/50 text-brand" },
   waiting: { label: "Noch offen", tone: "border-white/15 text-white/55" },
   error: { label: "Fehler", tone: "border-warn bg-warn/10 text-warn" },
 };

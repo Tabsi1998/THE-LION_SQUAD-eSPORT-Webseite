@@ -16,7 +16,7 @@ import { toast } from "sonner";
 import { Archive, ArchiveRestore, Plus, Settings, Trash2 } from "lucide-react";
 import { ShortCaps } from "@/components/tls/ShortCaps";
 
-const ICON = "p-1.5 text-white/40 rounded-sm focus-visible:outline focus-visible:outline-1 focus-visible:outline-[#29B6E8]";
+const ICON = "p-1.5 text-white/40 rounded-sm focus-visible:outline focus-visible:outline-1 focus-visible:outline-brand";
 
 function NewGameSheet({ games, onClose }) {
   const navigate = useNavigate();
@@ -120,7 +120,7 @@ export default function AdminGamesPage() {
     <AdminLayout>
       <div className="mb-6 flex flex-wrap items-end justify-between gap-4">
         <div className="min-w-0">
-          <span className="tls-type-label text-[#29B6E8]">Spiele</span>
+          <span className="tls-type-label text-brand">Spiele</span>
           <h1 className="tls-type-title mt-1"><ShortCaps>Spiele</ShortCaps></h1>
           <p className="mt-1 tls-type-small text-white/55">Das Zahnrad öffnet die Spielseite mit Allgemein, Spiel-IDs, Modi und Maps.</p>
         </div>
@@ -132,7 +132,7 @@ export default function AdminGamesPage() {
 
       {archivedCount ? (
         <label className="mb-3 flex items-center gap-2 tls-type-small text-white/65">
-          <input type="checkbox" checked={showArchived} onChange={(event) => setShowArchived(event.target.checked)} className="accent-[#29B6E8]" data-testid="games-show-archived" />
+          <input type="checkbox" checked={showArchived} onChange={(event) => setShowArchived(event.target.checked)} className="accent-brand" data-testid="games-show-archived" />
           Archivierte zeigen ({archivedCount})
         </label>
       ) : null}
@@ -151,7 +151,7 @@ export default function AdminGamesPage() {
             {shown.map((g) => (
               <tr key={g.id} className={isArchivedGame(g) ? "opacity-60" : undefined} data-testid={`game-row-${g.slug}`}>
                 <td className="px-4 py-3 min-w-0">
-                  <Link to={gamePageUrl(g.id)} className="font-semibold text-white hover:text-[#29B6E8] [overflow-wrap:anywhere]" data-testid={`game-open-${g.slug}`}>{gameLabel(g)}</Link>
+                  <Link to={gamePageUrl(g.id)} className="font-semibold text-white hover:text-brand [overflow-wrap:anywhere]" data-testid={`game-open-${g.slug}`}>{gameLabel(g)}</Link>
                   {isArchivedGame(g) ? <div className="mt-0.5 tls-type-small text-warn" data-testid={`game-archived-${g.slug}`}>Archiviert – beim Anlegen nicht zur Wahl</div> : null}
                   {gameLabel(g) !== g.name && <div className="mt-0.5 tls-type-small text-quiet">Version: {g.name}</div>}
                   {g.discord_guild_id && servers.length ? <div className="mt-0.5 tls-type-small text-[#8EA1FF]" data-testid={`game-discord-${g.slug}`}>Discord: {servers.find((server) => server.guild_id === g.discord_guild_id)?.name || g.discord_guild_id}</div> : null}
@@ -161,7 +161,7 @@ export default function AdminGamesPage() {
                 <td className="hidden md:table-cell px-4 py-3 text-white/60 tabular-nums">{(g.match_modes || []).length || "–"}</td>
                 <td className="px-4 py-3 text-right">
                   <div className="inline-flex items-center gap-1">
-                    <Link to={gamePageUrl(g.id)} className={`${ICON} hover:text-[#29B6E8]`} title="Einstellungen" aria-label={`Einstellungen von ${gameLabel(g)}`} data-testid={`game-settings-${g.slug}`}>
+                    <Link to={gamePageUrl(g.id)} className={`${ICON} hover:text-brand`} title="Einstellungen" aria-label={`Einstellungen von ${gameLabel(g)}`} data-testid={`game-settings-${g.slug}`}>
                       <Settings className="w-4 h-4" aria-hidden="true" />
                     </Link>
                     <button type="button" onClick={() => setStatus(g, isArchivedGame(g) ? "active" : "archived")} className={`${ICON} hover:text-warn`}

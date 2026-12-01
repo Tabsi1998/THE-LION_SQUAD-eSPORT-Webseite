@@ -78,7 +78,7 @@ export function OrderSheet({ staffel, tie, override, onClose, onSaved, methods =
       <ol className="mt-4 space-y-2" data-testid="table-decision-order">
         {order.map((item, index) => (
           <li key={item.id} className="flex min-h-[44px] items-center gap-2 rounded-sm border border-white/10 bg-[#0A0A0A] px-3 py-2">
-            <span className="w-8 tls-type-num text-[#29B6E8]">{tie.rank + index}.</span>
+            <span className="w-8 tls-type-num text-brand">{tie.rank + index}.</span>
             <span className="min-w-0 flex-1 break-words text-white">{item.name}</span>
             <button type="button" className="tls-btn tls-btn--quiet inline-flex h-10 w-10 items-center justify-center rounded-sm disabled:opacity-30" disabled={index === 0}
               onClick={() => move(index, -1)} aria-label={`${item.name} nach oben`} data-testid={`table-decision-up-${index}`}>
@@ -297,7 +297,7 @@ export function SeasonTableLinks({ divisions = [] }) {
             <Link to={staffelAdminUrl(staffel.tournament_id, "tabelle")} data-testid={`season-table-open-${staffel.tournament_id}`}
               className="flex min-h-[44px] items-center justify-between gap-3 px-3 tls-type-small font-semibold text-white/85 hover:bg-white/5 hover:text-white">
               <span className="min-w-0 [overflow-wrap:anywhere]">{staffel.label}</span>
-              <span className="inline-flex shrink-0 items-center gap-1 tls-type-label text-[#29B6E8]">Tabelle öffnen <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" /></span>
+              <span className="inline-flex shrink-0 items-center gap-1 tls-type-label text-brand">Tabelle öffnen <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" /></span>
             </Link>
           </li>
         )))}

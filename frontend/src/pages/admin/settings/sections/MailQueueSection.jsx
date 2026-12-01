@@ -11,7 +11,7 @@ import { formatWhen } from "@/lib/datetime";
 import { ROLE_COLORS } from "@/lib/categoryColors";
 const STATE_STYLE = {
   pending: { color: ROLE_COLORS.quiet, icon: Clock },
-  sending: { color: "#29B6E8", icon: Send },
+  sending: { color: "#23AAE1", icon: Send },
   sent: { color: ROLE_COLORS.ok, icon: CheckCircle2 },
   failed: { color: ROLE_COLORS.warn, icon: XCircle },
   skipped: { color: "#A1A1AA", icon: SkipForward },
@@ -47,7 +47,7 @@ function Detail({ job, testId }) {
 function MailText({ job }) {
   return (
     <>
-      <div className="text-[#29B6E8] font-bold">{mailTemplateLabel(job)}</div>
+      <div className="text-brand font-bold">{mailTemplateLabel(job)}</div>
       {job.subject && <div className="text-white/45 tls-wrap">{job.subject}</div>}
       {job.meta?.username && <div className="text-white/35 tls-wrap">Benutzer: {job.meta.username}</div>}
     </>
@@ -64,7 +64,7 @@ function Recipient({ job, shown, onReveal, onHide, testId }) {
           <EyeOff className="w-3 h-3" aria-hidden="true" /> Verbergen
         </button>
       ) : (
-        <button type="button" onClick={() => onReveal(job.id)} data-testid={`${testId}-reveal-${job.id}`} className="inline-flex items-center gap-1 tls-type-small font-semibold text-[#29B6E8] hover:text-white">
+        <button type="button" onClick={() => onReveal(job.id)} data-testid={`${testId}-reveal-${job.id}`} className="inline-flex items-center gap-1 tls-type-small font-semibold text-brand hover:text-white">
           <Eye className="w-3 h-3" aria-hidden="true" /> Adresse zeigen
         </button>
       ))}
@@ -101,7 +101,7 @@ export function MailQueueSection({ queue, queueStats, queueFilter, setQueueFilte
       <div className="flex flex-col items-end gap-2">
         <div className="flex flex-wrap justify-end gap-2">
           {allowed.retry && (
-            <button type="button" onClick={() => retryJob(job.id)} data-testid={`${prefix}-retry-${job.id}`} className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-[#29B6E8] text-black tls-type-label rounded-sm whitespace-nowrap">
+            <button type="button" onClick={() => retryJob(job.id)} data-testid={`${prefix}-retry-${job.id}`} className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-brand text-black tls-type-label rounded-sm whitespace-nowrap">
               <RefreshCw className="w-3 h-3" /> Nochmal versuchen
             </button>
           )}
@@ -130,7 +130,7 @@ export function MailQueueSection({ queue, queueStats, queueFilter, setQueueFilte
             onClick={() => setQueueFilter(queueFilter === key ? "" : key)}
             aria-pressed={queueFilter === key}
             data-testid={`queue-stat-${key}`}
-            className={`border rounded-sm p-3 text-left transition ${queueFilter === key ? "border-[#29B6E8] bg-[#29B6E8]/10" : "border-white/10 bg-[#121212] hover:border-white/25"}`}
+            className={`border rounded-sm p-3 text-left transition ${queueFilter === key ? "border-brand bg-brand/10" : "border-white/10 bg-[#121212] hover:border-white/25"}`}
           >
             <div className="tls-type-label text-white/45">{STATUS_LABELS[key]}</div>
             <div className="mt-1 tls-type-section tls-type-num" style={{ color: STATE_STYLE[key].color }}>{queueCounts[key] || 0}</div>
@@ -149,7 +149,7 @@ export function MailQueueSection({ queue, queueStats, queueFilter, setQueueFilte
         </div>
       )}
       <div className="flex flex-wrap gap-2 items-center">
-        <button type="button" onClick={processQueueNow} data-testid="queue-process-now" className="px-4 py-2 bg-[#29B6E8] text-black font-bold uppercase tracking-wider rounded-sm inline-flex items-center gap-2"><RefreshCw className="w-3.5 h-3.5" /> Jetzt verarbeiten</button>
+        <button type="button" onClick={processQueueNow} data-testid="queue-process-now" className="px-4 py-2 bg-brand text-black font-bold uppercase tracking-wider rounded-sm inline-flex items-center gap-2"><RefreshCw className="w-3.5 h-3.5" /> Jetzt verarbeiten</button>
         <button type="button" onClick={recoverQueue} data-testid="queue-recover" className="px-4 py-2 border border-brand/60 text-brand font-bold uppercase tracking-wider rounded-sm inline-flex items-center gap-2"><RefreshCw className="w-3.5 h-3.5" /> Hängende Mails neu anstoßen</button>
         <button type="button" onClick={retryFailedQueue} data-testid="queue-retry-failed" className="px-4 py-2 border border-warn/60 text-warn font-bold uppercase tracking-wider rounded-sm inline-flex items-center gap-2"><RefreshCw className="w-3.5 h-3.5" /> Alle fehlgeschlagenen nochmal versuchen</button>
         <button type="button" onClick={cleanupQueue} data-testid="queue-cleanup" className="px-4 py-2 border border-white/15 text-white/70 font-bold uppercase tracking-wider rounded-sm inline-flex items-center gap-2"><Trash2 className="w-3.5 h-3.5" /> Aufräumen</button>

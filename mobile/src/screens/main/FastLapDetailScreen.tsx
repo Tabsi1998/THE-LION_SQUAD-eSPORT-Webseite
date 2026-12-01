@@ -781,8 +781,8 @@ const styles = StyleSheet.create({
     color: colors.gold,
   },
   pill: {
-    backgroundColor: "rgba(41, 182, 232, 0.12)",
-    borderColor: "rgba(41, 182, 232, 0.28)",
+    backgroundColor: "rgba(35, 170, 225, 0.12)",
+    borderColor: "rgba(35, 170, 225, 0.28)",
     borderRadius: radius.lg,
     borderWidth: 1,
     paddingHorizontal: 8,
@@ -813,8 +813,8 @@ const styles = StyleSheet.create({
     paddingVertical: 7,
   },
   togglePillActive: {
-    backgroundColor: "rgba(41,182,232,0.16)",
-    borderColor: "rgba(41,182,232,0.42)",
+    backgroundColor: "rgba(35,170,225,0.16)",
+    borderColor: "rgba(35,170,225,0.42)",
   },
   togglePillDanger: {
     backgroundColor: "rgba(255,59,48,0.16)",
@@ -834,8 +834,8 @@ const styles = StyleSheet.create({
     padding: 10,
   },
   userChoiceActive: {
-    backgroundColor: "rgba(41,182,232,0.14)",
-    borderColor: "rgba(41,182,232,0.4)",
+    backgroundColor: "rgba(35,170,225,0.14)",
+    borderColor: "rgba(35,170,225,0.4)",
   },
   userGrid: {
     gap: 8,

@@ -34,7 +34,7 @@ async function mockServer(page) {
   await page.route("**/api/friends", json({ incoming: [], friends: [], outgoing: [] }));
   await page.route("**/api/auth/me", json(ADMIN));
   await page.route("**/api/static/uploads/**", (route) => {
-    const color = route.request().url().includes("neu") ? "#8A3DFF" : "#29B6E8";
+    const color = route.request().url().includes("neu") ? "#8A3DFF" : "#23AAE1";
     return route.fulfill({ contentType: "image/svg+xml", body: ICON_SVG(color) });
   });
   await page.route("**/api/admin/media**", json(LIBRARY));

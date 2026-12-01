@@ -291,7 +291,7 @@ const styles = StyleSheet.create({
   cardOpen: { borderColor: "rgba(255,215,0,0.4)" },
   center: { textAlign: "center" },
   chip: { borderColor: "rgba(255,255,255,0.1)", borderRadius: 999, borderWidth: 1, justifyContent: "center", minHeight: 44, paddingHorizontal: 14 },
-  chipActive: { backgroundColor: "rgba(41,182,232,0.15)", borderColor: "rgba(41,182,232,0.7)" },
+  chipActive: { backgroundColor: "rgba(35,170,225,0.15)", borderColor: "rgba(35,170,225,0.7)" },
   chipText: { color: "rgba(255,255,255,0.7)", fontWeight: "800" },
   chipTextActive: { color: colors.cyan },
   counter: { alignSelf: "flex-end", fontSize: 11 },

@@ -120,7 +120,7 @@ export function ConversationView({ me, messages, hasMore, loadingOlder, onLoadOl
           const { message, mine, showHeader } = item;
           return (
             <div key={item.key} className={`flex ${mine ? "justify-end" : "justify-start"} ${showHeader ? "mt-3" : "mt-1"}`} data-testid={`conversation-message-${message.id}`}>
-              <div className={`max-w-[85%] md:max-w-[70%] border rounded-sm px-3 py-2 ${mine ? "border-[#29B6E8]/40 bg-[#29B6E8]/10" : "border-white/10 bg-[#0A0A0A]"}`}>
+              <div className={`max-w-[85%] md:max-w-[70%] border rounded-sm px-3 py-2 ${mine ? "border-brand/40 bg-brand/10" : "border-white/10 bg-[#0A0A0A]"}`}>
                 {showHeader ? (
                   <div className="tls-type-small text-quiet flex items-center gap-2">
                     <span className="font-bold text-white/55">{mine ? "Du" : message.sender?.display_name || message.sender?.username || ""}</span>

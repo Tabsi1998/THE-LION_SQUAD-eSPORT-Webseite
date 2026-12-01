@@ -34,7 +34,7 @@ Ostereiersuche der Bereich **Content** oder **Verein**.
 | Funktion | Was passiert | Einstellen unter |
 | --- | --- | --- |
 | **Branding** | Vereinsname, Tagline, Browsertitel, Beschreibung, Logos, Favicon, Maskottchen, Teilen-Banner, QR-Logo, App-Links | Admin → Auftritt → Branding |
-| **Akzentfarbe** | Eine Farbe als HEX-Wert (Standard `#29B6E8`) | Admin → Auftritt → Branding |
+| **Akzentfarbe** | Eine Farbe als HEX-Wert (Standard `#23AAE1`) | Admin → Auftritt → Branding |
 | **Hinweisleisten** | Schmale Banner mit Text, Zeitraum und Zielgruppe, auf der Website und in der App | Admin → Auftritt → Branding, Abschnitt „Banner-Manager“ |
 | **Rechtliches** | Impressum, Datenschutz, Nutzungsbedingungen aus euren Vereinsdaten | Admin → Verein → Vereinsdaten |
 | **Cookie-Hinweis** | Besucher wählen, was erlaubt ist; die Wahl gilt sechs Monate | fest eingebaut, keine Einstellung im Admin |
@@ -122,9 +122,11 @@ Zahlen sieht nur die Verwaltung.
 
 ### 3.2 Farben und Schriften
 
-- **Akzentfarbe:** Ein HEX-Wert wie `#29B6E8`. Sie bestimmt die Farbe der Browser-Leiste am Handy, die Mitte der
+- **Akzentfarbe:** Ein HEX-Wert wie `#23AAE1`. Sie bestimmt die Farbe der Browser-Leiste am Handy, die Mitte der
   QR-Codes und das erzeugte Favicon. Die Farben der Website selbst (dunkler Grund, Blau, Gold) sind fest im Design und
-  nicht über das Admin änderbar.
+  nicht über das Admin änderbar. `#23AAE1` ist die Vereinsfarbe aus dem Logo; steht hier noch der alte Standard
+  `#29B6E8`, zeigt die Seite schon die Vereinsfarbe, und das nächste Speichern unter Branding schreibt sie fest.
+  Ein erzeugtes Favicon behält seine Farbe, bis es neu erzeugt wird.
 - **Schriften:** Die Website nutzt drei feste Schriften – **Unbounded** (Überschriften), **Outfit** (Text) und
   **Rajdhani** (Zahlen). Sie liegen auf eurem eigenen Server, es gibt also keine Anfrage bei Google (gut für den
   Datenschutz). Es gibt keinen Schalter, um die Schriften zu tauschen.

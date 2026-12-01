@@ -4,7 +4,7 @@
 
 /** Die Farb-Rollen: Cyan Marke und „du“, Rot nur „läuft gerade“, Orange Achtung, Grün offen und frei, Gold Ehre. */
 export const ROLE_COLORS = {
-  brand: "#29B6E8",
+  brand: "#23AAE1",
   live: "#FF3B30",
   warn: "#FF9F43",
   ok: "#1FD08E",
@@ -31,7 +31,7 @@ export const KIND_COLORS = { event: ROLE_COLORS.event, tournament: ROLE_COLORS.b
  * Dunkle Fassungen je Art für Flächen mit weißer Schrift (Kopf der Datums-Kachel, #1318): etwas dunkler als im Muster,
  * damit Weiß darauf mindestens 4,5 : 1 erreicht.
  */
-export const KIND_COLORS_DARK = { event: "#7655CC", tournament: "#1A7AA3", fastlap: "#0E7F73", club: "#85690A" };
+export const KIND_COLORS_DARK = { event: "#7655CC", tournament: "#1C6D94", fastlap: "#0E7F73", club: "#85690A" };
 
 /** News-Kategorien: Turniere Cyan, Events Violett, Verein und Mitglieder Gold - alle anderen Grau, Rot fällt weg. */
 export const NEWS_CATEGORY_COLORS = { tournaments: KIND_COLORS.tournament, events: KIND_COLORS.event, club: KIND_COLORS.club, members: ROLE_COLORS.honor };

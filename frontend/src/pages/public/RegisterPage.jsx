@@ -37,7 +37,7 @@ function getPasswordStrength(pw) {
   if (/[^A-Za-z0-9]/.test(pw)) score++;
   if (score <= 1) return { score, label: "Schwach", color: ROLE_COLORS.warn };
   if (score <= 2) return { score, label: "Mittel", color: ROLE_COLORS.brand };
-  if (score <= 3) return { score, label: "Gut", color: "#29B6E8" };
+  if (score <= 3) return { score, label: "Gut", color: "#23AAE1" };
   return { score, label: "Stark", color: ROLE_COLORS.ok };
 }
 
@@ -174,7 +174,7 @@ export default function RegisterPage() {
         <p className="tls-type-small text-white/60 text-center mt-1">Werde Teil der THE LION SQUAD Community.</p>
         {/* Mindestalter (#1698): Konto ab 14 (Art. 8 DSGVO, Österreich), Vereinsmitglied ab 18. */}
         <p className="tls-type-small text-white/50 text-center mt-2" data-testid="register-age">{ACCOUNT_AGE_TEXT}</p>
-        {purpose && <p className="mt-4 border border-[#29B6E8]/30 bg-[#29B6E8]/5 rounded-sm px-3 py-2 tls-type-small text-white/85 text-center" data-testid="register-purpose">{purpose}</p>}
+        {purpose && <p className="mt-4 border border-brand/30 bg-brand/5 rounded-sm px-3 py-2 tls-type-small text-white/85 text-center" data-testid="register-purpose">{purpose}</p>}
         <form onSubmit={submit} className="mt-8 space-y-4" noValidate aria-describedby={err ? "register-error" : undefined}>
           <AuthTextField
             id="register-username"
@@ -243,10 +243,10 @@ export default function RegisterPage() {
           </AuthSelectField>
           <div className="space-y-2.5 pt-2">
             <AuthCheckboxField id="register-accept" checked={accept} onChange={setCheckbox("accept", setAccept)} required error={fieldErrors.accept} testId="register-accept">
-              Ich akzeptiere die <Link to="/privacy" className="text-[#29B6E8] hover:underline">Datenschutzbestimmungen</Link>.
+              Ich akzeptiere die <Link to="/privacy" className="text-brand hover:underline">Datenschutzbestimmungen</Link>.
             </AuthCheckboxField>
             <AuthCheckboxField id="register-accept-terms" checked={acceptTerms} onChange={setCheckbox("acceptTerms", setAcceptTerms)} required error={fieldErrors.acceptTerms} testId="register-accept-terms">
-              Ich akzeptiere die <Link to="/terms" className="text-[#29B6E8] hover:underline">Nutzungsbedingungen und Vereinsregeln</Link>.
+              Ich akzeptiere die <Link to="/terms" className="text-brand hover:underline">Nutzungsbedingungen und Vereinsregeln</Link>.
             </AuthCheckboxField>
             <AuthCheckboxField id="register-newsletter" checked={newsletter} onChange={setCheckbox("newsletter", setNewsletter)} testId="register-newsletter">
               Newsletter & Vereinsinfos per E-Mail erhalten (optional, jederzeit widerrufbar).
@@ -272,7 +272,7 @@ export default function RegisterPage() {
           newsletterConsent={newsletter}
         />
         <div className="mt-6 tls-type-small text-white/60 text-center">
-          Bereits registriert? <Link to={`/login${nextQuery(next)}`} className="text-[#29B6E8] hover:text-white font-bold" data-testid="register-login-link">Anmelden</Link>
+          Bereits registriert? <Link to={`/login${nextQuery(next)}`} className="text-brand hover:text-white font-bold" data-testid="register-login-link">Anmelden</Link>
         </div>
         <div className="mt-3 tls-type-small text-white/45 text-center">
           Du wirst <strong className="text-white/65">Community-Spieler</strong>. Eine offizielle Vereinsmitgliedschaft kann nur durch den Vorstand freigeschaltet werden.

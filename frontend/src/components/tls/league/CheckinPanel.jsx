@@ -44,7 +44,7 @@ function CountdownRing({ block }) {
     <div className="flex items-center gap-3" data-testid="checkin-countdown" role="timer" aria-live="off">
       <svg viewBox="0 0 80 80" width="72" height="72" className="tls-checkin-ring shrink-0" aria-hidden="true">
         <circle cx="40" cy="40" r="34" fill="none" stroke="rgba(255,255,255,0.12)" strokeWidth="6" />
-        <circle ref={circle} cx="40" cy="40" r="34" fill="none" stroke="#29B6E8" strokeWidth="6" strokeLinecap="round"
+        <circle ref={circle} cx="40" cy="40" r="34" fill="none" stroke="#23AAE1" strokeWidth="6" strokeLinecap="round"
           pathLength={RING} strokeDasharray={RING} strokeDashoffset={moving ? RING * (1 - ringShare(block, now)) : 0} />
       </svg>
       <div className="text-right">
@@ -63,7 +63,7 @@ function SideCard({ side }) {
       data-testid={`checkin-side-${side.registration_id}`} data-checked={side.checked_in ? "true" : "false"}>
       <div className="flex items-start justify-between gap-3">
         <div className="min-w-0">
-          <div className="tls-type-card [overflow-wrap:anywhere]">{side.name}{side.own ? <span className="ml-2 tls-type-label text-[#29B6E8]">ihr</span> : null}</div>
+          <div className="tls-type-card [overflow-wrap:anywhere]">{side.name}{side.own ? <span className="ml-2 tls-type-label text-brand">ihr</span> : null}</div>
           <div className="mt-1 tls-type-small text-white/60" data-testid={`checkin-side-status-${side.registration_id}`}>{sideStatusText(side)}</div>
         </div>
         <span className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-full border ${side.checked_in ? "border-ok text-ok" : "border-white/15 text-white/30"}`} aria-hidden="true">
@@ -82,7 +82,7 @@ function SideCard({ side }) {
         <p className="mt-2 flex flex-wrap items-center gap-2 rounded-sm border border-warn/40 bg-warn/10 px-2 py-1.5 tls-type-small text-white/85" data-testid={`checkin-consent-${side.registration_id}`}>
           <ScrollText className="h-3.5 w-3.5 shrink-0 text-warn" aria-hidden="true" />
           <span>Das Regelwerk hat sich geändert – {side.own ? "bitte erst zustimmen" : "diese Seite muss erst zustimmen"}.</span>
-          {side.own && side.rules_url ? <Link to={side.rules_url} className="tls-hit font-bold text-[#29B6E8] underline underline-offset-2">Zur neuen Fassung</Link> : null}
+          {side.own && side.rules_url ? <Link to={side.rules_url} className="tls-hit font-bold text-brand underline underline-offset-2">Zur neuen Fassung</Link> : null}
         </p>
       ) : null}
     </li>
@@ -116,8 +116,8 @@ function RosterPicker({ roster, selected, onToggle, testId, minimum }) {
           const checked = selected.includes(person.id);
           return (
             <li key={person.id}>
-              <label className={`flex min-h-11 cursor-pointer items-start gap-2 rounded-sm border px-3 py-2 tls-type-small ${person.blocked ? "cursor-not-allowed border-white/5 text-quiet" : checked ? "border-[#29B6E8]/60 bg-[#29B6E8]/10 text-white" : "border-white/10 text-white/80"}`}>
-                <input type="checkbox" className="mt-1 accent-[#29B6E8]" checked={checked} disabled={Boolean(person.blocked)}
+              <label className={`flex min-h-11 cursor-pointer items-start gap-2 rounded-sm border px-3 py-2 tls-type-small ${person.blocked ? "cursor-not-allowed border-white/5 text-quiet" : checked ? "border-brand/60 bg-brand/10 text-white" : "border-white/10 text-white/80"}`}>
+                <input type="checkbox" className="mt-1 accent-brand" checked={checked} disabled={Boolean(person.blocked)}
                   onChange={() => onToggle(person.id)} data-testid={`${testId}-${person.id}`} />
                 <span className="min-w-0">
                   <span className="block [overflow-wrap:anywhere]">{person.name}</span>
@@ -157,13 +157,13 @@ function OwnCheckin({ block, matchId, busy, run, onChanged, onAskLead }) {
   const hintBox = !block.can_checkin && hint ? (
     <p className={`mt-3 rounded-sm border px-3 py-2 tls-type-body text-white/80 ${warn ? "border-warn/40 bg-warn/10" : "border-white/10 bg-white/[0.03]"}`} data-testid="checkin-hint">
       {hint}{" "}
-      {consent && own.rules_url ? <Link to={own.rules_url} className="tls-hit font-bold text-[#29B6E8] underline underline-offset-2" data-testid="checkin-rules-link">Zur neuen Fassung</Link> : null}
+      {consent && own.rules_url ? <Link to={own.rules_url} className="tls-hit font-bold text-brand underline underline-offset-2" data-testid="checkin-rules-link">Zur neuen Fassung</Link> : null}
       {asksLead && onAskLead ? <button type="button" onClick={onAskLead} className="tls-btn tls-btn--quiet tls-hit ml-1 rounded-sm px-2 py-1 tls-type-label">@leitung schreiben</button> : null}
     </p>
   ) : null;
   return (
-    <div className="mt-5 rounded-sm border border-[#29B6E8]/30 bg-[#0A0A0A] p-4" data-testid="checkin-own">
-      <h3 className="tls-type-label text-[#29B6E8]">{solo ? (own.checked_in ? "Du bist eingecheckt" : "Bist du da?") : own.checked_in ? "Eure Anwesenden" : "Wer ist da?"}</h3>
+    <div className="mt-5 rounded-sm border border-brand/30 bg-[#0A0A0A] p-4" data-testid="checkin-own">
+      <h3 className="tls-type-label text-brand">{solo ? (own.checked_in ? "Du bist eingecheckt" : "Bist du da?") : own.checked_in ? "Eure Anwesenden" : "Wer ist da?"}</h3>
       <p className="mt-1 tls-type-small text-white/60" data-testid={solo ? "checkin-solo-note" : undefined}>
         {solo ? "Du spielst für dich selbst – ein Tipp reicht, eine Liste gibt es hier nicht." : "Nur Spieler aus eurem Kader, nur wer spielen darf – wer nicht wählbar ist, steht grau mit Grund da."}
       </p>
@@ -293,13 +293,13 @@ export function CheckinPanel({ block, matchId, busy, run, onChanged, onAskLead, 
   // Veto (#1618, D.3): solange es läuft, trägt der Veto-Block die Überschrift - der Check-in-Kopf wird eine Zeile, die Seiten stehen
   // in einem Satz, der Start-Knopf kommt danach (Fabian: nur eine Überschrift „Veto läuft“).
   const vetoRunning = block.state === "veto";
-  const tone = { ready: "border-ok/50", veto: "border-ok/50", running: "border-[#29B6E8]/50", closed: "border-warn/50" }[block.state] || "border-[#29B6E8]/35";
+  const tone = { ready: "border-ok/50", veto: "border-ok/50", running: "border-brand/50", closed: "border-warn/50" }[block.state] || "border-brand/35";
   return (
     <section className={`mt-6 rounded-sm border bg-[#0F1D23] p-5 ${tone}`} data-testid="checkin-panel" data-state={block.state}>
       {/* Am Handy steht der Ring unter dem Satz, am PC rechts neben der Überschrift - so bricht die Überschrift nie. */}
       <div className="flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-start sm:justify-between sm:gap-4">
         <div className="min-w-0 flex-1">
-          <div className="flex items-center gap-1 tls-type-label text-[#29B6E8]">
+          <div className="flex items-center gap-1 tls-type-label text-brand">
             Check-in · Regelwerk § 8
             <HelpLink thema="liga-captains" schritt={vetoRunning ? "map-veto" : "check-in"} className="-my-2" />
           </div>

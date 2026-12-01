@@ -8,7 +8,7 @@ import { categoriesPayload, categoriesProblem, ROLE_LABELS } from "@/lib/loadout
 import { toast } from "sonner";
 import { useReportDirty } from "./useReportDirty";
 
-const ICON_BUTTON = "p-1.5 rounded-sm text-white/60 hover:text-[#29B6E8] disabled:opacity-30 disabled:hover:text-white/60 focus-visible:outline focus-visible:outline-1 focus-visible:outline-[#29B6E8]";
+const ICON_BUTTON = "p-1.5 rounded-sm text-white/60 hover:text-brand disabled:opacity-30 disabled:hover:text-white/60 focus-visible:outline focus-visible:outline-1 focus-visible:outline-brand";
 const ROLE_OPTIONS = Object.entries(ROLE_LABELS);
 
 export function EquipmentCategoriesSheet({ game, categories, suggested = [], limit = 20, onClose, onSaved, onDirtyChange }) {
@@ -49,23 +49,23 @@ export function EquipmentCategoriesSheet({ game, categories, suggested = [], lim
         <strong className="text-white"> Aufsatz</strong> passt zu Waffen, alles andere ist <strong className="text-white">sonstige Ausrüstung</strong>.
       </p>
       {!categories.length && suggested.length ? (
-        <p className="tls-type-small text-[#29B6E8]" data-testid="equipment-categories-suggested">Vorschlag – passe Namen an oder entferne, was das Spiel nicht hat. Gespeichert wird erst mit „Speichern“.</p>
+        <p className="tls-type-small text-brand" data-testid="equipment-categories-suggested">Vorschlag – passe Namen an oder entferne, was das Spiel nicht hat. Gespeichert wird erst mit „Speichern“.</p>
       ) : null}
       <ol className="space-y-2" data-testid="equipment-categories-list">
         {rows.map((row, index) => (
           <li key={row.key || `neu-${index}`} className="flex flex-wrap items-center gap-2 rounded-sm border border-white/10 bg-[#0A0A0A] p-2 sm:flex-nowrap" data-testid="equipment-category-row">
             <input value={row.label} maxLength={40} onChange={(event) => set(index, "label", event.target.value)} aria-label={`Name der Kategorie ${index + 1}`}
-              className="min-w-0 flex-1 basis-40 rounded-sm border border-white/15 bg-[#121212] px-2.5 py-1.5 text-sm text-white focus-visible:outline focus-visible:outline-1 focus-visible:outline-[#29B6E8]" />
+              className="min-w-0 flex-1 basis-40 rounded-sm border border-white/15 bg-[#121212] px-2.5 py-1.5 text-sm text-white focus-visible:outline focus-visible:outline-1 focus-visible:outline-brand" />
             <select value={row.role} disabled={row.count > 0} onChange={(event) => set(index, "role", event.target.value)} aria-label={`Art der Kategorie ${index + 1}`}
               title={row.count > 0 ? "Hat schon Einträge – die Art bleibt." : undefined}
-              className="rounded-sm border border-white/15 bg-[#121212] px-2 py-1.5 text-sm text-white disabled:opacity-60 focus-visible:outline focus-visible:outline-1 focus-visible:outline-[#29B6E8]">
+              className="rounded-sm border border-white/15 bg-[#121212] px-2 py-1.5 text-sm text-white disabled:opacity-60 focus-visible:outline focus-visible:outline-1 focus-visible:outline-brand">
               {ROLE_OPTIONS.map(([value, label]) => <option key={value} value={value}>{label}</option>)}
             </select>
             <span className="w-20 shrink-0 text-right tls-type-small tabular-nums text-white/55">{row.count ? `${row.count} Eintr.` : "leer"}</span>
             <span className="flex shrink-0 items-center">
               <button type="button" className={ICON_BUTTON} onClick={() => move(index, -1)} disabled={index === 0} aria-label={`${row.label || "Kategorie"} nach oben`}><ArrowUp className="h-4 w-4" /></button>
               <button type="button" className={ICON_BUTTON} onClick={() => move(index, 1)} disabled={index === rows.length - 1} aria-label={`${row.label || "Kategorie"} nach unten`}><ArrowDown className="h-4 w-4" /></button>
-              <button type="button" className={ICON_BUTTON.replace("hover:text-[#29B6E8]", "hover:text-live")} disabled={row.count > 0}
+              <button type="button" className={ICON_BUTTON.replace("hover:text-brand", "hover:text-live")} disabled={row.count > 0}
                 onClick={() => setRows((list) => list.filter((_, position) => position !== index))}
                 title={row.count > 0 ? "Hat noch Einträge – erst die Einträge löschen." : "Entfernen"} aria-label={`${row.label || "Kategorie"} entfernen`}>
                 <Trash2 className="h-4 w-4" />

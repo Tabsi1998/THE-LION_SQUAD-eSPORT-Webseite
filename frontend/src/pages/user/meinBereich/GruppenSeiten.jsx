@@ -54,7 +54,7 @@ function Einwilligungen() {
   return (
     <>
       <div className="border border-white/10 rounded-sm bg-[#121212] p-5" data-testid="consents-site">
-        <h2 className="tls-type-section inline-flex items-center gap-2"><ShieldCheck className="w-4 h-4 text-[#29B6E8]" aria-hidden="true" /> Website</h2>
+        <h2 className="tls-type-section inline-flex items-center gap-2"><ShieldCheck className="w-4 h-4 text-brand" aria-hidden="true" /> Website</h2>
         <p className="mt-2 tls-type-body text-white/70">
           Du hast der Datenschutzerklärung{user?.privacy_policy_version ? ` (Fassung ${user.privacy_policy_version})` : ""} und den Nutzungsbedingungen{user?.terms_version ? ` (Fassung ${user.terms_version})` : ""} zugestimmt{since ? ` – zuletzt am ${since}` : ""}.
           Ändert sich eine davon, fragt dich die Website beim nächsten Besuch.
@@ -63,7 +63,7 @@ function Einwilligungen() {
           <Link to="/privacy" className="tls-btn tls-btn--quiet inline-flex min-h-11 items-center px-4 py-2 rounded-sm tls-type-label">Datenschutzerklärung lesen</Link>
           <Link to="/terms" className="tls-btn tls-btn--quiet inline-flex min-h-11 items-center px-4 py-2 rounded-sm tls-type-label">Nutzungsbedingungen lesen</Link>
         </div>
-        <p className="mt-3 tls-type-small text-white/45">Newsletter und Mails stellst du unter <Link to={`${BEREICH}/benachrichtigungen`} className="text-[#29B6E8] hover:underline">Benachrichtigungen</Link> ein.</p>
+        <p className="mt-3 tls-type-small text-white/45">Newsletter und Mails stellst du unter <Link to={`${BEREICH}/benachrichtigungen`} className="text-brand hover:underline">Benachrichtigungen</Link> ein.</p>
       </div>
       {/* Die Einwilligungen aus der Mitgliederverwaltung (#329) - nur mit bestätigter Zuordnung, sonst zeigt die Karte nichts. */}
       {mitglied ? <Inhalt><ConsentsCard /></Inhalt> : null}

@@ -3,8 +3,8 @@ export const colors = {
   surface: "#121212",
   card: "#18181B",
   cardAlt: "#101013",
-  cyan: "#29B6E8",
-  cyanHover: "#1E95C2",
+  cyan: "#23AAE1",
+  cyanHover: "#2186B2",
   white: "#FFFFFF",
   muted: "#A1A1AA",
   border: "rgba(255,255,255,0.1)",
@@ -27,7 +27,7 @@ export const radius = {
 // hat genau eine Aufgabe. Cyan Marke und „du“, Rot nur „läuft gerade“, Orange Achtung, Grün offen und frei, Gold Ehre
 // (Platz 1, Pokal, Mitgliedschaft, Verein), Violett Events, Grau Nebentext und Vorbei. Silber und Bronze nur für Platz 2/3.
 export const roles = {
-  brand: "#29B6E8",
+  brand: "#23AAE1",
   live: "#FF3B30",
   warn: "#FF9F43",
   ok: "#1FD08E",
@@ -55,7 +55,7 @@ export const surfaces = {
 // Gleichheits-Test im Web hält beide Seiten zusammen.
 export const kindColors = {
   event: "#9F7AEA",
-  tournament: "#29B6E8",
+  tournament: "#23AAE1",
   fastlap: "#2DD4BF",
   // Versammlungen und eigene Helferschichten im Kalender (#1190), nur für Mitglieder.
   club: "#FFD700",
@@ -65,7 +65,7 @@ export const kindColors = {
 // mindestens 4,5 : 1.
 export const kindColorsDark = {
   event: "#7655CC",
-  tournament: "#1A7AA3",
+  tournament: "#1C6D94",
   fastlap: "#0E7F73",
   club: "#85690A",
 };
@@ -73,8 +73,8 @@ export const kindColorsDark = {
 // Die vier Knöpfe wie im Web (#1082, #1151; frontend/src/index.css `tls-btn--…`): wichtig (blau gefüllt, mit Pfeil),
 // zweitrangig (blauer Rahmen), leise (grauer Rahmen), gefährlich (roter Rahmen statt roter Fläche).
 export const buttonColors = {
-  primary: { background: "#29B6E8", pressed: "#1E95C2", text: "#04141B", border: "#29B6E8" },
-  secondary: { background: "transparent", pressed: "rgba(41, 182, 232, 0.12)", text: "#29B6E8", border: "rgba(41, 182, 232, 0.55)" },
+  primary: { background: "#23AAE1", pressed: "#2186B2", text: "#04141B", border: "#23AAE1" },
+  secondary: { background: "transparent", pressed: "rgba(35, 170, 225, 0.12)", text: "#23AAE1", border: "rgba(35, 170, 225, 0.55)" },
   quiet: { background: "transparent", pressed: "rgba(255, 255, 255, 0.06)", text: "rgba(255, 255, 255, 0.72)", border: "rgba(255, 255, 255, 0.18)" },
   danger: { background: "transparent", pressed: "rgba(255, 59, 48, 0.16)", text: "#FF6B6B", border: "rgba(255, 59, 48, 0.5)" },
 };

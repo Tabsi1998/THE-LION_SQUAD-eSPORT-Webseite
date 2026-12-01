@@ -63,10 +63,10 @@ export function LegalTab({ brand, setBrandField, setCanonicalLegalText, saveBran
           <p className="tls-type-small text-white/50 mt-1">Dies ist die zentrale Datenquelle für /contact, /imprint und /privacy. ZVR, Adresse, Kontakt und vertretungsbefugte Person bitte ausschließlich hier mit den echten Vereinsdaten pflegen – oder aus Dolibarr übernehmen.</p>
         </div>
         {/* Vereinsdaten aus Dolibarr (#326): Name, ZVR, Behörde, Anschrift, Telefon, Obmann/Obfrau – Redaktionelles bleibt von Hand. */}
-        <div className={`border rounded-sm p-4 space-y-2 ${legalFromDolibarr ? "border-[#29B6E8]/40 bg-[#29B6E8]/5" : "border-white/10"}`} data-testid="legal-dolibarr">
+        <div className={`border rounded-sm p-4 space-y-2 ${legalFromDolibarr ? "border-brand/40 bg-brand/5" : "border-white/10"}`} data-testid="legal-dolibarr">
           <div className="flex flex-wrap items-center justify-between gap-2 tls-type-small text-white/80 font-bold">
             <span data-testid="legal-dolibarr-title">{legalFromDolibarr ? "Vereinsdaten kommen aus Dolibarr" : "Vereinsdaten von Hand"}</span>
-            <Link to="/admin/dolibarr?tab=features" className="tls-type-small text-[#29B6E8] hover:underline font-bold" data-testid="legal-dolibarr-features">Schalter: Dolibarr → Funktionen →</Link>
+            <Link to="/admin/dolibarr?tab=features" className="tls-type-small text-brand hover:underline font-bold" data-testid="legal-dolibarr-features">Schalter: Dolibarr → Funktionen →</Link>
           </div>
           <p className="tls-type-small text-white/50">Name, ZVR, Vereinsbehörde, Anschrift, Telefon und die vertretungsbefugte Person kommen dann aus dem Vereinsmodul (stündlich nachgelesen). Datenschutz-E-Mail, inhaltlich Verantwortlicher, Hosting, UID und Zusatztexte bleiben hier. Ändert sich der Obmann in Dolibarr, stimmt das Impressum von selbst – wenn die Person der Nennung zugestimmt hat; sonst bleibt der Eintrag von Hand.</p>
           <div className="flex flex-wrap items-center gap-3 tls-type-small" data-testid="legal-dolibarr-state">
@@ -113,13 +113,13 @@ export function LegalTab({ brand, setBrandField, setCanonicalLegalText, saveBran
           <BrandField label="Turnierbedingungen URL" value={brand.tournament_terms_url} onChange={(v) => setBrandField("tournament_terms_url", v)} testId="legal-terms-url" {...systemOnly} />
         </div>
         <label className="flex items-start gap-2 tls-type-small text-white/75">
-          <input type="checkbox" checked={!!brand.paid_tournaments_enabled} onChange={(e) => setBrandField("paid_tournaments_enabled", e.target.checked)} disabled={clubOnly} data-testid="legal-paid-tournaments" className="accent-[#29B6E8] mt-1" />
-          <span>Preisturniere oder Turniere mit Startgeld können stattfinden.{clubOnly ? <span className="ml-2 tls-type-small text-[#29B6E8]">ändert System</span> : null}</span>
+          <input type="checkbox" checked={!!brand.paid_tournaments_enabled} onChange={(e) => setBrandField("paid_tournaments_enabled", e.target.checked)} disabled={clubOnly} data-testid="legal-paid-tournaments" className="accent-brand mt-1" />
+          <span>Preisturniere oder Turniere mit Startgeld können stattfinden.{clubOnly ? <span className="ml-2 tls-type-small text-brand">ändert System</span> : null}</span>
         </label>
         <LegalTextArea label="Zusätzliche rechtliche Hinweise (optional)" value={mergedLegacyText(brand.legal_extra, brand.imprint)} onChange={(v) => setCanonicalLegalText("legal_extra", "imprint", v)} testId="legal-extra" rows={5} {...systemOnly} />
         <LegalTextArea label="Zusätzliche Datenschutzhinweise (optional)" value={mergedLegacyText(brand.privacy_extra, brand.privacy_policy)} onChange={(v) => setCanonicalLegalText("privacy_extra", "privacy_policy", v)} testId="privacy-extra" rows={6} {...systemOnly} />
         <LegalTextArea label="Ergänzende Nutzungsbedingungen (optional)" value={brand.terms_of_use || ""} onChange={(v) => setBrandField("terms_of_use", v)} testId="terms-of-use" rows={8} {...systemOnly} />
-        <button onClick={saveBrand} disabled={saving} data-testid="legal-save" className="px-5 py-2 bg-[#29B6E8] text-black font-bold uppercase tracking-wider rounded-sm disabled:opacity-50">{saving ? "Speichere..." : "Vereinsdaten speichern"}</button>
+        <button onClick={saveBrand} disabled={saving} data-testid="legal-save" className="px-5 py-2 bg-brand text-black font-bold uppercase tracking-wider rounded-sm disabled:opacity-50">{saving ? "Speichere..." : "Vereinsdaten speichern"}</button>
       </div>
     </div>
   );

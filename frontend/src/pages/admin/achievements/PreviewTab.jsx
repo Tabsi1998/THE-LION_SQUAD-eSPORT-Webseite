@@ -102,7 +102,7 @@ export function PreviewTab() {
           <select value={rank} onChange={(e) => setRank(Number(e.target.value))} aria-label="Rang" data-testid="preview-rank" className={SELECT}>
             {[0, 1, 2, 3, 4, 5, 6, 7].map((n) => <option key={n} value={n}>{n ? `Rang ${n}` : "ohne Kerben"}</option>)}
           </select>
-          <Toggle on={locked} onClick={() => setLocked((v) => !v)} testId="preview-locked" color="#29B6E8">Silhouette</Toggle>
+          <Toggle on={locked} onClick={() => setLocked((v) => !v)} testId="preview-locked" color="#23AAE1">Silhouette</Toggle>
           <Toggle on={animate} onClick={() => setAnimate((v) => !v)} testId="preview-animate">{animate ? <Pause className="w-3 h-3" /> : <Play className="w-3 h-3" />} Bewegung</Toggle>
           <input value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Motiv suchen" aria-label="Motiv suchen" data-testid="preview-search" className="bg-[#0A0A0A] border border-white/15 rounded-sm px-2 py-1.5 text-xs text-white/80 w-40" />
         </div>
@@ -135,7 +135,7 @@ export function PreviewTab() {
             </select>
           )}
           <Toggle on={sound} onClick={() => setSound((v) => !v)} testId="ceremony-sound" color={ROLE_COLORS.honor}>{sound ? <Volume2 className="w-3 h-3" /> : <VolumeX className="w-3 h-3" />} Klang</Toggle>
-          <Toggle on={reduced} onClick={() => setReduced((v) => !v)} testId="ceremony-reduced" color="#29B6E8">Weniger Bewegung</Toggle>
+          <Toggle on={reduced} onClick={() => setReduced((v) => !v)} testId="ceremony-reduced" color="#23AAE1">Weniger Bewegung</Toggle>
           <button type="button" onClick={playCeremony} data-testid="ceremony-play" className="inline-flex items-center gap-1.5 px-3 py-1.5 border border-honor/60 text-honor tls-type-label rounded-sm hover:bg-honor/10">
             <Play className="w-3 h-3" /> Abspielen
           </button>

@@ -13,7 +13,7 @@ import { ProofPhotoPicker } from "@/components/tls/results/ProofPhotoPicker";
 // Melden beide Seiten dasselbe, steht das Ergebnis fest; hat die Gegenseite schon gemeldet, genügt „Ja, stimmt“.
 
 const TONE = {
-  waiting: "border-[#29B6E8]/35 bg-[#29B6E8]/10 text-[#BFE9F8]",
+  waiting: "border-brand/35 bg-brand/10 text-[#B5E2F5]",
   conflict: "border-warn/40 bg-warn/10 text-warn",
   confirm: "border-brand/40 bg-brand/10 text-brand",
 };
@@ -83,7 +83,7 @@ export function MatchReportForm({ participants = [], match = {}, entry: serverEn
 
   return (
     <div className="space-y-4" data-testid="match-report">
-      <div className="tls-type-label text-[#29B6E8] flex items-center gap-2"><ClipboardCheck className="w-3.5 h-3.5" /> Ergebnis melden</div>
+      <div className="tls-type-label text-brand flex items-center gap-2"><ClipboardCheck className="w-3.5 h-3.5" /> Ergebnis melden</div>
 
       {status !== "open" && status !== "agreed" && (
         <div className={`rounded-sm border px-4 py-3 tls-type-small ${TONE[status] || TONE.waiting}`} data-testid="match-report-state" data-status={status}>
@@ -140,7 +140,7 @@ export function MatchReportForm({ participants = [], match = {}, entry: serverEn
 
           <ProofPhotoPicker matchId={match.id} value={photo} onChange={setPhoto} />
           <input value={note} onChange={(e) => setNote(e.target.value)} maxLength={1000} className="input" placeholder="Notiz für die Turnierleitung (freiwillig)" data-testid="match-report-note" />
-          <p className={`rounded-sm border px-3 py-2 tls-type-small font-bold ${sentence ? "border-[#29B6E8]/35 bg-[#29B6E8]/10 text-[#BFE9F8]" : "border-white/10 bg-white/5 text-white/45"}`} data-testid="match-report-sentence">
+          <p className={`rounded-sm border px-3 py-2 tls-type-small font-bold ${sentence ? "border-brand/35 bg-brand/10 text-[#B5E2F5]" : "border-white/10 bg-white/5 text-white/45"}`} data-testid="match-report-sentence">
             {sentence || outcome.error}
           </p>
           {error && <p className="tls-type-small text-warn" role="alert" data-testid="match-report-error">{error}</p>}

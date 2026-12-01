@@ -30,7 +30,7 @@ export function PublicSeasonFinds({ userId, own = false }) {
     <section className="border border-white/10 bg-[#121212] rounded-sm p-5" data-testid="public-season-finds" data-public={data.public ? "1" : "0"}>
       <div className="flex items-start justify-between gap-3 mb-3">
         <div className="min-w-0">
-          <div className="tls-type-label text-[#29B6E8]">Saison-Fundstücke</div>
+          <div className="tls-type-label text-brand">Saison-Fundstücke</div>
           <h3 className="tls-type-card mt-1">Über das Jahr gesammelt</h3>
         </div>
         <div className="text-right shrink-0">
@@ -57,7 +57,7 @@ export function PublicSeasonFinds({ userId, own = false }) {
       {own && (
         <p className="mt-3 tls-type-small text-quiet" data-testid="public-season-finds-note">
           {data.public ? "Andere sehen hier nur die Summen." : "Nur du siehst diese Karte. "}
-          {!data.public && <Link to="/mein-bereich/datenschutz" className="text-[#29B6E8] hover:underline">Unter Datenschutz → Sichtbarkeit kannst du sie zeigen.</Link>}
+          {!data.public && <Link to="/mein-bereich/datenschutz" className="text-brand hover:underline">Unter Datenschutz → Sichtbarkeit kannst du sie zeigen.</Link>}
         </p>
       )}
     </section>

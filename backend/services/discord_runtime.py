@@ -10,6 +10,7 @@ lässt; ``BotRunner`` ist die dünne Schicht um discord.py.
 """
 from __future__ import annotations
 
+from services.brand_colors import BRAND_INT
 import asyncio
 import logging
 from datetime import datetime, timezone
@@ -125,7 +126,7 @@ async def answer_kwargs(answer: dict) -> dict:
     raw = answer.get("embed")
     if raw:
         kwargs["embed"] = discord.Embed.from_dict(await build_embed(
-            raw["title"], raw.get("description") or "", color=raw.get("color") or 0x29B6E8, url=raw.get("url"),
+            raw["title"], raw.get("description") or "", color=raw.get("color") or BRAND_INT, url=raw.get("url"),
             fields=raw.get("fields"), image_url=raw.get("image_url"), footer=raw.get("footer")))
     view = link_view(await resolve_buttons(answer.get("buttons")))
     if view is not None:

@@ -26,13 +26,13 @@ const tier = (code: string, rank: number, name: string, extra: Record<string, un
   code, rank, level: 1, name, points: 5 * rank, material: "wood", material_name: "Holz", earned: false, current: 0, target: 10, percent: 0, ...extra,
 });
 const GROUPS = [
-  { code: "matches_played", name: "Spielmacher", category: "match", icon: "swords", accent_color: "#29B6E8", tiers: [tier("matches_played_1", 1, "Spielmacher I"), tier("matches_played_2", 2, "Spielmacher II", { material: "iron", material_name: "Eisen" })] },
+  { code: "matches_played", name: "Spielmacher", category: "match", icon: "swords", accent_color: "#23AAE1", tiers: [tier("matches_played_1", 1, "Spielmacher I"), tier("matches_played_2", 2, "Spielmacher II", { material: "iron", material_name: "Eisen" })] },
   { code: "lap_hunter", name: "Rundenjäger", category: "fastlap", icon: "flag", accent_color: "#A855F7", tiers: [tier("lap_hunter_1", 1, "Rundenjäger I")] },
 ];
 const USER_BEN = { id: "u2", username: "ben", display_name: "Ben" };
 const OVERVIEW = {
   categories: [
-    { key: "match", label: "Spielen", icon: "swords", accent: "#29B6E8", groups: 1, tiers: 2, holders: 3, community_percent: 12.5 },
+    { key: "match", label: "Spielen", icon: "swords", accent: "#23AAE1", groups: 1, tiers: 2, holders: 3, community_percent: 12.5 },
     { key: "fastlap", label: "Fast Lap", icon: "flag", accent: "#A855F7", groups: 1, tiers: 1, holders: 1, community_percent: 2 },
     { key: "hidden", label: "Geheim", icon: "ghost", accent: "#A855F7", hidden: true, groups: 13, tiers: 13, holders: 1, community_percent: 1 },
   ],

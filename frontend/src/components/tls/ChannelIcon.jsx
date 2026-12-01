@@ -5,7 +5,7 @@ import { SOCIAL_ICONS } from "@/lib/socialIcons";
 // Website und Unbekanntes bekommen den Globus.
 
 export function channelColor(kind) {
-  return SOCIAL_ICONS[String(kind || "").toLowerCase()]?.color || "#29B6E8";
+  return SOCIAL_ICONS[String(kind || "").toLowerCase()]?.color || "#23AAE1";
 }
 
 export function ChannelIcon({ kind, className = "w-4 h-4" }) {

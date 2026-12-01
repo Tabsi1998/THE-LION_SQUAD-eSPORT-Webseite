@@ -65,7 +65,7 @@ async def test_the_standard_looks_like_before_plus_author_footer_and_time(flow):
     embed = news["embed"]
     assert embed["title"] == "📰 Vereinsrekord" and embed["description"] == "120 Leute bei der LAN." and embed["url"].endswith("/news/rekord")
     assert embed["author"]["name"] == "THE LION SQUAD · News" and embed["footer"]["text"] == "THE LION SQUAD" and embed["timestamp"]
-    assert embed["image"] == {"url": "https://cdn.example.org/b.webp"} and embed["color"] == 0x29B6E8
+    assert embed["image"] == {"url": "https://cdn.example.org/b.webp"} and embed["color"] == 0x23AAE1
     members = await discord_announcements.designed_news(flow.db, {**post, "visibility": "members"})
     assert members["embed"]["footer"]["text"] == "THE LION SQUAD · nur für Mitglieder"
     internal = await discord_announcements.designed_news(flow.db, {**post, "visibility": "internal"})
@@ -85,7 +85,7 @@ async def test_the_standard_looks_like_before_plus_author_footer_and_time(flow):
     assert opener["title"] == "🏆 Sommer-Cup · Anmeldung offen" and opener["color"] == 0x00FF88
     assert [field["value"] for field in opener["fields"]] == ["Rocket League", "Double Elimination", "max. 16"]
     thread = (await discord_announcements.designed_tournament(flow.db, tournament, "live", None, in_thread=True))["embed"]
-    assert thread["title"] == "🏆 Sommer-Cup · Jetzt live" and "fields" not in thread and "image" not in thread and thread["color"] == 0x29B6E8
+    assert thread["title"] == "🏆 Sommer-Cup · Jetzt live" and "fields" not in thread and "image" not in thread and thread["color"] == 0x23AAE1
 
 
 @pytest.mark.asyncio

@@ -125,11 +125,11 @@ export function RoundSponsorsPanel({ tournament, matches = [], stages = [], onSa
           <p className="min-w-0 flex-1 tls-type-small text-white/60 max-w-2xl" data-testid="admin-tr-round-sponsors-league">Wählst du für eine Spielwoche einen Sponsor, steht in der TV-Ansicht der Staffel oben „präsentiert von“ mit Logo – solange diese Spielwoche läuft.</p>
         ) : (
           <div>
-            <h3 className="tls-type-label inline-flex items-center gap-2"><Tv className="w-4 h-4 text-[#29B6E8]" /> Runde präsentiert von</h3>
-            <p className="mt-1 tls-type-small text-white/50 max-w-2xl">Wählst du für eine Runde einen Sponsor, steht am Turnierbaum-TV oben „Runde 2 präsentiert von“ mit Logo – solange diese Runde läuft. Ob das überhaupt läuft, steht unter <Link to="/admin/tv" className="text-[#29B6E8] hover:underline">TV &amp; Beamer</Link>.</p>
+            <h3 className="tls-type-label inline-flex items-center gap-2"><Tv className="w-4 h-4 text-brand" /> Runde präsentiert von</h3>
+            <p className="mt-1 tls-type-small text-white/50 max-w-2xl">Wählst du für eine Runde einen Sponsor, steht am Turnierbaum-TV oben „Runde 2 präsentiert von“ mit Logo – solange diese Runde läuft. Ob das überhaupt läuft, steht unter <Link to="/admin/tv" className="text-brand hover:underline">TV &amp; Beamer</Link>.</p>
           </div>
         )}
-        <button type="button" onClick={save} disabled={busy || !dirty} className={`inline-flex items-center gap-2 px-3 py-2 bg-[#29B6E8] text-black rounded-sm tls-type-label disabled:opacity-40${league ? " min-h-[44px] w-full justify-center sm:w-auto" : ""}`} data-testid="admin-tr-round-sponsors-save">
+        <button type="button" onClick={save} disabled={busy || !dirty} className={`inline-flex items-center gap-2 px-3 py-2 bg-brand text-black rounded-sm tls-type-label disabled:opacity-40${league ? " min-h-[44px] w-full justify-center sm:w-auto" : ""}`} data-testid="admin-tr-round-sponsors-save">
           <Save className="w-3.5 h-3.5" /> Speichern
         </button>
       </div>

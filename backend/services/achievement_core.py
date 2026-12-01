@@ -8,6 +8,7 @@ es einen klaren Fehler statt einer stillen Lücke.
 """
 from __future__ import annotations
 
+from services.brand_colors import BRAND_INT
 from contextlib import contextmanager
 from contextvars import ContextVar
 from typing import Awaitable, Callable
@@ -55,7 +56,7 @@ NEGATIVE_INCIDENTS = {
 
 
 # Farben der Gratulation (#568): je Level, seit Erfolge II (#611) je Material - das Level bleibt der Rückfall.
-LEVEL_COLORS = {1: 0xCD7F32, 2: 0xC0C0C0, 3: 0xFFD700, 4: 0x29B6E8, 5: 0xFF3B30}
+LEVEL_COLORS = {1: 0xCD7F32, 2: 0xC0C0C0, 3: 0xFFD700, 4: BRAND_INT, 5: 0xFF3B30}
 # Erfolge II (#611): Farbe je Material für Einbettungen; das alte Level bleibt als Rückfall.
 MATERIAL_COLORS = {key: int(str(value["color"]).lstrip("#"), 16) for key, value in __import__("achievement_catalog").MATERIALS.items()}
 

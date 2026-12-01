@@ -30,7 +30,7 @@ import { LeagueDeleteSheet } from "../LeagueDeleteSheet";
 import { hasCapability } from "./staffelPage";
 
 const CARD = "min-w-0 rounded-sm border border-white/10 bg-[#121212] p-4";
-const EYEBROW = "tls-type-label text-[#29B6E8]";
+const EYEBROW = "tls-type-label text-brand";
 const NOTE = "mt-2 tls-type-small text-white/70";
 const BUTTON = "tls-btn inline-flex min-h-[44px] w-full items-center justify-center gap-2 rounded-sm px-4 tls-type-label sm:w-auto";
 // Gesperrt werden kann eine Staffel erst, wenn sie vorbei ist - wie in der Turnierverwaltung.
@@ -86,7 +86,7 @@ function SeasonMapPool({ tournament }) {
             {sections.length ? `${maps === 1 ? "1 Map" : `${maps} Maps`} – ` : ""}den Pool pflegt die Season, jedes „Vorgaben übertragen“ ersetzt ihn hier.
           </span>
         </span>
-        <ChevronRight className="h-4 w-4 shrink-0 text-[#29B6E8] transition-transform group-open:rotate-90 motion-reduce:transition-none" aria-hidden="true" />
+        <ChevronRight className="h-4 w-4 shrink-0 text-brand transition-transform group-open:rotate-90 motion-reduce:transition-none" aria-hidden="true" />
       </summary>
       <div className="mt-3 min-w-0">
       {state.status === "loading" ? <p className="tls-type-small text-white/60">Lade Maps …</p> : null}
@@ -103,7 +103,7 @@ function SeasonMapPool({ tournament }) {
         </div>
       ) : null}
       <Link to={seasonAnchorUrl(tournament.league_context?.season_id, "modi")} data-testid="staffel-map-pool-season"
-        className="mt-3 inline-flex min-h-[44px] items-center gap-1 tls-type-small font-semibold text-[#29B6E8] hover:text-white">
+        className="mt-3 inline-flex min-h-[44px] items-center gap-1 tls-type-small font-semibold text-brand hover:text-white">
         Modi und Maps der Season öffnen <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
       </Link>
       </div>

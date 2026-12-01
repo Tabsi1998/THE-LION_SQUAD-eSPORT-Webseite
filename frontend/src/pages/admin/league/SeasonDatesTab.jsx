@@ -14,7 +14,7 @@ import { SeasonDiscordPanel } from "./SeasonDiscordPanel";
 import { SeasonScheduleRulesPanel } from "./SeasonScheduleRulesPanel";
 import { SeasonTabForm } from "./SeasonTabForm";
 
-const ICON_DANGER = "p-1.5 text-white/50 hover:text-live focus-visible:outline focus-visible:outline-1 focus-visible:outline-[#29B6E8] rounded-sm";
+const ICON_DANGER = "p-1.5 text-white/50 hover:text-live focus-visible:outline focus-visible:outline-1 focus-visible:outline-brand rounded-sm";
 
 function dayText(day) {
   return day ? formatWhen(dayNoon(day), { time: false }) : "";

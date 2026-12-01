@@ -29,7 +29,7 @@ export default function SetupWizardPage() {
     site_description: "",
     contact_email: "",
     domain: "lionsquad.at",
-    primary_color: "#29B6E8",
+    primary_color: "#23AAE1",
     favicon_url: "",
     imprint: "",
     privacy_policy: "",
@@ -129,18 +129,18 @@ export default function SetupWizardPage() {
       <div className="w-full max-w-2xl">
         <div className="flex flex-col items-center mb-8">
           <Logo size="lg" />
-          <span className="mt-3 tls-type-label text-[#29B6E8]">Setup-Assistent</span>
+          <span className="mt-3 tls-type-label text-brand">Setup-Assistent</span>
         </div>
 
         {/* Progress dots */}
         <div className="flex items-center justify-between mb-8 px-2">
           {STEPS.map((s, i) => (
             <div key={s.key} className="flex-1 flex flex-col items-center">
-              <div className={`w-8 h-8 rounded-full flex items-center justify-center tls-type-small font-bold ${i <= step ? "bg-[#29B6E8] text-black" : "bg-white/10 text-quiet"}`} data-testid={`wizard-step-${i}`}>
+              <div className={`w-8 h-8 rounded-full flex items-center justify-center tls-type-small font-bold ${i <= step ? "bg-brand text-black" : "bg-white/10 text-quiet"}`} data-testid={`wizard-step-${i}`}>
                 {i < step ? <Check className="w-4 h-4" /> : i + 1}
               </div>
               <span className="tls-type-label text-quiet mt-1.5 hidden sm:block">{s.label}</span>
-              {i < STEPS.length - 1 && <div className={`absolute h-0.5 ${i < step ? "bg-[#29B6E8]" : "bg-white/10"}`} style={{ width: "calc(100% / 5 - 2rem)", transform: "translateY(15px)", display: "none" }} />}
+              {i < STEPS.length - 1 && <div className={`absolute h-0.5 ${i < step ? "bg-brand" : "bg-white/10"}`} style={{ width: "calc(100% / 5 - 2rem)", transform: "translateY(15px)", display: "none" }} />}
             </div>
           ))}
         </div>
@@ -148,7 +148,7 @@ export default function SetupWizardPage() {
         <div className="border border-white/10 bg-[#121212] rounded-sm p-6 md:p-8 min-h-[400px]">
           {step === 0 && (
             <div className="text-center py-8" data-testid="wizard-welcome">
-              <Sparkles className="w-12 h-12 text-[#29B6E8] mx-auto mb-4" />
+              <Sparkles className="w-12 h-12 text-brand mx-auto mb-4" />
               <h2 className="tls-type-section mb-3">Willkommen, Löwe!</h2>
               <p className="text-white/70 max-w-md mx-auto mb-6">
                 Lass uns deine Vereinsplattform in 4 schnellen Schritten einrichten. Du kannst alles
@@ -158,7 +158,7 @@ export default function SetupWizardPage() {
                 <div className="border border-white/10 bg-[#0A0A0A] rounded-sm p-4 text-left mb-6 max-w-md mx-auto">
                   <div className="flex items-center justify-between gap-3 mb-3">
                     <div className="tls-type-label text-white/50">Setup-Status</div>
-                    <div className="tls-type-num text-[#29B6E8]">{status.health_score ?? 0}%</div>
+                    <div className="tls-type-num text-brand">{status.health_score ?? 0}%</div>
                   </div>
                   <div className="space-y-1.5">
                     {(status.checks || []).map((check) => (
@@ -200,7 +200,7 @@ export default function SetupWizardPage() {
           {step === 2 && (
             <div className="space-y-4" data-testid="wizard-admin">
               <h2 className="tls-type-section mb-3 flex items-center gap-2">
-                <Lock className="w-6 h-6 text-[#29B6E8]" />Admin-Passwort
+                <Lock className="w-6 h-6 text-brand" />Admin-Passwort
               </h2>
               <p className="text-white/60 tls-type-small mb-4">
                 Optional — leer lassen um das aktuelle Passwort beizubehalten.
@@ -213,12 +213,12 @@ export default function SetupWizardPage() {
           {step === 3 && (
             <div className="space-y-4" data-testid="wizard-mail">
               <h2 className="tls-type-section mb-3 flex items-center gap-2">
-                <Mail className="w-6 h-6 text-[#29B6E8]" />E-Mail-Versand
+                <Mail className="w-6 h-6 text-brand" />E-Mail-Versand
               </h2>
               <div className="flex gap-2">
                 {[["smtp", "Eigener SMTP", Server], ["resend", "Resend API", Mail]].map(([k, l, Icn]) => (
                   <button key={k} onClick={() => upd("mail_provider", k)} data-testid={`wizard-mail-${k}`}
-                    className={`flex-1 border px-4 py-3 rounded-sm tls-type-small font-bold uppercase tracking-wider inline-flex items-center justify-center gap-2 ${data.mail_provider === k ? "border-[#29B6E8] bg-[#29B6E8]/10 text-[#29B6E8]" : "border-white/10 text-white/60 hover:border-white/20"}`}>
+                    className={`flex-1 border px-4 py-3 rounded-sm tls-type-small font-bold uppercase tracking-wider inline-flex items-center justify-center gap-2 ${data.mail_provider === k ? "border-brand bg-brand/10 text-brand" : "border-white/10 text-white/60 hover:border-white/20"}`}>
                     <Icn className="w-4 h-4" />{l}
                   </button>
                 ))}
@@ -236,7 +236,7 @@ export default function SetupWizardPage() {
                     </div>
                   </div>
                   <label className="flex items-center gap-2 tls-type-small">
-                    <input type="checkbox" checked={data.smtp_tls_verify !== false} onChange={(e) => upd("smtp_tls_verify", e.target.checked)} data-testid="wizard-smtp-tls-verify" className="accent-[#29B6E8]" />
+                    <input type="checkbox" checked={data.smtp_tls_verify !== false} onChange={(e) => upd("smtp_tls_verify", e.target.checked)} data-testid="wizard-smtp-tls-verify" className="accent-brand" />
                     <span>TLS Zertifikat prüfen</span>
                   </label>
                   <div>
@@ -286,12 +286,12 @@ export default function SetupWizardPage() {
           <div className="flex gap-2">
             {step === 0 && <button onClick={skip} data-testid="wizard-skip" className="px-4 py-2 text-quiet hover:text-white tls-type-small">Überspringen</button>}
             {step < STEPS.length - 2 && (
-              <button onClick={next} data-testid="wizard-next" className="px-6 py-2.5 bg-[#29B6E8] text-black font-bold uppercase tracking-wider rounded-sm inline-flex items-center gap-2">
+              <button onClick={next} data-testid="wizard-next" className="px-6 py-2.5 bg-brand text-black font-bold uppercase tracking-wider rounded-sm inline-flex items-center gap-2">
                 Weiter <ArrowRight className="w-4 h-4" />
               </button>
             )}
             {step === STEPS.length - 2 && (
-              <button onClick={finish} disabled={saving} data-testid="wizard-finish" className="px-6 py-2.5 bg-[#29B6E8] text-black font-bold uppercase tracking-wider rounded-sm inline-flex items-center gap-2 disabled:opacity-50">
+              <button onClick={finish} disabled={saving} data-testid="wizard-finish" className="px-6 py-2.5 bg-brand text-black font-bold uppercase tracking-wider rounded-sm inline-flex items-center gap-2 disabled:opacity-50">
                 {saving ? "Speichere..." : "Fertigstellen"} <Check className="w-4 h-4" />
               </button>
             )}

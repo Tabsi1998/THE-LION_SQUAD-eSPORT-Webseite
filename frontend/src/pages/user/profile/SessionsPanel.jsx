@@ -94,7 +94,7 @@ export function SessionsPanel() {
       <div className="border border-white/10 rounded-sm p-5 bg-[#0A0A0A]">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
           <div className="flex items-start gap-3">
-            <ShieldCheck className="w-5 h-5 text-[#29B6E8] mt-1 shrink-0" />
+            <ShieldCheck className="w-5 h-5 text-brand mt-1 shrink-0" />
             <div>
               <h3 className="tls-type-card mb-1">Aktive Sitzungen & Geräte</h3>
               <p className="tls-type-small text-white/50">
@@ -129,16 +129,16 @@ export function SessionsPanel() {
           <div
             key={session.id}
             data-testid={`session-row-${session.id}`}
-            className={`border rounded-sm p-4 bg-[#0A0A0A] flex flex-col sm:flex-row sm:items-center gap-4 ${session.current ? "border-[#29B6E8]/50" : "border-white/10"}`}
+            className={`border rounded-sm p-4 bg-[#0A0A0A] flex flex-col sm:flex-row sm:items-center gap-4 ${session.current ? "border-brand/50" : "border-white/10"}`}
           >
-            <div className={`w-11 h-11 rounded-sm border flex items-center justify-center shrink-0 ${session.current ? "border-[#29B6E8]/50 text-[#29B6E8] bg-[#29B6E8]/10" : "border-white/15 text-white/50 bg-[#121212]"}`}>
+            <div className={`w-11 h-11 rounded-sm border flex items-center justify-center shrink-0 ${session.current ? "border-brand/50 text-brand bg-brand/10" : "border-white/15 text-white/50 bg-[#121212]"}`}>
               <DeviceIcon className="w-5 h-5" />
             </div>
             <div className="flex-1 min-w-0">
               <div className="flex flex-wrap items-center gap-2">
                 <span className="font-bold text-white tls-type-small">{device.browser} · {device.os}</span>
                 {session.current && (
-                  <span className="tls-type-label px-2 py-0.5 rounded-sm border border-[#29B6E8]/50 text-[#29B6E8] bg-[#29B6E8]/10" data-testid="session-current-badge">
+                  <span className="tls-type-label px-2 py-0.5 rounded-sm border border-brand/50 text-brand bg-brand/10" data-testid="session-current-badge">
                     Dieses Gerät
                   </span>
                 )}

@@ -48,7 +48,7 @@ function DecisionSheet({ entry, side, methods, superadmin, onClose, onDone }) {
         </legend>
         {side.candidates.filter((candidate) => candidate.tied).map((candidate) => (
           <label key={candidate.registration_id} className="flex min-h-11 cursor-pointer items-start gap-3 rounded-sm border border-white/10 bg-[#0A0A0A] p-3">
-            <input type="checkbox" className="mt-1 h-4 w-4 shrink-0 accent-[#29B6E8]" checked={picked.includes(candidate.registration_id)}
+            <input type="checkbox" className="mt-1 h-4 w-4 shrink-0 accent-brand" checked={picked.includes(candidate.registration_id)}
               onChange={() => toggle(candidate.registration_id)} data-testid={`cross-decision-pick-${candidate.registration_id}`} />
             <span className="min-w-0">
               <span className="block font-semibold text-white [overflow-wrap:anywhere]">{candidate.display_name}</span>

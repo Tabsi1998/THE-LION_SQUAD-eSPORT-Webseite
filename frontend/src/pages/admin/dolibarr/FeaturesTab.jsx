@@ -102,7 +102,7 @@ export function FeaturesTab({ status, busy, run, consentTexts = [], consentError
                 {sw && sw.kind !== "select" ? (
                   <label className={`flex flex-wrap items-start gap-x-2 sm:w-96 shrink-0 ${canSwitch ? "cursor-pointer" : ""}`}>
                     <input type="checkbox" checked={Boolean(sw.on)} disabled={!!busy || !canSwitch} onChange={(e) => toggle(feature, e.target.checked)}
-                      data-testid={`dolibarr-switch-${feature.key}`} className="accent-[#29B6E8] mt-0.5" />
+                      data-testid={`dolibarr-switch-${feature.key}`} className="accent-brand mt-0.5" />
                     <span className="font-bold tls-type-small">{feature.label}</span>
                     <span className={`basis-full pl-6 tls-type-small ${feature.enabled ? "text-ok" : "text-quiet"}`}>{feature.state}</span>
                   </label>
@@ -115,13 +115,13 @@ export function FeaturesTab({ status, busy, run, consentTexts = [], consentError
                 <div className="flex-1 min-w-0 tls-type-small text-white/55">
                   {feature.hint}
                   {sw?.system_only && !canSystem ? <span className="block text-white/40 mt-1">Schaltet nur „System“ (Schlüssel und Geld).</span> : null}
-                  {!sw && feature.where ? <Link to={feature.where} className="block mt-1 text-[#29B6E8] hover:text-white">{feature.where_label} →</Link> : null}
+                  {!sw && feature.where ? <Link to={feature.where} className="block mt-1 text-brand hover:text-white">{feature.where_label} →</Link> : null}
                 </div>
               </div>
 
               {feature.key === "members" && (
                 <label className="ml-6 flex flex-wrap items-start gap-x-2 tls-type-small" data-testid="dolibarr-auto-link-row">
-                  <input type="checkbox" id="dolibarr-auto-link" checked={!!status?.auto_link_verified_email} disabled={!!busy} className="accent-[#29B6E8] mt-0.5"
+                  <input type="checkbox" id="dolibarr-auto-link" checked={!!status?.auto_link_verified_email} disabled={!!busy} className="accent-brand mt-0.5"
                     onChange={(e) => setFeature("members", { options: { auto_link_verified_email: e.target.checked } }, e.target.checked ? "Konten werden über die bestätigte E-Mail zugeordnet." : "Zuordnungen bestätigt jetzt die Vereinsverwaltung.")} data-testid="dolibarr-auto-link" />
                   <span className="font-bold">Konten über die bestätigte E-Mail von selbst zuordnen</span>
                   <span className="basis-full pl-6 tls-type-small text-white/45">Nur bei genau einem Treffer und wenn das Mitglied noch keinem Konto gehört. Aus heißt: Jede Zuordnung bestätigt die Vereinsverwaltung.</span>
@@ -148,7 +148,7 @@ export function FeaturesTab({ status, busy, run, consentTexts = [], consentError
                         <span className="block mt-1 tls-type-small font-normal text-quiet">{stateOf(stateKey)}</span>
                       </label>
                     ))}
-                    <button type="button" onClick={saveCategories} disabled={!!busy || !categoriesChanged} data-testid="dolibarr-source-save" className="mb-5 px-3 py-2 border border-[#29B6E8]/50 text-[#29B6E8] rounded-sm tls-type-label disabled:opacity-40">Speichern</button>
+                    <button type="button" onClick={saveCategories} disabled={!!busy || !categoriesChanged} data-testid="dolibarr-source-save" className="mb-5 px-3 py-2 border border-brand/50 text-brand rounded-sm tls-type-label disabled:opacity-40">Speichern</button>
                   </div>
                   {feature.enabled && (
                     <div className="flex flex-wrap items-center gap-3 tls-type-small" data-testid="dolibarr-source-state">
@@ -209,7 +209,7 @@ export function FeaturesTab({ status, busy, run, consentTexts = [], consentError
               )}
 
               {feature.key === "invoices" && canSystem && (
-                <p className="ml-6 tls-type-small text-white/45">Steuersätze und Konditionen: <Link to="/admin/finance?tab=rechnungsangaben" className="text-[#29B6E8] hover:text-white" data-testid="dolibarr-invoices-to-details">Finanzübersicht → Rechnungsangaben</Link>. Rechte des Website-Benutzers und der optionale zweite Schlüssel: <Link to="/admin/dolibarr?tab=connection" className="text-[#29B6E8] hover:text-white" data-testid="dolibarr-invoices-to-connection">Verbindung → Schreibzugriff</Link>.</p>
+                <p className="ml-6 tls-type-small text-white/45">Steuersätze und Konditionen: <Link to="/admin/finance?tab=rechnungsangaben" className="text-brand hover:text-white" data-testid="dolibarr-invoices-to-details">Finanzübersicht → Rechnungsangaben</Link>. Rechte des Website-Benutzers und der optionale zweite Schlüssel: <Link to="/admin/dolibarr?tab=connection" className="text-brand hover:text-white" data-testid="dolibarr-invoices-to-connection">Verbindung → Schreibzugriff</Link>.</p>
               )}
             </li>
           );

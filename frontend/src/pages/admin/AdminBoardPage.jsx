@@ -128,7 +128,7 @@ export default function AdminBoardPage() {
             {" "}Obmann oder Obfrau: der Titel richtet sich nach dem Geschlecht im Profil.
           </p>
           <p className="mt-2 text-white/50 tls-type-small max-w-xl" data-testid="board-photo-hint">
-            Die Fotos kommen aus den <Link to="/admin/members?tab=profiles" className="text-[#29B6E8] hover:text-white">öffentlichen Profilen</Link>. Am schönsten freigestellt (ohne Hintergrund) – der Verein legt seinen dahinter; Fotos mit Hintergrund stehen einheitlich in Vereinsfarben. Offene Funktionen zeigt die Vorstandsseite als „Wir suchen …“ mit dem Satz, den du hier je Funktion einträgst.
+            Die Fotos kommen aus den <Link to="/admin/members?tab=profiles" className="text-brand hover:text-white">öffentlichen Profilen</Link>. Am schönsten freigestellt (ohne Hintergrund) – der Verein legt seinen dahinter; Fotos mit Hintergrund stehen einheitlich in Vereinsfarben. Offene Funktionen zeigt die Vorstandsseite als „Wir suchen …“ mit dem Satz, den du hier je Funktion einträgst.
           </p>
         </div>
         {!readOnly && (
@@ -137,10 +137,10 @@ export default function AdminBoardPage() {
       </div>
 
       {source?.dolibarr && (
-        <div className="mb-6 border border-[#29B6E8]/40 bg-[#29B6E8]/5 rounded-sm p-4 space-y-3" data-testid="board-dolibarr">
-          <div className="font-bold text-[#29B6E8]">Der Vorstand kommt aus Dolibarr</div>
+        <div className="mb-6 border border-brand/40 bg-brand/5 rounded-sm p-4 space-y-3" data-testid="board-dolibarr">
+          <div className="font-bold text-brand">Der Vorstand kommt aus Dolibarr</div>
           <p className="tls-type-body text-white/70">
-            Der Schalter „Vereinsdaten aus Dolibarr übernehmen“ ist an (<Link to="/admin/club" className="text-[#29B6E8] hover:text-white">Verein → Vereinsdaten</Link>).
+            Der Schalter „Vereinsdaten aus Dolibarr übernehmen“ ist an (<Link to="/admin/club" className="text-brand hover:text-white">Verein → Vereinsdaten</Link>).
             Die Vorstandsseite, „Über uns“ und die Ansprechpartner auf der Startseite zeigen die Funktionen und Inhaber aus dem Vereinsmodul
             (Stand {source.fetched_at ? formatWhen(source.fetched_at) : "–"}, stündlich nachgelesen).
             Funktionen und Inhaber pflegst du in Dolibarr; ein Name erscheint nur, wenn die Person der Nennung zugestimmt hat. Die Liste unten ist nur zum Lesen.
@@ -161,7 +161,7 @@ export default function AdminBoardPage() {
       )}
       {source && source.switch_on && !source.has_board && (
         <div className="mb-6 border border-warn/40 bg-warn/5 rounded-sm p-4 tls-type-small text-white/70" data-testid="board-dolibarr-missing">
-          „Vereinsdaten aus Dolibarr“ ist an, aber Dolibarr hat noch keinen Vorstand geliefert – bis dahin gilt die Liste unten. Nachlesen geht unter <Link to="/admin/club" className="text-[#29B6E8] hover:text-white">Verein → Vereinsdaten</Link>.
+          „Vereinsdaten aus Dolibarr“ ist an, aber Dolibarr hat noch keinen Vorstand geliefert – bis dahin gilt die Liste unten. Nachlesen geht unter <Link to="/admin/club" className="text-brand hover:text-white">Verein → Vereinsdaten</Link>.
         </div>
       )}
 
@@ -198,7 +198,7 @@ export default function AdminBoardPage() {
             </div>
             {!readOnly && menuFor === p.id && (
               <div className="mt-3 border-t border-white/10 pt-3 flex flex-wrap gap-x-4 gap-y-2 tls-type-small" data-testid={`board-menu-${p.slug}`}>
-                <button type="button" onClick={() => { setEditing(p); setMenuFor(null); }} className="text-[#29B6E8] hover:underline">Bezeichnung bearbeiten</button>
+                <button type="button" onClick={() => { setEditing(p); setMenuFor(null); }} className="text-brand hover:underline">Bezeichnung bearbeiten</button>
                 <button type="button" onClick={() => toggle(p)} data-testid={`board-toggle-${p.slug}`} className="text-white/70 hover:text-white">{p.is_active ? "Deaktivieren" : "Aktivieren"}</button>
                 {p.user && <button type="button" onClick={() => clearHolder(p, false)} data-testid={`board-clear-${p.slug}`} className="text-white/70 hover:text-white">Posten leeren</button>}
                 {p.deputy_user && <button type="button" onClick={() => clearHolder(p, true)} className="text-white/70 hover:text-white">Vertretung entfernen</button>}
@@ -249,7 +249,7 @@ function VacancyTextField({ slug, value, onSaved }) {
     <span className="basis-full flex flex-col sm:flex-row gap-2" data-testid={`board-vacancy-text-${slug}`}>
       <input value={text} onChange={(e) => setText(e.target.value)} maxLength={300} placeholder="Wir suchen …: ein Satz zum Aufwand, z. B. „Zwei Stunden im Monat, Einschulung inklusive.“" aria-label={`Satz für die offene Funktion ${slug}`}
         className="flex-1 bg-[#0A0A0A] border border-white/10 px-2 py-1.5 rounded-sm text-xs" />
-      <button type="button" onClick={save} disabled={busy || text === value} className="px-3 py-1.5 border border-[#29B6E8]/50 text-[#29B6E8] rounded-sm tls-type-label disabled:opacity-40">Speichern</button>
+      <button type="button" onClick={save} disabled={busy || text === value} className="px-3 py-1.5 border border-brand/50 text-brand rounded-sm tls-type-label disabled:opacity-40">Speichern</button>
     </span>
   );
 }

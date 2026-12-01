@@ -19,7 +19,7 @@ ASSETS = ROOT / "mobile" / "assets"
 OUT = ROOT / "docs" / "store"
 BLACK = (10, 10, 10)
 WHITE = (255, 255, 255)
-CYAN = (41, 182, 232)
+CYAN = (35, 170, 225)
 GOLD = (255, 215, 0)
 MUTED = (255, 255, 255, 170)
 

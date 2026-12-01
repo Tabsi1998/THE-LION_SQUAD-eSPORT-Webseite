@@ -19,7 +19,7 @@ export const PUBLIC_STATE_LABELS = { ...STATE_LABELS, missing: "Ergebnis folgt" 
 // Farbe je Status: Blau für heute, Bernstein für fehlende Ergebnisse, Grün für gewertet, gedämpft für abgesagt.
 export const STATE_TONES = {
   planned: "border-white/15 text-white/60",
-  today: "border-[#29B6E8]/60 text-[#29B6E8] bg-[#29B6E8]/10",
+  today: "border-brand/60 text-brand bg-brand/10",
   missing: "border-warn/50 text-warn bg-warn/10",
   cancelled: "border-white/10 text-white/40 line-through",
   postponed: "border-violet-400/40 text-violet-300",

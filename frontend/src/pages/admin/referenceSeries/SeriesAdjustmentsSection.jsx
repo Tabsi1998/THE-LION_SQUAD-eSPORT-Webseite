@@ -147,7 +147,7 @@ export function SeriesAdjustmentsSection({ series, onChanged }) {
     <section className="border border-white/10 rounded-sm bg-[#121212] p-4" aria-labelledby="series-adjustments-title" data-testid="series-adjustments-admin">
       <div className="flex items-start justify-between gap-3 flex-wrap">
         <div className="min-w-0">
-          <h2 id="series-adjustments-title" className="tls-type-label text-[#29B6E8]">Anpassungen</h2>
+          <h2 id="series-adjustments-title" className="tls-type-label text-brand">Anpassungen</h2>
           <p className="mt-1 tls-type-small text-white/60">{kindShows(series.profile, "race_details") ? "Punkte ohne Rennergebnis" : "Punkte ohne Ergebnis"} – etwa −5 für Nichtteilnahme nach Anmeldung. Öffentlich mit Grund.</p>
         </div>
         <button type="button" onClick={() => setSheet({ item: null })} data-testid="adjustment-new" className="tls-btn tls-btn--secondary px-3 py-2 rounded-sm tls-type-label inline-flex items-center gap-2">
@@ -169,7 +169,7 @@ export function SeriesAdjustmentsSection({ series, onChanged }) {
                 <span className="block tls-type-small text-white/60 [overflow-wrap:anywhere]">{adjustmentDetail(item, rounds)}</span>
                 {/* #2000: für welches Team - bzw. als Ersatz gefahren: für keines (Hinweis). */}
                 {teamNotes[item.id] && (
-                  <span className={`block tls-type-small [overflow-wrap:anywhere] ${teamNotes[item.id].warn ? "text-warn/90" : "text-[#29B6E8]/90"}`} data-tone={teamNotes[item.id].warn ? "warn" : "info"} data-testid="adjustment-team-note">
+                  <span className={`block tls-type-small [overflow-wrap:anywhere] ${teamNotes[item.id].warn ? "text-warn/90" : "text-brand/90"}`} data-tone={teamNotes[item.id].warn ? "warn" : "info"} data-testid="adjustment-team-note">
                     {teamNotes[item.id].text}
                   </span>
                 )}

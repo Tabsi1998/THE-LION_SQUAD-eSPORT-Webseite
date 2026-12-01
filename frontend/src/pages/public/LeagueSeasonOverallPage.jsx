@@ -90,7 +90,7 @@ function StandingTable({ block, kind, columns, testId }) {
   const label = `${kind === "teams" ? "Co-Teams" : "Spieler"} · ${block.label}`;
   return (
     // eslint-disable-next-line jsx-a11y/no-noninteractive-tabindex -- eine scrollbare Fläche muss per Tastatur erreichbar sein (axe: scrollable-region-focusable)
-    <div role="region" aria-label={label} tabIndex={0} className="tls-swipe mt-4 rounded-md border border-white/10 bg-[var(--tls-surface-1)] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#29B6E8]">
+    <div role="region" aria-label={label} tabIndex={0} className="tls-swipe mt-4 rounded-md border border-white/10 bg-[var(--tls-surface-1)] focus:outline-none focus-visible:ring-2 focus-visible:ring-brand">
       <table className="tls-overall-table" aria-label={label} data-testid={testId}>
         <thead>
           <tr>

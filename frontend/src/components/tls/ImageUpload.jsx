@@ -588,7 +588,7 @@ export function ImageUpload({ value, onChange, label, testId = "image-upload", v
             onClick={() => fileRef.current?.click()}
             disabled={uploading}
             data-testid={`${testId}-btn`}
-            className="w-full inline-flex min-h-11 items-center justify-center gap-2 px-3 py-2 border border-[#29B6E8]/40 text-[#29B6E8] tls-type-label rounded-sm hover:bg-[#29B6E8]/10 disabled:opacity-50"
+            className="w-full inline-flex min-h-11 items-center justify-center gap-2 px-3 py-2 border border-brand/40 text-brand tls-type-label rounded-sm hover:bg-brand/10 disabled:opacity-50"
           >
             <Upload className="w-3.5 h-3.5" /> {uploading ? "Lade hoch…" : value ? "Ändern" : "Bild hochladen"}
           </button>
@@ -648,7 +648,7 @@ export function ImageUpload({ value, onChange, label, testId = "image-upload", v
                     key={item.filename}
                     type="button"
                     onClick={() => { onChange(item.url); setLibraryOpen(false); }}
-                    className="aspect-square border border-white/10 bg-[#0A0A0A] rounded-sm overflow-hidden hover:border-[#29B6E8]/70 transition"
+                    className="aspect-square border border-white/10 bg-[#0A0A0A] rounded-sm overflow-hidden hover:border-brand/70 transition"
                     title={item.filename}
                   >
                     <LibraryThumb item={item} />
@@ -744,7 +744,7 @@ export function ImageUpload({ value, onChange, label, testId = "image-upload", v
                     type="button"
                     onClick={() => setEditor((cur) => ({ ...cur, cropMode: mode, cropX: 0, cropY: 0, zoom: 1 }))}
                     aria-pressed={editor.cropMode === mode}
-                    className={`inline-flex min-h-11 items-center gap-2 px-3 py-2 border rounded-sm tls-type-label ${editor.cropMode === mode ? "border-[#29B6E8] text-[#29B6E8] bg-[#29B6E8]/10" : "border-white/15 text-white/60 hover:text-white"}`}
+                    className={`inline-flex min-h-11 items-center gap-2 px-3 py-2 border rounded-sm tls-type-label ${editor.cropMode === mode ? "border-brand text-brand bg-brand/10" : "border-white/15 text-white/60 hover:text-white"}`}
                   >
                     <Crop className="w-3.5 h-3.5" /> {text}
                   </button>
@@ -765,7 +765,7 @@ export function ImageUpload({ value, onChange, label, testId = "image-upload", v
                       step="0.05"
                       value={editor.zoom || 1}
                       onChange={(e) => setEditor((cur) => ({ ...cur, zoom: Number(e.target.value), cropX: clamp(cur.cropX || 0, -1, 1), cropY: clamp(cur.cropY || 0, -1, 1) }))}
-                      className="w-28 accent-[#29B6E8]"
+                      className="w-28 accent-brand"
                     />
                     <span className="tabular-nums text-white/45">{Math.round((editor.zoom || 1) * 100)}%</span>
                   </label>
@@ -781,7 +781,7 @@ export function ImageUpload({ value, onChange, label, testId = "image-upload", v
                         step="0.01"
                         value={editor.cropX || 0}
                         onChange={(e) => setEditor((cur) => ({ ...cur, cropX: Number(e.target.value) }))}
-                        className="w-24 accent-[#29B6E8]"
+                        className="w-24 accent-brand"
                       />
                     </label>
                     <label className="inline-flex items-center gap-2 px-3 py-2 border border-white/15 rounded-sm tls-type-small text-white/70">
@@ -793,7 +793,7 @@ export function ImageUpload({ value, onChange, label, testId = "image-upload", v
                         step="0.01"
                         value={editor.cropY || 0}
                         onChange={(e) => setEditor((cur) => ({ ...cur, cropY: Number(e.target.value) }))}
-                        className="w-24 accent-[#29B6E8]"
+                        className="w-24 accent-brand"
                       />
                     </label>
                     <button type="button" onClick={() => setEditor((cur) => ({ ...cur, cropY: -1 }))} className="inline-flex items-center px-3 py-2 border border-white/15 text-white/60 hover:text-white rounded-sm tls-type-label">

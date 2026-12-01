@@ -171,7 +171,7 @@ export default function AdminPrizesPage() {
 
   return (
     <AdminLayout>
-      <span className="tls-type-label text-[#29B6E8]">eSports</span>
+      <span className="tls-type-label text-brand">eSports</span>
       <h1 className="tls-type-title mt-1 mb-2"><ShortCaps>Gewinne</ShortCaps></h1>
       <p className="text-white/60 tls-type-body mb-6 max-w-2xl">
         Bei jedem auf <em>Ergebnisse veröffentlicht</em> gesetzten Turnier oder Fast Lap werden Gewinne automatisch
@@ -189,7 +189,7 @@ export default function AdminPrizesPage() {
             type="button"
             onClick={() => setSheet("new")}
             data-testid="prizes-add"
-            className="inline-flex items-center justify-center gap-2 rounded-sm bg-[#29B6E8] px-4 py-2.5 tls-type-label text-black hover:bg-[#1E95C2]"
+            className="inline-flex items-center justify-center gap-2 rounded-sm bg-brand px-4 py-2.5 tls-type-label text-black hover:bg-[#2186B2]"
           >
             <Plus className="h-4 w-4" />
             Gewinn hinzufügen
@@ -213,7 +213,7 @@ export default function AdminPrizesPage() {
             key={value || "all"}
             type="button"
             onClick={() => updateFilterParams({ source: sourceFilter === value ? "" : value })}
-            className={`rounded-sm border px-3 py-2 tls-type-label ${sourceFilter === value ? "border-[#29B6E8] bg-[#29B6E8]/10 text-[#29B6E8]" : "border-white/10 bg-[#121212] text-white/60 hover:border-white/20"}`}
+            className={`rounded-sm border px-3 py-2 tls-type-label ${sourceFilter === value ? "border-brand bg-brand/10 text-brand" : "border-white/10 bg-[#121212] text-white/60 hover:border-white/20"}`}
           >
             {label} <span className="text-white/40">({count})</span>
           </button>
@@ -241,7 +241,7 @@ export default function AdminPrizesPage() {
             value={query}
             onChange={(e) => updateFilterParams({ q: e.target.value })}
             data-testid="prizes-search"
-            className="w-full bg-[#0A0A0A] border border-white/10 rounded-sm pl-10 pr-3 py-2.5 text-sm focus:outline-none focus:border-[#29B6E8]"
+            className="w-full bg-[#0A0A0A] border border-white/10 rounded-sm pl-10 pr-3 py-2.5 text-sm focus:outline-none focus:border-brand"
             placeholder="Suchen nach Turnier, Fast Lap, Empfänger oder Preis..."
           />
         </label>
@@ -298,21 +298,21 @@ export default function AdminPrizesPage() {
                   <tr key={p.id} data-testid={`prize-row-${p.id}`}>
                     <td className="px-4 py-3">
                       <div className="font-semibold">{p.fastlap_challenge_title || p.tournament_title || "—"}</div>
-                      {p.fastlap_source_label && <div className="tls-type-small text-[#29B6E8]">{p.fastlap_source_label}</div>}
+                      {p.fastlap_source_label && <div className="tls-type-small text-brand">{p.fastlap_source_label}</div>}
                       {p.source_type === "fastlap" && <div className="tls-type-label text-quiet">Fast Lap</div>}
                       <ReviewMark p={p} />
                       {p.source_type === "season" && <div className="tls-type-small text-[#e9c46a]">Verlosung{p.season_source_label ? ` · ${p.season_source_label}` : ""}</div>}
                     </td>
                     <td className="px-4 py-3">
                       <div className="flex items-center gap-2">
-                        <RecipientIcon className={`w-4 h-4 ${p.recipient_type === "team" ? "text-[#10B981]" : "text-[#29B6E8]"}`} />
+                        <RecipientIcon className={`w-4 h-4 ${p.recipient_type === "team" ? "text-[#10B981]" : "text-brand"}`} />
                         <div>
                           <div className="font-semibold">{p.recipient_label || p.display_name || "—"}</div>
                           <div className="tls-type-small text-quiet">{p.recipient_subtitle || p.email || "—"}</div>
                         </div>
                       </div>
                     </td>
-                    <td className="px-4 py-3 font-bold text-[#29B6E8]">#{p.place}</td>
+                    <td className="px-4 py-3 font-bold text-brand">#{p.place}</td>
                     <td className="px-4 py-3"><div className="font-semibold">{p.prize_label}</div>{p.prize_value && <div className="tls-type-small text-white/50">{p.prize_value}</div>}</td>
                     <td className="px-4 py-3">
                       <span className={`inline-flex items-center gap-1.5 tls-type-label px-2 py-1 rounded-sm border ${s.color}`}>
@@ -327,7 +327,7 @@ export default function AdminPrizesPage() {
                     </td>
                     <td className="px-4 py-3 text-right whitespace-nowrap">
                       {p.status === "pending" && (
-                        <button onClick={() => updateStatus(p.id, "ready")} data-testid={`prize-mark-ready-${p.id}`} className="text-[#29B6E8] hover:underline mr-3 tls-type-small font-semibold">Bereit ▸</button>
+                        <button onClick={() => updateStatus(p.id, "ready")} data-testid={`prize-mark-ready-${p.id}`} className="text-brand hover:underline mr-3 tls-type-small font-semibold">Bereit ▸</button>
                       )}
                       {p.status === "ready" && (
                         <button onClick={() => markPickedUp(p.id)} data-testid={`prize-pickup-${p.id}`} className="text-ok hover:underline mr-3 tls-type-small font-semibold">Abgeholt ✓</button>
@@ -336,7 +336,7 @@ export default function AdminPrizesPage() {
                         <button onClick={() => updateStatus(p.id, "ready", "", "picked_up")} data-testid={`prize-revert-${p.id}`} className="text-white/50 hover:text-white mr-3 tls-type-small"><RefreshCw className="w-3 h-3 inline mr-1" />Zurück</button>
                       )}
                       {p.status === "expired" && (
-                        <button onClick={() => updateStatus(p.id, "ready", "", "expired")} data-testid={`prize-reopen-${p.id}`} className="text-[#29B6E8] hover:underline mr-3 tls-type-small font-semibold"><RefreshCw className="w-3 h-3 inline mr-1" />Wieder öffnen</button>
+                        <button onClick={() => updateStatus(p.id, "ready", "", "expired")} data-testid={`prize-reopen-${p.id}`} className="text-brand hover:underline mr-3 tls-type-small font-semibold"><RefreshCw className="w-3 h-3 inline mr-1" />Wieder öffnen</button>
                       )}
                       <button onClick={() => setSheet(p)} data-testid={`prize-edit-${p.id}`} className="text-white/70 hover:text-white hover:underline mr-3 tls-type-small">Bearbeiten</button>
                       <button onClick={() => remove(p.id)} className="text-live hover:underline tls-type-small">Löschen</button>
@@ -349,8 +349,8 @@ export default function AdminPrizesPage() {
         </div>
       </div>
 
-      <div className="mt-6 border border-[#29B6E8]/20 bg-[#29B6E8]/5 rounded-sm p-4 flex items-start gap-3">
-        <AlertCircle className="w-5 h-5 text-[#29B6E8] shrink-0 mt-0.5" />
+      <div className="mt-6 border border-brand/20 bg-brand/5 rounded-sm p-4 flex items-start gap-3">
+        <AlertCircle className="w-5 h-5 text-brand shrink-0 mt-0.5" />
         <div className="tls-type-small text-white/80">
           <strong>Hinweis:</strong> Die Abholfrist beträgt standardmäßig 90 Tage ab „Bereit“ – offene Gewinne verfallen nie. Ist die Frist vorbei,
           steht der Gewinn auf „Verfallen“ und der Gewinner bekommt Bescheid; mit <strong>Wieder öffnen</strong> läuft eine neue Frist.
@@ -391,7 +391,7 @@ function PrizeMobileCard({ p, updateStatus, markPickedUp, remove, edit }) {
         <div className="min-w-0">
           <div className="tls-type-label text-quiet">{p.source_type === "fastlap" ? "Fast Lap" : p.source_type === "season" ? "Verlosung" : "Turnier"}</div>
           <h2 className="mt-1 tls-type-section leading-tight break-words">{p.fastlap_challenge_title || p.tournament_title || "Quelle offen"}</h2>
-          {p.fastlap_source_label && <div className="mt-1 tls-type-small text-[#29B6E8]">{p.fastlap_source_label}</div>}
+          {p.fastlap_source_label && <div className="mt-1 tls-type-small text-brand">{p.fastlap_source_label}</div>}
           {p.source_type === "season" && p.season_source_label && <div className="mt-1 tls-type-small text-[#e9c46a]">{p.season_source_label}</div>}
           <ReviewMark p={p} />
         </div>
@@ -404,14 +404,14 @@ function PrizeMobileCard({ p, updateStatus, markPickedUp, remove, edit }) {
         <div className="border border-white/10 bg-black/20 rounded-sm p-3">
           <div className="tls-type-label text-quiet">Empfänger</div>
           <div className="mt-1 flex items-center gap-2 min-w-0">
-            <RecipientIcon className={`w-4 h-4 shrink-0 ${p.recipient_type === "team" ? "text-[#10B981]" : "text-[#29B6E8]"}`} />
+            <RecipientIcon className={`w-4 h-4 shrink-0 ${p.recipient_type === "team" ? "text-[#10B981]" : "text-brand"}`} />
             <span className="font-semibold truncate">{p.recipient_label || p.display_name || "-"}</span>
           </div>
           <div className="mt-1 tls-type-small text-quiet truncate">{p.recipient_subtitle || p.email || "-"}</div>
         </div>
         <div className="border border-white/10 bg-black/20 rounded-sm p-3">
           <div className="tls-type-label text-quiet">Platz</div>
-          <div className="mt-1 tls-type-section tls-type-num text-[#29B6E8]">#{p.place}</div>
+          <div className="mt-1 tls-type-section tls-type-num text-brand">#{p.place}</div>
         </div>
       </div>
 
@@ -428,7 +428,7 @@ function PrizeMobileCard({ p, updateStatus, markPickedUp, remove, edit }) {
 
       <div className="mt-4 flex flex-wrap gap-2">
         {p.status === "pending" && (
-          <button onClick={() => updateStatus(p.id, "ready")} data-testid={`prize-mobile-ready-${p.id}`} className="px-3 py-2 border border-[#29B6E8]/40 text-[#29B6E8] rounded-sm tls-type-label">Bereit</button>
+          <button onClick={() => updateStatus(p.id, "ready")} data-testid={`prize-mobile-ready-${p.id}`} className="px-3 py-2 border border-brand/40 text-brand rounded-sm tls-type-label">Bereit</button>
         )}
         {p.status === "ready" && (
           <button onClick={() => markPickedUp(p.id)} data-testid={`prize-mobile-pickup-${p.id}`} className="px-3 py-2 border border-ok/40 text-ok rounded-sm tls-type-label">Abgeholt</button>
@@ -437,7 +437,7 @@ function PrizeMobileCard({ p, updateStatus, markPickedUp, remove, edit }) {
           <button onClick={() => updateStatus(p.id, "ready", "", "picked_up")} data-testid={`prize-mobile-revert-${p.id}`} className="px-3 py-2 border border-white/15 text-white/70 rounded-sm tls-type-label">Zurück</button>
         )}
         {p.status === "expired" && (
-          <button onClick={() => updateStatus(p.id, "ready", "", "expired")} data-testid={`prize-mobile-reopen-${p.id}`} className="px-3 py-2 border border-[#29B6E8]/40 text-[#29B6E8] rounded-sm tls-type-label">Wieder öffnen</button>
+          <button onClick={() => updateStatus(p.id, "ready", "", "expired")} data-testid={`prize-mobile-reopen-${p.id}`} className="px-3 py-2 border border-brand/40 text-brand rounded-sm tls-type-label">Wieder öffnen</button>
         )}
         <button onClick={() => edit(p)} data-testid={`prize-mobile-edit-${p.id}`} className="px-3 py-2 border border-white/15 text-white/70 rounded-sm tls-type-label">Bearbeiten</button>
         <button onClick={() => remove(p.id)} className="px-3 py-2 border border-live/35 text-live rounded-sm tls-type-label">Löschen</button>

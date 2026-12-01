@@ -983,8 +983,8 @@ const styles = StyleSheet.create({
     textDecorationLine: "underline",
   },
   checkInHint: {
-    backgroundColor: "rgba(41,182,232,0.08)",
-    borderColor: "rgba(41,182,232,0.35)",
+    backgroundColor: "rgba(35,170,225,0.08)",
+    borderColor: "rgba(35,170,225,0.35)",
     borderRadius: radius.lg,
     borderWidth: 1,
     color: colors.white,
@@ -1024,8 +1024,8 @@ const styles = StyleSheet.create({
     paddingVertical: 5,
   },
   pillAccent: {
-    backgroundColor: "rgba(41, 182, 232, 0.14)",
-    borderColor: "rgba(41, 182, 232, 0.32)",
+    backgroundColor: "rgba(35, 170, 225, 0.14)",
+    borderColor: "rgba(35, 170, 225, 0.32)",
   },
   pillText: {
     fontSize: 12,
@@ -1038,8 +1038,8 @@ const styles = StyleSheet.create({
     gap: 12,
   },
   completedCard: {
-    backgroundColor: "rgba(41,182,232,0.08)",
-    borderColor: "rgba(41,182,232,0.34)",
+    backgroundColor: "rgba(35,170,225,0.08)",
+    borderColor: "rgba(35,170,225,0.34)",
   },
   completedHeader: {
     alignItems: "flex-start",
@@ -1278,7 +1278,7 @@ const styles = StyleSheet.create({
     paddingVertical: 9,
   },
   matchWinner: {
-    backgroundColor: "rgba(41,182,232,0.12)",
+    backgroundColor: "rgba(35,170,225,0.12)",
   },
   matchWinnerText: {
     color: colors.cyan,

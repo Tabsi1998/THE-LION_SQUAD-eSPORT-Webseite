@@ -137,7 +137,7 @@ export function PersonAssignDialog({ tournament, onAssigned, triggerClassName = 
                 <span className="sr-only">Spieler suchen</span>
                 <input value={query} onChange={(event) => { setQuery(event.target.value); setPersonId(""); setError(""); }} placeholder="Name oder Benutzername"
                   data-testid="person-assign-search" autoComplete="off"
-                  className="mb-3 min-h-[44px] w-full rounded-sm border border-white/10 bg-[#0A0A0A] px-3 text-base text-white placeholder:text-white/50 focus:border-[#29B6E8]/60 focus:outline-none md:text-sm" />
+                  className="mb-3 min-h-[44px] w-full rounded-sm border border-white/10 bg-[#0A0A0A] px-3 text-base text-white placeholder:text-white/50 focus:border-brand/60 focus:outline-none md:text-sm" />
               </label>
               {loadError ? (
                 <div className="space-y-3">
@@ -158,7 +158,7 @@ export function PersonAssignDialog({ tournament, onAssigned, triggerClassName = 
                     return (
                       <label key={row.id} className={`flex min-w-0 items-start gap-3 rounded-sm border bg-[#0A0A0A] p-3 ${blocked ? "border-white/5 text-quiet" : "cursor-pointer border-white/10 hover:border-white/25"}`}>
                         <input type="radio" name="person-assign" value={row.id} disabled={blocked} checked={personId === row.id} onChange={() => { setPersonId(row.id); setDeviation(""); setError(""); }}
-                          className="mt-1 accent-[#29B6E8]" data-testid={`person-assign-person-${row.id}`} />
+                          className="mt-1 accent-brand" data-testid={`person-assign-person-${row.id}`} />
                         <span className="min-w-0 flex-1">
                           {/* Gesperrt: ruhig in der Farbe für Nebensachen, ohne zusätzliche Deckkraft - der Grund darunter bleibt gut lesbar. */}
                           <span className={`block font-bold break-words [overflow-wrap:anywhere] ${blocked ? "text-quiet" : "text-white"}`}>{row.display_name}</span>
@@ -186,7 +186,7 @@ export function PersonAssignDialog({ tournament, onAssigned, triggerClassName = 
                   <textarea value={deviation} onChange={(event) => setDeviation(event.target.value)} rows={2} maxLength={500}
                     placeholder="z. B. Sieger der Vorrunde, Absprache mit dem Spieler" data-testid="person-assign-deviation"
                     aria-describedby={`person-assign-rule-${person.id}`}
-                    className="w-full rounded-sm border border-white/10 bg-[#0A0A0A] px-3 py-2 text-base text-white placeholder:text-white/50 focus:border-[#29B6E8]/60 focus:outline-none md:text-sm" />
+                    className="w-full rounded-sm border border-white/10 bg-[#0A0A0A] px-3 py-2 text-base text-white placeholder:text-white/50 focus:border-brand/60 focus:outline-none md:text-sm" />
                   <span className="mt-1 block tls-type-small text-white/50">Mindestens {DEVIATION_MIN} Zeichen. Der Grund steht an der Zuteilung und im Protokoll.</span>
                 </label>
               ) : null}

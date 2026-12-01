@@ -28,7 +28,7 @@ export const CARD_STREAMER = {
 };
 
 /** Die Farben wie im Web: Vereinsblau, Gold, Pink, Grün, Violett, Orange - Band und Glanzstreifen. */
-export const STREAMER_COLORS: Array<[string, string]> = [["#29B6E8", "#7fd6f5"], ["#FFD700", "#ffe866"], ["#ff4fa3", "#ff9ccb"], ["#3ddc84", "#8ff0bb"], ["#a66bff", "#cbb0ff"], ["#ff8a3d", "#ffbb8a"]];
+export const STREAMER_COLORS: Array<[string, string]> = [["#23AAE1", "#76cdf1"], ["#FFD700", "#ffe866"], ["#ff4fa3", "#ff9ccb"], ["#3ddc84", "#8ff0bb"], ["#a66bff", "#cbb0ff"], ["#ff8a3d", "#ffbb8a"]];
 
 type Box = { left: number; right: number; top: number; bottom: number };
 export type StreamerLoop = { index: number; d: string; x: number };

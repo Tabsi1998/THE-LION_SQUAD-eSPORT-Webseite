@@ -263,7 +263,7 @@ export const MATERIAL_LOOKS: Record<string, MaterialLook> = {
   "bronze": {"name":"Bronze","rank":3,"base":"#9A5E22","light":"#E3A25C","dark":"#4A2B0E","rim":"#CD7F32","ink":"#FFE7C8","glow":"#CD7F32","texture":"gloss","motion":"sheen"},
   "silver": {"name":"Silber","rank":4,"base":"#8E9296","light":"#E8EAEC","dark":"#3F4245","rim":"#C0C0C0","ink":"#FFFFFF","glow":"#C0C0C0","texture":"mirror","motion":"flash"},
   "gold": {"name":"Gold","rank":5,"base":"#B8900B","light":"#FFE066","dark":"#5C4706","rim":"#FFD700","ink":"#FFF6CC","glow":"#FFD700","texture":"emboss","motion":"sparkle"},
-  "platinum": {"name":"Platin","rank":6,"base":"#1F6E88","light":"#8FE2FF","dark":"#0C2F3C","rim":"#29B6E8","ink":"#E6F9FF","glow":"#29B6E8","texture":"ice","motion":"crystals"},
+  "platinum": {"name":"Platin","rank":6,"base":"#20617A","light":"#85DAFC","dark":"#0B2530","rim":"#23AAE1","ink":"#E6F9FF","glow":"#23AAE1","texture":"ice","motion":"crystals"},
   "diamond": {"name":"Diamant","rank":7,"base":"#5CB8CF","light":"#E9FCFF","dark":"#1C5563","rim":"#B9F2FF","ink":"#FFFFFF","glow":"#B9F2FF","texture":"facets","motion":"prism"},
   "legendary": {"name":"Legendär","rank":8,"base":"#9E1A12","light":"#FF7A6E","dark":"#3E0905","rim":"#FF3B30","ink":"#FFE8E5","glow":"#FF3B30","accent":"#FFD700","texture":"lion","motion":"flame"},
   "hidden": {"name":"Geheim","rank":9,"base":"#5B2A8F","light":"#C79BFF","dark":"#22103A","rim":"#A855F7","ink":"#F3E8FF","glow":"#A855F7","texture":"veil","motion":"turn"},

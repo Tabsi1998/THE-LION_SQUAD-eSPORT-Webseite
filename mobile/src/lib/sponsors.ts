@@ -8,7 +8,7 @@ export type SponsorTierKey = "main" | "platinum" | "gold" | "silver" | "bronze";
 export type SponsorTier = { key: SponsorTierKey; label: string; color: string; perRow: number; logoHeight: number; bannerHeight: number };
 
 export const SPONSOR_TIERS: SponsorTier[] = [
-  { key: "main", label: "Hauptsponsor", color: "#29B6E8", perRow: 1, logoHeight: 96, bannerHeight: 120 },
+  { key: "main", label: "Hauptsponsor", color: "#23AAE1", perRow: 1, logoHeight: 96, bannerHeight: 120 },
   { key: "platinum", label: "Platin", color: "#E5E4E2", perRow: 2, logoHeight: 72, bannerHeight: 72 },
   { key: "gold", label: "Gold", color: "#FFD700", perRow: 2, logoHeight: 72, bannerHeight: 72 },
   { key: "silver", label: "Silber", color: "#C0C0C0", perRow: 3, logoHeight: 56, bannerHeight: 52 },

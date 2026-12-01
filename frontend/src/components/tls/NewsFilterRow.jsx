@@ -13,7 +13,7 @@ function Pill({ id, label, count, active, onClick }) {
       onClick={onClick}
       aria-pressed={active}
       data-testid={`news-filter-${id}`}
-      className={`tls-news-pill shrink-0 inline-flex items-center gap-1.5 rounded-full px-3.5 py-1.5 tls-type-small font-bold whitespace-nowrap ${active ? "bg-[#29B6E8] text-black" : "bg-white/[0.05] text-white/65 hover:bg-white/[0.09] hover:text-white"}`}
+      className={`tls-news-pill shrink-0 inline-flex items-center gap-1.5 rounded-full px-3.5 py-1.5 tls-type-small font-bold whitespace-nowrap ${active ? "bg-brand text-black" : "bg-white/[0.05] text-white/65 hover:bg-white/[0.09] hover:text-white"}`}
     >
       {label}
       <span className={`tls-type-small tls-type-num ${active ? "text-black/60" : "text-quiet"}`}>{count}</span>
@@ -78,7 +78,7 @@ export function NewsFilterRow({ categories = [], active = "", onSelect, query = 
             placeholder="News suchen"
             aria-label="News suchen"
             data-testid="news-search"
-            className="w-full rounded-full border border-white/10 bg-[#0A0A0A] py-1.5 pl-8 pr-9 text-sm text-white outline-none transition-colors placeholder:text-white/30 focus:border-[#29B6E8]/60"
+            className="w-full rounded-full border border-white/10 bg-[#0A0A0A] py-1.5 pl-8 pr-9 text-sm text-white outline-none transition-colors placeholder:text-white/30 focus:border-brand/60"
           />
           <button
             type="button"

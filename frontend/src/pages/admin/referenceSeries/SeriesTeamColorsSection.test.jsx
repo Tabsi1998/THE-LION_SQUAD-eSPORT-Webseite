@@ -51,5 +51,5 @@ test("ein falscher Farbwert hält das Speichern auf", async () => {
   const rows = await screen.findAllByTestId("series-colors-row");
   fireEvent.change(within(rows[2]).getByTestId("series-colors-hex"), { target: { value: "gold" } });
   expect(screen.getByTestId("series-colors-save")).toBeDisabled();
-  expect(screen.getByText("Farbe als #rrggbb, etwa #29b6e8.")).toBeInTheDocument();
+  expect(screen.getByText("Farbe als #rrggbb, etwa #23aae1.")).toBeInTheDocument();
 });

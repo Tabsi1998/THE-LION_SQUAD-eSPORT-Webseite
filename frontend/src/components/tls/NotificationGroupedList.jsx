@@ -23,7 +23,7 @@ const TOPIC_ICONS = {
   duty_roster: CalendarClock,
   account: ShieldCheck,
 };
-const IMPORTANCE_TONE = { urgent: "text-live", important: "text-[#29B6E8]", normal: "text-white/45" };
+const IMPORTANCE_TONE = { urgent: "text-live", important: "text-brand", normal: "text-white/45" };
 const FRESH_MS = 700;
 
 export function TopicIcon({ bundle, compact = false }) {

@@ -89,7 +89,7 @@ export default function PartnerDetailPage() {
       <PublicLayout>
         <div className="p-20 text-center" data-testid="partner-missing">
           <h1 className="tls-type-title"><ShortCaps>Partner nicht gefunden</ShortCaps></h1>
-          <Link to="/partners" className="inline-block mt-4 text-[#29B6E8] hover:underline">← Alle Partner</Link>
+          <Link to="/partners" className="inline-block mt-4 text-brand hover:underline">← Alle Partner</Link>
         </div>
       </PublicLayout>
     );
@@ -121,11 +121,11 @@ export default function PartnerDetailPage() {
             {partner.logo_url ? (
               <SmartLogo src={resolveMediaUrl(partner.logo_url)} alt={partner.name} className="max-h-40 max-w-[80%] w-auto h-auto" />
             ) : (
-              <Handshake className="w-14 h-14 text-[#29B6E8]" />
+              <Handshake className="w-14 h-14 text-brand" />
             )}
           </div>
           <div className="p-6 md:p-8 min-w-0">
-            <div className="flex flex-wrap items-center gap-2 tls-type-label text-[#29B6E8]">
+            <div className="flex flex-wrap items-center gap-2 tls-type-label text-brand">
               <span>{partner.kind || "Partner"}</span>
               {since && <span className="text-white/40">· Partner seit {since}</span>}
               {live && (
@@ -205,7 +205,7 @@ export default function PartnerDetailPage() {
                 <SectionTitle icon={Newspaper} kicker="Gemeinsam" title="News mit dem Partner" />
                 <div className="grid gap-3 md:grid-cols-2">
                   {news.map((post) => (
-                    <Link key={post.id || post.slug} to={`/news/${post.slug}`} data-testid={`partner-news-${post.slug}`} className="flex gap-3 border border-white/10 rounded-sm bg-[#121212] p-3 hover:border-[#29B6E8]/60 transition min-w-0">
+                    <Link key={post.id || post.slug} to={`/news/${post.slug}`} data-testid={`partner-news-${post.slug}`} className="flex gap-3 border border-white/10 rounded-sm bg-[#121212] p-3 hover:border-brand/60 transition min-w-0">
                       {post.banner_url ? (
                         <SizedImage src={post.banner_url} width={80} height={64} alt="" className="rounded-sm shrink-0" />
                       ) : (
@@ -233,9 +233,9 @@ export default function PartnerDetailPage() {
           <aside className="space-y-4 min-w-0" data-testid="partner-sidebar">
             {channels.length > 0 && <ChannelsCard channels={channels} twitch={twitch} discord={discord} />}
             <section className="border border-white/10 rounded-sm bg-[#121212] p-4" data-testid="partner-cooperation">
-              <h2 className="tls-type-section flex items-center gap-2"><Users className="w-4 h-4 text-[#29B6E8]" /> Zusammenarbeit</h2>
+              <h2 className="tls-type-section flex items-center gap-2"><Users className="w-4 h-4 text-brand" /> Zusammenarbeit</h2>
               <p className="mt-2 tls-type-small text-white/55">Gemeinsame Events, Turniere und Community-Projekte mit {partner.name} laufen über den Verein.</p>
-              <Link to="/contact" className="mt-3 inline-flex items-center gap-1.5 tls-type-label text-[#29B6E8] hover:text-white">Kontakt aufnehmen <ArrowRight className="w-3 h-3" /></Link>
+              <Link to="/contact" className="mt-3 inline-flex items-center gap-1.5 tls-type-label text-brand hover:text-white">Kontakt aufnehmen <ArrowRight className="w-3 h-3" /></Link>
             </section>
             <Link to="/partners" className="inline-flex items-center gap-1.5 tls-type-label text-quiet hover:text-white">← Alle Partner</Link>
           </aside>
@@ -249,14 +249,14 @@ export default function PartnerDetailPage() {
 function SharedCard({ to, testId, kicker, title, date }) {
   return (
     <Link to={to} data-testid={testId} className="tls-card border border-white/10 rounded-sm bg-[#121212] p-3 min-w-0">
-      <div className="tls-type-label text-[#29B6E8]">{kicker}</div>
+      <div className="tls-type-label text-brand">{kicker}</div>
       <div className="mt-1 font-bold leading-tight break-words">{title}</div>
       {formatDate(date) && <div className="mt-1 tls-type-small text-white/45 inline-flex items-center gap-1"><Calendar className="w-3 h-3" /> {formatDate(date)}</div>}
     </Link>
   );
 }
 
-function SectionTitle({ icon: Icon, color = "#29B6E8", kicker, title }) {
+function SectionTitle({ icon: Icon, color = "#23AAE1", kicker, title }) {
   return (
     <div className="mb-4">
       {kicker && <div className="tls-type-label" style={{ color }}>{kicker}</div>}
@@ -296,7 +296,7 @@ function TwitchLiveSection({ channel, twitch, hasConsent }) {
 function ChannelsCard({ channels, twitch, discord }) {
   return (
     <section className="border border-white/10 rounded-sm bg-[#121212] p-4" data-testid="partner-channels">
-      <h2 className="tls-type-section flex items-center gap-2"><Radio className="w-4 h-4 text-[#29B6E8]" /> Kanäle</h2>
+      <h2 className="tls-type-section flex items-center gap-2"><Radio className="w-4 h-4 text-brand" /> Kanäle</h2>
       <div className="mt-3 grid gap-2">
         {channels.map((channel, index) => {
           const detail = channelDetail(channel, twitch, discord);
@@ -360,7 +360,7 @@ function ToolEmbed({ tool, hasConsent, onClose }) {
       <div className="flex items-center justify-between gap-3 px-4 py-2 border-b border-white/10 tls-type-small">
         <span className="font-bold text-white/80 tls-wrap tls-wrap--title">{tool.title}</span>
         <div className="flex items-center gap-3 shrink-0">
-          <a href={tool.url} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1 text-[#29B6E8] hover:text-white tls-type-label">Direkt öffnen <ExternalLink className="w-3 h-3" /></a>
+          <a href={tool.url} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1 text-brand hover:text-white tls-type-label">Direkt öffnen <ExternalLink className="w-3 h-3" /></a>
           <button type="button" onClick={onClose} aria-label="Einbettung schließen" className="text-white/50 hover:text-white"><X className="w-4 h-4" /></button>
         </div>
       </div>

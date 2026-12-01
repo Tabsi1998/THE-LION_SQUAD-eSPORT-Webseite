@@ -54,11 +54,11 @@ export function BrandSection({ brand, siteBanners, bannerForm, editingBannerId, 
                 : "Erzeugt wird das weiße Logo (Favicon dunkel, sonst Maskottchen) auf einem Kreis in der Akzentfarbe."}
             </p>
           </div>
-          <button type="button" onClick={generateUniversalFavicon} disabled={generatingFavicon} data-testid="brand-favicon-generate" className="px-4 py-2 border border-[#29B6E8]/45 text-[#29B6E8] rounded-sm tls-type-label disabled:opacity-50 whitespace-nowrap">
+          <button type="button" onClick={generateUniversalFavicon} disabled={generatingFavicon} data-testid="brand-favicon-generate" className="px-4 py-2 border border-brand/45 text-brand rounded-sm tls-type-label disabled:opacity-50 whitespace-nowrap">
             {generatingFavicon ? "Erzeuge..." : "Aus Logo und Akzentfarbe erzeugen"}
           </button>
         </div>
-        <div className="border border-[#29B6E8]/20 bg-[#29B6E8]/5 rounded-sm p-3 tls-type-small text-white/60">
+        <div className="border border-brand/20 bg-brand/5 rounded-sm p-3 tls-type-small text-white/60">
           Standardbilder werden verwendet, wenn eine Seite kein eigenes Bild hat. SEO nutzt Beitrags-/Event-/Turnierbild zuerst, danach den Teilen-Banner, danach Logo oder Maskottchen. QR-Codes verwenden das QR-Logo in der Mitte, mit Maskottchen als Fallback.
         </div>
         <div className="border border-white/10 bg-[#0A0A0A] rounded-sm p-4 space-y-4">
@@ -67,7 +67,7 @@ export function BrandSection({ brand, siteBanners, bannerForm, editingBannerId, 
               <div className="font-bold uppercase">Banner-Manager</div>
               <p className="tls-type-small text-white/50 mt-1">Mehrere Hinweise mit Templates, Zielbereichen, Priorität, Vorschau und Klick-/Sichtungsstatistik.</p>
             </div>
-            <button type="button" onClick={resetBannerForm} className="inline-flex items-center justify-center gap-2 px-3 py-2 border border-[#29B6E8]/45 text-[#29B6E8] rounded-sm tls-type-label">
+            <button type="button" onClick={resetBannerForm} className="inline-flex items-center justify-center gap-2 px-3 py-2 border border-brand/45 text-brand rounded-sm tls-type-label">
               <Plus className="w-3.5 h-3.5" /> Neuer Banner
             </button>
           </div>
@@ -77,7 +77,7 @@ export function BrandSection({ brand, siteBanners, bannerForm, editingBannerId, 
               <div className="flex items-center justify-between gap-3">
                 <div className="tls-type-label text-white/65">{editingBannerId ? "Banner bearbeiten" : "Neuer Banner"}</div>
                 <label className="flex items-center gap-2 tls-type-small">
-                  <input type="checkbox" checked={!!bannerForm.enabled} onChange={(e) => setBannerField("enabled", e.target.checked)} className="accent-[#29B6E8]" />
+                  <input type="checkbox" checked={!!bannerForm.enabled} onChange={(e) => setBannerField("enabled", e.target.checked)} className="accent-brand" />
                   <span>Aktiv</span>
                 </label>
               </div>
@@ -117,12 +117,12 @@ export function BrandSection({ brand, siteBanners, bannerForm, editingBannerId, 
                         setBannerField("channels", next.length ? next : [channel === "web" ? "app" : "web"]);
                       }}
                       data-testid={`site-banner-channel-${channel}`}
-                      className="accent-[#29B6E8]"
+                      className="accent-brand"
                     />
                     {label}
                   </label>
                 ))}
-                {(bannerForm.channels || ["web"]).includes("app") && <span className="tls-type-small text-[#29B6E8]">Läuft auch in der App – oben über den Tabs.</span>}
+                {(bannerForm.channels || ["web"]).includes("app") && <span className="tls-type-small text-brand">Läuft auch in der App – oben über den Tabs.</span>}
               </div>
               <BannerScopePicker value={bannerForm.scope} onChange={(v) => setBannerField("scope", v)} />
               {bannerForm.scope === "custom" && <BrandField label="Eigener URL-Pfad" value={bannerForm.path} onChange={(v) => setBannerField("path", v)} testId="site-banner-path" placeholder="/tournaments/gamers-heaven" />}
@@ -136,7 +136,7 @@ export function BrandSection({ brand, siteBanners, bannerForm, editingBannerId, 
                 <BrandField label="Link-Text" value={bannerForm.link_label} onChange={(v) => setBannerField("link_label", v)} testId="site-banner-link-label" placeholder="Mehr anzeigen" />
               </div>
               <div className="flex flex-col sm:flex-row gap-2">
-                <button type="button" onClick={saveSiteBanner} disabled={savingBanner} className="px-5 py-2 bg-[#29B6E8] text-black font-bold uppercase tracking-wider rounded-sm disabled:opacity-50">
+                <button type="button" onClick={saveSiteBanner} disabled={savingBanner} className="px-5 py-2 bg-brand text-black font-bold uppercase tracking-wider rounded-sm disabled:opacity-50">
                   {savingBanner ? "Speichere..." : editingBannerId ? "Banner speichern" : "Banner erstellen"}
                 </button>
                 {editingBannerId && <button type="button" onClick={resetBannerForm} className="px-5 py-2 border border-white/15 text-white/70 font-bold uppercase tracking-wider rounded-sm">Abbrechen</button>}
@@ -157,7 +157,7 @@ export function BrandSection({ brand, siteBanners, bannerForm, editingBannerId, 
                           <div className="mt-1 tls-type-small text-white/45">Views {banner.stats?.impressions || 0} · Klicks {banner.stats?.clicks || 0}</div>
                         </div>
                         <div className="flex gap-1 shrink-0">
-                          <button type="button" onClick={() => editBanner(banner)} className="px-2 py-1 border border-[#29B6E8]/35 text-[#29B6E8] rounded-sm tls-type-label">Edit</button>
+                          <button type="button" onClick={() => editBanner(banner)} className="px-2 py-1 border border-brand/35 text-brand rounded-sm tls-type-label">Edit</button>
                           <button type="button" onClick={() => deleteSiteBanner(banner)} className="px-2 py-1 border border-live/35 text-live rounded-sm tls-type-label"><Trash2 className="w-3 h-3" /></button>
                         </div>
                       </div>
@@ -171,8 +171,8 @@ export function BrandSection({ brand, siteBanners, bannerForm, editingBannerId, 
             </div>
           </div>
         </div>
-        <p className="tls-type-small text-white/45" data-testid="brand-legal-hint">Impressum, Datenschutz und Vereinsdaten liegen unter <Link to="/admin/club" className="text-[#29B6E8] hover:underline">Verein → Vereinsdaten</Link>.</p>
-        <button onClick={saveBrand} disabled={imageUploadBusy || savingBrand} data-testid="brand-save" className="px-5 py-2 bg-[#29B6E8] text-black font-bold uppercase tracking-wider rounded-sm disabled:opacity-50">{savingBrand ? "Speichere..." : "Speichern"}</button>
+        <p className="tls-type-small text-white/45" data-testid="brand-legal-hint">Impressum, Datenschutz und Vereinsdaten liegen unter <Link to="/admin/club" className="text-brand hover:underline">Verein → Vereinsdaten</Link>.</p>
+        <button onClick={saveBrand} disabled={imageUploadBusy || savingBrand} data-testid="brand-save" className="px-5 py-2 bg-brand text-black font-bold uppercase tracking-wider rounded-sm disabled:opacity-50">{savingBrand ? "Speichere..." : "Speichern"}</button>
       </div>
     </div>
   );

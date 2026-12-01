@@ -331,7 +331,7 @@ async def test_an_order_puts_the_gamertag_in_the_contrasting_colour_onto_backgro
         assert mine.size == (1800, 2400) and mine.getpixel((10, 10)) == (*NAVY, 255), "der Hintergrund bleibt"
         left, top, width, height = plan.texts[0].box.rounded()
         colours = {mine.getpixel((x, top + height // 2))[:3] for x in range(left, left + width)}
-        assert (0x29, 0xB6, 0xE8) in colours, "der Name in Vereinsblau"
+        assert (0x23, 0xAA, 0xE1) in colours, "der Name in Vereinsblau"
     assert "Testlöwe" not in str(personal)
 
 

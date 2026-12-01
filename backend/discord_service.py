@@ -14,6 +14,7 @@ Ist der Bot aus oder nicht verbunden, wird nichts gesendet - kein Rückfall auf 
 hält jeden Versuch fest, mit Kanal und Nachrichten-ID, damit spätere Pakete Nachrichten
 bearbeiten können.
 """
+from services.brand_colors import BRAND_INT
 import logging
 
 from database import get_db
@@ -221,7 +222,7 @@ async def _send_embed(channel_id: str, *, title: str, description: str, color: i
             "channel_id": channel_id, "message_id": log.get("message_id")}
 
 
-async def send_to(target: str, title: str, description: str = "", *, color: int = 0x29B6E8, url: str = None,
+async def send_to(target: str, title: str, description: str = "", *, color: int = BRAND_INT, url: str = None,
                   fields: list = None, image_url: str = None, event_key: str = "custom",
                   footer: str | None = None, test: bool = False, thread_id: str | None = None,
                   buttons: list | None = None, guild_id: str | None = None, crossref_of: str | None = None,
@@ -283,7 +284,7 @@ async def send_to(target: str, title: str, description: str = "", *, color: int 
 
 
 async def send_event(event_key: str, title: str, description: str = "", *, item: dict | None = None,
-                     color: int = 0x29B6E8, url: str = None, fields: list = None, image_url: str = None,
+                     color: int = BRAND_INT, url: str = None, fields: list = None, image_url: str = None,
                      thread_id: str | None = None, buttons: list | None = None, guild_id: str | None = None,
                      route: bool = True, embed: dict | None = None, content: str | None = None) -> dict:
     """Ein benanntes Ereignis melden: Schalter, Ziel und die Grenze „privat nie öffentlich“ an einer Stelle.
@@ -324,7 +325,7 @@ async def send_event(event_key: str, title: str, description: str = "", *, item:
 
 
 async def send_discord(title: str, description: str = "", *,
-                       color: int = 0x29B6E8, url: str = None,
+                       color: int = BRAND_INT, url: str = None,
                        fields: list = None, event_key: str = "custom") -> dict:
     """Ein Embed in den Community-Kanal."""
     return await send_to("community", title, description, color=color, url=url, fields=fields, event_key=event_key)
@@ -338,7 +339,7 @@ async def send_ops_discord(title: str, description: str = "", *,
 
 
 async def send_public_discord(item: dict | None, title: str, description: str = "", *,
-                              color: int = 0x29B6E8, url: str = None,
+                              color: int = BRAND_INT, url: str = None,
                               fields: list = None, event_key: str = "custom", image_url: str = None,
                               buttons: list | None = None) -> dict:
     """Send to a public Discord target only for publicly visible content."""

@@ -29,7 +29,7 @@ export const CALIBERS: Record<Caliber, CaliberShape> = {
 };
 export const CALIBER_TYPES = Object.keys(CALIBERS) as Caliber[];
 
-export const COLORS = { blue: "#29B6E8", gold: "#ffc857", silver: "#dfe7ee", white: "#ffffff", red: "#e8453c", green: "#4fd18b", violet: "#a678f0" } as const;
+export const COLORS = { blue: "#23AAE1", gold: "#ffc857", silver: "#dfe7ee", white: "#ffffff", red: "#e8453c", green: "#4fd18b", violet: "#a678f0" } as const;
 export type ColorName = keyof typeof COLORS;
 export const EMBER = "#ff8a3c";
 

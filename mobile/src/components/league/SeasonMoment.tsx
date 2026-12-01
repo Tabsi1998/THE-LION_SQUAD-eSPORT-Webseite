@@ -45,7 +45,7 @@ export function hapticDelay(outcome: LeagueMoment["outcome"], reduce: boolean): 
 }
 
 const METAL_OF: Record<LeagueMoment["outcome"], CrestMetal> = { champion: "gold", up: "cyan", down: "calm" };
-const EDGE: Record<LeagueMoment["outcome"], string> = { champion: "rgba(255,215,0,0.45)", up: "rgba(41,182,232,0.45)", down: "rgba(148,163,184,0.4)" };
+const EDGE: Record<LeagueMoment["outcome"], string> = { champion: "rgba(255,215,0,0.45)", up: "rgba(35,170,225,0.45)", down: "rgba(148,163,184,0.4)" };
 const ACCENT: Record<LeagueMoment["outcome"], string> = { champion: roles.honor, up: roles.brand, down: CREST_METALS.calm.base };
 
 /** Stückweise linear zwischen Stützstellen - für Bewegungen mit Nachfedern (wie die Schlüsselbilder im Web). */

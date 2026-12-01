@@ -151,7 +151,7 @@ function RoundSummary({ round, rows, publicKeys, onSelect, session = "" }) {
   return (
     <>
       {summary.winner && <WhoLine label={`Sieg${suffix}`} tone="text-[var(--tls-honor)]" row={summary.winner} onSelect={onSelect} testId="racing-round-winner" showClub />}
-      {best && <WhoLine label={`Bester Vereinsfahrer${suffix}`} tone="text-[#29B6E8]" row={best.row} cell={best.cell} onSelect={onSelect} testId="racing-round-club" />}
+      {best && <WhoLine label={`Bester Vereinsfahrer${suffix}`} tone="text-brand" row={best.row} cell={best.cell} onSelect={onSelect} testId="racing-round-club" />}
     </>
   );
 }

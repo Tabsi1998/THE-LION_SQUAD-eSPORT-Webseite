@@ -77,7 +77,7 @@ export function SeasonNotice({ series, successor }) {
         </span>
       )}
       {next && (
-        <Link to={next.href} className="inline-flex items-center gap-1.5 font-semibold text-[#29B6E8] hover:text-white underline-offset-4 hover:underline" data-testid="series-successor">
+        <Link to={next.href} className="inline-flex items-center gap-1.5 font-semibold text-brand hover:text-white underline-offset-4 hover:underline" data-testid="series-successor">
           Nachfolger: {next.label} <ArrowRight className="w-3.5 h-3.5" aria-hidden="true" />
         </Link>
       )}
@@ -90,7 +90,7 @@ export function RuleChanges({ changes }) {
   const lines = ruleChangeLines(changes);
   if (!lines.length) return null;
   return (
-    <section className="mt-5 border-l-2 border-[#29B6E8]/50 pl-3" aria-label="Regeländerungen" data-testid="series-rule-changes">
+    <section className="mt-5 border-l-2 border-brand/50 pl-3" aria-label="Regeländerungen" data-testid="series-rule-changes">
       <h3 className="tls-type-label text-white/45">Regeländerungen</h3>
       <ul className="mt-1.5 space-y-1 tls-type-small">
         {lines.map((line) => (

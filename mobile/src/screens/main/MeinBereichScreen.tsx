@@ -506,7 +506,7 @@ const styles = StyleSheet.create({
   todo: {
     alignItems: "center",
     backgroundColor: colors.surface,
-    borderColor: "rgba(41,182,232,0.35)",
+    borderColor: "rgba(35,170,225,0.35)",
     borderRadius: radius.lg,
     borderWidth: 1,
     flexDirection: "row",

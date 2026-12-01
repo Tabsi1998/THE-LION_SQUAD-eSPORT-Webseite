@@ -10,7 +10,7 @@ function ActionLink({ action, primary = false }) {
   if (!action) return null;
   const cls = primary
     ? "tls-btn tls-btn--primary inline-flex min-h-11 items-center justify-center px-4 py-2 rounded-sm tls-type-label"
-    : "tls-hit inline-flex items-center tls-type-small font-semibold text-[#29B6E8] hover:text-white underline-offset-4 hover:underline";
+    : "tls-hit inline-flex items-center tls-type-small font-semibold text-brand hover:text-white underline-offset-4 hover:underline";
   if (action.onClick) {
     return <button type="button" onClick={action.onClick} className={cls}>{action.label}</button>;
   }

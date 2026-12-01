@@ -48,7 +48,7 @@ export const PUSH_CHANNELS: PushChannel[] = [
     importance: "HIGH",
     sound: "default",
     vibrationPattern: [0, 250, 250, 250],
-    lightColor: "#29B6E8",
+    lightColor: "#23AAE1",
   },
   {
     id: "lion_chats",
@@ -57,7 +57,7 @@ export const PUSH_CHANNELS: PushChannel[] = [
     importance: "HIGH",
     sound: "default",
     vibrationPattern: [0, 150, 120, 150],
-    lightColor: "#29B6E8",
+    lightColor: "#23AAE1",
   },
   {
     id: "lion_club",
@@ -66,7 +66,7 @@ export const PUSH_CHANNELS: PushChannel[] = [
     importance: "DEFAULT",
     sound: "default",
     vibrationPattern: [0, 250],
-    lightColor: "#29B6E8",
+    lightColor: "#23AAE1",
   },
   {
     id: "lion_achievements",

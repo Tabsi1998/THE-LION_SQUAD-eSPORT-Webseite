@@ -282,7 +282,7 @@ export default function LoginPage() {
         <div className="flex justify-center mb-8"><Logo size="xl" /></div>
         <h1 className="tls-type-title text-center"><ShortCaps>Anmelden</ShortCaps></h1>
         <p className="tls-type-small text-white/60 text-center mt-1">{mfaTicket ? "Gib den Code aus deiner Authenticator-App ein." : "Willkommen bei THE LION SQUAD."}</p>
-        {!mfaTicket && purpose && <p className="mt-4 border border-[#29B6E8]/30 bg-[#29B6E8]/5 rounded-sm px-3 py-2 tls-type-small text-white/85 text-center" data-testid="login-purpose">{purpose}</p>}
+        {!mfaTicket && purpose && <p className="mt-4 border border-brand/30 bg-brand/5 rounded-sm px-3 py-2 tls-type-small text-white/85 text-center" data-testid="login-purpose">{purpose}</p>}
 
         {mfaTicket ? (
           <form onSubmit={submit} className="mt-8 space-y-4" noValidate>
@@ -329,14 +329,14 @@ export default function LoginPage() {
             testId="login-password"
           />
           <label className="flex items-start gap-2 tls-type-small text-white/75" htmlFor="login-remember">
-            <input id="login-remember" type="checkbox" checked={remember} onChange={(e) => changeRemember(e.target.checked)} data-testid="login-remember" className="mt-0.5 accent-[#29B6E8]" />
+            <input id="login-remember" type="checkbox" checked={remember} onChange={(e) => changeRemember(e.target.checked)} data-testid="login-remember" className="mt-0.5 accent-brand" />
             <span>Angemeldet bleiben <span className="block tls-type-small text-white/45">{remember ? "Auf diesem Gerät bleibst du angemeldet, solange du es alle paar Wochen benutzt." : "Du wirst abgemeldet, sobald du den Browser schließt – richtig für fremde Geräte."}</span></span>
           </label>
           {err && <AuthFormAlert id="login-error">{err}</AuthFormAlert>}
           {verificationRequired && (
             <div className="space-y-2 tls-type-small" data-testid="login-verification-recovery">
               <p className="text-white/70">Dein Konto bleibt bestehen. Bestätige zuerst deine E-Mail-Adresse; danach meldest du dich mit deinem bisherigen Passwort und gegebenenfalls MFA an.</p>
-              <Link to="/verify-email" state={{ email: email.trim() }} className="inline-block py-2 text-[#29B6E8] underline">Bestätigungslink anfordern</Link>
+              <Link to="/verify-email" state={{ email: email.trim() }} className="inline-block py-2 text-brand underline">Bestätigungslink anfordern</Link>
             </div>
           )}
           <button
@@ -364,10 +364,10 @@ export default function LoginPage() {
         )}
         <div className="mt-6 tls-type-small text-white/60 text-center space-y-2">
           {settings.registration_enabled !== false && (
-            <div>Kein Konto? <Link to={`/register${nextQuery(next)}`} className="text-[#29B6E8] hover:text-white font-bold" data-testid="login-register-link">Registrieren</Link></div>
+            <div>Kein Konto? <Link to={`/register${nextQuery(next)}`} className="text-brand hover:text-white font-bold" data-testid="login-register-link">Registrieren</Link></div>
           )}
-          <div><Link to="/forgot-password" className="text-white/45 hover:text-[#29B6E8]">Passwort vergessen?</Link></div>
-          <div><Link to="/verify-email" state={{ email: email.trim() }} className="text-white/60 hover:text-[#29B6E8]">Keine Bestätigungs-E-Mail erhalten?</Link></div>
+          <div><Link to="/forgot-password" className="text-white/45 hover:text-brand">Passwort vergessen?</Link></div>
+          <div><Link to="/verify-email" state={{ email: email.trim() }} className="text-white/60 hover:text-brand">Keine Bestätigungs-E-Mail erhalten?</Link></div>
         </div>
       </div>
     </div>

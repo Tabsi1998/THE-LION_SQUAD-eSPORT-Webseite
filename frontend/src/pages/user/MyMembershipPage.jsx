@@ -91,7 +91,7 @@ export default function MyMembershipPage() {
           <div id="beitrag" className={`mt-6 scroll-mt-32 border rounded-sm bg-[#121212] p-5 ${fee.tone === "warn" ? "border-warn/40" : "border-white/10"}`} data-testid="membership-fee-card">
             <div className="flex flex-wrap items-center justify-between gap-3">
               <h2 className="tls-type-section inline-flex items-center gap-2"><Wallet className="w-4 h-4 text-honor" /> Mitgliedsbeitrag</h2>
-              <span className={`tls-type-label ${fee.tone === "warn" ? "text-warn" : fee.tone === "info" ? "text-[#29B6E8]" : "text-ok"}`}>{fee.label}</span>
+              <span className={`tls-type-label ${fee.tone === "warn" ? "text-warn" : fee.tone === "info" ? "text-brand" : "text-ok"}`}>{fee.label}</span>
             </div>
             {fee.amount && <div className="mt-2 tls-type-section">{fee.amount} <span className="tls-type-small text-quiet font-normal">je Beitragsperiode</span></div>}
             <ul className="mt-2 space-y-1 tls-type-small text-white/75">

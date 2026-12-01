@@ -5,7 +5,7 @@ import { Link } from "react-router-dom";
 import { NO_MATCH_FORMATS } from "@/lib/tournamentFormFields";
 
 const LEAGUE_LIKE_FORMATS = new Set(["league", "round_robin"]);
-const LINK_CLASS = "text-[#29B6E8] hover:underline";
+const LINK_CLASS = "text-brand hover:underline";
 
 export function FormatHint({ format, testId = "format-hint" }) {
   if (LEAGUE_LIKE_FORMATS.has(format)) {

@@ -101,7 +101,7 @@ export function LiveStreamSlider() {
           </div>
           <div className="flex flex-wrap items-center gap-3 tls-type-label text-white/55">
             <span className="inline-flex items-center gap-1.5">
-              <Users className="h-3.5 w-3.5 text-[#29B6E8]" />
+              <Users className="h-3.5 w-3.5 text-brand" />
               {(activeStream.viewer_count || 0).toLocaleString("de-DE")} Zuschauer
             </span>
             <a
@@ -143,7 +143,7 @@ export function LiveStreamSlider() {
               <div className="mt-2 flex flex-wrap items-center gap-2 tls-type-small font-bold">
                 {activeStream.game_name && <span className="text-[#9146FF]">{activeStream.game_name}</span>}
                 {memberHref && (
-                  <Link to={memberHref} className="text-[#29B6E8] hover:text-white">
+                  <Link to={memberHref} className="text-brand hover:text-white">
                     Vereinsprofil ansehen
                   </Link>
                 )}

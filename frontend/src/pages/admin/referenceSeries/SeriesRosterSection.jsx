@@ -93,7 +93,7 @@ export function SeriesRosterSection({ series }) {
 
   return (
     <section className="border border-white/10 rounded-sm bg-[#121212] p-4" data-testid="series-roster" aria-labelledby="series-roster-title">
-      <h2 id="series-roster-title" className="tls-type-label text-[#29B6E8]">Kader</h2>
+      <h2 id="series-roster-title" className="tls-type-label text-brand">Kader</h2>
       <p className="mt-1 max-w-[75ch] tls-type-small text-white/55">
         Wer für ein eigenes Team spielt. Im Ergebnis wird die Aufstellung aus dem Kader angekreuzt; wer im Kader steht und nicht aufgestellt ist, gilt an dem Spieltag als Ersatz.
       </p>
@@ -117,7 +117,7 @@ export function SeriesRosterSection({ series }) {
                   {roster.map((row) => (
                     <li key={row.id} className="inline-flex items-center gap-1.5 pl-2.5 pr-1 min-h-[32px] border border-white/10 rounded-sm tls-type-small text-white/85" data-testid="roster-player">
                       {row.name}
-                      <span className={`tls-type-label ${row.link === "member" && row.link_status !== "open" ? "text-[#29B6E8]" : "text-quiet"}`}>{linkLabel(row)}</span>
+                      <span className={`tls-type-label ${row.link === "member" && row.link_status !== "open" ? "text-brand" : "text-quiet"}`}>{linkLabel(row)}</span>
                       <button type="button" disabled={busy} onClick={() => remove(row)} aria-label={`${row.name} aus dem Kader nehmen`} data-testid="roster-remove"
                         className="tls-hit p-1 text-white/40 hover:text-white disabled:opacity-40"><X className="w-3.5 h-3.5" /></button>
                     </li>

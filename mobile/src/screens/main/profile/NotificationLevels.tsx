@@ -292,7 +292,7 @@ function QuietHoursCard({ quiet, exceptions, onQuiet }: { quiet: QuietHours; exc
           onValueChange={(enabled) => { switchFeedback(); onQuiet({ ...quiet, enabled }); }}
           accessibilityLabel="Ruhezeit"
           testID="notification-quiet-toggle"
-          trackColor={{ false: "rgba(255,255,255,0.16)", true: "rgba(41,182,232,0.45)" }}
+          trackColor={{ false: "rgba(255,255,255,0.16)", true: "rgba(35,170,225,0.45)" }}
           thumbColor={quiet.enabled ? colors.cyan : colors.muted}
         />
       </View>
@@ -527,8 +527,8 @@ const styles = StyleSheet.create({
     gap: LEVEL_GAP,
   },
   levelGlide: {
-    backgroundColor: "rgba(41,182,232,0.12)",
-    borderColor: "rgba(41,182,232,0.6)",
+    backgroundColor: "rgba(35,170,225,0.12)",
+    borderColor: "rgba(35,170,225,0.6)",
     borderRadius: radius.sm,
     borderWidth: 1,
     bottom: 0,
@@ -606,8 +606,8 @@ const styles = StyleSheet.create({
     marginTop: 4,
   },
   segThumb: {
-    backgroundColor: "rgba(41,182,232,0.18)",
-    borderColor: "rgba(41,182,232,0.6)",
+    backgroundColor: "rgba(35,170,225,0.18)",
+    borderColor: "rgba(35,170,225,0.6)",
     borderRadius: radius.sm,
     borderWidth: 1,
     bottom: 0,

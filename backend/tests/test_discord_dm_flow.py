@@ -169,7 +169,7 @@ async def test_achievements_come_as_a_personal_congratulation(flow, dms, monkeyp
 
 def test_direct_message_content_keeps_titles_and_links_but_not_foreign_text():
     plain = discord_dm.dm_content({"kind": "tournament_checkin", "title": "Check-in", "body": "15 Minuten", "url": "/t/1"}, "tournament_updates")
-    assert plain == {"title": "Check-in", "description": "15 Minuten", "url": "/t/1", "color": 0x29B6E8}
+    assert plain == {"title": "Check-in", "description": "15 Minuten", "url": "/t/1", "color": 0x23AAE1}
     chat = discord_dm.dm_content({"kind": "team_chat_mention", "title": "Erwähnt", "body": "geheim"}, "community_messages")
     assert chat["description"] == discord_dm.PRIVATE_BODY_TEXT
     single = discord_dm.dm_content({"kind": "achievement", "title": "Erfolg", "body": "Talker · +20 Punkte", "meta": {"awards": [{"name": "Talker", "points": 20, "level": 2}], "level": 2}}, "achievements", name="Max")

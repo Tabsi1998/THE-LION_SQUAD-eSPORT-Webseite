@@ -34,7 +34,7 @@ export function AutoBannerList() {
               const linkText = item.kind === "server" ? "Zu den Servern" : item.kind === "fastlap" ? "Zur Challenge" : "Zum Turnier";
               // Mehrere gleich lautende Links in der Liste: der Titel sagt dem Screenreader, wohin es geht.
               return (
-                <Link to={item.manage_url} aria-label={item.title ? `${linkText} ${item.title}` : linkText} className="mt-1 inline-block tls-type-small font-bold text-[#29B6E8] hover:underline">
+                <Link to={item.manage_url} aria-label={item.title ? `${linkText} ${item.title}` : linkText} className="mt-1 inline-block tls-type-small font-bold text-brand hover:underline">
                   {linkText}
                 </Link>
               );

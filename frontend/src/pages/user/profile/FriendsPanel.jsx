@@ -33,7 +33,7 @@ function Avatar({ user }) {
   const url = user?.avatar_url ? resolveMediaUrl(user.avatar_url) : "";
   const initials = nameOf(user).slice(0, 2).toUpperCase();
   return (
-    <div className="w-10 h-10 shrink-0 rounded-sm border border-white/10 bg-[#0A0A0A] overflow-hidden flex items-center justify-center tls-type-small font-black text-[#29B6E8]">
+    <div className="w-10 h-10 shrink-0 rounded-sm border border-white/10 bg-[#0A0A0A] overflow-hidden flex items-center justify-center tls-type-small font-black text-brand">
       {url && !failed ? <img src={url} alt="" className="w-full h-full object-cover" onError={() => setFailed(true)} /> : <span>{initials}</span>}
     </div>
   );
@@ -45,7 +45,7 @@ function Person({ user }) {
       <Avatar user={user} />
       <div className="min-w-0">
         {user?.username ? (
-          <Link to={`/u/${encodeURIComponent(user.username)}`} className="block font-bold tls-type-small text-white tls-wrap tls-wrap--name hover:text-[#29B6E8]">{nameOf(user)}</Link>
+          <Link to={`/u/${encodeURIComponent(user.username)}`} className="block font-bold tls-type-small text-white tls-wrap tls-wrap--name hover:text-brand">{nameOf(user)}</Link>
         ) : (
           <div className="font-bold tls-type-small text-white tls-wrap tls-wrap--name">{nameOf(user)}</div>
         )}
@@ -180,7 +180,7 @@ export function FriendsPanel({ onChanged }) {
     <div className="space-y-5" data-testid="profile-friends-tab">
       <div className="border border-white/10 bg-[#121212] rounded-sm p-5">
         <div className="flex items-start gap-3">
-          <UserPlus className="w-5 h-5 text-[#29B6E8] mt-1 shrink-0" />
+          <UserPlus className="w-5 h-5 text-brand mt-1 shrink-0" />
           <div className="min-w-0 flex-1">
             <h2 className="tls-type-section">Freunde</h2>
             <p className="tls-type-body text-white/55 mt-1">Suche einen Spieler und schicke die Anfrage direkt hier. In der Privatsphäre kannst du Nachrichten auf Freunde beschränken.</p>
@@ -193,7 +193,7 @@ export function FriendsPanel({ onChanged }) {
                 placeholder="Spieler suchen: Name oder @nutzername"
                 aria-label="Spieler suchen"
                 data-testid="profile-friends-search"
-                className="w-full bg-[#0A0A0A] border border-white/10 focus:border-[#29B6E8] pl-9 pr-3 py-2 rounded-sm text-sm"
+                className="w-full bg-[#0A0A0A] border border-white/10 focus:border-brand pl-9 pr-3 py-2 rounded-sm text-sm"
               />
             </div>
             {needle.length >= 2 ? (
@@ -246,7 +246,7 @@ export function FriendsPanel({ onChanged }) {
             <Section title="Freunde" count={data.friends.length} rows={data.friends} empty="Noch keine Freunde. Suche oben einen Spieler." testIdPrefix="friends-friend">
               {(row) => (
                 <>
-                  <Link to={`/messages/${row.user?.id}`} className={`${buttonBase} border border-[#29B6E8]/45 text-[#29B6E8]`}><MessageSquare className="w-3 h-3" /> Schreiben</Link>
+                  <Link to={`/messages/${row.user?.id}`} className={`${buttonBase} border border-brand/45 text-brand`}><MessageSquare className="w-3 h-3" /> Schreiben</Link>
                   <button type="button" onClick={() => act(row, "remove")} className={`${buttonBase} border border-live/40 text-live`}>Entfernen</button>
                 </>
               )}

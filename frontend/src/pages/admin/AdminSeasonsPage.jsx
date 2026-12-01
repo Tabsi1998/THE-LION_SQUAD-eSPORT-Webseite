@@ -166,14 +166,14 @@ export default function AdminSeasonsPage() {
     <AdminLayout>
       <div className="flex items-center justify-between mb-6 flex-wrap gap-3">
         <div>
-          <span className="tls-type-label text-[#29B6E8]">eSports</span>
+          <span className="tls-type-label text-brand">eSports</span>
           <h1 className="tls-type-title mt-1"><ShortCaps>Jahreswertung</ShortCaps></h1>
           <p className="tls-type-body text-white/45 mt-2 max-w-3xl">
             Saison anlegen, aktivieren und abschließen. Punkte entstehen von selbst aus Turnieren, Fast Laps und Event-Teilnahmen –
             immer in der einen aktiven Jahreswertung. Korrekturen tragt ihr mit Grund von Hand ein.
           </p>
         </div>
-        <button onClick={() => setCreating(true)} data-testid="season-new" className="px-4 py-2 bg-[#29B6E8] text-black tls-type-label rounded-sm inline-flex items-center gap-2">
+        <button onClick={() => setCreating(true)} data-testid="season-new" className="px-4 py-2 bg-brand text-black tls-type-label rounded-sm inline-flex items-center gap-2">
           <Plus className="w-4 h-4" /> Neue Jahreswertung
         </button>
       </div>
@@ -267,7 +267,7 @@ function CompleteSheet({ season, onClose, onDone }) {
               <li key={row.user_id || row.rank} className="flex flex-wrap items-center gap-x-3 gap-y-1 px-3 py-2 tls-type-small">
                 <span className="tls-type-num w-6">{row.rank}</span>
                 <span className="flex-1 tls-wrap tls-wrap--name">{row.display_name || row.username || "—"}</span>
-                <span className="tabular-nums text-[#29B6E8]">{Number(row.points || 0).toLocaleString("de-DE")} P</span>
+                <span className="tabular-nums text-brand">{Number(row.points || 0).toLocaleString("de-DE")} P</span>
                 {row.awards?.length > 0 && <span className="w-full pl-9 tls-type-small text-white/45">{row.awards.map((a) => a.name).join(", ")}</span>}
               </li>
             ))}
@@ -292,7 +292,7 @@ function SeasonCard({ season, onEdit, onDelete, onComplete }) {
       </div>
       <div className="p-4 space-y-3">
         <div className="flex items-center justify-between gap-2">
-          <div className="tls-type-label text-[#29B6E8]">{labelKind(season.kind)}</div>
+          <div className="tls-type-label text-brand">{labelKind(season.kind)}</div>
           <span className="tls-type-label px-2 py-1 border border-white/10 bg-white/5 text-white/60">{labelStatus(season.status)}</span>
         </div>
         <div>
@@ -303,7 +303,7 @@ function SeasonCard({ season, onEdit, onDelete, onComplete }) {
           <InfoPill label="Streichresultate" value={Number(season.drop_worst || 0)} />
           <InfoPill label="Volle Saison" value={fullSeasonText(season)} />
         </div>
-        <div className="rounded-sm border border-[#29B6E8]/20 bg-[#29B6E8]/5 p-3 tls-type-small text-white/60">
+        <div className="rounded-sm border border-brand/20 bg-brand/5 p-3 tls-type-small text-white/60">
           {season.status === "active"
             ? "Aktiv: neue Ergebnisse aus Turnieren, Fast Laps und Event-Teilnahmen bekommen hier ihre Punkte."
             : season.status === "draft"
@@ -311,7 +311,7 @@ function SeasonCard({ season, onEdit, onDelete, onComplete }) {
               : "Bekommt keine neuen Punkte mehr."}
         </div>
         <div className="flex gap-2 flex-wrap">
-          <button onClick={onEdit} data-testid={`season-edit-${season.id}`} className="px-3 py-1.5 border border-[#29B6E8]/50 text-[#29B6E8] tls-type-label rounded-sm inline-flex items-center gap-1">
+          <button onClick={onEdit} data-testid={`season-edit-${season.id}`} className="px-3 py-1.5 border border-brand/50 text-brand tls-type-label rounded-sm inline-flex items-center gap-1">
             <Pencil className="w-3 h-3" /> Bearbeiten
           </button>
           <Link to={`/seasons/${season.slug}`} target="_blank" className="px-3 py-1.5 border border-white/15 text-white/70 tls-type-label rounded-sm hover:text-white">Öffentliche Seite</Link>
@@ -491,7 +491,7 @@ function AdjustmentsSection({ season }) {
           <TextField label="Punkte (minus für Abzug)" type="number" step="0.5" value={points} onChange={setPoints} placeholder="z. B. 10 oder -15" testId="season-adjust-points" />
           <TextField label="Grund" value={reason} onChange={setReason} maxLength={200} placeholder="z. B. Fair-Play-Bonus Herbst-Cup" testId="season-adjust-reason" />
         </FormGrid>
-        <button type="button" onClick={add} disabled={!ready || busy} data-testid="season-adjust-submit" className="px-3 py-2 border border-[#29B6E8]/50 text-[#29B6E8] tls-type-label rounded-sm disabled:opacity-40">
+        <button type="button" onClick={add} disabled={!ready || busy} data-testid="season-adjust-submit" className="px-3 py-2 border border-brand/50 text-brand tls-type-label rounded-sm disabled:opacity-40">
           Korrektur eintragen
         </button>
         {rows.length > 0 && (
@@ -519,9 +519,9 @@ function formatPoints(value) {
 
 function RuleSummary({ form }) {
   return (
-    <aside className="border border-[#29B6E8]/25 bg-[#06131A] rounded-sm p-4 space-y-4">
+    <aside className="border border-brand/25 bg-[#06131A] rounded-sm p-4 space-y-4">
       <div>
-        <div className="flex items-center gap-2 text-[#29B6E8] tls-type-label">
+        <div className="flex items-center gap-2 text-brand tls-type-label">
           <Calculator className="w-4 h-4" /> Punktevergabe
         </div>
         <h3 className="tls-type-card mt-1">So wird gewertet</h3>
@@ -612,13 +612,13 @@ function SourcePicker({ label, helper, items, selected, onToggle, onSetSelected,
         <button type="button" onClick={() => onSetSelected(selected.filter((id) => !filtered.some((item) => item.id === id)))} className="px-2 py-1 border border-white/10 text-white/60 hover:text-white tls-type-label rounded-sm">
           Sichtbare lösen
         </button>
-        {selectedVisible > 0 && <span className="tls-type-label text-[#29B6E8] self-center">{selectedVisible} sichtbar gewählt</span>}
+        {selectedVisible > 0 && <span className="tls-type-label text-brand self-center">{selectedVisible} sichtbar gewählt</span>}
       </div>
 
       <div className="max-h-72 overflow-y-auto border border-white/10 rounded-sm p-2 space-y-1 bg-black/20">
         {filtered.map((item) => (
           <label key={item.id} className="flex items-start gap-2 tls-type-small hover:bg-white/5 px-2 py-2 rounded-sm">
-            <input type="checkbox" checked={selectedSet.has(item.id)} onChange={() => onToggle(item.id)} className="accent-[#29B6E8] mt-1" />
+            <input type="checkbox" checked={selectedSet.has(item.id)} onChange={() => onToggle(item.id)} className="accent-brand mt-1" />
             <span className="min-w-0">
               <span className="block tls-wrap text-white/85">{getLabel(item)}</span>
               <span className="block tls-type-small text-quiet mt-0.5">{getMeta(item)}</span>

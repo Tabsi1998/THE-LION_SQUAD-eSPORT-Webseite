@@ -17,7 +17,7 @@ export const HEADER_BAND = 16;
 export const FOOTER_OFFSET = 2;
 export const FOOTER_FREE = BAND_HEIGHT + GLOW + FOOTER_OFFSET + 3;
 /** Farben: Vereinsblau, warmes Weiß, Gold, ein Hauch Rot, kaltes Weiß. */
-export const COLORS = { blue: "#29B6E8", warm: "#ffd9a0", gold: "#ffc857", red: "#e8453c", white: "#eef7ff" };
+export const COLORS = { blue: "#23AAE1", warm: "#ffd9a0", gold: "#ffc857", red: "#e8453c", white: "#eef7ff" };
 /** Wie oft welche Farbe vorkommt - das Blau des Vereins führt, warmes Weiß trägt, Gold und Rot setzen Akzente. */
 const PALETTE = ["blue", "warm", "blue", "gold", "warm", "blue", "red", "warm", "white"];
 /** Ab dieser Fensterbreite hängt die Kette (darunter ist die Kopfzeile zu niedrig). */

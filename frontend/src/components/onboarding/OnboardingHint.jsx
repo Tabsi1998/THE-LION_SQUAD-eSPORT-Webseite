@@ -52,8 +52,8 @@ export function OnboardingHint() {
   };
 
   return (
-    <section aria-labelledby="onboarding-hint-title" data-testid="onboarding-hint" className="tls-mb-tour relative mb-6 flex items-start gap-3 rounded-sm border border-[#29B6E8]/30 bg-[#121212] p-4 pr-12">
-      <span className="tls-mb-tour__icon inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-sm border border-[#29B6E8]/35 bg-[#29B6E8]/[0.08] text-brand" aria-hidden="true">
+    <section aria-labelledby="onboarding-hint-title" data-testid="onboarding-hint" className="tls-mb-tour relative mb-6 flex items-start gap-3 rounded-sm border border-brand/30 bg-[#121212] p-4 pr-12">
+      <span className="tls-mb-tour__icon inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-sm border border-brand/35 bg-brand/[0.08] text-brand" aria-hidden="true">
         <Compass className="h-5 w-5" />
       </span>
       <div className="min-w-0">

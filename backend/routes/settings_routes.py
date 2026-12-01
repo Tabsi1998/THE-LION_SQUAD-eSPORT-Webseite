@@ -1,5 +1,6 @@
 """Admin settings: email, SMTP, branding, socials, legal texts, banners, Discord and auth."""
 
+from services.brand_colors import BRAND_INT, brand_or_default
 import logging
 import os
 from fastapi import Query, APIRouter, HTTPException, Depends, Request, Response
@@ -857,7 +858,7 @@ async def public_settings(response: Response):
         "tagline": tagline,
         "site_title": b.get("site_title") or "THE LION SQUAD - eSPORTS",
         "site_description": b.get("site_description") or "Gaming und eSports Verein aus Tirol mit Community, Turnieren, Fast-Lap-Challenges, Events, Mitgliedschaft und Vereinsleben.",
-        "primary_color": b.get("primary_color", "#29B6E8"),
+        "primary_color": brand_or_default(b.get("primary_color")),
         "logo_url": b.get("logo_url"),
         "logo_light_url": b.get("logo_light_url"),
         "logo_dark_url": b.get("logo_dark_url"),
@@ -1837,6 +1838,9 @@ async def get_branding(response: Response, me: dict = Depends(require_club_admin
     for k, v in defaults.items():
         if not saved.get(k):
             saved[k] = v
+    # Der alte Standard (services/brand_colors.py) zeigt sich als Vereinsfarbe (#2729) - so speichert das Formular beim nächsten Sichern die neue.
+    if saved.get("primary_color"):
+        saved["primary_color"] = brand_or_default(saved["primary_color"])
     saved["social_links"] = _social_links_from_branding(saved)
     return _hide_branding_secrets(saved)
 
@@ -1952,7 +1956,7 @@ async def generate_universal_favicon(me: dict = Depends(require_club_admin())):
     if path is None:
         raise HTTPException(400, "Kein Bild für den Kreis gefunden – bitte zuerst ein Favicon für den dunklen Modus oder ein Maskottchen hochladen.")
     try:
-        data = brand_favicon.universal_favicon_png(path.read_bytes(), branding.get("primary_color"))
+        data = brand_favicon.universal_favicon_png(path.read_bytes(), brand_or_default(branding.get("primary_color")))
     except Exception as exc:
         raise HTTPException(400, f"Das Bild ließ sich nicht lesen: {exc}")
     url, stored = brand_favicon.store_png(data)
@@ -1967,7 +1971,7 @@ async def generate_universal_favicon(me: dict = Depends(require_club_admin())):
     })
     await db.settings.update_one({"id": "branding"}, {"$set": {"favicon_url": url, "updated_at": stamp}, "$setOnInsert": {"id": "branding"}}, upsert=True)
     await _audit_settings_change(db, "settings.branding.update", "branding", me["id"], ["favicon_url"])
-    return {"favicon_url": url, "source": source, "color": branding.get("primary_color") or "#29B6E8"}
+    return {"favicon_url": url, "source": source, "color": brand_or_default(branding.get("primary_color"))}
 
 
 @settings_router.get("/auth")
@@ -2570,7 +2574,7 @@ async def discord_resend(log_id: str, me: dict = Depends(require_club_admin())):
     # Eine Meldung aus einem Turnier-Thread (#572) geht zurück in diesen Thread.
     try:
         result = await send_to(entry.get("target") or "community", payload.get("title") or "", payload.get("description") or "",
-                               color=payload.get("color") or 0x29B6E8, url=payload.get("url"), fields=payload.get("fields"),
+                               color=payload.get("color") or BRAND_INT, url=payload.get("url"), fields=payload.get("fields"),
                                image_url=payload.get("image_url"), event_key=entry.get("event_key") or "custom",
                                thread_id=entry.get("thread_id"), buttons=payload.get("buttons"), guild_id=entry.get("guild_id"),
                                embed=payload.get("embed"), content=payload.get("content"))

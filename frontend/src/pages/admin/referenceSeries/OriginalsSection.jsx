@@ -12,7 +12,7 @@ import { Check, ImagePlus, Trash2, X } from "lucide-react";
 // Captains ordnen nur eigene Entwürfe ein; freigeben und löschen darf der Vorstand.
 
 const ACCEPT = "image/png,image/jpeg,image/webp";
-const SMALL = "w-full bg-[#0A0A0A] border border-white/10 focus:border-[#29B6E8] px-2.5 py-1.5 rounded-sm tls-type-small text-white focus:outline-none disabled:opacity-50";
+const SMALL = "w-full bg-[#0A0A0A] border border-white/10 focus:border-brand px-2.5 py-1.5 rounded-sm tls-type-small text-white focus:outline-none disabled:opacity-50";
 const LABEL = "tls-type-label text-white/45";
 
 /** Ein Bild als Original anhängen - Body ist das Bild selbst (wie beim Lesen). */
@@ -77,7 +77,7 @@ function VisibilitySwitch({ value, disabled, onChange }) {
     <div role="radiogroup" aria-label="Sichtbarkeit" className="inline-flex rounded-sm border border-white/10 p-0.5" data-testid="original-visibility">
       {[[true, "Öffentlich"], [false, "Nur Verwaltung"]].map(([option, label]) => (
         <button key={label} type="button" role="radio" aria-checked={value === option} disabled={disabled} onClick={() => value !== option && onChange(option)}
-          className={`rounded-[2px] px-2.5 py-1 tls-type-small font-bold transition-colors disabled:opacity-50 ${value === option ? "bg-[#29B6E8]/15 text-[#29B6E8]" : "text-white/55 hover:text-white"}`}>
+          className={`rounded-[2px] px-2.5 py-1 tls-type-small font-bold transition-colors disabled:opacity-50 ${value === option ? "bg-brand/15 text-brand" : "text-white/55 hover:text-white"}`}>
           {label}
         </button>
       ))}
@@ -134,7 +134,7 @@ function PendingRow({ pending, onChange, onDrop, kinds = null }) {
       <div className="min-w-0 flex-1 space-y-2">
         <KindFields kind={pending.kind} map={pending.map} idPrefix="original-pending" onChange={onChange} kinds={kinds} />
         <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5 tls-type-small">
-          <span className="text-[#29B6E8]">Aus dem Bild gelesen – wird beim Übernehmen des Ergebnisses als Original angehängt.</span>
+          <span className="text-brand">Aus dem Bild gelesen – wird beim Übernehmen des Ergebnisses als Original angehängt.</span>
           <button type="button" onClick={onDrop} className="tls-btn tls-btn--quiet ml-auto inline-flex items-center gap-1 rounded-sm px-2 py-1 tls-type-label" data-testid="original-pending-drop">
             <X className="h-3 w-3" aria-hidden="true" /> Nicht anhängen
           </button>
@@ -247,12 +247,12 @@ export function OriginalsSection({ base, defaultKind, board, canPublish, pending
 
   const count = items.length + (pending ? 1 : 0);
   return (
-    <section className={`space-y-2 rounded-sm border p-3 transition-colors ${dragging ? "border-[#29B6E8] bg-[#29B6E8]/[0.06]" : "border-white/10 bg-[#0A0A0A]"}`}
+    <section className={`space-y-2 rounded-sm border p-3 transition-colors ${dragging ? "border-brand bg-brand/[0.06]" : "border-white/10 bg-[#0A0A0A]"}`}
       onDragOver={(event) => { if (Array.from(event.dataTransfer?.types || []).includes("Files")) { event.preventDefault(); setDragging(true); } }}
       onDragLeave={(event) => { if (!event.currentTarget.contains(event.relatedTarget)) setDragging(false); }}
       onDrop={onDrop} onPaste={onPaste} aria-labelledby="result-originals-title" data-testid="result-originals" data-dragging={dragging ? "true" : undefined}>
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <h3 id="result-originals-title" className="tls-type-label text-[#29B6E8]">
+        <h3 id="result-originals-title" className="tls-type-label text-brand">
           Original-Bilder{count ? ` · ${count}` : ""}
         </h3>
         <button type="button" onClick={() => input.current?.click()} className="tls-btn tls-btn--quiet inline-flex items-center gap-1.5 rounded-sm px-3 py-1.5 tls-type-label" data-testid="original-add">

@@ -15,7 +15,7 @@ export const APPLICATION_STATES = {
 };
 export const STATE_CLASS = {
   quiet: "border-white/15 text-white/60",
-  info: "border-[#29B6E8]/50 text-[#29B6E8]",
+  info: "border-brand/50 text-brand",
   ok: "border-ok/50 text-ok",
   warn: "border-warn/50 text-warn",
 };

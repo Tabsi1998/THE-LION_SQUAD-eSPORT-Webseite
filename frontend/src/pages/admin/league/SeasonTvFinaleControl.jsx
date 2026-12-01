@@ -69,7 +69,7 @@ export function SeasonTvFinaleControl({ seasonId, canSteer = false }) {
     <FormSection title="Saisonfinale am TV" id="tv-finale" className="scroll-mt-24" testId="tv-finale-control"
       hint="Nach dem Sieger-Moment: je Liga N die Auf- und Absteiger am Turnierbaum-TV aller abgeschlossenen Staffeln dieser Season.">
       <p className="flex items-start gap-2 tls-type-small text-white/80" role="status" data-testid="tv-finale-status">
-        <MonitorPlay className="mt-0.5 h-4 w-4 shrink-0 text-[#29B6E8]" aria-hidden="true" /> {finaleStatus(state)}
+        <MonitorPlay className="mt-0.5 h-4 w-4 shrink-0 text-brand" aria-hidden="true" /> {finaleStatus(state)}
       </p>
       {!blocked && state.labels?.length ? (
         <ol className="mt-2 flex flex-wrap gap-2 tls-type-small" aria-label="Reihenfolge am TV" data-testid="tv-finale-labels">

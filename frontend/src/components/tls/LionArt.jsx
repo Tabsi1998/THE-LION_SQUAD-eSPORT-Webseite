@@ -8,7 +8,7 @@ export const LION_PATH = "M82.6 0.0 86.5 -0.1 95 1.9 101.5 4.4 108 7.9 116 13.4 
 
 /** Wo der Löwe im Bild sitzt (Bild 120 × 120, Löwe 173 × 220 klein gerechnet). */
 export const LION_TRANSFORM = "translate(14 4) scale(0.509)";
-export const SIGN_COLOR = "#29B6E8";
+export const SIGN_COLOR = "#23AAE1";
 export const LION_ARTS = ["sleep", "search", "offline", "plain"];
 
 /** Wo das Zeichen den Löwen freistellt (Maske) - damit es auf jedem Hintergrund lesbar bleibt. */

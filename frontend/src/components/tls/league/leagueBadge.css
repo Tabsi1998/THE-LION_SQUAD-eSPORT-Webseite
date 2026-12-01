@@ -7,11 +7,11 @@
    Nur transform und opacity; Wege hängen an --tls-motion-on. „Bewegung reduzieren“ und Druck: alles steht still. */
 
 .tls-lbadge {
-  --tls-lbadge-rgb: 41 182 232;
+  --tls-lbadge-rgb: 35 170 225;
   --tls-lbadge-w: 40px;
   display: inline-flex; align-items: center; gap: 10px; min-width: 0; max-width: 100%; vertical-align: middle;
 }
-.tls-lbadge { --tls-lbadge-light: #B8ECFF; --tls-lbadge-base: #29B6E8; --tls-lbadge-dark: #0E5C7A; }
+.tls-lbadge { --tls-lbadge-light: #ADE5FD; --tls-lbadge-base: var(--tls-brand); --tls-lbadge-dark: #0F4F6C; }
 .tls-lbadge[data-metal="gold"] { --tls-lbadge-rgb: var(--tls-honor-rgb); --tls-lbadge-light: #FFF2A8; --tls-lbadge-base: var(--tls-honor); --tls-lbadge-dark: #8A6A12; }
 .tls-lbadge--list { --tls-lbadge-w: 22px; gap: 6px; }
 .tls-lbadge--hero { --tls-lbadge-w: 88px; gap: 16px; }
@@ -38,7 +38,7 @@
 }
 .tls-lbadge__level { white-space: nowrap; }
 /* Der Beiname bleibt auch beim Meister in seiner Farbe - Gold tragen nur das Wappen und das Wort „Meister“ (Fabian 23.11.). */
-.tls-lbadge__nick { overflow-wrap: anywhere; color: var(--tls-brand, #29B6E8); }
+.tls-lbadge__nick { overflow-wrap: anywhere; color: var(--tls-brand, #23AAE1); }
 .tls-lbadge__champion { white-space: nowrap; color: var(--tls-honor); }
 .tls-lbadge--list .tls-lbadge__text { font-size: var(--tls-type-label-size); letter-spacing: 0.06em; }
 /* Hero: der Beiname darf umbrechen (lange Beinamen), die Zahl steht groß im Wappen. */
@@ -106,9 +106,9 @@
   transition: border-color var(--tls-motion-fast) var(--tls-ease), transform var(--tls-motion-fast) var(--tls-ease);
 }
 @media (hover: hover) and (pointer: fine) {
-  a.tls-league-now__row:hover { border-color: rgb(41 182 232 / 0.45); transform: translateY(calc(-1px * var(--tls-motion-on))); }
+  a.tls-league-now__row:hover { border-color: rgb(var(--tls-brand-rgb) / 0.45); transform: translateY(calc(-1px * var(--tls-motion-on))); }
 }
-a.tls-league-now__row:focus-visible { outline: 2px solid var(--tls-brand, #29B6E8); outline-offset: 2px; }
+a.tls-league-now__row:focus-visible { outline: 2px solid var(--tls-brand, #23AAE1); outline-offset: 2px; }
 /* Der Co-Team-Name bricht um (tls-wrap tls-wrap--name), nie „…“ (#1314, Review #1638). */
 .tls-league-now__name { font-weight: 800; color: #fff; }
 .tls-league-now__meta { margin-top: 2px; font-size: 12px; color: rgb(255 255 255 / 0.6); overflow-wrap: anywhere; }
@@ -129,7 +129,7 @@ a.tls-league-now__row:focus-visible { outline: 2px solid var(--tls-brand, #29B6E
 .tls-season-line { contain: inline-size; min-width: 0; overflow: hidden; border: 1px solid rgb(255 255 255 / 0.1); border-radius: 2px; background: #121212; padding: 12px 12px 6px; }
 .tls-season-line__svg { display: block; max-width: none; overflow: visible; }
 .tls-season-line__band { fill: rgb(255 255 255 / 0.025); }
-.tls-season-line__band[data-even="true"] { fill: rgb(41 182 232 / 0.05); }
+.tls-season-line__band[data-even="true"] { fill: rgb(var(--tls-brand-rgb) / 0.05); }
 .tls-season-line__level { font-size: 10px; font-weight: 800; letter-spacing: 0.12em; fill: rgb(255 255 255 / 0.55); text-transform: uppercase; }
 .tls-season-line__season { font-size: 10px; font-weight: 700; fill: rgb(255 255 255 / 0.55); }
 .tls-season-line__path { fill: none; stroke-width: 2.5; stroke-linejoin: round; stroke-linecap: round; }
@@ -165,7 +165,7 @@ a.tls-league-now__row:focus-visible { outline: 2px solid var(--tls-brand, #29B6E
    Strich links in der Farbe des Ausgangs: Blau hinauf, Gold für den Meister, ruhiges Grau hinunter. */
 .tls-moment-hint {
   display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 10px 14px; padding: 12px 14px;
-  border: 1px solid rgb(255 255 255 / 0.1); border-radius: 2px; background: #121212; box-shadow: inset 3px 0 0 rgb(41 182 232 / 0.75);
+  border: 1px solid rgb(255 255 255 / 0.1); border-radius: 2px; background: #121212; box-shadow: inset 3px 0 0 rgb(var(--tls-brand-rgb) / 0.75);
 }
 .tls-moment-hint[data-outcome="champion"] { box-shadow: inset 3px 0 0 rgb(var(--tls-honor-rgb) / 0.85); }
 .tls-moment-hint[data-outcome="down"] { box-shadow: inset 3px 0 0 rgb(148 163 184 / 0.6); }

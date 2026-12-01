@@ -292,7 +292,7 @@ export default function AdminEasterHuntPage() {
                 {view.status === "live" && !locked && (
                   <button type="button" onClick={() => saveHunt({ status: "draft" }, "Zurück auf Entwurf.")} disabled={busy} data-testid="easter-admin-draft" className="rounded-sm border border-white/15 px-4 py-2 tls-type-label text-white/70 hover:border-white/30 disabled:opacity-40">Zurück auf Entwurf</button>
                 )}
-                <Link to="/ostern" className="inline-flex items-center gap-2 tls-type-label text-[#29B6E8] hover:underline"><ExternalLink className="h-3.5 w-3.5" /> Zur Seite</Link>
+                <Link to="/ostern" className="inline-flex items-center gap-2 tls-type-label text-brand hover:underline"><ExternalLink className="h-3.5 w-3.5" /> Zur Seite</Link>
               </div>
             </section>
 

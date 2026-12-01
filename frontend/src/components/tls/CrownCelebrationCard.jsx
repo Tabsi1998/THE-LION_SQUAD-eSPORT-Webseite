@@ -9,7 +9,7 @@ const GLOWS = {
   gold: "rgba(255,215,0,0.9)",
   silver: "rgba(221,229,238,0.9)",
   bronze: "rgba(205,127,50,0.9)",
-  onyx: "rgba(41,182,232,0.9)",
+  onyx: "rgba(35,170,225,0.9)",
 };
 const NAMES = { gold: "GOLD-KRONE", silver: "SILBER-KRONE", bronze: "BRONZE-KRONE", onyx: "ONYX-KRONE" };
 // Onyx erobert man niemandem ab, man erreicht sie mit den eigenen Punkten (#2501).
@@ -19,7 +19,7 @@ function overline(event, variant) {
   if (variant === "onyx") return "Höchste Krone";
   return event?.prev ? "Kronen-Wechsel" : "Neue Krone";
 }
-const COLORS = ["#FFD700", "#29B6E8", "#FF3B30", "#00FF88", "#A855F7", "#FFFFFF", "#FF7A00"];
+const COLORS = ["#FFD700", "#23AAE1", "#FF3B30", "#00FF88", "#A855F7", "#FFFFFF", "#FF7A00"];
 
 function ConfettiRain() {
   const pieces = useMemo(() => Array.from({ length: 90 }).map((_, i) => ({
@@ -64,7 +64,7 @@ export default function CrownCelebrationCard({ event, onClose }) {
         <div className="tls-crown-celebration-crown">
           <CrownIcon variant={variant} />
         </div>
-        <div className="mt-6 tls-type-label text-[#29B6E8]" data-testid="crown-celebration-overline">
+        <div className="mt-6 tls-type-label text-brand" data-testid="crown-celebration-overline">
           {overline(event, variant)}
         </div>
         <h2 className="mt-2 tls-type-title text-white" data-testid="crown-celebration-title">

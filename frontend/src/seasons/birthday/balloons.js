@@ -5,7 +5,7 @@ import { mulberry32 } from "../rng";
 import { wakeSky } from "../sky";
 
 /** Farbe und Glanz je Ballon: Vereinsblau, Gold, Weiß und ein Rosa wie die Streusel der Torte. */
-export const BALLOON_COLORS = [["#29B6E8", "#bfeaf9"], ["#FFD700", "#fff6c2"], ["#f7f4ee", "#ffffff"], ["#ff4fa3", "#ffc2e0"]];
+export const BALLOON_COLORS = [["#23AAE1", "#b5e3f6"], ["#FFD700", "#fff6c2"], ["#f7f4ee", "#ffffff"], ["#ff4fa3", "#ffc2e0"]];
 export const WAVE_SECONDS = 26;
 
 /** Ballons je Welle: wenige - bei „voll“ ein paar mehr; ohne Budget keine. */

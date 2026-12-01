@@ -55,7 +55,7 @@ export type AchievementGroup = {
   tier_count?: number;
 };
 
-export const LEVEL_COLORS: Record<number, string> = { 1: "#CD7F32", 2: "#C0C0C0", 3: "#FFD700", 4: "#29B6E8", 5: "#FF3B30" };
+export const LEVEL_COLORS: Record<number, string> = { 1: "#CD7F32", 2: "#C0C0C0", 3: "#FFD700", 4: "#23AAE1", 5: "#FF3B30" };
 export const LEVEL_NAMES: Record<number, string> = { 1: "Bronze", 2: "Silber", 3: "Gold", 4: "Platin", 5: "Legendär" };
 
 // Das Web zeichnet Lucide-Symbole, die App hat Ionicons. Der Katalog nennt Lucide-Namen;

@@ -36,7 +36,7 @@ export function DatenHerunterladen() {
   return (
     <div className={cardClass} data-testid="dsgvo-export">
       <div className="flex items-start gap-3">
-        <Download className="w-5 h-5 text-[#29B6E8] mt-1 shrink-0" aria-hidden="true" />
+        <Download className="w-5 h-5 text-brand mt-1 shrink-0" aria-hidden="true" />
         <div className="flex-1 min-w-0">
           <h2 className="tls-type-section">Daten herunterladen</h2>
           <p className="mt-1 tls-type-body text-white/60">Lade alle Daten herunter, die wir über dich gespeichert haben – Profil, Turnier-Anmeldungen, Fast-Lap-Zeiten, Teams und E-Mail-Protokolle. Du hast jederzeit das Recht auf Auskunft und Datenübertragbarkeit (DSGVO Artikel 15 und 20).</p>
@@ -181,7 +181,7 @@ export function KontoAngaben() {
       <dl className="grid grid-cols-[auto_minmax(0,1fr)] gap-x-6 gap-y-2">
         <dt className="text-white/45">Benutzername</dt><dd className="tls-wrap">{user?.username}</dd>
         <dt className="text-white/45">E-Mail</dt><dd className="tls-wrap">{user?.email}</dd>
-        <dt className="text-white/45">Rolle</dt><dd className="text-[#29B6E8]" data-testid="privacy-account-role">{roleLabel(user?.role || "player")}</dd>
+        <dt className="text-white/45">Rolle</dt><dd className="text-brand" data-testid="privacy-account-role">{roleLabel(user?.role || "player")}</dd>
         <dt className="text-white/45">Registriert</dt><dd>{user?.created_at && formatWhen(user.created_at, { time: false })}</dd>
       </dl>
     </div>

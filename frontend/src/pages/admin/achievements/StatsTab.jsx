@@ -47,12 +47,12 @@ export function StatsTab() {
         </button>
       </div>
       <div className="grid lg:grid-cols-2 gap-6">
-        <Panel title="Freischaltungen je Woche" icon={CalendarRange} accent="#29B6E8" hint="Die letzten zwölf Wochen, ohne Fun-Erfolge." testId="stats-weekly">
+        <Panel title="Freischaltungen je Woche" icon={CalendarRange} accent="#23AAE1" hint="Die letzten zwölf Wochen, ohne Fun-Erfolge." testId="stats-weekly">
           <div className="flex items-end gap-1.5 h-40" role="img" aria-label="Freischaltungen je Woche">
             {data.weekly.map((w) => (
               <div key={w.week} className="flex-1 flex flex-col items-center justify-end gap-1 h-full" data-testid={`stats-week-${w.week}`}>
                 <span className="tls-type-small tabular-nums text-white/55">{w.unlocks || ""}</span>
-                <span className="w-full rounded-t-sm bg-[#29B6E8]" style={{ height: `${Math.max(2, Math.round((w.unlocks / maxWeek) * 100))}%`, opacity: w.unlocks ? 1 : 0.25 }} />
+                <span className="w-full rounded-t-sm bg-brand" style={{ height: `${Math.max(2, Math.round((w.unlocks / maxWeek) * 100))}%`, opacity: w.unlocks ? 1 : 0.25 }} />
                 <span className="tls-type-small text-quiet whitespace-nowrap">{weekLabel(w.week)}</span>
               </div>
             ))}
@@ -84,7 +84,7 @@ export function StatsTab() {
               <option value="">Alle Kategorien</option>
               {CATEGORIES.filter((c) => c.value !== "negative").map((c) => <option key={c.value} value={c.value}>{c.label}</option>)}
             </select>
-            <input value={query} onChange={(e) => { setQuery(e.target.value); setShown(PAGE); }} placeholder="Stufe suchen" aria-label="Stufe suchen" data-testid="stats-search" className="bg-[#0A0A0A] border border-white/15 rounded-sm px-2 py-1.5 text-xs text-white/80 w-40 focus:outline-none focus:border-[#29B6E8]" />
+            <input value={query} onChange={(e) => { setQuery(e.target.value); setShown(PAGE); }} placeholder="Stufe suchen" aria-label="Stufe suchen" data-testid="stats-search" className="bg-[#0A0A0A] border border-white/15 rounded-sm px-2 py-1.5 text-xs text-white/80 w-40 focus:outline-none focus:border-brand" />
           </>
         )}
         testId="stats-rarity"
@@ -118,7 +118,7 @@ export function StatsTab() {
           </table>
         </div>
         {rows.length > shown && (
-          <button type="button" onClick={() => setShown((n) => n + PAGE * 3)} data-testid="stats-more" className="mt-3 tls-type-label text-[#29B6E8] hover:underline">Mehr zeigen ({rows.length - shown} weitere)</button>
+          <button type="button" onClick={() => setShown((n) => n + PAGE * 3)} data-testid="stats-more" className="mt-3 tls-type-label text-brand hover:underline">Mehr zeigen ({rows.length - shown} weitere)</button>
         )}
       </Panel>
     </div>

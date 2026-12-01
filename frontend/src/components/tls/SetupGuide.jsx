@@ -39,7 +39,7 @@ export function SetupGuide({ guideKey, open = false, status = null, showWhere = 
   return (
     <details open={open} className="border border-white/10 bg-[#0F0F0F] rounded-sm" data-testid={`setup-guide-${guide.key}`}>
       <summary className="cursor-pointer select-none px-4 py-3 flex flex-wrap items-center gap-2 tls-type-small font-bold text-white/80 hover:text-white">
-        <BookOpen className="w-4 h-4 text-[#29B6E8] shrink-0" /> So richtest du es ein: {guide.title}
+        <BookOpen className="w-4 h-4 text-brand shrink-0" /> So richtest du es ein: {guide.title}
         <SetupStatusChip status={status} />
       </summary>
       <div className="px-4 pb-4 space-y-3">
@@ -51,14 +51,14 @@ export function SetupGuide({ guideKey, open = false, status = null, showWhere = 
               {step.link && (
                 <>
                   {" "}
-                  <a href={step.link.href} target="_blank" rel="noreferrer" data-testid={`setup-link-${guide.key}-${index}`} className="inline-flex items-center gap-1 text-[#29B6E8] hover:text-white">
+                  <a href={step.link.href} target="_blank" rel="noreferrer" data-testid={`setup-link-${guide.key}-${index}`} className="inline-flex items-center gap-1 text-brand hover:text-white">
                     {step.link.label} <ExternalLink className="w-3 h-3" />
                   </a>
                 </>
               )}
               {step.copy && (
                 <span className="mt-1 flex flex-wrap items-center gap-2">
-                  <code className="tls-type-small text-[#29B6E8] bg-black/40 border border-white/10 px-2 py-1 rounded-sm break-all" data-testid={`setup-value-${guide.key}-${index}`}>{resolveGuideValue(step.copy, origin)}</code>
+                  <code className="tls-type-small text-brand bg-black/40 border border-white/10 px-2 py-1 rounded-sm break-all" data-testid={`setup-value-${guide.key}-${index}`}>{resolveGuideValue(step.copy, origin)}</code>
                   <button type="button" onClick={() => copy(resolveGuideValue(step.copy, origin))} data-testid={`setup-copy-${guide.key}-${index}`} className="inline-flex items-center gap-1 px-2 py-1 border border-white/15 rounded-sm tls-type-label text-white/70 hover:text-white hover:border-white/40">
                     <Copy className="w-3 h-3" /> Kopieren
                   </button>
@@ -73,7 +73,7 @@ export function SetupGuide({ guideKey, open = false, status = null, showWhere = 
           </ul>
         )}
         {showWhere && guide.where && (
-          <Link to={guide.where.to} data-testid={`setup-where-${guide.key}`} className="inline-block tls-type-label text-[#29B6E8] hover:text-white">{guide.where.label} →</Link>
+          <Link to={guide.where.to} data-testid={`setup-where-${guide.key}`} className="inline-block tls-type-label text-brand hover:text-white">{guide.where.label} →</Link>
         )}
       </div>
     </details>

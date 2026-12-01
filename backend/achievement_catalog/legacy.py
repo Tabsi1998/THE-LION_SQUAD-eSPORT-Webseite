@@ -14,7 +14,7 @@ Special groups are admin-curated (public flag controls visibility).
 ACHIEVEMENT_GROUPS = [
     # --- Match (Spielen, Siegen) ---
     {"code": "match_master", "name": "Match Master", "category": "match", "icon": "swords",
-     "accent_color": "#29B6E8", "description": "Sammle Matches im aktiven Wettbewerb.",
+     "accent_color": "#23AAE1", "description": "Sammle Matches im aktiven Wettbewerb.",
      "public": True, "is_special": False, "is_negative": False, "sort_order": 110},
     {"code": "victory_count", "name": "Sieger-Serie", "category": "match", "icon": "trophy",
      "accent_color": "#FFD700", "description": "Gewinne Matches gegen echte Gegner.",
@@ -29,7 +29,7 @@ ACHIEVEMENT_GROUPS = [
      "accent_color": "#00FF88", "description": "Spiele Matches ohne Disputes.",
      "public": True, "is_special": False, "is_negative": False, "sort_order": 114},
     {"code": "marathoner", "name": "Marathon-Krieger", "category": "match", "icon": "timer",
-     "accent_color": "#29B6E8", "description": "Spiele besonders lange Sessions.",
+     "accent_color": "#23AAE1", "description": "Spiele besonders lange Sessions.",
      "public": True, "is_special": False, "is_negative": False, "sort_order": 115},
     {"code": "early_bird_match", "name": "Frühaufsteher", "category": "match", "icon": "sun",
      "accent_color": "#FFD700", "description": "Match vor 08:00 Uhr.",
@@ -40,7 +40,7 @@ ACHIEVEMENT_GROUPS = [
 
     # --- Turnier ---
     {"code": "tournament_veteran", "name": "Turnier-Veteran", "category": "tournament", "icon": "shield",
-     "accent_color": "#29B6E8", "description": "Tritt bei mehreren Turnieren an.",
+     "accent_color": "#23AAE1", "description": "Tritt bei mehreren Turnieren an.",
      "public": True, "is_special": False, "is_negative": False, "sort_order": 200},
     {"code": "tournament_champion", "name": "Champion", "category": "tournament", "icon": "crown",
      "accent_color": "#FFD700", "description": "Hol dir den ersten Platz.",
@@ -49,7 +49,7 @@ ACHIEVEMENT_GROUPS = [
      "accent_color": "#FFD700", "description": "Erreiche Top-3-Platzierungen.",
      "public": True, "is_special": False, "is_negative": False, "sort_order": 202},
     {"code": "multitalent", "name": "Multitalent", "category": "tournament", "icon": "layers",
-     "accent_color": "#29B6E8", "description": "Tritt in verschiedenen Spielen an.",
+     "accent_color": "#23AAE1", "description": "Tritt in verschiedenen Spielen an.",
      "public": True, "is_special": False, "is_negative": False, "sort_order": 203},
     {"code": "format_master", "name": "Format-Master", "category": "tournament", "icon": "git-branch",
      "accent_color": "#A855F7", "description": "Erfolge in verschiedenen Formaten (SE/DE/Swiss).",
@@ -61,12 +61,12 @@ ACHIEVEMENT_GROUPS = [
      "accent_color": "#FFD700", "description": "Sei früh dran bei Anmeldungen.",
      "public": True, "is_special": False, "is_negative": False, "sort_order": 206},
     {"code": "season_climber", "name": "Saison-Aufsteiger", "category": "tournament", "icon": "trending-up",
-     "accent_color": "#29B6E8", "description": "Erreiche hohe Plätze in einer Saison.",
+     "accent_color": "#23AAE1", "description": "Erreiche hohe Plätze in einer Saison.",
      "public": True, "is_special": False, "is_negative": False, "sort_order": 207},
 
     # --- Fast Lap ---
     {"code": "fastlap_volume", "name": "Lap Counter", "category": "fastlap", "icon": "flag",
-     "accent_color": "#29B6E8", "description": "Sammle gültige Fast-Lap-Runden.",
+     "accent_color": "#23AAE1", "description": "Sammle gültige Fast-Lap-Runden.",
      "public": True, "is_special": False, "is_negative": False, "sort_order": 300},
     {"code": "pole_position_collector", "name": "Pole-Sammler", "category": "fastlap", "icon": "trophy",
      "accent_color": "#FFD700", "description": "Bestzeiten auf verschiedenen Strecken.",
@@ -78,7 +78,7 @@ ACHIEVEMENT_GROUPS = [
      "accent_color": "#FFD700", "description": "Top-Platzierungen in der Championship.",
      "public": True, "is_special": False, "is_negative": False, "sort_order": 303},
     {"code": "track_master", "name": "Track Master", "category": "fastlap", "icon": "map",
-     "accent_color": "#29B6E8", "description": "Befahre verschiedene Strecken aktiv.",
+     "accent_color": "#23AAE1", "description": "Befahre verschiedene Strecken aktiv.",
      "public": True, "is_special": False, "is_negative": False, "sort_order": 304},
 
     # --- Verein ---
@@ -86,7 +86,7 @@ ACHIEVEMENT_GROUPS = [
      "accent_color": "#FFD700", "description": "Vereinsmitgliedschaft & Loyalität.",
      "public": True, "is_special": False, "is_negative": False, "sort_order": 400},
     {"code": "event_attendance", "name": "Stammgast", "category": "club", "icon": "calendar-check",
-     "accent_color": "#29B6E8", "description": "Nimm an Vereinsevents teil.",
+     "accent_color": "#23AAE1", "description": "Nimm an Vereinsevents teil.",
      "public": True, "is_special": False, "is_negative": False, "sort_order": 401},
     {"code": "discord_active", "name": "Discord-Aktiv", "category": "club", "icon": "message-circle",
      "accent_color": "#5865F2", "description": "Aktive Beiträge in der Community.",
@@ -95,10 +95,10 @@ ACHIEVEMENT_GROUPS = [
      "accent_color": "#A855F7", "description": "Gründe ein Team.",
      "public": True, "is_special": False, "is_negative": False, "sort_order": 403},
     {"code": "team_loyalty", "name": "Clan-Loyalität", "category": "club", "icon": "shield",
-     "accent_color": "#29B6E8", "description": "Bleib einem Team treu.",
+     "accent_color": "#23AAE1", "description": "Bleib einem Team treu.",
      "public": True, "is_special": False, "is_negative": False, "sort_order": 404},
     {"code": "platform_diversity", "name": "Plattform-Held", "category": "club", "icon": "cpu",
-     "accent_color": "#29B6E8", "description": "Spiele auf mehreren Plattformen.",
+     "accent_color": "#23AAE1", "description": "Spiele auf mehreren Plattformen.",
      "public": True, "is_special": False, "is_negative": False, "sort_order": 405},
     {"code": "achievement_collector", "name": "Trophäenjäger", "category": "club", "icon": "trophy",
      "accent_color": "#FFD700", "description": "Schalte viele Achievements frei.",
@@ -527,7 +527,7 @@ ACHIEVEMENT_GROUPS_V41 = [
      "accent_color": "#FFD700", "description": "Organisiere oder hoste Events.",
      "public": True, "is_special": False, "is_negative": False, "sort_order": 408},
     {"code": "season_consistency", "name": "Saison-Konstanz", "category": "tournament", "icon": "calendar-check",
-     "accent_color": "#29B6E8", "description": "Sei aktiv in mehreren Saisons hintereinander.",
+     "accent_color": "#23AAE1", "description": "Sei aktiv in mehreren Saisons hintereinander.",
      "public": True, "is_special": False, "is_negative": False, "sort_order": 208},
     {"code": "season_points", "name": "Ranglistenpunkte", "category": "tournament", "icon": "star",
      "accent_color": "#FFD700", "description": "Sammle Punkte durch Turnier- und Challenge-Platzierungen.",
@@ -536,7 +536,7 @@ ACHIEVEMENT_GROUPS_V41 = [
      "accent_color": "#A855F7", "description": "Halte dein Profil aktuell und vollständig.",
      "public": True, "is_special": False, "is_negative": False, "sort_order": 409},
     {"code": "tutorial", "name": "Onboarding", "category": "special", "icon": "graduation-cap",
-     "accent_color": "#29B6E8", "description": "Tutorials & Onboarding-Schritte abgeschlossen.",
+     "accent_color": "#23AAE1", "description": "Tutorials & Onboarding-Schritte abgeschlossen.",
      "public": True, "is_special": True, "is_negative": False, "sort_order": 506},
 ]
 ACHIEVEMENT_GROUPS.extend(ACHIEVEMENT_GROUPS_V41)
@@ -766,7 +766,7 @@ SPECIAL_GROUP_POLISH = {
     },
     "gamers_heaven": {
         "name": "Gamers Heaven",
-        "accent_color": "#29B6E8",
+        "accent_color": "#23AAE1",
         "description": "Besondere Auszeichnung rund um Gamers-Heaven-Events.",
     },
     "lan_founder": {
@@ -791,7 +791,7 @@ SPECIAL_GROUP_POLISH = {
     },
     "tutorial": {
         "name": "Onboarding",
-        "accent_color": "#29B6E8",
+        "accent_color": "#23AAE1",
         "description": "Wichtige Einstiegsschritte und Plattform-Einführung abgeschlossen.",
     },
     "creator_spirit": {
@@ -851,7 +851,7 @@ for _tier in ACHIEVEMENT_TIERS:
 
 ACHIEVEMENT_GROUPS_V43 = [
     {"code": "platform_identity", "name": "Account-Identität", "category": "club", "icon": "id-card",
-     "accent_color": "#29B6E8", "description": "Pflege Profil, Plattformen und öffentliche Identität.",
+     "accent_color": "#23AAE1", "description": "Pflege Profil, Plattformen und öffentliche Identität.",
      "public": True, "is_special": False, "is_negative": False, "sort_order": 414},
     {"code": "community_presence", "name": "Community-Präsenz", "category": "club", "icon": "users-round",
      "accent_color": "#00FF88", "description": "Zeige Aktivität über Discord, Teams und Profilpflege.",
@@ -1017,7 +1017,7 @@ ACHIEVEMENT_GROUPS_COMMUNITY_EXPANSION = [
      "accent_color": "#00FF88", "description": "Freundschaften und direkte Community-Kontakte auf der Plattform.",
      "public": True, "is_special": False, "is_negative": False, "sort_order": 417},
     {"code": "platform_chat", "name": "Plattform-Chat", "category": "club", "icon": "messages-square",
-     "accent_color": "#29B6E8", "description": "Aktivität in Direktnachrichten, Teamchat, Turnierchat und Matchchat.",
+     "accent_color": "#23AAE1", "description": "Aktivität in Direktnachrichten, Teamchat, Turnierchat und Matchchat.",
      "public": True, "is_special": False, "is_negative": False, "sort_order": 418},
 ]
 ACHIEVEMENT_GROUPS.extend(ACHIEVEMENT_GROUPS_COMMUNITY_EXPANSION)

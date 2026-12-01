@@ -158,7 +158,7 @@ const styles = StyleSheet.create({
   backdrop: { backgroundColor: "rgba(0,0,0,0.75)", flex: 1, justifyContent: "flex-end" },
   sheet: { backgroundColor: colors.black, borderColor: "rgba(255,215,0,0.3)", borderTopLeftRadius: 14, borderTopRightRadius: 14, borderWidth: 1, gap: 14, padding: 18 },
   top: { alignItems: "center", flexDirection: "row", gap: 12 },
-  bell: { alignItems: "center", backgroundColor: "rgba(41,182,232,0.12)", borderRadius: radius.lg, height: 44, justifyContent: "center", width: 44 },
+  bell: { alignItems: "center", backgroundColor: "rgba(35,170,225,0.12)", borderRadius: radius.lg, height: 44, justifyContent: "center", width: 44 },
   flex: { flex: 1, gap: 2 },
   eyebrow: { color: colors.gold, fontSize: 11, fontWeight: "900", letterSpacing: 2 },
   question: { fontSize: 22 },

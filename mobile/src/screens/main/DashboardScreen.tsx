@@ -645,7 +645,7 @@ const styles = StyleSheet.create({
   },
   heroCard: {
     backgroundColor: colors.card,
-    borderColor: "rgba(41, 182, 232, 0.32)",
+    borderColor: "rgba(35, 170, 225, 0.32)",
     gap: 12,
     padding: 16,
   },
@@ -751,7 +751,7 @@ const styles = StyleSheet.create({
   },
   matchCard: {
     alignItems: "center",
-    borderColor: "rgba(41,182,232,0.26)",
+    borderColor: "rgba(35,170,225,0.26)",
     flexDirection: "row",
     gap: 12,
   },
@@ -763,7 +763,7 @@ const styles = StyleSheet.create({
   },
   matchIcon: {
     alignItems: "center",
-    backgroundColor: "rgba(41,182,232,0.1)",
+    backgroundColor: "rgba(35,170,225,0.1)",
     borderRadius: radius.lg,
     height: 42,
     justifyContent: "center",
@@ -788,8 +788,8 @@ const styles = StyleSheet.create({
   },
   actionIcon: {
     alignItems: "center",
-    backgroundColor: "rgba(41, 182, 232, 0.12)",
-    borderColor: "rgba(41, 182, 232, 0.28)",
+    backgroundColor: "rgba(35, 170, 225, 0.12)",
+    borderColor: "rgba(35, 170, 225, 0.28)",
     borderRadius: radius.lg,
     borderWidth: 1,
     height: 38,
@@ -811,8 +811,8 @@ const styles = StyleSheet.create({
     fontWeight: "900",
   },
   badge: {
-    backgroundColor: "rgba(41, 182, 232, 0.12)",
-    borderColor: "rgba(41, 182, 232, 0.28)",
+    backgroundColor: "rgba(35, 170, 225, 0.12)",
+    borderColor: "rgba(35, 170, 225, 0.28)",
     borderRadius: radius.lg,
     borderWidth: 1,
     paddingHorizontal: 7,

@@ -134,9 +134,9 @@ def test_inline_marks_become_only_our_own_tags():
         '<b>fett</b> <i>schräg</i> <font face="Courier">code</font> <strike>weg</strike> <u>unter</u>')
     assert pdf_rules_inline("a <b>c</b> & d") == "a &lt;b&gt;c&lt;/b&gt; &amp; d"
     assert pdf_rules_inline("[Seite](https://example.org/a?b=1&c=2)") == (
-        '<a href="https://example.org/a?b=1&amp;c=2" color="#10688A"><u>Seite</u></a>')
+        '<a href="https://example.org/a?b=1&amp;c=2" color="#125B7B"><u>Seite</u></a>')
     assert pdf_rules_inline("[Bild](javascript:alert)") == "Bild"
-    assert pdf_rules_inline("[Sprung](#maps)", anchors={"maps"}) == '<a href="#maps" color="#10688A"><u>Sprung</u></a>'
+    assert pdf_rules_inline("[Sprung](#maps)", anchors={"maps"}) == '<a href="#maps" color="#125B7B"><u>Sprung</u></a>'
     assert pdf_rules_inline("[Sprung](#gibtsnicht)", anchors={"maps"}) == "Sprung"
     assert pdf_rules_inline("![Plan](/api/uploads/plan.png)") == "[Bild: Plan]"
 

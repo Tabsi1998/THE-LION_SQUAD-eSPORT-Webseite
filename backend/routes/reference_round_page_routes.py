@@ -114,7 +114,7 @@ class TeamColorsBody(BaseModel):
                 continue
             hexed = clean_hex(color)
             if not hexed:
-                raise ValueError(f"Farbe für „{name}“ als #rrggbb, etwa #29b6e8.")
+                raise ValueError(f"Farbe für „{name}“ als #rrggbb, etwa #23aae1.")
             out[name] = hexed
         return out
 

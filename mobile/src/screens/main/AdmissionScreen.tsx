@@ -348,7 +348,7 @@ const styles = StyleSheet.create({
   eyebrow: { textTransform: "uppercase", letterSpacing: 2, fontSize: 11, color: colors.cyan },
   meetingRow: { flexDirection: "row", flexWrap: "wrap", gap: 8 },
   meetingChip: { borderWidth: 1, borderColor: colors.border, borderRadius: radius.lg, paddingHorizontal: 12, paddingVertical: 8 },
-  meetingChipActive: { borderColor: colors.cyan, backgroundColor: "rgba(41,182,232,0.12)" },
+  meetingChipActive: { borderColor: colors.cyan, backgroundColor: "rgba(35,170,225,0.12)" },
   meetingChipText: { color: colors.muted, fontSize: 13 },
   meetingChipTextActive: { color: colors.white, fontWeight: "700" },
   meetingTitle: { fontWeight: "700" },

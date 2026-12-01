@@ -12,7 +12,7 @@ export type RewardAward = Award & {
   updated_at?: string | null;
 };
 
-export const METAL_COLORS: Record<string, string> = { gold: "#FFD700", silver: "#C9CED6", bronze: "#D08A4E", lion: "#29B6E8" };
+export const METAL_COLORS: Record<string, string> = { gold: "#FFD700", silver: "#C9CED6", bronze: "#D08A4E", lion: "#23AAE1" };
 export const metalColor = (metal?: string | null) => METAL_COLORS[String(metal)] || METAL_COLORS.lion;
 
 /** Beschriftung der Vorlage: Season, Liga N, Platz. */

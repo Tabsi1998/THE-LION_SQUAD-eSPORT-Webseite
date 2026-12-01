@@ -259,7 +259,7 @@ export default function TournamentSchedulePage() {
                 disabled={weekIndex <= 0}
                 data-testid="matchday-prev"
                 aria-label="Vorheriger Spieltag"
-                className="p-2 rounded-sm border border-white/10 text-white/70 enabled:hover:border-[#29B6E8]/50 enabled:hover:text-white disabled:opacity-30"
+                className="p-2 rounded-sm border border-white/10 text-white/70 enabled:hover:border-brand/50 enabled:hover:text-white disabled:opacity-30"
               >
                 <ChevronLeft className="w-5 h-5" />
               </button>
@@ -280,7 +280,7 @@ export default function TournamentSchedulePage() {
                 disabled={weekIndex >= weeks.length - 1}
                 data-testid="matchday-next"
                 aria-label="Nächster Spieltag"
-                className="p-2 rounded-sm border border-white/10 text-white/70 enabled:hover:border-[#29B6E8]/50 enabled:hover:text-white disabled:opacity-30"
+                className="p-2 rounded-sm border border-white/10 text-white/70 enabled:hover:border-brand/50 enabled:hover:text-white disabled:opacity-30"
               >
                 <ChevronRight className="w-5 h-5" />
               </button>

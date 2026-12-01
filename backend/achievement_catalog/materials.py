@@ -14,7 +14,7 @@ MATERIALS: dict[str, dict] = {
     "bronze": {"rank": 3, "name": "Bronze", "points": 20, "color": "#CD7F32", "legacy_level": 1},
     "silver": {"rank": 4, "name": "Silber", "points": 35, "color": "#C0C0C0", "legacy_level": 2},
     "gold": {"rank": 5, "name": "Gold", "points": 60, "color": "#FFD700", "legacy_level": 3},
-    "platinum": {"rank": 6, "name": "Platin", "points": 100, "color": "#29B6E8", "legacy_level": 4},
+    "platinum": {"rank": 6, "name": "Platin", "points": 100, "color": "#23AAE1", "legacy_level": 4},
     "diamond": {"rank": 7, "name": "Diamant", "points": 160, "color": "#B9F2FF", "legacy_level": 4},
     "legendary": {"rank": 8, "name": "Legendär", "points": 250, "color": "#FF3B30", "legacy_level": 5},
     "hidden": {"rank": 9, "name": "Geheim", "points": 40, "color": "#A855F7", "legacy_level": 5},
@@ -32,12 +32,12 @@ LEGACY_LEVEL_TO_MATERIAL = {1: "bronze", 2: "silver", 3: "gold", 4: "platinum"}
 
 # Kategorien in der Reihenfolge der Seite. member_only: nur Vereinsmitglieder sehen und bekommen sie.
 CATEGORIES: dict[str, dict] = {
-    "match": {"label": "Spielen", "order": 1, "icon": "swords", "accent": "#29B6E8"},
+    "match": {"label": "Spielen", "order": 1, "icon": "swords", "accent": "#23AAE1"},
     "tournament": {"label": "Turnier", "order": 2, "icon": "trophy", "accent": "#FFD700"},
     "fastlap": {"label": "Fast Lap", "order": 3, "icon": "flag", "accent": "#A855F7"},
-    "season": {"label": "Saison", "order": 4, "icon": "calendar-days", "accent": "#29B6E8"},
+    "season": {"label": "Saison", "order": 4, "icon": "calendar-days", "accent": "#23AAE1"},
     "team": {"label": "Team", "order": 5, "icon": "users", "accent": "#00FF88"},
-    "community": {"label": "Community", "order": 6, "icon": "messages-square", "accent": "#29B6E8"},
+    "community": {"label": "Community", "order": 6, "icon": "messages-square", "accent": "#23AAE1"},
     "creator": {"label": "Streaming & Creator", "order": 7, "icon": "radio", "accent": "#9146FF"},
     "profile": {"label": "Profil & Konto", "order": 8, "icon": "user-round", "accent": "#00FF88"},
     "club": {"label": "Verein", "order": 9, "icon": "crown", "accent": "#FFD700", "member_only": True},

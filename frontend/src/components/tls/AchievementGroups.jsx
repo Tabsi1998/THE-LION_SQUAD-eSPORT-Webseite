@@ -27,17 +27,17 @@ const LEVEL_META = {
   1: { name: "Bronze",   color: "#CD7F32" },
   2: { name: "Silber",   color: "#C0C0C0" },
   3: { name: "Gold",     color: ROLE_COLORS.honor },
-  4: { name: "Platin",   color: "#29B6E8" },
+  4: { name: "Platin",   color: "#23AAE1" },
   5: { name: "Legendär", color: "#FF3B30" },
 };
 
 export const CATEGORY_META = {
-  match:      { label: "Spielen",   icon: "swords",        accent: "#29B6E8", order: 1 },
+  match:      { label: "Spielen",   icon: "swords",        accent: "#23AAE1", order: 1 },
   tournament: { label: "Turnier",   icon: "trophy",        accent: ROLE_COLORS.honor, order: 2 },
   fastlap:    { label: "Fast Lap",  icon: "flag",          accent: "#A855F7", order: 3 },
-  season:     { label: "Saison",    icon: "calendar-check", accent: "#29B6E8", order: 3.5 },
+  season:     { label: "Saison",    icon: "calendar-check", accent: "#23AAE1", order: 3.5 },
   team:       { label: "Team",      icon: "users",         accent: ROLE_COLORS.ok, order: 4 },
-  community:  { label: "Community", icon: "messages-square", accent: "#29B6E8", order: 5 },
+  community:  { label: "Community", icon: "messages-square", accent: "#23AAE1", order: 5 },
   // Erfolge II (#611): Streaming & Content heißt jetzt Streaming & Creator, Fortschritt Profil & Konto.
   content:    { label: "Streaming & Creator", icon: "radio", accent: "#9146FF", order: 6 },
   creator:    { label: "Streaming & Creator", icon: "radio", accent: "#9146FF", order: 6 },
@@ -98,11 +98,11 @@ function ListBadge({ tier, group, earned = true, size = "md", animate = false, p
 }
 
 const SPECIAL_ACCENTS = [
-  "#FF3B30", "#9146FF", "#29B6E8", "#FFD700", "#00FF88", "#FF8A3D", "#E4405F",
+  "#FF3B30", "#9146FF", "#23AAE1", "#FFD700", "#00FF88", "#FF8A3D", "#E4405F",
 ];
 
 function groupAccent(group) {
-  if (group.category !== "special") return group.accent_color || "#29B6E8";
+  if (group.category !== "special") return group.accent_color || "#23AAE1";
   const seed = String(group.code || group.name || "special").split("").reduce((sum, char) => sum + char.charCodeAt(0), 0);
   return group.accent_color && group.accent_color !== "#FF3B30"
     ? group.accent_color

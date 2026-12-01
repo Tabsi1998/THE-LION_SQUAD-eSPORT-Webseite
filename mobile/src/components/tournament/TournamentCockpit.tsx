@@ -33,7 +33,7 @@ const ICONS: Record<string, keyof typeof Ionicons.glyphMap> = {
 const TONES: Record<ProblemTone, { color: string; border: string }> = {
   warn: { color: roles.warn, border: "rgba(255,159,67,0.35)" },
   honor: { color: roles.honor, border: "rgba(255,215,0,0.3)" },
-  brand: { color: roles.brand, border: "rgba(41,182,232,0.35)" },
+  brand: { color: roles.brand, border: "rgba(35,170,225,0.35)" },
 };
 
 /**

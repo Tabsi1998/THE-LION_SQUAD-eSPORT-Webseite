@@ -100,7 +100,7 @@ function FillSheet({ seasonId, place, superadmin, onClose, onDone, terms }) {
           {place.candidates.map((row) => (
             <label key={row.application_id} className="flex min-h-[44px] items-center gap-2 rounded-sm border border-white/10 bg-[#0A0A0A] px-3 py-2">
               <input type="radio" name="start-right-candidate" value={row.application_id} checked={candidateId === row.application_id}
-                onChange={() => setCandidateId(row.application_id)} data-testid={`start-right-fill-candidate-${row.application_id}`} className="shrink-0 accent-[#29B6E8]" />
+                onChange={() => setCandidateId(row.application_id)} data-testid={`start-right-fill-candidate-${row.application_id}`} className="shrink-0 accent-brand" />
               <span className="min-w-0 [overflow-wrap:anywhere]">
                 <span className="block font-semibold text-white">{row.display_name}</span>
                 <span className="block tls-type-small text-white/60">{teamFrom(row)}</span>

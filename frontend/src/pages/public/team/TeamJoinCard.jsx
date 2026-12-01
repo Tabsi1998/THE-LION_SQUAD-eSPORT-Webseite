@@ -49,8 +49,8 @@ export function TeamJoinCard({ teamId, token, user, onJoined }) {
   };
 
   return (
-    <section className="border border-[#29B6E8]/40 bg-[#29B6E8]/[0.07] rounded-sm p-4 sm:p-5" data-testid="team-join-invite">
-      <div className="tls-type-label text-[#29B6E8]">Einladung</div>
+    <section className="border border-brand/40 bg-brand/[0.07] rounded-sm p-4 sm:p-5" data-testid="team-join-invite">
+      <div className="tls-type-label text-brand">Einladung</div>
       <div className="mt-1 tls-type-card">Du bist eingeladen: {teamName}</div>
       <p className="mt-1 tls-type-small text-white/60">{check.team?.member_count ? `${check.team.member_count} Mitglieder warten schon. ` : ""}Ein Tipp, und du bist dabei.</p>
       {error ? <div className="mt-3"><AuthFormAlert id="team-join-invite-error">{error}</AuthFormAlert></div> : null}
@@ -65,7 +65,7 @@ export function TeamJoinCard({ teamId, token, user, onJoined }) {
           </Link>
         )}
       </div>
-      {!user ? <p className="mt-2 tls-type-small text-white/45">Noch kein Konto? Erst <Link to="/register" className="text-[#29B6E8] hover:underline">registrieren</Link>, dann den Link noch einmal öffnen.</p> : null}
+      {!user ? <p className="mt-2 tls-type-small text-white/45">Noch kein Konto? Erst <Link to="/register" className="text-brand hover:underline">registrieren</Link>, dann den Link noch einmal öffnen.</p> : null}
     </section>
   );
 }

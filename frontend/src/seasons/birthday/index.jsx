@@ -156,7 +156,7 @@ export function Cake({ plan, lit = new Set(), lighting = new Set(), width = CARD
           <FlameDefs ids={ids} />
           <linearGradient id={`${ids}-low`} x1="0" x2="1" y1="0" y2="0">
             <stop offset="0" stopColor="#0a1e2c" />
-            <stop offset="0.45" stopColor="#123f59" />
+            <stop offset="0.45" stopColor="#12354c" />
             <stop offset="1" stopColor="#081822" />
           </linearGradient>
           <linearGradient id={`${ids}-high`} x1="0" x2="1" y1="0" y2="0">
@@ -169,13 +169,13 @@ export function Cake({ plan, lit = new Set(), lighting = new Set(), width = CARD
             <stop offset="1" stopColor="#d9a900" />
           </linearGradient>
           <linearGradient id={`${ids}-cyan`} x1="0" x2="0" y1="0" y2="1">
-            <stop offset="0" stopColor="#7fd6f5" />
+            <stop offset="0" stopColor="#76cdf1" />
             <stop offset="1" stopColor={CLUB.cyan} />
           </linearGradient>
           <linearGradient id={`${ids}-wax-cyan`} x1="0" x2="1" y1="0" y2="0">
-            <stop offset="0" stopColor="#bfeaf9" />
+            <stop offset="0" stopColor="#b5e3f6" />
             <stop offset="0.5" stopColor={CLUB.cyan} />
-            <stop offset="1" stopColor="#1c86ab" />
+            <stop offset="1" stopColor="#1e789c" />
           </linearGradient>
           <linearGradient id={`${ids}-wax-gold`} x1="0" x2="1" y1="0" y2="0">
             <stop offset="0" stopColor="#fff2a8" />

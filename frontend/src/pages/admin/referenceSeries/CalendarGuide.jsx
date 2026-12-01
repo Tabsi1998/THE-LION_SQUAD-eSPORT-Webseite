@@ -36,8 +36,8 @@ export function GuideSteps({ steps }) {
     <ol className="mt-3 grid gap-1.5 sm:grid-cols-3 tls-type-small" data-testid="calendar-steps" aria-label="Nächste Schritte">
       {steps.map((step, index) => (
         <li key={step.key} data-done={step.done ? "true" : "false"}
-          className={`tls-guide-step flex items-start gap-2 rounded-sm border px-3 py-2 ${step.done ? "border-white/5 text-white/40" : "border-[#29B6E8]/30 bg-[#29B6E8]/5 text-white/85"}`}>
-          <span aria-hidden="true" className={`tls-guide-step__mark mt-0.5 inline-flex h-5 w-5 shrink-0 items-center justify-center rounded-full tls-type-small font-black ${step.done ? "bg-ok/15 text-ok" : "bg-[#29B6E8]/20 text-[#29B6E8]"}`}>
+          className={`tls-guide-step flex items-start gap-2 rounded-sm border px-3 py-2 ${step.done ? "border-white/5 text-white/40" : "border-brand/30 bg-brand/5 text-white/85"}`}>
+          <span aria-hidden="true" className={`tls-guide-step__mark mt-0.5 inline-flex h-5 w-5 shrink-0 items-center justify-center rounded-full tls-type-small font-black ${step.done ? "bg-ok/15 text-ok" : "bg-brand/20 text-brand"}`}>
             {step.done ? <Check className="h-3 w-3" /> : index + 1}
           </span>
           <span className="min-w-0 [overflow-wrap:anywhere]">
@@ -117,7 +117,7 @@ export function DatesSheet({ series, rounds, today, version, profile, onClose, o
               <input type="time" aria-label={`Uhrzeit ${one} ${roundLabel(round)}`} value={value.time} placeholder={round.time || ""} onChange={(event) => set(round.id, "time", event.target.value)} data-testid="dates-time" className={`${SMALL_INPUT} col-start-2 sm:col-start-auto`} />
               {suggestion && !value.day && (
                 <button type="button" onClick={() => set(round.id, "day", suggestion)} data-testid="dates-suggest"
-                  className="col-start-2 justify-self-start tls-type-small text-[#29B6E8] underline-offset-2 hover:underline">
+                  className="col-start-2 justify-self-start tls-type-small text-brand underline-offset-2 hover:underline">
                   Vorschlag: {dayLabel(suggestion)}
                 </button>
               )}

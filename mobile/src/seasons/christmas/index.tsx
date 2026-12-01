@@ -269,7 +269,7 @@ const styles = StyleSheet.create({
   cardTexts: { flex: 1, minWidth: 0 },
   cardTitle: { color: "#ffc857", fontSize: 11, fontWeight: "800", letterSpacing: 2, textTransform: "uppercase" },
   cardText: { color: "#fff4e6", fontSize: 16, lineHeight: 22, marginTop: 2 },
-  cardLink: { color: "#29B6E8", fontSize: 13.5, marginTop: 6, textDecorationLine: "underline" },
+  cardLink: { color: "#23AAE1", fontSize: 13.5, marginTop: 6, textDecorationLine: "underline" },
   cardClose: { position: "absolute", top: 4, right: 8, width: 30, height: 30, borderRadius: 15, backgroundColor: "rgba(255, 255, 255, 0.06)", alignItems: "center", justifyContent: "center" },
   cardCloseText: { color: "#fff4e6", fontSize: 20, lineHeight: 22 },
 });

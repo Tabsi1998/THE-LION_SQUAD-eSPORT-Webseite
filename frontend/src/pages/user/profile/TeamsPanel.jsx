@@ -214,18 +214,18 @@ export function TeamsPanel() {
     <div className="space-y-6" data-testid="profile-teams-tab">
       <div className="border border-white/10 bg-[#121212] rounded-sm p-5 flex items-center justify-between gap-4 flex-wrap">
         <div>
-          <div className="tls-type-label text-[#29B6E8]">Team-Verwaltung</div>
+          <div className="tls-type-label text-brand">Team-Verwaltung</div>
           <h2 className="tls-type-section mt-1">Meine Teams</h2>
           <p className="tls-type-small text-white/55 mt-1">Teams sind deine Organisation, Co-Teams die feste Aufstellung für ein Spiel.</p>
         </div>
-        <Link to="/teams" className="inline-flex items-center gap-2 px-4 py-2 border border-[#29B6E8]/40 text-[#29B6E8] tls-type-label rounded-sm hover:bg-[#29B6E8]/10">
+        <Link to="/teams" className="inline-flex items-center gap-2 px-4 py-2 border border-brand/40 text-brand tls-type-label rounded-sm hover:bg-brand/10">
           <Plus className="w-3.5 h-3.5" /> Team erstellen
         </Link>
       </div>
 
       {invites.length > 0 && (
-        <div className="border border-[#29B6E8]/25 bg-[#29B6E8]/5 rounded-sm p-5">
-          <div className="flex items-center gap-2 tls-type-label text-[#29B6E8]">
+        <div className="border border-brand/25 bg-brand/5 rounded-sm p-5">
+          <div className="flex items-center gap-2 tls-type-label text-brand">
             <UserPlus className="w-4 h-4" /> Offene Team-Einladungen
           </div>
           <div className="mt-4 grid md:grid-cols-2 gap-3">
@@ -233,7 +233,7 @@ export function TeamsPanel() {
               <div key={invite.id} className="border border-white/10 bg-[#121212] rounded-sm p-4">
                 <div className="tls-type-small text-white/45">Einladung von {invite.inviter?.display_name || invite.inviter?.username || "Teamleitung"}</div>
                 <div className="mt-1 font-black">{invite.team?.name || "Team"}</div>
-                {invite.team?.tag && <div className="tls-type-small text-[#29B6E8] font-bold">[{invite.team.tag}]</div>}
+                {invite.team?.tag && <div className="tls-type-small text-brand font-bold">[{invite.team.tag}]</div>}
                 <div className="mt-4 flex flex-wrap gap-2">
                   <button type="button" onClick={() => actOnInvite(invite, "accept")} className="tls-btn tls-btn--primary inline-flex items-center gap-1.5 px-3 py-2 rounded-sm tls-type-label">
                     <Check className="w-3.5 h-3.5" /> Annehmen
@@ -252,7 +252,7 @@ export function TeamsPanel() {
           wer kein Team hat, sagt hier zu oder meldet sich ab (die neue Season ist oft noch nicht veröffentlicht). */}
       {applications.some((row) => !row.squad_id) || startRights.some((row) => !row.squad_id) ? (
         <div className="border border-white/10 bg-[#121212] rounded-sm p-5" data-testid="profile-solo-leagues">
-          <div className="tls-type-label text-[#29B6E8]">Als Spieler</div>
+          <div className="tls-type-label text-brand">Als Spieler</div>
           <p className="mt-1 tls-type-small text-white/55">Solo-Ligen: Hier spielst du für dich selbst – ohne Team und Co-Team.</p>
           <SquadApplicationStatus solo items={applications.filter((row) => !row.squad_id)}
             outlook={startRights.filter((row) => !row.squad_id)} onChanged={loadApplications} />
@@ -284,11 +284,11 @@ export function TeamsPanel() {
                 type="button"
                 onClick={() => setActiveId(team.id)}
                 aria-pressed={activeId === team.id}
-                className={`w-full text-left border rounded-sm p-3 bg-[#121212] flex items-center gap-3 ${activeId === team.id ? "border-[#29B6E8]" : "border-white/10 hover:border-white/25"}`}
+                className={`w-full text-left border rounded-sm p-3 bg-[#121212] flex items-center gap-3 ${activeId === team.id ? "border-brand" : "border-white/10 hover:border-white/25"}`}
                 data-testid={`profile-team-${team.id}`}
               >
                 <div className="w-12 h-12 bg-[#0A0A0A] border border-white/10 rounded-sm overflow-hidden flex items-center justify-center shrink-0">
-                  {team.logo_url ? <img src={resolveMediaUrl(team.logo_url)} alt="" className="w-full h-full object-cover" /> : <span className="font-black text-[#29B6E8]">{team.tag}</span>}
+                  {team.logo_url ? <img src={resolveMediaUrl(team.logo_url)} alt="" className="w-full h-full object-cover" /> : <span className="font-black text-brand">{team.tag}</span>}
                 </div>
                 <div className="min-w-0">
                   <div className={`font-bold ${nameWrapClass(team.name)}`}><BreakableName>{team.name}</BreakableName></div>
@@ -309,10 +309,10 @@ export function TeamsPanel() {
                 )}
                 <div className="flex items-start justify-between gap-3 flex-wrap">
                   <div>
-                    <div className="tls-type-label text-[#29B6E8]">[{activeTeam.tag}]</div>
+                    <div className="tls-type-label text-brand">[{activeTeam.tag}]</div>
                     <h3 className="tls-type-section">{activeTeam.name}</h3>
                     <div className="tls-type-small text-white/50 mt-1">{activeTeam.members?.length || 0} Mitglieder · Deine Rolle: {TEAM_ROLE_LABELS[activeTeam.my_role] || activeTeam.my_role}</div>
-                    {canEditSquads && <div className="mt-2 tls-type-small text-[#29B6E8]">Du kannst für dieses Team Co-Teams erstellen und bearbeiten.</div>}
+                    {canEditSquads && <div className="mt-2 tls-type-small text-brand">Du kannst für dieses Team Co-Teams erstellen und bearbeiten.</div>}
                   </div>
                   <div className="flex items-center gap-2">
                     <HelpLink thema="team-und-co-team" schritt="co-team-anlegen" />
@@ -335,7 +335,7 @@ export function TeamsPanel() {
                         </div>
                         {canEditSquads && squad.can_edit !== false && (
                           <div className="flex gap-1">
-                            <button type="button" onClick={() => setEditing({ ...emptySquad, ...squad })} className="p-1 text-white/45 hover:text-[#29B6E8]"><Pencil className="w-3.5 h-3.5" /></button>
+                            <button type="button" onClick={() => setEditing({ ...emptySquad, ...squad })} className="p-1 text-white/45 hover:text-brand"><Pencil className="w-3.5 h-3.5" /></button>
                             <button type="button" onClick={() => deleteSquad(squad)} className="p-1 text-white/45 hover:text-live"><Trash2 className="w-3.5 h-3.5" /></button>
                           </div>
                         )}
@@ -404,7 +404,7 @@ export function TeamsPanel() {
                     const role = checked ? roleOf(editing, m.id) : null;
                     return (
                       <label key={m.id} className="flex items-center gap-2 border border-white/10 bg-[#0A0A0A] rounded-sm p-2 tls-type-small min-w-0">
-                        <input type="checkbox" checked={checked} disabled={Boolean(role)} onChange={() => toggleMember(m.id)} className="accent-[#29B6E8]" data-testid={`team-squad-member-${m.id}`} />
+                        <input type="checkbox" checked={checked} disabled={Boolean(role)} onChange={() => toggleMember(m.id)} className="accent-brand" data-testid={`team-squad-member-${m.id}`} />
                         <span className={nameWrapClass(m.display_name || m.username)}><BreakableName>{m.display_name || m.username}</BreakableName></span>
                         {role && <span className="ml-auto shrink-0 tls-type-label text-brand">{role.label}</span>}
                       </label>

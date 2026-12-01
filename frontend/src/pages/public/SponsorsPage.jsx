@@ -13,7 +13,7 @@ import { ShortCaps } from "@/components/tls/ShortCaps";
 
 import { ROLE_COLORS } from "@/lib/categoryColors";
 const tierLabel = { main: "Hauptsponsor", platinum: "Platin", gold: "Gold", silver: "Silber", bronze: "Bronze" };
-const tierColor = { main: "#29B6E8", platinum: "#E5E4E2", gold: ROLE_COLORS.honor, silver: "#C0C0C0", bronze: "#CD7F32" };
+const tierColor = { main: "#23AAE1", platinum: "#E5E4E2", gold: ROLE_COLORS.honor, silver: "#C0C0C0", bronze: "#CD7F32" };
 const tierGrid = {
   main: "md:grid-cols-1",
   platinum: "md:grid-cols-2",
@@ -22,7 +22,7 @@ const tierGrid = {
   bronze: "sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-5 2xl:grid-cols-6",
 };
 const tierCard = {
-  main: "p-9 min-h-72 border-[#29B6E8]/25 bg-[#071114]",
+  main: "p-9 min-h-72 border-brand/25 bg-[#071114]",
   platinum: "p-8 min-h-64 border-white/15 bg-[#111111]",
   gold: "p-7 min-h-56 border-honor/15 bg-[#101010]",
   silver: "p-5 min-h-44",
@@ -192,7 +192,7 @@ export function SponsorOffer({ offer }) {
   const groups = benefitGroups(benefits, { grouped: benefits.length >= GROUP_FROM && benefits.some((row) => row.group) });
   return (
     <section id="sponsor-werden" className="mt-16 border-t border-white/10 pt-10 scroll-mt-24" data-testid="sponsors-offer">
-      <span className="tls-type-label text-[#29B6E8]">Für Firmen und Vereine</span>
+      <span className="tls-type-label text-brand">Für Firmen und Vereine</span>
       <h2 className="mt-2 tls-type-section">Sponsor werden</h2>
       {offer.intro ? <p className="mt-3 text-white/70 max-w-2xl">{offer.intro}</p> : null}
       {numbers.length > 0 && (
@@ -220,7 +220,7 @@ export function SponsorOffer({ offer }) {
                       {group ? <div className="tls-type-label text-white/50">{group}</div> : null}
                       <ul className={`${group ? "mt-1.5" : ""} space-y-2 tls-type-small text-white/75`}>
                         {own.map((row) => (
-                          <li key={benefitKey(row)} className="flex gap-2"><Check className="w-4 h-4 shrink-0 text-[#29B6E8] mt-0.5" /> {row.label}</li>
+                          <li key={benefitKey(row)} className="flex gap-2"><Check className="w-4 h-4 shrink-0 text-brand mt-0.5" /> {row.label}</li>
                         ))}
                       </ul>
                     </div>
@@ -250,7 +250,7 @@ export function SponsorOffer({ offer }) {
                     <td className="px-4 py-3 text-white/80">{row.label}</td>
                     {tiers.map((tier) => (
                       <td key={tier} className="px-4 py-3 text-center">
-                        {row.tiers.includes(tier) ? <Check className="inline w-4 h-4 text-[#29B6E8]" aria-label="ja" /> : <Minus className="inline w-4 h-4 text-white/20" aria-label="nein" />}
+                        {row.tiers.includes(tier) ? <Check className="inline w-4 h-4 text-brand" aria-label="ja" /> : <Minus className="inline w-4 h-4 text-white/20" aria-label="nein" />}
                       </td>
                     ))}
                   </tr>

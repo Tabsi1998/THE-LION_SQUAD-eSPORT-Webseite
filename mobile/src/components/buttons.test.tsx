@@ -57,7 +57,7 @@ test("beschäftigt oder gesperrt: nicht drückbar, der Vorleser hört es; kompak
 // ---------------------------------------------------------------- Wächter
 
 const SRC = path.resolve(__dirname, "..");
-const FILL = /backgroundColor:\s*(colors\.(cyan|live|gold|success|cyanHover)|"#(29B6E8|FF3B30|FFD700|00FF88|1E95C2)")/i;
+const FILL = /backgroundColor:\s*(colors\.(cyan|live|gold|success|cyanHover)|"#(23AAE1|FF3B30|FFD700|00FF88|2186B2)")/i;
 const DANGER_FRAME = /borderColor:\s*(colors\.live|"rgba\(255, ?59, ?48)/;
 // Umschalter mit Zustand, Karten, Zeilen und Kacheln sind keine Knöpfe im Sinn von #1151 - wie im Web.
 const STATE_SUFFIX = /(Active|Selected|On|Mine|Chosen)$/;

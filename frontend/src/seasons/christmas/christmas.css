@@ -100,7 +100,7 @@ html[data-season~="christmas"] .tls-snowcap { filter: drop-shadow(0 1px 1px rgba
 }
 .tls-xmas-toast__lights { position: relative; display: flex; justify-content: space-between; padding: 0.55rem 1.4rem 0; }
 .tls-xmas-toast__light { width: 9px; height: 12px; border-radius: 45% 45% 50% 50%; opacity: 0.25; animation: tls-xmas-light-on 0.5s ease-out calc(0.35s + var(--light-index, 0) * 0.28s) both, tls-xmas-light-glow 3.2s ease-in-out calc(2.8s + var(--light-index, 0) * 0.4s) infinite; }
-.tls-xmas-toast__light--blue { background: #29B6E8; box-shadow: 0 0 10px rgba(41, 182, 232, 0.8); }
+.tls-xmas-toast__light--blue { background: var(--tls-brand); box-shadow: 0 0 10px rgb(var(--tls-brand-rgb) / 0.8); }
 .tls-xmas-toast__light--warm { background: #ffd9a0; box-shadow: 0 0 10px rgba(255, 217, 160, 0.8); }
 .tls-xmas-toast__light--gold { background: #ffc857; box-shadow: 0 0 10px rgba(255, 200, 87, 0.8); }
 .tls-xmas-toast__light--red { background: #e8453c; box-shadow: 0 0 10px rgba(232, 69, 60, 0.8); }
@@ -117,7 +117,7 @@ html[data-season~="christmas"] .tls-snowcap { filter: drop-shadow(0 1px 1px rgba
 .tls-xmas-toast__logo { height: 2.75rem; width: auto; filter: drop-shadow(0 0 8px rgba(255, 200, 140, 0.35)); }
 .tls-xmas-toast__title { font-size: var(--tls-type-label-size); letter-spacing: 0.18em; text-transform: uppercase; color: #ffc857; }
 .tls-xmas-toast__text { margin: 0.15rem 0 0; font-size: 1rem; line-height: 1.35; color: #fff4e6; }
-.tls-xmas-toast__link { display: inline-block; margin-top: 0.4rem; font-size: var(--tls-type-small-size); color: #29B6E8; text-decoration: underline; }
+.tls-xmas-toast__link { display: inline-block; margin-top: 0.4rem; font-size: var(--tls-type-small-size); color: var(--tls-brand); text-decoration: underline; }
 .tls-xmas-toast__close { position: absolute; top: 0.35rem; right: 0.45rem; width: 1.8rem; height: 1.8rem; border: 0; border-radius: 50%; background: rgba(255, 255, 255, 0.06); color: #fff4e6; font-size: 1.1rem; line-height: 1; cursor: pointer; }
 .tls-xmas-toast__close:hover { background: rgba(255, 255, 255, 0.14); }
 .tls-xmas-toast__close:focus-visible { outline: 2px solid #ffc857; outline-offset: 2px; }

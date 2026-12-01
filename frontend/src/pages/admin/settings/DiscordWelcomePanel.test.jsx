@@ -13,7 +13,7 @@ const { DiscordWelcomePanel, statsText } = await import("./DiscordWelcomePanel")
 
 const WELCOME = {
   enabled: false, custom: false, max_length: 1500, text: "Hallo {name}, willkommen bei {verein}!",
-  preview: { embed: { title: "Willkommen bei THE LION SQUAD!", description: "Hallo Paula, willkommen bei THE LION SQUAD!", color: 0x29b6e8 },
+  preview: { embed: { title: "Willkommen bei THE LION SQUAD!", description: "Hallo Paula, willkommen bei THE LION SQUAD!", color: 0x23aae1 },
     buttons: [{ label: "Auf der Website anmelden", url: "https://lionsquad.at/register" }, { label: "Konto verknüpfen", url: "https://lionsquad.at/profile?tab=socials" }] },
   stats: { sent: 3, dm_closed: 1, error: 0, last_at: null },
 };

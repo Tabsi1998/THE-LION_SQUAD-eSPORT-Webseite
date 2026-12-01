@@ -161,7 +161,7 @@ function ModeRow({ mode, index, open, onToggle, setMode, usage, onRemove, isFirs
   const detailsId = `${testPrefix}-mode-details-${index}`;
   const rule = ruleOf(mode);
   return (
-    <li className={`border rounded-sm bg-[#0A0A0A] ${open ? "border-[#29B6E8]/40" : "border-white/10"}`} data-testid={`${testPrefix}-mode-row-${index}`}>
+    <li className={`border rounded-sm bg-[#0A0A0A] ${open ? "border-brand/40" : "border-white/10"}`} data-testid={`${testPrefix}-mode-row-${index}`}>
       <div className="flex items-center gap-1 pr-1">
         <button
           type="button"
@@ -169,9 +169,9 @@ function ModeRow({ mode, index, open, onToggle, setMode, usage, onRemove, isFirs
           aria-expanded={open}
           aria-controls={detailsId}
           data-testid={`${testPrefix}-mode-more-${index}`}
-          className={`${ROW_GRID} min-w-0 flex-1 px-3 py-2.5 text-left rounded-sm hover:bg-white/[0.03] focus-visible:outline focus-visible:outline-1 focus-visible:outline-[#29B6E8]`}
+          className={`${ROW_GRID} min-w-0 flex-1 px-3 py-2.5 text-left rounded-sm hover:bg-white/[0.03] focus-visible:outline focus-visible:outline-1 focus-visible:outline-brand`}
         >
-          <ChevronDown className={`w-4 h-4 text-[#29B6E8] transition-transform duration-fast ease-tls ${open ? "rotate-180" : ""}`} aria-hidden="true" />
+          <ChevronDown className={`w-4 h-4 text-brand transition-transform duration-fast ease-tls ${open ? "rotate-180" : ""}`} aria-hidden="true" />
           <span className="flex min-w-0 items-center gap-2">
             <ModeIcon src={mode.icon_url} size="sm" testId={`${testPrefix}-mode-icon-thumb-${index}`} />
             <span className="tls-wrap font-semibold text-white" data-testid={`${testPrefix}-mode-name-${index}`}>
@@ -342,9 +342,9 @@ export function GameTournamentPresets({ value, onChange, testPrefix = "game-edit
             return (
               <label
                 key={key}
-                className={`inline-flex items-center gap-2 px-3 py-1.5 rounded-sm border tls-type-small cursor-pointer select-none focus-within:outline focus-within:outline-1 focus-within:outline-[#29B6E8] ${on ? "border-[#29B6E8]/70 bg-[#29B6E8]/10 text-white" : "border-white/10 bg-[#0A0A0A] text-white/65 hover:border-white/25"}`}
+                className={`inline-flex items-center gap-2 px-3 py-1.5 rounded-sm border tls-type-small cursor-pointer select-none focus-within:outline focus-within:outline-1 focus-within:outline-brand ${on ? "border-brand/70 bg-brand/10 text-white" : "border-white/10 bg-[#0A0A0A] text-white/65 hover:border-white/25"}`}
               >
-                <input type="checkbox" checked={on} onChange={() => toggleDevice(key)} className="accent-[#29B6E8]" data-testid={`${testPrefix}-device-${key}`} />
+                <input type="checkbox" checked={on} onChange={() => toggleDevice(key)} className="accent-brand" data-testid={`${testPrefix}-device-${key}`} />
                 {label}
               </label>
             );

@@ -250,7 +250,7 @@ function FastLapPrizeEditor({ value, onChange }) {
           type="button"
           onClick={() => onChange([...prizes, { place: prizes.length + 1, label: "", value: "" }])}
           data-testid="f1-edit-prize-add"
-          className="tls-type-label text-[#29B6E8] hover:text-white"
+          className="tls-type-label text-brand hover:text-white"
         >
           + Platz hinzufügen
         </button>
@@ -299,8 +299,8 @@ function FastLapSeasonWeightField({ value, onChange }) {
   const normalized = String(value ?? "1");
   const isPreset = F1_SEASON_WEIGHT_OPTIONS.some(([optionValue]) => optionValue === normalized);
   return (
-    <label className="block border border-[#29B6E8]/20 bg-[#29B6E8]/5 rounded-sm p-3">
-      <div className="tls-type-label text-[#29B6E8] mb-1.5">Jahreswertung</div>
+    <label className="block border border-brand/20 bg-brand/5 rounded-sm p-3">
+      <div className="tls-type-label text-brand mb-1.5">Jahreswertung</div>
       <div className="grid sm:grid-cols-[1fr_120px] gap-2">
         <select value={isPreset ? normalized : "__custom"} onChange={(e)=>onChange(e.target.value === "__custom" ? value : e.target.value)} className="w-full bg-[#0A0A0A] border border-white/10 px-3 py-2 rounded-sm text-sm">
           {F1_SEASON_WEIGHT_OPTIONS.map(([v, l]) => <option key={v} value={v}>{l}</option>)}

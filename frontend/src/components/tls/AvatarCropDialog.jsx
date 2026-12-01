@@ -217,7 +217,7 @@ export function AvatarCropDialog({ file, busy = false, onCancel, onApply, onLoad
             onPointerUp={onPointerEnd}
             onPointerCancel={onPointerEnd}
             onKeyDown={onKeyDown}
-            className="relative mx-auto w-full max-w-[min(20rem,55vh)] aspect-square overflow-hidden bg-[#0A0A0A] touch-none select-none cursor-grab active:cursor-grabbing rounded-sm focus:outline-none focus-visible:ring-2 focus-visible:ring-[#29B6E8]"
+            className="relative mx-auto w-full max-w-[min(20rem,55vh)] aspect-square overflow-hidden bg-[#0A0A0A] touch-none select-none cursor-grab active:cursor-grabbing rounded-sm focus:outline-none focus-visible:ring-2 focus-visible:ring-brand"
             data-testid={`${testId}-view`}
           >
             {url && (
@@ -262,7 +262,7 @@ export function AvatarCropDialog({ file, busy = false, onCancel, onApply, onLoad
               disabled={!dims || locked}
               aria-valuetext={`${zoomPercent} Prozent`}
               onChange={(event) => update((current) => zoomAvatarCrop(dims, current, Number(event.target.value)))}
-              className="flex-1 accent-[#29B6E8]"
+              className="flex-1 accent-brand"
               data-testid={`${testId}-zoom`}
             />
             <button type="button" onClick={() => zoomBy(ZOOM_STEP)} disabled={!dims || locked || crop.zoom >= AVATAR_MAX_ZOOM} aria-label="Vergrößern" className="tls-btn tls-btn--quiet inline-flex min-h-11 min-w-11 items-center justify-center rounded-sm disabled:opacity-40">

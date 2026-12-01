@@ -71,13 +71,22 @@ Jede Farbe hat genau eine Aufgabe. Neue Stellen nehmen die Rolle, nie den Hexwer
 
 | Rolle | Farbe | Wofür | Nicht für |
 |---|---|---|---|
-| `brand` | Cyan #29B6E8 | Knöpfe, Links, aktiv, „du“, Aufgaben für dich, Hinweise | Zustände |
+| `brand` | Cyan #23AAE1 | Knöpfe, Links, aktiv, „du“, Aufgaben für dich, Hinweise | Zustände |
 | `live` | Rot #FF3B30 | nur „läuft gerade“ – und Löschen/Entfernen (`tls-btn--danger`) | Fehler, Abgelehnt, Zähler |
 | `warn` | Orange #FF9F43 | Achtung: Problem, Klärung, defekt, Fehler im Formular, fehlt noch, nicht gespeichert, Einspruch, Strafe, Hinweis der Turnierleitung | Wartet |
 | `ok` | Grün #1FD08E | offen und frei: Anmeldung/Check-in offen, frei, bereit, erledigt | – |
 | `honor` | Gold #FFD700 | Platz 1, Pokal, Preise, Auszeichnung, Mitgliedschaft und Verein | Knöpfe, Warnungen, Turniere |
 | `event` | Violett #9F7AEA | die Art „Event“ | – |
 | `quiet` | Grau #8E8E99 | vorbei, wartet, Warteliste, abgesagt, abgelehnt, nicht erschienen, Gast, aus | – |
+
+**Vereinsfarbe (#2729):** `brand` ist die Farbe aus dem Logo, `#23AAE1` (RGB 35 170 225). Sie steht an je einer Stelle:
+Website `--tls-brand-rgb` in `src/styles/system.css` (Tailwind-Rolle `brand`), Backend `services/brand_colors.py`
+(`BRAND_HEX`, `BRAND_RGB`, `BRAND_INT` für Mails, PDFs, Bilder und Discord), App `mobile/src/theme.ts`. Abgeleitete Töne
+halten denselben Abstand zur Vereinsfarbe wie vorher zum alten Wert: Hover/gedrückt `#2186B2`, helle Schrift auf
+dunklem Grund `#66CDFB` (Fließtext-Link) bzw. `#65D3FB` (hoher Kontrast), dunkle Schrift auf Papier `#125B7B` (PDF)
+und `#186F94` (Mail). Bis Dezember 2026 stand überall `#29B6E8`; den Wert kennt nur noch `services/brand_colors.py`,
+damit eine so gespeicherte Einstellung (Branding-Akzentfarbe, Discord-Vorlage, Namensfarbe im Shop) beim Lesen als
+Vereinsfarbe gilt. Der Wächter `backend/tests/test_brand_color_guard_unit.py` hält ihn aus dem übrigen Repo fern.
 
 Farben je Art (Kalender, Karten, Datums-Kachel) stehen in `KIND_COLORS`: Event Violett, Turnier Cyan, Fast Lap Türkis,
 Verein Gold. Die Werte hält `docs/category-colors.json` für Web und App gleich.

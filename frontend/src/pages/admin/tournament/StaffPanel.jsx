@@ -92,7 +92,7 @@ export function TournamentStaffPanel({ tournamentId, staff, staffError = "", onC
     <div className="grid lg:grid-cols-3 gap-5">
       <form onSubmit={add} className="border border-white/10 bg-[#121212] rounded-sm p-5 space-y-3">
         <div>
-          <div className="tls-type-label text-[#29B6E8]">Helfer</div>
+          <div className="tls-type-label text-brand">Helfer</div>
           <h2 className="tls-type-section mt-1">Helfer eintragen</h2>
           <p className="mt-1 tls-type-small text-white/50">Wer eingetragen wird, bekommt eine Nachricht mit seiner Rolle und dem Weg zu „Mein Dienst“.</p>
         </div>
@@ -126,7 +126,7 @@ export function TournamentStaffPanel({ tournamentId, staff, staffError = "", onC
           <div className="tls-type-label text-white/60 mb-1.5">Notiz</div>
           <input value={form.notes} onChange={(e) => set("notes", e.target.value)} className="w-full bg-[#0A0A0A] border border-white/10 px-3 py-2 rounded-sm text-sm" placeholder="z.B. Samstag Vormittag" />
         </label>
-        <button disabled={saving} className="w-full min-h-[44px] px-4 py-2 bg-[#29B6E8] text-black font-bold uppercase tracking-wider rounded-sm tls-type-small disabled:opacity-50">
+        <button disabled={saving} className="w-full min-h-[44px] px-4 py-2 bg-brand text-black font-bold uppercase tracking-wider rounded-sm tls-type-small disabled:opacity-50">
           Eintragen
         </button>
       </form>
@@ -146,7 +146,7 @@ export function TournamentStaffPanel({ tournamentId, staff, staffError = "", onC
                 <StatusBadge status={a.is_active === false ? "paused" : "approved"} />
               </div>
               <div className="tls-type-small">
-                <span className="font-bold text-[#29B6E8]">{roleLabel(a.role)}</span>
+                <span className="font-bold text-brand">{roleLabel(a.role)}</span>
                 <span className="text-white/45"> · {scopeLabel(a.scope || "tournament")}{a.scope_id ? `: ${scopeName(a.scope, a.scope_id)}` : ""}</span>
               </div>
               <p className="tls-type-small text-white/55">{staffRoleSentence(a.role)}</p>

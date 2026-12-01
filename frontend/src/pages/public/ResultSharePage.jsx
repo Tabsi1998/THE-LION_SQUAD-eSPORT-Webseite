@@ -15,7 +15,7 @@ import { clarificationNote, resultFileName } from "@/lib/resultShare";
 // Vorschau. Nur, wenn Profil und Turnier öffentlich sind; sonst „nicht öffentlich“.
 
 const OUTCOME_STYLE = {
-  win: { mark: "bg-[#29B6E8]", value: "text-[#29B6E8]", word: "Sieg" },
+  win: { mark: "bg-brand", value: "text-brand", word: "Sieg" },
   loss: { mark: "bg-white/25", value: "text-white/50", word: "Niederlage" },
   draw: { mark: "bg-white/70", value: "text-white", word: "Unentschieden" },
   placed: { mark: "bg-white/70", value: "text-white", word: "" },
@@ -106,9 +106,9 @@ export default function ResultSharePage() {
             data-testid="result-share-card"
           >
             <img src={story} alt={`${data.headline} – ${person}`} width={1080} height={1920}
-              className="w-full max-w-[320px] mx-auto md:mx-0 h-auto block rounded-sm border border-[#29B6E8]/30 bg-[#0A0A0A] shadow-[0_0_48px_rgba(41,182,232,0.12)]" data-testid="result-share-image" />
+              className="w-full max-w-[320px] mx-auto md:mx-0 h-auto block rounded-sm border border-brand/30 bg-[#0A0A0A] shadow-[0_0_48px_rgba(35,170,225,0.12)]" data-testid="result-share-image" />
             <div className="min-w-0">
-              <div className="tls-type-small font-bold text-[#29B6E8]">
+              <div className="tls-type-small font-bold text-brand">
                 {[data.event_name, data.date].filter(Boolean).join(" · ") || data.club_name}
               </div>
               <div className="mt-2 flex items-end gap-4">
@@ -116,7 +116,7 @@ export default function ResultSharePage() {
                 {data.participant_count ? <span className="pb-1 tls-type-label text-white/45">von {data.participant_count} {data.participant_word}</span> : null}
               </div>
               <h1 className="mt-3 tls-type-title leading-tight break-words" data-testid="result-share-headline">{data.headline}</h1>
-              <Link to={`/u/${encodeURIComponent(data.user.username)}`} className="mt-3 inline-flex items-center gap-2 tls-type-small hover:text-[#29B6E8]" data-testid="result-share-person">
+              <Link to={`/u/${encodeURIComponent(data.user.username)}`} className="mt-3 inline-flex items-center gap-2 tls-type-small hover:text-brand" data-testid="result-share-person">
                 <span className="w-7 h-7 rounded-sm border border-white/15 bg-white/5 flex items-center justify-center font-bold text-white/60 tls-type-small">{person.trim().charAt(0).toUpperCase()}</span>
                 <span className="font-semibold">{person}</span>
                 {data.team_name ? <span className="text-quiet tls-type-small">geteilt von {data.user.display_name}</span> : null}

@@ -504,7 +504,7 @@ function DrawCaseCard({ card, offset, highlighted, busy, onDraw }: { card: DrawC
 const styles = StyleSheet.create({
   content: { gap: 12, padding: 18, paddingBottom: 110 },
   cyan: { color: colors.cyan, fontWeight: "900" },
-  drawCard: { borderColor: "rgba(41,182,232,0.45)" },
+  drawCard: { borderColor: "rgba(35,170,225,0.45)" },
   eyebrow: { color: colors.gold, fontWeight: "900", letterSpacing: 1.5, textTransform: "uppercase" },
   flex: { flex: 1, minWidth: 0 },
   gold: { color: colors.gold, fontWeight: "800" },
@@ -522,7 +522,7 @@ const styles = StyleSheet.create({
   stack: { gap: 8 },
   stale: { color: roles.warn, fontWeight: "800" },
   station: { alignItems: "center", borderColor: colors.border, borderRadius: 7, borderWidth: 1, height: 48, justifyContent: "center", paddingHorizontal: 4, width: 58 },
-  stationOn: { borderColor: "rgba(41,182,232,0.45)" },
+  stationOn: { borderColor: "rgba(35,170,225,0.45)" },
   stationText: { fontSize: 11, fontWeight: "900", textAlign: "center" },
   strong: { fontWeight: "900" },
 });

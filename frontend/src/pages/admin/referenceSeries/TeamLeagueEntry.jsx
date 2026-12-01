@@ -54,8 +54,8 @@ function PasteErrors({ errors, testId }) {
 function PersonToggle({ person, on, onToggle, testId = "result-lineup-person", size = "md" }) {
   return (
     <button type="button" aria-pressed={on} onClick={onToggle} data-testid={testId}
-      className={`inline-flex items-center gap-1.5 rounded-sm border transition-colors active:scale-[0.97] ${size === "sm" ? "min-h-[30px] px-2 tls-type-small" : "min-h-[34px] px-2.5 tls-type-small"} ${on ? "border-[#29B6E8] bg-[#29B6E8]/15 text-white" : "border-white/10 text-white/60 hover:text-white hover:border-white/25"}`}>
-      <span className={`inline-flex h-3.5 w-3.5 items-center justify-center rounded-[3px] ${on ? "bg-[#29B6E8] text-[#04121a]" : "ring-1 ring-inset ring-white/25"}`} aria-hidden="true">
+      className={`inline-flex items-center gap-1.5 rounded-sm border transition-colors active:scale-[0.97] ${size === "sm" ? "min-h-[30px] px-2 tls-type-small" : "min-h-[34px] px-2.5 tls-type-small"} ${on ? "border-brand bg-brand/15 text-white" : "border-white/10 text-white/60 hover:text-white hover:border-white/25"}`}>
+      <span className={`inline-flex h-3.5 w-3.5 items-center justify-center rounded-[3px] ${on ? "bg-brand text-[#04121a]" : "ring-1 ring-inset ring-white/25"}`} aria-hidden="true">
         {on && <Check className="h-3 w-3" strokeWidth={3.5} />}
       </span>
       {person.name || "Teilnehmer"}
@@ -124,7 +124,7 @@ function MatchdayPaste({ form, setForm, ownTeams, round, onDone }) {
         placeholder={"Termin\tHeim\tAuswärts\tErgebnis\n17.06.2026 20:30 Uhr\tTeam A\tTeam B\t2:1\n17.06.2026 21:00 Uhr\tTeam C\tTeam D\t0:2"}
         hint="Von der Seite des Veranstalters kopieren (etwa „Spieltage → Alle“): Termin, Heim, Auswärts, Ergebnis. Logo- und Link-Spalten stören nicht; mehrere Spieltage trennt ihre Überschrift. Das eigene Spiel wird erkannt und ausgefüllt.">
         <label className="flex items-center gap-2 tls-type-small text-white/75">
-          <input type="checkbox" checked={keepOthers} onChange={(event) => setKeepOthers(event.target.checked)} data-testid="result-matchday-keep-others" className="w-4 h-4" style={{ accentColor: "#29B6E8" }} />
+          <input type="checkbox" checked={keepOthers} onChange={(event) => setKeepOthers(event.target.checked)} data-testid="result-matchday-keep-others" className="w-4 h-4" style={{ accentColor: "#23AAE1" }} />
           Übrige Spiele mitspeichern – sie stehen dann beim Spieltag und zählen in die eigene Tabelle
         </label>
       </PasteArea>
@@ -171,7 +171,7 @@ function MapThumb({ item, testId, size = "w-14" }) {
       {item?.image_url ? (
         <LazyImg src={item.image_url} alt="" sizes="56px" widths={[160]} className="absolute inset-0 h-full w-full object-cover" />
       ) : (
-        <span className="absolute inset-0 flex items-center justify-center text-[#29B6E8]/40"><MapIcon className="w-3.5 h-3.5" /></span>
+        <span className="absolute inset-0 flex items-center justify-center text-brand/40"><MapIcon className="w-3.5 h-3.5" /></span>
       )}
     </span>
   );
@@ -190,12 +190,12 @@ function MapPoolStrip({ choices, onPick }) {
       </div>
       {groups.map((group) => (
         <div key={group.mode || "alle"} className="space-y-1">
-          {groups.length > 1 || group.mode ? <span className="block tls-type-label text-[#29B6E8]/80">{group.label || group.mode}</span> : null}
+          {groups.length > 1 || group.mode ? <span className="block tls-type-label text-brand/80">{group.label || group.mode}</span> : null}
           <ul className="flex flex-wrap gap-1.5">
             {group.maps.map((choice) => (
               <li key={choice.map_id}>
                 <button type="button" onClick={() => onPick({ ...choice, mode: group.mode || "" })} aria-label={`${choice.name} ins Veto`}
-                  className="inline-flex items-center gap-2 rounded-sm border border-white/10 bg-[#0A0A0A] py-1 pl-1 pr-2.5 tls-type-small text-white/80 transition-colors hover:border-[#29B6E8]/60 hover:text-white active:scale-[0.97] focus-visible:outline focus-visible:outline-1 focus-visible:outline-[#29B6E8]">
+                  className="inline-flex items-center gap-2 rounded-sm border border-white/10 bg-[#0A0A0A] py-1 pl-1 pr-2.5 tls-type-small text-white/80 transition-colors hover:border-brand/60 hover:text-white active:scale-[0.97] focus-visible:outline focus-visible:outline-1 focus-visible:outline-brand">
                   <MapThumb item={choice} />
                   {choice.name}
                 </button>
@@ -296,7 +296,7 @@ function LineupPicker({ match, roster, participants, onChange }) {
         <div className="flex flex-wrap items-center gap-2">
           {named.length > 0 && (
             <label className="inline-flex items-center gap-1.5 tls-type-small text-white/70">
-              <input type="checkbox" checked={Boolean(match.perMap)} onChange={(event) => onChange({ perMap: event.target.checked })} data-testid="result-lineup-per-map" className="w-4 h-4" style={{ accentColor: "#29B6E8" }} />
+              <input type="checkbox" checked={Boolean(match.perMap)} onChange={(event) => onChange({ perMap: event.target.checked })} data-testid="result-lineup-per-map" className="w-4 h-4" style={{ accentColor: "#23AAE1" }} />
               je Map
             </label>
           )}
@@ -449,7 +449,7 @@ export function TeamLeagueEntry({ form, setForm, ownTeams, round, participants, 
         {[...new Set([...choiceList(mapChoices).map((item) => item.name), ...mapNames, ...form.matches.flatMap((match) => match.maps.map((item) => String(item.name || "").trim()))].filter(Boolean))].map((name) => <option key={name} value={name} />)}
       </datalist>
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <h3 className="tls-type-label text-[#29B6E8]">Spieltag</h3>
+        <h3 className="tls-type-label text-brand">Spieltag</h3>
         <button type="button" onClick={() => setPasting((value) => !value)} aria-expanded={pasting} data-testid="result-matchday-toggle"
           className="tls-btn tls-btn--quiet px-3 py-1.5 rounded-sm tls-type-label inline-flex items-center gap-1.5">
           <ClipboardList className="w-3.5 h-3.5" /> Spieltag einfügen

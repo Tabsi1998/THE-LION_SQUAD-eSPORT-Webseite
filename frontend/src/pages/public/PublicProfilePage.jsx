@@ -326,9 +326,9 @@ function AsOthersSwitch({ on, onChange }) {
       aria-label="So sehen dich andere"
       onClick={() => onChange(!on)}
       data-testid="profile-as-others-switch"
-      className={`relative inline-flex h-6 w-11 shrink-0 items-center rounded-full border transition ${on ? "border-[#29B6E8] bg-[#29B6E8]/40" : "border-white/20 bg-white/10"}`}
+      className={`relative inline-flex h-6 w-11 shrink-0 items-center rounded-full border transition ${on ? "border-brand bg-brand/40" : "border-white/20 bg-white/10"}`}
     >
-      <span className={`inline-block h-4 w-4 rounded-full transition-transform ${on ? "translate-x-6 bg-[#29B6E8]" : "translate-x-1 bg-white/60"}`} />
+      <span className={`inline-block h-4 w-4 rounded-full transition-transform ${on ? "translate-x-6 bg-brand" : "translate-x-1 bg-white/60"}`} />
     </button>
   );
 }
@@ -412,7 +412,7 @@ export default function PublicProfilePage() {
           <div className="border border-dashed border-white/15 rounded-sm px-6 py-10 text-center text-white/55">
             <Lock className="w-7 h-7 mx-auto mb-3 opacity-60" />
             <p className="font-bold text-white/80">Dein Profil ist privat</p>
-            <p className="mt-1 tls-type-body">Andere sehen dein Profil nicht. Öffentlich stellst du es unter <Link to="/mein-bereich/datenschutz" className="text-[#29B6E8] hover:underline">Mein Bereich → Datenschutz</Link>.</p>
+            <p className="mt-1 tls-type-body">Andere sehen dein Profil nicht. Öffentlich stellst du es unter <Link to="/mein-bereich/datenschutz" className="text-brand hover:underline">Mein Bereich → Datenschutz</Link>.</p>
           </div>
         </div>
       </PublicLayout>
@@ -420,7 +420,7 @@ export default function PublicProfilePage() {
   }
   if (!profile) return <PublicLayout><div className="p-20 text-center">
     <h1 className="tls-type-title"><ShortCaps>Spieler nicht gefunden</ShortCaps></h1>
-    <Link to="/" className="inline-block mt-4 text-[#29B6E8] hover:underline">← Zurück zur Startseite</Link>
+    <Link to="/" className="inline-block mt-4 text-brand hover:underline">← Zurück zur Startseite</Link>
   </div></PublicLayout>;
 
   const s = profile.stats || {};
@@ -534,7 +534,7 @@ export default function PublicProfilePage() {
   };
 
   const headerStats = [
-    { key: "points", icon: Zap, label: "Punkte", value: s.points || 0, color: "#29B6E8" },
+    { key: "points", icon: Zap, label: "Punkte", value: s.points || 0, color: "#23AAE1" },
     { key: "badges", icon: Medal, label: "Erfolge", value: badges.length },
     { key: "wins", icon: Trophy, label: "Siege", value: s.wins || 0, color: ROLE_COLORS.honor, glory: true },
     { key: "top3", icon: Medal, label: "Podium", value: s.top3 || 0, color: "#C0C0C0", glory: true },
@@ -584,8 +584,8 @@ export default function PublicProfilePage() {
           {profile.banner_url ? (
             <img src={resolveMediaUrl(profile.banner_url)} alt="" className="absolute inset-0 w-full h-full object-cover object-[50%_30%]" />
           ) : (
-            <div className="absolute inset-0 bg-gradient-to-br from-[#29B6E8]/30 via-[#0A0A0A] to-brand/15">
-              <div className="absolute -top-10 left-1/4 w-[420px] h-[420px] rounded-full bg-[#29B6E8] blur-[160px] opacity-20" />
+            <div className="absolute inset-0 bg-gradient-to-br from-brand/30 via-[#0A0A0A] to-brand/15">
+              <div className="absolute -top-10 left-1/4 w-[420px] h-[420px] rounded-full bg-brand blur-[160px] opacity-20" />
               <div className="absolute -bottom-20 right-1/4 w-[360px] h-[360px] rounded-full bg-brand blur-[160px] opacity-10" />
             </div>
           )}
@@ -613,14 +613,14 @@ export default function PublicProfilePage() {
                 {profile.avatar_url ? (
                   <img src={resolveMediaUrl(profile.avatar_url)} alt={displayName} className="w-full h-full object-cover" />
                 ) : (
-                  <div className="w-full h-full bg-gradient-to-br from-[#29B6E8]/20 to-[#121212] flex items-center justify-center tls-type-hero tls-type-num text-[#29B6E8]">
+                  <div className="w-full h-full bg-gradient-to-br from-brand/20 to-[#121212] flex items-center justify-center tls-type-hero tls-type-num text-brand">
                     {(displayName || "?").slice(0, 2).toUpperCase()}
                   </div>
                 )}
               </LevelAvatarFrame>
             </div>
             <div className="tls-tilt__mid pointer-events-auto flex-1 min-w-0 md:pb-1">
-              <div className="flex flex-wrap items-center gap-2 tls-type-label text-[#29B6E8]">
+              <div className="flex flex-wrap items-center gap-2 tls-type-label text-brand">
                 <span>THE LION SQUAD · Spieler</span>
                 {isPrivate && <span className="inline-flex items-center gap-1 text-white/40"><Lock className="w-3 h-3" /> Privat</span>}
               </div>
@@ -734,7 +734,7 @@ export default function PublicProfilePage() {
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex gap-1 tls-swipe pb-0">
           {tabs.map(([k, l]) => (
             <button key={k} onClick={() => setTab(k)} data-testid={`profile-tab-${k}`}
-              className={`px-4 py-3 tls-type-label whitespace-nowrap transition ${activeTab === k ? "text-[#29B6E8] border-b-2 border-[#29B6E8]" : "text-white/60 hover:text-white"}`}>
+              className={`px-4 py-3 tls-type-label whitespace-nowrap transition ${activeTab === k ? "text-brand border-b-2 border-brand" : "text-white/60 hover:text-white"}`}>
               {l}
             </button>
           ))}
@@ -795,7 +795,7 @@ export default function PublicProfilePage() {
 
               {badges.length > 0 && (
                 <section>
-                  <SectionTitle icon={Medal} color="#29B6E8" kicker="Zuletzt" title="Erfolge" action={badges.length > 6 ? { label: "Alle ansehen", onClick: () => setTab("badges") } : null} />
+                  <SectionTitle icon={Medal} color="#23AAE1" kicker="Zuletzt" title="Erfolge" action={badges.length > 6 ? { label: "Alle ansehen", onClick: () => setTab("badges") } : null} />
                   <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-2" data-testid="profile-recent-awards">
                     {badges.slice(0, 6).map((a) => (
                       <div key={a.code} className="flex items-center gap-3 p-3 border border-white/10 rounded-sm bg-[#121212]" style={{ boxShadow: `inset 2px 0 0 ${a.material_color || a.level_color}` }}>
@@ -824,7 +824,7 @@ export default function PublicProfilePage() {
 
               {referenceItems.length > 0 && (
                 <section data-testid="profile-references-preview">
-                  <SectionTitle icon={Flag} color="#29B6E8" kicker="Laufbahn" title="Referenzen" action={referenceItems.length > 5 ? { label: "Alle ansehen", onClick: () => setTab("references") } : null} />
+                  <SectionTitle icon={Flag} color="#23AAE1" kicker="Laufbahn" title="Referenzen" action={referenceItems.length > 5 ? { label: "Alle ansehen", onClick: () => setTab("references") } : null} />
                   <div className="space-y-2">
                     {referenceItems.slice(0, 5).map((item) => <ReferenceRow key={item.id} item={item} />)}
                   </div>
@@ -927,7 +927,7 @@ export default function PublicProfilePage() {
                 riss. Dazwischen drei Spalten; am Handy zwei, die letzte Kachel bei ungerader Zahl über die ganze Zeile. */}
             <div className={`grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-2 sm:gap-3 ${LAST_ODD_WIDE} sm:[&>*:last-child:nth-child(odd)]:col-span-1`} data-testid="profile-reference-stats">
               {[
-                { key: "total", icon: Trophy, label: "Referenzen", value: referenceCount, color: "#29B6E8" },
+                { key: "total", icon: Trophy, label: "Referenzen", value: referenceCount, color: "#23AAE1" },
                 { key: "wins", icon: Crown, label: "Siege", value: referenceStats.wins || 0, color: ROLE_COLORS.honor, glory: true },
                 { key: "podiums", icon: Medal, label: "Podien", value: referenceStats.podiums || 0, color: "#C0C0C0", glory: true },
                 { key: "tournaments", icon: Flag, label: "Turniere", value: referenceStats.tournaments || 0 },
@@ -944,7 +944,7 @@ export default function PublicProfilePage() {
                         type="button"
                         onClick={() => setReferenceFilter(key)}
                         data-testid={`profile-reference-filter-${key}`}
-                        className={`px-3 py-1.5 border rounded-sm tls-type-label transition ${referenceFilter === key ? "border-[#29B6E8] text-[#29B6E8] bg-[#29B6E8]/10" : "border-white/15 text-white/60 hover:text-white"}`}
+                        className={`px-3 py-1.5 border rounded-sm tls-type-label transition ${referenceFilter === key ? "border-brand text-brand bg-brand/10" : "border-white/15 text-white/60 hover:text-white"}`}
                       >
                         {label}
                       </button>
@@ -964,7 +964,7 @@ export default function PublicProfilePage() {
 
             {openTournaments.length > 0 && (
               <section data-testid="public-profile-tournaments">
-                <SectionTitle icon={Flag} color="#29B6E8" kicker="Ohne Ergebnis" title={`Weitere Teilnahmen (${openTournaments.length})`} />
+                <SectionTitle icon={Flag} color="#23AAE1" kicker="Ohne Ergebnis" title={`Weitere Teilnahmen (${openTournaments.length})`} />
                 <div className="space-y-2">
                   {openTournaments.map((t) => <TournamentRow key={t.id} t={t} expanded />)}
                 </div>
@@ -981,7 +981,7 @@ export default function PublicProfilePage() {
                       <div className="min-w-0">
                         {/* Umbrechen statt abschneiden: am Handy rutscht das Etikett unter den Titel (#2521). */}
                         <div className="flex flex-wrap items-center gap-x-2 gap-y-1 min-w-0">
-                          <div className="max-w-full tls-type-label text-[#29B6E8] tls-wrap">{f.challenge?.title || "—"}</div>
+                          <div className="max-w-full tls-type-label text-brand tls-wrap">{f.challenge?.title || "—"}</div>
                           {/* Vereinsintern (#2521): eine Bestzeit aus einer Challenge, die Gäste nicht sehen. */}
                           {f.internal ? <InternalTag testId={`internal-tag-fastlap-${f.challenge?.id || i}`} /> : null}
                         </div>
@@ -1004,7 +1004,7 @@ export default function PublicProfilePage() {
             {teams.length ? (
               teams.map((tm) => (
                 <Link key={tm.id} to={`/teams/${tm.id}`} className="tls-card border border-white/10 rounded-sm p-4 bg-[#121212]">
-                  <div className="tls-type-label text-[#29B6E8]">[{tm.tag}]</div>
+                  <div className="tls-type-label text-brand">[{tm.tag}]</div>
                   <div className="tls-type-card">{tm.name}</div>
                   {tm.description && <p className="mt-2 tls-type-body text-white/60 line-clamp-2">{tm.description}</p>}
                 </Link>
@@ -1032,7 +1032,7 @@ function PinnedAwardCard({ award }) {
   );
 }
 
-function SectionTitle({ icon: Icon, color = "#29B6E8", kicker, title, action = null }) {
+function SectionTitle({ icon: Icon, color = "#23AAE1", kicker, title, action = null }) {
   return (
     <div className="flex items-end justify-between gap-3 flex-wrap mb-4">
       <div>
@@ -1042,7 +1042,7 @@ function SectionTitle({ icon: Icon, color = "#29B6E8", kicker, title, action = n
         </h2>
       </div>
       {action && (
-        <button type="button" onClick={action.onClick} className="tls-type-label text-[#29B6E8] hover:text-white">
+        <button type="button" onClick={action.onClick} className="tls-type-label text-brand hover:text-white">
           {action.label} →
         </button>
       )}
@@ -1113,7 +1113,7 @@ function TwitchChannelCard({ channel, url, stats }) {
 }
 
 function HighlightCard({ item }) {
-  const tone = RANK_TONES[Number(item.rank)] || { color: "#29B6E8", label: "Platz" };
+  const tone = RANK_TONES[Number(item.rank)] || { color: "#23AAE1", label: "Platz" };
   const target = referenceTarget(item);
   const date = formatPublicDate(item.date);
   const body = (
@@ -1150,10 +1150,10 @@ export function AccountsCard({ groups }) {
   return (
     <section id="konten" className="border border-white/10 rounded-sm bg-[#121212] p-4 space-y-4 scroll-mt-24" data-testid="public-profile-accounts">
       <div>
-        <h2 className="tls-type-section flex items-center gap-2"><Globe className="w-4 h-4 text-[#29B6E8]" /> Konten</h2>
+        <h2 className="tls-type-section flex items-center gap-2"><Globe className="w-4 h-4 text-brand" /> Konten</h2>
         <p className="tls-type-small text-quiet mt-1 flex items-start gap-1.5"><BadgeCheck className="w-3.5 h-3.5 mt-0.5 text-ok shrink-0" aria-hidden="true" /><span>Mit Haken: per Anmeldung bei der Plattform bestätigt – der Link führt zum echten Konto.</span></p>
       </div>
-      {groups.socials.length > 0 && <AccountGroup title="Socials" icon={Globe} color="#29B6E8" entries={groups.socials} testId="public-profile-socials" />}
+      {groups.socials.length > 0 && <AccountGroup title="Socials" icon={Globe} color="#23AAE1" entries={groups.socials} testId="public-profile-socials" />}
       {groups.games.length > 0 && <AccountGroup title="Spielkonten" icon={Gamepad2} color={ROLE_COLORS.brand} entries={groups.games} testId="public-profile-gaming-ids" />}
     </section>
   );
@@ -1230,7 +1230,7 @@ function AboutCard({ profile, joinedDate }) {
   return (
     <section className="border border-white/10 rounded-sm bg-[#121212] p-4" data-testid="public-profile-info">
       <h2 className="tls-type-section flex items-center gap-2">
-        <Info className="w-4 h-4 text-[#29B6E8] shrink-0" /> <span className="min-w-0 [overflow-wrap:anywhere]">Über {profile.display_name || profile.username}</span>
+        <Info className="w-4 h-4 text-brand shrink-0" /> <span className="min-w-0 [overflow-wrap:anywhere]">Über {profile.display_name || profile.username}</span>
       </h2>
       <dl className="mt-3 space-y-2">
         {rows.map((row) => (
@@ -1289,12 +1289,12 @@ function TeamsCard({ teams }) {
   return (
     <section className="border border-white/10 rounded-sm bg-[#121212] p-4" data-testid="public-profile-teams">
       <h2 className="tls-type-section flex items-center gap-2">
-        <Users className="w-4 h-4 text-[#29B6E8]" /> Teams
+        <Users className="w-4 h-4 text-brand" /> Teams
       </h2>
       <div className="mt-3 grid gap-2">
         {teams.map((tm) => (
-          <Link key={tm.id} to={`/teams/${tm.id}`} className="flex items-center gap-3 border border-white/10 bg-[#0A0A0A] rounded-sm px-3 py-2 hover:border-[#29B6E8]/60 transition min-w-0">
-            <span className="tls-type-label text-[#29B6E8] shrink-0">[{tm.tag}]</span>
+          <Link key={tm.id} to={`/teams/${tm.id}`} className="flex items-center gap-3 border border-white/10 bg-[#0A0A0A] rounded-sm px-3 py-2 hover:border-brand/60 transition min-w-0">
+            <span className="tls-type-label text-brand shrink-0">[{tm.tag}]</span>
             <span className="font-bold tls-wrap tls-wrap--name">{tm.name}</span>
           </Link>
         ))}
@@ -1304,7 +1304,7 @@ function TeamsCard({ teams }) {
 }
 
 const PROFILE_TONES = {
-  blue: "border-[#29B6E8]/35 bg-[#29B6E8]/10 text-[#29B6E8]",
+  blue: "border-brand/35 bg-brand/10 text-brand",
   gold: "border-honor/35 bg-honor/10 text-honor",
   green: "border-ok/35 bg-ok/10 text-ok",
   violet: "border-[#A855F7]/35 bg-[#A855F7]/10 text-[#A855F7]",
@@ -1331,14 +1331,14 @@ function ReferenceRow({ item, expanded = false }) {
   const rankColor = RANK_TONES[Number(item.rank)]?.color || "#FFFFFF";
   const date = formatPublicDate(item.date);
   const content = (
-    <div data-testid={`profile-reference-${item.id}`} className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 p-3 sm:px-4 sm:py-3 border border-white/10 rounded-sm bg-[#121212] hover:border-[#29B6E8]/60 transition min-w-0 overflow-hidden">
+    <div data-testid={`profile-reference-${item.id}`} className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 p-3 sm:px-4 sm:py-3 border border-white/10 rounded-sm bg-[#121212] hover:border-brand/60 transition min-w-0 overflow-hidden">
       <div className="flex items-start gap-3 min-w-0 flex-1 w-full">
-        <div className={`w-10 h-10 rounded-sm border flex items-center justify-center shrink-0 ${isFastlap || isSeason ? "border-honor/35 bg-honor/10 text-honor" : "border-[#29B6E8]/35 bg-[#29B6E8]/10 text-[#29B6E8]"}`}>
+        <div className={`w-10 h-10 rounded-sm border flex items-center justify-center shrink-0 ${isFastlap || isSeason ? "border-honor/35 bg-honor/10 text-honor" : "border-brand/35 bg-brand/10 text-brand"}`}>
           {isFastlap ? <Radio className="w-5 h-5" /> : <Trophy className="w-5 h-5" />}
         </div>
         <div className="min-w-0 flex-1">
           <div className="flex items-center gap-2 flex-wrap">
-            <span className={`tls-type-label ${isFastlap || isSeason ? "text-honor" : "text-[#29B6E8]"}`}>{referenceKindLabel(item.kind)}</span>
+            <span className={`tls-type-label ${isFastlap || isSeason ? "text-honor" : "text-brand"}`}>{referenceKindLabel(item.kind)}</span>
             {isSeason && item.points != null && <span className="tls-type-label text-honor border border-honor/35 px-1.5 py-0.5 rounded-sm">{item.points} Jahrespunkte</span>}
             {item.time_str && <span className="tls-type-label text-white/70 border border-white/10 px-1.5 py-0.5 rounded-sm break-all">{showLapTime(item.time_str)}</span>}
             {item.internal ? <InternalTag testId={`internal-tag-reference-${item.id}`} /> : null}
@@ -1382,7 +1382,7 @@ function QuickStat({ icon: Icon, label, value, color = "#FFFFFF", glory = false,
 function TournamentRow({ t, expanded = false }) {
   const date = t.start_date ? asInstant(t.start_date) : null;
   return (
-    <Link to={`/tournaments/${t.slug || t.id}`} data-testid={`profile-tournament-${t.slug}`} className="flex items-center justify-between gap-3 px-4 py-3 border border-white/10 rounded-sm bg-[#121212] hover:border-[#29B6E8]/60 transition">
+    <Link to={`/tournaments/${t.slug || t.id}`} data-testid={`profile-tournament-${t.slug}`} className="flex items-center justify-between gap-3 px-4 py-3 border border-white/10 rounded-sm bg-[#121212] hover:border-brand/60 transition">
       <div className="min-w-0 flex-1">
         <div className="flex items-center gap-2 flex-wrap">
           <StatusBadge status={t.status} />
@@ -1407,7 +1407,7 @@ function EmptyState({ text, action = null, testId }) {
   return (
     <div className="py-12 text-center text-quiet tls-type-label" data-testid={testId}>
       {text}
-      {action && <> – <Link to={action.to} className="text-[#29B6E8] hover:underline">{action.label}</Link></>}
+      {action && <> – <Link to={action.to} className="text-brand hover:underline">{action.label}</Link></>}
     </div>
   );
 }

@@ -46,9 +46,9 @@ function DashboardAvatar({ user, isClubMember }) {
   return (
     <div
       className={`tls-type-section w-16 h-16 md:w-20 md:h-20 shrink-0 overflow-hidden border-2 ${
-        isClubMember ? "border-honor/70 shadow-[0_0_28px_rgba(255,215,0,0.14)]" : "border-[#29B6E8]/60 shadow-[0_0_28px_rgba(41,182,232,0.12)]"
+        isClubMember ? "border-honor/70 shadow-[0_0_28px_rgba(255,215,0,0.14)]" : "border-brand/60 shadow-[0_0_28px_rgba(35,170,225,0.12)]"
       } rounded-sm bg-[#0A0A0A] flex items-center justify-center ${
-        isClubMember ? "text-honor" : "text-[#29B6E8]"
+        isClubMember ? "text-honor" : "text-brand"
       }`}
     >
       {avatarUrl && !imageFailed ? (
@@ -62,7 +62,7 @@ function DashboardAvatar({ user, isClubMember }) {
 
 function Pill({ children, tone = "cyan", testId }) {
   const tones = {
-    cyan: "border-[#29B6E8]/50 text-[#29B6E8] bg-[#29B6E8]/10",
+    cyan: "border-brand/50 text-brand bg-brand/10",
     gold: "border-honor/50 text-honor bg-honor/10",
     grey: "border-white/15 text-white/60 bg-white/5",
   };
@@ -86,7 +86,7 @@ function TimelineRow({ item, live = false }) {
     <Link
       to={item.href}
       data-testid={`dashboard-timeline-${item.id}`}
-      className={`flex flex-wrap items-center gap-3 px-3 py-3 border-b border-white/5 last:border-b-0 transition hover:bg-white/[0.03] ${live ? "bg-[#29B6E8]/5" : ""}`}
+      className={`flex flex-wrap items-center gap-3 px-3 py-3 border-b border-white/5 last:border-b-0 transition hover:bg-white/[0.03] ${live ? "bg-brand/5" : ""}`}
     >
       <div className="shrink-0 w-14 text-center">
         <div className="tls-type-label text-quiet">{item.kind === "event" ? "Event" : "Turnier"}</div>
@@ -266,11 +266,11 @@ export default function DashboardPage() {
 
             <section className="border border-white/10 rounded-sm bg-[#121212] p-5" data-testid="dashboard-timeline">
               <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2 mb-3">
-                <h2 className="tls-type-section flex items-center gap-2"><CalendarDays className="w-4 h-4 text-[#29B6E8]" /> Nächste Termine</h2>
+                <h2 className="tls-type-section flex items-center gap-2"><CalendarDays className="w-4 h-4 text-brand" /> Nächste Termine</h2>
                 {hasDates ? (
                   <div className="flex items-center gap-3 tls-type-label">
-                    <Link to="/tournaments" className="tls-hit text-[#29B6E8] hover:underline">Turniere</Link>
-                    <Link to="/events" className="tls-hit text-[#29B6E8] hover:underline">Events</Link>
+                    <Link to="/tournaments" className="tls-hit text-brand hover:underline">Turniere</Link>
+                    <Link to="/events" className="tls-hit text-brand hover:underline">Events</Link>
                   </div>
                 ) : null}
               </div>
@@ -281,7 +281,7 @@ export default function DashboardPage() {
                 </div>
               ) : (
                 <div className="tls-type-small text-white/50">
-                  Keine Termine – <Link to="/events" className="text-[#29B6E8] hover:underline">zu den Events</Link> oder <Link to="/tournaments" className="text-[#29B6E8] hover:underline">zu den Turnieren</Link>.
+                  Keine Termine – <Link to="/events" className="text-brand hover:underline">zu den Events</Link> oder <Link to="/tournaments" className="text-brand hover:underline">zu den Turnieren</Link>.
                 </div>
               )}
               {timeline.moreCount > 0 ? <div className="mt-2 tls-type-small text-quiet">{timeline.moreCount} weitere unter Turniere und Events.</div> : null}
@@ -289,7 +289,7 @@ export default function DashboardPage() {
 
             {matches.length > 0 && (
               <section className="border border-white/10 rounded-sm bg-[#121212] p-5" data-testid="dashboard-matches">
-                <h2 className="tls-type-section mb-4 flex items-center gap-2"><Trophy className="w-4 h-4 text-[#29B6E8]" /> Meine aktiven Matches</h2>
+                <h2 className="tls-type-section mb-4 flex items-center gap-2"><Trophy className="w-4 h-4 text-brand" /> Meine aktiven Matches</h2>
                 <div className="space-y-3">
                   {matches.map((m) => <DashboardMatchCard key={m.id} match={m} testId={`dashboard-match-${m.id}`} />)}
                 </div>
@@ -382,7 +382,7 @@ function DashboardMatchCard({ match, staff = false, testId }) {
         : "Match öffnen";
   const tone = disputed
     ? "border-warn/50 bg-warn/5 hover:border-warn"
-    : attention ? "border-warn/45 bg-warn/5 hover:border-warn" : "border-white/10 hover:border-[#29B6E8]/60";
+    : attention ? "border-warn/45 bg-warn/5 hover:border-warn" : "border-white/10 hover:border-brand/60";
   return (
     <Link
       to={`/matches/${match.id}`}

@@ -63,7 +63,7 @@ export function DutyRequestSheet({ block, area, areas = [], days = [], swaps = [
           <div className="space-y-1.5" role="radiogroup" aria-label="Was wünschst du dir?">
             {kinds.map((row) => (
               <label key={row.key} data-testid={`duty-request-kind-${row.key}`}
-                className={`flex min-h-11 cursor-pointer items-start gap-3 rounded-sm border px-3 py-2.5 transition-colors duration-fast ease-tls ${form.kind === row.key ? "border-[#29B6E8]/60 bg-[#29B6E8]/10" : "border-white/10 hover:border-white/25"}`}>
+                className={`flex min-h-11 cursor-pointer items-start gap-3 rounded-sm border px-3 py-2.5 transition-colors duration-fast ease-tls ${form.kind === row.key ? "border-brand/60 bg-brand/10" : "border-white/10 hover:border-white/25"}`}>
                 <input type="radio" name="duty-request-kind" value={row.key} checked={form.kind === row.key} onChange={() => set("kind", row.key)}
                   className="mt-1 h-4 w-4 shrink-0 accent-[var(--tls-cyan)]" />
                 <span className="min-w-0">

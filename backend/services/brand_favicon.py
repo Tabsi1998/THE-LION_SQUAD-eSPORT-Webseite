@@ -8,6 +8,7 @@ Akzentfarbe. Reine Bildlogik oben, ohne Datenbank; die Route in ``settings_route
 """
 from __future__ import annotations
 
+from services.brand_colors import BRAND_RGB
 import io
 import uuid
 from pathlib import Path
@@ -23,7 +24,7 @@ FRONTEND_BRAND_DIR = REPO_ROOT / "frontend" / "public" / "assets" / "brand"
 BUILTIN_MASCOT = "/assets/brand/tls-mascot.png"
 # Die Fassungen für dunklen Hintergrund sind die hellen Bilder - genau die kommen auf den Kreis.
 SOURCE_ORDER = ("favicon_dark_url", "mascot_url", "logo_dark_url")
-DEFAULT_COLOR = (41, 182, 232)  # #29B6E8
+DEFAULT_COLOR = BRAND_RGB  # #23AAE1
 SIZE = 512
 LOGO_SHARE = 0.66
 

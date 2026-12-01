@@ -14,6 +14,7 @@ Privat: Den Rückblick sieht nur die Person selbst; das Bild lädt sie mit ihrer
 """
 from __future__ import annotations
 
+from services.brand_colors import brand_or_default
 import re
 from collections import defaultdict
 from datetime import datetime
@@ -231,7 +232,7 @@ async def _achievements(db, user_id: str, year: int) -> dict:
         material = tier.get("material") or "bronze"
         rows.append({"name": achievement_names.name_for(tier, form) or achievement_names.name_for(group, form) or "Erfolg", "points": int(tier.get("points") or 0), "rank": int(tier.get("rank") or 0),
                      "material_name": tier.get("material_name") or MATERIALS.get(material, {}).get("name"),
-                     "material_color": tier.get("material_color") or MATERIALS.get(material, {}).get("color", GOLD)})
+                     "material_color": brand_or_default(tier.get("material_color"), MATERIALS.get(material, {}).get("color", GOLD))})
     rows.sort(key=lambda row: (-row["rank"], -row["points"], row["name"]))
     return {"count": len(rows), "points": sum(row["points"] for row in rows), "top": rows[:3]}
 

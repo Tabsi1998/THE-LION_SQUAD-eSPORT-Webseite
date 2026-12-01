@@ -53,7 +53,7 @@ function LegalArticle({ title, intro, updatedAt, children }) {
     <PublicLayout>
       <article className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-12">
         <Breadcrumbs items={[{ label: title }]} />
-        <p className="mt-4 tls-type-label text-[#29B6E8]">Rechtliches</p>
+        <p className="mt-4 tls-type-label text-brand">Rechtliches</p>
         <h1 className="tls-type-title mt-2">{title}</h1>
         <p className="mt-3 tls-lead" data-testid="legal-intro">{intro}</p>
         {formattedUpdatedAt && <p className="mt-2 tls-type-small text-quiet">Stand: {formattedUpdatedAt}</p>}

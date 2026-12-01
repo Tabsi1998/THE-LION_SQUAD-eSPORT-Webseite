@@ -1,4 +1,5 @@
 """PDF export service using reportlab. Brand-consistent THE LION SQUAD PDFs."""
+from services.brand_colors import BRAND_HEX
 import io
 import os
 import re
@@ -35,7 +36,7 @@ def club_now() -> datetime:
 
 # Bildschirmfarben der Plattform. Sie bleiben als schmale Linien und Akzente,
 # tragen aber keinen Text auf hellem Grund.
-CYAN = colors.HexColor("#29B6E8")
+CYAN = colors.HexColor(BRAND_HEX)
 GOLD = colors.HexColor("#D6B45F")
 BLACK = colors.HexColor("#0A0A0A")
 WHITE = colors.white
@@ -51,7 +52,7 @@ RULE = colors.HexColor("#D7DDE4")
 TINT = colors.HexColor("#F3F6F9")
 # Das Cyan des Bildschirms hat auf hellem Grund zu wenig Kontrast: Text nimmt
 # die dunklere Variante, Linien weiter die helle.
-CYAN_INK = colors.HexColor("#10688A")
+CYAN_INK = colors.HexColor("#125B7B")
 GOLD_INK = colors.HexColor("#8A6D22")
 MUTED = INK_SOFT
 DARK = TINT
@@ -1616,7 +1617,7 @@ def _rules_inline(text: str, anchors) -> str:
         if match.group(1):
             out += f"[Bild: {escape(match.group(2))}]"
         elif _RULES_SAFE_LINK.match(target) or (target.startswith("#") and target[1:] in anchors):
-            out += f'<a href="{escape(target, {chr(34): "&quot;"})}" color="#10688A"><u>{label}</u></a>'
+            out += f'<a href="{escape(target, {chr(34): "&quot;"})}" color="#125B7B"><u>{label}</u></a>'
         else:
             out += label
         last = match.end()
@@ -1837,7 +1838,7 @@ def _rules_change_box(document: dict, styles: dict, anchors) -> list:
     for row in marked:
         word = "Neu" if row["mark"] == "new" else "Geändert"
         title = escape(_rules_pdf_text(row.get("title") or "Einleitung"))
-        link = f'<a href="#{escape(row["anchor"])}" color="#10688A"><u>{title}</u></a>' if row["anchor"] in anchors else title
+        link = f'<a href="#{escape(row["anchor"])}" color="#125B7B"><u>{title}</u></a>' if row["anchor"] in anchors else title
         story.append(Paragraph(f"{word}: {link}", styles["toc"]))
     for row in removed:
         story.append(Paragraph(f"Entfernt: {escape(_rules_pdf_text(row.get('title') or 'Einleitung'))}", styles["toc"]))
@@ -1883,7 +1884,7 @@ def pdf_league_rules(document: dict, pdf_branding: dict | None = None) -> bytes:
         story.append(Paragraph("Inhalt", styles["h2"]))
         for row in headed:
             indent = "&nbsp;&nbsp;&nbsp;" if int(row.get("level") or 0) > 1 else ""
-            story.append(Paragraph(f'{indent}<a href="#{escape(row["anchor"])}" color="#10688A">{escape(_rules_pdf_text(row["title"]))}</a>', styles["toc"]))
+            story.append(Paragraph(f'{indent}<a href="#{escape(row["anchor"])}" color="#125B7B">{escape(_rules_pdf_text(row["title"]))}</a>', styles["toc"]))
         story.append(Spacer(1, 8))
     for row in sections:
         marked = bool(row.get("mark"))
@@ -1911,7 +1912,7 @@ SPONSOR_TIER_STYLES = {
     "silver": ("#A9A9A9", "#E6E6E6", "#D4D4D4", "#A3A3A3", INK, INK),
     "gold": ("#C39410", "#FFD84A", "#F2C200", "#C39410", INK, INK),
     "platinum": ("#BCD4E2", "#EAF2F8", "#CFE0EC", "#BCD4E2", INK, INK),
-    "main": ("#10688A", "#29B6E8", "#29B6E8", "#10688A", INK, WHITE),
+    "main": ("#125B7B", BRAND_HEX, BRAND_HEX, "#125B7B", INK, WHITE),
 }
 REPORT_BAND_H = 5.0 * cm
 REPORT_BAND_INK = colors.HexColor("#050709")
@@ -2125,9 +2126,9 @@ def _report_band(canvas, doc, branding: dict) -> None:
     canvas.rect(0, bottom, width, REPORT_BAND_H, fill=1, stroke=0)
     # Volle Farben mit Verlauf statt Deckkraft: manche Betrachter lassen Transparenz weg und zeigten dann grelle Flächen.
     for points, start, end, gradient in (
-        (((0, height), (width * 0.34, height), (0, height - REPORT_BAND_H * 0.85)), "#145F84", "#050709", ((0, height), (width * 0.2, height - REPORT_BAND_H * 0.55))),
-        (((width * 0.58, height), (width, height), (width, bottom), (width * 0.71, bottom)), "#0B2C3D", "#11506F", ((width * 0.6, height), (width, bottom))),
-        (((width * 0.71, bottom), (width, height - REPORT_BAND_H * 0.40), (width, bottom)), "#13668C", "#1C86B3", ((width * 0.71, bottom), (width, height - REPORT_BAND_H * 0.4))),
+        (((0, height), (width * 0.34, height), (0, height - REPORT_BAND_H * 0.85)), "#155376", "#050709", ((0, height), (width * 0.2, height - REPORT_BAND_H * 0.55))),
+        (((width * 0.58, height), (width, height), (width, bottom), (width * 0.71, bottom)), "#0A2331", "#124561", ((width * 0.6, height), (width, bottom))),
+        (((width * 0.71, bottom), (width, height - REPORT_BAND_H * 0.40), (width, bottom)), "#155A7D", "#1F78A3", ((width * 0.71, bottom), (width, height - REPORT_BAND_H * 0.4))),
     ):
         canvas.saveState()
         path = canvas.beginPath()

@@ -59,8 +59,8 @@ function SquadChoice({ rows, chosen, onChoose }) {
           const free = isSelectable(row);
           return (
             <li key={row.squad_id} data-testid={`apply-squad-row-${row.squad_id}`}>
-              <label className={`flex min-h-[56px] items-start gap-3 rounded-sm border px-3 py-3 ${chosen === row.squad_id ? "border-[#29B6E8]/70 bg-[#29B6E8]/10" : "border-white/10 bg-[#0A0A0A]"} ${free ? "cursor-pointer" : "opacity-70"}`}>
-                <input type="radio" name="apply-squad" className="mt-1 accent-[#29B6E8]" checked={chosen === row.squad_id} disabled={!free} onChange={() => onChoose(row.squad_id)} data-testid={`apply-squad-${row.squad_id}`} />
+              <label className={`flex min-h-[56px] items-start gap-3 rounded-sm border px-3 py-3 ${chosen === row.squad_id ? "border-brand/70 bg-brand/10" : "border-white/10 bg-[#0A0A0A]"} ${free ? "cursor-pointer" : "opacity-70"}`}>
+                <input type="radio" name="apply-squad" className="mt-1 accent-brand" checked={chosen === row.squad_id} disabled={!free} onChange={() => onChoose(row.squad_id)} data-testid={`apply-squad-${row.squad_id}`} />
                 <span className="min-w-0 flex-1">
                   <span className="block font-semibold text-white [overflow-wrap:anywhere]">{row.display_name}</span>
                   <span className="block tls-type-small text-white/55">{row.member_count} Spieler im Kader</span>
@@ -98,9 +98,9 @@ function OpenPoints({ row, solo }) {
   const warnings = row.warnings || [];
   if (!warnings.length && !row.shortfall) return null;
   return (
-    <div className="rounded-sm border border-[#29B6E8]/30 bg-[#29B6E8]/5 p-3" data-testid="apply-warnings">
+    <div className="rounded-sm border border-brand/30 bg-brand/5 p-3" data-testid="apply-warnings">
       <p className="flex items-start gap-2 tls-type-small font-semibold text-white/90">
-        <Info className="mt-0.5 h-4 w-4 shrink-0 text-[#29B6E8]" aria-hidden="true" />
+        <Info className="mt-0.5 h-4 w-4 shrink-0 text-brand" aria-hidden="true" />
         <span>Die Anmeldung geht trotzdem. Bis zum ersten Spiel noch nachtragen:</span>
       </p>
       {row.shortfall ? <p className="mt-2 tls-type-small text-white/85 [overflow-wrap:anywhere]" data-testid="apply-shortfall">{row.shortfall}</p> : null}
@@ -136,7 +136,7 @@ function CheckStep({ row, seasonProblems, platform, solo }) {
           </ul>
           {/* Solo-Liga: Diese Gründe (Antrag, Staffel, Sperre, Mitgliedschaft) behebt niemand im Profil - kein Link. Was im Profil fehlt, steht unten. */}
           {solo ? null : (
-            <Link to={`/teams?team=${encodeURIComponent(row.team_id)}`} data-testid="apply-team-link" className="mt-3 inline-flex items-center gap-1 tls-type-small font-semibold text-[#29B6E8] hover:underline">Kader und Rollen ändern</Link>
+            <Link to={`/teams?team=${encodeURIComponent(row.team_id)}`} data-testid="apply-team-link" className="mt-3 inline-flex items-center gap-1 tls-type-small font-semibold text-brand hover:underline">Kader und Rollen ändern</Link>
           )}
         </div>
       ) : (
@@ -160,16 +160,16 @@ function ConsentStep({ rules, privacy, acceptRules, acceptPrivacy, onRules, onPr
           <a href={`${API}${rules.pdf_url.replace(/^\/api/, "")}`} target="_blank" rel="noopener noreferrer" className={QUIET}><FileText className="h-4 w-4" aria-hidden="true" /> PDF</a>
         </div>
         <label className="mt-3 flex min-h-[44px] items-start gap-2 tls-type-small text-white/90">
-          <input type="checkbox" className="mt-1 accent-[#29B6E8]" checked={acceptRules} onChange={(event) => onRules(event.target.checked)} data-testid="apply-accept-rules" />
+          <input type="checkbox" className="mt-1 accent-brand" checked={acceptRules} onChange={(event) => onRules(event.target.checked)} data-testid="apply-accept-rules" />
           <span>{solo ? "Ich habe die Regeln gelesen und stimme zu." : "Ich habe die Regeln gelesen und stimme für mein Co-Team zu."}</span>
         </label>
       </div>
       <div className="rounded-sm border border-white/10 bg-[#0A0A0A] p-3">
         <p className="font-semibold text-white">Datenschutz</p>
         <p className="mt-1 whitespace-pre-line tls-type-body text-white/70 [overflow-wrap:anywhere]" data-testid="apply-privacy-text">{privacy.text}</p>
-        <a href={privacy.url} target="_blank" rel="noopener noreferrer" data-testid="apply-privacy-link" className="mt-1 inline-flex items-center gap-1 tls-type-small font-semibold text-[#29B6E8] hover:underline">Datenschutzerklärung <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" /></a>
+        <a href={privacy.url} target="_blank" rel="noopener noreferrer" data-testid="apply-privacy-link" className="mt-1 inline-flex items-center gap-1 tls-type-small font-semibold text-brand hover:underline">Datenschutzerklärung <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" /></a>
         <label className="mt-3 flex min-h-[44px] items-start gap-2 tls-type-small text-white/90">
-          <input type="checkbox" className="mt-1 accent-[#29B6E8]" checked={acceptPrivacy} onChange={(event) => onPrivacy(event.target.checked)} data-testid="apply-accept-privacy" />
+          <input type="checkbox" className="mt-1 accent-brand" checked={acceptPrivacy} onChange={(event) => onPrivacy(event.target.checked)} data-testid="apply-accept-privacy" />
           <span>Ich habe den Hinweis gelesen und stimme zu.</span>
         </label>
       </div>

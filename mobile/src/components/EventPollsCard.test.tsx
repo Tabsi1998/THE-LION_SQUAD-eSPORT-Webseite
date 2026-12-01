@@ -156,7 +156,7 @@ test("Schild: offen weiß, abgestimmt Cyan, beendet grau", async () => {
   await render(<EventPollsCard eventId="e1" polls={[OPEN, voted, closed]} signedIn onSignIn={jest.fn()} />);
   const colorOf = (id: string) => StyleSheet.flatten(within(screen.getByTestId(`event-poll-${id}-status`)).getByTestId("status-badge-text").props.style).color;
   expect(colorOf("p1")).toBe("rgba(255, 255, 255, 0.88)");
-  expect(colorOf("p2")).toBe("#29B6E8");
+  expect(colorOf("p2")).toBe("#23AAE1");
   expect(colorOf("p3")).toBe("#A1A1AA");
 });
 

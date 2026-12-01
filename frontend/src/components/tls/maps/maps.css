@@ -40,7 +40,7 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  color: rgb(41 182 232 / 0.35);
+  color: rgb(var(--tls-brand-rgb) / 0.35);
 }
 .tls-map-card__shade {
   position: absolute;
@@ -84,15 +84,15 @@
 @media (hover: hover) and (pointer: fine) {
   .tls-map-card:hover {
     transform: translateY(calc(-2px * var(--tls-motion-on)));
-    border-color: rgb(41 182 232 / 0.5);
-    box-shadow: 0 16px 32px -22px rgb(41 182 232 / 0.6);
+    border-color: rgb(var(--tls-brand-rgb) / 0.5);
+    box-shadow: 0 16px 32px -22px rgb(var(--tls-brand-rgb) / 0.6);
   }
   .tls-map-card:hover .tls-map-card__img { transform: scale(calc(1 + 0.03 * var(--tls-motion-on))); }
 }
 /* Antippen: kurz anheben, wie die Maus - auf dem Handy die einzige Rückmeldung. */
 .tls-map-card:active {
   transform: translateY(calc(-2px * var(--tls-motion-on)));
-  border-color: rgb(41 182 232 / 0.5);
+  border-color: rgb(var(--tls-brand-rgb) / 0.5);
   transition-duration: var(--tls-motion-fast);
 }
 
@@ -172,14 +172,14 @@
 .tls-veto-card[data-role="banned"] .tls-veto-card__img { filter: grayscale(1) brightness(0.5); }
 .tls-veto-card[data-role="banned"] .tls-veto-card__name { color: rgb(255 255 255 / 0.55); text-decoration: line-through; text-decoration-color: rgb(255 255 255 / 0.35); }
 .tls-veto-card[data-played="false"]:not([data-role="banned"]) { opacity: 0.65; }
-.tls-veto-card[data-outcome="win"] { border-color: rgb(41 182 232 / 0.75); }
+.tls-veto-card[data-outcome="win"] { border-color: rgb(var(--tls-brand-rgb) / 0.75); }
 .tls-veto-card[data-outcome="win"] .tls-veto-card__word { color: var(--tls-cyan); }
 .tls-veto-card[data-outcome="win"]::after {
   content: "";
   position: absolute;
   inset: 0;
   pointer-events: none;
-  box-shadow: inset 0 0 0 2px rgb(41 182 232 / 0.9), 0 0 18px rgb(41 182 232 / 0.45);
+  box-shadow: inset 0 0 0 2px rgb(var(--tls-brand-rgb) / 0.9), 0 0 18px rgb(var(--tls-brand-rgb) / 0.45);
   opacity: 0;
   animation: tls-veto-glow calc(var(--tls-motion-slow) * 2) var(--tls-ease) forwards;
   animation-delay: calc(var(--tls-i, 0) * 40ms * var(--tls-motion-on) + var(--tls-motion-mid));

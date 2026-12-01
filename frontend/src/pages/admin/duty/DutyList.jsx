@@ -32,8 +32,8 @@ export function DutyList({ rows, testId = "duty-list" }) {
         const Icon = kind.icon;
         const roles = dutyRoles(row);
         return (
-          <li key={`${row.kind}-${row.id}`} data-testid={`duty-row-${row.id}`} className={`rounded-sm border bg-[#121212] p-4 md:flex md:items-center md:gap-4 ${row.today ? "border-[#29B6E8]/40" : "border-white/10"}`}>
-            <div className={`tls-type-label tabular-nums md:w-40 md:shrink-0 ${row.today ? "text-[#29B6E8]" : "text-white/55"}`} data-testid={`duty-when-${row.id}`}>
+          <li key={`${row.kind}-${row.id}`} data-testid={`duty-row-${row.id}`} className={`rounded-sm border bg-[#121212] p-4 md:flex md:items-center md:gap-4 ${row.today ? "border-brand/40" : "border-white/10"}`}>
+            <div className={`tls-type-label tabular-nums md:w-40 md:shrink-0 ${row.today ? "text-brand" : "text-white/55"}`} data-testid={`duty-when-${row.id}`}>
               {dutyWhen(row)}
             </div>
             <div className="mt-1 min-w-0 flex-1 md:mt-0">

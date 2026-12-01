@@ -17,7 +17,7 @@ test("Gold, Silber, Bronze - sonst Vereinsblau ohne Beschriftung", () => {
   expect(awardTone(cup)).toEqual({ color: "#FFD700", label: "Gold" });
   expect(awardTone({ rank: 2 }).label).toBe("Silber");
   expect(awardTone(bronze).label).toBe("Bronze");
-  expect(awardTone(part)).toEqual({ color: "#29B6E8", label: "" });
+  expect(awardTone(part)).toEqual({ color: "#23AAE1", label: "" });
 });
 
 test("Trophäen zuerst, dann das Neueste", () => {

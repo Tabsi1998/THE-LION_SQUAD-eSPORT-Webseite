@@ -78,7 +78,7 @@ export function MapPoolPanel({ tournamentId, canEdit = true }) {
       />
       {data.game && (data.stages || []).length ? (
         <section className="border border-white/10 rounded-sm bg-[#121212] p-4" aria-labelledby="stage-pools-heading" data-testid="stage-pools">
-          <h3 id="stage-pools-heading" className="tls-type-label text-[#29B6E8]">Phasen</h3>
+          <h3 id="stage-pools-heading" className="tls-type-label text-brand">Phasen</h3>
           <p className="mt-0.5 tls-type-small text-white/50">Eine Phase mit eigenem Pool, etwa ein Finale mit anderen Maps, überschreibt den des Turniers.</p>
           <ul className="mt-3 space-y-2">
             {data.stages.map((row) => (

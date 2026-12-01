@@ -92,7 +92,7 @@ export default function AdminStickersPage() {
   return (
     <AdminLayout>
       <div className="mb-6">
-        <span className="tls-type-label text-[#29B6E8]">Content</span>
+        <span className="tls-type-label text-brand">Content</span>
         <h1 className="tls-type-title mt-1"><ShortCaps>Sticker</ShortCaps></h1>
         <p className="mt-2 text-white/60 tls-type-body max-w-2xl">
           Sticker für Team-, Turnier-, Match- und Direktchats, im Web und in der App. Eigene Pakete stehen in der Auswahl vor dem Startpaket.
@@ -113,7 +113,7 @@ export default function AdminStickersPage() {
                 className="w-full bg-[#0A0A0A] border border-white/10 px-3 py-2 rounded-sm text-sm"
               />
             </label>
-            <button type="submit" disabled={!newPackName.trim()} className="px-4 py-2 bg-[#29B6E8] text-black tls-type-label rounded-sm inline-flex items-center gap-2 disabled:opacity-45">
+            <button type="submit" disabled={!newPackName.trim()} className="px-4 py-2 bg-brand text-black tls-type-label rounded-sm inline-flex items-center gap-2 disabled:opacity-45">
               <Plus className="w-4 h-4" /> Paket anlegen
             </button>
           </form>
@@ -143,9 +143,9 @@ export default function AdminStickersPage() {
           {source && (
             <p className="mt-1 tls-type-small text-white/45">
               {source.source}, {source.license}-Lizenz ·{" "}
-              <a href={resolveMediaUrl(source.license_url)} target="_blank" rel="noreferrer" className="text-[#29B6E8] hover:underline">Lizenztext</a>
+              <a href={resolveMediaUrl(source.license_url)} target="_blank" rel="noreferrer" className="text-brand hover:underline">Lizenztext</a>
               {" · "}
-              <a href={source.project_url} target="_blank" rel="noreferrer" className="text-[#29B6E8] hover:underline">Projekt</a>
+              <a href={source.project_url} target="_blank" rel="noreferrer" className="text-brand hover:underline">Projekt</a>
               . Fest mitgeliefert: abschalten geht, ändern nicht.
             </p>
           )}
@@ -202,7 +202,7 @@ function PackCard({ pack, onToggle, onRename, onDelete, onAdd, onDeleteSticker, 
                 className="w-full bg-[#0A0A0A] border border-white/10 px-3 py-1.5 rounded-sm text-sm"
               />
             </label>
-            <button type="submit" aria-label="Namen speichern" className="p-1.5 text-[#29B6E8] hover:text-white"><Check className="w-4 h-4" /></button>
+            <button type="submit" aria-label="Namen speichern" className="p-1.5 text-brand hover:text-white"><Check className="w-4 h-4" /></button>
             <button type="button" aria-label="Abbrechen" onClick={() => setDraftName(null)} className="p-1.5 text-white/40 hover:text-white"><X className="w-4 h-4" /></button>
           </form>
         ) : (
@@ -216,15 +216,15 @@ function PackCard({ pack, onToggle, onRename, onDelete, onAdd, onDeleteSticker, 
         )}
         <div className="flex flex-wrap items-center gap-2">
           <label className="inline-flex items-center gap-2 tls-type-small text-white/70">
-            <input type="checkbox" checked={pack.active} onChange={() => onToggle(pack)} className="accent-[#29B6E8]" />
+            <input type="checkbox" checked={pack.active} onChange={() => onToggle(pack)} className="accent-brand" />
             Im Chat anbieten
           </label>
           {!pack.builtin && (
             <>
-              <button type="button" onClick={onAdd} className="px-3 py-1.5 border border-[#29B6E8]/40 text-[#29B6E8] rounded-sm tls-type-label inline-flex items-center gap-1.5 hover:bg-[#29B6E8]/10">
+              <button type="button" onClick={onAdd} className="px-3 py-1.5 border border-brand/40 text-brand rounded-sm tls-type-label inline-flex items-center gap-1.5 hover:bg-brand/10">
                 <Plus className="w-3.5 h-3.5" /> Sticker
               </button>
-              <button type="button" aria-label={`${pack.name} umbenennen`} onClick={() => setDraftName(pack.name)} className="p-1.5 text-white/40 hover:text-[#29B6E8]"><Pencil className="w-4 h-4" /></button>
+              <button type="button" aria-label={`${pack.name} umbenennen`} onClick={() => setDraftName(pack.name)} className="p-1.5 text-white/40 hover:text-brand"><Pencil className="w-4 h-4" /></button>
               <button type="button" aria-label={`${pack.name} löschen`} onClick={() => onDelete(pack)} className="p-1.5 text-white/40 hover:text-live"><Trash2 className="w-4 h-4" /></button>
             </>
           )}

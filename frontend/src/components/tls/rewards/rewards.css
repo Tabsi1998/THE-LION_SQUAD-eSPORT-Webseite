@@ -3,7 +3,7 @@
    mehrere gestaffelt über --tls-i. Wege hängen an --tls-motion-on; mit „Bewegung reduzieren“ steht alles still. */
 
 .tls-reward {
-  --tls-reward-rgb: 41 182 232;
+  --tls-reward-rgb: 35 170 225;
   position: relative; display: inline-grid; place-items: center; flex: none; border-radius: 10px;
 }
 .tls-reward[data-metal="gold"] { --tls-reward-rgb: 255 215 0; }
@@ -48,7 +48,7 @@
 /* Karten der Vitrine (Reiter „Trophäen“, #2425) im Raster. */
 .tls-trophy-cabinet__grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 10px; }
 .tls-reward-card {
-  --tls-reward-rgb: 41 182 232;
+  --tls-reward-rgb: 35 170 225;
   display: flex; flex-direction: column; align-items: center; gap: 6px; min-width: 0; padding: 14px 10px 12px; text-align: center; border-radius: 6px;
   background: linear-gradient(180deg, var(--tls-surface-2, #161616) 0%, var(--tls-surface-0, #0d0d0d) 100%);
   border: 1px solid rgb(var(--tls-reward-rgb) / 0.28);
@@ -68,7 +68,7 @@
 .tls-reward-card__actions button { min-height: 32px; }
 
 /* Zeremonie in Lionsquad-Blau für Plätze ohne Metall und „alle Teilnehmer“. */
-.tls-placement[data-metal="lion"] { --tls-metal-rgb: 41 182 232; }
+.tls-placement[data-metal="lion"] { --tls-metal-rgb: 35 170 225; }
 .tls-reward-moment .tls-placement__card { max-width: 30rem; }
 
 /* Titel neben dem Namen. */
@@ -77,7 +77,7 @@
 .tls-reward-chip[data-metal="bronze"] { --tls-reward-rgb: 224 160 106; }
 .tls-reward-chip {
   display: inline-flex; align-items: center; gap: 6px; max-width: 100%; padding: 3px 10px 3px 4px; border-radius: 999px;
-  border: 1px solid rgb(var(--tls-reward-rgb, 41 182 232) / 0.5); background: rgb(var(--tls-reward-rgb, 41 182 232) / 0.08);
+  border: 1px solid rgb(var(--tls-reward-rgb, 35 170 225) / 0.5); background: rgb(var(--tls-reward-rgb, 35 170 225) / 0.08);
   font-size: var(--tls-type-label-size); font-weight: 800; letter-spacing: 0.12em; text-transform: uppercase; color: #fff;
 }
 .tls-reward-chip span:last-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -104,7 +104,7 @@
   font-size: var(--tls-type-label-size); font-weight: 800; letter-spacing: 0.12em; text-transform: uppercase; color: rgb(255 255 255 / 0.6);
   transition: color var(--tls-motion-fast) ease, border-color var(--tls-motion-fast) ease, background-color var(--tls-motion-fast) ease;
 }
-.tls-trophy-filters__chip[aria-pressed="true"] { border-color: var(--tls-brand, #29B6E8); color: var(--tls-brand, #29B6E8); background: rgb(41 182 232 / 0.1); }
+.tls-trophy-filters__chip[aria-pressed="true"] { border-color: var(--tls-brand, #23AAE1); color: var(--tls-brand, #23AAE1); background: rgb(var(--tls-brand-rgb) / 0.1); }
 @media (hover: hover) and (pointer: fine) { .tls-trophy-filters__chip:hover { color: #fff; } }
 .tls-trophy-filters__row { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 8px 12px; min-width: 0; }
 .tls-trophy-filters__select { display: grid; gap: 4px; min-width: 0; flex: 1 1 9rem; max-width: 16rem; }

@@ -1,7 +1,7 @@
 // Felder für die Admin-Formulare (#434): Beschriftung, Pflichtfeld-Stern, Eingabe, Auswahl und
 // Haken sehen überall gleich aus. Vorher hatte jede Seite ihre eigene Kopie davon.
 
-export const INPUT_CLASS = "w-full bg-[#0A0A0A] border border-white/10 focus:border-[#29B6E8] px-3 py-2 rounded-sm text-white focus:outline-none disabled:opacity-50";
+export const INPUT_CLASS = "w-full bg-[#0A0A0A] border border-white/10 focus:border-brand px-3 py-2 rounded-sm text-white focus:outline-none disabled:opacity-50";
 const LABEL_CLASS = "tls-type-label text-white/60 mb-1.5";
 
 export function RequiredMark() {
@@ -76,7 +76,7 @@ export function SelectField({ label, value, onChange, options = [], required, te
   );
 }
 
-export function CheckField({ label, checked, onChange, testId, accent = "#29B6E8", hint, disabled, className = "" }) {
+export function CheckField({ label, checked, onChange, testId, accent = "#23AAE1", hint, disabled, className = "" }) {
   return (
     <label className={`flex items-start gap-2 tls-type-small text-white/75 ${disabled ? "opacity-60" : ""} ${className}`}>
       <input type="checkbox" checked={!!checked} onChange={(e) => onChange(e.target.checked)} disabled={disabled} data-testid={testId} style={{ accentColor: accent }} className="mt-1 shrink-0" />

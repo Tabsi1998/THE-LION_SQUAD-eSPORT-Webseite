@@ -51,7 +51,7 @@ export default function MemberProfilePage() {
           <div className="border border-dashed border-white/15 bg-[#121212] rounded-sm p-12 text-center">
             <UserIcon className="w-9 h-9 mx-auto text-white/20 mb-3" />
             <h1 className="tls-type-title"><ShortCaps>Mitglied nicht gefunden</ShortCaps></h1>
-            <Link to="/members" className="mt-4 inline-flex items-center gap-2 text-[#29B6E8] tls-type-label">
+            <Link to="/members" className="mt-4 inline-flex items-center gap-2 text-brand tls-type-label">
               <ArrowLeft className="w-4 h-4" /> Zur Übersicht
             </Link>
           </div>
@@ -111,7 +111,7 @@ function MemberHero({ profile }) {
       {profile.cover_url && (
         <LazyImg src={profile.cover_url} alt="" priority sizes="100vw" className="absolute inset-0 w-full h-full object-cover opacity-30" />
       )}
-      <div className="absolute inset-0 bg-[radial-gradient(circle_at_25%_25%,rgba(255,215,0,0.13),rgba(41,182,232,0.07)_36%,rgba(10,10,10,0)_70%)]" />
+      <div className="absolute inset-0 bg-[radial-gradient(circle_at_25%_25%,rgba(255,215,0,0.13),rgba(35,170,225,0.07)_36%,rgba(10,10,10,0)_70%)]" />
       <div className="absolute inset-0 bg-gradient-to-t from-[#0A0A0A] via-[#0A0A0A]/70 to-[#0A0A0A]/10" />
       <div className="relative z-10 min-h-[25rem] grid md:grid-cols-[18rem_1fr] gap-4 items-end p-5 sm:p-8">
         <div className="relative h-80 md:h-[22rem] flex items-end justify-center md:justify-start -mb-10 md:-mb-12">
@@ -176,14 +176,14 @@ function LinkedAccountCard({ account }) {
             )}
           </LevelAvatarFrame>
           <div className="min-w-0 flex-1">
-            <div className="font-black tls-wrap tls-wrap--name text-white group-hover:text-[#29B6E8]">{account.display_name || account.username}</div>
+            <div className="font-black tls-wrap tls-wrap--name text-white group-hover:text-brand">{account.display_name || account.username}</div>
             <div className="tls-type-small text-white/45 tls-wrap tls-wrap--name">@{account.username}</div>
             <div className="mt-2 flex items-center gap-2">
               <AccountLevelPill level={level} className="shrink-0 px-1.5 py-0 tls-type-small" />
               <div className="flex-1"><AccountLevelProgress level={level} progress={progress} compact /></div>
             </div>
           </div>
-          <ExternalLink className="w-4 h-4 text-white/35 group-hover:text-[#29B6E8] shrink-0" />
+          <ExternalLink className="w-4 h-4 text-white/35 group-hover:text-brand shrink-0" />
         </div>
       </Link>
     </div>

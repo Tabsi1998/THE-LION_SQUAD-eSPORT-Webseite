@@ -101,10 +101,10 @@ export function VacancyPortrait({ title, label = "", text = "", size = "lg", tes
   const role = label ? `${label} ${title}`.trim() : title;
   const contact = `/contact?topic=volunteer&subject=${encodeURIComponent(`Interesse: ${role}`)}`;
   return (
-    <div data-testid={testId} data-season-anchor="card" className={`tls-card flex flex-col min-w-0 w-full border border-dashed border-[#29B6E8]/40 rounded-sm bg-[#0B1418] overflow-hidden ${size === "lg" ? "max-w-[280px]" : "max-w-[220px]"}`}>
+    <div data-testid={testId} data-season-anchor="card" className={`tls-card flex flex-col min-w-0 w-full border border-dashed border-brand/40 rounded-sm bg-[#0B1418] overflow-hidden ${size === "lg" ? "max-w-[280px]" : "max-w-[220px]"}`}>
       <PortraitImage photo="" cutout className="w-full" />
       <div className={`flex flex-col gap-2 flex-1 ${size === "lg" ? "p-4" : "p-3"}`}>
-        <span className="tls-type-label text-[#29B6E8]">Wir suchen</span>
+        <span className="tls-type-label text-brand">Wir suchen</span>
         <span lang="de" className="tls-type-card leading-tight break-words hyphens-auto">{softBreaks(role)}</span>
         {text ? <p className="tls-type-body text-white/65">{text}</p> : null}
         <Link to={contact} data-testid={testId ? `${testId}-contact` : undefined} className="tls-btn tls-btn--secondary mt-auto inline-flex w-full justify-center px-3 py-2 rounded-sm tls-type-label">
@@ -124,7 +124,7 @@ export function BoardAvatar({ contact, testId, quiet = false }) {
       <PortraitImage photo={contact.avatar} cutout={contact.cutout} round size={AVATAR_SIZE} className="w-16 h-16 shrink-0" />
       <span className="min-w-0 flex flex-col gap-0.5">
         <RoleLine label={role.label} word={role.word} quiet={quiet} />
-        <span className="font-bold text-white leading-tight break-words group-hover:text-[#29B6E8] transition">{contact.name}</span>
+        <span className="font-bold text-white leading-tight break-words group-hover:text-brand transition">{contact.name}</span>
         {contact.gamertag ? <span className="inline-flex items-center gap-1 tls-type-small text-white/50"><Gamepad2 className="w-3 h-3" aria-hidden="true" /> {contact.gamertag}</span> : null}
       </span>
     </Wrapper>

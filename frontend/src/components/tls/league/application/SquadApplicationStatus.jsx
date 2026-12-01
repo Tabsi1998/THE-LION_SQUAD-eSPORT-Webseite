@@ -41,7 +41,7 @@ export function SquadApplicationStatus({ items = [], outlook = [], onChanged, so
       {outlook.map((row) => (
         <li key={`${row.squad_id || "solo"}-${row.season_id}`} data-testid={`squad-start-right-outlook-${row.squad_id || "solo"}-${row.season_id}`} data-state={row.state}>
           <div className="flex flex-wrap items-center gap-2">
-            {row.url ? <Link to={row.url} className="min-w-0 tls-type-small font-semibold text-[#29B6E8] hover:underline [overflow-wrap:anywhere]">{row.title}</Link>
+            {row.url ? <Link to={row.url} className="min-w-0 tls-type-small font-semibold text-brand hover:underline [overflow-wrap:anywhere]">{row.title}</Link>
               : <span className="min-w-0 tls-type-small font-semibold text-white [overflow-wrap:anywhere]">{row.title}</span>}
             <ApplicationStateBadge state="none" tone={row.state === "confirmed" ? "ok" : "quiet"} label={row.state === "confirmed" ? "Startrecht bestätigt" : "Prognose"} />
           </div>
@@ -51,7 +51,7 @@ export function SquadApplicationStatus({ items = [], outlook = [], onChanged, so
       {items.map((row) => (
         <li key={row.id} data-testid={`squad-application-${row.id}`}>
           <div className="flex flex-wrap items-center gap-2">
-            {row.url ? <Link to={row.url} className="min-w-0 tls-type-small font-semibold text-[#29B6E8] hover:underline [overflow-wrap:anywhere]">{row.title}</Link>
+            {row.url ? <Link to={row.url} className="min-w-0 tls-type-small font-semibold text-brand hover:underline [overflow-wrap:anywhere]">{row.title}</Link>
               : <span className="min-w-0 tls-type-small font-semibold text-white [overflow-wrap:anywhere]">{row.title}</span>}
             <ApplicationStateBadge state={row.status} label={teamBadge(row) || teamStateLabel(row.status, row)} tone={teamBadgeTone(row)} />
           </div>

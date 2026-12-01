@@ -87,7 +87,7 @@ function TagList({ title, tags, tone }) {
       {entries.length ? (
         <div className="flex flex-wrap gap-2">
           {entries.map(([tag, count]) => (
-            <span key={tag} className={`inline-flex items-center gap-1.5 rounded-full border px-3 h-7 tls-type-small font-bold ${tone === "good" ? "border-[#29B6E8]/40 text-[#7FDBFF]" : "border-white/15 text-white/60"}`}>
+            <span key={tag} className={`inline-flex items-center gap-1.5 rounded-full border px-3 h-7 tls-type-small font-bold ${tone === "good" ? "border-brand/40 text-[#75D2FC]" : "border-white/15 text-white/60"}`}>
               {tag} <span className="tabular-nums opacity-70">{count}</span>
             </span>
           ))}

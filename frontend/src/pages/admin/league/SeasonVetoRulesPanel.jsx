@@ -10,7 +10,7 @@ import { api, formatApiError } from "@/lib/api";
 import { KIND_OPTIONS, SECONDS, STEPS_MAX, TEAM_A_OPTIONS, TEAM_OPTIONS, emptyStep, isSystemKind, moveStep, presetModes, stepSentence, templateProblems, vetoRulesPayload } from "@/lib/leagueVeto";
 import { SeasonVetoPresets } from "./SeasonVetoPresets";
 
-const ICON = "inline-flex h-9 w-9 items-center justify-center rounded-sm text-white/55 hover:text-white disabled:opacity-30 focus-visible:outline focus-visible:outline-1 focus-visible:outline-[#29B6E8]";
+const ICON = "inline-flex h-9 w-9 items-center justify-center rounded-sm text-white/55 hover:text-white disabled:opacity-30 focus-visible:outline focus-visible:outline-1 focus-visible:outline-brand";
 
 function toForm(rules, defaults) {
   const source = rules || defaults || { enabled: false, team_a: "home", step_seconds: 60, steps: [] };
@@ -25,7 +25,7 @@ function toForm(rules, defaults) {
 function Toggle({ label, hint, checked, onChange, testId }) {
   return (
     <label className="flex min-h-[44px] items-start gap-2 tls-type-small text-white/80">
-      <input type="checkbox" checked={Boolean(checked)} onChange={(event) => onChange(event.target.checked)} className="mt-1 accent-[#29B6E8]" data-testid={testId} />
+      <input type="checkbox" checked={Boolean(checked)} onChange={(event) => onChange(event.target.checked)} className="mt-1 accent-brand" data-testid={testId} />
       <span className="min-w-0">
         <span className="block">{label}</span>
         {hint ? <span className="block tls-type-small text-white/50">{hint}</span> : null}
@@ -37,7 +37,7 @@ function Toggle({ label, hint, checked, onChange, testId }) {
 // Eine Zeile je Schritt (Fabian: übersichtlich): Nr. · Art · Modus · Wer · Position · Pfeile/Löschen; bei 390 px bricht sie in zwei
 // saubere Zeilen (Nr., Art, Modus / Wer, Position, Knöpfe). Die Felder tragen ihre Beschriftung für Vorleser, der Satz steht nur dort.
 // Ohne w-full: die Breite je Feld steht unten (sonst gewinnt w-full, und jedes Feld nimmt eine eigene Zeile).
-const FIELD = "min-h-9 rounded-sm border border-white/10 bg-[#121212] px-2 py-1 tls-type-small text-white focus:border-[#29B6E8] focus:outline-none disabled:opacity-50";
+const FIELD = "min-h-9 rounded-sm border border-white/10 bg-[#121212] px-2 py-1 tls-type-small text-white focus:border-brand focus:outline-none disabled:opacity-50";
 
 function StepRow({ step, index, count, modes, labelOf, onChange, onMove, onRemove }) {
   const set = (patch) => onChange({ ...step, ...patch });
@@ -45,7 +45,7 @@ function StepRow({ step, index, count, modes, labelOf, onChange, onMove, onRemov
   return (
     <li className="rounded-sm border border-white/10 bg-[#0A0A0A] px-2 py-1.5" data-testid={`veto-step-${index}`}>
       <div className="flex flex-wrap items-center gap-1.5">
-        <span className="w-5 shrink-0 tls-type-small tls-type-num text-[#29B6E8] sm:w-7">{number}.</span>
+        <span className="w-5 shrink-0 tls-type-small tls-type-num text-brand sm:w-7">{number}.</span>
         <select aria-label={`Schritt ${number}: Art`} className={`${FIELD} w-[6.5rem] shrink-0 sm:w-[7.5rem]`} value={step.kind} data-testid={`veto-step-${index}-kind`}
           onChange={(event) => set({ kind: event.target.value, team: isSystemKind(event.target.value) ? null : step.team || "A", position: event.target.value === "ban" ? "" : step.position })}>
           {KIND_OPTIONS.map(([value, label]) => <option key={value} value={value}>{label}</option>)}

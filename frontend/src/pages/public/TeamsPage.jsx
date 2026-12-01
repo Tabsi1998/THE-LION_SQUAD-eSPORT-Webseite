@@ -104,7 +104,7 @@ function TeamList() {
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12">
         <div className="flex items-end justify-between gap-4 flex-wrap">
           <div>
-            <span className="tls-type-label text-[#29B6E8]">Teams</span>
+            <span className="tls-type-label text-brand">Teams</span>
             <h1 className="mt-2 tls-type-title"><ShortCaps>Teams & Clans</ShortCaps></h1>
             <p className="mt-3 text-white/60 max-w-xl">Erstelle dein Team, teile den Beitrittscode und verwalte Logo, Banner, Beschreibung und Discord-Link.</p>
           </div>
@@ -184,10 +184,10 @@ function TeamCard({ team: t, levelInfo, crown = null }) {
             <TeamLogo team={t} size="md" />
           )}
           <div className="flex-1 min-w-0">
-            <div className="tls-type-label text-[#29B6E8] flex items-center gap-2">
+            <div className="tls-type-label text-brand flex items-center gap-2">
               <span>[{t.tag}]</span>
               {levelInfo && (
-                <span data-testid={`team-level-chip-${t.tag}`} className="px-1.5 py-0.5 border border-[#29B6E8]/40 rounded-full tls-type-small font-black bg-[#29B6E8]/10">LVL {levelInfo.level}</span>
+                <span data-testid={`team-level-chip-${t.tag}`} className="px-1.5 py-0.5 border border-brand/40 rounded-full tls-type-small font-black bg-brand/10">LVL {levelInfo.level}</span>
               )}
               {crown === "gold" && (
                 <span data-testid={`team-crown-chip-${t.tag}`} className="px-1.5 py-0.5 border border-honor/50 rounded-full tls-type-small font-black bg-honor/10 text-honor inline-flex items-center gap-1">
@@ -278,7 +278,7 @@ function TeamDetail({ id }) {
         <div className="p-20 text-center" data-testid="team-missing">
           <h1 className="tls-type-title">{dissolved ? "Team aufgelöst" : "Team nicht gefunden"}</h1>
           {dissolved ? <p className="mt-3 text-white/60">{goneDetail}</p> : null}
-          <Link to="/teams" className="inline-block mt-4 text-[#29B6E8] hover:underline">← Zu den Teams</Link>
+          <Link to="/teams" className="inline-block mt-4 text-brand hover:underline">← Zu den Teams</Link>
         </div>
       </PublicLayout>
     );
@@ -464,7 +464,7 @@ function TeamDetail({ id }) {
           <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex gap-1 tls-swipe">
             {[["overview", "Übersicht"], ["trophies", `Trophäen${trophies.length ? ` (${trophies.length})` : ""}`]].map(([key, label]) => (
               <button key={key} type="button" onClick={() => setTab(key)} data-testid={`team-tab-${key}`}
-                className={`px-4 py-3 tls-type-label whitespace-nowrap transition ${activeTab === key ? "text-[#29B6E8] border-b-2 border-[#29B6E8]" : "text-white/60 hover:text-white"}`}>
+                className={`px-4 py-3 tls-type-label whitespace-nowrap transition ${activeTab === key ? "text-brand border-b-2 border-brand" : "text-white/60 hover:text-white"}`}>
                 {label}
               </button>
             ))}
@@ -521,7 +521,7 @@ function TeamDetail({ id }) {
               const showTransfer = canChangeRoles && !isLead && !m.is_gone;
               const roleLabel = ROLE_LABELS[memberRole(team, m)];
               const roleColor = isLead ? "text-brand border-brand/40 bg-brand/5" :
-                                isCo ? "text-[#29B6E8] border-[#29B6E8]/40 bg-[#29B6E8]/5" :
+                                isCo ? "text-brand border-brand/40 bg-brand/5" :
                                 "text-white/60 border-white/10 bg-white/5";
               return (
                 <div key={m.id} data-testid={`team-member-row-${m.id}`}
@@ -573,7 +573,7 @@ function TeamDetail({ id }) {
           {actionError && <AuthFormAlert id="team-action-error">{actionError}</AuthFormAlert>}
           {user && !isMember && (
             <form onSubmit={join} className="border border-white/10 bg-[#121212] rounded-sm p-4 space-y-3">
-              <div className="tls-type-label text-[#29B6E8]">Team beitreten</div>
+              <div className="tls-type-label text-brand">Team beitreten</div>
               <input value={joinCode} onChange={(e) => { setJoinCode(e.target.value); setActionError(""); }} placeholder="Beitrittscode" required data-testid="team-join-code" className="w-full bg-[#0A0A0A] border border-white/10 px-3 py-2 rounded-sm" />
               <button disabled={mutating} data-testid="team-join-submit" className="tls-btn tls-btn--primary w-full px-4 py-2 rounded-sm tls-type-label inline-flex justify-center items-center gap-2 disabled:opacity-50"><UserPlus className="w-3.5 h-3.5" /> {mutating ? "Prüfe…" : "Beitreten"}</button>
             </form>
@@ -671,7 +671,7 @@ function TeamChat({ team, user }) {
   return (
     <section data-testid="team-chat">
       <h2 className="tls-type-section mb-4 flex items-center gap-2">
-        <MessageSquare className="w-4 h-4 text-[#29B6E8]" /> Team-Chat
+        <MessageSquare className="w-4 h-4 text-brand" /> Team-Chat
       </h2>
       <div className="border border-white/10 bg-[#121212] rounded-sm overflow-hidden">
         <div ref={scrollRef} className="max-h-96 overflow-y-auto p-4 space-y-3">
@@ -679,9 +679,9 @@ function TeamChat({ team, user }) {
             const mine = message.user_id === user?.id;
             return (
               <div key={message.id} className={`flex ${mine ? "justify-end" : "justify-start"}`}>
-                <div className={`max-w-[85%] border rounded-sm px-3 py-2 ${mine ? "border-[#29B6E8]/40 bg-[#29B6E8]/10" : "border-white/10 bg-[#0A0A0A]"}`}>
+                <div className={`max-w-[85%] border rounded-sm px-3 py-2 ${mine ? "border-brand/40 bg-brand/10" : "border-white/10 bg-[#0A0A0A]"}`}>
                   <div className="flex items-center gap-2 tls-type-small text-quiet">
-                    <span className={mine ? "text-[#29B6E8]" : "text-white/55"}>{message.author?.display_name || message.author?.username || "Benutzer"}</span>
+                    <span className={mine ? "text-brand" : "text-white/55"}>{message.author?.display_name || message.author?.username || "Benutzer"}</span>
                     {message.created_at && <span><When value={message.created_at} /></span>}
                   </div>
                   {message.message && <div className="mt-1 whitespace-pre-wrap break-words tls-type-small text-white/85"><MentionText text={message.message} /></div>}
@@ -714,7 +714,7 @@ function TeamChat({ team, user }) {
             maxLength={1500}
             placeholder="Nachricht schreiben, mit @username erwähnen..."
             className="flex-1 min-w-0"
-            textareaClassName="h-10 max-h-28 w-full resize-none bg-[#0A0A0A] border border-white/10 px-3 py-2 rounded-sm tls-type-small focus:outline-none focus:border-[#29B6E8]"
+            textareaClassName="h-10 max-h-28 w-full resize-none bg-[#0A0A0A] border border-white/10 px-3 py-2 rounded-sm tls-type-small focus:outline-none focus:border-brand"
           />
           <button type="button" onClick={send} disabled={loading || !attachments.canSend(text)} className="tls-btn tls-btn--primary inline-flex items-center gap-2 px-4 py-2 rounded-sm tls-type-label disabled:opacity-45">
             <Send className="w-3.5 h-3.5" /> Senden
@@ -798,7 +798,7 @@ function TeamModal({ team, onClose, onSaved, canDissolve = false, canChangeVisib
         {!isNew && canChangeVisibility ? (
           <div className="border border-white/10 bg-[#0A0A0A] rounded-sm p-3">
             <label className="flex items-center gap-3 min-h-11 cursor-pointer tls-type-small font-bold">
-              <input type="checkbox" checked={form.is_public !== false} onChange={(e) => set("is_public", e.target.checked)} data-testid="team-public-toggle" className="accent-[#29B6E8]" />
+              <input type="checkbox" checked={form.is_public !== false} onChange={(e) => set("is_public", e.target.checked)} data-testid="team-public-toggle" className="accent-brand" />
               Team öffentlich
             </label>
             <p className="tls-type-small text-white/55" data-testid="team-public-hint">
@@ -826,7 +826,7 @@ function TeamColorPicker({ value, onChange }) {
           onClick={() => onChange(AUTO_COLOR)}
           aria-pressed={value === AUTO_COLOR}
           data-testid="team-color-auto"
-          className={`h-9 rounded-sm border px-3 tls-type-small font-bold ${value === AUTO_COLOR ? "border-[#29B6E8] text-[#29B6E8]" : "border-white/15 text-white/60 hover:text-white"}`}
+          className={`h-9 rounded-sm border px-3 tls-type-small font-bold ${value === AUTO_COLOR ? "border-brand text-brand" : "border-white/15 text-white/60 hover:text-white"}`}
         >
           Automatisch (Farbe des Spiels)
         </button>
@@ -852,7 +852,7 @@ function TeamLogo({ team, size = "md", bare = false }) {
   const cls = bare ? "w-full h-full" : `${size === "lg" ? "w-28 h-28 tls-type-section" : "w-16 h-16 tls-type-card"} bg-[#0A0A0A] border border-white/10 rounded-sm`;
   return (
     <div className={`${cls} flex items-center justify-center shrink-0 overflow-hidden ${bare ? "tls-type-card bg-[#0A0A0A]" : ""}`}>
-      {team.logo_url ? <img src={resolveMediaUrl(team.logo_url)} alt={team.name} className="w-full h-full object-cover" /> : <span className="font-black text-[#29B6E8]">{team.tag}</span>}
+      {team.logo_url ? <img src={resolveMediaUrl(team.logo_url)} alt={team.name} className="w-full h-full object-cover" /> : <span className="font-black text-brand">{team.tag}</span>}
     </div>
   );
 }
@@ -866,10 +866,10 @@ function TeamLevelPanel({ info }) {
   const span = Math.max((info.next_level_points || 1) - (info.current_level_points || 0), 1);
   const inLevel = Math.max((info.points || 0) - (info.current_level_points || 0), 0);
   return (
-    <section data-testid="team-level-panel" className="border border-[#29B6E8]/25 bg-[#121212] rounded-sm p-5">
+    <section data-testid="team-level-panel" className="border border-brand/25 bg-[#121212] rounded-sm p-5">
       <div className="flex items-end justify-between gap-3 flex-wrap">
         <div>
-          <div className="tls-type-label text-[#29B6E8]">Team-Level</div>
+          <div className="tls-type-label text-brand">Team-Level</div>
           <div className="mt-1 tls-type-section" data-testid="team-level-value">LEVEL {info.level}</div>
         </div>
         <div className="text-right">
@@ -880,7 +880,7 @@ function TeamLevelPanel({ info }) {
       <div className="mt-3 h-2.5 bg-black/50 border border-white/10 rounded-full overflow-hidden">
         <div
           data-testid="team-level-progress"
-          className="h-full bg-gradient-to-r from-[#29B6E8] to-[#7FDBFF] rounded-full transition-all duration-700"
+          className="h-full bg-gradient-to-r from-brand to-[#75D2FC] rounded-full transition-all duration-700"
           style={{ width: `${info.progress || 0}%` }}
         />
       </div>

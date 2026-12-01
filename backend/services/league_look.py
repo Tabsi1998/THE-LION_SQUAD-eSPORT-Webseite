@@ -15,6 +15,7 @@
 """
 from __future__ import annotations
 
+from services.brand_colors import brand_or_default
 import re
 
 from services import series_logo
@@ -39,7 +40,7 @@ HEX_COLOR = re.compile(r"#?([0-9A-Fa-f]{6})")
 # Der dunkle Seitengrund (bg-[#0A0A0A]) - dagegen muss die Akzentfarbe lesbar sein (WCAG AA für Text).
 PAGE_BACKGROUND = "#0A0A0A"
 MIN_CONTRAST = 4.5
-COLOR_REFUSED = "Akzentfarbe bitte als Farbwert wie #29B6E8 angeben."
+COLOR_REFUSED = "Akzentfarbe bitte als Farbwert wie #23AAE1 angeben."
 PRIZE_DOUBLE = "Jeder Platz nur einmal bei den Gewinnen."
 
 
@@ -172,7 +173,7 @@ def effective(league: dict | None, season: dict | None = None) -> dict:
     return {
         "emblem_url": (season or {}).get(EMBLEM) or (league or {}).get(EMBLEM) or None,
         "banner": banner_of(season) or banner_of(league),
-        "accent_color": (league or {}).get(ACCENT) or None,
+        "accent_color": brand_or_default((league or {}).get(ACCENT), None),
     }
 
 

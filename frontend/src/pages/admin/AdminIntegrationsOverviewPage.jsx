@@ -37,7 +37,7 @@ export function PlatformSwitches({ platforms, off, onChange, onSave, saving, dir
   };
   return (
     <section className="mb-8" data-testid="platforms-section">
-      <h2 className="tls-type-section mb-1 inline-flex items-center gap-2"><ToggleLeft className="w-4 h-4 text-[#29B6E8]" /> Plattformen für Mitglieder</h2>
+      <h2 className="tls-type-section mb-1 inline-flex items-center gap-2"><ToggleLeft className="w-4 h-4 text-brand" /> Plattformen für Mitglieder</h2>
       <p className="tls-type-small text-white/55 mb-3 max-w-3xl">
         Abgehakt heißt: die Plattform erscheint nirgends – nicht im Profil, nicht im öffentlichen Profil, nicht in der App, nicht in der
         Datenschutzerklärung. Eingetragene Namen und Verknüpfungen bleiben gespeichert und sind wieder da, sobald der Haken zurück ist.
@@ -45,7 +45,7 @@ export function PlatformSwitches({ platforms, off, onChange, onSave, saving, dir
       <div className="flex flex-wrap items-center gap-2 mb-3">
         <button type="button" onClick={() => onChange(new Set())} data-testid="platforms-enable-all" className="px-3 py-1.5 border border-white/15 rounded-sm tls-type-label text-white/70 hover:text-white hover:border-white/40">Alle an</button>
         <button type="button" onClick={() => onChange(new Set(platforms.map((platform) => platform.key)))} data-testid="platforms-disable-all" className="px-3 py-1.5 border border-white/15 rounded-sm tls-type-label text-white/70 hover:text-white hover:border-white/40">Alle aus</button>
-        <button type="button" onClick={onSave} disabled={saving || !dirty} data-testid="platforms-save" className="px-3 py-1.5 bg-[#29B6E8] text-black rounded-sm tls-type-label disabled:opacity-40">{saving ? "Speichert …" : "Speichern"}</button>
+        <button type="button" onClick={onSave} disabled={saving || !dirty} data-testid="platforms-save" className="px-3 py-1.5 bg-brand text-black rounded-sm tls-type-label disabled:opacity-40">{saving ? "Speichert …" : "Speichern"}</button>
         <span className="tls-type-small text-white/45" data-testid="platforms-off-count">{off.size} von {platforms.length} aus</span>
       </div>
       <div className="border border-white/10 bg-[#121212] rounded-sm divide-y divide-white/5">
@@ -55,7 +55,7 @@ export function PlatformSwitches({ platforms, off, onChange, onSave, saving, dir
             <div className="grid sm:grid-cols-3 lg:grid-cols-4 gap-x-4 gap-y-1.5">
               {platforms.filter((platform) => platform.group === group).map((platform) => (
                 <label key={platform.key} className="inline-flex items-center gap-2 tls-type-small cursor-pointer" data-testid={`platform-toggle-${platform.key}-row`}>
-                  <input type="checkbox" checked={!off.has(platform.key)} onChange={(event) => toggle(platform.key, event.target.checked)} data-testid={`platform-toggle-${platform.key}`} className="accent-[#29B6E8] w-4 h-4" />
+                  <input type="checkbox" checked={!off.has(platform.key)} onChange={(event) => toggle(platform.key, event.target.checked)} data-testid={`platform-toggle-${platform.key}`} className="accent-brand w-4 h-4" />
                   <span className={off.has(platform.key) ? "text-white/40 line-through" : "text-white"}>{platform.label}</span>
                   {!platform.linkable && <span className="tls-type-label text-quiet">getippt</span>}
                 </label>
@@ -114,13 +114,13 @@ export default function AdminIntegrationsOverviewPage() {
     <AdminLayout>
       <div className="flex items-end justify-between flex-wrap gap-4 mb-6">
         <div>
-          <span className="tls-type-label text-[#29B6E8]">Verbindungen</span>
+          <span className="tls-type-label text-brand">Verbindungen</span>
           <h1 className="tls-type-title mt-1"><ShortCaps>Alle Verbindungen</ShortCaps></h1>
           <p className="tls-type-body text-white/60 mt-1 max-w-3xl">
             Anmeldung, E-Mail, Plattformen zum Verknüpfen, Discord und weitere Dienste – mit ihrem Zustand. Ändern tut man jede Verbindung auf ihrer eigenen Seite.
           </p>
         </div>
-        <button type="button" onClick={load} disabled={loading} data-testid="integrations-refresh" className="inline-flex items-center gap-2 px-4 py-2 border border-white/15 rounded-sm tls-type-label hover:border-[#29B6E8]/60 disabled:opacity-50">
+        <button type="button" onClick={load} disabled={loading} data-testid="integrations-refresh" className="inline-flex items-center gap-2 px-4 py-2 border border-white/15 rounded-sm tls-type-label hover:border-brand/60 disabled:opacity-50">
           <RefreshCw className={`w-3.5 h-3.5 ${loading ? "animate-spin" : ""}`} /> Aktualisieren
         </button>
       </div>
@@ -153,7 +153,7 @@ export default function AdminIntegrationsOverviewPage() {
         <p className="text-quiet tls-type-small" data-testid="integrations-loading">Verbindungen werden geprüft …</p>
       ) : groups.map((group) => (
         <section key={group} className="mb-8" data-testid={`integrations-group-${group}`}>
-          <h2 className="tls-type-section mb-3 inline-flex items-center gap-2"><Link2 className="w-4 h-4 text-[#29B6E8]" /> {group}</h2>
+          <h2 className="tls-type-section mb-3 inline-flex items-center gap-2"><Link2 className="w-4 h-4 text-brand" /> {group}</h2>
           <div className="border border-white/10 bg-[#121212] rounded-sm divide-y divide-white/5">
             {items.filter((item) => item.group === group).map((item) => (
               <Link key={item.key} to={item.to} data-testid={`integration-row-${item.key}`} className="flex items-center gap-4 px-4 py-3 hover:bg-white/5 transition">

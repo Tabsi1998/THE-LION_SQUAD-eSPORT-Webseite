@@ -17,7 +17,7 @@ import "./roundResults.css";
 function Who({ row }) {
   if (row.team && row.key === row.team) return <span className="font-semibold text-white">{row.team}</span>;
   if (row.club_member && row.profile_slug && !row.name_hidden) {
-    return <Link to={`/members/${row.profile_slug}`} className="font-semibold text-white hover:text-[#29B6E8]">{nameOf(row)}</Link>;
+    return <Link to={`/members/${row.profile_slug}`} className="font-semibold text-white hover:text-brand">{nameOf(row)}</Link>;
   }
   return <span className={row.name_hidden ? "text-white/45 italic" : "text-white font-medium"}>{nameOf(row)}</span>;
 }
@@ -76,13 +76,13 @@ export function SeasonStatistics({ lineageSlug, seasonSlug }) {
         {metrics.map((key) => (
           <li key={key} className="tls-round-fact tls-stats-leader" data-active={key === active ? "true" : undefined}>
             <button type="button" className="tls-stats-leader__pick" aria-pressed={key === active} onClick={() => setMetric(key)} data-testid={`season-stats-metric-${key}`}>
-              <span className="tls-round-fact__label text-[#29B6E8]">{METRICS[key].title}</span>
+              <span className="tls-round-fact__label text-brand">{METRICS[key].title}</span>
             </button>
             <ol className="mt-1 space-y-0.5">
               {leaders(rows, key).map(({ row, rank }) => (
                 <li key={row.key} className="flex items-baseline gap-2 tls-type-small min-w-0" data-mine={mine(row) ? "true" : undefined}>
                   <span className="w-4 shrink-0 text-white/45 tabular-nums">{rank}</span>
-                  <span className={`min-w-0 flex-1 truncate ${mine(row) ? "text-[#29B6E8] font-semibold" : "text-white/85"}`}>{row.team && row.key === row.team ? row.team : nameOf(row)}</span>
+                  <span className={`min-w-0 flex-1 truncate ${mine(row) ? "text-brand font-semibold" : "text-white/85"}`}>{row.team && row.key === row.team ? row.team : nameOf(row)}</span>
                   <CountUp className="shrink-0 font-bold" value={metricText(row, key)} />
                 </li>
               ))}
@@ -92,7 +92,7 @@ export function SeasonStatistics({ lineageSlug, seasonSlug }) {
       </StaggerIn>
 
       {/* eslint-disable-next-line jsx-a11y/no-noninteractive-tabindex -- eine scrollbare Fläche muss per Tastatur erreichbar sein (axe: scrollable-region-focusable) */}
-      <div className="tls-round-table tls-swipe mt-5 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#29B6E8]" role="region" aria-label={`Statistik je ${label}`} tabIndex={0} data-testid="season-stats-table">
+      <div className="tls-round-table tls-swipe mt-5 focus:outline-none focus-visible:ring-2 focus-visible:ring-brand" role="region" aria-label={`Statistik je ${label}`} tabIndex={0} data-testid="season-stats-table">
         <table className="tls-type-small min-w-[640px]">
           <thead>
             <tr>

@@ -206,7 +206,7 @@ function ApplicationRow({ row, options, busy, act, superadmin, seasonId = null, 
         <p className="mt-1 flex flex-wrap items-center gap-2 tls-type-small text-white/85">
           {row.assignment.label}{row.assignment.left ? " (nicht mehr dabei, der Platz ist frei)" : ""}
           {/* Paket D (#2262): auf die Teilnehmer der Staffel-Seite - nicht mehr in die Turnierverwaltung. */}
-          <Link to={staffelAdminUrl(row.assignment.tournament_id, "teilnehmer")} data-testid={`application-open-staffel-${row.id}`} className="inline-flex min-h-[44px] items-center gap-1 tls-type-small font-bold text-[#29B6E8] hover:text-white">Staffel öffnen <ArrowRight className="h-3 w-3" aria-hidden="true" /></Link>
+          <Link to={staffelAdminUrl(row.assignment.tournament_id, "teilnehmer")} data-testid={`application-open-staffel-${row.id}`} className="inline-flex min-h-[44px] items-center gap-1 tls-type-small font-bold text-brand hover:text-white">Staffel öffnen <ArrowRight className="h-3 w-3" aria-hidden="true" /></Link>
         </p>
       ) : null}
       {row.auto_accepted ? <p className="mt-1 tls-type-small text-white/60" data-testid={`application-auto-${row.id}`}>Automatisch angenommen{row.decided_at ? ` ${when(row.decided_at)}` : ""}.</p> : null}

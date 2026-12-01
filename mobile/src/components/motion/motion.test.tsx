@@ -187,7 +187,7 @@ describe("Pulse", () => {
     reduceAtStart(false);
     await render(<><Pulse testID="p1" /><Pulse tone="brand" testID="p2" /><Pulse tone="live" testID="p3" /><Pulse tone="ok" testID="p4" /></>);
     expect(screen.getByTestId("p1-dot")).toHaveStyle({ backgroundColor: "#FFD700" });
-    expect(screen.getByTestId("p2-dot")).toHaveStyle({ backgroundColor: "#29B6E8" });
+    expect(screen.getByTestId("p2-dot")).toHaveStyle({ backgroundColor: "#23AAE1" });
     expect(screen.getByTestId("p3-dot")).toHaveStyle({ backgroundColor: "#FF3B30" });
     expect(screen.getByTestId("p4-dot")).toHaveStyle({ backgroundColor: "#1FD08E" });
   });

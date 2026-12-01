@@ -81,12 +81,12 @@ export function AddToCalendar({ item, days = null, className = "", block = false
               <li>
                 {ics ? (
                   <a href={ics} download onClick={close} className="flex items-start gap-3 rounded-sm p-2 hover:bg-white/[0.06]" data-testid={`${testId}-ics`}>
-                    <Download className="w-4 h-4 mt-0.5 text-[#29B6E8] shrink-0" />
+                    <Download className="w-4 h-4 mt-0.5 text-brand shrink-0" />
                     <span><span className="block tls-type-small font-bold text-white">{icsLabel}</span><span className="block tls-type-small text-white/50">{DEVICES}</span></span>
                   </a>
                 ) : (
                   <button type="button" onClick={() => { downloadIcs(target); close(); }} className="w-full text-left flex items-start gap-3 rounded-sm p-2 hover:bg-white/[0.06]" data-testid={`${testId}-ics`}>
-                    <Download className="w-4 h-4 mt-0.5 text-[#29B6E8] shrink-0" />
+                    <Download className="w-4 h-4 mt-0.5 text-brand shrink-0" />
                     <span><span className="block tls-type-small font-bold text-white">{icsLabel}</span><span className="block tls-type-small text-white/50">{DEVICES}</span></span>
                   </button>
                 )}
@@ -122,7 +122,7 @@ function ScopeChip({ active, onClick, testId, children }) {
       onClick={onClick}
       aria-pressed={active}
       data-testid={testId}
-      className={`rounded-sm px-2.5 py-1 tls-type-small font-bold transition ${active ? "bg-[#29B6E8] text-black" : "bg-white/[0.06] text-white/75 hover:text-white"}`}
+      className={`rounded-sm px-2.5 py-1 tls-type-small font-bold transition ${active ? "bg-brand text-black" : "bg-white/[0.06] text-white/75 hover:text-white"}`}
     >
       {children}
     </button>

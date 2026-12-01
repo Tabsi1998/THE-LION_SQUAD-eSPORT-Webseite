@@ -53,12 +53,12 @@ function ReadyToStart({ block, matchId, busy, run, onChanged }) {
     await onChanged();
   }, ready ? "„Bereit zum Veto“ hat nicht geklappt." : "Zurücknehmen hat nicht geklappt.");
   return (
-    <div className="mt-4 rounded-sm border border-[#29B6E8]/40 bg-[#29B6E8]/5 p-4" data-testid="veto-ready">
+    <div className="mt-4 rounded-sm border border-brand/40 bg-brand/5 p-4" data-testid="veto-ready">
       <ul className="grid gap-2 sm:grid-cols-2" aria-label="Bereit zum Veto">
         {(start.sides || []).map((side) => (
           <li key={side.registration_id} data-testid={`veto-ready-side-${side.registration_id}`} data-ready={side.ready ? "true" : "false"}
             className={`flex min-w-0 items-center justify-between gap-3 rounded-sm border px-3 py-2 tls-type-small ${side.ready ? "border-ok/50 bg-ok/10 text-white" : "border-white/10 bg-white/[0.03] text-white/75"}`}>
-            <span className="min-w-0 font-bold [overflow-wrap:anywhere]">{side.name}{side.own ? <span className="ml-2 tls-type-label text-[#29B6E8]">Ihr</span> : null}</span>
+            <span className="min-w-0 font-bold [overflow-wrap:anywhere]">{side.name}{side.own ? <span className="ml-2 tls-type-label text-brand">Ihr</span> : null}</span>
             <span className={`inline-flex shrink-0 items-center gap-1 tls-type-small font-bold ${side.ready ? "text-ok" : "text-white/50"}`}>
               {side.ready ? <Check className="h-3.5 w-3.5" aria-hidden="true" /> : null}{side.ready ? "bereit" : "noch nicht bereit"}
             </span>
@@ -134,8 +134,8 @@ function LeadStart({ block, matchId, busy, run, onChanged }) {
 function OwnTurn({ block }) {
   if (!block.can_pick || !block.current) return null;
   return (
-    <div className="mt-4 rounded-sm border border-[#29B6E8]/40 bg-[#29B6E8]/5 px-4 py-3" data-testid="veto-own">
-      <h3 className="tls-type-label text-[#29B6E8]">
+    <div className="mt-4 rounded-sm border border-brand/40 bg-brand/5 px-4 py-3" data-testid="veto-own">
+      <h3 className="tls-type-label text-brand">
         {block.current.kind === "ban" ? `Welche Map sperrt ihr (${block.current.mode_label})?` : `Welche Map spielt ihr als Map ${block.current.position} (${block.current.mode_label})?`}
       </h3>
       <p className="mt-1 tls-type-small text-white/65">Tippt unten im Kasten {block.current.mode_label} eine Map an – {block.current.kind === "ban" ? "sie ist dann gesperrt" : "sie wird gespielt"}.</p>
@@ -235,14 +235,14 @@ export function VetoPanel({ block, matchId, busy, run, onChanged, onPoll, bothIn
     toast.success(data?.status === "done" ? "Veto abgeschlossen – die Spielreihenfolge steht." : `${card.name} ${block.current?.kind === "ban" ? "gesperrt" : "gewählt"}.`);
     await onChanged();
   }, `${word} hat nicht geklappt.`);
-  const tone = blocked ? "border-warn/50" : startReady ? "border-[#29B6E8]/60"
-    : { running: block.own_turn ? "border-[#29B6E8]/60" : "border-white/20", paused: "border-warn/50", done: "border-ok/50", skipped: "border-white/15" }[block.status] || "border-white/15";
+  const tone = blocked ? "border-warn/50" : startReady ? "border-brand/60"
+    : { running: block.own_turn ? "border-brand/60" : "border-white/20", paused: "border-warn/50", done: "border-ok/50", skipped: "border-white/15" }[block.status] || "border-white/15";
   return (
     <section className={`mt-5 rounded-sm border bg-[#0A0A0A] p-4 ${tone}`} data-testid="veto-panel" data-status={block.status} data-own-turn={block.own_turn ? "true" : "false"}
       data-blocked={blocked ? "true" : "false"} data-start-ready={startReady ? "true" : "false"} data-read-only={readOnly ? "true" : "false"}>
       <div className="flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-start sm:justify-between sm:gap-4">
         <div className="min-w-0 flex-1">
-          <div className="flex flex-wrap items-center gap-x-3 gap-y-1 tls-type-label text-[#29B6E8]">
+          <div className="flex flex-wrap items-center gap-x-3 gap-y-1 tls-type-label text-brand">
             <span>Map-Veto · Regelwerk § 6</span>
             {tvHref && (live || block.status === "done") ? (
               <a href={tvHref} target="_blank" rel="noopener noreferrer" className="tls-hit inline-flex items-center gap-1 tracking-widest text-white/55 hover:text-white" data-testid="veto-tv-link">

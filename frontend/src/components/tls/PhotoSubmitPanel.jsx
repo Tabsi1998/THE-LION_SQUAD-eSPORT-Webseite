@@ -136,11 +136,11 @@ export function PhotoSubmitPanel({ album, info, onSent }) {
             </ul>
           ) : null}
           <label className="flex items-start gap-3 tls-type-small text-white/80">
-            <input type="checkbox" checked={consent} onChange={(event) => setConsent(event.target.checked)} className="mt-1 h-4 w-4 accent-[#29B6E8]" data-testid="photo-submit-consent" />
+            <input type="checkbox" checked={consent} onChange={(event) => setConsent(event.target.checked)} className="mt-1 h-4 w-4 accent-brand" data-testid="photo-submit-consent" />
             <span>Die Personen auf den Fotos sind einverstanden, dass die Bilder in der Galerie erscheinen.</span>
           </label>
           <label className="flex items-start gap-3 tls-type-small text-white/80">
-            <input type="checkbox" checked={credit} onChange={(event) => setCredit(event.target.checked)} className="mt-1 h-4 w-4 accent-[#29B6E8]" data-testid="photo-submit-credit" />
+            <input type="checkbox" checked={credit} onChange={(event) => setCredit(event.target.checked)} className="mt-1 h-4 w-4 accent-brand" data-testid="photo-submit-credit" />
             <span>Mit meinem Namen zeigen („Foto: …“)</span>
           </label>
           <div className="flex flex-wrap items-center gap-3">

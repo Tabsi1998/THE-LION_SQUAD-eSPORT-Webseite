@@ -65,9 +65,9 @@ const styles = StyleSheet.create({
     borderRadius: 28,
     alignItems: "center",
     justifyContent: "center",
-    backgroundColor: "rgba(41,182,232,0.12)",
+    backgroundColor: "rgba(35,170,225,0.12)",
     borderWidth: 1,
-    borderColor: "rgba(41,182,232,0.35)",
+    borderColor: "rgba(35,170,225,0.35)",
   },
   center: {
     textAlign: "center",

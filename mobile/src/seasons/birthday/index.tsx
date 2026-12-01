@@ -149,7 +149,7 @@ export function BirthdayCake({ plan, lit, lighting, still, width = 120 }: { plan
         <Defs>
           <LinearGradient id="cakeLow" x1="0" x2="1" y1="0" y2="0">
             <Stop offset="0" stopColor="#0a1e2c" />
-            <Stop offset="0.45" stopColor="#123f59" />
+            <Stop offset="0.45" stopColor="#12354c" />
             <Stop offset="1" stopColor="#081822" />
           </LinearGradient>
           <LinearGradient id="cakeHigh" x1="0" x2="1" y1="0" y2="0">
@@ -162,13 +162,13 @@ export function BirthdayCake({ plan, lit, lighting, still, width = 120 }: { plan
             <Stop offset="1" stopColor="#d9a900" />
           </LinearGradient>
           <LinearGradient id="cakeCyan" x1="0" x2="0" y1="0" y2="1">
-            <Stop offset="0" stopColor="#7fd6f5" />
+            <Stop offset="0" stopColor="#76cdf1" />
             <Stop offset="1" stopColor={CLUB.cyan} />
           </LinearGradient>
           <LinearGradient id="cakeWaxcyan" x1="0" x2="1" y1="0" y2="0">
-            <Stop offset="0" stopColor="#bfeaf9" />
+            <Stop offset="0" stopColor="#b5e3f6" />
             <Stop offset="0.5" stopColor={CLUB.cyan} />
-            <Stop offset="1" stopColor="#1c86ab" />
+            <Stop offset="1" stopColor="#1e789c" />
           </LinearGradient>
           <LinearGradient id="cakeWaxgold" x1="0" x2="1" y1="0" y2="0">
             <Stop offset="0" stopColor="#fff2a8" />

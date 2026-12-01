@@ -15,7 +15,7 @@ const GRID_COLS = {
   4: "md:grid-cols-2 xl:grid-cols-4",
 };
 
-export function AdminFormPage({ eyebrow, accent = "#29B6E8", title, intro, backTo, backLabel = "Zurück", onSubmit, aside, headerExtra, actions, testId = "admin-form", children }) {
+export function AdminFormPage({ eyebrow, accent = "#23AAE1", title, intro, backTo, backLabel = "Zurück", onSubmit, aside, headerExtra, actions, testId = "admin-form", children }) {
   return (
     <form onSubmit={onSubmit} data-testid={testId} className="min-w-0">
       <div className="mb-6 min-w-0">
@@ -52,7 +52,7 @@ export function FormColumns({ aside, children }) {
 // Submit-Knopf, sondern ruft direkt die Funktion (für Seiten ohne eigenes <form>).
 const CANCEL_CLASS = "inline-flex items-center px-4 py-2.5 border border-white/10 text-white/60 hover:text-white tls-type-label rounded-sm transition";
 
-export function FormActions({ accent = "#29B6E8", submitLabel = "Speichern", savingLabel = "Speichere …", saving = false, submitTestId, onSubmitClick, cancelTo, onCancel, cancelLabel = "Abbrechen", icon: Icon = Save, hint, children }) {
+export function FormActions({ accent = "#23AAE1", submitLabel = "Speichern", savingLabel = "Speichere …", saving = false, submitTestId, onSubmitClick, cancelTo, onCancel, cancelLabel = "Abbrechen", icon: Icon = Save, hint, children }) {
   return (
     <div data-testid="admin-form-actions" className="sticky bottom-0 z-20 mt-6 -mx-4 md:-mx-8 border-t border-white/10 bg-[#0A0A0A]/95 backdrop-blur px-4 md:px-8 py-3 flex flex-wrap items-center gap-3">
       {cancelTo && <Link to={cancelTo} data-testid="admin-form-cancel" className={CANCEL_CLASS}>{cancelLabel}</Link>}
@@ -71,7 +71,7 @@ export function FormActions({ accent = "#29B6E8", submitLabel = "Speichern", sav
 // Ein benannter Abschnitt mit optionaler Erklärung in der Überschrift. Einklappbar für alles,
 // was beim Anlegen nicht im Weg stehen soll; `plain` für einen Unterabschnitt ohne eigene Karte.
 // `id`: Sprungziel (etwa #kader auf der Season-Seite, #2267).
-export function FormSection({ title, hint, accent = "#29B6E8", collapsible = false, defaultOpen = false, plain = false, testId, id, className = "", children }) {
+export function FormSection({ title, hint, accent = "#23AAE1", collapsible = false, defaultOpen = false, plain = false, testId, id, className = "", children }) {
   const shell = plain ? "" : "border border-white/10 bg-[#121212] rounded-sm p-4 md:p-5";
   const head = (
     <>

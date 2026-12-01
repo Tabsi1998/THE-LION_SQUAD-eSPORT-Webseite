@@ -188,7 +188,7 @@ export function GlobalSearchDialog({ query, setQuery, inputRef, onClose, shortcu
       ) : error ? (
         <div className="py-12 text-center tls-type-small" role="alert">
           <p className="text-warn">{error}</p>
-          <button type="button" onClick={search.reload} className="tls-hit mt-3 inline-flex items-center gap-1.5 tls-type-label text-[#29B6E8] hover:underline">
+          <button type="button" onClick={search.reload} className="tls-hit mt-3 inline-flex items-center gap-1.5 tls-type-label text-brand hover:underline">
             <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" /> Nochmal versuchen
           </button>
         </div>
@@ -247,9 +247,9 @@ function SearchResult({ id, item, query, selected, onHover, onClose }) {
       onMouseMove={onHover}
       role="option"
       aria-selected={selected}
-      className={`flex items-center gap-3 rounded-sm border p-3 transition-colors hover:border-[#29B6E8]/45 hover:bg-[#0F1D23] ${selected ? "border-[#29B6E8]/45 bg-[#0F1D23]" : "border-white/10 bg-[#121212]"}`}
+      className={`flex items-center gap-3 rounded-sm border p-3 transition-colors hover:border-brand/45 hover:bg-[#0F1D23] ${selected ? "border-brand/45 bg-[#0F1D23]" : "border-white/10 bg-[#121212]"}`}
     >
-      <div className="flex h-11 w-11 shrink-0 items-center justify-center overflow-hidden rounded-sm border border-white/10 bg-black/30 text-[#29B6E8]">
+      <div className="flex h-11 w-11 shrink-0 items-center justify-center overflow-hidden rounded-sm border border-white/10 bg-black/30 text-brand">
         {item.image ? (
           <img src={resolveMediaUrl(item.image)} alt="" className="h-full w-full object-cover" loading="lazy" />
         ) : (
@@ -265,7 +265,7 @@ function SearchResult({ id, item, query, selected, onHover, onClose }) {
           <div className="tls-wrap mt-0.5 tls-type-small text-white/45"><Highlighted text={line} query={query} hitClassName="text-white/75" wordStart={wordStart} /></div>
         ) : null}
       </div>
-      <span className="hidden tls-type-label text-[#29B6E8] sm:inline">{meta.label}</span>
+      <span className="hidden tls-type-label text-brand sm:inline">{meta.label}</span>
     </Link>
   );
 }

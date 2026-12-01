@@ -109,7 +109,7 @@ export function DiscordWelcomePanel() {
           data-testid="discord-welcome-text" className="w-full bg-[#0A0A0A] border border-white/10 px-3 py-2 rounded-sm text-sm" />
         <div className="flex flex-wrap items-center gap-2">
           <button type="button" onClick={() => save({ text: draft }, "Text gespeichert.")} disabled={!!busy || !changed} data-testid="discord-welcome-save"
-            className="px-3 py-1.5 bg-[#29B6E8] text-black tls-type-label rounded-sm disabled:opacity-40">Text speichern</button>
+            className="px-3 py-1.5 bg-brand text-black tls-type-label rounded-sm disabled:opacity-40">Text speichern</button>
           {data.custom && (
             <button type="button" onClick={() => save({ text: "" }, "Vorlage wiederhergestellt.")} disabled={!!busy} data-testid="discord-welcome-reset"
               className="px-3 py-1.5 border border-white/20 text-white/60 tls-type-label rounded-sm disabled:opacity-40">Vorlage</button>

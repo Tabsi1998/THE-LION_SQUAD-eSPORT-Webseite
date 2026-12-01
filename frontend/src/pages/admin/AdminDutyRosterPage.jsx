@@ -356,7 +356,7 @@ export default function AdminDutyRosterPage() {
       <AdminLayout>
         <div className="rounded-sm border border-dashed border-white/15 p-10 text-center" data-testid="duty-roster-error">
           <p className="font-bold text-white">{failed}</p>
-          <p className="mt-2 tls-type-small text-white/60"><Link to="/admin/dienstplaene" className="text-[#29B6E8] hover:underline">Zu den Dienstplänen</Link></p>
+          <p className="mt-2 tls-type-small text-white/60"><Link to="/admin/dienstplaene" className="text-brand hover:underline">Zu den Dienstplänen</Link></p>
         </div>
       </AdminLayout>
     );

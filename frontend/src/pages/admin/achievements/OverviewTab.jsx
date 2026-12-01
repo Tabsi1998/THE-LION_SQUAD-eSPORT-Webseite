@@ -60,14 +60,14 @@ export function OverviewTab() {
     <div className="space-y-6" data-testid="ach-overview">
       <div className="grid grid-cols-2 lg:grid-cols-5 gap-3">
         <Stat label="Freischaltungen 7 Tage" value={data.unlocks_7d} testId="ov-unlocks-7d" />
-        <Stat label="Freischaltungen 30 Tage" value={data.unlocks_30d} accent="#29B6E8" testId="ov-unlocks-30d" />
+        <Stat label="Freischaltungen 30 Tage" value={data.unlocks_30d} accent="#23AAE1" testId="ov-unlocks-30d" />
         <Stat label="Ohne Erfolg" value={data.users_without_award} hint={`von ${data.users_total} Personen`} accent={ROLE_COLORS.quiet} testId="ov-without" />
         <Stat label="Seltenste Stufe" value={rarest ? rarest.name : "–"} hint={rarest ? `${rarest.group_name} · ${rarest.holders} Person${rarest.holders === 1 ? "" : "en"} (${rarest.percent} %)${rarest.retired ? " · nicht mehr erreichbar" : ""}` : "noch keine Vergabe"} accent={rarest ? materialColor(rarest) : ROLE_COLORS.honor} testId="ov-rarest" />
         <Stat label="Aktivste Kategorie" value={active ? active.label : "–"} hint={active ? `${active.count} Freischaltungen in 30 Tagen` : "noch keine"} accent={ROLE_COLORS.ok} testId="ov-active" />
       </div>
 
       <div className="grid lg:grid-cols-2 gap-6">
-        <Panel title="Level-Verteilung" icon={BarChart3} accent="#29B6E8" hint={`${data.prestige_holders} Person${data.prestige_holders === 1 ? " hat" : "en haben"} mindestens einen Prestige-Stern.`} testId="ov-levels">
+        <Panel title="Level-Verteilung" icon={BarChart3} accent="#23AAE1" hint={`${data.prestige_holders} Person${data.prestige_holders === 1 ? " hat" : "en haben"} mindestens einen Prestige-Stern.`} testId="ov-levels">
           <Bars testId="ov-level-bars" rows={LEVEL_BUCKETS.map((key) => ({ key, label: key === "60" ? "Level 60" : `Level ${key}`, value: data.levels?.[key] || 0 }))} />
         </Panel>
         <Panel title="Freischaltungen je Kategorie (30 Tage)" icon={Users} accent={ROLE_COLORS.ok} testId="ov-categories">

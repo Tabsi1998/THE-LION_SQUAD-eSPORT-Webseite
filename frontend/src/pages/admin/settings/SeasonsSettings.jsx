@@ -100,7 +100,7 @@ function ManagedSeasonCard({ season }) {
         {season.active_now && <span className="tls-type-label px-1.5 py-0.5 rounded-sm bg-live/10 text-live">läuft</span>}
       </div>
       <p className="mt-1 tls-type-small text-white/75" data-testid={`season-${season.key}-managed`}>
-        {season.enabled ? "An" : "Aus"} – gepflegt unter <Link to={place.to} className="text-[#29B6E8] hover:underline">{place.page}</Link>.
+        {season.enabled ? "An" : "Aus"} – gepflegt unter <Link to={place.to} className="text-brand hover:underline">{place.page}</Link>.
       </p>
       <p className="mt-1 tls-type-small text-white/50" data-testid={`season-${season.key}-state`}>{stateText(season)}</p>
     </div>
@@ -126,7 +126,7 @@ function SeasonCard({ season, busy, onSave, onPreview, previewRunning = false })
           <p className="mt-1 tls-type-small text-white/70" data-testid={`season-${season.key}-state`}>{stateText(season)}</p>
         </div>
         <label className="flex items-center gap-2 tls-type-small shrink-0">
-          <input type="checkbox" checked={!!season.enabled} disabled={busy} onChange={(e) => onSave({ enabled: e.target.checked }, e.target.checked ? `${season.label} an.` : `${season.label} aus.`)} className="accent-[#29B6E8]" data-testid={`season-${season.key}-enabled`} />
+          <input type="checkbox" checked={!!season.enabled} disabled={busy} onChange={(e) => onSave({ enabled: e.target.checked }, e.target.checked ? `${season.label} an.` : `${season.label} aus.`)} className="accent-brand" data-testid={`season-${season.key}-enabled`} />
           <span>An</span>
         </label>
       </div>
@@ -155,7 +155,7 @@ function SeasonCard({ season, busy, onSave, onPreview, previewRunning = false })
                 <input type="checkbox" checked={season.channels.includes(value)} disabled={busy} onChange={(e) => {
                   const next = e.target.checked ? [...season.channels, value] : season.channels.filter((c) => c !== value);
                   onSave({ channels: next }, next.length ? `${season.label}: ${next.map((c) => CHANNEL_LABELS[c]).join(" und ")}.` : `${season.label} läuft nirgends – schalte Website oder App ein.`);
-                }} className="accent-[#29B6E8]" data-testid={`season-${season.key}-channel-${value}`} />
+                }} className="accent-brand" data-testid={`season-${season.key}-channel-${value}`} />
                 <span>{label}</span>
               </label>
             ))}
@@ -173,7 +173,7 @@ function SeasonCard({ season, busy, onSave, onPreview, previewRunning = false })
             ))}
             <p className="tls-type-small text-quiet">Leer = Vorgabe. {season.key === "club_birthday" ? "{years} wird durch die Jahre ersetzt." : ""}</p>
           </div>
-          <button type="button" onClick={() => onSave({ texts: draft }, "Texte gespeichert.", () => setTexts(null))} disabled={busy || !dirty} data-testid={`season-${season.key}-text-save`} className="px-3 py-2 bg-[#29B6E8] text-black tls-type-label rounded-sm disabled:opacity-40">Texte speichern</button>
+          <button type="button" onClick={() => onSave({ texts: draft }, "Texte gespeichert.", () => setTexts(null))} disabled={busy || !dirty} data-testid={`season-${season.key}-text-save`} className="px-3 py-2 bg-brand text-black tls-type-label rounded-sm disabled:opacity-40">Texte speichern</button>
         </div>
       )}
       <div className="flex flex-wrap items-center gap-2 pt-1 border-t border-white/5">
@@ -190,7 +190,7 @@ function SeasonCard({ season, busy, onSave, onPreview, previewRunning = false })
         {previewRunning && (
           // Im selben Tab (#1838): das Token liegt nur in dieser Sitzung - ein neuer Tab kennt es nicht. Auf der Website
           // steht auch, was die Verwaltung nicht hat (Logo, Kopfzeile, Fußzeile).
-          <Link to="/" data-testid={`season-${season.key}-preview-site`} className="inline-flex items-center gap-1 tls-type-small font-bold text-[#29B6E8] hover:underline">
+          <Link to="/" data-testid={`season-${season.key}-preview-site`} className="inline-flex items-center gap-1 tls-type-small font-bold text-brand hover:underline">
             Auf der Website ansehen <ArrowUpRight className="w-3 h-3" />
           </Link>
         )}
@@ -299,14 +299,14 @@ export function SeasonsSettings() {
     <div className="space-y-4" data-testid="seasons-settings">
       <div className="border border-white/10 bg-[#121212] rounded-sm p-5 flex flex-wrap items-start justify-between gap-3">
         <div>
-          <div className="font-bold uppercase inline-flex items-center gap-2"><Sparkles className="w-4 h-4 text-[#29B6E8]" /> Saisonale Deko</div>
+          <div className="font-bold uppercase inline-flex items-center gap-2"><Sparkles className="w-4 h-4 text-brand" /> Saisonale Deko</div>
           <p className="mt-1 tls-type-small text-white/50 max-w-2xl">
             Halloween, Advent und Weihnachten, Silvester, Fasching, Vereinsgeburtstag und Ostern schalten sich nach Datum von selbst ein und aus (Zeitzone Wien; Ostern und die Adventsonntage werden berechnet).
             Hier stellst du je Saison ein, ob, wie stark und wo. Jede Person kann die Deko für sich auf dezent oder aus stellen; bei „Bewegung reduzieren“ bleibt alles ruhig.
           </p>
         </div>
         <label className="flex items-center gap-2 tls-type-small shrink-0">
-          <input type="checkbox" checked={!!data.enabled} disabled={busy} onChange={(e) => save({ enabled: e.target.checked }, e.target.checked ? "Saisonale Deko an." : "Saisonale Deko aus – nirgends mehr zu sehen, Einstellungen bleiben.")} className="accent-[#29B6E8]" data-testid="seasons-enabled" />
+          <input type="checkbox" checked={!!data.enabled} disabled={busy} onChange={(e) => save({ enabled: e.target.checked }, e.target.checked ? "Saisonale Deko an." : "Saisonale Deko aus – nirgends mehr zu sehen, Einstellungen bleiben.")} className="accent-brand" data-testid="seasons-enabled" />
           <span>Saisonale Deko</span>
         </label>
       </div>
@@ -335,7 +335,7 @@ export function SeasonsSettings() {
       </div>
       <div className="border border-white/10 bg-[#121212] rounded-sm p-5 space-y-3" data-testid="seasons-calendar">
         <div className="flex flex-wrap items-center justify-between gap-3">
-          <div className="font-bold uppercase inline-flex items-center gap-2"><CalendarDays className="w-4 h-4 text-[#29B6E8]" /> Kalender {year}</div>
+          <div className="font-bold uppercase inline-flex items-center gap-2"><CalendarDays className="w-4 h-4 text-brand" /> Kalender {year}</div>
           <div className="flex gap-2">
             <button type="button" onClick={() => loadCalendar(year - 1)} className="px-2 py-1 border border-white/20 tls-type-label rounded-sm" data-testid="seasons-calendar-prev">{year - 1}</button>
             <button type="button" onClick={() => loadCalendar(year + 1)} className="px-2 py-1 border border-white/20 tls-type-label rounded-sm" data-testid="seasons-calendar-next">{year + 1}</button>

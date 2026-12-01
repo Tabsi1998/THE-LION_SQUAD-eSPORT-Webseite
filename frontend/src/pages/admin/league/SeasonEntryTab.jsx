@@ -73,7 +73,7 @@ export function SeasonEntryTab({ seasonId, season, form, set, canSeason, canAppl
       {jumps.length > 1 ? (
         <nav aria-label="Abschnitte" className="flex flex-wrap gap-x-4 gap-y-1 tls-type-small" data-testid="season-entry-jumps">
           {jumps.map(([key, label]) => (
-            <button key={key} type="button" onClick={() => onJump(key)} className="min-h-[32px] font-bold text-[#29B6E8] underline-offset-2 hover:text-white hover:underline">{solo && key === "kader" ? "Spieler und Spiel-IDs" : label}</button>
+            <button key={key} type="button" onClick={() => onJump(key)} className="min-h-[32px] font-bold text-brand underline-offset-2 hover:text-white hover:underline">{solo && key === "kader" ? "Spieler und Spiel-IDs" : label}</button>
           ))}
         </nav>
       ) : null}

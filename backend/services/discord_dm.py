@@ -12,6 +12,7 @@ Moderation, Zahlungsdaten - was nicht per Push geht, geht auch nicht per Discord
 """
 from __future__ import annotations
 
+from services.brand_colors import BRAND_INT
 import logging
 
 from database import get_db
@@ -87,7 +88,7 @@ def dm_content(notification: dict, category: str | None, name: str = "") -> dict
     if category in PRIVATE_BODY_CATEGORIES:
         body = PRIVATE_BODY_TEXT
     return {"title": str(notification.get("title") or "LION")[:256], "description": body[:1000],
-            "url": str(notification.get("url") or ""), "color": COLORS.get(kind, 0x29B6E8)}
+            "url": str(notification.get("url") or ""), "color": COLORS.get(kind, BRAND_INT)}
 
 
 async def dm_state(db, user: dict) -> dict:

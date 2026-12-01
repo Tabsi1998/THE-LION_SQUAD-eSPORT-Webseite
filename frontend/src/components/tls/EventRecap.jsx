@@ -77,15 +77,15 @@ export function EventRecap({ event, accessToken = "", fallback = null }) {
       </h2>
 
       {mine && (
-        <div className="border border-[#29B6E8]/40 bg-[#29B6E8]/5 rounded-sm p-4" data-testid="event-recap-mine">
-          <div className="inline-flex items-center gap-2 tls-type-card text-[#29B6E8]">
+        <div className="border border-brand/40 bg-brand/5 rounded-sm p-4" data-testid="event-recap-mine">
+          <div className="inline-flex items-center gap-2 tls-type-card text-brand">
             <CheckCircle className="w-5 h-5" aria-hidden="true" /> Du warst dabei
           </div>
           {!!mine.results?.length && (
             <ul className="mt-2 space-y-1">
               {mine.results.map((result) => (
                 <li key={`${result.kind}-${result.id}`} className="tls-type-small text-white/85 flex flex-wrap gap-x-2 min-w-0" data-testid={`event-recap-mine-${result.kind}-${result.id}`}>
-                  <Link to={itemPath(result)} className="font-bold text-white hover:text-[#29B6E8] break-words">{result.title}</Link>
+                  <Link to={itemPath(result)} className="font-bold text-white hover:text-brand break-words">{result.title}</Link>
                   <span className="text-white/65">{ownResultLine(result)}</span>
                 </li>
               ))}
@@ -111,8 +111,8 @@ export function EventRecap({ event, accessToken = "", fallback = null }) {
             const Icon = item.kind === "fastlap" ? Flag : Trophy;
             return (
               <div key={`${item.kind}-${item.id}`} className="border border-white/10 bg-[#121212] rounded-sm p-4 min-w-0" data-testid={`event-recap-${item.kind}-${item.id}`}>
-                <Link to={itemPath(item)} className="inline-flex items-center gap-2 font-bold leading-tight hover:text-[#29B6E8] break-words">
-                  <Icon className={`w-4 h-4 shrink-0 ${item.kind === "fastlap" ? "text-[#2DD4BF]" : "text-[#29B6E8]"}`} aria-hidden="true" /> {item.title}
+                <Link to={itemPath(item)} className="inline-flex items-center gap-2 font-bold leading-tight hover:text-brand break-words">
+                  <Icon className={`w-4 h-4 shrink-0 ${item.kind === "fastlap" ? "text-[#2DD4BF]" : "text-brand"}`} aria-hidden="true" /> {item.title}
                 </Link>
                 {item.kind === "fastlap" && item.track ? <div className="tls-type-small text-white/50 mt-0.5">Beste Zeit auf {item.track}</div> : null}
                 {item.kind === "tournament" && item.team ? <div className="tls-type-small text-white/50 mt-0.5">Team-Turnier</div> : null}
@@ -127,7 +127,7 @@ export function EventRecap({ event, accessToken = "", fallback = null }) {
 
       {recap.report && (
         <Link to={`/news/${recap.report.slug}`} className="tls-card flex items-center gap-3 border border-white/10 bg-[#121212] rounded-sm p-4 min-w-0" data-testid="event-recap-report">
-          <Newspaper className="w-5 h-5 text-[#29B6E8] shrink-0" aria-hidden="true" />
+          <Newspaper className="w-5 h-5 text-brand shrink-0" aria-hidden="true" />
           <span className="min-w-0">
             <span className="block tls-type-label text-white/45">Bericht</span>
             <span className="tls-card__title block tls-type-card break-words">{recap.report.title}</span>

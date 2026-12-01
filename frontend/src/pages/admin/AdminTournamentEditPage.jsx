@@ -467,7 +467,7 @@ export default function AdminTournamentEditPage() {
   const canLockTournament = isTournamentLead && ["completed", "results_published", "archived", "cancelled"].includes(t.status);
   const toolActions = [
     t.can_assign_stations && stations.length > 0 && (
-      <button key="stations" type="button" onClick={() => selectTab("matchplan")} data-testid="admin-tr-plan-schedule" className="px-3 py-2 border border-[#29B6E8]/50 text-[#29B6E8] tls-type-label rounded-sm hover:bg-[#29B6E8]/10 inline-flex items-center gap-2">
+      <button key="stations" type="button" onClick={() => selectTab("matchplan")} data-testid="admin-tr-plan-schedule" className="px-3 py-2 border border-brand/50 text-brand tls-type-label rounded-sm hover:bg-brand/10 inline-flex items-center gap-2">
         <Zap className="w-3.5 h-3.5" /> Planen
       </button>
     ),
@@ -482,7 +482,7 @@ export default function AdminTournamentEditPage() {
       </button>
     ),
     isTournamentLead && ["results_published", "archived"].includes(t.status) && (
-      <button key="recheck" type="button" onClick={() => recheckResults()} data-testid="admin-tr-recheck-results" className="px-3 py-2 border border-[#29B6E8]/50 text-[#29B6E8] tls-type-label rounded-sm hover:bg-[#29B6E8]/10 inline-flex items-center gap-2">
+      <button key="recheck" type="button" onClick={() => recheckResults()} data-testid="admin-tr-recheck-results" className="px-3 py-2 border border-brand/50 text-brand tls-type-label rounded-sm hover:bg-brand/10 inline-flex items-center gap-2">
         <RefreshCw className="w-3.5 h-3.5" /> Abschluss nachholen
       </button>
     ),
@@ -506,15 +506,15 @@ export default function AdminTournamentEditPage() {
       <div className="mb-6 space-y-4">
         <div className="flex items-start justify-between flex-wrap gap-3">
           <div>
-            <Link to="/admin/tournaments" className="tls-type-label text-[#29B6E8] hover:text-white">← Turniere</Link>
+            <Link to="/admin/tournaments" className="tls-type-label text-brand hover:text-white">← Turniere</Link>
             <h1 className="tls-type-title mt-1 break-words">{t.title}</h1>
             <div className="mt-2 flex items-center gap-3 flex-wrap">
               <StatusBadge status={t.status} />
               {t.locked_at && <span className="px-2 py-1 border border-quiet/40 text-quiet tls-type-label rounded-sm">Gesperrt</span>}
               <span className="text-white/60 tls-type-small">{formatTournamentDisplay(t)}</span>
-              <Link to={`/tournaments/${t.slug || t.id}`} target="_blank" className="text-[#29B6E8] tls-type-label hover:text-white inline-flex items-center gap-1"><Eye className="w-3 h-3" /> Öffentliche Seite</Link>
+              <Link to={`/tournaments/${t.slug || t.id}`} target="_blank" className="text-brand tls-type-label hover:text-white inline-flex items-center gap-1"><Eye className="w-3 h-3" /> Öffentliche Seite</Link>
               {/* TV & Beamer (#1110): der Link für den Hallen-Bildschirm, Turnier schon gewählt. */}
-              <Link to={`/admin/tv?view=bracket&target=${encodeURIComponent(t.id)}`} data-testid="tournament-tv-link" className="text-[#29B6E8] tls-type-label hover:text-white inline-flex items-center gap-1"><Tv className="w-3 h-3" /> TV-Link</Link>
+              <Link to={`/admin/tv?view=bracket&target=${encodeURIComponent(t.id)}`} data-testid="tournament-tv-link" className="text-brand tls-type-label hover:text-white inline-flex items-center gap-1"><Tv className="w-3 h-3" /> TV-Link</Link>
             </div>
           </div>
           {/* Hier steht nur, was das Turnier weiterschiebt: der nächste Schritt,
@@ -526,19 +526,19 @@ export default function AdminTournamentEditPage() {
                 type="button"
                 onClick={() => setTournStatus(primaryAction.status)}
                 data-testid="admin-tr-primary-action"
-                className="px-4 py-2 bg-[#29B6E8] text-black font-bold uppercase tracking-wider rounded-sm tls-type-small hover:bg-[#1E95C2] inline-flex items-center gap-2"
+                className="px-4 py-2 bg-brand text-black font-bold uppercase tracking-wider rounded-sm tls-type-small hover:bg-[#2186B2] inline-flex items-center gap-2"
               >
                 <Zap className="w-3.5 h-3.5" /> {primaryAction.label}
               </button>
             )}
             {isTournamentLead && t.format === "swiss" && !tournamentOver && !bracket?.swiss?.complete && (
-              <button type="button" onClick={generateSwissRound} data-testid="admin-tr-swiss-next" className="px-4 py-2 border border-[#29B6E8] text-[#29B6E8] font-bold uppercase tracking-wider rounded-sm tls-type-small hover:bg-[#29B6E8]/10">Schweizer Runde</button>
+              <button type="button" onClick={generateSwissRound} data-testid="admin-tr-swiss-next" className="px-4 py-2 border border-brand text-brand font-bold uppercase tracking-wider rounded-sm tls-type-small hover:bg-brand/10">Schweizer Runde</button>
             )}
             {isTournamentLead && swissUndo && (
               <button type="button" onClick={() => undoSwissRound(swissUndo)} data-testid="admin-tr-swiss-undo" className="tls-btn tls-btn--secondary px-4 py-2 font-bold uppercase tracking-wider rounded-sm tls-type-small">Runde {swissUndo.round} zurücknehmen</button>
             )}
             {isTournamentLead && t.format === "groups" && !tournamentOver && (
-              <button type="button" onClick={generateGroups} data-testid="admin-tr-groups" className="px-4 py-2 border border-[#29B6E8] text-[#29B6E8] font-bold uppercase tracking-wider rounded-sm tls-type-small hover:bg-[#29B6E8]/10">Gruppen generieren</button>
+              <button type="button" onClick={generateGroups} data-testid="admin-tr-groups" className="px-4 py-2 border border-brand text-brand font-bold uppercase tracking-wider rounded-sm tls-type-small hover:bg-brand/10">Gruppen generieren</button>
             )}
             {canOperateTournament && (
               <div>
@@ -578,7 +578,7 @@ export default function AdminTournamentEditPage() {
                 target="_blank"
                 rel="noreferrer"
                 data-testid={`admin-tr-download-${item.key}`}
-                className={`px-3 py-2 border tls-type-label rounded-sm text-center ${item.highlight ? "border-brand/40 text-brand hover:bg-brand/10" : "border-white/20 text-white/80 hover:border-[#29B6E8]/40"}`}
+                className={`px-3 py-2 border tls-type-label rounded-sm text-center ${item.highlight ? "border-brand/40 text-brand hover:bg-brand/10" : "border-white/20 text-white/80 hover:border-brand/40"}`}
               >
                 {item.label}
               </a>
@@ -604,7 +604,7 @@ export default function AdminTournamentEditPage() {
             key={s}
             data-testid={`admin-tr-tab-${s}`}
             onClick={() => selectTab(s)}
-            className={`px-4 py-3 tls-type-label whitespace-nowrap ${activeTab === s ? "text-[#29B6E8] border-b-2 border-[#29B6E8]" : "text-white/60 hover:text-white"}`}
+            className={`px-4 py-3 tls-type-label whitespace-nowrap ${activeTab === s ? "text-brand border-b-2 border-brand" : "text-white/60 hover:text-white"}`}
           >
             {label}
           </button>
@@ -651,7 +651,7 @@ export default function AdminTournamentEditPage() {
               value={participantQuery}
               onChange={(event) => setParticipantQuery(event.target.value)}
               data-testid="admin-reg-search"
-              className="w-full rounded-sm border border-white/10 bg-[#0A0A0A] py-2.5 pl-10 pr-3 text-sm text-white placeholder:text-white/35 focus:border-[#29B6E8]/60 focus:outline-none"
+              className="w-full rounded-sm border border-white/10 bg-[#0A0A0A] py-2.5 pl-10 pr-3 text-sm text-white placeholder:text-white/35 focus:border-brand/60 focus:outline-none"
               placeholder="Name, Discord, E-Mail oder Team suchen"
             />
           </label>
@@ -659,7 +659,7 @@ export default function AdminTournamentEditPage() {
             value={participantStatusFilter}
             onChange={(event) => setParticipantStatusFilter(event.target.value)}
             data-testid="admin-reg-status-filter"
-            className="w-full rounded-sm border border-white/10 bg-[#0A0A0A] px-3 py-2.5 text-sm text-white focus:border-[#29B6E8]/60 focus:outline-none"
+            className="w-full rounded-sm border border-white/10 bg-[#0A0A0A] px-3 py-2.5 text-sm text-white focus:border-brand/60 focus:outline-none"
           >
             <option value="">Alle Status ({regs.length})</option>
             {REGISTRATION_STATUS_FILTER_OPTIONS.map(([value, label]) => (
@@ -819,7 +819,7 @@ export default function AdminTournamentEditPage() {
         <div className="grid md:grid-cols-2 lg:grid-cols-4 gap-4">
           {groups.map((g) => (
             <div key={g.id} className="border border-white/10 rounded-sm bg-[#121212] p-4">
-              <div className="tls-type-label text-[#29B6E8]">Gruppe</div>
+              <div className="tls-type-label text-brand">Gruppe</div>
               <h3 className="tls-type-card">{g.name}</h3>
               <div className="mt-3 space-y-1.5">
                 {(g.participant_ids || []).map((pid) => {

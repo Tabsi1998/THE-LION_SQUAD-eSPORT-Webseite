@@ -53,7 +53,7 @@ function Choice({ name, rows, value, onChange, readOnly, testId }) {
   return (
     <div className="grid gap-2 sm:grid-cols-2">
       {rows.map((row) => (
-        <label key={row.key} className={`flex cursor-pointer items-start gap-3 rounded-sm border p-3 transition-colors ${value === row.key ? "border-[#29B6E8]/60 bg-[#29B6E8]/5" : "border-white/10 hover:border-white/25"}`}>
+        <label key={row.key} className={`flex cursor-pointer items-start gap-3 rounded-sm border p-3 transition-colors ${value === row.key ? "border-brand/60 bg-brand/5" : "border-white/10 hover:border-white/25"}`}>
           <input type="radio" name={name} value={row.key} checked={value === row.key} disabled={readOnly} onChange={() => onChange(row.key)}
             className="mt-1 h-4 w-4 accent-[var(--tls-cyan)]" data-testid={`${testId}-${row.key}`} />
           <span>
@@ -150,7 +150,7 @@ function SettingsTab({ data, onSaved }) {
               <li key={key} className={`flex items-center gap-2 rounded-sm border p-2 ${active ? "border-white/15" : "border-dashed border-white/10 opacity-70"}`} data-testid={`overall-tiebreak-${key}`}>
                 <label className="flex min-h-11 flex-1 cursor-pointer items-center gap-3 tls-type-small text-white">
                   <input type="checkbox" checked={active} disabled={readOnly} onChange={() => toggle(key)} className="h-4 w-4 accent-[var(--tls-cyan)]" />
-                  {active ? <span className="w-5 text-right font-bold text-[#29B6E8]">{index + 1}.</span> : <span className="w-5" />}
+                  {active ? <span className="w-5 text-right font-bold text-brand">{index + 1}.</span> : <span className="w-5" />}
                   {label}
                 </label>
                 {active && !readOnly ? (
@@ -215,7 +215,7 @@ function PeriodsTab({ data, onSaved }) {
                   )}
                 </div>
                 {locked ? (
-                  <p className="mt-2 flex items-center gap-1.5 tls-type-small text-[#29B6E8]" data-testid={`overall-period-locked-${index}`}>
+                  <p className="mt-2 flex items-center gap-1.5 tls-type-small text-brand" data-testid={`overall-period-locked-${index}`}>
                     <Lock className="h-3.5 w-3.5" aria-hidden="true" /> Abgeschlossen ({row.closed_levels.map((level) => `Liga ${level}`).join(", ")}) – die Seasons bleiben, bis im Reiter „Abschluss“ wieder geöffnet ist.
                   </p>
                 ) : null}
@@ -260,7 +260,7 @@ function Preview({ block, seasons, kind, testId }) {
   const columns = seasonColumns(seasons, block.season_ids);
   return (
     // eslint-disable-next-line jsx-a11y/no-noninteractive-tabindex -- eine scrollbare Fläche muss per Tastatur erreichbar sein (axe: scrollable-region-focusable)
-    <div role="region" aria-label={`${kind === "teams" ? "Co-Teams" : "Spieler"} ${block.label}`} tabIndex={0} className="tls-swipe rounded-sm border border-white/10 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#29B6E8]">
+    <div role="region" aria-label={`${kind === "teams" ? "Co-Teams" : "Spieler"} ${block.label}`} tabIndex={0} className="tls-swipe rounded-sm border border-white/10 focus:outline-none focus-visible:ring-2 focus-visible:ring-brand">
       <table className="w-full tls-type-small tabular-nums" data-testid={testId}>
         <thead className="tls-type-small text-white/50">
           <tr className="border-b border-white/10">
@@ -417,7 +417,7 @@ function DecideSheet({ block, tie, data, superadmin, onClose, onDone }) {
       <ol className="mt-3 space-y-2">
         {order.map((row, index) => (
           <li key={row.key} className="flex items-center gap-2 rounded-sm border border-white/10 p-2">
-            <span className="w-6 text-right font-bold text-[#29B6E8]">{tie.place + index}.</span>
+            <span className="w-6 text-right font-bold text-brand">{tie.place + index}.</span>
             <span className="min-w-0 flex-1 break-words tls-type-small text-white">{row.name}</span>
             <button type="button" className={ICON} disabled={index === 0} onClick={() => move(index, -1)} aria-label={`${row.name} nach oben`}><ArrowUp className="h-4 w-4" aria-hidden="true" /></button>
             <button type="button" className={ICON} disabled={index === order.length - 1} onClick={() => move(index, 1)} aria-label={`${row.name} nach unten`}><ArrowDown className="h-4 w-4" aria-hidden="true" /></button>
@@ -447,7 +447,7 @@ function LevelCard({ block, data, onSheet, onUndecide }) {
         <StatusChip status={state.status} label={state.label} testId={`${testId}-state`} />
       </div>
       {block.closed ? (
-        <p className="mt-3 flex items-start gap-2 tls-type-small text-white/75"><Lock className="mt-0.5 h-4 w-4 shrink-0 text-[#29B6E8]" aria-hidden="true" />
+        <p className="mt-3 flex items-start gap-2 tls-type-small text-white/75"><Lock className="mt-0.5 h-4 w-4 shrink-0 text-brand" aria-hidden="true" />
           <span>Abgeschlossen am {finalMoment(block.final.closed_at)} von {block.final.closed_by_name} · Fassung {block.final.version}
             {block.rewards ? ` · ${block.rewards} ${block.rewards === 1 ? "Belohnung" : "Belohnungen"} vergeben` : ""}</span></p>
       ) : block.blockers.length ? (
@@ -459,7 +459,7 @@ function LevelCard({ block, data, onSheet, onUndecide }) {
               {blocker.items.length ? (
                 <ul className="mt-1 space-y-0.5 tls-type-small">
                   {blocker.items.map((item) => (
-                    <li key={item.text}>{item.url ? <Link to={item.url} className="text-[#29B6E8] hover:underline">{item.text}</Link> : item.text}</li>
+                    <li key={item.text}>{item.url ? <Link to={item.url} className="text-brand hover:underline">{item.text}</Link> : item.text}</li>
                   ))}
                 </ul>
               ) : null}
@@ -490,7 +490,7 @@ function LevelCard({ block, data, onSheet, onUndecide }) {
           {block.decisions.map((decision) => (
             <li key={decision.id} className="flex flex-wrap items-center gap-2">
               <span>Entscheid ({decision.method_label}): {decision.names.join(" vor ")} – {decision.reason}</span>
-              {block.can_decide ? <button type="button" className="text-[#29B6E8] hover:underline min-h-11" onClick={() => onUndecide(block, decision)}>Zurücknehmen</button> : null}
+              {block.can_decide ? <button type="button" className="text-brand hover:underline min-h-11" onClick={() => onUndecide(block, decision)}>Zurücknehmen</button> : null}
             </li>
           ))}
         </ul>
@@ -502,7 +502,7 @@ function LevelCard({ block, data, onSheet, onUndecide }) {
           <div className="flex gap-1" role="group" aria-label="Wertung">
             {[["teams", "Co-Teams"], ["players", "Spieler"]].map(([key, text]) => (
               <button key={key} type="button" aria-pressed={kind === key} onClick={() => setKind(key)} data-testid={`${testId}-${key}`}
-                className={`min-h-11 rounded-sm border px-3 tls-type-label ${kind === key ? "border-[#29B6E8]/60 text-white" : "border-white/10 text-white/55"}`}>{text}</button>
+                className={`min-h-11 rounded-sm border px-3 tls-type-label ${kind === key ? "border-brand/60 text-white" : "border-white/10 text-white/55"}`}>{text}</button>
             ))}
           </div>
         </div>
@@ -679,7 +679,7 @@ export default function AdminLeagueOverallPage() {
   } : {};
   return (
     <AdminLayout>
-      <Link to="/admin/leagues" data-testid="overall-back" className="inline-flex items-center gap-1.5 tls-type-label text-white/50 hover:text-[#29B6E8]">
+      <Link to="/admin/leagues" data-testid="overall-back" className="inline-flex items-center gap-1.5 tls-type-label text-white/50 hover:text-brand">
         <ArrowLeft className="h-3.5 w-3.5" aria-hidden="true" /> Liga
       </Link>
       {error ? <p className="mt-6 tls-type-small text-warn" role="alert" data-testid="overall-error">{error}</p> : null}

@@ -29,7 +29,7 @@ export function SeriesPartners({ partners }) {
                   <SmartLogo src={resolveMediaUrl(partner.logo_url)} alt="" className="max-h-8 max-w-full w-auto h-auto" />
                 </span>
               )}
-              <span className="font-semibold break-words [overflow-wrap:anywhere] underline-offset-4 decoration-white/30 group-hover:underline group-hover:text-[#29B6E8] transition-colors">{partner.name}</span>
+              <span className="font-semibold break-words [overflow-wrap:anywhere] underline-offset-4 decoration-white/30 group-hover:underline group-hover:text-brand transition-colors">{partner.name}</span>
             </Link>
           ))}
         </div>
@@ -40,7 +40,7 @@ export function SeriesPartners({ partners }) {
           {contributors.map((partner, index) => (
             <Fragment key={partner.id}>
               {index > 0 && <span aria-hidden="true"> · </span>}
-              <Link to={partnerHref(partner)} data-testid={`series-contributor-${partner.slug || partner.id}`} className="text-white/80 underline underline-offset-4 decoration-white/25 hover:text-[#29B6E8] hover:decoration-[#29B6E8] transition-colors">{partner.name}</Link>
+              <Link to={partnerHref(partner)} data-testid={`series-contributor-${partner.slug || partner.id}`} className="text-white/80 underline underline-offset-4 decoration-white/25 hover:text-brand hover:decoration-brand transition-colors">{partner.name}</Link>
             </Fragment>
           ))}
         </p>
