@@ -171,6 +171,19 @@ def test_zellen_mit_besetzung_wie_im_uhrzeit_raster():
     assert (early["count"], early["state"]) == (4, "over")
 
 
+def test_zelle_nimmt_nur_besetzung_die_die_schicht_ueberwiegend_abdeckt():
+    """Review #2718 (a): Ein Zeitraum der Besetzung zählt für eine Schicht nur, wenn er mehr als die Hälfte davon abdeckt - ein
+    kurzes Berühren (Früh-Besetzung bis 14:00, Spät ab 13:30) nicht."""
+    days = [_day("2026-06-13")]
+    shifts = _defs(("Früh", "10:00", "14:00"), ("Spät", "13:30", "18:00"), ("Mittag", "12:00", "15:00"))
+    start, end = defs_mod.cell_span(days, shifts, {"id": "a"}, "2026-06-13", "s0")
+    area = {"id": "a", "staffing": [{"event_day": "2026-06-13", "start_at": start.isoformat(), "end_at": end.isoformat(), "min": 2, "want": 3}]}
+    cells = {cell["shift_id"]: cell for cell in defs_mod.cells(days, shifts, [area], [])}
+    assert (cells["s0"]["min"], cells["s0"]["want"], cells["s0"]["state"]) == (2, 3, "short")
+    assert (cells["s1"]["min"], cells["s1"]["state"]) == (0, "free"), "30 von 270 Minuten - kein Bezug"
+    assert (cells["s2"]["min"], cells["s2"]["state"]) == (2, "short"), "120 von 180 Minuten - überwiegend"
+
+
 def test_halber_tag_frei():
     days = [_day("2026-06-13")]
     shifts = _defs(("Früh", "08:00", "13:00"), ("Spät", "13:00", "18:00"), ("Nacht", "22:00", "06:00"))

@@ -179,6 +179,30 @@ test("„Schicht-Wünsche abfragen“: Tage, Frist, bisher Eingeteilte und einze
   await waitFor(() => expect(screen.queryByTestId("duty-ask-sheet")).toBeNull());
 });
 
+test("Besetzung je Schicht am Bereich: je Schicht Mindest- und Wunschzahl, gespeichert als Zeitraum mit genau ihren Zeiten", async () => {
+  const view = viewWith();
+  view.roster.areas[0].staffing = [{ id: "w-1", event_day: DAY.date, start: "10:00", end: "14:00", min: 2, want: 3 },
+    { id: "w-2", event_day: DAY.date, start: "11:00", end: "12:00", min: 4, want: 4 }];
+  serve(view);
+  apiMock.patch.mockResolvedValue({ data: { ...view, retimed: { moved: 0, dropped: [] } } });
+  renderPage("/admin/events/e-1/dienstplan?tab=bereiche");
+  fireEvent.click(await screen.findByTestId("duty-area-edit-a-1"));
+  const sheet = screen.getByTestId("duty-area-sheet");
+  const perShift = within(sheet).getByTestId("duty-shift-staffing");
+  expect(within(perShift).getByTestId(`duty-shift-staffing-min-${DAY.date}-sd-1`)).toHaveValue(2);
+  expect(within(perShift).getByTestId(`duty-shift-staffing-want-${DAY.date}-sd-2`)).toHaveValue(null);
+  // Der freie Zeitraum (11–12) steht nur unter „Weitere Zeiträume“.
+  expect(within(sheet).getAllByTestId(/^duty-staffing-min-/)).toHaveLength(1);
+  fireEvent.change(within(perShift).getByTestId(`duty-shift-staffing-min-${DAY.date}-sd-2`), { target: { value: "1" } });
+  fireEvent.click(within(sheet).getByTestId("duty-area-save"));
+  await waitFor(() => expect(apiMock.patch).toHaveBeenCalled());
+  const [, body] = apiMock.patch.mock.calls[0];
+  expect(body.staffing).toEqual([
+    { id: "w-2", event_day: DAY.date, start: "11:00", end: "12:00", min: 4, want: 4 },
+    { id: "w-1", event_day: DAY.date, start: "10:00", end: "14:00", min: 2, want: 3 },
+    { id: null, event_day: DAY.date, start: "14:00", end: "18:00", min: 1, want: 1 }]);
+});
+
 test("Worst case: lange Namen und viele Schichten stehen ganz da - nichts abgeschnitten", async () => {
   const long = "Bereich mit einem außergewöhnlich langen Namen für die Garderobe im Obergeschoss";
   const person = "Maximiliane-Theresia von und zu Hohenberg-Schwarzenfeld";

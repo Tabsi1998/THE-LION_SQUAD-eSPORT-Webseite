@@ -1,4 +1,5 @@
-import { busyAt, cellStaffing, dayOfKey, keyLabel, planMode, presentKeys, shiftsOfDay, staffingFromShifts, wishFit, wishRoundText, wishWord } from "./dutyShifts";
+import { areaShiftCells, busyAt, cellStaffing, dayOfKey, keyLabel, planMode, presentKeys, shiftStaffingRows, shiftsOfDay, splitStaffing, wishFit, wishRoundText,
+  wishWord } from "./dutyShifts";
 import { dutyPrintPages, dutyShiftGroups } from "./printView";
 import { daysText, defaultDeadline } from "@/pages/admin/duty/roster/DutyShiftsPanel";
 
@@ -63,8 +64,23 @@ test("Überschneidung vor dem Senden: ein Dienst zur selben Zeit zählt, eine Pa
   expect(busyAt(view, "v", view.shift_cells[0])).toBeNull();
 });
 
-test("Besetzung je Schicht: je Zelle ein Zeitraum mit den Zeiten der Zelle - was es schon gibt, nicht doppelt", () => {
-  expect(staffingFromShifts(view, "a", [{ event_day: DAY, start: "10:00", end: "14:00" }])).toEqual([{ event_day: DAY, start: "14:00", end: "20:00", min: 1, want: 1 }]);
+test("Besetzung je Schicht (Review #2718): Zellen auch mit eigenen Zeiten aus dem Formular, Zeiträume geteilt und zurück", () => {
+  const days = [{ date: DAY, key: "event:1" }, { date: "2026-12-13", key: "event:2" }];
+  const defs = [{ id: "f", name: "Früh", start: "10:00", end: "14:00", days: null }, { id: "s", name: "Spät", start: "14:00", end: "18:00", days: ["event:2"] }];
+  const cells = areaShiftCells(defs, days, { f: { mode: "own", start: "09:00", end: "14:00" } });
+  expect(cells.map((cell) => [cell.key, cell.start, cell.end])).toEqual([
+    [`${DAY}|f`, "09:00", "14:00"], ["2026-12-13|f", "09:00", "14:00"], ["2026-12-13|s", "14:00", "18:00"]]);
+  expect(areaShiftCells(defs, days, { f: { mode: "off" } }).map((cell) => cell.key)).toEqual(["2026-12-13|s"]);
+  const { perShift, free } = splitStaffing([
+    { id: "w1", event_day: DAY, start: "09:00", end: "14:00", min: 2, want: 3 },
+    { id: "w2", event_day: DAY, start: "11:00", end: "12:00", min: 4, want: 4 }], cells);
+  expect(perShift).toEqual({ [`${DAY}|f`]: { id: "w1", min: 2, want: 3 } });
+  expect(free.map((row) => row.id)).toEqual(["w2"]);
+  // Zurück: nur Zellen mit Zahl; Wunsch nie unter Mindest; die Zeiten der Zelle, wie sie jetzt im Formular stehen.
+  const moved = areaShiftCells(defs, days, { f: { mode: "own", start: "08:00", end: "13:00" } });
+  expect(shiftStaffingRows(moved, { ...perShift, "2026-12-13|s": { min: "3", want: "1" }, "2026-12-13|f": { min: "", want: "" } })).toEqual([
+    { id: "w1", event_day: DAY, start: "08:00", end: "13:00", min: 2, want: 3 },
+    { id: null, event_day: "2026-12-13", start: "14:00", end: "18:00", min: 3, want: 3 }]);
 });
 
 test("Frist: drei Tage vor dem Event, nicht vor heute, nicht nach dem letzten Tag; Stand der Abfrage in einem Satz", () => {

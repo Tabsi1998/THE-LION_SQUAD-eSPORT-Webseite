@@ -8,7 +8,34 @@ import { FormGrid, FormSection } from "@/components/tls/AdminForm";
 import { SelectField, TextAreaField, TextField } from "@/components/tls/FormFields";
 import { PersonPicker } from "@/components/tls/PersonPicker";
 import { AREA_COLORS, areaColor, dayLabel, dayOptions, highestStaffing, templateFromArea, templateStaffing } from "@/lib/dutyRoster";
-import { staffingFromShifts } from "@/lib/dutyShifts";
+import { areaShiftCells, shiftStaffingRows, splitStaffing } from "@/lib/dutyShifts";
+
+/** „Besetzung je Schicht“ (#2718, Review): je Tag die Schichten dieses Bereichs mit Mindest- und Wunschzahl. Gespeichert wird je
+ * Schicht ein Zeitraum der Besetzung mit genau ihren Zeiten - die einzige Quelle bleibt die Besetzung des Bereichs. */
+function ShiftStaffing({ cells, values, onChange }) {
+  const days = [...new Set(cells.map((cell) => cell.event_day))];
+  return (
+    <div className="space-y-4" data-testid="duty-shift-staffing">
+      {days.map((date) => (
+        <section key={date} aria-label={dayLabel(date)} className="space-y-2">
+          <h4 className="tls-type-label text-white/60">{dayLabel(date)}</h4>
+          <ul className="space-y-2">
+            {cells.filter((cell) => cell.event_day === date).map((cell) => (
+              <li key={cell.key} className="grid gap-3 rounded-sm border border-white/10 p-3 sm:grid-cols-[minmax(0,1.6fr)_repeat(2,minmax(0,1fr))] sm:items-end">
+                <p className="min-w-0 text-white"><span className="font-semibold tls-wrap">{cell.name}</span>
+                  <span className="ml-2 tls-type-small tabular-nums text-white/60">{cell.start}–{cell.end}</span></p>
+                <TextField label="Mindestens" type="number" min={0} max={99} value={values[cell.key]?.min ?? ""}
+                  onChange={(value) => onChange(cell.key, { min: value })} testId={`duty-shift-staffing-min-${cell.event_day}-${cell.shift_id}`} />
+                <TextField label="Wunsch" type="number" min={0} max={99} value={values[cell.key]?.want ?? ""}
+                  onChange={(value) => onChange(cell.key, { want: value })} testId={`duty-shift-staffing-want-${cell.event_day}-${cell.shift_id}`} />
+              </li>
+            ))}
+          </ul>
+        </section>
+      ))}
+    </div>
+  );
+}
 
 export function DutyAreas({ view, busy, onEdit, onCreate, onMove }) {
   const areas = view.roster.areas || [];
@@ -94,25 +121,33 @@ export function DutyAreaSheet({ view, area = null, saving = false, templates = [
   const [templateId, setTemplateId] = useState("");
   const chosen = templates.find((row) => row.id === templateId) || null;
   const index = area ? (view.roster.areas || []).findIndex((row) => row.id === area.id) : (view.roster.areas || []).length;
-  const [form, setForm] = useState(() => ({
-    name: area?.name || "",
-    description: area?.description || "",
-    tasks: (area?.tasks || []).join("\n"),
-    location_key: area?.location_key || "",
-    place: area?.place || "",
-    contact: area?.contact_user_id ? { id: area.contact_user_id, name: area.contact_name || "" } : null,
-    contact_phone: area?.contact_phone || "",
-    color: area?.color || AREA_COLORS[index % AREA_COLORS.length],
-    staffing: (area?.staffing || []).map((row) => ({ ...row, key: row.id })),
+  const [form, setForm] = useState(() => {
     // Schichten (#2718): je Schicht „wie die Schicht“, eigene Zeiten oder „gilt hier nicht“.
-    overrides: Object.fromEntries(defs.map((def) => {
+    const overrides = Object.fromEntries(defs.map((def) => {
       const own = (area?.shift_overrides || []).find((row) => row.shift_id === def.id);
       return [def.id, own?.off ? { mode: "off", start: def.start, end: def.end }
         : own ? { mode: "own", start: own.start, end: own.end } : { mode: "same", start: def.start, end: def.end }];
-    })),
-  }));
+    }));
+    // „Besetzung je Schicht“ (Review #2718): Zeiträume, die genau einer Zelle entsprechen, stehen je Schicht - die übrigen darunter.
+    const split = splitStaffing(area?.staffing || [], areaShiftCells(defs, days, overrides));
+    return {
+      name: area?.name || "",
+      description: area?.description || "",
+      tasks: (area?.tasks || []).join("\n"),
+      location_key: area?.location_key || "",
+      place: area?.place || "",
+      contact: area?.contact_user_id ? { id: area.contact_user_id, name: area.contact_name || "" } : null,
+      contact_phone: area?.contact_phone || "",
+      color: area?.color || AREA_COLORS[index % AREA_COLORS.length],
+      staffing: split.free.map((row) => ({ ...row, key: row.id })),
+      shiftStaffing: split.perShift,
+      overrides,
+    };
+  });
+  const cells = areaShiftCells(defs, days, form.overrides);
   const [problem, setProblem] = useState("");
   const set = (key, value) => { setForm((current) => ({ ...current, [key]: value })); setProblem(""); };
+  const setShiftStaffing = (key, patch) => set("shiftStaffing", { ...form.shiftStaffing, [key]: { ...(form.shiftStaffing[key] || {}), ...patch } });
   const setRow = (key, patch) => set("staffing", form.staffing.map((row) => (row.key === key ? { ...row, ...patch } : row)));
   const pickTemplate = (id) => {
     setTemplateId(id);
@@ -128,7 +163,7 @@ export function DutyAreaSheet({ view, area = null, saving = false, templates = [
   const saveAsTemplate = async () => {
     if (!form.name.trim()) return setProblem("Bitte einen Namen für den Bereich eingeben.");
     const error = await onSaveTemplate(templateFromArea({ name: form.name, description: form.description, color: form.color,
-      tasks: form.tasks.split("\n").map((line) => line.trim()).filter(Boolean), staffing: form.staffing }));
+      tasks: form.tasks.split("\n").map((line) => line.trim()).filter(Boolean), staffing: [...form.staffing, ...shiftStaffingRows(cells, form.shiftStaffing)] }));
     if (error) setProblem(error);
     return null;
   };
@@ -140,8 +175,8 @@ export function DutyAreaSheet({ view, area = null, saving = false, templates = [
       name: form.name.trim(), description: form.description, tasks: form.tasks.split("\n").map((line) => line.trim()).filter(Boolean),
       location_key: form.location_key || null, place: form.place, contact_user_id: form.contact?.id || null,
       contact_phone: form.contact_phone.trim() || null, color: form.color,
-      staffing: form.staffing.map((row) => ({ id: row.id || null, event_day: row.event_day, start: row.start, end: row.end,
-        min: Number(row.min) || 0, want: Math.max(Number(row.want) || 0, Number(row.min) || 0) })),
+      staffing: [...form.staffing.map((row) => ({ id: row.id || null, event_day: row.event_day, start: row.start, end: row.end,
+        min: Number(row.min) || 0, want: Math.max(Number(row.want) || 0, Number(row.min) || 0) })), ...shiftStaffingRows(cells, form.shiftStaffing)],
     };
     if (defs.length) {
       const own = defs.filter((def) => form.overrides[def.id]?.mode === "own" && (!form.overrides[def.id].start || !form.overrides[def.id].end));
@@ -236,15 +271,14 @@ export function DutyAreaSheet({ view, area = null, saving = false, templates = [
           </ul>
         </FormSection>
       ) : null}
-      <FormSection title="Besetzung" plain hint="Je Zeitraum: so viele Personen braucht der Bereich mindestens – und so viele wären gut.">
-        {form.staffing.length === 0 ? <p className="tls-type-small text-white/50">Ohne Vorgabe zeigt der Plan nur, wer da ist.</p> : null}
-        {area && staffingFromShifts(view, area.id, form.staffing).length ? (
-          <button type="button" data-testid="duty-staffing-from-shifts"
-            onClick={() => set("staffing", [...form.staffing, ...staffingFromShifts(view, area.id, form.staffing).map((row) => ({ ...row, key: Math.random().toString(36).slice(2) }))])}
-            className="tls-btn tls-btn--secondary inline-flex min-h-11 items-center gap-2 rounded-sm px-3 tls-type-label">
-            <Plus className="h-4 w-4" aria-hidden="true" /> Je Schicht einen Zeitraum
-          </button>
-        ) : null}
+      {cells.length ? (
+        <FormSection title="Besetzung je Schicht" plain hint="So viele Personen braucht der Bereich in der Schicht mindestens – und so viele wären gut. Leer heißt ohne Vorgabe.">
+          <ShiftStaffing cells={cells} values={form.shiftStaffing} onChange={setShiftStaffing} />
+        </FormSection>
+      ) : null}
+      <FormSection title={cells.length ? "Weitere Zeiträume" : "Besetzung"} plain
+        hint={cells.length ? "Für Zeiten außerhalb der Schichten, zum Beispiel ein Ansturm beim Einlass." : "Je Zeitraum: so viele Personen braucht der Bereich mindestens – und so viele wären gut."}>
+        {form.staffing.length === 0 && !cells.length ? <p className="tls-type-small text-white/50">Ohne Vorgabe zeigt der Plan nur, wer da ist.</p> : null}
         <ul className="space-y-3">
           {form.staffing.map((row, position) => (
             <li key={row.key} className="rounded-sm border border-white/10 p-3" data-testid={`duty-staffing-${position}`}>

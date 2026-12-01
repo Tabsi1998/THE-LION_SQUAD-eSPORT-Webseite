@@ -55,7 +55,9 @@ SHIFT_KINDS = ("duty", "break")
 AREA_MAX = 40
 SHIFT_MAX = 3000
 TASKS_MAX = 20
-STAFFING_MAX = 24
+# Zeiträume der Besetzung je Bereich - mit „Besetzung je Schicht“ (#2718) einer je Tag und Schicht (bis 9 Tage × 12 Schichten
+# wären mehr; das reicht für alles, was der Verein plant, mit Platz für freie Zeiträume).
+STAFFING_MAX = 80
 NAME_MAX = 80
 DESCRIPTION_MAX = 1000
 TASK_MAX = 160

@@ -92,12 +92,47 @@ export function busyAt(view, userId, cell) {
     && Date.parse(shift.start_at) < to && from < Date.parse(shift.end_at)) || null;
 }
 
-/** Die Besetzung je Schicht als Zeiträume für den Bereich (Formular „Besetzung“): je Tag und Schicht einer mit den Zeiten der
- * Zelle - nur, was es noch nicht gibt. Mindest- und Wunschzahl setzt die Leitung danach. */
-export function staffingFromShifts(view, areaId, existing = []) {
-  const known = new Set(existing.map((row) => `${row.event_day}|${row.start}|${row.end}`));
-  return (view?.shift_cells || []).filter((cell) => cell.area_id === areaId && !known.has(`${cell.event_day}|${cell.start}|${cell.end}`))
-    .map((cell) => ({ event_day: cell.event_day, start: cell.start, end: cell.end, min: 1, want: 1 }));
+// ------------------------------------------------------------------ Besetzung je Schicht (Review #2718)
+// Die einzige Quelle bleibt `staffing` am Bereich: „Besetzung je Schicht“ legt je Tag und Schicht einen Zeitraum genau mit den Zeiten
+// der Zelle an. Die Zelle im Raster nimmt nur Zeiträume, die die Schicht überwiegend abdecken (Server: duty_shift_defs._covers_most).
+
+/** Die Zellen eines Bereichs - auch beim Anlegen und mit den eigenen Zeiten, wie sie gerade im Formular stehen: je Tag und Schicht
+ * `{ key, event_day, shift_id, name, start, end }`. `overrides`: Schicht → `{ mode: same|own|off, start, end }`. */
+export function areaShiftCells(defs = [], days = [], overrides = {}) {
+  const out = [];
+  for (const day of days) {
+    for (const def of defs) {
+      if (def.days && !def.days.includes(day.key) && !def.days.includes(day.date)) continue;
+      const own = overrides[def.id];
+      if (own?.mode === "off") continue;
+      const start = own?.mode === "own" ? own.start : def.start;
+      const end = own?.mode === "own" ? own.end : def.end;
+      if (!start || !end) continue;
+      out.push({ key: `${day.date}|${def.id}`, event_day: day.date, shift_id: def.id, name: def.name, start, end });
+    }
+  }
+  return out;
+}
+
+/** Die Besetzung eines Bereichs geteilt: Zeiträume, die genau einer Zelle entsprechen (`perShift`, je Zelle), und die übrigen. */
+export function splitStaffing(staffing = [], cells = []) {
+  const byTime = new Map(cells.map((cell) => [`${cell.event_day}|${cell.start}|${cell.end}`, cell.key]));
+  const perShift = {};
+  const free = [];
+  for (const row of staffing) {
+    const key = byTime.get(`${row.event_day}|${row.start}|${row.end}`);
+    if (key && !perShift[key]) perShift[key] = { id: row.id || null, min: row.min, want: row.want };
+    else free.push(row);
+  }
+  return { perShift, free };
+}
+
+/** „Besetzung je Schicht“ zurück in Zeiträume: je Zelle mit Mindest- oder Wunschzahl einer, mit den Zeiten der Zelle. */
+export function shiftStaffingRows(cells = [], perShift = {}) {
+  return cells.map((cell) => ({ cell, value: perShift[cell.key] }))
+    .filter(({ value }) => value && ((Number(value.min) || 0) > 0 || (Number(value.want) || 0) > 0))
+    .map(({ cell, value }) => ({ id: value.id || null, event_day: cell.event_day, start: cell.start, end: cell.end,
+      min: Number(value.min) || 0, want: Math.max(Number(value.want) || 0, Number(value.min) || 0) }));
 }
 
 // ------------------------------------------------------------------ Tage einer Schicht (Review #2718: relativ zum Event)

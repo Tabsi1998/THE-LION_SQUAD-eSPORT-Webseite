@@ -255,10 +255,20 @@ def _range_text(start: datetime, end: datetime) -> str:
     return f"{format_clock(start)}–{format_clock(end)}"
 
 
+def _covers_most(window: dict, span: tuple[datetime, datetime]) -> bool:
+    """Deckt ein Zeitraum der Besetzung mehr als die Hälfte der Schicht ab?"""
+    own = duty_checks._span(window)
+    if not own or not duty_checks.overlaps(own, span):
+        return False
+    shared = (min(own[1], span[1]) - max(own[0], span[0])).total_seconds()
+    return shared * 2 > (span[1] - span[0]).total_seconds()
+
+
 def cells(days: list[dict], defs: list[dict], areas: list[dict], shifts: list[dict], covered: dict | None = None) -> list[dict]:
     """Das Schicht-Raster: je Tag, Schicht und Bereich eine Zelle mit Zeit, Eingeteilten und Besetzung. ``shifts`` ohne entfernte
-    Blöcke. Mindest- und Wunschbesetzung kommen aus der Besetzung des Bereichs (``staffing``) - das Höchste, was in die Zeit der
-    Schicht fällt. ``gaps``: Stücke darin, in denen die Mindestbesetzung fehlt (etwa wegen einer Pause)."""
+    Blöcke. Mindest- und Wunschbesetzung kommen aus der Besetzung des Bereichs (``staffing``, die einzige Quelle) - das Höchste der
+    Zeiträume, die die Schicht **überwiegend** abdecken (Review #2718: ein kurzes Berühren zählt nicht). „Besetzung je Schicht“ am
+    Bereich legt genau solche Zeiträume an. ``gaps``: Stücke darin, in denen die Mindestbesetzung fehlt (etwa wegen einer Pause)."""
     out: list[dict] = []
     for day in days:
         for defn in defs:
@@ -275,8 +285,7 @@ def cells(days: list[dict], defs: list[dict], areas: list[dict], shifts: list[di
                 span = (start, end)
                 here = [shift for shift in shifts if shift.get("shift_id") == defn["id"] and shift.get("area_id") == area["id"]
                         and shift.get("event_day") == day["date"] and shift.get("kind", "duty") == "duty"]
-                windows = [row for row in area.get("staffing") or [] if row.get("event_day") == day["date"]
-                           and duty_checks._span(row) and duty_checks.overlaps(duty_checks._span(row), span)]
+                windows = [row for row in area.get("staffing") or [] if row.get("event_day") == day["date"] and _covers_most(row, span)]
                 need = max((int(row.get("min") or 0) for row in windows), default=0)
                 want = max((int(row.get("want") or 0) for row in windows), default=0)
                 users = sorted({shift.get("user_id") for shift in here if shift.get("user_id")})
