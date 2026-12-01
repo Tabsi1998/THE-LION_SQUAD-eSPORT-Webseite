@@ -27,6 +27,8 @@ describe("AchievementsTile", () => {
     expect(screen.getByTestId("dashboard-achievements-open")).toHaveAttribute("href", "/u/me?tab=achievements");
     expect(tile.querySelector("a button, a [role='button']")).toBeNull();
     expect(tile).toHaveTextContent("Rudel");
+    // Der XP-Balken fängt keine Klicks ab - auch dort führt die Kachel weiter (Review #2763).
+    expect(screen.getByTestId("dashboard-achievements-xp")).toHaveClass("pointer-events-none");
     expect(screen.getByTestId("dashboard-achievements-prestige").querySelectorAll("svg")).toHaveLength(2);
     expect(screen.getByTestId("dashboard-achievements-count")).toHaveTextContent("2 Erfolge · 15 Pkt.");
     expect(screen.getByTestId("dashboard-achievements-next")).toHaveTextContent("Spielmacher III");

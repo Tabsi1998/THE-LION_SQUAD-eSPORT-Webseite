@@ -62,8 +62,9 @@ export function AchievementsTile({ className = "" }) {
               {summary.count} Erfolge · {Number(summary.points || 0).toLocaleString("de-DE")} Pkt.
             </span>
           </div>
+          {/* Der Balken liegt (positioniert) über dem Link der Kachel - ohne Zeiger-Ereignisse führt auch ein Klick auf ihn weiter. */}
           {level && (
-            <div className="mt-2">
+            <div className="mt-2 pointer-events-none" data-testid="dashboard-achievements-xp">
               <AccountLevelProgress level={level.level} points={level.xp ?? level.points ?? 0} nextLevelPoints={level.next_level_xp ?? level.next_level_points ?? 100} progress={level.progress ?? 0} compact />
               <div className="mt-1 tls-type-label text-quiet tabular-nums">{Number(level.xp ?? 0).toLocaleString("de-DE")} / {Number(level.next_level_xp ?? 0).toLocaleString("de-DE")} XP</div>
             </div>
