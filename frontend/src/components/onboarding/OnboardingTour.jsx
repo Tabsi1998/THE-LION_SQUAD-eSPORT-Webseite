@@ -194,6 +194,19 @@ export function OnboardingTour({ onClose }) {
     return () => window.cancelAnimationFrame(frame);
   }, [open, settled, layout]);
 
+  // Solange der Rundgang offen ist, steht die Seite still (Review N3): Beim Scrollen wird die Kopfzeile flacher und der Ring
+  // säße daneben. Gesperrt über ein Merkmal an <html> (onboarding.css) - die Bildlaufleiste behält ihren Platz.
+  // Beim Gehen ist sie sofort wieder frei.
+  const locked = open && !leaving;
+  useEffect(() => {
+    if (!locked) return undefined;
+    const root = document.documentElement;
+    root.setAttribute("data-tour-open", "");
+    return () => root.removeAttribute("data-tour-open");
+  }, [locked]);
+
+  // Neu messen bei Größenänderung, Scrollen (falls doch) und wenn Kopfzeile, untere Leiste oder Ziel sich noch setzen: Die
+  // Kopfzeile wird beim Scrollen flacher (Übergang) - erst an dessen Ende stimmt die Lage.
   useEffect(() => {
     if (!open) return undefined;
     let frame = 0;
@@ -203,12 +216,18 @@ export function OnboardingTour({ onClose }) {
     };
     window.addEventListener("resize", schedule);
     window.addEventListener("scroll", schedule, { passive: true });
+    const header = document.querySelector('[data-testid="site-header"]');
+    header?.addEventListener("transitionend", schedule);
+    const observer = typeof ResizeObserver === "undefined" ? null : new ResizeObserver(schedule);
+    [header, document.querySelector('[data-testid="bottom-nav"]'), findTarget(step)].forEach((node) => { if (node) observer?.observe(node); });
     return () => {
       window.cancelAnimationFrame(frame);
       window.removeEventListener("resize", schedule);
       window.removeEventListener("scroll", schedule);
+      header?.removeEventListener("transitionend", schedule);
+      observer?.disconnect();
     };
-  }, [open, measure]);
+  }, [open, measure, step]);
 
   // Fokus auf „Weiter“ - Vorleseprogramme nennen dabei den Namen des Fensters (Titel des Schritts).
   useEffect(() => {

@@ -7,6 +7,10 @@
    - Fortschritt: der aktuelle Punkt wird zum Strich (scaleX), erledigte färben sich.
    Mit „Bewegung reduzieren“ stehen --tls-motion-on auf 0 und die Dauern auf fast null (index.css): nichts gleitet. */
 
+/* Die Seite steht still, solange der Rundgang offen ist (Review N3) - die Bildlaufleiste behält ihren Platz, nichts springt. */
+html[data-tour-open] { scrollbar-gutter: stable; }
+html[data-tour-open], html[data-tour-open] body { overflow: hidden; overscroll-behavior: none; }
+
 .tls-tour {
   position: fixed;
   inset: 0;

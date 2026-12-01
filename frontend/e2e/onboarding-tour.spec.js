@@ -187,6 +187,28 @@ for (const [width, height] of [[390, 844], [1440, 900]]) {
       await shot(page, `${width}-spitze`);
     });
 
+    test("die Seite steht still, der Ring bleibt auf dem Bereich (Review N3)", async ({ page }) => {
+      await mockServer(page, newAccount());
+      await page.goto("/dashboard");
+      await expect(page.getByTestId("onboarding-card")).toBeVisible();
+      await page.waitForTimeout(500);
+      await page.mouse.move(width / 2, 300);
+      await page.mouse.wheel(0, 600);
+      await page.waitForTimeout(600);
+      expect(await page.evaluate(() => window.scrollY)).toBe(0);
+      const offset = await page.evaluate((selector) => {
+        const ring = document.querySelector('[data-testid="onboarding-ring"]').getBoundingClientRect();
+        const target = document.querySelector(selector).getBoundingClientRect();
+        return Math.max(Math.abs(ring.left + ring.width / 2 - (target.left + target.width / 2)), Math.abs(ring.top + ring.height / 2 - (target.top + target.height / 2)));
+      }, phone ? '[data-testid="bottom-nav-profile"]' : '[data-testid="nav-user"]');
+      expect(offset).toBeLessThanOrEqual(1);
+      // Nach dem Rundgang scrollt die Seite wieder.
+      await page.getByTestId("onboarding-skip").click();
+      await expect(page.getByTestId("onboarding-card")).toHaveCount(0);
+      await page.mouse.wheel(0, 400);
+      await expect.poll(() => page.evaluate(() => window.scrollY)).toBeGreaterThan(0);
+    });
+
     test("Tastatur: Tab bleibt im Rundgang, Escape überspringt", async ({ page }) => {
       const server = await mockServer(page, newAccount());
       await page.goto("/dashboard");

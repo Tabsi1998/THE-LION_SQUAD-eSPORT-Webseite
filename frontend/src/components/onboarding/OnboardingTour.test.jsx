@@ -157,6 +157,31 @@ test("schon einmal abgeschlossen: kein neuer Erfolg, nur eine ruhige Meldung - u
   expect(toastMock.success).toHaveBeenCalledWith("Rundgang beendet.", expect.objectContaining({ description: expect.stringContaining("Grunddaten") }));
 });
 
+test("die Seite steht still, solange der Rundgang offen ist - und eine Kopfzeile, die sich noch setzt, wird nachgemessen (Review N3)", async () => {
+  const user = userEvent.setup();
+  const header = document.createElement("header");
+  header.setAttribute("data-testid", "site-header");
+  header.setAttribute("data-probe", "");
+  const target = document.createElement("button");
+  target.setAttribute("data-testid", "nav-user");
+  let top = 20;
+  target.getBoundingClientRect = () => ({ left: 900, top, right: 1000, bottom: top + 40, width: 100, height: 40, x: 900, y: top, toJSON: () => ({}) });
+  header.appendChild(target);
+  document.body.appendChild(header);
+  const { onClose } = await openTour();
+  expect(document.documentElement).toHaveAttribute("data-tour-open");
+  const spot = () => screen.getByTestId("onboarding-ring").parentElement.style.transform;
+  const before = spot();
+  // Die Kopfzeile wird flacher (Übergang am Ende) - ohne Scroll-Ereignis muss der Ring trotzdem mitgehen.
+  top = 12;
+  act(() => { header.dispatchEvent(new Event("transitionend", { bubbles: true })); });
+  await waitFor(() => expect(spot()).not.toBe(before));
+  expect(spot()).toContain("6px");
+  await user.click(screen.getByTestId("onboarding-skip"));
+  await waitFor(() => expect(onClose).toHaveBeenCalled());
+  expect(document.documentElement).not.toHaveAttribute("data-tour-open");
+});
+
 test("ein sichtbarer Bereich leuchtet auf - ohne Ziel steht nur die Karte", async () => {
   const target = document.createElement("button");
   target.setAttribute("data-testid", "nav-user");
