@@ -71,8 +71,8 @@ function Toggle({ on, onClick, testId, children, color = ROLE_COLORS.ok }) {
 const SELECT = "bg-[#0A0A0A] border border-white/15 rounded-sm px-2 py-1.5 tls-type-label text-white/80";
 
 /**
- * Vorschau (E8/E10): jede Zeremonie aus Material, Kategorie (Bewegung) und Sonderablauf, mit Klang an/aus und
- * „weniger Bewegung“; dazu die Abzeichen-Galerie - jedes Motiv in jedem Material, Größen, Silhouette.
+ * Vorschau (E8/E10, #2740): jede Verleihung aus Material (Einschlag), Kategorie und Sonderablauf - auch die
+ * Sammel-Verleihung mit wählbarer Anzahl und „Einzeln ansehen“ -, mit Klang an/aus, „weniger Bewegung“ und Wofür-Zeile; dazu die Abzeichen-Galerie - jedes Motiv in jedem Material, Größen, Silhouette.
  */
 export function PreviewTab() {
   const { user } = useAuth();
