@@ -45,6 +45,18 @@ def profile_path(username: str) -> str:
     return f"/u/{quote(str(username), safe='')}"
 
 
+def registration_name(name: str | None, user: dict) -> str | None:
+    """Der Startname einer Selbstanmeldung (#2700, Entscheidung Runde 4): Ist er der Anzeigename des Kontos (ohne
+    Leerzeichen am Rand und ohne Groß/klein) und nicht der Benutzername, gilt der Benutzername - der Anzeigename kann ein
+    echter Name sein, und die App schickt ihn bis zu ihrem nächsten Paket von selbst mit. Ein bewusst anderer Name bleibt."""
+    text = (name or "").strip().casefold()
+    display = (user.get("display_name") or "").strip().casefold()
+    username = user.get("username") or ""
+    if text and text == display and text != username.casefold() and username:
+        return username
+    return name
+
+
 # ---------------------------------------------------------------- Selbst gewählt? (#2700, Entscheidung Fabian 01.12.)
 #
 # Der Benutzername ist immer sichtbar. Darum wählt ihn die Person selbst: Neue Google-Konten bekommen einen neutralen

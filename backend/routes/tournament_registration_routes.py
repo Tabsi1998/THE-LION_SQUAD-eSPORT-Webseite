@@ -48,6 +48,7 @@ from models import REGISTRATION_LIMIT, RegistrationCreate, RegistrationUpdate, R
 from services import league_roster, onsite_access, team_history, tournament_event_gate, tournament_fees, tournament_guard, word_filter
 from services.query_filters import safe_regex
 from services.private_fields import private_projection
+from services.usernames import registration_name
 from routes.tournament_common import (
     require_lead_of,
     TOURNAMENT_BUSY_DETAIL,
@@ -683,8 +684,10 @@ async def _create_self_registration(db, tid: str, tournament: dict, body: Regist
     missing = _missing_game_fields(game, player_ids)
     if missing:
         raise HTTPException(status_code=400, detail=f"Für dieses Turnier fehlen Pflicht-IDs: {', '.join(missing)}")
+    # Der Anzeigename als Startname wird zum Benutzernamen (#2700, ``usernames.registration_name``).
+    sent_name = registration_name(body.ingame_name, me)
     # Ein selbst gewählter Name steht öffentlich in der Teilnehmerliste (#2113) - der eigene Anzeigename ist schon geprüft.
-    ingame_name = (body.ingame_name or "").strip()
+    ingame_name = (sent_name or "").strip()
     if ingame_name and ingame_name not in {me.get("display_name"), me.get("username")}:
         await word_filter.screen_field(db, ingame_name, kind="ingame_name", user_id=me["id"], ref_id=tid)
     # Count approved
@@ -703,7 +706,7 @@ async def _create_self_registration(db, tid: str, tournament: dict, body: Regist
         "team_id": team.get("id") if team else None,
         "status": "approved",  # auto-approve by default; admin can flip to manual flow
         # Ohne eigenen Namen der Benutzername (#2700) - nie der Anzeigename, der ein echter Name sein kann.
-        "ingame_name": body.ingame_name or (team.get("name") if team else None) or me.get("username") or me.get("display_name"),
+        "ingame_name": sent_name or (team.get("name") if team else None) or me.get("username") or me.get("display_name"),
         "discord": body.discord or me.get("discord_name"),
         "platform_id": body.platform_id,
         "player_ids": player_ids,

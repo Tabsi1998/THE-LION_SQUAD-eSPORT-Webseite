@@ -70,6 +70,31 @@ async def test_turnier_einzelanmeldung_traegt_den_benutzernamen(flow):
 
 
 @pytest.mark.asyncio
+async def test_der_anzeigename_als_startname_wird_zum_benutzernamen(flow):
+    """Die App schickt bis zu ihrem nächsten Paket den Anzeigenamen als Startnamen mit (Entscheidung Runde 4): Ist er
+    gleich dem Anzeigenamen und nicht gleich dem Benutzernamen, speichert der Server den Benutzernamen. Ein bewusst anderer
+    Name bleibt."""
+    admin = await flow.add_staff("Probe Leitung")
+    tournament = await cup(flow, admin)
+    cases = {
+        "app": ("Anmeldeklarname app", "anmeldegamer-app"),
+        "leerzeichen": ("  anmeldeklarname LEERZEICHEN ", "anmeldegamer-leerzeichen"),
+        "eigen": ("Probe Startname", "Probe Startname"),
+        "benutzer": ("anmeldegamer-benutzer", "anmeldegamer-benutzer"),
+    }
+    expected, stored = {}, {}
+    for key, (sent, wanted) in cases.items():
+        player = await person(flow, key)
+        flow.act_as(player)
+        res = await flow.post(f"/api/tournaments/{tournament['id']}/register",
+                              json={"accept_rules": True, "accept_privacy": True, "ingame_name": sent})
+        assert res.status_code == 200, res.text
+        row = await flow.db.tournament_registrations.find_one({"tournament_id": tournament["id"], "user_id": player["id"]}, {"_id": 0})
+        expected[key], stored[key] = wanted, row["ingame_name"]
+    assert stored == expected
+
+
+@pytest.mark.asyncio
 async def test_bestehende_anmeldungen_bleiben_und_fremde_lesen_keinen_anzeigenamen(flow):
     """Bestehende Anmeldungen bleiben unverändert. Fremde bekommen in der Liste nur den Namen der Anmeldung - das Konto
     (``user`` mit Anzeigename) nur die Person selbst und die Leitung."""
