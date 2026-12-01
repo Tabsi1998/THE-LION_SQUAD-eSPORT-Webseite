@@ -199,3 +199,60 @@ async def test_an_application_of_an_erased_account_stays_rejected_and_hears_noth
     ok(await restore(flow, w))
     again = await flow.db.league_applications.find_one({"id": erased["id"]}, {"_id": 0})
     assert again["history"] == row["history"] and again["status"] == "rejected"
+
+
+# ---------------------------------------------------------------- 4. Altweg über das Protokoll (P5)
+
+async def forget_snapshots(flow, season_id: str) -> None:
+    """Wie eine Absage vor #2745: ohne festgehaltenen Stand an Antrag und Staffel."""
+    await flow.db.league_applications.update_many({"season_id": season_id}, {"$unset": {"before_cancel": ""}})
+    await flow.db.tournaments.update_many({"league_context.season_id": season_id}, {"$unset": {"status_before_cancel": ""}})
+
+
+async def decision_fields(flow, application_id: str) -> dict:
+    row = await flow.db.league_applications.find_one({"id": application_id}, {"_id": 0})
+    return {key: row[key] for key in ("status", "decided_by", "decided_at", "decision_reason", "auto_problem", "active_key") if key in row}
+
+
+def close_in_time(first: str, second: str) -> bool:
+    from datetime import datetime
+
+    return abs((datetime.fromisoformat(first) - datetime.fromisoformat(second)).total_seconds()) < 1
+
+
+@pytest.mark.asyncio
+async def test_the_old_way_through_the_log_invents_nothing_and_never_takes_a_restore_step(flow):
+    w = await application_world(flow, teams=3)
+    a, b, c = [await submitted(flow, w, side) for side in w["teams"]]
+    ok(await decide(flow, w, a, "review"))
+    ok(await decide(flow, w, b, "accept", tournament_id=w["tid"]))
+    await flow.db.league_applications.update_one({"id": c["id"]}, {"$set": {"auto_problem": "Probe: Kader zu klein"}})
+    sid = w["season"]["id"]
+    before = {row["id"]: await decision_fields(flow, row["id"]) for row in (a, b, c)}
+
+    ok(await cancel(flow, w))
+    await forget_snapshots(flow, sid)
+    ok(await restore(flow, w))
+
+    after = {row["id"]: await decision_fields(flow, row["id"]) for row in (a, b, c)}
+    # In Prüfung: keine erfundenen Entscheidungsfelder.
+    assert after[a["id"]] == before[a["id"]] and "decided_by" not in after[a["id"]]
+    # Angenommen: wer und warum wie vorher, der Zeitpunkt aus der Historie (auf die Sekunde).
+    assert {key: after[b["id"]][key] for key in ("status", "decided_by", "decision_reason", "active_key")} == \
+        {key: before[b["id"]][key] for key in ("status", "decided_by", "decision_reason", "active_key")}
+    assert close_in_time(after[b["id"]]["decided_at"], before[b["id"]]["decided_at"])
+    # Der Hinweis der Season kommt aus dem Protokoll der Absage zurück.
+    assert after[c["id"]] == before[c["id"]] and after[c["id"]]["auto_problem"] == "Probe: Kader zu klein"
+
+    # Zweiter Durchgang: A wird inzwischen angenommen. Das Protokoll hat jetzt zwei Absagen - es zählt nur die passende.
+    ok(await decide(flow, w, a, "accept", tournament_id=w["tid"]))
+    mid = {row["id"]: await decision_fields(flow, row["id"]) for row in (a, b, c)}
+    ok(await cancel(flow, w))
+    await forget_snapshots(flow, sid)
+    ok(await restore(flow, w))
+
+    final = {row["id"]: await decision_fields(flow, row["id"]) for row in (a, b, c)}
+    assert final[a["id"]]["status"] == "accepted" and final[a["id"]]["decided_by"] == mid[a["id"]]["decided_by"]
+    assert final[b["id"]]["decision_reason"] == mid[b["id"]]["decision_reason"] != RESTORE_REASON, "nie der Schritt eines Zurücknehmens"
+    assert final[b["id"]]["decided_at"] == mid[b["id"]]["decided_at"]
+    assert final[c["id"]] == mid[c["id"]]

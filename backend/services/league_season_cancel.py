@@ -269,8 +269,10 @@ async def _reject_all(db, season: dict, reason: str, actor: dict) -> list[str]:
         if not written.modified_count:
             continue
         done.append(application["id"])
+        # ``auto_problem`` (Review #2745): Fehlt einmal ``before_cancel``, liest das Zurücknehmen den Hinweis der Season von hier.
         await league_applications._audit(db, "reject", application, actor.get("id"), reason=reason, via="season_cancel",
-                                         previous_status=application["status"])
+                                         previous_status=application["status"],
+                                         **({"auto_problem": application["auto_problem"]} if application.get("auto_problem") else {}))
     return done
 
 
@@ -411,21 +413,35 @@ async def _application_before(db, application: dict) -> tuple[dict, bool]:
     if isinstance(stored, dict) and stored.get("status") in league_applications.OPEN_STATUSES:
         return {key: stored[key] for key in ("status", *SNAPSHOT_FIELDS) if key in stored}, False
     history = [step for step in application.get("history") or [] if isinstance(step, dict)]
-    cut = max((index for index, step in enumerate(history) if step.get("season_cancelled")), default=len(history))
-    earlier = history[:cut]
-    log = await db.audit_logs.find_one({"action": "league.application.reject", "data.application_id": application["id"],
-                                        "data.via": "season_cancel"}, {"_id": 0, "data.previous_status": 1}, sort=[("created_at", -1)])
-    status = ((log or {}).get("data") or {}).get("previous_status")
+    cut = max((index for index, step in enumerate(history) if step.get("season_cancelled")), default=None)
+    # Nur echte Entscheidungen zählen - nie ein Schritt einer früheren Absage oder eines früheren Zurücknehmens (Review #2745, P5).
+    earlier = [step for step in (history[:cut] if cut is not None else history)
+               if not (step.get("season_cancelled") or step.get("season_restored") or step.get("restore_skipped"))]
+    data = await _cancel_log(db, application["id"], history[cut].get("at") if cut is not None else None)
+    status = data.get("previous_status")
     if status not in league_applications.OPEN_STATUSES:
         status = earlier[-1].get("status") if earlier and earlier[-1].get("status") in league_applications.OPEN_STATUSES else None
     if not status:
         return {"status": league_applications.SUBMITTED}, True
+    out: dict = {"status": status, **({"auto_problem": data["auto_problem"]} if data.get("auto_problem") else {})}
+    # Entscheidungsfelder tragen nur „angenommen“ und „Warteliste“ - eingereicht und in Prüfung bekommen keine erfundenen.
     step = next((row for row in reversed(earlier) if row.get("status") == status), None)
-    if status == league_applications.SUBMITTED or not step:
-        return {"status": status}, False
+    if status not in (league_applications.ACCEPTED, league_applications.WAITLIST) or not step:
+        return out, False
     auto = bool(step.get("auto"))
-    return {"status": status, "decided_by": None if auto else step.get("by"), "decided_at": step.get("at"),
-            "decision_reason": step.get("reason"), **({"auto_accepted": True} if auto and status == league_applications.ACCEPTED else {})}, False
+    return {**out, "decided_by": None if auto else step.get("by"), "decided_at": step.get("at"), "decision_reason": step.get("reason"),
+            **({"auto_accepted": True} if auto and status == league_applications.ACCEPTED else {})}, False
+
+
+async def _cancel_log(db, application_id: str, cancelled_at: str | None) -> dict:
+    """Der Protokolleintrag genau dieser Absage (``league.application.reject`` mit ``via: season_cancel``): der erste ab dem Absage-Schritt
+    der Historie - so zählt bei mehreren Absagen derselben Season nie ein älterer (fehlt er, gilt die Historie). Ohne Zeit der jüngste."""
+    query = {"action": "league.application.reject", "data.application_id": application_id, "data.via": "season_cancel"}
+    if cancelled_at:
+        rows = await db.audit_logs.find({**query, "created_at": {"$gte": cancelled_at}}, {"_id": 0, "data": 1}).sort("created_at", 1).to_list(1)
+        return (rows[0].get("data") or {}) if rows else {}
+    row = await db.audit_logs.find_one(query, {"_id": 0, "data": 1}, sort=[("created_at", -1)])
+    return (row or {}).get("data") or {}
 
 
 def _active_key(application: dict, status: str) -> str | None:
