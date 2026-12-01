@@ -116,14 +116,18 @@ export default function AdminDutyRosterPage() {
   };
   const base = `/admin/events/${encodeURIComponent(id)}/duty`;
 
-  const saveShift = async (payload, shift) => {
+  // `pending`: der Block gehört zu „Bestätigen, selbst ändern“ - nach dem Speichern geht es zum nächsten Block bzw. zur Bestätigung.
+  const saveShift = async (payload, shift, pending = null) => {
     if (shift) setFlashId(shift.id);
     const error = await run((version) => (shift ? api.patch(`${base}/shifts/${shift.id}`, { ...payload, version }) : api.post(`${base}/shifts`, { ...payload, version })),
       shift ? "Gespeichert." : payload.kind === "break" ? "Pause eingeteilt." : "Eingeteilt.");
-    if (!error) setSheet(null);
+    if (!error) {
+      if (pending) await finishStep(pending);
+      else setSheet(null);
+    }
     return error;
   };
-  const deleteShift = async (shift) => {
+  const deleteShift = async (shift, pending = null) => {
     const published = shift.state !== "new";
     if (!await confirm({
       title: shift.kind === "break" ? "Pause entfernen?" : "Dienst entfernen?",
@@ -134,6 +138,7 @@ export default function AdminDutyRosterPage() {
     })) return;
     const error = await run((version) => api.delete(`${base}/shifts/${shift.id}`, { params: { version } }), "Entfernt.");
     if (error) toast.error(error);
+    else if (pending) await finishStep(pending);
     else setSheet(null);
   };
   const saveArea = async (payload, area) => {
@@ -206,6 +211,7 @@ export default function AdminDutyRosterPage() {
   // Änderungswünsche (Stufe 2): erst das Blatt mit Antwort, dann bestätigen bzw. ablehnen. „Selbst ändern“ öffnet danach den Block
   // mit dem Wunsch vorbefüllt.
   const decide = async (row, action, answer) => {
+    if (action === "self") return startSelfChange(row, answer);
     const path = `${base}/requests/${encodeURIComponent(row.id)}/${action === "reject" ? "reject" : "approve"}`;
     const body = action === "reject" ? { answer } : { answer: answer || null, apply: action === "apply" };
     const message = action === "reject" ? "Abgelehnt – die Person ist benachrichtigt."
@@ -219,17 +225,50 @@ export default function AdminDutyRosterPage() {
     };
     const error = await run((version) => api.post(path, action === "apply" ? { ...body, version } : body), message, warnDropped);
     if (error) return error;
-    if (action === "self") {
-      const shift = (view?.shifts || []).find((item) => item.id === row.shift_id);
-      if (shift) {
-        setDayDate(shift.event_day);
-        setSheet({ type: "shift", shift, preset: row.preset || {} });
-        return null;
-      }
-      toast.message("Den Block gibt es nicht mehr – bitte im Plan selbst einteilen.");
-    }
     setSheet(null);
     return null;
+  };
+
+  // „Bestätigen, selbst ändern“ (Review #2635, entschieden): Erst öffnet sich der Block (beim Tausch beide nacheinander), mit dem Wunsch
+  // vorbefüllt. Bestätigt und benachrichtigt wird erst nach dem Speichern - schließt die Leitung das Blatt ohne Speichern, bleibt der
+  // Wunsch offen.
+  const startSelfChange = (row, answer) => {
+    const own = shifts.find((item) => item.id === row.shift_id);
+    if (!own) return "Den Dienst gibt es nicht mehr – bitte ablehnen oder im Plan selbst einteilen.";
+    const steps = [{ shift: own, preset: row.preset || {} }];
+    if (row.kind === "swap") {
+      const other = shifts.find((item) => item.id === row.wish?.swap_shift_id);
+      if (!other) return "Den Dienst der anderen Person gibt es nicht mehr – bitte ablehnen.";
+      steps.push({ shift: other, preset: { user_id: row.user_id } });
+    }
+    openStep({ row, answer, steps, index: 0 });
+    return null;
+  };
+  const openStep = (pending) => {
+    const step = pending.steps[pending.index];
+    setDayDate(step.shift.event_day);
+    setSheet({ type: "shift", shift: step.shift, preset: step.preset, pending });
+  };
+  const finishStep = async (pending) => {
+    if (pending.index + 1 < pending.steps.length) {
+      openStep({ ...pending, index: pending.index + 1 });
+      return;
+    }
+    const error = await run(() => api.post(`${base}/requests/${encodeURIComponent(pending.row.id)}/approve`, { answer: pending.answer || null, apply: false }),
+      "Bestätigt – die Person ist benachrichtigt.");
+    if (error) toast.error(error);
+    setSheet(null);
+  };
+  const requestNote = (pending) => {
+    if (!pending) return "";
+    const { row, steps, index } = pending;
+    if (steps.length > 1) {
+      const partner = row.partner_name || "der anderen Person";
+      return index === 0
+        ? `Tausch, Block 1 von 2: der Dienst von ${row.name} geht an ${partner}. Danach öffnet sich der Dienst von ${partner}. Beide werden nach dem Speichern des zweiten Blocks benachrichtigt.`
+        : `Tausch, Block 2 von 2: der Dienst von ${partner} geht an ${row.name}. Beide werden nach dem Speichern benachrichtigt.`;
+    }
+    return `Wunsch von ${row.name}: ${row.wish_text || row.kind_label}. Die Person wird nach dem Speichern benachrichtigt.`;
   };
 
   const saveTemplate = async (payload) => {
@@ -363,8 +402,10 @@ export default function AdminDutyRosterPage() {
       </div>
 
       {sheet?.type === "shift" && (
-        <DutyShiftSheet key={sheet.shift?.id || JSON.stringify(sheet.preset || {})} view={view} shift={sheet.shift} preset={sheet.preset} saving={busy}
-          onClose={() => setSheet(null)} onSave={(payload) => saveShift(payload, sheet.shift)} onDelete={deleteShift} onAddBreak={addBreak} />
+        <DutyShiftSheet key={`${sheet.shift?.id || JSON.stringify(sheet.preset || {})}-${sheet.pending?.index ?? ""}`} view={view} shift={sheet.shift}
+          preset={sheet.preset} saving={busy} note={requestNote(sheet.pending)}
+          onClose={() => setSheet(null)} onSave={(payload) => saveShift(payload, sheet.shift, sheet.pending)}
+          onDelete={(shift) => deleteShift(shift, sheet.pending)} onAddBreak={addBreak} />
       )}
       {sheet?.type === "area" && (
         <DutyAreaSheet view={view} area={sheet.area} saving={busy} templates={templates} onClose={() => setSheet(null)}

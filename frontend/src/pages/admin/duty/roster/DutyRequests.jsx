@@ -12,7 +12,8 @@ import { REASON_MAX, REQUEST_CHIP } from "@/lib/dutyRoster";
 
 export const DECISIONS = {
   apply: { title: "Bestätigen und eintragen", submit: "Bestätigen und eintragen", note: "Die Änderung steht gleich im Plan und geht mit „Änderungen veröffentlichen“ an alle Betroffenen." },
-  self: { title: "Bestätigen, selbst ändern", submit: "Bestätigen", note: "Danach öffnet sich der Block – dort änderst du selbst, was nötig ist." },
+  self: { title: "Bestätigen, selbst ändern", submit: "Weiter zum Dienst",
+    note: "Danach öffnet sich der Dienst (beim Tausch beide nacheinander). Bestätigt und benachrichtigt wird erst, wenn du speicherst – schließt du ohne Speichern, bleibt der Wunsch offen." },
   reject: { title: "Ablehnen", submit: "Ablehnen", note: "Die Person bekommt deine Antwort in Glocke und Push." },
 };
 

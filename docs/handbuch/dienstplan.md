@@ -131,10 +131,13 @@ auf Zusage“. Den Grund sieht die andere Person nicht.
 **Entscheiden** (Reiter „Wünsche“, älteste oben):
 
 - **Bestätigen und eintragen** (bei anderer Zeit, anderem Bereich und Tausch): Die Änderung steht gleich im Plan – beim Tausch
-  wechseln die beiden Dienste die Person, Pausen in den Diensten gehen mit. Überschneidet sich etwas, sagt das Blatt, womit.
-  Wie jede Änderung nach dem Veröffentlichen geht sie mit „Änderungen veröffentlichen“ an alle Betroffenen.
-- **Bestätigen, selbst ändern:** bestätigt und öffnet danach den Dienst, mit dem Wunsch vorbefüllt – für „kann nicht“ und
-  „Sonstiges“ oder wenn die Leitung es anders lösen will.
+  wechseln die beiden Dienste die Person, Pausen in den Diensten gehen mit. Bei anderer Zeit wandern die Pausen im Dienst um
+  dieselbe Zeit mit; passt eine danach nicht mehr hinein, fällt sie weg, und die Seite sagt es. Überschneidet sich etwas, sagt
+  das Blatt, womit. Hat die Leitung einen der Dienste inzwischen geändert, wird nichts eingetragen („Der Plan hat sich
+  inzwischen geändert“). Wie jede Änderung nach dem Veröffentlichen geht sie mit „Änderungen veröffentlichen“ an alle Betroffenen.
+- **Bestätigen, selbst ändern:** öffnet erst den Dienst, mit dem Wunsch vorbefüllt – beim Tausch beide Dienste nacheinander. Erst
+  nach dem Speichern (oder „Entfernen“) ist der Wunsch bestätigt und die Person benachrichtigt; wer das Blatt ohne Speichern
+  schließt, lässt den Wunsch offen. Für „kann nicht“ und „Sonstiges“ oder wenn die Leitung es anders lösen will.
 - **Ablehnen:** nur mit Antwort.
 
 Die Person (beim Tausch beide) bekommt die Entscheidung in Glocke und Push, mit der Antwort der Leitung; in „Mein Dienst“
