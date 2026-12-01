@@ -31,6 +31,9 @@ const GEM_SHADES = ["#e8fbff", "#9fdcef", "#ffffff", "#bdeefa", "#ffffff", "#8fd
 const GEM_HUES = ["#ff7a7a", "#ffd36b", "#8cff9b", "#6be3ff", "#8f8bff", "#ff8bf0", "#ffd36b", "#6be3ff", "#ff7a7a", "#8cff9b", "#8f8bff", "#ff8bf0"];
 // Das zweite Prisma ist um drei Farben weitergedreht - beide blenden ineinander, statt einen Filter zu animieren.
 const GEM_HUES_TURNED = GEM_HUES.map((_, i) => GEM_HUES[(i + 3) % GEM_HUES.length]);
+// Die Tafel in der Mitte: der Umriss des Steins, um (50|44) auf 56 % verkleinert. Darauf sitzt die Gravur.
+export const GEM_TABLE = "25.4,38.4 38.8,26.1 61.2,26.1 74.6,38.4 50,72";
+export const GEM_ENGRAVING = "#0b3a4c";
 const GEM_LOCKED = ["#34383e", "#2a2d32", "#3a3e45", "#2c2f34", "#363a40", "#25282c", "#30343a", "#222428", "#2e3136", "#383c42", "#272a2f", "#1f2125"];
 
 const RIVET_ANGLES = [0, 45, 90, 135, 180, 225, 270, 315];
@@ -188,7 +191,7 @@ function ProgressRing({ progress }) {
   );
 }
 
-function GemMedal({ id, locked, art, icon, progress }) {
+function GemMedal({ id, locked, art, icon, progress, small = false }) {
   const ringOutline = <polygon points={GEM_OUTLINE} transform="translate(50 50) scale(1.1) translate(-50 -50)" fill="none" strokeLinejoin="round" />;
   if (locked) {
     return (
@@ -224,13 +227,18 @@ function GemMedal({ id, locked, art, icon, progress }) {
       <polygon className="tls-badge__gem-glow" points={GEM_OUTLINE} fill="#b9f2ff" opacity="0.35" filter={`url(#${id}-soft)`} />
       <g className="tls-badge__body" data-shape="gem" data-facets>
         {GEM_FACETS.map((points, i) => <polygon key={points} points={points} fill={GEM_SHADES[i]} />)}
-        <g className="tls-badge__prism" style={{ mixBlendMode: "color" }} opacity="0.5">
-          {GEM_FACETS.map((points, i) => <polygon key={points} points={points} fill={GEM_HUES[i]} />)}
-        </g>
-        <g className="tls-badge__prism tls-badge__prism--turned" style={{ mixBlendMode: "color" }} opacity="0.5">
-          {GEM_FACETS.map((points, i) => <polygon key={points} points={points} fill={GEM_HUES_TURNED[i]} />)}
-        </g>
-        {GEM_FACETS.map((points, i) => <polygon key={points} className="tls-badge__facet" style={{ "--i": i }} points={points} fill="#fff" />)}
+        {/* Ab 64 px: Prisma und Facettenblitze. Kleiner würden sie nur hinter dem Motiv flimmern. */}
+        {!small && (
+          <>
+            <g className="tls-badge__prism" style={{ mixBlendMode: "color" }} opacity="0.5">
+              {GEM_FACETS.map((points, i) => <polygon key={points} points={points} fill={GEM_HUES[i]} />)}
+            </g>
+            <g className="tls-badge__prism tls-badge__prism--turned" style={{ mixBlendMode: "color" }} opacity="0.5">
+              {GEM_FACETS.map((points, i) => <polygon key={points} points={points} fill={GEM_HUES_TURNED[i]} />)}
+            </g>
+            {GEM_FACETS.map((points, i) => <polygon key={points} className="tls-badge__facet" style={{ "--i": i }} points={points} fill="#fff" />)}
+          </>
+        )}
         <line x1="6" y1="34" x2="94" y2="34" stroke="#fff" strokeOpacity="0.9" strokeWidth="1" />
         <polygon points={GEM_OUTLINE} fill="none" stroke="#fff" strokeOpacity="0.9" strokeWidth="1.3" strokeLinejoin="round" />
         <g className="tls-badge__sheen" data-motion="sheen" data-sheen="gem" clipPath={`url(#${id}-gem)`}>
@@ -238,10 +246,14 @@ function GemMedal({ id, locked, art, icon, progress }) {
             <rect className="tls-badge__sheen-bar" x="0" y="-20" width="30" height="140" fill={`url(#${id}-sheen)`} />
           </g>
         </g>
-        {/* Das Motiv sitzt im Stein: dunkel unterlegt, darüber hell */}
+        {/* Das Motiv sitzt im Stein (Review #2739): eine ruhige Tafel in der Mitte, darauf das Motiv als dunkle Gravur mit
+            heller Kante. So lesen sich gefüllte Motive (Krone, Blitz) genauso wie gezeichnete - auch in kleinen Größen. */}
+        <polygon data-gem-table points={GEM_TABLE} fill={MEDAL_TONES.diamond.base} fillOpacity="0.92" stroke="#fff" strokeOpacity="0.7" strokeWidth="0.8" strokeLinejoin="round" />
         <g className="tls-badge__motif" data-gem-motif>
-          <MedalMotif art={art} icon={icon} color="#0b3a4c" x={35} y={32} size={30} strokeWidth={9} opacity={0.85} />
-          <MedalMotif art={art} icon={icon} color="#ffffff" x={35} y={32} size={30} strokeWidth={3.8} />
+          <MedalMotif art={art} icon={icon} color="#ffffff" x={33.6} y={28.7} size={34} strokeWidth={5} opacity={0.6} />
+          <g data-engraving color={GEM_ENGRAVING}>
+            <MedalMotif art={art} icon={icon} color={GEM_ENGRAVING} x={33} y={28} size={34} strokeWidth={5} />
+          </g>
         </g>
         <g data-glints>
           <Glint x={92} y={14} r={7} step={0} />
@@ -256,7 +268,7 @@ function GemMedal({ id, locked, art, icon, progress }) {
 }
 
 /** Die Ebenen einer Medaille (Holz bis Diamant) im 100er-Raster; das <svg> drumherum baut Badge.jsx. */
-export function MedalArt({ id, material, locked, notches, art, icon, progress }) {
-  if (material === "diamond") return <GemMedal id={id} locked={locked} art={art} icon={icon} progress={progress} />;
+export function MedalArt({ id, material, locked, notches, art, icon, progress, small = false }) {
+  if (material === "diamond") return <GemMedal id={id} locked={locked} art={art} icon={icon} progress={progress} small={small} />;
   return <CoinMedal id={id} material={material} locked={locked} notches={notches} art={art} icon={icon} progress={progress} />;
 }

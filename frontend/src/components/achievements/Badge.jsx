@@ -111,7 +111,7 @@ export function Badge({
       style={{ "--badge-rim": look.rim, "--badge-glow": look.glow, "--badge-light": look.light }}
     >
       {medal
-        ? <MedalArt id={id} material={look.key} locked={locked} notches={notches} art={motifKey} icon={icon || art} progress={progress} />
+        ? <MedalArt id={id} material={look.key} locked={locked} notches={notches} art={motifKey} icon={icon || art} progress={progress} small={px <= 56} />
         : <ClassicArt id={id} look={look} locked={locked} notches={notches} motifKey={motifKey} icon={icon} art={art} progress={progress} />}
     </svg>
   );

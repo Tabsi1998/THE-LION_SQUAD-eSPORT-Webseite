@@ -2,6 +2,7 @@ import { act, render, screen } from "@testing-library/react";
 import { Badge } from "./Badge";
 import { BADGE_ART_KEYS, MOTIFS, ALIASES, resolveArt, hasMotif } from "./badgeArt";
 import { MATERIAL_LOOKS, MATERIAL_ORDER, materialForLevel, rankNotches } from "./materials";
+import { GEM_ENGRAVING } from "./Medal";
 
 // Abzeichen (E8, #618): Material-Klasse und Kerben, Silhouette mit Fortschrittsring, Motiv aus dem
 // Katalog-Schlüssel mit Verwandten, Lucide-Rückfall, Legendär mit Löwenkopf, Geheim mit Fragezeichen.
@@ -73,7 +74,7 @@ describe("Badge", () => {
   });
 
   it("der Diamant ist ein Brillant ohne runden Rahmen - auch Fortschritt und Kerben folgen der Form (#2739)", () => {
-    const { rerender } = render(<Badge material="diamond" rank={7} art="stopwatch" testId="b" />);
+    const { rerender } = render(<Badge material="diamond" rank={7} art="stopwatch" size="xl" testId="b" />);
     let svg = screen.getByTestId("b");
     expect(svg).toHaveAttribute("data-shape", "gem");
     expect(frameCircles(svg)).toHaveLength(0);
@@ -93,6 +94,30 @@ describe("Badge", () => {
     const ring = svg.querySelector("[data-progress='40']");
     expect(ring.tagName.toLowerCase()).toBe("polygon");
     expect(ring).toHaveAttribute("stroke-dasharray", "40 100");
+  });
+
+  it("im Diamant ist jedes Motiv eine dunkle Gravur auf der Tafel - auch gefüllte wie die Krone (Review #2739)", () => {
+    for (const art of ["crown", "lightning", "spark", "streak", "crossed-swords"]) {
+      const { container, unmount } = render(<Badge material="diamond" art={art} size="xl" />);
+      const svg = container.querySelector("svg");
+      expect(svg.querySelector("[data-gem-table]"), art).not.toBeNull();
+      const engraving = svg.querySelector("[data-gem-motif] [data-engraving]");
+      expect(engraving, art).toHaveAttribute("color", GEM_ENGRAVING);
+      const motif = engraving.querySelector(`[data-motif='${art}']`);
+      expect(motif, art).toHaveAttribute("color", GEM_ENGRAVING);
+      // Gefüllte Flächen nehmen currentColor - also die dunkle Gravur, nicht Weiß auf hellen Facetten.
+      for (const filled of motif.querySelectorAll("[fill='currentColor']")) expect(filled.closest("[color]")).toHaveAttribute("color", GEM_ENGRAVING);
+      unmount();
+    }
+  });
+
+  it("kleine Diamanten (bis 56 px) zeigen kein Prisma und keine Facettenblitze hinter dem Motiv (Review #2739)", () => {
+    for (const [size, small] of [["sm", true], ["md", true], ["lg", true], ["xl", false], [64, false]]) {
+      const { container, unmount } = render(<Badge material="diamond" art="crown" size={size} />);
+      expect(container.querySelectorAll(".tls-badge__prism").length, String(size)).toBe(small ? 0 : 2);
+      expect(container.querySelectorAll(".tls-badge__facet").length > 0, String(size)).toBe(!small);
+      unmount();
+    }
   });
 
   it("leitet das Material aus dem alten Level ab und zeichnet die Lichtbögen bei Platin", () => {
