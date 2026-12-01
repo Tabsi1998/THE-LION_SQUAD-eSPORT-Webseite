@@ -1,3 +1,4 @@
+import { useLayoutEffect } from "react";
 import { act, render, screen, waitFor } from "@testing-library/react";
 import { MemoryRouter, Route, Routes, useLocation, useNavigate } from "react-router-dom";
 
@@ -23,7 +24,7 @@ function Here() {
   return <div data-testid="here" data-path={`${loc.pathname}${loc.search}`} />;
 }
 
-function renderApp(start) {
+function renderApp(start, konto = null) {
   return render(
     <AuthProvider>
       <MemoryRouter initialEntries={[start]}>
@@ -33,6 +34,7 @@ function renderApp(start) {
           <Route path="/login" element={<div data-testid="login" />} />
           <Route path="/mein-bereich/datenschutz" element={<ProtectedRoute><div data-testid="privat" /></ProtectedRoute>} />
           <Route path="/mein-bereich/rechnungen" element={<ProtectedRoute><div data-testid="rechnungen" /></ProtectedRoute>} />
+          {konto && <Route path="/mein-bereich/konto" element={<ProtectedRoute>{konto}</ProtectedRoute>} />}
         </Routes>
       </MemoryRouter>
     </AuthProvider>,
@@ -105,6 +107,32 @@ test("abgemeldet eine geschützte Seite öffnen führt wie immer zur Anmeldung m
   });
   await screen.findByTestId("login", {}, WAIT);
   expect(path()).toBe(`/login?next=${encodeURIComponent("/mein-bereich/rechnungen")}`);
+});
+
+// Unter Last (der wackelnde CI-Test): Die Seite mit Konto braucht länger als ein Zeitfenster von React (5 ms), die
+// Effekte nach dem Zeichnen kommen erst im nächsten. Wird das Abmelden dazwischen fertig, darf sein Ziel nicht verloren
+// gehen - vorher setzte der nachgeholte Effekt „Konto da -> Ziel zurücksetzen“ das eben gesetzte Ziel wieder auf leer,
+// und die offene Seite leitete zur Anmeldung mit Rückweg. Die Seite hier ist absichtlich langsam und meldet sofort ab.
+function KontoLoeschenGleichNachDemZeichnen() {
+  const { logout } = useAuth();
+  useLayoutEffect(() => {
+    const bis = performance.now() + 20;
+    while (performance.now() < bis) {
+      // langsam wie unter Last
+    }
+    void logout({ afterDelete: true, to: "/" });
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps -- nur einmal, beim ersten Zeichnen mit Konto
+  return <div data-testid="konto" />;
+}
+
+test("Abmelden, bevor die Effekte nach dem Zeichnen gelaufen sind - es bleibt beim Ziel des Abmeldens", async () => {
+  apiMock.get.mockResolvedValue({ data: { id: "u-k", username: "kiesel" }, headers: {} });
+  apiMock.post.mockRejectedValue(new Error("Network Error"));
+  renderApp("/mein-bereich/konto", <KontoLoeschenGleichNachDemZeichnen />);
+  await waitFor(() => expect(screen.queryByTestId("start") || screen.queryByTestId("login")).not.toBeNull(), WAIT);
+  expect(path()).toBe("/");
+  expect(auth.user).toBeNull();
+  expect(auth.signOutTo).toBe("/");
 });
 
 test("abgelaufene Sitzung ohne Abmelden: die geschützte Seite will die Anmeldung mit Rückweg", async () => {
