@@ -18,7 +18,7 @@ import {
 } from "../../lib/dutyRoster";
 import { useKeyedLoad } from "../../lib/useKeyedLoad";
 import { isGuestUser } from "../../live";
-import { openSignIn } from "../../navigation/rootNavigation";
+import { openSignIn, openTab } from "../../navigation/rootNavigation";
 import type { AppStackParamList } from "../../navigation/types";
 import { colors, radius, roles } from "../../theme";
 
@@ -79,7 +79,9 @@ export function EventDutyScreen({ navigation, route }: Props) {
     return (
       <Screen>
         <ErrorState title={MISSING_TITLE} detail={MISSING_TEXT} problem={problem} onRetry={() => { void reload(); }}
-          action={{ label: "Zu den Events", onPress: () => navigation.navigate("TournamentList", { filter: "events" }), testID: "event-duty-to-events" }}
+          // Die Übersicht wechselt den Tab (openTab) - aus einer Benachrichtigung liegt „Mein Dienst“ oft über Home, wo kein
+          // Events-Stapel darunter liegt (Review #2635).
+          action={{ label: "Zu den Events", onPress: () => { openTab("TournamentList", { filter: "events" }); }, testID: "event-duty-to-events" }}
           testID="event-duty-missing" />
       </Screen>
     );

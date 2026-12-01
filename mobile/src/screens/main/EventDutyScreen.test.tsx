@@ -16,7 +16,11 @@ const mockAuth = { user: { id: "u-anna", username: "anna" } as Record<string, un
 jest.mock("../../auth/AuthContext", () => ({ useAuth: () => mockAuth }));
 jest.mock("../../live", () => ({ isGuestUser: (user: { id?: string } | null) => !user || user.id === "guest" }));
 const mockOpenSignIn = jest.fn();
-jest.mock("../../navigation/rootNavigation", () => ({ openSignIn: (...args: unknown[]) => mockOpenSignIn(...args) }));
+const mockOpenTab = jest.fn();
+jest.mock("../../navigation/rootNavigation", () => ({
+  openSignIn: (...args: unknown[]) => mockOpenSignIn(...args),
+  openTab: (...args: unknown[]) => mockOpenTab(...args),
+}));
 jest.mock("@expo/vector-icons", () => ({ Ionicons: () => null }));
 
 const navigate = jest.fn();
@@ -112,8 +116,10 @@ test("nicht eingeteilt (404): ein Satz statt einer leeren Seite, mit dem Weg zu 
   const missing = await screen.findByTestId("event-duty-missing");
   expect(missing).toHaveTextContent(/Kein Dienst gefunden/);
   expect(missing).toHaveTextContent(/frag bei der Leitung nach/);
+  // Über den Tab, nicht über den Stapel: aus einer Benachrichtigung liegt die Seite oft über Home (Review #2635).
   await fireEvent.press(screen.getByTestId("event-duty-to-events"));
-  expect(navigate).toHaveBeenCalledWith("TournamentList", { filter: "events" });
+  expect(mockOpenTab).toHaveBeenCalledWith("TournamentList", { filter: "events" });
+  expect(navigate).not.toHaveBeenCalled();
 });
 
 test("als Gast: anmelden statt laden", async () => {
