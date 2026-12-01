@@ -437,6 +437,47 @@ async def test_sponsor_werden_keeps_its_benefits_and_learns_areas(flow):
     assert offer["benefits"] == [{"label": "Logo im Laufband", "tiers": ["gold"], "group": "Website"}, {"label": "Ohne Bereich", "tiers": ["bronze"]}]
 
 
+LONG_NAME = "Österreichische Großbäckerei & Konditorei Müller-Lüdenscheidt Gesellschaft mit beschränkter Haftung und Co. KG Zweigniederlassung Wien"
+
+
+def stress_pdf() -> bytes:
+    """Langer Firmenname, 150 Event-Seiten, lange Zahlen - direkt über document() und das PDF, ohne Datenbank."""
+    from pdf_service import pdf_sponsor_report
+
+    sponsor = {"id": "s1", "name": LONG_NAME, "tier": "gold", "contract_start": "2026-01-01", "contract_end": "2026-12-31", "contact_name": "Erika Beispiel"}
+    draft = sponsor_report.default_draft(sponsor, {"numbers": [{"value": "100.000.000+", "label": "Besucher auf der Frühjahrsmesse in Wien"}] * 3}, TODAY)
+    proof = {"start": "2026-01-01", "end": "2026-12-31", "until": "2026-09-25", "placements": [], "rounds": [], "tournaments": [],
+             "events": [{"key": f"event:{i}", "name": f"LAN-Party Nummer {i} mit langem Namen", "day": "2026-03-14"} for i in range(150)]}
+    club = {"name": "Testverein Löwen", "address": ["Teststraße 1", "6410 Testdorf"], "zvr": "123456789"}
+    document = sponsor_report.document(sponsor=sponsor, draft=draft, proof_data=proof, items=[], counted={"members": 42}, labels={"members": "Mitglieder"},
+                                       benefits=BENEFITS, price_state={"by_tier": {}}, club=club, now=TODAY)
+    return pdf_sponsor_report(document)
+
+
+def test_pdf_layout_footer_widths_headings_and_numbers():
+    """Review #2723: Der Fuß bricht einen langen Namen auf zwei Zeilen um, ohne „Seite N“ zu überdecken; Kästen stehen in der
+    Breite des Textes; eine Überschrift hält nur mit der ersten Tabellenzeile zusammen (keine halbe Seite Lücke); lange Zahlen
+    in den Kacheln bleiben ganz."""
+    doc = fitz.open(stream=stress_pdf(), filetype="pdf")
+    for page in doc:
+        lines = [(line["bbox"], "".join(span["text"] for span in line["spans"])) for block in page.get_text("dict")["blocks"]
+                 for line in block.get("lines", [])]
+        number = next(box for box, text in lines if text.startswith("Seite "))
+        for box, text in lines:
+            assert box[2] <= page.rect.width - 50, (page.number, text)  # nichts über den rechten Rand
+            if not text.startswith("Seite ") and box[1] < number[3] and box[3] > number[1]:
+                assert box[2] < number[0], (page.number, text)  # nichts unter „Seite N“
+        footer = " ".join(text for box, text in lines if box[1] > page.rect.height - 60)
+        assert "Zweigniederlassung Wien" in footer
+    first = doc[0].get_text()
+    assert "Event-Seiten mit Logo (150)" in " ".join(first.split()) and "LAN-Party Nummer 0 " in first
+    tint = [drawing["rect"] for page in doc for drawing in page.get_drawings()
+            if drawing.get("fill") and all(abs(a - b) < 0.01 for a, b in zip(drawing["fill"], (0.953, 0.965, 0.976)))]
+    assert tint and min(rect.x0 for rect in tint) >= 2 * 28.3465 + 6 - 0.5
+    text = " ".join("\n".join(page.get_text() for page in doc).split())
+    assert text.count("100.000.000+") == 3
+
+
 def test_benefits_and_terms_without_database():
     rows = [{"label": "A", "tiers": ["bronze", "silver"]}, {"label": "B", "tiers": ["bronze"]}, {"label": "C", "tiers": ["silver"], "group": "Web"}]
     # Silber hat nicht alles aus Bronze (B fehlt): kein „beinhaltet“, alle Leistungen einzeln.

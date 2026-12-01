@@ -1993,9 +1993,11 @@ def _sponsor_report_styles() -> dict:
         "eyebrow": ParagraphStyle("SREyebrow", parent=base["TLSSubtitle"], spaceAfter=2),
         "title": ParagraphStyle("SRTitle", parent=base["TLSTitle"], fontSize=22, leading=26, spaceAfter=4),
         "meta": ParagraphStyle("SRMeta", parent=body, textColor=INK_SOFT, fontSize=8.5, leading=12),
-        "h1": ParagraphStyle("SRH1", parent=body, fontName="Helvetica-Bold", fontSize=15, leading=19, spaceBefore=18, spaceAfter=3, keepWithNext=1),
+        # Ohne keepWithNext: das hielte die Überschrift mit der ganzen folgenden Tabelle zusammen (halbe Seite Lücke). Den
+        # Umbruch regelt ``_report_heading``.
+        "h1": ParagraphStyle("SRH1", parent=body, fontName="Helvetica-Bold", fontSize=15, leading=19, spaceBefore=18, spaceAfter=3),
         "h2": ParagraphStyle("SRH2", parent=body, fontName="Helvetica-Bold", fontSize=10.5, leading=14, textColor=CYAN_INK, spaceBefore=11,
-                             spaceAfter=4, keepWithNext=1),
+                             spaceAfter=4),
         "body": ParagraphStyle("SRText", parent=body, spaceAfter=6),
         "box_label": ParagraphStyle("SRBoxLabel", parent=body, fontName="Helvetica-Bold", fontSize=7.5, leading=10, textColor=CYAN_INK, spaceAfter=5),
         "fact_label": ParagraphStyle("SRFactLabel", parent=body, fontSize=8, leading=11, textColor=INK_SOFT),
@@ -2093,12 +2095,19 @@ def _report_package(package: dict, styles: dict, width: float) -> list:
 
 
 def _report_numbers(numbers: list[dict], styles: dict, width: float) -> list:
+    """Die Zahlen als Kacheln: vier je Reihe, mit langen Werten („100.000.000+“) drei - und die Schrift so klein, dass jeder
+    Wert in einer Zeile bleibt, nie getrennt."""
     out = []
-    for start in range(0, len(numbers), 4):
-        chunk = numbers[start:start + 4]
-        cells = [[Paragraph(_report_text(row.get("value")), styles["num_value"]), Paragraph(_report_text(row.get("label")), styles["num_label"])]
+    per_row = 4 if all(len(str(row.get("value") or "")) <= 7 for row in numbers) else 3
+    for start in range(0, len(numbers), per_row):
+        chunk = numbers[start:start + per_row]
+        tile = width / len(chunk)
+        widest = max(stringWidth(_normalize_pdf_text(row.get("value")), "Helvetica-Bold", 1) for row in chunk) or 1
+        size = max(11.0, min(20.0, (tile - 16) / widest))
+        value_style = ParagraphStyle("SRNumValueFit", parent=styles["num_value"], fontSize=size, leading=size + 3)
+        cells = [[Paragraph(_report_text(row.get("value")), value_style), Paragraph(_report_text(row.get("label")), styles["num_label"])]
                  for row in chunk]
-        table = Table([cells], colWidths=[width / len(chunk)] * len(chunk))
+        table = Table([cells], colWidths=[tile] * len(chunk))
         table.setStyle(TableStyle([
             ("BACKGROUND", (0, 0), (-1, -1), TINT), ("VALIGN", (0, 0), (-1, -1), "MIDDLE"),
             ("LINEAFTER", (0, 0), (-2, -1), 5, PAPER),
@@ -2148,49 +2157,75 @@ def _report_band(canvas, doc, branding: dict) -> None:
     canvas.drawString(2 * cm, bottom + 1.15 * cm, "BERICHT UND VERLÄNGERUNG")
 
 
+def _words_to_lines(text: str, font: str, size: float, width: float) -> list[str]:
+    """Ein Text in Zeilen dieser Breite - an Wortgrenzen umgebrochen, nichts gekürzt."""
+    lines, current = [], ""
+    for word in text.split(" "):
+        trial = f"{current} {word}".strip()
+        if current and stringWidth(trial, font, size) > width:
+            lines.append(current)
+            current = word
+        else:
+            current = trial
+    return lines + ([current] if current else [])
+
+
+REPORT_FOOTER_SIZE = 7.0
+REPORT_FOOTER_LEADING = 0.31 * cm
+REPORT_FOOTER_BASE = 0.62 * cm
+REPORT_BOTTOM_MARGIN = 2.35 * cm
+
+
 def _report_footer(canvas, doc, document: dict) -> None:
+    """Vereinszeile, Titel mit Sponsor und Stand, rechts „Seite N“. Ein langer Firmenname bricht auf eine zweite Zeile um -
+    nie gekürzt, nie unter der Seitenzahl."""
     width = doc.pagesize[0]
+    number = f"Seite {doc.page}"
+    room = width - 4 * cm - stringWidth("Seite 999", "Helvetica", REPORT_FOOTER_SIZE) - 0.4 * cm
+    sponsor = _normalize_pdf_text((document.get("sponsor") or {}).get("name"))
+    lines = [*_words_to_lines(_normalize_pdf_text((document.get("club") or {}).get("line")), "Helvetica", REPORT_FOOTER_SIZE, room),
+             *_words_to_lines(_normalize_pdf_text(f"{document.get('title')} · {sponsor} · Stand {document.get('stand')}"), "Helvetica", REPORT_FOOTER_SIZE, room)]
     canvas.setStrokeColor(RULE)
     canvas.setLineWidth(0.4)
-    canvas.line(2 * cm, 1.45 * cm, width - 2 * cm, 1.45 * cm)
+    rule = REPORT_FOOTER_BASE + len(lines) * REPORT_FOOTER_LEADING + 0.05 * cm
+    canvas.line(2 * cm, rule, width - 2 * cm, rule)
     canvas.setFillColor(INK_SOFT)
-    club = _normalize_pdf_text((document.get("club") or {}).get("line"))
-    size = 7.0
-    # Zu lang für eine Zeile: kleiner statt abgeschnitten.
-    while size > 5.5 and stringWidth(club, "Helvetica", size) > width - 4 * cm:
-        size -= 0.25
-    canvas.setFont("Helvetica", size)
-    canvas.drawString(2 * cm, 1.05 * cm, club)
-    canvas.setFont("Helvetica", 7)
-    sponsor = _normalize_pdf_text((document.get("sponsor") or {}).get("name"))
-    canvas.drawString(2 * cm, 0.68 * cm, _normalize_pdf_text(f"{document.get('title')} · {sponsor} · Stand {document.get('stand')}"))
-    canvas.drawRightString(width - 2 * cm, 0.68 * cm, f"Seite {doc.page}")
+    canvas.setFont("Helvetica", REPORT_FOOTER_SIZE)
+    for index, line in enumerate(reversed(lines)):
+        canvas.drawString(2 * cm, REPORT_FOOTER_BASE + index * REPORT_FOOTER_LEADING, line)
+    canvas.drawRightString(width - 2 * cm, REPORT_FOOTER_BASE, number)
+
+
+def _report_heading(text: str, styles: dict, level: str = "h2") -> list:
+    """Eine Überschrift, die nie allein unten auf der Seite steht: Ist kein Platz mehr für sie und die erste Zeile darunter,
+    beginnt eine neue Seite. Mehr hält sie nicht zusammen - eine lange Tabelle bricht um, statt eine halbe Seite Lücke zu lassen."""
+    return [CondPageBreak((3.2 if level == "h1" else 2.6) * cm), Paragraph(text, styles[level])]
 
 
 def _report_proof(proof: dict, styles: dict, width: float) -> list:
     story: list = []
     if proof.get("web"):
-        story.append(Paragraph("Website, App und E-Mails", styles["h2"]))
+        story.extend(_report_heading("Website, App und E-Mails", styles))
         story.extend(Paragraph(_report_text(line), styles["bullet"], bulletText="•") for line in proof["web"])
     if proof.get("events"):
         # Gezählt ist die Seite des Events auf der Website - was vor Ort hing, steht unter „Weitere Leistungen“.
-        story.append(Paragraph(f"Event-Seiten mit Logo ({len(proof['events'])})", styles["h2"]))
+        story.extend(_report_heading(f"Event-Seiten mit Logo ({len(proof['events'])})", styles))
         story.append(_report_table(["Datum", "Event"], [[escape(row["day"]), _report_text(row["name"])] for row in proof["events"]],
                                    [2.8 * cm, width - 2.8 * cm], styles))
     if proof.get("pdf") or proof.get("tournaments"):
         count = len(proof.get("tournaments") or [])
         title = f"Turniere und Turnier-PDFs ({count} {'Turnier' if count == 1 else 'Turniere'})" if count else "Turnier-PDFs"
-        story.append(Paragraph(title, styles["h2"]))
+        story.extend(_report_heading(title, styles))
         story.extend(Paragraph(_report_text(line), styles["bullet"], bulletText="•") for line in proof.get("pdf") or [])
         if proof.get("tournaments"):
             story.append(Spacer(1, 3))
             story.append(_report_table(["Datum", "Turnier"], [[escape(row["day"]), _report_text(row["name"])] for row in proof["tournaments"]],
                                        [2.8 * cm, width - 2.8 * cm], styles))
     if proof.get("tv"):
-        story.append(Paragraph("TV und Beamer", styles["h2"]))
+        story.extend(_report_heading("TV und Beamer", styles))
         story.extend(Paragraph(_report_text(line), styles["bullet"], bulletText="•") for line in proof["tv"])
     if proof.get("items"):
-        story.append(Paragraph("Weitere Leistungen", styles["h2"]))
+        story.extend(_report_heading("Weitere Leistungen", styles))
         rows = [[escape(row["day"]), (f"<b>{_report_text(row['event'])}</b> · " if row.get("event") else "") + _report_text(row["text"])]
                 for row in proof["items"]]
         story.append(_report_table(["Datum", "Was"], rows, [2.8 * cm, width - 2.8 * cm], styles))
@@ -2206,10 +2241,12 @@ def pdf_sponsor_report(document: dict, pdf_branding: dict | None = None) -> byte
     sponsor = document.get("sponsor") or {}
     doc = SimpleDocTemplate(buf, pagesize=A4, title=_normalize_pdf_text(f"{document.get('title')} - {sponsor.get('name')}"),
                             author=_normalize_pdf_text((document.get("club") or {}).get("name")),
-                            leftMargin=2 * cm, rightMargin=2 * cm, topMargin=3.0 * cm, bottomMargin=2.0 * cm)
+                            leftMargin=2 * cm, rightMargin=2 * cm, topMargin=3.0 * cm, bottomMargin=REPORT_BOTTOM_MARGIN)
     doc.tls_pdf_branding = branding
     styles = _sponsor_report_styles()
-    width = doc.width
+    # Der Rahmen der Seite hat innen je 6 pt Rand - so breit wie der Text sind Tabellen und Kästen erst mit diesem Abzug
+    # (wie beim Regelwerk, ``pdf_league_rules``).
+    width = doc.width - 12
 
     def first(canvas, template):
         canvas.saveState()
@@ -2266,13 +2303,13 @@ def pdf_sponsor_report(document: dict, pdf_branding: dict | None = None) -> byte
     story.append(boxes)
 
     proof = document.get("proof") or {}
-    story.append(Paragraph("Leistungsnachweis", styles["h1"]))
+    story.extend(_report_heading("Leistungsnachweis", styles, "h1"))
     story.append(Paragraph(_report_text(f"Was die Website im Zeitraum erfasst hat, bis {proof.get('until')}." if proof.get("until")
                                         else "Was die Website im Zeitraum erfasst hat."), styles["meta"]))
     story.extend(_report_proof(proof, styles, width))
 
     if document.get("numbers"):
-        story.append(Paragraph("Der Verein in Zahlen", styles["h1"]))
+        story.extend(_report_heading("Der Verein in Zahlen", styles, "h1"))
         story.append(Spacer(1, 4))
         story.extend(_report_numbers(document["numbers"], styles, width))
 
@@ -2288,6 +2325,8 @@ def pdf_sponsor_report(document: dict, pdf_branding: dict | None = None) -> byte
         story.append(Spacer(1, 4))
         story.extend(_report_package(offer["package"], styles, width))
     if offer.get("upgrade"):
+        # Die Überschrift gehört zum Paket: dessen Seitenumbruch-Regel (Balken plus erste Zeilen) schließt sie mit ein.
+        story.append(CondPageBreak(5.5 * cm))
         story.append(Paragraph("Oder eine Stufe höher", styles["h2"]))
         story.extend(_report_package(offer["upgrade"], styles, width))
     doc.build(story, onFirstPage=first, onLaterPages=later)
