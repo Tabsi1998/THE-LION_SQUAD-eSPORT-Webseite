@@ -16,6 +16,8 @@ export type User = {
   is_tournament_staff?: boolean;
   /** Bereiche der Verwaltung (#287) - „club“ zeigt den Einlass (#845). Der Server prüft jede Antwort selbst. */
   areas?: string[];
+  /** Im Dienstplan eingeteilt (#2635): ein veröffentlichter Dienst, der noch kommt oder eben war - zeigt „Mein Dienst“. */
+  has_duty_roster?: boolean;
   membership?: Record<string, unknown> | null;
   newsletter_consent?: boolean;
   notification_preferences?: Record<string, boolean>;
@@ -76,6 +78,27 @@ export type EventRegistration = {
   companions?: EventCompanion[];
   // „Komme nur zu …“ (#2636): die abgewählten Standorte - leer heißt überall dabei.
   skipped_locations?: string[];
+  // Gesichter (#2676): das Bild nach der Profilregel des Servers (das eigene immer, sonst nur bei sichtbarem Profil) -
+  // leer ohne Bild; ein gelöschtes Konto trägt `deleted` und bekommt ein neutrales Symbol statt der Anfangsbuchstaben.
+  avatar_url?: string | null;
+  deleted?: boolean;
+  is_mine?: boolean;
+};
+
+/** Die Zahlen zur Anmeldung eines Events (#2127, #2676) - der Server zählt die Tür mit. */
+export type EventRegistrationSummary = {
+  registered_count?: number | null;
+  waitlist_count?: number | null;
+  checked_in_count?: number | null;
+  // Eingelassene Personen samt Begleitung (#2676) - für „6 von 8 Personen da“.
+  checked_in_seats?: number | null;
+  // Läuft der Einlass (#2676)? Begonnen bzw. Check-in und schon jemand eingelassen - vor dem Beginn nie.
+  admission_active?: boolean | null;
+  companion_count?: number | null;
+  reserved_seats?: number | null;
+  waitlist_seats?: number | null;
+  spots_left?: number | null;
+  max_participants?: number | null;
 };
 
 /** Eine Begleitperson (#2615), wie die anmeldende Person (und die Verwaltung) sie sieht. */
@@ -336,6 +359,11 @@ export type ClubEvent = {
   // Teilnehmer (#397): "staff" mit Status und Begleitpersonen, "public" nur Namen, "none" gar nicht.
   registrations?: EventRegistration[];
   participant_view?: "staff" | "public" | "none";
+  // Öffentlich steht die Warteliste für sich (#2127, EV10) - die Verwaltung bekommt sie in `registrations`.
+  waitlist_registrations?: EventRegistration[];
+  registration_summary?: EventRegistrationSummary | null;
+  max_participants?: number | null;
+  event_phase?: { state?: string } | null;
   can_check_in?: boolean;
   content_embeds?: ContentEmbed[];
   // Kopfbild (#1273) und Fakten-Kasten (#1346).

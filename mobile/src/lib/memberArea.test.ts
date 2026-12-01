@@ -116,3 +116,8 @@ test("Beitrag je Mitgliedsart und der Stand, wenn die Verwaltung nicht antwortet
   expect(feesStandLine({ available: true, stale: false, as_of: "2026-10-07T08:00:00Z", fees: [] })).toBe("");
   expect(feesStandLine(null)).toBe("");
 });
+
+test("der Stand nennt den Wiener Tag, auch wenn in UTC noch gestern ist (#2684)", () => {
+  // 00:30 in Wien am 7.10. - in UTC noch der 6.10.
+  expect(feesStandLine({ available: true, stale: true, as_of: "2026-10-06T22:30:00+00:00", fees: [] })).toBe("Stand 7.10.2026 – die Mitgliederverwaltung antwortet gerade nicht.");
+});

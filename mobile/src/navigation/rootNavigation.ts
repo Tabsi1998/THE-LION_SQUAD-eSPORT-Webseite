@@ -238,6 +238,10 @@ export function targetFromUrl(url?: string | null): AppTarget | null {
     return detail("TournamentLead", { id: second, ...(query.get("spiel") ? { spiel: query.get("spiel") } : {}), ...(query.get("fall") ? { fall: query.get("fall") } : {}) });
   }
   if (first === "tournaments" && second) return detail(third === "chat" ? "TournamentChat" : "TournamentDetail", { id: second });
+  // „Mein Dienst“ (#2635 Stufe 3): Glocke, Push und Mail nennen /dienst/<event>, die Website /events/<event>/dienst - beide vor dem
+  // Event-Zweig, sonst öffnete sich die Event-Seite, die Community-Helfern bei vereinsinternen Events verschlossen ist.
+  if (first === "dienst" && second) return detail("EventDuty", { id: second });
+  if (first === "events" && second && third === "dienst") return detail("EventDuty", { id: second });
   // Persönlicher Link einer Begleitung (#2615): /events/<slug>?access=… - der Zugang geht nur als Parameter des Screens
   // mit (im Speicher, nie abgelegt), damit Event, Abstimmung und „Mit meinem Konto verknüpfen“ ihn mitschicken.
   if (first === "events" && second) {

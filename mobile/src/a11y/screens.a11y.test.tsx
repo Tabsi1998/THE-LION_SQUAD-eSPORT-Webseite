@@ -23,7 +23,8 @@ jest.mock("../lib/api", () => ({
   isOfflineError: () => false,
 }));
 // Gleichbleibende Objekte: neue Funktionen bei jedem Aufruf ließen Screens mit `useEffect(…, [refreshMe])` endlos laden.
-const mockUser = { id: "u-1", username: "neonfalke", display_name: "NeonFalke", role: "player", is_club_member: true, areas: [] as string[], membership: { member_status: "active" } };
+// `has_duty_roster` (#2635): Mein Bereich zeigt „Mein Dienst“ - die Liste wird mitgeprüft.
+const mockUser = { id: "u-1", username: "neonfalke", display_name: "NeonFalke", role: "player", is_club_member: true, areas: [] as string[], membership: { member_status: "active" }, has_duty_roster: true };
 const mockAuth = { user: mockUser, accessToken: "t", loading: false, refreshMe: async () => undefined, logout: async () => undefined, login: async () => undefined, setUser: () => undefined };
 jest.mock("../auth/AuthContext", () => ({ useAuth: () => mockAuth }));
 const mockNotifications = { items: notifications, unread: 1, load: async () => undefined, markAllRead: async () => undefined, openNotification: () => undefined };

@@ -219,6 +219,7 @@ const gold = { headerTintColor: colors.gold };
 export const DETAIL_OPTIONS: Record<DetailScreenName, NativeStackNavigationOptions | ((props: { route: { params?: { title?: string; gruppe?: string } } }) => NativeStackNavigationOptions)> = {
   TournamentDetail: { title: "Turnier" },
   EventDetail: { title: "Event" },
+  EventDuty: { title: "Mein Dienst" },
   FastLapDetail: { title: "Fast Lap" },
   MatchDetail: { title: "Match" },
   TournamentLead: { title: "Turnierleitung", ...gold },

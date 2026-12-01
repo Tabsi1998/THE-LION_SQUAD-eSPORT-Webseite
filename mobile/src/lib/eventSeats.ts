@@ -34,3 +34,18 @@ export function checkInText(name: string | null | undefined, status: "checked_in
   const who = name || "Die Person";
   return status === "checked_in" ? `${who} ist da.` : `${who} ist wieder „noch nicht da“.`;
 }
+
+/** Ein Name zum Vergleichen: ohne Akzente, klein, ohne Rand (wie normalizeName in frontend/src/lib/eventLead.js). */
+export function normalizeName(value: unknown): string {
+  return String(value || "").normalize("NFKD").replace(/\p{M}/gu, "").toLowerCase().trim();
+}
+
+/** Die Suche am Einlass (wie matchesSearch im Web): Jedes Wort der Suche steht im Namen. */
+export function matchesSearch(row: { display_name?: string | null } | null | undefined, query: string): boolean {
+  const words = normalizeName(query).split(/\s+/).filter(Boolean);
+  const name = normalizeName(row?.display_name);
+  return words.every((word) => name.includes(word));
+}
+
+/** Ab so vielen Anmeldungen steht über der Liste der Verwaltung ein Suchfeld (Nachprüfung #2676). */
+export const STAFF_SEARCH_FROM = 30;

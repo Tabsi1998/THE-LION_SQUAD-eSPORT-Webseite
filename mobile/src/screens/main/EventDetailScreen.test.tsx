@@ -136,11 +136,14 @@ test("eigener Betrag an der Anmeldung; die Verwaltung klappt die Teilnehmer aus 
 
   expect(screen.getByText(/Dein Kostenbeitrag: 40,00 €/)).toBeTruthy();
   expect(screen.getByText(/abmelden und neu anmelden/)).toBeTruthy();
-  expect(screen.getByText("Teilnehmer (2)")).toBeTruthy();
-  expect(screen.queryByText("Max M.")).toBeNull();
+  // Gesichter für alle (#2676): Paula unter „Angemeldet“, Max auf der Warteliste für sich; die Verwaltung klappt darunter aus.
+  expect(screen.getByTestId("event-participant-r1")).toHaveTextContent(/Paula B\./);
+  expect(screen.getByTestId("event-waitlist-r2")).toHaveTextContent(/Max M\./);
+  expect(screen.getByText("Anmeldungen & Einlass")).toBeTruthy();
+  expect(screen.queryByText("Hinweis: komme später")).toBeNull();
 
   await fireEvent.press(screen.getByTestId("event-participants-toggle"));
-  expect(screen.getByText("Max M.")).toBeTruthy();
+  expect(screen.getByTestId("event-staff-row-r2")).toHaveTextContent(/Max M\./);
   expect(screen.getByText("Hinweis: komme später")).toBeTruthy();
   expect(screen.getByText(/paula@lionsquad-test.at/)).toBeTruthy();
   expect(screen.queryByTestId("event-checkin-r2")).toBeNull();
@@ -169,6 +172,48 @@ test("ohne Rechte nur die öffentliche Liste mit Namen - kein Check-in, keine No
   expect(screen.queryByTestId("event-checkin-r1")).toBeNull();
   expect(screen.queryByTestId("event-offer")).toBeNull();
   expect(screen.getByText("Zum Event anmelden")).toBeTruthy();
+});
+
+// Teilnehmer als Gesichter (#2676): die Kopfzeile ist die eine Stelle für die Zahlen - auch ohne öffentliche Liste; die
+// Anmeldung oben nennt keine Zahlen mehr. Beim Einlass zählt sie Personen, beim externen Anmeldelink gibt es keine.
+test("Kopfzeile statt Zahlen an der Anmeldung - auch ohne öffentliche Liste", async () => {
+  mockGet.mockResolvedValue({ data: { ...EVENT, offer: null, max_participants: 30, registration_summary: { registered_count: 6, reserved_seats: 8, spots_left: 22, waitlist_count: 1 } } });
+  await render(<EventDetailScreen navigation={navigation} route={route} />);
+  await waitFor(() => expect(screen.getByTestId("event-participants-summary")).toBeTruthy());
+  expect(screen.getByTestId("event-participants-summary")).toHaveTextContent("6 Anmeldungen · 8 Plätze belegt · 22 frei · 1 auf der Warteliste");
+  expect(screen.queryByText(/reserviert/)).toBeNull();
+  expect(screen.queryByTestId("event-participants-grid")).toBeNull();
+});
+
+test("Einlass: „6 von 8 Personen da · 2 fehlen noch“, Häkchen und „Fehlt noch“, „Du“ an der eigenen Kachel", async () => {
+  mockGet.mockResolvedValue({
+    data: {
+      ...EVENT, offer: null, status: "live", public_phase: { state: "live" }, participant_view: "public",
+      own_registration: { id: "r1", status: "checked_in", seat_count: 6 },
+      registration_summary: { registered_count: 2, reserved_seats: 8, checked_in_seats: 6, admission_active: true },
+      registrations: [
+        { id: "r1", user_id: "u-1", display_name: "Paula B.", status: "checked_in", seat_count: 6, companion_count: 5 },
+        { id: "r2", user_id: "u-2", display_name: "Max M.", status: "registered", seat_count: 2, companion_count: 1, avatar_url: "/uploads/max.webp" },
+      ],
+      waitlist_registrations: [{ id: "r3", display_name: "Lea W.", status: "waitlist", seat_count: 1 }],
+    },
+  });
+  await render(<EventDetailScreen navigation={navigation} route={route} />);
+  await waitFor(() => expect(screen.getByTestId("event-participants-summary")).toBeTruthy());
+  expect(screen.getByTestId("event-participants-summary")).toHaveTextContent("6 von 8 Personen da · 2 fehlen noch");
+  expect(screen.getByTestId("event-participant-check-r1")).toBeTruthy();
+  expect(screen.getByTestId("event-participant-me-r1")).toHaveTextContent("Du");
+  expect(screen.getByTestId("event-participant-missing-r2")).toHaveTextContent("FEHLT NOCH");
+  expect(screen.getByTestId("event-participant-plus-r2")).toHaveTextContent("+1 Begleitung");
+  expect(within(screen.getByTestId("event-waitlist")).getByText("Lea W.")).toBeTruthy();
+});
+
+test("externer Anmeldelink: keine Kopfzeile, keine Zahlen", async () => {
+  mockGet.mockResolvedValue({ data: { ...EVENT, offer: null, registration_url: "https://example.org/anmelden" } });
+  await render(<EventDetailScreen navigation={navigation} route={route} />);
+  await waitFor(() => expect(screen.getByText("Extern anmelden")).toBeTruthy());
+  expect(screen.queryByTestId("event-participants-summary")).toBeNull();
+  expect(screen.queryByText(/reserviert/)).toBeNull();
 });
 
 // Mehrtägig (#884): Kopfzeile mit Zeitraum und Jetzt-Satz, Karte „Die Tage“ mit Stand je Tag.
@@ -447,6 +492,98 @@ test("EV14: Einchecken zeigt 10 Sekunden „Rückgängig“ - das setzt den Stan
   await act(async () => { jest.advanceTimersByTime(10_000); });
   expect(screen.queryByTestId("event-checkin-undo")).toBeNull();
   jest.useRealTimers();
+});
+
+// Einlass (Entscheidung im Review, #2676): Läuft der Einlass und darf die Person einchecken, steht „Anmeldungen & Einlass“ oben über
+// den Gesichtern und ist aufgeklappt; „Rückgängig“ steht an der Zeile, die man gerade eingecheckt hat. Sonst zu, unter den Gesichtern.
+function testIdsIn(node: unknown, out: string[] = []): string[] {
+  const element = node as { props?: { testID?: string }; children?: unknown[] } | string | null;
+  if (!element || typeof element === "string") return out;
+  if (element.props?.testID) out.push(element.props.testID);
+  (element.children || []).forEach((child) => testIdsIn(child, out));
+  return out;
+}
+
+const ADMISSION = {
+  ...EVENT,
+  offer: null,
+  status: "live",
+  public_phase: { state: "live", label: "Läuft" },
+  registration_summary: { registered_count: 2, reserved_seats: 3, checked_in_seats: 1, admission_active: true },
+  registrations: [
+    { id: "r1", display_name: "Paula B.", status: "checked_in", seat_count: 1 },
+    { id: "r2", display_name: "Max M.", status: "registered", seat_count: 2, companion_count: 1 },
+  ],
+  participant_view: "staff",
+  can_check_in: true,
+};
+
+test("Einlass: die Liste steht oben und ist offen - „Rückgängig“ direkt an der eingecheckten Zeile", async () => {
+  mockGet.mockResolvedValue({ data: ADMISSION });
+  await render(<EventDetailScreen navigation={navigation} route={route} />);
+  await waitFor(() => expect(screen.getByTestId("event-staff-list")).toBeTruthy());
+  expect(screen.getByTestId("event-participants-toggle").props.accessibilityState).toMatchObject({ expanded: true });
+  // Ohne Tippen offen: die Zeilen mit „Einchecken“ sind gleich da.
+  expect(screen.getByTestId("event-staff-row-r2")).toBeTruthy();
+  const ids = testIdsIn(screen.getByTestId("event-participants"));
+  expect(ids.indexOf("event-staff-list")).toBeLessThan(ids.indexOf("event-participants-faces"));
+  mockGet.mockResolvedValue({ data: { ...ADMISSION, registrations: [ADMISSION.registrations[0], { ...ADMISSION.registrations[1], status: "checked_in" }] } });
+  await fireEvent.press(screen.getByTestId("event-checkin-r2"));
+  await waitFor(() => expect(within(screen.getByTestId("event-staff-row-r2")).getByTestId("event-checkin-undo")).toHaveTextContent(/Max M\. ist da\./));
+  expect(within(screen.getByTestId("event-staff-row-r2")).getByTestId("event-checkin-undo-button")).toBeTruthy();
+  // Nur einmal - keine zweite Leiste oben.
+  expect(screen.getAllByTestId("event-checkin-undo")).toHaveLength(1);
+  // Zuklappen bleibt möglich.
+  await fireEvent.press(screen.getByTestId("event-participants-toggle"));
+  expect(screen.queryByTestId("event-staff-row-r2")).toBeNull();
+});
+
+// Nachprüfung: `admission_active` wird erst mit dem ersten Eingelassenen wahr. Der Einlass-Tisch hängt deshalb am Zustand des
+// Events (Check-in, läuft, Tagespause, Pause) - beim ERSTEN Check-in springt nichts, nichts wird neu gebaut.
+test("erster Check-in: die Liste bleibt oben, „Rückgängig“ an der Zeile, das Notizfeld bleibt dasselbe", async () => {
+  const before = {
+    ...ADMISSION,
+    registration_summary: { registered_count: 2, reserved_seats: 3, checked_in_seats: 0, admission_active: false },
+    registrations: [{ ...ADMISSION.registrations[0], status: "registered", internal_note: "" }, { ...ADMISSION.registrations[1], internal_note: "" }],
+  };
+  mockGet.mockResolvedValue({ data: before });
+  await render(<EventDetailScreen navigation={navigation} route={route} />);
+  await waitFor(() => expect(screen.getByTestId("event-staff-row-r1")).toBeTruthy());
+  let ids = testIdsIn(screen.getByTestId("event-participants"));
+  expect(ids.indexOf("event-staff-list")).toBeLessThan(ids.indexOf("event-participants-faces"));
+  const list = screen.getByTestId("event-staff-list");
+  const note = screen.getByTestId("event-internal-note-r2");
+  mockGet.mockResolvedValue({ data: {
+    ...before,
+    registration_summary: { ...before.registration_summary, checked_in_seats: 1, admission_active: true },
+    registrations: [{ ...before.registrations[0], status: "checked_in" }, before.registrations[1]],
+  } });
+  await fireEvent.press(screen.getByTestId("event-checkin-r1"));
+  await waitFor(() => expect(within(screen.getByTestId("event-staff-row-r1")).getByTestId("event-checkin-undo")).toHaveTextContent(/Paula B\. ist da\./));
+  ids = testIdsIn(screen.getByTestId("event-participants"));
+  expect(ids.indexOf("event-staff-list")).toBeLessThan(ids.indexOf("event-participants-faces"));
+  // Dieselben Elemente wie vorher - kein Neuaufbau.
+  expect(screen.getByTestId("event-staff-list")).toBe(list);
+  expect(screen.getByTestId("event-internal-note-r2")).toBe(note);
+});
+
+test("ohne Einlass (oder ohne Recht zum Einchecken): die Liste bleibt zu, unter den Gesichtern", async () => {
+  // Anmeldung offen, noch kein Check-in: kein Einlass-Tisch.
+  mockGet.mockResolvedValue({ data: { ...ADMISSION, status: "registration_open", public_phase: { state: "registration_open", label: "Anmeldung offen" } } });
+  await render(<EventDetailScreen navigation={navigation} route={route} />);
+  await waitFor(() => expect(screen.getByTestId("event-staff-list")).toBeTruthy());
+  expect(screen.queryByTestId("event-staff-row-r2")).toBeNull();
+  let ids = testIdsIn(screen.getByTestId("event-participants"));
+  expect(ids.indexOf("event-staff-list")).toBeGreaterThan(ids.indexOf("event-participants-faces"));
+  await screen.unmount();
+
+  // Vorstand ohne Turnierleitung: sieht die Liste, darf aber nicht einchecken - auch beim Einlass zu und unten.
+  mockGet.mockResolvedValue({ data: { ...ADMISSION, can_check_in: false } });
+  await render(<EventDetailScreen navigation={navigation} route={route} />);
+  await waitFor(() => expect(screen.getByTestId("event-staff-list")).toBeTruthy());
+  expect(screen.queryByTestId("event-staff-row-r2")).toBeNull();
+  ids = testIdsIn(screen.getByTestId("event-participants"));
+  expect(ids.indexOf("event-staff-list")).toBeGreaterThan(ids.indexOf("event-participants-faces"));
 });
 
 test("EV15: interne Notiz bearbeiten - leer gespeichert löscht sie", async () => {

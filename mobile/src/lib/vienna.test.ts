@@ -47,6 +47,16 @@ test("rechnet rund um die Zeitumstellung richtig", () => {
   expect(asInstant("2026-10-25T03:00:00").toISOString()).toBe("2026-10-25T02:00:00.000Z"); // wieder Winterzeit
 });
 
+test("nimmt in der doppelten Oktober-Stunde die erste und rückt die fehlende März-Stunde vor - wie Web und Server (#2684)", () => {
+  // 25.10.2026: 02:00–02:59 gibt es zweimal (erst Sommer-, dann Winterzeit) - gemeint ist die erste.
+  expect(asInstant("2026-10-25T02:30").toISOString()).toBe("2026-10-25T00:30:00.000Z");
+  expect(asInstant("2026-10-25T02:00:00").toISOString()).toBe("2026-10-25T00:00:00.000Z");
+  expect(asInstant("2026-10-25T02:59:59").toISOString()).toBe("2026-10-25T00:59:59.000Z");
+  // 29.03.2026: 02:00–02:59 gibt es nicht - die Uhr rückt um die fehlende Stunde vor (02:30 → 03:30 Sommerzeit).
+  expect(asInstant("2026-03-29T02:30").toISOString()).toBe("2026-03-29T01:30:00.000Z");
+  expect(viennaTime("2026-03-29T02:30", { hour: "2-digit", minute: "2-digit" })).toBe("03:30");
+});
+
 test("lässt Werte mit Zone, reine Daten, Zahlen und fertige Zeitpunkte, wie sie sind", () => {
   expect(asInstant("2026-08-01T00:00:00+02:00").toISOString()).toBe("2026-07-31T22:00:00.000Z");
   expect(asInstant("2026-12-31").toISOString()).toBe("2026-12-31T00:00:00.000Z");

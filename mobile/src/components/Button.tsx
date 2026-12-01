@@ -1,5 +1,5 @@
 import { Ionicons } from "@expo/vector-icons";
-import React from "react";
+import React, { useCallback } from "react";
 import { Pressable, StyleSheet, Text, View, type StyleProp, type ViewStyle } from "react-native";
 import { buttonColors, radius } from "../theme";
 import { PRESS_SCALE } from "../lib/motion";
@@ -24,6 +24,7 @@ export function Button({
   accessibilityLabel,
   style,
   testID,
+  focusRef,
 }: {
   label: string;
   onPress: () => void;
@@ -39,15 +40,22 @@ export function Button({
   /** Nur für die Lage (Abstand, `alignSelf`, `flex`) - Farbe und Form kommen immer von hier. */
   style?: StyleProp<ViewStyle>;
   testID?: string;
+  /** Der Knopf selbst - etwa, um den Fokus des Vorlesers auf ihn zu setzen (Einchecken → „Rückgängig“, #2676). */
+  focusRef?: React.MutableRefObject<View | null>;
 }) {
   // Knöpfe melden sich für die Platzprüfung der Saison-Deko (#1295): nichts hängt oder sitzt über ihnen.
   const probe = useRoomProbe("control");
+  const probeRef = probe?.ref;
+  const setRef = useCallback((node: View | null) => {
+    probeRef?.(node);
+    if (focusRef) focusRef.current = node;
+  }, [focusRef, probeRef]);
   const tone = buttonColors[variant] || buttonColors.primary;
   const showArrow = arrow ?? variant === "primary";
   const off = disabled || busy;
   return (
     <Pressable
-      ref={probe?.ref}
+      ref={probeRef || focusRef ? setRef : undefined}
       accessibilityRole="button"
       accessibilityLabel={accessibilityLabel || label}
       accessibilityState={{ disabled: off, busy }}

@@ -34,10 +34,26 @@ export function asInstant(value: Date | string | number): Date {
   if (value instanceof Date) return value;
   const clock = typeof value === "string" ? CLOCK.exec(value.trim()) : null;
   if (!clock) return new Date(value);
-  const wall = Date.UTC(Number(clock[1]), Number(clock[2]) - 1, Number(clock[3]), Number(clock[4]), Number(clock[5]), Number(clock[6] || 0));
-  // Zweimal gerechnet: Der erste Wurf liegt rund um die Zeitumstellung eine Stunde daneben.
-  const instant = wall - viennaOffset(wall - viennaOffset(wall));
+  const instant = wallInstant(clock);
   return new Date(Number.isNaN(instant) ? value : instant);
+}
+
+// ---------------------------------------------------------------- Wiener Uhr → Zeitpunkt
+// Zeitumstellung wie im Web (`wallInstant` in frontend/src/lib/vienna.js) und am Server (date_text.as_utc, #1568, #2684):
+// Eine Uhrzeit, die es nicht gibt (letzter Sonntag im März, 02:00–02:59), rückt um die fehlende Stunde vor; eine
+// Uhrzeit, die es zweimal gibt (letzter Sonntag im Oktober, 02:00–02:59), meint die erste.
+const HOUR_MS = 60 * 60 * 1000;
+
+/** Eine Wiener Wanduhr (Teile aus CLOCK) als Millisekunden seit 1970 (UTC) - NaN ohne gültigen Wert. */
+function wallInstant(clock: RegExpExecArray): number {
+  const wall = Date.UTC(Number(clock[1]), Number(clock[2]) - 1, Number(clock[3]), Number(clock[4]), Number(clock[5]), Number(clock[6] || 0));
+  if (Number.isNaN(wall)) return NaN;
+  // Die Abstände zu UTC vor und nach einer möglichen Umstellung; gültig ist, was in Wien wieder genau diese Uhr zeigt.
+  const before = viennaOffset(wall - 3 * HOUR_MS);
+  const after = viennaOffset(wall + 3 * HOUR_MS);
+  const fits = [wall - before, wall - after].filter((instant) => viennaOffset(instant) === wall - instant);
+  // Doppelte Stunde: zwei passen, die erste gilt. Lücke: keiner passt, mit dem Abstand davor rückt die Uhr vor.
+  return fits.length ? Math.min(...fits) : wall - before;
 }
 
 /** Nur das Datum. Ohne Wert kommt ein leerer Text zurück. */

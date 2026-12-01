@@ -77,3 +77,10 @@ test("event_poll_reminder heißt „Abstimmung“ (#2618)", () => {
   expect(notificationKindLabel("event_poll_reminder", { category: "tournament_updates" })).toBe("Abstimmung");
   expect(notificationKindLabel("EVENT_POLL_REMINDER")).toBe("Abstimmung");
 });
+
+// Dienstplan (#2635): eine Art für veröffentlicht, geändert, entfällt und „gilt wieder“ - nie „Hinweis“.
+test("duty_roster heißt „Dienstplan“ (#2635)", () => {
+  expect(notificationKindLabel("duty_roster")).toBe("Dienstplan");
+  expect(notificationKindLabel("duty_roster", { category: "duty_roster" })).toBe("Dienstplan");
+  expect(notificationKindLabel("brand_new_duty_kind", { category: "duty_roster" })).toBe("Dienstplan");
+});
