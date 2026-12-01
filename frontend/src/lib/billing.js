@@ -3,11 +3,6 @@ import { asInstant } from "@/lib/vienna";
 // Finanzübersicht (#321, #322) - reine Helfer ohne React: Beträge, Zahlungsstand, Filterquellen,
 // der CSV-Export für den Kassier (ohne Formel-Injektion) und die Summenzeile je Veranstaltung.
 
-export const PAYMENT_TONE = {
-  draft: "text-quiet", open: "text-white/80", partial: "text-[#29B6E8]", paid: "text-ok", paid_reduced: "text-ok",
-  overdue: "text-warn", overpaid: "text-warn", credited: "text-white/60", abandoned: "text-white/40",
-};
-
 export const SUMMARY_FIELDS = [
   ["booked_cents", "gebucht"], ["invoiced_cents", "fakturiert"], ["paid_cents", "bezahlt"],
   ["open_cents", "offen"], ["credited_cents", "gutgeschrieben"], ["waived_cents", "erlassen"], ["refunded_cents", "erstattet"],
@@ -17,6 +12,12 @@ export const SUMMARY_FIELDS = [
 export const SOURCE_GONE = "Angebot nicht mehr vorhanden";
 export function sourceName(row) {
   return row?.source?.name || SOURCE_GONE;
+}
+
+// Die Person zu Auftrag oder Fall (#1377): ihr Name - fehlt er, gibt es das Konto nicht mehr. Nie die Kennung.
+export const PERSON_GONE = "Gelöschtes Konto";
+export function personName(row) {
+  return row?.person || PERSON_GONE;
 }
 
 export function formatCents(cents, currency = "EUR") {

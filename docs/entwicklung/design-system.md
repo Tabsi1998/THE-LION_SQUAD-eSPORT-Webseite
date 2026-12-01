@@ -134,6 +134,9 @@ Ein Baustein für jeden Zustand: `components/tls/StatusChip.jsx`. `StatusBadge` 
   `joined` dort immer ruhig. Was offen oder strittig ist, ist `problem` (orange); eine geltende Strafe auch, nicht rot.
   Wo die Stelle ein eigenes Wort hat („2 offen“), kommt es als `label`. Das leise Atmen genau eines Schilds „In Klärung“
   (#2023) bleibt als Klasse `tls-incident-pulse` am Schild; der Haken einer Einigung setzt sich über `iconClassName`.
+- **Finanzen** (#1377): Rechnungsaufträge (`billing_…`) und Zahlungsstand aus Dolibarr (`payment_…`) stehen als Schild
+  mit dem Wort vom Server (`labels`, `payment_label`); die Tabelle gibt Art und Rückfall-Wort. Was die
+  Finanzverwaltung klären muss (Zuordnung prüfen, gescheitert, überfällig), ist `problem`.
 - **Aussehen** in `styles/system.css` (`.tls-status-chip[data-kind]`): Outfit 600, 12,5 px (`--tls-chip-size`),
   groß 14 px (`size="lg"`), Symbol 13 px, normal geschrieben, bricht nie um. Auf Bildern `onMedia`: Unterlage
   `--tls-chip-underlay` (94 % des Grunds, „media“ in der JSON-Datei) unter Schild und Countdown – auch auf einem weißen

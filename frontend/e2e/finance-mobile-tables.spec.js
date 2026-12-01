@@ -104,7 +104,7 @@ for (const [label, width, height] of WIDTHS) {
       await reachable(open, page.getByTestId("finance-assign-o4").getByRole("button", { name: "Zuordnen" }));
       await reachable(invoiced, page.getByTestId("finance-detail-o2"));
       await reachable(invoiced, page.getByTestId("finance-dolibarr-o2"));
-      await expect(page.getByTestId("finance-payment-o2")).toContainText("überfällig");
+      await expect(page.getByTestId("finance-payment-o2")).toContainText("Überfällig");
 
       if (process.env.SHOT_DIR) {
         await open.evaluate((node) => { node.scrollLeft = 0; });

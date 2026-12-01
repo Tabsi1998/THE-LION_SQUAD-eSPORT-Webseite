@@ -28,10 +28,6 @@
     "count": 1,
     "grund": "noch offen aus #1377"
   },
-  "pages/admin/AdminFinancePage.jsx": {
-    "count": 4,
-    "grund": "noch offen aus #1377"
-  },
   "pages/admin/AdminGalleryPage.jsx": {
     "count": 1,
     "grund": "noch offen aus #1377"
@@ -101,10 +97,6 @@
     "grund": "noch offen aus #1377"
   },
   "pages/admin/duty/SeriesDutyList.jsx": {
-    "count": 1,
-    "grund": "noch offen aus #1377"
-  },
-  "pages/admin/finance/InvoiceDetailsTab.jsx": {
     "count": 1,
     "grund": "noch offen aus #1377"
   },

@@ -53,7 +53,7 @@ export function InvoiceDetailsTab({ onSaved }) {
         <div className="tls-type-label text-white/70">Steuersätze je Profil</div>
         <div className="tls-type-small text-white/65 flex flex-wrap gap-x-4 gap-y-1">
           {Object.entries(details.tax_rates || {}).map(([profile, rate]) => (
-            <span key={profile}>{PROFILE_LABELS[profile] || profile}: <span className="text-white tabular-nums">{Number(rate).toLocaleString("de-AT")} %</span></span>
+            <span key={profile}>{PROFILE_LABELS[profile] || "Unbekannt"}: <span className="text-white tabular-nums">{Number(rate).toLocaleString("de-AT")} %</span></span>
           ))}
         </div>
         <label className="flex items-start gap-2 tls-type-small">

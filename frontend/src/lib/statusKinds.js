@@ -145,6 +145,27 @@ export const STATUS_STATES = {
   report_justified: ["done", "Berechtigt"],
   report_resolved: ["done", "Erledigt"],
   report_dismissed: ["cancelled", "Verworfen"],
+  // Finanzen (#1377): Rechnungsaufträge (`billing_…`) und Zahlungsstand aus Dolibarr (`payment_…`). Was die Finanzverwaltung
+  // klären muss, ist orange; das Wort kommt vom Server (`labels`, `payment_label`), die Tabelle ist der Rückfall.
+  billing_pending: ["waiting", "Neu"],
+  billing_waiting_write_access: ["waiting", "Schreibzugriff fehlt"],
+  billing_waiting_link: ["waiting", "Geschäftspartner fehlt"],
+  billing_waiting_review: ["problem", "Zuordnung prüfen"],
+  billing_ready: ["soon", "Bereit"],
+  billing_held: ["waiting", "Wartet auf Freigabe"],
+  billing_invoiced: ["done", "Rechnung angelegt"],
+  billing_cancelled: ["cancelled", "Storniert"],
+  billing_failed: ["problem", "Gescheitert"],
+  payment_draft: ["waiting", "Entwurf"],
+  payment_validated: ["waiting", "Freigegeben"],
+  payment_open: ["waiting", "Offen"],
+  payment_partial: ["waiting", "Teilweise bezahlt"],
+  payment_paid: ["done", "Bezahlt"],
+  payment_paid_reduced: ["done", "Bezahlt mit Abzug"],
+  payment_overdue: ["problem", "Überfällig"],
+  payment_overpaid: ["problem", "Überzahlung"],
+  payment_credited: ["done", "Gutgeschrieben"],
+  payment_abandoned: ["cancelled", "Aufgegeben"],
 };
 
 /** Die eigene Anmeldung („Dein Stand“, Dashboard): dieselben Arten, Wörter in der Du-Form. */
