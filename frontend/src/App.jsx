@@ -555,7 +555,7 @@ function App() {
           <Route path="/gallery/:slug" element={<GalleryLegacyRedirect />} />
 
           {/* Admin */}
-          <Route path="/admin/sponsors" element={<ProtectedRoute requireArea="content"><AdminSponsorsPage /></ProtectedRoute>} />
+          <Route path="/admin/sponsors" element={<ProtectedRoute requireArea={["content", "finance"]}><AdminSponsorsPage /></ProtectedRoute>} />
           <Route path="/admin/partners" element={<ProtectedRoute requireArea="content"><AdminPartnersPage /></ProtectedRoute>} />
           <Route path="/admin/references" element={<ProtectedRoute requireArea="content"><AdminReferencesPage /></ProtectedRoute>} />
           <Route path="/admin/reference-series" element={<ProtectedRoute requireArea="content"><AdminReferenceSeriesPage /></ProtectedRoute>} />

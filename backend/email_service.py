@@ -120,10 +120,9 @@ async def _email_sponsor_block() -> str:
     # Mails haben hellen Grund: die Fassung für hellen Hintergrund aus Dolibarr, sonst der Upload (#880).
     from services import sponsor_images
     sponsors = [{**s, "logo_url": sponsor_images.pick(s, "logo", "light")[0]} for s in sponsors]
-    sponsors = [
-        s for s in sponsors
-        if s.get("logo_url") and (s.get("show_in_emails") is True or (s.get("show_in_emails") is None and s.get("tier") == "main"))
-    ][:3]
+    # Ohne gesetzten Haken gilt die Vorgabe der Stufe (#2723, ``sponsor_utils`` - wie Website, PDFs und Sponsoring-Bericht).
+    from services.sponsor_utils import shows
+    sponsors = [s for s in sponsors if s.get("logo_url") and shows(s, "show_in_emails")][:3]
     if not sponsors:
         return ""
     base = await _site_base_url()

@@ -90,7 +90,10 @@ def _normalize_sponsor_tier(tier: str | None) -> str:
 
 
 def _sponsor_show_on_events(sponsor: dict) -> bool:
-    return bool(sponsor.get("show_on_events"))
+    # Ohne gesetzten Haken gilt die Vorgabe der Stufe - dieselbe Quelle wie Website, PDFs und Sponsoring-Bericht (#2723).
+    from services.sponsor_utils import shows
+
+    return shows(sponsor, "show_on_events")
 
 
 def _event_phase(event: dict) -> dict:

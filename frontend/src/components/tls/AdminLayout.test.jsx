@@ -195,7 +195,8 @@ const MFA = { mfa_enabled: true, auth_mfa_verified: true };
 const visible = (user) => navGroupsFor(user, "").flatMap((entry) => entry.items).map((item) => item.to);
 
 test.each([
-  ["Kassier (nur Finanzen)", { role: "player", areas: ["finance"], ...MFA }, ["/admin", "/admin/finance", "/admin/shop", "/admin/strichlisten"]],
+  // Sponsoren nur lesend für „Bericht & Verlängerung“ (#2723).
+  ["Kassier (nur Finanzen)", { role: "player", areas: ["finance"], ...MFA }, ["/admin", "/admin/sponsors", "/admin/finance", "/admin/shop", "/admin/strichlisten"]],
   ["Moderator", { role: "moderator" }, ["/admin/dienst", "/admin/moderation"]],
   ["Helfer", { role: "player", has_staff_assignment: true, is_tournament_staff: true }, ["/admin/dienst", "/admin/tournaments", "/admin/f1", "/admin/stations"]],
   // Captain einer Serie (#1749): nur „Mein Dienst“ - keine Turnierseiten, keine Serien-Verwaltung.
