@@ -63,24 +63,7 @@ function MedalMotif({ art, icon, color, x, y, size, strokeWidth, className, opac
   );
 }
 
-// Kerben im Rand: eine je Rang, gleichmäßig über den oberen Bogen verteilt (wie bisher; auch für Legendär und Geheim).
-export function Notches({ count, color }) {
-  if (!count) return null;
-  const spread = Math.min(120, 22 * (count - 1));
-  const start = -90 - spread / 2;
-  return (
-    <g data-notches={count} stroke={color} strokeWidth="2.4" strokeLinecap="round">
-      {Array.from({ length: count }, (_, i) => {
-        const deg = start + (count === 1 ? 0 : (spread / (count - 1)) * i);
-        const [x1, y1] = at(deg, 40.5);
-        const [x2, y2] = at(deg, 46.5);
-        return <line key={i} x1={x1} y1={y1} x2={x2} y2={y2} />;
-      })}
-    </g>
-  );
-}
-
-function CoinMedal({ id, material, locked, notches, art, icon, progress }) {
+function CoinMedal({ id, material, locked, art, icon, progress }) {
   const tone = locked ? MEDAL_TONES.locked : MEDAL_TONES[material];
   const fx = locked ? {} : COIN_FX[material] || {};
   return (
@@ -143,7 +126,6 @@ function CoinMedal({ id, material, locked, notches, art, icon, progress }) {
             })}
           </g>
         )}
-        <Notches count={notches} color={locked ? "rgba(255,255,255,0.22)" : tone.dark} />
         <g className="tls-badge__motif" color={locked ? tone.text : tone.light}>
           <MedalMotif art={art} icon={icon} color={locked ? tone.text : tone.light} x={29} y={29} size={42} />
         </g>
@@ -272,7 +254,7 @@ function GemMedal({ id, locked, art, icon, progress, small = false }) {
 }
 
 /** Die Ebenen einer Medaille (Holz bis Diamant) im 100er-Raster; das <svg> drumherum baut Badge.jsx. */
-export function MedalArt({ id, material, locked, notches, art, icon, progress, small = false }) {
+export function MedalArt({ id, material, locked, art, icon, progress, small = false }) {
   if (material === "diamond") return <GemMedal id={id} locked={locked} art={art} icon={icon} progress={progress} small={small} />;
-  return <CoinMedal id={id} material={material} locked={locked} notches={notches} art={art} icon={icon} progress={progress} />;
+  return <CoinMedal id={id} material={material} locked={locked} art={art} icon={icon} progress={progress} />;
 }
