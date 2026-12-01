@@ -396,7 +396,7 @@ export function Ceremony({ plan, onClose, user = null, reduced = false, autoClos
     >
       {/* Ein Tipp ins Leere (Hintergrund, Rand) schließt wie bisher - auf Text, Medaillen und Knöpfe nicht. */}
       <div className={`tls-ceremony__backdrop ${legendary ? "tls-ceremony__backdrop--legend" : ""}`} data-ceremony-empty="" />
-      {legendary && !reduced && <LegendBanners key={`${stageKey}-banners`} />}
+      {legendary && !reduced && <LegendBanners key={`${stageKey}-banners`} tier={tier} />}
       {showBadge && !overview && sequence === "diamond" && !reduced && <span className="tls-ceremony__prism" data-testid="ceremony-prism" aria-hidden="true" />}
       {showBadge && sequence === "category" && !reduced && <span className="tls-ceremony__flood" data-testid="ceremony-flood" aria-hidden="true" />}
       {particles && <Particles key={`${stageKey}-particles`} kind={particles.kind} budget={particles.budget} delay={particles.delay || 0} reduced={reduced} />}
