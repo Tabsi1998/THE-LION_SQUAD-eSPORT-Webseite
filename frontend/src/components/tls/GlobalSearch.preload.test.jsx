@@ -7,6 +7,8 @@ import { MemoryRouter } from "react-router-dom";
 
 const reloadImport = vi.hoisted(() => vi.fn((factory) => factory()));
 vi.mock("@/lib/chunkReload", async (importOriginal) => ({ ...(await importOriginal()), importWithReload: reloadImport }));
+const toastError = vi.hoisted(() => vi.fn());
+vi.mock("sonner", () => ({ toast: { error: toastError } }));
 vi.mock("@/lib/api", () => ({ api: { get: vi.fn() }, resolveMediaUrl: (value) => value || "" }));
 vi.mock("./GlobalSearchDialog", () => {
   throw new TypeError("Failed to fetch dynamically imported module: https://lionsquad.at/assets/GlobalSearchDialog-abc123.js");
@@ -29,4 +31,7 @@ test("Zeigen, Antippen und Fokus laden nur vor - ohne Neuladen; erst das Öffnen
   fireEvent.click(opener);
   await settle();
   expect(reloadImport).toHaveBeenCalledTimes(1);
+  // Lädt der Dialog auch dann nicht (ohne Neuladen), geht das Fenster zu und ein Hinweis sagt es.
+  expect(screen.queryByRole("dialog")).toBeNull();
+  expect(toastError).toHaveBeenCalledWith("Suche konnte nicht geladen werden – bitte erneut versuchen");
 });

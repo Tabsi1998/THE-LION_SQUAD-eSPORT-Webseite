@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Link, useLocation } from "react-router-dom";
 import { CalendarDays, Clock, Newspaper, Search, Trophy, UserRound, Users, X } from "lucide-react";
+import { toast } from "sonner";
 import { clearRecentSearches, forgetSearch, loadRecentSearches } from "@/lib/recentSearches";
 import { importWithReload } from "@/lib/chunkReload";
 
@@ -171,14 +172,17 @@ export function GlobalSearch() {
     if (open) setRecent(loadRecentSearches());
   }, [open]);
 
-  // Erstes Öffnen: den Dialog holen. Lädt er nicht, geht das Fenster wieder zu - der nächste Klick versucht es neu.
+  // Erstes Öffnen: den Dialog holen. Lädt er nicht, geht das Fenster wieder zu und ein Hinweis sagt es - der nächste
+  // Klick versucht es neu. (Ein veralteter Dateiname nach einem Deploy lädt stattdessen die Seite einmal neu.)
   useEffect(() => {
     if (!open || ready) return undefined;
     let alive = true;
     loadSearchDialog().then((module) => {
       if (alive) setDialog(() => module.GlobalSearchDialog);
     }, () => {
-      if (alive) setOpen(false);
+      if (!alive) return;
+      setOpen(false);
+      toast.error("Suche konnte nicht geladen werden – bitte erneut versuchen");
     });
     return () => { alive = false; };
   }, [open, ready]);
