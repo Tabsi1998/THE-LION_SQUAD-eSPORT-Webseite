@@ -109,6 +109,23 @@ async def find_group_message(db, message_id: str | None) -> tuple[str | None, di
     return None, None
 
 
+async def real_target(db, target_id: str, details: str | None) -> str:
+    """Die gemeldete Person, wenn die App mit einer Ersatzkennung aus dem Turnier-Chat meldet (#2700, Runde 5): Steht die
+    gemeldete Nachricht im Text und hat diese Person sie geschrieben, gilt ihre Kennung - ob die meldende Person den Chat
+    lesen darf, prüft danach ``verified_group_message``. Sonst bleibt es bei ``target_id``."""
+    from services.profile_avatars import STAND_IN_PREFIX, stand_in_id
+
+    if not str(target_id or "").startswith(STAND_IN_PREFIX):
+        return target_id
+    _details, message_id, _quoted = split_details(details)
+    message = await db.tournament_chat_messages.find_one({"id": message_id}, {"_id": 0, "tournament_id": 1, "user_id": 1}) \
+        if message_id else None
+    author_id = (message or {}).get("user_id")
+    if author_id and stand_in_id(f"tournament:{message.get('tournament_id')}", author_id) == target_id:
+        return author_id
+    return target_id
+
+
 async def verified_group_message(db, message_id: str | None, *, target_id: str | None, reporter: dict | None, kind: str | None = None,
                                  check_reader: bool = True) -> tuple[str | None, dict | None]:
     """Die gemeldete Nachricht aus Team-, Turnier- oder Match-Chat - nur, wenn sie von der gemeldeten Person ist und (mit

@@ -29,6 +29,7 @@ from services.fastlap_guests import (
     clean_guest_name, ensure_unique_name, find_guest, guest_participant_id, guest_payload, guests_by_id,
 )
 from services.laptime import format_lap_time, plausibility_warning, plausible_range
+from services.profile_avatars import hidden_names, hidden_person_name, listed_accounts, stand_in_id, visible_avatars
 from models import (
     F1ChallengeCreate, F1ChallengeUpdate, F1TrackCreate, F1TrackUpdate,
     F1LapTimeCreate, F1LapTimeDelete, F1LapTimeUpdate,
@@ -421,6 +422,44 @@ def _lap_entries(ranked: list[dict], users: dict[str, dict], guests: dict[str, d
 
 def _best_lap_entries(times: list[dict], users: dict[str, dict], scope: str = "official") -> list[dict]:
     return _lap_entries(rank_laps(times, scope), users)
+
+
+async def _driver_view(db, challenge_id: str, user, user_ids, *, public: bool = False) -> dict:
+    """Wie ``user`` die Fahrer einer Challenge sieht (#2700, Regel aus ``services/profile_avatars.py``). ``lead``: die
+    Leitung der Fast Lap (Turnierleitung mit bestätigter Zwei-Faktor-Anmeldung, Zuteilung mit Zeit-Recht) - nur nicht
+    mit ``public`` (das TV steht vor Publikum). ``listed``: die Konten mit gelistetem Profil; ``names``: wie Fremde die
+    übrigen sehen (``hidden_names``)."""
+    lead = not public and await _has_f1_staff_permission(user, challenge_id, F1_RESULT_STAFF_ROLES)
+    return {"scope": f"fastlap:{challenge_id}", "viewer_id": (_auth_user(user) or {}).get("id"), "lead": lead,
+            "listed": await listed_accounts(db, user_ids), "names": {} if lead else await hidden_names(db, user_ids)}
+
+
+def _shown_driver(row: dict, view: dict) -> dict:
+    """Eine Zeile (Bestenliste, Vereins-Referenz, Gesamtwertung, Wertung je Strecke, Warteliste) für die Person aus
+    ``view``. Ein Konto ohne gelistetes Profil steht für Fremde unter ``hidden_person_name`` (#2700: der Benutzername als
+    angezeigter Name) - ohne Bild, Anzeigenamen, ``username`` (kein Profil-Link) und Kennung; statt der Kennung
+    (``user_id``, ``participant_id``) eine Ersatzkennung je Challenge - Web, TV und App ordnen damit wie bisher. Die
+    Leitung behält Namen und Kennungen, sieht das Bild aber wie bei
+    ``visible_avatars`` (#2676) nur bei gelistetem Profil. Die eigene Zeile behält alles und trägt ``own``. Gäste ohne
+    Konto stehen mit ihrem eingetragenen Namen wie bisher - wie Einzelanmeldungen bei Turnieren."""
+    uid = row.get("user_id")
+    row["own"] = bool(uid and uid == view["viewer_id"])
+    if not uid or row["own"] or uid in view["listed"]:
+        return row
+    if view["lead"]:
+        if "avatar_url" in row:
+            row["avatar_url"] = None
+        return row
+    if "display_name" in row:
+        row["display_name"] = view["names"].get(uid) or hidden_person_name(None)
+    stand_in = stand_in_id(view["scope"], uid)
+    row["user_id"] = stand_in
+    if "participant_id" in row:
+        row["participant_id"] = stand_in
+    for key in ("username", "avatar_url"):
+        if key in row:
+            row[key] = None
+    return row
 
 
 # Nach „Ergebnisse veröffentlicht“ (#1584): Gewinne und Saisonpunkte stehen fest, die Zeiten auch. Ändern darf nur noch die
@@ -1092,8 +1131,21 @@ async def _delete_track_locked(tid: str):
 
 # --- Lap times ---
 @router.get("/challenges/{cid}/leaderboard")
-async def leaderboard(cid: str, track_id: str | None = None, access: str | None = None, user=Depends(get_optional_user)):
-    """Per-track leaderboard. If no track_id, use first track."""
+async def leaderboard(cid: str, track_id: str | None = None, access: str | None = None, user=Depends(get_optional_user),
+                      public: bool = False):
+    """Bestenliste einer Strecke, wie ``user`` sie sehen darf (#2700, ``_shown_driver``) - ``public`` für das TV: auch die
+    Leitung bekommt dann die Fassung für Fremde."""
+    board = await leaderboard_payload(cid, track_id, access, user)
+    rows = [*board["entries"], *board.get("club_reference_entries", [])]
+    view = await _driver_view(get_db(), board["challenge"]["id"], user, [row.get("user_id") for row in rows], public=public)
+    for row in rows:
+        _shown_driver(row, view)
+    return board
+
+
+async def leaderboard_payload(cid: str, track_id: str | None = None, access: str | None = None, user=None) -> dict:
+    """Bestenliste einer Strecke mit allen Kennungen - für interne Aufrufer (CSV, Urkunden, Gewinne), die echte Kennungen
+    brauchen und selbst prüfen, wer sie sehen darf. Ohne ``track_id`` die erste Strecke."""
     db = get_db()
     c = await _get_visible_challenge(cid, user, access=access)
     cid = c["id"]
@@ -1131,9 +1183,22 @@ async def leaderboard(cid: str, track_id: str | None = None, access: str | None 
 
 
 @router.get("/challenges/{cid}/championship")
-async def championship_standings(cid: str, access: str | None = None, user=Depends(get_optional_user)):
+async def championship_standings(cid: str, access: str | None = None, user=Depends(get_optional_user), public: bool = False):
+    """Gesamtwertung, wie ``user`` sie sehen darf (#2700, ``_shown_driver``): Wertung und Ergebnisse je Strecke.
+    ``public``: auch für die Leitung die Fassung für Fremde (Ergebnis-PDF)."""
+    payload = await championship_payload(cid, access, user)
+    results = [result for entry in payload["per_track"].values() for result in entry["results"]]
+    view = await _driver_view(get_db(), payload["challenge"]["id"], user, [row.get("user_id") for row in payload["standings"]],
+                              public=public)
+    for row in [*payload["standings"], *results]:
+        _shown_driver(row, view)
+    return payload
+
+
+async def championship_payload(cid: str, access: str | None = None, user=None) -> dict:
     """Championship standings across all tracks using points_per_position - dieselbe Rechnung wie der Zähler
-    „Meisterschafts-Top“ (services/fastlap_standings.py, #613)."""
+    „Meisterschafts-Top“ (services/fastlap_standings.py, #613). Mit allen Kennungen - für interne Aufrufer (Urkunden,
+    Gewinne), die selbst prüfen, wer sie sehen darf."""
     db = get_db()
     from services.fastlap_standings import challenge_standings
     c = await _get_visible_challenge(cid, user, access=access)
@@ -1228,11 +1293,17 @@ async def _add_time_locked(cid: str, body: F1LapTimeCreate, me: dict):
             prev_best = ranked_before[0]["effective_ms"] if ranked_before else None
             if prev_best is None or effective < prev_best:
                 was_new_leader = True
-                u = await db.users.find_one({"id": body.user_id}, {"display_name": 1, "username": 1}) or {}
+                u = await db.users.find_one({"id": body.user_id}, {"_id": 0, "id": 1, "username": 1, "display_name": 1}) or {}
                 tr = await db.f1_tracks.find_one({"id": body.track_id}, {"name": 1}) or {}
+                # Discord ist öffentlich (#2700): der Anzeigename nur bei gelistetem Profil, sonst ``hidden_names`` (der
+                # Benutzername, „Spieler“ bei automatisch vergebenem Namen) - wie die Bestenliste für Fremde. Erwähnt wird
+                # niemand: keine Discord-Kennung, und der Bot darf ohnehin keine Personen anpingen (``discord_runtime.allowed_mentions``).
+                listed = body.user_id in await listed_accounts(db, [body.user_id])
+                driver = (u.get("display_name") or u.get("username") or "") if listed \
+                    else (await hidden_names(db, [body.user_id])).get(body.user_id) or hidden_person_name(None)
                 # Dieselbe Meldung wie in der Vorschau unter Verbindungen → Discord (#583).
                 from services.discord_announcements import fast_lap_message
-                message = fast_lap_message({**c, "id": cid}, driver=u.get("display_name") or u.get("username") or "", track=tr.get("name") or "",
+                message = fast_lap_message({**c, "id": cid}, driver=driver, track=tr.get("name") or "",
                                            time_text=_ms_to_time_str(effective), previous_text=_ms_to_time_str(prev_best) if prev_best else None)
                 await send_public_discord(
                     c, message["title"], message["description"],
@@ -1270,6 +1341,8 @@ async def list_times(cid: str, track_id: str | None = None, user_id: str | None 
         "user_id": {"$in": user_ids},
         "member_status": {"$in": ["active", "honorary"]},
     }))
+    # Bilder nach der Regel aus #2676 (#2700): das eigene immer, fremde nur bei gelistetem Profil - Namen wie bisher.
+    avatars = await visible_avatars(db, user_ids, me)
     for t in times:
         t["score_scope"] = t.get("score_scope") or "official"
         t["participant_id"] = participant_id(t)
@@ -1280,7 +1353,7 @@ async def list_times(cid: str, track_id: str | None = None, user_id: str | None 
         else:
             u = users.get(t.get("user_id"), {})
             t["user"] = {"username": u.get("username"), "display_name": u.get("display_name"),
-                          "avatar_url": u.get("avatar_url"), "is_club_member": t.get("user_id") in memberships}
+                          "avatar_url": avatars.get(t.get("user_id") or ""), "is_club_member": t.get("user_id") in memberships}
         t["time_str"] = _lap_time_text(t)
         # Alte Einträge können einen Link ohne http(s) tragen - ausgeliefert wird er dann nicht (#1038).
         t["proof_url"] = safe_proof_url(t.get("proof_url"))
@@ -1379,7 +1452,7 @@ async def export_csv(cid: str, track_id: str | None = None, me: dict = Depends(r
     if track_id:
         tracks = [t for t in tracks if t["id"] == track_id]
     for tr in tracks:
-        lb = await leaderboard(cid, tr["id"], None, me)
+        lb = await leaderboard_payload(cid, tr["id"], None, me)
         for entry in lb["entries"]:
             # Jede Zelle als Text (#1584): ein Name, der mit „=“ beginnt, wird in der Tabellenkalkulation keine Formel.
             w.writerow([safe_cell(value) for value in (
@@ -1721,7 +1794,9 @@ async def _queue_payload(db, challenge: dict, rows: list[dict]) -> list[dict]:
 
 
 @router.get("/challenges/{cid}/queue")
-async def get_queue(cid: str, track_id: str | None = None, access: str | None = None, user=Depends(get_optional_user)):
+async def get_queue(cid: str, track_id: str | None = None, access: str | None = None, user=Depends(get_optional_user),
+                    public: bool = False):
+    """„Am Start / Als Nächstes“. ``public`` für das TV: auch die Leitung bekommt dann die Fassung für alle."""
     db = get_db()
     c = await _get_visible_challenge(cid, user, access=access)
     query = {"challenge_id": c["id"], **({"track_id": track_id} if track_id else {})}
@@ -1733,8 +1808,11 @@ async def get_queue(cid: str, track_id: str | None = None, access: str | None = 
         stations.update(row.get("name") for row in await db.stations.find({"event_id": c["event_id"]}, {"_id": 0, "name": 1}).to_list(200))
     stations.update(row.get("station") for row in rows)
     on_track_rows, waiting_rows = await _queue_payload(db, c, on_track), await _queue_payload(db, c, waiting)
-    # Kennungen und Startzeit nur für die, die die Liste führen (#1585, Nachprüfung).
-    if not await _has_f1_staff_permission(user, c["id"], F1_RESULT_STAFF_ROLES):
+    # Kennungen und Startzeit nur für die, die die Liste führen (#1585, Nachprüfung) - der Name nach der Profilregel (#2700).
+    view = await _driver_view(db, c["id"], user, [row.get("user_id") for row in rows], public=public)
+    for row in [*on_track_rows, *waiting_rows]:
+        _shown_driver(row, view)
+    if not view["lead"]:
         on_track_rows, waiting_rows = _public_queue_rows(on_track_rows), _public_queue_rows(waiting_rows)
     else:
         for index, row in enumerate(waiting_rows):

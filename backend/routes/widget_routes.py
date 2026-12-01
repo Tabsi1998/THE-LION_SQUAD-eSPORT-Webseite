@@ -109,17 +109,24 @@ async def widget_f1(slug_or_id: str, track_id: Optional[str] = None):
     track = await db.f1_tracks.find_one({"id": track_id, "challenge_id": c["id"]}, {"_id": 0})
     if not track:
         raise HTTPException(status_code=404)
+    from services.profile_avatars import hidden_names, hidden_person_name, listed_accounts
+
     ranked = rank_laps(await official_times(db, c["id"], track_id))
     user_ids = [row["user_id"] for row in ranked]
     users = {u["id"]: u for u in await db.users.find(
         {"id": {"$in": user_ids}}, private_projection("email")).to_list(len(user_ids) + 10)} if user_ids else {}
+    # Das Widget steht auf fremden Seiten (#2700): Namen nur bei gelistetem Profil, wie die Bestenliste für Fremde.
+    listed = await listed_accounts(db, user_ids)
+    hidden = await hidden_names(db, [uid for uid in user_ids if uid not in listed])
     leader_ms = ranked[0]["effective_ms"] if ranked else 0
     entries = []
     for row in ranked:
         u = users.get(row["user_id"], {})
         m = row["effective_ms"]
         gap = m - leader_ms
-        entries.append({"display_name": u.get("display_name") or u.get("username") or "—",
+        name = (u.get("display_name") or u.get("username") or "—") if row["user_id"] in listed \
+            else hidden.get(row["user_id"]) or hidden_person_name(None)
+        entries.append({"display_name": name,
                         "time_ms": m,
                         "time_str": f"{m//60000}:{(m%60000)//1000:02d}.{m%1000:03d}",
                         "rank": row["rank"],

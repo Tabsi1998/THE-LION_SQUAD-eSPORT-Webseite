@@ -19,16 +19,65 @@
   es unter Privatsphäre selbst ab („Freunde sehen, wo ich angemeldet bin“); mit Geburtsdatum unter 14 Jahren ist es von
   Anfang an aus. Nach der ersten Anmeldung kommt einmal ein Hinweis mit „Ausschalten“. Die Antworten tragen
   `Cache-Control: private, no-store`, die App speichert sie nicht zwischen (`backend/services/event_friends.py`).
-- Profilbilder und Personenangaben in Listen mit anderen Personen (#2676, #2697; `backend/services/profile_avatars.py`): Das
-  eigene Profilbild sieht jede Person immer, fremde nur bei einem Profil, das auf öffentlichen Listen stehen darf (öffentlich,
-  nicht gesperrt, nicht abgeschaltet, nicht gelöscht) – bei Events, Turnieren (Anmeldungen, Baum, Turnier-Chat) und auf der
-  Spielseite, auch für die Leitung. Die öffentliche Teamseite zeigt Außenstehenden Mitglieder ohne solches Profil nur mit
-  ihrer Rolle als „Spieler“: ohne Bild, Namen, Benutzername und Kontokennung, statt der Kennung mit einer Ersatzkennung je
-  Team. Im Matchchat bekommen Zuschauer (wer weder spielt noch das Spiel leitet) nach derselben Regel den Namen des Autors
-  nur bei gelistetem Profil (dann mit Bild) oder wenn er als Einzelanmeldung ohnehin in der Teilnehmerliste steht (dann den
-  Namen der Anmeldung, ohne Bild); alle anderen stehen dort als „Spieler“ ohne Bild. Statt der Kontokennung bekommen
+- Profilbilder und Personenangaben in Listen mit anderen Personen (#2676, #2697, #2700; `backend/services/profile_avatars.py`): Der
+  Benutzername (Gamertag) ist immer sichtbar – bei Turnieren, Teams, Chats, Bestenlisten und der Jahreswertung, auch bei
+  privatem Profil (Entscheidung 01.12.2026). Bei einem Profil, das nicht auf öffentlichen Listen stehen darf (öffentlich,
+  nicht gesperrt, nicht abgeschaltet, nicht gelöscht), bleiben für andere verborgen: Profilbild, Anzeigename (kann ein
+  echter Name sein), der Link aufs Profil und die Kontokennung. Gesperrte, abgeschaltete und gelöschte Konten stehen als
+  „Spieler“ da. Damit der Benutzername nie ungewollt der Klarname ist, wählt ihn jede Person selbst
+  (`backend/services/usernames.py`, Merker `username_chosen`): Neue Google-Konten bekommen einen neutralen Vorschlag
+  („Loewe1234“, nie aus dem Namen bei Google) und wählen oder bestätigen ihn beim ersten Anmelden. Ältere Google-Konten,
+  deren Name bei der Anlage aus dem Namen bei Google gebildet wurde, erkennt der Server ohne Migration (Anmeldeweg Google,
+  nach einem später gesetzten Passwort über die Einwilligung aus der Google-Anlage); solange sie ihren Namen nicht gewählt
+  oder bestätigt haben und das Profil privat ist, stehen sie öffentlich als „Spieler“ da und sehen in Mein Bereich einmal
+  „Benutzername wählen?“. Der Name einer Anmeldung (Turnier-Einzelanmeldung über Website, App, Event „Mitspielen“ und Discord,
+  Event-Anmeldung, Solo-Liga) ist von sich aus der Benutzername, nie der Anzeigename; wer selbst einen anderen Namen
+  einträgt (die Leitung beim Eintragen, die Person als Spielnamen), macht diesen öffentlich. Bestehende Anmeldungen behalten
+  ihren Namen. Das eigene Profilbild sieht jede Person immer, fremde nur bei gelistetem Profil – bei Events, Turnieren
+  (Anmeldungen, Baum, Turnier-Chat) und auf der Spielseite, auch für die Leitung. Die öffentliche Teamseite zeigt
+  Außenstehenden Mitglieder ohne solches Profil mit Rolle und Benutzername, ohne Bild, Anzeigename, Profil-Link und
+  Kontokennung, statt der Kennung mit einer Ersatzkennung je Team. Im Matchchat bekommen Zuschauer (wer weder spielt noch
+  das Spiel leitet) nach derselben Regel den Namen des Autors bei gelistetem Profil (dann mit Bild), den Namen der
+  Einzelanmeldung, wenn er ohnehin in der Teilnehmerliste steht, sonst den Benutzernamen – jeweils ohne Bild. Statt der Kontokennung bekommen
   Zuschauer eine Ersatzkennung je Spiel: HMAC mit einem aus `JWT_SECRET` abgeleiteten Schlüssel, ohne ihn keinem Konto
-  zuzuordnen und zwischen Spielen verschieden. Eigene Nachrichten tragen die echte Kennung.
+  zuzuordnen und zwischen Spielen verschieden. Eigene Nachrichten tragen die echte Kennung. Im Turnier-Chat sehen alle, die
+  das Turnier nicht leiten, Autoren ohne gelistetes Profil mit dem Benutzernamen, ohne Anzeigename und Bild und mit einer
+  Ersatzkennung je Turnier; ebenso in der Liste der Chats und in den Benachrichtigungen „Neue Turniernachricht“ und
+  „Erwähnung“. Eine Meldung aus der App mit der Ersatzkennung findet über die gemeldete Nachricht die Person. Bei Fast Lap gilt dieselbe
+  Regel für Bestenliste, Vereins-Referenz, Gesamtwertung, die Liste „Am Start / Als Nächstes“, die öffentlichen
+  Ergebnis-PDFs (`backend/routes/f1_routes.py`, `_shown_driver`), das Widget für fremde Seiten
+  (`backend/routes/widget_routes.py`, nur Namen), das Fast-Lap-Podest im Event-Rückblick und im Entwurf der
+  Rückblick-News (`backend/services/event_recap.py`; der Entwurf immer in der Fassung für Fremde) und die öffentliche
+  Discord-Meldung „Neue Bestzeit“ (nur der Name, nie eine Discord-Kennung oder Erwähnung): Wer die Fast Lap nicht
+  leitet, sieht Fahrer ohne gelistetes Profil mit dem Benutzernamen, ohne Bild, Anzeigename, Profil-Link und
+  Kontokennung, statt der Kennung mit einer Ersatzkennung je Challenge. Die eigene Zeile trägt die echte Kennung. Gäste ohne Konto stehen mit dem eingetragenen Namen wie bisher. Die
+  Leitung (Turnierleitung mit Zwei-Faktor, Helfer mit Zeit-Recht) sieht Namen und Kennungen wie bisher, fremde
+  Profilbilder (auch in ihrer Zeitenliste) aber nur bei gelistetem Profil. Das TV und die Ergebnis-PDFs (Bestenliste,
+  Gesamtwertung) sind immer die Fassung für Fremde, auch für die Leitung – sie stehen vor Publikum oder werden
+  weitergegeben. Echte Namen gibt es nur im CSV-Export und auf Urkunden; „Meine Urkunden“ rechnet intern mit echten
+  Kennungen. Die Jahreswertung (`/api/seasons/<slug>/standings`, Startseite, App-Startseite, Discord-Rangliste;
+  `backend/services/season_service.py`, `shown_standings`) folgt derselben Regel: ohne gelistetes Profil der Benutzername,
+  kein Bild, kein Anzeigename, kein Profil-Link, statt der Kontokennung eine Ersatzkennung je Saison; die eigene Zeile
+  echt, die Turnierleitung mit Zwei-Faktor mit Namen und Kennungen (Bilder nur gelistet), Discord immer in der Fassung für
+  Fremde. Kontoart, Mitgliedsstatus und Anlagedatum der Konten stehen in keiner öffentlichen Antwort mehr. Der
+  Zwischenspeicher der App-Startseite gilt für alle und hält nur die ungefilterte Fassung; gefiltert wird je Anfrage.
+- Personensuche (#2700; `backend/services/person_search.py`): Beim Suchen nach jemandem zum Schreiben, zum Einladen ins
+  Team oder zum Erwähnen im Turnier-Chat findet man private Profile nur mit dem exakten Benutzernamen (ohne Groß- und
+  Kleinschreibung) und sieht dann nur ihn – ohne Anzeigename, Profilbild und Vereinsstatus. Die Kontokennung steht in der
+  Antwort, weil Schreiben und Einladen sie brauchen; wer den exakten Benutzernamen kennt, erfährt dadurch nichts Neues.
+  Öffentliche Profile und Kontakte erscheinen wie bisher. Kontakt ist, wer einem selbst schon geschrieben hat, mit wem eine
+  Freundschaft angenommen ist und wer einem eine Freundschaft angeboten hat. Wer einer privaten Person schreibt oder ihr
+  eine Freundschaft anbietet, sieht von ihr nur den Benutzernamen – in Chatliste und Chat, Freundesliste, Blockliste und
+  den offenen Team-Einladungen –, bis sie antwortet bzw. annimmt. Ältere
+  Google-Konten, deren Name noch aus dem Klarnamen der Anlage stammt, findet niemand über den exakten Namen, bis sie ihn
+  gewählt oder bestätigt haben. Höchstens 30 Suchen je Minute und Konto beim Schreiben und Einladen; Erwähnungen und
+  die Turnierleitung haben eine höhere Grenze (120). Ist sie erreicht, sagt die Seite, wie lange es dauert.
+- Benutzername ändern (#2700; `backend/routes/username_routes.py`, `backend/services/usernames.py`): höchstens alle 30
+  Tage; nur die Schreibweise zu ändern zählt nicht dafür. Der frühere Name steht 90 Tage am Konto (`username_history`: Name, geändert am, gesperrt bis) – so lange führt der
+  alte Profil-Link eines öffentlichen Profils weiter und niemand sonst bekommt den Namen. Danach nimmt der tägliche Job
+  `ops_retention` den Eintrag heraus. Das Protokoll trägt nur die Kennung, keinen Namen. Die Liste steht in der
+  Datenauskunft und verschwindet mit der Löschung des Kontos; danach sind der Name und die abgelegten Namen sofort frei
+  (auch der Schlüssel `username_lower` geht). Alte Turnier- und Event-Anmeldungen behalten den Namen von damals.
 - Vor-Ort-Zugang zu Turnieren (#1592): Der QR-Code auf TV und Aushang trägt einen Code hinter dem `#` – er erreicht
   keinen Server-Log, keinen Referrer und keine Statistik; die Seite entfernt ihn sofort aus der Adresse. Gespeichert wird
   nur ein Prüfwert in `tournament_onsite_access` (mit der Kennung der Leitung, die ihn zuletzt erneuert hat). Eingelöst

@@ -150,7 +150,7 @@ async def ensure_accounts(db) -> dict:
     stamp = datetime.now(timezone.utc).isoformat()
     password, totp_secret = credentials()
 
-    async def upsert(key: str, email: str, display_name: str, role: str, mfa: bool) -> dict:
+    async def upsert(key: str, email: str, display_name: str, role: str, mfa: bool, public: bool = False) -> dict:
         existing = await db.users.find_one({"email": email}, {"_id": 0})
         doc = {
             "id": existing["id"] if existing else f"abnahme-{key}" if key.startswith("fastlap-") else f"abnahme-fastlap-{key}", "email": email, "username": email.split("@")[0],
@@ -158,6 +158,8 @@ async def ensure_accounts(db) -> dict:
             "privacy_policy_version": "2026-08-26", "terms_version": "2026-08-26", "accepted_privacy": True, "accepted_terms": True,
             "consent_required": False, "consent_updated_at": stamp, "created_at": (existing or {}).get("created_at") or stamp,
             "updated_at": stamp, **password_fields(password),
+            # Fahrer mit öffentlichem Profil (#2700): sonst stünden sie für Gäste und am TV ohne Namen.
+            **({"privacy_public_profile": True} if public else {}),
         }
         if mfa:
             doc.update({"mfa_enabled": True, "mfa_secret": encrypt_secret(totp_secret), "mfa_recovery_code_hashes": []})
@@ -165,7 +167,7 @@ async def ensure_accounts(db) -> dict:
         return doc
 
     users = {key: await upsert(key, a["email"], a["display_name"], a["role"], a["mfa"]) for key, a in ACCOUNTS.items()}
-    users["players"] = [await upsert(f"fastlap-spieler-{i:02d}", f"fastlap-spieler{i:02d}@abnahme.lionsquad.at", name, "player", False)
+    users["players"] = [await upsert(f"fastlap-spieler-{i:02d}", f"fastlap-spieler{i:02d}@abnahme.lionsquad.at", name, "player", False, True)
                         for i, name in enumerate(PLAYERS, start=1)]
     return users
 

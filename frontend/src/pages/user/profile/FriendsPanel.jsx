@@ -3,6 +3,7 @@ import { Link } from "react-router-dom";
 import { Check, MessageSquare, Search, UserPlus, X } from "lucide-react";
 import { toast } from "sonner";
 import { api, formatRequestError, resolveMediaUrl } from "@/lib/api";
+import { searchLimitHint } from "@/lib/searchLimit";
 import { useConfirm } from "@/components/tls/ConfirmDialog";
 import { useApiInvalidation } from "@/hooks/useApiInvalidation";
 
@@ -79,6 +80,8 @@ export function FriendsPanel({ onChanged }) {
   const [loading, setLoading] = useState(true);
   const [query, setQuery] = useState("");
   const [candidates, setCandidates] = useState([]);
+  // Suchgrenze (#2700): bei 429 der Satz des Servers statt „nichts gefunden“.
+  const [searchHint, setSearchHint] = useState("");
   const [searching, setSearching] = useState(false);
   const [busyId, setBusyId] = useState("");
 
@@ -109,8 +112,10 @@ export function FriendsPanel({ onChanged }) {
       try {
         const { data: rows } = await api.get(`/messages/users?q=${encodeURIComponent(needle)}`);
         setCandidates(Array.isArray(rows) ? rows : []);
-      } catch {
+        setSearchHint("");
+      } catch (err) {
         setCandidates([]);
+        setSearchHint(searchLimitHint(err));
       } finally {
         setSearching(false);
       }
@@ -214,7 +219,8 @@ export function FriendsPanel({ onChanged }) {
                     </div>
                   );
                 })}
-                {!searching && candidates.length === 0 ? <div className="p-3 tls-type-small text-quiet">Keine passenden Spieler gefunden.</div> : null}
+                {!searching && candidates.length === 0 && searchHint ? <div role="status" data-testid="friends-search-limit" className="p-3 tls-type-small text-warn">{searchHint}</div> : null}
+                {!searching && candidates.length === 0 && !searchHint ? <div className="p-3 tls-type-small text-quiet">Keine passenden Spieler gefunden.</div> : null}
                 {searching && candidates.length === 0 ? <div className="p-3 tls-type-small text-quiet">Suche …</div> : null}
               </div>
             ) : null}

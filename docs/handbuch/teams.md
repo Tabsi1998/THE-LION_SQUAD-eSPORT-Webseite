@@ -37,6 +37,9 @@ Nichts einzurichten. Ein neues Team ist öffentlich. Name 2–60 Zeichen, Kürze
 ### 3.1 Beitreten: Link, Code, persönliche Einladung
 
 Unter **Einladen** stehen drei Wege: **Einladungs-Link** mit QR-Code, **Beitrittscode** und die Suche nach einer Person.
+Die Suche findet öffentliche Profile und Personen, mit denen ihr schon schreibt, mit jedem Teil des Namens; ein privates
+Profil nur mit dem genauen Benutzernamen (Groß- und Kleinschreibung egal) – dann steht dort nur der Benutzername (#2700).
+Dasselbe gilt für die Suche unter **Nachrichten**.
 **Neuen Link erzeugen** und **Beitrittscode erneuern** fragen nach; danach gilt der alte nicht mehr, wer schon im Team ist,
 bleibt. Link und Code sind unabhängig: Einen zu erneuern ändert den anderen nicht. In einem **privaten** Team hilft der Code
 Außenstehenden nicht, weil sie die Teamseite nicht sehen – das Blatt sagt es dort auch; es bleiben Link und persönliche Einladung. Der Code steht nie im Protokoll, dort
@@ -53,11 +56,12 @@ Ein **privates** Team steht nicht in der Teamliste, der Suche, auf Profilen und 
 Mitglieder und die Verwaltung; beitreten geht nur über den Einladungs-Link oder eine persönliche Einladung. In Turnieren
 und Wertungen, an denen das Team teilnimmt, bleibt der Name sichtbar.
 
-**Mitglieder auf der öffentlichen Teamseite (#2697):** Wer nicht zum Team gehört, sieht ein Mitglied mit Bild, Namen und Link
-zum Profil nur, wenn dessen Profil öffentlich ist. Mitglieder mit privatem, gesperrtem, abgeschaltetem oder gelöschtem Konto
-stehen dort nur mit ihrer Rolle (**Teamleitung**, **Co-Leitung**, **Mitglied**) als „Spieler“ – ohne Bild, ohne Namen, ohne
-Link. Mitglieder des Teams, Teamleitung, Admins und wer das Team pflegen darf, sehen alle wie bisher. Dieselbe Regel gilt für
-Profilbilder bei Events, Turnieren und auf der Spielseite.
+**Mitglieder auf der öffentlichen Teamseite (#2697, #2700):** Der Benutzername steht immer da. Bild, Anzeigename und den
+Link zum Profil sieht, wer nicht zum Team gehört, nur bei einem öffentlichen Profil. Mitglieder mit privatem Profil stehen
+dort mit ihrer Rolle (**Teamleitung**, **Co-Leitung**, **Mitglied**) und dem Benutzernamen – ohne Bild, ohne Anzeigename,
+ohne Link; gesperrte, abgeschaltete und gelöschte Konten als „Spieler“. Mitglieder des Teams, Teamleitung, Admins und wer
+das Team pflegen darf, sehen alle wie bisher. Dieselbe Regel gilt für Profilbilder bei Events, Turnieren und auf der
+Spielseite.
 
 ### 3.3 Co-Teams
 

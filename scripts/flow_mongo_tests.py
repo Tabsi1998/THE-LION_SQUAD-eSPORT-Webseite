@@ -41,7 +41,9 @@ AREA = re.compile(r"league|squad|match|map|flow_harness|result_confirm|result_au
                   # Sammel-Mail (#1662): je Person und Zeitraum ein Lauf unter eindeutigem Index, zwei Läufe gleichzeitig.
                   r"|mail_digest"
                   # Dienstplan (#2635): ein Plan je Event unter eindeutigem Index, Stand und Sperre, gleichzeitiges Veröffentlichen.
-                  r"|duty")
+                  r"|duty"
+                  # Profilregel (#2697, #2700): wer welche Person sieht - Teamseite, Matchchat, Fast Lap.
+                  r"|profile_rule")
 USES_HARNESS = re.compile(r"\bmake_flow\b")
 
 

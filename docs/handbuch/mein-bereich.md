@@ -66,6 +66,70 @@ Vereins. Seit #1244 trägt jede offene Rechnung auch die Angaben für eine Über
 Fehlt beides, hat der Verein den Code ausgeschaltet oder das Vereinskonto ist gerade nicht lesbar – dann gilt
 „Bezahlen“ oder die Bankverbindung auf dem PDF. Einstellung und Gründe: [Abrechnung](../ABRECHNUNG.md#zahlungs-qr-code-bei-rechnungen-1244).
 
+### Datenschutz: Öffentliches Profil
+
+Unter **Datenschutz → Sichtbarkeit** steht ganz oben der Schalter **Öffentliches Profil**. Unter seiner Beschreibung steht
+seit #2700 dieser Satz (von Fabian freigegeben am 01.12.2026):
+
+> Dein Benutzername erscheint immer bei Turnieren, Teams, Chats und Ranglisten. Profilbild, Anzeigename und dein Profil
+> sehen andere nur, wenn dein Profil öffentlich ist.
+
+So rechnet auch der Server: Bei einem Profil, das nicht öffentlich ist (oder gesperrt, abgeschaltet, gelöscht), stehen in
+Teamseite, Matchchat, Fast-Lap-Bestenliste und Jahreswertung der Benutzername, aber kein Profilbild, kein Anzeigename und
+kein Link aufs Profil. Gesperrte, abgeschaltete und gelöschte Konten heißen dort „Spieler“. Siehe
+[Datenschutz](../../DATA_PROTECTION.md), [Teams](teams.md), [Fast Lap](fastlap.md) und [Erfolge](erfolge.md) (Jahreswertung).
+
+**Nachrichten und Freunde:** Deine Kontakte – wer dir geschrieben hat, deine Freunde und wer dir eine Freundschaft
+anbietet – stehen in Suche, Chatliste, Chat, Freundesliste, Blockliste und offenen Team-Einladungen mit Anzeigename und
+Bild. Schreibst du einer Person mit privatem Profil oder bietest ihr eine Freundschaft an, siehst du von ihr nur den
+Benutzernamen, bis sie antwortet bzw. annimmt.
+
+In der **App** steht derselbe Schalter unter **Mein Bereich → Datenschutz → Öffentliches Profil**, dort mit der kurzen
+Beschreibung „Profil ist in der Community-Suche sichtbar.“ – der Satz oben steht in der App noch nicht.
+
+### Benutzername wählen
+
+Weil der Benutzername überall steht, wählt ihn jede Person selbst (#2700). Wer sich **mit Google** neu anmeldet, bekommt
+einen neutralen Vorschlag wie „Loewe1234“ – nie den Namen aus dem Google-Konto – und landet nach dem ersten Anmelden auf
+der Seite **Dein Benutzername** (`/benutzername`): Namen ändern oder mit **Übernehmen und weiter** bestätigen, erst dann geht
+es weiter. Es gilt dieselbe Regel wie beim Registrieren (3 bis 32 Zeichen, Buchstaben ohne Umlaute, Ziffern, `_ . -`);
+ein vergebener Name wird abgelehnt, ohne Unterschied zwischen Groß- und Kleinschreibung. Auf der Seite steht dazu: „Ändern
+kannst du ihn später in den Grunddaten, höchstens alle 30 Tage.“ Das erste Wählen zählt nicht als Änderung.
+
+**Reservierte Namen** gibt es bei Registrierung, Wahl und Änderung nicht (ohne Unterschied der Schreibweise, Antwort
+„Benutzername ist reserviert“): admin, administrator, leitung, turnierleitung, support, moderator, mod, staff, system,
+spieler, teilnehmer, lionsquad, tls, die Rufe an die Leitung im Matchchat (orga, organizer, referee, schiri, scorekeeper)
+und „Loewe“ mit Ziffern – den vergibt nur der Server als Vorschlag. Bestehende Konten mit solchen Namen behalten sie.
+Legt der Superadmin ein Konto an, sind „spieler“, „teilnehmer“ und „Loewe“ mit Ziffern ebenfalls gesperrt; Namen der
+Leitung darf er dort bewusst vergeben.
+
+Ältere Google-Konten, deren Benutzername bei der Anlage aus dem Namen gebildet wurde, sehen in der **Übersicht** einmal den
+Hinweis **Benutzername wählen?** mit dem Knopf **Benutzername wählen**; das **X** schließt ihn für immer. Bis der Name
+gewählt oder bestätigt ist, stehen sie bei privatem Profil in öffentlichen Listen als „Spieler“, niemand findet sie über
+den exakten Namen (Nachricht, Team-Einladung, Erwähnung), und eine Einzelanmeldung zu Turnier, Event oder Solo-Liga
+antwortet „Bitte wähle zuerst deinen Benutzernamen.“ – die Website führt dann zur Namenswahl und danach zurück. Ein Team
+oder Co-Team anmelden geht auch vorher, dort steht der Name des Teams in der Liste. Wer sich mit E-Mail und
+Passwort registriert hat, hat seinen Namen schon selbst gewählt und sieht nichts davon. Die **App** kennt keine
+Google-Anmeldung und zeigt den Hinweis nicht; gewählt wird auf der Website.
+
+### Benutzername ändern
+
+**Mein Bereich → Profil → Grunddaten → Benutzername → Ändern** (Entscheidung Fabian, #2700): Ein Fenster fragt nach dem
+neuen Namen und sagt, was passiert. Es gelten dieselben Regeln wie beim Wählen (Regel, vergeben, reserviert, Wortfilter).
+
+| Was | Wie |
+| --- | --- |
+| Wie oft | Höchstens alle **30 Tage**. Bis dahin ist der Knopf aus, darunter steht „Wieder änderbar ab …“. Nur die Schreibweise des eigenen Namens zu ändern zählt nicht dafür (der Server erlaubt sie auch in der Frist). |
+| Alter Profil-Link | `/u/alter-name` führt **90 Tage** zum neuen Namen (auch in Link-Vorschauen), aber nur bei öffentlichem Profil – wie das Profil selbst. |
+| Alter Name | 90 Tage für alle anderen gesperrt („Benutzername bereits vergeben“). Die Person selbst kann ihn in dieser Zeit zurückholen. Danach ist er frei. |
+| Alte Anmeldungen | Turnier- und Event-Anmeldungen behalten den Namen von damals. |
+| Erwähnungen | `@alter-name` in alten Nachrichten führt 90 Tage zum Profil; danach zu niemandem bzw. zu einer Person, die den Namen später wählt. |
+| Protokoll | Nur „Benutzername geändert“ mit der Kennung, ohne Namen. |
+| Datenschutz | Die früheren Namen stehen in **Daten herunterladen** (`user.username_history`) und verschwinden mit **Konto löschen**; der tägliche Aufräum-Job nimmt sie nach 90 Tagen heraus. |
+
+Ein automatisch vergebener Name (älteres Google-Konto) wird zuerst gewählt: Statt **Ändern** steht dort **Benutzername
+wählen**. Die **App** hat das Ändern nicht; es geht auf der Website.
+
 ### Rundgang
 
 Eine kurze Führung in sechs Schritten (#2690): **Profil** (Bild und Name), **Events**, **Turniere**, **Erfolge**, die

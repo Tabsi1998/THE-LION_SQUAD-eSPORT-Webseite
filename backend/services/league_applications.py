@@ -495,6 +495,11 @@ async def submit(db, league: dict, season: dict, body: dict, user: dict, *, refr
         raise LeagueProblem(ACCEPT_BOTH)
     # Solo-Liga (#1629, P2, F4 A): Die Person meldet sich selbst an - ohne Co-Team, sie hat die Rechte des Captains selbst.
     solo = league_participants.is_solo(league)
+    # Automatisch benannte Altkonten (#2700): in der Solo-Liga erst nach der Wahl des Benutzernamens - ein Co-Team steht mit
+    # seinem eigenen Namen in der Liste, nicht mit dem des Captains.
+    from services.usernames import CHOOSE_USERNAME_FIRST, username_still_open
+    if solo and await username_still_open(db, user["id"]):
+        raise LeagueProblem(CHOOSE_USERNAME_FIRST, 409)
     team = squad = person = None
     if solo:
         if body.get("squad_id"):
@@ -558,7 +563,8 @@ async def _write_person(db, league: dict, season: dict, version: dict, person: d
     user_id = person["id"]
     doc = {
         "id": application_id, "league_id": league["id"], "season_id": season["id"], "user_id": user_id, "team_id": None, "squad_id": None,
-        "team_name": None, "squad_name": None, "display_name": league_roster.person_name(person),
+        # Der öffentliche Name in Staffel und Tabelle (#2700): der Benutzername - nie der Anzeigename.
+        "team_name": None, "squad_name": None, "display_name": person.get("username") or league_roster.person_name(person),
         "status": SUBMITTED, "active_key": _person_key(season, user_id), "applied_by": user_id, "submitted_at": now,
         "privacy_consent": {"text": privacy_text_for(season, person, solo=True), "user_id": user_id, "at": now},
         "history": [{"status": SUBMITTED, "by": user_id, "at": now}], "created_at": now, "updated_at": now,

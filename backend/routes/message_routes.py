@@ -1,6 +1,5 @@
 """Direct user-to-user messaging routes."""
 import logging
-import re
 from fastapi import APIRouter, Depends, HTTPException, Request
 from pydantic import BaseModel, Field
 
@@ -62,14 +61,31 @@ def _public_user(user: dict | None) -> dict | None:
     }
 
 
-def _public_message(message: dict, users: dict[str, dict] | None = None) -> dict:
+def _partner_view(other: dict, contacts: set[str]) -> dict:
+    """Die andere Seite eines Chats nach der Profilregel (#2700, ``services/person_search.py``): Ein privates Profil
+    zeigt Anzeigename, Bild und Vereinsstatus erst, wenn die Person einem selbst geschrieben hat (``contacts``) -
+    sonst nur den Benutzernamen. Die Entscheidungsfelder verlassen den Server nicht."""
+    from services.person_search import shown_person
+
+    return shown_person({**_public_user(other), "privacy_public_profile": other.get("privacy_public_profile"),
+                         "anonymized_at": other.get("anonymized_at")}, contacts)
+
+
+def _public_message(message: dict, users: dict[str, dict] | None = None, shown: dict[str, dict] | None = None) -> dict:
+    """``shown``: schon nach der Profilregel aufbereitete Personen (``_partner_view``), sie gehen vor ``users``."""
     users = users or {}
-    sender = users.get(message.get("sender_id"))
-    recipient = users.get(message.get("recipient_id"))
+    shown = shown or {}
+
+    def person(user_id: str | None) -> dict | None:
+        if user_id in shown:
+            return shown[user_id]
+        user = users.get(user_id)
+        return _public_user(user) if user else None
+
     out = dict(message)
     out.pop("_id", None)
-    out["sender"] = _public_user(sender) if sender else None
-    out["recipient"] = _public_user(recipient) if recipient else None
+    out["sender"] = person(message.get("sender_id"))
+    out["recipient"] = person(message.get("recipient_id"))
     return word_filter.public_moderation(out)
 
 
@@ -140,24 +156,28 @@ async def _get_active_user(db, user_id: str) -> dict:
 
 
 @router.get("/users")
-async def search_message_users(q: str | None = None, me: dict = Depends(get_current_user)):
+async def search_message_users(request: Request, q: str | None = None, me: dict = Depends(get_current_user)):
+    """Wem schreiben (#2700, ``services/person_search.py``): öffentliche Profile und eigene Chats mit jedem Teil des
+    Namens, private Profile nur mit dem exakten Benutzernamen - dann nur mit ihm, ohne Anzeigename und Bild."""
+    from services.person_search import (SEARCH_WINDOW_SECONDS, contacts_of, findable, search_filter, search_limit, search_text,
+                                        shown_person)
+
     db = get_db()
-    needle = (q or "").strip()
+    needle = search_text(q)
     if len(needle) < 2:
         return []
-    pattern = re.escape(needle)
-    users = await db.users.find(
+    await enforce_rate_limit(request, "messages:user_search", search_limit(me, exact_private_hits=True), SEARCH_WINDOW_SECONDS,
+                             subject=me["id"])
+    contacts = await contacts_of(db, me["id"])
+    users = await findable(db, await db.users.find(
         {
             "id": {"$ne": me["id"]},
             "is_active": True,
             "is_banned": {"$ne": True},
-            "$or": [
-                {"username": {"$regex": pattern, "$options": "i"}},
-                {"display_name": {"$regex": pattern, "$options": "i"}},
-            ],
+            **search_filter(needle, contacts),
         },
         private_projection("email"),
-    ).sort("display_name", 1).to_list(25)
+    ).sort("display_name", 1).to_list(25), contacts)
     for user in users:
         membership = await db.memberships.find_one({"user_id": user["id"]}, {"_id": 0})
         user["is_club_member"] = bool(membership and membership.get("member_status") in ("active", "honorary"))
@@ -167,7 +187,8 @@ async def search_message_users(q: str | None = None, me: dict = Depends(get_curr
         user["message_hint"] = hint
         user["blocked_by_me"] = bool(block and block.get("blocker_id") == me["id"])
         user["dm_privacy_label"] = DM_PRIVACY_LABELS.get(user.get("dm_privacy") or "everyone")
-    return [_public_user(user) | {
+    return [shown_person({**_public_user(user), "privacy_public_profile": user.get("privacy_public_profile"),
+                          "anonymized_at": user.get("anonymized_at")}, contacts) | {
         "can_message": user["can_message"],
         "message_hint": user["message_hint"],
         "blocked_by_me": user["blocked_by_me"],
@@ -194,12 +215,17 @@ async def list_conversations(me: dict = Depends(get_current_user)):
             threads[other_id] = {"user_id": other_id, "latest_message": row, "unread_count": 0}
         if row.get("recipient_id") == me["id"] and not row.get("read_at"):
             threads[other_id]["unread_count"] += 1
+    from services.person_search import contacts_of
+
     user_ids = list(threads)
     users = {me["id"]: me}
     users.update({u["id"]: u for u in await db.users.find(
         {"id": {"$in": user_ids}},
-        {"_id": 0, "id": 1, "username": 1, "display_name": 1, "avatar_url": 1, "role": 1, "dm_privacy": 1},
+        {"_id": 0, "id": 1, "username": 1, "display_name": 1, "avatar_url": 1, "role": 1, "dm_privacy": 1,
+         "privacy_public_profile": 1, "anonymized_at": 1},
     ).to_list(500)})
+    # Profilregel (#2700): private Profile, die einem nie geschrieben haben, nur mit dem Benutzernamen.
+    contacts = await contacts_of(db, me["id"])
     result = []
     for thread in threads.values():
         other = users.get(thread["user_id"])
@@ -207,9 +233,10 @@ async def list_conversations(me: dict = Depends(get_current_user)):
             continue
         can_send, hint = await _message_permission(db, me, other)
         block = await block_between(db, me["id"], other["id"])
+        partner = _partner_view(other, contacts)
         result.append({
-            "user": _public_user(other),
-            "latest_message": _public_message(thread["latest_message"], users),
+            "user": partner,
+            "latest_message": _public_message(thread["latest_message"], users, {other["id"]: partner}),
             "unread_count": thread["unread_count"],
             "can_send": can_send,
             "message_hint": hint,
@@ -262,13 +289,16 @@ async def get_direct_thread(
             {"user_id": me["id"], "kind": "direct_message", "meta.thread_user_id": other["id"], "read": {"$ne": True}},
             {"$set": {"read": True}},
         )
+    from services.person_search import contacts_of
+
     users = {me["id"]: me, other["id"]: other}
+    partner = _partner_view(other, await contacts_of(db, me["id"]))
     return {
-        "user": _public_user(other),
+        "user": partner,
         "can_send": can_send,
         "message_hint": hint,
         "blocked_by_me": bool(block and block.get("blocker_id") == me["id"]),
-        "messages": [_public_message(row, users) for row in rows],
+        "messages": [_public_message(row, users, {other["id"]: partner}) for row in rows],
         "has_more": has_more,
         "page_size": page_size,
     }
@@ -312,10 +342,12 @@ async def send_direct_message(user_id: str, body: DirectMessageCreate, request: 
         except Exception as exc:  # noqa: BLE001 - XP hält keine Nachricht auf
             logger.warning("[xp] community_chat für Nachricht %s nicht gutgeschrieben type=%s", doc["id"], type(exc).__name__)
     from services.change_events import publish_user_change
+    from services.person_search import contacts_of
+    shown = {recipient["id"]: _partner_view(recipient, await contacts_of(db, me["id"]))}
     if verdict == "hold":
         await publish_user_change([me["id"]], "messages")
         doc.pop("_id", None)
-        return _public_message(doc, {me["id"]: me, recipient["id"]: recipient})
+        return _public_message(doc, {me["id"]: me}, shown)
     # Both sides: the recipient sees the message, the sender's other devices too.
     await publish_user_change([me["id"], recipient["id"]], "messages")
     await create_user_notification(
@@ -349,4 +381,4 @@ async def send_direct_message(user_id: str, body: DirectMessageCreate, request: 
     except Exception:
         logger.warning("[achievements] Nachricht von %s nicht vorgemerkt", log_safe(me["id"]), exc_info=True)
     doc.pop("_id", None)
-    return _public_message(doc, {me["id"]: me, recipient["id"]: recipient})
+    return _public_message(doc, {me["id"]: me}, shown)

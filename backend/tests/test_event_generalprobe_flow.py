@@ -847,6 +847,8 @@ async def test_fast_lap_am_abend_mit_gaesten_versuchen_und_jahreswertung(flow):
     assert staff.status_code == 200, staff.text
 
     members = [await flow.add_user(name=name) for name in ("Pole-Pepe", "Reifen-Rosa")]
+    # Öffentliche Profile (#2700): sonst stünden sie für Gäste als „Spieler“ in der Tabelle.
+    await flow.db.users.update_many({"id": {"$in": [member["id"] for member in members]}}, {"$set": {"privacy_public_profile": True}})
     flow.act_as(helper)
     guest = await flow.post(f"/api/f1/challenges/{cid}/guests", json={"display_name": "Gast Gundi"})
     assert guest.status_code == 200, guest.text

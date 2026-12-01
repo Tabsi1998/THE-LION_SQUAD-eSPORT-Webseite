@@ -75,6 +75,8 @@ async def test_leaderboard_without_track_takes_the_first_by_order_and_writes_tim
     second = await track(flow, cid, "Monza", 1)
     first = await track(flow, cid, "Spielberg", 0)
     anna, bert = await flow.add_user(name="anna"), await flow.add_user(name="bert")
+    # Öffentliche Profile (#2700): sonst stünden sie für Gäste mit Ersatzkennung in der Tabelle.
+    await flow.db.users.update_many({"id": {"$in": [anna["id"], bert["id"]]}}, {"$set": {"privacy_public_profile": True}})
     await lap(flow, cid, second, anna, 70000)
     await lap(flow, cid, first, anna, 81234)
     await lap(flow, cid, first, bert, 83005)
@@ -151,6 +153,8 @@ async def test_widget_leaderboard_hides_proof_and_internal_note(flow):
     cid = await challenge(flow)
     tid = await track(flow, cid, "Spielberg", 0)
     anna, bert = await flow.add_user(name="anna"), await flow.add_user(name="bert")
+    # Öffentliche Profile (#2700): sonst stünden sie im Widget als „Spieler“.
+    await flow.db.users.update_many({"id": {"$in": [anna["id"], bert["id"]]}}, {"$set": {"privacy_public_profile": True}})
     await lap(flow, cid, tid, anna, 81234, proof_url=PROOF, admin_note=NOTE, penalty_seconds=2)
     await lap(flow, cid, tid, bert, 84000, proof_url=PROOF, admin_note="Interne Notiz der Leitung")
     slug = (await flow.db.f1_challenges.find_one({"id": cid}))["slug"]

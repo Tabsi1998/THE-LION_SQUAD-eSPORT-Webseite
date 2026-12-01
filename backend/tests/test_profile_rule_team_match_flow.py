@@ -1,9 +1,10 @@
 """Die Profilregel (#2676) auf der Teamseite und im Matchchat (#2697): ``services/profile_avatars.py``.
 
 Teamseite: Wer weder zum Team gehört noch es pflegt (anonym, fremd, Admin ohne Zwei-Faktor), sieht Mitglieder ohne
-gelistetes Profil nur mit Rolle - ohne Bild, Namen, Benutzername und Kennung; statt der Kennung steht eine Ersatzkennung
-je Team, mit der Rollen (``leader_id``, ``co_leader_ids``) und ``member_ids`` weiter zusammenpassen. Mitglieder, Leitung,
-Admins und die Pflege sehen alles wie bisher.
+gelistetes Profil mit Rolle und Benutzername (#2700, im Feld ``display_name``, nie als ``username``) - ohne Bild,
+Anzeigename und Kennung; gesperrte Konten als „Spieler“. Statt der Kennung steht eine Ersatzkennung je Team, mit der
+Rollen (``leader_id``, ``co_leader_ids``) und ``member_ids`` weiter zusammenpassen. Mitglieder, Leitung, Admins und die
+Pflege sehen alles wie bisher.
 
 Matchchat: Zuschauer (anonym, fremd) bekommen vom Autor nur Anzeigename und Bild nach der Regel und statt der Kennung des
 Kontos eine Ersatzkennung je Spiel - stabil im Spiel, verschieden zwischen Spielen. Eigene Nachrichten tragen die echte
@@ -87,8 +88,9 @@ async def test_teamseite_fremde_sehen_verborgene_nur_mit_rolle(flow):
         res = await flow.get(f"/api/teams/{team['id']}")
         assert res.status_code == 200, f"{label}: {res.text}"
         body = res.json()
-        for key in ("leitung", "verborgen", "gesperrt"):
-            assert leaks(res.text, people[key]) == [], f"{label}: {key} bleibt ohne Bild, Namen, Benutzername und Kennung"
+        for key in ("leitung", "verborgen"):
+            assert leaks(res.text, people[key]) == ["username"], f"{label}: {key} nur mit Benutzername, ohne Bild, Anzeigename und Kennung"
+        assert leaks(res.text, people["gesperrt"]) == [], f"{label}: gesperrt als „Spieler“"
         for key in ("co", "offen"):
             assert set(leaks(res.text, people[key])) == {"id", "username", "display_name", "avatar"}, f"{label}: {key} gelistet wie bisher"
 
@@ -98,7 +100,8 @@ async def test_teamseite_fremde_sehen_verborgene_nur_mit_rolle(flow):
         assert len(hidden) == 3, label
         for row in hidden:
             assert row["id"].startswith("anon-"), label
-            assert (row["username"], row["display_name"], row["avatar_url"]) == (None, HIDDEN_PERSON_NAME, None), label
+            assert (row["username"], row["avatar_url"]) == (None, None), f"{label}: kein ``username`` - also kein Profil-Link"
+        assert {row["display_name"] for row in hidden} == {people["leitung"]["username"], people["verborgen"]["username"], HIDDEN_PERSON_NAME}, label
         # Die Rollen stimmen weiter: die Teamleitung ist das verborgene Gesicht mit der Ersatzkennung aus ``leader_id``.
         assert members[body["leader_id"]]["private"] is True, label
         assert body["leader"]["id"] == body["leader_id"] and body["leader"]["private"] is True, label
@@ -248,9 +251,7 @@ async def test_matchchat_gesendete_nachricht_traegt_own(flow):
 @pytest.mark.asyncio
 async def test_matchchat_name_fuer_zuschauer_nur_gelistet_oder_einzelanmeldung(flow):
     """Einzelanmeldung: der Name der Anmeldung (steht ohnehin in der Teilnehmerliste), ohne Bild. Gelistet ohne Anzeigenamen:
-    der Benutzername. Alle anderen - hier eine Turnierleitung mit privatem Profil - „Spieler“ ohne Bild."""
-    from services.profile_avatars import HIDDEN_PERSON_NAME
-
+    der Benutzername. Alle anderen - hier eine Turnierleitung mit privatem Profil - mit dem Benutzernamen (#2700) ohne Bild."""
     world = await match_world(flow)
     people, first = world["people"], world["matches"][0]
     await flow.db.tournament_registrations.update_one({"tournament_id": world["tournament"]["id"], "user_id": people["verborgen"]["id"]},
@@ -265,10 +266,31 @@ async def test_matchchat_name_fuer_zuschauer_nur_gelistet_oder_einzelanmeldung(f
         rows = by_text(res.json())
         assert rows["Probe eins"]["author"] == {"display_name": "Probe Startname", "avatar_url": None}, label
         assert people["verborgen"]["display_name"] not in res.text, f"{label}: der Name der Anmeldung, nicht der des Kontos"
-        assert rows["Probe Leitung privat"]["author"] == {"display_name": HIDDEN_PERSON_NAME, "avatar_url": None}, label
-        assert leaks(res.text, lead_private) == [], label
+        assert rows["Probe Leitung privat"]["author"] == {"display_name": lead_private["username"], "avatar_url": None}, label
+        assert leaks(res.text, lead_private) == ["username"], f"{label}: nur der Benutzername"
         assert rows["Probe Leitung offen"]["author"] == {"display_name": lead_listed["username"], "avatar_url": face("leitung-offen")}, label
         assert lead_listed["id"] not in res.text, f"{label}: auch gelistet keine Kennung"
+
+
+@pytest.mark.asyncio
+async def test_matchchat_benutzername_statt_anzeigename_und_spieler_bei_gesperrten(flow):
+    """#2700: Eine Einzelanmeldung ohne eigenen Namen zeigt Zuschauern den Benutzernamen, nie den Anzeigenamen des Kontos.
+    Ein gesperrtes Konto heißt „Spieler“."""
+    from services.profile_avatars import HIDDEN_PERSON_NAME
+
+    world = await match_world(flow)
+    people, first = world["people"], world["matches"][0]
+    await flow.db.tournament_registrations.update_one({"tournament_id": world["tournament"]["id"], "user_id": people["verborgen"]["id"]},
+                                                      {"$set": {"display_name": None, "ingame_name": None}})
+    banned = await person(flow, "gesperrt-privat", public=False, is_banned=True)
+    await say(flow, first, banned, "Probe gesperrt")
+    flow.act_as(None)
+    res = await flow.get(f"/api/matches/{first}/chat")
+    rows = by_text(res.json())
+    assert rows["Probe eins"]["author"] == {"display_name": people["verborgen"]["username"], "avatar_url": None}
+    assert people["verborgen"]["display_name"] not in res.text, "nie der Anzeigename"
+    assert rows["Probe gesperrt"]["author"] == {"display_name": HIDDEN_PERSON_NAME, "avatar_url": None}
+    assert leaks(res.text, banned) == []
 
 
 async def team_entry(flow, tournament: dict, team: dict, owner: dict, *, squad_id: str | None = None) -> dict:
@@ -326,8 +348,6 @@ async def no_second_factor_admin(flow) -> dict:
 
 @pytest.mark.asyncio
 async def test_matchchat_teamspiel_zuschauer_und_beteiligte(flow):
-    from services.profile_avatars import HIDDEN_PERSON_NAME
-
     world = await team_match_world(flow)
     p, match_id = world["people"], world["team_match"]
     for label, viewer in (("anonym", None), ("admin_ohne_2fa", await no_second_factor_admin(flow))):
@@ -335,13 +355,13 @@ async def test_matchchat_teamspiel_zuschauer_und_beteiligte(flow):
         res = await flow.get(f"/api/matches/{match_id}/chat")
         assert res.status_code == 200, f"{label}: {res.text}"
         rows = by_text(res.json())
-        # Ein Teammitglied steht nicht einzeln in der Teilnehmerliste: privat heißt hier „Spieler“ ohne Bild.
-        assert rows["Probe Team privat"]["author"] == {"display_name": HIDDEN_PERSON_NAME, "avatar_url": None}, label
-        assert rows["Probe Gegner"]["author"] == {"display_name": HIDDEN_PERSON_NAME, "avatar_url": None}, label
+        # Ein Teammitglied steht nicht einzeln in der Teilnehmerliste: privat steht hier der Benutzername (#2700) ohne Bild.
+        assert rows["Probe Team privat"]["author"] == {"display_name": p["privat"]["username"], "avatar_url": None}, label
+        assert rows["Probe Gegner"]["author"] == {"display_name": p["gegner"]["username"], "avatar_url": None}, label
         assert rows["Probe Team Chef"]["author"] == {"display_name": p["chef"]["display_name"], "avatar_url": face("rudel-chef")}, label
         assert rows["Probe Team privat"]["user_id"].startswith("anon-") and rows["Probe Team privat"]["user_id"] != rows["Probe Gegner"]["user_id"], label
         for key in ("privat", "gegner"):
-            assert leaks(res.text, p[key]) == [], f"{label}: {key}"
+            assert leaks(res.text, p[key]) == ["username"], f"{label}: {key} nur mit Benutzername"
         assert p["chef"]["id"] not in res.text and p["chef"]["username"] not in res.text, label
 
     viewers = {"einfaches_teammitglied": p["mitglied"], "gegner_leitung": p["gegner"], "selbst": p["privat"],
@@ -360,8 +380,6 @@ async def test_matchchat_teamspiel_zuschauer_und_beteiligte(flow):
 
 @pytest.mark.asyncio
 async def test_matchchat_coteam_zuschauer_und_beteiligte(flow):
-    from services.profile_avatars import HIDDEN_PERSON_NAME
-
     world = await team_match_world(flow)
     p, match_id = world["people"], world["squad_match"]
     for label, viewer in (("anonym", None), ("admin_ohne_2fa", await no_second_factor_admin(flow))):
@@ -369,8 +387,8 @@ async def test_matchchat_coteam_zuschauer_und_beteiligte(flow):
         res = await flow.get(f"/api/matches/{match_id}/chat")
         assert res.status_code == 200, f"{label}: {res.text}"
         row = by_text(res.json())["Probe Kader"]
-        assert row["author"] == {"display_name": HIDDEN_PERSON_NAME, "avatar_url": None} and row["user_id"].startswith("anon-"), label
-        assert leaks(res.text, p["kader"]) == [], label
+        assert row["author"] == {"display_name": p["kader"]["username"], "avatar_url": None} and row["user_id"].startswith("anon-"), label
+        assert leaks(res.text, p["kader"]) == ["username"], label
     for label, viewer in (("kader_mitglied", p["mitglied"]), ("hauptteam_leitung", p["chef"]), ("gegner_leitung", p["gegner"])):
         flow.act_as(viewer)
         row = by_text((await flow.get(f"/api/matches/{match_id}/chat")).json())["Probe Kader"]
@@ -392,7 +410,9 @@ async def test_turnierchat_bilder_nach_der_regel(flow):
         flow.act_as(viewer)
         res = await flow.get(f"/api/tournaments/{tournament['id']}/chat")
         assert res.status_code == 200, f"{label}: {res.text}"
-        authors = {row["author"]["id"]: row["author"] for row in res.json()}
-        assert authors[listed["id"]]["avatar_url"] == face("chat-offen"), label
-        assert authors[hidden["id"]]["avatar_url"] == (face("chat-verborgen") if sees_hidden else None), label
-        assert authors[hidden["id"]]["username"] == hidden["username"], f"{label}: Teilnehmende sehen Benutzernamen wie bisher"
+        authors = {row["message"]: row["author"] for row in res.json()}
+        shown_hidden = authors[f"Probe von {hidden['username']}"]
+        assert authors[f"Probe von {listed['username']}"]["avatar_url"] == face("chat-offen"), label
+        assert shown_hidden["avatar_url"] == (face("chat-verborgen") if sees_hidden else None), label
+        # Der Benutzername steht immer da - für Fremde seit Runde 5 im angezeigten Namen (test_profile_rule_tournament_chat_flow).
+        assert hidden["username"] in (shown_hidden["username"], shown_hidden["display_name"]), label

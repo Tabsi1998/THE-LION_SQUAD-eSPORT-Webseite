@@ -167,3 +167,22 @@ test("Eingabe mit Beschriftung und Prüfung: falsches Wort bleibt im Dialog mit 
   await user.click(screen.getByTestId("confirm-dialog-confirm"));
   await waitFor(() => expect(screen.getByTestId("result")).toHaveTextContent("LÖSCHEN"));
 });
+
+// Antwort des Servers im offenen Dialog (#2700): `submit` sagt nein - Eingabe und Dialog bleiben, die Meldung steht dort.
+test("Eingabe mit submit: ein Nein bleibt im Dialog, ein Ja schließt ihn", async () => {
+  const user = userEvent.setup();
+  const submit = vi.fn(async (value) => (value === "frei" ? "" : "Benutzername bereits vergeben"));
+  renderPrompt({ title: "Neuer Name", label: "Name", multiline: false, required: true, submit });
+  await user.click(screen.getByRole("button", { name: "Grund erfassen" }));
+  const field = screen.getByLabelText("Name");
+  await user.type(field, "besetzt");
+  await user.click(screen.getByTestId("confirm-dialog-confirm"));
+  expect(await screen.findByRole("alert")).toHaveTextContent("Benutzername bereits vergeben");
+  expect(field).toHaveValue("besetzt");
+  expect(screen.getByTestId("result")).toHaveTextContent("offen");
+  await user.clear(field);
+  await user.type(field, "frei");
+  await user.click(screen.getByTestId("confirm-dialog-confirm"));
+  await waitFor(() => expect(screen.getByTestId("result")).toHaveTextContent("frei"));
+  expect(submit.mock.calls.map(([value]) => value)).toEqual(["besetzt", "frei"]);
+});

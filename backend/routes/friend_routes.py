@@ -43,12 +43,17 @@ async def _active_user_or_404(db, user_id: str) -> dict:
 
 
 async def _hydrate(rows: list[dict], me_id: str) -> list[dict]:
+    """Profilregel (#2700, ``services/person_search.py``): Ein privates Profil steht mit Anzeigename und Bild erst da, wenn
+    es ein Kontakt ist - die Freundschaft angenommen oder die Anfrage von dort gekommen. Eine eigene, offene Anfrage an
+    eine Kennung aus der Suche zeigt nur den Benutzernamen."""
+    from services.person_search import shown_contact
+
     db = get_db()
     user_ids = list({row.get("requester_id") for row in rows} | {row.get("recipient_id") for row in rows})
-    users = {u["id"]: u for u in await db.users.find(
+    users = await shown_contact(db, {u["id"]: u for u in await db.users.find(
         {"id": {"$in": user_ids}},
-        {"_id": 0, "id": 1, "username": 1, "display_name": 1, "avatar_url": 1},
-    ).to_list(500)}
+        {"_id": 0, "id": 1, "username": 1, "display_name": 1, "avatar_url": 1, "privacy_public_profile": 1, "anonymized_at": 1},
+    ).to_list(500)}, me_id)
     out = []
     for row in rows:
         other_id = row.get("recipient_id") if row.get("requester_id") == me_id else row.get("requester_id")

@@ -83,12 +83,20 @@ async def ensure_jersey_number_indexes(db) -> None:
     await db.jersey_number_requests.create_index([("user_id", 1), ("status", 1)])
 
 
+async def ensure_username_indexes(db) -> None:
+    """Benutzernamen ohne Unterschied der Schreibweise eindeutig (#2700, ``services/usernames.py``): ``username_lower``
+    steht nur an Namen, die seither geschrieben wurden - lückenhaft, damit ältere Konten ohne das Feld (auch ein Doppelter
+    aus der Zeit davor) den Index nicht verhindern. Keine Migration."""
+    await db.users.create_index("username_lower", unique=True, sparse=True)
+
+
 async def init_indexes():
     db = get_db()
     await ensure_jersey_number_indexes(db)
     # Users
     await db.users.create_index("email", unique=True)
     await db.users.create_index("username", unique=True)
+    await ensure_username_indexes(db)
     await db.users.create_index("id", unique=True)
     # Teams
     await db.teams.create_index("id", unique=True)

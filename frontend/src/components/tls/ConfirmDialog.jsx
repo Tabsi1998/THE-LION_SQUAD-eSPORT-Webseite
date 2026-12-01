@@ -9,6 +9,9 @@ export function ConfirmDialogProvider({ children }) {
   const [draft, setDraft] = useState("");
   // Meldung unter dem Feld (#2059): `validate` sagt, warum die Eingabe noch nicht passt - der Dialog bleibt dann offen.
   const [problem, setProblem] = useState("");
+  // `submit` (#2700): eine Antwort des Servers abwarten, solange der Dialog offen ist - sagt er nein, bleibt die Eingabe
+  // stehen und seine Meldung steht unter dem Feld.
+  const [pending, setPending] = useState(false);
   const resolverRef = useRef(null);
 
   const confirm = useCallback((options) => new Promise((resolve) => {
@@ -33,6 +36,8 @@ export function ConfirmDialogProvider({ children }) {
       // Sichtbare Beschriftung am Feld und eine Prüfung, die eine Meldung liefert (leer = passt).
       label: options?.label || "",
       validate: typeof options?.validate === "function" ? options.validate : null,
+      // Async nach der Prüfung: gibt eine Meldung zurück, wenn es nicht geklappt hat (leer = fertig, der Dialog schließt).
+      submit: typeof options?.submit === "function" ? options.submit : null,
       title: options?.title || "Eingabe",
       description: options?.description || "",
       confirmLabel: options?.confirmLabel || "Übernehmen",
@@ -44,9 +49,23 @@ export function ConfirmDialogProvider({ children }) {
     });
   }), []);
 
-  const close = useCallback((result) => {
+  const close = useCallback(async (result) => {
+    if (pending) return;
     if (result && dialog?.kind === "prompt" && dialog.validate) {
       const message = dialog.validate(draft);
+      if (message) {
+        setProblem(message);
+        return;
+      }
+    }
+    if (result && dialog?.kind === "prompt" && dialog.submit) {
+      setPending(true);
+      let message = "";
+      try {
+        message = await dialog.submit(draft);
+      } finally {
+        setPending(false);
+      }
       if (message) {
         setProblem(message);
         return;
@@ -57,7 +76,7 @@ export function ConfirmDialogProvider({ children }) {
     setDialog(null);
     setDraft("");
     setProblem("");
-  }, [dialog, draft]);
+  }, [dialog, draft, pending]);
 
   const value = useMemo(() => ({ confirm, prompt }), [confirm, prompt]);
   const promptInvalid = dialog?.kind === "prompt" && dialog.required && !draft.trim();
@@ -116,7 +135,7 @@ export function ConfirmDialogProvider({ children }) {
               <button type="button" onClick={() => close(false)} data-testid="confirm-dialog-cancel" className="tls-btn tls-btn--quiet px-4 py-2 rounded-sm tls-type-label">
                 {dialog.cancelLabel}
               </button>
-              <button type="button" onClick={() => close(true)} disabled={promptInvalid} data-testid="confirm-dialog-confirm" className={`px-4 py-2 rounded-sm tls-type-label disabled:opacity-50 disabled:cursor-not-allowed ${dialog.tone === "danger" ? "tls-btn tls-btn--danger" : "tls-btn tls-btn--primary"}`}>
+              <button type="button" onClick={() => close(true)} disabled={promptInvalid || pending} data-testid="confirm-dialog-confirm" className={`px-4 py-2 rounded-sm tls-type-label disabled:opacity-50 disabled:cursor-not-allowed ${dialog.tone === "danger" ? "tls-btn tls-btn--danger" : "tls-btn tls-btn--primary"}`}>
                 {dialog.confirmLabel}
               </button>
             </div>

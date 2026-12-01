@@ -460,7 +460,9 @@ async def pdf_f1_lb(slug_or_id: str, track_id: Optional[str] = None, access: Opt
     c = await _get_visible_challenge(slug_or_id, user, access=access)
     if not await _result_export_allowed(c, user):
         raise HTTPException(status_code=403, detail="Ergebnis-PDF ist erst nach Challenge-Ende öffentlich.")
-    lb = await f1_lb(c["id"], track_id, access, user)
+    # Ein Ergebnis-PDF wird weitergegeben und ausgehängt (#2700): immer die öffentliche Fassung, auch für die Leitung - wie
+    # das TV. Echte Namen gibt es nur in CSV und Urkunden.
+    lb = await f1_lb(c["id"], track_id, access, user, public=True)
     sponsors = await _pdf_sponsors(db)
     branding = await _pdf_branding(db)
     file_id = _pdf_filename_part(c.get("slug"), c.get("id"), slug_or_id, fallback="f1")
@@ -471,7 +473,8 @@ async def pdf_f1_lb(slug_or_id: str, track_id: Optional[str] = None, access: Opt
 @pdf_router.get("/f1/{slug_or_id}/certificates.pdf")
 async def pdf_f1_certificates(slug_or_id: str, track_id: Optional[str] = None, access: Optional[str] = None, user: dict | None = Depends(get_optional_user)):
     db = get_db()
-    from routes.f1_routes import _get_visible_challenge, leaderboard as f1_lb
+    # Urkunden mit echten Namen und Kennungen (#2700): nur für die Leitung, das prüft ``_require_f1_all_certificates``.
+    from routes.f1_routes import _get_visible_challenge, leaderboard_payload as f1_lb
     c = await _get_visible_challenge(slug_or_id, user, access=access)
     if not await _result_export_allowed(c, user):
         raise HTTPException(status_code=403, detail="Urkunden sind erst nach Challenge-Ende öffentlich.")
@@ -503,7 +506,8 @@ async def pdf_f1_certificates(slug_or_id: str, track_id: Optional[str] = None, a
 @pdf_router.get("/f1/{slug_or_id}/certificates/{user_id}.pdf")
 async def pdf_f1_certificate(slug_or_id: str, user_id: str, track_id: Optional[str] = None, access: Optional[str] = None, user: dict | None = Depends(get_optional_user)):
     db = get_db()
-    from routes.f1_routes import _get_visible_challenge, leaderboard as f1_lb
+    # Mit echten Kennungen (#2700): nur für die Person selbst und die Leitung, das prüft ``_require_f1_own_certificate``.
+    from routes.f1_routes import _get_visible_challenge, leaderboard_payload as f1_lb
     c = await _get_visible_challenge(slug_or_id, user, access=access)
     if not await _result_export_allowed(c, user):
         raise HTTPException(status_code=403, detail="Urkunden sind erst nach Challenge-Ende öffentlich.")
@@ -541,7 +545,8 @@ async def pdf_f1_championship(slug_or_id: str, access: Optional[str] = None, use
     c = await _get_visible_challenge(slug_or_id, user, access=access)
     if not await _result_export_allowed(c, user):
         raise HTTPException(status_code=403, detail="Ergebnis-PDF ist erst nach Challenge-Ende öffentlich.")
-    cs = await f1_champ(c["id"], access, user)
+    # Immer die öffentliche Fassung, auch für die Leitung (#2700) - wie das Ergebnis-PDF der Bestenliste.
+    cs = await f1_champ(c["id"], access, user, public=True)
     # Reuse standings PDF shape
     rows = [{"rank": r["rank"], "display_name": r["display_name"],
              "won": r.get("wins", 0), "lost": (r.get("races", 0) - r.get("wins", 0)),
@@ -557,7 +562,8 @@ async def pdf_f1_championship(slug_or_id: str, access: Optional[str] = None, use
 @pdf_router.get("/f1/{slug_or_id}/championship-certificates.pdf")
 async def pdf_f1_championship_certificates(slug_or_id: str, access: Optional[str] = None, user: dict | None = Depends(get_optional_user)):
     db = get_db()
-    from routes.f1_routes import _get_visible_challenge, championship_standings as f1_champ
+    # Urkunden mit echten Namen und Kennungen (#2700): nur für die Leitung, das prüft ``_require_f1_all_certificates``.
+    from routes.f1_routes import _get_visible_challenge, championship_payload as f1_champ
     c = await _get_visible_challenge(slug_or_id, user, access=access)
     if not await _result_export_allowed(c, user):
         raise HTTPException(status_code=403, detail="Urkunden sind erst nach Challenge-Ende öffentlich.")
@@ -588,7 +594,8 @@ async def pdf_f1_championship_certificates(slug_or_id: str, access: Optional[str
 @pdf_router.get("/f1/{slug_or_id}/championship-certificates/{user_id}.pdf")
 async def pdf_f1_championship_certificate(slug_or_id: str, user_id: str, access: Optional[str] = None, user: dict | None = Depends(get_optional_user)):
     db = get_db()
-    from routes.f1_routes import _get_visible_challenge, championship_standings as f1_champ
+    # Mit echten Kennungen (#2700): nur für die Person selbst und die Leitung, das prüft ``_require_f1_own_certificate``.
+    from routes.f1_routes import _get_visible_challenge, championship_payload as f1_champ
     c = await _get_visible_challenge(slug_or_id, user, access=access)
     if not await _result_export_allowed(c, user):
         raise HTTPException(status_code=403, detail="Urkunden sind erst nach Challenge-Ende öffentlich.")

@@ -6,6 +6,7 @@ import { COUNTRY_OPTIONS, isCountryCode } from "@/lib/countries";
 import { ACHIEVEMENT_NAME_FORM_OPTIONS, GENDER_OPTIONS } from "./constants";
 import { Field, Input, Row, Section } from "./fields";
 import { PROFILE_LIMITS } from "./form";
+import { UsernameField } from "./UsernameField";
 
 // Grunddaten (#258): ein Name statt zwei (der Nickname stand doppelt zum
 // Anzeigenamen und wurde nirgends gelesen), Land als Auswahl statt Freitext,
@@ -14,16 +15,19 @@ import { PROFILE_LIMITS } from "./form";
 const selectClass = "w-full bg-[#0A0A0A] border border-white/10 px-3 py-2 rounded-sm text-white";
 
 // Speichern von selbst (#1048): Textfelder mit `set` (nach der Tipp-Pause oder beim Verlassen), Auswahl, Datum und Bilder
-// mit `setNow` (sofort). Ungültiges hat seinen Hinweis am Feld (`errors`) und wird nicht gespeichert.
-export function BasicTab({ form, set, setNow = set, errors = {} }) {
+// mit `setNow` (sofort). Ungültiges hat seinen Hinweis am Feld (`errors`) und wird nicht gespeichert. Der Benutzername
+// (#2700) speichert nicht von selbst, sondern über „Ändern“ mit Rückfrage (`UsernameField`) - dafür `user` und `refresh`.
+export function BasicTab({ form, set, setNow = set, errors = {}, user = null, refresh }) {
   const rawCountry = form.country || "";
   const country = isCountryCode(rawCountry) ? rawCountry.toUpperCase() : rawCountry;
   const unknownCountry = country && !isCountryCode(country);
   return (
     <Section>
+      {user ? <UsernameField user={user} onChanged={refresh} /> : null}
       <Field label="Anzeigename" error={errors.display_name} errorTestId="profile-display-name-error">
         <Input value={form.display_name} onChange={(v) => set("display_name", v)} testId="profile-display-name" required invalid={!!errors.display_name} />
-        <p className="tls-type-small text-white/45 mt-1.5">So heißt du überall: im Profil, in Teams, Turnieren und Ranglisten.</p>
+        {/* Profilregel (#2700): passt zum Satz beim Benutzernamen - der steht öffentlich, der Anzeigename bei Kontakten. */}
+        <p className="tls-type-small text-white/60 mt-1.5" data-testid="profile-display-name-hint">Steht in deinem Profil und bei Leuten, mit denen du Kontakt hast. Öffentlich steht dein Benutzername – den Anzeigenamen sehen dort alle nur bei öffentlichem Profil.</p>
       </Field>
       <Row>
         <Field label="Vorname (privat)"><Input value={form.first_name} onChange={(v) => set("first_name", v)} /></Field>
@@ -31,7 +35,7 @@ export function BasicTab({ form, set, setNow = set, errors = {} }) {
       </Row>
       <Field label="Bio" error={errors.bio} errorTestId="profile-bio-error">
         <textarea value={form.bio || ""} onChange={(e) => set("bio", e.target.value)} rows={4} data-testid="profile-bio" aria-invalid={errors.bio ? "true" : undefined} className={`w-full bg-[#0A0A0A] border ${errors.bio ? "border-warn" : "border-white/10"} focus:border-[#29B6E8] px-3 py-2 rounded-sm text-white`} />
-        <p className="tls-type-small text-white/45 mt-1.5 text-right" data-testid="profile-bio-count">{(form.bio || "").length} / {PROFILE_LIMITS.bio}</p>
+        <p className="tls-type-small text-white/60 mt-1.5 text-right" data-testid="profile-bio-count">{(form.bio || "").length} / {PROFILE_LIMITS.bio}</p>
       </Field>
       <Row>
         <Field label="Geburtsdatum"><GermanDateField id="profile-birth-date" value={form.birth_date} onChange={(v) => setNow("birth_date", v)} testId="profile-birth-date" /></Field>

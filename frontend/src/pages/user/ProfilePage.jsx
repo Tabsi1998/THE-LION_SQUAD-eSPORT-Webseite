@@ -341,7 +341,7 @@ export default function ProfilePage({ group = null, extraTabs = [] }) {
           noValidate
           className="space-y-5 min-w-0"
         >
-          {tab === "basic" && <BasicTab form={form} set={set} setNow={setNow} errors={autosave.fieldErrors} />}
+          {tab === "basic" && <BasicTab form={form} set={set} setNow={setNow} errors={autosave.fieldErrors} user={user} refresh={refresh} />}
           {tab === "gaming" && <GamingTab form={form} set={set} setNow={setNow} setGameId={setGameId} gameIdGroups={gameIdGroups} />}
           {tab === "socials" && <SocialsTab form={form} set={set} setNow={setNow} errors={autosave.fieldErrors} links={platformLinks} onLink={startPlatformLink} onUnlink={unlinkPlatform} />}
           {tab === "appearance" && <AppearanceTab />}

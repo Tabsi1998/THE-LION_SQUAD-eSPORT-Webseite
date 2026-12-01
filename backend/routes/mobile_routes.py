@@ -159,11 +159,14 @@ def _still_relevant(row: dict, day_start: datetime) -> bool:
 
 # Die Jahreswertung rechnet über alle Turniere und Fast Laps. Für die Startseite
 # reicht ein Stand pro Minute; jeder App-Start und jede Live-Meldung laden sie.
+# Der Zwischenspeicher gilt für alle Nutzer: Er hält nur die ungefilterte Fassung (echte Kennungen, für den eigenen
+# Platz); nach der Profilregel (#2700) gefiltert wird danach je Anfrage.
 _season_cache: dict[str, Any] = {"at": None, "season_id": None, "standings": []}
 
 
 async def _season_summary(user: dict | None) -> dict | None:
-    from routes.season_routes import season_standings
+    from routes.season_routes import season_standings_payload
+    from services.season_service import shown_standings
 
     db = get_db()
     season = await db.seasons.find_one(
@@ -176,14 +179,15 @@ async def _season_summary(user: dict | None) -> dict | None:
     cached_at = _season_cache["at"]
     if _season_cache["season_id"] != season["id"] or not cached_at or (now - cached_at).total_seconds() > SEASON_CACHE_SECONDS:
         try:
-            result = await season_standings(season["id"])
+            result = await season_standings_payload(season["id"])
             standings = result.get("standings") if isinstance(result, dict) else []
         except Exception:
             standings = []
         _season_cache.update(at=now, season_id=season["id"], standings=list(standings or []))
     standings = _season_cache["standings"]
     mine = next((row for row in standings if user and row.get("user_id") == user.get("id")), None)
-    leader = standings[0] if standings else None
+    # Der Name des Führenden nach der Profilregel - aus einer Kopie, der Zwischenspeicher bleibt ungefiltert.
+    leader = (await shown_standings(db, season["id"], standings[:1], user))[0] if standings else None
     return {
         "id": season["id"],
         "slug": season.get("slug"),

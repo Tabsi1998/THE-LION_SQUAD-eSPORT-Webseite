@@ -292,3 +292,24 @@ test("ohne Anmeldung: next nimmt Pfad, Suche und Anker mit", async () => {
   );
   expect(await screen.findByTestId("login-probe")).toHaveAttribute("data-next", "/mein-bereich/datenschutz?tab=loeschung#oben");
 });
+
+function UsernameStep() {
+  const { search } = useLocation();
+  return <div data-testid="username-step" data-search={search}>benutzername</div>;
+}
+
+test("Benutzername wählen (#2700): ein neues Google-Konto kommt erst zur Wahl - mit dem Ziel als next", () => {
+  authState.user = { id: "u", role: "player", username_choice_required: true };
+  render(
+    <MemoryRouter initialEntries={["/mein-bereich?tab=x"]}>
+      <Routes>
+        <Route path="/mein-bereich" element={<ProtectedRoute><div>bereich</div></ProtectedRoute>} />
+        <Route path="/benutzername" element={<ProtectedRoute><UsernameStep /></ProtectedRoute>} />
+      </Routes>
+    </MemoryRouter>,
+  );
+  expect(screen.getByTestId("username-step")).toHaveAttribute("data-search", `?next=${encodeURIComponent("/mein-bereich?tab=x")}`);
+  authState.user = { id: "u", role: "player", username_choice_required: false, username_hint: true };
+  renderAt("/mein-bereich", <ProtectedRoute><div>bereich</div></ProtectedRoute>);
+  expect(screen.getByText("bereich")).toBeInTheDocument();
+});

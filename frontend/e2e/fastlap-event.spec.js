@@ -277,10 +277,13 @@ test.describe("Fast Lap vor Ort (#1585)", () => {
     api.state.queue.push({ id: "q-c", track_id: "t-1", user_id: "u-1", guest_id: null, station: null, state: "next" });
     await api.install(page);
     await page.setViewportSize({ width: 1920, height: 1080 });
+    const asked = [/\/leaderboard\?/, /\/queue\?/].map((path) => page.waitForRequest((request) => path.test(request.url())));
     await page.goto("/display/f1/c-1");
     await expect(page.getByTestId("tv-queue")).toBeVisible();
     await expect(page.getByTestId("tv-queue-ontrack")).toContainText("Versuch 2 von 3");
     await expect(page.getByTestId("tv-queue-next").first()).toContainText("Ben");
+    // Das TV steht vor Publikum (#2700): Rangliste und Liste in der Fassung für Fremde, auch wenn die Leitung angemeldet ist.
+    for (const request of await Promise.all(asked)) expect(new URL(request.url()).searchParams.get("public")).toBe("1");
     await expectNoPageXOverflow(page);
     await shot(page, "06-tv-am-start");
   });

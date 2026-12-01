@@ -3,9 +3,10 @@ import logging
 import re
 from datetime import datetime, timezone
 from typing import Optional, Literal
-from fastapi import APIRouter, HTTPException, Depends
+from fastapi import APIRouter, HTTPException, Depends, Request
 from pydantic import BaseModel, ConfigDict, Field
 from database import get_db
+from services.rate_limit import enforce_rate_limit
 from services import game_usage, league_eligibility, league_roster, moderation_standing
 from services.mutation_lock import MutationLockBusy
 from auth import get_current_user, get_optional_user
@@ -470,11 +471,11 @@ def _with_guest(out: dict, team: dict, insider: bool) -> dict:
     return out
 
 
-def _outside_people(team: dict, listed: set[str]) -> dict:
+def _outside_people(team: dict, listed: set[str], names: dict[str, str] | None = None) -> dict:
     """Mitglieder für Fremde (#2697, Regel aus ``services/profile_avatars.py``): ein gelistetes Profil wie bisher, alle
-    anderen nur mit Rolle unter ``hidden_person_name`` - ohne Bild, Benutzername und Kennung. Statt der Kennung steht überall
-    dieselbe Ersatzkennung je Team, damit Web und App Rollen (``leader_id``, ``co_leader_ids``) und Reihenfolge weiter
-    zuordnen."""
+    anderen mit Rolle unter ``hidden_person_name`` (``names``, #2700: der Benutzername als angezeigter Name) - ohne Bild,
+    Anzeigenamen, ``username`` (also ohne Profil-Link) und Kennung. Statt der Kennung steht überall dieselbe Ersatzkennung
+    je Team, damit Web und App Rollen (``leader_id``, ``co_leader_ids``) und Reihenfolge weiter zuordnen."""
     from services.profile_avatars import hidden_person_name, stand_in_id
 
     scope = f"team:{team.get('id')}"
@@ -485,8 +486,8 @@ def _outside_people(team: dict, listed: set[str]) -> dict:
     def person(user: dict | None) -> dict | None:
         if not user or user.get("id") in listed:
             return _public_user(user)
-        return {"id": shown_id(user.get("id")), "username": None, "display_name": hidden_person_name(user), "avatar_url": None,
-                "private": True}
+        name = (names or {}).get(user.get("id")) or hidden_person_name(None)
+        return {"id": shown_id(user.get("id")), "username": None, "display_name": name, "avatar_url": None, "private": True}
 
     return {
         "members": [person(m) for m in team.get("members", [])],
@@ -497,9 +498,10 @@ def _outside_people(team: dict, listed: set[str]) -> dict:
     }
 
 
-def _team_response(team: dict, user: dict | None = None, listed: set[str] | None = None) -> dict:
+def _team_response(team: dict, user: dict | None = None, listed: set[str] | None = None,
+                   names: dict[str, str] | None = None) -> dict:
     """``listed``: die Mitglieder mit gelistetem Profil (``profile_avatars.listed_accounts``) - ohne Angabe sehen Fremde
-    niemanden mit Namen."""
+    niemanden mit Namen. ``names``: wie Fremde die übrigen sehen (``profile_avatars.hidden_names``)."""
     rights = _viewer_rights(team, user)
     can_manage = rights["can_manage"]
     is_member = _is_member(team, user)
@@ -513,7 +515,7 @@ def _team_response(team: dict, user: dict | None = None, listed: set[str] | None
             out["co_leader_ids"] = team.get("co_leader_ids", [])
             out["member_ids"] = team.get("member_ids", [])
         else:
-            out.update(_outside_people(team, listed or set()))
+            out.update(_outside_people(team, listed or set(), names))
         out["is_member"] = False
         out.update(rights)
         if rights["can_edit_team"]:
@@ -721,8 +723,9 @@ async def get_team(team_id: str, user: dict | None = Depends(get_optional_user))
         raise HTTPException(status_code=404, detail="Team nicht gefunden")
     await _hydrate_team(team)
     raw = dict(team)
-    from services.profile_avatars import listed_accounts
-    out = _team_response(team, user, await listed_accounts(db, team.get("member_ids") or []))
+    from services.profile_avatars import hidden_names, listed_accounts
+    people = [*(team.get("member_ids") or []), team.get("leader_id")]
+    out = _team_response(team, user, await listed_accounts(db, people), await hidden_names(db, people))
     await _guest_editing(db, out, raw, user)
     # Auszeichnungen (#230): Team-Banner und -Trophäen; das Team selbst sieht alles, Vereinsmitglieder dazu Internes, das
     # sie selbst sehen dürfen (#2516, dieselbe Regel wie im Profil), alle anderen nur öffentliche Turniere.
@@ -883,36 +886,37 @@ async def post_team_chat(team_id: str, body: TeamChatCreate, me: dict = Depends(
 
 
 @router.get("/{team_id}/invite-candidates")
-async def invite_candidates(team_id: str, q: str | None = None, me: dict = Depends(get_current_user)):
+async def invite_candidates(team_id: str, request: Request, q: str | None = None, me: dict = Depends(get_current_user)):
     db = get_db()
     team = await db.teams.find_one({"id": team_id}, {"_id": 0})
     if not team:
         raise HTTPException(status_code=404, detail="Team nicht gefunden")
     if not _can_manage(team, me):
         _refuse(me, "Keine Berechtigung")
+    # Profilregel (#2700, services/person_search.py): öffentliche Profile und eigene Chats mit jedem Teil des Namens,
+    # private nur mit dem exakten Benutzernamen - dann nur mit ihm. Eingeladen wird über die Kennung.
+    from services.person_search import SEARCH_WINDOW_SECONDS, contacts_of, findable, search_filter, search_limit, shown_person
+
+    await enforce_rate_limit(request, "teams:invite_search", search_limit(me, exact_private_hits=True), SEARCH_WINDOW_SECONDS,
+                             subject=me["id"])
+    contacts = await contacts_of(db, me["id"])
     query = {
         "is_active": True,
         "is_banned": {"$ne": True},
         "id": {"$nin": team.get("member_ids") or []},
+        **search_filter(q, contacts),
     }
-    if q:
-        pattern = safe_regex(q)
-        query["$or"] = [
-            {"username": {"$regex": pattern, "$options": "i"}},
-            {"display_name": {"$regex": pattern, "$options": "i"}},
-        ]
-    users = await db.users.find(
+    users = await findable(db, await db.users.find(
         query,
-        {"_id": 0, "id": 1, "username": 1, "display_name": 1, "avatar_url": 1},
-    ).sort("display_name", 1).to_list(25)
+        {"_id": 0, "id": 1, "username": 1, "display_name": 1, "avatar_url": 1, "privacy_public_profile": 1, "anonymized_at": 1,
+         "username_chosen": 1, "auth_provider": 1},
+    ).sort("display_name", 1).to_list(25), contacts)
     pending = await db.team_invites.find(
         {"team_id": team_id, "status": "pending", "user_id": {"$in": [u["id"] for u in users]}},
         {"_id": 0, "user_id": 1},
     ).to_list(100)
     pending_ids = {row["user_id"] for row in pending}
-    for user in users:
-        user["has_pending_invite"] = user["id"] in pending_ids
-    return users
+    return [{**shown_person(user, contacts), "has_pending_invite": user["id"] in pending_ids} for user in users]
 
 
 @router.get("/{team_id}/mention-candidates")
@@ -1066,10 +1070,14 @@ async def list_team_invites(team_id: str, me: dict = Depends(get_current_user)):
     invites = await db.team_invites.find(
         {"team_id": team_id, "status": "pending"}, {"_id": 0},
     ).sort("created_at", -1).to_list(100)
-    people = {row["id"]: row for row in await db.users.find(
+    # Profilregel (#2700, services/person_search.py): Eingeladene mit privatem Profil, die kein Kontakt sind, und die
+    # Einladenden wie für jede andere Person - nur mit dem Benutzernamen. Die eigene Person wie sie ist.
+    from services.person_search import shown_contact
+
+    people = await shown_contact(db, {row["id"]: row for row in await db.users.find(
         {"id": {"$in": list({i.get("user_id") for i in invites} | {i.get("invited_by") for i in invites})}},
-        {"_id": 0, "id": 1, "username": 1, "display_name": 1, "avatar_url": 1},
-    ).to_list(200)}
+        {"_id": 0, "id": 1, "username": 1, "display_name": 1, "avatar_url": 1, "privacy_public_profile": 1, "anonymized_at": 1},
+    ).to_list(200)}, me["id"])
     return [{
         "id": invite["id"],
         "team_id": team_id,

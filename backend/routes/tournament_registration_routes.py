@@ -48,6 +48,7 @@ from models import REGISTRATION_LIMIT, RegistrationCreate, RegistrationUpdate, R
 from services import league_roster, onsite_access, team_history, tournament_event_gate, tournament_fees, tournament_guard, word_filter
 from services.query_filters import safe_regex
 from services.private_fields import private_projection
+from services.usernames import CHOOSE_USERNAME_FIRST, registration_name, username_still_open
 from routes.tournament_common import (
     require_lead_of,
     TOURNAMENT_BUSY_DETAIL,
@@ -669,6 +670,10 @@ async def _create_self_registration(db, tid: str, tournament: dict, body: Regist
         elif existing_team:
             existing_team.pop("identity_key", None)
             return {**existing_team, "auto_bracket_update": None, "idempotent_replay": True}
+    # Automatisch benannte Altkonten (#2700): eine Einzelanmeldung erst nach der Wahl des Benutzernamens - bei einer
+    # Team-Anmeldung steht das Team in der Liste, nicht der Name des Captains.
+    if not team and await username_still_open(db, me["id"]):
+        raise HTTPException(status_code=409, detail=CHOOSE_USERNAME_FIRST)
     # Turnier nur mit Event-Anmeldung (#875) - auch über einen Zugangslink; das Team mit genug Leuten beim Event.
     gate = await tournament_event_gate.check(db, tournament, user=None if team else me, team=team)
     if gate and not gate["ok"]:
@@ -683,8 +688,10 @@ async def _create_self_registration(db, tid: str, tournament: dict, body: Regist
     missing = _missing_game_fields(game, player_ids)
     if missing:
         raise HTTPException(status_code=400, detail=f"Für dieses Turnier fehlen Pflicht-IDs: {', '.join(missing)}")
+    # Der Anzeigename als Startname wird zum Benutzernamen (#2700, ``usernames.registration_name``).
+    sent_name = registration_name(body.ingame_name, me)
     # Ein selbst gewählter Name steht öffentlich in der Teilnehmerliste (#2113) - der eigene Anzeigename ist schon geprüft.
-    ingame_name = (body.ingame_name or "").strip()
+    ingame_name = (sent_name or "").strip()
     if ingame_name and ingame_name not in {me.get("display_name"), me.get("username")}:
         await word_filter.screen_field(db, ingame_name, kind="ingame_name", user_id=me["id"], ref_id=tid)
     # Count approved
@@ -702,7 +709,8 @@ async def _create_self_registration(db, tid: str, tournament: dict, body: Regist
         "user_id": me["id"],
         "team_id": team.get("id") if team else None,
         "status": "approved",  # auto-approve by default; admin can flip to manual flow
-        "ingame_name": body.ingame_name or (team.get("name") if team else None) or me.get("display_name") or me.get("username"),
+        # Ohne eigenen Namen der Benutzername (#2700) - nie der Anzeigename, der ein echter Name sein kann.
+        "ingame_name": sent_name or (team.get("name") if team else None) or me.get("username") or me.get("display_name"),
         "discord": body.discord or me.get("discord_name"),
         "platform_id": body.platform_id,
         "player_ids": player_ids,
@@ -710,7 +718,9 @@ async def _create_self_registration(db, tid: str, tournament: dict, body: Regist
         "accepted_rules": body.accept_rules,
         "accepted_privacy": body.accept_privacy,
         "seed": None,
-        "display_name": (f"[{team.get('tag')}] {team.get('name')}" if team and team.get("tag") else (team.get("name") if team else None)) or me.get("display_name") or me.get("username"),
+        # Der öffentliche Name einer Einzelanmeldung (#2700): der Benutzername, der ohnehin überall steht - nie der Anzeigename.
+        "display_name": (f"[{team.get('tag')}] {team.get('name')}" if team and team.get("tag") else (team.get("name") if team else None))
+        or me.get("username") or me.get("display_name"),
         "registration_type": "team" if team else "solo",
         "registered_by": me["id"],
         "registered_via": via,
@@ -1039,7 +1049,8 @@ async def admin_create_registration(tid: str, body: RegistrationAdminCreate,
         (payload.get("display_name") or "").strip()
         or (payload.get("ingame_name") or "").strip()
         or (f"[{team.get('tag')}] {team.get('name')}" if team and team.get("tag") else (team or {}).get("name") or "")
-        or ((user or {}).get("display_name") or (user or {}).get("username") or "").strip()
+        # Ohne eingetragenen Namen der Benutzername (#2700) - nie der Anzeigename des Kontos.
+        or ((user or {}).get("username") or (user or {}).get("display_name") or "").strip()
     )
     if not display_name:
         raise HTTPException(status_code=400, detail="Bitte ein Konto wählen oder einen Anzeigenamen eintragen.")

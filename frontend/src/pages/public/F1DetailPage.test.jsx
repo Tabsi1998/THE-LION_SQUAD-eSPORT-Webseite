@@ -191,6 +191,46 @@ test("Ecken-Klammern (#1316): deine Zeit und deine Zeile der Gesamtwertung trage
   expect(standing).toHaveTextContent("Du");
 });
 
+test("Fremde (#2700): Fahrer ohne gelistetes Profil kommen mit Ersatzkennung - Rang bleibt, „Du“ nur an der eigenen Zeile", async () => {
+  // So schickt der Server sie (f1_routes._shown_driver): Name aus ``profile_avatars.hidden_person_name`` - seit #2700 der
+  // Benutzername im angezeigten Namen, ``username`` leer, ohne Bild.
+  const hidden = (id, rank) => ({ rank, participant_id: id, user_id: id, username: null, display_name: `gamertag-${id}`, avatar_url: null, own: false, time_str: `1:2${rank},000`, attempts: 1 });
+  const board = {
+    ...BOARD,
+    entries: [
+      hidden("anon-a1", 1),
+      { rank: 2, participant_id: "u-me", user_id: "u-me", display_name: "Ich", own: true, time_str: "1:22,000", attempts: 1 },
+      hidden("anon-b2", 3),
+      { rank: 4, participant_id: "guest-g-1", user_id: null, guest_id: "g-1", is_guest: true, display_name: "Probe Gast", own: false, time_str: "1:24,000", attempts: 1 },
+    ],
+  };
+  const standings = [
+    { rank: 1, user_id: "anon-a1", display_name: "gamertag-anon-a1", own: false, wins: 1, races: 1, points: 25 },
+    { rank: 2, user_id: "u-me", display_name: "Ich", own: true, wins: 0, races: 1, points: 18 },
+    { rank: 3, user_id: "anon-b2", display_name: "gamertag-anon-b2", own: false, wins: 0, races: 1, points: 15 },
+  ];
+  authState = { user: { id: "u-me" }, isTournamentLead: false };
+  apiMock.get.mockImplementation(async (url) => {
+    if (url === "/f1/challenges/monza") return { data: challengeWith({ is_championship: true }) };
+    if (url === "/f1/challenges/c-1/leaderboard") return { data: board };
+    if (url === "/f1/challenges/c-1/championship") return { data: { standings } };
+    return { data: {} };
+  });
+  renderPage();
+  expect(await screen.findByTestId("f1-row-4")).toHaveTextContent("Probe Gast");
+  for (const [rank, id] of [[1, "anon-a1"], [3, "anon-b2"]]) {
+    expect(screen.getByTestId(`f1-row-${rank}`)).toHaveTextContent(`gamertag-${id}`);
+    expect(screen.queryByTestId(`f1-you-${rank}`)).toBeNull();
+  }
+  expect(document.querySelector('a[href^="/u/"]')).toBeNull();
+  expect(screen.getByTestId("f1-you-2")).toHaveTextContent(/^Du$/);
+  expect(screen.getByTestId("f1-own-certificate")).toHaveAttribute("href", "/api/exports/f1/monza/certificates/u-me.pdf?track_id=t-1");
+  fireEvent.click(screen.getByTestId("f1-tab-championship"));
+  expect(await screen.findByTestId("f1-championship-row-anon-a1")).toHaveTextContent("gamertag-anon-a1");
+  expect(screen.getByTestId("f1-championship-row-anon-b2")).not.toHaveClass("tls-you");
+  expect(screen.getByTestId("f1-championship-row-u-me")).toHaveTextContent("Du");
+});
+
 test("Ecken-Klammern (#1316): ohne Anmeldung trägt keine Zeile Ecken", async () => {
   mockApi(challengeWith());
   renderPage();

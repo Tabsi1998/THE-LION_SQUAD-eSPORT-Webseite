@@ -278,7 +278,8 @@ async def _my_f1_certificates(db, me: dict) -> list[dict]:
     if not challenge_map:
         return []
 
-    from routes.f1_routes import leaderboard as f1_leaderboard, championship_standings
+    # Mit echten Kennungen (#2700): gesucht wird nur die eigene Zeile.
+    from routes.f1_routes import championship_payload as championship_standings, leaderboard_payload as f1_leaderboard
 
     result = []
     tracks_by_challenge: dict[str, set[str]] = {}
