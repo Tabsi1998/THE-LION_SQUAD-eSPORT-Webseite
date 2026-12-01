@@ -169,15 +169,19 @@ async def list_tournament_chat(tid: str, me: dict = Depends(get_current_user)):
     user_ids = list({m.get("user_id") for m in messages if m.get("user_id")})
     users = {u["id"]: u for u in await db.users.find(
         {"id": {"$in": user_ids}},
-        {"_id": 0, "id": 1, "username": 1, "display_name": 1, "avatar_url": 1},
+        {"_id": 0, "id": 1, "username": 1, "display_name": 1},
     ).to_list(200)}
+    # Bilder nach der gemeinsamen Regel (#2697, services/profile_avatars.py): das eigene immer, sonst nur bei gelistetem
+    # Profil - auch für die Leitung. Den Chat lesen nur Teilnehmende und Leitung; Benutzername und Kennung bleiben.
+    from services.profile_avatars import visible_avatars
+    avatars = await visible_avatars(db, user_ids, me)
     for message in messages:
         author = users.get(message.get("user_id")) or {}
         message["author"] = {
             "id": author.get("id"),
             "username": author.get("username"),
             "display_name": author.get("display_name") or author.get("username") or "Benutzer",
-            "avatar_url": author.get("avatar_url"),
+            "avatar_url": avatars.get(author.get("id") or ""),
         }
     return messages
 

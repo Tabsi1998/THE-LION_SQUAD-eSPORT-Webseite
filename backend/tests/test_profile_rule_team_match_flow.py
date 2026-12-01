@@ -241,3 +241,24 @@ async def test_matchchat_gesendete_nachricht_traegt_own(flow):
     sent = await flow.post(f"/api/matches/{world['matches'][0]}/chat", json={"message": "Probe fünf"})
     assert sent.status_code == 200, sent.text
     assert sent.json()["own"] is True and sent.json()["user_id"] == world["people"]["offen"]["id"]
+
+
+# ---------------------------------------------------------------------------------------------------------------- Turnier-Chat
+
+@pytest.mark.asyncio
+async def test_turnierchat_bilder_nach_der_regel(flow):
+    hidden, listed = await person(flow, "chat-verborgen", public=False), await person(flow, "chat-offen")
+    tournament = await flow.create_tournament(status="live", show_chat=True)
+    for user in (hidden, listed):
+        await flow.register(tournament, user)
+        await flow.db.tournament_chat_messages.insert_one({"id": new_id(), "tournament_id": tournament["id"], "user_id": user["id"],
+                                                           "message": f"Probe von {user['username']}", "created_at": now_utc().isoformat()})
+    for label, viewer, sees_hidden in (("teilnehmer", listed, False), ("selbst", hidden, True),
+                                       ("leitung", await flow.add_user(role="tournament_admin", name="Probe Leitung"), False)):
+        flow.act_as(viewer)
+        res = await flow.get(f"/api/tournaments/{tournament['id']}/chat")
+        assert res.status_code == 200, f"{label}: {res.text}"
+        authors = {row["author"]["id"]: row["author"] for row in res.json()}
+        assert authors[listed["id"]]["avatar_url"] == face("chat-offen"), label
+        assert authors[hidden["id"]]["avatar_url"] == (face("chat-verborgen") if sees_hidden else None), label
+        assert authors[hidden["id"]]["username"] == hidden["username"], f"{label}: Teilnehmende sehen Benutzernamen wie bisher"
