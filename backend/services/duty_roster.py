@@ -843,6 +843,10 @@ def _retime(event: dict, roster: dict, defs: list[dict], areas: list[dict], shif
     for block in live:
         if not block.get("shift_id") or block.get("kind", "duty") != "duty":
             continue
+        # Auf einem Tag, den der Plan nicht mehr hat (Event verschoben), bleibt der Dienst, wo er ist - der Hinweis „liegt an einem
+        # Tag, den das Event nicht mehr hat“ sagt, wie er mit seiner Schicht auf einen Tag im Plan kommt (Review #2718).
+        if not duty_time.find_day(days, block.get("event_day")):
+            continue
         span = duty_shift_defs.cell_span(days, defs, by_area.get(block.get("area_id")), block.get("event_day"), block["shift_id"])
         if span is None:
             key = (names.get(block["shift_id"]) or "Schicht", (by_area.get(block.get("area_id")) or {}).get("name") or "Bereich")
