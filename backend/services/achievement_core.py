@@ -79,13 +79,17 @@ SIGNAL_RULES: dict[str, dict] = {
     "lost_404": {"per_day": 1},
     "logo_clicks": {"per_day": 100},
     "explorer_done": {"per_day": 1},
-    # Kalender-Abo, Mitgliedskarte und App-Tag (services/achievement_triggers.py) erkennt nur der Server selbst: am ersten
-    # Abruf des Abo-Links, am Abruf der eigenen Karte und an der Anmeldung der App. Ein Client meldet sie nicht.
+    # Kalender-Abo, Mitgliedskarte und App-Tag (services/achievement_triggers.py) erkennt nur der Server selbst: am Abruf
+    # des Abo-Links (seit #2691 je Tag - Kalender-Stammgast), am Abruf der eigenen Karte und an der Anmeldung der App. Ein
+    # Client meldet sie nicht.
     "calendar_used": {"per_day": 1, "server": True},
     "member_card_added": {"per_day": 1, "server": True},
     "app_open": {"per_day": 1, "live": True, "server": True},
     # Rundgang (#2690): setzt nur der Server, wenn der Rundgang bis zum Ende durchgegangen ist (services/onboarding.py).
     "tutorial_done": {"per_day": 1, "server": True},
+    # Rückblick (#2691): setzt nur der Server, wenn jemand seinen Jahresrückblick im Zeitraum öffnet - je Tag einmal; das
+    # Jahr ergibt sich aus dem Tag (Oktober bis Dezember: dieses Jahr, Jänner bis März: das vorige).
+    "year_review_opened": {"per_day": 1, "server": True},
     "advent_door": {"per_day": 24, "season": "advent_calendar", "server": True},
     "easter_egg": {"per_day": 50, "season": "easter_hunt"},
 }

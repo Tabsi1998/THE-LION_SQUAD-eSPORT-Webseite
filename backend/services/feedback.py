@@ -12,9 +12,13 @@ Anonym für den Verein (Fabians Entscheidung): Wer geantwortet hat, steht in ``f
 gefragt wird); was er geantwortet hat, steht getrennt davon in ``feedback_entries`` - ohne Person und nur mit dem Tag,
 nicht mit der Uhrzeit. Die Verwaltung sieht Schnitt, Stichworte und Sätze erst ab drei Rückmeldungen, damit bei zwei
 Leuten niemand erraten werden kann, wer was geschrieben hat. Spieler sehen keine Bewertungen anderer.
+
+Erfolg „Rückmelder“ (#2691): gezählt werden nur die eigenen Quittungen „beantwortet“ - „Lieber nicht“ zählt nicht, und
+was jemand geantwortet hat, liest der Zähler nie.
 """
 from __future__ import annotations
 
+import logging
 from datetime import date, datetime, timedelta, timezone
 from zoneinfo import ZoneInfo
 
@@ -33,6 +37,7 @@ MIN_FOR_DETAILS = 3
 FINISHED_TOURNAMENTS = {"completed", "results_published", "archived"}
 CLOSED_EVENTS = {"draft", "cancelled"}
 NOTIFY_KIND = "feedback_request"
+logger = logging.getLogger("tls.feedback")
 
 
 def _parse(value) -> datetime | None:
@@ -191,7 +196,18 @@ async def submit(db, user: dict, kind: str, target_id: str, *, stars: int, tags:
         "tags": clean_tags, "text": sentence, "day": day,
     })
     await db.notifications.update_many({"user_id": user["id"], "kind": NOTIFY_KIND, "meta.target_id": doc["id"]}, {"$set": {"read": True}})
+    await _evaluate_feedback(user["id"])
     return {"ok": True}
+
+
+async def _evaluate_feedback(user_id: str) -> None:
+    """Erfolg „Rückmelder“ (#2691): Gezählt werden die Quittungen „beantwortet“ - nie, was jemand geantwortet hat. Ein
+    Fehler hier hält die Rückmeldung nie auf."""
+    try:
+        from services.achievement_queue import request_evaluation
+        await request_evaluation([user_id], "feedback", sources={"community"})
+    except Exception:  # noqa: BLE001 - die Rückmeldung ist schon gespeichert
+        logger.warning("[feedback] achievements not queued", exc_info=True)
 
 
 async def decline(db, user: dict, kind: str, target_id: str) -> dict:
