@@ -74,7 +74,7 @@ export function UsernameField({ user, onChanged }) {
           </button>
         )}
       </div>
-      <p className="tls-type-small text-white/45 mt-1.5" data-testid="profile-username-hint">{hint}</p>
+      <p className="tls-type-small text-white/60 mt-1.5" data-testid="profile-username-hint">{hint}</p>
     </div>
   );
 }
