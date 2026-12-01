@@ -87,6 +87,7 @@ const EXCEPTIONS = {
   "components/tls/references/HonorHeader.jsx": 1, // Sprungmarken als Chips (seit #1305 erkennt der Test auch Farb-Rollen)
   "pages/public/CalendarPage.jsx": 1, // Terminzeile
   "pages/public/EventDetailPage.jsx": 1, // Zeile eines Turniers am Event
+  "pages/public/EventDutyPage.jsx": 1, // Kasten „Welche Schicht passt dir?“ in „Mein Dienst“, führt zur Abfrage (#2718)
   "pages/public/FaqPage.jsx": 1, // Zeile einer Anleitung in einem Bereich der FAQ (#2448)
   "pages/public/NewsDetailPage.jsx": 1, // verwandter Beitrag
   "pages/public/PartnerDetailPage.jsx": 1, // Werkzeug-Zeile in der Partnerfarbe
