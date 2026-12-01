@@ -102,6 +102,41 @@ async def solo_match(flow, tournament, *people) -> dict:
     return match
 
 
+# ------------------------------------------------------------------ Kein Anlass bei Nachträgen
+
+@pytest.mark.asyncio
+async def test_no_occasion_for_recount_recheck_and_corrections(flow, monkeypatch):
+    from routes.tournament_lifecycle_routes import _request_finish_evaluation
+    from services import achievement_recount as recount
+
+    paula, max_ = await flow.add_user(name="paula"), await flow.add_user(name="max")
+    tournament = await flow.create_tournament(title="Alter Cup 2025", status="results_published")
+    match = await solo_match(flow, tournament, paula, max_)
+
+    # Abschluss nachholen: kein „zuletzt“ - es ist ein Nachtrag, kein Ereignis.
+    await _request_finish_evaluation(flow.db, tournament["id"], "recheck")
+    assert "occasion" not in await flow.db.achievement_eval_queue.find_one({"user_id": paula["id"]}, {"_id": 0})
+    await flow.db.achievement_eval_queue.delete_many({})
+    # Ergebnis korrigiert (force): ebenso.
+    await notify_match_result_confirmed(flow.db, match, force=True)
+    assert "occasion" not in await flow.db.achievement_eval_queue.find_one({"user_id": paula["id"]}, {"_id": 0})
+    await flow.db.achievement_eval_queue.delete_many({})
+    # Veröffentlichen (kein Nachtrag) nennt das Turnier weiter.
+    await _request_finish_evaluation(flow.db, tournament["id"], "results_published")
+    assert (await flow.db.achievement_eval_queue.find_one({"user_id": paula["id"]}, {"_id": 0}))["occasion"]["ref"]["id"] == tournament["id"]
+
+    # Still nachgerechnet (Neuberechnung, Nachtrag): kein Anlass, auch wenn das Ereignis einen nennt.
+    async def marker_for(self, key):
+        return "rc-1"
+
+    monkeypatch.setattr(recount.Decider, "marker_for", marker_for)
+    await flow.db.match_commendations.insert_one({"id": "lob-1", "from_user_id": paula["id"], "to_user_id": max_["id"], "match_id": match["id"]})
+    occ = reason.occasion("match", ref={"type": "tournament", "id": tournament["id"]}, at=now_utc().isoformat())
+    await badges.evaluate_user_progress(paula["id"], {"match"}, occasion=occ)
+    lob = await award_of(flow, paula, "lob_1")
+    assert lob["recount_id"] == "rc-1" and "ref" not in lob["context"]["reason"]
+
+
 # ------------------------------------------------------------------ Zähler mit Turnier
 
 @pytest.mark.asyncio

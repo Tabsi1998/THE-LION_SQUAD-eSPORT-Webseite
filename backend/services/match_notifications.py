@@ -114,9 +114,9 @@ async def notify_match_result_confirmed(db, match: dict, collection_name: str = 
         from services.achievement_queue import request_evaluation
         # Wofür (#2740): das Turnier des Spiels als Anlass der Spiel-Zähler - mit dem Ende des Spiels für Zeit-Erfolge.
         # Als einfacher Eintrag (Form wie services/achievement_reason.occasion) - ein Import dorthin schlösse einen Kreis
-        # über die Zähler.
+        # über die Zähler. Eine Korrektur (``force``) ist kein neues Spiel - dann ohne Anlass.
         occasion = None
-        if match.get("tournament_id"):
+        if match.get("tournament_id") and not force:
             occasion = {"event": "match", "ref": {"type": "tournament", "id": str(match["tournament_id"])}}
             when = match.get("completed_at") or match.get("updated_at")
             if when:

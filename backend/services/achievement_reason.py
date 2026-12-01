@@ -32,6 +32,8 @@ logger = logging.getLogger("tls.achievements.reason")
 MANUAL_TEXT = "Verliehen von der Vereinsleitung."
 MAX_NAME = 120
 MAX_NOTE = 200
+# Ab wie viel über dem Ziel kein Ort mehr (``far_beyond``).
+FAR_BEYOND_MIN = 2
 
 # Zähler → (Einzahl, Mehrzahl) für „Für 500 gespielte Matches“. Ohne Eintrag gilt die Beschreibung der Stufe („6000 Minuten
 # gesendet.“) - die Liste wächst mit den Sätzen, die Fabian freigibt.
@@ -193,6 +195,14 @@ def _int(value) -> int | None:
         return None
 
 
+def far_beyond(count: int | None, target: int | None) -> bool:
+    """Liegt der Zähler weit über dem Ziel (ab dem 1,5-fachen und mindestens +2), wurde das Ziel längst vorher erreicht -
+    ein Altanspruch oder Nachtrag. Dann nennt der Grund keinen Ort, nur die Zahl."""
+    if not count or not target:
+        return False
+    return count >= 1.5 * target and count - target >= FAR_BEYOND_MIN
+
+
 def _ref(ref: dict) -> dict:
     return {key: ref[key] for key in ("type", "id", "name") if ref.get(key)}
 
@@ -209,7 +219,7 @@ def build(tier: dict, context: dict | None, *, occasion: dict | None = None, at:
     key = tier.get("condition_key") or None
     if ctx.get("auto_progress"):
         out = {"kind": "counter", "key": key, "count": _int(ctx.get("current")), "target": _int(tier.get("progress_target")), "at": at}
-        if not applies(key, occasion):
+        if not applies(key, occasion) or far_beyond(out["count"], out["target"]):
             return out
     else:
         out = {"kind": "incident", "at": at}

@@ -64,6 +64,18 @@ def test_without_occasion_the_award_time_counts():
     assert stored == {"kind": "counter", "key": "matches_played", "count": 500, "target": 500, "at": AT}
 
 
+def test_no_place_when_the_count_is_far_beyond_the_target():
+    # Nachtrag/Altanspruch: 7 von 3 - das Ziel wurde längst vorher erreicht, nicht bei diesem Anlass.
+    occ = match_at("2026-11-28T19:00:00+00:00")
+    tier3 = {**MATCHES, "progress_target": 3}
+    assert "ref" not in counted(tier3, 7, occ)
+    assert "ref" not in counted({**MATCHES, "progress_target": 2}, 5, occ)
+    # Knapp darüber (ein Spiel mit zwei Zählern, eine verzögerte Auswertung) bleibt der Anlass.
+    assert counted(tier3, 4, occ)["ref"] == WINTER
+    assert counted({**MATCHES, "progress_target": 1}, 2, occ)["ref"] == WINTER, "doppelt, aber nur +1"
+    assert counted(MATCHES, 503, occ)["ref"] == WINTER
+
+
 def test_time_detail_only_when_the_time_meets_the_condition():
     late = counted(NIGHT, 1, match_at("2026-11-28T22:41:00+00:00"))   # 23:41 in Wien
     assert late["detail"] == {"time": "23:41"} and late["ref"] == WINTER

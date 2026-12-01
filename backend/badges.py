@@ -496,8 +496,9 @@ async def evaluate_user_progress(user_id: str, sources=None, legacy: bool = True
             ck = t["condition_key"]
             context = {"auto_progress": True, "current": counters.get(ck), "target": t["progress_target"]}
             marker = await decide.marker_for(ck)
-            # Den Namen holt die Vergabe nur, wenn der Anlass zu dieser Stufe passt.
-            fits = occasion if achievement_reason.applies(ck, occasion) else None
+            # Den Namen holt die Vergabe nur, wenn der Anlass zu dieser Stufe passt - und nie bei einer still
+            # nachgerechneten Stufe (Neuberechnung, Nachtrag): die ist nicht bei diesem Anlass entstanden.
+            fits = occasion if not marker and achievement_reason.applies(ck, occasion) else None
             if await award_achievement(user_id, t["code"], context, recount_id=marker, occasion=fits):
                 new_count += 1
                 if not marker:

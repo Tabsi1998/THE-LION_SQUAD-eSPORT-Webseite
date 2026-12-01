@@ -496,9 +496,11 @@ async def _request_finish_evaluation(db, tid: str, status: str) -> None:
         from services.achievement_reason import occasion
         from services.match_notifications import _participant_user_ids
         regs = await db.tournament_registrations.find({"tournament_id": tid}, {"_id": 0, "user_id": 1, "team_id": 1}).to_list(REGISTRATION_LIMIT)
-        # Wofür (#2740): das Turnier als Anlass - ohne Platz; der kommt nur über on_tournament_completed je Person.
+        # Wofür (#2740): das Turnier als Anlass - ohne Platz; der kommt nur über on_tournament_completed je Person. Beim
+        # Nachholen nicht: was dann kommt, ist ein Nachtrag und kein Ereignis dieses Turniers.
+        found = None if status == "recheck" else occasion("tournament", ref={"type": "tournament", "id": tid})
         await request_evaluation(await _participant_user_ids(db, regs), f"tournament_{status}", announce={"tournament", "season"},
-                                 occasion=occasion("tournament", ref={"type": "tournament", "id": tid}))
+                                 occasion=found)
     except Exception:
         logger.warning("[achievements] Auswertung nach Turnierabschluss %s fehlgeschlagen", log_safe(tid), exc_info=True)
 
