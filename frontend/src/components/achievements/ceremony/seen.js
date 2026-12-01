@@ -84,6 +84,8 @@ function normalise(userId, data) {
     unseen: data.unseen.filter((code) => !mine.codes.has(code)),
     level,
     recountSeen: [...new Set([...(data.recount_seen || []), ...mine.recount])],
+    // Wofür (#2740): Stufen-Code → Satz, nur für die eigenen ungesehenen Vergaben.
+    reasons: data.reasons && typeof data.reasons === "object" ? data.reasons : {},
   };
 }
 
@@ -144,6 +146,17 @@ export function markSeen(userId, { codes = [], level = null, recountMarker = nul
 }
 
 /**
+ * Wofür (#2740): Stufen ohne eigenen Satz (etwa aus einer Antwort, die ihn nicht mitbringt) bekommen ihn aus dem Stand
+ * am Server. Ein Satz, den die Stufe schon trägt, bleibt; fehlt er überall, bleibt die Zeile in der Verleihung weg.
+ */
+export function withReasons(tiers, reasons = {}) {
+  if (!reasons || !Object.keys(reasons).length) return tiers;
+  return tiers.map((tier) => (!tier?.reason_text && typeof reasons[tier?.code] === "string" && reasons[tier.code].trim()
+    ? { ...tier, reason_text: reasons[tier.code] }
+    : tier));
+}
+
+/**
  * Die Prüfung direkt vor dem Anzeigen (#2450): was ein anderes Gerät inzwischen geschlossen hat, fällt weg. Ohne Stand
  * vom Server (älterer Server, keine Verbindung) bleibt das Paket, wie es ist.
  */
@@ -157,7 +170,7 @@ export function serverCheck(userId) {
       ? (marker && state.recountSeen.includes(marker) ? [] : entry.tiers || [])
       : (entry?.tiers || []).filter((tier) => unseen.has(tier.code));
     const levelUp = entry?.levelUp && (!state.level || isLevelGain(state.level, entry.levelUp)) ? entry.levelUp : null;
-    return { tiers, levelUp };
+    return { tiers: withReasons(tiers, state.reasons), levelUp };
   };
 }
 
