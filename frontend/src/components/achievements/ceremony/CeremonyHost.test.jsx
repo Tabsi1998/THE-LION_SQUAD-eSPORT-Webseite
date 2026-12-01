@@ -46,6 +46,38 @@ describe("CeremonyHost", () => {
     expect(screen.getAllByTestId("achievement-unlock-overlay")).toHaveLength(1);
   });
 
+  it("Doppelklick oder Escape beim Ausblenden überspringt nie das nächste Paket - es gilt nicht als gesehen (#2740)", async () => {
+    const queue = createCeremonyQueue({ now: () => 1 });
+    const firstDone = vi.fn();
+    const nextDone = vi.fn();
+    renderHost(queue);
+    act(() => { queue.enqueue({ id: "erstes", tiers: [tier("a")], onDone: firstDone }); });
+    act(() => { queue.enqueue({ id: "zweites", tiers: [{ ...tier("b"), name: "Zweites" }], onDone: nextDone }); });
+    const skip = screen.getByTestId("achievement-unlock-close");
+    // Zwei schnelle Klicks auf dieselbe Bühne - der zweite landet auf der, die gerade ausblendet.
+    act(() => { skip.click(); });
+    act(() => { skip.click(); });
+    expect(firstDone).toHaveBeenCalledTimes(1);
+    expect(nextDone).not.toHaveBeenCalled();
+    expect(queue.getCurrent()?.id).toBe("zweites");
+    await waitFor(() => expect(screen.getAllByTestId("achievement-unlock-overlay")).toHaveLength(1));
+    expect(screen.getByTestId("ceremony-heading")).toHaveTextContent("Zweites");
+  });
+
+  it("eine ausblendende Bühne schließt nur sich selbst - nach der Zurück-Taste nicht das nächste Paket (#2740)", () => {
+    const queue = createCeremonyQueue({ now: () => 1 });
+    const nextDone = vi.fn();
+    renderHost(queue);
+    act(() => { queue.enqueue({ id: "erstes", tiers: [tier("a")] }); });
+    act(() => { queue.enqueue({ id: "zweites", tiers: [tier("b")], onDone: nextDone }); });
+    const oldSkip = screen.getByTestId("achievement-unlock-close");
+    act(() => { window.dispatchEvent(new window.PopStateEvent("popstate")); });
+    expect(queue.getCurrent()?.id).toBe("zweites");
+    act(() => { oldSkip.click(); });
+    expect(nextDone).not.toHaveBeenCalled();
+    expect(queue.getCurrent()?.id).toBe("zweites");
+  });
+
   it("bleibt im Adminbereich still und nutzt „dezent“ aus dem Profil", () => {
     const queue = createCeremonyQueue({ now: () => 1 });
     queue.enqueue({ id: "one", tiers: [tier("a")] });

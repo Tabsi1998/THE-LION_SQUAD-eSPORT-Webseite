@@ -221,18 +221,47 @@ describe("Ceremony: Sammel-Verleihung (#2740)", () => {
     expect(second.onClose).toHaveBeenCalledTimes(1);
   });
 
-  it("läuft von selbst weiter: Überblick, dann je Erfolg seine Dauer", () => {
+  it("bleibt offen, bis man klickt (Fabian 01.12.) - auch mit „Dezent“; einzeln geht es weiter, der letzte wartet", () => {
     vi.useFakeTimers();
-    const { onClose, plan } = renderPlan({ tiers: three() });
-    act(() => { vi.advanceTimersByTime(plan.duration + 10); });
-    expect(onClose).toHaveBeenCalledTimes(1);
-    onClose.mockClear();
+    for (const reduced of [false, true]) {
+      const { onClose, plan, unmount } = renderPlan({ tiers: three() }, { reduced });
+      act(() => { vi.advanceTimersByTime(plan.duration * 3); });
+      expect(onClose).not.toHaveBeenCalled();
+      expect(screen.getByTestId("ceremony-grid")).toBeInTheDocument();
+      unmount();
+    }
+    const { onClose } = renderPlan({ tiers: three() });
     fireEvent.click(screen.getByTestId("ceremony-one-by-one"));
     act(() => { vi.advanceTimersByTime(SEQUENCES.single.duration + 10); });
     expect(screen.getByTestId("ceremony-counter")).toHaveTextContent("2 von 3");
     act(() => { vi.advanceTimersByTime(SEQUENCES.single.duration + 10); });
     expect(screen.getByTestId("ceremony-counter")).toHaveTextContent("3 von 3");
+    act(() => { vi.advanceTimersByTime(SEQUENCES.single.duration * 3); });
     expect(onClose).not.toHaveBeenCalled();
+  });
+
+  it("mit Level-Aufstieg: nach „Weiter“ kommt der Aufstieg - kein Raster, kein „Einzeln ansehen“, keine doppelten Teilchen", () => {
+    const levelUp = { level: 1, previous: 60, title: "Jungtier", prestige: 1, prestigeGained: true };
+    renderPlan({ tiers: three(), levelUp });
+    expect(screen.getByTestId("ceremony-continue")).toHaveTextContent("Weiter");
+    fireEvent.click(screen.getByTestId("ceremony-continue"));
+    expect(screen.getByTestId("ceremony-stage")).toHaveAttribute("data-phase", "level");
+    expect(screen.getByTestId("ceremony-levelup")).toBeInTheDocument();
+    expect(screen.queryByTestId("ceremony-grid")).toBeNull();
+    expect(screen.queryByTestId("ceremony-one-by-one")).toBeNull();
+    expect(screen.getByTestId("ceremony-heading")).toHaveTextContent("Prestige");
+    expect(screen.getAllByTestId("ceremony-particles")).toHaveLength(1);
+    expect(screen.getByTestId("ceremony-continue")).toHaveTextContent("Fertig");
+  });
+
+  it("schließt nur einmal: Doppelklick auf „Fertig“, danach Escape und Überspringen", () => {
+    const { onClose } = renderPlan({ tiers: three() });
+    fireEvent.click(screen.getByTestId("ceremony-continue"));
+    fireEvent.click(screen.getByTestId("ceremony-continue"));
+    fireEvent.keyDown(document, { key: "Escape" });
+    fireEvent.click(screen.getByTestId("achievement-unlock-close"));
+    fireEvent.click(screen.getByTestId("achievement-unlock-overlay"));
+    expect(onClose).toHaveBeenCalledTimes(1);
   });
 
   it("Legendär in der Reihe bekommt seine Banner", () => {

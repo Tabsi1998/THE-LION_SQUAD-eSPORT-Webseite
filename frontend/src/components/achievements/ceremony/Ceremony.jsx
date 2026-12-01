@@ -259,7 +259,8 @@ export function Ceremony({ plan, onClose, user = null, reduced = false, autoClos
   const rootRef = useRef(null);
   const primaryRef = useRef(null);
 
-  const overview = isStack && mode === "overview";
+  // Die Übersicht gilt nur, solange Abzeichen dran sind - im Level-Aufstieg danach steht dessen Bühne (Review #2740).
+  const overview = isStack && mode === "overview" && phase === "badge";
   const oneByOne = isStack && mode === "single";
   const total = isStack ? plan.items.length : 1;
   const last = !oneByOne || index >= total - 1;
@@ -293,22 +294,34 @@ export function Ceremony({ plan, onClose, user = null, reduced = false, autoClos
     playCeremonySound(itemSound, { user: soundState.current.user, force: sound === "on" });
   }, [itemSound, index, sound]);
 
+  // Schließen nur einmal (Review #2740): ein Doppelklick, Escape oder Tipp während des Ausblendens darf kein zweites
+  // „weiter“ an die Warteschlange schicken - sonst gälte das nächste Paket als gesehen, ohne je da gewesen zu sein.
+  const closedRef = useRef(false);
+  const close = useCallback(() => {
+    if (closedRef.current) return;
+    closedRef.current = true;
+    onClose?.();
+  }, [onClose]);
+
   // Weiter: zum nächsten Erfolg, dann zum Level-Aufstieg (falls einer dabei ist), dann zu.
   const advance = useCallback(() => {
+    if (closedRef.current) return;
     if (phase === "badge" && oneByOne && index < total - 1) { setIndex((i) => i + 1); return; }
     if (phase === "badge" && plan.levelUp && !isLevelOnly) { setPhase("level"); return; }
-    onClose?.();
-  }, [phase, oneByOne, index, total, plan.levelUp, isLevelOnly, onClose]);
+    close();
+  }, [phase, oneByOne, index, total, plan.levelUp, isLevelOnly, close]);
 
-  // Automatisch weiter, außer die Maus liegt drauf.
-  const waitMs = levelPhase && !isLevelOnly ? 6000 : (overview || isRecount || isLevelOnly || !oneByOne) ? (reduced ? Math.min(plan.duration, 4500) : plan.duration) : stepDuration;
+  // Automatisch weiter, außer die Maus liegt drauf. Die Sammel-Verleihung bleibt offen, bis man klickt (Fabian 01.12.):
+  // Übersicht, letzter Erfolg und der Aufstieg danach warten - nur „Einzeln ansehen“ blättert von selbst weiter.
+  const autoNext = !isStack || (oneByOne && phase === "badge" && index < total - 1);
+  const waitMs = levelPhase && !isLevelOnly ? 6000 : (isRecount || isLevelOnly || !oneByOne) ? (reduced ? Math.min(plan.duration, 4500) : plan.duration) : stepDuration;
   useEffect(() => {
-    if (!autoClose || paused) return undefined;
+    if (!autoClose || paused || !autoNext) return undefined;
     const timer = setTimeout(advance, waitMs);
     return () => clearTimeout(timer);
-  }, [autoClose, paused, waitMs, advance, mode, index, phase]);
+  }, [autoClose, paused, autoNext, waitMs, advance, mode, index, phase]);
 
-  const cardRef = useModalBehavior(true, () => onClose?.());
+  const cardRef = useModalBehavior(true, close);
   // Der Fokus liegt immer auf dem Hauptknopf - auch nach „Einzeln ansehen“ und bei jedem nächsten Erfolg.
   useEffect(() => {
     primaryRef.current?.focus?.({ preventScroll: true });
@@ -378,7 +391,7 @@ export function Ceremony({ plan, onClose, user = null, reduced = false, autoClos
       // übernimmt framer beim Schließen.
       initial={false}
       exit={{ opacity: 0, transition: motionTransition("fast") }}
-      onClick={(event) => { if (event.target?.hasAttribute?.("data-ceremony-empty")) onClose?.(); }}
+      onClick={(event) => { if (event.target?.hasAttribute?.("data-ceremony-empty")) close(); }}
       data-ceremony-empty=""
     >
       {/* Ein Tipp ins Leere (Hintergrund, Rand) schließt wie bisher - auf Text, Medaillen und Knöpfe nicht. */}
@@ -386,7 +399,7 @@ export function Ceremony({ plan, onClose, user = null, reduced = false, autoClos
       {legendary && !reduced && <LegendBanners key={`${stageKey}-banners`} />}
       {showBadge && !overview && sequence === "diamond" && !reduced && <span className="tls-ceremony__prism" data-testid="ceremony-prism" aria-hidden="true" />}
       {showBadge && sequence === "category" && !reduced && <span className="tls-ceremony__flood" data-testid="ceremony-flood" aria-hidden="true" />}
-      {particles && <Particles key={`${stageKey}-particles`}kind={particles.kind} budget={particles.budget} delay={particles.delay || 0} reduced={reduced} />}
+      {particles && <Particles key={`${stageKey}-particles`} kind={particles.kind} budget={particles.budget} delay={particles.delay || 0} reduced={reduced} />}
       <span className="tls-ceremony__live-text" aria-live="polite" data-testid="ceremony-live">{liveText}</span>
 
       <div
@@ -404,7 +417,7 @@ export function Ceremony({ plan, onClose, user = null, reduced = false, autoClos
               {muted ? <VolumeX className="w-5 h-5" aria-hidden="true" /> : <Volume2 className="w-5 h-5" aria-hidden="true" />}
             </button>
           </div>
-          <button type="button" onClick={() => onClose?.()} data-testid="achievement-unlock-close" className={`${BUTTON} tls-btn--quiet tls-ceremony__skip`}>
+          <button type="button" onClick={close} data-testid="achievement-unlock-close" className={`${BUTTON} tls-btn--quiet tls-ceremony__skip`}>
             {skipLabel}
           </button>
         </div>
@@ -463,13 +476,13 @@ export function Ceremony({ plan, onClose, user = null, reduced = false, autoClos
               </button>
             )}
             {isRecount && showBadge && (
-              <Link to="/u/me?tab=achievements" onClick={onClose} className={`${BUTTON} tls-btn--secondary`} data-testid="ceremony-recount-link">Alle ansehen</Link>
+              <Link to="/u/me?tab=achievements" onClick={close} className={`${BUTTON} tls-btn--secondary`} data-testid="ceremony-recount-link">Alle ansehen</Link>
             )}
             {(sequence === "first" || (overview && plan.firstEver)) && showBadge && (
-              <Link to="/achievements" onClick={onClose} className={`${BUTTON} tls-btn--secondary`} data-testid="ceremony-showcase-link">Zum Schaukasten</Link>
+              <Link to="/achievements" onClick={close} className={`${BUTTON} tls-btn--secondary`} data-testid="ceremony-showcase-link">Zum Schaukasten</Link>
             )}
             {legendary && (
-              <Link to={shareTo} onClick={onClose} className={`${BUTTON} tls-btn--secondary`} data-testid="ceremony-photo-mode"><Camera className="w-4 h-4" aria-hidden="true" /> Fotomodus</Link>
+              <Link to={shareTo} onClick={close} className={`${BUTTON} tls-btn--secondary`} data-testid="ceremony-photo-mode"><Camera className="w-4 h-4" aria-hidden="true" /> Fotomodus</Link>
             )}
             <button ref={primaryRef} type="button" onClick={advance} className={`${BUTTON} tls-btn--primary`} data-testid="ceremony-continue">
               {primaryLabel}
