@@ -84,8 +84,9 @@ async def _view(db, sponsor: dict, draft: dict | None = None, *, force_prices: b
     stored = await db[sponsor_report.REPORTS].find_one({"sponsor_id": sponsor["id"]}, {"_id": 0})
     if draft is None:
         draft = {**defaults, **{key: stored[key] for key in defaults if stored and key in stored}}
-    start = sponsor_report.parse_day(draft.get("period_start")) or sponsor_report.parse_day(defaults["period_start"])
-    end = sponsor_report.parse_day(draft.get("period_end")) or sponsor_report.parse_day(defaults["period_end"])
+    # Gezählt wird im gewählten Zeitraum (leer: die Vorgabe), aber nie vor dem Sponsor selbst - und so steht er im PDF.
+    start, end = sponsor_report.effective_period(sponsor, draft, now)
+    counted_draft = {**draft, "period_start": start.isoformat(), "period_end": end.isoformat()}
     sponsor = {**sponsor, "pdf_logo_url": sponsor_images.pick(sponsor, "logo", "light")[0]}
     proof = await sponsor_report.proof(db, sponsor, start, end, now)
     items = await sponsor_report.items_of(db, sponsor["id"], start, end)
@@ -108,7 +109,7 @@ async def _view(db, sponsor: dict, draft: dict | None = None, *, force_prices: b
         "prices": price_state, "tiers": tiers, "offer_tiers": offer.get("tiers") or [],
         "upgrade_tier": sponsor_report.upgrade_tier(draft.get("offer_tier") or sponsor_report.tier_of(sponsor), benefits, price_state["by_tier"]),
         "club": club,
-        "document": sponsor_report.document(sponsor=sponsor, draft=draft, proof_data=proof, items=items, counted=counted,
+        "document": sponsor_report.document(sponsor=sponsor, draft=counted_draft, proof_data=proof, items=items, counted=counted,
                                             labels=sponsoring_routes.AUTO_NUMBERS, benefits=benefits, price_state=price_state, club=club, now=now),
     }
 

@@ -140,14 +140,19 @@ test("Eigene Ergänzung anlegen und löschen", async () => {
 test("Anderer Zeitraum zählt neu (ohne zu speichern); Ende vor Beginn sperrt Speichern", async () => {
   renderSheet();
   await screen.findByTestId("sponsor-report-status");
-  apiMock.post.mockResolvedValue({ data: { ...VIEW, proof: { ...VIEW.proof, start: "2026-06-20", events: [VIEW.proof.events[1]] } } });
+  apiMock.post.mockResolvedValue({ data: { ...VIEW, proof: { ...VIEW.proof, start: "2026-06-20", since: "2026-01-01", events: [VIEW.proof.events[1]] } } });
   fireEvent.change(screen.getByTestId("sponsor-report-period-start"), { target: { value: "2026-06-20" } });
   await waitFor(() => expect(apiMock.post).toHaveBeenCalledWith("/sponsoring/reports/s-gold/preview", expect.objectContaining({ period_start: "2026-06-20" })));
   fireEvent.click(screen.getByTestId("sponsor-report-tab-leistungen"));
-  expect(await screen.findByText("Events mit Logo (1)")).toBeInTheDocument();
+  expect(await screen.findByText("Event-Seiten mit Logo (1)")).toBeInTheDocument();
   expect(apiMock.put).not.toHaveBeenCalled();
 
+  // Vor dem Sponsor gewählt: der Hinweis, ab wann wirklich gezählt wird.
   fireEvent.click(screen.getByTestId("sponsor-report-tab-eckdaten"));
+  expect(screen.queryByTestId("sponsor-report-since")).toBeNull();
+  fireEvent.change(screen.getByTestId("sponsor-report-period-start"), { target: { value: "2025-06-01" } });
+  expect(await screen.findByTestId("sponsor-report-since")).toHaveTextContent("Gezählt wird ab Do 1. Jänner – davor gab es den Sponsor noch nicht.");
+  fireEvent.change(screen.getByTestId("sponsor-report-period-start"), { target: { value: "2026-06-20" } });
   fireEvent.change(screen.getByTestId("sponsor-report-period-end"), { target: { value: "2026-01-01" } });
   expect(screen.getByRole("alert")).toHaveTextContent("Das Ende liegt vor dem Beginn.");
   fireEvent.click(screen.getByTestId("sponsor-report-save"));

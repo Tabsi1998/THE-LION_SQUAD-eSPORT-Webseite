@@ -343,12 +343,13 @@ Verlängerungsangebot, im Stil der Paketbeschreibung „Sponsoring“. Verschick
 es selbst. Das Blatt hat vier Reiter in der Reihenfolge des PDFs; ein Punkt am Reiter heißt „noch nicht gespeichert“:
 
 - **Eckdaten:** Stufe, Laufzeit und Ansprechperson des Sponsors (zu ändern unter **Sponsor bearbeiten** bzw. in Dolibarr), der
-  **Zeitraum des Berichts** (Vorgabe: die Laufzeit; ohne Laufzeit das letzte Jahr bis heute), der **Betrag** – der Preis der
+  **Zeitraum des Berichts** (Vorgabe: die Laufzeit; ohne Laufzeit-Beginn ab dem Tag, an dem der Sponsor angelegt wurde; gezählt
+  wird nie vor dem Sponsor selbst, auch wenn du früher wählst), der **Betrag** – der Preis der
   Dolibarr-Leistung der Stufe (`SPO-GOLD` …) oder ein eigener – und die Vereinsdaten (Name, Anschrift, ZVR, Kontakt) aus Dolibarr
   bzw. aus **Verein → Vereinsdaten**.
 - **Leistungen:** was die Website im Zeitraum bis heute weiß, nach den heutigen Haken des Sponsors – Sponsorenseite und LionsAPP,
-  Startseite, Fußzeile, E-Mails (nur die ersten drei Sponsoren mit Logo), **Events mit Logo** (dieselbe Regel wie die Event-Seite,
-  ohne interne und abgesagte), **Turniere**, deren PDFs das Logo tragen (nur, wenn der Sponsor unter den ersten sechs im Fuß
+  Startseite, Fußzeile, E-Mails (nur die ersten drei Sponsoren mit Logo), **Event-Seiten mit Logo** (gezählt wird die Seite des
+  Events auf der Website, mit derselben Regel wie dort – was vor Ort hing, ist eine eigene Ergänzung), **Turniere**, deren PDFs das Logo tragen (nur, wenn der Sponsor unter den ersten sechs im Fuß
   steht), **„präsentiert von“** je Runde und Sponsor-Moment bzw. Laufband am TV. Gezählte Aufrufe, gedruckte PDFs oder wie lange
   die TV-Ansicht lief, hält niemand fest – das steht deshalb nicht im Bericht (Reichweite folgt mit #1955). Haken weg = fehlt im PDF.
   **Eigene Ergänzungen** (Datum, auf Wunsch ein Event, Text – etwa „Rollup bei der Frühjahrsmesse“) bleiben beim Sponsor und

@@ -313,6 +313,35 @@ async def test_long_package_breaks_over_pages_and_last_pdf_only_after_success(fl
 
 
 @pytest.mark.asyncio
+async def test_period_starts_when_the_sponsor_started(flow):
+    """Der Zeitraum beginnt frühestens mit dem Sponsor: Laufzeit-Beginn, sonst der Tag, an dem er angelegt wurde - kein Event
+    aus der Zeit davor (Review #2723). Im PDF heißt es ehrlich „Event-Seiten mit Logo“: gezählt wird die Seite, nicht die
+    Veranstaltung vor Ort."""
+    await seed(flow)
+    await editor(flow)
+    await flow.db.sponsors.insert_one({"id": "s-new", "name": "Neu GmbH", "tier": "silver", "is_active": True, "show_on_events": True,
+                                       "event_ids": [], "created_at": "2026-03-01T10:00:00+00:00"})
+    fresh = (await flow.get("/api/sponsoring/reports/s-new")).json()
+    assert (fresh["draft"]["period_start"], fresh["draft"]["period_end"]) == ("2026-03-01", "2026-09-25")
+    # Die Herbst-LAN 2025 lag vor dem Sponsor - bisher stand sie im Bericht.
+    assert [row["key"] for row in fresh["proof"]["events"]] == ["event:e1"]
+    assert fresh["proof"]["since"] == "2026-03-01"
+
+    # Früher gewählt: gezählt wird trotzdem erst ab dem Laufzeit-Beginn, und so steht es auch im PDF.
+    draft = (await flow.get("/api/sponsoring/reports/s-gold")).json()["draft"]
+    early = (await flow.post("/api/sponsoring/reports/s-gold/preview", json={**draft, "period_start": "2025-01-01"})).json()
+    assert early["proof"]["start"] == "2026-01-01" and "event:e2" not in [row["key"] for row in early["proof"]["events"]]
+    assert early["document"]["period"] == "01.01.2026 – 31.12.2026"
+    # Ein leerer Entwurf nimmt die Vorgabe - das PDF hat immer einen Zeitraum.
+    empty = (await flow.post("/api/sponsoring/reports/s-gold/preview", json={})).json()
+    assert empty["document"]["period"] == "01.01.2026 – 31.12.2026"
+
+    pdf = await flow.post("/api/sponsoring/reports/s-gold/pdf", json=draft)
+    text = pdf_text(pdf.content)
+    assert "Event-Seiten mit Logo (2)" in text and "Events mit Logo" not in text
+
+
+@pytest.mark.asyncio
 async def test_sponsor_without_term_and_bad_periods(flow):
     await seed(flow)
     await editor(flow)

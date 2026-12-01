@@ -2173,7 +2173,8 @@ def _report_proof(proof: dict, styles: dict, width: float) -> list:
         story.append(Paragraph("Website, App und E-Mails", styles["h2"]))
         story.extend(Paragraph(_report_text(line), styles["bullet"], bulletText="•") for line in proof["web"])
     if proof.get("events"):
-        story.append(Paragraph(f"Events mit Logo ({len(proof['events'])})", styles["h2"]))
+        # Gezählt ist die Seite des Events auf der Website - was vor Ort hing, steht unter „Weitere Leistungen“.
+        story.append(Paragraph(f"Event-Seiten mit Logo ({len(proof['events'])})", styles["h2"]))
         story.append(_report_table(["Datum", "Event"], [[escape(row["day"]), _report_text(row["name"])] for row in proof["events"]],
                                    [2.8 * cm, width - 2.8 * cm], styles))
     if proof.get("pdf") or proof.get("tournaments"):

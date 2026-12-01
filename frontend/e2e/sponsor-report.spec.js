@@ -117,7 +117,7 @@ for (const [label, width, height] of WIDTHS) {
 
       await sheet.getByTestId("sponsor-report-tab-leistungen").click();
       const proof = sheet.getByRole("tabpanel", { name: "Leistungen" });
-      await expect(proof).toContainText("Events mit Logo (2)");
+      await expect(proof).toContainText("Event-Seiten mit Logo (2)");
       await proof.getByTestId("sponsor-report-keep-event:e1").uncheck();
       await expect(sheet.getByTestId("sponsor-report-tab-dirty-leistungen")).toBeVisible();
       // Eigene Ergänzung: Datum im Kalender, Event, Text.

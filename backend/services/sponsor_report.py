@@ -124,12 +124,28 @@ def filename(sponsor_name: str, year: int) -> str:
 
 # ---------------------------------------------------------------- Vorgaben
 
+def sponsor_since(sponsor: dict) -> date | None:
+    """Ab wann es den Sponsor gibt: der Beginn der Laufzeit, sonst der Tag, an dem er auf der Website angelegt wurde. Davor
+    kann kein Logo zu sehen gewesen sein - der Bericht zählt frühestens ab hier (Review #2723)."""
+    return parse_day(sponsor.get("contract_start")) or vienna_day(sponsor.get("created_at"))
+
+
 def default_period(sponsor: dict, now: date) -> tuple[date, date]:
-    """Zeitraum des Berichts: die Laufzeit des Sponsors. Ohne Beginn ein Jahr bis zum Ende, ohne Ende bis heute."""
-    start, end = parse_day(sponsor.get("contract_start")), parse_day(sponsor.get("contract_end"))
-    end = end or now
-    if not start or start > end:
-        start = _one_year_before(end)
+    """Zeitraum des Berichts: die Laufzeit des Sponsors, ohne Ende bis heute. Ohne Laufzeit-Beginn ab dem Tag, an dem der
+    Sponsor angelegt wurde; weiß die Website auch das nicht (alte Einträge), das letzte Jahr."""
+    since, end = sponsor_since(sponsor), parse_day(sponsor.get("contract_end")) or now
+    start = since if since and since <= end else _one_year_before(end)
+    return start, end
+
+
+def effective_period(sponsor: dict, draft: dict, now: date) -> tuple[date, date]:
+    """Der Zeitraum, der wirklich zählt: der gewählte (sonst die Vorgabe), aber nie vor dem Sponsor selbst."""
+    default_start, default_end = default_period(sponsor, now)
+    start = parse_day(draft.get("period_start")) or default_start
+    end = parse_day(draft.get("period_end")) or default_end
+    since = sponsor_since(sponsor)
+    if since and start < since <= end:
+        start = since
     return start, end
 
 
@@ -427,8 +443,9 @@ async def proof(db, sponsor: dict, start: date, end: date, now: date) -> dict:
             rounds.append({"key": f"round:{row['id']}", "id": row["id"], "day": day.isoformat(), "name": title,
                            "text": f"{title}: {word[0] if len(numbers) == 1 else word[1]} {listed} „präsentiert von“ auf TV und Beamer"})
         rounds.sort(key=lambda row: (row["day"], row["name"]))
-    return {"start": start.isoformat(), "end": end.isoformat(), "until": until.isoformat(), "events": events, "tournaments": tournaments,
-            "rounds": rounds, "placements": places}
+    since = sponsor_since(sponsor)
+    return {"start": start.isoformat(), "end": end.isoformat(), "until": until.isoformat(), "since": since.isoformat() if since else None,
+            "events": events, "tournaments": tournaments, "rounds": rounds, "placements": places}
 
 
 async def items_of(db, sponsor_id: str, start: date | None = None, end: date | None = None) -> list[dict]:

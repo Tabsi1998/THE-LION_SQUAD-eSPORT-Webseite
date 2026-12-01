@@ -281,12 +281,15 @@ function ReportBody({ data, form, set, tab, setTab, dirty, excluded, keep, event
             ["Ansprechperson", [sponsor.contact_name, sponsor.contact_email, sponsor.contact_phone].filter(Boolean).join(" · ") || "nicht eingetragen"],
           ]} />
         </FormSection>
-        <FormSection title="Zeitraum des Berichts" hint="Vorgabe ist die Laufzeit. Gezählt wird nur, was bis heute war.">
+        <FormSection title="Zeitraum des Berichts" hint="Vorgabe ist die Laufzeit, ohne Laufzeit ab dem Tag, an dem der Sponsor angelegt wurde. Gezählt wird nur, was bis heute war.">
           <FormGrid>
             <GermanDateField id="sponsor-report-period-start" label="Von" value={form.period_start} onChange={(v) => set("period_start", v)} testId="sponsor-report-period-start" allowFuture minYear={2015} />
             <GermanDateField id="sponsor-report-period-end" label="Bis" value={form.period_end} onChange={(v) => set("period_end", v)} testId="sponsor-report-period-end" allowFuture minYear={2015}
               error={periodWrong ? "Das Ende liegt vor dem Beginn." : undefined} />
           </FormGrid>
+          {proof.since && form.period_start && form.period_start < proof.since && (
+            <p className="tls-type-small text-white/60" data-testid="sponsor-report-since">Gezählt wird ab {day(proof.since)} – davor gab es den Sponsor noch nicht.</p>
+          )}
         </FormSection>
         <FormSection title="Betrag" hint={dolibarrAmount(tier) ? `Leer lassen für den Preis der Dolibarr-Leistung ${tierRow(tier)?.ref}: ${euroText(dolibarrAmount(tier))}.` : "Dolibarr liefert für diese Stufe keinen Preis. Ohne eigenen Betrag fehlt er im PDF."}>
           <TextField label="Eigener Betrag in Euro" value={form.current_amount} onChange={(v) => set("current_amount", v)} placeholder={dolibarrAmount(tier) ? "" : "z. B. 1.000"} testId="sponsor-report-current-amount" />
@@ -311,10 +314,12 @@ function ReportBody({ data, form, set, tab, setTab, dirty, excluded, keep, event
           ))}
           {sponsor.is_active === false && <Empty>Archiviert: auf der Website steht der Sponsor nicht.</Empty>}
         </FormSection>
-        <FormSection title={`Events mit Logo (${(proof.events || []).length})`} hint={sponsor.show_on_events ? "Wie die Event-Seite: eigene Auswahl am Event, sonst „bei allen“ bzw. „bei ausgewählten Events“ am Sponsor." : "Der Haken „Events“ ist beim Sponsor aus."}>
+        <FormSection title={`Event-Seiten mit Logo (${(proof.events || []).length})`} hint={sponsor.show_on_events
+          ? "Gezählt wird die Seite des Events auf der Website (wie dort: eigene Auswahl am Event, sonst „bei allen“ bzw. „bei ausgewählten Events“ am Sponsor). Was vor Ort hing, trägst du unten als Ergänzung ein."
+          : "Der Haken „Events“ ist beim Sponsor aus."}>
           {(proof.events || []).length ? proof.events.map((row) => (
             <CheckField key={row.key} label={row.name} hint={day(row.day)} checked={!excluded.has(row.key)} onChange={(on) => keep(row.key, on)} testId={`sponsor-report-keep-${row.key}`} />
-          )) : <Empty>Keine Events mit Logo im Zeitraum.</Empty>}
+          )) : <Empty>Keine Event-Seiten mit Logo im Zeitraum.</Empty>}
         </FormSection>
         <FormSection title="Turniere und Turnier-PDFs" hint="Ob ein PDF gedruckt wurde, weiß die Website nicht – gezählt werden die Turniere, deren PDFs das Logo tragen.">
           {(proof.placements || []).filter((row) => row.group === "pdf").map((row) => (
