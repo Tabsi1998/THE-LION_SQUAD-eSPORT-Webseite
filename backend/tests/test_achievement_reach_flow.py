@@ -503,20 +503,24 @@ def test_meta_ziele_sind_erreichbar_und_der_text_nennt_die_kategorien():
 def test_retired_im_katalog_mit_grund():
     groups = {g["code"]: g for g in catalog.ACHIEVEMENT_GROUPS}
     retired = {code for code, g in groups.items() if g.get("retired")}
-    # Rundgang: einen Rundgang gibt es nicht - niemand konnte ihn schaffen (Wächter: test_achievement_signal_guard_unit.py).
-    assert retired == {"founding_member", "lan_founder", "beta_tester", "grand_prix", "tutorial"}
+    assert retired == {"founding_member", "lan_founder", "beta_tester", "grand_prix"}
     assert all(groups[code]["retired_reason"] for code in retired)
     assert groups["comeback"].get("retired") is None, "Comeback zählt jetzt über die Liga-Maps"
+    # Rundgang (#2690): Seit es ihn gibt, ist der Erfolg wieder zu schaffen (Wächter: test_achievement_signal_guard_unit.py).
+    assert groups["tutorial"].get("retired") is None
 
 
-def test_profil_ist_ohne_rundgang_abschliessbar():
-    """Der Rundgang war nie zu schaffen und hielt „Profil & Konto“ (und damit Hundert Prozent) für alle offen."""
+def test_profil_ist_mit_rundgang_abschliessbar():
+    """Der Rundgang (#2690) gehört wieder zu „Profil & Konto“: Kategorie-Meister und Hundert Prozent brauchen ihn - und ohne
+    ihn ist die Kategorie nicht fertig."""
     groups = {g["code"]: catalog.apply_category_overrides(g) for g in catalog.ACHIEVEMENT_GROUPS}
     tiers = list(catalog.ACHIEVEMENT_TIERS)
     profile = [t for t in tiers if reach.reachable(t, groups.get(t["group_code"])) and groups[t["group_code"]]["category"] == "profile"]
-    assert "tutorial_1" not in {t["code"] for t in profile}
+    assert "tutorial_1" in {t["code"] for t in profile}
     progress = reach.category_progress(groups, tiers, {t["code"] for t in profile})
     assert progress["profile"]["complete"] is True
+    without_tour = reach.category_progress(groups, tiers, {t["code"] for t in profile} - {"tutorial_1"})
+    assert without_tour["profile"]["complete"] is False
 
 
 # ------------------------------------------------------------------ 3. Comeback und Kartenkenner
