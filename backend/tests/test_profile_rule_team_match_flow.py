@@ -245,6 +245,138 @@ async def test_matchchat_gesendete_nachricht_traegt_own(flow):
     assert sent.json()["own"] is True and sent.json()["user_id"] == world["people"]["offen"]["id"]
 
 
+@pytest.mark.asyncio
+async def test_matchchat_name_fuer_zuschauer_nur_gelistet_oder_einzelanmeldung(flow):
+    """Einzelanmeldung: der Name der Anmeldung (steht ohnehin in der Teilnehmerliste), ohne Bild. Gelistet ohne Anzeigenamen:
+    der Benutzername. Alle anderen - hier eine Turnierleitung mit privatem Profil - „Spieler“ ohne Bild."""
+    from services.profile_avatars import HIDDEN_PERSON_NAME
+
+    world = await match_world(flow)
+    people, first = world["people"], world["matches"][0]
+    await flow.db.tournament_registrations.update_one({"tournament_id": world["tournament"]["id"], "user_id": people["verborgen"]["id"]},
+                                                      {"$set": {"display_name": "Probe Startname"}})
+    lead_private = await person(flow, "leitung-privat", public=False)
+    lead_listed = await person(flow, "leitung-offen", display_name=None)
+    await say(flow, first, lead_private, "Probe Leitung privat")
+    await say(flow, first, lead_listed, "Probe Leitung offen")
+    for label, viewer in (("anonym", None), ("fremd", await person(flow, "zaungast"))):
+        flow.act_as(viewer)
+        res = await flow.get(f"/api/matches/{first}/chat")
+        rows = by_text(res.json())
+        assert rows["Probe eins"]["author"] == {"display_name": "Probe Startname", "avatar_url": None}, label
+        assert people["verborgen"]["display_name"] not in res.text, f"{label}: der Name der Anmeldung, nicht der des Kontos"
+        assert rows["Probe Leitung privat"]["author"] == {"display_name": HIDDEN_PERSON_NAME, "avatar_url": None}, label
+        assert leaks(res.text, lead_private) == [], label
+        assert rows["Probe Leitung offen"]["author"] == {"display_name": lead_listed["username"], "avatar_url": face("leitung-offen")}, label
+        assert lead_listed["id"] not in res.text, f"{label}: auch gelistet keine Kennung"
+
+
+async def team_entry(flow, tournament: dict, team: dict, owner: dict, *, squad_id: str | None = None) -> dict:
+    reg = {"id": new_id(), "tournament_id": tournament["id"], "user_id": owner["id"], "team_id": team["id"], "display_name": team["name"],
+           "registration_type": "team", "status": "approved", **({"squad_id": squad_id} if squad_id else {})}
+    await flow.db.tournament_registrations.insert_one(dict(reg))
+    return reg
+
+
+async def duel(flow, tournament: dict, regs: list[dict]) -> str:
+    match_id = new_id()
+    await flow.db.matches_v2.insert_one({"id": match_id, "tournament_id": tournament["id"], "status": "scheduled", "round": 1,
+                                         "slots": [{"slot": index + 1, "status": "filled", "registration_id": reg["id"]}
+                                                   for index, reg in enumerate(regs)]})
+    return match_id
+
+
+async def team_match_world(flow) -> dict:
+    """Ein Teamspiel (ganzes Team) und ein Co-Team-Spiel gegen dasselbe Team. ``privat`` ist einfaches Mitglied mit privatem
+    Profil, ``kader`` steht privat im Co-Team, ``mitglied`` ist einfaches Mitglied und im Co-Team, ``gegner`` leitet die
+    Gegenseite."""
+    p = {
+        "chef": await person(flow, "rudel-chef"),
+        "privat": await person(flow, "rudel-privat", public=False),
+        "mitglied": await person(flow, "rudel-mitglied"),
+        "kader": await person(flow, "kader-privat", public=False),
+        "gegner": await person(flow, "gegner-chef", public=False),
+    }
+    rudel = {"id": new_id(), "name": "Probe Rudel", "tag": "PRL", "leader_id": p["chef"]["id"], "co_leader_ids": [], "is_public": True,
+             "member_ids": [p[key]["id"] for key in ("chef", "privat", "mitglied", "kader")], "join_code": "Ru4dL7"}
+    rivals = {"id": new_id(), "name": "Probe Gegner", "tag": "PGG", "leader_id": p["gegner"]["id"], "co_leader_ids": [], "is_public": True,
+              "member_ids": [p["gegner"]["id"]], "join_code": "Gg8nR2"}
+    await flow.db.teams.insert_many([dict(rudel), dict(rivals)])
+    squad = {"id": new_id(), "team_id": rudel["id"], "name": "Probe Kader", "status": "active",
+             "member_ids": [p["kader"]["id"], p["mitglied"]["id"]]}
+    await flow.db.team_squads.insert_one(dict(squad))
+
+    team_cup = await flow.create_tournament(status="live", team_mode="team", team_size=2)
+    team_match = await duel(flow, team_cup, [await team_entry(flow, team_cup, rudel, p["chef"]), await team_entry(flow, team_cup, rivals, p["gegner"])])
+    await say(flow, team_match, p["privat"], "Probe Team privat")
+    await say(flow, team_match, p["chef"], "Probe Team Chef")
+    await say(flow, team_match, p["gegner"], "Probe Gegner")
+
+    squad_cup = await flow.create_tournament(status="live", team_mode="team", team_size=2)
+    squad_match = await duel(flow, squad_cup, [await team_entry(flow, squad_cup, rudel, p["chef"], squad_id=squad["id"]),
+                                               await team_entry(flow, squad_cup, rivals, p["gegner"])])
+    await say(flow, squad_match, p["kader"], "Probe Kader")
+    return {"people": p, "team_match": team_match, "squad_match": squad_match}
+
+
+async def no_second_factor_admin(flow) -> dict:
+    admin = await flow.add_user(role="superadmin", name="Probe Admin ohne 2FA")
+    return {**admin, "auth_mfa_verified": False}
+
+
+@pytest.mark.asyncio
+async def test_matchchat_teamspiel_zuschauer_und_beteiligte(flow):
+    from services.profile_avatars import HIDDEN_PERSON_NAME
+
+    world = await team_match_world(flow)
+    p, match_id = world["people"], world["team_match"]
+    for label, viewer in (("anonym", None), ("admin_ohne_2fa", await no_second_factor_admin(flow))):
+        flow.act_as(viewer)
+        res = await flow.get(f"/api/matches/{match_id}/chat")
+        assert res.status_code == 200, f"{label}: {res.text}"
+        rows = by_text(res.json())
+        # Ein Teammitglied steht nicht einzeln in der Teilnehmerliste: privat heißt hier „Spieler“ ohne Bild.
+        assert rows["Probe Team privat"]["author"] == {"display_name": HIDDEN_PERSON_NAME, "avatar_url": None}, label
+        assert rows["Probe Gegner"]["author"] == {"display_name": HIDDEN_PERSON_NAME, "avatar_url": None}, label
+        assert rows["Probe Team Chef"]["author"] == {"display_name": p["chef"]["display_name"], "avatar_url": face("rudel-chef")}, label
+        assert rows["Probe Team privat"]["user_id"].startswith("anon-") and rows["Probe Team privat"]["user_id"] != rows["Probe Gegner"]["user_id"], label
+        for key in ("privat", "gegner"):
+            assert leaks(res.text, p[key]) == [], f"{label}: {key}"
+        assert p["chef"]["id"] not in res.text and p["chef"]["username"] not in res.text, label
+
+    viewers = {"einfaches_teammitglied": p["mitglied"], "gegner_leitung": p["gegner"], "selbst": p["privat"],
+               "admin_mit_2fa": await flow.add_user(role="superadmin", name="Probe Admin mit 2FA")}
+    for label, viewer in viewers.items():
+        flow.act_as(viewer)
+        res = await flow.get(f"/api/matches/{match_id}/chat")
+        rows = by_text(res.json())
+        assert rows["Probe Team privat"]["user_id"] == p["privat"]["id"], label
+        assert rows["Probe Team privat"]["author"]["username"] == p["privat"]["username"], label
+        assert rows["Probe Gegner"]["author"]["id"] == p["gegner"]["id"], label
+        assert rows["Probe Team privat"]["own"] is (label == "selbst"), label
+        assert "anon-" not in res.text, label
+        assert (face("rudel-privat") in res.text) is (label == "selbst"), f"{label}: das Bild nach der Regel aus #2676"
+
+
+@pytest.mark.asyncio
+async def test_matchchat_coteam_zuschauer_und_beteiligte(flow):
+    from services.profile_avatars import HIDDEN_PERSON_NAME
+
+    world = await team_match_world(flow)
+    p, match_id = world["people"], world["squad_match"]
+    for label, viewer in (("anonym", None), ("admin_ohne_2fa", await no_second_factor_admin(flow))):
+        flow.act_as(viewer)
+        res = await flow.get(f"/api/matches/{match_id}/chat")
+        assert res.status_code == 200, f"{label}: {res.text}"
+        row = by_text(res.json())["Probe Kader"]
+        assert row["author"] == {"display_name": HIDDEN_PERSON_NAME, "avatar_url": None} and row["user_id"].startswith("anon-"), label
+        assert leaks(res.text, p["kader"]) == [], label
+    for label, viewer in (("kader_mitglied", p["mitglied"]), ("hauptteam_leitung", p["chef"]), ("gegner_leitung", p["gegner"])):
+        flow.act_as(viewer)
+        row = by_text((await flow.get(f"/api/matches/{match_id}/chat")).json())["Probe Kader"]
+        assert row["user_id"] == p["kader"]["id"] and row["author"]["username"] == p["kader"]["username"], label
+
+
 # ---------------------------------------------------------------------------------------------------------------- Turnier-Chat
 
 @pytest.mark.asyncio
