@@ -633,6 +633,32 @@ Website immer; ändert der Verein den Text, stehen beide Fassungen da, die alte 
 schon einmal gelesen hat (das Modul liefert nur die aktuelle; die Website legt jede gelesene Fassung in
 `consent_text_versions` ab).
 
+## Sponsoren und Partner aus Dolibarr (#405, #2694)
+
+Mit dem Schalter *Dolibarr → Funktionen → Sponsoren und Partner aus Dolibarr* führt Dolibarr die Sponsoren- und
+Partnerliste der Website. Gelesen wird stündlich und auf Knopfdruck („Jetzt nachlesen“).
+
+- **Kategorien:** Geschäftspartner in einer Kunden-Kategorie für Sponsoren und einer für Partner. Die Namen stellt
+  ihr im Admin ein (Vorgabe „Sponsor“ und „Partner“), Groß- und Kleinschreibung zählen nicht.
+- **Stufe bzw. Art:** die Unterkategorie. Für Sponsoren erkennt die Website Hauptsponsor, Platin, Gold, Silber und
+  Bronze (auch englisch); ohne Unterkategorie gilt Bronze. Bei Partnern wird der Name der Unterkategorie zur Art.
+- **Laufzeit:** zwei ergänzende Attribute am Geschäftspartner (*Einrichtung → Module/Anwendungen → Geschäftspartner*
+  → Reiter *Ergänzende Attribute*), Typ *Datum*:
+
+  | Code | Bedeutung | Ältere Codes, gelten weiter |
+  | --- | --- | --- |
+  | `laufzeit_von` | Beginn des Sponsorings | `sponsor_start`, `sponsoring_start` |
+  | `laufzeit_bis` | Ende des Sponsorings | `sponsor_end`, `sponsoring_end` |
+
+  Gilt der erste gefüllte Code. Die REST-API schickt Datumsfelder als Unix-Sekunden für Mitternacht in der Zeitzone
+  des Dolibarr-Servers; die Website liest sie als Wiener Tag, damit aus dem 1. Jänner nicht der 31. Dezember wird.
+  Ohne Laufzeit gilt ein Sponsor, solange er in der Kategorie steht.
+- **Ehemalige:** Fällt eine Firma aus der Kategorie oder wird sie in Dolibarr geschlossen, endet ihr Sponsoring zum
+  Stichtag und sie steht bei den ehemaligen Unterstützern.
+- **Was auf der Website bleibt:** Logo (bis Bilder aus Dolibarr kommen, siehe unten), Link, Platzierungen,
+  Reihenfolge, Beschreibung und Notizen. Name, Stufe, Laufzeit, E-Mail und Telefon sind im Admin gesperrt,
+  solange der Schalter an ist.
+
 ## Sponsoren und Partner: Logo und Banner aus Dolibarr (Vereine ab 1.9.0, #880)
 
 Sind Sponsoren und Partner aus Dolibarr eingeschaltet (*Dolibarr → Funktionen*, #405), holt die Website
