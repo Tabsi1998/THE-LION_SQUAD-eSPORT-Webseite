@@ -112,7 +112,9 @@ async def resolve_slug_redirect(raw_path: str, request: Request) -> str | None:
     parts = [part for part in path.strip("/").split("/") if part]
     db = get_db()
     branding = await db.settings.find_one({"id": "branding"}, {"_id": 0}) or {}
-    origin = public_origin(request, branding)
+    # Weiterleitungen gehen auf die eingestellte Domain, ohne sie nur auf den Pfad (relativ) - die Adresse der Anfrage
+    # bestimmt nie das Ziel.
+    origin = configured_origin(branding)
 
     if len(parts) == 1:
         first = parts[0].lower()
@@ -1093,11 +1095,16 @@ def normalize_path(raw_path: str) -> str:
     return path.rstrip("/") or "/"
 
 
-def public_origin(request: Request, branding: dict) -> str:
+def configured_origin(branding: dict) -> str:
+    """Die eingestellte Adresse der Website (Domain in den Grunddaten, sonst ``PUBLIC_URL``/``FRONTEND_URL``) - leer ohne."""
     configured = (branding.get("domain") or os.environ.get("PUBLIC_URL") or os.environ.get("FRONTEND_URL") or "").strip().rstrip("/")
     if configured:
         return configured if configured.startswith(("http://", "https://")) else f"https://{configured}"
-    return str(request.base_url).rstrip("/")
+    return ""
+
+
+def public_origin(request: Request, branding: dict) -> str:
+    return configured_origin(branding) or str(request.base_url).rstrip("/")
 
 
 def absolute_url(value: str | None, origin: str) -> str:

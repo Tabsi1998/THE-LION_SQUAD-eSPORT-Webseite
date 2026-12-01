@@ -133,6 +133,25 @@ async def test_alter_link_leitet_90_tage_weiter(flow):
 
 
 @pytest.mark.asyncio
+async def test_weiterleitung_ohne_domain_bleibt_relativ(flow, monkeypatch):
+    """Ohne eingestellte Domain nennt die Weiterleitung nur den Pfad - der Host der Anfrage zählt nicht. Mit Domain die
+    volle Adresse auf ihr (Runde 5)."""
+    for name in ("PUBLIC_URL", "FRONTEND_URL"):
+        monkeypatch.delenv(name, raising=False)
+    user = await person(flow, "relativ")
+    assert (await change(flow, user, "Neuname-relativ")).status_code == 200
+    flow.act_as(None)
+    seo = await flow.get("/api/seo/meta", params={"path": "/u/altname-relativ"})
+    assert seo.json()["redirect"] == "/u/Neuname-relativ", seo.text
+    preview = await flow.get("/api/seo/preview", params={"path": "/u/altname-relativ"}, follow_redirects=False)
+    assert (preview.status_code, preview.headers["location"]) == (301, "/u/Neuname-relativ")
+
+    await flow.db.settings.update_one({"id": "branding"}, {"$set": {"domain": "verein.example"}}, upsert=True)
+    seo = await flow.get("/api/seo/meta", params={"path": "/u/altname-relativ"})
+    assert seo.json()["redirect"] == "https://verein.example/u/Neuname-relativ"
+
+
+@pytest.mark.asyncio
 async def test_private_profile_leiten_nicht_weiter(flow):
     user = await person(flow, "privat", public=False)
     assert (await change(flow, user, "Neuname-privat")).status_code == 200
