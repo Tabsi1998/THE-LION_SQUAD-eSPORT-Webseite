@@ -15,6 +15,7 @@
 """
 from __future__ import annotations
 
+from services.brand_colors import brand_or_default
 import re
 
 from services import series_logo
@@ -172,7 +173,7 @@ def effective(league: dict | None, season: dict | None = None) -> dict:
     return {
         "emblem_url": (season or {}).get(EMBLEM) or (league or {}).get(EMBLEM) or None,
         "banner": banner_of(season) or banner_of(league),
-        "accent_color": (league or {}).get(ACCENT) or None,
+        "accent_color": brand_or_default((league or {}).get(ACCENT), None),
     }
 
 

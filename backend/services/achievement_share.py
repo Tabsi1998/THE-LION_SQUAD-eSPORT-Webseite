@@ -7,6 +7,7 @@ fremde Besucher nicht, also gehört sie auch auf keine Karte).
 """
 from __future__ import annotations
 
+from services.brand_colors import brand_or_default
 import logging
 
 from PIL import Image, ImageDraw, ImageFilter
@@ -58,7 +59,7 @@ async def share_payload(db, award_id: str) -> dict | None:
         "group_code": group["code"], "group_name": names.name_for(group, form), "category": category_v2(group.get("category")),
         "hidden": bool(group.get("hidden")), "icon": tier.get("icon") or group.get("icon"), "art": tier.get("art"),
         "material": material, "material_name": tier.get("material_name") or MATERIALS.get(material, {}).get("name"),
-        "material_color": tier.get("material_color") or MATERIALS.get(material, {}).get("color", "#FFD700"),
+        "material_color": brand_or_default(tier.get("material_color"), MATERIALS.get(material, {}).get("color", "#FFD700")),
         "rank": int(tier.get("rank") or 0), "level": tier.get("level"), "points": int(tier.get("points") or 0),
         "earned_at": award.get("earned_at"), "holders": rare["holders"], "percent": rare["percent"],
         "user": {"id": user["id"], "username": user.get("username"), "display_name": user.get("display_name") or user.get("username") or "Spieler", "avatar_url": user.get("avatar_url")},

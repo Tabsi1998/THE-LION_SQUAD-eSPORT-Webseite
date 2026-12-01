@@ -15,6 +15,7 @@ Daten je Link 30 Sekunden (``PAYLOAD_TTL_SECONDS``, auch ein „gibt es nicht“
 """
 from __future__ import annotations
 
+from services.brand_colors import brand_or_default
 import time
 import weakref
 
@@ -140,7 +141,7 @@ async def payload(db, league_slug: str, season_slug: str, ref: str, *, hidden, r
         "division": division_label(entry["division"]), "staffel": (tournament.get("league_context") or {}).get("staffel"),
         "rank": int(row["rank"]) if row and record["played"] and row.get("rank") else None, "teams": len(rows),
         "record": record, "final": tournament.get("status") in ("completed", "archived"),
-        "accent": entry["league"].get("accent_color") or share_image.CYAN,
+        "accent": brand_or_default(entry["league"].get("accent_color"), share_image.CYAN),
         "club_name": branding.get("club_name") or "THE LION SQUAD",
     }
 

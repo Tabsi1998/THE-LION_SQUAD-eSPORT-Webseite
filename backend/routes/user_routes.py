@@ -1,4 +1,5 @@
 """User profile + admin user management routes."""
+from services.brand_colors import brand_or_default
 import logging
 import os
 import secrets
@@ -774,7 +775,7 @@ async def get_public_profile(username: str, view_as: str | None = None, viewer: 
             "earned_at": a["earned_at"],
             "group_name": achievement_names.name_for(g, name_form) if g else None,
             "group_category": g.get("category") if g else None,
-            "group_accent": g.get("accent_color") if g else None,
+            "group_accent": brand_or_default(g.get("accent_color"), None) if g else None,
         })
     total_points = sum(b.get("points", 0) for b in badges + concealed if not b.get("is_negative"))
     achievement_level = await xp.view(user_id)

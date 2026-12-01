@@ -16,7 +16,7 @@ die Vorlage - eigene Fassung oder Standard - macht daraus die Einbettung.
 """
 from __future__ import annotations
 
-from services.brand_colors import BRAND_INT
+from services.brand_colors import BRAND_INT, brand_or_default
 import hashlib
 import json
 import logging
@@ -137,7 +137,7 @@ def achievement_week_context(doc: dict | None, origin: str) -> tuple[dict, list[
     user = award.get("user") or {}
     holders = int(award.get("holders") or 0)
     rarity = f"{float(award.get('percent') or 0):g}".replace(".", ",")
-    color = str(award.get("material_color") or "").strip()
+    color = str(brand_or_default(award.get("material_color"), "")).strip()
     return {"achievement": award.get("name") or "", "description": str(award.get("description") or "")[:300],
             "person": user.get("display_name") or user.get("username") or "", "material": award.get("material_name") or "",
             "rarity": f"{rarity} % – {'nur diese Person' if holders <= 1 else f'{holders} Personen'}", "group": award.get("group_name") or "Erfolge",

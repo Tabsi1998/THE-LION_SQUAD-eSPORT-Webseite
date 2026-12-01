@@ -27,8 +27,10 @@ def is_legacy_brand(value) -> bool:
     return text == LEGACY_BRAND_HEX[1:]
 
 
-def brand_or_default(value, default: str = BRAND_HEX) -> str:
-    """Gespeicherte Akzentfarbe zum Anzeigen: leer → ``default``, der alte Standard → die Vereinsfarbe."""
+def brand_or_default(value, default: str | None = BRAND_HEX) -> str | None:
+    """Gespeicherte Farbe zum Anzeigen: leer → ``default``, der alte Standard → die Vereinsfarbe, sonst ``value``.
+
+    Mit ``default=None`` bleibt „keine Farbe“ erhalten (Liga-Akzent, Gruppen-Akzent, Material-Farbe)."""
     if not value:
         return default
     return BRAND_HEX if is_legacy_brand(value) else value

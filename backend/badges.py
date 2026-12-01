@@ -14,7 +14,7 @@ Public/profile listing rules:
   - Within a public group, all tiers are listed; locked tiers are returned with
     a `locked=True` flag plus current/target progress so the UI can grey them out.
 """
-from services.brand_colors import BRAND_HEX
+from services.brand_colors import BRAND_HEX, brand_or_default
 import logging
 from contextlib import nullcontext
 
@@ -433,7 +433,7 @@ async def list_user_awards(user_id: str, viewer: dict | None) -> list[dict]:
             "group_name": achievement_names.name_for(g, form),
             "group_category": g["category"],
             "group_icon": g["icon"],
-            "group_accent": g["accent_color"],
+            "group_accent": brand_or_default(g["accent_color"], None),
             "is_negative": is_negative,
             "secret": is_negative,
             "member_only": bool(t.get("member_only")),

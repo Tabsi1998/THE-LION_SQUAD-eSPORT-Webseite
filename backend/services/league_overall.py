@@ -9,6 +9,7 @@
 """
 from __future__ import annotations
 
+from services.brand_colors import brand_or_default
 import copy
 import logging
 import time
@@ -906,7 +907,7 @@ async def settings_view(db, league: dict, *, can_edit: bool) -> dict:
         closed.setdefault(row["period_id"], []).append(row["level"])
     basis = basis_of({"reward_players": settings["reward_players"]})
     return {
-        "league": {"id": league["id"], "name": league.get("name"), "slug": league.get("slug"), "accent_color": league.get("accent_color"),
+        "league": {"id": league["id"], "name": league.get("name"), "slug": league.get("slug"), "accent_color": brand_or_default(league.get("accent_color"), None),
                    "emblem_url": league.get("emblem_url")},
         "can_edit": can_edit, "enabled": rules.enabled(league),
         "settings": {key: settings[key] for key in ("points_mode", "points_table", "champion_bonus", "counting", "best_count", "tiebreakers",
