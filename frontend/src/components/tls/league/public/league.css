@@ -107,9 +107,8 @@
 .tls-league-team {
   display: inline-flex;
   max-width: 100%;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  /* Teamnamen ganz (#1314): Umbruch statt „…“. */
+  overflow-wrap: anywhere;
   border: 1px solid rgba(255, 255, 255, 0.1);
   border-radius: 2px;
   background: var(--tls-surface-1, #121212);
@@ -159,7 +158,8 @@ a.tls-league-team:hover, a.tls-league-team:focus-visible { border-color: rgb(var
   gap: 0.75rem;
   font-size: 0.875rem;
 }
-.tls-league-match__team { display: block; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+/* Der Name bricht um (#1314, Aufbau in season.css: Zeichen und Name nebeneinander). */
+.tls-league-match__team { display: block; min-width: 0; }
 .tls-league-match__teams > :last-child { text-align: right; }
 .tls-league-match__score {
   min-width: 3.25rem;

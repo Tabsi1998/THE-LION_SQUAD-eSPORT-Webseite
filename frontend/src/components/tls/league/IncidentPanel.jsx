@@ -477,9 +477,9 @@ function ReportForm({ league, info, matchId, busy, run, onChanged, onClose }) {
             <p className="mt-1 tls-type-small text-white/55">Der letzte Stand, den ihr belegen könnt – Runden oder Punkte. Beide Felder oder keines.</p>
             <div className="mt-2 grid grid-cols-2 gap-2 sm:grid-cols-3">
               {league.sides.map((side) => (
-                <label key={side.registration_id} className="block min-w-0 tls-type-small text-white/65">
-                  <span className="block truncate">{side.name}</span>
-                  <input type="number" inputMode="numeric" min={0} value={form.scores[side.registration_id] ?? ""} className="input mt-1 w-full" data-testid={`incident-form-score-${side.registration_id}`}
+                <label key={side.registration_id} className="flex min-w-0 flex-col gap-1 tls-type-small text-white/65">
+                  <span className="tls-wrap tls-wrap--name">{side.name}</span>
+                  <input type="number" inputMode="numeric" min={0} value={form.scores[side.registration_id] ?? ""} className="input mt-auto w-full" data-testid={`incident-form-score-${side.registration_id}`}
                     onChange={(event) => set("scores", { ...form.scores, [side.registration_id]: event.target.value })} />
                 </label>
               ))}

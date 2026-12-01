@@ -114,7 +114,7 @@ export function MapChips({ match }) {
                 <span className="flex min-w-0 items-center gap-1 tls-type-small font-semibold text-white/85">
                   {/* Modus-Symbol (#2266): Schnappschuss am Spiel, ohne Bild das neutrale Symbol. */}
                   {game.mode ? <ModeIcon src={game.mode_icon_url} label={game.mode_label || ""} size="xs" testId={`league-map-${match.id}-${game.position}-mode`} /> : null}
-                  <span className="truncate">{game.map_name || `Map ${game.position}`}</span>
+                  <span className="tls-wrap">{game.map_name || `Map ${game.position}`}</span>
                 </span>
                 {/* Ganz lesbar (#2268): das Co-Team ohne Hauptteam, Umbruch statt Abschneiden. */}
                 <span className="block tls-type-small leading-snug text-white/45 [overflow-wrap:anywhere]" data-testid={`league-map-${match.id}-${game.position}-winner`}>
@@ -142,7 +142,7 @@ function PlannedModes({ order, week }) {
         <li key={row.position} className="tls-league-planned__map" title={`Map ${row.position}: ${row.label}`}>
           <span className="tls-league-planned__nr" aria-hidden="true">{row.position}</span>
           <ModeIcon src={row.icon_url} label={row.label} size="xs" />
-          <span className="truncate">{row.label}</span>
+          <span className="tls-wrap">{row.label}</span>
         </li>
       ))}
     </ol>

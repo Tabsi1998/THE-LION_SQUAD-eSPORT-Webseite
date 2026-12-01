@@ -2051,6 +2051,8 @@ td.tv-standings__num--strong { color: #ffffff; font-weight: 800; }
 .tv-veto .tls-veto-step { padding: 0.5em 0.7em; font-size: var(--tv-fs-meta); }
 .tv-veto .tls-veto-step__head, .tv-veto .tls-veto-step__now { font-size: var(--tv-fs-meta); }
 .tv-veto .tls-veto-step__who { font-size: var(--tv-fs-info); }
+/* Feste Fläche am TV (#1314): ein langer Name eine Stufe kleiner statt „…“, er bricht trotzdem um, wenn nötig. */
+.tv-veto .tls-veto-step__who[data-long="true"] { font-size: var(--tv-fs-meta); }
 .tv-veto .tls-veto-step__thumb { width: 2.2em; height: 1.25em; }
 /* Fertig: die Spielreihenfolge als große Karten. */
 .tv-veto__planned { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); align-items: start; gap: calc(var(--tv-u) * 1.4); }

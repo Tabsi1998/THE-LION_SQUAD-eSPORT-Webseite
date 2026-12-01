@@ -23,7 +23,7 @@ function PlayerLine({ player }) {
     <li className="min-w-0 py-1.5" data-testid={`squad-eligibility-player-${player.id}`} data-state={player.state}>
       <div className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-0.5 tls-type-small">
         {player.ok ? <Check className="h-3.5 w-3.5 shrink-0 text-ok" aria-hidden="true" /> : <AlertTriangle className="h-3.5 w-3.5 shrink-0 text-warn" aria-hidden="true" />}
-        <span className="min-w-0 truncate font-semibold text-white">{player.name}</span>
+        <span className="tls-wrap tls-wrap--name font-semibold text-white">{player.name}</span>
         <span className={player.ok ? "tls-type-small text-white/50" : "tls-type-small text-warn"}>{ELIGIBILITY_LABELS[player.state] || player.state}{player.ok && ageLabel(player.age) ? ` · ${ageLabel(player.age)}` : ""}</span>
       </div>
       {!player.ok && player.reason ? <p className="mt-0.5 pl-5 tls-type-small text-white/60 [overflow-wrap:anywhere]">{player.reason}</p> : null}

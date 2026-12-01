@@ -37,9 +37,10 @@ export function LeagueGamesView({ league }) {
                 <span className="flex min-w-0 items-center gap-1.5 tls-type-label text-white/65">
                   {/* Modus-Symbol (#2266): Schnappschuss am Spiel, ohne Bild das neutrale Symbol. */}
                   {game.mode ? <ModeIcon src={game.mode_icon_url} size="xs" testId={`league-games-${game.position}-mode`} /> : null}
-                  <span className="truncate">Map {game.position}{game.mode_label ? ` · ${game.mode_label}` : ""}</span>
+                  <span className="tls-wrap">Map {game.position}{game.mode_label ? ` · ${game.mode_label}` : ""}</span>
                 </span>
-                <span className="truncate tls-type-card text-white">{game.map_name || "Map"}</span>
+                {/* Map und Modus stehen ganz da (#1314) - zwei Zeilen passen in das Bild. */}
+                <span className="tls-wrap tls-wrap--title tls-type-card leading-tight text-white">{game.map_name || "Map"}</span>
               </div>
             </div>
             <div className="space-y-2 p-3">
@@ -50,8 +51,8 @@ export function LeagueGamesView({ league }) {
                 return (
                   <div key={side.registration_id} className="min-w-0">
                     <div className="flex min-w-0 items-center justify-between gap-2 tls-type-small">
-                      <span className={`inline-flex min-w-0 items-center gap-1.5 truncate font-bold ${won ? "text-honor" : "text-white/70"}`}>
-                        {won && <Trophy className="h-3.5 w-3.5 shrink-0" aria-label="Sieger" />}<span className="truncate">{side.name}</span>
+                      <span className={`inline-flex min-w-0 items-center gap-1.5 font-bold ${won ? "text-honor" : "text-white/70"}`}>
+                        {won && <Trophy className="h-3.5 w-3.5 shrink-0" aria-label="Sieger" />}<span className="tls-wrap tls-wrap--name">{side.name}</span>
                       </span>
                       {score !== undefined && score !== null && <span className="shrink-0 tls-type-num text-white/80">{score}</span>}
                     </div>
@@ -95,7 +96,7 @@ function ParticipantsView({ league, missing }) {
           const people = lists[side.registration_id] || [];
           return (
             <div key={side.registration_id} className="min-w-0" data-testid={`league-participants-${side.registration_id}`}>
-              <p className="truncate tls-type-small font-bold text-white">{side.name}</p>
+              <p className="tls-wrap tls-wrap--name tls-type-small font-bold text-white">{side.name}</p>
               <p className="tls-type-small text-white/60 [overflow-wrap:anywhere]">
                 {people.length ? people.map((person) => person.name).join(", ")
                   : missing.has(side.registration_id) ? <span className="text-warn">Teilnehmerliste fehlt noch</span> : "–"}
@@ -124,11 +125,11 @@ export function LeagueLobbyIds({ league }) {
       <div className="grid gap-4 border-t border-white/10 px-4 py-3 sm:grid-cols-2">
         {sides.map((side) => (
           <div key={side.registration_id} className="min-w-0" data-testid={`league-lobby-ids-${side.registration_id}`}>
-            <p className="truncate tls-type-small font-bold text-white">{side.name}</p>
+            <p className="tls-wrap tls-wrap--name tls-type-small font-bold text-white">{side.name}</p>
             <ul className="mt-1 space-y-1">
               {side.players.map((player) => (
                 <li key={player.id} className="flex min-w-0 flex-wrap items-baseline justify-between gap-x-3 tls-type-small">
-                  <span className="min-w-0 truncate text-white/70">{player.name}</span>
+                  <span className="tls-wrap tls-wrap--name text-white/70">{player.name}</span>
                   {player.text ? (
                     <span className="min-w-0 select-all font-mono text-white [overflow-wrap:anywhere]">{player.text}</span>
                   ) : (
@@ -313,7 +314,7 @@ function StaffParticipantsAmend({ league, busy = false, onSave }) {
           <button key={row.registration_id} type="button" aria-pressed={side === row.registration_id} onClick={() => pick(row.registration_id)}
             className={`min-h-[44px] min-w-0 rounded-sm border px-3 py-2 tls-type-small font-bold ${side === row.registration_id ? "border-[#29B6E8] bg-[#29B6E8]/15 text-white" : "border-white/15 text-white/70"}`}
             data-testid={`league-staff-amend-side-${row.registration_id}`}>
-            <span className="block truncate">{row.name}{(league.lineups_missing || []).includes(row.registration_id) ? " · fehlt" : ""}</span>
+            <span className="block tls-wrap tls-wrap--name">{row.name}{(league.lineups_missing || []).includes(row.registration_id) ? " · fehlt" : ""}</span>
           </button>
         ))}
       </div>
@@ -382,7 +383,7 @@ function MapStaffLineupAmend({ league, busy = false, onSave }) {
           <button key={row.registration_id} type="button" aria-pressed={side === row.registration_id} onClick={() => pick(row.registration_id)}
             className={`min-h-[44px] min-w-0 rounded-sm border px-3 py-2 tls-type-small font-bold ${side === row.registration_id ? "border-[#29B6E8] bg-[#29B6E8]/15 text-white" : "border-white/15 text-white/70"}`}
             data-testid={`league-staff-amend-side-${row.registration_id}`}>
-            <span className="block truncate">{row.name}{(league.lineups_missing || []).includes(row.registration_id) ? " · fehlt" : ""}</span>
+            <span className="block tls-wrap tls-wrap--name">{row.name}{(league.lineups_missing || []).includes(row.registration_id) ? " · fehlt" : ""}</span>
           </button>
         ))}
       </div>
