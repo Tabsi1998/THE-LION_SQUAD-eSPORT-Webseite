@@ -222,7 +222,8 @@ async def test_skipped_counts_only_the_last_restore(flow):
     ok(await restore(flow, w))
     ok(await cancel(flow, w))
     flow.act_as(w["lead"])
-    assert ok(await flow.get(f"{season_url(w)}/restore-plan"))["skipped"] == 1, "nach Runde 1: einer liegengeblieben"
+    # Vierte Prüfrunde: Nach einer erneuten Absage zählt nur die aktuelle Runde - der Liegengebliebene aus Runde 1 nicht mehr.
+    assert ok(await flow.get(f"{season_url(w)}/restore-plan"))["skipped"] == 0
     ok(await restore(flow, w))
     ok(await cancel(flow, w))
     flow.act_as(w["lead"])

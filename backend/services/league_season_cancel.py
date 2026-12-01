@@ -23,6 +23,7 @@ from __future__ import annotations
 
 import logging
 from contextlib import AsyncExitStack
+from datetime import timedelta
 
 from models import new_id, now_utc
 from services import league_applications, league_participants, league_service
@@ -240,8 +241,11 @@ async def _cancel_locked(db, league: dict, season_id: str, text: str, actor: dic
         # Wer zur Absage angemeldet war (Review #2745, N3): die aktiven Staffel-Anmeldungen - für die Empfänger beim Zurücknehmen und für die
         # Plätze, die seither neu belegt wurden. Nur Kennungen von Anmeldungen, keine Person.
         seated = sorted(row["id"] for row in await _registrations(db, [row["id"] for row in staffeln]))
+        # Die Belegung zur Absage (Review #2745, N1): Startplätze und Warteliste - das Zurücknehmen stuft netto nur herab, was darüber hinausgeht.
+        stats = await league_applications.seat_stats(db, fresh)
         change: dict = {"$set": {"status": CANCELLED, "cancel_reason": text, "cancelled_at": now, "cancelled_by": actor.get("id"),
-                                 "status_before_cancel": fresh.get("status") or "draft", "cancel_registration_ids": seated, "updated_at": now}}
+                                 "status_before_cancel": fresh.get("status") or "draft", "cancel_registration_ids": seated,
+                                 "cancel_seats": {"taken": stats["taken"], "waiting": stats["waiting"]}, "updated_at": now}}
         if fresh.get("predecessor_id"):
             # Startrechte (#1627): Der Vorgänger bekommt wieder eine Folge-Season - der eindeutige Index hält nur eine je Vorgänger.
             change["$set"]["cancelled_predecessor_id"] = fresh["predecessor_id"]
@@ -523,35 +527,49 @@ async def _new_since_cancel(db, season: dict, round_no: int, registration_ids: l
 
 
 def _latest_first(applications: list[dict]) -> list[dict]:
-    return sorted(applications, key=lambda row: str(row.get("submitted_at") or row.get("created_at") or ""), reverse=True)
+    """Die zuletzt eingereichten zuerst - als Zeitpunkt verglichen, nicht als Text (Review #2745); ohne Zeitpunkt ganz hinten."""
+    from datetime import datetime, timezone
+
+    oldest = datetime.min.replace(tzinfo=timezone.utc)
+    return sorted(applications, key=lambda row: as_utc(row.get("submitted_at") or row.get("created_at")) or oldest, reverse=True)
 
 
 async def _seat_plan(db, season: dict, items: list[tuple[dict, str]]) -> dict[str, tuple[str, str | None]]:
     """Was jeder zurückgeholte Antrag wird (Review #2745). Grundsatz: der Stand vor der Absage - auch wenn die Season damals legal über
-    ``application_slots`` bzw. dem Limit der Warteliste lag (übernommene Anträge, später gesenkte Plätze). Herabgestuft wird nur, soweit seit der
-    Absage Plätze neu belegt wurden (``_new_since_cancel``) und das Zurückholen sonst überbuchen würde: die zuletzt eingereichten zuerst,
-    übernommene (``carry_over``) nie. Angenommen ohne Zuteilung rückt auf die Warteliste, ohne Platz dort in den Eingang; von der Warteliste
-    geht es in den Eingang. Mit Zuteilung hält die Anmeldung in der Staffel den Platz schon. ``{antrag: (status, Hinweis)}``."""
+    ``application_slots`` bzw. dem Limit der Warteliste lag (übernommene Anträge, später gesenkte Plätze).
+
+    Netto (N1): Die Absage hält die Belegung fest (``seats_at_cancel``: Startplätze und Warteliste). Herabgestuft wird nur, was das
+    Zurückholen über ``max(Plätze, Belegung zur Absage)`` hinaus brächte - zählt die heutige Belegung samt der zurückkehrenden Anträge nicht
+    mehr als damals, bleibt alles, wie es war (Zuteilen, Abmelden und Neuanmelden in einer Lücke ändern daran nichts). Ältere Absagen ohne
+    diese Zahl zählen, was seit der Absage neu belegt wurde (``_new_since_cancel``). Die zuletzt eingereichten zuerst, übernommene
+    (``carry_over``) nie. Angenommen ohne Zuteilung rückt auf die Warteliste, ohne Platz dort in den Eingang; von der Warteliste geht es in den
+    Eingang. Mit Zuteilung hält die Anmeldung in der Staffel den Platz schon. ``{antrag: (status, Hinweis)}``."""
     out: dict[str, tuple[str, str | None]] = {application["id"]: (status, None) for application, status in items}
-    round_no, registration_ids, cutoff = _basis(season)
-    new_seats, new_waiting = await _new_since_cancel(db, season, round_no, registration_ids, cutoff)
-    if not new_seats and not new_waiting:
-        return out
     stats = await league_applications.seat_stats(db, season)
-    slots, limit = stats["slots"], season.get("application_waitlist_limit")
+    slots, limit, waitlist = stats["slots"], season.get("application_waitlist_limit"), bool(season.get("application_waitlist"))
     accepted = [application for application, status in items if status == league_applications.ACCEPTED and not application.get("assignment")]
-    waiting = stats["waiting"] + sum(1 for _application, status in items if status == league_applications.WAITLIST)
-    over = max(0, stats["taken"] + len(accepted) - slots) if slots else 0
-    for application in _latest_first([row for row in accepted if not row.get("carry_over")])[:min(over, new_seats)]:
+    listed = [application for application, status in items if status == league_applications.WAITLIST]
+    waiting = stats["waiting"] + len(listed)
+    round_no, registration_ids, cutoff = _basis(season)
+    seats = season.get("cancel_seats") if season.get("status") == CANCELLED else (_last_restore(season) or {}).get("seats_at_cancel")
+    if isinstance(seats, dict):
+        over = max(0, stats["taken"] + len(accepted) - max(slots, int(seats.get("taken") or 0))) if slots else 0
+        waiting_cap = max(limit, int(seats.get("waiting") or 0)) if limit else None
+    else:
+        new_seats, new_waiting = await _new_since_cancel(db, season, round_no, registration_ids, cutoff)
+        over = min(max(0, stats["taken"] + len(accepted) - slots), new_seats) if slots else 0
+        waiting_cap = limit
+    for application in _latest_first([row for row in accepted if not row.get("carry_over")])[:over]:
         name = application.get("display_name") or "Anmeldung"
-        if season.get("application_waitlist") and (not limit or waiting < limit):
+        if waitlist and (not waiting_cap or waiting < waiting_cap):
             out[application["id"]] = (league_applications.WAITLIST, SEAT_WAITLIST.format(name=name))
             waiting += 1
         else:
             out[application["id"]] = (league_applications.SUBMITTED, SEAT_INBOX.format(name=name))
-    over_waiting = max(0, waiting - limit) if limit and season.get("application_waitlist") else 0
-    listed = [application for application, status in items if status == league_applications.WAITLIST and not application.get("carry_over")]
-    for application in _latest_first(listed)[:min(over_waiting, new_waiting)]:
+    over_waiting = max(0, waiting - waiting_cap) if waiting_cap and waitlist else 0
+    if not isinstance(seats, dict):
+        over_waiting = min(over_waiting, new_waiting)
+    for application in _latest_first([row for row in listed if not row.get("carry_over")])[:over_waiting]:
         out[application["id"]] = (league_applications.SUBMITTED, WAITLIST_FULL.format(name=application.get("display_name") or "Anmeldung"))
     return out
 
@@ -616,6 +634,8 @@ def dates_text(season: dict, now=None) -> tuple[str, bool]:
 
 
 DEMOTED_WHERE = {"waitlist": "auf der Warteliste", "submitted": "eingereicht im Eingang der Liga-Leitung"}
+# So lange gilt ein laufendes Verschicken als „in Arbeit“ (``telling_until``): Ein zweiter Klick in dieser Zeit ist kein Fortsetzen.
+TELLING_MINUTES = 2
 
 
 def restore_texts(league: dict, season: dict, names: list[str], reason: str, dates: str, *, demoted: dict | None = None) -> tuple[str, str]:
@@ -684,10 +704,10 @@ async def restore_plan(db, league: dict, season: dict) -> dict:
     kept = await db.league_applications.count_documents({"season_id": season["id"], "status": league_applications.REJECTED,
                                                          "season_cancelled": {"$ne": True}, "restore_skipped": {"$exists": False}})
     entry = _last_restore(season) or {}
-    # Nur die Liegengebliebenen des letzten Zurücknehmens (N5) - frühere Runden zählen nicht mit.
-    skipped = await db.league_applications.count_documents({"season_id": season["id"], "status": league_applications.REJECTED,
-                                                            "restore_skipped_round": len(season.get("cancel_history") or [])})
     round_no, registration_ids, cutoff = _basis(season)
+    # Nur die Liegengebliebenen dieser Runde (N5) - frühere Runden zählen nicht mit, auch nicht nach einer erneuten Absage.
+    skipped = await db.league_applications.count_documents({"season_id": season["id"], "status": league_applications.REJECTED,
+                                                            "restore_skipped_round": round_no})
     _people, app_rows, regs = await _restore_audience(db, season, round_no, registration_ids, cutoff, [row for row, _status in coming],
                                                       [row["id"] for row in back])
     # Beim Fortsetzen zählen auch die schon Zurückgeholten ohne Nachricht - wer sie hat, steht am Antrag (``restore_told``) bzw. am Eintrag
@@ -764,39 +784,54 @@ def _entry_path(season: dict) -> tuple[str, dict]:
 
 
 async def _finish(db, league: dict, season_id: str, *, told: int | None) -> None:
-    """Der Abschluss eines Zurücknehmens (Review #2745, N2). Die Personenzahl sammelt der Eintrag in ``cancel_history`` (``people``), wie die
-    Hinweise (``notes``). Fehlt eine Nachricht (``told`` ist ``None``), merkt sich der Eintrag ``tell_failed`` - kein Protokoll, nicht fertig.
-    Sonst, sobald nichts mehr liegt: das Protokoll ``league.season.restore`` mit festem Schlüssel je Season und Runde (Upsert - ein
-    Doppelklick oder ein Abbruch dazwischen schreibt nie zwei, ein späterer Abschluss nur den neueren Stand), dann ``finished_at``."""
-    fresh = await league_service.get_season(db, season_id)
-    if _last_restore(fresh) is None:
-        return
-    at, match = _entry_path(fresh)
-    if told is None:
-        await db.league_seasons.update_one(match, {"$set": {f"{at}.tell_failed": True}})
-        return
-    if told:
-        await db.league_seasons.update_one(match, {"$inc": {f"{at}.people": told}})
-    if await _leftovers(db, season_id):
+    """Der Abschluss eines Zurücknehmens (Review #2745, N2). Brach das Verschicken ab (``told`` ist ``None``) oder liegt noch etwas: kein
+    Protokoll, nicht fertig - das Fortsetzen kommt wieder hierher. Sonst das Protokoll ``league.season.restore`` mit festem Schlüssel je Season
+    und Runde (Upsert - Doppelklick, Abbruch und Fortsetzen schreiben nie zwei, ein späterer Abschluss nur den neueren Stand), dann
+    ``finished_at``. Die Personenzahl zählen die Merker (``restore_told`` am Antrag, ``told_registrations`` am Eintrag) - nie ein Zähler, der
+    bei einem Abbruch zwischen Verschicken und Zählen fehlen könnte."""
+    if told is None or await _leftovers(db, season_id):
         return
     fresh = await league_service.get_season(db, season_id)
     entry = _last_restore(fresh)
     if entry is None:
         return
+    at, match = _entry_path(fresh)
     round_no = len(fresh["cancel_history"])
+    # Brach das Verschicken hart ab (ohne Fehler, etwa ein beendeter Prozess), fehlen Merker - dann ist es nicht fertig.
+    if await _messages_open(db, fresh, round_no, entry):
+        return
     now = now_utc().isoformat()
     applications = await db.league_applications.distinct("id", {"season_id": season_id, "season_restored": round_no})
     staffeln = [row["id"] for row in await _staffeln(db, season_id) if row.get("restored_with_season") == round_no]
+    people = await _told_people(db, season_id, round_no, entry)
     await db.audit_logs.update_one(
         {"id": f"league.season.restore:{season_id}:{round_no}"},
         {"$setOnInsert": {"action": "league.season.restore", "actor_id": entry.get("restored_by"), "target_id": season_id, "created_at": now,
                           "data.season_id": season_id, "data.league_id": league["id"], "data.round": round_no, "data.reason": entry.get("restore_reason"),
                           "data.status": entry.get("status_before_cancel"), "data.cancel_reason": entry.get("cancel_reason"),
                           "data.predecessor_restored": entry.get("predecessor_restored")},
-         "$set": {"data.applications": sorted(applications), "data.staffeln": staffeln, "data.people": int(entry.get("people") or 0),
+         "$set": {"data.applications": sorted(applications), "data.staffeln": staffeln, "data.people": people,
                   "data.notes": entry.get("notes") or [], "data.resumed": bool(entry.get("resumed_by"))}},
         upsert=True)
-    await db.league_seasons.update_one({**match, f"{at}.finished_at": {"$exists": False}}, {"$set": {f"{at}.finished_at": now}})
+    await db.league_seasons.update_one({**match, f"{at}.finished_at": {"$exists": False}},
+                                       {"$set": {f"{at}.finished_at": now}, "$unset": {f"{at}.telling_until": ""}})
+
+
+async def _told_people(db, season_id: str, round_no: int, entry: dict) -> int:
+    """Wie viele Personen „findet doch statt“ gehört haben - aus den Merkern dieser Runde."""
+    applications = await db.league_applications.find({"season_id": season_id, "season_restored": round_no, "restore_told": round_no},
+                                                     {"_id": 0}).to_list(5000)
+    told = entry.get("told_registrations") or []
+    registrations = await db.tournament_registrations.find({"id": {"$in": told}}, {"_id": 0}).to_list(len(told) + 1) if told else []
+    return len(await audience(db, applications, registrations))
+
+
+async def _messages_open(db, season: dict, round_no: int, entry: dict) -> bool:
+    """Fehlen noch Nachrichten dieser Runde? Über die Merker: ein zurückgeholter Antrag ohne ``restore_told`` bzw. eine betroffene
+    Staffel-Anmeldung, die nicht in ``told_registrations`` steht (Review #2745)."""
+    _people, applications, registrations = await _restore_audience(db, season, round_no, entry.get("registration_ids"), entry.get("cancelled_at"))
+    told = set(entry.get("told_registrations") or [])
+    return any(row.get("restore_told") != round_no for row in applications) or any(row["id"] not in told for row in registrations)
 
 
 async def _leftovers(db, season_id: str) -> bool:
@@ -829,11 +864,22 @@ async def _restore_locked(db, season_id: str, text: str, actor: dict, locked_ids
         await notes.add(hint, "predecessor_taken", ((predecessor or {}).get("taken_by") or {}).get("id"))
     round_no = len(fresh.get("cancel_history") or [])
     entry = _last_restore(fresh) or {}
+    # Fehlende Nachrichten vor diesem Lauf (über die Merker) - ein abgebrochenes Verschicken, außer ein anderer Lauf verschickt gerade
+    # (``telling_until``, ein Doppelklick ist kein Abbruch).
+    telling = as_utc(entry.get("telling_until"))
+    unfinished = already and not entry.get("finished_at") and not (telling and telling > now_utc()) and await _messages_open(db, fresh, round_no, entry)
     staffel_ids = await _restore_staffeln(db, staffeln, actor, round_no, text, notes)
     application_ids = await _restore_applications(db, fresh, actor, round_no, text, notes)
     # Fortgesetzt (N2) heißt: Ein früherer Lauf brach ab - hier kam noch etwas zurück, oder es fehlten Nachrichten. Ein Doppelklick ist es nicht.
-    if already and (staffel_ids or application_ids or entry.get("tell_failed")):
-        await db.league_seasons.update_one(notes.match, {"$set": {f"{notes.at}.resumed_by": actor.get("id")}})
+    change: dict = {}
+    if already and (staffel_ids or application_ids or unfinished):
+        change[f"{notes.at}.resumed_by"] = actor.get("id")
+    if not entry.get("finished_at"):
+        # Dieser Lauf verschickt gleich (``_tell_restored`` löscht den Merker danach) - noch unter der Sperre gesetzt, damit ein zweiter
+        # Klick ihn sicher sieht.
+        change[f"{notes.at}.telling_until"] = (now_utc() + timedelta(minutes=TELLING_MINUTES)).isoformat()
+    if change:
+        await db.league_seasons.update_one(notes.match, {"$set": change})
     return {"already": already, "season": fresh, "application_ids": application_ids, "staffel_ids": staffel_ids, "hints": notes.texts,
             "notified": 0}
 
@@ -851,10 +897,12 @@ async def _write_season_back(db, fresh: dict, text: str, actor: dict, predecesso
                  "restore_reason": text, "predecessor_id": (predecessor or {}).get("id"), "predecessor_restored": back if predecessor else None,
                  "predecessor_taken_by": ((predecessor or {}).get("taken_by") or {}).get("id"),
                  # Wer zur Absage angemeldet war (N3) - für Empfänger und neu belegte Plätze; fehlt bei Absagen vor Review #2745.
-                 **({"registration_ids": fresh["cancel_registration_ids"]} if isinstance(fresh.get("cancel_registration_ids"), list) else {})}
+                 **({"registration_ids": fresh["cancel_registration_ids"]} if isinstance(fresh.get("cancel_registration_ids"), list) else {}),
+                 # Belegung zur Absage (N1) - fehlt bei Absagen vor dieser Fassung.
+                 **({"seats_at_cancel": fresh["cancel_seats"]} if isinstance(fresh.get("cancel_seats"), dict) else {})}
         change = {"$set": {"status": entry["status_before_cancel"], "updated_at": now, **({"predecessor_id": predecessor["id"]} if back else {})},
                   "$unset": {"cancel_reason": "", "cancelled_at": "", "cancelled_by": "", "status_before_cancel": "", "cancelled_predecessor_id": "",
-                             "cancel_registration_ids": ""},
+                             "cancel_registration_ids": "", "cancel_seats": ""},
                   "$push": {"cancel_history": entry}}
         try:
             written = await db.league_seasons.update_one({"id": fresh["id"], "status": CANCELLED}, change)
@@ -973,16 +1021,19 @@ async def _tell_restored(db, league: dict, season: dict) -> int:
     from services.user_notifications import create_user_notification
 
     try:
+        season = await league_service.get_season(db, season["id"])
         entry = _last_restore(season)
         if not entry:
             return 0
+        at, match = _entry_path(season)
         round_no, registration_ids, cutoff = _basis(season)
         # Nur wer von der Absage betroffen war (Review #2745): Wer nach einem Abbruch neu in eine Staffel kam, hört „findet doch statt“ nicht.
         people, applications, registrations = await _restore_audience(db, season, round_no, registration_ids, cutoff)
-        # Herabgestufte (N4): je Person über die Kennung des Antrags, nie über den Anzeigenamen.
+        # Herabgestufte (N4): je Person über die Kennung des Antrags, nie über den Anzeigenamen - und nur, solange der Antrag noch auf der
+        # Warteliste bzw. im Eingang steht (hat die Leitung ihn inzwischen angenommen, gilt der heutige Stand).
         demoted: dict[str, dict[str, str]] = {}
         for row in applications:
-            if row.get("restore_demoted"):
+            if row.get("restore_demoted") and row.get("status") in DEMOTED_WHERE:
                 for user_id in await league_applications._audience(db, row):
                     demoted.setdefault(user_id, {})[row.get("display_name") or "Anmeldung"] = row["status"]
         dates, _dated = dates_text(season)
@@ -998,22 +1049,48 @@ async def _tell_restored(db, league: dict, season: dict) -> int:
             await send_league_mail(db, user_id, headline, text, page, f"{key}:mail", never_collect=True)
         # Merker (N5): wer Bescheid hat - am Antrag (``restore_told``) bzw. für Staffel-Anmeldungen am Eintrag (nur Kennungen der Anmeldungen).
         if applications:
-            await db.league_applications.update_many({"id": {"$in": [row["id"] for row in applications]}}, {"$set": {"restore_told": round_no}})
+            await db.league_applications.update_many({"id": {"$in": [row["id"] for row in applications]}, "restore_told": {"$ne": round_no}},
+                                                     {"$set": {"restore_told": round_no}})
         if registrations:
-            # Mit dem frischen Stand zusammengeführt und als Ganzes gesetzt (``$addToSet`` auf einem Feld in ``cancel_history.<n>`` kann nicht
-            # jeder Server bzw. mongomock); verliert ein gleichzeitiger Lauf einen Merker, zählt die Vorschau nur zu viel, nie zu wenig.
-            current = await league_service.get_season(db, season["id"])
-            at, match = _entry_path(current)
-            told = sorted(set((_last_restore(current) or {}).get("told_registrations") or []) | {row["id"] for row in registrations})
-            await db.league_seasons.update_one(match, {"$set": {f"{at}.told_registrations": told}})
+            await _mark_told_registrations(db, season["id"], {row["id"] for row in registrations})
+        if not entry.get("finished_at"):
+            await db.league_seasons.update_one(match, {"$unset": {f"{at}.telling_until": ""}})
         return sent
     except Exception:  # noqa: BLE001 - zurückgenommen ist gespeichert; „Zurücknehmen fortsetzen“ holt fehlende Nachrichten nach (dedupe_key)
         logger.warning("[liga] Nachricht zum Zurücknehmen nicht verschickt: %s", log_safe(season.get("id")), exc_info=True)
+        try:
+            # Abgebrochen, nicht mehr „in Arbeit“: Das nächste Zurücknehmen setzt fort.
+            current = await league_service.get_season(db, season["id"])
+            if _last_restore(current) is not None:
+                at, match = _entry_path(current)
+                await db.league_seasons.update_one(match, {"$unset": {f"{at}.telling_until": ""}})
+        except Exception:  # noqa: BLE001 - dann läuft der Merker nach ``TELLING_MINUTES`` ab
+            logger.warning("[liga] Merker telling_until nicht gelöscht: %s", log_safe(season.get("id")), exc_info=True)
         return None
 
 
 def _restore_key(season_id: str, round_no: int, user_id: str) -> str:
     return f"league-season-restored:{season_id}:{round_no}:{user_id}"
+
+
+async def _mark_told_registrations(db, season_id: str, ids: set[str]) -> None:
+    """``told_registrations`` am Eintrag ergänzen - mit Bedingung auf den gelesenen Stand und neu versucht, wenn ein gleichzeitiger Lauf
+    dazwischenkam (``$addToSet`` auf ``cancel_history.<n>`` kann nicht jeder Server bzw. mongomock). So geht kein Merker verloren, und die
+    Personenzahl im Protokoll stimmt."""
+    for _attempt in range(5):
+        current = await league_service.get_season(db, season_id)
+        entry = _last_restore(current)
+        if entry is None:
+            return
+        at, match = _entry_path(current)
+        old = entry.get("told_registrations")
+        merged = sorted(set(old or []) | ids)
+        if old is not None and set(old) >= ids:
+            return
+        condition = {f"{at}.told_registrations": old} if old is not None else {f"{at}.told_registrations": {"$exists": False}}
+        if (await db.league_seasons.update_one({**match, **condition}, {"$set": {f"{at}.told_registrations": merged}})).modified_count:
+            return
+    raise RuntimeError("told_registrations: zu viele gleichzeitige Läufe")
 
 
 async def restored_dates_warning(db, season: dict, now=None) -> str | None:

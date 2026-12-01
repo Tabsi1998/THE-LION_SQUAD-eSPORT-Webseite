@@ -3982,16 +3982,20 @@ neue Termine. Logik in `services/league_season_cancel.py` (`restore_plan`, `rest
   `restore_unfinished`. Fortsetzen holt nur den Rest, Nachrichten gehen nicht doppelt. Offen ist ein Zurücknehmen auch, solange sein
   Eintrag in `cancel_history` kein `finished_at` trägt (Abbruch beim Verschicken): `finished_at` setzt erst der Abschluss (`_finish`), wenn
   nichts mehr liegt und die Nachrichten durch sind. Der Eintrag sammelt dabei die Hinweise (`notes`: nur Art und Kennung, kein Name -
-  sofort gespeichert, auch wenn der Lauf danach abbricht) und die Personenzahl (`people`); fehlen Nachrichten, steht `tell_failed` dran
-  und es gibt noch kein Protokoll. Das Protokoll `league.season.restore` hat einen festen Schlüssel je Season und Runde
+  sofort gespeichert, auch wenn der Lauf danach abbricht). Ob Nachrichten fehlen, sagen die Merker (`restore_told` am Antrag,
+  `told_registrations` am Eintrag) - auch nach einem harten Abbruch ohne Fehler; dann gibt es noch kein Protokoll. Die Personenzahl
+  zählt dieselben Merker. Das Protokoll `league.season.restore` hat einen festen Schlüssel je Season und Runde
   (`league.season.restore:<season>:<n>`, Upsert): Doppelklick, Abbruch und Fortsetzen schreiben nie zwei, ein späterer Abschluss nur den
   neueren Stand (`data.round`, `data.people`, `data.notes`, `data.resumed`). `resumed_by` am Eintrag (beim Löschen eines Kontos
-  geleert) nur, wenn wirklich ein Abbruch vorlag - beim Fortsetzen kam noch etwas zurück oder es fehlten Nachrichten.
+  geleert) nur, wenn wirklich ein Abbruch vorlag - beim Fortsetzen kam noch etwas zurück oder es fehlten Nachrichten, ohne dass ein anderer
+  Lauf gerade verschickt (`telling_until`, zwei Minuten, unter der Sperre gesetzt). Ein Zurücknehmen auf eine fertig zurückgenommene Season
+  ändert nichts mehr.
   - **Plätze beim Zurückholen** (`_seat_plan`): Grundsatz ist der Stand vor der Absage - auch über `application_slots` bzw. dem Limit der
-    Warteliste, wenn die Season damals legal darüber lag (übernommene Anträge, später gesenkte Plätze). Herabgestuft wird nur, soweit seit
-    der Absage Plätze neu belegt wurden (`_new_since_cancel`: Staffel-Anmeldungen, die zur Absage nicht da waren, und offene Anträge, die
-    nicht aus diesem Zurücknehmen stammen) und das Zurückholen sonst überbuchen würde: die zuletzt eingereichten zuerst, übernommene
-    (`carry_over`) nie. Ein angenommener Antrag ohne Zuteilung kommt dann auf die Warteliste bzw. ohne Platz dort in den Eingang, ein Antrag
+    Warteliste, wenn die Season damals legal darüber lag (übernommene Anträge, später gesenkte Plätze). Netto gerechnet: Die Absage hält
+    die Belegung fest (`cancel_seats`, beim Zurücknehmen `seats_at_cancel`: Startplätze und Warteliste). Herabgestuft wird nur um
+    `heute belegt + zurückkehrende Angenommene − max(Plätze, belegt zur Absage)`, für die Warteliste ebenso - Zuteilen, Abmelden und
+    Neuanmelden in einer Lücke ändern daran nichts. Ältere Absagen ohne diese Zahl zählen, was seit der Absage neu belegt wurde
+    (`_new_since_cancel`). Die zuletzt eingereichten zuerst (als Zeitpunkt verglichen), übernommene (`carry_over`) nie. Ein angenommener Antrag ohne Zuteilung kommt dann auf die Warteliste bzw. ohne Platz dort in den Eingang, ein Antrag
     auf voller Warteliste in den Eingang. Vorschau und Antwort sagen es (`SEAT_WAITLIST`, `SEAT_INBOX`, `WAITLIST_FULL`), der Antrag trägt
     `restore_demoted` (geht mit der nächsten Absage weg), die Nachricht sagt in einem eigenen Satz, wo die Anmeldung jetzt steht - die
     Zuordnung läuft über die Kennung des Antrags.

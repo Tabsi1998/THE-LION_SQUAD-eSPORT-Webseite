@@ -198,7 +198,9 @@ async def test_cancelling_is_refused_while_a_restore_is_open(flow, monkeypatch):
 # ---------------------------------------------------------------- Klein: eigene Zahl für Liegengebliebene
 
 @pytest.mark.asyncio
-async def test_the_plan_counts_left_behind_applications_apart_from_hand_rejected(flow):
+async def test_the_plan_counts_left_behind_applications_apart_from_hand_rejected(flow, monkeypatch):
+    """Liegengebliebene zählen unter ``skipped`` - und nur in ihrer Runde (vierte Prüfrunde): beim Fortsetzen dieser Runde ja, nach einer
+    erneuten Absage nicht mehr. Von Hand Abgelehntes zählt immer als ``kept_rejected``."""
     from flow_harness import new_id
 
     w = await application_world(flow, teams=2)
@@ -211,13 +213,17 @@ async def test_the_plan_counts_left_behind_applications_apart_from_hand_rejected
     for key in ("season_cancelled", "before_cancel", "decided_by", "decided_at", "decision_reason"):
         newer.pop(key, None)
     await flow.db.league_applications.insert_one(dict(newer))
+    await break_restore(flow, w, monkeypatch, "_finish")
+    flow.act_as(w["lead"])
+
+    resumed = ok(await flow.get(f"{season_url(w)}/restore-plan"))
     ok(await restore(flow, w))
     ok(await cancel(flow, w))
     flow.act_as(w["lead"])
+    again = ok(await flow.get(f"{season_url(w)}/restore-plan"))
 
-    plan = ok(await flow.get(f"{season_url(w)}/restore-plan"))
-
-    assert plan["kept_rejected"] == 1 and plan["skipped"] == 1
+    assert resumed["resume"] is True and resumed["kept_rejected"] == 1 and resumed["skipped"] == 1
+    assert again["kept_rejected"] == 1 and again["skipped"] == 0
 
 
 # ---------------------------------------------------------------- Klein: Löschen je Eintrag
