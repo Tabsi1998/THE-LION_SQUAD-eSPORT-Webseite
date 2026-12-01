@@ -99,8 +99,15 @@ export default function EventDutyPage() {
             {eventDays.length ? <span className="text-white/55"> · {formatRange(eventDays[0].start_at, eventDays[eventDays.length - 1].end_at || eventDays[0].start_at)}</span> : null}
           </p>
           <p className="mt-1 tls-type-small text-white/50" data-testid="event-duty-stand">Stand vom {formatWhen(data.published_at, { relative: false })}</p>
+          {/* Abgesagt (#2635): deutlich oben - die Dienste darunter bleiben lesbar, sind aber als entfallen markiert. */}
           {event.cancelled ? (
-            <div className="mt-4"><StatusChip status="cancelled" label="Event abgesagt" /></div>
+            <div className="mt-5 flex flex-wrap items-start gap-3 rounded-sm border border-warn/50 bg-warn/10 px-4 py-3" role="status" data-testid="event-duty-cancelled">
+              <StatusChip status="cancelled" label="Abgesagt" />
+              <p className="min-w-0 flex-1 text-white">
+                <span className="font-semibold">Das Event ist abgesagt – deine Dienste entfallen.</span>{" "}
+                <span className="text-white/75">Du musst nicht kommen. Darunter steht, wie der Plan war.</span>
+              </p>
+            </div>
           ) : null}
         </header>
 
@@ -113,7 +120,8 @@ export default function EventDutyPage() {
                 <StaggerIn as="ul" className="space-y-3">
                   {day.blocks.map((block, index) => (
                     <li key={block.id}>
-                      <DutyCard block={block} area={areas[block.area_id]} glow={data.first_seen && dayIndex === 0 && index === 0} />
+                      <DutyCard block={block} area={areas[block.area_id]} cancelled={event.cancelled}
+                        glow={!event.cancelled && data.first_seen && dayIndex === 0 && index === 0} />
                     </li>
                   ))}
                 </StaggerIn>
@@ -168,14 +176,15 @@ export default function EventDutyPage() {
   );
 }
 
-function DutyCard({ block, area = {}, glow = false }) {
+function DutyCard({ block, area = {}, glow = false, cancelled = false }) {
   const pauseOnly = block.kind === "break";
   const where = [area.location, area.place].filter(Boolean).join(" · ");
   return (
-    <Glow as="article" active={glow} className="block rounded-sm border border-white/10 bg-[#121212] p-4 sm:p-5" data-testid={`event-duty-block-${block.id}`}>
+    <Glow as="article" active={glow} className={`block rounded-sm border border-white/10 bg-[#121212] p-4 sm:p-5 ${cancelled ? "opacity-75" : ""}`}
+      data-testid={`event-duty-block-${block.id}`} data-cancelled={cancelled ? "true" : undefined}>
       <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
-        <p className="text-2xl font-bold tabular-nums text-white sm:text-3xl">{rangeText(block.start_at, block.end_at)}</p>
-        <p className="tls-type-small text-white/55">{durationText(block.minutes)}</p>
+        <p className={`text-2xl font-bold tabular-nums text-white sm:text-3xl ${cancelled ? "line-through decoration-white/50" : ""}`}>{rangeText(block.start_at, block.end_at)}</p>
+        <p className={`tls-type-small ${cancelled ? "font-semibold text-warn" : "text-white/55"}`}>{cancelled ? "Entfällt" : durationText(block.minutes)}</p>
       </div>
       <p className="mt-2 flex items-center gap-2 text-lg font-semibold text-white">
         {pauseOnly ? <Coffee className="h-4 w-4 text-white/60" aria-hidden="true" /> : (

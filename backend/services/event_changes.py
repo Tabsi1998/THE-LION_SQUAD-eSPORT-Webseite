@@ -223,6 +223,14 @@ async def cancel_event(db, event: dict, me: dict) -> dict:
                          dedupe=f"event-cancelled:{event['id']}:{round_no}", template="event_cancelled",
                          extra={"reason": reason} if reason else None)
     result = {"registrations": len(registrations), "notified": sent["notified"], "orders": orders}
+    # Dienstplan (#2635): wer veröffentlicht eingeteilt ist, erfährt „Dienst entfällt – Event abgesagt“ - je Durchgang einmal. Ein
+    # Fehler dort hält die Absage nicht auf.
+    from services import duty_roster
+
+    try:
+        result["duty"] = await duty_roster.notify_event_cancelled(db, event, round_no)
+    except Exception:
+        logger.warning("Event %s: Dienstplan-Absage nicht verschickt", log_safe(event["id"]), exc_info=True)
     await db.audit_logs.insert_one({
         "id": new_id(), "action": "event.cancel", "actor_id": me["id"], "target_id": event["id"],
         "data": {**result, "mails": sent["mails"], **({"reason": reason} if reason else {})}, "created_at": now,

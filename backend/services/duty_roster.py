@@ -780,6 +780,53 @@ async def _notify(db, event: dict, roster: dict, version: int, messages: dict[st
     return {"notified": notified, "mails": mails}
 
 
+CANCEL_TITLE = "Dienst entfällt – Event abgesagt"
+
+
+async def notify_event_cancelled(db, event: dict, round_no: int) -> dict:
+    """Das Event ist abgesagt: alle veröffentlicht Eingeteilten erfahren, dass ihre Dienste entfallen - je Absage-Durchgang
+    (``cancel_round``) und Person genau einmal. Ein Plan im Entwurf hat niemanden zu benachrichtigen."""
+    from services.notification_preferences import send_user_template
+    from services.user_notifications import build_public_url, create_user_notification
+
+    roster = await db.duty_rosters.find_one({"event_id": event["id"]}, {"_id": 0})
+    if not roster or roster.get("published_version") is None:
+        return {"recipients": 0, "notified": 0, "mails": 0}
+    rows = await db.duty_shifts.find({"roster_id": roster["id"], "published.user_id": {"$ne": None}}, {"_id": 0, "published": 1}).to_list(SHIFT_MAX + 50)
+    areas = {area["id"]: area for area in roster.get("published_areas") or []}
+    blocks: dict[str, list[dict]] = {}
+    for row in sorted((row["published"] for row in rows if row.get("published")), key=lambda block: block.get("start_at") or ""):
+        if row.get("user_id"):
+            blocks.setdefault(row["user_id"], []).append(row)
+    name = event.get("name") or "Event"
+    path = f"/events/{event.get('slug') or event['id']}/dienst"
+    url = await build_public_url(path)
+    users = {user["id"]: user for user in await _recipients(db, blocks)}
+    notified = mails = 0
+    for user_id, own in sorted(blocks.items()):
+        user = users.get(user_id)
+        if not user:
+            continue
+        lines = [f"Entfällt: {_shift_line(block, areas)}" for block in own]
+        key = f"duty-cancel:{roster['id']}:{int(round_no or 1)}:{user_id}"
+        meta = {"category": CATEGORY, "event_id": event["id"], "dedupe_key": key, "unique_dedupe": True, "importance": "important",
+                "timely": True, "starts_at": own[0].get("start_at")}
+        try:
+            doc = await create_user_notification(user_id, f"{name}: {CANCEL_TITLE}", ("Das Event ist abgesagt. " + "; ".join(lines))[:900], path,
+                                                 kind="duty_roster", meta=meta)
+            notified += 1 if doc else 0
+        except Exception:
+            logger.warning("Dienstplan %s: Absage an %s nicht angelegt", log_safe(event["id"]), log_safe(user_id), exc_info=True)
+        try:
+            result = await send_user_template(user, TEMPLATE_CHANGED, CATEGORY, never_collect=True, dedupe_key=key,
+                                              display_name=user.get("display_name") or user.get("username") or "", event_name=name, url=url,
+                                              changes="\n".join(["Das Event ist abgesagt – deine Dienste entfallen.", *lines]))
+            mails += 1 if result.get("ok") and not result.get("skipped") else 0
+        except Exception:
+            logger.warning("Dienstplan %s: Absage-Mail an %s nicht eingereiht", log_safe(event["id"]), log_safe(user_id), exc_info=True)
+    return {"recipients": len(blocks), "notified": notified, "mails": mails}
+
+
 # ---------------------------------------------------------------- „Mein Dienst“ (Eingeteilte)
 
 async def my_view(db, event: dict, user: dict | None, now: datetime | None = None) -> dict:

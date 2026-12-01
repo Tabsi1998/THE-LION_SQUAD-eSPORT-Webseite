@@ -221,7 +221,9 @@ export default function AdminDutyRosterPage() {
       ) : null}
       {event.status === "cancelled" ? (
         <p className="mb-5 rounded-sm border border-white/15 bg-white/5 px-4 py-3 text-white/80" data-testid="duty-event-cancelled">
-          Das Event ist abgesagt. Der Plan bleibt lesbar; die Eingeteilten erfahren das über die Absage des Events.
+          {view.roster.published_version != null
+            ? "Das Event ist abgesagt. Alle veröffentlicht Eingeteilten haben „Dienst entfällt – Event abgesagt“ bekommen; der Plan bleibt lesbar."
+            : "Das Event ist abgesagt. Der Plan war noch nicht veröffentlicht – niemand wurde benachrichtigt."}
         </p>
       ) : null}
 

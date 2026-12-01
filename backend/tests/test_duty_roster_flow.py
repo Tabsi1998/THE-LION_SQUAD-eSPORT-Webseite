@@ -438,3 +438,42 @@ async def test_auskunft_und_loeschung(flow):
     roster = await flow.db.duty_rosters.find_one({"event_id": event["id"]}, {"_id": 0})
     for area in roster["areas"] + roster["published_areas"]:
         assert area["contact_user_id"] is None and area["contact_phone"] is None
+
+
+# ---------------------------------------------------------------- Absage (Review #2635, Punkt 1)
+
+@pytest.mark.asyncio
+async def test_absage_meldet_allen_eingeteilten_dienst_entfaellt_je_durchgang_einmal(flow):
+    lead = await person(flow, "Leitung", areas=["tournaments"])
+    anna, ben = await person(flow, "Anna Helferin"), await person(flow, "Ben Helfer")
+    event = await make_event(flow)
+    view = await planned(flow, event, lead, [anna, ben])
+    await ok(await flow.post(f"{base(event)}/publish", json={"version": view["roster"]["version"]}))
+
+    async def cancelled_titles(helper):
+        return [row["title"] for row in await notes(flow, helper) if "abgesagt" in row["title"]]
+
+    assert (await flow.patch(f"/api/events/{event['id']}", json={"status": "cancelled"})).status_code == 200
+    for helper in (anna, ben):
+        assert await cancelled_titles(helper) == ["Frühlingsfest: Dienst entfällt – Event abgesagt"]
+    # Noch einmal „abgesagt“ speichern: derselbe Durchgang, nichts doppelt.
+    assert (await flow.patch(f"/api/events/{event['id']}", json={"status": "cancelled"})).status_code == 200
+    assert len(await cancelled_titles(anna)) == 1
+    # Zurückgenommen und wieder abgesagt: ein neuer Durchgang, eine neue Nachricht.
+    assert (await flow.patch(f"/api/events/{event['id']}", json={"status": "scheduled"})).status_code == 200
+    assert (await flow.patch(f"/api/events/{event['id']}", json={"status": "cancelled"})).status_code == 200
+    assert len(await cancelled_titles(anna)) == 2
+    mails = await flow.db.mail_jobs.find({"template_key": "duty_roster_changed", "to": anna["email"]}, {"_id": 0, "html": 1}).to_list(5)
+    assert len(mails) == 2 and all("abgesagt" in mail["html"] and "660" not in mail["html"] for mail in mails)
+    flow.act_as(anna)
+    assert (await ok(await flow.get(f"/api/events/{event['slug']}/dienst")))["event"]["cancelled"] is True
+
+
+@pytest.mark.asyncio
+async def test_absage_ohne_veroeffentlichten_plan_meldet_nichts(flow):
+    lead = await person(flow, "Leitung", areas=["tournaments"])
+    anna = await person(flow, "Anna Helferin")
+    event = await make_event(flow)
+    await planned(flow, event, lead, [anna])
+    assert (await flow.patch(f"/api/events/{event['id']}", json={"status": "cancelled"})).status_code == 200
+    assert await notes(flow, anna) == []

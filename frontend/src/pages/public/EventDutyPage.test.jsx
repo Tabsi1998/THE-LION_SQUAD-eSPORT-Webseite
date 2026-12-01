@@ -81,3 +81,12 @@ test("Pausen gehören zum Dienst, in dem sie liegen", () => {
   expect(days).toHaveLength(1);
   expect(days[0].blocks.map((block) => [block.id, block.breaks.map((pause) => pause.id)])).toEqual([["s-1", ["p-1"]]]);
 });
+
+test("abgesagt: deutlich oben, die Dienste als entfallen markiert", async () => {
+  apiMock.get.mockResolvedValue({ data: { ...VIEW, event: { ...VIEW.event, status: "cancelled", cancelled: true } } });
+  renderPage();
+  expect(await screen.findByTestId("event-duty-cancelled")).toHaveTextContent("Das Event ist abgesagt – deine Dienste entfallen.");
+  const card = screen.getByTestId("event-duty-block-s-1");
+  expect(card).toHaveAttribute("data-cancelled", "true");
+  expect(card).toHaveTextContent("Entfällt");
+});
