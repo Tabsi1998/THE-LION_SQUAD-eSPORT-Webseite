@@ -420,8 +420,9 @@ async def _tell_decision(db, event: dict, roster: dict, row: dict, *, approve: b
     areas = _areas(roster)
     result = result or {}
     line = duty_roster._shift_line(row.get("block") or {}, areas)
-    later = (" Die Änderung kommt mit dem nächsten veröffentlichten Stand des Dienstplans." if applied
-             else " Die Leitung trägt die Änderung im Plan ein." if approve else "")
+    # Bestätigt heißt eingetragen - auch nach „selbst ändern“ hat die Leitung den Dienst schon gespeichert (Review #2635). Die Person
+    # sieht es mit dem nächsten veröffentlichten Stand.
+    later = " Die Änderung kommt mit dem nächsten veröffentlichten Stand des Dienstplans." if approve else ""
     said = f"{ANSWER_MARK} {answer}" if answer else ""
     title = "Dein Wunsch ist bestätigt" if approve else "Dein Wunsch ist abgelehnt"
     await _tell(db, event, row["user_id"], title, f"{KINDS[row['kind']]} · {line}.{later}{said}",
@@ -540,7 +541,7 @@ async def helper_view(db, roster: dict, user: dict) -> dict:
             "partner_name": names.get(row.get("swap_user_id")) if row.get("swap_user_id") else None,
             "created_at": row.get("created_at"), "decided_at": row.get("decided_at"), "applied": bool(row.get("applied")),
             # Eingetragen und seither veröffentlicht: dann steht es schon im eigenen Dienst.
-            "in_plan": bool(row.get("applied") and row.get("decided_at") and (roster.get("published_at") or "") >= row["decided_at"]),
+            "in_plan": bool(row.get("status") == APPROVED and row.get("decided_at") and (roster.get("published_at") or "") >= row["decided_at"]),
         } for row in mine],
         "incoming": [{
             "id": row["id"], "from_name": names.get(row.get("user_id")) or "Jemand",

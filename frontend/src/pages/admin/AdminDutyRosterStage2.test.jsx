@@ -130,6 +130,9 @@ test("bestätigen, selbst ändern: erst der Block, bestätigt wird nach dem Spei
   await waitFor(() => expect(apiMock.patch).toHaveBeenCalledWith("/admin/events/e-1/duty/shifts/s-1", expect.objectContaining({ start: "13:00", end: "17:00", version: 7 })));
   await waitFor(() => expect(apiMock.post).toHaveBeenCalledWith("/admin/events/e-1/duty/requests/q-1/approve", { answer: null, apply: false }));
   await waitFor(() => expect(screen.queryByTestId("duty-shift-sheet")).toBeNull());
+  // Wie beim Eintragen: Die Änderung erreicht alle erst mit „Änderungen veröffentlichen“ (Review #2635).
+  const { toast } = await import("sonner");
+  expect(toast.success).toHaveBeenLastCalledWith(expect.stringContaining("Mit „Änderungen veröffentlichen“ geht die Änderung an alle Betroffenen."));
 });
 
 test("Tausch nur „Bestätigen und eintragen“ - kein „selbst ändern“ (entschieden)", async () => {

@@ -242,7 +242,7 @@ export default function AdminDutyRosterPage() {
   };
   const finishStep = async (pending) => {
     const error = await run(() => api.post(`${base}/requests/${encodeURIComponent(pending.row.id)}/approve`, { answer: pending.answer || null, apply: false }),
-      "Bestätigt – die Person ist benachrichtigt.");
+      "Bestätigt – die Person ist benachrichtigt. Mit „Änderungen veröffentlichen“ geht die Änderung an alle Betroffenen.");
     if (error) toast.error(error);
     setSheet(null);
   };

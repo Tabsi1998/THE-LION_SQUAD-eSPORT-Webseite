@@ -540,6 +540,18 @@ async def test_neuer_wunsch_meldet_sich_bei_der_leitung_die_veroeffentlicht_hat_
 
 
 @pytest.mark.asyncio
+async def test_nach_selbst_aendern_derselbe_satz_wie_beim_eintragen(flow):
+    lead, anna, _ben, event, view = await setup(flow)
+    flow.act_as(anna)
+    mine = await ok(await flow.post(f"{mine_url(event)}/wuensche", json={"shift_id": block_of(view, anna)["id"], "kind": "cannot", "reason": "Krank"}))
+    flow.act_as(lead)
+    await ok(await flow.post(f"{base(event)}/requests/{mine['requests'][0]['id']}/approve", json={}))
+    [told] = await notes(flow, anna)
+    assert "Die Änderung kommt mit dem nächsten veröffentlichten Stand des Dienstplans." in told["body"]
+    assert "Die Leitung trägt" not in told["body"]
+
+
+@pytest.mark.asyncio
 async def test_keine_glocke_an_die_leitung_wenn_sie_selbst_das_tausch_ziel_ist(flow):
     lead = await person(flow, "Lena Leitung", areas=["tournaments"])
     ben = await person(flow, "Ben Theke")

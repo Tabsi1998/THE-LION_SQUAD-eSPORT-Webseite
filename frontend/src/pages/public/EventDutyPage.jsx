@@ -362,7 +362,8 @@ function RequestState({ request, busy, onWithdraw }) {
           <span className="font-semibold">Antwort der Leitung:</span> {request.answer}
         </p>
       ) : null}
-      {request.status === "approved" && request.applied && !request.in_plan ? (
+      {/* Bestätigt heißt eingetragen - auch nach „selbst ändern“ der Leitung (Review #2635); sichtbar mit dem nächsten Veröffentlichen. */}
+      {request.status === "approved" && !request.in_plan ? (
         <p className="mt-1 tls-type-small text-white/60">Eingetragen – du siehst es hier, sobald die Leitung die Änderungen veröffentlicht.</p>
       ) : null}
       {request.open ? (
