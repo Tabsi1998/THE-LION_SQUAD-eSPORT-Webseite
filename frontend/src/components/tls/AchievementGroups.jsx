@@ -20,7 +20,7 @@ import { ChevronDown, CircleHelp, Pin, PinOff, Share2 } from "lucide-react";
 import { AchievementIcon } from "@/components/tls/AchievementIcon";
 import { Badge } from "@/components/achievements/Badge";
 import { MATERIAL_LOOKS, MEDAL_TONES, lookFor, medalTextColor } from "@/components/achievements/materials";
-import { playMedalBurst } from "@/components/achievements/medalBurst";
+import { playAchievementTap, tapAward } from "@/components/achievements/tap";
 import { useReducedMotion } from "@/hooks/useLiveChanges";
 import { formatWhen } from "@/lib/datetime";
 import { motionTransition } from "@/lib/motion";
@@ -785,7 +785,7 @@ function TierPath({ group, earnedOnly = false, filtered = false, rarity = null, 
                 onClick={(event) => {
                   setSelected(i);
                   // Antippen einer erreichten Medaille: ihre kurze Animation in der Ebene über der Seite.
-                  if (tier.earned) playMedalBurst(event.currentTarget, tierMaterial(tier, group));
+                  if (tier.earned) playAchievementTap(event.currentTarget, tapAward(tier, group));
                 }}
               >
                 <span className="tls-path__medal">
@@ -838,7 +838,7 @@ function TierCompact({ tier, group, accent, isNegative = false, rarityPercent, p
   return (
     <div data-testid={`achievement-tier-${tier.code}`} className="tls-path__compact" style={{ "--tls-path-acc": color }}>
       {tier.earned ? (
-        <button type="button" className="tls-path__compact-medal tls-medal-hover" aria-label={`${tier.name} feiern`} title="Antippen" data-testid={`achievement-celebrate-${tier.code}`} onClick={(event) => playMedalBurst(event.currentTarget, tierMaterial(tier, group))}>
+        <button type="button" className="tls-path__compact-medal tls-medal-hover" aria-label={`${tier.name} feiern`} title="Antippen" data-testid={`achievement-celebrate-${tier.code}`} onClick={(event) => playAchievementTap(event.currentTarget, tapAward(tier, group))}>
           <ListBadge tier={tier} group={group} earned size={64} animate={!isNegative} />
         </button>
       ) : (

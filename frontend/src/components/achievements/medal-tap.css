@@ -1,0 +1,32 @@
+/* Antipp-Fläche um eine Medaille (#2763, MedalTap.jsx): mindestens 44 px, rund, ohne eigenen Hintergrund. Drücken gibt
+   sofort nach (scale 0.97), mit der Maus hebt sie sich leicht; die eigentliche Animation läuft in der festen Ebene über der
+   Seite (medal-burst.css). Nur transform; bei „Bewegung reduzieren“ steht alles still. */
+.tls-medal-tap {
+  display: inline-grid;
+  place-items: center;
+  flex: none;
+  min-width: 44px;
+  min-height: 44px;
+}
+button.tls-medal-tap {
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: none;
+  color: inherit;
+  cursor: pointer;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+  transition: transform var(--tls-motion-fast) var(--tls-ease);
+}
+button.tls-medal-tap:active { transform: scale(0.97); }
+button.tls-medal-tap:focus-visible { outline: 2px solid var(--tls-brand); outline-offset: 3px; }
+@media (hover: hover) and (pointer: fine) {
+  button.tls-medal-tap:hover { transform: translateY(-3px); }
+  button.tls-medal-tap:hover:active { transform: translateY(-3px) scale(0.97); }
+}
+@media (prefers-reduced-motion: reduce) {
+  button.tls-medal-tap { transition: none; }
+  button.tls-medal-tap:hover,
+  button.tls-medal-tap:active { transform: none; }
+}
