@@ -272,6 +272,9 @@ def _vevent(item: dict, *, origin: str, now: datetime, alarm_minutes: int | None
         detail.append(item["phase"]["label"])
     if item.get("place_plan"):
         detail.append(f"{item['place_plan']} aktiv")
+    # Ein kurzer Zusatz des Termins selbst - beim eigenen Dienst (#2635) die Pausen darin.
+    if item.get("note"):
+        detail.append(item["note"])
     if extra_detail:
         detail.append(extra_detail)
     lines = [
