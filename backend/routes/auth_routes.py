@@ -30,6 +30,7 @@ from services.totp import generate_recovery_codes, generate_totp_secret, matchin
 from services.return_path import safe_next_path
 from services.log_safe import log_safe
 from services.notification_preferences import new_account_preferences
+from services.onboarding import new_account_fields as onboarding_fields
 from services import maintenance
 from services.private_fields import strip_private
 from services.usernames import username_from_name, username_taken
@@ -772,6 +773,8 @@ async def register(body: UserRegister, request: Request, response: Response):
         "privacy_policy_version": os.environ.get("PRIVACY_POLICY_VERSION", "2026-08-26"),
         "terms_version": os.environ.get("TERMS_VERSION", "2026-08-26"),
         "password_login_available": True,
+        # Rundgang (#2690): neue Konten sehen ihn nach der ersten Anmeldung von selbst.
+        **onboarding_fields(),
         "created_at": now_utc().isoformat(),
         "updated_at": now_utc().isoformat(),
     }
@@ -942,6 +945,8 @@ async def google_session(body: GoogleCredentialBody, request: Request, response:
             "notification_preferences": new_account_preferences(bool(body.newsletter_consent)),
             "privacy_policy_version": os.environ.get("PRIVACY_POLICY_VERSION", "2026-08-26"),
             "terms_version": os.environ.get("TERMS_VERSION", "2026-08-26"),
+            # Rundgang (#2690): neue Konten sehen ihn nach der ersten Anmeldung von selbst.
+            **onboarding_fields(),
         })
         await db.users.insert_one(user)
         await _record_registration_consents(
@@ -1095,6 +1100,8 @@ async def mobile_register(body: UserRegister, request: Request):
         "privacy_policy_version": os.environ.get("PRIVACY_POLICY_VERSION", "2026-08-26"),
         "terms_version": os.environ.get("TERMS_VERSION", "2026-08-26"),
         "password_login_available": True,
+        # Rundgang (#2690): auch in der App angelegte Konten sehen ihn bei der ersten Anmeldung im Web von selbst.
+        **onboarding_fields(),
         "created_at": now_utc().isoformat(),
         "updated_at": now_utc().isoformat(),
     }

@@ -78,6 +78,19 @@ test("wartet, solange der Abo-Hinweis offen ist", () => {
   expect(screen.getByTestId("web-push-hint")).toBeInTheDocument();
 });
 
+test("wartet, solange der Rundgang läuft (#2690) - und hält ihn auf, solange sie steht", async () => {
+  const { PUSH_OVERLAY, TOUR_OVERLAY, claimOverlay, overlayHeld, releaseOverlay } = await import("@/lib/overlayGate");
+  render(<WebPushHost />);
+  act(() => claimOverlay(TOUR_OVERLAY));
+  ask();
+  expect(screen.queryByTestId("web-push-hint")).toBeNull();
+  act(() => releaseOverlay(TOUR_OVERLAY));
+  expect(screen.getByTestId("web-push-hint")).toBeInTheDocument();
+  expect(overlayHeld(PUSH_OVERLAY)).toBe(true);
+  await userEvent.click(screen.getByTestId("web-push-hint-later"));
+  expect(overlayHeld(PUSH_OVERLAY)).toBe(false);
+});
+
 test("am iPhone ohne Home-Bildschirm steht, wie es geht - ohne Frage des Browsers", async () => {
   render(<WebPushHost />);
   ask("ios-hint");

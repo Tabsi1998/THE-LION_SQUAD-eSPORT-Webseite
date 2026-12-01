@@ -6,6 +6,7 @@ import { api, formatApiError } from "@/lib/api";
 import { useAuth } from "@/context/AuthContext";
 import { useApiInvalidation } from "@/hooks/useApiInvalidation";
 import { useModalBehavior } from "@/hooks/useModalBehavior";
+import { BALLOT_OVERLAY, claimOverlay, releaseOverlay, useTourOpen } from "@/lib/overlayGate";
 import { BallotChoice, normalizeBallotList } from "@/components/tls/ballot/BallotParts";
 
 // Abstimmung live (#844): Öffnet die Versammlungsleitung in Dolibarr eine Abstimmung, erscheint sie auf jeder Seite -
@@ -65,6 +66,16 @@ export function BallotPopup({ quietPrefixes = QUIET_PREFIXES }) {
 
   const shown = Boolean(active && view?.ballots?.length && !quietPrefixes.some((prefix) => pathname.startsWith(prefix)));
   const ballot = shown ? view.ballots.find((item) => !later.has(item.id)) || null : null;
+  // Vorrang vor dem Rundgang (#2690): Die Abstimmung meldet sich an (lib/overlayGate), der Rundgang pausiert - erst wenn er
+  // zu ist, erscheint sie. So steht nie ein zweites Fenster da. Danach geht der Rundgang beim selben Schritt weiter.
+  const wanted = Boolean(ballot);
+  const tourOpen = useTourOpen();
+  const dialog = wanted && !tourOpen;
+  useEffect(() => {
+    if (!wanted) return undefined;
+    claimOverlay(BALLOT_OVERLAY);
+    return () => releaseOverlay(BALLOT_OVERLAY);
+  }, [wanted]);
 
   const postpone = (id) => {
     setLater((current) => new Set([...current, id]));
@@ -74,7 +85,7 @@ export function BallotPopup({ quietPrefixes = QUIET_PREFIXES }) {
 
   // Tastatur (#937): der Fokus springt ins Popup, Tab bleibt darin, Escape heißt „Später“ (bzw. „Verstanden“) und gibt
   // den Fokus dorthin zurück, wo er vorher war.
-  const dialogRef = useModalBehavior(Boolean(ballot), () => { if (ballot) postpone(ballot.id); });
+  const dialogRef = useModalBehavior(dialog, () => { if (ballot) postpone(ballot.id); });
 
   if (!shown) return null;
   const waiting = view.ballots.filter((item) => later.has(item.id) && item.can_vote);
@@ -101,7 +112,7 @@ export function BallotPopup({ quietPrefixes = QUIET_PREFIXES }) {
 
   return (
     <>
-      {ballot ? (
+      {dialog ? (
         <div className="fixed inset-0 z-[90] grid place-items-center bg-black/70 p-4" role="dialog" aria-modal="true" aria-labelledby="ballot-popup-title" data-testid="ballot-popup">
           <div ref={dialogRef} className="w-full max-w-lg rounded-sm border border-[#29B6E8]/40 bg-[#0F1012] p-5 shadow-2xl space-y-4">
             <div className="flex items-start gap-3">
@@ -150,7 +161,8 @@ export function BallotPopup({ quietPrefixes = QUIET_PREFIXES }) {
           </div>
         </div>
       ) : null}
-      {!ballot && waiting.length ? (
+      {/* Das Band wartet, solange der Rundgang steht - es läge sonst am Handy unter seiner Karte. */}
+      {!ballot && waiting.length && !tourOpen ? (
         <button type="button" onClick={() => reopen(waiting[0].id)} data-testid="ballot-band"
           className="fixed bottom-20 lg:bottom-4 left-1/2 -translate-x-1/2 z-[80] max-w-[calc(100%-2rem)] truncate rounded-full border border-[#29B6E8]/50 bg-[#0F1012]/95 px-4 py-2 tls-type-small font-bold text-[#29B6E8] shadow-lg">
           Abstimmung offen: {waiting[0].question} – jetzt abstimmen

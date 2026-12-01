@@ -53,8 +53,8 @@ function TierRow({ tier, material, index, active, onPick }) {
       <Badge material={tier.material} level={tier.level} rank={tier.rank} art={tier.art} icon={tier.icon} size="md" />
       <div className="flex-1 min-w-0">
         <div className="tls-type-small font-bold" style={{ color: look.rim }}>{tier.material_name || look.name}{tier.group_name ? ` · ${tier.group_name}` : ""}</div>
-        <div className="font-semibold text-white truncate">{tier.name}</div>
-        {tier.description && <div className="tls-type-small text-white/50 truncate">{tier.description}</div>}
+        <div className="font-semibold text-white tls-wrap">{tier.name}</div>
+        {tier.description && <div className="tls-type-small text-white/50 tls-wrap">{tier.description}</div>}
       </div>
       <div className="shrink-0 tls-type-small tls-type-num" style={{ color: look.rim }}>+{tier.points}</div>
     </motion.button>

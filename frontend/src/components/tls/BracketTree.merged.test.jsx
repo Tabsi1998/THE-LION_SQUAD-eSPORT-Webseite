@@ -67,10 +67,10 @@ describe("Gemischte Runde nach dem Zusammenlegen", () => {
   });
 });
 
-// Ein Name aus einem Wort bricht nie mitten im Wort um (#2452, „KartKönigi / n“ im Grand Final): er endet mit „…“, der
-// ganze Name steht im Hinweis. Namen mit Leerzeichen dürfen weiter umbrechen.
+// Ein Name aus einem Wort bricht nie mitten im Wort um (#2452, „KartKönigi / n“ im Grand Final) und endet nie mit „…“
+// (#1314): er bricht wie Namen mit Leerzeichen um, ein langes Wort mit Trennstrich (tls-wrap, hyphens: auto).
 describe("Namen in der Karte", () => {
-  it("ein Wort: gekürzt mit vollem Namen im Hinweis; mehrere Wörter: Umbruch wie bisher", () => {
+  it("ein Wort und mehrere Wörter: ganz da, Umbruch an Wortgrenzen, nie gekürzt", () => {
     const data = state("lb8_merged_done");
     const final = byKey(data, "FINAL");
     const second = final.slots.find((slot) => slot.registration_id && slot.registration_id !== final.results[0].registration_id).registration_id;
@@ -79,11 +79,10 @@ describe("Namen in der Karte", () => {
     data.registrations = data.registrations.map((row) => (row.id === final.results[0].registration_id ? { ...row, display_name: long, ingame_name: long } : row));
     render(<BracketTree data={data} layout="tree" />);
     const card = screen.getByTestId(`bracket-heat-${final.id}`);
-    const single = within(card).getByText(reg.display_name);
-    expect(single.className).toMatch(/truncate/);
-    expect(single).toHaveAttribute("title", reg.display_name);
-    const words = within(card).getByText(long);
-    expect(words.className).not.toMatch(/truncate/);
-    expect(words).not.toHaveAttribute("title");
+    for (const name of [reg.display_name, long]) {
+      const node = within(card).getByText(name);
+      expect(node.className).toMatch(/tls-wrap/);
+      expect(node.className).not.toMatch(/truncate/);
+    }
   });
 });

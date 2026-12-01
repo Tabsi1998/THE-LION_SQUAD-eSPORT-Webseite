@@ -129,4 +129,15 @@ test("lange Meisternamen werden kleiner gesetzt", async () => {
   expect(heroFit("Nordlicht")).toBeUndefined();
   expect(heroFit("Nordlicht Esports")).toBe("small");
   expect(heroFit("Donaudampfschifffahrtsgesellschaftskapitäne")).toBe("tiny");
+  // #1314: überlang eine Stufe mehr statt „…“ nach zwei Zeilen.
+  expect(heroFit("Die unaufhaltsamen Nebelwölfe aus Großweikersdorf")).toBe("micro");
+});
+
+test("lange Teamnamen am Podest eine Stufe kleiner, nie gekürzt (#1314)", async () => {
+  const { podiumNameFit } = await import("./TvMoments");
+  expect(podiumNameFit("Nordlicht")).toBeUndefined();
+  expect(podiumNameFit("Die unaufhaltsamen Nebelwölfe")).toBe("small");
+  const css = (await import("node:fs")).readFileSync(`${process.cwd()}/src/components/tv/tv.css`, "utf8");
+  const rule = css.slice(css.indexOf(".tv-league-podium__team, .tv-league-podium__rewards {"));
+  expect(rule.slice(0, rule.indexOf("}"))).not.toMatch(/line-clamp|ellipsis/);
 });

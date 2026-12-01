@@ -101,8 +101,8 @@ export function Podium({ rows, registrations = [], className = "" }) {
                 return (
                   <div key={row.registration_id} className="tls-podium__entry" data-podium-entry="" data-mine={row.is_mine ? "true" : undefined}>
                     <Avatar name={row.display_name} src={src} />
-                    {/* Nie mitten im Wort brechen: mehrere Wörter dürfen zwei Zeilen nehmen, ein langes Wort endet mit „…“. */}
-                    <span className={`tls-podium__name ${/\s/.test((row.display_name || "").trim()) ? "" : "tls-podium__name--word"}`} title={row.display_name || undefined}>{row.display_name || "Teilnehmer"}</span>
+                    {/* Ganz da, nie „…“ (#1314): Umbruch an Wortgrenzen, ein langes Wort mit Trennstrich („KartKö-“ / „nigin“). */}
+                    <span className="tls-podium__name">{row.display_name || "Teilnehmer"}</span>
                     {row.place_path ? (
                       // Im Baum (#2336): wie der Platz zustande kam, die gewonnenen Spiele klein darunter.
                       <span className="tls-podium__path" data-testid="podium-path">

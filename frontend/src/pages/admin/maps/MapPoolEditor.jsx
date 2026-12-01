@@ -100,7 +100,7 @@ function ModeGroup({ mode, label, icon, iconChanged = false, library, selected, 
                 <label className="flex min-w-0 flex-1 cursor-pointer items-center gap-2 tls-type-small text-white/85">
                   <input type="checkbox" checked={on} disabled={disabled} onChange={() => onToggle(mode, item.id)} aria-label={`${item.name} in ${name}`} className="accent-[#29B6E8]" />
                   <Thumb item={item} />
-                  <span className="truncate">{item.name}</span>
+                  <span className="tls-wrap tls-wrap--title">{item.name}</span>
                   {mapStatusOf(item) === "inactive" ? (
                     <span className="shrink-0 rounded-sm bg-white/5 px-1.5 py-0.5 tls-type-label text-white/55" data-testid={`${testId}-inactive-${item.id}`}>inaktiv</span>
                   ) : null}

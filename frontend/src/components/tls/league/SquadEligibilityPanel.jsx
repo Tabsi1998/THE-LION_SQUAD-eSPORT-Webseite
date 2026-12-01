@@ -6,6 +6,8 @@ import { useApiInvalidation } from "@/hooks/useApiInvalidation";
 import { ELIGIBILITY_LABELS, TRANSFER_LABELS, ageLabel, rulesLines } from "@/lib/leagueEligibility";
 import { formatWhen } from "@/lib/datetime";
 import { LeagueRulesNote, rulesConsentState } from "./LeagueRulesNote";
+import { nameWrapClass } from "@/lib/headName";
+import { BreakableName } from "@/components/tls/BreakableName";
 
 // Spielberechtigung im Co-Team (#2204): was die Season verlangt, wer spielen darf und wer nicht, und der Weg zum Transfer. Für Teamleitung,
 // Captain und Vertreter. Vom Alter steht hier nur „erfüllt“ oder „Geburtsdatum fehlt“, Spiel-IDs stehen nicht hier.
@@ -23,7 +25,7 @@ function PlayerLine({ player }) {
     <li className="min-w-0 py-1.5" data-testid={`squad-eligibility-player-${player.id}`} data-state={player.state}>
       <div className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-0.5 tls-type-small">
         {player.ok ? <Check className="h-3.5 w-3.5 shrink-0 text-ok" aria-hidden="true" /> : <AlertTriangle className="h-3.5 w-3.5 shrink-0 text-warn" aria-hidden="true" />}
-        <span className="min-w-0 truncate font-semibold text-white">{player.name}</span>
+        <span className={`${nameWrapClass(player.name)} font-semibold text-white`}><BreakableName>{player.name}</BreakableName></span>
         <span className={player.ok ? "tls-type-small text-white/50" : "tls-type-small text-warn"}>{ELIGIBILITY_LABELS[player.state] || player.state}{player.ok && ageLabel(player.age) ? ` · ${ageLabel(player.age)}` : ""}</span>
       </div>
       {!player.ok && player.reason ? <p className="mt-0.5 pl-5 tls-type-small text-white/60 [overflow-wrap:anywhere]">{player.reason}</p> : null}

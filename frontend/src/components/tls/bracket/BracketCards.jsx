@@ -86,13 +86,15 @@ function LiveStatus({ match }) {
   if (finished && !isDone(match)) return <span className="text-quiet" data-testid="bracket-not-played">nicht gespielt</span>;
   if (!finished && isLive(match)) {
     const station = getStationLabel(match);
-    // Eigene Zeile unter dem Titel (#1591): ein langer Stationsname kürzt mit „…“ (voll im Titel-Attribut und im Blatt),
-    // die Spielzeit bleibt immer ganz.
+    // Eigene Zeile unter dem Titel (#1591): ein langer Stationsname bricht an Wortgrenzen um (#1314, nie „…“), die
+    // Spielzeit bleibt immer ganz und steht rechts. Der Punkt sitzt in der ersten Zeile des Namens.
     const label = station || formatMatchStatus(status);
     return (
-      <span className="flex min-w-0 items-center gap-1.5 text-live" data-live="1">
-        <span className="w-1.5 h-1.5 shrink-0 rounded-full bg-live tv-live-dot" aria-hidden="true" />
-        <span className="min-w-0 truncate" title={label}>{label}</span>
+      <span className="flex min-w-0 items-baseline gap-1.5 text-live" data-live="1">
+        <span className="tls-wrap" title={label}>
+          <span className="mr-1.5 inline-block w-1.5 h-1.5 rounded-full bg-live align-middle tv-live-dot" aria-hidden="true" />
+          {label}
+        </span>
         {match.started_at ? <span className="shrink-0 tabular-nums">{"· "}<LiveClock startedAt={match.started_at} durationMinutes={duration} pausedAt={match.paused_at} pausedSeconds={match.paused_seconds} /></span> : null}
       </span>
     );
@@ -196,9 +198,6 @@ function PlayerRow({ match, slot, regMap, findMatch, result, played, isWinner, i
   const label = slotLabel(slot, regMap);
   const bye = !reg && isByeSlot(slot);
   const pending = reg || bye ? "" : pendingLabel(slot, findMatch, match);
-  // Ein Name aus einem Wort bricht nie mitten im Wort um („KartKönigi / n“, #2452): passt er nicht, endet er mit „…“, der
-  // ganze Name steht im Hinweis (und im Namen des Knopfs). Namen mit Leerzeichen dürfen weiter umbrechen.
-  const singleWord = Boolean(label) && !bye && !/\s/.test(String(label).trim());
   const rowMotion = regId ? state.rows.get(`${match.id}:${regId}`) || null : null;
   useRowFlight(ref, rowMotion, done, slot?.slot ?? null);
   const podium = podiumMeta(podiumRank);
@@ -239,8 +238,10 @@ function PlayerRow({ match, slot, regMap, findMatch, result, played, isWinner, i
       <span className="w-4 shrink-0 text-right tls-type-small tls-type-num text-quiet">{seed || ""}</span>
       <SlotAvatar avatar={reg?.user?.avatar_url || reg?.avatar_url} label={label} empty={!reg} />
       {/* Feste Kartenbreite im Baum: lange Namen und Platzhalter („Verlierer aus Winner Runde 1“) stehen mit 12 px in einer
-          Zeile statt abgeschnitten - die begründete Ausnahme zur Stufe „Klein“ (14 px), wie vor der Schrift-Treppe. */}
-      <span className={`${String(label || pending).length > (heat ? 14 : 22) ? "text-[length:var(--tls-type-label-size)]" : "tls-type-small"} min-w-0 flex-1 leading-tight ${(!label && pending) || singleWord ? "truncate" : "break-words"} ${nameTone}`} data-pending={!label && pending ? "1" : undefined} title={!label && pending ? pending : singleWord ? label : undefined}>
+          Zeile statt abgeschnitten - die begründete Ausnahme zur Stufe „Klein“ (14 px), wie vor der Schrift-Treppe. Passt
+          ein Name trotzdem nicht, bricht er in eine zweite Zeile um, nie mit „…“ (#1314): an Leerzeichen und Bindestrich,
+          ein Wort ab zehn Buchstaben mit Trennstrich („KartKö-“ / „nigin“) statt mitten im Wort (#2452). */}
+      <span className={`${String(label || pending).length > (heat ? 14 : 22) ? "text-[length:var(--tls-type-label-size)]" : "tls-type-small"} flex-1 leading-tight tls-wrap ${nameTone}`} data-pending={!label && pending ? "1" : undefined}>
         {bye ? "Freilos" : label || pending || "—"}
       </span>
       {isMine ? <span className="tls-you-tag">{youLabel(reg)}</span> : null}

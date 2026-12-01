@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { ModerationStateBadge } from "@/components/tls/ModerationStateBadge";
 import { Link, useLocation, useNavigate, useParams } from "react-router-dom";
 import { api, formatRequestError, resolveMediaUrl } from "@/lib/api";
+import { nameWrapClass } from "@/lib/headName";
 import { useAuth } from "@/context/AuthContext";
 import { mfaSetupPath, needsSecondFactor } from "@/lib/permissions";
 import { useAccountGeneration } from "@/hooks/useAccountGeneration";
@@ -52,6 +53,7 @@ import { LeagueSeasonLine } from "@/components/tls/league/LeagueSeasonLine";
 import { LeagueMomentHint } from "@/components/tls/league/LeagueMomentHint";
 import { ShortCaps } from "@/components/tls/ShortCaps";
 import { When } from "@/components/tls/When";
+import { BreakableName } from "@/components/tls/BreakableName";
 
 const TEAM_TAB_ALIASES = { awards: "trophies", trophies: "trophies", trophaeen: "trophies", overview: "overview" };
 
@@ -193,7 +195,7 @@ function TeamCard({ team: t, levelInfo, crown = null }) {
                 </span>
               )}
             </div>
-            <h3 className="tls-card__title tls-type-card truncate">{t.name}</h3>
+            <h3 className={`tls-card__title tls-type-card ${nameWrapClass(t.name)}`}><BreakableName>{t.name}</BreakableName></h3>
             <div className="tls-type-small text-white/50 inline-flex items-center gap-1 mt-0.5">
               <Users className="w-3.5 h-3.5" /> {t.member_count ?? t.member_ids?.length ?? 0} Mitglieder
               {levelInfo && <span className="text-white/35">· {levelInfo.points} Pkt.</span>}
@@ -526,8 +528,8 @@ function TeamDetail({ id }) {
                   className="tls-card border border-white/10 bg-[#121212] rounded-sm p-4 flex flex-col gap-2">
                   <Link to={`/u/${encodeURIComponent(m.username)}`} className="flex items-center justify-between gap-2">
                     <div className="min-w-0">
-                      <div className="tls-type-card truncate">{m.display_name || m.username}</div>
-                      <div className="tls-type-small text-white/45">@{m.username}</div>
+                      <div className={`tls-type-card ${nameWrapClass(m.display_name || m.username)}`}><BreakableName>{m.display_name || m.username}</BreakableName></div>
+                      <div className={`tls-type-small text-white/45 ${nameWrapClass(m.username)}`}><BreakableName>{`@${m.username}`}</BreakableName></div>
                     </div>
                     <span className={`shrink-0 px-2 py-0.5 border rounded-sm tls-type-label ${roleColor}`}>{roleLabel}</span>
                   </Link>
@@ -905,8 +907,8 @@ function TeamLevelPanel({ info }) {
               >
                 <Icon className={`w-4 h-4 shrink-0 ${a.earned ? "text-honor" : "text-white/35"}`} />
                 <div className="min-w-0">
-                  <div className="tls-type-small font-bold truncate">{a.name}</div>
-                  <div className="tls-type-small truncate opacity-70">{a.description}</div>
+                  <div className="tls-type-small font-bold tls-wrap">{a.name}</div>
+                  <div className="tls-type-small tls-wrap opacity-70">{a.description}</div>
                 </div>
               </div>
             );

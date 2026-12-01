@@ -1,5 +1,26 @@
 # Changelog
 
+## 1.113.0 (01.12.2026)
+
+### Neu
+
+* **erfolge:** Erfolg „Rundgang“ wieder erreichbar – nur wer den Rundgang bis zum Ende geht (#2690)
+* **web:** „Kurzer Rundgang?“ in Mein Bereich und „Rundgang wiederholen“ in den Grunddaten (#2690)
+* **web:** Rundgang für neue Konten – sechs Schritte durch Profil, Events, Turniere, Erfolge, App und Benachrichtigungen (#2690)
+
+### Fehlerbehebungen
+
+* **tv:** Meister-Podest und Fast-Lap-Warteschlange – lange Namen eine Stufe kleiner statt „…“ (#1314)
+* **verwaltung:** Turnier, Spielplan-Werkzeug, Liga, Serien und Maps – Namen und Stationen ganz statt mit „…“ (#1314)
+* **web:** Benutzernamen brechen nach _ . - @ um statt mitten im Teil (#1314)
+* **web:** Erfolge – Gruppen, Stufen, Bestenliste und Erfolg der Woche ganz statt mit „…“ (#1314)
+* **web:** Liga – Maps, Teams, Veto und Spielwochen ganz statt mit „…“ (#1314)
+* **web:** Mitglieder, Spieler, Partner und Server – Namen ganz, Spielerliste am Tablet mit Namen unter dem Rahmen (#1314)
+* **web:** Nachrichten und Mein Bereich – Namen, Dokumente und Jahresrückblick ganz statt mit „…“ (#1314)
+* **web:** Rundgang, Feiern und Abstimmungen zeigen nie zwei Fenster gleichzeitig (#2690)
+* **web:** Team-Seiten – Namen ganz, Rollen unter den Gesichtern nie getrennt (#1314)
+* **web:** Turnierbaum, Spielplan, Turnierleitung und Spielseite – Namen, Stationen und Runden ganz statt mit „…“ (#1314)
+
 ## 1.112.0 (01.12.2026)
 
 ### Neu

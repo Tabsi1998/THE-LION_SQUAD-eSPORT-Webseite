@@ -358,8 +358,8 @@ export function GameMapsTab({ gameId, reloadKey = 0, onOpenModes }) {
                       <div className="flex items-center gap-3">
                         <MapThumb item={item} />
                         <div className="min-w-0">
-                          <div className="max-w-[8.5rem] sm:max-w-[16rem] truncate font-semibold text-white" title={item.name}>{item.name}</div>
-                          <div className="max-w-[8.5rem] sm:max-w-[16rem] truncate tls-type-small text-quiet">{item.slug}</div>
+                          <div className="max-w-[8.5rem] sm:max-w-[16rem] tls-wrap tls-wrap--title font-semibold text-white">{item.name}</div>
+                          <div className="max-w-[8.5rem] sm:max-w-[16rem] tls-wrap tls-type-small text-quiet">{item.slug}</div>
                         </div>
                       </div>
                     </td>

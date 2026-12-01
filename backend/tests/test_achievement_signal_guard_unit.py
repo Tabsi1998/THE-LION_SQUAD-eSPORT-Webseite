@@ -32,9 +32,8 @@ import achievement_catalog as catalog  # noqa: E402
 from services import achievement_counters as counters  # noqa: E402
 
 # Signal → Grund, warum es (noch) keinen Sender hat. Jede Gruppe, die es liest, muss nicht mehr erreichbar sein.
-DEAD_ALLOWED = {
-    "tutorial_done": "Einen Rundgang gibt es weder auf der Website noch in der App - „Rundgang“ ist nicht mehr erreichbar.",
-}
+# Leer seit dem Rundgang (#2690): tutorial_done setzt der Server (services/onboarding.py).
+DEAD_ALLOWED: dict[str, str] = {}
 # Allgemeine Stellen, die Signale nur entgegennehmen oder zählen - sie senden selbst keines.
 NOT_SENDERS = {"services/achievement_counters.py", "services/achievement_core.py", "routes/achievement_signal_routes.py"}
 
@@ -473,6 +472,9 @@ def test_der_waechter_erkennt_einen_toten_erfolg():
     assert found["konami"] == {"frontend/src/seasons/secretFinds.js"}
     assert "backend/services/achievement_triggers.py" in found["member_card_added"]
     assert signals_read_by("app_user_stage") >= {"app_open"}, "über REGISTRY[\"app_days\"]"
+    # Rundgang (#2690): nur der Server, über die Route „Rundgang abgeschlossen“ - kein Client meldet ihn.
+    assert found["tutorial_done"] == {"backend/services/onboarding.py"}
+    assert signals_read_by("onboarding_completed") == {"tutorial_done"}
 
 
 def _fake(monkeypatch, *, front: dict | None = None, back: dict | None = None) -> None:

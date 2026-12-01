@@ -157,6 +157,7 @@ from routes.seasons_routes import router as seasons_router
 from routes.advent_routes import router as advent_router
 from routes.easter_routes import router as easter_router
 from routes.achievement_signal_routes import router as achievement_signal_router
+from routes.onboarding_routes import router as onboarding_router
 from services import discord_embeds
 from routes.prize_routes import router as prize_router
 from routes.setup_routes import router as setup_router, sitemap_router
@@ -417,6 +418,8 @@ else:
 # Include all routers
 app.include_router(auth_router)
 app.include_router(passkey_router)
+# Rundgang (#2690): vor den Konto-Routen, damit /api/users/me/onboarding nie an eine Kennung gerät.
+app.include_router(onboarding_router)
 app.include_router(user_router)
 app.include_router(award_router)
 app.include_router(honour_router)

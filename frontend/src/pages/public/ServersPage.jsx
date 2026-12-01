@@ -253,9 +253,9 @@ function ServerCard({ server }) {
             <div className="min-w-0 max-w-full pt-0.5">
               <div className="flex items-center gap-2 tls-type-label text-[#29B6E8] min-w-0">
                 <Gamepad2 className="w-3 h-3 shrink-0" />
-                <span className="truncate">{gameName(server)}</span>
+                <span className="tls-wrap">{gameName(server)}</span>
               </div>
-              <h3 className="mt-1 pb-1 max-w-full tls-type-section leading-[1.08] break-words hyphens-auto [overflow-wrap:anywhere]">{server.name}</h3>
+              <h3 className="mt-1 pb-1 max-w-full tls-type-section leading-[1.08] tls-wrap">{server.name}</h3>
             </div>
           </div>
           <span className={`shrink-0 border px-2 py-1 rounded-sm tls-type-label ${statusClasses[status] || statusClasses.offline}`}>
@@ -399,7 +399,7 @@ function Info({ label, value }) {
   return (
     <div className="min-w-0 border-t border-white/10 pt-2">
       <div className="tls-type-label text-quiet">{label}</div>
-      <div className="mt-1 text-white/75 truncate tls-type-small">{value || "-"}</div>
+      <div className="mt-1 text-white/75 tls-wrap tls-type-small">{value || "-"}</div>
     </div>
   );
 }

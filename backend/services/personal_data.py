@@ -38,7 +38,8 @@ THREE_YEARS = "drei Jahre nach der Kontolöschung endgültig gelöscht"
 SPORT = "sportliche Integrität: Ergebnisse und Tabellen bleiben, ohne Namen"
 
 PERSONAL: dict[str, Entry] = {
-    # Das Konto und der Zugang
+    # Das Konto und der Zugang. Am Konto stehen auch die Merker des Rundgangs (#2690, services/onboarding.py): von selbst
+    # zeigen, gesehen, abgeschlossen, Hinweis geschlossen - in der Auskunft unter user, beim Löschen entfernt.
     "users": Entry(OVERWRITTEN, ("user",)),
     "refresh_tokens": Entry(DELETED, note=TOKEN),
     "auth_sessions": Entry(DELETED, ("sessions",)),
