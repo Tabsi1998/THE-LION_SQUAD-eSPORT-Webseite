@@ -84,6 +84,12 @@ describe("restoreConsequences (#2745)", () => {
     const lines = restoreConsequences({ ...RESTORE_PLAN, resume: true });
     expect(lines[0].text).toBe("Die Season steht schon wieder auf „Entwurf“ – jetzt kommt der Rest.");
   });
+
+  it("counts what an earlier restore left behind apart from hand-rejected ones", () => {
+    const lines = restoreConsequences({ ...RESTORE_PLAN, kept_rejected: 1, skipped: 2 });
+    expect(lines.find((line) => line.key === "kept").text).toBe("1 von Hand abgelehnte Anmeldung bleibt abgelehnt.");
+    expect(lines.find((line) => line.key === "skipped").text).toBe("2 Anmeldungen blieben schon beim letzten Zurücknehmen abgelehnt (vergeben oder Konto gelöscht).");
+  });
 });
 
 describe("cancelled season status (#2607)", () => {

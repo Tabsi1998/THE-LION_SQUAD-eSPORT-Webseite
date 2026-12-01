@@ -466,7 +466,8 @@ export default function AdminLeagueSeasonPage() {
                   </button>
                 ) : null}
                 {/* Season absagen (#2607, Nr. 302): ein Knopf mit Grund und Nachricht an alle - nur bis zum Start. */}
-                {cancelled || ["completed", "archived"].includes(season.status) ? null : (
+                {/* Solange ein Zurücknehmen offen ist (Review #2745), erst fortsetzen - der Server sperrt das Absagen dann ebenso. */}
+                {cancelled || data.restore_pending || ["completed", "archived"].includes(season.status) ? null : (
                   <button type="button" onClick={() => setCancelOpen(true)} data-testid="season-cancel"
                     className="tls-btn tls-btn--secondary px-3 py-1.5 rounded-sm tls-type-label inline-flex items-center gap-1.5">
                     <Ban className="w-3.5 h-3.5" aria-hidden="true" /> Season absagen

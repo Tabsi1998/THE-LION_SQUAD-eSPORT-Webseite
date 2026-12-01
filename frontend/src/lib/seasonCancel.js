@@ -58,6 +58,10 @@ export function restoreConsequences(plan) {
   if (plan.kept_rejected) {
     lines.push({ key: "kept", text: `${plural(plan.kept_rejected, "von Hand abgelehnte Anmeldung bleibt", "von Hand abgelehnte Anmeldungen bleiben")} abgelehnt.` });
   }
+  // Review #2745: was ein früheres Zurücknehmen liegen ließ (vergeben, Konto gelöscht) - nicht „von Hand“.
+  if (plan.skipped) {
+    lines.push({ key: "skipped", text: `${plural(plan.skipped, "Anmeldung blieb", "Anmeldungen blieben")} schon beim letzten Zurücknehmen abgelehnt (vergeben oder Konto gelöscht).` });
+  }
   if (plan.people) {
     const who = solo ? plural(plan.teams, "Spieler", "Spieler") : `Captain und Vertreter von ${plural(plan.teams, "Co-Team", "Co-Teams")}`;
     lines.push({ key: "people", text: `${plural(plan.people, "Person bekommt", "Personen bekommen")} genau eine Nachricht mit Mail „Season findet doch statt“ – ${who}.` });
