@@ -393,6 +393,18 @@ async def test_kalender_und_rueckblick_speichern_nur_den_tag(flow):
         assert doc["first_at"] == doc["last_at"] == triggers._today() and len(doc["last_at"]) == 10, name
 
 
+def test_rueckblick_motiv_pfeilspitze_am_ende_des_bogens():
+    """Review #2691, Punkt 8: Die Spitze des Pfeils sitzt am Ende des Bogens, nicht daneben."""
+    import re
+
+    text = (pathlib.Path(__file__).resolve().parents[2] / "frontend" / "src" / "components" / "achievements" / "motifs" / "people.jsx").read_text(encoding="utf-8")
+    block = text.split('"year-review": (', 1)[1].split("),", 1)[0]
+    arc_end = [float(v) for v in re.search(r'd="M[\d. ]+A[\d. ]+? ([\d.]+) ([\d.]+)"', block).groups()]
+    head = re.search(r'd="M([\d.]+) ([\d.]+) V([\d.]+) H([\d.]+)"', block).groups()
+    corner = (float(head[0]), float(head[2]))
+    assert abs(corner[0] - arc_end[0]) <= 2 and abs(corner[1] - arc_end[1]) <= 2, (corner, arc_end)
+
+
 # ------------------------------------------------------------------ Erste/r im Saal
 
 

@@ -408,8 +408,8 @@ export const PEOPLE = {
   // Rückblick: ein Kalenderblatt mit Stern, umrundet vom Pfeil zurück.
   "year-review": (
     <>
-      <path d="M12 32 A20 20 0 1 0 18 18" strokeWidth="4.5" />
-      <path d="M10 10 V20 H20" strokeWidth="4" />
+      <path d="M12 32 A20 20 0 1 0 17.9 17.9" strokeWidth="4.5" />
+      <path d="M17 10 V19 H26" strokeWidth="4" />
       <rect x="22" y="22" width="20" height="20" rx="3" fill="currentColor" stroke="none" />
       <path d="M32 25.5 L34 29.6 L38.5 30.2 L35.2 33.3 L36 37.8 L32 35.6 L28 37.8 L28.8 33.3 L25.5 30.2 L30 29.6 Z" fill="#000" fillOpacity="0.5" stroke="none" />
     </>
