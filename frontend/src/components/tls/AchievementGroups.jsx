@@ -452,7 +452,7 @@ function GroupCard({ group, earnedOnly = false, filtered = false, rarity = null,
             {hasAny && (
               <span
                 className="tls-type-label px-1.5 py-0.5 rounded-sm border"
-                style={{ color: tierColor(highest), borderColor: tierColor(highest) + "55" }}
+                style={{ color: medalTextColor(tierMaterial(highest, group)), borderColor: `${medalTextColor(tierMaterial(highest, group))}55` }}
                 data-testid={`achievement-level-${group.code}`}
               >
                 {isNegative ? "Geheim" : highestLabel}

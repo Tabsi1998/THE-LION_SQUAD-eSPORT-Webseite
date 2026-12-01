@@ -262,6 +262,15 @@ describe("Pfad (#2739)", () => {
     expect(tierMaterial({ level: 2 }, {})).toBe("silver");
   });
 
+  test("der Chip im Kopf hat dieselbe Farbe wie das Material im Pfad (Review #2739)", () => {
+    renderGroups([PLAYMAKER]);
+    const chip = screen.getByTestId("achievement-level-matches_played");
+    expect(chip).toHaveTextContent("Eisen");
+    expect(chip).toHaveStyle({ color: "#B4BBC4" });
+    openGroup("matches_played");
+    expect(screen.getByTestId("achievement-tier-mp_2").querySelector(".tls-path__mat")).toHaveStyle({ color: "#B4BBC4" });
+  });
+
   test("eine Stufe und Geheim / Fun bleiben kompakt - ohne Pfad", () => {
     const fun = { code: "rage_quit", name: "Wutausbruch", category: "negative", is_negative: true, accent_color: "#FF3B30", description: "Geheim.", earned_count: 2, tier_count: 2,
       tiers: [pathTier("rq_1", 1, "hidden", { earned: true, earned_at: "2026-11-01T10:00:00+00:00", level: 5, level_name: "Geheim" }), pathTier("rq_2", 2, "hidden", { earned: true, earned_at: "2026-11-02T10:00:00+00:00", level: 5, level_name: "Geheim" })] };

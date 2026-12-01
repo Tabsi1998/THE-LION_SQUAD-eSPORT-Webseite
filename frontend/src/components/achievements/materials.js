@@ -73,10 +73,13 @@ export function isMedalMaterial(material) {
   return Boolean(material && material !== "locked" && MEDAL_TONES[material]);
 }
 
-/** Schriftfarbe eines Materials für Namen und Etiketten - offene Stufen grau, unbekannte im Vereinsblau. */
+/**
+ * Schriftfarbe eines Materials für Namen und Etiketten - offene Stufen grau, unbekannte im Vereinsblau. Legendär und Geheim
+ * schreiben in ihrer Randfarbe (Rot, Violett; beide über 4,5 : 1 auf den dunklen Karten) - wie ihr Chip bisher.
+ */
 export function medalTextColor(material, { earned = true } = {}) {
   if (!earned) return "rgba(255,255,255,0.6)";
-  return MEDAL_TONES[material]?.text || MATERIAL_LOOKS[material]?.light || "#23AAE1";
+  return MEDAL_TONES[material]?.text || MATERIAL_LOOKS[material]?.rim || "#23AAE1";
 }
 
 // Alte Clients / alte Vergaben tragen nur ein Level 1–5: daraus das Material, wie im Backend.
