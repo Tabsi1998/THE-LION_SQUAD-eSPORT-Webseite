@@ -150,11 +150,11 @@ function PlayerGrid({ players, memberUsernames, crowns }) {
                 )}
               </div>
               <div className="flex-1 min-w-0">
-                <div className="tls-card__title tls-type-card text-white truncate flex items-center gap-1.5">
-                  {p.display_name || p.username}
+                <div className="tls-card__title tls-type-card text-white flex items-baseline gap-1.5">
+                  <span className="tls-wrap tls-wrap--name">{p.display_name || p.username}</span>
                   {isMember && <Crown className="w-3 h-3 text-honor shrink-0" />}
                 </div>
-                <div className="tls-type-small text-white/45 truncate">@{p.username}</div>
+                <div className="tls-type-small text-white/45 tls-wrap tls-wrap--name">@{p.username}</div>
               </div>
             </div>
             {/* Phase C: Top Achievement chip + count */}
