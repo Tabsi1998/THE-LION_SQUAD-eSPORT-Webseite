@@ -91,6 +91,7 @@ async def unblock_user(user_id: str, me: dict = Depends(get_current_user)):
 async def report_user(body: UserReportCreate, request: Request, me: dict = Depends(get_current_user)):
     db = get_db()
     # Ersatzkennung aus dem Turnier-Chat (#2700): die Person hinter der gemeldeten Nachricht.
+    submitted_target = body.target_user_id
     body.target_user_id = await report_context.real_target(db, body.target_user_id, body.details)
     if body.target_user_id == me["id"]:
         raise HTTPException(400, "Du kannst dich nicht selbst melden.")
@@ -122,7 +123,8 @@ async def report_user(body: UserReportCreate, request: Request, me: dict = Depen
     }
     await db.user_reports.insert_one(doc)
     doc.pop("_id", None)
-    return {"ok": True, "report": doc}
+    # Die Antwort nennt die Person so, wie die meldende Person sie kennt - eine Ersatzkennung bleibt eine.
+    return {"ok": True, "report": {**doc, "target_user_id": submitted_target}}
 
 
 # ---------------------------------------------------------------- Wortfilter (#417)

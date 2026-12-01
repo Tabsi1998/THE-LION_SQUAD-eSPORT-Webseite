@@ -108,5 +108,8 @@ async def test_melden_aus_der_app_geht_mit_der_ersatzkennung(flow):
     details = f"Das gehört nicht hierher\n\nGemeldete Nachricht ({hidden['id']}): „Probe von privat“"
     res = await flow.post("/api/moderation/reports", json={"target_user_id": hidden["user_id"], "category": "spam", "details": details})
     assert res.status_code == 200, res.text
+    # Die Antwort verrät die echte Kennung nicht - gespeichert ist die Person dahinter.
+    assert res.json()["report"]["target_user_id"] == hidden["user_id"]
+    assert w["privat"]["id"] not in res.text
     report = await flow.db.user_reports.find_one({"reporter_id": w["ich"]["id"]}, {"_id": 0})
     assert (report["target_user_id"], report["message_kind"]) == (w["privat"]["id"], "tournament")
