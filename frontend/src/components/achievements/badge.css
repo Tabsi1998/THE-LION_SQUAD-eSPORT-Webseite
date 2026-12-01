@@ -1,59 +1,103 @@
-/* Erfolge II (E8, #618): Bewegung der Abzeichen je Material. Alles per transform/opacity, nur mit
-   .tls-badge--animate (Hover in Listen, Zeremonie, Vorschau) und nie bei reduzierter Bewegung. */
+/* Erfolge II (E8, #618) und „Erfolge neu, Stufe 1“ (#2739): Bewegung der Abzeichen je Material. Bewegt wird nur
+   über transform und opacity, nur mit .tls-badge--animate - die Klasse setzt Badge.jsx nur, solange das Abzeichen zu
+   sehen ist und „Bewegung reduzieren“ aus ist. Die Läufe sind Vielfache von --tls-motion-mid (240 ms) wie in der
+   abgenommenen Demo: Glanz rund 5 s, Gold 4,2 s, Bronze 8 s, Diamant 3,6 s, Sterne 2,6 s, Nieten 4 s, Bögen 6 s/14 s. */
 .tls-badge { display: inline-block; flex: 0 0 auto; overflow: visible; }
 .tls-badge--earned { filter: drop-shadow(0 1px 2px rgba(0, 0, 0, 0.6)); }
 .tls-badge--locked { opacity: 0.85; }
-.tls-badge__glow { transition: opacity 0.4s ease; }
-.tls-badge__sheen { opacity: 0; }
-.tls-badge__sparkles { opacity: 0; transform-origin: 50px 50px; }
-.tls-badge__flames { transform-origin: 50px 74px; }
 
-.tls-badge--animate .tls-badge__glow { opacity: 0.28; }
-.tls-badge--animate .tls-badge__sheen rect { animation: tls-badge-sheen 2.4s ease-in-out infinite; }
-.tls-badge--animate .tls-badge__sheen[data-motion="flash"] rect { animation-duration: 1.6s; }
-.tls-badge--animate .tls-badge__sheen[data-motion="prism"] rect { animation-duration: 3.2s; filter: hue-rotate(0deg); animation-name: tls-badge-prism; }
-.tls-badge--animate .tls-badge__sparkles { animation: tls-badge-sparkle 1.8s ease-in-out infinite; }
-.tls-badge--animate .tls-badge__flames { animation: tls-badge-flame 0.9s ease-in-out infinite alternate; }
-.tls-badge--animate.tls-badge--iron .tls-badge__motif { animation: tls-badge-spark 3s steps(1) infinite; }
-.tls-badge--animate.tls-badge--platinum { animation: tls-badge-float 3.4s ease-in-out infinite; }
-.tls-badge--animate.tls-badge--legendary { filter: drop-shadow(0 0 6px rgba(255, 59, 48, 0.55)); }
-.tls-badge--animate.tls-badge--diamond { filter: drop-shadow(0 0 6px rgba(185, 242, 255, 0.5)); }
+/* Medaillen Holz bis Diamant (Medal.jsx). Ohne Bewegung: kein Glanz, Sterne und Nieten stehen still, die Bögen auch. */
+.tls-badge--medal {
+  --tls-badge-sheen-t: calc(var(--tls-motion-mid) * 21);
+  --tls-badge-step: var(--tls-motion-mid);
+}
+.tls-badge--medal.tls-badge--locked { opacity: 1; }
+/* Der Schein des Diamanten: ein fester Schatten statt eines bewegten Blur-Filters im SVG (Review #2739). */
+.tls-badge--diamond.tls-badge--earned { filter: drop-shadow(0 1px 5px rgba(185, 242, 255, 0.4)); }
+.tls-badge__sheen { opacity: 0; }
+.tls-badge__sheen[data-sheen="slow"] { --tls-badge-sheen-t: calc(var(--tls-motion-mid) * 33); }
+.tls-badge__sheen[data-sheen="gold"] { --tls-badge-sheen-t: calc(var(--tls-motion-mid) * 17.5); }
+.tls-badge__sheen[data-sheen="gem"] { --tls-badge-sheen-t: calc(var(--tls-motion-mid) * 15); }
+.tls-badge__sheen-bar { transform: translateX(-70px); }
+.tls-badge__glint { transform-box: fill-box; transform-origin: center; transform: scale(0.75) rotate(45deg); opacity: 0.85; }
+.tls-badge__rivet { opacity: 0.55; }
+.tls-badge__orbit { transform-box: view-box; transform-origin: 50px 50px; }
+.tls-badge__body { transform-box: view-box; transform-origin: 50px 50px; }
+.tls-badge__prism--turned { opacity: 0; }
+.tls-badge__facet { opacity: 0; }
+
+.tls-badge--animate .tls-badge__sheen { opacity: 1; }
+.tls-badge--animate .tls-badge__sheen-bar { animation: tls-badge-sheen var(--tls-badge-sheen-t) var(--tls-ease-move) infinite; }
+.tls-badge--animate .tls-badge__glint { opacity: 0; animation: tls-badge-twinkle calc(var(--tls-motion-mid) * 11) var(--tls-ease-move) calc(var(--i, 0) * var(--tls-motion-mid) * 3.5) infinite; }
+.tls-badge--animate .tls-badge__rivet { animation: tls-badge-rivet calc(var(--tls-motion-mid) * 17) var(--tls-ease-move) calc(var(--i, 0) * var(--tls-motion-mid) * 2) infinite; }
+.tls-badge--animate .tls-badge__orbit { animation: tls-badge-orbit calc(var(--tls-motion-mid) * 25) linear infinite; }
+.tls-badge--animate .tls-badge__orbit--slow { animation: tls-badge-orbit-back calc(var(--tls-motion-mid) * 58) linear infinite; }
+.tls-badge--animate .tls-badge__prism--turned { animation: tls-badge-prism-turned calc(var(--tls-motion-mid) * 25) linear infinite; }
+.tls-badge--animate .tls-badge__facet { animation: tls-badge-facet calc(var(--tls-motion-mid) * 13) var(--tls-ease-move) calc(var(--i, 0) * var(--tls-motion-mid) * 4.3) infinite; }
+
+/* Unter 64 px bewegt sich nur der Glanz: Sterne und Nieten stehen still, Bögen, Prisma und Facetten ruhen. */
+.tls-badge--small.tls-badge--animate .tls-badge__glint { animation: none; opacity: 0.85; }
+.tls-badge--small.tls-badge--animate .tls-badge__rivet,
+.tls-badge--small.tls-badge--animate .tls-badge__orbit,
+.tls-badge--small.tls-badge--animate .tls-badge__prism--turned,
+.tls-badge--small.tls-badge--animate .tls-badge__facet { animation: none; }
+
+/* Holz wackelt leicht, wenn der Zeiger darüber fährt - auf dem Abzeichen selbst oder auf seinem Knopf im Pfad. */
+@media (hover: hover) and (pointer: fine) {
+  .tls-badge--wood.tls-badge--earned:hover .tls-badge__body,
+  .tls-medal-hover:hover .tls-badge--wood.tls-badge--earned .tls-badge__body { animation: tls-badge-wobble calc(var(--tls-motion-mid) * 2.5) var(--tls-ease); }
+}
 
 @keyframes tls-badge-sheen {
-  0% { transform: skewX(-20deg) translateX(0); opacity: 0; }
-  10% { opacity: 1; }
-  45% { transform: skewX(-20deg) translateX(150px); opacity: 1; }
-  55%, 100% { transform: skewX(-20deg) translateX(150px); opacity: 0; }
+  0%, 55% { transform: translateX(-70px); }
+  85%, 100% { transform: translateX(150px); }
 }
-@keyframes tls-badge-prism {
-  0% { transform: skewX(-20deg) translateX(0); opacity: 0; filter: hue-rotate(0deg); }
-  15% { opacity: 0.9; }
-  50% { transform: skewX(-20deg) translateX(150px); opacity: 0.9; filter: hue-rotate(300deg); }
-  60%, 100% { transform: skewX(-20deg) translateX(150px); opacity: 0; }
+@keyframes tls-badge-twinkle {
+  0%, 60%, 100% { opacity: 0; transform: scale(0.3) rotate(0deg); }
+  75% { opacity: 1; transform: scale(1) rotate(45deg); }
 }
-@keyframes tls-badge-sparkle {
-  0%, 100% { opacity: 0; transform: scale(0.6); }
-  40% { opacity: 1; transform: scale(1); }
-  70% { opacity: 0.4; transform: scale(0.85); }
+@keyframes tls-badge-rivet {
+  0%, 80%, 100% { opacity: 0.55; }
+  88% { opacity: 1; }
 }
+@keyframes tls-badge-orbit { to { transform: rotate(360deg); } }
+@keyframes tls-badge-orbit-back { to { transform: rotate(-360deg); } }
+@keyframes tls-badge-prism-turned {
+  0%, 100% { opacity: 0; }
+  50% { opacity: 0.3; }
+}
+@keyframes tls-badge-facet {
+  0%, 100% { opacity: 0; }
+  50% { opacity: 0.55; }
+}
+@keyframes tls-badge-wobble {
+  30% { transform: rotate(-6deg); }
+  65% { transform: rotate(4deg); }
+}
+
+/* Legendär und Geheim (E8, #618) - bis „Erfolge neu, Stufe 3“ unverändert. */
+.tls-badge__glow { transition: opacity var(--tls-motion-slow) var(--tls-ease); }
+.tls-badge__flames { transform-origin: 50px 74px; }
+.tls-badge--animate .tls-badge__glow { opacity: 0.28; }
+.tls-badge--animate .tls-badge__flames { animation: tls-badge-flame calc(var(--tls-motion-mid) * 3.75) var(--tls-ease-move) infinite alternate; }
+.tls-badge--animate.tls-badge--legendary { filter: drop-shadow(0 0 6px rgba(255, 59, 48, 0.55)); }
+
 @keyframes tls-badge-flame {
   from { transform: scaleY(0.92) translateY(1px); opacity: 0.75; }
   to { transform: scaleY(1.08) translateY(-1px); opacity: 1; }
 }
-@keyframes tls-badge-spark {
-  0%, 92%, 100% { filter: none; }
-  94% { filter: brightness(1.8); }
-}
-@keyframes tls-badge-float {
-  0%, 100% { transform: translateY(0); }
-  50% { transform: translateY(-2px); }
-}
 
 @media (prefers-reduced-motion: reduce) {
-  .tls-badge--animate .tls-badge__sheen rect,
-  .tls-badge--animate .tls-badge__sparkles,
+  .tls-badge--animate .tls-badge__sheen-bar,
+  .tls-badge--animate .tls-badge__glint,
+  .tls-badge--animate .tls-badge__rivet,
+  .tls-badge--animate .tls-badge__orbit,
+  .tls-badge--animate .tls-badge__orbit--slow,
+  .tls-badge--animate .tls-badge__prism--turned,
+  .tls-badge--animate .tls-badge__facet,
   .tls-badge--animate .tls-badge__flames,
-  .tls-badge--animate.tls-badge--iron .tls-badge__motif,
-  .tls-badge--animate.tls-badge--platinum { animation: none !important; }
-  .tls-badge--animate .tls-badge__sparkles { opacity: 0.8; transform: none; }
+  .tls-badge--wood.tls-badge--earned:hover .tls-badge__body,
+  .tls-medal-hover:hover .tls-badge--wood.tls-badge--earned .tls-badge__body { animation: none !important; }
+  .tls-badge--animate .tls-badge__sheen { opacity: 0; }
+  .tls-badge--animate .tls-badge__glint { opacity: 0.85; }
 }

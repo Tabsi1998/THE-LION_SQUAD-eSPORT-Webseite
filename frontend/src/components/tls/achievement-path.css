@@ -1,0 +1,225 @@
+/* Erfolge neu, Stufe 1 (#2739): der Pfad einer Stufen-Gruppe (AchievementGroups.jsx, TierPath) wie Variante A der
+   abgenommenen Demo. Bewegt wird nur über transform, opacity und clip-path; Dauern und Kurven aus den Tokens. Am Handy
+   scrollt der Pfad seitlich in seinem eigenen Kasten - die Seite selbst nie. */
+.tls-path { display: grid; gap: 14px; min-width: 0; }
+
+/* Nächste Stufe mit Balken */
+.tls-path__next { display: grid; gap: 10px; padding: 0 16px; }
+.tls-path__next-line { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 4px 16px; }
+.tls-path__next-line b { font-weight: 600; }
+.tls-path__done { padding: 0 16px; }
+.tls-path__meter {
+  position: relative;
+  height: 10px;
+  border-radius: 99px;
+  background: rgb(255 255 255 / 0.07);
+  overflow: hidden;
+}
+.tls-path__meter--small { height: 4px; }
+.tls-path__meter > i {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: var(--tls-path-bar, linear-gradient(90deg, rgb(35 170 225 / 0.5), var(--tls-brand, #23AAE1)));
+  box-shadow: 0 0 14px rgb(35 170 225 / 0.45);
+  transform-origin: 0 50%;
+  transform: scaleX(var(--tls-path-p, 0));
+  transition: transform var(--tls-motion-slow) var(--tls-ease);
+}
+.tls-path__meter--small > i { box-shadow: none; }
+
+/* Die Linie mit den Medaillen */
+.tls-path__scroll {
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  padding: 6px 16px 4px;
+  scrollbar-width: thin;
+}
+.tls-path__track {
+  position: relative;
+  display: grid;
+  grid-template-columns: repeat(var(--tls-path-n), minmax(0, 1fr));
+  min-width: calc(var(--tls-path-n) * 92px);
+}
+.tls-path__line,
+.tls-path__fill {
+  position: absolute;
+  top: 38px;
+  height: 4px;
+  left: calc(50% / var(--tls-path-n));
+  right: calc(50% / var(--tls-path-n));
+  border-radius: 4px;
+}
+.tls-path__line { background: rgb(255 255 255 / 0.08); }
+.tls-path__fill {
+  box-shadow: 0 0 10px rgb(35 170 225 / 0.3);
+  clip-path: inset(0 calc((1 - var(--tls-path-f, 0)) * 100%) 0 0 round 4px);
+  transition: clip-path calc(var(--tls-motion-slow) * 2) var(--tls-ease);
+}
+
+.tls-path__node {
+  position: relative;
+  display: grid;
+  justify-items: center;
+  align-content: start;
+  gap: 6px;
+  min-height: 44px;
+  padding: 0 2px 10px;
+  background: none;
+  border: 0;
+  border-radius: 4px;
+  color: inherit;
+  cursor: pointer;
+  text-align: center;
+  animation: tls-path-node-in var(--tls-motion-slow) var(--tls-ease) calc(var(--i, 0) * var(--tls-stagger-step, 50ms)) both;
+}
+.tls-path__node:focus-visible { outline: 2px solid var(--tls-brand, #23AAE1); outline-offset: 2px; }
+.tls-path__node[aria-current="step"]::after {
+  content: "";
+  position: absolute;
+  bottom: 0;
+  left: 28%;
+  right: 28%;
+  height: 3px;
+  border-radius: 3px;
+  background: var(--tls-brand, #23AAE1);
+}
+.tls-path__medal { display: inline-grid; place-items: center; transition: transform var(--tls-motion-mid) var(--tls-ease); }
+.tls-path__medal .tls-badge { width: 72px; height: 72px; }
+.tls-path__mat { line-height: 1; }
+.tls-path__at { font-size: 0.8125rem; line-height: 1; color: rgb(255 255 255 / 0.6); }
+.tls-path__date {
+  font-size: 0.75rem;
+  line-height: 1.2;
+  padding: 3px 6px;
+  border-radius: 2px;
+  background: rgb(255 255 255 / 0.06);
+  color: #f4f5f6;
+}
+.tls-path__date.is-open { background: none; color: rgb(255 255 255 / 0.6); }
+@media (hover: hover) and (pointer: fine) {
+  .tls-path__node:hover .tls-path__medal { transform: translateY(-4px); }
+}
+@media (min-width: 640px) {
+  .tls-path__track { min-width: calc(var(--tls-path-n) * 100px); }
+  .tls-path__line, .tls-path__fill { top: 42px; }
+  .tls-path__medal .tls-badge { width: 80px; height: 80px; }
+}
+
+/* Detailkarte der gewählten Stufe */
+.tls-path__detail {
+  margin: 0 16px;
+  padding: 16px 18px;
+  border: 1px solid rgb(255 255 255 / 0.08);
+  border-left: 3px solid var(--tls-path-acc);
+  border-radius: 4px;
+  background: #17181b;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 12px 20px;
+  align-items: center;
+}
+.tls-path__detail > * { animation: tls-path-up var(--tls-motion-slow) var(--tls-ease) both; }
+.tls-path__detail > *:nth-child(2) { animation-delay: var(--tls-stagger-step, 50ms); }
+.tls-path__detail h4 { margin: 0; }
+.tls-path__detail-side { display: grid; justify-items: start; gap: 6px; }
+.tls-path__points { font-weight: 700; font-size: 1.05rem; letter-spacing: 0.04em; }
+@media (min-width: 640px) {
+  .tls-path__detail { grid-template-columns: minmax(0, 1fr) auto; }
+  .tls-path__detail-side { justify-items: end; text-align: right; }
+}
+
+.tls-path__action {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 36px;
+  padding: 0 12px;
+  border: 1px solid rgb(255 255 255 / 0.16);
+  border-radius: 3px;
+  background: transparent;
+  color: rgb(255 255 255 / 0.8);
+  font-size: 0.75rem;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  cursor: pointer;
+  transition: border-color var(--tls-motion-fast) var(--tls-ease), color var(--tls-motion-fast) var(--tls-ease), transform var(--tls-motion-fast) var(--tls-ease);
+}
+.tls-path__action:active { transform: scale(0.97); }
+.tls-path__action:disabled { opacity: 0.45; cursor: not-allowed; }
+.tls-path__action--pinned { border-color: rgb(245 200 66 / 0.6); color: #f5c842; background: rgb(245 200 66 / 0.08); }
+@media (hover: hover) and (pointer: fine) {
+  .tls-path__action:not(:disabled):hover { border-color: rgb(255 255 255 / 0.4); color: #fff; }
+}
+
+/* Verlauf: das Neueste oben */
+.tls-path__history { margin: 0 16px; display: grid; gap: 8px; }
+.tls-path__history ol { list-style: none; margin: 0; padding: 0 0 0 4px; border-left: 2px solid rgb(255 255 255 / 0.08); }
+.tls-path__history li {
+  position: relative;
+  display: grid;
+  grid-template-columns: 76px minmax(0, 1fr) auto;
+  gap: 12px;
+  align-items: center;
+  padding: 7px 0 7px 18px;
+  font-size: 0.875rem;
+  color: rgb(255 255 255 / 0.7);
+}
+.tls-path__history li:first-child { color: #f4f5f6; }
+.tls-path__dot {
+  position: absolute;
+  left: -7px;
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  background: var(--tls-path-acc);
+  box-shadow: 0 0 0 3px #0f0f10, 0 0 10px var(--tls-path-acc);
+}
+
+/* Kompakt: eine Stufe für sich */
+.tls-path__compact {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 12px;
+  border: 1px solid rgb(255 255 255 / 0.08);
+  border-left: 3px solid var(--tls-path-acc);
+  border-radius: 4px;
+  background: rgb(255 255 255 / 0.02);
+}
+.tls-path__compact-medal { display: inline-grid; place-items: center; flex: none; }
+button.tls-path__compact-medal {
+  min-width: 44px;
+  min-height: 44px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: none;
+  cursor: pointer;
+  transition: transform var(--tls-motion-mid) var(--tls-ease);
+}
+button.tls-path__compact-medal:focus-visible { outline: 2px solid var(--tls-brand, #23AAE1); outline-offset: 3px; }
+@media (hover: hover) and (pointer: fine) {
+  button.tls-path__compact-medal:hover { transform: translateY(-3px); }
+}
+.tls-path__compact-medal .tls-badge { width: 56px; height: 56px; }
+@media (min-width: 640px) {
+  .tls-path__compact-medal .tls-badge { width: 64px; height: 64px; }
+}
+
+@keyframes tls-path-node-in {
+  from { opacity: 0; transform: translateY(8px); }
+}
+@keyframes tls-path-up {
+  from { opacity: 0; transform: translateY(6px); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tls-path__node,
+  .tls-path__detail > * { animation: none; }
+  .tls-path__meter > i,
+  .tls-path__fill,
+  .tls-path__medal,
+  button.tls-path__compact-medal { transition: none; }
+}
