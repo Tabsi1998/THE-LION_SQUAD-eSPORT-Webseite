@@ -31,6 +31,7 @@ ITEMS = "sponsor_report_items"
 PRICES_COLLECTION = "dolibarr_public"
 PRICES_ID = "sponsor_prices"
 PRICES_MAX_AGE = timedelta(hours=1)
+PRICES_ERROR_PAUSE = timedelta(minutes=10)
 
 TIER_LABELS = {"main": "Hauptsponsor", "platinum": "Platin", "gold": "Gold", "silver": "Silber", "bronze": "Bronze"}
 # Von unten nach oben: „beinhaltet alle Leistungen aus …“ und die nächsthöhere Stufe als Vorschlag.
@@ -294,14 +295,17 @@ def _price_rows(products: list[dict]) -> dict:
 
 
 async def prices(db, *, force: bool = False) -> dict:
-    """Preise der Stufen aus Dolibarr - höchstens stündlich gelesen, sonst der letzte Stand. Ein Fehler lässt den Stand stehen."""
+    """Preise der Stufen aus Dolibarr - höchstens stündlich gelesen, sonst der letzte Stand. Ein Fehler lässt den Stand stehen,
+    danach fragt die Website zehn Minuten nicht nach; ``force`` (Knopf „Preise neu lesen“) fragt immer."""
     from services.dolibarr_client import DolibarrClient, DolibarrError, load_settings
 
     state = await db[PRICES_COLLECTION].find_one({"id": PRICES_ID}, {"_id": 0}) or {}
     settings = await load_settings(db)
     connected = settings.get("mode") != "off"
-    fetched = _parse_moment(state.get("fetched_at"))
-    if connected and (force or not fetched or now_utc() - fetched > PRICES_MAX_AGE):
+    fetched, failed = _parse_moment(state.get("fetched_at")), _parse_moment(state.get("error_at"))
+    # Nach einem Fehler eine Pause: sonst wartete jeder Abruf und jede Vorschau erneut auf die Zeitüberschreitung.
+    paused = bool(state.get("error") and failed and now_utc() - failed < PRICES_ERROR_PAUSE)
+    if connected and (force or (not paused and (not fetched or now_utc() - fetched > PRICES_MAX_AGE))):
         stamp = now_utc().isoformat()
         try:
             products = await DolibarrClient(settings).services(limit=200)

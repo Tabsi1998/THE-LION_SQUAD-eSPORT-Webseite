@@ -709,9 +709,11 @@ Dienstleistung) mit diesen Referenzen:
 
 - **Welcher Preis:** der Verkaufspreis inklusive Steuer (`price_ttc`, sonst `price`); mit Steuersatz über 0 steht
   „inkl. … % USt.“ unter dem Preis. Leistungen, die nicht mehr im Verkauf sind, zählen nicht.
-- **Wann:** beim Öffnen des Berichts, höchstens stündlich, und auf Knopfdruck („Preise neu lesen“). Der letzte
-  Stand liegt in `dolibarr_public` (`sponsor_prices`). Antwortet Dolibarr nicht, gilt dieser Stand; ohne
-  Anbindung oder ohne Stand trägt die Verwaltung einen eigenen Betrag ein. Ein eigener Betrag geht immer vor.
+- **Wann:** beim Öffnen des Berichts (und bei jeder Vorschau) höchstens stündlich, auf Knopfdruck („Preise neu
+  lesen“) immer. Der letzte Stand liegt in `dolibarr_public` (`sponsor_prices`). Antwortet Dolibarr nicht, gilt
+  dieser Stand, der Fehler steht im Blatt daneben, und die Website fragt **zehn Minuten** nicht von selbst nach –
+  sonst wartete jeder Abruf erneut auf die Zeitüberschreitung; der Knopf fragt auch in dieser Pause. Ohne Anbindung
+  oder ohne Stand trägt die Verwaltung einen eigenen Betrag ein. Ein eigener Betrag geht immer vor.
 - **Laufzeit und Stufe** kommen wie oben aus `laufzeit_von` / `laufzeit_bis` und der Unterkategorie. Die nächste
   Laufzeit schlägt der Bericht als Tag nach dem Ende bis ein Jahr später vor.
 - **Vereinsdaten** im PDF (Name, Anschrift, ZVR, Kontakt) kommen aus dem Stand von `/vereine/organization`

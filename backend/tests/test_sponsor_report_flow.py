@@ -255,6 +255,33 @@ async def test_offer_without_dolibarr_uses_the_last_prices_or_an_own_amount(flow
 
 
 @pytest.mark.asyncio
+async def test_after_a_dolibarr_failure_the_site_pauses_but_the_button_always_asks(flow, fake):
+    """Nach einem Fehler fragt die Website zehn Minuten nicht nach - sonst wartete jeder Abruf (und jede Vorschau) auf die
+    Zeitüberschreitung. Es gilt der letzte Stand; „Preise neu lesen“ fragt immer."""
+    await connect(flow)
+    await seed(flow, fake)
+    await editor(flow)
+    assert (await flow.get("/api/sponsoring/reports/s-gold", params={"refresh_prices": True})).status_code == 200
+    fake.unreachable = True
+    await flow.db.dolibarr_public.update_one({"id": "sponsor_prices"}, {"$set": {"fetched_at": "2020-01-01T00:00:00+00:00"}})
+    before = len(fake.calls)
+    first = (await flow.get("/api/sponsoring/reports/s-gold")).json()
+    assert len(fake.calls) > before and first["prices"]["error"] and first["prices"]["by_tier"]["gold"]["amount"] == 1000
+    before = len(fake.calls)
+    again = await flow.get("/api/sponsoring/reports/s-gold")
+    await flow.post("/api/sponsoring/reports/s-gold/preview", json=first["draft"])
+    assert again.json()["prices"]["error"] and len(fake.calls) == before
+    pressed = (await flow.get("/api/sponsoring/reports/s-gold", params={"refresh_prices": True})).json()
+    assert len(fake.calls) > before and pressed["prices"]["error"]
+    # Nach der Pause fragt sie wieder.
+    await flow.db.dolibarr_public.update_one({"id": "sponsor_prices"}, {"$set": {"error_at": "2020-01-01T00:00:00+00:00"}})
+    fake.unreachable = False
+    before = len(fake.calls)
+    back = (await flow.get("/api/sponsoring/reports/s-gold")).json()
+    assert len(fake.calls) > before and back["prices"]["error"] is None
+
+
+@pytest.mark.asyncio
 async def test_pdf_holds_the_key_facts_and_saves_the_draft(flow, fake):
     await connect(flow)
     await seed(flow, fake)
