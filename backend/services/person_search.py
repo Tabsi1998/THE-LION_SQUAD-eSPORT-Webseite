@@ -24,10 +24,18 @@ import re
 
 from services.usernames import any_case, auto_named_ids
 
-# Höchstens so viele Suchen je Minute und Konto, je Suche gezählt (Runde 4, ``rate_limit.enforce_rate_limit``) - der exakte
-# Benutzername soll sich nicht durchprobieren lassen.
+# Höchstens so viele Suchen je Minute und Konto, je Suche gezählt (Runden 4 und 5, ``rate_limit.enforce_rate_limit``) - der
+# exakte Benutzername soll sich nicht durchprobieren lassen. Streng nur, wo private Treffer über ihn möglich sind
+# (Direktnachricht, Team-Einladung); Erwähnungen und die Turnierleitung haben die höhere Grenze (``search_limit``).
 SEARCH_LIMIT = 30
+SEARCH_LIMIT_WIDE = 120
 SEARCH_WINDOW_SECONDS = 60
+
+
+def search_limit(user: dict | None, *, exact_private_hits: bool) -> int:
+    from services.permissions import is_confirmed_tournament_lead
+
+    return SEARCH_LIMIT if exact_private_hits and not is_confirmed_tournament_lead(user) else SEARCH_LIMIT_WIDE
 
 # Felder, die nur die Entscheidung tragen - sie verlassen den Server nicht.
 DECISION_FIELDS = ("privacy_public_profile", "anonymized_at", "username_chosen", "auth_provider")

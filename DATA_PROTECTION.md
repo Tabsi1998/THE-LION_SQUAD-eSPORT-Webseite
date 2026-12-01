@@ -70,7 +70,8 @@
   eine Freundschaft anbietet, sieht von ihr nur den Benutzernamen – in Chatliste und Chat, Freundesliste, Blockliste und
   den offenen Team-Einladungen –, bis sie antwortet bzw. annimmt. Ältere
   Google-Konten, deren Name noch aus dem Klarnamen der Anlage stammt, findet niemand über den exakten Namen, bis sie ihn
-  gewählt oder bestätigt haben. Höchstens 30 Suchen je Minute und Konto.
+  gewählt oder bestätigt haben. Höchstens 30 Suchen je Minute und Konto beim Schreiben und Einladen; Erwähnungen und
+  die Turnierleitung haben eine höhere Grenze (120). Ist sie erreicht, sagt die Seite, wie lange es dauert.
 - Benutzername ändern (#2700; `backend/routes/username_routes.py`, `backend/services/usernames.py`): höchstens alle 30
   Tage. Der frühere Name steht 90 Tage am Konto (`username_history`: Name, geändert am, gesperrt bis) – so lange führt der
   alte Profil-Link eines öffentlichen Profils weiter und niemand sonst bekommt den Namen. Danach nimmt der tägliche Job

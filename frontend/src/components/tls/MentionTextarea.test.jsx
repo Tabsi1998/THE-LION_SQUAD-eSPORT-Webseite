@@ -40,6 +40,17 @@ test("Pfeile wählen einen Vorschlag, das Textfeld zeigt darauf, Enter übernimm
   expect(input).not.toHaveAttribute("aria-activedescendant");
 });
 
+// Suchgrenze (#2700): bei 429 der Satz des Servers statt keiner Liste.
+test("bei 429 steht der Hinweis des Servers da", async () => {
+  apiMock.get.mockRejectedValue({ response: { status: 429, data: { detail: "Zu viele Anfragen. Bitte warte noch 20 Sekunden." } } });
+  const user = userEvent.setup();
+  render(<Harness />);
+  await user.click(screen.getByRole("textbox", { name: "Nachricht" }));
+  await user.keyboard("@le");
+  expect(await screen.findByTestId("mention-search-limit")).toHaveTextContent("Zu viele Anfragen. Bitte warte noch 20 Sekunden.");
+  expect(screen.queryByRole("option")).toBeNull();
+});
+
 test("Escape schließt die Vorschläge, der Text bleibt", async () => {
   const user = userEvent.setup();
   render(<Harness />);

@@ -373,14 +373,15 @@ async def mention_search(
     scope_id: str | None = None,
     me: dict = Depends(get_current_user),
 ):
-    from services.person_search import SEARCH_LIMIT, SEARCH_WINDOW_SECONDS, search_text
+    from services.person_search import SEARCH_LIMIT_WIDE, SEARCH_WINDOW_SECONDS, search_text
     from services.rate_limit import enforce_rate_limit
 
     db = get_db()
     needle = search_text(q)
     if len(needle) < 1:
         return []
-    await enforce_rate_limit(request, "users:mention_search", SEARCH_LIMIT, SEARCH_WINDOW_SECONDS, subject=me["id"])
+    # Erwähnungen (Runde 5): die höhere Grenze - beim Tippen kommen viele Suchen zusammen.
+    await enforce_rate_limit(request, "users:mention_search", SEARCH_LIMIT_WIDE, SEARCH_WINDOW_SECONDS, subject=me["id"])
 
     query: dict = {"is_active": True, "is_banned": {"$ne": True}}
     scope_key = (scope or "").strip().lower()

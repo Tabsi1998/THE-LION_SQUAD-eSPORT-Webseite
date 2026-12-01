@@ -895,9 +895,10 @@ async def invite_candidates(team_id: str, request: Request, q: str | None = None
         _refuse(me, "Keine Berechtigung")
     # Profilregel (#2700, services/person_search.py): öffentliche Profile und eigene Chats mit jedem Teil des Namens,
     # private nur mit dem exakten Benutzernamen - dann nur mit ihm. Eingeladen wird über die Kennung.
-    from services.person_search import SEARCH_LIMIT, SEARCH_WINDOW_SECONDS, contacts_of, findable, search_filter, shown_person
+    from services.person_search import SEARCH_WINDOW_SECONDS, contacts_of, findable, search_filter, search_limit, shown_person
 
-    await enforce_rate_limit(request, "teams:invite_search", SEARCH_LIMIT, SEARCH_WINDOW_SECONDS, subject=me["id"])
+    await enforce_rate_limit(request, "teams:invite_search", search_limit(me, exact_private_hits=True), SEARCH_WINDOW_SECONDS,
+                             subject=me["id"])
     contacts = await contacts_of(db, me["id"])
     query = {
         "is_active": True,

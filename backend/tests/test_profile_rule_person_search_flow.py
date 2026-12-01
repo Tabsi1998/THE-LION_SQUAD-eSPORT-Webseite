@@ -146,14 +146,19 @@ async def test_ein_at_am_anfang_zaehlt_nicht(flow):
 
 @pytest.mark.asyncio
 async def test_die_suchen_haben_ein_limit_je_konto(flow, still_rate_limit_clock):
-    """Höchstens 30 Suchen je Minute und Konto (Runde 4) - gegen das Durchprobieren von Benutzernamen. Die Uhr der
+    """Je Minute und Konto (Runden 4 und 5): Streng (30) zählt nur, wo private Treffer über den exakten Namen möglich sind -
+    Direktnachricht und Team-Einladung. Erwähnungen und die Leitung haben eine deutlich höhere Grenze (120). Die Uhr der
     Drosselung steht (``still_rate_limit_clock``) - ein Minutenwechsel mitten im Test ändert nichts."""
     p = await cast(flow)
     urls = await search_urls(flow, p)
-    for label, url in urls.items():
-        first = [(await flow.get(f"{url}suchgamer-{i:02d}")).status_code for i in range(30)]
-        assert first == [200] * 30, label
-        assert (await flow.get(f"{url}suchgamer-30")).status_code == 429, label
+    for label, limit in (("nachricht", 30), ("einladung", 30), ("erwaehnung", 120)):
+        first = [(await flow.get(f"{urls[label]}suchgamer-{i:03d}")).status_code for i in range(limit)]
+        assert first == [200] * limit, label
+        assert (await flow.get(f"{urls[label]}suchgamer-x")).status_code == 429, label
+
+    flow.act_as(await flow.add_staff("Probe Leitung"))
+    lead = [(await flow.get(f"{urls['nachricht']}suchgamer-{i:03d}")).status_code for i in range(31)]
+    assert lead == [200] * 31, "die Leitung hat die höhere Grenze"
 
 
 @pytest.mark.asyncio
