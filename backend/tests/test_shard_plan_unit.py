@@ -36,6 +36,20 @@ def test_the_plan_is_balanced_and_deterministic():
     assert abs(loads[0] - loads[1]) <= max(estimate.values())
 
 
+def test_a_new_flow_file_is_estimated_like_other_flows_not_like_units():
+    # Ein Ablauf-Test kostet ein Vielfaches eines Unit-Tests. Mit dem Gesamtmittel landete eine neue Ablauf-Datei
+    # viel zu billig im Plan und schob den Teil über die Zeitgrenze (#2759).
+    counts = {"a_unit.py": 100, "b_flow.py": 10, "neu_flow.py": 10, "neu_unit.py": 10}
+    durations = {"a_unit.py": 10.0, "b_flow.py": 100.0}
+    estimate = shard_plan.estimates(counts, durations)
+    # neu_flow.py zählt wie b_flow.py (10 s je Test), nicht mit dem Gesamtmittel (110 s / 110 Tests = 1 s je Test).
+    assert estimate["neu_flow.py"] == 100.0
+    assert estimate["neu_unit.py"] == 1.0
+    assert estimate["b_flow.py"] == 100.0
+    assert shard_plan.kind_of("backend/tests/test_x_flow.py") == "flow"
+    assert shard_plan.kind_of("backend/tests/test_x_unit.py") == "other"
+
+
 @pytest.mark.parametrize("value", ["", "0/3", "4/3", "eins/zwei", "1-3"])
 def test_a_wrong_shard_value_stops_the_run(value):
     with pytest.raises(pytest.UsageError):
