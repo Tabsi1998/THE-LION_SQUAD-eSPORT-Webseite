@@ -4,6 +4,7 @@ import { CalendarDays, Clock, Newspaper, Search, Trophy, UserRound, Users, X } f
 import { toast } from "sonner";
 import { clearRecentSearches, forgetSearch, loadRecentSearches } from "@/lib/recentSearches";
 import { importWithReload } from "@/lib/chunkReload";
+import { useModalBehavior } from "@/hooks/useModalBehavior";
 
 // Die Suche (#1145, #1237) in zwei Teilen (#2650): Hier stehen Lupe, Tastenkürzel und der Rahmen des Fensters samt
 // Ruhe-Ansicht (letzte Suchen, Schnellzugriffe, Tasten). Die eigentliche Suche - Treffer, Antworten der FAQ, Pfeiltasten,
@@ -148,6 +149,27 @@ export function SearchIdle({ recent, onPick, onForget, onClear, onNavigate }) {
   );
 }
 
+/**
+ * Platzhalter beim ersten Öffnen (#2650): dasselbe Fenster, das Feld zeigt den Begriff (Getipptes sammelt GlobalSearch).
+ * Es ist schon ein Fenster wie der Dialog: Fokus darin (im Suchfeld), Tab bleibt drin, der Hintergrund ist mit `inert`
+ * gesperrt, Escape schließt - useModalBehavior wie im Dialog. Kommt der Dialog, übernimmt er; der Fokus kehrt am Ende zur
+ * Lupe zurück.
+ */
+function SearchPlaceholder({ query, onClose, shortcut, idle }) {
+  const panelRef = useModalBehavior(true, onClose);
+  return (
+    <SearchFrame
+      panelRef={panelRef}
+      onClose={onClose}
+      shortcut={shortcut}
+      busy
+      input={<input value={query} readOnly aria-label="Suchbegriff" placeholder={SEARCH_PLACEHOLDER} className={SEARCH_INPUT_CLASS} data-testid="global-search-input-placeholder" />}
+    >
+      <SearchIdle {...idle} />
+    </SearchFrame>
+  );
+}
+
 // Die Suche (#1145): dieselbe wie in der App - ab zwei Buchstaben, Treffer nach Art gruppiert. Neu sind die letzten fünf
 // Suchen (im Browser, beim Abmelden gelöscht). Am Handy öffnet die Lupe im Kopf dieselbe Suche.
 // #1237: findet auch Seiten („Mitgliedsbeitrag“, „Statuten“, „Kontakt“) und Antworten der FAQ, die Treffer-Wörter stehen
@@ -257,15 +279,7 @@ export function GlobalSearch() {
       {open && (Dialog ? (
         <Dialog query={query} setQuery={setQuery} inputRef={inputRef} onClose={close} shortcut={shortcut} idle={idle} setRecent={setRecent} />
       ) : (
-        // Platzhalter beim ersten Öffnen: dasselbe Fenster, das Feld zeigt den Begriff, nimmt aber noch keine Eingabe an.
-        <SearchFrame
-          onClose={close}
-          shortcut={shortcut}
-          busy
-          input={<input value={query} readOnly tabIndex={-1} aria-hidden="true" placeholder={SEARCH_PLACEHOLDER} className={SEARCH_INPUT_CLASS} data-testid="global-search-input-placeholder" />}
-        >
-          <SearchIdle {...idle} />
-        </SearchFrame>
+        <SearchPlaceholder query={query} onClose={close} shortcut={shortcut} idle={idle} />
       ))}
     </>
   );

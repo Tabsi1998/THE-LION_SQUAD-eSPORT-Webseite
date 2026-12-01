@@ -28,7 +28,8 @@ function renderSearch() {
 test("erstes Öffnen: Platzhalter mit Ruhe-Ansicht, Escape schließt ihn; geladen steht der Fokus im Suchfeld", async () => {
   window.localStorage.setItem("tls-recent-searches", JSON.stringify(["rock"]));
   const user = userEvent.setup();
-  renderSearch();
+  render(<MemoryRouter><button type="button">Draußen</button><GlobalSearch /></MemoryRouter>);
+  const outside = screen.getByRole("button", { name: "Draußen" });
   const opener = screen.getByTestId("global-search-open");
   // Noch nichts angefordert: Der Start lädt den Dialog nicht mit.
   expect(gate.requested).toBe(0);
@@ -36,6 +37,9 @@ test("erstes Öffnen: Platzhalter mit Ruhe-Ansicht, Escape schließt ihn; gelade
   fireEvent.click(opener);
   const dialog = screen.getByRole("dialog", { name: "Website durchsuchen" });
   expect(dialog).toHaveAttribute("aria-busy", "true");
+  // Schon der Platzhalter ist ein Fenster (Review #2650): Fokus im Suchfeld, der Hintergrund mit inert gesperrt.
+  expect(screen.getByTestId("global-search-input-placeholder")).toHaveFocus();
+  expect(outside.closest("[inert]")).not.toBeNull();
   expect(screen.getByTestId("global-search-input-placeholder")).toHaveAttribute("placeholder", "Seiten, Turniere, News, Spieler suchen");
   // Dieselbe Ruhe-Ansicht wie im fertigen Dialog - beim Laden springt nichts.
   expect(screen.getByTestId("global-search-recent")).toHaveTextContent("rock");
@@ -44,8 +48,10 @@ test("erstes Öffnen: Platzhalter mit Ruhe-Ansicht, Escape schließt ihn; gelade
 
   await user.keyboard("{Escape}");
   expect(screen.queryByRole("dialog")).toBeNull();
+  expect(outside.closest("[inert]")).toBeNull();
 
   await user.click(opener);
+  expect(screen.getByTestId("global-search-input-placeholder")).toHaveFocus();
   expect(screen.getByTestId("global-search-input-placeholder")).toBeInTheDocument();
   // Während des Ladens getippt: nichts geht verloren, auch nicht `/` und die Rücktaste.
   await user.keyboard("rox{Backspace}c/");
