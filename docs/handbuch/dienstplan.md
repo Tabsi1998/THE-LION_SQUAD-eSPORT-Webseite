@@ -84,6 +84,10 @@ danach nur noch Personen in Zellen ein.
   verschoben, gilt die Schicht an den neuen Tagen; ein Dienst lässt sich mit seiner Schicht auf den neuen Tag legen (im
   Formular steht der alte Tag dann als „nicht mehr im Plan“). Fällt ein gewählter Tag weg (weniger Event-, Aufbau- oder
   Abbau-Tage), sagt der Hinweis **„Schicht ohne Tag“** welcher – gilt die Schicht an keinem Tag mehr: „Tage neu wählen“.
+  Im Formular steht das an der Schicht, die Tage stehen dann immer zur Wahl. Eine solche Schicht hält das Speichern der
+  anderen nicht auf: Unberührt bleibt sie, wie sie war; hat der Plan nur einen Tag, gilt sie mit „Speichern“ dort.
+- Ein Dienst mit Schicht, der nach einer Verschiebung auf einem Tag liegt, den der Plan nicht mehr hat, zieht bei neuen
+  Schicht-Zeiten nicht mit und sperrt nichts; der Hinweis sagt: Dienst öffnen und einen Tag im Plan wählen – die Schicht geht mit.
 - **Aus Schicht-Satz:** ein gespeicherter Satz wie „Früh/Spät“ füllt die Liste. **Als Satz speichern** legt die Schichten
   (ohne Tage) für das nächste Event ab; ein vorhandener Name wird aktualisiert. Schicht-Sätze gelten für alle Events.
 - Eine Zeit, die es in der Nacht der Zeitumstellung nicht gibt (29.03. 02:30–03:00), lehnt der Plan mit Satz ab.
@@ -95,6 +99,8 @@ länger offen) oder **gilt hier nicht**.
 ohne Vorgabe. Gespeichert wird je Schicht ein Zeitraum der Besetzung mit genau ihren Zeiten in diesem Bereich – ändern sich die
 eigenen Zeiten im selben Formular, gehen die Zahlen mit. Zeiten außerhalb der Schichten (etwa ein Ansturm beim Einlass) stehen
 darunter unter „Weitere Zeiträume“. Die Zelle im Schicht-Raster nimmt nur Zeiträume, die die Schicht **überwiegend** abdecken.
+Ändern sich die Zeiten einer Schicht (Reiter „Schichten“) oder die eigenen Zeiten des Bereichs, ziehen diese Zeiträume mit –
+die Seite sagt, wie viele.
 
 **Zeiten ändern:** Ändert die Leitung die Zeiten einer Schicht (oder die eigenen Zeiten eines Bereichs), **ziehen die
 eingeteilten Dienste mit**, Pausen darin um denselben Versatz; passt eine Pause nicht mehr, fällt sie weg (die Seite sagt
