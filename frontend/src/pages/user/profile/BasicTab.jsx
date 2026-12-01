@@ -26,7 +26,8 @@ export function BasicTab({ form, set, setNow = set, errors = {}, user = null, re
       {user ? <UsernameField user={user} onChanged={refresh} /> : null}
       <Field label="Anzeigename" error={errors.display_name} errorTestId="profile-display-name-error">
         <Input value={form.display_name} onChange={(v) => set("display_name", v)} testId="profile-display-name" required invalid={!!errors.display_name} />
-        <p className="tls-type-small text-white/45 mt-1.5">So heißt du überall: im Profil, in Teams, Turnieren und Ranglisten.</p>
+        {/* Profilregel (#2700): passt zum Satz beim Benutzernamen - der steht öffentlich, der Anzeigename bei Kontakten. */}
+        <p className="tls-type-small text-white/45 mt-1.5" data-testid="profile-display-name-hint">Steht in deinem Profil und bei Leuten, mit denen du Kontakt hast. Öffentlich steht dein Benutzername – den Anzeigenamen sehen dort alle nur bei öffentlichem Profil.</p>
       </Field>
       <Row>
         <Field label="Vorname (privat)"><Input value={form.first_name} onChange={(v) => set("first_name", v)} /></Field>
