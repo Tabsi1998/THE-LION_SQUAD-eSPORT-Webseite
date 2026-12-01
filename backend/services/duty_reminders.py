@@ -7,9 +7,10 @@
   keine - sie ist ja schon da. Zeitkritisch (``meta.timely`` mit ``starts_at``): In der Ruhezeit kommt sie sofort, wenn der Dienst
   bis 2 Stunden nach dem Ende der Ruhezeit beginnt (``services/quiet_hours.py``) - sonst nach der Ruhezeit.
 
-Erinnert wird an das, was die Person kennt: den veröffentlichten Stand (``published``). Nicht an Pausen, nicht an Blöcke, die die
-Leitung entfernt hat (``removed`` - sie entfallen mit dem nächsten Veröffentlichen), nicht bei abgesagten, archivierten oder als
-Entwurf geführten Events. Je Erinnerung ein fester Schlüssel (``dedupe_key``): Plan, Person und Tag bzw. Block und sein Beginn -
+Erinnert wird an das, was die Person kennt: den veröffentlichten Stand (``published``) - einheitlich wie „Mein Dienst“ und der
+Kalender (Review #2635). Wer veröffentlicht eingeteilt ist, wird erinnert, auch wenn die Leitung den Block danach entfernt oder
+umgeteilt, aber noch nicht neu veröffentlicht hat; erst mit dem Veröffentlichen entfällt er. Nicht an Pausen, nicht bei abgesagten,
+archivierten oder als Entwurf geführten Events. Je Erinnerung ein fester Schlüssel (``dedupe_key``): Plan, Person und Tag bzw. Block und sein Beginn -
 zwei Läufe schicken nie doppelt, ein verschobener Dienst wird neu erinnert.
 """
 from __future__ import annotations
@@ -40,10 +41,9 @@ def vienna_day_window(day: date) -> tuple[datetime, datetime]:
 
 
 async def _blocks(db, start: datetime, end: datetime) -> list[dict]:
-    """Veröffentlichte, nicht entfernte Dienste mit Beginn in [start, end) - der veröffentlichte Stand samt Kennung des Blocks."""
+    """Veröffentlichte Dienste mit Beginn in [start, end) - der veröffentlichte Stand samt Kennung des Blocks."""
     rows = await db.duty_shifts.find(
-        {"published.user_id": {"$ne": None}, "removed": {"$ne": True},
-         "published.start_at": {"$gte": start.isoformat(), "$lt": end.isoformat()}},
+        {"published.user_id": {"$ne": None}, "published.start_at": {"$gte": start.isoformat(), "$lt": end.isoformat()}},
         {"_id": 0, "id": 1, "roster_id": 1, "event_id": 1, "published": 1},
     ).to_list(ROWS_MAX)
     out = []
@@ -134,7 +134,7 @@ async def send_soon(db, now: datetime | None = None) -> dict:
     users = sorted({block["user_id"] for block in blocks})
     # Was die Person direkt davor hat: veröffentlichte Dienste, die bis zu einer Stunde vor dem Beginn enden oder noch laufen.
     earlier = await db.duty_shifts.find(
-        {"published.user_id": {"$in": users}, "removed": {"$ne": True}, "published.end_at": {"$gte": (current - lead).isoformat()}},
+        {"published.user_id": {"$in": users}, "published.end_at": {"$gte": (current - lead).isoformat()}},
         {"_id": 0, "id": 1, "published": 1}).to_list(ROWS_MAX)
     active = {user["id"] for user in await duty_roster._recipients(db, users)}
     sent = due = 0

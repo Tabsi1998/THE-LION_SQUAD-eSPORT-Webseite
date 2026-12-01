@@ -138,15 +138,19 @@ async def test_kurz_vor_beginn_einmal_nicht_bei_dienst_direkt_davor_und_mit_begi
 
 
 @pytest.mark.asyncio
-async def test_nicht_an_entfernte_bloecke_und_nicht_bei_abgesagten_events(flow):
+async def test_es_gilt_der_veroeffentlichte_stand_und_nicht_bei_abgesagten_events(flow):
+    """Review #2635, einheitlich: Erinnert wird, wer veröffentlicht eingeteilt ist - auch wenn die Leitung den Block danach entfernt,
+    aber noch nicht neu veröffentlicht hat. Erst mit dem Veröffentlichen entfällt er."""
     lead, anna, ben, event, view = await spring(flow)
     base = f"/api/admin/events/{event['id']}/duty"
     flow.act_as(lead)
     ben_block = next(row for row in view["shifts"] if row["user_id"] == ben["id"])
-    await ok(await flow.delete(f"{base}/shifts/{ben_block['id']}", params={"version": view["roster"]["version"]}))
-    assert (await duty_reminders.send_soon(flow.db, now=utc("2027-03-28T19:45:00")))["due"] == 0, "entfernt heißt: entfällt"
+    view = await ok(await flow.delete(f"{base}/shifts/{ben_block['id']}", params={"version": view["roster"]["version"]}))
     day = await duty_reminders.send_day_before(flow.db, now=utc("2027-03-27T16:00:00"))
-    assert day["people"] == 1 and await reminders(flow, ben) == []
+    assert day["people"] == 2 and len(await reminders(flow, ben)) == 1, "noch veröffentlicht - Ben kennt den Dienst"
+    assert (await duty_reminders.send_soon(flow.db, now=utc("2027-03-28T19:45:00")))["due"] == 1
+    await ok(await flow.post(f"{base}/publish", json={"version": view["roster"]["version"]}))
+    assert (await duty_reminders.send_soon(flow.db, now=utc("2027-03-28T19:50:00")))["due"] == 0, "veröffentlicht entfernt: entfällt"
     await flow.db.events.update_one({"id": event["id"]}, {"$set": {"status": "cancelled"}})
     assert (await duty_reminders.send_soon(flow.db, now=utc("2027-03-28T07:10:00")))["due"] == 0
     assert (await duty_reminders.send_day_before(flow.db, now=utc("2027-03-27T16:05:00")))["sent"] == 0

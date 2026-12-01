@@ -176,10 +176,15 @@ async def test_kalender_einzeldatei_und_abo_ohne_fremde_namen_und_telefon(flow):
     duty = [item for item in mine["items"] if item.get("club_kind") == "duty"]
     assert [(item["title"], item["own"]["label"]) for item in duty] == [("Dienst: Einlass · Herbstfest", "Dienst")]
 
-    # Unveröffentlichte Änderungen und entfernte Blöcke: der Kalender zeigt, was die Person kennt - entfernt fällt heraus.
+    # Es gilt der veröffentlichte Stand (Review #2635, wie „Mein Dienst“ und die Erinnerungen): entfernt, aber noch nicht
+    # veröffentlicht, steht der Dienst noch da - erst mit dem Veröffentlichen fällt er heraus.
     flow.act_as(lead)
     view = await ok(await flow.get(base(event)))
-    await ok(await flow.delete(f"{base(event)}/shifts/{own['id']}", params={"version": view["roster"]["version"]}))
+    view = await ok(await flow.delete(f"{base(event)}/shifts/{own['id']}", params={"version": view["roster"]["version"]}))
+    flow.act_as(anna)
+    assert (await flow.get(f"/api/calendar/duty/{own['id']}.ics")).status_code == 200
+    flow.act_as(lead)
+    await ok(await flow.post(f"{base(event)}/publish", json={"version": view["roster"]["version"]}))
     flow.act_as(anna)
     assert (await flow.get(f"/api/calendar/duty/{own['id']}.ics")).status_code == 404
     assert personal_calendar  # das Modul liefert den Feed oben

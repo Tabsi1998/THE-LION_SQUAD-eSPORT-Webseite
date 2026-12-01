@@ -210,13 +210,14 @@ def duty_item(event: dict, areas: dict[str, dict], block: dict, breaks: list[dic
 
 
 async def duty_items(db, user: dict | None, *, shift_id: str | None = None) -> list[dict]:
-    """Die eigenen veröffentlichten Dienste der Person als Termine (ohne entfernte, ohne Pausen als eigene Termine). Mit
-    ``shift_id`` nur dieser eine - für die Kalender-Datei in „Mein Dienst“."""
+    """Die eigenen veröffentlichten Dienste der Person als Termine (ohne Pausen als eigene Termine). Es gilt der veröffentlichte Stand
+    wie in „Mein Dienst“ und bei den Erinnerungen (Review #2635): Entfernt oder umgeteilt, aber noch nicht neu veröffentlicht, steht
+    der Dienst noch da. Mit ``shift_id`` nur dieser eine - für die Kalender-Datei in „Mein Dienst“."""
     if not user or not user.get("id"):
         return []
     from models import now_utc
 
-    query: dict = {"published.user_id": user["id"], "removed": {"$ne": True}}
+    query: dict = {"published.user_id": user["id"]}
     if not shift_id:
         query["published.end_at"] = {"$gte": (now_utc() - timedelta(days=DUTY_PAST_DAYS)).astimezone(timezone.utc).isoformat()}
     rows = await db.duty_shifts.find(query, {"_id": 0, "id": 1, "roster_id": 1, "event_id": 1, "published": 1}).to_list(1000)

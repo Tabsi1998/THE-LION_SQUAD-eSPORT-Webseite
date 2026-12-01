@@ -156,9 +156,11 @@ mehr, und wird die Absage zurückgenommen, öffnen sie sich nicht von selbst wie
 - In Glocke und per Push nach den Einstellungen (Thema „Dienstplan“), keine Mail. Nie mit Telefon oder fremden Namen.
 - **Ruhezeit:** Die Erinnerung kurz vor Beginn kommt auch in der Ruhezeit, wenn der Dienst bis 2 Stunden nach ihrem Ende beginnt
   (wie Absage und neuer Termin). Die Erinnerung am Vortag wartet bis nach der Ruhezeit.
-- Erinnert wird an den **veröffentlichten** Stand, nie an Pausen, an Dienste, die die Leitung entfernt hat, oder bei abgesagten
-  Events. Wird ein Dienst verschoben und veröffentlicht, kommt die Erinnerung zum neuen Beginn. Jede Erinnerung kommt genau einmal,
-  auch in den Nächten der Zeitumstellung (der Tag hat dann 23 bzw. 25 Stunden).
+- **Es gilt der veröffentlichte Stand** – wie in „Mein Dienst“ und im Kalender: Wer veröffentlicht eingeteilt ist, wird erinnert,
+  auch wenn die Leitung den Dienst danach entfernt oder umgeteilt, aber noch nicht neu veröffentlicht hat. Wer etwas ändert, sollte
+  also vor dem Dienst „Änderungen veröffentlichen“. Nie an Pausen und nie bei abgesagten Events. Wird ein Dienst verschoben und
+  veröffentlicht, kommt die Erinnerung zum neuen Beginn. Jede Erinnerung kommt genau einmal, auch in den Nächten der Zeitumstellung
+  (der Tag hat dann 23 bzw. 25 Stunden).
 
 ## Kalender
 
@@ -166,7 +168,7 @@ mehr, und wird die Absage zurückgenommen, öffnen sie sich nicht von selbst wie
   vorher und den eigenen Pausen im Text), dazu Google und Outlook.
 - Im **persönlichen Kalender-Abo** und unter „Mein Kalender“ stehen die eigenen Dienste als „Dienst: Einlass · Frühjahrsmesse“.
   Ohne fremde Namen und ohne Telefon – das Abo läuft ohne Anmeldung. Dienste bei abgesagten Events und bei Events „Nur intern“
-  stehen nie im Abo.
+  stehen nie im Abo. Auch hier gilt der veröffentlichte Stand.
 
 ## Drucken
 
