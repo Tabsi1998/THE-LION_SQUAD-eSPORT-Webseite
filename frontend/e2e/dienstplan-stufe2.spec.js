@@ -278,6 +278,23 @@ test("Wünsche mit langen Namen und Gründen brechen um (390 px)", async ({ page
   await shot(page, "mein-dienst-worst-case-390");
 });
 
+// Review #2635: Der „Nach oben“-Knopf der Seite blendet sich aus, solange ein Blatt offen ist - sonst lag er über dem Absenden.
+test("„Nach oben“ verdeckt das Wunsch-Blatt nicht (390 px)", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await mockServer(page, HELPER, newState());
+  await page.goto("/events/winterfest/dienst");
+  await expect(page.getByTestId("event-duty-block-s-anna")).toBeVisible();
+  await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
+  await expect(page.getByTestId("scroll-top-btn")).toBeVisible();
+  // Ohne Scrollen öffnen - die Seite bleibt weit unten, wo der Knopf sonst stünde.
+  await page.getByTestId("event-duty-ask-s-anna").dispatchEvent("click");
+  await expect(page.getByTestId("duty-request-sheet")).toBeVisible();
+  expect(await page.evaluate(() => window.scrollY)).toBeGreaterThan(520);
+  await expect(page.getByTestId("scroll-top-btn")).toBeHidden();
+  await page.getByTestId("duty-request-sheet-close").click();
+  await expect(page.getByTestId("scroll-top-btn")).toBeVisible();
+});
+
 test("Pausen-Vorschläge am Handy ohne seitliches Scrollen (390 px)", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await mockServer(page, LEAD, newState());
