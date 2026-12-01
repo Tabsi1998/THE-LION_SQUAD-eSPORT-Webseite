@@ -179,6 +179,28 @@ async def test_queue_drops_the_occasion_when_two_events_disagree(flow, monkeypat
     assert sorted(await run_queue(monkeypatch), key=str) == sorted([None, queued_occasion("tournament", "D")], key=str)
 
 
+@pytest.mark.asyncio
+async def test_later_evaluation_does_not_bring_back_an_older_occasion(flow, monkeypatch):
+    paula = await flow.add_user(name="paula")
+    await achievement_queue.request_evaluation([paula["id"]], "meeting_admission", occasion=queued_occasion("match", "ALT"))
+    await flow.db.achievement_eval_queue.update_one({"user_id": paula["id"]}, {"$set": {"again_at": (now_utc() + timedelta(minutes=5)).isoformat()}})
+
+    async def during(user_id):
+        # Während der Auswertung kommt ein neues Spiel-Ergebnis in Turnier NEU.
+        await achievement_queue.request_evaluation([user_id], "match_result", occasion=queued_occasion("match", "NEU"))
+
+    assert await run_queue(monkeypatch, during=during) == [queued_occasion("match", "ALT")]
+    entry = await flow.db.achievement_eval_queue.find_one({"user_id": paula["id"]}, {"_id": 0})
+    assert entry["occasions"] == [queued_occasion("match", "NEU")], "der spätere Lauf überschreibt nichts"
+    # Ohne neues Ereignis nimmt der spätere Lauf seinen Anlass mit.
+    await flow.db.achievement_eval_queue.delete_many({})
+    await achievement_queue.request_evaluation([paula["id"]], "meeting_admission", occasion=queued_occasion("match", "ALT"))
+    await flow.db.achievement_eval_queue.update_one({"user_id": paula["id"]}, {"$set": {"again_at": (now_utc() + timedelta(minutes=5)).isoformat()}})
+    await run_queue(monkeypatch)
+    entry = await flow.db.achievement_eval_queue.find_one({"user_id": paula["id"]}, {"_id": 0})
+    assert entry["occasions"] == [queued_occasion("match", "ALT")]
+
+
 # ------------------------------------------------------------------ Zähler mit Turnier
 
 @pytest.mark.asyncio

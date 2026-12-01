@@ -159,7 +159,9 @@ async def _again_later(entry: dict) -> None:
         delay = max(0, int((datetime.fromisoformat(again) - now_utc()).total_seconds()) + 1)
         sources = None if entry.get("full") or not entry.get("sources") else entry["sources"]
         await request_evaluation([entry["user_id"]], str(entry.get("reason") or "again"), sources=sources,
-                                 announce=tuple(entry.get("announce") or ()), delay_seconds=delay, occasion=pick_occasion(entry))
+                                 announce=tuple(entry.get("announce") or ()), delay_seconds=delay, occasion=pick_occasion(entry),
+                                 # Kam inzwischen ein neues Ereignis, gilt dessen Anlass - der alte kommt nicht dazu (#2740).
+                                 occasion_if_new=True)
     except Exception:  # noqa: BLE001 - dann holt es der nächste Lauf über alle nach
         logger.warning("[achievements] later evaluation not queued", exc_info=True)
 
