@@ -14,7 +14,7 @@ export const MODE_LABELS = { push: "Push", app: "Nur App", off: "Aus" };
 // Die Themen der Liste in der Reihenfolge des Servers (LEVEL_TOPICS) - gilt, bis die Antwort da ist.
 export const LEVEL_TOPIC_KEYS = [
   "match_reminders", "tournament_updates", "prize_updates", "achievements", "billing_updates",
-  "membership_updates", "community_messages", "news_events", "club_internal", "helper_shifts",
+  "membership_updates", "community_messages", "news_events", "club_internal", "helper_shifts", "duty_roster",
 ];
 export const CUSTOM_LEVEL = "custom";
 

@@ -223,11 +223,47 @@ async def cancel_event(db, event: dict, me: dict) -> dict:
                          dedupe=f"event-cancelled:{event['id']}:{round_no}", template="event_cancelled",
                          extra={"reason": reason} if reason else None)
     result = {"registrations": len(registrations), "notified": sent["notified"], "orders": orders}
+    # Dienstplan (#2635): wer veröffentlicht eingeteilt ist, erfährt „Dienst entfällt – Event abgesagt“ - je Durchgang einmal. Ein
+    # Fehler dort hält die Absage nicht auf. ``duty`` steht nur im Ergebnis, wenn es Eingeteilte gibt - ohne Dienstplan bleibt
+    # die Antwort wie bisher.
+    from services import duty_roster
+
+    try:
+        duty = await duty_roster.notify_event_cancelled(db, event, round_no)
+        if duty.get("recipients"):
+            result["duty"] = duty
+    except Exception:
+        logger.warning("Event %s: Dienstplan-Absage nicht verschickt", log_safe(event["id"]), exc_info=True)
     await db.audit_logs.insert_one({
         "id": new_id(), "action": "event.cancel", "actor_id": me["id"], "target_id": event["id"],
         "data": {**result, "mails": sent["mails"], **({"reason": reason} if reason else {})}, "created_at": now,
     })
     return result
+
+
+# Geplant heißt: Das Event findet statt oder läuft (Review #2635) - nicht Entwurf, beendet, abgesagt oder archiviert.
+PLANNED_STATUSES = {"scheduled", "registration_open", "registration_closed", "checkin_open", "live", "paused"}
+
+
+async def reinstate_event(db, before: dict, after: dict) -> dict | None:
+    """Absage zurückgenommen (Review #2635, entschieden): Wird ein Event wieder geplant (auch abgesagt → Entwurf → geplant) und
+    ist es noch nicht vorbei, beantwortet der Dienstplan die offene Absage-Runde mit „Event findet doch statt – dein Dienst gilt
+    wieder“ - je Runde einmal. ``None``, wenn es nichts zu melden gab; ein Fehler dort hält das Speichern nicht auf."""
+    if after.get("status") not in PLANNED_STATUSES or before.get("status") == after.get("status"):
+        return None
+    from services.date_text import as_utc
+
+    end = as_utc(after.get("end_date")) or as_utc(after.get("start_date"))
+    if end is not None and end < now_utc():
+        return None
+    from services import duty_roster
+
+    try:
+        duty = await duty_roster.notify_event_reinstated(db, after)
+    except Exception:
+        logger.warning("Event %s: Dienstplan „gilt wieder“ nicht verschickt", log_safe(after["id"]), exc_info=True)
+        return None
+    return duty if duty.get("recipients") else None
 
 
 def schedule_or_place_changed(before: dict, after: dict) -> bool:

@@ -117,6 +117,8 @@ export const EMAIL_PREFERENCES = [
   { k: "club_internal", l: "Vereinsintern", d: "Interne Events und News, die nur Mitglieder sehen.", defaultOn: true },
   // Helferdienste (#1197): Aufruf des Vorstands und Erinnerung am Vortag - nur für Mitglieder, keine Mail.
   { k: "helper_shifts", l: "Helferdienste", d: "Nur für Vereinsmitglieder: Aufrufe für offene Helferschichten und die Erinnerung am Vortag.", defaultOn: true, channels: ["in_app", "push", "browser", "discord"] },
+  // Dienstplan (#2635): für alle Konten, die bei einem Event eingeteilt sind - der veröffentlichte Plan und jede Änderung.
+  { k: "duty_roster", l: "Dienstplan", d: "Wenn du bei einem Event eingeteilt bist: dein Dienstplan und jede Änderung an deinen Diensten.", defaultOn: true },
 ];
 
 export const NOTIFICATION_CHANNELS = [

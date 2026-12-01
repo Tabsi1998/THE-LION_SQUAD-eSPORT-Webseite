@@ -39,7 +39,9 @@ AREA = re.compile(r"league|squad|match|map|flow_harness|result_confirm|result_au
                   # Übernommene Fälle der alten Live-Tests (#2395): Anmeldungen, Vergabe unter eindeutigem Index, Aggregationen.
                   r"|session_devices|auth_switches|achievement_ranking_legacy|admin_legacy_cases"
                   # Sammel-Mail (#1662): je Person und Zeitraum ein Lauf unter eindeutigem Index, zwei Läufe gleichzeitig.
-                  r"|mail_digest")
+                  r"|mail_digest"
+                  # Dienstplan (#2635): ein Plan je Event unter eindeutigem Index, Stand und Sperre, gleichzeitiges Veröffentlichen.
+                  r"|duty")
 USES_HARNESS = re.compile(r"\bmake_flow\b")
 
 

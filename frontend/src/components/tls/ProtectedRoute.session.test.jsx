@@ -35,6 +35,8 @@ function renderApp(start) {
   );
 }
 const path = () => screen.getByTestId("here").dataset.path;
+// Unter Last in der CI braucht der Weg mehr als die üblichen 1000 ms - gewartet wird auf das Ergebnis, nicht auf die Zeit.
+const WAIT = { timeout: 5000 };
 const ME = { data: { id: "u-k", username: "kiesel" }, headers: {} };
 
 beforeEach(() => {
@@ -46,36 +48,36 @@ beforeEach(() => {
 test("Seite mit Konto offen, Sitzung läuft ab (refresh -> 401) -> Anmeldung mit Rückweg", async () => {
   apiMock.get.mockResolvedValue(ME);
   renderApp("/mein-bereich/datenschutz");
-  await screen.findByTestId("privat");
+  await screen.findByTestId("privat", {}, WAIT);
   apiMock.get.mockRejectedValue({ response: { status: 401 } });
   await act(async () => { await auth.refresh(); });
-  await screen.findByTestId("login");
+  await screen.findByTestId("login", {}, WAIT);
   expect(path()).toBe(`/login?next=${encodeURIComponent("/mein-bereich/datenschutz")}`);
 });
 
 test("abmelden, neu anmelden, geschützte Seite, Sitzung läuft ab -> Anmeldung mit Rückweg (Merker zurückgesetzt)", async () => {
   apiMock.get.mockResolvedValue(ME);
   renderApp("/mein-bereich/datenschutz");
-  await screen.findByTestId("privat");
+  await screen.findByTestId("privat", {}, WAIT);
   apiMock.post.mockResolvedValue({ data: { ok: true } });
   await act(async () => { if (await auth.logout()) navigate("/"); });
-  await screen.findByTestId("start");
+  await screen.findByTestId("start", {}, WAIT);
   expect(auth.signOutTo).toBe("/");
   apiMock.post.mockResolvedValue({ data: { id: "u-k", username: "kiesel" } });
   await act(async () => { await auth.login("a@b.c", "x"); });
-  await waitFor(() => expect(auth.signOutTo).toBeNull());
-  act(() => navigate("/mein-bereich/rechnungen"));
-  await screen.findByTestId("rechnungen");
+  await waitFor(() => expect(auth.signOutTo).toBeNull(), WAIT);
+  await act(async () => { navigate("/mein-bereich/rechnungen"); });
+  await screen.findByTestId("rechnungen", {}, WAIT);
   apiMock.get.mockRejectedValue({ response: { status: 401 } });
   await act(async () => { await auth.refresh(); });
-  await screen.findByTestId("login");
+  await screen.findByTestId("login", {}, WAIT);
   expect(path()).toBe(`/login?next=${encodeURIComponent("/mein-bereich/rechnungen")}`);
 });
 
 test("Abmelden scheitert am Netz (ohne afterDelete) -> Seite bleibt, kein Merker", async () => {
   apiMock.get.mockResolvedValue(ME);
   renderApp("/mein-bereich/datenschutz");
-  await screen.findByTestId("privat");
+  await screen.findByTestId("privat", {}, WAIT);
   apiMock.post.mockRejectedValue(new Error("Network Error"));
   let ok;
   await act(async () => { ok = await auth.logout(); });

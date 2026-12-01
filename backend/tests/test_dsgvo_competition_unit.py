@@ -99,6 +99,8 @@ class FakeDb:
             "league_rosters", "league_transfers", "league_appearances", "league_rule_consents", "league_applications",
             # Shop (#1703)
             "shop_orders", "shop_order_items", "shop_carts", "shop_gamertag_files", "shop_print_files",
+            # Dienstplan (#2635)
+            "duty_shifts", "duty_rosters",
         ):
             setattr(self, name, FakeCollection())
 

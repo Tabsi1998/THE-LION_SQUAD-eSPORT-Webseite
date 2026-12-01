@@ -88,6 +88,8 @@ from routes.event_poll_routes import admin_router as event_poll_admin_router, ro
 from routes.event_tally_routes import admin_router as event_tally_admin_router, overview_router as event_tally_overview_router, router as event_tally_router
 # Begleitpersonen mit Namen, Link und Stimme (#2615).
 from routes.event_companion_routes import router as event_companion_router
+# Dienstplan für Helfer (#2635).
+from routes.duty_roster_routes import admin_router as duty_roster_admin_router, overview_router as duty_roster_overview_router, router as duty_roster_router
 from routes.station_routes import router as station_router
 from routes.news_routes import router as news_router
 from routes.reference_series_routes import router as reference_series_router
@@ -495,6 +497,9 @@ app.include_router(event_tally_router)
 app.include_router(event_tally_admin_router)
 app.include_router(event_tally_overview_router)
 app.include_router(event_companion_router)
+app.include_router(duty_roster_router)
+app.include_router(duty_roster_admin_router)
+app.include_router(duty_roster_overview_router)
 app.include_router(match_router)
 app.include_router(f1_router)
 app.include_router(station_router)

@@ -118,11 +118,17 @@ export function hasLeagueStaff(user) {
   return Boolean(user?.has_league_staff);
 }
 
+/** Eingeteilt in einem veröffentlichten Dienstplan (#2635) - der Server setzt `has_duty_roster`. Öffnet „Mein Dienst“ auch für
+ * Community-Konten ohne Bereich; die Seite des Dienstes prüft der Server selbst. */
+export function hasDutyRoster(user) {
+  return Boolean(user?.has_duty_roster);
+}
+
 /** Wohin /admin führt (#1352, #1353):
  * - „dashboard“: ein Verwaltungsbereich mit bestätigter Zwei-Faktor-Anmeldung (auch Finanzen, #992) - wie
  *   `require_dashboard` im Server;
- * - „duty“: „Mein Dienst“ für Helfer mit Einsatz, Captains externer Serien (#1749) und Zuständige einer Liga (#2203) - auch ein Admin, der die
- *   Zwei-Faktor-Anmeldung noch nicht hat;
+ * - „duty“: „Mein Dienst“ für Helfer mit Einsatz, Captains externer Serien (#1749), Zuständige einer Liga (#2203) und Eingeteilte eines
+ *   Dienstplans (#2635) - auch ein Admin, der die Zwei-Faktor-Anmeldung noch nicht hat;
  * - „mfa“: Verwaltungsbereich ohne Zwei-Faktor und ohne Einsatz - erst einrichten;
  * - „moderation“: nur Moderation - direkt zu den Meldungen;
  * - „none“: kein Dienst - „Kein Zugriff“ mit dem freundlichen Satz statt der Bereichsliste;
@@ -130,7 +136,7 @@ export function hasLeagueStaff(user) {
 export function adminHome(user) {
   if (!user) return "login";
   if (canUseArea(user, ...ADMIN_AREAS)) return "dashboard";
-  if (hasHelperAssignment(user) || hasSeriesCaptain(user) || hasLeagueStaff(user)) return "duty";
+  if (hasHelperAssignment(user) || hasSeriesCaptain(user) || hasLeagueStaff(user) || hasDutyRoster(user)) return "duty";
   if (isAnyAdmin(user)) return "mfa";
   if (canUseArea(user, "moderation")) return "moderation";
   return "none";

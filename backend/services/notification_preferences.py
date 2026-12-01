@@ -85,6 +85,12 @@ OPTIONAL_EMAIL_PREFERENCES = {
         "default": True,
         "channels": ["in_app", "push", "browser", "discord"],
     },
+    # Dienstplan (#2635): für alle Konten, die eingeteilt sind - der veröffentlichte Plan und jede Änderung an den eigenen Diensten.
+    "duty_roster": {
+        "label": "Dienstplan",
+        "description": "Wenn du bei einem Event eingeteilt bist: dein Dienstplan und jede Änderung an deinen Diensten.",
+        "default": True,
+    },
 }
 
 DELIVERY_CHANNEL_PREFERENCES = {
@@ -136,6 +142,9 @@ TEMPLATE_CATEGORY = {
     "event_registration": "tournament_updates",
     "event_cancelled": "tournament_updates",
     "tournament_cancelled": "tournament_updates",
+    # Dienstplan (#2635): veröffentlicht bzw. geändert - je Person genau ihre Dienste.
+    "duty_roster_published": "duty_roster",
+    "duty_roster_changed": "duty_roster",
     "match_reminder": "match_reminders",
     "match_lead_10m": "match_reminders",
     "score_reported": "match_reminders",
@@ -258,6 +267,8 @@ NOTIFICATION_KIND_CATEGORY = {
     # Helferdienste (#1197): Aufruf und Erinnerung am Vortag - eigenes Thema, abschaltbar.
     "helper_call": "helper_shifts",
     "helper_reminder": "helper_shifts",
+    # Dienstplan (#2635): „Dein Dienstplan“, „Dein Dienst hat sich geändert“, „Dein Dienst entfällt“ - eigenes Thema für alle Konten.
+    "duty_roster": "duty_roster",
     "membership_update": "membership_updates",
     "invoice_ready": "billing_updates",
     # Benachrichtigungs-Zentrum (#1662): jede Art, die der Code erzeugt, hat ein Thema (Wächter
@@ -301,7 +312,7 @@ _IMPORTANT = {
     "tournament_staff", "tournament_progress", "tournament_bracket", "tournament_pause", "tournament_heat_rebuild",
     "access_link_invite", "league_broadcast", "direct_message", "match_chat_mention", "team_chat_mention",
     "tournament_chat_mention", "team_invite", "prize_status", "prize_pending", "f1_prize", "f1_prize_reminder",
-    "helper_call", "helper_reminder", "ballot_open", "event_poll_reminder", "invoice_ready", "membership_invited", "rights_change",
+    "helper_call", "helper_reminder", "duty_roster", "ballot_open", "event_poll_reminder", "invoice_ready", "membership_invited", "rights_change",
     "membership_decision", "moderation",
 }
 NOTIFICATION_KIND_IMPORTANCE: dict[str, str] = {
@@ -444,9 +455,11 @@ TOPIC_MODES: dict[str, dict[str, bool]] = {
 # Neue Themen späterer Pakete reihen sich hier ein - Liga-Meldungen und Belohnungen der Liga laufen unter Turnier-Updates.
 LEVEL_TOPICS: tuple[str, ...] = (
     "match_reminders", "tournament_updates", "prize_updates", "achievements", "billing_updates",
-    "membership_updates", "community_messages", "news_events", "club_internal", "helper_shifts",
+    "membership_updates", "community_messages", "news_events", "club_internal", "helper_shifts", "duty_roster",
 )
 # Je Stufe die Themen per Push; alle anderen „Nur in der App“. Helferdienste sind ein Aufruf an dich - bei „Wichtiges“ per Push.
+# Der Dienstplan (#2635) kommt in jeder Stufe per Push: Wer eingeteilt ist, muss Änderungen sofort erfahren - und bestehende Konten
+# (ohne eigenen Schalter dafür) bleiben so genau in ihrer Stufe statt plötzlich „Eigene Auswahl“ zu zeigen.
 NOTIFICATION_LEVELS: dict[str, dict[str, Any]] = {
     "all": {
         "label": "Alles",
@@ -455,13 +468,14 @@ NOTIFICATION_LEVELS: dict[str, dict[str, Any]] = {
     },
     "important": {
         "label": "Wichtiges",
-        "description": "Spiele, Turniere, Rechnungen, Mitgliedschaft, Nachrichten an dich und Helferdienste per Push. Der Rest liegt in der Glocke.",
-        "push": frozenset({"match_reminders", "tournament_updates", "billing_updates", "membership_updates", "community_messages", "helper_shifts"}),
+        "description": "Spiele, Turniere, Rechnungen, Mitgliedschaft, Nachrichten an dich, Helferdienste und dein Dienstplan per Push. Der Rest liegt in der Glocke.",
+        "push": frozenset({"match_reminders", "tournament_updates", "billing_updates", "membership_updates", "community_messages", "helper_shifts",
+                           "duty_roster"}),
     },
     "few": {
         "label": "Wenig",
-        "description": "Nur Spiele und Aufrufe sowie Rechnungen per Push. Alles andere liegt in der Glocke.",
-        "push": frozenset({"match_reminders", "billing_updates"}),
+        "description": "Nur Spiele und Aufrufe, Rechnungen und dein Dienstplan per Push. Alles andere liegt in der Glocke.",
+        "push": frozenset({"match_reminders", "billing_updates", "duty_roster"}),
     },
 }
 CUSTOM_LEVEL = "custom"

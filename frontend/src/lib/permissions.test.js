@@ -78,6 +78,9 @@ test.each([
   ["Moderator mit Einsatz", { role: "moderator", has_staff_assignment: true }, "duty", true],
   ["Captain einer Serie (#1749)", { role: "player", has_series_captain: true }, "duty", true],
   ["Zuständig in einer Liga (#2203)", { role: "player", has_league_staff: true, mfa_enabled: true, auth_mfa_verified: true }, "duty", true],
+  // Dienstplan (#2635): Community-Konto ohne Bereich, eingeteilt - „Mein Dienst“ statt „Kein Zugriff“, ohne Zwei-Faktor.
+  ["Eingeteilt im Dienstplan (#2635)", { role: "player", has_duty_roster: true }, "duty", true],
+  ["Redaktion mit 2FA, auch eingeteilt", { role: "player", areas: ["content"], has_duty_roster: true, mfa_enabled: true, auth_mfa_verified: true }, "dashboard", false],
   ["Freigabe Ligen mit 2FA (#2203)", { role: "player", areas: ["leagues"], mfa_enabled: true, auth_mfa_verified: true }, "dashboard", false],
   ["Freigabe Ligen ohne 2FA (#2203)", { role: "player", areas: ["leagues"] }, "mfa", false],
   ["Redaktion mit 2FA, auch Captain", { role: "player", areas: ["content"], has_series_captain: true, mfa_enabled: true, auth_mfa_verified: true }, "dashboard", false],

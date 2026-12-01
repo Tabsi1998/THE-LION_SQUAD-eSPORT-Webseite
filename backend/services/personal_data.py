@@ -231,6 +231,13 @@ PERSONAL: dict[str, Entry] = {
                                "Beträge und Zählung bleiben für die Kasse des Vereins, der Name wird überschrieben"),
     "event_tally_payments": Entry(OVERWRITTEN, ("event_tally_payments",),
                                   "bezahlter Betrag und Zeitpunkt bleiben für die Kasse, der Name wird überschrieben"),
+    # Dienstplan für Helfer (#2635): die eigenen Dienst- und Pausenblöcke samt veröffentlichtem Abbild und „gesehen“. Als Ansprechperson
+    # eines Bereichs: Kennung und freiwilliges Telefon fallen heraus, der Bereich bleibt Vereinsinhalt.
+    "duty_shifts": Entry(OVERWRITTEN, ("duty_shifts",), "nie veröffentlichte Blöcke gelöscht; ein veröffentlichter Dienst bleibt ohne "
+                         "Kennung als frei gewordene Lücke mit Hinweis für die Leitung stehen, bis sie die Änderungen veröffentlicht "
+                         "(dann gelöscht); die Kennung fällt auch aus jedem veröffentlichten Abbild"),
+    "duty_rosters": Entry(OVERWRITTEN, ("duty_contacts",), "Plan des Vereins je Event (Bereiche, Aufgaben, Vorgaben); als "
+                          "Ansprechperson fallen Kennung und Telefon aus jedem Bereich, auch aus dem veröffentlichten Abbild"),
     "f1_lap_times": Entry(OVERWRITTEN, ("f1_lap_times",)),
     # Fast Lap vor Ort (#1585): Gäste ohne Konto und die Liste „Am Start / Als Nächstes“.
     "f1_guests": Entry(EXPIRES, note="Anzeigename eines Gastes ohne Konto - kein Konto, also weder Auskunft noch Löschung "
