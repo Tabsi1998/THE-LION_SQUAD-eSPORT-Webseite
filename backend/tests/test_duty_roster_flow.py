@@ -454,7 +454,8 @@ async def test_absage_meldet_allen_eingeteilten_dienst_entfaellt_je_durchgang_ei
     async def cancelled_titles(helper):
         return [row["title"] for row in await notes(flow, helper) if "abgesagt" in row["title"]]
 
-    assert (await flow.patch(f"/api/events/{event['id']}", json={"status": "cancelled"})).status_code == 200
+    cancelled = await ok(await flow.patch(f"/api/events/{event['id']}", json={"status": "cancelled"}))
+    assert cancelled["cancellation"]["duty"] == {"recipients": 2, "notified": 2, "mails": 2}
     for helper in (anna, ben):
         assert await cancelled_titles(helper) == ["Frühlingsfest: Dienst entfällt – Event abgesagt"]
     # Noch einmal „abgesagt“ speichern: derselbe Durchgang, nichts doppelt.
@@ -476,7 +477,9 @@ async def test_absage_ohne_veroeffentlichten_plan_meldet_nichts(flow):
     anna = await person(flow, "Anna Helferin")
     event = await make_event(flow)
     await planned(flow, event, lead, [anna])
-    assert (await flow.patch(f"/api/events/{event['id']}", json={"status": "cancelled"})).status_code == 200
+    cancelled = await ok(await flow.patch(f"/api/events/{event['id']}", json={"status": "cancelled"}))
+    # Ohne Eingeteilte bleibt die Antwort der Absage wie ohne Dienstplan.
+    assert "duty" not in cancelled["cancellation"]
     assert await notes(flow, anna) == []
 
 

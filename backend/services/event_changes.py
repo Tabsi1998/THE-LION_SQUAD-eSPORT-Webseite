@@ -224,11 +224,14 @@ async def cancel_event(db, event: dict, me: dict) -> dict:
                          extra={"reason": reason} if reason else None)
     result = {"registrations": len(registrations), "notified": sent["notified"], "orders": orders}
     # Dienstplan (#2635): wer veröffentlicht eingeteilt ist, erfährt „Dienst entfällt – Event abgesagt“ - je Durchgang einmal. Ein
-    # Fehler dort hält die Absage nicht auf.
+    # Fehler dort hält die Absage nicht auf. ``duty`` steht nur im Ergebnis, wenn es Eingeteilte gibt - ohne Dienstplan bleibt
+    # die Antwort wie bisher.
     from services import duty_roster
 
     try:
-        result["duty"] = await duty_roster.notify_event_cancelled(db, event, round_no)
+        duty = await duty_roster.notify_event_cancelled(db, event, round_no)
+        if duty.get("recipients"):
+            result["duty"] = duty
     except Exception:
         logger.warning("Event %s: Dienstplan-Absage nicht verschickt", log_safe(event["id"]), exc_info=True)
     await db.audit_logs.insert_one({
