@@ -483,6 +483,7 @@ function GroupForm({ group, onClose, onSaved }) {
     accent_color: group?.accent_color || "#FF3B30",
     description: group?.description || "",
     how_to: group?.how_to || "",
+    hint: group?.hint || "",
     public: group?.public ?? true,
     is_special: group?.is_special ?? true,
     is_negative: group?.is_negative ?? false,
@@ -498,7 +499,7 @@ function GroupForm({ group, onClose, onSaved }) {
     e.preventDefault();
     setSaving(true);
     try {
-      const payload = { ...withoutRetired(form), art: form.art || null, name_f: form.name_f.trim() || null, ...retiredPayload(form, group) };
+      const payload = { ...withoutRetired(form), art: form.art || null, name_f: form.name_f.trim() || null, hint: form.hint.trim() || null, ...retiredPayload(form, group) };
       if (isNew) await api.post("/admin/achievements/groups", payload);
       else { delete payload.code; await api.patch(`/admin/achievements/groups/${group.code}`, payload); }
       toast.success("Gespeichert"); onSaved(); onClose();
@@ -521,6 +522,12 @@ function GroupForm({ group, onClose, onSaved }) {
       <TextAreaField label="So schaffst du es" rows={2} value={form.how_to} onChange={(v) => set("how_to", v)} testId="group-how-to" />
       <CheckField label="Öffentlich sichtbar" checked={form.public} onChange={(v) => set("public", v)} testId="group-public" accent={ROLE_COLORS.honor} />
       <CheckField label="Versteckt bis zur Freischaltung" checked={form.hidden} onChange={(v) => set("hidden", v)} testId="group-hidden" accent="#A855F7" />
+      {form.hidden && !form.is_negative && (
+        <div>
+          <TextAreaField label="Tipp beim Siegel" rows={2} value={form.hint} onChange={(v) => set("hint", v)} testId="group-hint" />
+          <p className="mt-1 tls-type-small text-white/60">Steht für alle, die den Erfolg noch nicht gefunden haben – neben „???“ und dem Anteil der Finder. Nenne weder Namen noch Bedingung.</p>
+        </div>
+      )}
       <CheckField label="Sonderauszeichnung (von Hand kuratiert)" checked={form.is_special} onChange={(v) => set("is_special", v)} accent={ROLE_COLORS.honor} />
       <CheckField label="Negativ/Fun (bis zur Freischaltung geheim)" checked={form.is_negative} onChange={(v) => set("is_negative", v)} testId="group-negative" accent={ROLE_COLORS.warn} />
       <RetiredFields form={form} set={set} prefix="group" what="die Gruppe" />

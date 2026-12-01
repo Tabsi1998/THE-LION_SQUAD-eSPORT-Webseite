@@ -6,6 +6,8 @@ import { Badge } from "@/components/achievements/Badge";
 import { BADGE_ART_KEYS } from "@/components/achievements/badgeArt";
 import { MATERIAL_LOOKS, MATERIAL_ORDER, medalTextColor } from "@/components/achievements/materials";
 import { playMedalBurst } from "@/components/achievements/medalBurst";
+import { scenesOf } from "@/components/achievements/scenes";
+import { playSceneBurst } from "@/components/achievements/scenes/sceneBurst";
 import { CeremonyHost } from "@/components/achievements/ceremony/CeremonyHost";
 import { createCeremonyQueue } from "@/components/achievements/ceremony/queue";
 import { readSoundPrefs } from "@/components/achievements/ceremony/sounds";
@@ -59,6 +61,53 @@ function Toggle({ on, onClick, testId, children, color = ROLE_COLORS.ok }) {
 }
 
 const SELECT = "bg-[#0A0A0A] border border-white/15 rounded-sm px-2 py-1.5 tls-type-label text-white/80";
+
+/**
+ * Szenen und Wappen zum Abnehmen (#2741): jede geheime Szene, das Siegel für Ungefundene und jedes legendäre Wappen -
+ * antippen spielt die eigene Szene in der Ebene über der Seite. Die Verwaltung sieht alles, auch Ungefundenes.
+ */
+export function SceneGallery({ animate = true }) {
+  const rows = [
+    { kind: "secret", title: "Geheime Szenen", material: "hidden", testId: "preview-scenes", tile: "preview-scene" },
+    { kind: "legendary", title: "Legendäre Wappen", material: "legendary", testId: "preview-crests", tile: "preview-crest" },
+  ];
+  return (
+    <>
+      {rows.map((row) => {
+        const scenes = scenesOf(row.kind);
+        return (
+          <section key={row.kind} className="mt-8 border border-white/10 rounded-sm bg-[#121212] p-5" data-testid={row.testId}>
+            <div className="flex items-baseline justify-between gap-3 mb-4 flex-wrap">
+              <h2 className="tls-type-section" style={{ color: medalTextColor(row.material) }}>{row.title}</h2>
+              <span className="tls-type-label text-quiet">{scenes.length}{row.kind === "secret" ? " · dazu das Siegel" : ""} · antippen spielt die Szene</span>
+            </div>
+            <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6 gap-3">
+              {scenes.map((scene) => (
+                <button
+                  key={scene.code}
+                  type="button"
+                  onClick={(event) => playSceneBurst(event.currentTarget, scene.code)}
+                  aria-label={`${scene.code} antippen`}
+                  data-testid={`${row.tile}-${scene.code}`}
+                  className="tls-medal-hover flex flex-col items-center gap-2 border border-white/10 rounded-sm bg-[#0F0F10] p-3 hover:border-white/25"
+                >
+                  <Badge material={row.material} art={scene.art} scene={scene.code} size="xl" animate={animate} />
+                  <span className="tls-type-label text-white/60 break-all">{scene.code}</span>
+                </button>
+              ))}
+              {row.kind === "secret" && (
+                <div className="flex flex-col items-center gap-2 border border-dashed border-[#A855F7]/40 rounded-sm bg-[#0F0A16] p-3" data-testid="preview-seal">
+                  <Badge material="hidden" earned={false} size="xl" animate={animate} title="Siegel für Ungefundene" />
+                  <span className="tls-type-label text-white/60">Siegel · ???</span>
+                </div>
+              )}
+            </div>
+          </section>
+        );
+      })}
+    </>
+  );
+}
 
 /**
  * Vorschau (E8/E10): jede Zeremonie aus Material, Kategorie (Bewegung) und Sonderablauf, mit Klang an/aus und
@@ -169,6 +218,8 @@ export function PreviewTab() {
           ))}
         </div>
       </section>
+
+      <SceneGallery animate={animate} />
 
       {/* Alle Motive im gewählten Material - oder jedes Motiv in allen Materialien */}
       <section className="mt-8" data-testid="preview-gallery">
