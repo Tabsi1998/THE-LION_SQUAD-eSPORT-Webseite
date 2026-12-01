@@ -97,6 +97,25 @@ async def test_vortag_je_person_eine_nachricht_mit_allen_diensten_des_wiener_tag
 
 
 @pytest.mark.asyncio
+async def test_vortag_sagt_heute_nacht_fuer_dienste_vor_sechs_uhr(flow):
+    """Review #2635: Ein Dienst um 00:30 ist am Vorabend „heute Nacht“, nicht „morgen“."""
+    lead = await person(flow, "Lena Leitung", areas=["tournaments"])
+    nina, otto = await person(flow, "Nina Nacht"), await person(flow, "Otto Nacht")
+    event = {"id": new_id(), "slug": "nachtmesse", "name": "Nachtmesse", "status": "scheduled", "visibility": "public",
+             "start_date": "2027-03-27T23:00:00+00:00", "end_date": "2027-03-28T21:50:00+00:00"}
+    await flow.db.events.insert_one(dict(event))
+    await plan(flow, event, lead, [(nina, "Einlass", "00:30", "01:30", "duty"), (nina, "Bar", "23:00", "23:45", "duty"),
+                                   (otto, "Bar", "05:30", "07:00", "duty")])
+    await duty_reminders.send_day_before(flow.db, now=utc("2027-03-27T16:00:00"))
+    [both] = await reminders(flow, nina)
+    assert both["title"] == "Nachtmesse: Heute Nacht und morgen hast du 2 Dienste"
+    assert both["body"].startswith("heute Nacht 00:30–01:30 Einlass (Haupteingang); morgen 23:00–23:45 Bar.")
+    [night] = await reminders(flow, otto)
+    assert night["title"] == "Nachtmesse: Heute Nacht um 05:30 hast du Dienst"
+    assert night["body"].startswith("05:30–07:00 Bar.")
+
+
+@pytest.mark.asyncio
 async def test_vortag_im_oktober_hat_der_tag_25_stunden(flow):
     lead = await person(flow, "Lena Leitung", areas=["tournaments"])
     carla = await person(flow, "Carla Nacht")

@@ -150,7 +150,8 @@ mehr, und wird die Absage zurückgenommen, öffnen sie sich nicht von selbst wie
 ## Erinnerungen
 
 - **Am Vortag um 17 Uhr** (Wiener Zeit): je Person und Event eine Nachricht mit allen Diensten des nächsten Tages – „Morgen
-  hast du 2 Dienste: 10:00–14:00 Einlass (Haupteingang); 14:00–18:00 Bar“.
+  hast du 2 Dienste: 10:00–14:00 Einlass (Haupteingang); 14:00–18:00 Bar“. Beginnt ein Dienst vor 6 Uhr, heißt es „Heute Nacht
+  um 00:30 hast du Dienst“ (gemischt: „heute Nacht …; morgen …“).
 - **Kurz vor Beginn** (etwa eine Stunde vorher): „Dein Dienst beginnt um 10:00“. Hat die Person direkt davor schon Dienst, kommt
   keine – sie ist ja schon da.
 - In Glocke und per Push nach den Einstellungen (Thema „Dienstplan“), keine Mail. Nie mit Telefon oder fremden Namen.

@@ -113,11 +113,29 @@ async def send_day_before(db, now: datetime | None = None) -> dict:
         own.sort(key=lambda block: as_utc(block["start_at"]))
         event = events[own[0]["event_id"]]
         roster = rosters[roster_id]
-        lines = [f"{format_clock(block['start_at'])}–{format_clock(block['end_at'])} {_where(block, roster, event)}" for block in own]
-        title = "Morgen hast du Dienst" if len(own) == 1 else f"Morgen hast du {len(own)} Dienste"
+        title, lines = day_before_text(own, roster, event)
         key = f"duty-remind-day:{roster_id}:{user_id}:{tomorrow.isoformat()}"
         sent += 1 if await _send(db, user_id, event, title, "; ".join(lines) + ". Alles weitere unter „Mein Dienst“.", key, None) else 0
     return {"day": tomorrow.isoformat(), "people": len(grouped), "sent": sent}
+
+
+# Ein Dienst, der vor dieser Stunde beginnt, liegt am Vorabend „heute Nacht“, nicht „morgen“ (Review #2635).
+NIGHT_UNTIL_HOUR = 6
+
+
+def day_before_text(own: list[dict], roster: dict, event: dict) -> tuple[str, list[str]]:
+    """Titel und Zeilen der Erinnerung am Vortag: „Morgen hast du Dienst“, „Heute Nacht um 00:30 hast du Dienst“ oder - gemischt -
+    „Heute Nacht und morgen hast du 2 Dienste“ mit „heute Nacht“/„morgen“ vor jeder Zeile."""
+    night = [as_utc(block["start_at"]).astimezone(VIENNA).hour < NIGHT_UNTIL_HOUR for block in own]
+    plain = [f"{format_clock(block['start_at'])}–{format_clock(block['end_at'])} {_where(block, roster, event)}" for block in own]
+    count = len(own)
+    if all(night):
+        title = f"Heute Nacht um {format_clock(own[0]['start_at'])} hast du Dienst" if count == 1 else f"Heute Nacht hast du {count} Dienste"
+        return title, plain
+    if not any(night):
+        return ("Morgen hast du Dienst" if count == 1 else f"Morgen hast du {count} Dienste"), plain
+    lines = [f"{'heute Nacht' if is_night else 'morgen'} {line}" for is_night, line in zip(night, plain)]
+    return f"Heute Nacht und morgen hast du {count} Dienste", lines
 
 
 async def send_soon(db, now: datetime | None = None) -> dict:
