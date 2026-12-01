@@ -1901,8 +1901,11 @@ async def _external_seasons(ctx):
 @counter("feedback_given", "community")
 async def _feedback_given(ctx):
     """Rückmelder: abgegebene „Wie war …?“ - die eigenen Quittungen „beantwortet“ (services/feedback.py). „Lieber nicht“
-    zählt nicht; was jemand geantwortet hat, steht getrennt und ohne Person und wird hier nie gelesen."""
-    return await ctx.db.feedback_receipts.count_documents({"user_id": ctx.user_id, "status": "answered"})
+    zählt nicht; was jemand geantwortet hat, steht getrennt und ohne Person und wird hier nie gelesen. Je Turnier bzw.
+    Event einmal - auch wenn zwei Abgaben zugleich zwei Quittungen hinterlassen haben."""
+    answered = {(row.get("kind"), row.get("target_id"))
+                async for row in ctx.db.feedback_receipts.find({"user_id": ctx.user_id, "status": "answered"}, {"_id": 0, "kind": 1, "target_id": 1})}
+    return len(answered)
 
 
 @counter("prizes_picked_up", "tournament")

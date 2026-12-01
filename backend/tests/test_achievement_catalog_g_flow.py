@@ -361,6 +361,24 @@ async def test_vereins_erfolge_nie_in_laufband_erfolg_der_woche_bestenliste_und_
     assert (next(row for row in rows if row["id"] == paula["id"]).get("top_achievement") or {}).get("code") in club
 
 
+# ------------------------------------------------------------------ Rückmelder: zwei Abgaben zugleich
+
+
+@pytest.mark.asyncio
+async def test_rueckmelder_zwei_abgaben_zugleich_zaehlen_einmal(flow, monkeypatch):
+    """Review #2691, Punkt 2: Zählt je Turnier bzw. Event - auch wenn zwei Abgaben zugleich zwei Quittungen hinterlassen."""
+    from flow_harness import InterleavedReads
+
+    monkeypatch.setattr(feedback, "now_utc", lambda: datetime(2026, 10, 18, 8, 30, tzinfo=timezone.utc))
+    cup = await flow.create_tournament(title="Herbst-Cup", status="results_published", start_date="2026-10-17T12:00:00+00:00")
+    me = await flow.add_user(role="player", name="Doppelt")
+    await flow.register(cup, me, status="checked_in")
+    gate = InterleavedReads(flow.db, "feedback_receipts", parties=2)
+    await asyncio.gather(*(feedback.submit(gate, me, "tournament", cup["id"], stars=5, tags=[], text="") for _ in range(2)),
+                         return_exceptions=True)
+    assert await value(me["id"], "feedback_given") == 1
+
+
 # ------------------------------------------------------------------ Erste/r im Saal
 
 
