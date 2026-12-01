@@ -347,6 +347,8 @@
 /* Fall bis 60 % beschleunigend (am Boden am schnellsten), Stauchen und Zurückfedern laufen aus. */
 @keyframes tls-cer-drop {
   0% { opacity: 0; transform: translateY(calc(var(--fall, 60vh) * -1)) scale(1.25); animation-timing-function: var(--cer-fall-ease); }
+  /* Sichtbar ist sie früh - nur der Weg beschleunigt, sonst sähe man die Medaille erst am Boden. */
+  12% { opacity: 1; }
   60% { opacity: 1; transform: translateY(0) scale(1); animation-timing-function: var(--cer-ease); }
   72% { opacity: 1; transform: translateY(0) scale(calc(1 + var(--sq, 0.08)), calc(1 - var(--sq, 0.08))); animation-timing-function: var(--cer-ease); }
   100% { opacity: 1; transform: none; }
@@ -364,6 +366,7 @@
 @keyframes tls-cer-slam {
   0% { opacity: 0; transform: translateY(-40vh) scale(2); animation-timing-function: linear; }
   45% { opacity: 0; transform: translateY(-40vh) scale(2); animation-timing-function: var(--cer-fall-ease); }
+  52% { opacity: 1; }
   78% { opacity: 1; transform: translateY(0) scale(0.92); animation-timing-function: var(--cer-ease); }
   100% { opacity: 1; transform: none; }
 }
