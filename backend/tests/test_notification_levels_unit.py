@@ -4,6 +4,8 @@ Migration) und sehen „Eigene Auswahl“, wenn keine Stufe genau passt; neue Ko
 import pathlib
 import sys
 
+import pytest
+
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[1]))
 
 from services.notification_preferences import (
@@ -157,19 +159,20 @@ def test_later_topics_are_sorted_in():
     assert set(NOTIFICATION_KIND_CATEGORY.values()) <= set(LEVEL_TOPICS)
 
 
-def test_hilfe_bilder_stellen_die_stufen_wie_der_server_nach():
-    """Die Hilfe-Bilder (frontend/e2e/hilfe/daten.js) zeigen die Stufen, wie der Server sie schickt - auch das Thema „Dienstplan“
-    (#2635), das in jeder Stufe per Push kommt."""
+@pytest.mark.parametrize("mock", ["e2e/hilfe/daten.js", "e2e/notification-center.spec.js", "e2e/notification-settings.spec.js"])
+def test_nachgestellte_stufen_im_web_wie_der_server(mock):
+    """Hilfe-Bilder und Browser-Tests stellen die Stufen nach, wie der Server sie schickt - auch das Thema „Dienstplan“ (#2635),
+    das in jeder Stufe per Push kommt."""
     import re
 
     from services.notification_preferences import NOTIFICATION_LEVELS
 
-    daten = (pathlib.Path(__file__).resolve().parents[2] / "frontend" / "e2e" / "hilfe" / "daten.js").read_text(encoding="utf-8")
-    topics = re.search(r"const NOTIFY_TOPICS = \[([^\]]+)\]", daten).group(1)
+    text = (pathlib.Path(__file__).resolve().parents[2] / "frontend" / mock).read_text(encoding="utf-8")
+    topics = re.search(r"const (?:NOTIFY_)?TOPICS = \[([^\]]+)\]", text).group(1)
     assert re.findall(r'"(\w+)"', topics) == list(LEVEL_TOPICS)
     for key, level in NOTIFICATION_LEVELS.items():
-        found = re.search(r'key: "' + key + r'", label: "([^"]+)", description: "([^"]+)",\s*modes: notifyModes\(([^)]*)\)', daten)
+        found = re.search(r'key: "' + key + r'", label: "([^"]+)", description: "([^"]+)",\s*modes: (?:notifyModes|modes)\(([^)]*)\)', text)
         assert found, key
         assert (found.group(1), found.group(2)) == (level["label"], level["description"])
-        pushed = set(LEVEL_TOPICS) if found.group(3) == "NOTIFY_TOPICS" else set(re.findall(r'"(\w+)"', found.group(3)))
+        pushed = set(LEVEL_TOPICS) if found.group(3) in ("NOTIFY_TOPICS", "TOPICS") else set(re.findall(r'"(\w+)"', found.group(3)))
         assert pushed == set(level["push"]), key

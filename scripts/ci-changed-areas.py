@@ -69,6 +69,7 @@ BACKEND_READS = {
     # Nachgestellte Server-Stände im Browser-Test, gegen den Server geprüft (#2635): test_duty_checks_unit.py,
     # test_notification_levels_unit.py.
     "frontend/e2e/dienstplan.spec.js", "frontend/e2e/hilfe/daten.js",
+    "frontend/e2e/notification-center.spec.js", "frontend/e2e/notification-settings.spec.js",
     "frontend/src/lib/dutyRoster.js",  # test_duty_checks_unit.py: jeder Hinweis des Servers hat im Web einen Namen
 }
 # Vitest-Tests des Webs lesen aus App und Backend:
