@@ -325,6 +325,42 @@ def test_geehrt_ohne_merker_ist_nicht_freigegeben():
     assert [dolibarr_honours.honour_view(row)["publishable"] for row in rows] == [False, True, False]
 
 
+# ------------------------------------------------------------------ Öffentliche Ausgaben ohne Vereins-Erfolge
+
+
+@pytest.mark.asyncio
+async def test_vereins_erfolge_nie_in_laufband_erfolg_der_woche_bestenliste_und_spielerliste(flow):
+    """Review #2691, Punkt 1: Geehrt und Erste/r im Saal (und alle Vereins-Erfolge) sind vereinsintern - nie im Laufband,
+    nie Erfolg der Woche (auch Discord), nicht in der öffentlichen Bestenliste und nicht als Top-Erfolg in der Spielerliste."""
+    from services import achievement_visibility as visibility
+
+    paula = await flow.add_user(role="player", name="Paula")
+    await make_member(flow, paula)
+    await flow.db.users.update_one({"id": paula["id"]}, {"$set": {"privacy_public_profile": True}})
+    end = visibility.week_window()[1]
+    when = (end - timedelta(days=2)).astimezone(timezone.utc).isoformat()
+    for code in ("first_in_hall_3", "honoured_3", "membership_tenure_1"):
+        await flow.db.user_achievements.insert_one({"id": new_id(), "user_id": paula["id"], "tier_code": code, "group_code": code.rsplit("_", 1)[0],
+                                                    "level": 4, "earned_at": when})
+    flow.act_as(None)
+    overview = (await flow.get("/api/achievements/overview")).json()
+    club = {"first_in_hall_3", "honoured_3", "membership_tenure_1"}
+    assert not club & {row["tier_code"] for row in overview.get("recent") or []}
+    assert ((visibility.without_secret_week(await visibility.achievement_of_week(flow.db, force=True), set(), set()) or {}).get("award") or {}).get("tier_code") not in club
+    # Eine Rangliste nur aus Vereins-Erfolgen gibt es öffentlich nicht; in der Gesamtzahl zählen sie mit (Review N1).
+    assert (await flow.get("/api/achievements/leaderboard?category=club")).json() == []
+    assert any(row.get("user_id") == paula["id"] for row in await visibility.leaderboard(flow.db))
+    listed = (await flow.get("/api/users/public-list")).json()
+    rows = listed["items"] if isinstance(listed, dict) else listed
+    mine = next(row for row in rows if row["id"] == paula["id"])
+    assert (mine.get("top_achievement") or {}).get("code") not in club
+    # Die Person selbst sieht ihren Top-Erfolg weiter.
+    flow.act_as(paula)
+    listed = (await flow.get("/api/users/public-list")).json()
+    rows = listed["items"] if isinstance(listed, dict) else listed
+    assert (next(row for row in rows if row["id"] == paula["id"]).get("top_achievement") or {}).get("code") in club
+
+
 # ------------------------------------------------------------------ Erste/r im Saal
 
 
