@@ -470,17 +470,48 @@ def _with_guest(out: dict, team: dict, insider: bool) -> dict:
     return out
 
 
-def _team_response(team: dict, user: dict | None = None) -> dict:
+def _outside_people(team: dict, listed: set[str]) -> dict:
+    """Mitglieder für Fremde (#2697, Regel aus ``services/profile_avatars.py``): ein gelistetes Profil wie bisher, alle
+    anderen nur mit Rolle - ohne Bild, Namen, Benutzername und Kennung. Statt der Kennung steht überall dieselbe
+    Ersatzkennung je Team, damit Web und App Rollen (``leader_id``, ``co_leader_ids``) und Reihenfolge weiter zuordnen."""
+    from services.profile_avatars import stand_in_id
+
+    scope = f"team:{team.get('id')}"
+
+    def shown_id(user_id: str | None) -> str | None:
+        return user_id if not user_id or user_id in listed else stand_in_id(scope, user_id)
+
+    def person(user: dict | None) -> dict | None:
+        if not user or user.get("id") in listed:
+            return _public_user(user)
+        return {"id": shown_id(user.get("id")), "username": None, "display_name": None, "avatar_url": None, "private": True}
+
+    return {
+        "members": [person(m) for m in team.get("members", [])],
+        "leader": person(team.get("leader")),
+        "leader_id": shown_id(team.get("leader_id")),
+        "co_leader_ids": [shown_id(uid) for uid in team.get("co_leader_ids") or []],
+        "member_ids": [shown_id(uid) for uid in team.get("member_ids") or []],
+    }
+
+
+def _team_response(team: dict, user: dict | None = None, listed: set[str] | None = None) -> dict:
+    """``listed``: die Mitglieder mit gelistetem Profil (``profile_avatars.listed_accounts``) - ohne Angabe sehen Fremde
+    niemanden mit Namen."""
     rights = _viewer_rights(team, user)
     can_manage = rights["can_manage"]
     is_member = _is_member(team, user)
     if not is_member and not can_manage:
         out = _with_guest(_team_summary(team), team, False)
-        out["members"] = [_public_user(m) for m in team.get("members", [])]
-        out["leader"] = _public_user(team.get("leader"))
-        out["leader_id"] = team.get("leader_id")
-        out["co_leader_ids"] = team.get("co_leader_ids", [])
-        out["member_ids"] = team.get("member_ids", [])
+        if rights["can_edit_team"]:
+            # Die Pflege (#2202) sieht das Team wie bisher - die Co-Teams zeigen ihr den Kader ohnehin mit Kennungen.
+            out["members"] = [_public_user(m) for m in team.get("members", [])]
+            out["leader"] = _public_user(team.get("leader"))
+            out["leader_id"] = team.get("leader_id")
+            out["co_leader_ids"] = team.get("co_leader_ids", [])
+            out["member_ids"] = team.get("member_ids", [])
+        else:
+            out.update(_outside_people(team, listed or set()))
         out["is_member"] = False
         out.update(rights)
         if rights["can_edit_team"]:
@@ -688,7 +719,8 @@ async def get_team(team_id: str, user: dict | None = Depends(get_optional_user))
         raise HTTPException(status_code=404, detail="Team nicht gefunden")
     await _hydrate_team(team)
     raw = dict(team)
-    out = _team_response(team, user)
+    from services.profile_avatars import listed_accounts
+    out = _team_response(team, user, await listed_accounts(db, team.get("member_ids") or []))
     await _guest_editing(db, out, raw, user)
     # Auszeichnungen (#230): Team-Banner und -Trophäen; das Team selbst sieht alles, Vereinsmitglieder dazu Internes, das
     # sie selbst sehen dürfen (#2516, dieselbe Regel wie im Profil), alle anderen nur öffentliche Turniere.

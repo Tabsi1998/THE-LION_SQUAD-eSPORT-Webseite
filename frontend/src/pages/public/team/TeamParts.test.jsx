@@ -237,3 +237,19 @@ test("Ecken-Klammern (#1316): dein Gesicht trägt die Winkel ohne Fläche und da
     expect(screen.getByTestId(`team-face-${id}`).querySelector(".tls-you, .tls-you-tag")).toBeNull();
   }
 });
+
+test("Fremde (#2697): Mitglieder mit verborgenem Profil kommen mit Ersatzkennung - Rolle und Reihenfolge stimmen, ohne Bild und Profil-Link", () => {
+  const hidden = (id) => ({ id, username: null, display_name: null, avatar_url: null, private: true });
+  const team = { ...HEAD_TEAM, leader_id: "anon-a1", co_leader_ids: ["u-co"], members: [hidden("anon-b2"), HEAD_TEAM.members[1], hidden("anon-a1")] };
+  render(<MemoryRouter><TeamHeader team={team} header={null} levelInfo={null} userId="u-9" /></MemoryRouter>);
+  const faces = within(screen.getByTestId("team-faces")).getAllByRole("listitem").map((item) => item.getAttribute("data-testid"));
+  expect(faces).toEqual(["team-face-anon-a1", "team-face-u-co", "team-face-anon-b2"]);
+  expect(screen.getByTestId("team-face-role-anon-a1")).toHaveTextContent("Teamleitung");
+  expect(screen.getByTestId("team-face-role-anon-b2")).toHaveTextContent("Mitglied");
+  for (const id of ["anon-a1", "anon-b2"]) {
+    const face = screen.getByTestId(`team-face-${id}`);
+    expect(face.querySelector("img")).toBeNull();
+    expect(within(face).getByRole("link").getAttribute("href")).not.toContain("/u/");
+  }
+  expect(within(screen.getByTestId("team-face-u-co")).getByRole("link")).toHaveAttribute("href", "/u/pixelpanther");
+});
