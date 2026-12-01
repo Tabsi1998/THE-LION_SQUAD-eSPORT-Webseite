@@ -7,7 +7,7 @@ const { test, expect } = require("@playwright/test");
 
 const NOW = new Date("2026-11-28T10:00:00Z");
 const DATE = "2026-12-12";
-const DAY = { date: DATE, start: "10:00", end: "22:00", start_at: "2026-12-12T09:00:00+00:00", end_at: "2026-12-12T21:00:00+00:00", door_at: "2026-12-12T08:30:00+00:00", title: "" };
+const DAY = { date: DATE, start: "10:00", end: "22:00", start_at: "2026-12-12T09:00:00+00:00", end_at: "2026-12-12T21:00:00+00:00", door_at: "2026-12-12T08:30:00+00:00", title: "", kind: "event" };
 const LEAD = { id: "lead-1", username: "lena", display_name: "Lena Leitung", role: "player", areas: ["tournaments"], mfa_enabled: true, auth_mfa_verified: true };
 const HELPER = { id: "anna-1", username: "anna", display_name: "Anna Helferin", role: "player", areas: [], has_duty_roster: true };
 const PEOPLE = { "anna-1": "Anna Helferin", "max-1": "Max Kasse", "ben-1": "Ben Theke", "lead-1": "Lena Leitung", "pia-1": "Pia Probe" };
@@ -298,4 +298,44 @@ test("Link aus der Glocke führt auf „Mein Dienst“", async ({ page }) => {
   await page.goto("/dienst/winterfest");
   await expect(page).toHaveURL(/\/events\/winterfest\/dienst$/);
   await expect(page.getByTestId("event-duty-title")).toHaveText("Mein Dienst");
+});
+
+// Review #2635, Punkt 8: ein Aufbau-Tag vor dem Event - ein eigener Tag „Aufbau“ ohne Event-Zeiten (dort gibt es kein „außerhalb“).
+test("Aufbau-Tag: eigener Tag im Plan, ohne Event-Zeiten", async ({ page }) => {
+  const state = newState();
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await mockServer(page, LEAD, state);
+  const view = adminView(state);
+  const SETUP_DATE = "2026-12-11";
+  view.event.days = [{ date: SETUP_DATE, start: null, end: null, start_at: null, end_at: null, door_at: null, title: "Aufbau", kind: "setup" }, DAY];
+  view.roster.rules = { ...view.roster.rules, setup_days: 1, teardown_days: 0 };
+  view.shifts = [...view.shifts, { ...shiftRow(state, { id: "s-aufbau", user_id: "ben-1", area_id: "a-bar", kind: "duty", start: "09:00", end: "15:00" }),
+    event_day: SETUP_DATE, start_at: "2026-12-11T08:00:00+00:00", end_at: "2026-12-11T14:00:00+00:00" }];
+  view.coverage["a-bar"][SETUP_DATE] = [{ start_at: "2026-12-11T08:00:00+00:00", end_at: "2026-12-11T14:00:00+00:00", count: 1, min: 0, want: 0, state: "free", staffed: false }];
+  await page.route("**/api/admin/events/e-1/duty", (route) => route.fulfill({ contentType: "application/json", body: JSON.stringify(view) }));
+  await page.goto("/admin/events/e-1/dienstplan");
+  const setupDay = page.getByTestId(`duty-day-${SETUP_DATE}`);
+  await expect(setupDay).toContainText("Aufbau");
+  await setupDay.click();
+  await expect(setupDay).toHaveAttribute("aria-pressed", "true");
+  await expect(page.getByTestId("duty-day-summary")).toContainText("Aufbau-Tag, ohne Event-Zeiten");
+  await expect(page.getByTestId("duty-block-s-aufbau")).toBeVisible();
+  await shot(page, "aufbau-tag-1440");
+});
+
+// Review #2635, Punkt 1: Nach der Absage sagt „Mein Dienst“ deutlich, dass die Dienste entfallen.
+test("Absage: „Mein Dienst“ zeigt, dass die Dienste entfallen", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await mockServer(page, HELPER, newState());
+  const view = helperView();
+  view.event = { ...view.event, status: "cancelled", cancelled: true };
+  view.first_seen = false;
+  await page.route("**/api/events/winterfest/dienst", (route) => route.fulfill({ contentType: "application/json", body: JSON.stringify(view) }));
+  await page.goto("/events/winterfest/dienst");
+  await expect(page.getByTestId("event-duty-cancelled")).toContainText("Das Event ist abgesagt – deine Dienste entfallen.");
+  const card = page.getByTestId("event-duty-block-s-anna");
+  await expect(card).toHaveAttribute("data-cancelled", "true");
+  await expect(card).toContainText("Entfällt");
+  expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBeLessThanOrEqual(1);
+  await shot(page, "absage-mein-dienst-390");
 });
