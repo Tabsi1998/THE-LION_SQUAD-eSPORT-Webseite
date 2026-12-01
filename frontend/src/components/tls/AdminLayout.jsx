@@ -33,7 +33,8 @@ export const ADMIN_GROUPS = [
       // Über uns (#406): die Leitbild-Texte der Seite „Über den Verein“; Zahlen, Spiele, Vorstand kommen aus den Daten.
       { to: "/admin/about", label: "Über uns", icon: BookOpen, areas: ["content"] },
       { to: "/admin/board", label: "Vorstand", icon: UserCheck, areas: ["club"] },
-      { to: "/admin/sponsors", label: "Sponsoren", icon: Star, areas: ["content"] },
+      // Finanzen sieht die Sponsoren nur lesend - für „Bericht & Verlängerung“ (#2723); pflegen bleibt bei Inhalte.
+      { to: "/admin/sponsors", label: "Sponsoren", icon: Star, areas: ["content", "finance"] },
       { to: "/admin/partners", label: "Partner", icon: Handshake, areas: ["content"] },
       { to: "/admin/references", label: "Referenzen", icon: Globe, areas: ["content"] },
       // Serien (#1741): externe Wettbewerbe über eine Saison - Spur, Saison, Regeln; Termine und Tabellen folgen.

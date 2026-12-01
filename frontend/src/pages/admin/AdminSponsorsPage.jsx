@@ -12,11 +12,14 @@ import { imageSourceText, shownLogo } from "@/lib/sponsorImages";
 import { ImageUpload } from "@/components/tls/ImageUpload";
 import { useConfirm } from "@/components/tls/ConfirmDialog";
 import { SponsoringOfferPanel } from "@/pages/admin/sponsors/SponsoringOfferPanel";
+import { SponsorReportSheet } from "@/pages/admin/sponsors/SponsorReportSheet";
 import { useApiInvalidation } from "@/hooks/useApiInvalidation";
 import { toast } from "sonner";
-import { Archive, ArchiveRestore, Plus, Trash2, Pencil } from "lucide-react";
+import { Archive, ArchiveRestore, FileText, Plus, Trash2, Pencil } from "lucide-react";
 import { ShortCaps } from "@/components/tls/ShortCaps";
 import { formatWhen } from "@/lib/datetime";
+import { useOptionalAuth } from "@/context/AuthContext";
+import { canUseArea } from "@/lib/permissions";
 
 import { ROLE_COLORS } from "@/lib/categoryColors";
 const TIERS = ["main", "platinum", "gold", "silver", "bronze"];
@@ -68,15 +71,20 @@ export default function AdminSponsorsPage() {
   const [events, setEvents] = useState([]);
   const [editing, setEditing] = useState(null);
   const [creating, setCreating] = useState(false);
+  // Bericht & Verlängerung (#2723): je Sponsor ein eigenes Blatt.
+  const [reporting, setReporting] = useState(null);
   const confirm = useConfirm();
+  // Finanzen sieht die Sponsoren nur lesend und macht den Bericht (#2723, Entscheidung vom 01.12.2026); pflegen bleibt bei Inhalte.
+  const auth = useOptionalAuth();
+  const canEdit = !auth?.user || canUseArea(auth.user, "content");
   // Sponsoren aus Dolibarr (#405): Schalter, Stand und welche Felder Dolibarr führt.
   const [dolibarrSource, setDolibarrSource] = useDolibarrSource();
 
   const load = useCallback(async () => {
     const { data } = await api.get("/sponsors/admin");
     setList(data);
-    api.get("/events?include_drafts=true").then(({ data }) => setEvents(data || [])).catch(toastLoadFailed("Die Events für die Auswahl konnten nicht geladen werden."));
-  }, []);
+    if (canEdit) api.get("/events?include_drafts=true").then(({ data }) => setEvents(data || [])).catch(toastLoadFailed("Die Events für die Auswahl konnten nicht geladen werden."));
+  }, [canEdit]);
   useEffect(() => { load(); }, [load]);
   useApiInvalidation(load, ["sponsors", "uploads"]);
 
@@ -112,19 +120,28 @@ export default function AdminSponsorsPage() {
             Sponsoren unterstützen den Verein mit Geld oder Sachleistungen. Befreundete Vereine und Veranstalter stehen unter <Link to="/admin/partners" className="text-[#29B6E8] underline-offset-2 hover:underline">Partner</Link>.
           </p>
         </div>
-        <div className="flex gap-2">
-          <button onClick={() => setCreating(true)} data-testid="sponsor-new-btn" className="px-5 py-2.5 bg-[#29B6E8] text-black font-bold uppercase tracking-wider rounded-sm inline-flex items-center gap-2"><Plus className="w-4 h-4" /> Neuer Sponsor</button>
-        </div>
+        {canEdit && (
+          <div className="flex gap-2">
+            <button onClick={() => setCreating(true)} data-testid="sponsor-new-btn" className="px-5 py-2.5 bg-[#29B6E8] text-black font-bold uppercase tracking-wider rounded-sm inline-flex items-center gap-2"><Plus className="w-4 h-4" /> Neuer Sponsor</button>
+          </div>
+        )}
       </div>
 
-      <DolibarrSourceBlock source={dolibarrSource} onChange={setDolibarrSource} onSynced={load} kind="sponsors" />
-
-      {/* Sponsor werden (#1254): was Interessierte auf der Sponsoren-Seite über die Stufen lesen. */}
-      <SponsoringOfferPanel />
+      {canEdit ? (
+        <>
+          <DolibarrSourceBlock source={dolibarrSource} onChange={setDolibarrSource} onSynced={load} kind="sponsors" />
+          {/* Sponsor werden (#1254): was Interessierte auf der Sponsoren-Seite über die Stufen lesen. */}
+          <SponsoringOfferPanel />
+        </>
+      ) : (
+        <p className="mb-6 tls-type-small text-white/60 border border-white/10 rounded-sm px-3 py-2" data-testid="sponsor-read-only">
+          Du siehst die Sponsoren mit dem Bereich Finanzen: Bericht und Verlängerungsangebot kannst du hier machen, die Sponsoren selbst pflegt die Redaktion.
+        </p>
+      )}
 
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
         {list.map((s) => (
-          <div key={s.id} className={`border border-white/10 rounded-sm bg-[#121212] p-5 ${s.is_active === false ? "opacity-70" : ""}`} data-testid={`sponsor-card-${s.id}`}>
+          <div key={s.id} className={`flex flex-col border border-white/10 rounded-sm bg-[#121212] p-5 ${s.is_active === false ? "opacity-70" : ""}`} data-testid={`sponsor-card-${s.id}`}>
             <div className="flex items-start justify-between gap-2">
               <div className="flex items-center gap-3 min-w-0">
                 {shownLogo(s) ? (
@@ -152,15 +169,17 @@ export default function AdminSponsorsPage() {
                   </div>
                 </div>
               </div>
-              <div className="flex gap-1 shrink-0">
-                <button onClick={() => setEditing(s)} className="p-1.5 text-white/40 hover:text-[#29B6E8]"><Pencil className="w-4 h-4" /></button>
-                {s.is_active === false ? (
-                  <button onClick={() => setArchived(s, false)} title="Zurückholen" aria-label="Sponsor zurückholen" data-testid={`sponsor-restore-${s.id}`} className="p-1.5 text-white/40 hover:text-[#29B6E8]"><ArchiveRestore className="w-4 h-4" /></button>
-                ) : (
-                  <button onClick={() => setArchived(s, true)} title="Archivieren" aria-label="Sponsor archivieren" data-testid={`sponsor-archive-${s.id}`} className="p-1.5 text-white/40 hover:text-brand"><Archive className="w-4 h-4" /></button>
-                )}
-                <button onClick={() => del(s.id)} disabled={dolibarrKeepsEntry(dolibarrSource, s)} title={dolibarrKeepsEntry(dolibarrSource, s) ? DOLIBARR_DELETE_HINT : "Sponsor löschen"} aria-label="Sponsor löschen" data-testid={`sponsor-delete-${s.id}`} className="p-1.5 text-white/40 hover:text-live disabled:opacity-30 disabled:hover:text-white/40 disabled:cursor-not-allowed"><Trash2 className="w-4 h-4" /></button>
-              </div>
+              {canEdit && (
+                <div className="flex gap-1 shrink-0">
+                  <button onClick={() => setEditing(s)} className="p-1.5 text-white/40 hover:text-[#29B6E8]"><Pencil className="w-4 h-4" /></button>
+                  {s.is_active === false ? (
+                    <button onClick={() => setArchived(s, false)} title="Zurückholen" aria-label="Sponsor zurückholen" data-testid={`sponsor-restore-${s.id}`} className="p-1.5 text-white/40 hover:text-[#29B6E8]"><ArchiveRestore className="w-4 h-4" /></button>
+                  ) : (
+                    <button onClick={() => setArchived(s, true)} title="Archivieren" aria-label="Sponsor archivieren" data-testid={`sponsor-archive-${s.id}`} className="p-1.5 text-white/40 hover:text-brand"><Archive className="w-4 h-4" /></button>
+                  )}
+                  <button onClick={() => del(s.id)} disabled={dolibarrKeepsEntry(dolibarrSource, s)} title={dolibarrKeepsEntry(dolibarrSource, s) ? DOLIBARR_DELETE_HINT : "Sponsor löschen"} aria-label="Sponsor löschen" data-testid={`sponsor-delete-${s.id}`} className="p-1.5 text-white/40 hover:text-live disabled:opacity-30 disabled:hover:text-white/40 disabled:cursor-not-allowed"><Trash2 className="w-4 h-4" /></button>
+                </div>
+              )}
             </div>
             {(s.contract_start || s.contract_end || s.contact_name) && (
               <div className="mt-3 grid grid-cols-1 sm:grid-cols-2 gap-2 tls-type-small text-white/45">
@@ -172,6 +191,11 @@ export default function AdminSponsorsPage() {
             )}
             {s.description && <p className="mt-3 tls-type-body text-white/60 line-clamp-2">{s.description}</p>}
             {s.link && <a href={s.link} target="_blank" rel="noreferrer" className="mt-3 block tls-type-small text-[#29B6E8] hover:underline truncate" title={s.link}>{s.link}</a>}
+            <div className="mt-auto pt-4">
+              <button type="button" onClick={() => setReporting(s)} data-testid={`sponsor-report-${s.id}`} className="inline-flex items-center gap-2 px-3 py-2 border border-white/15 text-white/80 hover:text-white hover:border-[#29B6E8]/60 tls-type-label rounded-sm transition">
+                <FileText className="w-3.5 h-3.5" aria-hidden="true" /> Bericht & Verlängerung
+              </button>
+            </div>
           </div>
         ))}
         {list.length === 0 && <div className="col-span-full text-center py-16 text-white/40 font-display tracking-widest">NOCH KEINE SPONSOREN</div>}
@@ -186,6 +210,7 @@ export default function AdminSponsorsPage() {
           onSaved={() => { setEditing(null); setCreating(false); load(); }}
         />
       )}
+      {reporting && <SponsorReportSheet sponsor={reporting} onClose={() => setReporting(null)} />}
     </AdminLayout>
   );
 }

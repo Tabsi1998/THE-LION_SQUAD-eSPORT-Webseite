@@ -18,7 +18,7 @@ from reportlab.graphics import renderPDF
 from reportlab.graphics.barcode import qr
 from reportlab.graphics.shapes import Drawing
 from reportlab.platypus import (
-    HRFlowable, Image as PlatypusImage, KeepTogether, SimpleDocTemplate, Paragraph, Spacer, Table, TableStyle,
+    CondPageBreak, Flowable, HRFlowable, Image as PlatypusImage, KeepTogether, SimpleDocTemplate, Paragraph, Spacer, Table, TableStyle,
 )
 from PIL import Image
 
@@ -1897,4 +1897,437 @@ def pdf_league_rules(document: dict, pdf_branding: dict | None = None) -> bytes:
             story.append(make(f'<a name="{escape(row["anchor"])}"/><font size="7" color="#8A6D22">GEÄNDERT IN VERSION {document.get("version")}</font>', styles["meta"]))
         story.extend(_rules_blocks(row.get("body_md") or "", styles, width, anchors, marked))
     doc.build(story, onFirstPage=page, onLaterPages=page)
+    return buf.getvalue()
+
+
+# ---------------------------------------------------------------- Sponsoring-Bericht (#2723)
+# Ein Bericht je Sponsor mit Verlängerungsangebot, im Stil der Paketbeschreibung „Sponsoring“: dunkler Kopf mit Logo und
+# „SPONSORING“ nur auf der ersten Seite (der Rest bleibt hell, wie jedes PDF hier), je Stufe ein farbiger Balken, ein
+# gerahmter Kasten mit den Leistungen und ein Preisfähnchen. Alle Texte kommen fertig aus ``services.sponsor_report.document``.
+
+# Je Stufe: Balken von - bis, Rahmen, Fähnchen, Schrift auf dem Balken, Schrift auf dem Fähnchen.
+SPONSOR_TIER_STYLES = {
+    "bronze": ("#93603A", "#D08A45", "#CD7F32", "#8C5A33", INK, WHITE),
+    "silver": ("#A9A9A9", "#E6E6E6", "#D4D4D4", "#A3A3A3", INK, INK),
+    "gold": ("#C39410", "#FFD84A", "#F2C200", "#C39410", INK, INK),
+    "platinum": ("#BCD4E2", "#EAF2F8", "#CFE0EC", "#BCD4E2", INK, INK),
+    "main": ("#10688A", "#29B6E8", "#29B6E8", "#10688A", INK, WHITE),
+}
+REPORT_BAND_H = 5.0 * cm
+REPORT_BAND_INK = colors.HexColor("#050709")
+
+
+class _TierBar(Flowable):
+    """Der Balken über einem Paket: Verlauf in der Farbe der Stufe, ihr Name in der Mitte. Bricht das Paket über eine Seite um,
+    steht der Balken oben auf der nächsten Seite noch einmal - dann mit „Fortsetzung“."""
+
+    def __init__(self, label: str, style: tuple, height: float = 0.95 * cm):
+        super().__init__()
+        self.label, self.style, self.height = label, style, height
+        self.width = 0
+        self.drawn = 0
+
+    def wrap(self, avail_width, avail_height):
+        self.width = avail_width
+        return self.width, self.height
+
+    def draw(self):
+        canvas = self.canv
+        start, end, _border, _flag, text_color, _flag_text = self.style
+        canvas.saveState()
+        path = canvas.beginPath()
+        path.rect(0, 0, self.width, self.height)
+        canvas.clipPath(path, stroke=0, fill=0)
+        canvas.linearGradient(0, 0, self.width, 0, (colors.HexColor(start), colors.HexColor(end)), extend=False)
+        canvas.restoreState()
+        canvas.setFillColor(text_color)
+        canvas.setFont("Helvetica-Bold", 11)
+        label = self.label.upper() + (" · FORTSETZUNG" if self.drawn else "")
+        canvas.drawCentredString(self.width / 2, self.height / 2 - 4, label)
+        self.drawn += 1
+
+
+class _PriceFlag(Flowable):
+    """Das Preisfähnchen rechts unten im Paket - mit den drei Strichen davor wie in der Vorlage."""
+
+    def __init__(self, text: str, fill, ink, height: float = 0.95 * cm):
+        super().__init__()
+        self.text, self.fill, self.ink, self.height = text, fill, ink, height
+        self.flag_width = stringWidth(text, "Helvetica-Bold", 12) + 1.5 * cm
+        self.width = 0
+
+    def wrap(self, avail_width, avail_height):
+        self.width = avail_width
+        return self.width, self.height
+
+    def draw(self):
+        canvas = self.canv
+        height, notch = self.height, 0.32 * cm
+        x0 = max(1.2 * cm, self.width - self.flag_width)
+        canvas.saveState()
+        canvas.setFillColor(self.fill)
+        path = canvas.beginPath()
+        path.moveTo(x0, 0)
+        for point in ((x0 + self.flag_width, 0), (x0 + self.flag_width - notch, height / 2), (x0 + self.flag_width, height), (x0, height)):
+            path.lineTo(*point)
+        path.close()
+        canvas.drawPath(path, fill=1, stroke=0)
+        canvas.setLineCap(1)
+        for level, length in ((0.78, 0.95), (0.5, 0.55), (0.22, 0.95)):
+            canvas.setStrokeColor(self.fill)
+            canvas.setLineWidth(3)
+            canvas.line(x0 - length * cm, height * level, x0 + 0.2 * cm, height * level)
+            canvas.setStrokeColor(WHITE)
+            canvas.setLineWidth(1.2)
+            canvas.line(x0 + 0.05 * cm, height * level, x0 + 0.45 * cm, height * level)
+        canvas.setFillColor(self.ink)
+        canvas.setFont("Helvetica-Bold", 12)
+        canvas.drawCentredString(x0 + 0.45 * cm + (self.flag_width - notch - 0.45 * cm) / 2, height / 2 - 4.2, self.text)
+        canvas.restoreState()
+
+
+def _sponsor_report_styles() -> dict:
+    base = _base_styles()
+    body = ParagraphStyle("SRBody", parent=base["TLSBody"], fontSize=9.5, leading=13.5)
+    return {
+        "eyebrow": ParagraphStyle("SREyebrow", parent=base["TLSSubtitle"], spaceAfter=2),
+        "title": ParagraphStyle("SRTitle", parent=base["TLSTitle"], fontSize=22, leading=26, spaceAfter=4),
+        "meta": ParagraphStyle("SRMeta", parent=body, textColor=INK_SOFT, fontSize=8.5, leading=12),
+        # Ohne keepWithNext: das hielte die Überschrift mit der ganzen folgenden Tabelle zusammen (halbe Seite Lücke). Den
+        # Umbruch regelt ``_report_heading``.
+        "h1": ParagraphStyle("SRH1", parent=body, fontName="Helvetica-Bold", fontSize=15, leading=19, spaceBefore=18, spaceAfter=3),
+        "h2": ParagraphStyle("SRH2", parent=body, fontName="Helvetica-Bold", fontSize=10.5, leading=14, textColor=CYAN_INK, spaceBefore=11,
+                             spaceAfter=4),
+        "body": ParagraphStyle("SRText", parent=body, spaceAfter=6),
+        "box_label": ParagraphStyle("SRBoxLabel", parent=body, fontName="Helvetica-Bold", fontSize=7.5, leading=10, textColor=CYAN_INK, spaceAfter=5),
+        "fact_label": ParagraphStyle("SRFactLabel", parent=body, fontSize=8, leading=11, textColor=INK_SOFT),
+        "fact_value": ParagraphStyle("SRFactValue", parent=body, fontName="Helvetica-Bold", fontSize=9.5, leading=12.5),
+        "club": ParagraphStyle("SRClub", parent=body, fontSize=8.8, leading=12.5),
+        "bullet": ParagraphStyle("SRBullet", parent=body, leftIndent=14, bulletIndent=3, spaceAfter=2),
+        "group": ParagraphStyle("SRGroup", parent=body, fontName="Helvetica-Bold", leftIndent=16, bulletIndent=4, spaceBefore=4, spaceAfter=1),
+        "sub": ParagraphStyle("SRSub", parent=body, leftIndent=32, bulletIndent=20, spaceAfter=1),
+        "cell": ParagraphStyle("SRCell", parent=body, fontSize=9, leading=12),
+        "head_cell": ParagraphStyle("SRHeadCell", parent=body, fontName="Helvetica-Bold", fontSize=8, leading=10, textColor=CYAN_INK),
+        "leistungen": ParagraphStyle("SRLeistungen", parent=body, fontName="Helvetica-Bold", fontSize=12.5, leading=16, spaceAfter=1),
+        "includes": ParagraphStyle("SRIncludes", parent=body, fontName="Helvetica-Oblique", fontSize=8.8, leading=12, textColor=INK_SOFT, spaceAfter=4),
+        "num_value": ParagraphStyle("SRNumValue", parent=body, fontName="Helvetica-Bold", fontSize=20, leading=23, textColor=CYAN_INK, alignment=1),
+        "num_label": ParagraphStyle("SRNumLabel", parent=body, fontSize=8.5, leading=11, textColor=INK_SOFT, alignment=1),
+        "vat": ParagraphStyle("SRVat", parent=body, fontSize=7.5, leading=10, textColor=INK_SOFT, alignment=2),
+    }
+
+
+def _report_text(value) -> str:
+    return escape(_normalize_pdf_text(value))
+
+
+def _report_paragraphs(text: str, style) -> list:
+    """Ein freier Text mit Absätzen (Leerzeile) und Zeilenwechseln."""
+    blocks = [block.strip() for block in re.split(r"\n\s*\n", str(text or "").replace("\r\n", "\n")) if block.strip()]
+    return [Paragraph("<br/>".join(escape(re.sub(r"[ \t]+", " ", line).strip()) for line in block.split("\n")), style) for block in blocks]
+
+
+def _fit_image(path: Path | None, max_w: float, max_h: float):
+    if not path:
+        return None
+    try:
+        width, height = ImageReader(str(path)).getSize()
+        ratio = min(max_w / width, max_h / height)
+        return PlatypusImage(str(path), width=width * ratio, height=height * ratio)
+    except Exception:
+        return None
+
+
+def _report_table(head: list[str], rows: list[list[str]], widths: list[float], styles: dict):
+    data = [[Paragraph(escape(text), styles["head_cell"]) for text in head]]
+    data += [[Paragraph(cell, styles["cell"]) for cell in row] for row in rows]
+    table = Table(data, colWidths=widths, repeatRows=1)
+    table.setStyle(TableStyle([
+        ("BACKGROUND", (0, 0), (-1, 0), TINT), ("LINEBELOW", (0, 0), (-1, 0), 0.8, CYAN_INK),
+        ("LINEBELOW", (0, 1), (-1, -1), 0.25, RULE), ("VALIGN", (0, 0), (-1, -1), "TOP"),
+        ("TOPPADDING", (0, 0), (-1, -1), 4), ("BOTTOMPADDING", (0, 0), (-1, -1), 4),
+        ("LEFTPADDING", (0, 0), (-1, -1), 6), ("RIGHTPADDING", (0, 0), (-1, -1), 6),
+    ]))
+    return table
+
+
+def _report_package(package: dict, styles: dict, width: float) -> list:
+    """Ein Paket wie in der Vorlage: Balken, Kasten mit „Leistungen:“, „beinhaltet alle Leistungen aus …“, Bereiche mit ihren
+    Leistungen und das Preisfähnchen.
+
+    Eine Tabelle mit einer Zeile je Absatz statt einer großen Zelle: So bricht ein langes Paket (bis zu 40 Leistungen) über
+    die Seite um, statt das PDF mit „LayoutError“ abstürzen zu lassen. Der Balken ist die Kopfzeile und steht auf der
+    Folgeseite wieder oben; der Rahmen schließt sich auf jeder Seite."""
+    style = SPONSOR_TIER_STYLES.get(package.get("tier")) or SPONSOR_TIER_STYLES["main"]
+    border = colors.HexColor(style[2])
+    # (Absatz, Abstand darüber). Auch eine Leistung hat etwas Luft nach oben: Bricht das Paket vor ihr um, steht sie auf der
+    # Folgeseite gleich unter dem Rahmen.
+    rows: list = []
+    if package.get("includes") or package.get("groups"):
+        rows.append((Paragraph("Leistungen:", styles["leistungen"]), 11))
+    if package.get("includes"):
+        rows.append((Paragraph(f"({_report_text(package['includes'])})", styles["includes"]), 0))
+    for group in package.get("groups") or []:
+        if group.get("group"):
+            rows.append((Paragraph(_report_text(group["group"]) + ":", styles["group"], bulletText="•"), 6))
+            rows.extend((Paragraph(_report_text(item), styles["sub"], bulletText="–"), 3) for item in group.get("items") or [])
+        else:
+            rows.extend((Paragraph(_report_text(item), styles["bullet"], bulletText="•"), 3) for item in group.get("items") or [])
+    price = [_PriceFlag(_normalize_pdf_text(package.get("amount_text")), colors.HexColor(style[3]), style[5])]
+    if package.get("vat"):
+        price.append(Paragraph(f"inkl. {str(package['vat']).rstrip('0').rstrip('.').replace('.', ',')} % USt.", styles["vat"]))
+    rows.append((price, 10 if rows else 11))
+    data = [[[_TierBar(package.get("label") or "", style), Spacer(1, 5)]]] + [[content] for content, _gap in rows]
+    commands = [
+        ("LEFTPADDING", (0, 0), (-1, 0), 0), ("RIGHTPADDING", (0, 0), (-1, 0), 0),
+        ("TOPPADDING", (0, 0), (-1, 0), 0), ("BOTTOMPADDING", (0, 0), (-1, 0), 0),
+        ("LEFTPADDING", (0, 1), (-1, -1), 13), ("RIGHTPADDING", (0, 1), (-1, -1), 13),
+        ("BOTTOMPADDING", (0, 1), (-1, -1), 0), ("BOTTOMPADDING", (0, -1), (-1, -1), 11),
+        ("VALIGN", (0, 0), (-1, -1), "TOP"),
+        ("BOX", (0, 1), (-1, -1), 2.6, border),
+        # Umbruch: unten auf der Seite schließt sich der Rahmen.
+        ("LINEBELOW", (0, "splitlast"), (-1, "splitlast"), 2.6, border),
+    ]
+    commands += [("TOPPADDING", (0, index), (-1, index), gap) for index, (_content, gap) in enumerate(rows, start=1)]
+    table = Table(data, colWidths=[width], repeatRows=1)
+    table.setStyle(TableStyle(commands))
+    # Balken und die ersten Zeilen beginnen gemeinsam - nie ein Balken allein unten auf der Seite.
+    return [CondPageBreak(4.5 * cm), table]
+
+
+def _report_numbers(numbers: list[dict], styles: dict, width: float) -> list:
+    """Die Zahlen als Kacheln: vier je Reihe, mit langen Werten („100.000.000+“) drei - und die Schrift so klein, dass jeder
+    Wert in einer Zeile bleibt, nie getrennt."""
+    out = []
+    per_row = 4 if all(len(str(row.get("value") or "")) <= 7 for row in numbers) else 3
+    for start in range(0, len(numbers), per_row):
+        chunk = numbers[start:start + per_row]
+        tile = width / len(chunk)
+        widest = max(stringWidth(_normalize_pdf_text(row.get("value")), "Helvetica-Bold", 1) for row in chunk) or 1
+        size = max(11.0, min(20.0, (tile - 16) / widest))
+        value_style = ParagraphStyle("SRNumValueFit", parent=styles["num_value"], fontSize=size, leading=size + 3)
+        cells = [[Paragraph(_report_text(row.get("value")), value_style), Paragraph(_report_text(row.get("label")), styles["num_label"])]
+                 for row in chunk]
+        table = Table([cells], colWidths=[tile] * len(chunk))
+        table.setStyle(TableStyle([
+            ("BACKGROUND", (0, 0), (-1, -1), TINT), ("VALIGN", (0, 0), (-1, -1), "MIDDLE"),
+            ("LINEAFTER", (0, 0), (-2, -1), 5, PAPER),
+            ("TOPPADDING", (0, 0), (-1, -1), 9), ("BOTTOMPADDING", (0, 0), (-1, -1), 10),
+        ]))
+        out.extend([table, Spacer(1, 5)])
+    return out
+
+
+def _report_band(canvas, doc, branding: dict) -> None:
+    """Der dunkle Kopf der ersten Seite: Flächen in Vereinsblau, das Logo für dunklen Grund, „SPONSORING“ mit Linie."""
+    width, height = doc.pagesize
+    bottom = height - REPORT_BAND_H
+    canvas.setFillColor(REPORT_BAND_INK)
+    canvas.rect(0, bottom, width, REPORT_BAND_H, fill=1, stroke=0)
+    # Volle Farben mit Verlauf statt Deckkraft: manche Betrachter lassen Transparenz weg und zeigten dann grelle Flächen.
+    for points, start, end, gradient in (
+        (((0, height), (width * 0.34, height), (0, height - REPORT_BAND_H * 0.85)), "#145F84", "#050709", ((0, height), (width * 0.2, height - REPORT_BAND_H * 0.55))),
+        (((width * 0.58, height), (width, height), (width, bottom), (width * 0.71, bottom)), "#0B2C3D", "#11506F", ((width * 0.6, height), (width, bottom))),
+        (((width * 0.71, bottom), (width, height - REPORT_BAND_H * 0.40), (width, bottom)), "#13668C", "#1C86B3", ((width * 0.71, bottom), (width, height - REPORT_BAND_H * 0.4))),
+    ):
+        canvas.saveState()
+        path = canvas.beginPath()
+        path.moveTo(*points[0])
+        for point in points[1:]:
+            path.lineTo(*point)
+        path.close()
+        canvas.clipPath(path, stroke=0, fill=0)
+        (x0, y0), (x1, y1) = gradient
+        canvas.linearGradient(x0, y0, x1, y1, (colors.HexColor(start), colors.HexColor(end)), extend=True)
+        canvas.restoreState()
+    logo = _brand_asset_path(branding.get("logo_dark_url")) or _brand_asset_path("/assets/brand/tls-wordmark.png")
+    if not (logo and _draw_logo(canvas, logo, 1.6 * cm, height - 3.15 * cm, 8.6 * cm, 2.5 * cm, crop_transparent=True)):
+        canvas.setFillColor(WHITE)
+        canvas.setFont("Helvetica-Bold", 18)
+        canvas.drawString(2 * cm, height - 2.1 * cm, "THE LION SQUAD")
+    canvas.setFillColor(WHITE)
+    canvas.setFont("Helvetica", 30)
+    canvas.drawRightString(width - 2 * cm, bottom + 1.15 * cm, "SPONSORING")
+    canvas.setLineWidth(1.6)
+    canvas.setStrokeColor(WHITE)
+    canvas.line(2 * cm, bottom + 0.75 * cm, width * 0.52, bottom + 0.75 * cm)
+    canvas.setStrokeColor(CYAN)
+    canvas.line(width * 0.52, bottom + 0.75 * cm, width - 2 * cm, bottom + 0.75 * cm)
+    canvas.setFillColor(CYAN)
+    canvas.setFont("Helvetica-Bold", 7)
+    canvas.drawString(2 * cm, bottom + 1.15 * cm, "BERICHT UND VERLÄNGERUNG")
+
+
+def _words_to_lines(text: str, font: str, size: float, width: float) -> list[str]:
+    """Ein Text in Zeilen dieser Breite - an Wortgrenzen umgebrochen, nichts gekürzt."""
+    lines, current = [], ""
+    for word in text.split(" "):
+        trial = f"{current} {word}".strip()
+        if current and stringWidth(trial, font, size) > width:
+            lines.append(current)
+            current = word
+        else:
+            current = trial
+    return lines + ([current] if current else [])
+
+
+REPORT_FOOTER_SIZE = 7.0
+REPORT_FOOTER_LEADING = 0.31 * cm
+REPORT_FOOTER_BASE = 0.62 * cm
+REPORT_BOTTOM_MARGIN = 2.35 * cm
+
+
+def _report_footer(canvas, doc, document: dict) -> None:
+    """Vereinszeile, Titel mit Sponsor und Stand, rechts „Seite N“. Ein langer Firmenname bricht auf eine zweite Zeile um -
+    nie gekürzt, nie unter der Seitenzahl."""
+    width = doc.pagesize[0]
+    number = f"Seite {doc.page}"
+    room = width - 4 * cm - stringWidth("Seite 999", "Helvetica", REPORT_FOOTER_SIZE) - 0.4 * cm
+    sponsor = _normalize_pdf_text((document.get("sponsor") or {}).get("name"))
+    lines = [*_words_to_lines(_normalize_pdf_text((document.get("club") or {}).get("line")), "Helvetica", REPORT_FOOTER_SIZE, room),
+             *_words_to_lines(_normalize_pdf_text(f"{document.get('title')} · {sponsor} · Stand {document.get('stand')}"), "Helvetica", REPORT_FOOTER_SIZE, room)]
+    canvas.setStrokeColor(RULE)
+    canvas.setLineWidth(0.4)
+    rule = REPORT_FOOTER_BASE + len(lines) * REPORT_FOOTER_LEADING + 0.05 * cm
+    canvas.line(2 * cm, rule, width - 2 * cm, rule)
+    canvas.setFillColor(INK_SOFT)
+    canvas.setFont("Helvetica", REPORT_FOOTER_SIZE)
+    for index, line in enumerate(reversed(lines)):
+        canvas.drawString(2 * cm, REPORT_FOOTER_BASE + index * REPORT_FOOTER_LEADING, line)
+    canvas.drawRightString(width - 2 * cm, REPORT_FOOTER_BASE, number)
+
+
+def _report_heading(text: str, styles: dict, level: str = "h2") -> list:
+    """Eine Überschrift, die nie allein unten auf der Seite steht: Ist kein Platz mehr für sie und die erste Zeile darunter,
+    beginnt eine neue Seite. Mehr hält sie nicht zusammen - eine lange Tabelle bricht um, statt eine halbe Seite Lücke zu lassen."""
+    return [CondPageBreak((3.2 if level == "h1" else 2.6) * cm), Paragraph(text, styles[level])]
+
+
+def _report_proof(proof: dict, styles: dict, width: float) -> list:
+    story: list = []
+    if proof.get("web"):
+        story.extend(_report_heading("Website, App und E-Mails", styles))
+        story.extend(Paragraph(_report_text(line), styles["bullet"], bulletText="•") for line in proof["web"])
+    if proof.get("events"):
+        # Gezählt ist die Seite des Events auf der Website - was vor Ort hing, steht unter „Weitere Leistungen“.
+        story.extend(_report_heading(f"Event-Seiten mit Logo ({len(proof['events'])})", styles))
+        story.append(_report_table(["Datum", "Event"], [[escape(row["day"]), _report_text(row["name"])] for row in proof["events"]],
+                                   [2.8 * cm, width - 2.8 * cm], styles))
+    if proof.get("pdf") or proof.get("tournaments"):
+        count = len(proof.get("tournaments") or [])
+        title = f"Turniere und Turnier-PDFs ({count} {'Turnier' if count == 1 else 'Turniere'})" if count else "Turnier-PDFs"
+        story.extend(_report_heading(title, styles))
+        story.extend(Paragraph(_report_text(line), styles["bullet"], bulletText="•") for line in proof.get("pdf") or [])
+        if proof.get("tournaments"):
+            story.append(Spacer(1, 3))
+            story.append(_report_table(["Datum", "Turnier"], [[escape(row["day"]), _report_text(row["name"])] for row in proof["tournaments"]],
+                                       [2.8 * cm, width - 2.8 * cm], styles))
+    if proof.get("tv"):
+        story.extend(_report_heading("TV und Beamer", styles))
+        story.extend(Paragraph(_report_text(line), styles["bullet"], bulletText="•") for line in proof["tv"])
+    if proof.get("items"):
+        story.extend(_report_heading("Weitere Leistungen", styles))
+        rows = [[escape(row["day"]), (f"<b>{_report_text(row['event'])}</b> · " if row.get("event") else "") + _report_text(row["text"])]
+                for row in proof["items"]]
+        story.append(_report_table(["Datum", "Was"], rows, [2.8 * cm, width - 2.8 * cm], styles))
+    if not story:
+        story.append(Paragraph("Für diesen Zeitraum ist nichts erfasst.", styles["body"]))
+    return story
+
+
+def pdf_sponsor_report(document: dict, pdf_branding: dict | None = None) -> bytes:
+    """Sponsoring-Bericht mit Verlängerungsangebot (#2723): Eckdaten, Leistungsnachweis, Vereinszahlen, Angebot."""
+    buf = io.BytesIO()
+    branding = pdf_branding or {}
+    sponsor = document.get("sponsor") or {}
+    doc = SimpleDocTemplate(buf, pagesize=A4, title=_normalize_pdf_text(f"{document.get('title')} - {sponsor.get('name')}"),
+                            author=_normalize_pdf_text((document.get("club") or {}).get("name")),
+                            leftMargin=2 * cm, rightMargin=2 * cm, topMargin=3.0 * cm, bottomMargin=REPORT_BOTTOM_MARGIN)
+    doc.tls_pdf_branding = branding
+    styles = _sponsor_report_styles()
+    # Der Rahmen der Seite hat innen je 6 pt Rand - so breit wie der Text sind Tabellen und Kästen erst mit diesem Abzug
+    # (wie beim Regelwerk, ``pdf_league_rules``).
+    width = doc.width - 12
+
+    def first(canvas, template):
+        canvas.saveState()
+        canvas.setFillColor(PAPER)
+        canvas.rect(0, 0, template.pagesize[0], template.pagesize[1], fill=1, stroke=0)
+        _report_band(canvas, template, branding)
+        _report_footer(canvas, template, document)
+        canvas.restoreState()
+
+    def later(canvas, template):
+        canvas.saveState()
+        canvas.setFillColor(PAPER)
+        canvas.rect(0, 0, template.pagesize[0], template.pagesize[1], fill=1, stroke=0)
+        canvas.setFillColor(CYAN)
+        canvas.rect(0, template.pagesize[1] - 3, template.pagesize[0], 3, fill=1, stroke=0)
+        _draw_brand_header(canvas, template, branding)
+        _report_footer(canvas, template, document)
+        canvas.restoreState()
+
+    story: list = [Spacer(1, REPORT_BAND_H - 3.0 * cm + 0.75 * cm)]
+    # Kopf: Logo des Sponsors (helle Fassung), Name, Zeitraum.
+    heading = [Paragraph(_report_text(str(document.get("title") or "").upper()), styles["eyebrow"]),
+               Paragraph(_report_text(sponsor.get("name")), styles["title"]),
+               Paragraph(_report_text(f"Zeitraum {document.get('period')} · Stand {document.get('stand')}" if document.get("period")
+                                      else f"Stand {document.get('stand')}"), styles["meta"])]
+    logo = _fit_image(_local_upload_path(sponsor.get("logo_url")), 4.2 * cm, 2.2 * cm)
+    if logo:
+        top = Table([[logo, heading]], colWidths=[4.8 * cm, width - 4.8 * cm])
+        top.setStyle(TableStyle([("VALIGN", (0, 0), (-1, -1), "MIDDLE"), ("LEFTPADDING", (0, 0), (-1, -1), 0), ("RIGHTPADDING", (0, 0), (-1, -1), 0)]))
+        story.append(top)
+    else:
+        story.extend(heading)
+    story.append(Spacer(1, 12))
+
+    # Eckdaten und Verein nebeneinander.
+    fact_rows = [[Paragraph(_report_text(row["label"]), styles["fact_label"]),
+                  Paragraph("<br/>".join(_report_text(line) for line in str(row["value"] or "").split("\n")), styles["fact_value"])]
+                 for row in document.get("facts") or []]
+    facts = Table(fact_rows, colWidths=[2.9 * cm, 9.6 * cm - 2.9 * cm - 20]) if fact_rows else Spacer(1, 1)
+    if fact_rows:
+        facts.setStyle(TableStyle([("VALIGN", (0, 0), (-1, -1), "TOP"), ("LEFTPADDING", (0, 0), (-1, -1), 0),
+                                   ("TOPPADDING", (0, 0), (-1, -1), 2), ("BOTTOMPADDING", (0, 0), (-1, -1), 3)]))
+    club = document.get("club") or {}
+    club_lines = [f"<b>{_report_text(club.get('name'))}</b>" if club.get("name") else "", *[_report_text(line) for line in club.get("address") or []],
+                  f"ZVR {_report_text(club.get('zvr'))}" if club.get("zvr") else "", _report_text(club.get("email")), _report_text(club.get("phone")),
+                  _report_text(club.get("web"))]
+    club_cell = [Paragraph("VEREIN", styles["box_label"]), Paragraph("<br/>".join(line for line in club_lines if line) or "–", styles["club"])]
+    boxes = Table([[[Paragraph("ECKDATEN", styles["box_label"]), facts], "", club_cell]], colWidths=[9.6 * cm, 0.4 * cm, width - 10.0 * cm])
+    boxes.setStyle(TableStyle([
+        ("BACKGROUND", (0, 0), (0, 0), TINT), ("BACKGROUND", (2, 0), (2, 0), TINT), ("VALIGN", (0, 0), (-1, -1), "TOP"),
+        ("LEFTPADDING", (0, 0), (-1, -1), 10), ("RIGHTPADDING", (0, 0), (-1, -1), 10),
+        ("TOPPADDING", (0, 0), (-1, -1), 9), ("BOTTOMPADDING", (0, 0), (-1, -1), 9),
+    ]))
+    story.append(boxes)
+
+    proof = document.get("proof") or {}
+    story.extend(_report_heading("Leistungsnachweis", styles, "h1"))
+    story.append(Paragraph(_report_text(f"Was die Website im Zeitraum erfasst hat, bis {proof.get('until')}." if proof.get("until")
+                                        else "Was die Website im Zeitraum erfasst hat."), styles["meta"]))
+    story.extend(_report_proof(proof, styles, width))
+
+    if document.get("numbers"):
+        story.extend(_report_heading("Der Verein in Zahlen", styles, "h1"))
+        story.append(Spacer(1, 4))
+        story.extend(_report_numbers(document["numbers"], styles, width))
+
+    offer = document.get("offer") or {}
+    # Überschrift und persönlicher Text bleiben beisammen - die Anrede allein unten auf der Seite liest sich falsch.
+    story.append(KeepTogether([
+        Paragraph("Verlängerungsangebot", styles["h1"]),
+        Paragraph(_report_text(f"Nächste Laufzeit: {offer.get('term') or 'nach Vereinbarung'}"), styles["meta"]),
+        Spacer(1, 6),
+        *_report_paragraphs(offer.get("personal_text") or "", styles["body"]),
+    ]))
+    if offer.get("package"):
+        story.append(Spacer(1, 4))
+        story.extend(_report_package(offer["package"], styles, width))
+    if offer.get("upgrade"):
+        # Die Überschrift gehört zum Paket: dessen Seitenumbruch-Regel (Balken plus erste Zeilen) schließt sie mit ein.
+        story.append(CondPageBreak(5.5 * cm))
+        story.append(Paragraph("Oder eine Stufe höher", styles["h2"]))
+        story.extend(_report_package(offer["upgrade"], styles, width))
+    doc.build(story, onFirstPage=first, onLaterPages=later)
     return buf.getvalue()

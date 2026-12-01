@@ -85,6 +85,33 @@ test("mit Inhalten: Zahlen, Leistungen je Stufe (Karten und Tabelle), Unterlagen
   expect(screen.getByTestId("sponsors-become-card")).toHaveAttribute("href", "/sponsors#sponsor-werden");
 });
 
+// Viele Leistungen mit Bereich (#2723, Paketbeschreibung): Tabelle und Karten gliedern nach Bereich; dieselbe Bezeichnung in zwei
+// Bereichen sind zwei Zeilen (Schlüssel aus Bereich und Bezeichnung - vorher fiel eine weg).
+test("viele Leistungen: nach Bereich gegliedert, gleiche Bezeichnung in zwei Bereichen bleibt zweimal", async () => {
+  const many = [
+    ...["Logo inkl. Verlinkung", "Zusätzliche Platzierung", "Hervorgehobene Platzierung"].map((label) => ({ label, group: "Website", tiers: ["gold", "silver"] })),
+    ...["1 Nennung", "2–3 Nennungen", "Regelmäßige Nennungen"].map((label) => ({ label, group: "Social Media", tiers: ["gold"] })),
+    { label: "Logo-Druck", group: "Print & Merchandise", tiers: ["gold"] },
+    { label: "Logo-Druck", group: "Grafiken & Medien", tiers: ["gold", "bronze"] },
+    { label: "Prominente Platzierung", group: "Grafiken & Medien", tiers: ["gold"] },
+  ];
+  const errors = vi.spyOn(console, "error").mockImplementation(() => {});
+  apiMock.get.mockImplementation(async (url) => {
+    if (url === "/sponsors") return { data: ACTIVE };
+    if (url === "/sponsoring/offer") return { data: { ...OFFER, benefits: many } };
+    return { data: [] };
+  });
+  render(<MemoryRouter><SponsorsPage /></MemoryRouter>);
+  const table = await screen.findByTestId("sponsors-offer-table");
+  const groups = [...table.querySelectorAll("tbody th[scope='colgroup']")].map((cell) => cell.textContent);
+  expect(groups).toEqual(["Website", "Social Media", "Print & Merchandise", "Grafiken & Medien"]);
+  expect([...table.querySelectorAll("tbody td:first-child")].filter((cell) => cell.textContent === "Logo-Druck")).toHaveLength(2);
+  expect(screen.getByTestId("sponsors-offer-tier-bronze")).toHaveTextContent("Grafiken & Medien");
+  expect(screen.getByTestId("sponsors-offer-tier-bronze")).not.toHaveTextContent("Website");
+  expect(errors.mock.calls.some((call) => String(call[0]).includes("same key"))).toBe(false);
+  errors.mockRestore();
+});
+
 test("ohne Inhalte bleibt die kleine Karte zum Kontaktformular", async () => {
   apiMock.get.mockImplementation(async (url) => {
     if (url === "/sponsors") return { data: ACTIVE };
