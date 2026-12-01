@@ -280,17 +280,31 @@ async def my_progress(db, user_id: str) -> dict:
             "category_progress": progress, "categories_complete": len(reach.completed_categories(progress))}
 
 
-async def hidden_summary(db, user_id: str | None) -> dict:
+async def hidden_summary(db, user_id: str | None, *, seals: bool = False) -> dict:
     """„0 von 13 gefunden“ - die Zahl der geheimen Gruppen und wie viele davon die Person schon hat. Nicht mehr
-    erreichbare (#2339) zählen auf keiner Seite."""
+    erreichbare (#2339) zählen auf keiner Seite.
+
+    Mit ``seals`` (#2741, Erfolge-Seite und Profile) dazu je noch nicht gefundener Gruppe ein Siegel: nur der Tipp und der Anteil der Konten, die sie gefunden haben
+    (aus ``rarity``, in Prozent). Kein Code, kein Name, keine Beschreibung - das Siegel steht für jede Rolle gleich da
+    (#2736), und seine Reihenfolge folgt dem Tipp, nicht dem Katalog."""
     now = now_utc()
-    codes = [g["code"] async for g in db.achievement_groups.find({"hidden": True, "is_negative": {"$ne": True}}, {"_id": 0, "code": 1, "retired": 1, "available_until": 1})
-             if not reach.is_retired(g, now)]
-    earned = 0
+    groups = [g async for g in db.achievement_groups.find({"hidden": True, "is_negative": {"$ne": True}},
+                                                          {"_id": 0, "code": 1, "hint": 1, "retired": 1, "available_until": 1})
+              if not reach.is_retired(g, now)]
+    codes = [g["code"] for g in groups]
+    found: set[str] = set()
     if user_id and codes:
-        found = await db.user_achievements.distinct("group_code", {"user_id": user_id, "group_code": {"$in": codes}})
-        earned = len(found)
-    return {"total": len(codes), "earned": earned}
+        found = set(await db.user_achievements.distinct("group_code", {"user_id": user_id, "group_code": {"$in": codes}}))
+    if not seals:
+        return {"total": len(codes), "earned": len(found)}
+    open_groups = [g for g in groups if g["code"] not in found]
+    sealed: list[dict] = []
+    if open_groups:
+        rarity_groups = (await rarity(db, now=now))["groups"]
+        sealed = [{"hint": " ".join(str(g.get("hint") or "").split()) or None,
+                   "found_percent": float((rarity_groups.get(g["code"]) or {}).get("percent") or 0.0)} for g in open_groups]
+        sealed.sort(key=lambda row: (row["hint"] is None, row["hint"] or ""))
+    return {"total": len(codes), "earned": len(found), "sealed": sealed}
 
 
 # ------------------------------------------------------------------ Geheimes bleibt geheim

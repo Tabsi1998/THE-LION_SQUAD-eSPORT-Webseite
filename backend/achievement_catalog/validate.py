@@ -5,7 +5,8 @@ jemand sehen würde, und Warnungen, die nur schief wirken.
 Regeln (Fehler): Codes eindeutig, öffentliche Namen eindeutig je Kategorie, jede Stufe hat ihre Gruppe,
 Bedingungsschlüssel bekannt, Ziele je Gruppe und Schlüssel steigen, Material und Rang passen zusammen,
 Vereins-Stufen sind nur für Mitglieder, öffentliche Stufen nutzen keine geplante Automatik, Punkte über
-null, Name und Beschreibung da, eine weibliche Form (``name_f``) nie leer oder gleich dem Namen. Warnungen: fehlendes
+null (Negativ- und Fun-Stufen genau null, #2741), Name und Beschreibung da, eine weibliche Form (``name_f``) nie leer oder
+gleich dem Namen, der Tipp beim Siegel (``hint``, #2741) ohne Namen oder Code. Warnungen: geheime Gruppe ohne Tipp, fehlendes
 „Wie schaffe ich das“, fehlendes Motiv, Gruppen ohne Stufen, Leitern mit Lücken und eine Stufe ohne weibliche Form in
 einer Gruppe mit einer (dann steht dort der heutige Name - ein Import wird dadurch nicht blockiert).
 """
@@ -48,6 +49,37 @@ def _check_female_name(doc: dict, label: str, errors: list, **where) -> None:
         errors.append(_finding("name_f_empty", f"{label}: die weibliche Form ist leer.", **where))
     elif value == str(doc.get("name") or "").strip():
         errors.append(_finding("name_f_same", f"{label}: die weibliche Form ist gleich dem Namen.", **where))
+
+
+HINT_MAX = 200
+
+
+def hint_problem(group: dict, hint: str | None) -> str | None:
+    """Verrät der Tipp (#2741) den geheimen Erfolg? Er steht beim Siegel für alle, die ihn nicht gefunden haben - darum nie
+    mit Namen (auch der weiblichen Form) oder Code. Liefert den Grund oder ``None``."""
+    text = " ".join(str(hint or "").split())
+    if not text:
+        return None
+    if len(text) > HINT_MAX:
+        return f"Der Tipp ist länger als {HINT_MAX} Zeichen."
+    lowered = text.lower()
+    for label, word in (("den Namen", group.get("name")), ("die weibliche Form", group.get("name_f")), ("den Code", group.get("code"))):
+        word = str(word or "").strip().lower()
+        if len(word) >= 3 and word in lowered:
+            return f"Der Tipp nennt {label} des Erfolgs – er soll nur einen Hinweis geben."
+    return None
+
+
+def _check_hint(doc: dict, label: str, errors: list, warnings: list, **where) -> None:
+    """Tipp beim Siegel (#2741): nur für geheime Gruppen; dort Pflicht (sonst steht das Siegel ohne Hinweis da) und ohne
+    Namen oder Code."""
+    secret = bool(doc.get("hidden")) and not doc.get("is_negative")
+    hint = " ".join(str(doc.get("hint") or "").split())
+    if secret and not hint:
+        warnings.append(_finding("group_hint_missing", f"{label} ist geheim, hat aber keinen Tipp für das Siegel.", **where))
+    problem = hint_problem(doc, hint)
+    if problem:
+        errors.append(_finding("group_hint_reveals", f"{label}: {problem}", **where))
 
 
 def validate_catalog(groups: list[dict], tiers: list[dict], condition_status: dict | None = None) -> dict:
@@ -94,6 +126,7 @@ def validate_catalog(groups: list[dict], tiers: list[dict], condition_status: di
             warnings.append(_finding("group_art_missing", f"Gruppe „{gname(g)}“ hat kein Motiv.", group=code))
         if cat == "hidden" and not g.get("hidden"):
             warnings.append(_finding("group_hidden_flag", f"Gruppe „{gname(g)}“ steht in „Geheim“, ist aber nicht als versteckt markiert.", group=code))
+        _check_hint(g, f"Gruppe „{gname(g)}“", errors, warnings, group=code)
         _check_female_name(g, f"Gruppe „{gname(g)}“", errors, group=code)
         _check_retired(g, f"Gruppe „{gname(g)}“", errors, warnings, group=code)
 
@@ -110,7 +143,10 @@ def validate_catalog(groups: list[dict], tiers: list[dict], condition_status: di
             errors.append(_finding("tier_name_missing", f"Eine Stufe in „{gname(group)}“ hat keinen Namen.", tier=code, group=group.get("code")))
         if not negative and not str(t.get("description") or "").strip():
             errors.append(_finding("tier_description_missing", f"Stufe „{tname(t)}“ hat keine Beschreibung.", tier=code, group=group.get("code")))
-        if int(t.get("points") or 0) <= 0:
+        # Negativ- und Fun-Stufen bringen keine Punkte (#2741) - alle anderen mindestens einen.
+        if negative and int(t.get("points") or 0) != 0:
+            errors.append(_finding("tier_points_negative", f"Stufe „{tname(t)}“ ist negativ und darf keine Punkte bringen.", tier=code, group=group.get("code")))
+        elif not negative and int(t.get("points") or 0) <= 0:
             errors.append(_finding("tier_points", f"Stufe „{tname(t)}“ bringt keine Punkte.", tier=code, group=group.get("code")))
         material = t.get("material")
         if material and material not in MATERIALS:

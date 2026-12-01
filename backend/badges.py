@@ -74,9 +74,14 @@ async def seed_badges():
     # „Nicht mehr erreichbar“ (#2339) schreibt der Seed nicht jedes Mal über, sondern nur, wenn sich die Entscheidung im
     # Code ändert - was die Verwaltung setzt, bleibt (services/achievement_reach.apply_catalog_retirement).
     seeded_groups: list[dict] = []
+    hints: dict[str, str] = {}
     for g in ACHIEVEMENT_GROUPS:
         g = apply_category_overrides(g)
         flags = {key: g.pop(key) for key in achievement_reach.RETIRED_FIELDS if key in g}
+        # Der Tipp beim Siegel (#2741) ist ein Vorschlag aus dem Code: Hat die Verwaltung ihn geändert (``hint_manual``),
+        # bleibt ihrer - unten nur für Gruppen ohne eigene Fassung.
+        if "hint" in g:
+            hints[g["code"]] = g.pop("hint")
         # Ausdrücklich (Review N6): Was der Code nicht als Leitung oder Aufgabe im Verein führt, ist es auch in der
         # Datenbank nicht - auch wenn ein älterer Stand es dort stehen hat.
         g.setdefault("staff_only", False)
@@ -89,6 +94,8 @@ async def seed_badges():
             upsert=True,
         )
         seeded_groups.append({"code": g["code"], **flags})
+    for code, hint in hints.items():
+        await db.achievement_groups.update_one({"code": code, "hint_manual": {"$ne": True}}, {"$set": {"hint": hint}})
     seeded_tiers: list[dict] = []
     for tier_doc in ACHIEVEMENT_TIERS:
         t = {key: value for key, value in tier_doc.items() if key not in achievement_reach.RETIRED_FIELDS}

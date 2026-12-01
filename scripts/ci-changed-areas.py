@@ -71,6 +71,8 @@ BACKEND_READS = {
     "frontend/e2e/dienstplan.spec.js", "frontend/e2e/hilfe/daten.js",
     "frontend/e2e/notification-center.spec.js", "frontend/e2e/notification-settings.spec.js",
     "frontend/src/lib/dutyRoster.js",  # test_duty_checks_unit.py: jeder Hinweis des Servers hat im Web einen Namen
+    # test_achievement_scenes_flow.py (#2741): jede geheime und legendäre Gruppe hat im Web eine eigene Szene.
+    "frontend/src/components/achievements/scenes/sceneCodes.json",
 }
 # Vitest-Tests des Webs lesen aus App und Backend:
 WEB_UNIT_READS = {

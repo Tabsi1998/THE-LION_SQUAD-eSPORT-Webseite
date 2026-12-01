@@ -13,6 +13,7 @@ sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
 
 from flow_harness import make_flow  # noqa: E402
 import badges  # noqa: E402
+import achievement_catalog as catalog  # noqa: E402
 from achievement_catalog import tier as catalog_tier  # noqa: E402
 from services import achievement_visibility as visibility  # noqa: E402
 
@@ -49,7 +50,10 @@ def secret_words(groups: list[dict], tiers: list[dict], *, except_group: str) ->
     for tier in tiers:
         if tier["group_code"] != except_group:
             words += [tier["code"], tier.get("name"), tier.get("name_f")]
-    return [f'"{word}"' for word in words if word]
+    # Ein Name, den auch eine öffentliche Gruppe trägt (seit #2741 „Nachteule“: geheim und „Matches ab 23 Uhr“), verrät nichts.
+    public = {g.get(key) for g in catalog.ACHIEVEMENT_GROUPS if g.get("public") and not g.get("hidden") and not g.get("is_negative")
+              for key in ("name", "name_f")}
+    return [f'"{word}"' for word in words if word and word not in public]
 
 
 def leaks(text: str, words: list[str]) -> list[str]:
@@ -91,7 +95,9 @@ async def test_admin_sieht_im_eigenen_profil_nur_gefundene_geheime(flow, role):
     flow.act_as(admin)
     me = (await flow.get("/api/achievements/me")).json()
     assert hidden_codes(me["groups"]) == {found_group}
-    assert me["hidden"] == {"total": len(groups), "earned": 1}
+    assert {key: me["hidden"][key] for key in ("total", "earned")} == {"total": len(groups), "earned": 1}
+    # Siegel (#2741): je ungefundener Gruppe nur Tipp und Anteil - die Namen prüft ``leaks`` unten.
+    assert len(me["hidden"]["sealed"]) == len(groups) - 1
     assert not leaks((await flow.get("/api/achievements/me")).text, words)
     # Gefundenes steht da - Katalog und Vergaben.
     assert any(a["code"] == found_tier for a in me["awards"])

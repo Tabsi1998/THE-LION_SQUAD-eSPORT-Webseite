@@ -1,0 +1,11 @@
+{
+  "secret": [
+    "konami", "lost", "witching_hour", "lucky_seven", "palindrome", "echo", "night_shift", "explorer",
+    "lion_tamer", "full_moon", "leap_day", "snow_king", "first_egg", "sprinter", "night_owl"
+  ],
+  "legendary": [
+    "ehrenloewe", "hall_of_fame", "iron_lion", "sponsor_friend", "streamer_verified", "founding_member",
+    "pioneer", "beta_tester", "lan_founder", "season_mvp", "grand_slam", "completionist", "gamers_heaven",
+    "new_year", "advent_all", "halloween", "egg_king", "year_champion"
+  ]
+}

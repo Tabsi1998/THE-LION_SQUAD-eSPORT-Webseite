@@ -28,6 +28,11 @@ async def flow():
         await shutdown()
 
 
+def counts(hidden: dict) -> dict:
+    """Nur die Zahlen der Geheim-Zusammenfassung - die Siegel (#2741) prüft test_achievement_scenes_flow.py."""
+    return {"total": hidden["total"], "earned": hidden["earned"]}
+
+
 async def _public(flow, user, **extra):
     await flow.db.users.update_one({"id": user["id"]}, {"$set": {"privacy_public_profile": True, **extra}})
 
@@ -93,14 +98,14 @@ async def test_seltenheit_kategorien_und_geheim_zaehler(flow):
     # Die Zahl der geheimen Gruppen haengt vom Katalog ab (Katalog D bringt 13 mit) - gezaehlt wird gegen die Datenbank.
     hidden_total = await flow.db.achievement_groups.count_documents({"hidden": True, "is_negative": {"$ne": True}})
     assert hidden_total >= 1
-    assert data["hidden"] == {"total": hidden_total, "earned": 0}, "anonym: nur die Zahl"
+    assert counts(data["hidden"]) == {"total": hidden_total, "earned": 0}, "anonym: nur die Zahl"
     assert isinstance(data["week"], dict) and "week_key" in data["week"] and isinstance(data["recent"], list)
 
     flow.act_as(users[0])
     data = (await flow.get("/api/achievements/overview")).json()
-    assert data["hidden"] == {"total": hidden_total, "earned": 1}
+    assert counts(data["hidden"]) == {"total": hidden_total, "earned": 1}
     mine = (await flow.get("/api/achievements/me")).json()
-    assert mine["hidden"] == {"total": hidden_total, "earned": 1} and mine["privacy_achievements_public"] is True
+    assert counts(mine["hidden"]) == {"total": hidden_total, "earned": 1} and mine["privacy_achievements_public"] is True
     assert mine["level"]["level"] >= 1 and "title" in mine["level"]
     assert mine["pinned"] == [] and mine["pinned_codes"] == []
 
