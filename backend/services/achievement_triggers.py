@@ -32,19 +32,32 @@ CALENDAR_SIGNAL = "calendar_used"
 # Je Prozess und Tag höchstens ein Blick in die Datenbank für den App-Tag (wie der Tagesbonus in services/xp.py).
 _app_seen: dict[str, str] = {}
 _APP_SEEN_MAX = 20000
+# Je Prozess und Sitzung höchstens ein Blick, ob sie aus der App kommt - eine Sitzung wechselt ihre Herkunft nie. So
+# kostet /auth/me aus dem Web nach dem ersten Aufruf keine zusätzliche Abfrage mehr.
+_session_from_app: dict[tuple[str, str], bool] = {}
+_SESSION_MEMO_MAX = 20000
 
 
 def reset_memo() -> None:
-    """Für Tests: den Tagesmerker leeren."""
+    """Für Tests: die Merker leeren."""
     _app_seen.clear()
+    _session_from_app.clear()
+
+
+def _today() -> str:
+    return now_utc().astimezone(VIENNA).date().isoformat()
 
 
 async def is_app_session(request, user_id: str | None) -> bool:
-    """Kommt die Anfrage aus der LionsAPP? Entscheidend ist das Zugangs-Token, mit dem die Anfrage tatsächlich angemeldet
-    ist (Cookie vor Kopfzeile, wie ``auth.get_current_user``): Es muss gültig sein, dieser Person gehören und zu einer
-    Sitzung, die die App angelegt hat (``auth_sessions.client == "mobile"`` über die Sitzungsfamilie, bei alten Tokens
-    ``refresh_tokens`` über die Kennung). Kopfzeilen allein - ein beliebiges ``Bearer``, kein Kanal - zählen nicht."""
-    if not user_id:
+    """Zählt diese Anfrage als App-Tag - kommt sie aus der LionsAPP? Entscheidend ist das Zugangs-Token, mit dem die Anfrage
+    tatsächlich angemeldet ist (Cookie vor Kopfzeile, wie ``auth.get_current_user``): Es muss gültig sein, dieser Person
+    gehören und zu einer Sitzung, die die App angelegt hat (``auth_sessions.client == "mobile"`` über die Sitzungsfamilie,
+    bei alten Tokens ``refresh_tokens`` über die Kennung). Kopfzeilen allein - ein beliebiges ``Bearer``, kein Kanal -
+    zählen nicht.
+
+    Ohne Datenbank geht es, wenn der Tag heute schon gezählt ist (dann False: nichts mehr zu tun) oder die Sitzung in diesem
+    Prozess schon geprüft wurde."""
+    if not user_id or _app_seen.get(user_id) == _today():
         return False
     from fastapi import HTTPException
 
@@ -61,13 +74,20 @@ async def is_app_session(request, user_id: str | None) -> bool:
             return False
         if payload.get("type") != "access" or payload.get("sub") != user_id:
             return False
-        db = get_db()
         family = payload.get("fam")
+        key = (user_id, f"fam:{family}" if family else f"sid:{payload.get('sid')}")
+        if key in _session_from_app:
+            return _session_from_app[key]
+        db = get_db()
         if family:
             row = await db.auth_sessions.find_one({"family_id": family, "user_id": user_id}, {"_id": 0, "client": 1})
         else:
             row = await db.refresh_tokens.find_one({"jti": payload.get("sid"), "user_id": user_id}, {"_id": 0, "client": 1})
-        return (row or {}).get("client") == APP_CLIENT
+        from_app = (row or {}).get("client") == APP_CLIENT
+        if len(_session_from_app) > _SESSION_MEMO_MAX:
+            _session_from_app.clear()
+        _session_from_app[key] = from_app
+        return from_app
     except Exception:  # noqa: BLE001 - der App-Tag darf /auth/me nie aufhalten
         logger.warning("[achievements] app session not checked for %s", log_safe(user_id), exc_info=True)
         return False
@@ -98,7 +118,7 @@ async def note_app_day(user_id: str | None) -> bool:
     Liefert True, wenn der Tag neu gezählt wurde."""
     if not user_id:
         return False
-    today = now_utc().astimezone(VIENNA).date().isoformat()
+    today = _today()
     if _app_seen.get(user_id) == today:
         return False
     if len(_app_seen) > _APP_SEEN_MAX:

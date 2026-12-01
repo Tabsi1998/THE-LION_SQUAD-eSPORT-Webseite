@@ -172,8 +172,41 @@ async def test_die_pruefung_haelt_die_anmeldung_nie_auf(flow, monkeypatch):
         raise RuntimeError("Datenbank weg")
 
     monkeypatch.setattr(triggers, "get_db", broken)
-    request = SimpleNamespace(cookies={}, headers={"authorization": f"Bearer {app}"})
+    request = SimpleNamespace(cookies={}, headers={"Authorization": f"Bearer {app}"})
     assert await triggers.is_app_session(request, me["id"]) is False
+
+
+@pytest.mark.asyncio
+async def test_web_und_gezaehlter_tag_kosten_keine_weitere_abfrage(flow, monkeypatch):
+    """/auth/me fragt bei jedem Seitenaufruf: Eine Web-Sitzung wird je Prozess einmal nachgeschlagen, ein heute schon
+    gezählter App-Tag gar nicht mehr."""
+    from types import SimpleNamespace
+
+    monkeypatch.setenv("JWT_SECRET", SECRET)
+    me = await flow.add_user(name="Sparsam")
+    web = await session_token(flow.db, me, "web")
+    app = await session_token(flow.db, me, "mobile")
+    calls = []
+    real = triggers.get_db
+
+    def counting():
+        calls.append(1)
+        return real()
+
+    monkeypatch.setattr(triggers, "get_db", counting)
+    from_web = SimpleNamespace(cookies={"access_token": web}, headers={})
+    for _ in range(3):
+        assert await triggers.is_app_session(from_web, me["id"]) is False
+    assert len(calls) == 1, "die Web-Sitzung nur einmal nachschlagen"
+    from_app = SimpleNamespace(cookies={}, headers={"Authorization": f"Bearer {app}"})
+    assert await triggers.is_app_session(from_app, me["id"]) is True
+    assert await triggers.note_app_day(me["id"]) is True
+    calls.clear()
+    triggers.reset_memo()
+    triggers._app_seen[me["id"]] = triggers._today()
+    assert await triggers.is_app_session(from_app, me["id"]) is False, "heute schon gezählt - nichts mehr zu tun"
+    assert await triggers.is_app_session(from_web, me["id"]) is False
+    assert calls == [], "ein gezählter Tag kostet keine Abfrage"
 
 
 @pytest.mark.asyncio
