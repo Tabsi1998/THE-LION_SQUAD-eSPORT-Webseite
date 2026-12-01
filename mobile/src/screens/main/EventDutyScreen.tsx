@@ -1,6 +1,6 @@
 import { Ionicons } from "@expo/vector-icons";
 import type { NativeStackScreenProps } from "@react-navigation/native-stack";
-import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import React, { useCallback, useMemo, useState } from "react";
 import { Linking, Pressable, RefreshControl, ScrollView, StyleSheet, View } from "react-native";
 import { useAuth } from "../../auth/AuthContext";
 import { Button } from "../../components/Button";
@@ -11,7 +11,7 @@ import { Screen } from "../../components/Screen";
 import { Body, Heading, Muted, Title } from "../../components/Text";
 import { YouCorners, YouFill } from "../../components/YouFrame";
 import { api } from "../../lib/api";
-import { idSegment } from "../../lib/apiIds";
+import { InvalidIdError, idSegment } from "../../lib/apiIds";
 import {
   areasById, areaWhere, dayLabel, dayTitles, durationText, eventRange, myDays, phoneHref, rangeText, standText,
   type DutyArea, type DutyRow, type DutyView,
@@ -38,16 +38,14 @@ export function EventDutyScreen({ navigation, route }: Props) {
   const { user } = useAuth();
   const guest = !user || isGuestUser(user);
   const id = String(route.params?.id || "");
-  const fetchDuty = useCallback(async (key: string) => (await api.get<DutyView>(`/events/${idSegment(key)}/dienst`)).data, []);
-  const { data, loading, problem, stale, reload } = useKeyedLoad<DutyView>(guest ? "" : id, fetchDuty);
-  // Nach dem Anmelden neu laden: derselbe Link, jetzt mit Konto.
-  const userKey = user?.id || "";
-  const firstUser = useRef(userKey);
-  useEffect(() => {
-    if (firstUser.current === userKey) return;
-    firstUser.current = userKey;
-    void reload();
-  }, [reload, userKey]);
+  // Die Kennung des Ladens enthält das Konto: Nach dem Anmelden (oder mit einem anderen Konto) lädt die Seite genau einmal neu.
+  // Ein zweiter Abruf hätte `first_seen` schon verbraucht - der neue Dienst leuchtete nicht mehr (Review). Als Gast: kein Abruf.
+  const loadKey = guest ? "" : `${String(user?.id || "")}|${id}`;
+  const fetchDuty = useCallback(async (key: string) => {
+    if (!key) throw new InvalidIdError(key);
+    return (await api.get<DutyView>(`/events/${idSegment(id)}/dienst`)).data;
+  }, [id]);
+  const { data, loading, problem, stale, reload } = useKeyedLoad<DutyView>(loadKey, fetchDuty);
   const [refreshing, setRefreshing] = useState(false);
   const refresh = useCallback(async () => {
     setRefreshing(true);

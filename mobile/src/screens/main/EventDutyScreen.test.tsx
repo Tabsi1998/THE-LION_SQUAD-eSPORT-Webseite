@@ -130,3 +130,21 @@ test("als Gast: anmelden statt laden", async () => {
   await fireEvent.press(screen.getByTestId("event-duty-sign-in"));
   expect(mockOpenSignIn).toHaveBeenCalledTimes(1);
 });
+
+// Review: Nach dem Anmelden lud die Seite zweimal - der zweite Abruf kam mit `first_seen: false` zurück, der neue Dienst leuchtete
+// nicht. Jetzt genau ein Abruf; ein anderes Konto lädt wieder genau einmal.
+test("nach dem Anmelden genau ein Abruf - mit einem anderen Konto wieder genau einer", async () => {
+  mockAuth.user = null;
+  mockGet.mockResolvedValue({ data: VIEW });
+  await render(<EventDutyScreen navigation={navigation} route={route} />);
+  expect(mockGet).not.toHaveBeenCalled();
+  mockAuth.user = { id: "u-anna", username: "anna" };
+  await screen.rerender(<EventDutyScreen navigation={navigation} route={route} />);
+  await screen.findByTestId("event-duty-block-s-1");
+  await waitFor(() => expect(mockGet).toHaveBeenCalledTimes(1));
+  mockAuth.user = { id: "u-ben", username: "ben" };
+  await screen.rerender(<EventDutyScreen navigation={navigation} route={route} />);
+  await waitFor(() => expect(mockGet).toHaveBeenCalledTimes(2));
+  await screen.findByTestId("event-duty-block-s-1");
+  expect(mockGet.mock.calls.every(([url]) => url === "/events/winterfest/dienst")).toBe(true);
+});
