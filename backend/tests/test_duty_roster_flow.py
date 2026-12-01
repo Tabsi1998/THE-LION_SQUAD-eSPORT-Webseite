@@ -214,11 +214,12 @@ async def test_veroeffentlichen_meldet_jeder_person_genau_einmal_genau_ihre_aend
     for helper in (anna, ben):
         rows = await notes(flow, helper)
         assert len(rows) == 1 and rows[0]["title"] == "Frühlingsfest: Dein Dienstplan"
-        assert rows[0]["url"] == f"/events/{event['slug']}/dienst" and rows[0]["topic"] == "duty_roster"
+        # Glocke und Push: /dienst/<event> - die App öffnet dafür (bis Stufe 3) die Glocke statt der Event-Seite; die Website leitet weiter.
+        assert rows[0]["url"] == f"/dienst/{event['slug']}" and rows[0]["topic"] == "duty_roster"
         assert "+43" not in rows[0]["body"], "nie ein Telefon in der Nachricht"
     mails = await flow.db.mail_jobs.find({"template_key": "duty_roster_published"}, {"_id": 0, "to": 1, "html": 1}).to_list(10)
     assert sorted(mail["to"] for mail in mails) == sorted([anna["email"], ben["email"]])
-    assert all("660" not in mail["html"] for mail in mails)
+    assert all("660" not in mail["html"] and f"/events/{event['slug']}/dienst" in mail["html"] for mail in mails), "die Mail führt direkt auf Mein Dienst"
 
     again = await flow.post(f"{base(event)}/publish", json={"version": published["roster"]["version"]})
     assert again.status_code == 409 and "keine Änderungen" in again.json()["detail"]

@@ -287,3 +287,12 @@ test("kurze Blöcke: nie angeschnittener Text, Hinweis als Punkt", async ({ page
   await expect(page.getByTestId("duty-block-hint-s-kurz-30")).toBeVisible();
   await shot(page, "kurze-bloecke-1440");
 });
+
+// Review #2635, Punkt 7: Glocke und Push nennen /dienst/<event> - die Website führt auf „Mein Dienst“.
+test("Link aus der Glocke führt auf „Mein Dienst“", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await mockServer(page, HELPER, newState());
+  await page.goto("/dienst/winterfest");
+  await expect(page).toHaveURL(/\/events\/winterfest\/dienst$/);
+  await expect(page.getByTestId("event-duty-title")).toHaveText("Mein Dienst");
+});

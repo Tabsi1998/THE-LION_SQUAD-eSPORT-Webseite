@@ -739,14 +739,26 @@ async def publish(db, event: dict, expected, me: dict) -> dict:
 TITLES = {"new": "Dein Dienstplan", "changed": "Dein Dienst hat sich geändert", "removed": "Dein Dienst entfällt"}
 
 
+def duty_path(event: dict) -> str:
+    """„Mein Dienst“ im Web - der Link in der Mail."""
+    return f"/events/{event.get('slug') or event['id']}/dienst"
+
+
+def notice_path(event: dict) -> str:
+    """Der Link in Glocke und Push: ``/dienst/<event>``. Die Website leitet ihn auf „Mein Dienst“ weiter. Die App (bis Stufe 3) kennt
+    ihn nicht und öffnet darum die Glocke mit dem vollen Text - ``/events/<event>/dienst`` öffnete dort die Event-Seite, die
+    Community-Helfern bei vereinsinternen Events verschlossen ist (Review #2635). Stufe 3 bildet beide Adressen auf „Mein Dienst“ ab."""
+    return f"/dienst/{event.get('slug') or event['id']}"
+
+
 async def _notify(db, event: dict, roster: dict, version: int, messages: dict[str, dict], *, starts: dict[str, str]) -> dict:
     """Je Person eine Benachrichtigung und eine Mail - Schlüssel aus Plan, Fassung und Person, auch bei zwei Läufen nur einmal."""
     from services.notification_preferences import send_user_template
     from services.user_notifications import build_public_url, create_user_notification
 
     name = event.get("name") or "Event"
-    path = f"/events/{event.get('slug') or event['id']}/dienst"
-    url = await build_public_url(path)
+    path = notice_path(event)
+    url = await build_public_url(duty_path(event))
     notified = mails = 0
     users = {user["id"]: user for user in await _recipients(db, messages)}
     for user_id, message in sorted(messages.items()):
@@ -799,8 +811,8 @@ async def notify_event_cancelled(db, event: dict, round_no: int) -> dict:
         if row.get("user_id"):
             blocks.setdefault(row["user_id"], []).append(row)
     name = event.get("name") or "Event"
-    path = f"/events/{event.get('slug') or event['id']}/dienst"
-    url = await build_public_url(path)
+    path = notice_path(event)
+    url = await build_public_url(duty_path(event))
     users = {user["id"]: user for user in await _recipients(db, blocks)}
     notified = mails = 0
     for user_id, own in sorted(blocks.items()):

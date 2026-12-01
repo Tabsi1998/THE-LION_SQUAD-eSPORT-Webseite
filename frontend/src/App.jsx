@@ -60,6 +60,13 @@ function FastLapLegacyRedirect() {
   return <Navigate to={slug ? `/fastlap/${slug}` : "/fastlap"} replace />;
 }
 
+// Dienstplan (#2635): Glocke und Push nennen /dienst/<event> - die App öffnet bis Stufe 3 dafür die Glocke statt der Event-Seite,
+// die Website führt auf „Mein Dienst“.
+function DutyNoticeRedirect() {
+  const { slug } = useParams();
+  return <Navigate to={`/events/${encodeURIComponent(slug)}/dienst`} replace />;
+}
+
 function GalleryLegacyRedirect() {
   const { slug } = useParams();
   return <Navigate to={slug ? `/galerie/${slug}` : "/galerie"} replace />;
@@ -369,6 +376,7 @@ function App() {
           <Route path="/events/:slug/live" element={<EventLivePage />} />
           <Route path="/events/:slug/leitung" element={<EventLeadPage />} />
           <Route path="/events/:slug/dienst" element={<ProtectedRoute><EventDutyPage /></ProtectedRoute>} />
+          <Route path="/dienst/:slug" element={<DutyNoticeRedirect />} />
           <Route path="/calendar" element={<CalendarPage />} />
           {/* „Mein Kalender“ (#1788): nur die eigenen Termine, auch ohne Abo - der Reiter neben „Alle“. */}
           <Route path="/calendar/mine" element={<CalendarPage />} />
