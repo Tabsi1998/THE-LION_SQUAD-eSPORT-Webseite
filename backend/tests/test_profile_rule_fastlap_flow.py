@@ -260,6 +260,38 @@ async def test_widget_nennt_nur_gelistete_profile(flow):
     assert names == {1: HIDDEN_PERSON_NAME, 2: people["offen"]["display_name"], 3: HIDDEN_PERSON_NAME}, "Gäste und Referenz fehlen wie bisher"
 
 
+@pytest.mark.asyncio
+async def test_discord_bestzeit_nennt_nur_gelistete_profile_und_erwaehnt_niemanden(flow, monkeypatch):
+    """Discord ist öffentlich: bei nicht gelistetem Profil „Spieler“, nie der Kontoname, nie eine Discord-Kennung."""
+    import discord_service
+    from services.profile_avatars import HIDDEN_PERSON_NAME
+
+    sent: list[dict] = []
+
+    async def capture(item, title, description="", **kwargs):
+        sent.append({"title": title, "description": description, **kwargs})
+        return {"ok": True}
+
+    monkeypatch.setattr(discord_service, "send_public_discord", capture)
+    await flow.db.mutation_locks.create_index("resource", unique=True)
+    discord_id = "412345678901234567"
+    hidden = await person(flow, "discord-privat", public=False, discord_id=discord_id, discord_name="probe#0001")
+    listed = await person(flow, "discord-offen")
+    c = await challenge(flow, championship=False)
+    track = c["tracks"][0]
+    flow.act_as(await flow.add_staff("Probe Leitung"))
+    for user, ms in ((hidden, 90000), (listed, 89000)):
+        res = await flow.post(f"/api/f1/challenges/{c['id']}/times", json={"user_id": user["id"], "track_id": track["id"], "time_ms": ms})
+        assert res.status_code == 200, res.text
+    assert len(sent) == 2, "zwei neue Bestzeiten, zwei Meldungen"
+    first, second = sent
+    text = repr(first)
+    assert leaks(text, hidden) == [] and "probe#0001" not in text, "kein Kontoname, kein Discord-Name"
+    assert f"**{HIDDEN_PERSON_NAME}**" in first["description"]
+    assert "<@" not in text and discord_id not in text, "niemand wird erwähnt"
+    assert f"**{listed['display_name']}**" in second["description"], "gelistet mit Namen wie bisher"
+
+
 # ---------------------------------------------------------------------------------------------------------- Gesamtwertung
 
 @pytest.mark.asyncio

@@ -1292,9 +1292,14 @@ async def _add_time_locked(cid: str, body: F1LapTimeCreate, me: dict):
                 was_new_leader = True
                 u = await db.users.find_one({"id": body.user_id}, {"display_name": 1, "username": 1}) or {}
                 tr = await db.f1_tracks.find_one({"id": body.track_id}, {"name": 1}) or {}
+                # Discord ist öffentlich (#2700): der Name nur bei gelistetem Profil, sonst ``hidden_person_name`` - wie die
+                # Bestenliste für Fremde. Erwähnt wird niemand: die Meldung trägt keine Discord-Kennung, und der Bot darf
+                # ohnehin keine Personen anpingen (``discord_runtime.allowed_mentions``).
+                listed = body.user_id in await listed_accounts(db, [body.user_id])
+                driver = (u.get("display_name") or u.get("username") or "") if listed else hidden_person_name(u)
                 # Dieselbe Meldung wie in der Vorschau unter Verbindungen → Discord (#583).
                 from services.discord_announcements import fast_lap_message
-                message = fast_lap_message({**c, "id": cid}, driver=u.get("display_name") or u.get("username") or "", track=tr.get("name") or "",
+                message = fast_lap_message({**c, "id": cid}, driver=driver, track=tr.get("name") or "",
                                            time_text=_ms_to_time_str(effective), previous_text=_ms_to_time_str(prev_best) if prev_best else None)
                 await send_public_discord(
                     c, message["title"], message["description"],

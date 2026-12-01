@@ -31,7 +31,8 @@ Profil das nicht ohnehin zeigt:
   Turnieren. Die Leitung (Turnierleitung mit Zwei-Faktor, Zuteilung mit Zeit-Recht) behält Namen und Kennungen, Bilder
   nach der Regel oben; am TV (``public=1``) bekommt sie dieselbe Fassung wie Fremde. Urkunden, CSV und „Meine Urkunden“
   rechnen intern mit echten Kennungen (``leaderboard_payload``, ``championship_payload``). Das Widget für fremde Seiten
-  (``routes/widget_routes.widget_f1``) nennt nur Namen - bei gelistetem Profil, sonst ``hidden_person_name``.
+  (``routes/widget_routes.widget_f1``) nennt nur Namen - bei gelistetem Profil, sonst ``hidden_person_name``; ebenso die
+  öffentliche Discord-Meldung „Neue Bestzeit“ (``routes/f1_routes._add_time_locked``), ohne Discord-Kennung.
 
 Was eine Antwort sonst über eine Person zeigt, regelt sie selbst. Gerechnet wird aus den Rohdaten (Kennungen der Konten),
 bevor eine öffentliche Fassung die Kennung herausnimmt.
