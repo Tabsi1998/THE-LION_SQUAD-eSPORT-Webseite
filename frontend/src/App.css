@@ -48,7 +48,7 @@
     color: rgba(255, 255, 255, 0.78) !important;
   }
 
-  [class*="text-[var(--tls-brand)]"] {
+  [class*="text-brand"] {
     color: #65D3FB !important;
   }
 
