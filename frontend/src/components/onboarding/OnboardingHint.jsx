@@ -3,6 +3,11 @@ import { Compass, X } from "lucide-react";
 import { useOptionalAuth } from "@/context/AuthContext";
 import { closeOnboardingHint, loadOnboardingState, onboardingFields, startOnboarding } from "@/lib/onboarding";
 
+/** Die Überschrift von Mein Bereich - dorthin geht der Fokus, wenn der Hinweis (und mit ihm sein Knopf) weg ist (Review N5). */
+function pageHeading() {
+  return document.querySelector("[data-mein-bereich-titel]");
+}
+
 /** Hat dieses Konto vom Rundgang noch gar nichts gesehen und den Hinweis nicht geschlossen? Neue Konten bekommen ihn von
  *  selbst (OnboardingHost) - für sie gibt es keinen Hinweis. */
 export function hintPossible(user) {
@@ -36,6 +41,8 @@ export function OnboardingHint() {
 
   const dismiss = async () => {
     setHint(false);
+    // Mit dem Hinweis geht sein Knopf - der Fokus springt auf die Überschrift statt ins Leere.
+    window.requestAnimationFrame(() => pageHeading()?.focus({ preventScroll: true }));
     try {
       const data = await closeOnboardingHint();
       setUser?.((current) => (current ? { ...current, ...onboardingFields(data) } : current));
@@ -52,7 +59,7 @@ export function OnboardingHint() {
       <div className="min-w-0">
         <h2 id="onboarding-hint-title" className="tls-type-card text-white">Kurzer Rundgang?</h2>
         <p className="mt-1 tls-type-small text-white/65">In sechs Schritten zeigen wir dir, wo du Profil, Events, Turniere, Erfolge, die App und deine Benachrichtigungen findest.</p>
-        <button type="button" onClick={() => startOnboarding()} data-testid="onboarding-hint-start" className="tls-btn tls-btn--secondary mt-3 inline-flex min-h-11 items-center gap-2 rounded-sm px-4 py-2 tls-type-label">
+        <button type="button" onClick={() => startOnboarding({ returnTo: pageHeading })} data-testid="onboarding-hint-start" className="tls-btn tls-btn--secondary mt-3 inline-flex min-h-11 items-center gap-2 rounded-sm px-4 py-2 tls-type-label">
           Rundgang starten
         </button>
       </div>

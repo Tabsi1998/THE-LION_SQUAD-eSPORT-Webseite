@@ -1,3 +1,4 @@
+import { useState } from "react";
 import { act, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 
@@ -180,6 +181,31 @@ test("die Seite steht still, solange der Rundgang offen ist - und eine Kopfzeile
   await user.click(screen.getByTestId("onboarding-skip"));
   await waitFor(() => expect(onClose).toHaveBeenCalled());
   expect(document.documentElement).not.toHaveAttribute("data-tour-open");
+});
+
+test("ist der Auslöser weg (Hinweis in Mein Bereich), landet der Fokus danach auf einem sinnvollen Ziel (Review N5)", async () => {
+  const user = userEvent.setup();
+  const heading = document.createElement("h1");
+  heading.setAttribute("tabindex", "-1");
+  heading.setAttribute("data-mein-bereich-titel", "");
+  heading.setAttribute("data-probe", "");
+  heading.textContent = "Mein Bereich";
+  const trigger = document.createElement("button");
+  trigger.setAttribute("data-probe", "");
+  trigger.textContent = "Rundgang starten";
+  document.body.append(heading, trigger);
+  trigger.focus();
+  function Stage() {
+    const [open, setOpen] = useState(true);
+    return open ? <OnboardingTour onClose={() => setOpen(false)} /> : null;
+  }
+  render(<Stage />);
+  await screen.findByTestId("onboarding-card", undefined, SHOW);
+  // Der Hinweis verschwindet, sobald der Rundgang erschienen ist - mit ihm der Knopf, von dem aus er gestartet wurde.
+  trigger.remove();
+  await user.keyboard("{Escape}");
+  await waitFor(() => expect(screen.queryByTestId("onboarding-card")).toBeNull());
+  await waitFor(() => expect(document.activeElement).toBe(heading));
 });
 
 test("der Ring bleibt im Fenster, auch wenn der Bereich am Rand liegt (Review N4)", async () => {

@@ -111,7 +111,7 @@ function computeLayout(step, card) {
   return { desktop, ring, place, caret };
 }
 
-export function OnboardingTour({ onClose }) {
+export function OnboardingTour({ onClose, returnTo = null }) {
   const auth = useOptionalAuth();
   const setUser = auth?.setUser;
   const [open, setOpen] = useState(false);
@@ -188,6 +188,21 @@ export function OnboardingTour({ onClose }) {
 
   const skip = useCallback(() => { if (!busy) close(); }, [busy, close]);
   const modalRef = useModalBehavior(open, skip);
+
+  // Fokus danach (Review N5): useModalBehavior (oben, räumt zuerst auf) gibt ihn dem Auslöser zurück. Ist der weg - der
+  // Hinweis in Mein Bereich verschwindet, sobald der Rundgang erschienen ist -, landet er auf einem sinnvollen Ziel: dem,
+  // das der Start mitgibt, sonst der Überschrift von Mein Bereich oder dem Inhalt der Seite - nie auf <body>.
+  const returnRef = useRef(returnTo);
+  returnRef.current = returnTo;
+  useEffect(() => {
+    if (!open) return undefined;
+    return () => {
+      const active = document.activeElement;
+      if (active && active !== document.body && active.isConnected) return;
+      const target = returnRef.current?.() || document.querySelector("[data-mein-bereich-titel]") || document.getElementById("main-content");
+      target?.focus?.({ preventScroll: true });
+    };
+  }, [open]);
 
   const measure = useCallback(() => {
     if (!open) return;

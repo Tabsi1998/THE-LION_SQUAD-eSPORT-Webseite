@@ -252,6 +252,8 @@ for (const [width, height] of [[390, 844], [1440, 900]]) {
       await expect(page.getByTestId("onboarding-progress")).toHaveText("1 von 6");
       await page.getByTestId("onboarding-skip").click();
       await expect(page.getByTestId("onboarding-card")).toHaveCount(0);
+      // Der Knopf ist noch da - der Fokus kehrt zu ihm zurück.
+      await expect(repeat).toBeFocused();
     });
 
     test("älteres Konto: nicht aufgedrängt, nur der Hinweis in Mein Bereich", async ({ page }) => {
@@ -265,18 +267,22 @@ for (const [width, height] of [[390, 844], [1440, 900]]) {
       await expect(hint).toContainText("Kurzer Rundgang?");
       expect(await noSidewaysScroll(page)).toBe(true);
       await shot(page, `${width}-hinweis-mein-bereich`);
-      await page.getByTestId("onboarding-hint-start").click();
+      await page.getByTestId("onboarding-hint-start").focus();
+      await page.keyboard.press("Enter");
       await expect(page.getByTestId("onboarding-card")).toBeVisible();
-      await page.getByTestId("onboarding-skip").click();
-      // Gesehen: Der Hinweis ist weg.
+      await page.keyboard.press("Escape");
+      // Gesehen: Der Hinweis ist weg - und mit ihm sein Knopf. Der Fokus landet auf der Überschrift, nicht auf <body> (N5).
       await expect(hint).toHaveCount(0);
+      await expect(page.getByTestId("onboarding-card")).toHaveCount(0);
+      await expect(page.locator("[data-mein-bereich-titel]")).toBeFocused();
 
-      // Ein zweites älteres Konto schließt den Hinweis - der Server merkt es.
+      // Ein zweites älteres Konto schließt den Hinweis - der Server merkt es; auch dann steht der Fokus auf der Überschrift.
       server.user = olderAccount({ id: "u-alt-2" });
       await page.reload();
       await expect(page.getByTestId("onboarding-hint")).toBeVisible();
       await page.getByTestId("onboarding-hint-close").click();
       await expect(page.getByTestId("onboarding-hint")).toHaveCount(0);
+      await expect(page.locator("[data-mein-bereich-titel]")).toBeFocused();
       await expect.poll(() => server.calls.map((call) => call.path)).toContain("/users/me/onboarding/hint/close");
       await page.reload();
       await page.waitForTimeout(800);

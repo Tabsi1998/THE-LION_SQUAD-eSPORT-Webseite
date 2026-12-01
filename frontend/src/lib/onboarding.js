@@ -22,9 +22,10 @@ export function onboardingDue(user) {
   return Boolean(user?.id && user.onboarding_auto === true && !user.onboarding_seen_at && !user.onboarding_completed_at);
 }
 
-/** Den Rundgang starten - von „Rundgang wiederholen“ oder dem Hinweis in Mein Bereich. */
-export function startOnboarding(win = typeof window === "undefined" ? null : window) {
-  win?.dispatchEvent(new CustomEvent(ONBOARDING_START_EVENT));
+/** Den Rundgang starten - von „Rundgang wiederholen“ oder dem Hinweis in Mein Bereich. `returnTo` liefert das Ziel für den
+ *  Fokus danach, falls der Knopf, von dem aus gestartet wurde, dann nicht mehr da ist. */
+export function startOnboarding({ returnTo = null } = {}, win = typeof window === "undefined" ? null : window) {
+  win?.dispatchEvent(new CustomEvent(ONBOARDING_START_EVENT, { detail: { returnTo } }));
 }
 
 // Die Felder, die der Server zurückgibt, kommen ins Konto der Seite - so weiß sie sofort, dass er gesehen ist.

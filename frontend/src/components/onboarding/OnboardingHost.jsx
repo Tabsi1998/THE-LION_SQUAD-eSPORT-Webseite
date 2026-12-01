@@ -38,7 +38,8 @@ export function OnboardingHost() {
   }, [due, quiet]);
 
   useEffect(() => {
-    const start = () => setRun({ mode: "manual", at: Date.now() });
+    // Der Start darf sagen, wohin der Fokus danach geht (`returnTo`) - falls sein Knopf dann weg ist (Review N5).
+    const start = (event) => setRun({ mode: "manual", at: Date.now(), returnTo: typeof event?.detail?.returnTo === "function" ? event.detail.returnTo : null });
     window.addEventListener(ONBOARDING_START_EVENT, start);
     return () => window.removeEventListener(ONBOARDING_START_EVENT, start);
   }, []);
@@ -46,7 +47,7 @@ export function OnboardingHost() {
   if (!run || !userId || quiet) return null;
   return (
     <Suspense fallback={null}>
-      <OnboardingTour key={run.at || run.mode} onClose={() => setRun(null)} />
+      <OnboardingTour key={run.at || run.mode} returnTo={run.returnTo || null} onClose={() => setRun(null)} />
     </Suspense>
   );
 }

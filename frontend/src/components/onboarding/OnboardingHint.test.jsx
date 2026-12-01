@@ -30,14 +30,26 @@ test("steht da, wenn der Server ihn meldet - Starten startet den Rundgang", asyn
   await userEvent.click(screen.getByTestId("onboarding-hint-start"));
   window.removeEventListener(ONBOARDING_START_EVENT, started);
   expect(started).toHaveBeenCalledTimes(1);
+  // Der Hinweis ist nach dem Start weg - der Rundgang bekommt das Ziel für den Fokus danach mit (Review N5).
+  const heading = document.createElement("h1");
+  heading.setAttribute("data-mein-bereich-titel", "");
+  document.body.appendChild(heading);
+  expect(started.mock.calls[0][0].detail.returnTo()).toBe(heading);
+  heading.remove();
 });
 
-test("Schließen merkt der Server", async () => {
+test("Schließen merkt der Server - der Fokus springt auf die Überschrift statt ins Leere", async () => {
   apiMock.get.mockResolvedValue({ data: { hint: true } });
   apiMock.post.mockResolvedValue({ data: { hint: false, hint_closed_at: "2026-12-01T10:00:00+00:00" } });
+  const heading = document.createElement("h1");
+  heading.setAttribute("data-mein-bereich-titel", "");
+  heading.setAttribute("tabindex", "-1");
+  document.body.appendChild(heading);
   render(<OnboardingHint />);
   await userEvent.click(await screen.findByTestId("onboarding-hint-close"));
   expect(screen.queryByTestId("onboarding-hint")).toBeNull();
+  await waitFor(() => expect(document.activeElement).toBe(heading));
+  heading.remove();
   expect(apiMock.post).toHaveBeenCalledWith("/users/me/onboarding/hint/close", null, { skipInvalidation: true });
   await waitFor(() => expect(authState.setUser).toHaveBeenCalled());
   expect(authState.setUser.mock.calls[0][0]({ id: "u-alt" }).onboarding_hint_closed_at).toBe("2026-12-01T10:00:00+00:00");
