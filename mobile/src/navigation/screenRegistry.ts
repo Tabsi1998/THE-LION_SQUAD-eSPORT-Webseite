@@ -9,6 +9,7 @@ import { DashboardScreen } from "../screens/main/DashboardScreen";
 import { DirectThreadScreen } from "../screens/main/DirectThreadScreen";
 import { EasterHuntScreen } from "../screens/main/EasterHuntScreen";
 import { EventDetailScreen } from "../screens/main/EventDetailScreen";
+import { EventDutyScreen } from "../screens/main/EventDutyScreen";
 import { FaqScreen } from "../screens/main/FaqScreen";
 import { FastLapDetailScreen } from "../screens/main/FastLapDetailScreen";
 import { GalleryAlbumScreen } from "../screens/main/GalleryAlbumScreen";
@@ -65,6 +66,7 @@ export const TAB_ROOT_SCREENS: Record<keyof TabRootParamList, Screen> = {
 export const DETAIL_SCREENS: Record<DetailScreenName, Screen> = {
   TournamentDetail: TournamentDetailScreen,
   EventDetail: EventDetailScreen,
+  EventDuty: EventDutyScreen,
   FastLapDetail: FastLapDetailScreen,
   MatchDetail: MatchDetailScreen,
   TournamentLead: TournamentLeadScreen,

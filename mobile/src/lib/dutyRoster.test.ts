@@ -1,0 +1,51 @@
+import { areaColor, dayLabel, durationText, eventRange, myDays, phoneHref, rangeText, standText } from "./dutyRoster";
+
+// „Mein Dienst“ (#2635 Stufe 3): dieselbe Rechnung und dieselben Wörter wie im Web (EventDutyPage, lib/dutyRoster.js) - Wiener Zeit.
+
+const DAY = "2026-12-12";
+
+test("Pausen gehören zum Dienst, in dem sie liegen; eine Pause ohne Dienst steht für sich", () => {
+  const days = myDays([
+    { id: "s-1", kind: "duty", area_id: "a-1", event_day: DAY, start_at: "2026-12-12T11:00:00Z", end_at: "2026-12-12T15:00:00Z", minutes: 240 },
+    { id: "p-1", kind: "break", area_id: "a-1", event_day: DAY, start_at: "2026-12-12T13:00:00Z", end_at: "2026-12-12T13:30:00Z", minutes: 30 },
+    { id: "p-2", kind: "break", area_id: "a-1", event_day: DAY, start_at: "2026-12-12T17:00:00Z", end_at: "2026-12-12T17:30:00Z", minutes: 30 },
+    { id: "s-2", kind: "duty", area_id: "a-2", event_day: "2026-12-13", start_at: "2026-12-13T09:00:00Z", end_at: "2026-12-13T12:00:00Z", minutes: 180 },
+  ]);
+  expect(days.map((day) => day.date)).toEqual([DAY, "2026-12-13"]);
+  expect(days[0].blocks.map((block) => [block.id, block.breaks.map((pause) => pause.id)])).toEqual([["s-1", ["p-1"]], ["p-2", []]]);
+  expect(myDays(null)).toEqual([]);
+});
+
+test("Zeiten in Wien: „12:00–16:00“, über Mitternacht mit dem Tag am Ende, Dauer in Worten", () => {
+  expect(rangeText("2026-12-12T11:00:00Z", "2026-12-12T15:00:00Z")).toBe("12:00–16:00");
+  expect(rangeText("2026-12-12T21:00:00Z", "2026-12-13T01:00:00Z")).toBe("22:00–02:00 (So)");
+  // Bis Mitternacht: kein Tag dahinter.
+  expect(rangeText("2026-12-12T19:00:00Z", "2026-12-12T23:00:00Z")).toBe("20:00–00:00");
+  // Sommerzeit: zwei Stunden vor UTC.
+  expect(rangeText("2026-07-04T08:00:00Z", "2026-07-04T12:30:00Z")).toBe("10:00–14:30");
+  expect(durationText(240)).toBe("4 Std.");
+  expect(durationText(270)).toBe("4 Std. 30 Min.");
+  expect(durationText(30)).toBe("30 Min.");
+  expect(durationText(null)).toBe("0 Min.");
+});
+
+test("Tag, Stand und Zeitraum ohne „heute“ - wie im Web", () => {
+  expect(dayLabel(DAY)).toBe("Sa 12. Dezember");
+  expect(dayLabel("")).toBe("");
+  expect(standText("2026-11-27T18:00:00Z")).toBe("Stand vom Fr 27. November · 19:00");
+  expect(standText(null)).toBe("");
+  // Nur die Event-Tage - Aufbau und Abbau zählen nicht zum Zeitraum oben.
+  expect(eventRange([
+    { date: "2026-12-11", kind: "setup", title: "Aufbau", start_at: "2026-12-11T14:00:00Z", end_at: "2026-12-11T20:00:00Z" },
+    { date: DAY, kind: "event", start_at: "2026-12-12T09:00:00Z", end_at: "2026-12-12T21:00:00Z" },
+    { date: "2026-12-13", kind: "event", start_at: "2026-12-13T09:00:00Z", end_at: "2026-12-13T18:00:00Z" },
+  ])).toBe("Sa 12. – So 13. Dezember");
+  expect(eventRange([])).toBe("");
+});
+
+test("Bereichsfarbe gespeichert oder nach Reihenfolge; Telefon nur mit Ziffern und Plus", () => {
+  expect(areaColor({ color: "#123456" }, 3)).toBe("#123456");
+  expect(areaColor({ color: null }, 0)).toBe("#4FD1C5");
+  expect(areaColor(null, 9)).toBe("#B794F4");
+  expect(phoneHref("+43 660 / 123-4567")).toBe("tel:+436601234567");
+});

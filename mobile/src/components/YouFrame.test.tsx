@@ -33,6 +33,7 @@ const PLACES = [
   "components/tournament/bracket/BracketCanvas.tsx",
   "components/tournament/bracket/BracketCard.tsx",
   "screens/main/EventDetailScreen.tsx",
+  "screens/main/EventDutyScreen.tsx",
   "screens/main/FastLapDetailScreen.tsx",
   "screens/main/SeasonPassScreen.tsx",
   "screens/main/TournamentDetailScreen.tsx",

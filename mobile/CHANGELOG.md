@@ -4,6 +4,7 @@
 
 - Mobile: Zeiten rechnen wie Website und Server – in der doppelten Stunde Ende Oktober gilt die erste 02:30; „Stand“ der Mitgliedsbeiträge nennt den Wiener Tag. (#2684)
 - Mobile: Events: Teilnehmerliste mit Bild und Name in zwei Spalten, „+2 Begleitung“, „Du“ und eigener Warteliste; Anmeldungen, Plätze und Warteliste stehen in einer Kopfzeile, beim Einlass „6 von 8 Personen da“ mit Häkchen und „Fehlt noch“. (#2676)
+- Mobile: „Mein Dienst“ am Event: deine Dienste mit Uhrzeit, Bereich, Ort, Aufgaben, Pause und Ansprechperson (Telefon im eigenen Bereich), dazu der ganze Plan; bei einer Absage ein Hinweis oben. Links und Benachrichtigungen zum Dienstplan öffnen die Seite. (#2635)
 
 ## 1.7.16 - 2026-11-30
 
