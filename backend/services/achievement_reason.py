@@ -47,7 +47,8 @@ LABELS: dict[str, tuple[str, str]] = {
     "matches_before_9": ("dein erstes Match vor 9 Uhr", "Matches vor 9 Uhr"),
     "weekend_matches": ("dein erstes Match am Wochenende", "Matches am Wochenende"),
     "witching_hour_matches": ("dein erstes Match zwischen 0:00 und 0:15 Uhr", "Matches zwischen 0:00 und 0:15 Uhr"),
-    "night_shift_nights": ("deine erste Nacht mit fünf Matches nach 22 Uhr", "Nächte mit fünf Matches nach 22 Uhr"),
+    "night_shift_nights": ("deine erste Nacht mit fünf Matches zwischen 22 und 6 Uhr", "Nächte mit fünf Matches zwischen 22 und 6 Uhr"),
+    "night_owl_matches": ("dein erstes Match zwischen 2 und 4 Uhr", "Matches zwischen 2 und 4 Uhr"),
     "clean_sheets": ("deinen ersten Sieg zu null", "Siege zu null"),
     "comebacks": ("dein erstes Comeback", "Comebacks"),
     "deciders_won": ("deine erste gewonnene Entscheidungskarte", "gewonnene Entscheidungskarten"),
@@ -178,10 +179,11 @@ TIME_RULES = {
     "matches_before_9": lambda t: t.hour < 9,
     "witching_hour_matches": lambda t: t.hour == 0 and t.minute < 15,
     "night_shift_nights": lambda t: t.hour >= 22 or t.hour < 6,
+    "night_owl_matches": lambda t: 2 <= t.hour < 4,
     "weekend_matches": lambda t: t.weekday() >= 5,
 }
 # Bei diesen steht die Uhrzeit im Satz („zuletzt um 3:12 Uhr“).
-SHOW_TIME = frozenset({"matches_after_23", "matches_before_9", "witching_hour_matches", "night_shift_nights"})
+SHOW_TIME = frozenset({"matches_after_23", "matches_before_9", "witching_hour_matches", "night_shift_nights", "night_owl_matches"})
 
 # Wie der Anlass im Satz heißt - mit Name und ohne.
 REF_PHRASES: dict[str, tuple[str, str | None]] = {

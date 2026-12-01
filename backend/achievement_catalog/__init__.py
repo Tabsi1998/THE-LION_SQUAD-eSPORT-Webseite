@@ -68,6 +68,8 @@ COUNTER_KEYS_V2 = (
     # Katalog G (#2691): Rückmelder, Abgeholt, App-Serie, Push-Profi, Geehrt, Erste/r im Saal, Kalender-Stammgast, Rückblick
     "feedback_given", "prizes_picked_up", "app_streak_max", "push_topics_stage", "honours_received", "meetings_first_admitted",
     "calendar_feed_days", "year_reviews_opened",
+    # Erfolge neu, Stufe 3 (#2741): Nachteule (geheim)
+    "night_owl_matches",
 )
 CONDITION_KEY_STATUS.update({key: "live" for key in COUNTER_KEYS_V2})
 

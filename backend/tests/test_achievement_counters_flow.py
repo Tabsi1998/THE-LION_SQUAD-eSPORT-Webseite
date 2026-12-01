@@ -212,12 +212,14 @@ async def test_profil_team_saison_und_turnier_zaehler(flow):
     expected = {
         "avatar_and_banner": 1, "bio_and_socials": 1, "email_verified": 1, "passkey_registered": 1, "notification_prefs_saved": 1, "privacy_reviewed": 1,
         "newsletter_subscribed": 1, "push_enabled": 1, "account_years": 2, "discord_linked": 1, "youtube_linked": 1, "twitch_linked": 0, "linked_accounts": 2,
-        "login_streak_max": 12, "level": 10, "prestige_stars": 1, "birthday_logins": 2,
+        "login_streak_max": 12, "prestige_stars": 1, "birthday_logins": 2,
         "team_size_max": 3, "team_profile_complete": 1, "captain_days": 40, "team_tournaments_played": 1,
         "season_top10_finishes": 2, "season_wins": 1, "events_hosted_completed": 1, "club_events_attended": 1,
         "tournaments_staffed_completed": 1, "fast_registrations": 1, "first_checkins": 1, "top8_finishes": 1, "finals_played": 1, "reports_actioned": 1,
     }
     assert {key: values[key] for key in expected} == expected
+    # Level 10 aus dem Stand - die Vergaben unterwegs (seit #2741 auch der Jahressieger für Platz 1) bringen XP dazu.
+    assert values["level"] >= 10
 
 
 @pytest.mark.asyncio

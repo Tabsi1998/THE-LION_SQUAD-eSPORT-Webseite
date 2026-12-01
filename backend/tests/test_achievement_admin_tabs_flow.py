@@ -127,7 +127,8 @@ async def test_saison_vorschau_zeigt_je_platz_was_der_abschluss_vergibt(flow):
     preview = (await flow.get("/api/admin/achievements/season/s1/preview")).json()
     assert preview["finished"] is False and preview["ranked"] == 12
     by_rank = {row["rank"]: {a["code"] for a in row["awards"]} for row in preview["standings"]}
-    assert {"season_champion_1", "season_top10_1", "season_complete_1"} <= by_rank[1]
+    assert {"season_champion_1", "season_top10_1", "season_complete_1", "year_champion_1"} <= by_rank[1]
+    assert "year_champion_1" not in by_rank[2]
     assert "season_champion_1" not in by_rank[2] and "season_top10_1" in by_rank[10]
     assert by_rank[11] == {"season_complete_1"}, "Platz 11: nur die volle Saison"
     assert preview["awards_total"] == sum(len(v) for v in by_rank.values())
@@ -141,7 +142,8 @@ async def test_saison_vorschau_zeigt_je_platz_was_der_abschluss_vergibt(flow):
     res = await flow.post("/api/admin/achievements/season/s1/award")
     assert res.status_code == 200, res.text
     for row in preview["standings"]:
-        held = set(await flow.db.user_achievements.distinct("tier_code", {"user_id": row["user_id"], "tier_code": {"$regex": "^season_(champion|top10|complete)_"}}))
+        # Jahressieger (#2741): Platz 1 der Jahreswertung bekommt zusätzlich die legendäre Ehrung - die Vorschau kündigt sie an.
+        held = set(await flow.db.user_achievements.distinct("tier_code", {"user_id": row["user_id"], "tier_code": {"$regex": "^(season_(champion|top10|complete)|year_champion)_"}}))
         expected = {a["code"] for a in row["awards"]}
         assert held == expected, f"Platz {row['rank']}: vergeben {held}, angekündigt {expected}"
     after = (await flow.get("/api/admin/achievements/season/s1/preview")).json()
