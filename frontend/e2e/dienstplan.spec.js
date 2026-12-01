@@ -244,3 +244,35 @@ test("Community-Helferin findet „Mein Dienst“ über die Verwaltung", async (
   await expect(page).toHaveURL(/\/events\/winterfest\/dienst$/);
   await expect(page.getByTestId("event-duty-title")).toHaveText("Mein Dienst");
 });
+
+// Review #2635, Punkte 5 und 6: ein Plan mit vielen Bereichen und kurzen Blöcken.
+async function manyAreas(page) {
+  const state = newState();
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await mockServer(page, LEAD, state);
+  const view = adminView(state);
+  const extra = Array.from({ length: 12 }, (_, index) => ({
+    id: `a-x${index}`, name: `Station ${index + 1}`, color: "#63B3ED", description: "", tasks: [], location_key: null, place: "",
+    contact_user_id: null, contact_name: null, contact_phone: null, staffing: [] }));
+  view.roster.areas = [...view.roster.areas, ...extra];
+  const short = [["s-kurz-60", "11:00", "12:00", "duty"], ["s-kurz-30", "13:00", "13:30", "duty"], ["s-kurz-10", "15:00", "15:10", "duty"], ["p-kurz", "16:00", "16:20", "break"]];
+  view.shifts = [...view.shifts, ...short.map(([id, start, end, kind]) => ({ ...shiftRow(state, { id, user_id: "ben-1", area_id: "a-x0", kind, start, end }), hints: id === "s-kurz-30" ? ["outside"] : [] }))];
+  await page.route("**/api/admin/events/e-1/duty", (route) => route.fulfill({ contentType: "application/json", body: JSON.stringify(view) }));
+  await page.goto("/admin/events/e-1/dienstplan");
+  const grid = page.getByTestId("duty-grid");
+  await expect(grid).toBeVisible();
+  return grid;
+}
+
+// Punkt 5: Bei vielen Bereichen scrollt das Raster in seinem Rahmen - die Stundenzeile bleibt oben stehen.
+test("viele Bereiche: die Stundenzeile bleibt beim Scrollen im Raster stehen", async ({ page }) => {
+  const grid = await manyAreas(page);
+  const header = grid.getByText("Bereich", { exact: true });
+  const before = await header.boundingBox();
+  await grid.evaluate((node) => { node.scrollTop = 700; });
+  await expect.poll(() => grid.evaluate((node) => node.scrollTop)).toBeGreaterThan(300);
+  const after = await header.boundingBox();
+  expect(Math.abs(after.y - before.y)).toBeLessThanOrEqual(1);
+  await expect(header).toBeInViewport();
+  await shot(page, "raster-viele-bereiche-gescrollt-1440");
+});
