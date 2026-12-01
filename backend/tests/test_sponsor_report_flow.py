@@ -238,6 +238,14 @@ async def test_own_additions_stay_with_the_sponsor_and_can_be_left_out(flow):
     assert [row["text"] for row in saved.json()["document"]["proof"]["items"]] == ["Rollup am Eingang"]
     assert len(saved.json()["items"]) == 3
 
+    # Auswahl für den Event-Bezug: alle Events außer Entwürfen und Abgesagtem, neueste zuerst - nicht nur die letzten 48.
+    await flow.db.events.insert_many([{"id": f"old{i}", "slug": f"old{i}", "name": f"Vereinsabend {i}", "status": "completed", "visibility": "members",
+                                       "start_date": f"2024-{1 + i % 12:02d}-{1 + i % 27:02d}T19:00:00+01:00"} for i in range(60)])
+    choices = (await flow.get("/api/sponsoring/reports/s-gold")).json()["event_choices"]
+    ids = [row["id"] for row in choices]
+    assert len(ids) == 66 and "e8" not in ids and ids[0] == "e7" and {"old0", "old59", "e2"} <= set(ids)
+    assert choices[0] == {"id": "e7", "name": "Silvester-LAN", "day": "2026-12-31"}
+
     removed = await flow.delete(f"{base}/{old}")
     assert removed.status_code == 200 and len(removed.json()["items"]) == 2
     gone = await flow.delete(f"{base}/{old}")

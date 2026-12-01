@@ -12,7 +12,7 @@ import { formatRange, formatWhen } from "@/lib/datetime";
 import { downloadBlob } from "@/lib/qrExport";
 import {
   ITEM_TEXT_MAX, NUMBERS_MAX, TEXT_MAX, TIER_BARS, TIER_LABELS, TIER_ORDER, amountError, amountProblems, dirtyTabs, draftToForm, euroText, formToDraft,
-  inPeriod, includesText, reportFilename, toggleKey, upgradeTier,
+  filterEventChoices, inPeriod, includesText, reportFilename, toggleKey, upgradeTier,
 } from "@/lib/sponsorReport";
 
 // Sponsoring-Bericht und Verlängerungsangebot je Sponsor (#2723): ein Blatt mit vier Reitern in der Reihenfolge des PDFs -
@@ -95,7 +95,7 @@ export function PackagePreview({ tier, row, amount, testId }) {
   );
 }
 
-export function SponsorReportSheet({ sponsor, events = [], onClose }) {
+export function SponsorReportSheet({ sponsor, onClose }) {
   const confirm = useConfirm();
   const [data, setData] = useState(null);
   const [form, setForm] = useState(null);
@@ -268,13 +268,13 @@ export function SponsorReportSheet({ sponsor, events = [], onClose }) {
           </div>
         ) : <Empty>Lade den Bericht …</Empty>
       ) : (
-        <ReportBody {...{ data, form, set, tab, setTab, dirty, excluded, keep, events, item, setItem, saveItem, removeItem, busy, load, periodWrong, offerWrong }} />
+        <ReportBody {...{ data, form, set, tab, setTab, dirty, excluded, keep, item, setItem, saveItem, removeItem, busy, load, periodWrong, offerWrong }} />
       )}
     </AdminSheet>
   );
 }
 
-function ReportBody({ data, form, set, tab, setTab, dirty, excluded, keep, events, item, setItem, saveItem, removeItem, busy, load, periodWrong, offerWrong }) {
+function ReportBody({ data, form, set, tab, setTab, dirty, excluded, keep, item, setItem, saveItem, removeItem, busy, load, periodWrong, offerWrong }) {
   const sponsor = data.sponsor;
   const tier = sponsor.tier;
   const tierRow = (key) => (data.tiers || []).find((row) => row.key === key);
@@ -359,7 +359,7 @@ function ReportBody({ data, form, set, tab, setTab, dirty, excluded, keep, event
           ))}
           {!(proof.rounds || []).length && !(proof.placements || []).some((row) => row.group === "tv") && <Empty>Nichts auf TV und Beamer erfasst.</Empty>}
         </FormSection>
-        <ItemsSection {...{ data, form, excluded, keep, events, item, setItem, saveItem, removeItem, busy }} />
+        <ItemsSection {...{ data, form, excluded, keep, item, setItem, saveItem, removeItem, busy }} />
       </div>
 
       <div {...panel("zahlen")} className="space-y-5">
@@ -398,17 +398,27 @@ function ReportBody({ data, form, set, tab, setTab, dirty, excluded, keep, event
   );
 }
 
-function ItemsSection({ data, form, excluded, keep, events, item, setItem, saveItem, removeItem, busy }) {
-  const sortedEvents = useMemo(() => [...events].sort((a, b) => String(b.start_date || "").localeCompare(String(a.start_date || ""))), [events]);
+function ItemsSection({ data, form, excluded, keep, item, setItem, saveItem, removeItem, busy }) {
+  // Event-Bezug (Review #2723): alle Events vom Server, gefiltert nach Name und - vorgegeben - nach dem Zeitraum des Berichts.
+  const [query, setQuery] = useState("");
+  const [onlyPeriod, setOnlyPeriod] = useState(true);
+  const choices = useMemo(() => filterEventChoices(data.event_choices, { query, start: form.period_start, end: form.period_end, onlyPeriod, keepId: item.event_id }),
+    [data.event_choices, query, form.period_start, form.period_end, onlyPeriod, item.event_id]);
+  const matching = choices.length;
   const items = data.items || [];
   return (
     <FormSection title="Eigene Ergänzungen" hint="Was die Website nicht weiß, etwa „Rollup bei der Frühjahrsmesse“ oder „Story am 12.05.“. Sie bleiben beim Sponsor für spätere Berichte.">
       <div className="border border-white/10 rounded-sm bg-[#0A0A0A] p-3 space-y-3" data-testid="sponsor-report-item-form">
         <FormGrid>
           <GermanDateField id="sponsor-report-item-day" label="Datum" value={item.day} onChange={(v) => setItem((current) => ({ ...current, day: v }))} testId="sponsor-report-item-day" allowFuture minYear={2015} />
-          <SelectField label="Event (optional)" value={item.event_id} onChange={(v) => setItem((current) => ({ ...current, event_id: v }))} testId="sponsor-report-item-event"
-            options={[["", "Ohne Event"], ...sortedEvents.map((event) => [event.id, event.start_date ? `${event.name} · ${day(event.start_date)}` : event.name])]} />
+          <TextField label="Event suchen" value={query} onChange={setQuery} placeholder="Name des Events" testId="sponsor-report-item-event-search" />
         </FormGrid>
+        <div className="space-y-2">
+          <SelectField label="Event (optional)" value={item.event_id} onChange={(v) => setItem((current) => ({ ...current, event_id: v }))} testId="sponsor-report-item-event"
+            options={[["", "Ohne Event"], ...choices.map((event) => [event.id, event.day ? `${event.name} · ${day(event.day)}` : event.name])]}
+            hint={matching === 1 ? "1 Event passt." : `${matching} Events passen.`} />
+          <CheckField label="Nur Events im Zeitraum des Berichts" checked={onlyPeriod} onChange={setOnlyPeriod} testId="sponsor-report-item-event-period" />
+        </div>
         <TextField label="Was war?" value={item.text} maxLength={ITEM_TEXT_MAX} onChange={(v) => setItem((current) => ({ ...current, text: v }))} placeholder="Rollup am Eingang" testId="sponsor-report-item-text" />
         <div className="flex flex-wrap items-center gap-3">
           <button type="button" onClick={saveItem} disabled={busy === "item"} data-testid="sponsor-report-item-save" className="inline-flex items-center gap-1.5 px-4 py-2 bg-[#29B6E8] text-black tls-type-label rounded-sm hover:opacity-90 disabled:opacity-50">

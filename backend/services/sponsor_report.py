@@ -479,6 +479,19 @@ async def proof(db, sponsor: dict, start: date, end: date, now: date) -> dict:
             "events": events, "tournaments": tournaments, "rounds": rounds, "placements": places}
 
 
+async def event_choices(db, limit: int = 3000) -> list[dict]:
+    """Events für den Bezug einer eigenen Ergänzung: alle außer Entwürfen, Abgesagtem und internen - neueste zuerst. Die
+    Verwaltung filtert nach Zeitraum und Name (vorher nur die neuesten 48 aus der Event-Liste, Review #2723)."""
+    rows = await db.events.find({"status": {"$nin": ["draft", "cancelled"]}, "visibility": {"$ne": "internal"}},
+                                {"_id": 0, "id": 1, "name": 1, "start_date": 1}).to_list(limit)
+    out = []
+    for row in rows:
+        day = vienna_day(row.get("start_date"))
+        out.append({"id": row["id"], "name": str(row.get("name") or "Event").strip(), "day": day.isoformat() if day else None})
+    out.sort(key=lambda row: (row["day"] or "", row["name"]), reverse=True)
+    return out
+
+
 async def items_of(db, sponsor_id: str, start: date | None = None, end: date | None = None) -> list[dict]:
     """Die eigenen Ergänzungen eines Sponsors, nach Tag - mit dem heutigen Namen des Events und ob sie im Zeitraum liegen."""
     rows = await db[ITEMS].find({"sponsor_id": sponsor_id}, {"_id": 0}).to_list(1000)

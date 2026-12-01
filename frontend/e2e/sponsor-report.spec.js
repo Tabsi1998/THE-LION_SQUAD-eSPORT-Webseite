@@ -45,6 +45,11 @@ const VIEW = {
     { key: "main", label: "Hauptsponsor", amount: null, ref: "SPO-INDIVIDUELL", benefits: { count: 0, includes: [], groups: [] } },
   ],
   club: { name: "Testverein Löwen", address: ["Teststraße 1", "6410 Testdorf"], zvr: "123456789", email: "office@verein.test", web: "lionsquad.at", source: "dolibarr" },
+  event_choices: [
+    { id: "e6", name: "Sommerfest mit Grillabend und Turnier für Familien", day: "2026-07-01" },
+    { id: "e1", name: "Frühjahrs-LAN", day: "2026-03-14" },
+    ...Array.from({ length: 60 }, (_, i) => ({ id: `old${i}`, name: `Vereinsabend ${i}`, day: `2025-${String(1 + (i % 12)).padStart(2, "0")}-10` })),
+  ],
 };
 const SOURCE = { from_dolibarr: true, connected: true, sponsor_category: "Sponsoren", partner_category: "Partner", categories: {}, counts: { sponsors: 1, partners: 0 },
   last_run: {}, locked: { sponsors: ["name", "tier", "contract_start", "contract_end", "contact_email", "contact_phone"], partners: ["name", "kind"] } };
@@ -125,6 +130,10 @@ for (const [label, width, height] of WIDTHS) {
       await page.getByTestId("sponsor-report-item-day-year").selectOption("2026");
       await page.getByTestId("sponsor-report-item-day-month").selectOption("3");
       await page.getByTestId("sponsor-report-item-day-day-18").click();
+      // 62 Events, im Zeitraum nur zwei; die Suche grenzt weiter ein.
+      await expect(proof.getByTestId("sponsor-report-item-form")).toContainText("2 Events passen.");
+      await proof.getByTestId("sponsor-report-item-event-search").fill("Frühjahr");
+      await expect(proof.getByTestId("sponsor-report-item-form")).toContainText("1 Event passt.");
       await proof.getByTestId("sponsor-report-item-event").selectOption("e1");
       await proof.getByTestId("sponsor-report-item-text").fill("Rollup am Eingang der Frühjahrs-LAN");
       await proof.getByTestId("sponsor-report-item-save").click();

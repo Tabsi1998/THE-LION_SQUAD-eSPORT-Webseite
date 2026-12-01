@@ -105,7 +105,7 @@ async def _view(db, sponsor: dict, draft: dict | None = None, *, force_prices: b
                    | sponsor_utils.effective_placements(sponsor) | {"tier": sponsor_report.tier_of(sponsor), "logo_url": sponsor["pdf_logo_url"]},
         "draft": draft, "defaults": defaults, "saved": bool(stored),
         "updated_at": (stored or {}).get("updated_at"), "last_pdf_at": (stored or {}).get("last_pdf_at"),
-        "proof": proof, "items": items,
+        "proof": proof, "items": items, "event_choices": await sponsor_report.event_choices(db),
         "numbers": {"counted": counted, "labels": sponsoring_routes.AUTO_NUMBERS},
         "prices": price_state, "tiers": tiers, "offer_tiers": offer.get("tiers") or [],
         "upgrade_tier": sponsor_report.upgrade_tier(draft.get("offer_tier") or sponsor_report.tier_of(sponsor), benefits, price_state["by_tier"]),

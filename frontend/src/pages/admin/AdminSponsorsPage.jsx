@@ -210,7 +210,7 @@ export default function AdminSponsorsPage() {
           onSaved={() => { setEditing(null); setCreating(false); load(); }}
         />
       )}
-      {reporting && <SponsorReportSheet sponsor={reporting} events={events} onClose={() => setReporting(null)} />}
+      {reporting && <SponsorReportSheet sponsor={reporting} onClose={() => setReporting(null)} />}
     </AdminLayout>
   );
 }

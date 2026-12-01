@@ -1,7 +1,17 @@
 import {
-  amountError, amountProblems, dirtyTabs, draftToForm, euroInput, euroText, formToDraft, inPeriod, includesText, parseEuro, reportFilename, toggleKey,
-  upgradeTier,
+  amountError, amountProblems, dirtyTabs, draftToForm, euroInput, euroText, filterEventChoices, formToDraft, inPeriod, includesText, parseEuro,
+  reportFilename, toggleKey, upgradeTier,
 } from "./sponsorReport";
+
+test("Event-Auswahl: Name und Zeitraum filtern, das gewählte Event bleibt", () => {
+  const rows = [{ id: "a", name: "Frühjahrs-LAN", day: "2026-03-14" }, { id: "b", name: "Sommerfest", day: "2026-07-01" }, { id: "c", name: "Herbst-LAN", day: "2025-10-01" }];
+  const ids = (options) => filterEventChoices(rows, options).map((row) => row.id);
+  expect(ids({})).toEqual(["a", "b", "c"]);
+  expect(ids({ query: " lan " })).toEqual(["a", "c"]);
+  expect(ids({ onlyPeriod: true, start: "2026-01-01", end: "2026-12-31" })).toEqual(["a", "b"]);
+  expect(ids({ onlyPeriod: true, start: "2026-01-01", end: "2026-12-31", query: "FRÜH" })).toEqual(["a"]);
+  expect(ids({ onlyPeriod: true, start: "2026-01-01", end: "2026-12-31", query: "früh", keepId: "c" })).toEqual(["a", "c"]);
+});
 
 // Sponsoring-Bericht (#2723): Beträge wie im PDF, Formular ↔ Entwurf, Auswahl, Upgrade-Stufe wie auf dem Server.
 

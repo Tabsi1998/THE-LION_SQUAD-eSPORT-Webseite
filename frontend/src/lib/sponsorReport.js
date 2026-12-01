@@ -113,6 +113,18 @@ export function upgradeTier(tier, tiers) {
   return TIER_ORDER.slice(index + 1).find((key) => (byKey[key]?.benefits?.count || 0) > 0 || byKey[key]?.amount) || null;
 }
 
+/**
+ * Events für den Bezug einer Ergänzung (Review #2723): nach Name (Teil, Groß-/Kleinschreibung egal) und auf Wunsch nur im
+ * Zeitraum des Berichts. Das gerade gewählte Event bleibt immer in der Liste, sonst verschwände es beim Bearbeiten.
+ */
+export function filterEventChoices(choices, { query = "", start = "", end = "", onlyPeriod = false, keepId = "" } = {}) {
+  const needle = String(query || "").trim().toLocaleLowerCase("de");
+  return (choices || []).filter((row) => row.id === keepId || (
+    (!needle || String(row.name || "").toLocaleLowerCase("de").includes(needle))
+    && (!onlyPeriod || inPeriod(row.day, start, end))
+  ));
+}
+
 /** „beinhaltet alle Leistungen aus Bronze & Silber“ */
 export function includesText(labels) {
   if (!labels?.length) return "";

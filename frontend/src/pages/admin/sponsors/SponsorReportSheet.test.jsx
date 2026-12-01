@@ -52,11 +52,12 @@ const VIEW = {
     { key: "main", label: "Hauptsponsor", amount: null, ref: "SPO-INDIVIDUELL", benefits: benefits(0) },
   ],
   club: { name: "Testverein Löwen", address: ["Teststraße 1", "6410 Testdorf"], zvr: "123456789", source: "dolibarr" },
+  event_choices: [{ id: "e6", name: "Sommerfest", day: "2026-07-01" }, { id: "e1", name: "Frühjahrs-LAN", day: "2026-03-14" },
+    { id: "x2025", name: "Herbst-LAN 2025", day: "2025-11-01" }],
 };
-const EVENTS = [{ id: "e1", name: "Frühjahrs-LAN", start_date: "2026-03-14T10:00:00+01:00" }, { id: "e6", name: "Sommerfest", start_date: "2026-07-01T14:00:00+02:00" }];
 
 function renderSheet(onClose = vi.fn()) {
-  render(<SponsorReportSheet sponsor={{ id: "s-gold", name: "Musterbau GmbH" }} events={EVENTS} onClose={onClose} />);
+  render(<SponsorReportSheet sponsor={{ id: "s-gold", name: "Musterbau GmbH" }} onClose={onClose} />);
   return onClose;
 }
 
@@ -120,6 +121,14 @@ test("Eigene Ergänzung anlegen und löschen", async () => {
 
   const added = { id: "i2", day: "2026-04-18", event_id: "e1", event_name: "Frühjahrs-LAN", text: "Rollup am Eingang", in_period: false };
   apiMock.post.mockResolvedValue({ data: { items: [...VIEW.items, added], item_id: "i2" } });
+  // Event-Auswahl: vorgegeben nur im Zeitraum, mit Suche nach dem Namen.
+  const options = () => [...screen.getByTestId("sponsor-report-item-event").querySelectorAll("option")].map((option) => option.value);
+  expect(options()).toEqual(["", "e6", "e1"]);
+  fireEvent.click(screen.getByTestId("sponsor-report-item-event-period"));
+  expect(options()).toEqual(["", "e6", "e1", "x2025"]);
+  fireEvent.change(screen.getByTestId("sponsor-report-item-event-search"), { target: { value: "lan" } });
+  expect(options()).toEqual(["", "e1", "x2025"]);
+  expect(screen.getByTestId("sponsor-report-item-form")).toHaveTextContent("2 Events passen.");
   fireEvent.change(screen.getByTestId("sponsor-report-item-day"), { target: { value: "2026-04-18" } });
   fireEvent.change(screen.getByTestId("sponsor-report-item-event"), { target: { value: "e1" } });
   fireEvent.change(screen.getByTestId("sponsor-report-item-text"), { target: { value: "  Rollup am Eingang " } });
