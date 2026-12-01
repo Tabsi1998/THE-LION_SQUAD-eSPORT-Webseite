@@ -1,24 +1,29 @@
-"""Profilbilder und Personenangaben in Listen mit anderen Personen (#2676, #2697): eine Regel für alle Flächen.
+"""Profilbilder und Personenangaben in Listen mit anderen Personen (#2676, #2697).
 
-Die eigene Person sieht ihr Bild immer. Alle anderen - Gäste, Mitglieder, die Leitung, ein Speziallink - sehen es nur bei
-einem Profil, das auf öffentlichen Listen stehen darf (``achievement_visibility.listed_accounts_query``: öffentlich, nicht
-gesperrt, nicht deaktiviert, nicht gelöscht). Wer fremd ist, bekommt aus dieser Regel nur das Bild, nie Benutzername oder
-Kennung einer Person, deren Profil das nicht ohnehin öffentlich zeigt; was eine Antwort sonst über die Person zeigt, regelt
-sie selbst.
+Bilder (``visible_avatars``): Die eigene Person sieht ihr Bild immer. Alle anderen - Gäste, Mitglieder, die Leitung, ein
+Speziallink - sehen es nur bei einem Profil, das auf öffentlichen Listen stehen darf
+(``achievement_visibility.listed_accounts_query``: öffentlich, nicht gesperrt, nicht deaktiviert, nicht gelöscht). So bei
+Events (Teilnehmerliste, ``routes/event_routes._visible_avatars``), Turnieren (Anmeldungen und Baum,
+``routes/tournament_common.attach_registration_avatars``; Turnier-Chat) und auf der Spielseite (Teilnehmer,
+Terminvorschläge, Matchchat, ``routes/match_routes._public_user_map``) - dort auch für die Leitung.
 
-Wo die Regel gilt:
+Ausnahme Teamseite: Wer zum Team gehört, es leitet, als Admin mit bestätigter Zwei-Faktor-Anmeldung verwaltet oder pflegt
+(Freigabe Turnierleitung), sieht alle Mitglieder mit Bild, Namen und Kennung wie bisher; ebenso in Team-Chat und Co-Teams,
+die nur sie lesen.
 
-- Events: Teilnehmerliste (``routes/event_routes._visible_avatars``).
-- Turniere: Anmeldungen und Baum (``routes/tournament_common.attach_registration_avatars``); der Turnier-Chat zeigt Bilder
-  nach ihr (nur Teilnehmende und Leitung lesen ihn, Benutzername und Kennung bleiben dort).
-- Spielseite: Teilnehmer, Terminvorschläge und Matchchat (``routes/match_routes._public_user_map``). Zuschauer - wer weder
-  spielt noch das Spiel leitet - bekommen im Matchchat statt der Kennung des Kontos eine Ersatzkennung je Spiel
-  (``stand_in_id``) und vom Autor nur Anzeigename und Bild; eigene Nachrichten tragen die echte Kennung und ``own``.
-- Teamseite: Wer weder zum Team gehört noch es pflegt, sieht Mitglieder ohne gelistetes Profil nur mit Rolle - ohne Bild,
-  Namen, Benutzername und Kennung (statt ihrer eine Ersatzkennung je Team, damit Rollen und Reihenfolge stimmen).
-  Team-Chat und Co-Teams lesen nur das Team und wer es pflegt.
+Fremde (``listed_accounts``, ``hidden_person_name``, ``stand_in_id``) - nie Benutzername oder Kennung einer Person, deren
+Profil das nicht ohnehin zeigt:
 
-Gerechnet wird aus den Rohdaten (Kennungen der Konten), bevor eine öffentliche Fassung die Kennung herausnimmt.
+- Teamseite (``routes/team_routes._outside_people``), für alle außer den oben Genannten (also auch für Admins ohne
+  Zwei-Faktor): ein gelistetes Profil wie bisher; alle anderen nur mit Rolle unter ``hidden_person_name``, ohne Bild,
+  Benutzername und Kennung - statt ihrer eine Ersatzkennung je Team, damit Rollen und Reihenfolge stimmen.
+- Matchchat (``routes/match_routes._spectator_authors``) für Zuschauer - wer weder spielt (auch als Mitglied einer Seite)
+  noch das Spiel leitet: den Namen bei gelistetem Profil (ohne Anzeigenamen den Benutzernamen) mit Bild; wer als
+  Einzelanmeldung im Spiel steht, den Namen der Anmeldung ohne Bild; alle anderen ``hidden_person_name`` ohne Bild. Statt
+  der Kennung eine Ersatzkennung je Spiel; eigene Nachrichten tragen die echte Kennung und ``own``.
+
+Was eine Antwort sonst über eine Person zeigt, regelt sie selbst. Gerechnet wird aus den Rohdaten (Kennungen der Konten),
+bevor eine öffentliche Fassung die Kennung herausnimmt.
 """
 from __future__ import annotations
 
