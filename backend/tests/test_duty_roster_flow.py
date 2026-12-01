@@ -615,3 +615,19 @@ async def test_kontoloeschung_laesst_keine_stille_luecke_und_keine_kennung(flow)
     flow.act_as(lead)
     await ok(await flow.post(f"{base(event)}/publish", json={"version": view["roster"]["version"]}))
     assert await flow.db.duty_shifts.count_documents({"event_id": event["id"]}) == 0
+
+
+@pytest.mark.asyncio
+async def test_uebersicht_kommende_zuerst_vergangene_zuletzt_mit_mehr_laden(flow):
+    lead = await person(flow, "Leitung", areas=["club"])
+    later = await make_event(flow, days_ahead=20)
+    past = await make_event(flow, days_ahead=-5)
+    soon = await make_event(flow, days_ahead=3)
+    flow.act_as(lead)
+    body = await ok(await flow.get("/api/admin/duty-rosters"))
+    # Die Reihenfolge legt der Server fest (nach Datum), nicht die Datenbank.
+    assert [row["id"] for row in body["events"]] == [soon["id"], later["id"], past["id"]]
+    assert [row["past"] for row in body["events"]] == [False, False, True] and body["more"] is False
+    body = await ok(await flow.get("/api/admin/duty-rosters?limit=2"))
+    assert [row["id"] for row in body["events"]] == [soon["id"], later["id"]] and body["more"] is True
+    assert (await flow.get("/api/admin/duty-rosters?limit=0")).status_code == 422

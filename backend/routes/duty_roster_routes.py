@@ -132,8 +132,10 @@ async def _after(event: dict, action) -> dict:
 # ---------------------------------------------------------------- Leitung
 
 @overview_router.get("")
-async def roster_overview(me: dict = Depends(require_roster_lead())):
-    return {"events": await duty_roster.overview(get_db())}
+async def roster_overview(limit: int = Query(duty_roster.OVERVIEW_PAGE, ge=1, le=duty_roster.OVERVIEW_MAX),
+                          me: dict = Depends(require_roster_lead())):
+    """Kommende Events zuerst, vergangene (letzte 30 Tage) zuletzt; ``more``: „Mehr laden“ bringt noch etwas."""
+    return await duty_roster.overview(get_db(), limit=limit)
 
 
 @admin_router.get("/{event_id}/duty")

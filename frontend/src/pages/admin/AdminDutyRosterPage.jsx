@@ -301,7 +301,8 @@ function PlanPanel({ view, day, days, counts, flashId, onDay, onCreate, onEdit, 
       <div className="flex flex-wrap items-center justify-between gap-3">
         <p className="tls-type-small text-white/70" data-testid="duty-day-summary">
           {dayLabel(day.date)} · {dayWindowText(day)} · {peopleToday === 1 ? "1 Person" : `${peopleToday} Personen`} eingeteilt
-          {counts.warn ? ` · ${counts.warn === 1 ? "1 Hinweis" : `${counts.warn} Hinweise`}` : ""}
+          {/* Dieselbe Zahl wie am Reiter „Hinweise“ (Review #2635). */}
+          {counts.all ? ` · ${counts.all === 1 ? "1 Hinweis" : `${counts.all} Hinweise`}` : ""}
         </p>
         <button type="button" onClick={() => onCreate({ event_day: day.date })} data-testid="duty-add-shift"
           className="tls-btn tls-btn--primary inline-flex min-h-11 items-center gap-2 rounded-sm px-4 tls-type-label">

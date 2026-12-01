@@ -11,11 +11,13 @@ const PX_PER_MINUTE = 1.6;
 const LABEL_WIDTH = 184;
 const HOUR = 60 * 60 * 1000;
 
-const SEGMENT_CLASS = {
+// Farben der Besetzung aus den Rollen: Lücke und unter Wunsch orange (Problem), passt grün, zu viele ruhig grau mit kräftigem Rand
+// (Cyan heißt „du“ - Review #2635), ohne Vorgabe grau und leise. Wort und Zahl stehen immer dabei.
+export const SEGMENT_CLASS = {
   short: "bg-warn text-black border-warn",
   partial: "bg-warn/20 text-white border-warn/60",
   ok: "bg-ok/15 text-white border-ok/50",
-  over: "bg-[#29B6E8]/15 text-white border-[#29B6E8]/60",
+  over: "bg-quiet/30 text-white border-white/70",
   free: "bg-white/5 text-white/60 border-white/15",
 };
 
@@ -163,7 +165,7 @@ function ShiftBlock({ shift, color, axis, flash, showPending, onEdit }) {
 export function CoverageLegend({ showPending = true }) {
   return (
     <ul className="flex flex-wrap items-center gap-x-4 gap-y-2 tls-type-small text-white/70" aria-label="Legende der Besetzung" data-testid="duty-legend">
-      {["short", "partial", "ok", "over"].map((state) => (
+      {["short", "partial", "ok", "over", "free"].map((state) => (
         <li key={state} className="inline-flex items-center gap-1.5">
           <span className={`h-3 w-5 rounded-sm border ${SEGMENT_CLASS[state]}`} aria-hidden="true" />
           {COVERAGE[state].label}

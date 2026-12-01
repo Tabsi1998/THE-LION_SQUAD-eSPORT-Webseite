@@ -189,7 +189,7 @@ export function dayOptions(days = []) {
 
 /** Wie viele Hinweise je Stufe - fürs Schild am Reiter. */
 export function hintCounts(hints = []) {
-  return hints.reduce((counts, hint) => ({ ...counts, [hint.level]: (counts[hint.level] || 0) + 1 }), { warn: 0, info: 0 });
+  return hints.reduce((counts, hint) => ({ ...counts, [hint.level]: (counts[hint.level] || 0) + 1 }), { warn: 0, info: 0, all: hints.length });
 }
 
 /** Der Stand des Plans als Wort - „Entwurf“, „Veröffentlicht“, „Änderungen offen“. */

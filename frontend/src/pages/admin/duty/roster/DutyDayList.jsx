@@ -7,7 +7,7 @@ import { COVERAGE, areaColor, coverageText, durationText, lanesFor, rangeText } 
 const CHIP = {
   short: "border-warn bg-warn text-black",
   partial: "border-warn/60 bg-warn/15 text-white",
-  over: "border-[#29B6E8]/60 bg-[#29B6E8]/10 text-white",
+  over: "border-white/70 bg-quiet/30 text-white",
 };
 
 export function DutyDayList({ day, areas, shifts, coverage, flashId = "", showPending = true, onCreate, onEdit }) {

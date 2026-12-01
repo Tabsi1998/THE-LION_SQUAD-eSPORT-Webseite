@@ -24,14 +24,24 @@ function rosterLine(roster) {
   return parts.join(" · ");
 }
 
+const PAGE = 30;
+
 export default function AdminDutyRostersPage() {
   const [rows, setRows] = useState(null);
+  const [more, setMore] = useState(false);
+  const [limit, setLimit] = useState(PAGE);
+  const [loading, setLoading] = useState(false);
   const [failed, setFailed] = useState("");
   useDocumentTitle("Dienstpläne", "Dienstpläne der Events.", { robots: "noindex, nofollow" });
+  // Kommende Events zuerst (nach Datum), die vergangenen 30 Tage zuletzt; „Mehr laden“ holt die nächsten 30 (Review #2635).
   useEffect(() => {
-    api.get("/admin/duty-rosters").then(({ data }) => setRows(data.events || []))
-      .catch((err) => setFailed(formatRequestError(err, "Die Dienstpläne konnten nicht geladen werden.")));
-  }, []);
+    setLoading(true);
+    api.get("/admin/duty-rosters", { params: { limit } })
+      .then(({ data }) => { setRows(data.events || []); setMore(Boolean(data.more)); })
+      .catch((err) => setFailed(formatRequestError(err, "Die Dienstpläne konnten nicht geladen werden.")))
+      .finally(() => setLoading(false));
+  }, [limit]);
+  const firstPast = rows ? rows.findIndex((row) => row.past) : -1;
 
   return (
     <AdminLayout>
@@ -50,10 +60,13 @@ export default function AdminDutyRostersPage() {
       ) : null}
       {rows && rows.length > 0 ? (
         <ul className="divide-y divide-white/5 rounded-sm border border-white/10 bg-[#121212]" data-testid="duty-rosters">
-          {rows.map((row) => {
+          {rows.map((row, index) => {
             const chip = rosterChip(row.roster);
             return (
-              <li key={row.id}>
+              <li key={row.id} data-past={row.past ? "true" : undefined}>
+                {index === firstPast && index > 0 ? (
+                  <p className="border-b border-white/10 bg-[#0F0F10] px-4 py-2 tls-type-label text-white/50" data-testid="duty-rosters-past">Vergangen</p>
+                ) : null}
                 <Link to={`/admin/events/${encodeURIComponent(row.id)}/dienstplan`} data-testid={`duty-rosters-row-${row.id}`}
                   className="flex min-h-11 flex-col gap-2 px-4 py-3 hover:bg-white/[0.03] focus-visible:outline focus-visible:outline-1 focus-visible:outline-[#29B6E8] sm:flex-row sm:items-center sm:justify-between">
                   <span className="min-w-0">
@@ -77,6 +90,12 @@ export default function AdminDutyRostersPage() {
             );
           })}
         </ul>
+      ) : null}
+      {more ? (
+        <button type="button" onClick={() => setLimit((current) => current + PAGE)} disabled={loading} data-testid="duty-rosters-more"
+          className="tls-btn tls-btn--secondary mt-4 inline-flex min-h-11 items-center rounded-sm px-4 tls-type-label">
+          {loading ? "Lade …" : "Mehr laden"}
+        </button>
       ) : null}
     </AdminLayout>
   );

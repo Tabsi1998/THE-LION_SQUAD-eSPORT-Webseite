@@ -971,15 +971,36 @@ async def has_published_duty(db, user: dict | None, now: datetime | None = None)
 
 # ---------------------------------------------------------------- Überblick (Leitung)
 
-async def overview(db, now: datetime | None = None, limit: int = 120) -> list[dict]:
-    """Die Events der nächsten Zeit (und der letzten 30 Tage) mit dem Stand ihres Dienstplans - der Eingang für die Leitung."""
+OVERVIEW_PAGE = 30
+OVERVIEW_MAX = 300
+
+
+def _overview_key(row: dict, current: datetime) -> tuple:
+    """Kommende und laufende Events zuerst, nach Beginn; dann ohne Termin; zuletzt die vergangenen, das jüngste zuerst."""
+    start = as_utc(row.get("start_date"))
+    end = as_utc(row.get("end_date")) or start
+    if start is None:
+        return (1, 0.0, row["name"].casefold())
+    if end and end < current:
+        return (2, -end.timestamp(), row["name"].casefold())
+    return (0, start.timestamp(), row["name"].casefold())
+
+
+async def overview(db, now: datetime | None = None, limit: int = OVERVIEW_PAGE) -> dict:
+    """Die Events der nächsten Zeit und der letzten 30 Tage mit dem Stand ihres Dienstplans - der Eingang für die Leitung. Kommende
+    zuerst (nach Datum), vergangene zuletzt; ``limit`` Zeilen, ``more`` sagt, ob „Mehr laden“ noch etwas bringt (Review #2635)."""
     current = now or now_utc()
+    limit = min(max(int(limit or OVERVIEW_PAGE), 1), OVERVIEW_MAX)
     since = (current - timedelta(days=30)).isoformat()
     events = await db.events.find(
         {"status": {"$nin": ["archived"]}, "$or": [{"end_date": {"$gte": since}}, {"start_date": {"$gte": since}},
                                                    {"start_date": None}, {"start_date": {"$exists": False}}]},
         {"_id": 0, "id": 1, "name": 1, "slug": 1, "status": 1, "start_date": 1, "end_date": 1, "parent_event_id": 1, "visibility": 1},
-    ).to_list(limit * 2)
+    ).to_list(OVERVIEW_MAX * 2)
+    events.sort(key=lambda event: _overview_key({**event, "name": event.get("name") or "Event"}, current))
+    more = len(events) > limit
+    names = {event["id"]: event.get("name") for event in events}
+    events = events[:limit]
     ids = [event["id"] for event in events]
     rosters = {row["event_id"]: row for row in await db.duty_rosters.find({"event_id": {"$in": ids}}, {"_id": 0}).to_list(len(ids) + 5)}
     roster_ids = [row["id"] for row in rosters.values()]
@@ -987,7 +1008,6 @@ async def overview(db, now: datetime | None = None, limit: int = 120) -> list[di
     by_roster: dict[str, list[dict]] = {}
     for shift in shifts:
         by_roster.setdefault(shift["roster_id"], []).append(shift)
-    names = {event["id"]: event.get("name") for event in events}
     rows = []
     for event in events:
         roster = rosters.get(event["id"])
@@ -1005,9 +1025,9 @@ async def overview(db, now: datetime | None = None, limit: int = 120) -> list[di
                 "pending": has_pending(roster, own),
                 "published_at": roster.get("published_at"), "schedule_changed": bool(roster.get("schedule_changed_at")),
             },
+            "past": _overview_key(event | {"name": event.get("name") or "Event"}, current)[0] == 2,
         })
-    rows.sort(key=lambda row: (as_utc(row["start_date"]) or datetime.max.replace(tzinfo=timezone.utc), row["name"].casefold()))
-    return rows[:limit]
+    return {"events": rows, "more": more, "limit": limit}
 
 
 # ---------------------------------------------------------------- Rund ums Event

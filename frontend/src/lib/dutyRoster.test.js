@@ -70,7 +70,7 @@ describe("Texte", () => {
     expect(rosterState({ roster: { published_version: null } }).label).toBe("Entwurf");
     expect(rosterState({ roster: { published_version: 2 }, pending: { has_changes: true } }).label).toBe("Änderungen offen");
     expect(rosterState({ roster: { published_version: 2 }, pending: { has_changes: false } }).label).toBe("Veröffentlicht");
-    expect(hintCounts([{ level: "warn" }, { level: "info" }, { level: "warn" }])).toEqual({ warn: 2, info: 1 });
+    expect(hintCounts([{ level: "warn" }, { level: "info" }, { level: "warn" }])).toEqual({ warn: 2, info: 1, all: 3 });
   });
 });
 
