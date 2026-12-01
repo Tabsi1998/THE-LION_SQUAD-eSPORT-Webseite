@@ -92,12 +92,16 @@ class ShiftUpdate(BaseModel):
 
 
 class RulesIn(BaseModel):
+    """Die Grenzen prüft services/duty_roster.update_rules - mit dem Namen des Feldes in der Meldung (Review #2635)."""
     version: int = Field(ge=0)
-    break_minutes: Optional[int] = Field(default=None, ge=0, le=24 * 60)
-    break_after_minutes: Optional[int] = Field(default=None, ge=0, le=24 * 60)
-    max_block_minutes: Optional[int] = Field(default=None, ge=0, le=24 * 60)
-    rest_minutes: Optional[int] = Field(default=None, ge=0, le=24 * 60)
-    grid_minutes: Optional[int] = Field(default=None, ge=1, le=120)
+    break_minutes: Optional[int] = Field(default=None, ge=-100000, le=100000)
+    break_after_minutes: Optional[int] = Field(default=None, ge=-100000, le=100000)
+    max_block_minutes: Optional[int] = Field(default=None, ge=-100000, le=100000)
+    rest_minutes: Optional[int] = Field(default=None, ge=-100000, le=100000)
+    grid_minutes: Optional[int] = Field(default=None, ge=-100000, le=100000)
+    # Aufbau- und Abbau-Tage vor bzw. nach dem Event (0–3).
+    setup_days: Optional[int] = Field(default=None, ge=-100000, le=100000)
+    teardown_days: Optional[int] = Field(default=None, ge=-100000, le=100000)
 
 
 class VersionIn(BaseModel):

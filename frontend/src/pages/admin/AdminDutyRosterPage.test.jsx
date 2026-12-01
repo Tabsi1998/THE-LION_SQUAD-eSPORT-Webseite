@@ -153,3 +153,27 @@ test("ohne Bereich führt der Plan zum ersten Bereich", async () => {
   expect(screen.getByTestId("duty-area-sheet")).toBeInTheDocument();
   expect(screen.getByTestId("duty-panel-bereiche")).toBeInTheDocument();
 });
+
+test("Aufbau-Tag: eigener Tag im Plan, ohne Event-Zeiten, Vorgaben mit Aufbau- und Abbau-Tagen", async () => {
+  const setup = { date: "2026-12-11", kind: "setup", title: "Aufbau", start: null, end: null, start_at: null, end_at: null, door_at: null };
+  const base = viewWith();
+  apiMock.get.mockResolvedValue({ data: viewWith({ event: { ...base.event, days: [setup, { ...DAY, kind: "event" }] },
+    roster: { ...base.roster, rules: { ...base.roster.rules, setup_days: 1, teardown_days: 0 } } }) });
+  apiMock.put.mockResolvedValue({ data: base });
+  renderPage();
+  expect(await screen.findByTestId("duty-day-summary")).toHaveTextContent("Event 10:00–22:00");
+  expect(screen.getByTestId("duty-roster-title").nextSibling).toHaveTextContent("Sa 12. Dezember");
+  fireEvent.click(screen.getByTestId("duty-day-2026-12-11"));
+  expect(screen.getByTestId("duty-day-2026-12-11")).toHaveTextContent("Aufbau");
+  expect(screen.getByTestId("duty-day-summary")).toHaveTextContent("Aufbau-Tag, ohne Event-Zeiten");
+  expect(screen.getByTestId("duty-grid")).toBeInTheDocument();
+  fireEvent.click(screen.getByTestId("duty-tab-vorgaben"));
+  fireEvent.change(screen.getByTestId("duty-rule-teardown"), { target: { value: "2" } });
+  fireEvent.change(screen.getByTestId("duty-rule-break_minutes"), { target: { value: "300" } });
+  fireEvent.click(screen.getByTestId("duty-rules-save"));
+  expect(screen.getByTestId("duty-rules-problem")).toHaveTextContent("„Pause (Minuten)“: erlaubt sind 0 bis 240 Minuten.");
+  expect(apiMock.put).not.toHaveBeenCalled();
+  fireEvent.change(screen.getByTestId("duty-rule-break_minutes"), { target: { value: "45" } });
+  fireEvent.click(screen.getByTestId("duty-rules-save"));
+  await waitFor(() => expect(apiMock.put).toHaveBeenCalledWith("/admin/events/e-1/duty/rules", expect.objectContaining({ break_minutes: 45, setup_days: 1, teardown_days: 2, version: 4 })));
+});

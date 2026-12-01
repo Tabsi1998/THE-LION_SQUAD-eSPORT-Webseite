@@ -114,3 +114,16 @@ def test_fehlende_stunde_im_maerz_dauer_aus_utc():
     with pytest.raises(duty_time.TimeError) as caught:
         duty_time.resolve(gap_day, "02:30", "03:00")
     assert "Zeitumstellung" in str(caught.value)
+
+
+def test_aufbau_und_abbau_tage_vor_und_nach_dem_event():
+    """Review #2635, Punkt 8: je Plan bis zu drei Tage davor („Aufbau“) und danach („Abbau“) - ohne Event-Zeiten."""
+    event = _event("2026-06-13T08:00:00+00:00", "2026-06-13T20:00:00+00:00")
+    days = duty_time.plan_days(event, 2, 1)
+    assert [(d["date"], d["kind"], d["title"]) for d in days] == [
+        ("2026-06-11", "setup", "Aufbau"), ("2026-06-12", "setup", "Aufbau"), ("2026-06-13", "event", ""), ("2026-06-14", "teardown", "Abbau")]
+    assert days[0]["start_at"] is None and days[0]["end_at"] is None
+    start, end = duty_time.resolve(days[1], "16:00", "22:00")
+    assert duty_time.minutes(start, end) == 360 and start.astimezone(duty_time.VIENNA).date().isoformat() == "2026-06-12"
+    assert duty_time.plan_days(event, 9, 9)[0]["date"] == "2026-06-10", "höchstens drei Tage"
+    assert duty_time.plan_days({"id": "ohne"}, 2, 2) == [], "ohne Termin keine Tage"

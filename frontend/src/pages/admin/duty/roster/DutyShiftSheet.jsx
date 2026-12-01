@@ -7,7 +7,7 @@ import { AdminSheet } from "@/components/tls/AdminSheet";
 import { FormGrid } from "@/components/tls/AdminForm";
 import { SelectField, TextField } from "@/components/tls/FormFields";
 import { PersonPicker } from "@/components/tls/PersonPicker";
-import { HINT_LABELS, dayLabel, dayOptions, durationText, rangeText, resolveShift } from "@/lib/dutyRoster";
+import { HINT_LABELS, dayLabel, dayOptions, dayWindowText, durationText, isExtraDay, rangeText, resolveShift } from "@/lib/dutyRoster";
 import { formatClock } from "@/lib/datetime";
 
 const KINDS = [["duty", "Dienst"], ["break", "Pause"]];
@@ -77,7 +77,9 @@ export function DutyShiftSheet({ view, shift = null, preset = {}, saving = false
       </FormGrid>
       {day ? (
         <p className="tls-type-small text-white/55" data-testid="duty-shift-day-window">
-          Event an diesem Tag: {day.start || "–"}{day.end ? `–${day.end}` : ""}{day.door_at ? ` · Einlass ${formatClock(day.door_at)}` : ""}
+          {isExtraDay(day)
+            ? `${dayWindowText(day)} – hier gibt es kein „außerhalb“.`
+            : `Event an diesem Tag: ${day.start || "–"}${day.end ? `–${day.end}` : ""}${day.door_at ? ` · Einlass ${formatClock(day.door_at)}` : ""}`}
         </p>
       ) : null}
       {resolved && !resolved.error ? (

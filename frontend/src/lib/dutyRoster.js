@@ -31,11 +31,12 @@ export const HINT_LABELS = {
   understaffed: "Unter Mindestbesetzung",
 };
 
+// Dieselben Grenzen wie am Server (backend/services/duty_checks.py, RULE_LIMITS).
 export const RULE_FIELDS = [
-  { key: "break_minutes", label: "Pause (Minuten)", hint: "So viel Pause braucht ein langer Diensttag." },
-  { key: "break_after_minutes", label: "Pause ab (Minuten Dienst am Tag)", hint: "Vorgabe 360 = 6 Stunden." },
-  { key: "max_block_minutes", label: "Höchstens am Stück (Minuten)", hint: "Länger ohne Pause gibt einen Hinweis." },
-  { key: "rest_minutes", label: "Ruhe zwischen zwei Tagen (Minuten)", hint: "Vorgabe 660 = 11 Stunden." },
+  { key: "break_minutes", label: "Pause (Minuten)", hint: "So viel Pause braucht ein langer Diensttag.", min: 0, max: 240 },
+  { key: "break_after_minutes", label: "Pause ab (Minuten Dienst am Tag)", hint: "Vorgabe 360 = 6 Stunden.", min: 30, max: 1440 },
+  { key: "max_block_minutes", label: "Höchstens am Stück (Minuten)", hint: "Länger ohne Pause gibt einen Hinweis.", min: 30, max: 1440 },
+  { key: "rest_minutes", label: "Ruhe zwischen zwei Tagen (Minuten)", hint: "Vorgabe 660 = 11 Stunden.", min: 0, max: 1440 },
 ];
 export const GRID_CHOICES = [5, 10, 15, 30, 60];
 
@@ -125,9 +126,11 @@ export function areaColor(area, index = 0) {
   return area?.color || AREA_COLORS[index % AREA_COLORS.length];
 }
 
-/** Die Zeitachse eines Tages im Raster: ganze Stunden um Tageszeit, Besetzung und Blöcke - mindestens sechs Stunden. */
+/** Die Zeitachse eines Tages im Raster: ganze Stunden um Tageszeit, Besetzung und Blöcke - mindestens sechs Stunden. Ein Aufbau-
+ * oder Abbau-Tag ohne Event-Zeiten (#2635) zeigt ohne Blöcke 08:00–20:00. */
 export function axisFor(day, items = []) {
-  const points = [day?.door_at, day?.start_at, day?.end_at, ...items.flatMap((item) => [item.start_at, item.end_at])]
+  const extraDay = isExtraDay(day) ? [fromViennaInput(`${day.date}T08:00`), fromViennaInput(`${day.date}T20:00`)] : [];
+  const points = [day?.door_at, day?.start_at, day?.end_at, ...extraDay, ...items.flatMap((item) => [item.start_at, item.end_at])]
     .filter(Boolean).map((value) => Date.parse(value)).filter((value) => !Number.isNaN(value));
   if (!points.length) return null;
   const hour = 60 * MINUTE_MS;
@@ -164,6 +167,18 @@ export function coverageSentence(segment) {
   if (!segment.staffed) return `${range}: ${segment.count} eingeteilt, ohne Vorgabe`;
   const wish = segment.want && segment.want !== segment.min ? `, Wunsch ${segment.want}` : "";
   return `${range}: ${segment.count} eingeteilt, mindestens ${segment.min}${wish} – ${COVERAGE[segment.state]?.word || ""}`;
+}
+
+/** Ein Aufbau- oder Abbau-Tag des Plans (#2635) - ohne Event-Zeiten. */
+export function isExtraDay(day) {
+  return day?.kind === "setup" || day?.kind === "teardown";
+}
+
+/** Was über einem Tag steht: „Event 10:00–22:00“ bzw. „Aufbau-Tag“/„Abbau-Tag“. */
+export function dayWindowText(day) {
+  if (day?.kind === "setup") return "Aufbau-Tag, ohne Event-Zeiten";
+  if (day?.kind === "teardown") return "Abbau-Tag, ohne Event-Zeiten";
+  return `Event ${day?.start || "–"}${day?.end ? `–${day.end}` : ""}`;
 }
 
 /** Die Tage, an denen eingeteilt werden kann, als Auswahl. */

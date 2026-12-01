@@ -525,3 +525,23 @@ async def test_event_mit_veroeffentlichtem_plan_laesst_sich_nicht_loeschen(flow)
     assert refused.status_code == 409 and "veröffentlichten Dienstplan" in refused.json()["detail"]
     assert await flow.db.events.count_documents({"id": event["id"]}) == 1
     assert await flow.db.duty_shifts.count_documents({"event_id": event["id"]}) == 1
+
+
+# ---------------------------------------------------------------- Aufbau und Abbau (Review #2635, Punkt 8)
+
+@pytest.mark.asyncio
+async def test_aufbau_tag_einstellen_und_dort_einteilen(flow):
+    lead = await person(flow, "Leitung", areas=["tournaments"])
+    anna = await person(flow, "Anna Helferin")
+    event = await make_event(flow)
+    view = await planned(flow, event, lead, [])
+    too_many = await flow.put(f"{base(event)}/rules", json={"version": view["roster"]["version"], "setup_days": 4})
+    assert too_many.status_code == 400 and too_many.json()["detail"] == "„Aufbau-Tage vor dem Event“: erlaubt sind 0 bis 3 Tage."
+    view = await ok(await flow.put(f"{base(event)}/rules", json={"version": view["roster"]["version"], "setup_days": 1, "teardown_days": 1}))
+    kinds = [(day["kind"], day["title"]) for day in view["event"]["days"]]
+    assert kinds == [("setup", "Aufbau"), ("event", ""), ("teardown", "Abbau")]
+    setup_day = view["event"]["days"][0]["date"]
+    area = view["roster"]["areas"][0]
+    view = await ok(await flow.post(f"{base(event)}/shifts", json={"version": view["roster"]["version"], "user_id": anna["id"], "area_id": area["id"],
+                                                                   "event_day": setup_day, "start": "16:00", "end": "20:00"}))
+    assert view["shifts"][0]["event_day"] == setup_day and view["hints"] == []

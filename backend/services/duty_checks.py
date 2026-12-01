@@ -28,6 +28,9 @@ DEFAULT_RULES = {
     "max_block_minutes": 360,
     "rest_minutes": 660,
     "grid_minutes": 15,
+    # Aufbau- und Abbau-Tage vor bzw. nach dem Event (Review #2635, Fabian): je 0–3, Vorgabe 0.
+    "setup_days": 0,
+    "teardown_days": 0,
 }
 GRID_CHOICES = (5, 10, 15, 30, 60)
 RULE_LIMITS = {
@@ -36,6 +39,14 @@ RULE_LIMITS = {
     "max_block_minutes": (30, 24 * 60),
     "rest_minutes": (0, 24 * 60),
 }
+DAY_LIMITS = {"setup_days": (0, 3), "teardown_days": (0, 3)}
+# Die Namen der Vorgaben in Fehlermeldungen - wie die Felder im Web heißen.
+RULE_LABELS = {
+    "break_minutes": "Pause (Minuten)", "break_after_minutes": "Pause ab (Minuten Dienst am Tag)",
+    "max_block_minutes": "Höchstens am Stück (Minuten)", "rest_minutes": "Ruhe zwischen zwei Tagen (Minuten)", "grid_minutes": "Raster",
+    "setup_days": "Aufbau-Tage vor dem Event", "teardown_days": "Abbau-Tage nach dem Event",
+}
+EXTRA_DAY_KINDS = ("setup", "teardown")
 WARN = "warn"
 INFO = "info"
 
@@ -172,6 +183,24 @@ def coverage(areas: list[dict], shifts: list[dict], days: list[dict]) -> dict[st
     return out
 
 
+def _event_windows(days: list[dict]) -> dict[str, tuple[datetime | None, datetime | None]]:
+    """Je Event-Tag das Zeitfenster, in dem Dienst „innerhalb“ ist: Einlass bzw. Beginn bis Ende. Schließt ein Tag nahtlos an den
+    vorigen an (ein Event über mehrere Tage ohne eigene Tage: Fr 18:00 – So 16:00), gilt das ganze Stück - ein Nachtdienst am ersten
+    Tag liegt dann nicht „außerhalb“. Aufbau- und Abbau-Tage zählen nicht."""
+    blocks: list[list] = []
+    for day in days:
+        if day.get("kind") in EXTRA_DAY_KINDS:
+            continue
+        opens = min(filter(None, (as_utc(day.get("door_at")), as_utc(day.get("start_at")))), default=None)
+        closes = as_utc(day.get("end_at"))
+        if blocks and blocks[-1][1] is not None and opens is not None and opens <= blocks[-1][1]:
+            blocks[-1][1] = closes if closes is None or closes > blocks[-1][1] else blocks[-1][1]
+            blocks[-1][2].append(day["date"])
+        else:
+            blocks.append([opens, closes, [day["date"]]])
+    return {date: (opens, closes) for opens, closes, dates in blocks for date in dates}
+
+
 def _hint(code: str, level: str, text: str, **extra) -> dict:
     return {"code": code, "level": level, "text": text, **{key: value for key, value in extra.items() if value is not None}}
 
@@ -189,6 +218,7 @@ def evaluate(*, days: list[dict], rules: dict, areas: list[dict], shifts: list[d
         if _span(shift):
             by_user.setdefault(shift.get("user_id"), []).append(shift)
 
+    windows = _event_windows(days)
     for user_id, own in sorted(by_user.items(), key=lambda item: (names.get(item[0]) or "").casefold()):
         name = names.get(user_id) or "Jemand"
         duties = [s for s in own if s.get("kind", "duty") == "duty"]
@@ -201,9 +231,10 @@ def evaluate(*, days: list[dict], rules: dict, areas: list[dict], shifts: list[d
             if not day:
                 hints.append(_hint("outside", INFO, f"{name}: Dienst {_range(*span)} ({where}) liegt an einem Tag, den das Event nicht mehr hat.",
                                    user_id=user_id, shift_ids=[shift["id"]], event_day=shift.get("event_day")))
+            elif day.get("kind") in EXTRA_DAY_KINDS:
+                pass  # Aufbau und Abbau haben keine Event-Zeiten - dort ist nichts „außerhalb“.
             else:
-                opens = min(filter(None, (as_utc(day.get("door_at")), as_utc(day.get("start_at")))), default=None)
-                closes = as_utc(day.get("end_at"))
+                opens, closes = windows.get(day["date"], (None, None))
                 if (opens and span[0] < opens) or (closes and span[1] > closes):
                     hints.append(_hint("outside", INFO, f"{name}: Dienst {_range(*span)} ({where}) liegt außerhalb der Event-Zeiten "
                                                         f"({format_clock(opens)}–{format_clock(closes) if closes else 'offen'}).",
@@ -252,11 +283,9 @@ def evaluate(*, days: list[dict], rules: dict, areas: list[dict], shifts: list[d
                                                                   f"{_hours(rules['break_after_minutes'])}"),
                                    user_id=user_id, event_day=day_date,
                                    shift_ids=[s["id"] for s in rows if s.get("kind", "duty") == "duty"]))
-        # Ruhezeit zwischen zwei aufeinanderfolgenden Tagen des Events.
+        # Ruhezeit zwischen zwei Tagen mit Dienst - über alle Tage des Plans, auch Aufbau und Abbau (Review #2635).
         dated = sorted((order[d], d) for d in per_day if d in order)
-        for (index, first_day), (next_index, second_day) in zip(dated, dated[1:]):
-            if next_index != index + 1:
-                continue
+        for (_index, first_day), (_next_index, second_day) in zip(dated, dated[1:]):
             first = _union([_span(s) for s in per_day[first_day] if s.get("kind", "duty") == "duty"])
             second = _union([_span(s) for s in per_day[second_day] if s.get("kind", "duty") == "duty"])
             if not first or not second:

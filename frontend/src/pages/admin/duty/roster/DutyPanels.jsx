@@ -37,12 +37,24 @@ export function HintList({ hints, onOpen, testId = "duty-hints", compact = false
 export function DutyRules({ view, busy, onSave }) {
   const rules = view.roster.rules || {};
   const [form, setForm] = useState(() => Object.fromEntries([...RULE_FIELDS.map((field) => [field.key, String(rules[field.key] ?? "")]),
-    ["grid_minutes", String(rules.grid_minutes ?? 15)]]));
+    ["grid_minutes", String(rules.grid_minutes ?? 15)], ["setup_days", String(rules.setup_days ?? 0)], ["teardown_days", String(rules.teardown_days ?? 0)]]));
+  const [problem, setProblem] = useState("");
   const dirty = Object.entries(form).some(([key, value]) => String(rules[key] ?? "") !== value);
+  const set = (key, value) => { setForm((current) => ({ ...current, [key]: value })); setProblem(""); };
   const submit = (event) => {
     event.preventDefault();
+    // Dieselben Grenzen wie am Server - die Meldung nennt das Feld.
+    const wrong = RULE_FIELDS.find((field) => {
+      const value = Number(form[field.key]);
+      return form[field.key] === "" || !Number.isInteger(value) || value < field.min || value > field.max;
+    });
+    if (wrong) {
+      setProblem(`„${wrong.label}“: erlaubt sind ${wrong.min} bis ${wrong.max} Minuten.`);
+      return;
+    }
     onSave(Object.fromEntries(Object.entries(form).map(([key, value]) => [key, Number(value)])));
   };
+  const dayChoices = [0, 1, 2, 3].map((value) => [String(value), value === 0 ? "keine" : value === 1 ? "1 Tag" : `${value} Tage`]);
   return (
     <form onSubmit={submit} className="max-w-2xl space-y-5" data-testid="duty-rules" noValidate>
       <p className="tls-type-small text-white/65">
@@ -50,13 +62,21 @@ export function DutyRules({ view, busy, onSave }) {
       </p>
       <FormGrid>
         {RULE_FIELDS.map((field) => (
-          <TextField key={field.key} label={field.label} type="number" min={0} max={1440} value={form[field.key]}
-            onChange={(value) => setForm((current) => ({ ...current, [field.key]: value }))} testId={`duty-rule-${field.key}`}
-            hint={`${field.hint} Jetzt: ${durationText(Number(form[field.key]) || 0)}.`} />
+          <TextField key={field.key} label={field.label} type="number" min={field.min} max={field.max} value={form[field.key]}
+            onChange={(value) => set(field.key, value)} testId={`duty-rule-${field.key}`}
+            hint={`${field.hint} Erlaubt ${field.min}–${field.max}, jetzt ${durationText(Number(form[field.key]) || 0)}`} />
         ))}
-        <SelectField label="Raster" value={form.grid_minutes} onChange={(value) => setForm((current) => ({ ...current, grid_minutes: value }))}
+        <SelectField label="Raster" value={form.grid_minutes} onChange={(value) => set("grid_minutes", value)}
           options={GRID_CHOICES.map((value) => [String(value), `${value} Minuten`])} testId="duty-rule-grid" hint="Schritte im Raster und in den Zeitfeldern." />
       </FormGrid>
+      {/* Aufbau und Abbau (#2635): eigene Tage vor und nach dem Event - dort gibt es kein „außerhalb der Event-Zeiten“. */}
+      <FormGrid>
+        <SelectField label="Aufbau-Tage vor dem Event" value={form.setup_days} onChange={(value) => set("setup_days", value)} options={dayChoices}
+          testId="duty-rule-setup" hint="Erscheinen im Plan als eigene Tage „Aufbau“." />
+        <SelectField label="Abbau-Tage nach dem Event" value={form.teardown_days} onChange={(value) => set("teardown_days", value)} options={dayChoices}
+          testId="duty-rule-teardown" hint="Erscheinen im Plan als eigene Tage „Abbau“." />
+      </FormGrid>
+      {problem ? <p className="rounded-sm border border-warn/40 bg-warn/10 px-3 py-2 tls-type-small text-white" role="alert" data-testid="duty-rules-problem">{problem}</p> : null}
       <button type="submit" disabled={busy || !dirty} data-testid="duty-rules-save" className="tls-btn tls-btn--primary inline-flex min-h-11 items-center rounded-sm px-5 tls-type-label">
         Vorgaben speichern
       </button>

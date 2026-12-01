@@ -148,3 +148,25 @@ def test_saetze_enden_mit_genau_einem_punkt():
     hints = duty_checks.evaluate(days=[DAY, NEXT], rules=RULES, areas=AREAS, shifts=long_day + late_early, names=NAMES)
     assert {"no_break", "rest"} <= set(codes(hints))
     assert all(not hint["text"].endswith("..") for hint in hints), [hint["text"] for hint in hints]
+
+
+def test_aufbau_tag_ohne_ausserhalb_aber_mit_ruhezeit():
+    """Review #2635, Punkt 8: am Aufbau-Tag gibt es kein „außerhalb“; die Ruhezeit zählt über alle Tage."""
+    setup = {"date": "2026-06-12", "start": None, "end": None, "start_at": None, "end_at": None, "door_at": None, "title": "Aufbau", "kind": "setup"}
+    event_day = {**DAY, "kind": "event"}
+    shifts = [shift("s1", "u-anna", "18:00", "23:00", day="2026-06-12"), shift("s2", "u-anna", "06:00", "10:00")]
+    hints = duty_checks.evaluate(days=[setup, event_day], rules=RULES, areas=AREAS, shifts=shifts, names=NAMES)
+    outside = [hint for hint in hints if hint["code"] == "outside"]
+    assert [hint["shift_ids"] for hint in outside] == [["s2"]], "nur der Dienst vor dem Event-Beginn, nicht der Aufbau"
+    assert "rest" in codes(hints)
+
+
+def test_nachtdienst_am_ersten_tag_eines_langen_events_ohne_tage_ist_nicht_ausserhalb():
+    """Ein Event über 24 Stunden ohne eigene Tage (Sa 10:00 – So 16:00): der Nachtdienst Sa 22:00–02:00 liegt im Event."""
+    from services import duty_time
+
+    days = duty_time.plan_days({"start_date": "2026-06-13T08:00:00+00:00", "end_date": "2026-06-14T14:00:00+00:00"})
+    start, end = duty_time.resolve(days[0], "22:00", "02:00")
+    night = [{"id": "n", "user_id": "u-anna", "area_id": "a-bar", "kind": "duty", "event_day": days[0]["date"],
+              "start_at": start.isoformat(), "end_at": end.isoformat()}]
+    assert duty_checks.evaluate(days=days, rules=RULES, areas=AREAS, shifts=night, names=NAMES) == []

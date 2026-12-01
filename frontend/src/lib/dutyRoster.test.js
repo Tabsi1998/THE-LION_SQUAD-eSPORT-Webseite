@@ -1,5 +1,5 @@
 import { runAtTestClock } from "@/testClock";
-import { axisFor, baseDate, blockLabel, coverageSentence, coverageText, crossesMidnight, dayLabel, durationText, hintCounts, lanesFor, nextDay, rangeText, resolveShift, rosterState } from "./dutyRoster";
+import { axisFor, baseDate, blockLabel, dayOptions, dayWindowText, isExtraDay, coverageSentence, coverageText, crossesMidnight, dayLabel, durationText, hintCounts, lanesFor, nextDay, rangeText, resolveShift, rosterState } from "./dutyRoster";
 
 // Dienstplan (#2635): dieselbe Zeitregel wie der Server (backend/tests/test_duty_time_unit.py) - Ende vor Beginn heißt nach
 // Mitternacht, Nachtdienst gehört in die Nacht des Tages, die Dauer kommt aus den Zeitpunkten, auch über die Zeitumstellung.
@@ -113,5 +113,18 @@ describe("kurze Blöcke (Review #2635)", () => {
       const shown = blockLabel(block(minutes), width(minutes));
       if (shown.text) expect(shown.text.length * 7.8 + 14).toBeLessThanOrEqual(width(minutes));
     }
+  });
+});
+
+describe("Aufbau und Abbau (Review #2635, Punkt 8)", () => {
+  const setup = { date: "2026-12-11", kind: "setup", title: "Aufbau", start: null, end: null, start_at: null, end_at: null };
+  it("ein Tag ohne Event-Zeiten bekommt eine Achse von 08:00 bis 20:00 und sein Wort", () => {
+    const axis = axisFor(setup, []);
+    expect(new Date(axis.start).toISOString()).toBe("2026-12-11T07:00:00.000Z");
+    expect(axis.minutes).toBe(12 * 60);
+    expect(isExtraDay(setup)).toBe(true);
+    expect(dayWindowText(setup)).toBe("Aufbau-Tag, ohne Event-Zeiten");
+    expect(dayWindowText({ date: "2026-12-12", start: "10:00", end: "22:00" })).toBe("Event 10:00–22:00");
+    expect(dayOptions([setup])).toEqual([["2026-12-11", "Fr 11. Dezember · Aufbau"]]);
   });
 });

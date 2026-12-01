@@ -15,7 +15,7 @@ import { useAuth } from "@/context/AuthContext";
 import { useDocumentTitle } from "@/hooks/useDocumentTitle";
 import { api, formatRequestError } from "@/lib/api";
 import { formatClock, formatRange } from "@/lib/datetime";
-import { dayLabel, hintCounts, rosterState } from "@/lib/dutyRoster";
+import { dayLabel, dayWindowText, hintCounts, isExtraDay, rosterState } from "@/lib/dutyRoster";
 import { CoverageLegend, DutyGrid } from "@/pages/admin/duty/roster/DutyGrid";
 import { DutyDayList } from "@/pages/admin/duty/roster/DutyDayList";
 import { DutyShiftSheet } from "@/pages/admin/duty/roster/DutyShiftSheet";
@@ -52,7 +52,9 @@ export default function AdminDutyRosterPage() {
   useDocumentTitle(view ? `Dienstplan · ${view.event.name}` : "Dienstplan", "Dienstplan für Helfer am Event.", { robots: "noindex, nofollow" });
 
   const days = view?.event?.days || [];
-  const day = days.find((row) => row.date === dayDate) || days[0] || null;
+  // Aufbau- und Abbau-Tage (#2635) gehören zum Plan, nicht zum Zeitraum des Events. Ohne Wahl öffnet der erste Event-Tag.
+  const eventDays = days.filter((row) => !isExtraDay(row));
+  const day = days.find((row) => row.date === dayDate) || eventDays[0] || days[0] || null;
   const shifts = view?.shifts || [];
   const counts = hintCounts(view?.hints || []);
   const state = rosterState(view);
@@ -197,7 +199,7 @@ export default function AdminDutyRosterPage() {
           <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-2">
             <StatusChip kind={STATE_CHIP[state.key]} label={state.label} testId="duty-roster-state" />
             <span className="tls-type-small text-white/60">
-              {days.length ? formatRange(days[0].start_at, days[days.length - 1].end_at || days[days.length - 1].start_at, { fallback: "" }) : "Noch ohne Termin"}
+              {eventDays.length ? formatRange(eventDays[0].start_at, eventDays[eventDays.length - 1].end_at || eventDays[eventDays.length - 1].start_at, { fallback: "" }) : "Noch ohne Termin"}
               {event.parent_event ? ` · gehört zu ${event.parent_event.name}` : ""}
             </span>
           </div>
@@ -298,7 +300,7 @@ function PlanPanel({ view, day, days, counts, flashId, onDay, onCreate, onEdit, 
       )}
       <div className="flex flex-wrap items-center justify-between gap-3">
         <p className="tls-type-small text-white/70" data-testid="duty-day-summary">
-          {dayLabel(day.date)} · Event {day.start || "–"}{day.end ? `–${day.end}` : ""} · {peopleToday === 1 ? "1 Person" : `${peopleToday} Personen`} eingeteilt
+          {dayLabel(day.date)} · {dayWindowText(day)} · {peopleToday === 1 ? "1 Person" : `${peopleToday} Personen`} eingeteilt
           {counts.warn ? ` · ${counts.warn === 1 ? "1 Hinweis" : `${counts.warn} Hinweise`}` : ""}
         </p>
         <button type="button" onClick={() => onCreate({ event_day: day.date })} data-testid="duty-add-shift"

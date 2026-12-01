@@ -87,7 +87,9 @@ export default function EventDutyPage() {
   }
 
   const event = data.event;
-  const eventDays = event.days || [];
+  // Aufbau- und Abbau-Tage (#2635) stehen mit ihrem Titel über den Diensten; der Zeitraum oben ist der des Events.
+  const eventDays = (event.days || []).filter((day) => !day.kind || day.kind === "event");
+  const dayTitles = Object.fromEntries((event.days || []).filter((day) => day.title).map((day) => [day.date, day.title]));
   return (
     <PublicLayout>
       <section className="mx-auto max-w-4xl px-4 py-6 pb-24 sm:px-6" data-testid="event-duty-page">
@@ -116,7 +118,7 @@ export default function EventDutyPage() {
           <div className="space-y-8">
             {days.map((day, dayIndex) => (
               <div key={day.date}>
-                <h3 className="tls-type-label mb-3 text-white/60">{dayLabel(day.date)}</h3>
+                <h3 className="tls-type-label mb-3 text-white/60">{dayLabel(day.date)}{dayTitles[day.date] ? ` · ${dayTitles[day.date]}` : ""}</h3>
                 <StaggerIn as="ul" className="space-y-3">
                   {day.blocks.map((block, index) => (
                     <li key={block.id}>

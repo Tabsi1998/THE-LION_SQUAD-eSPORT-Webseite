@@ -95,6 +95,29 @@ def event_days(event: dict | None) -> list[dict]:
     return rows
 
 
+SETUP = "setup"
+TEARDOWN = "teardown"
+EXTRA_LABELS = {SETUP: "Aufbau", TEARDOWN: "Abbau"}
+EXTRA_DAYS_MAX = 3
+
+
+def plan_days(event: dict | None, setup_days: int = 0, teardown_days: int = 0) -> list[dict]:
+    """Die Tage des Dienstplans: die Tage des Events (``kind: event``) und davor bzw. danach bis zu drei Aufbau- und Abbau-Tage
+    (``kind: setup``/``teardown``, Titel „Aufbau“/„Abbau“) - ohne Event-Zeiten; dort gilt „außerhalb der Event-Zeiten“ nicht."""
+    days = [{**day, "kind": "event"} for day in event_days(event)]
+    if not days:
+        return []
+    first, last = date.fromisoformat(days[0]["date"]), date.fromisoformat(days[-1]["date"])
+    setup = min(max(0, int(setup_days or 0)), EXTRA_DAYS_MAX)
+    teardown = min(max(0, int(teardown_days or 0)), EXTRA_DAYS_MAX)
+    extra = {"start": None, "end": None, "start_at": None, "end_at": None, "door_at": None}
+    before = [{**extra, "date": (first - ONE_DAY * offset).isoformat(), "title": EXTRA_LABELS[SETUP], "kind": SETUP}
+              for offset in range(setup, 0, -1)]
+    after = [{**extra, "date": (last + ONE_DAY * offset).isoformat(), "title": EXTRA_LABELS[TEARDOWN], "kind": TEARDOWN}
+             for offset in range(1, teardown + 1)]
+    return before + days + after
+
+
 def find_day(days: list[dict], value) -> dict | None:
     text = str(value or "").strip()
     return next((day for day in days if day.get("date") == text), None)

@@ -327,10 +327,16 @@ def outgoing(shifts: list[dict], roster: dict) -> dict[str, dict]:
     return out
 
 
+def plan_days(event: dict, roster: dict | None) -> list[dict]:
+    """Die Tage, an denen eingeteilt wird: die Tage des Events und die Aufbau- und Abbau-Tage aus den Vorgaben des Plans."""
+    rules = duty_checks.rules_of(roster)
+    return duty_time.plan_days(event, rules["setup_days"], rules["teardown_days"])
+
+
 async def admin_view(db, event: dict) -> dict:
     """Alles für die Seite der Leitung in einer Antwort: Plan, Blöcke, Besetzung, Hinweise und was beim Veröffentlichen hinausgeht."""
     roster = await load_roster(db, event)
-    days = duty_time.event_days(event)
+    days = plan_days(event, roster)
     all_shifts = await load_shifts(db, roster)
     shifts = [shift for shift in all_shifts if not shift.get("removed")]
     rules = duty_checks.rules_of(roster)
@@ -446,12 +452,14 @@ def _check_version(roster: dict, expected) -> int:
 
 async def update_rules(db, event: dict, raw: dict, expected, me: dict) -> None:
     rules = {}
-    for key, (low, high) in duty_checks.RULE_LIMITS.items():
-        if key in raw and raw[key] is not None:
-            value = int(raw[key])
-            if not low <= value <= high:
-                raise DutyError(400, f"Ein Wert der Vorgaben liegt außerhalb von {low} bis {high} Minuten.")
-            rules[key] = value
+    for limits, unit in ((duty_checks.RULE_LIMITS, "Minuten"), (duty_checks.DAY_LIMITS, "Tage")):
+        for key, (low, high) in limits.items():
+            if key in raw and raw[key] is not None:
+                value = int(raw[key])
+                if not low <= value <= high:
+                    # Die Meldung nennt das Feld (Review #2635) - wie es im Web heißt.
+                    raise DutyError(400, f"„{duty_checks.RULE_LABELS[key]}“: erlaubt sind {low} bis {high} {unit}.")
+                rules[key] = value
     if raw.get("grid_minutes") is not None:
         if int(raw["grid_minutes"]) not in duty_checks.GRID_CHOICES:
             raise DutyError(400, "Das Raster geht in 5, 10, 15, 30 oder 60 Minuten.")
@@ -465,14 +473,13 @@ async def update_rules(db, event: dict, raw: dict, expected, me: dict) -> None:
 
 
 async def create_area(db, event: dict, raw: dict, expected, me: dict) -> str:
-    days = duty_time.event_days(event)
     async with _Locked(db, event):
         roster = await load_roster(db, event)
         expected = _check_version(roster, expected)
         areas = list(roster.get("areas") or [])
         if len(areas) >= AREA_MAX:
             raise DutyError(400, f"Höchstens {AREA_MAX} Bereiche je Event.")
-        fields = await _area_fields(db, event, {**raw, "staffing": raw.get("staffing") or []}, days)
+        fields = await _area_fields(db, event, {**raw, "staffing": raw.get("staffing") or []}, plan_days(event, roster))
         area = {"id": new_id(), "description": "", "tasks": [], "location_key": None, "place": "", "contact_user_id": None,
                 "contact_phone": None, "color": None, "staffing": [], **fields}
         await _bump(db, roster, expected, me, now_utc().isoformat(), {"areas": [*areas, area]})
@@ -481,7 +488,6 @@ async def create_area(db, event: dict, raw: dict, expected, me: dict) -> str:
 
 
 async def update_area(db, event: dict, area_id: str, raw: dict, expected, me: dict) -> None:
-    days = duty_time.event_days(event)
     async with _Locked(db, event):
         roster = await load_roster(db, event)
         expected = _check_version(roster, expected)
@@ -489,7 +495,7 @@ async def update_area(db, event: dict, area_id: str, raw: dict, expected, me: di
         index = next((i for i, area in enumerate(areas) if area.get("id") == area_id), None)
         if index is None:
             raise DutyError(404, "Diesen Bereich gibt es nicht (mehr).")
-        fields = await _area_fields(db, event, raw, days, areas[index])
+        fields = await _area_fields(db, event, raw, plan_days(event, roster), areas[index])
         areas[index] = {**areas[index], **fields}
         await _bump(db, roster, expected, me, now_utc().isoformat(), {"areas": areas})
     await _audit(db, "duty.area.update", me, event, {"area_id": area_id, "fields": sorted(fields)})
@@ -536,7 +542,7 @@ async def _shift_values(db, event: dict, roster: dict, raw: dict, current: dict 
     if current is None or merged.get("user_id") != current.get("user_id"):
         if not await _active_account(db, merged.get("user_id")):
             raise DutyError(400, "Diese Person gibt es nicht (mehr).")
-    days = duty_time.event_days(event)
+    days = plan_days(event, roster)
     if not days:
         raise DutyError(409, "Das Event hat noch keinen Termin – erst Beginn und Ende des Events eintragen.")
     day = duty_time.find_day(days, merged.get("event_day"))
@@ -858,7 +864,7 @@ async def my_view(db, event: dict, user: dict | None, now: datetime | None = Non
     my_areas = {row.get("area_id") for row in mine}
     people = await _people(db, {row.get("user_id") for row in published} | {area.get("contact_user_id") for area in areas.values()})
     names = {uid: person["name"] for uid, person in people.items()}
-    days = duty_time.event_days(event)
+    days = plan_days(event, roster)
     location_names = {place["key"]: place["name"] for place in _event_head(event, days)["locations"]}
 
     def area_view(area: dict) -> dict:

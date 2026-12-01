@@ -23,6 +23,9 @@ werden.
    Unter **Besetzung** je Zeitraum, wie viele Personen der Bereich mindestens braucht und wie viele gut wären.
 3. **Vorgaben** prüfen (Reiter „Vorgaben“): 30 Minuten Pause ab 6 Stunden Dienst am Tag, höchstens 6 Stunden am Stück,
    11 Stunden Ruhe zwischen zwei Tagen, Raster 15 Minuten. Alles je Event einstellbar.
+4. **Aufbau und Abbau** (ebenfalls unter „Vorgaben“): bis zu drei **Aufbau-Tage** vor und drei **Abbau-Tage** nach dem
+   Event. Sie stehen im Plan als eigene Tage „Aufbau“ bzw. „Abbau“. Dort gibt es keine Event-Zeiten und darum auch kein
+   „außerhalb der Event-Zeiten“; Pausen und Ruhezeit zählen dort wie an jedem Tag.
 
 Das Telefon der Ansprechperson sehen nur die Eingeteilten **dieses** Bereichs und die Leitung. Es steht nie in einer Mail,
 einem Push oder öffentlich.
