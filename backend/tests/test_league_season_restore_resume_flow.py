@@ -55,7 +55,8 @@ async def test_resuming_a_broken_restore_writes_the_log_exactly_once(flow, monke
     logs = await restore_logs(flow, w["season"]["id"])
     assert again["already"] is True and len(logs) == 1
     assert logs[0]["data"]["round"] == 1 and logs[0]["data"]["applications"] == [first["id"]] and logs[0]["data"]["staffeln"] == [w["tid"]]
-    assert logs[0]["actor_id"] == w["lead"]["id"] and logs[0]["data"]["reason"] == RESTORE_REASON and logs[0]["data"]["resumed_by"]
+    assert logs[0]["actor_id"] == w["lead"]["id"] and logs[0]["data"]["reason"] == RESTORE_REASON and logs[0]["data"]["resumed"] is True
+    assert logs[0]["data"]["people"] == 2
 
 
 @pytest.mark.asyncio
@@ -74,9 +75,12 @@ async def test_a_restore_broken_while_telling_is_offered_to_resume_and_tells_the
 
     assert page["restore_pending"] is True and plan["resume"] is True and plan["can_restore"] is True
     assert plan["people"] == 2, "Captain und Vertreter haben noch keine Nachricht"
-    assert await restored_notes(flow, captain) == [] and len(await restore_logs(flow, w["season"]["id"])) == 1
+    # Ohne Nachrichten kein Protokoll (N2) - es käme sonst mit „0 Personen“.
+    assert await restored_notes(flow, captain) == [] and await restore_logs(flow, w["season"]["id"]) == []
     ok(await restore(flow, w))
-    assert len(await restored_notes(flow, captain)) == 1 and len(await restore_logs(flow, w["season"]["id"])) == 1
+    logs = await restore_logs(flow, w["season"]["id"])
+    assert len(await restored_notes(flow, captain)) == 1 and len(logs) == 1
+    assert logs[0]["data"]["people"] == 2 and logs[0]["data"]["resumed"] is True
     flow.act_as(w["lead"])
     assert ok(await flow.get(season_url(w)))["restore_pending"] is False
     assert ok(await flow.get(f"{season_url(w)}/restore-plan"))["people"] == 0

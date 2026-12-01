@@ -250,7 +250,8 @@ async def test_the_restore_answer_says_whether_dates_are_set(flow):
 # Bilder, PDF, Kalender und Ausfuhren tragen keinen JSON-Inhalt der Season - und rendern teuer.
 BINARY = re.compile(r"(image|share|pdf|png|svg|/og|ics|calendar|export|print|card|download|file|banner|avatar|logo|sitemap|feed|qr)", re.I)
 LEFTOVERS = ("cancel_history", "restore_reason", "restored_by", "cancelled_by", "before_cancel", "status_before_cancel",
-             "cancelled_predecessor_id", "restored_with_season", "season_restored", "restore_skipped", "cancelled_with_season")
+             "cancelled_predecessor_id", "restored_with_season", "season_restored", "restore_skipped", "cancelled_with_season",
+             "cancel_registration_ids", "restore_told", "restore_skipped_round", "restore_demoted", "told_registrations")
 
 
 @pytest.mark.asyncio
