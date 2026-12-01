@@ -12,7 +12,7 @@ from types import SimpleNamespace
 
 import pytest
 import pytest_asyncio
-from flow_harness import make_flow
+from flow_harness import load_application, make_flow
 from pymongo.errors import AutoReconnect
 
 from services import migrations
@@ -476,7 +476,8 @@ def test_the_start_waits_for_migrations_before_serving():
 
 @pytest.mark.asyncio
 async def test_a_failed_migration_start_stops_the_background_sweep(monkeypatch):
-    import server
+    # Über das Harness statt ``import server``: sonst hinge die Host-Prüfung an der Reihenfolge (load_application).
+    _database, server, _current_user, _optional_user = load_application()
 
     calls = []
 
