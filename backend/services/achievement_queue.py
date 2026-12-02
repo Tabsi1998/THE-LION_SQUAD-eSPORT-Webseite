@@ -259,17 +259,22 @@ def material_name(material: str | None) -> str:
     return str((__import__("achievement_catalog").MATERIALS.get(material or "") or {}).get("name") or "")
 
 
-async def _share_award_id(user_id: str, top: dict) -> str | None:
-    """Für „Legendär“ (#622): die Vergabe, deren Teilen-Karte die DM als Bild zeigt - nur wenn sie geteilt werden darf."""
-    if top.get("material") != "legendary":
-        return None
+async def _share_card(user_id: str, top: dict) -> dict:
+    """Die Teilen-Karte, die die Gratulation als Bild zeigt (#622, seit #2743 mit der echten Medaille für jedes Material):
+    ``share_award_id``, wenn die Vergabe öffentlich geteilt werden darf (Discord holt das Bild über die Adresse). Ein
+    geheimer Erfolg hat keine öffentliche Karte - die gefundene Person bekommt ihre als Anhang der Direktnachricht
+    (``share_secret_award_id``), nie unter einer Adresse für alle."""
     from services.achievement_share import share_payload
 
     db = get_db()
     award = await db.user_achievements.find_one({"user_id": user_id, "tier_code": top.get("tier_code")}, {"_id": 0, "id": 1})
     if not award or not award.get("id"):
-        return None
-    return award["id"] if await share_payload(db, award["id"]) else None
+        return {}
+    if await share_payload(db, award["id"]):
+        return {"share_award_id": award["id"]}
+    if top.get("material") == "hidden" and await share_payload(db, award["id"], {"id": user_id}):
+        return {"share_secret_award_id": award["id"]}
+    return {}
 
 
 async def _notify_user(user_id: str, rows: list[dict]) -> bool:
@@ -288,8 +293,6 @@ async def _notify_user(user_id: str, rows: list[dict]) -> bool:
             "awards": awards, "points": _points(rows), "level": max(int(row.get("level") or 1) for row in rows),
             "top": {"name": top.get("tier_name"), "material": top.get("material"), "level": int(top.get("level") or 1),
                     "rank": int(top.get("rank") or 0), "art": top.get("art"), "icon": top.get("icon")}}
-    share_id = await _share_award_id(user_id, top)
-    if share_id:
-        meta["share_award_id"] = share_id
+    meta.update(await _share_card(user_id, top))
     created = await create_user_notification(user_id, title, body, url="/profile?tab=achievements", kind="achievement", meta=meta)
     return created is not None

@@ -180,6 +180,8 @@ KINDS: dict[str, dict] = {
             "link": ("Link zum Profil oder zu den Erfolgen", "url", "{origin}/achievements"),
             "avatar": ("Profilbild der Person", "url", "{origin}/assets/brand/tls-mascot.png"),
             "material_color": ("Farbe des Materials", "color", "#B9F2FF"),
+            # Erfolge neu, Stufe 5 (#2743): das Teilen-Bild mit der echten Medaille - dasselbe wie auf der Teilen-Seite.
+            "image": ("Teilen-Bild mit der Medaille", "url", "{origin}/assets/brand/og-default.png"),
         },
         "default": {
             "color": "{material_color}",
@@ -191,6 +193,7 @@ KINDS: dict[str, dict] = {
                        {"name": "Material", "value": "{material}", "inline": True},
                        {"name": "Seltenheit", "value": "{rarity}", "inline": True}],
             "thumbnail": {"url": "{avatar}"},
+            "image": {"url": "{image}"},
             "footer": {"text": "{group} · Stand: {now}", "icon_url": "{logo}"},
         },
     },
