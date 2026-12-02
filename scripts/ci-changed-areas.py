@@ -57,6 +57,8 @@ BACKEND_READS_PREFIXES = (
     "frontend/public/assets/flags/",  # test_flag_files_unit.py, test_round_countries_unit.py
     "frontend/public/assets/brand/",  # pdf_service.py und brand_favicon.py laden das Logo daraus
     "frontend/public/.well-known/",  # test_passkeys_mobile_unit.py
+    # test_achievement_scenes_flow.py (#2741): je Szene eine Datei unter scenes/sets, benannt nach scene_id.
+    "frontend/src/components/achievements/scenes/sets/",
 )
 BACKEND_READS = {
     "frontend/src/App.jsx", "frontend/src/lib/meinBereich.js", "frontend/src/pages/public/ContactPage.jsx",  # Seiten
