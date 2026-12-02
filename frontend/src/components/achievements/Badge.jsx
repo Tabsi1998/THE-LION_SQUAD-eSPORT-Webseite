@@ -3,7 +3,7 @@ import { Motif, hasMotif } from "./badgeArt";
 import { isMedalMaterial, lookFor, rankNotches } from "./materials";
 import { MedalArt } from "./Medal";
 import { useScene } from "./scenes";
-import { LegendMedal, SealMedal, SecretMedal } from "./scenes/SceneArt";
+import { LegendMedal, PlaqueMedal, SealMedal, SecretMedal } from "./scenes/SceneArt";
 import { useInView } from "./useInView";
 import { AchievementIcon } from "@/components/tls/AchievementIcon";
 import { useReducedMotion } from "@/hooks/useLiveChanges";
@@ -86,11 +86,15 @@ export function Badge({
   const progress = Math.max(0, Math.min(100, Number(percent || 0)));
   // Erst das Motiv der Gruppe (art), dann ein Verwandter des Symbols (icon), zuletzt das Lucide-Symbol selbst.
   const motifKey = hasMotif(art) ? art : icon;
-  const medal = isMedalMaterial(look.key);
   // Stufe 3 (#2741): geheim gefunden → eigene Szene, legendär → eigenes Wappen (nur über die neutrale Kennung scene_id),
   // geheim noch nicht gefunden → das Siegel. Ohne Szene im Register bleibt das alte Abzeichen (ClassicArt).
-  const sceneKind = !locked && look.key === "hidden" ? "secret" : !locked && look.key === "legendary" ? "legendary" : null;
+  // Teil B: Negativ und Fun (`negative`) sind Blechplaketten mit eigener Szene - ihre Stufen tragen noch ihr altes Material
+  // (Bronze, alte Vergaben Geheim). Eine Plakette gibt es nur erreicht, nie als Silhouette. Geladen wird ein Baustein nur,
+  // wenn diese Medaille ihn zeigt - eine Gold-Stufe einer legendären Gruppe lädt das Wappen nicht.
+  const sceneKind = locked ? null : negative ? "negative" : look.key === "hidden" ? "secret" : look.key === "legendary" ? "legendary" : null;
   const sceneEntry = useScene(sceneKind ? scene : null, sceneKind);
+  const plaque = sceneEntry?.kind === "negative";
+  const medal = isMedalMaterial(look.key) && !plaque;
   const sealed = locked && look.key === "hidden";
   // Bewegung nur, solange man die Medaille sieht, und nie bei „Bewegung reduzieren“ (#2739).
   const reduced = useReducedMotion();
@@ -103,6 +107,7 @@ export function Badge({
     medal ? "tls-badge--medal" : "",
     sceneEntry || sealed ? "tls-badge--scene" : "",
     sealed ? "tls-badge--seal" : "",
+    plaque ? "tls-badge--plaque" : "",
     // Unter 64 px bewegt sich nur der Glanz (Review #2739) - viele kleine Medaillen auf einer Seite bleiben flüssig.
     (medal || sceneEntry || sealed) && px < 64 ? "tls-badge--small" : "",
     locked ? "tls-badge--locked" : "tls-badge--earned",
@@ -118,16 +123,18 @@ export function Badge({
       height={px}
       className={classes}
       role="img"
-      aria-label={title || `${look.name}${notches ? ` ${["", "I", "II", "III", "IV", "V", "VI", "VII"][notches]}` : ""}`}
+      aria-label={title || (plaque ? "Plakette" : "") || `${look.name}${notches ? ` ${["", "I", "II", "III", "IV", "V", "VI", "VII"][notches]}` : ""}`}
       data-testid={testId}
       data-material={look.key}
-      data-rank={notches || undefined}
+      data-rank={(!plaque && notches) || undefined}
       data-locked={locked ? "true" : undefined}
-      data-shape={medal && look.key === "diamond" ? "gem" : medal ? "coin" : sealed ? "seal" : sceneEntry ? sceneEntry.kind : undefined}
+      data-shape={medal && look.key === "diamond" ? "gem" : medal ? "coin" : sealed ? "seal" : plaque ? "plaque" : sceneEntry ? sceneEntry.kind : undefined}
       data-scene={sceneEntry?.id}
       style={{ "--badge-rim": look.rim, "--badge-glow": look.glow, "--badge-light": look.light }}
     >
-      {medal
+      {plaque
+        ? <PlaqueMedal uid={id} scene={sceneEntry} />
+        : medal
         ? <MedalArt id={id} material={look.key} locked={locked} art={motifKey} icon={icon || art} progress={progress} small={px <= 56} />
         : sealed
           ? <SealMedal uid={id} />

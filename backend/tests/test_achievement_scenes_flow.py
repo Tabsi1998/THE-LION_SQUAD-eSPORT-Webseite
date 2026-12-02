@@ -164,13 +164,103 @@ def test_jede_geheime_und_legendaere_gruppe_hat_eine_neutrale_szene():
     assert {code: groups[code]["scene_id"] for code in ids} == ids
     assert len(set(ids.values())) == len(ids)
     files = {path.stem for path in SCENE_SETS.glob("*.jsx")}
-    assert files == set(ids.values())
+    # Dazu die Blechplaketten der Negativ- und Fun-Stufen (Teil B, eigener Wächter unten).
+    assert files == set(ids.values()) | set(codes["negative"].values())
     for code, scene_id in ids.items():
         assert code.replace("_", "") not in scene_id and code not in scene_id, code
         text = (SCENE_SETS / f"{scene_id}.jsx").read_text(encoding="utf-8")
         assert (f'kind: "{"secret" if code in secret else "legendary"}"') in text, code
     # Keine andere Gruppe trägt eine Szene.
     assert {g["code"] for g in catalog.ACHIEVEMENT_GROUPS if g.get("scene_id")} == set(ids)
+
+
+# ------------------------------------------------------------------ Teil B: Blechplaketten
+
+def _negative_tiers() -> list[dict]:
+    negative = {g["code"] for g in catalog.ACHIEVEMENT_GROUPS if g.get("is_negative")}
+    return [t for t in catalog.ACHIEVEMENT_TIERS if t["group_code"] in negative]
+
+
+def test_jede_negativ_stufe_hat_eine_eigene_plakette():
+    """Teil B (#2741): jede der 50 Negativ- und Fun-Stufen trägt ihre eigene neutrale Kennung - an der Stufe, nicht an der
+    Gruppe - und im Web genau eine Datei der Art „negative“. Kennungen kommen nie doppelt vor, auch nicht mit Geheim und
+    Legendär, und verraten weder Code noch Namen."""
+    codes = json.loads(SCENE_CODES.read_text(encoding="utf-8"))
+    tiers = _negative_tiers()
+    assert len(tiers) == 50
+    assert {t["code"]: t.get("scene_id") for t in tiers} == codes["negative"] == catalog.NEGATIVE_SCENE_IDS
+    ids = list(codes["negative"].values())
+    assert len(set(ids)) == 50
+    assert not set(ids) & (set(codes["secret"].values()) | set(codes["legendary"].values()))
+    for code, scene_id in codes["negative"].items():
+        assert code.replace("neg_", "").replace("_", "") not in scene_id, code
+        text = (SCENE_SETS / f"{scene_id}.jsx").read_text(encoding="utf-8")
+        assert 'kind: "negative"' in text, code
+        assert f'"{code}"' not in text, code
+    # Die Kennung hängt an der Stufe - keine Negativ-Gruppe trägt eine.
+    assert not [g["code"] for g in catalog.ACHIEVEMENT_GROUPS if g.get("is_negative") and g.get("scene_id")]
+    assert set(catalog.SECRET_NEGATIVE_GROUPS) == {"neg_fun", "neg_secret_fun"}
+
+
+def test_scene_of_nimmt_erst_die_stufe_dann_die_gruppe():
+    assert badges.scene_of({"scene_id": "s111111"}, {"scene_id": "s222222"}) == "s111111"
+    assert badges.scene_of({}, {"scene_id": "s222222"}) == "s222222"
+    assert badges.scene_of(None, None) is None
+    assert badges.material_fields({"code": "x", "level": 1, "scene_id": "s111111"}, {"code": "g"})["scene_id"] == "s111111"
+    assert "scene_id" not in badges.material_fields({"code": "x", "level": 1}, {"code": "g"})
+
+
+@pytest.mark.asyncio
+async def test_plakette_kommt_nur_mit_der_vergebenen_stufe(flow):
+    """Die Kennung einer Plakette kommt mit der vergebenen Stufe - und die ist wie bisher für alle sichtbar, die das Profil
+    sehen dürfen, auch auf fremden Profilen samt Szene (Fabian, 02.12.2026). Vor der Vergabe steht sie nirgends (außer in der
+    Verwaltung): Die geheimen Fun-Awards und Patzer folgen damit der Geheim-Regel - keine Kennung vor dem Fund."""
+    owner = await _public_person(flow, name="Pechvogel")
+    other = await _public_person(flow, name="Zuschauerin")
+    ids = catalog.NEGATIVE_SCENE_IDS
+    for code in ("neg_ping_panic", "neg_afk"):
+        assert await badges.award_achievement(owner["id"], code)
+    unseen = [scene for code, scene in ids.items() if code not in {"neg_ping_panic", "neg_afk"}]
+    for viewer in (owner, other):
+        flow.act_as(viewer)
+        for url in ("/api/achievements/me", "/api/achievements/overview", f"/api/achievements/user/{owner['id']}", "/api/achievements/groups",
+                    "/api/achievements/me/summary", f"/api/users/public/{owner['username']}", "/api/users/public-list"):
+            res = await flow.get(url)
+            assert res.status_code == 200, url
+            assert not [s for s in unseen if s in res.text], (url, "Kennung einer nicht vergebenen Plakette")
+    flow.act_as(other)
+    assert ids["neg_ping_panic"] not in (await flow.get("/api/achievements/me")).text
+    # Auf dem fremden Profil: die vergebenen Plaketten samt Szene, für alle sichtbar.
+    foreign = (await flow.get(f"/api/achievements/user/{owner['id']}")).json()
+    foreign_tiers = {t["code"]: t for g in foreign["groups"] for t in g["tiers"]}
+    assert foreign_tiers["neg_ping_panic"]["scene_id"] == ids["neg_ping_panic"]
+    assert foreign_tiers["neg_afk"]["scene_id"] == ids["neg_afk"]
+    flow.act_as(owner)
+    me = (await flow.get("/api/achievements/me")).json()
+    tiers = {t["code"]: t for g in me["groups"] for t in g["tiers"]}
+    assert tiers["neg_ping_panic"]["scene_id"] == ids["neg_ping_panic"]
+    assert tiers["neg_afk"]["scene_id"] == ids["neg_afk"]
+    assert tiers["neg_afk"]["points"] == 0
+    awards = {a["code"]: a for a in me["awards"]}
+    assert awards["neg_ping_panic"]["scene_id"] == ids["neg_ping_panic"]
+    # Die Verwaltung sieht jede Vergabe mit ihrer Plakette.
+    admin = await flow.add_user(role="superadmin", name="Vorfallpflege")
+    flow.act_as(admin)
+    rows = {r["tier_code"]: r for r in (await flow.get("/api/admin/achievements/negative/awards")).json()}
+    assert rows["neg_ping_panic"]["scene_id"] == ids["neg_ping_panic"] and rows["neg_afk"]["scene_id"] == ids["neg_afk"]
+    tiers = {t["code"]: t for t in (await flow.get("/api/admin/achievements/tiers")).json()}
+    assert all(tiers[code]["scene_id"] == scene for code, scene in ids.items())
+
+
+@pytest.mark.asyncio
+async def test_kachel_traegt_szene_und_band_der_letzten_vergabe(flow):
+    """Nachprüfung #2741: die Dashboard-Kachel zeigt die letzte Vergabe mit Wappen bzw. Szene - dafür trägt sie die Kennung."""
+    person = await _public_person(flow, name="Kachelblick")
+    assert await badges.award_achievement(person["id"], "ehrenloewe_1")
+    flow.act_as(person)
+    summary = (await flow.get("/api/achievements/me/summary")).json()
+    last = summary["last_award"]
+    assert last["code"] == "ehrenloewe_1" and last["scene_id"] == _groups()["ehrenloewe"]["scene_id"]
 
 
 # ------------------------------------------------------------------ Zähler und Auslöser

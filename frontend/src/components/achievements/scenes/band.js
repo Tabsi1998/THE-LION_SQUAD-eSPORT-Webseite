@@ -9,8 +9,12 @@ export function viennaYear(value) {
 
 /**
  * Was eine Medaille für Szene bzw. Wappen braucht (#2741): die neutrale Kennung, das Jahr der Saison für das Band und
- * das Jahr der Vergabe. Für jede Stelle, an der ein Abzeichen eine Vergabe zeigt: <Badge {...sceneProps(award)} />.
+ * das Jahr der Vergabe - und (Teil B) ob es eine Negativ- bzw. Fun-Plakette ist. Für jede Stelle, an der ein Abzeichen eine
+ * Vergabe zeigt: <Badge {...sceneProps(award)} />.
  */
 export function sceneProps(award) {
-  return { scene: award?.scene_id, year: award?.band_year, awardYear: viennaYear(award?.earned_at) };
+  return {
+    scene: award?.scene_id, year: award?.band_year, awardYear: viennaYear(award?.earned_at),
+    negative: Boolean(award?.is_negative || award?.negative),
+  };
 }

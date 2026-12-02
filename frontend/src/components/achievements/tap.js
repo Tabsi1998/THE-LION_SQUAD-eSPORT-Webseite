@@ -78,6 +78,14 @@ export function canPlayTap(award) {
   return true;
 }
 
+/**
+ * Die Beschriftung der Antipp-Fläche: „<Name> feiern“ - bei Negativ- und Fun-Plaketten (#2741, Teil B) „<Name> antippen“,
+ * denn ein Missgeschick feiert man nicht.
+ */
+export function tapLabel(award, name = award?.name || "Medaille") {
+  return award?.negative || award?.is_negative ? `${name} antippen` : `${name} feiern`;
+}
+
 function medalOf(target) {
   return target.matches?.("svg") ? target : target.querySelector?.("svg") || target;
 }

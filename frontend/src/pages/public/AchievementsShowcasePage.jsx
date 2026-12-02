@@ -441,7 +441,7 @@ function CategoryRow({ category, own, progress = null, index = 0, negativeCount 
   }
   const width = Math.max(0, Math.min(100, percent));
   const detail = isNegative
-    ? "Nur für dich sichtbar"
+    ? "Kleine Missgeschicke – im Profil für alle sichtbar"
     : isHidden
       ? "Zeigen sich erst, wenn du sie gefunden hast"
       : [

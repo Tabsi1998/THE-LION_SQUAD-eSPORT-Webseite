@@ -125,6 +125,58 @@ export function SealMedal({ uid }) {
   );
 }
 
+// ------------------------------------------------------------------ Negativ & Fun (Teil B)
+
+const PLATE = "M14 18 H80 L88 26 V82 Q88 88 82 88 H18 Q12 88 12 82 V24 Q12 18 18 18Z";
+const FIELD = "M18 24 H78 L82 28 V80 H18Z";
+const RIVETS = [[16, 22], [84, 30], [16, 84], [84, 84]];
+
+/**
+ * Negativ und Fun: keine Medaille, sondern eine verbeulte Blechplakette - schief, mit Klebeband, Nieten und einer Delle,
+ * im dunklen Feld (18–82 × 24–80) die eigene Szene. Der Rand trägt die Farbe der Szene (`acc`), ohne Kerben und ohne
+ * Strahlen (Fabian, 02.12.2026). Der Schatten ist ein stiller Pfad - kein drop-shadow, denn beim Antippen wackelt die
+ * ganze Plakette.
+ */
+export function PlaqueMedal({ uid, scene }) {
+  const { Scene } = scene;
+  const [top, bottom] = scene.field || ["#1b1e24", "#0f1114"];
+  return (
+    <>
+      <defs>
+        <linearGradient id={`${uid}-tin`} x1="0" y1="0" x2="1" y2="1">
+          <stop offset="0" stopColor="#a3aab3" />
+          <stop offset="0.45" stopColor="#5f666f" />
+          <stop offset="0.7" stopColor="#7d848e" />
+          <stop offset="1" stopColor="#3a3f47" />
+        </linearGradient>
+        <linearGradient id={`${uid}-field`} x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0" stopColor={top} />
+          <stop offset="1" stopColor={bottom} />
+        </linearGradient>
+        <clipPath id={`${uid}-plate`}><path d={FIELD} /></clipPath>
+      </defs>
+      <g transform="rotate(-6 50 50)" data-plaque>
+        <path d={PLATE} fill="#000" opacity="0.4" transform="translate(1.6 2.2)" />
+        <path d={PLATE} fill={`url(#${uid}-tin)`} stroke={scene.acc} strokeOpacity="0.6" strokeWidth="1.6" />
+        <path d="M80 18 L88 26 L81 25Z" fill="#c7ccd3" opacity="0.7" />
+        <ellipse cx="30" cy="85" rx="7" ry="1.3" fill="#fff" opacity="0.16" />
+        <path d={FIELD} fill={`url(#${uid}-field)`} />
+        <g clipPath={`url(#${uid}-plate)`} data-scene-body>
+          <Scene uid={uid} />
+        </g>
+        <path d={FIELD} fill="none" stroke="#000" strokeOpacity="0.45" strokeWidth="0.8" />
+        {RIVETS.map(([x, y]) => (
+          <g key={`${x}-${y}`}>
+            <circle cx={x} cy={y} r="1.7" fill="#7a5a3a" />
+            <circle cx={x - 0.5} cy={y - 0.5} r="0.6" fill="#e8c9a0" opacity="0.8" />
+          </g>
+        ))}
+      </g>
+      <rect x="6" y="6" width="22" height="8" rx="1" fill="#e8dcb0" opacity="0.88" transform="rotate(-38 17 10)" />
+    </>
+  );
+}
+
 // ------------------------------------------------------------------ Legendär
 
 const OAK = "M-6 0 q1.5 -2.6 3 -1 q1 -2.2 3 -.6 q1.4 -2 3 0 l0 0 q-1.6 2 -3 0 q-1 2.2 -3 .6 q-1.5 2.6 -3 1z";

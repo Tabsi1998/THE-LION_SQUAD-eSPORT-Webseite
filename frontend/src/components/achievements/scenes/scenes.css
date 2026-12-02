@@ -4,7 +4,7 @@
    unter 64 px nur der Glanz. Dauern sind Vielfache von --tls-motion-mid (240 ms): --d ist die Dauer, --w die Verzögerung
    (negativ = schon unterwegs), beides als Faktor am Element. Ohne Bewegung steht jede Szene als ruhiges Bild da. */
 
-.tls-sc { transform-box: fill-box; transform-origin: center; }
+.tls-sc, .tls-tp { transform-box: fill-box; transform-origin: center; }
 .tls-sc--vb { transform-box: view-box; }
 /* Flammenzungen wachsen aus ihrem Fuß. */
 .tls-sc.tls-sc-tongue { transform-origin: 50% 100%; }
@@ -101,6 +101,82 @@
 @keyframes tls-sc-gem { 0%, 100% { opacity: 0; } 50% { opacity: 0.6; } }
 @keyframes tls-sc-leaf { 0% { opacity: 0; transform: translate(0, 0) rotate(0deg); } 15% { opacity: 1; } 100% { opacity: 0; transform: translate(8px, 26px) rotate(160deg); } }
 
+/* ------------------------------------------------------------------ Blechplakette (Negativ und Fun, Teil B)
+   Die Plakette wackelt beim Antippen als Ganzes (sceneBurst.js) - darum kein drop-shadow am <svg>, der Schatten ist ein
+   stiller Pfad in der Plakette. Eigene Ruhebewegungen der Szenen und die Momente beim Antippen (data-tapped). */
+.tls-badge--plaque.tls-badge--earned { filter: none; }
+
+.tls-badge--animate .tls-sc-bump { animation: tls-sc-bump calc(var(--tls-motion-mid) * var(--d, 10)) var(--tls-ease-move) calc(var(--tls-motion-mid) * var(--w, 0)) infinite; }
+.tls-badge--animate .tls-sc-crawl { animation: tls-sc-crawl calc(var(--tls-motion-mid) * var(--d, 37)) linear calc(var(--tls-motion-mid) * var(--w, 0)) infinite; }
+.tls-badge--animate .tls-sc-ghost { animation: tls-sc-ghost calc(var(--tls-motion-mid) * var(--d, 14)) var(--tls-ease-move) calc(var(--tls-motion-mid) * var(--w, 0)) infinite; }
+.tls-badge--animate .tls-sc-jitter { animation: tls-sc-jitter calc(var(--tls-motion-mid) * var(--d, 12)) linear calc(var(--tls-motion-mid) * var(--w, 0)) infinite; }
+.tls-badge--animate .tls-sc-arc { animation: tls-sc-arc calc(var(--tls-motion-mid) * var(--d, 14)) var(--tls-ease-move) calc(var(--tls-motion-mid) * var(--w, 0)) infinite; }
+.tls-badge--animate .tls-sc-swap { animation: tls-sc-swap calc(var(--tls-motion-mid) * var(--d, 8)) linear calc(var(--tls-motion-mid) * var(--w, 0)) infinite; }
+.tls-badge--animate .tls-sc-flash { animation: tls-sc-flash calc(var(--tls-motion-mid) * var(--d, 4)) linear calc(var(--tls-motion-mid) * var(--w, 0)) infinite; }
+.tls-badge--animate .tls-sc-grow { animation: tls-sc-grow calc(var(--tls-motion-mid) * var(--d, 16)) var(--tls-ease-move) calc(var(--tls-motion-mid) * var(--w, 0)) infinite; }
+.tls-badge--animate .tls-sc-sink { animation: tls-sc-sink calc(var(--tls-motion-mid) * var(--d, 25)) linear calc(var(--tls-motion-mid) * var(--w, 0)) infinite; }
+.tls-badge--animate .tls-sc-flap { animation: tls-sc-flap calc(var(--tls-motion-mid) * var(--d, 2)) var(--tls-ease-move) calc(var(--tls-motion-mid) * var(--w, 0)) infinite; }
+.tls-badge--animate .tls-sc-nudge { animation: tls-sc-nudge calc(var(--tls-motion-mid) * var(--d, 8)) var(--tls-ease-move) calc(var(--tls-motion-mid) * var(--w, 0)) infinite; }
+
+@keyframes tls-sc-bump { 0%, 30% { transform: translateX(-10px); } 48% { transform: translateX(4px); } 54% { transform: translateX(1px) rotate(-3deg); } 62%, 100% { transform: translateX(3px); } }
+@keyframes tls-sc-crawl { 0% { opacity: 0; transform: translateX(0); } 8%, 88% { opacity: 1; } 100% { opacity: 0; transform: translateX(var(--x, 30px)); } }
+@keyframes tls-sc-ghost { 0%, 100% { opacity: 0.85; } 50% { opacity: 0.2; } }
+@keyframes tls-sc-jitter { 0%, 78%, 100% { transform: translate(0, 0); } 82% { transform: translate(0.6px, -0.5px); } 86% { transform: translate(-0.6px, 0.4px); } 90% { transform: translate(0.5px, 0.5px); } 94% { transform: translate(-0.4px, -0.4px); } }
+@keyframes tls-sc-arc {
+  0% { opacity: 0; transform: translate(0, 0) rotate(0deg); }
+  10% { opacity: 1; }
+  45% { transform: translate(calc(var(--x, 30px) * 0.5), var(--y, -16px)) rotate(200deg); }
+  75% { opacity: 1; transform: translate(var(--x, 30px), 0) rotate(380deg); }
+  90%, 100% { opacity: 0; transform: translate(var(--x, 30px), 0) rotate(380deg); }
+}
+@keyframes tls-sc-swap { 0%, 46% { opacity: 1; } 50%, 96% { opacity: 0; } 100% { opacity: 1; } }
+@keyframes tls-sc-flash { 0%, 49% { opacity: 1; } 50%, 100% { opacity: 0.15; } }
+@keyframes tls-sc-grow { 0% { transform: scaleY(0.3); } 80%, 100% { transform: scaleY(1); } }
+@keyframes tls-sc-sink { 0% { opacity: 0; transform: translateY(0); } 10%, 85% { opacity: 1; } 100% { opacity: 0; transform: translateY(var(--y, 8px)); } }
+@keyframes tls-sc-flap { 0%, 100% { transform: scaleX(1); } 50% { transform: scaleX(-1); } }
+@keyframes tls-sc-nudge { 0%, 60%, 100% { transform: translate(0, 0); } 70% { transform: translate(var(--x, 2px), var(--y, 0px)); } 80% { transform: translate(0, 0); } 88% { transform: translate(var(--x, 2px), var(--y, 0px)); } }
+
+/* Antippen: die Teile der Szene spielen ihren Moment, solange die Plakette angetippt ist (data-tapped, sceneBurst.js).
+   --tw ist die Verzögerung als Vielfaches von --tls-motion-fast. Teile, die nur beim Antippen auftauchen, ruhen unsichtbar. */
+.tls-tp-show, .tls-tp-drop, .tls-tp-fly { opacity: 0; }
+[data-tapped] .tls-tp-spin { animation: tls-tp-spin calc(var(--tls-motion-slow) * 2.4) var(--tls-ease-move) calc(var(--tls-motion-fast) * var(--tw, 0)) both; }
+[data-tapped] .tls-tp-pop { animation: tls-tp-pop calc(var(--tls-motion-slow) * 1.8) var(--tls-ease) calc(var(--tls-motion-fast) * var(--tw, 0)) both; }
+[data-tapped] .tls-tp-hop { animation: tls-tp-hop calc(var(--tls-motion-slow) * 2) var(--tls-ease) calc(var(--tls-motion-fast) * var(--tw, 0)) both; }
+[data-tapped] .tls-tp-drop { animation: tls-tp-drop calc(var(--tls-motion-slow) * 4) var(--tls-ease) calc(var(--tls-motion-fast) * var(--tw, 0)) both; }
+[data-tapped] .tls-tp-show { animation: tls-tp-show calc(var(--tls-motion-slow) * 4) var(--tls-ease) calc(var(--tls-motion-fast) * var(--tw, 0)) both; }
+[data-tapped] .tls-tp-hide { animation: tls-tp-hide calc(var(--tls-motion-slow) * 4) var(--tls-ease) calc(var(--tls-motion-fast) * var(--tw, 0)) both; }
+[data-tapped] .tls-tp-shake { animation: tls-tp-shake calc(var(--tls-motion-slow) * 2) linear calc(var(--tls-motion-fast) * var(--tw, 0)) both; }
+[data-tapped] .tls-tp-flip { animation: tls-tp-flip calc(var(--tls-motion-slow) * 2.4) var(--tls-ease-move) calc(var(--tls-motion-fast) * var(--tw, 0)) both; }
+[data-tapped] .tls-tp-slide { animation: tls-tp-slide calc(var(--tls-motion-slow) * 3.2) var(--tls-ease-move) calc(var(--tls-motion-fast) * var(--tw, 0)) both; }
+[data-tapped] .tls-tp-fall { animation: tls-tp-fall calc(var(--tls-motion-slow) * 4) var(--tls-ease) calc(var(--tls-motion-fast) * var(--tw, 0)) both; }
+[data-tapped] .tls-tp-zoom { animation: tls-tp-zoom calc(var(--tls-motion-slow) * 2.6) var(--tls-ease) calc(var(--tls-motion-fast) * var(--tw, 0)) both; }
+[data-tapped] .tls-tp-tilt { animation: tls-tp-tilt calc(var(--tls-motion-slow) * 3) var(--tls-ease-move) calc(var(--tls-motion-fast) * var(--tw, 0)) both; }
+[data-tapped] .tls-tp-squeeze { animation: tls-tp-squeeze calc(var(--tls-motion-slow) * 2.2) var(--tls-ease) calc(var(--tls-motion-fast) * var(--tw, 0)) both; }
+[data-tapped] .tls-tp-fly { animation: tls-tp-fly calc(var(--tls-motion-slow) * 3) var(--tls-ease) calc(var(--tls-motion-fast) * var(--tw, 0)) both; }
+[data-tapped] .tls-tp-swing { animation: tls-tp-swing calc(var(--tls-motion-slow) * 3) var(--tls-ease-move) calc(var(--tls-motion-fast) * var(--tw, 0)) both; }
+[data-tapped] .tls-tp-lift { animation: tls-tp-lift calc(var(--tls-motion-slow) * 3.2) var(--tls-ease-move) calc(var(--tls-motion-fast) * var(--tw, 0)) both; }
+[data-tapped] .tls-tp-dim { animation: tls-tp-dim calc(var(--tls-motion-slow) * 3.6) var(--tls-ease) calc(var(--tls-motion-fast) * var(--tw, 0)) both; }
+[data-tapped] .tls-tp-jelly { animation: tls-tp-jelly calc(var(--tls-motion-slow) * 2.6) var(--tls-ease) calc(var(--tls-motion-fast) * var(--tw, 0)) both; }
+
+@keyframes tls-tp-spin { from { transform: rotate(0deg); } to { transform: rotate(var(--a, 360deg)); } }
+@keyframes tls-tp-pop { 0%, 100% { transform: scale(1); } 30% { transform: scale(var(--k, 1.35)); } 55% { transform: scale(0.94); } 75% { transform: scale(1.04); } }
+@keyframes tls-tp-hop { 0%, 100% { transform: translateY(0); } 30% { transform: translateY(var(--y, -8px)); } 55% { transform: translateY(0); } 70% { transform: translateY(calc(var(--y, -8px) * 0.25)); } 85% { transform: translateY(0); } }
+@keyframes tls-tp-drop { 0% { opacity: 0; transform: translateY(-14px); } 20% { opacity: 1; transform: translateY(0); } 28% { transform: translateY(-2px); } 36%, 80% { opacity: 1; transform: translateY(0); } 100% { opacity: 0; transform: translateY(0); } }
+@keyframes tls-tp-show { 0% { opacity: 0; transform: scale(0.85); } 14% { opacity: 1; transform: scale(1.08); } 24%, 80% { opacity: 1; transform: scale(1); } 100% { opacity: 0; transform: scale(1); } }
+@keyframes tls-tp-hide { 0%, 100% { opacity: 1; } 14%, 76% { opacity: 0; } }
+@keyframes tls-tp-shake { 0%, 100% { transform: translate(0, 0) rotate(0deg); } 10%, 30%, 50%, 70% { transform: translate(-1.4px, 0) rotate(-6deg); } 20%, 40%, 60%, 80% { transform: translate(1.4px, 0) rotate(6deg); } 90% { transform: rotate(-2deg); } }
+@keyframes tls-tp-flip { 0%, 100% { transform: scaleX(1); } 40%, 60% { transform: scaleX(-1); } }
+@keyframes tls-tp-slide { 0%, 100% { transform: translate(0, 0); } 30%, 70% { transform: translate(var(--x, 10px), var(--y, 0px)); } }
+@keyframes tls-tp-fall { 0% { opacity: 1; transform: translate(0, 0) rotate(0deg); } 45% { opacity: 1; transform: translate(var(--x, 4px), var(--y, 18px)) rotate(var(--a, 70deg)); } 60%, 85% { opacity: 0; transform: translate(var(--x, 4px), var(--y, 18px)) rotate(var(--a, 70deg)); } 86% { opacity: 0; transform: translate(0, 0); } 100% { opacity: 1; transform: translate(0, 0); } }
+@keyframes tls-tp-zoom { 0%, 100% { transform: scale(1); } 35%, 55% { transform: scale(var(--k, 2)); } }
+@keyframes tls-tp-tilt { 0%, 100% { transform: rotate(0deg); } 25%, 70% { transform: rotate(var(--a, -20deg)); } }
+@keyframes tls-tp-squeeze { 0%, 100% { transform: scale(1); } 35% { transform: scale(0.72); } 60% { transform: scale(1.12); } 80% { transform: scale(0.97); } }
+@keyframes tls-tp-fly { 0% { opacity: 0; transform: translate(0, 0) rotate(0deg) scale(0.8); } 15% { opacity: 1; } 100% { opacity: 0; transform: translate(var(--x, 16px), var(--y, -16px)) rotate(var(--a, 90deg)) scale(1); } }
+@keyframes tls-tp-swing { 0%, 100% { transform: rotate(0deg); } 20% { transform: rotate(var(--a, 18deg)); } 40% { transform: rotate(calc(var(--a, 18deg) * -0.8)); } 60% { transform: rotate(calc(var(--a, 18deg) * 0.5)); } 80% { transform: rotate(calc(var(--a, 18deg) * -0.2)); } }
+@keyframes tls-tp-lift { 0%, 100% { transform: translate(0, 0); } 35%, 70% { transform: translate(var(--x, 0px), var(--y, -10px)); } }
+@keyframes tls-tp-dim { 0%, 100% { opacity: 1; } 20%, 75% { opacity: 0.12; } }
+@keyframes tls-tp-jelly { 0%, 100% { transform: scale(1, 1); } 15% { transform: scale(1.18, 0.84); } 30% { transform: scale(0.88, 1.14); } 45% { transform: scale(1.1, 0.92); } 60% { transform: scale(0.95, 1.05); } 75% { transform: scale(1.03, 0.98); } }
+
 /* ------------------------------------------------------------------ Antippen (sceneBurst.js)
    Die Ebene liegt fest über der Seite (wie .tls-medal-burst) - nichts wird am Rand einer Karte abgeschnitten. Eigene Teile
    je Szene: ein kleines Bild (SVG) mit einer von wenigen Bewegungen, dazu die Teilchen. Legendär: alles doppelt so weit. */
@@ -149,6 +225,19 @@
 @keyframes tls-scene-boo { 0% { opacity: 0; transform: translateY(10px) scale(0.6); } 30% { opacity: 1; transform: translateY(-14px) scale(1.1); } 55% { transform: translateY(-20px) rotate(-8deg) scale(1); } 75% { opacity: 1; transform: translateY(-24px) rotate(6deg); } 100% { opacity: 0; transform: translateY(-50px) scale(0.8); } }
 @keyframes tls-scene-slam { 0% { opacity: 0; transform: translateY(-16px) scale(1.2); } 30% { opacity: 1; transform: translateY(0) scale(0.95); } 45% { transform: translateY(-3px) scale(1); } 80% { opacity: 1; } 100% { opacity: 0; transform: translateY(0) scale(1); } }
 @keyframes tls-scene-glow { 0% { opacity: 0; transform: scale(0.5); } 25% { opacity: 1; } 100% { opacity: 0; transform: scale(1.3); } }
+
+/* Bilder der Blechplaketten (Teil B): ziehen vorbei, flattern herab, wackeln wie Pudding, fliegen im Bogen hinaus, ruckeln. */
+.tls-scene-fx--drift { animation: tls-scene-drift calc(var(--tls-motion-slow) * 3.3) var(--tls-ease-move) calc(var(--tls-motion-fast) * var(--i, 0)) both; }
+.tls-scene-fx--fall { animation: tls-scene-fall calc(var(--tls-motion-slow) * 3.3) var(--tls-ease) calc(var(--tls-motion-fast) * var(--i, 0)) both; }
+.tls-scene-fx--wiggle { animation: tls-scene-wiggle calc(var(--tls-motion-slow) * 3) var(--tls-ease) calc(var(--tls-motion-fast) * var(--i, 0)) both; }
+.tls-scene-fx--toss { animation: tls-scene-toss calc(var(--tls-motion-slow) * 3) var(--tls-ease) calc(var(--tls-motion-fast) * var(--i, 0)) both; }
+.tls-scene-fx--lag { animation: tls-scene-lag calc(var(--tls-motion-slow) * 3) linear calc(var(--tls-motion-fast) * var(--i, 0)) both; }
+
+@keyframes tls-scene-drift { 0% { opacity: 0; transform: translateX(-46px); } 20%, 75% { opacity: 1; } 100% { opacity: 0; transform: translateX(46px); } }
+@keyframes tls-scene-fall { 0% { opacity: 0; transform: translateY(-46px) rotate(-20deg); } 20% { opacity: 1; } 45% { transform: translateY(-14px) rotate(16deg); } 70% { opacity: 1; transform: translateY(6px) rotate(-8deg); } 100% { opacity: 0; transform: translateY(20px) rotate(4deg); } }
+@keyframes tls-scene-wiggle { 0% { opacity: 0; transform: scale(0.7); } 15% { opacity: 1; transform: scale(1.15, 0.88); } 30% { transform: scale(0.9, 1.12); } 45% { transform: scale(1.06, 0.95); } 60% { transform: scale(1); } 80% { opacity: 1; } 100% { opacity: 0; transform: scale(1); } }
+@keyframes tls-scene-toss { 0% { opacity: 0; transform: translate(0, 0) rotate(0deg); } 15% { opacity: 1; } 50% { transform: translate(calc(var(--dx, 40px) * 0.6), -36px) rotate(160deg); } 80% { opacity: 1; } 100% { opacity: 0; transform: translate(var(--dx, 40px), 6px) rotate(320deg); } }
+@keyframes tls-scene-lag { 0%, 9% { opacity: 0; transform: translate(0, 0); } 10%, 29% { opacity: 1; transform: translate(-6px, 2px); } 30%, 49% { opacity: 1; transform: translate(4px, -3px); } 50%, 79% { opacity: 1; transform: translate(0, 0); } 80%, 100% { opacity: 0; transform: translate(0, 0); } }
 
 /* Teilchen, die es bei Holz bis Diamant nicht gibt - die übrigen (dot, star, chip, coin, confetti, shard, streak, ember)
    zeichnet medal-burst.css. */
@@ -200,6 +289,36 @@
   .tls-badge--animate .tls-sc-facet,
   .tls-badge--animate .tls-sc-warm,
   .tls-badge--animate .tls-sc-gem,
-  .tls-badge--animate .tls-sc-leaf { animation: none !important; }
+  .tls-badge--animate .tls-sc-leaf,
+  .tls-badge--animate .tls-sc-bump,
+  .tls-badge--animate .tls-sc-crawl,
+  .tls-badge--animate .tls-sc-ghost,
+  .tls-badge--animate .tls-sc-jitter,
+  .tls-badge--animate .tls-sc-arc,
+  .tls-badge--animate .tls-sc-swap,
+  .tls-badge--animate .tls-sc-flash,
+  .tls-badge--animate .tls-sc-grow,
+  .tls-badge--animate .tls-sc-sink,
+  .tls-badge--animate .tls-sc-flap,
+  .tls-badge--animate .tls-sc-nudge,
+  [data-tapped] .tls-tp,
+  [data-tapped] .tls-tp-spin,
+  [data-tapped] .tls-tp-pop,
+  [data-tapped] .tls-tp-hop,
+  [data-tapped] .tls-tp-drop,
+  [data-tapped] .tls-tp-show,
+  [data-tapped] .tls-tp-hide,
+  [data-tapped] .tls-tp-shake,
+  [data-tapped] .tls-tp-flip,
+  [data-tapped] .tls-tp-slide,
+  [data-tapped] .tls-tp-fall,
+  [data-tapped] .tls-tp-zoom,
+  [data-tapped] .tls-tp-tilt,
+  [data-tapped] .tls-tp-squeeze,
+  [data-tapped] .tls-tp-fly,
+  [data-tapped] .tls-tp-swing,
+  [data-tapped] .tls-tp-lift,
+  [data-tapped] .tls-tp-dim,
+  [data-tapped] .tls-tp-jelly { animation: none !important; }
   .tls-scene-fx { display: none; }
 }

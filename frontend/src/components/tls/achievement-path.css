@@ -204,6 +204,19 @@ button.tls-path__compact-medal:focus-visible { outline: 2px solid var(--tls-bran
   button.tls-path__compact-medal:hover { transform: translateY(-3px); }
 }
 .tls-path__compact-medal .tls-badge { width: 56px; height: 56px; }
+/* Am Handy (#2741, Teil B): Punkte und Datum rücken unter den Text - sonst bleibt dem Namen kaum eine Spalte. */
+@media (max-width: 639px) {
+  .tls-path__compact { flex-wrap: wrap; }
+  .tls-path__compact > :last-child {
+    display: flex;
+    flex-basis: 100%;
+    flex-wrap: wrap;
+    justify-content: flex-start;
+    gap: 4px 12px;
+    padding-left: 70px;
+    text-align: left;
+  }
+}
 @media (min-width: 640px) {
   .tls-path__compact-medal .tls-badge { width: 64px; height: 64px; }
 }
