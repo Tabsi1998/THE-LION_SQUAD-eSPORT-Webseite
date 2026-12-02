@@ -68,7 +68,7 @@ def home_rule_problem(tournament: dict, match: dict, proposal: dict, rules: dict
         return "Spiel läuft oder ist entschieden"
     if league_schedule.is_fixed(match):
         return "Termin steht fest"
-    due = response_deadline(tournament, proposal.get("created_at"), int(rules["home_rule_hours"]))
+    due = response_deadline(tournament, proposal.get("created_at"), int(rules["home_rule_hours"]), rests=True)
     if not due or due > now:
         return "Frist läuft noch"
     moment = league_schedule._moment(proposal.get("scheduled_at"))
@@ -141,7 +141,7 @@ async def home_rule(db, tournament: dict, rules: dict, now: datetime) -> int:
     ).to_list(3000)
     due = []
     for proposal in proposals:
-        deadline = response_deadline(tournament, proposal.get("created_at"), int(rules["home_rule_hours"]))
+        deadline = response_deadline(tournament, proposal.get("created_at"), int(rules["home_rule_hours"]), rests=True)
         if deadline and deadline <= now:
             due.append(proposal)
     if not due:
@@ -167,8 +167,9 @@ async def expire_requests(db, tournament: dict, now: datetime) -> int:
     count = 0
     for match in matches:
         request = league_schedule.pending_request(match)
-        # Die Dauer einer zurückgenommenen Absage (#2766) zählt nicht: Der Antrag läuft um sie länger.
-        moment = after_rests(tournament, league_schedule._moment((request or {}).get("from_at")), since=(request or {}).get("requested_at"))
+        # Der alte Termin ist ein fester Zeitpunkt, keine Frist (Review #2766): Auch nach einer zurückgenommenen Absage endet der Antrag dort -
+        # wie Matchseite und Annehmen (``league_schedule``) es rechnen.
+        moment = league_schedule._moment((request or {}).get("from_at"))
         if request and moment and moment <= now:
             await league_schedule._close_request(db, match, request["id"], "expired", now)
             count += 1

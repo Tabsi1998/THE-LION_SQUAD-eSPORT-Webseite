@@ -104,6 +104,11 @@ async def sweep(db, tournaments: list[dict] | None = None, *, now: datetime | No
         if not ids:
             return {"auto": 0}
         query["tournament_id"] = {"$in": ids}
+    else:
+        # Abgesagte Staffeln (#2766) gar nicht erst laden - sonst fände der 10-Sekunden-Job dieselben Vetos immer wieder und holte die Sperre.
+        cancelled = await db.tournaments.distinct("id", {"status": "cancelled", "league_context": {"$type": "object"}})
+        if cancelled:
+            query["tournament_id"] = {"$nin": cancelled}
     rows = await db.matches_v2.find(query, {"_id": 0, "id": 1, "tournament_id": 1}).to_list(500)
     counts = {"auto": 0}
     for row in rows:
