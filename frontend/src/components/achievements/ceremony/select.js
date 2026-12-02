@@ -247,14 +247,10 @@ export function planItem(tier) {
   };
 }
 
-const ROMAN = ["", "I", "II", "III", "IV", "V", "VI", "VII"];
-
-/** Material und Rang als Wort: „Gold V“, „Diamant VII“ - Legendär und Geheim ohne Zahl. */
+/** Das Material als Wort: „Gold“, „Diamant“ - ohne Zahl (Fabian, 02.12.2026: die Zahl steht schon im Namen der Stufe). */
 export function materialLabel(tier, material = materialOf(tier)) {
   const look = MATERIAL_LOOKS[material] || MATERIAL_LOOKS.gold;
-  const rank = rankOf(tier);
-  const name = tier?.material_name || look.name;
-  return material !== "legendary" && material !== "hidden" && rank >= 1 && rank <= 7 ? `${name} ${ROMAN[rank]}` : name;
+  return tier?.material_name || look.name;
 }
 
 /** Die kleine Zeile über dem Namen eines Erfolgs. */

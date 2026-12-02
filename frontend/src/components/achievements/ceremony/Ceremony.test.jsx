@@ -40,7 +40,7 @@ describe("Ceremony: ein Erfolg", () => {
     expect(overlay).toHaveAttribute("data-sequence", "single");
     expect(overlay).toHaveAttribute("data-entrance", "impact");
     expect(overlay).toHaveAttribute("data-material", "gold");
-    expect(screen.getByTestId("ceremony-sub")).toHaveTextContent("Neue Stufe · Gold V");
+    expect(screen.getByTestId("ceremony-sub")).toHaveTextContent("Neue Stufe · Gold");
     expect(screen.getByTestId("ceremony-heading")).toHaveTextContent("Name a");
     expect(screen.getByTestId("ceremony-description")).toHaveTextContent("Beschreibung a");
     expect(screen.getByTestId("ceremony-why")).toHaveTextContent(WHY);
@@ -53,7 +53,7 @@ describe("Ceremony: ein Erfolg", () => {
     expect(screen.getByTestId("achievement-unlock-close")).toHaveTextContent("Überspringen");
     expect(screen.getByTestId("ceremony-continue")).toHaveTextContent("Fertig");
     expect(screen.getByTestId("ceremony-continue")).toHaveFocus();
-    expect(screen.getByTestId("ceremony-live")).toHaveTextContent(`Neue Stufe · Gold V. Name a. ${WHY}. Plus 50 Punkte`);
+    expect(screen.getByTestId("ceremony-live")).toHaveTextContent(`Neue Stufe · Gold. Name a. ${WHY}. Plus 50 Punkte`);
     expect(playCeremonySound).toHaveBeenCalledWith({ material: "gold", special: null }, expect.objectContaining({ user: null }));
     // Beim Aufsetzen sprühen die Teilchen der Medaille - in der Bühne, nicht über der Seite.
     expect(overlay.querySelector(".tls-medal-burst")).toBeNull();
@@ -77,7 +77,7 @@ describe("Ceremony: ein Erfolg", () => {
   it("fehlt der Satz „Wofür“, entfällt die Zeile still", () => {
     renderPlan({ tiers: [tier("a", "wood", 1, "match")] });
     expect(screen.queryByTestId("ceremony-why")).toBeNull();
-    expect(screen.getByTestId("ceremony-live")).toHaveTextContent("Neue Stufe · Holz I. Name a. Plus 10 Punkte");
+    expect(screen.getByTestId("ceremony-live")).toHaveTextContent("Neue Stufe · Holz. Name a. Plus 10 Punkte");
     renderPlan({ tiers: [tier("b", "wood", 1, "match", { reason_text: "" })] });
     expect(screen.queryByTestId("ceremony-why")).toBeNull();
   });
@@ -170,7 +170,7 @@ describe("Ceremony: Sammel-Verleihung (#2740)", () => {
     expect(screen.getByTestId("achievement-unlock-close")).toHaveTextContent("Überspringen");
     expect(screen.queryByTestId("ceremony-counter")).toBeNull();
     expect(screen.getByTestId("ceremony-continue")).toHaveFocus();
-    expect(screen.getByTestId("ceremony-live")).toHaveTextContent("3 neue Erfolge. Name b, Gold V, plus 50 Punkte. Name a");
+    expect(screen.getByTestId("ceremony-live")).toHaveTextContent("3 neue Erfolge. Name b, Gold, plus 50 Punkte. Name a");
   });
 
   it("schon zwei Erfolge kommen als Sammel-Verleihung", () => {
@@ -191,7 +191,7 @@ describe("Ceremony: Sammel-Verleihung (#2740)", () => {
     expect(screen.getByTestId("achievement-unlock-close")).toHaveTextContent("Alle überspringen");
     expect(screen.getByTestId("ceremony-continue")).toHaveTextContent("Nächster Erfolg");
     expect(screen.getByTestId("ceremony-continue")).toHaveFocus();
-    expect(screen.getByTestId("ceremony-live")).toHaveTextContent("1 von 3. Neue Stufe · Gold V. Name b");
+    expect(screen.getByTestId("ceremony-live")).toHaveTextContent("1 von 3. Neue Stufe · Gold. Name b");
     fireEvent.click(screen.getByTestId("ceremony-continue"));
     expect(screen.getByTestId("ceremony-counter")).toHaveTextContent("2 von 3");
     expect(screen.getByTestId("ceremony-heading")).toHaveTextContent("Name a");
