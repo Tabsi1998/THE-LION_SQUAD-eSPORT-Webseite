@@ -171,7 +171,17 @@ test("Zurücknehmen abgebrochen: „Zurücknehmen fortsetzen“ neben dem Status
   renderPage();
   expect(await screen.findByTestId("staffel-restore-pending")).toHaveTextContent("nicht ganz durchgelaufen");
   expect(screen.getByTestId("staffel-restore-open")).toHaveTextContent("Zurücknehmen fortsetzen");
-  expect(screen.getByTestId("staffel-status-select")).toBeInTheDocument();
+  // Review #2766 (N1): erst fortsetzen, dann wieder absagen - „Abgesagt“ steht nicht zur Wahl.
+  const values = within(screen.getByTestId("staffel-status-select")).getAllByRole("option").map((option) => option.value);
+  expect(values).not.toContain("cancelled");
+});
+
+test("Zurücknehmen abgebrochen vor dem Start: kein „Staffel absagen“", async () => {
+  serve({ tournament: { status: "draft", staffel_restore: { cancelled_with_season: false, pending: true } } });
+  renderPage();
+  expect(await screen.findByTestId("staffel-restore-pending")).toBeInTheDocument();
+  expect(screen.queryByTestId("staffel-cancel")).toBeNull();
+  expect(screen.getByTestId("staffel-primary-action")).toBeInTheDocument();
 });
 
 test("ohne „Liga verwalten“ weder „Liga starten“ noch Statusauswahl - auch mit „Season konfigurieren“", async () => {

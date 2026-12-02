@@ -117,7 +117,10 @@ function StatusCard({ tournament, onStatus, onReload, primaryRef }) {
   const primary = primaryTournamentAction(tournament.status, tournament);
   // Solo-Liga (#1629, P1): Der Spielbetrieb für Spieler folgt - „Liga starten“ steht da, ist aber gesperrt und sagt warum.
   const soloWaits = before && isSoloStaffel(tournament);
-  const options = STAFFEL_RUNNING_STATUSES.includes(tournament.status) ? STAFFEL_RUNNING_STATUSES : [tournament.status, ...STAFFEL_RUNNING_STATUSES];
+  // Review #2766 (N1): Solange ein Zurücknehmen offen ist, kein neuer Weg zum Absagen - erst fortsetzen.
+  const pending = Boolean(tournament.staffel_restore?.pending);
+  const running = pending ? STAFFEL_RUNNING_STATUSES.filter((value) => value !== "cancelled") : STAFFEL_RUNNING_STATUSES;
+  const options = running.includes(tournament.status) ? running : [tournament.status, ...running];
   const cancelled = tournament.status === "cancelled";
   return (
     <section id="staffel-status" className={`${CARD} scroll-mt-24`} aria-labelledby="staffel-status-title" data-testid="staffel-status">
@@ -144,9 +147,11 @@ function StatusCard({ tournament, onStatus, onReload, primaryRef }) {
                 <p className="tls-type-small text-white/60" data-testid="staffel-start-note">Macht den Spielplan fest und schaltet die Staffel live. Danach kommen Teams nur noch als Nachmeldung dazu.</p>
               )}
               {/* Vor dem Start kein Auswahlfeld: starten oder absagen. */}
-              <button type="button" onClick={() => onStatus("cancelled")} data-testid="staffel-cancel" className={`tls-type-small tls-btn tls-btn--quiet ${ACTION} `}>
-                Staffel absagen
-              </button>
+              {pending ? null : (
+                <button type="button" onClick={() => onStatus("cancelled")} data-testid="staffel-cancel" className={`tls-type-small tls-btn tls-btn--quiet ${ACTION} `}>
+                  Staffel absagen
+                </button>
+              )}
             </>
           ) : (
             <label className="block">
