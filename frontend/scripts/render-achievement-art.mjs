@@ -45,7 +45,16 @@ let browser;
 try {
   const art = await server.ssrLoadModule("/src/components/achievements/shareArt/markup.jsx");
   const { jobs, manifest } = await art.artPlan();
-  const previous = existsSync(manifestPath) ? JSON.parse(readFileSync(manifestPath, "utf8")) : { files: {} };
+  // Ohne vorherige Prüfung lesen (CodeQL js/file-system-race): fehlt das Manifest, ist alles neu zu rendern.
+  const readPrevious = () => {
+    try {
+      return JSON.parse(readFileSync(manifestPath, "utf8"));
+    } catch (error) {
+      if (error?.code === "ENOENT") return { files: {} };
+      throw error;
+    }
+  };
+  const previous = readPrevious();
   const todo = jobs.filter((job) => previous.files?.[job.file] !== job.hash || !existsSync(path.join(out, job.file)));
   const encodeList = [];
 

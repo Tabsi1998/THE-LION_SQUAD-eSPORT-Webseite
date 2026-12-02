@@ -40,7 +40,7 @@ from services import xp
 from services.achievement_band import BAND_YEAR_GROUPS, band_year, season_year  # noqa: F401 - hier weiter erreichbar
 
 # Bewusster Wiederexport (#1420): diese Namen holen andere Module und Tests weiterhin von hier.
-__all__ = ["PROFILE_FIELDS", "compute_profile_completeness"]
+__all__ = ["PROFILE_FIELDS", "compute_profile_completeness", "BAND_YEAR_GROUPS", "band_year", "season_year"]
 
 logger = logging.getLogger("tls.achievements")
 
