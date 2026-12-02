@@ -4098,12 +4098,20 @@ Das Gegenstück zu „Staffel absagen“ (Staffel-Seite: vor dem Start der Knopf
     Staffel in `competition_sanctions`, an Verfahren `evidence_until`, `statement.due_at`, `moss_requests[].due_at`, `appeal_until`)
     verschiebt `league_staffel_restore.after_restore` einmal (`rest_shifted_for`) - beim einzelnen Zurücknehmen und beim Zurücknehmen der
     Season (`league_season_cancel._restore_locked`), idempotent auch beim Fortsetzen, aber nur solange das Zurücknehmen nicht fertig ist
-    (`finished_at`): Ein später zweiter Klick verschiebt nichts mehr. Je Frist zählt, wann sie entstand (`league_staffel_restore.moved`):
-    vor der Absage um die ganze Dauer, in der Absage nur um den Rest bis zum Zurücknehmen, nach dem Zurücknehmen gar nicht. Dort auch
-    `settle_pause` für die Spielzeit.
+    (`finished_at`): Ein später zweiter Klick verschiebt nichts mehr. Je Frist zählt, wann ihr Fenster begann
+    (`league_staffel_restore.moved`): vor der Absage um die ganze Dauer, in der Absage nur um den Rest bis zum Zurücknehmen, nach dem
+    Zurücknehmen gar nicht. Bei `evidence_until` eines Verfahrens ist das nicht das Einreichen, sondern der Beginn des Fensters: beim
+    Protest die Entscheidung des Spiels, beim Einspruch die angefochtene Entscheidung, bei der Beanstandung die Meldung - seit #2766 am
+    Verfahren gespeichert (`evidence_from`), bei Altdaten daraus hergeleitet. Geschrieben wird je Spiel mit `updated_at` und auf den
+    gelesenen Stand (wie `league_procedures._save_row`): Ein Zeit-Job, der vorher gelesen hat, überschreibt die Verschiebung nicht, sondern
+    bekommt 409 und rechnet im nächsten Lauf neu. Scheitert das Schreiben dreimal, fehlt der Merker, `_finish` setzt kein `finished_at`
+    (`shift_open`), und „Zurücknehmen fortsetzen“ holt es nach. Liefen bei Altdaten in der Absage Stellungnahme oder MOSS-Anforderung aus
+    (`expired_at` bzw. `missing_at` in der Absage), holt das Zurücknehmen sie zurück. Dort auch `settle_pause` für die Spielzeit.
   - Jede Feldliste von Turnieren, die Fristen rechnet, nimmt `deadline_rests` mit (Wächter-Test). Eine Verschiebungslogik für Fristen gab
     es bei der Pause nicht - die Pause rechnet nur die Spielzeit ab.
-  - Solange die Staffel abgesagt ist, lädt der Job `league_veto` ihre Vetos gar nicht erst und erinnert nicht. Die Vorschau sagt
+  - Solange die Staffel abgesagt ist, lädt der Job `league_veto` ihre Vetos gar nicht erst und erinnert nicht, und der Zeit-Job der
+    Verfahren (`league_procedure_sweep`) lässt Stellungnahme und MOSS-Datei nicht auslaufen; Zielfrist und Eskalation der Leitung laufen
+    weiter. Die Vorschau sagt
     „Offene Fristen verlängern sich um … Tage“; ohne Zeitpunkt der Absage (Altdaten ohne Protokoll) verlängert sich nichts, und sie sagt
     das.
 - **Start in der Vergangenheit:** Kommt eine Staffel vor dem Start zurück und ist ihre erste Spielwoche schon vorbei, nennt die Vorschau es
