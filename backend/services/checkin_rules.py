@@ -14,6 +14,7 @@ from models import now_utc
 from services import league_participants, league_veto_rules
 from services.league_scope import is_league_staffel
 from services.date_text import as_utc
+from services.rest_times import after_rests
 
 # Wiener Zeit nur für Texte (wie matchday_schedule.LOCAL_TZ) - hier eigens, damit dieses Modul ein Blatt bleibt und der
 # Spieltag-Plan es importieren kann.
@@ -268,7 +269,5 @@ def no_show_info(match: dict | None, tournament: dict | None) -> dict | None:
     if not window or not missing:
         return None
     # Die Dauer einer zurückgenommenen Absage (#2766) zählt nicht: Der Vorschlag kommt um sie später.
-    from services.matchday_schedule import after_rests
-
     return {"rule": "check_in", "minutes": int(rules["closes_minutes_after"]), "base_at": moment(match.get("scheduled_at")),
             "due_at": after_rests(tournament, window[1], since=window[0]), "missing": missing}

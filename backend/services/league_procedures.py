@@ -316,7 +316,7 @@ async def submit(db, match: dict, league: League, *, user: dict, registration_id
         from services.match_proofs import claim_proof
         photo = await claim_proof(db, photo_id, owner_id=user["id"], match_id=match["id"], kind="dispute")
     # ``evidence_from`` (#2766): wann das Fenster begann, an dessen Ende ``evidence_until`` steht - damit es beim Zurücknehmen einer
-    # Absage um die richtige Zeit nach hinten rückt (``league_staffel_restore.moved``).
+    # Absage um die richtige Zeit nach hinten rückt (``staffel_restore_core.moved``).
     if kind == OBJECTION:
         from services.match_deadlines import auto_confirm_due, setting, single_report
         due = auto_confirm_due(match, league.tournament, stage)

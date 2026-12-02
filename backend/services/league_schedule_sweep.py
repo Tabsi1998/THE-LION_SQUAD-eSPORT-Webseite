@@ -16,7 +16,8 @@ from datetime import datetime, timedelta
 from models import new_id, now_utc
 from services import checkin_rules, league_schedule
 from services.league_schedule import CLOSED_MATCH_STATUSES, rules_of
-from services.matchday_schedule import after_rests, blocked_period_at, home_registration_id, response_deadline
+from services.matchday_schedule import blocked_period_at, home_registration_id, response_deadline
+from services.rest_times import after_rests
 from services.mutation_lock import MutationLockBusy, mutation_lock, tournament_write_resource
 
 logger = logging.getLogger("tls.league_schedule_sweep")

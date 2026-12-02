@@ -31,7 +31,7 @@ def iso(moment):
 def test_a_protest_filed_during_the_cancel_keeps_its_whole_window(stored):
     """Entscheidung 10 h vor der Absage, Protest 20 h in der Absage: Nach dem Zurücknehmen endet die Frist für Nachweise wie das Protestfenster
     mit Ruhezeit - das Team verliert keine 20 Stunden. Mit ``evidence_from`` und bei Altdaten ohne (aus der Entscheidung hergeleitet)."""
-    from services.league_staffel_restore import _moved_disputes
+    from services.staffel_restore_core import _moved_disputes
     from services.match_disputes import league_window_of
 
     decided = B - timedelta(hours=10)
@@ -50,7 +50,7 @@ def test_a_protest_filed_during_the_cancel_keeps_its_whole_window(stored):
 @pytest.mark.parametrize("stored", [True, False])
 def test_an_appeal_filed_during_the_cancel_keeps_its_whole_window(stored):
     from services.league_procedures import appeal_deadline
-    from services.league_staffel_restore import _moved_disputes
+    from services.staffel_restore_core import _moved_disputes
 
     decided = B - timedelta(hours=10)
     row = {"id": "a", "kind": "appeal", "state": "open", "at": iso(B + timedelta(hours=20)), "evidence_until": iso(decided + timedelta(hours=48)),
@@ -121,6 +121,7 @@ async def test_a_sweep_that_read_before_the_restore_does_not_undo_the_shift(flow
 @pytest.mark.asyncio
 async def test_without_the_shift_the_restore_is_not_finished_and_the_resume_does_it(flow, monkeypatch):
     from services import league_staffel_restore as staffel_restore
+    from services import staffel_restore_core
 
     w = await running(flow)
     await cancel_staffel(flow, w)
@@ -128,14 +129,15 @@ async def test_without_the_shift_the_restore_is_not_finished_and_the_resume_does
     await backdate(flow, w, begin)
     due = begin + timedelta(hours=10)
     match = await with_statement(flow, w, due)
-    original = staffel_restore._shift_stored
 
     async def lost(*args, **kwargs):
         return 0
 
+    # Vorab-Verschieben (``league_staffel_restore``) und Nachholen nach dem Zurückschreiben (``staffel_restore_core.after_restore``).
     monkeypatch.setattr(staffel_restore, "_shift_stored", lost)
+    monkeypatch.setattr(staffel_restore_core, "_shift_stored", lost)
     ok(await restore(flow, w))
-    monkeypatch.setattr(staffel_restore, "_shift_stored", original)
+    monkeypatch.undo()
     entry = (await flow.db.tournaments.find_one({"id": w["tid"]}, {"_id": 0}))["staffel_cancel_history"][-1]
     assert "finished_at" not in entry and ok(await plan(flow, w))["resume"] is True
 
@@ -173,7 +175,7 @@ async def test_in_a_cancelled_staffel_statement_and_moss_do_not_lapse_but_the_le
 def test_lapses_from_old_data_during_the_cancel_come_back():
     """Altdaten: Lief in der Absage eine Stellungnahme oder MOSS-Anforderung aus, holt das Zurücknehmen sie zurück - mit der verschobenen
     Frist. Was vor der Absage auslief, bleibt ausgelaufen."""
-    from services.league_staffel_restore import _moved_disputes
+    from services.staffel_restore_core import _moved_disputes
 
     opened = B - timedelta(hours=5)
     lapsed_in = B + timedelta(days=1)

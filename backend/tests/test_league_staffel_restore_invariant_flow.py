@@ -90,7 +90,7 @@ def expected(deadline, origin, player: bool, begin, end, born) -> object:
 async def plant_on(flow, tid: str, match_id: str, born, *, rested: dict | None = None, veto_at=None) -> list[tuple]:
     """Objekte an ein Spiel (und eine Strafe der Staffel) pflanzen. ``rested``: entstanden nach dem Zurücknehmen - die Fristen rechnen dann
     schon mit der Ruhezeit, wie die App sie berechnet."""
-    from services.matchday_schedule import after_rests
+    from services.rest_times import after_rests
 
     match_set, expect = plant(match_id, born, veto_at=veto_at)
     if rested:
@@ -260,7 +260,7 @@ def test_a_protest_filed_after_the_restore_is_never_moved_again():
     darf beim Fortsetzen nicht noch einmal verlängert werden."""
     from datetime import datetime, timezone
 
-    from services.league_staffel_restore import _moved_disputes
+    from services.staffel_restore_core import _moved_disputes
     from services.match_disputes import league_window_of
 
     begin = datetime(2026, 3, 1, 10, tzinfo=timezone.utc)
@@ -378,7 +378,7 @@ async def test_the_season_way_aborted_midway_and_resumed_later_moves_every_deadl
 def test_boundaries_born_exactly_at_the_restore_and_deadline_exactly_at_the_cancel():
     from datetime import datetime, timezone
 
-    from services.league_staffel_restore import moved
+    from services.staffel_restore_core import moved
 
     begin = datetime(2026, 3, 1, 10, tzinfo=timezone.utc)
     end = begin + timedelta(days=5)
@@ -394,7 +394,7 @@ def test_a_statement_extended_before_it_ran_out_keeps_its_whole_rest(rest_days):
     durchgehend seit dem Einreichen. Nach dem Zurücknehmen bleibt genau der Rest von der Absage an."""
     from datetime import datetime, timezone
 
-    from services.league_staffel_restore import _moved_disputes
+    from services.staffel_restore_core import _moved_disputes
 
     day = timedelta(days=1)
     begin = datetime(2026, 3, 10, 12, tzinfo=timezone.utc)

@@ -34,7 +34,7 @@ def both(compute):
 # ---------------------------------------------------------------- Grundregel
 
 def test_overlapping_rests_count_once():
-    from services.matchday_schedule import after_rests
+    from services.rest_times import after_rests
 
     rests = {"deadline_rests": [{"from": "2026-06-10T00:00:00+00:00", "to": "2026-06-15T00:00:00+00:00"},
                                 {"from": "2026-06-12T00:00:00+00:00", "to": "2026-06-17T00:00:00+00:00"}]}

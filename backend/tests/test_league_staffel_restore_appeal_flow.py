@@ -121,7 +121,7 @@ async def test_a_late_second_staffel_restore_moves_nothing_either(flow):
 
 
 def test_a_deadline_born_during_the_cancel_moves_only_by_the_rest_of_it():
-    from services.league_staffel_restore import moved
+    from services.staffel_restore_core import moved
 
     end = now_utc().replace(microsecond=0)
     begin = end - timedelta(days=10)

@@ -4071,7 +4071,9 @@ Das Gegenstück zu „Staffel absagen“ (Staffel-Seite: vor dem Start der Knopf
   Fristen nach - über die festen Schlüssel bzw. Merker nie doppelt.
 - **Spieler-Fristen ruhen für die Dauer der Absage, Fristen der Leitung nicht** (Fabian, 02.12.2026). Kommt die Staffel in den
   Spielbetrieb oder auf „Pausiert“ zurück - einzeln oder mit der Season -, kommt `deadline_rests` (`{from: cancelled_at, to: restored_at}`)
-  ans Turnier; überlappende Ruhezeiten zählen vereinigt, nie doppelt. `matchday_schedule.after_rests` verlängert eine Frist um die
+  ans Turnier; überlappende Ruhezeiten zählen vereinigt, nie doppelt. Die Rechnung (`rest_times`) und das Verschieben gespeicherter
+  Fristen samt Merkern (`staffel_restore_core`) liegen in Blatt-Modulen ohne Import-Kreis, damit Spieltag-Plan, Check-in, Season-Weg und
+  Planung sie nutzen, ohne nach oben zu importieren. `rest_times.after_rests` verlängert eine Frist um die
   Ruhezeit, die vor ihr begann (ab ihrem Beginn gezählt). `response_deadline(..., rests=...)` verlangt die Angabe von jedem Aufrufer
   (Wächter-Test über das ganze Backend):
   - **Verlängert** (`rests=True` bzw. `after_rests`): Bestätigung gemeldeter Ergebnisse samt Mindestzeit zum Widerspruch und Ende der
@@ -4096,9 +4098,9 @@ Das Gegenstück zu „Staffel absagen“ (Staffel-Seite: vor dem Start der Knopf
     Leitung einen neuen Termin, der sein eigenes Fenster bringt. Nur der Vorschlag an die Leitung wartet um die Ruhezeit.
   - Gespeicherte Spieler-Fristen (`schedule_deadline_at`, `flow.veto.deadline_at` eines laufenden Vetos, `appeal_until` einer Strafe der
     Staffel in `competition_sanctions`, an Verfahren `evidence_until`, `statement.due_at`, `moss_requests[].due_at`, `appeal_until`)
-    verschiebt `league_staffel_restore.after_restore` einmal (`rest_shifted_for`) - beim einzelnen Zurücknehmen und beim Zurücknehmen der
+    verschiebt `staffel_restore_core.after_restore` einmal (`rest_shifted_for`) - beim einzelnen Zurücknehmen und beim Zurücknehmen der
     Season (`league_season_cancel._restore_locked`), idempotent auch beim Fortsetzen, aber nur solange das Zurücknehmen nicht fertig ist
-    (`finished_at`): Ein später zweiter Klick verschiebt nichts mehr. **Eine Regel** (`league_staffel_restore.moved`):
+    (`finished_at`): Ein später zweiter Klick verschiebt nichts mehr. **Eine Regel** (`staffel_restore_core.moved`):
     1. Der Zeitpunkt des Zurücknehmens steht fest, bevor etwas geschrieben wird (`staffel_restoring_at` an der Staffel, bei der Season
        `restored_at` am Eintrag). Ist die Staffel beim Fortsetzen **noch abgesagt** (Abbruch vor dem Zurückschreiben), dauerte die Absage
        bis jetzt: Der Zeitpunkt wird auf jetzt gesetzt, und `deadline_rests` endet am tatsächlichen Zurückschreiben. Ist sie schon

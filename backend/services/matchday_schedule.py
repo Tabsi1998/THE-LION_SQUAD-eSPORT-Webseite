@@ -33,6 +33,7 @@ from zoneinfo import ZoneInfo
 from services import checkin_rules
 from services.tournament_rules import match_policy
 from services.date_text import as_utc
+from services.rest_times import after_rests
 
 MATCHDAY_DAYS = 7
 # Die Standardzeit ist Wiener Uhrzeit (#1552): die Spieler lesen „20:00“ als 20:00 bei sich, nicht als UTC.
@@ -187,42 +188,6 @@ def blocked_period_at(tournament: dict | None, moment) -> dict | None:
             return {"start_date": window.start.astimezone(LOCAL_TZ).date().isoformat(), "end_date": last.isoformat(),
                     "label": f"Sperrwoche {week}"}
     return None
-
-
-DEADLINE_RESTS = "deadline_rests"
-
-
-def deadline_rests(tournament: dict | None) -> list[tuple[datetime, datetime]]:
-    """Zeiten, in denen keine Frist der Staffel lief (#2766): die Dauer einer Absage, die zurückgenommen wurde (``deadline_rests``,
-    je ``{from, to}``). Aufsteigend, nur vollständige; überlappende zu einer vereinigt - keine Zeit zählt doppelt."""
-    rows = []
-    for row in (tournament or {}).get(DEADLINE_RESTS) or []:
-        begin, end = _parse((row or {}).get("from")), _parse((row or {}).get("to"))
-        if begin and end and end > begin:
-            rows.append((begin, end))
-    out: list[tuple[datetime, datetime]] = []
-    for begin, end in sorted(rows):
-        if out and begin <= out[-1][1]:
-            out[-1] = (out[-1][0], max(out[-1][1], end))
-        else:
-            out.append((begin, end))
-    return out
-
-
-def after_rests(tournament: dict | None, due, since=None) -> datetime | None:
-    """Eine Frist der Spieler, die in einer Ruhezeit (``deadline_rests``) nicht weiterlief: Jede Ruhezeit, die vor der Frist beginnt,
-    schiebt sie um ihre Dauer - ab ``since`` gezählt, wenn die Frist erst in der Ruhezeit zu laufen begann. Ohne Ruhezeiten genau
-    ``due``. Welche Fristen das sind, entscheidet jeder Aufrufer ausdrücklich (Fabian, 02.12.2026: Spieler-Fristen ja, Fristen der Leitung
-    nein - siehe ``response_deadline``)."""
-    moment = _parse(due)
-    if moment is None:
-        return None
-    begin = _parse(since)
-    for start, end in deadline_rests(tournament):
-        start = max(start, begin) if begin else start
-        if start < moment and end > start:
-            moment += end - start
-    return moment
 
 
 def response_deadline(tournament: dict | None, start, hours: int, *, rests: bool) -> datetime | None:
