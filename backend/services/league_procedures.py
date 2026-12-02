@@ -315,19 +315,28 @@ async def submit(db, match: dict, league: League, *, user: dict, registration_id
     if photo_id:
         from services.match_proofs import claim_proof
         photo = await claim_proof(db, photo_id, owner_id=user["id"], match_id=match["id"], kind="dispute")
+    # ``evidence_from`` (#2766): wann das Fenster begann, an dessen Ende ``evidence_until`` steht - damit es beim Zurücknehmen einer
+    # Absage um die richtige Zeit nach hinten rückt (``league_staffel_restore.moved``).
     if kind == OBJECTION:
-        from services.match_deadlines import auto_confirm_due, setting
+        from services.match_deadlines import auto_confirm_due, setting, single_report
         due = auto_confirm_due(match, league.tournament, stage)
-        evidence_until = due if due and due > now else _player_hours(league, now, setting("result_confirm_hours_league", league.tournament, stage))
+        if due and due > now:
+            evidence_until, evidence_from = due, (single_report(match) or {}).get("at") or now.isoformat()
+        else:
+            evidence_until = _player_hours(league, now, setting("result_confirm_hours_league", league.tournament, stage))
+            evidence_from = now.isoformat()
         mode = None
     else:
-        evidence_until = refs.parse(found["until"]) or _player_hours(league, now, league.settings["protest_hours"])
+        until = refs.parse(found["until"])
+        decided = decided_at(match) if until else None
+        evidence_until = until or _player_hours(league, now, league.settings["protest_hours"])
+        evidence_from = decided.isoformat() if decided else now.isoformat()
         mode = league.settings["contested_result_mode"]
     entry = {
         "id": new_id(), "kind": kind, "state": OPEN, "user_id": user["id"], "registration_id": registration_id, "at": now.isoformat(),
         "reason_key": key, "category": key if key in CATEGORIES else "other", "reason": text,
         "claimed": claim, "notified_immediately": notified_immediately if spec.get("ask_notified") else None,
-        "evidence_until": _iso(evidence_until), "statement": _statement_slot(match, league, registration_id, now),
+        "evidence_until": _iso(evidence_until), "evidence_from": evidence_from, "statement": _statement_slot(match, league, registration_id, now),
         "moss_requests": [], "assignee": None, "incident_id": incident, "additions": [],
         # Ohne Zuständige geht der Fall nach der Zielfrist an „manage“ - die Frist steht am Verfahren, nicht in der Einstellung.
         "escalate_at": _iso(_lead_hours(league, now, league.settings["protest_target_hours"])),
@@ -380,7 +389,7 @@ async def submit_appeal(db, match: dict, league: League, *, user: dict, registra
     entry = {
         "id": new_id(), "kind": APPEAL, "state": OPEN, "user_id": user["id"], "registration_id": registration_id, "at": now.isoformat(),
         "reason_key": "other", "category": "other", "reason": text, "claimed": None, "notified_immediately": None,
-        "evidence_until": _iso(until), "statement": _statement_slot(match, league, registration_id, now),
+        "evidence_until": _iso(until), "evidence_from": _iso(decided), "statement": _statement_slot(match, league, registration_id, now),
         "moss_requests": [], "assignee": None, "incident_id": None, "additions": [],
         "escalate_at": _iso(_lead_hours(league, now, league.settings["protest_target_hours"])),
         "against": {"type": against_type, "ref_id": ref_id, "decided_at": decided_iso, "decided_by": decider},

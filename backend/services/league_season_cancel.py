@@ -835,6 +835,12 @@ async def _finish(db, league: dict, season_id: str, *, told: int | None) -> None
     # Brach das Verschicken hart ab (ohne Fehler, etwa ein beendeter Prozess), fehlen Merker - dann ist es nicht fertig.
     if await _messages_open(db, fresh, round_no, entry):
         return
+    # Review #2766: Fehlt an einer zurückgeholten Staffel noch die Verschiebung der Fristen, ist es nicht fertig - das Fortsetzen holt sie nach.
+    from services.league_staffel_restore import shift_open
+
+    for row in await _staffeln(db, season_id):
+        if row.get("restored_with_season") == round_no and await shift_open(db, row["id"], entry.get("cancelled_at")):
+            return
     now = now_utc().isoformat()
     applications = await db.league_applications.distinct("id", {"season_id": season_id, "season_restored": round_no})
     staffeln = [row["id"] for row in await _staffeln(db, season_id) if row.get("restored_with_season") == round_no]

@@ -62,7 +62,9 @@ def _public_keys(value: dict, internal: frozenset) -> dict:
 PROCEDURE_KINDS = frozenset({"objection", "protest", "appeal"})
 PROCEDURE_PUBLIC_KEYS = ("at", "id", "kind", "state")
 PROCEDURE_OWN_HIDDEN = frozenset({"moss_requests", "assignee", "resolved_by", "withdrawn_by", "statement", "additions", "target_at",
-                                  "escalate_at", "reminded_at", "escalated_at", "against", "notified_immediately"})
+                                  "escalate_at", "reminded_at", "escalated_at", "against", "notified_immediately",
+                                  # Beginn des Fensters der Nachweise (#2766) - nur für das Zurücknehmen einer Absage, die Seite zeigt ``evidence_until``.
+                                  "evidence_from"})
 
 
 def is_procedure_row(row) -> bool:
