@@ -5,14 +5,17 @@ import { AchievementGroup, AchievementTier, groupProgress } from "../lib/achieve
 import { formatDate } from "../lib/format";
 import { type Rarity, formatPercent } from "../achievements/showcase/model";
 import { Badge } from "../achievements/Badge";
-import { materialColor, materialName } from "../achievements/badgeArt";
+import { materialColor, materialName, stageLabel } from "../achievements/badgeArt";
+import { MedalTap } from "../achievements/MedalTap";
+import { TierPath } from "../achievements/path/TierPath";
+import { tapAward } from "../achievements/tap";
 import { colors, radius } from "../theme";
 import { Card } from "./Card";
 
-// Eine Erfolgsgruppe im Profil (#218, Erfolge II E13 #623): das Abzeichen der höchsten erreichten Stufe
-// (Material, Rang-Kerben, Motiv der Gruppe) - ohne Vergabe die Silhouette der nächsten Stufe mit
-// Fortschrittsring -, der Fortschritt schon in der zugeklappten Zeile und aufgeklappt jede Stufe mit
-// ihrem Abzeichen.
+// Eine Erfolgsgruppe im Profil (#218, Erfolge II E13 #623): die Medaille der höchsten erreichten Stufe
+// (Material, Motiv der Gruppe) - ohne Vergabe die Silhouette der nächsten Stufe mit Fortschrittsbogen -, der
+// Fortschritt schon in der zugeklappten Zeile. Aufgeklappt seit #2742 der Pfad wie im Web (path/TierPath.tsx);
+// Gruppen mit einer Stufe und Geheim / Fun bleiben kompakte Zeilen, ihre erreichte Medaille lässt sich antippen.
 
 /** Anheften im eigenen Profil (bis zu sechs, wie im Web). */
 export type TierPins = { codes: string[]; max: number; onToggle: (code: string) => void };
@@ -75,7 +78,10 @@ export const AchievementGroupCard = React.memo(function AchievementGroupCard({ g
       {open ? (
         <View style={styles.tiers}>
           {group.description ? <Text style={styles.muted}>{group.description}</Text> : null}
-          {tiers.map((tier) => <TierRow key={tier.code} tier={tier} group={group} accent={accent} pins={pins} share={share} rarityPercent={tierRarity ? tierRarity[tier.code] : undefined} />)}
+          {/* Mehrere Stufen: der Pfad (#2742, wie im Web). Eine Stufe und Geheim / Fun: kompakt. */}
+          {!group.is_negative && tiers.length > 1
+            ? <TierPath group={group} tiers={tiers} earnedOnly={countOnly} pins={pins} share={share} rarity={tierRarity} />
+            : tiers.map((tier) => <TierRow key={tier.code} tier={tier} group={group} accent={accent} pins={pins} share={share} rarityPercent={tierRarity ? tierRarity[tier.code] : undefined} />)}
         </View>
       ) : null}
     </Card>
@@ -93,19 +99,22 @@ function TierRow({ tier, group, accent, pins, share, rarityPercent }: { tier: Ac
   const shareId = share && tier.earned && !tier.member_only && !group.is_negative ? share.ids[tier.code] : undefined;
   return (
     <View style={[styles.tierRow, tier.earned && { borderColor: `${color}66`, backgroundColor: `${color}10` }]} testID={`achievement-tier-${tier.code}`}>
-      <Badge
-        material={tier.material}
-        level={tier.level}
-        rank={tier.rank}
-        art={tier.art || group.art}
-        icon={group.icon}
-        earned={Boolean(tier.earned)}
-        percent={trackable ? percent : 0}
-        negative={group.is_negative}
-        size={36}
-      />
+      {/* Antippen einer erreichten Medaille spielt ihre Animation (#2742) - offene bleiben still. */}
+      <MedalTap award={tier.earned ? { ...tapAward(tier, group), name: tier.name } : null} testID={`achievement-celebrate-${tier.code}`}>
+        <Badge
+          material={tier.material}
+          level={tier.level}
+          art={tier.art || group.art}
+          icon={group.icon}
+          earned={Boolean(tier.earned)}
+          percent={trackable ? percent : 0}
+          negative={group.is_negative}
+          size={48}
+          animate={Boolean(tier.earned)}
+        />
+      </MedalTap>
       <View style={styles.tierText}>
-        <Text style={[styles.tierLevel, { color: tier.earned ? color : colors.muted }]}>{materialName(tier)} · {status}{tier.member_only ? " · Verein" : ""}</Text>
+        <Text style={[styles.tierLevel, { color: tier.earned ? color : colors.muted }]}>{group.is_negative ? "Geheim" : stageLabel(tier)} · {status}{tier.member_only ? " · Verein" : ""}</Text>
         <Text style={styles.name}>{tier.name}</Text>
         {tier.description ? <Text style={styles.muted}>{tier.description}</Text> : null}
         {!tier.earned && tier.how_to ? <Text style={styles.muted}>So schaffst du es: {tier.how_to}</Text> : null}

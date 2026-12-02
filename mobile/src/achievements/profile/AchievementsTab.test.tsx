@@ -118,13 +118,17 @@ test("Angeheftete lösen und sortieren, über die Stufe anheften - das siebte le
   expect(mockPut).toHaveBeenLastCalledWith("/achievements/me/pins", { tier_codes: [] });
 
   await fireEvent.press(screen.getByTestId("achievement-group-matches_played"));
+  // Im Pfad (#2742) stehen Anheften und Teilen im Detail der gewählten Stufe - offene Stufen haben keins.
+  await fireEvent.press(screen.getByTestId("achievement-tier-matches_played_3"));
   expect(screen.queryByTestId("achievement-pin-matches_played_3")).toBeNull();
+  await fireEvent.press(screen.getByTestId("achievement-tier-matches_played_1"));
   await fireEvent.press(screen.getByTestId("achievement-pin-matches_played_1"));
   await waitFor(() => expect(screen.getByTestId("achievement-pinned-count")).toHaveTextContent("1 von 6", { exact: false }));
+  expect(screen.getByTestId("achievement-pin-matches_played_1").props.accessibilityState).toMatchObject({ selected: true });
+  await fireEvent.press(screen.getByTestId("achievement-tier-matches_played_2"));
   await fireEvent.press(screen.getByTestId("achievement-pin-matches_played_2"));
   await waitFor(() => expect(screen.getByTestId("achievement-pinned-count")).toHaveTextContent("2 von 6", { exact: false }));
   expect(mockPut).toHaveBeenLastCalledWith("/achievements/me/pins", { tier_codes: ["matches_played_1", "matches_played_2"] });
-  expect(screen.getByTestId("achievement-pin-matches_played_1").props.accessibilityState).toMatchObject({ selected: true });
 
   await fireEvent.press(screen.getByTestId("pinned-up-matches_played_2"));
   await waitFor(() => expect(mockPut).toHaveBeenLastCalledWith("/achievements/me/pins", { tier_codes: ["matches_played_2", "matches_played_1"] }));
@@ -140,6 +144,7 @@ test("wächst „Angeheftet“ nach einem Anheften aus der Liste, rückt die Ans
   const wrap = screen.getByTestId("achievement-pinned-wrap");
   await fireEvent(wrap, "layout", { nativeEvent: { layout: { x: 0, y: 0, width: 360, height: 300 } } });
   await fireEvent.press(screen.getByTestId("achievement-group-matches_played"));
+  await fireEvent.press(screen.getByTestId("achievement-tier-matches_played_1"));
   await fireEvent.press(screen.getByTestId("achievement-pin-matches_played_1"));
   await waitFor(() => expect(screen.getByTestId("achievement-pinned-count")).toHaveTextContent("2 von 6", { exact: false }));
   await fireEvent(wrap, "layout", { nativeEvent: { layout: { x: 0, y: 0, width: 360, height: 390 } } });
@@ -154,6 +159,7 @@ test("wächst „Angeheftet“ nach einem Anheften aus der Liste, rückt die Ans
 test("bei sechs Angehefteten ist „Anheften“ gesperrt und die App ruft nichts", async () => {
   await render(<Harness initial={{ ...DATA, pinned: [], pinned_codes: ["a", "b", "c", "d", "e", "f"] }} />);
   await fireEvent.press(screen.getByTestId("achievement-group-matches_played"));
+  await fireEvent.press(screen.getByTestId("achievement-tier-matches_played_1"));
   const pin = screen.getByTestId("achievement-pin-matches_played_1");
   expect(pin.props.accessibilityState).toMatchObject({ disabled: true });
   await fireEvent.press(pin);
@@ -188,7 +194,9 @@ test("Teilen öffnet das Teilen-Menü mit dem Text des Webs - private Erfolge la
   const shareSpy = jest.spyOn(Share, "share").mockResolvedValue({ action: "sharedAction" } as never);
   const view = await render(<Harness initial={DATA} />);
   await fireEvent.press(screen.getByTestId("achievement-group-matches_played"));
+  await fireEvent.press(screen.getByTestId("achievement-tier-matches_played_3"));
   expect(screen.queryByTestId("achievement-share-matches_played_3")).toBeNull();
+  await fireEvent.press(screen.getByTestId("achievement-tier-matches_played_1"));
   await fireEvent.press(screen.getByTestId("achievement-share-matches_played_1"));
   expect(shareSpy).toHaveBeenCalledTimes(1);
   const [content] = shareSpy.mock.calls[0] as [{ message: string; url: string }];
@@ -199,6 +207,7 @@ test("Teilen öffnet das Teilen-Menü mit dem Text des Webs - private Erfolge la
   await render(<Harness initial={{ ...DATA, privacy_achievements_public: false }} />);
   expect(screen.getByTestId("achievement-visibility-note")).toHaveTextContent("Deine Erfolge sind privat", { exact: false });
   await fireEvent.press(screen.getByTestId("achievement-group-matches_played"));
+  await fireEvent.press(screen.getByTestId("achievement-tier-matches_played_1"));
   await fireEvent.press(screen.getByTestId("achievement-share-matches_played_1"));
   expect(shareSpy).toHaveBeenCalledTimes(1);
   expect(alertSpy).toHaveBeenCalledWith("Deine Erfolge sind privat", expect.stringContaining("Erfolge öffentlich"));

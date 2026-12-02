@@ -29,14 +29,19 @@ test("zugeklappt: Abzeichen der höchsten Stufe, ihr Material und der Weg zur n�
   expect(screen.getByTestId("achievement-group-wins").props.accessibilityLabel).toBe("Turniersiege, 3 von 10, Stufe Holz");
 });
 
-test("aufgeklappt: jede Stufe mit Abzeichen, Material, Status, „So schaffst du es“, Fortschritt und Punkten", async () => {
+test("aufgeklappt (mehrere Stufen): der Pfad mit nächster Stufe, Medaillen auf der Linie, Detail und Verlauf", async () => {
   const onToggle = jest.fn();
   await render(<AchievementGroupCard group={group} open onToggle={onToggle} />);
-  expect(screen.getByText("Holz · Freigeschaltet")).toBeTruthy();
-  expect(screen.getByText("Eisen · Gesperrt")).toBeTruthy();
-  expect(screen.getByText("So schaffst du es: Gewinne zehn Turniere.")).toBeTruthy();
-  expect(screen.getByText("3 von 10")).toBeTruthy();
-  expect(screen.getByText("+150")).toBeTruthy();
+  expect(screen.getByTestId("achievement-path-wins")).toBeTruthy();
+  expect(screen.getByTestId("achievement-next-wins")).toHaveTextContent("Nächste Stufe: Eisen · Seriensieger · noch 7", { exact: false });
+  expect(screen.getByTestId("achievement-tier-t1").props.accessibilityLabel).toBe("Holz, Erster Sieg, erreicht, Datum unbekannt");
+  expect(screen.getByTestId("achievement-tier-t2").props.accessibilityLabel).toBe("Eisen, Seriensieger, ab 10, offen");
+  // Vorgewählt ist die letzte erreichte Stufe; Antippen der offenen zeigt ihr Detail mit „So schaffst du es“.
+  expect(screen.getByTestId("achievement-detail-t1")).toBeTruthy();
+  await fireEvent.press(screen.getByTestId("achievement-tier-t2"));
+  expect(screen.getByTestId("achievement-detail-t2")).toHaveTextContent("So schaffst du es: Gewinne zehn Turniere.", { exact: false });
+  expect(screen.getByTestId("achievement-detail-t2")).toHaveTextContent("+150 Pkt.", { exact: false });
+  expect(screen.getByTestId("achievement-history-wins")).toHaveTextContent("Verlauf", { exact: false });
   await fireEvent.press(screen.getByTestId("achievement-group-wins"));
   expect(onToggle).toHaveBeenCalledTimes(1);
 });
@@ -44,8 +49,15 @@ test("aufgeklappt: jede Stufe mit Abzeichen, Material, Status, „So schaffst du
 test("alte Stufen ohne Material zeigen den Namen zum Level", async () => {
   const legacy = { ...group, tiers: [{ code: "t1", name: "Erster Sieg", level: 1, earned: true, points: 50 }, { code: "t2", name: "Seriensieger", level: 2, earned: false, current: 3, target: 10, percent: 30 }] };
   await render(<AchievementGroupCard group={legacy} open onToggle={() => {}} />);
-  expect(screen.getByText("Bronze · Freigeschaltet")).toBeTruthy();
-  expect(screen.getByText("Silber · Gesperrt")).toBeTruthy();
+  expect(screen.getByTestId("achievement-tier-t1").props.accessibilityLabel).toMatch(/^Bronze, /);
+  expect(screen.getByTestId("achievement-tier-t2").props.accessibilityLabel).toMatch(/^Silber, /);
+});
+
+test("eine Stufe bleibt eine kompakte Zeile; ihre erreichte Medaille lässt sich antippen", async () => {
+  await render(<AchievementGroupCard group={{ ...group, tiers: [group.tiers![0]] }} open onToggle={() => {}} />);
+  expect(screen.queryByTestId("achievement-path-wins")).toBeNull();
+  expect(screen.getByText("Holz · Freigeschaltet")).toBeTruthy();
+  expect(screen.getByTestId("achievement-celebrate-t1").props.accessibilityLabel).toBe("Erster Sieg feiern");
 });
 
 test("noch nichts erreicht: Silhouette der nächsten Stufe mit Ring, kein Material genannt", async () => {
