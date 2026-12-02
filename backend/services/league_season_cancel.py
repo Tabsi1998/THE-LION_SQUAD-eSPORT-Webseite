@@ -909,9 +909,12 @@ async def _restore_locked(db, season_id: str, text: str, actor: dict, locked_ids
     # Staffel, über Merker idempotent, auch beim Fortsetzen.
     from services.league_staffel_restore import after_restore
 
-    for row in await _staffeln(db, season_id):
-        if row.get("restored_with_season") == round_no and entry.get("cancelled_at") and entry.get("restored_at"):
-            await after_restore(db, row["id"], row.get("status"), entry["cancelled_at"], entry["restored_at"])
+    # Nur solange das Zurücknehmen nicht fertig ist: Ein späterer zweiter Klick (alter Tab) verschiebt nichts mehr - auch keine Frist, die
+    # erst nach dem Zurücknehmen entstand (Review #2766).
+    if not entry.get("finished_at"):
+        for row in await _staffeln(db, season_id):
+            if row.get("restored_with_season") == round_no and entry.get("cancelled_at") and entry.get("restored_at"):
+                await after_restore(db, row["id"], row.get("status"), entry["cancelled_at"], entry["restored_at"])
     application_ids = await _restore_applications(db, fresh, actor, round_no, text, notes)
     # Fortgesetzt (N2) heißt: Ein früherer Lauf brach ab - hier kam noch etwas zurück, oder es fehlten Nachrichten. Ein Doppelklick ist es nicht.
     change: dict = {}
