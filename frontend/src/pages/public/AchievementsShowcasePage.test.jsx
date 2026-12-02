@@ -140,6 +140,33 @@ describe("AchievementsShowcasePage (#619, #1229)", () => {
     expect(ticker).toHaveTextContent(/Ben\s*hat\s*Spielmacher II\s*\(Eisen\)/);
   });
 
+  it("der Erfolg der Woche feiert beim Antippen (#2763) - per Maus und Tastatur, ruhig bei „Bewegung reduzieren“", async () => {
+    const original = { matchMedia: window.matchMedia, animate: window.Element.prototype.animate };
+    const prefer = (reduce) => {
+      window.matchMedia = (query) => ({ matches: reduce && String(query).includes("reduce"), media: query, addEventListener() {}, removeEventListener() {} });
+    };
+    window.Element.prototype.animate = vi.fn(() => ({ onfinish: null, cancel() {} }));
+    prefer(false);
+    try {
+      mockApi();
+      renderPage();
+      const medal = await screen.findByTestId("week-award-medal");
+      expect(medal.tagName).toBe("BUTTON");
+      expect(medal).toHaveAccessibleName("Spielmacher II feiern");
+      fireEvent.click(medal);
+      expect(document.body.querySelector(":scope > .tls-medal-burst")).not.toBeNull();
+      document.querySelectorAll(".tls-medal-burst").forEach((layer) => layer.remove());
+      prefer(true);
+      medal.focus();
+      fireEvent.click(medal, { detail: 0 });
+      expect(document.querySelector(".tls-medal-burst")).toBeNull();
+    } finally {
+      window.matchMedia = original.matchMedia;
+      window.Element.prototype.animate = original.animate;
+      document.querySelectorAll(".tls-medal-burst").forEach((layer) => layer.remove());
+    }
+  });
+
   it("zeigt die Kategorien zugeklappt mit dem Fortschritt der Community, Geheim mit Zähler", async () => {
     mockApi();
     renderPage();
@@ -221,7 +248,10 @@ describe("AchievementsShowcasePage (#619, #1229)", () => {
     fireEvent.click(screen.getByTestId("category-toggle-match"));
     await screen.findByTestId("achievement-group-matches_played");
     expect(callsTo("/achievements/groups")).toEqual([{ category: "match", mine: true }]);
-    fireEvent.click(within(screen.getByTestId("achievement-group-matches_played")).getByRole("button"));
+    // Der Kopf hat jetzt zwei Buttons (#2763): Aufklappen und die erreichte Medaille zum Feiern.
+    const group = screen.getByTestId("achievement-group-matches_played");
+    expect(within(group).getByTestId("achievement-group-medal-matches_played")).toHaveAccessibleName(/feiern$/);
+    fireEvent.click(within(group).getAllByRole("button")[0]);
     const badges = await screen.findAllByTestId("badge-matches_played_1");
     for (const badge of badges) expect(within(badge).getByRole("img")).not.toHaveAttribute("data-locked", "true");
 

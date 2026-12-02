@@ -7,6 +7,7 @@ import { api, formatRequestError } from "@/lib/api";
 import { useConfirm } from "@/components/tls/ConfirmDialog";
 import { AchievementIcon } from "@/components/tls/AchievementIcon";
 import { Badge } from "@/components/achievements/Badge";
+import { PinnedMedalCard } from "@/components/achievements/PinnedMedalCard";
 import { CATEGORY_META, STATUS_FILTERS, categoryProgressSummary, formatPercent, groupCountLabel } from "@/components/tls/AchievementGroups";
 import { AccountLevelProgress } from "@/components/tls/AccountLevel";
 import { formatWhen } from "@/lib/datetime";
@@ -227,32 +228,33 @@ export function NextUpPanel({ items = [] }) {
   );
 }
 
-function PinnedCard({ award, onRemove, dragging }) {
-  const color = award.material_color || award.level_color || ROLE_COLORS.honor;
+// Eine angeheftete Karte im eigenen Profil (#2763): dieselbe Karte wie im öffentlichen Profil (Medaille zum Antippen,
+// Stufe, Name, Datum, Legendär hervorgehoben), dazu Griff zum Ziehen und Lösen. Solange gezogen wird - und kurz danach,
+// bis der Klick des Loslassens durch ist - feiert die Medaille nicht (`suppress`).
+function PinnedCard({ award, onRemove, dragging, suppress }) {
   return (
-    <div
-      className={`relative border rounded-sm bg-[#0A0A0A] p-3 flex items-center gap-3 select-none ${dragging ? "cursor-grabbing" : "cursor-grab"}`}
-      style={{ borderColor: `${color}55`, boxShadow: `inset 0 0 0 1px ${color}14` }}
-      data-testid={`pinned-award-${award.code}`}
-    >
-      <GripVertical className="w-4 h-4 text-white/25 shrink-0" aria-hidden="true" />
-      <Badge material={award.material} level={award.level} rank={award.rank} art={award.art} icon={award.icon || award.group_icon} size="lg" title={award.name} />
-      <div className="min-w-0 flex-1">
-        <div className="tls-type-small font-bold tls-wrap" style={{ color }}>{award.material_name || award.level_name}</div>
-        <div className="font-semibold tls-type-small tls-wrap">{award.name}</div>
-        <div className="tls-type-small text-quiet tls-wrap">{award.group_name}</div>
-      </div>
-      <button
-        type="button"
-        onClick={() => onRemove(award.code)}
-        aria-label={`${award.name} lösen`}
-        title="Lösen"
-        data-testid={`pinned-remove-${award.code}`}
-        className="shrink-0 w-7 h-7 inline-flex items-center justify-center border border-white/10 rounded-sm text-white/45 hover:text-white hover:border-white/40"
-      >
-        <X className="w-3.5 h-3.5" />
-      </button>
-    </div>
+    <PinnedMedalCard
+      award={award}
+      testId={`pinned-award-${award.code}`}
+      suppress={suppress}
+      className={`select-none ${dragging ? "cursor-grabbing" : "cursor-grab"}`}
+      leading={<GripVertical className="w-4 h-4 text-white/60 shrink-0" aria-hidden="true" />}
+      trailing={(
+        <button
+          type="button"
+          onClick={() => onRemove(award.code)}
+          aria-label={`${award.name} lösen`}
+          title="Lösen"
+          data-testid={`pinned-remove-${award.code}`}
+          className="group shrink-0 w-11 h-11 -my-2 -mr-2 inline-flex items-center justify-center text-white/60 hover:text-white"
+        >
+          {/* Sichtbar klein wie bisher, die Fläche zum Tippen 44 px. */}
+          <span className="w-7 h-7 inline-flex items-center justify-center border border-white/10 rounded-sm group-hover:border-white/40">
+            <X className="w-3.5 h-3.5" />
+          </span>
+        </button>
+      )}
+    />
   );
 }
 
@@ -262,6 +264,21 @@ export function PinnedPanel({ pinned = [], codes = [], onChange }) {
   const [order, setOrder] = useState(codes);
   const [dragging, setDragging] = useState(false);
   const dirty = useRef(false);
+  // Ziehen ist kein Antippen (#2763): ab Ziehbeginn bis kurz nach dem Loslassen bleibt die Medaille still.
+  const dragged = useRef(false);
+  const releaseTimer = useRef(null);
+  useEffect(() => () => clearTimeout(releaseTimer.current), []);
+  const startDrag = () => {
+    clearTimeout(releaseTimer.current);
+    dragged.current = true;
+    setDragging(true);
+  };
+  const endDrag = () => {
+    setDragging(false);
+    clearTimeout(releaseTimer.current);
+    releaseTimer.current = setTimeout(() => { dragged.current = false; }, 250);
+  };
+  const suppress = () => dragged.current;
   useEffect(() => { setOrder(codes); dirty.current = false; }, [codes]);
   useEffect(() => {
     if (!dirty.current) return undefined;
@@ -289,8 +306,8 @@ export function PinnedPanel({ pinned = [], codes = [], onChange }) {
           className="grid md:grid-cols-2 gap-2 list-none p-0 m-0"
         >
           {items.map((code) => (
-            <Reorder.Item as="li" key={code} value={code} onDragStart={() => setDragging(true)} onDragEnd={() => setDragging(false)} className="list-none">
-              <PinnedCard award={byCode[code]} dragging={dragging} onRemove={(removed) => { dirty.current = false; onChange(items.filter((c) => c !== removed)); }} />
+            <Reorder.Item as="li" key={code} value={code} onDragStart={startDrag} onDragEnd={endDrag} className="list-none">
+              <PinnedCard award={byCode[code]} dragging={dragging} suppress={suppress} onRemove={(removed) => { dirty.current = false; onChange(items.filter((c) => c !== removed)); }} />
             </Reorder.Item>
           ))}
         </Reorder.Group>

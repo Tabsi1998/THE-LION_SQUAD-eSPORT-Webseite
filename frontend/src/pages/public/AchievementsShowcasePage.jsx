@@ -11,6 +11,7 @@ import { PublicLayout } from "@/components/tls/PublicLayout";
 import { AchievementCategoryGroups, CATEGORY_META, categoryProgressSummary, formatPercent } from "@/components/tls/AchievementGroups";
 import { AchievementIcon } from "@/components/tls/AchievementIcon";
 import { Badge } from "@/components/achievements/Badge";
+import { MedalTap } from "@/components/achievements/MedalTap";
 import { LevelAvatarFrame, useCrownFor } from "@/components/tls/LevelAvatarFrame";
 import { SkeletonTable } from "@/components/tls/Skeleton";
 import { SizedImage } from "@/components/tls/SizedImage";
@@ -588,7 +589,10 @@ function WeekTile({ week, loading }) {
       </div>
       {award ? (
         <div className="mt-2 sm:mt-3 flex items-start gap-4">
-          <Badge material={award.material} level={award.level} rank={award.rank} art={award.art} icon={award.icon} size="xl" animate title={award.name} testId="week-award-badge" />
+          {/* Antippen feiert die Medaille (#2763) - die Animation läuft in der Ebene über der Seite, nichts wird abgeschnitten. */}
+          <MedalTap award={award} testId="week-award-medal">
+            <Badge material={award.material} level={award.level} rank={award.rank} art={award.art} icon={award.icon} size="xl" animate title={award.name} testId="week-award-badge" />
+          </MedalTap>
           <div className="min-w-0 flex-1">
             <div className="tls-type-card leading-tight tls-wrap tls-wrap--title" data-testid="week-award-name">{award.name}</div>
             <div className="tls-type-small text-white/45 mt-0.5 tls-wrap">{award.group_name} · <span style={{ color }}>{award.material_name}</span></div>

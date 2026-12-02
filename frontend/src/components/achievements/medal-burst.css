@@ -58,6 +58,10 @@
   animation: tls-medal-burst-prism-back calc(var(--tls-motion-slow) * 4.3) var(--tls-ease) forwards;
 }
 
+/* Legendär reicht beim Antippen doppelt so weit (#2763): Schein und Wellen wachsen mit den Teilchen mit. */
+.tls-medal-burst[data-reach] .tls-medal-burst__glow { width: calc(260px * var(--reach, 1)); }
+.tls-medal-burst[data-reach] .tls-medal-burst__wave { width: calc(120px * var(--reach, 1)); height: calc(120px * var(--reach, 1)); }
+
 .tls-medal-burst__pt { width: 6px; height: 6px; margin: -3px; border-radius: 50%; background: var(--c); box-shadow: 0 0 8px var(--c); }
 .tls-medal-burst__pt--chip { width: 8px; height: 4px; border-radius: 1px; box-shadow: none; }
 .tls-medal-burst__pt--streak { width: 18px; height: 2px; margin: -1px 0 0; border-radius: 2px; transform-origin: 0 50%; background: linear-gradient(90deg, transparent, var(--c)); box-shadow: none; }

@@ -12,6 +12,11 @@ import { AchievementGroupsView } from "@/components/tls/AchievementGroups";
 import { PublicSeasonFinds } from "@/components/tls/PublicSeasonFinds";
 import { AchievementIcon } from "@/components/tls/AchievementIcon";
 import { Badge } from "@/components/achievements/Badge";
+import { MedalTap } from "@/components/achievements/MedalTap";
+import { PinnedMedalCard } from "@/components/achievements/PinnedMedalCard";
+import { medalTextColor } from "@/components/achievements/materials";
+import { stageLabel } from "@/components/achievements/stage";
+import { tapMaterial } from "@/components/achievements/tap";
 import { categoryProgress } from "@/pages/user/profile/AchievementPanels";
 import { StatusBadge } from "@/components/tls/StatusBadge";
 import { AccountLevelPill, AccountLevelProgress } from "@/components/tls/AccountLevel";
@@ -784,7 +789,8 @@ export default function PublicProfilePage() {
                   <SectionTitle icon={Medal} color={ROLE_COLORS.honor} kicker="Angeheftet" title="Lieblingserfolge" action={{ label: "Alle ansehen", onClick: () => setTab("badges") }} />
                   {/* Am Handy eine Spalte wie „Zuletzt“ darunter: der Name des Erfolgs steht ganz da (#1314). */}
                   <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-2">
-                    {pinned.map((a) => <PinnedAwardCard key={a.code} award={a} />)}
+                    {/* Angeheftete Erfolge (#619, #2763): Medaille zum Antippen, Stufe, Name, Datum - Legendär hervorgehoben. */}
+                    {pinned.map((a) => <PinnedMedalCard key={a.code} award={a} testId={`profile-pinned-${a.code}`} />)}
                   </div>
                 </section>
               )}
@@ -800,10 +806,13 @@ export default function PublicProfilePage() {
                   <SectionTitle icon={Medal} color="#23AAE1" kicker="Zuletzt" title="Erfolge" action={badges.length > 6 ? { label: "Alle ansehen", onClick: () => setTab("badges") } : null} />
                   <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-2" data-testid="profile-recent-awards">
                     {badges.slice(0, 6).map((a) => (
-                      <div key={a.code} className="flex items-center gap-3 p-3 border border-white/10 rounded-sm bg-[#121212]" style={{ boxShadow: `inset 2px 0 0 ${a.material_color || a.level_color}` }}>
-                        <Badge material={a.material} level={a.level} rank={a.rank} art={a.art} icon={a.icon || a.group_icon} size="md" title={a.name} />
+                      <div key={a.code} className="flex items-center gap-3 px-3 py-2 border border-white/10 rounded-sm bg-[#121212]" style={{ boxShadow: `inset 2px 0 0 ${a.material_color || a.level_color}` }} data-testid={`profile-recent-${a.code}`}>
+                        <MedalTap award={a} testId={`profile-recent-${a.code}-medal`}>
+                          <Badge material={a.material} level={a.level} rank={a.rank} art={a.art} icon={a.icon || a.group_icon} size="md" title={a.name} />
+                        </MedalTap>
                         <div className="min-w-0 flex-1">
-                          <div className="tls-type-small font-bold" style={{ color: a.level_color }}>{a.level_name}</div>
+                          {/* Die Stufe wie überall (#2763): Materialname in seiner lesbaren Schriftfarbe. */}
+                          <div className="tls-type-small font-bold" style={{ color: medalTextColor(tapMaterial(a)) }} data-testid={`profile-recent-${a.code}-stage`}>{stageLabel(a)}</div>
                           <div className="font-semibold tls-wrap tls-type-small">{a.name}</div>
                         </div>
                         <div className="tls-type-small tls-type-num text-quiet">+{a.points}</div>
@@ -1016,21 +1025,6 @@ export default function PublicProfilePage() {
         )}
       </div>
     </PublicLayout>
-  );
-}
-
-// Angeheftete Erfolge (#619): die bis zu sechs Lieblingsstufen, in der Reihenfolge der Person.
-function PinnedAwardCard({ award }) {
-  const color = award.material_color || award.level_color || ROLE_COLORS.honor;
-  return (
-    <div className="flex items-center gap-3 p-3 border rounded-sm bg-[#121212]" style={{ borderColor: `${color}55`, boxShadow: `inset 0 0 0 1px ${color}14` }} data-testid={`profile-pinned-${award.code}`}>
-      <Badge material={award.material} level={award.level} rank={award.rank} art={award.art} icon={award.icon || award.group_icon} size="lg" title={award.name} />
-      <div className="min-w-0 flex-1">
-        <div className="tls-type-small font-bold tls-wrap" style={{ color }}>{award.material_name || award.level_name}</div>
-        <div className="font-semibold tls-wrap tls-type-small">{award.name}</div>
-        <div className="tls-type-small text-quiet tls-wrap">{award.group_name}</div>
-      </div>
-    </div>
   );
 }
 
