@@ -1,8 +1,8 @@
 import { useRef } from "react";
-import { canPlayTap, playAchievementTap } from "./tap";
+import { canPlayTap, playAchievementTap, tapLabel } from "./tap";
 import "./medal-tap.css";
 
-// Antipp-Fläche um eine Medaille (#2763): ein echter Button (Tab, Enter, Leertaste), mindestens 44 px, „<Name> feiern“.
+// Antipp-Fläche um eine Medaille (#2763): ein echter Button (Tab, Enter, Leertaste), mindestens 44 px, „<Name> feiern“ (Plaketten: „antippen“).
 // Offene Stufen und ungefundene Geheime bleiben ein stilles <span>. Wer die Medaille beim Antippen um mehr als SLOP px
 // verschiebt (Ziehen zum Sortieren im Panel „Angeheftet“), feiert nicht - Antippen und Ziehen bleiben getrennt.
 // `suppress()` lässt den Aufrufer zusätzlich sperren, etwa solange eine Karte gezogen wird.
@@ -19,7 +19,7 @@ export function MedalTap({ award, children, className = "", testId, suppress = n
     <button
       type="button"
       className={`tls-medal-tap ${className}`}
-      aria-label={label || `${name} feiern`}
+      aria-label={label || tapLabel(award, name)}
       data-testid={testId}
       onPointerDown={(event) => { start.current = { x: event.clientX, y: event.clientY }; }}
       // Bricht der Browser den Zeiger ab (Scrollen am Handy), zählt dieser Start nicht mehr.

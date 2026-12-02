@@ -24,7 +24,7 @@ import { AchievementIcon } from "@/components/tls/AchievementIcon";
 import { Badge } from "@/components/achievements/Badge";
 import { MATERIAL_LOOKS, MEDAL_TONES, lookFor, medalTextColor } from "@/components/achievements/materials";
 import { MedalTap } from "@/components/achievements/MedalTap";
-import { playAchievementTap, tapAward } from "@/components/achievements/tap";
+import { playAchievementTap, tapAward, tapLabel } from "@/components/achievements/tap";
 import { useReducedMotion } from "@/hooks/useLiveChanges";
 import { formatWhen } from "@/lib/datetime";
 import { motionTransition } from "@/lib/motion";
@@ -981,7 +981,7 @@ function TierCompact({ tier, group, accent, isNegative = false, rarityPercent, p
   return (
     <div data-testid={`achievement-tier-${tier.code}`} className="tls-path__compact" style={{ "--tls-path-acc": color }}>
       {tier.earned ? (
-        <button type="button" className="tls-path__compact-medal tls-medal-hover" aria-label={`${tier.name} feiern`} title="Antippen" data-testid={`achievement-celebrate-${tier.code}`} onClick={(event) => playAchievementTap(event.currentTarget, tapAward(tier, group))}>
+        <button type="button" className="tls-path__compact-medal tls-medal-hover" aria-label={tapLabel(tapAward(tier, group), tier.name)} title="Antippen" data-testid={`achievement-celebrate-${tier.code}`} onClick={(event) => playAchievementTap(event.currentTarget, tapAward(tier, group))}>
           <ListBadge tier={tier} group={group} earned size={64} animate />
         </button>
       ) : (

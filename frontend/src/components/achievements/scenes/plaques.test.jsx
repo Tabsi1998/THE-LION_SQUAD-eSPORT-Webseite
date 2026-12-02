@@ -1,11 +1,14 @@
 import { readdirSync, readFileSync } from "node:fs";
 import path from "node:path";
-import { render, screen } from "@testing-library/react";
+import { act, render, screen } from "@testing-library/react";
 import { Badge } from "../Badge";
-import { playAchievementTap } from "../tap";
+import { MedalTap } from "../MedalTap";
+import { playAchievementTap, tapLabel } from "../tap";
 import codes from "./sceneCodes.json";
+import { sceneProps } from "./band";
 import { hasScene, loadScene, loadScenesOf, peekScene } from "./index";
-import { PLAQUE_SHAKES, REACH, playAchievementBurst, playSceneBurst, playSceneTap, tapScene } from "./sceneBurst";
+import { PLAQUE_SHAKES, REACH, TAP_MOMENT_SLOW, playAchievementBurst, playSceneBurst, playSceneTap, tapMomentEnd, tapScene } from "./sceneBurst";
+import { MOTION } from "@/lib/motion";
 import { secretNegatives } from "../../../../scripts/check-secret-bundle.mjs";
 
 // Erfolge neu, Stufe 3, Teil B (#2741): jede der 50 Negativ- und Fun-Stufen ist eine Blechplakette mit eigener Szene
@@ -93,7 +96,7 @@ describe("Plakette und Szene", () => {
   it.each(IDS)("Plakette %s rendert ihre Szene, bewegt sich nur sichtbar und nie bei „Bewegung reduzieren“", (id) => {
     globalThis.IntersectionObserver = undefined;
     preferReducedMotion(false);
-    const { container, unmount } = render(<Badge material="bronze" scene={id} size="xl" animate title="Missgeschick" testId="p" />);
+    const { container, unmount } = render(<Badge material="bronze" negative scene={id} size="xl" animate title="Missgeschick" testId="p" />);
     const svg = screen.getByTestId("p");
     expect(svg).toHaveAttribute("data-shape", "plaque");
     expect(svg).toHaveAttribute("data-scene", id);
@@ -111,14 +114,14 @@ describe("Plakette und Szene", () => {
     expect(svg.classList.contains("tls-badge--animate")).toBe(true);
     unmount();
     preferReducedMotion(true);
-    render(<Badge material="bronze" scene={id} size="xl" animate testId="r" />);
+    render(<Badge material="bronze" negative scene={id} size="xl" animate testId="r" />);
     expect(screen.getByTestId("r").classList.contains("tls-badge--animate")).toBe(false);
     expect(screen.getByTestId("r")).toHaveAttribute("aria-label", "Plakette");
   });
 
   it("jede Plakette hat ihre eigene Szene - kein Bild doppelt", () => {
     const pictures = IDS.map((id) => {
-      const { container, unmount } = render(<Badge material="bronze" scene={id} size="xl" />);
+      const { container, unmount } = render(<Badge material="bronze" negative scene={id} size="xl" />);
       const html = container.querySelector("[data-scene-body]").innerHTML.replace(/url\(#[^)]*\)/g, "url()").replace(/ id="[^"]*"/g, "");
       unmount();
       return html;
@@ -127,14 +130,35 @@ describe("Plakette und Szene", () => {
   });
 
   it("Plaketten nur erreicht: als Silhouette, auf einer legendären oder geheimen Kennung nie", () => {
-    const { container } = render(<Badge material="bronze" scene={IDS[0]} earned={false} size="xl" />);
+    const { container } = render(<Badge material="bronze" negative scene={IDS[0]} earned={false} size="xl" />);
     expect(container.querySelector("svg")).not.toHaveAttribute("data-shape", "plaque");
     // Alte Vergaben mit Level 5 (Material Geheim) zeigen ihre Plakette auch.
-    const old = render(<Badge material="hidden" scene={IDS[1]} size="xl" />);
+    const old = render(<Badge material="hidden" negative scene={IDS[1]} size="xl" />);
     expect(old.container.querySelector("svg")).toHaveAttribute("data-shape", "plaque");
     // Eine geheime Szene wird auf Bronze nie zur Plakette.
     const secret = render(<Badge material="bronze" scene={codes.secret.snow_king} size="xl" />);
     expect(secret.container.querySelector("svg")).toHaveAttribute("data-shape", "coin");
+  });
+
+  it("geladen und gezeigt wird eine Szene nur, wenn die Medaille sie braucht (Nachprüfung)", async () => {
+    // Eine Gold-Stufe einer legendären Gruppe trägt die Kennung der Gruppe - sie zeigt kein Wappen (ob der Baustein lädt,
+    // prüft sceneLoad.test.jsx mit leerem Register).
+    const crest = codes.legendary.ehrenloewe;
+    await act(async () => { render(<Badge material="gold" scene={crest} size="xl" testId="gold" />); });
+    expect(screen.getByTestId("gold")).toHaveAttribute("data-shape", "coin");
+    // Ohne `negative` bleibt Bronze eine Medaille - auch mit der Kennung einer Plakette.
+    render(<Badge material="bronze" scene={IDS[2]} size="xl" testId="plain" />);
+    expect(screen.getByTestId("plain")).toHaveAttribute("data-shape", "coin");
+    // sceneProps reicht `negative` von der Vergabe weiter.
+    expect(sceneProps({ scene_id: IDS[2], is_negative: true }).negative).toBe(true);
+    expect(sceneProps({ scene_id: crest }).negative).toBe(false);
+  });
+
+  it("die Antipp-Fläche einer Plakette heißt „… antippen“, nicht „… feiern“", () => {
+    expect(tapLabel({ name: "Wandmagnet", negative: true })).toBe("Wandmagnet antippen");
+    expect(tapLabel({ name: "Gold-Sammler" })).toBe("Gold-Sammler feiern");
+    render(<MedalTap award={{ name: "Ping", is_negative: true, earned: true }} testId="tap"><span /></MedalTap>);
+    expect(screen.getByTestId("tap")).toHaveAttribute("aria-label", "Ping antippen");
   });
 
   it("die Plakette trägt keinen drop-shadow - der Schatten ist ein stiller Pfad", () => {
@@ -166,6 +190,28 @@ describe("Antippen", () => {
     win.timers.at(-1).fn();
     expect(layer.isConnected).toBe(false);
     expect(svg.hasAttribute("data-tapped")).toBe(false);
+  });
+
+  it.each(IDS)("%s: die Markierung bleibt, bis der längste Moment samt Verzögerung durch ist", (id) => {
+    const { container, unmount } = render(<Badge material="bronze" negative scene={id} size="xl" />);
+    const svg = container.querySelector("svg");
+    svg.animate = vi.fn();
+    const delays = [...svg.querySelectorAll(".tls-tp")].map((el) => Number(el.style.getPropertyValue("--tw")) || 0);
+    const end = MOTION.slow * TAP_MOMENT_SLOW + MOTION.fast * Math.max(0, ...delays);
+    expect(tapMomentEnd(svg)).toBe(end);
+    const win = fakeWindow();
+    const layer = playSceneBurst(svg, id, { doc: document, win, rng });
+    expect(Number(layer.dataset.lifetime), id).toBeGreaterThanOrEqual(end);
+    expect(win.timers.at(-1).ms).toBeGreaterThanOrEqual(end);
+    win.timers.at(-1).fn();
+    unmount();
+  });
+
+  it("kein Moment ist länger als TAP_MOMENT_SLOW × --tls-motion-slow", () => {
+    const rules = [...CSS.matchAll(/\[data-tapped\] \.tls-tp-[a-z-]+ \{ animation: [a-z-]+ calc\(var\(--tls-motion-slow\) \* ([\d.]+)\)/g)];
+    expect(rules.length).toBeGreaterThan(15);
+    for (const [, factor] of rules) expect(Number(factor)).toBeLessThanOrEqual(TAP_MOMENT_SLOW);
+    expect(rules.some(([, factor]) => Number(factor) === TAP_MOMENT_SLOW)).toBe(true);
   });
 
   it("jede Plakette hat ihr eigenes Antippen - keine zwei gleich", () => {
