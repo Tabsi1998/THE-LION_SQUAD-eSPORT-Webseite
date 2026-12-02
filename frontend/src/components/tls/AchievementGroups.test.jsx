@@ -338,6 +338,7 @@ test("eine erreichte legendäre Gruppe mit Wappen steht als Banner-Karte da - gr
   expect(card).toHaveAttribute("data-scene", "sbee44c");
   expect(card.style.getPropertyValue("--lg")).toMatch(/^#/);
   expect(card.querySelector(".tls-legend__spin")).not.toBeNull();
+  expect(card.querySelector("[data-crest-emblem]")).not.toBeNull();
   expect(card.querySelectorAll(".tls-legend__embers i").length).toBeGreaterThan(4);
   const medal = card.querySelector("svg.tls-badge");
   expect(medal).toHaveAttribute("data-scene", "sbee44c");

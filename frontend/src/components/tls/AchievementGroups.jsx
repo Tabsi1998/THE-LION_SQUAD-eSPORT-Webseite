@@ -16,6 +16,7 @@
 import { useEffect, useRef, useState } from "react";
 import { useScene } from "@/components/achievements/scenes";
 import { viennaYear } from "@/components/achievements/scenes/band";
+import { CrestEmblem } from "@/components/achievements/scenes/SceneArt";
 import { Link } from "react-router-dom";
 import { motion, AnimatePresence } from "framer-motion";
 import { ChevronDown, CircleHelp, Pin, PinOff, Share2 } from "lucide-react";
@@ -346,6 +347,8 @@ function LegendCard({ group, rarity = null, pins = null, share = null }) {
       <span className="tls-legend__spin" aria-hidden="true" />
       <div className="tls-legend__card">
         <span className="tls-legend__fire" aria-hidden="true" />
+        {/* Am PC trägt die rechte Seite das Wappen groß und leise - die Karte wirkt so nicht leer. */}
+        {crest && <span className="tls-legend__watermark" aria-hidden="true" data-testid={`achievement-legend-watermark-${group.code}`}><CrestEmblem crest={crest} size={300} /></span>}
         <span className="tls-legend__embers" aria-hidden="true">
           {EMBERS.map((i) => <i key={i} style={{ "--i": i, left: `${8 + i * 10.5}%` }} />)}
         </span>
@@ -356,7 +359,7 @@ function LegendCard({ group, rarity = null, pins = null, share = null }) {
           data-testid={`achievement-celebrate-${tier?.code}`}
           onClick={(event) => playAchievementTap(event.currentTarget, { ...tapAward(tier, group), scene_id: tier?.scene_id || group.scene_id })}
         >
-          <ListBadge tier={tier} group={group} earned size={168} animate={visible} />
+          <ListBadge tier={tier} group={group} earned size={230} animate={visible} />
         </button>
         <div className="tls-legend__body min-w-0">
           <h3 className="tls-legend__title tls-wrap tls-wrap--title">{group.name}</h3>

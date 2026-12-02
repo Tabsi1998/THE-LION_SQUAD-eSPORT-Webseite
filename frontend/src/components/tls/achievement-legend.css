@@ -16,7 +16,7 @@
   left: 50%;
   top: 50%;
   z-index: 0;
-  width: 220%;
+  width: 150%;
   aspect-ratio: 1;
   translate: -50% -50%;
   background: conic-gradient(from 0deg, color-mix(in srgb, var(--lg) 18%, transparent) 0 60%, var(--lg) 74%, #fff3d6 79%, color-mix(in srgb, var(--lg) 18%, transparent) 92%);
@@ -29,9 +29,9 @@
   display: grid;
   grid-template-columns: auto minmax(0, 1fr);
   align-items: center;
-  gap: 8px 32px;
-  min-height: 240px;
-  padding: 28px 32px;
+  gap: 8px 36px;
+  min-height: 300px;
+  padding: 34px 40px;
   border-radius: 6px;
   overflow: hidden;
   background:
@@ -50,6 +50,14 @@
 }
 .tls-legend.is-live .tls-legend__fire { animation: tls-legend-ember calc(var(--tls-motion-mid) * 12.5) var(--tls-ease-move) infinite; }
 .tls-legend__embers { position: absolute; inset: 0; pointer-events: none; overflow: hidden; }
+.tls-legend__watermark {
+  position: absolute;
+  right: -24px;
+  top: 50%;
+  translate: 0 -50%;
+  opacity: 0.1;
+  pointer-events: none;
+}
 .tls-legend__embers i {
   position: absolute;
   bottom: -6px;
@@ -65,13 +73,25 @@
 .tls-legend__medal {
   position: relative;
   z-index: 1;
+  isolation: isolate;
   border-radius: 50%;
-  filter: drop-shadow(0 14px 30px color-mix(in srgb, var(--lg) 45%, transparent));
+}
+/* Der Schein unter der Medaille: ein stiller Verlauf hinter ihr - kein drop-shadow um die bewegte Medaille. */
+.tls-legend__medal::before {
+  content: "";
+  position: absolute;
+  left: 8%;
+  right: 8%;
+  top: 22%;
+  bottom: -10%;
+  z-index: -1;
+  border-radius: 50%;
+  background: radial-gradient(closest-side, color-mix(in srgb, var(--lg) 45%, transparent), transparent);
 }
 .tls-legend__body { position: relative; z-index: 1; display: grid; gap: 10px; justify-items: start; }
 .tls-legend__title {
   margin: 0;
-  font-size: clamp(26px, 4vw, 40px);
+  font-size: clamp(26px, 4.4vw, 52px);
   font-weight: 800;
   line-height: 1.08;
   letter-spacing: -0.01em;
@@ -85,7 +105,7 @@
     color: transparent;
   }
 }
-.tls-legend__text { margin: 0; max-width: 46ch; font-size: 17px; color: rgb(255 240 232 / 0.86); }
+.tls-legend__text { margin: 0; max-width: 46ch; font-size: 18px; color: rgb(255 240 232 / 0.86); }
 .tls-legend__reason { margin: 0; max-width: 52ch; font-size: 15px; color: rgb(255 255 255 / 0.72); }
 .tls-legend__note { margin: 0; font-size: 14px; color: rgb(255 255 255 / 0.62); }
 .tls-legend__meta {
@@ -100,7 +120,10 @@
 }
 
 @media (max-width: 640px) {
+  .tls-legend__spin { width: 170%; }
+  .tls-legend__watermark { display: none; }
   .tls-legend__card { grid-template-columns: minmax(0, 1fr); justify-items: center; min-height: 0; padding: 24px 18px; text-align: center; }
+  .tls-legend__title { font-size: 28px; }
   .tls-legend__body { justify-items: center; }
   .tls-legend__meta { justify-content: center; }
   .tls-legend__medal svg { width: 136px; height: 136px; }
