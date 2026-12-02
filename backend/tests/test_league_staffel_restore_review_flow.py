@@ -44,7 +44,7 @@ class HardAbort(BaseException):
 # ---------------------------------------------------------------- A: Fristen ruhen für die Dauer der Absage (Fabian, 02.12.2026)
 
 def test_after_rests_shifts_a_deadline_by_the_rest_that_began_before_it():
-    from services.matchday_schedule import after_rests
+    from services.rest_times import after_rests
 
     base = now_utc().replace(microsecond=0)
     rest = {"deadline_rests": [{"from": (base - timedelta(days=10)).isoformat(), "to": base.isoformat()}]}
@@ -219,8 +219,10 @@ async def test_a_waitlist_entry_promoted_during_the_cancel_counts_as_new(flow):
     w = await build(flow, 3)
     await flow.db.tournaments.update_one({"id": w["tid"]}, {"$set": {"max_participants": 3}})
     template = await flow.db.tournament_registrations.find_one({"tournament_id": w["tid"]}, {"_id": 0})
-    waiting = {**template, "id": new_id(), "squad_id": new_id(), "team_id": new_id(), "display_name": "Wartende Eins",
-               "status": "waitlist", "created_at": (now_utc() - timedelta(days=1)).isoformat()}
+    team_id = new_id()
+    # Ein eigenes Team: eigener ``identity_key`` wie bei jeder Team-Anmeldung (``squad_registration``, eindeutiger Index).
+    waiting = {**template, "id": new_id(), "squad_id": new_id(), "team_id": team_id, "display_name": "Wartende Eins",
+               "identity_key": f"{w['tid']}:team:{team_id}", "status": "waitlist", "created_at": (now_utc() - timedelta(days=1)).isoformat()}
     waiting.pop("league_squad_key", None)
     await flow.db.tournament_registrations.insert_one(waiting)
     await cancel_staffel(flow, w)

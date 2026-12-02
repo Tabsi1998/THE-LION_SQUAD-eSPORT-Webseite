@@ -27,9 +27,23 @@ RESTORE_REASON = "Zwei Teams sind nachgekommen"
 CLOCK_FIELDS = ("paused_seconds", "pause_settled_for")
 
 
+UNIQUE_KEYS = (
+    ("tournaments", "id", {}), ("tournaments", "slug", {}), ("tournament_registrations", "id", {}),
+    ("tournament_registrations", "identity_key", {"sparse": True}), ("tournament_registrations", "league_squad_key", {"sparse": True}),
+    ("matches_v2", "id", {}), ("match_schedule_proposals", "id", {}), ("competition_sanctions", "id", {}), ("audit_logs", "id", {}),
+    ("league_seasons", "id", {}), ("league_applications", "id", {}), ("league_applications", "active_key", {"sparse": True}),
+    ("notifications", "id", {}), ("league_staff", "id", {}), ("league_staff", [("league_id", 1), ("user_id", 1)], {}),
+)
+
+
 @pytest_asyncio.fixture
 async def flow():
     instance, shutdown = make_flow()
+    if not instance.real_mongo:
+        # Die eindeutigen Schlüssel aus ``database.init_indexes``, die diese Abläufe berühren - mongomock prüft sie nur, wenn es sie
+        # kennt. Gegen echtes MongoDB (CI, ``FLOW_MONGO_URL``) legt ``init_indexes`` sie selbst an.
+        for collection, key, options in UNIQUE_KEYS:
+            await instance.db[collection].create_index(key, unique=True, **options)
     try:
         yield instance
     finally:
@@ -278,8 +292,10 @@ async def test_a_place_given_away_since_the_cancel_is_never_overbooked(flow, old
         await cancel_staffel(flow, w)
     template = await flow.db.tournament_registrations.find_one({"tournament_id": w["tid"]}, {"_id": 0})
     # Nach der Absage angelegt - bei Altdaten zählt der Zeitpunkt gegen den des Protokolleintrags.
-    extra = {**template, "id": new_id(), "squad_id": new_id(), "team_id": new_id(), "display_name": "Nachzügler Eins",
-             "created_at": (now_utc() + timedelta(minutes=1)).isoformat()}
+    team_id = new_id()
+    # Ein eigenes Team: eigener ``identity_key`` wie bei jeder Team-Anmeldung (``squad_registration``, eindeutiger Index).
+    extra = {**template, "id": new_id(), "squad_id": new_id(), "team_id": team_id, "display_name": "Nachzügler Eins",
+             "identity_key": f"{w['tid']}:team:{team_id}", "created_at": (now_utc() + timedelta(minutes=1)).isoformat()}
     extra.pop("league_squad_key", None)
     await flow.db.tournament_registrations.insert_one(extra)
 
