@@ -1,5 +1,25 @@
 # Changelog
 
+## 1.121.0 (02.12.2026)
+
+### Neu
+
+* **erfolge:** eigene Szene je geheimem Erfolg mit eigener Animation beim Antippen
+* **erfolge:** eigenes Wappen je legendärem Erfolg – Stein, Kranz, Flammen, Band und Lichtring
+* **erfolge:** fremde Profile zeigen nur die Zahl gefundener Geheimer
+* **erfolge:** Legendär als Banner-Karte in Profil und Pfad wie in der Demo
+* **erfolge:** neu „Eulenstunde“ und „Jahressieger“, Gründungsmitglied legendär unter „Besonders“
+* **erfolge:** Siegel mit „???“, Tipp und Finder-Anteil für ungefundene Geheime im eigenen Profil
+* **erfolge:** Verleihung mit eigenem Wappen auf den Bannern und eigener Szene aus dem Rauch
+* **erfolge:** Wappen und Szenen auch bei Angeheftet, Start-Kachel, Glocke, Vitrine und Teilen
+* **verwaltung:** Tipp beim Siegel pflegen, Vorschau aller Szenen und Wappen
+
+### Fehlerbehebungen
+
+* **erfolge:** einstufige Erfolge ohne „I“, Negativ-Plaketten ohne Punkte, Texte passend zu den Zählern
+* **erfolge:** fehlende XP für Gründungsmitglieder nachgetragen, Jahressieger auch für frühere Jahreswertungen
+* **erfolge:** geheime Erfolge stehen nicht mehr im ausgelieferten Code
+
 ## 1.120.0 (02.12.2026)
 
 ### Neu
