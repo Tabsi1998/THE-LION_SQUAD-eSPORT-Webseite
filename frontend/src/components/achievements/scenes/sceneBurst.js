@@ -1,6 +1,6 @@
 import { MOTION, motionAllowed } from "@/lib/motion";
 import { playMedalBurst } from "../medalBurst";
-import { loadScene, peekScene } from "./registry";
+import { hasScene, loadScene, peekScene } from "./registry";
 import "../medal-burst.css";
 
 // Erfolge neu, Stufe 3 (#2741): Antippen einer geheimen oder legendären Medaille spielt ihre eigene kleine Szene - wie
@@ -89,6 +89,24 @@ export function playSceneTap(target, sceneId, options = {}) {
   }
   if (running.has(medalOf(target))) return true;
   return Boolean(playSceneBurst(target, sceneId, options));
+}
+
+/**
+ * Die Klick-Szene für „Medaille überall antippen“ (#2763, tap.js): angemeldet je Material (Geheim, Legendär), denn je
+ * Gruppen-Code ginge nicht - der Code eines geheimen Erfolgs steht nie im ausgelieferten Code. Gefunden wird die Szene
+ * über die neutrale Kennung der Vergabe (`scene_id`). Ist der Baustein noch nicht geladen, lädt er nach und dieses Mal
+ * spielt die Animation des Materials (null = nicht übernommen). Bei „Bewegung reduzieren“ fragt tap.js gar nicht erst.
+ */
+export function tapScene(target, award, context = {}) {
+  const id = award?.scene_id;
+  const scene = peekScene(id);
+  if (!scene) {
+    if (hasScene(id)) loadScene(id);
+    return null;
+  }
+  const kind = context.material === "hidden" ? "secret" : context.material === "legendary" ? "legendary" : null;
+  if (kind && scene.kind !== kind) return null;
+  return playSceneBurst(target, id, { win: context.win === undefined ? undefined : context.win });
 }
 
 /**

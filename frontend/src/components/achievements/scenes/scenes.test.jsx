@@ -6,6 +6,7 @@ import codes from "./sceneCodes.json";
 import { hasScene, loadScene, loadScenesOf, peekScene, sceneIds } from "./index";
 import { REACH, REDUCED_FLASH_MS, playAchievementBurst, playSceneBurst, playSceneTap } from "./sceneBurst";
 import { LegendBanners } from "../ceremony/stages";
+import { playAchievementTap } from "../tap";
 
 // Erfolge neu, Stufe 3 (#2741): jede geheime Szene und jedes legendäre Wappen ist ein eigener Baustein (sets/<scene_id>.jsx),
 // rendert, spielt beim Antippen seine eigene Animation in einer Ebene über der Seite (Legendär doppelt so weit) und
@@ -264,6 +265,20 @@ describe("Antippen", () => {
     expect(layer.dataset.material).toBe("gold");
     const scene = playAchievementBurst(medalTarget(), "legendary", LEGEND.at(-1), { doc: document, win: fakeWindow(), rng });
     expect(scene.dataset.scene).toBe(LEGEND.at(-1));
+  });
+
+  it("„Medaille überall antippen“ (tap.js) spielt bei Geheim und Legendär die eigene Szene - über scene_id, nie über den Code", () => {
+    const win = fakeWindow();
+    const legend = playAchievementTap(medalTarget(), { material: "legendary", level: 5, earned: true, group_code: "irgendwas", scene_id: LEGEND[2] }, { win });
+    expect(legend.dataset.scene).toBe(LEGEND[2]);
+    expect(legend.dataset.kind).toBe("legendary");
+    const secret = playAchievementTap(medalTarget(), { material: "hidden", level: 5, earned: true, scene_id: SECRET[4] }, { win });
+    expect(secret.dataset.scene).toBe(SECRET[4]);
+    // Ohne Kennung oder mit falscher Art: die Animation des Materials.
+    const plain = playAchievementTap(medalTarget(), { material: "legendary", level: 5, earned: true }, { win });
+    expect(plain.classList.contains("tls-scene-burst")).toBe(false);
+    const wrong = playAchievementTap(medalTarget(), { material: "legendary", level: 5, earned: true, scene_id: SECRET[5] }, { win });
+    expect(wrong.classList.contains("tls-scene-burst")).toBe(false);
   });
 
   it("die Medaille zeigt ihre Szene, sobald der Baustein geladen ist", async () => {
