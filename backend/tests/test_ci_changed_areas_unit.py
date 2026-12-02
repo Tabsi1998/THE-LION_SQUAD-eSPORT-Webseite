@@ -33,6 +33,12 @@ ALL = set(areas.AREAS)
         ("frontend/src/components/achievements/motifs/play.jsx", {"backend", "frontend", "mobile", "container"}),
         ("frontend/src/components/achievements/badgeArt.jsx", {"backend", "frontend", "mobile", "container"}),
         ("frontend/src/components/achievements/materials.js", {"frontend", "mobile", "container"}),
+        # Was die App per sync-badge-art.js bzw. medalParity.test.ts aus dem Web liest (#2742), prüft auch die App.
+        ("frontend/src/components/achievements/Medal.jsx", {"frontend", "mobile", "container"}),
+        ("frontend/src/components/achievements/medalBurst.js", {"frontend", "mobile", "container"}),
+        ("frontend/src/components/achievements/ceremony/select.js", {"frontend", "mobile", "container"}),
+        ("frontend/src/components/achievements/tap.js", {"frontend", "mobile", "container"}),
+        ("frontend/src/components/achievements/stage.js", {"frontend", "mobile", "container"}),
         ("frontend/src/components/achievements/Badge.jsx", {"frontend", "container"}),
         # Gemeinsame Daten und Testfälle von Website, App und Server (#1132, #1140, #2668) prüfen alle drei.
         ("frontend/src/lib/matchReport.cases.json", {"backend", "frontend", "mobile", "container"}),
