@@ -247,11 +247,12 @@ async def shared_award_card(award_id: str, viewer: dict | None = Depends(get_opt
     Cloudflare)."""
     from fastapi.responses import Response
     from services.achievement_share import render_card, share_payload
-    from services.share_image_cache import share_images
+    from services.share_image_cache import draw_in_thread, share_images
     payload = await share_payload(get_db(), award_id, viewer)
     if not payload:
         raise HTTPException(404, "Dieser Erfolg ist nicht öffentlich.")
-    png = share_images.get_or_draw(("achievement", award_id), payload, lambda: render_card(payload))
+    # Zeichnen dauert 0,2-0,5 s (#2743): im Thread, höchstens zwei zugleich - der Event-Loop bleibt frei.
+    png = await draw_in_thread(share_images, ("achievement", award_id), payload, lambda: render_card(payload))
     headers = {"Content-Disposition": f'inline; filename="achievement-{award_id}.png"'}
     if payload.get("hidden"):
         headers["Cache-Control"] = "private, no-store"

@@ -272,6 +272,8 @@ async def _share_card(user_id: str, top: dict) -> dict:
         return {}
     if await share_payload(db, award["id"]):
         return {"share_award_id": award["id"]}
+    # Bewusst vorsichtig: Wer ein privates Profil hat, bekommt auch die eigene Geheim-Karte nicht (share_payload prüft
+    # das Profil wie beim Teilen) - die Gratulation kommt dann ohne Bild.
     if top.get("material") == "hidden" and await share_payload(db, award["id"], {"id": user_id}):
         return {"share_secret_award_id": award["id"]}
     return {}

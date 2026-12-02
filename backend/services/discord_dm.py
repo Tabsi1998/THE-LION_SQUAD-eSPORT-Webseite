@@ -88,11 +88,15 @@ async def secret_card(user_id: str, award_id: str) -> bytes | None:
     import asyncio
 
     from services.achievement_share import render_card, share_payload
+    from services.share_image_cache import draw_slots
 
+    # Bewusst vorsichtig (#2743): Auch die eigene Karte gibt es nur mit öffentlichem Profil und öffentlichen Erfolgen
+    # (dieselbe Prüfung wie beim Teilen) - wer privat ist, bekommt die Gratulation ohne Bild.
     payload = await share_payload(get_db(), award_id, {"id": user_id})
     if not payload or payload["user"]["id"] != user_id:
         return None
-    return await asyncio.to_thread(render_card, payload)
+    async with draw_slots():
+        return await asyncio.to_thread(render_card, payload)
 
 
 def dm_content(notification: dict, category: str | None, name: str = "") -> dict:
