@@ -1,5 +1,22 @@
 # Changelog
 
+## 1.120.0 (02.12.2026)
+
+### Neu
+
+* **erfolge:** jede erreichte Medaille überall antippen – Profil, Angeheftet, Start, Vitrine, Teilen und Glocke
+* **erfolge:** Stufe ohne Zahl – „Gold“ statt „Gold V“
+* **profil:** angeheftete Erfolge wie in der Demo – Stufe, Name, Datum
+* **profil:** Legendär hervorgehoben – drehender Rahmen mit Lichtpunkt, Glut, Name im Flammen-Verlauf
+
+### Fehlerbehebungen
+
+* **dashboard:** Klick auf den XP-Balken der Erfolge-Kachel führt weiter
+
+### Dokumentation
+
+* README-Bilder aktualisieren (#2765)
+
 ## 1.119.1 (01.12.2026)
 
 ### Fehlerbehebungen
