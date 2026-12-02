@@ -582,7 +582,9 @@ async def my_summary(db, user_id: str, groups: list[dict], awards: list[dict]) -
     return {
         "level": await xp.view(user_id),
         "next_up": nxt[0] if nxt else None,
-        "last_award": {k: last.get(k) for k in ("award_id", "code", "name", "group_name", "material", "material_name", "material_color", "icon", "art", "rank", "level", "points", "earned_at")} if last else None,
+        "last_award": {k: last.get(k) for k in ("award_id", "code", "name", "group_name", "material", "material_name", "material_color", "icon", "art", "rank", "level", "points", "earned_at")}
+                       # Szene bzw. Wappen der Kachel (#2741) - nur, wenn die Vergabe eine hat.
+                       | {k: last[k] for k in ("scene_id", "band_year") if last.get(k)} if last else None,
         # Wie „N Erfolge freigeschaltet“ und Sammler (Review N1): ohne nicht mehr Erreichbares. Punkte bleiben.
         "count": sum(1 for a in earned if not a.get("retired")),
         "points": sum(int(a.get("points") or 0) for a in earned),
