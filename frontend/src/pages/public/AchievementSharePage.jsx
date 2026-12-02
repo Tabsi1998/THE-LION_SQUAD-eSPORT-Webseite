@@ -6,6 +6,7 @@ import { toast } from "sonner";
 import { api, resolveMediaUrl } from "@/lib/api";
 import { PublicLayout } from "@/components/tls/PublicLayout";
 import { Badge } from "@/components/achievements/Badge";
+import { sceneProps } from "@/components/achievements/scenes/band";
 import { MedalTap } from "@/components/achievements/MedalTap";
 import { formatPercent } from "@/components/tls/AchievementGroups";
 import { useDocumentTitle } from "@/hooks/useDocumentTitle";
@@ -84,7 +85,7 @@ export default function AchievementSharePage() {
                 <div className="flex items-center gap-2 tls-type-small font-bold" style={{ color }}>
                   {/* Antippen feiert die Medaille (#2763), die Fläche ist mindestens 44 px groß. */}
                   <MedalTap award={card} testId="share-medal" className="-ml-1.5">
-                    <Badge material={card.material} level={card.level} rank={card.rank} art={card.art} icon={card.icon} size="md" title={card.name} />
+                    <Badge material={card.material} level={card.level} rank={card.rank} art={card.art} icon={card.icon} size="md" title={card.name} {...sceneProps(card)} />
                   </MedalTap>
                   {card.group_name}
                 </div>

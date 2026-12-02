@@ -3,6 +3,12 @@ import { Badge } from "./Badge";
 import { BADGE_ART_KEYS, MOTIFS, ALIASES, resolveArt, hasMotif } from "./badgeArt";
 import { MATERIAL_LOOKS, MATERIAL_ORDER, materialForLevel, rankNotches } from "./materials";
 import { GEM_ENGRAVING } from "./Medal";
+import { loadScene } from "./scenes";
+
+// Szenen (#2741) kommen über ihre neutrale Kennung: Schneekönig (geheim) und Ehrenlöwe (legendär).
+const SNOW = "sfaa43d";
+const HONOR = "sbee44c";
+beforeAll(async () => { await Promise.all([loadScene(SNOW), loadScene(HONOR)]); });
 
 // Abzeichen (E8, #618): Material-Klasse und Kerben, Silhouette mit Fortschrittsring, Motiv aus dem
 // Katalog-Schlüssel mit Verwandten, Lucide-Rückfall, Legendär mit Löwenkopf, Geheim mit Fragezeichen.
@@ -130,8 +136,11 @@ describe("Badge", () => {
       expect(container.querySelector("svg").classList.contains("tls-badge--small"), String(size)).toBe(small);
       unmount();
     }
-    const { container } = render(<Badge material="legendary" art="honor-lion" size="sm" />);
+    // Legendär ohne eigenes Wappen (altes Abzeichen) kennt die Klasse nicht, ein Wappen (#2741) schon.
+    const { container } = render(<Badge material="legendary" art="crossed-swords" size="sm" />);
     expect(container.querySelector("svg").classList.contains("tls-badge--small")).toBe(false);
+    const crest = render(<Badge material="legendary" scene={HONOR} size="sm" />);
+    expect(crest.container.querySelector("svg").classList.contains("tls-badge--small")).toBe(true);
     // Ein Diamant hat höchstens drei funkelnde Sterne.
     const gem = render(<Badge material="diamond" art="crown" size="xl" />);
     expect(gem.container.querySelectorAll(".tls-badge__glint")).toHaveLength(3);
@@ -150,8 +159,8 @@ describe("Badge", () => {
     expect(rankNotches(0, "legendary")).toBe(0);
   });
 
-  it("Legendär trägt den Löwenkopf im Rand und Flammen, Geheim den Schleier", () => {
-    const { rerender } = render(<Badge material="legendary" art="honor-lion" animate testId="b" />);
+  it("Legendär ohne Wappen trägt den Löwenkopf im Rand und Flammen, Geheim ohne Szene den Schleier", () => {
+    const { rerender } = render(<Badge material="legendary" art="crossed-swords" animate testId="b" />);
     let svg = screen.getByTestId("b");
     expect(svg.querySelector("[data-lion-crest]")).not.toBeNull();
     expect(svg.querySelector(".tls-badge__flames")).not.toBeNull();
@@ -162,12 +171,14 @@ describe("Badge", () => {
   });
 
   it("ein gefundener Geheimer trägt nie ein Fragezeichen - in Listen nicht und bewegt (Erfolg der Woche) auch nicht", () => {
-    const { rerender } = render(<Badge material="hidden" art="snow-king" testId="b" />);
+    const { rerender } = render(<Badge material="hidden" scene={SNOW} testId="b" />);
     let svg = screen.getByTestId("b");
     expect(svg.querySelector("text")).toBeNull();
-    expect(svg.querySelector("[data-motif='snow-king']")).not.toBeNull();
+    // Seit #2741 die Szene aus der Demo (Schneegestöber, Eiskristall, Krone) statt des Motivs - ohne Siegel-Fragezeichen.
+    expect(svg).toHaveAttribute("data-scene", SNOW);
+    expect(svg.querySelector("[data-seal-mark]")).toBeNull();
     expect(svg).toHaveAttribute("data-material", "hidden");
-    rerender(<Badge material="hidden" art="snow-king" animate testId="b" />);
+    rerender(<Badge material="hidden" scene={SNOW} animate testId="b" />);
     svg = screen.getByTestId("b");
     expect(svg.querySelector("text")).toBeNull();
     expect(svg.textContent).not.toContain("?");

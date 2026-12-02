@@ -75,6 +75,7 @@ GROUP_NAMES_F: dict[str, str] = {
     "pioneer": "Pionierin",
     "iron_lion": "Eiserne Löwin",
     "egg_king": "Eierkönigin",
+    "year_champion": "Jahressiegerin",
     # Geheim
     "explorer": "Entdeckerin",
     "lion_tamer": "Löwenbändigerin",

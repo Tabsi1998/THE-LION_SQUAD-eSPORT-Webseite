@@ -1,0 +1,144 @@
+/* Erfolge neu, Stufe 3 (#2741): die Banner-Karte einer erreichten legendären Gruppe - wie in der abgenommenen Demo vom
+   01.12.2026. Ein umlaufender Rand in der Farbe des Wappens (ein gedrehter Verlauf hinter der Karte, bewegt über transform),
+   Flammenschein und Glut am Boden, große Medaille, Titel mit Verlauf. Farben kommen je Wappen als --lg (Lichtschein) und
+   --lg-a/b/c (Flammen außen bis innen). Bewegung nur mit .is-live (sichtbar, ohne „Bewegung reduzieren“). */
+
+.tls-legend {
+  position: relative;
+  isolation: isolate;
+  padding: 1.5px;
+  border-radius: 7px;
+  overflow: hidden;
+  box-shadow: 0 0 50px -16px color-mix(in srgb, var(--lg) 60%, transparent);
+}
+.tls-legend__spin {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  z-index: 0;
+  width: 150%;
+  aspect-ratio: 1;
+  translate: -50% -50%;
+  background: conic-gradient(from 0deg, color-mix(in srgb, var(--lg) 18%, transparent) 0 60%, var(--lg) 74%, #fff3d6 79%, color-mix(in srgb, var(--lg) 18%, transparent) 92%);
+}
+.tls-legend.is-live .tls-legend__spin { animation: tls-legend-spin calc(var(--tls-motion-mid) * 29) linear infinite; }
+
+.tls-legend__card {
+  position: relative;
+  z-index: 1;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
+  gap: 8px 36px;
+  min-height: 300px;
+  padding: 34px 40px;
+  border-radius: 6px;
+  overflow: hidden;
+  background:
+    radial-gradient(60% 120% at 18% 50%, color-mix(in srgb, var(--lg-a) 30%, transparent), transparent 65%),
+    linear-gradient(100deg, #1a0907, #120a0a 45%, #121212);
+}
+.tls-legend__fire {
+  position: absolute;
+  inset: auto 0 0 0;
+  height: 55%;
+  pointer-events: none;
+  opacity: 0.8;
+  background:
+    radial-gradient(40% 90% at 20% 100%, color-mix(in srgb, var(--lg-b) 35%, transparent), transparent 70%),
+    radial-gradient(30% 70% at 45% 100%, color-mix(in srgb, var(--lg-c) 14%, transparent), transparent 70%);
+}
+.tls-legend.is-live .tls-legend__fire { animation: tls-legend-ember calc(var(--tls-motion-mid) * 12.5) var(--tls-ease-move) infinite; }
+.tls-legend__embers { position: absolute; inset: 0; pointer-events: none; overflow: hidden; }
+.tls-legend__watermark {
+  position: absolute;
+  right: -24px;
+  top: 50%;
+  translate: 0 -50%;
+  opacity: 0.1;
+  pointer-events: none;
+}
+.tls-legend__embers i {
+  position: absolute;
+  bottom: -6px;
+  width: 3px;
+  height: 3px;
+  border-radius: 50%;
+  background: var(--lg-c);
+  box-shadow: 0 0 7px var(--lg-b);
+  opacity: 0;
+}
+.tls-legend.is-live .tls-legend__embers i { animation: tls-legend-rise calc(var(--tls-motion-mid) * 16) linear calc(var(--tls-motion-mid) * var(--i, 0) * 1.8) infinite; }
+
+.tls-legend__medal {
+  position: relative;
+  z-index: 1;
+  isolation: isolate;
+  border-radius: 50%;
+}
+/* Der Schein unter der Medaille: ein stiller Verlauf hinter ihr - kein drop-shadow um die bewegte Medaille. */
+.tls-legend__medal::before {
+  content: "";
+  position: absolute;
+  left: 8%;
+  right: 8%;
+  top: 22%;
+  bottom: -10%;
+  z-index: -1;
+  border-radius: 50%;
+  background: radial-gradient(closest-side, color-mix(in srgb, var(--lg) 45%, transparent), transparent);
+}
+.tls-legend__body { position: relative; z-index: 1; display: grid; gap: 10px; justify-items: start; }
+.tls-legend__title {
+  margin: 0;
+  font-size: clamp(26px, 4.4vw, 52px);
+  font-weight: 800;
+  line-height: 1.08;
+  letter-spacing: -0.01em;
+  color: #fff;
+}
+@supports ((-webkit-background-clip: text) or (background-clip: text)) {
+  .tls-legend__title {
+    background: linear-gradient(100deg, #ffffff 0%, #fff3d6 40%, var(--lg-c) 75%, var(--lg) 100%);
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+  }
+}
+.tls-legend__text { margin: 0; max-width: 46ch; font-size: 18px; color: rgb(255 240 232 / 0.86); }
+.tls-legend__reason { margin: 0; max-width: 52ch; font-size: 15px; color: rgb(255 255 255 / 0.72); }
+.tls-legend__note { margin: 0; font-size: 14px; color: rgb(255 255 255 / 0.62); }
+.tls-legend__meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 16px;
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: rgb(255 255 255 / 0.72);
+}
+
+@media (max-width: 640px) {
+  .tls-legend__spin { width: 170%; }
+  .tls-legend__watermark { display: none; }
+  .tls-legend__card { grid-template-columns: minmax(0, 1fr); justify-items: center; min-height: 0; padding: 24px 18px; text-align: center; }
+  .tls-legend__title { font-size: 28px; }
+  .tls-legend__body { justify-items: center; }
+  .tls-legend__meta { justify-content: center; }
+  .tls-legend__medal svg { width: 136px; height: 136px; }
+}
+
+@keyframes tls-legend-spin { to { transform: rotate(360deg); } }
+@keyframes tls-legend-ember { 0%, 100% { opacity: 0.55; } 50% { opacity: 1; } }
+@keyframes tls-legend-rise {
+  0% { opacity: 0; transform: translate(0, 0); }
+  15% { opacity: 0.9; }
+  100% { opacity: 0; transform: translate(10px, -170px); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tls-legend.is-live .tls-legend__spin,
+  .tls-legend.is-live .tls-legend__fire,
+  .tls-legend.is-live .tls-legend__embers i { animation: none !important; }
+}

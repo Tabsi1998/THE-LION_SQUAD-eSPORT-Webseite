@@ -280,17 +280,31 @@ async def my_progress(db, user_id: str) -> dict:
             "category_progress": progress, "categories_complete": len(reach.completed_categories(progress))}
 
 
-async def hidden_summary(db, user_id: str | None) -> dict:
+async def hidden_summary(db, user_id: str | None, *, seals: bool = False) -> dict:
     """„0 von 13 gefunden“ - die Zahl der geheimen Gruppen und wie viele davon die Person schon hat. Nicht mehr
-    erreichbare (#2339) zählen auf keiner Seite."""
+    erreichbare (#2339) zählen auf keiner Seite.
+
+    Mit ``seals`` (#2741, Erfolge-Seite und Profile) dazu je noch nicht gefundener Gruppe ein Siegel: nur der Tipp und der Anteil der Konten, die sie gefunden haben
+    (aus ``rarity``, in Prozent). Kein Code, kein Name, keine Beschreibung - das Siegel steht für jede Rolle gleich da
+    (#2736), und seine Reihenfolge folgt dem Tipp, nicht dem Katalog."""
     now = now_utc()
-    codes = [g["code"] async for g in db.achievement_groups.find({"hidden": True, "is_negative": {"$ne": True}}, {"_id": 0, "code": 1, "retired": 1, "available_until": 1})
-             if not reach.is_retired(g, now)]
-    earned = 0
+    groups = [g async for g in db.achievement_groups.find({"hidden": True, "is_negative": {"$ne": True}},
+                                                          {"_id": 0, "code": 1, "hint": 1, "retired": 1, "available_until": 1})
+              if not reach.is_retired(g, now)]
+    codes = [g["code"] for g in groups]
+    found: set[str] = set()
     if user_id and codes:
-        found = await db.user_achievements.distinct("group_code", {"user_id": user_id, "group_code": {"$in": codes}})
-        earned = len(found)
-    return {"total": len(codes), "earned": earned}
+        found = set(await db.user_achievements.distinct("group_code", {"user_id": user_id, "group_code": {"$in": codes}}))
+    if not seals:
+        return {"total": len(codes), "earned": len(found)}
+    open_groups = [g for g in groups if g["code"] not in found]
+    sealed: list[dict] = []
+    if open_groups:
+        rarity_groups = (await rarity(db, now=now))["groups"]
+        sealed = [{"hint": " ".join(str(g.get("hint") or "").split()) or None,
+                   "found_percent": float((rarity_groups.get(g["code"]) or {}).get("percent") or 0.0)} for g in open_groups]
+        sealed.sort(key=lambda row: (row["hint"] is None, row["hint"] or ""))
+    return {"total": len(codes), "earned": len(found), "sealed": sealed}
 
 
 # ------------------------------------------------------------------ Geheimes bleibt geheim
@@ -364,7 +378,7 @@ def next_up(groups: list[dict], limit: int = 3) -> list[dict]:
                 "code": tier["code"], "name": tier.get("name"), "description": tier.get("description"),
                 "group_code": group.get("code"), "group_name": group.get("name"), "group_icon": group.get("icon"),
                 "group_accent": brand_or_default(group.get("accent_color"), None), "category": cat,
-                "icon": tier.get("icon") or group.get("icon"), "art": tier.get("art"),
+                "icon": tier.get("icon") or group.get("icon"), "art": tier.get("art"), **({"scene_id": group["scene_id"]} if group.get("scene_id") else {}),
                 "material": tier.get("material"), "material_name": tier.get("material_name"),
                 "material_color": brand_or_default(tier.get("material_color"), None), "level": tier.get("level"),
                 "points": int(tier.get("points") or 0), "percent": int(tier.get("percent") or 0),
@@ -497,7 +511,7 @@ async def _pick_week_award(db, start: datetime, end: datetime) -> dict | None:
         return {
             "award_id": award.get("id"), "tier_code": tier["code"], "name": names.name_for(tier, form), "description": tier.get("description"),
             "group_code": group["code"], "group_name": names.name_for(group, form), "category": category_v2(group.get("category")),
-            "icon": tier.get("icon") or group.get("icon"), "art": tier.get("art"), "rank": int(tier.get("rank") or 0), "material": tier.get("material"),
+            "icon": tier.get("icon") or group.get("icon"), "art": tier.get("art"), **({"scene_id": group["scene_id"]} if group.get("scene_id") else {}), "rank": int(tier.get("rank") or 0), "material": tier.get("material"),
             "material_name": tier.get("material_name"), "material_color": brand_or_default(tier.get("material_color"), None),
             "level": tier.get("level"), "points": int(tier.get("points") or 0), "earned_at": award.get("earned_at"),
             "holders": rare["holders"], "percent": rare["percent"], "user": _public_user(user),
@@ -546,7 +560,7 @@ async def recent_unlocks(db, limit: int = 20, *, known: set[str] | None = frozen
         out.append({
             "award_id": award.get("id"), "tier_code": tier["code"], "name": names.name_for(tier, form), "group_code": group["code"],
             "group_name": names.name_for(group, form), "category": category_v2(group.get("category")), "icon": tier.get("icon") or group.get("icon"),
-            "art": tier.get("art"), "rank": int(tier.get("rank") or 0), "material": tier.get("material"), "material_name": tier.get("material_name"),
+            "art": tier.get("art"), **({"scene_id": group["scene_id"]} if group.get("scene_id") else {}), "rank": int(tier.get("rank") or 0), "material": tier.get("material"), "material_name": tier.get("material_name"),
             "material_color": brand_or_default(tier.get("material_color"), None), "level": tier.get("level"), "points": int(tier.get("points") or 0),
             "earned_at": award.get("earned_at"), "user": _public_user(user),
         })

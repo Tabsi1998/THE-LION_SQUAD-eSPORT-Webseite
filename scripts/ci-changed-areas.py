@@ -57,6 +57,8 @@ BACKEND_READS_PREFIXES = (
     "frontend/public/assets/flags/",  # test_flag_files_unit.py, test_round_countries_unit.py
     "frontend/public/assets/brand/",  # pdf_service.py und brand_favicon.py laden das Logo daraus
     "frontend/public/.well-known/",  # test_passkeys_mobile_unit.py
+    # test_achievement_scenes_flow.py (#2741): je Szene eine Datei unter scenes/sets, benannt nach scene_id.
+    "frontend/src/components/achievements/scenes/sets/",
 )
 BACKEND_READS = {
     "frontend/src/App.jsx", "frontend/src/lib/meinBereich.js", "frontend/src/pages/public/ContactPage.jsx",  # Seiten
@@ -71,6 +73,8 @@ BACKEND_READS = {
     "frontend/e2e/dienstplan.spec.js", "frontend/e2e/hilfe/daten.js",
     "frontend/e2e/notification-center.spec.js", "frontend/e2e/notification-settings.spec.js",
     "frontend/src/lib/dutyRoster.js",  # test_duty_checks_unit.py: jeder Hinweis des Servers hat im Web einen Namen
+    # test_achievement_scenes_flow.py (#2741): jede geheime und legendäre Gruppe hat im Web eine eigene Szene.
+    "frontend/src/components/achievements/scenes/sceneCodes.json",
 }
 # Vitest-Tests des Webs lesen aus App und Backend:
 WEB_UNIT_READS = {
@@ -114,7 +118,9 @@ def areas_for(path: str) -> set[str]:
             or path in {"install.sh", "update.sh", "frontend/nginx.conf", ".flake8", "docker-compose.yml"}):
         hits.add("backend")
     if (path.startswith("frontend/") or compose or env_example
-            or path in {"scripts/check-public-routes.sh", "scripts/compose-backup-target.py"} or path in AUDIT_GATE):
+            or path in {"scripts/check-public-routes.sh", "scripts/compose-backup-target.py"} or path in AUDIT_GATE
+            # Der Bundle-Wächter (#2741) liest Codes und Namen der geheimen Erfolge aus dem Katalog.
+            or path in {"backend/achievement_catalog/catalog_d.py", "backend/achievement_catalog/female_names.py"}):
         hits.add("frontend")
     if path.startswith("mobile/") or path in AUDIT_GATE:
         hits.add("mobile")

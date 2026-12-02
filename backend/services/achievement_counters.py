@@ -1744,6 +1744,17 @@ async def _witching_hour(ctx):
     return count
 
 
+@counter("night_owl_matches", "match")
+async def _night_owl(ctx):
+    """Nachteule (#2741): Matches, die zwischen 2:00 und 3:59 Uhr (Wien) endeten."""
+    count = 0
+    for row in await ctx.played():
+        local = row.when.astimezone(VIENNA) if row.when else None
+        if local and 2 <= local.hour < 4:
+            count += 1
+    return count
+
+
 @counter("lucky_seven_days", "match")
 async def _lucky_seven(ctx):
     """Tage, die ein Siebter waren und sieben Siege brachten."""

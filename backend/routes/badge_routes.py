@@ -91,7 +91,7 @@ async def my_achievements(user: dict = Depends(get_current_user)):
         # Neuberechnung (#2340): nach dem Abschluss feiert die Seite die nachgerechneten Stufen einmal gesammelt.
         "recount": await achievement_recount.ceremony_state(db),
         "next_up": visibility.next_up(groups),
-        "hidden": await visibility.hidden_summary(db, user["id"]),
+        "hidden": await visibility.hidden_summary(db, user["id"], seals=True),
         "pinned": visibility.pinned_awards(stored, awards),
         "pinned_codes": list(stored.get("pinned_achievements") or []),
         "privacy_achievements_public": visibility.achievements_public(stored),
@@ -193,7 +193,8 @@ async def user_achievements(user_id: str, viewer: dict | None = Depends(get_opti
     return {
         "groups": groups, "awards": awards,
         "pinned": visibility.pinned_awards(user, awards),
-        "hidden": await visibility.hidden_summary(db, user_id),
+        # Siegel mit Tipp und Anteil (#2741) nur im eigenen Profil - fremde Profile zeigen nur „x von y gefunden“.
+        "hidden": await visibility.hidden_summary(db, user_id, seals=viewer_is_owner),
         "achievements_hidden": False,
         "progress": progress,
     }
@@ -213,7 +214,7 @@ async def achievements_overview(viewer: dict | None = Depends(get_optional_user)
     overview = {
         "categories": await visibility.category_overview(db, rarity_data=rarity_data),
         "rarity": visibility.without_secret_rarity(rarity_view, secret_tiers, secrets, known),
-        "hidden": await visibility.hidden_summary(db, viewer["id"] if viewer else None),
+        "hidden": await visibility.hidden_summary(db, viewer["id"] if viewer else None, seals=bool(viewer)),
         "week": visibility.without_secret_week(await visibility.achievement_of_week(db), secrets, known),
         "recent": await visibility.recent_unlocks(db, 20, known=known),
     }
@@ -361,6 +362,8 @@ class GroupCreate(BaseModel):
     is_negative: bool = False
     hidden: bool = False
     how_to: str = ""
+    # Tipp beim Siegel (#2741): nur für geheime Gruppen, ohne Namen oder Code (validate.hint_problem).
+    hint: Optional[str] = Field(default=None, max_length=200)
     art: Optional[str] = None
     sort_order: int = 600
     # Nicht mehr erreichbar (#2339): nur wer sie hat, sieht sie - mit Grund; wahlweise erst ab einem Zeitpunkt.
@@ -381,6 +384,7 @@ class GroupPatch(BaseModel):
     is_negative: Optional[bool] = None
     hidden: Optional[bool] = None
     how_to: Optional[str] = None
+    hint: Optional[str] = Field(default=None, max_length=200)
     art: Optional[str] = None
     sort_order: Optional[int] = None
     retired: Optional[bool] = None
@@ -426,6 +430,22 @@ def _name_f(updates: dict) -> dict:
     return updates
 
 
+def _hint(current: dict, updates: dict) -> dict:
+    """Tipp beim Siegel (#2741): ohne Leerzeichen am Rand, leer heißt keiner. Er darf den Erfolg nicht verraten; geändert
+    gilt er als Fassung der Verwaltung (``hint_manual``) - der Seed überschreibt ihn dann nicht mehr."""
+    from achievement_catalog.validate import hint_problem
+
+    if "hint" not in updates:
+        return updates
+    updates["hint"] = " ".join(str(updates.get("hint") or "").split())
+    problem = hint_problem({**current, **{k: v for k, v in updates.items() if k != "hint"}}, updates["hint"])
+    if problem:
+        raise HTTPException(400, problem)
+    if updates["hint"] != " ".join(str(current.get("hint") or "").split()):
+        updates["hint_manual"] = True
+    return updates
+
+
 def _set_or_unset(updates: dict) -> dict:
     """Ein Update: ``name_f`` ohne Wert wird entfernt statt als leer gespeichert."""
     change: dict = {"$set": {k: v for k, v in updates.items() if not (k == "name_f" and v is None)}}
@@ -461,6 +481,9 @@ async def admin_create_group(body: GroupCreate, me: dict = Depends(require_area(
     raw = _name_f(body.model_dump())
     if raw.get("name_f") is None:
         raw.pop("name_f", None)
+    if raw.get("hint") is None:
+        raw.pop("hint", None)
+    raw = _hint({}, raw)
     raw.update(_retired_updates({}, {key: raw[key] for key in ("retired", "retired_reason", "available_until")}))
     doc = {**raw, "id": body.code, "is_admin_created": True,
            "created_at": now_utc().isoformat(), "created_by": me["id"]}
@@ -474,7 +497,7 @@ async def admin_create_group(body: GroupCreate, me: dict = Depends(require_area(
 @admin_router.patch("/groups/{code}")
 async def admin_patch_group(code: str, body: GroupPatch, me: dict = Depends(require_area("content"))):
     db = get_db()
-    nullable_fields = {"description", "accent_color", "retired_reason", "available_until", "name_f"}
+    nullable_fields = {"description", "accent_color", "retired_reason", "available_until", "name_f", "hint"}
     raw = body.model_dump(exclude_unset=True)
     updates = _name_f({k: v for k, v in raw.items() if v is not None or k in nullable_fields})
     _check_category(updates.get("category"))
@@ -483,7 +506,7 @@ async def admin_patch_group(code: str, body: GroupPatch, me: dict = Depends(requ
     current = await db.achievement_groups.find_one({"code": code}, {"_id": 0})
     if not current:
         raise HTTPException(404, "Group nicht gefunden.")
-    updates = _retired_updates(current, updates)
+    updates = _hint(current, _retired_updates(current, updates))
     res = await db.achievement_groups.update_one({"code": code}, _set_or_unset(updates))
     if res.matched_count == 0:
         raise HTTPException(404, "Group nicht gefunden.")

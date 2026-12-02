@@ -14,6 +14,9 @@
  * im eigenen Profil Filter (Material, Status), das Anheften einzelner Stufen und „Teilen“ je Vergabe.
  */
 import { useEffect, useRef, useState } from "react";
+import { useScene } from "@/components/achievements/scenes";
+import { viennaYear } from "@/components/achievements/scenes/band";
+import { CrestEmblem } from "@/components/achievements/scenes/SceneArt";
 import { Link } from "react-router-dom";
 import { motion, AnimatePresence } from "framer-motion";
 import { ChevronDown, CircleHelp, Pin, PinOff, Share2 } from "lucide-react";
@@ -27,6 +30,7 @@ import { formatWhen } from "@/lib/datetime";
 import { motionTransition } from "@/lib/motion";
 import { viennaDay } from "@/lib/vienna";
 import "./achievement-path.css";
+import "./achievement-legend.css";
 
 import { ROLE_COLORS } from "@/lib/categoryColors";
 const LEVEL_META = {
@@ -107,10 +111,15 @@ function ListBadge({ tier, group, earned = true, size = "md", animate = false, p
         special={group?.is_special || group?.category === "special"}
         negative={Boolean(group?.is_negative)}
         title={tier?.name}
+        scene={group?.scene_id || tier?.scene_id}
+        year={tier?.band_year}
+        awardYear={viennaYear(tier?.earned_at)}
       />
     </span>
   );
 }
+
+export { viennaYear };
 
 const SPECIAL_ACCENTS = [
   "#FF3B30", "#9146FF", "#23AAE1", "#FFD700", "#00FF88", "#FF8A3D", "#E4405F",
@@ -243,7 +252,9 @@ export function AchievementGroupsView({
           <span className="tls-type-label text-quiet">{groupCountLabel(ordered.length)}</span>
         </div>
         <div className="grid grid-cols-1 md:grid-cols-2 md:grid-flow-row-dense gap-3" data-testid="achievement-groups-grid">
-          {ordered.map((g) => <GroupCard key={g.code} group={g} earnedOnly={earnedOnly} filtered={filtering} rarity={rarity} pins={pins} share={share} />)}
+          {ordered.map((g) => (isLegendGroup(g)
+            ? <LegendCard key={g.code} group={g} rarity={rarity} pins={pins} share={!g.member_only ? share : null} />
+            : <GroupCard key={g.code} group={g} earnedOnly={earnedOnly} filtered={filtering} rarity={rarity} pins={pins} share={share} />))}
           {showHiddenCard && <HiddenSummaryCard hidden={hidden} />}
         </div>
       </div>
@@ -281,13 +292,89 @@ export function AchievementGroupsView({
             </div>
             {isClub && clubTeaser && <ClubShowcaseNote className="mb-4" />}
             <div className="grid grid-cols-1 md:grid-cols-2 md:grid-flow-row-dense gap-3" data-testid="achievement-groups-grid">
-              {byCat[cat].map(g => <GroupCard key={g.code} group={g} earnedOnly={earnedOnly} filtered={filtering} rarity={rarity} pins={pins} share={share} />)}
+              {byCat[cat].map(g => (isLegendGroup(g)
+                ? <LegendCard key={g.code} group={g} rarity={rarity} pins={pins} share={!g.member_only ? share : null} />
+                : <GroupCard key={g.code} group={g} earnedOnly={earnedOnly} filtered={filtering} rarity={rarity} pins={pins} share={share} />))}
               {cat === "hidden" && showHiddenCard && <HiddenSummaryCard hidden={hidden} />}
             </div>
           </section>
         );
       })}
     </div>
+  );
+}
+
+// ---------------------------------------------------------------------------------------------------------------
+// Legendär (#2741): eine erreichte legendäre Gruppe steht als Banner-Karte da - wie in der abgenommenen Demo: große Medaille
+// mit Wappen, ein umlaufender Rand in der Farbe des Wappens, Flammen und Glut am Boden, der Titel mit Verlauf. Bewegt wird
+// nur über transform und opacity (achievement-legend.css), nur solange die Karte zu sehen ist, nie bei „Bewegung reduzieren“.
+
+/** Eine Gruppe mit erreichter legendärer Stufe und eigenem Wappen - die zeigt die Banner-Karte. */
+export function isLegendGroup(group) {
+  if (!group?.scene_id || group.is_negative) return false;
+  return (group.tiers || []).some((tier) => tier.earned && isLegendaryTier(tier));
+}
+
+const EMBERS = Array.from({ length: 9 }, (_, i) => i);
+
+function LegendCard({ group, rarity = null, pins = null, share = null }) {
+  const tier = (group.tiers || []).find((item) => item.earned && isLegendaryTier(item)) || group.tiers[0];
+  const crest = useScene(group.scene_id, "legendary");
+  const reduced = useReducedMotion();
+  const ref = useRef(null);
+  const [visible, setVisible] = useState(false);
+  useEffect(() => {
+    const node = ref.current;
+    const Observer = typeof window !== "undefined" ? window.IntersectionObserver : undefined;
+    if (!node || typeof Observer !== "function") { setVisible(true); return undefined; }
+    const observer = new Observer(([entry]) => setVisible(entry.isIntersecting), { rootMargin: "120px" });
+    observer.observe(node);
+    return () => observer.disconnect();
+  }, []);
+  const glow = crest?.ray || "#FF6B5E";
+  const flame = crest?.flames || ["#b3150c", "#ff5a2e", "#ffd27a"];
+  const rare = groupRarity(rarity, group);
+  const holders = Number(rare?.holders || 0);
+  const retiredReason = group.retired ? (tier?.retired_reason || group.retired_reason) : null;
+  return (
+    <article
+      ref={ref}
+      className={`tls-legend md:col-span-2 ${visible && !reduced ? "is-live" : ""}`}
+      style={{ "--lg": glow, "--lg-a": flame[0], "--lg-b": flame[1], "--lg-c": flame[2] }}
+      data-testid={`achievement-legend-${group.code}`}
+      data-scene={group.scene_id}
+    >
+      <span className="tls-legend__spin" aria-hidden="true" />
+      <div className="tls-legend__card">
+        <span className="tls-legend__fire" aria-hidden="true" />
+        {/* Am PC trägt die rechte Seite das Wappen groß und leise - die Karte wirkt so nicht leer. */}
+        {crest && <span className="tls-legend__watermark" aria-hidden="true" data-testid={`achievement-legend-watermark-${group.code}`}><CrestEmblem crest={crest} size={300} /></span>}
+        <span className="tls-legend__embers" aria-hidden="true">
+          {EMBERS.map((i) => <i key={i} style={{ "--i": i, left: `${8 + i * 10.5}%` }} />)}
+        </span>
+        <button
+          type="button"
+          className="tls-legend__medal tls-medal-hover"
+          aria-label={`${tier?.name || group.name} feiern`}
+          data-testid={`achievement-celebrate-${tier?.code}`}
+          onClick={(event) => playAchievementTap(event.currentTarget, { ...tapAward(tier, group), scene_id: tier?.scene_id || group.scene_id })}
+        >
+          <ListBadge tier={tier} group={group} earned size={230} animate={visible} />
+        </button>
+        <div className="tls-legend__body min-w-0">
+          <h3 className="tls-legend__title tls-wrap tls-wrap--title">{group.name}</h3>
+          {group.description && <p className="tls-legend__text tls-wrap">{group.description}</p>}
+          {tier?.reason_text && <p className="tls-legend__reason tls-wrap" data-testid={`achievement-reason-${tier.code}`}>{tier.reason_text}</p>}
+          <div className="tls-legend__meta">
+            {tier?.earned_at && <span>Verliehen am {fullDay(tier.earned_at)}</span>}
+            {holders > 0 && <span>{holders === 1 ? "1 Person trägt ihn" : `${holders} Personen tragen ihn`}</span>}
+            {Number(tier?.points || 0) > 0 && <span>+{tier.points} Pkt.</span>}
+          </div>
+          {group.retired && <p className="tls-legend__note" data-testid={`achievement-retired-${group.code}`}>{retiredText(retiredReason)}</p>}
+          {tier && (pins || share) && <TierActions tier={tier} pins={pins} share={share} />}
+        </div>
+      </div>
+    </article>
   );
 }
 
@@ -324,7 +411,7 @@ export function AchievementCategoryGroups({ category, groups = [], rarity = null
     <div className="space-y-3" data-testid={`achievement-category-${category}-groups`} data-sort={sortBy}>
       {category === "club" && clubTeaser && <ClubShowcaseNote />}
       <div className="grid grid-cols-1 md:grid-cols-2 md:grid-flow-row-dense gap-3" data-testid="achievement-groups-grid">
-        {ordered.map((group) => <GroupCard key={group.code} group={group} rarity={rarity} />)}
+        {ordered.map((group) => (isLegendGroup(group) ? <LegendCard key={group.code} group={group} rarity={rarity} /> : <GroupCard key={group.code} group={group} rarity={rarity} />))}
         {showHiddenCard && <HiddenSummaryCard hidden={hidden} />}
       </div>
     </div>
@@ -337,34 +424,81 @@ function HiddenSummaryCard({ hidden }) {
   const total = Number(hidden?.total || 0);
   const earned = Number(hidden?.earned || 0);
   const remaining = Math.max(total - earned, 0);
+  // Siegel (#2741): je ungefundenem Geheimen nur Tipp und Finder-Anteil vom Server - nie Name, Code oder Beschreibung.
+  const sealed = Array.isArray(hidden?.sealed) ? hidden.sealed : [];
   // Reduzierte Bewegung: der Rand pulsiert nicht und die Karte hebt sich nicht.
   const reduced = useReducedMotion();
   return (
     <motion.div
       data-testid="achievement-hidden-summary"
       data-pulse={reduced ? "off" : "on"}
-      className="border border-dashed border-[#A855F7]/40 rounded-sm bg-[#0F0A16] p-4 flex items-center gap-4"
-      whileHover={reduced ? undefined : { y: -3 }}
+      className={`border border-dashed border-[#A855F7]/40 rounded-sm bg-[#0F0A16] p-4 ${sealed.length ? "md:col-span-2" : ""}`}
+      whileHover={reduced || sealed.length ? undefined : { y: -3 }}
       animate={reduced ? undefined : { borderColor: ["rgba(168,85,247,0.25)", "rgba(168,85,247,0.6)", "rgba(168,85,247,0.25)"] }}
       transition={reduced ? undefined : { duration: 6, repeat: Infinity, ease: "easeInOut" }}
     >
-      <div className="w-12 h-12 rounded-sm flex items-center justify-center border border-[#A855F7]/40 bg-[#A855F7]/10 shrink-0">
-        <CircleHelp className="w-6 h-6 text-[#c084fc]" />
-      </div>
-      <div className="flex-1 min-w-0">
-        <div className="flex items-center gap-2 flex-wrap">
-          <div className="tls-type-card">Geheim</div>
-          <span className="tls-type-label px-1.5 py-0.5 rounded-sm border border-[#A855F7]/50 text-[#c084fc]" data-testid="achievement-hidden-count">
-            {earned} von {total} gefunden
-          </span>
+      <div className="flex items-center gap-4">
+        <div className="w-12 h-12 rounded-sm flex items-center justify-center border border-[#A855F7]/40 bg-[#A855F7]/10 shrink-0">
+          <CircleHelp className="w-6 h-6 text-[#c084fc]" />
         </div>
-        <div className="mt-1 tls-type-small text-white/55">
-          {remaining === 0
-            ? "Alle gefunden. Du kennst jede Ecke dieser Seite."
-            : `${remaining === total ? "Sie zeigen sich erst, wenn du sie gefunden hast" : `${remaining} warten noch`} – zu ungewöhnlichen Zeiten, an ungewöhnlichen Orten, mit ungewöhnlichen Zahlen.`}
+        <div className="flex-1 min-w-0">
+          <div className="flex items-center gap-2 flex-wrap">
+            <div className="tls-type-card">Geheim</div>
+            <span className="tls-type-label px-1.5 py-0.5 rounded-sm border border-[#A855F7]/50 text-[#c084fc]" data-testid="achievement-hidden-count">
+              {earned} von {total} gefunden
+            </span>
+          </div>
+          <div className="mt-1 tls-type-small text-white/60">
+            {remaining === 0
+              ? "Alle gefunden. Du kennst jede Ecke dieser Seite."
+              : `${remaining === total ? "Sie zeigen sich erst, wenn du sie gefunden hast" : `${remaining} warten noch`} – zu ungewöhnlichen Zeiten, an ungewöhnlichen Orten, mit ungewöhnlichen Zahlen.`}
+          </div>
         </div>
       </div>
+      {sealed.length > 0 && (
+        <ul className="mt-4 grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-2" data-testid="achievement-seals" aria-label="Noch nicht gefundene geheime Erfolge">
+          {sealed.map((seal, index) => <SealTile key={`${index}-${seal.hint || ""}`} seal={seal} />)}
+        </ul>
+      )}
     </motion.div>
+  );
+}
+
+// Das Siegel ruht; beim Überfahren (nur mit Zeiger) oder Antippen kreisen ein paar Sekunden die Runen (scenes.css).
+const SEAL_AWAKE_MS = 4000;
+
+function SealButton() {
+  const [awake, setAwake] = useState(false);
+  useEffect(() => {
+    if (!awake) return undefined;
+    const timer = setTimeout(() => setAwake(false), SEAL_AWAKE_MS);
+    return () => clearTimeout(timer);
+  }, [awake]);
+  return (
+    <button type="button" className="tls-seal-wake shrink-0 rounded-full" onClick={() => setAwake(true)} aria-label="Siegel antippen" data-testid="achievement-seal-wake">
+      <Badge material="hidden" earned={false} size={64} className={awake ? "is-awake" : ""} title="Geheimer Erfolg, noch nicht gefunden" />
+    </button>
+  );
+}
+
+// Ein Siegel (#2741): „???“ statt eines Namens, darunter der Tipp und wie viele ihn schon gefunden haben.
+function SealTile({ seal }) {
+  return (
+    <li className="flex items-start gap-3 rounded-sm border border-[#A855F7]/20 bg-black/25 p-3 min-w-0" data-testid="achievement-seal">
+      <SealButton />
+      <div className="min-w-0 flex-1">
+        <div className="tls-type-card tracking-[0.3em] text-[#d9c2ff]" aria-hidden="true">???</div>
+        <span className="sr-only">Geheimer Erfolg</span>
+        {seal.hint && (
+          <p className="mt-1 tls-type-small text-white/80 tls-wrap" data-testid="achievement-seal-hint">
+            <span className="sr-only">Tipp: </span>{seal.hint}
+          </p>
+        )}
+        <p className="mt-1 tls-type-small text-white/60 tabular-nums" data-testid="achievement-seal-rarity">
+          {Number(seal.found_percent || 0) > 0 ? `${formatPercent(seal.found_percent)} haben ihn gefunden` : "Noch niemand hat ihn gefunden"}
+        </p>
+      </div>
+    </li>
   );
 }
 

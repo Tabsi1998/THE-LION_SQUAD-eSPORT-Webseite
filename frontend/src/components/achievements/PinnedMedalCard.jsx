@@ -1,5 +1,6 @@
 import { useRef } from "react";
 import { Badge } from "./Badge";
+import { sceneProps } from "./scenes/band";
 import { MATERIAL_LOOKS, MEDAL_TONES, medalTextColor } from "./materials";
 import { MedalTap } from "./MedalTap";
 import { stageLabel } from "./stage";
@@ -57,7 +58,7 @@ export function PinnedMedalCard({ award, testId, leading = null, trailing = null
         )}
         {leading}
         <MedalTap award={award} suppress={suppress} testId={testId ? `${testId}-medal` : undefined} className="tls-pinned__medal">
-          <Badge material={award.material} level={award.level} rank={award.rank} art={award.art} icon={award.icon || award.group_icon} size={legendary ? 80 : 56} animate title={award.name} />
+          <Badge material={award.material} level={award.level} rank={award.rank} art={award.art} icon={award.icon || award.group_icon} size={legendary ? 80 : 56} animate title={award.name} {...sceneProps(award)} />
         </MedalTap>
         <div className="tls-pinned__text min-w-0 flex-1">
           {/* Legendär trägt keinen Schriftzug (Fabian, 02.12.2026) - Rahmen, Glut und der Name in Flammen sagen es. */}

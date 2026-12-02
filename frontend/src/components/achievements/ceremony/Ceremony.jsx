@@ -11,6 +11,7 @@ import { MATERIAL_LOOKS, medalTextColor } from "../materials";
 import { playMedalBurst } from "../medalBurst";
 import { runParticles } from "./particles";
 import { LegendBanners, MedalEntrance } from "./stages";
+import { sceneProps } from "../scenes/band";
 import { particleKind, RECOUNT_SHOWN, counterText, groupTier, impactAt, itemEyebrow, levelTexts, materialLabel, materialOf, recountTexts, stackTexts } from "./select";
 import { playCeremonySound, readSoundPrefs, writeSoundPrefs } from "./sounds";
 import "./ceremony.css";
@@ -110,10 +111,10 @@ function RecountStage({ plan, reduced }) {
                 transition={{ type: "spring", duration: 0.5, bounce: 0.2, delay: settled }}
               >
                 <motion.span className="tls-ceremony__recount-glow" aria-hidden="true" initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ duration: 0.4, delay: settled, ease: EASE_OUT }} />
-                <Badge material={tier.material} level={tier.level} rank={tier.rank} art={tier.art} icon={tier.icon} size={48} />
+                <Badge material={tier.material} level={tier.level} rank={tier.rank} art={tier.art} icon={tier.icon} size={48} {...sceneProps(tier)} />
               </motion.div>
             ) : (
-              <Badge material={tier.material} level={tier.level} rank={tier.rank} art={tier.art} icon={tier.icon} size={48} />
+              <Badge material={tier.material} level={tier.level} rank={tier.rank} art={tier.art} icon={tier.icon} size={48} {...sceneProps(tier)} />
             )}
           </motion.div>
         ))}
@@ -236,7 +237,7 @@ function StackItem({ tier, index, reduced, hostRef }) {
   return (
     <li className="tls-ceremony__item" style={{ "--d": `${index * STACK_STAGGER_MS}ms` }} data-testid={`ceremony-item-${tier.code}`}>
       <span ref={medalRef} className="tls-ceremony__item-medal">
-        <Badge material={material} level={tier.level} rank={tier.rank} art={tier.art} icon={tier.icon} size={72} />
+        <Badge material={material} level={tier.level} rank={tier.rank} art={tier.art} icon={tier.icon} size={72} {...sceneProps(tier)} />
       </span>
       <span className="font-semibold text-white tls-wrap">{tier.name}</span>
       <span className="tls-type-label" style={{ color: medalTextColor(material) }}>{materialLabel(tier, material)}</span>
@@ -396,7 +397,7 @@ export function Ceremony({ plan, onClose, user = null, reduced = false, autoClos
     >
       {/* Ein Tipp ins Leere (Hintergrund, Rand) schließt wie bisher - auf Text, Medaillen und Knöpfe nicht. */}
       <div className={`tls-ceremony__backdrop ${legendary ? "tls-ceremony__backdrop--legend" : ""}`} data-ceremony-empty="" />
-      {legendary && !reduced && <LegendBanners key={`${stageKey}-banners`} />}
+      {legendary && !reduced && <LegendBanners key={`${stageKey}-banners`} tier={tier} />}
       {showBadge && !overview && sequence === "diamond" && !reduced && <span className="tls-ceremony__prism" data-testid="ceremony-prism" aria-hidden="true" />}
       {showBadge && sequence === "category" && !reduced && <span className="tls-ceremony__flood" data-testid="ceremony-flood" aria-hidden="true" />}
       {particles && <Particles key={`${stageKey}-particles`} kind={particles.kind} budget={particles.budget} delay={particles.delay || 0} reduced={reduced} />}

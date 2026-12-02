@@ -91,7 +91,9 @@ async def test_admin_sieht_im_eigenen_profil_nur_gefundene_geheime(flow, role):
     flow.act_as(admin)
     me = (await flow.get("/api/achievements/me")).json()
     assert hidden_codes(me["groups"]) == {found_group}
-    assert me["hidden"] == {"total": len(groups), "earned": 1}
+    assert {key: me["hidden"][key] for key in ("total", "earned")} == {"total": len(groups), "earned": 1}
+    # Siegel (#2741): je ungefundener Gruppe nur Tipp und Anteil - die Namen prüft ``leaks`` unten.
+    assert len(me["hidden"]["sealed"]) == len(groups) - 1
     assert not leaks((await flow.get("/api/achievements/me")).text, words)
     # Gefundenes steht da - Katalog und Vergaben.
     assert any(a["code"] == found_tier for a in me["awards"])

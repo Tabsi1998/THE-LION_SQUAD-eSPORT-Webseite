@@ -219,6 +219,8 @@ async def note_awards(user_ids: list[str], tier: dict, group: dict) -> None:
         "level": int(tier.get("level") or 1), "material": tier.get("material"), "group_name": names.name_for(group, forms.get(user_id, names.DEFAULT)),
         # Für das Abzeichen im Postfach (#622): Motiv und Symbol der Stufe.
         "art": tier.get("art"), "icon": tier.get("icon") or group.get("icon"), "rank": int(tier.get("rank") or 0),
+        # Szene bzw. Wappen (#2741) über die neutrale Kennung - das Postfach gehört der Person selbst.
+        **({"scene_id": group["scene_id"]} if group.get("scene_id") else {}),
         "group_public": bool(group.get("public", True)), "created_at": stamp,
     } for user_id in user_ids])
 

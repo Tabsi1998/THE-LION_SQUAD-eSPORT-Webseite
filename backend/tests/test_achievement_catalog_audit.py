@@ -63,7 +63,8 @@ def test_catalog_has_long_term_depth_and_secret_negative_awards():
     negative_tiers = [t for t in ACHIEVEMENT_TIERS if t["group_code"] in negative_groups]
     assert len(negative_tiers) >= 50
     assert all(t.get("manual_only") is True for t in negative_tiers)
-    assert all(int(t.get("points") or 0) > 0 for t in negative_tiers)
+    # Seit #2741 bringen Negativ- und Fun-Stufen keine Punkte.
+    assert all(int(t.get("points") or 0) == 0 for t in negative_tiers)
 
 
 def test_no_public_tier_uses_planned_automation():
@@ -118,7 +119,9 @@ def test_katalog_a_ziele_steigen_material_passt_zur_leiter_texte_da():
         assert all(t["condition_key"] == group["condition_key"] for t in tiers)
         assert group["description"] and group["how_to"] and group["icon"] and group["art"]
         assert all(t["description"] and t["how_to"] and t["points"] > 0 for t in tiers)
-        assert all(t["name"] == f"{group['name']} {ROMAN}" for t, ROMAN in zip(tiers, ["I", "II", "III", "IV", "V", "VI", "VII"]))
+        # Eine Stufe allein heißt wie die Gruppe (#2741), mehrere tragen die römische Zahl.
+        names = [group["name"]] if len(tiers) == 1 else [f"{group['name']} {roman}" for roman in ["I", "II", "III", "IV", "V", "VI", "VII"][:len(tiers)]]
+        assert [t["name"] for t in tiers] == names, group["code"]
         assert all(t["level"] in (1, 2, 3, 4) for t in tiers), "alte Clients sehen 1–4"
 
 
@@ -227,10 +230,11 @@ def test_katalog_c_ziele_material_texte_und_schluessel():
 from achievement_catalog import GROUPS_D, REDEFINED_D, REPLACED_D, TIERS_D  # noqa: E402
 
 
-def test_katalog_d_hat_42_gruppen_und_die_kataloge_zusammen_keinen_doppelten_code():
+def test_katalog_d_hat_44_gruppen_und_die_kataloge_zusammen_keinen_doppelten_code():
     # Nachtrag #615: Papierkram (3 Stufen), Vorstandsarbeit (5) und Sprinter (geheim) sind messbar; seit #646 „Eierkönig“,
     # seit #848 „Vereinsjubiläum“ (3). Rest aus #615: Versammlungsbesucher (5), Mitgliederstimme (5), Helfer (7), Helferstunden (5).
-    assert len(GROUPS_D) == 42 and len(TIERS_D) == (7 + 1 + 5 + 5 + 1 + 3 + 5 + 3) + (5 + 5 + 7 + 5) + 16 + 14  # Verein 52, Besonders 16, Geheim 14
+    # Seit #2741 dazu Jahressieger (Besonders) und Eulenstunde (Geheim); das Gründungsmitglied wechselt in Besonders.
+    assert len(GROUPS_D) == 44 and len(TIERS_D) == (7 + 1 + 5 + 5 + 3 + 5 + 3) + (5 + 5 + 7 + 5) + 18 + 15  # Verein 51, Besonders 18, Geheim 15
     codes = [g["code"] for g in GROUPS_A + GROUPS_B + GROUPS_C + GROUPS_D]
     assert len(codes) == len(set(codes)), "kein Code doppelt über die Kataloge"
     tier_codes = [t["code"] for t in TIERS_A + TIERS_B + TIERS_C + TIERS_D]

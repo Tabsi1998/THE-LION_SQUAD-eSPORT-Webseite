@@ -103,7 +103,7 @@ export function AchievementsTab({ achData, achInsights, completeness, evaluateAc
       {achData?.name_form_hint && (
         <div className="flex flex-wrap items-center gap-2 tls-type-small px-4 py-2.5 border rounded-sm border-[#A855F7]/40 text-white/80 bg-[#A855F7]/5" data-testid="achievement-name-form-hint">
           <Sparkles className="w-3.5 h-3.5 shrink-0 text-[#c084fc]" aria-hidden="true" />
-          <span className="flex-1 min-w-[12rem]">Möchtest du die weibliche Form deiner Erfolge (z. B. Schneekönigin)? Ändern kannst du das jederzeit in den Grunddaten.</span>
+          <span className="flex-1 min-w-[12rem]">Möchtest du die weibliche Form deiner Erfolge (z. B. Siegerin)? Ändern kannst du das jederzeit in den Grunddaten.</span>
           <button type="button" onClick={() => chooseNameForm("female")} disabled={savingForm} data-testid="achievement-name-form-yes" className="tls-btn tls-btn--secondary inline-flex min-h-11 shrink-0 items-center px-3 py-2 rounded-sm tls-type-label disabled:opacity-50">Ja, gerne</button>
           <button type="button" onClick={() => chooseNameForm("male")} disabled={savingForm} data-testid="achievement-name-form-no" className="tls-btn tls-btn--quiet inline-flex min-h-11 shrink-0 items-center px-3 py-2 rounded-sm tls-type-label disabled:opacity-50">Nein danke</button>
         </div>

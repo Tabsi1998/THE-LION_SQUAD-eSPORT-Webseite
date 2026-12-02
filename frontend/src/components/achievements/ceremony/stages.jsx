@@ -3,6 +3,9 @@ import { LionArt } from "@/components/tls/LionArt";
 import { Badge } from "../Badge";
 import { MATERIAL_LOOKS } from "../materials";
 import { playMedalBurst } from "../medalBurst";
+import { useScene } from "../scenes";
+import { viennaYear } from "../scenes/band";
+import { CrestEmblem } from "../scenes/SceneArt";
 import { IMPACTS, impactAt } from "./select";
 
 // Erfolge neu, Stufe 2 (#2740): wie eine Medaille auf die Bühne kommt - wie in der abgenommenen Demo vom 01.12.2026.
@@ -13,8 +16,15 @@ import { IMPACTS, impactAt } from "./select";
 // (ceremony.css) - sie läuft weiter, auch wenn die Seite gerade beschäftigt ist. Bei „Bewegung reduzieren“ blendet die
 // Medaille nur ein, ohne Teilchen.
 
+// Stufe 3 (#2741): Geheim kommt mit seiner eigenen Szene aus dem Rauch, Legendär schlägt mit seinem Wappen ein - über die
+// neutrale Kennung der Gruppe (scene_id). Ablauf, Warteschlange und „gesehen“ bleiben unberührt.
 export function StageBadge({ tier, material, size = 200, animate = true }) {
-  return <Badge material={material} rank={tier?.rank} level={tier?.level} art={tier?.art} icon={tier?.icon} size={size} animate={animate} title={tier?.name} testId="ceremony-badge" />;
+  return (
+    <Badge
+      material={material} rank={tier?.rank} level={tier?.level} art={tier?.art} icon={tier?.icon} size={size} animate={animate}
+      title={tier?.name} testId="ceremony-badge" scene={tier?.scene_id} year={tier?.band_year} awardYear={viennaYear(tier?.earned_at)}
+    />
+  );
 }
 
 // Beim Aufsetzen: die Teilchen der Medaille, in der Bühne (über ihr liegt nichts, das sie verdeckt).
@@ -101,7 +111,7 @@ export function MedalEntrance({ tier, material, reduced = false, hostRef = null 
   return <ImpactStage tier={tier} material={material} reduced={reduced} hostRef={hostRef} />;
 }
 
-function Banner({ side }) {
+function Banner({ side, crest }) {
   return (
     <div className={`tls-ceremony__banner tls-ceremony__banner--${side}`} data-testid={`ceremony-banner-${side}`}>
       <div className="tls-ceremony__banner-settle">
@@ -109,8 +119,8 @@ function Banner({ side }) {
           <i className="tls-ceremony__rod" />
           <div className="tls-ceremony__cloth-mask">
             <div className="tls-ceremony__cloth">
-              <span className="tls-ceremony__crest" data-testid="ceremony-crest">
-                <LionArt art="plain" size={64} className="tls-ceremony__lion" />
+              <span className="tls-ceremony__crest" data-testid="ceremony-crest" data-scene={crest?.id}>
+                {crest ? <CrestEmblem crest={crest} size={72} /> : <LionArt art="plain" size={64} className="tls-ceremony__lion" />}
               </span>
             </div>
           </div>
@@ -126,13 +136,15 @@ function Banner({ side }) {
  * läuft an der Unterkante mit), dann schwingt es aus; das Wappen mit dem Vereinslöwen steht auf dem Tuch. Unten glüht
  * es. Die Farben kommen aus dem Material Legendär (materials.js). Bei „Bewegung reduzieren“ gibt es keine Banner.
  */
-export function LegendBanners() {
+export function LegendBanners({ tier = null }) {
   const look = MATERIAL_LOOKS.legendary;
+  // Das eigene Wappen auf dem Tuch (#2741) - ohne Wappen der Vereinslöwe.
+  const crest = useScene(tier?.scene_id, "legendary");
   const style = { "--cloth-a": look.dark, "--cloth-b": look.base, "--cloth-c": look.light, "--trim": look.accent || look.light };
   return (
     <div className="tls-ceremony__banners" data-testid="ceremony-legendary-banner" style={style} aria-hidden="true">
-      <Banner side="l" />
-      <Banner side="r" />
+      <Banner side="l" crest={crest} />
+      <Banner side="r" crest={crest} />
       <span className="tls-ceremony__fire" />
     </div>
   );

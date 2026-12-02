@@ -2,6 +2,8 @@ import { useId, useRef } from "react";
 import { Motif, hasMotif } from "./badgeArt";
 import { isMedalMaterial, lookFor, rankNotches } from "./materials";
 import { MedalArt } from "./Medal";
+import { useScene } from "./scenes";
+import { LegendMedal, SealMedal, SecretMedal } from "./scenes/SceneArt";
 import { useInView } from "./useInView";
 import { AchievementIcon } from "@/components/tls/AchievementIcon";
 import { useReducedMotion } from "@/hooks/useLiveChanges";
@@ -11,7 +13,8 @@ import "./badge.css";
 // Gruppe als Relief in der Fläche, der Rand ohne Kerben (Rang nur im Namen), Legendär mit Löwenkopf im Rand,
 // Geheim violett mit Schleier (das Fragezeichen nur in der Zeremonie). Nicht erreichte Stufen: Silhouette mit Fortschrittsring.
 // Seit „Erfolge neu, Stufe 1“ (#2739) sind Holz bis Diamant Medaillen mit eigenen Details je Material (Medal.jsx), der
-// Diamant ein Brillant ohne runden Rahmen; Legendär und Geheim behalten bis Stufe 3 die Ebenen unten (ClassicArt).
+// Diamant ein Brillant ohne runden Rahmen. Seit Stufe 3 (#2741) hat jeder geheime Erfolg seine Szene und jeder legendäre sein
+// Wappen (scenes/), ein ungefundener geheimer zeigt das Siegel; ohne Eintrag im Register bleiben die Ebenen unten (ClassicArt).
 // Alles SVG und CSS, kein WebGL; Bewegung nur bei „animate“, nur solange das Abzeichen zu sehen ist und nie bei
 // reduzierter Bewegung.
 
@@ -69,6 +72,9 @@ export function Badge({
   title,
   className = "",
   testId,
+  scene,
+  year,
+  awardYear,
 }) {
   // React-IDs tragen Doppelpunkte oder Guillemets - in url(#…) nur Buchstaben, Ziffern, Strich.
   const id = `b${useId().replace(/[^a-zA-Z0-9_-]/g, "")}`;
@@ -81,16 +87,24 @@ export function Badge({
   // Erst das Motiv der Gruppe (art), dann ein Verwandter des Symbols (icon), zuletzt das Lucide-Symbol selbst.
   const motifKey = hasMotif(art) ? art : icon;
   const medal = isMedalMaterial(look.key);
+  // Stufe 3 (#2741): geheim gefunden → eigene Szene, legendär → eigenes Wappen (nur über die neutrale Kennung scene_id),
+  // geheim noch nicht gefunden → das Siegel. Ohne Szene im Register bleibt das alte Abzeichen (ClassicArt).
+  const sceneKind = !locked && look.key === "hidden" ? "secret" : !locked && look.key === "legendary" ? "legendary" : null;
+  const sceneEntry = useScene(sceneKind ? scene : null, sceneKind);
+  const sealed = locked && look.key === "hidden";
   // Bewegung nur, solange man die Medaille sieht, und nie bei „Bewegung reduzieren“ (#2739).
   const reduced = useReducedMotion();
+  // Das Siegel bewegt sich erst beim Überfahren oder Antippen (scenes.css, .tls-badge--seal).
   const wantsMotion = animate && !locked && !reduced;
   const moving = useInView(ref, wantsMotion);
   const classes = [
     "tls-badge",
     `tls-badge--${look.key}`,
     medal ? "tls-badge--medal" : "",
+    sceneEntry || sealed ? "tls-badge--scene" : "",
+    sealed ? "tls-badge--seal" : "",
     // Unter 64 px bewegt sich nur der Glanz (Review #2739) - viele kleine Medaillen auf einer Seite bleiben flüssig.
-    medal && px < 64 ? "tls-badge--small" : "",
+    (medal || sceneEntry || sealed) && px < 64 ? "tls-badge--small" : "",
     locked ? "tls-badge--locked" : "tls-badge--earned",
     moving ? "tls-badge--animate" : "",
     className,
@@ -109,12 +123,19 @@ export function Badge({
       data-material={look.key}
       data-rank={notches || undefined}
       data-locked={locked ? "true" : undefined}
-      data-shape={medal && look.key === "diamond" ? "gem" : medal ? "coin" : undefined}
+      data-shape={medal && look.key === "diamond" ? "gem" : medal ? "coin" : sealed ? "seal" : sceneEntry ? sceneEntry.kind : undefined}
+      data-scene={sceneEntry?.id}
       style={{ "--badge-rim": look.rim, "--badge-glow": look.glow, "--badge-light": look.light }}
     >
       {medal
         ? <MedalArt id={id} material={look.key} locked={locked} art={motifKey} icon={icon || art} progress={progress} small={px <= 56} />
-        : <ClassicArt id={id} look={look} locked={locked} motifKey={motifKey} icon={icon} art={art} progress={progress} />}
+        : sealed
+          ? <SealMedal uid={id} />
+          : sceneEntry?.kind === "secret"
+            ? <SecretMedal uid={id} scene={sceneEntry} />
+            : sceneEntry
+              ? <LegendMedal uid={id} crest={sceneEntry} year={year} awardYear={awardYear} />
+              : <ClassicArt id={id} look={look} locked={locked} motifKey={motifKey} icon={icon} art={art} progress={progress} />}
     </svg>
   );
 }

@@ -179,7 +179,7 @@ def test_text_time():
     shift = {"code": "night_shift_1", "group_code": "night_shift", "condition_key": "night_shift_nights", "progress_target": 3,
              "description": "3 Nachtschichten."}
     deep = counted(shift, 3, match_at("2026-11-29T02:12:00+00:00"))   # 3:12 in Wien
-    assert reason.text(deep, shift) == "Für 3 Nächte mit fünf Matches nach 22 Uhr – zuletzt um 3:12 Uhr beim Turnier „Winter Cup 2026“."
+    assert reason.text(deep, shift) == "Für 3 Nächte mit fünf Matches zwischen 22 und 6 Uhr – zuletzt um 3:12 Uhr beim Turnier „Winter Cup 2026“."
     owl = {"code": "x", "condition_key": "witching_hour_matches_unbekannt", "progress_target": 1, "description": "Eine Geisterstunde erlebt."}
     stored = {"kind": "counter", "target": 1, "ref": dict(WINTER), "detail": {"time": "00:07"}}
     assert reason.text(stored, owl) == "Eine Geisterstunde erlebt. Erreicht um 0:07 Uhr beim Turnier „Winter Cup 2026“."

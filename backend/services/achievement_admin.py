@@ -134,8 +134,9 @@ async def export_catalog(db) -> dict:
 
 # „Nicht mehr erreichbar“ (#2339) wandert mit Export und Import - an Gruppe und Stufe, mit Grund und „erreichbar bis“.
 # Die weibliche Form des Namens (``name_f``, services/achievement_names.py) wandert ebenso mit.
-GROUP_FIELDS = ("name", "name_f", "category", "icon", "art", "accent_color", "description", "how_to", "public", "is_special", "is_negative", "hidden", "sort_order",
-                "member_only", "staff_only", "role_only", "retired", "retired_reason", "available_until")
+# Der Tipp beim Siegel (``hint``, #2741) ebenso - geändert gilt er als Fassung der Verwaltung (``hint_manual``).
+GROUP_FIELDS = ("name", "name_f", "category", "icon", "art", "accent_color", "description", "how_to", "hint", "public", "is_special", "is_negative", "hidden",
+                "sort_order", "member_only", "staff_only", "role_only", "retired", "retired_reason", "available_until")
 TIER_FIELDS = ("group_code", "name", "name_f", "description", "how_to", "art", "icon", "material", "level", "condition_key", "progress_target", "points", "manual_only",
                "member_only", "retired", "retired_reason", "available_until")
 
@@ -154,11 +155,14 @@ async def import_catalog(db, payload: dict, actor: dict | None, *, dry_run: bool
         base = dict(existing_groups.get(g["code"]) or {"code": g["code"], "id": g["code"], "is_admin_created": True, "public": True, "is_special": False, "is_negative": False})
         # Ändert der Import „nicht mehr erreichbar“, ist das eine Entscheidung der Verwaltung (Review M2) - wie im Admin.
         manual = retired_changes(base, g)
+        hint_changed = "hint" in g and str(g.get("hint") or "").strip() != str(base.get("hint") or "").strip()
         for key in GROUP_FIELDS:
             if key in g:
                 base[key] = g[key]
         if manual:
             base[MANUAL_FLAG] = True
+        if hint_changed:
+            base["hint_manual"] = True
         merged_groups[g["code"]] = base
     merged_tiers = dict(existing_tiers)
     for t in incoming_tiers:

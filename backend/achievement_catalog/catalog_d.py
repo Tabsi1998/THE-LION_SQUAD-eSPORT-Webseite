@@ -1,7 +1,7 @@
 """Erfolge II, Katalog D (#615): Verein, Besonders, Geheim - 42 Gruppen als Daten der Stufenleiter v2.
 
 Verein (nur Mitglieder, mit dem XP-Bonus aus E7), Besonders (Legendär, je eine Stufe), Geheim (versteckt bis zur
-Freischaltung, 40 Punkte). Die sieben Negativ-Gruppen bleiben unverändert im alten Block. Papierkram (Öffnen-Spur in
+Freischaltung, 40 Punkte, mit Tipp beim Siegel). Seit #2741 dazu die Nachteule (geheim) und der Jahressieger (legendär). Die sieben Negativ-Gruppen bleiben unverändert im alten Block. Papierkram (Öffnen-Spur in
 ``document_opens``), Vorstandsarbeit (Datum je Funktion aus Dolibarr bzw. je Zuweisung von Hand) und Sprinter
 (``profile_completed_at``) sind seit dem Nachtrag messbar; Eierkönig kam mit der Ostereiersuche (#646) dazu.
 Versammlungsbesucher, Mitgliederstimme, Helfer und Helferstunden zählen, seit die Website mitschreibt, was sie aus der
@@ -31,9 +31,12 @@ def _special(code, name, description, how_to, icon, art, key, *, sort_order, tar
               materials=["legendary"], manual=manual, retired=retired, role_only=role_only)
 
 
-def _hidden(code, name, description, how_to, icon, art, key, *, sort_order, target=1, step="Gefunden."):
-    """Geheim: eine versteckte Stufe, erst nach der Freischaltung mit Namen zu sehen."""
-    return _d(code, name, "hidden", description, how_to, icon, art, key, [target], step, sort_order=sort_order, materials=["hidden"])
+def _hidden(code, name, description, how_to, icon, art, key, *, sort_order, hint, target=1, step="Gefunden."):
+    """Geheim: eine versteckte Stufe, erst nach der Freischaltung mit Namen zu sehen. ``hint`` (#2741): der Tipp beim
+    Siegel für alle, die ihn noch nicht gefunden haben - er verrät weder Namen noch Bedingung. Die Verwaltung kann ihn
+    ändern; der Seed setzt ihn nur, solange sie es nicht getan hat (``hint_manual``)."""
+    return _d(code, name, "hidden", description, how_to, icon, art, key, [target], step, sort_order=sort_order, materials=["hidden"],
+              hint=hint)
 
 
 CLUB = [
@@ -46,9 +49,6 @@ CLUB = [
        "users", "club-house", "club_events_attended", [1, 5, 15, 30, 60], "{n} interne Events besucht.", sort_order=912),
     _d("volunteer", "Ehrenamt", "club", "Pack im Verein mit an.", "Von Hand vergeben: Der Vorstand entscheidet, die Redaktion trägt ein - wenn du dich ehrenamtlich im Verein einbringst. Jeder Einsatz zählt einmal.",
        "heart-handshake", "volunteer", None, [1, 3, 7, 15, 30], "{n}-mal ehrenamtlich dabei.", sort_order=913, manual=True),
-    _d("founding_member", "Gründungsmitglied", "club", "Von Anfang an dabei.", "Mitglied seit dem Gründungsjahr des Vereins - das lässt sich nicht nachholen.",
-       "flag", "founding-flag", "member_since_founding_year", [1], "Seit dem Gründungsjahr dabei.", sort_order=914, materials=["gold"],
-       retired="Nur für Mitglieder seit dem Gründungsjahr – das lässt sich nicht mehr erreichen."),
     _d("documents_read", "Papierkram", "club", "Lies, was der Verein beschließt.", "Dokumente im Mitgliederbereich öffnen - jedes zählt einmal.",
        "file-text", "clipboard", "member_documents_opened", [1, 5, 15], "{n} Vereinsdokumente gelesen.", sort_order=915),
     # Ein Vorstandsamt vergibt die Generalversammlung (#2339): sichtbar für alle, zählt aber nicht für Kategorie-Meister.
@@ -70,6 +70,10 @@ CLUB = [
 ]
 
 SPECIAL = [
+    # Gründungsmitglied (#2741, Fabian 01.12./02.12.2026): legendär, in „Besonders“ und für alle sichtbar - nicht mehr
+    # erreichbar, die vorhandenen Vergaben bleiben (Code und Stufe wie bisher).
+    _special("founding_member", "Gründungsmitglied", "Von Anfang an dabei.", "Mitglied seit dem Gründungsjahr des Vereins - das lässt sich nicht nachholen.", "flag", "founding-flag", "member_since_founding_year", sort_order=1009, step="Seit dem Gründungsjahr dabei.",
+             retired="Nur für Mitglieder seit dem Gründungsjahr – das lässt sich nicht mehr erreichen."),
     _special("ehrenloewe", "Ehrenlöwe", "Die höchste Ehrung des Vereins.", "Von Hand vergeben: Der Vorstand entscheidet, die Redaktion trägt ein - für besondere Verdienste um den Verein.", "crown", "honor-lion", None, sort_order=1010, manual=True, step="Ehrenlöwe des Vereins."),
     _special("gamers_heaven", "Gamers Heaven", "Live beim Gamers Heaven dabei gewesen.", "Von Hand vergeben: Nach dem Event trägt die Redaktion ihn bei allen ein, die beim Gamers Heaven dabei waren.", "rocket", "gamers-heaven", None, sort_order=1011, manual=True, step="Beim Gamers Heaven dabei."),
     _special("lan_founder", "LAN-Gründer", "Bei der ersten LAN mit dabei.", "Von Hand vergeben: Die Redaktion trägt ihn bei allen ein, die bei der ersten LAN des Vereins dabei waren.", "server", "lan-founder", None, sort_order=1012, manual=True, step="Bei der ersten LAN dabei.",
@@ -94,29 +98,75 @@ SPECIAL = [
     _special("halloween", "Gruselnacht", "Am 31. Oktober abends den Kürbis angeklickt.", "Am 31.10. ab 18 Uhr den Kürbis oder die Laterne anklicken.", "ghost", "pumpkin-night", "halloween_pumpkin", sort_order=1024, step="Gruselnacht erlebt."),
     # Eierkönig (#615, #646): kam erst mit der Eiersuche dazu.
     _special("egg_king", "Eierkönig", "Bei der Ostereiersuche alle Eier gefunden.", "Zu Ostern alle versteckten Eier auf der Website und in der App finden.", "egg", "egg-king", "easter_hunts_completed", sort_order=1025, step="Alle Eier gefunden."),
+    # Jahressieger (#2741): Platz 1 der Jahreswertung - die „Saison“ der Erfolge ist die Jahreswertung (season_routes, Abschluss
+    # schreibt season_standings). Derselbe Zähler wie Saisonmeister I, als eigene legendäre Ehrung.
+    _special("year_champion", "Jahressieger", "Die Jahreswertung gewonnen.", "Platz 1 in der Rangliste einer abgeschlossenen Jahreswertung - jede gewonnene Jahreswertung zählt, auch eine frühere.", "trophy", "champion", "season_wins", sort_order=1026, step="Jahreswertung gewonnen."),
 ]
 
+# Die Tipps (#2741) hat Fabian am 01.12.2026 freigegeben (Eulenstunde am 02.12.2026). Texte an die Zähler
+# angepasst: Nachtschicht zählt von 22 bis 6 Uhr, Erstes Ei jedes Ei, Schneekönig über alle Winter zusammen.
 HIDDEN = [
-    _hidden("konami", "Konami", "Die alte Tastenfolge.", "Hoch, hoch, runter, runter, links, rechts, links, rechts, B, A - auf der Website.", "gamepad-2", "konami", "konami_found", sort_order=1110),
-    _hidden("lost", "Verlaufen", "Auf der 404-Seite den Löwen gefunden.", "Auf einer Seite, die es nicht gibt, den Löwen anklicken.", "map-pin-off", "lost", "lost_404", sort_order=1111),
-    _hidden("witching_hour", "Geisterstunde", "Ein Match zwischen Mitternacht und Viertel nach beendet.", "Zwischen 00:00 und 00:15 ein Match abschließen.", "moon-star", "witching-hour", "witching_hour_matches", sort_order=1112),
-    _hidden("lucky_seven", "Glückliche Sieben", "Sieben Siege an einem Siebten.", "An einem 7. des Monats sieben Matches gewinnen.", "clover", "seven", "lucky_seven_days", sort_order=1113),
-    _hidden("palindrome", "Spiegelbild", "Eine Rundenzeit, die sich von hinten liest wie von vorn.", "Zum Beispiel 1:23.321 auf einer Fast-Lap-Strecke.", "flip-horizontal", "palindrome", "palindrome_laps", sort_order=1114),
-    _hidden("echo", "Echo", "Dreimal hintereinander dasselbe Ergebnis.", "Drei Matches in Folge mit demselben Stand beenden.", "repeat", "echo", "echo_results", sort_order=1115),
-    _hidden("night_shift", "Nachtschicht", "Fünf Matches in einer Nacht.", "Nach 22 Uhr fünf Matches in derselben Nacht abschließen.", "moon", "night-shift", "night_shift_nights", sort_order=1116),
-    _hidden("explorer", "Entdecker", "Jede öffentliche Seite einmal besucht.", "Alle Bereiche der Website einmal öffnen.", "compass", "explorer", "explorer_done", sort_order=1117),
-    _hidden("lion_tamer", "Löwenbändiger", "Das Logo zwanzigmal angeklickt.", "Das Logo oben links - zwanzigmal.", "hand", "lion-tamer", "logo_clicks", sort_order=1118, target=20),
-    _hidden("full_moon", "Vollmond", "Bei Vollmond ein Match gewonnen.", "Ein Match gewinnen, während der Mond voll ist (die Phase wird berechnet).", "circle", "full-moon", "full_moon_wins", sort_order=1119),
-    _hidden("leap_day", "Zeitreisender", "Am 29. Februar angemeldet gewesen.", "An einem Schalttag vorbeischauen.", "calendar-clock", "leap-day", "leap_day_logins", sort_order=1120),
-    _hidden("snow_king", "Schneekönig", "Fünfzig Schneeflocken gefangen.", "Im Winter fünfzig Schneeflocken anklicken.", "snowflake", "snow-king", "snowflakes_clicked", sort_order=1121, target=50),
-    _hidden("first_egg", "Erstes Ei", "Das erste Osterei der Saison gefunden.", "Zu Ostern ein Ei entdecken.", "egg", "first-egg", "easter_eggs_found", sort_order=1122),
-    _hidden("sprinter", "Sprinter", "Das Profil in Rekordzeit vollständig.", "Binnen zehn Minuten nach der Registrierung das Profil ganz ausfüllen.", "zap", "lightning", "profile_completed_fast", sort_order=1123),
+    _hidden("konami", "Konami", "Die alte Tastenfolge.", "Hoch, hoch, runter, runter, links, rechts, links, rechts, B, A - auf der Website.", "gamepad-2", "konami", "konami_found", sort_order=1110,
+            hint="Kennst du noch die alten Cheatcodes? Probier sie ruhig aus."),
+    _hidden("lost", "Verlaufen", "Auf der 404-Seite den Löwen gefunden.", "Auf einer Seite, die es nicht gibt, den Löwen anklicken.", "map-pin-off", "lost", "lost_404", sort_order=1111,
+            hint="Verirr dich ruhig einmal – vielleicht wartet dort jemand auf dich."),
+    _hidden("witching_hour", "Geisterstunde", "Ein Match zwischen Mitternacht und Viertel nach beendet.", "Zwischen 00:00 und 00:15 ein Match abschließen.", "moon-star", "witching-hour", "witching_hour_matches", sort_order=1112,
+            hint="Spiel ruhig spät – wenn die Uhr zwölf schlägt, wird's spannend."),
+    _hidden("lucky_seven", "Glückliche Sieben", "Sieben Siege an einem Siebten.", "An einem 7. des Monats sieben Matches gewinnen.", "clover", "seven", "lucky_seven_days", sort_order=1113,
+            hint="An manchen Tagen im Monat hast du besonders viel Glück."),
+    _hidden("palindrome", "Spiegelbild", "Eine Rundenzeit, die sich von hinten liest wie von vorn.", "Zum Beispiel 1:23.321 auf einer Fast-Lap-Strecke.", "flip-horizontal", "palindrome", "palindrome_laps", sort_order=1114,
+            hint="Schau dir deine Rundenzeiten auch einmal von hinten an."),
+    _hidden("echo", "Echo", "Dreimal hintereinander dasselbe Ergebnis.", "Drei Matches in Folge mit demselben Stand beenden.", "repeat", "echo", "echo_results", sort_order=1115,
+            hint="Hast du schon mal ein Ergebnis gehört, das nachhallt?"),
+    _hidden("night_shift", "Nachtschicht", "Fünf Matches in einer Nacht.", "Zwischen 22 und 6 Uhr (Wien) fünf Matches in derselben Nacht abschließen.", "moon", "night-shift", "night_shift_nights", sort_order=1116,
+            hint="Wenn alle schlafen, fängt deine Schicht erst richtig an."),
+    _hidden("explorer", "Entdecker", "Jede öffentliche Seite einmal besucht.", "Alle Bereiche der Website einmal öffnen.", "compass", "explorer", "explorer_done", sort_order=1117,
+            hint="Schau dich ruhig überall auf der Seite um."),
+    _hidden("lion_tamer", "Löwenbändiger", "Das Logo zwanzigmal angeklickt.", "Das Logo oben links - zwanzigmal.", "hand", "lion-tamer", "logo_clicks", sort_order=1118, target=20,
+            hint="Unser Löwe mag Aufmerksamkeit – wie viel, findest du selbst heraus."),
+    _hidden("full_moon", "Vollmond", "Bei Vollmond ein Match gewonnen.", "Ein Match gewinnen, während der Mond voll ist (die Phase wird berechnet).", "circle", "full-moon", "full_moon_wins", sort_order=1119,
+            hint="Schau vor dem Match öfter mal zum Himmel hinauf."),
+    _hidden("leap_day", "Zeitreisender", "Am 29. Februar angemeldet gewesen.", "An einem Schalttag vorbeischauen.", "calendar-clock", "leap-day", "leap_day_logins", sort_order=1120,
+            hint="Manche Tage stehen nicht in jedem Kalender – sei dann da."),
+    _hidden("snow_king", "Schneekönig", "Fünfzig Schneeflocken gefangen.", "Im Winter Schneeflocken anklicken - fünfzig insgesamt, über alle Winter zusammengezählt.", "snowflake", "snow-king", "snowflakes_clicked", sort_order=1121, target=50,
+            hint="Augen auf, wenn es auf der Seite schneit."),
+    _hidden("first_egg", "Erstes Ei", "Das erste Osterei gefunden.", "Zu Ostern ein Ei entdecken - das erste zählt, egal in welchem Jahr.", "egg", "first-egg", "easter_eggs_found", sort_order=1122,
+            hint="Im Frühling versteckt sich etwas Buntes – halt die Augen offen."),
+    # Sprinter: geht nur in den ersten zehn Minuten nach der Registrierung - der Tipp sagt das ehrlich, statt bestehende
+    # Konten loszuschicken.
+    _hidden("sprinter", "Sprinter", "Das Profil in Rekordzeit vollständig.", "Binnen zehn Minuten nach der Registrierung das Profil ganz ausfüllen.", "zap", "lightning", "profile_completed_fast", sort_order=1123,
+            hint="Den gibt es nur ganz am Anfang – wer neu dabei ist, sollte keine Zeit verlieren."),
+    # Eulenstunde (#2741, neu, Fabian 02.12.2026): ein Match, das zwischen 2:00 und 3:59 Uhr (Wien) endet - anders als die
+    # Nachtschicht (fünf in einer Nacht) und die Geisterstunde (Mitternacht). „Nachteule“ bleibt die öffentliche Gruppe.
+    _hidden("night_owl", "Eulenstunde", "Ein Match mitten in der Nacht beendet.", "Zwischen 2 und 4 Uhr (Wien) ein Match abschließen.", "moon-star", "owl", "night_owl_matches", sort_order=1124,
+            hint="Manche Erfolge gibt es nur, wenn andere schlafen."),
 ]
 
 for _club_group, _club_tiers in CLUB:
     _club_group["member_only"] = True
     for _tier in _club_tiers:
         _tier["member_only"] = True
+
+# Besonders ist für alle (#2741): ausdrücklich nicht nur für Mitglieder - der Seed überschreibt so auch einen älteren Stand,
+# in dem das Gründungsmitglied noch im Verein stand.
+for _special_group, _special_tiers in SPECIAL:
+    _special_group["member_only"] = False
+
+# Szenen (#2741): eine neutrale Kennung je geheimer und legendärer Gruppe. Das Web lädt Szene bzw. Wappen über sie - sie
+# verrät weder Code noch Namen und steht nur dort, wo die Gruppe ohnehin zu sehen ist (bei Geheimen: gefunden, Verwaltung).
+# Gegenstück: frontend/src/components/achievements/scenes/sets/<scene_id>.jsx (Wächter: tests/test_achievement_scenes_flow.py).
+SCENE_IDS: dict[str, str] = {
+    "konami": "sf48362", "lost": "sc72b23", "witching_hour": "sac0ee0", "lucky_seven": "seae32a", "palindrome": "s818bb0",
+    "echo": "s5f75ed", "night_shift": "sf91b2c", "explorer": "s2b528e", "lion_tamer": "s23f97d", "full_moon": "s3cc914",
+    "leap_day": "saa35c7", "snow_king": "sfaa43d", "first_egg": "s16ae74", "sprinter": "sff06c7", "night_owl": "s0bfc73",
+    "ehrenloewe": "sbee44c", "hall_of_fame": "sb838f2", "iron_lion": "s6a5da5", "sponsor_friend": "sb7ead3",
+    "streamer_verified": "s97d705", "founding_member": "s88d6c0", "pioneer": "s74f6c6", "beta_tester": "s70db40",
+    "lan_founder": "s78f371", "season_mvp": "sc2c05b", "grand_slam": "s5b42db", "completionist": "s458e22",
+    "gamers_heaven": "s66a861", "new_year": "s0c9525", "advent_all": "s362b1b", "halloween": "se8679a", "egg_king": "sf1bc03",
+    "year_champion": "sf0d9a5",
+}
+for _scene_group, _scene_tiers in SPECIAL + HIDDEN:
+    _scene_group["scene_id"] = SCENE_IDS[_scene_group["code"]]
 
 GROUPS_D: list[dict] = [group for group, _tiers in CLUB + SPECIAL + HIDDEN]
 TIERS_D: list[dict] = [t for _group, tiers in CLUB + SPECIAL + HIDDEN for t in tiers]
