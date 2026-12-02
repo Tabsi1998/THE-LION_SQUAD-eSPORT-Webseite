@@ -464,7 +464,7 @@ Gemeinsamer Baustein `services/league_scope.py`: `NOT_LEAGUE = {"league_context"
 
 Abhängigkeit: Der Sperrzeit-Aufruf in `match_routes.py` (B) nutzt `matchday_schedule.blocked_period_at(tournament,
 moment)` (A, P2; liefert `{start_date, end_date, label}` oder `None` – Sperrzeit oder Tag einer Sperrwoche). Bis P2 auf
-`main` ist, bleibt der Aufruf aus. Ebenso für B: `matchday_schedule.response_deadline(tournament, start, hours)` statt
+`main` ist, bleibt der Aufruf aus. Ebenso für B: `matchday_schedule.response_deadline(tournament, start, hours, rests=True)` statt
 `start + hours` in `match_routes._schedule_deadline` (Zeit in einer Sperrzeit zählt nicht). Fenster eines Spieltags
 mit Sperrwochen: `matchday_schedule.tournament_matchday_window(tournament, number)`. In `match_v2_results` (B) ruft
 `build_league_redraw_application` seit P2 `advancement_draw.league_home_swaps` – bei nur Hinrunde tauschen alle Seiten
@@ -3158,8 +3158,9 @@ Vorgabe für `protest_reasons`: `wrong_result` „Falsches Ergebnis“, `rule_vi
 `cheating` „Cheat-Verdacht“, `technical` „Technik“, `other` „Sonstiges“. Die vier Schlüssel von „Problem melden“
 (`match_disputes.CATEGORIES`) bleiben darin erhalten, das Alt-Feld `category` wird weiter mitgeschrieben.
 
-**Fristen in Stunden ruhen in Sperrzeiten** (Nr. 29, 133): gerechnet wird mit `matchday_schedule.response_deadline(tournament, start, hours)`
-(Sperrzeiten und Sperrwochen zählen nicht mit), gespeichert als ISO-Zeit am Fall. Neue Variablen für den Regeltext kommen mit dem
+**Fristen in Stunden ruhen in Sperrzeiten** (Nr. 29, 133): gerechnet wird mit `matchday_schedule.response_deadline(tournament, start, hours,
+rests=...)` (Sperrzeiten und Sperrwochen zählen nicht mit; `rests=True` für Fristen der Spieler, `rests=False` für die der Leitung, siehe
+„Staffel: Absage zurücknehmen“, #2766), gespeichert als ISO-Zeit am Fall. Neue Variablen für den Regeltext kommen mit dem
 jeweiligen Paket nach dem Muster der reservierten (`incident.answer_minutes`, `statement.hours`, `protest.target_hours`, `moss.upload_hours`).
 
 #### Vorfälle: `matches_v2.incidents[]` (D.5)
@@ -4077,10 +4078,15 @@ Das Gegenstück zu „Staffel absagen“ (Staffel-Seite: vor dem Start der Knopf
     Spielwoche (`match_deadlines.auto_confirm_due`), Antwort auf Terminvorschläge und 72-h-Regel (`league_schedule`, `league_schedule_sweep`,
     `match_routes._schedule_deadline`), Vorschlag „nicht erschienen“ nach dem Check-in (`checkin_rules.no_show_info`), „Ergebnis fehlt“ und
     „überfällig“ (`league_schedule_sweep`), Protestfrist (`match_disputes.league_window_of`), Einspruch gegen Strafen
-    (`league_sanctions._appeal_until`) und am Saisonende (`league_final.running_deadlines`), Teilnehmerliste
-    (`league_games.amend_deadline_for`).
-  - **Nicht verlängert** (`rests=False` bzw. ohne Ruhezeit): Verfahren der Leitung (`league_procedures._hours`, Eskalation in
-    `league_procedure_sweep`), Aufbewahrung von Nachweisen (`match_proof_retention.protest_window`), Vorfälle (`answer_deadline`).
+    (`league_sanctions._appeal_until`), Teilnehmerliste (`league_games.amend_deadline_for`). In Verfahren (`league_procedures`, eingeordnet
+    nach dem, der handeln muss): Stellungnahme der Gegenseite und ihre Verlängerung, Nachweise zum Verfahren (`evidence_until`), MOSS-Datei
+    (`_player_hours`) und jeder Einspruch - gegen einen Protestentscheid (`appeal_until`), eine Kampflos-Wertung oder Korrektur. Der Einspruch
+    hat genau eine Rechnung (`league_procedures.appeal_deadline`) für Einlegen, Matchseite und die Anzeige am Saisonende
+    (`league_final.running_deadlines`) - ein Test vergleicht Anzeige und Einlegen.
+  - **Nicht verlängert** (`rests=False` bzw. ohne Ruhezeit): Fristen der Leitung in Verfahren (`league_procedures._lead_hours`: Zielfrist
+    nach „Übernehmen“ und Eskalation, dazu die Eskalation in `league_procedure_sweep`), Aufbewahrung von Nachweisen
+    (`match_proof_retention.protest_window`), Vorfälle (`answer_deadline`). Ein Test zählt je Stelle in `league_procedures`, welche Rechnung
+    sie nimmt.
   - **Nachweise nie vor dem Protestrecht weg** (Spieler verlieren kein Recht): Das Löschdatum ist `max(Aufbewahrungsende ohne Ruhezeit,
     Protestfrist mit Ruhezeit)` (`protest_window`). Nach Season-Ende plus `evidence_keep_days` bleibt ein Nachweis, solange zu seinem
     entschiedenen Spiel die Protestfrist läuft (`_protest_possible`); ein eingelegter Protest hält ihn ohnehin
@@ -4089,8 +4095,11 @@ Das Gegenstück zu „Staffel absagen“ (Staffel-Seite: vor dem Start der Knopf
     rechnen gleich. Das Check-in-Fenster (`window_of`) liegt um den Termin und verschiebt sich nicht; nach dem Zurücknehmen setzt die
     Leitung einen neuen Termin, der sein eigenes Fenster bringt. Nur der Vorschlag an die Leitung wartet um die Ruhezeit.
   - Gespeicherte Spieler-Fristen (`schedule_deadline_at`, `flow.veto.deadline_at` eines laufenden Vetos, `appeal_until` einer Strafe der
-    Staffel in `competition_sanctions`) verschiebt `league_staffel_restore.after_restore` einmal (`rest_shifted_for`) - beim einzelnen
-    Zurücknehmen und beim Zurücknehmen der Season (`league_season_cancel._restore_locked`), idempotent auch beim Fortsetzen. Dort auch
+    Staffel in `competition_sanctions`, an Verfahren `evidence_until`, `statement.due_at`, `moss_requests[].due_at`, `appeal_until`)
+    verschiebt `league_staffel_restore.after_restore` einmal (`rest_shifted_for`) - beim einzelnen Zurücknehmen und beim Zurücknehmen der
+    Season (`league_season_cancel._restore_locked`), idempotent auch beim Fortsetzen, aber nur solange das Zurücknehmen nicht fertig ist
+    (`finished_at`): Ein später zweiter Klick verschiebt nichts mehr. Je Frist zählt, wann sie entstand (`league_staffel_restore.moved`):
+    vor der Absage um die ganze Dauer, in der Absage nur um den Rest bis zum Zurücknehmen, nach dem Zurücknehmen gar nicht. Dort auch
     `settle_pause` für die Spielzeit.
   - Jede Feldliste von Turnieren, die Fristen rechnet, nimmt `deadline_rests` mit (Wächter-Test). Eine Verschiebungslogik für Fristen gab
     es bei der Pause nicht - die Pause rechnet nur die Spielzeit ab.

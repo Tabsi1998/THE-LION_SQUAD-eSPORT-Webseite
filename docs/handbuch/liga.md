@@ -1265,12 +1265,15 @@ Danach:
   sie noch in der Zukunft liegt. Die Zeit der Absage zählt bei laufenden Spielen nicht als Spielzeit.
 - Kommt die Staffel zurück in den Spielbetrieb (oder pausiert), verlängern sich die **Fristen der Spieler um die Dauer der Absage**:
   Bestätigung gemeldeter Ergebnisse, Antwort auf Terminvorschläge und die 72-h-Regel, der Vorschlag „nicht erschienen“ nach dem
-  Check-in, „Ergebnis fehlt“ und „überfällig“, die Protestfrist, der Einspruch gegen Strafen und am Saisonende, das Nachtragen der
-  Teilnehmerliste und ein laufendes Veto. So wird nach dem Zurücknehmen nichts sofort gewertet und niemand bekommt „Spiel überfällig“,
-  nur weil die Absage dazwischen lag. Das Blatt nennt die Dauer („Offene Fristen verlängern sich um 11 Tage“). Solange die Staffel
-  abgesagt ist, läuft auch kein Veto aus.
-- **Nicht** verlängert werden die Fristen der Leitung (Verfahren: Bearbeiten und Eskalation), die Aufbewahrung von Nachweisen und die
-  Antwortfrist bei Vorfällen. Nachweise werden aber nie gelöscht, solange noch ein Protest möglich ist – sie bleiben mindestens bis zum
+  Check-in, „Ergebnis fehlt“ und „überfällig“, die Protestfrist, das Nachtragen der Teilnehmerliste, ein laufendes Veto und in
+  Verfahren alles, was ein Team tun muss: Stellungnahme, Nachweise, MOSS-Datei und jeder Einspruch (gegen Strafen, einen
+  Protestentscheid, eine Kampflos-Wertung oder Korrektur, auch am Saisonende). Was die Seite als Einspruchsfrist zeigt, gilt auch beim
+  Einlegen. So wird nach dem Zurücknehmen nichts sofort gewertet und niemand bekommt „Spiel überfällig“, nur weil die Absage dazwischen
+  lag. Eine Frist, die erst während der Absage begann, verlängert sich nur um den Rest bis zum Zurücknehmen; was danach entstand, gar
+  nicht. Das Blatt nennt die Dauer („Offene Fristen verlängern sich um 11 Tage“). Solange die Staffel abgesagt ist, läuft auch kein Veto
+  aus. Ein späterer zweiter Klick auf „Absage zurücknehmen“ verschiebt nichts mehr.
+- **Nicht** verlängert werden die Fristen der Leitung (Verfahren: Zielfrist nach „Übernehmen“ und Eskalation), die Aufbewahrung von
+  Nachweisen und die Antwortfrist bei Vorfällen. Nachweise werden aber nie gelöscht, solange noch ein Protest möglich ist – sie bleiben mindestens bis zum
   Ende der (verlängerten) Protestfrist, bei einem eingelegten Protest ohnehin. Ein offener Verschiebungsantrag endet weiter am alten Termin – das ist ein fester Zeitpunkt, keine Frist.
   Das Check-in-Fenster bleibt am alten Termin; nach dem Zurücknehmen setzt du ohnehin einen neuen Termin, der sein eigenes Fenster bringt.
 - Co-Teams, die du **von Hand** herausgenommen hast (vor oder nach der Absage), bleiben draußen und hören nichts.
