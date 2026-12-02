@@ -434,3 +434,86 @@ async def test_migration_24_gleicht_xp_nur_nach_oben_an_und_merkt_jahressieger_v
     assert await flow.db.xp_events.count_documents({"user_id": founder["id"], "source": "correction"}) == 1
     assert (await flow.db.user_xp.find_one({"user_id": founder["id"]}))["total"] == after["total"]
     assert [v for v, name, _fn in migrations.MIGRATIONS if name == "achievements_stage3_2741"] == [24]
+
+
+GONE = {
+    "geloescht": {"is_active": False},
+    "anonymisiert": {"anonymized_at": "2026-11-01T10:00:00+00:00", "is_active": False, "username": None},
+    "gesperrt": {"is_banned": True},
+}
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("kind", sorted(GONE))
+async def test_migration_24_merkt_keine_geloeschten_anonymisierten_oder_gesperrten_konten_vor(flow, kind):
+    """Nachprüfung #2741: ``season_standings`` bleibt bei der Löschung stehen - der Jahressieger darf trotzdem nur an Konten,
+    die es noch gibt (aktiv, nicht gesperrt, nicht anonymisiert; wie achievement_recount.ACCOUNTS)."""
+    from services import migrations
+
+    person = await flow.add_user(name=f"Frueher-{kind}")
+    await flow.db.users.update_one({"id": person["id"]}, {"$set": GONE[kind]})
+    await flow.db.seasons.insert_one({"id": "jw-weg", "name": "Jahreswertung 2024", "status": "completed"})
+    await flow.db.season_standings.insert_one({"season_id": "jw-weg", "user_id": person["id"], "rank": 1})
+    result = await migrations.migrate_achievements_stage3_2741(flow.db)
+    assert "0 year champions" in result
+    assert not await flow.db.achievement_eval_queue.find_one({"user_id": person["id"]})
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("kind", sorted(GONE))
+async def test_auswertung_vergibt_nichts_an_geloeschte_anonymisierte_oder_gesperrte_konten(flow, kind):
+    """Auch der normale Saison-Abschluss wertet jede Zeile von ``season_standings`` aus - ein Konto, das es nicht mehr gibt
+    (oder das gesperrt ist), bekommt dabei keine Stufe."""
+    person = await flow.add_user(name=f"Abschluss-{kind}")
+    await flow.db.users.update_one({"id": person["id"]}, {"$set": GONE[kind]})
+    await flow.db.season_standings.insert_one({"season_id": "jw-abschluss", "user_id": person["id"], "rank": 1})
+    assert await badges.evaluate_user_progress(person["id"], ["season"]) == 0
+    assert not await flow.db.user_achievements.find_one({"user_id": person["id"]})
+
+
+@pytest.mark.asyncio
+async def test_migration_24_nimmt_bei_mehrfachsiegern_die_frueheste_saison(flow):
+    from services import migrations
+
+    person = await flow.add_user(name="Mehrfachsiegerin")
+    await flow.db.seasons.insert_many([
+        {"id": "jw-c", "name": "Jahreswertung 2026", "status": "completed", "start_date": "2026-01-01T00:00:00+00:00"},
+        {"id": "jw-a", "name": "Jahreswertung 2024", "status": "completed", "start_date": "2024-01-01T00:00:00+00:00"},
+        {"id": "jw-b", "name": "Jahreswertung 2025", "status": "completed", "start_date": "2025-01-01T00:00:00+00:00"},
+    ])
+    await flow.db.season_standings.insert_many([{"season_id": sid, "user_id": person["id"], "rank": 1} for sid in ("jw-c", "jw-b", "jw-a")])
+    await migrations.migrate_achievements_stage3_2741(flow.db)
+    queued = await flow.db.achievement_eval_queue.find_one({"user_id": person["id"]}, {"_id": 0})
+    assert [occ["ref"]["id"] for occ in queued["occasions"]] == ["jw-a"]
+
+
+def test_eine_geaenderte_szene_startet_den_backend_job():
+    """Der Wächter oben liest jede Datei unter scenes/sets - eine Änderung dort muss den Backend-Job starten (Nachprüfung
+    #2741), wie sceneCodes.json."""
+    import importlib.util
+
+    spec = importlib.util.spec_from_file_location("ci_changed_areas_2741", pathlib.Path(__file__).resolve().parents[2] / "scripts/ci-changed-areas.py")
+    areas = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(areas)
+    for scene_id in ("sbee44c", "sfaa43d"):
+        assert "backend" in areas.areas_for(f"frontend/src/components/achievements/scenes/sets/{scene_id}.jsx"), scene_id
+    assert "backend" in areas.areas_for("frontend/src/components/achievements/scenes/sceneCodes.json")
+
+
+@pytest.mark.asyncio
+async def test_laufband_teilen_und_postfach_tragen_die_szene_des_wappens(flow):
+    """Nachprüfung #2741: auch Laufband, Erfolg der Woche, Teilen-Seite und Postfach zeigen das Wappen - dafür tragen sie die
+    neutrale Kennung der Gruppe (wo die Gruppe ohnehin zu sehen ist)."""
+    from services import achievement_share
+
+    person = await _public_person(flow, name="Wappentraegerin")
+    assert await badges.award_achievement(person["id"], "ehrenloewe_1")
+    award = await flow.db.user_achievements.find_one({"user_id": person["id"], "tier_code": "ehrenloewe_1"}, {"_id": 0})
+    scene = _groups()["ehrenloewe"]["scene_id"]
+    recent = await visibility.recent_unlocks(flow.db, 5)
+    assert next(row for row in recent if row["tier_code"] == "ehrenloewe_1")["scene_id"] == scene
+    shared = await achievement_share.share_payload(flow.db, award["id"])
+    assert shared["scene_id"] == scene
+    outbox = await flow.db.achievement_outbox.find_one({"user_id": person["id"], "tier_code": "ehrenloewe_1"}, {"_id": 0})
+    assert outbox and outbox["scene_id"] == scene
+

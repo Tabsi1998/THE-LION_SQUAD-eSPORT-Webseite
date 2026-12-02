@@ -707,10 +707,21 @@ async def migrate_achievements_stage3_2741(db) -> str:
             corrected += 1
 
     have = set(await db.user_achievements.distinct("user_id", {"tier_code": "year_champion_1"}))
-    winners: dict[str, str] = {}
+    won: dict[str, set[str]] = {}
     async for row in db.season_standings.find({"rank": 1}, {"_id": 0, "user_id": 1, "season_id": 1}):
         if row.get("user_id") and row["user_id"] not in have:
-            winners.setdefault(row["user_id"], row.get("season_id"))
+            won.setdefault(row["user_id"], set()).add(row.get("season_id") or "")
+    # Nur Konten, die es noch gibt (Nachprüfung #2741): season_standings bleibt bei der Löschung stehen.
+    from badges import EARNING_ACCOUNT
+
+    alive = {u["id"] async for u in db.users.find({"id": {"$in": sorted(won)}, **EARNING_ACCOUNT}, {"_id": 0, "id": 1})} if won else set()
+    # Mehrfachsieger: die früheste Jahreswertung als Anlass - wie der Rückfall des Bandes (badges.band_year).
+    season_ids = sorted({sid for uid in alive for sid in won[uid] if sid})
+    starts = {s["id"]: str(s.get("start_date") or s.get("end_date") or "") async for s in db.seasons.find({"id": {"$in": season_ids}}, {"_id": 0, "id": 1, "start_date": 1, "end_date": 1})} if season_ids else {}
+    winners: dict[str, str] = {}
+    for user_id in sorted(alive):
+        ids = sorted((sid for sid in won[user_id] if sid), key=lambda sid: (starts.get(sid, "9999"), sid))
+        winners[user_id] = ids[0] if ids else ""
     if winners:
         from services.achievement_queue import request_evaluation
         from services.achievement_reason import occasion

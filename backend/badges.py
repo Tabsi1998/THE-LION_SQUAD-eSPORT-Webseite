@@ -521,6 +521,10 @@ async def list_user_awards(user_id: str, viewer: dict | None, *, with_reasons: b
 
 
 # ---------------- Auto-eval ----------------
+# Wer automatisch Erfolge bekommt: aktiv, nicht gesperrt, nicht anonymisiert - wie achievement_recount.ACCOUNTS, dazu die
+# Anonymisierung (#2741).
+EARNING_ACCOUNT = {"is_active": True, "is_banned": {"$ne": True}, "anonymized_at": None}
+
 async def evaluate_user_progress(user_id: str, sources=None, legacy: bool = True, *, announce=None, occasion: dict | None = None) -> int:
     """Stufen prüfen und vergeben. Mit ``sources`` (#616) werden nur die betroffenen Zähler neu gerechnet
     und nur Stufen mit diesen Schlüsseln angesehen; ohne Quelle alles. ``legacy`` aus (#678, nur mit ``sources``):
@@ -531,6 +535,11 @@ async def evaluate_user_progress(user_id: str, sources=None, legacy: bool = True
     Nachtlauf, Profilbesuch) ist im stillen Modus ganz still und setzt diese Marke. ``occasion`` (#2740,
     services/achievement_reason.py): der Anlass - er steht im Grund jeder Stufe, deren Zähler er gespeist hat."""
     db = get_db()
+    # Nur Konten, die es noch gibt (#2741, Nachprüfung): ``season_standings`` und andere Spuren bleiben bei der Löschung
+    # stehen - ein gelöschtes, anonymisiertes oder gesperrtes Konto bekommt beim Saison-Abschluss oder aus der Warteschlange
+    # keine Stufe. Von Hand verleihen kann die Verwaltung weiter (award_achievement).
+    if not await db.users.find_one({"id": user_id, **EARNING_ACCOUNT}, {"_id": 1}):
+        return 0
     from services import achievement_counters
     light = bool(sources) and not legacy
     with achievement_counters.counting() as failed_counters:
