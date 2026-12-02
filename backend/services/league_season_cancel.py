@@ -918,9 +918,16 @@ async def _restore_locked(db, season_id: str, text: str, actor: dict, locked_ids
 
     pending = not entry.get("finished_at") and entry.get("cancelled_at") and entry.get("restored_at")
     if pending:
+        # Noch abgesagte Staffeln (etwa nach einem Abbruch zwischen Season und Staffeln): Ihre Absage dauert bis jetzt - schon Verschobenes
+        # rückt nur um die Zeit seither nach (``rest_shifted_to``).
+        # Im ersten Lauf ist das der Zeitpunkt am Eintrag; festgehalten an der Staffel wie beim einzelnen Zurücknehmen.
+        from services.league_staffel_restore import RESTORING
+
+        still = now_utc().isoformat() if already else entry["restored_at"]
         for row in staffeln:
             if row.get("cancelled_with_season") and row.get("status") == "cancelled":
-                await after_restore(db, row["id"], "cancelled", entry["cancelled_at"], entry["restored_at"])
+                await db.tournaments.update_one({"id": row["id"], "status": "cancelled"}, {"$set": {RESTORING: still}})
+                await after_restore(db, row["id"], "cancelled", entry["cancelled_at"], still)
     staffel_ids = await _restore_staffeln(db, staffeln, actor, round_no, text, notes)
     if pending:
         for row in await _staffeln(db, season_id):

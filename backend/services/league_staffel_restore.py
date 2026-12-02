@@ -468,7 +468,7 @@ async def after_restore(db, tid: str, status: str | None, cancelled_at: str | No
     return changed
 
 
-def moved(deadline, origin, begin, end, created=None) -> str | None:
+def moved(deadline, origin, begin, end, created=None, shifted_to=None) -> str | None:
     """Eine gespeicherte Spieler-Frist nach dem Zurücknehmen (Review #2766) - eine Regel für alle:
 
     - **Ob:** nur, wenn das Objekt (Verfahren, Strafe, Vorschlag, Veto, Anforderung) vor dem Zurücknehmen (``end``) entstand
@@ -476,13 +476,18 @@ def moved(deadline, origin, begin, end, created=None) -> str | None:
       Frist, die vor der Absage ablief, bleibt ebenso.
     - **Um wie viel:** Die Uhr der Frist steht in der Absage still - ab dem Beginn ihres Fensters (``origin``, bei Nachweisen etwa die
       Entscheidung), frühestens ab der Absage: ``Frist + (end - max(begin, origin))``.
+    - **Nachschieben:** Wurde das Objekt schon bis ``shifted_to`` verschoben (Abbruch vor dem Zurückschreiben, die Staffel blieb abgesagt),
+      zählt nur noch die Zeit danach - ``begin`` rückt auf ``shifted_to``. Ein erst danach entstandenes Objekt bekommt die ganze Zeit.
 
     Ohne bekannten Zeitpunkt zählt das Objekt bzw. Fenster als vor der Absage entstanden. ``None``: bleibt, wie es ist."""
     due = as_utc(deadline)
-    if not due or due <= begin:
-        return None
     born = as_utc(created)
     if born and born >= end:
+        return None
+    done = as_utc(shifted_to)
+    if done and (not born or born < done):
+        begin = max(begin, done)
+    if not due or due <= begin:
         return None
     since = as_utc(origin)
     start = max(begin, since) if since else begin
@@ -497,16 +502,13 @@ async def _shift_stored(db, tid: str, begin, end, marker: str) -> int:
     laufende Schritt eines Vetos (ab seinem Beginn) und an jedem Verfahren die Fristen der Spieler (Nachweise ab Einreichen, Stellungnahme,
     MOSS-Datei ab Anforderung, Einspruch gegen den Entscheid ab Entscheidung, ``league_procedures``). Fristen der Leitung bleiben."""
     done = 0
-    sanctions = await db.competition_sanctions.find(
-        {"tournament_id": tid, "appeal_until": {"$nin": [None, ""]}, "appeal": None, "rest_shifted_for": {"$ne": marker}},
-        {"_id": 0, "id": 1, "appeal_until": 1, "final_at": 1, "created_at": 1}).to_list(3000)
-    for row in sanctions:
-        born = row.get("final_at") or row.get("created_at")
-        until = moved(row.get("appeal_until"), born, begin, end, created=born)
-        change: dict = {"rest_shifted_for": marker, **({"appeal_until": until} if until else {})}
-        written = await db.competition_sanctions.update_one({"id": row["id"], "rest_shifted_for": {"$ne": marker}}, {"$set": change})
-        done += written.modified_count if len(change) > 1 else 0
-    rows = await db.matches_v2.find(_shift_query(tid, marker), {"_id": 0}).to_list(3000)
+    stamp = end.isoformat()
+    for row in await db.competition_sanctions.find(_open_query(tid, marker, stamp, sanction=True), {"_id": 0}).to_list(3000):
+        until = _sanction_until(row, begin, end, marker)
+        change: dict = {"rest_shifted_for": marker, "rest_shifted_to": stamp, **({"appeal_until": until} if until else {})}
+        written = await db.competition_sanctions.update_one({"id": row["id"], **_not_done(marker, stamp)}, {"$set": change})
+        done += written.modified_count if until else 0
+    rows = await db.matches_v2.find(_open_query(tid, marker, stamp), {"_id": 0}).to_list(3000)
     for row in rows:
         # Wie ``league_procedures.note_moss_upload``: Ändert ein anderer Weg das Spiel zwischen Lesen und Schreiben, auf dem frischen Stand
         # noch einmal. Klappt es dreimal nicht, bleibt der Merker weg - dann ist das Zurücknehmen nicht fertig (``shift_open``), und das
@@ -515,37 +517,54 @@ async def _shift_stored(db, tid: str, begin, end, marker: str) -> int:
             change, condition = await _match_change(db, row, begin, end, marker)
             written = await db.matches_v2.update_one(condition, {"$set": change})
             if written.matched_count:
-                done += written.modified_count if len(change) > 2 else 0
+                done += written.modified_count if len(change) > 3 else 0
                 break
-            row = await db.matches_v2.find_one({"id": row["id"], "rest_shifted_for": {"$ne": marker}}, {"_id": 0})
+            row = await db.matches_v2.find_one({"id": row["id"], **_not_done(marker, stamp)}, {"_id": 0})
             if row is None:
                 break
     return done
 
 
-def _shift_query(tid: str, marker: str) -> dict:
+def _not_done(marker: str, stamp: str) -> dict:
+    """Noch nicht (oder nur bis vor ``stamp``) für diese Absage verschoben - Merker ``rest_shifted_for`` und ``rest_shifted_to``."""
+    return {"$or": [{"rest_shifted_for": {"$ne": marker}}, {"rest_shifted_to": {"$lt": stamp}}]}
+
+
+def _shifted_to(row: dict, marker: str) -> str | None:
+    """Bis wohin dieses Spiel bzw. diese Strafe für diese Absage schon verschoben ist - ``None``: noch gar nicht."""
+    return row.get("rest_shifted_to") if row.get("rest_shifted_for") == marker else None
+
+
+def _open_query(tid: str, marker: str, stamp: str, *, sanction: bool = False) -> dict:
     from services.league_veto_rules import RUNNING
 
-    return {"tournament_id": tid, "is_preview": {"$ne": True}, "rest_shifted_for": {"$ne": marker},
-            "$or": [{"schedule_deadline_at": {"$nin": [None, ""]}}, {"flow.veto.status": RUNNING}, {"disputes.0": {"$exists": True}}]}
+    if sanction:
+        return {"tournament_id": tid, "appeal_until": {"$nin": [None, ""]}, "appeal": None, **_not_done(marker, stamp)}
+    return {"tournament_id": tid, "is_preview": {"$ne": True},
+            "$and": [_not_done(marker, stamp),
+                     {"$or": [{"schedule_deadline_at": {"$nin": [None, ""]}}, {"flow.veto.status": RUNNING}, {"disputes.0": {"$exists": True}}]}]}
+
+
+def _sanction_until(row: dict, begin, end, marker: str) -> str | None:
+    born = row.get("final_at") or row.get("created_at")
+    return moved(row.get("appeal_until"), born, begin, end, created=born, shifted_to=_shifted_to(row, marker))
 
 
 async def shift_open(db, tid: str, cancelled_at: str | None, restored_at: str | None) -> bool:
-    """Liegt an der Staffel noch ein vor dem Zurücknehmen entstandenes Objekt, dessen Frist noch nicht verschoben ist? Dann ist das
-    Zurücknehmen nicht fertig - ``_finish`` setzt kein ``finished_at``, und „Zurücknehmen fortsetzen“ holt es nach (Review #2766). Ein Spiel
-    ohne Merker, auf dem nichts zu verschieben ist (etwa nur ein Protest von nach dem Zurücknehmen), zählt nicht und bekommt den Merker."""
+    """Liegt an der Staffel noch ein vor dem Zurücknehmen entstandenes Objekt, dessen Frist noch nicht (bis zum Zurücknehmen) verschoben
+    ist? Dann ist das Zurücknehmen nicht fertig - ``_finish`` setzt kein ``finished_at``, und „Zurücknehmen fortsetzen“ holt es nach (Review
+    #2766). Ein Spiel ohne etwas zu verschieben (etwa nur ein Protest von nach dem Zurücknehmen) zählt nicht und bekommt den Merker."""
     begin, end = as_utc(cancelled_at), as_utc(restored_at)
     if not begin or not end or end <= begin:
         return False
-    for row in await db.matches_v2.find(_shift_query(tid, cancelled_at), {"_id": 0}).to_list(3000):
+    stamp = end.isoformat()
+    for row in await db.matches_v2.find(_open_query(tid, cancelled_at, stamp), {"_id": 0}).to_list(3000):
         change, condition = await _match_change(db, row, begin, end, cancelled_at)
-        if len(change) > 2:
+        if len(change) > 3:
             return True
-        await db.matches_v2.update_one(condition, {"$set": {"rest_shifted_for": cancelled_at}})
-    async for row in db.competition_sanctions.find(
-            {"tournament_id": tid, "appeal_until": {"$nin": [None, ""]}, "appeal": None, "rest_shifted_for": {"$ne": cancelled_at}}, {"_id": 0}):
-        born = row.get("final_at") or row.get("created_at")
-        if moved(row.get("appeal_until"), born, begin, end, created=born):
+        await db.matches_v2.update_one(condition, {"$set": {"rest_shifted_for": cancelled_at, "rest_shifted_to": stamp}})
+    for row in await db.competition_sanctions.find(_open_query(tid, cancelled_at, stamp, sanction=True), {"_id": 0}).to_list(3000):
+        if _sanction_until(row, begin, end, cancelled_at):
             return True
     return False
 
@@ -555,25 +574,28 @@ async def _match_change(db, row: dict, begin, end, marker: str) -> tuple[dict, d
     Ein Lauf, der vorher gelesen hat, schreibt danach nicht sein altes ``disputes`` zurück)."""
     from services.league_veto_rules import RUNNING
 
-    change: dict = {"rest_shifted_for": marker, "updated_at": now_utc().isoformat()}
+    done = _shifted_to(row, marker)
+    change: dict = {"rest_shifted_for": marker, "rest_shifted_to": end.isoformat(), "updated_at": now_utc().isoformat()}
     if row.get("schedule_deadline_at"):
-        proposal = await db.match_schedule_proposals.find_one({"match_id": row["id"], "status": "pending"}, {"_id": 0, "created_at": 1},
-                                                              sort=[("created_at", -1)])
-        born = (proposal or {}).get("created_at")
-        due = moved(row["schedule_deadline_at"], born, begin, end, created=born)
+        born = row.get("schedule_deadline_from")
+        if not born:
+            proposal = await db.match_schedule_proposals.find_one({"match_id": row["id"], "status": "pending"}, {"_id": 0, "created_at": 1},
+                                                                  sort=[("created_at", -1)])
+            born = (proposal or {}).get("created_at")
+        due = moved(row["schedule_deadline_at"], born, begin, end, created=born, shifted_to=done)
         if due:
             change["schedule_deadline_at"] = due
     veto = (row.get("flow") or {}).get("veto") or {}
     if veto.get("status") == RUNNING:
         steps = [step.get("at") for step in veto.get("steps") or [] if isinstance(step, dict) and step.get("at")]
         born = max([veto.get("started_at"), *steps], key=lambda value: as_utc(value) or begin) if veto.get("started_at") or steps else None
-        due = moved(veto.get("deadline_at"), born, begin, end, created=born)
+        due = moved(veto.get("deadline_at"), born, begin, end, created=born, shifted_to=done)
         if due:
             change["flow.veto.deadline_at"] = due
-    disputes, touched = _moved_disputes(row.get("disputes") or [], begin, end, match=row)
+    disputes, touched = _moved_disputes(row.get("disputes") or [], begin, end, match=row, shifted_to=done)
     if touched:
         change["disputes"] = disputes
-    return change, {"id": row["id"], "rest_shifted_for": {"$ne": marker}, "updated_at": row.get("updated_at")}
+    return change, {"id": row["id"], **_not_done(marker, end.isoformat()), "updated_at": row.get("updated_at")}
 
 
 def evidence_from(row: dict, match: dict | None) -> str | None:
@@ -606,7 +628,17 @@ def _back_in_rest(stamp, begin, end) -> bool:
     return bool(moment and begin <= moment <= end)
 
 
-def _moved_disputes(rows: list, begin, end, *, match: dict | None = None) -> tuple[list, bool]:
+def statement_origin(row: dict, statement: dict):
+    """Wann die Uhr der Stellungnahme lief: ab dem Einreichen - verlängerte die Leitung erst nach Ablauf der alten Frist
+    (``extended_from <= extended_at``), ab dem Neustart der Uhr. Lief die alte Frist bei der Verlängerung noch, lief die Uhr durchgehend
+    seit dem Einreichen (Review #2766)."""
+    start, at = as_utc(statement.get("extended_from")), as_utc(statement.get("extended_at"))
+    if start and at and start <= at:
+        return statement["extended_from"]
+    return row.get("at")
+
+
+def _moved_disputes(rows: list, begin, end, *, match: dict | None = None, shifted_to=None) -> tuple[list, bool]:
     """Die Spieler-Fristen an den Verfahren eines Spiels (``league_procedures``): Nachweise (``evidence_until`` ab Beginn ihres Fensters,
     ``evidence_from``), Stellungnahme (``statement.due_at``) ab Einreichen, MOSS-Datei ab Anforderung, Einspruch gegen den Entscheid
     (``appeal_until``) ab Entscheidung. Ziel- und Eskalationsfrist (``target_at``, ``escalate_at``) sind Fristen der Leitung und bleiben.
@@ -621,14 +653,14 @@ def _moved_disputes(rows: list, begin, end, *, match: dict | None = None) -> tup
         # Ob verschoben wird, entscheidet die Entstehung des Verfahrens (``at``) bzw. des Entscheids - um wie viel der Beginn des Fensters.
         for key, origin, born in (("evidence_until", evidence_from(row, match), row.get("at")),
                                   ("appeal_until", row.get("resolved_at"), row.get("resolved_at"))):
-            due = moved(row.get(key), origin, begin, end, created=born)
+            due = moved(row.get(key), origin, begin, end, created=born, shifted_to=shifted_to)
             if due:
                 row[key], touched = due, True
         statement = row.get("statement")
         if isinstance(statement, dict) and not statement.get("at") and not statement.get("text"):
-            # Verlängert die Leitung die Stellungnahme, beginnt deren Uhr neu (``extended_at``, ``extended_from``).
+            # Verlängert die Leitung die Stellungnahme, entsteht die Frist neu (``extended_at``); die Uhr läuft ab ``statement_origin``.
             born = statement.get("extended_at") or row.get("at")
-            due = moved(statement.get("due_at"), statement.get("extended_from") or row.get("at"), begin, end, created=born)
+            due = moved(statement.get("due_at"), statement_origin(row, statement), begin, end, created=born, shifted_to=shifted_to)
             if due:
                 statement = {**statement, "due_at": due}
                 if _back_in_rest(statement.get("expired_at"), begin, end):
@@ -638,7 +670,7 @@ def _moved_disputes(rows: list, begin, end, *, match: dict | None = None) -> tup
         for item in row.get("moss_requests") or []:
             lapsed = isinstance(item, dict) and item.get("state") == "missing" and _back_in_rest(item.get("missing_at"), begin, end)
             open_ = isinstance(item, dict) and (item.get("state") == "requested" or lapsed)
-            due = moved(item.get("due_at"), item.get("at"), begin, end, created=item.get("at")) if open_ else None
+            due = moved(item.get("due_at"), item.get("at"), begin, end, created=item.get("at"), shifted_to=shifted_to) if open_ else None
             if due:
                 item = {**item, "due_at": due}
                 if lapsed:
@@ -653,13 +685,13 @@ def _moved_disputes(rows: list, begin, end, *, match: dict | None = None) -> tup
 
 
 async def _restoring_at(db, fresh: dict) -> str:
-    """Der Zeitpunkt dieses Zurücknehmens (``staffel_restoring_at``): beim ersten Lauf jetzt, gesetzt mit Bedingung, beim Fortsetzen nach
-    einem Abbruch vor dem Zurückschreiben derselbe."""
-    if fresh.get(RESTORING):
-        return fresh[RESTORING]
-    await db.tournaments.update_one({"id": fresh["id"], "status": CANCELLED, RESTORING: {"$exists": False}},
-                                    {"$set": {RESTORING: now_utc().isoformat()}})
-    return (await db.tournaments.find_one({"id": fresh["id"]}, {"_id": 0, RESTORING: 1}) or {}).get(RESTORING) or now_utc().isoformat()
+    """Der Zeitpunkt dieses Zurücknehmens (``staffel_restoring_at``), festgehalten vor dem ersten Schreiben. Solange die Staffel noch
+    abgesagt ist, dauert die Absage an: Auch ein Fortsetzen nach einem Abbruch vor dem Zurückschreiben nimmt jetzt - die schon verschobenen
+    Fristen rücken nur um die Zeit seither nach (``rest_shifted_to``), und ``deadline_rests`` endet am tatsächlichen Zurückschreiben
+    (Review #2766)."""
+    stamp = now_utc().isoformat()
+    await db.tournaments.update_one({"id": fresh["id"], "status": CANCELLED}, {"$set": {RESTORING: stamp}})
+    return stamp
 
 
 async def _write_back(db, fresh: dict, state: dict, text: str, actor: dict, stamp: str) -> bool:
