@@ -13,7 +13,9 @@ aktiven Anmeldungen und ihre Zahl, eine Pause bis.
 
 **Zurücknehmen** bringt die Staffel auf ihren Stand von vorher (vor dem Start der Entwurf, danach Spielbetrieb oder Pausiert). Weil das
 Absagen nichts mitgenommen hat, kommt nichts zurück, was die Leitung inzwischen von Hand herausgenommen hat - Anmeldungen, Spiele und
-Ergebnisse bleiben unberührt. Die Zeit der Absage zählt wie eine Pause nicht als Spielzeit (``match_pause.settle_pause``).
+Ergebnisse bleiben unberührt. Die Zeit der Absage zählt wie eine Pause nicht als Spielzeit (``match_pause.settle_pause``), und keine
+Frist läuft in ihr weiter (Fabian, 02.12.2026): ``deadline_rests`` am Turnier verlängert berechnete Fristen (``matchday_schedule.
+after_rests``), gespeicherte verschiebt ``_shift_stored`` einmal. Erneut absagen geht erst, wenn ein offenes Zurücknehmen fortgesetzt ist.
 Altdaten ohne ``staffel_cancel`` lesen den Stand aus dem Protokoll; fehlt er auch dort, kommt die Staffel ohne festen Spielplan als
 Entwurf, mit festem Spielplan pausiert zurück - und die Vorschau sagt es. Die Felder der Absage wandern nach ``staffel_cancel_history``.
 
@@ -25,13 +27,14 @@ from __future__ import annotations
 import logging
 from datetime import timedelta
 
-from models import new_id, now_utc
+from models import now_utc
 from services import league_participants, league_service
 from services.date_text import as_utc
 from services.league_mail import send_league_mail
 from services.league_season_cancel import BUSY, LOCK_WAIT_SECONDS, TELLING_MINUTES, clean_reason, sentence
 from services.league_service import CANCELLED, LeagueProblem
 from services.log_safe import log_safe
+from services.matchday_schedule import DEADLINE_RESTS
 from services.mutation_lock import MutationLockBusy, league_season_resource, mutation_lock, tournament_write_resource
 
 logger = logging.getLogger("tls.league_staffel_restore")
@@ -53,7 +56,16 @@ SEASON_FIRST = ("Die Season ist abgesagt – nimm zuerst auf der Season-Seite di
                 "hier einzeln zurück.")
 WITH_SEASON = ("Diese Staffel wurde mit der Season abgesagt – sie kommt mit der Season zurück: auf der Season-Seite „Zurücknehmen "
                "fortsetzen“.")
-SEASON_CLOSED = "Die Season ist beendet oder archiviert – eine Staffel lässt sich darin nicht mehr zurückholen."
+SEASON_CLOSED = ("Die Season ist beendet oder archiviert – darin holst du keine Staffel zurück. Soll die Staffel doch gespielt werden, "
+                 "stell zuerst auf der Season-Seite im Reiter „Überblick“ den Stand der Season zurück (etwa auf „Läuft“); danach geht das "
+                 "Zurücknehmen hier.")
+RESTORE_OPEN = ("Das Zurücknehmen der letzten Absage ist noch nicht ganz durchgelaufen – erst im Überblick „Zurücknehmen fortsetzen“, "
+                "dann kannst du wieder absagen.")
+RESTS = "Offene Fristen verlängern sich um {span} – um die Dauer der Absage. Nichts wird deswegen sofort gewertet oder als überfällig gemeldet."
+NO_RESTS = ("Wann abgesagt wurde, ist nicht festgehalten – offene Fristen verlängern sich darum nicht. Prüf nach dem Zurücknehmen offene "
+            "Meldungen und Terminvorschläge.")
+START_PAST = ("Der Start der Staffel ({date}) liegt in der Vergangenheit – die ersten Spielwochen sind schon vorbei. Setz in der Season neue "
+              "Termine und übertrag sie („Vorgaben übertragen“), bevor du „Liga starten“ drückst.")
 STAFFEL_CLOSED = "Diese Staffel ist abgeschlossen – der Endstand steht. Zurückholen geht nicht."
 LOCKED = "Diese Staffel ist gesperrt – erst im Reiter „Einstellungen“ entsperren, dann zurücknehmen."
 FINISHED = "Diese Staffel war schon beendet oder archiviert, bevor sie abgesagt wurde – die Absage lässt sich nicht zurücknehmen."
@@ -88,9 +100,19 @@ async def snapshot(db, tournament: dict, previous: str | None, reason: str | Non
     rows = await db.tournament_registrations.find({"tournament_id": tournament["id"], "status": {"$in": list(AFFECTED_STATUSES)}},
                                                   {"_id": 0, "id": 1, "status": 1}).to_list(5000)
     clean = " ".join(str(reason or "").split())[:500] or None
+    seated = sorted(row["id"] for row in rows if row.get("status") in SEAT_STATUSES)
     return {"status_before": previous or "draft", "reason": clean, "cancelled_at": now_utc().isoformat(), "cancelled_by": actor_id,
-            "registration_ids": sorted(row["id"] for row in rows), "seats": sum(1 for row in rows if row.get("status") in SEAT_STATUSES),
+            "registration_ids": sorted(row["id"] for row in rows), "seat_ids": seated, "seats": len(seated),
             **({"paused_until": tournament["paused_until"]} if previous == "paused" and tournament.get("paused_until") else {})}
+
+
+def cancel_problem(tournament: dict, status: str | None) -> str | None:
+    """Erneut absagen, solange ein Zurücknehmen offen ist (Review #2766, N1): erst fortsetzen - sonst bekämen Betroffene ohne Nachricht zum
+    Zurücknehmen schon die nächste Absage, und der offene Eintrag bliebe liegen."""
+    if status != CANCELLED or tournament.get("status") == CANCELLED:
+        return None
+    entry = _last_restore(tournament)
+    return RESTORE_OPEN if entry is not None and not entry.get("finished_at") else None
 
 
 # ---------------------------------------------------------------- Stand vor der Absage
@@ -115,12 +137,13 @@ async def before(db, tournament: dict) -> dict:
         previous, info = stored.get("status_before"), {
             "cancelled_at": stored.get("cancelled_at"), "cancelled_by": stored.get("cancelled_by"), "reason": stored.get("reason"),
             "registration_ids": stored.get("registration_ids") if isinstance(stored.get("registration_ids"), list) else None,
+            "seat_ids": stored.get("seat_ids") if isinstance(stored.get("seat_ids"), list) else None,
             "seats": stored.get("seats"), "paused_until": stored.get("paused_until")}
     else:
         log = await _cancel_log(db, tournament["id"])
         previous = ((log or {}).get("data") or {}).get("previous_status")
         info = {"cancelled_at": (log or {}).get("created_at"), "cancelled_by": (log or {}).get("actor_id"), "reason": None,
-                "registration_ids": None, "seats": None, "paused_until": None}
+                "registration_ids": None, "seat_ids": None, "seats": None, "paused_until": None}
     if previous in FINISHED_BEFORE:
         return {**info, "status": previous, "guessed": False, "finished": True}
     if previous in league_service.PRE_START_STATUSES:
@@ -167,14 +190,20 @@ async def rest_open(db, tournament: dict) -> bool:
 
 async def _seat_problem(db, tournament: dict, state: dict) -> str | None:
     """Keine Überbuchung (netto, wie bei der Season): Es zählt die Belegung zur Absage - auch wenn die Staffelgröße seither gesenkt wurde.
-    Zu viel ist nur, was seit der Absage dazukam und über ``max(Plätze, Belegung zur Absage)`` hinaus ginge. Das Zurücknehmen nimmt dann
-    niemanden heraus - die Leitung entscheidet."""
+    Zu viel ist nur, was seit der Absage einen Platz bekam und über ``max(Plätze, Belegung zur Absage)`` hinaus ginge - auch von der
+    Warteliste nachgerückt (Review #2766, N2: gezählt gegen die Anmeldungen, die zur Absage einen Platz hatten, ``seat_ids``). Altdaten
+    kennen nur den Zeitpunkt der Anmeldung. Das Zurücknehmen nimmt dann niemanden heraus - die Leitung entscheidet."""
     places = int(tournament.get("max_participants") or 0)
     if not places:
         return None
     rows = await _registrations(db, tournament["id"], SEAT_STATUSES)
-    came = [row for row in rows if not _affected(row, state["registration_ids"], state["cancelled_at"])]
-    at_cancel = state["seats"] if isinstance(state.get("seats"), int) else len(rows) - len(came)
+    seat_ids = state.get("seat_ids")
+    if isinstance(seat_ids, list):
+        came = [row for row in rows if row["id"] not in set(seat_ids)]
+        at_cancel = len(seat_ids)
+    else:
+        came = [row for row in rows if not _affected(row, state["registration_ids"], state["cancelled_at"])]
+        at_cancel = state["seats"] if isinstance(state.get("seats"), int) else len(rows) - len(came)
     over = min(max(0, len(rows) - max(places, at_cancel)), len(came))
     if not over:
         return None
@@ -205,6 +234,39 @@ async def problems(db, tournament: dict, season: dict | None, state: dict | None
 
 
 # ---------------------------------------------------------------- Vorschau
+
+def span_text(begin, end) -> str:
+    """Die Dauer der Absage in Worten: „3 Tage“, „1 Tag“, unter einem Tag „5 Stunden“."""
+    if not begin or not end or end <= begin:
+        return "0 Stunden"
+    seconds = (end - begin).total_seconds()
+    if seconds >= 86400:
+        days = round(seconds / 86400)
+        return _plural(days, "Tag", "Tage")
+    return _plural(max(1, round(seconds / 3600)), "Stunde", "Stunden")
+
+
+def start_past(tournament: dict, now=None) -> str | None:
+    """Liegt das Ende der ersten Spielwoche einer abgesagten bzw. zurückgeholten Staffel vor dem Start schon in der Vergangenheit (Review
+    #2766, p9)? Dann der Starttag als Text - für die Vorschau beim Zurücknehmen und die Planung vor „Liga starten“. Sonst ``None``. Nur
+    für Staffeln mit einer Absage: Eine gewöhnliche Staffel mit früherem Season-Start (etwa die Abnahme mit festem Kalender) bleibt ohne
+    Hinweis wie bisher."""
+    from services.date_text import format_moment
+    from services.matchday_schedule import matchday_settings
+
+    start = as_utc(tournament.get("start_date"))
+    if not start or tournament.get("status") not in league_service.PRE_START_STATUSES | {CANCELLED}:
+        return None
+    if tournament.get("status") != CANCELLED and not tournament.get(HISTORY) and not tournament.get("restored_with_season"):
+        return None
+    try:
+        days = int(matchday_settings(tournament)["days"])
+    except Exception:  # noqa: BLE001 - ohne lesbare Spielwoche gilt eine Woche
+        days = 7
+    if start + timedelta(days=days) > (now or now_utc()):
+        return None
+    return format_moment(start, time=False)
+
 
 async def _audience(db, tournament: dict, entry_ids: list[str] | None, cutoff: str | None, told: set[str] = frozenset()) \
         -> tuple[dict[str, list[str]], list[dict]]:
@@ -267,6 +329,12 @@ async def restore_plan(db, league: dict, season: dict, tournament: dict) -> dict
                                             verb="bleibt" if removed == 1 else "bleiben", hears="hört" if removed == 1 else "hören"))
         if state["status"] in ("live", "paused") and open_fixed:
             hints.append(OLD_DATES)
+            if not resume:
+                hints.append(RESTS.format(span=span_text(as_utc(state["cancelled_at"]), now_utc())) if state.get("cancelled_at") else NO_RESTS)
+        if state["status"] == "draft" and not resume:
+            start = start_past(tournament)
+            if start:
+                hints.append(START_PAST.format(date=start))
     return {
         "tournament_id": tournament["id"], "name": _name(tournament), "season_id": season["id"],
         "cancelled": tournament.get("status") == CANCELLED, "restored": bool(entry) and not resume, "resume": resume,
@@ -332,17 +400,77 @@ async def _restore_locked(db, season_id: str, tid: str, text: str, actor: dict) 
         raise LeagueProblem(NOT_CANCELLED, 409)
     if season.get("status") == CANCELLED:
         raise LeagueProblem(SEASON_FIRST, 409)
-    # Ein zweiter Klick: Läuft gerade ein Verschicken (``telling_until``), ist das kein Fortsetzen. Sonst fehlen Nachrichten nach einem
-    # Abbruch - dann merkt der Eintrag, wer fortgesetzt hat.
     at, match = _entry_path(fresh)
     if not entry.get("finished_at"):
+        # Brach ein Lauf nach dem Zurückschreiben ab (Review #2766, M1), holt das Fortsetzen nach, was danach kam: Protokoll des Stands,
+        # Spielzeit und gespeicherte Fristen - alles über feste Schlüssel bzw. Merker, also nie doppelt.
+        await _status_log(db, fresh, entry)
+        moved = await _after_back(db, fresh, entry)
+        # Fortgesetzt (N4, wie bei der Season) heißt: Ein früherer Lauf brach ab - es kam noch etwas nach, oder es fehlen Nachrichten. Ein
+        # Doppelklick ist es nicht, auch nicht in der Lücke zwischen Verschicken und Abschluss.
         telling = as_utc(entry.get("telling_until"))
+        unfinished = not (telling and telling > now_utc()) and await _messages_open(db, fresh, entry)
         change = {f"{at}.telling_until": (now_utc() + timedelta(minutes=TELLING_MINUTES)).isoformat()}
-        if not (telling and telling > now_utc()):
+        if moved or unfinished:
             change[f"{at}.resumed_by"] = actor.get("id")
         await db.tournaments.update_one(match, {"$set": change})
         fresh = await db.tournaments.find_one({"id": tid}, {"_id": 0})
     return {"already": True, "tournament": fresh, "status": fresh.get("status"), "hints": []}
+
+
+def _status_log_id(tournament: dict) -> str:
+    return f"tournament.status.change:staffel_restore:{tournament['id']}:{len(tournament.get(HISTORY) or [])}"
+
+
+async def _status_log(db, tournament: dict, entry: dict) -> None:
+    """Das Protokoll des Stands (``tournament.status.change`` mit ``via: staffel_restore``) mit festem Schlüssel je Staffel und Runde -
+    Zurückschreiben und Fortsetzen schreiben es nie zweimal (Review #2766, M1)."""
+    await db.audit_logs.update_one(
+        {"id": _status_log_id(tournament)},
+        {"$setOnInsert": {"action": "tournament.status.change", "actor_id": entry.get("restored_by"), "target_id": tournament["id"],
+                          "created_at": entry.get("restored_at"),
+                          "data": {"previous_status": CANCELLED, "status": entry.get("status_before"), "via": "staffel_restore",
+                                   "reason": entry.get("restore_reason"), "guessed": bool(entry.get("guessed")),
+                                   "season_id": (tournament.get("league_context") or {}).get("season_id")}}},
+        upsert=True)
+
+
+async def _after_back(db, tournament: dict, entry: dict) -> int:
+    """Nach dem Zurückschreiben in den Spielbetrieb (live oder pausiert): Die Dauer der Absage zählt nicht (Fabian, 02.12.2026). Die
+    Spielzeit laufender Spiele wie nach einer Pause (``match_pause.settle_pause``, je Spiel einmal über ``pause_settled_for``), gespeicherte
+    Fristen (Antwortfrist auf Terminvorschläge ``schedule_deadline_at``, laufendes Veto ``flow.veto.deadline_at``) um die Dauer verschoben
+    (je Spiel einmal über ``rest_shifted_for``). Berechnete Fristen verlängert ``deadline_rests`` am Turnier (``matchday_schedule.after_rests``).
+    Gibt zurück, wie viele Spiele sich geändert haben - beim Fortsetzen heißt mehr als 0: Hier fehlte etwas."""
+    from services.match_pause import settle_pause
+
+    begin, end = as_utc(entry.get("cancelled_at")), as_utc(entry.get("restored_at"))
+    if entry.get("status_before") not in ("live", "paused") or not begin or not end or end <= begin:
+        return 0
+    changed = await settle_pause(db, {"id": tournament["id"], "paused_at": entry["cancelled_at"]}, end)
+    return changed + await _shift_stored(db, tournament["id"], begin, end, entry["cancelled_at"])
+
+
+async def _shift_stored(db, tid: str, begin, end, marker: str) -> int:
+    from services.league_veto_rules import RUNNING
+
+    shift = end - begin
+    rows = await db.matches_v2.find(
+        {"tournament_id": tid, "is_preview": {"$ne": True}, "rest_shifted_for": {"$ne": marker},
+         "$or": [{"schedule_deadline_at": {"$nin": [None, ""]}}, {"flow.veto.status": RUNNING}]},
+        {"_id": 0, "id": 1, "schedule_deadline_at": 1, "flow.veto": 1}).to_list(3000)
+    done = 0
+    for row in rows:
+        change: dict = {"rest_shifted_for": marker}
+        deadline = as_utc(row.get("schedule_deadline_at"))
+        if deadline and deadline > begin:
+            change["schedule_deadline_at"] = (deadline + shift).isoformat()
+        veto = (row.get("flow") or {}).get("veto") or {}
+        veto_due = as_utc(veto.get("deadline_at")) if veto.get("status") == RUNNING else None
+        if veto_due and veto_due > begin:
+            change["flow.veto.deadline_at"] = (veto_due + shift).isoformat()
+        written = await db.matches_v2.update_one({"id": row["id"], "rest_shifted_for": {"$ne": marker}}, {"$set": change})
+        done += written.modified_count if len(change) > 1 else 0
+    return done
 
 
 async def _write_back(db, fresh: dict, state: dict, text: str, actor: dict) -> bool:
@@ -357,6 +485,9 @@ async def _write_back(db, fresh: dict, state: dict, text: str, actor: dict) -> b
              **({"registration_ids": state["registration_ids"]} if isinstance(state.get("registration_ids"), list) else {}),
              **({"seats": state["seats"]} if isinstance(state.get("seats"), int) else {})}
     change: dict = {"$set": {"status": status, "updated_at": stamp}, "$unset": {SNAPSHOT: ""}, "$push": {HISTORY: entry}}
+    if status in ("live", "paused") and as_utc(state.get("cancelled_at")):
+        # Fristen ruhen für die Dauer der Absage (Fabian, 02.12.2026) - im selben Schreiben wie der Stand, darum nie halb.
+        change["$push"][DEADLINE_RESTS] = {"from": state["cancelled_at"], "to": stamp}
     if status == "paused":
         # Wieder pausiert: Die Pause beginnt jetzt; eine „Pause bis“ von der Absage gilt, solange sie in der Zukunft liegt.
         change["$set"]["paused_at"] = stamp
@@ -366,19 +497,11 @@ async def _write_back(db, fresh: dict, state: dict, text: str, actor: dict) -> b
     written = await db.tournaments.update_one({"id": fresh["id"], "status": CANCELLED, "cancelled_with_season": {"$ne": True}}, change)
     if not written.modified_count:
         return False
-    await db.audit_logs.insert_one({
-        "id": new_id(), "action": "tournament.status.change", "actor_id": actor.get("id"), "target_id": fresh["id"],
-        "data": {"previous_status": CANCELLED, "status": status, "via": "staffel_restore", "reason": text, "guessed": state["guessed"],
-                 "season_id": (fresh.get("league_context") or {}).get("season_id")},
-        "created_at": stamp})
-    if status in ("live", "paused") and state.get("cancelled_at"):
-        from services.match_pause import settle_pause
-
-        try:
-            # Die Zeit der Absage zählt nicht als Spielzeit - wie eine Pause, je Spiel genau einmal (``pause_settled_for``).
-            await settle_pause(db, {"id": fresh["id"], "paused_at": state["cancelled_at"]}, now)
-        except Exception:  # noqa: BLE001 - die Uhr hält das Zurücknehmen nicht auf
-            logger.warning("[liga] Spielzeit nach dem Zurücknehmen nicht abgerechnet: %s", log_safe(fresh["id"]), exc_info=True)
+    current = await db.tournaments.find_one({"id": fresh["id"]}, {"_id": 0})
+    entry = _last_restore(current) or entry
+    await _status_log(db, current, entry)
+    # Bricht es ab hier ab, holt „Zurücknehmen fortsetzen“ beides nach (``_restore_locked``).
+    await _after_back(db, current, entry)
     return True
 
 
@@ -505,7 +628,7 @@ async def _finish(db, league: dict, season: dict, tid: str, *, told: int | None)
 
 # ---------------------------------------------------------------- Verwaltung, Konto löschen und Auskunft
 
-PRIVATE_FIELDS = (SNAPSHOT, HISTORY, "cancelled_with_season", "status_before_cancel", "restored_with_season")
+PRIVATE_FIELDS = (SNAPSHOT, HISTORY, DEADLINE_RESTS, "cancelled_with_season", "status_before_cancel", "restored_with_season")
 
 
 async def admin_view(db, tournament: dict) -> dict:

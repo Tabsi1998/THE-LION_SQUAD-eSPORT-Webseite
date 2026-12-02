@@ -130,5 +130,5 @@ def public_tournament_view(tournament: dict | None) -> dict | None:
 # Muss ``league_table.LEAD_ONLY_FIELDS`` und ``league_staffel_restore.PRIVATE_FIELDS`` (Absage und Zurücknehmen einer Staffel, #2766)
 # enthalten (Test); hier als Wert, damit dieses Modul ohne Import-Kreis bleibt.
 PUBLIC_HIDDEN_TOURNAMENT_FIELDS = frozenset({"billing", "heat_rebuild_plan", "heat_rebuild_dismissed", "participant_removal_plan",
-                                             "point_deductions", "table_decisions", "staffel_cancel", "staffel_cancel_history",
+                                             "point_deductions", "table_decisions", "staffel_cancel", "staffel_cancel_history", "deadline_rests",
                                              "cancelled_with_season", "status_before_cancel", "restored_with_season"})

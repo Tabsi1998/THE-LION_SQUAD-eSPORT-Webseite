@@ -672,6 +672,10 @@ async def update_tournament(tid: str, body: TournamentUpdate, me: dict = Depends
     t.pop("creation_key", None)
     apply_competition_version_read_defaults(t)
     apply_platform(t)
+    # Absage und Zurücknehmen (#2766, Review N3): auch die Antwort auf das Speichern trägt keine Kennungen von Leitung und Anmeldungen.
+    from services.league_staffel_restore import strip
+
+    strip(t)
     _expose_offer(t, await user_has_area(me, "finance"))
     if auto_preview is not None:
         t["auto_generated_bracket"] = auto_preview

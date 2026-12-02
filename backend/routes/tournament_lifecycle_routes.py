@@ -568,6 +568,13 @@ async def set_status(tid: str, body: dict, me: dict = Depends(get_current_user),
     restore_way = staffel_cancelled_problem(t, status) if status != prev else None
     if restore_way:
         raise HTTPException(status_code=409, detail=restore_way)
+    if is_league_staffel(t) and status != prev:
+        # Review #2766 (N1): Solange ein Zurücknehmen offen ist, erst fortsetzen, dann wieder absagen.
+        from services.league_staffel_restore import cancel_problem
+
+        open_restore = cancel_problem(t, status)
+        if open_restore:
+            raise HTTPException(status_code=409, detail=open_restore)
     pause_set, pause_unset = _pause_change(t, prev, status, body)
     auto_generated_bracket = None
     planning = None

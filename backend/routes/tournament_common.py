@@ -263,6 +263,14 @@ def _planning_report(
             "severity": "warning",
             "message": "Online-Turnier mit „Ergebniserfassung: Nur Turnierleitung“ – Teilnehmer können keine Ergebnisse melden.",
         })
+    if is_league_staffel(tournament):
+        # Review #2766 (p9): Vor „Liga starten“ einer Staffel, deren erste Spielwoche schon vorbei ist (etwa nach dem Zurücknehmen einer
+        # alten Absage), sagt die Planung es - starten geht trotzdem.
+        from services.league_staffel_restore import START_PAST, start_past
+
+        past = start_past(tournament)
+        if past:
+            warnings.append({"type": "start_in_past", "severity": "warning", "message": START_PAST.format(date=past)})
     planned_by_station: dict[str, list[dict]] = {}
     active_matches = [
         match for match in matches
