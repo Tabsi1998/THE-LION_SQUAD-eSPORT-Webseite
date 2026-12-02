@@ -80,7 +80,7 @@ const negTier = (code, extra = {}) => {
   };
 };
 const negGroup = (code, tierCodes) => ({
-  code, name: CATALOG.groups[code], category: "negative", is_negative: true, hidden: false, icon: "frown", description: "Nur für dich sichtbar.",
+  code, name: CATALOG.groups[code], category: "negative", is_negative: true, hidden: false, icon: "frown", description: "Freigeschaltete Fun-Erfolge.",
   tier_count: tierCodes.length, earned_count: tierCodes.length, tiers: tierCodes.map((c) => negTier(c)),
 });
 const ME_ACHIEVEMENTS = {

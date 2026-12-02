@@ -5,9 +5,11 @@ Jede der 50 Stufen bekommt auf der Blechplakette ihre eigene kleine Szene und ih
 „Anwesenheits-Mängel“ hat vier ganz verschiedene Missgeschicke.
 
 Das Web lädt die Szene über diese Kennung (frontend/src/components/achievements/scenes/sets/<scene_id>.jsx); sie verrät
-weder Code noch Namen. Ausgeliefert wird sie nur mit der Stufe selbst - und eine Negativ-Stufe schickt der Server nur, wenn
-sie vergeben ist, und in der Verwaltung. Für die geheimen Fun-Awards und Patzer gilt damit dieselbe Regel wie für die
-geheimen Erfolge: die Kennung erst nach dem Fund. Wächter: tests/test_achievement_scenes_flow.py.
+weder Code noch Namen. Ausgeliefert wird sie mit der Stufe selbst: Eine vergebene Plakette ist - wie bisher jede vergebene
+Negativ-Stufe - für alle sichtbar, die das Profil sehen dürfen, auch auf fremden Profilen samt Szene (Fabian, 02.12.2026).
+Vor der Vergabe schickt der Server eine Negativ-Stufe nirgends mit, außer in der Verwaltung. Für die geheimen Fun-Awards und
+Patzer gilt damit dieselbe Regel wie für die geheimen Erfolge: keine Kennung vor dem Fund.
+Wächter: tests/test_achievement_scenes_flow.py.
 """
 
 NEGATIVE_SCENE_IDS: dict[str, str] = {

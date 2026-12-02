@@ -212,8 +212,9 @@ def test_scene_of_nimmt_erst_die_stufe_dann_die_gruppe():
 
 @pytest.mark.asyncio
 async def test_plakette_kommt_nur_mit_der_vergebenen_stufe(flow):
-    """Die Kennung einer Plakette steht nur dort, wo die Stufe selbst zu sehen ist: bei der Person, die sie hat, und in der
-    Verwaltung. Die geheimen Fun-Awards und Patzer folgen damit der Geheim-Regel - keine Kennung vor dem Fund."""
+    """Die Kennung einer Plakette kommt mit der vergebenen Stufe - und die ist wie bisher für alle sichtbar, die das Profil
+    sehen dürfen, auch auf fremden Profilen samt Szene (Fabian, 02.12.2026). Vor der Vergabe steht sie nirgends (außer in der
+    Verwaltung): Die geheimen Fun-Awards und Patzer folgen damit der Geheim-Regel - keine Kennung vor dem Fund."""
     owner = await _public_person(flow, name="Pechvogel")
     other = await _public_person(flow, name="Zuschauerin")
     ids = catalog.NEGATIVE_SCENE_IDS
@@ -229,6 +230,11 @@ async def test_plakette_kommt_nur_mit_der_vergebenen_stufe(flow):
             assert not [s for s in unseen if s in res.text], (url, "Kennung einer nicht vergebenen Plakette")
     flow.act_as(other)
     assert ids["neg_ping_panic"] not in (await flow.get("/api/achievements/me")).text
+    # Auf dem fremden Profil: die vergebenen Plaketten samt Szene, für alle sichtbar.
+    foreign = (await flow.get(f"/api/achievements/user/{owner['id']}")).json()
+    foreign_tiers = {t["code"]: t for g in foreign["groups"] for t in g["tiers"]}
+    assert foreign_tiers["neg_ping_panic"]["scene_id"] == ids["neg_ping_panic"]
+    assert foreign_tiers["neg_afk"]["scene_id"] == ids["neg_afk"]
     flow.act_as(owner)
     me = (await flow.get("/api/achievements/me")).json()
     tiers = {t["code"]: t for g in me["groups"] for t in g["tiers"]}
