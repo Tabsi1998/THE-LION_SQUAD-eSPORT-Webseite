@@ -97,7 +97,7 @@
 @keyframes tls-sc-glow { 0%, 100% { opacity: 0.35; } 50% { opacity: 0.8; } }
 @keyframes tls-sc-sparkup { 0% { opacity: 0; transform: translate(0, 0); } 20% { opacity: 1; } 100% { opacity: 0; transform: translate(var(--dx, 0px), -40px); } }
 @keyframes tls-sc-facet { 0%, 100% { opacity: 0; } 50% { opacity: 0.55; } }
-@keyframes tls-sc-warm { 0%, 100% { opacity: 0; } 50% { opacity: 0.28; } }
+@keyframes tls-sc-warm { 0%, 100% { opacity: 0; } 50% { opacity: 0.22; } }
 @keyframes tls-sc-gem { 0%, 100% { opacity: 0; } 50% { opacity: 0.6; } }
 @keyframes tls-sc-leaf { 0% { opacity: 0; transform: translate(0, 0) rotate(0deg); } 15% { opacity: 1; } 100% { opacity: 0; transform: translate(8px, 26px) rotate(160deg); } }
 
@@ -113,7 +113,15 @@
   width: var(--w, 40px);
   translate: calc(-50% + var(--x, 0px)) calc(-50% + var(--y, 0px));
   opacity: 0;
-  filter: drop-shadow(0 0 8px var(--c, #fff));
+  z-index: 0;
+}
+.tls-scene-fx::before {
+  content: "";
+  position: absolute;
+  inset: -25%;
+  z-index: -1;
+  border-radius: 50%;
+  background: radial-gradient(closest-side, color-mix(in srgb, var(--c, #fff) 45%, transparent), transparent);
 }
 .tls-scene-fx > svg { display: block; width: 100%; height: auto; overflow: visible; }
 .tls-scene-fx--rise { animation: tls-scene-rise calc(var(--tls-motion-slow) * 3.3) var(--tls-ease) calc(var(--tls-motion-fast) * var(--i, 0)) both; }

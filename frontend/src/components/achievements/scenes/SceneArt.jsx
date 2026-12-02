@@ -61,7 +61,7 @@ function SharedDefs({ uid, glass, glassAt = [0.4, 0.32, 0.8], metal }) {
 
 function Sheen({ uid, clip, d = 25, width = 20, opacity = 0.55 }) {
   return (
-    <g clipPath={`url(#${uid}-${clip})`} style={{ mixBlendMode: "screen" }}>
+    <g clipPath={`url(#${uid}-${clip})`}>
       <g transform="rotate(22 50 50)">
         <Move kind="sheen" d={d}><rect x="0" y="-20" width={width} height="140" fill={`url(#${uid}-sheen)`} opacity={opacity} /></Move>
       </g>
@@ -253,7 +253,7 @@ export function LegendMedal({ uid, crest, year, awardYear }) {
       <circle cx="50" cy="50" r="36" fill={crest.base} stroke="#e3b23c" strokeWidth="1.4" />
       <g data-gem>
         {GEM_POINTS.map((_, i) => <polygon key={i} points={facet(i)} fill={crest.gem[i]} />)}
-        <Move kind="warm" d={15} vars={{ mixBlendMode: "screen" }}>
+        <Move kind="warm" d={15}>
           {GEM_POINTS.map((_, i) => <polygon key={i} points={facet(i)} fill={crest.prism[i]} />)}
         </Move>
         {GEM_POINTS.map((_, i) => <Move key={i} kind="facet" d={13} w={i * 1.46}><polygon points={facet(i)} fill="#fff" /></Move>)}

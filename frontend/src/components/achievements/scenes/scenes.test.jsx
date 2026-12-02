@@ -106,6 +106,37 @@ describe("Szenen-Register", () => {
   });
 });
 
+describe("Leistung (Nachprüfung #2741)", () => {
+  const css = (rel) => readFileSync(path.join(process.cwd(), "src/components", rel), "utf8");
+  const rule = (text, selector) => {
+    const start = text.indexOf(`${selector} {`);
+    return start < 0 ? "" : text.slice(start, text.indexOf("}", start));
+  };
+
+  it("kein drop-shadow an fliegenden Bildern und um die bewegte Medaille der Banner-Karte - ein stiller Verlauf statt dessen", () => {
+    const scenes = css("achievements/scenes/scenes.css");
+    expect(rule(scenes, ".tls-scene-fx")).not.toMatch(/drop-shadow|filter/);
+    expect(rule(scenes, ".tls-scene-fx::before")).toMatch(/radial-gradient/);
+    const legend = css("tls/achievement-legend.css");
+    expect(rule(legend, ".tls-legend__medal")).not.toMatch(/drop-shadow|filter/);
+    expect(rule(legend, ".tls-legend__medal::before")).toMatch(/radial-gradient/);
+  });
+
+  it("der umlaufende Rand dreht höchstens das Anderthalbfache der Kartenbreite", () => {
+    const width = rule(css("tls/achievement-legend.css"), ".tls-legend__spin").match(/width:\s*(\d+)%/);
+    expect(Number(width[1])).toBeLessThanOrEqual(150);
+  });
+
+  it("kein mix-blend-mode an Szenen und Wappen", () => {
+    for (const id of ALL) {
+      const kind = peekScene(id).kind === "secret" ? "hidden" : "legendary";
+      const { container, unmount } = render(<Badge material={kind} scene={id} size="xl" />);
+      expect(container.innerHTML, id).not.toMatch(/mix-blend-mode/);
+      unmount();
+    }
+  });
+});
+
 describe("Medaillen-Szenen", () => {
   it.each(SECRET)("geheime Szene %s rendert im Glas, bewegt sich nur sichtbar und nie bei „Bewegung reduzieren“", (id) => {
     globalThis.IntersectionObserver = undefined;
@@ -119,6 +150,8 @@ describe("Medaillen-Szenen", () => {
     expect(svg.querySelector("[data-seal-mark]")).toBeNull();
     // Kein Weichzeichner in einer bewegten Gruppe.
     for (const moving of svg.querySelectorAll(".tls-sc")) expect(moving.querySelector("[filter]"), id).toBeNull();
+    // … und keine Bewegung innerhalb einer Gruppe mit Weichzeichner (Nachprüfung #2741).
+    expect(svg.querySelectorAll("[filter] .tls-sc"), id).toHaveLength(0);
     expect(svg.classList.contains("tls-badge--animate")).toBe(true);
     unmount();
     preferReducedMotion(true);
@@ -142,6 +175,8 @@ describe("Medaillen-Szenen", () => {
     expect(svg.querySelector("[data-light]")).toHaveAttribute("data-rays", String(crest.rays[0]));
     expect(svg.textContent).not.toMatch(/legend|MVP|NR\. 1/i);
     for (const moving of svg.querySelectorAll(".tls-sc")) expect(moving.querySelector("[filter]"), id).toBeNull();
+    // … und keine Bewegung innerhalb einer Gruppe mit Weichzeichner (Nachprüfung #2741).
+    expect(svg.querySelectorAll("[filter] .tls-sc"), id).toHaveLength(0);
     expect(svg.classList.contains("tls-badge--animate")).toBe(true);
   });
 
