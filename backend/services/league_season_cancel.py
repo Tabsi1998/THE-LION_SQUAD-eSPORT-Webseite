@@ -839,7 +839,7 @@ async def _finish(db, league: dict, season_id: str, *, told: int | None) -> None
     from services.league_staffel_restore import shift_open
 
     for row in await _staffeln(db, season_id):
-        if row.get("restored_with_season") == round_no and await shift_open(db, row["id"], entry.get("cancelled_at")):
+        if row.get("restored_with_season") == round_no and await shift_open(db, row["id"], entry.get("cancelled_at"), entry.get("restored_at")):
             return
     now = now_utc().isoformat()
     applications = await db.league_applications.distinct("id", {"season_id": season_id, "season_restored": round_no})
@@ -909,17 +909,22 @@ async def _restore_locked(db, season_id: str, text: str, actor: dict, locked_ids
     # (``telling_until``, ein Doppelklick ist kein Abbruch).
     telling = as_utc(entry.get("telling_until"))
     unfinished = already and not entry.get("finished_at") and not (telling and telling > now_utc()) and await _messages_open(db, fresh, round_no, entry)
-    staffel_ids = await _restore_staffeln(db, staffeln, actor, round_no, text, notes)
     # Review #2766: Auch mit der Season zurückgeholte Staffeln bekommen die Dauer der Absage gutgeschrieben (gespeicherte Spieler-Fristen,
     # laufende Vetos; im Spielbetrieb dazu ``deadline_rests`` und die Spielzeit) - dieselbe Stelle wie beim Zurücknehmen einer einzelnen
-    # Staffel, über Merker idempotent, auch beim Fortsetzen.
+    # Staffel, über Merker idempotent, auch beim Fortsetzen. Erst verschieben, solange die Staffel noch abgesagt ist (die Zeit-Jobs lassen
+    # dort keine Spieler-Frist auslaufen), dann den Stand zurückschreiben; Zeitpunkt des Zurücknehmens ist der am Eintrag. Nur solange das
+    # Zurücknehmen nicht fertig ist: Ein späterer zweiter Klick (alter Tab) verschiebt nichts mehr.
     from services.league_staffel_restore import after_restore
 
-    # Nur solange das Zurücknehmen nicht fertig ist: Ein späterer zweiter Klick (alter Tab) verschiebt nichts mehr - auch keine Frist, die
-    # erst nach dem Zurücknehmen entstand (Review #2766).
-    if not entry.get("finished_at"):
+    pending = not entry.get("finished_at") and entry.get("cancelled_at") and entry.get("restored_at")
+    if pending:
+        for row in staffeln:
+            if row.get("cancelled_with_season") and row.get("status") == "cancelled":
+                await after_restore(db, row["id"], "cancelled", entry["cancelled_at"], entry["restored_at"])
+    staffel_ids = await _restore_staffeln(db, staffeln, actor, round_no, text, notes)
+    if pending:
         for row in await _staffeln(db, season_id):
-            if row.get("restored_with_season") == round_no and entry.get("cancelled_at") and entry.get("restored_at"):
+            if row.get("restored_with_season") == round_no:
                 await after_restore(db, row["id"], row.get("status"), entry["cancelled_at"], entry["restored_at"])
     application_ids = await _restore_applications(db, fresh, actor, round_no, text, notes)
     # Fortgesetzt (N2) heißt: Ein früherer Lauf brach ab - hier kam noch etwas zurück, oder es fehlten Nachrichten. Ein Doppelklick ist es nicht.

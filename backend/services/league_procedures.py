@@ -522,7 +522,9 @@ async def extend_statement(db, match: dict, league: League, procedure_id: str, *
         raise ProcedureProblem(422, "Bitte um 1 bis 336 Stunden verlängern.")
     now = now_utc()
     start = max(now, refs.parse(slot.get("due_at")) or now)
-    row["statement"] = {**slot, "due_at": _iso(_player_hours(league, start, hours)), "extended_by": user["id"], "expired_at": None}
+    # ``extended_at``/``extended_from`` (#2766): Mit der Verlängerung beginnt die Uhr der Stellungnahme neu - für das Zurücknehmen einer Absage.
+    row["statement"] = {**slot, "due_at": _iso(_player_hours(league, start, hours)), "extended_by": user["id"], "expired_at": None,
+                        "extended_at": now.isoformat(), "extended_from": start.isoformat()}
     updated = await _save_row(db, match, row)
     await audit(db, "match.procedure.statement_extend", match, user["id"], row, hours=hours)
     from services import league_procedure_notify as notify
