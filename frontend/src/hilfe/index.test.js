@@ -232,6 +232,13 @@ test("Season abgesagt (#2745): die Antwort nennt auch das Zurücknehmen der Absa
   expect(frage.antwort).toContain("Startrechte aus der Season davor gelten weiter");
 });
 
+test("Staffel abgesagt (#2766): die Antwort nennt, was bleibt, und das Zurücknehmen", () => {
+  const frage = FRAGEN.find((row) => row.id === "liga-staffel-abgesagt");
+  expect(frage.sichtbar_fuer).toBe("alle");
+  expect(frage.antwort).toContain("Spiele und Ergebnisse bleiben gespeichert");
+  expect(frage.antwort).toContain("wieder auf dem Stand von vorher");
+});
+
 test("Häufige Fragen: 8 bis 12 öffentliche, quer über die Bereiche", () => {
   const haeufig = haeufigeFragen();
   expect(haeufig.length).toBeGreaterThanOrEqual(8);
