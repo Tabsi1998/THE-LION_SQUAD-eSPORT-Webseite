@@ -25,10 +25,10 @@ export default {
           </Move>
         </g>
       ))}
-      <rect x="18" y="74" width="66" height="8" fill="#2b2f36" />
-      <Figure x={38} y={74} s={1.3} shirt="#7ad3ff" arms="down" face="o" />
+      <rect x="18" y="76" width="66" height="6" fill="#2b2f36" />
+      <Figure x={34} y={78} s={1.75} shirt="#7ad3ff" arms="down" face="o" />
       <Move kind="nudge" d={6} vars={{ "--x": "2px", "--y": "-1px" }}>
-        <path d="M41.6 64 L55 61" stroke="#7ad3ff" strokeWidth="2" strokeLinecap="round" />
+        <path d="M39.4 65.8 L54 61" stroke="#7ad3ff" strokeWidth="2.6" strokeLinecap="round" />
       </Move>
       {[[56, 58], [60, 56.6], [64, 58], [58, 61], [62, 60.6]].map(([x, y], i) => <circle key={i} cx={x} cy={y} r="2.2" fill="#fff6dc" stroke="#c9a46a" strokeWidth="0.5" />)}
       <Tap kind="pop" origin="60px 66px" vars={{ "--k": "1.2" }}>

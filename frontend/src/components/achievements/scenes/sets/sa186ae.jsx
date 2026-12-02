@@ -13,14 +13,14 @@ export default {
   acc: "#ff7ab8",
   Scene: () => (
     <>
-      <circle cx="50" cy="52" r="15" fill="none" stroke="#8a919b" strokeWidth="0.8" strokeDasharray="1.4 2" opacity="0.6" />
+      <circle cx="50" cy="52" r="17" fill="none" stroke="#8a919b" strokeWidth="1" strokeDasharray="2 2" opacity="0.6" />
       <Tap kind="hide">
         <Move kind="spin" d={20} origin="50px 52px">
-          <Bubble x={23} y={42} w={15} h={10} fill="#ffe1ec" stroke="#7a1c46">
-            <Txt x={30.5} y={49.6} size={8} fill="#7a1c46">!</Txt>
+          <Bubble x={20} y={39} w={21} h={15} fill="#ffe1ec" stroke="#7a1c46">
+            <Txt x={30.5} y={50.6} size={13} fill="#7a1c46">!</Txt>
           </Bubble>
-          <Bubble x={62} y={50} w={15} h={10} fill="#d9f0ff" stroke="#12324a" tail="right">
-            <Txt x={69.5} y={57.6} size={8} fill="#12324a">?</Txt>
+          <Bubble x={59} y={47} w={21} h={15} fill="#d9f0ff" stroke="#12324a" tail="right">
+            <Txt x={69.5} y={58.6} size={13} fill="#12324a">?</Txt>
           </Bubble>
         </Move>
       </Tap>

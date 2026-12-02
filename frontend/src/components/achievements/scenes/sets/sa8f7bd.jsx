@@ -12,21 +12,21 @@ export default {
   field: ["#17222c", "#0b1117"],
   Scene: () => (
     <>
-      <rect x="18" y="72" width="66" height="10" fill="#22303a" />
-      <Figure x={32} y={72} s={1.05} shirt="#4f8fd6" arms="hold" />
-      <path d="M35.8 64.6 h6 v2 h-2.6 v3 h-2Z" fill="#ff9a3c" />
+      <rect x="18" y="76" width="66" height="6" fill="#22303a" />
+      <Figure x={29} y={76} s={1.6} shirt="#4f8fd6" arms="hold" />
+      <path d="M37 66.4 h9 v3.2 h-4 v4.4 h-3Z" fill="#ff9a3c" stroke="#7a3a0a" strokeWidth="0.5" />
       {[0, 1, 2, 3].map((i) => (
         <Move key={i} kind="chase" d={5} w={i * 0.6}>
-          <circle cx={45 + i * 4} cy={63 - Math.sin(((i + 0.5) / 4) * Math.PI) * 4} r="1.1" fill="#7ad3ff" />
+          <circle cx={49 + i * 4.2} cy={66 - Math.sin(((i + 0.5) / 4) * Math.PI) * 5} r="1.7" fill="#7ad3ff" />
         </Move>
       ))}
       <Tap kind="shake">
-        <Figure x={66} y={72} s={1.05} shirt="#6fdc8c" face="o" flip />
-        <path d="M61 56 q-2 -3 0 -5 M71 55 q2 -3 0 -5" stroke="#7ad3ff" strokeWidth="0.9" fill="none" />
+        <Figure x={71} y={76} s={1.6} shirt="#6fdc8c" face="o" flip />
+        <path d="M63 52 q-2.4 -3.6 0 -6 M79 51 q2.4 -3.6 0 -6" stroke="#7ad3ff" strokeWidth="1.3" fill="none" />
       </Tap>
-      {[62, 69].map((x, i) => (
+      {[66, 75].map((x, i) => (
         <Move key={x} kind="sink" d={7} w={i * 3} vars={{ "--y": "7px" }}>
-          <path d={`M${x} 64 q1.4 2 0 3.4 q-1.4 -1.4 0 -3.4`} fill="#7ad3ff" />
+          <path d={`M${x} 64 q2 2.8 0 4.6 q-2 -1.8 0 -4.6`} fill="#7ad3ff" />
         </Move>
       ))}
     </>

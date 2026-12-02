@@ -1,5 +1,5 @@
 import { Move, Tap } from "../geometry";
-import { Monitor, Txt } from "../plaqueParts";
+import { Monitor } from "../plaqueParts";
 import * as G from "../glyphs";
 
 // Erfolge neu, Stufe 3, Teil B (#2741): Szene einer Blechplakette (Negativ und Fun) - eigener Baustein, geladen erst bei
@@ -11,24 +11,22 @@ export default {
   acc: "#7ad3ff",
   Scene: () => (
     <>
-      <rect x="18" y="68" width="66" height="14" fill="#23272e" />
-      <rect x="46" y="53.4" width="38" height="2.2" fill="#5a4636" />
-      <Monitor x={50} y={30} w={28} h={18} screen="#16324a">
-        <Txt x={64} y={37.4} size={4.6} fill="#cfe9ff">Bereit?</Txt>
+      <rect x="18" y="70" width="66" height="12" fill="#23272e" />
+      <rect x="48" y="55.4" width="36" height="2.4" fill="#5a4636" />
+      <Monitor x={52} y={30} w={28} h={20} screen="#16324a">
         <Move kind="flash" d={5}>
-          <rect x="60.6" y="40" width="6.8" height="5.4" rx="0.8" fill="none" stroke="#ffd27a" strokeWidth="1.1" />
+          <rect x="59.6" y="34.6" width="13" height="11" rx="1.6" fill="none" stroke="#ffd27a" strokeWidth="2" />
         </Move>
       </Monitor>
-      <rect x="33" y="60" width="2" height="7.6" fill="#5b616b" />
-      <path d="M26 71 L34 67.4 L42 71 M34 67.4 V72" stroke="#5b616b" strokeWidth="1.6" strokeLinecap="round" fill="none" />
-      {[26, 34, 42].map((x) => <circle key={x} cx={x} cy={x === 34 ? 72.6 : 71.6} r="1.3" fill="#111317" />)}
-      <Tap kind="flip" origin="34px 52px">
-        <Move kind="flap" d={25} origin="34px 52px">
-          <rect x="27" y="38" width="14" height="18" rx="4" fill="#e5484d" />
-          <rect x="32.4" y="40.4" width="3.2" height="13" rx="1.2" fill="#1b1d22" opacity="0.45" />
-          <rect x="29" y="40" width="3" height="3" rx="1" fill="#ff9a8f" opacity="0.6" />
-          <rect x="25" y="55.6" width="18" height="4.4" rx="2" fill="#b8352f" />
-          <path d="M25.4 51.6 v4 M42.6 51.6 v4" stroke="#3a3f47" strokeWidth="1.6" strokeLinecap="round" />
+      <rect x="33.8" y="61" width="2.4" height="8" fill="#5b616b" />
+      <path d="M23 72 L35 68.4 L47 72 M35 68.4 V73.4" stroke="#5b616b" strokeWidth="2" strokeLinecap="round" fill="none" />
+      {[23, 35, 47].map((x) => <circle key={x} cx={x} cy={x === 35 ? 74.2 : 73} r="1.7" fill="#111317" />)}
+      <Tap kind="flip" origin="35px 50px">
+        <Move kind="flap" d={25} origin="35px 50px">
+          <rect x="25" y="32" width="20" height="25" rx="5" fill="#e5484d" />
+          <rect x="32.6" y="35" width="4.8" height="19" rx="1.8" fill="#1b1d22" opacity="0.45" />
+          <rect x="22" y="56" width="26" height="6" rx="3" fill="#b8352f" />
+          <path d="M22.4 50 v6 M47.6 50 v6" stroke="#3a3f47" strokeWidth="2.2" strokeLinecap="round" />
         </Move>
       </Tap>
     </>

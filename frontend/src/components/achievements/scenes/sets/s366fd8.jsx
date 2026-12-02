@@ -19,14 +19,14 @@ export default {
       <rect x="18" y="43" width="66" height="40" fill="#8c7a58" />
       {PEBBLES.map(([x, y, r], i) => <circle key={i} cx={x} cy={y} r={r} fill={i % 2 ? "#b9a27a" : "#6b5c40"} />)}
       <Move kind="jitter" d={10}>
-        <g transform="rotate(-6 48 68)">
-          <Car x={46} y={70} s={1} body="#ff9a3c" />
+        <g transform="rotate(-6 44 70)">
+          <Car x={42} y={72} s={1.35} body="#ff9a3c" />
         </g>
       </Move>
-      <Tap kind="swing" origin="60px 62px" vars={{ "--a": "24deg" }}>
-        <path d="M57 62 q1 -6 3 -8 M60 62 q0 -6 -1 -9 M62 62 q1 -5 4 -6" stroke="#6fdc8c" strokeWidth="1" fill="none" strokeLinecap="round" />
-        {[0, 72, 144, 216, 288].map((a) => <ellipse key={a} cx="60" cy="50.6" rx="1.1" ry="2.1" transform={`rotate(${a} 60 52.6)`} fill="#ffffff" />)}
-        <circle cx="60" cy="52.6" r="1.2" fill="#ffd27a" />
+      <Tap kind="swing" origin="62px 62px" vars={{ "--a": "24deg" }}>
+        <path d="M58 63 q1 -7 3 -10 M62 63 q0 -7 -1 -11 M65 63 q1 -6 5 -7" stroke="#6fdc8c" strokeWidth="1.6" fill="none" strokeLinecap="round" />
+        {[0, 72, 144, 216, 288].map((a) => <ellipse key={a} cx="62" cy="46.4" rx="1.7" ry="3.2" transform={`rotate(${a} 62 49.4)`} fill="#ffffff" />)}
+        <circle cx="62" cy="49.4" r="1.9" fill="#ffd27a" />
       </Tap>
     </>
   ),

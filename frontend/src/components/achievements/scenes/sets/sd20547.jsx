@@ -1,5 +1,4 @@
 import { Move, Tap } from "../geometry";
-import { Txt } from "../plaqueParts";
 import * as G from "../glyphs";
 
 // Erfolge neu, Stufe 3, Teil B (#2741): Szene einer Blechplakette (Negativ und Fun) - eigener Baustein, geladen erst bei
@@ -14,15 +13,14 @@ export default {
   Scene: () => (
     <>
       <rect x="18" y="72" width="66" height="10" fill="#2b2620" />
-      <rect x="21" y="30" width="44" height="34" fill="#2a241c" stroke="#c9a46a" strokeWidth="1.6" />
-      <rect x="24" y="33" width="38" height="24" fill="#1d2430" />
-      {[28.5, 35.5, 42.5, 49.5, 56.5].map((x, i) => (
-        <g key={x} transform={`translate(${x} ${i % 2 ? 52 : 55})`} fill="none" stroke="#cfd5dd" strokeWidth="0.8" strokeDasharray="1.2 1.1">
+      <rect x="20" y="30" width="46" height="36" fill="#2a241c" stroke="#c9a46a" strokeWidth="2.2" />
+      <rect x="23.4" y="33.4" width="39.2" height="29.2" fill="#1d2430" />
+      {[29, 43, 57, 36, 50].map((x, i) => (
+        <g key={x} transform={`translate(${x} ${i < 3 ? 62 : 52}) scale(1.35)`} fill="none" stroke="#e1e6ec" strokeWidth="1" strokeDasharray="1.6 1.2">
           <circle cx="0" cy="-7.6" r="2.6" />
           <path d="M-4 1 Q-4 -4.2 0 -4.2 Q4 -4.2 4 1" />
         </g>
       ))}
-      <Txt x={43} y={62} size={4.4} fill="#c9a46a">TEAM</Txt>
       <path d="M72 30 V72" stroke="#c9ced6" strokeWidth="1.2" />
       <circle cx="72" cy="29.4" r="1.2" fill="#ffd27a" />
       <Tap kind="swing" origin="72.6px 32px" vars={{ "--a": "-30deg" }}>

@@ -21,7 +21,7 @@ export default {
   field: ["#1a2232", "#0d1119"],
   Scene: () => (
     <>
-      <rect x="18" y="74" width="66" height="8" fill="#3a3326" />
+      <rect x="18" y="77" width="66" height="5" fill="#3a3326" />
       <rect x="65" y="30" width="2.4" height="44" fill="#8a5a2b" />
       {ARMS.map(([y, a, color], i) => (
         <Move key={y} kind="sway" d={9 + i} w={i * 1.3} origin={`66px ${y}px`} vars={{ "--a": "3deg" }}>
@@ -30,11 +30,11 @@ export default {
           </g>
         </Move>
       ))}
-      <Figure x={34} y={74} s={1.3} shirt="#ff7ab8" arms="hold" hat="sun" hatColor="#ffd27a" />
-      <rect x="33.6" y="62.4" width="6" height="4.2" rx="0.8" fill="#3a3f47" />
-      <circle cx="36.6" cy="64.5" r="1.3" fill="#7ad3ff" />
+      <Figure x={32} y={78} s={1.75} shirt="#ff7ab8" arms="hold" hat="sun" hatColor="#ffd27a" />
+      <rect x="31.4" y="66" width="8.4" height="5.6" rx="1" fill="#3a3f47" />
+      <circle cx="35.6" cy="68.8" r="1.8" fill="#7ad3ff" />
       <Tap kind="show">
-        <circle cx="38.6" cy="61.6" r="3.4" fill="#fff6cc" opacity="0.7" />
+        <circle cx="38.4" cy="64.6" r="4.6" fill="#fff6cc" opacity="0.75" />
       </Tap>
     </>
   ),

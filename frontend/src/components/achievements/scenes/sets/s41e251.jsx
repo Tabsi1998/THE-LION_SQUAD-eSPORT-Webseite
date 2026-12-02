@@ -14,6 +14,7 @@ export default {
       <rect x="18" y="72" width="66" height="10" fill="#3a2d22" />
       <Tap kind="swing" w={1} origin="44px 72px" vars={{ "--a": "12deg" }}>
         <Move kind="sway" d={10} origin="44px 72px" vars={{ "--a": "2.4deg" }}>
+          <g transform="translate(44 72) scale(1.25) translate(-44 -72)">
           <rect x="33" y="64" width="22" height="8" rx="1.4" fill="#e8ecf2" stroke="#8a919b" strokeWidth="0.6" />
           <path d="M36 64 L34 57 M52 64 L54 57" stroke="#e8ecf2" strokeWidth="1" strokeLinecap="round" />
           <circle cx="38" cy="68" r="0.8" fill="#6fdc8c" />
@@ -23,12 +24,13 @@ export default {
           <g transform="rotate(-4 44 46)">
             <Monitor x={31} y={34} w={26} h={16} screen="#16324a" />
           </g>
+          </g>
         </Move>
       </Tap>
-      <path d="M55 69 Q64 70 68 74" stroke="#1b1d22" strokeWidth="1.4" fill="none" />
+      <path d="M57.6 68 Q64 70 67 75" stroke="#8a919b" strokeWidth="2" fill="none" />
       <Tap kind="slide" vars={{ "--x": "9px", "--y": "1px" }}>
-        <path d="M68 74 Q72 76 76 74" stroke="#1b1d22" strokeWidth="1.4" fill="none" />
-        <rect x="75" y="72" width="5" height="4" rx="0.8" fill="#c9ced6" />
+        <path d="M67 75 Q71 77.4 75 75.4" stroke="#8a919b" strokeWidth="2" fill="none" />
+        <rect x="74" y="72.6" width="6.4" height="5" rx="1" fill="#c9ced6" />
       </Tap>
     </>
   ),

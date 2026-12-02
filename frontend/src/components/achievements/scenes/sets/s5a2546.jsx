@@ -12,22 +12,32 @@ export default {
   acc: "#c9b88a",
   Scene: () => (
     <>
-      <rect x="18" y="70" width="66" height="12" fill="#2a2620" />
-      <path d="M22 50 Q35 45 49 50 V71 Q35 66 22 71Z" fill="#f2ead6" stroke="#8a7a50" strokeWidth="0.6" />
-      <path d="M51 50 Q65 45 78 50 V71 Q65 66 51 71Z" fill="#f2ead6" stroke="#8a7a50" strokeWidth="0.6" />
-      <path d="M25 55 h20 M25 59 h20 M25 63 h14 M54 55 h20 M54 59 h20 M54 63 h16" stroke="#b5a77d" strokeWidth="0.8" />
-      <rect x="48.6" y="49" width="2.8" height="23" rx="1" fill="#8a3a2a" />
+      <rect x="18" y="72" width="66" height="10" fill="#2a2620" />
+      {/* Große Stoppuhr: der Zeiger rast. */}
+      <rect x="61.6" y="25" width="6.8" height="4" rx="1" fill="#3a3f47" />
+      <circle cx="65" cy="42" r="13" fill="#e8ecf2" stroke="#3a3f47" strokeWidth="2.2" />
+      {[0, 90, 180, 270].map((a) => <path key={a} d="M65 31.4 v2.6" stroke="#3a3f47" strokeWidth="1.4" transform={`rotate(${a} 65 42)`} />)}
+      <Move kind="spin" d={4} origin="65px 42px">
+        <path d="M65 42 V32.6" stroke="#e5484d" strokeWidth="2" strokeLinecap="round" />
+      </Move>
+      <circle cx="65" cy="42" r="1.6" fill="#1b1d22" />
+      {/* Kleines Buch, aus dem die Seiten fliegen. */}
+      <path d="M20 60 Q28 57 36 60 V73 Q28 70 20 73Z" fill="#f2ead6" stroke="#8a7a50" strokeWidth="0.8" />
+      <path d="M38 60 Q46 57 54 60 V73 Q46 70 38 73Z" fill="#f2ead6" stroke="#8a7a50" strokeWidth="0.8" />
+      <rect x="35.6" y="59" width="2.8" height="15" rx="1" fill="#8a3a2a" />
       <Tap kind="hide">
-        <Move kind="flap" d={2} origin="50px 60px">
-          <path d="M50 49.4 Q61 45 74 49.4 V69.6 Q61 65 50 69.6Z" fill="#fff6dc" stroke="#c9b88a" strokeWidth="0.6" />
+        <Move kind="flap" d={2} origin="37px 66px">
+          <path d="M37 59.6 Q45 57 52 59.6 V72 Q45 69 37 72Z" fill="#fff6dc" stroke="#c9b88a" strokeWidth="0.8" />
         </Move>
       </Tap>
-      <path d="M68 27 v3" stroke="#3a3f47" strokeWidth="2" />
-      <circle cx="68" cy="37" r="7" fill="#e8ecf2" stroke="#3a3f47" strokeWidth="1.2" />
-      <Move kind="spin" d={4} origin="68px 37px">
-        <path d="M68 37 V31.6" stroke="#e5484d" strokeWidth="1.2" strokeLinecap="round" />
-      </Move>
-      <circle cx="68" cy="37" r="0.9" fill="#1b1d22" />
+      {[[26, 46, 0], [36, 40, 3], [44, 48, 6]].map(([x, y, w]) => (
+        <Move key={x} kind="rise" d={9} w={w} vars={{ "--y": "-14px" }}>
+          <g transform={`rotate(${(x % 3) * 12 - 12} ${x} ${y})`}>
+            <rect x={x - 4} y={y - 5} width="8" height="10" rx="0.6" fill="#fff6dc" stroke="#8a7a50" strokeWidth="0.6" />
+            <path d={`M${x - 2.4} ${y - 2} h4.8 M${x - 2.4} ${y + 0.6} h4.8 M${x - 2.4} ${y + 3.2} h3`} stroke="#b5a77d" strokeWidth="0.7" />
+          </g>
+        </Move>
+      ))}
     </>
   ),
   burst: {

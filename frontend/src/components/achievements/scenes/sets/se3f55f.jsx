@@ -26,8 +26,8 @@ export default {
         </Tap>
       </Move>
       <path d="M72 34 V72" stroke="#c9ced6" strokeWidth="1.4" />
-      <circle cx="72" cy="31" r="5" fill="#ffd27a" stroke="#1b1d22" strokeWidth="0.8" />
-      <Txt x={72} y={33.6} size={7} fill="#1b1d22">H</Txt>
+      <circle cx="72" cy="31" r="6.4" fill="#ffd27a" stroke="#1b1d22" strokeWidth="0.8" />
+      <Txt x={72} y={34.6} size={10} fill="#1b1d22">H</Txt>
       <circle cx="72" cy="48" r="6.4" fill="#f2f4f8" stroke="#3a3f47" strokeWidth="1.2" />
       <path d="M72 48 L69.4 46" stroke="#1b1d22" strokeWidth="1.2" strokeLinecap="round" />
       <Tap kind="spin" origin="72px 48px">

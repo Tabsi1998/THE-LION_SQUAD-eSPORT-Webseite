@@ -13,11 +13,11 @@ export default {
   acc: "#9fe3ff",
   Scene: () => (
     <>
-      <path d="M14 66 H86" stroke="#4a4f57" strokeWidth="1.5" />
-      <path d="M60 64.6 H84" stroke="#9fe3ff" strokeWidth="1.6" opacity="0.35" />
-      <Txt x={50} y={32} size={8} fill="#ff8f70">3:41</Txt>
-      <Move kind="crawl" d={37} vars={{ "--x": "-34px" }}>
-        <g transform="translate(30 0)">
+      <path d="M14 70 H86" stroke="#4a4f57" strokeWidth="2" />
+      <path d="M62 68.4 H84" stroke="#9fe3ff" strokeWidth="2.4" opacity="0.4" />
+      <Txt x={50} y={37} size={13} fill="#ff8f70">3:41</Txt>
+      <Move kind="crawl" d={37} vars={{ "--x": "-28px" }}>
+        <g transform="translate(26 6) translate(36 64) scale(1.4) translate(-36 -64)">
         <Tap kind="lift" vars={{ "--y": "-3px" }}>
           <path d="M30 64 q-2 -14 10 -14 q11 0 10 10 q0 4 -4 4 Z" fill="#c98a3a" />
           <path d="M40 52 a6 6 0 1 1 -5 8 a3.5 3.5 0 1 1 4 -4" fill="none" stroke="#7a4a12" strokeWidth="1.2" />

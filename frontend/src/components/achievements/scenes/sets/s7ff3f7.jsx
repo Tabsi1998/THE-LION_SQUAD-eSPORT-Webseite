@@ -13,22 +13,23 @@ export default {
   acc: "#6fdc8c",
   Scene: () => (
     <>
-      <rect x="18" y="74" width="66" height="8" fill="#23272e" />
-      <rect x="62" y="56" width="18" height="18" rx="2" fill="#3a3f47" />
-      <rect x="64.6" y="58.6" width="12.8" height="2.6" rx="1" fill="#111317" />
+      <rect x="18" y="76" width="66" height="6" fill="#23272e" />
+      <rect x="64" y="60" width="18" height="16" rx="2" fill="#3a3f47" />
+      <rect x="66.4" y="62.6" width="13.2" height="3" rx="1" fill="#111317" />
       <Move kind="pulse" d={6}>
-        <circle cx="76" cy="70" r="1" fill="#6fdc8c" />
+        <circle cx="78" cy="72" r="1.6" fill="#6fdc8c" />
       </Move>
       <Move kind="float" d={9}>
-        <path d="M66 52 q2 -3 4 0 t4 0" stroke="#6fdc8c" strokeWidth="0.8" fill="none" opacity="0.7" />
+        <path d="M67 54 q2.4 -3.6 4.8 0 t4.8 0" stroke="#6fdc8c" strokeWidth="1.2" fill="none" opacity="0.8" />
       </Move>
-      <Figure x={40} y={74} s={1.25} shirt="#e5484d" arms="hold" hat="helmet" hatColor="#f4f6f8" />
-      <path d="M36.4 59.2 h6" stroke="#7ad3ff" strokeWidth="1" opacity="0.8" />
+      <Figure x={27} y={78} s={1.6} shirt="#e5484d" arms="hold" hat="helmet" hatColor="#f4f6f8" />
       <Tap kind="fall" vars={{ "--x": "6px", "--y": "-20px", "--a": "-30deg" }}>
-        <rect x="42" y="56" width="11" height="12" rx="1" fill="#5b616b" stroke="#1b1d22" strokeWidth="0.6" />
-        <rect x="43.4" y="57.6" width="8.2" height="7" fill="#2f7a2a" />
-        <circle cx="47.5" cy="61" r="2.4" fill="#f4f6f8" stroke="#1b1d22" strokeWidth="0.4" />
-        <path d="M47.5 59.6 l1.2 0.9 -0.5 1.4 h-1.4 l-0.5 -1.4z" fill="#1b1d22" />
+        <path d="M34 42 H58 V68 H34Z" fill="#5b616b" stroke="#1b1d22" strokeWidth="1" />
+        <path d="M34 42 H58 V46 H34Z" fill="#3a3f47" />
+        <rect x="36.6" y="48" width="18.8" height="15" rx="1" fill="#2f7a2a" />
+        <path d="M37 59 H55" stroke="#f4f6f8" strokeWidth="0.8" opacity="0.6" />
+        <circle cx="46" cy="55.4" r="5.6" fill="#f4f6f8" stroke="#1b1d22" strokeWidth="0.8" />
+        <path d="M46 52.2 l2.6 1.9 -1 3 h-3.2 l-1 -3z" fill="#1b1d22" />
       </Tap>
     </>
   ),

@@ -13,10 +13,10 @@ export default {
   acc: "#ff7ab8",
   Scene: () => (
     <>
-      <path d="M29 33 H71 L75 78 H25Z" fill="#1e2a4a" stroke="#b48cff" strokeWidth="1" />
-      <rect x="36" y="25" width="28" height="7" rx="1.2" fill="#3a1414" />
+      <path d="M29 36 H71 L75 78 H25Z" fill="#1e2a4a" stroke="#b48cff" strokeWidth="1" />
+      <rect x="33" y="24" width="34" height="11" rx="1.6" fill="#3a1414" />
       <Move kind="flash" d={3}>
-        <Txt x={50} y={30.6} size={6} fill="#ff8f70" letterSpacing="1">TILT</Txt>
+        <Txt x={50} y={32.6} size={10} fill="#ff8f70" letterSpacing="1">TILT</Txt>
       </Move>
       <circle cx="41" cy="44" r="4.2" fill="#ff7ab8" stroke="#ffd6e8" strokeWidth="0.8" />
       <circle cx="59" cy="46" r="4.2" fill="#7ad3ff" stroke="#d9f0ff" strokeWidth="0.8" />

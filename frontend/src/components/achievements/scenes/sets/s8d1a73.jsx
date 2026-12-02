@@ -19,15 +19,15 @@ export default {
       <rect x="35" y="37" width="30" height="37" fill="#16324a" />
       <Tap kind="flip" origin="50px 55px">
         <Move kind="flap" d={10} origin="50px 55px">
-          <rect x="37" y="39" width="26" height="33" fill="#7ad3ff" opacity="0.25" stroke="#7ad3ff" strokeWidth="0.8" />
-          <path d="M50 39 V72" stroke="#cfe9ff" strokeWidth="1.4" />
+          <rect x="37" y="39" width="26" height="33" fill="#7ad3ff" opacity="0.35" stroke="#7ad3ff" strokeWidth="1.4" />
+          <path d="M50 39 V72" stroke="#cfe9ff" strokeWidth="2.2" />
         </Move>
       </Tap>
       <Move kind="crawl" d={20} vars={{ "--x": "8px" }}>
-        <Figure x={24} y={76} s={0.9} shirt="#ff9a3c" />
+        <Figure x={26} y={78} s={1.4} shirt="#ff9a3c" />
       </Move>
       <Move kind="crawl" d={20} w={-10} vars={{ "--x": "8px" }}>
-        <Figure x={70} y={76} s={0.9} shirt="#b48cff" />
+        <Figure x={70} y={78} s={1.4} shirt="#b48cff" />
       </Move>
     </>
   ),

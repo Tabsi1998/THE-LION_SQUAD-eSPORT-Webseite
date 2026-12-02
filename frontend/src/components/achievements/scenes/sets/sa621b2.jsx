@@ -11,23 +11,25 @@ export default {
   acc: "#6fdc8c",
   Scene: () => (
     <>
-      <path d="M30 56 Q40 52 49 56 V72 Q40 68 30 72Z" fill="#f2ead6" stroke="#8a7a50" strokeWidth="0.6" />
-      <path d="M51 56 Q60 52 70 56 V72 Q60 68 51 72Z" fill="#f2ead6" stroke="#8a7a50" strokeWidth="0.6" />
-      <rect x="48.6" y="55" width="2.8" height="18" rx="1" fill="#2f5a8a" />
-      <Txt x={40} y={67} size={9} fill="#b5a77d">§</Txt>
-      <path d="M54 60 h12 M54 63.6 h12 M54 67.2 h8" stroke="#b5a77d" strokeWidth="0.8" />
+      <circle cx="50" cy="54" r="19" fill="none" stroke="#8a919b" strokeWidth="1" strokeDasharray="2 2.4" opacity="0.55" />
+      <path d="M38 50 Q44 47 49.4 50 V62 Q44 59 38 62Z" fill="#f2ead6" stroke="#8a7a50" strokeWidth="0.8" />
+      <path d="M50.6 50 Q56 47 62 50 V62 Q56 59 50.6 62Z" fill="#f2ead6" stroke="#8a7a50" strokeWidth="0.8" />
+      <rect x="48.8" y="49" width="2.4" height="14" rx="1" fill="#2f5a8a" />
+      <Txt x={44} y={59} size={10} fill="#b5a77d">§</Txt>
+      <path d="M53 53.4 h7 M53 56.4 h7 M53 59.4 h5" stroke="#b5a77d" strokeWidth="0.8" />
       <Tap kind="show" w={1}>
-        <circle cx="40" cy="63.6" r="6" fill="#ffd27a" opacity="0.3" />
-        <Txt x={40} y={67} size={9} fill="#8a5a00">§</Txt>
+        <circle cx="44" cy="55.4" r="6" fill="#ffd27a" opacity="0.35" />
+        <Txt x={44} y={59} size={10} fill="#8a5a00">§</Txt>
       </Tap>
-      <ellipse cx="50" cy="52" rx="20" ry="20" fill="none" stroke="#8a919b" strokeWidth="0.6" strokeDasharray="1.2 2" opacity="0.5" />
       <Tap kind="hide">
-        <Move kind="spin" d={14} origin="50px 52px">
-          <Txt x={50} y={37} size={11} fill="#ffd27a">?</Txt>
+        <Move kind="spin" d={14} origin="50px 54px">
+          <Move kind="spin-back" d={14} origin="50px 34px">
+            <Txt x={50} y={44} size={28} fill="#ffd27a" stroke="#3a2205" strokeWidth="0.8">?</Txt>
+          </Move>
         </Move>
       </Tap>
       <Tap kind="show" w={2}>
-        <Txt x={50} y={37} size={11} fill="#6fdc8c">!</Txt>
+        <Txt x={50} y={44} size={28} fill="#6fdc8c" stroke="#0f3a1c" strokeWidth="0.8">!</Txt>
       </Tap>
     </>
   ),

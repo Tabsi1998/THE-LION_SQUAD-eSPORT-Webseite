@@ -49,13 +49,15 @@ export function Figure({ x, y, s = 1, shirt = "#4f8fd6", pants = "#2b2f38", skin
 
 /** Auto von der Seite, Front rechts, Boden bei (x|y), 28 Einheiten lang. `ghost`: durchsichtig mit gestrichelter Kontur. */
 export function Car({ x, y, s = 1, body = "#e5484d", cabin = "#9fd8ff", flip = false, ghost = false }) {
-  const paint = ghost ? { fill: body, fillOpacity: 0.18, stroke: body, strokeWidth: 1, strokeDasharray: "2 1.6" } : { fill: body };
+  // Das Geisterauto bleibt auch bei 56 px erkennbar: kräftige gestrichelte Kontur, deutlich sichtbare Fläche.
+  const line = ghost ? 1.4 / s : 1;
+  const paint = ghost ? { fill: body, fillOpacity: 0.32, stroke: body, strokeWidth: line, strokeDasharray: "2.4 1.4" } : { fill: body };
   return (
     <g transform={`translate(${x} ${y}) scale(${flip ? -s : s} ${s})`}>
       <path d="M-14 -3 Q-14 -7 -10 -7.4 L-5 -8 L-1.6 -12 H6 L10 -8 Q14 -7.6 14 -4 V-2 H-14Z" {...paint} />
-      <path d="M-0.6 -11 H5.6 L8.6 -8 H-3.4Z" fill={ghost ? "none" : cabin} stroke={ghost ? body : "none"} strokeWidth="0.8" strokeDasharray={ghost ? "1.6 1.4" : undefined} />
-      <circle cx="-8" cy="-1.6" r="3.2" fill={ghost ? "none" : "#1b1d22"} stroke={ghost ? body : "#5b616b"} strokeWidth="1" strokeDasharray={ghost ? "1.6 1.2" : undefined} />
-      <circle cx="8" cy="-1.6" r="3.2" fill={ghost ? "none" : "#1b1d22"} stroke={ghost ? body : "#5b616b"} strokeWidth="1" strokeDasharray={ghost ? "1.6 1.2" : undefined} />
+      <path d="M-0.6 -11 H5.6 L8.6 -8 H-3.4Z" fill={ghost ? body : cabin} fillOpacity={ghost ? 0.2 : undefined} stroke={ghost ? body : "none"} strokeWidth={ghost ? line * 0.8 : 0.8} strokeDasharray={ghost ? "1.8 1.2" : undefined} />
+      <circle cx="-8" cy="-1.6" r="3.2" fill={ghost ? "none" : "#1b1d22"} stroke={ghost ? body : "#5b616b"} strokeWidth={line} strokeDasharray={ghost ? "1.8 1.2" : undefined} />
+      <circle cx="8" cy="-1.6" r="3.2" fill={ghost ? "none" : "#1b1d22"} stroke={ghost ? body : "#5b616b"} strokeWidth={line} strokeDasharray={ghost ? "1.8 1.2" : undefined} />
     </g>
   );
 }

@@ -14,21 +14,21 @@ export default {
   Scene: () => (
     <>
       <rect x="18" y="70" width="66" height="12" fill="#23272e" />
-      <Monitor x={27} y={30} w={46} h={30} screen="#16324a">
+      <Monitor x={22} y={28} w={54} h={34} screen="#16324a">
         <Tap kind="hide">
-          <Txt x={50} y={43} size={7} fill="#cfe9ff">99 %</Txt>
+          <Txt x={49} y={45} size={13} fill="#cfe9ff">99 %</Txt>
         </Tap>
         <Tap kind="show" w={1}>
-          <Txt x={50} y={43} size={7} fill="#ffd27a">98 %</Txt>
+          <Txt x={49} y={45} size={13} fill="#ffd27a">98 %</Txt>
         </Tap>
-        <rect x="32" y="47" width="36" height="4.4" rx="1.2" fill="#2a2f38" />
-        <rect x="32.6" y="47.6" width="34.4" height="3.2" rx="0.8" fill="#6fdc8c" />
+        <rect x="27" y="50" width="44" height="6.4" rx="1.6" fill="#2a2f38" />
+        <rect x="27.8" y="50.8" width="42" height="4.8" rx="1" fill="#6fdc8c" />
         <Move kind="pulse" d={6}>
-          <rect x="66" y="47.6" width="1.4" height="3.2" fill="#ffffff" />
+          <rect x="68.6" y="50.8" width="1.6" height="4.8" fill="#ffffff" />
         </Move>
       </Monitor>
-      <rect x="61.6" y="28.6" width="14" height="5" rx="2.4" fill="#e8b98a" stroke="#a87444" strokeWidth="0.6" transform="rotate(38 68.6 31)" />
-      <rect x="66.6" y="29" width="4" height="4.2" rx="0.6" fill="#f3d2ae" transform="rotate(38 68.6 31)" />
+      <rect x="62" y="26" width="20" height="7" rx="3.4" fill="#e8b98a" stroke="#a87444" strokeWidth="0.8" transform="rotate(38 72 29.5)" />
+      <rect x="69" y="26.6" width="6" height="5.8" rx="0.8" fill="#f3d2ae" transform="rotate(38 72 29.5)" />
     </>
   ),
   burst: {

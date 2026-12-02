@@ -13,20 +13,20 @@ export default {
   acc: "#9aa1aa",
   Scene: () => (
     <>
-      <rect x="18" y="66" width="66" height="16" fill="#2b2f36" />
-      <path d="M18 66 H84" stroke="#e8ecf2" strokeWidth="1" strokeDasharray="4 3" opacity="0.6" />
-      <rect x="18" y="58" width="66" height="8" fill="#2f4a2c" />
-      <Car x={42} y={66} s={0.95} body="#4f8fd6" />
-      <Tap kind="tilt" origin="44px 57.4px" vars={{ "--a": "-38deg" }}>
-        <path d="M44 57.4 L54.6 58.2 L54.4 59.6 L44 59Z" fill="#3a6ea8" />
+      <rect x="18" y="70" width="66" height="12" fill="#2b2f36" />
+      <path d="M18 70 H84" stroke="#e8ecf2" strokeWidth="1.2" strokeDasharray="4 3" opacity="0.6" />
+      <rect x="18" y="62" width="66" height="8" fill="#2f4a2c" />
+      <Car x={38} y={70} s={1.4} body="#4f8fd6" />
+      <Tap kind="tilt" origin="46.4px 58.6px" vars={{ "--a": "-38deg" }}>
+        <path d="M46.4 58.6 L57.4 59.8 L57.2 61.6 L46.4 60.8Z" fill="#3a6ea8" />
       </Tap>
       {[0, 1, 2].map((i) => (
-        <Move key={i} kind="rise" d={10} w={i * 3.2} vars={{ "--y": "-16px" }}>
-          <circle cx={49 + i * 2.4} cy="54" r={2 + i * 0.5} fill="#e8ecf2" opacity="0.8" />
+        <Move key={i} kind="rise" d={10} w={i * 3.2} vars={{ "--y": "-18px" }}>
+          <circle cx={50 + i * 3.4} cy="54" r={2.8 + i * 0.8} fill="#e8ecf2" opacity="0.85" />
         </Move>
       ))}
-      <path d="M72 50 L79 62 H65Z" fill="#1b1d22" stroke="#ff5a4e" strokeWidth="1.6" strokeLinejoin="round" />
-      <Txt x={72} y={60.6} size={6} fill="#ff8f70">!</Txt>
+      <path d="M72 42 L82 60 H62Z" fill="#1b1d22" stroke="#ff5a4e" strokeWidth="2.2" strokeLinejoin="round" />
+      <Txt x={72} y={58} size={12} fill="#ff8f70">!</Txt>
     </>
   ),
   burst: {

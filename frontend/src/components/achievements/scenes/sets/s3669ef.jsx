@@ -1,5 +1,4 @@
 import { Move, Tap } from "../geometry";
-import { Txt } from "../plaqueParts";
 import * as G from "../glyphs";
 
 // Erfolge neu, Stufe 3, Teil B (#2741): Szene einer Blechplakette (Negativ und Fun) - eigener Baustein, geladen erst bei
@@ -14,20 +13,20 @@ export default {
   Scene: () => (
     <>
       <rect x="18" y="62" width="66" height="20" fill="#2b2f36" />
-      {[0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map((i) => <rect key={i} x={i % 2 ? 31 : 29} y={34 + i * 4.2} width="2" height="4.2" fill="#f2f4f8" />)}
-      <path d="M29 34 H33" stroke="#f2f4f8" strokeWidth="0.6" />
-      <rect x="22" y="27" width="18" height="6" rx="1" fill="#1b1d22" stroke="#f2f4f8" strokeWidth="0.6" />
-      <Txt x={31} y={31.8} size={4.6} fill="#f2f4f8">ZIEL</Txt>
-      <Move kind="crawl" d={14} vars={{ "--x": "16px" }}>
-        <path d="M40 66 Q36 66 37 62.6 Q37 59.4 41 60 Q42 56.6 46 57.6 Q49 55.6 51 59 Q55 58.6 55 62.4 Q56 66 52 66Z" fill="#c9ced6" stroke="#7b818b" strokeWidth="0.8" opacity="0.85" />
+      {[0, 1, 2, 3, 4, 5, 6, 7, 8, 9].map((i) => [0, 1].map((c) => <rect key={`${i}${c}`} x={26 + c * 3.4} y={34 + i * 4.8} width="3.4" height="4.8" fill={(i + c) % 2 ? "#1b1d22" : "#f2f4f8"} />))}
+      {/* Zielbanner: kariert statt Schrift - auch bei 56 px erkennbar. */}
+      <rect x="20" y="25" width="26" height="9" fill="#f2f4f8" />
+      {[0, 1, 2, 3, 4, 5, 6, 7].map((i) => [0, 1].map((r) => <rect key={`b${i}${r}`} x={20 + i * 3.25} y={25 + r * 4.5} width="3.25" height="4.5" fill={(i + r) % 2 ? "#1b1d22" : "#f2f4f8"} />))}
+      <Move kind="crawl" d={14} vars={{ "--x": "14px" }}>
+        <path d="M40 70 Q34 70 35.4 65 Q35.4 60.4 41 61.2 Q42.4 56.4 48 57.8 Q52 55 55 59.8 Q61 59.2 61 64.6 Q62.4 70 56.6 70Z" fill="#c9ced6" stroke="#7b818b" strokeWidth="1.1" opacity="0.9" />
       </Move>
-      <path d="M68 70 L73 50 L78 70 M73 50 V70" stroke="#8a919b" strokeWidth="1" fill="none" />
-      <rect x="66" y="40" width="14" height="10" rx="1.4" fill="#3a3f47" />
-      <rect x="67" y="37.6" width="4" height="2.6" rx="0.6" fill="#c9ced6" />
-      <circle cx="71" cy="45" r="3" fill="#16324a" stroke="#c9ced6" strokeWidth="0.8" />
+      <path d="M64 72 L71 48 L78 72 M71 48 V72" stroke="#8a919b" strokeWidth="1.4" fill="none" />
+      <rect x="61" y="35" width="20" height="14" rx="2" fill="#3a3f47" />
+      <rect x="62.4" y="31.6" width="5.6" height="3.6" rx="0.8" fill="#c9ced6" />
+      <circle cx="71" cy="42" r="4.6" fill="#16324a" stroke="#c9ced6" strokeWidth="1.2" />
       <Tap kind="show">
-        <circle cx="69" cy="38.6" r="5" fill="#fff6cc" opacity="0.55" />
-        <circle cx="69" cy="38.6" r="2.2" fill="#ffffff" />
+        <circle cx="65.2" cy="31.6" r="7" fill="#fff6cc" opacity="0.55" />
+        <circle cx="65.2" cy="31.6" r="3" fill="#ffffff" />
       </Tap>
     </>
   ),

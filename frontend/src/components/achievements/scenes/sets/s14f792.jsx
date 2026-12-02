@@ -20,21 +20,23 @@ export default {
         <circle cx="50" cy="50.6" r="3.6" fill="#6fdc8c" />
       </Move>
       <Tap kind="hop" vars={{ "--y": "-11px" }}>
-        <Car x={32} y={74} s={0.85} body="#e5484d" />
+        <Car x={34} y={76} s={1.3} body="#e5484d" />
       </Tap>
       <Move kind="rise" d={10} vars={{ "--y": "-10px" }}>
-        <Txt x={36} y={58} size={6} fill="#cfe9ff">z</Txt>
+        <Txt x={30} y={56} size={11} fill="#cfe9ff">z</Txt>
       </Move>
       <Move kind="rise" d={10} w={4} vars={{ "--y": "-10px" }}>
-        <Txt x={40} y={55} size={4.6} fill="#cfe9ff">z</Txt>
+        <Txt x={37} y={50} size={9} fill="#cfe9ff">z</Txt>
       </Move>
       <Tap kind="shake" origin="70px 62px">
+        <g transform="translate(70 63) scale(1.4) translate(-70 -63)">
         <circle cx="66" cy="55.6" r="2.4" fill="#ffd27a" stroke="#3a2205" strokeWidth="0.6" />
         <circle cx="74" cy="55.6" r="2.4" fill="#ffd27a" stroke="#3a2205" strokeWidth="0.6" />
         <circle cx="70" cy="63" r="6.4" fill="#ffd27a" stroke="#3a2205" strokeWidth="0.8" />
         <circle cx="70" cy="63" r="4.8" fill="#fff6dc" />
         <path d="M70 63 V59.6 M70 63 L72.6 64.4" stroke="#1b1d22" strokeWidth="0.9" strokeLinecap="round" />
         <path d="M65.6 69 l-1.6 2 M74.4 69 l1.6 2" stroke="#3a2205" strokeWidth="1" />
+        </g>
       </Tap>
     </>
   ),

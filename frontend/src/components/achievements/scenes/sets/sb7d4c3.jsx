@@ -21,11 +21,10 @@ export default {
           </Move>
         </Tap>
       ))}
-      <path d="M30 74 H70 V68 M30 74 V68" stroke="#7ad3ff" strokeWidth="1.6" fill="none" strokeLinecap="round" />
+      <path d="M28 76 H72 V69 M28 76 V69" stroke="#7ad3ff" strokeWidth="2.4" fill="none" strokeLinecap="round" />
       <Move kind="sink" d={40} vars={{ "--y": "6px" }}>
-        <path d="M47 48 H53 V58 H58 L50 66 L42 58 H47Z" fill="#7ad3ff" />
+        <path d="M45 46 H55 V57 H62 L50 69 L38 57 H45Z" fill="#7ad3ff" />
       </Move>
-      <Txt x={66} y={62} size={5} fill="#cfe9ff">1 %</Txt>
     </>
   ),
   burst: {

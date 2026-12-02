@@ -11,13 +11,13 @@ export default {
   acc: "#6fdc8c",
   Scene: () => (
     <>
-      <rect x="18" y="72" width="66" height="10" fill="#22302a" />
+      <rect x="18" y="74" width="66" height="8" fill="#22302a" />
       <Tap kind="hop" vars={{ "--y": "-5px" }}>
         <Move kind="swap" d={4}>
-          <Figure x={40} y={72} s={1.3} shirt="#6fdc8c" arms="up" hat="band" hatColor="#ff5a4e" />
+          <Figure x={38} y={74} s={1.9} shirt="#6fdc8c" arms="up" hat="band" hatColor="#ff5a4e" />
         </Move>
         <Move kind="swap" d={4} w={-2}>
-          <Figure x={40} y={72} s={1.3} shirt="#6fdc8c" arms="out" hat="band" hatColor="#ff5a4e" />
+          <Figure x={38} y={74} s={1.9} shirt="#6fdc8c" arms="out" hat="band" hatColor="#ff5a4e" />
         </Move>
       </Tap>
       <rect x="64" y="33" width="5.4" height="31" rx="2.7" fill="#e8ecf2" />

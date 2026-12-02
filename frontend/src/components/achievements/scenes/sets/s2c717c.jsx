@@ -18,10 +18,10 @@ export default {
         </linearGradient>
       </defs>
       <rect x="18" y="66" width="66" height="16" fill="#2a2430" />
-      <ellipse cx="50" cy="68" rx="13" ry="2.8" fill="#3a3340" stroke="#ffd27a" strokeOpacity="0.55" strokeWidth="0.8" strokeDasharray="1.6 1.2" />
-      <rect x="49.4" y="61" width="1.2" height="6" fill="#8a7a50" />
-      <rect x="42.5" y="54" width="15" height="8" rx="1" fill="#e8dcb0" />
-      <path d="M45 57 h10 M45 59.6 h6.4" stroke="#8a7a50" strokeWidth="0.9" strokeLinecap="round" />
+      <ellipse cx="50" cy="69" rx="16" ry="3.4" fill="#3a3340" stroke="#ffd27a" strokeOpacity="0.7" strokeWidth="1.2" strokeDasharray="2 1.6" />
+      <rect x="48.8" y="60" width="2.4" height="9" fill="#8a7a50" />
+      <rect x="38" y="47" width="24" height="14" rx="1.6" fill="#e8dcb0" stroke="#8a7a50" strokeWidth="0.8" />
+      <path d="M42 52 h16 M42 56.4 h10" stroke="#8a7a50" strokeWidth="1.6" strokeLinecap="round" />
       <Tap kind="swing" origin="50px 28px" vars={{ "--a": "28deg" }}>
         <Move kind="sway" d={14} origin="50px 28px" vars={{ "--a": "14deg" }}>
           <path d="M47 28 H53 L64 68 H36Z" fill={`url(#${uid}-cone)`} />

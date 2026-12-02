@@ -17,18 +17,18 @@ export default {
         <rect x="52" y="50" width="14" height="14" />
       </g>
       <g>
-        <Txt x={45} y={42} size={7} fill="#8a919b">1</Txt>
-        <Txt x={31} y={52} size={7} fill="#8a919b">2</Txt>
-        <Txt x={59} y={58} size={7} fill="#8a919b">3</Txt>
+        <Txt x={45} y={45} size={11} fill="#9aa1aa">1</Txt>
+        <Txt x={31} y={55} size={11} fill="#9aa1aa">2</Txt>
+        <Txt x={59} y={61} size={11} fill="#9aa1aa">3</Txt>
       </g>
       <rect x="18" y="64" width="66" height="18" fill="#23262c" />
       <rect x="68" y="60" width="14" height="4" fill="#2a2d33" />
-      <Tap kind="swing" origin="75px 30px" vars={{ "--a": "26deg" }}>
-        <Move kind="sway" d={12} origin="75px 30px" vars={{ "--a": "8deg" }}>
-          <path d="M75 30 L75 44" stroke="#c8231b" strokeWidth="1.4" />
-          <circle cx="75" cy="49" r="6" fill="#a8693a" stroke="#5e3517" strokeWidth="1" />
-          <path d="M71.4 47 q3.6 -1.4 7.2 0 M71 50.4 q4 -1 8 0" stroke="#5e3517" strokeWidth="0.5" fill="none" opacity="0.7" />
-          <Txt x={75} y={51.8} size={7} fill="#fff2d8">4</Txt>
+      <Tap kind="swing" origin="75px 28px" vars={{ "--a": "26deg" }}>
+        <Move kind="sway" d={12} origin="75px 28px" vars={{ "--a": "8deg" }}>
+          <path d="M75 28 L75 40" stroke="#c8231b" strokeWidth="2" />
+          <circle cx="75" cy="48" r="8.4" fill="#a8693a" stroke="#5e3517" strokeWidth="1.2" />
+          <path d="M69.6 45 q5.4 -2 10.8 0 M69 51.6 q6 -1.4 12 0" stroke="#5e3517" strokeWidth="0.7" fill="none" opacity="0.7" />
+          <Txt x={75} y={52} size={12} fill="#fff2d8">4</Txt>
         </Move>
       </Tap>
     </>

@@ -12,18 +12,16 @@ export default {
   field: ["#1e1a2a", "#0f0d16"],
   Scene: () => (
     <>
-      <path d="M26 58 Q44 30 64 58" stroke="#8a919b" strokeWidth="0.8" strokeDasharray="1.5 2" fill="none" opacity="0.55" />
-      <Tap kind="squeeze" origin="66px 68px">
-        <path d="M50 73 Q48 62 57 61 H75 Q84 62 82 73 Q66 77 50 73Z" fill="#e8dcf8" stroke="#a48ad6" strokeWidth="1" />
-        <path d="M54 64 Q66 66 78 64" stroke="#c9b6ff" strokeWidth="0.8" fill="none" />
-        <circle cx="56" cy="70" r="0.8" fill="#a48ad6" />
-        <circle cx="77" cy="70" r="0.8" fill="#a48ad6" />
+      <path d="M30 50 Q48 24 68 56" stroke="#8a919b" strokeWidth="1.2" strokeDasharray="2 2.4" fill="none" opacity="0.6" />
+      <Tap kind="squeeze" origin="68px 70px">
+        <path d="M57 75 Q55 65 62 64.4 H75 Q82 65 80 75 Q68 78 57 75Z" fill="#e8dcf8" stroke="#a48ad6" strokeWidth="1.2" />
+        <path d="M60 67 Q68 69 77 67" stroke="#c9b6ff" strokeWidth="1" fill="none" />
       </Tap>
-      <Move kind="arc" d={14} vars={{ "--x": "34px", "--y": "-16px" }}>
-        <Controller x={28} y={58} s={0.6} fill="#5a6474" />
+      <Move kind="arc" d={14} vars={{ "--x": "36px", "--y": "-14px" }}>
+        <Controller x={30} y={52} s={0.8} fill="#5a6474" />
       </Move>
       <Tap kind="drop">
-        <Controller x={66} y={63} s={0.55} fill="#5a6474" />
+        <Controller x={68} y={64} s={0.7} fill="#5a6474" />
       </Tap>
     </>
   ),

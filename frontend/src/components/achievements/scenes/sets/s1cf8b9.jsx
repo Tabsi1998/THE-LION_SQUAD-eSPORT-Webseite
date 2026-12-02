@@ -14,18 +14,20 @@ export default {
     <>
       {[[26, 32], [66, 30], [74, 44], [58, 38]].map(([x, y]) => <circle key={x} cx={x} cy={y} r="0.7" fill="#cfd8ff" opacity="0.7" />)}
       <Ground y={70} />
-      <path d="M38 69 q3 -2 6 0 t6 0 t6 0 t6 0 t6 0 t6 0 t6 0" stroke="#c9a46a" strokeWidth="1" fill="none" strokeDasharray="2 1" />
-      <Move kind="crawl" d={34} vars={{ "--x": "-36px" }}>
-        <circle cx="79" cy="69" r="1.7" fill="#ffd27a" />
-        <path d="M79 65.6 v-1.6 M82 67 l1.2 -1 M76 67 l-1.2 -1" stroke="#ffd27a" strokeWidth="0.8" strokeLinecap="round" />
+      <path d="M42 69 q3 -2.4 6 0 t6 0 t6 0 t6 0 t6 0 t6 0" stroke="#c9a46a" strokeWidth="1.6" fill="none" strokeDasharray="2.4 1.2" />
+      <Move kind="crawl" d={34} vars={{ "--x": "-32px" }}>
+        <circle cx="79" cy="69" r="2.6" fill="#ffd27a" />
+        <path d="M79 64.4 v-2.4 M83 66.4 l1.8 -1.4 M75 66.4 l-1.8 -1.4" stroke="#ffd27a" strokeWidth="1.3" strokeLinecap="round" />
       </Move>
       <Tap kind="hop" vars={{ "--y": "-12px" }}>
-        <path d="M36 36 C42 42 42 55 40.4 62 H31.6 C30 55 30 42 36 36Z" fill="#e8ecf2" stroke="#8a919b" strokeWidth="0.8" />
-        <circle cx="36" cy="48" r="2.6" fill="#7ad3ff" stroke="#5b616b" strokeWidth="0.7" />
-        <path d="M32.4 55 L27.6 64 L32 62.2Z M39.6 55 L44.4 64 L40 62.2Z" fill="#e5484d" />
-        <rect x="33.2" y="62" width="5.6" height="2.6" rx="0.6" fill="#5b616b" />
+        <g transform="translate(36 66) scale(1.35) translate(-36 -66)">
+          <path d="M36 36 C42 42 42 55 40.4 62 H31.6 C30 55 30 42 36 36Z" fill="#e8ecf2" stroke="#8a919b" strokeWidth="0.8" />
+          <circle cx="36" cy="48" r="2.6" fill="#7ad3ff" stroke="#5b616b" strokeWidth="0.7" />
+          <path d="M32.4 55 L27.6 64 L32 62.2Z M39.6 55 L44.4 64 L40 62.2Z" fill="#e5484d" />
+          <rect x="33.2" y="62" width="5.6" height="2.6" rx="0.6" fill="#5b616b" />
+        </g>
       </Tap>
-      <path d="M31 70 L33 65 M41 70 L39 65" stroke="#8a919b" strokeWidth="1" />
+      <path d="M29 70 L32 66 M43 70 L40 66" stroke="#8a919b" strokeWidth="1.4" />
     </>
   ),
   burst: {

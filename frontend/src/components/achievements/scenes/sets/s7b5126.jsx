@@ -14,20 +14,20 @@ export default {
   Scene: () => (
     <>
       <rect x="18" y="58" width="66" height="24" fill="#2b2f36" />
-      {[0, 1, 2, 3, 4, 5].map((i) => <rect key={i} x={i % 2 ? 58 : 60} y={58 + i * 3.6} width="2" height="3.6" fill="#f2f4f8" />)}
-      <circle cx="28" cy="34" r="5" fill="#1b1d22" stroke="#b48cff" strokeWidth="1" />
-      <Txt x={28} y={36.6} size={7} fill="#e9dcff">R</Txt>
-      <path d="M70 28 V52" stroke="#c9ced6" strokeWidth="1.2" />
-      <Tap kind="spin" origin="70px 36px" vars={{ "--a": "180deg" }}>
+      {[0, 1, 2, 3, 4, 5].map((i) => <rect key={i} x={i % 2 ? 36 : 39} y={58 + i * 4} width="3" height="4" fill="#f2f4f8" />)}
+      <circle cx="29" cy="35" r="8" fill="#1b1d22" stroke="#b48cff" strokeWidth="1.6" />
+      <Txt x={29} y={39.4} size={13} fill="#e9dcff">R</Txt>
+      <path d="M68 28 V56" stroke="#c9ced6" strokeWidth="1.6" />
+      <Tap kind="spin" origin="68px 35px" vars={{ "--a": "180deg" }}>
         <g>
-          {[0, 1, 2, 3].map((c) => [0, 1, 2].map((r) => <rect key={`${c}${r}`} x={70 + c * 2.6} y={28 + r * 2.6} width="2.6" height="2.6" fill={(c + r) % 2 ? "#1b1d22" : "#f2f4f8"} />))}
+          {[0, 1, 2, 3].map((c) => [0, 1, 2].map((r) => <rect key={`${c}${r}`} x={68 + c * 3.6} y={28 + r * 3.6} width="3.6" height="3.6" fill={(c + r) % 2 ? "#1b1d22" : "#f2f4f8"} />))}
         </g>
       </Tap>
-      <Move kind="crawl" d={32} vars={{ "--x": "-22px" }}>
-        <Car x={66} y={74} s={0.95} body="#b48cff" />
+      <Move kind="crawl" d={32} vars={{ "--x": "-18px" }}>
+        <Car x={62} y={77} s={1.35} body="#b48cff" />
         <Move kind="flash" d={3}>
-          <rect x="52.2" y="66.6" width="1.6" height="2.4" fill="#f2f4f8" />
-          <rect x="52.2" y="69.2" width="1.6" height="1.6" fill="#ff5a4e" />
+          <rect x="42.6" y="67.6" width="2.4" height="3" fill="#f2f4f8" />
+          <rect x="42.6" y="70.8" width="2.4" height="2.4" fill="#ff5a4e" />
         </Move>
       </Move>
     </>

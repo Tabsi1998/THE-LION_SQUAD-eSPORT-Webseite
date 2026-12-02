@@ -12,9 +12,9 @@ export default {
   field: ["#1b1622", "#0d0b12"],
   Scene: () => (
     <>
-      <Txt x={21} y={31.2} size={4.6} fill="#ff8f70" anchor="start">BOSS</Txt>
-      <rect x="33" y="27.4" width="44" height="4.6" rx="1.2" fill="#2a2f38" stroke="#5b616b" strokeWidth="0.6" />
-      <rect x="33.8" y="28.2" width="40" height="3" rx="0.6" fill="#e5484d" />
+      <Txt x={20} y={34.4} size={9.5} fill="#ff8f70" anchor="start">BOSS</Txt>
+      <rect x="43" y="27" width="37" height="8" rx="1.6" fill="#2a2f38" stroke="#5b616b" strokeWidth="0.8" />
+      <rect x="44.2" y="28.2" width="32" height="5.6" rx="1" fill="#e5484d" />
       <circle cx="50" cy="66" r="2.6" fill="#7ad3ff" />
       {[9, 16, 23].map((r, i) => (
         <Tap key={r} kind="dim" w={i}>
@@ -23,7 +23,7 @@ export default {
           </Move>
         </Tap>
       ))}
-      <Txt x={72} y={74} size={5} fill="#8a919b">ms</Txt>
+      
     </>
   ),
   burst: {

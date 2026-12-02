@@ -14,18 +14,18 @@ export default {
   field: ["#1a1a2a", "#0c0c16"],
   Scene: () => (
     <>
-      <path d="M14 74 Q50 58 88 74" stroke="#30343d" strokeWidth="10" fill="none" />
-      <path d="M14 74 Q50 58 88 74" stroke="#8a919b" strokeWidth="0.6" fill="none" strokeDasharray="3 3" />
+      <rect x="18" y="68" width="66" height="14" fill="#30343d" />
+      <path d="M18 75 H84" stroke="#8a919b" strokeWidth="1" fill="none" strokeDasharray="3 3" />
       <Tap kind="hide">
-        <Move kind="crawl" d={22} vars={{ "--x": "30px" }}>
-          <Car x={34} y={66} s={0.75} body="#c9b6ff" ghost />
+        <Move kind="crawl" d={22} vars={{ "--x": "14px" }}>
+          <Car x={36} y={70} s={1.2} body="#d9c9ff" ghost />
         </Move>
       </Tap>
-      <path d="M66 70 L72 50 L78 70 M72 50 V70" stroke="#8a919b" strokeWidth="1" fill="none" />
-      <rect x="64.6" y="40" width="14.8" height="10" rx="1.4" fill="#3a3f47" />
-      <rect x="74" y="37.6" width="4" height="2.6" rx="0.6" fill="#c9ced6" />
-      <circle cx="70" cy="45" r="3.2" fill="#16324a" stroke="#c9ced6" strokeWidth="0.8" />
-      <circle cx="69" cy="44" r="0.9" fill="#ffffff" opacity="0.8" />
+      <path d="M64 70 L71 47 L78 70 M71 47 V70" stroke="#8a919b" strokeWidth="1.4" fill="none" />
+      <rect x="61" y="34" width="20" height="14" rx="2" fill="#3a3f47" />
+      <rect x="73" y="30.8" width="5.6" height="3.6" rx="0.8" fill="#c9ced6" />
+      <circle cx="68" cy="41" r="4.6" fill="#16324a" stroke="#c9ced6" strokeWidth="1.2" />
+      <circle cx="66.6" cy="39.6" r="1.3" fill="#ffffff" opacity="0.8" />
     </>
   ),
   burst: {

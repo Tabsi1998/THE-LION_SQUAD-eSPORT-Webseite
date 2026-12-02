@@ -12,10 +12,10 @@ export default {
   field: ["#151b26", "#0a0d13"],
   Scene: () => (
     <>
-      <Controller x={44} y={60} s={1.25} fill="#3b4250" light="#1b1d22" />
+      <Controller x={44} y={60} s={1.75} fill="#3b4250" light="#1b1d22" />
       <Tap kind="dim">
-        <circle cx="44" cy="55.5" r="1.1" fill="#7ad3ff" />
-        <circle cx="44" cy="55.5" r="2.2" fill="#7ad3ff" opacity="0.25" />
+        <circle cx="44" cy="53.7" r="1.5" fill="#7ad3ff" />
+        <circle cx="44" cy="53.7" r="3" fill="#7ad3ff" opacity="0.25" />
       </Tap>
       <rect x="58" y="30" width="18" height="9" rx="1.6" fill="none" stroke="#e8ecf2" strokeWidth="1.1" />
       <rect x="76" y="32.6" width="2" height="3.8" rx="0.6" fill="#e8ecf2" />

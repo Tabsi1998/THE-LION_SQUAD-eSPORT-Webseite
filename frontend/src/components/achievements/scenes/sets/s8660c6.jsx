@@ -12,10 +12,11 @@ export default {
   Scene: () => (
     <>
       <rect x="18" y="76" width="66" height="6" fill="#23262c" />
+      <g transform="translate(50 76) scale(1.2) translate(-50 -76)">
       <rect x="25" y="62" width="16" height="14" fill="#5b616b" />
       <rect x="41" y="54" width="18" height="22" fill="#8a919b" />
       <rect x="59" y="66" width="16" height="10" fill="#4a4f57" />
-      <Txt x={50} y={66} size={8} fill="#1b1d22">1</Txt>
+      <Txt x={50} y={67} size={9} fill="#1b1d22">1</Txt>
       <Tap kind="hop" w={2} vars={{ "--y": "-3px" }}>
         <Figure x={47} y={54} s={1.15} shirt="#7ad3ff" arms="up" hat="band" hatColor="#ff5a4e" />
       </Tap>
@@ -28,6 +29,7 @@ export default {
       </Tap>
       <Glint x={64} y={35} r={3.2} w={2} />
       <Glint x={51} y={33} r={2.2} w={6} />
+      </g>
     </>
   ),
   burst: {

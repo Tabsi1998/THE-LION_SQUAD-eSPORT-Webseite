@@ -26,17 +26,17 @@ export default {
     <>
       <Tap kind="squeeze" origin="50px 46px">
         <Move kind="swap" d={6}>
-          <Win x={23} y={30} bar="#7ad3ff" body="#1a3552" />
+          <Win x={22} y={27} bar="#7ad3ff" body="#1a3552" />
         </Move>
         <Move kind="swap" d={6} w={-3}>
-          <Win x={43} y={38} bar="#ff9a3c" body="#3a2a1a" />
+          <Win x={44} y={36} bar="#ff9a3c" body="#3a2a1a" />
         </Move>
       </Tap>
-      <rect x="18" y="70" width="66" height="12" fill="#1b1d22" />
-      <rect x="24" y="72" width="11" height="6" rx="1" fill="#3a3f47" stroke="#8a919b" strokeWidth="0.6" />
-      <Txt x={29.5} y={76.6} size={4} fill="#e8ecf2">Alt</Txt>
-      <rect x="37" y="72" width="11" height="6" rx="1" fill="#3a3f47" stroke="#8a919b" strokeWidth="0.6" />
-      <Txt x={42.5} y={76.6} size={4} fill="#e8ecf2">Tab</Txt>
+      <rect x="18" y="64" width="66" height="18" fill="#1b1d22" />
+      <rect x="22" y="66" width="22" height="12" rx="1.6" fill="#3a3f47" stroke="#8a919b" strokeWidth="0.8" />
+      <Txt x={33} y={75.4} size={9.5} fill="#e8ecf2">Alt</Txt>
+      <rect x="47" y="66" width="22" height="12" rx="1.6" fill="#3a3f47" stroke="#8a919b" strokeWidth="0.8" />
+      <Txt x={58} y={75.4} size={9.5} fill="#e8ecf2">Tab</Txt>
     </>
   ),
   burst: {
