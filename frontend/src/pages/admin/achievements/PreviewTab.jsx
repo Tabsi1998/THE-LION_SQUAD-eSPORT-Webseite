@@ -209,11 +209,25 @@ export function PlaqueGallery({ animate = true, initiallyOpen = false }) {
         <h2 className="tls-type-section">Blechplaketten</h2>
         <span className="tls-type-label text-quiet">{plaques.length} · antippen spielt die Szene</span>
       </div>
+      {/* Echtgröße (56 px wie im Profil): so sehen die Plaketten bei den Nutzern aus - für die Abnahme. */}
+      <div className="mb-6 rounded-sm border border-white/10 bg-[#0F0F10] p-3" data-testid="preview-plaques-actual">
+        <h3 className="tls-type-label text-white/60 mb-2">Echtgröße · 56 px wie im Profil</h3>
+        <div className="flex flex-wrap gap-2">
+          {sections.flatMap((section) => section.items).map((scene) => {
+            const name = byScene[scene.id]?.tier.name || "Plakette";
+            return (
+              <button key={scene.id} type="button" onClick={(event) => playSceneTap(event.currentTarget, scene.id)} aria-label={`${name} antippen`} title={name} data-testid={`preview-plaque-actual-${scene.id}`} className="tls-medal-hover rounded-sm">
+                <Badge material="bronze" negative scene={scene.id} size={56} animate={animate} title={name} />
+              </button>
+            );
+          })}
+        </div>
+      </div>
       <div className="space-y-6">
         {sections.map((section) => (
           <div key={section.group || "ohne"} data-testid="preview-plaque-group">
             <h3 className="tls-type-label text-white/60 mb-2">{section.title} · {section.items.length}</h3>
-            <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6 gap-3">
+            <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-3">
               {section.items.map((scene) => {
                 const name = byScene[scene.id]?.tier.name || "Plakette";
                 return (
@@ -225,7 +239,7 @@ export function PlaqueGallery({ animate = true, initiallyOpen = false }) {
                     data-testid={`preview-plaque-${scene.id}`}
                     className="tls-medal-hover flex flex-col items-center gap-2 border border-white/10 rounded-sm bg-[#0F0F10] p-3 hover:border-white/25"
                   >
-                    <Badge material="bronze" negative scene={scene.id} size="xl" animate={animate} title={name} />
+                    <Badge material="bronze" negative scene={scene.id} size={128} animate={animate} title={name} />
                     <span className="tls-type-label text-white/70 text-center tls-wrap">{name}</span>
                   </button>
                 );

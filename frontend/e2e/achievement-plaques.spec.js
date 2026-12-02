@@ -240,3 +240,24 @@ test.describe("Blechplaketten (#2741, Teil B)", () => {
     });
   }
 });
+
+test.describe("Blechplaketten in Echtgröße (#2741, Teil B)", () => {
+  // Ein Bildpunkt je CSS-Pixel: so groß, wie Nutzer die Plaketten im Profil sehen (56 px).
+  test.use({ deviceScaleFactor: 1 });
+
+  test("die Vorschau zeigt alle 50 zusätzlich in Echtgröße", async ({ page }, testInfo) => {
+    await page.setViewportSize({ width: 1440, height: 1000 });
+    await mockAdmin(page);
+    await page.goto("/admin/achievements/preview");
+    await page.getByTestId("preview-plaques-open").click();
+    const row = page.getByTestId("preview-plaques-actual");
+    for (const tier of CATALOG.tiers) {
+      const svg = page.getByTestId(`preview-plaque-actual-${tier.scene_id}`).locator("svg");
+      await expect(svg).toHaveAttribute("data-shape", "plaque");
+      expect(Math.round((await svg.boundingBox()).width)).toBe(56);
+    }
+    await row.scrollIntoViewIfNeeded();
+    await page.waitForTimeout(600);
+    await keep(testInfo, "galerie-plaketten-echtgroesse.png", await row.screenshot());
+  });
+});
