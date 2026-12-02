@@ -10,6 +10,7 @@ import { useProgressiveCount } from "../../lib/progressive";
 import { colors, radius } from "../../theme";
 import { Badge } from "../Badge";
 import { materialColor, materialName } from "../badgeArt";
+import { MedalTap } from "../MedalTap";
 import { earnedOnlyGroups } from "../showcase/model";
 import { type PinnedAward, categoryProgress } from "./model";
 
@@ -45,7 +46,9 @@ export function PinnedAwardsCard({ pinned, onShowAll }: { pinned: PinnedAward[];
         const color = materialColor(award);
         return (
           <View key={award.code} style={[styles.pinnedRow, { borderColor: `${color}55` }]} testID={`profile-pinned-${award.code}`}>
-            <Badge material={award.material} level={award.level} rank={award.rank} art={award.art} icon={award.icon || award.group_icon} size={44} />
+            <MedalTap award={award} testID={`profile-pinned-${award.code}-medal`}>
+              <Badge material={award.material} level={award.level} art={award.art} icon={award.icon || award.group_icon} size={44} />
+            </MedalTap>
             <View style={styles.flex}>
               <Text style={[styles.kicker, { color }]} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.7}>{materialName(award)}</Text>
               <Text style={styles.name}>{award.name}</Text>
