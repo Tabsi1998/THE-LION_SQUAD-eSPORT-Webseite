@@ -170,9 +170,9 @@ describe("Verleihung neu (#2740)", () => {
 
   it("Texte: Zähler, Zeile über dem Namen, Sammel-Überschrift", () => {
     expect(counterText(1, 5)).toBe("2 von 5");
-    expect(materialLabel(tier("g", "gold", 5, "match"))).toBe("Gold V");
+    expect(materialLabel(tier("g", "gold", 5, "match"))).toBe("Gold");
     expect(materialLabel(tier("l", "legendary", 8, "special"))).toBe("Legendär");
-    expect(itemEyebrow(tier("g", "gold", 5, "match"), "single")).toBe("Neue Stufe · Gold V");
+    expect(itemEyebrow(tier("g", "gold", 5, "match"), "single")).toBe("Neue Stufe · Gold");
     expect(itemEyebrow(tier("l", "legendary", 8, "special"), "legendary")).toBe("Legendär");
     expect(itemEyebrow(tier("h", "hidden", 9, "hidden"), "single")).toBe("Geheimnis gelüftet");
     expect(itemEyebrow(tier("f", "wood", 1, "match"), "first")).toBe("Dein erster Erfolg");
