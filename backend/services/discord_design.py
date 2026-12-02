@@ -169,7 +169,9 @@ KINDS: dict[str, dict] = {
     },
     "achievement_week": {
         "label": "Erfolg der Woche", "group": "Angeheftete Einbettungen",
-        "hint": "Die seltenste Freischaltung der letzten Woche – nur Personen mit öffentlichem Profil.",
+        "hint": "Die seltenste Freischaltung der letzten Woche – nur Personen mit öffentlichem Profil. Das Teilen-Bild mit der "
+                "Medaille steht immer als großes Bild darunter; „image“: false schaltet es ab.",
+        "image_by_default": True,
         "placeholders": {
             "achievement": ("Name des Erfolgs", "text", "Eiserner Löwe"),
             "description": ("Beschreibung des Erfolgs", "text", "365 Tage in Folge angemeldet."),
@@ -481,7 +483,12 @@ def render(kind: str, template: dict, values: dict, rows: list[dict] | None = No
     if fields:
         embed["fields"] = fields
     for key in ("thumbnail", "image"):
-        part = template.get(key) if isinstance(template.get(key), dict) else {}
+        raw = template.get(key)
+        if key == "image" and key not in template and spec.get("image_by_default"):
+            # Das große Bild ist ein eigenes Feld (#2743): Eine gespeicherte Gestaltung ohne „image“ (älter als das Bild)
+            # zeigt es trotzdem wie der Standard - abschalten geht nur ausdrücklich mit „image“: false.
+            raw = spec["default"].get("image")
+        part = raw if isinstance(raw, dict) else {}
         link = public_url(fill(part.get("url"), values, kinds, escape=False))
         if link:
             embed[key] = {"url": link}
