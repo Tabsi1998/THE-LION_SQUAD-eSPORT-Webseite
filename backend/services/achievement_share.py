@@ -26,6 +26,8 @@ logger = logging.getLogger("tls.achievements.share")
 
 WIDTH, HEIGHT = share_image.WIDE
 BACKGROUND = share_image.BACKGROUND
+# Der Vereinsname exakt so, wie der Verein heißt - nie gekürzt, nie in Großbuchstaben (das „e“ bleibt klein).
+CLUB_NAME = "THE LION SQUAD - eSPORTS"
 ROMAN = {1: "I", 2: "II", 3: "III", 4: "IV", 5: "V", 6: "VI", 7: "VII", 9: "?"}  # Rang 8 (Legendär) = gezeichneter Stern
 
 
@@ -69,14 +71,14 @@ async def share_payload(db, award_id: str, viewer: dict | None = None) -> dict |
     return {
         "award_id": award_id, "tier_code": tier["code"], "name": names.name_for(tier, form), "description": tier.get("description"),
         "group_code": group["code"], "group_name": names.name_for(group, form), "category": category_v2(group.get("category")),
-        "hidden": bool(group.get("hidden")), "icon": tier.get("icon") or group.get("icon"), "art": tier.get("art"), **({"scene_id": group["scene_id"]} if group.get("scene_id") else {}),
+        "hidden": bool(group.get("hidden")), "icon": tier.get("icon") or group.get("icon"), "art": tier.get("art") or group.get("art"), **({"scene_id": group["scene_id"]} if group.get("scene_id") else {}),
         "material": material, "material_name": tier.get("material_name") or MATERIALS.get(material, {}).get("name"),
         "material_color": brand_or_default(tier.get("material_color"), MATERIALS.get(material, {}).get("color", "#FFD700")),
         **({"band_year": band_year} if band_year else {}),
         "rank": int(tier.get("rank") or 0), "level": tier.get("level"), "points": int(tier.get("points") or 0),
         "earned_at": award.get("earned_at"), "holders": rare["holders"], "percent": rare["percent"],
         "user": {"id": user["id"], "username": user.get("username"), "display_name": user.get("display_name") or user.get("username") or "Spieler", "avatar_url": user.get("avatar_url")},
-        "club_name": branding.get("club_name") or "THE LION SQUAD",
+        "club_name": branding.get("club_name") or CLUB_NAME,
         "path": f"/achievements/a/{award_id}", "image_path": f"/api/achievements/share/{award_id}.png",
     }
 
@@ -103,6 +105,11 @@ def render_card(payload: dict) -> bytes:
     except Exception:  # noqa: BLE001 - lieber der alte Stil als gar kein Bild
         logger.exception("[achievements] Teilen-Karte mit Medaille fehlgeschlagen - Rückfall auf den alten Stil")
     return render_classic_card(payload)
+
+
+def _club(payload: dict) -> str:
+    """Der Vereinsname aus dem Branding, exakt wie gespeichert - kein ``upper()``: aus „eSPORTS“ würde sonst „ESPORTS“."""
+    return str(payload.get("club_name") or "").strip() or CLUB_NAME
 
 
 def _award_year(earned_at) -> str | None:
@@ -209,8 +216,11 @@ def _medal_card(payload: dict, art: Image.Image) -> bytes:
     left, right = 600, WIDTH - 72
     max_width = right - left
     kicker_font = _font(26)
-    kicker = _ellipsis(draw, share_image.spaced(str(payload.get("group_name") or "Erfolg")).upper(), kicker_font, max_width)
     name = str(payload.get("name") or "")
+    group = str(payload.get("group_name") or "Erfolg")
+    # Heißt die Gruppe wie die Stufe (Legendär „Ehrenlöwe“), stünde der Name zweimal da - dann ohne Kicker.
+    kicker = "" if group.strip().casefold() == name.strip().casefold() else \
+        _ellipsis(draw, share_image.spaced(group).upper(), kicker_font, max_width)
     name_font = _fit(draw, name, 78, max_width, min_size=42)
     name_text = _ellipsis(draw, name, name_font, max_width)
     label = str(look["label"] or "")
@@ -222,9 +232,10 @@ def _medal_card(payload: dict, art: Image.Image) -> bytes:
     date_font = _font(26, bold=False)
 
     name_box = draw.textbbox((0, 0), name_text or "M", font=name_font)
-    heights = [34, name_box[3] + 18, (54 if label else 0), len(lines) * 36 + (14 if lines else 0), 44]
+    heights = [34 if kicker else 0, name_box[3] + 18, (54 if label else 0), len(lines) * 36 + (14 if lines else 0), 44]
     y = max(70, 300 - sum(heights) // 2)
-    draw.text((left, y), kicker, font=kicker_font, fill=look["kicker"])
+    if kicker:
+        draw.text((left, y), kicker, font=kicker_font, fill=look["kicker"])
     y += heights[0]
     draw.text((left, y), name_text, font=name_font, fill=(255, 255, 255, 255))
     y += heights[1]
@@ -250,7 +261,7 @@ def _medal_card(payload: dict, art: Image.Image) -> bytes:
         draw.text((left + draw.textlength(person, font=person_font) + 22, y + 9), stamp, font=date_font, fill=(255, 255, 255, 135))
 
     foot_font = _font(22)
-    draw.text((left, HEIGHT - 86), str(payload.get("club_name") or "THE LION SQUAD").upper(), font=foot_font, fill=(255, 255, 255, 150))
+    draw.text((left, HEIGHT - 86), _club(payload), font=foot_font, fill=(255, 255, 255, 150))
     percent = float(payload.get("percent") or 0.0)
     holders = int(payload.get("holders") or 0)
     points = int(payload.get("points") or 0)
@@ -302,7 +313,7 @@ def render_classic_card(payload: dict) -> bytes:
     left, right = 470, WIDTH - 70
     max_width = right - left
     kicker_font = _font(24)
-    draw.text((left, 96), "ACHIEVEMENT FREIGESCHALTET", font=kicker_font, fill=color)
+    draw.text((left, 96), "ERFOLG FREIGESCHALTET", font=kicker_font, fill=color)
     group_font = _font(30, bold=False)
     draw.text((left, 140), _ellipsis(draw, str(payload.get("group_name") or ""), group_font, max_width), font=group_font, fill=(255, 255, 255, 170))
     name = str(payload.get("name") or "")
@@ -328,7 +339,7 @@ def render_classic_card(payload: dict) -> bytes:
 
     # Fußzeile: Verein links, Punkte und Seltenheit rechts
     foot_font = _font(24)
-    draw.text((70, HEIGHT - 92), str(payload.get("club_name") or "THE LION SQUAD").upper(), font=foot_font, fill=(255, 255, 255, 160))
+    draw.text((70, HEIGHT - 92), _club(payload), font=foot_font, fill=(255, 255, 255, 160))
     percent = float(payload.get("percent") or 0.0)
     holders = int(payload.get("holders") or 0)
     rare_text = f"+{int(payload.get('points') or 0)} Punkte · {('%.1f' % percent).replace('.', ',')} % haben das" if holders else f"+{int(payload.get('points') or 0)} Punkte"
