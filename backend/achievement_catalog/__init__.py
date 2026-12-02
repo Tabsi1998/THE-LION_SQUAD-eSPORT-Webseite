@@ -109,5 +109,10 @@ _GROUPS_BY_CODE = {g["code"]: g for g in ACHIEVEMENT_GROUPS}
 for _tier in ACHIEVEMENT_TIERS:
     _tier.update(annotate_tier(_tier, _GROUPS_BY_CODE.get(_tier.get("group_code"))))
 
+# Szenen der Blechplaketten (#2741, Teil B): je Negativ- und Fun-Stufe eine neutrale Kennung.
+from .negative_scenes import NEGATIVE_SCENE_IDS, SECRET_NEGATIVE_GROUPS, apply_negative_scenes  # noqa: E402,F401
+
+apply_negative_scenes(ACHIEVEMENT_TIERS)
+
 GROUP_BY_CODE = {g["code"]: g for g in ACHIEVEMENT_GROUPS}
 TIER_BY_CODE = {t["code"]: t for t in ACHIEVEMENT_TIERS}

@@ -923,7 +923,7 @@ async def admin_list_negative_awards(me: dict = Depends(require_area("content"))
     user_ids = list({a["user_id"] for a in awards})
     users = {u["id"]: u for u in await db.users.find(
         {"id": {"$in": user_ids}}, {"_id": 0, "id": 1, "username": 1, "display_name": 1, "email": 1}).to_list(500)}
-    tiers_map = {t["code"]: t async for t in db.achievements.find({}, {"_id": 0, "code": 1, "name": 1, "group_code": 1, "icon": 1, "art": 1, "material": 1})}
+    tiers_map = {t["code"]: t async for t in db.achievements.find({}, {"_id": 0, "code": 1, "name": 1, "group_code": 1, "icon": 1, "art": 1, "material": 1, "scene_id": 1})}
     out = []
     for a in awards:
         u = users.get(a["user_id"])
@@ -936,6 +936,8 @@ async def admin_list_negative_awards(me: dict = Depends(require_area("content"))
             "tier_name": t.get("name"),
             "group_code": a.get("group_code"),
             "art": t.get("art"), "icon": t.get("icon"), "material": t.get("material") or "hidden",
+            # Die Plakette mit ihrer Szene (#2741, Teil B) - die Verwaltung sieht jede Vergabe.
+            **({"scene_id": t["scene_id"]} if t.get("scene_id") else {}),
             "earned_at": a["earned_at"],
             # Nur, was die Liste zeigt (#2740): Notiz, ob sie für die Person sichtbar ist und ob von Hand - nie der Grund
             # (``reason`` mit Turniernamen), den sieht nur die Person selbst.
