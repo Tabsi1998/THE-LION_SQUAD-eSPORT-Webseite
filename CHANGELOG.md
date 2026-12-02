@@ -1,5 +1,28 @@
 # Changelog
 
+## 1.122.0 (02.12.2026)
+
+### Neu
+
+* **discord:** Erfolg der Woche und Glückwunsch-Nachricht mit dem neuen Teilen-Bild
+* **erfolge:** jede Plakette mit eigenem Moment beim Antippen
+* **erfolge:** Negativ- und Fun-Stufen als Blechplakette mit eigener Szene
+* **erfolge:** Teilen-Bild zeigt die echte Medaille, das Wappen bzw. die Szene
+* **verwaltung:** Vorschau aller Plaketten groß und in Echtgröße, Szene im Reiter Negativ
+
+### Fehlerbehebungen
+
+* **erfolge:** „Einzeln ansehen“ zählt nie über den letzten Erfolg hinaus
+* **erfolge:** kompakte Stufen am Handy mit Punkten und Datum unter dem Text
+* **erfolge:** Start-Kachel zeigt Wappen und Szene der letzten Vergabe
+* **erfolge:** Teilen-Karte geheimer Erfolge nur für Finder, nie im Cache
+* **erfolge:** Vereinsname auf dem Teilen-Bild exakt „THE LION SQUAD - eSPORTS“
+* **erfolge:** Verleihung nennt die Stufe ohne Zahl – „Gold“ statt „Gold V“
+
+### Schneller
+
+* **erfolge:** Teilen-Bild blockiert den Server nicht mehr
+
 ## 1.121.0 (02.12.2026)
 
 ### Neu

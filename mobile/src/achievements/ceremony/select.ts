@@ -1,15 +1,29 @@
-import { MATERIAL_LOOKS } from "../badgeArt.generated";
+import { IMPACTS, LEGENDARY_IMPACT_MS, MATERIAL_LOOKS, STACK_MIN } from "../badgeArt.generated";
 import { materialForLevel } from "../badgeArt";
 
 // Erfolge II (E13, #623): welcher Ablauf für welches Paket - dieselben Regeln wie im Web
 // (frontend/src/components/achievements/ceremony/select.js). Reine Funktionen, damit die Auswahl testbar
-// bleibt: Material und Kategorie der höchsten Stufe bestimmen Look und Bewegung, das Paket und sein
-// Kontext den Sonderablauf. Negatives bekommt nie eine Zeremonie.
+// bleibt. Seit „Erfolge neu, Stufe 4“ (#2742, wie Stufe 2 im Web #2740): wie die Medaille auf die Bühne kommt, hängt am
+// Material, nicht mehr an der Kategorie - Holz bis Diamant schlagen ein (IMPACTS aus dem Web), Legendär rollt Banner ab,
+// Geheim kommt aus dem Rauch. Ab zwei Erfolgen immer erst die Sammel-Verleihung mit „Einzeln ansehen“. Negatives bekommt
+// nie eine Zeremonie.
+
+export { IMPACTS, STACK_MIN };
+
+/** Wann Geheim aus dem Rauch aufsetzt - danach kommt der Text (HIDDEN_IMPACT_MS im Web). */
+export const HIDDEN_IMPACT_MS = 1150;
 
 export type CeremonyTier = {
   code?: string;
   name?: string;
   description?: string;
+  /** „Wofür“ (#2740): warum es diese Stufe gab - vom Server; fehlt sie, entfällt die Zeile still. */
+  reason_text?: string | null;
+  material_name?: string | null;
+  earned_at?: string | null;
+  /** Neutrale Kennung der Gruppe für Szenen und Wappen (Teil B). */
+  scene_id?: string | null;
+  band_year?: string | number | null;
   material?: string | null;
   rank?: number | null;
   level?: number | null;
@@ -76,30 +90,30 @@ export function levelUpFrom(prev: Partial<LevelState> | null | undefined, next: 
 export type CeremonyContext = { firstEver?: boolean; groupCompleted?: string | null; categoryCompleted?: string | null; catchUp?: boolean; heading?: string | null; sub?: string | null };
 export type CeremonyPackage = { id?: string; tiers?: CeremonyTier[]; context?: CeremonyContext; levelUp?: LevelUp | null };
 
-// Kategorie → Bewegung, mit der das Abzeichen auf die Bühne kommt.
-export const MOTIONS: Record<string, string> = {
-  match: "impact",        // Einschlag von oben mit Bodenwelle
-  tournament: "lift",     // Pokalhebung mit Konfetti
-  fastlap: "driveby",     // Vorbeifahrt mit Bremsspur und Geschwindigkeitslinien
-  season: "flip",         // Kalenderblätter, die sich umblättern
-  team: "merge",          // Zusammenschieben aus zwei Hälften
-  community: "bubbles",   // Sprechblasen, die sich zum Abzeichen sammeln
-  creator: "live",        // „LIVE“-Schild, Scanlines
-  profile: "card",        // Karte, die sich ausfüllt
-  club: "banner",         // Löwenwappen mit Fahnenschwung
-  special: "curtain",     // Vorhang und Scheinwerfer
-  hidden: "smoke",        // Enthüllung aus Rauch
-};
-export const MOTION_KEYS = Object.freeze([...new Set(Object.values(MOTIONS))]);
+/** Der Auftritt eines Materials: „impact“ (Holz bis Diamant), „banners“ (Legendär) oder „reveal“ (Geheim). */
+export function entranceOf(material: string): "impact" | "banners" | "reveal" {
+  if (material === "legendary") return "banners";
+  if (material === "hidden") return "reveal";
+  return "impact";
+}
+
+/** Ab wann aufgesetzt ist (ms) - ab da Teilchen, Wellen, Stoß und der Text. */
+export function impactAt(material: string): number {
+  if (material === "legendary") return LEGENDARY_IMPACT_MS;
+  if (material === "hidden") return HIDDEN_IMPACT_MS;
+  const impact = IMPACTS[material] || IMPACTS.wood;
+  return Math.round(impact.drop * 0.6);
+}
 
 export const SEQUENCES = Object.freeze({
   single: { duration: 7000, perItem: 0, label: "Neues Achievement" },
-  stack: { duration: 3000, perItem: 2500, label: "Sammel-Zeremonie" },
+  stack: { duration: 3000, perItem: 2500, label: "Sammel-Verleihung" },
   first: { duration: 13000, perItem: 0, label: "Dein erster Erfolg" },
   group: { duration: 11000, perItem: 0, label: "Gruppe abgeschlossen" },
   category: { duration: 9500, perItem: 0, label: "Kategorie abgeschlossen" },
   diamond: { duration: 12000, perItem: 0, label: "Diamant" },
-  legendary: { duration: 10000, perItem: 0, label: "Legendär" },
+  // Legendär (#2740): Banner rollen ab, die Medaille schlägt ein - kürzer als die 10 s davor.
+  legendary: { duration: 7000, perItem: 0, label: "Legendär" },
   levelup: { duration: 9000, perItem: 0, label: "Level-Aufstieg" },
 });
 export type Sequence = keyof typeof SEQUENCES;
@@ -168,18 +182,35 @@ export function describePackage(groups: GroupLike[] = [], fresh: Array<{ code?: 
   return { firstEver: earnedTotal > 0 && earnedTotal === fresh.length, groupCompleted, categoryCompleted };
 }
 
+/** Ein Erfolg in „Einzeln ansehen“: sein eigener Auftritt, seine Dauer, sein Klang und seine Teilen-Karte. */
+export type CeremonyItem = {
+  tier: CeremonyTier;
+  code?: string;
+  sequence: Sequence;
+  material: string;
+  entrance: "impact" | "banners" | "reveal";
+  accent: string;
+  duration: number;
+  sound: { material: string; special: Sequence | null };
+  particles: number;
+  shareId: string | null;
+};
+
 export type CeremonyPlan = {
   id: string;
   sequence: Sequence;
   label: string;
   material: string;
-  motion: string;
+  entrance: "impact" | "banners" | "reveal";
   category: string;
   accent: string;
   duration: number;
-  autoAdvanceMs: number;
   tiers: CeremonyTier[];
   top: CeremonyTier | null;
+  /** „Einzeln ansehen“ (#2740): je Erfolg ein eigener Auftritt in Bühnenfolge - nur bei der Sammel-Verleihung. */
+  items: CeremonyItem[];
+  firstEver: boolean;
+  categoryCompleted: string | null;
   /** Die Gruppe, die dieses Paket vollständig macht - Sockel und Überschrift zeigen sie, nicht die höchste Stufe. */
   groupCompleted: string | null;
   points: number;
@@ -193,8 +224,31 @@ export type CeremonyPlan = {
   particles: number;
 };
 
+function isHiddenTier(tier?: CeremonyTier | null): boolean {
+  return Boolean(tier?.hidden || (tier && categoryOf(tier) === "hidden"));
+}
+
+/** Ein Erfolg in „Einzeln ansehen“ (planItem im Web). */
+export function planItem(tier: CeremonyTier): CeremonyItem {
+  const material = materialOf(tier);
+  const sequence: Sequence = material === "legendary" ? "legendary" : material === "diamond" ? "diamond" : "single";
+  return {
+    tier,
+    code: tier?.code,
+    sequence,
+    material,
+    entrance: entranceOf(material),
+    accent: MATERIAL_LOOKS[material]?.rim || "#FFD700",
+    duration: SEQUENCES[sequence].duration,
+    sound: { material, special: sequence === "single" ? null : sequence },
+    particles: particleBudget(sequence, material),
+    // Geheime Erfolge haben keine Teilen-Karte: wer sie nicht gefunden hat, soll weder Namen noch Hinweis sehen.
+    shareId: isHiddenTier(tier) ? null : tier?.award_id || null,
+  };
+}
+
 /**
- * Der Plan für ein Paket: Sonderablauf, Material, Bewegung, Dauer, Klang und die Stufen in Bühnenfolge.
+ * Der Plan für ein Paket: Sonderablauf, Material, Auftritt, Dauer, Klang und die Stufen in Bühnenfolge.
  * Gibt null zurück, wenn es nichts zu feiern gibt (leer oder nur Negatives).
  */
 export function planCeremony(pkg?: CeremonyPackage | null, now: () => number = Date.now): CeremonyPlan | null {
@@ -204,16 +258,16 @@ export function planCeremony(pkg?: CeremonyPackage | null, now: () => number = D
   const context = pkg?.context || {};
   const top = tiers[0] || null;
   const material = top ? materialOf(top) : "gold";
-  const motion = top ? MOTIONS[categoryOf(top)] || "curtain" : "impact";
 
   let sequence: Sequence = "single";
   if (levelUp && !tiers.length) sequence = "levelup";
+  // Ab zwei Erfolgen immer die Sammel-Verleihung (#2740) - erster Erfolg, Gruppe und Kategorie stehen dort in der Zeile darüber.
+  else if (tiers.length >= STACK_MIN) sequence = "stack";
   else if (context.firstEver) sequence = "first";
   else if (context.categoryCompleted) sequence = "category";
   else if (context.groupCompleted) sequence = "group";
   else if (material === "legendary") sequence = "legendary";
   else if (material === "diamond") sequence = "diamond";
-  else if (tiers.length > 1) sequence = "stack";
 
   const meta = SEQUENCES[sequence];
   const duration = sequence === "stack" ? meta.duration + meta.perItem * tiers.length : meta.duration;
@@ -222,24 +276,58 @@ export function planCeremony(pkg?: CeremonyPackage | null, now: () => number = D
     sequence,
     label: meta.label,
     material,
-    motion,
+    entrance: entranceOf(material),
     category: top ? categoryOf(top) : "profile",
     accent: MATERIAL_LOOKS[material]?.rim || "#FFD700",
     duration,
-    autoAdvanceMs: sequence === "stack" ? meta.perItem : 0,
     tiers,
     top,
+    items: sequence === "stack" ? tiers.map((tier) => planItem(tier)) : [],
+    firstEver: Boolean(context.firstEver),
+    categoryCompleted: context.categoryCompleted || null,
     groupCompleted: context.groupCompleted || null,
     points: tiers.reduce((sum, t) => sum + Number(t.points || 0), 0),
     levelUp,
     catchUp: Boolean(context.catchUp),
     heading: context.heading || null,
     sub: context.sub || null,
-    shareId: top?.award_id || null,
-    hidden: Boolean(top?.hidden || (top && categoryOf(top) === "hidden")),
+    shareId: top && !isHiddenTier(top) ? top.award_id || null : null,
+    hidden: isHiddenTier(top),
     sound: { material, special: sequence === "single" || sequence === "stack" ? null : sequence },
     particles: particleBudget(sequence, material),
   };
+}
+
+/** Die Stufe als Wort - seit #2768 nur das Material („Gold“, nicht „Gold V“), wie stageLabel im Web. */
+export function materialLabel(tier?: CeremonyTier | null, material = materialOf(tier)): string {
+  return tier?.material_name || (MATERIAL_LOOKS[material] || MATERIAL_LOOKS.gold).name;
+}
+
+/** Die kleine Zeile über dem Namen eines Erfolgs (itemEyebrow im Web). */
+export function itemEyebrow(tier: CeremonyTier | null | undefined, sequence: Sequence, plan: Pick<CeremonyPlan, "tiers" | "top" | "groupCompleted">): string {
+  const material = materialOf(tier);
+  if (sequence === "first") return "Dein erster Erfolg";
+  if (sequence === "group") return `${groupTier(plan)?.group_name || "Gruppe"} vollständig`;
+  if (sequence === "category") return "Kategorie abgeschlossen";
+  if (material === "legendary") return "Legendär";
+  if (material === "hidden") return "Geheimnis gelüftet";
+  return `Neue Stufe · ${materialLabel(tier, material)}`;
+}
+
+/** Texte der Sammel-Verleihung: Zeile darüber und Überschrift. */
+export function stackTexts(plan: Pick<CeremonyPlan, "tiers" | "top" | "groupCompleted" | "catchUp" | "firstEver" | "categoryCompleted">): { eyebrow: string; heading: string } {
+  const n = plan?.tiers?.length || 0;
+  let eyebrow = "Neue Erfolge";
+  if (plan?.catchUp) eyebrow = "Während du weg warst";
+  else if (plan?.firstEver) eyebrow = "Deine ersten Erfolge";
+  else if (plan?.categoryCompleted) eyebrow = "Kategorie abgeschlossen";
+  else if (plan?.groupCompleted) eyebrow = `${groupTier(plan)?.group_name || "Gruppe"} vollständig`;
+  return { eyebrow, heading: `${n} neue Erfolge` };
+}
+
+/** Der Zähler in „Einzeln ansehen“: „2 von 5“. */
+export function counterText(index: number, total: number): string {
+  return `${index + 1} von ${total}`;
 }
 
 /** Partikel je Ablauf - wie im Web, am Handy höchstens 60 (Abnahme E13: ohne Bildeinbrüche). */

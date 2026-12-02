@@ -307,7 +307,8 @@ export function Ceremony({ plan, onClose, user = null, reduced = false, autoClos
   // Weiter: zum nächsten Erfolg, dann zum Level-Aufstieg (falls einer dabei ist), dann zu.
   const advance = useCallback(() => {
     if (closedRef.current) return;
-    if (phase === "badge" && oneByOne && index < total - 1) { setIndex((i) => i + 1); return; }
+    // Mit Obergrenze: Timer und Tippen im selben Moment dürfen nicht über den letzten Erfolg hinaus zählen (#2742).
+    if (phase === "badge" && oneByOne && index < total - 1) { setIndex((i) => Math.min(total - 1, i + 1)); return; }
     if (phase === "badge" && plan.levelUp && !isLevelOnly) { setPhase("level"); return; }
     close();
   }, [phase, oneByOne, index, total, plan.levelUp, isLevelOnly, close]);

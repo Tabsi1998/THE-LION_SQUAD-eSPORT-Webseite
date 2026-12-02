@@ -10,6 +10,7 @@ import { HeaderBell } from "../components/TabHeader";
 import { BootScreen } from "../screens/BootScreen";
 import { LockScreen } from "../screens/LockScreen";
 import { AchievementCatchUpOverlay } from "../components/AchievementCatchUpOverlay";
+import { MedalBurstLayer } from "../achievements/MedalBurstLayer";
 import { RewardMomentHost } from "../components/league/RewardMomentHost";
 import { BallotPopupOverlay } from "../components/BallotPopupOverlay";
 import { CalendarHintHost } from "../components/calendar/CalendarHintHost";
@@ -94,6 +95,8 @@ export function AppNavigator() {
       {signedIn && !user?.consent_required ? <PushPromptHost /> : null}
       {/* Gast zuerst (#918): beim ersten Start nach ein paar Sekunden einmal „Konto erstellen oder anmelden“. */}
       {!signedIn ? <SignInNudge /> : null}
+      {/* Erfolge neu (#2742): die Teilchen beim Antippen einer Medaille - über allem, fängt keine Finger. */}
+      <MedalBurstLayer />
     </NavigationContainer>
   );
 }

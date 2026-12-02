@@ -1,6 +1,6 @@
-import React, { useCallback, useEffect, useMemo } from "react";
+import React, { useCallback, useEffect, useMemo, useState } from "react";
 import { StyleSheet, View } from "react-native";
-import Animated, { useAnimatedStyle, useFrameCallback, useSharedValue, type SharedValue } from "react-native-reanimated";
+import Animated, { runOnJS, useAnimatedStyle, useFrameCallback, useSharedValue, type SharedValue } from "react-native-reanimated";
 
 // Erfolge II (E13, #623): die Partikel der Zeremonie - dieselben Arten und dieselbe Physik wie im Web
 // (particles.js): Blätter, Funken, Glut, Glanz, Konfetti, Kristalle, Prisma, Flammen, Irrlichter. Am Handy
@@ -26,17 +26,21 @@ export const PALETTES: Record<string, string[]> = {
 
 const rnd = (rng: () => number, min: number, max: number) => min + rng() * (max - min);
 
-/** Die Teilchen zum Start - Konfetti und Blätter fallen von oben, alles andere platzt aus der Bühnenmitte. */
-export function spawnParticles({ kind = "confetti", count = 40, width = 400, height = 800, rng = Math.random, origin = null }: { kind?: string; count?: number; width?: number; height?: number; rng?: () => number; origin?: { x: number; y: number } | null }): Particle[] {
+/**
+ * Die Teilchen zum Start - Konfetti und Blätter fallen von oben, alles andere platzt aus der Bühnenmitte. `burst`
+ * (#2742): alles platzt rund aus `origin` - die Teilchen einer Medaille beim Antippen und beim Aufsetzen in der
+ * Verleihung; `burst` ist die Reichweite (Legendär beim Antippen 2).
+ */
+export function spawnParticles({ kind = "confetti", count = 40, width = 400, height = 800, rng = Math.random, origin = null, burst = 0 }: { kind?: string; count?: number; width?: number; height?: number; rng?: () => number; origin?: { x: number; y: number } | null; burst?: number }): Particle[] {
   const colors = PALETTES[kind] || PALETTES.confetti;
   const cx = origin?.x ?? width / 2;
   const cy = origin?.y ?? height / 2;
-  const falling = kind === "confetti" || kind === "leaf";
+  const falling = !burst && (kind === "confetti" || kind === "leaf");
   const rising = kind === "flame" || kind === "wisp";
   const out: Particle[] = [];
   for (let i = 0; i < count; i += 1) {
-    const angle = rng() * Math.PI * 2;
-    const speed = rising ? rnd(rng, 20, 90) : rnd(rng, 90, 320);
+    const angle = burst ? (i / count) * Math.PI * 2 + rng() * 0.5 : rng() * Math.PI * 2;
+    const speed = burst ? rnd(rng, 70, 190) * burst : rising ? rnd(rng, 20, 90) : rnd(rng, 90, 320);
     out.push({
       x: falling ? rng() * width : cx + Math.cos(angle) * rnd(rng, 0, 30),
       y: falling ? -rnd(rng, 10, height * 0.5) : cy + Math.sin(angle) * rnd(rng, 0, 30),
@@ -46,7 +50,7 @@ export function spawnParticles({ kind = "confetti", count = 40, width = 400, hei
       rot: rng() * Math.PI,
       vr: rnd(rng, -4, 4),
       life: 0,
-      ttl: rnd(rng, 1.4, kind === "wisp" ? 4 : 3),
+      ttl: burst ? rnd(rng, 0.7, 1.4) : rnd(rng, 1.4, kind === "wisp" ? 4 : 3),
       color: colors[Math.floor(rng() * colors.length)],
       kind,
     });
@@ -72,6 +76,13 @@ export function stepParticles(list: Particle[], dt: number, width: number, heigh
     if (p.y > height + 40 || p.x < -40 || p.x > width + 40) p.life = p.ttl;
   }
   return list;
+}
+
+/** Sind alle Teilchen verglüht? */
+export function allSpent(list: Particle[]): boolean {
+  "worklet";
+  for (let i = 0; i < list.length; i += 1) if (list[i].life < list[i].ttl) return false;
+  return true;
 }
 
 /** Deckkraft eines Teilchens: blendet über seine Lebenszeit aus (wie im Web, leicht verstärkt). */
@@ -103,12 +114,17 @@ function Sprite({ index, particles, particle }: { index: number; particles: Shar
 }
 
 /** Die Partikel-Ebene über der Bühne: einmal gespawnt, läuft bis alle verglüht sind, dann steht der Takt. */
-export function CeremonyParticles({ kind, count, width, height, origin, running = true, seed = Math.random }: { kind: string; count: number; width: number; height: number; origin?: { x: number; y: number } | null; running?: boolean; seed?: () => number }) {
-  const initial = useMemo(() => spawnParticles({ kind, count, width, height, origin, rng: seed }), [kind, count, width, height, origin?.x, origin?.y]); // eslint-disable-line react-hooks/exhaustive-deps
+export function CeremonyParticles({ kind, count, width, height, origin, running = true, seed = Math.random, burst = 0, testID = "ceremony-particles" }: { kind: string; count: number; width: number; height: number; origin?: { x: number; y: number } | null; running?: boolean; seed?: () => number; burst?: number; testID?: string }) {
+  const initial = useMemo(() => spawnParticles({ kind, count, width, height, origin, rng: seed, burst }), [kind, count, width, height, origin?.x, origin?.y, burst]); // eslint-disable-line react-hooks/exhaustive-deps
   const particles = useSharedValue<Particle[]>(initial);
+  // Sind alle Teilchen verglüht, hält der Takt an (Review #2742) - sonst liefe je Bild ein leerer Schritt weiter.
+  const [spent, setSpent] = useState(false);
+  const reported = useSharedValue(false);
   useEffect(() => {
     particles.value = initial;
-  }, [initial, particles]);
+    reported.value = false;
+    setSpent(false);
+  }, [initial, particles, reported]);
   const step = useCallback((info: { timeSincePreviousFrame: number | null }) => {
     "worklet";
     const dt = Math.min(0.05, Math.max(0, (info.timeSincePreviousFrame ?? 16) / 1000));
@@ -116,13 +132,18 @@ export function CeremonyParticles({ kind, count, width, height, origin, running 
       "worklet";
       return stepParticles(list, dt, width, height);
     });
-  }, [particles, width, height]);
-  const frame = useFrameCallback(step, running);
+    if (!reported.value && allSpent(particles.value)) {
+      reported.value = true;
+      runOnJS(setSpent)(true);
+    }
+  }, [particles, reported, width, height]);
+  const active = running && !spent;
+  const frame = useFrameCallback(step, active);
   useEffect(() => {
-    frame.setActive(running);
-  }, [running, frame]);
+    frame.setActive(active);
+  }, [active, frame]);
   return (
-    <View pointerEvents="none" style={StyleSheet.absoluteFill} testID="ceremony-particles">
+    <View pointerEvents="none" style={StyleSheet.absoluteFill} testID={testID}>
       {initial.map((particle, index) => <Sprite key={index} index={index} particles={particles} particle={particle} />)}
     </View>
   );

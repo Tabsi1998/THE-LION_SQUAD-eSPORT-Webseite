@@ -1,5 +1,6 @@
 // Erzeugt von scripts/sync-badge-art.js aus frontend/src/components/achievements – nicht von Hand ändern.
-// Erfolge II (E13, #623): dieselben Motive, Verwandten und Material-Looks wie im Web.
+// Erfolge II (E13, #623): dieselben Motive, Verwandten und Material-Looks wie im Web; seit Stufe 4 (#2742) auch die
+// Medaillen je Material, der Einschlag der Verleihung und das Antippen.
 
 export type MotifTag = "path" | "circle" | "rect" | "ellipse";
 export type MotifPart = [MotifTag, Record<string, string>];
@@ -268,3 +269,67 @@ export const MATERIAL_LOOKS: Record<string, MaterialLook> = {
   "legendary": {"name":"Legendär","rank":8,"base":"#9E1A12","light":"#FF7A6E","dark":"#3E0905","rim":"#FF3B30","ink":"#FFE8E5","glow":"#FF3B30","accent":"#FFD700","texture":"lion","motion":"flame"},
   "hidden": {"name":"Geheim","rank":9,"base":"#5B2A8F","light":"#C79BFF","dark":"#22103A","rim":"#A855F7","ink":"#F3E8FF","glow":"#A855F7","texture":"veil","motion":"turn"},
 };
+
+// Erfolge neu, Stufe 4 (#2742): Medaillen je Material (Medal.jsx, materials.js), Einschlag (ceremony/select.js) und
+// Antippen (medalBurst.js, tap.js) - wie im Web.
+export type MedalTone = {
+  light?: string; base?: string; dark?: string; text?: string;
+  flame?: string[]; ring?: { base: string; hot: string; spark: string };
+};
+export type CoinFx = { texture?: string; sheen?: string; glints?: boolean; rivets?: boolean; arcs?: boolean };
+export type Impact = { step: number; fall: number; squash: number; rings: number; shake: number; flash: number; glow: boolean; calm: number; drop: number };
+export type Choreography = { move: string; parts: Array<[string, number]>; waves?: number; glow?: boolean; flash?: boolean; prism?: number; length: number };
+
+export const MEDAL_TONES: Record<string, MedalTone> = {
+  "wood": {"light":"#E6B07A","base":"#A8693A","dark":"#4E2A11","text":"#D4914F"},
+  "iron": {"light":"#D3D8DF","base":"#7D848E","dark":"#33373D","text":"#B4BBC4"},
+  "bronze": {"light":"#F3BB86","base":"#C27531","dark":"#5C3010","text":"#E08A3C"},
+  "silver": {"light":"#FFFFFF","base":"#BCC5D0","dark":"#5F6873","text":"#DCE3EA"},
+  "gold": {"light":"#FFF0B0","base":"#E3B23C","dark":"#7A560A","text":"#F5C842"},
+  "platinum": {"light":"#D4F2FF","base":"#23AAE1","dark":"#0C3F57","text":"#5CC6F0"},
+  "diamond": {"light":"#FFFFFF","base":"#B9F2FF","dark":"#3F8FB0","text":"#B9F2FF"},
+  "locked": {"light":"#50545B","base":"#2C2F34","dark":"#18191C","text":"#70757E"},
+  "legendary": {"text":"#FF7A6E","flame":["#FFF2B8","#FFD27A","#FF6B5E"],"ring":{"base":"#E0362C","hot":"#FF5A4E","spark":"#FFC2A8"}},
+  "hidden": {"text":"#C79BFF"},
+};
+
+export const COIN_FX: Record<string, CoinFx> = {"wood":{"texture":"grain"},"iron":{"texture":"brushed","rivets":true},"bronze":{"texture":"patina","sheen":"slow"},"silver":{"sheen":"normal"},"gold":{"sheen":"gold","glints":true},"platinum":{"sheen":"normal","glints":true,"arcs":true}};
+export const GEM_OUTLINE = "6,34 30,12 70,12 94,34 50,94";
+export const GEM_FACETS: string[] = ["6,34 30,12 20,34","30,12 20,34 40,34","30,12 50,12 40,34","50,12 40,34 60,34","50,12 70,12 60,34","70,12 60,34 80,34","70,12 94,34 80,34","6,34 20,34 50,94","20,34 40,34 50,94","40,34 60,34 50,94","60,34 80,34 50,94","80,34 94,34 50,94"];
+export const GEM_SHADES: string[] = ["#e8fbff","#9fdcef","#ffffff","#bdeefa","#ffffff","#8fd3ea","#d9f7ff","#6fc0dc","#c9f3ff","#ffffff","#9fdcef","#5fb2d0"];
+export const GEM_HUES: string[] = ["#ff7a7a","#ffd36b","#8cff9b","#6be3ff","#8f8bff","#ff8bf0","#ffd36b","#6be3ff","#ff7a7a","#8cff9b","#8f8bff","#ff8bf0"];
+export const GEM_TABLE = "25.4,38.4 38.8,26.1 61.2,26.1 74.6,38.4 50,72";
+export const GEM_ENGRAVING = "#0b3a4c";
+export const GEM_FLASH_GROUPS: number[][] = [[0,3,7,10],[1,5,8,11],[2,4,6,9]];
+export const GEM_LOCKED: string[] = ["#34383e","#2a2d32","#3a3e45","#2c2f34","#363a40","#25282c","#30343a","#222428","#2e3136","#383c42","#272a2f","#1f2125"];
+export const RIVET_ANGLES: number[] = [0,45,90,135,180,225,270,315];
+export type MedalGeometry = {
+  coinGlints: Array<[number, number, number]>; gemGlints: Array<[number, number, number]>; sheenWidth: { coin: number; gem: number };
+  rivetRadius: number; rivetSize: number; orbit: number; rim: number; ring: number; face: number; progress: number;
+};
+export const MEDAL_GEOMETRY: MedalGeometry = {"coinGlints":[[84,18,7],[16,26,5],[86,80,5]],"gemGlints":[[92,14,7],[8,18,5],[78,70,5]],"sheenWidth":{"coin":26,"gem":30},"rivetRadius":43,"rivetSize":1.7,"orbit":49.5,"rim":46,"ring":40,"face":36,"progress":49};
+
+export const IMPACTS: Record<string, Impact> = {
+  "wood": {"step":1,"fall":34,"squash":0.05,"rings":1,"shake":0,"flash":0,"glow":false,"calm":0.5,"drop":640},
+  "iron": {"step":2,"fall":42,"squash":0.07,"rings":1,"shake":1,"flash":0,"glow":false,"calm":0.6,"drop":680},
+  "bronze": {"step":3,"fall":50,"squash":0.08,"rings":2,"shake":2,"flash":0.08,"glow":true,"calm":0.7,"drop":720},
+  "silver": {"step":4,"fall":58,"squash":0.09,"rings":2,"shake":3,"flash":0.12,"glow":true,"calm":0.8,"drop":760},
+  "gold": {"step":5,"fall":66,"squash":0.1,"rings":2,"shake":4,"flash":0.18,"glow":true,"calm":0.9,"drop":800},
+  "platinum": {"step":6,"fall":70,"squash":0.11,"rings":3,"shake":5,"flash":0.22,"glow":true,"calm":1,"drop":840},
+  "diamond": {"step":7,"fall":74,"squash":0.12,"rings":3,"shake":6,"flash":0.28,"glow":true,"calm":1.15,"drop":880},
+};
+export const LEGENDARY_IMPACT_MS = 900;
+export const STACK_MIN = 2;
+
+export const CHOREOGRAPHY: Record<string, Choreography> = {
+  "wood": {"move":"drop","parts":[["chip",10]],"length":1},
+  "iron": {"move":"clang","parts":[["streak",16],["chip",6]],"waves":1,"length":1.1},
+  "bronze": {"move":"lift","parts":[["ember",18],["dot",10]],"waves":1,"glow":true,"length":1.3},
+  "silver": {"move":"lift","parts":[["star",14],["dot",14]],"waves":1,"flash":true,"glow":true,"length":1.4},
+  "gold": {"move":"rise","parts":[["coin",14],["star",16],["confetti",20]],"waves":1,"flash":true,"glow":true,"length":1.8},
+  "platinum": {"move":"rise","parts":[["streak",22],["star",18],["dot",20]],"waves":3,"flash":true,"glow":true,"length":2},
+  "diamond": {"move":"spin","parts":[["shard",30],["star",24],["dot",20]],"waves":3,"prism":2,"flash":true,"glow":true,"length":2.4},
+  "legendary": {"move":"lift","parts":[["dot",16]],"glow":true,"length":1.4},
+  "hidden": {"move":"lift","parts":[["dot",16]],"glow":true,"length":1.4},
+};
+export const LEGENDARY_TAP: { reach: number; more: number } = {"reach":2,"more":1.6};
