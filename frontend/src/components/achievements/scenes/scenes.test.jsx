@@ -15,6 +15,8 @@ import { playAchievementTap } from "../tap";
 const SECRET = Object.values(codes.secret);
 const LEGEND = Object.values(codes.legendary);
 const ALL = [...SECRET, ...LEGEND];
+// Teil B: die Blechplaketten (Negativ und Fun) prüft plaques.test.jsx - hier zählen sie nur im Register mit.
+const NEGATIVE = Object.values(codes.negative);
 const original = { matchMedia: window.matchMedia, observer: globalThis.IntersectionObserver };
 
 function fakeWindow({ reduce = false } = {}) {
@@ -53,7 +55,8 @@ describe("Szenen-Register", () => {
   it("kennt genau die Kennungen aus sceneCodes.json - je Szene eine eigene Datei", () => {
     expect(SECRET).toHaveLength(15);
     expect(LEGEND).toHaveLength(18);
-    expect(sceneIds().sort()).toEqual([...ALL].sort());
+    expect(NEGATIVE).toHaveLength(50);
+    expect(sceneIds().sort()).toEqual([...ALL, ...NEGATIVE].sort());
     for (const id of ALL) expect(hasScene(id), id).toBe(true);
     expect(peekScene(SECRET[0]).kind).toBe("secret");
     expect(peekScene(LEGEND[0]).kind).toBe("legendary");

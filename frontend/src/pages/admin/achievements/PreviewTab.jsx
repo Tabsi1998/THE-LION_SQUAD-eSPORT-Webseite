@@ -157,6 +157,102 @@ export function SceneGallery({ animate = true, initiallyOpen = false }) {
 }
 
 /**
+ * Blechplaketten zum Abnehmen (#2741, Teil B): jede Negativ- und Fun-Stufe mit ihrer eigenen Szene, nach Gruppen, mit Namen
+ * aus der Verwaltung - antippen spielt das Wackeln und die eigene Antipp-Animation. Eingeklappt bis zum Öffnen.
+ */
+export function PlaqueGallery({ animate = true, initiallyOpen = false }) {
+  const [open, setOpen] = useState(initiallyOpen);
+  const [plaques, setPlaques] = useState([]);
+  const [catalog, setCatalog] = useState({ tiers: [], groups: {} });
+  useEffect(() => {
+    if (!open) return undefined;
+    let live = true;
+    loadScenesOf("negative").then((list) => { if (live) setPlaques(list); });
+    // Namen und Reihenfolge kommen aus der Verwaltung - im Code der Szenen stehen sie bewusst nicht.
+    Promise.all([api.get("/admin/achievements/tiers"), api.get("/admin/achievements/groups")]).then(([tiers, groups]) => {
+      if (!live) return;
+      setCatalog({
+        tiers: Array.isArray(tiers?.data) ? tiers.data.filter((t) => t.scene_id) : [],
+        groups: Object.fromEntries((Array.isArray(groups?.data) ? groups.data : []).map((g) => [g.code, g.name])),
+      });
+    // Bewusst still: ohne Namen steht an der Kachel nur „Plakette“ - die Vorschau bleibt bedienbar.
+    }).catch(() => {});
+    return () => { live = false; };
+  }, [open]);
+  if (!open) {
+    return (
+      <section className="mt-8 border border-white/10 rounded-sm bg-[#121212] p-5 flex flex-wrap items-center justify-between gap-3" data-testid="preview-plaques-closed">
+        <div>
+          <h2 className="tls-type-section">Blechplaketten</h2>
+          <p className="tls-type-small text-white/60 mt-1">Jede Negativ- und Fun-Stufe mit ihrer eigenen Szene - zum Abnehmen.</p>
+        </div>
+        <button type="button" onClick={() => setOpen(true)} aria-expanded="false" data-testid="preview-plaques-open" className="inline-flex items-center gap-1.5 px-3 py-1.5 border border-honor/60 text-honor tls-type-label rounded-sm hover:bg-honor/10">
+          <Play className="w-3 h-3" /> Plaketten zeigen
+        </button>
+      </section>
+    );
+  }
+  const byScene = Object.fromEntries(catalog.tiers.map((tier, index) => [tier.scene_id, { tier, index }]));
+  const sections = [];
+  for (const scene of [...plaques].sort((a, b) => (byScene[a.id]?.index ?? 999) - (byScene[b.id]?.index ?? 999))) {
+    const group = byScene[scene.id]?.tier.group_code || "";
+    let section = sections.find((s) => s.group === group);
+    if (!section) {
+      section = { group, title: catalog.groups[group] || "Plaketten", items: [] };
+      sections.push(section);
+    }
+    section.items.push(scene);
+  }
+  return (
+    <section className="mt-8 border border-white/10 rounded-sm bg-[#121212] p-5" data-testid="preview-plaques" data-count={plaques.length}>
+      <div className="flex items-baseline justify-between gap-3 mb-4 flex-wrap">
+        <h2 className="tls-type-section">Blechplaketten</h2>
+        <span className="tls-type-label text-quiet">{plaques.length} · antippen spielt die Szene</span>
+      </div>
+      {/* Echtgröße (56 px wie im Profil): so sehen die Plaketten bei den Nutzern aus - für die Abnahme. */}
+      <div className="mb-6 rounded-sm border border-white/10 bg-[#0F0F10] p-3" data-testid="preview-plaques-actual">
+        <h3 className="tls-type-label text-white/60 mb-2">Echtgröße · 56 px wie im Profil</h3>
+        <div className="flex flex-wrap gap-2">
+          {sections.flatMap((section) => section.items).map((scene) => {
+            const name = byScene[scene.id]?.tier.name || "Plakette";
+            return (
+              <button key={scene.id} type="button" onClick={(event) => playSceneTap(event.currentTarget, scene.id)} aria-label={`${name} antippen`} title={name} data-testid={`preview-plaque-actual-${scene.id}`} className="tls-medal-hover rounded-sm">
+                <Badge material="bronze" negative scene={scene.id} size={56} animate={animate} title={name} />
+              </button>
+            );
+          })}
+        </div>
+      </div>
+      <div className="space-y-6">
+        {sections.map((section) => (
+          <div key={section.group || "ohne"} data-testid="preview-plaque-group">
+            <h3 className="tls-type-label text-white/60 mb-2">{section.title} · {section.items.length}</h3>
+            <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-3">
+              {section.items.map((scene) => {
+                const name = byScene[scene.id]?.tier.name || "Plakette";
+                return (
+                  <button
+                    key={scene.id}
+                    type="button"
+                    onClick={(event) => playSceneTap(event.currentTarget, scene.id)}
+                    aria-label={`${name} antippen`}
+                    data-testid={`preview-plaque-${scene.id}`}
+                    className="tls-medal-hover flex flex-col items-center gap-2 border border-white/10 rounded-sm bg-[#0F0F10] p-3 hover:border-white/25"
+                  >
+                    <Badge material="bronze" negative scene={scene.id} size={128} animate={animate} title={name} />
+                    <span className="tls-type-label text-white/70 text-center tls-wrap">{name}</span>
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+        ))}
+      </div>
+    </section>
+  );
+}
+
+/**
  * Vorschau (E8/E10, #2740): jede Verleihung aus Material (Einschlag), Kategorie und Sonderablauf - auch die
  * Sammel-Verleihung mit wählbarer Anzahl und „Einzeln ansehen“ -, mit Klang an/aus, „weniger Bewegung“ und Wofür-Zeile; dazu die Abzeichen-Galerie - jedes Motiv in jedem Material, Größen, Silhouette.
  */
@@ -275,6 +371,7 @@ export function PreviewTab() {
       </section>
 
       <SceneGallery animate={animate} />
+      <PlaqueGallery animate={animate} />
 
       {/* Alle Motive im gewählten Material - oder jedes Motiv in allen Materialien */}
       <section className="mt-8" data-testid="preview-gallery">

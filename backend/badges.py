@@ -294,9 +294,15 @@ def material_fields(tier: dict, group: dict | None = None) -> dict:
         "material_color": annotated["material_color"], "level": annotated["level"],
         "level_name": name, "level_color": material_color(annotated["material"]),
         "art": annotated.get("art"), "how_to": annotated.get("how_to") or "",
-        # Szene bzw. Wappen (#2741): die neutrale Kennung der Gruppe - nur dort, wo die Gruppe ohnehin zu sehen ist.
-        **({"scene_id": group["scene_id"]} if group and group.get("scene_id") else {}),
+        # Szene bzw. Wappen (#2741): die neutrale Kennung - nur dort, wo die Stufe ohnehin zu sehen ist.
+        **({"scene_id": scene_of(tier, group)} if scene_of(tier, group) else {}),
     }
+
+
+def scene_of(tier: dict | None, group: dict | None) -> str | None:
+    """Die neutrale Szenen-Kennung einer Stufe (#2741): bei Negativ- und Fun-Stufen hängt sie an der Stufe (jede Plakette
+    hat ihr eigenes Missgeschick, Teil B), bei Geheim und Legendär an der Gruppe."""
+    return (tier or {}).get("scene_id") or (group or {}).get("scene_id") or None
 
 
 def _safe_negative_description() -> str:
