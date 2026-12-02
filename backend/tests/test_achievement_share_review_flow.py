@@ -121,7 +121,7 @@ async def test_teilen_bild_blockiert_den_server_nicht(flow, monkeypatch):
             state["now"] += 1
             state["calls"] += 1
             state["max"] = max(state["max"], state["now"])
-        time.sleep(0.25)
+        time.sleep(0.6)
         with lock:
             state["now"] -= 1
         return b"\x89PNG-test"
@@ -148,8 +148,9 @@ async def test_teilen_bild_blockiert_den_server_nicht(flow, monkeypatch):
         done.set()
         await task
     assert [reply.status_code for reply in replies] == [200] * 4
-    # Ein Bild braucht hier 0,25 s - liefe es im Event-Loop, stünde der so lange still.
-    assert max(gaps) < 0.15, f"der Event-Loop stand {max(gaps):.2f} s still"
+    # Ein Bild braucht hier 0,6 s - liefe es im Event-Loop, stünde der so lange still. Die Grenze 0,4 s lässt dem
+    # langsamen CI-Runner Luft (dort lag eine Lücke schon bei 0,151 s) und erkennt Blockieren trotzdem sicher.
+    assert max(gaps) < 0.4, f"der Event-Loop stand {max(gaps):.2f} s still"
     assert state["max"] <= 2, "höchstens zwei Bilder zugleich"
     # Danach aus dem Zwischenspeicher - ohne neu zu zeichnen.
     calls = state["calls"]
