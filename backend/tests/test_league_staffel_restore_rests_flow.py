@@ -157,9 +157,9 @@ def test_new_schedule_deadline_starts_now():
 
 def test_procedures_of_the_lead_do_not_rest():
     from services import league_procedure_sweep
-    from services.league_procedures import _hours
+    from services.league_procedures import _lead_hours
 
-    plain, rested = both(lambda tournament: _hours(SimpleNamespace(tournament=tournament), START, 48))
+    plain, rested = both(lambda tournament: _lead_hours(SimpleNamespace(tournament=tournament), START, 48))
     assert plain == rested == START + timedelta(hours=48)
     assert inspect.getsource(league_procedure_sweep._step).count("rests=False") == 2
 

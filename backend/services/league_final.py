@@ -42,7 +42,6 @@ from services.league_scope import ONLY_LEAGUE, PLAYOFF, RELEGATION, is_league_st
 from services.log_safe import log_safe
 from services.mutation_lock import MutationLockBusy, league_season_resource, mutation_lock
 from services.match_disputes import decided_at, league_window_of
-from services.matchday_schedule import response_deadline
 
 logger = logging.getLogger("tls.league_final")
 
@@ -138,7 +137,8 @@ def running_deadlines(match: dict, tournament: dict, settings: dict, now: dateti
         decided = decided_at(match)
         meta = match.get("result_meta") or {}
         for kind, fits in (("forfeit", status == "forfeit"), ("correction", bool(meta.get("correction_reason")))):
-            until = response_deadline(tournament, decided, settings["appeal_hours"], rests=True) if fits and decided else None
+            # Dieselbe Rechnung wie beim Einlegen und auf der Matchseite (Review #2766).
+            until = procedures.appeal_deadline(tournament, decided, settings["appeal_hours"]) if fits and decided else None
             if _running(until, now) and not appealed(kind, match["id"]):
                 out.append({"kind": "appeal", "until": until.isoformat()})
     for row in rows:
