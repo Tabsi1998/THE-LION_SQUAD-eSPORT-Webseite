@@ -1,5 +1,21 @@
 # Changelog
 
+## 1.123.0 (02.12.2026)
+
+### Neu
+
+* **liga:** Absage einer einzelnen Staffel zurücknehmen – wie vor der Absage, auch für ältere Absagen
+* **liga:** Fristen der Spieler ruhen für die Dauer einer zurückgenommenen Absage
+
+### Fehlerbehebungen
+
+* **liga:** abgesagte Staffel kommt nur noch über „Absage zurücknehmen“ zurück
+* **liga:** in abgesagten Staffeln laufen Veto, Stellungnahme und MOSS nicht aus
+
+### Dokumentation
+
+* **liga:** Handbuch und FAQ zum Zurücknehmen einer Staffel-Absage
+
 ## 1.122.0 (02.12.2026)
 
 ### Neu
