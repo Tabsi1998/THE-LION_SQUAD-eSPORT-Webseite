@@ -2,8 +2,9 @@
 
 Die Medaillen sind im Web SVG mit Verläufen, Masken, Filtern und CSS. Der Server rendert kein SVG: das Skript
 ``frontend/scripts/render-achievement-art.mjs`` zeichnet jede Medaille, jedes Wappen und jede Szene einmal mit denselben
-Bausteinen und derselben CSS im Browser zu PNG und legt sie samt ``manifest.json`` unter ``backend/assets/achievement_art``
+Bausteinen und derselben CSS im Browser und legt sie als WebP samt ``manifest.json`` unter ``backend/assets/achievement_art``
 ab. Die liegen nur im Backend-Image, nie unter einer öffentlichen Adresse - auch die Szenen der geheimen Erfolge.
+Ablauf beim Neu-Rendern: docs/entwicklung/erfolge-teilen-bild.md.
 
 - Holz bis Diamant: drei Ebenen - unter dem Motiv, das Motiv der Stufe (Holz bis Platin weiß gerendert und in der hellen Farbe des
   Materials eingefärbt, Diamant als fertige Gravur), darüber Glanz und Funkeln. Das Motiv wird wie im Web gewählt (``motif_file``).
@@ -75,7 +76,10 @@ def _motifs() -> dict | None:
     if not data:
         return None
     motifs = data.get("motifs") or {}
-    return {"keys_set": set(motifs.get("keys") or []), "aliases": dict(motifs.get("aliases") or {}), "icons": set(motifs.get("icons") or [])}
+    # Die Endung der Bilder (WebP, früher PNG) steht im Manifest - an der Grundebene von Holz abgelesen.
+    suffix = Path(str(((data.get("materials") or {}).get("wood") or {}).get("under") or "x.webp")).suffix
+    return {"keys_set": set(motifs.get("keys") or []), "aliases": dict(motifs.get("aliases") or {}), "icons": set(motifs.get("icons") or []),
+            "suffix": suffix}
 
 
 def motif_file(variant: str, art, icon) -> str | None:
@@ -86,9 +90,9 @@ def motif_file(variant: str, art, icon) -> str | None:
         return None
     key = _resolve(art, motifs) or _resolve(icon, motifs)
     if key:
-        return f"motif/{variant}/{key}.png"
+        return f"motif/{variant}/{key}{motifs['suffix']}"
     name = _icon_name(icon or art)
-    return f"icon/{variant}/{name if name in motifs['icons'] else '_fallback'}.png"
+    return f"icon/{variant}/{name if name in motifs['icons'] else '_fallback'}{motifs['suffix']}"
 
 
 def _tinted(mask: Image.Image, color: str) -> Image.Image:

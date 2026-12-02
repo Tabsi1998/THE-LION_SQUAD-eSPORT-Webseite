@@ -79,11 +79,11 @@ def test_jede_medaille_hat_ihr_bild_und_steht_gross_im_teilen_bild():
 
 def test_motiv_wie_im_web_gewaehlt():
     # Motiv der Gruppe, sonst Motiv zum Symbol (auch als Alias), sonst Lucide-Symbol, unbekannt der Pokal.
-    assert art.motif_file("coin", "gamepad", "x") == "motif/coin/gamepad.png"
-    assert art.motif_file("gem", "nicht-da", "trophy") == "motif/gem/champion.png", "Alias trophy → champion"
+    assert art.motif_file("coin", "gamepad", "x") == "motif/coin/gamepad.webp"
+    assert art.motif_file("gem", "nicht-da", "trophy") == "motif/gem/champion.webp", "Alias trophy → champion"
     icon = sorted(art.manifest()["motifs"]["icons"])[0]
-    assert art.motif_file("coin", "nicht-da", icon) == f"icon/coin/{icon}.png"
-    assert art.motif_file("coin", "nicht-da", "gibt-es-auch-nicht") == "icon/coin/_fallback.png"
+    assert art.motif_file("coin", "nicht-da", icon) == f"icon/coin/{icon}.webp"
+    assert art.motif_file("coin", "nicht-da", "gibt-es-auch-nicht") == "icon/coin/_fallback.webp"
     assert art._icon_name("CalendarClock") == "calendar-clock" and art._icon_name(" bar_chart 3") == "bar-chart-3"
     # Eingefärbt wird multipliziert: Weiß wird zur Materialfarbe, die dunklen Details (Knöpfe am Controller) bleiben dunkler.
     probe = Image.new("RGBA", (2, 1), (255, 255, 255, 255))

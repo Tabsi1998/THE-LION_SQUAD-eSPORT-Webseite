@@ -9,7 +9,7 @@ import { ACHIEVEMENT_ICON_NAMES } from "@/components/tls/AchievementIcon";
 
 // Erfolge neu, Stufe 5 (#2743): die Medaillen fürs Teilen-Bild. Der Server zeichnet das Bild mit Pillow und kann kein SVG -
 // darum rendert scripts/render-achievement-art.mjs jede Medaille, jedes Wappen und jede Szene einmal mit genau diesen
-// Bausteinen (Badge.jsx, dieselbe CSS wie im Web) im Browser zu PNG. Die Bilder liegen nur im Backend
+// Bausteinen (Badge.jsx, dieselbe CSS wie im Web) im Browser zu WebP. Die Bilder liegen nur im Backend
 // (backend/assets/achievement_art, nie unter einer öffentlichen Adresse); diese Datei importiert die Website nicht, sie
 // landet also in keinem Bündel. Holz bis Diamant kommen in Ebenen (unter dem Motiv, Motiv, darüber), weil jedes Motiv auf
 // jedes Material passt; Szenen und Wappen kommen ganz. Das Band eines Wappens mit Jahreszahl schreibt der Server selbst.
@@ -18,7 +18,9 @@ import { ACHIEVEMENT_ICON_NAMES } from "@/components/tls/AchievementIcon";
 // eine Medaille, ein Motiv, eine Szene oder die CSS, schlägt er an, bis die Bilder neu gerendert sind.
 
 /** Erhöhen, wenn sich am Rendern selbst etwas ändert (Ebenen, Größe, Schrift) - dann ist jedes Bild neu. */
-export const RENDER_VERSION = 1;
+export const RENDER_VERSION = 2;
+/** WebP (#2743): Medaillen, Wappen und Szenen verlustbehaftet mit voller Alpha-Qualität, die weißen Motive verlustfrei. */
+export const WEBP_QUALITY = 0.92;
 /** Medaille in Pixeln; die Leinwand drumherum hat Platz für Schein, Flammen und Strahlen. */
 export const MEDAL_PX = 420;
 export const CANVAS_PX = 560;
@@ -77,16 +79,19 @@ export async function artPlan() {
   const scenes = (await Promise.all(ids.map((id) => loadScene(id)))).filter(Boolean);
   const cssHash = digest(normalizedCss());
   const jobs = [];
-  const add = (file, layer, markup) => jobs.push({ file, layer, markup, hash: digest(RENDER_VERSION, cssHash, layer, markup) });
+  // Motive verlustfrei (der Server färbt die weißen ein - Artefakte würden mitgefärbt), alles andere mit WEBP_QUALITY.
+  const add = (file, layer, markup) => jobs.push({
+    file, layer, markup, quality: layer === "motif" ? 1 : WEBP_QUALITY, hash: digest(RENDER_VERSION, cssHash, layer, markup),
+  });
 
   const materials = {};
   for (const material of MEDAL_MATERIALS) {
     const markup = medal({ material, art: BASE_ART });
-    add(`medal/${material}-under.png`, "under", markup);
-    add(`medal/${material}-over.png`, "over", markup);
+    add(`medal/${material}-under.webp`, "under", markup);
+    add(`medal/${material}-over.webp`, "over", markup);
     const tone = MEDAL_TONES[material];
     materials[material] = {
-      under: `medal/${material}-under.png`, over: `medal/${material}-over.png`,
+      under: `medal/${material}-under.webp`, over: `medal/${material}-over.webp`,
       // Holz bis Platin: das Motiv weiß gerendert, der Server färbt es in der hellen Farbe des Materials ein (multipliziert,
       // die dunklen Details bleiben); Diamant: die fertige Gravur.
       motif: material === "diamond" ? "gem" : "coin", motif_color: material === "diamond" ? null : tone.light,
@@ -96,30 +101,30 @@ export async function artPlan() {
 
   const motifKeys = [...BADGE_ART_KEYS].sort();
   for (const key of motifKeys) {
-    add(`motif/coin/${key}.png`, "motif", medal({ material: "gold", art: key }));
-    add(`motif/gem/${key}.png`, "motif", medal({ material: "diamond", art: key }));
+    add(`motif/coin/${key}.webp`, "motif", medal({ material: "gold", art: key }));
+    add(`motif/gem/${key}.webp`, "motif", medal({ material: "diamond", art: key }));
   }
   const icons = ACHIEVEMENT_ICON_NAMES.filter((name) => !resolveArt(name)).sort();
   for (const name of [...icons, "_fallback"]) {
     const icon = name === "_fallback" ? "__none__" : name;
-    add(`icon/coin/${name}.png`, "motif", medal({ material: "gold", art: NO_ART, icon }));
-    add(`icon/gem/${name}.png`, "motif", medal({ material: "diamond", art: NO_ART, icon }));
+    add(`icon/coin/${name}.webp`, "motif", medal({ material: "gold", art: NO_ART, icon }));
+    add(`icon/gem/${name}.webp`, "motif", medal({ material: "diamond", art: NO_ART, icon }));
   }
 
   const sceneManifest = {};
   for (const scene of scenes) {
     if (scene.kind === "secret") {
-      add(`scene/${scene.id}.png`, "full", medal({ material: "hidden", scene: scene.id }));
-      sceneManifest[scene.id] = { kind: "secret", file: `scene/${scene.id}.png`, accent: scene.acc };
+      add(`scene/${scene.id}.webp`, "full", medal({ material: "hidden", scene: scene.id }));
+      sceneManifest[scene.id] = { kind: "secret", file: `scene/${scene.id}.webp`, accent: scene.acc };
       continue;
     }
     const markup = medal({ material: "legendary", scene: scene.id });
     const mark = markOf(scene);
-    const entry = { kind: "legendary", file: `legend/${scene.id}.png`, flames: scene.flames, ray: scene.ray, ribbon: scene.ribbon, mark };
+    const entry = { kind: "legendary", file: `legend/${scene.id}.webp`, flames: scene.flames, ray: scene.ray, ribbon: scene.ribbon, mark };
     if (mark) {
       // Ohne Band-Inhalt - die Jahreszahl schreibt der Server; ohne Jahr gilt das Band, wie das Web es dann zeigt.
       add(entry.file, "nomark", markup);
-      entry.mark_file = `legend/${scene.id}-mark.png`;
+      entry.mark_file = `legend/${scene.id}-mark.webp`;
       add(entry.mark_file, "mark", markup);
     } else {
       add(entry.file, "full", markup);
@@ -132,6 +137,7 @@ export async function artPlan() {
     version: RENDER_VERSION,
     medal_px: MEDAL_PX,
     canvas_px: CANVAS_PX,
+    webp_quality: WEBP_QUALITY,
     css: cssHash,
     materials,
     secret: { name: MATERIAL_LOOKS.hidden.name, text: MEDAL_TONES.hidden.text },

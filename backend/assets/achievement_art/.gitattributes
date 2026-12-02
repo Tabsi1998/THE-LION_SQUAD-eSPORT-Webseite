@@ -1,0 +1,3 @@
+# Vorgerenderte Medaillen fürs Teilen-Bild (#2743) - nie als Text behandeln, keine Zeilenenden umschreiben.
+*.png binary
+*.webp binary

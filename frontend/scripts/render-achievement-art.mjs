@@ -1,12 +1,16 @@
-// Erfolge neu, Stufe 5 (#2743): rendert die Medaillen, Wappen und Szenen fürs Teilen-Bild zu PNG - mit denselben
+// Erfolge neu, Stufe 5 (#2743): rendert die Medaillen, Wappen und Szenen fürs Teilen-Bild zu WebP - mit denselben
 // Bausteinen und derselben CSS wie das Web (src/components/achievements/shareArt/markup.jsx), im Chromium von Playwright.
 // Ausgabe: backend/assets/achievement_art/ (nur im Backend-Image, nie öffentlich) samt manifest.json. Gerendert wird nur,
-// was sich geändert hat (Fingerabdruck im Manifest); übrig gebliebene Bilder fallen weg.
+// was sich geändert hat (Fingerabdruck im Manifest); übrig gebliebene Bilder fallen weg. Als WebP kodiert Pillow
+// (scripts/achievement-art-webp.py): quality=92 mit alpha_quality=100, Motive verlustfrei.
 //
-//   cd frontend && node scripts/render-achievement-art.mjs          (braucht: npx playwright install chromium)
+//   cd frontend && PYTHON=<backend-venv>/python yarn render:achievement-art
+//   (braucht einmal: npx playwright install chromium; Python mit Pillow aus backend/requirements.txt)
 //
-// Danach prüft achievementArt.test.jsx (Vitest), dass Manifest und Bausteine zusammenpassen.
-import { mkdirSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync, existsSync } from "node:fs";
+// Danach prüft achievementArt.test.jsx (Vitest), dass Manifest und Bausteine zusammenpassen. Ablauf: docs/entwicklung/erfolge-teilen-bild.md.
+import { spawnSync } from "node:child_process";
+import { mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync, existsSync } from "node:fs";
+import { tmpdir } from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { chromium } from "@playwright/test";
@@ -17,6 +21,21 @@ const out = path.resolve(frontend, "../backend/assets/achievement_art");
 const manifestPath = path.join(out, "manifest.json");
 const fontPath = path.resolve(frontend, "../backend/static/fonts/rajdhani-latin-700.woff2");
 
+// WebP kodiert Pillow (wie im Backend): das verlustfreie WebP von Chromium wäre für die Motive zehnmal größer.
+const python = process.env.PYTHON || (process.platform === "win32" ? "python" : "python3");
+const encoder = path.join(frontend, "scripts/achievement-art-webp.py");
+
+function encodeWebp(list) {
+  if (!list.length) return;
+  const listPath = path.join(staging, "jobs.json");
+  writeFileSync(listPath, JSON.stringify(list));
+  const done = spawnSync(python, [encoder, listPath], { stdio: "inherit" });
+  if (done.status !== 0) {
+    throw new Error(`WebP-Kodierung fehlgeschlagen (${python}) - Python mit Pillow nötig, etwa PYTHON=<backend-venv>/python`);
+  }
+}
+
+const staging = mkdtempSync(path.join(tmpdir(), "tls-achievement-art-"));
 const started = Date.now();
 const server = await createServer({
   root: frontend, configFile: path.join(frontend, "vite.config.mjs"), logLevel: "warn",
@@ -28,6 +47,7 @@ try {
   const { jobs, manifest } = await art.artPlan();
   const previous = existsSync(manifestPath) ? JSON.parse(readFileSync(manifestPath, "utf8")) : { files: {} };
   const todo = jobs.filter((job) => previous.files?.[job.file] !== job.hash || !existsSync(path.join(out, job.file)));
+  const encodeList = [];
 
   if (todo.length) {
     browser = await chromium.launch();
@@ -73,12 +93,14 @@ try {
           hideExcept([svg.querySelector("[data-mark]")]);
         }
       }, job);
-      const png = await stage.screenshot({ omitBackground: true, type: "png" });
-      const target = path.join(out, job.file);
-      mkdirSync(path.dirname(target), { recursive: true });
-      writeFileSync(target, png);
+      const src = path.join(staging, `${encodeList.length}.png`);
+      await stage.screenshot({ path: src, omitBackground: true, type: "png" });
+      const dst = path.join(out, job.file);
+      mkdirSync(path.dirname(dst), { recursive: true });
+      encodeList.push({ src, dst, quality: job.quality });
     }
   }
+  encodeWebp(encodeList);
 
   // Bilder, die der Plan nicht mehr kennt, fallen weg.
   const wanted = new Set(jobs.map((job) => job.file.split("/").join(path.sep)));
@@ -90,7 +112,7 @@ try {
   if (existsSync(out)) {
     for (const file of walk(out)) {
       const rel = path.relative(out, file);
-      if (rel.endsWith(".png") && !wanted.has(rel)) { rmSync(file); removed += 1; }
+      if (/\.(png|webp)$/.test(rel) && !wanted.has(rel)) { rmSync(file); removed += 1; }
     }
   }
   mkdirSync(out, { recursive: true });
@@ -101,4 +123,5 @@ try {
 } finally {
   await browser?.close();
   await server.close();
+  rmSync(staging, { recursive: true, force: true });
 }
