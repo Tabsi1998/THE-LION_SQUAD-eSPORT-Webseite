@@ -11,8 +11,8 @@ import { sceneProps } from "./band";
 
 const HONOR = "sbee44c";
 const SRC = path.join(process.cwd(), "src");
-// Bewusst ohne Szene: offene Stufen (Silhouette) und die Negativ-Plaketten der Verwaltung.
-const WITHOUT = new Set(["pages/admin/achievements/NegativeTab.jsx", "pages/user/profile/AchievementPanels.jsx"]);
+// Bewusst ohne Szene: offene Stufen (Silhouette). Die Negativ-Plaketten der Verwaltung zeigen ihre Szene seit Teil B.
+const WITHOUT = new Set(["pages/user/profile/AchievementPanels.jsx"]);
 
 function files(dir) {
   return readdirSync(dir).flatMap((name) => {

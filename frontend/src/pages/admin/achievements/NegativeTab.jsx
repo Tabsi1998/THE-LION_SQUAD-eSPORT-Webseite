@@ -5,9 +5,21 @@ import { api } from "@/lib/api";
 import { useApiInvalidation } from "@/hooks/useApiInvalidation";
 import { INPUT_CLASS } from "@/components/tls/FormFields";
 import { Badge } from "@/components/achievements/Badge";
+import { MedalTap } from "@/components/achievements/MedalTap";
 import { Panel, PersonPicker, errorText, formatWhen, personName, useCatalog } from "./shared";
 
 import { ROLE_COLORS } from "@/lib/categoryColors";
+
+/** Die Plakette einer Stufe (#2741, Teil B): mit ihrer Szene, antippbar - so, wie die Person sie im Profil sieht. */
+function Plaque({ tier, size, testId }) {
+  const award = { ...tier, earned: true, negative: true };
+  return (
+    <MedalTap award={award} testId={testId} label={`${tier.name || tier.tier_name || "Plakette"} antippen`}>
+      <Badge material={tier.material} art={tier.art || undefined} icon={tier.icon} size={size} animate={size !== "sm"} negative title={tier.name || tier.tier_name} scene={tier.scene_id} />
+    </MedalTap>
+  );
+}
+
 /** Negativ und Vorfälle (E10): Vorfall auslösen, die Liste mit der neuen Symbolik, Entfernen mit Grund. */
 export function NegativeTab() {
   const catalog = useCatalog();
@@ -27,6 +39,8 @@ export function NegativeTab() {
     api.get("/admin/achievements/incident-types").then(({ data }) => setTypes(Array.isArray(data) ? data : [])).catch(() => setTypes([]));
   }, []);
   const tierByCode = useMemo(() => Object.fromEntries(catalog.tiers.map((t) => [t.code, t])), [catalog.tiers]);
+  // Die Plakette des gewählten Vorfalls (#2741, Teil B) - mit ihrer Szene aus dem Katalog der Verwaltung.
+  const chosen = tierByCode[types.find((t) => t.key === type)?.tier_code] || null;
 
   const trigger = async () => {
     if (!person || !type) return;
@@ -70,6 +84,12 @@ export function NegativeTab() {
                 {types.map((t) => <option key={t.key} value={t.key}>{tierByCode[t.tier_code]?.name || t.key}</option>)}
               </select>
             </label>
+            {chosen?.scene_id && (
+              <div className="flex items-center gap-3 rounded-sm border border-white/10 bg-black/25 px-3 py-2" data-testid="negative-type-preview">
+                <Plaque tier={chosen} size={72} testId="negative-type-plaque" />
+                <span className="tls-type-small text-white/65">So sieht die Plakette im Profil aus – antippen spielt ihre Szene.</span>
+              </div>
+            )}
             <input value={note} onChange={(e) => setNote(e.target.value)} placeholder="Notiz (z. B. Match) – die Person liest sie unter „Meine Strafen“" aria-label="Notiz" data-testid="negative-note" className={INPUT_CLASS} />
             <button type="button" onClick={trigger} disabled={busy || !person || !type} data-testid="negative-submit" className="px-4 py-2 bg-warn text-[#0A0A0A] tls-type-label rounded-sm disabled:opacity-40">Eintragen</button>
           </div>
@@ -81,7 +101,7 @@ export function NegativeTab() {
           {list.map((a) => (
             <li key={a.user_id + a.tier_code} className="py-2" data-testid={`negative-row-${a.tier_code}`}>
               <div className="flex items-center gap-3">
-                <Badge material={a.material || "hidden"} art={a.art || undefined} icon={a.icon} size="sm" animate={false} />
+                <Plaque tier={{ ...a, name: a.tier_name, material: a.material || "hidden" }} size="sm" testId={`negative-plaque-${a.tier_code}`} />
                 <div className="min-w-0 flex-1">
                   <div className="tls-type-small"><span className="text-warn font-semibold">{a.tier_name}</span> · {a.display_name || a.username}</div>
                   <div className="tls-type-small text-white/45">{formatWhen(a.earned_at)}{a.context?.note ? ` · „${a.context.note}“` : ""}</div>
