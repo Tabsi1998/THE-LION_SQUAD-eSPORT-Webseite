@@ -1,23 +1,20 @@
 # Changelog
 
-## [1.123.0](https://github.com/Tabsi1998/THE-LION_SQUAD-eSPORT-Webseite/compare/v1.122.0...v1.123.0) (2026-12-02)
-
+## 1.123.0 (02.12.2026)
 
 ### Neu
 
-* **liga:** Absage einer einzelnen Staffel zurücknehmen – wie vor der Absage, auch für ältere Absagen ([d338444](https://github.com/Tabsi1998/THE-LION_SQUAD-eSPORT-Webseite/commit/d33844453366d6dd03184b1e5c3869b702e8827f))
-* **liga:** Fristen der Spieler ruhen für die Dauer einer zurückgenommenen Absage ([d338444](https://github.com/Tabsi1998/THE-LION_SQUAD-eSPORT-Webseite/commit/d33844453366d6dd03184b1e5c3869b702e8827f))
-
+* **liga:** Absage einer einzelnen Staffel zurücknehmen – wie vor der Absage, auch für ältere Absagen
+* **liga:** Fristen der Spieler ruhen für die Dauer einer zurückgenommenen Absage
 
 ### Fehlerbehebungen
 
-* **liga:** abgesagte Staffel kommt nur noch über „Absage zurücknehmen“ zurück ([d338444](https://github.com/Tabsi1998/THE-LION_SQUAD-eSPORT-Webseite/commit/d33844453366d6dd03184b1e5c3869b702e8827f))
-* **liga:** in abgesagten Staffeln laufen Veto, Stellungnahme und MOSS nicht aus ([d338444](https://github.com/Tabsi1998/THE-LION_SQUAD-eSPORT-Webseite/commit/d33844453366d6dd03184b1e5c3869b702e8827f))
-
+* **liga:** abgesagte Staffel kommt nur noch über „Absage zurücknehmen“ zurück
+* **liga:** in abgesagten Staffeln laufen Veto, Stellungnahme und MOSS nicht aus
 
 ### Dokumentation
 
-* **liga:** Handbuch und FAQ zum Zurücknehmen einer Staffel-Absage ([d338444](https://github.com/Tabsi1998/THE-LION_SQUAD-eSPORT-Webseite/commit/d33844453366d6dd03184b1e5c3869b702e8827f))
+* **liga:** Handbuch und FAQ zum Zurücknehmen einer Staffel-Absage
 
 ## 1.122.0 (02.12.2026)
 
