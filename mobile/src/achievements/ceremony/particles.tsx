@@ -1,6 +1,6 @@
-import React, { useCallback, useEffect, useMemo } from "react";
+import React, { useCallback, useEffect, useMemo, useState } from "react";
 import { StyleSheet, View } from "react-native";
-import Animated, { useAnimatedStyle, useFrameCallback, useSharedValue, type SharedValue } from "react-native-reanimated";
+import Animated, { runOnJS, useAnimatedStyle, useFrameCallback, useSharedValue, type SharedValue } from "react-native-reanimated";
 
 // Erfolge II (E13, #623): die Partikel der Zeremonie - dieselben Arten und dieselbe Physik wie im Web
 // (particles.js): Blätter, Funken, Glut, Glanz, Konfetti, Kristalle, Prisma, Flammen, Irrlichter. Am Handy
@@ -78,6 +78,13 @@ export function stepParticles(list: Particle[], dt: number, width: number, heigh
   return list;
 }
 
+/** Sind alle Teilchen verglüht? */
+export function allSpent(list: Particle[]): boolean {
+  "worklet";
+  for (let i = 0; i < list.length; i += 1) if (list[i].life < list[i].ttl) return false;
+  return true;
+}
+
 /** Deckkraft eines Teilchens: blendet über seine Lebenszeit aus (wie im Web, leicht verstärkt). */
 export function particleOpacity(p: Particle): number {
   "worklet";
@@ -110,9 +117,14 @@ function Sprite({ index, particles, particle }: { index: number; particles: Shar
 export function CeremonyParticles({ kind, count, width, height, origin, running = true, seed = Math.random, burst = 0, testID = "ceremony-particles" }: { kind: string; count: number; width: number; height: number; origin?: { x: number; y: number } | null; running?: boolean; seed?: () => number; burst?: number; testID?: string }) {
   const initial = useMemo(() => spawnParticles({ kind, count, width, height, origin, rng: seed, burst }), [kind, count, width, height, origin?.x, origin?.y, burst]); // eslint-disable-line react-hooks/exhaustive-deps
   const particles = useSharedValue<Particle[]>(initial);
+  // Sind alle Teilchen verglüht, hält der Takt an (Review #2742) - sonst liefe je Bild ein leerer Schritt weiter.
+  const [spent, setSpent] = useState(false);
+  const reported = useSharedValue(false);
   useEffect(() => {
     particles.value = initial;
-  }, [initial, particles]);
+    reported.value = false;
+    setSpent(false);
+  }, [initial, particles, reported]);
   const step = useCallback((info: { timeSincePreviousFrame: number | null }) => {
     "worklet";
     const dt = Math.min(0.05, Math.max(0, (info.timeSincePreviousFrame ?? 16) / 1000));
@@ -120,11 +132,16 @@ export function CeremonyParticles({ kind, count, width, height, origin, running 
       "worklet";
       return stepParticles(list, dt, width, height);
     });
-  }, [particles, width, height]);
-  const frame = useFrameCallback(step, running);
+    if (!reported.value && allSpent(particles.value)) {
+      reported.value = true;
+      runOnJS(setSpent)(true);
+    }
+  }, [particles, reported, width, height]);
+  const active = running && !spent;
+  const frame = useFrameCallback(step, active);
   useEffect(() => {
-    frame.setActive(running);
-  }, [running, frame]);
+    frame.setActive(active);
+  }, [active, frame]);
   return (
     <View pointerEvents="none" style={StyleSheet.absoluteFill} testID={testID}>
       {initial.map((particle, index) => <Sprite key={index} index={index} particles={particles} particle={particle} />)}

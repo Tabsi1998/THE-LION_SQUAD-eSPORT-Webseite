@@ -1,5 +1,5 @@
 import { Ionicons } from "@expo/vector-icons";
-import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import React, { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { AccessibilityInfo, Image, Modal, Platform, Pressable, ScrollView, StatusBar, StyleSheet, Text, View, useWindowDimensions } from "react-native";
 import Animated, { Easing, useAnimatedStyle, useSharedValue, withDelay, withRepeat, withSequence, withSpring, withTiming } from "react-native-reanimated";
 import { Button } from "../../components/Button";
@@ -12,6 +12,8 @@ import { Badge } from "../Badge";
 import { MATERIAL_LOOKS } from "../badgeArt.generated";
 import { lookFor, medalTextColor } from "../badgeArt";
 import { MedalBurstLayer, createBurstStore } from "../MedalBurstLayer";
+import { appActiveStore } from "../medalMotion";
+import { sceneProps } from "../scenes";
 import { shareAchievement } from "../share";
 import { playAscentHaptics, playHaptics } from "./haptics";
 import { playCeremonySound, readCeremonySoundPrefs, writeCeremonyMuted } from "./sounds";
@@ -35,6 +37,8 @@ const TOP_INSET = Platform.OS === "android" ? (StatusBar.currentHeight ?? 24) : 
 const BOTTOM_INSET = Platform.OS === "ios" ? 28 : 16;
 const EASE_OUT = Easing.bezier(0.23, 1, 0.32, 1);
 const STACK_STAGGER_MS = 70;
+/** Teilchen der Ausbrüche in der Verleihung insgesamt - wie PHONE_PARTICLE_CAP. */
+const CEREMONY_PARTICLE_CAP = 60;
 const TEXT_STEP_MS = 90;
 
 function useEnter(from: number, run: (value: { value: number }) => void) {
@@ -193,7 +197,7 @@ function StackItem({ tier, index, reduced }: { tier: CeremonyTier; index: number
   const why = tier.reason_text || tier.description;
   return (
     <Animated.View style={[styles.item, style]} testID={`ceremony-item-${tier.code}`}>
-      <Badge material={material} level={tier.level} art={tier.art || tier.group_art} icon={tier.group_icon || tier.icon} size={64} scene={tier.scene_id} title={tier.name} />
+      <Badge material={material} level={tier.level} art={tier.art || tier.group_art} icon={tier.group_icon || tier.icon} size={64} {...sceneProps(tier)} decorative />
       <Text style={styles.itemName}>{tier.name}</Text>
       <Text style={[styles.itemLabel, { color: medalTextColor(material) }]}>{materialLabel(tier, material)}</Text>
       {why ? <Text style={styles.itemWhy} testID={tier.reason_text ? "ceremony-item-why" : undefined}>{why}</Text> : null}
@@ -215,7 +219,8 @@ export function Ceremony({ plan, onClose, reduced = false, autoClose = true, use
   const [mode, setMode] = useState<Mode>(isStack ? "overview" : "single");
   const [index, setIndex] = useState(0);
   const [phase, setPhase] = useState<"badge" | "level">(isLevelOnly ? "level" : "badge");
-  const bursts = useMemo(() => createBurstStore(), []);
+  // Eigene Ebene im Fenster der Verleihung - höchstens zwei Ausbrüche und 60 Teilchen zugleich (Review #2742).
+  const bursts = useMemo(() => createBurstStore({ max: 2, particleCap: CEREMONY_PARTICLE_CAP }), []);
   // Der Aufstiegs-Moment des Löwen-Rangs (#1456) - nicht bei Prestige; ruhig bei reduzierter Bewegung.
   const moment = useMemo(() => ascentMoment(plan.levelUp, { reduced }), [plan.levelUp, reduced]);
   const rankText = moment?.kind === "rank" ? `Neuer Rang: ${moment.to.name}` : null;
@@ -226,7 +231,7 @@ export function Ceremony({ plan, onClose, reduced = false, autoClose = true, use
   const total = isStack ? plan.items.length : 1;
   const last = !oneByOne || index >= total - 1;
   const item: CeremonyItem = oneByOne
-    ? plan.items[index]
+    ? plan.items[Math.min(index, total - 1)]
     : { tier: plan.top || {}, sequence: plan.sequence, material: plan.material, entrance: plan.entrance, accent: plan.accent, duration: plan.duration, sound: plan.sound, particles: plan.particles, shareId: plan.shareId };
   const tier = item.tier;
   const showBadge = phase === "badge" && !isLevelOnly;
@@ -295,7 +300,8 @@ export function Ceremony({ plan, onClose, reduced = false, autoClose = true, use
   // Weiter: zum nächsten Erfolg, dann zum Level-Aufstieg (falls einer dabei ist), dann zu.
   const advance = useCallback(() => {
     if (closedRef.current) return;
-    if (phase === "badge" && oneByOne && index < total - 1) { setIndex((i) => i + 1); return; }
+    // Obergrenze (Review #2742): Timer und Tippen im selben Moment dürfen nie über den letzten Erfolg hinaus blättern.
+    if (phase === "badge" && oneByOne && index < total - 1) { setIndex((i) => Math.min(total - 1, i + 1)); return; }
     if (phase === "badge" && plan.levelUp && !isLevelOnly) { setPhase("level"); return; }
     close();
   }, [phase, oneByOne, index, total, plan.levelUp, isLevelOnly, close]);
@@ -305,11 +311,14 @@ export function Ceremony({ plan, onClose, reduced = false, autoClose = true, use
   const autoNext = !isStack || (oneByOne && phase === "badge" && index < total - 1);
   const stepDuration = reduced ? Math.min(item.duration, 4500) : item.duration;
   const waitMs = levelPhase && !isLevelOnly ? 6000 : (isLevelOnly || !oneByOne) ? (reduced ? Math.min(plan.duration, 4500) : plan.duration) : stepDuration;
+  // Im Hintergrund läuft keine Zeit (Review #2742): sonst gälte etwas als gesehen, ohne gesehen zu sein. Kommt die App
+  // zurück, beginnt die Wartezeit von vorn.
+  const appActive = useSyncExternalStore(appActiveStore.subscribe, appActiveStore.get, appActiveStore.get);
   useEffect(() => {
-    if (!autoClose || !autoNext) return undefined;
+    if (!autoClose || !autoNext || !appActive) return undefined;
     const timer = setTimeout(advance, waitMs);
     return () => clearTimeout(timer);
-  }, [autoClose, autoNext, waitMs, advance, mode, index, phase]);
+  }, [autoClose, autoNext, appActive, waitMs, advance, mode, index, phase]);
 
   // Texte: Zeile darüber, Überschrift, Beschreibung, Wofür, Punkte.
   let eyebrow: string;

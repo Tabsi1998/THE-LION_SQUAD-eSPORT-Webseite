@@ -5,6 +5,7 @@ import { CeremonyHost } from "./CeremonyHost";
 import { createCeremonyQueue } from "./queue";
 import { type CeremonyTier, impactAt, planCeremony } from "./select";
 import { spawnParticles, stepParticles, particleOpacity } from "./particles";
+import { appActiveStore } from "../medalMotion";
 
 // Die Verleihung der App (E13, #623; neu seit „Erfolge neu, Stufe 4“, #2742, wie Stufe 2 im Web): Einschlag je Material,
 // Sammel-Verleihung ab zwei Erfolgen mit „Einzeln ansehen“ (offen bis zum Tippen), Überspringen mit Zähler, Zeile
@@ -179,6 +180,70 @@ test("„Einzeln ansehen“: je Erfolg ein Auftritt mit Zähler, blättert von s
   expect(onClose).not.toHaveBeenCalled();
   await fireEvent.press(screen.getByTestId("achievement-unlock-close"));
   expect(onClose).toHaveBeenCalledTimes(1);
+});
+
+test("Timer und Tippen im selben Moment blättern nie über den letzten Erfolg hinaus (Review #2742)", async () => {
+  const plan = planCeremony({ tiers: [tier("a", "gold", 5, "match"), tier("b", "silver", 4, "team"), tier("c", "wood", 1, "season")] })!;
+  await render(<Ceremony plan={plan} onClose={jest.fn()} />);
+  await fireEvent.press(screen.getByTestId("ceremony-one-by-one"));
+  await fireEvent.press(screen.getByTestId("ceremony-continue"));
+  expect(screen.getByTestId("ceremony-counter")).toHaveTextContent("2 von 3");
+  // Der Timer blättert weiter, und im selben Moment tippt jemand auf „Nächster Erfolg“ (noch der alte Stand).
+  const button = screen.getByTestId("ceremony-continue");
+  await act(async () => {
+    jest.advanceTimersByTime(plan.items[1].duration);
+    void fireEvent.press(button);
+  });
+  expect(screen.getByTestId("ceremony-counter")).toHaveTextContent("3 von 3");
+  expect(screen.getByTestId("ceremony-heading")).toHaveTextContent("Stufe c");
+});
+
+test("im Hintergrund läuft keine Zeit: Weiterblättern und Schließen warten, bis die App wieder vorne ist (Review #2742)", async () => {
+  const plan = planCeremony({ tiers: [tier("a", "gold", 5, "match")] })!;
+  const onClose = jest.fn();
+  await act(async () => { appActiveStore.set(false); });
+  await render(<Ceremony plan={plan} onClose={onClose} />);
+  await act(async () => { jest.advanceTimersByTime(plan.duration * 3); });
+  expect(onClose).not.toHaveBeenCalled();
+  await act(async () => { appActiveStore.set(true); });
+  await act(async () => { jest.advanceTimersByTime(plan.duration); });
+  expect(onClose).toHaveBeenCalledTimes(1);
+});
+
+test("Sammel-Verleihung mit Level-Aufstieg: „Weiter“ führt zum Aufstieg, der wartet - „Alle überspringen“ schließt", async () => {
+  const plan = planCeremony({ tiers: [tier("a", "gold", 5, "match"), tier("b", "silver", 4, "team")], levelUp: { level: 7, previous: 6, title: "Fährte" } })!;
+  const onClose = jest.fn();
+  await render(<Ceremony plan={plan} onClose={onClose} />);
+  expect(screen.getByTestId("ceremony-continue")).toHaveTextContent("Weiter", { exact: false });
+  await fireEvent.press(screen.getByTestId("ceremony-continue"));
+  expect(screen.getByTestId("ceremony-levelup")).toBeTruthy();
+  expect(screen.getByTestId("ceremony-heading")).toHaveTextContent("Fährte");
+  expect(screen.getByTestId("achievement-unlock-close")).toHaveTextContent("Alle überspringen");
+  await act(async () => { jest.advanceTimersByTime(60000); });
+  expect(onClose).not.toHaveBeenCalled();
+  await fireEvent.press(screen.getByTestId("achievement-unlock-close"));
+  expect(onClose).toHaveBeenCalledTimes(1);
+});
+
+test("in der Sammel-Verleihung liest der Vorleser den Namen nur einmal - die Medaille in der Karte ist Schmuck", async () => {
+  await show({ tiers: [tier("a", "gold", 5, "match"), tier("b", "silver", 4, "team")] });
+  const card = screen.getByTestId("ceremony-item-a");
+  expect(within(card).queryByLabelText("Stufe a")).toBeNull();
+  expect(within(card).getByText("Stufe a")).toBeTruthy();
+});
+
+test("der Wirt: zweimal schnell schließen bei zwei wartenden Paketen überspringt das zweite nicht", async () => {
+  const queue = createCeremonyQueue({ now: () => 0 });
+  await render(<CeremonyHost queue={queue} />);
+  await act(async () => {
+    queue.enqueue({ id: "one", tiers: [tier("a", "gold", 5, "match")] });
+    queue.enqueue({ id: "two", tiers: [tier("b", "silver", 4, "match")] });
+  });
+  const skip = screen.getByTestId("achievement-unlock-close");
+  // Derselbe (alte) Knopf zweimal - das zweite Tippen trifft die schon geschlossene Verleihung.
+  await fireEvent.press(skip);
+  await fireEvent.press(skip);
+  expect(screen.getByTestId("ceremony-heading")).toHaveTextContent("Stufe b");
 });
 
 test("Bewegung reduzieren: die Medaille blendet nur ein, keine Teilchen, kein Prisma, keine Banner", async () => {
