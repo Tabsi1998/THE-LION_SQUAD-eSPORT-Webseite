@@ -17,10 +17,13 @@ privat geworden ist, bekommt sofort kein Bild mehr aus diesem Speicher.
 """
 from __future__ import annotations
 
+import asyncio
 import hashlib
 import json
 import re
+import threading
 import time
+import weakref
 from collections import OrderedDict
 from typing import Any, Callable
 
@@ -58,17 +61,31 @@ class ImageCache:
         self._clock = clock
         self._entries: OrderedDict[tuple, tuple[str, float, bytes]] = OrderedDict()
         self._bytes = 0
+        # Gezeichnet wird auch in Threads (#2743, ``draw_in_thread``) - Lesen und Merken nur unter dem Schloss.
+        self._lock = threading.Lock()
+
+    def _hit(self, key: tuple, stamp: str, now: float) -> bytes | None:
+        with self._lock:
+            entry = self._entries.get(key)
+            if entry and entry[0] == stamp and now - entry[1] < self.max_age:
+                self._entries.move_to_end(key)
+                return entry[2]
+        return None
+
+    def peek(self, key: tuple, data: Any) -> bytes | None:
+        """Das gemerkte Bild, wenn es noch passt - sonst None, ohne zu zeichnen."""
+        return self._hit(key, fingerprint(data), self._clock())
 
     def get_or_draw(self, key: tuple, data: Any, draw: Callable[[], bytes]) -> bytes:
         """Das gemerkte Bild, wenn es zu den Daten passt und jünger als fünf Minuten ist - sonst neu zeichnen."""
         stamp = fingerprint(data)
         now = self._clock()
-        entry = self._entries.get(key)
-        if entry and entry[0] == stamp and now - entry[1] < self.max_age:
-            self._entries.move_to_end(key)
-            return entry[2]
+        hit = self._hit(key, stamp, now)
+        if hit is not None:
+            return hit
         png = draw()
-        self._store(key, stamp, now, png)
+        with self._lock:
+            self._store(key, stamp, now, png)
         return png
 
     def _store(self, key: tuple, stamp: str, now: float, png: bytes) -> None:
@@ -87,9 +104,32 @@ class ImageCache:
         return len(self._entries)
 
     def clear(self) -> None:
-        self._entries.clear()
-        self._bytes = 0
+        with self._lock:
+            self._entries.clear()
+            self._bytes = 0
 
 
 # Ein Speicher für alle Teilen-Bilder dieses Prozesses.
 share_images = ImageCache()
+
+# Zeichnen kostet 0,2-0,5 s Rechenzeit (#2743) - nie im Event-Loop, und höchstens zwei Bilder zugleich, damit eine
+# Sammelvergabe (jede Gratulation hat ein Bild) den Server nicht auslastet. Je Event-Loop ein eigenes Semaphor.
+DRAW_SLOTS = 2
+_slots: "weakref.WeakKeyDictionary[asyncio.AbstractEventLoop, asyncio.Semaphore]" = weakref.WeakKeyDictionary()
+
+
+def draw_slots() -> asyncio.Semaphore:
+    loop = asyncio.get_running_loop()
+    slots = _slots.get(loop)
+    if slots is None:
+        slots = _slots[loop] = asyncio.Semaphore(DRAW_SLOTS)
+    return slots
+
+
+async def draw_in_thread(cache: ImageCache, key: tuple, data: Any, draw: Callable[[], bytes]) -> bytes:
+    """``get_or_draw`` ohne den Event-Loop aufzuhalten: erst der Zwischenspeicher, sonst in einem Thread zeichnen."""
+    hit = cache.peek(key, data)
+    if hit is not None:
+        return hit
+    async with draw_slots():
+        return await asyncio.to_thread(cache.get_or_draw, key, data, draw)

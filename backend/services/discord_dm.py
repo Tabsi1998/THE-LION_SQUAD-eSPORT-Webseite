@@ -76,7 +76,27 @@ def achievement_content(notification: dict, name: str = "") -> dict:
     content = {"title": title[:256], "description": "\n".join(lines)[:1000], "url": str(notification.get("url") or "/profile?tab=achievements"), "color": color}
     if meta.get("share_award_id"):
         content["image_path"] = f"/api/achievements/share/{meta['share_award_id']}.png"
+    elif meta.get("share_secret_award_id"):
+        # Geheim gefunden (#2743): die Karte mit der Szene nur als Anhang an die Person selbst - es gibt keine Adresse dafür.
+        content["secret_award_id"] = str(meta["share_secret_award_id"])
     return content
+
+
+async def secret_card(user_id: str, award_id: str) -> bytes | None:
+    """Die Teilen-Karte eines gefundenen geheimen Erfolgs für die Direktnachricht an die Person selbst - None, wenn sie ihn
+    (nicht mehr) sehen darf."""
+    import asyncio
+
+    from services.achievement_share import render_card, share_payload
+    from services.share_image_cache import draw_slots
+
+    # Bewusst vorsichtig (#2743): Auch die eigene Karte gibt es nur mit öffentlichem Profil und öffentlichen Erfolgen
+    # (dieselbe Prüfung wie beim Teilen) - wer privat ist, bekommt die Gratulation ohne Bild.
+    payload = await share_payload(get_db(), award_id, {"id": user_id})
+    if not payload or payload["user"]["id"] != user_id:
+        return None
+    async with draw_slots():
+        return await asyncio.to_thread(render_card, payload)
 
 
 def dm_content(notification: dict, category: str | None, name: str = "") -> dict:
@@ -103,7 +123,7 @@ async def dm_state(db, user: dict) -> dict:
 async def send_discord_dm_for_notification(notification: dict, category: str | None = None) -> int:
     """Eine Benachrichtigung als Direktnachricht: 1, wenn zugestellt, sonst 0 - mit Log und Merker."""
     from discord_service import REASON_TEXTS, build_embed, resolve_buttons
-    from services.discord_runtime import bot, bot_settings
+    from services.discord_runtime import DM_IMAGE_NAME, bot, bot_settings
 
     user_id = notification.get("user_id")
     kind = str(notification.get("kind") or "")
@@ -133,9 +153,19 @@ async def send_discord_dm_for_notification(notification: dict, category: str | N
         image_base = await _public_base_url()
         image_url = f"{image_base}{content['image_path']}" if image_base else None
     embed = await build_embed(content["title"], content["description"], color=content["color"], url=content["url"] or None, image_url=image_url)
+    extra = {}
+    if content.get("secret_award_id"):
+        try:
+            card = await secret_card(user_id, content["secret_award_id"])
+        except Exception as exc:  # noqa: BLE001 - ohne Bild geht die Gratulation trotzdem raus
+            logger.warning("[discord-dm] Karte nicht gezeichnet: %s", type(exc).__name__)
+            card = None
+        if card:
+            embed["image"] = {"url": f"attachment://{DM_IMAGE_NAME}"}
+            extra["image"] = card
     buttons = await resolve_buttons(dm_buttons(kind, content["url"]))
     try:
-        result = await bot.send_dm(discord_id, embed, buttons=buttons)
+        result = await bot.send_dm(discord_id, embed, buttons=buttons, **extra)
     except Exception as exc:  # noqa: BLE001 - ein Discord-Fehler darf die Benachrichtigung nicht aufhalten
         logger.warning("[discord-dm] %s", type(exc).__name__)
         result = {"ok": False, "reason": "error", "error": type(exc).__name__}

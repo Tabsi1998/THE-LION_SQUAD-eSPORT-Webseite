@@ -86,6 +86,8 @@ WEB_UNIT_READS = {
     "backend/auth.py", "backend/services/permissions.py", "backend/services/league_permissions.py",
     "backend/routes/shop_admin_routes.py", "backend/routes/shop_design_routes.py",
     "backend/routes/shop_product_routes.py", "backend/routes/shop_test_draft_routes.py",
+    # achievementArt.test.jsx (#2743): die Medaillen fürs Teilen-Bild passen zu den Bausteinen im Web.
+    "backend/assets/achievement_art/manifest.json",
 }
 # Jest-Tests und Abgleich-Skripte der App lesen aus Web und Backend (dazu Abzeichen-Kunst, Fälle und FAQ unten):
 APP_READS = {

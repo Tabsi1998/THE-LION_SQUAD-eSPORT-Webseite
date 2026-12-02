@@ -34,6 +34,8 @@ SYNC_LIMIT = 500
 THREAD_ARCHIVE_MINUTES = 10080
 # Link-Knöpfe (#573): höchstens fünf unter einer Nachricht (eine Discord-Zeile); sie führen zur Website, der Bot hört nichts zurück.
 MAX_BUTTONS = 5
+# Dateiname eines Bildes als Anhang einer Direktnachricht (#2743) - das Embed zeigt es über attachment://<Name>.
+DM_IMAGE_NAME = "erfolg.png"
 
 
 # ---------------------------------------------------------------- reine Logik
@@ -998,8 +1000,9 @@ class BotRunner:
             return {"ok": False, "reason": "error", "error": f"{type(exc).__name__}: {exc}"[:200]}
         return {"ok": True}
 
-    async def send_dm(self, discord_user_id: str, embed: dict, buttons: list[dict] | None = None) -> dict:
-        """Eine Direktnachricht an ein verknüpftes Konto (#567), auf Wunsch mit Link-Knöpfen (#573).
+    async def send_dm(self, discord_user_id: str, embed: dict, buttons: list[dict] | None = None, image: bytes | None = None) -> dict:
+        """Eine Direktnachricht an ein verknüpftes Konto (#567), auf Wunsch mit Link-Knöpfen (#573) und einem Bild als
+        Anhang (#2743, ``attachment://erfolg.png`` im Embed - für Karten, die es unter keiner Adresse gibt).
         Geschlossene Direktnachrichten melden „forbidden“."""
         client = self._client
         if client is None or not self.connected:
@@ -1013,7 +1016,12 @@ class BotRunner:
         except Exception as exc:  # noqa: BLE001
             return {"ok": False, "reason": "error", "error": f"{type(exc).__name__}: {exc}"[:200]}
         try:
-            message = await user.send(embed=discord.Embed.from_dict(embed), view=link_view(buttons))
+            extra = {}
+            if image:
+                import io
+
+                extra["file"] = discord.File(io.BytesIO(image), filename=DM_IMAGE_NAME)
+            message = await user.send(embed=discord.Embed.from_dict(embed), view=link_view(buttons), **extra)
         except discord.Forbidden:
             return {"ok": False, "reason": "forbidden"}
         except discord.HTTPException as exc:

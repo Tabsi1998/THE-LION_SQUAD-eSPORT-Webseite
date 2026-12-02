@@ -127,13 +127,14 @@ def live_context(streams: list[dict], origin: str, verdicts: dict | None = None)
     return {}, rows
 
 
-def achievement_week_context(doc: dict | None, origin: str) -> tuple[dict, list[dict]]:
+def achievement_week_context(doc: dict | None, origin: str, *, share_image: bool = False) -> tuple[dict, list[dict]]:
     """Der Erfolg der Woche (#622): was die Website-Kachel zeigt - die Person nur mit öffentlichem Profil (das prüft
-    schon die Auswahl), sonst „diese Woche keiner“."""
+    schon die Auswahl), sonst „diese Woche keiner“. Mit ``share_image`` (#2743) das Teilen-Bild mit der Medaille als
+    großes Bild - der Aufrufer hat geprüft, dass die Vergabe öffentlich geteilt werden darf."""
     award = (doc or {}).get("award")
     if not award:
         return {"achievement": "Diese Woche keiner", "description": "Diese Woche wurde kein Erfolg freigeschaltet, den wir zeigen dürfen – nächster Versuch am Montag.",
-                "link": f"{origin}/achievements", "material_color": "#A66BFF", "group": "Erfolge"}, []
+                "link": f"{origin}/achievements", "material_color": "#A66BFF", "group": "Erfolge", "image": ""}, []
     user = award.get("user") or {}
     holders = int(award.get("holders") or 0)
     rarity = f"{float(award.get('percent') or 0):g}".replace(".", ",")
@@ -143,6 +144,7 @@ def achievement_week_context(doc: dict | None, origin: str) -> tuple[dict, list[
             "rarity": f"{rarity} % – {'nur diese Person' if holders <= 1 else f'{holders} Personen'}", "group": award.get("group_name") or "Erfolge",
             "link": f"{origin}{profile_path(user['username'])}" if user.get("username") else f"{origin}/achievements",
             "avatar": user.get("avatar_url") if str(user.get("avatar_url") or "").startswith("http") else "",
+            "image": f"{origin}/api/achievements/share/{award['award_id']}.png" if share_image and award.get("award_id") else "",
             "material_color": color if len(color.lstrip("#")) == 6 else "#A66BFF"}, []
 
 
@@ -169,8 +171,8 @@ def live_embed(streams: list[dict], origin: str, now: datetime | None = None, ve
     return _standard("live", live_context(streams, origin, verdicts), origin, now)
 
 
-def achievement_week_embed(doc: dict | None, origin: str, now: datetime | None = None) -> dict:
-    return _standard("achievement_week", achievement_week_context(doc, origin), origin, now)
+def achievement_week_embed(doc: dict | None, origin: str, now: datetime | None = None, *, share_image: bool = False) -> dict:
+    return _standard("achievement_week", achievement_week_context(doc, origin, share_image=share_image), origin, now)
 
 
 def content_hash(rendered: dict) -> str:
@@ -236,9 +238,14 @@ async def context(db, kind: str, now: datetime | None = None, *, games: set[str]
             items = [item for item in items if _of_games(item, tournaments, fastlaps)]
         return events_context(items, origin)
     if kind == "achievement_week":
+        from services.achievement_share import share_payload
         from services.achievement_visibility import achievement_of_week
 
-        return achievement_week_context(await achievement_of_week(db, now=now), origin)
+        doc = await achievement_of_week(db, now=now)
+        award_id = ((doc or {}).get("award") or {}).get("award_id")
+        # Das Teilen-Bild (#2743) nur, wenn die Vergabe gerade öffentlich geteilt werden darf - Discord holt es ohne Anmeldung.
+        shared = bool(award_id) and await share_payload(db, award_id) is not None
+        return achievement_week_context(doc, origin, share_image=shared)
     from services.stream_visibility import homepage_visibility
 
     streams = await db.live_streams.find({}, {"_id": 0}).sort("viewer_count", -1).to_list(50)

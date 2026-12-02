@@ -724,7 +724,9 @@ async def security_headers(request, call_next):
     # Abfrage (#632) setzt ihre Cache-Regel selbst: eine Minute öffentlich, Vorschau ohne Cache. „Discord jetzt“ (#854)
     # steht im Footer jeder Seite und ist für alle gleich (nur Zahlen) - eine Minute öffentlich.
     if request.url.path.startswith("/api/") and not request.url.path.startswith(("/api/stickers/files/", "/api/seasonal/", "/api/home/discord")):
-        if response.status_code == 200 and share_image_cache.is_public_share_image(request.url.path):
+        # Eine Karte, die die Route selbst „private, no-store“ nennt (geheimer Erfolg, #2743), bleibt privat - unten.
+        if response.status_code == 200 and share_image_cache.is_public_share_image(request.url.path) \
+                and response.headers.get("Cache-Control") != "private, no-store":
             # Teilen-Bilder (#1412): öffentlich und für alle gleich - fünf Minuten zwischenspeicherbar. Genau diese
             # Pfade und nur bei Erfolg; alles andere bleibt no-store, auch das private Bild des Jahresrückblicks.
             response.headers["Cache-Control"] = share_image_cache.CACHE_CONTROL
