@@ -25,7 +25,7 @@ const PINNED = [
 test("Angeheftete in der Reihenfolge der Person - „Alle ansehen“ führt in den Reiter", async () => {
   const onShowAll = jest.fn();
   await render(<PinnedAwardsCard pinned={PINNED} onShowAll={onShowAll} />);
-  const rows = screen.getAllByTestId(/^profile-pinned-(?!awards|all)/).map((node) => node.props.testID).filter((id: string) => !id.endsWith("-medal"));
+  const rows = screen.getAllByTestId(/^profile-pinned-(?!awards|all)/).map((node) => node.props.testID).filter((id: string) => !/-(medal|stage|date|fire)$/.test(id));
   expect(rows).toEqual(["profile-pinned-matches_played_1", "profile-pinned-konami_1"]);
   expect(screen.getByTestId("profile-pinned-konami_1")).toHaveTextContent("Geheim", { exact: false });
   await fireEvent.press(screen.getByTestId("profile-pinned-all"));

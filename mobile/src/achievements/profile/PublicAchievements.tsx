@@ -8,9 +8,7 @@ import { EmptyState } from "../../components/ListState";
 import type { AchievementGroup } from "../../lib/achievements";
 import { useProgressiveCount } from "../../lib/progressive";
 import { colors, radius } from "../../theme";
-import { Badge } from "../Badge";
-import { materialColor, materialName } from "../badgeArt";
-import { MedalTap } from "../MedalTap";
+import { PinnedMedalCard } from "../PinnedMedalCard";
 import { earnedOnlyGroups } from "../showcase/model";
 import { type PinnedAward, categoryProgress } from "./model";
 
@@ -42,21 +40,8 @@ export function PinnedAwardsCard({ pinned, onShowAll }: { pinned: PinnedAward[];
           </Pressable>
         ) : null}
       </View>
-      {pinned.map((award) => {
-        const color = materialColor(award);
-        return (
-          <View key={award.code} style={[styles.pinnedRow, { borderColor: `${color}55` }]} testID={`profile-pinned-${award.code}`}>
-            <MedalTap award={award} testID={`profile-pinned-${award.code}-medal`}>
-              <Badge material={award.material} level={award.level} art={award.art} icon={award.icon || award.group_icon} size={44} />
-            </MedalTap>
-            <View style={styles.flex}>
-              <Text style={[styles.kicker, { color }]} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.7}>{materialName(award)}</Text>
-              <Text style={styles.name}>{award.name}</Text>
-              {award.group_name ? <Text style={styles.muted} numberOfLines={2}>{award.group_name}</Text> : null}
-            </View>
-          </View>
-        );
-      })}
+      {/* Wie im Web (#2768): Medaille zum Antippen, Stufe als Material, Name, Datum - Legendär hervorgehoben. */}
+      {pinned.map((award) => <PinnedMedalCard key={award.code} award={award} testID={`profile-pinned-${award.code}`} />)}
     </Card>
   );
 }
@@ -126,7 +111,6 @@ const styles = StyleSheet.create({
   link: { color: colors.cyan, fontSize: 11, fontWeight: "900", textTransform: "uppercase", letterSpacing: 1 },
   name: { color: colors.white, fontSize: 15, fontWeight: "800" },
   muted: { color: colors.muted, fontSize: 12 },
-  pinnedRow: { flexDirection: "row", alignItems: "center", gap: 10, borderWidth: 1, borderRadius: radius.sm, backgroundColor: colors.black, padding: 10 },
   bars: { gap: 8 },
   bar: { borderWidth: 1, borderColor: colors.border, backgroundColor: colors.surface, borderRadius: radius.sm, paddingHorizontal: 12, paddingVertical: 10, gap: 8 },
   barHead: { flexDirection: "row", alignItems: "center", gap: 8 },
