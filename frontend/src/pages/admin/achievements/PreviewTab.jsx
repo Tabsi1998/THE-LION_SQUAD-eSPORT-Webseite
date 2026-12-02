@@ -225,7 +225,7 @@ export function PlaqueGallery({ animate = true, initiallyOpen = false }) {
                     data-testid={`preview-plaque-${scene.id}`}
                     className="tls-medal-hover flex flex-col items-center gap-2 border border-white/10 rounded-sm bg-[#0F0F10] p-3 hover:border-white/25"
                   >
-                    <Badge material="bronze" scene={scene.id} size="xl" animate={animate} title={name} />
+                    <Badge material="bronze" negative scene={scene.id} size="xl" animate={animate} title={name} />
                     <span className="tls-type-label text-white/70 text-center tls-wrap">{name}</span>
                   </button>
                 );

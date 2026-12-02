@@ -88,11 +88,11 @@ export function Badge({
   const motifKey = hasMotif(art) ? art : icon;
   // Stufe 3 (#2741): geheim gefunden → eigene Szene, legendär → eigenes Wappen (nur über die neutrale Kennung scene_id),
   // geheim noch nicht gefunden → das Siegel. Ohne Szene im Register bleibt das alte Abzeichen (ClassicArt).
-  // Teil B: Negativ und Fun sind Blechplaketten mit eigener Szene - erkannt an der Art der Szene, denn die Stufen tragen
-  // noch ihr altes Material (Bronze). Eine Plakette gibt es nur erreicht, nie als Silhouette.
-  const sceneKind = !locked && look.key === "hidden" ? "secret" : !locked && look.key === "legendary" ? "legendary" : null;
-  const found = useScene(locked ? null : scene);
-  const sceneEntry = found && (found.kind === "negative" || found.kind === sceneKind) ? found : null;
+  // Teil B: Negativ und Fun (`negative`) sind Blechplaketten mit eigener Szene - ihre Stufen tragen noch ihr altes Material
+  // (Bronze, alte Vergaben Geheim). Eine Plakette gibt es nur erreicht, nie als Silhouette. Geladen wird ein Baustein nur,
+  // wenn diese Medaille ihn zeigt - eine Gold-Stufe einer legendären Gruppe lädt das Wappen nicht.
+  const sceneKind = locked ? null : negative ? "negative" : look.key === "hidden" ? "secret" : look.key === "legendary" ? "legendary" : null;
+  const sceneEntry = useScene(sceneKind ? scene : null, sceneKind);
   const plaque = sceneEntry?.kind === "negative";
   const medal = isMedalMaterial(look.key) && !plaque;
   const sealed = locked && look.key === "hidden";
