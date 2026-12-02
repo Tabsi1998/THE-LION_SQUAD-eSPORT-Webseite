@@ -1,24 +1,21 @@
 # Changelog
 
-## [1.120.0](https://github.com/Tabsi1998/THE-LION_SQUAD-eSPORT-Webseite/compare/v1.119.1...v1.120.0) (2026-12-02)
-
+## 1.120.0 (02.12.2026)
 
 ### Neu
 
-* **erfolge:** jede erreichte Medaille überall antippen – Profil, Angeheftet, Start, Vitrine, Teilen und Glocke ([7af3cd8](https://github.com/Tabsi1998/THE-LION_SQUAD-eSPORT-Webseite/commit/7af3cd84454f117f0afaeddaa1f595d84e3e60e3))
-* **erfolge:** Stufe ohne Zahl – „Gold“ statt „Gold V“ ([7af3cd8](https://github.com/Tabsi1998/THE-LION_SQUAD-eSPORT-Webseite/commit/7af3cd84454f117f0afaeddaa1f595d84e3e60e3))
-* **profil:** angeheftete Erfolge wie in der Demo – Stufe, Name, Datum ([7af3cd8](https://github.com/Tabsi1998/THE-LION_SQUAD-eSPORT-Webseite/commit/7af3cd84454f117f0afaeddaa1f595d84e3e60e3))
-* **profil:** Legendär hervorgehoben – drehender Rahmen mit Lichtpunkt, Glut, Name im Flammen-Verlauf ([7af3cd8](https://github.com/Tabsi1998/THE-LION_SQUAD-eSPORT-Webseite/commit/7af3cd84454f117f0afaeddaa1f595d84e3e60e3))
-
+* **erfolge:** jede erreichte Medaille überall antippen – Profil, Angeheftet, Start, Vitrine, Teilen und Glocke
+* **erfolge:** Stufe ohne Zahl – „Gold“ statt „Gold V“
+* **profil:** angeheftete Erfolge wie in der Demo – Stufe, Name, Datum
+* **profil:** Legendär hervorgehoben – drehender Rahmen mit Lichtpunkt, Glut, Name im Flammen-Verlauf
 
 ### Fehlerbehebungen
 
-* **dashboard:** Klick auf den XP-Balken der Erfolge-Kachel führt weiter ([7af3cd8](https://github.com/Tabsi1998/THE-LION_SQUAD-eSPORT-Webseite/commit/7af3cd84454f117f0afaeddaa1f595d84e3e60e3))
-
+* **dashboard:** Klick auf den XP-Balken der Erfolge-Kachel führt weiter
 
 ### Dokumentation
 
-* README-Bilder aktualisieren ([#2765](https://github.com/Tabsi1998/THE-LION_SQUAD-eSPORT-Webseite/issues/2765)) ([d5b8e82](https://github.com/Tabsi1998/THE-LION_SQUAD-eSPORT-Webseite/commit/d5b8e82e684f2adcd8f74470d9774f8a7bd2a610))
+* README-Bilder aktualisieren (#2765)
 
 ## 1.119.1 (01.12.2026)
 
