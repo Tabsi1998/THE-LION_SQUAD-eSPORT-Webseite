@@ -1275,7 +1275,10 @@ Danach:
   fortsetzen“. Maßgeblich ist, wann die Frist begann – bei Nachweisen zu einem Protest also die Entscheidung des Spiels, nicht das
   Einreichen: Wer in der Absage protestiert, verliert dadurch keine Zeit. Das Blatt nennt die Dauer („Offene Fristen verlängern sich um
   11 Tage“). Solange die Staffel abgesagt ist, läuft kein Veto aus, und Stellungnahme und MOSS-Datei laufen nicht ab; deine Fristen als
-  Leitung (Zielfrist, Eskalation) laufen weiter. Ein späterer zweiter Klick auf „Absage zurücknehmen“ verschiebt nichts mehr.
+  Leitung (Zielfrist, Eskalation) laufen weiter. Ein späterer zweiter Klick auf „Absage zurücknehmen“ verschiebt nichts mehr. Brach das
+  Zurücknehmen ab, bevor die Staffel zurückkam, und setzt du es erst später fort, zählt die Absage bis zum Fortsetzen – auch diese
+  Zeit verlieren die Spieler nicht. Hast du eine Stellungnahme verlängert, bevor sie ablief, lief ihre Uhr seit dem Einreichen durch –
+  sie verlängert sich wie jede andere Frist um die ganze Zeit der Absage.
 - **Nicht** verlängert werden die Fristen der Leitung (Verfahren: Zielfrist nach „Übernehmen“ und Eskalation), die Aufbewahrung von
   Nachweisen und die Antwortfrist bei Vorfällen. Nachweise werden aber nie gelöscht, solange noch ein Protest möglich ist – sie bleiben mindestens bis zum
   Ende der (verlängerten) Protestfrist, bei einem eingelegten Protest ohnehin. Ein offener Verschiebungsantrag endet weiter am alten Termin – das ist ein fester Zeitpunkt, keine Frist.
