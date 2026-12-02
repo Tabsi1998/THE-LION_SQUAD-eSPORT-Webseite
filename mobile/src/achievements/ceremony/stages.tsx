@@ -6,6 +6,7 @@ import { LionArt } from "../../components/LionArt";
 import { Badge } from "../Badge";
 import { CHOREOGRAPHY, IMPACTS, MATERIAL_LOOKS } from "../badgeArt.generated";
 import type { BurstStore } from "../MedalBurstLayer";
+import { sceneProps } from "../scenes";
 import { type CeremonyTier, impactAt, particleKind } from "./select";
 
 // Erfolge neu, Stufe 4 (#2742): wie eine Medaille in der Verleihung auf die Bühne kommt - wie stages.jsx im Web (#2740).
@@ -77,7 +78,8 @@ export function StageBadge({ tier, material, size, animate }: { tier?: CeremonyT
       icon={tier?.group_icon || tier?.icon}
       size={size}
       animate={animate}
-      scene={tier?.scene_id}
+      featured
+      {...sceneProps(tier)}
       title={tier?.name}
       testID="ceremony-badge"
     />

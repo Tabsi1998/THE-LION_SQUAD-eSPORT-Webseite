@@ -1,4 +1,5 @@
-import React, { useId } from "react";
+import React, { useId, useRef } from "react";
+import { View } from "react-native";
 import Svg, { Circle, ClipPath, Defs, G, LinearGradient, Path, RadialGradient, Stop } from "react-native-svg";
 import { type Look, isMedalMaterial, lookFor, resolveArt } from "./badgeArt";
 import { MedalArt, type MedalMotionLevel, arcPath } from "./Medal";
@@ -107,14 +108,23 @@ export type BadgeProps = {
   negative?: boolean;
   /** Bewegung je Material (Glanz, Sterne, Nieten, Bögen, Prisma) - nur wo die Medaille im Mittelpunkt steht. */
   animate?: boolean;
-  /** Neutrale Kennung der Gruppe für eigene Szenen und Wappen (Teil B, scenes.ts). */
+  /** Die Medaille im Mittelpunkt der Verleihung: bewegt sich ohne Fenster-Messung und ohne einen der vier Plätze. */
+  featured?: boolean;
+  /** Schmuck neben einem Namen (Sammel-Verleihung): kein eigenes Label für Vorleser, der Name steht daneben. */
+  decorative?: boolean;
+  /** Neutrale Kennung der Gruppe für eigene Szenen und Wappen (Teil B, scenes.ts) - wie sceneProps im Web. */
   scene?: string | null;
+  /** Jahr der Saison für das Band eines Wappens (`band_year`). */
+  year?: string | number | null;
+  /** Jahr der Vergabe nach Wiener Uhr. */
+  awardYear?: string | null;
   title?: string;
   testID?: string;
 };
 
 // memo: in langen Listen zeichnet ein Abzeichen nur neu, wenn sich seine Angaben ändern.
-export const Badge = React.memo(function Badge({ material, level, art, icon, earned = true, percent = 0, size = "md", negative = false, animate = false, scene = null, title, testID }: BadgeProps) {
+export const Badge = React.memo(function Badge({ material, level, art, icon, earned = true, percent = 0, size = "md", negative = false, animate = false, featured = false, decorative = false, scene = null, year = null, awardYear = null, title, testID }: BadgeProps) {
+  const frame = useRef<View>(null);
   // IDs für Verläufe und Ausschnitt: nur Buchstaben und Ziffern (react-native-svg sucht sie per url(#…)).
   const id = `b${useId().replace(/[^a-zA-Z0-9_-]/g, "")}`;
   const look = lookFor(material, level, { negative });
@@ -125,14 +135,18 @@ export const Badge = React.memo(function Badge({ material, level, art, icon, ear
   const medal = isMedalMaterial(look.key);
   const sceneKind: SceneKind | null = locked ? null : negative ? "negative" : look.key === "hidden" ? "secret" : look.key === "legendary" ? "legendary" : null;
   const Scene = badgeSceneFor(sceneKind, scene);
-  const moving = useMedalMotion(Boolean(animate) && !locked && (medal || Boolean(Scene)));
+  // Bewegung nur, solange die Medaille im Fenster steht und einer der vier Plätze frei ist (Review #2742).
+  const moving = useMedalMotion(Boolean(animate) && !locked && (medal || Boolean(Scene)), { ref: frame, featured });
   const motion: MedalMotionLevel = !moving ? "none" : px < 64 ? "sheen" : "full";
   const label = title || `${look.name}${locked ? ", noch nicht erreicht" : ""}`;
 
-  return (
-    <Svg viewBox="0 0 100 100" width={px} height={px} accessibilityRole="image" accessibilityLabel={label} testID={testID}>
+  const a11y = decorative
+    ? { accessible: false, accessibilityElementsHidden: true, importantForAccessibility: "no-hide-descendants" as const }
+    : { accessibilityRole: "image" as const, accessibilityLabel: label };
+  const medalSvg = (
+    <Svg viewBox="0 0 100 100" width={px} height={px} {...a11y} testID={testID}>
       {Scene && scene ? (
-        <Scene uid={id} sceneId={scene} size={px} motion={motion} />
+        <Scene uid={id} sceneId={scene} size={px} motion={motion} year={year} awardYear={awardYear} />
       ) : medal ? (
         <MedalArt id={id} material={look.key} locked={locked} art={motif} progress={progress} motion={motion} small={px <= 56} />
       ) : (
@@ -140,4 +154,7 @@ export const Badge = React.memo(function Badge({ material, level, art, icon, ear
       )}
     </Svg>
   );
+  // Eine bewegte Medaille misst ihre Lage im Fenster über eine eigene Ansicht; stille Medaillen bleiben ein nacktes <Svg>.
+  if (!animate || featured) return medalSvg;
+  return <View ref={frame} collapsable={false} style={{ width: px, height: px }}>{medalSvg}</View>;
 });

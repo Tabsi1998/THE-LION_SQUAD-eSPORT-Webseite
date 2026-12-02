@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import { StyleSheet, Text, View } from "react-native";
 import Animated, { Easing, cancelAnimation, useAnimatedStyle, useSharedValue, withDelay, withRepeat, withTiming } from "react-native-reanimated";
 import Svg, { Defs, Ellipse, LinearGradient, Path, RadialGradient, Stop, Text as SvgText } from "react-native-svg";
@@ -9,6 +9,7 @@ import { medalTextColor, stageLabel, stageMaterial } from "./badgeArt";
 import { MedalTap } from "./MedalTap";
 import { useMedalMotion } from "./medalMotion";
 import { fullDay } from "./path/model";
+import { type SceneAward, sceneProps } from "./scenes";
 import type { TapAward } from "./tap";
 
 // Erfolge neu, Stufe 4 (#2742): angeheftete Erfolge wie PinnedMedalCard im Web (#2768) - Medaille (antippbar), Stufe
@@ -17,7 +18,7 @@ import type { TapAward } from "./tap";
 // aus dem Web (MEDAL_TONES). Rahmen und Funken bewegen sich nur, solange die Karte zu sehen ist, und nie bei
 // „Bewegung reduzieren“ - gedreht wird eine Ebene hinter der Karte (transform, UI-Thread), nicht der Rand neu gezeichnet.
 
-export type PinnedMedalAward = TapAward & {
+export type PinnedMedalAward = TapAward & SceneAward & {
   code: string;
   name: string;
   art?: string | null;
@@ -82,15 +83,31 @@ function Ember({ x, delay, live, color, glow }: { x: number; delay: number; live
   return <Animated.View pointerEvents="none" style={[styles.ember, { left: `${x * 100}%`, backgroundColor: color, shadowColor: glow }, style]} />;
 }
 
-/** Der Name im festen Flammen-Verlauf - passt er nicht in eine Zeile, steht er in der hellsten Flammenfarbe da. */
-function FlameName({ name, flame }: { name: string; flame: string[] }) {
+/**
+ * Der Name im festen Flammen-Verlauf. Ob er in eine Zeile passt, misst ein unsichtbarer Zwilling in derselben Schrift
+ * (onTextLayout) - nichts wird geschätzt und nichts abgeschnitten (Review #2742). Passt er nicht, bricht er um und steht
+ * in der Flammenfarbe da; bis gemessen ist, ebenso.
+ */
+export function FlameName({ name, flame }: { name: string; flame: string[] }) {
   const [width, setWidth] = useState(0);
+  const [lines, setLines] = useState<Array<{ width: number }> | null>(null);
   const size = 16;
-  const fits = width > 0 && name.length * size * 0.56 <= width;
+  const fits = width > 0 && lines !== null && lines.length === 1 && lines[0].width <= width;
   return (
     <View onLayout={(event) => setWidth(event.nativeEvent.layout.width)} style={styles.flameBox} testID="pinned-flame-name" accessible accessibilityRole="text" accessibilityLabel={name}>
+      {width > 0 ? (
+        <Text
+          style={[styles.legendName, styles.twin, { width }]}
+          onTextLayout={(event) => setLines(event.nativeEvent.lines)}
+          accessibilityElementsHidden
+          importantForAccessibility="no-hide-descendants"
+          testID="pinned-flame-twin"
+        >
+          {name}
+        </Text>
+      ) : null}
       {fits ? (
-        <Svg width={width} height={size * 1.35}>
+        <Svg width={width} height={size * 1.35} testID="pinned-flame-gradient">
           <Defs>
             <LinearGradient id="pin-flame" x1="0" y1="0" x2="1" y2="0.2">
               <Stop offset="0" stopColor={flame[0]} />
@@ -101,7 +118,7 @@ function FlameName({ name, flame }: { name: string; flame: string[] }) {
           <SvgText x={0} y={size} fontSize={size} fontWeight="700" fill="url(#pin-flame)">{name}</SvgText>
         </Svg>
       ) : (
-        <Text style={[styles.legendName, { color: flame[2] }]}>{name}</Text>
+        <Text style={[styles.legendName, { color: flame[2] }]} testID="pinned-flame-text">{name}</Text>
       )}
     </View>
   );
@@ -113,12 +130,16 @@ export function PinnedMedalCard({ award, testID, trailing = null }: { award: Pin
   const look = MATERIAL_LOOKS[material] || MATERIAL_LOOKS.gold;
   const tone = MEDAL_TONES[material] || {};
   const acc = tone.base || look.rim;
-  const live = useMedalMotion(legendary);
+  // Rahmen und Funken nur, solange die Karte im Fenster steht (Review #2742).
+  const card = useRef<View>(null);
+  const live = useMedalMotion(legendary, { ref: card });
   const [box, setBox] = useState({ width: 0, height: 0 });
   const ring = tone.ring || { base: look.rim, hot: look.light, spark: "#FFFFFF" };
   const flame = tone.flame || [look.light, look.accent || look.light, look.rim];
   return (
     <View
+      ref={card}
+      collapsable={false}
       style={[styles.card, legendary ? [styles.legendCard, { backgroundColor: `${ring.base}33`, shadowColor: ring.base }] : null]}
       onLayout={legendary ? (event) => setBox({ width: event.nativeEvent.layout.width, height: event.nativeEvent.layout.height }) : undefined}
       testID={testID}
@@ -140,7 +161,7 @@ export function PinnedMedalCard({ award, testID, trailing = null }: { award: Pin
           </View>
         ) : null}
         <MedalTap award={award} testID={testID ? `${testID}-medal` : undefined}>
-          <Badge material={award.material} level={award.level} art={award.art} icon={award.icon || award.group_icon} negative={Boolean(award.negative ?? award.is_negative)} size={legendary ? 64 : 48} animate title={award.name} />
+          <Badge material={award.material} level={award.level} art={award.art} icon={award.icon || award.group_icon} size={legendary ? 64 : 48} animate {...sceneProps(award)} title={award.name} />
         </MedalTap>
         <View style={styles.text}>
           {/* Legendär trägt keinen Schriftzug (Fabian, 02.12.2026) - Rahmen, Glut und der Name in Flammen sagen es. */}
@@ -165,6 +186,7 @@ const styles = StyleSheet.create({
   name: { color: colors.white, fontSize: 14, fontWeight: "700" },
   legendName: { fontSize: 16, fontWeight: "700" },
   flameBox: { width: "100%" },
+  twin: { position: "absolute", left: 0, top: 0, opacity: 0 },
   date: { color: "rgba(255,255,255,0.5)", fontSize: 10, fontWeight: "700", letterSpacing: 0.8, fontVariant: ["tabular-nums"] },
   ember: { position: "absolute", bottom: -4, width: 3, height: 3, borderRadius: 1.5, shadowOpacity: 1, shadowRadius: 4, shadowOffset: { width: 0, height: 0 } },
 });

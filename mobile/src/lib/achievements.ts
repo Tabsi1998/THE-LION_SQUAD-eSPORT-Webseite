@@ -31,6 +31,9 @@ export type AchievementTier = {
   art?: string | null;
   icon?: string | null;
   how_to?: string | null;
+  /** Szene bzw. Wappen (Teil B, #2742): neutrale Kennung und Jahr der Saison für das Band. */
+  scene_id?: string | null;
+  band_year?: string | number | null;
   /** Aus der Gruppe (für das Abzeichen außerhalb der Liste, z. B. im Freischalt-Fenster). */
   group_art?: string | null;
   group_icon?: string | null;
@@ -48,6 +51,10 @@ export type AchievementGroup = {
   is_negative?: boolean;
   art?: string | null;
   hidden?: boolean;
+  /** Sonderauszeichnung - für das Material alter Stufen wie im Web (tap.js). */
+  is_special?: boolean;
+  /** Neutrale Kennung der Gruppe für Szene bzw. Wappen (Teil B). */
+  scene_id?: string | null;
   tiers?: AchievementTier[];
   /** Nach einem Filter: alle Stufen der Gruppe – der Fortschritt rechnet immer mit allen. */
   all_tiers?: AchievementTier[];

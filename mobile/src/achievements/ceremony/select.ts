@@ -23,6 +23,7 @@ export type CeremonyTier = {
   earned_at?: string | null;
   /** Neutrale Kennung der Gruppe für Szenen und Wappen (Teil B). */
   scene_id?: string | null;
+  band_year?: string | number | null;
   material?: string | null;
   rank?: number | null;
   level?: number | null;

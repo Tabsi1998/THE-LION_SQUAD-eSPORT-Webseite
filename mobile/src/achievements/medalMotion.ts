@@ -1,6 +1,6 @@
 import { NavigationContext } from "@react-navigation/native";
-import { useContext, useEffect, useState, useSyncExternalStore } from "react";
-import { AccessibilityInfo, AppState } from "react-native";
+import { type RefObject, useContext, useEffect, useState, useSyncExternalStore } from "react";
+import { AccessibilityInfo, AppState, Dimensions } from "react-native";
 import { useReducedMotion } from "react-native-reanimated";
 
 // Erfolge neu, Stufe 4 (#2742): wann sich Medaillen bewegen dürfen - wie im Web nur, solange man sie sieht, und nie bei
@@ -80,13 +80,108 @@ function useScreenFocused(enabled: boolean): boolean {
   return focused;
 }
 
+// ---------------------------------------------------------------- Sichtbarkeit und Obergrenze (Review #2742)
+
+/** So oft sieht eine bewegte Medaille nach, ob sie noch im Fenster steht (ms) - nur solange sie sich bewegen will. */
+export const ON_SCREEN_CHECK_MS = 1000;
+/** Höchstens so viele Medaillen bewegen sich gleichzeitig dauerhaft; die Verleihung (`featured`) zählt nicht mit. */
+export const MAX_MOVING_MEDALS = 4;
+
+export type Rect = { x: number; y: number; width: number; height: number };
+
+/** Steht das Rechteck wenigstens teilweise im Fenster? Ohne Größe (noch nicht gemessen) gilt es als sichtbar. */
+export function onScreen(rect: Rect, window: { width: number; height: number }): boolean {
+  if (!(rect.width > 0 && rect.height > 0)) return true;
+  return rect.x + rect.width > 0 && rect.y + rect.height > 0 && rect.x < window.width && rect.y < window.height;
+}
+
+type Measurable = { measureInWindow?: (callback: (x: number, y: number, width: number, height: number) => void) => void } | null;
+
+/**
+ * Steht die Ansicht im Fenster? Die App hat keinen IntersectionObserver - solange `enabled`, misst sie einmal je Sekunde
+ * gegen das Fenster (gescrollt, Reiter gewechselt). Ohne Messung (Tests) gilt sie als sichtbar.
+ */
+export function useOnScreen(ref: RefObject<Measurable> | undefined, enabled: boolean): boolean {
+  const [visible, setVisible] = useState(true);
+  useEffect(() => {
+    if (!enabled || !ref) return undefined;
+    let alive = true;
+    const check = () => {
+      const node = ref.current;
+      if (!node || typeof node.measureInWindow !== "function") return;
+      node.measureInWindow((x, y, width, height) => {
+        if (alive) setVisible(onScreen({ x, y, width, height }, Dimensions.get("window")));
+      });
+    };
+    check();
+    const timer = setInterval(check, ON_SCREEN_CHECK_MS);
+    return () => {
+      alive = false;
+      clearInterval(timer);
+    };
+  }, [enabled, ref]);
+  return visible;
+}
+
+/** Die Plätze für bewegte Medaillen: wer zuerst kommt, bewegt sich; wird ein Platz frei, rückt die nächste nach. */
+const queue: symbol[] = [];
+const slotListeners = new Set<() => void>();
+let slotVersion = 0;
+const slotEmit = () => {
+  slotVersion += 1;
+  slotListeners.forEach((listener) => listener());
+};
+export const motionSlots = {
+  subscribe(listener: () => void) {
+    slotListeners.add(listener);
+    return () => {
+      slotListeners.delete(listener);
+    };
+  },
+  version: () => slotVersion,
+  request(key: symbol) {
+    if (!queue.includes(key)) {
+      queue.push(key);
+      slotEmit();
+    }
+  },
+  release(key: symbol) {
+    const at = queue.indexOf(key);
+    if (at >= 0) {
+      queue.splice(at, 1);
+      slotEmit();
+    }
+  },
+  holds: (key: symbol) => {
+    const at = queue.indexOf(key);
+    return at >= 0 && at < MAX_MOVING_MEDALS;
+  },
+  /** Wie viele sich gerade bewegen dürfen (Tests). */
+  moving: () => Math.min(queue.length, MAX_MOVING_MEDALS),
+};
+
+function useMotionSlot(want: boolean): boolean {
+  const [key] = useState(() => Symbol("medal"));
+  useSyncExternalStore(motionSlots.subscribe, motionSlots.version, motionSlots.version);
+  useEffect(() => {
+    if (!want) return undefined;
+    motionSlots.request(key);
+    return () => motionSlots.release(key);
+  }, [want, key]);
+  return want && motionSlots.holds(key);
+}
+
 /**
  * Darf diese Medaille sich jetzt bewegen? Nur wenn sie es will (`wanted`), die App vorne ist, ihr Bildschirm den Fokus
- * hat und „Bewegung reduzieren“ aus ist.
+ * hat, „Bewegung reduzieren“ aus ist, sie im Fenster steht (`ref`) und einer der vier Plätze frei ist. `featured` (die
+ * Medaille der Verleihung) braucht weder Messung noch Platz.
  */
-export function useMedalMotion(wanted: boolean): boolean {
+export function useMedalMotion(wanted: boolean, { ref, featured = false }: { ref?: RefObject<Measurable>; featured?: boolean } = {}): boolean {
   const reduced = useMedalReducedMotion();
   const active = useSyncExternalStore(wanted ? appActiveStore.subscribe : noop, appActiveStore.get, appActiveStore.get);
   const focused = useScreenFocused(wanted);
-  return wanted && !reduced && active && focused;
+  const ready = wanted && !reduced && active && focused;
+  const visible = useOnScreen(ref, ready && !featured);
+  const slot = useMotionSlot(ready && visible && !featured);
+  return ready && (featured || (visible && slot));
 }

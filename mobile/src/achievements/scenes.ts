@@ -14,7 +14,34 @@ export type BadgeSceneProps = {
   sceneId: string;
   size: number;
   motion: MedalMotionLevel;
+  /** Jahr der Saison für das Band (`band_year`) und Jahr der Vergabe - wie im Web. */
+  year?: string | number | null;
+  awardYear?: string | null;
 };
+
+/** Das Jahr einer Vergabe nach Wiener Uhr (viennaYear im Web). */
+export function viennaYear(value?: string | null): string | undefined {
+  if (!value) return undefined;
+  const when = new Date(value);
+  if (Number.isNaN(when.getTime())) return undefined;
+  return new Intl.DateTimeFormat("de-AT", { timeZone: "Europe/Vienna", year: "numeric" }).format(when);
+}
+
+export type SceneAward = { scene_id?: string | null; band_year?: string | number | null; earned_at?: string | null; is_negative?: boolean; negative?: boolean };
+
+/**
+ * Was eine Medaille für Szene bzw. Wappen braucht (sceneProps im Web, scenes/band.js): die neutrale Kennung, das Jahr der
+ * Saison für das Band, das Jahr der Vergabe und ob es eine Negativ- bzw. Fun-Plakette ist. Für jede Stelle, an der eine
+ * Medaille eine Vergabe zeigt: <Badge {...sceneProps(award)} />.
+ */
+export function sceneProps(award?: SceneAward | null): { scene: string | null; year: string | number | null; awardYear: string | null; negative: boolean } {
+  return {
+    scene: award?.scene_id || null,
+    year: award?.band_year ?? null,
+    awardYear: viennaYear(award?.earned_at) || null,
+    negative: Boolean(award?.is_negative || award?.negative),
+  };
+}
 
 const registry = new Map<string, ComponentType<BadgeSceneProps>>();
 const keyOf = (kind: SceneKind, sceneId: string) => `${kind}:${sceneId}`;

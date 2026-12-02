@@ -8,6 +8,7 @@ import { Badge } from "../achievements/Badge";
 import { materialColor, materialName, stageLabel } from "../achievements/badgeArt";
 import { MedalTap } from "../achievements/MedalTap";
 import { TierPath } from "../achievements/path/TierPath";
+import { sceneProps } from "../achievements/scenes";
 import { tapAward } from "../achievements/tap";
 import { colors, radius } from "../theme";
 import { Card } from "./Card";
@@ -108,9 +109,8 @@ function TierRow({ tier, group, accent, pins, share, rarityPercent }: { tier: Ac
           icon={group.icon}
           earned={Boolean(tier.earned)}
           percent={trackable ? percent : 0}
-          negative={group.is_negative}
           size={48}
-          animate={Boolean(tier.earned)}
+          {...sceneProps({ ...tier, scene_id: group.scene_id || tier.scene_id, is_negative: group.is_negative })}
         />
       </MedalTap>
       <View style={styles.tierText}>

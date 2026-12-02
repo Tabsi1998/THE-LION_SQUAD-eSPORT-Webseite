@@ -11,6 +11,7 @@ import { medalTextColor, stageLabel } from "../badgeArt";
 import { MedalMotionFrame, useMedalTap } from "../MedalTap";
 import { useMedalReducedMotion } from "../medalMotion";
 import { formatPercent } from "../showcase/model";
+import { sceneProps } from "../scenes";
 import { tapAward } from "../tap";
 import type { TierPins, TierShare } from "../../components/AchievementGroupCard";
 import { fullDay, measurable, missing, number, pathHistory, pathState, showsAllDone, stepStart, tierMaterial, tierTone } from "./model";
@@ -94,9 +95,9 @@ function PathNode({ tier, group, index, selected, percent, onSelect }: { tier: A
           icon={tier.icon || group.icon}
           earned={Boolean(tier.earned)}
           percent={percent}
-          negative={group.is_negative}
           size={MEDAL}
           animate={Boolean(tier.earned) && selected}
+          {...sceneProps({ ...tier, scene_id: group.scene_id || tier.scene_id, is_negative: group.is_negative })}
           testID={`badge-${tier.code}`}
         />
       </MedalMotionFrame>
