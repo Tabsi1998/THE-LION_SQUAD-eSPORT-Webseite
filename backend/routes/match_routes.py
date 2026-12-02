@@ -519,7 +519,7 @@ def _schedule_deadline(match: dict, tournament: dict | None = None) -> str:
     # Liga (P2, docs/LIGA.md): Zeit in einer Sperrzeit zählt nicht mit - ohne Sperrzeiten genau „jetzt + Stunden“.
     from services.matchday_schedule import response_deadline
 
-    due = response_deadline(tournament, now_utc(), hours)
+    due = response_deadline(tournament, now_utc(), hours, rests=True)
     return (due or now_utc() + timedelta(hours=hours)).isoformat()
 
 

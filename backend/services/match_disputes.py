@@ -103,7 +103,7 @@ def league_window_of(match: dict, tournament: dict, protest_hours: int, now: dat
     if status not in DECIDED_STATUSES:
         return {"open": True, "until": None, "kind": "objection"}
     decided = decided_at(match)
-    until = response_deadline(tournament, decided, protest_hours) if decided else None
+    until = response_deadline(tournament, decided, protest_hours, rests=True) if decided else None
     if until is None or now >= until:
         return {"open": False, "until": None, "kind": "protest"}
     return {"open": True, "until": until.isoformat(), "kind": "protest"}

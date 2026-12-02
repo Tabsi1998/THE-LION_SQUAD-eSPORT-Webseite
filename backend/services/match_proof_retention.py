@@ -85,7 +85,8 @@ def protest_window(match: dict, tournament: dict | None, season: dict | None,
     if decided is None:
         return False, None
     hours = match_proofs.setting(tournament, season, "protest_hours")
-    return False, response_deadline(tournament, decided, hours) or decided + timedelta(hours=hours)
+    # Aufbewahrung ruht nicht für die Dauer einer zurückgenommenen Absage (#2766, Fabian, 02.12.2026).
+    return False, response_deadline(tournament, decided, hours, rests=False) or decided + timedelta(hours=hours)
 
 
 def moss_due(row: dict, match: dict, tournament: dict | None, season: dict | None, current: datetime) -> bool:

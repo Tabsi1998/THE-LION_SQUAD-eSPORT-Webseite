@@ -540,7 +540,7 @@ def home_rule_at(tournament: dict, match: dict, proposals: list[dict], rules: di
         moment = _moment(proposal.get("scheduled_at"))
         if not moment or (window and not window.contains(moment)) or blocked_period_at(tournament, moment):
             continue
-        due = response_deadline(tournament, proposal.get("created_at"), int(rules["home_rule_hours"]))
+        due = response_deadline(tournament, proposal.get("created_at"), int(rules["home_rule_hours"]), rests=True)
         if due and due < moment and (best is None or due < best):
             best = due
     return best.isoformat() if best else None

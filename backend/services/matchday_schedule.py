@@ -194,19 +194,26 @@ DEADLINE_RESTS = "deadline_rests"
 
 def deadline_rests(tournament: dict | None) -> list[tuple[datetime, datetime]]:
     """Zeiten, in denen keine Frist der Staffel lief (#2766): die Dauer einer Absage, die zurückgenommen wurde (``deadline_rests``,
-    je ``{from, to}``). Aufsteigend, nur vollständige."""
-    out = []
+    je ``{from, to}``). Aufsteigend, nur vollständige; überlappende zu einer vereinigt - keine Zeit zählt doppelt."""
+    rows = []
     for row in (tournament or {}).get(DEADLINE_RESTS) or []:
         begin, end = _parse((row or {}).get("from")), _parse((row or {}).get("to"))
         if begin and end and end > begin:
+            rows.append((begin, end))
+    out: list[tuple[datetime, datetime]] = []
+    for begin, end in sorted(rows):
+        if out and begin <= out[-1][1]:
+            out[-1] = (out[-1][0], max(out[-1][1], end))
+        else:
             out.append((begin, end))
-    return sorted(out)
+    return out
 
 
 def after_rests(tournament: dict | None, due, since=None) -> datetime | None:
-    """Eine Frist, die in einer Ruhezeit (``deadline_rests``) nicht weiterlief: Jede Ruhezeit, die vor der Frist beginnt, schiebt sie um
-    ihre Dauer - ab ``since`` gezählt, wenn die Frist erst in der Ruhezeit zu laufen begann. Ohne Ruhezeiten genau ``due``. Eine Regel
-    für Bestätigungs- und Antwortfristen, „überfällig“, Anträge, Check-in und Veto."""
+    """Eine Frist der Spieler, die in einer Ruhezeit (``deadline_rests``) nicht weiterlief: Jede Ruhezeit, die vor der Frist beginnt,
+    schiebt sie um ihre Dauer - ab ``since`` gezählt, wenn die Frist erst in der Ruhezeit zu laufen begann. Ohne Ruhezeiten genau
+    ``due``. Welche Fristen das sind, entscheidet jeder Aufrufer ausdrücklich (Fabian, 02.12.2026: Spieler-Fristen ja, Fristen der Leitung
+    nein - siehe ``response_deadline``)."""
     moment = _parse(due)
     if moment is None:
         return None
@@ -218,11 +225,15 @@ def after_rests(tournament: dict | None, due, since=None) -> datetime | None:
     return moment
 
 
-def response_deadline(tournament: dict | None, start, hours: int) -> datetime | None:
-    """Antwortfrist eines Terminvorschlags: ``hours`` Stunden ab ``start`` - Zeit in einer Sperrzeit zählt nicht mit
-    (über die Weihnachtspause läuft keine Frist ab), ebenso wenig die Dauer einer zurückgenommenen Absage (``after_rests``, #2766).
-    Ohne Sperrzeiten genau ``start + hours``. Für B (``match_routes._schedule_deadline``)."""
-    return after_rests(tournament, _blocked_deadline(tournament, start, hours), since=start)
+def response_deadline(tournament: dict | None, start, hours: int, *, rests: bool) -> datetime | None:
+    """Eine Frist von ``hours`` Stunden ab ``start`` - Zeit in einer Sperrzeit zählt nicht mit (über die Weihnachtspause läuft keine Frist
+    ab). Ohne Sperrzeiten genau ``start + hours``.
+
+    ``rests`` muss jeder Aufrufer ausdrücklich angeben (#2766, Fabian, 02.12.2026): ``True`` für Fristen der Spieler - sie ruhen auch für die
+    Dauer einer zurückgenommenen Absage (``after_rests``): Bestätigung, Antwort und 72-h-Regel, Protest, Einspruch gegen Strafen und am
+    Saisonende, Teilnehmerliste. ``False`` für Fristen der Leitung (Verfahren) und die Aufbewahrung von Nachweisen."""
+    due = _blocked_deadline(tournament, start, hours)
+    return after_rests(tournament, due, since=start) if rests else due
 
 
 def _blocked_deadline(tournament: dict | None, start, hours: int) -> datetime | None:

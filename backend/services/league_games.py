@@ -947,7 +947,7 @@ def amend_deadline_for(tournament: dict | None, match: dict):
     if not done:
         return None
     tournament = tournament or {}
-    return response_deadline(tournament, done, _positive_int(tournament.get("lineup_amend_hours"), DEFAULT_AMEND_HOURS))
+    return response_deadline(tournament, done, _positive_int(tournament.get("lineup_amend_hours"), DEFAULT_AMEND_HOURS), rests=True)
 
 
 async def amend_participants(

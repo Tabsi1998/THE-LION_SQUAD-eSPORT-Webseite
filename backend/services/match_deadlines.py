@@ -226,12 +226,12 @@ def auto_confirm_due(match: dict, tournament: dict | None, stage: dict | None = 
         hours = setting("result_confirm_hours_league", tournament, stage)
         # Liga mit Sperrzeiten (docs/LIGA.md): in der Pause läuft keine Frist - auch nicht die 24 Stunden Mindestzeit.
         # Ohne Sperrzeiten ist response_deadline genau ``reported + hours``.
-        due = response_deadline(tournament, reported, hours)
+        due = response_deadline(tournament, reported, hours, rests=True)
         # Die Dauer einer zurückgenommenen Absage (#2766) zählt nicht - auch nicht bis zum Ende der Spielwoche.
         week_end = None if agreed_outside_week(match, tournament) else after_rests(tournament, matchday_end(match, tournament), since=reported)
         if week_end and week_end < due:
             due = week_end
-        return max(due, response_deadline(tournament, reported, LEAGUE_MIN_OBJECTION_HOURS))
+        return max(due, response_deadline(tournament, reported, LEAGUE_MIN_OBJECTION_HOURS, rests=True))
     return after_rests(tournament, reported + timedelta(minutes=setting("result_confirm_minutes_online", tournament, stage)), since=reported)
 
 

@@ -138,7 +138,7 @@ def running_deadlines(match: dict, tournament: dict, settings: dict, now: dateti
         decided = decided_at(match)
         meta = match.get("result_meta") or {}
         for kind, fits in (("forfeit", status == "forfeit"), ("correction", bool(meta.get("correction_reason")))):
-            until = response_deadline(tournament, decided, settings["appeal_hours"]) if fits and decided else None
+            until = response_deadline(tournament, decided, settings["appeal_hours"], rests=True) if fits and decided else None
             if _running(until, now) and not appealed(kind, match["id"]):
                 out.append({"kind": "appeal", "until": until.isoformat()})
     for row in rows:

@@ -38,8 +38,10 @@ async def _step(db, match: dict, league, row: dict, now: datetime) -> tuple[dict
     # von vor dieser Regel rechnen sie noch aus der Einstellung.
     escalate = parse(row.get("escalate_at"))
     if escalate is None:
-        escalate = (procedures.response_deadline(league.tournament, target, league.settings["protest_escalate_hours"]) if assignee and target
-                    else procedures.response_deadline(league.tournament, row.get("at"), league.settings["protest_target_hours"]))
+        # Fristen der Leitung ruhen nicht für die Dauer einer zurückgenommenen Absage (#2766, Fabian, 02.12.2026).
+        escalate = (procedures.response_deadline(league.tournament, target, league.settings["protest_escalate_hours"], rests=False)
+                    if assignee and target
+                    else procedures.response_deadline(league.tournament, row.get("at"), league.settings["protest_target_hours"], rests=False))
     if not row.get("escalated_at") and escalate and now >= escalate:
         row["escalated_at"] = now.isoformat()
         todo.append((notify.escalated, ()))

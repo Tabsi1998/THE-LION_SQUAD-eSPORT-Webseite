@@ -121,7 +121,8 @@ def _iso(moment: datetime | None) -> str | None:
 
 def _hours(league: League, start, hours: int) -> datetime | None:
     """Eine Frist in Stunden ab ``start`` - Zeit in Sperrzeiten und Sperrwochen zählt nicht mit (Nr. 29, 133)."""
-    return response_deadline(league.tournament, start, hours)
+    # Fristen der Leitung ruhen nicht für die Dauer einer zurückgenommenen Absage (#2766, Fabian, 02.12.2026).
+    return response_deadline(league.tournament, start, hours, rests=False)
 
 
 def base_status(match: dict) -> str:
