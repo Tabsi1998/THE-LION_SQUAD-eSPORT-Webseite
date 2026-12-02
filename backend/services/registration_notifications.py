@@ -152,8 +152,11 @@ async def notify_tournament_cancelled(db, tournament: dict, reason: str | None =
     message = cancellation_message(tournament, reason)
     clean_reason = " ".join((reason or "").split())[:CANCEL_REASON_LIMIT]
     sent = 0
+    # Staffel nach „Absage zurücknehmen“ wieder abgesagt (#2766): eine neue Absage, ein neuer Schlüssel.
+    cancel_round = len(tournament.get("staffel_cancel_history") or []) + 1
+    suffix = f":{cancel_round}" if cancel_round > 1 else ""
     for user in await users_for(db, await player_user_ids(db, registrations)):
-        dedupe = f"tournament_cancelled:{tournament.get('id')}:{user['id']}"
+        dedupe = f"tournament_cancelled:{tournament.get('id')}:{user['id']}{suffix}"
         if await create_user_notification(
             user["id"], message["title"], message["body"], url=path, kind="tournament_cancelled",
             meta={"category": "tournament_updates", "dedupe_key": dedupe, "tournament_id": tournament.get("id"),

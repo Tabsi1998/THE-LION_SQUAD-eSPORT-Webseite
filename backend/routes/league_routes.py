@@ -882,6 +882,40 @@ async def admin_delete_staffel(tournament_id: str, body: LeagueDelete, me: dict 
     return {"ok": True}
 
 
+async def _staffel_docs(db, tournament_id: str) -> tuple[dict, dict, dict]:
+    """Liga, Season und Staffel zu einer Kennung aus der Adresse - 404, wenn es keine Liga-Staffel ist."""
+    tournament = await db.tournaments.find_one({"id": tournament_id, **ONLY_LEAGUE}, {"_id": 0})
+    if not tournament or not (tournament.get("league_context") or {}).get("season_id"):
+        raise HTTPException(status_code=404, detail="Staffel nicht gefunden.")
+    season = await _call(leagues.get_season(db, tournament["league_context"]["season_id"]))
+    league = await _call(leagues.get_league(db, season["league_id"]))
+    return league, season, tournament
+
+
+@admin_router.get("/staffeln/{tournament_id}/restore-plan")
+async def admin_staffel_restore_plan(tournament_id: str, _me: dict = Depends(require_league("manage", via="tournament_id"))):
+    """Absage einer einzelnen Staffel zurücknehmen (#2766): Stand von vorher, wer eine Nachricht bekommt, Hinweise - oder warum es nicht
+    geht."""
+    from services import league_staffel_restore
+
+    db = get_db()
+    league, season, tournament = await _staffel_docs(db, tournament_id)
+    return await league_staffel_restore.restore_plan(db, league, season, tournament)
+
+
+@admin_router.post("/staffeln/{tournament_id}/restore")
+async def admin_restore_staffel(tournament_id: str, body: LeagueDelete, me: dict = Depends(require_league("manage", via="tournament_id"))):
+    """Absage einer einzelnen Staffel zurücknehmen (#2766): mit Grund, unter Turnier- und Season-Sperre. Ein zweites Zurücknehmen
+    antwortet mit ``already``; eine nicht abgesagte Staffel oder eine abgesagte Season mit 409."""
+    from services import league_staffel_restore
+
+    db = get_db()
+    league, season, tournament = await _staffel_docs(db, tournament_id)
+    result = await _call(league_staffel_restore.restore(db, league, season, tournament, body.reason, me))
+    return {"ok": True, "already": result["already"], "status": result["status"], "notified": result["notified"],
+            "hints": result["hints"], **({"message": result["message"]} if result.get("message") else {})}
+
+
 @admin_router.post("/divisions/{division_id}/staffeln")
 async def admin_create_staffel(division_id: str, body: LeagueStaffelCreate, me: dict = Depends(require_league("season", via="division_id"))):
     """Staffel anlegen: ein Liga-Turnier (Entwurf) mit allen Vorgaben - danach Co-Teams in der Turnierverwaltung

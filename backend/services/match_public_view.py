@@ -127,6 +127,8 @@ def public_tournament_view(tournament: dict | None) -> dict | None:
     return {key: value for key, value in tournament.items() if key not in PUBLIC_HIDDEN_TOURNAMENT_FIELDS}
 
 
-# Muss ``league_table.LEAD_ONLY_FIELDS`` enthalten (Test); hier als Wert, damit dieses Modul ohne Import-Kreis bleibt.
+# Muss ``league_table.LEAD_ONLY_FIELDS`` und ``league_staffel_restore.PRIVATE_FIELDS`` (Absage und Zurücknehmen einer Staffel, #2766)
+# enthalten (Test); hier als Wert, damit dieses Modul ohne Import-Kreis bleibt.
 PUBLIC_HIDDEN_TOURNAMENT_FIELDS = frozenset({"billing", "heat_rebuild_plan", "heat_rebuild_dismissed", "participant_removal_plan",
-                                             "point_deductions", "table_decisions"})
+                                             "point_deductions", "table_decisions", "staffel_cancel", "staffel_cancel_history",
+                                             "cancelled_with_season", "status_before_cancel", "restored_with_season"})

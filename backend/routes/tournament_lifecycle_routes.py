@@ -26,7 +26,7 @@ from services.log_safe import log_safe
 from services.match_pause import settle_pause
 from services.league_scope import is_league_staffel
 from services.league_service import season_follows_first_staffel
-from services.staffel_guard import season_cancelled_problem, staffel_status_problem
+from services.staffel_guard import season_cancelled_problem, staffel_cancelled_problem, staffel_status_problem
 from services.station_runtime import free_stations_of_deleted_matches
 from services.change_events import reset_scope_cache
 from services.public_phase import parse_dt
@@ -564,6 +564,10 @@ async def set_status(tid: str, body: dict, me: dict = Depends(get_current_user),
     cancelled = await season_cancelled_problem(db, t) if status != prev else None
     if cancelled:
         raise HTTPException(status_code=409, detail=cancelled)
+    # Einzeln abgesagt (#2766): zurück nur über „Absage zurücknehmen“ - mit Stand von vorher, Grund und Nachricht.
+    restore_way = staffel_cancelled_problem(t, status) if status != prev else None
+    if restore_way:
+        raise HTTPException(status_code=409, detail=restore_way)
     pause_set, pause_unset = _pause_change(t, prev, status, body)
     auto_generated_bracket = None
     planning = None
@@ -620,6 +624,11 @@ async def set_status(tid: str, body: dict, me: dict = Depends(get_current_user),
         if status != "live" and "running_past_end" in t:
             # Läuft länger (#2194): nicht mehr „live“ - das Merkmal fällt sofort weg, nicht erst im nächsten Lauf.
             change["$unset"] = {**change.get("$unset", {}), "running_past_end": ""}
+        if status == "cancelled" and is_league_staffel(t):
+            # Staffel absagen (#2766): Den Stand davor hält das Absagen fest - „Absage zurücknehmen“ bringt die Staffel dorthin zurück.
+            from services import league_staffel_restore
+
+            change["$set"]["staffel_cancel"] = await league_staffel_restore.snapshot(db, t, prev, cancel_reason, me.get("id"))
         await db.tournaments.update_one({"id": tid}, change)
         reset_scope_cache()  # Live-Meldungen (#1801): Turnier und Event neu nachschlagen
         await _audit_tournament_action(

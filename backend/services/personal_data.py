@@ -195,10 +195,11 @@ PERSONAL: dict[str, Entry] = {
     "league_rule_consents": Entry(DELETED, ("league_rule_consents",), "Zustimmung zu einer Regelversion je Co-Team und Season; "
                                   "die Regelversion selbst bleibt"),
     # Selbstanmeldung (#2205): Der Antrag gehört dem Co-Team und bleibt, die Kennung der Person fällt heraus.
-    "league_applications": Entry(OVERWRITTEN, ("league_applications", "league_season_cancels"),
+    "league_applications": Entry(OVERWRITTEN, ("league_applications", "league_season_cancels", "league_staffel_cancels"),
                                  "Antrag eines Co-Teams je Liga-Season mit Zustimmung; die Kennung der Person fällt heraus, der Antrag bleibt als Nachweis "
                                  "(auch der Stand vor einer Absage, ``before_cancel``, #2745). Unter league_season_cancels die Seasons (Vereinsinhalt), die "
-                                 "die Person als Leitung abgesagt bzw. deren Absage sie zurückgenommen hat - dort fällt die Kennung ebenso heraus"),
+                                 "die Person als Leitung abgesagt bzw. deren Absage sie zurückgenommen hat - dort fällt die Kennung ebenso heraus; "
+                                 "unter league_staffel_cancels dasselbe für einzeln abgesagte Staffeln (``staffel_cancel``, #2766)"),
     # Liga-Termine (#2194): Verschiebungsanträge und Termin-Historie am Spiel - die Kennung fällt heraus, der Grund bleibt.
     # Liga-Check-in (#1652): wer eingecheckt, eingetragen oder gestartet hat - die Kennung fällt heraus, die Anwesenden bleiben.
     "matches_v2": Entry(KEPT, ("competition_matches", "league_appearances", "league_schedule", "league_checkin"), SPORT),
@@ -324,7 +325,8 @@ CLUB_CONTENT = frozenset({
     # Liga (docs/LIGA.md, #1622): Liga, Season und Liga N - Vereinsinhalt wie Turniere, nur die Kennung, wer angelegt hat. Die Merker zu
     # „Aufstieg bestätigt“ (``start_right_notices``, F.2a) tragen in der Solo-Liga (#1629, P4) die Kennung der Person als Schlüssel
     # (``user:<id>``, wie ``player_ids`` am Endstand), aber keinen Namen. Wer eine Season abgesagt bzw. die Absage zurückgenommen hat
-    # (``cancelled_by``, ``cancel_history``, #2745), fällt beim Löschen heraus und steht in der Auskunft unter league_season_cancels.
+    # (``cancelled_by``, ``cancel_history``, #2745), fällt beim Löschen heraus und steht in der Auskunft unter league_season_cancels. Für eine
+    # einzeln abgesagte Staffel (``tournaments``: ``staffel_cancel``, ``staffel_cancel_history``, #2766) ebenso, unter league_staffel_cancels.
     "leagues", "league_seasons", "league_divisions", "league_rules",
     # Saisonabschluss (F.1, #1645): der eingefrorene Endstand je Staffel - Teamnamen, Plätze, Punkte; nur die Kennung, wer
     # abgeschlossen bzw. wieder geöffnet hat. Seit F.2 (#1627) dazu je Anmeldung die eingesetzten Spieler (``sides``,

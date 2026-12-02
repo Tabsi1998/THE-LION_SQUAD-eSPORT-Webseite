@@ -466,6 +466,9 @@ STAFFEL_STATUS_LABELS = {
 
 def _status_label(data: dict) -> str:
     status, previous = data.get("status"), data.get("previous_status")
+    # Absage zurückgenommen (#2745 mit der Season, #2766 einzeln) - nie „Liga gestartet“.
+    if previous == "cancelled" and data.get("via") in ("season_restore", "staffel_restore"):
+        return "Staffel · Absage zurückgenommen"
     if status == "live":
         return "Staffel · fortgesetzt" if previous == "paused" else "Staffel · Liga gestartet"
     return STAFFEL_STATUS_LABELS.get(status, STAFFEL_LOG_ACTIONS["tournament.status.change"])
