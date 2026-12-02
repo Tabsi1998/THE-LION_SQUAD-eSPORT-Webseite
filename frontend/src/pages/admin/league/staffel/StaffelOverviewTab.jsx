@@ -7,7 +7,7 @@
 // Auswahlfeld und kein „Entwurf“; danach bietet die Auswahl nur, was eine laufende Staffel braucht. „Liga starten“ steht nur einmal da.
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
-import { ArrowRight, CheckCircle2, ExternalLink, Zap } from "lucide-react";
+import { ArrowRight, CheckCircle2, ExternalLink, Undo2, Zap } from "lucide-react";
 import { TournamentFlowStepper } from "@/components/tls/TournamentFlowStepper";
 import { useApiInvalidation } from "@/hooks/useApiInvalidation";
 import { api } from "@/lib/api";
@@ -15,12 +15,13 @@ import { countsAsMatch } from "@/lib/bracketGraph";
 import { seasonDeskUrl, staffelOpenCount } from "@/lib/leagueDesk";
 import { seasonAnchorUrl, staffelNeeds } from "@/lib/seasonTabs";
 import { staffelAdminUrl, staffelManageUrl } from "@/lib/staffelTabs";
-import { staffelBeforeStart } from "@/pages/admin/tournament/StaffelParts";
+import { staffelBeforeStart, staffelLabel } from "@/pages/admin/tournament/StaffelParts";
 import { primaryTournamentAction } from "@/pages/admin/tournament/shared";
 import { FeedbackReport } from "@/pages/admin/feedback/FeedbackReport";
 import { PauseUntilControl } from "@/pages/admin/tournament/TvTournamentPanel";
 import { SOLO_OPERATIONS_FOLLOW, isSoloStaffel } from "@/lib/leagueParticipants";
 import { ACTIVE_STAFFEL_REGISTRATION, STAFFEL_RUNNING_STATUSES, STAFFEL_STATUS_WORDS, staffelStandText } from "./staffelPage";
+import { StaffelRestoreSheet } from "./StaffelRestoreSheet";
 
 const DONE = new Set(["completed", "forfeit"]);
 const CARD = "min-w-0 rounded-sm border border-white/10 bg-[#121212] p-4";
@@ -70,6 +71,46 @@ function Numbers({ tournament, registrations, matches }) {
 
 const ACTION = "inline-flex min-h-[44px] w-full items-center justify-center gap-2 rounded-sm px-4 tls-type-label";
 
+/**
+ * Abgesagt (#2766): kein Auswahlfeld - einzeln abgesagt holt „Absage zurücknehmen“ die Staffel zurück, mit der Season abgesagt geht es
+ * über die Season. Brach ein Zurücknehmen ab (`staffel_restore.pending`), steht „Zurücknehmen fortsetzen“ da.
+ */
+function RestoreControl({ tournament, onReload }) {
+  const [open, setOpen] = useState(false);
+  const view = tournament.staffel_restore || {};
+  const name = staffelLabel(tournament);
+  const cancelled = tournament.status === "cancelled";
+  if (!cancelled && !view.pending) return null;
+  if (cancelled && view.cancelled_with_season) {
+    const seasonPath = tournament.league_links?.season_admin_path || seasonAnchorUrl(tournament.league_context?.season_id);
+    return (
+      <p className="tls-type-small text-white/70" data-testid="staffel-cancelled-with-season">
+        Mit der Season abgesagt – sie kommt mit der Season zurück.{" "}
+        <Link to={seasonPath} className="inline-flex min-h-[44px] items-center font-semibold text-brand hover:text-white">Zur Season</Link>
+      </p>
+    );
+  }
+  return (
+    <>
+      {view.pending ? (
+        <p className="tls-type-small text-warn" role="status" data-testid="staffel-restore-pending">
+          Das Zurücknehmen der Absage ist nicht ganz durchgelaufen – noch haben nicht alle Bescheid.
+        </p>
+      ) : null}
+      <button type="button" onClick={() => setOpen(true)} data-testid="staffel-restore-open" className={`tls-btn tls-btn--secondary ${ACTION}`}>
+        <Undo2 className="h-4 w-4" aria-hidden="true" /> {view.pending ? "Zurücknehmen fortsetzen" : "Absage zurücknehmen"}
+      </button>
+      {cancelled && !view.pending ? (
+        <p className="tls-type-small text-white/60" data-testid="staffel-restore-note">Bringt die Staffel auf ihren Stand von vor der Absage – mit Grund und Nachricht an alle Betroffenen.</p>
+      ) : null}
+      {open ? (
+        <StaffelRestoreSheet tournament={tournament} name={name} onClose={() => setOpen(false)}
+          onDone={() => { setOpen(false); onReload?.(); }} />
+      ) : null}
+    </>
+  );
+}
+
 function StatusCard({ tournament, onStatus, onReload, primaryRef }) {
   const manage = Boolean(tournament.can_edit_staffel);
   const before = staffelBeforeStart(tournament);
@@ -77,11 +118,18 @@ function StatusCard({ tournament, onStatus, onReload, primaryRef }) {
   // Solo-Liga (#1629, P1): Der Spielbetrieb für Spieler folgt - „Liga starten“ steht da, ist aber gesperrt und sagt warum.
   const soloWaits = before && isSoloStaffel(tournament);
   const options = STAFFEL_RUNNING_STATUSES.includes(tournament.status) ? STAFFEL_RUNNING_STATUSES : [tournament.status, ...STAFFEL_RUNNING_STATUSES];
+  const cancelled = tournament.status === "cancelled";
   return (
     <section id="staffel-status" className={`${CARD} scroll-mt-24`} aria-labelledby="staffel-status-title" data-testid="staffel-status">
       <h2 id="staffel-status-title" className={EYEBROW}>Status</h2>
-      {manage ? (
+      {manage && cancelled ? (
+        <div className="mt-3 space-y-3" data-testid="staffel-cancelled">
+          <p className="tls-type-body font-semibold text-white" data-testid="staffel-cancelled-word">Abgesagt</p>
+          <RestoreControl tournament={tournament} onReload={onReload} />
+        </div>
+      ) : manage ? (
         <div className="mt-3 space-y-3">
+          <RestoreControl tournament={tournament} onReload={onReload} />
           {primary ? (
             <button ref={primaryRef} type="button" onClick={() => onStatus(primary.status)} data-testid="staffel-primary-action" disabled={soloWaits}
               aria-describedby={soloWaits ? "staffel-solo-follows" : undefined} className={`tls-btn tls-btn--primary ${ACTION} disabled:opacity-50`}>

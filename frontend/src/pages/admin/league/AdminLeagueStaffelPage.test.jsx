@@ -146,6 +146,34 @@ test("Status: Abgesagt fragt nach dem Grund wie in der Turnierverwaltung", async
   expect(dialog).toHaveTextContent("Alle 2 Co-Teams bekommen");
 });
 
+test("Abgesagt (#2766): kein Auswahlfeld, sondern „Absage zurücknehmen“ mit Blatt", async () => {
+  const user = userEvent.setup();
+  serve({ tournament: { status: "cancelled", staffel_restore: { cancelled_with_season: false, pending: false } } });
+  renderPage();
+  expect(await screen.findByTestId("staffel-cancelled")).toHaveTextContent("Abgesagt");
+  expect(screen.queryByTestId("staffel-status-select")).toBeNull();
+  expect(screen.queryByTestId("staffel-cancel")).toBeNull();
+  await user.click(screen.getByTestId("staffel-restore-open"));
+  expect(await screen.findByTestId("staffel-restore-sheet")).toBeInTheDocument();
+  expect(apiMock.get).toHaveBeenCalledWith("/admin/leagues/staffeln/t1/restore-plan");
+});
+
+test("Mit der Season abgesagt: kein Knopf, der Weg führt zur Season", async () => {
+  serve({ tournament: { status: "cancelled", staffel_restore: { cancelled_with_season: true, pending: false } } });
+  renderPage();
+  expect(await screen.findByTestId("staffel-cancelled-with-season")).toHaveTextContent("kommt mit der Season zurück");
+  expect(screen.queryByTestId("staffel-restore-open")).toBeNull();
+  expect(screen.queryByTestId("staffel-status-select")).toBeNull();
+});
+
+test("Zurücknehmen abgebrochen: „Zurücknehmen fortsetzen“ neben dem Status", async () => {
+  serve({ tournament: { status: "live", staffel_restore: { cancelled_with_season: false, pending: true } } });
+  renderPage();
+  expect(await screen.findByTestId("staffel-restore-pending")).toHaveTextContent("nicht ganz durchgelaufen");
+  expect(screen.getByTestId("staffel-restore-open")).toHaveTextContent("Zurücknehmen fortsetzen");
+  expect(screen.getByTestId("staffel-status-select")).toBeInTheDocument();
+});
+
 test("ohne „Liga verwalten“ weder „Liga starten“ noch Statusauswahl - auch mit „Season konfigurieren“", async () => {
   serve({ tournament: { can_edit_staffel: false, can_manage_structure: true, league_capabilities: ["season", "applications"] } });
   renderPage();
