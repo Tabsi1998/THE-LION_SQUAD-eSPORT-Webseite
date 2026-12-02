@@ -189,10 +189,43 @@ def blocked_period_at(tournament: dict | None, moment) -> dict | None:
     return None
 
 
+DEADLINE_RESTS = "deadline_rests"
+
+
+def deadline_rests(tournament: dict | None) -> list[tuple[datetime, datetime]]:
+    """Zeiten, in denen keine Frist der Staffel lief (#2766): die Dauer einer Absage, die zurückgenommen wurde (``deadline_rests``,
+    je ``{from, to}``). Aufsteigend, nur vollständige."""
+    out = []
+    for row in (tournament or {}).get(DEADLINE_RESTS) or []:
+        begin, end = _parse((row or {}).get("from")), _parse((row or {}).get("to"))
+        if begin and end and end > begin:
+            out.append((begin, end))
+    return sorted(out)
+
+
+def after_rests(tournament: dict | None, due, since=None) -> datetime | None:
+    """Eine Frist, die in einer Ruhezeit (``deadline_rests``) nicht weiterlief: Jede Ruhezeit, die vor der Frist beginnt, schiebt sie um
+    ihre Dauer - ab ``since`` gezählt, wenn die Frist erst in der Ruhezeit zu laufen begann. Ohne Ruhezeiten genau ``due``. Eine Regel
+    für Bestätigungs- und Antwortfristen, „überfällig“, Anträge, Check-in und Veto."""
+    moment = _parse(due)
+    if moment is None:
+        return None
+    begin = _parse(since)
+    for start, end in deadline_rests(tournament):
+        start = max(start, begin) if begin else start
+        if start < moment and end > start:
+            moment += end - start
+    return moment
+
+
 def response_deadline(tournament: dict | None, start, hours: int) -> datetime | None:
     """Antwortfrist eines Terminvorschlags: ``hours`` Stunden ab ``start`` - Zeit in einer Sperrzeit zählt nicht mit
-    (über die Weihnachtspause läuft keine Frist ab). Ohne Sperrzeiten genau ``start + hours``. Für B
-    (``match_routes._schedule_deadline``)."""
+    (über die Weihnachtspause läuft keine Frist ab), ebenso wenig die Dauer einer zurückgenommenen Absage (``after_rests``, #2766).
+    Ohne Sperrzeiten genau ``start + hours``. Für B (``match_routes._schedule_deadline``)."""
+    return after_rests(tournament, _blocked_deadline(tournament, start, hours), since=start)
+
+
+def _blocked_deadline(tournament: dict | None, start, hours: int) -> datetime | None:
     begin = _parse(start)
     if begin is None:
         return None

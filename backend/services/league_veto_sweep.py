@@ -25,7 +25,8 @@ async def _settle(db, row: dict, now: datetime) -> int:
         async with mutation_lock(db, tournament_write_resource(row["tournament_id"]), wait_seconds=2.0):
             tournament = await db.tournaments.find_one({"id": row["tournament_id"]}, {"_id": 0, "creation_key": 0, "billing": 0})
             match = await db.matches_v2.find_one({"id": row["id"]}, {"_id": 0})
-            if not tournament or not match or tournament.get("locked_at"):
+            # Abgesagt (#2766): In einer abgesagten Staffel läuft keine Veto-Frist aus - beim Zurücknehmen verschiebt sie sich um die Dauer.
+            if not tournament or not match or tournament.get("locked_at") or tournament.get("status") == "cancelled":
                 return 0
             before = len((veto_of(match) or {}).get("steps") or [])
             after = await league_veto.settle_due(db, match, tournament, now=now)
@@ -75,7 +76,7 @@ async def nudge(db, *, now: datetime | None = None) -> int:
         return 0
     staffeln = {row["id"]: row for row in await db.tournaments.find(
         {"id": {"$in": sorted({row.get("tournament_id") for row in rows if row.get("tournament_id")})}},
-        {"_id": 0, "id": 1, "locked_at": 1, "league_context": 1, league_reminder_rules.FIELD: 1}).to_list(500)}
+        {"_id": 0, "id": 1, "status": 1, "locked_at": 1, "league_context": 1, league_reminder_rules.FIELD: 1}).to_list(500)}
 
     def rules_for(row: dict) -> dict:
         return league_reminder_rules.rules_of(staffeln.get(row.get("tournament_id"))) or league_reminder_rules.defaults()
@@ -84,7 +85,7 @@ async def nudge(db, *, now: datetime | None = None) -> int:
     told = 0
     for row in due:
         tournament = staffeln.get(row.get("tournament_id")) or {"id": row.get("tournament_id")}
-        if tournament.get("locked_at"):
+        if tournament.get("locked_at") or tournament.get("status") == "cancelled":
             continue
         try:
             match = await db.matches_v2.find_one({"id": row["id"]}, {"_id": 0})

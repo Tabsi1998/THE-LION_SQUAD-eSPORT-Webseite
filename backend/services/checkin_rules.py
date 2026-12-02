@@ -267,5 +267,8 @@ def no_show_info(match: dict | None, tournament: dict | None) -> dict | None:
     missing = missing_sides(match)
     if not window or not missing:
         return None
+    # Die Dauer einer zurückgenommenen Absage (#2766) zählt nicht: Der Vorschlag kommt um sie später.
+    from services.matchday_schedule import after_rests
+
     return {"rule": "check_in", "minutes": int(rules["closes_minutes_after"]), "base_at": moment(match.get("scheduled_at")),
-            "due_at": window[1], "missing": missing}
+            "due_at": after_rests(tournament, window[1], since=window[0]), "missing": missing}
