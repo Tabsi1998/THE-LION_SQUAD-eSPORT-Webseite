@@ -51,6 +51,19 @@ const SHAKE_FRAMES = {
 const SHAKE_LENGTH = { wobble: 2, tilt: 2.8, lag: 2.4, vibrate: 2.2, sink: 3.4 };
 export const PLAQUE_SHAKES = Object.freeze(Object.keys(SHAKE_FRAMES));
 
+// Der längste Moment beim Antippen einer Plakette in Vielfachen von --tls-motion-slow (show, drop, hide, fall in scenes.css);
+// plaques.test.jsx hält den Wert mit der CSS zusammen.
+export const TAP_MOMENT_SLOW = 4;
+
+/** Wann der letzte Moment in der Plakette fertig ist (ms): die längste Dauer plus die größte Verzögerung (--tw). */
+export function tapMomentEnd(medal) {
+  let delay = 0;
+  for (const part of medal?.querySelectorAll?.(".tls-tp") || []) {
+    delay = Math.max(delay, Number(part.style?.getPropertyValue("--tw")) || 0);
+  }
+  return MOTION.slow * TAP_MOMENT_SLOW + MOTION.fast * delay;
+}
+
 const running = new WeakSet();
 
 function add(layer, tag, className, vars = {}) {
@@ -169,12 +182,16 @@ export function playSceneBurst(target, sceneId, { doc = typeof document === "und
   doc.body.appendChild(layer);
   running.add(medal);
 
+  let tapEnd = 0;
   if (kind === "negative") {
     // Die Plakette wackelt (je Szene auf ihre Art), und die Teile in ihr spielen ihren Moment (scenes.css, [data-tapped]).
     const shake = SHAKE_FRAMES[burst.shake] ? burst.shake : "wobble";
     layer.dataset.shake = shake;
     medal.animate?.(SHAKE_FRAMES[shake], { duration: MOTION.slow * SHAKE_LENGTH[shake], easing: EASE });
     medal.setAttribute?.("data-tapped", "");
+    // Die Markierung bleibt, bis der längste Moment samt seiner Verzögerung (--tw) durch ist - sonst verschwinden Teile mitten
+    // im Auftritt.
+    tapEnd = Math.max(MOTION.slow * SHAKE_LENGTH[shake], tapMomentEnd(medal));
   } else {
     medal.animate?.(LIFT, { duration: MOTION.slow * (kind === "legendary" ? 2 : 1.7), easing: EASE });
   }
@@ -202,7 +219,7 @@ export function playSceneBurst(target, sceneId, { doc = typeof document === "und
       longest = Math.max(longest, particle(layer, type, i, n, size, colors[i % colors.length], rng, { spread: burst.spread, slow: SLOW[kind] }));
     }
   }
-  const lifetime = Math.max(longest, fxEnd, MOTION.slow * 3.3) + MOTION.slow;
+  const lifetime = Math.max(longest, fxEnd, tapEnd, MOTION.slow * 3.3) + MOTION.slow;
   (win?.setTimeout || setTimeout)(() => {
     layer.remove();
     running.delete(medal);
