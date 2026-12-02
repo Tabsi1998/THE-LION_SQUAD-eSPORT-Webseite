@@ -4048,24 +4048,39 @@ Das Gegenstück zu „Staffel absagen“ (Staffel-Seite: vor dem Start der Knopf
   „Turnier abgesagt“ an die Spieler der aktiven Anmeldungen (Grund nur dort). Anmeldungen, Anträge, Zuteilungen, Spielplan und Spiele
   bleiben; eine abgesagte Staffel nimmt niemanden neu auf (`squad_registration.FINISHED_TOURNAMENT_STATUSES`). Seit #2766 hält das
   Absagen im selben Schreiben `staffel_cancel` fest: `status_before`, `reason`, `cancelled_at`, `cancelled_by`, `registration_ids` (aktive
-  Anmeldungen, nur Kennungen), `seats` (davon mit Platz), bei „Pausiert“ `paused_until`.
+  Anmeldungen, nur Kennungen), `seat_ids` und `seats` (die davon mit Platz), bei „Pausiert“ `paused_until`.
 - **Stand davor** (`before`): aus `staffel_cancel`, sonst aus dem jüngsten Protokolleintrag `tournament.status.change` mit `data.status:
   cancelled` ohne `via: season_cancel`. Ein Stand vor dem Start heißt „Entwurf“ (#2262). Fehlt er: ohne festen Spielplan Entwurf, mit
   festem Spielplan „Pausiert“ (`guessed`, Hinweis in Blatt, Antwort und Eintrag) - nichts erfunden, die Leitung entscheidet danach. War die
   Staffel davor beendet oder archiviert, geht es nicht.
 - **Was gegen das Zurücknehmen spricht** (409 mit Satz): nicht abgesagt; Season abgesagt (`SEASON_FIRST` - zuerst die Season); mit der
-  Season abgesagt (`cancelled_with_season`, Weg über die Season); Season beendet oder archiviert; Endstand (`final_table`); gesperrt;
-  überbucht.
-- **Keine Überbuchung (netto):** Es zählt die Belegung zur Absage (`seats`, bei Altdaten die Anmeldungen bis zum Zeitpunkt der Absage).
-  Zu viel ist nur, was seither dazukam und über `max(max_participants, Belegung zur Absage)` hinausginge - dann 409, und die Leitung nimmt
+  Season abgesagt (`cancelled_with_season`, Weg über die Season); Season beendet oder archiviert (`SEASON_CLOSED` nennt den Weg: Stand
+  der Season zurückstellen); Endstand (`final_table`); gesperrt; überbucht.
+- **Keine Überbuchung (netto):** Es zählt die Belegung zur Absage (`seat_ids`, bei Altdaten die Anmeldungen bis zum Zeitpunkt der
+  Absage). Zu viel ist nur, was seither einen Platz bekam - auch von der Warteliste nachgerückt - und über `max(max_participants, Belegung zur Absage)` hinausginge - dann 409, und die Leitung nimmt
   von Hand heraus. Eine seither gesenkte Staffelgröße allein hält nichts auf.
 - **In einem Schritt, unter Sperre** (Turnier, dann Season): `status` auf den Stand davor (bei „Pausiert“ `paused_at` jetzt, `paused_until`
   nur, wenn es noch in der Zukunft liegt), `staffel_cancel` wandert als Eintrag nach `staffel_cancel_history` (`status_before`, `guessed`,
   `cancel_reason`, `cancelled_at`, `cancelled_by`, `restored_at`, `restored_by`, `restore_reason`, `registration_ids`, `seats`,
   `telling_until`), Bedingung „noch abgesagt, nicht mit der Season“ - gleichzeitig gewinnt genau einer. Protokoll
-  `tournament.status.change` mit `via: "staffel_restore"` und Grund. Nach dem Start zählt die Zeit der Absage wie eine Pause nicht als
+  `tournament.status.change` mit `via: "staffel_restore"` und Grund, mit festem Schlüssel
+  `tournament.status.change:staffel_restore:<staffel>:<runde>` (Upsert). Nach dem Start zählt die Zeit der Absage wie eine Pause nicht als
   Spielzeit (`match_pause.settle_pause` ab `cancelled_at`, je Spiel einmal). Anmeldungen, Anträge und Spiele fasst es nicht an - von Hand
-  Herausgenommenes bleibt draußen.
+  Herausgenommenes bleibt draußen. Bricht der Lauf nach dem Zurückschreiben ab, holt „Zurücknehmen fortsetzen“ Protokoll, Spielzeit und
+  Fristen nach - über die festen Schlüssel bzw. Merker nie doppelt.
+- **Fristen ruhen für die Dauer der Absage** (Fabian, 02.12.2026), wenn die Staffel in den Spielbetrieb oder auf „Pausiert“ zurückkommt:
+  Im selben Schreiben kommt `deadline_rests` (`{from: cancelled_at, to: restored_at}`) ans Turnier. `matchday_schedule.after_rests`
+  verlängert damit jede berechnete Frist um die Ruhezeit, die vor ihr begann (ab ihrem Beginn gezählt): `response_deadline`
+  (Bestätigung gemeldeter Ergebnisse, Mindestzeit zum Widerspruch, 72-h-Regel), das Ende der Spielwoche als Obergrenze der Bestätigung,
+  „Ergebnis fehlt“ und „überfällig“, das Auslaufen offener Verschiebungsanträge und den Vorschlag „nicht erschienen“ nach dem Check-in.
+  Gespeicherte Fristen (`schedule_deadline_at`, `flow.veto.deadline_at` eines laufenden Vetos) verschiebt `_shift_stored` einmal je Spiel
+  (`rest_shifted_for`). Eine Verschiebungslogik für Fristen gab es bei der Pause noch nicht - die Pause rechnet nur die Spielzeit ab.
+  Solange die Staffel abgesagt ist, lässt der Job `league_veto` kein Veto auslaufen und erinnert nicht. Die Vorschau sagt „Offene Fristen
+  verlängern sich um … Tage“; ohne Zeitpunkt der Absage (Altdaten ohne Protokoll) verlängert sich nichts, und sie sagt das. Vorfälle,
+  Verfahren und Strafen haben eigene Fristen der Leitung und laufen weiter.
+- **Start in der Vergangenheit:** Kommt eine Staffel vor dem Start zurück und ist ihre erste Spielwoche schon vorbei, nennt die Vorschau es
+  (`START_PAST`) - ebenso die Planung vor „Liga starten“ (Warnung `start_in_past`, starten geht trotzdem). Nur für Staffeln mit einer
+  Absage; gewöhnliche Staffeln bleiben ohne diese Warnung.
 - **Nachricht:** Je Person genau eine „Staffel findet doch statt“ samt Mail (Art `tournament_registration`, `meta.reason`
   `league_staffel_restored`, `dedupe_key` `league-staffel-restored:<staffel>:<runde>:<user>` mit `unique_dedupe`, Mail über
   `send_league_mail` mit `never_collect`) an dieselben Personen wie die Absage: alle Spieler der Anmeldungen, die zur Absage aktiv waren
@@ -4076,13 +4091,16 @@ Das Gegenstück zu „Staffel absagen“ (Staffel-Seite: vor dem Start der Knopf
   festem Schlüssel `league.staffel.restore:<staffel>:<runde>` (Upsert). Offen (`rest_open`): Die Staffel-Seite zeigt „Zurücknehmen
   fortsetzen“ (`staffel_restore.pending` an `GET /tournaments/{id}`, nur für `manage`).
 - **Statusfeld:** Weg von „Abgesagt“ geht es nur noch über diesen Knopf (`staffel_guard.staffel_cancelled_problem`, 409); Archivieren
-  bleibt. Mit der Season abgesagt nennt der Satz den Weg über die Season.
+  bleibt (Fabian, 02.12.2026). Mit der Season abgesagt nennt der Satz den Weg über die Season. Erneut absagen geht erst, wenn ein offenes
+  Zurücknehmen fortgesetzt ist (`cancel_problem`, 409 `RESTORE_OPEN`); die Staffel-Seite blendet „Staffel absagen“ und „Abgesagt“ so
+  lange aus.
 - **Konto löschen und Auskunft:** `staffel_cancel.cancelled_by` und `staffel_cancel_history[].cancelled_by`/`restored_by`/`resumed_by`
   fallen beim Löschen heraus (`league_staffel_restore.scrub_person`); in der Auskunft stehen unter `league_staffel_cancels` die eigenen
   Schritte mit Zeit und Grund.
-- **Öffentlich:** `staffel_cancel`, `staffel_cancel_history` und die Felder der Season-Absage an der Staffel (`cancelled_with_season`,
-  `status_before_cancel`, `restored_with_season`) stehen in keiner Antwort (`league_staffel_restore.strip`, `PUBLIC_HIDDEN_TOURNAMENT_FIELDS`);
-  ein Test fragt jede GET-Route als Gast, Spieler und Mitglied ab.
+- **Öffentlich:** `staffel_cancel`, `staffel_cancel_history`, `deadline_rests` und die Felder der Season-Absage an der Staffel
+  (`cancelled_with_season`, `status_before_cancel`, `restored_with_season`) stehen in keiner Antwort, auch nicht in der Antwort auf das
+  Speichern (`PUT /tournaments/{id}`): `league_staffel_restore.strip` bzw. `PUBLIC_HIDDEN_TOURNAMENT_FIELDS`. Ein Test fragt jede GET-Route
+  als Gast, Spieler und Mitglied ab.
 
 **Migration:** keine. Ältere Absagen tragen `staffel_cancel` nicht; das Zurücknehmen liest den Stand dann aus dem Protokoll.
 
