@@ -85,8 +85,20 @@ def protest_window(match: dict, tournament: dict | None, season: dict | None,
     if decided is None:
         return False, None
     hours = match_proofs.setting(tournament, season, "protest_hours")
-    # Aufbewahrung ruht nicht für die Dauer einer zurückgenommenen Absage (#2766, Fabian, 02.12.2026).
-    return False, response_deadline(tournament, decided, hours, rests=False) or decided + timedelta(hours=hours)
+    # Die Aufbewahrung selbst ruht nicht für die Dauer einer zurückgenommenen Absage (#2766, Fabian, 02.12.2026) - sie endet aber nie vor
+    # der Protestfrist der Spieler, die über die Ruhezeit verlängert ist: Spieler verlieren kein Recht, solange ein Protest möglich ist,
+    # bleiben die Nachweise.
+    retention = response_deadline(tournament, decided, hours, rests=False) or decided + timedelta(hours=hours)
+    protest = response_deadline(tournament, decided, hours, rests=True) or retention
+    return False, max(retention, protest)
+
+
+def _protest_possible(match: dict, tournament: dict | None, season: dict | None, current: datetime) -> bool:
+    """Läuft zu einem entschiedenen Spiel die Protestfrist noch (#2766)? Dann bleiben seine Nachweise auch nach Season-Ende plus
+    ``evidence_keep_days`` - etwa wenn die Frist über die Dauer einer zurückgenommenen Absage verlängert ist. Ein schon eingelegter
+    Protest hält sie ohnehin (``match_proof_refs.match_hold``)."""
+    waiting, until = protest_window(match, tournament, season)
+    return not waiting and until is not None and current < until
 
 
 def moss_due(row: dict, match: dict, tournament: dict | None, season: dict | None, current: datetime) -> bool:
@@ -166,7 +178,8 @@ async def _expired_league(db, current: datetime, staffeln: dict[str, dict]) -> l
                 if refs.kind_of(row) == "moss":
                     if moss_due(row, match, tournament, season, current):
                         expired.append(row)
-                elif not refs.match_hold(match, current, appeal_hours=match_proofs.setting(tournament, season, "appeal_hours")):
+                elif not refs.match_hold(match, current, appeal_hours=match_proofs.setting(tournament, season, "appeal_hours")) \
+                        and not _protest_possible(match, tournament, season, current):
                     expired.append(row)
     return expired
 

@@ -1270,7 +1270,8 @@ Danach:
   nur weil die Absage dazwischen lag. Das Blatt nennt die Dauer („Offene Fristen verlängern sich um 11 Tage“). Solange die Staffel
   abgesagt ist, läuft auch kein Veto aus.
 - **Nicht** verlängert werden die Fristen der Leitung (Verfahren: Bearbeiten und Eskalation), die Aufbewahrung von Nachweisen und die
-  Antwortfrist bei Vorfällen. Ein offener Verschiebungsantrag endet weiter am alten Termin – das ist ein fester Zeitpunkt, keine Frist.
+  Antwortfrist bei Vorfällen. Nachweise werden aber nie gelöscht, solange noch ein Protest möglich ist – sie bleiben mindestens bis zum
+  Ende der (verlängerten) Protestfrist, bei einem eingelegten Protest ohnehin. Ein offener Verschiebungsantrag endet weiter am alten Termin – das ist ein fester Zeitpunkt, keine Frist.
   Das Check-in-Fenster bleibt am alten Termin; nach dem Zurücknehmen setzt du ohnehin einen neuen Termin, der sein eigenes Fenster bringt.
 - Co-Teams, die du **von Hand** herausgenommen hast (vor oder nach der Absage), bleiben draußen und hören nichts.
 - Alle Spieler der Co-Teams, die von der Absage betroffen waren, bekommen **genau eine** Nachricht „Staffel findet doch statt“ mit

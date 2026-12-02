@@ -4081,6 +4081,10 @@ Das Gegenstück zu „Staffel absagen“ (Staffel-Seite: vor dem Start der Knopf
     (`league_games.amend_deadline_for`).
   - **Nicht verlängert** (`rests=False` bzw. ohne Ruhezeit): Verfahren der Leitung (`league_procedures._hours`, Eskalation in
     `league_procedure_sweep`), Aufbewahrung von Nachweisen (`match_proof_retention.protest_window`), Vorfälle (`answer_deadline`).
+  - **Nachweise nie vor dem Protestrecht weg** (Spieler verlieren kein Recht): Das Löschdatum ist `max(Aufbewahrungsende ohne Ruhezeit,
+    Protestfrist mit Ruhezeit)` (`protest_window`). Nach Season-Ende plus `evidence_keep_days` bleibt ein Nachweis, solange zu seinem
+    entschiedenen Spiel die Protestfrist läuft (`_protest_possible`); ein eingelegter Protest hält ihn ohnehin
+    (`match_proof_refs.match_hold`).
   - **Feste Zeitpunkte, keine Fristen:** Ein offener Verschiebungsantrag endet am alten Termin (`from_at`) - Job, Matchseite und Annehmen
     rechnen gleich. Das Check-in-Fenster (`window_of`) liegt um den Termin und verschiebt sich nicht; nach dem Zurücknehmen setzt die
     Leitung einen neuen Termin, der sein eigenes Fenster bringt. Nur der Vorschlag an die Leitung wartet um die Ruhezeit.

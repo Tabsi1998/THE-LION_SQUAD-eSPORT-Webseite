@@ -164,13 +164,44 @@ def test_procedures_of_the_lead_do_not_rest():
     assert inspect.getsource(league_procedure_sweep._step).count("rests=False") == 2
 
 
-def test_proof_retention_does_not_rest():
+def test_proof_retention_never_ends_before_the_rested_protest_deadline():
+    """Die Aufbewahrung ruht selbst nicht, endet aber nie vor der Protestfrist der Spieler - und die ist über die Ruhezeit verlängert
+    (Spieler verlieren kein Recht): Löschdatum = max(Aufbewahrungsende, Protestfrist mit Ruhezeit)."""
+    from services import match_proofs
     from services.match_proof_retention import protest_window
 
+    hours = match_proofs.setting(PLAIN, None, "protest_hours")
     match = {"id": "m", "status": "completed", "completed_at": START.isoformat()}
     plain, rested = both(lambda tournament: protest_window(match, tournament, None))
-    assert plain[0] is False and plain[1] and plain[1] > START
-    assert rested == plain, "die Aufbewahrung endet ohne Ruhezeit"
+    assert plain == (False, START + timedelta(hours=hours))
+    assert rested == (False, START + timedelta(hours=hours) + REST)
+
+
+@pytest.mark.asyncio
+async def test_proofs_stay_while_the_rested_protest_deadline_runs(flow):
+    """Season längst vorbei (samt ``evidence_keep_days``), das Spiel entschieden - aber die Protestfrist läuft dank der Ruhezeit noch: Der
+    Nachweis bleibt. Ohne Ruhezeit wäre er fällig."""
+    from services import match_proofs
+    from services.match_proof_retention import _expired_league
+
+    current = now_utc()
+    hours = match_proofs.setting(PLAIN, None, "protest_hours")
+    decided = current - timedelta(hours=hours + 1)
+    season = {"id": new_id(), "closed_at": (current - timedelta(days=400)).isoformat()}
+    await flow.db.league_seasons.insert_one(dict(season))
+    match_id = new_id()
+    await flow.db.matches_v2.insert_one({"id": match_id, "status": "completed", "completed_at": decided.isoformat()})
+    rested = {**PLAIN, "id": new_id(), "league_context": {"league_id": "l", "season_id": season["id"]},
+              "deadline_rests": [{"from": (decided + timedelta(hours=1)).isoformat(), "to": (current - timedelta(hours=1)).isoformat()}]}
+    plain = {**rested, "id": new_id()}
+    plain.pop("deadline_rests")
+    for tournament in (rested, plain):
+        await flow.db.match_proof_photos.insert_one({"id": new_id(), "status": "attached", "tournament_id": tournament["id"], "match_id": match_id,
+                                                     "created_at": decided.isoformat(), "context": {"kind": "result"}})
+
+    expired = await _expired_league(flow.db, current, {rested["id"]: rested, plain["id"]: plain})
+
+    assert [row["tournament_id"] for row in expired] == [plain["id"]]
 
 
 @pytest.mark.asyncio
