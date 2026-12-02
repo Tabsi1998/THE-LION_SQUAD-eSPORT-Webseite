@@ -4098,11 +4098,23 @@ Das Gegenstück zu „Staffel absagen“ (Staffel-Seite: vor dem Start der Knopf
     Staffel in `competition_sanctions`, an Verfahren `evidence_until`, `statement.due_at`, `moss_requests[].due_at`, `appeal_until`)
     verschiebt `league_staffel_restore.after_restore` einmal (`rest_shifted_for`) - beim einzelnen Zurücknehmen und beim Zurücknehmen der
     Season (`league_season_cancel._restore_locked`), idempotent auch beim Fortsetzen, aber nur solange das Zurücknehmen nicht fertig ist
-    (`finished_at`): Ein später zweiter Klick verschiebt nichts mehr. Je Frist zählt, wann ihr Fenster begann
-    (`league_staffel_restore.moved`): vor der Absage um die ganze Dauer, in der Absage nur um den Rest bis zum Zurücknehmen, nach dem
-    Zurücknehmen gar nicht. Bei `evidence_until` eines Verfahrens ist das nicht das Einreichen, sondern der Beginn des Fensters: beim
-    Protest die Entscheidung des Spiels, beim Einspruch die angefochtene Entscheidung, bei der Beanstandung die Meldung - seit #2766 am
-    Verfahren gespeichert (`evidence_from`), bei Altdaten daraus hergeleitet. Geschrieben wird je Spiel mit `updated_at` und auf den
+    (`finished_at`): Ein später zweiter Klick verschiebt nichts mehr. **Eine Regel** (`league_staffel_restore.moved`):
+    1. Der Zeitpunkt des Zurücknehmens steht fest, bevor etwas geschrieben wird (`staffel_restoring_at` an der Staffel, bei der Season
+       `restored_at` am Eintrag); ein Fortsetzen nimmt denselben.
+    2. **Ob** verschoben wird, entscheidet die Entstehung des Objekts: nur, was vor dem Zurücknehmen entstand (Verfahren `at`, Entscheid
+       `resolved_at`, Verlängerung der Stellungnahme `extended_at`, MOSS-Anforderung `at`, Strafe `final_at` bzw. `created_at`, Vorschlag
+       `created_at`, Veto-Schritt). Was am oder nach dem Zurücknehmen entsteht, rechnet seine Fristen schon mit `deadline_rests` und wird
+       nie angefasst - auch nicht beim Fortsetzen.
+    3. **Um wie viel:** Die Uhr der Frist steht in der Absage still - `Frist + (Zurücknehmen - max(Absage, Fensterbeginn))`, wenn die
+       Frist in die Absage reicht. Fensterbeginn ist bei `evidence_until` nicht das Einreichen, sondern beim Protest die Entscheidung des
+       Spiels, beim Einspruch die angefochtene Entscheidung, bei der Beanstandung die Meldung (`evidence_from`, bei Altdaten hergeleitet),
+       bei einer verlängerten Stellungnahme der Beginn der Verlängerung (`extended_from`).
+    4. **Reihenfolge:** Erst die gespeicherten Fristen verschieben, solange die Staffel noch abgesagt ist (die Zeit-Jobs lassen dort keine
+       Spieler-Frist auslaufen), dann den Stand zurückschreiben - so läuft zwischen beiden nichts aus.
+    5. „Noch zu verschieben“ (`shift_open`) zählt nur Spiele bzw. Strafen mit vor dem Zurücknehmen entstandenen, noch nicht verschobenen
+       Fristen; ein Spiel ohne etwas zu verschieben bekommt sofort den Merker.
+    Ein Invarianten-Test spielt Entstehung vor, in und nach der Absage, Abbruch an jeder Stelle mit Fortsetzen, Doppelklick, späten
+    Klick und den Weg über Staffel und Season durch. Geschrieben wird je Spiel mit `updated_at` und auf den
     gelesenen Stand (wie `league_procedures._save_row`): Ein Zeit-Job, der vorher gelesen hat, überschreibt die Verschiebung nicht, sondern
     bekommt 409 und rechnet im nächsten Lauf neu. Scheitert das Schreiben dreimal, fehlt der Merker, `_finish` setzt kein `finished_at`
     (`shift_open`), und „Zurücknehmen fortsetzen“ holt es nach. Liefen bei Altdaten in der Absage Stellungnahme oder MOSS-Anforderung aus

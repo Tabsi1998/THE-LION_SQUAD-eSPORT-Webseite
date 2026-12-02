@@ -1269,8 +1269,10 @@ Danach:
   Verfahren alles, was ein Team tun muss: Stellungnahme, Nachweise, MOSS-Datei und jeder Einspruch (gegen Strafen, einen
   Protestentscheid, eine Kampflos-Wertung oder Korrektur, auch am Saisonende). Was die Seite als Einspruchsfrist zeigt, gilt auch beim
   Einlegen. So wird nach dem Zurücknehmen nichts sofort gewertet und niemand bekommt „Spiel überfällig“, nur weil die Absage dazwischen
-  lag. Eine Frist, die erst während der Absage begann, verlängert sich nur um den Rest bis zum Zurücknehmen; was danach entstand, gar
-  nicht. Maßgeblich ist, wann die Frist begann – bei Nachweisen zu einem Protest also die Entscheidung des Spiels, nicht das
+  lag. Die Regel: Die Uhr jeder Spieler-Frist steht während der Absage still. Eine Frist, die vor der Absage lief, verlängert sich um
+  die ganze Dauer, eine, die erst während der Absage begann, nur um den Rest bis zum Zurücknehmen. Was nach dem Zurücknehmen entsteht,
+  rechnet die Absage schon mit ein und wird nicht noch einmal verlängert – auch nicht durch einen zweiten Klick oder „Zurücknehmen
+  fortsetzen“. Maßgeblich ist, wann die Frist begann – bei Nachweisen zu einem Protest also die Entscheidung des Spiels, nicht das
   Einreichen: Wer in der Absage protestiert, verliert dadurch keine Zeit. Das Blatt nennt die Dauer („Offene Fristen verlängern sich um
   11 Tage“). Solange die Staffel abgesagt ist, läuft kein Veto aus, und Stellungnahme und MOSS-Datei laufen nicht ab; deine Fristen als
   Leitung (Zielfrist, Eskalation) laufen weiter. Ein späterer zweiter Klick auf „Absage zurücknehmen“ verschiebt nichts mehr.
