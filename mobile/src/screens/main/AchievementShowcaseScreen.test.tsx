@@ -155,7 +155,7 @@ test("angemeldet: der eigene Fortschritt im Katalog, die eigenen Punkte und der 
   expect(await screen.findByTestId("my-points")).toHaveTextContent("5", { exact: false });
   expect(screen.getByTestId("my-achievement-summary")).toHaveTextContent("Du hast bereits 1 Achievements freigeschaltet", { exact: false });
   expect(screen.getByTestId("category-hidden-count")).toHaveTextContent("2 von 13 gefunden");
-  expect((await screen.findByTestId("achievement-badge-matches_played")).props.accessibilityLabel).toBe("Holz I");
+  expect((await screen.findByTestId("achievement-badge-matches_played")).props.accessibilityLabel).toBe("Holz");
   await fireEvent.press(screen.getByTestId("my-achievement-summary"));
   expect(mockRootNavigate).toHaveBeenCalledWith("OwnProfile", { tab: "achievements" });
 });

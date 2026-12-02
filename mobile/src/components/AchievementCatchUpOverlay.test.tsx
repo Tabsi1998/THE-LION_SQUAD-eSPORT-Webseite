@@ -50,9 +50,9 @@ test("ist die App offen, erscheint die Zeremonie, sobald ein Erfolg gemeldet wir
   route(groups(new Date(Date.now() + 1000).toISOString(), [{ code: "t0", name: "Alt", level: 1, earned: true, earned_at: "2026-01-01T00:00:00.000Z" }]));
   await act(async () => { announceAchievementUnlocked(); });
   await waitFor(() => expect(screen.getByTestId("achievement-unlock-overlay")).toBeTruthy());
-  expect(screen.getByTestId("ceremony-heading")).toHaveTextContent("Neues Achievement!");
-  expect(screen.getByTestId("ceremony-motion-lift")).toBeTruthy();
-  expect(screen.getByText("Erster Sieg")).toBeTruthy();
+  // Seit #2742: die Medaille schlägt ein, der Name des Erfolgs ist die Überschrift.
+  expect(screen.getByTestId("ceremony-heading")).toHaveTextContent("Erster Sieg");
+  expect(screen.getByTestId("ceremony-impact")).toBeTruthy();
 });
 
 test("beim Start wird nachgeholt, was seit dem letzten Blick dazukam – der Marker rückt erst nach dem Zeigen vor", async () => {

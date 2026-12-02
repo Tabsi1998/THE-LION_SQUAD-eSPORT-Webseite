@@ -11,6 +11,7 @@ import { api, errorMessage } from "../../lib/api";
 import { colors, radius } from "../../theme";
 import { Badge } from "../Badge";
 import { materialColor, materialName } from "../badgeArt";
+import { PinnedMedalCard } from "../PinnedMedalCard";
 import { type AchievementLevel, type CategoryRow, MATERIAL_OPTIONS, MAX_PINS, type NextUpItem, type PinnedAward, movePin, prestigeUndoUntil } from "./model";
 import { viennaDateTime } from "../../lib/vienna";
 
@@ -332,16 +333,12 @@ export function PinnedPanel({ pinned, codes, busy, onChange }: { pinned: PinnedA
       </View>
       {items.map((code, index) => {
         const award = byCode[code];
-        const color = materialColor(award);
         return (
-          <View key={code} style={[styles.pinnedRow, { borderColor: `${color}55` }]} testID={`pinned-award-${code}`}>
-            <Badge material={award.material} level={award.level} rank={award.rank} art={award.art} icon={award.icon || award.group_icon} size={40} />
-            <View style={styles.flex}>
-              <Text style={[styles.kicker, { color }]} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.7}>{materialName(award)}</Text>
-              <Text style={styles.name}>{award.name}</Text>
-              {award.group_name ? <Text style={styles.muted} numberOfLines={2}>{award.group_name}</Text> : null}
-            </View>
-            <View style={styles.pinTools}>
+          <PinnedMedalCard
+            key={code}
+            award={award}
+            testID={`pinned-award-${code}`}
+            trailing={<View style={styles.pinTools}>
               <Pressable onPress={() => move(code, -1)} disabled={busy || index === 0} hitSlop={6} style={[styles.iconButton, (busy || index === 0) && styles.dim]} accessibilityRole="button" accessibilityLabel={`${award.name} nach vorn`} testID={`pinned-up-${code}`}>
                 <Ionicons name="chevron-up" size={16} color={colors.muted} />
               </Pressable>
@@ -351,8 +348,8 @@ export function PinnedPanel({ pinned, codes, busy, onChange }: { pinned: PinnedA
               <Pressable onPress={() => onChange(items.filter((item) => item !== code))} disabled={busy} hitSlop={6} style={[styles.iconButton, busy && styles.dim]} accessibilityRole="button" accessibilityLabel={`${award.name} lösen`} testID={`pinned-remove-${code}`}>
                 <Ionicons name="close" size={16} color={colors.muted} />
               </Pressable>
-            </View>
-          </View>
+            </View>}
+          />
         );
       })}
       {free > 0 ? (
@@ -512,7 +509,6 @@ const styles = StyleSheet.create({
   howTo: { color: "rgba(255,255,255,0.7)", fontSize: 12, marginTop: -4 },
   linkRow: { flexDirection: "row", alignItems: "center", gap: 4, alignSelf: "flex-start" },
   empty: { color: colors.muted, fontSize: 13, textAlign: "center", borderWidth: 1, borderStyle: "dashed", borderColor: colors.border, borderRadius: radius.sm, padding: 16 },
-  pinnedRow: { flexDirection: "row", alignItems: "center", gap: 10, borderWidth: 1, borderRadius: radius.sm, backgroundColor: colors.black, padding: 10 },
   pinTools: { flexDirection: "row", alignItems: "center", gap: 2 },
   iconButton: { width: 30, height: 30, alignItems: "center", justifyContent: "center", borderWidth: 1, borderColor: colors.border, borderRadius: radius.sm },
   hint: { flexDirection: "row", gap: 6, borderWidth: 1, borderStyle: "dashed", borderColor: colors.border, borderRadius: radius.sm, padding: 10 },

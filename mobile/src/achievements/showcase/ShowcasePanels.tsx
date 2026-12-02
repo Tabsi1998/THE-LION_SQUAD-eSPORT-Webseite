@@ -11,6 +11,8 @@ import { formatDate } from "../../lib/format";
 import { colors, radius } from "../../theme";
 import { Badge } from "../Badge";
 import { materialColor } from "../badgeArt";
+import { MedalTap } from "../MedalTap";
+import { sceneProps } from "../scenes";
 import { type Board, type BoardBy, type CategoryOverview, type LeaderEntry, PERIODS, type PublicUser, type ShowcaseAward, type Week, erfolge, formatPercent, prestigeStars, weekNumber } from "./model";
 
 // Die Bausteine des Schaukastens in der App (E13, #623) - wie die Seite /achievements im Web (#619): Erfolg der
@@ -55,7 +57,10 @@ export function WeekCard({ week, loading, onOpenUser, onOpenCard }: { week?: Wee
       </View>
       {award ? (
         <View style={styles.weekBody}>
-          <Badge material={award.material} level={award.level} rank={award.rank} art={award.art} icon={award.icon} size={72} testID="week-award-badge" />
+          {/* Antippen spielt die Animation der Medaille (#2742); als Mittelpunkt der Karte bewegt sie sich auch von selbst. */}
+          <MedalTap award={{ ...award, name: award.name }} testID="week-award-tap">
+            <Badge material={award.material} level={award.level} art={award.art} icon={award.icon} size={72} animate {...sceneProps(award)} testID="week-award-badge" />
+          </MedalTap>
           <View style={styles.flex}>
             <Text style={styles.weekName} numberOfLines={2} testID="week-award-name">{award.name}</Text>
             <Text style={styles.muted} numberOfLines={2}>{award.group_name} · <Text style={{ color }}>{award.material_name}</Text></Text>

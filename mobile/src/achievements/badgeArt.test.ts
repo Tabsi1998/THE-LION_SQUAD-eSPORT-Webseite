@@ -1,6 +1,6 @@
 import fs from "fs";
 import { ALIASES, MATERIAL_LOOKS, MOTIFS } from "./badgeArt.generated";
-import { lookFor, materialColor, materialName, rankNotches, resolveArt } from "./badgeArt";
+import { lookFor, materialColor, materialName, resolveArt } from "./badgeArt";
 
 // Erfolge II (E13, #623): die Abzeichen-Kunst der App kommt aus dem Web und wird nicht von Hand gepflegt.
 // Der Test baut die Daten frisch aus den Web-Dateien und vergleicht - ein neues Motiv im Web, ohne die App
@@ -22,7 +22,7 @@ test("mindestens 140 Motive, jeder Verwandte zeigt auf ein Motiv, neun Materiali
   expect([...tags].sort()).toEqual(["circle", "ellipse", "path", "rect"]);
 });
 
-test("Motiv, Material und Kerben folgen denselben Regeln wie im Web", () => {
+test("Motiv und Material folgen denselben Regeln wie im Web", () => {
   expect(resolveArt("crossed-swords")).toBe("crossed-swords");
   expect(resolveArt("megaphone")).toBe("speech-wave");
   expect(resolveArt("gibt-es-nicht")).toBeNull();
@@ -30,9 +30,6 @@ test("Motiv, Material und Kerben folgen denselben Regeln wie im Web", () => {
   expect(lookFor(null, 5).key).toBe("legendary");
   expect(lookFor(null, 5, { negative: true }).key).toBe("hidden");
   expect(lookFor(undefined, 2).key).toBe("silver");
-  expect(rankNotches(4, "silver")).toBe(4);
-  expect(rankNotches(undefined, "gold")).toBe(5);
-  expect(rankNotches(undefined, "legendary")).toBe(0);
   expect(materialName({ material: "wood" })).toBe("Holz");
   expect(materialName({ level: 3 })).toBe("Gold");
   expect(materialName({ material_name: "Sonder" })).toBe("Sonder");
