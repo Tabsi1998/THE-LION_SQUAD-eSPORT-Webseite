@@ -22,7 +22,7 @@ const group: AchievementGroup = {
 
 test("zugeklappt: Abzeichen der höchsten Stufe, ihr Material und der Weg zur nächsten", async () => {
   await render(<AchievementGroupCard group={group} open={false} onToggle={() => {}} />);
-  expect(screen.getByTestId("achievement-badge-wins").props.accessibilityLabel).toBe("Holz I");
+  expect(screen.getByTestId("achievement-badge-wins").props.accessibilityLabel).toBe("Holz");
   expect(screen.getByText("Holz")).toBeTruthy();
   expect(screen.getByText("3 von 10 · nächste Stufe: Seriensieger")).toBeTruthy();
   expect(screen.queryByText("Erster Sieg")).toBeNull();
@@ -50,7 +50,7 @@ test("alte Stufen ohne Material zeigen den Namen zum Level", async () => {
 
 test("noch nichts erreicht: Silhouette der nächsten Stufe mit Ring, kein Material genannt", async () => {
   await render(<AchievementGroupCard group={{ ...group, tiers: [{ code: "t2", name: "Seriensieger", material: "iron", rank: 2, earned: false, current: 2, target: 10, percent: 20 }] }} open={false} onToggle={() => {}} />);
-  expect(screen.getByTestId("achievement-badge-wins").props.accessibilityLabel).toBe("Eisen II, noch nicht erreicht");
+  expect(screen.getByTestId("achievement-badge-wins").props.accessibilityLabel).toBe("Eisen, noch nicht erreicht");
   expect(screen.queryByText("Eisen")).toBeNull();
   expect(screen.getByText("2 von 10 · nächste Stufe: Seriensieger")).toBeTruthy();
 });

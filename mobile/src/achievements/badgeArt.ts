@@ -1,4 +1,4 @@
-import { ALIASES, MATERIAL_LOOKS, MOTIFS, type MaterialLook } from "./badgeArt.generated";
+import { ALIASES, MATERIAL_LOOKS, MEDAL_TONES, MOTIFS, type MaterialLook } from "./badgeArt.generated";
 
 // Erfolge II (E13, #623): Zugriff auf die Abzeichen-Kunst der App - dieselben Regeln wie badgeArt.jsx und
 // materials.js im Web (Motiv der Gruppe, sonst ein Verwandter; Material aus dem neuen Feld, sonst aus dem
@@ -32,12 +32,33 @@ export function lookFor(material?: string | null, level?: number | null, options
   return { key, ...MATERIAL_LOOKS[key] };
 }
 
-/** Rang-Kerben 1–7: aus dem Rang, sonst aus dem Material (Legendär und Geheim haben keine). */
-export function rankNotches(rank?: number | null, material?: string | null): number {
-  const n = Number(rank || 0);
-  if (n >= 1 && n <= 7) return n;
-  const own = material ? MATERIAL_LOOKS[material]?.rank : 0;
-  return own && own <= 7 ? own : 0;
+/** Hat das Material eine Medaille (Holz bis Diamant)? Legendär und Geheim nicht - wie isMedalMaterial im Web. */
+export function isMedalMaterial(material?: string | null): boolean {
+  return Boolean(material && material !== "locked" && MEDAL_TONES[material]?.base);
+}
+
+/**
+ * Schriftfarbe eines Materials für Namen und Etiketten (wie medalTextColor im Web) - offene Stufen grau, unbekannte im
+ * Vereinsblau. Jede Schrift liegt über 4,5 : 1 auf den dunklen Karten.
+ */
+export function medalTextColor(material?: string | null, { earned = true }: { earned?: boolean } = {}): string {
+  if (!earned) return "rgba(255,255,255,0.6)";
+  return (material && (MEDAL_TONES[material]?.text || MATERIAL_LOOKS[material]?.rim)) || "#23AAE1";
+}
+
+export type StageAward = { material?: string | null; material_name?: string | null; level?: number | null; level_name?: string | null; negative?: boolean; is_negative?: boolean };
+
+/** Das Material einer Vergabe, wie das Abzeichen es zeichnet (tapMaterial im Web). */
+export function stageMaterial(award?: StageAward | null): string {
+  return lookFor(award?.material, award?.level, { negative: Boolean(award?.negative ?? award?.is_negative) }).key;
+}
+
+/**
+ * Die Stufe als Wort (#2768, wie stageLabel im Web): nur der Materialname - „Gold“, nicht „Gold V“; die Zahl steht
+ * schon im Namen der Stufe.
+ */
+export function stageLabel(award?: StageAward | null): string {
+  return award?.material_name || MATERIAL_LOOKS[stageMaterial(award)]?.name || award?.level_name || "";
 }
 
 /** Name des Materials einer Stufe: neues Feld, sonst der Name zum alten Level. */
