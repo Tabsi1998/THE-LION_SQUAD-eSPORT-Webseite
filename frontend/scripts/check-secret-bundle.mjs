@@ -29,7 +29,27 @@ export function secretCatalog(repo = REPO) {
     const names = [hit[2], femaleNames[hit[1]]].filter(Boolean);
     secrets.push({ code: hit[1], names });
   }
-  return secrets;
+  return [...secrets, ...secretNegatives(repo, femaleNames)];
+}
+
+/**
+ * Die geheimen Negativ-Erfolge (#2741, Teil B): „Geheime Fun-Awards“ und „Geheime Patzer“ - Gruppen und Stufen samt
+ * weiblicher Form, aus backend/achievement_catalog/legacy.py. Für sie gilt dieselbe Regel wie für die Geheimen.
+ */
+export function secretNegatives(repo = REPO, femaleNames = {}) {
+  const legacy = readFileSync(path.join(repo, "backend/achievement_catalog/legacy.py"), "utf8");
+  const out = [];
+  for (const hit of legacy.matchAll(/\{"code": "(neg_fun|neg_secret_fun)", "name": "([^"]+)"/g)) out.push({ code: hit[1], names: [hit[2]] });
+  // Fun-Awards: _t("neg_…", "neg_fun", 1, "Name", …)
+  for (const hit of legacy.matchAll(/_t\("(neg_[a-z0-9_]+)", "neg_fun", \d+, "([^"]+)"/g)) {
+    out.push({ code: hit[1], names: [hit[2], femaleNames[hit[1]]].filter(Boolean) });
+  }
+  // Patzer: ("neg_…", "Name", "Beschreibung", "symbol") in negative_specs - die Stufen der Gruppe neg_secret_fun.
+  const block = legacy.slice(legacy.indexOf("negative_specs = ["), legacy.indexOf('"neg_secret_fun", 1'));
+  for (const hit of block.matchAll(/\("(neg_[a-z0-9_]+)", "([^"]+)", "[^"]*", "[a-z0-9-]+"\)/g)) {
+    out.push({ code: hit[1], names: [hit[2], femaleNames[hit[1]]].filter(Boolean) });
+  }
+  return out;
 }
 
 // Begründete Ausnahmen: Wörter, die als Code eines geheimen Erfolgs gelten, im Bundle aber etwas anderes bedeuten - oder

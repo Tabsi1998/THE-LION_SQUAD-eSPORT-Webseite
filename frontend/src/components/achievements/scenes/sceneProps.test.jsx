@@ -11,8 +11,8 @@ import { sceneProps } from "./band";
 
 const HONOR = "sbee44c";
 const SRC = path.join(process.cwd(), "src");
-// Bewusst ohne Szene: offene Stufen (Silhouette) und die Negativ-Plaketten der Verwaltung.
-const WITHOUT = new Set(["pages/admin/achievements/NegativeTab.jsx", "pages/user/profile/AchievementPanels.jsx"]);
+// Bewusst ohne Szene: offene Stufen (Silhouette). Die Negativ-Plaketten der Verwaltung zeigen ihre Szene seit Teil B.
+const WITHOUT = new Set(["pages/user/profile/AchievementPanels.jsx"]);
 
 function files(dir) {
   return readdirSync(dir).flatMap((name) => {
@@ -39,8 +39,8 @@ test("jedes Abzeichen, das eine Vergabe zeigt, bekommt die Szene mit", () => {
 });
 
 test("sceneProps: Kennung, Jahr der Saison und Jahr der Vergabe (Wiener Uhr)", () => {
-  expect(sceneProps({ scene_id: HONOR, band_year: "2025", earned_at: "2026-12-31T23:00:30Z" })).toEqual({ scene: HONOR, year: "2025", awardYear: "2027" });
-  expect(sceneProps(null)).toEqual({ scene: undefined, year: undefined, awardYear: undefined });
+  expect(sceneProps({ scene_id: HONOR, band_year: "2025", earned_at: "2026-12-31T23:00:30Z" })).toEqual({ scene: HONOR, year: "2025", awardYear: "2027", negative: false });
+  expect(sceneProps(null)).toEqual({ scene: undefined, year: undefined, awardYear: undefined, negative: false });
 });
 
 test("ein angehefteter Ehrenlöwe zeigt sein Wappen", () => {

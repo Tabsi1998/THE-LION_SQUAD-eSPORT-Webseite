@@ -508,12 +508,16 @@ in der Zeile.
 
 ### 3.8 Negativ, Vorschau, Statistik
 
-**Negativ & Vorfälle:** Fun-Erfolge für kleine Missgeschicke, bis zur Freischaltung geheim, danach im Profil sichtbar. Von Hand eingetragene stehen außerdem unter **Strafen** bzw. **Meine Strafen**; dort liest die Person die Notiz, die du beim Eintragen schreibst. Notizen aus der Einzel- und Massenvergabe bleiben intern; was von selbst kommt (Dispute geöffnet, spät eingecheckt), ist keine Strafe. **Vorfall
+**Negativ & Vorfälle:** Fun-Erfolge für kleine Missgeschicke, bis zur Freischaltung geheim, danach im Profil für alle sichtbar, auch
+auf fremden Profilen. Jede Stufe ist eine **Blechplakette** mit eigener kleiner Szene; antippen lässt sie wackeln und spielt ihren
+eigenen Moment. Sie bringen keine Punkte. Wählst du einen Vorfall, zeigt der Reiter seine Plakette, so wie die Person sie sieht. Von Hand eingetragene stehen außerdem unter **Strafen** bzw. **Meine Strafen**; dort liest die Person die Notiz, die du beim Eintragen schreibst. Notizen aus der Einzel- und Massenvergabe bleiben intern; was von selbst kommt (Dispute geöffnet, spät eingecheckt), ist keine Strafe. **Vorfall
 eintragen**: Person, Vorfall aus der Liste, optional eine Notiz. Darunter steht, wer welchen Fun-Erfolg hat; **Entfernen** verlangt einen Grund.
 
 **Vorschau:** Jede **Verleihung** aus Material (Einschlag und Klang), Kategorie und Sonderablauf (einzelner Erfolg, Sammel-Verleihung
 mit 2 bis 9 Erfolgen und **Einzeln ansehen**, Diamant, Legendär, Level-Aufstieg …) abspielen, mit Klang an/aus, „Weniger Bewegung“
 und **Wofür-Zeile** an/aus (so sieht eine Vergabe ohne Satz aus); dazu die **Galerie** aller Motive in jedem Material, Größen, Rang-Kerben und Silhouette.
+**Szenen und Wappen** und **Blechplaketten** klappst du eigens auf: alle Szenen der geheimen Erfolge, alle Wappen und alle 50
+Plaketten mit Namen, groß und in einer Reihe in Echtgröße wie im Profil - antippen spielt die Szene.
 Es wird nichts vergeben.
 
 **Statistik:** **Freischaltungen je Woche** (letzte zwölf Wochen, ohne Fun-Erfolge), **Die Besten** (Erfolgspunkte, nur öffentliche Profile)

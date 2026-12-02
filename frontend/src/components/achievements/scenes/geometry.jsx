@@ -43,6 +43,22 @@ export function Move({ kind, d, w, origin, vars, className = "", children, ...re
   );
 }
 
+/**
+ * Ein Teil, das beim Antippen der Plakette (Teil B, #2741) einmal etwas tut: `kind` wählt die Bewegung aus scenes.css
+ * (tls-tp-…), `w` die Verzögerung als Vielfaches von --tls-motion-fast, `origin` den Drehpunkt im 100er-Raster. Es läuft
+ * nur, solange sceneBurst.js die Medaille als angetippt markiert (data-tapped) - nie bei „Bewegung reduzieren“.
+ * Teile mit `kind="show"` stehen in Ruhe unsichtbar da und tauchen nur beim Antippen auf.
+ */
+export function Tap({ kind, w, origin, vars, children, ...rest }) {
+  const style = { ...(w != null ? { "--tw": w } : {}), ...(vars || {}) };
+  if (origin) style.transformOrigin = origin;
+  return (
+    <g className={`tls-tp tls-tp-${kind}${origin ? " tls-sc--vb" : ""}`} style={style} {...rest}>
+      {children}
+    </g>
+  );
+}
+
 /** Funkelnder Stern am Rand (wie bei Gold): steht ohne Bewegung halb hell da. */
 export function Glint({ x, y, r, w = 0, d = 11, fill = "#fff" }) {
   return (
