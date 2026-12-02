@@ -32,7 +32,16 @@ AREAS = ("backend", "frontend", "frontend_unit", "frontend_build", "mobile", "co
 RELEASE_FILES = {".release-please-manifest.json", "CHANGELOG.md", "frontend/package.json"}
 
 BADGE_ART = "frontend/src/components/achievements/motifs/"
-BADGE_ART_FILES = {"frontend/src/components/achievements/badgeArt.jsx", "frontend/src/components/achievements/materials.js"}
+# Was sync-badge-art.js und medalParity.test.ts der App aus dem Web lesen (#2742): eine Änderung prüft auch die App.
+BADGE_ART_FILES = {
+    "frontend/src/components/achievements/badgeArt.jsx",
+    "frontend/src/components/achievements/materials.js",
+    "frontend/src/components/achievements/Medal.jsx",
+    "frontend/src/components/achievements/medalBurst.js",
+    "frontend/src/components/achievements/ceremony/select.js",
+    "frontend/src/components/achievements/tap.js",
+    "frontend/src/components/achievements/stage.js",
+}
 SHARED_CASES = "frontend/src/lib/"
 WEB_FAQ = "frontend/src/hilfe/"
 # Gemeinsamer Auswerter der Paket-Audits (#1055): Website- und App-Job rufen ihn samt Selbsttest auf.
