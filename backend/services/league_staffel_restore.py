@@ -436,29 +436,48 @@ async def _status_log(db, tournament: dict, entry: dict) -> None:
 
 
 async def _after_back(db, tournament: dict, entry: dict) -> int:
-    """Nach dem Zurückschreiben in den Spielbetrieb (live oder pausiert): Die Dauer der Absage zählt nicht (Fabian, 02.12.2026). Die
-    Spielzeit laufender Spiele wie nach einer Pause (``match_pause.settle_pause``, je Spiel einmal über ``pause_settled_for``), gespeicherte
-    Fristen (Antwortfrist auf Terminvorschläge ``schedule_deadline_at``, laufendes Veto ``flow.veto.deadline_at``) um die Dauer verschoben
-    (je Spiel einmal über ``rest_shifted_for``). Berechnete Fristen verlängert ``deadline_rests`` am Turnier (``matchday_schedule.after_rests``).
-    Gibt zurück, wie viele Spiele sich geändert haben - beim Fortsetzen heißt mehr als 0: Hier fehlte etwas."""
+    return await after_restore(db, tournament["id"], entry.get("status_before"), entry.get("cancelled_at"), entry.get("restored_at"))
+
+
+async def after_restore(db, tid: str, status: str | None, cancelled_at: str | None, restored_at: str | None) -> int:
+    """Nach dem Zurückholen einer Staffel - einzeln oder mit der Season (``league_season_cancel``): Die Dauer der Absage zählt für die
+    Spieler nicht (Fabian, 02.12.2026). Gespeicherte Spieler-Fristen (Antwortfrist auf Terminvorschläge, laufendes Veto, Einspruch gegen
+    Strafen dieser Staffel) rücken um die Dauer nach hinten - je Spiel bzw. Strafe einmal (``rest_shifted_for``), damit nach dem
+    Zurücknehmen nichts auf einmal ausläuft. Kommt die Staffel in den Spielbetrieb (live oder pausiert), dazu ``deadline_rests`` am Turnier
+    für alle berechneten Spieler-Fristen (``matchday_schedule.after_rests``) und die Spielzeit laufender Spiele wie nach einer Pause
+    (``match_pause.settle_pause``, je Spiel einmal über ``pause_settled_for``). Idempotent - auch beim Fortsetzen. Gibt zurück, wie viel sich
+    geändert hat: beim Fortsetzen heißt mehr als 0, hier fehlte etwas."""
     from services.match_pause import settle_pause
 
-    begin, end = as_utc(entry.get("cancelled_at")), as_utc(entry.get("restored_at"))
-    if entry.get("status_before") not in ("live", "paused") or not begin or not end or end <= begin:
+    begin, end = as_utc(cancelled_at), as_utc(restored_at)
+    if not begin or not end or end <= begin:
         return 0
-    changed = await settle_pause(db, {"id": tournament["id"], "paused_at": entry["cancelled_at"]}, end)
-    return changed + await _shift_stored(db, tournament["id"], begin, end, entry["cancelled_at"])
+    changed = await _shift_stored(db, tid, begin, end, cancelled_at)
+    if status in ("live", "paused"):
+        pushed = await db.tournaments.update_one({"id": tid, f"{DEADLINE_RESTS}.from": {"$ne": cancelled_at}},
+                                                 {"$push": {DEADLINE_RESTS: {"from": cancelled_at, "to": restored_at}}})
+        changed += pushed.modified_count + await settle_pause(db, {"id": tid, "paused_at": cancelled_at}, end)
+    return changed
 
 
 async def _shift_stored(db, tid: str, begin, end, marker: str) -> int:
     from services.league_veto_rules import RUNNING
 
     shift = end - begin
+    done = 0
+    # Einspruch gegen eine Strafe dieser Staffel (Nr. 41): Die Frist steht an der Strafe.
+    sanctions = await db.competition_sanctions.find(
+        {"tournament_id": tid, "appeal_until": {"$nin": [None, ""]}, "appeal": None, "rest_shifted_for": {"$ne": marker}},
+        {"_id": 0, "id": 1, "appeal_until": 1}).to_list(3000)
+    for row in sanctions:
+        until = as_utc(row.get("appeal_until"))
+        change: dict = {"rest_shifted_for": marker, **({"appeal_until": (until + shift).isoformat()} if until and until > begin else {})}
+        written = await db.competition_sanctions.update_one({"id": row["id"], "rest_shifted_for": {"$ne": marker}}, {"$set": change})
+        done += written.modified_count if len(change) > 1 else 0
     rows = await db.matches_v2.find(
         {"tournament_id": tid, "is_preview": {"$ne": True}, "rest_shifted_for": {"$ne": marker},
          "$or": [{"schedule_deadline_at": {"$nin": [None, ""]}}, {"flow.veto.status": RUNNING}]},
         {"_id": 0, "id": 1, "schedule_deadline_at": 1, "flow.veto": 1}).to_list(3000)
-    done = 0
     for row in rows:
         change: dict = {"rest_shifted_for": marker}
         deadline = as_utc(row.get("schedule_deadline_at"))
