@@ -1,5 +1,27 @@
 # Changelog
 
+## [1.121.0](https://github.com/Tabsi1998/THE-LION_SQUAD-eSPORT-Webseite/compare/v1.120.0...v1.121.0) (2026-12-02)
+
+
+### Neu
+
+* **erfolge:** eigene Szene je geheimem Erfolg mit eigener Animation beim Antippen ([8365287](https://github.com/Tabsi1998/THE-LION_SQUAD-eSPORT-Webseite/commit/8365287f9f32b51e6a523206c35b427cdf90fe30))
+* **erfolge:** eigenes Wappen je legendärem Erfolg – Stein, Kranz, Flammen, Band und Lichtring ([8365287](https://github.com/Tabsi1998/THE-LION_SQUAD-eSPORT-Webseite/commit/8365287f9f32b51e6a523206c35b427cdf90fe30))
+* **erfolge:** fremde Profile zeigen nur die Zahl gefundener Geheimer ([8365287](https://github.com/Tabsi1998/THE-LION_SQUAD-eSPORT-Webseite/commit/8365287f9f32b51e6a523206c35b427cdf90fe30))
+* **erfolge:** Legendär als Banner-Karte in Profil und Pfad wie in der Demo ([8365287](https://github.com/Tabsi1998/THE-LION_SQUAD-eSPORT-Webseite/commit/8365287f9f32b51e6a523206c35b427cdf90fe30))
+* **erfolge:** neu „Eulenstunde“ und „Jahressieger“, Gründungsmitglied legendär unter „Besonders“ ([8365287](https://github.com/Tabsi1998/THE-LION_SQUAD-eSPORT-Webseite/commit/8365287f9f32b51e6a523206c35b427cdf90fe30))
+* **erfolge:** Siegel mit „???“, Tipp und Finder-Anteil für ungefundene Geheime im eigenen Profil ([8365287](https://github.com/Tabsi1998/THE-LION_SQUAD-eSPORT-Webseite/commit/8365287f9f32b51e6a523206c35b427cdf90fe30))
+* **erfolge:** Verleihung mit eigenem Wappen auf den Bannern und eigener Szene aus dem Rauch ([8365287](https://github.com/Tabsi1998/THE-LION_SQUAD-eSPORT-Webseite/commit/8365287f9f32b51e6a523206c35b427cdf90fe30))
+* **erfolge:** Wappen und Szenen auch bei Angeheftet, Start-Kachel, Glocke, Vitrine und Teilen ([8365287](https://github.com/Tabsi1998/THE-LION_SQUAD-eSPORT-Webseite/commit/8365287f9f32b51e6a523206c35b427cdf90fe30))
+* **verwaltung:** Tipp beim Siegel pflegen, Vorschau aller Szenen und Wappen ([8365287](https://github.com/Tabsi1998/THE-LION_SQUAD-eSPORT-Webseite/commit/8365287f9f32b51e6a523206c35b427cdf90fe30))
+
+
+### Fehlerbehebungen
+
+* **erfolge:** einstufige Erfolge ohne „I“, Negativ-Plaketten ohne Punkte, Texte passend zu den Zählern ([8365287](https://github.com/Tabsi1998/THE-LION_SQUAD-eSPORT-Webseite/commit/8365287f9f32b51e6a523206c35b427cdf90fe30))
+* **erfolge:** fehlende XP für Gründungsmitglieder nachgetragen, Jahressieger auch für frühere Jahreswertungen ([8365287](https://github.com/Tabsi1998/THE-LION_SQUAD-eSPORT-Webseite/commit/8365287f9f32b51e6a523206c35b427cdf90fe30))
+* **erfolge:** geheime Erfolge stehen nicht mehr im ausgelieferten Code ([8365287](https://github.com/Tabsi1998/THE-LION_SQUAD-eSPORT-Webseite/commit/8365287f9f32b51e6a523206c35b427cdf90fe30))
+
 ## 1.120.0 (02.12.2026)
 
 ### Neu
