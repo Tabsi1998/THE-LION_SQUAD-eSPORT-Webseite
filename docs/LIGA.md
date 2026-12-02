@@ -4068,16 +4068,31 @@ Das Gegenstück zu „Staffel absagen“ (Staffel-Seite: vor dem Start der Knopf
   Spielzeit (`match_pause.settle_pause` ab `cancelled_at`, je Spiel einmal). Anmeldungen, Anträge und Spiele fasst es nicht an - von Hand
   Herausgenommenes bleibt draußen. Bricht der Lauf nach dem Zurückschreiben ab, holt „Zurücknehmen fortsetzen“ Protokoll, Spielzeit und
   Fristen nach - über die festen Schlüssel bzw. Merker nie doppelt.
-- **Fristen ruhen für die Dauer der Absage** (Fabian, 02.12.2026), wenn die Staffel in den Spielbetrieb oder auf „Pausiert“ zurückkommt:
-  Im selben Schreiben kommt `deadline_rests` (`{from: cancelled_at, to: restored_at}`) ans Turnier. `matchday_schedule.after_rests`
-  verlängert damit jede berechnete Frist um die Ruhezeit, die vor ihr begann (ab ihrem Beginn gezählt): `response_deadline`
-  (Bestätigung gemeldeter Ergebnisse, Mindestzeit zum Widerspruch, 72-h-Regel), das Ende der Spielwoche als Obergrenze der Bestätigung,
-  „Ergebnis fehlt“ und „überfällig“, das Auslaufen offener Verschiebungsanträge und den Vorschlag „nicht erschienen“ nach dem Check-in.
-  Gespeicherte Fristen (`schedule_deadline_at`, `flow.veto.deadline_at` eines laufenden Vetos) verschiebt `_shift_stored` einmal je Spiel
-  (`rest_shifted_for`). Eine Verschiebungslogik für Fristen gab es bei der Pause noch nicht - die Pause rechnet nur die Spielzeit ab.
-  Solange die Staffel abgesagt ist, lässt der Job `league_veto` kein Veto auslaufen und erinnert nicht. Die Vorschau sagt „Offene Fristen
-  verlängern sich um … Tage“; ohne Zeitpunkt der Absage (Altdaten ohne Protokoll) verlängert sich nichts, und sie sagt das. Vorfälle,
-  Verfahren und Strafen haben eigene Fristen der Leitung und laufen weiter.
+- **Spieler-Fristen ruhen für die Dauer der Absage, Fristen der Leitung nicht** (Fabian, 02.12.2026). Kommt die Staffel in den
+  Spielbetrieb oder auf „Pausiert“ zurück - einzeln oder mit der Season -, kommt `deadline_rests` (`{from: cancelled_at, to: restored_at}`)
+  ans Turnier; überlappende Ruhezeiten zählen vereinigt, nie doppelt. `matchday_schedule.after_rests` verlängert eine Frist um die
+  Ruhezeit, die vor ihr begann (ab ihrem Beginn gezählt). `response_deadline(..., rests=...)` verlangt die Angabe von jedem Aufrufer
+  (Wächter-Test über das ganze Backend):
+  - **Verlängert** (`rests=True` bzw. `after_rests`): Bestätigung gemeldeter Ergebnisse samt Mindestzeit zum Widerspruch und Ende der
+    Spielwoche (`match_deadlines.auto_confirm_due`), Antwort auf Terminvorschläge und 72-h-Regel (`league_schedule`, `league_schedule_sweep`,
+    `match_routes._schedule_deadline`), Vorschlag „nicht erschienen“ nach dem Check-in (`checkin_rules.no_show_info`), „Ergebnis fehlt“ und
+    „überfällig“ (`league_schedule_sweep`), Protestfrist (`match_disputes.league_window_of`), Einspruch gegen Strafen
+    (`league_sanctions._appeal_until`) und am Saisonende (`league_final.running_deadlines`), Teilnehmerliste
+    (`league_games.amend_deadline_for`).
+  - **Nicht verlängert** (`rests=False` bzw. ohne Ruhezeit): Verfahren der Leitung (`league_procedures._hours`, Eskalation in
+    `league_procedure_sweep`), Aufbewahrung von Nachweisen (`match_proof_retention.protest_window`), Vorfälle (`answer_deadline`).
+  - **Feste Zeitpunkte, keine Fristen:** Ein offener Verschiebungsantrag endet am alten Termin (`from_at`) - Job, Matchseite und Annehmen
+    rechnen gleich. Das Check-in-Fenster (`window_of`) liegt um den Termin und verschiebt sich nicht; nach dem Zurücknehmen setzt die
+    Leitung einen neuen Termin, der sein eigenes Fenster bringt. Nur der Vorschlag an die Leitung wartet um die Ruhezeit.
+  - Gespeicherte Spieler-Fristen (`schedule_deadline_at`, `flow.veto.deadline_at` eines laufenden Vetos, `appeal_until` einer Strafe der
+    Staffel in `competition_sanctions`) verschiebt `league_staffel_restore.after_restore` einmal (`rest_shifted_for`) - beim einzelnen
+    Zurücknehmen und beim Zurücknehmen der Season (`league_season_cancel._restore_locked`), idempotent auch beim Fortsetzen. Dort auch
+    `settle_pause` für die Spielzeit.
+  - Jede Feldliste von Turnieren, die Fristen rechnet, nimmt `deadline_rests` mit (Wächter-Test). Eine Verschiebungslogik für Fristen gab
+    es bei der Pause nicht - die Pause rechnet nur die Spielzeit ab.
+  - Solange die Staffel abgesagt ist, lädt der Job `league_veto` ihre Vetos gar nicht erst und erinnert nicht. Die Vorschau sagt
+    „Offene Fristen verlängern sich um … Tage“; ohne Zeitpunkt der Absage (Altdaten ohne Protokoll) verlängert sich nichts, und sie sagt
+    das.
 - **Start in der Vergangenheit:** Kommt eine Staffel vor dem Start zurück und ist ihre erste Spielwoche schon vorbei, nennt die Vorschau es
   (`START_PAST`) - ebenso die Planung vor „Liga starten“ (Warnung `start_in_past`, starten geht trotzdem). Nur für Staffeln mit einer
   Absage; gewöhnliche Staffeln bleiben ohne diese Warnung.

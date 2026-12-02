@@ -1263,11 +1263,15 @@ Danach:
 
 - Die Staffel steht wieder auf ihrem Stand von vorher. War sie pausiert, ist sie wieder pausiert – eine „Pause bis“ gilt weiter, wenn
   sie noch in der Zukunft liegt. Die Zeit der Absage zählt bei laufenden Spielen nicht als Spielzeit.
-- Kommt die Staffel zurück in den Spielbetrieb (oder pausiert), verlängern sich **alle offenen Fristen um die Dauer der Absage**:
-  Bestätigung gemeldeter Ergebnisse, Antwort auf Terminvorschläge und Verschiebungen, 72-h-Regel, „Ergebnis fehlt“ und „überfällig“,
-  Check-in und ein laufendes Veto. So wird nach dem Zurücknehmen nichts sofort gewertet und niemand bekommt „Spiel überfällig“, nur
-  weil die Absage dazwischen lag. Das Blatt nennt die Dauer („Offene Fristen verlängern sich um 11 Tage“). Solange die Staffel abgesagt
-  ist, läuft auch kein Veto aus.
+- Kommt die Staffel zurück in den Spielbetrieb (oder pausiert), verlängern sich die **Fristen der Spieler um die Dauer der Absage**:
+  Bestätigung gemeldeter Ergebnisse, Antwort auf Terminvorschläge und die 72-h-Regel, der Vorschlag „nicht erschienen“ nach dem
+  Check-in, „Ergebnis fehlt“ und „überfällig“, die Protestfrist, der Einspruch gegen Strafen und am Saisonende, das Nachtragen der
+  Teilnehmerliste und ein laufendes Veto. So wird nach dem Zurücknehmen nichts sofort gewertet und niemand bekommt „Spiel überfällig“,
+  nur weil die Absage dazwischen lag. Das Blatt nennt die Dauer („Offene Fristen verlängern sich um 11 Tage“). Solange die Staffel
+  abgesagt ist, läuft auch kein Veto aus.
+- **Nicht** verlängert werden die Fristen der Leitung (Verfahren: Bearbeiten und Eskalation), die Aufbewahrung von Nachweisen und die
+  Antwortfrist bei Vorfällen. Ein offener Verschiebungsantrag endet weiter am alten Termin – das ist ein fester Zeitpunkt, keine Frist.
+  Das Check-in-Fenster bleibt am alten Termin; nach dem Zurücknehmen setzt du ohnehin einen neuen Termin, der sein eigenes Fenster bringt.
 - Co-Teams, die du **von Hand** herausgenommen hast (vor oder nach der Absage), bleiben draußen und hören nichts.
 - Alle Spieler der Co-Teams, die von der Absage betroffen waren, bekommen **genau eine** Nachricht „Staffel findet doch statt“ mit
   Mail (in einer Solo-Liga der Spieler selbst) – mit deinem Grund, sofort, nie in der Sammel-Mail. Discord meldet nichts, wie beim Absagen.
@@ -1294,7 +1298,7 @@ Steht er dort nicht, erfindet es nichts: Ohne festen Spielplan kommt die Staffel
 | „Wann abgesagt wurde, ist nicht festgehalten …“ | Die Nachricht geht an alle, die jetzt in der Staffel stehen. |
 | „… seit der Absage herausgenommen – bleibt draußen …“ | Von Hand Herausgenommenes kommt nicht zurück. |
 | „Spielwochen und Termine sind die von vorher …“ | Nach dem Start: Prüf im Reiter **Spielplan**, ob du offene Spiele verschieben musst. |
-| „Offene Fristen verlängern sich um … – um die Dauer der Absage.“ | Nichts zu tun: Meldungen, Terminvorschläge, Check-in und Veto laufen um diese Dauer länger. |
+| „Offene Fristen verlängern sich um … – um die Dauer der Absage.“ | Nichts zu tun: Die Fristen der Spieler laufen um diese Dauer länger (siehe oben), deine eigenen Fristen in Verfahren nicht. |
 | „Wann abgesagt wurde, ist nicht festgehalten – offene Fristen verlängern sich darum nicht …“ | Alte Absage ohne Zeitpunkt: Prüf nach dem Zurücknehmen offene Meldungen und Terminvorschläge selbst. |
 | „Der Start der Staffel (…) liegt in der Vergangenheit …“ | Vor dem Start: In der Season neue Termine setzen und **Vorgaben übertragen**, dann **Liga starten**. Derselbe Hinweis kommt beim Klick auf **Liga starten**. |
 | „Die Season ist beendet oder archiviert …“ | Erst auf der Season-Seite im Reiter **Überblick** den Stand der Season zurückstellen (etwa auf **Läuft**), dann zurücknehmen. |
