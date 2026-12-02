@@ -378,7 +378,7 @@ def next_up(groups: list[dict], limit: int = 3) -> list[dict]:
                 "code": tier["code"], "name": tier.get("name"), "description": tier.get("description"),
                 "group_code": group.get("code"), "group_name": group.get("name"), "group_icon": group.get("icon"),
                 "group_accent": brand_or_default(group.get("accent_color"), None), "category": cat,
-                "icon": tier.get("icon") or group.get("icon"), "art": tier.get("art"),
+                "icon": tier.get("icon") or group.get("icon"), "art": tier.get("art"), **({"scene_id": group["scene_id"]} if group.get("scene_id") else {}),
                 "material": tier.get("material"), "material_name": tier.get("material_name"),
                 "material_color": brand_or_default(tier.get("material_color"), None), "level": tier.get("level"),
                 "points": int(tier.get("points") or 0), "percent": int(tier.get("percent") or 0),
@@ -511,7 +511,7 @@ async def _pick_week_award(db, start: datetime, end: datetime) -> dict | None:
         return {
             "award_id": award.get("id"), "tier_code": tier["code"], "name": names.name_for(tier, form), "description": tier.get("description"),
             "group_code": group["code"], "group_name": names.name_for(group, form), "category": category_v2(group.get("category")),
-            "icon": tier.get("icon") or group.get("icon"), "art": tier.get("art"), "rank": int(tier.get("rank") or 0), "material": tier.get("material"),
+            "icon": tier.get("icon") or group.get("icon"), "art": tier.get("art"), **({"scene_id": group["scene_id"]} if group.get("scene_id") else {}), "rank": int(tier.get("rank") or 0), "material": tier.get("material"),
             "material_name": tier.get("material_name"), "material_color": brand_or_default(tier.get("material_color"), None),
             "level": tier.get("level"), "points": int(tier.get("points") or 0), "earned_at": award.get("earned_at"),
             "holders": rare["holders"], "percent": rare["percent"], "user": _public_user(user),
@@ -560,7 +560,7 @@ async def recent_unlocks(db, limit: int = 20, *, known: set[str] | None = frozen
         out.append({
             "award_id": award.get("id"), "tier_code": tier["code"], "name": names.name_for(tier, form), "group_code": group["code"],
             "group_name": names.name_for(group, form), "category": category_v2(group.get("category")), "icon": tier.get("icon") or group.get("icon"),
-            "art": tier.get("art"), "rank": int(tier.get("rank") or 0), "material": tier.get("material"), "material_name": tier.get("material_name"),
+            "art": tier.get("art"), **({"scene_id": group["scene_id"]} if group.get("scene_id") else {}), "rank": int(tier.get("rank") or 0), "material": tier.get("material"), "material_name": tier.get("material_name"),
             "material_color": brand_or_default(tier.get("material_color"), None), "level": tier.get("level"), "points": int(tier.get("points") or 0),
             "earned_at": award.get("earned_at"), "user": _public_user(user),
         })

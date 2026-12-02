@@ -4,6 +4,7 @@ import { Check, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 import { api, formatApiError } from "@/lib/api";
 import { Badge } from "@/components/achievements/Badge";
+import { sceneProps } from "@/components/achievements/scenes/band";
 import { MedalTap } from "@/components/achievements/MedalTap";
 import { isExternalUrl, previewText } from "@/lib/notifications";
 import { formatAgo } from "@/lib/datetime";
@@ -81,7 +82,7 @@ export function NotificationRow({ bundle, onOpen, onDelete, compact = false, tes
       {/* 24 bzw. 32 px Medaille, Tippfläche 44 px: der Rand nach innen gleicht das aus, das Layout bleibt stehen. */}
       {badge ? (
         <MedalTap award={badge} testId={`${testIdPrefix}-medal-${bundle.id}`} className={`relative z-[1] shrink-0 ${compact ? "-m-2.5" : "-m-1.5"}`}>
-          <Badge material={badge.material} level={badge.level} rank={badge.rank} art={badge.art} icon={badge.icon} size={compact ? "xs" : "sm"} title={badge.name} testId={`${testIdPrefix}-badge-${bundle.id}`} />
+          <Badge material={badge.material} level={badge.level} rank={badge.rank} art={badge.art} icon={badge.icon} size={compact ? "xs" : "sm"} title={badge.name} testId={`${testIdPrefix}-badge-${bundle.id}`} {...sceneProps(badge)} />
         </MedalTap>
       ) : null}
       <div className="min-w-0 flex-1">

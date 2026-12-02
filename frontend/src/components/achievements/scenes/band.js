@@ -6,3 +6,11 @@ export function viennaYear(value) {
   if (Number.isNaN(when.getTime())) return undefined;
   return new Intl.DateTimeFormat("de-AT", { timeZone: "Europe/Vienna", year: "numeric" }).format(when);
 }
+
+/**
+ * Was eine Medaille für Szene bzw. Wappen braucht (#2741): die neutrale Kennung, das Jahr der Saison für das Band und
+ * das Jahr der Vergabe. Für jede Stelle, an der ein Abzeichen eine Vergabe zeigt: <Badge {...sceneProps(award)} />.
+ */
+export function sceneProps(award) {
+  return { scene: award?.scene_id, year: award?.band_year, awardYear: viennaYear(award?.earned_at) };
+}

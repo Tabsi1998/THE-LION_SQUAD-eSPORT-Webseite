@@ -3,6 +3,7 @@ import { Link } from "react-router-dom";
 import { Medal, Star, Target } from "lucide-react";
 import { api } from "@/lib/api";
 import { Badge } from "@/components/achievements/Badge";
+import { sceneProps } from "@/components/achievements/scenes/band";
 import { MedalTap } from "@/components/achievements/MedalTap";
 import { stageLabel } from "@/components/achievements/stage";
 import { medalTextColor } from "@/components/achievements/materials";
@@ -84,7 +85,7 @@ export function AchievementsTile({ className = "" }) {
             <div className="mt-2 flex items-center gap-2 tls-type-small" data-testid="dashboard-achievements-last">
               {/* Antippen feiert die Medaille (#2763) - sie liegt über dem Link der Kachel. */}
               <MedalTap award={last} testId="dashboard-achievements-last-medal" className="relative z-[1] -ml-1">
-                <Badge material={last.material} level={last.level} rank={last.rank} art={last.art} icon={last.icon} size="md" title={last.name} />
+                <Badge material={last.material} level={last.level} rank={last.rank} art={last.art} icon={last.icon} size="md" title={last.name} {...sceneProps(last)} />
               </MedalTap>
               <div className="min-w-0 flex-1 flex flex-wrap items-center gap-x-2 gap-y-0.5">
                 <span className="text-quiet tls-type-label shrink-0">Zuletzt</span>

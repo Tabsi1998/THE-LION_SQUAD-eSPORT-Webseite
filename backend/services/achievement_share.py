@@ -57,7 +57,7 @@ async def share_payload(db, award_id: str) -> dict | None:
     return {
         "award_id": award_id, "tier_code": tier["code"], "name": names.name_for(tier, form), "description": tier.get("description"),
         "group_code": group["code"], "group_name": names.name_for(group, form), "category": category_v2(group.get("category")),
-        "hidden": bool(group.get("hidden")), "icon": tier.get("icon") or group.get("icon"), "art": tier.get("art"),
+        "hidden": bool(group.get("hidden")), "icon": tier.get("icon") or group.get("icon"), "art": tier.get("art"), **({"scene_id": group["scene_id"]} if group.get("scene_id") else {}),
         "material": material, "material_name": tier.get("material_name") or MATERIALS.get(material, {}).get("name"),
         "material_color": brand_or_default(tier.get("material_color"), MATERIALS.get(material, {}).get("color", "#FFD700")),
         "rank": int(tier.get("rank") or 0), "level": tier.get("level"), "points": int(tier.get("points") or 0),

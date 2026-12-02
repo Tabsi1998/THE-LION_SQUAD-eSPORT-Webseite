@@ -102,7 +102,7 @@ async function mockProfile(page) {
     if (url === `/achievements/user/${ME.id}`) return json({ groups: ME_ACHIEVEMENTS.groups, awards: [], hidden: ME_ACHIEVEMENTS.hidden });
     // Fremdes Profil (#2741): nur „x von y gefunden“ - der Server schickt keine Siegel.
     if (url === "/users/public/nachbarin") return json({ ...PROFILE, id: "u-nachbarin", username: "nachbarin", display_name: "Nachbarin", relationship: { status: "none" } });
-    if (url === "/achievements/user/u-nachbarin") return json({ groups: ME_ACHIEVEMENTS.groups, awards: FOREIGN_AWARDS, pinned: [], hidden: { total: 15, earned: 4 }, achievements_hidden: false });
+    if (url === "/achievements/user/u-nachbarin") return json({ groups: ME_ACHIEVEMENTS.groups, awards: FOREIGN_AWARDS, pinned: FOREIGN_AWARDS, hidden: { total: 15, earned: 4 }, achievements_hidden: false });
     if (url === "/achievements/me/ceremony") return json({ seen_until: "2099-01-01T00:00:00Z", seen_codes: [] });
     if (url === "/users/me/profile-completeness") return json({ score: 80, missing: [] });
     if (url === "/users/me/level") return json({ level: 9, title: "Jäger", prestige: 0 });
@@ -183,6 +183,18 @@ test.describe("Szenen und Wappen (#2741)", () => {
     for (const seal of SEALED) await expect(page.getByText(seal.hint)).toHaveCount(0);
     await count.scrollIntoViewIfNeeded();
     await keep(testInfo, "fremdes-profil-nur-anzahl.png", await page.screenshot());
+  });
+
+  test("angehefteter Ehrenlöwe zeigt sein Wappen (Nachprüfung #2741)", async ({ page }, testInfo) => {
+    await page.setViewportSize({ width: 1440, height: 1000 });
+    await mockProfile(page);
+    await page.goto("/u/nachbarin");
+    const pin = page.getByTestId("profile-pinned-ehrenloewe_1");
+    await expect(pin).toBeVisible();
+    await expect(pin.locator(`svg[data-scene='${HONOR}']`)).toBeVisible();
+    await pin.scrollIntoViewIfNeeded();
+    await page.waitForTimeout(600);
+    await keep(testInfo, "angeheftet-ehrenloewe.png", await pin.screenshot());
   });
 
   test("bei „Bewegung reduzieren“ entsteht beim Antippen keine Ebene und keine Szene bewegt sich", async ({ page }) => {

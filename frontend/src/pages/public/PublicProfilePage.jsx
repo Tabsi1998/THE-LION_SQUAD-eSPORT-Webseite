@@ -12,6 +12,7 @@ import { AchievementGroupsView } from "@/components/tls/AchievementGroups";
 import { PublicSeasonFinds } from "@/components/tls/PublicSeasonFinds";
 import { AchievementIcon } from "@/components/tls/AchievementIcon";
 import { Badge } from "@/components/achievements/Badge";
+import { sceneProps } from "@/components/achievements/scenes/band";
 import { MedalTap } from "@/components/achievements/MedalTap";
 import { PinnedMedalCard } from "@/components/achievements/PinnedMedalCard";
 import { medalTextColor } from "@/components/achievements/materials";
@@ -808,7 +809,7 @@ export default function PublicProfilePage() {
                     {badges.slice(0, 6).map((a) => (
                       <div key={a.code} className="flex items-center gap-3 px-3 py-2 border border-white/10 rounded-sm bg-[#121212]" style={{ boxShadow: `inset 2px 0 0 ${a.material_color || a.level_color}` }} data-testid={`profile-recent-${a.code}`}>
                         <MedalTap award={a} testId={`profile-recent-${a.code}-medal`}>
-                          <Badge material={a.material} level={a.level} rank={a.rank} art={a.art} icon={a.icon || a.group_icon} size="md" title={a.name} />
+                          <Badge material={a.material} level={a.level} rank={a.rank} art={a.art} icon={a.icon || a.group_icon} size="md" title={a.name} {...sceneProps(a)} />
                         </MedalTap>
                         <div className="min-w-0 flex-1">
                           {/* Die Stufe wie überall (#2763): Materialname in seiner lesbaren Schriftfarbe. */}
