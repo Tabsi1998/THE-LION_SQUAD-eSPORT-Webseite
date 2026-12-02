@@ -15,10 +15,41 @@ const FALLING = new Set(["coin", "confetti", "chip", "shard", "flake", "feather"
 const RISING = new Set(["ember", "wisp", "bubble", "heart"]);
 const LIFT = [{ transform: "none" }, { transform: "translateY(-12px) scale(1.12)", offset: 0.35 }, { transform: "none" }];
 
-// Wie weit die Teilchen fliegen (Faktor auf 126 px) und wie viele es sind - Legendär doppelt so weit.
-export const REACH = Object.freeze({ secret: 0.9, legendary: 1.8 });
-const MORE = { secret: 1, legendary: 1.6 };
-const SLOW = { secret: 1, legendary: 1.5 };
+// Wie weit die Teilchen fliegen (Faktor auf 126 px) und wie viele es sind - Legendär doppelt so weit. Die Blechplakette
+// (Negativ und Fun, Teil B) bleibt bescheiden wie Geheim.
+export const REACH = Object.freeze({ secret: 0.9, legendary: 1.8, negative: 0.9 });
+const MORE = { secret: 1, legendary: 1.6, negative: 1 };
+const SLOW = { secret: 1, legendary: 1.5, negative: 1 };
+
+// Die Plakette wackelt beim Antippen immer (wie negBurst() in der Demo) - manche Missgeschicke auf ihre eigene Art:
+// kippen (Tilt), ruckeln in Lag-Sprüngen (Ping), vibrieren (Megafon), zusammensacken (leerer Akku). Nur transform.
+const SHAKE_FRAMES = {
+  wobble: [
+    { transform: "none" }, { transform: "rotate(-9deg) translateY(2px)", offset: 0.2 }, { transform: "rotate(7deg)", offset: 0.4 },
+    { transform: "rotate(-4deg)", offset: 0.6 }, { transform: "rotate(2deg)", offset: 0.8 }, { transform: "none" },
+  ],
+  tilt: [
+    { transform: "none" }, { transform: "translateX(-10px) rotate(-26deg)", offset: 0.25 }, { transform: "translateX(-12px) rotate(-22deg)", offset: 0.5 },
+    { transform: "rotate(7deg)", offset: 0.7 }, { transform: "rotate(-4deg)", offset: 0.85 }, { transform: "none" },
+  ],
+  lag: [
+    { transform: "none" }, { transform: "translate(3px, -2px) rotate(-5deg)", offset: 0.15 }, { transform: "translate(3px, -2px) rotate(-5deg)", offset: 0.3 },
+    { transform: "translate(-4px, 1px) rotate(4deg)", offset: 0.31 }, { transform: "translate(-4px, 1px) rotate(4deg)", offset: 0.55 },
+    { transform: "translate(2px, 2px) rotate(-7deg)", offset: 0.56 }, { transform: "translate(2px, 2px) rotate(-7deg)", offset: 0.8 },
+    { transform: "none", offset: 0.81 }, { transform: "none" },
+  ],
+  vibrate: [
+    { transform: "none" },
+    ...Array.from({ length: 10 }, (_, i) => ({ transform: `translateX(${i % 2 ? -2.5 : 2.5}px) rotate(${i % 2 ? -2 : 2}deg)`, offset: 0.06 + i * 0.06 })),
+    { transform: "rotate(-4deg)", offset: 0.8 }, { transform: "none" },
+  ],
+  sink: [
+    { transform: "none" }, { transform: "rotate(-5deg)", offset: 0.15 }, { transform: "translateY(7px) rotate(6deg) scale(0.94)", offset: 0.45 },
+    { transform: "translateY(7px) rotate(6deg) scale(0.94)", offset: 0.75 }, { transform: "none" },
+  ],
+};
+const SHAKE_LENGTH = { wobble: 2, tilt: 2.8, lag: 2.4, vibrate: 2.2, sink: 3.4 };
+export const PLAQUE_SHAKES = Object.freeze(Object.keys(SHAKE_FRAMES));
 
 const running = new WeakSet();
 
@@ -104,8 +135,10 @@ export function tapScene(target, award, context = {}) {
     if (hasScene(id)) loadScene(id);
     return null;
   }
+  // Eine Plakette (Negativ und Fun) spielt ihre Szene bei jedem Material - die Stufen tragen noch ihr altes (Bronze).
+  // Geheim und Legendär nur auf ihrem eigenen Material.
   const kind = context.material === "hidden" ? "secret" : context.material === "legendary" ? "legendary" : null;
-  if (kind && scene.kind !== kind) return null;
+  if (scene.kind !== "negative" && scene.kind !== kind) return null;
   return playSceneBurst(target, id, { win: context.win === undefined ? undefined : context.win });
 }
 
@@ -119,7 +152,7 @@ export function playSceneBurst(target, sceneId, { doc = typeof document === "und
   const medal = medalOf(target);
   if (running.has(medal)) return null;
   if (!motionAllowed(win)) return null;
-  const kind = scene.kind === "legendary" ? "legendary" : "secret";
+  const kind = scene.kind === "legendary" || scene.kind === "negative" ? scene.kind : "secret";
   const burst = scene.burst || {};
   const colors = burst.colors?.length ? burst.colors : ["#ffffff"];
   const box = medal.getBoundingClientRect();
@@ -136,7 +169,15 @@ export function playSceneBurst(target, sceneId, { doc = typeof document === "und
   doc.body.appendChild(layer);
   running.add(medal);
 
-  medal.animate?.(LIFT, { duration: MOTION.slow * (kind === "legendary" ? 2 : 1.7), easing: EASE });
+  if (kind === "negative") {
+    // Die Plakette wackelt (je Szene auf ihre Art), und die Teile in ihr spielen ihren Moment (scenes.css, [data-tapped]).
+    const shake = SHAKE_FRAMES[burst.shake] ? burst.shake : "wobble";
+    layer.dataset.shake = shake;
+    medal.animate?.(SHAKE_FRAMES[shake], { duration: MOTION.slow * SHAKE_LENGTH[shake], easing: EASE });
+    medal.setAttribute?.("data-tapped", "");
+  } else {
+    medal.animate?.(LIFT, { duration: MOTION.slow * (kind === "legendary" ? 2 : 1.7), easing: EASE });
+  }
   const glow = add(layer, "i", "tls-medal-burst__glow");
   if (kind === "legendary") glow.style.scale = "2";
   // Eigene Bilder der Szene - bei Legendär doppelt so groß und weit (Faktor --k auf der Hülle).
@@ -145,6 +186,8 @@ export function playSceneBurst(target, sceneId, { doc = typeof document === "und
   for (const item of burst.fx || []) {
     const el = add(fxBox, "i", `tls-scene-fx tls-scene-fx--${item.motion}`, {
       "--w": `${item.w || 40}px`, "--x": `${item.x || 0}px`, "--y": `${item.y || 0}px`, "--i": item.i || 0, "--c": item.c || colors[0],
+      // Wohin ein Bild im Bogen fliegt (toss, Teil B).
+      ...(item.dx != null ? { "--dx": `${item.dx}px` } : {}),
     });
     if (item.rotate) el.style.rotate = `${item.rotate}deg`;
     el.dataset.motion = item.motion;
@@ -160,7 +203,11 @@ export function playSceneBurst(target, sceneId, { doc = typeof document === "und
     }
   }
   const lifetime = Math.max(longest, fxEnd, MOTION.slow * 3.3) + MOTION.slow;
-  (win?.setTimeout || setTimeout)(() => { layer.remove(); running.delete(medal); }, lifetime);
+  (win?.setTimeout || setTimeout)(() => {
+    layer.remove();
+    running.delete(medal);
+    medal.removeAttribute?.("data-tapped");
+  }, lifetime);
   layer.dataset.lifetime = String(Math.round(lifetime));
   return layer;
 }
@@ -175,7 +222,8 @@ export function playAchievementBurst(target, material, sceneId, options = {}) {
     flashMedal(target);
     return null;
   }
-  if ((material === "hidden" || material === "legendary") && peekScene(sceneId)?.kind === (material === "hidden" ? "secret" : "legendary")) {
+  const sceneKind = peekScene(sceneId)?.kind;
+  if (sceneKind === "negative" || ((material === "hidden" || material === "legendary") && sceneKind === (material === "hidden" ? "secret" : "legendary"))) {
     return playSceneBurst(target, sceneId, options);
   }
   return playMedalBurst(target, material, options);

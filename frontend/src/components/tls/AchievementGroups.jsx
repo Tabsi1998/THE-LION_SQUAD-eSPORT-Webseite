@@ -982,7 +982,7 @@ function TierCompact({ tier, group, accent, isNegative = false, rarityPercent, p
     <div data-testid={`achievement-tier-${tier.code}`} className="tls-path__compact" style={{ "--tls-path-acc": color }}>
       {tier.earned ? (
         <button type="button" className="tls-path__compact-medal tls-medal-hover" aria-label={`${tier.name} feiern`} title="Antippen" data-testid={`achievement-celebrate-${tier.code}`} onClick={(event) => playAchievementTap(event.currentTarget, tapAward(tier, group))}>
-          <ListBadge tier={tier} group={group} earned size={64} animate={!isNegative} />
+          <ListBadge tier={tier} group={group} earned size={64} animate />
         </button>
       ) : (
         <span className="tls-path__compact-medal">

@@ -60,3 +60,34 @@ export const FIREWORK = (color) => svg("0 0 40 40", `${Array.from({ length: 10 }
 export const CANDLE_STAR = svg("0 0 30 30", `<path d="M15 1 L18.5 11.5 L29 15 L18.5 18.5 L15 29 L11.5 18.5 L1 15 L11.5 11.5Z" fill="#fff2b8"/>`);
 export const BAT = svg("0 0 30 14", `<path d="M15 6 q-6 -6 -14 -2 q4 1 5 5 q3 -3 5 -1 q2 -4 4 -6 q2 2 4 6 q2 -2 5 1 q1 -4 5 -5 q-8 -4 -14 2z" fill="#1b0d2e" stroke="#ff9a3c" stroke-width="0.8"/>`);
 export const EGG = (color) => svg("0 0 20 26", `<ellipse cx="10" cy="14" rx="8" ry="11" fill="${color}" stroke="#ffffff" stroke-opacity="0.6" stroke-width="1"/><path d="M3 14 L6 11 L9 14 L12 11 L15 14 L17 12" fill="none" stroke="#ffffff" stroke-width="1.2"/>`);
+
+// ---------------------------------------------------------------- Blechplaketten (Teil B)
+// Sprechblasen, Ausrufe und kleine Dinge, die beim Antippen einer Plakette aus ihr herauskommen. Texte sind Geräusche und
+// Ausrufe - nie Code oder Name eines Erfolgs.
+const FONT = "Rajdhani, 'Bahnschrift Condensed', sans-serif";
+
+/** Ein eigenes kleines Bild einer Szene als SVG-Text (viewBox, Inhalt). */
+export const glyph = svg;
+
+/** Sprechblase mit Text (dunkle Schrift auf hellem Grund, über 4,5 : 1). `tail` links oder rechts unten. */
+export const SAY = (text, { bg = "#fff6dc", fg = "#1b1d22", line = "#1b1d22", tail = "left", size = 12 } = {}) => {
+  const w = Math.round(16 + String(text).length * size * 0.58);
+  const tx = tail === "left" ? 10 : w - 10;
+  const dir = tail === "left" ? 1 : -1;
+  return svg(`0 0 ${w + 2} 30`, `<path d="M3 1 H${w - 1} Q${w + 1} 1 ${w + 1} 3 V19 Q${w + 1} 21 ${w - 1} 21 H${tx + 7 * dir} L${tx} 28 L${tx + 1 * dir} 21 H3 Q1 21 1 19 V3 Q1 1 3 1Z" fill="${bg}" stroke="${line}" stroke-width="1.4" stroke-linejoin="round"/><text x="${(w + 2) / 2}" y="15.4" text-anchor="middle" font-family="${FONT}" font-weight="700" font-size="${size}" fill="${fg}">${text}</text>`);
+};
+
+/** Comic-Ausruf mit Kontur (BONK!, Tock!, Puh …). */
+export const BANG = (text, color = "#ffd27a", line = "#3a1a05", size = 18) => {
+  const w = Math.round(10 + String(text).length * size * 0.62);
+  return svg(`0 0 ${w} ${size + 8}`, `<text x="${w / 2}" y="${size + 2}" text-anchor="middle" font-family="${FONT}" font-weight="800" font-size="${size}" fill="${color}" stroke="${line}" stroke-width="2.6" paint-order="stroke" stroke-linejoin="round">${text}</text>`);
+};
+
+/** Ein Wölkchen (Staub, Dampf, Rauch). */
+export const PUFF = (color = "#c9ced6", edge = "#7b818b") => svg("0 0 40 26", `<path d="M8 22 Q2 22 3 16 Q3 10 10 11 Q11 4 19 5 Q26 3 28 10 Q36 9 37 16 Q38 22 31 22Z" fill="${color}" stroke="${edge}" stroke-width="1.2"/>`);
+
+/** Zwei Notenzeichen. */
+export const NOTES = (color) => svg("0 0 30 30", `<path d="M10 22 V6 L24 3 V19" fill="none" stroke="${color}" stroke-width="2"/><ellipse cx="7.5" cy="22.5" rx="3.6" ry="2.8" fill="${color}"/><ellipse cx="21.5" cy="19.5" rx="3.6" ry="2.8" fill="${color}"/>`);
+
+/** Großes Zeichen in einem Kreis (?, !, §). */
+export const MARK = (text, color, ring = color) => svg("0 0 40 40", `<circle cx="20" cy="20" r="17" fill="#15171b" stroke="${ring}" stroke-width="2.4"/><text x="20" y="28" text-anchor="middle" font-family="${FONT}" font-weight="800" font-size="24" fill="${color}">${text}</text>`);
