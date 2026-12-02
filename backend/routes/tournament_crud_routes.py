@@ -160,6 +160,10 @@ def _prepare_tournament(t: dict) -> None:
     apply_platform(t)
     if is_league_staffel(t):
         t["league_label"] = league_label(t)  # Kennzeichnung „Liga · Staffel A“ (docs/LIGA.md)
+        # Absage und Zurücknehmen (#2745, #2766): Kennungen von Leitung und Anmeldungen stehen in keiner Antwort.
+        from services.league_staffel_restore import strip
+
+        strip(t)
 
 
 async def _enrich_tournament(t: dict, user: dict | None = None) -> dict:
@@ -399,6 +403,13 @@ async def get_tournament(slug_or_id: str, include_draft: bool = False, access: s
     if was_old_slug and t.get("slug"):
         suffix = f"?{urlencode({'access': access})}" if access else ""
         return RedirectResponse(url=f"/api/tournaments/{quote(str(t['slug']), safe='')}{suffix}", status_code=301)
+    # Absage zurücknehmen (#2766): ob einzeln oder mit der Season abgesagt, ob ein Zurücknehmen offen ist - gelesen, bevor
+    # ``_prepare_tournament`` die Felder abnimmt; nur „Liga verwalten“ bekommt es unten zu sehen.
+    restore_view = None
+    if is_league_staffel(t):
+        from services.league_staffel_restore import admin_view
+
+        restore_view = await admin_view(db, t)
     await _enrich_tournament(t, user)
     await attach_has_bracket_tree(db, [t])
     # Wie lang die Warteliste ist (#1941): das Bestätigungs-Blatt nennt bei vollem Cup den Platz - nur die Zahl.
@@ -418,6 +429,8 @@ async def get_tournament(slug_or_id: str, include_draft: bool = False, access: s
             # Liga-Stand (#2453): der Kopf der Staffel-Verwaltung zeigt den Stand der Season statt „Entwurf“ - nur mit dem Liga-Recht
             # (``is_admin`` ist bei einer Staffel ``leads_tournament``), nicht für Helfer mit Strukturrolle.
             await staffel_guard.attach_season_stand(db, [t])
+        if t.get("can_edit_staffel") and restore_view is not None:
+            t["staffel_restore"] = restore_view
     if not t.get("can_manage_structure") and "applications" not in (t.get("league_capabilities") or []):
         # Der Umbau-Vorschlag für die Läufe (#1550) und der für Austritt/Disqualifikation (#1553) sieht nur, wer ihn
         # auch bestätigen darf (Strukturrollen).
@@ -659,6 +672,10 @@ async def update_tournament(tid: str, body: TournamentUpdate, me: dict = Depends
     t.pop("creation_key", None)
     apply_competition_version_read_defaults(t)
     apply_platform(t)
+    # Absage und Zurücknehmen (#2766, Review N3): auch die Antwort auf das Speichern trägt keine Kennungen von Leitung und Anmeldungen.
+    from services.league_staffel_restore import strip
+
+    strip(t)
     _expose_offer(t, await user_has_area(me, "finance"))
     if auto_preview is not None:
         t["auto_generated_bracket"] = auto_preview

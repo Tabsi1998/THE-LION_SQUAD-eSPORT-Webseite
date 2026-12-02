@@ -61,7 +61,7 @@ def test_rules_only_for_staffeln_with_the_field():
 
 def test_home_rule_deadline_counts_real_hours_over_the_clock_change():
     # Fr 23.10. 20:00 Sommerzeit + 72 h = Mo 26.10. 19:00 Winterzeit (18:00 UTC) - die doppelte Stunde zählt mit.
-    due = response_deadline(staffel(), "2026-10-23T18:00:00+00:00", 72)
+    due = response_deadline(staffel(), "2026-10-23T18:00:00+00:00", 72, rests=True)
     assert due == utc("2026-10-26T18:00:00")
     t, m, p = staffel(), match(), proposal()
     assert home_rule_problem(t, m, p, DEFAULTS, utc("2026-10-26T17:59:00")) == "Frist läuft noch"
@@ -85,7 +85,7 @@ def test_home_rule_needs_home_side_week_no_block_and_no_fixed_time():
 def test_home_rule_pauses_in_a_blocked_period():
     blocked = staffel(blocked_periods=[{"start_date": "2026-10-24", "end_date": "2026-10-24", "label": "Pause"}])
     # Fr 20:00 → Sa 00:00 4 h, Samstag gesperrt, So 25 h (Umstellung), Mo 24 h, Di 19 h: Di 27.10. 19:00 Wiener Zeit.
-    assert response_deadline(blocked, "2026-10-23T18:00:00+00:00", 72) == utc("2026-10-27T18:00:00")
+    assert response_deadline(blocked, "2026-10-23T18:00:00+00:00", 72, rests=True) == utc("2026-10-27T18:00:00")
     assert home_rule_problem(blocked, match(), proposal(), DEFAULTS, utc("2026-10-26T18:00:00")) == "Frist läuft noch"
     in_break = proposal(scheduled_at="2026-10-24T18:00:00+00:00", created_at="2026-10-19T22:00:00+00:00")
     assert home_rule_problem(blocked, match(), in_break, DEFAULTS, utc("2026-10-23T20:00:00")) == "Sperrzeit"

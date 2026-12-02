@@ -17,6 +17,7 @@ from models import new_id, now_utc
 from services import checkin_rules, league_schedule
 from services.league_schedule import CLOSED_MATCH_STATUSES, rules_of
 from services.matchday_schedule import blocked_period_at, home_registration_id, response_deadline
+from services.rest_times import after_rests
 from services.mutation_lock import MutationLockBusy, mutation_lock, tournament_write_resource
 
 logger = logging.getLogger("tls.league_schedule_sweep")
@@ -68,7 +69,7 @@ def home_rule_problem(tournament: dict, match: dict, proposal: dict, rules: dict
         return "Spiel läuft oder ist entschieden"
     if league_schedule.is_fixed(match):
         return "Termin steht fest"
-    due = response_deadline(tournament, proposal.get("created_at"), int(rules["home_rule_hours"]))
+    due = response_deadline(tournament, proposal.get("created_at"), int(rules["home_rule_hours"]), rests=True)
     if not due or due > now:
         return "Frist läuft noch"
     moment = league_schedule._moment(proposal.get("scheduled_at"))
@@ -141,7 +142,7 @@ async def home_rule(db, tournament: dict, rules: dict, now: datetime) -> int:
     ).to_list(3000)
     due = []
     for proposal in proposals:
-        deadline = response_deadline(tournament, proposal.get("created_at"), int(rules["home_rule_hours"]))
+        deadline = response_deadline(tournament, proposal.get("created_at"), int(rules["home_rule_hours"]), rests=True)
         if deadline and deadline <= now:
             due.append(proposal)
     if not due:
@@ -167,6 +168,8 @@ async def expire_requests(db, tournament: dict, now: datetime) -> int:
     count = 0
     for match in matches:
         request = league_schedule.pending_request(match)
+        # Der alte Termin ist ein fester Zeitpunkt, keine Frist (Review #2766): Auch nach einer zurückgenommenen Absage endet der Antrag dort -
+        # wie Matchseite und Annehmen (``league_schedule``) es rechnen.
         moment = league_schedule._moment((request or {}).get("from_at"))
         if request and moment and moment <= now:
             await league_schedule._close_request(db, match, request["id"], "expired", now)
@@ -199,10 +202,11 @@ def overdue_filter(tournament_id: str, rules: dict, reminders: dict, now: dateti
             "$or": pending}
 
 
-def result_reminder_window_open(moment: datetime, rules: dict, now: datetime) -> bool:
+def result_reminder_window_open(moment: datetime, rules: dict, now: datetime, tournament: dict | None = None) -> bool:
     """„Ergebnis fehlt“ ist fällig - und nicht zu spät (#1647, N5): nur bis „überfällig“ (mindestens eine Stunde lang). Wer die
-    Erinnerung wieder einschaltet oder einen Vorfall schließt, löst keine Flut für alte Spiele aus."""
-    due = moment + timedelta(hours=int(rules["result_reminder_hours"]))
+    Erinnerung wieder einschaltet oder einen Vorfall schließt, löst keine Flut für alte Spiele aus. Die Dauer einer zurückgenommenen
+    Absage (#2766) zählt nicht mit."""
+    due = after_rests(tournament, moment + timedelta(hours=int(rules["result_reminder_hours"])), since=moment)
     window = max(timedelta(hours=int(rules["result_overdue_hours"]) - int(rules["result_reminder_hours"])), timedelta(hours=1))
     return due <= now < due + window
 
@@ -225,7 +229,7 @@ async def overdue(db, tournament: dict, rules: dict, now: datetime) -> tuple[int
         base = {"id": match["id"], "scheduled_at": match["scheduled_at"], "reports.0": {"$exists": False},
                 "status": {"$in": list(league_schedule.OVERDUE_OPEN_STATUSES)}}
         if (not match.get("result_reminded_at") and reminders["result_missing"] and not result_reminder_held(match)
-                and result_reminder_window_open(moment, rules, now)):
+                and result_reminder_window_open(moment, rules, now, tournament)):
             done = await db.matches_v2.update_one({**base, "result_reminded_at": None},
                                                   {"$set": {"result_reminded_at": now.isoformat()}})
             if done.modified_count:
@@ -236,7 +240,8 @@ async def overdue(db, tournament: dict, rules: dict, now: datetime) -> tuple[int
                     "Bitte jetzt melden – oder im Matchchat @leitung schreiben, wenn es nicht stattgefunden hat.",
                     "result_missing_reminder", f"result-reminder:{match['id']}:{match['scheduled_at']}",
                     extra=league_reminder_rules.notice_meta(reminders, "result_missing"))
-        if not match.get("result_overdue_at") and now >= moment + timedelta(hours=int(rules["result_overdue_hours"])):
+        if not match.get("result_overdue_at") and now >= after_rests(tournament, moment + timedelta(hours=int(rules["result_overdue_hours"])),
+                                                                     since=moment):
             done = await db.matches_v2.update_one({**base, "result_overdue_at": None},
                                                   {"$set": {"result_overdue_at": now.isoformat()}})
             if not done.modified_count:

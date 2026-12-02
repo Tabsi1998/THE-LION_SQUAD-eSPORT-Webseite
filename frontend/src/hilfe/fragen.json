@@ -76,6 +76,12 @@
     "bereich": "liga", "rollen": ["captain"], "sichtbar_fuer": "alle"
   },
   {
+    "id": "liga-staffel-abgesagt",
+    "frage": "Was passiert, wenn nur meine Staffel abgesagt wird?",
+    "antwort": "Du bekommst eine Nachricht, Zuteilung, Spiele und Ergebnisse bleiben gespeichert. Nimmt die Liga-Leitung die Absage zurück, ist die Staffel wieder auf dem Stand von vorher. Dann bekommst du noch einmal Bescheid, mit dem Grund.",
+    "bereich": "liga", "rollen": ["captain"], "sichtbar_fuer": "alle"
+  },
+  {
     "id": "ergebnis-melden",
     "frage": "Wo melde ich ein Ergebnis?",
     "antwort": "Auf der Matchseite deines Spiels. Meldet die Gegenseite dasselbe, steht das Ergebnis fest. Weicht es ab, entscheidet die Leitung.",

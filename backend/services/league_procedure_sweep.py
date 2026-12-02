@@ -8,6 +8,8 @@ Er erinnert und eskaliert, **er entscheidet nie**:
   ihren eigenen Schlüssel - nach einer neuen Übernahme wird eine zweite zugestellt.
 - **Stellungnahme**: Läuft ``statement.due_at`` ohne Text ab, erfährt es die Leitung (``statement.expired_at``).
 - **MOSS**: Fehlt eine angeforderte Datei nach ``due_at``, steht die Anforderung auf ``missing`` und die Leitung bekommt einen Hinweis.
+- **Abgesagte Staffel** (#2766): Stellungnahme und MOSS laufen nicht aus, solange die Staffel abgesagt ist - es sind Fristen der Spieler.
+  Zielfrist und Eskalation der Leitung laufen weiter.
 
 Jeder Schritt setzt erst seinen Merker (mit Bedingung auf den gelesenen Stand) und schickt dann die Nachricht - ein zweiter Lauf
 findet nichts mehr. Alle Fristen ruhen in Sperrzeiten, weil sie mit ``response_deadline`` gerechnet und gespeichert sind.
@@ -38,11 +40,17 @@ async def _step(db, match: dict, league, row: dict, now: datetime) -> tuple[dict
     # von vor dieser Regel rechnen sie noch aus der Einstellung.
     escalate = parse(row.get("escalate_at"))
     if escalate is None:
-        escalate = (procedures.response_deadline(league.tournament, target, league.settings["protest_escalate_hours"]) if assignee and target
-                    else procedures.response_deadline(league.tournament, row.get("at"), league.settings["protest_target_hours"]))
+        # Fristen der Leitung ruhen nicht für die Dauer einer zurückgenommenen Absage (#2766, Fabian, 02.12.2026).
+        escalate = (procedures.response_deadline(league.tournament, target, league.settings["protest_escalate_hours"], rests=False)
+                    if assignee and target
+                    else procedures.response_deadline(league.tournament, row.get("at"), league.settings["protest_target_hours"], rests=False))
     if not row.get("escalated_at") and escalate and now >= escalate:
         row["escalated_at"] = now.isoformat()
         todo.append((notify.escalated, ()))
+    if (league.tournament or {}).get("status") == "cancelled":
+        # Abgesagte Staffel (#2766, wie der Veto-Job): Fristen der Spieler (Stellungnahme, MOSS-Datei) laufen nicht aus - beim Zurücknehmen
+        # rücken sie um die Dauer der Absage nach hinten. Die Fristen der Leitung oben laufen weiter.
+        return row, todo
     slot = row.get("statement") or {}
     due = parse(slot.get("due_at"))
     if slot.get("registration_id") and due and now > due and not slot.get("text") and not slot.get("expired_at"):

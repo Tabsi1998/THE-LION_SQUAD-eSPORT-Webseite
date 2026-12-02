@@ -816,7 +816,8 @@ die Season von *Entwurf* auf *Läuft*, ein von Hand gesetzter Stand bleibt.
 
 - Kein **Turnier-Check-in** und keine Turnier-Anmeldung – die Co-Teams sind zugeteilt. Eingecheckt wird je Spiel auf der
   Matchseite (2.7b, 3.1b), angemeldet über die Season (2.5a). Vor dem Start gibt es nur **Liga starten** und **Staffel
-  absagen**, danach bietet die Auswahl Spielbetrieb, Pausiert, Beendet und Abgesagt.
+  absagen**, danach bietet die Auswahl Spielbetrieb, Pausiert, Beendet und Abgesagt. Eine abgesagte Staffel holst du mit **Absage
+  zurücknehmen** zurück (2.9c).
 - Den Spielplan vor dem Start ansehen: Reiter **Spielplan** (Vorschau mit Spielwochen) bzw. **Spiele und Ergebnisse**. Neu
   mischen: Reiter **Spielplan** → **Vorschau neu mischen** – nur vor dem Start; danach steht der Spielplan.
 
@@ -1217,7 +1218,7 @@ Danach:
 - Die Season steht wieder auf ihrem Stand von vorher (meist **Entwurf**), Grund und Datum der Absage verschwinden von Ligaseite und
   Übersicht. Im Protokoll steht beides: die Absage und das Zurücknehmen, jeweils mit Grund.
 - Jede Staffel, die mit der Season abgesagt wurde, hat wieder ihren Stand von vorher. Eine Staffel, die du schon vorher einzeln abgesagt
-  hattest, bleibt abgesagt.
+  hattest, bleibt abgesagt – sie holst du danach auf ihrer Seite einzeln zurück (2.9c).
 - Jede Anmeldung, die das Absagen abgelehnt hat, ist wieder da – mit ihrem alten Stand (auch die Zuteilung). Anmeldungen, die du **von
   Hand** abgelehnt hattest, bleiben abgelehnt. Die Teams können wie gewohnt zurückziehen.
 - Jede Teamleitung bekommt **genau eine** Nachricht „Season findet doch statt“ mit Mail (Captain und Vertreter, in einer Solo-Liga der
@@ -1240,6 +1241,82 @@ Danach:
 - *„Inzwischen ist eine andere Anmeldung offen …“*: Das Co-Team hat schon eine neue Anmeldung – die alte bleibt abgelehnt.
 
 Musst du später doch wieder absagen, geht das wie beim ersten Mal (2.9a) – alle bekommen dann wieder eine Nachricht.
+
+### 2.9c Absage einer einzelnen Staffel zurücknehmen
+
+Hast du **eine Staffel einzeln** abgesagt („Staffel absagen“ vor dem Start bzw. Stand **Abgesagt** danach, 2.6) und soll sie doch
+stattfinden, holst du sie mit **einem Knopf** zurück – auch eine Staffel, die schon vor diesem Knopf abgesagt wurde (etwa in Season 1).
+Das braucht wie das Absagen die Zuständigkeit **Liga verwalten** (mit Zwei-Faktor-Anmeldung).
+
+**Was das Absagen einer Staffel verändert hat:** nur ihren Stand. Zugeteilte Co-Teams, Anmeldungen, Spielplan, Spiele und Ergebnisse
+bleiben beim Absagen, wie sie sind; die Spieler der Co-Teams bekamen die Nachricht „Turnier abgesagt“. Darum kommt beim Zurücknehmen
+nur der Stand zurück – alles andere ist noch da.
+
+1. Auf der Staffel-Seite im Reiter **Überblick**, Kachel **Status**: **Absage zurücknehmen**.
+2. Das Blatt zeigt, was zurückkommt: den Stand von vor der Absage (**Vor dem Start**, **Spielbetrieb** oder **Pausiert**), dass Spielplan,
+   Spiele und Ergebnisse bleiben, wie viele Co-Teams wieder dabei sind und wie viele Personen die Nachricht bekommen. Darunter stehen
+   Hinweise, wenn etwas nicht wie vorher werden kann.
+3. **Grund** eintragen (mindestens 5 Zeichen). Er steht in der Nachricht – zum Beispiel „Zwei Teams sind nachgekommen“.
+4. **Absage zurücknehmen**.
+
+Danach:
+
+- Die Staffel steht wieder auf ihrem Stand von vorher. War sie pausiert, ist sie wieder pausiert – eine „Pause bis“ gilt weiter, wenn
+  sie noch in der Zukunft liegt. Die Zeit der Absage zählt bei laufenden Spielen nicht als Spielzeit.
+- Kommt die Staffel zurück in den Spielbetrieb (oder pausiert), verlängern sich die **Fristen der Spieler um die Dauer der Absage**:
+  Bestätigung gemeldeter Ergebnisse, Antwort auf Terminvorschläge und die 72-h-Regel, der Vorschlag „nicht erschienen“ nach dem
+  Check-in, „Ergebnis fehlt“ und „überfällig“, die Protestfrist, das Nachtragen der Teilnehmerliste, ein laufendes Veto und in
+  Verfahren alles, was ein Team tun muss: Stellungnahme, Nachweise, MOSS-Datei und jeder Einspruch (gegen Strafen, einen
+  Protestentscheid, eine Kampflos-Wertung oder Korrektur, auch am Saisonende). Was die Seite als Einspruchsfrist zeigt, gilt auch beim
+  Einlegen. So wird nach dem Zurücknehmen nichts sofort gewertet und niemand bekommt „Spiel überfällig“, nur weil die Absage dazwischen
+  lag. Die Regel: Die Uhr jeder Spieler-Frist steht während der Absage still. Eine Frist, die vor der Absage lief, verlängert sich um
+  die ganze Dauer, eine, die erst während der Absage begann, nur um den Rest bis zum Zurücknehmen. Was nach dem Zurücknehmen entsteht,
+  rechnet die Absage schon mit ein und wird nicht noch einmal verlängert – auch nicht durch einen zweiten Klick oder „Zurücknehmen
+  fortsetzen“. Maßgeblich ist, wann die Frist begann – bei Nachweisen zu einem Protest also die Entscheidung des Spiels, nicht das
+  Einreichen: Wer in der Absage protestiert, verliert dadurch keine Zeit. Das Blatt nennt die Dauer („Offene Fristen verlängern sich um
+  11 Tage“). Solange die Staffel abgesagt ist, läuft kein Veto aus, und Stellungnahme und MOSS-Datei laufen nicht ab; deine Fristen als
+  Leitung (Zielfrist, Eskalation) laufen weiter. Ein späterer zweiter Klick auf „Absage zurücknehmen“ verschiebt nichts mehr. Brach das
+  Zurücknehmen ab, bevor die Staffel zurückkam, und setzt du es erst später fort, zählt die Absage bis zum Fortsetzen – auch diese
+  Zeit verlieren die Spieler nicht. Hast du eine Stellungnahme verlängert, bevor sie ablief, lief ihre Uhr seit dem Einreichen durch –
+  sie verlängert sich wie jede andere Frist um die ganze Zeit der Absage.
+- **Nicht** verlängert werden die Fristen der Leitung (Verfahren: Zielfrist nach „Übernehmen“ und Eskalation), die Aufbewahrung von
+  Nachweisen und die Antwortfrist bei Vorfällen. Nachweise werden aber nie gelöscht, solange noch ein Protest möglich ist – sie bleiben mindestens bis zum
+  Ende der (verlängerten) Protestfrist, bei einem eingelegten Protest ohnehin. Ein offener Verschiebungsantrag endet weiter am alten Termin – das ist ein fester Zeitpunkt, keine Frist.
+  Das Check-in-Fenster bleibt am alten Termin; nach dem Zurücknehmen setzt du ohnehin einen neuen Termin, der sein eigenes Fenster bringt.
+- Co-Teams, die du **von Hand** herausgenommen hast (vor oder nach der Absage), bleiben draußen und hören nichts.
+- Alle Spieler der Co-Teams, die von der Absage betroffen waren, bekommen **genau eine** Nachricht „Staffel findet doch statt“ mit
+  Mail (in einer Solo-Liga der Spieler selbst) – mit deinem Grund, sofort, nie in der Sammel-Mail. Discord meldet nichts, wie beim Absagen.
+- Im Protokoll stehen das Absagen und das Zurücknehmen, jeweils mit Grund („Staffel · Absage zurückgenommen“).
+- Zweimal klicken – auch zwei Leitungen gleichzeitig – ändert nichts doppelt und schickt nichts doppelt.
+- Sagst du die Staffel später noch einmal ab, bekommen wieder alle eine Nachricht – und du kannst sie wieder zurücknehmen.
+
+Den Stand **Abgesagt** änderst du nicht mehr über das Auswahlfeld: Zurück geht es nur über diesen Knopf, damit alle Bescheid bekommen.
+Archivieren geht weiter. Ist ein Zurücknehmen nicht ganz durchgelaufen, kannst du die Staffel erst wieder absagen, wenn du
+**Zurücknehmen fortsetzen** gedrückt hast – bis dahin fehlen „Staffel absagen“ und „Abgesagt“.
+
+**Ältere Absagen:** Für Staffeln, die vor diesem Knopf abgesagt wurden, liest das Zurücknehmen den Stand von vorher aus dem Protokoll.
+Steht er dort nicht, erfindet es nichts: Ohne festen Spielplan kommt die Staffel als **Vor dem Start**, mit festem Spielplan als
+**Pausiert** zurück – und das Blatt sagt es. Du entscheidest danach, ob du startest bzw. fortsetzt.
+
+**Was du im Blatt sehen kannst:**
+
+| Was du siehst | Bedeutung und was du tust |
+| --- | --- |
+| „Die Season ist abgesagt – nimm zuerst auf der Season-Seite die Absage der Season zurück …“ | Erst die Season zurückholen (2.9b), dann diese Staffel hier. |
+| „Diese Staffel wurde mit der Season abgesagt …“ | Sie kommt nur mit der Season zurück: auf der Season-Seite **Absage zurücknehmen** bzw. **Zurücknehmen fortsetzen**. |
+| „Seit der Absage ist 1 Co-Team dazugekommen – zusammen wären es … Plätzen.“ | Keine Überbuchung: Es zählt die Belegung zur Absage. Nimm im Reiter **Teilnehmer** heraus, wer zu viel ist, dann geht es. Eine seither gesenkte Staffelgröße allein hält nichts auf. |
+| „Der Stand von vor der Absage ist nicht festgehalten …“ | Alte Absage ohne Protokolleintrag – die Staffel kommt als **Vor dem Start** bzw. **Pausiert** zurück. Danach prüfen. |
+| „Wann abgesagt wurde, ist nicht festgehalten …“ | Die Nachricht geht an alle, die jetzt in der Staffel stehen. |
+| „… seit der Absage herausgenommen – bleibt draußen …“ | Von Hand Herausgenommenes kommt nicht zurück. |
+| „Spielwochen und Termine sind die von vorher …“ | Nach dem Start: Prüf im Reiter **Spielplan**, ob du offene Spiele verschieben musst. |
+| „Offene Fristen verlängern sich um … – um die Dauer der Absage.“ | Nichts zu tun: Die Fristen der Spieler laufen um diese Dauer länger (siehe oben), deine eigenen Fristen in Verfahren nicht. |
+| „Wann abgesagt wurde, ist nicht festgehalten – offene Fristen verlängern sich darum nicht …“ | Alte Absage ohne Zeitpunkt: Prüf nach dem Zurücknehmen offene Meldungen und Terminvorschläge selbst. |
+| „Der Start der Staffel (…) liegt in der Vergangenheit …“ | Vor dem Start: In der Season neue Termine setzen und **Vorgaben übertragen**, dann **Liga starten**. Derselbe Hinweis kommt beim Klick auf **Liga starten**. |
+| „Die Season ist beendet oder archiviert …“ | Erst auf der Season-Seite im Reiter **Überblick** den Stand der Season zurückstellen (etwa auf **Läuft**), dann zurücknehmen. |
+| „Das Zurücknehmen der letzten Absage ist noch nicht ganz durchgelaufen …“ (beim Absagen) | Erst **Zurücknehmen fortsetzen**, dann wieder absagen. |
+| „Diese Staffel ist abgeschlossen …“ bzw. „… war schon beendet oder archiviert …“ | Ein fester Endstand bzw. eine beendete Staffel kommt nicht zurück. |
+| „Diese Staffel ist gesperrt …“ | Erst unter **Einstellungen** entsperren. |
+| „Das Zurücknehmen der Absage ist nicht ganz durchgelaufen …“ (Status-Kachel) | Ein Lauf brach ab. **Zurücknehmen fortsetzen** holt die fehlenden Nachrichten nach – niemand bekommt eine zweite. |
 
 ### 2.10 Gestaltung: Emblem, Banner, Farbe und Gewinne
 

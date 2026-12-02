@@ -33,6 +33,7 @@ from zoneinfo import ZoneInfo
 from services import checkin_rules
 from services.tournament_rules import match_policy
 from services.date_text import as_utc
+from services.rest_times import after_rests
 
 MATCHDAY_DAYS = 7
 # Die Standardzeit ist Wiener Uhrzeit (#1552): die Spieler lesen „20:00“ als 20:00 bei sich, nicht als UTC.
@@ -189,10 +190,18 @@ def blocked_period_at(tournament: dict | None, moment) -> dict | None:
     return None
 
 
-def response_deadline(tournament: dict | None, start, hours: int) -> datetime | None:
-    """Antwortfrist eines Terminvorschlags: ``hours`` Stunden ab ``start`` - Zeit in einer Sperrzeit zählt nicht mit
-    (über die Weihnachtspause läuft keine Frist ab). Ohne Sperrzeiten genau ``start + hours``. Für B
-    (``match_routes._schedule_deadline``)."""
+def response_deadline(tournament: dict | None, start, hours: int, *, rests: bool) -> datetime | None:
+    """Eine Frist von ``hours`` Stunden ab ``start`` - Zeit in einer Sperrzeit zählt nicht mit (über die Weihnachtspause läuft keine Frist
+    ab). Ohne Sperrzeiten genau ``start + hours``.
+
+    ``rests`` muss jeder Aufrufer ausdrücklich angeben (#2766, Fabian, 02.12.2026): ``True`` für Fristen der Spieler - sie ruhen auch für die
+    Dauer einer zurückgenommenen Absage (``after_rests``): Bestätigung, Antwort und 72-h-Regel, Protest, Einspruch gegen Strafen und am
+    Saisonende, Teilnehmerliste. ``False`` für Fristen der Leitung (Verfahren) und die Aufbewahrung von Nachweisen."""
+    due = _blocked_deadline(tournament, start, hours)
+    return after_rests(tournament, due, since=start) if rests else due
+
+
+def _blocked_deadline(tournament: dict | None, start, hours: int) -> datetime | None:
     begin = _parse(start)
     if begin is None:
         return None

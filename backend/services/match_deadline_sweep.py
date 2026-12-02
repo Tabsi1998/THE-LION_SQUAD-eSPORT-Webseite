@@ -247,7 +247,9 @@ async def sweep_overdue_lineups(db, *, now: datetime) -> int:
         {"league_context": {"$type": "object"}, "lineup_mode": "series", "team_mode": {"$ne": "solo"},
          "status": {"$nin": ["archived", "cancelled"]}},
         {"_id": 0, "id": 1, "title": 1, "slug": 1, "league_context": 1, "lineup_amend_hours": 1, "blocked_periods": 1, "matchday_blocked_weeks": 1,
-         "start_date": 1, "matchday_days": 1},
+         "start_date": 1, "matchday_days": 1,
+         # Ruhezeiten einer zurückgenommenen Absage (#2766): Auch die Frist der Teilnehmerliste läuft um sie länger.
+         "deadline_rests": 1},
     ).to_list(500)
     count = 0
     for tournament in tournaments:

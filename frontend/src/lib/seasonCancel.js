@@ -75,3 +75,29 @@ export function restoreConsequences(plan) {
   }
   return lines;
 }
+
+// ---------------------------------------------------------------- Staffel: Absage zurücknehmen (#2766)
+
+const STAFFEL_WORDS = { draft: "Vor dem Start", live: "Spielbetrieb", paused: "Pausiert" };
+
+/** Was das Zurücknehmen der Absage einer einzelnen Staffel bewirkt, als Zeilen `{key, text}` - aus `…/staffeln/<id>/restore-plan`. Die
+ *  Hinweise (`plan.hints`) zeigt das Blatt als Warnung. */
+export function staffelRestoreConsequences(plan) {
+  if (!plan) return [];
+  const solo = plan.kind === "solo";
+  const word = STAFFEL_WORDS[plan.status] || "Vor dem Start";
+  const lines = [];
+  if (!plan.resume) {
+    lines.push({ key: "status", text: plan.guessed ? `Die Staffel steht danach auf „${word}“ – der Stand von vorher ist nicht festgehalten.`
+      : `Die Staffel steht wieder auf „${word}“ wie vor der Absage.` });
+    const matches = plan.matches?.fixed || 0;
+    lines.push({ key: "matches", text: matches ? `Spielplan, ${plural(matches, "Spiel", "Spiele")} und Ergebnisse bleiben, wie sie sind.`
+      : "Die Vorschau des Spielplans bleibt, wie sie ist." });
+    const entrants = solo ? plural(plan.registrations, "Spieler", "Spieler") : plural(plan.registrations, "Co-Team", "Co-Teams");
+    lines.push({ key: "registrations", text: plan.registrations ? `${entrants} ${plan.registrations === 1 ? "ist" : "sind"} wieder dabei – mit der Zuteilung von vorher.`
+      : `Es ${solo ? "ist kein Spieler" : "ist kein Co-Team"} mehr zugeteilt.` });
+  }
+  lines.push({ key: "people", text: plan.people ? `${plural(plan.people, "Person bekommt", "Personen bekommen")} genau eine Nachricht mit Mail „Staffel findet doch statt“ – ${solo ? "die Spieler selbst" : "alle Spieler der Co-Teams"}, wie bei der Absage.`
+    : "Niemand bekommt eine Nachricht – es ist niemand mehr da, der von der Absage betroffen war." });
+  return lines;
+}

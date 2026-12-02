@@ -119,9 +119,23 @@ def _iso(moment: datetime | None) -> str | None:
     return moment.isoformat() if moment else None
 
 
-def _hours(league: League, start, hours: int) -> datetime | None:
-    """Eine Frist in Stunden ab ``start`` - Zeit in Sperrzeiten und Sperrwochen zählt nicht mit (Nr. 29, 133)."""
-    return response_deadline(league.tournament, start, hours)
+def _player_hours(league: League, start, hours: int) -> datetime | None:
+    """Eine Frist der Spieler bzw. Teams in Stunden ab ``start`` - Zeit in Sperrzeiten und Sperrwochen zählt nicht mit (Nr. 29, 133),
+    ebenso wenig die Dauer einer zurückgenommenen Absage (#2766, Fabian, 02.12.2026: Spieler verlieren kein Recht): Stellungnahme,
+    Nachweise, MOSS-Datei, Einspruch."""
+    return response_deadline(league.tournament, start, hours, rests=True)
+
+
+def _lead_hours(league: League, start, hours: int) -> datetime | None:
+    """Eine Frist der Leitung in Stunden ab ``start`` (Zielfrist, Eskalation) - in Sperrzeiten ruhend, aber nicht über die Dauer einer
+    zurückgenommenen Absage (#2766, Fabian, 02.12.2026)."""
+    return response_deadline(league.tournament, start, hours, rests=False)
+
+
+def appeal_deadline(tournament: dict | None, decided, hours: int) -> datetime | None:
+    """Ende der Einspruchsfrist gegen eine Entscheidung (Nr. 41, 45) - eine Rechnung für Einlegen, Matchseite, Protestentscheid und die
+    Anzeige am Saisonende (``league_final.running_deadlines``). Eine Frist der Spieler: ruht auch über eine zurückgenommene Absage."""
+    return response_deadline(tournament, decided, hours, rests=True)
 
 
 def base_status(match: dict) -> str:
@@ -260,7 +274,7 @@ def _statement_slot(match: dict, league: League, registration_id: str | None, no
     opponent = other_side(match, registration_id)
     if not opponent:
         return None
-    return {"registration_id": opponent, "due_at": _iso(_hours(league, now, league.settings["statement_hours"])),
+    return {"registration_id": opponent, "due_at": _iso(_player_hours(league, now, league.settings["statement_hours"])),
             "extended_by": None, "text": None, "user_id": None, "at": None}
 
 
@@ -301,22 +315,31 @@ async def submit(db, match: dict, league: League, *, user: dict, registration_id
     if photo_id:
         from services.match_proofs import claim_proof
         photo = await claim_proof(db, photo_id, owner_id=user["id"], match_id=match["id"], kind="dispute")
+    # ``evidence_from`` (#2766): wann das Fenster begann, an dessen Ende ``evidence_until`` steht - damit es beim Zurücknehmen einer
+    # Absage um die richtige Zeit nach hinten rückt (``staffel_restore_core.moved``).
     if kind == OBJECTION:
-        from services.match_deadlines import auto_confirm_due, setting
+        from services.match_deadlines import auto_confirm_due, setting, single_report
         due = auto_confirm_due(match, league.tournament, stage)
-        evidence_until = due if due and due > now else _hours(league, now, setting("result_confirm_hours_league", league.tournament, stage))
+        if due and due > now:
+            evidence_until, evidence_from = due, (single_report(match) or {}).get("at") or now.isoformat()
+        else:
+            evidence_until = _player_hours(league, now, setting("result_confirm_hours_league", league.tournament, stage))
+            evidence_from = now.isoformat()
         mode = None
     else:
-        evidence_until = refs.parse(found["until"]) or _hours(league, now, league.settings["protest_hours"])
+        until = refs.parse(found["until"])
+        decided = decided_at(match) if until else None
+        evidence_until = until or _player_hours(league, now, league.settings["protest_hours"])
+        evidence_from = decided.isoformat() if decided else now.isoformat()
         mode = league.settings["contested_result_mode"]
     entry = {
         "id": new_id(), "kind": kind, "state": OPEN, "user_id": user["id"], "registration_id": registration_id, "at": now.isoformat(),
         "reason_key": key, "category": key if key in CATEGORIES else "other", "reason": text,
         "claimed": claim, "notified_immediately": notified_immediately if spec.get("ask_notified") else None,
-        "evidence_until": _iso(evidence_until), "statement": _statement_slot(match, league, registration_id, now),
+        "evidence_until": _iso(evidence_until), "evidence_from": evidence_from, "statement": _statement_slot(match, league, registration_id, now),
         "moss_requests": [], "assignee": None, "incident_id": incident, "additions": [],
         # Ohne Zuständige geht der Fall nach der Zielfrist an „manage“ - die Frist steht am Verfahren, nicht in der Einstellung.
-        "escalate_at": _iso(_hours(league, now, league.settings["protest_target_hours"])),
+        "escalate_at": _iso(_lead_hours(league, now, league.settings["protest_target_hours"])),
         **({"contested_mode": mode} if mode else {}), **({"photo_id": photo["id"]} if photo else {}),
     }
     change: dict = {"updated_at": now.isoformat()}
@@ -348,14 +371,14 @@ async def submit_appeal(db, match: dict, league: League, *, user: dict, registra
         if original["kind"] == APPEAL or state_of(original) != DECIDED:
             raise ProcedureProblem(409, "Ein Einspruch geht erst gegen eine Entscheidung - und nicht gegen einen Einspruch.")
         decided, decider = refs.parse(original.get("resolved_at")), original.get("resolved_by")
-        until = refs.parse(original.get("appeal_until")) or _hours(league, decided, league.settings["appeal_hours"])
+        until = refs.parse(original.get("appeal_until")) or appeal_deadline(league.tournament, decided, league.settings["appeal_hours"])
     else:
         meta = match.get("result_meta") or {}
         fits = (str(match.get("status") or "") == "forfeit") if against_type == "forfeit" else bool(meta.get("correction_reason"))
         if ref_id != match["id"] or not fits:
             raise ProcedureProblem(409, "Zu diesem Spiel gibt es keine solche Entscheidung.")
         decided, decider = decided_at(match), match.get("completed_by") or match.get("admin_decision_by")
-        until = _hours(league, decided, league.settings["appeal_hours"]) if decided else None
+        until = appeal_deadline(league.tournament, decided, league.settings["appeal_hours"]) if decided else None
     if until is None or now >= until:
         raise ProcedureProblem(409, "Die Einspruchsfrist ist vorbei.")
     decided_iso = _iso(decided)
@@ -366,9 +389,9 @@ async def submit_appeal(db, match: dict, league: League, *, user: dict, registra
     entry = {
         "id": new_id(), "kind": APPEAL, "state": OPEN, "user_id": user["id"], "registration_id": registration_id, "at": now.isoformat(),
         "reason_key": "other", "category": "other", "reason": text, "claimed": None, "notified_immediately": None,
-        "evidence_until": _iso(until), "statement": _statement_slot(match, league, registration_id, now),
+        "evidence_until": _iso(until), "evidence_from": _iso(decided), "statement": _statement_slot(match, league, registration_id, now),
         "moss_requests": [], "assignee": None, "incident_id": None, "additions": [],
-        "escalate_at": _iso(_hours(league, now, league.settings["protest_target_hours"])),
+        "escalate_at": _iso(_lead_hours(league, now, league.settings["protest_target_hours"])),
         "against": {"type": against_type, "ref_id": ref_id, "decided_at": decided_iso, "decided_by": decider},
     }
     await db.matches_v2.update_one({"id": match["id"]}, {
@@ -478,10 +501,10 @@ async def assign(db, match: dict, league: League, procedure_id: str, *, user: di
     now = now_utc()
     before = (row.get("assignee") or {}).get("user_id")
     row["assignee"] = {"user_id": user["id"], "at": now.isoformat()}
-    row["target_at"] = _iso(_hours(league, now, league.settings["protest_target_hours"]))
+    row["target_at"] = _iso(_lead_hours(league, now, league.settings["protest_target_hours"]))
     row["reminded_at"] = row["escalated_at"] = None
     # Gespeichert wie jede Frist: ``protest_escalate_hours`` nach der Zielfrist, ruhend in Sperrzeiten.
-    row["escalate_at"] = _iso(_hours(league, refs.parse(row["target_at"]), league.settings["protest_escalate_hours"]))
+    row["escalate_at"] = _iso(_lead_hours(league, refs.parse(row["target_at"]), league.settings["protest_escalate_hours"]))
     updated = await _save_row(db, match, row)
     await audit(db, "match.procedure.assign", match, user["id"], row, taken_over=bool(before and before != user["id"]))
     from services import league_procedure_notify as notify
@@ -499,7 +522,9 @@ async def extend_statement(db, match: dict, league: League, procedure_id: str, *
         raise ProcedureProblem(422, "Bitte um 1 bis 336 Stunden verlängern.")
     now = now_utc()
     start = max(now, refs.parse(slot.get("due_at")) or now)
-    row["statement"] = {**slot, "due_at": _iso(_hours(league, start, hours)), "extended_by": user["id"], "expired_at": None}
+    # ``extended_at``/``extended_from`` (#2766): Mit der Verlängerung beginnt die Uhr der Stellungnahme neu - für das Zurücknehmen einer Absage.
+    row["statement"] = {**slot, "due_at": _iso(_player_hours(league, start, hours)), "extended_by": user["id"], "expired_at": None,
+                        "extended_at": now.isoformat(), "extended_from": start.isoformat()}
     updated = await _save_row(db, match, row)
     await audit(db, "match.procedure.statement_extend", match, user["id"], row, hours=hours)
     from services import league_procedure_notify as notify
@@ -523,7 +548,7 @@ async def request_moss(db, match: dict, league: League, procedure_id: str, *, us
         raise ProcedureProblem(409, "Von dieser Person ist die MOSS-Datei schon angefordert.")
     now = now_utc()
     request = {"id": new_id(), "user_id": player_id, "registration_id": side, "requested_by": user["id"], "at": now.isoformat(),
-               "due_at": _iso(_hours(league, now, league.settings["moss_upload_hours"])), "state": "requested"}
+               "due_at": _iso(_player_hours(league, now, league.settings["moss_upload_hours"])), "state": "requested"}
     row["moss_requests"] = [*requests, request]
     updated = await _save_row(db, match, row)
     await audit(db, "match.procedure.moss_request", match, user["id"], row, request_id=request["id"])
@@ -578,7 +603,7 @@ def _decided(row: dict, league: League, *, actor_id: str, now: datetime, decisio
            "decision_note": note}
     # Gegen die Entscheidung über einen Einspruch gibt es keinen weiteren: Sie ist endgültig (§ 13.7).
     if row["kind"] != APPEAL:
-        out["appeal_until"] = _iso(_hours(league, now, league.settings["appeal_hours"]))
+        out["appeal_until"] = _iso(appeal_deadline(league.tournament, now, league.settings["appeal_hours"]))
     return out
 
 
@@ -981,7 +1006,7 @@ async def page_block(db, match: dict, league: League, user: dict | None, *, now:
         meta = match.get("result_meta") or {}
         kind = "forfeit" if match.get("status") == "forfeit" else "correction" if meta.get("correction_reason") else None
         decided = decided_at(match)
-        until = _hours(league, decided, league.settings["appeal_hours"]) if kind and decided else None
+        until = appeal_deadline(league.tournament, decided, league.settings["appeal_hours"]) if kind and decided else None
         taken = any(row["kind"] == APPEAL and (row.get("against") or {}).get("type") == kind
                     and (row.get("against") or {}).get("decided_at") == _iso(decided) for row in rows(match))
         # Kam die Korrektur als Entscheidung eines Verfahrens, richtet sich der Einspruch gegen diese Entscheidung (Karte des Verfahrens).

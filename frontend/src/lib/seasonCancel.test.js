@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { cancelConsequences, restoreConsequences } from "./seasonCancel";
+import { cancelConsequences, restoreConsequences, staffelRestoreConsequences } from "./seasonCancel";
 import { SEASON_STATUS_OPTIONS, SEASON_STATUS_TEXT, isCancelledSeason } from "./league";
 import { STATUS_EFFECT, seasonPhases } from "./seasonTabs";
 
@@ -119,5 +119,33 @@ describe("cancelled season status (#2607)", () => {
     const early = Object.fromEntries(seasonPhases({ season: { ...season, cancelled_at: "2026-11-10T10:00:00Z" }, now: new Date("2026-11-28T12:00:00Z") })
       .map((step) => [step.key, step.state]));
     expect(early).toEqual({ vorbereitung: "done", anmeldung: "done", einteilung: "skipped", spielbetrieb: "skipped", abschluss: "current" });
+  });
+});
+
+describe("staffelRestoreConsequences (#2766)", () => {
+  const STAFFEL_PLAN = { can_restore: true, kind: "team", status: "draft", guessed: false, registrations: 1, people: 3, matches: { fixed: 0, open: 0 } };
+
+  it("names the state from before, the preview, who is back and who hears it", () => {
+    const lines = staffelRestoreConsequences(STAFFEL_PLAN);
+    expect(lines.map((line) => line.key)).toEqual(["status", "matches", "registrations", "people"]);
+    expect(lines[0].text).toBe("Die Staffel steht wieder auf „Vor dem Start“ wie vor der Absage.");
+    expect(lines[1].text).toBe("Die Vorschau des Spielplans bleibt, wie sie ist.");
+    expect(lines[2].text).toBe("1 Co-Team ist wieder dabei – mit der Zuteilung von vorher.");
+    expect(lines[3].text).toContain("3 Personen bekommen genau eine Nachricht");
+  });
+
+  it("says when the state is guessed, keeps games after the start and speaks of players in a solo league", () => {
+    const lines = staffelRestoreConsequences({ ...STAFFEL_PLAN, kind: "solo", status: "paused", guessed: true, registrations: 2, people: 1,
+      matches: { fixed: 1, open: 1 } });
+    expect(lines[0].text).toContain("„Pausiert“ – der Stand von vorher ist nicht festgehalten");
+    expect(lines[1].text).toBe("Spielplan, 1 Spiel und Ergebnisse bleiben, wie sie sind.");
+    expect(lines[2].text).toBe("2 Spieler sind wieder dabei – mit der Zuteilung von vorher.");
+    expect(lines[3].text).toContain("1 Person bekommt");
+    expect(lines[3].text).toContain("die Spieler selbst");
+  });
+
+  it("resumes with the message only and never invents lines without a plan", () => {
+    expect(staffelRestoreConsequences({ ...STAFFEL_PLAN, resume: true }).map((line) => line.key)).toEqual(["people"]);
+    expect(staffelRestoreConsequences(null)).toEqual([]);
   });
 });

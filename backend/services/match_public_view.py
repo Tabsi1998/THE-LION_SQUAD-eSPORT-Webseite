@@ -62,7 +62,9 @@ def _public_keys(value: dict, internal: frozenset) -> dict:
 PROCEDURE_KINDS = frozenset({"objection", "protest", "appeal"})
 PROCEDURE_PUBLIC_KEYS = ("at", "id", "kind", "state")
 PROCEDURE_OWN_HIDDEN = frozenset({"moss_requests", "assignee", "resolved_by", "withdrawn_by", "statement", "additions", "target_at",
-                                  "escalate_at", "reminded_at", "escalated_at", "against", "notified_immediately"})
+                                  "escalate_at", "reminded_at", "escalated_at", "against", "notified_immediately",
+                                  # Beginn des Fensters der Nachweise (#2766) - nur für das Zurücknehmen einer Absage, die Seite zeigt ``evidence_until``.
+                                  "evidence_from"})
 
 
 def is_procedure_row(row) -> bool:
@@ -127,6 +129,8 @@ def public_tournament_view(tournament: dict | None) -> dict | None:
     return {key: value for key, value in tournament.items() if key not in PUBLIC_HIDDEN_TOURNAMENT_FIELDS}
 
 
-# Muss ``league_table.LEAD_ONLY_FIELDS`` enthalten (Test); hier als Wert, damit dieses Modul ohne Import-Kreis bleibt.
+# Muss ``league_table.LEAD_ONLY_FIELDS`` und ``league_staffel_restore.PRIVATE_FIELDS`` (Absage und Zurücknehmen einer Staffel, #2766)
+# enthalten (Test); hier als Wert, damit dieses Modul ohne Import-Kreis bleibt.
 PUBLIC_HIDDEN_TOURNAMENT_FIELDS = frozenset({"billing", "heat_rebuild_plan", "heat_rebuild_dismissed", "participant_removal_plan",
-                                             "point_deductions", "table_decisions"})
+                                             "point_deductions", "table_decisions", "staffel_cancel", "staffel_cancel_history", "deadline_rests", "staffel_restoring_at",
+                                             "cancelled_with_season", "status_before_cancel", "restored_with_season"})

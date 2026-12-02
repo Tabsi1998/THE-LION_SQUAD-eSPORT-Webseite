@@ -95,7 +95,7 @@ def _appeal_until(season: dict | None, tournament: dict | None, start: datetime)
     from services.matchday_schedule import response_deadline
 
     hours = match_proofs.setting(tournament, season, "appeal_hours")
-    until = (response_deadline(tournament, start, hours) if tournament else None) or start + timedelta(hours=hours)
+    until = (response_deadline(tournament, start, hours, rests=True) if tournament else None) or start + timedelta(hours=hours)
     return until.isoformat()
 
 

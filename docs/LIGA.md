@@ -242,7 +242,9 @@ verlängert, mit Grund), `league.staffel.late_entry` (Spiele einer Nachmeldung a
 `league.season.cancel` (Season abgesagt, #2607: Grund, Anträge, Staffeln, Zahl der Nachrichten, Stand davor; dazu je Antrag
 `league.application.reject` und je Staffel `tournament.status.change` mit `via: "season_cancel"`) · `league.season.restore` (Absage
 zurückgenommen, #2745: Grund, Stand, Grund der Absage, zurückgeholte Anträge und Staffeln, Zahl der Nachrichten, Vorgänger, Hinweise; dazu je
-Antrag `league.application.restore` und je Staffel `tournament.status.change` mit `via: "season_restore"`).
+Antrag `league.application.restore` und je Staffel `tournament.status.change` mit `via: "season_restore"`) · `league.staffel.restore`
+(Absage einer einzelnen Staffel zurückgenommen, #2766: Grund, Stand, Grund der Absage, geraten ja/nein, Zahl der Anmeldungen und
+Nachrichten, fortgesetzt; dazu `tournament.status.change` mit `via: "staffel_restore"`).
 
 ## 3. Einstellbar statt fest
 
@@ -462,7 +464,7 @@ Gemeinsamer Baustein `services/league_scope.py`: `NOT_LEAGUE = {"league_context"
 
 Abhängigkeit: Der Sperrzeit-Aufruf in `match_routes.py` (B) nutzt `matchday_schedule.blocked_period_at(tournament,
 moment)` (A, P2; liefert `{start_date, end_date, label}` oder `None` – Sperrzeit oder Tag einer Sperrwoche). Bis P2 auf
-`main` ist, bleibt der Aufruf aus. Ebenso für B: `matchday_schedule.response_deadline(tournament, start, hours)` statt
+`main` ist, bleibt der Aufruf aus. Ebenso für B: `matchday_schedule.response_deadline(tournament, start, hours, rests=True)` statt
 `start + hours` in `match_routes._schedule_deadline` (Zeit in einer Sperrzeit zählt nicht). Fenster eines Spieltags
 mit Sperrwochen: `matchday_schedule.tournament_matchday_window(tournament, number)`. In `match_v2_results` (B) ruft
 `build_league_redraw_application` seit P2 `advancement_draw.league_home_swaps` – bei nur Hinrunde tauschen alle Seiten
@@ -700,6 +702,7 @@ Zugriff, außer „lesen“ steht in der Zeile. Prüfung: `backend/tests/test_le
 | `DELETE …/seasons/{id}`, `GET …/seasons/{id}/delete-plan` | `manage` | – | – |
 | `POST …/seasons/{id}/cancel`, `GET …/seasons/{id}/cancel-plan` (Season absagen, #2607) | `manage` | – | – |
 | `POST …/seasons/{id}/restore`, `GET …/seasons/{id}/restore-plan` (Absage zurücknehmen, #2745) | `manage` | – | – |
+| `POST …/staffeln/{id}/restore`, `GET …/staffeln/{id}/restore-plan` (Absage einer Staffel zurücknehmen, #2766) | `manage` | – | – |
 | `PATCH …/seasons/{id}` | `season`; `rules_text` braucht `rules` | – | – |
 | `PUT`, `DELETE …/seasons/{id}/map-pool`, `POST …/seasons/{id}/sync` | `season` | – | – |
 | `GET …/seasons/{id}/result-rules` (C.3) | jede Zuständigkeit der Liga | – | – |
@@ -3155,8 +3158,9 @@ Vorgabe für `protest_reasons`: `wrong_result` „Falsches Ergebnis“, `rule_vi
 `cheating` „Cheat-Verdacht“, `technical` „Technik“, `other` „Sonstiges“. Die vier Schlüssel von „Problem melden“
 (`match_disputes.CATEGORIES`) bleiben darin erhalten, das Alt-Feld `category` wird weiter mitgeschrieben.
 
-**Fristen in Stunden ruhen in Sperrzeiten** (Nr. 29, 133): gerechnet wird mit `matchday_schedule.response_deadline(tournament, start, hours)`
-(Sperrzeiten und Sperrwochen zählen nicht mit), gespeichert als ISO-Zeit am Fall. Neue Variablen für den Regeltext kommen mit dem
+**Fristen in Stunden ruhen in Sperrzeiten** (Nr. 29, 133): gerechnet wird mit `matchday_schedule.response_deadline(tournament, start, hours,
+rests=...)` (Sperrzeiten und Sperrwochen zählen nicht mit; `rests=True` für Fristen der Spieler, `rests=False` für die der Leitung, siehe
+„Staffel: Absage zurücknehmen“, #2766), gespeichert als ISO-Zeit am Fall. Neue Variablen für den Regeltext kommen mit dem
 jeweiligen Paket nach dem Muster der reservierten (`incident.answer_minutes`, `statement.hours`, `protest.target_hours`, `moss.upload_hours`).
 
 #### Vorfälle: `matches_v2.incidents[]` (D.5)
@@ -4027,6 +4031,137 @@ neue Termine. Logik in `services/league_season_cancel.py` (`restore_plan`, `rest
 
 **Migration:** keine. Ältere Absagen (vor #2745) tragen `before_cancel` und `status_before_cancel` an Antrag und Staffel nicht; das
 Zurücknehmen liest den Stand dann aus Protokoll und Historie.
+
+### Staffel: Absage zurücknehmen (#2766, wie Entscheidung Nr. 310)
+
+Das Gegenstück zu „Staffel absagen“ (Staffel-Seite: vor dem Start der Knopf, danach der Stand „Abgesagt“, beides
+`POST /tournaments/{id}/status` mit `cancelled`) - nach dem Muster der Season. Logik in `services/league_staffel_restore.py`, Routen in
+`routes/league_routes.py`, Blatt `staffel/StaffelRestoreSheet.jsx`, Folgen im Klartext `lib/seasonCancel.js`
+(`staffelRestoreConsequences`), Knopf in der Kachel „Status“ (`StaffelOverviewTab.jsx`).
+
+| Route | Wer | Zweck |
+| --- | --- | --- |
+| `GET /api/admin/leagues/staffeln/{id}/restore-plan` | `manage` | Was zurückkommt: `can_restore`, `problems`, `status` (Stand danach), `guessed`, `cancel_reason`, `cancelled_at`, `registrations` (betroffen und noch dabei), `removed` (seither von Hand heraus), `people`, `matches` (`fixed`, `open`), `hints`, `resume`. Liest nur |
+| `POST /api/admin/leagues/staffeln/{id}/restore` `{reason}` | `manage` | Zurücknehmen. Grund mindestens fünf Zeichen (422). Antwort `{ok, already, status, notified, hints, message?}` |
+
+- **Was das Absagen einer Staffel verändert** (seit #2120 unverändert, auch in Season 1): nur `status` (eine laufende Pause wird
+  abgerechnet, `paused_at` und `paused_until` fallen weg), Protokoll `tournament.status.change` mit `previous_status`, die Nachricht
+  „Turnier abgesagt“ an die Spieler der aktiven Anmeldungen (Grund nur dort). Anmeldungen, Anträge, Zuteilungen, Spielplan und Spiele
+  bleiben; eine abgesagte Staffel nimmt niemanden neu auf (`squad_registration.FINISHED_TOURNAMENT_STATUSES`). Seit #2766 hält das
+  Absagen im selben Schreiben `staffel_cancel` fest: `status_before`, `reason`, `cancelled_at`, `cancelled_by`, `registration_ids` (aktive
+  Anmeldungen, nur Kennungen), `seat_ids` und `seats` (die davon mit Platz), bei „Pausiert“ `paused_until`.
+- **Stand davor** (`before`): aus `staffel_cancel`, sonst aus dem jüngsten Protokolleintrag `tournament.status.change` mit `data.status:
+  cancelled` ohne `via: season_cancel`. Ein Stand vor dem Start heißt „Entwurf“ (#2262). Fehlt er: ohne festen Spielplan Entwurf, mit
+  festem Spielplan „Pausiert“ (`guessed`, Hinweis in Blatt, Antwort und Eintrag) - nichts erfunden, die Leitung entscheidet danach. War die
+  Staffel davor beendet oder archiviert, geht es nicht.
+- **Was gegen das Zurücknehmen spricht** (409 mit Satz): nicht abgesagt; Season abgesagt (`SEASON_FIRST` - zuerst die Season); mit der
+  Season abgesagt (`cancelled_with_season`, Weg über die Season); Season beendet oder archiviert (`SEASON_CLOSED` nennt den Weg: Stand
+  der Season zurückstellen); Endstand (`final_table`); gesperrt; überbucht.
+- **Keine Überbuchung (netto):** Es zählt die Belegung zur Absage (`seat_ids`, bei Altdaten die Anmeldungen bis zum Zeitpunkt der
+  Absage). Zu viel ist nur, was seither einen Platz bekam - auch von der Warteliste nachgerückt - und über `max(max_participants, Belegung zur Absage)` hinausginge - dann 409, und die Leitung nimmt
+  von Hand heraus. Eine seither gesenkte Staffelgröße allein hält nichts auf.
+- **In einem Schritt, unter Sperre** (Turnier, dann Season): `status` auf den Stand davor (bei „Pausiert“ `paused_at` jetzt, `paused_until`
+  nur, wenn es noch in der Zukunft liegt), `staffel_cancel` wandert als Eintrag nach `staffel_cancel_history` (`status_before`, `guessed`,
+  `cancel_reason`, `cancelled_at`, `cancelled_by`, `restored_at`, `restored_by`, `restore_reason`, `registration_ids`, `seats`,
+  `telling_until`), Bedingung „noch abgesagt, nicht mit der Season“ - gleichzeitig gewinnt genau einer. Protokoll
+  `tournament.status.change` mit `via: "staffel_restore"` und Grund, mit festem Schlüssel
+  `tournament.status.change:staffel_restore:<staffel>:<runde>` (Upsert). Nach dem Start zählt die Zeit der Absage wie eine Pause nicht als
+  Spielzeit (`match_pause.settle_pause` ab `cancelled_at`, je Spiel einmal). Anmeldungen, Anträge und Spiele fasst es nicht an - von Hand
+  Herausgenommenes bleibt draußen. Bricht der Lauf nach dem Zurückschreiben ab, holt „Zurücknehmen fortsetzen“ Protokoll, Spielzeit und
+  Fristen nach - über die festen Schlüssel bzw. Merker nie doppelt.
+- **Spieler-Fristen ruhen für die Dauer der Absage, Fristen der Leitung nicht** (Fabian, 02.12.2026). Kommt die Staffel in den
+  Spielbetrieb oder auf „Pausiert“ zurück - einzeln oder mit der Season -, kommt `deadline_rests` (`{from: cancelled_at, to: restored_at}`)
+  ans Turnier; überlappende Ruhezeiten zählen vereinigt, nie doppelt. Die Rechnung (`rest_times`) und das Verschieben gespeicherter
+  Fristen samt Merkern (`staffel_restore_core`) liegen in Blatt-Modulen ohne Import-Kreis, damit Spieltag-Plan, Check-in, Season-Weg und
+  Planung sie nutzen, ohne nach oben zu importieren. `rest_times.after_rests` verlängert eine Frist um die
+  Ruhezeit, die vor ihr begann (ab ihrem Beginn gezählt). `response_deadline(..., rests=...)` verlangt die Angabe von jedem Aufrufer
+  (Wächter-Test über das ganze Backend):
+  - **Verlängert** (`rests=True` bzw. `after_rests`): Bestätigung gemeldeter Ergebnisse samt Mindestzeit zum Widerspruch und Ende der
+    Spielwoche (`match_deadlines.auto_confirm_due`), Antwort auf Terminvorschläge und 72-h-Regel (`league_schedule`, `league_schedule_sweep`,
+    `match_routes._schedule_deadline`), Vorschlag „nicht erschienen“ nach dem Check-in (`checkin_rules.no_show_info`), „Ergebnis fehlt“ und
+    „überfällig“ (`league_schedule_sweep`), Protestfrist (`match_disputes.league_window_of`), Einspruch gegen Strafen
+    (`league_sanctions._appeal_until`), Teilnehmerliste (`league_games.amend_deadline_for`). In Verfahren (`league_procedures`, eingeordnet
+    nach dem, der handeln muss): Stellungnahme der Gegenseite und ihre Verlängerung, Nachweise zum Verfahren (`evidence_until`), MOSS-Datei
+    (`_player_hours`) und jeder Einspruch - gegen einen Protestentscheid (`appeal_until`), eine Kampflos-Wertung oder Korrektur. Der Einspruch
+    hat genau eine Rechnung (`league_procedures.appeal_deadline`) für Einlegen, Matchseite und die Anzeige am Saisonende
+    (`league_final.running_deadlines`) - ein Test vergleicht Anzeige und Einlegen.
+  - **Nicht verlängert** (`rests=False` bzw. ohne Ruhezeit): Fristen der Leitung in Verfahren (`league_procedures._lead_hours`: Zielfrist
+    nach „Übernehmen“ und Eskalation, dazu die Eskalation in `league_procedure_sweep`), Aufbewahrung von Nachweisen
+    (`match_proof_retention.protest_window`), Vorfälle (`answer_deadline`). Ein Test zählt je Stelle in `league_procedures`, welche Rechnung
+    sie nimmt.
+  - **Nachweise nie vor dem Protestrecht weg** (Spieler verlieren kein Recht): Das Löschdatum ist `max(Aufbewahrungsende ohne Ruhezeit,
+    Protestfrist mit Ruhezeit)` (`protest_window`). Nach Season-Ende plus `evidence_keep_days` bleibt ein Nachweis, solange zu seinem
+    entschiedenen Spiel die Protestfrist läuft (`_protest_possible`); ein eingelegter Protest hält ihn ohnehin
+    (`match_proof_refs.match_hold`).
+  - **Feste Zeitpunkte, keine Fristen:** Ein offener Verschiebungsantrag endet am alten Termin (`from_at`) - Job, Matchseite und Annehmen
+    rechnen gleich. Das Check-in-Fenster (`window_of`) liegt um den Termin und verschiebt sich nicht; nach dem Zurücknehmen setzt die
+    Leitung einen neuen Termin, der sein eigenes Fenster bringt. Nur der Vorschlag an die Leitung wartet um die Ruhezeit.
+  - Gespeicherte Spieler-Fristen (`schedule_deadline_at`, `flow.veto.deadline_at` eines laufenden Vetos, `appeal_until` einer Strafe der
+    Staffel in `competition_sanctions`, an Verfahren `evidence_until`, `statement.due_at`, `moss_requests[].due_at`, `appeal_until`)
+    verschiebt `staffel_restore_core.after_restore` einmal (`rest_shifted_for`) - beim einzelnen Zurücknehmen und beim Zurücknehmen der
+    Season (`league_season_cancel._restore_locked`), idempotent auch beim Fortsetzen, aber nur solange das Zurücknehmen nicht fertig ist
+    (`finished_at`): Ein später zweiter Klick verschiebt nichts mehr. **Eine Regel** (`staffel_restore_core.moved`):
+    1. Der Zeitpunkt des Zurücknehmens steht fest, bevor etwas geschrieben wird (`staffel_restoring_at` an der Staffel, bei der Season
+       `restored_at` am Eintrag). Ist die Staffel beim Fortsetzen **noch abgesagt** (Abbruch vor dem Zurückschreiben), dauerte die Absage
+       bis jetzt: Der Zeitpunkt wird auf jetzt gesetzt, und `deadline_rests` endet am tatsächlichen Zurückschreiben. Ist sie schon
+       zurückgeschrieben, bleibt der feste Zeitpunkt. Je Spiel bzw. Strafe steht, bis wohin schon verschoben wurde (`rest_shifted_to`
+       neben `rest_shifted_for`); nachgeschoben wird nur die Zeit seither (`moved(..., shifted_to=...)`), ein Objekt aus der Zwischenzeit
+       bekommt die ganze Zeit. Bei der Season gilt dasselbe für Staffeln, die nach einem Abbruch zwischen Season und Staffeln noch
+       abgesagt sind.
+    2. **Ob** verschoben wird, entscheidet die Entstehung des Objekts: nur, was vor dem Zurücknehmen entstand (Verfahren `at`, Entscheid
+       `resolved_at`, Verlängerung der Stellungnahme `extended_at`, MOSS-Anforderung `at`, Strafe `final_at` bzw. `created_at`, Antwortfrist
+       `schedule_deadline_from` bzw. der offene Vorschlag `created_at`, Veto-Schritt). Was am oder nach dem Zurücknehmen entsteht, rechnet
+       seine Fristen schon mit `deadline_rests` und wird nie angefasst - auch nicht beim Fortsetzen. `schedule_deadline_from` hält die
+       Entstehung auch fest, wenn nach einer Ablehnung kein Vorschlag mehr offen ist.
+    3. **Um wie viel:** Die Uhr der Frist steht in der Absage still - `Frist + (Zurücknehmen - max(Absage, Fensterbeginn))`, wenn die
+       Frist in die Absage reicht. Fensterbeginn ist bei `evidence_until` nicht das Einreichen, sondern beim Protest die Entscheidung des
+       Spiels, beim Einspruch die angefochtene Entscheidung, bei der Beanstandung die Meldung (`evidence_from`, bei Altdaten hergeleitet).
+       Bei einer verlängerten Stellungnahme ist es der Beginn der Verlängerung (`extended_from`) nur, wenn er nicht nach dem Verlängern
+       (`extended_at`) liegt - also die alte Frist schon abgelaufen war und die Uhr neu startete. Wurde vor Ablauf verlängert
+       (`extended_from` = alte Frist, in der Zukunft), lief die Uhr seit dem Einreichen durch: Fensterbeginn bleibt `at`
+       (`statement_origin`).
+    4. **Reihenfolge:** Erst die gespeicherten Fristen verschieben, solange die Staffel noch abgesagt ist (die Zeit-Jobs lassen dort keine
+       Spieler-Frist auslaufen), dann den Stand zurückschreiben - so läuft zwischen beiden nichts aus.
+    5. „Noch zu verschieben“ (`shift_open`) zählt nur Spiele bzw. Strafen mit vor dem Zurücknehmen entstandenen, noch nicht verschobenen
+       Fristen; ein Spiel ohne etwas zu verschieben bekommt sofort den Merker.
+    Ein Invarianten-Test spielt Entstehung vor, in und nach der Absage, Abbruch an jeder Stelle mit Fortsetzen, Doppelklick, späten
+    Klick und den Weg über Staffel und Season durch. Geschrieben wird je Spiel mit `updated_at` und auf den
+    gelesenen Stand (wie `league_procedures._save_row`): Ein Zeit-Job, der vorher gelesen hat, überschreibt die Verschiebung nicht, sondern
+    bekommt 409 und rechnet im nächsten Lauf neu. Scheitert das Schreiben dreimal, fehlt der Merker, `_finish` setzt kein `finished_at`
+    (`shift_open`), und „Zurücknehmen fortsetzen“ holt es nach. Liefen bei Altdaten in der Absage Stellungnahme oder MOSS-Anforderung aus
+    (`expired_at` bzw. `missing_at` in der Absage), holt das Zurücknehmen sie zurück. Dort auch `settle_pause` für die Spielzeit.
+  - Jede Feldliste von Turnieren, die Fristen rechnet, nimmt `deadline_rests` mit (Wächter-Test). Eine Verschiebungslogik für Fristen gab
+    es bei der Pause nicht - die Pause rechnet nur die Spielzeit ab.
+  - Solange die Staffel abgesagt ist, lädt der Job `league_veto` ihre Vetos gar nicht erst und erinnert nicht, und der Zeit-Job der
+    Verfahren (`league_procedure_sweep`) lässt Stellungnahme und MOSS-Datei nicht auslaufen; Zielfrist und Eskalation der Leitung laufen
+    weiter. Die Vorschau sagt
+    „Offene Fristen verlängern sich um … Tage“; ohne Zeitpunkt der Absage (Altdaten ohne Protokoll) verlängert sich nichts, und sie sagt
+    das.
+- **Start in der Vergangenheit:** Kommt eine Staffel vor dem Start zurück und ist ihre erste Spielwoche schon vorbei, nennt die Vorschau es
+  (`START_PAST`) - ebenso die Planung vor „Liga starten“ (Warnung `start_in_past`, starten geht trotzdem). Nur für Staffeln mit einer
+  Absage; gewöhnliche Staffeln bleiben ohne diese Warnung.
+- **Nachricht:** Je Person genau eine „Staffel findet doch statt“ samt Mail (Art `tournament_registration`, `meta.reason`
+  `league_staffel_restored`, `dedupe_key` `league-staffel-restored:<staffel>:<runde>:<user>` mit `unique_dedupe`, Mail über
+  `send_league_mail` mit `never_collect`) an dieselben Personen wie die Absage: alle Spieler der Anmeldungen, die zur Absage aktiv waren
+  (`registration_ids`, bei Altdaten `created_at` bis zur Absage) und es noch sind. Discord: nichts (Staffeln tragen `discord_skip`, die
+  Absage meldete auch nichts). Eine neue Absage nach dem Zurücknehmen schickt „Turnier abgesagt“ neu (`dedupe_key` mit `:<n>`).
+- **Abbruch, Fortsetzen, Doppelklick:** wie bei der Season. Merker `told_registrations` am Eintrag (nur Kennungen von Anmeldungen),
+  `telling_until` gegen den Doppelklick, `resumed_by` beim Fortsetzen, `finished_at` am Schluss. Protokoll `league.staffel.restore` mit
+  festem Schlüssel `league.staffel.restore:<staffel>:<runde>` (Upsert). Offen (`rest_open`): Die Staffel-Seite zeigt „Zurücknehmen
+  fortsetzen“ (`staffel_restore.pending` an `GET /tournaments/{id}`, nur für `manage`).
+- **Statusfeld:** Weg von „Abgesagt“ geht es nur noch über diesen Knopf (`staffel_guard.staffel_cancelled_problem`, 409); Archivieren
+  bleibt (Fabian, 02.12.2026). Mit der Season abgesagt nennt der Satz den Weg über die Season. Erneut absagen geht erst, wenn ein offenes
+  Zurücknehmen fortgesetzt ist (`cancel_problem`, 409 `RESTORE_OPEN`); die Staffel-Seite blendet „Staffel absagen“ und „Abgesagt“ so
+  lange aus.
+- **Konto löschen und Auskunft:** `staffel_cancel.cancelled_by` und `staffel_cancel_history[].cancelled_by`/`restored_by`/`resumed_by`
+  fallen beim Löschen heraus (`league_staffel_restore.scrub_person`); in der Auskunft stehen unter `league_staffel_cancels` die eigenen
+  Schritte mit Zeit und Grund.
+- **Öffentlich:** `staffel_cancel`, `staffel_cancel_history`, `deadline_rests` und die Felder der Season-Absage an der Staffel
+  (`cancelled_with_season`, `status_before_cancel`, `restored_with_season`) stehen in keiner Antwort, auch nicht in der Antwort auf das
+  Speichern (`PUT /tournaments/{id}`): `league_staffel_restore.strip` bzw. `PUBLIC_HIDDEN_TOURNAMENT_FIELDS`. Ein Test fragt jede GET-Route
+  als Gast, Spieler und Mitglied ab.
+
+**Migration:** keine. Ältere Absagen tragen `staffel_cancel` nicht; das Zurücknehmen liest den Stand dann aus dem Protokoll.
 
 ### F.1 Saisonabschluss (#1645)
 

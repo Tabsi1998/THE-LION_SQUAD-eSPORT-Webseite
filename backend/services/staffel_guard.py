@@ -184,6 +184,20 @@ async def season_cancelled_problem(db, tournament: dict) -> str | None:
     return SEASON_CANCELLED_REFUSED if (season or {}).get("status") == "cancelled" else None
 
 
+STAFFEL_CANCELLED_REFUSED = ("Diese Staffel ist abgesagt. Zurück holst du sie im Überblick mit „Absage zurücknehmen“ – dann bekommt sie "
+                             "ihren Stand von vorher, und alle Betroffenen hören davon.")
+STAFFEL_CANCELLED_WITH_SEASON = ("Diese Staffel wurde mit der Season abgesagt – sie kommt mit der Season zurück: auf der Season-Seite "
+                                 "„Absage zurücknehmen“ bzw. „Zurücknehmen fortsetzen“.")
+
+
+def staffel_cancelled_problem(tournament: dict, status: str | None) -> str | None:
+    """Ein Statuswechsel weg von „Abgesagt“ (#2766): nur über „Absage zurücknehmen“ - sonst hörte niemand davon, und der festgehaltene
+    Stand bliebe liegen. Archivieren bleibt (Abschluss der Season)."""
+    if not is_league_staffel(tournament) or tournament.get("status") != "cancelled" or status in ("cancelled", "archived"):
+        return None
+    return STAFFEL_CANCELLED_WITH_SEASON if tournament.get("cancelled_with_season") else STAFFEL_CANCELLED_REFUSED
+
+
 async def _staffel_started(db, tournament: dict) -> bool:
     """Hat die Staffel begonnen - Status nach dem Start oder schon ein fester (nicht Vorschau-)Spielplan?"""
     if tournament.get("status") not in PRE_START_STATUSES:

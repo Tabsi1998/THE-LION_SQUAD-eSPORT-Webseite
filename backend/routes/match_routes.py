@@ -519,7 +519,7 @@ def _schedule_deadline(match: dict, tournament: dict | None = None) -> str:
     # Liga (P2, docs/LIGA.md): Zeit in einer Sperrzeit zählt nicht mit - ohne Sperrzeiten genau „jetzt + Stunden“.
     from services.matchday_schedule import response_deadline
 
-    due = response_deadline(tournament, now_utc(), hours)
+    due = response_deadline(tournament, now_utc(), hours, rests=True)
     return (due or now_utc() + timedelta(hours=hours)).isoformat()
 
 
@@ -1011,7 +1011,7 @@ async def create_schedule_proposal(match_id: str, body: MatchScheduleProposalCre
     await db.match_schedule_proposals.insert_one(doc)
     await getattr(db, collection).update_one({"id": match_id}, {"$set": {
         "schedule_status": "proposed",
-        "schedule_deadline_at": _schedule_deadline(match, tournament),
+        "schedule_deadline_at": _schedule_deadline(match, tournament), "schedule_deadline_from": now_utc().isoformat(),
         "updated_at": now_iso,
     }, "$unset": {"schedule_escalated_at": ""}})
     doc.pop("_id", None)
@@ -1081,7 +1081,7 @@ async def _mark_proposed(db, match: dict, collection: str, tournament: dict | No
     alten) gespeichert sind; ein gescheiterter Versuch lässt keine verlängerte Frist zurück."""
     await getattr(db, collection).update_one({"id": match["id"]}, {"$set": {
         "schedule_status": "proposed",
-        "schedule_deadline_at": _schedule_deadline(match, tournament),
+        "schedule_deadline_at": _schedule_deadline(match, tournament), "schedule_deadline_from": now_utc().isoformat(),
         "updated_at": now_utc().isoformat(),
     }, "$unset": {"schedule_escalated_at": ""}})
 
@@ -1298,7 +1298,7 @@ async def _status_after_decline(db, match: dict, collection: str, tournament: di
     fresh = await target.find_one({"id": match["id"]}, {"_id": 0, "scheduled_at": 1, "schedule_status": 1})
     if fresh and not fresh.get("scheduled_at") and not fresh.get("schedule_status"):
         await target.update_one({"id": match["id"]}, {"$set": {
-            "schedule_status": "declined", "schedule_deadline_at": _schedule_deadline(match, tournament), "updated_at": now_iso}})
+            "schedule_status": "declined", "schedule_deadline_at": _schedule_deadline(match, tournament), "schedule_deadline_from": now_utc().isoformat(), "updated_at": now_iso}})
 
 
 @router.post("/{match_id}/schedule-proposals/{proposal_id}/decision")
