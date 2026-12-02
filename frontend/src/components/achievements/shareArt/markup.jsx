@@ -76,7 +76,10 @@ function markOf(crest) {
  */
 export async function artPlan() {
   const ids = sceneIds().sort();
-  const scenes = (await Promise.all(ids.map((id) => loadScene(id)))).filter(Boolean);
+  // Nur Szenen (geheim) und Wappen (legendär): Plaketten (`negative`, Teil B) gibt es nie im Teilen-Bild - Negatives wird
+  // nicht geteilt.
+  const scenes = (await Promise.all(ids.map((id) => loadScene(id))))
+    .filter((scene) => scene && (scene.kind === "secret" || scene.kind === "legendary"));
   const cssHash = digest(normalizedCss());
   const jobs = [];
   // Motive verlustfrei (der Server färbt die weißen ein - Artefakte würden mitgefärbt), alles andere mit WEBP_QUALITY.
