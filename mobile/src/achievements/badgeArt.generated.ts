@@ -303,6 +303,11 @@ export const GEM_ENGRAVING = "#0b3a4c";
 export const GEM_FLASH_GROUPS: number[][] = [[0,3,7,10],[1,5,8,11],[2,4,6,9]];
 export const GEM_LOCKED: string[] = ["#34383e","#2a2d32","#3a3e45","#2c2f34","#363a40","#25282c","#30343a","#222428","#2e3136","#383c42","#272a2f","#1f2125"];
 export const RIVET_ANGLES: number[] = [0,45,90,135,180,225,270,315];
+export type MedalGeometry = {
+  coinGlints: Array<[number, number, number]>; gemGlints: Array<[number, number, number]>; sheenWidth: { coin: number; gem: number };
+  rivetRadius: number; rivetSize: number; orbit: number; rim: number; ring: number; face: number; progress: number;
+};
+export const MEDAL_GEOMETRY: MedalGeometry = {"coinGlints":[[84,18,7],[16,26,5],[86,80,5]],"gemGlints":[[92,14,7],[8,18,5],[78,70,5]],"sheenWidth":{"coin":26,"gem":30},"rivetRadius":43,"rivetSize":1.7,"orbit":49.5,"rim":46,"ring":40,"face":36,"progress":49};
 
 export const IMPACTS: Record<string, Impact> = {
   "wood": {"step":1,"fall":34,"squash":0.05,"rings":1,"shake":0,"flash":0,"glow":false,"calm":0.5,"drop":640},

@@ -132,6 +132,43 @@ function literal(text, name, where) {
   return Function(`"use strict"; return (${text.slice(start, i + 1)});`)();
 }
 
+function all(text, re, where, count) {
+  const found = [...text.matchAll(re)];
+  if (count !== undefined && found.length !== count) throw new Error(`${where}: ${count} erwartet, ${found.length} gefunden (${re})`);
+  if (!found.length) throw new Error(`${where}: nichts gefunden (${re})`);
+  return found;
+}
+
+/**
+ * Die Maße der Medaillen aus dem Markup von Medal.jsx (Review #2742): Sterne (Lage und Größe, erst die Münze, dann der
+ * Brillant), Breite des Glanzbalkens, Nieten (Abstand und Größe) und die Kreise der Münze (Bögen, Rand, Ring, Fläche,
+ * Fortschritt) - nicht von Hand abgeschrieben.
+ */
+function parseGeometry(medal) {
+  const where = "Medal.jsx";
+  const glints = all(medal, /<Glint x=\{([\d.]+)\} y=\{([\d.]+)\} r=\{([\d.]+)\}/g, where, 6).map((m) => [Number(m[1]), Number(m[2]), Number(m[3])]);
+  const sheen = all(medal, /tls-badge__sheen-bar" x="0" y="-20" width="([\d.]+)"/g, where, 2).map((m) => Number(m[1]));
+  const rivetRadius = Number(all(medal, /at\(deg, ([\d.]+)\)/g, where, 1)[0][1]);
+  const rivetSize = Number(all(medal, /tls-badge__rivet"[^>]*?r="([\d.]+)"/g, where, 1)[0][1]);
+  const coin = medal.slice(medal.indexOf("function CoinMedal"), medal.indexOf("function SheenGradient"));
+  const radii = [...new Set(all(coin, /<circle cx="50" cy="50" r="([\d.]+)"/g, `${where} CoinMedal`).map((m) => Number(m[1])))].sort((a, b) => b - a);
+  if (radii.length !== 4) throw new Error(`${where}: vier Kreise der Münze erwartet, ${radii.join(", ")} gefunden`);
+  const ring = medal.slice(medal.indexOf("function ProgressRing"), medal.indexOf("function GemMedal"));
+  const progress = Number(all(ring, /<circle[^>]*?r="([\d.]+)"/g, `${where} ProgressRing`)[0][1]);
+  return {
+    coinGlints: glints.slice(0, 3),
+    gemGlints: glints.slice(3),
+    sheenWidth: { coin: sheen[0], gem: sheen[1] },
+    rivetRadius,
+    rivetSize,
+    orbit: radii[0],
+    rim: radii[1],
+    ring: radii[2],
+    face: radii[3],
+    progress,
+  };
+}
+
 /**
  * Erfolge neu, Stufe 4 (#2742): was die Medaillen der App über das Material hinaus brauchen - die Töne je Material
  * (MEDAL_TONES), die Details der Münzen und des Brillanten (Medal.jsx), der Einschlag in der Verleihung (IMPACTS) und
@@ -152,6 +189,7 @@ function parseMedals() {
   return {
     tones: literal(materials, "MEDAL_TONES", "materials.js"),
     art,
+    geometry: parseGeometry(medal),
     choreography: literal(burst, "CHOREOGRAPHY", "medalBurst.js"),
     impacts: literal(select, "IMPACTS", "ceremony/select.js"),
     legendaryImpactMs: literal(select, "LEGENDARY_IMPACT_MS", "ceremony/select.js"),
@@ -217,6 +255,11 @@ function build() {
     `export const GEM_FLASH_GROUPS: number[][] = ${json(medals.art.GEM_FLASH_GROUPS)};`,
     `export const GEM_LOCKED: string[] = ${json(medals.art.GEM_LOCKED)};`,
     `export const RIVET_ANGLES: number[] = ${json(medals.art.RIVET_ANGLES)};`,
+    "export type MedalGeometry = {",
+    "  coinGlints: Array<[number, number, number]>; gemGlints: Array<[number, number, number]>; sheenWidth: { coin: number; gem: number };",
+    "  rivetRadius: number; rivetSize: number; orbit: number; rim: number; ring: number; face: number; progress: number;",
+    "};",
+    `export const MEDAL_GEOMETRY: MedalGeometry = ${json(medals.geometry)};`,
     "",
     "export const IMPACTS: Record<string, Impact> = {",
     ...Object.entries(medals.impacts).map(([key, impact]) => `  ${json(key)}: ${json(impact)},`),

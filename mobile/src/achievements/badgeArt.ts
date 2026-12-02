@@ -18,8 +18,8 @@ export function hasMotif(key?: string | null): boolean {
   return resolveArt(key) !== null;
 }
 
-/** Altes Level 1–5 → Material, wie im Backend (5 ist Legendär, bei Negativ Geheim). */
-export function materialForLevel(level?: number | null, { negative = false }: { negative?: boolean } = {}): string {
+/** Altes Level 1–5 → Material, wie im Backend (5 ist Legendär, bei Negativ Geheim; eine Sonderauszeichnung auch Legendär). */
+export function materialForLevel(level?: number | null, { negative = false }: { negative?: boolean; special?: boolean } = {}): string {
   const n = Number(level || 1);
   if (n >= 5) return negative ? "hidden" : "legendary";
   return ({ 1: "bronze", 2: "silver", 3: "gold", 4: "platinum" } as Record<number, string>)[n] || "bronze";
@@ -27,7 +27,7 @@ export function materialForLevel(level?: number | null, { negative = false }: { 
 
 export type Look = MaterialLook & { key: string };
 
-export function lookFor(material?: string | null, level?: number | null, options: { negative?: boolean } = {}): Look {
+export function lookFor(material?: string | null, level?: number | null, options: { negative?: boolean; special?: boolean } = {}): Look {
   const key = material && MATERIAL_LOOKS[material] ? material : materialForLevel(level, options);
   return { key, ...MATERIAL_LOOKS[key] };
 }
@@ -46,11 +46,11 @@ export function medalTextColor(material?: string | null, { earned = true }: { ea
   return (material && (MEDAL_TONES[material]?.text || MATERIAL_LOOKS[material]?.rim)) || "#23AAE1";
 }
 
-export type StageAward = { material?: string | null; material_name?: string | null; level?: number | null; level_name?: string | null; negative?: boolean; is_negative?: boolean };
+export type StageAward = { material?: string | null; material_name?: string | null; level?: number | null; level_name?: string | null; negative?: boolean; is_negative?: boolean; special?: boolean };
 
-/** Das Material einer Vergabe, wie das Abzeichen es zeichnet (tapMaterial im Web). */
+/** Das Material einer Vergabe, wie das Abzeichen es zeichnet (tapMaterial im Web) - mit Sonderauszeichnung und Negativ wie dort. */
 export function stageMaterial(award?: StageAward | null): string {
-  return lookFor(award?.material, award?.level, { negative: Boolean(award?.negative ?? award?.is_negative) }).key;
+  return lookFor(award?.material, award?.level, { special: Boolean(award?.special), negative: Boolean(award?.negative ?? award?.is_negative) }).key;
 }
 
 /**

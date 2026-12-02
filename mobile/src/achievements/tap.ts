@@ -58,9 +58,17 @@ export function tapSceneFor(award: TapAward, material = tapMaterial(award)): Tap
   return [group, scenes.material.get(material)].filter(Boolean) as TapScene[];
 }
 
-/** Stufe und Gruppe aus dem Erfolge-Pfad als Vergabe: Gruppen-Code für die Szene, Negativ für das Material. */
-export function tapAward<T extends TapAward>(tier: T, group?: { code?: string; is_negative?: boolean } | null): TapAward {
-  return { ...tier, group_code: tier?.group_code || group?.code || null, negative: Boolean(group?.is_negative) };
+/**
+ * Stufe und Gruppe aus dem Erfolge-Pfad als Vergabe (tapAward im Web): Gruppen-Code für die Szene, Sonderauszeichnung und
+ * Negativ für das Material alter Stufen.
+ */
+export function tapAward<T extends TapAward>(tier: T, group?: { code?: string; is_negative?: boolean; is_special?: boolean; category?: string } | null): TapAward {
+  return {
+    ...tier,
+    group_code: tier?.group_code || group?.code || null,
+    special: Boolean(group?.is_special || group?.category === "special"),
+    negative: Boolean(group?.is_negative),
+  };
 }
 
 export const tapMaterial = (award?: TapAward | null): string => stageMaterial(award);

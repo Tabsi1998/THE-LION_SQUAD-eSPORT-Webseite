@@ -1,6 +1,7 @@
 import fs from "fs";
 import path from "path";
-import { CHOREOGRAPHY, IMPACTS, LEGENDARY_TAP, MATERIAL_LOOKS, MEDAL_TONES } from "./badgeArt.generated";
+import { CHOREOGRAPHY, GEM_FACETS, IMPACTS, LEGENDARY_TAP, MATERIAL_LOOKS, MEDAL_GEOMETRY, MEDAL_TONES } from "./badgeArt.generated";
+import { tapAward } from "./tap";
 import { type StageAward, isMedalMaterial, lookFor, medalTextColor, stageLabel } from "./badgeArt";
 
 // Erfolge neu, Stufe 4 (#2742): Gleichstand Web gegen App. Der Test lädt die echten Web-Funktionen (materials.js,
@@ -68,6 +69,33 @@ test("Stufen-Etiketten: nur das Material, wie im Web - auch für alte Vergaben o
   }
   expect(stageLabel({ material: "gold" })).toBe("Gold");
   for (const material of MATERIALS) expect(lookFor(material).name).toBe(web.lookFor(material, null).name);
+});
+
+test("Antippen aus dem Pfad: Gruppen-Code, Sonderauszeichnung und Negativ wie tapAward im Web (Review #2742)", () => {
+  const tap = source("tap.js");
+  const webTapAward = Function(`"use strict"; ${/export function tapAward\([\s\S]*?\n}/.exec(tap)?.[0].replace(/^export /gm, "")}; return tapAward;`)() as (tier: unknown, group: unknown) => Record<string, unknown>;
+  const cases: Array<[Record<string, unknown>, Record<string, unknown> | null]> = [
+    [{ code: "t", level: 5 }, { code: "club", is_special: true }],
+    [{ code: "t", level: 5 }, { code: "club", category: "special" }],
+    [{ code: "t", level: 5 }, { code: "oops", is_negative: true }],
+    [{ code: "t", material: "gold", group_code: "own" }, { code: "wins" }],
+    [{ code: "t", level: 2 }, null],
+  ];
+  for (const [tier, group] of cases) {
+    const app = tapAward(tier, group);
+    const webAward = webTapAward(tier, group);
+    expect({ group_code: app.group_code || null, special: app.special, negative: app.negative }).toEqual({ group_code: webAward.group_code || null, special: webAward.special, negative: webAward.negative });
+    expect([tier, group, stageLabel(app as StageAward)]).toEqual([tier, group, webStageLabel(webAward)]);
+  }
+});
+
+test("Maße der Medaillen (Sterne, Glanz, Nieten, Kreise) stehen so im Markup von Medal.jsx", () => {
+  const medal = source("Medal.jsx");
+  for (const [x, y, r] of [...MEDAL_GEOMETRY.coinGlints, ...MEDAL_GEOMETRY.gemGlints]) expect(medal).toContain(`<Glint x={${x}} y={${y}} r={${r}}`);
+  expect(medal).toContain(`width="${MEDAL_GEOMETRY.sheenWidth.coin}"`);
+  expect(medal).toContain(`at(deg, ${MEDAL_GEOMETRY.rivetRadius})`);
+  for (const r of [MEDAL_GEOMETRY.orbit, MEDAL_GEOMETRY.rim, MEDAL_GEOMETRY.ring, MEDAL_GEOMETRY.face]) expect(medal).toContain(`cx="50" cy="50" r="${r}"`);
+  expect(GEM_FACETS).toHaveLength(12);
 });
 
 test("Einschlag, Antippen und Legendär beim Antippen kommen aus dem Web", () => {

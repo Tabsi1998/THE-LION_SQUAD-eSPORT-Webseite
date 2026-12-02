@@ -1,7 +1,7 @@
 import React, { useEffect } from "react";
 import Animated, { Easing, cancelAnimation, useAnimatedProps, useSharedValue, withRepeat, withTiming, type SharedValue } from "react-native-reanimated";
 import { Circle, ClipPath, Defs, G, Line, LinearGradient, Path, Polygon, RadialGradient, Rect, Stop } from "react-native-svg";
-import { COIN_FX, GEM_ENGRAVING, GEM_FACETS, GEM_FLASH_GROUPS, GEM_HUES, GEM_LOCKED, GEM_OUTLINE, GEM_SHADES, GEM_TABLE, MEDAL_TONES, RIVET_ANGLES } from "./badgeArt.generated";
+import { COIN_FX, GEM_ENGRAVING, MEDAL_GEOMETRY, GEM_FACETS, GEM_FLASH_GROUPS, GEM_HUES, GEM_LOCKED, GEM_OUTLINE, GEM_SHADES, GEM_TABLE, MEDAL_TONES, RIVET_ANGLES } from "./badgeArt.generated";
 import { Motif } from "./Motif";
 
 // Erfolge neu, Stufe 4 (#2742): die Medaillen Holz bis Diamant in der App - dieselben Ebenen wie Medal.jsx im Web
@@ -37,7 +37,9 @@ export const MEDAL_LOOPS = Object.freeze({
   facetStep: STEP * 4.3,
 });
 
-const ORBIT_R = 49.5;
+// Maße aus Medal.jsx (sync-badge-art, Review #2742) - nicht von Hand abgeschrieben.
+const GEO = MEDAL_GEOMETRY;
+const ORBIT_R = GEO.orbit;
 const ORBIT_C = 2 * Math.PI * ORBIT_R;
 
 /** Eine Schleife 0 → 1, solange `running` - sonst steht sie auf 0. Läuft auf dem UI-Thread. */
@@ -186,8 +188,8 @@ function Sheen({ id, clip, period, width, opacity }: { id: string; clip: string;
   );
 }
 
-const COIN_GLINTS: Array<[number, number, number]> = [[84, 18, 7], [16, 26, 5], [86, 80, 5]];
-const GEM_GLINTS: Array<[number, number, number]> = [[92, 14, 7], [8, 18, 5], [78, 70, 5]];
+const COIN_GLINTS = GEO.coinGlints;
+const GEM_GLINTS = GEO.gemGlints;
 
 function Glint({ t, index, d }: { t: SharedValue<number>; index: number; d: string }) {
   const offset = (index * MEDAL_LOOPS.glintStep) / MEDAL_LOOPS.glint;
@@ -214,7 +216,7 @@ function Glints({ spots, running }: { spots: Array<[number, number, number]>; ru
 function Rivet({ t, index, cx, cy }: { t: SharedValue<number>; index: number; cx: number; cy: number }) {
   const offset = (index * MEDAL_LOOPS.rivetStep) / MEDAL_LOOPS.rivet;
   const props = useAnimatedProps(() => ({ opacity: rivetOpacity(phase(t.get(), offset)) }));
-  return <AnimatedCircle animatedProps={props} cx={cx} cy={cy} r={1.7} opacity={0.55} />;
+  return <AnimatedCircle animatedProps={props} cx={cx} cy={cy} r={GEO.rivetSize} opacity={0.55} />;
 }
 
 /** Eisen: acht Nieten im Rand, die nacheinander aufblitzen. */
@@ -223,8 +225,8 @@ function Rivets({ running }: { running: boolean }) {
   return (
     <G fill="#EEF1F4" testID="medal-rivets">
       {RIVET_ANGLES.map((deg, i) => {
-        const [cx, cy] = at(deg, 43);
-        return running ? <Rivet key={deg} t={t} index={i} cx={cx} cy={cy} /> : <Circle key={deg} cx={cx} cy={cy} r={1.7} opacity={0.55} />;
+        const [cx, cy] = at(deg, GEO.rivetRadius);
+        return running ? <Rivet key={deg} t={t} index={i} cx={cx} cy={cy} /> : <Circle key={deg} cx={cx} cy={cy} r={GEO.rivetSize} opacity={0.55} />;
       })}
     </G>
   );
@@ -252,8 +254,8 @@ function CoinProgress({ progress }: { progress: number }) {
   if (!(progress > 0)) return null;
   return (
     <G testID="medal-progress">
-      <Circle cx={50} cy={50} r={49} fill="none" stroke="rgba(255,255,255,0.09)" strokeWidth={2.4} />
-      <Path testID="badge-progress" d={arcPath(50, 50, 49, 0, Math.max(3.6, (progress / 100) * 359.9))} fill="none" stroke={BRAND} strokeWidth={2.6} strokeLinecap="round" />
+      <Circle cx={50} cy={50} r={GEO.progress} fill="none" stroke="rgba(255,255,255,0.09)" strokeWidth={2.4} />
+      <Path testID="badge-progress" d={arcPath(50, 50, GEO.progress, 0, Math.max(3.6, (progress / 100) * 359.9))} fill="none" stroke={BRAND} strokeWidth={2.6} strokeLinecap="round" />
     </G>
   );
 }
@@ -280,14 +282,14 @@ function CoinMedal({ id, material, locked, art, progress, motion }: MedalProps) 
           <Stop offset="0.55" stopColor="#121316" />
           <Stop offset="1" stopColor="#0B0C0E" />
         </RadialGradient>
-        <ClipPath id={`${id}-coin`}><Circle cx={50} cy={50} r={46} /></ClipPath>
+        <ClipPath id={`${id}-coin`}><Circle cx={50} cy={50} r={GEO.rim} /></ClipPath>
         {fx.sheen && motion !== "none" ? <SheenGradient id={id} /> : null}
       </Defs>
 
       {fx.arcs ? <Orbits running={full} /> : null}
 
       <G testID="medal-body">
-        <Circle cx={50} cy={50} r={46} fill={`url(#${id}-rim)`} />
+        <Circle cx={50} cy={50} r={GEO.rim} fill={`url(#${id}-rim)`} />
         {fx.texture === "grain" ? <Path testID="medal-grain" clipPath={`url(#${id}-coin)`} d={GRAIN} fill="none" stroke="#2A1507" strokeOpacity={0.38} strokeWidth={1.1} /> : null}
         {fx.texture === "brushed" ? <Path testID="medal-brushed" clipPath={`url(#${id}-coin)`} d={BRUSHED} fill="none" stroke="#FFFFFF" strokeOpacity={0.07} strokeWidth={0.6} /> : null}
         {fx.texture === "patina" ? (
@@ -295,16 +297,16 @@ function CoinMedal({ id, material, locked, art, progress, motion }: MedalProps) 
             <Circle cx={20} cy={66} r={4} /><Circle cx={26} cy={74} r={2.4} /><Circle cx={80} cy={30} r={3} /><Circle cx={74} cy={22} r={1.8} />
           </G>
         ) : null}
-        <Circle cx={50} cy={50} r={40} fill="none" stroke={dark} strokeOpacity={0.9} strokeWidth={1.5} />
-        <Circle cx={50} cy={50} r={36} fill={`url(#${id}-face)`} />
-        <Circle cx={50} cy={50} r={36} fill="none" stroke={light} strokeOpacity={locked ? 0.12 : 0.35} strokeWidth={1} />
+        <Circle cx={50} cy={50} r={GEO.ring} fill="none" stroke={dark} strokeOpacity={0.9} strokeWidth={1.5} />
+        <Circle cx={50} cy={50} r={GEO.face} fill={`url(#${id}-face)`} />
+        <Circle cx={50} cy={50} r={GEO.face} fill="none" stroke={light} strokeOpacity={locked ? 0.12 : 0.35} strokeWidth={1} />
         <Path d="M17 37 A 35 35 0 0 1 83 37" fill="none" stroke="#FFFFFF" strokeOpacity={locked ? 0.05 : 0.28} strokeWidth={1.4} />
         {fx.rivets ? <Rivets running={full} /> : null}
         <G testID="badge-motif">
           <Motif art={art} x={29} y={29} size={42} color={ink} />
         </G>
         {fx.sheen && motion !== "none" ? (
-          <Sheen id={id} clip={`${id}-coin`} period={MEDAL_LOOPS.sheen[fx.sheen] || MEDAL_LOOPS.sheen.normal} width={26} opacity={fx.sheen === "slow" ? 0.5 : 0.9} />
+          <Sheen id={id} clip={`${id}-coin`} period={MEDAL_LOOPS.sheen[fx.sheen] || MEDAL_LOOPS.sheen.normal} width={GEO.sheenWidth.coin} opacity={fx.sheen === "slow" ? 0.5 : 0.9} />
         ) : null}
         {fx.glints ? <Glints spots={COIN_GLINTS} running={full} /> : null}
       </G>
@@ -380,7 +382,7 @@ function GemMedal({ id, locked, art, progress, motion, small = false }: MedalPro
         {!small && full ? <GemLight /> : null}
         <Line x1={6} y1={34} x2={94} y2={34} stroke="#FFFFFF" strokeOpacity={0.9} strokeWidth={1} />
         <Polygon points={GEM_OUTLINE} fill="none" stroke="#FFFFFF" strokeOpacity={0.9} strokeWidth={1.3} strokeLinejoin="round" />
-        {motion !== "none" ? <Sheen id={id} clip={`${id}-gem`} period={MEDAL_LOOPS.sheen.gem} width={30} opacity={1} /> : null}
+        {motion !== "none" ? <Sheen id={id} clip={`${id}-gem`} period={MEDAL_LOOPS.sheen.gem} width={GEO.sheenWidth.gem} opacity={1} /> : null}
         {/* Das Motiv sitzt im Stein: eine ruhige Tafel, darauf das Motiv als dunkle Gravur mit heller Kante. */}
         <Polygon testID="medal-gem-table" points={GEM_TABLE} fill={MEDAL_TONES.diamond?.base || "#B9F2FF"} fillOpacity={0.92} stroke="#FFFFFF" strokeOpacity={0.7} strokeWidth={0.8} strokeLinejoin="round" />
         <G testID="badge-motif">
