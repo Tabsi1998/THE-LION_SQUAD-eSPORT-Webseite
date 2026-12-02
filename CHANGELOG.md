@@ -1,5 +1,31 @@
 # Changelog
 
+## [1.122.0](https://github.com/Tabsi1998/THE-LION_SQUAD-eSPORT-Webseite/compare/v1.121.0...v1.122.0) (2026-12-02)
+
+
+### Neu
+
+* **discord:** Erfolg der Woche und Glückwunsch-Nachricht mit dem neuen Teilen-Bild ([862c8cc](https://github.com/Tabsi1998/THE-LION_SQUAD-eSPORT-Webseite/commit/862c8ccfd21d081afe8d5a367579cdfbaf50caa8))
+* **erfolge:** jede Plakette mit eigenem Moment beim Antippen ([1ec6d26](https://github.com/Tabsi1998/THE-LION_SQUAD-eSPORT-Webseite/commit/1ec6d26a701ac33ac8fec2ee94e95c63b952a935))
+* **erfolge:** Negativ- und Fun-Stufen als Blechplakette mit eigener Szene ([1ec6d26](https://github.com/Tabsi1998/THE-LION_SQUAD-eSPORT-Webseite/commit/1ec6d26a701ac33ac8fec2ee94e95c63b952a935))
+* **erfolge:** Teilen-Bild zeigt die echte Medaille, das Wappen bzw. die Szene ([862c8cc](https://github.com/Tabsi1998/THE-LION_SQUAD-eSPORT-Webseite/commit/862c8ccfd21d081afe8d5a367579cdfbaf50caa8))
+* **verwaltung:** Vorschau aller Plaketten groß und in Echtgröße, Szene im Reiter Negativ ([1ec6d26](https://github.com/Tabsi1998/THE-LION_SQUAD-eSPORT-Webseite/commit/1ec6d26a701ac33ac8fec2ee94e95c63b952a935))
+
+
+### Fehlerbehebungen
+
+* **erfolge:** „Einzeln ansehen“ zählt nie über den letzten Erfolg hinaus ([e09f050](https://github.com/Tabsi1998/THE-LION_SQUAD-eSPORT-Webseite/commit/e09f050bb5983a098cf3a358cc59b8ea857037d9))
+* **erfolge:** kompakte Stufen am Handy mit Punkten und Datum unter dem Text ([1ec6d26](https://github.com/Tabsi1998/THE-LION_SQUAD-eSPORT-Webseite/commit/1ec6d26a701ac33ac8fec2ee94e95c63b952a935))
+* **erfolge:** Start-Kachel zeigt Wappen und Szene der letzten Vergabe ([1ec6d26](https://github.com/Tabsi1998/THE-LION_SQUAD-eSPORT-Webseite/commit/1ec6d26a701ac33ac8fec2ee94e95c63b952a935))
+* **erfolge:** Teilen-Karte geheimer Erfolge nur für Finder, nie im Cache ([862c8cc](https://github.com/Tabsi1998/THE-LION_SQUAD-eSPORT-Webseite/commit/862c8ccfd21d081afe8d5a367579cdfbaf50caa8))
+* **erfolge:** Vereinsname auf dem Teilen-Bild exakt „THE LION SQUAD - eSPORTS“ ([862c8cc](https://github.com/Tabsi1998/THE-LION_SQUAD-eSPORT-Webseite/commit/862c8ccfd21d081afe8d5a367579cdfbaf50caa8))
+* **erfolge:** Verleihung nennt die Stufe ohne Zahl – „Gold“ statt „Gold V“ ([35a89aa](https://github.com/Tabsi1998/THE-LION_SQUAD-eSPORT-Webseite/commit/35a89aa988515baf43023d3b1ecd32455092f370))
+
+
+### Schneller
+
+* **erfolge:** Teilen-Bild blockiert den Server nicht mehr ([862c8cc](https://github.com/Tabsi1998/THE-LION_SQUAD-eSPORT-Webseite/commit/862c8ccfd21d081afe8d5a367579cdfbaf50caa8))
+
 ## 1.121.0 (02.12.2026)
 
 ### Neu
