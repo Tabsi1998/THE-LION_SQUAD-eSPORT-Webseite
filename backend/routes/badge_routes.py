@@ -225,29 +225,38 @@ async def achievements_overview(viewer: dict | None = Depends(get_optional_user)
 
 
 @router.get("/award/{award_id}")
-async def shared_award(award_id: str):
-    """Die Teilen-Seite (#619): die Daten einer öffentlichen Vergabe - 404, wenn sie nicht geteilt werden darf."""
+async def shared_award(award_id: str, viewer: dict | None = Depends(get_optional_user)):
+    """Die Teilen-Seite (#619): die Daten einer öffentlichen Vergabe - 404, wenn sie nicht geteilt werden darf. Einen
+    geheimen Erfolg (#2743) sieht nur, wer ihn selbst gefunden hat."""
+    from fastapi.responses import JSONResponse
     from services.achievement_share import share_payload
-    payload = await share_payload(get_db(), award_id)
+    payload = await share_payload(get_db(), award_id, viewer)
     if not payload:
         raise HTTPException(404, "Dieser Erfolg ist nicht öffentlich.")
+    if payload.get("hidden"):
+        return JSONResponse(payload, headers={"Cache-Control": "private, no-store"})
     return payload
 
 
 @router.get("/share/{award_id}.png")
-async def shared_award_card(award_id: str):
-    """Die Teilen-Karte (#619): 1200×630 als PNG, serverseitig gezeichnet (Pillow, ohne Browser). Gleiche Daten,
-    gleiches Bild (#1412): gezeichnet wird beim ersten Abruf und sobald sich etwas geändert hat; fünf Minuten
-    zwischenspeicherbar (services/share_image_cache)."""
+async def shared_award_card(award_id: str, viewer: dict | None = Depends(get_optional_user)):
+    """Die Teilen-Karte (#619): 1200×630 als PNG, serverseitig gezeichnet (Pillow, ohne Browser), seit #2743 mit der
+    echten Medaille. Gleiche Daten, gleiches Bild (#1412): gezeichnet wird beim ersten Abruf und sobald sich etwas
+    geändert hat; fünf Minuten zwischenspeicherbar (services/share_image_cache) - außer bei einem geheimen Erfolg: den
+    zeigt die Route nur, wer ihn selbst gefunden hat, und nie zwischengespeichert („private, no-store“, auch nicht in
+    Cloudflare)."""
     from fastapi.responses import Response
     from services.achievement_share import render_card, share_payload
-    from services.share_image_cache import share_images
-    payload = await share_payload(get_db(), award_id)
+    from services.share_image_cache import draw_in_thread, share_images
+    payload = await share_payload(get_db(), award_id, viewer)
     if not payload:
         raise HTTPException(404, "Dieser Erfolg ist nicht öffentlich.")
-    png = share_images.get_or_draw(("achievement", award_id), payload, lambda: render_card(payload))
-    return Response(content=png, media_type="image/png",
-                    headers={"Content-Disposition": f'inline; filename="achievement-{award_id}.png"'})
+    # Zeichnen dauert 0,2-0,5 s (#2743): im Thread, höchstens zwei zugleich - der Event-Loop bleibt frei.
+    png = await draw_in_thread(share_images, ("achievement", award_id), payload, lambda: render_card(payload))
+    headers = {"Content-Disposition": f'inline; filename="achievement-{award_id}.png"'}
+    if payload.get("hidden"):
+        headers["Cache-Control"] = "private, no-store"
+    return Response(content=png, media_type="image/png", headers=headers)
 
 
 @router.post("/evaluate")
