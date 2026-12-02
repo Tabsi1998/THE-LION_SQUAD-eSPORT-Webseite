@@ -9,40 +9,47 @@ import { CeremonyParticles } from "./ceremony/particles";
 
 export type Burst = { id: number; x: number; y: number; kind: string; count: number; reach: number; lifetime: number };
 
-let bursts: Burst[] = [];
 let nextId = 1;
-const listeners = new Set<() => void>();
-const emit = () => listeners.forEach((listener) => listener());
 
-export const burstStore = {
-  get: () => bursts,
-  subscribe(listener: () => void) {
-    listeners.add(listener);
-    return () => {
-      listeners.delete(listener);
-    };
-  },
-  /** Einen Ausbruch an (x, y) im Fenster starten; gibt seine Kennung zurück. */
-  start(burst: Omit<Burst, "id">): number {
-    const id = nextId;
-    nextId += 1;
-    bursts = [...bursts, { ...burst, id }];
-    emit();
-    setTimeout(() => {
-      bursts = bursts.filter((item) => item.id !== id);
+/** Eine Ebene für Ausbrüche - die App hat eine über allem; die Verleihung (eigenes Fenster) hat ihre eigene. */
+export function createBurstStore() {
+  let bursts: Burst[] = [];
+  const listeners = new Set<() => void>();
+  const emit = () => listeners.forEach((listener) => listener());
+  return {
+    get: () => bursts,
+    subscribe(listener: () => void) {
+      listeners.add(listener);
+      return () => {
+        listeners.delete(listener);
+      };
+    },
+    /** Einen Ausbruch an (x, y) im Fenster starten; gibt seine Kennung zurück. */
+    start(burst: Omit<Burst, "id">): number {
+      const id = nextId;
+      nextId += 1;
+      bursts = [...bursts, { ...burst, id }];
       emit();
-    }, burst.lifetime);
-    return id;
-  },
-  /** Nur für Tests. */
-  reset() {
-    bursts = [];
-    emit();
-  },
-};
+      setTimeout(() => {
+        bursts = bursts.filter((item) => item.id !== id);
+        emit();
+      }, burst.lifetime);
+      return id;
+    },
+    /** Nur für Tests. */
+    reset() {
+      bursts = [];
+      emit();
+    },
+  };
+}
 
-export function MedalBurstLayer() {
-  const list = useSyncExternalStore(burstStore.subscribe, burstStore.get, burstStore.get);
+export type BurstStore = ReturnType<typeof createBurstStore>;
+
+export const burstStore = createBurstStore();
+
+export function MedalBurstLayer({ store = burstStore }: { store?: BurstStore }) {
+  const list = useSyncExternalStore(store.subscribe, store.get, store.get);
   const { width, height } = useWindowDimensions();
   if (!list.length) return null;
   return (

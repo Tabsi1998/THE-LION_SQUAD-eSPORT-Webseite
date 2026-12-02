@@ -95,8 +95,8 @@ test("über die Warteschlange: CeremonyHost zeigt den Platz, danach den wartende
   expect(screen.getByTestId("placement-moment-card-gold")).toBeTruthy();
   await act(async () => { queue.enqueue({ tiers: [{ code: "champion", name: "Champion", material: "gold" } as never] }); });
   // Der Erfolg wartet, solange der Platz steht.
-  expect(screen.queryByTestId("ceremony-card")).toBeNull();
+  expect(screen.queryByTestId("ceremony-root")).toBeNull();
   await fireEvent.press(screen.getByTestId("placement-moment-close"));
   expect(screen.queryByTestId("placement-moment-card-gold")).toBeNull();
-  expect(screen.getByTestId("ceremony-card")).toBeTruthy();
+  expect(screen.getByTestId("ceremony-root")).toBeTruthy();
 });
