@@ -47,6 +47,16 @@ test("Dauer nach den gemeinsamen Fällen von Web und App", () => {
 });
 
 test("Tag, Stand und Zeitraum ohne „heute“ - wie im Web", () => {
+  // Feste Uhr im Jahr des Plans: Ein Datum aus einem anderen Jahr bekäme die Jahreszahl dazu (Zeitreise-Probe, #2672).
+  jest.useFakeTimers({ now: new Date("2026-12-01T10:00:00Z") });
+  try {
+    daysWithoutToday();
+  } finally {
+    jest.useRealTimers();
+  }
+});
+
+function daysWithoutToday() {
   expect(dayLabel(DAY)).toBe("Sa 12. Dezember");
   expect(dayLabel("")).toBe("");
   expect(standText("2026-11-27T18:00:00Z")).toBe("Stand vom Fr 27. November · 19:00");
@@ -58,7 +68,7 @@ test("Tag, Stand und Zeitraum ohne „heute“ - wie im Web", () => {
     { date: "2026-12-13", kind: "event", start_at: "2026-12-13T09:00:00Z", end_at: "2026-12-13T18:00:00Z" },
   ])).toBe("Sa 12. – So 13. Dezember");
   expect(eventRange([])).toBe("");
-});
+}
 
 test("Übersicht „Mein Dienst“: Zeilen aus /users/me/duty, Satz wie im Web, Ziel mit Slug oder Kennung", () => {
   const now = new Date("2026-12-12T08:00:00Z");

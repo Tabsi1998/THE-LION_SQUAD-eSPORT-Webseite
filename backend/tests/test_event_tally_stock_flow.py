@@ -26,7 +26,7 @@ from test_event_tally_flow import (  # noqa: E402,F401
     START, Clock, admin, connect, fake, handle_of, own_mark, setup_event, terminal, terminal_mark, terminal_revoke,
 )
 from flow_harness import make_flow  # noqa: E402
-from services import event_tally, event_tally_stock  # noqa: E402
+from services import event_registration, event_tally, event_tally_stock  # noqa: E402
 
 BAR = 7
 
@@ -35,6 +35,8 @@ BAR = 7
 def clock(monkeypatch):
     instance = Clock(START)
     monkeypatch.setattr(event_tally, "now_utc", instance)
+    # Anmeldung und Strichliste lesen dieselbe Uhr - sonst schließt der echte Kalender die Anmeldung (#2672).
+    monkeypatch.setattr(event_registration, "now_utc", instance)
     monkeypatch.setattr(event_tally_stock, "now_utc", instance)
     return instance
 

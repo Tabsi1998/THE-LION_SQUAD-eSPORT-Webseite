@@ -43,7 +43,9 @@ class SeatsBusy(RegistrationError):
 
 
 def registration_open(event: dict) -> bool:
-    return bool(event.get("has_registration") and derive_public_phase(event, "event").get("state") == "registration_open")
+    # Dieselbe Uhr wie der Rest des Moduls (now_utc) - Fristen und Phase dürfen nie auseinanderlaufen (#2672).
+    phase = derive_public_phase(event, "event", now=now_utc())
+    return bool(event.get("has_registration") and phase.get("state") == "registration_open")
 
 
 def seats(registration: dict) -> int:
@@ -100,7 +102,7 @@ def _summary_from(by_status: dict, event: dict) -> dict:
         "checked_in_count": count("checked_in"),
         # Beim Einlass (#2676): wie viele Plätze schon da sind - die Begleitpersonen kommen mit der Anmeldung.
         "checked_in_seats": count("checked_in") + companions("checked_in"),
-        "admission_active": admission_open(derive_public_phase(event, "event").get("state"), count("checked_in")),
+        "admission_active": admission_open(derive_public_phase(event, "event", now=now_utc()).get("state"), count("checked_in")),
         "no_show_count": count("no_show"),
         "cancelled_count": count("cancelled"),
         "reserved_seats": reserved_seats,

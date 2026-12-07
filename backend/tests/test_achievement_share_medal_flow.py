@@ -140,13 +140,15 @@ def test_geheim_mit_szene():
 def test_rueckfall_auf_den_alten_stil(monkeypatch):
     payload = _payload("gold")
     classic = share.render_classic_card(payload)
-    monkeypatch.setattr(art, "medal_image", lambda *_a, **_k: None)
-    assert share.render_card(payload) == classic, "ohne Medaille der alte Stil"
+    # Nur diesen Ersatz zurücknehmen: ``monkeypatch.undo()`` nähme auch die feste Uhr der Datums-Texte (conftest) mit -
+    # dann trüge der Rückfall ab 2027 die Jahreszahl und gliche dem alten Stil nicht mehr (#2672).
+    with monkeypatch.context() as patch:
+        patch.setattr(art, "medal_image", lambda *_a, **_k: None)
+        assert share.render_card(payload) == classic, "ohne Medaille der alte Stil"
 
     def broken(*_a, **_k):
         raise RuntimeError("kaputt")
 
-    monkeypatch.undo()
     monkeypatch.setattr(share, "_medal_card", broken)
     assert share.render_card(payload) == classic, "Fehler beim Zeichnen: alter Stil statt gar keinem Bild"
 
