@@ -34,6 +34,7 @@ from pymongo import ReturnDocument
 from models import now_utc
 from services.log_safe import log_safe
 from services.shop_common import ShopConflict, ShopError
+from services.shop_order_events import append_event
 
 logger = logging.getLogger("tls-arena.shop-order-status")
 
@@ -168,8 +169,6 @@ async def transition(db, order_id: str, target: str, *, actor_id: str | None, so
         logger.warning("[shop-order-status] transition lost the race: order=%s target=%s", log_safe(order_id),
                        log_safe(target))
         raise ShopConflict(STALE)
-    from services.shop_orders import append_event  # hier, sonst Kreis-Import (shop_orders liest LABELS)
-
     new_version = version + 1
     await append_event(db, order_id, "order.status", actor_id=actor_id, event_key=f"status:{new_version}",
                        data={"from": current, "to": target, "source": source, "reason": clean_reason,

@@ -32,6 +32,7 @@ from pymongo.errors import DuplicateKeyError
 from models import new_id, now_utc
 from services import shop_catalog, shop_colors, shop_common, shop_config, shop_motifs, shop_options, shop_pricing
 from services import shop_order_status, shop_print_files
+from services.shop_order_events import EVENT_KIND, append_event, events_for  # noqa: F401 - Teil der Schnittstelle
 from services.log_safe import log_safe
 from services.shop_common import ShopConflict, ShopError, assert_no_address
 from services.shop_fulfillment import FulfillmentProvider, short_external_id
@@ -44,7 +45,6 @@ MAX_LINES = 20
 MAX_QUANTITY = 20
 MAX_SHIPPING_CENTS = 10_000
 KEY = re.compile(r"^[A-Za-z0-9_.:-]{8,128}$")
-EVENT_KIND = re.compile(r"^[a-z][a-z0-9_.]{1,63}$")
 GAMERTAG = re.compile(r"^[\w .\-]{2,24}$")
 PAYMENT_RULE_KEYS = ("dolibarr_payment_term_id", "reminder_days", "overdue_after_days", "cancel_procedure")
 LIST_FIELDS = {"_id": 0, "billing_address": 0, "shipping_address": 0, "request_hash": 0, "idempotency_key": 0}
@@ -490,35 +490,6 @@ async def list_orders(db, *, status: str | None = None, limit: int = 200) -> lis
     """Bestellungen für die Finanzen - ohne Anschriften und ohne Schlüssel."""
     query = {"status": status} if status else {}
     return await db.shop_orders.find(query, LIST_FIELDS).sort("created_at", -1).to_list(limit)
-
-
-# ---------------------------------------------------------------- Ereignisse
-
-async def append_event(db, order_id: str, kind: str, *, actor_id: str | None, event_key: str | None = None,
-                       data: dict | None = None) -> tuple[dict, bool]:
-    """Ein Ereignis anhängen. Mit ``event_key`` höchstens einmal je Bestellung - ein zweiter Aufruf liefert das
-    erste."""
-    if not EVENT_KIND.match(str(kind or "")):
-        raise ShopError("Unbekannte Art von Ereignis.")
-    payload = dict(data or {})
-    assert_no_address(payload, where="Ereignis")
-    if not await db.shop_orders.find_one({"id": order_id}, {"_id": 1}):
-        raise ShopError("Bestellung nicht gefunden.")
-    event = {"id": new_id(), "order_id": order_id, "event_key": event_key or f"once:{new_id()}", "kind": kind,
-             "at": now_utc().isoformat(), "actor_id": actor_id, "data": payload}
-    try:
-        await db.shop_order_events.insert_one(dict(event))
-    except DuplicateKeyError:
-        first = await db.shop_order_events.find_one({"order_id": order_id, "event_key": event_key}, {"_id": 0})
-        if first:
-            return first, False
-        raise
-    return event, True
-
-
-async def events_for(db, order_id: str) -> list[dict]:
-    rows = await db.shop_order_events.find({"order_id": order_id}).sort([("at", 1), ("_id", 1)]).to_list(500)
-    return [{key: value for key, value in row.items() if key != "_id"} for row in rows]
 
 
 # ---------------------------------------------------------------- Warenkorb

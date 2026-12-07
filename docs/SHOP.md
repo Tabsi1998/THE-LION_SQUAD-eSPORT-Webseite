@@ -100,7 +100,8 @@ verschachtelt). Die Statusmaschine (#1716) baut darauf auf.
 
 ### Bestellstatus (#1716)
 
-Stände und erlaubte Übergänge stehen an genau einer Stelle: `backend/services/shop_order_status.py`. Den Stand ändert
+Stände und erlaubte Übergänge stehen an genau einer Stelle: `backend/services/shop_order_status.py`. Die Ereignisse
+schreibt das Blatt-Modul `shop_order_events.py` (von `shop_orders` weitergereicht) – so gibt es keinen Import-Kreis. Den Stand ändert
 nur `shop_order_status.transition(db, order_id, ziel, actor_id=…, source=…, reason=…, expected_version=…)`; Routen
 setzen `status` nie selbst.
 
