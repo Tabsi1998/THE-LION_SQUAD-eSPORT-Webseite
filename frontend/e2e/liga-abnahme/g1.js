@@ -154,10 +154,12 @@ async function buildLeague(admin, lead, { name, staffeln = 1, season = {}, publi
   return { game, maps, league, season: seasonRow, division, tids, tid: tids[0], rule };
 }
 
-/** Ein Co-Team aus dem Stand direkt zuteilen (Weg der Leitung). */
-async function assign(lead, tid, index) {
+/** Ein Co-Team aus dem Stand direkt zuteilen (Weg der Leitung). ``reason``: Grund für eine Staffel über der untersten Liga N
+ *  (#1623, seit dem Sonderweg #2539 auch hier) - ohne ihn 422. */
+async function assign(lead, tid, index, { reason = null } = {}) {
   const team = state.teams[index];
-  return ok(lead, "POST", `/api/tournaments/${tid}/squad-registrations`, { team_id: team.team_id, squad_id: team.squad_id });
+  return ok(lead, "POST", `/api/tournaments/${tid}/squad-registrations`,
+    { team_id: team.team_id, squad_id: team.squad_id, ...(reason ? { deviation_reason: reason } : {}) });
 }
 
 /** Spiele einer Serie: Maps laut Veto (planned_games) oder aus dem Pool, Sieger je Position, Punkte nach Ergebnisregel. */

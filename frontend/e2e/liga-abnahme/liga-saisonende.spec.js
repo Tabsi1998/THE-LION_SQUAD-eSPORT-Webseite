@@ -119,7 +119,9 @@ test.describe("Liga-Gesamtabnahme: Saisonende mit Playoffs, Relegation, Moment u
     await ok(lead, "PUT", `${seasonAdmin()}/start-rights`, { active: true, mode: "accept", accept_days: 10, successor: "next" });
     await ok(lead, "PATCH", seasonAdmin(), { visibility: "public" });
 
-    for (const index of UPPER) await assign(lead, world.upper, index);
+    // Neue Co-Teams starten in der untersten Liga N (#1623); seit dem Sonderweg (#2539) gilt das auch beim direkten Zuteilen -
+    // Liga 1 darum mit Grund, wie es die Leitung täte.
+    for (const index of UPPER) await assign(lead, world.upper, index, { reason: "Startaufstellung der Abnahme in Liga 1" });
     for (const index of LOWER) await assign(lead, world.lower, index);
     world.index = {};
     world.names = {};
