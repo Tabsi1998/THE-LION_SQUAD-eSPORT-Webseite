@@ -31,7 +31,7 @@ from pymongo.errors import DuplicateKeyError
 
 from models import new_id, now_utc
 from services import shop_catalog, shop_colors, shop_common, shop_config, shop_motifs, shop_options, shop_pricing
-from services import shop_print_files
+from services import shop_order_status, shop_print_files
 from services.log_safe import log_safe
 from services.shop_common import ShopConflict, ShopError, assert_no_address
 from services.shop_fulfillment import FulfillmentProvider, short_external_id
@@ -39,8 +39,7 @@ from services.shop_fulfillment import FulfillmentProvider, short_external_id
 logger = logging.getLogger("tls-arena.shop-orders")
 
 BUYER_KINDS = ("member", "public")
-STATUS_LABELS = {"placed": "bestellt",  # die Statusmaschine folgt mit #1716
-                 shop_pricing.STATUS_PRICE_CHANGED: "Preis geändert"}  # #2135: vor dem Auslösen teurer geschätzt
+STATUS_LABELS = shop_order_status.LABELS  # Stände und Übergänge: services/shop_order_status.py (#1716)
 MAX_LINES = 20
 MAX_QUANTITY = 20
 MAX_SHIPPING_CENTS = 10_000
@@ -362,7 +361,8 @@ async def place_order(db, *, user_id: str, idempotency_key: str, buyer_kind: str
                    "total_cents": items_cents + markup_cents + shipping_cents,
                    "price_source": shop_pricing.SOURCE_FALLBACK, "printful_costs": None, "tax_shares": None}
     order = {
-        "id": order_id, "user_id": user_id, "idempotency_key": key, "request_hash": request_hash, "status": "placed",
+        "id": order_id, "user_id": user_id, "idempotency_key": key, "request_hash": request_hash,
+        "status": shop_order_status.PLACED, "status_version": 0, "status_changed_at": now,
         "frozen": {"currency": "EUR", "markup_cents": markup_cents, **amounts,
                    # Ein Steuerprofil je Bestellung; mischen Positionen verschiedene, bleibt es offen (#1701).
                    "tax_profile": next(iter(tax_profiles)) if len(tax_profiles) == 1 else None,
@@ -405,8 +405,8 @@ async def quote_cart(db, lines: list, *, provider: FulfillmentProvider | None, c
                                           config=config, shipping_estimate_cents=shipping_estimate_cents)
 
 
-# Aus diesen Ständen darf eine Bestellung ausgelöst werden (``paid`` kommt mit #1716/#1718).
-RELEASABLE = ("placed", "paid")
+# Aus diesen Ständen darf eine Bestellung ausgelöst werden. ``placed`` bleibt, bis #1718 die Zahlung prüft.
+RELEASABLE = (shop_order_status.PLACED, shop_order_status.PAID, shop_order_status.AWAITING_RELEASE)
 STATE_CHANGED = "Der Stand der Bestellung hat sich während der Prüfung geändert - bitte erneut prüfen."
 CHECK_EVENTS = {"release": "order.price_checked", "hold": "order.price_changed", "retry": "order.price_check_retry",
                 "blocked": "order.price_check_blocked"}
@@ -439,12 +439,16 @@ async def recheck_before_release(db, order_id: str, *, provider: FulfillmentProv
     check = await shop_pricing.assess(db, order, await items_for(db, order_id), provider=provider)
     check.setdefault("at", now_utc().isoformat())
     update: dict = {"price_check": check, "updated_at": check["at"]}
+    counters = {"price_check_rev": 1}
     if check["decision"] == "hold":
-        update["status"] = shop_pricing.STATUS_PRICE_CHANGED
+        # Ein Übergang der Statusmaschine (#1716): erlaubt aus jedem Stand in RELEASABLE, mit Versionszähler.
+        update.update(status=shop_order_status.PRICE_CHANGED, status_changed_at=check["at"])
+        counters["status_version"] = 1
     rev_filter = {"price_check_rev": revision} if revision else {"price_check_rev": {"$in": [None, 0]}}
     claimed = await db.shop_orders.find_one_and_update(
-        {"id": order_id, "status": status, **rev_filter},
-        {"$set": update, "$inc": {"price_check_rev": 1}}, projection={"_id": 0, "id": 1})
+        {"id": order_id, "status": status, **rev_filter, **shop_order_status.version_filter(
+            shop_order_status.version_of(order))},
+        {"$set": update, "$inc": counters}, projection={"_id": 0, "id": 1})
     if not claimed:
         # Eine andere Prüfung (oder ein anderer Schritt) war schneller: nie ``release`` auf altem Stand.
         logger.warning("[shop-orders] price check lost the race: order=%s", log_safe(order_id))

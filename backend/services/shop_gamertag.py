@@ -45,7 +45,7 @@ from PIL import Image, ImageDraw, ImageFont
 from pymongo.errors import DuplicateKeyError
 
 from models import new_id, now_utc
-from services import shop_catalog, shop_designs
+from services import shop_catalog, shop_designs, shop_order_status
 from services.shop_common import ShopError, clean_reason, record_admin_action
 
 logger = logging.getLogger("tls-arena.shop-gamertag")
@@ -1052,7 +1052,10 @@ async def retention_plan(db, *, now: datetime | None = None) -> dict:
 
 # Stände, in denen Printful nichts mehr produziert. Die Statusmaschine (#1716) liefert die endgültige Liste; bis dahin
 # gilt eine Bestellung mit Printful-Auftrag und einem anderen Stand als offen.
-CLOSED_ORDER_STATES = ("cancelled", "canceled", "shipped", "delivered", "fulfilled", "completed", "archived")
+# Abgeschlossen laut Statusmaschine (#1716); ab „versendet“ braucht Printful die Datei nicht mehr. Die übrigen Namen
+# bleiben für Bestellungen, die vorher von Hand gesetzt wurden.
+CLOSED_ORDER_STATES = tuple(sorted(shop_order_status.CLOSED | {shop_order_status.SHIPPED} | {
+    "canceled", "fulfilled", "completed", "archived"}))
 
 
 async def _needed_for_production(db, row: dict) -> bool:
