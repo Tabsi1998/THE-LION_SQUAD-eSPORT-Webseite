@@ -94,7 +94,8 @@ MODEL_FIELDS: dict[str, tuple[str, ...]] = {
                                "in_stock", "synced_at", "price_warning",
                                # Bruttoschätzung je Variante (#2135): Ware, Steuer, Versandbeispiel AT, Stand
                                "gross_estimate"),
-    "shop_carts": ("user_id", "items", "updated_at"),
+    # Warenkorb (#1713): Art des Kaufs beim letzten Speichern - ändert sie sich, rechnet der Warenkorb neu und sagt es
+    "shop_carts": ("user_id", "items", "updated_at", "buyer_kind"),
     "shop_orders": ("id", "user_id", "idempotency_key", "request_hash", "status", "frozen", "billing_address",
                     "shipping_address", "printful_external_id", "printful_order_id", "item_count", "created_at",
                     "updated_at", "anonymized_at",

@@ -208,6 +208,10 @@ async def _checked_line(db, line: dict, position: int, buyer_kind: str, config: 
     und nicht unter dem Mindestpreis, Gamertag nur, wo er erlaubt ist, Vereinsnummer nur mit Berechtigung, Nummer und
     Einwilligung (#2150). Liefert Variante, Produkt, Zuordnung, Preis, Optionen, Aufschlag und die Nummer; es entsteht
     keine Datei."""
+    limit = config.get("cart_max_quantity") or shop_config.DEFAULT_CART_MAX_QUANTITY
+    if line["quantity"] > limit:
+        # Einstellbar im Admin (#1713) - gilt für Warenkorb, Kasse und Bestellung gleich.
+        raise ShopError(f"Position {position}: höchstens {limit} Stück.")
     variant = await shop_catalog.get_variant(db, line["variant_id"])
     product = await shop_catalog.get_product(db, variant["product_id"]) if variant else None
     if (not variant or not product or not variant.get("active") or variant.get("blocked_reason")
@@ -504,7 +508,8 @@ async def list_orders(db, *, status: str | None = None, limit: int = 200) -> lis
 # ---------------------------------------------------------------- Warenkorb
 
 async def save_cart(db, user_id: str, items: list) -> dict:
-    """Der Warenkorb eines Kontos - nur Variante, Menge und Gamertag; Preise rechnet erst die Bestellung (#1713)."""
+    """Der Warenkorb eines Kontos ohne Prüfung gegen den Katalog - nur Variante, Menge und Gamertag. Für die Kasse
+    gilt ``shop_cart.save`` (#1713): prüft jede Position und liefert die Preise des Servers."""
     if not user_id:
         raise ShopError("Ohne Konto kein Warenkorb.")
     clean = _lines(items, consent=False) if items else []  # die Einwilligung (#2150) gibt es nur im Checkout

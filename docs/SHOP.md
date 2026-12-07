@@ -139,6 +139,32 @@ setzen `status` nie selbst.
 - **Abgeschlossen** (`CLOSED`): Endzustände und „zugestellt“. Die Gamertag-Druckdateien gelten ab „versendet“ als nicht
   mehr gebraucht (`shop_gamertag.CLOSED_ORDER_STATES`).
 
+### Warenkorb (#1713)
+
+`backend/services/shop_cart.py`: ein Warenkorb je Konto (kein Gastwarenkorb) in `shop_carts` mit Variante, Menge,
+Gamertag und der Art des Kaufs beim letzten Speichern (`buyer_kind`). Preise, Mitgliederstatus und Personalisierung
+bestimmt nur der Server; eine Position mit Preis oder Rolle lehnt er ab.
+
+- **Prüfung bei jeder Änderung** (`save`): jede Position mit derselben Vorprüfung wie Kasse und Bestellung
+  (`shop_orders._checked_line`: veröffentlicht, lieferbar, Pflichtoptionen, Mindestpreis, Gamertag nur für Mitglieder
+  bei Produkten mit Gamertag) und dazu die **Sichtbarkeit**: Mitglieder legen „öffentlich“ und „nur Mitglieder“ in den
+  Warenkorb, Nicht-Mitglieder nur „öffentlich“, „nur intern“ geht nie über den Warenkorb. Scheitert eine Position, bleibt
+  der alte Warenkorb.
+- **Preise** (`view`): je Stück wie auf der Produktseite (`shop_pricing.display_price`, Aufschlag nur öffentlich), je
+  Zeile und gesamt in ganzen Cent, mit dem Hinweis „zzgl. Versand, genauer Betrag an der Kasse“. Den Betrag mit Versand
+  für eine Anschrift rechnet die Kasse (`quote_cart`, #1714), die Bestellung friert ihn ein.
+- **Mitgliederstatus:** Die Art des Kaufs kommt aus der Mitgliedschaft (`shop_access`). Weicht sie vom letzten Speichern
+  ab, rechnet `view` neu und sagt es (`buyer_kind_changed`, `notices`); ein Gamertag fällt für Nicht-Mitglieder weg.
+- **Nicht mehr bestellbar** (archiviert, gesperrt, nicht mehr sichtbar): Die Position bleibt mit Grund (`problem`) im
+  Warenkorb und zählt nicht zur Summe (`all_orderable = false`).
+- **Einstellbar** unter Finanzen → Shop → Preise: höchste Menge je Position (`cart_max_quantity`, 1 bis 20, Vorgabe 20 –
+  gilt auch für Kasse und Bestellung) und Verfall (`cart_expiry_days`, 1 bis 365 Tage ohne Änderung, Vorgabe 30). Ein
+  verfallener Warenkorb ist leer (`expired`).
+
+Die Routen für Käufer kommen mit den Shop-Seiten (#1712) – bis dahin erlaubt Regel 3 in
+`scripts/check-code-patterns.py` nur Shop-Routen für Finanzen. **Offen für #1714/#1729:** `place_order` prüft die
+Sichtbarkeit noch nicht selbst; vor der ersten Käufer-Route muss sie dort dazukommen.
+
 ### Indizes, Migration, Rückweg
 
 Die Indizes stehen in `database.AUDIT_UNIQUE_INDEXES` bzw. `AUDIT_INDEXES`: Jeder Start legt sie an, und die

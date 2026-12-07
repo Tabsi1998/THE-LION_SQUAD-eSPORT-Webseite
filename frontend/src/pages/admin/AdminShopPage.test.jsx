@@ -205,3 +205,27 @@ test("der Superadmin gibt die Steuer frei - mit Grund", async () => {
   expect(await screen.findByTestId("shop-tax-state")).toHaveTextContent("Freigegeben von root");
   expect(screen.getByTestId("shop-stage-public")).toBeEnabled();
 });
+
+test("Warenkorb (#1713): höchste Menge und Verfall sind als ganze Zahlen einstellbar", async () => {
+  const limits = { public_markup_cents: 10000, fallback_shipping_cents: 10000, min_price_cents: 10000, cart_max_quantity: 20, cart_expiry_days: 365 };
+  apiMock.get.mockResolvedValue({ data: { ...view({ config: { cart_max_quantity: 20, cart_expiry_days: 30 } }), limits } });
+  apiMock.patch.mockResolvedValue({ data: { ...view({ config: { cart_max_quantity: 5, cart_expiry_days: 14 } }), limits } });
+  const user = userEvent.setup();
+  render(<AdminShopPage />);
+  const quantity = await screen.findByTestId("shop-cart-max-quantity");
+  const days = screen.getByTestId("shop-cart-expiry-days");
+  expect(quantity).toHaveValue("20");
+  expect(days).toHaveValue("30");
+  await user.clear(quantity);
+  await user.type(quantity, "21");
+  expect(screen.getByTestId("shop-cart-invalid")).toHaveTextContent("Menge 1 bis 20");
+  await user.clear(quantity);
+  await user.type(quantity, "5");
+  await user.clear(days);
+  await user.type(days, "14");
+  expect(screen.queryByTestId("shop-cart-invalid")).toBeNull();
+  await user.click(screen.getByTestId("shop-prices-save-submit"));
+  expect(apiMock.patch).toHaveBeenCalledWith("/admin/shop/config", {
+    public_markup_cents: 0, fallback_shipping_cents: null, cart_max_quantity: 5, cart_expiry_days: 14, reason: "",
+  });
+});

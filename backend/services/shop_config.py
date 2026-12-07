@@ -53,8 +53,13 @@ ONLY_SUPERADMIN = "„Öffentlich“ schaltet nur der Superadmin ein."
 # die Bestellung nicht automatisch hinaus, sondern an die Leitung („Preis geändert“). Vorgabe 0,50 €.
 DEFAULT_PRICE_TOLERANCE_CENTS = 50
 MAX_PRICE_TOLERANCE_CENTS = 10_000
+# Warenkorb (#1713): höchste Menge je Position und nach wie vielen Tagen ohne Änderung er verfällt.
+MAX_CART_QUANTITY = 20
+DEFAULT_CART_MAX_QUANTITY = 20
+DEFAULT_CART_EXPIRY_DAYS = 30
+MAX_CART_EXPIRY_DAYS = 365
 UPDATE_FIELDS = ("stage", "orders_to_printful", "public_markup_cents", "fallback_shipping_cents", "min_price_cents",
-                 "price_tolerance_cents")
+                 "price_tolerance_cents", "cart_max_quantity", "cart_expiry_days")
 
 
 class ShopForbidden(ShopError):
@@ -100,6 +105,10 @@ def normalized(raw: dict | None) -> dict:
         "min_price_cents": _cents(raw.get("min_price_cents"), minimum=1, maximum=MAX_MIN_PRICE_CENTS)
         or DEFAULT_MIN_PRICE_CENTS,
         "price_tolerance_cents": _tolerance(raw.get("price_tolerance_cents")),
+        "cart_max_quantity": _cents(raw.get("cart_max_quantity"), minimum=1, maximum=MAX_CART_QUANTITY)
+        or DEFAULT_CART_MAX_QUANTITY,
+        "cart_expiry_days": _cents(raw.get("cart_expiry_days"), minimum=1, maximum=MAX_CART_EXPIRY_DAYS)
+        or DEFAULT_CART_EXPIRY_DAYS,
         "tax_cleared": _tax_cleared(raw.get("tax_cleared")),
         "printful_api_key": raw.get("printful_api_key") or "",
         "printful_key_saved_at": raw.get("printful_key_saved_at"),
@@ -264,6 +273,10 @@ async def update(db, changes: dict, *, actor: dict, is_superadmin: bool, reason:
             raise ShopError("Mindestpreis: ganze Cent, 0,01 bis 100 €.")
         if field == "price_tolerance_cents" and _cents(value, maximum=MAX_PRICE_TOLERANCE_CENTS) is None:
             raise ShopError("Toleranz bei Preisänderung: ganze Cent, 0 bis 100 €.")
+        if field == "cart_max_quantity" and _cents(value, minimum=1, maximum=MAX_CART_QUANTITY) is None:
+            raise ShopError(f"Höchste Menge je Position: 1 bis {MAX_CART_QUANTITY}.")
+        if field == "cart_expiry_days" and _cents(value, minimum=1, maximum=MAX_CART_EXPIRY_DAYS) is None:
+            raise ShopError(f"Warenkorb verfällt nach 1 bis {MAX_CART_EXPIRY_DAYS} Tagen.")
         if current[field] != value:
             after[field] = value
     if not after:
@@ -383,6 +396,7 @@ async def admin_view(db, config: dict, *, is_superadmin: bool, can_edit_access: 
             "fallback_shipping_cents": config["fallback_shipping_cents"],
             "min_price_cents": config["min_price_cents"],
             "price_tolerance_cents": config["price_tolerance_cents"],
+            "cart_max_quantity": config["cart_max_quantity"], "cart_expiry_days": config["cart_expiry_days"],
             "shipping_countries": list(SHIPPING_COUNTRIES),
             "tax_cleared": ({"at": tax["at"], "by": names.get(tax.get("by"), "unbekannt"), "reason": tax.get("reason")}
                             if tax else None),
@@ -397,5 +411,6 @@ async def admin_view(db, config: dict, *, is_superadmin: bool, can_edit_access: 
         "rights": {"can_set_public": bool(is_superadmin and tax), "can_set_tax": is_superadmin,
                    "can_edit_access": can_edit_access},
         "limits": {"public_markup_cents": MAX_PUBLIC_MARKUP_CENTS, "fallback_shipping_cents": MAX_FALLBACK_SHIPPING_CENTS,
-                   "min_price_cents": MAX_MIN_PRICE_CENTS, "price_tolerance_cents": MAX_PRICE_TOLERANCE_CENTS},
+                   "min_price_cents": MAX_MIN_PRICE_CENTS, "price_tolerance_cents": MAX_PRICE_TOLERANCE_CENTS,
+                   "cart_max_quantity": MAX_CART_QUANTITY, "cart_expiry_days": MAX_CART_EXPIRY_DAYS},
     }
