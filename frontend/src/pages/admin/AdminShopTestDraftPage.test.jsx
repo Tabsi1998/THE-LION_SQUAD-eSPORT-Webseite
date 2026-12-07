@@ -339,3 +339,23 @@ test("zeigt einen verständlichen Fehler, wenn nichts geladen werden kann", asyn
   show();
   expect(await screen.findByTestId("shop-test-draft-error")).toHaveTextContent("Zwei-Faktor nötig.");
 });
+
+test("Printful nennt keine Druckflächen: deutliche Warnung, Design nicht bestätigt (#2196)", async () => {
+  const unconfirmed = {
+    ...SENT,
+    deviations: [
+      { label: "Externe Kennung", sent: "lsw-test-td-1", printful: "lsw-test-td-1", level: "ok" },
+      { label: "Position 1: Flächen", sent: 5, printful: null, level: "error" },
+    ],
+    deviation_summary: { ok: 1, warn: 0, error: 1 },
+    design_unconfirmed: "Design nicht bestätigt: Printful meldet zu Position 1 keine Druckflächen, obwohl welche gesendet wurden.",
+  };
+  apiMock.get.mockResolvedValue({ data: overview({ drafts: [{ ...unconfirmed, id: "td-0" }] }) });
+  show();
+  const alert = await screen.findByTestId("shop-test-draft-design-unconfirmed");
+  expect(alert).toHaveAttribute("role", "alert");
+  expect(alert).toHaveTextContent("Design nicht bestätigt");
+  const row = screen.getAllByTestId("shop-test-draft-deviation").find((item) => item.textContent.includes("Position 1: Flächen"));
+  expect(row.dataset.level).toBe("error");
+  expect(row).toHaveTextContent("nicht bestätigt");
+});

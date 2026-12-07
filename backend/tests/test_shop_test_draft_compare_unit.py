@@ -22,6 +22,8 @@ URL_BACK = "https://lsw.example.test/api/shop/print-files/b/back.png"
 
 def record(placements=("front_dtf", "back_dtf")):
     urls = {"front_dtf": URL_FRONT, "back_dtf": URL_BACK}
+    urls.update({key: f"https://lsw.example.test/api/shop/print-files/c/{key}.png" for key in placements
+                 if key not in urls})
     return {"payload": {"external_id": "lswtest-0123456789abcdef01234567", "order_items": [{
         "external_id": "0" * 32, "catalog_variant_id": 11547, "quantity": 1,
         "placements": [{"placement": key, "technique": "dtfilm", "layers": [{"type": "file", "url": urls[key]}]}
@@ -59,11 +61,34 @@ def test_printful_copy_of_the_file_is_taken_not_wrong():
     assert row["level"] == "warn" and "Printful-Kopie" in row["label"] and row["printful"] == "files.cdn.printful.com"
 
 
-def test_no_placements_in_the_answer_is_a_hint_not_an_error():
-    rows = shop_test_drafts.compare(record(), answer([]))
+def test_no_placements_in_the_answer_means_the_design_is_not_confirmed():
+    # #2196: Allover-Trikot mit 5 Flächen - Printful nennt keine, im Entwurf waren alle Flächen weiß.
+    rows = shop_test_drafts.compare(record(("front", "back", "sleeve_left", "sleeve_right", "label_outside")),
+                                    answer([]))
     shown = levels(rows)
-    assert shown["Position 1: Flächen"] == "warn"
-    assert "error" not in shown.values()
+    assert shown["Position 1: Flächen"] == "error"
+    assert shop_test_drafts.unconfirmed_positions(rows) == [1]
+    view = shop_test_drafts.view({"state": "sent", "deviations": rows})
+    assert view["design_unconfirmed"].startswith("Design nicht bestätigt: Printful meldet zu Position 1 keine")
+    assert view["deviation_summary"]["error"] == 1
+
+
+def test_a_stored_comparison_from_before_2196_shows_the_warning_too():
+    stored = [{"label": "Externe Kennung", "sent": "lsw-x", "printful": "lsw-x", "level": "ok"},
+              {"label": "Position 1: Flächen", "sent": 5, "printful": None, "level": "warn"},
+              {"label": "Position 2: Flächen", "sent": 2, "printful": None, "level": "warn"}]
+    view = shop_test_drafts.view({"state": "sent", "deviations": stored})
+    assert "zu den Positionen 1, 2 keine Druckflächen" in view["design_unconfirmed"]
+    assert [row["level"] for row in view["deviations"]] == ["ok", "error", "error"]
+    assert view["deviation_summary"] == {"ok": 1, "warn": 0, "error": 2}
+
+
+def test_placements_reported_leave_no_warning():
+    rows = shop_test_drafts.compare(record(), answer([
+        {"placement": "front_dtf", "technique": "dtfilm", "file_urls": [URL_FRONT]},
+        {"placement": "back_dtf", "technique": "dtfilm", "file_urls": [URL_BACK]}]))
+    assert shop_test_drafts.unconfirmed_positions(rows) == []
+    assert shop_test_drafts.view({"state": "sent", "deviations": rows})["design_unconfirmed"] is None
 
 
 def test_costs_still_calculating_say_so():

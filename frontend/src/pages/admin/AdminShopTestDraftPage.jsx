@@ -77,12 +77,12 @@ function Section({ title, icon: Icon, children, testId, step }) {
   );
 }
 
-function Level({ level }) {
+function Level({ level, label }) {
   const meta = LEVELS[level] || LEVELS.open;
   const Icon = meta.icon;
   return (
     <span className={`inline-flex items-center gap-1 tls-type-small font-bold ${meta.className}`} data-level={level}>
-      <Icon className="w-3.5 h-3.5" aria-hidden="true" /> {meta.label}
+      <Icon className="w-3.5 h-3.5" aria-hidden="true" /> {label || meta.label}
     </span>
   );
 }
@@ -179,13 +179,25 @@ function Files({ files }) {
   );
 }
 
+// Printful nennt zu einer Position keine Druckflächen (#2196): das Design ist nicht bestätigt. Das steht nicht als
+// Prüfzeile neben „passen“, sondern als eigene Warnung über dem Abgleich.
+const NO_PLACEMENTS_ROW = /^Position \d+: Flächen$/;
+
 function Deviations({ draft }) {
   const rows = draft.deviations || [];
   const summary = draft.deviation_summary || {};
+  const unconfirmed = draft.design_unconfirmed;
   return (
     <div className="space-y-2" data-testid="shop-test-draft-deviations">
+      {unconfirmed && (
+        <div className="rounded-sm border border-warn/60 bg-warn/15 px-3 py-2 tls-type-small text-white/90 flex gap-2" role="alert"
+          data-testid="shop-test-draft-design-unconfirmed">
+          <XCircle className="w-4 h-4 shrink-0 mt-0.5 text-warn" aria-hidden="true" />
+          <span>{unconfirmed}</span>
+        </div>
+      )}
       <p className="tls-type-small flex flex-wrap gap-x-4 gap-y-1">
-        <span className="text-ok">{summary.ok || 0} passen</span>
+        <span className={unconfirmed ? "text-white/50" : "text-ok"}>{summary.ok || 0} passen</span>
         <span className={summary.warn ? "text-warn font-bold" : "text-white/50"}>{summary.warn || 0} prüfen</span>
         <span className={summary.error ? "text-warn font-bold" : "text-white/50"}>{summary.error || 0} falsch übergeben</span>
       </p>
@@ -197,7 +209,7 @@ function Deviations({ draft }) {
             <span className="text-white/60 break-all min-w-0">
               gesendet: {formatValue(row.label, row.sent)} · Printful: {formatValue(row.label, row.printful)}
             </span>
-            <Level level={row.level} />
+            <Level level={row.level} label={NO_PLACEMENTS_ROW.test(row.label) && row.printful == null ? "nicht bestätigt" : undefined} />
           </li>
         ))}
       </ul>
