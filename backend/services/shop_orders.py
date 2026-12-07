@@ -31,8 +31,7 @@ from pymongo.errors import DuplicateKeyError
 
 from models import new_id, now_utc
 from services import shop_catalog, shop_colors, shop_common, shop_config, shop_motifs, shop_options, shop_pricing
-from services import shop_order_status, shop_print_files
-from services.shop_order_events import EVENT_KIND, append_event, events_for  # noqa: F401 - Teil der Schnittstelle
+from services import shop_order_events, shop_order_status, shop_print_files
 from services.log_safe import log_safe
 from services.shop_common import ShopConflict, ShopError, assert_no_address
 from services.shop_fulfillment import FulfillmentProvider, short_external_id
@@ -48,6 +47,10 @@ KEY = re.compile(r"^[A-Za-z0-9_.:-]{8,128}$")
 GAMERTAG = re.compile(r"^[\w .\-]{2,24}$")
 PAYMENT_RULE_KEYS = ("dolibarr_payment_term_id", "reminder_days", "overdue_after_days", "cancel_procedure")
 LIST_FIELDS = {"_id": 0, "billing_address": 0, "shipping_address": 0, "request_hash": 0, "idempotency_key": 0}
+# Ereignisse liegen im Blatt-Modul ``shop_order_events`` (kein Import-Kreis mit der Statusmaschine, #1716) - hier
+# weitergereicht, damit bestehende Aufrufer ``shop_orders.append_event``/``events_for`` gleich bleiben.
+append_event = shop_order_events.append_event
+events_for = shop_order_events.events_for
 
 
 # Vereinsnummer im Druck (#2150, #1727): der Haken je Position im Checkout. Die Fassung des Texts steht mit Zeitpunkt an
