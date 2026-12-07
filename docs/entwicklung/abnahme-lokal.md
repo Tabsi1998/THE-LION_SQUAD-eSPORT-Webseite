@@ -108,7 +108,9 @@ ABNAHME=1 E2E_BASE_URL=http://127.0.0.1:23000 ABNAHME_SHOTS=../../lsw-art/screen
   npx playwright test e2e/abnahme --project=chromium --workers=1
 ```
 
-`e2e/abnahme/` spricht mit dem echten Server – keine nachgestellte API. `matchplan-abnahme.spec.js`: je Rolle (Admin,
+`e2e/abnahme/` spricht mit dem echten Server – keine nachgestellte API. `konto-abnahme.spec.js` (am PC und am Handy
+mit Touch): registrieren, Bestätigungslink aus der Mail-Warteschlange (`seed_abnahme.py --mail-link <adresse>`, versendet
+wird nichts), anmelden, abmelden, „Mein Bereich“ als Mitglied (`mitglied@…`) und ohne Mitgliedschaft. `matchplan-abnahme.spec.js`: je Rolle (Admin,
 Turnierleitung) und Turnier (vor Ort mit Vorschau-Baum, vor Ort live, online, Liga): Matchplan öffnen, dreimal
 zwischen „Matchplan“ und „Spiele“ wechseln, die Ansicht bleibt stehen; „Spiele“ ohne die alte Planung; keine
 Konsolenfehler und keine Antwort 4xx/5xx. `tables-schedule-abnahme.spec.js`: Rangliste (Liga, Gruppen), Spielplan
@@ -212,6 +214,22 @@ Bildschirmfotos: `adb exec-out screencap -p > bild.png`; eine saubere Statusleis
 (`adb shell settings put global sysui_demo_allowed 1`, dann `am broadcast -a com.android.systemui.demo -e command
 clock -e hhmm 1200` usw.). Die gelbe Warnleiste des Debug-Builds unten mit dem X schließen. Danach: Emulator zu,
 `mobile/android/` und die Platzhalter-Datei löschen (beide nicht im Repo).
+
+### App-Flow mit Maestro
+
+`mobile/e2e/start-anmeldung.yaml` spielt in der App durch: erster Start als Gast, falsches und richtiges Passwort,
+Turnier-Anmeldung, Neustart mit gespeicherter Sitzung. Voraussetzung ist der Aufbau oben (Stand, Emulator, Debug-Build,
+Metro auf den Stand) und [Maestro](https://maestro.mobile.dev/). Dann aus dem Repo-Ordner, mit denselben Variablen wie
+beim Stand:
+
+```bash
+bash scripts/app_e2e_android.sh    # seedet frisch; Bilder in .local-testing/abnahme/app-e2e/
+```
+
+Die Frage nach Benachrichtigungen lässt sich im Emulator nicht prüfen: Die App fragt dort nie
+(`PushService.getPushPermission`). Sie steht auf der [Geräte-Prüfliste](geraete-pruefliste.md).
+
+Für den Debug-Build braucht Gradle ein vollständiges JDK 17 (nicht nur die Java-Laufzeit).
 
 ## 4. Stoppen
 

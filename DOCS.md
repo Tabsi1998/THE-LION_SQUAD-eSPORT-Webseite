@@ -42,6 +42,8 @@ Was die Funktionen können und was ihr dafür einrichtet – zum Durchlesen, ohn
 | [PUBLIC_ROUTE_INVENTORY](PUBLIC_ROUTE_INVENTORY.md) | Öffentliche Seiten und Routen |
 | [Frontend](frontend/README.md) | Lokale Entwicklung und Build |
 | [Abnahme lokal](docs/entwicklung/abnahme-lokal.md) | Echter Server in Docker mit Testdaten, Browser-Abnahme ohne Nachstellen |
+| [Teststrategie](docs/entwicklung/teststrategie.md) | Testebenen für Website und App, Lücken, iOS-Entscheidung |
+| [Geräte-Prüfliste](docs/entwicklung/geraete-pruefliste.md) | Was nur ein echtes Android-Handy oder iPhone zeigt |
 | [Probelauf](docs/entwicklung/probelauf.md) | Drehbuch für die Generalprobe eines Event-Abends auf dem Abnahme-Stand |
 | [Zeitreise-Probe](docs/entwicklung/zeitreise.md) | Tests mit verstellter Uhr: Regel für Termine in Testdaten, wöchentliche Frühwarnung, lokal auf Knopfdruck |
 | [GitHub-Automatik](docs/entwicklung/github.md) | Workflows, PR-Titel, Website-Releases, README-Bilder, Vorlagen und Einstellungen |

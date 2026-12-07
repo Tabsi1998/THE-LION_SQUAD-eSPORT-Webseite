@@ -1,0 +1,8 @@
+# Die gelbe Warnleiste des Debug-Builds liegt über der Reiterleiste - mit ihrem X schließen.
+appId: at.lionsquad.app
+---
+- runFlow:
+    when:
+      visible: "Open debugger to view warnings."
+    commands:
+      - tapOn: { point: "92%,92%" }

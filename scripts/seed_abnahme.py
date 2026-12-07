@@ -22,15 +22,21 @@ Aufruf (der Stack läuft, siehe Anleitung):
 
     python scripts/seed_abnahme.py
 
+Den Bestätigungslink einer Registrierung liest die Konto-Abnahme aus der Mail-Warteschlange (versendet wird nichts):
+
+    python scripts/seed_abnahme.py --mail-link <adresse>
+
 Schreibt Kennungen und Anmeldedaten für die Browser-Tests nach `.local-testing/abnahme/state.json` (nicht im Repo).
 Mehrfach aufrufbar: Konten werden wiederverwendet, Turniere kommen jedes Mal neu dazu.
 """
 from __future__ import annotations
 
 import asyncio
+import html
 import json
 import os
 import pathlib
+import re
 import subprocess
 import sys
 from datetime import datetime, timedelta, timezone
@@ -85,17 +91,21 @@ FINAL=[W:G:1,W:G:2,W:LF:1,W:LF:2]"""
 
 # ---------------------------------------------------------------------------------------------------- auf dem Rechner
 
-def host_main() -> int:
+def host_main(mail_to: str | None = None) -> int:
     root = pathlib.Path(__file__).resolve().parents[1]
     compose = ["docker", "compose", "-p", PROJECT, "--env-file", str(root / ".env.abnahme.example"),
                "-f", str(root / "docker-compose.yml"), "-f", str(root / "docker-compose.abnahme.yml")]
     source = pathlib.Path(__file__).read_text(encoding="utf-8")
-    completed = subprocess.run([*compose, "exec", "-T", "backend", "python", "-", "--inside"], input=source,
+    extra = ["--mail-link", mail_to] if mail_to else []
+    completed = subprocess.run([*compose, "exec", "-T", "backend", "python", "-", "--inside", *extra], input=source,
                                text=True, encoding="utf-8", capture_output=True, cwd=root)
     sys.stderr.write(completed.stderr[-4000:])
     if completed.returncode != 0:
         sys.stdout.write(completed.stdout[-4000:])
         return completed.returncode
+    if mail_to:
+        sys.stdout.write(completed.stdout)
+        return 0
     marker = "ABNAHME-STATE "
     line = next((row for row in completed.stdout.splitlines() if row.startswith(marker)), None)
     if not line:
@@ -246,6 +256,12 @@ async def ensure_accounts(db) -> dict:
     users["calendar"] = await upsert("kalender", "kalender@abnahme.lionsquad.at", "Kalender Abnahme", "player", False)
     await db.users.update_one({"id": users["calendar"]["id"]}, {"$unset": {"calendar_subscribe_hint_seen_at": ""}})
     await db.calendar_feed_tokens.delete_many({"user_id": users["calendar"]["id"]})
+    # Konto-Abnahme: ein aktives Vereinsmitglied (erfundene Nummer) für „Mein Bereich“.
+    users["member"] = await upsert("mitglied", "mitglied@abnahme.lionsquad.at", "Mitglied Abnahme", "player", False)
+    await db.memberships.update_one({"user_id": users["member"]["id"]}, {
+        "$set": {"member_status": "active", "membership_type": "ordinary", "member_number": "ABN-0001", "member_since": "2025-01-01"},
+        "$setOnInsert": {"id": "abnahme-mitgliedschaft", "user_id": users["member"]["id"], "created_at": stamp},
+    }, upsert=True)
     return users
 
 
@@ -350,6 +366,7 @@ async def inside_main() -> None:
     # Spieler 1 (NeonFalke) spielt überall mit: eigene Spiele, „Nur meine“, „Deine Gruppe“, „Du“, Sieger-Moment.
     state["accounts"]["player"] = {"email": "spieler01@abnahme.lionsquad.at", "password": TEST_PASSWORD, "totp": None}
     state["accounts"]["guest"] = {"email": "gast@abnahme.lionsquad.at", "password": TEST_PASSWORD, "totp": None}
+    state["accounts"]["member"] = {"email": "mitglied@abnahme.lionsquad.at", "password": TEST_PASSWORD, "totp": None}
     state["accounts"]["calendar"] = {"email": "kalender@abnahme.lionsquad.at", "password": TEST_PASSWORD, "totp": None}
     try:
         game = await ensure_game(admin, db)
@@ -589,9 +606,24 @@ async def inside_main() -> None:
     print("ABNAHME-STATE " + json.dumps(state, ensure_ascii=False))
 
 
+async def mail_link(to: str) -> None:
+    """Den Link der letzten Bestätigungsmail an ``to`` aus der Warteschlange ausgeben - nur im Abnahme-Stand."""
+    ensure_abnahme_target(os.environ)
+    sys.path.insert(0, "/app")
+    from database import get_db
+
+    jobs = await get_db().mail_jobs.find({"to": to, "template_key": "email_verification"}, {"_id": 0, "html": 1}) \
+        .sort("created_at", -1).to_list(1)
+    found = re.search(r'/verify-email\?token=[^"\'<>\s]+', jobs[0]["html"]) if jobs else None
+    if not found:
+        raise SystemExit(f"Keine Bestätigungsmail an {to} in der Warteschlange")
+    print(html.unescape(found.group(0)))
+
+
 if __name__ == "__main__":
+    mail_to = sys.argv[sys.argv.index("--mail-link") + 1] if "--mail-link" in sys.argv else None
     if "--inside" in sys.argv:
         os.chdir("/app")
-        asyncio.run(inside_main())
+        asyncio.run(mail_link(mail_to) if mail_to else inside_main())
     else:
-        sys.exit(host_main())
+        sys.exit(host_main(mail_to))

@@ -1,0 +1,94 @@
+# LionsAPP im Android-Emulator gegen den lokalen Abnahme-Stand: Start als Gast, Anmeldung (erst falsch, dann richtig),
+# Turnier-Anmeldung, Neustart mit gespeicherter Sitzung. Aufruf über scripts/app_e2e_android.sh - nie gegen Produktion.
+# Die Frage nach Benachrichtigungen ist hier nicht prüfbar: im Emulator fragt die App nie (PushService.getPushPermission).
+appId: at.lionsquad.app
+---
+- launchApp:
+    clearState: true
+# Beim ersten Start übersetzt Metro das Bündel - darum die lange Frist.
+- extendedWaitUntil:
+    visible: "Willkommen"
+    timeout: 180000
+# Der Hinweis zum ersten Start (#918) kommt nach etwa 12 Sekunden.
+- extendedWaitUntil:
+    visible: "Schön, dass du da bist!"
+    timeout: 60000
+- takeScreenshot: 1a-erster-start-hinweis
+- tapOn: "Später.*"
+- runFlow: warnleiste-zu.yaml
+- assertVisible: "Gast"
+- takeScreenshot: 1b-start-als-gast
+
+- tapOn: "Anmelden"
+- tapOn: { text: "E-Mail", index: 1 }
+- inputText: ${EMAIL}
+- tapOn: { text: "Passwort", index: 1 }
+- inputText: "ganz-sicher-falsch-123"
+- hideKeyboard
+- tapOn: { text: "Anmelden", below: "Angemeldet bleiben.*" }
+- extendedWaitUntil:
+    visible: "Ungültige Zugangsdaten"
+    timeout: 30000
+- takeScreenshot: 2-falsches-passwort
+# Zurück und neu öffnen statt das Feld zu leeren: „eraseText“ blieb im Passwortfeld hängen.
+- tapOn: "Navigate up"
+- tapOn: "Anmelden"
+- tapOn: { text: "E-Mail", index: 1 }
+- inputText: ${EMAIL}
+- tapOn: { text: "Passwort", index: 1 }
+- inputText: ${PASSWORD}
+- hideKeyboard
+- tapOn: { text: "Anmelden", below: "Angemeldet bleiben.*" }
+- extendedWaitUntil:
+    visible: "Vereinsmitglied"
+    timeout: 60000
+- runFlow: warnleiste-zu.yaml
+- takeScreenshot: 3-angemeldet
+
+- tapOn: { id: "tab-events" }
+# Erst wenn die Liste geladen ist: ein Tipp während des Ladens kann ins Leere gehen.
+- extendedWaitUntil:
+    visible: "Turniere auch einzeln"
+    timeout: 60000
+- retry:
+    maxRetries: 2
+    commands:
+      - tapOn: { id: "events-header-search" }
+      - extendedWaitUntil:
+          visible: "Abbrechen"
+          timeout: 15000
+- inputText: "Kalender-Cup"
+- hideKeyboard
+- extendedWaitUntil:
+    visible: ${CUP}
+    timeout: 30000
+- tapOn: ${CUP}
+- extendedWaitUntil:
+    visible: "Zum Turnier anmelden"
+    timeout: 30000
+- runFlow: warnleiste-zu.yaml
+- tapOn: "Zum Turnier anmelden"
+- tapOn: { id: "register-sheet-consent" }
+- takeScreenshot: 4-anmeldeblatt
+- tapOn: { id: "tournament-register-submit" }
+# Je Konto einmal kommt vorher der Hinweis zur Sichtbarkeit für Freunde.
+- extendedWaitUntil:
+    visible: "Deine Freunde sehen das|Du bist angemeldet.*"
+    timeout: 30000
+- runFlow:
+    when:
+      visible: "Deine Freunde sehen das"
+    commands:
+      - tapOn: { id: "android:id/button1" }
+- extendedWaitUntil:
+    visible: "Du bist angemeldet.*"
+    timeout: 30000
+- takeScreenshot: 5-turnier-angemeldet
+
+- stopApp
+- launchApp:
+    stopApp: false
+- extendedWaitUntil:
+    visible: "Mitglied.*Abnahme"
+    timeout: 120000
+- takeScreenshot: 6-nach-neustart
