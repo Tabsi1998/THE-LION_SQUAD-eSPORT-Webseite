@@ -149,16 +149,18 @@ bestimmt nur der Server; eine Position mit Preis oder Rolle lehnt er ab.
   (`shop_orders._checked_line`: veröffentlicht, lieferbar, Pflichtoptionen, Mindestpreis, Gamertag nur für Mitglieder
   bei Produkten mit Gamertag) und dazu die **Sichtbarkeit**: Mitglieder legen „öffentlich“ und „nur Mitglieder“ in den
   Warenkorb, Nicht-Mitglieder nur „öffentlich“, „nur intern“ geht nie über den Warenkorb. Scheitert eine Position, bleibt
-  der alte Warenkorb.
+  der alte Warenkorb. **Vereinsnummer:** Der Warenkorb prüft Berechtigung und vergebene Nummer; den Haken der
+  Einwilligung verlangt erst die Kasse (`require_consent=False` im Warenkorb).
 - **Preise** (`view`): je Stück wie auf der Produktseite (`shop_pricing.display_price`, Aufschlag nur öffentlich), je
   Zeile und gesamt in ganzen Cent, mit dem Hinweis „zzgl. Versand, genauer Betrag an der Kasse“. Den Betrag mit Versand
   für eine Anschrift rechnet die Kasse (`quote_cart`, #1714), die Bestellung friert ihn ein.
 - **Mitgliederstatus:** Die Art des Kaufs kommt aus der Mitgliedschaft (`shop_access`). Weicht sie vom letzten Speichern
   ab, rechnet `view` neu und sagt es (`buyer_kind_changed`, `notices`); ein Gamertag fällt für Nicht-Mitglieder weg.
+  Auch `save` sagt es, wenn sich der Status seit dem letzten Speichern geändert hat.
 - **Nicht mehr bestellbar** (archiviert, gesperrt, nicht mehr sichtbar): Die Position bleibt mit Grund (`problem`) im
   Warenkorb und zählt nicht zur Summe (`all_orderable = false`).
 - **Einstellbar** unter Finanzen → Shop → Preise: höchste Menge je Position (`cart_max_quantity`, 1 bis 20, Vorgabe 20 –
-  gilt auch für Kasse und Bestellung) und Verfall (`cart_expiry_days`, 1 bis 365 Tage ohne Änderung, Vorgabe 30). Ein
+  je Variante über alle Positionen, `shop_orders.check_variant_totals`; gilt auch für Kasse und Bestellung) und Verfall (`cart_expiry_days`, 1 bis 365 Tage ohne Änderung, Vorgabe 30). Ein
   verfallener Warenkorb ist leer (`expired`).
 
 Die Routen für Käufer kommen mit den Shop-Seiten (#1712) – bis dahin erlaubt Regel 3 in

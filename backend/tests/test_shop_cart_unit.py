@@ -12,9 +12,9 @@ from mongomock_motor import AsyncMongoMockClient
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
 
 from models import now_utc  # noqa: E402
-from services import shop_cart, shop_config  # noqa: E402
+from services import shop_cart, shop_config, shop_orders  # noqa: E402
 from services.shop_common import ShopError  # noqa: E402
-from test_shop_model_unit import catalog, place  # noqa: E402
+from test_shop_model_unit import BILLING, SHIPPING, catalog, place  # noqa: E402
 
 MEMBER = {"id": "konto-mitglied", "is_club_member": True}
 GUEST = {"id": "konto-gast"}
@@ -189,3 +189,34 @@ async def test_a_product_taken_offline_stays_in_the_cart_but_does_not_count(db):
     (line,) = cart["items"]
     assert line["orderable"] is False and line["problem"] and line["line_total_cents"] is None
     assert cart["items_total_cents"] == 0 and cart["item_count"] == 0 and cart["all_orderable"] is False
+
+
+# ---------------------------------------------------------------- Nachbesserung nach QA (#2802)
+
+@pytest.mark.asyncio
+async def test_the_quantity_limit_counts_the_same_variant_over_all_lines(db):
+    _product, variant = await shop(db)
+    await settings(db, cart_max_quantity=3)
+    two_lines = [{"variant_id": variant["id"], "quantity": 2}, {"variant_id": variant["id"], "quantity": 2}]
+    with pytest.raises(ShopError, match="höchstens 3 Stück"):
+        await shop_cart.save(db, MEMBER, two_lines)
+    with pytest.raises(ShopError, match="höchstens 3 Stück"):
+        await shop_orders.place_order(
+            db, user_id="konto-1", idempotency_key="zwei-zeilen-1", buyer_kind="member", lines=two_lines,
+            shipping_estimate_cents=590, billing_address=dict(BILLING), shipping_address=dict(SHIPPING),
+            actor_id="konto-1")
+    cart = await shop_cart.save(db, MEMBER, [{"variant_id": variant["id"], "quantity": 1},
+                                             {"variant_id": variant["id"], "quantity": 2}])
+    assert cart["item_count"] == 3
+
+
+@pytest.mark.asyncio
+async def test_saving_after_a_status_change_still_tells_the_buyer(db):
+    _product, variant = await shop(db, visibility="public", personalization="none")
+    await shop_cart.save(db, GUEST, [{"variant_id": variant["id"], "quantity": 1}])
+    now_member = {**GUEST, "is_club_member": True}
+    cart = await shop_cart.save(db, now_member, [{"variant_id": variant["id"], "quantity": 2}])
+    assert cart["buyer_kind"] == "member" and cart["buyer_kind_changed"] is True
+    assert cart["notices"][0] == shop_cart.CHANGED_TO["member"]
+    again = await shop_cart.save(db, now_member, [{"variant_id": variant["id"], "quantity": 1}])
+    assert again["buyer_kind_changed"] is False and again["notices"] == []

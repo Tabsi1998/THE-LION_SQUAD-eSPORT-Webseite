@@ -99,6 +99,17 @@ def _lines(raw: Any, *, consent: bool = True) -> list[dict]:
     return out
 
 
+def check_variant_totals(lines: list[dict], config: dict) -> None:
+    """Die Höchstmenge gilt je Variante über alle Positionen (QA #2802) - zwei Positionen derselben Variante umgehen
+    sie nicht."""
+    limit = config.get("cart_max_quantity") or shop_config.DEFAULT_CART_MAX_QUANTITY
+    totals: dict[str, int] = {}
+    for line in lines:
+        totals[line["variant_id"]] = totals.get(line["variant_id"], 0) + line["quantity"]
+    if any(total > limit for total in totals.values()):
+        raise ShopError(f"Von einem Artikel gehen höchstens {limit} Stück in eine Bestellung.")
+
+
 def _payment_rules(raw: Any) -> dict | None:
     if raw is None:
         return None
@@ -159,7 +170,8 @@ async def _freeze_legacy_designs(db, product: dict, variant: dict, line: dict, p
     return out
 
 
-async def _print_number(db, product: dict, line: dict, position: int, buyer_kind: str, user_id: str) -> str | None:
+async def _print_number(db, product: dict, line: dict, position: int, buyer_kind: str, user_id: str, *,
+                        require_consent: bool = True) -> str | None:
     """Die Vereinsnummer einer Position (#2150): nur bei Produkten, die sie drucken, nur für berechtigte Mitglieder mit
     vergebener Wunschnummer (``jersey_numbers.print_number`` - der Server liest sie, nie die Anfrage) und nur mit
     Einwilligung. Sonst eine klare Ablehnung; die Nummer selbst steht in keiner Meldung und keinem Log."""
@@ -174,7 +186,8 @@ async def _print_number(db, product: dict, line: dict, position: int, buyer_kind
     number = await jersey_numbers.print_number(db, user_id)
     if number is None:
         raise ShopError(f"Position {position}: {NUMBER_MISSING}")
-    if not line.get("number_consent"):
+    if require_consent and not line.get("number_consent"):
+        # Der Haken gehört an die Kasse; der Warenkorb (#1713) prüft nur Berechtigung und Nummer.
         raise ShopError(f"Position {position}: {NUMBER_NO_CONSENT}")
     return number
 
@@ -202,7 +215,7 @@ async def _freeze_designs(db, product: dict, variant: dict, line: dict, position
 
 
 async def _checked_line(db, line: dict, position: int, buyer_kind: str, config: dict, *,
-                        user_id: str | None) -> dict:
+                        user_id: str | None, require_consent: bool = True) -> dict:
     """Die Vorprüfung einer Position - dieselbe für Kasse (``quote_cart``) und Bestellung (``place_order``, #2135):
     veröffentlicht, aktiv, nicht gesperrt, bei Printful lieferbar, Pflichtoptionen gewählt (#2158), Preis übernommen
     und nicht unter dem Mindestpreis, Gamertag nur, wo er erlaubt ist, Vereinsnummer nur mit Berechtigung, Nummer und
@@ -235,7 +248,7 @@ async def _checked_line(db, line: dict, position: int, buyer_kind: str, config: 
         _not_orderable(position, product, variant, "kein Preis übernommen")
     if unit < config["min_price_cents"]:
         _not_orderable(position, product, variant, "Preis unter dem Mindestpreis")
-    number = await _print_number(db, product, line, position, buyer_kind, user_id)
+    number = await _print_number(db, product, line, position, buyer_kind, user_id, require_consent=require_consent)
     return {"variant": variant, "product": product, "mapping": mapping or {}, "unit_price_cents": int(unit),
             "options": options, "markup_cents": shop_config.markup_cents(config, buyer_kind, product),
             "quantity": line["quantity"], "number": number}
@@ -336,6 +349,7 @@ async def place_order(db, *, user_id: str, idempotency_key: str, buyer_kind: str
     # Die Einstellungen (Aufschlag, Ersatzpauschale) einmal lesen und mit einfrieren - eine spätere Änderung wirkt nicht
     # zurück.
     config = await shop_config.load(db)
+    check_variant_totals(clean_lines, config)
     # Ohne Anbieter wie bisher: der Versand steht vor dem Einfrieren fest (keine Pauschale - keine Bestellung).
     shipping_cents = shop_config.shipping_cents(config, estimate) if provider is None else None
     order_id, now = new_id(), now_utc().isoformat()
@@ -406,6 +420,7 @@ async def quote_cart(db, lines: list, *, provider: FulfillmentProvider | None, c
     clean = _lines(lines)
     shop_config.check_shipping_country(country)
     config = await shop_config.load(db)
+    check_variant_totals(clean, config)
     rows = [await _checked_line(db, line, position, buyer_kind, config, user_id=user_id)
             for position, line in enumerate(clean, start=1)]
     return await shop_pricing.quote_lines(db, rows, provider=provider, country=country, zip_code=zip_code,

@@ -26,7 +26,7 @@ from models import now_utc
 from services import shop_access, shop_config, shop_pricing
 from services.date_text import as_utc
 from services.shop_common import ShopError
-from services.shop_orders import _checked_line, _lines
+from services.shop_orders import _checked_line, _lines, check_variant_totals
 
 MEMBER, PUBLIC = "member", "public"
 CHANGED_TO = {MEMBER: "Du bist jetzt als Mitglied angemeldet - die Preise sind neu berechnet.",
@@ -45,7 +45,8 @@ async def buyer_kind(db, user: dict) -> str:
 
 async def _checked(db, line: dict, position: int, kind: str, config: dict, user_id: str) -> dict:
     """Die Vorprüfung von Kasse und Bestellung plus die Sichtbarkeit je Konto."""
-    checked = await _checked_line(db, line, position, kind, config, user_id=user_id)
+    # Die Einwilligung für die Vereinsnummer gibt es erst an der Kasse (#2150) - hier nur Berechtigung und Nummer.
+    checked = await _checked_line(db, line, position, kind, config, user_id=user_id, require_consent=False)
     if checked["product"].get("visibility") not in VISIBLE_FOR[kind]:
         raise ShopError(NOT_VISIBLE.format(position=position))
     return checked
@@ -67,11 +68,19 @@ async def save(db, user: dict, items: Any) -> dict:
     clean = _lines(items, consent=False) if items else []  # die Einwilligung (#2150) gibt es nur an der Kasse
     config = await shop_config.load(db)
     kind = await buyer_kind(db, user)
+    check_variant_totals(clean, config)
     for position, line in enumerate(clean, start=1):
         await _checked(db, line, position, kind, config, user["id"])
+    before = await _load(db, user["id"]) or {}
     cart = {"user_id": user["id"], "items": clean, "buyer_kind": kind, "updated_at": now_utc().isoformat()}
     await db.shop_carts.update_one({"user_id": user["id"]}, {"$set": cart}, upsert=True)
-    return await view(db, user)
+    result = await view(db, user)
+    if before.get("items") and before.get("buyer_kind") not in (None, kind):
+        # Der Status hat sich seit dem letzten Speichern geändert, ohne dass der Warenkorb angezeigt wurde - auch dann
+        # erfährt es der Käufer (QA #2802).
+        result["buyer_kind_changed"] = True
+        result["notices"] = [CHANGED_TO[kind], *result["notices"]]
+    return result
 
 
 async def clear(db, user_id: str) -> None:
