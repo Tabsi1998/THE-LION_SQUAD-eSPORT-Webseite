@@ -343,6 +343,12 @@ async def test_a_price_rise_within_the_tolerance_is_released_above_it_the_order_
                if event["kind"] == "order.price_changed"]
     assert len(changed) == 1 and changed[0]["data"] == {"frozen_cents": 1764, "estimate_cents": 1824,
                                                         "difference_cents": 60, "tolerance_cents": 50}
+    # Auch im Statusverlauf (#1716, QA): von, nach, Quelle und Version - wie jeder andere Übergang.
+    (status_event,) = [event for event in await shop_orders.events_for(db, placed["id"])
+                       if event["kind"] == "order.status"]
+    assert status_event["event_key"] == f"status:{stored['status_version']}"
+    assert status_event["data"] == {"from": "placed", "to": "price_changed", "source": "system",
+                                    "reason": shop_orders.PRICE_CHANGED_REASON, "version": stored["status_version"]}
     # Wartet sie schon auf die Leitung, fragt eine weitere Prüfung Printful nicht noch einmal.
     fake.calls.clear()
     again = await shop_orders.recheck_before_release(db, placed["id"], provider=provider, actor_id="system:test")

@@ -79,20 +79,26 @@ TRANSITIONS: dict[str, frozenset[str]] = {
     AWAITING_PAYMENT: frozenset({PAID, CANCELLED, EXPIRED, FAILED}),
     PAID: frozenset({AWAITING_RELEASE, PRICE_CHANGED, CANCELLED, FAILED}),
     AWAITING_RELEASE: frozenset({PRINTFUL_DRAFT, PRICE_CHANGED, CANCELLED, FAILED}),
-    # Die Leitung entscheidet: zum neuen Preis freigeben oder stornieren.
-    PRICE_CHANGED: frozenset({AWAITING_RELEASE, CANCELLED}),
+    # Die Leitung entscheidet: zum neuen Preis freigeben oder stornieren. Unbezahlt geht es zurück zur Zahlung.
+    PRICE_CHANGED: frozenset({AWAITING_PAYMENT, AWAITING_RELEASE, CANCELLED}),
     PRINTFUL_DRAFT: frozenset({CONFIRMED, CANCELLED, FAILED}),
     # Printful meldet „in Produktion“ nicht immer - „versendet“ darf direkt folgen.
     CONFIRMED: frozenset({IN_PRODUCTION, SHIPPED, CANCELLED, FAILED}),
     IN_PRODUCTION: frozenset({SHIPPED, FAILED}),
     SHIPPED: frozenset({DELIVERED, RETURNED, FAILED}),
     DELIVERED: frozenset({RETURNED}),
-    # Nach einem Fehler (angehalten, abgelehnt) prüft Finanzen: erneut freigeben oder stornieren.
-    FAILED: frozenset({AWAITING_RELEASE, CANCELLED}),
+    # Nach einem Fehler (angehalten, abgelehnt) prüft Finanzen: erneut freigeben oder stornieren; unbezahlt zurück zur
+    # Zahlung.
+    FAILED: frozenset({AWAITING_PAYMENT, AWAITING_RELEASE, CANCELLED}),
     RETURNED: frozenset(),
     CANCELLED: frozenset(),
     EXPIRED: frozenset(),
 }
+
+# Zur Produktion nur bezahlt (QA #2795): Diese Stände setzen ``paid_at`` voraus, das der Übergang nach „bezahlt“
+# setzt. So führt kein Umweg über „Fehler“ oder „Preis geändert“ eine unbezahlte Bestellung zu Printful.
+REQUIRES_PAYMENT = frozenset({AWAITING_RELEASE, PRINTFUL_DRAFT})
+NOT_PAID = "Die Bestellung ist noch nicht bezahlt - erst nach dem Zahlungseingang geht sie in die Freigabe."
 
 TERMINAL = frozenset(state for state, targets in TRANSITIONS.items() if not targets)
 # Abgeschlossen für Aufbewahrung und Dateien: kein Auftrag braucht die Bestellung mehr.
@@ -155,10 +161,15 @@ async def transition(db, order_id: str, target: str, *, actor_id: str | None, so
         raise ShopConflict(STALE)
     if not allowed(current, target):
         raise ShopError(f"Von „{label(current)}“ nach „{label(target)}“ geht es nicht.")
+    if target in REQUIRES_PAYMENT and not order.get("paid_at"):
+        raise ShopError(NOT_PAID)
     now = now_utc().isoformat()
+    changes = {"status": target, "status_changed_at": now, "updated_at": now}
+    if target == PAID:
+        changes["paid_at"] = now
     updated = await db.shop_orders.find_one_and_update(
         {"id": order_id, "status": current, **version_filter(version)},
-        {"$set": {"status": target, "status_changed_at": now, "updated_at": now}, "$inc": {"status_version": 1}},
+        {"$set": changes, "$inc": {"status_version": 1}},
         return_document=ReturnDocument.AFTER)
     if updated:
         updated.pop("_id", None)  # ohne Projektion: mongomock liefert mit ``{"_id": 0}`` und AFTER nichts
@@ -169,8 +180,13 @@ async def transition(db, order_id: str, target: str, *, actor_id: str | None, so
         logger.warning("[shop-order-status] transition lost the race: order=%s target=%s", log_safe(order_id),
                        log_safe(target))
         raise ShopConflict(STALE)
-    new_version = version + 1
-    await append_event(db, order_id, "order.status", actor_id=actor_id, event_key=f"status:{new_version}",
-                       data={"from": current, "to": target, "source": source, "reason": clean_reason,
-                             "version": new_version})
+    await record(db, order_id, current, target, version + 1, actor_id=actor_id, source=source, reason=clean_reason)
     return updated, True
+
+
+async def record(db, order_id: str, current: str | None, target: str, version: int, *, actor_id: str | None,
+                 source: str, reason: str | None) -> None:
+    """Das Ereignis ``order.status`` zu einem Übergang - auch für Übergänge, die ein anderer Schritt atomar mit eigenen
+    Feldern schreibt (``recheck_before_release`` → „Preis geändert“)."""
+    await append_event(db, order_id, "order.status", actor_id=actor_id, event_key=f"status:{version}",
+                       data={"from": current, "to": target, "source": source, "reason": reason, "version": version})

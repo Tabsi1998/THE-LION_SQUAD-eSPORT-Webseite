@@ -410,6 +410,7 @@ async def quote_cart(db, lines: list, *, provider: FulfillmentProvider | None, c
 
 # Aus diesen Ständen darf eine Bestellung ausgelöst werden. ``placed`` bleibt, bis #1718 die Zahlung prüft.
 RELEASABLE = (shop_order_status.PLACED, shop_order_status.PAID, shop_order_status.AWAITING_RELEASE)
+PRICE_CHANGED_REASON = "Printful schätzt teurer als die Toleranz - die Leitung entscheidet."
 STATE_CHANGED = "Der Stand der Bestellung hat sich während der Prüfung geändert - bitte erneut prüfen."
 CHECK_EVENTS = {"release": "order.price_checked", "hold": "order.price_changed", "retry": "order.price_check_retry",
                 "blocked": "order.price_check_blocked"}
@@ -461,6 +462,11 @@ async def recheck_before_release(db, order_id: str, *, provider: FulfillmentProv
     if check["decision"] in ("retry", "blocked"):
         event["reason"] = str(check.get("reason") or "")[:200]
     await append_event(db, order_id, CHECK_EVENTS[check["decision"]], actor_id=actor_id, data=event)
+    if check["decision"] == "hold":
+        # Auch dieser Übergang steht im Statusverlauf (QA #2795) - mit von, nach, Quelle und Version.
+        await shop_order_status.record(db, order_id, status, shop_order_status.PRICE_CHANGED,
+                                       shop_order_status.version_of(order) + 1, actor_id=actor_id, source="system",
+                                       reason=PRICE_CHANGED_REASON)
     if check["decision"] in ("hold", "blocked"):
         logger.warning("[shop-orders] order needs the board: order=%s decision=%s", log_safe(order_id),
                        log_safe(check["decision"]))

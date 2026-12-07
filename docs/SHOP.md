@@ -111,15 +111,18 @@ setzen `status` nie selbst.
 | `awaiting_payment` | wartet auf Zahlung | bezahlt, storniert, abgelaufen, Fehler |
 | `paid` | bezahlt | wartet auf Freigabe, Preis geändert, storniert, Fehler |
 | `awaiting_release` | wartet auf Freigabe | bei Printful angelegt, Preis geändert, storniert, Fehler |
-| `price_changed` | Preis geändert (#2135) | wartet auf Freigabe, storniert |
+| `price_changed` | Preis geändert (#2135) | wartet auf Zahlung, wartet auf Freigabe, storniert |
 | `printful_draft` | bei Printful angelegt | bestätigt, storniert, Fehler |
 | `confirmed` | bestätigt | in Produktion, versendet, storniert, Fehler |
 | `in_production` | in Produktion | versendet, Fehler |
 | `shipped` | versendet | zugestellt, Retoure, Fehler |
 | `delivered` | zugestellt | Retoure |
-| `failed` | Fehler | wartet auf Freigabe, storniert |
+| `failed` | Fehler | wartet auf Zahlung, wartet auf Freigabe, storniert |
 | `returned`, `cancelled`, `expired` | Retoure, storniert, abgelaufen | – (Endzustände) |
 
+- **Zur Produktion nur bezahlt:** „wartet auf Freigabe“ und „bei Printful angelegt“ verlangen `paid_at`, das der
+  Übergang nach „bezahlt“ setzt. Kein Umweg über „Fehler“ oder „Preis geändert“ bringt eine unbezahlte Bestellung zu
+  Printful; sie geht dann zurück nach „wartet auf Zahlung“.
 - **Zahlung getrennt:** Offen, teilweise bezahlt, überfällig und gutgeschrieben sind Stände der Dolibarr-Rechnung
   (#1717), keine Bestellstände. Nach `paid` geht es erst bei vollständiger Zahlung; „überfällig“ storniert nichts.
   `expired` setzt nur ein vom Betreiber ausdrücklich eingestelltes Storno.
@@ -129,7 +132,7 @@ setzen `status` nie selbst.
 - **Versionsprüfung:** Jeder Übergang erhöht `status_version` (ältere Bestellungen ohne Feld zählen als 0) und schreibt
   nur, wenn Stand und Version noch gelten. Ein veraltetes `expected_version` oder ein verlorenes Wettrennen ist
   `ShopConflict` – von zwei gleichzeitigen Übergängen gewinnt genau einer. Auch „Preis geändert“ aus der Prüfung vor
-  dem Auslösen erhöht die Version.
+  dem Auslösen erhöht die Version und schreibt `order.status` (Quelle `system`) – über `shop_order_status.record`.
 - **Verlauf:** Jeder Übergang hängt das Ereignis `order.status` an (`from`, `to`, `source`, `reason`, `version`; wer und
   wann trägt das Ereignis), einmalig je Version (`event_key = status:<version>`). Quellen: `system`, `finance`,
   `printful`, `dolibarr`, `buyer`. Finanzen ändert nur mit Grund.

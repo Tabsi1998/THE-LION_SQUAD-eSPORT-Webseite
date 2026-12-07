@@ -27,12 +27,15 @@ def db():
     return AsyncMongoMockClient()["shop_status"]
 
 
-async def order_in(db, state: str, *, order_id: str = "bestellung-1", version: int | None = 3) -> dict:
+async def order_in(db, state: str, *, order_id: str = "bestellung-1", version: int | None = 3,
+                   paid: bool = True) -> dict:
     await shop_schema.apply(db)
     doc = {"id": order_id, "user_id": "konto-1", "status": state, "idempotency_key": f"konto-1:{order_id}",
            "printful_external_id": f"lsw-{order_id}"}
     if version is not None:
         doc["status_version"] = version
+    if paid:
+        doc["paid_at"] = "2026-12-01T10:00:00+00:00"
     await db.shop_orders.insert_one(dict(doc))
     return doc
 
@@ -240,3 +243,35 @@ def test_gamertag_files_count_every_closed_state_as_done():
     for state in (status_machine.PAID, status_machine.PRINTFUL_DRAFT, status_machine.CONFIRMED,
                   status_machine.IN_PRODUCTION, status_machine.FAILED):
         assert state not in shop_gamertag.CLOSED_ORDER_STATES
+
+
+# ---------------------------------------------------------------- Zur Produktion nur bezahlt (QA #2795)
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("path", [
+    (status_machine.AWAITING_PAYMENT, status_machine.FAILED, status_machine.AWAITING_RELEASE),
+    (status_machine.PLACED, status_machine.PRICE_CHANGED, status_machine.AWAITING_RELEASE),
+    (status_machine.PLACED, status_machine.FAILED, status_machine.AWAITING_RELEASE),
+])
+async def test_an_unpaid_order_never_reaches_the_release_by_a_detour(db, path):
+    await order_in(db, path[0], paid=False)
+    for target in path[1:-1]:
+        await status_machine.transition(db, "bestellung-1", target, actor_id=None, source="system")
+    with pytest.raises(ShopError, match="noch nicht bezahlt"):
+        await status_machine.transition(db, "bestellung-1", path[-1], actor_id=None, source="system")
+    # Der Weg zurück zur Zahlung bleibt offen.
+    back, changed = await status_machine.transition(db, "bestellung-1", status_machine.AWAITING_PAYMENT,
+                                                    actor_id=None, source="system")
+    assert changed is True and back["status"] == status_machine.AWAITING_PAYMENT
+
+
+@pytest.mark.asyncio
+async def test_paid_sets_paid_at_and_opens_the_release(db):
+    await order_in(db, status_machine.AWAITING_PAYMENT, paid=False)
+    paid, _ = await status_machine.transition(db, "bestellung-1", status_machine.PAID, actor_id=None,
+                                              source="dolibarr")
+    assert paid["paid_at"]
+    await status_machine.transition(db, "bestellung-1", status_machine.FAILED, actor_id=None, source="system")
+    again, changed = await status_machine.transition(db, "bestellung-1", status_machine.AWAITING_RELEASE,
+                                                     actor_id=None, source="system")
+    assert changed is True and again["status"] == status_machine.AWAITING_RELEASE
