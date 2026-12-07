@@ -64,12 +64,39 @@ async function acceptNecessaryCookiesOnly(page) {
 }
 
 /**
+ * Erfolge, die das Konto seit dem letzten Besuch bekommen hat, als gesehen melden - wie „Überspringen“ in der Verleihung.
+ * Die Specs eines Abends spielen mit denselben Konten Turniere zu Ende, jeder Seed vergibt neue Stufen; die Website holt
+ * sie beim nächsten Besuch als Dialog „Während du weg warst“ nach (#2761), und der fängt jeden Klick ab (#2786). Die
+ * Verleihung selbst prüfen eigene Tests (e2e/ceremony-per-account.spec.js), hier steht sie nur im Weg.
+ */
+async function skipCeremonies(page) {
+  const cookies = await page.context().cookies();
+  const csrf = decodeURIComponent(cookies.find((cookie) => cookie.name === "csrf_token")?.value || "");
+  // Der Server nennt höchstens 100 offene Stufen je Abruf - darum bis keine mehr offen ist (mit Obergrenze).
+  for (let round = 0; round < 10; round += 1) {
+    const response = await page.request.get("/api/achievements/me/ceremony");
+    if (response.status() !== 200) return;
+    const unseen = (await response.json().catch(() => null))?.unseen || [];
+    if (!unseen.length) return;
+    const done = await page.request.post("/api/achievements/me/ceremony/seen", {
+      data: { codes: unseen.slice(0, 200) }, headers: csrf ? { "X-CSRF-Token": csrf } : {} });
+    expect(done.status(), await done.text()).toBe(200);
+  }
+}
+
+/**
  * Als `role` (Schlüssel in state.accounts) angemeldet sein: gespeicherte Sitzung, sonst neu anmelden. „anon“ bleibt
- * abgemeldet. Liest Cookies nur aus `.local-testing` (nicht im Repo).
+ * abgemeldet. Liest Cookies nur aus `.local-testing` (nicht im Repo). Offene Erfolge gelten danach als gesehen
+ * (``skipCeremonies``).
  */
 async function signIn(page, role) {
   await acceptNecessaryCookiesOnly(page);
   if (role === "anon") return;
+  await signInAccount(page, role);
+  await skipCeremonies(page);
+}
+
+async function signInAccount(page, role) {
   const account = state.accounts[role];
   const saved = readSession(role);
   if (saved.cookies?.length) {
