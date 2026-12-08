@@ -1660,5 +1660,6 @@ nie), Bestätigen mit Notschalter und Idempotenz, Dateien, Mockups, Signatur, je
 Rate-Limit. Produktverwaltung und Abgleich: `test_shop_products_unit.py` und `test_shop_products_flow.py`, ebenfalls
 gegen den Fake. Es gibt **keine** echten Aufrufe an Printful. Die Abnahme gegen das
 echte Printful (Entwurf und Schätzung anlegen, nicht bestätigen) macht der Obmann mit dem Testentwurf aus #2062
-(Abschnitt „Testentwurf an Printful“).
+(Abschnitt „Testentwurf an Printful“). Die drei Stufen samt Ablauf stehen in
+[Shop-Tests](entwicklung/shop-tests.md); `test_printful_contract_unit.py` hält Vertrag, Fake und Client zusammen.
 

@@ -52,6 +52,7 @@ nachstellen.
 | App: Frage nach Benachrichtigungen | die App fragt im Emulator nie | Geräte-Prüfliste; sonst ein Schalter nur für Testbuilds |
 | App: Push-Zustellung, Passkey, Kamera, App-Updates | Emulator ohne Play-Dienste | bleibt auf der Geräte-Prüfliste |
 | iOS | gar nicht getestet | siehe unten |
+| Shop: Kauf als Gast, Mitglied, Nicht-Mitglied; Webhooks mit echten Beispielen | Bestellweg nur in Teilen geprüft | [Shop-Tests](shop-tests.md), nach #1713 und #1720 |
 
 ## iOS: Entscheidung offen
 
