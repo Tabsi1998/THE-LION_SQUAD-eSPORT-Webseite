@@ -8,8 +8,9 @@ Druckdateien aus #2069 (Abschnitt „Druckvorlagen und Druckdateien“), Allover
 (Abschnitt „Allover: Hintergrund mit Ebenen“), der Testentwurf an Printful aus #2062 (Abschnitt
 „Testentwurf an Printful“) und der Bruttopreis aus der Kostenschätzung von Printful aus #2135 (Abschnitt
 [Bruttopreise](#bruttopreise-2135)), Teil des Epics #1699. Der Shop ist **von außen
-unsichtbar**: Es gibt keine Seiten für Mitglieder und nur eine öffentliche Route - die Druckdateien für Printful hinter
-einem Zufallsschlüssel; im Admin steht er unter Finanzen → Shop. Steuer (#1701) und die Shop-Seiten (#1712 ff.) folgen.
+unsichtbar**: Es gibt nur eine öffentliche Route - die Druckdateien für Printful hinter einem Zufallsschlüssel; im Admin
+steht er unter Finanzen → Shop. Seit #1714 gibt es die Kasse für angemeldete Käufer mit Shop-Zugang (Abschnitt
+[Kasse](#kasse-1714)). Steuer (#1701) und die Shop-Seiten (#1712 ff.) folgen.
 
 Code: `backend/services/shop_common.py` (Fehler, Anschriften, Protokoll, personenbezogene Felder),
 `shop_catalog.py` (Katalog), `shop_designs.py` (Druckdateien, #1708), `shop_motifs.py` (Motive mit Fassung für dunkle
@@ -164,9 +165,56 @@ bestimmt nur der Server; eine Position mit Preis oder Rolle lehnt er ab.
   je Variante über alle Positionen, `shop_orders.check_variant_totals`; gilt auch für Kasse und Bestellung) und Verfall (`cart_expiry_days`, 1 bis 365 Tage ohne Änderung, Vorgabe 30). Ein
   verfallener Warenkorb ist leer (`expired`).
 
-Die Routen für Käufer kommen mit den Shop-Seiten (#1712) – bis dahin erlaubt Regel 3 in
-`scripts/check-code-patterns.py` nur Shop-Routen für Finanzen. **Offen für #1714/#1729:** `place_order` prüft die
-Sichtbarkeit noch nicht selbst; vor der ersten Käufer-Route muss sie dort dazukommen.
+Seit #1714 prüft die gemeinsame Vorprüfung (`shop_orders._checked_line`) die **Sichtbarkeit selbst**
+(`shop_orders.VISIBLE_FOR`) – Warenkorb, Kasse (`quote_cart`) und Bestellung (`place_order`) gleich. Nur ein ausdrücklich
+interner Weg (`internal=True`, später Vereinsbestellung #1724 und Gewinn #1726) übergeht sie. Die Routen für Käufer stehen
+im Abschnitt [Kasse](#kasse-1714).
+
+### Kasse (#1714)
+
+`backend/services/shop_checkout.py`, Routen in `backend/routes/shop_buyer_routes.py`, Seiten `/shop/kasse` und
+`/shop/bestellung/<id>` (`frontend/src/pages/user/ShopCheckoutPage.jsx`, `ShopOrderPage.jsx`, Logik in
+`frontend/src/lib/shopCheckout.js`).
+
+- **Positionen nur aus dem eigenen Warenkorb.** Die Anfrage bringt Rechnungs- und Lieferanschrift, den Bestellschlüssel,
+  die Fassung der akzeptierten Bedingungen, die bestätigte Vorschau und je Position den Haken für die Vereinsnummer – nie
+  Variante, Preis, Art des Kaufs oder Gamertag (die Routen lehnen unbekannte Felder mit 422 ab).
+- **Anschriften:** Rechnung und Lieferung getrennt (Quelle `checkout`), Empfänger darf abweichen; Land nur Österreich
+  (`shop_checkout.COUNTRIES`), die PLZ prüft die Seite auf vier Ziffern. Vorschlag aus dem Konto oder aus Dolibarr fehlt
+  noch (siehe unten).
+- **Vorschau:** Trägt eine Position einen Gamertag oder druckt die Vereinsnummer, bestätigt der Käufer den gedruckten
+  Text (`preview_confirmed`); die Bestellung hält das in `checkout` fest.
+- **Bedingungen (#1702):** `shop_checkout.TERMS` ist ein **Platzhalter** (`draft = true`, Fassung `entwurf-1702`), bis die
+  Rechtstexte geprüft sind – dann Fassung, Titel und Adresse dort eintragen. Eine andere Fassung als die aktuelle lehnt
+  die Kasse ab; die Bestellung friert die akzeptierte ein (`checkout.terms_version`, `terms_draft`).
+- **Idempotenz:** Die Seite erzeugt je Bestellversuch einen Schlüssel und legt ihn in den Sitzungsspeicher – Doppelklick
+  und Reload schicken denselben. Der Server liefert dann die erste Bestellung (`created = false`), auch wenn der
+  Warenkorb schon leer ist; zwei gleichzeitige Klicks entscheidet der eindeutige Index. Erst nach der Bestellung gibt es
+  einen neuen Schlüssel.
+- **Warenkorb leeren:** Nach jeder erfolgreichen Bestellung (auch beim wiederholten Aufruf) ist der Warenkorb leer.
+- **Zahlung per Überweisung** (Entscheidung vom 07.12.2026): Zahlungsziel 14 Tage, Erinnerung nach 10 und 17 Tagen, Storno
+  nur von Hand – als `frozen.payment_rules` (`reminder_days`, `overdue_after_days`, `cancel_procedure = manual`). Die
+  Zusammenfassung nennt Betrag, Verwendungszweck (`LSW-` plus zehn Zeichen der Bestellung, bis die Rechnung aus Dolibarr
+  kommt, #1717), Zahlungsziel als Wiener Kalendertag und – wie der Zahlungs-QR (#1244) – Kontoinhaber, IBAN und BIC
+  aus Dolibarr mit Kopier-Zeilen und QR-Code. Die Bankdaten stehen nur in der Antwort, nie in der Datenbank; ohne
+  lesbares Konto gibt es den Hinweis auf die Rechnung. Der Versand beginnt erst nach Zahlungseingang.
+- **Betrag:** `POST /api/shop/checkout/quote` rechnet mit derselben Prüfung und Grundlage wie die Bestellung
+  (`quote_cart`); mit Printful-Schlüssel schätzt Printful, sonst gilt der Rückfall mit der Ersatzpauschale.
+
+| Route (Anmeldung **und** `require_shop_viewer()`) | Zweck |
+| --- | --- |
+| `GET /api/shop/cart`, `PUT /api/shop/cart` | Eigener Warenkorb (#1713) |
+| `GET /api/shop/checkout` | Warenkorb, Positionen mit Vorschau bzw. Vereinsnummer, Bedingungen, Zahlungsart |
+| `POST /api/shop/checkout/quote` | Betrag mit Versand für die Lieferanschrift – keine Datei |
+| `POST /api/shop/checkout/orders` | Bestellen aus dem eigenen Warenkorb |
+| `GET /api/shop/orders/mine/{order_id}` | Zusammenfassung der eigenen Bestellung – fremde sind 404 |
+
+Ohne Konto 401, ohne Shop-Zugang (Stufe) 404. Schreibende Routen sind je Konto gedrosselt (`shop_buyer_routes.LIMITS`)
+und nehmen höchstens 16 KB an (`body_limits`). Regel 3 in `scripts/check-code-patterns.py` gibt jede Käufer-Route einzeln
+frei (`BUYER_SHOP_ROUTES`) und verlangt beide Wächter.
+
+**Offen aus #1714:** Anschriften aus Konto bzw. Dolibarr vorschlagen (nur nach Zustimmung), die Vorschau als Bild (mit den
+Shop-Seiten #1712), die Rechnung in Dolibarr (#1717) und die geprüften Bedingungen (#1702).
 
 ### Indizes, Migration, Rückweg
 
@@ -228,7 +276,9 @@ die Rolle, andere über eine Freigabe. Matrix: [docs/ROLLEN.md](ROLLEN.md#shop-1
 und hängt an `require_area("finance")`. Öffentlich ist nur, was in `PUBLIC_SHOP_ROUTES` mit Methode, genauem Pfad,
 Datei und Begründung steht - bisher allein `GET /api/shop/print-files/{public_id}/{filename}` (#1708; seit #2069
 liefert sie auch die erzeugten Druckdateien aus `shop_print_files`). Jede andere
-öffentliche Shop-Route schlägt fehl, bis sie dort bewusst freigegeben wird (Shop-Seiten #1712).
+öffentliche Shop-Route schlägt fehl, bis sie dort bewusst freigegeben wird (Shop-Seiten #1712). Käufer-Routen (#1714)
+stehen einzeln in `BUYER_SHOP_ROUTES` unter `/api/shop/` und hängen an `get_current_user` und
+`shop_access.require_shop_viewer()` ([Kasse](#kasse-1714)).
 
 **Protokoll** (Betrieb → Ereignisse, Quelle Adminaktionen): `shop_common.record_admin_action` schreibt jede Aktion
 mit Person (`actor_id`), Ziel und Grund (Pflicht, eine Zeile, Mail-Adressen gekürzt) – nie mit Anschrift. Preis- und

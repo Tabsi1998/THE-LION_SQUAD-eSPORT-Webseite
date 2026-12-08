@@ -17,8 +17,14 @@ from io import BytesIO
 from PIL import Image, ImageDraw
 
 
-async def publish_unchecked(db, product_id: str) -> None:
-    await db.shop_products.update_one({"id": product_id}, {"$set": {"status": "active"}})
+async def publish_unchecked(db, product_id: str, *, visibility: str | None = None) -> None:
+    """Veröffentlichen ohne Prüfung - und sichtbar machen: seit #1714 prüft die Bestellung die Sichtbarkeit selbst,
+    ein „nur intern“-Produkt wäre nicht bestellbar. Ohne Angabe: personalisierte Produkte „nur Mitglieder“ (öffentlich
+    gibt es keine Personalisierung), alle anderen „öffentlich“."""
+    if visibility is None:
+        product = await db.shop_products.find_one({"id": product_id}, {"_id": 0, "personalization": 1}) or {}
+        visibility = "public" if product.get("personalization") in (None, "none") else "members"
+    await db.shop_products.update_one({"id": product_id}, {"$set": {"status": "active", "visibility": visibility}})
 
 
 def logo_png(width: int, height: int, color: tuple[int, int, int, int] = (255, 255, 255, 255)) -> bytes:

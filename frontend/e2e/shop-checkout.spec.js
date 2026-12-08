@@ -1,0 +1,161 @@
+const { test, expect } = require("@playwright/test");
+
+// Kasse des Shops (#1714): Anschrift, abweichender Empfänger, Vorschau des Gamertags bestätigen, Bedingungen akzeptieren,
+// bestellen - danach die Zusammenfassung mit Überweisung und Zahlungsziel. Doppelklick und Reload erzeugen keine zweite
+// Bestellung (derselbe Schlüssel). Ohne Shop-Zugang: „Den Shop gibt es gerade nicht.“ Server nachgestellt, Namen erfunden.
+
+const WIDTHS = [["handy", 390, 844], ["pc", 1440, 900]];
+const MEMBER = { id: "u-1", username: "testloewe", display_name: "Test Löwe", role: "player", is_club_member: true };
+const CART = {
+  buyer_kind: "member", buyer_kind_changed: false, item_count: 2, items_total_cents: 4980, all_orderable: true,
+  note: "zzgl. Versand, genauer Betrag an der Kasse", notices: [], expired: false, limits: { max_quantity: 20, expiry_days: 30 },
+  items: [{ position: 1, variant_id: "v-1", quantity: 2, gamertag: "Testlöwe", orderable: true, problem: null, product_id: "p-1",
+    product_title: "Löwen-Shirt", variant_label: "M, Schwarz", line_total_cents: 4980, price: { price_cents: 2490 } }],
+};
+const OVERVIEW = {
+  cart: CART, preview_positions: [1], number_positions: [], number_consent: { version: "2026-10-28", text: "Einwilligung" },
+  terms: { version: "entwurf-1702", draft: true, title: "Verkaufsbedingungen des Vereinsshops", url: null, text: "Platzhalter für die Bedingungen." },
+  countries: ["AT"], payment: { method: "transfer", due_days: 14, note: "Der Versand beginnt erst, wenn deine Zahlung eingegangen ist." },
+};
+
+function summary(body) {
+  return {
+    id: "o-1", status: "placed", status_label: "bestellt", created_at: "2026-12-09T10:00:00+00:00",
+    items: [{ position: 1, product_title: "Löwen-Shirt", variant_label: "M, Schwarz", variant_display: "Schwarz / M", quantity: 2, line_total_cents: 4980, gamertag: "Testlöwe" }],
+    amounts: { items_cents: 4980, markup_cents: 0, shipping_cents: 590, fees_cents: 0, total_cents: 5570, currency: "EUR" },
+    billing_address: body.billing_address, shipping_address: body.shipping_address,
+    payment: { method: "transfer", amount_cents: 5570, currency: "EUR", reference: "LSW-0A1B2C3D4E", due_date: "2026-12-23", due_days: 14,
+      bank: { name: "Testverein", iban: "AT611904300234573201", bic: "BKAUATWW" },
+      transfer: { name: "Testverein", iban: "AT611904300234573201", bic: "BKAUATWW", amount: 55.7, currency: "EUR", reference: "LSW-0A1B2C3D4E" },
+      bank_note: null, note: "Der Versand beginnt erst, wenn deine Zahlung eingegangen ist." },
+    terms: { version: "entwurf-1702", draft: true },
+  };
+}
+
+async function mockServer(page, state) {
+  await page.addInitScript(() => {
+    window.localStorage.setItem("tls_cookie_consent_v1", JSON.stringify({ essential: true, external_media: false, analytics: false, meta: false,
+      tiktok: false, saved_at: Date.now(), expires_at: Date.now() + 30 * 24 * 60 * 60 * 1000 }));
+  });
+  await page.route((url) => url.pathname.startsWith("/api/"), async (route) => {
+    const request = route.request();
+    const path = new URL(request.url()).pathname.replace(/^\/api/, "");
+    const json = (body, status = 200) => route.fulfill({ status, contentType: "application/json", body: JSON.stringify(body) });
+    if (path.startsWith("/changes")) return route.abort();
+    if (path === "/auth/me") return json(MEMBER);
+    if (path === "/settings/public") return json({ club_name: "THE LION SQUAD", domain: "lionsquad.at" });
+    if (path === "/shop/checkout") return state.closed ? json({ detail: "Diese Seite gibt es nicht." }, 404) : json(OVERVIEW);
+    if (path === "/shop/checkout/quote") {
+      state.quotes.push(request.postDataJSON());
+      return json({ source: "fallback", items_cents: 4980, shipping_cents: 590, fees_cents: 0, markup_cents: 0, total_cents: 5570, lines: [] });
+    }
+    if (path === "/shop/checkout/orders") {
+      const body = request.postDataJSON();
+      state.orders.push(body);
+      // Wie der Server: derselbe Schlüssel liefert dieselbe Bestellung.
+      await new Promise((resolve) => setTimeout(resolve, 300));
+      const created = !state.keys.has(body.idempotency_key);
+      state.keys.add(body.idempotency_key);
+      state.last = summary(body);
+      return json({ order: state.last, created });
+    }
+    if (path === "/shop/orders/mine/o-1") return json(state.last);
+    if (request.method() !== "GET") return json({ ok: true });
+    return json(/notifications|sponsors|partners|events|site-banners/.test(path) ? [] : {});
+  });
+}
+
+async function noSideScroll(page) {
+  const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
+  expect(overflow).toBeLessThanOrEqual(1);
+}
+
+for (const [label, width, height] of WIDTHS) {
+  test(`Kasse (${label}): Anschrift, Vorschau, Bedingungen, eine Bestellung, Überweisung`, async ({ page }) => {
+    await page.setViewportSize({ width, height });
+    const state = { quotes: [], orders: [], keys: new Set(), last: null };
+    await mockServer(page, state);
+    await page.goto("/shop/kasse");
+
+    await expect(page.getByTestId("checkout-cart")).toContainText("Löwen-Shirt");
+    await expect(page.getByTestId("checkout-terms-draft")).toBeVisible();
+    // Ohne Angaben: kein Aufruf, die Pflichtfelder sind genannt.
+    await page.getByTestId("checkout-submit").click();
+    await expect(page.getByTestId("checkout-error")).toContainText("Anschrift");
+    expect(state.orders).toHaveLength(0);
+
+    await page.getByTestId("checkout-billing-name").fill("Testperson Eins");
+    await page.getByTestId("checkout-billing-street").fill("Probegasse 1");
+    await page.getByTestId("checkout-billing-zip").fill("1010");
+    await page.getByTestId("checkout-billing-city").fill("Wien");
+    await page.getByTestId("checkout-separate").check();
+    await page.getByTestId("checkout-shipping-recipient").fill("Testperson Zwei");
+    await page.getByTestId("checkout-shipping-street").fill("Musterweg 2/3");
+    await page.getByTestId("checkout-shipping-zip").fill("80100");
+    await page.getByTestId("checkout-submit").click();
+    await expect(page.getByText("Die PLZ hat in Österreich vier Ziffern.")).toBeVisible();
+    await page.getByTestId("checkout-shipping-zip").fill("8010");
+    await page.getByTestId("checkout-shipping-city").fill("Graz");
+
+    await page.getByTestId("checkout-quote").click();
+    await expect(page.getByTestId("checkout-quote-total")).toContainText("55,70 €");
+    expect(state.quotes[0].shipping_address).toMatchObject({ recipient: "Testperson Zwei", zip: "8010", country: "AT" });
+
+    await expect(page.getByTestId("checkout-preview")).toContainText("Testlöwe");
+    await page.getByTestId("checkout-submit").click();
+    await expect(page.getByTestId("checkout-error")).toContainText("gedruckten Text");
+    await page.getByTestId("checkout-preview-ok").check();
+    await page.getByTestId("checkout-submit").click();
+    await expect(page.getByTestId("checkout-error")).toContainText("Bedingungen");
+    await page.getByTestId("checkout-terms").check();
+    await noSideScroll(page);
+
+    // Doppelklick: höchstens eine Anfrage, solange die erste läuft.
+    await page.getByTestId("checkout-submit").dblclick();
+    await expect(page.getByTestId("shop-order")).toBeVisible();
+    expect(state.orders).toHaveLength(1);
+    const body = state.orders[0];
+    expect(body).toMatchObject({ terms_version: "entwurf-1702", preview_confirmed: true,
+      billing_address: { name: "Testperson Eins", city: "Wien", country: "AT" }, shipping_address: { recipient: "Testperson Zwei", city: "Graz" } });
+    expect(JSON.stringify(body)).not.toMatch(/price|variant_id|buyer_kind/);
+
+    await expect(page.getByTestId("order-amount")).toHaveText("55,70 €");
+    await expect(page.getByTestId("order-reference")).toHaveText("LSW-0A1B2C3D4E");
+    await expect(page.getByTestId("order-due")).toHaveText("23.12.2026");
+    await expect(page.getByTestId("order-shipping-note")).toContainText("Zahlung");
+    await expect(page.getByTestId("invoice-transfer-o-1")).toContainText("Verwendungszweck");
+    await noSideScroll(page);
+
+    // Reload der Zusammenfassung: vom Server, keine neue Bestellung.
+    await page.reload();
+    await expect(page.getByTestId("order-total")).toHaveText("55,70 €");
+    expect(state.orders).toHaveLength(1);
+  });
+}
+
+test("Kasse: Reload nach dem Absenden schickt denselben Schlüssel - keine zweite Bestellung", async ({ page }) => {
+  const state = { quotes: [], orders: [], keys: new Set(), last: null };
+  await mockServer(page, state);
+  await page.goto("/shop/kasse");
+  // Der erste Versuch vor dem Reload hat seinen Schlüssel im Sitzungsspeicher hinterlassen - und kam beim Server an.
+  await page.evaluate(() => window.sessionStorage.setItem("tls.shop.checkout.key", "kasse-reload-0001"));
+  state.keys.add("kasse-reload-0001");
+  await page.getByTestId("checkout-billing-name").fill("Testperson Eins");
+  await page.getByTestId("checkout-billing-street").fill("Probegasse 1");
+  await page.getByTestId("checkout-billing-zip").fill("1010");
+  await page.getByTestId("checkout-billing-city").fill("Wien");
+  await page.getByTestId("checkout-preview-ok").check();
+  await page.getByTestId("checkout-terms").check();
+  await page.getByTestId("checkout-submit").click();
+  await expect(page.getByTestId("shop-order")).toBeVisible();
+  expect(state.orders.map((row) => row.idempotency_key)).toEqual(["kasse-reload-0001"]);
+  expect(await page.evaluate(() => window.sessionStorage.getItem("tls.shop.checkout.key"))).toBeNull();
+});
+
+test("Kasse ohne Shop-Zugang: der Shop verrät nichts", async ({ page }) => {
+  const state = { quotes: [], orders: [], keys: new Set(), last: null, closed: true };
+  await mockServer(page, state);
+  await page.goto("/shop/kasse");
+  await expect(page.getByTestId("checkout-missing")).toHaveText("Den Shop gibt es gerade nicht.");
+  await expect(page.getByTestId("checkout-submit")).toHaveCount(0);
+});

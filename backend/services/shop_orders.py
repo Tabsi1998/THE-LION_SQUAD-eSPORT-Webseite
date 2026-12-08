@@ -63,6 +63,11 @@ NUMBER_CONSENT_TEXT = ("Ich willige ein, dass meine Vereinsnummer auf diesen Art
 NUMBER_MEMBERS_ONLY = "die Vereinsnummer gibt es nur für Vereinsmitglieder."
 NUMBER_MISSING = ("du hast noch keine Vereinsnummer. Such dir zuerst unter „Meine Mitgliedschaft“ deine Nummer aus - "
                   "dann geht die Bestellung.")
+# Sichtbarkeit je Art des Kaufs (#1713, #1714): Mitglieder bestellen „öffentlich“ und „nur Mitglieder“,
+# Nicht-Mitglieder nur „öffentlich“. „Nur intern“ (Gewinne, Vereinsbestellungen) geht nie über Warenkorb oder Kasse -
+# dafür gibt es später eigene Wege mit ``internal=True`` (#1724, #1726).
+VISIBLE_FOR = {"member": ("public", "members"), "public": ("public",)}
+NOT_VISIBLE = "Position {position}: Diesen Artikel gibt es für dein Konto nicht."
 NUMBER_NO_CONSENT = ("für den Druck deiner Vereinsnummer brauchen wir deine Einwilligung - bitte den Haken bei der "
                      "Position setzen.")
 
@@ -125,6 +130,11 @@ def _request_hash(payload: dict) -> str:
 
 def _without_stamp(address: dict) -> dict:
     return {key: value for key, value in address.items() if key not in ("confirmed_at", "captured_at")}
+
+
+def _without_stamp_deep(checkout: dict) -> dict:
+    """Die Angaben der Kasse ohne Zeitpunkte - ein Reload derselben Bestellung trifft denselben Schlüssel."""
+    return {key: value for key, value in checkout.items() if not str(key).endswith("_at")}
 
 
 async def _existing(db, key: str) -> dict | None:
@@ -215,7 +225,7 @@ async def _freeze_designs(db, product: dict, variant: dict, line: dict, position
 
 
 async def _checked_line(db, line: dict, position: int, buyer_kind: str, config: dict, *,
-                        user_id: str | None, require_consent: bool = True) -> dict:
+                        user_id: str | None, require_consent: bool = True, internal: bool = False) -> dict:
     """Die Vorprüfung einer Position - dieselbe für Kasse (``quote_cart``) und Bestellung (``place_order``, #2135):
     veröffentlicht, aktiv, nicht gesperrt, bei Printful lieferbar, Pflichtoptionen gewählt (#2158), Preis übernommen
     und nicht unter dem Mindestpreis, Gamertag nur, wo er erlaubt ist, Vereinsnummer nur mit Berechtigung, Nummer und
@@ -249,15 +259,19 @@ async def _checked_line(db, line: dict, position: int, buyer_kind: str, config: 
     if unit < config["min_price_cents"]:
         _not_orderable(position, product, variant, "Preis unter dem Mindestpreis")
     number = await _print_number(db, product, line, position, buyer_kind, user_id, require_consent=require_consent)
+    if not internal and product.get("visibility") not in VISIBLE_FOR.get(buyer_kind, ()):
+        # Die Sichtbarkeit prüft die Bestellung selbst (QA #2802) - nicht erst Warenkorb oder Route. Zuletzt, damit die
+        # genaueren Gründe (Gamertag, Vereinsnummer) zuerst genannt werden; Dateien entstehen hier noch keine.
+        raise ShopError(NOT_VISIBLE.format(position=position))
     return {"variant": variant, "product": product, "mapping": mapping or {}, "unit_price_cents": int(unit),
             "options": options, "markup_cents": shop_config.markup_cents(config, buyer_kind, product),
             "quantity": line["quantity"], "number": number}
 
 
 async def _freeze_line(db, line: dict, position: int, buyer_kind: str, config: dict, *, user_id: str, order_id: str,
-                       item_id: str, now: str | None = None) -> tuple[dict, dict]:
+                       item_id: str, now: str | None = None, internal: bool = False) -> tuple[dict, dict]:
     """Eine Position einfrieren. Liefert (Position, Vorprüfung) - die Vorprüfung braucht die Schätzung."""
-    checked = await _checked_line(db, line, position, buyer_kind, config, user_id=user_id)
+    checked = await _checked_line(db, line, position, buyer_kind, config, user_id=user_id, internal=internal)
     variant, product, mapping = checked["variant"], checked["product"], checked["mapping"] or None
     unit, options, number = checked["unit_price_cents"], checked["options"], checked["number"]
     if not product.get("placements") and product.get("design_key"):
@@ -311,7 +325,8 @@ async def _discard(db, order_id: str) -> None:
 async def place_order(db, *, user_id: str, idempotency_key: str, buyer_kind: str, lines: list,
                       shipping_estimate_cents: int | None, billing_address: dict, shipping_address: dict,
                       actor_id: str, payment_rules: dict | None = None,
-                      provider: FulfillmentProvider | None = None) -> tuple[dict, bool]:
+                      provider: FulfillmentProvider | None = None, checkout: dict | None = None,
+                      internal: bool = False) -> tuple[dict, bool]:
     """Eine Bestellung anlegen und alles einfrieren. Liefert (Bestellung, neu angelegt).
 
     **Bruttopreis (#2135):** mit ``provider`` schätzt Printful den ganzen Warenkorb (``shop_pricing.order_prices``:
@@ -326,7 +341,11 @@ async def place_order(db, *, user_id: str, idempotency_key: str, buyer_kind: str
     nur, wenn die Schätzung ausdrücklich 0 ist (``frozen.price_source = "fallback"``).
 
     Je Position und Druckfläche wird genau eine Druckdatei eingefroren (#2069) - mit Gamertag eine eigene. Kommt die
-    Bestellung nicht zustande, sind diese eigenen Dateien wieder weg (``shop_print_files.discard_order_files``)."""
+    Bestellung nicht zustande, sind diese eigenen Dateien wieder weg (``shop_print_files.discard_order_files``).
+
+    **Sichtbarkeit** (#1714): jede Position muss für die Art des Kaufs sichtbar sein (``VISIBLE_FOR``) - „nur intern“
+    nie. Nur ein ausdrücklich interner Weg (``internal=True``, später Vereinsbestellung und Gewinn) übergeht das.
+    ``checkout``: was die Kasse festhält (Fassung der Bedingungen, bestätigte Vorschau, Zahlungsziel) - ohne Anschrift."""
     if not user_id:
         raise ShopError("Ohne Konto keine Bestellung.")
     if not KEY.match(str(idempotency_key or "")):
@@ -342,10 +361,18 @@ async def place_order(db, *, user_id: str, idempotency_key: str, buyer_kind: str
     shipping = shop_common.shipping_address(shipping_address)
     shop_config.check_shipping_country(shipping["country"])
     rules = _payment_rules(payment_rules)
+    if checkout is not None:
+        if not isinstance(checkout, dict):
+            raise ShopError("Kasse: unbekannte Angaben.")
+        assert_no_address(checkout, where="Kasse")
+        checkout = json.loads(json.dumps(checkout))
     key = f"{user_id}:{idempotency_key}"
     request_hash = _request_hash({"user_id": user_id, "buyer_kind": buyer_kind, "lines": clean_lines,
                                   "shipping_estimate_cents": estimate, "billing": _without_stamp(billing),
-                                  "shipping": _without_stamp(shipping), "payment_rules": rules})
+                                  "shipping": _without_stamp(shipping), "payment_rules": rules,
+                                  # Nur wenn gesetzt - Schlüssel älterer Aufrufe bleiben gleich.
+                                  **({"checkout": _without_stamp_deep(checkout)} if checkout is not None else {}),
+                                  **({"internal": True} if internal else {})})
     existing = await _existing(db, key)
     if existing:
         return await _same_order(db, existing, request_hash)
@@ -361,7 +388,7 @@ async def place_order(db, *, user_id: str, idempotency_key: str, buyer_kind: str
     # abgebrochenes, halb geschriebenes insert_many), räumt diese Bestellung ihre eigenen Positionen und Dateien weg.
     try:
         frozen_lines = [await _freeze_line(db, line, index, buyer_kind, config, user_id=user_id, order_id=order_id,
-                                           item_id=new_id(), now=now)
+                                           item_id=new_id(), now=now, internal=internal)
                         for index, line in enumerate(clean_lines, start=1)]
         items = [item for item, _checked in frozen_lines]
         # Dieselbe Grundlage wie die Kasse (``quote_cart``): je Position die Grunddateien der Variante (#2135, B3).
@@ -395,6 +422,7 @@ async def place_order(db, *, user_id: str, idempotency_key: str, buyer_kind: str
         "billing_address": billing, "shipping_address": shipping,
         "printful_external_id": short_external_id(), "printful_order_id": None,
         "item_count": len(items), "created_at": now, "updated_at": now,
+        **({"checkout": checkout} if checkout is not None else {}),
     }
     # Erst die Positionen (oben), dann die Bestellung: gewinnt eine gleichzeitige Anfrage das Rennen um den Schlüssel,
     # räumt diese ihre eigenen (noch zu keiner Bestellung gehörenden) Positionen und Druckdateien weg.
@@ -413,7 +441,7 @@ async def place_order(db, *, user_id: str, idempotency_key: str, buyer_kind: str
 
 async def quote_cart(db, lines: list, *, provider: FulfillmentProvider | None, country: str, zip_code: str,
                      buyer_kind: str = "member", user_id: str | None = None,
-                     shipping_estimate_cents: int | None = None) -> dict:
+                     shipping_estimate_cents: int | None = None, internal: bool = False) -> dict:
     """Der Betrag an der Kasse vor dem Bestellen (#2135, Vertrag für #1712/#1714): Positionen wie im Warenkorb
     (Variante, Menge, Gamertag - nie ein Preis), **dieselbe Vorprüfung** wie ``place_order`` (``_checked_line``:
     lieferbar, Mindestpreis, Pflichtoptionen …) und **dieselbe Grundlage** (``shop_pricing.quote_lines``: je Position
@@ -425,7 +453,7 @@ async def quote_cart(db, lines: list, *, provider: FulfillmentProvider | None, c
     shop_config.check_shipping_country(country)
     config = await shop_config.load(db)
     check_variant_totals(clean, config)
-    rows = [await _checked_line(db, line, position, buyer_kind, config, user_id=user_id)
+    rows = [await _checked_line(db, line, position, buyer_kind, config, user_id=user_id, internal=internal)
             for position, line in enumerate(clean, start=1)]
     return await shop_pricing.quote_lines(db, rows, provider=provider, country=country, zip_code=zip_code,
                                           config=config, shipping_estimate_cents=shipping_estimate_cents)

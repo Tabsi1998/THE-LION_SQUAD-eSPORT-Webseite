@@ -88,6 +88,8 @@ Dienstplan, Stufe 2 (#2635): `POST /api/events/<id>/dienst/wuensche`, `…/wuens
 
 Dienstplan, Schichten (#2718): `/events/<slug>/dienst/wuensche` (Schicht-Wünsche) verlangt eine Anmeldung und setzt `noindex, nofollow`; `GET` und `PUT /api/events/<id>/dienst/schicht-wuensche` antworten nur Personen, die die Leitung gefragt hat (alle anderen und Gäste: 404), `PUT` nur vor der Frist und gedrosselt. Glocke, Push und Mail nennen `/dienst/<slug>/wuensche`, die SPA leitet auf `/events/<slug>/dienst/wuensche` weiter (die App öffnet bis zu ihrer eigenen Ansicht „Mein Dienst“). Die Verwaltung liest und schreibt `/api/admin/events/<id>/duty/shift-defs`, `…/duty/shifts/bulk`, `…/duty/shift-wishes` (abfragen, gedrosselt), `…/duty/shift-wishes/close`, `GET …/duty/wish-sources` und `/api/admin/duty-shift-sets` – Turnierleitung oder Vereinsverwaltung mit Zwei-Faktor. `GET /api/users/me/duty` und `/api/users/me/duty-rosters` nennen unter `shift_wishes` nur die eigenen laufenden Abfragen. Die Druckansicht `?teile=dienstplan&dienst=schicht` liest denselben Druck-Endpunkt. Nichts davon steht in der Sitemap.
 
+Vereinsshop, Kasse (#1714): `/shop/kasse` und `/shop/bestellung/<id>` verlangen eine Anmeldung; ob der Shop sichtbar ist, entscheidet der Server je Stufe. `GET`/`PUT /api/shop/cart`, `GET /api/shop/checkout`, `POST /api/shop/checkout/quote`, `POST /api/shop/checkout/orders` und `GET /api/shop/orders/mine/<id>` antworten ohne Anmeldung mit 401, ohne Shop-Zugang mit 404 und nur zum eigenen Konto (fremde Bestellungen 404); Schreiben ist je Konto gedrosselt und auf 16 KB begrenzt. Anschriften stehen nur in der Bestellung, Bankdaten nur in der Antwort. Nichts davon steht in der Sitemap.
+
 ## Permanente Weiterleitungen
 
 | Alter oder doppelter Pfad | Kanonisches Ziel |

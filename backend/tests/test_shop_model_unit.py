@@ -55,7 +55,8 @@ async def place(db, variant, *, key="bestellung-0001", buyer_kind="member", game
 
 @pytest.mark.asyncio
 async def test_an_order_freezes_prices_markup_shipping_tax_profile_gamertag_design_and_printful(db):
-    _product, variant = await catalog(db, tax_profile="standard")
+    # Öffentlich kauft man nur Produkte ohne Personalisierung (Sichtbarkeit „öffentlich“, seit #1714 geprüft).
+    _product, variant = await catalog(db, tax_profile="standard", personalization="none")
     order, created = await place(db, variant, buyer_kind="public", gamertag=None)
     assert created is True
     frozen = order["frozen"]

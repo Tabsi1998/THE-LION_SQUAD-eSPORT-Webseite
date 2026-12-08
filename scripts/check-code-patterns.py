@@ -13,7 +13,8 @@ Ohne flake8 oder ohne origin/main (flacher Checkout) wird Regel 2 übersprungen.
 
 Regel 3 - Shop-Routen (#1704): jede Route mit „shop“ als Pfadteil liegt unter /api/admin/shop und hängt an
 require_area("finance"). Öffentlich ist nur, was in PUBLIC_SHOP_ROUTES mit Begründung steht - bisher allein die
-Druckdateien für Printful (#1708); die Shop-Seiten (#1712) kommen später dazu.
+Druckdateien für Printful (#1708). Käufer-Routen (#1714) stehen einzeln in BUYER_SHOP_ROUTES unter /api/shop/ und
+hängen an der Anmeldung (get_current_user) und am Shop-Zugang (shop_access.require_shop_viewer).
 
     python scripts/check-code-patterns.py [--python PFAD-ZU-PYTHON-MIT-FLAKE8] [--base origin/main]
 """
@@ -112,6 +113,22 @@ PUBLIC_SHOP_ROUTES: dict[tuple[str, str, str], str] = {
         "gespeicherten Geheimnis, ohne Geheimnis 503, höchstens 64 KB, gedrosselt; die Antwort nennt keine Daten.",
 }
 
+SHOP_BUYER_PREFIX = "/api/shop/"
+# Käufer-Routen (#1714, Absprache mit dem Lead Developer): angemeldet UND mit Shop-Zugang (Stufe), nie Finanzen. Je
+# Methode, genauer Pfad und Datei, mit Begründung - eine neue braucht einen Eintrag hier und einen Test.
+BUYER_GUARDS = ("get_current_user", "require_shop_viewer")
+_BUYER_FILE = "backend/routes/shop_buyer_routes.py"
+BUYER_SHOP_ROUTES: dict[tuple[str, str, str], str] = {
+    ("GET", "/api/shop/cart", _BUYER_FILE): "Eigener Warenkorb (#1713) - nur das Konto selbst, Preise vom Server.",
+    ("PUT", "/api/shop/cart", _BUYER_FILE): "Eigenen Warenkorb speichern (#1713) - jede Position geprüft, nie ein Preis.",
+    ("GET", "/api/shop/checkout", _BUYER_FILE): "Kasse (#1714): Warenkorb, Bedingungen, ob eine Vorschau zu bestätigen ist.",
+    ("POST", "/api/shop/checkout/quote", _BUYER_FILE): "Betrag mit Versand für eine Lieferanschrift (#1714) - keine Datei.",
+    ("POST", "/api/shop/checkout/orders", _BUYER_FILE):
+        "Bestellen (#1714): Positionen nur aus dem eigenen Warenkorb, Schlüssel je Konto, Ratenlimit.",
+    ("GET", "/api/shop/orders/mine/{order_id}", _BUYER_FILE):
+        "Zusammenfassung der eigenen Bestellung (#1714) - fremde Bestellungen sind 404.",
+}
+
 
 class Route(NamedTuple):
     path: str
@@ -119,6 +136,7 @@ class Route(NamedTuple):
     method: str
     url: str
     areas: tuple[tuple[str, ...], ...]  # je Depends(require_area(...)) die Bereiche
+    guards: tuple[str, ...] = ()  # je Depends(name) bzw. Depends(...name(...)) der Name
 
 
 def _router_prefixes(tree: ast.Module) -> dict[str, str]:
@@ -145,6 +163,23 @@ def _required_areas(function: ast.AST) -> tuple[tuple[str, ...], ...]:
     return tuple(found)
 
 
+def _dependency_names(function: ast.AST) -> tuple[str, ...]:
+    """Die Namen hinter jedem ``Depends(...)`` der Parameter: ``Depends(get_current_user)`` -> ``get_current_user``,
+    ``Depends(shop_access.require_shop_viewer())`` -> ``require_shop_viewer``."""
+    found = []
+    arguments = function.args
+    for default in [*arguments.defaults, *[value for value in arguments.kw_defaults if value is not None]]:
+        if getattr(getattr(default, "func", None), "id", None) != "Depends" or not default.args:
+            continue
+        inner = default.args[0]
+        if isinstance(inner, ast.Call):
+            inner = inner.func
+        name = inner.id if isinstance(inner, ast.Name) else inner.attr if isinstance(inner, ast.Attribute) else None
+        if name:
+            found.append(name)
+    return tuple(found)
+
+
 def shop_routes(root: Path = ROOT) -> list[Route]:
     """Alle Routen mit „shop“ als Pfadteil in ``backend/routes`` und ``backend/server.py``."""
     files = [path for path in python_files(root, "backend/routes")] if (root / "backend" / "routes").is_dir() else []
@@ -167,7 +202,8 @@ def shop_routes(root: Path = ROOT) -> list[Route]:
                     continue
                 url = prefixes[func.value.id] + str(call.args[0].value)
                 if SHOP_SEGMENT.search(url):
-                    found.append(Route(name, decorator.lineno, func.attr.upper(), url, _required_areas(node)))
+                    found.append(Route(name, decorator.lineno, func.attr.upper(), url, _required_areas(node),
+                                       _dependency_names(node)))
     return sorted(found, key=lambda item: (item.path, item.line))
 
 
@@ -175,10 +211,20 @@ def shop_route_guards(root: Path = ROOT) -> list[Finding]:
     """Regel 3 (#1704): jede Shop-Route liegt unter /api/admin/shop und hängt an ``require_area("finance")`` - nur
     Finanzen, kein weiterer Bereich. Eine öffentliche Shop-Route gibt es erst mit Betriebsarten und Shop-Seiten
     (#1706, #1712); dann wird diese Regel bewusst erweitert. Ausnahmen stehen einzeln in ``PUBLIC_SHOP_ROUTES``
-    (Methode, Pfad und Datei müssen genau passen) - bisher nur die Druckdateien für Printful (#1708)."""
+    (Methode, Pfad und Datei müssen genau passen) - bisher nur die Druckdateien für Printful (#1708). Käufer-Routen
+    (#1714) stehen einzeln in ``BUYER_SHOP_ROUTES``, liegen unter /api/shop/ und hängen an Anmeldung und Shop-Zugang."""
     findings = []
     for route in shop_routes(root):
         if (route.method, route.url, route.path) in PUBLIC_SHOP_ROUTES:
+            continue
+        if (route.method, route.url, route.path) in BUYER_SHOP_ROUTES:
+            missing = [guard for guard in BUYER_GUARDS if guard not in route.guards]
+            if not route.url.startswith(SHOP_BUYER_PREFIX) or route.url.startswith(SHOP_ADMIN_PREFIX):
+                findings.append(Finding(route.path, route.line, f"{route.method} {route.url} liegt nicht unter "
+                                                                f"{SHOP_BUYER_PREFIX}"))
+            elif missing:
+                findings.append(Finding(route.path, route.line,
+                                        f"{route.method} {route.url} ohne {' und '.join(missing)}"))
             continue
         if not (route.url == SHOP_ADMIN_PREFIX or route.url.startswith(SHOP_ADMIN_PREFIX + "/")):
             findings.append(Finding(route.path, route.line, f"{route.method} {route.url} ist öffentlich"))
@@ -305,7 +351,7 @@ def main(argv: list[str] | None = None) -> int:
               f"{len(guards)} ungeschützte Shop-Routen ({checked}).")
         return 1
     print(f"Code-Muster: kein assert mit Wirkung im Backend, keine neuen unbenutzten Namen, Shop-Routen nur für "
-          f"Finanzen ({checked}).")
+          f"Finanzen oder freigegebene Käufer ({checked}).")
     return 0
 
 

@@ -124,9 +124,65 @@ def test_the_real_shop_routes_are_guarded():
     assert patterns.shop_route_guards(ROOT) == []
     routes = patterns.shop_routes(ROOT)
     assert routes, "die Suche findet die Shop-Routen"
-    public = {(route.method, route.url, route.path) for route in routes
-              if not route.url.startswith(patterns.SHOP_ADMIN_PREFIX + "/")}
-    assert public == set(patterns.PUBLIC_SHOP_ROUTES), "jede Ausnahme gibt es wirklich, und es gibt keine weitere"
+    outside = {(route.method, route.url, route.path) for route in routes
+               if not route.url.startswith(patterns.SHOP_ADMIN_PREFIX + "/")}
+    assert outside == set(patterns.PUBLIC_SHOP_ROUTES) | set(patterns.BUYER_SHOP_ROUTES), \
+        "jede Ausnahme gibt es wirklich, und es gibt keine weitere"
+    assert len(patterns.PUBLIC_SHOP_ROUTES) == 2, "öffentlich bleiben nur Druckdatei und Webhook für Printful"
+    for route in routes:
+        if (route.method, route.url, route.path) in patterns.BUYER_SHOP_ROUTES:
+            assert set(patterns.BUYER_GUARDS) <= set(route.guards), route
+
+
+BUYER_ROUTES = '''from fastapi import APIRouter, Depends
+
+from auth import get_current_user
+from services import shop_access
+from services.shop_access import require_shop_viewer
+
+router = APIRouter(prefix="/api/shop", tags=["shop"])
+
+
+@router.get("/cart")
+async def cart(me=Depends(get_current_user), _v=Depends(require_shop_viewer())):
+    return {}
+
+
+@router.put("/cart")
+async def save(me=Depends(get_current_user)):
+    return {}
+
+
+@router.get("/checkout")
+async def checkout(_v=Depends(shop_access.require_shop_viewer())):
+    return {}
+
+
+@router.post("/checkout/orders")
+async def order(me=Depends(get_current_user), _v=Depends(shop_access.require_shop_viewer())):
+    return {}
+
+
+@router.get("/checkout/secret")
+async def unlisted(me=Depends(get_current_user), _v=Depends(require_shop_viewer())):
+    return {}
+'''
+
+
+def test_buyer_routes_need_account_and_shop_access_and_a_listed_entry(tmp_path):
+    # Käufer-Routen (#1714): nur die einzeln freigegebenen, und jede mit Anmeldung UND Shop-Zugang. Eine Route, die
+    # einen der beiden Wächter vergisst, oder eine nicht freigegebene unter /api/shop/ bleibt ein Fehler.
+    routes = tmp_path / "backend" / "routes"
+    routes.mkdir(parents=True)
+    (routes / "shop_buyer_routes.py").write_text(BUYER_ROUTES, encoding="utf-8")
+    found = sorted(item.name for item in patterns.shop_route_guards(tmp_path))
+    assert found == [
+        "GET /api/shop/checkout ohne get_current_user",
+        "GET /api/shop/checkout/secret ist öffentlich",
+        "PUT /api/shop/cart ohne require_shop_viewer",
+    ]
+    reason = patterns.BUYER_SHOP_ROUTES[("POST", "/api/shop/checkout/orders", "backend/routes/shop_buyer_routes.py")]
+    assert "Warenkorb" in reason
 
 
 PRINT_FILE_ROUTES = '''from fastapi import APIRouter

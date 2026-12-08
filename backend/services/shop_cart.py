@@ -26,16 +26,15 @@ from models import now_utc
 from services import shop_access, shop_config, shop_pricing
 from services.date_text import as_utc
 from services.shop_common import ShopError
-from services.shop_orders import _checked_line, _lines, check_variant_totals
+from services.shop_orders import NOT_VISIBLE, VISIBLE_FOR, _checked_line, _lines, check_variant_totals  # noqa: F401
 
 MEMBER, PUBLIC = "member", "public"
 CHANGED_TO = {MEMBER: "Du bist jetzt als Mitglied angemeldet - die Preise sind neu berechnet.",
               PUBLIC: "Deine Mitgliedschaft ist nicht mehr aktiv - die Preise sind neu berechnet."}
 GAMERTAG_DROPPED = "Den Gamertag gibt es nur für Mitglieder - er ist entfernt."
 EXPIRED = "Dein Warenkorb war länger nicht in Gebrauch und ist jetzt leer."
-NOT_VISIBLE = "Position {position}: Diesen Artikel gibt es für dein Konto nicht."
-# Wer welches Produkt in den Warenkorb legen darf: „intern“ (Gewinne, Vereinsbestellungen) nie über den Warenkorb.
-VISIBLE_FOR = {MEMBER: ("public", "members"), PUBLIC: ("public",)}
+# Wer welches Produkt in den Warenkorb legen darf, prüft seit #1714 die gemeinsame Vorprüfung selbst
+# (``shop_orders.VISIBLE_FOR``, hier weitergereicht) - Warenkorb, Kasse und Bestellung gleich; „intern“ nie.
 
 
 async def buyer_kind(db, user: dict) -> str:
@@ -44,12 +43,9 @@ async def buyer_kind(db, user: dict) -> str:
 
 
 async def _checked(db, line: dict, position: int, kind: str, config: dict, user_id: str) -> dict:
-    """Die Vorprüfung von Kasse und Bestellung plus die Sichtbarkeit je Konto."""
+    """Die Vorprüfung von Kasse und Bestellung samt Sichtbarkeit je Konto."""
     # Die Einwilligung für die Vereinsnummer gibt es erst an der Kasse (#2150) - hier nur Berechtigung und Nummer.
-    checked = await _checked_line(db, line, position, kind, config, user_id=user_id, require_consent=False)
-    if checked["product"].get("visibility") not in VISIBLE_FOR[kind]:
-        raise ShopError(NOT_VISIBLE.format(position=position))
-    return checked
+    return await _checked_line(db, line, position, kind, config, user_id=user_id, require_consent=False)
 
 
 def _expired(cart: dict, config: dict, now) -> bool:

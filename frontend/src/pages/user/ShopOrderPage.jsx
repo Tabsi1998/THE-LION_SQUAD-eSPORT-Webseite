@@ -1,0 +1,99 @@
+import { useEffect, useState } from "react";
+import { useLocation, useParams } from "react-router-dom";
+import { api, formatRequestError } from "@/lib/api";
+import { PublicLayout } from "@/components/tls/PublicLayout";
+import { ShortCaps } from "@/components/tls/ShortCaps";
+import { TransferLines, TransferQr } from "@/components/tls/InvoiceTransfer";
+import { formatCents } from "@/lib/billing";
+import { viennaDate } from "@/lib/vienna";
+
+// Zusammenfassung einer eigenen Bestellung (#1714): Positionen, Beträge, Anschriften und die Überweisung mit
+// Verwendungszweck und Zahlungsziel (14 Tage). Nach dem Bestellen kommt sie aus der Antwort, nach einem Reload vom Server.
+
+function Address({ title, address, person }) {
+  if (!address) return null;
+  return (
+    <div>
+      <h3 className="tls-type-label text-white/60">{title}</h3>
+      <p className="tls-type-body whitespace-pre-line">
+        {[address[person], address.company, address.street, address.street2, `${address.zip || ""} ${address.city || ""}`.trim(), "Österreich"].filter(Boolean).join("\n")}
+      </p>
+    </div>
+  );
+}
+
+function dueText(day) {
+  if (!day) return "";
+  return viennaDate(`${day}T12:00:00Z`, { day: "2-digit", month: "2-digit", year: "numeric" });
+}
+
+export default function ShopOrderPage() {
+  const { orderId } = useParams();
+  const location = useLocation();
+  const [order, setOrder] = useState(location.state?.order || null);
+  const [problem, setProblem] = useState("");
+
+  useEffect(() => {
+    if (order && order.id === orderId) return undefined;
+    let live = true;
+    api.get(`/shop/orders/mine/${encodeURIComponent(orderId)}`)
+      .then(({ data }) => { if (live) setOrder(data); })
+      .catch((exc) => { if (live) setProblem(exc?.response?.status === 404 ? "Diese Bestellung gibt es nicht." : formatRequestError(exc, "Die Bestellung lässt sich gerade nicht laden.")); });
+    return () => { live = false; };
+  }, [orderId, order]);
+
+  const payment = order?.payment;
+  return (
+    <PublicLayout>
+      <main className="max-w-3xl mx-auto px-4 py-12" data-testid="shop-order">
+        <span className="tls-type-label text-brand">Vereinsshop</span>
+        <h1 className="tls-type-title mt-2"><ShortCaps>Danke für deine Bestellung</ShortCaps></h1>
+        {problem ? <p role="alert" className="mt-6 tls-type-body text-warn">{problem}</p> : null}
+        {!order && !problem ? <p className="mt-6 tls-type-body text-white/60">Lade die Bestellung …</p> : null}
+        {order ? (
+          <div className="mt-6 space-y-8">
+            <section aria-labelledby="order-pay-title" className="border border-brand/25 bg-[#121212] rounded-sm p-5" data-testid="order-payment">
+              <h2 id="order-pay-title" className="tls-type-heading">Jetzt überweisen</h2>
+              <p className="mt-2 tls-type-body">
+                Betrag <strong data-testid="order-amount">{formatCents(payment.amount_cents)}</strong>, Verwendungszweck{" "}
+                <strong data-testid="order-reference">{payment.reference}</strong>, zahlbar bis{" "}
+                <strong data-testid="order-due">{dueText(payment.due_date)}</strong> ({payment.due_days} Tage).
+              </p>
+              {payment.transfer ? (
+                <>
+                  <TransferLines invoiceKey={order.id} transfer={payment.transfer} />
+                  <TransferQr invoiceKey={order.id} transfer={payment.transfer} />
+                </>
+              ) : <p className="mt-2 tls-type-small text-quiet" data-testid="order-bank-note">{payment.bank_note}</p>}
+              <p className="mt-3 tls-type-small text-warn" data-testid="order-shipping-note">{payment.note}</p>
+            </section>
+
+            <section aria-labelledby="order-items-title">
+              <h2 id="order-items-title" className="tls-type-heading">Deine Artikel</h2>
+              <ul className="divide-y divide-white/10" data-testid="order-items">
+                {order.items.map((item) => (
+                  <li key={item.position} className="flex justify-between gap-4 py-3 tls-type-body">
+                    <span>{item.quantity} × {item.product_title} <span className="text-quiet">{item.variant_display || item.variant_label}{item.gamertag ? ` · „${item.gamertag}“` : ""}</span></span>
+                    <span className="whitespace-nowrap">{formatCents(item.line_total_cents)}</span>
+                  </li>
+                ))}
+              </ul>
+              <dl className="mt-2 space-y-1 tls-type-body">
+                {order.amounts.markup_cents ? <div className="flex justify-between"><dt>Vereinsaufschlag</dt><dd>{formatCents(order.amounts.markup_cents)}</dd></div> : null}
+                <div className="flex justify-between"><dt>Versand</dt><dd>{formatCents(order.amounts.shipping_cents)}</dd></div>
+                <div className="flex justify-between font-bold"><dt>Gesamt</dt><dd data-testid="order-total">{formatCents(order.amounts.total_cents)}</dd></div>
+              </dl>
+            </section>
+
+            <section aria-labelledby="order-address-title" className="grid gap-6 sm:grid-cols-2">
+              <h2 id="order-address-title" className="sr-only">Anschriften</h2>
+              <Address title="Rechnung an" address={order.billing_address} person="name" />
+              <Address title="Lieferung an" address={order.shipping_address} person="recipient" />
+            </section>
+            <p className="tls-type-small text-quiet">Stand: {order.status_label}</p>
+          </div>
+        ) : null}
+      </main>
+    </PublicLayout>
+  );
+}
