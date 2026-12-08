@@ -29,12 +29,12 @@ router = APIRouter(prefix="/api/game-servers", tags=["game-servers"])
 
 DEMO_GAME_SERVERS = [
     {"name": "THE LION SQUAD (Minecraft Survival)", "game_name": "Minecraft", "slug": "minecraft-survival", "status": "online", "visibility": "public", "address": "gameserver.lionsquad.at:25565", "max_players": 100, "sort_order": 10},
-    {"name": "THE LION SQUAD eSPORTS (Assetto Corsa Competizione)", "game_name": "Assetto Corsa Competizione", "slug": "assetto-corsa-competizione", "status": "offline", "visibility": "public", "address": "gameserver.lionsquad.at:9231", "sort_order": 20},
+    {"name": "THE LION SQUAD - eSPORTS (Assetto Corsa Competizione)", "game_name": "Assetto Corsa Competizione", "slug": "assetto-corsa-competizione", "status": "offline", "visibility": "public", "address": "gameserver.lionsquad.at:9231", "sort_order": 20},
     {"name": "THE LION SQUAD (Rust)", "game_name": "Rust", "slug": "rust", "status": "online", "visibility": "community", "address": "gameserver.lionsquad.at:28015", "max_players": 100, "sort_order": 30},
-    {"name": "THE LION SQUAD eSPORTS (7 Days To Die)", "game_name": "7 Days To Die", "slug": "7-days-to-die", "status": "online", "visibility": "community", "address": "gameserver.lionsquad.at:26900", "max_players": 8, "sort_order": 40},
+    {"name": "THE LION SQUAD - eSPORTS (7 Days To Die)", "game_name": "7 Days To Die", "slug": "7-days-to-die", "status": "online", "visibility": "community", "address": "gameserver.lionsquad.at:26900", "max_players": 8, "sort_order": 40},
     {"name": "THE LION SQUAD (Palworld)", "game_name": "Palworld", "slug": "palworld", "status": "online", "visibility": "community", "address": "gameserver.lionsquad.at:8211", "max_players": 32, "sort_order": 50},
-    {"name": "THE LION SQUAD eSPORT (Windrose)", "game_name": "Windrose", "slug": "windrose", "status": "online", "visibility": "members", "address": "gameserver.lionsquad.at:7779", "max_players": 8, "sort_order": 60},
-    {"name": "THE LION SQUAD eSPORTS (Core Keeper)", "game_name": "Core Keeper", "slug": "core-keeper", "status": "online", "visibility": "members", "address": "gameserver.lionsquad.at:27016", "max_players": 10, "sort_order": 70},
+    {"name": "THE LION SQUAD - eSPORTS (Windrose)", "game_name": "Windrose", "slug": "windrose", "status": "online", "visibility": "members", "address": "gameserver.lionsquad.at:7779", "max_players": 8, "sort_order": 60},
+    {"name": "THE LION SQUAD - eSPORTS (Core Keeper)", "game_name": "Core Keeper", "slug": "core-keeper", "status": "online", "visibility": "members", "address": "gameserver.lionsquad.at:27016", "max_players": 10, "sort_order": 70},
     {"name": "THE LION SQUAD (ARK)", "game_name": "ARK", "slug": "ark", "status": "offline", "visibility": "members", "address": "gameserver.lionsquad.at:7777", "sort_order": 80},
     {"name": "THE LION SQUAD (Satisfactory)", "game_name": "Satisfactory", "slug": "satisfactory", "status": "offline", "visibility": "members", "address": "gameserver.lionsquad.at:7778", "sort_order": 90},
 ]

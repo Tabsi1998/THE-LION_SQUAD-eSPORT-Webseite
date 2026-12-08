@@ -1136,12 +1136,14 @@ async def public_rank_banner(league_slug: str, season_slug: str, team_ref: str, 
     from routes.tournament_common import tournament_hidden_reason
     from routes.tournament_view_routes import standings as tournament_standings
     from services import league_rank_banner
-    from services.share_image_cache import share_images
+    from services.share_image_cache import draw_in_thread, share_images
 
     await enforce_rate_limit(request, "league:rank-banner", league_rank_banner.RATE_LIMIT, league_rank_banner.RATE_WINDOW_SECONDS)
     data = await league_rank_banner.cached_payload(get_db(), league_slug, season_slug, team_ref, hidden=tournament_hidden_reason,
                                                    rows_of=lambda tournament: tournament_standings(tournament["id"], None, None))
     if not data:
         raise HTTPException(status_code=404, detail="Rankingbanner nicht gefunden")
-    png = share_images.get_or_draw(("rank-banner", league_slug, season_slug, team_ref), data, lambda: league_rank_banner.render(data))
+    # Zeichnen im Thread, höchstens zwei zugleich (#2773) - der Event-Loop bleibt frei.
+    png = await draw_in_thread(share_images, ("rank-banner", league_slug, season_slug, team_ref), data,
+                               lambda: league_rank_banner.render(data))
     return Response(content=png, media_type="image/png", headers={"Content-Disposition": 'inline; filename="rankingbanner.png"'})

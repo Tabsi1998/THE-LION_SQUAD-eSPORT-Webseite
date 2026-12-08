@@ -77,8 +77,8 @@ export default function CalendarPage() {
   useDocumentTitle(
     mineScope ? "Mein Kalender" : "Kalender",
     mineScope
-      ? "Deine Termine bei THE LION SQUAD eSports: Anmeldungen, Turniere mit deinem Team, Fast Laps, Versammlungen und Schichten – auf Wunsch automatisch in deinem Kalender."
-      : "Alle Termine von THE LION SQUAD eSports auf einen Blick: Events, Turniere und Fast-Lap-Challenges im Monatskalender, mit Abo für deinen Kalender.",
+      ? "Deine Termine bei THE LION SQUAD - eSPORTS: Anmeldungen, Turniere mit deinem Team, Fast Laps, Versammlungen und Schichten – auf Wunsch automatisch in deinem Kalender."
+      : "Alle Termine von THE LION SQUAD - eSPORTS auf einen Blick: Events, Turniere und Fast-Lap-Challenges im Monatskalender, mit Abo für deinen Kalender.",
   );
   const [payload, setPayload] = useState(null);
   const [loading, setLoading] = useState(true);

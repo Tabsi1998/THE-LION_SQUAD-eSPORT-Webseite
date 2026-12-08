@@ -1,4 +1,5 @@
 """Phase 10: Setup status + sitemap + simple setup-wizard helpers."""
+from services.club_name import CLUB_NAME
 from services.brand_colors import brand_or_default
 import json
 import re
@@ -106,7 +107,7 @@ async def setup_defaults(me: dict = Depends(require_any_admin())):
     legacy_email = await db.settings.find_one({"id": "email"}, {"_id": 0}) or {}
     return {
         "branding": {
-            "club_name": branding.get("club_name") or "THE LION SQUAD",
+            "club_name": branding.get("club_name") or CLUB_NAME,
             "tagline": branding.get("tagline") or "eSports Verein",
             "site_title": branding.get("site_title") or "THE LION SQUAD - eSPORTS",
             "site_description": branding.get("site_description") or "Gaming und eSports Verein aus Tirol mit Community, Turnieren, Fast-Lap-Challenges, Events, Mitgliedschaft und Vereinsleben.",
@@ -129,7 +130,7 @@ async def setup_defaults(me: dict = Depends(require_any_admin())):
             "smtp_tls_verify": mail.get("smtp_tls_verify", True),
             "smtp_envelope_from": mail.get("smtp_envelope_from") or "",
             "smtp_helo_name": mail.get("smtp_helo_name") or "",
-            "sender_name": mail.get("sender_name") or legacy_email.get("sender_name") or "THE LION SQUAD",
+            "sender_name": mail.get("sender_name") or legacy_email.get("sender_name") or CLUB_NAME,
             "sender_email": mail.get("sender_email") or legacy_email.get("sender_email") or "noreply@lionsquad.at",
             "reply_to_email": mail.get("reply_to_email") or legacy_email.get("reply_to_email") or "office@lionsquad.at",
             "message_id_domain": mail.get("message_id_domain") or "",
@@ -231,7 +232,7 @@ async def complete_setup(body: SetupWizardBody, me: dict = Depends(require_super
             {"id": "email"},
             {"$set": {
                 "resend_api_key": encrypt_secret(body.resend_api_key),
-                "sender_name": body.sender_name or "THE LION SQUAD",
+                "sender_name": body.sender_name or CLUB_NAME,
                 "sender_email": body.sender_email or "noreply@lionsquad.at",
                 "reply_to_email": body.reply_to_email or body.sender_email or "noreply@lionsquad.at",
                 "enabled": True,
@@ -433,7 +434,7 @@ async def news_sitemap():
     db = get_db()
     branding = await db.settings.find_one({"id": "branding"}, {"_id": 0}) or {}
     base = _normalise_base_url(branding.get("domain"))
-    name = branding.get("club_name") or "THE LION SQUAD"
+    name = branding.get("club_name") or CLUB_NAME
     public_visibility = {"$or": [{"visibility": "public"}, {"visibility": {"$exists": False}}, {"visibility": None}]}
     rows = await db.news_posts.find(
         {"published": True, **public_visibility},
@@ -468,7 +469,7 @@ async def news_sitemap():
 async def web_manifest():
     db = get_db()
     branding = await db.settings.find_one({"id": "branding"}, {"_id": 0}) or {}
-    name = branding.get("club_name") or "THE LION SQUAD"
+    name = branding.get("club_name") or CLUB_NAME
     name = branding.get("site_title") or name
     description = branding.get("site_description") or "Gaming und eSports Verein aus Tirol mit Community, Turnieren, Fast-Lap-Challenges, Events, Mitgliedschaft und Vereinsleben."
     icon = _effective_favicon_url(branding)

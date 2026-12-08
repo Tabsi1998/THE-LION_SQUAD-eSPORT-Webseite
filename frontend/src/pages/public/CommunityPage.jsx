@@ -19,7 +19,7 @@ function memberRealName(member) {
 export default function CommunityPage() {
   useDocumentTitle(
     "Gaming Community",
-    "Community, Teams, Spielerprofile und Vereinsmitglieder von THE LION SQUAD eSports aus Tirol."
+    "Community, Teams, Spielerprofile und Vereinsmitglieder von THE LION SQUAD - eSPORTS aus Tirol."
   );
 
   const [players, setPlayers] = useState([]);

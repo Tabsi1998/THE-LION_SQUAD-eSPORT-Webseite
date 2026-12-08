@@ -44,7 +44,7 @@ async def seed_admin(admin_email: str, admin_password: str) -> bool:
         "main_platform": None, "preferred_role": None, "input_device": None,
         "privacy_public_profile": False,
         "profile_visibility": {},
-        "bio": "THE LION SQUAD eSports — Vereinsadministrator.",
+        "bio": "THE LION SQUAD - eSPORTS — Vereinsadministrator.",
         "is_active": True, "is_banned": False, "email_verified": True,
         "accepted_privacy": True, "accepted_terms": True,
         "newsletter_consent": False,
@@ -372,7 +372,7 @@ async def seed_demo_data(demo_password: str):
     await db.news_posts.insert_many([
         {"id": new_id(), "slug": "welcome-tls-arena", "title": "Willkommen bei THE LION SQUAD",
          "summary": "Die offizielle Vereinsplattform ist live.",
-         "excerpt": "Das neue Home der The Lion Squad eSports Turniere ist da.",
+         "excerpt": "Das neue Home der THE LION SQUAD - eSPORTS Turniere ist da.",
          "content": "THE LION SQUAD ist unsere neue zentrale Plattform für alle Turniere, Fast Lap Challenges, Ligen und Events. Registriert euch, erstellt Teams und sichert euch eure Plätze für das Winter Clash 2026!",
          "banner_url": None, "published": True,
          "created_at": now_utc().isoformat(), "updated_at": now_utc().isoformat()},

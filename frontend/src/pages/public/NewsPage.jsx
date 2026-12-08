@@ -21,7 +21,7 @@ import { When } from "@/components/tls/When";
 const VIS_ICON = { members: Crown, internal: Lock, community: null, public: null };
 
 export default function NewsPage() {
-  useDocumentTitle("News", "Aktuelle News, Ergebnisse, Ankündigungen, Events und Turnier-Updates von THE LION SQUAD eSports aus Tirol.");
+  useDocumentTitle("News", "Aktuelle News, Ergebnisse, Ankündigungen, Events und Turnier-Updates von THE LION SQUAD - eSPORTS aus Tirol.");
   const [searchParams, setSearchParams] = useSearchParams();
   const [list, setList] = useState([]);
   const [meta, setMeta] = useState({ categories: [], in_use: [], visibilities: [] });

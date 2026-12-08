@@ -1,5 +1,6 @@
 """Email service using Resend. Reads API key from settings DB document (fallback .env).
 Logs all sends to the email_logs collection. Silent failure if no key configured."""
+from services.club_name import CLUB_NAME
 from services.brand_colors import BRAND_HEX
 import os
 import asyncio
@@ -26,9 +27,9 @@ async def _get_email_config() -> dict:
     mail = await db.settings.find_one({"id": "mail"}) or {}
     api_key = decrypt_secret(s.get("resend_api_key")) or os.environ.get("RESEND_API_KEY", "")
     sender_email = s.get("sender_email") or mail.get("sender_email") or os.environ.get("SENDER_EMAIL", "noreply@lionsquad.at")
-    sender_name = s.get("sender_name") or mail.get("sender_name") or "THE LION SQUAD"
+    sender_name = s.get("sender_name") or mail.get("sender_name") or CLUB_NAME
     if str(sender_name).strip().lower() == "tls arena":
-        sender_name = "THE LION SQUAD"
+        sender_name = CLUB_NAME
     reply_to_email = s.get("reply_to_email") or mail.get("reply_to_email") or sender_email
     enabled = s.get("enabled", True) and bool(api_key)
     return {
@@ -177,7 +178,7 @@ def mail_template(render):
 def tpl_registration(display_name: str) -> tuple[str, str]:
     return "Willkommen in der Community", _wrap(
         "Willkommen in der Community, " + (display_name or "Community-Mitglied"),
-        "<p>Dein Account auf der Website von THE LION SQUAD eSports ist bereit. Ab jetzt kannst du dich für Turniere anmelden, Teams gründen und die F1 Fast Lap Challenge mitfahren.</p>"
+        "<p>Dein Account auf der Website von THE LION SQUAD - eSPORTS ist bereit. Ab jetzt kannst du dich für Turniere anmelden, Teams gründen und die F1 Fast Lap Challenge mitfahren.</p>"
         "<p>Die offizielle Aufnahme in den Verein ist davon getrennt und erfolgt erst nach einer freigeschalteten Mitgliedschaft.</p>"
         "<p>Viel Erfolg!</p>",
     )
@@ -210,7 +211,7 @@ def tpl_user_invite(display_name: str, invite_url: str, invited_by: str = "") ->
     return "Einladung zu THE LION SQUAD", _wrap(
         "Account aktivieren",
         f"<p>Hallo {display_name or 'Lion'},</p>"
-        "<p>für dich wurde ein Account auf der Website von <strong>THE LION SQUAD eSports</strong> angelegt.</p>"
+        "<p>für dich wurde ein Account auf der Website von <strong>THE LION SQUAD - eSPORTS</strong> angelegt.</p>"
         f"{byline}"
         "<p>Klicke auf den Button, vergib dein eigenes Passwort und schließe die Einrichtung ab. Der Link ist 7 Tage gültig.</p>",
         "Passwort erstellen", invite_url,
@@ -227,7 +228,7 @@ def tpl_account_banned(display_name: str, reason: str, appeal_url: str = "") -> 
     return "Dein Konto bei THE LION SQUAD ist gesperrt", _wrap(
         "Konto gesperrt",
         f"<p>Hallo {display_name or 'Löwe'},</p>"
-        "<p>dein Konto auf der Website von <strong>THE LION SQUAD eSports</strong> wurde gesperrt. Anmelden ist damit nicht mehr möglich.</p>"
+        "<p>dein Konto auf der Website von <strong>THE LION SQUAD - eSPORTS</strong> wurde gesperrt. Anmelden ist damit nicht mehr möglich.</p>"
         f"<p><strong>Grund:</strong> {reason_html}</p>"
         f"{contact}",
     )
@@ -417,7 +418,7 @@ def tpl_prize_expired(display_name: str, tournament_title: str, prize_label: str
 def tpl_membership_activated(display_name: str, member_number: str = "") -> tuple[str, str]:
     body = (
         f"<p>Hallo {display_name or 'Löwe'},</p>"
-        "<p>du bist jetzt offizielles <strong>Vereinsmitglied</strong> bei THE LION SQUAD eSports — willkommen im Rudel!</p>"
+        "<p>du bist jetzt offizielles <strong>Vereinsmitglied</strong> bei THE LION SQUAD - eSPORTS — willkommen im Rudel!</p>"
     )
     if member_number:
         body += f"<p>Deine Mitgliedsnummer: <strong>{member_number}</strong></p>"
@@ -588,7 +589,7 @@ def tpl_birthday_greeting(display_name: str, preferences_url: str = "") -> tuple
     body = (
         f"<p>Hallo {display_name or 'Löwe'},</p>"
         "<p>alles Gute zum Geburtstag und einen starken Tag wünscht dir "
-        "THE LION SQUAD eSports.</p>"
+        "THE LION SQUAD - eSPORTS.</p>"
         "<p>Danke, dass du Teil unserer Community bist.</p>"
     )
     if preferences_url:
@@ -729,7 +730,7 @@ def _wrap(title: str, body_html: str, cta_label: Optional[str] = None, cta_url: 
 <tr><td align="center">
   <table width="600" cellpadding="0" cellspacing="0" style="max-width:600px;background:#ffffff;border:1px solid #d8dee6;border-radius:6px">
     <tr><td style="padding:28px 32px 16px;border-bottom:1px solid #edf0f3">
-      <div style="font-size:13px;font-weight:700;color:#186f94">THE LION SQUAD eSports</div>
+      <div style="font-size:13px;font-weight:700;color:#186f94">THE LION SQUAD - eSPORTS</div>
       <div style="margin-top:10px;font-size:24px;font-weight:700;color:#111827;line-height:1.25">{title}</div>
     </td></tr>
     <tr><td style="padding:26px 32px 30px;color:#273447;font-size:15px;line-height:1.65">
@@ -737,7 +738,7 @@ def _wrap(title: str, body_html: str, cta_label: Optional[str] = None, cta_url: 
       {cta}
     </td></tr>
     <tr><td style="padding:16px 32px;border-top:1px solid #edf0f3;color:#6b7280;font-size:12px;line-height:1.5">
-      Diese automatische Nachricht wurde von THE LION SQUAD eSports versendet.
+      Diese automatische Nachricht wurde von THE LION SQUAD - eSPORTS versendet.
       Newsletter und optionale Hinweise kannst du jederzeit in deinem Profil unter Privatsphäre deaktivieren.
     </td></tr>
   </table>
@@ -745,10 +746,10 @@ def _wrap(title: str, body_html: str, cta_label: Optional[str] = None, cta_url: 
 
 
 @mail_template
-def tpl_test(branding: str = "THE LION SQUAD") -> tuple[str, str]:
+def tpl_test(branding: str = CLUB_NAME) -> tuple[str, str]:
     return "Testmail von THE LION SQUAD", _wrap(
         "E-Mail-Test",
-        "<p>Diese Nachricht wurde über die Website von THE LION SQUAD eSports versendet.</p>"
+        "<p>Diese Nachricht wurde über die Website von THE LION SQUAD - eSPORTS versendet.</p>"
         "<p>Sie dient nur zur Prüfung der SMTP-Konfiguration.</p>",
     )
 
@@ -851,7 +852,7 @@ async def smtp_test(to: str) -> dict:
     if not cfg["smtp_host"]:
         return {"ok": False, "reason": "SMTP Host fehlt."}
     try:
-        subject, html = tpl_test(branding="THE LION SQUAD")
+        subject, html = tpl_test(branding=CLUB_NAME)
         msg_id = await _smtp_send(cfg, to, subject, html)
         return {"ok": True, "id": msg_id}
     except Exception as exc:

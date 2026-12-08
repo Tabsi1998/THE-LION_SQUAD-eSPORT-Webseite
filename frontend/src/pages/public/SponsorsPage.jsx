@@ -41,7 +41,7 @@ const tierBanner = { main: "max-h-64", platinum: "max-h-48", gold: "max-h-36", s
 const tierLogoWithBanner = { main: "h-24 md:h-28", platinum: "h-20", gold: "h-16", silver: "h-14", bronze: "h-12" };
 
 export default function SponsorsPage() {
-  useDocumentTitle("Sponsoren", "Sponsoren, Hauptsponsoren und Unterstützer von THE LION SQUAD eSports, Turnieren, Events und Vereinsarbeit in Tirol.");
+  useDocumentTitle("Sponsoren", "Sponsoren, Hauptsponsoren und Unterstützer von THE LION SQUAD - eSPORTS, Turnieren, Events und Vereinsarbeit in Tirol.");
   const [list, setList] = useState([]);
   const [former, setFormer] = useState([]);
   // Sponsor werden (#1254): Zahlen, Leistungen je Stufe, „Unterlagen anfordern“ - ohne gepflegte Inhalte die kleine Karte.
@@ -75,7 +75,7 @@ export default function SponsorsPage() {
         <span className="tls-type-label text-brand">UNSERE PARTNER</span>
         <h1 className="mt-3 tls-type-title"><ShortCaps>Sponsoren</ShortCaps></h1>
         <p className="mt-4 text-white/70 max-w-2xl">
-          Diese Marken und Unternehmen unterstützen THE LION SQUAD — eSports. Ohne sie wären viele unserer Events, Turniere und Aktionen nicht möglich. Danke!
+          Diese Marken und Unternehmen unterstützen THE LION SQUAD - eSPORTS. Ohne sie wären viele unserer Events, Turniere und Aktionen nicht möglich. Danke!
         </p>
 
         <Reveal className="tls-reveal-grid mt-8 grid md:grid-cols-3 gap-3">

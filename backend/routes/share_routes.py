@@ -19,7 +19,7 @@ from auth import get_current_user
 from database import get_db
 from services import result_share
 from services.profile_references import RESULT_TOURNAMENT_STATUSES, _visible_tournament
-from services.share_image_cache import share_images
+from services.share_image_cache import draw_in_thread, share_images
 
 router = APIRouter(prefix="/api/share", tags=["share"])
 
@@ -42,7 +42,8 @@ async def shared_result_image(tournament: str, username: str, fmt: Literal["stor
     name = f"ergebnis-{payload['tournament']['slug']}-{username}-{fmt}.png"
     # Gleiche Daten, gleiches Bild (#1412): gezeichnet wird beim ersten Abruf und sobald sich etwas geändert hat.
     key = ("result", payload["tournament"]["id"], payload["user"]["username"], fmt)
-    png = share_images.get_or_draw(key, payload, lambda: result_share.render(payload, fmt))
+    # Zeichnen im Thread, höchstens zwei zugleich (#2773) - der Event-Loop bleibt frei.
+    png = await draw_in_thread(share_images, key, payload, lambda: result_share.render(payload, fmt))
     return Response(content=png, media_type="image/png", headers={"Content-Disposition": f'inline; filename="{name}"'})
 
 

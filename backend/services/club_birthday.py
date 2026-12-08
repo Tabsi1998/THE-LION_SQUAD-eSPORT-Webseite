@@ -8,6 +8,7 @@ wenn die Saison im Admin erzwungen ist.
 """
 from __future__ import annotations
 
+from services.club_name import CLUB_NAME
 from datetime import datetime
 
 from services import season_stickers
@@ -73,7 +74,7 @@ async def greet_on_discord(db, season: dict | None, now: datetime) -> dict:
     if not discord_service.event_enabled(cfg, DISCORD_EVENT):
         return {"sent": False, "reason": "event_disabled"}
     branding = await db.settings.find_one({"id": "branding"}, {"_id": 0, "club_name": 1}) or {}
-    title, text = discord_message(season, branding.get("club_name") or "THE LION SQUAD")
+    title, text = discord_message(season, branding.get("club_name") or CLUB_NAME)
     result = await discord_service.send_event(DISCORD_EVENT, title, text, color=0xFFD700)
     if result.get("ok"):
         await db.settings.update_one({"id": MARKER_ID}, {"$set": {"id": MARKER_ID, "year": year, "sent_at": now.isoformat()}}, upsert=True)

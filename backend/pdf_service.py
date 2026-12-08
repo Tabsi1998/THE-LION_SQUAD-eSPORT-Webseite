@@ -1,4 +1,5 @@
 """PDF export service using reportlab. Brand-consistent THE LION SQUAD PDFs."""
+from services.club_name import CLUB_NAME
 from services.brand_colors import BRAND_HEX
 import io
 import os
@@ -148,7 +149,7 @@ def _base_styles():
 
 
 def _header(story, styles, subtitle: str, title: str):
-    story.append(Paragraph(escape(_normalize_pdf_text(f"THE LION SQUAD eSports · {subtitle}")), styles["TLSSubtitle"]))
+    story.append(Paragraph(escape(_normalize_pdf_text(f"THE LION SQUAD - eSPORTS · {subtitle}")), styles["TLSSubtitle"]))
     story.append(Paragraph(escape(_normalize_pdf_text(title)), styles["TLSTitle"]))
     story.append(Spacer(1, 10))
 
@@ -175,7 +176,7 @@ def _page_bg(canvas, doc):
     # Footer
     canvas.setFillColor(INK_FAINT)
     canvas.setFont("Helvetica", 7)
-    canvas.drawString(2 * cm, 0.72 * cm, "THE LION SQUAD eSports - Generated " + club_now().strftime("%Y-%m-%d %H:%M"))
+    canvas.drawString(2 * cm, 0.72 * cm, "THE LION SQUAD - eSPORTS - Generated " + club_now().strftime("%Y-%m-%d %H:%M"))
     canvas.drawRightString(doc.pagesize[0] - 2 * cm, 0.72 * cm, f"Page {doc.page}")
     canvas.restoreState()
 
@@ -269,7 +270,7 @@ def _draw_brand_header(canvas, doc, branding: dict | None):
     if not (logo_path and _draw_logo(canvas, logo_path, x, y, 4.8 * cm, 1.1 * cm)):
         canvas.setFillColor(INK)
         canvas.setFont("Helvetica-Bold", 10)
-        canvas.drawString(x, y + 0.42 * cm, "THE LION SQUAD")
+        canvas.drawString(x, y + 0.42 * cm, CLUB_NAME)
         canvas.setFillColor(CYAN_INK)
         canvas.setFont("Helvetica-Bold", 6)
         canvas.drawString(x, y + 0.16 * cm, "E-SPORTS")
@@ -1185,12 +1186,12 @@ def pdf_station_signs(
         # und unterhalb davon beginnt bereits das Sponsorenband.
         c.setFillColor(INK_SOFT)
         c.setFont("Helvetica-Bold", 8)
-        c.drawCentredString(page_w / 2, content_bottom + 0.62 * cm, "THE LION SQUAD eSPORTS")
+        c.drawCentredString(page_w / 2, content_bottom + 0.62 * cm, "THE LION SQUAD - eSPORTS")
 
         _draw_sponsor_footer(c, doc, sponsors)
         c.setFillColor(INK_FAINT)
         c.setFont("Helvetica", 7)
-        c.drawString(2 * cm, 0.72 * cm, "THE LION SQUAD eSports - Generated " + club_now().strftime("%Y-%m-%d %H:%M"))
+        c.drawString(2 * cm, 0.72 * cm, "THE LION SQUAD - eSPORTS - Generated " + club_now().strftime("%Y-%m-%d %H:%M"))
         c.drawRightString(page_w - 2 * cm, 0.72 * cm, f"Station {page}/{len(rows)}")
         c.showPage()
 
@@ -1204,7 +1205,7 @@ def _certificate_page(canvas, doc, certificate: dict, branding: dict | None, spo
     source = certificate.get("source") or {}
     row = certificate.get("row") or {}
     rank = row.get("rank") or certificate.get("rank")
-    title = _normalize_pdf_text(source.get("title") or "THE LION SQUAD")
+    title = _normalize_pdf_text(source.get("title") or CLUB_NAME)
     recipient = _normalize_pdf_text(row.get("display_name") or certificate.get("display_name") or "Teilnehmer")
     category = _normalize_pdf_text(certificate.get("category") or "Gesamtwertung")
     subtitle = _normalize_pdf_text(certificate.get("subtitle") or source.get("subtitle") or "eSports")
@@ -1368,7 +1369,7 @@ def _certificate_page(canvas, doc, certificate: dict, branding: dict | None, spo
     _draw_sponsor_footer(canvas, doc, sponsors or [])
     canvas.setFillColor(INK_FAINT)
     canvas.setFont("Helvetica", 7)
-    canvas.drawString(2 * cm, 0.72 * cm, "THE LION SQUAD eSports - Generated " + club_now().strftime("%Y-%m-%d %H:%M"))
+    canvas.drawString(2 * cm, 0.72 * cm, "THE LION SQUAD - eSPORTS - Generated " + club_now().strftime("%Y-%m-%d %H:%M"))
     canvas.drawRightString(page_w - 2 * cm, 0.72 * cm, "Urkunde")
 
 
@@ -1389,7 +1390,7 @@ def pdf_certificates(
     doc = _Doc()
     rows = certificates or []
     if not rows:
-        rows = [{"source": {"title": "THE LION SQUAD"}, "row": {"display_name": "Teilnehmer", "rank": None}}]
+        rows = [{"source": {"title": CLUB_NAME}, "row": {"display_name": "Teilnehmer", "rank": None}}]
     for page, certificate in enumerate(rows, 1):
         doc.page = page
         _certificate_page(c, doc, certificate, pdf_branding or {}, pdf_sponsors or [])
@@ -1498,7 +1499,7 @@ def pdf_qr_sign(
     c.setFont("Helvetica-Bold", 9.5)
     c.drawCentredString(page_w / 2, page_h - 4.25 * cm, _normalize_pdf_text(eyebrow or "QR CODE").upper()[:64])
 
-    display_title = _normalize_pdf_text(title or "THE LION SQUAD").upper()
+    display_title = _normalize_pdf_text(title).upper() if title else CLUB_NAME  # Vereinsname nie upper() (#2773)
     c.setFillColor(INK)
     title_bottom = _draw_centered_wrapped(
         c,
@@ -1543,7 +1544,7 @@ def pdf_qr_sign(
     _draw_sponsor_footer(c, doc, pdf_sponsors or [])
     c.setFillColor(INK_FAINT)
     c.setFont("Helvetica", 7)
-    c.drawString(2 * cm, 0.72 * cm, "THE LION SQUAD eSports - Generated " + club_now().strftime("%Y-%m-%d %H:%M"))
+    c.drawString(2 * cm, 0.72 * cm, "THE LION SQUAD - eSPORTS - Generated " + club_now().strftime("%Y-%m-%d %H:%M"))
     c.drawRightString(page_w - 2 * cm, 0.72 * cm, "QR-Schild")
     c.showPage()
     c.save()
@@ -2144,7 +2145,7 @@ def _report_band(canvas, doc, branding: dict) -> None:
     if not (logo and _draw_logo(canvas, logo, 1.6 * cm, height - 3.15 * cm, 8.6 * cm, 2.5 * cm, crop_transparent=True)):
         canvas.setFillColor(WHITE)
         canvas.setFont("Helvetica-Bold", 18)
-        canvas.drawString(2 * cm, height - 2.1 * cm, "THE LION SQUAD")
+        canvas.drawString(2 * cm, height - 2.1 * cm, CLUB_NAME)
     canvas.setFillColor(WHITE)
     canvas.setFont("Helvetica", 30)
     canvas.drawRightString(width - 2 * cm, bottom + 1.15 * cm, "SPONSORING")

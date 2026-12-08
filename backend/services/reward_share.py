@@ -7,6 +7,7 @@ Turnier sichtbar) und was nicht ruht.
 """
 from __future__ import annotations
 
+from services.club_name import CLUB_NAME
 from PIL import ImageDraw
 
 from services import share_image
@@ -44,7 +45,7 @@ async def share_payload(db, award_id: str) -> dict | None:
         "holder": (doc.get("team") or {}).get("name") or league.get("display_name") or "",
         # Fassung des Endstands: Nach einem neuen Abschluss ist es ein neues Bild, auch wenn sonst alles gleich aussieht.
         "version": league.get("version"), "final_table_id": league.get("final_table_id"),
-        "club_name": branding.get("club_name") or "THE LION SQUAD",
+        "club_name": branding.get("club_name") or CLUB_NAME,
     }
 
 
@@ -103,5 +104,5 @@ def render_card(payload: dict) -> bytes:
     if holder:
         draw.text((left, y + 12), share_image.ellipsis(draw, holder, share_image.font(36), max_width), font=share_image.font(36),
                   fill=(255, 255, 255, 235))
-    draw.text((70, HEIGHT - 92), str(payload.get("club_name") or "THE LION SQUAD").upper(), font=share_image.font(24), fill=(255, 255, 255, 160))
+    draw.text((70, HEIGHT - 92), str(payload.get("club_name") or CLUB_NAME), font=share_image.font(24), fill=(255, 255, 255, 160))
     return share_image.png(image)

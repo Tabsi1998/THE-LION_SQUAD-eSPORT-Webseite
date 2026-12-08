@@ -24,7 +24,7 @@ export default function PlayersPage() {
   const [q, setQ] = useState("");
   const [tab, setTab] = useState("all");
   const [page, setPage] = useState(1);
-  useDocumentTitle("Community-Spieler", "Öffentliche Community-Profile registrierter Benutzer von THE LION SQUAD eSports.", {
+  useDocumentTitle("Community-Spieler", "Öffentliche Community-Profile registrierter Benutzer von THE LION SQUAD - eSPORTS.", {
     robots: "noindex, follow",
   });
 

@@ -17,7 +17,7 @@ import { ShortCaps } from "@/components/tls/ShortCaps";
 export default function GalleryPage() {
   useDocumentTitle(
     "Galerie",
-    "Fotos und Eindrücke von THE LION SQUAD eSports: Turniere, LAN-Partys, Events und Gaming Community in Tirol."
+    "Fotos und Eindrücke von THE LION SQUAD - eSPORTS: Turniere, LAN-Partys, Events und Gaming Community in Tirol."
   );
 
   const [albums, setAlbums] = useState([]);

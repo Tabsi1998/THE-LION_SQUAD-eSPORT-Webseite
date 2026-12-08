@@ -14,6 +14,7 @@ Community“ und steht im Versand-Log mit ``test: True`` - zählt also nicht als
 """
 from __future__ import annotations
 
+from services.club_name import CLUB_NAME
 from services.brand_colors import BRAND_INT
 from datetime import date, timedelta
 
@@ -161,7 +162,7 @@ async def sample_catalog(db=None, guild_id: str | None = None) -> list[dict]:
     stored = await db.settings.find_one({"id": seasons.SETTINGS_ID}, {"_id": 0}) or {}
     texts = seasons.render_texts("club_birthday", seasons.merge_settings(stored)["seasons"]["club_birthday"]["texts"], {"years": next_years})
     branding = await db.settings.find_one({"id": "branding"}, {"_id": 0, "club_name": 1}) or {}
-    title, text = club_birthday.discord_message({"data": {"years": next_years}, "texts": texts}, branding.get("club_name") or "THE LION SQUAD")
+    title, text = club_birthday.discord_message({"data": {"years": next_years}, "texts": texts}, branding.get("club_name") or CLUB_NAME)
     await add("club.birthday", EVENTS["club.birthday"]["label"], "public", {"title": title, "description": text, "color": 0xFFD700, "event_key": "club.birthday"},
               target="community", source="latest" if founded_on else "example",
               source_text=f"mit dem Gründungsdatum {format_moment(born)}" if founded_on else SOURCE_EXAMPLE)

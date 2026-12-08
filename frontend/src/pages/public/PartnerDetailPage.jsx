@@ -79,7 +79,7 @@ export default function PartnerDetailPage() {
   useEffect(() => { load(); }, [load]);
   useApiInvalidation(load, ["partners", "news"]);
   useCanonicalSlugRedirect(routeSlug, partner?.slug, "/partners", "", { loadedFor, id: partner?.id });
-  useDocumentTitle(partner?.name || "Partner", seoTextPreview(partner?.description, "Partner von THE LION SQUAD eSports."), { image: partner?.logo_url });
+  useDocumentTitle(partner?.name || "Partner", seoTextPreview(partner?.description, "Partner von THE LION SQUAD - eSPORTS."), { image: partner?.logo_url });
 
   if (state === "loading") {
     return <PublicLayout><PublicLoadingState label="Lade Partner" /></PublicLayout>;

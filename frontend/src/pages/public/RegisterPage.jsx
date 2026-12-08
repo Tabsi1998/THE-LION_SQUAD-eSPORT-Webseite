@@ -44,7 +44,7 @@ function getPasswordStrength(pw) {
 export default function RegisterPage() {
   useDocumentTitle(
     "Registrieren",
-    "Kostenloses Community-Konto bei THE LION SQUAD eSports erstellen.",
+    "Kostenloses Community-Konto bei THE LION SQUAD - eSPORTS erstellen.",
     { robots: "noindex, follow" }
   );
 

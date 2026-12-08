@@ -14,6 +14,7 @@ Privat: Den Rückblick sieht nur die Person selbst; das Bild lädt sie mit ihrer
 """
 from __future__ import annotations
 
+from services.club_name import CLUB_NAME
 from services.brand_colors import brand_or_default
 import re
 from collections import defaultdict
@@ -291,7 +292,7 @@ async def build_review(db, user: dict, year: int) -> dict | None:
     review = {
         "year": year,
         "user": {"username": user.get("username"), "display_name": user.get("display_name") or user.get("username") or "Spieler"},
-        "club_name": branding.get("club_name") or "THE LION SQUAD",
+        "club_name": branding.get("club_name") or CLUB_NAME,
         "domain": str(branding.get("domain") or "lionsquad.at").replace("https://", "").replace("http://", "").strip("/"),
         "tournaments": {
             "count": len(tournaments),

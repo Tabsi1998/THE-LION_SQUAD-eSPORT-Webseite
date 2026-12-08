@@ -882,7 +882,7 @@ DEFAULT_SETS: list[dict] = [
           "max_width_cm": 45.0, "font": SPORT_FONT},
          {"kind": "member_number", "preset": "jersey_back_number", "text_height_cm": 20.0, "min_text_height_cm": 10.0,
           "max_width_cm": 40.0, "font": SPORT_FONT},
-         {"kind": "text", "preset": "jersey_back_club", "text": "THE LION SQUAD", "text_height_cm": 3.5,
+         {"kind": "text", "preset": "jersey_back_club", "text": "THE LION SQUAD", "text_height_cm": 3.5,  # vereinsname: ok – Rückendruck, Länge passt zum Trikot
           "min_text_height_cm": 1.75, "max_width_cm": 45.0, "font": SPORT_FONT}]},
     {"key": "jersey_chest", "label": "Trikot Brust", "families": ["front"],
      "hint": "Logo links (von vorne gesehen), die kleine Nummer rechts auf derselben Höhe.",

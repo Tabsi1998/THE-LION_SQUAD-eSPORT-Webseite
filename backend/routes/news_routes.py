@@ -1338,7 +1338,7 @@ REFERENCE_HELPER_DEFAULTS = {
     "seasons": [],
     "organizers": [],
     "game_names": [],
-    "team_names": ["THE LION SQUAD"],
+    "team_names": ["THE LION SQUAD"],  # vereinsname: ok – Teamname der Vorlage
     "placement_labels": ["Teilnahme", "Top 3", "Podium", "Finale"],
     "locations": ["Online"],
 }

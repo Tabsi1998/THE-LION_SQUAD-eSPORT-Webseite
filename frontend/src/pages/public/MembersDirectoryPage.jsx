@@ -36,7 +36,7 @@ export function memberInitials(member) {
 export default function MembersDirectoryPage() {
   useDocumentTitle(
     "Vereinsmitglieder",
-    "Offizielle Vereinsmitglieder von THE LION SQUAD eSports: Gaming Profile, Rollen, Teams und Community aus Tirol."
+    "Offizielle Vereinsmitglieder von THE LION SQUAD - eSPORTS: Gaming Profile, Rollen, Teams und Community aus Tirol."
   );
 
   const { isClubMember } = useAuth();
@@ -60,7 +60,7 @@ export default function MembersDirectoryPage() {
             <span className="tls-type-label text-honor">DAS RUDEL</span>
             <h1 className="tls-type-title mt-2" data-testid="members-heading"><ShortCaps>Vereins&shy;mitglieder</ShortCaps></h1>
             <p className="mt-3 text-white/60 max-w-2xl">
-              Eingetragene Mitglieder von THE LION SQUAD — eSports, die hier stehen wollen: Jedes aktive Mitglied entscheidet selbst, ob es im Verzeichnis erscheint, und pflegt seinen Eintrag unter „Meine Mitgliedschaft“.
+              Eingetragene Mitglieder von THE LION SQUAD - eSPORTS, die hier stehen wollen: Jedes aktive Mitglied entscheidet selbst, ob es im Verzeichnis erscheint, und pflegt seinen Eintrag unter „Meine Mitgliedschaft“.
             </p>
           </div>
           {isClubMember ? (

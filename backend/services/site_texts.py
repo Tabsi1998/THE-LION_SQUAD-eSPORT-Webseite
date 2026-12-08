@@ -10,6 +10,7 @@ tragen, damit Web-Tests denselben Namen benutzen wie früher. Abschnitte ohne Bl
 """
 from __future__ import annotations
 
+from services.club_name import CLUB_NAME
 import re
 from html import escape
 
@@ -173,7 +174,7 @@ def privacy_page(legal: dict, facts: dict) -> dict:
     discord = f.get("discord") or {}
     media_scan = f.get("media_scan") or {}
     legal_source = legal.get("legal_source") or {}
-    club_name = legal.get("legal_name") or legal.get("club_name") or "THE LION SQUAD"
+    club_name = legal.get("legal_name") or legal.get("club_name") or CLUB_NAME
     contact_email = legal.get("contact_email")
     privacy_email = legal.get("privacy_contact_email") or contact_email
     hosting = hosting_text(f.get("hosting"))
@@ -406,7 +407,7 @@ def privacy_page(legal: dict, facts: dict) -> dict:
 # ---------------------------------------------------------------- Impressum
 
 def imprint_page(legal: dict) -> dict:
-    club_name = legal.get("club_name") or "THE LION SQUAD"
+    club_name = legal.get("club_name") or CLUB_NAME
     legal_name = legal.get("legal_name") or club_name
     contact_email = legal.get("contact_email")
     privacy_email = legal.get("privacy_contact_email") or contact_email
@@ -459,7 +460,7 @@ def imprint_page(legal: dict) -> dict:
 # ---------------------------------------------------------------- Nutzungsbedingungen
 
 def terms_page(legal: dict) -> dict:
-    club_name = legal.get("legal_name") or legal.get("club_name") or "THE LION SQUAD"
+    club_name = legal.get("legal_name") or legal.get("club_name") or CLUB_NAME
     sections = [
         section("scope", "Geltungsbereich", p("Diese Bedingungen gelten für die Nutzung der Website, der mobilen App, von Community-Funktionen sowie für Anmeldungen zu Turnieren und Vereinsveranstaltungen.")),
         section("account", "Account und Sicherheit", p("Angaben müssen wahrheitsgemäß sein. Zugangsdaten dürfen nicht weitergegeben werden. Missbrauch, Umgehung von Sperren und automatisierte Angriffe sind untersagt.")),
@@ -528,7 +529,7 @@ async def legal_context(db) -> tuple[dict, dict]:
     overlay, legal_source = await club_facts.public_legal_source(db, branding)
     legal = build_public_legal_settings(branding, overlay)
     legal["legal_source"] = legal_source
-    legal["club_name"] = branding.get("club_name", "THE LION SQUAD")
+    legal["club_name"] = branding.get("club_name", CLUB_NAME)
     domain = str(branding.get("domain") or "https://lionsquad.at").strip()
     legal["domain"] = domain if domain.startswith(("http://", "https://")) else f"https://{domain}"
     return legal, await privacy_facts.privacy_facts(db)

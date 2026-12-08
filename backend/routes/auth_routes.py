@@ -1,4 +1,5 @@
 """Authentication routes."""
+from services.club_name import CLUB_NAME
 import logging
 import os
 import secrets
@@ -1565,7 +1566,7 @@ async def setup_mfa(body: MfaPasswordBody, request: Request, user: dict = Depend
         "updated_at": now.isoformat(),
     }})
     branding = await db.settings.find_one({"id": "branding"}, {"_id": 0, "club_name": 1}) or {}
-    issuer = branding.get("club_name") or "THE LION SQUAD"
+    issuer = branding.get("club_name") or CLUB_NAME
     return {"secret": secret, "provisioning_uri": provisioning_uri(secret, user["email"], issuer)}
 
 

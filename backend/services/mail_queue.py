@@ -1,4 +1,5 @@
 """Phase 8: Mail Queue with SMTP + Resend support, retry with backoff."""
+from services.club_name import CLUB_NAME
 import os
 import logging
 import asyncio
@@ -431,9 +432,9 @@ async def get_mail_settings() -> dict:
     provider = s.get("provider")
     if not provider:
         provider = "smtp" if s.get("smtp_host") else "resend"
-    sender_name = s.get("sender_name") or legacy.get("sender_name") or "THE LION SQUAD"
+    sender_name = s.get("sender_name") or legacy.get("sender_name") or CLUB_NAME
     if str(sender_name).strip().lower() == "tls arena":
-        sender_name = "THE LION SQUAD"
+        sender_name = CLUB_NAME
     return {
         "provider": provider,
         "smtp_host": s.get("smtp_host", ""),

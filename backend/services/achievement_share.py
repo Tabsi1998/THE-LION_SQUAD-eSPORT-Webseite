@@ -26,8 +26,6 @@ logger = logging.getLogger("tls.achievements.share")
 
 WIDTH, HEIGHT = share_image.WIDE
 BACKGROUND = share_image.BACKGROUND
-# Der Vereinsname exakt so, wie der Verein heißt - nie gekürzt, nie in Großbuchstaben (das „e“ bleibt klein).
-CLUB_NAME = "THE LION SQUAD - eSPORTS"
 ROMAN = {1: "I", 2: "II", 3: "III", 4: "IV", 5: "V", 6: "VI", 7: "VII", 9: "?"}  # Rang 8 (Legendär) = gezeichneter Stern
 
 

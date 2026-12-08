@@ -53,7 +53,7 @@ export function splitDisplayName(name) {
 export default function MembershipApplyPage() {
   useDocumentTitle(
     "Mitgliedschaft beantragen",
-    "Online Mitgliedschaft bei THE LION SQUAD eSports beantragen und Teil der Gaming Community in Tirol werden.",
+    "Online Mitgliedschaft bei THE LION SQUAD - eSPORTS beantragen und Teil der Gaming Community in Tirol werden.",
     { robots: "noindex, follow" }
   );
 
@@ -180,7 +180,7 @@ export default function MembershipApplyPage() {
         <h1 className="tls-type-title mt-2"><ShortCaps>Mitglied werden</ShortCaps></h1>
         {/* Schritt-Anzeige (#1081): Konto ist da, jetzt der Antrag - danach Prüfung und Mitglied. */}
         <StepBar steps={MEMBERSHIP_STEPS} current={membershipStep(status, renew)} className="tls-steps--gold mt-5 max-w-xl" testId="apply-steps" />
-        <p className="mt-3 text-white/60 max-w-2xl">Werde offiziell Teil von THE LION SQUAD — eSPORTS. Stimmrecht bei Generalversammlungen, Member-Bereiche, Vereinslogo auf deinem Trikot. Ein Antrag pro Konto.</p>
+        <p className="mt-3 text-white/60 max-w-2xl">Werde offiziell Teil von THE LION SQUAD - eSPORTS. Stimmrecht bei Generalversammlungen, Member-Bereiche, Vereinslogo auf deinem Trikot. Ein Antrag pro Konto.</p>
 
         {loading ? (
           <SkeletonLines lines={4} className="mt-8" label="Lade Antrag" />

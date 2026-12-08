@@ -48,7 +48,7 @@ function rememberMode(mode) {
 const asList = (data) => (Array.isArray(data) ? data : data?.items || []);
 
 export default function EventsPage() {
-  useDocumentTitle("Events", "Gaming Events, Vereinsabende, LAN-Partys, Messen und öffentliche Termine von THE LION SQUAD eSports in Tirol.");
+  useDocumentTitle("Events", "Gaming Events, Vereinsabende, LAN-Partys, Messen und öffentliche Termine von THE LION SQUAD - eSPORTS in Tirol.");
   const auth = useOptionalAuth();
   const signedIn = Boolean(auth?.user);
   const [searchParams, setSearchParams] = useSearchParams();

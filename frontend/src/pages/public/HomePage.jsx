@@ -44,7 +44,7 @@ const LiveStreamSlider = lazyPage(() => import("@/components/tls/LiveStreamSlide
 const TwitchClips = lazyPage(() => import("@/components/tls/TwitchClips").then((m) => ({ default: m.TwitchClips })), { optional: true });
 const SeasonPassWidget = lazyPage(() => import("@/components/tls/SeasonPassWidget").then((m) => ({ default: m.SeasonPassWidget })), { optional: true });
 
-const HOME_DESCRIPTION = "THE LION SQUAD eSports ist ein Gaming und eSports Verein aus Tirol mit Community, Turnieren, Fast-Lap-Challenges, Events, Mitgliedschaft und Vereinsleben.";
+const HOME_DESCRIPTION = "THE LION SQUAD - eSPORTS ist ein Gaming und eSports Verein aus Tirol mit Community, Turnieren, Fast-Lap-Challenges, Events, Mitgliedschaft und Vereinsleben.";
 
 // Startseite (#407, #425, #431): Community zuerst - der Verein lebt von Leuten, die mitspielen und
 // sich einbringen; Mitglied wird man nicht per Klick. Der Hero hat keine Knöpfe, „Mitglied werden“
@@ -118,7 +118,7 @@ export default function HomePage() {
             <div className="lg:col-span-7 min-w-0 tls-hero-enter">
               <div className="inline-flex items-center gap-2 px-3 py-1.5 bg-brand/10 border border-brand/30 rounded-sm mb-6" data-testid="hero-tag">
                 <span className="w-2 h-2 rounded-full bg-brand animate-pulse" />
-                <span className="tls-type-label text-brand">THE LION SQUAD · eSPORTS</span>
+                <span className="tls-type-label normal-case text-brand">THE LION SQUAD - eSPORTS</span>
               </div>
               <h1 className="tls-type-hero leading-[0.95] text-white break-words" data-testid="hero-title">
                 {hero.title}{hero.highlight && <><br /><span className="tls-gradient-text">{hero.highlight}</span></>}
@@ -302,14 +302,14 @@ function useHomeStructuredData(state) {
       {
         "@context": "https://schema.org",
         "@type": "Organization",
-        name: "THE LION SQUAD eSports",
+        name: "THE LION SQUAD - eSPORTS",
         url: origin,
         sameAs: [origin],
       },
       {
         "@context": "https://schema.org",
         "@type": "WebSite",
-        name: "THE LION SQUAD eSports",
+        name: "THE LION SQUAD - eSPORTS",
         url: origin,
         potentialAction: {
           "@type": "SearchAction",
