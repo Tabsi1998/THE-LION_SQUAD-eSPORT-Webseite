@@ -6,7 +6,7 @@ Beschreibung des Shops: [`docs/SHOP.md`](../SHOP.md). Testebenen allgemein: [Tes
 
 | Stufe | Gegen | Kostet | Wer, wann | Stand |
 | --- | --- | --- | --- | --- |
-| 1 | Fake von Printful und Dolibarr, Vertrag, `page.route` | nichts | jeder PR, lokal und CI | läuft, Lücken unten |
+| 1 | Fake von Printful und Dolibarr, Vertrag, `page.route` | nichts | PRs im Backend bzw. Web, lokal und CI | läuft, Lücken unten |
 | 2 | echtes Printful, nur lesend und Entwürfe | nichts | Obmann auf dem Abnahme-Stand | vorbereitet |
 | 3 | echtes Printful, eine bestätigte Bestellung | eine Bestellung | Obmann, einmal vor dem Livegang | vorbereitet |
 
@@ -20,8 +20,9 @@ Grundregeln für alle Stufen:
 
 ## Stufe 1: automatisch, ohne Printful
 
-Läuft in jedem PR. Lokal in den Gruppen `backend` und `frontend` von `scripts/local_check.py`, in der CI in den
-Jobs für Backend und Web. Es gibt keinen eigenen Schalter: Shop-Tests sind normale Tests.
+Lokal in den Gruppen `backend` und `frontend` von `scripts/local_check.py`, in der CI in den Jobs für Backend und
+Web. Die CI überspringt Bereiche, die ein PR nicht berührt; die Backend-Tests laufen also bei jeder Änderung im
+Backend, die Web-Tests bei jeder im Frontend. Es gibt keinen eigenen Schalter: Shop-Tests sind normale Tests.
 
 | Baustein | Ort | Was er sichert |
 | --- | --- | --- |
@@ -56,52 +57,103 @@ Diese Punkte hängen an Arbeiten, die noch nicht in `main` sind. Sie kommen mit 
 
 ## Stufe 2: echtes Printful, nur lesend und Entwürfe
 
-**Nicht automatisch.** Der Obmann macht das auf dem Abnahme-Stand mit einem eigenen Printful-Schlüssel. Ein
+**Nicht automatisch.** Der Obmann macht das auf einem Abnahme-Stand mit einem eigenen Printful-Schlüssel. Ein
 Entwurf bei Printful wird nie produziert und nie berechnet, er wird danach wieder gelöscht. Alles läuft über die
 Verwaltung. Ein Skript braucht es nicht, und so landet kein Schlüssel auf einem anderen Rechner.
 
-Vorbereitung:
+### Printful muss die Druckdateien erreichen
 
-1. Abnahme-Stand starten ([Abnahme lokal](abnahme-lokal.md)) mit eigenem `SETTINGS_ENCRYPTION_KEY`. Der Wert aus
-   `.env.abnahme.example` ist öffentlich und taugt nicht für einen echten Schlüssel.
+Printful holt die Druckdateien selbst ab. Deshalb verlangt der Testentwurf eine öffentliche **https**-Adresse
+(`shop_print_files.public_url`, gebildet aus `PUBLIC_BACKEND_URL`; ohne sie meldet die Vorschau „Nicht sendbar“).
+Der lokale Abnahme-Stand läuft nur auf `http://127.0.0.1:23000`, damit geht ab Schritt 5 nichts.
+
+**Nicht den ganzen Abnahme-Stand ins Netz stellen.** Die Zugänge aus `seed_abnahme.py` und die Werte aus
+`.env.abnahme.example` stehen im öffentlichen Repository, und der Stand hätte einen echten Printful-Schlüssel. So
+geht es sicher:
+
+1. **Eigener Shop-Stand statt des Seed-Stands:** `.env` aus `.env.abnahme.example` ableiten, aber `JWT_SECRET`,
+   `SETTINGS_ENCRYPTION_KEY` und `MONGO_PASSWORD` neu erzeugen, eigene Datenbank (`DB_NAME`), **keinen** Seed
+   laufen lassen. Das einzige Konto ist ein Admin mit eigenem Passwort und Zwei-Faktor (Rechte: Finanzen).
+   `OUTBOUND_DISABLED=true` bleibt; Printful ist davon nicht betroffen.
+2. Backend und Frontend bleiben an `127.0.0.1` gebunden (`BACKEND_BIND`, `FRONTEND_BIND`). Die Verwaltung bedient
+   der Obmann nur lokal.
+3. **Nach außen nur die Druckdateien:** ein Reverse-Proxy mit gültigem Zertifikat (eigene Subdomain oder ein
+   https-Tunnel) leitet ausschließlich `GET /api/shop/print-files/…` an den lokalen Stand weiter und beantwortet
+   alles andere mit 404. Beispiel für nginx:
+
+   ```nginx
+   location ^~ /api/shop/print-files/ {
+       limit_except GET { deny all; }
+       proxy_pass http://127.0.0.1:23000;
+   }
+   location / { return 404; }
+   ```
+
+4. `PUBLIC_BACKEND_URL` auf diese https-Adresse setzen. Gibt der Proxy oder Tunnel den öffentlichen Hostnamen
+   weiter, diesen zu `TRUSTED_HOSTS` hinzufügen, sonst lehnt das Backend die Abrufe von Printful ab.
+5. Probe vor dem ersten Entwurf: Eine Datei-Adresse aus der Vorschau muss von außen laden. Die Startseite und
+   `/api/health/live` über dieselbe Adresse müssen 404 liefern.
+6. Nach Stufe 2 (oder 3) den Proxy abschalten und den Shop-Stand samt Datenbank löschen.
+
+Die Dateien selbst sind auch so nur mit ihrer zufälligen Kennung und dem genauen Namen abrufbar, sie lassen sich
+nicht aufzählen.
+
+### Vorbereitung
+
+1. Shop-Stand wie oben starten.
 2. Bei Printful einen **eigenen Schlüssel für die Abnahme** anlegen, mit den Rechten aus `docs/SHOP.md`
    („Schlüssel bei Printful“). Den Produktivschlüssel nicht verwenden. Ablaufdatum kurz wählen.
 3. Verwaltung → Finanzen → Shop: Schlüssel hinterlegen, Stufe „Nur Admins (Test)“. **Notschalter bleibt aus.**
-4. Vereinsadresse in den Rechtsangaben prüfen.
+4. Vereinsadresse in den Rechtsangaben eintragen (Testentwurf und Stufe 3 liefern dorthin).
 
-Ablauf, je Punkt ein Häkchen im Issue (ohne Schlüssel, Anschrift oder Namen):
+### Ablauf
+
+Je Punkt ein Häkchen im Issue (ohne Schlüssel, Adressen oder Namen):
 
 | # | Schritt | Erwartung |
 | --- | --- | --- |
 | 1 | „Verbindung testen“ | Store wird gefunden |
 | 2 | Produktsuche, ein Produkt übernehmen (Gildan 5000 oder Testshirt) | Varianten, Druckflächen, Preise und Lager werden geladen |
 | 3 | Druckvorlagen laden | Pixelgrößen wie in `manifest.json` („checked_against_official_templates“) |
-| 4 | Testentwurf: Vorschau | Kostenschätzung kommt, Bruttopreis passt zum Mitgliederpreis |
-| 5 | Testentwurf an Printful senden | Entwurf im Printful-Dashboard sichtbar, Abgleich ohne Abweichungen |
-| 6 | Im Printful-Dashboard Position und Druckdateien ansehen | Motiv sitzt richtig, Variante stimmt |
-| 7 | Mockup (sobald #1710 da ist) | Bild kommt zurück |
-| 8 | Testentwurf löschen | Entwurf bei Printful weg, Stand „gelöscht“ |
-| 9 | Allover-Trikot mit Pflichtoption | Entwurf wird angenommen (Produktoption `stitch_color`) |
-| 10 | Notschalter prüfen | „Bestätigen“ ist im Testentwurf nicht möglich |
+| 4 | Produkt aufbauen: Motiv hochladen, Position je Fläche festlegen, Druckdateien erzeugen, Varianten anbieten | Vorab-Prüfung des Produkts ohne Fehler |
+| 5 | Testentwurf: Vorschau | Kostenschätzung kommt, Bruttopreis passt zum Mitgliederpreis, Datei-Adressen beginnen mit `https://` |
+| 6 | Testentwurf an Printful senden | Entwurf im Printful-Dashboard sichtbar, Abgleich ohne Abweichungen |
+| 7 | Im Printful-Dashboard Position und Druckdateien ansehen | Motiv sitzt richtig, Variante stimmt |
+| 8 | Mockup (sobald #1710 da ist) | Bild kommt zurück |
+| 9 | Testentwurf löschen | Entwurf bei Printful weg, Stand „gelöscht“ |
+| 10 | Allover-Trikot mit Pflichtoption | Entwurf wird angenommen (Produktoption `stitch_color`) |
+| 11 | Notschalter prüfen | „Bestätigen“ ist im Testentwurf nicht möglich |
 
 Danach: Schlüssel bei Printful widerrufen oder bis Stufe 3 behalten, Ergebnis kurz im Issue #1728 festhalten.
 Weicht eine Antwort vom Vertrag ab, kommt die Korrektur über ein eigenes Issue in Vertrag und Fake.
 
 ## Stufe 3: eine echte Testbestellung
 
-**Kostet Geld, genau einmal, vor dem Livegang.** Voraussetzungen: Bestellablauf vollständig in `main` (Warenkorb
-#1713, Bestellung und Rechnung, Webhooks #1720, Vorab-Prüfung #1719), Stufe 2 erledigt, Steuerfrage (#1701) für den
-geplanten Verkauf geklärt.
+**Kostet Geld, genau einmal, vor dem Livegang.** Diese Anleitung ist ein Rahmen. Vor der Durchführung wird sie mit
+dem dann fertigen Bestellablauf ergänzt.
 
-1. Auf dem Abnahme-Stand (nicht Produktion) mit dem Schlüssel aus Stufe 2: ein Produkt mit Gamertag, ein Testkonto
-   mit erfundenem Namen, Lieferanschrift = Vereinsadresse.
-2. Bestellung aufgeben. Die Rechnung kommt aus dem Dolibarr der Abnahme, nie aus dem echten Vereins-Dolibarr. Zahlung
-   von Hand als eingegangen markieren.
+Voraussetzungen:
+
+- Bestellablauf vollständig in `main`: Warenkorb #1713, Bestellung und Rechnung, Webhooks #1720, Vorab-Prüfung #1719.
+- Stufe 2 erledigt, Shop-Stand mit Proxy wie oben.
+- Steuerfrage (#1701) für den geplanten Verkauf geklärt.
+- **Rechnung:** Für die Abnahme gibt es noch kein eigenes Dolibarr. Vorher klären und hier eintragen, ob die Rechnung
+  aus einer Test-Instanz von Dolibarr kommt oder dieser Schritt in Stufe 3 von Hand geprüft wird. Nie das echte
+  Vereins-Dolibarr verwenden.
+- **Webhooks:** Printful liefert sie an eine öffentliche https-Adresse. Der Proxy gibt dafür zusätzlich nur den
+  Webhook-Weg aus #1720 frei (nur `POST`), sonst nichts.
+- **Käufer-Konto:** Bei Stufe „Nur Admins (Test)“ sehen nur Finanzen, Club-Admin und Superadmin den Shop. Entweder
+  bestellt das Admin-Konto selbst, oder es gibt ein zweites Testkonto mit erfundenem Namen und passender Rolle.
+
+Ablauf:
+
+1. Ein Produkt mit Gamertag bestellen (erfundener Gamertag), Lieferanschrift = Vereinsadresse.
+2. Rechnung wie oben geklärt prüfen. Zahlung von Hand als eingegangen markieren.
 3. Vorab-Prüfung muss bestehen.
 4. **Notschalter nur für diese eine Bestätigung einschalten**, bestätigen und danach sofort wieder ausschalten.
 5. Webhooks verfolgen: Stand bis „versendet“ mit Sendungsnummer.
 6. Ware prüfen: Größe, Farbe, Position und Schärfe des Drucks, Gamertag, Etikett, Verpackung.
 7. Ergebnis ohne Personendaten in #1728 dokumentieren. Kosten verbuchen. Danach den Schlüssel der Abnahme bei Printful
-   widerrufen.
+   widerrufen, Proxy abschalten, Shop-Stand löschen.
 
 Damit ist #1728 abgeschlossen.

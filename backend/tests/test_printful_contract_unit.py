@@ -5,12 +5,14 @@ Die Shop-Tests laufen gegen ``printful_fake.FakePrintful``, und der Fake prüft 
 Tests halten das fest:
 
 - jede Operation im Vertrag hat im Fake eine Antwort, und der Fake beantwortet nichts, was nicht im Vertrag steht;
-- jeder Aufruf in ``services/printful_client.py`` nennt Weg, Methode und ``operationId`` passend zum Vertrag;
+- jeder Aufruf in ``services/printful_client.py`` nennt Weg, Methode und ``operationId`` passend zum Vertrag (gelesen
+  über den Syntaxbaum), und nur ``_request`` spricht httpx direkt an;
 - Vertrag und ``manifest.json`` nennen dieselbe Quelle, Version und Adresse, alle ``$ref`` lösen sich auf;
 - die Prüfung im Fake (``validate``) schlägt bei den Fehlern an, für die sie da ist - sonst wäre sie nur Dekoration.
 
 Rein statisch, ohne Netz und ohne Datenbank.
 """
+import ast
 import json
 import pathlib
 import re
@@ -41,28 +43,103 @@ def fake_handlers() -> set[str]:
     return {name.removeprefix("_op_") for name in dir(FakePrintful) if name.startswith("_op_")}
 
 
-# Ein Aufruf im Client: _request("POST", "/v2/…", operation="…") bzw. _get/_pages("/v2/…", operation="…").
-CALL = re.compile(
-    r"""self\.(?P<call>_request|_get|_pages)\(\s*(?:"(?P<method>[A-Z]+)",\s*)?f?"(?P<path>/v2/[^"]*)",\s*"""
-    r"""operation=(?:"(?P<literal>\w+)"|(?P<variable>\w+))""")
-ASSIGN = re.compile(r"""^\s*(\w+) = "(\w+)"\s*$""", re.MULTILINE)
+# Die Aufrufe im Client werden über den Syntaxbaum gelesen, nicht per Textsuche: so zählt jeder Aufruf von
+# self._request/_get/_pages, egal wie er geschrieben ist (Reihenfolge der Argumente, Anführungszeichen, Zeilen).
+HELPERS = {"_request", "_get", "_pages"}
+# Die Hilfsfunktionen selbst reichen Weg und Operation nur durch.
+PASSTHROUGH = {"_get", "_pages"}
+# Nur hier darf der Client httpx direkt ansprechen - alles andere geht über _request und damit über den Vertrag.
+HTTPX_ENTRY = {"_request"}
+HTTPX_DIRECT = {"AsyncClient", "Client", "request", "get", "post", "put", "patch", "delete", "stream"}
+
+
+def _functions(tree: ast.AST):
+    for node in ast.walk(tree):
+        if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef)):
+            yield node
+
+
+def _is_helper_call(node: ast.AST) -> bool:
+    return (isinstance(node, ast.Call) and isinstance(node.func, ast.Attribute) and node.func.attr in HELPERS
+            and isinstance(node.func.value, ast.Name) and node.func.value.id == "self")
+
+
+def _arg(call: ast.Call, position: int, name: str):
+    for keyword in call.keywords:
+        if keyword.arg == name:
+            return keyword.value
+    return call.args[position] if len(call.args) > position else None
+
+
+def _assigned(function: ast.AST, name: str) -> list[ast.AST]:
+    return [node.value for node in ast.walk(function) if isinstance(node, ast.Assign)
+            and any(isinstance(target, ast.Name) and target.id == name for target in node.targets)]
+
+
+def _paths(node: ast.AST, function: ast.AST) -> list[str]:
+    """Beispielwege für ein Weg-Argument: Text, f-String (Platzhalter = 1) oder eine Variable, die einen davon bzw.
+    ``self._order_path(...)`` (Nummer oder @external_id) bekommt."""
+    if isinstance(node, ast.Constant) and isinstance(node.value, str):
+        return [node.value]
+    if isinstance(node, ast.JoinedStr):
+        return ["".join(part.value if isinstance(part, ast.Constant) else "1" for part in node.values)]
+    if isinstance(node, ast.Name):
+        found = []
+        for value in _assigned(function, node.id):
+            if (isinstance(value, ast.Call) and isinstance(value.func, ast.Attribute)
+                    and value.func.attr == "_order_path"):
+                found += ["/v2/orders/1", "/v2/orders/@lsw-test-1"]
+            else:
+                found += _paths(value, function)
+        return found
+    return []
+
+
+def _operation(node: ast.AST, function: ast.AST) -> str | None:
+    if isinstance(node, ast.Constant) and isinstance(node.value, str):
+        return node.value
+    if isinstance(node, ast.Name):
+        values = [value.value for value in _assigned(function, node.id)
+                  if isinstance(value, ast.Constant) and isinstance(value.value, str)]
+        return values[-1] if len(set(values)) == 1 else None
+    return None
 
 
 def client_calls() -> list[tuple[str, str, str]]:
-    source = CLIENT.read_text(encoding="utf-8")
-    calls = []
-    for match in CALL.finditer(source):
-        method = match["method"] or "GET"
-        operation = match["literal"]
-        if operation is None:
-            # operation=operation: die letzte Zuweisung davor (etwa operation = "getMockupTemplatesByProductId").
-            before = [m for m in ASSIGN.finditer(source[: match.start()]) if m[1] == match["variable"]]
-            assert before, f"{match['variable']} ohne Wert vor {match['path']}"
-            operation = before[-1][2]
-        # Platzhalter im f-String durch einen Beispielwert ersetzen, damit der Weg auf die Vorlage im Vertrag passt.
-        path = re.sub(r"\{[^}]+\}", "1", match["path"])
-        calls.append((method, path, operation))
+    tree = ast.parse(CLIENT.read_text(encoding="utf-8"))
+    calls, unreadable = [], []
+    for function in _functions(tree):
+        for node in ast.walk(function):
+            if not _is_helper_call(node) or function.name in PASSTHROUGH:
+                continue
+            helper = node.func.attr
+            method_node = _arg(node, 0, "method") if helper == "_request" else None
+            if helper == "_request":
+                method = method_node.value if isinstance(method_node, ast.Constant) else None
+            else:
+                method = "GET"
+            paths = _paths(_arg(node, 1 if helper == "_request" else 0, "path"), function)
+            operation = _operation(_arg(node, 99, "operation"), function)
+            if not method or not paths or not operation:
+                unreadable.append(f"Zeile {node.lineno} in {function.name}: {ast.unparse(node)[:90]}")
+                continue
+            calls += [(method, path, operation) for path in paths]
+    assert unreadable == [], "Aufrufe, deren Weg oder Operation der Test nicht lesen kann"
     return calls
+
+
+def test_the_client_reaches_httpx_only_through_one_function():
+    tree = ast.parse(CLIENT.read_text(encoding="utf-8"))
+    direct = set()
+    for function in _functions(tree):
+        for node in ast.walk(function):
+            if (isinstance(node, ast.Call) and isinstance(node.func, ast.Attribute) and node.func.attr in HTTPX_DIRECT
+                    and isinstance(node.func.value, ast.Name) and node.func.value.id == "httpx"):
+                direct.add(function.name)
+            if (isinstance(node, ast.Call) and isinstance(node.func, ast.Attribute) and node.func.attr == "request"
+                    and isinstance(node.func.value, ast.Name) and node.func.value.id == "client"):
+                direct.add(function.name)
+    assert direct == HTTPX_ENTRY
 
 
 def test_every_contract_operation_has_an_answer_in_the_fake_and_no_more():
@@ -84,12 +161,7 @@ def test_the_client_calls_only_contract_paths_under_the_right_operation():
 def test_every_contract_operation_is_used_by_the_client():
     # Der Vertrag ist ein Ausschnitt: nur, was der Client benutzt. Ein Weg ohne Aufruf ist veraltet oder vergessen.
     used = {operation for _, _, operation in client_calls()}
-    # GET /v2/orders/{id} und DELETE baut der Client über _order_path (Nummer oder @external_id) - ohne festen Text.
-    built_elsewhere = {"getOrder", "deleteOrder"}
-    source = CLIENT.read_text(encoding="utf-8")
-    for operation in built_elsewhere:
-        assert f'operation="{operation}"' in source, operation
-    assert set(contract_operations()) - used - built_elsewhere == set()
+    assert set(contract_operations()) - used == set()
 
 
 def test_manifest_and_contract_describe_the_same_api():
