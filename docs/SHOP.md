@@ -1622,8 +1622,8 @@ Printful meldet Änderungen an Aufträgen per Webhook. `POST /api/shop/printful/
 prüfen (Entscheidung Obmann). Das Issue bleibt offen, bis die Prüfung durch ist.
 
 - **Quelle:** `backend/services/shop_legal.py` - eine Rechtsseite `shop` im Format von `services/site_texts.py`
-  (gemeinsame Bausteine im Blatt-Modul `services/legal_blocks.py`, damit es keinen Import-Kreis gibt)
-  (Abschnitte aus Blöcken, dieselbe Darstellung wie Datenschutz und Impressum). `DRAFT = True` setzt „(Entwurf)“ in
+  (Abschnitte aus Blöcken, dieselbe Darstellung wie Datenschutz und Impressum; gemeinsame Bausteine im Blatt-Modul
+  `services/legal_blocks.py`, damit es keinen Import-Kreis gibt). `DRAFT = True` setzt „(Entwurf)“ in
   den Titel, einen Abschnitt „Entwurf“ an den Anfang und `draft: true` in die Antwort; `VERSION` ist die Fassung, die
   der Checkout (#1714) mit der Bestätigung speichert.
 - **Inhalt:** Verkäufer (aus den öffentlichen Vereinsdaten), AGB (Vertragsschluss, personalisierte Artikel, Preise,
