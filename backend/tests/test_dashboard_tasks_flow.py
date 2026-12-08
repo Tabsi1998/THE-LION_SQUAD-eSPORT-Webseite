@@ -110,15 +110,15 @@ async def test_upcoming_tournaments_and_events_survive_many_old_unfinished_ones(
         start = (now - timedelta(days=200 - index)).isoformat()
         await flow.create_tournament(title=f"Altes Turnier {index}", status="live", start_date=start, is_public=True,
                                      league_context=None)
-        await flow.db.events.insert_one({"id": new_id(), "title": f"Altes Event {index}", "status": "published",
-                                         "visibility": "public", "start_date": start})
+        await flow.db.events.insert_one({"id": new_id(), "slug": new_id(), "title": f"Altes Event {index}",
+                                         "status": "published", "visibility": "public", "start_date": start})
     coming = []
     for days in (3, 1, 2):
         start = (now + timedelta(days=days)).isoformat()
         coming.append(await flow.create_tournament(title=f"Kommt in {days} Tagen", start_date=start, is_public=True,
                                                    league_context=None))
-        await flow.db.events.insert_one({"id": new_id(), "title": f"Event in {days} Tagen", "status": "published",
-                                         "visibility": "public", "start_date": start})
+        await flow.db.events.insert_one({"id": new_id(), "slug": new_id(), "title": f"Event in {days} Tagen",
+                                         "status": "published", "visibility": "public", "start_date": start})
     data = await dashboard(flow, await flow.add_user())
     titles = [row["title"] for row in data["public"]["tournaments"]]
     assert titles == ["Kommt in 1 Tagen", "Kommt in 2 Tagen", "Kommt in 3 Tagen"]
