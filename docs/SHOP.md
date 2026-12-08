@@ -98,6 +98,47 @@ Steuerprofil bleibt ein eingefrorenes Feld.
 Zeitpunkt, wer es ausgelöst hat und Daten – **nie eine Anschrift** (der Service lehnt Adressfelder ab, auch
 verschachtelt). Die Statusmaschine (#1716) baut darauf auf.
 
+### Bestellstatus (#1716)
+
+Stände und erlaubte Übergänge stehen an genau einer Stelle: `backend/services/shop_order_status.py`. Die Ereignisse
+schreibt das Blatt-Modul `shop_order_events.py` (von `shop_orders` weitergereicht) – so gibt es keinen Import-Kreis. Den Stand ändert
+nur `shop_order_status.transition(db, order_id, ziel, actor_id=…, source=…, reason=…, expected_version=…)`; Routen
+setzen `status` nie selbst.
+
+| Stand | Bezeichnung | weiter nach |
+| --- | --- | --- |
+| `placed` | bestellt | wartet auf Zahlung, Preis geändert, storniert, Fehler |
+| `awaiting_payment` | wartet auf Zahlung | bezahlt, storniert, abgelaufen, Fehler |
+| `paid` | bezahlt | wartet auf Freigabe, Preis geändert, storniert, Fehler |
+| `awaiting_release` | wartet auf Freigabe | bei Printful angelegt, Preis geändert, storniert, Fehler |
+| `price_changed` | Preis geändert (#2135) | wartet auf Zahlung, wartet auf Freigabe, storniert |
+| `printful_draft` | bei Printful angelegt | bestätigt, storniert, Fehler |
+| `confirmed` | bestätigt | in Produktion, versendet, storniert, Fehler |
+| `in_production` | in Produktion | versendet, Fehler |
+| `shipped` | versendet | zugestellt, Retoure, Fehler |
+| `delivered` | zugestellt | Retoure |
+| `failed` | Fehler | wartet auf Zahlung, wartet auf Freigabe, storniert |
+| `returned`, `cancelled`, `expired` | Retoure, storniert, abgelaufen | – (Endzustände) |
+
+- **Zur Produktion nur bezahlt:** „wartet auf Freigabe“ und „bei Printful angelegt“ verlangen `paid_at`, das der
+  Übergang nach „bezahlt“ setzt. Kein Umweg über „Fehler“ oder „Preis geändert“ bringt eine unbezahlte Bestellung zu
+  Printful; sie geht dann zurück nach „wartet auf Zahlung“.
+- **Zahlung getrennt:** Offen, teilweise bezahlt, überfällig und gutgeschrieben sind Stände der Dolibarr-Rechnung
+  (#1717), keine Bestellstände. Nach `paid` geht es erst bei vollständiger Zahlung; „überfällig“ storniert nichts.
+  `expired` setzt nur ein vom Betreiber ausdrücklich eingestelltes Storno.
+- **Idempotent:** Steht die Bestellung schon im Ziel, ändert ein zweiter Aufruf nichts und schreibt kein Ereignis.
+  Mit `tolerate_behind=True` gilt das auch für eine verspätete Meldung, deren Ziel auf dem Hauptweg schon hinter dem
+  Stand liegt (für die Webhooks, #1720).
+- **Versionsprüfung:** Jeder Übergang erhöht `status_version` (ältere Bestellungen ohne Feld zählen als 0) und schreibt
+  nur, wenn Stand und Version noch gelten. Ein veraltetes `expected_version` oder ein verlorenes Wettrennen ist
+  `ShopConflict` – von zwei gleichzeitigen Übergängen gewinnt genau einer. Auch „Preis geändert“ aus der Prüfung vor
+  dem Auslösen erhöht die Version und schreibt `order.status` (Quelle `system`) – über `shop_order_status.record`.
+- **Verlauf:** Jeder Übergang hängt das Ereignis `order.status` an (`from`, `to`, `source`, `reason`, `version`; wer und
+  wann trägt das Ereignis), einmalig je Version (`event_key = status:<version>`). Quellen: `system`, `finance`,
+  `printful`, `dolibarr`, `buyer`. Finanzen ändert nur mit Grund.
+- **Abgeschlossen** (`CLOSED`): Endzustände und „zugestellt“. Die Gamertag-Druckdateien gelten ab „versendet“ als nicht
+  mehr gebraucht (`shop_gamertag.CLOSED_ORDER_STATES`).
+
 ### Indizes, Migration, Rückweg
 
 Die Indizes stehen in `database.AUDIT_UNIQUE_INDEXES` bzw. `AUDIT_INDEXES`: Jeder Start legt sie an, und die
@@ -1192,8 +1233,9 @@ Zufallsschlüssel (256 Bit), Maße, Anker, Farbe, `rules_hash`, `purpose` (`test
   `order_item_id` (#1712 trägt sie ein). Auskunft: Eintrag `shop_gamertag_files` (ohne Schlüssel und Ablageort).
   **Kontolöschung** (`erase_for_user`): die Verknüpfung zum Konto geht; braucht kein offener Printful-Auftrag die
   Datei, ist die Adresse sofort aus (`public_disabled_at`, 404) und die Datei gelöscht (`file_deleted_at`). Braucht ein
-  offener Auftrag (Bestellung mit `printful_order_id`, Stand nicht abgeschlossen - die endgültigen Stände liefert
-  #1716) sie noch, bleibt sie nur dafür abrufbar (`erase_pending_at`); der Job `ops_retention` schaltet sie nach dem
+  offener Auftrag (Bestellung mit `printful_order_id`, Stand nicht abgeschlossen - siehe
+  [Bestellstatus](#bestellstatus-1716)) sie noch, bleibt sie nur dafür abrufbar (`erase_pending_at`); der Job
+  `ops_retention` schaltet sie nach dem
   Abschluss ab und löscht sie (`complete_pending_erasures`). Die Zeile bleibt ohne Konto mit den Maßen der Leinwand -
   seit #2150 ohne Prüfsumme, Dateigröße, Textbreite und -höhe (`CONTENT_FIELDS`), aus denen sich der Name
   zurückrechnen ließe.
@@ -1409,7 +1451,8 @@ Gesamt ohne Aufschlag).
 | `retry` | Printful nicht erreichbar, Schätzung unbrauchbar | Stand bleibt, später erneut; an der Bestellung und als Ereignis `order.price_check_retry` |
 | `blocked` | Druckdatei oder Printful-Variante fehlt, Printful lehnt die Daten ab | Stand bleibt - die Leitung muss nachsehen: an der Bestellung (`price_check.decision = blocked`) und als Ereignis `order.price_check_blocked` mit Grund |
 
-**Atomar (Review):** Ausgelöst wird nur aus `placed` bzw. `paid` (`RELEASABLE`, `paid` kommt mit #1716/#1718).
+**Atomar (Review):** Ausgelöst wird nur aus `placed`, `paid` oder `awaiting_release` (`RELEASABLE`; `placed` fällt mit
+#1718 weg, sobald die Zahlung geprüft wird).
 Gelesen werden Stand und Prüfzähler (`price_check_rev`); geschrieben wird mit `find_one_and_update` nur, wenn beide noch
 gelten. Trifft das Update nichts (eine zweite Prüfung oder ein anderer Schritt war schneller), ist das Ergebnis nie
 `release`, sondern `hold` mit „Der Stand der Bestellung hat sich während der Prüfung geändert“ - von zwei gleichzeitigen

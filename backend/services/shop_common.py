@@ -99,7 +99,9 @@ MODEL_FIELDS: dict[str, tuple[str, ...]] = {
                     "shipping_address", "printful_external_id", "printful_order_id", "item_count", "created_at",
                     "updated_at", "anonymized_at",
                     # Preisprüfung vor dem Auslösen (#2135): letzte Schätzung, Abweichung, Entscheidung, Prüfzähler
-                    "price_check", "price_check_rev"),
+                    "price_check", "price_check_rev",
+                    # Statusmaschine (#1716): Versionszähler und Zeitpunkt des letzten Übergangs
+                    "status_version", "status_changed_at", "paid_at"),
     "shop_order_items": ("id", "order_id", "user_id", "position", "product_id", "variant_id", "product_title",
                          "variant_label", "sku", "quantity", "unit_price_cents", "markup_cents", "line_total_cents",
                          "gamertag", "design", "printful", "tax_profile",

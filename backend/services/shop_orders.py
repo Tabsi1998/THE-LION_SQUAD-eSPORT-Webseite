@@ -31,7 +31,7 @@ from pymongo.errors import DuplicateKeyError
 
 from models import new_id, now_utc
 from services import shop_catalog, shop_colors, shop_common, shop_config, shop_motifs, shop_options, shop_pricing
-from services import shop_print_files
+from services import shop_order_events, shop_order_status, shop_print_files
 from services.log_safe import log_safe
 from services.shop_common import ShopConflict, ShopError, assert_no_address
 from services.shop_fulfillment import FulfillmentProvider, short_external_id
@@ -39,16 +39,18 @@ from services.shop_fulfillment import FulfillmentProvider, short_external_id
 logger = logging.getLogger("tls-arena.shop-orders")
 
 BUYER_KINDS = ("member", "public")
-STATUS_LABELS = {"placed": "bestellt",  # die Statusmaschine folgt mit #1716
-                 shop_pricing.STATUS_PRICE_CHANGED: "Preis geändert"}  # #2135: vor dem Auslösen teurer geschätzt
+STATUS_LABELS = shop_order_status.LABELS  # Stände und Übergänge: services/shop_order_status.py (#1716)
 MAX_LINES = 20
 MAX_QUANTITY = 20
 MAX_SHIPPING_CENTS = 10_000
 KEY = re.compile(r"^[A-Za-z0-9_.:-]{8,128}$")
-EVENT_KIND = re.compile(r"^[a-z][a-z0-9_.]{1,63}$")
 GAMERTAG = re.compile(r"^[\w .\-]{2,24}$")
 PAYMENT_RULE_KEYS = ("dolibarr_payment_term_id", "reminder_days", "overdue_after_days", "cancel_procedure")
 LIST_FIELDS = {"_id": 0, "billing_address": 0, "shipping_address": 0, "request_hash": 0, "idempotency_key": 0}
+# Ereignisse liegen im Blatt-Modul ``shop_order_events`` (kein Import-Kreis mit der Statusmaschine, #1716) - hier
+# weitergereicht, damit bestehende Aufrufer ``shop_orders.append_event``/``events_for`` gleich bleiben.
+append_event = shop_order_events.append_event
+events_for = shop_order_events.events_for
 
 
 # Vereinsnummer im Druck (#2150, #1727): der Haken je Position im Checkout. Die Fassung des Texts steht mit Zeitpunkt an
@@ -362,7 +364,8 @@ async def place_order(db, *, user_id: str, idempotency_key: str, buyer_kind: str
                    "total_cents": items_cents + markup_cents + shipping_cents,
                    "price_source": shop_pricing.SOURCE_FALLBACK, "printful_costs": None, "tax_shares": None}
     order = {
-        "id": order_id, "user_id": user_id, "idempotency_key": key, "request_hash": request_hash, "status": "placed",
+        "id": order_id, "user_id": user_id, "idempotency_key": key, "request_hash": request_hash,
+        "status": shop_order_status.PLACED, "status_version": 0, "status_changed_at": now,
         "frozen": {"currency": "EUR", "markup_cents": markup_cents, **amounts,
                    # Ein Steuerprofil je Bestellung; mischen Positionen verschiedene, bleibt es offen (#1701).
                    "tax_profile": next(iter(tax_profiles)) if len(tax_profiles) == 1 else None,
@@ -405,8 +408,9 @@ async def quote_cart(db, lines: list, *, provider: FulfillmentProvider | None, c
                                           config=config, shipping_estimate_cents=shipping_estimate_cents)
 
 
-# Aus diesen Ständen darf eine Bestellung ausgelöst werden (``paid`` kommt mit #1716/#1718).
-RELEASABLE = ("placed", "paid")
+# Aus diesen Ständen darf eine Bestellung ausgelöst werden. ``placed`` bleibt, bis #1718 die Zahlung prüft.
+RELEASABLE = (shop_order_status.PLACED, shop_order_status.PAID, shop_order_status.AWAITING_RELEASE)
+PRICE_CHANGED_REASON = "Printful schätzt teurer als die Toleranz - die Leitung entscheidet."
 STATE_CHANGED = "Der Stand der Bestellung hat sich während der Prüfung geändert - bitte erneut prüfen."
 CHECK_EVENTS = {"release": "order.price_checked", "hold": "order.price_changed", "retry": "order.price_check_retry",
                 "blocked": "order.price_check_blocked"}
@@ -439,12 +443,16 @@ async def recheck_before_release(db, order_id: str, *, provider: FulfillmentProv
     check = await shop_pricing.assess(db, order, await items_for(db, order_id), provider=provider)
     check.setdefault("at", now_utc().isoformat())
     update: dict = {"price_check": check, "updated_at": check["at"]}
+    counters = {"price_check_rev": 1}
     if check["decision"] == "hold":
-        update["status"] = shop_pricing.STATUS_PRICE_CHANGED
+        # Ein Übergang der Statusmaschine (#1716): erlaubt aus jedem Stand in RELEASABLE, mit Versionszähler.
+        update.update(status=shop_order_status.PRICE_CHANGED, status_changed_at=check["at"])
+        counters["status_version"] = 1
     rev_filter = {"price_check_rev": revision} if revision else {"price_check_rev": {"$in": [None, 0]}}
     claimed = await db.shop_orders.find_one_and_update(
-        {"id": order_id, "status": status, **rev_filter},
-        {"$set": update, "$inc": {"price_check_rev": 1}}, projection={"_id": 0, "id": 1})
+        {"id": order_id, "status": status, **rev_filter, **shop_order_status.version_filter(
+            shop_order_status.version_of(order))},
+        {"$set": update, "$inc": counters}, projection={"_id": 0, "id": 1})
     if not claimed:
         # Eine andere Prüfung (oder ein anderer Schritt) war schneller: nie ``release`` auf altem Stand.
         logger.warning("[shop-orders] price check lost the race: order=%s", log_safe(order_id))
@@ -454,6 +462,11 @@ async def recheck_before_release(db, order_id: str, *, provider: FulfillmentProv
     if check["decision"] in ("retry", "blocked"):
         event["reason"] = str(check.get("reason") or "")[:200]
     await append_event(db, order_id, CHECK_EVENTS[check["decision"]], actor_id=actor_id, data=event)
+    if check["decision"] == "hold":
+        # Auch dieser Übergang steht im Statusverlauf (QA #2795) - mit von, nach, Quelle und Version.
+        await shop_order_status.record(db, order_id, status, shop_order_status.PRICE_CHANGED,
+                                       shop_order_status.version_of(order) + 1, actor_id=actor_id, source="system",
+                                       reason=PRICE_CHANGED_REASON)
     if check["decision"] in ("hold", "blocked"):
         logger.warning("[shop-orders] order needs the board: order=%s decision=%s", log_safe(order_id),
                        log_safe(check["decision"]))
@@ -486,35 +499,6 @@ async def list_orders(db, *, status: str | None = None, limit: int = 200) -> lis
     """Bestellungen für die Finanzen - ohne Anschriften und ohne Schlüssel."""
     query = {"status": status} if status else {}
     return await db.shop_orders.find(query, LIST_FIELDS).sort("created_at", -1).to_list(limit)
-
-
-# ---------------------------------------------------------------- Ereignisse
-
-async def append_event(db, order_id: str, kind: str, *, actor_id: str | None, event_key: str | None = None,
-                       data: dict | None = None) -> tuple[dict, bool]:
-    """Ein Ereignis anhängen. Mit ``event_key`` höchstens einmal je Bestellung - ein zweiter Aufruf liefert das
-    erste."""
-    if not EVENT_KIND.match(str(kind or "")):
-        raise ShopError("Unbekannte Art von Ereignis.")
-    payload = dict(data or {})
-    assert_no_address(payload, where="Ereignis")
-    if not await db.shop_orders.find_one({"id": order_id}, {"_id": 1}):
-        raise ShopError("Bestellung nicht gefunden.")
-    event = {"id": new_id(), "order_id": order_id, "event_key": event_key or f"once:{new_id()}", "kind": kind,
-             "at": now_utc().isoformat(), "actor_id": actor_id, "data": payload}
-    try:
-        await db.shop_order_events.insert_one(dict(event))
-    except DuplicateKeyError:
-        first = await db.shop_order_events.find_one({"order_id": order_id, "event_key": event_key}, {"_id": 0})
-        if first:
-            return first, False
-        raise
-    return event, True
-
-
-async def events_for(db, order_id: str) -> list[dict]:
-    rows = await db.shop_order_events.find({"order_id": order_id}).sort([("at", 1), ("_id", 1)]).to_list(500)
-    return [{key: value for key, value in row.items() if key != "_id"} for row in rows]
 
 
 # ---------------------------------------------------------------- Warenkorb
