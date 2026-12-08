@@ -214,6 +214,25 @@ async def test_the_cart_keeps_no_consent_and_a_repeat_gives_the_same_order(db, p
     assert NUMBER not in str(events), "Ereignisse (und damit Mails daraus) tragen nie die Nummer"
 
 
+@pytest.mark.asyncio
+async def test_a_number_product_goes_into_the_cart_without_consent_but_only_for_entitled_members(db, provider):
+    # QA #2802: der Warenkorb prüft Berechtigung und Nummer, den Haken verlangt erst die Kasse.
+    from services import shop_cart
+
+    await member(db)
+    product = await number_product(db, provider)
+    await db.shop_products.update_one({"id": product["id"]}, {"$set": {"visibility": "members"}})
+    white = await variant_for(db, product["id"], WHITE_M)
+    cart = await shop_cart.save(db, {"id": MEMBER}, [{"variant_id": white["id"], "quantity": 1,
+                                                      "number_consent": True}])
+    (line,) = cart["items"]
+    assert line["orderable"] is True and "number_consent" not in line
+    assert NUMBER not in str(cart), "die Nummer steht nicht im Warenkorb"
+    await member(db, "konto-ohne-nummer", number=None)
+    with pytest.raises(ShopError):
+        await shop_cart.save(db, {"id": "konto-ohne-nummer"}, [{"variant_id": white["id"], "quantity": 1}])
+
+
 # ---------------------------------------------------------------- Löschen und Auskunft
 
 @pytest.mark.asyncio

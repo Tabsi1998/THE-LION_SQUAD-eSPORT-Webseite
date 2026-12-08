@@ -25,6 +25,12 @@ function centsFromInput(text) {
   return cents === null ? Number.NaN : cents;
 }
 
+// Ganze Zahl aus einem Eingabefeld (Warenkorb, #1713) - sonst NaN, dann bleibt der Knopf gesperrt.
+function wholeNumber(text) {
+  const clean = String(text ?? "").trim();
+  return /^\d{1,4}$/.test(clean) ? Number(clean) : Number.NaN;
+}
+
 function centsToInput(cents) {
   return cents === null || cents === undefined ? "" : (cents / 100).toFixed(2).replace(".", ",");
 }
@@ -106,6 +112,8 @@ export default function AdminShopPage() {
   const [fallback, setFallback] = useState("");
   const [minPrice, setMinPrice] = useState("");
   const [tolerance, setTolerance] = useState("");
+  const [maxQuantity, setMaxQuantity] = useState("");
+  const [expiryDays, setExpiryDays] = useState("");
   const [apiKey, setApiKey] = useState("");
 
   const take = useCallback((next) => {
@@ -115,6 +123,8 @@ export default function AdminShopPage() {
     setFallback(centsToInput(next.config.fallback_shipping_cents));
     setMinPrice(centsToInput(next.config.min_price_cents));
     setTolerance(centsToInput(next.config.price_tolerance_cents ?? DEFAULT_TOLERANCE_CENTS));
+    setMaxQuantity(String(next.config.cart_max_quantity ?? ""));
+    setExpiryDays(String(next.config.cart_expiry_days ?? ""));
   }, []);
 
   useEffect(() => {
@@ -156,7 +166,16 @@ export default function AdminShopPage() {
     && (fallbackCents === null || (Number.isInteger(fallbackCents) && fallbackCents >= 1 && fallbackCents <= data.limits.fallback_shipping_cents))
     && Number.isInteger(minPriceCents) && minPriceCents >= 1 && minPriceCents <= data.limits.min_price_cents
     && Number.isInteger(toleranceCents) && toleranceCents >= 0 && toleranceCents <= toleranceLimit;
-  const pricesChanged = markupCents !== config.public_markup_cents || fallbackCents !== config.fallback_shipping_cents || minPriceChanged || toleranceChanged;
+  // Warenkorb (#1713): ganze Zahlen - höchste Menge je Position und Verfall in Tagen.
+  const maxQuantityValue = wholeNumber(maxQuantity);
+  const expiryDaysValue = wholeNumber(expiryDays);
+  const cartLimits = data.limits.cart_max_quantity ? data.limits : { cart_max_quantity: 20, cart_expiry_days: 365 };
+  const maxQuantityChanged = config.cart_max_quantity !== undefined && maxQuantityValue !== config.cart_max_quantity;
+  const expiryDaysChanged = config.cart_expiry_days !== undefined && expiryDaysValue !== config.cart_expiry_days;
+  const cartValid = config.cart_max_quantity === undefined
+    || (maxQuantityValue >= 1 && maxQuantityValue <= cartLimits.cart_max_quantity && expiryDaysValue >= 1 && expiryDaysValue <= cartLimits.cart_expiry_days);
+  const pricesChanged = markupCents !== config.public_markup_cents || fallbackCents !== config.fallback_shipping_cents || minPriceChanged || toleranceChanged
+    || maxQuantityChanged || expiryDaysChanged;
   const stageOf = (value) => stages.find((item) => item.key === value);
 
   return (
@@ -267,10 +286,27 @@ export default function AdminShopPage() {
               <span className="block tls-type-small text-white/45 mt-1">Vor dem Auslösen schätzt Printful neu. Ist es um mehr als diesen Betrag teurer, geht die Bestellung nicht automatisch hinaus, sondern an die Leitung („Preis geändert“). Günstiger: Die Differenz bleibt beim Verein.</span>
             </label>
           </div>
+          {config.cart_max_quantity !== undefined && (
+            <div className="grid gap-3 sm:grid-cols-2">
+              <label className="block tls-type-small">
+                <span className="text-white/70">Höchste Menge je Position im Warenkorb</span>
+                <input value={maxQuantity} onChange={(event) => setMaxQuantity(event.target.value)} inputMode="numeric" placeholder="20"
+                  className="mt-1 w-full min-h-10 bg-black/40 border border-white/15 rounded-sm px-3 tabular-nums focus:border-brand outline-none" data-testid="shop-cart-max-quantity" />
+                <span className="block tls-type-small text-white/45 mt-1">Gilt für Warenkorb, Kasse und Bestellung (1 bis {cartLimits.cart_max_quantity}).</span>
+              </label>
+              <label className="block tls-type-small">
+                <span className="text-white/70">Warenkorb verfällt nach (Tagen)</span>
+                <input value={expiryDays} onChange={(event) => setExpiryDays(event.target.value)} inputMode="numeric" placeholder="30"
+                  className="mt-1 w-full min-h-10 bg-black/40 border border-white/15 rounded-sm px-3 tabular-nums focus:border-brand outline-none" data-testid="shop-cart-expiry-days" />
+                <span className="block tls-type-small text-white/45 mt-1">Ohne Änderung so lange – danach ist der Warenkorb leer (1 bis {cartLimits.cart_expiry_days}).</span>
+              </label>
+            </div>
+          )}
+          {!cartValid && <p className="tls-type-small text-warn" data-testid="shop-cart-invalid">Menge 1 bis {cartLimits.cart_max_quantity}, Verfall 1 bis {cartLimits.cart_expiry_days} Tage – nur ganze Zahlen.</p>}
           {!pricesValid && <p className="tls-type-small text-warn" data-testid="shop-prices-invalid">Beträge in Euro, z. B. 3,50 – Aufschlag bis {formatCents(data.limits.public_markup_cents)}, Pauschale 0,01 bis {formatCents(data.limits.fallback_shipping_cents)}, Mindestpreis 0,01 bis {formatCents(data.limits.min_price_cents)}, Toleranz 0 bis {formatCents(toleranceLimit)}.</p>}
-          <ReasonedButton id="shop-prices-save" label="Preise speichern" busy={busy === "prices"} disabled={!pricesValid || !pricesChanged}
-            blockedHint={!pricesValid ? "Erst gültige Beträge eintragen (0 bis 100 €)." : "Es hat sich noch nichts geändert."}
-            onSubmit={(reason) => run("prices", () => api.patch(BASE, { public_markup_cents: markupCents, fallback_shipping_cents: fallbackCents, ...(minPriceChanged ? { min_price_cents: minPriceCents } : {}), ...(toleranceChanged ? { price_tolerance_cents: toleranceCents } : {}), reason }), "Preise gespeichert.")} />
+          <ReasonedButton id="shop-prices-save" label="Preise speichern" busy={busy === "prices"} disabled={!pricesValid || !cartValid || !pricesChanged}
+            blockedHint={!pricesValid ? "Erst gültige Beträge eintragen (0 bis 100 €)." : !cartValid ? "Erst gültige Werte für den Warenkorb eintragen." : "Es hat sich noch nichts geändert."}
+            onSubmit={(reason) => run("prices", () => api.patch(BASE, { public_markup_cents: markupCents, fallback_shipping_cents: fallbackCents, ...(minPriceChanged ? { min_price_cents: minPriceCents } : {}), ...(toleranceChanged ? { price_tolerance_cents: toleranceCents } : {}), ...(maxQuantityChanged ? { cart_max_quantity: maxQuantityValue } : {}), ...(expiryDaysChanged ? { cart_expiry_days: expiryDaysValue } : {}), reason }), "Preise gespeichert.")} />
         </Section>
 
         <Section title="Printful-Zugang" icon={KeyRound} testId="shop-access">
