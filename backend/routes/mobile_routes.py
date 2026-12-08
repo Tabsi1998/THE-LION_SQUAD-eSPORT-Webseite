@@ -399,6 +399,24 @@ async def _latest_news(user: dict | None) -> list[dict]:
     return [_compact_news(post) for post in visible[:6]]
 
 
+# Höchstens so viele Turniere bzw. Events liest „Demnächst“ (#2801). Abgelaufene fallen erst danach heraus - die Daten
+# stehen als Text in verschiedenen Formaten, ein Vergleich in der Abfrage wäre unzuverlässig. Vorher waren es 80: lagen
+# mehr als 80 ältere, nie abgeschlossene davor, fehlten alle kommenden.
+UPCOMING_SCAN_LIMIT = 2000
+
+
+def _not_ended(rows: list[dict], now: datetime) -> list[dict]:
+    """Ohne Abgelaufene, nach Beginn sortiert - erst danach wird auf die ersten sechs gekürzt."""
+    out = []
+    for row in rows:
+        start = _parse_dt(row.get("start_date"))
+        end = _parse_dt(row.get("end_date")) or start
+        if end and end < now:
+            continue
+        out.append(row)
+    return sorted(out, key=_date_key)
+
+
 async def _public_upcoming(user: dict | None) -> dict:
     db = get_db()
     now = now_utc()
@@ -406,29 +424,21 @@ async def _public_upcoming(user: dict | None) -> dict:
     tournaments = await db.tournaments.find(
         {"status": {"$nin": list(HIDDEN_PUBLIC_STATUSES)}, "is_public": {"$ne": False}, "league_context": None},
         {"_id": 0},
-    ).sort("start_date", 1).to_list(80)
+    ).sort("start_date", 1).to_list(UPCOMING_SCAN_LIMIT)
     events = await db.events.find(
         {"status": {"$nin": list(HIDDEN_PUBLIC_STATUSES)}},
         {"_id": 0},
-    ).sort("start_date", 1).to_list(80)
+    ).sort("start_date", 1).to_list(UPCOMING_SCAN_LIMIT)
 
     public_tournaments = []
-    for tournament in sorted(tournaments, key=_date_key):
-        start = _parse_dt(tournament.get("start_date"))
-        end = _parse_dt(tournament.get("end_date")) or start
-        if end and end < now:
-            continue
+    for tournament in _not_ended(tournaments, now):
         if await _visible_tournament(tournament, user):
             public_tournaments.append(await _compact_tournament(tournament, user))
         if len(public_tournaments) >= 6:
             break
 
     public_events = []
-    for event in sorted(events, key=_date_key):
-        start = _parse_dt(event.get("start_date"))
-        end = _parse_dt(event.get("end_date")) or start
-        if end and end < now:
-            continue
+    for event in _not_ended(events, now):
         if await _visible_event(event, user):
             public_events.append(await _compact_event(event))
         if len(public_events) >= 6:
