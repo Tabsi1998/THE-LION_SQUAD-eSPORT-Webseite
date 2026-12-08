@@ -401,3 +401,22 @@ def test_access_token_carries_its_lifetime_for_the_app():
         algorithms=[JWT_ALGORITHM],
     )
     assert payload["exp"] - payload["iat"] == ACCESS_TOKEN_MINUTES * 60
+
+
+def test_web_vitals_from_a_signed_in_browser_need_no_csrf_header_but_keep_the_origin_check():
+    # #2797: sendBeacon kann keinen x-csrf-token setzen - angemeldet kam bisher 403.
+    from services.csrf import CSRF_EXEMPT_PATHS
+
+    allowed = {"https://lionsquad.at"}
+    beacon = _request(access="access", refresh="refresh", origin="https://lionsquad.at")
+    beacon.url.path = "/api/ops/vitals"
+    assert csrf_rejection_detail(beacon, allowed, CSRF_EXEMPT_PATHS) is None
+    beacon.headers["origin"] = "https://attacker.example"
+    assert csrf_rejection_detail(beacon, allowed, CSRF_EXEMPT_PATHS) == "Untrusted request origin"
+    beacon.headers.pop("origin")
+    beacon.headers["sec-fetch-site"] = "cross-site"
+    assert csrf_rejection_detail(beacon, allowed, CSRF_EXEMPT_PATHS) == "Untrusted request origin"
+    # Andere Routen verlangen das Token weiter - auch die Fehlermeldungen, die über den API-Client mit Token gehen.
+    errors = _request(access="access", refresh="refresh", origin="https://lionsquad.at")
+    errors.url.path = "/api/ops/client-errors"
+    assert csrf_rejection_detail(errors, allowed, CSRF_EXEMPT_PATHS) == "CSRF token missing or invalid"
