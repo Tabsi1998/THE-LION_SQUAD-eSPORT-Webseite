@@ -76,7 +76,7 @@
   "overrides": {
     "@expo/metro": "56.0.2",
     "@expo/fingerprint": {
-      "minimatch": "11.0.1"
+      "minimatch": "11.0.10"
     },
     "@grpc/grpc-js": "1.14.5",
     "@istanbuljs/load-nyc-config": {
