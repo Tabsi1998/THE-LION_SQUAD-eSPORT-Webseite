@@ -182,6 +182,7 @@ from services.change_events import (
 )
 from auth import get_optional_user
 from services.csrf import (
+    CSRF_EXEMPT_PATHS,
     UNSAFE_METHODS,
     csrf_rejection_detail,
     normalize_origin,
@@ -680,18 +681,6 @@ async def legacy_public_upload(filename: str, request: Request, w: int | None = 
     return await public_upload(filename, request, w=w)
 
 
-CSRF_EXEMPT_PATHS = {
-    "/api/auth/login",
-    "/api/auth/register",
-    "/api/auth/mobile/login",
-    "/api/auth/mobile/register",
-    "/api/auth/mobile/refresh",
-    "/api/auth/mobile/logout",
-    "/api/auth/forgot-password",
-    "/api/auth/reset-password",
-    "/api/auth/passkeys/login/options",
-    "/api/auth/passkeys/login/verify",
-}
 
 
 @app.middleware("http")

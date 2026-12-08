@@ -8,6 +8,23 @@ from urllib.parse import urlparse
 
 UNSAFE_METHODS = {"POST", "PUT", "PATCH", "DELETE"}
 
+# Pfade ohne CSRF-Token. Die Prüfung von Origin und ``sec-fetch-site`` gilt für sie weiter.
+CSRF_EXEMPT_PATHS = frozenset({
+    "/api/auth/login",
+    "/api/auth/register",
+    "/api/auth/mobile/login",
+    "/api/auth/mobile/register",
+    "/api/auth/mobile/refresh",
+    "/api/auth/mobile/logout",
+    "/api/auth/forgot-password",
+    "/api/auth/reset-password",
+    "/api/auth/passkeys/login/options",
+    "/api/auth/passkeys/login/verify",
+    # Web Vitals (#2797): der Browser sendet per ``sendBeacon`` und kann keinen ``x-csrf-token`` setzen. Die Route
+    # liest keine Person aus der Sitzung und nimmt dieselben Messwerte auch ohne Anmeldung an.
+    "/api/ops/vitals",
+})
+
 
 def normalize_origin(value: str | None) -> str:
     raw = str(value or "").strip()
