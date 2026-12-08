@@ -63,7 +63,7 @@ function LegalArticle({ title, intro, updatedAt, children }) {
   );
 }
 
-function Section({ title, children, id }) {
+export function Section({ title, children, id }) {
   return (
     <section className="border-t border-white/10 pt-6" id={id}>
       <h2>{title}</h2>
@@ -97,7 +97,7 @@ function LegalDataNotice({ ready }) {
   );
 }
 
-function Block({ block }) {
+export function Block({ block }) {
   if (block.type === "p") return <p data-testid={block.testid}><Inline text={block.text} /></p>;
   if (block.type === "list") {
     return (

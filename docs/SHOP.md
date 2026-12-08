@@ -1616,6 +1616,51 @@ Printful meldet Änderungen an Aufträgen per Webhook. `POST /api/shop/printful/
   führt den Stand nach; abgeschlossene Bestellungen fragt er nicht. Meldet Printful „fulfilled“ und sind alle
   gespeicherten Sendungen zugestellt, holt er „zugestellt“ nach.
 
+## Rechtstexte (#1702, Entwurf)
+
+**Stand: Entwurf.** Die Agenten haben die Texte geschrieben; der Verein lässt sie vor dem ersten Verkauf rechtlich
+prüfen (Entscheidung Obmann). Das Issue bleibt offen, bis die Prüfung durch ist.
+
+- **Quelle:** `backend/services/shop_legal.py` - eine Rechtsseite `shop` im Format von `services/site_texts.py`
+  (Abschnitte aus Blöcken, dieselbe Darstellung wie Datenschutz und Impressum). `DRAFT = True` setzt „(Entwurf)“ in
+  den Titel, einen Abschnitt „Entwurf“ an den Anfang und `draft: true` in die Antwort; `VERSION` ist die Fassung, die
+  der Checkout (#1714) mit der Bestätigung speichert.
+- **Inhalt:** Verkäufer (aus den öffentlichen Vereinsdaten), AGB (Vertragsschluss, personalisierte Artikel, Preise,
+  Haftung, Recht), Zahlung (Überweisung vorab, Zahlungsziel 14 Tage, Erinnerung nach 10 und 17 Tagen, Storno nur von
+  Hand), Versand (nur Österreich, Druck und Versand durch Printful), Widerruf (personalisierte Ware ausgenommen nach
+  § 18 Abs. 1 Z 3 FAGG, sonst 14 Tage, mit Muster-Formular), Reklamation und Gewährleistung, Datenschutz im Shop.
+- **Wo zu sehen:** nur im Admin unter Finanzen → Shop → Rechtstexte (`/admin/shop/rechtstexte`,
+  `GET /api/admin/shop/legal`, Bereich Finanzen). Eine öffentliche Seite gibt es noch nicht.
+- **Für den Checkout (#1714):** Die Shop-Seiten bekommen die öffentliche Adresse `/shop/bedingungen` (Route über
+  `shop_access`, Ausnahme in Regel 3 von `scripts/check-code-patterns.py`). Sprungziele stehen in
+  `shop_legal.ANCHORS`: `#agb`, `#zahlung`, `#versand`, `#widerruf`, `#gewaehrleistung`, `#datenschutz-shop`. Vor dem
+  Absenden: Hinweis „Gamertag wird gedruckt“ und „personalisierte Ware ist vom Widerruf ausgenommen“ mit Link auf
+  `#widerruf`, dazu ein aktiver Haken für die Bedingungen (Wortlaut vom Rechtsprüfer).
+- **Datenschutzerklärung:** Ab der Stufe „Vereinsmitglieder“ (`shop_config.ORDER_STAGES`; „Öffentlich“ ohne Freigabe
+  zählt als „Aus“) zeigt `/privacy` den Abschnitt „Datenschutz im Shop“ und nennt Printful unter den Empfängern
+  (`privacy_facts.shop_orders`). Inhaltlich abgestimmt auf [DATA_PROTECTION.md](../DATA_PROTECTION.md) (Fristen der
+  Druckdateien, wo welche Daten liegen, #1731).
+- **Keine personenbezogenen Beispiele** in den Texten; das Muster-Formular hat nur leere Felder.
+
+### Offene Punkte für die rechtliche Prüfung
+
+Im Text stehen sie in eckigen Klammern („[offen: …]“):
+
+1. Hinweis zur Umsatzsteuer - hängt an der steuerlichen Einordnung (#1701).
+2. Schlichtungsstelle (etwa Internet Ombudsstelle) nennen oder nicht. Die EU-Plattform zur Online-Streitbeilegung ist
+   eingestellt und wird darum nicht genannt.
+3. Übliche Dauer für Herstellung und Versand als Richtwert.
+4. Wer die Kosten trägt, wenn ein Paket wegen falscher Anschrift zurückkommt.
+5. Ob Artikel, die erst nach der Bestellung gedruckt werden, auch ohne Personalisierung als Anfertigung gelten
+   (dann gäbe es im Shop gar keinen Widerruf).
+6. Rücksendeanschrift: Verein oder Printful.
+7. Printful: Speicherdauer, Vertrag zur Auftragsverarbeitung und Grundlage für eine Übermittlung außerhalb der EU
+   (#1700).
+8. Wortlaut der Bestätigung im Checkout und Name des Knopfs („Zahlungspflichtig bestellen“).
+
+Tests: `backend/tests/test_shop_legal_flow.py` (nur Finanzen, Entwurf, Anker, Inhalt, Datenschutz je Stufe),
+`frontend/src/pages/admin/AdminShopLegalPage.test.jsx`.
+
 ## Printful-Adapter (#1705)
 
 Code: `backend/services/shop_fulfillment.py` (austauschbare Schnittstelle `FulfillmentProvider`, Typen, Fehlerklassen)

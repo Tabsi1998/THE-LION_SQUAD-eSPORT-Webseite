@@ -169,6 +169,11 @@ def _platform_section(facts: dict) -> dict:
                        "privacy-platform-list"))
 
 
+def _shop_privacy(legal: dict) -> dict | None:
+    from services import shop_legal
+    return shop_legal.privacy_section(legal)
+
+
 def privacy_page(legal: dict, facts: dict) -> dict:
     f = facts or {}
     discord = f.get("discord") or {}
@@ -205,6 +210,8 @@ def privacy_page(legal: dict, facts: dict) -> dict:
         recipients.append("Vereinsverwaltung Dolibarr: eigenes System des Vereins, kein Dritter")
     if f.get("spam_turnstile"):
         recipients.append("Spamschutz: Cloudflare, Inc. (Turnstile), nur beim Laden der betroffenen Formulare")
+    if f.get("shop_orders"):
+        recipients.append("Vereinsshop: Printful (Druck und Versand), nur die Lieferanschrift und bei personalisierten Artikeln der Aufdruck")
 
     sections = [
         section("controller", "Verantwortlicher", info([
@@ -337,6 +344,8 @@ def privacy_page(legal: dict, facts: dict) -> dict:
                 if f.get("dolibarr_billing") else None,
                 p("Auch Vereinsname, Anschrift, ZVR und vertretungsbefugte Person im Impressum kommen aus dieser Vereinsverwaltung.", "privacy-legal-source")
                 if legal_source.get("dolibarr") else None) if f.get("dolibarr") else None,
+        # Vereinsshop (#1702): erst, wenn Mitglieder oder alle bestellen können - der Test mit Admins braucht keinen Text.
+        _shop_privacy(legal) if f.get("shop_orders") else None,
         section("app", "LionsAPP",
                 p("Die LionsAPP (Android) nutzt dasselbe Konto wie die Website und verarbeitet dieselben Daten. Zusätzlich: **Push-Nachrichten** "
                   "laufen über Firebase Cloud Messaging (Google Ireland Ltd.); dafür speichern wir ein Geräte-Token, das du in den Einstellungen "
