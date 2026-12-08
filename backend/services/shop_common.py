@@ -100,6 +100,8 @@ MODEL_FIELDS: dict[str, tuple[str, ...]] = {
                     "updated_at", "anonymized_at",
                     # Preisprüfung vor dem Auslösen (#2135): letzte Schätzung, Abweichung, Entscheidung, Prüfzähler
                     "price_check", "price_check_rev",
+                    # Vorab-Prüfung (#1719): Zeitpunkt, Gesamtergebnis, Regeln
+                    "precheck",
                     # Statusmaschine (#1716): Versionszähler und Zeitpunkt des letzten Übergangs
                     "status_version", "status_changed_at", "paid_at"),
     "shop_order_items": ("id", "order_id", "user_id", "position", "product_id", "variant_id", "product_title",
@@ -109,6 +111,8 @@ MODEL_FIELDS: dict[str, tuple[str, ...]] = {
                          "designs",
                          # je Fläche genau eine Druckdatei (#2069): Grunddatei oder eigene mit Gamertag
                          "print_files",
+                         # Druckflächen des Produkts beim Bestellen (#1719), für die Vorab-Prüfung
+                         "print_areas",
                          # Vereinsnummer im Druck (#2150): die Nummer und die Einwilligung (Zeitpunkt, Textfassung)
                          "print_number", "number_consent",
                          # Produktoptionen von Printful (#2158), eingefroren - etwa die Nahtfarbe
@@ -264,6 +268,8 @@ ADMIN_ACTIONS: dict[str, str] = {
     "shop.order.club": "Vereinsbestellung ausgelöst",
     "shop.order.prize": "Gewinn-Bestellung ausgelöst",
     "shop.config": "Shop-Konfiguration geändert",
+    "shop.precheck.rule": "Regel der Vorab-Prüfung ab- oder eingeschaltet",
+    "shop.order.precheck": "Vorab-Prüfung einer Bestellung ausgeführt",
 }
 MAX_REASON = 500
 

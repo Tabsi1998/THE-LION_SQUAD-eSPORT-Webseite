@@ -310,3 +310,30 @@ async def test_no_log_entry_of_the_shop_carries_an_address(flow):
     assert {"shop.product.create", "shop.product.update", "shop.product.price", "shop.product.visibility",
             "shop.order.release", "shop.order.printful_confirm", "shop.order.cancel", "shop.order.club",
             "shop.order.prize", "shop.config"} <= set(shop_common.ADMIN_ACTIONS)
+
+
+@pytest.mark.asyncio
+async def test_precheck_runs_for_finance_and_only_the_superadmin_switches_rules_off(flow):
+    # #1719: die Vorab-Prüfung führt Finanzen aus; eine Regel abschalten darf nur der Superadmin, mit Grund.
+    roles = await people(flow)
+    order = await seeded_order(flow)
+    for name in REFUSED:
+        flow.act_as(roles[name])
+        assert (await flow.post(f"{BASE}/orders/{order['id']}/precheck")).status_code == 403, name
+        assert (await flow.put(f"{BASE}/precheck/rules/variant", json={"off": True, "reason": "x"})).status_code == 403
+    flow.act_as(roles["finanzen"])
+    ran = await flow.post(f"{BASE}/orders/{order['id']}/precheck")
+    assert ran.status_code == 200, ran.text
+    check = ran.json()["precheck"]
+    # Ein Produkt ohne Printful: keine Variante, keine Druckdatei - die Prüfung blockiert.
+    assert check["result"] == "failed" and check["result_label"] == "Fehler"
+    assert (await flow.post(f"{BASE}/orders/gibt-es-nicht/precheck")).status_code == 404
+    refused = await flow.put(f"{BASE}/precheck/rules/variant", json={"off": True, "reason": "Katalog im Umbau"})
+    assert refused.status_code == 403
+    detail = (await flow.get(f"{BASE}/orders/{order['id']}")).json()
+    assert detail["precheck"]["result"] == "failed" and "variant" in detail["precheck_rules"]
+    flow.act_as(roles["superadmin"])
+    assert (await flow.put(f"{BASE}/precheck/rules/variant", json={"off": True, "reason": ""})).status_code == 400
+    switched = await flow.put(f"{BASE}/precheck/rules/variant", json={"off": True, "reason": "Katalog im Umbau"})
+    assert switched.status_code == 200 and "variant" in switched.json()["precheck_off"]
+    assert (await flow.put(f"{BASE}/precheck/rules/alles", json={"off": True, "reason": "x y z"})).status_code == 400

@@ -67,7 +67,8 @@ Variante, Druckdatei, Printful-Zuordnung, Profil oder Dolibarr wirkt nie zurück
   nur eine. Gamertag- und Vereinsnummer-Felder stehen als Platzhalter darin (Datei je Bestellung, #1711); ein Produkt
   mit Gamertag-Feld verlangt einen Gamertag. Druckt ein Produkt die Vereinsnummer (#2150), dazu `print_number` (die
   Wunschnummer, vom Server gelesen) und `number_consent` (`given_at`, `version`, `text` der Einwilligung) - sonst
-  beide `null`. `design` bleibt als Kurzform (erstes Design). Gesperrte Varianten und
+  beide `null`. Seit #1719 dazu `print_areas`: die Druckflächen des Produkts beim Bestellen (für die Vorab-Prüfung).
+  `design` bleibt als Kurzform (erstes Design). Gesperrte Varianten und
   Varianten ohne übernommenen Preis sind nicht bestellbar.
 - `billing_address`: bestätigte Rechnungsanschrift (Name, Firma, Straße, PLZ, Ort, Land, optional die Nummer des
   Dolibarr-Geschäftspartners) mit `source` (`dolibarr`, `account`, `checkout`) und `confirmed_at`.
@@ -1486,6 +1487,34 @@ Tests: `backend/tests/test_shop_pricing_unit.py` (gegen den Vertrags-Fake: Kasse
 Idempotenz, Rückfall ohne Printful, Schätzung je Variante, Toleranz beim Auslösen, Rechnungspositionen),
 `test_shop_products_flow.py` (Route und Einstellung), `AdminShopProductsPage.test.jsx`, `AdminShopPage.test.jsx`,
 `AdminShopTestDraftPage.test.jsx` und `frontend/e2e/shop-prices-gross.spec.js` (390 und 1440 px).
+
+## Vorab-Prüfung vor der Produktion (#1719)
+
+Bevor eine Bestellung bei Printful kostenpflichtig bestätigt wird, prüft der Server mechanisch, ob Printful die
+richtigen Dateien, Varianten, Anschrift und Beträge bekommt (`backend/services/shop_precheck.py`). Nicht zu verwechseln
+mit der Prüfung vor dem Veröffentlichen eines Produkts (#1707).
+
+| Regel | Fehler, wenn … | Warnung, wenn … |
+| --- | --- | --- |
+| `variant` | die eingefrorene Printful-Variante nicht mehr zur bestellten Variante passt oder Printful sie als nicht lieferbar meldet | die Lieferbarkeit unbekannt ist |
+| `print_files` | eine Druckdatei fehlt, nicht zu dieser Position gehört (Bestelldatei: Bestellung, Position, Namens- und Nummerndatei; Grunddatei: Produkt, Fläche, Farbe), ihre Prüfsumme abweicht, die neu gerechnete Prüfsumme der Datei auf der Platte abweicht, eine Fläche, die das Produkt beim Bestellen hatte (`print_areas` an der Position), ohne Datei ist oder die Adresse abgeschaltet ist. Grunddateien vergleicht die Regel auch nach Größengruppe | – |
+| `personal` | ein bestellter Gamertag bzw. eine Nummer keine eigene Datei genau dieser Position hat, oder eine Datei ohne bestellten Gamertag bzw. Nummer dabei ist | – |
+| `address` | die Lieferanschrift unvollständig, gelöscht oder nicht in einem Versandland ist (Meldung ohne Anschrift) | – |
+| `price` | Printful teurer schätzt als die Toleranz (`price_tolerance_cents`) oder die Bestellung nicht schätzbar ist | der Verein die Differenz innerhalb der Toleranz trägt, Printful nicht erreichbar ist oder kein Schlüssel hinterlegt ist |
+| `printful_answer` | nach dem Anlegen des Entwurfs Kennung, Stand, Versandart, Varianten, Mengen, Produktoptionen, Flächen, Technik oder Datei abweichen, eine Datei bei Printful nicht „ok“ ist oder eine nicht gesendete Fläche dazukommt. Unbekannt (leerer Stand oder leere Versandart) gilt als Fehler; ohne gemeldete Fläche ist das Design nicht bestätigt (#2196). Technik-Endungen wie `_dtfilm` erkennt der Abgleich wie beim Testentwurf | – |
+
+- **Ergebnis:** `passed` (bestanden), `warning` oder `failed`. Es steht an der Bestellung (`precheck`: Zeitpunkt,
+  Ergebnis, Regeln) und als Ereignis `order.precheck` im Verlauf (Ergebnis, Anzahl je Stufe, fehlgeschlagene Regeln).
+  Die Prüfung ist wiederholbar und ändert weder den Stand der Bestellung noch etwas bei Printful.
+- **Für die Freigabe (#1718):** `shop_precheck.passed_recently(order)` gilt nur für ein bestandenes Ergebnis, das höchstens
+  30 Minuten alt, nicht aus der Zukunft und **mit geprüfter Antwort von Printful** auf den Entwurf ist. Eine Warnung
+  reicht nicht – dann prüft Finanzen von Hand. Eine Bestellung ohne Positionen besteht nie.
+- **Route:** `POST /api/admin/shop/orders/{id}/precheck` (Finanzen, im Protokoll als `shop.order.precheck`). Mit lesbarem
+  Printful-Schlüssel schätzt Printful neu (nur lesend). Die Einzelansicht `GET …/orders/{id}` liefert `precheck` und die
+  Namen der Regeln.
+- **Regel abschalten:** `PUT /api/admin/shop/precheck/rules/{regel}` mit `off` und Grund – nur der Superadmin, im
+  Protokoll als `shop.precheck.rule`. Die Regel steht dann als `off` mit Grund im Ergebnis und blockiert nicht.
+- Im Ergebnis stehen nie Anschrift, Gamertag oder Nummer.
 
 ## Printful-Adapter (#1705)
 

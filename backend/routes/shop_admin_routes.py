@@ -20,7 +20,7 @@ from pydantic import BaseModel, Field, field_validator
 
 from auth import require_area
 from database import get_db
-from services import printful_client, shop_catalog, shop_config, shop_orders, shop_products
+from services import printful_client, shop_catalog, shop_common, shop_config, shop_orders, shop_precheck, shop_products
 from services.permissions import can_use_area, is_superadmin
 from services.shop_common import ShopConflict, ShopError
 
@@ -281,5 +281,38 @@ async def order_detail(order_id: str, me: dict = Depends(require_area("finance")
     for hidden in ("request_hash", "idempotency_key"):
         order.pop(hidden, None)
     items = await shop_orders.items_view(db, await shop_orders.items_for(db, order_id))
-    return {"order": order, "items": items,
+    return {"order": order, "items": items, "precheck": shop_precheck.view(order),
+            "precheck_rules": shop_precheck.RULES,
             "events": await shop_orders.events_for(db, order_id)}
+
+
+class PrecheckRule(BaseModel):
+    off: bool
+    reason: str = Field("", max_length=500)
+
+
+@router.post("/orders/{order_id}/precheck")
+async def run_precheck(order_id: str, me: dict = Depends(require_area("finance"))):
+    """Vorab-Prüfung vor der Produktion (#1719) - wiederholbar. Mit lesbarem Printful-Schlüssel schätzt Printful neu
+    (nur lesend, kein Entwurf), ohne bleibt die Preisregel eine Warnung. Ändert den Stand der Bestellung nicht."""
+    db = get_db()
+    key = await shop_config.printful_api_key(db)
+    provider = printful_client.PrintfulClient(key) if key else None
+    try:
+        result = await shop_precheck.run(db, order_id, provider=provider, actor_id=me["id"])
+    except LookupError as exc:
+        raise HTTPException(404, str(exc)) from exc
+    await shop_common.record_admin_action(db, "shop.order.precheck", actor_id=me["id"], target_id=order_id,
+                                          reason="", data={"result": result["result"]})
+    return {"precheck": shop_precheck.view({"precheck": result})}
+
+
+@router.put("/precheck/rules/{rule}")
+async def set_precheck_rule(rule: str, body: PrecheckRule, me: dict = Depends(require_area("finance"))):
+    """Eine Regel der Vorab-Prüfung ab- oder einschalten - nur der Superadmin, mit Grund (#1719)."""
+    try:
+        off = await shop_precheck.set_rule(get_db(), rule, off=body.off, actor=me, is_superadmin=is_superadmin(me),
+                                           reason=body.reason)
+    except ShopError as exc:
+        raise _config_refused(exc) from exc
+    return {"precheck_off": off, "rules": shop_precheck.RULES}
