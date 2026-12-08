@@ -182,3 +182,37 @@ async def test_the_webhook_secret_is_stored_encrypted_and_checked(db):
         await shop_config.set_webhook_secret(db, "", actor=actor, reason="")
     await shop_config.set_webhook_secret(db, "", actor=actor, reason="Webhook bei Printful gelöscht")
     assert await shop_config.printful_webhook_secret(db) is None
+
+
+# ---------------------------------------------------------------- Route
+
+@pytest.mark.asyncio
+async def test_the_route_is_closed_without_secret_rejects_bad_signatures_and_applies_good_ones():
+    import pytest_asyncio  # noqa: F401 - nur damit der Harness geladen ist
+
+    from flow_harness import make_flow
+
+    flow, shutdown = make_flow()
+    try:
+        await order_in(flow.db, "in_production")
+        flow.act_as(None)
+        body = event("shipment_sent")
+        headers = {"content-type": "application/json", "x-pf-webhook-signature": FakePrintful.sign(body)}
+        closed = await flow.post("/api/shop/printful/webhook", content=body, headers=headers)
+        assert closed.status_code == 503
+        await shop_config.set_webhook_secret(flow.db, WEBHOOK_SECRET_HEX, actor={"id": "system-test"},
+                                             reason="Einrichtung")
+        bad = await flow.post("/api/shop/printful/webhook", content=body,
+                              headers={**headers, "x-pf-webhook-signature": "00" * 32})
+        assert bad.status_code == 401 and await status_of(flow.db) == "in_production"
+        good = await flow.post("/api/shop/printful/webhook", content=body, headers=headers)
+        assert good.status_code == 200 and good.json() == {"ok": True}
+        assert await status_of(flow.db) == "shipped"
+        again = await flow.post("/api/shop/printful/webhook", content=body, headers=headers)
+        assert again.status_code == 200, "eine Wiederholung bekommt 200, damit Printful aufhört"
+        huge = b"{" + b" " * (webhooks.MAX_BODY_BYTES + 10) + b"}"
+        too_big = await flow.post("/api/shop/printful/webhook", content=huge,
+                                  headers={**headers, "x-pf-webhook-signature": FakePrintful.sign(huge)})
+        assert too_big.status_code == 413
+    finally:
+        await shutdown()

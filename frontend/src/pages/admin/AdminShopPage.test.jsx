@@ -229,3 +229,24 @@ test("Warenkorb (#1713): höchste Menge und Verfall sind als ganze Zahlen einste
     public_markup_cents: 0, fallback_shipping_cents: null, cart_max_quantity: 5, cart_expiry_days: 14, reason: "",
   });
 });
+
+test("Webhook-Geheimnis (#1720): nur Hex-Text, wird gespeichert und nie angezeigt", async () => {
+  const base = view({ config: { printful_webhook: { state: "missing", saved_at: null } }, rights: { can_edit_access: true } });
+  apiMock.get.mockResolvedValue({ data: base });
+  apiMock.put.mockResolvedValue({ data: view({ config: { printful_webhook: { state: "ok", saved_at: "2026-12-08T10:00:00+00:00" } }, rights: { can_edit_access: true } }) });
+  const user = userEvent.setup();
+  render(<AdminShopPage />);
+  expect(await screen.findByTestId("shop-webhook-state")).toHaveTextContent("Kein Webhook-Geheimnis");
+  const input = screen.getByTestId("shop-webhook-input");
+  await user.type(input, "kein-hex");
+  expect(screen.getByTestId("shop-webhook-save-submit")).toHaveAttribute("aria-disabled", "true");
+  await user.click(screen.getByTestId("shop-webhook-save-submit"));
+  expect(screen.getByTestId("shop-webhook-save-hint")).toHaveTextContent("Hex-Text");
+  expect(apiMock.put).not.toHaveBeenCalled();
+  await user.clear(input);
+  await user.type(input, "ab".repeat(20));
+  await user.click(screen.getByTestId("shop-webhook-save-submit"));
+  expect(apiMock.put).toHaveBeenCalledWith("/admin/shop/config/printful-webhook-secret", { secret: "ab".repeat(20), reason: "" });
+  expect(await screen.findByTestId("shop-webhook-state")).toHaveTextContent("Webhook-Geheimnis hinterlegt");
+  expect(screen.getByTestId("shop-webhook-input")).toHaveValue("");
+});

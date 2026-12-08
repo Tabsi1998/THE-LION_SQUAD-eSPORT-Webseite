@@ -71,6 +71,13 @@ Diese Routen bleiben erreichbar, damit Menschen sie verwenden und Crawler `noind
 
 ## Private und betriebliche Routen
 
+Webhooks von Printful (#1720): `POST /api/shop/printful/webhook` ist ohne Anmeldung erreichbar, weil Printful selbst
+aufruft. Schutz: HMAC-Signatur (`x-pf-webhook-signature`) mit dem verschlüsselt gespeicherten Geheimnis – ohne
+Geheimnis 503, ohne gültige Signatur 401, höchstens 64 KB (nginx und Dienst), 120 Zustellungen je Adresse und Minute.
+Die Antwort nennt weder Bestellung noch Stand; Logs nennen nur Typ und Kennung, nie den Rumpf oder eine Anschrift.
+`/api/` ist für Crawler gesperrt; nicht in der Sitemap.
+
+
 `robots.txt` sperrt `/admin/`, `/dashboard`, `/mein-bereich`, `/profile`, `/privacy-account`, `/members/area`, die weiteren Mitglieder-Routen, `/my/`, `/setup`, `/display/` und `/api/`. Die Autorisierung bleibt die Sicherheitsgrenze; Robots-Regeln sind nur Hinweise fuer Crawler.
 
 Mein Bereich (#2059): `/mein-bereich` und seine Gruppen `/mein-bereich/<gruppe>` (profil, mitgliedschaft, rechnungen, verein mit `verein/<seite>`, benachrichtigungen, konto, datenschutz) verlangen eine Anmeldung, `verein` die Mitgliedschaft; keine neue API. Die alten Adressen leiten in der SPA weiter (`frontend/src/lib/meinBereich.js`, `legacyTarget`), mit Suche und Anker: `/profile?tab=…`, `/members/area|membership|meetings|helfen|documents|news|benefits`, `/mitgliederbereich`, `/member-area`, `/account/invoices|documents`, `/my/prizes|penalties`, `/privacy-account`. nginx leitet `/mitgliederbereich` und `/member-area` wie bisher auf `/members/area`; von dort geht es in der SPA weiter. `/u/<name>` bleibt das öffentliche Profil, `/members/<slug>` das Vereinsprofil.

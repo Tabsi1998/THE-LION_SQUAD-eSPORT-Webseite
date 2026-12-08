@@ -461,6 +461,8 @@ async def admin_view(db, config: dict, *, is_superadmin: bool, can_edit_access: 
                                           if state != "missing" and config["printful_key_saved_by"] else None),
                              "detail": UNREADABLE_KEY if state == "unreadable" else None},
             "printful_last_test": config["printful_last_test"],
+            # Webhooks (#1720): nur der Zustand, nie das Geheimnis.
+            "printful_webhook": {"state": webhook_state(config), "saved_at": config["printful_webhook_saved_at"]},
             "updated_at": config["updated_at"],
         },
         "stages": stages,

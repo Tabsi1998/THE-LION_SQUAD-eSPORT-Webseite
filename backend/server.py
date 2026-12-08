@@ -123,6 +123,7 @@ from routes.shop_gamertag_routes import router as shop_gamertag_router
 from routes.shop_print_file_routes import router as shop_print_file_router
 from routes.shop_print_template_routes import router as shop_print_template_router
 from routes.shop_test_draft_routes import router as shop_test_draft_router
+from routes.shop_webhook_routes import router as shop_webhook_router
 from routes.platform_link_routes import router as platform_link_router
 from routes.discord_bot_routes import router as discord_bot_router
 from routes.discord_forward_routes import router as discord_forward_router
@@ -549,6 +550,7 @@ app.include_router(shop_gamertag_router)  # Gamertag-Druckdatei (#1711): nur Fin
 app.include_router(shop_print_template_router)  # Druckvorlagen und Vorgaben (#2069): nur Finanzen
 app.include_router(shop_test_draft_router)  # Testentwurf an Printful (#2062): nur Finanzen, nie bestätigen
 app.include_router(shop_print_file_router)  # Druckdateien für Printful (#1708): bewusst öffentlich, Regel 3
+app.include_router(shop_webhook_router)  # Webhooks von Printful (#1720): bewusst öffentlich, Regel 3
 app.include_router(platform_link_router)
 app.include_router(discord_bot_router)
 app.include_router(discord_guild_router)
