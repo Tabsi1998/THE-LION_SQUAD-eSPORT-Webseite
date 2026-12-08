@@ -265,6 +265,10 @@ async def _freeze_line(db, line: dict, position: int, buyer_kind: str, config: d
         "quantity": line["quantity"], "unit_price_cents": int(unit), "markup_cents": markup,
         "line_total_cents": line["quantity"] * (int(unit) + markup), "gamertag": line["gamertag"], "design": design,
         "designs": designs, "print_files": print_files,
+        # Die Druckflächen des Produkts beim Bestellen (#1719): die Vorab-Prüfung vergleicht gegen diese Liste, nicht
+        # gegen das Produkt von heute - eine später ergänzte Fläche blockiert keine offene Bestellung.
+        "print_areas": sorted(row["key"] for row in product.get("placements") or []
+                              if shop_print_files.is_layout(row) and row.get("key")),
         "printful": ({"variant_id": mapping["printful_variant_id"], "product_id": mapping.get("printful_product_id")}
                      if mapping else None),
         "tax_profile": product.get("tax_profile"),

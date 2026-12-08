@@ -67,7 +67,8 @@ Variante, Druckdatei, Printful-Zuordnung, Profil oder Dolibarr wirkt nie zurück
   nur eine. Gamertag- und Vereinsnummer-Felder stehen als Platzhalter darin (Datei je Bestellung, #1711); ein Produkt
   mit Gamertag-Feld verlangt einen Gamertag. Druckt ein Produkt die Vereinsnummer (#2150), dazu `print_number` (die
   Wunschnummer, vom Server gelesen) und `number_consent` (`given_at`, `version`, `text` der Einwilligung) - sonst
-  beide `null`. `design` bleibt als Kurzform (erstes Design). Gesperrte Varianten und
+  beide `null`. Seit #1719 dazu `print_areas`: die Druckflächen des Produkts beim Bestellen (für die Vorab-Prüfung).
+  `design` bleibt als Kurzform (erstes Design). Gesperrte Varianten und
   Varianten ohne übernommenen Preis sind nicht bestellbar.
 - `billing_address`: bestätigte Rechnungsanschrift (Name, Firma, Straße, PLZ, Ort, Land, optional die Nummer des
   Dolibarr-Geschäftspartners) mit `source` (`dolibarr`, `account`, `checkout`) und `confirmed_at`.
@@ -1496,7 +1497,7 @@ mit der Prüfung vor dem Veröffentlichen eines Produkts (#1707).
 | Regel | Fehler, wenn … | Warnung, wenn … |
 | --- | --- | --- |
 | `variant` | die eingefrorene Printful-Variante nicht mehr zur bestellten Variante passt oder Printful sie als nicht lieferbar meldet | die Lieferbarkeit unbekannt ist |
-| `print_files` | eine Druckdatei fehlt, nicht zu dieser Position gehört (Bestelldatei: Bestellung, Position, Namens- und Nummerndatei; Grunddatei: Produkt, Fläche, Farbe), ihre Prüfsumme abweicht, die neu gerechnete Prüfsumme der Datei auf der Platte abweicht, eine Fläche des Produkts ohne Datei ist oder die Adresse abgeschaltet ist | – |
+| `print_files` | eine Druckdatei fehlt, nicht zu dieser Position gehört (Bestelldatei: Bestellung, Position, Namens- und Nummerndatei; Grunddatei: Produkt, Fläche, Farbe), ihre Prüfsumme abweicht, die neu gerechnete Prüfsumme der Datei auf der Platte abweicht, eine Fläche, die das Produkt beim Bestellen hatte (`print_areas` an der Position), ohne Datei ist oder die Adresse abgeschaltet ist. Grunddateien vergleicht die Regel auch nach Größengruppe | – |
 | `personal` | ein bestellter Gamertag bzw. eine Nummer keine eigene Datei genau dieser Position hat, oder eine Datei ohne bestellten Gamertag bzw. Nummer dabei ist | – |
 | `address` | die Lieferanschrift unvollständig, gelöscht oder nicht in einem Versandland ist (Meldung ohne Anschrift) | – |
 | `price` | Printful teurer schätzt als die Toleranz (`price_tolerance_cents`) oder die Bestellung nicht schätzbar ist | der Verein die Differenz innerhalb der Toleranz trägt, Printful nicht erreichbar ist oder kein Schlüssel hinterlegt ist |

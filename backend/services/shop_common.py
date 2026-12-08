@@ -111,6 +111,8 @@ MODEL_FIELDS: dict[str, tuple[str, ...]] = {
                          "designs",
                          # je Fläche genau eine Druckdatei (#2069): Grunddatei oder eigene mit Gamertag
                          "print_files",
+                         # Druckflächen des Produkts beim Bestellen (#1719), für die Vorab-Prüfung
+                         "print_areas",
                          # Vereinsnummer im Druck (#2150): die Nummer und die Einwilligung (Zeitpunkt, Textfassung)
                          "print_number", "number_consent",
                          # Produktoptionen von Printful (#2158), eingefroren - etwa die Nahtfarbe

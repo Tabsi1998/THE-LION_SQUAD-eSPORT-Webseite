@@ -339,3 +339,44 @@ async def test_no_lines_fails_and_a_result_from_the_future_does_not_count(db, pr
     future = {"precheck": {"result": "passed", "with_printful_answer": True,
                            "at": (now_utc() + timedelta(minutes=5)).isoformat()}}
     assert not shop_precheck.passed_recently(future)
+
+
+# ---------------------------------------------------------------- Nachbesserung nach QA (TAB-56)
+
+@pytest.mark.asyncio
+async def test_a_print_area_added_to_the_product_after_ordering_does_not_block_the_order(db, provider):
+    placed = await placed_order(db, provider)
+    item = await first_item(db, placed["id"])
+    assert set(item["print_areas"]) == {row["placement"] for row in item["print_files"]}
+    product = await db.shop_products.find_one({"id": item["product_id"]}, {"_id": 0})
+    extra = {**product["placements"][0], "key": "sleeve_left"}
+    await db.shop_products.update_one({"id": item["product_id"]},
+                                      {"$set": {"placements": [*product["placements"], extra]}})
+    result = await shop_precheck.run(db, placed["id"], actor_id=ACTOR)
+    assert levels(result)["print_files"] == "ok", result["rules"][1]["detail"]
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize(("field", "value", "text"), [("group", "andere-gruppe", "Größengruppe"),
+                                                      ("color_key", "pink", "Farbe")])
+async def test_a_base_file_of_another_size_group_or_colour_is_blocked(db, provider, field, value, text):
+    placed = await placed_order(db, provider)
+    item = await first_item(db, placed["id"])
+    base = next(row for row in item["print_files"] if row.get("kind") == "base")
+    await db.shop_print_files.update_one({"id": base["file_id"]}, {"$set": {field: value}})
+    result = await shop_precheck.run(db, placed["id"], actor_id=ACTOR)
+    assert levels(result)["print_files"] == "error" and text in result["rules"][1]["detail"]
+
+
+@pytest.mark.asyncio
+async def test_different_product_options_in_the_printful_answer_are_an_error(db, provider):
+    import dataclasses
+
+    placed = await placed_order(db, provider)
+    item = await first_item(db, placed["id"])
+    answer = answer_for(placed, item)
+    line = dataclasses.replace(answer.items[0], options=(("stitch_color", "pink"),))
+    result = await shop_precheck.run(db, placed["id"], printful_answer=dataclasses.replace(answer, items=(line,)),
+                                     actor_id=ACTOR)
+    rule = next(rule for rule in result["rules"] if rule["key"] == "printful_answer")
+    assert rule["level"] == "error" and "Produktoptionen" in rule["detail"]

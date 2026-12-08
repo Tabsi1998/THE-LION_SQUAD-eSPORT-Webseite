@@ -104,6 +104,8 @@ def _belongs(row: dict, frozen: dict, item: dict, order: dict, variant: dict | N
         return None
     if row.get("purpose") != "base" or row.get("product_id") != item.get("product_id"):
         return "Grunddatei eines anderen Produkts"
+    if frozen.get("group") and row.get("group") != frozen.get("group"):
+        return "Grunddatei einer anderen Größengruppe"
     color = (variant or {}).get("color")
     if color and row.get("color_key") and row.get("color_key") != shop_print_files._color_key(color):
         return "Grunddatei einer anderen Farbe"
@@ -119,8 +121,9 @@ async def _print_files(db, items: list[dict], order: dict) -> dict:
             problems.append(f"{position}: keine Druckdatei eingefroren")
             continue
         variant = await shop_catalog.get_variant(db, item.get("variant_id"))
-        product = await shop_catalog.get_product(db, item.get("product_id")) or {}
-        expected = {row.get("key") for row in product.get("placements") or [] if shop_print_files.is_layout(row)}
+        # Gegen die Flächen beim Bestellen (QA #2810): eine später am Produkt ergänzte Fläche blockiert nichts. Ältere
+        # Positionen ohne diese Liste prüfen nur ihre eigenen Dateien.
+        expected = set(item.get("print_areas") or [])
         frozen_areas = {row.get("placement") for row in files}
         missing = sorted(key for key in expected - frozen_areas if key)
         if missing:
