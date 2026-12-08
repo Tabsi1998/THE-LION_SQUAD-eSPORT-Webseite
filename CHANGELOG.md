@@ -1,5 +1,24 @@
 # Changelog
 
+## 1.124.0 (08.12.2026)
+
+### Neu
+
+* Shop – Bestellstatus als feste Statusmaschine (#1716)
+* Shop – Vorab-Prüfung vor der Produktion (#1719)
+
+### Fehlerbehebungen
+
+* App-Startseite zeigt kommende Turniere auch bei vielen alten (#2801)
+* Liga-Gesamtabnahme – Saisonende teilt Liga 1 mit Grund zu (#2791)
+* Nächtliche Abnahme – offene Erfolge blockieren die Spieler-Specs nicht mehr (#2792)
+* Shop – Testentwurf warnt deutlich, wenn Printful keine Druckflächen meldet (#2196)
+* Zeitreise-Probe wieder grün – Event-, Dienst- und Teilen-Tests kippen nicht zum Jahreswechsel (#2800)
+
+### Dokumentation
+
+* Übergabe für das KI-Team
+
 ## 1.123.0 (02.12.2026)
 
 ### Neu
