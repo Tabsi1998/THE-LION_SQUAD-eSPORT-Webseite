@@ -368,7 +368,10 @@ Platzierung; für eine andere Platzierung gibt es ein eigenes Design.
   „abgeschlossen“ kennt; dann gilt die Frist ab Abschluss.
 - Eine ältere Version ohne Bestellung darf 90 Tage nach ihrer Ablösung abgeschaltet werden (`public_disabled_at`
   setzen; die Adresse antwortet dann 404). Die Datei bleibt für den Nachweis liegen.
-- Endgültiges Löschen der Dateien regelt #1731 (Aufbewahrungsfristen). Bis dahin löscht nichts.
+- Motive und Grunddateien (ohne Namen) löscht nichts automatisch. Für **Bestelldateien mit Gamertag oder
+  Vereinsnummer** gilt seit #1731 eine Frist: 90 Tage nach Abschluss der Bestellung löscht der Job `ops_retention`
+  Datei, Adresse und Inhaltsangaben (`services/shop_retention.py`, Ereignis `order.files_erased`; siehe
+  `DATA_PROTECTION.md`).
 
 **Shirtfarben.** Ein Design gilt für eine Liste von Shirtfarben (`garment_colors`, Schreibweise wie an den Varianten,
 Groß-/Kleinschreibung egal) - etwa `loewe-weiss` für Schwarz und Navy, `loewe-schwarz` für Weiß und Hellgrau. Je

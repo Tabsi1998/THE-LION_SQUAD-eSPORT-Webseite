@@ -1041,6 +1041,11 @@ async def _safe_ops_retention():
         finished = await complete_print_file_erasures(get_db())
         if finished:
             logger.info(f"[scheduler] print_files erased={finished}")
+        # Druckdateien mit Name oder Nummer 90 Tage nach Abschluss der Bestellung (#1731).
+        from services.shop_retention import purge_order_files
+        purged = await purge_order_files(get_db())
+        if purged["orders"]:
+            logger.info(f"[scheduler] shop_order_files purged={purged}")
     except Exception as exc:
         _log_task_failure("ops_retention", exc)
     # Dienstplan (#2635, Stufe 2): Begründungen und Antworten zu Änderungswünschen 30 Tage nach dem Ende des Blocks - eine Frist aus
