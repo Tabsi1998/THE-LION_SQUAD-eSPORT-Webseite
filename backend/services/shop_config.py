@@ -117,6 +117,9 @@ def normalized(raw: dict | None) -> dict:
         "printful_key_saved_at": raw.get("printful_key_saved_at"),
         "printful_key_saved_by": raw.get("printful_key_saved_by"),
         "printful_last_test": raw.get("printful_last_test") if isinstance(raw.get("printful_last_test"), dict) else None,
+        # Webhooks (#1720): das Geheimnis aus der Webhook-Einrichtung bei Printful, verschlüsselt wie der Schlüssel.
+        "printful_webhook_secret": raw.get("printful_webhook_secret") or "",
+        "printful_webhook_saved_at": raw.get("printful_webhook_saved_at"),
         "updated_at": raw.get("updated_at"),
         "updated_by": raw.get("updated_by"),
     }
@@ -318,6 +321,56 @@ async def set_tax_clearance(db, cleared: bool, *, actor: dict, reason: Any) -> d
                                           reason=reason, data={"before": {"tax_cleared": not cleared},
                                                                "after": {"tax_cleared": cleared}})
     await _save(db, {"tax_cleared": value}, actor_id=actor["id"])
+    return await load(db)
+
+
+WEBHOOK_SECRET_LENGTHS = (32, 128)  # Hex-Zeichen
+
+
+def webhook_state(config: dict) -> str:
+    """„missing“, „ok“ oder „unreadable“ - wie ``key_state``, für das Webhook-Geheimnis (#1720)."""
+    stored = config.get("printful_webhook_secret")
+    if not secret_is_configured(stored):
+        return "missing"
+    try:
+        decrypt_secret(stored)
+    except RuntimeError:
+        return "unreadable"
+    return "ok"
+
+
+async def printful_webhook_secret(db) -> str | None:
+    """Das entschlüsselte Webhook-Geheimnis - nur zum Prüfen der Signatur, nie für eine Antwort oder ein Log."""
+    config = await load(db)
+    if webhook_state(config) != "ok":
+        return None
+    return decrypt_secret(config["printful_webhook_secret"])
+
+
+def clean_webhook_secret(raw: Any) -> str:
+    secret = str(raw or "").strip().lower()
+    low, high = WEBHOOK_SECRET_LENGTHS
+    if not low <= len(secret) <= high or len(secret) % 2 or any(char not in "0123456789abcdef" for char in secret):
+        raise ShopError(f"Das Webhook-Geheimnis ist ein Hex-Text mit {low} bis {high} Zeichen (aus der Einrichtung "
+                        "bei Printful).")
+    return secret
+
+
+async def set_webhook_secret(db, raw: Any, *, actor: dict, reason: Any) -> dict:
+    """Webhook-Geheimnis verschlüsselt speichern; ins Protokoll kommt nur „hinterlegt“ bzw. „entfernt“."""
+    if raw in (None, ""):
+        shop_common.clean_reason(reason, required=True)
+        fields = {"printful_webhook_secret": "", "printful_webhook_saved_at": None}
+        after = "entfernt"
+    else:
+        fields = {"printful_webhook_secret": encrypt_secret(clean_webhook_secret(raw)),
+                  "printful_webhook_saved_at": now_utc().isoformat()}
+        after = "hinterlegt"
+    before = "hinterlegt" if webhook_state(await load(db)) != "missing" else "fehlt"
+    await _save(db, fields, actor_id=actor["id"])
+    await shop_common.record_admin_action(db, "shop.config", actor_id=actor["id"], target_id=SETTINGS_ID,
+                                          reason=reason, data={"before": {"printful_webhook": before},
+                                                               "after": {"printful_webhook": after}})
     return await load(db)
 
 
