@@ -1,26 +1,23 @@
 # Changelog
 
-## [1.124.0](https://github.com/Tabsi1998/THE-LION_SQUAD-eSPORT-Webseite/compare/v1.123.0...v1.124.0) (2026-12-08)
-
+## 1.124.0 (08.12.2026)
 
 ### Neu
 
-* Shop – Bestellstatus als feste Statusmaschine ([#1716](https://github.com/Tabsi1998/THE-LION_SQUAD-eSPORT-Webseite/issues/1716)) ([#2795](https://github.com/Tabsi1998/THE-LION_SQUAD-eSPORT-Webseite/issues/2795)) ([272c413](https://github.com/Tabsi1998/THE-LION_SQUAD-eSPORT-Webseite/commit/272c41355a6bd37f1f3cd6e69a208f9a6a1e3bee))
-* Shop – Vorab-Prüfung vor der Produktion ([#1719](https://github.com/Tabsi1998/THE-LION_SQUAD-eSPORT-Webseite/issues/1719)) ([#2810](https://github.com/Tabsi1998/THE-LION_SQUAD-eSPORT-Webseite/issues/2810)) ([4a42fd1](https://github.com/Tabsi1998/THE-LION_SQUAD-eSPORT-Webseite/commit/4a42fd1f9111fab05b6ba02f21fdd34bda74953d))
-
+* Shop – Bestellstatus als feste Statusmaschine (#1716)
+* Shop – Vorab-Prüfung vor der Produktion (#1719)
 
 ### Fehlerbehebungen
 
-* App-Startseite zeigt kommende Turniere auch bei vielen alten ([#2801](https://github.com/Tabsi1998/THE-LION_SQUAD-eSPORT-Webseite/issues/2801)) ([#2809](https://github.com/Tabsi1998/THE-LION_SQUAD-eSPORT-Webseite/issues/2809)) ([b51ebf6](https://github.com/Tabsi1998/THE-LION_SQUAD-eSPORT-Webseite/commit/b51ebf6654080eb4fa4431c80f7428b1f2774522))
-* Liga-Gesamtabnahme – Saisonende teilt Liga 1 mit Grund zu ([#2791](https://github.com/Tabsi1998/THE-LION_SQUAD-eSPORT-Webseite/issues/2791)) ([2674159](https://github.com/Tabsi1998/THE-LION_SQUAD-eSPORT-Webseite/commit/267415912abc9489d6cf7570ecdecc3f70f4f920))
-* Nächtliche Abnahme – offene Erfolge blockieren die Spieler-Specs nicht mehr ([#2792](https://github.com/Tabsi1998/THE-LION_SQUAD-eSPORT-Webseite/issues/2792)) ([82f39e1](https://github.com/Tabsi1998/THE-LION_SQUAD-eSPORT-Webseite/commit/82f39e1f2e3f7df2a160e630a7f47923ab1939bf))
-* Shop – Testentwurf warnt deutlich, wenn Printful keine Druckflächen meldet ([#2196](https://github.com/Tabsi1998/THE-LION_SQUAD-eSPORT-Webseite/issues/2196)) ([#2796](https://github.com/Tabsi1998/THE-LION_SQUAD-eSPORT-Webseite/issues/2796)) ([4f0e801](https://github.com/Tabsi1998/THE-LION_SQUAD-eSPORT-Webseite/commit/4f0e80113e0dcf43111a51875f5eda0373b85d58))
-* Zeitreise-Probe wieder grün – Event-, Dienst- und Teilen-Tests kippen nicht zum Jahreswechsel ([#2800](https://github.com/Tabsi1998/THE-LION_SQUAD-eSPORT-Webseite/issues/2800)) ([ddafdf7](https://github.com/Tabsi1998/THE-LION_SQUAD-eSPORT-Webseite/commit/ddafdf7a23bb7f2060e9092af2afebc235681683))
-
+* App-Startseite zeigt kommende Turniere auch bei vielen alten (#2801)
+* Liga-Gesamtabnahme – Saisonende teilt Liga 1 mit Grund zu (#2791)
+* Nächtliche Abnahme – offene Erfolge blockieren die Spieler-Specs nicht mehr (#2792)
+* Shop – Testentwurf warnt deutlich, wenn Printful keine Druckflächen meldet (#2196)
+* Zeitreise-Probe wieder grün – Event-, Dienst- und Teilen-Tests kippen nicht zum Jahreswechsel (#2800)
 
 ### Dokumentation
 
-* Übergabe für das KI-Team ([4259d27](https://github.com/Tabsi1998/THE-LION_SQUAD-eSPORT-Webseite/commit/4259d274d1f43bda4b2d00401fd298bd069c920a))
+* Übergabe für das KI-Team
 
 ## 1.123.0 (02.12.2026)
 
