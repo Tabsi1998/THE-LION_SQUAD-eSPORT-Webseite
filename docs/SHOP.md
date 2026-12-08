@@ -1260,6 +1260,10 @@ der richtigen Position, Anschrift, `external_id` und Preise sauber übergeben we
    `ok`, `warn` (prüfen: Datei bei Printful noch nicht „ok“, Preis der Schätzung weicht vom Auftrag ab) oder `error`
    (falsch übergeben: andere `external_id`, kein Entwurf, andere Variante oder Menge, Fläche fehlt, zusätzliche Fläche,
    andere Datei oder Technik).
+   **Design nicht bestätigt (#2196):** Nennt Printful zu einer Position gar keine Druckflächen, obwohl welche gesendet
+   wurden, ist das ein Fehler, und über dem Abgleich steht eine eigene Warnung (`design_unconfirmed`, `role="alert"`).
+   Das gilt auch für ältere Abgleiche, die diese Zeile noch als „prüfen“ gespeichert haben. Bis im Printful-Entwurf jede
+   Fläche ihr Design zeigt, wird kein echter Auftrag bestätigt.
 7. **„Entwurf bei Printful löschen“** - mit Bestätigung in der Seite, über `delete_draft` (nur im Stand Entwurf). Die
    eigenen Druckdateien der Vorschau gehen danach vom Netz; das Protokoll bleibt mit Prüfsummen. Ist der Auftrag in
    Printful schon weg (im Dashboard gelöscht), gilt er als gelöscht. Ist er **kein Entwurf mehr** (jemand hat im Dashboard

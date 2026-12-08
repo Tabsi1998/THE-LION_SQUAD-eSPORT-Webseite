@@ -504,6 +504,31 @@ def _host(url) -> str | None:
         return None
 
 
+NO_PLACEMENTS = "Flächen"
+UNCONFIRMED_ROW = re.compile(r"^Position (\d+): Flächen$")
+UNCONFIRMED_TEXT = ("Design nicht bestätigt: Printful meldet zu {positions} keine Druckflächen, obwohl welche gesendet "
+                    "wurden. Im Printful-Entwurf nachsehen, ob jede Fläche ein Design hat - bis das geklärt ist, keinen "
+                    "echten Auftrag bestätigen.")
+
+
+def unconfirmed_positions(rows: list[dict]) -> list[int]:
+    """Positionen, zu denen Printful keine Flächen nennt, obwohl welche gesendet wurden (#2196). Liest auch Abgleiche
+    von vor #2196, die diese Zeile noch als „prüfen“ gespeichert haben."""
+    out = []
+    for row in rows:
+        match = UNCONFIRMED_ROW.match(str(row.get("label") or ""))
+        if match and row.get("printful") is None and row.get("sent"):
+            out.append(int(match.group(1)))
+    return out
+
+
+def unconfirmed_text(positions: list[int]) -> str | None:
+    if not positions:
+        return None
+    named = ", ".join(str(number) for number in positions)
+    return UNCONFIRMED_TEXT.format(positions=("Position " if len(positions) == 1 else "den Positionen ") + named)
+
+
 def _row(label: str, sent: Any, answer: Any, level: str) -> dict:
     return {"label": label, "sent": sent, "printful": answer, "level": level}
 
@@ -535,9 +560,10 @@ def compare(record: dict, order: dict) -> list[dict]:
                              "ok" if sent_options == got_options else "error"))
         placed = {place["placement"]: place for place in got.get("placements") or []}
         if got and not placed:
-            # Printful nennt zu dieser Position gar keine Flächen (#2138): das heißt nicht „falsch übergeben“ - der
-            # Aufbau der Antwort steht unter „Technische Details“.
-            rows.append(_row(f"{prefix}Flächen", len(sent["placements"]), None, "warn"))
+            # Printful nennt zu dieser Position gar keine Flächen (#2196): dann ist das Design nicht bestätigt - im
+            # Entwurf waren alle Flächen weiß. Kein Hinweis neben „passt“, sondern ein Fehler mit eigener Warnung
+            # (``unconfirmed_positions``); der Aufbau der Antwort steht unter „Technische Details“.
+            rows.append(_row(f"{prefix}{NO_PLACEMENTS}", len(sent["placements"]), None, "error"))
             continue
         for place in sent["placements"]:
             answer = _match_placement(placed, place["placement"])
@@ -850,6 +876,13 @@ def view(record: dict) -> dict:
     out["dashboard_url"] = dashboard_url(record.get("printful_order_id")) if record.get("state") in (
         "sent", "deleting") else None
     deviations = record.get("deviations") or []
+    unconfirmed = unconfirmed_positions(deviations)
+    if unconfirmed:
+        # Ältere Abgleiche (#2138) hielten die Zeile nur für „prüfen“ - angezeigt wird sie wie heute als Fehler.
+        deviations = [{**row, "level": "error"} if UNCONFIRMED_ROW.match(str(row.get("label") or ""))
+                      and row.get("printful") is None else row for row in deviations]
+        out["deviations"] = deviations
+    out["design_unconfirmed"] = unconfirmed_text(unconfirmed)
     out["deviation_summary"] = {level: sum(1 for row in deviations if row["level"] == level)
                                 for level in ("ok", "warn", "error")}
     out["actions"] = actions(record)
