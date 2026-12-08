@@ -101,6 +101,9 @@ def normalized(raw: dict | None) -> dict:
         or DEFAULT_MIN_PRICE_CENTS,
         "price_tolerance_cents": _tolerance(raw.get("price_tolerance_cents")),
         "tax_cleared": _tax_cleared(raw.get("tax_cleared")),
+        # Vorab-Prüfung (#1719): vom Superadmin abgeschaltete Regeln mit Grund - sonst gilt jede Regel.
+        "precheck_off": {str(key): value for key, value in (raw.get("precheck_off") or {}).items()
+                         if isinstance(value, dict)} if isinstance(raw.get("precheck_off"), dict) else {},
         "printful_api_key": raw.get("printful_api_key") or "",
         "printful_key_saved_at": raw.get("printful_key_saved_at"),
         "printful_key_saved_by": raw.get("printful_key_saved_by"),

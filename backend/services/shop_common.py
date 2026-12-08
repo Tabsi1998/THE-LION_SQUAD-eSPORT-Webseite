@@ -100,6 +100,8 @@ MODEL_FIELDS: dict[str, tuple[str, ...]] = {
                     "updated_at", "anonymized_at",
                     # Preisprüfung vor dem Auslösen (#2135): letzte Schätzung, Abweichung, Entscheidung, Prüfzähler
                     "price_check", "price_check_rev",
+                    # Vorab-Prüfung (#1719): Zeitpunkt, Gesamtergebnis, Regeln
+                    "precheck",
                     # Statusmaschine (#1716): Versionszähler und Zeitpunkt des letzten Übergangs
                     "status_version", "status_changed_at", "paid_at"),
     "shop_order_items": ("id", "order_id", "user_id", "position", "product_id", "variant_id", "product_title",
@@ -264,6 +266,8 @@ ADMIN_ACTIONS: dict[str, str] = {
     "shop.order.club": "Vereinsbestellung ausgelöst",
     "shop.order.prize": "Gewinn-Bestellung ausgelöst",
     "shop.config": "Shop-Konfiguration geändert",
+    "shop.precheck.rule": "Regel der Vorab-Prüfung ab- oder eingeschaltet",
+    "shop.order.precheck": "Vorab-Prüfung einer Bestellung ausgeführt",
 }
 MAX_REASON = 500
 

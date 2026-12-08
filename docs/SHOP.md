@@ -1487,6 +1487,33 @@ Idempotenz, Rückfall ohne Printful, Schätzung je Variante, Toleranz beim Ausl�
 `test_shop_products_flow.py` (Route und Einstellung), `AdminShopProductsPage.test.jsx`, `AdminShopPage.test.jsx`,
 `AdminShopTestDraftPage.test.jsx` und `frontend/e2e/shop-prices-gross.spec.js` (390 und 1440 px).
 
+## Vorab-Prüfung vor der Produktion (#1719)
+
+Bevor eine Bestellung bei Printful kostenpflichtig bestätigt wird, prüft der Server mechanisch, ob Printful die
+richtigen Dateien, Varianten, Anschrift und Beträge bekommt (`backend/services/shop_precheck.py`). Nicht zu verwechseln
+mit der Prüfung vor dem Veröffentlichen eines Produkts (#1707).
+
+| Regel | Fehler, wenn … | Warnung, wenn … |
+| --- | --- | --- |
+| `variant` | die eingefrorene Printful-Variante nicht mehr zur bestellten Variante passt oder Printful sie als nicht lieferbar meldet | die Lieferbarkeit unbekannt ist |
+| `print_files` | eine Druckdatei fehlt, ihre Prüfsumme abweicht, sie nicht auf der Platte liegt oder ihre Adresse abgeschaltet ist | – |
+| `personal` | Gamertag bzw. Vereinsnummer nicht in einer eigenen Datei genau dieser Position stecken, oder eine Datei ohne bestellten Gamertag bzw. Nummer dabei ist | – |
+| `address` | die Lieferanschrift unvollständig, gelöscht oder nicht in einem Versandland ist (Meldung ohne Anschrift) | – |
+| `price` | Printful teurer schätzt als die Toleranz (`price_tolerance_cents`) oder die Bestellung nicht schätzbar ist | der Verein die Differenz innerhalb der Toleranz trägt, Printful nicht erreichbar ist oder kein Schlüssel hinterlegt ist |
+| `printful_answer` | nach dem Anlegen des Entwurfs Kennung, Stand, Versandart, Varianten, Mengen oder Flächen abweichen; ohne gemeldete Fläche ist das Design nicht bestätigt (#2196) | – |
+
+- **Ergebnis:** `passed` (bestanden), `warning` oder `failed`. Es steht an der Bestellung (`precheck`: Zeitpunkt,
+  Ergebnis, Regeln) und als Ereignis `order.precheck` im Verlauf (Ergebnis, Anzahl je Stufe, fehlgeschlagene Regeln).
+  Die Prüfung ist wiederholbar und ändert weder den Stand der Bestellung noch etwas bei Printful.
+- **Für die Freigabe (#1718):** `shop_precheck.passed_recently(order)` gilt nur für ein bestandenes Ergebnis, das höchstens
+  30 Minuten alt ist. Eine Warnung reicht nicht – dann prüft Finanzen von Hand.
+- **Route:** `POST /api/admin/shop/orders/{id}/precheck` (Finanzen, im Protokoll als `shop.order.precheck`). Mit lesbarem
+  Printful-Schlüssel schätzt Printful neu (nur lesend). Die Einzelansicht `GET …/orders/{id}` liefert `precheck` und die
+  Namen der Regeln.
+- **Regel abschalten:** `PUT /api/admin/shop/precheck/rules/{regel}` mit `off` und Grund – nur der Superadmin, im
+  Protokoll als `shop.precheck.rule`. Die Regel steht dann als `off` mit Grund im Ergebnis und blockiert nicht.
+- Im Ergebnis stehen nie Anschrift, Gamertag oder Nummer.
+
 ## Printful-Adapter (#1705)
 
 Code: `backend/services/shop_fulfillment.py` (austauschbare Schnittstelle `FulfillmentProvider`, Typen, Fehlerklassen)
