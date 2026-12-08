@@ -20,6 +20,7 @@ from achievement_catalog import MATERIALS, category_v2
 from services import achievement_art, achievement_band
 from services import achievement_names as names
 from services import share_image
+from services.club_name import CLUB_NAME
 from services.achievement_visibility import _group_is_member_only, achievements_public, known_secrets, rarity
 
 logger = logging.getLogger("tls.achievements.share")

@@ -89,7 +89,7 @@ async def test_solo_result_has_both_images_page_data_and_link_preview(flow):
     assert res.status_code == 200, res.text
     data = res.json()
     assert data["headline"] == "Platz 2 im FC 26 Herbst-Cup"
-    assert data["share_text"] == "Ich habe Platz 2 im FC 26 Herbst-Cup geholt – bei THE LION SQUAD."
+    assert data["share_text"] == "Ich habe Platz 2 im FC 26 Herbst-Cup geholt – bei THE LION SQUAD - eSPORTS."
     assert data["chips"] == ["Halbfinale 2:1", "Finale 1:2"]
     assert [step["outcome"] for step in data["steps"]] == ["win", "loss"]
     assert data["event_name"] == "LAN-Wochenende Herbst" and data["date"] == "So 20. September"
@@ -182,7 +182,7 @@ async def test_team_result_shows_the_team_name_for_every_member_and_heat_places(
     data = (await flow.get(f"/api/share/result/{race['slug']}/lunabyte")).json()
     assert data["team_name"] == "Lions Rocket" and data["participant_word"] == "Teams" and data["rank"] == 1
     assert data["kind"] == "heats" and data["chips"] == ["Runde 1: Platz 2", "Finale: Platz 1"]
-    assert data["share_text"] == "Lions Rocket hat Platz 1 im Rocket Rennen geholt – bei THE LION SQUAD."
+    assert data["share_text"] == "Lions Rocket hat Platz 1 im Rocket Rennen geholt – bei THE LION SQUAD - eSPORTS."
     assert png_size((await flow.get(data["image_paths"]["story"])).content) == (1080, 1920)
     assert png_size((await flow.get(data["image_paths"]["wide"])).content) == (1200, 630)
 
