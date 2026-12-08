@@ -106,3 +106,76 @@ condition = "AND"
 paths = ['''^scripts/seed_abnahme\.py$''']
 regexTarget = "secret"
 regexes = ['''^Abnahme-Testpasswort-2026$''']
+
+[[allowlists]]
+description = "Testwerte, kein Geheimnis: erfundene Passwörter, JWT-Schlüssel und ein unsigniertes Beispiel-Token der Backend-Tests; die Konten leben nur in der Testdatenbank oder werden abgewiesen."
+condition = "AND"
+paths = ['''^(backend/tests/test_contact_inbox_flow\.py|backend/tests/test_live_preview_validation\.py|backend/tests/test_login_ip_limit_settings_flow\.py|backend/tests/test_mfa_one_time_codes_flow\.py|backend/tests/test_ops_client_errors_flow\.py|backend/tests/test_ops_error_scrub_unit\.py|backend/tests/test_password_reset_tokens_flow\.py)$''']
+regexTarget = "secret"
+regexes = [
+  '''^eyJhbGciOiJIUzI1NiJ9\.eyJzdWIiOiIxMjMifQ\.c2lnbmF0dXJl$''',
+  '''^kontakt-tests-secret-with-at-least-32-characters$''',
+  '''^Loewen-Testpasswort-1$''',
+  '''^mfa-tests-secret-with-at-least-32-characters$''',
+  '''^Neues-Passwort-2026$''',
+  '''^Anderes-Passwort-2026$''',
+  '''^definitely-wrong-1$''',
+]
+
+[[allowlists]]
+description = "Testwerte, kein Geheimnis: der erfundene Printful-Schlüssel der Shop-Tests; Printful ist in den Tests nachgestellt."
+condition = "AND"
+paths = ['''^(backend/tests/printful_fake\.py|backend/tests/test_shop_config_flow\.py|backend/tests/test_shop_config_unit\.py|frontend/src/pages/admin/AdminShopPage\.test\.jsx)$''']
+regexTarget = "secret"
+regexes = [
+  '''^pf-testschluessel-nicht-echt-0123456789$''',
+]
+
+[[allowlists]]
+description = "Testwerte, kein Geheimnis: erfundene Zugangs-, Installations- und Merk-Token sowie eine erfundene Discord-Kennung in Tests."
+condition = "AND"
+paths = ['''^(backend/tests/test_league_moments_flow\.py|backend/tests/test_profile_rule_fastlap_flow\.py|mobile/src/auth/AuthContext\.test\.tsx|mobile/src/components/EventCompanionList\.test\.tsx|mobile/src/components/EventPollsCard\.test\.tsx|mobile/src/navigation/rootNavigation\.test\.ts|mobile/src/screens/main/EventDetailScreen\.access\.test\.tsx)$''']
+regexTarget = "secret"
+regexes = [
+  '''^412345678901234567$''',
+  '''^Zugang_Test-123$''',
+  '''^AbC_123-xyz\.9$''',
+  '''^geraet-eins-1234$''',
+  '''^geraet-zwei-5678$''',
+  '''^4b1d7c2e-9f3a-4c55-8e21-0a6b9d3f7e10$''',
+]
+
+[[allowlists]]
+description = "Kein Geheimnis: Namen von Funktionen und Bedingungen im Testcode, die der Scanner für Schlüssel hält."
+condition = "AND"
+paths = ['''^(backend/tests/test_achievement_reach_flow\.py|backend/tests/test_achievement_recount_flow\.py|backend/tests/test_league_desk_flow\.py|backend/tests/test_league_reminders_flow\.py|backend/tests/test_quiet_hours_unit\.py)$''']
+regexTarget = "secret"
+regexes = [
+  '''^send_discord_dm_for_notification$''',
+  '''^season_top10_finishes$''',
+]
+
+[[allowlists]]
+description = "Der Wegwerf-Schlüssel des CI-Stacks (siehe oben), auch in den lokalen Liga-Abnahmeskripten."
+condition = "AND"
+paths = ['''^(scripts/liga_backup_probe\.sh|scripts/run_liga_g1\.sh)$''']
+regexTarget = "secret"
+regexes = [
+  '''^NQBHeGtQg5HYMo1HzvJtSQPN7X8YpJrZDvw-XMz0Bm8=$''',
+]
+
+[[allowlists]]
+description = "Kein Geheimnis: ein Platzhalter, den frühe Stände als ungültigen Stripe-Schlüssel abgewiesen haben."
+condition = "AND"
+paths = ['''^(backend/server\.py)$''']
+regexTarget = "secret"
+regexes = [
+  '''^sk_test_placeholder$''',
+]
+
+[[allowlists]]
+description = "Kein Geheimnis: die gekürzten SHA-256-Prüfsummen der erzeugten Abzeichen-Grafiken (render-achievement-art.mjs). Sie ändern sich mit jedem neuen Rendern, darum gilt die Form statt einzelner Werte."
+condition = "AND"
+paths = ['''^backend/assets/achievement_art/manifest\.json$''']
+regexTarget = "secret"
+regexes = ['''^[0-9a-f]{24}$''']
