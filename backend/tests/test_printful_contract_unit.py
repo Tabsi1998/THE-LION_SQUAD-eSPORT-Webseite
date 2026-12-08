@@ -71,9 +71,25 @@ def _arg(call: ast.Call, position: int, name: str):
     return call.args[position] if len(call.args) > position else None
 
 
-def _assigned(function: ast.AST, name: str) -> list[ast.AST]:
-    return [node.value for node in ast.walk(function) if isinstance(node, ast.Assign)
-            and any(isinstance(target, ast.Name) and target.id == name for target in node.targets)]
+def _assigned(function: ast.AST, name: str) -> list[ast.AST | None]:
+    """Alle Werte, die ``name`` in der Funktion bekommt. ``None`` steht für eine Zuweisung, deren Wert der Test nicht
+    lesen kann (``+=``, Schleifen, ``with … as``, Tupel) - dann gilt die ganze Variable als unlesbar."""
+    values = []
+    for node in ast.walk(function):
+        if isinstance(node, ast.Assign):
+            for target in node.targets:
+                if isinstance(target, ast.Name) and target.id == name:
+                    values.append(node.value)
+                elif any(isinstance(inner, ast.Name) and inner.id == name for inner in ast.walk(target)):
+                    values.append(None)
+        elif isinstance(node, ast.AnnAssign) and isinstance(node.target, ast.Name) and node.target.id == name:
+            values.append(node.value)
+        elif isinstance(node, (ast.AugAssign, ast.For, ast.AsyncFor, ast.withitem, ast.NamedExpr)):
+            target = node.optional_vars if isinstance(node, ast.withitem) else node.target
+            if target is not None and any(isinstance(inner, ast.Name) and inner.id == name
+                                          for inner in ast.walk(target)):
+                values.append(None)
+    return values
 
 
 def _paths(node: ast.AST, function: ast.AST) -> list[str]:
@@ -85,12 +101,16 @@ def _paths(node: ast.AST, function: ast.AST) -> list[str]:
         return ["".join(part.value if isinstance(part, ast.Constant) else "1" for part in node.values)]
     if isinstance(node, ast.Name):
         found = []
-        for value in _assigned(function, node.id):
+        values = _assigned(function, node.id)
+        for value in values:
             if (isinstance(value, ast.Call) and isinstance(value.func, ast.Attribute)
                     and value.func.attr == "_order_path"):
-                found += ["/v2/orders/1", "/v2/orders/@lsw-test-1"]
+                paths = ["/v2/orders/1", "/v2/orders/@lsw-test-1"]
             else:
-                found += _paths(value, function)
+                paths = _paths(value, function) if value is not None else []
+            if not paths:
+                return []  # eine unlesbare Zuweisung macht die ganze Variable unlesbar
+            found += paths
         return found
     return []
 
@@ -99,9 +119,11 @@ def _operation(node: ast.AST, function: ast.AST) -> str | None:
     if isinstance(node, ast.Constant) and isinstance(node.value, str):
         return node.value
     if isinstance(node, ast.Name):
-        values = [value.value for value in _assigned(function, node.id)
-                  if isinstance(value, ast.Constant) and isinstance(value.value, str)]
-        return values[-1] if len(set(values)) == 1 else None
+        values = _assigned(function, node.id)
+        if not values or not all(isinstance(value, ast.Constant) and isinstance(value.value, str) for value in values):
+            return None
+        names = {value.value for value in values}
+        return names.pop() if len(names) == 1 else None
     return None
 
 

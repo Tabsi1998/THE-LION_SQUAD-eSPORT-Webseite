@@ -64,43 +64,94 @@ Verwaltung. Ein Skript braucht es nicht, und so landet kein Schlüssel auf einem
 ### Printful muss die Druckdateien erreichen
 
 Printful holt die Druckdateien selbst ab. Deshalb verlangt der Testentwurf eine öffentliche **https**-Adresse
-(`shop_print_files.public_url`, gebildet aus `PUBLIC_BACKEND_URL`; ohne sie meldet die Vorschau „Nicht sendbar“).
+(`shop_print_files.public_url` aus `shop_designs._public_base_url()`; ohne sie meldet die Vorschau „Nicht sendbar“).
 Der lokale Abnahme-Stand läuft nur auf `http://127.0.0.1:23000`, damit geht ab Schritt 5 nichts.
 
 **Nicht den ganzen Abnahme-Stand ins Netz stellen.** Die Zugänge aus `seed_abnahme.py` und die Werte aus
-`.env.abnahme.example` stehen im öffentlichen Repository, und der Stand hätte einen echten Printful-Schlüssel. So
-geht es sicher:
+`.env.abnahme.example` stehen im öffentlichen Repository, und der Stand hätte einen echten Printful-Schlüssel. Für
+Stufe 2 und 3 gibt es deshalb einen **eigenen Shop-Stand**, getrennt vom Abnahme-Stand.
 
-1. **Eigener Shop-Stand statt des Seed-Stands:** `.env` aus `.env.abnahme.example` ableiten, aber `JWT_SECRET`,
-   `SETTINGS_ENCRYPTION_KEY` und `MONGO_PASSWORD` neu erzeugen, eigene Datenbank (`DB_NAME`), **keinen** Seed
-   laufen lassen. Das einzige Konto ist ein Admin mit eigenem Passwort und Zwei-Faktor (Rechte: Finanzen).
-   `OUTBOUND_DISABLED=true` bleibt; Printful ist davon nicht betroffen.
-2. Backend und Frontend bleiben an `127.0.0.1` gebunden (`BACKEND_BIND`, `FRONTEND_BIND`). Die Verwaltung bedient
-   der Obmann nur lokal.
-3. **Nach außen nur die Druckdateien:** ein Reverse-Proxy mit gültigem Zertifikat (eigene Subdomain oder ein
-   https-Tunnel) leitet ausschließlich `GET /api/shop/print-files/…` an den lokalen Stand weiter und beantwortet
-   alles andere mit 404. Beispiel für nginx:
+### Shop-Stand aufsetzen
 
-   ```nginx
-   location ^~ /api/shop/print-files/ {
-       limit_except GET { deny all; }
-       proxy_pass http://127.0.0.1:23000;
-   }
-   location / { return 404; }
+Eigene Dateien **außerhalb des Repositorys**, etwa in `~/lsw-shoptest/`:
+
+1. **`.env`:** Kopie von `.env.abnahme.example` mit diesen Änderungen:
+   - `JWT_SECRET`, `SETTINGS_ENCRYPTION_KEY` und `MONGO_PASSWORD` neu erzeugen. Die Werte aus dem Beispiel sind
+     öffentlich und taugen nicht für einen echten Schlüssel.
+   - Eigene Ports, damit der Abnahme-Stand daneben laufen kann: `FRONTEND_PORT=24000`, `BACKEND_PORT=29001`.
+   - `FRONTEND_URL`, `PUBLIC_BACKEND_URL` und `CORS_ORIGINS` auf `http://127.0.0.1:24000`. **`PUBLIC_BACKEND_URL`
+     bleibt lokal**: daraus baut das Frontend seine API-Adresse. Zeigte sie auf den Proxy, bekäme die Verwaltung
+     dort nur 404.
+   - `BACKEND_BIND` und `FRONTEND_BIND` bleiben `127.0.0.1`. Die Verwaltung bedient der Obmann nur lokal.
+   - `OUTBOUND_DISABLED=true` bleibt; Printful ist davon nicht betroffen.
+2. **`override.yml`:** gibt nur dem Backend die öffentliche Adresse und eine eigene Datenbank.
+   `docker-compose.yml` reicht `PUBLIC_BACKEND_URL` nicht ans Backend weiter, `_public_base_url()` liest dann
+   `PUBLIC_BASE_URL`:
+
+   ```yaml
+   services:
+     backend:
+       environment:
+         PUBLIC_BASE_URL: https://<proxy-adresse>
+         DB_NAME: tls_shoptest
    ```
 
-4. `PUBLIC_BACKEND_URL` auf diese https-Adresse setzen. Gibt der Proxy oder Tunnel den öffentlichen Hostnamen
-   weiter, diesen zu `TRUSTED_HOSTS` hinzufügen, sonst lehnt das Backend die Abrufe von Printful ab.
-5. Probe vor dem ersten Entwurf: Eine Datei-Adresse aus der Vorschau muss von außen laden. Die Startseite und
-   `/api/health/live` über dieselbe Adresse müssen 404 liefern.
-6. Nach Stufe 2 (oder 3) den Proxy abschalten und den Shop-Stand samt Datenbank löschen.
+3. **Starten** aus dem Repo-Ordner, mit **eigenem Projektnamen**. Mit `lsw-abnahme` träfe man den gemeinsamen
+   Abnahme-Stand samt Seed-Datenbank, und das Aufräumen am Ende löschte dessen Daten:
 
-Die Dateien selbst sind auch so nur mit ihrer zufälligen Kennung und dem genauen Namen abrufbar, sie lassen sich
-nicht aufzählen.
+   ```bash
+   export ABNAHME_PROJECT=lsw-shoptest
+   docker compose -p lsw-shoptest --env-file ~/lsw-shoptest/.env \
+     -f docker-compose.yml -f docker-compose.abnahme.yml -f ~/lsw-shoptest/override.yml up -d --build
+   ```
+
+   **Keinen** Seed laufen lassen. `docker compose … config` (gleiche Optionen) zeigt vorher, ob das Backend
+   `PUBLIC_BASE_URL` und `DB_NAME: tls_shoptest` bekommt.
+4. **Admin-Konto** ohne Seed anlegen. Das ist das einzige Konto des Stands, danach Zwei-Faktor einrichten:
+
+   ```bash
+   docker compose -p lsw-shoptest --env-file ~/lsw-shoptest/.env \
+     -f docker-compose.yml -f docker-compose.abnahme.yml -f ~/lsw-shoptest/override.yml \
+     exec -e BOOTSTRAP_ADMIN_EMAIL=<adresse> -e BOOTSTRAP_ADMIN_PASSWORD=<passwort> backend python bootstrap_admin.py
+   ```
+
+   Passwort mit mindestens 12 Zeichen. Der Befehl landet in der Shell-Historie, also danach dort löschen oder das
+   Passwort nach der ersten Anmeldung ändern.
+
+### Nach außen nur die Druckdateien
+
+Ein Reverse-Proxy mit gültigem Zertifikat (eigene Subdomain) leitet ausschließlich `GET /api/shop/print-files/…` an
+den lokalen Stand weiter und beantwortet alles andere mit 404. Beispiel für nginx:
+
+```nginx
+location ^~ /api/shop/print-files/ {
+    limit_except GET { deny all; }
+    access_log off;  # die Kennung der Datei gehört nicht ins Protokoll
+    proxy_pass http://127.0.0.1:24000;
+}
+location / { return 404; }
+```
+
+- **Mit einem https-Tunnel** statt eigener Subdomain zeigt der Tunnel auf diesen filternden Proxy, **nie direkt auf
+  Port 24000**. Sonst wäre die ganze Verwaltung im Netz.
+- Gibt der Proxy oder Tunnel den öffentlichen Hostnamen weiter, diesen in der `.env` zu `TRUSTED_HOSTS`
+  hinzufügen, sonst lehnt das Backend die Abrufe von Printful ab.
+- **Probe vor dem ersten Entwurf:** Eine Datei-Adresse aus der Vorschau muss von außen laden. Die Startseite und
+  `/api/health/live` über dieselbe Adresse müssen 404 liefern.
+- Die Dateien sind auch so nur mit ihrer zufälligen Kennung und dem genauen Namen abrufbar, sie lassen sich nicht
+  aufzählen.
+
+**Aufräumen nach Stufe 2 (oder 3):** Proxy bzw. Tunnel abschalten, dann den Stand samt Daten löschen, **nur mit
+dem eigenen Projektnamen**:
+
+```bash
+docker compose -p lsw-shoptest --env-file ~/lsw-shoptest/.env \
+  -f docker-compose.yml -f docker-compose.abnahme.yml -f ~/lsw-shoptest/override.yml down --volumes
+```
 
 ### Vorbereitung
 
-1. Shop-Stand wie oben starten.
+1. Shop-Stand und Proxy wie oben.
 2. Bei Printful einen **eigenen Schlüssel für die Abnahme** anlegen, mit den Rechten aus `docs/SHOP.md`
    („Schlüssel bei Printful“). Den Produktivschlüssel nicht verwenden. Ablaufdatum kurz wählen.
 3. Verwaltung → Finanzen → Shop: Schlüssel hinterlegen, Stufe „Nur Admins (Test)“. **Notschalter bleibt aus.**
@@ -154,6 +205,6 @@ Ablauf:
 5. Webhooks verfolgen: Stand bis „versendet“ mit Sendungsnummer.
 6. Ware prüfen: Größe, Farbe, Position und Schärfe des Drucks, Gamertag, Etikett, Verpackung.
 7. Ergebnis ohne Personendaten in #1728 dokumentieren. Kosten verbuchen. Danach den Schlüssel der Abnahme bei Printful
-   widerrufen, Proxy abschalten, Shop-Stand löschen.
+   widerrufen, Proxy abschalten, Shop-Stand löschen (Befehl oben, nur mit `-p lsw-shoptest`).
 
 Damit ist #1728 abgeschlossen.
