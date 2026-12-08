@@ -177,11 +177,13 @@ def zone_word(moment) -> str:
     value = as_utc(moment)
     if not value:
         return ""
-    local = value.astimezone(VIENNA)
-    other = local.replace(fold=1 - local.fold)
-    if other.utcoffset() == local.utcoffset():
+    # Nicht ``local.fold`` lesen: Welche der beiden Stunden gemeint ist, entscheidet der Zeitpunkt in UTC. ``fold`` aus
+    # ``astimezone`` geht unterwegs leicht verloren (freezegun in der Zeitreise-Probe, #2672) - dann hieße alles „Sommerzeit“.
+    wall = value.astimezone(VIENNA).replace(tzinfo=None)
+    first, second = wall.replace(tzinfo=VIENNA, fold=0), wall.replace(tzinfo=VIENNA, fold=1)
+    if first.utcoffset() == second.utcoffset():
         return ""
-    return "Sommerzeit" if local.dst() else "Winterzeit"
+    return "Sommerzeit" if first.astimezone(timezone.utc) == value.astimezone(timezone.utc) else "Winterzeit"
 
 
 def clock_range(start, end) -> str:

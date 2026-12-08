@@ -29,7 +29,7 @@ sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
 
 from dolibarr_fake import API_KEY, BASE_URL, FakeDolibarr  # noqa: E402
 from flow_harness import make_flow  # noqa: E402
-from services import dolibarr_client, event_tally  # noqa: E402
+from services import dolibarr_client, event_registration, event_tally  # noqa: E402
 from services.secret_store import encrypt_secret  # noqa: E402
 
 START = datetime(2026, 12, 31, 20, 0, tzinfo=timezone.utc)
@@ -52,6 +52,8 @@ class Clock:
 def clock(monkeypatch):
     instance = Clock(START)
     monkeypatch.setattr(event_tally, "now_utc", instance)
+    # Anmeldung und Strichliste lesen dieselbe Uhr - sonst schließt der echte Kalender die Anmeldung (#2672).
+    monkeypatch.setattr(event_registration, "now_utc", instance)
     return instance
 
 

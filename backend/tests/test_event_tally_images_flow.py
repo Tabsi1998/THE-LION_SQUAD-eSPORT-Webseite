@@ -23,7 +23,7 @@ sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
 from test_event_tally_flow import START, Clock, connect, fake, own_mark, person, setup_event, terminal, terminal_mark  # noqa: E402,F401
 from dolibarr_fake import BASE_URL  # noqa: E402
 from flow_harness import make_flow  # noqa: E402
-from services import event_tally, event_tally_images, image_store, image_variants, media_audit  # noqa: E402
+from services import event_registration, event_tally, event_tally_images, image_store, image_variants, media_audit  # noqa: E402
 
 
 def picture(color=(220, 160, 40, 255), size=(512, 512), fmt="PNG") -> bytes:
@@ -41,6 +41,8 @@ SVG = b'<?xml version="1.0"?><svg xmlns="http://www.w3.org/2000/svg" width="512"
 def clock(monkeypatch):
     instance = Clock(START)
     monkeypatch.setattr(event_tally, "now_utc", instance)
+    # Anmeldung und Strichliste lesen dieselbe Uhr - sonst schließt der echte Kalender die Anmeldung (#2672).
+    monkeypatch.setattr(event_registration, "now_utc", instance)
     return instance
 
 

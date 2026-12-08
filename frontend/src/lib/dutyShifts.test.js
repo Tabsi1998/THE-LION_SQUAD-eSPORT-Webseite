@@ -4,6 +4,17 @@ import { dutyPrintPages, dutyShiftGroups } from "./printView";
 import { daysText, defaultDeadline } from "@/pages/admin/duty/roster/DutyShiftsPanel";
 
 test("Tage einer Schicht relativ zum Event (Review #2718): nach dem heutigen Plan benannt, ein fehlender Tag als solcher", () => {
+  // Feste Uhr im Planungsjahr: Ein Tag aus einem anderen Jahr bekäme die Jahreszahl dazu (Zeitreise-Probe, #2672).
+  vi.useFakeTimers({ toFake: ["Date"] });
+  vi.setSystemTime(new Date("2026-12-01T10:00:00Z"));
+  try {
+    plannedDays();
+  } finally {
+    vi.useRealTimers();
+  }
+});
+
+function plannedDays() {
   const days = [{ date: "2026-12-11", key: "setup:1", title: "Aufbau" }, { date: "2026-12-12", key: "event:1", title: "" }, { date: "2026-12-13", key: "event:2", title: "" }];
   expect(dayOfKey(days, "event:2").date).toBe("2026-12-13");
   expect(dayOfKey(days, "2026-12-12").key).toBe("event:1");
@@ -12,7 +23,7 @@ test("Tage einer Schicht relativ zum Event (Review #2718): nach dem heutigen Pla
   expect(daysText({ days: null }, days)).toBe("Alle Tage");
   expect(presentKeys({ days: ["event:3", "event:2", "2026-12-12"] }, days)).toEqual(["event:2", "event:1"]);
   expect(presentKeys({ days: null }, days)).toBeNull();
-});
+}
 
 // Schichten im Dienstplan (#2718): Ansicht, Zellen, Wünsche, Überschneidung vor dem Senden, Besetzung je Schicht und der Druck mit
 // Schicht-Spalten. Dieselben Wörter wie der Server (backend/services/duty_shift_defs.py, duty_shift_wishes.py).

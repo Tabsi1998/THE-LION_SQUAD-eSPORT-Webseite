@@ -55,6 +55,16 @@ beforeEach(() => {
 });
 
 test("die eigenen Dienste mit Pause, Aufgaben, Ort - das Telefon nur im eigenen Bereich", async () => {
+  // Feste Uhr im Jahr des Plans: Ein Datum aus einem anderen Jahr bekäme die Jahreszahl dazu (Zeitreise-Probe, #2672).
+  jest.useFakeTimers({ now: new Date("2026-12-01T10:00:00Z"), doNotFake: ["nextTick", "setImmediate"] });
+  try {
+    await ownDutiesWithPhone();
+  } finally {
+    jest.useRealTimers();
+  }
+});
+
+async function ownDutiesWithPhone() {
   mockGet.mockResolvedValue({ data: VIEW });
   const call = jest.spyOn(Linking, "openURL").mockResolvedValue(true);
   await render(<EventDutyScreen navigation={navigation} route={route} />);
@@ -81,7 +91,7 @@ test("die eigenen Dienste mit Pause, Aufgaben, Ort - das Telefon nur im eigenen 
   expect(screen.getByTestId("event-duty-event")).toHaveTextContent("Winterfest");
   expect(screen.queryByTestId("event-duty-cancelled")).toBeNull();
   call.mockRestore();
-});
+}
 
 test("der ganze Plan mit Namen - die eigene Zeile als „du“, ohne Telefon; ohne Freigabe kein Link zur Event-Seite", async () => {
   mockGet.mockResolvedValue({ data: VIEW });

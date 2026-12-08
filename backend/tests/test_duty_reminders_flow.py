@@ -78,6 +78,9 @@ async def test_vortag_je_person_eine_nachricht_mit_allen_diensten_des_wiener_tag
     lead, anna, ben, event, _view = await spring(flow)
     now = utc("2027-03-27T16:00:00")  # 17:00 Wiener Zeit am Samstag
     monkeypatch.setattr(quiet_hours, "now_utc", lambda: now)
+    # Mails aus dem Aufbau (Veröffentlichen) zählen nicht mit - gezählt wird, was die Erinnerung dazulegt (#2672).
+    duty_mails = {"template_key": {"$regex": "^duty"}, "to": anna["email"]}
+    mails_before = await flow.db.mail_jobs.count_documents(duty_mails)
     assert duty_reminders.vienna_day_window(datetime(2027, 3, 28).date()) == (utc("2027-03-27T23:00:00"), utc("2027-03-28T22:00:00"))
     result = await duty_reminders.send_day_before(flow.db, now=now)
     assert result == {"day": "2027-03-28", "people": 2, "sent": 2}
@@ -91,7 +94,8 @@ async def test_vortag_je_person_eine_nachricht_mit_allen_diensten_des_wiener_tag
     assert await reminders(flow, lead) == []
     # Ein zweiter Lauf schickt nichts doppelt; keine Mail.
     assert (await duty_reminders.send_day_before(flow.db, now=now))["sent"] == 0
-    assert await flow.db.mail_jobs.count_documents({"template_key": {"$regex": "^duty"}, "to": anna["email"], "created_at": {"$gte": "2027"}}) == 0
+    mails_after = await flow.db.mail_jobs.count_documents(duty_mails)
+    assert mails_after == mails_before
     # Zwei Tage vorher ist es noch nicht soweit.
     assert (await duty_reminders.send_day_before(flow.db, now=utc("2027-03-26T16:00:00")))["people"] == 0
 
