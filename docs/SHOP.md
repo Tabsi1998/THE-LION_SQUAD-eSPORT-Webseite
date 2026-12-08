@@ -1496,17 +1496,18 @@ mit der Prüfung vor dem Veröffentlichen eines Produkts (#1707).
 | Regel | Fehler, wenn … | Warnung, wenn … |
 | --- | --- | --- |
 | `variant` | die eingefrorene Printful-Variante nicht mehr zur bestellten Variante passt oder Printful sie als nicht lieferbar meldet | die Lieferbarkeit unbekannt ist |
-| `print_files` | eine Druckdatei fehlt, ihre Prüfsumme abweicht, sie nicht auf der Platte liegt oder ihre Adresse abgeschaltet ist | – |
-| `personal` | Gamertag bzw. Vereinsnummer nicht in einer eigenen Datei genau dieser Position stecken, oder eine Datei ohne bestellten Gamertag bzw. Nummer dabei ist | – |
+| `print_files` | eine Druckdatei fehlt, nicht zu dieser Position gehört (Bestelldatei: Bestellung, Position, Namens- und Nummerndatei; Grunddatei: Produkt, Fläche, Farbe), ihre Prüfsumme abweicht, die neu gerechnete Prüfsumme der Datei auf der Platte abweicht, eine Fläche des Produkts ohne Datei ist oder die Adresse abgeschaltet ist | – |
+| `personal` | ein bestellter Gamertag bzw. eine Nummer keine eigene Datei genau dieser Position hat, oder eine Datei ohne bestellten Gamertag bzw. Nummer dabei ist | – |
 | `address` | die Lieferanschrift unvollständig, gelöscht oder nicht in einem Versandland ist (Meldung ohne Anschrift) | – |
 | `price` | Printful teurer schätzt als die Toleranz (`price_tolerance_cents`) oder die Bestellung nicht schätzbar ist | der Verein die Differenz innerhalb der Toleranz trägt, Printful nicht erreichbar ist oder kein Schlüssel hinterlegt ist |
-| `printful_answer` | nach dem Anlegen des Entwurfs Kennung, Stand, Versandart, Varianten, Mengen oder Flächen abweichen; ohne gemeldete Fläche ist das Design nicht bestätigt (#2196) | – |
+| `printful_answer` | nach dem Anlegen des Entwurfs Kennung, Stand, Versandart, Varianten, Mengen, Produktoptionen, Flächen, Technik oder Datei abweichen, eine Datei bei Printful nicht „ok“ ist oder eine nicht gesendete Fläche dazukommt. Unbekannt (leerer Stand oder leere Versandart) gilt als Fehler; ohne gemeldete Fläche ist das Design nicht bestätigt (#2196). Technik-Endungen wie `_dtfilm` erkennt der Abgleich wie beim Testentwurf | – |
 
 - **Ergebnis:** `passed` (bestanden), `warning` oder `failed`. Es steht an der Bestellung (`precheck`: Zeitpunkt,
   Ergebnis, Regeln) und als Ereignis `order.precheck` im Verlauf (Ergebnis, Anzahl je Stufe, fehlgeschlagene Regeln).
   Die Prüfung ist wiederholbar und ändert weder den Stand der Bestellung noch etwas bei Printful.
 - **Für die Freigabe (#1718):** `shop_precheck.passed_recently(order)` gilt nur für ein bestandenes Ergebnis, das höchstens
-  30 Minuten alt ist. Eine Warnung reicht nicht – dann prüft Finanzen von Hand.
+  30 Minuten alt, nicht aus der Zukunft und **mit geprüfter Antwort von Printful** auf den Entwurf ist. Eine Warnung
+  reicht nicht – dann prüft Finanzen von Hand. Eine Bestellung ohne Positionen besteht nie.
 - **Route:** `POST /api/admin/shop/orders/{id}/precheck` (Finanzen, im Protokoll als `shop.order.precheck`). Mit lesbarem
   Printful-Schlüssel schätzt Printful neu (nur lesend). Die Einzelansicht `GET …/orders/{id}` liefert `precheck` und die
   Namen der Regeln.

@@ -57,8 +57,10 @@ async def test_a_correct_order_passes_every_rule_and_the_result_is_kept_with_an_
     assert result["result"] == "passed" and result["at"]
     stored = await shop_orders.get_order(db, placed["id"])
     assert stored["precheck"] == result and stored["status"] == "placed", "die Prüfung ändert den Stand nicht"
-    assert shop_precheck.passed_recently(stored)
-    assert not shop_precheck.passed_recently(stored, now=now_utc() + timedelta(minutes=31)), "nur frisch zählt"
+    assert shop_precheck.passed_recently(stored, with_printful_answer=False)
+    assert not shop_precheck.passed_recently(stored), "die Freigabe verlangt die geprüfte Printful-Antwort"
+    assert not shop_precheck.passed_recently(stored, now=now_utc() + timedelta(minutes=31),
+                                             with_printful_answer=False), "nur frisch zählt"
     events = [event for event in await shop_orders.events_for(db, placed["id"]) if event["kind"] == "order.precheck"]
     assert len(events) == 1 and events[0]["data"]["result"] == "passed"
     assert "Testlöwe" not in str(result) and "Probegasse" not in str(result), "kein Gamertag, keine Anschrift"
@@ -216,3 +218,124 @@ async def test_acceptance_a_deliberately_wrong_order_wrong_file_and_size_is_bloc
     assert result["result"] == "failed"
     assert {"variant", "print_files"} <= {rule["key"] for rule in result["rules"] if rule["level"] == "error"}
     assert not shop_precheck.passed_recently(await shop_orders.get_order(db, placed["id"]))
+
+
+# ---------------------------------------------------------------- Nachbesserung nach QA (#2810)
+
+async def other_order_file(db, provider) -> dict:
+    """Die Namens-Datei einer zweiten Bestellung mit anderem Gamertag."""
+    from test_shop_pricing_unit import NAME, order, ready_product  # noqa: F401
+    from test_shop_products_unit import WHITE_M, variant_for
+
+    product = (await db.shop_products.find({}, {"_id": 0}).to_list(1))[0]
+    white = await variant_for(db, product["id"], WHITE_M)
+    other, _ = await order(db, provider, [{"variant_id": white["id"], "quantity": 1, "gamertag": "Fremdlöwe"}],
+                           key="bestellung-fremd")
+    item = await first_item(db, other["id"])
+    return next(row for row in item["print_files"] if row.get("kind") == "personal")
+
+
+async def replace_file(db, item: dict, kind: str, replacement: dict) -> None:
+    files = [replacement if row.get("kind") == kind else row for row in item["print_files"]]
+    await db.shop_order_items.update_one({"id": item["id"]}, {"$set": {"print_files": files}})
+
+
+@pytest.mark.asyncio
+async def test_a_name_file_from_another_order_is_blocked_even_with_its_own_checksum(db, provider):
+    placed = await placed_order(db, provider)
+    foreign = await other_order_file(db, provider)
+    item = await first_item(db, placed["id"])
+    await replace_file(db, item, "personal", foreign)
+    result = await shop_precheck.run(db, placed["id"], actor_id=ACTOR)
+    assert levels(result)["print_files"] == "error"
+    assert "gehört nicht zu dieser Position" in result["rules"][1]["detail"]
+
+
+@pytest.mark.asyncio
+async def test_a_name_file_replaced_by_a_base_file_of_another_area_or_product_is_blocked(db, provider):
+    placed = await placed_order(db, provider)
+    item = await first_item(db, placed["id"])
+    personal = next(row for row in item["print_files"] if row.get("kind") == "personal")
+    base = await db.shop_print_files.find_one({"purpose": "base", "placement": {"$ne": personal["placement"]}},
+                                              {"_id": 0})
+    await replace_file(db, item, "personal", {**personal, "file_id": base["id"], "sha256": base["sha256"]})
+    result = await shop_precheck.run(db, placed["id"], actor_id=ACTOR)
+    assert levels(result)["print_files"] == "error" and "anderen Fläche" in result["rules"][1]["detail"]
+
+
+@pytest.mark.asyncio
+async def test_a_file_overwritten_on_disk_is_found_by_hashing_it_again(db, provider):
+    from services import shop_designs
+
+    placed = await placed_order(db, provider)
+    item = await first_item(db, placed["id"])
+    row = await db.shop_print_files.find_one({"id": item["print_files"][0]["file_id"]}, {"_id": 0})
+    shop_designs._path_of(row["file_ref"]).write_bytes(b"nicht mehr dieselbe Datei")
+    result = await shop_precheck.run(db, placed["id"], actor_id=ACTOR)
+    assert levels(result)["print_files"] == "error" and "Platte" in result["rules"][1]["detail"]
+
+
+@pytest.mark.asyncio
+async def test_a_missing_area_or_a_missing_name_reference_is_blocked(db, provider):
+    placed = await placed_order(db, provider)
+    item = await first_item(db, placed["id"])
+    files = item["print_files"]
+    assert len(files) >= 2, "die Testbestellung hat vorne und hinten"
+    await db.shop_order_items.update_one({"id": item["id"]}, {"$set": {"print_files": files[:-1]}})
+    result = await shop_precheck.run(db, placed["id"], actor_id=ACTOR)
+    assert levels(result)["print_files"] == "error" and "ohne Druckdatei" in result["rules"][1]["detail"]
+    personal = next(row for row in files if row.get("kind") == "personal")
+    await replace_file(db, {**item, "print_files": files}, "personal", {**personal, "gamertag_file_id": None})
+    result = await shop_precheck.run(db, placed["id"], actor_id=ACTOR)
+    assert levels(result)["personal"] == "error" and "keine Gamertag-Datei" in result["rules"][2]["detail"]
+
+
+@pytest.mark.asyncio
+async def test_an_unclear_or_different_printful_answer_is_never_confirmed(db, provider):
+    placed = await placed_order(db, provider)
+    item = await first_item(db, placed["id"])
+    first = item["print_files"][0]
+    good_places = answer_for(placed, item).items[0].placements
+
+    def with_place(index, **changes):
+        places = list(good_places)
+        place = places[index]
+        places[index] = PlacedFile(**{"placement": place.placement, "technique": place.technique,
+                                      "file_urls": place.file_urls, "status": place.status,
+                                      "status_explanation": "", **changes})
+        return tuple(places)
+
+    extra = PlacedFile(placement="sleeve_left", technique=first["technique"], file_urls=("https://x/y.png",),
+                       status="ok", status_explanation="")
+    cases = {
+        "„unbekannt“ statt Entwurf": answer_for(placed, item, status=""),
+        "Versandart „unbekannt“": answer_for(placed, item, shipping=""),
+        "bei Printful „failed“": answer_for(placed, item, placements=with_place(0, status="failed")),
+        "ohne Datei": answer_for(placed, item, placements=with_place(0, file_urls=())),
+        "anderer Technik": answer_for(placed, item, placements=with_place(0, technique="embroidery")),
+        "nicht gesendet": answer_for(placed, item, placements=(*good_places, extra)),
+    }
+    for text, answer in cases.items():
+        result = await shop_precheck.run(db, placed["id"], printful_answer=answer, actor_id=ACTOR)
+        rule = next(rule for rule in result["rules"] if rule["key"] == "printful_answer")
+        assert rule["level"] == "error" and text in rule["detail"], (text, rule["detail"])
+    # Printful hängt die Technik an die Fläche an (``front_dtfilm``) - das ist dieselbe Fläche.
+    suffixed = tuple(PlacedFile(placement=f"{place.placement}_dtfilm", technique=place.technique,
+                                file_urls=place.file_urls, status="ok", status_explanation="")
+                     for place in good_places)
+    result = await shop_precheck.run(db, placed["id"], printful_answer=answer_for(placed, item, placements=suffixed),
+                                     actor_id=ACTOR)
+    assert levels(result)["printful_answer"] == "ok"
+    stored = await shop_orders.get_order(db, placed["id"])
+    assert shop_precheck.passed_recently(stored) is (result["result"] == "passed")
+
+
+@pytest.mark.asyncio
+async def test_no_lines_fails_and_a_result_from_the_future_does_not_count(db, provider):
+    placed = await placed_order(db, provider)
+    await db.shop_order_items.delete_many({"order_id": placed["id"]})
+    result = await shop_precheck.run(db, placed["id"], actor_id=ACTOR)
+    assert result["result"] == "failed" and "keine Positionen" in result["rules"][0]["detail"]
+    future = {"precheck": {"result": "passed", "with_printful_answer": True,
+                           "at": (now_utc() + timedelta(minutes=5)).isoformat()}}
+    assert not shop_precheck.passed_recently(future)

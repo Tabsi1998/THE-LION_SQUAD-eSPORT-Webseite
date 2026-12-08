@@ -24,11 +24,14 @@ steht als ``off`` im Ergebnis und blockiert nicht. Anschriften, Gamertags und Nu
 """
 from __future__ import annotations
 
+import asyncio
+import hashlib
 from datetime import timedelta
 from typing import Any
 
 from models import now_utc
-from services import shop_common, shop_config, shop_pricing, shop_print_files
+from services import shop_catalog, shop_common, shop_config, shop_designs, shop_pricing, shop_print_files
+from services import shop_test_drafts
 from services.date_text import as_utc
 from services.shop_common import ShopError
 from services.shop_fulfillment import FulfillmentOrder, FulfillmentProvider
@@ -53,6 +56,8 @@ def _rule(key: str, level: str, detail: str) -> dict:
 
 
 async def _variant(db, items: list[dict]) -> dict:
+    if not items:
+        return _rule("variant", "error", "Die Bestellung hat keine Positionen.")
     problems, warnings = [], []
     for item in items:
         frozen = item.get("printful") or {}
@@ -73,7 +78,39 @@ async def _variant(db, items: list[dict]) -> dict:
     return _rule("variant", "ok", "Alle Positionen passen und sind lieferbar.")
 
 
-async def _print_files(db, items: list[dict]) -> dict:
+def _hash_file(row: dict) -> str | None:
+    path = shop_designs._path_of(row.get("file_ref"))
+    if path is None or not path.is_file():
+        return None
+    digest = hashlib.sha256()
+    with path.open("rb") as handle:
+        for chunk in iter(lambda: handle.read(1 << 20), b""):
+            digest.update(chunk)
+    return digest.hexdigest()
+
+
+def _belongs(row: dict, frozen: dict, item: dict, order: dict, variant: dict | None) -> str | None:
+    """Gehört die Datei zu genau dieser Position? Grunddatei: Produkt, Fläche, Farbe. Bestelldatei: Bestellung,
+    Position und dieselben Namens- bzw. Nummerndateien wie eingefroren (QA #2810)."""
+    if row.get("placement") != frozen.get("placement"):
+        return "Datei einer anderen Fläche"
+    if frozen.get("kind") == "personal":
+        if row.get("purpose") != "order" or row.get("order_id") != order.get("id") \
+                or row.get("order_item_id") != item.get("id"):
+            return "Datei gehört nicht zu dieser Position"
+        for field in ("gamertag_file_id", "number_file_id"):
+            if (row.get(field) or None) != (frozen.get(field) or None):
+                return "Datei passt nicht zum eingefrorenen Gamertag bzw. zur Nummer"
+        return None
+    if row.get("purpose") != "base" or row.get("product_id") != item.get("product_id"):
+        return "Grunddatei eines anderen Produkts"
+    color = (variant or {}).get("color")
+    if color and row.get("color_key") and row.get("color_key") != shop_print_files._color_key(color):
+        return "Grunddatei einer anderen Farbe"
+    return None
+
+
+async def _print_files(db, items: list[dict], order: dict) -> dict:
     problems = []
     for item in items:
         position = f"Position {item.get('position')}"
@@ -81,20 +118,32 @@ async def _print_files(db, items: list[dict]) -> dict:
         if not files:
             problems.append(f"{position}: keine Druckdatei eingefroren")
             continue
+        variant = await shop_catalog.get_variant(db, item.get("variant_id"))
+        product = await shop_catalog.get_product(db, item.get("product_id")) or {}
+        expected = {row.get("key") for row in product.get("placements") or [] if shop_print_files.is_layout(row)}
+        frozen_areas = {row.get("placement") for row in files}
+        missing = sorted(key for key in expected - frozen_areas if key)
+        if missing:
+            problems.append(f"{position}: Fläche ohne Druckdatei ({', '.join(missing)})")
         for frozen in files:
             area = f"{position}, Fläche {frozen.get('placement')}"
             row = await db.shop_print_files.find_one({"id": frozen.get("file_id")}, {"_id": 0})
             if not row:
                 problems.append(f"{area}: Datei fehlt")
+                continue
+            wrong = _belongs(row, frozen, item, order, variant)
+            if wrong:
+                problems.append(f"{area}: {wrong}")
             elif row.get("sha256") != frozen.get("sha256"):
                 problems.append(f"{area}: Prüfsumme weicht ab")
-            elif not shop_print_files.file_exists(row):
-                problems.append(f"{area}: Datei nicht auf der Platte")
+            elif (await asyncio.to_thread(_hash_file, row)) != frozen.get("sha256"):
+                # Neu gerechnet: eine überschriebene oder fehlende Datei fällt auch bei gleicher Zeile auf.
+                problems.append(f"{area}: Datei auf der Platte fehlt oder weicht ab")
             elif row.get("public_disabled_at") or not shop_print_files.public_url(row):
                 problems.append(f"{area}: Datei für Printful nicht abrufbar")
     if problems:
         return _rule("print_files", "error", "; ".join(problems))
-    return _rule("print_files", "ok", "Alle Dateien vorhanden, Prüfsummen stimmen.")
+    return _rule("print_files", "ok", "Alle Dateien gehören zur Position, Prüfsummen stimmen.")
 
 
 async def _personal(db, items: list[dict]) -> dict:
@@ -114,9 +163,10 @@ async def _personal(db, items: list[dict]) -> dict:
                     problems.append(f"{position}: {kind}-Datei fehlt")
                 elif row.get("order_item_id") != item.get("id"):
                     problems.append(f"{position}: {kind}-Datei gehört zu einer anderen Position")
-        if (item.get("gamertag") or item.get("print_number") is not None) and not personal \
-                and (item.get("print_files") or []):
-            problems.append(f"{position}: Personalisierung ohne eigene Druckdatei")
+        if item.get("gamertag") and not name_files:
+            problems.append(f"{position}: Gamertag bestellt, aber keine Gamertag-Datei")
+        if item.get("print_number") is not None and not number_files:
+            problems.append(f"{position}: Vereinsnummer bestellt, aber keine Nummern-Datei")
     if problems:
         return _rule("personal", "error", "; ".join(problems))
     return _rule("personal", "ok", "Personalisierung passt zu den Positionen.")
@@ -155,45 +205,48 @@ async def _price(db, order: dict, items: list[dict], provider: FulfillmentProvid
 
 
 def _printful_answer(order: dict, items: list[dict], answer: FulfillmentOrder) -> dict:
+    """Die Antwort von Printful nach dem Entwurf gegen das Gesendete - streng: Unbekanntes gilt als Fehler, damit die
+    Freigabe nie auf einer unklaren Antwort bestätigt (Nachtrag zu #1719, QA #2810)."""
     problems = []
     if answer.external_id != order.get("printful_external_id"):
         problems.append("andere Kennung")
-    if answer.status and answer.status != "draft":
-        problems.append(f"Stand „{answer.status}“ statt Entwurf")
-    if answer.shipping and answer.shipping != SHIPPING_METHOD:
-        problems.append(f"Versandart „{answer.shipping}“ statt {SHIPPING_METHOD}")
+    if answer.status != "draft":
+        problems.append(f"Stand „{answer.status or 'unbekannt'}“ statt Entwurf")
+    if answer.shipping != SHIPPING_METHOD:
+        problems.append(f"Versandart „{answer.shipping or 'unbekannt'}“ statt {SHIPPING_METHOD}")
     got = list(answer.items)
     if len(got) != len(items):
         problems.append(f"{len(got)} Positionen statt {len(items)}")
-    for index, item in enumerate(items):
+    for index, item in enumerate(items[: len(got)]):
         position = f"Position {item.get('position')}"
-        if index >= len(got):
-            break
         line = got[index]
         if line.variant_id.value != (item.get("printful") or {}).get("variant_id"):
             problems.append(f"{position}: andere Variante")
         if line.quantity != item.get("quantity"):
             problems.append(f"{position}: andere Menge")
+        sent_options = {row["name"]: row["value"] for row in item.get("product_options") or []}
+        if sent_options != {name: value for name, value in line.options}:
+            problems.append(f"{position}: andere Produktoptionen")
         if not line.placements:
             problems.append(f"{position}: keine Druckflächen gemeldet - Design nicht bestätigt")
             continue
-        sent = {row.get("printful_placement") or row.get("placement") for row in item.get("print_files") or []}
-        reported = {_base(place.placement) for place in line.placements}
-        missing = sorted(key for key in sent if _base(key) not in reported)
-        if missing:
-            problems.append(f"{position}: Fläche fehlt ({', '.join(missing)})")
+        placed = {place.placement: place for place in line.placements}
+        for frozen in item.get("print_files") or []:
+            key = frozen.get("printful_placement") or frozen.get("placement")
+            place = shop_test_drafts._match_placement(placed, str(key))
+            if place is None:
+                problems.append(f"{position}: Fläche {key} fehlt")
+            elif place.technique != frozen.get("technique"):
+                problems.append(f"{position}: Fläche {key} mit anderer Technik")
+            elif not place.file_urls:
+                problems.append(f"{position}: Fläche {key} ohne Datei")
+            elif place.status and place.status != "ok":
+                problems.append(f"{position}: Datei {key} bei Printful „{place.status}“")
+        for extra in placed:
+            problems.append(f"{position}: Fläche {extra} nicht gesendet")
     if problems:
         return _rule("printful_answer", "error", "; ".join(problems))
-    return _rule("printful_answer", "ok", "Kennung, Varianten, Mengen, Flächen und Versandart wie gesendet.")
-
-
-def _base(placement: str) -> str:
-    """Printful hängt die Technik teils an die Fläche an (``front_dtf``) - verglichen wird ohne Endung."""
-    text = str(placement or "")
-    for suffix in ("_dtf", "_dtg", "_embroidery", "_sublimation"):
-        if text.endswith(suffix):
-            return text[: -len(suffix)]
-    return text
+    return _rule("printful_answer", "ok", "Kennung, Varianten, Mengen, Optionen, Flächen und Versandart wie gesendet.")
 
 
 def summary(rules: list[dict]) -> str:
@@ -214,7 +267,8 @@ async def run(db, order_id: str, *, provider: FulfillmentProvider | None = None,
         raise LookupError("Bestellung nicht gefunden.")
     items = await db.shop_order_items.find({"order_id": order_id}, {"_id": 0}).sort("position", 1).to_list(50)
     off = (await shop_config.load(db)).get("precheck_off") or {}
-    rules = [await _variant(db, items), await _print_files(db, items), await _personal(db, items), _address(order)]
+    rules = [await _variant(db, items), await _print_files(db, items, order), await _personal(db, items),
+             _address(order)]
     # Eine abgeschaltete Preisregel fragt Printful gar nicht erst.
     rules.append(await _price(db, order, items, provider) if "price" not in off else _rule("price", "off", ""))
     if printful_answer is not None:
@@ -232,12 +286,16 @@ async def run(db, order_id: str, *, provider: FulfillmentProvider | None = None,
     return result
 
 
-def passed_recently(order: dict, *, now=None, minutes: int = FRESH_MINUTES) -> bool:
-    """Für die Freigabe (#1718): nur ein frisches, vollständig bestandenes Ergebnis zählt."""
+def passed_recently(order: dict, *, now=None, minutes: int = FRESH_MINUTES,
+                    with_printful_answer: bool = True) -> bool:
+    """Für die Freigabe (#1718): nur ein frisches, vollständig bestandenes Ergebnis zählt - nicht älter als ``minutes``,
+    nicht aus der Zukunft und (Vorgabe) mit geprüfter Antwort von Printful auf den Entwurf."""
     check = order.get("precheck") or {}
     stamp = as_utc(check.get("at"))
     now = now or now_utc()
-    return bool(check.get("result") == "passed" and stamp and now - stamp <= timedelta(minutes=minutes))
+    if check.get("result") != "passed" or stamp is None or stamp > now or now - stamp > timedelta(minutes=minutes):
+        return False
+    return bool(check.get("with_printful_answer")) or not with_printful_answer
 
 
 def view(order: dict) -> dict | None:
