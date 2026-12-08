@@ -8,7 +8,8 @@ import ShopTabs from "./ShopTabs";
 
 // Rechtstexte des Shops (#1702) - Verwaltung → Finanzen → Shop → Rechtstexte. Nur eine Vorschau des Entwurfs:
 // AGB, Zahlung, Versand, Widerruf, Gewährleistung und Datenschutz, gesetzt wie die öffentlichen Rechtsseiten. Öffentlich
-// verlinkt werden die Texte erst mit Shop-Seiten und Checkout (#1712, #1714), nach der rechtlichen Prüfung.
+// verlinkt werden die Shop-Bedingungen erst mit Shop-Seiten und Checkout (#1712, #1714), nach der rechtlichen Prüfung;
+// nur der Datenschutz-Abschnitt steht ab der Stufe „Vereinsmitglieder“ schon auf /privacy.
 
 export default function AdminShopLegalPage() {
   const [doc, setDoc] = useState(null);
@@ -33,8 +34,9 @@ export default function AdminShopLegalPage() {
           <article className="mt-6 max-w-4xl" data-testid="shop-legal">
             {doc.draft && (
               <div className="mb-6 rounded-sm border border-warn/40 bg-warn/10 p-4 tls-type-small text-white/85" data-testid="shop-legal-draft-banner">
-                <strong>Entwurf</strong> - Fassung {doc.version}. Vor dem ersten Verkauf rechtlich prüfen lassen; bis dahin ist dieser Text
-                nirgends öffentlich verlinkt.
+                <strong>Entwurf</strong> - Fassung {doc.version}. Vor dem ersten Verkauf rechtlich prüfen lassen. Die Shop-Bedingungen
+                sind noch nirgends öffentlich verlinkt; der Abschnitt „Datenschutz im Shop“ steht aber ab der Stufe „Vereinsmitglieder“
+                in der öffentlichen Datenschutzerklärung. Bis zur Prüfung die Stufe darum nicht über „Nur Admins (Test)“ stellen.
               </div>
             )}
             <h2 className="tls-type-section">{doc.title}</h2>

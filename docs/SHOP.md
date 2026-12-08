@@ -1622,6 +1622,7 @@ Printful meldet Änderungen an Aufträgen per Webhook. `POST /api/shop/printful/
 prüfen (Entscheidung Obmann). Das Issue bleibt offen, bis die Prüfung durch ist.
 
 - **Quelle:** `backend/services/shop_legal.py` - eine Rechtsseite `shop` im Format von `services/site_texts.py`
+  (gemeinsame Bausteine im Blatt-Modul `services/legal_blocks.py`, damit es keinen Import-Kreis gibt)
   (Abschnitte aus Blöcken, dieselbe Darstellung wie Datenschutz und Impressum). `DRAFT = True` setzt „(Entwurf)“ in
   den Titel, einen Abschnitt „Entwurf“ an den Anfang und `draft: true` in die Antwort; `VERSION` ist die Fassung, die
   der Checkout (#1714) mit der Bestätigung speichert.
@@ -1640,6 +1641,9 @@ prüfen (Entscheidung Obmann). Das Issue bleibt offen, bis die Prüfung durch is
   zählt als „Aus“) zeigt `/privacy` den Abschnitt „Datenschutz im Shop“ und nennt Printful unter den Empfängern
   (`privacy_facts.shop_orders`). Inhaltlich abgestimmt auf [DATA_PROTECTION.md](../DATA_PROTECTION.md) (Fristen der
   Druckdateien, wo welche Daten liegen, #1731).
+  **Bis zur Rechtsprüfung die Stufe nicht über „Nur Admins (Test)“ stellen** - sonst steht der Entwurf öffentlich
+  auf `/privacy`. Die Löschung der Druckdateien nach 90 Tagen, die der Text verspricht, setzt erst PR #2811 (#1731)
+  um; er sollte vor oder mit diesem Stand gemergt sein.
 - **Keine personenbezogenen Beispiele** in den Texten; das Muster-Formular hat nur leere Felder.
 
 ### Offene Punkte für die rechtliche Prüfung

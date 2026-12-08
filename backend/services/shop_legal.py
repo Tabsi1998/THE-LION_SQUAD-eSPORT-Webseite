@@ -1,9 +1,11 @@
 """Rechtstexte des Vereinsshops (#1702) - **Entwurf**.
 
 Die Agenten schreiben den Entwurf, der Verein lässt ihn vor dem ersten Verkauf rechtlich prüfen (Entscheidung Obmann).
-Solange ``DRAFT`` gilt, trägt jede Seite den Hinweis „Entwurf“ und der Text ist nur in der Vorschau im Admin zu sehen
-(``GET /api/admin/shop/legal``); öffentlich verlinkt werden die Texte erst mit den Shop-Seiten und dem Checkout
-(#1712, #1714). Offene Punkte für die Prüfung stehen in ``docs/SHOP.md`` (Abschnitt „Rechtstexte“).
+Solange ``DRAFT`` gilt, trägt jede Seite den Hinweis „Entwurf“. Die Shop-Bedingungen stehen nur in der Vorschau im
+Admin (``GET /api/admin/shop/legal``); öffentlich verlinkt werden sie erst mit den Shop-Seiten und dem Checkout
+(#1712, #1714). **Ausnahme:** Ab der Shop-Stufe „Vereinsmitglieder“ zeigt die öffentliche Datenschutzerklärung den
+Abschnitt ``privacy_section`` - als Entwurf, solange ``DRAFT`` gilt. Bis zur Rechtsprüfung darum die Stufe nicht über
+„Nur Admins (Test)“ stellen. Offene Punkte für die Prüfung stehen in ``docs/SHOP.md`` (Abschnitt „Rechtstexte“).
 
 Aufbau wie ``services/site_texts``: Abschnitte aus Blöcken, die Website rendert sie mit derselben Rechtsseite. Die
 Anker (``ANCHORS``) sind die Sprungziele, auf die der Checkout verlinkt - etwa der Widerruf bei personalisierter Ware.
@@ -12,7 +14,7 @@ Keine personenbezogenen Beispiele: Die Texte nennen nur den Verein (aus den öff
 """
 from __future__ import annotations
 
-from services.site_texts import address_lines, info, link, lst, mail, p, section, site
+from services.legal_blocks import address_lines, info, link, lst, mail, p, section, site
 
 DRAFT = True
 # Fassung der Texte. Der Checkout (#1714) speichert sie mit der Bestätigung, damit klar ist, welcher Text galt.
@@ -177,20 +179,24 @@ def privacy_section(legal: dict, *, draft: bool = DRAFT) -> dict | None:
                      "Herstellung, Lieferung und Rechnung brauchen (Art. 6 Abs. 1 lit. b DSGVO), und bewahren Rechnungen so lange "
                      "auf, wie das Steuer- und Unternehmensrecht es verlangt (Art. 6 Abs. 1 lit. c DSGVO)."),
                    lst([
-                       "**Rechnungsanschrift und Name:** an der Bestellung auf dieser Website und an der Rechnung in der "
-                       "Vereinsverwaltung; die Rechnung bewahren wir sieben Jahre auf.",
-                       "**Lieferanschrift (Empfänger):** an der Bestellung und beim Druck- und Versanddienstleister Printful, "
+                       "**Rechnungsanschrift und Name:** an der Bestellung auf dieser Website, bis du dein Konto löschst, und "
+                       "an der Rechnung in der Vereinsverwaltung; die Rechnung bewahren wir sieben Jahre auf.",
+                       "**Lieferanschrift (Empfänger):** an der Bestellung auf dieser Website, bis du dein Konto löschst, und "
+                       "beim Druck- und Versanddienstleister Printful, "
                        "der sie für den Versand braucht. Printful bekommt nur die Lieferanschrift, nicht die Rechnungsanschrift "
                        "und keine Kontodaten. [offen: Speicherdauer bei Printful, Vertrag zur Auftragsverarbeitung und "
                        "Grundlage für eine Übermittlung in Staaten außerhalb der EU.]",
                        "**Gamertag und Vereinsnummer:** nur bei personalisierten Artikeln. Sie werden auf den Artikel gedruckt "
                        "und stehen dafür in einer Druckdatei, die Printful zur Herstellung abruft. Die Vereinsnummer drucken wir "
                        "nur mit deiner ausdrücklichen Zustimmung bei der Bestellung. Gamertag und Vereinsnummer stehen nicht "
-                       "auf der Rechnung.",
+                       "auf der Rechnung. An der Bestellung bleiben sie, bis du dein Konto löschst.",
                        f"**Druckdateien mit Gamertag oder Vereinsnummer** löschen wir {PRINT_FILE_RETENTION_DAYS} Tage, nachdem "
-                       "die Bestellung abgeschlossen ist (zugestellt, zurückgeschickt oder storniert).",
-                       "**Beträge, Artikel und Verlauf der Bestellung** bleiben für die Buchhaltung, ohne Anschrift. Löschst du "
-                       "dein Konto, entfernen wir Anschriften, Gamertag und Vereinsnummer an deinen Bestellungen.",
+                       "die Bestellung abgeschlossen ist (zugestellt, zurückgeschickt, storniert oder abgelaufen).",
+                       "**Warenkorb:** die gewählten Artikel und bei personalisierten Artikeln der Gamertag, bis du bestellst, "
+                       "den Warenkorb leerst oder dein Konto löschst.",
+                       "**Beträge, Artikel und Verlauf der Bestellung** bewahren wir für die Buchhaltung ohne Frist auf. "
+                       "Löschst du dein Konto, entfernen wir daran Anschriften (bis auf das Land), Gamertag und Vereinsnummer; "
+                       "der Rest bleibt ohne Bezug zu deiner Anschrift.",
                    ], "shop-privacy-list"),
                    p("Auskunft über deine Bestellungen bekommst du über den Datenexport im Konto. Alles Weitere zu deinen Rechten "
                      f"steht in der {link('Datenschutzerklärung', '/privacy')}."))
