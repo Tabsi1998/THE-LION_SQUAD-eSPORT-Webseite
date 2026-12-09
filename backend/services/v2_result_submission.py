@@ -445,9 +445,12 @@ async def submit_v2_result(
     await advance_after_write(db, match.get("tournament_id"), actor_id=actor_id)
     # Gruppenphase → K.-o.-Phase (#1778): Ist damit eine Gruppe fertig, ziehen ihre Platzierten in den Baum ein.
     from services.group_knockout import advance_after_write as groups_advance_after_write
-    await groups_advance_after_write(db, match.get("tournament_id"), actor_id=actor_id)
+    groups_outcome = await groups_advance_after_write(db, match.get("tournament_id"), actor_id=actor_id)
     # Korrektur, wenn die nächste Schweizer Runde schon steht (#1559): Die Leitung erfährt, dass deren Paarung bleibt.
     notice = stale_pairing_notice(match, stage_matches, application["results"]) if force else None
+    # Korrektur in einer Gruppe, deren Plätze im K.-o.-Baum schon spielen (#1778): Die Leitung erfährt es.
+    from services.group_knockout import conflict_notice
+    notice = " ".join(text for text in (notice, conflict_notice(groups_outcome)) if text) or None
     return {
         "ok": True,
         "match": updated,

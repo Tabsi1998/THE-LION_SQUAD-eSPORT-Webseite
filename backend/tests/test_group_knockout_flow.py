@@ -339,3 +339,176 @@ async def test_rebuilding_the_knockout_with_results_needs_confirmation(flow):
     assert all(m["status"] == "ready" for m in first), "der neue Baum ist sofort wieder besetzt"
     stages = await flow.db.tournament_stages.find({"tournament_id": tournament["id"]}).to_list(10)
     assert len(stages) == 2, "die K.-o.-Phase wird ersetzt, nicht verdoppelt"
+
+
+# ---------------------------------------------------------------- Rückgängig, Korrektur, Disqualifikation (QA)
+
+def _round_one_entrants(knockout):
+    return [slot["registration_id"] for match in knockout if match["round"] == 1 for slot in match["slots"]
+            if slot["registration_id"]]
+
+
+def _everyone_once(knockout):
+    """Niemand steht doppelt in einer Runde des Baums."""
+    for round_number in {match["round"] for match in knockout}:
+        seated = [slot["registration_id"] for match in knockout if match["round"] == round_number
+                  for slot in match["slots"] if slot["registration_id"]]
+        assert len(seated) == len(set(seated)), f"Runde {round_number}: jemand steht doppelt im Baum"
+
+
+async def _group_match(flow, tournament, section, first, second):
+    for match in await _stage_matches(flow, tournament, "round_robin_groups"):
+        filled = {slot["registration_id"] for slot in match["slots"]}
+        if match.get("section") == section and filled == {first, second}:
+            return match
+    raise AssertionError("Gruppenspiel nicht gefunden")
+
+
+async def _correct(flow, match, winner, loser):
+    return await flow.post(f"/api/matches/{match['id']}/result?force=true", json={
+        "results": [{"registration_id": winner, "rank": 1, "score": 2},
+                    {"registration_id": loser, "rank": 2, "score": 0}],
+        "reason": "Seiten vertauscht eingetragen"})
+
+
+async def _played_groups(flow, count, group_count, per_group):
+    staff, tournament, _regs, seed_of = await _group_tournament(flow, count, group_count)
+    built = await flow.post(f"/api/tournaments/{tournament['id']}/groups/knockout", json={"per_group": per_group})
+    assert built.status_code == 200, built.text
+    groups = {row["group_key"]: row for row in
+              await flow.db.tournament_groups.find({"tournament_id": tournament["id"]}, {"_id": 0}).to_list(10)}
+    for key in sorted(groups):
+        await _play_group(flow, tournament, f"group_{key}", seed_of)
+    ranked = _group_ranked(groups.values(), seed_of)
+    return staff, tournament, seed_of, groups, ranked
+
+
+@pytest.mark.asyncio
+async def test_undo_in_a_finished_group_empties_its_places_again(flow):
+    _staff, tournament, _seed_of, _groups, ranked = await _played_groups(flow, 8, 2, 2)
+    last = await _group_match(flow, tournament, "group_A", ranked["A"][2], ranked["A"][3])
+    undone = await flow.post(f"/api/matches/{last['id']}/result/undo", json={})
+    assert undone.status_code == 200, undone.text
+
+    knockout = await _stage_matches(flow, tournament, "single_elimination")
+    slots = _group_slots(knockout)
+    assert slots["G:A:1"]["registration_id"] is None and slots["G:A:1"]["status"] == "pending"
+    assert slots["G:A:2"]["registration_id"] is None
+    assert slots["G:B:1"]["registration_id"] == ranked["B"][0], "Gruppe B bleibt im Baum"
+    assert all(match["status"] == "pending" for match in knockout if match["round"] == 1)
+
+
+@pytest.mark.asyncio
+async def test_undo_is_refused_once_the_knockout_of_that_group_has_begun(flow):
+    _staff, tournament, _seed_of, _groups, ranked = await _played_groups(flow, 8, 2, 2)
+    knockout = await _stage_matches(flow, tournament, "single_elimination")
+    first = next(m for m in knockout if m["round"] == 1 and ranked["A"][0] in [s["registration_id"] for s in m["slots"]])
+    await _report(flow, first, ranked["A"][0], next(s["registration_id"] for s in first["slots"]
+                                                     if s["registration_id"] != ranked["A"][0]))
+    last = await _group_match(flow, tournament, "group_A", ranked["A"][2], ranked["A"][3])
+    refused = await flow.post(f"/api/matches/{last['id']}/result/undo", json={})
+    assert refused.status_code == 409
+    assert "begonnen" in refused.json()["detail"]
+
+
+@pytest.mark.asyncio
+async def test_disqualified_group_winner_lets_the_next_move_up(flow):
+    """Der Sieger von A wird nach der Gruppe disqualifiziert: A2 wird Gruppensieger, A3 rückt auf Platz 2 - niemand
+    kommt kampflos weiter."""
+    staff, tournament, _seed_of, _groups, ranked = await _played_groups(flow, 8, 2, 2)
+    url = f"/api/tournaments/{tournament['id']}/registrations/{ranked['A'][0]}/removal"
+    proposed = await flow.post(url, json={"kind": "disqualified", "reason": "Regelverstoß"})
+    assert proposed.status_code == 200, proposed.text
+    applied = await flow.post(url, json={"kind": "disqualified", "reason": "Regelverstoß",
+                                         "plan_id": proposed.json()["plan"]["id"]})
+    assert applied.status_code == 200, applied.text
+
+    knockout = await _stage_matches(flow, tournament, "single_elimination")
+    slots = _group_slots(knockout)
+    assert slots["G:A:1"]["registration_id"] == ranked["A"][1]
+    assert slots["G:A:2"]["registration_id"] == ranked["A"][2]
+    assert all(match["status"] == "ready" for match in knockout if match["round"] == 1), "kein Freilos"
+    assert ranked["A"][0] not in _round_one_entrants(knockout)
+    _everyone_once(knockout)
+
+
+@pytest.mark.asyncio
+async def test_correction_with_byes_swaps_places_without_doubles(flow):
+    """3 Gruppen zu 3, Top 2: die Gruppen-Ersten haben ein Freilos. Eine Korrektur tauscht A1 und A2 - das Freilos-Spiel
+    wird neu entschieden, niemand steht doppelt im Baum."""
+    _staff, tournament, _seed_of, _groups, ranked = await _played_groups(flow, 9, 3, 2)
+    knockout = await _stage_matches(flow, tournament, "single_elimination")
+    bye_match = next(m for m in knockout if m["round"] == 1
+                     and any(s["source"].get("raw") == "G:A:1" for s in m["slots"]))
+    assert bye_match["status"] == "completed", "der Gruppensieger hat ein Freilos"
+
+    match = await _group_match(flow, tournament, "group_A", ranked["A"][0], ranked["A"][1])
+    corrected = await _correct(flow, match, ranked["A"][1], ranked["A"][0])
+    assert corrected.status_code == 200, corrected.text
+
+    knockout = await _stage_matches(flow, tournament, "single_elimination")
+    slots = _group_slots(knockout)
+    assert slots["G:A:1"]["registration_id"] == ranked["A"][1]
+    assert slots["G:A:2"]["registration_id"] == ranked["A"][0]
+    bye_match = next(m for m in knockout if m["id"] == bye_match["id"])
+    assert bye_match["status"] == "completed"
+    assert bye_match["results"][0]["registration_id"] == ranked["A"][1], "das Freilos geht an den neuen Sieger"
+    follow = next(m for m in knockout if any((s.get("source_result") or {}).get("from_match_id") == bye_match["id"]
+                                             for s in m["slots"]))
+    assert ranked["A"][1] in [s["registration_id"] for s in follow["slots"]]
+    _everyone_once(knockout)
+    assert "notice" not in corrected.json(), "nichts hatte begonnen - kein Widerspruch"
+
+
+@pytest.mark.asyncio
+async def test_correction_after_a_played_knockout_match_keeps_the_tree_and_tells_the_lead(flow):
+    _staff, tournament, _seed_of, _groups, ranked = await _played_groups(flow, 8, 2, 2)
+    knockout = await _stage_matches(flow, tournament, "single_elimination")
+    first = next(m for m in knockout if m["round"] == 1 and ranked["A"][0] in [s["registration_id"] for s in m["slots"]])
+    await _report(flow, first, ranked["A"][0], next(s["registration_id"] for s in first["slots"]
+                                                     if s["registration_id"] != ranked["A"][0]))
+
+    match = await _group_match(flow, tournament, "group_A", ranked["A"][0], ranked["A"][1])
+    corrected = await _correct(flow, match, ranked["A"][1], ranked["A"][0])
+    assert corrected.status_code == 200, corrected.text
+    assert "Gruppe A" in (corrected.json().get("notice") or ""), "die Leitung erfährt vom Widerspruch"
+
+    knockout = await _stage_matches(flow, tournament, "single_elimination")
+    _everyone_once(knockout)
+    assert sorted(_round_one_entrants(knockout)) == sorted(ranked["A"][:2] + ranked["B"][:2]), "niemand fehlt"
+    log = await flow.db.audit_logs.find_one({"action": "tournament.groups.advance_conflict"})
+    assert log and log["data"]["groups"] == ["A"]
+
+
+@pytest.mark.asyncio
+async def test_new_groups_reopen_bye_matches(flow):
+    staff, tournament, _seed_of, _groups, _ranked = await _played_groups(flow, 9, 3, 2)
+    regenerated = await flow.post(f"/api/tournaments/{tournament['id']}/groups/generate?force=true",
+                                  json={"group_count": 3})
+    assert regenerated.status_code == 200, regenerated.text
+    knockout = await _stage_matches(flow, tournament, "single_elimination")
+    assert not any(slot["registration_id"] for match in knockout for slot in match["slots"]), \
+        "mit neuen Gruppen steht niemand mehr im Baum"
+    assert all(match["status"] == "pending" for match in knockout)
+
+
+@pytest.mark.asyncio
+async def test_tie_decision_is_visible_to_the_lead_only(flow):
+    staff, tournament, _regs, seed_of = await _group_tournament(flow, 6, 2)
+    assert (await flow.post(f"/api/tournaments/{tournament['id']}/groups/knockout", json={"per_group": 2})).status_code == 200
+    groups = {row["group_key"]: row for row in
+              await flow.db.tournament_groups.find({"tournament_id": tournament["id"]}, {"_id": 0}).to_list(10)}
+    circle = sorted(groups["A"]["participant_ids"], key=seed_of.get)
+    beats = {(circle[0], circle[1]), (circle[1], circle[2]), (circle[2], circle[0])}
+    await _play_group(flow, tournament, "group_A", seed_of, winner_of=lambda a, b: a if (a, b) in beats else b)
+    decided = await flow.post(f"/api/tournaments/{tournament['id']}/groups/{groups['A']['id']}/tie-decision",
+                              json={"order": circle, "reason": "Losentscheid vor Ort"})
+    assert decided.status_code == 200, decided.text
+
+    flow.act_as(None)
+    public = await flow.get(f"/api/tournaments/{tournament['id']}/groups")
+    assert public.status_code == 200, public.text
+    assert all("placement_decision" not in group for group in public.json())
+    flow.act_as(staff)
+    internal = await flow.get(f"/api/tournaments/{tournament['id']}/groups")
+    assert any(group.get("placement_decision") for group in internal.json())

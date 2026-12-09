@@ -33,8 +33,10 @@ KNOCKOUT_STAGE_NAME = "K.-o.-Phase"
 # Eine Gruppe ist fertig, wenn keines ihrer Spiele mehr offen ist.
 DONE_STATUSES = {"completed", "forfeit", "cancelled", "archived", "bye"}
 # Nur ein Spiel, das noch nicht begonnen hat, bekommt neue Plätze.
-OPEN_STATUSES = {"pending", "ready"}
+OPEN_STATUSES = {"pending", "ready", "scheduled"}
 REASON_MIN, REASON_MAX = 5, 500
+# Was der Einzug an einem Spiel ändert - auch ein zurückgenommenes Freilos (Ergebnis und Abschluss).
+WRITTEN_FIELDS = ("slots", "status", "results", "result_meta", "completed_at", "completed_by")
 
 
 class GroupKnockoutProblem(Exception):
@@ -158,7 +160,8 @@ def group_placements(group: dict, matches: list[dict], registrations: list[dict]
     Rückgabe: ``complete`` (Gruppe fertig), ``places`` ({Platz: Anmeldung} für entschiedene Plätze bis ``needed``),
     ``byes`` (Plätze bis ``needed`` ohne aktiven Teilnehmer), ``ties`` (offene Gleichstände: Plätze und Anmeldungen).
     Ausgetretene und Disqualifizierte zählen in der Tabelle mit, belegen aber keinen Platz - die Nächsten rücken auf."""
-    result = {"group_key": group.get("group_key"), "complete": False, "places": {}, "byes": [], "ties": []}
+    result = {"group_key": group.get("group_key"), "complete": False, "places": {}, "byes": [], "ties": [],
+              "order": []}
     if not group_is_complete(matches, group):
         return result
     result["complete"] = True
@@ -178,9 +181,12 @@ def group_placements(group: dict, matches: list[dict], registrations: list[dict]
             open_places = [place for place in places if place <= needed]
             if open_places:
                 result["ties"].append({"places": places, "registration_ids": members})
+            # Die Reihenfolge aller Aktiven (``order``): ein offener Gleichstand belegt seine Plätze, aber ungeklärt.
+            result["order"].extend({"registration_id": member, "tied": bool(open_places)} for member in members)
             position += len(block)
             index += len(block)
             continue
+        result["order"].extend({"registration_id": member, "tied": False} for member in members)
         for place, member in zip(places, members):
             if place <= needed:
                 result["places"][place] = member
@@ -238,64 +244,185 @@ def _clear_slot(slot: dict) -> bool:
     return changed
 
 
-def _plan_fill(state: dict, tournament: dict, now_iso: str) -> list[str]:
-    """Setzt die Plätze in ``state['knockout_matches']`` (im Speicher). Rückgabe: geänderte Spiele."""
+def _plainly_locked(match: dict) -> bool:
+    """Begonnen, aufgerufen, gewertet oder sonst nicht mehr offen: daran ändert der Einzug nichts."""
+    return (str(match.get("status") or "") not in OPEN_STATUSES or bool(match.get("results"))
+            or bool(match.get("started_at")) or bool(match.get("called_at"))
+            or isinstance(match.get("pending_result"), dict))
+
+
+def _auto_bye(match: dict) -> bool:
+    return (str(match.get("status") or "") == "completed"
+            and (match.get("result_meta") or {}).get("source") == "auto_bye"
+            and not match.get("started_at"))
+
+
+def _revertible(match: dict, by_id: dict[str, dict]) -> bool:
+    """Ein kampflos entschiedenes Spiel (Freilos), dessen Folgespiele noch nicht begonnen haben: Ändert sich ein
+    Gruppenplatz darin, wird es wieder offen und neu entschieden."""
+    if not _auto_bye(match):
+        return False
+    targets = [by_id.get(entry.get("to_match_id")) for entry in match.get("advancement") or []]
+    return all(target is None or not _plainly_locked(target) for target in targets)
+
+
+def _locked(match: dict, by_id: dict[str, dict]) -> bool:
+    if match.get("is_preview"):
+        return True
+    return _plainly_locked(match) and not _revertible(match, by_id)
+
+
+def _reopen(match: dict, by_id: dict[str, dict], now_iso: str) -> list[str]:
+    """Nimmt ein Freilos zurück: das Spiel ist wieder offen, der Platz im Folgespiel wartet wieder."""
+    match.update({"results": [], "result_meta": None, "completed_at": None, "completed_by": None})
+    touched = []
+    for entry in match.get("advancement") or []:
+        target = by_id.get(entry.get("to_match_id"))
+        if not target:
+            continue
+        for slot in target.get("slots") or []:
+            if (slot.get("source_result") or {}).get("from_match_id") == match["id"]:
+                _clear_slot(slot)
+                target["status"] = _open_status(target)
+                target["updated_at"] = now_iso
+                touched.append(target["id"])
+    return touched
+
+
+def _open_status(match: dict) -> str:
+    status = _status_after_slot_fill(match, preserve_terminal=False)
+    return "scheduled" if status == "ready" and match.get("scheduled_at") else status
+
+
+def _desired(info: dict, slots: list[tuple[dict, dict]], locked: set[str]) -> tuple[dict[int, object], bool]:
+    """Was in die offenen Plätze einer Gruppe gehört: ``{id(slot): Anmeldung | "bye" | None}`` und ob gesperrte
+    Plätze der Tabelle widersprechen.
+
+    Gesperrte Plätze (Spiel begonnen oder gewertet) behalten ihre Person. Die offenen Plätze bekommen der Reihe nach
+    die Übrigen aus der Tabelle - so steht nie jemand doppelt im Baum und niemand fehlt."""
+    ordered = sorted(slots, key=lambda item: int(item[1]["source"].get("rank") or 0))
+    held = {slot.get("registration_id") for match, slot in ordered if match["id"] in locked and slot.get("registration_id")}
+    order = info.get("order") or []
+    complete = bool(info.get("complete"))
+    conflict = False
+    for match, slot in ordered:
+        if match["id"] not in locked:
+            continue
+        rank = int(slot["source"].get("rank") or 0)
+        expected = order[rank - 1] if complete and rank <= len(order) else None
+        occupant = slot.get("registration_id")
+        if occupant and (not expected or expected["tied"] or expected["registration_id"] != occupant):
+            conflict = True
+    pool = [entry for entry in order if entry["registration_id"] not in held]
+    desired: dict[int, object] = {}
+    index = 0
+    for match, slot in ordered:
+        if match["id"] in locked:
+            continue
+        if not complete:
+            desired[id(slot)] = None
+        elif index < len(pool):
+            entry = pool[index]
+            desired[id(slot)] = None if entry["tied"] else entry["registration_id"]
+            index += 1
+        else:
+            desired[id(slot)] = "bye"
+    return desired, conflict
+
+
+def _plan_fill(state: dict, tournament: dict, now_iso: str) -> tuple[list[str], list[str]]:
+    """Setzt die Plätze in ``state['knockout_matches']`` (im Speicher). Rückgabe: geänderte Spiele und Gruppen, deren
+    gesperrte Plätze nicht mehr zur Tabelle passen."""
     overview = {row["group_key"]: row for row in advancement_overview(state, tournament)}
     user_of = {row.get("id"): row.get("user_id") for row in state["registrations"]}
+    by_id = {match["id"]: match for match in state["knockout_matches"]}
+    locked = {match["id"] for match in state["knockout_matches"] if _locked(match, by_id)}
+    by_group: dict[str, list[tuple[dict, dict]]] = {}
+    for match, slot in _group_slots(state["knockout_matches"]):
+        by_group.setdefault(str(slot["source"].get("group_key")), []).append((match, slot))
     changed: list[str] = []
-    for match in state["knockout_matches"]:
-        if str(match.get("status") or "") not in OPEN_STATUSES or match.get("results") or match.get("is_preview"):
-            continue
-        touched = False
-        for slot in match.get("slots") or []:
-            source = slot.get("source") or {}
-            if source.get("type") != "group":
+    conflicts: list[str] = []
+    for key, slots in sorted(by_group.items()):
+        desired, conflict = _desired(overview.get(key) or {}, slots, locked)
+        if conflict:
+            conflicts.append(key)
+        for match, slot in slots:
+            if id(slot) not in desired:
                 continue
-            info = overview.get(str(source.get("group_key"))) or {}
-            rank = int(source.get("rank") or 0)
-            registration_id = (info.get("places") or {}).get(rank)
-            if registration_id:
-                if slot.get("registration_id") == registration_id and slot.get("status") == "filled":
-                    continue
-                slot.update({"registration_id": registration_id, "user_id": user_of.get(registration_id),
-                             "status": "filled"})
-                slot["source_result"] = {"from_group": source.get("group_key"), "rank": rank, "confirmed_at": now_iso}
-                touched = True
-            elif info.get("complete") and rank in (info.get("byes") or []):
-                if slot.get("status") == "bye":
-                    continue
-                slot.update({"registration_id": None, "user_id": None, "status": "bye"})
-                slot["source_result"] = {"from_group": source.get("group_key"), "rank": rank, "confirmed_at": now_iso,
-                                         "reason": "bye"}
-                touched = True
+            want = desired[id(slot)]
+            rank = int(slot["source"].get("rank") or 0)
+            origin = {"from_group": key, "rank": rank, "confirmed_at": now_iso}
+            if want == "bye":
+                same = slot.get("status") == "bye" and not slot.get("registration_id")
+            elif want:
+                same = slot.get("status") == "filled" and slot.get("registration_id") == want
+            else:
+                same = slot.get("status") == "pending" and not slot.get("registration_id")
+            if same:
+                continue
+            if _auto_bye(match):
+                changed.extend(_reopen(match, by_id, now_iso))
+            if want == "bye":
+                slot.update({"registration_id": None, "user_id": None, "status": "bye",
+                             "source_result": {**origin, "reason": "bye"}})
+            elif want:
+                slot.update({"registration_id": want, "user_id": user_of.get(want), "status": "filled",
+                             "source_result": origin})
             else:
                 # Gruppe noch offen, Gleichstand oder Tabelle geändert: der Platz wartet wieder.
-                touched = _clear_slot(slot) or touched
-        if touched:
-            match["status"] = _status_after_slot_fill(match)
+                _clear_slot(slot)
+            match["status"] = _open_status(match)
             match["updated_at"] = now_iso
             changed.append(match["id"])
-    return changed
+    return list(dict.fromkeys(changed)), conflicts
 
 
-async def fill_from_groups(db, tournament: dict, *, actor_id: str | None) -> list[str]:
+CONFLICT_NOTICE = ("Gruppe {groups}: Die Tabelle hat sich geändert, aber im K.-o.-Baum hat schon ein Spiel mit diesen "
+                   "Plätzen begonnen. Die begonnenen Spiele bleiben, wie sie sind – bitte den Baum prüfen und bei Bedarf "
+                   "über „K.-o.-Phase neu anlegen“ oder Korrekturen richten.")
+
+
+async def _record_conflicts(db, state: dict, tournament: dict, conflicts: list[str], actor_id: str | None,
+                            now_iso: str) -> list[str]:
+    """Merkt Widersprüche an der Gruppe (nur für die Leitung) und schreibt neue ins Protokoll. Rückgabe: neu."""
+    from routes.tournament_common import _audit_tournament_action
+
+    fresh: list[str] = []
+    for group in state["groups"]:
+        key = str(group.get("group_key"))
+        had = bool(group.get("advancement_conflict"))
+        if key in conflicts and not had:
+            await db.tournament_groups.update_one(
+                {"id": group["id"]}, {"$set": {"advancement_conflict": {"since": now_iso}}})
+            fresh.append(key)
+        elif key not in conflicts and had:
+            await db.tournament_groups.update_one({"id": group["id"]}, {"$set": {"advancement_conflict": None}})
+    if fresh:
+        await _audit_tournament_action(db, "tournament.groups.advance_conflict", actor_id, tournament["id"],
+                                       {"engine": "graph", "groups": fresh})
+    return fresh
+
+
+async def fill_from_groups(db, tournament: dict, *, actor_id: str | None) -> dict:
     """Trägt die Platzierten fertiger Gruppen in den Baum ein und löst Freilose auf. Der Aufrufer hält die
-    Schreibsperre des Turniers. Rückgabe: die geänderten Spiele."""
+    Schreibsperre des Turniers. Rückgabe: ``changed`` (geänderte Spiele) und ``conflicts`` (Gruppen, deren
+    begonnene Spiele nicht mehr zur Tabelle passen)."""
     state = await _load(db, tournament["id"])
     if not state or not state["knockout_matches"]:
-        return []
+        return {"changed": [], "conflicts": []}
     now_iso = now_utc().isoformat()
-    filled = _plan_fill(state, tournament, now_iso)
+    filled, conflicts = _plan_fill(state, tournament, now_iso)
+    await _record_conflicts(db, state, tournament, conflicts, actor_id, now_iso)
     if not filled:
-        return []
+        return {"changed": [], "conflicts": conflicts}
     by_id = {match["id"]: match for match in state["knockout_matches"]}
     target_sets: dict[str, dict] = {}
     resolve_walkovers(filled, by_id, target_sets, now_iso)
     changed = list(dict.fromkeys([*filled, *target_sets]))
     for match_id in changed:
         match = by_id[match_id]
-        update = {"slots": match.get("slots") or [], "status": match.get("status"), "updated_at": now_iso,
-                  **target_sets.get(match_id, {})}
+        update = {key: match.get(key) for key in WRITTEN_FIELDS}
+        update.update({"updated_at": now_iso, **target_sets.get(match_id, {})})
         await db.matches_v2.update_one({"id": match_id}, {"$set": update})
     from routes.tournament_common import _audit_tournament_action
     from services.competition_versions import persist_competition_versions
@@ -303,31 +430,56 @@ async def fill_from_groups(db, tournament: dict, *, actor_id: str | None) -> lis
     await persist_competition_versions(db, tournament, "graph")
     await _audit_tournament_action(db, "tournament.groups.advance", actor_id, tournament["id"],
                                    {"engine": "graph", "match_ids": changed, "filled_match_ids": filled})
-    return changed
+    return {"changed": changed, "conflicts": conflicts}
 
 
-async def advance_after_write(db, tournament_id: str | None, *, actor_id: str | None) -> list[str]:
-    """Nach jedem gewerteten Spiel eines Gruppenturniers: fertige Gruppen ziehen in den Baum ein. Der Aufrufer hält die
-    Schreibsperre. Eine Störung hier darf das Ergebnis nicht verlieren - der nächste Auslöser versucht es erneut."""
+async def advance_after_write(db, tournament_id: str | None, *, actor_id: str | None) -> dict:
+    """Nach jedem gewerteten (oder zurückgenommenen) Spiel eines Gruppenturniers: fertige Gruppen ziehen in den Baum
+    ein. Der Aufrufer hält die Schreibsperre. Eine Störung hier darf das Ergebnis nicht verlieren - der nächste
+    Auslöser versucht es erneut."""
+    empty = {"changed": [], "conflicts": []}
     if not tournament_id:
-        return []
+        return empty
     try:
         tournament = await db.tournaments.find_one({"id": tournament_id}, {"_id": 0})
         if not tournament or tournament.get("format") != "groups":
-            return []
-        changed = await fill_from_groups(db, tournament, actor_id=actor_id)
+            return empty
+        outcome = await fill_from_groups(db, tournament, actor_id=actor_id)
     except Exception as exc:  # noqa: BLE001 - das Ergebnis steht, der Einzug folgt beim nächsten Auslöser.
         logger.warning("Einzug aus der Gruppenphase fehlgeschlagen tournament=%s type=%s",
                        log_safe(tournament_id), type(exc).__name__)
-        return []
-    if changed:
+        return empty
+    if outcome["changed"]:
         try:
             from services.change_events import publish_tournament_event
 
-            await publish_tournament_event(str(tournament_id), "slot_filled", match_ids=changed)
+            await publish_tournament_event(str(tournament_id), "slot_filled", match_ids=outcome["changed"])
         except Exception:  # noqa: BLE001 - die Plätze stehen, die Anzeige lädt beim nächsten Takt.
             logger.debug("Anzeige-Ereignis für den Einzug nicht verschickt", exc_info=True)
-    return changed
+    return outcome
+
+
+def conflict_notice(outcome: dict) -> str | None:
+    groups = outcome.get("conflicts") or []
+    return CONFLICT_NOTICE.format(groups=", ".join(groups)) if groups else None
+
+
+async def started_knockout_for(db, match: dict) -> dict | None:
+    """Ein Spiel der Gruppenphase: das erste begonnene oder gewertete Spiel im Baum, das einen Platz seiner Gruppe
+    hält - dann lässt sich das Gruppenergebnis nicht mehr einfach zurücknehmen."""
+    if match.get("stage_type") != GROUP_STAGE_TYPE:
+        return None
+    section = str(match.get("section") or "")
+    if not section.startswith("group_"):
+        return None
+    key = section[len("group_"):]
+    rows = await db.matches_v2.find(
+        {"tournament_id": match.get("tournament_id"), "slots.source.type": "group", "slots.source.group_key": key},
+        {"_id": 0}).to_list(500)
+    for row in sorted(rows, key=lambda item: (item.get("round") or 0, item.get("order") or 0)):
+        if _plainly_locked(row) and not _auto_bye(row):
+            return row
+    return None
 
 
 def decision_problem(group: dict, overview_row: dict, order: list[str], reason: str) -> str | None:

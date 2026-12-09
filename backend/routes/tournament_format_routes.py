@@ -20,6 +20,7 @@ from routes.tournament_common import (
     _default_group_count,
     _ensure_tournament_unlocked,
     _get_visible_tournament,
+    _is_tournament_staff,
     _resolve_tid,
     _serialized_tournament_write,
 )
@@ -89,6 +90,7 @@ async def _swiss_tournament(db, tid: str) -> dict:
     return t
 
 
+STAFF_ONLY_GROUP_FIELDS = ("placement_decision", "advancement_conflict")
 SWISS_CANCELLED = "Das Turnier ist abgesagt – es gibt keine neue Runde."
 
 
@@ -234,7 +236,11 @@ async def list_groups(tid: str, user=Depends(get_optional_user)):
     db = get_db()
     tid = await _resolve_tid(tid)
     await _get_visible_tournament(tid, user)
-    return await db.tournament_groups.find({"tournament_id": tid}, {"_id": 0}).to_list(GROUP_LIMIT)
+    groups = await db.tournament_groups.find({"tournament_id": tid}, {"_id": 0}).to_list(GROUP_LIMIT)
+    if await _is_tournament_staff(tid, user):
+        return groups
+    # Entscheidung bei Gleichstand und Widerspruch im Baum (#1778): Begründung und wer entschied, nur für die Leitung.
+    return [{key: value for key, value in group.items() if key not in STAFF_ONLY_GROUP_FIELDS} for group in groups]
 
 
 # ---------------------------------------------------------------- Gruppenphase → K.-o.-Phase (#1778)
@@ -344,8 +350,8 @@ async def groups_knockout(tid: str, body: GroupKnockoutPayload | None = None, fo
         {"engine": "graph", "stage_id": stage["id"], "per_group": body.per_group, "bronze_match": bronze,
          "group_count": len(group_keys), "match_count": len(matches), "force": force},
     )
-    filled = await group_knockout.fill_from_groups(db, t, actor_id=me.get("id"))
-    return {"ok": True, "stage_id": stage["id"], "match_count": len(matches), "filled_match_ids": filled}
+    outcome = await group_knockout.fill_from_groups(db, t, actor_id=me.get("id"))
+    return {"ok": True, "stage_id": stage["id"], "match_count": len(matches), "filled_match_ids": outcome["changed"]}
 
 
 @router.get("/{tid}/groups/advancement")
@@ -394,5 +400,5 @@ async def groups_tie_decision(tid: str, group_id: str, body: GroupTieDecisionPay
         db, "tournament.groups.tie_decision", me.get("id"), tid,
         {"engine": "graph", "group_id": group["id"], "order": body.order, "reason": body.reason.strip()},
     )
-    filled = await group_knockout.fill_from_groups(db, t, actor_id=me.get("id"))
-    return {"ok": True, "filled_match_ids": filled}
+    outcome = await group_knockout.fill_from_groups(db, t, actor_id=me.get("id"))
+    return {"ok": True, "filled_match_ids": outcome["changed"]}
