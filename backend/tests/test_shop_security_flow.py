@@ -118,6 +118,21 @@ async def test_the_gamertag_preview_and_test_files_are_rate_limited_per_account(
 
 
 @pytest.mark.asyncio
+async def test_the_price_estimate_is_rate_limited_per_account(flow, still_rate_limit_clock):
+    """Jede Schätzung sind mehrere Aufrufe bei Printful - je Konto höchstens 10 in der Minute, das 11. Mal 429."""
+    who = await people(flow)
+    flow.act_as(who["finanzen"])
+    for _ in range(10):
+        answer = await flow.post("/api/admin/shop/products/gibt-es-nicht/prices/estimate", json={})
+        assert answer.status_code != 429, answer.text
+    limited = await flow.post("/api/admin/shop/products/gibt-es-nicht/prices/estimate", json={})
+    assert limited.status_code == 429 and "Zu viele Schätzungen" in limited.json()["detail"]
+    flow.act_as(who["club-admin"])
+    other = await flow.post("/api/admin/shop/products/gibt-es-nicht/prices/estimate", json={})
+    assert other.status_code != 429, "je Konto"
+
+
+@pytest.mark.asyncio
 async def test_the_webhook_is_rate_limited_per_address_before_anything_is_read(
         flow, monkeypatch, still_rate_limit_clock):
     """Auch ohne Geheimnis und ohne Signatur zählt jede Zustellung - eine Flut erreicht die Prüfung nicht."""
